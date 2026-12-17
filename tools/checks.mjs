@@ -20,6 +20,9 @@ import path from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { args } from './lib/args.mjs';
+import vm from 'node:vm';
+import { assemble, kitText, partsOf } from './engine/late.mjs';
+import { ALIAS } from './engine/pack.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
 const DOC = 'docs/agents/releases.md', START = '<!-- built (node tools/checks.mjs --write-doc) -->', END = '<!-- /built -->';
@@ -45,11 +48,55 @@ const docNow = root => {
   return a < 0 || b < a ? { t, cur: null } : { t, a: a + START.length + 1, b, cur: t.slice(a + START.length + 1, b) };
 };
 
+// ---- where a changed script is parsed (the modularity and code review, plan row MR, row 8): a part that never parses alone
+// ("Identifier 'EXV' has already been declared") is parsed as what it goes into. A part of shared.js (tools/shell/shared/)
+// as the pasted shared.js; a part of the studio (tools/studio/engine/e*.js) as the built stories/studio.js; a part of the
+// engine (tools/engine/e*.js, kit.js, the defaults in tools/engine/defaults/) as every story the engine puts together, each
+// main.js put together with the parts as they are now (engine.js holds the parts as strings, so node --check of it proves
+// nothing of them; the builds' --check proves the built files current, not that they parse); a story's own engine file
+// (packages/<key>/src/engine/) as that story's program. The parts of index.html (tools/shell/index/*.js) each parse alone
+// (17 December 2026), so each is checked by itself. Returns { files, stories: [keys] or '*' }
+export function syntaxTargets(files) {
+  const out = new Set(), keys = new Set();
+  let every = false;
+  for (const f of files) {
+    if (/^tools\/shell\/shared\/[^/]+\.js$/.test(f)) out.add('shared.js');
+    else if (/^tools\/studio\/engine\/e[^/]*\.js$/.test(f)) out.add('stories/studio.js');
+    else if (/^tools\/engine\/(?:defaults\/)?[^/]+\.js$/.test(f)) every = true;
+    else { const m = /^packages\/([^/]+)\/src\/engine\/[^/]+\.js$/.exec(f); if (m) keys.add(m[1]); else out.add(f); }
+  }
+  return { files: [...out], stories: every ? '*' : [...keys].sort() };
+}
+// the engine's parts as a story is put together with them, read from a tree (tools/engine/pack.mjs packed(), for any root)
+export function engineParts(root) {
+  const d = path.join(root, 'tools/engine'), parts = {};
+  for (const f of fs.readdirSync(d).filter(f => /^e\d.*\.js$/.test(f)).sort()) parts[f.slice(0, -3)] = partsOf(fs.readFileSync(path.join(d, f), 'utf8'), f.slice(0, -3));
+  return { parts, kit: kitText(fs.readFileSync(path.join(d, 'kit.js'), 'utf8')), alias: ALIAS };
+}
+// each story's program parsed (not run): a story the engine puts together (story.json's engine) as its main.js put together
+// with the parts P; any other by its main.js as it is. keys: a list, or '*' for every package. Returns [line] for each that
+// does not parse, and n, how many were read
+export function storiesParse(root, keys, P) {
+  const dir = path.join(root, 'packages'), bad = [];
+  const list = (keys === '*' ? fs.readdirSync(dir).sort() : keys).filter(k => fs.existsSync(path.join(dir, k, 'main.js')));
+  for (const k of list) {
+    const f = `packages/${k}/main.js`, text = fs.readFileSync(path.join(root, f), 'utf8');
+    let sj = {};
+    try { sj = JSON.parse(fs.readFileSync(path.join(dir, k, 'story.json'), 'utf8')); } catch (e) { /* none: as it is */ }
+    let prog = text, as = f;
+    if (Number.isInteger(sj.engine) && sj.engine >= 1) {
+      try { P = P || engineParts(root); prog = assemble(text, P.parts, P.kit, P.alias); as = `${f} put together with the engine's parts`; }
+      catch (e) { bad.push(`${f}: could not be put together: ${e.message}`); continue; }
+    }
+    try { new vm.Script(prog, { filename: as }); } catch (e) { bad.push(`${as}: ${e.message} (${String(e.stack || '').split('\n')[0].replace(as + ':', 'line ')})`); }
+  }
+  return { bad, n: list.length };
+}
+
 // ---- the checks run inside this file
 const INTERNAL = {
   // node --check on every script changed since the base (and not committed, and new): a syntax error found before a push
-  // (a part of shared.js, tools/shell/shared/, is checked as the pasted shared.js: its first and last parts open and close
-  // the file's closure and never parse alone)
+  // (a part that never parses alone is parsed as what it goes into: syntaxTargets above)
   syntax(root, o) {
     const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     let base = o.since;
@@ -58,16 +105,19 @@ const INTERNAL = {
     let files;
     try { files = [...new Set([...git('diff', '--name-only', '--diff-filter=ACMR', base).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])]; }
     catch (e) { return { ok: true, last: 'no git here: nothing to compare (skipped)' }; }
-    files = [...new Set(files.map(f => (/^tools\/shell\/shared\/[^/]+\.js$/.test(f) ? 'shared.js' : f)))];
-    files = files.filter(f => /\.(m?js|cjs)$/.test(f) && fs.existsSync(path.join(root, f))).sort();
+    const T = syntaxTargets(files);
+    files = T.files.filter(f => /\.(m?js|cjs)$/.test(f) && fs.existsSync(path.join(root, f))).sort();
     const bad = [];
     for (const f of files) {
       const r = spawnSync(process.execPath, ['--check', path.join(root, f)], { encoding: 'utf8' });
       if (r.status !== 0) bad.push(`${f}: ${(String(r.stderr).split('\n').find(l => /Error/.test(l)) || 'does not parse').trim()}`);
     }
-    const since = base === 'HEAD' ? 'HEAD' : base.slice(0, 9);
-    return bad.length ? { ok: false, last: `${bad.length} of ${files.length} scripts do not parse`, first: bad.slice(0, 5) }
-      : { ok: true, last: `${files.length} script${files.length === 1 ? '' : 's'} changed since ${since}, each parses` };
+    const st = T.stories.length ? storiesParse(root, T.stories) : { bad: [], n: 0 };
+    bad.push(...st.bad);
+    const since = base === 'HEAD' ? 'HEAD' : base.slice(0, 9), all = files.length + st.n;
+    const said = `${files.length} script${files.length === 1 ? '' : 's'}${st.n ? ` and ${st.n} stor${st.n === 1 ? 'y' : 'ies'} put together (a part of them changed)` : ''}`;
+    return bad.length ? { ok: false, last: `${bad.length} of ${all} do not parse`, first: bad.slice(0, 5) }
+      : { ok: true, last: `${said} changed since ${since}, each parses` };
   },
   // the "Built files" table in docs/agents/releases.md as the rows print it
   'built-files'(root, o) {

@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 92**.
+**the next part is 93**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 92 measures v375 on q3x (plan row MR, the shell reads a story through a declared hook; 17 December, UTC) against part 91's v374 baselines: the whole airports story twice (mean 8.38 and 8.38 ms, missed 0.59 and 0.59 a second, GPU 76 % both) and the whole ppicell story twice (8.40 and 8.40 ms, 0.97 and 1.02 a second, GPU 70 % both); means and script time are inside the baselines' spread or a hair under it, missed frames are lower than the baselines in both stories, and the only figure that is worse is ppicell's longest frame (61 and 56 ms against 50 and 50), with chapter 1's first run holding 6 frames over 25 ms; the jobs run with automatic quality off, so they do not show how `info.building()` steers it.
 Part 91 measures the baselines for group B of the modularity and code review (plan row MR, networks-v374) on q3x (17 December, UTC): the whole airports story twice (mean 8.39 and 8.38 ms, missed 0.78 and 0.63 a second, GPU 76 % both), the whole ppicell story twice (8.41 and 8.41 ms, 1.18 and 1.17 a second, GPU 70 %) and `run dev` twice (67 measured rows, mean 8.39 ms both, p95 9.22 ms both); the spread between each pair is in the part.
 Part 90 measures v373 on q3x (plan row XM, extras as modules; 17 December, UTC): the whole pass story twice against v371's run of the same morning and v368's, within every mark (mean 8.40 and 8.39 ms against 8.40 and 8.42, missed 0.84 and 0.70 a second against 0.78 and 1.12, script time within 0.1 ms in every chapter); the first run's 6 frames over 25 ms came to 3 in the second, as v368's, so chance; a read-only probe found the spaceships extra listed and loaded in the headset session, owning the right stick's double click and A, not flying; flying, the controls, the sounds and the goggles starting an extra are untested on a headset.
 Part 89 measures v371 and v372 on q3x (plan rows PB, RL, PL, OL and QC; 17 December, UTC): the whole pass story on v371 and the whole qubits story on v372 are within every mark against v368's r187 runs (pass mean 8.40 ms against 8.41, missed 0.78 a second against 0.95; qubits mean 8.37 against 8.39 and 8.37, missed 0.49 against 0.76 and 0.46; script time 0.1 to 0.25 ms lower in each pass chapter, qubits chapter 4 +0.28 ms is the mode finder's work); occlusion on q3x came back granted after a sleep of about 45 s and of about 375 s (the sleep key put it to sleep; the broadcasts did not), renewed, 0 errors, never gave up, so the owner's occlusion failures are not explained by waking from sleep; the panel back and its first-frame upload are untested on a headset.
@@ -38,6 +39,146 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 92. v375 on q3x: the whole airports and ppicell stories twice, against the v374 baselines (networks-v375, q3x, plan row MR)
+
+**Why.** v375 (pushed 17 December 18:45 UTC) changes how the shell reads a story: through a declared hook (`HOST.cur.info`,
+`openStories`) instead of strings run inside the story. Airports takes the engine's own hook (info.v 1); ppicell is read
+through the shell's stop-gap `legacyInfo` (info.v 0); automatic quality reads `info.building()` once a frame. Nothing should
+look or behave differently, so the expected result is part 91's numbers (the same evening, v374, same headset).
+
+**When and what ran.** q3x only, 17 December UTC, 18:50 to 19:38. The release had reached the headset when its status row
+matched `| networks-v375 |` and, after the first match, three more times in a row (about 20 s apart; r187, 0 repairs, 83+ %
+battery). The headset's own short run after the release (6 jobs, `after a release`) was queued and was not cancelled; our jobs
+went before its queued parts by themselves, and those parts are not read here. One job at a time; nothing was woken, opened or
+reloaded; no job cancelled; q3u, q2s and q2c left alone. Job ids (prefix `20261217-`):
+
+| Job | What | Ran (UTC) |
+|---|---|---|
+| 185034-cczh | whole airports, run 1 | 18:51 to 18:55 |
+| 185727-7aas | whole airports, run 2 | 18:58 to 19:02 |
+| 190241-vwgg | whole ppicell, run 1 | 19:03 to 19:18 |
+| 192217-aqwn | whole ppicell, run 2 | 19:22 to 19:37 |
+
+Every job ended done, every step ok; every page said `networks-v375` (served `networks-v375`) and three.js r187 (0 repairs).
+Settings the jobs borrowed, as in part 91: occlusion off, **automatic quality off**, 120 Hz, fov per story, view fixed
+(the headset's own settings before each job had automatic quality on). This matters for the question about `building()`: the
+jobs switch automatic quality off, and the whole-story result carries no automatic-quality step or moment lines, so **this
+measurement does not say whether automatic quality stepped at the same moments as before**; it shows only that the frame
+time with the new hook in the shell is the same. Part 91's jobs had it off too, so the comparison itself is like for like.
+
+**1. The whole airports story** (v375 runs 1 and 2 beside v374's, part 91):
+
+| | v374 run 1 | v374 run 2 | v375 run 1 | v375 run 2 |
+|---|---|---|---|---|
+| played / measured s | 233 / 190 | 234 / 190 | 233 / 190 | 234 / 190 |
+| mean ms | 8.39 | 8.38 | 8.38 | 8.38 |
+| missed frames a second | 0.78 | 0.63 | 0.59 | 0.59 |
+| longest frame ms | 48 | 29 | 33 | 20 |
+| frames over 25 ms | 2 | 1 | 2 | 0 |
+| GPU busy (adb VrApi) | 76 % | 76 % | 76 % | 76 % |
+| weakest chapter | 6: 8.43 ms, 1.24/s, 88 % | 5: 8.41, 1.2/s, 82 % | 6: 8.46, 1.44/s, 87 % | 6: 8.42, 0.96/s, 88 % |
+
+Per chapter, v375 (mean ms / p95 ms / missed a second / script ms), run 1 then run 2:
+
+| Chapter | run 1 | run 2 |
+|---|---|---|
+| 1 | 8.34 / 9.09 / 0.07 / 1.2 | 8.35 / 9.21 / 0.20 / 1.22 |
+| 2 | 8.34 / 9.21 / 0.13 / 1.12 | 8.34 / 9.12 / 0.13 / 1.12 |
+| 3 | 8.37 / 9.27 / 0.60 / 1.26 | 8.36 / 9.56 / 0.40 / 1.31 |
+| 4 | 8.41 / 9.57 / 0.93 / 1.43 | 8.40 / 9.36 / 0.87 / 1.45 |
+| 5 | 8.39 / 10.29 / 0.95 / 1.36 | 8.39 / 10.06 / 0.95 / 1.39 |
+| 6 | 8.46 / 11.43 / 1.44 / 1.61 | 8.42 / 10.67 / 0.96 / 1.59 |
+| 7 | 8.36 / 9.38 / 0.36 / 1.33 | 8.39 / 9.36 / 0.80 / 1.33 |
+| 8 | 8.35 / 9.32 / 0.30 / 1.16 | 8.36 / 9.32 / 0.50 / 1.18 |
+| 9 | 8.37 / 9.45 / 0.43 / 1.17 | 8.37 / 9.26 / 0.40 / 1.16 |
+| 10 | 8.35 / 9.59 / 0.27 / 1.17 | 8.36 / 9.40 / 0.40 / 1.18 |
+
+**2. The whole ppicell story:**
+
+| | v374 run 1 | v374 run 2 | v375 run 1 | v375 run 2 |
+|---|---|---|---|---|
+| played / measured s | 910 / 740 | 910 / 740 | 909 / 740 | 909 / 740 |
+| mean ms | 8.41 | 8.41 | 8.40 | 8.40 |
+| missed frames a second | 1.18 | 1.17 | 0.97 | 1.02 |
+| longest frame ms | 50 | 50 | 61 | 56 |
+| frames over 25 ms | 12 | 6 | 12 | 6 |
+| GPU busy (adb VrApi) | 70 % | 70 % | 70 % | 70 % |
+| weakest chapter | 3: 8.44 ms, 1.93/s, 78 % | 3: 8.44, 1.87/s, 78 % | 3: 8.42, 1.47/s, 78 % | 3: 8.44, 1.76/s, 78 % |
+
+Per chapter, v375 (mean ms / p95 ms / missed a second / script ms), run 1 then run 2:
+
+| Chapter | run 1 | run 2 |
+|---|---|---|
+| 1 | 8.40 / 9.81 / 1.07 / 2.30 | 8.36 / 9.16 / 0.42 / 1.73 |
+| 2 | 8.41 / 9.41 / 1.00 / 1.90 | 8.39 / 9.74 / 0.78 / 1.95 |
+| 3 | 8.42 / 10.71 / 1.47 / 2.55 | 8.44 / 10.84 / 1.76 / 2.72 |
+| 4 | 8.37 / 9.84 / 0.56 / 1.93 | 8.38 / 9.79 / 0.59 / 1.99 |
+| 5 | 8.37 / 9.77 / 0.55 / 1.94 | 8.39 / 9.45 / 0.89 / 1.98 |
+| 6 | 8.39 / 10.09 / 0.90 / 2.12 | 8.41 / 9.94 / 1.22 / 2.21 |
+| 7 | 8.42 / 11.05 / 1.34 / 2.72 | 8.41 / 10.95 / 1.37 / 2.81 |
+| 8 | 8.36 / 9.64 / 0.46 / 1.98 | 8.38 / 9.33 / 0.62 / 2.00 |
+| 9 | 8.39 / 9.66 / 0.88 / 2.24 | 8.39 / 9.46 / 0.83 / 2.28 |
+
+Chapters 3 and 7 are still this story's slow ones (p95 about 11 ms, script 2.7 ms), as in part 91.
+
+**3. Against the baselines' spread.** Whole-story figures inside the spread (the range of the two v374 runs): airports mean
+(8.38, 8.38 against 8.38 to 8.39), airports longest frame in run 1 (33 against 29 to 48), airports frames over 25 ms in run 1
+(2 against 1 to 2), GPU in both stories (76 and 70 %), ppicell frames over 25 ms (12 and 6, the same). Outside it, both
+numbers named:
+
+- airports frames over 25 ms in run 2: 0 against 1 to 2 (lower); airports longest frame in run 2: 20 ms against 29 to 48
+  (lower);
+- airports missed a second 0.59 and 0.59 against 0.63 to 0.78 (lower, better); airports longest frame 20 ms (run 2) against
+  29 to 48 (lower); airports frames over 25 ms 0 (run 2) against 1 to 2 (lower);
+- ppicell mean 8.40 and 8.40 against 8.41 and 8.41 (0.01 ms lower; the baselines' own spread was 0.00);
+- ppicell missed a second 0.97 and 1.02 against 1.17 and 1.18 (lower, better);
+- **ppicell longest frame 61 and 56 ms against 50 and 50 (higher, the one figure that is worse).** In run 1, 6 of its 12
+  frames over 25 ms and the 61 ms frame (60.55) fell in chapter 1, where the sets are still building (the baselines had 3
+  and 1 in chapter 1; v375's run 2 had 0, its longest chapter-1 frame 23 ms). The other chapters' longest frames (25 to 56
+  ms) are of the kind the baselines show (25 to 50 ms), and run 2's 56 ms is in chapter 3. The whole-story total of frames
+  over 25 ms is the same as in v374 (12 and 6) and the chapter-1 count varies from 0 to 6 across the four runs of the two
+  releases, so this reads as run-to-run noise in the building chapter, not as a change, but two runs a release cannot prove
+  that; it is the number to look at if v376 or later shows it again.
+
+Per chapter (mean, p95, missed a second, script ms; the baseline range is only two runs, so it is narrow and a figure a
+little outside it is common):
+
+- **Mean ms:** every cell within 0.03 ms of the baseline range (airports 20 cells: 2 above it, 7 below; ppicell 18 cells: 1
+  above, 12 below; none more than 0.03 above).
+- **p95:** airports 10 of 20 cells above the range, by at most 0.44 ms (chapter 6, run 1: 11.43 against 10.49 to 10.99; then
+  chapter 3 run 2 9.56 against 9.30 to 9.31, chapter 5 run 1 10.29 against 9.96 to 10.13); ppicell 4 of 18 above, by at most
+  0.13 ms, and 12 below, by up to 0.67 ms (chapter 3: 10.71 and 10.84 against 11.38 to 12.30).
+- **Missed a second:** airports 2 of 20 cells above, by at most 0.20 (chapter 6 run 1, 1.44 against 1.12 to 1.24; chapter 7 run 2,
+  0.80 against 0.48 to 0.60), 10 below, by up to 0.25; ppicell 1 above (chapter 1 run 1, 1.07 against 0.60 to 0.91), 15 below,
+  by up to 0.39.
+- **Script ms:** airports 10 of 20 cells above the range, by at most 0.07 ms (chapter 5 run 2 1.39 against 1.32; chapter 6
+  1.61 and 1.59 against 1.54 to 1.58); the airports average over the ten chapters is 1.281 and 1.293 ms against 1.279 and
+  1.248, so at most 0.05 ms more, about the size of the baselines' own run-to-run difference (0.03). ppicell 2 of 18 cells above by
+  0.01, 8 below by up to 0.13; the average is 2.187 and 2.186 ms against 2.229 and 2.220 (0.04 less).
+
+The first chapters, where sets are still building: airports chapters 1 and 2 are 8.34 to 8.35 ms, p95 9.09 to 9.21 (the
+baselines 8.99 to 9.11; 0.1 to 0.2 higher), missed 0.07 to 0.20 a second (baselines 0.07 to 0.53), script 1.12 to 1.22 (the
+baselines 1.11 to 1.23); ppicell chapter 1 is 8.36 and 8.40 ms (8.37 to 8.39), p95 9.16 and 9.81 (9.28 and 10.03), script 1.73
+and 2.30 (1.79 and 2.33): inside, apart from the over-25-ms frames above. There is no sign that the once-a-frame `building()`
+read, or the hook's `legacyInfo` for ppicell, costs script time: ppicell's script time is a hair lower, airports' a hair
+higher by less than the baselines' run-to-run difference.
+
+**Chart.** `/tmp/claude-0/s/554467395500/scratchpad/v375-q3x/charts/airports-v374-v375.png` (the mean ms of each 5 s slice of
+the whole airports story, v374 run 1 beside v375 run 1, the missed frames under it).
+
+**Verdict.** Same numbers as the baselines, in every figure that matters: means 8.38 and 8.40 ms against 8.38 to 8.41, GPU
+76 and 70 % as before, script time within the baselines' own difference, missed frames lower in both stories (airports 0.59
+against 0.63 to 0.78, ppicell about 1.0 against 1.17 to 1.18). The one worse figure is ppicell's longest frame (61 and 56 ms
+against 50 and 50), which came from the building first chapter in run 1 and cannot be told from run-to-run noise with two
+runs; it is noted, not a finding. Nothing here says the new hook costs frame time.
+
+**Odd or left out.** No job failed; no release mismatch; q3x was idle in bench mode and untouched. Automatic quality was off
+in the jobs (as in part 91), so whether it stepped at the same moments as at v374 is **not measured**: the jobs have no
+step lines, and a check of that needs a run with automatic quality on (a worn or `--with auto=true` run), which was not
+made. The headset's own short run after the release was queued and not read; the `dev` plan and any other story were not
+run. No pictures were read (the whole job's last step took one, unread). Nothing only a worn headset can show was tested:
+comfort, how it looks and feels, controllers, placement and sound are untested; frame time is at 120 Hz with occlusion off.
 
 ## 91. Baselines on v374, q3x, for group B of the modularity and code review (networks-v374, q3x, plan row MR)
 

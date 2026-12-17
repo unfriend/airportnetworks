@@ -100,5 +100,75 @@ eq('page: switches the tools use', pg.switches, ['dev']);
 eq('page: fields', [pg.entryFields, pg.storyFields], [['key', 'title'], ['api', 'key', 'needs', 'order', 'title']]);
 
 
+// ---- HOST's groups (the modularity and code review, plan row MR, row 8): the pure parts, then a made-up checkout with each
+// refusal, every one in a sentence that says what to do
+eq('globs: ** any folders, * one name', [S.globRe('packages/*/src/**').test('packages/one/src/sets/a.js'), S.globRe('packages/*/src/**').test('packages/one/main.js'),
+  S.globRe('tools/engine/**/*.js').test('tools/engine/e1.js'), S.globRe('tools/engine/**/*.js').test('tools/engine/defaults/e7.js'), S.globRe('tools/engine/**/*.js').test('tools/engine/pack.mjs'),
+  S.globRe('stories/studio*.js').test('stories/studio-edit.js'), S.globRe('sw.js').test('xsw.js')], [true, false, true, true, false, true, false]);
+const FM = { 'packages/*/src/**': 'story:<package>', 'tools/engine/**/*.js': 'story', 'tools/studio/engine/**': 'story:studio', 'index.html': 'skip',
+  'tools/shell/**': 'shell', 'bench.js': 'tools', 'tools/spec/**': 'skip', 'tools/**': 'tools' };
+eq('audiences: the first glob that matches', ['packages/two/src/sets/b.js', 'tools/engine/e1.js', 'tools/studio/engine/e2.js', 'tools/shell/index/03.js', 'tools/smoke.mjs', 'tools/spec/x.mjs', 'nowhere.js']
+  .map(f => { const a = S.audienceOf(f, FM); return a ? a.aud + ':' + a.key : null; }), ['story:two', 'story:', 'story:studio', 'shell:', 'tools:', 'skip:', null]);
+eq('audiences: the pass story\'s git-ignored copies of another story\'s sources are skipped, its own sources are its own', ['packages/pass/src/gen/airports.js', 'packages/pass/src/sets/a.js']
+  .map(f => S.audienceOf(f, S.FILES_SEED).aud + ':' + S.audienceOf(f, S.FILES_SEED).key), ['skip:', 'story:pass']);
+const hf = S.hostForms("if (HOST.bench) HOST.bench.ab('x'); HOST.room = {}; HOST.go?.(1); x = `HOST.${n}`; function f() { const Co = HOST.collab; Co.keypad(); Co?.now(); }\nCo.notHere(); // HOST.gone");
+eq('hostForms: uses, bare reads, an alias in its block, no write and no template', [hf.one, hf.two, hf.bare].map(m => Object.fromEntries([...m].sort())),
+  [{ bench: 2, collab: 1, go: 1 }, { 'bench.ab': 1, 'collab.keypad': 1, 'collab.now': 1 }, { bench: 1, collab: 1, go: 1 }]);
+eq('literalKeys: own keys, getters and methods, not inner ones', S.literalKeys("const HOST = { list: [], cur: null, a: { inner: 1 }, f(x) { return { no: x }; }, get picking() { return /}/.test(''); }, last };", /\bconst HOST = \{/),
+  ['list', 'cur', 'a', 'f', 'picking', 'last']);
+eq('allowed: tools any, shell story and shell, a story the story group (only where listed)',
+  [S.allowed({ g: 'tools' }, 'tools', ''), S.allowed({ g: 'shell' }, 'shell', ''), S.allowed({ g: 'tools' }, 'shell', ''), S.allowed({ g: 'story', only: ['a'] }, 'shell', ''),
+    S.allowed({ g: 'shell' }, 'story', 'a'), S.allowed({ g: 'story', only: ['a'] }, 'story', 'a'), S.allowed({ g: 'story', only: ['a'] }, 'story', 'b'), S.allowed({ g: 'story', only: ['a'] }, 'story', '')],
+  [true, true, false, true, false, true, false, false]);
+
+const gr = fs.mkdtempSync(path.join(process.env.SPEC_TMP || os.tmpdir(), 'groups-'));
+const gput = (f, t) => { fs.mkdirSync(path.dirname(path.join(gr, f)), { recursive: true }); fs.writeFileSync(path.join(gr, f), t); };
+gput('packages/one/story.json', '{"key":"one"}');
+gput('index.html', '<script>const HOST = { list: [], cur: null, register(k, f) {}, get picking() { return 0; } };\nHOST.room = {}; HOST.cards = () => 1; HOST.notes = {}; HOST.flight = {};\n' +
+  'HOST.collab = { effect() {}, press() {}, keypad() {}, internals() {}, idle() {} };</script>\n');
+gput('bench.js', "HOST.bench = { ab() {}, state() {} };\n");
+gput('tools/smoke.mjs', "page.evaluate(() => HOST.bench.state() + HOST.collab.internals() + HOST.cur);\n");
+gput('tools/spec/fixture.mjs', "'HOST.made.up';\n");
+const GOOD = { one: "HOST.register('one'); HOST.room.inRoom; HOST.collab.effect(); if (HOST.bench && HOST.bench.ab) HOST.bench.ab('x'); HOST.picking;\n",
+  engine: 'HOST.collab.press(); HOST.room.away(); HOST.list;\n', studio: 'HOST.flight.on(); HOST.collab.keypad();\n', shell: 'HOST.cards(); HOST.notes.x; HOST.room.away(); HOST.cur;\n' };
+const base = () => { gput('packages/one/src/a.js', GOOD.one); gput('tools/engine/e1.js', GOOD.engine); gput('tools/studio/engine/e1.js', GOOD.studio); gput('tools/shell/index/03.js', GOOD.shell); gput('newmod.js', '// no names\n'); gput('tools/smoke.mjs', "page.evaluate(() => HOST.bench.state() + HOST.collab.internals() + HOST.cur);\n"); };
+const SURF = { files: FM, host: { list: { g: 'story' }, cur: { g: 'shell' }, register: { g: 'story' }, picking: { g: 'story' }, room: { g: 'story' }, cards: { g: 'shell' },
+  collab: { g: 'story' }, bench: { g: 'tools', forms: { ab: 'story' } }, flight: { g: 'story', only: ['studio'] }, notes: { g: 'story', only: ['two'] } },
+  collab: { effect: { g: 'story' }, press: { g: 'story' }, keypad: { g: 'story', only: ['studio'] }, internals: { g: 'tools' } }, unused: { host: [], collab: ['idle'] } };
+const breaks = (surf = SURF) => S.groupBreaks(surf, S.groupUses(gr, surf.files)).breaks;
+const refused = (what, file, text, re, surf) => { base(); gput(file, text); const b = breaks(surf); eq('groups refuse ' + what, b.some(l => re.test(l)) ? 'refused' : b.join(' | ') || 'nothing said', 'refused'); };
+base();
+eq('groups: the made-up checkout as it is passes', breaks(), []);
+eq('groups: the seed reads it (only: the stories that use a name no code every story runs uses; set and called nowhere: unused)', (() => {
+  const z = S.seedSurface(S.groupUses(gr, FM), FM); return [z.host.flight, z.host.notes, z.host.room, z.host.bench, z.host.cards, z.collab.keypad, z.collab.internals, z.unused];
+})(), [{ g: 'story', only: ['studio'] }, { g: 'shell' }, { g: 'story' }, { g: 'story', only: ['one'] }, { g: 'shell' }, { g: 'story', only: ['studio'] }, { g: 'tools' }, { host: [], collab: ['idle'] }]);
+refused('a story using a shell name', 'packages/one/src/a.js', GOOD.one + 'HOST.cards();\n', /^packages\/one\/src\/a\.js \(the story one\) uses HOST\.cards, which is shell: a story uses only the story group/);
+refused('a story using a tools form of a split name', 'packages/one/src/a.js', GOOD.one + 'HOST.bench.state();\n', /^packages\/one\/src\/a\.js \(the story one\) uses HOST\.bench\.state, which is tools/);
+refused('an only name of another story', 'packages/one/src/a.js', GOOD.one + 'HOST.notes.x;\n', /uses HOST\.notes\.x, which is only for two: use what the story group offers/);
+refused('an only name in code every story runs', 'tools/engine/e1.js', GOOD.engine + 'HOST.flight.on();\n', /^tools\/engine\/e1\.js \(code every story runs \(the engine's parts\)\) uses HOST\.flight\.on, which is only for studio: an only name may not be used where every story runs it/);
+refused('a studio-only member in a story, through an alias too', 'packages/one/src/a.js', GOOD.one + 'function f() { const Co = HOST.collab; Co.keypad(); }\n', /uses HOST\.collab\.keypad, which is only for studio/);
+refused('a name in no group', 'packages/one/src/a.js', GOOD.one + 'HOST.mystery();\n', /^HOST\.mystery, used by packages\/one\/src\/a\.js, is in no group: add "mystery": \{ "g": "story" \} to tools\/spec\/surface\.json's host/);
+refused('a member in no group', 'tools/smoke.mjs', 'HOST.collab.brandNew();\n', /^HOST\.collab\.brandNew, used by tools\/smoke\.mjs, is in no group: add "brandNew"/);
+for (const [what, text, form] of [['a whole-object alias', 'const H = HOST;\n', '= HOST'], ['destructuring', 'const { room } = HOST;\n', '} = HOST'], ['HOST passed as a value', 'f(1, HOST);\n', 'f(HOST)'],
+  ['HOST?.', 'HOST?.room;\n', 'HOST?.'], ['HOST[name]', "HOST['room'];\n", 'HOST['], ['window.HOST', 'window.HOST.room;\n', 'window.HOST']])
+  refused(`a story reaching HOST by ${what}`, 'packages/one/src/a.js', GOOD.one + text, new RegExp('^packages/one/src/a\\.js \\(the story one\\) reaches HOST as ' + form.replace(/[.?[\]()$]/g, '\\$&') + ', which the groups cannot read: write each use out as HOST\\.name'));
+refused('the engine\'s parts reaching HOST by a whole-object alias', 'tools/engine/e1.js', GOOD.engine + 'const H = HOST;\n', /^tools\/engine\/e1\.js \(code every story runs \(the engine's parts\)\) reaches HOST as = HOST/);
+base();
+gput('packages/one/src/a.js', GOOD.one + "if (typeof HOST === 'undefined' || !HOST) throw 1;\nHOST.register('one', function (HOST) { return HOST.list; });\n");
+gput('tools/shell/index/03.js', GOOD.shell + 'const L = HOST[name];\n');
+eq('groups: typeof HOST, a test of it and a parameter named HOST pass in a story; the shell may write HOST[name]', breaks(), []);
+refused('a file in no audience', 'newmod.js', 'HOST.list;\n', /^newmod\.js uses HOST but is in no audience: add a glob for it to tools\/spec\/surface\.json's files/);
+refused('a name set and in no group', 'tools/shell/index/03.js', GOOD.shell + 'HOST.fresh = 1;\n', /^HOST\.fresh is set by tools\/shell\/index\/03\.js but is in no group/);
+refused('the shell using a tools name', 'tools/shell/index/03.js', GOOD.shell + 'HOST.collab.internals();\n', /\(the shell\) uses HOST\.collab\.internals, which is tools: the shell uses only story and shell names/);
+refused('an entry that names nothing', 'newmod.js', '// no names\n', /^HOST\.gone is in tools\/spec\/surface\.json but nothing sets or uses it: take it out/, { ...SURF, host: { ...SURF.host, gone: { g: 'shell' } } });
+refused('an unused member that is used', 'tools/smoke.mjs', 'HOST.collab.idle();\n', /^HOST\.collab\.idle, used by tools\/smoke\.mjs, is in no group: .*, and take it out of unused$/);
+refused('an unused member that is used and grouped', 'tools/smoke.mjs', 'HOST.collab.idle();\n', /^HOST\.collab\.idle is listed as unused, but tools\/smoke\.mjs uses it: take it out/, { ...SURF, collab: { ...SURF.collab, idle: { g: 'tools' } } });
+refused('an entry with a group that is none', 'newmod.js', '// no names\n', /^HOST\.cards has g "bogus": one of story, shell, tools/, { ...SURF, host: { ...SURF.host, cards: { g: 'bogus' } } });
+refused('only on a name that is not story', 'newmod.js', '// no names\n', /^HOST\.cards has only but is shell/, { ...SURF, host: { ...SURF.host, cards: { g: 'shell', only: ['one'] } } });
+base();
+gput('tools/shell/index/03.js', GOOD.shell + 'HOST.flight.on();\n');
+eq('groups: the shell may use an only story name', breaks(), []);
+base();
+
 console.log(bad ? `${bad} of ${n} failed` : `all ${n} passed`);
 process.exitCode = bad ? 1 : 0;

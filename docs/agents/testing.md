@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (3.0 KB)
-- 60: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 114: Which suite after which change (23.1 KB)
-- 184: The contract test (three.js stage 1) (2.4 KB)
-- 207: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
-- 251: Cross-checks with pinned libraries (2.4 KB)
-- 271: Listing the tests and the docs' tools (6.3 KB)
-- 338: Every own test in one run (`tools/test-own.mjs`) (5.4 KB)
-- 388: The smoke test (`tools/smoke.mjs`) (84.9 KB)
-  - 451: Smoke blocks (49.2 KB)
-  - 536: `--only <words>` and `--block <id>` (2.0 KB)
-  - 558: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 568: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
-- 812: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.3 KB)
-- 910: Other tools (54.0 KB)
-- 983: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 995: Known red results on this machine (31.4 KB)
-- 1058: Traps for a test writer (12.1 KB)
-- 1171: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (3.3 KB)
+- 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 117: Which suite after which change (23.1 KB)
+- 187: The contract test (three.js stage 1) (2.8 KB)
+- 212: The two copies of three.js (TJ stage 1, v364) (4.3 KB)
+- 256: Cross-checks with pinned libraries (2.4 KB)
+- 276: Listing the tests and the docs' tools (6.3 KB)
+- 343: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 394: The smoke test (`tools/smoke.mjs`) (84.9 KB)
+  - 457: Smoke blocks (49.2 KB)
+  - 542: `--only <words>` and `--block <id>` (2.0 KB)
+  - 564: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 574: The headset bench: testing on the real Quest from the cloud (v232) (26.7 KB)
+- 818: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.3 KB)
+- 916: Other tools (54.0 KB)
+- 989: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1001: Known red results on this machine (31.4 KB)
+- 1064: Traps for a test writer (12.1 KB)
+- 1177: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -38,9 +38,12 @@ with a `src/build.mjs`, the ones without an `order` included, home.js, engine.js
 the uses, takenby and ends with the scan's `--check`: the story packages' index is current and no folder in `packages/`
 is left out, `docs/agents/packages.md`), `node tools/release.mjs --check`, the architecture page, the vendored files, the
 studio's test scenes and the examples that need no browser, the Cardinal patch, the bench's take, the draw lab's plans,
-the docs' tables of contents and rules (`docs/now.md`'s old step lines only warn), `node --check` on the scripts changed
-since `origin/dev` (`syntax`; `--since <commit>`; a changed part of `shared.js` is checked as the pasted
-`shared.js`, since its first and last parts never parse alone) and `docs/agents/releases.md`'s "Built files" table against the
+`HOST`'s groups (`groups`: `node tools/spec/contract.mjs --only groups`, no page, and `surface`: their tables' `--check`;
+plan row MR, row 8, `docs/spec/README.md`, "HOST's groups"), the docs' tables of contents and rules (`docs/now.md`'s old
+step lines only warn), `node --check` on the scripts changed since `origin/dev` (`syntax`; `--since <commit>`; a part
+that never parses alone is parsed as what it goes into: a part of `shared.js` as the pasted `shared.js`, a studio part
+as `stories/studio.js`, an engine part or default as every story put together with the parts as they are, a story's own
+engine file as its story put together; `index.html`'s parts each parse alone) and `docs/agents/releases.md`'s "Built files" table against the
 generators' table (`built-files`). `--all` adds the checks that need a browser or take long (the examples made in a
 page, the spatial layout, the contract test, the draw lab's page: on this machine the tour, Small World and the tracker
 guide fail for want of the DejaVu fonts). A red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
@@ -183,8 +186,8 @@ it as untested, and how sounds sound as unheard.
 
 ## The contract test (three.js stage 1)
 
-`node tools/spec/contract.mjs` (14 December 2026, plan row TJ; `docs/spec/README.md`): 11 checks (scan, host, factory,
-peek, globals, ids, storage, switches, format, storyjson, three) of the names the stories, tools and shell modules rely
+`node tools/spec/contract.mjs` (14 December 2026, plan row TJ; `docs/spec/README.md`): 12 checks (scan, host, factory,
+peek, globals, ids, groups, storage, switches, format, storyjson, three) of the names the stories, tools and shell modules rely
 on: `HOST` members and their forms, the factory's return (`info` and `openStories` among the names every story keeps,
 the declared hook, row 7 of the modularity review) and its `collab`, peek's roots and the members one and two levels
 below them, element ids, storage and settings keys, address switches, `FORMAT`, the `story.json` fields, every `THREE`
@@ -198,7 +201,9 @@ r128 add-ons and the r128 names only r128 arms write; 58 renderer members) and `
 which accepts the names only one copy's code uses (`R187_ONLY`, `R128_ONLY` in `contract.mjs`, each with its file and
 pattern). It waits for the studio's `LOAD.done` before reading it. Its first look at r187 (an IIFE build, 14 December)
 named four dropped three.js names, two renderer members and two page errors in hello (`docs/spec/README.md`). A deliberate change is `--write` plus a commit of the two files. Its own test is
-`tools/spec/test-contract.mjs` (55 checks), which `tools/test-own.mjs` runs. Six peek roots are read but declared nowhere
+`tools/spec/test-contract.mjs` (87 checks), which `tools/test-own.mjs` runs. `groups` (the modularity and code review,
+plan row MR, row 8) opens no page: each file uses only what its audience may of `tools/spec/surface.json`, which nothing
+rewrites, and a story's code reaching `HOST` in a form it cannot read (`const H = HOST`, `HOST[name]` ...) is refused (`docs/spec/README.md`, "HOST's groups"); it is one of `node tools/checks.mjs`'s cheap checks. Six peek roots are read but declared nowhere
 (`applyUniforms`, `lang`, `pfman`, `pfsave`, `xrPlaceGlobe`, `xrPrep`; read behind guards) and `HOST.globe` is read but
 never set: named in its result line, not pinned. The keep list (`docs/spec/keep.md`: 45 behaviours learned the hard way,
 30 pinned by a test, 7 partly, 8 by hand) and the worn list (`docs/spec/worn.md`: ten steps on a worn Quest, W1 to W10, at
@@ -354,7 +359,8 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
   *skipped* without its sample folder), `node packages/spatial/src/layout.mjs --check`, `tools/test-paste.mjs`
   (paste.mjs's rules on a tree of its own: a part between two, a missing newline, a built file's edit taken into its
   parts, a change across parts refused, `rewrite()`, `--where`), `tools/test-checks.mjs` (the one check command on
-  made-up tables: green, red, warnings, the rows run inside another's, the "Built files" table) and
+  made-up tables: green, red, warnings, the rows run inside another's, the "Built files" table, the syntax check's parts
+parsed as what they go into) and
   `tools/test-args.mjs`. Known by name (`knownTests` in `tools/lib/manifest.mjs`, since plan row MR): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
   the longer timeouts, and pass's `test-sets.mjs`, which reads the cut-out originals a plain build of pass writes into
   `packages/pass/src/gen/` (git-ignored): when they are missing the runner builds pass first, only after the build's
