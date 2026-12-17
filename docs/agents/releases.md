@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (1.9 KB)
-- 40: Built files (2.8 KB)
-- 63: Rebuilding dependants (3.5 KB)
-- 98: The logbook and the md files (1.5 KB)
-- 114: Vendoring: the three tiers (2.6 KB)
-- 143: Files a build rewrites (1.6 KB)
-- 161: Git steps (0.7 KB)
+- 40: Built files (4.5 KB)
+- 71: Rebuilding dependants (3.5 KB)
+- 106: The logbook and the md files (1.5 KB)
+- 122: Vendoring: the three tiers (2.6 KB)
+- 151: Files a build rewrites (1.6 KB)
+- 169: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -42,23 +42,31 @@ December 2026)" and "House rules and the owner's working words".
 Never edit a built file by hand: edit its sources and rebuild, and commit both (`--check` says when they are out
 of step).
 
-| Built file | Source | Build |
-| --- | --- | --- |
-| `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) |
-| `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
-| `packages/index.json` | `packages/*/` (the order: each `story.json`'s `order`) | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it) |
-| `extras/index.json` (v373) | `extras/*/extra.json` and each extra's files | `node tools/packages/scan.mjs`, the same run (`--check` names an entry whose folder is gone) |
-| `shared.js`, `index.html` (16 December 2026) | their parts: `tools/shell/shared/`, `tools/shell/index/` (`NN-words.ext`, joined in name order byte for byte; no header marks the built file) | `node tools/paste.mjs` (`--check`; `release.mjs --check` runs it; `--adopt` takes an edit of the built file into the parts, `--where <file>:<line>` finds a built line's part) |
-| `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
-| `engine.js` | `tools/engine/e*.js`, `kit.js`, `late.mjs` | `node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
-| `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) |
-| `examples/<name>` | `tools/studio/xp/`, `tour/`, `tracker-guide/`, `dub/`, `smallworld/` | that folder's `make.mjs` (`--check`; the guide's voice: `voice.mjs` first) |
-| `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` |
-| `tools/output/cardinal/dub-techno.vcv` | `tools/output/cardinal/make.mjs` | the same (`--check`) |
-| `version.json`, `whatsnew/` | `sw.js` `VERSION`, `whatsnew.json` | `node tools/release.mjs` |
-| `three.min.js`, `three-r187.min.js`, `tools/studio/vendor-r187/*.js` (vendored, built) | npm's `three@0.187.0` (`tools/vendor/manifest.json`) | `node tools/vendor/three.mjs core 0.187.0`, `addons 0.187.0` (never for an update without the owner's word; `tools/vendor/vendor.mjs --check`) |
-| `docs/narration.md` | the running stories | `node tools/narration.mjs` |
-| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `sw.js`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release |
+<!-- built (node tools/checks.mjs --write-doc) -->
+| Built file | Source | Build | Check (`node tools/checks.mjs <name>`) |
+| --- | --- | --- | --- |
+| `shared.js`, `index.html` (16 December 2026) | their parts: `tools/shell/shared/`, `tools/shell/index/` (`NN-words.ext`, joined in name order byte for byte; no header marks the built file) | `node tools/paste.mjs` (`--check`; `release.mjs --check` runs it; `--adopt` takes an edit of the built file into the parts, `--where <file>:<line>` finds a built line's part) | `paste` |
+| `engine.js` | `tools/engine/e*.js`, `kit.js`, `late.mjs` | `node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) | `pack` |
+| `packages/spatial/src/sets/model.js`'s `LAYOUT_DATA` | its lists, its cell and `solveLayout()` | `node packages/spatial/src/layout.mjs` (`--check`; a browser), then spatial's build and the pass build | `spatial-layout` |
+| `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` (all of them, the shared parts' dependants: `node tools/engine/all.mjs`) | `stories` |
+| `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) | `home` |
+| `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) | `studio` |
+| `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) | `lowpoly` |
+| the who-takes-what tables in `tools/engine/SPEC.md` | the stories' engine files | `node tools/engine/takenby.mjs` (`--check`; `tools/engine/all.mjs` runs it) | `takenby` |
+| `packages/index.json`; `extras/index.json` (v373) | `packages/*/` (the order: each `story.json`'s `order`); `extras/*/extra.json` and each extra's files | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it; `--check` names an extra whose folder is gone) | `scan` |
+| `version.json`, `whatsnew/`, `index.html`'s stamps, `tools/engine/kept-names.json` | `sw.js` `VERSION`, `whatsnew.json`, the shell's files | `node tools/release.mjs` (`--check`) | `release` |
+| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `sw.js`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release | `arch` |
+| `three.min.js`, `three-r187.min.js`, `tools/studio/vendor-r187/*.js` (vendored, built) | npm's `three@0.187.0` (`tools/vendor/manifest.json`) | `node tools/vendor/three.mjs core 0.187.0`, `addons 0.187.0` (never for an update without the owner's word; `tools/vendor/vendor.mjs --check`) | `vendor` |
+| `docs/narration.md` | the running stories | `node tools/narration.mjs` (a browser on a served copy; no `--check`) | none |
+| `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` | `test-scenes`, `test-scenes-index` |
+| `examples/<name>` | `tools/studio/xp/`, `tour/`, `tracker-guide/`, `dub/`, `smallworld/` | that folder's `make.mjs` (`--check`; the guide's voice: `voice.mjs` first) | `xp`, `tour`, `dub`, `smallworld-voice`, `smallworld`, `tracker-guide-voice`, `tracker-guide`, `examples-index` |
+| `tools/output/cardinal/dub-techno.vcv` | `tools/output/cardinal/make.mjs` | the same (`--check`) | `cardinal` |
+| `bench/takes/walk.json` | `tools/takes/make.mjs` | the same (`--check`) | `takes` |
+| `bench/plans/drawlab.json`, `drawlab-ab.json`, `molc-ab.json`, `hidden.json` | `packages/drawlab/src/sets/lab.js` (its ladders and ways) | `node packages/drawlab/src/plan.mjs` (`--check`) | `drawlab-plans` |
+| `packages/drawlab/data/page.ktx2` | `packages/drawlab/src/page.mjs` (a seed, the encoder the app ships) | the same (`--check`, about 40 s) | `drawlab-page` |
+| `tools/spec/host.json`, `page.json` | the app as served (three.js move's contract) | `node tools/spec/contract.mjs --write`, after a deliberate change (the check: without flags) | `contract` |
+| the tables of contents of `docs/agents/*.md` | their headings | `node tools/docs/toc.mjs` (`--check`), after editing one | `toc` |
+<!-- /built -->
 
 ## Rebuilding dependants
 
