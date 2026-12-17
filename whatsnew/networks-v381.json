@@ -1,0 +1,18 @@
+{
+  "version": "networks-v381",
+  "date": "2026-12-17",
+  "new": [
+    "Nothing should look or behave differently in a story. The headset bench, the last of the four developer tools, now lives in its own folder among the extras; a change to it reaches the test headsets without a new release.",
+    "A headset in bench mode keeps bench mode while the bench is slow or missing: it asks again by itself and says at the top of the page, and on the headset menu's Debug tab, what it waits for.",
+    "An extra whose download stalls is given up after a minute and asked for again, instead of waiting for ever. The command-line status shows which bench each headset runs."
+  ],
+  "test": [
+    "The bench's file is the same, byte for byte. In headless pages the start was tried with the extras' list late, missing and then there, the bench's file missing or refused and then there, the network gone and back, a connection that never answers, and offline from the cache: each time bench mode and the headset's name were kept and the bench came.",
+    "A comment-only change inside the bench's folder reached a pretend headset by itself: one reload, one short run posted, and status showed the new bench.",
+    "The developer tools, developer mode, focus mode, the performance run and the bench pass their checks; the performance run's check no longer fails for the browser's own reason."
+  ],
+  "untested": [
+    "On a real headset: taking this release and coming back in bench mode by itself, the waiting line drawn in the headset, and a real network drop. A Quest 3 takes the release right after it is out; if it does not come back, the cable helper opens the page again.",
+    "The status column against the real relay with real headsets, and a change inside the bench's folder reaching a real headset, are tried right after."
+  ]
+}
