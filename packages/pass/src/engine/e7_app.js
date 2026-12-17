@@ -231,6 +231,9 @@ return {
   caption: xrCaption,
   recenter: xrRecenterAsk,
   panels: () => (XR.main && XR.foot ? { main: XR.main, foot: XR.foot } : null),   // (for the shell's menu, its Story tab)
+  // (plan row PL) its two languages, each named in itself, for the headset menu's buttons once it is built (the shell has
+  // no pass-only code); the language stays this device's (setLang keeps it in passLang), never in a room's state
+  langs: () => (LOAD.done ? { list: [['en', 'English'], ['de', 'Deutsch']], on: LANG, set: setLang } : null),
   xrPose: () => (XR.on ? { rp: GL.rig.position.clone(), rq: GL.rig.quaternion.clone(), off: XR.globeOff.clone(), s: XR.size, held: XR.ctrls.map(c => (c.grab ? c.grab.target : '')).join(' '),
     pp: XR.panelGroup.position.clone(), pr: yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y), rot: XR.rot.clone(), pq: XR.panelGroup.quaternion.clone() } : null),
   // shared rooms (shared.js): the clock is APP's, the shared state the explore panes; the school's swim and the

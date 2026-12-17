@@ -163,9 +163,9 @@ export const STATED = {
 // and XR_IN): the list is empty, every story's headset and panel code is the shared parts and the hooks it fills
 export const TODO = {
   e5_xr: [],
-  // (slice P1-8, step 15: the search parts; proteins and spatial draw their keyboards from their own engines, CM; airports
-  // takes the shared one since step 18, its KBD stated)
-  e6_panels: ['proteins:drawKeyboard', 'spatial:drawKeyboard'],
+  // (slice P1-8, step 15: the search parts; airports takes the shared keyboard since step 18, its KBD stated; proteins and
+  // spatial since plan row PL, 16 December 2026, theirs stated with their searchItem)
+  e6_panels: [],
 };
 // the replacements that stay a story's own: { area: { 'story:name': 'reason' } } (later slices add them)
 export const OWN = { e5_xr: {}, e6_panels: {} };

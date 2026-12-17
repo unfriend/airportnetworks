@@ -355,12 +355,12 @@
       "icon": "pass.fish",
       "needs": 365,
       "engine": 1,
-      "fp": "d015b938a800c1dd",
-      "bytes": 7259092,
+      "fp": "b2961b5f20d3fe1b",
+      "bytes": 7259439,
       "files": {
         "audio/narration-de.mp3": "1d3995bde9711a52",
         "audio/narration.mp3": "0c33c976e1f19b54",
-        "main.js": "fce5c7a99ed1f914",
+        "main.js": "94a4a427c828ba99",
         "minis.js": "a6e63bb2a2c2e402",
         "story.json": "1ff4787e4a95d019"
       }
@@ -485,11 +485,11 @@
       "icon": "proteins.cell",
       "needs": 321,
       "engine": 1,
-      "fp": "ec18c6926671f4b3",
-      "bytes": 2963468,
+      "fp": "79255053804cc909",
+      "bytes": 2961564,
       "files": {
         "audio/narration.mp3": "a415e6baa85b71bf",
-        "main.js": "a76687f25fda388f",
+        "main.js": "8c143177c6364f87",
         "minis.js": "54f3f1b8bcda5d2e",
         "story.json": "ff282b27c5ea783f"
       }
@@ -516,11 +516,11 @@
       "icon": "spatial.cell",
       "needs": 321,
       "engine": 1,
-      "fp": "66c5b1d6eee5cdbd",
-      "bytes": 2943413,
+      "fp": "9041d182854c1add",
+      "bytes": 2941502,
       "files": {
         "audio/narration.mp3": "00886ba8d141ecf8",
-        "main.js": "b03c1185eb79cd2a",
+        "main.js": "23a8a8542ce801c8",
         "minis.js": "bfc66d3626b84929",
         "story.json": "f666bd30c6e231f2"
       }

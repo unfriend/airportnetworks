@@ -75,7 +75,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `{ inputs, caption, recenter, panels, xrPose, collab, peek, dispose }` to the shell (`collab`: its
   shared-room hooks, see "Shared rooms"; `caption`: its line on show, for the
   headset's subtitles; `recenter`: its Recenter, for the headset's menu; `panels`: its two headset panels, for the
-  menu's Story tab; optionally `lobby`, called as this headset goes to a Back to the lobby circle: the studio's; and
+  menu's Story tab; optionally `langs`: its languages for the headset menu's buttons, `shell.md`; optionally `lobby`, called as this headset goes to a Back to the lobby circle: the studio's; and
   `sticks: { say(on), note }` where the page switches its sticks with the shell's moving with the sticks and moves you
   itself while it is on: the studio's, v125; `ownSticks: true`, for a page whose own stick walk the setting must leave
   alone, is said by none since then).
