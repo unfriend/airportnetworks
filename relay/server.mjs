@@ -46,6 +46,8 @@ import { GID as BENCH_GID } from './bench.mjs';
 import { makeBenchApi } from './api/bench.mjs';
 import { makeNotesApi } from './api/notes.mjs';
 import { makeNetsApi } from './api/nets.mjs';
+import { makeRoomsApi } from './api/rooms.mjs';
+import { makeLogsApi } from './api/logs.mjs';
 import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 
 const PROTO = 1;
@@ -1339,61 +1341,21 @@ function originOk(req, socket) {
   if (o === undefined) return !socket || OPT['allow-no-origin'];
   return originAllowed(o, req);
 }
-// a room shows on a network while someone in it is on that network (an empty one: while its members were), unless the
-// room says otherwise (its key near, { on: false }: Show on this network, off)
-const shownOn = (r, net) => !!net && !r.bench && !(r.keys.get('near')?.v?.on === false) &&
-  (r.members.size ? [...r.members.values()].some(m => m.net === net) : r.nets.has(net));
-// the rooms on the asking device's network: code, the first member's name, how many are in it (never an address;
-// --unlisted: no name either)
-// a room's own label (its key name, { v }; the app's roomNameClean written out here: control, zero-width and bidi characters
-// out, spaces collapsed, at most 40 code points); '' none. Never in a log line.
-function titleOf(r) {
-  const k = r.keys.get('name'), v = k && k.v && typeof k.v.v === 'string' ? k.v.v : '';
-  const t = v.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '').replace(/\s+/g, ' ').trim();
-  return [...t].slice(0, 40).join('').trim();
-}
-const titled = r => { const t = titleOf(r); return t ? { title: t } : {}; };
-function nearRooms(net) {
-  return [...rooms.values()].filter(r => shownOn(r, net)).sort((a, b) => (b.members.size > 0) - (a.members.size > 0) || b.seq - a.seq).slice(0, 20)
-    .map(r => (UNLISTED ? { code: r.code, members: r.members.size, stations: stations(r), ...titled(r), version: r.version } :
-      { code: r.code, name: ([...r.members.values()].sort((a, b) => a.since - b.since).find(m => m.name) || {}).name || '', members: r.members.size, stations: stations(r), ...titled(r), version: r.version }));
-}
 const cors = makeCors({ rule: ORIGIN_RULE, allowed: originAllowed, tally });
 const tooMany = (res, text, s) => json(res, 429, { error: text }, { 'Retry-After': String(s) });
+// the API: CORS first, then the families of endpoints (relay/api/), each answering every path under its prefixes with its
+// own 404, 405 and 413 (FAMILIES, made below with them); what is not yet a family's here
 function api(req, res, url) {
   if (cors(req, res)) return;
-  const p = url.pathname, room = /^\/api\/rooms\/([A-Za-z]{3})$/.exec(p), order = /^\/api\/rooms\/([A-Za-z]{3})\/reload$/.exec(p);
-  // (open, as asdf10k-collab-backend's: whether it runs, and how many rooms; nothing more)
-  if (p === '/api/health' && req.method === 'GET') return json(res, 200, { ok: true, protocol: PROTO, rooms: rooms.size - benchLive() });   // (the bench's rooms not counted: SPEC 32.2)
+  const p = url.pathname, fam = FAMILIES.find(f => f.prefix.some(x => p === x || p.startsWith(x + '/')));
+  if (fam && fam.open && fam.open(req, res, url)) return;   // (GET /api/health alone, before the password)
   if (!authOk(req, res, givenToken(req, url))) return;
-  // (versions: a room moves on to a newer version of the app, takeOver; reload: POST /api/rooms/<code>/reload, v136)
-  if (p === '/api/ping' && req.method === 'GET') return json(res, 200, { now: Date.now(), proto: PROTO, net: netOf(req), versions: 1, reload: true, ...(KEEP ? { keep: true, keepOk: KP.ok === true, ...(KP.ok ? {} : { keepErr: KP.err }) } : {}), ...(WATCH ? { watch: true } : {}), ...(SCENES_ON ? { scenes: true } : {}), ...(NOTES_ON ? { notes: true } : {}), ...(BENCH ? { bench: true, benchScripts: BENCH_SCRIPTS, benchOverlay: !!OVERLAY, overlay: OVERLAY ? OVERLAY.ping() : null } : {}), ...(NETS_ON ? { nets: true } : {}), ...(UNLISTED ? { unlisted: true } : {}), ...(TRK ? TRK.ping() : {}), ...(OSC ? { osc: { out: OSC_OUT.length, in: OSC.inPort, trk: !!TRK } } : {}), snd: true, talk: true });
-  if (p === '/api/near' && req.method === 'GET') { const net = netOf(req); return json(res, 200, { net, rooms: nearRooms(net) }); }
+  if (fam) return fam.handle(req, res, url);
   if (p === '/api/watch' && req.method === 'GET') return watchStream(req, res);
-  if (p === '/api/rooms' && req.method === 'GET') {   // (--unlisted: none; a room is joined by its code, a link or on its network)
-    return json(res, 200, UNLISTED ? [] : [...rooms.values()].filter(r => !r.bench).map(r => ({ code: r.code, members: r.members.size, names: [...r.members.values()].map(m => m.name), stations: stations(r), idle: idle(r), ...titled(r), version: r.version })));
-  }
-  if (p === '/api/rooms' && req.method === 'POST') return createRoom(req, res);
-  if (order) return req.method === 'POST' ? reloadOrder(req, res, order[1].toUpperCase()) : json(res, 405, { error: 'method not allowed' });
-  if (p === '/api/log' && req.method === 'POST') return saveLog(req, res, url);
-  if (p === '/api/notes' || p.startsWith('/api/notes/')) return NOTES_API.handle(req, res, url);
-  if (p === '/api/nets' || p.startsWith('/api/nets/')) return NETS_API.handle(req, res, url);
-  if (p === '/api/logs' || p.startsWith('/api/logs/')) return NOTES_API.handle(req, res, url);
-  if (p === '/api/bench' || p.startsWith('/api/bench/')) return BENCH_API.handle(req, res, url);
-  if (p === '/api/overlay' || p.startsWith('/api/overlay/')) return BENCH_API.handle(req, res, url);
   if (p === '/api/scenes' || p.startsWith('/api/scenes/')) return scenesApi(req, res, url);
   if (p === '/api/prefabs') return prefabsList(req, res);
   if (TRK && (p === '/api/trackers' || p === '/api/trackers/still')) return trackersApi(req, res, url);
-  if (room && req.method === 'GET') {   // (a page asks before it joins a room again by itself, or brings one back)
-    const who = LIM.guesses ? clientOf(req) : null;
-    if (!canGuess(who)) { tally('requests refused: too many unknown room codes from one address'); return tooMany(res, GUESS_TEXT, wait(who, 'g', LIM.guesses)); }
-    const r = rooms.get(room[1].toUpperCase());
-    // (SPEC 32.2: a bench room says so; one gone answers 410 bench, never 404, so a page never brings it back)
-    if (!r && wasBench(room[1].toUpperCase())) return json(res, 410, { error: 'a bench room: gone', bench: true });
-    if (!r) { guessed(who); return json(res, 404, { error: 'no such room' }); }
-    return json(res, 200, { code: r.code, app: r.app, version: r.version, created: r.created, seq: r.seq, idle: idle(r), members: UNLISTED ? r.members.size : people(r), keys: keysOut(r), ...(r.bench ? { bench: true } : {}) });
-  }
-  if (p === '/api/ping' || p === '/api/near' || p === '/api/rooms' || p === '/api/log' || p === '/api/watch' || p === '/api/health' || room) return json(res, 405, { error: 'method not allowed' });
+  if (p === '/api/watch') return json(res, 405, { error: 'method not allowed' });
   json(res, 404, { error: 'not found' });
 }
 // ---- the PC's Vive trackers (--trackers; relay/trackers.mjs, tools/trackers/SPEC.md): their readings raw in SteamVR's
@@ -1710,117 +1672,13 @@ function peerHttp(req, res, url) {
   if (mine && p.endsWith('/peers')) return json(res, 401, { error: 'listing peers is off' });
   json(res, 404, { error: 'not found' });
 }
-function createRoom(req, res) {
-  const parts = [];
-  let n = 0;
-  req.on('data', c => { if ((n += c.length) <= 16384) parts.push(c); else if (!res.headersSent) { res.setHeader('Connection', 'close'); json(res, 413, { error: 'body too big' }); } });
-  req.on('end', () => {
-    if (res.headersSent) return;
-    let b;
-    try { b = n ? JSON.parse(Buffer.concat(parts).toString()) : {}; } catch { return json(res, 400, { error: 'body is not JSON' }); }
-    if (!b || typeof b !== 'object') return json(res, 400, { error: 'body is not an object' });
-    let code = typeof b.code === 'string' ? b.code.toUpperCase() : '';
-    if (b.code !== undefined && !CODE.test(code)) return json(res, 400, { error: 'a code is three letters' });
-    // a chosen code is a lookup too (taken says it exists): from the same budget as the others
-    const who = LIM.guesses || LIM.creates ? clientOf(req) : null;
-    if (code && !canGuess(who)) { tally('requests refused: too many unknown room codes from one address'); return tooMany(res, GUESS_TEXT, wait(who, 'g', LIM.guesses)); }
-    // (the room's version too, v136: a page bringing a room back after a restart knows what came back first)
-    if (code && rooms.has(code)) { guessed(who); return json(res, 409, { error: 'taken', version: rooms.get(code).version, ...(rooms.get(code).bench ? { bench: true } : {}) }); }
-    // (SPEC 32.2: a bench room's code, while remembered, is never made again as an ordinary room)
-    if (code && wasBench(code)) return json(res, 410, { error: 'a bench room had this code: it is never made again as an ordinary room', bench: true });
-    if (who && !canCreate(who)) { tally('requests refused: too many new rooms from one address'); return tooMany(res, 'too many new rooms from your network: wait a minute', wait(who, 'c', LIM.creates)); }
-    if (rooms.size >= MAX_ROOMS) return json(res, 503, { error: 'too many rooms' });
-    if (who) created(who);
-    while (!code || rooms.has(code) || wasBench(code)) code = Array.from({ length: 3 }, () => String.fromCharCode(65 + crypto.randomInt(26))).join('');
-    const r = makeRoom(code, str(b.app, 32), str(b.version, 64));
-    log(`${code} created (${r.app || 'no app'} ${r.version || 'no version'})`);
-    json(res, 201, { code });
-  });
-}
-
-// Update the room (v136; the owner, 11 November 2026: "update this room on the relay switch that just tells everyone to
-// reload, after updates rooms otherwise get lost sometimes"): POST /api/rooms/<code>/reload { n, to, shell, from } sends
-// every member, whatever its version, the reload order (the quiet effect q.reload, by '': the relay's own), and the room
-// takes the version it names from the first newcomer of it in the next two minutes (takeOver), even while members of the
-// old one are still connected. An order is no stored key and moves nothing: anyone in the room may give it (the API's
-// password, as every call); one a room every 10 s. n: the order's id (each device obeys an id once); to: the shared
-// state's format the devices reload into; shell: the release ({ n, id }) they should come back with; from: who pressed it
-const ORDER_ID = /^[\w-]{1,16}$/;
-function reloadOrder(req, res, code) {
-  const parts = [];
-  let n = 0;
-  req.on('data', c => { if ((n += c.length) <= 4096) parts.push(c); else if (!res.headersSent) { res.setHeader('Connection', 'close'); json(res, 413, { error: 'body too big' }); } });
-  req.on('end', () => {
-    if (res.headersSent) return;
-    let b;
-    try { b = n ? JSON.parse(Buffer.concat(parts).toString()) : {}; } catch { return json(res, 400, { error: 'body is not JSON' }); }
-    if (!b || typeof b !== 'object' || Array.isArray(b) || typeof b.n !== 'string' || !ORDER_ID.test(b.n)) return json(res, 400, { error: 'n: the order\'s id is needed' });
-    if (b.to !== undefined && (typeof b.to !== 'string' || b.to.length > 64)) return json(res, 400, { error: 'to: a version' });
-    const sh = b.shell && typeof b.shell === 'object' && !Array.isArray(b.shell) && Number.isInteger(b.shell.n) && typeof b.shell.id === 'string' && b.shell.id.length <= 32 ? { n: b.shell.n, id: b.shell.id } : null;
-    // (a lookup of a code: from the same budget as the others, --guesses)
-    const who = LIM.guesses ? clientOf(req) : null;
-    if (!canGuess(who)) { tally('requests refused: too many unknown room codes from one address'); return tooMany(res, GUESS_TEXT, wait(who, 'g', LIM.guesses)); }
-    const r = rooms.get(code);
-    if (!r) { guessed(who); return json(res, 404, { error: 'no such room' }); }
-    const t = Date.now();
-    if (t - r.reloadAt < 10000) return tooMany(res, 'a reload order went to this room less than 10 s ago', Math.ceil((10000 - (t - r.reloadAt)) / 1000));
-    r.reloadAt = t;
-    const to = str(b.to, 64), from = typeof b.from === 'string' && ID.test(b.from) ? b.from : '';
-    if (to) Object.assign(r, { next: to, nextUntil: t + 120000, nextN: b.n, nextShell: sh });
-    for (const x of r.members.values()) x.toldAt = t;   // (when each was told: takeOver refuses an old one only after its turn)
-    broadcast(r, { t: 'fx', k: 'q.reload', v: { n: b.n, to, shell: sh, by: '', from, at: t }, by: '' });
-    log(`${code} reload to ${to || 'the same version'} (${r.members.size} member${r.members.size === 1 ? '' : 's'})`);
-    json(res, 200, { ok: true, members: r.members.size, version: r.version });
-  });
-}
-
-// --logs: what a headset logs about its room alignment (shared.js sends it every 10 s), one JSON line per entry in
-// <dir>/<day>-<room>-<name>-<member>.jsonl, so two headsets' numbers can be compared afterwards
-const MAX_LOG_BODY = 1 << 20, MAX_LOG_FILE = 20 << 20, LOGGED = new Map();
-// With a token (--log-token, RELAY_LOG_TOKEN; --public needs one) only a request that brings it is kept. One without
-// any is answered as if logs were off, so a page that has none stops sending (shared.js, upload); a wrong one is 403.
-// Both before the body is read.
-const tokenOk = t => { const a = Buffer.from(String(t)), b = Buffer.from(LOG_TOKEN); return a.length === b.length && crypto.timingSafeEqual(a, b); };
-// (v145: a request that brought the relay's password, which every API call needs once one is set, is kept in place of the
-// log token: the app sends Authorization with its log POSTs, so a public relay with a password needs no second secret)
-function saveLog(req, res, url) {
-  if (!OPT.logs) return json(res, 404, { error: 'logs are off (start the relay with --logs <dir>, or --lan)' });
-  const byPassword = !!TOKEN && tokenMatches(givenToken(req, url));
-  if (LOG_TOKEN && !byPassword) {
-    const t = req.headers['x-log-token'];
-    if (t === undefined) { res.setHeader('Connection', 'close'); return json(res, 404, { error: 'logs are off for pages without the relay\'s log token' }); }
-    if (!tokenOk(t)) { res.setHeader('Connection', 'close'); tally('logs refused: a wrong token'); return json(res, 403, { error: 'wrong log token' }); }
-  }
-  const parts = [];
-  let n = 0;
-  req.on('data', c => { if ((n += c.length) <= MAX_LOG_BODY) parts.push(c); else if (!res.headersSent) { res.setHeader('Connection', 'close'); json(res, 413, { error: 'body too big' }); } });
-  req.on('end', () => {
-    if (res.headersSent) return;
-    try { keepLog(parts, res); } catch (err) { if (!res.headersSent) json(res, 400, { error: 'bad log: ' + err.message }); }
-  });
-}
-function keepLog(parts, res) {
-  let b;
-  try { b = JSON.parse(Buffer.concat(parts).toString()); } catch { return json(res, 400, { error: 'body is not JSON' }); }
-  if (!b || typeof b !== 'object' || typeof b.room !== 'string' || !CODE.test(b.room) || typeof b.id !== 'string' || !ID.test(b.id) ||
-    !Array.isArray(b.entries) || b.entries.length > 2000) return json(res, 400, { error: 'room, id and entries needed' });
-  const now = Date.now();
-  if (now - (LOGGED.get(b.id) || 0) < 1000) return json(res, 429, { error: 'one a second' });
-  LOGGED.set(b.id, now);
-  if (LOGGED.size > 1000) LOGGED.delete(LOGGED.keys().next().value);
-  const name = String(b.name || '').replace(/[^\w-]/g, '').slice(0, 24) || 'someone';
-  const file = path.join(OPT.logs, `${new Date(now).toISOString().slice(0, 10)}-${b.room}-${name}-${b.id.slice(0, 6)}.jsonl`);
-  const lines = b.entries.filter(e => e && typeof e === 'object' && !Array.isArray(e)).map(e => JSON.stringify({ at: now, kind: str(b.kind, 16), ...e }) + '\n').join('');
-  try {
-    fs.mkdirSync(OPT.logs, { recursive: true });
-    let size = 0;
-    try { size = fs.statSync(file).size; } catch { /* a new file */ }
-    if (size + lines.length > MAX_LOG_FILE) return json(res, 507, { error: 'the log file is full' });
-    if (!size) log(UNLISTED ? `log started (${b.room}, ${b.id.slice(0, 6)})` : `log ${path.relative(process.cwd(), file)} started (${b.room}, ${name})`);   // (--unlisted: no name, nor the file's, which holds it)
-    fs.appendFileSync(file, lines);
-  } catch (err) { return json(res, 500, { error: 'cannot write the log: ' + err.message }); }
-  json(res, 200, { lines: lines ? lines.split('\n').length - 1 : 0 });
-}
+// ---- the rooms' HTTP side (health, ping, near, the rooms' list, a new room, one room, its reload order: relay/api/rooms.mjs) and
+// the headsets' logs (POST /api/log, relay/api/logs.mjs): each family made here
+const ROOMS_API = makeRoomsApi({ PROTO, LIM, UNLISTED, log, tally, clientOf, rooms, makeRoom, broadcast, wasBench, benchLive, stations, idle, people, keysOut, netOf,
+  canGuess, guessed, canCreate, created, wait, tooMany, GUESS_TEXT, str, CODE, ID, MAX_ROOMS,
+  // (what /api/ping says the relay does besides its rooms, read as each ping is answered)
+  pingSays: () => ({ ...(KEEP ? { keep: true, keepOk: KP.ok === true, ...(KP.ok ? {} : { keepErr: KP.err }) } : {}), ...(WATCH ? { watch: true } : {}), ...(SCENES_ON ? { scenes: true } : {}), ...(NOTES_ON ? { notes: true } : {}), ...(BENCH ? { bench: true, benchScripts: BENCH_SCRIPTS, benchOverlay: !!OVERLAY, overlay: OVERLAY ? OVERLAY.ping() : null } : {}), ...(NETS_ON ? { nets: true } : {}), ...(UNLISTED ? { unlisted: true } : {}), ...(TRK ? TRK.ping() : {}), ...(OSC ? { osc: { out: OSC_OUT.length, in: OSC.inPort, trk: !!TRK } } : {}) }) });
+const LOGS_API = makeLogsApi({ OPT, TOKEN, LOG_TOKEN, UNLISTED, log, tally, tokenMatches, givenToken, str, CODE, ID });
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
@@ -3226,6 +3084,8 @@ const BENCH_API = makeBenchApi({ OPT, TOKEN, LIM, log, tally, clientOf, originAl
   NOTES, NOTES_DIR, R2C, RX, SCENES, REAL, fingerprint, TYPES, storeSays });
 const BENCH = BENCH_API.store, BENCH_SCRIPTS = BENCH_API.scripts, OVERLAY = BENCH_API.overlay;
 BENCH_API.start();
+// the API's families, in the order api() looks for a path's (their prefixes never overlap)
+const FAMILIES = [ROOMS_API, LOGS_API, NOTES_API, NETS_API, BENCH_API];
 
 // GET /scenes/<name>/<path> with R2: the same checks as a folder's (above), then a redirect to the file's signed link: the
 // browser downloads it from the bucket, with R2's own ranges, ETag and 304. Only a file the listing shows (or the scene's
