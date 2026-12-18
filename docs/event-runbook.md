@@ -687,6 +687,9 @@ each says so. Name it beside the others to include it (`fleet open <address> all
 4. If the bench helpers run on this laptop (`fleet watch`): after any update of this repository, stop them (Ctrl+C) and
    start them again, or they may open their bench page over yours. `fleet open` warns when it sees an old one. At the event
    itself you do not need `fleet watch` at all.
+   Without `NOTES_TOKEN` it takes the passwords file's `relay-password`; with none there it asks once, hidden, checks it
+   on the relay and keeps it in the passwords file, so the next start asks nothing (`--no-save-password`: not kept; SPEC
+   42.16). Started from a script, it asks nothing and says how to give it.
 5. **The day's room, every headset in one press.** First start the room on one device (a headset or this laptop's browser
    on the event site: Shared, Start a room) and note its three letters, say `KTV`: **a room must exist first** (the relay
    answers *no such room* to a code it does not have, and the headset leaves it). In the console: *This app: event site*,
