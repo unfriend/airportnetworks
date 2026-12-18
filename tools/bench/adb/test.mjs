@@ -2184,6 +2184,11 @@ try {
     ok(qn.surface === null && qn.skin === 50.5 && qn.battery === 39.1 && qn.power === 44 && heatBody(qn) === 50.5 && heatText(qn) === 'skin 50.5 C, battery 39.1 C, power chip 44 C, thermal status 0 (none)' && heatCell(qn) === '50.5 C skin' &&
       heatBody({ skin: 40, battery: 41, power: 45 }) === 45 && qo.skinName === null && heatText(qo) === 'surface 30 C, board 45 C' && heatKind(qo) === 'board',
       'heat, no surface estimate named: the hottest skin or battery kind sent, as before; the fuel gauge\'s reading as the cell; a long name left out', heatText(qn) + ' / ' + heatText(qo));
+    // (show's heat before and after a system trace says the same words: the surface first, board, power chip, cached said so)
+    const qm = (systraceMd({ sec: 2, events: 1, heat: { before: q, after: qc } }, 0).match(/^Heat before: .*$/m) || [''])[0], qm2 = (systraceMd({ sec: 2, events: 1, heat: { before: qn, after: null } }, 0).match(/^Heat before: .*$/m) || [''])[0];
+    ok(qm === 'Heat before: surface 39.6 C, cpu 68.9 C, gpu 66.5 C, board 60.2 C, battery 41 C, power chip 57.8 C, thermal status 0; after: surface 30.8 C, cpu 87 C, gpu 86.9 C, board 35.2 C, battery 33 C, power chip 34.3 C (cached), thermal status 0.' &&
+      qm2 === 'Heat before: skin 50.5 C, battery 39.1 C, power chip 44 C, thermal status 0; after: unknown.',
+      'show: a system trace\'s heat before and after, the surface first and the board said so; no surface named, skin as before', qm + ' / ' + qm2);
     const w1 = parseWifi('Wifi is enabled\nWifi is connected to "Lab 5G"\nWifiInfo: SSID: "Lab 5G", BSSID: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -61, Link speed: 866Mbps, Tx Link speed: 866Mbps, Frequency: 5500MHz, Net ID: 0\n');
     const w2 = parseWifi('Wi-Fi is enabled\nmWifiInfo SSID: "Guest", BSSID: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -74, Link speed: 433Mbps, Frequency: 2437MHz, Net ID: 0\n');
     const w3 = parseWifi('Wifi is disabled\n'), w4 = parseWifi('Wifi is enabled\nWifi is not connected\n'), w5 = parseWifi('Unknown command: status');
