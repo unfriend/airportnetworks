@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 105**.
+**the next part is 106**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 105 is the owner's worn trial of v383 (18 December, about 16:30 UTC): *"everything felt good"*; the recorded run (135 s, two stories) shows no error and, at 120 Hz, the same frame and script times as the owner's worn runs of 28 November (Network theory 8.3 to 8.8 ms a frame, script 1.88 ms); three things differ and none is shown to be the review's (one story's open 3.46 s against 2.3 to 2.6, much of the session at 72 Hz with automatic quality on, a three.js warning at a room join).
 
 Part 104 runs the plan `together` on q3x and q3u at v383 (18 December, 16:12 UTC): the shared room keeps in step after the review's releases (16 of 16 sync points; story times within 0.18 s; frame time in hello 8.35 and 8.34 ms, as in part 82), and the room's calibration by hand falls back to the bench's spots on both headsets, new since v382 or v383.
 
@@ -60,6 +62,55 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 105. The owner's worn trial of v383: everything felt good, and the recorded run reads as before the review (networks-v383, a worn Quest 3, plan row MR)
+
+**Why.** The owner's pause of 18 December (*Pause, I try v381*) held everything else of the modularity and code review
+until its ten releases had been tried in a headset. Asked what was left to try that no test could do, the owner was
+given a short list (press around in a newer and an older story, change settings from the menu, fly the spaceship, a
+story opened by hand on a bench headset, a note and a take, two devices in a room with *Update the room* and *Reset
+everyone's settings*), tried it at about 16:30 UTC and said: *"everything felt good"*, and *"tested nearly everything on
+your list and recorded the run"*.
+
+**What is on the relay from the trial.** Five logs of the app's performance run, pulled to
+`/tmp/claude-0/s/554467395500/scratchpad/owner-trial-v383/` and read by one agent, events and frame figures only: one by
+hand of 135 s (`20261218-163210-6fbp`: Network theory, Back into the cell, Network theory again), one by hand of 1 s,
+two automatic ones of the same Quest 3 on v383 (one empty, one of 41 s on the Stories screen with a room joined and
+left), and one automatic one that is not the trial's (a Quest 2 on v368).
+
+**What the by-hand run shows.** The stories opened from the Stories screen, four chapter jumps, the cards put back in
+front of the wearer three times, a story reopened from another, real-world occlusion cycled through its modes from the
+menu (each state following), hand tracking taking over from the controllers twice. No error, no *extra hook failed*, no
+story that failed to open, no reload, no session ended by itself.
+
+| at 120 Hz, automatic quality's level 0 | the owner's worn runs of 28 November (v230, v231) | v383 |
+|---|---|---|
+| Network theory, a frame | 8.4 to 8.5 ms | 8.3 to 8.8 ms |
+| Network theory, 95th percentile | 10.0 to 11.5 ms | 9.6 ms (median of its seconds) |
+| Network theory, script time a frame | 1.7 to 1.9 ms | 1.88 ms |
+| Back into the cell, a frame | 8.4 ms | 8.5 to 8.8 ms |
+| Back into the cell, script time a frame | 2.0 to 2.6 ms | 2.0 to 2.8 ms |
+
+**Three things differ, none shown to be the review's.**
+
+- Back into the cell froze for 3.46 s as it opened, against 2.3 to 2.6 s in the four earlier worn opens. One sample; it was
+  that story's first open after an update, from the Stories screen where the earlier ones were opened by a plan. A bench
+  run of the same open several times would tell.
+- The session spent about 79 of its 120 s of story time at 72 Hz: automatic quality's frame-rate step, taken after an
+  open or a jump when a few frames were late, and given back after clean windows. The frames at 72 Hz are clean. The
+  earlier worn runs all had automatic quality off, so there is no like to compare with. The setting's default (on) is
+  the same before and after the settings' table (`xrAuto`: on unless stored *off*, at `fb3646e` and now).
+- A warning when a room is joined with no story open, twice: *THREE.BufferGeometry.toNonIndexed(): BufferGeometry is
+  already non-indexed*, from the stations' icons in the room code. No earlier log of a room join records messages, so
+  whether it is new cannot be told; nothing in the frames goes with it.
+
+**What the logs cannot show.** The recorder writes no event for the spaceship, Recenter, a note, a take, bench mode, or
+another device's *Update the room* and *Reset everyone's settings*: for those there is the owner's word alone. How it
+looked, sounded and felt is the owner's word too.
+
+**After it.** q3u, left out of bench mode by the owner, was put back from the cloud on the owner's word (one
+`send open --to adb --hs q3u`, job `20261218-163924-vikq`: idle in its session 50 s later). The owner's restarted
+`fleet watch` shows the corrected readings of part 103: q3u surface 40 C and chip 71 C, q3x 41 C and 64 C.
 
 ## 104. The plan together on q3x and q3u at v383: the shared room keeps in step after the review; the calibration by hand falls back (networks-v383, q3x and q3u, plan row MR)
 
