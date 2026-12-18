@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 103**.
+**the next part is 104**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 103 reads q3u's own thermal report, pasted by the owner (18 December, about 10:55 UTC): the CPU 87 C and GPU 86.9 C the helper showed all day were old cached readings (current: 68.9 and 66.5 C, emptied), and what parts 100 to 102 call *skin* (60 to 67 C) is a board sensor beside the chip; the surface estimate read 39.6 C. No reboot needed; the helper now reads the current list and names the surface.
 
 Part 102 runs the plan `room-faults` again on q3x and q3u at v383 (18 December, 10:31 UTC): every check passes as in part 100 (the busy studio obeyed 2 ms after busy ended and, busy for good, 30,027 ms after its wait), and on both headsets every line of the room's log has a number that only rises, the update order's lines among them with the id as `order`; the relay's own copy cannot be read from the cloud and was not seen.
 
@@ -56,6 +58,47 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 103. q3u's thermal report: the 87 C was a cached reading, and *skin* was a board sensor (q3u, the owner's paste; the cable helper corrected)
+
+**Why.** Through parts 100 to 102 q3u's helper showed CPU 87 C and GPU 86.9 C in every reading, idle, running and
+emptied. The owner asked: *"maybe q3u needs a reboot?"*. Reading the helper's code suggested the reading was the helper's
+own fault; the owner then ran `adb shell dumpsys thermalservice` on q3u at about 10:55 UTC on 18 December and pasted the
+report (kept outside the repository; its two lists are the test's fixture now, `tools/bench/adb/shim/thermal-q3.mjs`).
+q3u was idle and emptied at the time.
+
+**What the report shows.** It lists every sensor twice: *Cached temperatures* (the last value the system kept for each
+sensor, which can be days old) and *Current temperatures from HAL* (read at that moment). The helper took the hottest of
+each kind over both lists.
+
+| kind | cached (old) | current | what the helper showed | what it is |
+|---|---|---|---|---|
+| CPU, hottest | 87.0 C | 68.9 C | 87 C | the cached list's `cpu-1-*` and `cpuss-0` at 86.9 to 87.0 C |
+| GPU, hottest | 86.9 C | 66.5 C | 86.9 C | the cached list's `gpuss-2`, `-3`, `-5` |
+| type 3, hottest (*skin*) | 35.2 C | 60.2 C | 60 to 65 C that day | `soc-usr`, a board sensor beside the chip (its limits are the chip's: 89 C on) |
+| the surface estimate | 30.8 C | 39.6 C | not shown | `surf-virt-usr` (limits 48, 50, 52, 60 C) |
+| type 2, hottest (*battery*) | 34.3 C | 57.8 C | 58 to 62 C that day | `pm8550b_tz`, the power chip's zone; the cell itself read 41.0 C |
+
+Thermal status 0; the fan at level 2.
+
+**So.** No reboot was needed. q3u was never at 87 C that day: emptied, its chip read 68.9 C and its surface 39.6 C. What
+parts 100 to 102 (and the logbook's posts of the morning) call the *skin* reading, 60 to 67 C, is the board sensor
+`soc-usr`, not the headset's surface. The fall of 3 to 5 C on emptying (part 101) is that sensor's and stands as measured.
+9 December's "CPU or GPU up to 87 C on idle headsets" was most likely the same cached value.
+
+**The helper, corrected** (merged the same day, tools only, no release; `tools/bench/SPEC.md` 39.3 and 39.4). It reads
+the current list when it has a reading and says *cached* when only the cached list is there; it gives the surface
+estimate under its own name and sends that as the headset's heat, and names the board sensor, the cell and the power chip
+for what they are. q3u's Care line from this report: *surface 39.6 C, CPU 68.9 C, GPU 66.5 C, board 60.2 C (soc-usr),
+battery 41 C, power chip 57.8 C, thermal status 0 (none)*. In `bench.mjs status` a Quest 3's first temperature is the
+surface estimate from now on (about 40 C where it was about 60 C), and `status` cannot say which of the two it shows:
+compare no number across this change. It takes effect when the owner pulls and starts `fleet watch` again.
+
+**The owner's choice.** Asked, with the real readings (61 to 69 C at the chip and about 40 C at the surface in the empty
+session, no throttling), whether idle headsets should run cooler still: *Leave it as it is*.
+
+**Not seen.** The helper's new words on the owner's laptop; a Quest 2's report (none was pasted: a Quest 2 names no
+surface sensor the helper knows, so it reads as before); q3x's report.
 
 ## 102. The room faults plan again at v383: the update order's lines keep their numbers on q3x and q3u (networks-v383, q3x and q3u, plan row MR, row 6)
 
@@ -110,7 +153,7 @@ To see it: the file of that room on the relay's server.
 30,662 ms), the extras' log round 5 of 5, the bench rounds `room-faults` 13 of 13 (the fourth sub-run took the slower of
 its two endings) and `idle-empty` 42 of 42, fleet watch's `watchpw` 16 of 16, the bench tool's test 200 of 200, and the
 smoke block *update the room* 6 of 6. Heat by the helpers: q3x skin 54 then 56 C, CPU and GPU 57 then 58 C; q3u skin 58
-then 61 C, its CPU reading 87 C as ever.
+then 61 C, its CPU reading 87 C as ever (*skin* here is the board sensor `soc-usr` and the 87 C a cached reading: part 103).
 
 **Not seen.** The relay's file (C). Busy is pretended and a test hook stands in for the reload, as in part 100; nobody
 wore a headset; the spaceship did not fly.
@@ -119,6 +162,11 @@ wore a headset; the spaceship did not fly.
 the two job records, `readlog.js` and the two script results) and `/tmp/claude-0/s/554467395500/scratchpad/v383-merged/`.
 
 ## 101. An idle bench headset in an empty space: q3u through v382 and v383, watched for 90 minutes (networks-v382 and networks-v383, q3u; q3x away)
+
+**Corrected the same day (part 103).** What this part calls the *skin* reading is the helper's skin kind, on a Quest 3 the
+hottest board sensor (`soc-usr`, beside the chip), not the headset's surface: the surface estimate read 39.6 C. And q3u's
+CPU 87 C was an old cached reading: its chip read 68.9 C, emptied. The times, the session holding and the fall of 3 to
+5 C on that sensor stand.
 
 **Why.** The owner, 18 December: *"bench mode should not leave the headsets in bliss xp but in an empty space so that they
 do not constantly run hot"*. Release v382 (pushed 07:49 UTC) makes a bench page close what its last job opened after two
@@ -229,7 +277,7 @@ the status rows, not from a count of page loads.
 - Both headsets had sat in their AR session in the studio's example bliss-xp since their long runs ended (the developer
   plan's last rows), q3u with its helper reading CPU 87 C and GPU 86.9 C the whole time (q3x 61 to 67 C); thermal status 0
   on both. The reading on q3u did not move in 90 minutes, not even after the run, while its other temperatures fell: it
-  may not be a live reading. The owner asked for an idle bench headset to be left in an empty space (being built); the
+  may not be a live reading (it was a cached one: part 103). The owner asked for an idle bench headset to be left in an empty space (being built); the
   comparison of both headsets' heat in bliss-xp and emptied comes with it.
 - A fault of the shell found by the plan's builder and left alone (no app change was allowed): the order's log lines
   (`room reload asked`, `room reload`, `room reload now`, `skipped`, `again`, `back`) pass the order's id as `n`, which
