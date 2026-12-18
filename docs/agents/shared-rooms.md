@@ -78,31 +78,31 @@
   - 2859: Places: a calibration kept per room (10.6 KB)
 - 2963: The explore view and others' moves (4.1 KB)
   - 2974: Others' moves, smooth (3.1 KB)
-- 3007: The relay (29.7 KB)
-  - 3048: Updating a room (13.1 KB)
-  - 3171: The relay's password (2.8 KB)
-  - 3201: The studio's scenes on the relay (4.7 KB)
-  - 3248: The studio's scenes in R2 (5.1 KB)
-- 3299: How a story hooks into the room (22.2 KB)
-  - 3321: A story's state version (2.3 KB)
-  - 3346: Which `HOST.collab` members a story may use (4.8 KB)
-  - 3366: The hooks every story keeps (6.5 KB)
-  - 3436: The pointer, grab, begin and update lines (2.3 KB)
-  - 3468: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3517: What stories share (17.3 KB)
-  - 3522: What each story shares (12.6 KB)
-  - 3552: The cell story's shared networks (1.7 KB)
-  - 3570: Rules that matter most (1.6 KB)
-  - 3598: Testing and what is not confirmed on headsets (1.3 KB)
-- 3613: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3650: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3666: The wire and who hears whom (3.3 KB)
-  - 3700: Sending, hearing and voices (4.0 KB)
-  - 3741: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3797: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3805: The bridge and the relay (v126) (3.6 KB)
-  - 3840: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3914: From CLAUDE.md (2.0 KB)
+- 3007: The relay (29.8 KB)
+  - 3049: Updating a room (13.1 KB)
+  - 3172: The relay's password (2.8 KB)
+  - 3202: The studio's scenes on the relay (4.7 KB)
+  - 3249: The studio's scenes in R2 (5.2 KB)
+- 3300: How a story hooks into the room (22.2 KB)
+  - 3322: A story's state version (2.3 KB)
+  - 3347: Which `HOST.collab` members a story may use (4.8 KB)
+  - 3367: The hooks every story keeps (6.5 KB)
+  - 3437: The pointer, grab, begin and update lines (2.3 KB)
+  - 3469: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3518: What stories share (17.3 KB)
+  - 3523: What each story shares (12.6 KB)
+  - 3553: The cell story's shared networks (1.7 KB)
+  - 3571: Rules that matter most (1.6 KB)
+  - 3599: Testing and what is not confirmed on headsets (1.3 KB)
+- 3614: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3651: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3667: The wire and who hears whom (3.3 KB)
+  - 3701: Sending, hearing and voices (4.0 KB)
+  - 3742: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3798: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3806: The bridge and the relay (v126) (3.6 KB)
+  - 3841: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3915: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -3013,8 +3013,9 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
   relay/server.mjs --lan`, see `relay/README.md`); GitHub Pages serves everything else, and a copy there can join a
   relay elsewhere with `&relay=`.
   - Its endpoints are cut into families, a file each in `relay/api/` (rooms, the headsets' logs, notes and run logs, shared
-    networks, the bench; `relay/README.md`, "The relay's files"): a new endpoint goes into its family's file, which keeps
-    its own 404, 405 and 413 answers; `server.mjs` keeps the rooms, the sockets and the wiring.
+    networks, the bench, the scenes with video, the app's files; `--watch` in `relay/watch.mjs`; `relay/README.md`, "The
+    relay's files"): a new endpoint goes into its family's file, which keeps its own 404, 405 and 413 answers;
+    `server.mjs` keeps the rooms, the sockets and the wiring.
   - The test place (`relay/README.md`, "The test place on Coolify"; the main site needs no hosted relay of its own and
     is a good place to test peer to peer): the main site is GitHub Pages from `main` at
     `https://stories.lbi-netmed.com/` (its `CNAME`); the owner's Coolify runs branch `dev` at
@@ -3262,8 +3263,8 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
     `If-None-Match` signed on a hidden `.put-check-*` object, removed again; refused, links sign only their type and
     `.../done` checks the size; both refused, `direct: false`; `If-None-Match` ignored is said); `--r2-check` does
     both and stops.
-  - Every scene endpoint goes through one store with two backends (`KEPT` in `server.mjs`: the folder's and R2's), so
-    the rules (`relay/scenes.mjs`: `scenesOf` applies the listing rules to object keys) and answers are the same.
+  - Every scene endpoint goes through one store with two backends (`KEPT` in `relay/api/scenes.mjs`: the folder's and
+    R2's), so the rules (`relay/scenes.mjs`: `scenesOf` applies the listing rules to object keys) and answers are the same.
   - With R2: `GET /api/scenes` adds `store: 'r2'`, `direct` and `linkTtl`; a scene's listing gives each file a signed
     GET (`url`, dated from the hour or the file's own time, so it stays the same for an hour and a changed file gets a
     new one), which the studio fetches straight from the bucket, from its own origin (`fileUrl`), and reads again once

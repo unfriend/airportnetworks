@@ -19,12 +19,12 @@
 // studio, so live updates reach it too; a page taken out of the list, as the design room at v217, is no longer listed): its file's fingerprint and the oldest shell it needs
 // (its entry's own needs, else the shell of the release in which its file last changed). A page compares: another shell
 // or format, or a story that needs a newer shell, is asked about (Reload now or Later); a new or changed story is taken.
-// The fingerprint is tools/lib/fingerprint.mjs, whose copies in index.html (HOST.fingerprint), sw.js and relay/server.mjs
-// --check holds to it, so they agree.
+// The fingerprint is tools/lib/fingerprint.mjs, whose copies in index.html (HOST.fingerprint), sw.js and
+// relay/api/files.mjs --check holds to it, so they agree.
 // The app's files (17 December 2026, the modularity and code review, plan row MR, row 1): tools/app-files.mjs is the one
-// list; sw.js's SHELL, index.html's HOST.mods FILES, HOW and MODS_FP and relay/server.mjs's APP_FILES, APP_DIRS and SHELL_FILES
-// are stamped from it here (tools/lib/app-files.mjs's STAMPS), and --check fails when one is out of step or the list
-// names a file that is not there.
+// list; sw.js's SHELL, index.html's HOST.mods FILES, HOW and MODS_FP and relay/api/files.mjs's APP_FILES, APP_DIRS and
+// SHELL_FILES are stamped from it here (tools/lib/app-files.mjs's STAMPS), and --check fails when one is out of step or
+// the list names a file that is not there.
 // The story packages are not in it (4 December 2026: its packages block, the fp and needs of each of the app's own, went
 // with packages/order.json; no page read it): a page reads packages/index.json itself (HOST.packages), and a package's
 // change needs no run of this. STORY_LIST is empty since v187 (every story is a package).
@@ -136,13 +136,13 @@ const aheadLine = `packages that need a newer shell than this release's (${n}): 
 // install. (The narrations' AUDIO list went with audio/ at v190: each story's is in its package.)
 // (17 December 2026: the whole of SHELL is stamped from tools/app-files.mjs, the story files in their place there; so are
 // the page's HOST.mods FILES and the relay's lists, APP_FILES, APP_DIRS and SHELL_FILES (its image holds no tools/), each
-// written by a normal run and held by --check. A copy without relay/server.mjs, a test's, has no relay lists)
+// written by a normal run and held by --check. A copy without relay/api/files.mjs, a test's, has no relay lists)
 const swText = read('sw.js');
-const relayHere = fs.existsSync(path.join(root, 'relay/server.mjs')), relayText = relayHere ? read('relay/server.mjs') : '';
-const listProblems = [...missing('sw.js', swText), ...missing('index.html', index), ...(relayHere ? missing('relay/server.mjs', relayText) : []), ...problems(root, index),
+const relayHere = fs.existsSync(path.join(root, 'relay/api/files.mjs')), relayText = relayHere ? read('relay/api/files.mjs') : '';
+const listProblems = [...missing('sw.js', swText), ...missing('index.html', index), ...(relayHere ? missing('relay/api/files.mjs', relayText) : []), ...problems(root, index),
   ...(shellIdFiles()[0] === 'index.html' ? [] : ["tools/app-files.mjs: index.html is not first in the shell's fingerprint (shell: 1)"])];
 if (listProblems.length && !check) fail(listProblems.join('\n') + '\n(nothing written)');
-const swOut = stamp('sw.js', swText, root), relayOut = relayHere ? stamp('relay/server.mjs', relayText, root) : '';
+const swOut = stamp('sw.js', swText, root), relayOut = relayHere ? stamp('relay/api/files.mjs', relayText, root) : '';
 // (the fingerprint's copies that stay text, in the page, the service worker and the relay: each the same as
 // tools/lib/fingerprint.mjs on a few sample texts)
 const fpWrong = copies(root).filter(c => !c.same).map(c => c.found ? `${c.file}'s fingerprint differs from tools/lib/fingerprint.mjs's (samples ${c.wrong.join(', ')})` : `${c.file} has no fingerprint function where tools/lib/fingerprint.mjs looks for it`);
@@ -212,7 +212,7 @@ if (check) {
   console.log(hadOut === out && stamped === index ? `version.json and index.html's stamp are current (${version}, shell ${n})` :
     `${hadOut !== out ? 'version.json' : "index.html's stamp"} is out of date: run node tools/release.mjs`);
   console.log(swOk ? "sw.js's SHELL is current" : "sw.js's SHELL is out of date (tools/app-files.mjs, stories/list.js): run node tools/release.mjs");
-  if (relayHere) console.log(relayOk ? "the relay's file lists are current" : "relay/server.mjs's file lists are out of date (tools/app-files.mjs): run node tools/release.mjs");
+  if (relayHere) console.log(relayOk ? "the relay's file lists are current" : "relay/api/files.mjs's file lists are out of date (tools/app-files.mjs): run node tools/release.mjs");
   console.log(listProblems.length ? listProblems.join('\n') : `the list of the app's files is sound (tools/app-files.mjs)`);
   console.log(fpWrong.length ? fpWrong.join('\n') : `the fingerprint's copies agree (${copies(root).map(c => c.file).join(', ') || 'none here'})`);
   console.log(stateStale.length ? `the state lines are out of date (${stateStale.join(', ')}): run node tools/release.mjs` : `the state lines are current (${stateFiles.map(s => s.f).join(', ') || 'none here'})`);
@@ -225,7 +225,7 @@ if (check) {
 // engine that drops one is refused unless an alias maps it; tools/engine/pack.mjs --keep, which only ever adds)
 if (fs.existsSync(path.join(root, 'tools/engine/pack.mjs'))) try { execFileSync(process.execPath, [path.join(root, 'tools/engine/pack.mjs'), '--keep'], { stdio: 'inherit' }); } catch (e) { fail('tools/engine/pack.mjs --keep failed (above)'); }
 if (swOut !== swText) { fs.writeFileSync(path.join(root, 'sw.js'), swOut); console.log("wrote sw.js's SHELL (from tools/app-files.mjs and stories/list.js)"); }
-if (relayOut !== relayText) { fs.writeFileSync(path.join(root, 'relay/server.mjs'), relayOut); console.log("wrote relay/server.mjs's file lists (from tools/app-files.mjs)"); }
+if (relayOut !== relayText) { fs.writeFileSync(path.join(root, 'relay/api/files.mjs'), relayOut); console.log("wrote relay/api/files.mjs's file lists (from tools/app-files.mjs)"); }
 if (fpWrong.length) console.log('Warning: ' + fpWrong.join('\nWarning: '));
 if (stamped !== index) {
   if (!pasted) fs.writeFileSync(path.join(root, 'index.html'), stamped);

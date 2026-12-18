@@ -1,6 +1,6 @@
 // The app's files: the one list a person edits (17 December 2026, the modularity and code review, plan row MR, row 1).
 // Every other list of them comes from here:
-//   sw.js SHELL (the offline copy), index.html's HOST.mods FILES, HOW and MODS_FP, and relay/server.mjs's APP_FILES, APP_DIRS
+//   sw.js SHELL (the offline copy), index.html's HOST.mods FILES, HOW and MODS_FP, and relay/api/files.mjs's APP_FILES, APP_DIRS
 //   and APP_DEEP and its --watch list SHELL_FILES are text stamped from this by node tools/release.mjs (a page, the service
 //   worker and the relay's image cannot import it: no build step, and the image holds no tools/), and its --check fails
 //   when one is out of step;

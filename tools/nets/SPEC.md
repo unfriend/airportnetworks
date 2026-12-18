@@ -555,7 +555,7 @@ in node order, under 256 MiB a bundle (268,435,456 bytes; `NETK.bundles(n, get, 
 pack holds the index: the header's `big` (`px`, the pictures' size; `type`, their MIME type; `files`, each bundle's length
 in bytes) and the array `big` (bundle, offset, length a node). `load` checks that every entry lies inside its bundle and
 `P.bigOf(i)` gives `{ b, off, len, type }` or null. A bundle is named `.bin` so the relay takes it as data on upload, and
-the relay answers one byte range for scene files (`relay/server.mjs`, `sendFile`). `gen.mjs` draws its 512-pixel
+the relay answers one byte range for scene files (`relay/api/files.mjs`, `sendFile`). `gen.mjs` draws its 512-pixel
 pictures as small indexed PNGs (`pages.mjs`, `bigPicture`: Node has no JPEG or WebP encoder and no package may be
 added): 3,000 of them make 1.2 MB. The laptop's converter (N3) writes JPEG or WebP.
 

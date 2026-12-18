@@ -5,7 +5,7 @@
 - 53: The index: `tools/packages/scan.mjs` (1.8 KB)
 - 74: The shell (`index.html`, `HOST.packages`) (7.7 KB)
 - 139: The service worker (`sw.js`) (8.0 KB)
-- 215: The relay (`relay/server.mjs`) (0.8 KB)
+- 215: The relay (`relay/watch.mjs`, `relay/api/files.mjs`) (0.8 KB)
 - 226: Shared rooms (1.2 KB)
 - 240: Miniatures (v190) (1.3 KB)
 - 254: The rules a package keeps (0.5 KB)
@@ -212,7 +212,7 @@ its percent in steps of 5, so the menu is redrawn at most 20 times a take; a tak
 `want` and sets `none`, so neither button is left on *Taking all* and a press works again (v264); `HOST.swFailed` resolves when `register()` is refused or a first install becomes redundant with no worker active, never rejects, and `post()` races it against `navigator.serviceWorker.ready`; the docs:
 `docs/agents/shared-rooms.md`, "The menu: Settings tab"). It is this device's own: never in `state()` or the room.
 
-## The relay (`relay/server.mjs`)
+## The relay (`relay/watch.mjs`, `relay/api/files.mjs`)
 
 `--watch` (v185) follows `packages/` too: a package's `main.js` is told as a story (`story { key, fp }`, swapped in
 place), `packages/index.json` as the list; with `--build`, a change under `packages/<key>/src/` runs its

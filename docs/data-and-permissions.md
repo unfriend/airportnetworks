@@ -183,7 +183,7 @@ preprint (doi 10.1101/2025.10.13.682110).
 
 **Both are public already.** GitHub Pages serves every file of the
 branch, not only the app (a file of `ikerdata/` downloaded from the site until it was removed on 3 November 2026). (The relay serves only the app's own files,
-see `APP_FILES` in `relay/server.mjs`; the Docker image leaves out `ikerdata/`, `tools/`, `docs/` and the logs, see
+see `APP_FILES` in `relay/api/files.mjs`; the Docker image leaves out `ikerdata/`, `tools/`, `docs/` and the logs, see
 `.dockerignore`.) So check these now; each is the owner's decision. Deleting branches or rewriting history cannot be
 undone for clones and forks made before (GitHub showed no forks on 22 October 2026).
 
