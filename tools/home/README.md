@@ -18,6 +18,8 @@ a shell file, loaded by `index.html` as `<script src="home.js?v=<fingerprint>">`
   back the next frame: `unprime`), so a fresh page's first opening has no texture new to the graphics chip
   (`state().warm.used`, `primes`); and a card whose light alone changed (a ray on it) is sent as its outline's bands
   (`P.hb`, the pasted `panelSend` and `panelPatch`), not whole (`docs/agents/shell.md`, "The opening's second frame").
+  Since 18 December 2026 `HOST.home.empty(true)`, while bare, draws nothing of the Stories screen and no stars until the
+  next story, a new bare entry or a wearer's trigger: the bench's idle page after `toBare` (`tools/bench/SPEC.md` 48).
 - `build.mjs`: the stand-ins the pasted parts expect of a story (`XR`, `GL`, `XR_HERE`), then the parts, then
   `home.src.js`, in one function.
 

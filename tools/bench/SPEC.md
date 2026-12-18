@@ -6064,3 +6064,71 @@ a group of two and of four (every shipped plan). Found on the way, not changed (
 lines (*room reload asked*, *room reload*, *room reload now*, *skipped*, *again*, *back*) put the order's id in their data
 as `n`, which overwrites the line's number in `shared.js`'s `log`; the log's upload to the relay (`upload`, `e.n > UP.n`)
 never sends such a line.
+
+## 48. An idle bench headset left in an empty space (18 December 2026)
+
+The owner, 18 December 2026: "bench mode should not leave the headsets in bliss xp but in an empty space so that they do
+not constantly run hot". A bench page stayed in whatever its last job opened: both Quest 3s sat for over an hour in their
+AR session in the studio's example scene `bliss-xp` after their long run ended (`bench/plans/dev.json` ends on the
+studio's rows), one of them at a CPU of 87 C the whole time.
+
+**48.1 What empties, and when.** A bench page in a headset session (AR or VR) that has had no job for `T.empty` (120 s)
+closes what is open, a story or the studio, and stays in its session with nothing of a story drawn: in AR the room alone,
+in VR the scene's dark colour. The count starts afresh as a job ends, as the session begins, as the story on show changes
+(a wearer's card), and with every second in which the page may not empty, so it runs only while all of these hold: bench
+mode on; no job running and no result being posted (`B.job`, `B.ending`); the phase idle or lost (a relay that does not
+answer still empties), so never held (`heldWhy`: a shared room, the main site, developer mode off; the performance run);
+no shared room joined or named (`HOST.collab.code`), no bench room and no marker of one (`B.room`, `markGet`), no reload
+of the bench room due; the shell not loading (`HOST.busy`); something open (`HOST.curKey` or `HOST.cur`). A page that is
+not in a session never empties: it does not heat a headset, and a page on a laptop may be someone's to look at. The parts
+of one plan follow each other within seconds, so nothing is emptied between them.
+
+**48.2 How.** The shell's own way to end a story with none following, in a session: `HOST.home.toBare()` (the `room home`
+step's, D13): `HOST.teardown` (the story's `dispose`, every listener it added removed, its scene let go), then the shell's
+Stories screen with no story (`HOST.home`, bare), placed where the story's frame stood, the session kept. Then
+`HOST.home.empty(true)`, new in `home.js` (`tools/home/home.src.js`) for this, before the home's first frame: bare with
+nothing of the Stories screen drawn and no stars (the home's loop keeps the cards hidden, `H.show` false, and draws only
+what the shell itself shows: the rays where a controller is, the menu when it is opened, the bench's line). Until the next
+story, a new bare entry or the session's end; a wearer's trigger brings the Stories screen back (the press starts no card).
+A shell older than this `home.js` has no `empty`: its cards stay up, and the report says `cards: 'shown'`. Afterwards the
+frame loop draws next to nothing: on the pretend Quest, 2 draw calls and 4 triangles a frame, against 14 calls and 46,000
+triangles in `hello` and 64 calls and 30,000 triangles in `bliss-xp`.
+
+**48.3 Seen from outside.** Emptying is never a job and posts nothing but the page's ordinary hello. The page's `why` is
+*emptied after 2 min without a job* while it stays so (phase idle), so `node tools/bench/bench.mjs status` shows the
+headset's row with that word and no story (its mode column says *stories*: the page's own Stories screen is open behind
+the session, as after `room home`). The report has `empty: { after, on, at, was, cards, err }` (`after` the time in ms,
+`on` whether the page is emptied now, `was` the key it closed, `cards` *hidden* or *shown*, `err` why the last try did not
+empty); `HOST.bench.state()` has `empty` while emptied. The page's line, the bar and the headset menu's Bench card, says
+*idle: emptied after 2 min without a job*. The console says what it closed, once.
+
+**48.4 The next job.** Runs as ever: an `open` opens its story (the home hands the session over, `HOST.run`). A step that
+needs a story or the studio on an emptied page, without an `open` first (`seek`, `play`, `pause`, `explore`, `ctl`,
+`view`, `measure`, `rays`, `edit`, `ab`, `budget`, `replay`), fails before it does anything with *no story is open: the
+bench emptied this page after 2 min without a job; open one first*; so does a probe's or script's `api.peek`. `report`,
+`set`, `wait`, `pic`, `room`, `peer`, `group`, `three`, `renew` behave as on any page with no story. A cloud session that
+sends `open` and then, minutes later, `measure` alone finds the page emptied: send them in one job, or `open` again.
+
+**48.5 The headsets' own runs.** The short run after a release, the long run and the *after an update* plan each begin
+every part with its own `open` (`splitPics` and `shortSteps` cut only before an `open`), and post as before: emptying
+touches neither `B.idleSince` nor the long run's quiet (`B.quiet`, which reads jobs, not what is open), changes no
+setting, hold or wake state, and posts no job.
+
+**48.6 The time.** `T.empty`, 120,000 ms; for the page's life `HOST.bench.test({ empty: <ms> })` as the bench's other
+waits, where 0 means never (the only one of `T` that takes 0). Nothing stores it.
+
+**48.7 Tests.** `node tools/bench/test.mjs --only idle-empty` (34 checks, about 2.5 minutes; the whole test runs it too):
+the main relay, one pretend Quest in AR, the time 6 s. After a job that opened `hello`, and after one that opened
+`bliss-xp`: not emptied 4.5 s after the job, emptied once the time is up (no story as the shell has it with none, still
+in its session, the home bare with its Stories screen hidden), the most draw calls and triangles of the last 12 renders
+before and after, the why and the line, `bench.mjs status`'s row, no job posted and no stored value changed, the closed
+story's clock standing still; a session with nothing open empties nothing; a report on the emptied page; `explore`,
+`measure` and `seek` without an `open` fail with the words; an `open` with a measure runs and measures; nothing emptied
+during a job of 10 s or between two parts sent together (the first 7 s long); not with bench mode off, while the
+performance run holds, in a shared room (its code stubbed), or with the time 0, and emptied once each is put back; a
+wearer's trigger brings the Stories screen back. Each check was seen to fail on a scratch copy with one of six mutations.
+
+**48.8 Untested.** On a real headset: the heat (the main conversation compares each Quest 3's CPU and GPU temperature in
+`bliss-xp` and emptied, from the helper's care readings), and whether Quest Browser keeps an AR or VR session whose frames
+draw next to nothing (the code relies on the home's loop still rendering its scene every frame, as the bare Stories screen
+always has, the cards hidden: never a frame with no render at all).
