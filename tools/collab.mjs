@@ -162,7 +162,10 @@
 // pages in a room, the new page waiting and everyone back once the old ones reload; the switch for the same version (the
 // order of reloading, a pretend headset back at its station without walking in); across FORMAT from a refused page, with
 // old pages of this code and v135 pages, which ignore it; the relay restarted between press and reloads; peer to peer; two
-// presses at once, an old order, a stale shell; a few minutes; --cases 2,5 runs only those of its seven cases; 7: v330, a refused page keeps its copy, a camera never brings a room back);
+// presses at once, an old order, a stale shell; a few minutes; --cases 2,5 runs only those of its ten cases; 7: v330, a refused page keeps its copy, a camera never brings a room back;
+// 8 to 10: the wait for a busy studio, an upload held back by the test);
+// --extralog only the extras' log line (extraLogRound, also in the main run after the ships round: two pages in a room, an
+// extra's own hook and the room's call into the extras made to throw: extra hook failed once a key and hook, at most 64);
 // --talk only Talk end to end (talkRound, v178, not in the main run: a room of its own, three pages elsewhere and the
 // browser's fake microphone; A talks, B hears it decoded and playing, C with Talk off reads that one person is talking,
 // A's Mic muted ends it, A's socket closed and back: heard again);
