@@ -76,12 +76,16 @@ if (OPT.list || OPT.help) {
   process.exit(0);
 }
 // --check-docs: every flag a round registers (and its options) has a row in docs/agents/testing.md's table of rounds (a
-// line that starts | `--flag)
+// line that starts | `--flag), and every flag of the runner's own is named (`--flag) in its section "Shared rooms"
 if (OPT['check-docs']) {
   const doc = fs.readFileSync(path.join(DIR, '..', '..', 'docs', 'agents', 'testing.md'), 'utf8');
-  const miss = DEFS.flatMap(d => (d.flag ? ['--' + d.flag] : []).concat(d.options.map(o => /^--[\w-]+/.exec(o[0])[0])))
-    .filter(f => !new RegExp('^\\| [^|]*`' + f + '[ `]', 'm').test(doc));
-  say(miss.length ? 'tools/collab.mjs --check-docs: no row in docs/agents/testing.md for ' + miss.join(', ') : 'tools/collab.mjs --check-docs: every flag has its row');
+  const sec = (/^## Shared rooms[^]*?(?=^## )/m.exec(doc) || [''])[0];
+  const flagOf = row => (/^--[\w-]+/.exec(row[0]) || [])[0];
+  const own = FLAGS.filter(r => !DEFS.some(d => (d.flag && r[0] === '--' + d.flag) || d.options.includes(r))).map(flagOf).filter(Boolean);
+  const miss = DEFS.flatMap(d => (d.flag ? ['--' + d.flag] : []).concat(d.options.map(flagOf)))
+    .filter(f => !new RegExp('^\\| [^|]*`' + f + '[ `]', 'm').test(doc))
+    .concat(own.filter(f => !new RegExp('`' + f + '[ `]').test(sec)));
+  say(miss.length ? 'tools/collab.mjs --check-docs: docs/agents/testing.md has no row (a round\'s flag) or no mention under "Shared rooms" (the runner\'s) for ' + miss.join(', ') : 'tools/collab.mjs --check-docs: every flag has its row');
   process.exit(miss.length ? 1 : 0);
 }
 // (--design ran the design room in a room until v217: the design room was parked then and deleted on 7 December 2026)
@@ -92,6 +96,8 @@ const unknown = want.filter(n => !DEFS.some(d => names(d).includes(n)));
 if (unknown.length) { say(`tools/collab.mjs: --round: no round named ${unknown.join(', ')} (nothing ran). The rounds: ${DEFS.map(word).join(', ')}`); process.exit(2); }
 const alone = DEFS.filter(d => (d.flag && OPT[d.flag]) || want.some(n => names(d).includes(n)));
 const RUNS = alone.length ? alone.map(d => [d.flagId || d.id, d.run]) : DEFS.filter(d => (OPT.stories ? d.stories : d.main)).map(d => [d.id, d.run]);
+// (--keys and --quick limit only the main part's per-story loop: said when the rounds chosen leave it out)
+if ((OPT.keys || OPT.quick) && !RUNS.some(([, run]) => DEFS.some(d => d.file === '00-main' && d.run === run))) say('note: ' + [OPT.keys && '--keys', OPT.quick && '--quick'].filter(Boolean).join(' and ') + (OPT.keys && OPT.quick ? ' limit' : ' limits') + ' only the main part\'s per-story loop, and these rounds leave it out: nothing changes here');
 configure(OPT);
 const why = applyKeys(OPT);
 if (why) { say('tools/collab.mjs: --keys: ' + why + ' (nothing ran)'); process.exit(2); }

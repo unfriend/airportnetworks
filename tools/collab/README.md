@@ -38,7 +38,8 @@ check under its round.
    main run takes it; `stories` whether `--stories` does; `options` more flags of its own, rows as in `--list`
    (`[['--cases <a,b>', 'with --reload: ...']]`, read as `OPT.cases` while the round runs).
 4. Give it a row in `docs/agents/testing.md`'s table of rounds: `node tools/collab.mjs --check-docs` (one of
-   `node tools/checks.mjs`'s checks) says when a flag has none.
+   `node tools/checks.mjs`'s checks) says when a flag has none. A flag of the runner's own (its `FLAGS`) needs only
+   a mention in that section.
 
 A module reads no flag while it loads: `OPT` is `null` until the runner has read the command line. A round that takes
 a story from `STORIES` at load (the peer-to-peer round, the All stories round) keeps it whatever `--quick` or `--keys`
@@ -53,5 +54,6 @@ drop, since the runner calls `applyKeys` only once every file has loaded.
 - `--stories`: the rounds marked `stories` (the main part, peer to peer, rooms on this network, room names).
 - `--keys <a,b>`: the per-story loop of the main part limited to those stories (and the last, the pretend headset's).
   The main part's tail (three pages, the pretend headset, following a person) still runs, so a main part still takes
-  ten minutes or more: run it in the background.
+  ten minutes or more: run it in the background. With rounds that leave the main part out, `--keys` and `--quick`
+  change nothing, and a `note:` says so.
 - `--shots <dir>`: the runner makes the folder once, before the first round.

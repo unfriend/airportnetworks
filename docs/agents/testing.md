@@ -7,19 +7,19 @@
 - 188: The contract test (three.js stage 1) (2.8 KB)
 - 213: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
 - 264: Cross-checks with pinned libraries (2.4 KB)
-- 284: Listing the tests and the docs' tools (6.3 KB)
-- 351: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 402: The smoke test (`tools/smoke.mjs`) (93.6 KB)
-  - 465: Smoke blocks (50.9 KB)
-  - 550: `--only <words>` and `--block <id>` (2.1 KB)
-  - 572: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 582: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 886: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (32.9 KB)
-- 994: Other tools (54.1 KB)
-- 1067: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1079: Known red results on this machine (31.6 KB)
-- 1142: Traps for a test writer (12.2 KB)
-- 1255: Useful URL hashes and the console (4.8 KB)
+- 284: Listing the tests and the docs' tools (6.4 KB)
+- 352: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 403: The smoke test (`tools/smoke.mjs`) (93.6 KB)
+  - 466: Smoke blocks (50.9 KB)
+  - 551: `--only <words>` and `--block <id>` (2.1 KB)
+  - 573: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 583: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 887: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (33.1 KB)
+- 996: Other tools (54.1 KB)
+- 1069: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1081: Known red results on this machine (31.6 KB)
+- 1144: Traps for a test writer (12.2 KB)
+- 1257: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -295,9 +295,10 @@ The three big tests say what they hold without running (nothing starts: no serve
 - `node tools/smoke-all.mjs --list` - the same ids with each one's timeout; `--help` its flags.
 - `node tools/live.mjs --help`, `node tools/update.mjs --help` - their usage (nothing runs).
 - `node tools/collab.mjs --list` - every flag with the round it runs and whether that round is in the main run
-  (`(main)`) or not; `--list --checks` - every `check(...)` name under the round (function) that holds it, as written,
-  and the count; `--help` - the flags, as `--list`. A flag the code reads (`OPT.<name>`) but `FLAGS` does not name is
-  printed as a `note:`. `FLAGS` is also the declaration the flags are parsed by (below).
+  (`(main)`) or not; `--list --checks` - every `check(...)` name under the round that holds it (a top-level function or
+  a round's `def`; `STORIES` a group of its own), as written, and the count; `--help` - the flags, as `--list`. A flag
+  the code reads (`OPT.<name>`) but `FLAGS` does not name is printed as a `note:`. `FLAGS`, the runner's own rows and
+  each round's from its `def` (`tools/collab/README.md`), is also the declaration the flags are parsed by (below).
 - `node tools/checks.mjs --list` - every generator and check of `tools/lib/manifest.mjs` in the order they run: its
   command, what it builds, what must run first, `[b]` for a browser, `[s]` for over about 20 s, `[w]` for a warning.
 
@@ -926,7 +927,8 @@ run is the per-story part (three pages in a room follow each story's station: pl
 the relay's clock, the explore state, the story's effect, its sound cues), then the rounds marked *main* below, then
 peer to peer, rooms on this network and room names. `--stories` (v362) runs the main run's own part, then peer to peer,
 nearby and room names, without the named rounds between (about 14 min; the way to rerun the per-story part alone). `--quick` runs only the last story of the per-story part; `--port
-<n>` fixes the relay's port; `--shots <dir>` saves pictures. Every round uses its own room. Since 436195f the rounds wait
+<n>` fixes the relay's port; `--shots <dir>` saves pictures; `--three 128` serves the r128 copy (above, "The two copies
+of three.js"). Every round uses its own room. Since 436195f the rounds wait
 until the pretend headsets are lined up (the 5 s gate), not a fixed 300 ms: keep that when adding a round, with `alignedAll(headsets)`
 (`tools/collab/kit.mjs`; it steps the frames until `HOST.room.aligned`, 30 s at most). The reason: a headset takes a frame published for
 its shared space only once its socket has been open 5 s (the room's members known: `shared.js` align's early), so a fixed wait
@@ -986,7 +988,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--net` | `netRound` (not in the main run), a few minutes | the cell story's shared networks |
 | `--talk` | `talkRound` (not in the main run), a minute | Talk end to end with the fake microphone |
 | `--round <id,...>` | the rounds named | those rounds alone, in the order of their files (`--list --checks` names the ids) |
-| `--keys <a,b>` | the main part | the per-story loop limited to those stories (and the last) |
+| `--keys <a,b>` | the main part | the per-story loop limited to those stories (and the last); with rounds that leave the main part out, a `note:` says it changes nothing |
 | `--design` | gone since v217 | says so and exits |
 
 `--help` prints the flags and exits (it no longer runs the suite).
