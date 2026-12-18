@@ -241,7 +241,7 @@ const FLAGS = [
   ['--trackers', 'only the PC\'s Vive trackers end to end: trackersRound, a relay of its own with --trackers and --scenes, and the fake bridge (main)'],
   ['--output', 'only the output page, MIDI and OSC, end to end: outputRound, a relay of its own with --osc-out, --osc-in, --trackers and --scenes, the fake bridge (main)'],
   ['--reload', 'only rooms across updates and Update the room: reloadRound, a relay of its own on a free port (main)'],
-  ['--cases <a,b>', 'with --reload: only those of its seven cases'],
+  ['--cases <a,b>', 'with --reload: only those of its ten cases'],
   ['--talk', 'only Talk end to end: talkRound, a room of its own (not in the main run)'],
   ['--net', 'only the cell story\'s shared networks: netRound, relays of its own with --scenes and --no-nets (not in the main run)'],
   ['--list [--checks]', 'print the flags (with --checks: every check\'s name per round) and exit'],
@@ -11695,6 +11695,100 @@ async function reloadRound() {
     check('reload (7): a page with a copy brings the room back (its station), and the waiting camera is in it again',
       !!back7 && !!i7c && !!(i7c.keys || {})['st.m1'], J({ i7c: i7c && Object.keys(i7c.keys || {}), s: await sAll([N7b, K7]) }));
     await closeAll();
+    }
+    // ------------------------------------------------------------------ (8) (9) (10)
+    // the wait for a busy studio (the small faults, plan row MR, row 6): a page in the studio waits while it is busy, 30 s at
+    // most, before it obeys Update the room. A relay of its own (--scenes: a copy of the generated test scene only); every
+    // case two pages in a room of its own, a story page (A, the presser) and a studio page (S); the reload seen through
+    // HOST.collab.reloadTest, never done. The true busy state: an upload whose sending to the relay a route of the test holds
+    // back (UP.busy, one of the studio's busy() states), let through when the case says
+    if (want(8) || want(9) || want(10)) {
+      const SCB = fs.mkdtempSync(path.join(os.tmpdir(), 'collab-busy-'));
+      fs.cpSync(path.join(root, 'tools', 'studio', 'test', 'scenes', 'test'), path.join(SCB, 'test'), { recursive: true });
+      const RB = await relayOn(['--static', '.', '--scenes', SCB, '--quiet'], {});
+      // (each page's room reload lines, by its own clock; __rlGo: what reloadTest was handed, when)
+      const rlines = p => ev(p, () => window.__collabLog.filter(e => /^room reload/.test(e.ev)).map(e => ({ ev: e.ev, t: e.t, in: e.in, n: e.n })));
+      const watchRl = p => ev(p, () => { window.__rlGo = null; HOST.collab.reloadTest(v => { window.__rlGo = { t: Math.round(performance.now()), n: v.n }; }); return true; });
+      const lineOf = (L, ev) => (L || []).find(e => e.ev === ev) || null;
+      const busyOf = p => ev(p, () => !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()));
+      // two pages in a fresh room: A on a story, S in the studio with the relay's scenes listed and New scene allowed there
+      const busyPair = async tag => {
+        const A = await ropen('A' + tag, '#airports', { port: RB.port });
+        const code = await room(A, [['st.b1', { story: 'airports', x: 0, z: -2, yaw: 0 }]]);
+        const S = await ropen('S' + tag, '#studio&scene=test&s=' + code, { port: RB.port });
+        const inRoom = !!await until2(S, s => s.status === 'open' && s.code === code, 20000);
+        const up = await until(S, () => HOST.curKey === 'studio' && !!HOST.cur && HOST.cur.peek(`SRC.state === 'ok' && SRC.kind === 'relay' && canMake()`), null, 60000);
+        for (const p of [A, S]) await watchRl(p);
+        return { A, S, code, ok: inRoom && up };
+      };
+      // an upload on S (tone.wav of the test scene into the scene test, through its Upload pane) whose sending to the relay
+      // the test holds back (every request but a GET under /api/scenes/test/): resolves once S says it is busy (UP.busy, one
+      // of the studio's busy() states); held.go() lets it through
+      const holdBusy = async S => {
+        const held = { rs: [], n: 0, open: false, go: async () => { held.open = true; for (const r of held.rs.splice(0)) await r.continue().catch(() => {}); } };
+        await S.route(u => new URL(u).pathname.startsWith('/api/scenes/test/'), r => { if (r.request().method() !== 'GET' && !held.open) { held.n++; held.rs.push(r); } else r.continue().catch(() => {}); });
+        await S.evaluate(() => HOST.cur.peek(`(APP.mode !== 'explore' && APP.enterExplore(), pickTab('upload'), upPick('test'), 0)`));
+        await until(S, () => HOST.cur.peek(`UP.scene === 'test' && !!UP.have && !!document.querySelector('#stuFiles')`), null, 10000);
+        await S.setInputFiles('#stuFiles', [path.join(root, 'tools', 'studio', 'test', 'scenes', 'test', 'tone.wav')]);
+        const planned = await until(S, () => HOST.cur.peek(`!UP.planning && UP.rows.length === 1`), null, 20000);
+        await S.evaluate(() => HOST.cur.peek('(upRun(), 0)'));
+        const on = await until(S, () => !!(HOST.cur.busy() && HOST.cur.peek('UP.busy')), null, 10000);
+        for (let k = 0; k < 50 && !held.rs.length; k++) await sleep(100);
+        const why = await S.evaluate(() => HOST.cur.peek(`[UP.busy, UP.note, UP.rows.map(r => r.state + ' ' + r.msg).join(), HOST.cur.busy()]`));
+        return Object.assign(held, { on: planned && on && held.rs.length > 0, why });
+      };
+      // a page's room reload line, waited for (up to ms)
+      const lineSoon = async (p, ev, ms) => { const t0 = Date.now(); let L = null; while (Date.now() - t0 < ms) { L = await rlines(p); if (lineOf(L, ev)) return L; await sleep(200); } return L; };
+      try {
+        if (want(8)) {
+          const { A, S, ok } = await busyPair('8');
+          const held = await holdBusy(S);
+          await press(A);
+          const L0 = await lineSoon(S, 'room reload', 10000), r0 = lineOf(L0, 'room reload');
+          // (held 4 s past the page's own wait: no room reload now meanwhile)
+          await sleep((r0 ? r0.in : 0) + 4000);
+          const L1 = await rlines(S), still = await busyOf(S), early = lineOf(L1, 'room reload now');
+          // (when busy() turns false, by the page's own clock: looked at every 10 ms from just before the release)
+          const tRel = await ev(S, () => { window.__free = 0; const i = setInterval(() => { if (!HOST.cur.busy()) { window.__free = Math.round(performance.now()); clearInterval(i); } }, 10); return Math.round(performance.now()); });
+          await held.go();
+          for (let k = 0; k < 100 && !(await ev(S, () => window.__free)); k++) await sleep(50);
+          const tFree = await ev(S, () => window.__free);
+          const L2 = await lineSoon(S, 'room reload now', 10000), r2 = lineOf(L2, 'room reload now'), go = await ev(S, () => window.__rlGo);
+          const dFree = r2 && tFree ? r2.t - tFree : null, dRel = r2 ? r2.t - tRel : null;
+          check(`reload (8): a studio page REALLY busy (an upload, its sending held by the test) logs room reload at once (wait ${r0 && r0.in} ms) and still waits ${r0 ? r0.in + 4000 : '?'} ms later; let through, room reload now ${dRel} ms after the release, ${dFree} ms after busy() turned false (at most 2000 ms: one poll of 500 ms, and a page drawing in software is slow to its timers here), and it reloads (reloadTest)`,
+            ok && held.on && !!r0 && still && !early && !!r2 && !!go && go.n === r2.n && dFree !== null && dFree >= -15 && dFree <= 2000 && dRel <= 6000,
+            J({ ok, held: held.on, sends: held.n, why: held.why, r0, still, early, tRel, tFree, r2, go, L2 }));
+          await closeAll();
+        }
+        if (want(9)) {
+          const { A, S, ok } = await busyPair('9');
+          const held = await holdBusy(S);
+          await press(A);
+          const L0 = await lineSoon(S, 'room reload', 10000), r0 = lineOf(L0, 'room reload');
+          const L1 = await lineSoon(S, 'room reload now', 45000), r1 = lineOf(L1, 'room reload now'), go = await ev(S, () => window.__rlGo), still = await busyOf(S);
+          // (from the end of its own wait, r0.in after the room reload line, to room reload now: 60 polls of 500 ms)
+          const waited = r0 && r1 ? r1.t - r0.t - r0.in : null;
+          check(`reload (9): a studio page busy for good (an upload whose sending is never answered) waits ${waited} ms past its own wait (${r0 && r0.in} ms) and then reloads all the same (between 28 and 36 s: 60 polls of 500 ms), still busy`,
+            ok && held.on && !!r0 && !!r1 && waited >= 28000 && waited <= 36000 && !!go && go.n === r1.n && still, J({ ok, held: held.on, why: held.why, r0, r1, waited, go, still }));
+          await held.go();
+          await closeAll();
+        }
+        if (want(10)) {
+          const { A, S, ok } = await busyPair('10');
+          const idle = !(await busyOf(S)), story = await ev(A, () => HOST.curKey + ' ' + typeof (HOST.cur && HOST.cur.busy));
+          await press(A);
+          const LS = await lineSoon(S, 'room reload now', 20000), LA = await lineSoon(A, 'room reload now', 20000);
+          const d = L => { const a = lineOf(L, 'room reload'), b = lineOf(L, 'room reload now'); return a && b ? b.t - a.t - a.in : null; };
+          const dS = d(LS), dA = d(LA), gos = await Promise.all([A, S].map(p => ev(p, () => window.__rlGo)));
+          check(`reload (10): the control: a story page (${story}: no busy) and a studio page not busy each reload at once after their own wait (${dA} and ${dS} ms past it, at most 3000 ms: a page drawing in software is slow to its timers here, a busy wait is 30 s)`,
+            ok && idle && /^airports undefined$/.test(story) && dS !== null && dA !== null && dS >= -5 && dS <= 3000 && dA >= -5 && dA <= 3000 && gos.every(g => !!g), J({ ok, idle, story, LS, LA, gos }));
+          await closeAll();
+        }
+      } finally {
+        await closeAll();
+        await relayOff(RB);
+        fs.rmSync(SCB, { recursive: true, force: true });
+      }
     }
   } finally {
     await closeAll();
