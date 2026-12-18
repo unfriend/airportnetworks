@@ -4,12 +4,12 @@
 - 23: The headset first (1.3 KB)
 - 39: Which headsets (1.3 KB)
 - 54: What the bench cannot show (1.6 KB)
-- 73: The plans run by hand: rooms, crowd, together, presenter (2.6 KB)
-- 98: The shorter loop (0.5 KB)
-- 105: After a push (5.6 KB)
-- 155: Pushes and measurements (1.2 KB)
-- 169: A headset picture hunt (0.5 KB)
-- 176: Charts for the logbook (0.3 KB)
+- 73: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
+- 106: The shorter loop (0.5 KB)
+- 113: After a push (5.6 KB)
+- 163: Pushes and measurements (1.2 KB)
+- 177: A headset picture hunt (0.5 KB)
+- 184: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -70,7 +70,7 @@ so a shared room's relay socket cannot be driven from the cloud session; a room 
 on the headset itself, which is why room tests on the bench need a member inside the headset's page
 (`docs/handover-2026-12-06.md`, R1).
 
-## The plans run by hand: rooms, crowd, together, presenter
+## The plans run by hand: rooms, crowd, together, presenter, room faults
 
 **The rooms plan** (v293, `tools/bench/SPEC.md` 32): `node tools/bench/bench.mjs run rooms` takes the headset into a bench room of
 its own; run it only when asked, it is not in the automatic plan. A push to `dev` while it runs loses the job as any job
@@ -88,6 +88,14 @@ headsets in one bench room the relay makes for them, the first acting, compared 
 <gid>`); like `run rooms`, only when asked or in a plan.
 `node tools/bench/bench.mjs run presenter --hs q3x,q3u[,q2s,q2c]` (12 December 2026, `tools/bench/SPEC.md` 43): v363's presenter mode (PR) and stories
 switched off at the circles (AC) checked in one bench room, the first headset acting; by hand only, about 8 minutes.
+`node tools/bench/bench.mjs run room-faults --hs q3x,q3u[,q2s,q2c]` (18 December 2026, `tools/bench/SPEC.md` 47): the two
+untested changes of v374 (the modularity and code review's small faults, plan row MR, row 6) in one bench room, the first
+headset acting: a seer's studio (the example `bliss-xp`, nothing of the relay's) kept busy by a wrap while the actor presses
+*Update the room*, every headset's test hook set first so none really reloads (case 1: busy ends 6 s after the order, its
+reload follows within 1 s; case 2: busy for good, its reload 28 to 36 s after its wait began), and on every headset one
+*extra hook failed* line for a spaceships hook and for the room's call into the extras that throw on every call; by hand
+only, about 4 to 5 minutes; `show <gid>` reads each check on its step's line. Each guard logs once a page: a second run on
+a page that stayed says *not judged* for what it already logged (send `reload` first to judge it all again).
 `node tools/bench/bench.mjs run occl-sleep --hs q3x --sleep 60` (plan row OL, 16 December 2026, `tools/bench/SPEC.md` 45):
 real-world occlusion before and 1, 10 and 60 s after a sleep the adb helper causes (the proximity hold let go for 60 s,
 then the headset woken; the step fails within about 25 s, *the headset did not sleep*, when neither broadcast nor the

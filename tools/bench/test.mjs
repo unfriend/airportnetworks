@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--three <rev>] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb|overview|three|start|folder]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--three <rev>] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|room-faults|short|auto|adb|overview|three|start|folder]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (XR_SEAT and FPS_FAKE,
 // imported from tools/lib/fakexr.mjs as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -1729,6 +1729,121 @@ async function togetherRound() {
     if (RR.exitCode === null) RR.kill();
   }
 }
+// ------------------------------------------------------------ the busy studio's wait and the extras' log line (SPEC 47)
+// node tools/bench/test.mjs --only room-faults runs this alone: a relay of its own (--bench, no scenes: the seer's studio opens
+// the example bliss-xp from the app's own folder), two pretend headsets in one group's bench room, bench/plans/room-faults.json
+// as shipped, run as the cloud runs it (run room-faults --hs a,b: the first acts). Every step must pass here, the soft ones too:
+// the hook set on both before the order; case 1, the seer's studio busy (pretend) until 6 s after the order is heard, its
+// 'room reload now' within 1 s after that, the actor's right after its own wait; the extras' guards one line each; case 2, busy
+// for good, 28 to 36 s; then neither page reloaded, nothing of the test left on either (no wrap, no session mark, the ship
+// down), no room code in any record. Then the plan again on the same pages, a group cancelled mid-test, and a run whose seer
+// has no reloadTest (the group breaks before any order). What it cannot prove: a real reload (none happens), a real busy state (pretended), real
+// headsets (both pages on one machine's clock)
+async function roomFaultsRound() {
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
+  notesDirs.push(ND);
+  const port = await freePort(), RB = `http://127.0.0.1:${port}`, o = { relay: RB };
+  const RR = await relay(['--port', String(port), '--bench', '--token', PASS, '--notes', ND, '--bench-expire', '20']);
+  const gview = async gid => { const a = await fetch(RB + '/api/bench/groups/' + gid, { headers: { Authorization: 'Bearer ' + PASS } }); return a.status === 200 ? a.json() : null; };
+  const rec = id => { const r = bench(['show', id, '--json'], o); try { return JSON.parse(r.out); } catch (e) { return null; } };
+  const gidOf = r => (/Group (g\d{8}-\d{6}-[a-z0-9]{4}) queued/.exec(r.err || '') || /\b(g\d{8}-\d{6}-[a-z0-9]{4})\b/.exec(r.out || '') || [])[1] || '';
+  const url = `${RB}/index.html#dev=on&bench=on&benchplan=none`, po = { anchors: true, peerOff: true, limited: true };
+  try {
+    const A = await sessionPage(url, 'faults-a', po), Bp = await sessionPage(url, 'faults-b', po);
+    // (a mark on each page: gone if the page reloaded)
+    const mark = p => p.evaluate(() => { window.__rfStay = Math.random().toString(36).slice(2); return { stay: window.__rfStay, rr: sessionStorage.getItem('roomReload'), seen: sessionStorage.getItem('roomReloadSeen') }; });
+    const [mA, mB] = [await mark(A.p), await mark(Bp.p)];
+    const PL = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'room-faults.json'), 'utf8'));
+    const t0 = Date.now(), rG = await benchAsync(['run', 'room-faults', '--hs', A.hs + ',' + Bp.hs], { relay: RB, timeout: 560 }), secs = Math.round((Date.now() - t0) / 1000);
+    const gid = gidOf(rG), V = gid ? await gview(gid) : null, ids = V ? V.members.map(m => m.id) : [], [jA, jB] = ids.map(rec);
+    const bad = J => ((J && J.result && J.result.steps) || []).filter(x => !x.ok);
+    const all = J => !!(J && J.result && J.result.steps.length === (J.steps || []).length);
+    ok(rG.code === 0 && !!gid && jA && jB && jA.state === 'done' && jB.state === 'done' && all(jA) && all(jB) && !bad(jA).length && !bad(jB).length,
+      'bench/plans/room-faults.json on two pretend headsets in ' + secs + ' s: both members done, every step run and ok, the soft ones too (' + (rG.code === 0 ? 'ok' : 'exit ' + rG.code + ': ' + (rG.err || rG.out).trim().slice(-300))
+      + [jA, jB].map(J => (bad(J).length ? '; ' + J.hs + ': ' + bad(J).map(x => (x.i + 1) + ' ' + (x.label || x.cmd) + ': ' + String(x.err || '').slice(0, 220)).join(' | ') : '')).join('') + ')');
+    const names = [...new Set(PL.steps.filter(s => s.cmd === 'group' && s.do === 'sync').map(s => s.name))], sy = (V && V.syncs) || [];
+    ok(names.every(n => sy.some(y => y.name === n && y.state === 'done' && y.have === 2)), 'every sync point of the plan done with both members (' + JSON.stringify(sy.map(y => [y.name, y.state, y.have])) + ')');
+    // (the probe's steps by what they did, in each member's record)
+    const pr = (J, d, k = 0) => ((J && J.result && J.result.steps) || []).filter(x => x.cmd === 'probe' && ((J.steps || [])[x.i] || {}).args && J.steps[x.i].args.do === d)[k] || null;
+    const c1A = pr(jA, 'case', 0), c1B = pr(jB, 'case', 0), c2A = pr(jA, 'case', 1), c2B = pr(jB, 'case', 1);
+    const sh = x => x && { ok: x.ok, err: x.err, out: x.out && { in: x.out.in, waited: x.out.waited, after: x.out.after, busyEnd: x.out.busyEnd, lines: x.out.lines } };
+    ok(!!(c1B && c1B.ok && c1B.out.pretend && c1B.out.after >= -1 && c1B.out.after <= 1000 && c1B.out.in >= 3000 && c1B.out.waited >= 2500 && c1A && c1A.ok && !c1A.out.pretend && c1A.out.in >= 3000 && c1A.out.waited <= 1000),
+      'case 1: the seer\'s busy studio waits (room reload now ' + (c1B && c1B.out ? c1B.out.after : '-') + ' ms after busy ended, ' + (c1B && c1B.out ? c1B.out.waited : '-') + ' ms after its wait began), the actor goes after its own wait ('
+      + JSON.stringify([sh(c1A), sh(c1B)]).slice(0, 900) + ')');
+    ok(!!(c2B && c2B.ok && c2B.out.waited >= 28000 && c2B.out.waited <= 36000 && c2A && c2A.ok && c2A.out.waited <= 1000),
+      'case 2: busy for good, the seer goes ' + (c2B && c2B.out ? c2B.out.waited : '-') + ' ms after its wait began (28 to 36 s), the actor right after its own (' + JSON.stringify([sh(c2A), sh(c2B)]).slice(0, 900) + ')');
+    const ex = [pr(jA, 'extra'), pr(jB, 'extra')];
+    ok(ex.every(x => x && x.ok && x.out.hook && x.out.hook.lines === 1 && x.out.hook.calls >= 2 && x.out.room && x.out.room.lines === 1 && x.out.room.calls >= 2),
+      'the extras: on both, the spaceships\' own hook and the room\'s call into the extras each threw many times and logged one line (' + JSON.stringify(ex.map(x => x && { ok: x.ok, err: x.err, hook: x.out && x.out.hook, room: x.out && x.out.room, flying: x.out && x.out.flying })) + ')');
+    const ln = J => ((J && J.result && J.result.steps) || []).filter(x => x.cmd === 'probe' && x.out && Array.isArray(x.out.lines)).flatMap(x => x.out.lines);
+    ok([jA, jB].every(J => ln(J).length >= 8 && ln(J).every(l => /^ok /.test(l))), 'each check one line in its step\'s out, every one ok (' + JSON.stringify(ln(jB)).slice(0, 700) + ')');
+    const shw = bench(['show', ids[1] || 'x'], o).out;
+    ok(/busy, then not: room reload now/.test(shw) && /busy for good: room reload now/.test(shw) && /extra hook failed: /.test(shw), 'show <member> reads each probe step\'s said on its line');
+    // (nothing of the test left: no reload, no wrap, no session mark, the hook off, the ship down; the room left)
+    const after = p => p.evaluate(() => ({ stay: window.__rfStay, rr: sessionStorage.getItem('roomReload'), seen: sessionStorage.getItem('roomReloadSeen'), wrap: !!(window.__roomFaults && window.__roomFaults.wrap),
+      presIn: /room-faults|calls\+\+/.test(String(HOST.extras.presIn)), ship: HOST.extras.running(), shipHooks: (a => !!a && ['frame', 'out', 'presIn'].some(h => /calls\+\+/.test(String(a[h]))))(HOST.extras.get('ships')),
+      busy: HOST.curKey === 'studio' ? /calls\+\+/.test(String(HOST.cur.busy)) : null, story: HOST.curKey, code: HOST.collab.code || '' }));
+    const [aA, aB] = [await after(A.p), await after(Bp.p)];
+    const clean = (a, m) => a.stay === m.stay && a.rr === m.rr && a.seen === m.seen && !a.wrap && !a.presIn && !a.ship && !a.shipHooks && !a.busy && !a.code;
+    ok(clean(aA, mA) && clean(aB, mB) && aB.story === 'studio', 'after the plan: neither page reloaded, the session marks as before, no wrap left, the ship down, out of the room, the seer still in the studio (' + JSON.stringify({ aA, aB }).slice(0, 700) + ')');
+    const code = ([...RR.out.matchAll(/\b([A-Z]{3}) created \(a bench room for group (g[\w-]+)/g)].find(m => m[2] === gid) || [])[1] || '';
+    const blob = JSON.stringify([V, jA, jB]);
+    ok(!!code && !blob.includes('"' + code + '"') && !blob.includes(PASS) && /reload to /.test(RR.out), 'the relay took two orders for the room and made it once; no room code and no password in the view or the records ('
+      + (RR.out.match(/reload to [^\n]*/g) || []).length + ' orders)');
+
+    // ---- 2. the plan again on the same pages, as on a bench headset whose page stayed: the guards remember for the page's
+    // life, so the probe takes the extra's next hook (out) and says the room's call is not judged, and nothing fails for it
+    const r2 = await benchAsync(['run', 'room-faults', '--hs', A.hs + ',' + Bp.hs], { relay: RB, timeout: 560 }), g2 = gidOf(r2), V2 = g2 ? await gview(g2) : null, [kA, kB] = (V2 ? V2.members.map(m => m.id) : []).map(rec);
+    const ex2 = [pr(kA, 'extra'), pr(kB, 'extra')];
+    ok(r2.code === 0 && [kA, kB].every(J => J && J.state === 'done' && !bad(J).length) && ex2.every(x => x && x.ok && x.out.hook && x.out.hook.hook !== 'frame' && x.out.hook.lines === 1 && !x.out.room && x.out.lines.some(l => /^ok not judged: the room's call presIn/.test(l))),
+      'the plan a second time on the same pages: every step ok, the extra\'s next hook judged, the room\'s call said not judged (' + (r2.code === 0 ? '' : 'exit ' + r2.code + ' ') + JSON.stringify(ex2.map(x => x && { ok: x.ok, err: x.err, hook: x.out && x.out.hook, lines: x.out && x.out.lines })).slice(0, 700)
+      + [kA, kB].map(J => (bad(J).length ? '; ' + J.hs + ': ' + bad(J).map(x => (x.i + 1) + ': ' + String(x.err || '').slice(0, 160)).join(' | ') : '')).join('') + ')');
+
+    // ---- 3. a group cancelled while the seer's studio is busy for good and both hooks are set (as a job that dies between
+    // steps): within 15 s of the job's end the probe's own watcher takes everything off on both (no wrap, the hook off, the
+    // marks as before), and neither page reloads
+    const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-faults-'));
+    notesDirs.push(DIR);
+    const fC = path.join(DIR, 'cut.json'), cut = PL.steps.slice(0, PL.steps.findIndex(s => s.name === 'busy-1') + 1);
+    fs.writeFileSync(fC, JSON.stringify({ ...PL, label: 'room-faults test: cancelled while busy', steps: [...cut.map(s => (s.cmd === 'probe' && s.args.do === 'busy' ? { ...s, args: { do: 'busy', sec: 0 } } : s)), { cmd: 'wait', sec: 120 }, { cmd: 'group', do: 'sync', name: 'never', sec: 200 }] }, null, 1));
+    const [nA, nB] = [await mark(A.p), await mark(Bp.p)];
+    const r3 = bench(['run', fC, '--hs', A.hs + ',' + Bp.hs, '--no-wait'], { relay: RB, timeout: 60 }), g3 = gidOf(r3);
+    const at3 = await untilOk(async () => { const v = await gview(g3); return v && v.syncs.some(y => y.name === 'busy-1' && y.state === 'done') && v.members.every(m => m.state === 'running') ? v : null; }, 240000, 500);
+    const held = p => p.evaluate(() => ({ hook: !!(window.__roomFaults && window.__roomFaults.hookAt), wrap: !!(window.__roomFaults && window.__roomFaults.wrap), busy: HOST.curKey === 'studio' ? HOST.cur.busy() : null }));
+    const before = at3 ? [await held(A.p), await held(Bp.p)] : [];
+    const cn = at3 ? bench(['cancel', g3], o) : { code: -1 };
+    const tc = Date.now(), gone = await untilOk(async () => { const v = [await A.p.evaluate(() => !!window.__roomFaults.hookAt), await Bp.p.evaluate(() => !!window.__roomFaults.hookAt)]; return !v[0] && !v[1]; }, 40000, 500), ms3 = Date.now() - tc;
+    const [eA, eB] = [await after(A.p), await after(Bp.p)];
+    ok(!!at3 && cn.code === 0 && before.length === 2 && before.every(x => x.hook) && before[1].wrap && before[1].busy === true && !!gone && ms3 < 25000 && clean(eA, nA) && clean(eB, nB),
+      'a group cancelled with the hooks set and the seer busy for good: the probe\'s watcher took everything off ' + (ms3 / 1000).toFixed(0) + ' s after the job ended, neither page reloaded, the marks as before ('
+      + JSON.stringify({ before, eA, eB }).slice(0, 600) + ')');
+
+    // ---- 4. a member that cannot set the hook (the seer's HOST.collab.reloadTest hidden for the run): its hard 'hook' step
+    // fails, the group breaks at *hooked*, the actor never presses Update the room, no order line on either page, and the
+    // actor's watcher takes its own hook off as after a cancel
+    const lines4 = (p, t) => p.evaluate(t => (window.__collabLog || []).filter(e => e && e.t >= t && /^room reload/.test(e.ev)).map(e => e.ev), t);
+    const [hA, hB] = [await mark(A.p), await mark(Bp.p)], [tA4, tB4] = [await A.p.evaluate(() => performance.now()), await Bp.p.evaluate(() => performance.now())];
+    const hid = await Bp.p.evaluate(() => { window.__rfHid = HOST.collab.reloadTest; delete HOST.collab.reloadTest; return typeof window.__rfHid === 'function' && !('reloadTest' in HOST.collab); });
+    let r4 = { code: -1 }, V4 = null, k4 = [];
+    try {
+      r4 = await benchAsync(['run', 'room-faults', '--hs', A.hs + ',' + Bp.hs], { relay: RB, timeout: 400 });
+      const g4 = gidOf(r4);
+      V4 = g4 ? await gview(g4) : null; k4 = (V4 ? V4.members.map(m => m.id) : []).map(rec);
+    } finally { await Bp.p.evaluate(() => { if (window.__rfHid) HOST.collab.reloadTest = window.__rfHid; delete window.__rfHid; }); }
+    const stepOf = (J, x) => ((J && J.steps) || [])[x.i] || {};
+    const [fA, fB] = k4.map(J => bad(J)), ord4 = ((k4[0] && k4[0].result && k4[0].result.steps) || []).filter(x => stepOf(k4[0], x).cmd === 'probe' && (stepOf(k4[0], x).args || {}).do === 'order');
+    const gone4 = await untilOk(async () => !(await A.p.evaluate(() => !!(window.__roomFaults && window.__roomFaults.hookAt))), 40000, 500);
+    const [l4A, l4B] = [await lines4(A.p, tA4), await lines4(Bp.p, tB4)], [e4A, e4B] = [await after(A.p), await after(Bp.p)];
+    const fB0 = fB && fB[0], fA0 = fA && fA[0];
+    ok(hid && r4.code !== 0 && !!V4 && /ended failed/.test(String(V4.broken || '')) && !!fB0 && (stepOf(k4[1], fB0).args || {}).do === 'hook' && /no reloadTest/.test(String(fB0.err || ''))
+      && !!fA0 && stepOf(k4[0], fA0).name === 'hooked' && /the group broke/.test(String(fA0.err || '')) && !ord4.length && !l4A.length && !l4B.length && !!gone4 && clean(e4A, hA) && clean(e4B, hB),
+      'a member without the test hook: its hook step fails, the group breaks at hooked, no order is pressed and no order line on either page, nothing left ('
+      + JSON.stringify({ code: r4.code, broken: V4 && V4.broken, seer: fB0 && [fB0.i + 1, String(fB0.err || '').slice(0, 120)], actor: fA0 && [fA0.i + 1, stepOf(k4[0], fA0).name, String(fA0.err || '').slice(0, 120)], orders: ord4.length, l4A, l4B, gone4: !!gone4, e4A, e4B }).slice(0, 900) + ')');
+    await A.ctx.close(); await Bp.ctx.close();
+  } finally {
+    if (RR.exitCode === null) RR.kill();
+  }
+}
 // ------------------------------------------------------------ step 1c (SPEC 34): the short run after a new shell, the long run only
 // when the headset is quiet, one part at a time, the cloud first, once a shell; a newer shell's short run first; a lost job.
 // node tools/bench/test.mjs --only short runs this alone: a relay of its own, a page (no session) whose plans are stand-ins
@@ -2479,6 +2594,7 @@ try {
   if (ONLY === 'auto') { console.log('-- auto (' + el() + ')'); await autoSections(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'short') { console.log('-- short (' + el() + ')'); await shortRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'crowd') { console.log('-- crowd (' + el() + ')'); await crowdRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'room-faults') { console.log('-- room-faults (' + el() + ')'); await roomFaultsRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'together') { console.log('-- together (' + el() + ')'); await togetherRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'adb') { console.log('-- adb (' + el() + ')'); const A = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'adb' }); await waitPhase(A.p, 'enter'); await adbRows((await state(A.p)).hs); await A.ctx.close(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'start') { console.log('-- start (' + el() + ')'); await startRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }

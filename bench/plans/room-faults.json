@@ -1,0 +1,238 @@
+{
+ "v": 1,
+ "label": "room-faults: the busy studio's wait and the extras' log line on 2 to 4 headsets, by hand only",
+ "need": "ar",
+ "view": "asis",
+ "limit": 600,
+ "ttl": 1800,
+ "group": {
+  "min": 2,
+  "max": 4
+ },
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "report"
+  },
+  {
+   "cmd": "room",
+   "do": "home",
+   "label": "the shell's Stories screen, no story"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "idle",
+   "sec": 30
+  },
+  {
+   "cmd": "open",
+   "scene": "bliss-xp",
+   "src": "examples",
+   "who": "see",
+   "label": "the seers: the studio on the example bliss-xp (never a scene of the relay's)"
+  },
+  {
+   "cmd": "group",
+   "do": "room",
+   "sec": 240,
+   "label": "the group's own bench room, made by the relay once every member has come"
+  },
+  {
+   "cmd": "room",
+   "do": "join",
+   "all": false,
+   "label": "join: the actor from the Stories screen, the seers from the studio"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "welcomed",
+   "sec": 20
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "sec": 20,
+   "soft": true,
+   "label": "the owner's two spots, touched by the pretend hand (SPEC 32.10)"
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "by": "spots",
+   "soft": true,
+   "label": "the bench's spots, if the hand did not line it up"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "aligned",
+   "sec": 10,
+   "soft": true,
+   "label": "lined up from the spots (a headset not lined up sends no head)"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "joined",
+   "sec": 120,
+   "look": true,
+   "want": [
+    "present",
+    "heard"
+   ],
+   "soft": true,
+   "label": "before the test: every headset lists and hears the others"
+  },
+  {
+   "cmd": "probe",
+   "name": "room-faults",
+   "args": {
+    "do": "hook"
+   },
+   "label": "A: the test hook set (no headset reloads), the session marks read"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "hooked",
+   "sec": 120,
+   "label": "every headset has its test hook before any order goes out"
+  },
+  {
+   "cmd": "probe",
+   "name": "room-faults",
+   "args": {
+    "do": "busy",
+    "sec": 6
+   },
+   "who": "see",
+   "label": "case 1: the seers' studio busy (pretend) until 6 s after the order is heard"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "busy-1",
+   "sec": 60
+  },
+  {
+   "cmd": "probe",
+   "name": "room-faults",
+   "args": {
+    "do": "order"
+   },
+   "who": "act",
+   "label": "the actor presses Update the room twice (the menu button's path)"
+  },
+  {
+   "cmd": "probe",
+   "name": "room-faults",
+   "args": {
+    "do": "case",
+    "want": "ends"
+   },
+   "soft": true,
+   "label": "case 1: a busy studio goes within 1 s after busy ends, the actor after its wait"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "case-1",
+   "sec": 90
+  },
+  {
+   "cmd": "probe",
+   "name": "room-faults",
+   "args": {
+    "do": "extra"
+   },
+   "soft": true,
+   "label": "B: a spaceships hook and the room's call into the extras throw: one line each"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "extra",
+   "sec": 90,
+   "look": true,
+   "want": [
+    "present",
+    "heard"
+   ],
+   "soft": true,
+   "label": "after it every headset still lists and hears the others"
+  },
+  {
+   "cmd": "probe",
+   "name": "room-faults",
+   "args": {
+    "do": "busy",
+    "sec": 0
+   },
+   "who": "see",
+   "label": "case 2: the seers' studio busy for good (pretend)"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "busy-2",
+   "sec": 60
+  },
+  {
+   "cmd": "probe",
+   "name": "room-faults",
+   "args": {
+    "do": "order"
+   },
+   "who": "act",
+   "label": "the actor's second order, at least 21 s after its first"
+  },
+  {
+   "cmd": "probe",
+   "name": "room-faults",
+   "args": {
+    "do": "case",
+    "want": "never"
+   },
+   "soft": true,
+   "label": "case 2: a studio busy for good goes 28 to 36 s after its wait began"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "case-2",
+   "sec": 120
+  },
+  {
+   "cmd": "probe",
+   "name": "room-faults",
+   "args": {
+    "do": "clean"
+   },
+   "label": "C: the test hook and every wrap off, the session marks as before, the ship down"
+  },
+  {
+   "cmd": "room",
+   "do": "leave"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "left",
+   "sec": 60,
+   "label": "every headset has left"
+  },
+  {
+   "cmd": "room",
+   "do": "clean",
+   "label": "nothing of the bench room left on the headset"
+  }
+ ]
+}
