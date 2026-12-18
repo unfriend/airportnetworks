@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 101**.
+**the next part is 102**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 101 watches q3u through v382 and v383 for 90 minutes (18 December, 07:49 to 09:20 UTC; no job of ours): its page emptied two minutes after its last job three times and stayed in its AR session with nothing drawn for 12, 2 and 13 minutes; both long runs began from the emptied page by themselves; the skin reading fell 3 to 5 C within about three minutes (60 to 62 C emptied, 65 to 67 C running, 65 C idle in bliss-xp); q3u's CPU reading stood at 87 C in every line and is not live; q3x was away and an open sent to it failed.
 
 Part 100 runs the plan `room-faults` on q3x and q3u in one bench room (no release, networks-v381, plan row MR, row 6; 18 December, 06:20 to 06:24 UTC): a busy studio obeyed the room's update order 3 ms after busy ended and, busy for good, 30,018 ms after its own wait; a throwing hook of an extra and a throwing call of the room into the extras each wrote exactly one line `extra hook failed` (25 and 11 throws); every check passed on both headsets and neither reloaded. Busy is pretended and the reload stood in for by a test hook.
 
@@ -52,6 +54,56 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 101. An idle bench headset in an empty space: q3u through v382 and v383, watched for 90 minutes (networks-v382 and networks-v383, q3u; q3x away)
+
+**Why.** The owner, 18 December: *"bench mode should not leave the headsets in bliss xp but in an empty space so that they
+do not constantly run hot"*. Release v382 (pushed 07:49 UTC) makes a bench page close what its last job opened after two
+minutes without a job and stay in its session with nothing drawn (`tools/bench/SPEC.md` 48); v383 (pushed 08:43 UTC) keeps
+a story a wearer opened (48.9) and repairs the room log's line numbers. Headless could not show two things: that a Quest
+keeps its AR session with nothing drawn, and what the empty space does to the headset's heat.
+
+**When and what ran.** 18 December, 07:49 to 09:20 UTC. No job of ours: a watch only, one read of the relay's bench list
+a minute (211 lines, 5 reads timed out; `/tmp/claude-0/s/554467395500/scratchpad/v382-heat/timeline.jsonl`), with the
+page's own report and the cable helper's reading beside it. The headset's own runs did the rest: after each release the
+short run, and the long run once it had been quiet. One `send open --to adb --hs q3x` (job `20261218-084822-3wo3`) at
+08:48, on the owner's word, failed: *Quest Browser did not open the address: error: closed*.
+
+**q3u.**
+
+| UTC | release | what the page showed | skin (the helper's reading) |
+|---|---|---|---|
+| until 07:50 | v381 | idle in the studio's bliss-xp since 06:23 (the room faults plan's leftover) | 62 C |
+| 07:52:47 | v382 | the release taken by itself, inside three minutes of the push | 65 C |
+| 07:53 to 07:59 | v382 | the short run after a release, ending in the studio | 65 C |
+| 08:01:47 to 08:13:48 | v382 | **emptied** (*emptied after 2 min without a job*, no story, the cards hidden), asking every 1 to 5 s | 65, 62, 61, then 60 C for nine minutes |
+| 08:14 to 08:40 | v382 | the long run, started from the emptied page without an Enter press | 60 rising to 67 C |
+| 08:41:49 to 08:43:49 | v382 | **emptied** again; `status` at 08:41:20: session `ar`, phase idle | 65, 61, 61 C |
+| 08:45:58 | v383 | the release taken; outside a session until its helper pressed Enter | 60 C |
+| 08:49 to 08:55 | v383 | the short run | 60 rising to 65 C |
+| 08:56:49 to 09:09:50 | v383 | **emptied** for thirteen minutes | 65, 63, then 62 and 61 C |
+| 09:10 on | v383 | the long run, again from the emptied page | 61 rising to 63 C |
+
+- **The session holds.** Three times the page emptied two minutes after its last job and stayed listed, idle and asking,
+  for 12, 2 and 13 minutes; `status` showed its session as `ar` while emptied; each long run then began from the emptied
+  page with no Enter press. So Quest Browser keeps an AR session whose frames draw next to nothing.
+- **The headset's own runs are as before.** Both short runs and both long runs posted and ran by themselves; every part
+  begins with its own `open`.
+- **Heat.** The skin reading falls by 3 to 5 C within about three minutes of emptying and stays there: 60 to 62 C emptied,
+  against 65 to 67 C during the runs and 64.6 to 65 C in the hour it sat idle in bliss-xp that morning (part 100). The
+  helper reads whole degrees, about once a minute.
+- **q3u's CPU and GPU reading is not live.** It showed 87 C in every one of the 90 lines, emptied or running, as it had
+  since 06:04. Only the skin reading can be compared on q3u. q3x's CPU reading moves (61 to 67 C in bliss-xp, 50 C on the
+  Stories screen), so the CPU comparison waits for q3x.
+
+**q3x.** Away. From about 07:44 its page and its helper reached the relay only now and then (the page every one to nine
+minutes, once as *held: no relay*). It took v382 at 08:05:48 and waited outside a session (phase *enter*) until its last
+line at 08:23:48; at 08:41 its helper reported another app in front of Quest Browser, and from 09:07 the helper could no
+longer read the headset's heat or what is in front. The open sent at 08:48 failed (above). It needs a look by hand. The
+room faults plan after v383, and with it the update order's lines in a real headset's log on the relay, waits for it.
+
+**Not seen.** A wearer: the trigger bringing the cards back, and a story opened by hand being kept (v383). The CPU side of
+the heat on either headset. Anything on q3x.
 
 ## 100. The busy studio's wait and the extras' log line on q3x and q3u in one bench room (networks-v381, q3x and q3u, no release, plan row MR, row 6)
 
