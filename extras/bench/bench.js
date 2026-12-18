@@ -1,3 +1,5 @@
+// extras/bench/bench.js: since v381 a developer tool of the extras' slot, in a folder of its own (extras/bench/README.md,
+// tools/bench/SPEC.md 46); until then the shell's module bench.js at the app's root, with the same code.
 // The headset bench (HOST.bench, v232; tools/bench/SPEC.md, docs/agents/shell.md "The headset bench"). The owner, 28 November
 // 2026: "We just put the Quest into some mode, and then it accepts commands from you or from some JSON file from the relay
 // so you can test whatever you just need", "with and without adb"; "my headset is set to 4 hours anyway and the sensor is
