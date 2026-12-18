@@ -7,19 +7,19 @@
 - 188: The contract test (three.js stage 1) (2.8 KB)
 - 213: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
 - 264: Cross-checks with pinned libraries (2.4 KB)
-- 284: Listing the tests and the docs' tools (6.3 KB)
-- 351: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 402: The smoke test (`tools/smoke.mjs`) (93.6 KB)
-  - 465: Smoke blocks (50.9 KB)
-  - 550: `--only <words>` and `--block <id>` (2.1 KB)
-  - 572: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 582: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 886: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (31.8 KB)
-- 985: Other tools (54.1 KB)
-- 1058: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1070: Known red results on this machine (31.6 KB)
-- 1133: Traps for a test writer (12.1 KB)
-- 1246: Useful URL hashes and the console (4.8 KB)
+- 284: Listing the tests and the docs' tools (6.4 KB)
+- 352: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 403: The smoke test (`tools/smoke.mjs`) (93.6 KB)
+  - 466: Smoke blocks (50.9 KB)
+  - 551: `--only <words>` and `--block <id>` (2.1 KB)
+  - 573: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 583: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 887: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (33.1 KB)
+- 996: Other tools (54.1 KB)
+- 1069: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1081: Known red results on this machine (31.6 KB)
+- 1144: Traps for a test writer (12.2 KB)
+- 1257: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -149,7 +149,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the timeline as data (`TL_KINDS`, `tlNorm` ... `tlApply` in `tools/engine/e3_story.js`, `tools/engine/timeline.mjs`, `bake.mjs`, a story's `src/timeline.json`, `arrApply`'s `tlApply` in `e7_app.js`; step 16), the narration as data (`checkNarration`, `narrationWrite`, the part `tlNarration`, `narrate.mjs` and `pace.mjs` writing a timeline's `narration`; airports, 7 December 2026; both templates' `narration`, the last pair's check and the readers' `data-line` times in `narrate.mjs`, `tools/voice/check.mjs`, `tools/narration.mjs` and `pace.mjs`, F6, 8 December 2026), the studio's timing (`tools/studio/engine/e7i_timing.js`, the lane view's timing mode and its voice lane in `e7h_seqview.js`) | `node tools/engine/test-timeline.mjs`, then `node tools/engine/all.mjs --check` and `node tools/engine/pack.mjs`; a change of how a timeline builds or of the studio's side: `node tools/engine/test-bake.mjs --app <a copy with the release hello and airports need>` (end to end); a change of the templates' narration or the readers: `node tools/packages/test-new.mjs`, `test-bake.mjs` (its F6 part), and once a synthetic voice end to end on a story made with `new.mjs` in a scratch copy (`narrate.mjs <key> --lines`, `--dry`, the real run, `tools/voice/check.mjs <key>`: `tools/engine/SPEC.md`, "The templates' narration (F6)"); a story's narration moved into its file: its runtime `NARRATION_SYNC` and `NARRATION_ENDS` compared entry for entry against the base, and `node tools/voice/check.mjs <key>` the same before and after; a moved story: `same` and `panelsame` for it (0 at every paused moment) and its timed parts compared exactly against the base (`TR`, waypoints, cues, labels, panel lines; `docs/agents/stories.md`); the smoke blocks `engine` and `studio sequences`, and the collab round `--arr` for `arrApply` |
 | a story moved onto shared parts (a block or a helper taken by `//#use`, slice P1-5) | `node tools/engine/progdiff.mjs <base dir> <key ...>` at 0 lines, each moved story's `build.mjs --sets <file>` the same as the base's, its `needs` at least the part's release (`PART_FLOOR` in `story.mjs`, refused by the build's `--check`), then `node tools/engine/all.mjs --check` and the smoke block `engine` in a copy with the release stamped (`tools/engine/SPEC.md`, "Blocks and helpers as parts") |
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
-| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 40 rounds at v363: `--list` marks 39 flags as in the main run; a throw ends only its round; one round with its flag) |
+| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 40 rounds in its end table: `--list` marks the rounds of the main run; a throw ends only its round; one round with its flag or `--round`) |
 | `output.js` | `node tools/output/test-page.mjs` |
 | the headset overview (`headsets.html`, `.js`, `.css`; the relay's overview jobs, `renew` and `benchoff`, the helper's new care readings; networks-v361) | `node tools/bench/test-overview.mjs`, `node relay/test.mjs --bench`, `node tools/bench/test.mjs --only overview`, `node tools/bench/adb/test.mjs --only open,care,fleet` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs` |
@@ -295,9 +295,10 @@ The three big tests say what they hold without running (nothing starts: no serve
 - `node tools/smoke-all.mjs --list` - the same ids with each one's timeout; `--help` its flags.
 - `node tools/live.mjs --help`, `node tools/update.mjs --help` - their usage (nothing runs).
 - `node tools/collab.mjs --list` - every flag with the round it runs and whether that round is in the main run
-  (`(main)`) or not; `--list --checks` - every `check(...)` name under the round (function) that holds it, as written,
-  and the count; `--help` - the flags, as `--list`. A flag the code reads (`OPT.<name>`) but `FLAGS` does not name is
-  printed as a `note:`. `FLAGS` is also the declaration the flags are parsed by (below).
+  (`(main)`) or not; `--list --checks` - every `check(...)` name under the round that holds it (a top-level function or
+  a round's `def`; `STORIES` a group of its own), as written, and the count; `--help` - the flags, as `--list`. A flag
+  the code reads (`OPT.<name>`) but `FLAGS` does not name is printed as a `note:`. `FLAGS`, the runner's own rows and
+  each round's from its `def` (`tools/collab/README.md`), is also the declaration the flags are parsed by (below).
 - `node tools/checks.mjs --list` - every generator and check of `tools/lib/manifest.mjs` in the order they run: its
   command, what it builds, what must run first, `[b]` for a browser, `[s]` for over about 20 s, `[w]` for a warning.
 
@@ -886,7 +887,7 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
 ## Shared rooms: `relay/test.mjs` and `tools/collab.mjs`
 
 Run both after touching `shared.js`, the relay, a story's `collab` hooks or `state()`. `node tools/collab.mjs --list`
-prints every flag, `--list --checks` every check's name under its round (689 at row K, 27 November 2026).
+prints every flag, `--list --checks` every check's name under its round (864 in 52 groups on 18 December 2026).
 
 **`node relay/test.mjs`** (starts its own relay): the protocol (rooms, writes and their order, the epoch
 rule, `fx`, timeouts, bad frames, static serving, the password), rooms on this network (`/api/near`, `--proxy`), the
@@ -913,15 +914,23 @@ It checks every file `sw.js` `SHELL` names. After a relay change that delays rep
 20 ms corking) a straggler after a reply can break a `q.length = 0` pattern: the test waits 60 ms. The full list of what
 `relay/test.mjs` checks is `relay/docs/testing.md`; the old retelling is in `docs/history/testing.md`, section "relay/test.mjs".
 
-**`node tools/collab.mjs`** (a full run reaches its end in about 50 minutes on this machine, 41 rounds since a story's state version, plan row SF; starts its own relay
-with `--static .` on a free port, so no server is needed). The main
+**`node tools/collab.mjs`** (a full run reaches its end in about 50 minutes on this machine, 40 rounds in its end table; starts its own relay
+with `--static .` on a free port, so no server is needed). Since 18 December 2026 (plan row MR, row 15) it is a short
+runner and every round is a file of `tools/collab/` (`NN-words.mjs`, loaded in the order of their names; the shared
+parts in `head.mjs`, `kit.mjs` and `stories.mjs`; how to add a round: `tools/collab/README.md`). A round registers
+itself once, `def(id, { flag, flagId, about, main, stories, options }, run)`: its flag, its line in `--list`, whether
+the main run and `--stories` take it. Several round flags given together run each, in the order of their files
+(before, only the first ran); `--round <id,...>` names rounds by id, flag or file words; `--keys <a,b>` limits the
+per-story loop to those stories (the last, the pretend headset's, stays; the main part's tail runs whole, so it is
+still ten minutes or more). The runner makes the `--shots` folder once. The main
 run is the per-story part (three pages in a room follow each story's station: play, pause, jumps, mode changes, Replay,
 the relay's clock, the explore state, the story's effect, its sound cues), then the rounds marked *main* below, then
 peer to peer, rooms on this network and room names. `--stories` (v362) runs the main run's own part, then peer to peer,
 nearby and room names, without the named rounds between (about 14 min; the way to rerun the per-story part alone). `--quick` runs only the last story of the per-story part; `--port
-<n>` fixes the relay's port; `--shots <dir>` saves pictures. Every round uses its own room. Since 436195f the rounds wait
+<n>` fixes the relay's port; `--shots <dir>` saves pictures; `--three 128` serves the r128 copy (above, "The two copies
+of three.js"). Every round uses its own room. Since 436195f the rounds wait
 until the pretend headsets are lined up (the 5 s gate), not a fixed 300 ms: keep that when adding a round, with `alignedAll(headsets)`
-(`tools/collab.mjs`; it steps the frames until `HOST.room.aligned`, 30 s at most). The reason: a headset takes a frame published for
+(`tools/collab/kit.mjs`; it steps the frames until `HOST.room.aligned`, 30 s at most). The reason: a headset takes a frame published for
 its shared space only once its socket has been open 5 s (the room's members known: `shared.js` align's early), so a fixed wait
 can fall before that and a headset whose frames stop between steps stays waiting.
 
@@ -959,7 +968,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--menus` | `menusRound` (main) | your menu shown to your circle (`MENUS_STORY=studio` for a studio circle) |
 | `--smooth` | `smoothRound` (main) | others' moves drawn smoothly: 15 writes a second with `ts` and `h`, no jumps; v270 (T-13) adds 3 checks at its end: with Free moving on the sticks' spin and size reach the room's place and stay after the glide; off, the spin is a pure yaw (x and z exactly 0 locally and sent) kept after the room's own value glides in (`roomQ` takes it); a pure yaw written from another device arrives, a tilted `q` does not, and `FORMAT` is still networks-64. Not covered: a station reached later (it reloads a story in software) |
 | `--hands` | `handsRound` (main, about 20 s of its own) | others' rays left hanging (v329, the note "I see all these pretend hands in the air"): a pretend headset in AR at a circle (xrInstall's spot, off its session's origin, a yaw no multiple of 90 degrees) and five people sent by raw sockets, presence 15 a second. The one whose rays never move has them drawn, then shrunk away between 4.9 s and 8 s (`STILL`: 5 s and a 1 s fade), dots too; the one whose rays sway keeps both in every frame; one whose hands only tremble (4 mm across and up, 0.4 degrees, no sway) keeps both for 9 s, and one whose still rays point at something (a hover length) too (`STILL.aim`, 30 s, not waited out); one at another circle is drawn only with People: everyone; a page's Shared dialog opens its room map for a second meanwhile (a page error fails the run); a still hand that moves again is drawn again within 1.5 s; one who leaves (socket closed) is gone from the presences and the drawing within 2 s (measured 19 to 35 ms; 3,029 ms before v329), and a presence under their key after the members message (played by another socket) draws them no more (`presOff`); a reload (gone, back under a new id) leaves nothing of the old id within 2 s. v331: a sixth person whose still rays point along [0.408, 0.408, -0.816] in both hands, not unit length after rounding as a headset's directions arrive (its dot with itself 0.99878, 2.8 degrees unnormalised), is drawn, then gone between 4.9 s and 8 s, dots too, and its `people drawn` line (the round keeps `handLog('on')` while it watches) reads `mv:0`, `deg:0`, `k:0` for both hands; on v330's `stillIn` and `hlDeg` both checks fail (never gone, `k:1`, `deg:2.8`). Against v328's `shared.js` four of the first nine checks fail; with the first thresholds (1 cm, 2 degrees, no `aim`) the trembling and the pointing checks fail; without the `presOff` guard the late presence fails. Not covered: bodies (`g`), VR heads and hand balls of someone elsewhere (the same `fade`), the arrival clock after a stall (`STILL.lag`), a real Quest's controller put down or held |
-| `--standby` | `standbyRound` (main) | the pretend headset's standby with the shared space in use |
+| `--standby` | `standbyRound` (not in the main run; its steps, `standbySteps`, run in the main part) | the pretend headset's standby with the shared space in use |
 | `--narration` | `narrationRound` (main) | narration in headsets and the welcome (pointable since v182) |
 | `--walk` | `walkRound` (main) | moving with the sticks for a VR headset elsewhere in a room. Its `headAt` crash is fixed (row K): it was the room-on-this-device block walking to an Experiment's station |
 | `--ships` | `shipsRound` (main) | spaceships in a shared room: launch, pilots, pickups, drones (the extra's presence part `x.ships` and effects key `x.ships`, v373). Passed over with one line when the relay's `extras/index.json` does not list it; `--presenter`'s check of the menu's Spaceship row likewise |
@@ -978,6 +987,8 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--arr` | `arrRound` (not in the main run) | a story's copy on the relay (*Copy to relay*, the editor) |
 | `--net` | `netRound` (not in the main run), a few minutes | the cell story's shared networks |
 | `--talk` | `talkRound` (not in the main run), a minute | Talk end to end with the fake microphone |
+| `--round <id,...>` | the rounds named | those rounds alone, in the order of their files (`--list --checks` names the ids) |
+| `--keys <a,b>` | the main part | the per-story loop limited to those stories (and the last); with rounds that leave the main part out, a `note:` says it changes nothing |
 | `--design` | gone since v217 | says so and exits |
 
 `--help` prints the flags and exits (it no longer runs the suite).
@@ -1165,7 +1176,7 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
   to v226, the scene and the rays stuck to the head) drew the same picture as a right one: still check the eye's
   matrices too (the `<key>: draw hooks` step).
 - **Collab's pretend headsets stand off their origin too** (row K, 27 November 2026): 1.8 m off their local origin in x and
-  z, turned (`SPOTS`, `xrInstall` in `tools/collab.mjs`), one spot per device (browser context), kept across its sessions.
+  z, turned (`SPOTS`, `xrInstall` in `tools/collab/kit.mjs`), one spot per device (browser context), kept across its sessions.
   Give a headset's own spaces as before and compute expectations in its coordinates through `ownPose(page, P)`;
   `{ origin: true }` only when a check truly needs the origin, saying why at the call. Offsets from the head go along its
   own right, up and forward (`byHead`), not the local axes. Every later session is checked to stand at its device's spot.
@@ -1197,7 +1208,7 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
   hooks the page must test `typeof HOST !== 'undefined'`, and a stand-in script must assign `HOST.home = ...`, not
   `self.HOST.home = ...` (the first run of *start page headset* v268 failed on both).
 - **The shell's file copy lists name `home.js` (v268).** `tools/release.mjs` reads `home.js`, so every test that copies the shell
-  into a temporary folder lists it: `tools/live.mjs` (43), `tools/collab.mjs` (8776), smoke's *developer mode* release step,
+  into a temporary folder lists it: `tools/live.mjs` (43), `tools/collab/25-reload.mjs` (its `FILES`), smoke's *developer mode* release step,
   and `tools/bench/cmd/overlay.mjs` `APP_TOP` (the shell files a bench overlay never carries). A copy without it fails with
   ENOENT. `HOST.curKey` is null at boot and `''` after `toBare`: check `!HOST.curKey`.
 - **Test seams on the home (v268).** A pretend hand is tested with a test stand-in for `HOST.bench` (`pre` only), set then removed;

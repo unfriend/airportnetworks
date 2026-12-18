@@ -16,8 +16,8 @@
 // tools/audio.mjs's pretend headset stands at the first
 // (yaws 37, -128, 143 and -52 degrees; collab's SPOTS below are about 34, -132, 115 and -52: not the same angles)
 export const XR_SEATS = [[1.8, 1.8, 37], [-1.8, 1.8, -128], [1.8, -1.8, 143], [-1.8, -1.8, -52]];
-// tools/collab.mjs's spots: [x, z, yaw in radians] of the head in its first session's 'local' space. Each pretend device (a
+// the room test's spots (tools/collab/kit.mjs): [x, z, yaw in radians] of the head in its first session's 'local' space. Each pretend device (a
 // browser context) takes the next one in turn; its own spaces are moved in the pretend room so its head stands there
-// (xrInstall in tools/collab.mjs says how)
+// (xrInstall in tools/collab/kit.mjs says how)
 // (yaws 0.6, -2.3, 2.0 and -0.9 radians: about 34, -132, 115 and -52 degrees, beside the smoke test's 37, -128, 143, -52)
 export const SPOTS = [[1.8, 1.8, 0.6], [-1.8, 1.8, -2.3], [1.8, -1.8, 2.0], [-1.8, -1.8, -0.9]];
