@@ -12,7 +12,8 @@
 // Straight to the relay (SPEC 40): a `systrace` step sends its raw text and names file there, gzip-compressed, beside its
 // reduced record; a `preflight` step reads (and with fix=true sets) this headset's bench-day settings and sends the row.
 //   node tools/bench/adb/adb.mjs [check|wake|open|enter|stats|shot|watch|wireless [off]] [--site url] [--relay url] ...
-// NOTES_RELAY and NOTES_TOKEN as tools/notes/notes.mjs takes them: the password is never printed, logged or written.
+// NOTES_RELAY and NOTES_TOKEN as tools/notes/notes.mjs takes them: the password is never printed, logged or written. Without
+// NOTES_TOKEN, watch and check take the passwords file's relay-password for the same relay (SPEC 42.16; fleet.mjs reads it).
 import { execFile, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -59,9 +60,12 @@ Options:
                      every process); a systrace's raw text goes to the relay as well, with or without it (SPEC 40.1)
   --name <name>      watch: the name this headset goes by (fleet watch starts one helper per named headset with it); the
                      relay lists the helper by it, so the cloud's --hs takes it
+  --password-file <file>, --no-password-file   watch and check without NOTES_TOKEN: the passwords file whose relay-password
+                     is taken (default FLEET_PASSWORD_FILE, else ~/fleet-passwords.txt; only when its relay line is absent or
+                     names this relay; SPEC 42.13, 42.16), or none (fleet watch gives its helpers the password itself)
 Several headsets at once, each by a name, over Wi-Fi: node tools/bench/adb/adb.mjs fleet (add, pair, mark, list, preflight,
   shot, lu, realign, reopen, watch; at an event: open, prox, setup, ready, console, mirror; node tools/bench/adb/adb.mjs fleet --help)
-Environment: NOTES_TOKEN (the relay's password; never printed), NOTES_RELAY.
+Environment: NOTES_TOKEN (the relay's password; never printed; it wins over the passwords file), NOTES_RELAY, FLEET_PASSWORD_FILE.
 Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset or phone (none, several, or not allowed), 4 not
 entered.`;
 
@@ -70,7 +74,8 @@ entered.`;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const COMMANDS = ['check', 'wake', 'open', 'enter', 'stats', 'shot', 'watch', 'wireless'];
 const O = { cmd: 'check', site: 'https://stories.lab.lbi-netmed.com/', relay: '', serial: '', adb: 'adb', xr: '',
-  awake: true, once: false, sec: 30, out: '', gap: 15, port: 5555, off: false, userSerial: false, phone: false, browser: '', keep: '', name: '' };
+  awake: true, once: false, sec: 30, out: '', gap: 15, port: 5555, off: false, userSerial: false, phone: false, browser: '', keep: '', name: '',
+  pwFile: '', noPwFile: false };
 // (L3) fleet.mjs runs adb through the same calls, with its own --adb
 export function useAdb(p) { if (p) O.adb = p; }
 // (L3) a headset's name: a letter, then up to 15 letters, digits or -, lower case; never eight letters and digits alone
@@ -82,7 +87,8 @@ export const nameWhy = (n) => (!NAME_RE.test(n) ? 'a name is a letter, then up t
 // (SPEC 26: the device this helper drives, in what it says)
 const DEV = () => (O.phone ? 'phone' : 'headset');
 const BROWSER = () => (O.browser === 'com.oculus.browser' ? 'Quest Browser' : O.browser === 'com.android.chrome' ? 'Chrome' : O.browser === 'com.chrome.beta' ? 'Chrome Beta' : 'the browser (' + O.browser + ')');
-const TOKEN = process.env.NOTES_TOKEN || '';
+// (SPEC 42.16: without NOTES_TOKEN, watch and check take the passwords file's relay-password, set in main)
+let TOKEN = process.env.NOTES_TOKEN || '';
 
 export class Fail extends Error { constructor(msg, code = 1) { super(msg); this.code = code; } }
 
@@ -111,6 +117,8 @@ function parseArgs(argv) {
     else if (x === '--name') { O.name = String(val(x)).toLowerCase(); const w = nameWhy(O.name); if (w) throw new Fail('--name: ' + w + '.'); }
     // (EV look, hold-lock hold-9: fleet watch's word that this helper knows a hold set from the laptop, SPEC 42.2; it changes
     // nothing here, fleet open and the console read it in the process list)
+    else if (x === '--password-file') O.pwFile = val(x);
+    else if (x === '--no-password-file') O.noPwFile = true;
     else if (x === '--holds') { const v = val(x); if (!/^\d{1,2}$/.test(v)) throw new Fail('--holds is a number.'); }
     else if (!x.startsWith('-') && !named && COMMANDS.includes(x)) { O.cmd = x; named = true; }
     else if (O.cmd === 'wireless' && (x === 'off' || x === 'on') && !O.off) O.off = x === 'off';
@@ -123,6 +131,7 @@ function parseArgs(argv) {
   O.site = site.href;
   if (/['"\s\\`$]/.test(O.site)) throw new Fail('--site may not contain quotes, spaces, backslashes, backticks or $.');
   O.relay = (O.relay || process.env.NOTES_RELAY || site.origin).replace(/\/+$/, '');
+  if (O.pwFile && O.noPwFile) throw new Fail('--password-file or --no-password-file, not both.');
   O.userSerial = !!O.serial;
   // (SPEC 26.2: the phone's page opens with no benchxr unless --xr asks for one, an experiment; the Quest's with ar)
   if (!O.xr && !O.phone) O.xr = 'ar';
@@ -1280,7 +1289,7 @@ async function api(p, { method = 'GET', json, body, type, ms = 15000 } = {}) {
 }
 // says once why the relay will not do (and true when it will)
 function relayOk(r) {
-  if (r.status === 401) { sayOnce('relay', 'The relay wants its password: set NOTES_TOKEN (it is never printed).', true); return false; }
+  if (r.status === 401) { sayOnce('relay', 'The relay wants its password: set NOTES_TOKEN (it is never printed), or run fleet watch once in a terminal (it asks and keeps it in the passwords file).', true); return false; }
   if (r.status === 404 && r.data && /no bench/.test(r.data.error || '')) { sayOnce('relay', 'The relay ' + O.relay + ' has no bench (it is started with --bench on the test place only).', true); return false; }
   if (r.status >= 400) { sayOnce('relay', 'The relay answered ' + r.status + (r.data && r.data.error ? ': ' + r.data.error : '') + '.', true); return false; }
   if (said.has('relay')) { forget('relay'); say('The relay answers again.'); }
@@ -3128,7 +3137,7 @@ async function cmdWatch() {
   const d = await findDevice();
   if (!O.phone) HW = d.hw || (await hwSerial(d.serial)) || '';
   if (!O.phone) DEVW = devWord(modelName(d));
-  say('Watching ' + d.serial + ' (' + (d.model || (O.phone ? 'phone' : 'Quest')) + (O.phone ? ', ' + BROWSER() : '') + '); the relay is ' + O.relay + (TOKEN ? ' (password set).' : ' (no NOTES_TOKEN: jobs and statistics need it).'));
+  say('Watching ' + d.serial + ' (' + (d.model || (O.phone ? 'phone' : 'Quest')) + (O.phone ? ', ' + BROWSER() : '') + '); the relay is ' + O.relay + (TOKEN ? ' (password set).' : ' (no NOTES_TOKEN and none from the passwords file: jobs and statistics need it).'));
   await awakeStart();
   await batteryTick(true);
   if (O.phone) await phoneTick().catch(() => {});
@@ -3327,6 +3336,15 @@ async function main() {
   process.on('unhandledRejection', (e) => { warn('Error: ' + (e && e.message || e)); quit(1); });
   let code = 0;
   cmdName = O.cmd;
+  // (SPEC 42.16) no NOTES_TOKEN: the passwords file's relay-password, when its relay line is absent or names this relay (the same
+  // reading as fleet watch's; a refusal of the file is said and the helper goes on without it)
+  if (!TOKEN && !O.noPwFile && (O.cmd === 'watch' || O.cmd === 'check')) {
+    try {
+      const r = (await import('./fleet.mjs')).helperRelayPw(O.relay, O.pwFile);
+      if (r.pw != null) TOKEN = r.pw;
+      if (r.line) (r.pw != null ? say : warn)(r.line);
+    } catch (e) { warn('The passwords file was not read: ' + (e && e.message || e)); }
+  }
   try {
     code = await ({ check: cmdCheck, wake: cmdWake, open: async () => { await findDevice(); await openAddress(); return 0; },
       enter: cmdEnter, stats: cmdStats, shot: cmdShot, watch: cmdWatch, wireless: cmdWireless })[O.cmd]();

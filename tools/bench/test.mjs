@@ -1835,10 +1835,17 @@ async function roomFaultsRound() {
     const gone4 = await untilOk(async () => !(await A.p.evaluate(() => !!(window.__roomFaults && window.__roomFaults.hookAt))), 40000, 500);
     const [l4A, l4B] = [await lines4(A.p, tA4), await lines4(Bp.p, tB4)], [e4A, e4B] = [await after(A.p), await after(Bp.p)];
     const fB0 = fB && fB[0], fA0 = fA && fA[0];
+    // (the actor ends one of two ways, by who is first: waiting at hooked, its sync step fails "the group broke"; or, a slower
+    // actor, the relay's answer to its progress before a step says stop (relay/server.mjs, SPEC 37.2) and the page ends the
+    // job there with that why and no step of its own failed (extras/bench/bench.js, the Stop before a step). Either way it
+    // ran no step past hooked)
+    const J4 = k4[0], hk = ((J4 && J4.steps) || []).findIndex(s => s.name === 'hooked');
+    const actorOk = !!J4 && hk >= 0 && J4.state === 'failed' && /the group broke/.test(String(J4.why || '')) && !((J4.result && J4.result.steps) || []).some(x => x.i > hk)
+      && (fA0 ? fA0.i <= hk && /the group broke/.test(String(fA0.err || '')) : true);
     ok(hid && r4.code !== 0 && !!V4 && /ended failed/.test(String(V4.broken || '')) && !!fB0 && (stepOf(k4[1], fB0).args || {}).do === 'hook' && /no reloadTest/.test(String(fB0.err || ''))
-      && !!fA0 && stepOf(k4[0], fA0).name === 'hooked' && /the group broke/.test(String(fA0.err || '')) && !ord4.length && !l4A.length && !l4B.length && !!gone4 && clean(e4A, hA) && clean(e4B, hB),
+      && actorOk && !ord4.length && !l4A.length && !l4B.length && !!gone4 && clean(e4A, hA) && clean(e4B, hB),
       'a member without the test hook: its hook step fails, the group breaks at hooked, no order is pressed and no order line on either page, nothing left ('
-      + JSON.stringify({ code: r4.code, broken: V4 && V4.broken, seer: fB0 && [fB0.i + 1, String(fB0.err || '').slice(0, 120)], actor: fA0 && [fA0.i + 1, stepOf(k4[0], fA0).name, String(fA0.err || '').slice(0, 120)], orders: ord4.length, l4A, l4B, gone4: !!gone4, e4A, e4B }).slice(0, 900) + ')');
+      + JSON.stringify({ code: r4.code, broken: V4 && V4.broken, seer: fB0 && [fB0.i + 1, String(fB0.err || '').slice(0, 120)], actor: J4 && { state: J4.state, why: String(J4.why || '').slice(0, 120), ran: ((J4.result && J4.result.steps) || []).length, failed: fA0 && [fA0.i + 1, stepOf(J4, fA0).name, String(fA0.err || '').slice(0, 120)] }, orders: ord4.length, l4A, l4B, gone4: !!gone4, e4A, e4B }).slice(0, 900) + ')');
     await A.ctx.close(); await Bp.ctx.close();
   } finally {
     if (RR.exitCode === null) RR.kill();

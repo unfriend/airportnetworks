@@ -237,8 +237,8 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
 - Every write of a move by hand carries `ts` (and `h: 1` while held); every comparison of such a value leaves
   `ts` and `h` out; `setView(v, now)` keeps the same lines in every story.
 - The relay's password never goes into a log line, link, address, room key or file; it is kept per relay
-  origin in `localStorage` `relayTokens`. The one exception: the event tools on the owner's laptop read it (never
-  write, copy or print it) from `~/fleet-passwords.txt`, outside any git tree (`tools/bench/SPEC.md` 42.13).
+  origin in `localStorage` `relayTokens`. The one exception: `~/fleet-passwords.txt` on the owner's laptop, outside
+  git: the event tools read it, `fleet watch` alone writes it, typed hidden (`tools/bench/SPEC.md` 42.16).
 - Tests never use PeerJS's public server: peer to peer is tested only through the relay's own `/peerjs`.
 
 ### Releases and files
