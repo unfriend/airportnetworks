@@ -2561,7 +2561,7 @@ a bench room is never turned into an ordinary room by a relay restart or a reviv
 token never reach a job record, a log line, a picture, a page, an address or a file; (4) `FORMAT` stays `networks-64` (it has moved since for other reasons: networks-75 from v339);
 (5) the tests prove it without a headset as far as they can.
 
-**32.1 The endpoint.** `POST /api/bench/rooms` (`relay/server.mjs` `benchRoomMake`), only on a relay with `--bench`
+**32.1 The endpoint.** `POST /api/bench/rooms` (`relay/api/bench.mjs` `benchRoomMake`), only on a relay with `--bench`
 (else 404 `this relay has no bench`, as every `/api/bench` path), behind the password exactly as the bench's other
 endpoints (the API's `authOk`; with no password, loopback only and an `Origin` of the relay's own). Body (at most 32 KB):
 

@@ -13,7 +13,7 @@ transcript back. Nothing of a note is ever in the repository, a room's keys or `
 
 Three parts, each its own lane:
 
-- **The relay** (`relay/notes.mjs`, routes in `relay/server.mjs`): stores notes, a folder or R2.
+- **The relay** (`relay/notes.mjs`, routes in `relay/api/notes.mjs`): stores notes, a folder or R2.
 - **The shell** (`extras/notebook/notes.js`, a developer tool of the extras' slot since the developer tools as folders,
   plan row MR, row 10, loaded on demand by `HOST.mods.load('notes')` (once developer mode is on; checked against
   `extras/index.json`'s fingerprint); hooks in
