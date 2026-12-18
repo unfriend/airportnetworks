@@ -19,7 +19,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, cfgRead, isNet,
   parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY,
-  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, VOL_EVERY, devWord, sysWaitS, exitWord, gzPack, ssidHide, localJob, holdKey, holdKept, holdOf, holdWrite, holdUrl } from './adb.mjs';
+  parseHeat, heatText, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, VOL_EVERY, devWord, sysWaitS, exitWord, gzPack, ssidHide, localJob, holdKey, holdKept, holdOf, holdWrite, holdUrl } from './adb.mjs';
 import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
@@ -2143,6 +2143,19 @@ try {
     setNet({}); clearQueue();
     const h = parseHeat('Thermal Status: 2\nCached temperatures:\n\tTemperature{mValue=44.25, mType=0, mName=cpu-0, mStatus=0}\n\tTemperature{mValue=47.1, mType=0, mName=cpu-4, mStatus=0}\n\tTemperature{mValue=41, mType=1, mName=gpu, mStatus=0}\n\tTemperature{mValue=33.1, mType=2, mName=battery, mStatus=0}\n\tTemperature{mValue=36.0, mType=3, mName=skin, mStatus=0}\n');
     ok(h.status === 2 && h.cpu === 47.1 && h.gpu === 41 && h.battery === 33.1 && h.skin === 36 && heatTop(h) === 47.1 && parseHeat('nothing here') === null && parseHeat('Thermal Status: 0\n').status === 0, 'heat: the thermal status and the hottest of each kind', JSON.stringify(h));
+    // (18 December 2026: q3u's CPU 87 C and GPU 86.9 C, unmoved for five hours. The current section from the HAL when it lists a
+    // reading, and only it; else the cached one, said as cached. Headings with more words, either order, Windows line ends)
+    const HAL = 'Current temperatures from HAL:\n\tTemperature{mValue=55.0, mType=0, mName=cpu-1-0, mStatus=0}\n\tTemperature{mValue=53, mType=1, mName=gpu0, mStatus=0}\n\tTemperature{mValue=41.5, mType=3, mName=skin, mStatus=0}\n';
+    const CACHED = 'Cached temperatures:\n\tTemperature{mValue=87.0, mType=0, mName=cpu-1-0, mStatus=0}\n\tTemperature{mValue=86.9, mType=1, mName=gpu0, mStatus=0}\n\tTemperature{mValue=44.1, mType=3, mName=skin, mStatus=0}\n';
+    const TAIL = 'HAL Ready: true\nHAL connection:\n\tThermalHAL 2.0 connected: yes\n', COOL = 'Current cooling devices from HAL:\n\tCoolingDevice{mValue=0, mType=2, mName=gpu}\nTemperature static thresholds from HAL:\n\tTemperatureThreshold{mType=0, mName=cpu-1-0, mHotThrottlingThresholds=[95.0]}\n';
+    const hc = [parseHeat('IsStatusOverride: false\nThermal Status: 0\n' + CACHED + TAIL + HAL + COOL), parseHeat('Thermal Status: 0\n' + HAL + COOL + CACHED + TAIL),
+      parseHeat(('Thermal Status: 0\n' + CACHED + TAIL + HAL.replace('from HAL:', 'from HAL (2 sensors):') + COOL).replace(/\n/g, '\r\n'))];
+    const hn = parseHeat('Thermal Status: 1\n' + CACHED + TAIL), he = parseHeat('Thermal Status: 1\n' + CACHED + TAIL + 'Current temperatures from HAL:\n' + COOL), hs = parseHeat('Thermal Status: 0\nCurrent temperatures from HAL:\n' + CACHED + 'HAL Ready: false\n');
+    ok(hc.every((x) => x.cpu === 55 && x.gpu === 53 && x.skin === 41.5 && x.battery === null && x.status === 0 && x.from === 'hal') &&
+      hn.cpu === 87 && hn.gpu === 86.9 && hn.skin === 44.1 && hn.status === 1 && hn.from === 'cached' && he.cpu === 87 && he.from === 'cached' && hs.cpu === 87 && hs.from === 'cached' &&
+      h.from === 'cached' && parseHeat('Thermal Status: 0\n' + HAL).from === 'hal' && parseHeat('Thermal Status: 0\n').from === null &&
+      /^CPU 55 C, GPU 53 C, skin 41\.5 C, thermal status 0/.test(heatText(hc[0])) && /^CPU 87 C, GPU 86\.9 C, skin 44\.1 C \(cached: the system listed no current readings\), thermal status 1/.test(heatText(hn)),
+      'heat: the current section from the HAL alone when it lists a reading (an old cached 87 C never wins), in either order, a longer heading, CRLF; else the cached one, said as cached', JSON.stringify([hc[0], hc[2], hn, he, hs]) + ' / ' + heatText(hn));
     const w1 = parseWifi('Wifi is enabled\nWifi is connected to "Lab 5G"\nWifiInfo: SSID: "Lab 5G", BSSID: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -61, Link speed: 866Mbps, Tx Link speed: 866Mbps, Frequency: 5500MHz, Net ID: 0\n');
     const w2 = parseWifi('Wi-Fi is enabled\nmWifiInfo SSID: "Guest", BSSID: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -74, Link speed: 433Mbps, Frequency: 2437MHz, Net ID: 0\n');
     const w3 = parseWifi('Wifi is disabled\n'), w4 = parseWifi('Wifi is enabled\nWifi is not connected\n'), w5 = parseWifi('Unknown command: status');

@@ -295,9 +295,10 @@ const FLEET = [
   { hw: '1WMHH81A2B0002', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.34', bat: { level: 15, status: 3, ac: false, usb: false, temp: 340 }, metacam: true, wd: true,
     care: { boot: 'aaaaaaaa-0000-4000-8000-000000000034', heat: [40.0, 37.5, 34.0, 31.0], wifi: { ssid: 'BenchNet', rssi: -58, mbps: 866, mhz: 5180 }, freeKB: 20971520, front: SECRET, zen: 1, vol: 6, muted: true, timeout: 14400000, saver: 0, browser: '38.1.0.7.52', cam: 'granted', guardian: '' } },
 ];
-// a device's dumpsys thermalservice: its status and temperatures (cpu, gpu, battery, skin; null: not listed)
-const thermalText = (status, h) => 'IsStatusOverride: false\nThermal Status: ' + (status || 0) + '\nCached temperatures:\n' +
-  [[0, 'cpu-0-0-usr'], [1, 'gpuss-0-usr'], [2, 'battery'], [3, 'skin-therm']].map(([t, n], i) => (h && h[i] != null ? '\tTemperature{mValue=' + h[i] + ', mType=' + t + ', mName=' + n + ', mStatus=0}\n' : '')).join('') + 'HAL Ready: true\n';
+// a device's dumpsys thermalservice: its status and temperatures (cpu, gpu, battery, skin; null: not listed), under both
+// headings as Android prints them, the cached ones as the current ones
+const thermalLines = (h) => [[0, 'cpu-0-0-usr'], [1, 'gpuss-0-usr'], [2, 'battery'], [3, 'skin-therm']].map(([t, n], i) => (h && h[i] != null ? '\tTemperature{mValue=' + h[i] + ', mType=' + t + ', mName=' + n + ', mStatus=0}\n' : '')).join('');
+const thermalText = (status, h) => 'IsStatusOverride: false\nThermal Status: ' + (status || 0) + '\nCached temperatures:\n' + thermalLines(h) + 'HAL Ready: true\nCurrent temperatures from HAL:\n' + thermalLines(h);
 const PNG1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 async function fleetMain() {
   const SF = path.join(dir, 'fleet-state.json'), NF = path.join(dir, 'fleet-net.json');
@@ -605,7 +606,9 @@ async function main() {
   if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'thermalservice') {
     const t = net().thermal == null ? 1 : net().thermal;
     return say('IsStatusOverride: false\nThermalEventListeners:\n\tcallbacks: 2\nThermalStatusListeners:\n\tcallbacks: 1\nThermal Status: ' + t + '\n' +
-      'Cached temperatures:\n\tTemperature{mValue=36.4, mType=0, mName=cpu-0, mStatus=0}\n\tTemperature{mValue=33.1, mType=2, mName=battery, mStatus=0}\nHAL Ready: true\n');
+      // (the cached CPU an old 87 C, as q3u's most likely was on 18 December: read, it would show; the current section wins)
+      'Cached temperatures:\n\tTemperature{mValue=87.0, mType=0, mName=cpu-0, mStatus=0}\n\tTemperature{mValue=33.1, mType=2, mName=battery, mStatus=0}\nHAL Ready: true\n' +
+      'Current temperatures from HAL:\n\tTemperature{mValue=36.4, mType=0, mName=cpu-0, mStatus=0}\n\tTemperature{mValue=33.1, mType=2, mName=battery, mStatus=0}\n');
   }
   if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'power') {
     const asleep = !!net().asleep && !st.woken;

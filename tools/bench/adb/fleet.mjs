@@ -968,7 +968,7 @@ async function cmdList() {
     return { name: it.name || '', serial: d ? d.hw || d.serial : it.rec.serial, model: d ? modelName(d) || (it.rec && it.rec.model) : it.rec.model,
       reached: d ? (d.net ? 'Wi-Fi ' + d.serial : 'cable') : 'NOT REACHED', battery: bat ? bat.level + ' %' + (bat.charging ? ', charging' : bat.full ? ', full' : '') : '', awake: awake || '',
       bench: x ? x.hs : '', release: x ? x.rel : '', session: x ? x.xr || 'none' : '', room: w.room, lined: x && x.code ? w.lined + (w.how ? ' (' + w.how + ')' : '') : '',
-      heat: top != null ? top + ' C ' + kind + (c.heat.status ? ' (thermal ' + c.heat.status + ')' : '') : c.heat && c.heat.status != null ? 'thermal ' + c.heat.status : '',
+      heat: top != null ? top + ' C ' + kind + (c.heat.from === 'cached' ? ' cached' : '') + (c.heat.status ? ' (thermal ' + c.heat.status + ')' : '') : c.heat && c.heat.status != null ? 'thermal ' + c.heat.status : '',
       wifi: !c.wifi ? '' : !c.wifi.on ? 'off' : !c.wifi.connected ? 'not connected' : (c.wifi.ssid ? '"' + c.wifi.ssid + '" ' : '') + (c.wifi.rssi != null ? c.wifi.rssi + ' dBm' : ''),
       free: c.disk ? c.disk.freeGB + ' GB' : '',
       front: !c.front ? '' : !c.front.front ? 'shell only' : c.front.front === BROWSER ? (pageOpen === false ? 'Quest Browser, no bench page' : 'Quest Browser') : 'NOT: ' + c.front.front,
@@ -2741,7 +2741,7 @@ export function readyCells(it, x, { bat, awake, care, lu, rel, fix = false, aske
   else put('free', disk.freeGB < 0.5 ? 'red' : disk.freeGB < 2 ? 'amber' : 'green', disk.freeGB + ' GB',
     'only ' + disk.freeGB + ' GB free: a full store stops Quest Browser keeping the stories; clear space (old apps, recordings).');
   const h = care && care.heat, top = h ? heatTop(h) : null;
-  put('heat', heatHot(h) ? 'amber' : 'green', top != null ? top + ' C' + (h.status != null ? ', thermal ' + h.status : '') : h && h.status != null ? 'thermal ' + h.status : '-',
+  put('heat', heatHot(h) ? 'amber' : 'green', top != null ? top + ' C' + (h.from === 'cached' ? ' cached' : '') + (h.status != null ? ', thermal ' + h.status : '') : h && h.status != null ? 'thermal ' + h.status : '-',
     'HOT (thermal status ' + (h && h.status) + '): the system holds it back; let it cool, off the charger, before it is worn.');
   put('awake', awake === 'asleep' ? 'amber' : 'green', awake || '-', 'asleep: put it on, or fleet prox on ' + n + ' (it then never sleeps unworn).');
   const x2 = lu && lu.x;

@@ -564,18 +564,48 @@ export function phoneFor(rows, from, to) {
 
 const TEMP_KIND = { 0: 'cpu', 1: 'gpu', 2: 'battery', 3: 'skin' };
 export const THERMAL_WORDS = ['none', 'light', 'moderate', 'severe', 'critical', 'emergency', 'shutdown'];
-// `dumpsys thermalservice`: its Thermal Status (0 none to 6 shutdown) and the hottest reading of each kind it lists
-// (Temperature{mValue=36.4, mType=0, mName=cpu-0, ...}: type 0 CPU, 1 GPU, 2 battery, 3 skin), degrees C; null when neither
-export function parseHeat(text) {
-  const t = String(text == null ? '' : text), out = { status: parseThermal(t), cpu: null, gpu: null, battery: null, skin: null };
-  let any = out.status != null;
-  for (const m of t.matchAll(/Temperature\{mValue=(-?\d+(?:\.\d+)?), mType=(\d+)/g)) {
+// `dumpsys thermalservice` lists temperatures under two headings: *Cached temperatures:* (what the service last kept for each
+// sensor, changed only when its driver reports a change, so one can be hours old) and *Current temperatures from HAL:* (read
+// as the dump is made). A heading is a line ending its words in a colon, with no braces (an entry is Temperature{...}); a
+// section runs to the next heading. heatSections: { hal, cached } the text under each (null: no such heading)
+const HEADING = /^\s*[A-Za-z][^{}\n]*:/;
+export function heatSections(text) {
+  const out = { hal: null, cached: null };
+  let cur = null;
+  for (const line of String(text == null ? '' : text).split(/\r?\n/)) {
+    if (!/\{/.test(line) && HEADING.test(line)) {
+      cur = /^\s*Current temperatures\b/i.test(line) ? 'hal' : /^\s*Cached temperatures\b/i.test(line) ? 'cached' : null;
+      if (cur && out[cur] == null) out[cur] = '';
+      // (an entry on the heading's own line, after its colon)
+      if (cur) out[cur] += line.slice(line.indexOf(':') + 1) + '\n';
+      continue;
+    }
+    if (cur) out[cur] += line + '\n';
+  }
+  return out;
+}
+// the hottest reading of each kind in a text (Temperature{mValue=36.4, mType=0, ...}: type 0 CPU, 1 GPU, 2 battery, 3 skin)
+function heatTemps(t) {
+  const o = { cpu: null, gpu: null, battery: null, skin: null };
+  let n = 0;
+  for (const m of String(t || '').matchAll(/Temperature\{mValue=(-?\d+(?:\.\d+)?), mType=(\d+)/g)) {
     const k = TEMP_KIND[m[2]], v = Math.round(+m[1] * 10) / 10;
     if (!k || !(v > -40 && v < 200)) continue;
-    if (out[k] == null || v > out[k]) out[k] = v;
-    any = true;
+    if (o[k] == null || v > o[k]) o[k] = v;
+    n++;
   }
-  return any ? out : null;
+  return n ? o : null;
+}
+// `dumpsys thermalservice`: its Thermal Status (0 none to 6 shutdown) and the hottest reading of each kind, degrees C, from the
+// current section when it lists one (from: 'hal'), else the cached section (from: 'cached': an older system, the HAL not ready,
+// or its section empty), else any reading in the text (a dump without headings: 'cached' too, as nothing says it is current);
+// null when neither a status nor a reading. (18 December 2026: q3u's CPU 87 C and GPU 86.9 C in every reading for five hours
+// while its skin rose and fell: the hottest over both sections, as this read before, most likely kept an old cached value)
+export function parseHeat(text) {
+  const t = String(text == null ? '' : text), s = heatSections(t), status = parseThermal(t);
+  const hal = heatTemps(s.hal), temps = hal || heatTemps(s.cached != null ? s.cached : t);
+  if (status == null && !temps) return null;
+  return Object.assign({ status }, temps || { cpu: null, gpu: null, battery: null, skin: null }, { from: hal ? 'hal' : temps ? 'cached' : null });
 }
 // the hottest of CPU, GPU and skin (the battery warms on its charger: said apart), for a table's cell
 const hottest = (a) => a.filter((x) => x != null).reduce((m, x) => (m == null || x > m ? x : m), null);
@@ -584,7 +614,8 @@ export const heatTop = (h) => (h ? hottest([h.cpu, h.gpu, h.skin]) : null);
 // else. The temperatures are shown, never judged: on 9 December 2026 all four bench headsets, mostly idle and at thermal status
 // 0, read skin or battery 53 to 64 C and CPU or GPU 58 to 87 C, so the review's 48 C and 85 C lines flagged every one of them;
 // and the first system trace showed why (a Quest 3's skin and battery types are board sensors: the battery type read 58 to
-// 63 C while the cell read 41 C).
+// 63 C while the cell read 41 C). The 87 C CPU of that day was most likely an old cached reading: until 18 December parseHeat
+// took the hottest over the cached and the current sections alike, and q3u's CPU read 87 C, unmoved, for five hours that day.
 export const HOT_STATUS = 2;
 export const heatBody = (h) => (h ? hottest([h.skin, h.battery]) : null);   // (what is sent as heat: the skin or the battery)
 export const heatSoc = (h) => (h ? hottest([h.cpu, h.gpu]) : null);         // (sent as soc)
@@ -592,7 +623,7 @@ export const heatHot = (h) => !!h && h.status != null && h.status >= HOT_STATUS;
 export function heatText(h) {
   if (!h) return 'heat unknown (no dumpsys thermalservice)';
   const p = [['CPU', h.cpu], ['GPU', h.gpu], ['skin', h.skin], ['battery', h.battery]].filter(([, v]) => v != null).map(([k, v]) => k + ' ' + v + ' C');
-  return (p.length ? p.join(', ') : 'no temperatures listed') + (h.status != null ? ', thermal status ' + h.status + ' (' + (THERMAL_WORDS[h.status] || '?') + ')' : '');
+  return (p.length ? p.join(', ') + (h.from === 'cached' ? ' (cached: the system listed no current readings)' : '') : 'no temperatures listed') + (h.status != null ? ', thermal status ' + h.status + ' (' + (THERMAL_WORDS[h.status] || '?') + ')' : '');
 }
 // `cmd wifi status` (Android 11 and later), else `dumpsys wifi`'s mWifiInfo line: { on, connected, ssid, rssi (dBm), mbps, mhz }
 // or null. The network's name stays on this computer: it is never sent to the relay.

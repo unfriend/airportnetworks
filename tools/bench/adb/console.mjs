@@ -241,7 +241,7 @@ function rowOf(h, fl, holds) {
     // (EV rooms: the room the last Open or Reopen from here asked for, beside the one the page is in, its connection, and the
     // relay's word when it had no such room; app: this app's page, read)
     roomAsked: h.roomAsked || '', roomConn: x && x.code ? w.conn : '', roomEnd: x && !x.code ? String(x.end || '') : '', app: !!x,
-    heat: top != null ? { c: Math.round(top), status: Number.isInteger(c.heat.status) ? c.heat.status : null } : null, hot: heatHot(c.heat),
+    heat: top != null ? { c: Math.round(top), status: Number.isInteger(c.heat.status) ? c.heat.status : null, cached: c.heat.from === 'cached' } : null, hot: heatHot(c.heat),
     held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WORDS[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
 }
 const pwRelayHost = () => { try { return F.relay ? relayFor(F.site, F.relay).host : ''; } catch { return ''; } };

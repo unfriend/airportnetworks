@@ -354,7 +354,7 @@
       // (EV, SPEC 42.11: a page that waits for the relay's password: where to give it from here, said; nothing done by itself)
       if (!gone && r.roomConn === PWWAIT) { c.room.append(el('span', 'sub', 'More, Relay password gives it from here')); c.room.title += ' Its relay waits for the password: More, Relay password gives it from here (for the site chosen in Open), or type it on the headset (Shared).'; }
       const ht = r.heat, hw = ht && ht.status != null ? HEAT[ht.status] || '' : '';
-      put(c.heat, ht ? ht.c + ' \u00b0C' + (r.hot && !hw ? ' hot' : '') : '', hw, r.hot ? 'warn' : '', ht ? ht.c + ' \u00b0C' + (ht.status != null ? ', Android thermal status ' + ht.status + (hw ? ' (' + hw + ')' : '') : '') : '');
+      put(c.heat, ht ? ht.c + ' \u00b0C' + (r.hot && !hw ? ' hot' : '') : '', (ht && ht.cached ? 'cached' + (hw ? ', ' : '') : '') + hw, r.hot ? 'warn' : '', ht ? ht.c + ' \u00b0C' + (ht.cached ? ' (a cached reading: the headset listed no current one)' : '') + (ht.status != null ? ', Android thermal status ' + ht.status + (hw ? ' (' + hw + ')' : '') : '') : '');
       // (EV look, point 10: a narrow cell: held, from here or by bench mode off, since when; the rest in its tooltip)
       const old = r.held && S.now - r.held.at > 12 * 3600e3;
       put(c.held, r.held ? (r.held.by === 'laptop' ? 'this laptop' : 'bench off') : '', r.held ? since(r.held.at) + (old ? ', over 12 h' : '') : '', old ? 'warn' : '',
