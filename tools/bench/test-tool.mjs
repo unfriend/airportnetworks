@@ -49,7 +49,10 @@ async function startRelay(args) {
   return p;
 }
 const relay = await startRelay(['--bench', '--bench-overlay', '--notes', path.join(T, 'notes')]), port = relay.port;
-const BASE = 'http://127.0.0.1:' + port, H = { Authorization: 'Bearer ' + PASS };
+// (Connection: close, a connection a request: the tool calls below run by spawnSync, which holds this event loop for seconds,
+// past the relay's 5 s keep-alive; the relay closed the idle connection meanwhile, and Node's fetch, not having seen the close
+// yet, sent the next request on it: "fetch failed" (UND_ERR_SOCKET), once in a while. A fresh connection each time cannot be)
+const BASE = 'http://127.0.0.1:' + port, H = { Authorization: 'Bearer ' + PASS, Connection: 'close' };
 const api = async (p, body) => { const r = await fetch(BASE + p, { method: body === undefined ? 'GET' : 'POST', headers: { ...H, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); let j = null; try { j = await r.json(); } catch (e) { /* none */ } return { status: r.status, j }; };
 // the tool, as the cloud runs it (its own process; the relay's password in the environment)
 const tool = (args, env = {}) => {
