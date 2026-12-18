@@ -162,7 +162,10 @@
 // pages in a room, the new page waiting and everyone back once the old ones reload; the switch for the same version (the
 // order of reloading, a pretend headset back at its station without walking in); across FORMAT from a refused page, with
 // old pages of this code and v135 pages, which ignore it; the relay restarted between press and reloads; peer to peer; two
-// presses at once, an old order, a stale shell; a few minutes; --cases 2,5 runs only those of its seven cases; 7: v330, a refused page keeps its copy, a camera never brings a room back);
+// presses at once, an old order, a stale shell; a few minutes; --cases 2,5 runs only those of its ten cases; 7: v330, a refused page keeps its copy, a camera never brings a room back;
+// 8 to 10: the wait for a busy studio, an upload held back by the test);
+// --extralog only the extras' log line (extraLogRound, also in the main run after the ships round: two pages in a room, an
+// extra's own hook and the room's call into the extras made to throw: extra hook failed once a key and hook, at most 64);
 // --talk only Talk end to end (talkRound, v178, not in the main run: a room of its own, three pages elsewhere and the
 // browser's fake microphone; A talks, B hears it decoded and playing, C with Talk off reads that one person is talking,
 // A's Mic muted ends it, A's socket closed and back: heard again);
@@ -233,6 +236,7 @@ const FLAGS = [
   ['--preview', 'only the desktop preview camera: previewRound, in a room of its own (main)'],
   ['--standby', 'only the pretend headset\'s standby with the shared space in use: standbyRound, in a room of its own (main)'],
   ['--ships', 'only the spaceships in a shared room: shipsRound, in a room of its own (main)'],
+  ['--extralog', 'only the extras\' log line (extra hook failed): extraLogRound, two pages in a room of their own (main)'],
   ['--walk', 'only moving with the sticks for a VR headset elsewhere in a room: walkRound, in a room of its own (main)'],
   ['--calib', 'only the owner\'s calibration steps alone in a fresh room in AR: calibRound, rooms of their own (not in the main run)'],
   ['--places', 'only places, a calibration kept per room: placesRound, rooms of their own (main)'],
@@ -241,7 +245,7 @@ const FLAGS = [
   ['--trackers', 'only the PC\'s Vive trackers end to end: trackersRound, a relay of its own with --trackers and --scenes, and the fake bridge (main)'],
   ['--output', 'only the output page, MIDI and OSC, end to end: outputRound, a relay of its own with --osc-out, --osc-in, --trackers and --scenes, the fake bridge (main)'],
   ['--reload', 'only rooms across updates and Update the room: reloadRound, a relay of its own on a free port (main)'],
-  ['--cases <a,b>', 'with --reload: only those of its seven cases'],
+  ['--cases <a,b>', 'with --reload: only those of its ten cases'],
   ['--talk', 'only Talk end to end: talkRound, a room of its own (not in the main run)'],
   ['--net', 'only the cell story\'s shared networks: netRound, relays of its own with --scenes and --no-nets (not in the main run)'],
   ['--list [--checks]', 'print the flags (with --checks: every check\'s name per round) and exit'],
@@ -11295,6 +11299,86 @@ async function talkRound() {
   }
 }
 
+// The extras' log line (the small faults, plan row MR, row 6; docs/agents/shell.md and shared-rooms.md, "extra hook
+// failed"): a throw in an extra's own hook (caught by HOST.extras, index.html) or in the room's call into the extras
+// (presIn, fxIn: caught in shared.js) goes into the room's log, window.__collabLog, as extra hook failed with hook, key and
+// e, once for each key and hook, at most 64. Two plain pages in a room of their own, the spaceship extra loaded in each as
+// a session's start would: a round of its own, not cases of shipsRound, which needs pretend headsets and minutes; this needs
+// only the room's messages (B's presence every 2 s, B's effects sent through the shell's link, HOST.shellLink.xsend).
+// (a) A's ships hooks presIn, then fxIn, made to throw on every call: one line each, A's frames go on, no page error;
+// (b) A's room call into the extras (HOST.extras.fxIn) made to throw for one effect key, sent three times: one line;
+// (c) B undisturbed: still in the room, still hears A (a station A adds), no such line in its log;
+// (d) the cap: 70 more effect keys through that call: 64 lines from it in all, though every one arrived. (The index's own
+// cap of 64 is not shown: it needs 64 extras registered.)
+const EXTRALOG_ONLY = OPT.extralog;
+async function extraLogRound() {
+  if (!await shipsHere()) { console.log('  extraLogRound: passed over: no spaceship extra in this copy (extras/ships/ is not listed in extras/index.json)'); return; }
+  const perr = [], ctxs = [];
+  const op = async (n, hash) => { const p = await open(hash, { width: 320, height: 200 }); ctxs.push(p.context()); p.on('pageerror', e => perr.push(n + ': ' + (e.stack || e.message))); return p; };
+  const lines = p => p.evaluate(() => window.__collabLog.filter(e => e.ev === 'extra hook failed').map(e => ({ hook: e.hook, key: e.key, e: e.e })));
+  const J = v => JSON.stringify(v);
+  try {
+    const A = await op('A', '#airports');
+    await A.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
+    await until(A, () => HOST.collab.status === 'open', null, 10000);
+    const rc = await A.evaluate(() => HOST.collab.code);
+    const B = await op('B', '#airports&s=' + rc);
+    await until(B, c => HOST.collab.code === c && HOST.collab.status === 'open', rc, 20000);
+    await until(A, () => HOST.collab.members.length === 2, null, 10000);
+    const loaded = [];
+    for (const p of [A, B]) loaded.push(await p.evaluate(async () => { await HOST.extras.load('ships'); return !!HOST.extras.get('ships'); }));
+    // (A's own frames counted from here; its hooks' and the room call's throws counted by the wrappers)
+    await A.evaluate(() => {
+      window.__thrown = { presIn: 0, fxIn: 0, room: 0, seen: 0 }; window.__raf = 0;
+      const f = () => { window.__raf++; requestAnimationFrame(f); }; requestAnimationFrame(f);
+      const api = HOST.extras.get('ships');
+      api.presIn = () => { window.__thrown.presIn++; throw new Error('test: the extra\'s own presIn'); };
+    });
+    // ---- (a) the extra's own presIn, heard with B's presence every 2 s
+    const many = await until(A, () => window.__thrown.presIn >= 3, null, 15000);
+    const la = await lines(A);
+    const ownP = la.filter(l => l.hook === 'presIn' && l.key === 'ships' && /test: the extra's own presIn/.test(l.e));
+    check('extras log (a): an extra\'s own hook (the ships\' presIn) throwing on every presence heard puts one line extra hook failed (hook presIn, key ships) into the room\'s log',
+      loaded.every(Boolean) && many && ownP.length === 1 && la.length === 1, J({ loaded, thrown: await A.evaluate(() => window.__thrown), la }));
+    // a second hook of the same extra: fxIn, on B's effects for ships (x.ships through the shell's link)
+    await A.evaluate(() => { HOST.extras.get('ships').fxIn = () => { window.__thrown.fxIn++; throw new Error('test: the extra\'s own fxIn'); }; });
+    const raf0 = await A.evaluate(() => window.__raf);
+    for (let k = 0; k < 3; k++) { await B.evaluate(k => HOST.shellLink.xsend('ships', { test: k }), k); await sleep(150); }
+    const fx3 = await until(A, () => window.__thrown.fxIn >= 3, null, 10000);
+    await sleep(1000);
+    const lb = await lines(A), raf1 = await A.evaluate(() => window.__raf);
+    const ownF = lb.filter(l => l.hook === 'fxIn' && l.key === 'ships' && /test: the extra's own fxIn/.test(l.e));
+    check(`extras log (a): a second hook of the same extra (its fxIn, three effects from B) gives a second line, once; A's frames go on (${raf1 - raf0} frames meanwhile) and no page error`,
+      fx3 && ownF.length === 1 && lb.length === 2 && raf1 - raf0 >= 10 && !perr.length, J({ thrown: await A.evaluate(() => window.__thrown), lb, frames: raf1 - raf0, perr }));
+    // ---- (b) the room's own call into the extras (HOST.extras.fxIn, shared.js's onFx) throwing, for keys t-...
+    await A.evaluate(() => {
+      const f = HOST.extras.fxIn;
+      HOST.extras.fxIn = function (key) { if (/^t-/.test(key)) { window.__thrown.room++; throw new Error('test: the room\'s call'); } return f.apply(this, arguments); };
+    });
+    for (let k = 0; k < 3; k++) { await B.evaluate(() => HOST.shellLink.xsend('t-one', { test: 1 })); await sleep(150); }
+    const r3 = await until(A, () => window.__thrown.room >= 3, null, 10000);
+    const lc = await lines(A), room1 = lc.filter(l => l.hook === 'fxIn' && l.key === 't-one' && /test: the room's call/.test(l.e));
+    check('extras log (b): the room\'s own call into the extras (fxIn) throwing on each of three effects puts one line extra hook failed (hook fxIn, key t-one), and no page error',
+      r3 && room1.length === 1 && lc.length === 3 && !perr.length, J({ thrown: await A.evaluate(() => window.__thrown), lc, perr }));
+    // ---- (c) B undisturbed: in the room, hearing A, no such line
+    const sid = await A.evaluate(() => HOST.collab.add('flock', { x: 3, z: -2, yaw: 0 }));
+    const hears = await until(B, id => !!HOST.collab.station(id), sid, 10000);
+    const bs = await B.evaluate(() => ({ code: HOST.collab.code, status: HOST.collab.status, members: HOST.collab.members.length }));
+    const lB = await lines(B);
+    check('extras log (c): the other page of the room is not disturbed: still in it, hears A (a station A adds reaches it), no extra hook failed line in its log',
+      hears && bs.code === rc && bs.status === 'open' && bs.members === 2 && !lB.length, J({ hears, bs, lB }));
+    // ---- (d) the cap: 70 more keys through the same guarded call (64 lines from it in all, the first one t-one's)
+    for (let k = 0; k < 70; k++) { await B.evaluate(k => HOST.shellLink.xsend('t-' + k, { test: k }), k); if (k % 10 === 9) await sleep(100); }
+    const all = await until(A, () => window.__thrown.room >= 73, null, 15000);
+    await sleep(500);
+    const ld = await lines(A), fromRoom = ld.filter(l => /test: the room's call/.test(l.e));
+    check(`extras log (d): 70 more effect keys through the room's guarded call, every one arrived (${await A.evaluate(() => window.__thrown.room)} throws): ${fromRoom.length} lines from it in all, at most 64; the extra's own two lines kept`,
+      all && fromRoom.length === 64 && ld.length === 66 && !perr.length, J({ thrown: await A.evaluate(() => window.__thrown), n: ld.length, last: ld.slice(-2), perr }));
+  } finally {
+    for (const c of ctxs) await c.close().catch(() => {});
+  }
+}
+
 // ---- rooms across updates (v136; reloadRound, --reload): a relay that serves a copy of the app restarted serving
 // another, as a deploy on Coolify, and Update the room. Three copies made in a temporary folder by tools/release.mjs (as
 // tools/live.mjs does): old (this code, its FORMAT F), new (this code, F + 1) and v135 (the release before, git 7c32b37,
@@ -11320,7 +11404,10 @@ async function talkRound() {
 // (7) (v330) a page of the new version refused by the old room right after each welcome keeps its own copy of the room
 //     (the welcome's mirror called off) and, the old page gone and the relay restarted, brings the room back from that copy,
 //     not the refused room's keys; a camera (the preview camera) alone in a lost room never brings it back: it waits until a
-//     page with a copy has, then is in it again
+//     page with a copy has, then is in it again;
+// (8) to (10) (the small faults, plan row MR, row 6) the wait for a busy studio, on a relay of their own with --scenes: a
+//     studio page really busy (an upload whose sending the test holds back) obeys the order only once the upload is let
+//     through (8), or 30 s on if it never is (9); a story page and a studio page not busy go at once after their wait (10)
 const RELOAD_ONLY = OPT.reload;
 async function reloadRound() {
   const fmtN = v => +((/^networks-(\d+)$/.exec(v || '') || [])[1] || 0), J = v => JSON.stringify(v);
@@ -11696,6 +11783,100 @@ async function reloadRound() {
       !!back7 && !!i7c && !!(i7c.keys || {})['st.m1'], J({ i7c: i7c && Object.keys(i7c.keys || {}), s: await sAll([N7b, K7]) }));
     await closeAll();
     }
+    // ------------------------------------------------------------------ (8) (9) (10)
+    // the wait for a busy studio (the small faults, plan row MR, row 6): a page in the studio waits while it is busy, 30 s at
+    // most, before it obeys Update the room. A relay of its own (--scenes: a copy of the generated test scene only); every
+    // case two pages in a room of its own, a story page (A, the presser) and a studio page (S); the reload seen through
+    // HOST.collab.reloadTest, never done. The true busy state: an upload whose sending to the relay a route of the test holds
+    // back (UP.busy, one of the studio's busy() states), let through when the case says
+    if (want(8) || want(9) || want(10)) {
+      const SCB = fs.mkdtempSync(path.join(os.tmpdir(), 'collab-busy-'));
+      fs.cpSync(path.join(root, 'tools', 'studio', 'test', 'scenes', 'test'), path.join(SCB, 'test'), { recursive: true });
+      const RB = await relayOn(['--static', '.', '--scenes', SCB, '--quiet'], {});
+      // (each page's room reload lines, by its own clock; __rlGo: what reloadTest was handed, when)
+      const rlines = p => ev(p, () => window.__collabLog.filter(e => /^room reload/.test(e.ev)).map(e => ({ ev: e.ev, t: e.t, in: e.in, n: e.n })));
+      const watchRl = p => ev(p, () => { window.__rlGo = null; HOST.collab.reloadTest(v => { window.__rlGo = { t: Math.round(performance.now()), n: v.n }; }); return true; });
+      const lineOf = (L, ev) => (L || []).find(e => e.ev === ev) || null;
+      const busyOf = p => ev(p, () => !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()));
+      // two pages in a fresh room: A on a story, S in the studio with the relay's scenes listed and New scene allowed there
+      const busyPair = async tag => {
+        const A = await ropen('A' + tag, '#airports', { port: RB.port });
+        const code = await room(A, [['st.b1', { story: 'airports', x: 0, z: -2, yaw: 0 }]]);
+        const S = await ropen('S' + tag, '#studio&scene=test&s=' + code, { port: RB.port });
+        const inRoom = !!await until2(S, s => s.status === 'open' && s.code === code, 20000);
+        const up = await until(S, () => HOST.curKey === 'studio' && !!HOST.cur && HOST.cur.peek(`SRC.state === 'ok' && SRC.kind === 'relay' && canMake()`), null, 60000);
+        for (const p of [A, S]) await watchRl(p);
+        return { A, S, code, ok: inRoom && up };
+      };
+      // an upload on S (tone.wav of the test scene into the scene test, through its Upload pane) whose sending to the relay
+      // the test holds back (every request but a GET under /api/scenes/test/): resolves once S says it is busy (UP.busy, one
+      // of the studio's busy() states); held.go() lets it through
+      const holdBusy = async S => {
+        const held = { rs: [], n: 0, open: false, go: async () => { held.open = true; for (const r of held.rs.splice(0)) await r.continue().catch(() => {}); } };
+        await S.route(u => new URL(u).pathname.startsWith('/api/scenes/test/'), r => { if (r.request().method() !== 'GET' && !held.open) { held.n++; held.rs.push(r); } else r.continue().catch(() => {}); });
+        await S.evaluate(() => HOST.cur.peek(`(APP.mode !== 'explore' && APP.enterExplore(), pickTab('upload'), upPick('test'), 0)`));
+        await until(S, () => HOST.cur.peek(`UP.scene === 'test' && !!UP.have && !!document.querySelector('#stuFiles')`), null, 10000);
+        await S.setInputFiles('#stuFiles', [path.join(root, 'tools', 'studio', 'test', 'scenes', 'test', 'tone.wav')]);
+        const planned = await until(S, () => HOST.cur.peek(`!UP.planning && UP.rows.length === 1`), null, 20000);
+        await S.evaluate(() => HOST.cur.peek('(upRun(), 0)'));
+        const on = await until(S, () => !!(HOST.cur.busy() && HOST.cur.peek('UP.busy')), null, 10000);
+        for (let k = 0; k < 50 && !held.rs.length; k++) await sleep(100);
+        const why = await S.evaluate(() => HOST.cur.peek(`[UP.busy, UP.note, UP.rows.map(r => r.state + ' ' + r.msg).join(), HOST.cur.busy()]`));
+        return Object.assign(held, { on: planned && on && held.rs.length > 0, why });
+      };
+      // a page's room reload line, waited for (up to ms)
+      const lineSoon = async (p, ev, ms) => { const t0 = Date.now(); let L = null; while (Date.now() - t0 < ms) { L = await rlines(p); if (lineOf(L, ev)) return L; await sleep(200); } return L; };
+      try {
+        if (want(8)) {
+          const { A, S, ok } = await busyPair('8');
+          const held = await holdBusy(S);
+          await press(A);
+          const L0 = await lineSoon(S, 'room reload', 10000), r0 = lineOf(L0, 'room reload');
+          // (held 4 s past the page's own wait: no room reload now meanwhile)
+          await sleep((r0 ? r0.in : 0) + 4000);
+          const L1 = await rlines(S), still = await busyOf(S), early = lineOf(L1, 'room reload now');
+          // (when busy() turns false, by the page's own clock: looked at every 10 ms from just before the release)
+          const tRel = await ev(S, () => { window.__free = 0; const i = setInterval(() => { if (!HOST.cur.busy()) { window.__free = Math.round(performance.now()); clearInterval(i); } }, 10); return Math.round(performance.now()); });
+          await held.go();
+          for (let k = 0; k < 100 && !(await ev(S, () => window.__free)); k++) await sleep(50);
+          const tFree = await ev(S, () => window.__free);
+          const L2 = await lineSoon(S, 'room reload now', 10000), r2 = lineOf(L2, 'room reload now'), go = await ev(S, () => window.__rlGo);
+          const dFree = r2 && tFree ? r2.t - tFree : null, dRel = r2 ? r2.t - tRel : null;
+          check(`reload (8): a studio page REALLY busy (an upload, its sending held by the test) logs room reload at once (wait ${r0 && r0.in} ms) and still waits ${r0 ? r0.in + 4000 : '?'} ms later; let through, room reload now ${dRel} ms after the release, ${dFree} ms after busy() turned false (at most 2000 ms: one poll of 500 ms, and a page drawing in software is slow to its timers here), and it reloads (reloadTest)`,
+            ok && held.on && !!r0 && still && !early && !!r2 && !!go && go.n === r2.n && dFree !== null && dFree >= -15 && dFree <= 2000 && dRel <= 6000,
+            J({ ok, held: held.on, sends: held.n, why: held.why, r0, still, early, tRel, tFree, r2, go, L2 }));
+          await closeAll();
+        }
+        if (want(9)) {
+          const { A, S, ok } = await busyPair('9');
+          const held = await holdBusy(S);
+          await press(A);
+          const L0 = await lineSoon(S, 'room reload', 10000), r0 = lineOf(L0, 'room reload');
+          const L1 = await lineSoon(S, 'room reload now', 45000), r1 = lineOf(L1, 'room reload now'), go = await ev(S, () => window.__rlGo), still = await busyOf(S);
+          // (from the end of its own wait, r0.in after the room reload line, to room reload now: 60 polls of 500 ms)
+          const waited = r0 && r1 ? r1.t - r0.t - r0.in : null;
+          check(`reload (9): a studio page busy for good (an upload whose sending is never answered) waits ${waited} ms past its own wait (${r0 && r0.in} ms) and then reloads all the same (between 28 and 36 s: 60 polls of 500 ms), still busy`,
+            ok && held.on && !!r0 && !!r1 && waited >= 28000 && waited <= 36000 && !!go && go.n === r1.n && still, J({ ok, held: held.on, why: held.why, r0, r1, waited, go, still }));
+          await held.go();
+          await closeAll();
+        }
+        if (want(10)) {
+          const { A, S, ok } = await busyPair('10');
+          const idle = !(await busyOf(S)), story = await ev(A, () => HOST.curKey + ' ' + typeof (HOST.cur && HOST.cur.busy));
+          await press(A);
+          const LS = await lineSoon(S, 'room reload now', 20000), LA = await lineSoon(A, 'room reload now', 20000);
+          const d = L => { const a = lineOf(L, 'room reload'), b = lineOf(L, 'room reload now'); return a && b ? b.t - a.t - a.in : null; };
+          const dS = d(LS), dA = d(LA), gos = await Promise.all([A, S].map(p => ev(p, () => window.__rlGo)));
+          check(`reload (10): the control: a story page (${story}: no busy) and a studio page not busy each reload at once after their own wait (${dA} and ${dS} ms past it, at most 3000 ms: a page drawing in software is slow to its timers here, a busy wait is 30 s)`,
+            ok && idle && /^airports undefined$/.test(story) && dS !== null && dA !== null && dS >= -5 && dS <= 3000 && dA >= -5 && dA <= 3000 && gos.every(g => !!g), J({ ok, idle, story, LS, LA, gos }));
+          await closeAll();
+        }
+      } finally {
+        await closeAll();
+        await relayOff(RB);
+        fs.rmSync(SCB, { recursive: true, force: true });
+      }
+    }
   } finally {
     await closeAll();
     await unserve();
@@ -11741,6 +11922,7 @@ try {
   if (NARR_ONLY) { await round('narrationRound', () => narrationRound()); break main; }
   if (WALK_ONLY) { await round('walkRound', () => walkRound()); break main; }
   if (SHIPS_ONLY) { await round('shipsRound', () => shipsRound()); break main; }
+  if (EXTRALOG_ONLY) { await round('extraLogRound', () => extraLogRound()); break main; }
   if (CAMERA_ONLY) { if (shots) fs.mkdirSync(shots, { recursive: true }); await round('cameraRound', () => cameraRound(shots)); break main; }
   if (PREVIEW_ONLY) { if (shots) fs.mkdirSync(shots, { recursive: true }); await round('previewRound', () => previewRound(shots)); break main; }
   if (TRACKERS_ONLY) { if (shots) fs.mkdirSync(shots, { recursive: true }); await round('trackersRound', () => trackersRound(shots)); break main; }
@@ -14209,6 +14391,8 @@ try {
   await round('walkRound', () => walkRound());
   // ------------------------------------------- the spaceships in a shared room (a room of its own) --
   await round('shipsRound', () => shipsRound());
+  // ------------------------- the extras' log line, extra hook failed (two pages in a room of their own) --
+  await round('extraLogRound', () => extraLogRound());
   // --------------------------------- others' moves drawn smoothly (a room of its own) --
   await round('smoothRound', () => smoothRound());
   await round('handsRound', () => handsRound());
@@ -14264,8 +14448,8 @@ try {
   await round('outputRound', () => outputRound(shots));
 
   }   // (main)
-  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !STORYV_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
-  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !STORYV_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
+  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !STORYV_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !EXTRALOG_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
+  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !STORYV_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !EXTRALOG_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
 } catch (e) {
   // (only the relay's start, outside every round, ends up here)
   console.log('FAIL ' + (e.stack || e.message));
