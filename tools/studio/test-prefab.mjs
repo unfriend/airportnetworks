@@ -43,6 +43,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { loadThree, threeRev } from '../lib/three.mjs';   // (three.js stage 1: THREE_REV picks the copy, three-compat.js applied)
+import { statements, declared, topClash } from './top.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const require = createRequire(import.meta.url);
@@ -53,80 +54,22 @@ let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
 const J = x => JSON.stringify(x);
 
-// ---- the studio's own code as built: the top-level statements of stories/studio.js (inside its factory), found by a small
-// scanner that knows strings, template literals, regular expressions (build.mjs's rule for a '/') and comments, and the
+// ---- the studio's own code as built: the top-level statements of stories/studio.js (inside its factory), found by
+// tools/studio/top.mjs's scanner (it knows strings, template literals, regular expressions and comments), and the
 // statements the names asked for need, taken in the built file's order and run in a scope where three.js is three.js, the
 // shell's link gate and the picture reader are given, and anything else outside (the page, HOST) a harmless stand-in
 {
   const b = spawnSync(process.execPath, [path.join(HERE, 'build.mjs'), '--check'], { encoding: 'utf8' });
   if (b.status !== 0) { console.log('FAIL stories/studio.js is not what the sources build (run node tools/studio/build.mjs first): ' + (b.stdout + b.stderr).trim()); process.exit(1); }
 }
-function statements(src) {
-  const KW = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
-  const at = [0], n = src.length, tpl = [];
-  let i = 0, d = 0, prev = '';
-  const template = () => {   // (from just after a backtick, or a ${}'s closing brace, to the closing backtick or the next ${)
-    while (i < n) {
-      const c = src[i];
-      if (c === '\\') { i += 2; continue; }
-      if (c === '`') { i++; prev = 'str'; return; }
-      if (c === '$' && src[i + 1] === '{') { i += 2; tpl.push(d++); prev = '{'; return; }
-      i++;
-    }
-  };
-  while (i < n) {
-    const c = src[i], e = src[i + 1];
-    if (c === '\n') { i++; if (d === 0 && /[A-Za-z_$(]/.test(src[i] || '')) at.push(i); continue; }
-    if (c === '/' && e === '/') { const j = src.indexOf('\n', i); i = j < 0 ? n : j; continue; }
-    if (c === '/' && e === '*') { const j = src.indexOf('*/', i + 2); i = j < 0 ? n : j + 2; continue; }
-    if (c === '\'' || c === '"') { let j = i + 1; while (j < n && src[j] !== c) j += src[j] === '\\' ? 2 : 1; i = j + 1; prev = 'str'; continue; }
-    if (c === '`') { i++; template(); continue; }
-    if (c === '/') {
-      if (prev === '' || prev === 'kw' || !['id', 'num', 'str', ')', ']'].includes(prev)) {
-        let j = i + 1, cls = false;
-        while (j < n && src[j] !== '\n') { const x = src[j]; if (x === '\\') { j += 2; continue; } if (cls) { if (x === ']') cls = false; } else if (x === '[') cls = true; else if (x === '/') break; j++; }
-        j++; while (j < n && /[a-z]/i.test(src[j])) j++;
-        i = j; prev = 'str'; continue;
-      }
-      i++; prev = '/'; continue;
-    }
-    if (/[A-Za-z_$\u0080-￿]/.test(c)) { let j = i + 1; while (j < n && /[\w$\u0080-￿]/.test(src[j])) j++; const w = src.slice(i, j); i = j; prev = KW.has(w) ? 'kw' : 'id'; continue; }
-    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(e))) { let j = i + 1; while (j < n && /[\w.]/.test(src[j])) j++; i = j; prev = 'num'; continue; }
-    if ((c === '+' || c === '-') && e === c) { i += 2; prev = 'num'; continue; }
-    if (/\s/.test(c)) { i++; continue; }
-    if ('([{'.includes(c)) d++;
-    else if (')]}'.includes(c)) { d--; if (c === '}' && tpl.length && d === tpl[tpl.length - 1]) { tpl.pop(); i++; template(); continue; } }
-    i++; prev = c;
-  }
-  return at.map((a, k) => src.slice(a, at[k + 1] === undefined ? n : at[k + 1]));
-}
-// the names a top-level statement declares (a function's, a class's, each const, let or var at its own depth)
-function declared(t) {
-  let m = /^(?:async\s+)?function\s*\*?\s*([\w$]+)/.exec(t) || /^class\s+([\w$]+)/.exec(t);
-  if (m) return [m[1]];
-  if (!(m = /^(?:const|let|var)\s+/.exec(t))) return [];
-  const out = [];
-  let d = 0, q = null, head = true, pat = '';
-  for (let k = m[0].length; k < t.length; k++) {
-    const c = t[k];
-    if (q) { if (c === '\\') k++; else if (c === q) q = null; continue; }
-    if (c === '\'' || c === '"' || c === '`') { q = c; continue; }
-    if (head) {
-      if (d === 0 && /[\w$]/.test(c)) { const w = /^[\w$]+/.exec(t.slice(k))[0]; out.push(w); k += w.length - 1; head = false; continue; }
-      if ('{['.includes(c)) { d++; continue; }
-      if ('}]'.includes(c)) { if (--d === 0) { out.push(...(pat.replace(/[\w$]+\s*:/g, '').replace(/=[^,}\]]*/g, '').match(/[\w$]+/g) || [])); pat = ''; head = false; } continue; }
-      if (d > 0) pat += c;
-      continue;
-    }
-    if ('{(['.includes(c)) d++; else if ('})]'.includes(c)) d--; else if (c === ',' && d === 0) head = true; else if (c === ';' && d === 0) break;
-  }
-  return out;
-}
+// (statements, declared, topClash: tools/studio/top.mjs, the reader the build's guard uses too)
 function studioTake(names) {
   const src = fs.readFileSync(path.join(ROOT, 'stories', 'studio.js'), 'utf8');
   const body = src.slice(src.indexOf('\n') + 1);   // (inside HOST.register('studio', function (HOST) { ... }))
+  const twice = topClash(body);
+  if (twice.length) throw new Error(`stories/studio.js declares ${twice.map(x => x.name).join(', ')} twice at its top level`);
   const all = statements(body).map((t, i) => ({ i, t, names: declared(t) })), by = new Map();
-  for (const s of all) for (const x of s.names) { if (by.has(x)) throw new Error(`stories/studio.js declares ${x} twice at its top level`); by.set(x, s); }
+  for (const s of all) for (const x of s.names) by.set(x, s);
   const GIVEN = { THREE, CONV: { IM }, HOST: { link: { why: to => (/^https:\/\/[^/]/.test(to) ? '' : 'not an address the gate takes') } } };
   const want = new Set();
   const visit = x => { const s = by.get(x); if (!s || want.has(s) || x in GIVEN) return; want.add(s); for (const m of s.t.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) visit(m[0]); };
