@@ -69,14 +69,17 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // misses, cuts: asks that went unanswered, long polls cut short; waiting: jobs queued that need a session
   const B = { on: false, until: 0, hs: '', want: 'ar', plan: 'dev', phase: 'off', why: '', job: null, press: { n: 0, trusted: false, at: 0, err: '' },
     misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, dry: false, ed: null, probes: {}, loading: '', back: '', fell: null,
-    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null, beat: 0, at: '', deaf: 0, deafAt: '', loopErr: '', quiet: 0, long: null, ending: '', inAsk: null };
+    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null, beat: 0, at: '', deaf: 0, deafAt: '', loopErr: '', quiet: 0, long: null, ending: '', inAsk: null,
+    empty: null, emptyFrom: 0, emptySes: null, emptyCur: null, emptyErr: '' };
   // (ov: the relay's overlay as the last next answer named it, without its token; ovTok: the token, in memory only, for the
   // cookie; ovMap: { key: { <overlay fp>: <deploy fp> } } every overlay seen, until the index read after its end, so the automatic plan
   // never takes an overlay or its end for a change; ovKeys: the keys overlaid meanwhile; views: the session's views, as
   // the last placement read them; beat, at: when the loop last moved on and where it was (the watchdog's, v251); deaf: the
   // times the watchdog started the loop afresh, deafAt where the loop stood then; loopErr: the last throw a turn caught;
   // quiet: since when no job but a part of the long run ended, no cloud job was seen waiting, and bench mode was on (SPEC 34);
-  // long: what the long run waits for, as the report says it)
+  // long: what the long run waits for, as the report says it; empty: the page emptied (SPEC 48: { at, was, after }) until a
+  // story opens or the session ends; emptyFrom: since when no job, the same session and the same story (emptySes, emptyCur);
+  // emptyErr: why the last try did not empty)
   // the A/B switches a job set (SPEC 23.2): this device's, in memory only, cleared as the job ends
   const AB = new Map();
   const ABRE = /^[a-z][a-z0-9-]{0,31}\.[a-z0-9-]{1,32}$/;
@@ -85,7 +88,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // gives up after stillMax and places anyway, v234)
   // (long, SPEC 34: the quiet the long run waits for after a release, 15 minutes)
   // (served: the minute between two looks at what the site serves, version.json and extras/index.json)
-  const T = { ask: 20, deaf: 90000, idle: 20000, long: 900000, expect: 120000, expectEvery: 5000, hello: 60000, served: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
+  // (empty, SPEC 48: an idle page in a headset session is emptied that long after its last job; 0 never)
+  const T = { empty: 120000, ask: 20, deaf: 90000, idle: 20000, long: 900000, expect: 120000, expectEvery: 5000, hello: 60000, served: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
   const bump = () => { B.sig++; paint(); };
   // this device's id: eight letters and digits, made once
   B.hs = (() => { let h = get('benchId'); if (!/^[a-z0-9]{8}$/.test(h || '')) { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', r = new Uint8Array(8); crypto.getRandomValues(r); h = [...r].map(b => a[b % 36]).join(''); put('benchId', h); } return h; })();
@@ -301,8 +305,13 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   }
   // (v239: a room bench mode left or did not join, said as the why for a minute where nothing else is)
   const leftSay = () => (B.left && Date.now() - B.left.at < 60000 ? (B.left.how === 'skipped' ? 'did not join room ' : 'left room ') + B.left.code + ' (bench mode never runs in a shared room)' : '');
+  // (SPEC 48, the owner, 18 December 2026: "bench mode should not leave the headsets in bliss xp but in an empty space so that
+  // they do not constantly run hot") the page emptied: no story or studio open since, in the session it was emptied in
+  const emptied = () => !!B.empty && !HOST.curKey && !HOST.cur;
+  const emptySay = () => (emptied() && HOST.session ? 'emptied after ' + B.empty.after + ' without a job' : '');
+  const emptyNo = () => 'no story is open: the bench emptied this page after ' + B.empty.after + ' without a job; open one first';
   function phaseSet(p, why) {
-    why = why || leftSay();
+    why = why || leftSay() || (p === 'idle' ? emptySay() : '');
     if (p === B.phase && why === B.why) return;
     B.phase = p; B.why = why;
     bump();
@@ -784,6 +793,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       overlay: ovOut(), wake: WK.state, deaf: B.deaf, deafAt: B.deafAt, loopErr: B.loopErr,
       // (SPEC 46.3: the site serves other extras than this page runs, as last read; bench.mjs status says it in the bench column)
       extrasStale: B.xNew ? B.xSay || '' : '',
+      // (SPEC 48: the page emptied after its time without a job, what it closed and when, or why the last try did not empty)
+      empty: { after: T.empty, on: emptied() && !!HOST.session, at: B.empty ? B.empty.at : 0, was: B.empty ? B.empty.was : '', cards: B.empty ? B.empty.cards : '', err: B.emptyErr },
       // (HO, SPEC 5.5: when bench mode ends by itself, ms on this device's clock, and endsIn, the ms until then as this hello is
       // made, so a reader with another clock needs only the hello's age (not left: that is the room left, R1); the depth
       // sensing as real-world occlusion has it)
@@ -985,7 +996,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   group: s.do === 'room' ? num(s.sec, 180, 10, 300) * 1000 + 45000 : s.do === 'sync' ? num(s.sec, 60, 1, 300) * 1000 + 45000 : 20000 })[s.cmd] || 3600000);
 
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
+  // (SPEC 48.4) the steps that need a story or the studio: on an emptied page each fails saying why, before it does anything
+  const NEEDS = new Set(['seek', 'play', 'pause', 'explore', 'ctl', 'view', 'measure', 'rays', 'edit', 'ab', 'budget', 'replay']);
   async function step(s, J, rec) {
+    if (NEEDS.has(s.cmd) && emptied()) throw new Error(emptyNo());
     switch (s.cmd) {
       case 'report': return report(true);
       // (HO, SPEC 41.4: bench mode's end twelve hours from now, no reload; kept as a switch-on keeps it)
@@ -1087,7 +1101,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       default: throw new Error('not a command: ' + String(s.cmd).slice(0, 20));
     }
   }
-  function need(A) { if (!A) throw new Error('no story is open (open one first)'); return A; }
+  function need(A) { if (!A) throw new Error(emptied() ? emptyNo() : 'no story is open (open one first)'); return A; }
   // (L4, SPEC 37.3) play or pause: in a shared room as a person's press does (the story's togglePlay, which shared.js wraps so
   // the circle's clock is published to the room; a playing set by hand would be put back by the room's clock), else as before
   function playSet(A, on) {
@@ -2176,7 +2190,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const go = f => async (...a) => { if (V.stop) throw new Stop(V.stop); return f(...a); };
     const api = Object.freeze({
       args: copy(), story: () => HOST.curKey || '', app: () => { const w = where(); return { mode: w.mode, t: w.t, playing: w.playing, chapter: w.chapter }; },
-      peek: expr => HOST.cur.peek(expr), frames: go(n => { const n0 = B.frameN; return until(() => B.frameN >= n0 + Math.max(1, +n || 1), 60000, 'no frames came', V); }),
+      peek: expr => { if (!HOST.cur && emptied()) throw new Error(emptyNo()); return HOST.cur.peek(expr); }, frames: go(n => { const n0 = B.frameN; return until(() => B.frameN >= n0 + Math.max(1, +n || 1), 60000, 'no frames came', V); }),
       wait: go(async ms => { await sleep(Math.max(0, Math.min(600000, +ms || 0))); if (V.stop) throw new Stop(V.stop); }), until: go((f, ms) => until(f, Math.min(600000, +ms || 10000), 'the probe\'s wait timed out', V)),
       measure: go(sec => measure(rec, Math.min(600, Math.max(1, +sec || 1)), 'probe', V)),
       // (v268: a path, presses and world (the path in three.js's space, not the head's) passed on too, so a script can aim at a card;
@@ -2935,6 +2949,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (B.phase === 'busy' && B.job) return 'Bench: ' + (B.job.label || 'a job') + ', step ' + (Math.max(0, B.job.i) + 1) + ' of ' + B.job.of + ' (' + (B.job.cmd || '...') + '). Switch off: menu, Debug.';
     if (B.phase === 'lost') return 'Bench: the relay does not answer; trying again.';
     if (B.phase === 'enter') return 'Bench mode is on (' + B.hs + '): waiting for the headset view. Switch off: menu, Debug, Bench mode.';
+    if (emptySay()) return 'Bench mode is on (' + B.hs + '): idle: ' + emptySay() + '; the cloud may run tests here. Switch off: menu, Debug, Bench mode.';
     return 'Bench mode is on (' + B.hs + '): the cloud may run tests here. Switch off: menu, Debug, Bench mode.';
   }
   const UI = { bar: null, card: null, sig: -1 };
@@ -2997,6 +3012,44 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   }
   try { HOST.quietly(() => document.addEventListener('visibilitychange', () => { WK.tried = false; wake(); })); } catch (e) { /* none */ }
 
+  // ------------------------------------------------------------------ an idle page emptied (SPEC 48) --
+  // In a headset session, T.empty after the page's last job ended (or after the session began, or the story on show changed,
+  // with no job since), what is open (a story, the studio) is closed by the shell's own way back to its Stories screen with no
+  // story (HOST.home.toBare, the room home step's: the story's dispose, its listeners removed), the session kept, and nothing
+  // of that screen drawn (HOST.home.empty). Never while a job runs or its result is posted, with bench mode off or held
+  // (heldWhy, the performance run), in any shared room or with a bench room or its marker, while the shell loads; never on a
+  // page with no session (a relay that does not answer, lost, still empties). No job, no setting, hold or wake changed: the
+  // page's ordinary report says it (why, empty), and the next job runs as ever (an open first)
+  const emptyFor = () => { const sec = Math.round(T.empty / 1000); return sec % 60 ? sec + ' s' : sec / 60 + ' min'; };
+  function emptyTick() {
+    const s = HOST.session || null, cur = HOST.cur || null;
+    if (!s) { B.empty = null; B.emptySes = null; return; }
+    if (B.empty && (HOST.curKey || cur)) B.empty = null;   // (a story opened since: not empty any more)
+    // (the count starts afresh with another session or story, and with every second that may not empty: a job, bench mode
+    // off, a hold, a room, nothing open, a time of 0)
+    const may = T.empty > 0 && B.on && !B.job && !B.ending && !!(HOST.curKey || cur) && (B.phase === 'idle' || B.phase === 'lost') && !HOST.busy && !heldWhy(true) &&
+      !G(() => !!(HOST.collab.code || HOST.collab.joined), false) && !B.room && !markGet() && !(B.reloading > now()) && !G(() => HOST.perfRun.on(), false);
+    if (!may || s !== B.emptySes || cur !== B.emptyCur) { B.emptySes = s; B.emptyCur = cur; B.emptyFrom = now(); return; }
+    if (now() - B.emptyFrom >= T.empty) emptyNow();
+  }
+  function emptyNow() {
+    const was = HOST.curKey || '', after = emptyFor();
+    let ok = false;
+    let cards = 'shown';
+    try {
+      ok = !!(HOST.home && typeof HOST.home.toBare === 'function' && HOST.home.toBare());
+      // (and nothing of the Stories screen drawn, nor the stars, before its first frame: HOST.home.empty, a shell of 18 December
+      // 2026 on; an older one keeps its cards up)
+      if (ok && typeof HOST.home.empty === 'function' && HOST.home.empty(true)) cards = 'hidden';
+    } catch (e) { B.emptyErr = String(e && e.message || e).slice(0, 120); }
+    B.emptyFrom = now(); B.emptyCur = HOST.cur || null;   // (a refusal is tried again T.empty on)
+    if (!ok || HOST.cur || HOST.curKey) { if (!B.emptyErr) B.emptyErr = 'the shell did not close ' + (was || 'the story') + ' (HOST.home.toBare refused)'; console.warn('Bench: not emptied: ' + B.emptyErr); bump(); return; }
+    B.empty = { at: Date.now(), was: s40(was), after, cards }; B.emptyErr = '';
+    console.info('Bench: ' + (was || 'the page') + ' closed after ' + after + ' without a job: the headset stays in its session with nothing drawn.');
+    if (B.phase === 'idle') phaseSet('idle');
+    hello();
+  }
+
   // (a second's tick: twelve hours, developer mode, the session's start and end; a timer, as a headset's page frames stop)
   let lastXr = '';
   setInterval(() => {
@@ -3012,6 +3065,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (B.on) { roomOut('a shared room was joined while bench mode was on'); if (B.phase !== 'held' && B.why !== leftSay()) phaseSet(B.phase); }
     if (B.on && xrNow() !== lastXr) { lastXr = xrNow(); if (!B.job && B.phase !== 'held') phaseSet(phaseNow()); bump(); }
     if (!HOST.session && B.rays) { B.rays.err = 'the headset view ended'; raysEnd(); }
+    emptyTick();   // (after the line above, which says the emptied why again, or takes it away as a story opens)
   }, 1000);
 
   // ------------------------------------------------------------------ the boot --
@@ -3048,13 +3102,15 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // (v241) the studio's dry run: while a job runs in it, nothing is saved to the relay or stored on the device (SPEC 19)
     dry: () => !!B.dry && HOST.curKey === 'studio',
     // fixed for the adb helper (SPEC 9.1)
-    state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), auto: B.auto ? Object.assign({}, B.auto) : null, long: B.long ? Object.assign({}, B.long) : null, rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now(), deaf: B.deaf }),
+    state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), auto: B.auto ? Object.assign({}, B.auto) : null, long: B.long ? Object.assign({}, B.long) : null, rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now(), deaf: B.deaf,
+      empty: B.empty && emptied() ? Object.assign({}, B.empty) : null }),
     sig: () => B.sig + ':' + B.phase,
     // (HO, SPEC 5.5: the report's depth as it would be sent now, for tests)
     depth: () => depthNow(),
     settings: () => Object.keys(SET),
     // (tests: shorter waits)
-    test(o) { if (o && typeof o === 'object') { for (const k of Object.keys(T)) if (o[k] > 0) T[k] = +o[k]; if ('host' in o) TH = MAIN.includes(String(o.host)) ? String(o.host) : ''; } return Object.assign({ host: TH }, T); },
+    // (SPEC 48: empty 0 too, never emptied, for the page's life)
+    test(o) { if (o && typeof o === 'object') { for (const k of Object.keys(T)) if (o[k] > 0) T[k] = +o[k]; if (o.empty === 0) T.empty = 0; if ('host' in o) TH = MAIN.includes(String(o.host)) ? String(o.host) : ''; } return Object.assign({ host: TH }, T); },
     // (auto: cut as the automatic plans are, at most AUTO_OPENS opens a job too)
     split: (steps, auto) => splitPics(Array.isArray(steps) ? steps : [], auto ? AUTO_OPENS : 0).map(p => p.length),
   };

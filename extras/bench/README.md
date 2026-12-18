@@ -19,4 +19,9 @@ learns of it by itself: it reads `extras/index.json` once a minute and reloads a
 folder and running `node tools/packages/scan.mjs` takes the bench away: developer mode's Headset bench card then does
 nothing, and a headset in bench mode waits for it, saying so.
 
-Its tests: `node tools/bench/test.mjs` (by its parts), the smoke block *bench*.
+An idle page in a headset session empties itself 2 min after its last job: the story or studio closed by the shell
+(`HOST.home.toBare`), the Stories screen hidden (`HOST.home.empty`), the session kept; the page's why says *emptied after
+2 min without a job* (`tools/bench/SPEC.md` 48). `HOST.home.empty` is in `home.js`, a shell file: on an older shell the
+cards stay up.
+
+Its tests: `node tools/bench/test.mjs` (by its parts; `--only idle-empty` the empty page), the smoke block *bench*.

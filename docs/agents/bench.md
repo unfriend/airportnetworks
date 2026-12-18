@@ -1,15 +1,15 @@
 # The headset bench: measuring on the headsets from the cloud
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 23: The headset first (1.3 KB)
-- 39: Which headsets (1.3 KB)
-- 54: What the bench cannot show (1.6 KB)
-- 73: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
-- 106: The shorter loop (0.5 KB)
-- 113: After a push (5.6 KB)
-- 163: Pushes and measurements (1.2 KB)
-- 177: A headset picture hunt (0.5 KB)
-- 184: Charts for the logbook (0.3 KB)
+- 23: The headset first (1.9 KB)
+- 46: Which headsets (1.3 KB)
+- 61: What the bench cannot show (1.6 KB)
+- 80: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
+- 113: The shorter loop (0.5 KB)
+- 120: After a push (5.6 KB)
+- 170: Pushes and measurements (1.2 KB)
+- 184: A headset picture hunt (0.5 KB)
+- 191: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -35,6 +35,13 @@ story on the headset (`node tools/bench/bench.mjs whole <key>`), and read the jo
 blaming script.
 
 One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open.
+
+An idle headset in bench mode is an empty one (the owner, 18 December 2026: no scene left running hot): 2 min after its
+last job the page closes the story or studio the job left open and stays in its session with nothing drawn, the room
+alone in AR; `status` says *emptied after 2 min without a job* in its *why* column and shows no story
+(`tools/bench/SPEC.md` 48). So every job begins with its own `open`: a `measure`, `seek` or `explore` sent alone minutes
+after an `open` finds the page emptied and fails saying so. Not in a session, held, in a room or during a job, it never
+empties.
 
 ## Which headsets
 

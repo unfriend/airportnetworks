@@ -577,6 +577,7 @@ Object.assign(H, {
   wWhy: '', sel: [false, false],   // (v271: why the last due step waited, a pinch or grip held)
   wHeld: [0, 0], wHold: null,   // (v272: when each hand's unbroken hold was first seen, 0 none; the hold limit's test and bench value, null WARM.hold)
   wPrime: null, wPrimes: 0,   // (v273: the card drawn unseen this frame, put back at the next; how many so far)
+  empty: false,   // (the bench's idle page, tools/bench/SPEC.md 48: bare with nothing of the Stories screen drawn, the stars neither)
 });
 const FRESH = 250;   // (ms: a hover older than this is gone; a press and its release must find the same card's region)
 const AWAY_MS = 3000;   // (the headset off for longer: a new wearer, placed in front again; as XR_AWAY_MS)
@@ -729,7 +730,8 @@ function listenControllers(r) {
       g.addEventListener('disconnected', () => { H.src[i] = null; H.armed[i] = H.hov[i] = null; H.wantPress[i] = false; H.sel[i] = false; });
       // (v270, hosted: the story's own selectstart and xrPress press, and its selectend presses first when the press is still
       // to come; the release here, a microtask after every selectend listener, is the only call that fires a card, D3)
-      g.addEventListener('selectstart', () => { H.sel[i] = true; if (H.mode === 'bare') H.wantPress[i] = true; });
+      // (an emptied home, SPEC 48: a wearer's trigger brings the Stories screen back, the press taking no card)
+      g.addEventListener('selectstart', () => { H.sel[i] = true; if (H.mode === 'bare' && H.empty) { H.empty = false; return; } if (H.mode === 'bare') H.wantPress[i] = true; });
       g.addEventListener('selectend', () => {
         H.sel[i] = false;
         if (H.mode !== 'bare' && H.mode !== 'hosted') return;
@@ -823,7 +825,7 @@ function loop(t, f) {
   // in a shared room away from every station nothing of the Stories screen shows (the room has circles, not cards), but at
   // an All stories circle, whose cards it is
   const roomOnly = xrRoomOnly(), cards = xrCards();
-  H.show = !roomOnly || cards;
+  H.show = (!roomOnly || cards) && !H.empty;
   XR_HERE = ''; XR.inStory = false;
   H.rig.updateMatrixWorld(true);
   // the rays: from three.js's controller groups (their matrix, as xrPoint), the sources from their connected events (never
@@ -864,7 +866,7 @@ function loop(t, f) {
     P.mesh.visible = H.show && (!P.cap || P.nd > 0);
     if (!P.onDrawn) P.mesh.onAfterRender = P.onDrawn = () => { P.wUsed = P.tex.version; };   // (v273: drawn by the renderer as it is now; one out of view is not drawn, nor marked)
   }
-  H.stars.visible = XR.clear;
+  H.stars.visible = XR.clear && !H.empty;
   if (H.msg && now - H.msgAt > 12000) H.msg = '';
   H.frames++;
   r.render(H.scene, H.cam);
@@ -903,7 +905,7 @@ function enterBare(s, why) {
     H.rig.position.set(p.rp.x, p.rp.y, p.rp.z); H.rig.quaternion.set(p.rq.x, p.rq.y, p.rq.z, p.rq.w);
     H.placed = true; H.needRecenter = false;
   } else { H.rig.position.set(0, 0, 0); H.rig.quaternion.identity(); H.placed = false; H.needRecenter = true; }
-  H.fov = false; H.msg = ''; H.frames = 0; H.show = false;
+  H.fov = false; H.msg = ''; H.frames = 0; H.show = false; H.empty = false;
   listenSession(s);
   H.mode = 'bare';
   r.setAnimationLoop(loop);
@@ -938,7 +940,7 @@ function done(keep) {
   hideRays();
   if (keep) hideCards(); else freeCards();
   clearHands();
-  H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null;
+  H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null; H.empty = false;
 }
 // (v270) a hosted session's end (its end listener, or exit): the cards off the story's rig and freed, the home 'off'. The
 // story ends its own things (xrEnded); the menu's overlay and the extras are the story's to hand over then, not the home's
@@ -1119,6 +1121,14 @@ function toBare(why) {
   if (document.getElementById('picker').hidden && HOST.openPicker) HOST.openPicker();   // (no story: the page's Stories screen, as at the start)
   return enterBare(s, why);
 }
+// (the bench's idle page, tools/bench/SPEC.md 48; the owner, 18 December 2026: "in an empty space so that they do not constantly
+// run hot") bare with nothing of the Stories screen drawn, nor the stars: in AR the room alone, in VR the scene's colour; the
+// menu and the rays stay the shell's. Until the next story, a new bare entry, or a wearer's trigger. Only while bare
+function empty(on) {
+  if (H.mode !== 'bare') return false;
+  H.empty = on !== false;
+  return true;
+}
 function say(text) { H.msg = String(text || ''); H.msgAt = performance.now(); }
 // a ray at the cards (shared.js's ray only, after its own things): { dist, point, key } or null. The point is this hand's
 // own vector (the loop knows the cards won by it); key changes as the ray moves to another card or region (its hover tick)
@@ -1175,7 +1185,7 @@ function recenter() {
 }
 function state() {
   const R = H.rig, y = R ? H.eul.setFromQuaternion(R.quaternion, 'YXZ').y : 0;
-  return { mode: H.mode, api: 2, shown: (H.mode === 'bare' || H.mode === 'hosted') && H.show, cards: XR.land.length, drawn: XR.land.filter(P => P.nd > 0).length, landN: XR.landN,
+  return { mode: H.mode, api: 2, shown: (H.mode === 'bare' || H.mode === 'hosted') && H.show, empty: H.mode === 'bare' && H.empty, cards: XR.land.length, drawn: XR.land.filter(P => P.nd > 0).length, landN: XR.landN,
     rig: R ? [R.position.x, R.position.y, R.position.z, y] : null, src: [!!H.src[0], !!H.src[1]], armed: [!!H.armed[0], !!H.armed[1]],
     msg: H.msg, listeners: H.listeners, gpair: H.gpair, frames: H.frames, placed: H.placed,
     on: XR.landGroup && XR.landGroup.parent ? (XR.landGroup.parent === H.rig ? 'home' : 'story') : '', kept: !!H.keptFor, hostedN: H.hostedN,
@@ -1196,7 +1206,7 @@ HOST.home = {
   // hold blocks), anything else puts WARM.hold back
   get warmHold() { return H.wHold != null ? H.wHold : WARM.hold; },
   set warmHold(v) { const n = typeof v === 'number' ? v : NaN; H.wHold = n >= 0 ? n : null; },
-  enterBare, leave, exit, toBare, say, ray, press, release, recenter, xrPose, state, hosted, detach, cards,
+  enterBare, leave, exit, toBare, empty, say, ray, press, release, recenter, xrPose, state, hosted, detach, cards,
   shown: () => (H.mode === 'bare' || H.mode === 'hosted') && H.show,
   hovered: i => fresh(H.hov[i === 1 ? 1 : 0]),
   parts: () => ({ scene: H.scene, cam: H.cam, rig: H.rig, land: XR.land }),
