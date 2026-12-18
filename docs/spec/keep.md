@@ -15,7 +15,7 @@ The **15 rows not fully pinned** (P and H) are marked **not pinned** in the last
 where the faults came from: a three.js step or a shell change that touches their code is checked on a worn headset
 (`docs/spec/worn.md`) or on the bench before it goes on.
 
-Line numbers are those of v363; a later edit moves them, so the name next to each line is the thing to Grep for. Rows 7, 9, 10 and 11 name a part of `index.html` (`tools/shell/index/`) and a function instead (18 December 2026).
+Line numbers are those of v363; a later edit moves them, so the name next to each line is the thing to Grep for. Rows 7, 9, 10 and 11 name a part of `index.html` (`tools/shell/index/`) and a function instead (18 December 2026). The cut of part 05 that day moved every `index.html` line after it 24 lines down.
 *First seen on a headset* means the owner wearing one or a bench Quest found it; 19 rows were.
 
 ## Headset session, eyes and input

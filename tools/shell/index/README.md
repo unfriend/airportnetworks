@@ -59,7 +59,7 @@ lines did not change.
 | `02-body.html` | 1-217 | `02-body.html` |
 | `03-host-and-sound.js` | 1-99 | `03-host-and-renderer.js` |
 | `03-host-and-sound.js` | 100-782 | `04-sound.js` |
-| `04-headset-session-and-quality.js` | 1-777 | `05-headset-session-and-quality.js` |
+| `04-headset-session-and-quality.js` | 1-777 | `05-headset-session.js`, `05a-look-and-narration.js`, `05b-frame-rate-and-quality.js` (since 18 December: "Part 05 cut by concern" below) |
 | `05-sticks-sharp-text-and-anchors.js` | 1-362 | `06-sticks.js` |
 | `05-sticks-sharp-text-and-anchors.js` | 363-626 | `07-sharp-text.js` |
 | `05-sticks-sharp-text-and-anchors.js` | 627-869 | `08-session-and-anchors.js` |
