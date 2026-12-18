@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 100**.
+**the next part is 101**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 100 runs the plan `room-faults` on q3x and q3u in one bench room (no release, networks-v381, plan row MR, row 6; 18 December, 06:20 to 06:24 UTC): a busy studio obeyed the room's update order 3 ms after busy ended and, busy for good, 30,018 ms after its own wait; a throwing hook of an extra and a throwing call of the room into the extras each wrote exactly one line `extra hook failed` (25 and 11 throws); every check passed on both headsets and neither reloaded. Busy is pretended and the reload stood in for by a test hook.
 
 Part 99 brings the repaired bench to q3x by one reload and proves a second change inside `extras/bench/` reaches it by itself (no release, networks-v381, plan row MR; 18 December, UTC): the hand reload at 01:55:40 gave `bench@ce42ede538065581` (column `ce42ede5` four rows in a row, release column unchanged), its short run measures as v381's (mean of means 8.364 against 8.365 ms, mean 95th percentile 9.082 against 9.123, no step beyond 0.85 ms in the 95th percentile), and the second change (pushed 02:03:22) arrived 3 min 02 s later, by one reload at idle after the ten-minute guard, one short run, no second reload in 12 minutes; the words *not reloaded yet* were not seen in a row.
 
@@ -50,6 +52,77 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 100. The busy studio's wait and the extras' log line on q3x and q3u in one bench room (networks-v381, q3x and q3u, no release, plan row MR, row 6)
+
+**Why.** Row 6 of the modularity and code review (the small faults, v374) changed two things that were only read in the
+review and had no test anywhere: a device that gets the room's update order (*Update the room*) waits while its studio is
+busy, 30 s at most, before it reloads; and a throw in an extra's hook, or in the room's call into the extras, writes one line
+`extra hook failed` into the room's log, once a hook and key. The owner asked on 18 December whether two bench headsets
+could not check them and chose *Headless and two headsets*. The headless half is two pages in a room (`tools/collab.mjs
+--reload --cases 8,9,10` and `--extralog`); this part is the other half: the committed plan `bench/plans/room-faults.json`
+with its probe `bench/probes/room-faults.js` (`tools/bench/SPEC.md` 47), run on two real Quest 3s in the group's own bench
+room.
+
+**When and what ran.** 18 December, 06:20 to 06:24 UTC, one run: `node tools/bench/bench.mjs run room-faults --hs q3x,q3u`
+(group `g20261218-062122-jnmu`; q3x acts, job `20261218-062122-fvvr`; q3u sees, job `20261218-062122-szaf`). The merge
+(`13b781b`, tools, docs and bench files only) was pushed at 06:18:34; the site served the probe byte for byte and both
+headsets were idle on networks-v381 with their helpers beside them in two checks in a row (06:20:13 and 06:20:49); a dry
+look first. Both jobs were taken at 06:21:23 and ended done at 06:22:32: 69 s, against the 4 to 5 minutes guessed. Nothing
+was cancelled and no second try was needed. The seer's studio shows the generated example bliss-xp, at no circle: no scene
+of the relay's is read or written. Every member sets the test hook (`HOST.collab.reloadTest`) and says so at a sync point
+before the actor presses *Update the room*, so an order reloads nothing; busy is pretended by a wrap of `HOST.cur.busy`.
+
+**What it showed.** Every check passed on both headsets; no step failed, hard or soft; all nine sync points met.
+
+| check | q3x (acts, its studio not busy) | q3u (sees, the studio busy) |
+|---|---|---|
+| the order heard: `room reload` after the order was made (bound -1,000 to 5,000 ms, the relay's clock) | 85 ms, 74 ms | 30 ms, 35 ms |
+| its own wait (a headset session: at least 3,000 ms) | 3,000 ms | 3,000 ms |
+| case 1, busy until 6 s after the order: `room reload now` | 1 ms after its wait (0 to 1,000) | 3 ms after busy ended (0 to 1,000), 3,003 ms after its wait |
+| case 2, busy for good: `room reload now` | 0 ms after its wait | 30,018 ms after its wait (28,000 to 36,000) |
+| the order obeyed | once each, through the test hook | once each, through the test hook |
+| an extra's own hook made to throw (the spaceships' `frame`) | 25 throws, 1 line | 25 throws, 1 line |
+| the room's call into the extras made to throw (`presIn`) | 11 throws, 1 line | 11 throws, 1 line |
+| the others still listed and heard after the throws | yes (1/1/1) | yes (1/1/1) |
+| put back at the end | the hook off, the session's marks as before | the hook off, the session's marks as before |
+
+The actor waited 3,049 ms for the seer at the sync point after the first order and 30,065 ms after the second: the busy
+studio's extra time, seen from the other headset. Neither headset reloaded: both jobs ended done, the group did not break,
+and both pages were idle and asking on networks-v381 in their AR session afterwards (06:23:30 and 06:23:51).
+
+**What it does not show.** Busy is pretended (no real busy state of the studio can be started and dropped without writing
+to the relay or to the item's record); the reload is stood in for by the test hook, so a real reload after an order was
+not seen; nobody wore a headset. The spaceship did not fly on either headset (*It needs a controller in your right hand*):
+its `frame` hook runs all the same, and that is what was made to throw. That no headset reloaded is read from the jobs and
+the status rows, not from a count of page loads.
+
+**Beside the run.**
+
+- The merged tree, once each: `--reload --cases 8,9,10` green (53 s: case 8 69 ms after the upload was let through, case 9
+  30,723 ms, case 10 727 and 1,449 ms); `--extralog` 5 of 5 (15 s); the bench tool's test 200 of 200; the bench test's round
+  `room-faults` 12 of 13, then 13 of 13 on a second run. The one red check is the round's fourth sub-run (a member without
+  the test hook stops the plan before any order): the test read the actor's record a moment before its job had ended. A
+  race in the test, not in the plan; its repair is under way.
+- The adb helpers were away from the relay from about 05:00 to 06:15 UTC. The owner's `fleet watch` first could not reach
+  any headset over adb (*No route to host*, though ping answered; gone after the watch was started again), then ran in a
+  terminal window without the relay's password (*no NOTES_TOKEN*). The bench pages asked the whole time, so jobs by a page's
+  id would have run; jobs by name and everything the helper does would not. The owner asked for `fleet watch` to ask for
+  the password and keep it (being built).
+- Both headsets had sat in their AR session in the studio's example bliss-xp since their long runs ended (the developer
+  plan's last rows), q3u with its helper reading CPU 87 C and GPU 86.9 C the whole time (q3x 61 to 67 C); thermal status 0
+  on both. The reading on q3u did not move in 90 minutes, not even after the run, while its other temperatures fell: it
+  may not be a live reading. The owner asked for an idle bench headset to be left in an empty space (being built); the
+  comparison of both headsets' heat in bliss-xp and emptied comes with it.
+- A fault of the shell found by the plan's builder and left alone (no app change was allowed): the order's log lines
+  (`room reload asked`, `room reload`, `room reload now`, `skipped`, `again`, `back`) pass the order's id as `n`, which
+  overwrites the line's number, so the upload of a headset's log to the relay (entries with `n` above the last sent)
+  never takes them (`tools/shell/shared/01-head-and-session.js`, `log()`; `15-room-setup-guide.js`, `upload()`). The
+  probe finds its lines by their time. A repair is a shell release; the owner decides.
+
+**Files.** `/tmp/claude-0/s/554467395500/scratchpad/room-faults-run/` (`notes.txt`, `dry.txt`, `run.txt`, `show.txt`,
+`q3x.json`, `q3u.json`) and `/tmp/claude-0/s/554467395500/scratchpad/room-faults-merged/` (the four tests' logs); they go
+with the machine.
 
 ## 99. v381 on q3x: the repaired bench brought by one reload, and a second change inside the bench's folder reached the headset by itself (networks-v381, q3x, no release, plan row MR)
 
