@@ -1789,6 +1789,33 @@ async function roomFaultsRound() {
     const blob = JSON.stringify([V, jA, jB]);
     ok(!!code && !blob.includes('"' + code + '"') && !blob.includes(PASS) && /reload to /.test(RR.out), 'the relay took two orders for the room and made it once; no room code and no password in the view or the records ('
       + (RR.out.match(/reload to [^\n]*/g) || []).length + ' orders)');
+
+    // ---- 2. the plan again on the same pages, as on a bench headset whose page stayed: the guards remember for the page's
+    // life, so the probe takes the extra's next hook (out) and says the room's call is not judged, and nothing fails for it
+    const r2 = await benchAsync(['run', 'room-faults', '--hs', A.hs + ',' + Bp.hs], { relay: RB, timeout: 560 }), g2 = gidOf(r2), V2 = g2 ? await gview(g2) : null, [kA, kB] = (V2 ? V2.members.map(m => m.id) : []).map(rec);
+    const ex2 = [pr(kA, 'extra'), pr(kB, 'extra')];
+    ok(r2.code === 0 && [kA, kB].every(J => J && J.state === 'done' && !bad(J).length) && ex2.every(x => x && x.ok && x.out.hook && x.out.hook.hook !== 'frame' && x.out.hook.lines === 1 && !x.out.room && x.out.lines.some(l => /^ok not judged: the room's call presIn/.test(l))),
+      'the plan a second time on the same pages: every step ok, the extra\'s next hook judged, the room\'s call said not judged (' + (r2.code === 0 ? '' : 'exit ' + r2.code + ' ') + JSON.stringify(ex2.map(x => x && { ok: x.ok, err: x.err, hook: x.out && x.out.hook, lines: x.out && x.out.lines })).slice(0, 700)
+      + [kA, kB].map(J => (bad(J).length ? '; ' + J.hs + ': ' + bad(J).map(x => (x.i + 1) + ': ' + String(x.err || '').slice(0, 160)).join(' | ') : '')).join('') + ')');
+
+    // ---- 3. a group cancelled while the seer's studio is busy for good and both hooks are set (as a job that dies between
+    // steps): within 15 s of the job's end the probe's own watcher takes everything off on both (no wrap, the hook off, the
+    // marks as before), and neither page reloads
+    const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-faults-'));
+    notesDirs.push(DIR);
+    const fC = path.join(DIR, 'cut.json'), cut = PL.steps.slice(0, PL.steps.findIndex(s => s.name === 'busy-1') + 1);
+    fs.writeFileSync(fC, JSON.stringify({ ...PL, label: 'room-faults test: cancelled while busy', steps: [...cut.map(s => (s.cmd === 'probe' && s.args.do === 'busy' ? { ...s, args: { do: 'busy', sec: 0 } } : s)), { cmd: 'wait', sec: 120 }, { cmd: 'group', do: 'sync', name: 'never', sec: 200 }] }, null, 1));
+    const [nA, nB] = [await mark(A.p), await mark(Bp.p)];
+    const r3 = bench(['run', fC, '--hs', A.hs + ',' + Bp.hs, '--no-wait'], { relay: RB, timeout: 60 }), g3 = gidOf(r3);
+    const at3 = await untilOk(async () => { const v = await gview(g3); return v && v.syncs.some(y => y.name === 'busy-1' && y.state === 'done') && v.members.every(m => m.state === 'running') ? v : null; }, 240000, 500);
+    const held = p => p.evaluate(() => ({ hook: !!(window.__roomFaults && window.__roomFaults.hookAt), wrap: !!(window.__roomFaults && window.__roomFaults.wrap), busy: HOST.curKey === 'studio' ? HOST.cur.busy() : null }));
+    const before = at3 ? [await held(A.p), await held(Bp.p)] : [];
+    const cn = at3 ? bench(['cancel', g3], o) : { code: -1 };
+    const tc = Date.now(), gone = await untilOk(async () => { const v = [await A.p.evaluate(() => !!window.__roomFaults.hookAt), await Bp.p.evaluate(() => !!window.__roomFaults.hookAt)]; return !v[0] && !v[1]; }, 40000, 500), ms3 = Date.now() - tc;
+    const [eA, eB] = [await after(A.p), await after(Bp.p)];
+    ok(!!at3 && cn.code === 0 && before.length === 2 && before.every(x => x.hook) && before[1].wrap && before[1].busy === true && !!gone && ms3 < 25000 && clean(eA, nA) && clean(eB, nB),
+      'a group cancelled with the hooks set and the seer busy for good: the probe\'s watcher took everything off ' + (ms3 / 1000).toFixed(0) + ' s after the job ended, neither page reloaded, the marks as before ('
+      + JSON.stringify({ before, eA, eB }).slice(0, 600) + ')');
     await A.ctx.close(); await Bp.ctx.close();
   } finally {
     if (RR.exitCode === null) RR.kill();

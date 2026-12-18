@@ -27,7 +27,8 @@
 //   would make this headset skip a real order within 30 s, its ids are the test's own).
 // - 'extra' (every member): the spaceships (HOST.extras.start('ships'), loading it as the shell does), one of its hooks the
 //   shell calls by itself (frame, out or presIn: the first this page has not had fail before) wrapped to throw on every
-//   call for a moment: exactly one 'extra hook failed' line with that hook and key in window.__collabLog; then the room's
+//   call for a moment, each throw with its own words (so the console note's memory of a why, which a same why would meet,
+//   is not what keeps it to one): exactly one 'extra hook failed' line with that hook and key in window.__collabLog; then the room's
 //   own call into the extras (HOST.extras.presIn, from shared.js's presence) wrapped to throw: exactly one line, hook
 //   presIn, key ''. Each guard logs a key and hook once for the page's life: a hook that already failed on this page is
 //   not judged again (judged false, said). Both wraps taken off in a finally; the ship landed as the wearer lands it (the
@@ -173,6 +174,8 @@ HOST.bench.probe('room-faults', async (api, args) => {
       check(!!mk && mk.n === r.n, 'the mark roomReload written with order ' + (mk && mk.n));
       const waited = nw.t - start, out = { want, in: r.in, session: sess, heardT: r.t, nowT: nw.t, waited };
       if (W) {
+        // (when busy ended, from the line itself where the shell never asked busy() after the line: a shell that did not wait)
+        if (W.ms && W.end === null) { const L = since(W.t0, 'room reload')[0]; if (L) W.end = L.t + W.ms; }
         out.busyEnd = W.end; out.calls = W.calls; out.pretend = true;
         if (want === 'ends') {
           const after = W.end === null ? null : nw.t - W.end;
@@ -208,7 +211,7 @@ HOST.bench.probe('room-faults', async (api, args) => {
         X.used['x:' + h] = true;
         const orig = shipApi[h], msg = 'room-faults test throw ' + Date.now().toString(36);
         let calls = 0;
-        const fn = function () { calls++; throw new Error(msg); };
+        const fn = function () { calls++; throw new Error(msg + ' #' + calls); };
         const off = () => { if (shipApi[h] === fn) shipApi[h] = orig; };
         X.undo.push(off);
         const n0 = mark();
@@ -224,7 +227,7 @@ HOST.bench.probe('room-faults', async (api, args) => {
         X.used['r:presIn'] = true;
         const orig = XS.presIn, msg = 'room-faults room throw ' + Date.now().toString(36);
         let calls = 0;
-        const fn = function () { calls++; throw new Error(msg); };
+        const fn = function () { calls++; throw new Error(msg + ' #' + calls); };
         const off = () => { if (XS.presIn === fn) XS.presIn = orig; };
         X.undo.push(off);
         const n0 = mark();
