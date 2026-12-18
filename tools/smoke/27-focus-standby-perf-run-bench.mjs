@@ -642,13 +642,17 @@ block('perf run', async () => {
     try {
       // (automatic quality on as the person has it; the run pins it off)
       await pp.goto(base + 'index.html#airports&aq=on');
-      await pp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur, null, { timeout: 60000 });
+      await pp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur, null, { timeout: 60000, polling: 250 });
       const q = new URLSearchParams(Object.assign({ prstories: 'airports,proteins,flock', prchapters: '1', prch: '1.5', prex: '1', prtabs: '1', prload: '1', prsettle: '0.5', prscene: '1.5', prscenes: 'tiny', prexamples: 'tools/studio/test/examples', praq: 'off' })).toString();
       await pp.goto('about:blank');
       await pp.goto(base + 'index.html#perfrun&prgo=page&' + q);
-      await pp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.perfRun && HOST.perfRun.state().on, null, { timeout: 60000 });
+      await pp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.perfRun && HOST.perfRun.state().on, null, { timeout: 60000, polling: 250 });
       // (proteins does not load: its file refused)
       await pp.evaluate(() => { const ld = HOST.load; HOST.load = function (k, ...a) { return k === 'proteins' ? Promise.reject(new Error('a test failure')) : ld.call(this, k, ...a); }; });
+      // (on is set as begin() starts; the plan and the pin of automatic quality come after its awaits, together in one task
+      // (perfrun.js, begin: plan() fetches the examples' index): under load the run was on before either, so the step waits for
+      // the plan, polled by time, with a bound; a run that never makes its plan or never pins still fails on the lines below)
+      await pp.waitForFunction(() => HOST.perfRun.plan().length > 0, null, { timeout: 30000, polling: 100 }).catch(() => {});
       const mid = await pp.evaluate(() => ({ auto: HOST.xr.auto(), raw: localStorage.getItem('xrAuto'), muted: HOST.audio.muted, slides: HOST.slides.on('airports'), ended: (() => { const r = HOST.repeat; HOST.repeat = 'all'; const e = HOST.ended(); HOST.repeat = r; return e; })(), plan: HOST.perfRun.plan().map(p => p.key || p.name) }));
       if (mid.auto !== false || !mid.muted || mid.slides !== false || mid.ended !== false) bad.push('while it runs: ' + J(mid));
       if (J(mid.plan) !== J(['airports', 'proteins', 'flock', 'tiny'])) bad.push('the plan: ' + J(mid.plan));
@@ -656,9 +660,12 @@ block('perf run', async () => {
       await pp.waitForFunction(() => HOST.perfRun.state().i >= 2 && HOST.curKey !== 'proteins', null, { timeout: 180000, polling: 250 });
       const kept = await pp.evaluate(() => JSON.parse(localStorage.getItem('perfRun') || 'null'));
       if (!kept || kept.i !== 2 || kept.cur !== 2 || !kept.segs.length) bad.push('not kept for a reload: ' + J(kept && { i: kept.i, cur: kept.cur, segs: kept.segs.length }));
+      // (the run kept is resumed 1.5 s after perfrun.js boots on the new page; under load the rest of it, flock passed over and
+      // the tiny scene, can be over between two polls of a page that is busy loading the scene: so the step waits for this
+      // run's result, by its id, not to see it on; a reload not picked up leaves none, and says what the page holds)
       await pp.reload();
-      await pp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.perfRun && HOST.perfRun.state().on, null, { timeout: 60000 });
-      await pp.waitForFunction(() => !HOST.perfRun.state().on && !!HOST.perfRun.result(), null, { timeout: 180000, polling: 500 });
+      await pp.waitForFunction(id => typeof HOST !== 'undefined' && HOST.perfRun && !HOST.perfRun.state().on && !!HOST.perfRun.result() && HOST.perfRun.result().id === id, kept && kept.id, { timeout: 240000, polling: 500 })
+        .catch(async () => { throw new Error('the reload was not picked up: ' + J(await pp.evaluate(() => ({ now: location.hash.slice(0, 60), here: typeof HOST !== 'undefined' && !!HOST.perfRun, st: typeof HOST !== 'undefined' && HOST.perfRun ? HOST.perfRun.state() : null, res: typeof HOST !== 'undefined' && HOST.perfRun && HOST.perfRun.result() ? HOST.perfRun.result().id : null, kept: (localStorage.getItem('perfRun') || '').length, why: typeof HOST !== 'undefined' && HOST.extras ? HOST.extras.why('perfRun') : '' })).catch(x => String(x)))); });
       await pp.waitForTimeout(500);
       const r = await pp.evaluate(() => ({ res: HOST.perfRun.result(), auto: HOST.xr.auto(), raw: localStorage.getItem('xrAuto'), kept: localStorage.getItem('perfRun'), last: !!localStorage.getItem('perfRunLast'), card: HOST.perfRun.state().card, dom: !document.getElementById('perfCard').hidden && document.getElementById('perfCard').textContent }));
       const R = r.res, S = R.segs, find = (story, kind) => S.filter(g => g.story === story && g.kind === kind);
@@ -685,9 +692,9 @@ block('perf run', async () => {
     const until = async (fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await xp.evaluate(fn)) return true; await frames(fn, 1500); } return false; };
     try {
       await xp.goto(base + 'index.html#airports');
-      await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+      await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000, polling: 250 });
       await xp.evaluate(() => HOST.cur.peek('xrStart("immersive-vr")'));
-      await xp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000 });
+      await xp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000, polling: 250 });
       await frames(null, 300);
       await xp.evaluate(() => HOST.mods.load('perfRun'));
       await xp.evaluate(o => HOST.perfRun.start(Object.assign({ part: 'run', stories: ['airports'] }, o)), SHORT);
@@ -744,15 +751,23 @@ block('perf run', async () => {
       // (headless Chromium fires no requestAnimationFrame for about 30 s after this block's second step, the pretend headset's
       // run-through, on a fresh blank page too; Playwright's click (its "stable" check) and waitForFunction's default polling
       // both wait on a frame, so this step timed out or found no length on the card. It waits here until frames run, polled
-      // by time (polling: 1000, a timer in the page, which needs no frame) and answered by a frame: docs/agents/testing.md)
+      // by time (polling: 1000, a timer in the page, which needs no frame) and answered by a frame. A stall came after that
+      // first frame too (18 December): so every wait in this block is polled by time and the presses are clicks dispatched on
+      // the card (no stable check): no frame is waited on but this first one and the pretend headset's: docs/agents/testing.md)
       await xp.waitForFunction(() => new Promise(r => requestAnimationFrame(() => r(true))), null, { timeout: 120000, polling: 1000 });
-      await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.dev && HOST.picking && HOST.menu.at === 'experiments' && document.querySelector('#picker .card[data-story="stories"]'), null, { timeout: 60000 });
+      await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.dev && HOST.picking && HOST.menu.at === 'experiments' && document.querySelector('#picker .card[data-story="stories"]'), null, { timeout: 60000, polling: 250 });
       const page = () => xp.evaluate(() => [...document.querySelectorAll('#picker .card')].map(c => c.dataset.story));
       const st0 = await xp.evaluate(() => HOST.stories().map(m => m.key).join());
       const off = await page();
       if (off.some(k => TWO.includes(k)) || (await xp.evaluate(() => HOST.menu.cards().map(c => c.key))).some(k => TWO.includes(k))) bad.push('with developer mode off: ' + J(off));
       const rev = await xp.evaluate(() => { const r = HOST.listRev; HOST.dev.set(true); return r; });
-      await xp.waitForFunction(() => !!HOST.perfRun && /^About \d+ minutes?, by itself$/.test(document.querySelector('#picker .card[data-story="perfrun-card"] em').textContent), null, { timeout: 30000 }).catch(() => bad.push('no length from perfrun.js on the card'));
+      // (the length comes with perfrun.js: developer mode on rebuilds the cards (HOST.cards), whose tools() asks HOST.mods.load
+      // ('perfRun'): the extras' index read (at boot), then extras/perfrun/perfrun.js fetched and run, then the cards rebuilt
+      // with its minutes(), all in tasks and no frame. So it is polled by time (a timer in the page: the default polling waits
+      // on a frame, which headless Chromium may hold back here) and the card may be missing until the file has come)
+      const len = () => xp.evaluate(() => { const e = document.querySelector('#picker .card[data-story="perfrun-card"] em'); return e ? e.textContent : null; });
+      await xp.waitForFunction(() => { const e = document.querySelector('#picker .card[data-story="perfrun-card"] em'); return !!HOST.perfRun && !!e && /^About \d+ minutes?, by itself$/.test(e.textContent); }, null, { timeout: 90000, polling: 250 })
+        .catch(async () => bad.push('no length from perfrun.js on the card: ' + J({ em: await len(), here: await xp.evaluate(() => !!HOST.perfRun), why: await xp.evaluate(() => HOST.extras && HOST.extras.why ? HOST.extras.why('perfRun') : '') })));
       const on = await page(), at = on.indexOf('perfrun-card');
       if (J(on.slice(-4)) !== J(ALL.concat('stories')) || on[at - 1] !== 'tracker-guide') bad.push('with developer mode on, the cards: ' + J(on));
       const pic = await xp.evaluate(() => [...document.querySelectorAll('#picker .card[data-story$="-card"] i.pk.svg svg')].length);
@@ -761,20 +776,20 @@ block('perf run', async () => {
       const hands = await xp.evaluate(() => [HOST.perfRun.minutes('hands'), document.querySelector('#picker .card[data-story="handson-card"] em').textContent]);
       if (!(hands[0] > 0) || hands[1] !== 'About ' + hands[0] + (hands[0] === 1 ? ' minute' : ' minutes') + ', with you') bad.push('the hands-on length: ' + J(hands));
       // a press on the page: the run-through's start card (Enter VR or this page), nothing started; Not now closes it
-      await xp.click('#picker .card[data-story="perfrun-card"]');
-      await xp.waitForFunction(() => HOST.perfRun.state().card && !document.getElementById('perfCard').hidden, null, { timeout: 10000 }).catch(() => {});
+      await xp.dispatchEvent('#picker .card[data-story="perfrun-card"]', 'click');
+      await xp.waitForFunction(() => HOST.perfRun.state().card && !document.getElementById('perfCard').hidden, null, { timeout: 10000, polling: 250 }).catch(() => {});
       const c1 = await xp.evaluate(() => ({ s: HOST.perfRun.state(), dom: document.getElementById('perfCard').textContent, cur: HOST.curKey }));
       if (!c1.s.card || c1.s.card.title !== 'Performance run' || !c1.s.card.buttons.includes('page') || !c1.s.card.buttons.includes('close') || c1.s.on || !c1.s.want || c1.cur) bad.push('the page\'s press: ' + J({ card: c1.s.card, on: c1.s.on, want: c1.s.want, cur: c1.cur }));
       await xp.evaluate(() => HOST.perfRun.press('close'));
-      await xp.click('#picker .card[data-story="handson-card"]');
-      await xp.waitForFunction(() => HOST.perfRun.state().card && HOST.perfRun.state().card.title === 'Hands-on test', null, { timeout: 10000 }).catch(() => bad.push('the hands-on card\'s press: no start card'));
+      await xp.dispatchEvent('#picker .card[data-story="handson-card"]', 'click');
+      await xp.waitForFunction(() => HOST.perfRun.state().card && HOST.perfRun.state().card.title === 'Hands-on test', null, { timeout: 10000, polling: 250 }).catch(() => bad.push('the hands-on card\'s press: no start card'));
       await xp.evaluate(() => HOST.perfRun.press('close'));
       // in a shared room (HOST.collab.joined faked for the moment, put back after) a press refuses: nothing starts and no
       // start card waits, only the refusal's own card (Close)
       for (const key of TWO) {
         await xp.evaluate(() => { const d = Object.getOwnPropertyDescriptor(HOST.collab, 'joined'); window.__prJoined = d; Object.defineProperty(HOST.collab, 'joined', { get: () => true, configurable: true }); });
-        await xp.click('#picker .card[data-story="' + key + '"]');
-        await xp.waitForFunction(() => HOST.perfRun.state().card, null, { timeout: 10000 }).catch(() => {});
+        await xp.dispatchEvent('#picker .card[data-story="' + key + '"]', 'click');
+        await xp.waitForFunction(() => HOST.perfRun.state().card, null, { timeout: 10000, polling: 250 }).catch(() => {});
         const r = await xp.evaluate(() => { const s = HOST.perfRun.state(); Object.defineProperty(HOST.collab, 'joined', window.__prJoined); return { on: s.on, want: s.want, card: s.card, cur: HOST.curKey }; });
         if (r.on || r.want || !r.card || J(r.card.buttons) !== J(['close']) || r.cur) bad.push('the ' + key + ' press in a shared room: ' + J(r));
         await xp.evaluate(() => HOST.perfRun.press('close'));
@@ -785,9 +800,9 @@ block('perf run', async () => {
       if ((await page()).some(k => TWO.includes(k))) bad.push('still there after developer mode went off: ' + J(await page()));
       // the pretend headset: a story's arch on the Experiments set, the cards added and gone as developer mode is switched
       await xp.goto(base + 'index.html#airports');
-      await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+      await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000, polling: 250 });
       await xp.evaluate(() => HOST.cur.peek('xrStart("immersive-vr")'));
-      await xp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000 });
+      await xp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000, polling: 250 });
       await frames(null, 300);
       const arch = async () => { await xp.evaluate(() => { HOST.menu.open('experiments'); HOST.cur.peek('(XR.stories = true, XR.inStory = true, 1)'); }); await frames(null, 900); return xp.evaluate(() => ({ cards: HOST.menu.cards().map(c => c.key), n: HOST.home.cards().length - 1, rev: HOST.home.cards().length > 1 && HOST.home.cards().every(c => c.key) })); };   // (v270, T-6: the shell's hosted cards; a card's key is '' until they follow HOST.listRev)
       const a0 = await arch();
@@ -800,11 +815,11 @@ block('perf run', async () => {
       const k = a1.cards.indexOf('perfrun-card') + 1;
       const pressed = await xp.evaluate(k => { const P = HOST.home.parts().land[k], r = P && P.regions.find(x => x.id === 'card'); if (!r) return false; r.fn(); return true; }, k);
       await frames(null, 300);
-      await xp.waitForFunction(() => HOST.perfRun.state().on && HOST.perfRun.state().part === 'run', null, { timeout: 15000 }).catch(() => {});
+      await xp.waitForFunction(() => HOST.perfRun.state().on && HOST.perfRun.state().part === 'run', null, { timeout: 15000, polling: 250 }).catch(() => {});
       const s2 = await xp.evaluate(() => HOST.perfRun.state());
       if (!pressed || !s2.on || s2.part !== 'run') bad.push('the arch\'s press: ' + J({ pressed, on: s2.on, part: s2.part, want: s2.want }));
       await xp.evaluate(() => HOST.perfRun.stop('test'));
-      await xp.waitForFunction(() => !HOST.perfRun.state().on, null, { timeout: 30000 }).catch(() => {});
+      await xp.waitForFunction(() => !HOST.perfRun.state().on, null, { timeout: 30000, polling: 250 }).catch(() => {});
       await xp.evaluate(() => HOST.dev.set(false));
       const a2 = await arch();
       if (a2.cards.some(k => TWO.includes(k)) || a2.n !== a2.cards.length) bad.push('the arch after developer mode went off: ' + J(a2));
