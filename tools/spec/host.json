@@ -606,6 +606,7 @@
   "engine.kit",
   "engine.parts",
   "extras.act",
+  "extras.api",
   "extras.axes",
   "extras.claims",
   "extras.detach",
@@ -1936,6 +1937,7 @@
   "engine.kit": "string",
   "engine.parts": "object",
   "extras.act": "function",
+  "extras.api": "number",
   "extras.axes": "function",
   "extras.claims": "function",
   "extras.detach": "function",
@@ -3757,6 +3759,7 @@
    "toolForms": [
     "anchor.pause",
     "collab.sameRelease",
+    "extras.api",
     "fp.studio",
     "live.due",
     "live.sig",

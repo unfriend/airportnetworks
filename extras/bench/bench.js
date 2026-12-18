@@ -432,7 +432,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // the watchdog (v251), from the second's tick: no stage passed for T.deaf, bench mode on and no job running: the stuck
   // loop's long poll aborted and a new loop started (the stuck one, should it ever wake, stops at its next check)
   function watchdog() {
-    if (!B.on || B.job || !B.beat || now() - B.beat < T.deaf) return;
+    if (!B.on || B.job || B.ending || !B.beat || now() - B.beat < T.deaf) return;   // (nor while a result's post is tried again)
     B.deaf++; B.deafAt = B.at || '?';
     console.warn('Bench: the loop heard nothing for ' + Math.round((now() - B.beat) / 1000) + ' s (stuck at ' + B.deafAt + '): started afresh.');
     if (B.ac) { try { B.ac.abort(); } catch (e) { /* gone */ } B.ac = null; }
@@ -465,17 +465,23 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // past every cache as version.json is, once a minute (T.served): a change inside an extra's folder alone (the bench's own
   // among them) is no release, and on the test site nothing else tells this page (the relay's --watch tells it only while
   // the relay runs on: every push to dev restarts it with the new files in place). Compared key by key with the extras this
-  // page runs (X0: the slot's list as it was when this bench was loaded, the refused ones included), each side as
+  // page runs (X0: the slot's list as it was when this bench was loaded), each side as
   // { key: fp } of the entries the slot keeps (its entry() rule mirrored: a valid key, fingerprint, title, entry file and its
-  // fingerprint, a developer tool's global and needs; the first of a key or a tool's global wins). Refusal is left out on
-  // both sides (an extra for a newer shell is listed refused here with the same fingerprint), so a refused extra, or one the
-  // shell's own member refuses, never counts as a change; a list the page dropped later (a 404) is not this page's view.
+  // fingerprint, a developer tool's global and needs; the first of a key or a tool's global wins). The refused ones are left
+  // out on both sides as HOST.extras.fps() leaves them out (an api above the slot's, needs above this shell's, a tool whose
+  // global the shell has), so the view is the automatic plan's signature's: a refused extra, changed or not, never counts as
+  // a change; a list the page dropped later (a 404) is not this page's view.
   // B.xNew: the served view's fingerprint when it differs from X0, else ''; nothing is concluded from an index that did not
   // come, is not JSON or lists no extras (offline, a proxy's page, a half deploy): the last answer stands
   const XKEY = /^[a-z][a-z0-9-]{1,30}$/, XHEX = /^[0-9a-f]{16}$/, XJS = /^[a-z0-9][a-z0-9_-]*\.js$/, XGLOBAL = /^[A-Za-z_$][\w$]{0,40}$/;
+  // (the slot's refusal: its api, this shell's number, and the globals the shell has itself: a refused tool's global that
+  // HOST holds all the same, as a tool refused for its needs or api never sets one)
+  const xApi = G(() => HOST.extras.api, 1), xN = G(() => (HOST.shell.id ? HOST.shell.n : Infinity), Infinity);
+  const xNo = m => m.api > xApi || (Number.isInteger(m.needs) && m.needs > xN);
+  const xOwn = new Set(G(() => HOST.extras.list().filter(m => m && m.dev && m.refused && HOST[m.global] != null).map(m => m.global), []));
   function xView(list) {
     if (!Array.isArray(list)) return null;
-    const o = {}, globals = new Set();
+    const o = {}, globals = new Set(), no = new Set();
     for (const m of list) {
       if (!m || typeof m !== 'object' || !XKEY.test(m.key) || m.key === 'flight' || !XHEX.test(m.fp) || !Number.isInteger(m.api) || typeof m.title !== 'string' || !m.title.trim() || !XJS.test(m.entry || '')) continue;
       const f = m.files && typeof m.files === 'object' && !Array.isArray(m.files) ? m.files : {};
@@ -484,12 +490,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       if (o[m.key] !== undefined || (m.dev === true && globals.has(m.global))) continue;
       if (m.dev === true) globals.add(m.global);
       o[m.key] = m.fp;
+      if (xNo(m) || (m.dev === true && xOwn.has(m.global))) no.add(m.key);
     }
+    for (const k of no) delete o[k];
     return o;
   }
   const xSig = v => G(() => HOST.fingerprint(Object.keys(v).sort().map(k => k + ' ' + v[k]).join('\n')), '');
   // (the slot's own entries as it kept them: valid by the same rule, so X0 needs no check of its own)
-  const X0 = G(() => { const o = {}; for (const m of HOST.extras.list()) if (m && XKEY.test(m.key) && XHEX.test(m.fp)) o[m.key] = m.fp; return o; }, null);
+  const X0 = G(() => { const o = {}; for (const m of HOST.extras.list()) if (m && !m.refused && XKEY.test(m.key) && XHEX.test(m.fp)) o[m.key] = m.fp; return o; }, null);
   async function servedX(force) {
     if (!X0 || location.protocol === 'file:') return '';
     if (!force && B.xAt && now() - B.xAt < T.served) return B.xNew || '';
@@ -497,9 +505,11 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     try {
       const j = await siteJson(G(() => HOST.appRoot(), '') + 'extras/index.json?t=' + Date.now(), 10000), S = j && typeof j === 'object' ? xView(j.extras) : null;
       if (S) {
-        const s = xSig(S);
+        const s = xSig(S), was = B.xSay || '';
         B.xNew = s && s !== xSig(X0) ? s : '';
         B.xSay = !B.xNew ? '' : 'the site serves ' + (S.bench && S.bench !== X0.bench ? 'bench ' + S.bench.slice(0, 8) : 'other extras than this page runs') + ': ' + (xDone(B.xNew) ? 'reloaded once for them, not again' : 'not reloaded yet');
+        // (what status shows changed: a hello at the loop's next turn, not a minute on)
+        if (B.xSay !== was) B.helloSig = '';
       }
     } catch (e) { /* offline, or no answer in 10 s: asked again a minute on */ }
     return B.xNew || '';
