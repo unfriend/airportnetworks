@@ -10,8 +10,8 @@
 A small server that lets several headsets and desktop browsers share a room: each sees the same stations
 playing the same stories in step (the plan is [docs/history/plans/shared-space-plan.md](../docs/history/plans/shared-space-plan.md)). It keeps,
 per room, the latest value of every shared state key and passes ephemeral messages (pointer rays, effects) on
-without storing them. One file, `server.mjs` (and `scenes.mjs`, the studio's listing and upload path rules, which
-`tools/studio/scan.mjs` shares): Node 18 or newer, no packages (its own minimal WebSocket code). It
+without storing them. Started as `node relay/server.mjs`; its endpoints by family in `relay/api/` ([The relay's
+files](#the-relays-files)): Node 18 or newer, no packages (its own minimal WebSocket code). It
 can serve the app as well (`--static .`), so the page and the relay share one address. It is also an introduction
 server for devices that link to each other directly (peer to peer, PeerJS's protocol at `/peerjs`; see
 [Introduction server for peer to peer](docs/protocol.md#introduction-server-for-peer-to-peer-peerjs)).
@@ -328,6 +328,23 @@ The relay also serves `architecture.html`, the app's architecture drawn as a pub
 policy that allows no script at all (`ARCH_HEAD`: its own inline style, its font from `fonts/`, nothing else).
 `node relay/test.mjs` checks that it is served with that policy.
 
+## The relay's files
+
+`server.mjs` is the one that runs: the options, the rooms (members, writes, takeover, the crowd, sound, Talk, the
+trackers' route), the sockets, the app's files and the wiring. The endpoints are cut into families, one file each in
+`relay/api/`: `rooms.mjs` (health, ping, near, the rooms' list, a new room, one room and its reload order), `logs.mjs`
+(the headsets' logs, `POST /api/log`), `notes.mjs` (the notebook and the run logs), `nets.mjs` (shared networks) and
+`bench.mjs` (the headset bench and its overlay). Each exports one factory, `make<Family>Api(ctx)`, which `server.mjs`
+calls once with what the family reads (its options, the scrubbing `log`, the rooms, the limits per address) and which
+returns `{ prefix, handle, ... }`: `api()` answers CORS and the password, then hands a path to the family whose prefix
+holds it (`GET /api/health` alone before the password, the rooms family's `open`). Each family keeps its own guards,
+so its 404, 405 and 413 answers are as they were. A new endpoint goes into its family's file. A family file never
+builds a path from its own `import.meta.url` and never calls `console.log`: every line goes through `ctx.log`, so no
+line can carry the password. `relay/http.mjs` holds the answers they share (`json`, `plain`, `answerEarly`,
+`smallBody`, `binBody`, `sendBytes`, the CORS answer). The pure helpers stay beside `server.mjs` (`bench.mjs`,
+`notes.mjs`, `nets.mjs`, `scenes.mjs`, ...), since laptop tools import them. The scenes, the uploads, video, the
+watch and the app's files are still in `server.mjs` (the next steps of the modularity review, plan row MR, row 14).
+
 ## Where the rest is
 
 This file is for running a relay. The rest of what used to be here, word for word, is in `relay/docs/`:
@@ -344,7 +361,7 @@ Other files and code comments say `relay/README.md, "<section>"`: this is where 
 
 | Section | File |
 | --- | --- |
-| Running it; The shared password (`COLLAB_TOKEN`); Rooms on this network; The headset bench (`--bench`) | this file |
+| Running it; The shared password (`COLLAB_TOKEN`); Rooms on this network; The headset bench (`--bench`); The relay's files | this file |
 | A session on one Wi-Fi, step by step | `relay/docs/operations.md` |
 | Public hosting on Coolify; The test place on Coolify | `relay/docs/operations.md` |
 | Your own scenes (the studio); Uploading (the upload page); Converting a video; Prefabs kept as files | `relay/docs/operations.md` |

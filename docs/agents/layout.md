@@ -190,7 +190,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `bench/plans/drift.json` (one pretend person for 8 minutes, the tick read each minute: a room's cost over time).
   L4, 8 December 2026 (SPEC 37): `bench/plans/together.json` (two to four headsets in one bench room, by hand only: `run
   together --hs a,b`) and `tools/bench/cmd/group.mjs` (the plan cut into one job a headset, the group's report); the
-  groups themselves live in `relay/server.mjs` (`benchGroups`) and `relay/bench.mjs` (`parseGroup`, `parseArrive`).
+  groups themselves live in `relay/api/bench.mjs` (`benchGroups`) and `relay/bench.mjs` (`parseGroup`, `parseArrive`).
 - `extras/takes/takes.js` (at the root until the developer tools as folders, plan row MR, row 10, step 4; a developer tool
   since, with its `extra.json` and `README.md`) - takes (`HOST.takes`, v304): your head, hands and voice recorded in a headset while a story plays, kept in
   the story's copy on the relay (`recordings/takes.json`, `recordings/take-<n>.json`, `sounds/take-<n>.mp3`) and played
@@ -294,7 +294,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   no names: the user agent, what came back, the frame times) is kept in `localStorage` (`roomTestReport`), copied,
   downloaded or sent to a relay that keeps logs (`POST /api/log`, with the app's kept password for that origin). Its
   test is `tools/room-test.mjs`. Untested on a real Quest: that is what it is for.
-- `relay/` - the shared rooms' server (`server.mjs`, Node, no packages; it can serve
+- `relay/` - the shared rooms' server (`server.mjs`: the options, the rooms and the wiring; Node, no packages; it can serve
   the app too, and `--lan` makes it an HTTPS server for the headsets on one
   Wi-Fi that keeps their alignment logs in `relay/logs/`), its test (`test.mjs`)
   and Dockerfile; see its `README.md`. It is also an introduction server for peer
@@ -314,7 +314,13 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   content, the folder's and R2's store; `relay/README.md`, "Shared networks"). With `--bench` (v232) the headset bench:
   `bench.mjs` (its jobs and their checks), `overlay.mjs` (v250, `--bench-overlay`), `crowd.mjs` (v296, a bench room's
   pretend crowd), and `load.mjs` (v296, the relay under 10 to 80 real sockets, a tool for the cloud; `tools/bench/SPEC.md`
-  33.8).
+  33.8). The endpoints by family (the modularity review, plan row MR, row 14; `relay/README.md`, "The relay's files"):
+  `http.mjs` (the answers they share: `json`, `answerEarly`, `smallBody`, `binBody`, `sendBytes`, the CORS answer) and
+  `api/` - `rooms.mjs` (health, ping, near, the rooms' list, a new room, one room, its reload order), `logs.mjs` (the
+  headsets' logs, `POST /api/log`), `notes.mjs` (the notebook and the run logs), `nets.mjs` (shared networks) and
+  `bench.mjs` (the bench's endpoints and the overlay's), each one factory `make<Family>Api(ctx)` that `server.mjs` calls
+  once; never served, not part of the app. The helpers beside them (`bench.mjs`, `notes.mjs`, `nets.mjs`, `scenes.mjs`)
+  stay pure: laptop tools import them.
 - `tools/trackers/` - the Vive trackers (v126; "Vive trackers" below): `SPEC.md` (the plan and the contracts between the
   lanes), `bridge.py` (SteamVR's poses to the relay on the same PC: Python 3 and pyopenvr, named in its PEP 723 block, so
   `uv run tools/trackers/bridge.py` fetches both, at the versions in `bridge.py.lock`; `--fake` without SteamVR),

@@ -764,7 +764,7 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   copy, `releases.md`), and Chromium's local
   network checks are off (a routed page has no address space, and its socket to the relay was blocked). What it cannot
   prove: two real devices, a physical shared space (each page lines up by its own pretend hand in memory), Wi-Fi, a worn
-  headset. After touching `bench.js`'s group steps, `relay/server.mjs`'s groups or `tools/bench/cmd/group.mjs`.
+  headset. After touching `bench.js`'s group steps, `relay/api/bench.mjs`'s groups or `tools/bench/cmd/group.mjs`.
 - `bench/plans/presenter.json` (12 December 2026, `tools/bench/SPEC.md` 43: presenter mode (PR) and stories switched off at
   the circles (AC) on two to four real bench headsets, by hand only: `node tools/bench/bench.mjs run presenter --hs q3x,q2s`)
   has no round here yet: `run presenter --hs <id>,<id> --dry` checks it as the relay would; it ran headless on two and,
