@@ -6279,4 +6279,6 @@ mark, the check by eye, a question: `H.own`, read only while no card is drawn) i
 press is made (`H.unEmpty`); only a trigger at nothing is swallowed, as 48.2 says. A wearer of an emptied headset was hit
 the same way by a first press on an open menu's button; that press now counts too. `node tools/bench/test.mjs --only
 together` begins with both pages emptied (3 s, then never again) and asserts the hand's two spots on both, red on v383's
-`home.js` with the same words.
+`home.js` with the same words; `--only idle-empty` asserts that a trigger whose ray the shell answers (stubbed as the menu
+would) on the emptied page is pressed once, the cards back after it. A press still pending when its hand loses its ray is
+made at the trigger's release (or dropped when the hand disconnects), and the cards come back on the frame after.

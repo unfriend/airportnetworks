@@ -2707,6 +2707,22 @@ async function idleEmptyRound() {
   const back = await P.p.evaluate(async () => { const g = HOST.renderer.xr.getController(0), was = HOST.home.state(); g.dispatchEvent({ type: 'selectstart' }); g.dispatchEvent({ type: 'selectend' });
     await new Promise(r => setTimeout(r, 300)); const s = HOST.home.state(); return { was: [was.empty, was.shown], now: [s.empty, s.shown], key: HOST.curKey || '' }; });
   ok(back.was[0] === true && back.was[1] === false && back.now[0] === false && back.now[1] === true && !back.key, 'a wearer\'s trigger brings the Stories screen back, no story started (' + JSON.stringify(back) + ')');
+  // (SPEC 48.10: a trigger at the shell's own thing on the emptied page, a menu button or a calibration's mark, is pressed the
+  // first time, the cards back after it. The shell's ray answers here as the menu would; emptied again by hand, put back after)
+  const own = await P.p.evaluate(async () => {
+    const c = HOST.collab, ray = c.ray, press = c.press, got = [], g = HOST.renderer.xr.getController(0), wait = ms => new Promise(r => setTimeout(r, ms));
+    const real = (HOST.session && HOST.session.inputSources && HOST.session.inputSources[0]) || null;
+    let rays = 0; c.ray = (i, o, d) => { if (i === 0) rays++; return i === 0 ? { point: o.clone().addScaledVector(d, 0.8), dist: 0.8 } : null; }; c.press = i => { got.push(i); };
+    try {
+      g.dispatchEvent({ type: 'connected', data: real || { targetRayMode: 'tracked-pointer', handedness: 'left' } }); Object.defineProperty(g, 'visible', { configurable: true, get: () => true, set: () => {} });   // (a hand with a ray, as the bench's pretend hand: three.js's own frame would hide it)
+      HOST.home.empty(true); await wait(300);
+      const was = HOST.home.state(); g.dispatchEvent({ type: 'selectstart' }); await wait(200);
+      const mid = HOST.home.state(), vis = g.visible; g.dispatchEvent({ type: 'selectend' }); await wait(300);
+      const s = HOST.home.state(); return { was: [was.empty, was.shown], mid: mid.empty, now: [s.empty, s.shown], got, key: HOST.curKey || '', src: mid.src[0], vis, rays, frames: [was.frames, mid.frames] };
+    } finally { c.ray = ray; c.press = press; delete g.visible; g.visible = !!real; if (!real) g.dispatchEvent({ type: 'disconnected' }); }
+  });
+  ok(own.was[0] === true && own.was[1] === false && own.got.length === 1 && own.got[0] === 0 && own.now[0] === false && own.now[1] === true && !own.key,
+    'a trigger at the shell\'s own thing on the emptied page is pressed the first time, the Stories screen back after it (' + JSON.stringify(own) + ')');
   // (the owner's choice of 18 December 2026: only what a job left open is closed; a story a wearer opened stays until the next job)
   const KEPT = 'a story opened by hand stays until the next job';
   // (i) the cards the trigger brought back stay after the time is up, and the page no longer says it is emptied
