@@ -233,6 +233,7 @@ const FLAGS = [
   ['--preview', 'only the desktop preview camera: previewRound, in a room of its own (main)'],
   ['--standby', 'only the pretend headset\'s standby with the shared space in use: standbyRound, in a room of its own (main)'],
   ['--ships', 'only the spaceships in a shared room: shipsRound, in a room of its own (main)'],
+  ['--extralog', 'only the extras\' log line (extra hook failed): extraLogRound, two pages in a room of their own (main)'],
   ['--walk', 'only moving with the sticks for a VR headset elsewhere in a room: walkRound, in a room of its own (main)'],
   ['--calib', 'only the owner\'s calibration steps alone in a fresh room in AR: calibRound, rooms of their own (not in the main run)'],
   ['--places', 'only places, a calibration kept per room: placesRound, rooms of their own (main)'],
@@ -11295,6 +11296,86 @@ async function talkRound() {
   }
 }
 
+// The extras' log line (the small faults, plan row MR, row 6; docs/agents/shell.md and shared-rooms.md, "extra hook
+// failed"): a throw in an extra's own hook (caught by HOST.extras, index.html) or in the room's call into the extras
+// (presIn, fxIn: caught in shared.js) goes into the room's log, window.__collabLog, as extra hook failed with hook, key and
+// e, once for each key and hook, at most 64. Two plain pages in a room of their own, the spaceship extra loaded in each as
+// a session's start would: a round of its own, not cases of shipsRound, which needs pretend headsets and minutes; this needs
+// only the room's messages (B's presence every 2 s, B's effects sent through the shell's link, HOST.shellLink.xsend).
+// (a) A's ships hooks presIn, then fxIn, made to throw on every call: one line each, A's frames go on, no page error;
+// (b) A's room call into the extras (HOST.extras.fxIn) made to throw for one effect key, sent three times: one line;
+// (c) B undisturbed: still in the room, still hears A (a station A adds), no such line in its log;
+// (d) the cap: 70 more effect keys through that call: 64 lines from it in all, though every one arrived. (The index's own
+// cap of 64 is not shown: it needs 64 extras registered.)
+const EXTRALOG_ONLY = OPT.extralog;
+async function extraLogRound() {
+  if (!await shipsHere()) { console.log('  extraLogRound: passed over: no spaceship extra in this copy (extras/ships/ is not listed in extras/index.json)'); return; }
+  const perr = [], ctxs = [];
+  const op = async (n, hash) => { const p = await open(hash, { width: 320, height: 200 }); ctxs.push(p.context()); p.on('pageerror', e => perr.push(n + ': ' + (e.stack || e.message))); return p; };
+  const lines = p => p.evaluate(() => window.__collabLog.filter(e => e.ev === 'extra hook failed').map(e => ({ hook: e.hook, key: e.key, e: e.e })));
+  const J = v => JSON.stringify(v);
+  try {
+    const A = await op('A', '#airports');
+    await A.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
+    await until(A, () => HOST.collab.status === 'open', null, 10000);
+    const rc = await A.evaluate(() => HOST.collab.code);
+    const B = await op('B', '#airports&s=' + rc);
+    await until(B, c => HOST.collab.code === c && HOST.collab.status === 'open', rc, 20000);
+    await until(A, () => HOST.collab.members.length === 2, null, 10000);
+    const loaded = [];
+    for (const p of [A, B]) loaded.push(await p.evaluate(async () => { await HOST.extras.load('ships'); return !!HOST.extras.get('ships'); }));
+    // (A's own frames counted from here; its hooks' and the room call's throws counted by the wrappers)
+    await A.evaluate(() => {
+      window.__thrown = { presIn: 0, fxIn: 0, room: 0, seen: 0 }; window.__raf = 0;
+      const f = () => { window.__raf++; requestAnimationFrame(f); }; requestAnimationFrame(f);
+      const api = HOST.extras.get('ships');
+      api.presIn = () => { window.__thrown.presIn++; throw new Error('test: the extra\'s own presIn'); };
+    });
+    // ---- (a) the extra's own presIn, heard with B's presence every 2 s
+    const many = await until(A, () => window.__thrown.presIn >= 3, null, 15000);
+    const la = await lines(A);
+    const ownP = la.filter(l => l.hook === 'presIn' && l.key === 'ships' && /test: the extra's own presIn/.test(l.e));
+    check('extras log (a): an extra\'s own hook (the ships\' presIn) throwing on every presence heard puts one line extra hook failed (hook presIn, key ships) into the room\'s log',
+      loaded.every(Boolean) && many && ownP.length === 1 && la.length === 1, J({ loaded, thrown: await A.evaluate(() => window.__thrown), la }));
+    // a second hook of the same extra: fxIn, on B's effects for ships (x.ships through the shell's link)
+    await A.evaluate(() => { HOST.extras.get('ships').fxIn = () => { window.__thrown.fxIn++; throw new Error('test: the extra\'s own fxIn'); }; });
+    const raf0 = await A.evaluate(() => window.__raf);
+    for (let k = 0; k < 3; k++) { await B.evaluate(k => HOST.shellLink.xsend('ships', { test: k }), k); await sleep(150); }
+    const fx3 = await until(A, () => window.__thrown.fxIn >= 3, null, 10000);
+    await sleep(1000);
+    const lb = await lines(A), raf1 = await A.evaluate(() => window.__raf);
+    const ownF = lb.filter(l => l.hook === 'fxIn' && l.key === 'ships' && /test: the extra's own fxIn/.test(l.e));
+    check(`extras log (a): a second hook of the same extra (its fxIn, three effects from B) gives a second line, once; A's frames go on (${raf1 - raf0} frames meanwhile) and no page error`,
+      fx3 && ownF.length === 1 && lb.length === 2 && raf1 - raf0 >= 10 && !perr.length, J({ thrown: await A.evaluate(() => window.__thrown), lb, frames: raf1 - raf0, perr }));
+    // ---- (b) the room's own call into the extras (HOST.extras.fxIn, shared.js's onFx) throwing, for keys t-...
+    await A.evaluate(() => {
+      const f = HOST.extras.fxIn;
+      HOST.extras.fxIn = function (key) { if (/^t-/.test(key)) { window.__thrown.room++; throw new Error('test: the room\'s call'); } return f.apply(this, arguments); };
+    });
+    for (let k = 0; k < 3; k++) { await B.evaluate(() => HOST.shellLink.xsend('t-one', { test: 1 })); await sleep(150); }
+    const r3 = await until(A, () => window.__thrown.room >= 3, null, 10000);
+    const lc = await lines(A), room1 = lc.filter(l => l.hook === 'fxIn' && l.key === 't-one' && /test: the room's call/.test(l.e));
+    check('extras log (b): the room\'s own call into the extras (fxIn) throwing on each of three effects puts one line extra hook failed (hook fxIn, key t-one), and no page error',
+      r3 && room1.length === 1 && lc.length === 3 && !perr.length, J({ thrown: await A.evaluate(() => window.__thrown), lc, perr }));
+    // ---- (c) B undisturbed: in the room, hearing A, no such line
+    const sid = await A.evaluate(() => HOST.collab.add('flock', { x: 3, z: -2, yaw: 0 }));
+    const hears = await until(B, id => !!HOST.collab.station(id), sid, 10000);
+    const bs = await B.evaluate(() => ({ code: HOST.collab.code, status: HOST.collab.status, members: HOST.collab.members.length }));
+    const lB = await lines(B);
+    check('extras log (c): the other page of the room is not disturbed: still in it, hears A (a station A adds reaches it), no extra hook failed line in its log',
+      hears && bs.code === rc && bs.status === 'open' && bs.members === 2 && !lB.length, J({ hears, bs, lB }));
+    // ---- (d) the cap: 70 more keys through the same guarded call (64 lines from it in all, the first one t-one's)
+    for (let k = 0; k < 70; k++) { await B.evaluate(k => HOST.shellLink.xsend('t-' + k, { test: k }), k); if (k % 10 === 9) await sleep(100); }
+    const all = await until(A, () => window.__thrown.room >= 73, null, 15000);
+    await sleep(500);
+    const ld = await lines(A), fromRoom = ld.filter(l => /test: the room's call/.test(l.e));
+    check(`extras log (d): 70 more effect keys through the room's guarded call, every one arrived (${await A.evaluate(() => window.__thrown.room)} throws): ${fromRoom.length} lines from it in all, at most 64; the extra's own two lines kept`,
+      all && fromRoom.length === 64 && ld.length === 66 && !perr.length, J({ thrown: await A.evaluate(() => window.__thrown), n: ld.length, last: ld.slice(-2), perr }));
+  } finally {
+    for (const c of ctxs) await c.close().catch(() => {});
+  }
+}
+
 // ---- rooms across updates (v136; reloadRound, --reload): a relay that serves a copy of the app restarted serving
 // another, as a deploy on Coolify, and Update the room. Three copies made in a temporary folder by tools/release.mjs (as
 // tools/live.mjs does): old (this code, its FORMAT F), new (this code, F + 1) and v135 (the release before, git 7c32b37,
@@ -11320,7 +11401,10 @@ async function talkRound() {
 // (7) (v330) a page of the new version refused by the old room right after each welcome keeps its own copy of the room
 //     (the welcome's mirror called off) and, the old page gone and the relay restarted, brings the room back from that copy,
 //     not the refused room's keys; a camera (the preview camera) alone in a lost room never brings it back: it waits until a
-//     page with a copy has, then is in it again
+//     page with a copy has, then is in it again;
+// (8) to (10) (the small faults, plan row MR, row 6) the wait for a busy studio, on a relay of their own with --scenes: a
+//     studio page really busy (an upload whose sending the test holds back) obeys the order only once the upload is let
+//     through (8), or 30 s on if it never is (9); a story page and a studio page not busy go at once after their wait (10)
 const RELOAD_ONLY = OPT.reload;
 async function reloadRound() {
   const fmtN = v => +((/^networks-(\d+)$/.exec(v || '') || [])[1] || 0), J = v => JSON.stringify(v);
@@ -11835,6 +11919,7 @@ try {
   if (NARR_ONLY) { await round('narrationRound', () => narrationRound()); break main; }
   if (WALK_ONLY) { await round('walkRound', () => walkRound()); break main; }
   if (SHIPS_ONLY) { await round('shipsRound', () => shipsRound()); break main; }
+  if (EXTRALOG_ONLY) { await round('extraLogRound', () => extraLogRound()); break main; }
   if (CAMERA_ONLY) { if (shots) fs.mkdirSync(shots, { recursive: true }); await round('cameraRound', () => cameraRound(shots)); break main; }
   if (PREVIEW_ONLY) { if (shots) fs.mkdirSync(shots, { recursive: true }); await round('previewRound', () => previewRound(shots)); break main; }
   if (TRACKERS_ONLY) { if (shots) fs.mkdirSync(shots, { recursive: true }); await round('trackersRound', () => trackersRound(shots)); break main; }
@@ -14303,6 +14388,8 @@ try {
   await round('walkRound', () => walkRound());
   // ------------------------------------------- the spaceships in a shared room (a room of its own) --
   await round('shipsRound', () => shipsRound());
+  // ------------------------- the extras' log line, extra hook failed (two pages in a room of their own) --
+  await round('extraLogRound', () => extraLogRound());
   // --------------------------------- others' moves drawn smoothly (a room of its own) --
   await round('smoothRound', () => smoothRound());
   await round('handsRound', () => handsRound());
@@ -14358,8 +14445,8 @@ try {
   await round('outputRound', () => outputRound(shots));
 
   }   // (main)
-  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !STORYV_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
-  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !STORYV_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
+  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !STORYV_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !EXTRALOG_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
+  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !HANDS_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !PRES_ONLY && !ARCOFF_ONLY && !RESET_ONLY && !HUSH_ONLY && !STORYV_ONLY && !RECALL_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !STAFF_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !EXTRALOG_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
 } catch (e) {
   // (only the relay's start, outside every round, ends up here)
   console.log('FAIL ' + (e.stack || e.message));
