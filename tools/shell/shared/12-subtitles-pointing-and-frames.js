@@ -483,7 +483,7 @@
     FTL.at = t;
     let F = null;
     try { F = HOST.xr.frameTimes ? HOST.xr.frameTimes() : null; } catch (e) { /* an older shell */ }
-    if (F) log('frame times', F);
+    if (F) { const { n, ...o } = F; log('frame times', Object.assign(o, { frames: n })); }   // (frames: its own count, never the line's n)
   }
   // The tick's profile (v252; HOST.collab.prf): while on, the whole tick timed each frame (tot) and, with its steps, also
   // performance.now() at each step's end, the time since the last mark summed under the step's name (tpm: a step that

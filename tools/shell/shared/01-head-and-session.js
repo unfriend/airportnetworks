@@ -230,10 +230,18 @@
   // bench job or rejoins after that job's reload; keep, the one whose copy room keep writes now (the only copy a bench room
   // ever leaves here). Its lines in this log say bench: 1, so the owner's automatic log never takes them for a worn headset's
   const BN = { code: '', keep: '', swept: new Set() };   // (swept: the bench rooms the boot's sweep forgot, this page only)
+  // An entry's own fields (t, n, ev) are never a caller's: a field of data with one of those names is kept as _t, _n or _ev
+  // (v383: the update order's lines passed the order's id as n, so their n was no number, never above the upload's mark,
+  // and they never reached the relay's copy; a count passed as n went back in the numbering the same way). Callers give
+  // such a value a name of its own (order, count, frames ...); the rename here is only the net, so nothing is lost.
+  const LOG_OWN = new Set(['t', 'n', 'ev']);
   function log(ev, data) {
     data = data ? secretless(data) : data;   // (never a relay's password: this log goes to the relay with a headset's)
     const bn = !!BN.code && (C.code === BN.code || (!!data && data.code === BN.code));
-    LOG.push(Object.assign({ t: Math.round(performance.now()), n: ++LOG.n, ev }, data || {}, bn ? { bench: 1 } : null));
+    const e = { t: Math.round(performance.now()), n: ++LOG.n, ev };   // (n: the line's number, only rising)
+    if (data) for (const k of Object.keys(data)) e[LOG_OWN.has(k) ? '_' + k : k] = data[k];
+    if (bn) e.bench = 1;
+    LOG.push(e);
     if (LOG.length > 1000) LOG.splice(0, LOG.length - 1000);
     if (DEBUG) console.log('[shared]', ev, data || '');
   }

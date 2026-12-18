@@ -201,7 +201,7 @@
     next = [...new Set(next)].sort();
     if (J(next) === J(cur.slice().sort())) return true;   // (nothing changes)
     publish([['storiesoff', { off: next, by: C.id, at: Math.round(now()) }]]);
-    log('stories off', { off: next.join(' '), n: next.length, was: cur.length });
+    log('stories off', { off: next.join(' '), count: next.length, was: cur.length });
     changed();
     return true;
   }
@@ -223,7 +223,7 @@
     if (sig === SOFF.sig) return;
     const was = SOFF.set;
     SOFF.sig = sig; SOFF.set = off.length ? new Set(off) : null;
-    log('stories off: here', { off: off.join(' '), n: off.length, was: was ? was.size : 0, by: v ? v.by : '' });
+    log('stories off: here', { off: off.join(' '), count: off.length, was: was ? was.size : 0, by: v ? v.by : '' });
     const own = C.iconRev === HOST.listRev;   // (the stations' icons need nothing new: no other change of the list is taken for this one)
     HOST.listRev++;
     if (own) C.iconRev = HOST.listRev;
@@ -326,7 +326,7 @@
     let n = 0;
     for (const [what, , fn] of SETTINGS_DEFAULTS) try { fn(); n++; } catch (e) { log('settings defaults: a slip', { what: what.slice(0, 40), err: String(e && e.message || e).slice(0, 120) }); }
     DEF.last = { why, at: Date.now(), n, code: C.code };
-    log('settings defaults', { why, n });
+    log('settings defaults', { why, count: n });
     if (HOST.session && !CAM.on) notice(DEF_T, DEF_X[why] || DEF_X.reset, 6000); else toastSay(DEF_X[why] || DEF_X.reset, 6000, DEF_T);
     if (OV.panel) OV.panel.sig = '';
     changed();

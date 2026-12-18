@@ -230,10 +230,18 @@
   // bench job or rejoins after that job's reload; keep, the one whose copy room keep writes now (the only copy a bench room
   // ever leaves here). Its lines in this log say bench: 1, so the owner's automatic log never takes them for a worn headset's
   const BN = { code: '', keep: '', swept: new Set() };   // (swept: the bench rooms the boot's sweep forgot, this page only)
+  // An entry's own fields (t, n, ev) are never a caller's: a field of data with one of those names is kept as _t, _n or _ev
+  // (v383: the update order's lines passed the order's id as n, so their n was no number, never above the upload's mark,
+  // and they never reached the relay's copy; a count passed as n went back in the numbering the same way). Callers give
+  // such a value a name of its own (order, count, frames ...); the rename here is only the net, so nothing is lost.
+  const LOG_OWN = new Set(['t', 'n', 'ev']);
   function log(ev, data) {
     data = data ? secretless(data) : data;   // (never a relay's password: this log goes to the relay with a headset's)
     const bn = !!BN.code && (C.code === BN.code || (!!data && data.code === BN.code));
-    LOG.push(Object.assign({ t: Math.round(performance.now()), n: ++LOG.n, ev }, data || {}, bn ? { bench: 1 } : null));
+    const e = { t: Math.round(performance.now()), n: ++LOG.n, ev };   // (n: the line's number, only rising)
+    if (data) for (const k of Object.keys(data)) e[LOG_OWN.has(k) ? '_' + k : k] = data[k];
+    if (bn) e.bench = 1;
+    LOG.push(e);
     if (LOG.length > 1000) LOG.splice(0, LOG.length - 1000);
     if (DEBUG) console.log('[shared]', ev, data || '');
   }
@@ -1002,7 +1010,7 @@
       // turn, which the studio's wait for an upload stays within, falls back to what follows)
       const P = RL.pend, left = P ? P.until + 40000 - performance.now() : 0;
       if (left > 0) {
-        log('room newer: reloading in turn', { n: P.n, in: Math.max(0, Math.round(P.until - performance.now())) });
+        log('room newer: reloading in turn', { order: P.n, in: Math.max(0, Math.round(P.until - performance.now())) });
         C.note = `Room ${code} has moved to a newer version of the app (${rv}): this device reloads in its turn.`;
         clearTimeout(C.newerTimer);
         C.newerTimer = setTimeout(() => { if (C.status === 'newer' && C.code === code && RL.pend === P) { log('room newer: no reload in turn'); RL.pend = null; versionRefused(); } }, left);
@@ -1125,7 +1133,7 @@
     const n = new Set(C.members.map(m => m.id)), gone = [], t = performance.now();
     for (const [id, at] of C.presOff) if (t - at > PRES_OFF || n.has(id)) C.presOff.delete(id);
     for (const id of was ? was.map(m => m.id) : [...C.pres.keys()]) if (id !== C.id && !n.has(id)) { C.presOff.set(id, t); if (C.pres.delete(id)) gone.push(id); }
-    if (gone.length) log('presence gone', { n: gone.length, why: was ? 'left' : 'welcome' });
+    if (gone.length) log('presence gone', { count: gone.length, why: was ? 'left' : 'welcome' });
   }
   // someone joined or left the room (not this page; at most three sounds at once): soft notes from where they stand in a
   // headset (a newcomer's place once its presence has come, a second later; one who left where they were last seen)
@@ -2000,7 +2008,7 @@
         fx('q.reload', order);
       }
     } else fx('q.reload', order);   // (peer to peer: the host's hub passes it to every member, from a guest or the host)
-    log('room reload asked', { n: order.n, to: order.to, via, members, revived, endpoint, why });
+    log('room reload asked', { order: order.n, to: order.to, via, members, revived, endpoint, why });
     done(true);
     reloadIn(order, C.id, Math.max(0, members - (inIt ? 1 : 0)));   // (this device last)
     return true;
@@ -2021,7 +2029,7 @@
     if (!v || typeof v !== 'object' || typeof v.n !== 'string' || !/^[\w-]{1,16}$/.test(v.n)) return false;
     if (rank === undefined && v.n === RL.mine) return false;   // (this device's own, as the relay sends it to everyone: obeyed in its turn)
     const why = reloadSkip(v);
-    if (why) { log('room reload skipped', { n: v.n, why }); return false; }
+    if (why) { log('room reload skipped', { order: v.n, why }); return false; }
     const S = seenGet(); S.seen.push(v.n); seenPut(S);
     // the order of reloading: by when each came into the room (the relay's since), then by id, the presser left out (last)
     const presser = (typeof v.from === 'string' && v.from) || (typeof v.by === 'string' && v.by) || by || '';
@@ -2029,7 +2037,7 @@
     if (rank === undefined) { rank = ms.findIndex(m => m.id === C.id); if (rank < 0) rank = ms.length; }
     const wait = Math.max(HOST.session ? 3000 : 0, Math.min(8000, 400 + rank * 500)), sec = Math.max(1, Math.round(wait / 1000));
     RL.pend = { n: v.n, until: performance.now() + wait };
-    log('room reload', { n: v.n, by: presser, rank, in: wait, session: !!HOST.session });
+    log('room reload', { order: v.n, by: presser, rank, in: wait, session: !!HOST.session });
     if (HOST.session) notice('Updating the room', `This headset reloads in ${sec} s. Then press Enter ${HOST.mode === 'immersive-ar' ? 'AR' : 'VR'} to continue.`, wait + 2000);
     else toastSay(`Updating the room: reloading in ${sec} s.`, wait + 3000);
     setTimeout(() => reloadGo(v, rank, wait), wait);
@@ -2042,7 +2050,7 @@
     const S = seenGet(); S.at = Date.now(); seenPut(S);
     const sh = v.shell && typeof v.shell === 'object' && typeof v.shell.id === 'string' ? { n: +v.shell.n || 0, id: v.shell.id } : null;
     sesPut('roomReload', J({ code: C.code, n: v.n, to: typeof v.to === 'string' ? v.to : '', shell: sh, live: C.live, zone: C.zone, from: (HOST.shell && HOST.shell.id) || '', at: Date.now(), tries: 0, rank, wait }));
-    log('room reload now', { n: v.n, live: C.live });
+    log('room reload now', { order: v.n, live: C.live });
     if (RL.test) { RL.pend = null; RL.test(v); return; }   // (tests: what would reload)
     if (HOST.live && HOST.live.reload) HOST.live.reload('room'); else location.reload();
   }
@@ -2061,13 +2069,13 @@
     if (!ok && (+o.tries || 0) < 2) {
       o.tries = (+o.tries || 0) + 1;
       sesPut('roomReload', J(o));
-      log('room reload again', { n: o.n, want: sh.id, got: me.id || '', tries: o.tries });
+      log('room reload again', { order: o.n, want: sh.id, got: me.id || '', tries: o.tries });
       const lp = sesGet('livePlace');   // (the boot goes on meanwhile and takes it: put back for the next load)
       setTimeout(() => { if (lp) sesPut('livePlace', lp); if (RL.test) RL.test(o, 'again'); else location.reload(); }, 600 * o.tries);
       return true;
     }
     o.checked = true; sesPut('roomReload', J(o));
-    log('room reload back', { n: o.n, from: o.from || '', to: (sh && sh.id) || '', ok, ms: Date.now() - (+o.at || 0) });
+    log('room reload back', { order: o.n, from: o.from || '', to: (sh && sh.id) || '', ok, ms: Date.now() - (+o.at || 0) });
     if (!ok) { RL.note = 'This device could not fetch the new version: reload it by hand.'; setTimeout(() => { if (HOST.live && HOST.live.note) HOST.live.note(RL.note); }, 0); }
     return false;
   }
@@ -3302,7 +3310,7 @@
     next = [...new Set(next)].sort();
     if (J(next) === J(cur.slice().sort())) return true;   // (nothing changes)
     publish([['storiesoff', { off: next, by: C.id, at: Math.round(now()) }]]);
-    log('stories off', { off: next.join(' '), n: next.length, was: cur.length });
+    log('stories off', { off: next.join(' '), count: next.length, was: cur.length });
     changed();
     return true;
   }
@@ -3324,7 +3332,7 @@
     if (sig === SOFF.sig) return;
     const was = SOFF.set;
     SOFF.sig = sig; SOFF.set = off.length ? new Set(off) : null;
-    log('stories off: here', { off: off.join(' '), n: off.length, was: was ? was.size : 0, by: v ? v.by : '' });
+    log('stories off: here', { off: off.join(' '), count: off.length, was: was ? was.size : 0, by: v ? v.by : '' });
     const own = C.iconRev === HOST.listRev;   // (the stations' icons need nothing new: no other change of the list is taken for this one)
     HOST.listRev++;
     if (own) C.iconRev = HOST.listRev;
@@ -3427,7 +3435,7 @@
     let n = 0;
     for (const [what, , fn] of SETTINGS_DEFAULTS) try { fn(); n++; } catch (e) { log('settings defaults: a slip', { what: what.slice(0, 40), err: String(e && e.message || e).slice(0, 120) }); }
     DEF.last = { why, at: Date.now(), n, code: C.code };
-    log('settings defaults', { why, n });
+    log('settings defaults', { why, count: n });
     if (HOST.session && !CAM.on) notice(DEF_T, DEF_X[why] || DEF_X.reset, 6000); else toastSay(DEF_X[why] || DEF_X.reset, 6000, DEF_T);
     if (OV.panel) OV.panel.sig = '';
     changed();
@@ -4198,7 +4206,7 @@
       } catch (e) { /* none: no relay, or it did not answer */ }
       const was = SCN.list.join('/');
       SCN.list = list; SCN.at = performance.now(); SCN.busy = null;
-      if (list.join('/') !== was) { log('scenes', { n: list.length }); changed(); }
+      if (list.join('/') !== was) { log('scenes', { count: list.length }); changed(); }
       return list;
     })();
     return SCN.busy;
@@ -10374,7 +10382,7 @@
     FTL.at = t;
     let F = null;
     try { F = HOST.xr.frameTimes ? HOST.xr.frameTimes() : null; } catch (e) { /* an older shell */ }
-    if (F) log('frame times', F);
+    if (F) { const { n, ...o } = F; log('frame times', Object.assign(o, { frames: n })); }   // (frames: its own count, never the line's n)
   }
   // The tick's profile (v252; HOST.collab.prf): while on, the whole tick timed each frame (tot) and, with its steps, also
   // performance.now() at each step's end, the time since the last mark summed under the step's name (tpm: a step that
@@ -11788,7 +11796,7 @@
     if (P === R.saved) return;
     placeLeave();
     R.saved = P;
-    if (P) log('place', { code: P.code || '', pair: P.pair || '', n: nOf(P), kept: placeKept(P) });
+    if (P) log('place', { code: P.code || '', pair: P.pair || '', spots: nOf(P), kept: placeKept(P) });
   }
   function placeLeave() {
     letGo();   // (the anchors of the place before: each room has its own)
@@ -11939,7 +11947,7 @@
     SV.busy = true;
     // (the log's two lines only when what they say changes: a survey runs every 10 s to 2 min)
     const look = cand.length + '|' + C.code + '|' + lined;
-    if (SV.logLook !== look) { SV.logLook = look; log('places looked for', { n: cand.length, room: C.code, lined }); }
+    if (SV.logLook !== look) { SV.logLook = look; log('places looked for', { count: cand.length, room: C.code, lined }); }
     const findIn = u => new Promise((res, rej) => {
       let done = false;
       const to = setTimeout(() => { done = true; rej(new Error('timed out')); }, SV.wait);
@@ -12370,7 +12378,7 @@
         }
         releaseAnchors();
         R.anchors = rs.map(r => r.anchor); R.anchorIds = rs.map(r => r.uuid || ''); R.anchorsOK = false; R.recAt = 0;
-        log('anchors made', { saved: rs.every(r => r.uuid), err: rs.map(r => r.err || '').filter(Boolean), n: rs.length, place: w.code || '' });
+        log('anchors made', { saved: rs.every(r => r.uuid), err: rs.map(r => r.err || '').filter(Boolean), count: rs.length, place: w.code || '' });
         if (rs.some(r => !r.uuid && /maximum/i.test(r.err || ''))) handlesAgain(s, g); else R.full = false;
       });
     }
@@ -12555,7 +12563,7 @@
     if (!freshArmed()) { FR.until = performance.now() + 3000; setTimeout(changed, 3050); changed(); return; }
     FR.until = 0;
     const n = Math.max(roomGen(), SG) + 1;
-    log('fresh space asked', { n });
+    log('fresh space asked', { gen: n });
     publish([['sg', { n, by: C.id, at: Math.round(now()) }]]);
   }
   function spaceMove() {
@@ -12663,7 +12671,7 @@
     log('floor spots', { a: R.saved.a[1], b: R.saved.b[1], dh: r3(dh), scan: sf === null ? null : [r3(a.y - sf), r3(p.y - sf)], tip: FLOOR_TIP, area: k });
     claimFloor(R.saved.a, R.saved.b, sm);
     if (!k && !P.rt && sm !== false && rmT(val('rm'))) P.rt = rmT(val('rm'));   // (not written: the room's spots, as its writer has them)
-    if (sm !== null) log('spots same', { same: sm, t: P.rt || 0 });
+    if (sm !== null) log('spots same', { same: sm, rt: P.rt || 0 });
     R.mk = mkOf(R.saved.a, R.saved.b, R.saved); R.cmp = null; R.pubAt = 0; R.recAt = 0;
     setFrame(fitFrame(R.saved.a, R.saved.b, R.saved), 'marks', 'Room calibrated', `The orange crosses should sit on the two spots${k ? ' (' + Ar.name + ', ' + LA + ' and ' + LB + ')' : ''}, and the room's floor on the floor. Everyone who calibrates on the same spots sees the stations in the same places.` + (guideOn() ? ` Now check it: Check at ${LA}, in the menu.` : ''));
     R.wantAnchors = bn ? null : true;   // made in the next frame, at the marks as they are then (none in a bench room)
@@ -12862,7 +12870,7 @@
     if (self) { selfCheck(p, self, pk); return; }
     CK.mine = { p: [r3(p.x), r3(p.y), r3(p.z)], at: Math.round(now()), t: performance.now(), n: ++CK.n, with: new Set() };
     fx('q.check', { p: CK.mine.p, at: CK.mine.at, n: CK.mine.n });
-    log('check taken', { p: CK.mine.p, n: CK.n, at: CK.mine.at });
+    log('check taken', { p: CK.mine.p, check: CK.n, at: CK.mine.at });
     if (!checkPair()) notice('Spot taken', `Waiting for someone else to press Check here, within ${Math.round(CK.win / 1000)} s.`, 4000);
     changed();
   }
@@ -12944,7 +12952,7 @@
     if (n > AREA.max) { notice('No room for another area', `A room has at most ${AREA.max} areas.`, 9000); return false; }
     publish([[kArea(id), v]].concat(old ? [[kArea(old.id), { gone: true, by: C.id, at }]] : []));
     // (the area's floor as the room has it, at its crosses: how far the room's frame drifted over the walk there, or a step)
-    log('area added', { id, n, name: D.name, a: D.a, b: D.b, d: r3(D.d), floor: [r3(D.a[1] - FLOOR_TIP), r3(D.b[1] - FLOOR_TIP)], replaced: old ? old.id : '', src: R.src });
+    log('area added', { id, area: n, name: D.name, a: D.a, b: D.b, d: r3(D.d), floor: [r3(D.a[1] - FLOOR_TIP), r3(D.b[1] - FLOOR_TIP)], replaced: old ? old.id : '', src: R.src });
     const L = areaLetters(n);
     notice(D.name + ' added', `Its crosses are ${L[0]} and ${L[1]}: any headset can line up from them now (Room setup, Line up), and check them (Areas).`, 8000);
     R.showUntil = performance.now() + 30000;   // (the room's crosses shown for a while, the new ones among them: areaMarks)
@@ -15327,7 +15335,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     if (!C.code || !devOn()) return 0;
     const ids = uncheckedIds();
     SAP.queue = ids.slice(); SAP.nextAt = 0;
-    log('ask the unchecked', { n: ids.length });
+    log('ask the unchecked', { count: ids.length });
     askPump(performance.now());
     return ids.length;
   }
@@ -16730,7 +16738,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     boot(hp) {
       // (R1, tools/bench/SPEC.md 32.3: first of all, with or without bench.js, bench mode or developer mode, every bench room's
       // copy and marker go but the one whose rejoin after its job's reload is due; a worn headset never meets one)
-      { const g = benchSweep(); if (g.length) log('boot: bench rooms forgotten', { n: g.length }); }
+      { const g = benchSweep(); if (g.length) log('boot: bench rooms forgotten', { count: g.length }); }
       if (hp.has('debug')) DEBUG = true;
       if (reloadBack()) return;   // (back from Update the room with the old release: once more before anything joins)
       if (hp.has('camera')) { if (DEV === 'screen') PC.link = true; else CAM.link = true; }   // (camera mode's link: one big button, Start the camera; a computer's, the preview camera's)

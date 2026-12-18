@@ -576,7 +576,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       const P = { n: N.pins.length + 1, t: +rel().toFixed(3), hand: (src && src.hand ? 'hand-' : '') + ((src && src.handedness) || '') };
       if (h) { P.p = h.p.map(v => +v.toFixed(3)); if (h.room) P.room = h.room.map(v => +v.toFixed(3)); P.hit = h.hit; } else P.hit = { kind: 'none' };
       N.pins.push(P);
-      log('note pin', { n: P.n, kind: P.hit && P.hit.kind });
+      log('note pin', { note: P.n, kind: P.hit && P.hit.kind });
     } catch (x) { /* never in the way */ }
   }
   const elOf = x => {
