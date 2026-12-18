@@ -5,21 +5,21 @@
 - 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
 - 117: Which suite after which change (23.4 KB)
 - 188: The contract test (three.js stage 1) (2.8 KB)
-- 213: The two copies of three.js (TJ stage 1, v364) (5.0 KB)
-- 263: Cross-checks with pinned libraries (2.4 KB)
-- 283: Listing the tests and the docs' tools (6.3 KB)
-- 350: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 401: The smoke test (`tools/smoke.mjs`) (89.6 KB)
-  - 464: Smoke blocks (50.9 KB)
-  - 549: `--only <words>` and `--block <id>` (2.1 KB)
-  - 571: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 581: The headset bench: testing on the real Quest from the cloud (v232) (29.5 KB)
-- 850: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
-- 948: Other tools (54.1 KB)
-- 1021: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1033: Known red results on this machine (31.6 KB)
-- 1096: Traps for a test writer (12.1 KB)
-- 1209: Useful URL hashes and the console (4.8 KB)
+- 213: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 264: Cross-checks with pinned libraries (2.4 KB)
+- 284: Listing the tests and the docs' tools (6.3 KB)
+- 351: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 402: The smoke test (`tools/smoke.mjs`) (89.6 KB)
+  - 465: Smoke blocks (50.9 KB)
+  - 550: `--only <words>` and `--block <id>` (2.1 KB)
+  - 572: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 582: The headset bench: testing on the real Quest from the cloud (v232) (29.5 KB)
+- 851: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
+- 949: Other tools (54.1 KB)
+- 1022: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1034: Known red results on this machine (31.6 KB)
+- 1097: Traps for a test writer (12.1 KB)
+- 1210: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -257,7 +257,8 @@ Since the flip (step 10, v370) r187 is the default (`three.min.js`) and r128 the
   polled by time (`polling: 1000`, which needs no frame), up to 120 s. A stall also came after that first frame (18
   December 2026: Playwright's click waited 30 s for its stable check), so since then every wait in the block is polled by
   time (`polling: 250`) and its page presses are clicks dispatched on the card (`dispatchEvent`, no stable check): no frame
-  is waited on but that first one and the pretend headset's own. Why the browser goes without frames for that long is not
+  is waited on but that first one and the pretend headset's own. So the block's page presses no longer prove that a card
+  is visible and not covered by something else. Why the browser goes without frames for that long is not
   known: a step that waits on frames after a headset run-through waits the same way.
 
 ## Cross-checks with pinned libraries
