@@ -6069,8 +6069,9 @@ one of `hook`, `busy`, `order`, `case`, `extra`, `clean`. Nothing changed in the
 - C: `clean` on every headset (never fails), the room left, *left*, `room clean`.
 
 **47.2 What each check reads.** Every time comes from the headset's own room log (`window.__collabLog`, each line's `t`,
-`performance.now()` in ms); the lines are taken by time, since a line's data may carry its own `n` over the line's number
-(the order lines do: 47.5).
+`performance.now()` in ms); the lines are taken by time. An order's id is the line's `order` (v383); on an older shell,
+which a headset may run for a few minutes after a push while it fetches the probe fresh, its `n`, which there carried the
+id over the line's number (the probe's `orderOf`: 47.5).
 - `busy`: `HOST.cur.busy` wrapped (the studio's own answer or-ed in): busy from now until `sec` s after this headset's next
   *room reload* line, or for good with `sec` 0 (at most 90 s, the wrap's own end). It is pretend (`pretend: true` in the
   out, with `real`, the studio's own answer then): no real busy state can be started and thrown away with nothing
@@ -6131,10 +6132,12 @@ failed*, the actor's `order` never runs, no *room reload* line of any kind on ei
 came 7 to 23 ms after the order was made. Each check was seen red in a
 scratch copy whose `shared.js` did not wait for a busy studio and whose two guards were taken out: case 1 *-3000 ms after
 busy ended*, case 2 *2 ms after its wait began*, *22 lines* and *11 lines*. `tools/bench/test-tool.mjs` takes the plan as
-a group of two and of four (every shipped plan). Found on the way, not changed (the app is not this row's): the order
-lines (*room reload asked*, *room reload*, *room reload now*, *skipped*, *again*, *back*) put the order's id in their data
-as `n`, which overwrites the line's number in `shared.js`'s `log`; the log's upload to the relay (`upload`, `e.n > UP.n`)
-never sends such a line.
+a group of two and of four (every shipped plan). Found on the way: the order lines (*room reload asked*, *room reload*,
+*room reload now*, *skipped*, *again*, *back*) put the order's id in their data as `n`, which overwrote the line's number
+in `shared.js`'s `log`, so the log's upload to the relay (`upload`, `e.n > UP.n`) never sent such a line. Repaired in v383
+(the owner's choice of 18 December 2026): the id is the line's `order`, and `log()` keeps a caller's `t`, `n` or `ev` as
+`_t`, `_n` or `_ev`; `tools/collab.mjs --reload --cases 11` checks the order's lines reach the log a headset sends (red
+before the repair).
 
 ## 48. An idle bench headset left in an empty space (18 December 2026)
 
