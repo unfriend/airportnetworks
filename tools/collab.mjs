@@ -11873,7 +11873,7 @@ async function reloadRound() {
           const L2 = await lineSoon(S, 'room reload now', 10000), r2 = lineOf(L2, 'room reload now'), go = await ev(S, () => window.__rlGo);
           const dFree = r2 && tFree ? r2.t - tFree : null, dRel = r2 ? r2.t - tRel : null;
           check(`reload (8): a studio page REALLY busy (an upload, its sending held by the test) logs room reload at once (wait ${r0 && r0.in} ms) and still waits ${r0 ? r0.in + 4000 : '?'} ms later; let through, room reload now ${dRel} ms after the release, ${dFree} ms after busy() turned false (at most 2000 ms: one poll of 500 ms, and a page drawing in software is slow to its timers here), and it reloads (reloadTest)`,
-            ok && held.on && !!r0 && still && !early && !!r2 && !!go && go.n === r2.n && dFree !== null && dFree >= -15 && dFree <= 2000 && dRel <= 6000,
+            ok && held.on && !!r0 && still && !early && !!r2 && !!go && go.n === r2.order && dFree !== null && dFree >= -15 && dFree <= 2000 && dRel <= 6000,
             J({ ok, held: held.on, sends: held.n, why: held.why, r0, still, early, tRel, tFree, r2, go, L2 }));
           await closeAll();
         }
@@ -11886,7 +11886,7 @@ async function reloadRound() {
           // (from the end of its own wait, r0.in after the room reload line, to room reload now: 60 polls of 500 ms)
           const waited = r0 && r1 ? r1.t - r0.t - r0.in : null;
           check(`reload (9): a studio page busy for good (an upload whose sending is never answered) waits ${waited} ms past its own wait (${r0 && r0.in} ms) and then reloads all the same (between 28 and 36 s: 60 polls of 500 ms), still busy`,
-            ok && held.on && !!r0 && !!r1 && waited >= 28000 && waited <= 36000 && !!go && go.n === r1.n && still, J({ ok, held: held.on, why: held.why, r0, r1, waited, go, still }));
+            ok && held.on && !!r0 && !!r1 && waited >= 28000 && waited <= 36000 && !!go && go.n === r1.order && still, J({ ok, held: held.on, why: held.why, r0, r1, waited, go, still }));
           await held.go();
           await closeAll();
         }
