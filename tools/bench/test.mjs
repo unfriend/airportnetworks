@@ -1619,6 +1619,15 @@ async function togetherRound() {
     const why = e => new Error(String(e && e.message || e).split('\n')[0] + ' (the page\'s errors: ' + (errors.slice(-5).join(' | ') || 'none') + ')');
     const A = await sessionPage(url, 'together-a', po).catch(e => { throw why(e); }), Bp = await sessionPage(url, 'together-b', po).catch(e => { throw why(e); });
     ok(A.hs !== Bp.hs, 'two pretend headsets, each its own id (' + A.hs + ', ' + Bp.hs + ')');
+    // ---- 0. both pages emptied first, as the real headsets begin a plan after an idle while (SPEC 48; q3x and q3u, 18 December
+    // 2026: on emptied pages the calibration by hand took no spot B, the first press brought the cards back and marked nothing):
+    // a job opens hello on each, the time without a job 3 s, then never again (0), so nothing else of this round empties
+    const emptied = p => p.evaluate(() => !!(HOST.bench.state().empty && HOST.home.mode === 'bare' && HOST.home.state().empty));
+    for (const P of [A, Bp]) await P.p.evaluate(() => HOST.bench.test({ empty: 3000 }));
+    const op = await Promise.all([A, Bp].map(P => benchAsync(['send', 'open', 'story=hello', '--hs', P.hs, '--need', 'xr', '--any-fp', '--json'], { relay: RB, timeout: 120 })));
+    const em = await untilOk(async () => (await emptied(A.p)) && (await emptied(Bp.p)), 30000, 250);
+    for (const P of [A, Bp]) await P.p.evaluate(() => HOST.bench.test({ empty: 0 }));
+    ok(op.every(r => r.code === 0) && !!em, 'both pages emptied before the plan: hello opened by a job, closed after 3 s without one, the Stories screen hidden (' + op.map(r => r.code).join() + ', ' + !!em + ')');
     // ---- 1. the plan as shipped, its stretches shortened
     const PL = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'together.json'), 'utf8'));
     const short = PL.steps.map(s => (s.cmd === 'measure' ? { ...s, sec: 2 } : s.cmd === 'wait' && s.sec > 1 ? { ...s, sec: 1 } : s.cmd === 'edit' && s.do === 'move' ? { ...s, sec: 2 } : s));
@@ -1633,6 +1642,11 @@ async function togetherRound() {
       + [jA, jB].map(J => (hardBad(J).length ? '; ' + J.hs + ': ' + hardBad(J).map(x => (x.i + 1) + ' ' + x.cmd + ' ' + ((x.out && x.out.do) || '') + ': ' + String(x.err || '').slice(0, 200)).join(' | ') : '')).join('') + ')');
     const soft = [jA, jB].flatMap(J => ((J && J.result && J.result.steps) || []).filter(x => !x.ok).map(x => J.group.role + ' ' + (x.i + 1) + ' ' + (x.label || x.cmd) + ': ' + String(x.err || '').slice(0, 140)));
     console.log('  (soft steps that failed here, two pretend Quests: ' + (soft.length ? soft.join(' | ') : 'none') + ')');
+    // (the calibration by hand is soft in the plan, the bench's spots behind it; here, on pages that emptied first, the hand's
+    // two presses must take both spots on both headsets, the first press no longer swallowed by the emptied Stories screen)
+    const byHand = J => ((J && J.result && J.result.steps) || []).find(x => x.cmd === 'room' && ((J.steps || [])[x.i] || {}).do === 'calibrate' && !((J.steps || [])[x.i] || {}).by) || null;
+    const hc = [jA, jB].map(byHand);
+    ok(hc.every(x => x && x.ok && x.out && x.out.src === 'marks' && x.out.aligned), 'on pages emptied before the plan, the calibration by hand takes both spots on both headsets (' + JSON.stringify(hc.map(x => x && { ok: x.ok, err: String(x.err || '').slice(0, 160), log: x.out && x.out.log })).slice(0, 900) + ')');
     ok(V && V.n === 2 && V.room && V.members.map(m => m.role).join() === 'act,see' && V.members[0].hs === A.hs && V.members[1].hs === Bp.hs && V.members.every(m => m.state === 'done'),
       'the group\'s view: two members, the first acts, the room made (' + JSON.stringify(V && { n: V.n, room: V.room, members: V.members.map(m => [m.hs, m.role, m.state]) }) + ')');
     const names = [...new Set(PL.steps.filter(s => s.cmd === 'group' && s.do === 'sync').map(s => s.name))], sy = (V && V.syncs) || [];

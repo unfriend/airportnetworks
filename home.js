@@ -578,6 +578,7 @@ Object.assign(H, {
   wHeld: [0, 0], wHold: null,   // (v272: when each hand's unbroken hold was first seen, 0 none; the hold limit's test and bench value, null WARM.hold)
   wPrime: null, wPrimes: 0,   // (v273: the card drawn unseen this frame, put back at the next; how many so far)
   empty: false,   // (the bench's idle page, tools/bench/SPEC.md 48: bare with nothing of the Stories screen drawn, the stars neither)
+  own: [false, false], unEmpty: false,   // (SPEC 48: the shell's own thing under each ray last frame; the cards back after a press at one)
 });
 const FRESH = 250;   // (ms: a hover older than this is gone; a press and its release must find the same card's region)
 const AWAY_MS = 3000;   // (the headset off for longer: a new wearer, placed in front again; as XR_AWAY_MS)
@@ -730,8 +731,10 @@ function listenControllers(r) {
       g.addEventListener('disconnected', () => { H.src[i] = null; H.armed[i] = H.hov[i] = null; H.wantPress[i] = false; H.sel[i] = false; });
       // (v270, hosted: the story's own selectstart and xrPress press, and its selectend presses first when the press is still
       // to come; the release here, a microtask after every selectend listener, is the only call that fires a card, D3)
-      // (an emptied home, SPEC 48: a wearer's trigger brings the Stories screen back, the press taking no card)
-      g.addEventListener('selectstart', () => { H.sel[i] = true; if (H.mode === 'bare' && H.empty) { H.empty = false; return; } if (H.mode === 'bare') H.wantPress[i] = true; });
+      // (an emptied home, SPEC 48: a wearer's trigger brings the Stories screen back, the press taking no card; a trigger at the
+      // shell's own thing (the menu, a calibration's mark: no card is drawn to be under it) is pressed as ever, the cards back
+      // after it: 18 December 2026, the bench's calibration by hand on emptied pages lost its first press and took no spot B)
+      g.addEventListener('selectstart', () => { H.sel[i] = true; if (H.mode === 'bare' && H.empty) { if (!H.own[i]) { H.empty = false; return; } H.unEmpty = true; } if (H.mode === 'bare') H.wantPress[i] = true; });
       g.addEventListener('selectend', () => {
         H.sel[i] = false;
         if (H.mode !== 'bare' && H.mode !== 'hosted') return;
@@ -834,11 +837,12 @@ function loop(t, f) {
   for (let i = 0; i < 2; i++) {
     const g = r.xr.getController(i), s = H.src[i], R = H.rays[i];
     H.asked[i] = false;
-    if (!(s && g.visible && s.targetRayMode !== 'screen')) { R.line.visible = R.tip.visible = R.dot.visible = false; H.hov[i] = null; continue; }
+    if (!(s && g.visible && s.targetRayMode !== 'screen')) { R.line.visible = R.tip.visible = R.dot.visible = false; H.hov[i] = null; H.own[i] = false; continue; }
     H.o.setFromMatrixPosition(g.matrix);
     H.d.set(0, 0, -1).transformDirection(g.matrix);
     let sh = null;
     try { sh = HOST.collab && typeof HOST.collab.ray === 'function' ? HOST.collab.ray(i, H.o, H.d, Infinity) : null; } catch (e) { sh = null; }
+    H.own[i] = !!sh && !H.show;   // (no card drawn: what answered is the shell's own)
     if (!(sh && H.asked[i] && sh.point === H.pt[i])) H.hov[i] = null;   // (the menu, or the Update question, in front: not a card)
     const dist = sh && Number.isFinite(sh.dist) ? sh.dist : 2.5;
     R.line.position.copy(H.o); R.line.quaternion.setFromUnitVectors(H.fwd, H.d); R.line.scale.set(1, 1, Math.max(0.001, dist));
@@ -851,6 +855,7 @@ function loop(t, f) {
     } else R.dot.visible = false;
     if (H.wantPress[i]) { H.wantPress[i] = false; collabPress(i); }
   }
+  if (H.unEmpty && !H.wantPress[0] && !H.wantPress[1]) { H.unEmpty = false; H.empty = false; }   // (the press made: the cards back)
   // the cards: built again when the list changes (a release's new story, the other set of cards), lit where a ray is,
   // drawn when what they show changes, two first draws a frame at most (panelTick)
   if (XR.landRev !== HOST.listRev) quietly(xrLandingCards);
@@ -905,7 +910,7 @@ function enterBare(s, why) {
     H.rig.position.set(p.rp.x, p.rp.y, p.rp.z); H.rig.quaternion.set(p.rq.x, p.rq.y, p.rq.z, p.rq.w);
     H.placed = true; H.needRecenter = false;
   } else { H.rig.position.set(0, 0, 0); H.rig.quaternion.identity(); H.placed = false; H.needRecenter = true; }
-  H.fov = false; H.msg = ''; H.frames = 0; H.show = false; H.empty = false;
+  H.fov = false; H.msg = ''; H.frames = 0; H.show = false; H.empty = false; H.unEmpty = false;
   listenSession(s);
   H.mode = 'bare';
   r.setAnimationLoop(loop);
@@ -940,7 +945,7 @@ function done(keep) {
   hideRays();
   if (keep) hideCards(); else freeCards();
   clearHands();
-  H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null; H.empty = false;
+  H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null; H.empty = false; H.unEmpty = false;
 }
 // (v270) a hosted session's end (its end listener, or exit): the cards off the story's rig and freed, the home 'off'. The
 // story ends its own things (xrEnded); the menu's overlay and the extras are the story's to hand over then, not the home's
