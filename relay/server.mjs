@@ -49,6 +49,7 @@ import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HEL
   MAX_SYSRAW, MAX_SYSNAMES, KEEP_SYSRAW, sysrawName, isGzip, sysrawPrune, parsePreflight, mergePreflight, MAX_PREFLIGHT, PREFLIGHT_ID, PREFLIGHT_FILE,
   SYSRAW_ALL, SYSRAW_MEM, MAX_SYSTEXT, MAX_SYSNAMESTEXT, gzipCheck, OVERVIEW_GAP } from './bench.mjs';
 import { makeOverlay } from './overlay.mjs';
+import { reply, json, plain, noStore, makeCors, answerEarly, smallBody, binBody, sendBytes } from './http.mjs';
 import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
   LOGS_DIR, MAX_LOGS, AUTO_KEEP, AUTO_DAYS, ROOM_KEEP, ROOM_DAYS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from './notes.mjs';
@@ -1363,26 +1364,7 @@ function nearRooms(net) {
     .map(r => (UNLISTED ? { code: r.code, members: r.members.size, stations: stations(r), ...titled(r), version: r.version } :
       { code: r.code, name: ([...r.members.values()].sort((a, b) => a.since - b.since).find(m => m.name) || {}).name || '', members: r.members.size, stations: stations(r), ...titled(r), version: r.version }));
 }
-function reply(res, status, body, type, extra = {}) {
-  res.writeHead(status, { 'Content-Type': type, 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store', ...extra });
-  res.end(body);
-}
-const json = (res, status, obj, extra) => reply(res, status, JSON.stringify(obj), 'application/json', extra);
-const plain = (res, status, text, extra) => reply(res, status, text + '\n', 'text/plain; charset=utf-8', extra);
-
-function cors(req, res) {   // the API and the introduction server, for pages on another origin (GitHub Pages); true: answered
-  if (ORIGIN_RULE) {   // (--origin, --public: those origins alone, the one asking named; another origin is refused outright)
-    res.setHeader('Vary', 'Origin');
-    const o = req.headers.origin;
-    if (o !== undefined && !originAllowed(o, req)) { tally('requests refused: origin not allowed'); json(res, 403, { error: 'origin not allowed' }); return true; }
-    if (o !== undefined) res.setHeader('Access-Control-Allow-Origin', o);
-  } else res.setHeader('Access-Control-Allow-Origin', '*');
-  if (req.method !== 'OPTIONS') return false;
-  res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, Range, X-Log-Token', 'Access-Control-Max-Age': '600',
-    ...(req.headers['access-control-request-private-network'] ? { 'Access-Control-Allow-Private-Network': 'true' } : {}) });
-  res.end();
-  return true;
-}
+const cors = makeCors({ rule: ORIGIN_RULE, allowed: originAllowed, tally });
 const tooMany = (res, text, s) => json(res, 429, { error: text }, { 'Retry-After': String(s) });
 function api(req, res, url) {
   if (cors(req, res)) return;
@@ -2451,34 +2433,9 @@ const capOf = want => Math.min(MAX_UPLOAD, want && want.max ? want.max : Infinit
 const capWord = want => (want && want.kind === 'recording' ? 'a recording in recordings/' : want && want.kind === 'painting' ? 'a painting in paintings/' : want && want.kind === 'prefab' ? 'a prefab in prefabs/' : 'a picture in previews/');
 const bigFor = want => (capOf(want) < MAX_UPLOAD ? `${capWord(want)} is at most ${want.kind === 'recording' || want.kind === 'painting' || want.kind === 'prefab' ? +(capOf(want) / (1 << 20)).toFixed(2) + ' MB' : Math.round(capOf(want) / 1024) + ' KB'}` : TOO_BIG);
 const UPLOAD_IDLE = 120000;   // an upload with no byte for this long is given up (server.requestTimeout is off for slow ones)
-const DRAIN = 16 << 20;
 const FF = { running: 0, procs: new Set() };
 const lstatOf = f => fs.promises.lstat(f).catch(() => null);
 const tmpName = () => `.upload-${process.pid}-${crypto.randomBytes(6).toString('hex')}.tmp`;
-// an answer given before the body is read (or past its limit): the rest of the body read and thrown away, so the answer
-// reaches the page (a socket closed with unread data may lose it on the way), but not for ever
-function answerEarly(req, res, status, body, extra) {
-  if (!res.headersSent) json(res, status, body, extra);
-  if (req.complete || req.destroyed) return;
-  let n = 0;
-  const stop = () => { clearTimeout(t); req.socket.destroy(); };
-  const t = setTimeout(stop, 10000);
-  req.on('data', c => { if ((n += c.length) > DRAIN) stop(); });
-  req.on('end', () => clearTimeout(t));
-  req.on('close', () => clearTimeout(t));
-  req.resume();
-}
-// a small body (JSON) as text, or null when it was too big (answered) or cut short
-function smallBody(req, res, max, error = 'body too big') {
-  return new Promise(done => {
-    const parts = [];
-    let n = 0, over = false;
-    req.on('data', c => { if (over) return; if ((n += c.length) <= max) parts.push(c); else { over = true; answerEarly(req, res, 413, { error }); done(null); } });
-    req.on('end', () => { if (!over) done(Buffer.concat(parts).toString()); });
-    req.on('error', () => done(null));
-    req.on('close', () => { if (!req.complete) done(null); });
-  });
-}
 
 // POST /api/scenes { name, from? }: a new scene, an empty folder (the scene name rule; 409 when there is one, or a file, by that
 // name). With from (v167, the studio's Duplicate scene): a copy of that scene, made, then every file its listing shows copied
@@ -3268,7 +3225,6 @@ const sumAsked = (sums, p) => sums === true || (sums instanceof Set && sums.has(
 // transcript, POST /api/notes/<id>/delete removes it. GET and POST only (CORS). Never a note's words, a name or a
 // transcript in a log line: `note <id> <bytes>` at most.
 const NOTES = !NOTES_ON ? null : NOTES_DIR ? notesFolder(NOTES_DIR) : R2C ? notesR2(RX, R2C.prefix + '.notes/') : notesFolder(path.join(SCENES, '.notes'));
-const noStore = { 'Cache-Control': 'no-store' };
 // nonce -> { id, pending }, built from the store's notes on first use (both backends)
 let NONCES = null;
 const nonceIndex = () => (NONCES ||= NOTES.list().then(rows => { const m = new Map(); for (const s of rows) if (s.nonce) m.set(s.nonce, { id: s.id, pending: false }); return m; }).catch(err => { NONCES = null; throw err; }));
@@ -3549,17 +3505,6 @@ async function benchSweep() {
   }
 }
 if (BENCH) { BH.timer = setInterval(() => benchSweep().catch(() => {}), 5000); BH.timer.unref(); }
-// a binary body (a picture) as a Buffer, or null when it was too big (answered) or cut short
-function binBody(req, res, max, error) {
-  return new Promise(done => {
-    const parts = [];
-    let n = 0, over = false;
-    req.on('data', c => { if (over) return; if ((n += c.length) <= max) parts.push(c); else { over = true; answerEarly(req, res, 413, { error }); done(null); } });
-    req.on('end', () => { if (!over) done(Buffer.concat(parts)); });
-    req.on('error', () => done(null));
-    req.on('close', () => { if (!req.complete) done(null); });
-  });
-}
 let BENCH_Q = Promise.resolve();
 const benchOne = f => { const p = BENCH_Q.then(f); BENCH_Q = p.catch(() => {}); return p; };
 async function benchDrop(ids) {
@@ -4185,20 +4130,6 @@ async function benchApi(req, res, url) {
     log('bench: storage error (' + (err instanceof R2Error ? storeSays(err) : err.code || err.message) + ')');
     if (!res.headersSent) json(res, err instanceof R2Error ? 502 : 500, { error: err instanceof R2Error ? storeSays(err) : 'cannot read or write the bench\'s jobs' });
   }
-}
-// bytes as a note's file: its type, one byte range (the audio element asks for them), no-store, nosniff
-function sendBytes(req, res, buf, type) {
-  const head = { 'Content-Type': type, 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Expose-Headers': 'Content-Range, Accept-Ranges, Content-Length' };
-  const r = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || '').trim());
-  let status = 200, out = buf;
-  if (r && (r[1] || r[2])) {
-    const start = r[1] ? +r[1] : Math.max(0, buf.length - +r[2]), end = r[1] && r[2] ? Math.min(+r[2], buf.length - 1) : buf.length - 1;
-    if (start >= buf.length || start > end || (!r[1] && +r[2] === 0)) { res.writeHead(416, { ...head, 'Content-Range': `bytes */${buf.length}`, 'Content-Length': 0 }); return res.end(); }
-    status = 206; out = buf.subarray(start, end + 1);
-    head['Content-Range'] = `bytes ${start}-${end}/${buf.length}`;
-  }
-  res.writeHead(status, { ...head, 'Content-Length': out.length });
-  res.end(req.method === 'HEAD' ? undefined : out);
 }
 
 // GET /scenes/<name>/<path> with R2: the same checks as a folder's (above), then a redirect to the file's signed link: the
