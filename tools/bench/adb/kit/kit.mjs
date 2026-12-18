@@ -167,7 +167,7 @@ const letGo = () => { if (RL) { RL.close(); RL = null; } };
 
 // ---------- the passwords file ----------
 export const PW_TEMPLATE = [
-  "# fleet-passwords.txt: the event's passwords, read by the headset tools (never written by them).",
+  "# fleet-passwords.txt: the event's passwords, read by the headset tools (fleet watch alone writes relay-password).",
   '# Keep it here, outside any repository, and delete it after the event.',
   '# Write each value after its colon, on the same line. Lines starting with # are notes.',
   '# A line you would rather be asked for each time: delete it. While a line here is empty, the tools take nothing from',

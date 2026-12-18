@@ -29,7 +29,7 @@ Options: `--site <url>` (default the test place, `https://stories.lab.lbi-netmed
 `NOTES_RELAY`, else the site's origin), `--serial <s>`, `--adb <path>` (adb itself; a `.mjs` file is run with Node, as
 the test's stand-in is), `--xr ar|vr`, `--no-awake`, `--once`, `--sec <n>`, `--out <file>`, `--press-gap <s>` (default
 15), `--port <n>` (`wireless`: the headset's adb port on Wi-Fi, default 5555), `--phone` and `--browser <package>` (a
-phone, below), `--keep-traces <dir>` (traces and system traces, below). The relay's password comes from `NOTES_TOKEN` only, and is never printed, logged, written or put in an address.
+phone, below), `--keep-traces <dir>` (traces and system traces, below). The relay's password comes from `NOTES_TOKEN`, else (`watch` and `check`) the passwords file's `relay-password` when its `relay` line is absent or names this relay (SPEC 42.16; `--password-file <file>`, `--no-password-file`), and is never printed, logged, written or put in an address.
 
 Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset or phone (none, several, not allowed, no adb), 4 not
 entered.
@@ -114,7 +114,10 @@ node tools/bench/adb/adb.mjs fleet <add|pair|forget|list|preflight|shot|lu|reali
 - `fleet forget <name>` drops a name (the headset is left as it is). A name already taken, a headset that has a name
   already, `all`, or eight letters and digits (that reads as a bench page's id) are refused.
 
-**Serving all four:** in one terminal, with the relay's password as in the first try below (`NOTES_TOKEN`):
+**Serving all four:** in one terminal (SPEC 42.16): the relay's password from `NOTES_TOKEN`, else the passwords file's
+`relay-password` (below), else asked once, hidden, checked on the relay (three tries) and, once the relay takes it, kept in
+the passwords file (made, yours alone, when there is none; `--no-save-password`: not kept), so the next start asks nothing.
+The helpers get it only in their environment, never as an argument:
 
 ```
 node tools/bench/adb/adb.mjs fleet watch          (every named headset; or: fleet watch q3a q2a)
@@ -229,8 +232,10 @@ type it instead). Read from `--password-file <file>`, else `FLEET_PASSWORD_FILE`
 the Wi-Fi's name, password and security, the relay's password and address (main.lab.lbi-netmed.com).*), never a password.
 `setup` takes all of it (the relay's password given on the cable, each page held on the site in 2D for it;
 `--no-relay-password`: none of that; a stale one stops setup before the first headset with that hint), `password` and the
-console the relay's password and address, `ready` and `preflight` the Wi-Fi's name alone. The tools only read it: never
-written, copied or changed. Refused inside a git working tree (a home folder that is a git tree itself: a folder outside it
+console the relay's password and address, `watch` and `preflight` (without `NOTES_TOKEN`) the relay's password when its
+`relay` line is absent or names their relay, `ready` and `preflight` the Wi-Fi's name. The tools only read it, never copy it,
+with one exception (the owner, 18 December 2026): `fleet watch` writes its `relay-password` line, typed hidden by you and taken
+by the relay, every other line kept byte for byte (SPEC 42.16). Refused inside a git working tree (a home folder that is a git tree itself: a folder outside it
 suggested), or with a fault (said by its line number and label, never the line's text: *line 3: not one of the labels ...*;
 nothing done by `setup`, giving and the console; `ready`, `preflight`, `password --check` and `--forget` say it and go on
 without the file). Warned of: other users may read it (the `chmod 600 <file>` line), it is another user's, or its folder lets
@@ -370,7 +375,7 @@ problem is left (the volume among them until it is set by hand). Run it once aft
 tools/bench/adb/adb.mjs fleet preflight`, then with `--fix` if it lists problems it can set.
 
 **Preflight's table at the relay** (SPEC 40.2): after printing, `fleet preflight` (with or without `--fix`) sends its table
-to the relay (`--relay`, else `NOTES_RELAY`, else the site's origin; the password from `NOTES_TOKEN`): *Preflight's table
+to the relay (`--relay`, else `NOTES_RELAY`, else the site's origin; the password from `NOTES_TOKEN`, else the passwords file's `relay-password`): *Preflight's table
 went to the relay (no Wi-Fi network's name): node tools/bench/bench.mjs preflight shows it.* Each row has the cells above
 as short fixed words, the Wi-Fi as its signal only (on, connected, dBm, the same network as the others or not: never the
 network's name), the problems, the fixes made and refused, and what could not be read; never a password. The relay keeps
@@ -705,7 +710,10 @@ past a fault, a home folder that is a git tree, a broken default link, a folder 
 an open network, a stale relay-password, the file of before in setup, password and the console, the file's relay over
 `--site`'s; the secrecy proof with four words in the files, each in eight forms plus its first six characters, its random end
 and both cases, looked for inside adb's variables, arguments and `shell -T`'s input too and in the console page's text and
-posts, and every passwords file's bytes, modification and change times and its folder's listing unchanged after every run), `arfind` (the AR button's rules page by page: links,
+posts, and every passwords file's bytes, modification and change times and its folder's listing unchanged after every run), `watchpw` (`fleet watch`'s
+relay password, SPEC 42.16: `NOTES_TOKEN` first, the file's taken, asked at a terminal and the file made 600, a wrong one asked
+again, three wrong, the file's refused and its line replaced byte for byte, no terminal, a git tree, another relay's file, the
+relay not reached, and the password only in the helper's environment), `arfind` (the AR button's rules page by page: links,
 language switches, faded boxes, shadow roots, frames, `--press`, take-away words such as *Remove AR*, the bench words
 `bench=1` and a bare `bench`), `console` (the token traded for a cookie, 404, 421, 403, 415, 400, the headers, the state, a headset that drops off keeping
 none of its readings and an action on it FAILED, presets in `console.json`, a second console refused, Ctrl+C removing the

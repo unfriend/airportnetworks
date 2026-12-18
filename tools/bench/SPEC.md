@@ -4214,7 +4214,7 @@ text and the names behind its labels (38.4's names file), each gzip-compressed, 
 
 **40.2 Preflight's table at the relay.** `fleet preflight` (39.5), with or without `--fix`, posts its table after printing
 it (`pfRelayRow`, `pfSend` in `fleet.mjs`): to `--relay`, else `NOTES_RELAY`, else the site's origin, with `NOTES_TOKEN`
-as the password. *Preflight's table went to the relay (no Wi-Fi network's name): node tools/bench/bench.mjs preflight shows
+as the password (without it, the passwords file's `relay-password` for that relay, 42.16). *Preflight's table went to the relay (no Wi-Fi network's name): node tools/bench/bench.mjs preflight shows
 it.*; not taken: *Preflight's table was not sent: <why>; it stays on this computer.* (the password, an older relay, no
 bench, not reached), and the command's exit code is preflight's own either way (0, 5, 3).
 
@@ -5362,7 +5362,8 @@ owner, 11 December 2026, for the event on 14 December, after trying `fleet passw
 venue Wi-Fi and both passwords when it is first added to the fleet (`fleet setup` on the cable), and "also give the option to
 read all from a text file so that i do not have to type it each time". This relaxes the room rule that the relay's password
 is never in a file (AGENTS.md, Shared rooms), for these laptop tools only and on the owner's word: the file is the owner's, on
-the laptop, outside every repository; the tools READ it and never write, copy, move or print it. Everything else of 42.11's
+the laptop, outside every repository; the tools READ it and never write, copy, move or print it (one exception since 18
+December 2026: `fleet watch` writes its `relay-password` line, typed hidden by the owner, 42.16). Everything else of 42.11's
 secrecy stays. Tools only (`fleet.mjs`: `pwFileParse`, `pwFileWhere`, `pwFileLoad`, `pwFileLine`; `console.mjs`,
 `console/`); no shell, relay or package change. **Untested on any real headset and on the owner's Mac when written** (round
 `pwfile` of `tools/bench/adb/test.mjs`, stand-ins only, on Linux).
@@ -5575,6 +5576,71 @@ password, unconfirmed); the page's passwords line, Start a room and End of day (
 headset back on its bench page, the closing line); a console with no file, no headset and no opener; a console with a faulty
 file; Start a room refused on a plain-http relay on the local network. `test.mjs` refuses a round named without `--only`, and a
 name no round has, rather than starting every round.
+
+**42.16 `fleet watch` asks for the relay's password and keeps it in the passwords file (18 December 2026).** The owner, 18
+December 2026, after starting `fleet watch` in a new terminal window with no `NOTES_TOKEN` (every helper said *no NOTES_TOKEN:
+jobs and statistics need it* and *The relay wants its password*, and for an hour none reached the relay): "the fleet watch
+should ask for its password if it does not have it and save it on the computer if possible so it survives restarts". Asked
+where, the owner chose the passwords file (42.13). This lifts 42.13's *never written* for one line and one command: `fleet
+watch` alone writes `relay-password` there, a password the owner typed hidden and the relay took. Tools only (`fleet.mjs`:
+`watchRelay`, `relayPwOfFile`, `helperRelayPw`, `pwFileWriteRelay`, `watchPassword`; `adb.mjs` reads the file through
+`helperRelayPw`). **Untested on the owner's Mac (hidden typing in zsh), on Windows and the file's mode there** (round
+`watchpw` of `tools/bench/adb/test.mjs`, stand-ins only, on Linux, the terminal through `script(1)`).
+
+Where the password comes from, once, before any helper starts, each said by its label and never by its value:
+
+1. `NOTES_TOKEN` when set (*The relay's password for the helpers: NOTES_TOKEN (the passwords file is not read for it).*):
+   nothing is read, asked, checked or written; the helpers inherit it as before.
+2. Else the passwords file's `relay-password` (the file found as the other fleet tools find it: `--password-file`,
+   `FLEET_PASSWORD_FILE`, `~/fleet-passwords.txt`; `--no-password-file` reads none), only when the file's own `relay` line
+   is absent or names the same origin as the relay the helpers ask (`--relay`, else `NOTES_RELAY`, else the bench site's
+   origin: `watchRelay`). Every refusal and warning of 42.13's reading stays, said as a warning with *Nothing is taken from it
+   or written into it.*; watch goes on. One exception: an empty `relay-password:` line alone (the event kit's file as it comes,
+   42.15) is no fault for watch: the line to be filled. A file whose `relay` names another relay: *Not taken from <file>: its
+   relay-password belongs to the relay on its relay line (<host>), not to <host>, the relay asked here.*
+3. Else, at a terminal, asked once, hidden (`lineIn`'s question: *The relay's password for the helpers (<host>; not shown;
+   Enter alone: start without it):*). Enter alone starts the helpers without it.
+
+A password from the file or typed is checked before the helpers start with one cheap request that needs it: `GET
+<relay>/api/ping`, first without the password (never a counted try), then with it (`relayPing`, as `fleet password` checks
+it); it lists no helper and no headset in `status`. Taken: *The relay at <host> takes ...*. Refused (401): *The relay at
+<host> refused the passwords file's relay-password (<file>).* or *refused the password typed: try again (it is
+case-sensitive).*, then asked (again) at a terminal, three tries at most (one `relayPwWhy` refuses counts); after the third
+the helpers start without it, as before, and nothing is kept. The relay not reached (or holding the network back, or not
+answering as this app's relay): the password is given to the helpers for this run, *not checked*, and not kept. A relay that
+wants no password: none is given.
+
+Keeping it: a typed password the relay took is written into the passwords file under `relay-password` (`pwFileWriteRelay`):
+the file made when there is none (`~/fleet-passwords.txt`, or where `--password-file` or `FLEET_PASSWORD_FILE` names it; mode
+600 on macOS and Linux; its one comment line *# fleet-passwords.txt: the event's passwords for the headset tools
+(tools/bench/SPEC.md 42.13). Keep it outside any repository, yours alone.*); in a file that is there, every other line,
+comment, BOM and line end byte for byte, its `relay-password` line replaced (only after the relay refused it) or filled, else
+the line added at its end; written through a temporary file beside it and a rename, the file's mode kept; read back first and
+not written if it would not read as written. Said: *Made <file> (yours alone: mode 600) with the line relay-password ...* or
+*Wrote into <file>, replacing the refused one, (its other lines as they were) the line relay-password ...*; never the value.
+Never written: a file the reading refuses (inside a git working tree, not a plain file, over 64 KB, a fault); a file whose
+`relay` line names another relay (it is asked at each start, and said why); the old file without labels; with
+`--no-password-file`; with `--no-save-password` (asked, used for this run, not kept); without a terminal.
+
+The helpers get the password only as `NOTES_TOKEN` in each one's environment: never an argument, a printed line (it is
+scrubbed from every line, the helpers' too), adb.json, a trace or the relay beyond its `Authorization` header. Each helper is
+started with `--no-password-file`, so it never reads the file itself: the password, or none, is `fleet watch`'s choice.
+Without a terminal and with no password anywhere nothing is asked: *The helpers start without the relay's password (jobs and
+statistics need it): NOTES_TOKEN is not set, the passwords file holds none for <host>, and this input is not a terminal, so
+none is asked. Run fleet watch once in a terminal (it asks, hidden, and keeps it in <file>), or write relay-password: <the
+password> into that file.*
+
+The same reading (step 2, no asking, no writing) for the other commands that need `NOTES_TOKEN`: the helper run by hand
+(`adb.mjs watch` and `adb.mjs check`, which take `--password-file <file>` and `--no-password-file` too) and `fleet
+preflight`'s table (40.2; the file is then read with its passwords, not the Wi-Fi's name alone). A helper's *The relay wants
+its password* adds *or run fleet watch once in a terminal (it asks and keeps it in the passwords file)*.
+
+Tests (round `watchpw`, one stand-in headset, the stand-in relay's `/api/ping`): `NOTES_TOKEN` wins, the file not read or
+written; the file's password taken, nothing asked, the file byte for byte; no file at a terminal: asked, made 600 with the
+one comment line, the next start asks nothing; a wrong one typed: asked again, nothing written until one is taken, three wrong:
+started without; the file's refused: its line replaced, CRLF, comments and mode kept; no terminal: the line above; the file
+inside a git working tree; another relay's file; the relay not reached; the password in no printed line, adb.json, adb command,
+argument or address, and in the helper only as `NOTES_TOKEN` (its command line and environment read from `/proc` while it ran).
 
 ## 43. Presenter mode and stories switched off, on the bench (PR, AC, 12 December 2026)
 
