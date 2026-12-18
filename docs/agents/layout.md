@@ -225,7 +225,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   tools/vendor/three.mjs addons 0.187.0`, never edited; two patches to its FBX loader; README with every hash).
   `tools/studio/vendor/` stays r128's until r128 goes.
 - `tools/lib/args.mjs` (plan row MR, 17 December 2026) - a tool's flags declared once over Node's `parseArgs`: an unknown
-  flag or one without its value prints one line and the usage, exit 2; `--help` from the declaration (`collab.mjs`,
+  flag or one without its value prints one line and the usage, exit 2; `--help` from the declaration (`collab.mjs`, its rounds' flags from their `def`s,
   `release.mjs`, `paste.mjs`, `engine/all.mjs`, `test-own.mjs`, `perf.mjs`, `checks.mjs`); its test `tools/test-args.mjs`.
 - `tools/lib/manifest.mjs` (plan row MR) - the one table of the generators and their checks (`CHECKS`: reads, writes,
   build, check, what runs first, browser, about how long) and of the own tests known by name (`knownTests`,
@@ -413,6 +413,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/shell/test-settings.mjs` (17 December 2026) - the shell's settings' table (`HOST.settings`): the round trip of
   every def against the old code's words, and every def in one row of the room's reset or its skip list (`shell.md`,
   "Settings (`HOST.settings`)"). Node only, under a second.
+- `tools/collab/` (plan row MR, row 15, 18 December 2026) - the room test's rounds, one file each (`NN-words.mjs`, in
+  the main run's order, 40 and up run only by their flag), each registering itself once with `def` (its flag, its line
+  in `--list`, whether the main run and `--stories` take it); the shared parts `head.mjs` (the run's state, `check`,
+  `round`, the browser, the relays, the pages), `kit.mjs` (the pretend room and headset, its seat counter) and
+  `stories.mjs` (`STORIES`); `README.md` says how to add a round. `tools/collab.mjs` runs them.
 - `tools/smoke.mjs` - headless smoke test, a small runner (`--block <id>` runs one block, `--blocks` lists the ids,
   `--block-times` their timeouts; an unknown option refused) of the blocks in `tools/smoke/`: plain ES modules
   `NN-words.mjs` that register their blocks and `head.mjs` (the command line, the registry, `setup()`, `step`); the
@@ -429,7 +434,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/app-files.mjs` - the list of the app's files a person edits: each file outside the packages (cached by the
   service worker or served by the relay only, and why; its place in the shell's fingerprint; its role on the
   architecture page), the modules `HOST.mods` loads, the folders the relay serves (17 December 2026); `tools/collab.mjs` -
-  shared rooms test (see Testing); `tools/narration.mjs` - writes
+  shared rooms test, the runner of the rounds in `tools/collab/` (see Testing); `tools/narration.mjs` - writes
   `docs/narration.md` from the running stories; `tools/pace.mjs` - writes the
   `NARRATION_SYNC` that paces a story without a recording (see "Inside a story").
 - `tools/docs/` - the docs' own tools (see "Listing the tests and the docs' tools" in Testing): `toc.mjs` writes the

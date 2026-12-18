@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 106**.
+**the next part is 107**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 106 runs the plan `together` on q3x and q3u at v384 (18 December, 19:42 UTC), both pages emptied before it: the room's calibration by hand takes both spots again on both headsets (mark a at about 1.0 s, mark b at about 3.0 s, no fallback), and the room keeps in step as in parts 82 and 104 (50 of 50 and 38 of 38 steps, 16 of 16 sync points, frame time in hello 8.35 and 8.34 ms).
 
 Part 105 is the owner's worn trial of v383 (18 December, about 16:30 UTC): *"everything felt good"*; the recorded run (135 s, two stories) shows no error and, at 120 Hz, the same frame and script times as the owner's worn runs of 28 November (Network theory 8.3 to 8.8 ms a frame, script 1.88 ms); three things differ and none is shown to be the review's (one story's open 3.46 s against 2.3 to 2.6, much of the session at 72 Hz with automatic quality on, a three.js warning at a room join).
 
@@ -62,6 +64,40 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 106. The plan together on q3x and q3u at v384: the calibration by hand takes both spots again (networks-v384, q3x and q3u)
+
+**Why.** Part 104 found that the room's calibration by hand fell back to the bench's spots on both headsets at v383. Its
+cause was the shell's: on a page that had emptied, the hidden Stories screen swallowed the first trigger press, even one
+aimed at a calibration mark. v384 (pushed 17:07 UTC) makes such a press count (`tools/bench/SPEC.md` 48.10); headless the
+fault was reproduced and the repair shown. This part asks the same of the two real headsets.
+
+**When and what ran.** 18 December, 19:42:09 to 19:43:27 UTC, once: `node tools/bench/bench.mjs run together --hs q3x,q3u`
+(group `g20261218-194211-l8ai`; q3x acts, job `20261218-194211-ucmg`; q3u sees, job `20261218-194211-q270`), 76 s. Both
+pages were idle and emptied before it, in two checks 30 s apart: the state the fault needed.
+
+**The calibration by hand passes on both.** Step 6 took both spots with no fallback; the step by the bench's spots then
+found the room aligned already and did nothing.
+
+| | q3x | q3u |
+|---|---|---|
+| mark a pressed | at 1,021 ms | at 1,015 ms |
+| mark b pressed | at 3,010 ms | at 3,016 ms |
+| the two spots | 1.5 m apart, aligned in 16 ms, error 0 | 1.5 m apart, aligned in 13 ms, error 0 |
+| part 104 (v383) | *spot B not taken*, 2 presses | *spot B not taken*, 2 presses |
+
+**The room keeps in step, as in parts 82 and 104.** 50 of 50 and 38 of 38 steps, 16 of 16 sync points, no soft failure,
+no reload, no drop-out. The two story times were 0.09 to 0.19 s apart at the looks (0.5 and 0.75 allowed); the state of
+the story and of the studio's scene was the same on both. Frame time in hello: q3x 8.35 ms, q3u 8.34 ms (parts 82 and
+104: 8.34 to 8.36). In the studio with a second headset: q3x, acting, 13.76 ms (14.01 in part 104) and q3u, seeing,
+12.39 ms (12.43): single samples of 10 s. q3u's *not heard: q3x* of part 102 did not show.
+
+**Beside the run.** The helpers show the corrected readings of part 103: q3x 40 C at the surface and 62 C at the chip,
+q3u 42 C and 73 C. q3u's calibration step listed 8 anchors where q3x listed none: not looked into.
+
+**Not seen.** A real wearer's first press on a menu button in a waiting headset; anything a worn headset shows.
+
+**Files.** `/tmp/claude-0/s/554467395500/scratchpad/together-v384/`.
 
 ## 105. The owner's worn trial of v383: everything felt good, and the recorded run reads as before the review (networks-v383, a worn Quest 3, plan row MR)
 

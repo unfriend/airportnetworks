@@ -263,7 +263,7 @@ export function storySources(root) {
 // The tools that drive the page (the suites, the bench and its adb helper, the notes and output tools)
 export function toolSources(root) {
   const files = [];
-  for (const f of ['tools/smoke.mjs', 'tools/smoke', 'tools/collab.mjs', 'tools/live.mjs', 'tools/update.mjs', 'tools/perf.mjs', 'tools/audio.mjs', 'tools/sfx-cues.mjs',
+  for (const f of ['tools/smoke.mjs', 'tools/smoke', 'tools/collab.mjs', 'tools/collab', 'tools/live.mjs', 'tools/update.mjs', 'tools/perf.mjs', 'tools/audio.mjs', 'tools/sfx-cues.mjs',
     'tools/output/test-page.mjs', 'tools/bench', 'tools/notes', 'tools/voice/narrate.mjs', 'tools/voice/check.mjs', 'tools/pace.mjs',
     'tools/narration.mjs', 'tools/packages/check.mjs', 'tools/engine/test-bake.mjs']) walk(path.join(root, f), /\.(mjs|js)$/, files);
   return files.map(f => rel(root, f)).sort();

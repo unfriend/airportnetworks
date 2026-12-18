@@ -27,7 +27,7 @@ const PARTS = {
   gc: ['--js-flags=--expose-gc', '--enable-precise-memory-info'],
 };
 // The profiles, each a list of parts in the order its arguments go: soft (the smoke test, audio, narration, pace, sfx-cues,
-// room-test, update); rooms (tools/collab.mjs: peer to peer, and the studio's voice recorded with a movement, v125); mic
+// room-test, update); rooms (tools/collab.mjs and its rounds in tools/collab/: peer to peer, and the studio's voice recorded with a movement, v125); mic
 // (the smoke test's studio recorder); takes (the smoke test's takes: the microphone and sound without a tap); sound
 // (tools/live.mjs: the narration plays without a tap); perf (tools/perf.mjs)
 export const PROFILES = {

@@ -3598,7 +3598,7 @@ Rules that matter most (from `docs/multiplayer.md`):
 ### Testing and what is not confirmed on headsets
 
 Testing: `node relay/test.mjs` and `node tools/collab.mjs` (see Testing). A new
-story gets the hooks, then an entry in `STORIES` in `tools/collab.mjs`.
+story gets the hooks, then an entry in `STORIES` in `tools/collab/stories.mjs`.
 What was tried on headsets is in the history notes. Not confirmed on headsets yet: whether they line up again after
 standby (and a night), whether asking for the shared space again (Re-align, or 15 s after waking) joins the others'
 space, how a scene moved, resized or turned at a station looks for the others, people's name tags in each cards mode,
