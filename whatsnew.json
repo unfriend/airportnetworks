@@ -1,18 +1,19 @@
 {
-  "version": "networks-v381",
-  "date": "2026-12-17",
+  "version": "networks-v382",
+  "date": "2026-12-18",
   "new": [
-    "Nothing should look or behave differently in a story. The headset bench, the last of the four developer tools, now lives in its own folder among the extras; a change to it reaches the test headsets without a new release.",
-    "A headset in bench mode keeps bench mode while the bench is slow or missing: it asks again by itself and says at the top of the page, and on the headset menu's Debug tab, what it waits for.",
-    "An extra whose download stalls is given up after a minute and asked for again, instead of waiting for ever. The command-line status shows which bench each headset runs."
+    "A headset in bench mode now closes what its last test left open after two minutes without one, and waits in an empty space instead of a scene that keeps it warm. The next test opens its story as before.",
+    "Nothing changes outside bench mode: the stories, the Stories screen and shared rooms are as they were.",
+    "On the computer beside the headsets, fleet watch asks for the relay's password when it has none, typed hidden, and keeps it in the passwords file, so a new terminal window needs nothing set first."
   ],
   "test": [
-    "The bench's file is the same, byte for byte. In headless pages the start was tried with the extras' list late, missing and then there, the bench's file missing or refused and then there, the network gone and back, a connection that never answers, and offline from the cache: each time bench mode and the headset's name were kept and the bench came.",
-    "A comment-only change inside the bench's folder reached a pretend headset by itself: one reload, one short run posted, and status showed the new bench.",
-    "The developer tools, developer mode, focus mode, the performance run and the bench pass their checks; the performance run's check no longer fails for the browser's own reason."
+    "In headless pages a pretend headset emptied after its last job: the story closed, the session kept, two draw calls a frame against 64 in the studio scene before. It never emptied during a job, between two parts of a plan, with bench mode off, while held or in a room. A step that needs a story then says that none is open.",
+    "The Stories screen and the bench pass their checks. The password question was tried with a pretend terminal: asked hidden, tried against the relay, written as one line, every other line of the file kept byte for byte.",
+    "Two changes of v374 were checked on two Quest 3s in one bench room: a busy studio waits before it obeys the room's update order, and a failing extra writes one line into the room's log. Both hold."
   ],
   "untested": [
-    "On a real headset: taking this release and coming back in bench mode by itself, the waiting line drawn in the headset, and a real network drop. A Quest 3 takes the release right after it is out; if it does not come back, the cable helper opens the page again.",
-    "The status column against the real relay with real headsets, and a change inside the bench's folder reaching a real headset, are tried right after."
+    "On a real headset: that the session stays up with nothing drawn, and how much cooler an emptied headset runs. Both are measured on the two Quest 3s right after this release.",
+    "A wearer's trigger bringing the Stories screen back in an emptied headset.",
+    "The password question in a real terminal on a Mac or on Windows."
   ]
 }
