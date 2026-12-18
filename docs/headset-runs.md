@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 99**.
+**the next part is 100**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 99 brings the repaired bench to q3x by one reload and proves a second change inside `extras/bench/` reaches it by itself (no release, networks-v381, plan row MR; 18 December, UTC): the hand reload at 01:55:40 gave `bench@ce42ede538065581` (column `ce42ede5` four rows in a row, release column unchanged), its short run measures as v381's (mean of means 8.364 against 8.365 ms, mean 95th percentile 9.082 against 9.123, no step beyond 0.85 ms in the 95th percentile), and the second change (pushed 02:03:22) arrived 3 min 02 s later, by one reload at idle after the ten-minute guard, one short run, no second reload in 12 minutes; the words *not reloaded yet* were not seen in a row.
 
 Part 98 measures v381, the headset bench moved into its own folder among the extras (`extras/bench/`), on q3x (plan row MR; 17 to 18 December, UTC): the headset came back in bench mode by itself 4 min 04 s after the push (the long run's running part lost at the reload, no step failed), its first short run has one step beyond part 91's spread (cdk5 +0.16 ms in the mean, 15 missed frames, a 47.08 ms frame), the bench read on the real headset loaded once from `extras/bench/bench.js`; **fault found: a change inside the bench's folder alone (commit 4a96c32, no release) did not reach the headset** (the `bench` column stayed `82f19f40` while the site served `64c74221`, in 55 looks over 20 minutes and still after an hour, no short run posted); the developer plan twice (205 of 205 steps ok each, 67 rows, errs 0, no row beyond the spread: mean of means 8.393 and 8.389 ms, missed frames 454 and 418) equals parts 91 and 97, the studio's script time half-way back from part 97's rise (edit idle 4.01 against 4.15 and 3.96 ms), both runs measured with the bench before the comment lines.
 
@@ -48,6 +50,96 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 99. v381 on q3x: the repaired bench brought by one reload, and a second change inside the bench's folder reached the headset by itself (networks-v381, q3x, no release, plan row MR)
+
+**Why.** Part 98 found that a change inside `extras/bench/` alone never reached q3x (finding A: the page asked the site only
+for a new release). The repair (merge c56bcd7, pushed 18 December 01:41:57 UTC, no release) makes the bench page read
+`extras/index.json` past every cache about once a minute and reload at idle when the bench's entry differs, at most once for
+one served index and not within ten minutes of its last reload (`tools/bench/SPEC.md` 46.3, 46.5). The page on q3x still ran
+the bench without that check (`82f19f40`), so the repair needed one reload by hand. This part asks: does the repaired bench
+reach the headset that way and measure as before (A), and does a second small change then arrive by itself (B).
+
+**When and what ran.** q3x only (every job `--hs q3x`), 18 December 01:54 to 02:19 UTC. Sent by this agent: one
+`send reload --hs q3x --need any --wait 90` (job 20261218-015429-96kz) and one read-only script job (20261218-015905-nh15).
+Nothing was cancelled; no `send open`. The headset's own jobs ran beside them (the long run waiting between parts; the
+short runs are in the tables). Files: `/tmp/claude-0/s/554467395500/scratchpad/bench-poll-q3x/` (`timeline.txt`, a q3x row
+every 20 s; `sitefp.txt`, the site's bench `fp` every 20 s; `notes.txt`, `push2.txt`, `short-table.md`, `cmp3.mjs`,
+`look2.js`, `look2.json`, the six `show-*.txt`). One `status` call (02:05:23) timed out (exit 124, 40 s); the row never went
+missing otherwise.
+
+**A. The repaired bench, by one reload.**
+
+| UTC | what |
+|---|---|
+| 01:54:25 | q3x idle, in the middle of its long run (6 of 7 parts posted), `bench` column `82f19f40`, release `networks-v381` |
+| 01:54:29 | the reload job asked (one, by hand) |
+| 01:55:38 | the page took it (69 s later: the page asks by long poll, with the headset's own part just ended); done in 0.8 s |
+| 01:55:40 | the page was loaded again (`performance.timeOrigin` 01:55:40.451; `sessionStorage.liveReloadAt` the same instant) |
+| 01:55:50 | first row: phase `enter`, `bench` column `ce42ede5` (match 1); matches 2 to 4 at 01:56:11, 01:56:32, 01:56:54 |
+
+The release column stayed `networks-v381` in every row; no row went missing. The headset posted its short run by itself at
+01:56:00 (six jobs 20261218-015600-m57o, 015601-cumd, 015601-ae07, 015602-2vq7, 015602-kmv1, 015602-ukek, from auto, why
+*update: shell 381*, all done, every step ok), the last job ending about 02:03:15. Against v381's first short run and v380's
+(parts 98 and 97; table `short-table.md`):
+
+| | v380 | v381 | now (repaired bench) |
+|---|---:|---:|---:|
+| mean of the 24 means, ms | 8.346 | 8.365 | 8.364 |
+| mean 95th percentile, ms | 9.065 | 9.123 | 9.082 |
+| missed frames in all | 27 | 68 | 58 |
+
+Steps beyond 0.11 ms in the mean or 0.85 ms in the 95th percentile against v381's run: none in the 95th percentile (largest
+change -0.53 ms, studio's scene step; 10.11 against 10.64); three in the mean, all within part 98's own step-to-step noise
+and not the same stories: endo +0.13 (8.47; 12 missed, worst 46.11 ms), cdk5 -0.13 (8.36), tutorial +0.12 (8.45; 10 missed,
+worst 36.67 ms). Single stalls of 18 to 46 ms sit in endo, tutorial, dive (41.10), ppicell (20.82) and nmd, as in every
+earlier short run. **So the changed bench code measures as before:** the three means of means are within 0.02 ms of each
+other, steps that were slow before are not slow now and the stalls move from story to story.
+
+The look (script job 20261218-015905-nh15, read only, no change): `HOST.mods.loaded()` = occlusion, engine, globeLand,
+`notes@d2c7025589812cea`, **`bench@ce42ede538065581`**, `perfRun@89e81d4c0fbefe0a`, `takes@94598ef32deeb0bf`; the bench's
+extras entry: `dev` true, `refused` false, `fp` `ce42ede538065581`, files `bench.js` `7b962b94fd5104a4` and `extra.json`
+`f9856517ea60c4f0`; exactly one resource entry for `bench.js`, a fetch of `extras/bench/bench.js?v=7b962b94fd5104a4`
+(243,546 bytes); `localStorage.benchXFor` **absent** (this page had not yet needed the check: it came to the new bench by hand);
+page loaded 01:55:40, so the ten-minute guard ended 02:05:40.
+
+**B. The proof: a second change arrived by itself.** Commit 70c5d95 (a comment line inside `extras/bench/`, no release;
+main conversation's `push2.txt`: pushed **02:03:22 UTC**) moved the bench folder's fingerprint from `ce42ede538065581` to
+`78a66fd37a8996f3` (`bench.js` `bf6e0db0500df419`).
+
+| UTC | what | after the push |
+|---|---|---:|
+| 02:03:22 | the push | 0 |
+| 02:03:17 | (just before) q3x idle, its short run of section A ended | |
+| 02:05:00 | the site still served `ce42ede5` (last poll) | 1 min 38 s |
+| 02:05:21 | the site first served `78a66fd3` (first poll that saw it) | at most 1 min 59 s |
+| 02:05:23 | one `status` call timed out (exit 124) | |
+| 02:05:40 | the ten-minute guard of the page's last reload ended | |
+| 02:06:24 | first row after: phase `enter`, `bench` column `78a66fd3` alone (the page reloaded between 02:05:40 and 02:06:24) | 3 min 02 s |
+| 02:06:45, 02:07:06, 02:08:09 | the three rows after it: idle, `78a66fd3` alone | |
+| 02:06:32 | the headset's own short run began (job 20261218-020632-jdeo first), why *update: shell 381* | |
+
+So the second change reached the headset **3 min 02 s after the push** (first row), at most about 1 min 03 s after the site
+first served it, and not before the guard ended (the page's last reload was at 01:55:40, the guard 02:05:40; the reload came
+within about 45 s of it). The release column stayed `networks-v381`; the row never went missing. **I did not see the words
+*82f19f40 ... (the site serves bench ...: not reloaded yet)* in any row**: the status polls fell on 02:05:02 (site still
+old) and then, after the one timed-out call, on 02:06:24 (already reloaded); the words are untested in the real thing.
+
+**Exactly one reload.** From 02:06:24 to 02:18:22 (12 minutes, about 35 rows) the column read `78a66fd3` alone in every row; the
+whole timeline holds two `enter` rows only (01:55:50, the hand reload; 02:06:24, the proof). **One short run by itself:** six
+jobs 20261218-020632-jdeo, 020632-299e, 020633-u5hr, 020634-ton8, 020634-lbx7, 020635-v2ar (from auto, why *update: shell
+381*, all done; the last was taken 339.7 s after it was asked and ended 74.8 s later, about 02:13:30). The headset was idle in
+bench mode throughout the arrival: no job of ours and no part of its long run was running, so the delay the repair describes
+(a part running delays the reload until its result is posted) was not met this time; nothing was lost.
+
+**What is odd.** (1) The short run's why says *update: shell 381* for a change that is not a shell (the text is the old
+wording of a new bench: it reads right but names the release, not the folder). (2) The reload job was taken 69 s after it
+was asked (the page's long poll; not a fault).
+
+**Not tried.** A refused extra (`refused` true) and a headset whose storage keeps nothing (no `benchXFor` kept: the page
+would reload again and again at the guard's pace, SPEC 46.5); the reload while a job's result is being posted, and a late
+result's post on the real relay; `benchXFor`'s entries after the proof (no second look job was sent, by the brief); the
+words *not reloaded yet* in a real row; the second short run's numbers; anything only a worn headset shows.
 
 ## 98. v381 on q3x: the bench in its own folder, the headset came back in bench mode by itself, and a change inside the folder alone did not reach it; the developer plan twice (networks-v381, q3x, plan row MR)
 
