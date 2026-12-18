@@ -63,8 +63,9 @@ Several headsets at once, each by a name (a letter, then up to 15 letters, digit
   preflight [<name ...>|all] [--fix] [--ssid <name>]   a bench day's settings on each, one table and a line per problem:
                                Do Not Disturb (off), the media volume (about 30 %, not muted), the screen timeout,
                                battery saver, Quest Browser's camera permission, the proximity override, the Wi-Fi network
-                               (against --ssid, else the passwords file's wifi, else the same on all), Quest Browser's version (the same on all), the
-                               guardian (read only); --fix sets Do Not Disturb, the timeout, battery saver, the camera and
+                               (against --ssid, else the passwords file's wifi, else the same on all), Quest Browser's
+                               version (the same on all), the guardian (read only); --fix sets Do Not Disturb, the timeout,
+                               battery saver, the camera and
                                the override, each read back (the volume only by hand: a Quest keeps its own); the table
                                goes to the relay too (--relay, else NOTES_RELAY, else the site's origin; with NOTES_TOKEN),
                                never the Wi-Fi network's name: node tools/bench/bench.mjs preflight shows it
@@ -140,17 +141,18 @@ Options: --site <url> (the pages looked at; default https://stories.lab.lbi-netm
   too; for password, setup --relay-password and the console's Relay password, the app's relay whose password it is); for
   watch, passed on to each helper: --xr ar|vr, --no-awake, --press-gap <s>, --keep-traces <dir>.
 Environment: NOTES_TOKEN (the relay's password, for watch's helpers and preflight's table; never printed; without it, the
-  passwords file's relay-password for the same relay), NOTES_RELAY,
-  FLEET_RELAY_PASSWORD (fleet password's and setup --relay-password's, read once and taken out of this process's environment at
-  once, so no process it starts inherits it; at least 4 characters, none above U+00FF), FLEET_PASSWORD_FILE (the passwords
-  file's path).
+  passwords file's relay-password for the same relay), NOTES_RELAY, FLEET_RELAY_PASSWORD (fleet password's and setup
+  --relay-password's, read once and taken out of this process's environment at once, so no process it starts inherits it;
+  at least 4 characters, none above U+00FF), FLEET_PASSWORD_FILE (the passwords file's path).
 The passwords file (SPEC 42.13): a text file you write once and keep outside any repository, one "label: value" a line (wifi,
   wifi-password, wifi-security, relay-password, relay; # starts a comment). Read by setup, password, console and watch (the
-  passwords), preflight (the Wi-Fi's name, and relay-password without NOTES_TOKEN) and ready (the Wi-Fi's name alone), once a command, from --password-file <file>, else FLEET_PASSWORD_FILE, else
-  ~/fleet-passwords.txt when it exists; --no-password-file reads none. --ssid, --security, --relay, FLEET_WIFI_PASSWORD and
-  FLEET_RELAY_PASSWORD win over it (said by label); its relay wins over --site's own. Only read, never copied, except that
-  fleet watch alone writes relay-password into it, typed hidden by you and taken by the relay (the owner, 18 December 2026); refused inside a git working tree or with a fault (said by line and label, never the line's text; ready, preflight,
-  password --check and --forget say it and go on without the file); chmod 600 asked for when others may read it. A file with no
+  passwords), preflight (the Wi-Fi's name, and relay-password without NOTES_TOKEN) and ready (the Wi-Fi's name alone),
+  once a command, from --password-file <file>, else FLEET_PASSWORD_FILE, else ~/fleet-passwords.txt when it exists;
+  --no-password-file reads none. --ssid, --security, --relay, FLEET_WIFI_PASSWORD and FLEET_RELAY_PASSWORD win over it
+  (said by label); its relay wins over --site's own. Only read, never copied, except that fleet watch alone writes
+  relay-password into it, typed hidden by you and taken by the relay (the owner, 18 December 2026); refused inside a git
+  working tree or with a fault (said by line and label, never the line's text; ready, preflight, password --check and
+  --forget say it and go on without the file); chmod 600 asked for when others may read it. A file with no
   label, no comment first and no line starting with a "word:" is the Wi-Fi password on its first line, as before.
 Exit: 0 fine, 1 an error or usage, 3 a headset not reached (the others still served), 4 not opened, not loaded or not
 entered (open, reopen), 5 a preflight problem left (after --fix: one it cannot set), or a headset not ready (ready, setup).`;
@@ -2144,9 +2146,10 @@ async function cmdPassword() {
 // known label, no comment first and no line starting with a "word:" is the --password-file of before: its first line is the
 // Wi-Fi password. Read once a command by setup,
 // password and the console (the passwords) and by ready and preflight (the Wi-Fi's name alone), from --password-file, else
-// FLEET_PASSWORD_FILE, else ~/fleet-passwords.txt when it exists (--no-password-file: none). These tools only READ it: never
-// copied, renamed or touched; the one exception is fleet watch's relay-password line (SPEC 42.16, pwFileWriteRelay). A fault is said by its line number and label alone, never the line's text (a mistyped
-// line may be a password), and stops the command before anything is done; a file inside a git working tree is refused; one
+// FLEET_PASSWORD_FILE, else ~/fleet-passwords.txt when it exists (--no-password-file: none). These tools READ it, and only
+// fleet watch writes, its relay-password line alone (SPEC 42.16, pwFileWriteRelay): never copied, renamed or touched else. A
+// fault is said by its line number and label alone, never the line's text (a mistyped line may be a password), and stops
+// the command before anything is done; a file inside a git working tree is refused; one
 // others may read is warned of (chmod 600). The values are held in memory until the command ends, kept out of every printed
 // line, and reach no log line, link, address, argument, adb command, child's environment, the console's page or state, or any
 // other file. The command line and the environment (--ssid, --security, --relay, FLEET_WIFI_PASSWORD, FLEET_RELAY_PASSWORD) win.
@@ -2279,7 +2282,11 @@ export function pwFileLoad({ names = false, counted = false, soft = false, fill 
   try { t = fs.readFileSync(real, 'utf8'); } catch (e) { return stop(named + ' does not read (' + ((e && e.code) || 'an error') + ').'); }
   const p = pwFileParse(t);
   t = null;
-  const empty = fill && p.faults.some((f) => f.label === 'relay-password' && f.why === 'empty');
+  // fill: an empty relay-password line, or a file with no line yet (made by touch, or comments alone; review finding 5), is
+  // the place to write, not a fault
+  const blank = fill && p.nolabel && p.faults.length === 1 && /^no label: value line at all/.test(p.faults[0].why);
+  if (blank) { p.faults = []; p.nolabel = false; }
+  const empty = blank || (fill && p.faults.some((f) => f.label === 'relay-password' && f.why === 'empty'));
   if (empty) p.faults = p.faults.filter((f) => !(f.label === 'relay-password' && f.why === 'empty'));
   if (p.faults.length) {
     return stop(named + ' is not taken: ' + p.faults.map((f) => 'line ' + f.line + (f.label ? ' (' + f.label + ')' : '') + ': ' + f.why).join('; ') +
@@ -2347,10 +2354,16 @@ export const watchRelay = () => String(F.relay || process.env.NOTES_RELAY || new
 // (what is said, never the value) }. A file the reading refuses is said as a warning (soft) and nothing is taken
 export function relayPwOfFile(relay, { fill = false } = {}) {
   const PF = pwFileLoad({ soft: ' Nothing is taken from it or written into it.', fill });
-  if (!PF || PF.v['relay-password'] == null) return { PF, pw: null, other: false, line: '' };
+  if (!PF) return { PF, pw: null, other: false, line: '' };
+  // the relay line first (review finding 1): a file naming another relay is that relay's, with a relay-password or without one,
+  // so nothing of this relay's is taken from it or written into it
+  // (said only where something was there to take, or where watch would write: fill)
   if (PF.v.relay != null && originOf(PF.v.relay) !== originOf(relay)) {
-    return { PF, pw: null, other: true, line: 'Not taken from ' + PF.file + ': its relay-password belongs to the relay on its relay line (' + hostOf(PF.v.relay) + '), not to ' + hostOf(relay) + ', the relay asked here.' };
+    const has = PF.v['relay-password'] != null;
+    return { PF, pw: null, other: true, line: !has && !fill ? '' : (has ? 'Not taken from ' + PF.file + ': its relay-password belongs to'
+      : 'Nothing written into ' + PF.file + ': it is kept for') + ' the relay on its relay line (' + hostOf(PF.v.relay) + '), not ' + hostOf(relay) + ', the relay asked here.' };
   }
+  if (PF.v['relay-password'] == null) return { PF, pw: null, other: false, line: '' };
   return { PF, pw: PF.v['relay-password'], other: false, line: pwFileLine(PF, ['relay-password']) };
 }
 // (adb.mjs watch and check, run by hand without NOTES_TOKEN) the same reading with the helper's own --password-file
@@ -2411,7 +2424,7 @@ async function watchPassword() {
   if (R.line) (R.other ? warn : say)(R.line);
   const noSave = F.noPwFile ? '--no-password-file' : F.noSavePw ? '--no-save-password'
     : there && !R.PF ? 'the passwords file is not taken (above)'
-      : R.other ? "the passwords file's relay line names another relay, whose password it keeps (it is asked here at each start; --relay " + hostOf(R.PF.v.relay) + ' would take it)'
+      : R.other ? "the passwords file's relay line names another relay, whose password it keeps or will keep (so it is asked here at each start; --relay " + hostOf(R.PF.v.relay) + ' would take it)'
         : R.PF && R.PF.legacy ? 'the passwords file is the old one without labels (its first line the Wi-Fi password): write wifi-password: before it, and it can be kept there' : '';
   let pw = R.pw, refused = false;
   if (pw != null) {

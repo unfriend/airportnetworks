@@ -4735,7 +4735,7 @@ try {
         const FG = path.join(D, 'g.txt'), TG = 'relay: https://other.example.org\nrelay-password: ' + OLD + '\n';
         fs.writeFileSync(FG, TG, { mode: 0o600 });
         r = keep(await tty(['--relay', BASE], base(FG), [TOKEN]));
-        ok(r.asked === 1 && r.out.includes('Not taken from ' + FG + ': its relay-password belongs to the relay on its relay line (other.example.org), not to ') && /names another relay, whose password it keeps \(it is asked here at each start/.test(r.out) &&
+        ok(r.asked === 1 && r.out.includes('Not taken from ' + FG + ': its relay-password belongs to the relay on its relay line (other.example.org), not ') && /names another relay, whose password it keeps or will keep \(so it is asked here at each start/.test(r.out) &&
           fs.readFileSync(FG, 'utf8') === TG && has(r.out),
           "the file's relay line names another relay: its relay-password not taken, not replaced, why said; asked, the helper has the one typed", r.out.slice(-1500));
         // (h) the relay not reached: the password typed kept for this run, said as not checked, not saved
@@ -4743,7 +4743,52 @@ try {
         r = keep(await tty(['--relay', AWAY], base(FH), [TOKEN]));
         ok(r.asked === 1 && /was not checked \(nothing answers there\): the password typed is given to the helpers for this run and not kept\./.test(r.out) && !fs.existsSync(FH) && /^q3a \| .*Watching .*\(password set\)\./m.test(r.out),
           'the relay not reached: the password typed given to the helper for this run, said as not checked, not saved', r.out.slice(-1500));
+        // (g2) review finding 1: the file's relay names another relay and it holds no relay-password: still that relay's file, not
+        // written (else this relay's password would sit under the other's name and be asked again at every start)
+        const FG2 = path.join(D, 'g2.txt'), TG2 = '# venue\nwifi: Venue Hall\nrelay: https://other.example.org\n';
+        fs.writeFileSync(FG2, TG2, { mode: 0o600 });
+        r = keep(await tty(['--relay', BASE], base(FG2), [TOKEN]));
+        ok(r.asked === 1 && r.out.includes('Nothing written into ' + FG2 + ': it is kept for the relay on its relay line (other.example.org), not ') && /names another relay, whose password it keeps or will keep/.test(r.out) &&
+          !/Wrote into|Made /.test(r.out) && fs.readFileSync(FG2, 'utf8') === TG2 && has(r.out),
+          "the file's relay line names another relay and it holds no relay-password: not written, why said; asked, the helper has the one typed", r.out.slice(-1500));
+        // (k) --no-save-password and --no-password-file: asked, used for this run, nothing written (the file there not even read)
+        const FK = path.join(D, 'k.txt'), FK2 = path.join(D, 'k2.txt'), TK2 = 'relay-password: ' + WRONG + '\n';
+        fs.writeFileSync(FK2, TK2, { mode: 0o600 });
+        r = keep(await tty(['--relay', BASE, '--no-save-password'], base(FK), [TOKEN]));
+        const rk = keep(await tty(['--relay', BASE, '--no-password-file'], base(FK2), [TOKEN]));
+        ok(r.asked === 1 && /not kept: --no-save-password\./.test(r.out) && !fs.existsSync(FK) && has(r.out) &&
+          rk.asked === 1 && /not kept: --no-password-file\./.test(rk.out) && !rk.out.includes(FK2) && fs.readFileSync(FK2, 'utf8') === TK2 && has(rk.out),
+          '--no-save-password and --no-password-file: asked, the helper has it for this run, nothing made or written (with --no-password-file the file is not read)', r.out.slice(-800) + '\n---\n' + rk.out.slice(-800));
+        // (l) the event kit's file with its empty relay-password: line, and an empty file (touch, review finding 5): filled, the rest as it was
+        const FL = path.join(D, 'l.txt'), TL = '# the event kit\nwifi: Venue Hall\nrelay-password:\n# end\n', FL2 = path.join(D, 'l2.txt'), TL2 = '# only a comment\n';
+        fs.writeFileSync(FL, TL, { mode: 0o600 }); fs.writeFileSync(FL2, TL2, { mode: 0o600 });
+        r = keep(await tty(['--relay', BASE], base(FL), [TOKEN]));
+        const rl = keep(await tty(['--relay', BASE], base(FL2), [TOKEN]));
+        ok(r.asked === 1 && r.out.includes('Wrote into ' + FL) && fs.readFileSync(FL, 'utf8') === TL.replace('relay-password:', 'relay-password: ' + TOKEN) && has(r.out) &&
+          rl.asked === 1 && !/is not taken/.test(rl.out) && rl.out.includes('Wrote into ' + FL2) && fs.readFileSync(FL2, 'utf8') === TL2 + 'relay-password: ' + TOKEN + '\n' && has(rl.out),
+          "the event kit's empty relay-password: line filled, and a file with comments alone given the line; every other line as it was", r.out.slice(-800) + '\n---\n' + rl.out.slice(-800));
+        // (m) the old file without labels (its first line the Wi-Fi password): not written, said why
+        const FM = path.join(D, 'm.txt'), TM = 'venue-pass-123\n';
+        fs.writeFileSync(FM, TM, { mode: 0o600 });
+        r = keep(await tty(['--relay', BASE], base(FM), [TOKEN]));
+        ok(r.asked === 1 && /not kept: the passwords file is the old one without labels/.test(r.out) && !/Wrote into|Made /.test(r.out) && fs.readFileSync(FM, 'utf8') === TM && has(r.out),
+          'the old file without labels: asked, used for this run, not written, why said', r.out.slice(-1200));
       }
+      // (n) the same reading for the helper run by hand and preflight's table (no asking, no writing): adb.mjs check --password-file
+      // sends the file's relay-password to the relay, and fleet preflight posts its table with it
+      const FN = path.join(D, 'n.txt'), TN = 'relay-password: ' + TOKEN + '\n';
+      fs.writeFileSync(FN, TN, { mode: 0o600 });
+      let nR = reqs.length;
+      const hc = await helper(['check', '--password-file', FN], { NOTES_TOKEN: '' }).done;
+      const hcR = reqs.slice(nR);
+      const hc0 = await helper(['check', '--no-password-file'], { NOTES_TOKEN: '', FLEET_PASSWORD_FILE: FN }).done;
+      ok(hc.out.includes('From ' + FN + ": the relay's password.") && !/The relay wants its password/.test(hc.out) && hcR.some((x) => /^GET \/api\/bench/.test(x) && /"authorization"/.test(x)) &&
+        /The relay wants its password/.test(hc0.out) && !hc0.out.includes('From ' + FN) && fs.readFileSync(FN, 'utf8') === TN,
+        "adb.mjs check run by hand: the passwords file's relay-password taken (said by label) and sent, the relay content; --no-password-file: none, the 401 said; the file unchanged", hc.out.slice(-800) + '\n---\n' + hc0.out.slice(-600));
+      const pf0 = pfPosts.length;
+      const pf = await fleet(['preflight', 'q3a', '--relay', BASE, '--password-file', FN], { NOTES_TOKEN: '' }).done;
+      ok(pf.out.includes('From ' + FN) && pfPosts.length > pf0 && fs.readFileSync(FN, 'utf8') === TN,
+        "fleet preflight without NOTES_TOKEN: the passwords file's relay-password taken and its table posted to the relay with it", pf.out.slice(-1000));
       // (j) the password in no printed line, no child's arguments (adb's, and the helper's own command line), no adb.json, no address
       const seen = fs.existsSync(SEEN) ? fs.readFileSync(SEEN, 'utf8').slice(seen0) : '';
       const all = runs.map((x) => x.out).join('\n'), cfg = fs.existsSync(CFG) ? fs.readFileSync(CFG, 'utf8') : '', urls = runs.flatMap((x) => x.reqs).map((x) => x.split(' ')[1]);

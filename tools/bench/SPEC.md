@@ -5186,8 +5186,8 @@ the owner's headset out (name it to include it).
    under 4 characters (the printed lines are scrubbed of words of 4 or more; a shorter one could not be kept out of them),
    over 512, a character above U+00FF (an HTTP header cannot carry it: the page's own fetch refuses it as this computer's
    does). Never an argument, never an address; a file only as the passwords file the owner writes and keeps on the laptop,
-   which these tools read and never write (42.13: on the owner's word of 11 December 2026, for the laptop tools only; until
-   then there was no file for it). Taken from the environment, the line reminds to clear it from the shell after (`Remove-Item
+   which these tools read and never write but for `fleet watch`'s one `relay-password` line (42.16) (42.13: on the owner's
+   word of 11 December 2026, for the laptop tools only; until then there was no file for it). Taken from the environment, the line reminds to clear it from the shell after (`Remove-Item
    Env:FLEET_RELAY_PASSWORD`, `unset ...`). The variable (or a terminal to ask at) is looked at first; the headsets are
    reached next, and the question comes only when one of them was reached (none reached: exit 3, nothing asked or checked).
 2. **One check from this computer**, before any page: `GET <relay>/api/ping`, first with no password (a relay that wants
@@ -5595,9 +5595,11 @@ Where the password comes from, once, before any helper starts, each said by its 
    `FLEET_PASSWORD_FILE`, `~/fleet-passwords.txt`; `--no-password-file` reads none), only when the file's own `relay` line
    is absent or names the same origin as the relay the helpers ask (`--relay`, else `NOTES_RELAY`, else the bench site's
    origin: `watchRelay`). Every refusal and warning of 42.13's reading stays, said as a warning with *Nothing is taken from it
-   or written into it.*; watch goes on. One exception: an empty `relay-password:` line alone (the event kit's file as it comes,
-   42.15) is no fault for watch: the line to be filled. A file whose `relay` names another relay: *Not taken from <file>: its
-   relay-password belongs to the relay on its relay line (<host>), not to <host>, the relay asked here.*
+   or written into it.*; watch goes on. Two exceptions: an empty `relay-password:` line alone (the event kit's file as it comes,
+   42.15), and a file with no line yet (empty, made by `touch`, or comments alone), are no fault for watch: the place to write.
+   The `relay` line is looked at first: a file whose `relay` names another relay is that relay's, with a `relay-password` or
+   without one: *Not taken from <file>: its relay-password belongs to the relay on its relay line (<host>), not <host>, the
+   relay asked here.* (or, with none in it, *Nothing written into <file>: it is kept for the relay ...*).
 3. Else, at a terminal, asked once, hidden (`lineIn`'s question: *The relay's password for the helpers (<host>; not shown;
    Enter alone: start without it):*). Enter alone starts the helpers without it.
 
@@ -5619,7 +5621,7 @@ the line added at its end; written through a temporary file beside it and a rena
 not written if it would not read as written. Said: *Made <file> (yours alone: mode 600) with the line relay-password ...* or
 *Wrote into <file>, replacing the refused one, (its other lines as they were) the line relay-password ...*; never the value.
 Never written: a file the reading refuses (inside a git working tree, not a plain file, over 64 KB, a fault); a file whose
-`relay` line names another relay (it is asked at each start, and said why); the old file without labels; with
+`relay` line names another relay, whether it holds a `relay-password` or not (it is asked at each start, and said why); the old file without labels; with
 `--no-password-file`; with `--no-save-password` (asked, used for this run, not kept); without a terminal.
 
 The helpers get the password only as `NOTES_TOKEN` in each one's environment: never an argument, a printed line (it is
@@ -5639,8 +5641,11 @@ Tests (round `watchpw`, one stand-in headset, the stand-in relay's `/api/ping`):
 written; the file's password taken, nothing asked, the file byte for byte; no file at a terminal: asked, made 600 with the
 one comment line, the next start asks nothing; a wrong one typed: asked again, nothing written until one is taken, three wrong:
 started without; the file's refused: its line replaced, CRLF, comments and mode kept; no terminal: the line above; the file
-inside a git working tree; another relay's file; the relay not reached; the password in no printed line, adb.json, adb command,
-argument or address, and in the helper only as `NOTES_TOKEN` (its command line and environment read from `/proc` while it ran).
+inside a git working tree; another relay's file, with and without a `relay-password`; the relay not reached; the password in
+no printed line, adb.json, adb command, argument or address, and in the helper only as `NOTES_TOKEN` (its command line and
+environment read from `/proc` while it ran); `--no-save-password` and `--no-password-file` (asked, used, nothing written); the
+event kit's empty `relay-password:` line and an empty file filled; the old file without labels not written; `adb.mjs check`
+run by hand sending the file's password as `Authorization`, and `fleet preflight`'s table sending it with its post.
 
 ## 43. Presenter mode and stories switched off, on the bench (PR, AC, 12 December 2026)
 
