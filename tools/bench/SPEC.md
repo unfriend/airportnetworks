@@ -6144,15 +6144,16 @@ AR session in the studio's example scene `bliss-xp` after their long run ended (
 studio's rows), one of them at a CPU of 87 C the whole time.
 
 **48.1 What empties, and when.** A bench page in a headset session (AR or VR) that has had no job for `T.empty` (120 s)
-closes what is open, a story or the studio, and stays in its session with nothing of a story drawn: in AR the room alone,
+closes what a job left open, a story or the studio (48.9: never what a wearer opened), and stays in its session with nothing of a story drawn: in AR the room alone,
 in VR the scene's dark colour. The count starts afresh as a job ends, as the session begins, as the story on show changes
-(a wearer's card), and with every second in which the page may not empty, so it runs only while all of these hold: bench
+(a job's), and with every second in which the page may not empty, so it runs only while all of these hold: bench
 mode on; no job running and no result being posted (`B.job`, `B.ending`); the phase idle or lost (a relay that does not
 answer still empties), so never held (`heldWhy`: a shared room, the main site, developer mode off; the performance run);
 no shared room joined or named (`HOST.collab.code`), no bench room and no marker of one (`B.room`, `markGet`), no reload
 of the bench room due; the shell not loading (`HOST.busy`); something open (`HOST.curKey` or `HOST.cur`). A page that is
 not in a session never empties: it does not heat a headset, and a page on a laptop may be someone's to look at. The parts
-of one plan follow each other within seconds, so nothing is emptied between them.
+of one plan follow each other within seconds, so nothing is emptied between them. Nor while a wearer's story is kept
+(48.9).
 
 **48.2 How.** The shell's own way to end a story with none following, in a session: `HOST.home.toBare()` (the `room home`
 step's, D13): `HOST.teardown` (the story's `dispose`, every listener it added removed, its scene let go), then the shell's
@@ -6171,7 +6172,10 @@ headset's row with that word and no story (its mode column says *stories*: the p
 the session, as after `room home`). The report has `empty: { after, on, at, was, cards, err }` (`after` the time in ms,
 `on` whether the page is emptied now, `was` the key it closed, `cards` *hidden* or *shown*, `err` why the last try did not
 empty); `HOST.bench.state()` has `empty` while emptied. The page's line, the bar and the headset menu's Bench card, says
-*idle: emptied after 2 min without a job*. The console says what it closed, once.
+*idle: emptied after 2 min without a job*. The console says what it closed, once. A wearer's story kept (48.9) is said
+in the line (*idle: a story opened by hand stays until the next job*), in the report (`empty.kept` true) and in
+`HOST.bench.state().kept`; the why stays empty, and `status` shows the story cell as *<key> (by hand)*. A change of
+`kept` sends a hello at the loop's next turn, as a change of the why does.
 
 **48.4 The next job.** Runs as ever: an `open` opens its story (the home hands the session over, `HOST.run`). A step that
 needs a story or the studio on an emptied page, without an `open` first (`seek`, `play`, `pause`, `explore`, `ctl`,
@@ -6188,8 +6192,8 @@ setting, hold or wake state, and posts no job.
 **48.6 The time.** `T.empty`, 120,000 ms; for the page's life `HOST.bench.test({ empty: <ms> })` as the bench's other
 waits, where 0 means never (the only one of `T` that takes 0). Nothing stores it.
 
-**48.7 Tests.** `node tools/bench/test.mjs --only idle-empty` (34 checks, about 2.5 minutes; the whole test runs it too):
-the main relay, one pretend Quest in AR, the time 6 s. After a job that opened `hello`, and after one that opened
+**48.7 Tests.** `node tools/bench/test.mjs --only idle-empty` (42 checks, about 3.5 minutes; the whole test runs it
+too): the main relay, one pretend Quest in AR, the time 6 s. After a job that opened `hello`, and after one that opened
 `bliss-xp`: not emptied 4.5 s after the job, emptied once the time is up (no story as the shell has it with none, still
 in its session, the home bare with its Stories screen hidden), the most draw calls and triangles of the last 12 renders
 before and after, the why and the line, `bench.mjs status`'s row, no job posted and no stored value changed, the closed
@@ -6197,9 +6201,37 @@ story's clock standing still; a session with nothing open empties nothing; a rep
 `measure` and `seek` without an `open` fail with the words; an `open` with a measure runs and measures; nothing emptied
 during a job of 10 s or between two parts sent together (the first 7 s long); not with bench mode off, while the
 performance run holds, in a shared room (its code stubbed), or with the time 0, and emptied once each is put back; a
-wearer's trigger brings the Stories screen back. Each check was seen to fail on a scratch copy with one of six mutations.
+wearer's trigger brings the Stories screen back. Each check was seen to fail on a scratch copy with one of six
+mutations. Since 48.9 (42 checks): a job's own `open` (`hello`, `bliss-xp`) never kept as a wearer's; the cards the
+trigger brought back stay after the time, the page no longer called emptied (the why empty, the report's `empty.on`
+false); a story opened with `HOST.go` while idle, and a second from it, still open at twice the time in the session, the
+line's words, `status` with no why and *hello (by hand)*; after a job of 1 s it empties after the time. Each new check
+was seen to fail on a scratch copy with one of four mutations (no wearer's state; a job not ending it; a job's open
+taken as a wearer's, by keeping the last look across the job; the cards' emptied state not let go and the words taken
+out).
 
 **48.8 Untested.** On a real headset: the heat (the main conversation compares each Quest 3's CPU and GPU temperature in
-`bliss-xp` and emptied, from the helper's care readings), and whether Quest Browser keeps an AR or VR session whose frames
-draw next to nothing (the code relies on the home's loop still rendering its scene every frame, as the bare Stories screen
-always has, the cards hidden: never a frame with no render at all).
+`bliss-xp` and emptied, from the helper's care readings), and whether Quest Browser keeps an AR or VR session whose
+frames draw next to nothing (the code relies on the home's loop still rendering its scene every frame, as the bare
+Stories screen always has, the cards hidden: never a frame with no render at all). A real wearer on a real headset: a
+story opened from the cards or the menu kept, and emptied after the next job (48.9).
+
+**48.9 Only what a job left open (the owner's choice, 18 December 2026).** Asked what should happen to a story a wearer
+opened in a bench headset, the owner chose *Keep the wearer's story*: the owner tries stories in these same headsets,
+which stay in bench mode. Each second (`handTick`, before `emptyTick`) the page reads what is on show with what it reads
+anyway: the story on show (`HOST.curKey`, or `HOST.cur` with none), and on the emptied page whether the home's cards are
+still hidden (`HOST.home.state().empty`). No new listener in the shell.
+- *A job's.* What is on show while a job runs or its result is posted (`B.job`, `B.ending`: its `open`, `reload`, `room`
+  steps, the automatic runs' parts, which are jobs too), and the first look after it ends, is the job's. So is the first
+  look in a session: what the page came up with in bench mode (after a reload or a new release: a story from the address,
+  or the Stories screen with nothing to close), or what was chosen on the page before the headset view began. These
+  empty as in 48.1. The emptying itself is the bench's.
+- *A wearer's.* A change of the story on show in a session while no job runs: a card of the Stories screen or of the
+  menu's Stories, a story's own link (`HOST.go`), one story ending into the next, and the emptied page's cards brought
+  back with the trigger (the page is then no longer called emptied: `empty.on` false, the why empty). A look while the
+  shell loads waits for the load. From then on nothing is emptied (`B.hand`), however long, through the session's end
+  and a new session, until a job has run and ended; after that the count of 48.1 starts as the job ends and applies to
+  whatever is on show.
+- *Not a change.* A live update that swaps the same story in place (`HOST.swap`, the same key); the home's cards brought
+  up over a story (the menu's Stories, hosted): a story brings them up by itself too (a new wearer, the session's start),
+  so they are no sign of a hand, and a story left under them by a job still empties; a card picked there is a change.

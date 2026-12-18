@@ -2722,11 +2722,12 @@ async function idleEmptyRound() {
   ok(!!h.on && h.x.key === 'starter-net' && h.x.cur && !h.x.empty && h.x.kept === true, 'a second story opened by hand from the first: kept too (' + JSON.stringify({ key: h.x.key, kept: h.x.kept, empty: h.x.empty }) + ')');
   // (h) once a job has then run and ended, what is on show empties after the time as ever
   r = await job(['wait', 'sec=1']);
-  const t1h = Date.now();
+  j = r.code === 0 ? jobOf(r) : {};
+  const t1h = (j.result && j.result.t1) || Date.now();   // (the job's end on the page, as it posted its result)
   const kj = await now();
   const he = await untilOk(async () => { const z = await now(); return isEmpty(z) ? z : null; }, E + 15000, 250);
   const hat = (Date.now() - t1h) / 1000;
-  ok(r.code === 0 && kj.key === 'starter-net' && kj.kept === false && !!he && hat >= E / 1000 - 1.5 && he.empty.was === 'starter-net' && he.why === SAY, 'after a job has run and ended the wearer\'s story empties after the time (' + (he ? hat.toFixed(1) + ' s, ' + JSON.stringify(he.empty) : JSON.stringify(await now())) + ')');
+  ok(r.code === 0 && kj.key === 'starter-net' && kj.kept === false && !!he && hat >= E / 1000 - 0.5 && he.empty.was === 'starter-net' && he.why === SAY, 'after a job has run and ended the wearer\'s story empties after the time (' + (he ? hat.toFixed(1) + ' s, ' + JSON.stringify(he.empty) : JSON.stringify(await now())) + ')');
   ok((await P.p.evaluate(() => HOST.bench.state().phase)) === 'idle', 'the page idle at the end');
   await P.ctx.close();
 }

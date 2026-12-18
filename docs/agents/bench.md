@@ -1,15 +1,15 @@
 # The headset bench: measuring on the headsets from the cloud
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 23: The headset first (1.9 KB)
-- 46: Which headsets (1.3 KB)
-- 61: What the bench cannot show (1.6 KB)
-- 80: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
-- 113: The shorter loop (0.5 KB)
-- 120: After a push (5.6 KB)
-- 170: Pushes and measurements (1.2 KB)
-- 184: A headset picture hunt (0.5 KB)
-- 191: Charts for the logbook (0.3 KB)
+- 23: The headset first (2.3 KB)
+- 49: Which headsets (1.3 KB)
+- 64: What the bench cannot show (1.6 KB)
+- 83: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
+- 116: The shorter loop (0.5 KB)
+- 123: After a push (5.6 KB)
+- 173: Pushes and measurements (1.2 KB)
+- 187: A headset picture hunt (0.5 KB)
+- 194: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -41,7 +41,10 @@ last job the page closes the story or studio the job left open and stays in its 
 alone in AR; `status` says *emptied after 2 min without a job* in its *why* column and shows no story
 (`tools/bench/SPEC.md` 48). So every job begins with its own `open`: a `measure`, `seek` or `explore` sent alone minutes
 after an `open` finds the page emptied and fails saying so. Not in a session, held, in a room or during a job, it never
-empties.
+empties. Only what a job left open is closed (the owner's choice, 18 December 2026): a story the wearer opened by hand
+(a card, `HOST.go`, one story into the next) while no job ran stays until the next job has run and ended, so the
+headsets can be worn for stories without switching bench mode off; the page's line says *idle: a story opened by hand
+stays until the next job*, `status` shows no why and the story as *<key> (by hand)*.
 
 ## Which headsets
 
