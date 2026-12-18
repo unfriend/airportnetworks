@@ -2309,9 +2309,11 @@ async function startRound() {
 // 3. A stale copy that still serves the old index: one reload, then never again for it (the ten-minute guard cleared each
 // time, so the page's own memory alone holds it). 4. A second change while the ten-minute guard holds: status says "not
 // reloaded yet" in the bench column; the guard cleared, one reload; the new index also lists an extra for a newer shell and
-// one whose files answer 404, which cost no reload more. 5. A relay WITH --watch over the same copy: a change made while a
-// job runs, the job's result post answered 503 once and then late: the result arrives (the job done, never lost), then the
-// page reloads, once
+// one whose files answer 404, which cost no reload more; the refused extra given a new fingerprint: no reload (refused ones
+// are left out as fps() leaves them). Storage that keeps no mark (benchXFor's write throws): the change said, no reload;
+// storage back: one. A change made while a job runs, the job's result post answered 503 once and then late: the result
+// arrives (the job done, never lost), then the page reloads, once. 5. The same late post under a relay WITH --watch over the
+// same copy (HOST.live's own reload holds for it too)
 async function folderRound() {
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-folder-'));
   notesDirs.push(T);
@@ -2352,6 +2354,29 @@ async function folderRound() {
   // (the ten-minute guard after a reload, HOST.live's liveReloadAt, cleared: what still holds the page is the bench's own memory)
   const unguard = p => p.evaluate(() => sessionStorage.removeItem('liveReloadAt')).catch(() => {});
   const runs = p => p.evaluate(x => HOST.mods.loaded().find(m => /^bench@/.test(m)) || '', null).catch(() => '');
+  // (a job of 4 s runs; a change made meanwhile; the result's post answered 503 once, then 4 s late: the job must end done,
+  // with two posts, and the page reload once, after the answer)
+  const lateJob = async (P, R, h, label) => {
+    const api = (u, b) => fetch(R + u, { method: b ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + PASS, ...(b ? { 'Content-Type': 'application/json' } : {}) }, body: b ? JSON.stringify(b) : undefined }).then(x => x.json());
+    let posts = 0, tAns = 0;
+    const lateRoute = async route => {
+      if (posts++ === 0) return route.fulfill({ status: 503, body: '' }).catch(() => {});
+      await sleep(4000);
+      try { const res = await route.fetch(); tAns = Date.now(); await route.fulfill({ response: res }); } catch (e) { /* the page went */ }
+    };
+    await P.ctx.route('**/api/bench/jobs/*/result', lateRoute);
+    const job = await api('/api/bench/jobs', { need: 'page', hs: h, label, steps: [{ cmd: 'wait', sec: 4 }] });
+    await untilOk(async () => (await api('/api/bench/jobs/' + job.id)).state === 'running', 30000, 300);
+    const l0 = P.loads.length;
+    const c = change(label);
+    const r = await untilOk(async () => P.loads.length > l0 && (await runs(P.p)) === 'bench@' + c.fp, 60000, 500);
+    const jr = await untilOk(async () => { const x = await api('/api/bench/jobs/' + job.id); return x.state !== 'running' && x; }, 30000, 500);
+    if (r) await ready(P.p);
+    for (let i = 0; i < 6; i++) { await unguard(P.p); await sleep(1500); }
+    await P.ctx.unroute('**/api/bench/jobs/*/result', lateRoute).catch(() => {});
+    return { ok: !!(r && jr && jr.state === 'done' && !(jr.why || '').startsWith('lost') && posts === 2 && tAns && P.loads.length === l0 + 1 && P.loads[l0] > tAns),
+      say: 'a change while a job runs: the result\'s post answered 503, tried again and answered late, arrived (' + (jr ? jr.state + (jr.why ? ': ' + jr.why : '') : 'none') + ', ' + posts + ' posts), then the page reloaded, once (' + (P.loads.length - l0) + ', ' + (tAns && P.loads[l0] ? P.loads[l0] - tAns + ' ms after the answer' : '-') + ')' };
+  };
   const FB = await start(false), so = { relay: FB };
   const A = await openPage(FB, 'folder');
   await ready(A.p);
@@ -2409,31 +2434,37 @@ async function folderRound() {
   const c4 = await untilOk(async () => { const c = await col(); return c === X2.slice(0, 8) && c; }, 20000, 1000);
   ok(r4 && A.loads.length === 4 && listed.join() === 'later-tool refused,nofiles' && c4,
     'the guard cleared: one reload; an extra for a newer shell (refused) and one with no files listed beside it cost no reload more (' + JSON.stringify({ loads: A.loads.length, listed, col: c4 || '' }) + ')');
+  // 4b. the refused extra changed (a new fingerprint): left out on both sides, as fps() leaves it out: no reload
+  const J4 = JSON.parse(fs.readFileSync(path.join(T, 'extras', 'index.json'), 'utf8'));
+  J4.extras.find(m => m.key === 'later-tool').fp = crypto.randomBytes(8).toString('hex');
+  fs.writeFileSync(path.join(T, 'extras', 'index.json'), JSON.stringify(J4, null, 2) + '\n');
+  for (let i = 0; i < 6; i++) { await unguard(A.p); await sleep(1500); }
+  const stale4 = await col();
+  ok(A.loads.length === 4 && stale4 === X2.slice(0, 8), 'the refused extra given a new fingerprint: no reload, nothing said stale in status (' + JSON.stringify({ loads: A.loads.length, col: stale4 }) + ')');
+  // 4c. storage that keeps nothing (benchXFor cannot be written): a change is said, never reloaded for; storage back: one reload
+  await A.p.evaluate(() => { const o = Storage.prototype.setItem; window.__set0 = o; Storage.prototype.setItem = function (k, v) { if (k === 'benchXFor') throw new Error('test: storage full'); return o.call(this, k, v); }; });
+  const c5 = change(5);
+  const said5 = await untilOk(async () => { const c = await col(); return /not reloaded yet/.test(c) && c; }, 30000, 1000);
+  for (let i = 0; i < 6; i++) { await unguard(A.p); await sleep(1500); }
+  const n5 = A.loads.length;
+  await A.p.evaluate(() => { Storage.prototype.setItem = window.__set0; }).catch(() => {});
+  const r5a = await untilOk(async () => (await runs(A.p)) === 'bench@' + c5.fp, 30000, 500);
+  if (r5a) await ready(A.p);
+  ok(c5.ok && said5 && n5 === 4 && r5a && A.loads.length === 5, 'storage that keeps no mark: the change said (' + (said5 || '-') + '), no reload with the guard cleared (' + n5 + ' loads); storage back: one reload (' + A.loads.length + ')');
+  // 4d. no --watch, a change while a job runs, the result's post answered 503 once, then late: the result arrives, then one reload
+  await unguard(A.p);
+  const late = await lateJob(A, FB, hs, 'folder late job');
+  ok(late.ok, 'no --watch: ' + late.say);
   await A.ctx.close();
   // 5. a relay WITH --watch over the same copy: a change while a job runs, the result's post answered 503 once, then late
   const FW = await start(true);
   const W = await openPage(FW, 'folder watch');
   await ready(W.p);
   const whs = (await state(W.p)).hs;
-  const api = (p, b) => fetch(FW + p, { method: b ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + PASS, ...(b ? { 'Content-Type': 'application/json' } : {}) }, body: b ? JSON.stringify(b) : undefined }).then(x => x.json());
   // (the page's first short run, its signature new on this origin, is none: wait until the page is idle with nothing queued)
   await sleep(3000);
-  let posts = 0, tAns = 0;
-  await W.ctx.route('**/api/bench/jobs/*/result', async route => {
-    if (posts++ === 0) return route.fulfill({ status: 503, body: '' }).catch(() => {});
-    await sleep(4000);
-    try { const res = await route.fetch(); tAns = Date.now(); await route.fulfill({ response: res }); } catch (e) { /* the page went */ }
-  });
-  const job = await api('/api/bench/jobs', { need: 'page', hs: whs, label: 'folder watch job', steps: [{ cmd: 'wait', sec: 4 }] });
-  await untilOk(async () => (await api('/api/bench/jobs/' + job.id)).state === 'running', 30000, 300);
-  const l5 = W.loads.length;
-  const c3 = change(3);
-  const r5 = await untilOk(async () => W.loads.length > l5 && (await runs(W.p)) === 'bench@' + c3.fp, 60000, 500);
-  const jr = await untilOk(async () => { const x = await api('/api/bench/jobs/' + job.id); return x.state !== 'running' && x; }, 30000, 500);
-  if (r5) await ready(W.p);
-  for (let i = 0; i < 6; i++) { await unguard(W.p); await sleep(1500); }
-  ok(r5 && jr && jr.state === 'done' && !(jr.why || '').startsWith('lost') && posts === 2 && tAns && W.loads.length === l5 + 1 && W.loads[l5] > tAns,
-    '--watch: a change while a job runs: the result\'s post answered 503, tried again and answered late, arrived (' + (jr ? jr.state + (jr.why ? ': ' + jr.why : '') : 'none') + ', ' + posts + ' posts), then the page reloaded, once (' + (W.loads.length - l5) + ', ' + (tAns && W.loads[l5] ? W.loads[l5] - tAns + ' ms after the answer' : '-') + ')');
+  const lw = await lateJob(W, FW, whs, 'folder watch job');
+  ok(lw.ok, '--watch: ' + lw.say);
   await W.ctx.close();
 }
 async function shorterLoop(which) {

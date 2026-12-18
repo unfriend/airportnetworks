@@ -9,17 +9,17 @@
 - 260: Cross-checks with pinned libraries (2.4 KB)
 - 280: Listing the tests and the docs' tools (6.3 KB)
 - 347: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 398: The smoke test (`tools/smoke.mjs`) (87.9 KB)
+- 398: The smoke test (`tools/smoke.mjs`) (88.0 KB)
   - 461: Smoke blocks (49.9 KB)
   - 546: `--only <words>` and `--block <id>` (2.1 KB)
   - 568: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 578: The headset bench: testing on the real Quest from the cloud (v232) (28.9 KB)
-- 842: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
-- 940: Other tools (54.1 KB)
-- 1013: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1025: Known red results on this machine (31.4 KB)
-- 1088: Traps for a test writer (12.1 KB)
-- 1201: Useful URL hashes and the console (4.8 KB)
+  - 578: The headset bench: testing on the real Quest from the cloud (v232) (29.0 KB)
+- 843: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
+- 941: Other tools (54.1 KB)
+- 1014: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1026: Known red results on this machine (31.4 KB)
+- 1089: Traps for a test writer (12.1 KB)
+- 1202: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -767,14 +767,15 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   back: in each bench mode, the marker (while it waits) and the id are kept, the bar and `HOST.benchWait()` say why in
   plain words, and the bench comes by itself; three pages not in bench mode ask the relay nothing; under a service worker
   a bench loaded once starts again offline, and a newer bench the index names is taken over the cached one.
-  `--only folder` (8 checks, about 2 minutes; the whole test too): a copy of the app under a relay of its own WITHOUT
+  `--only folder` (11 checks, about 3 minutes; the whole test too): a copy of the app under a relay of its own WITHOUT
   `--watch`, as the test site is (under `--watch` until 18 December 2026, which passed for the wrong reason: the fault on
   q3x at v381), the page's look at the site shortened to 1.5 s: a comment added to its `extras/bench/bench.js` and the scan
   run there: the idle bench page reloads by itself once, posts its short run (a stand-in `after.json`) exactly once, and
   status's `bench` column moves to the new fingerprint; the loop cases (an index not JSON, 404 or cut; a stale copy; an
-  extra for a newer shell and one with no files) give at most one reload, the ten-minute guard cleared each time; a change
-  inside the guard shows *not reloaded yet* in the `bench` column. Then a relay with `--watch`: a change while a job runs,
-  its result's post answered 503 and then late: the job ends done, then the page reloads once. After touching the boot's
+  extra for a newer shell and one with no files) give at most one reload, the ten-minute guard cleared each time; the
+  refused extra changed and storage that keeps no mark give none; a change inside the guard shows *not reloaded yet* in
+  the `bench` column. A change while a job runs, its result's post answered 503 and then late: the job ends done, then the
+  page reloads once, without `--watch` and again under a relay with it. After touching the boot's
   bench block (`tools/shell/index/26-boot-and-offline.html`), the slot's `tool`, `why`, `load` or `entry`, or the bench's
   `takeShell`, `servedX` or a job's end.
 - `node tools/bench/test.mjs --only short` (step 1c, about 4 minutes, a relay of its own; the whole test runs it too): the
