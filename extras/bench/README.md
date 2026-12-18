@@ -13,7 +13,9 @@ mode, the bench room's marker and the headset's id, says what it waits for (a ba
 menu's Debug tab), and asks again by itself (`docs/agents/shell.md`, "The headset bench's start").
 
 A change inside this folder alone is no release: it changes the extras' signature, so a bench headset reloads at idle and
-posts its short run, and `node tools/bench/bench.mjs status` shows the new fingerprint in its `bench` column. Deleting this
+posts its short run, and `node tools/bench/bench.mjs status` shows the new fingerprint in its `bench` column. The page
+learns of it by itself: it reads `extras/index.json` once a minute and reloads at most once for one served index (until
+18 December 2026 only the relay's `--watch` told it, which the test site never did: `tools/bench/SPEC.md` 46.3). Deleting this
 folder and running `node tools/packages/scan.mjs` takes the bench away: developer mode's Headset bench card then does
 nothing, and a headset in bench mode waits for it, saying so.
 

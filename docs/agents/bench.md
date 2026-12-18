@@ -6,10 +6,10 @@
 - 54: What the bench cannot show (1.6 KB)
 - 73: The plans run by hand: rooms, crowd, together, presenter (2.6 KB)
 - 98: The shorter loop (0.5 KB)
-- 105: After a push (4.9 KB)
-- 149: Pushes and measurements (1.2 KB)
-- 163: A headset picture hunt (0.5 KB)
-- 170: Charts for the logbook (0.3 KB)
+- 105: After a push (5.6 KB)
+- 155: Pushes and measurements (1.2 KB)
+- 169: A headset picture hunt (0.5 KB)
+- 176: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -132,8 +132,14 @@ release (v275); after the first match check three times in a row before measurin
 match came while another fetch still showed v277, a rollover moment). A change inside `extras/bench/` alone (the bench is
 a developer tool there since the developer tools as folders, plan row MR, row 10, step 6) is no release: no new
 `VERSION`, so the release column stays; the headset reloads at idle on the extras' new index and posts its short run as
-after a new shell (why *update: shell N*). It has reached the headset when status's last column, `bench`, shows the first 8
-characters of `extras/index.json`'s `fp` for `bench` (`shell` for a page from before the move), again three times in a row.
+after a new shell (why *update: shell N*). The page reads `extras/index.json` itself once a minute (until 18 December 2026
+only the relay's `--watch` told it, which the test site never does after a push: `tools/bench/SPEC.md` 46.3), so a folder
+change reaches an idle headset within about a minute, a minute and a half with the long poll; not during a job or its
+result's post, and not within ten minutes of the page's last reload (the guard), when it may take up to ten minutes more.
+Meanwhile the `bench` column reads *82f19f40 (the site serves bench 64c74221: not reloaded yet)*; the page reloads at most
+once for one served index (*reloaded once for them, not again* says it has, and only `bench.mjs send reload` moves it then).
+It has reached the headset when status's last column, `bench`, shows the first 8 characters of `extras/index.json`'s `fp`
+for `bench` alone (`shell` for a page from before the move), again three times in a row.
 A headset whose page cannot load the bench stays in bench mode and asks again by itself, saying why in a bar on the page
 (it sends no hello meanwhile, so status loses it after ten minutes; `tools/bench/SPEC.md` 46). If the headset page stays on the old shell (*stale
 shell: runs networks-v280, the site serves networks-v282*, stories in the new form *did not start within 90 s*):
