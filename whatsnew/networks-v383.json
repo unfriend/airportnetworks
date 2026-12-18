@@ -1,0 +1,18 @@
+{
+  "version": "networks-v383",
+  "date": "2026-12-18",
+  "new": [
+    "When a room is updated (Update the room), a device now sends its update lines with the rest of its log to the relay, so the log kept there is complete. Before, those lines, and a few others that carried a count, never reached the relay.",
+    "A headset in bench mode closes only what a test left open after two minutes without one. A story you open yourself from the cards stays until the next test has run.",
+    "Nothing changes in a story or in a shared room."
+  ],
+  "test": [
+    "In headless pages a pretend headset pressed Update the room, and the log it sent to the relay held the update lines, each with its own number, the numbers only rising. The same check fails on the release before.",
+    "The update round, the two-headset room plan on pretend headsets and the checks that read the room's log pass.",
+    "A story opened by hand on a pretend bench headset stayed open long after the two minutes and was closed after the next test."
+  ],
+  "untested": [
+    "On real headsets: the room plan on two Quest 3s, and a headset's log read from the relay, follow this release.",
+    "A real wearer opening a story on a bench headset."
+  ]
+}

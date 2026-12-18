@@ -1,19 +1,18 @@
 {
-  "version": "networks-v382",
+  "version": "networks-v383",
   "date": "2026-12-18",
   "new": [
-    "A headset in bench mode now closes what its last test left open after two minutes without one, and waits in an empty space instead of a scene that keeps it warm. The next test opens its story as before.",
-    "Nothing changes outside bench mode: the stories, the Stories screen and shared rooms are as they were.",
-    "On the computer beside the headsets, fleet watch asks for the relay's password when it has none, typed hidden, and keeps it in the passwords file, so a new terminal window needs nothing set first."
+    "When a room is updated (Update the room), a device now sends its update lines with the rest of its log to the relay, so the log kept there is complete. Before, those lines, and a few others that carried a count, never reached the relay.",
+    "A headset in bench mode closes only what a test left open after two minutes without one. A story you open yourself from the cards stays until the next test has run.",
+    "Nothing changes in a story or in a shared room."
   ],
   "test": [
-    "In headless pages a pretend headset emptied after its last job: the story closed, the session kept, two draw calls a frame against 64 in the studio scene before. It never emptied during a job, between two parts of a plan, with bench mode off, while held or in a room. A step that needs a story then says that none is open.",
-    "The Stories screen and the bench pass their checks. The password question was tried with a pretend terminal: asked hidden, tried against the relay, written as one line, every other line of the file kept byte for byte.",
-    "Two changes of v374 were checked on two Quest 3s in one bench room: a busy studio waits before it obeys the room's update order, and a failing extra writes one line into the room's log. Both hold."
+    "In headless pages a pretend headset pressed Update the room, and the log it sent to the relay held the update lines, each with its own number, the numbers only rising. The same check fails on the release before.",
+    "The update round, the two-headset room plan on pretend headsets and the checks that read the room's log pass.",
+    "A story opened by hand on a pretend bench headset stayed open long after the two minutes and was closed after the next test."
   ],
   "untested": [
-    "On a real headset: that the session stays up with nothing drawn, and how much cooler an emptied headset runs. Both are measured on the two Quest 3s right after this release.",
-    "A wearer's trigger bringing the Stories screen back in an emptied headset.",
-    "The password question in a real terminal on a Mac or on Windows."
+    "On real headsets: the room plan on two Quest 3s, and a headset's log read from the relay, follow this release.",
+    "A real wearer opening a story on a bench headset."
   ]
 }
