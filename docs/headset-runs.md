@@ -102,8 +102,10 @@ the status rows, not from a count of page loads.
 - The merged tree, once each: `--reload --cases 8,9,10` green (53 s: case 8 69 ms after the upload was let through, case 9
   30,723 ms, case 10 727 and 1,449 ms); `--extralog` 5 of 5 (15 s); the bench tool's test 200 of 200; the bench test's round
   `room-faults` 12 of 13, then 13 of 13 on a second run. The one red check is the round's fourth sub-run (a member without
-  the test hook stops the plan before any order): the test read the actor's record a moment before its job had ended. A
-  race in the test, not in the plan; its repair is under way.
+  the test hook stops the plan before any order): the check was too narrow, and the plan and the page were right. A member whose group breaks ends in one of two correct
+  ways: waiting at the sync point, whose step then fails (*the group broke*), or, a little slower, told to stop by the
+  relay before its next step, so its job ends failed with the same words and no failed step. The check took only the
+  first. Repaired in the test (`8a9eaaf`): four runs 13 of 13, both endings seen.
 - The adb helpers were away from the relay from about 05:00 to 06:15 UTC. The owner's `fleet watch` first could not reach
   any headset over adb (*No route to host*, though ping answered; gone after the watch was started again), then ran in a
   terminal window without the relay's password (*no NOTES_TOKEN*). The bench pages asked the whole time, so jobs by a page's
