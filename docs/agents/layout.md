@@ -680,7 +680,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `originals/small/` (300 nodes, three pictures), for data networks; `test/scenes/walks/`, about 110 KB: `walker.glb`, that humanoid in a dark suit
   with neon bands and Walk, Idle and Walk forward, one walking a recorded path and one following it, for As it moves;
   `test/local/` is git-ignored, for your own scenes; and `test/examples/tiny/`, about 30 KB, an example scene as the app ships
-  them in `examples/`, for the Scene pane's Examples), `test-images.mjs` (the picture reader checked in Node), `test-prefab.mjs` (`engine/prefab.js`, the prefabs' tables, held against `norm` taken from `stories/studio.js` as built), `test-ktx2.mjs`
+  them in `examples/`, for the Scene pane's Examples), `test-images.mjs` (the picture reader checked in Node), `test-prefab.mjs` (`engine/prefab.js`, the prefabs' tables, held against `norm` taken from `stories/studio.js` as built), `top.mjs` (the studio's top level read without a parser: its statements, the names each declares, and the names declared twice, which `build.mjs` refuses; `test-prefab.mjs` takes the studio's code out with it), `test-top.mjs` (its test, and the build's refusal on a copy), `test-ktx2.mjs`
   (v151: the KTX2 container, the GLB, the mips and the strips in Node, with `basis/`'s own encoder and transcoder); see its `README.md` and `SPEC.md`.
   The trackers' solver for phase 3 of `tools/trackers/SPEC.md` (a Mixamo character worn with trackers, a headset and
   controllers: "The solver (ik.js)" there) is `ik.js` at the repository's root since v164 (people's bodies pose by it
