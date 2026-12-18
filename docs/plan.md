@@ -1292,7 +1292,7 @@ Asked later, each at its own point:
 
 The evidence: `/tmp/claude-0/s/752934113924/scratchpad/threejs/` (scratch, lost when the machine is reclaimed; workflow `wf_3f113a11-499`, 2.13M tokens). The estimate of 10 December it replaces is in git history (`docs/plan-2026-12-08.md` before 14 December).
 
-## The modularity and code review (MR): read on 17 December 2026; groups A and B chosen, C and D noted for later
+## The modularity and code review (MR): read on 17 December 2026; groups A and B built, group C planned (18 December), D noted for later
 
 The owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want
 to reach first, start now, make sure git is current".
@@ -2020,6 +2020,655 @@ release; it has reached the headset when status shows its fingerprint. `docs/age
   later step.
 
 **The owner's go** (17 December 2026, about 17:08 UTC, multiple choice): *All of group B*. Rows 7 to 10 are built in the house way, a shell release at a time, each measured on q3x where it touches the shell: the declared hook (row 7) and the one loader (row 10, its first step) first, built side by side and released one after the other; then the written list of `HOST`'s groups (row 8, no release), the settings table (row 9) and the extras' slot for developer tools; then the notebook, the takes and the performance run as folders, a proof run on q3x, and the bench last. Said: 13 to 20M tokens. The same dialog: the seven merged worktrees and branches of the day *Remove all seven* (done), and the guard hook's reason for a bare `--blocks` *Reword its reason* (done; the hook's test passes 1,510 of 1,510).
+
+### Group C's plans (rows 11 to 16), written on 18 December 2026; the owner chooses
+
+The owner tried v383 worn on 18 December ("everything felt good", headset runs part 105) and chose *Plans for all six
+rows*. Written read only as `wf_5ba42cb7-f56` (13 agents: six Opus planners, six Sonnet critics, one Opus integration;
+1.97M tokens against about 2M said), final wording below. The order of what is left is the owner's: the whole shell
+and the modules first, these six rows; the twelve older stories move onto the declared hook only after them, in one
+batch. So no plan here moves a story, and each keeps the one seam (`legacyInfo`) working at every step. Nothing is
+built until the owner has chosen.
+
+**The order: 15 and 14 side by side, then 16, then 13, then 11 with 12 built alongside.**
+
+1. **Row 15 (the room test as rounds)** and **row 14 (the relay by family)** first, side by side. Neither changes an
+   app file, so neither needs a release or a headset, and they touch different files (`tools/collab*` against
+   `relay/` and the stamp tools). Row 15 goes first among all rows because every other row uses the room test as a
+   proof: done first, they rerun one round with `--round` and edit a small file, not a 14,000-line one. Its two long
+   runs must have the machine to themselves, so row 14's whole `relay/test.mjs` runs are not run at the same time as
+   them. Row 14's three pushes each restart the test place's relay and wait for our measuring jobs.
+2. **Row 16 (HOST.xr by concern)**: the smallest shell release (index part 05 only, no shared.js), M, with its own
+   q3x round. It shares no file with rows 13 or 11 and can be built while row 15 runs; it is released first of the
+   shell rows.
+3. **Row 13 (the studio as a page)**, two small shell releases. This corrects the order told to the owner: it goes
+   before row 11, not with the studio's rows at the end. It removes STUDIO, PAGE_ROW and the scene circles from parts
+   04 to 09 and 18, so row 11's units take fewer names and carry no studio special cases. It also goes before row 12
+   because its step 2 edits `e10_app.js`, a file row 12 touches too.
+4. **Row 11 (shared.js as units)**: step 0 (tools only) may be built during rows 16 and 13; its wraps go one shell
+   release at a time after row 13.
+5. **Row 12 (the studio's records and kinds)** builds in its own worktree alongside row 11 (studio files only, no
+   shared.js part), but its studio releases interleave with row 11's: one shell release at a time, each measured
+   on q3x before the next. Its step 0 is tools only and can run any time.
+
+What leans on what: every row leans on row 15 for cheaper proofs; row 11 leans on row 13 (fewer takes); row 12 leans
+on row 13 for `e10_app.js` and the seed-version check; row 14 leans on nothing. Two rows that cut a shell release (16,
+13, 11, 12) never release at the same time.
+
+**The size, a row a line.**
+
+- Row 15, the room test as rounds: 4 agents (builder, review, fix, runner), 1.6 to 2.9M said, up to 4M.
+- Row 14, the relay by family: 12 agents (4 builder rounds of 3), 4.5 to 8M said, up to 10M.
+- Row 16, HOST.xr by concern: 4 agents, 1.2 to 2.1M said, up to 4M.
+- Row 13, the studio as a page: 5 agents (builder, review, fix, 2 measuring), 1.3 to 2.2M said, up to 3M.
+- Row 11, shared.js as units (steps 0 to 3): about 14 agents, 6 to 9M said, up to 15M (alignment and the menu later,
+  5M or more).
+- Row 12, the studio's records and kinds: about 17 agents (5 steps of 3, 2 more measuring), 7 to 10M said, up to 15M.
+- Total: about 56 agents, about 22 to 34M tokens said; with the house's two-to-three-times record plan for up to about
+  51M.
+- Shell or studio releases: row 16 one, row 13 two, row 11 four, row 12 four: eleven, one at a time, each measured on
+  q3x.
+
+**The owner's answers (18 December 2026, about 19:40 UTC, multiple choice):** how much to build, *All six, in the planned
+order* (the main conversation reports after each row and each release, and the owner can stop it between rows); the
+relay's route table, *Yes, as its last step*; the shared-room code's wraps, *Talk, trackers, camera* (four shell
+releases; alignment and the menu checked but not wrapped); the studio's kinds, *Both halves*. The questions as asked:
+
+1. **Room units.** The shared-room code (shared.js) gets its units written down and checked, with no change to the
+   file. After that, how far should we go in wrapping units in their own closures, each wrap a shell release
+   measured on the Quest 3?
+   - *Talk, trackers, camera (Recommended)*: Four shell releases: talk, the trackers, camera mode and phone AR.
+     Alignment and the menu stay checked but unwrapped until they are less tangled. About 6 to 9M tokens.
+   - *The check only*: No shell release. The check refuses any new crossing between units, and the code stays as it
+     is. About 1 to 1.5M tokens.
+   - *Every unit, the menu too*: Also alignment and the menu wrapped now, about two more releases. Their written
+     surfaces are very wide (99 and 261 names), so the gain is small. 5M or more on top.
+2. **Studio kinds.** The studio's records will be described once, so a field can no longer be lost on Save. Should the
+   studio's item kinds then also get a registry, replacing the 779 tests of a kind's letter spread over 41 files?
+   - *Both halves (Recommended)*: Two more studio releases: first screens, link cards and data networks (about 20
+     copied chains), then the other ten kinds and the item card. Each measured on q3x.
+   - *Screen-like kinds only*: One more release. The other ten kinds keep their if-chains until a new kind is added.
+   - *Records only*: Stop after the description. The lost-on-Save risk is gone; the letter tests stay as they are.
+3. **Relay table.** The relay is first split into a file for each family of endpoints with every answer kept byte for
+   byte. Should the same row then replace the 28 hand-copied 'method not allowed' answers and the body limits with
+   one route table?
+   - *Yes, as its last step (Recommended)*: Tests for every answer's status, Allow header and order are written first
+     against today's relay, then the table. About 1.5 to 3M tokens more; a new endpoint becomes one row.
+   - *Move only*: Each family keeps its own guard lines. Safest, about 3 to 5M tokens in all; adding an endpoint stays
+     as it is today.
+   - *Also the rooms core*: Also make joining, writes, takeover and the bench crowd a pure module with its own tests.
+     About 2 to 3M more, with care around message order.
+
+### Row 15: The room test as rounds with a runner
+
+**The design.** We do for the room test what row 4 did for the smoke test. `tools/collab.mjs` (14,498 lines,
+1.41 MB, `wc -l`) becomes a short runner of about 150 lines. Its rounds become plain modules in a new folder,
+`tools/collab/`, loaded in name order, as `tools/smoke.mjs:44-48` loads the smoke blocks. Each round file registers
+itself once, with its flag, its line for `--list` and whether the main run and `--stories` take it. That one
+registration replaces the five places kept in step by hand today: the header paragraph (lines 30-182), the FLAGS
+row (198-255), a `_ONLY` constant (507-551, 11313, 11411), the dispatch line (11921-11965) and the main-run line
+(14413-14478), plus the two negation lines 14481-14482. What every round shares goes into three files: `head.mjs`
+(the run's state, `check`, `round`, the browser, the relays, the pages), `kit.mjs` (the pose maths and the pretend
+headset with its seat counter) and `stories.mjs` (the STORIES table). This is tools only: no VERSION, no release,
+no FORMAT or COLLAB_V move, no headset run, no story touched.
+
+**The interface.**
+- `tools/collab.mjs`: the runner. It imports `head.mjs`, then every `NN-words.mjs` in `tools/collab/`, sorted.
+  The round files are imported after `configure(opt)` has run, so nothing reads OPT while a module loads.
+  FLAGS come from the runner's own rows (`--shots`, `--quick`, `--stories`, `--port`, `--three`, `--list`,
+  `--help`, hidden `--design`, and the new `--round`, `--keys`) plus each round's registration. They go to
+  `tools/lib/args.mjs` as today, so an unknown flag still exits 2. `--port` reaches `startRelay(relayPort)` as
+  today (lines 554, 11920).
+- `def(id, { flag, flagId?, value?, about, main, stories, options? }, run)` in `head.mjs`. The id is today's round
+  name in the main run; `flagId` is the name a round had when run by its flag alone, where the two differ
+  (`circlesOnly` against `headsetRound`, `followOnly` against `personFollow (main room)`), so the end table reads as
+  before in both cases.
+- `kit.mjs` keeps `spotN` and `spotChecked` private, so the seat order across one run stays as it is
+  (`collab.mjs:674, 683`). `ROOM` and `port` stay live bindings with `setRoom` and `setPort`: 9 assignment lines
+  change (ROOM at 10550, 10837, 10863, 11242, 13223, 14291, 14297; port at 6523, 6703).
+- `stories.mjs`: STORIES (282-495), `applyKeys(OPT)` for `--quick` and `--keys`. The p2p round takes its story
+  (`P2P_T`, line 506) at load, before `applyKeys`, so `--quick` and `--keys` never empty it.
+- Paths: `head.mjs` holds the repository root as `../..` from its own folder. The ten lines that build a path from
+  the file's folder move with care: 191-195 (imports), 490 and 498 (the root), 3723 (`./nets/netk.mjs`), 3957 and
+  4274 (`trackers/fake.mjs`), 4273 (`../relay/osc.mjs`), 4327 (`lib/fingerprint.mjs`), 10309-10310 (`../relay/...`).
+- 47 round files numbered in today's main-run order (00-main, 01-headset ... 35-output, 36-p2p, 37-near, 38-names,
+  then 40-follow to 46-calib, which are flag-only), and `tools/collab/README.md` on how to add a round.
+- Rejected: one ctx object for every round (rewrites 77 reads of ROOM alone); one file with a registry only (keeps
+  the merge cost: 25 commits since 18 November); a file per family of rounds (a flag no longer names its file);
+  pasting the rounds into one built file (row 4 dropped that); folding the pretend headset into
+  `tools/lib/fakexr.mjs` now (a different fake, a behaviour risk).
+
+**The facts it rests on.** 864 check names in 52 groups, none twice: `node tools/collab.mjs --list --checks | grep
+'^  check' | sort | cksum` gives 3171930681 (checked twice). The main part is one round of about 2,440 lines with
+180 checks, 10 to 14 minutes with every story (testing.md, "Shared rooms"). `tools/spec/scan.mjs:266` lists
+`tools/collab.mjs` and must list the folder, or the contract scans lose about 423 peeks. The room test reads
+`HOST.cur.info` nowhere (grep count 0). `--standby` is marked "(main)" in FLAGS and testing.md but the main run
+never calls `standbyRound` (only line 11951): the registry ends that drift.
+
+**The steps.**
+1. Baseline on dev before any change: save `--list`, `--list --checks`, `--help`. Run the whole suite once in the
+   background (`timeout -k 20 3600`, an until-loop that ends after two quiet checks), then each flag-only round and
+   the special paths (`--p2p`, `--near`, `--names`, `--stories --quick`, `--reload --cases 1,2`) alone in the
+   foreground under `timeout -k 20 580`. Nothing else runs on the machine meanwhile.
+2. The split, by one Opus builder in a worktree, with a conversion script (TypeScript parser, kept in the scratchpad)
+   that moves bodies by declaration and writes each file's imports. Proofs: (a) line identity: the old body lines
+   against the joined new bodies, the only differences being import, export and `def` lines, the 9 setter lines,
+   the ten path lines and the removed dispatch lines; (b) `node --check` on each file; (c) the 864-name cksum;
+   (d) `--list` holds the 54 old rows, `node tools/test-args.mjs` passes, an unknown flag exits 2; (e) a grep that
+   no file under `tools/collab/` reads OPT at column 0 or keeps a relative path outside `head.mjs`;
+   (f) `node tools/checks.mjs` and `node tools/spec/contract.mjs`; (g) before the long run, the rounds with
+   dynamic imports alone: `--trackers`, `--output`, `--studio-scenes`, then `--stories --quick` and `--hush`.
+3. The small additions: `--round <id,...>` (chosen rounds in file order); `--keys <a,b>` (the per-story loop limited
+   to those stories); combined round flags run each in file order, not only the first (a change, said in the docs);
+   the runner makes the `--shots` folder once (proof: `--menus --shots <dir>`). An optional cheap check
+   `collab-flags` in `tools/lib/manifest.mjs`: every registered flag has a row in testing.md's table.
+4. One Sonnet review, one Opus fix round given every finding, then the after-run as in step 1. Compared by round:
+   names and order (with the `flagId` mapping), counts of ok and FAIL, the set of passed check names. A red check
+   green before is rerun alone once; it is a finding only if red again and not a known timing red.
+
+**The first release.** None: steps 2 and 3 are two pushes of tools to dev. The first push is the split proved by
+line identity and the before-and-after run.
+
+**The older stories.** No story moves and nothing under `packages/` is touched; legacyInfo is not on this path.
+The room test's own contact with the stories' insides is the STORIES table, which becomes one file. What the
+stories' later batch will find: a change string that names a function a moved story no longer has fails in that
+file alone, and `node tools/collab.mjs --keys <key>` reruns one story's room checks. Note: `--keys` cuts only the
+per-story loop; the main part's tail (three pages, the pretend headset, the follow checks) runs in every part, so a
+whole main part still runs in the background, not under 590 s.
+
+**The risks.** A missed path breaks only the round that runs it (the reason for step 2 (e) and (g)). A copied seat
+counter would move the pretend headsets (kept private, seen by the full run). A missing `def` drops a round unseen
+(the end table's count and the cksum guard it). Timing reds under load: both runs alone on the machine. Nothing
+here needs a worn headset or two devices.
+
+**The size.** L. One Opus builder 0.8 to 1.5M, one Sonnet review 0.2 to 0.3M, one Opus fix round 0.3 to 0.6M,
+the runs 0.3 to 0.5M: about 1.6 to 2.9M said, plan for up to 4M. About 130 minutes of machine time, sequential.
+
+**The rules that change.** AGENTS.md line 85: `collab.mjs, the runner of the rounds in tools/collab/`. CLAUDE.md
+line 141: the large files list names `tools/collab/` (the main part is still read by line range). CLAUDE.md line 30
+(`timeout -k 20`) stays. testing.md "Shared rooms": a round is a file with `def`, rows for `--round` and `--keys`,
+the `--standby` row corrected. layout.md lines 228 and 425 and a folder entry; keep.md row 19's two line citations;
+README.txt line 1205; comments in `tools/lib/shell.mjs:6`, `tools/lib/seats.mjs:19-21` and `tools/lib/browser.mjs`.
+
+### Row 14: The relay by family
+
+**The design.** `relay/server.mjs` (4,603 lines, `wc -l`) is cut into one file per family of endpoints without
+changing what goes over the wire. Each family is `relay/api/<family>.mjs`, exporting one factory
+`make<Family>Api(ctx)` that returns `{ prefix, handle(req, res, url), start?(), stop?() }`. That is the shape
+`makeTrackers` (trackers.mjs:99), `makeOsc` (osc.mjs:138) and `makeOverlay` (overlay.mjs:29) already have: state
+handed in, nothing run on import. **The first part is a pure move**: each family keeps its own if-chain and its own
+guard lines, so its 404, 405 and 413 answers stay byte for byte. `api()` becomes a list of prefixes. Only after
+that, as its own step with tests written first, do the hand-copied guards (28 "method not allowed" answers, the
+hand list in api()'s last 405 line at 1420, 27 `answerEarly` calls) become one route table and one router. The pure
+helpers (`bench.mjs`, `notes.mjs`, `nets.mjs`, `scenes.mjs`) stay as they are, because laptop tools import them.
+`server.mjs` keeps the options, the rooms core (members, writes, takeover, crowd, sound, Talk, the trackers' route)
+and the wiring, and the SIGTERM order as one function that calls each family's `stop()` in today's order. No app
+file changes: no release, no FORMAT or COLLAB_V move, no headset measurement.
+
+**The interface.**
+- `relay/http.mjs`: `reply`, `json`, `plain`, `noStore`, `answerEarly`, `smallBody`, `binBody`, `sendBytes`, `cors`
+  (moved from 1366-1371, 2460-2487, 3553, 4190). In step 4 also `makeRouter`.
+- `relay/api/`: `bench.mjs` (3504-4189 with overlayApi), `notes.mjs` (notes 3266-3343 and run logs 3406-3503),
+  `nets.mjs` (3344-3405), `logs.mjs` (1810-1860), `rooms.mjs` (health, ping, near, rooms list, create, get, reload),
+  `scenes.mjs` (2285-2856, 3060-3265, 4190-4485, with the `/scenes/` file route from `request()`), `video.mjs`
+  (2857-3059), `files.mjs` (1861-2031, the upload page, the three stamped lists, `fingerprint`).
+- `relay/watch.mjs` (2032-2284), `relay/ws.mjs` (432-577), `relay/keep.mjs` (969-1114, file format unchanged),
+  `relay/peer.mjs` (1115-1227 with `peerHttp` 1717-1736).
+- ctx, built once in server.mjs: `{ OPT, TOKEN, LIM, log, tally, clientOf, originAllowed, authOk, rooms, store,
+  fingerprint, TYPES, ROOT, REAL, RELAY_DIR, REPO_DIR }`. Rule: no family file builds a path from its own
+  `import.meta.url` (server.mjs 244 and 297 build `.lan` and the app root that way today), and no family file
+  calls `console.log` on a request path, so the password still reaches no log line (row 6's scrubbing `log`).
+- Rejected: handlers inside the helper files (laptop tools would load server code); one ctx with all 217 consts;
+  rewriting the error words to one style; a route package; splitting `relay/test.mjs` now (unchanged, it is the
+  judge); the pure rooms module (the tangle of crowd, sound and Talk, where broadcast order is the risk; later).
+
+**The facts.** The families' line ranges come from the `// ----` banners (checked). Laptop tools import the
+helpers: `relay/bench.mjs` by `tools/bench/bench.mjs`, `adb/adb.mjs`, `cmd/group.mjs`, `cmd/lib.mjs`;
+`relay/notes.mjs` by `tools/notes/notes.mjs`; `relay/scenes.mjs` by about 12 studio tools. The image needs no list
+edit: `relay/Dockerfile` copies the root and `.dockerignore` leaves `relay/` in; the start command stays
+`node relay/server.mjs`. No story, engine part or shell file depends on the relay's layout: the client is shared.js,
+unchanged.
+
+**The sites outside the relay.** The stamps in `tools/lib/app-files.mjs` 66-71 (three `file:` fields, one constant),
+`tools/lib/fingerprint.mjs:26`, `tools/release.mjs` 22, 25, 141, 142, 145, 215, 228, `tools/bench/test-tool.mjs:155`,
+`tools/docs/arch.mjs` 53, 282, 668 (then `architecture.html` rewritten, cache: false, no VERSION), `tools/lib/
+manifest.mjs` 58 and 60, the comments in `tools/app-files.mjs` 3-4, `relay/test.mjs:3974` (the list of files never
+served gains `relay/api/`), and about 25 doc lines (tools/bench/SPEC.md 10, relay/README.md, relay/docs, docs/agents,
+AGENTS.md 76). The last step ends with a grep for `server.mjs` over `tools/`, `relay/`, `docs/agents/` and AGENTS.md.
+
+**The steps.** Before each move the builder lists the moved range's free names against ctx (a missing one is a
+ReferenceError on that route only, which `node --check` cannot see).
+1. `http.mjs` and the bench family, as a pure move. Proofs: `node tools/checks.mjs`; `node relay/test.mjs --bench`
+   and `--rooms`; `tools/bench/test.mjs`, `test-tool.mjs`, `test-overview.mjs` each under `timeout 590`; the grep
+   for `console.log`; the whole `relay/test.mjs` once by the main conversation in the background.
+2. Notes, run logs, nets, the headsets' logs and the rooms' HTTP side. Proofs: `relay/test.mjs --notes --nets --logs
+   --rooms`; `node tools/notes/test.mjs`. Pushed with step 1 as the first push.
+3. The app's files with the stamps, and `--watch`; then scenes and video. Proofs: `node tools/release.mjs --check`
+   (the lists in their new file; a stamp whose text is not found must fail it); `node tools/docs/arch.mjs --check`;
+   `relay/test.mjs` whole; `relay/test-r2.mjs`; `node tools/live.mjs`; smoke `takes`, `studio prefabs`, `studio
+   recorder`, `studio paint`, `studio dnetconv`, `studio examples`, one block a command. The second push.
+4. The seams: `ws.mjs`, `keep.mjs`, `peer.mjs`; then the route table: tests first in `relay/test.mjs` for Allow,
+   HEAD and the order of 401, 404, 405 and 413, written against today's answers and green before the change; then
+   `makeRouter` with routes `{ method, path, open?, body?, run }` replacing the hand-copied guards. Where today's
+   answers differ (scenes' 405 through `json()` with no Allow; `'GET'` at 3394 while HEAD is allowed) the tests
+   pin today's behaviour, and a change is listed in the review. Proofs: the whole `relay/test.mjs` (frames, the
+   `--keep` restarts 1062-1140, PeerJS); `node tools/peer.mjs`; the collab main run once in the background. The
+   third push.
+
+After each push, when no measuring job runs: `bench.mjs status` shows q3x and q3u asking again, one short script
+job round trip on q3x (not a measurement), and an open room still answers `GET /api/rooms/<code>`.
+
+**The first release.** None (no app file). The first push holds the frame and the bench, notes, nets, logs and
+rooms families as a pure move: the relay answers exactly as before, proved by the unchanged `relay/test.mjs`.
+
+**The older stories.** Nothing here reaches a story; the wire, the client and legacyInfo are untouched. The
+stories' later batch finds the relay as before. The studio's rows (12, 13) find its scenes family in one file.
+
+**The risks.** Hidden shared state (the free-name lists). Start-up order: the `relay listening on http://` line is
+awaited by `relay/test.mjs`, the bench tests, collab and six smoke blocks, and must keep its words and its moment.
+Shutdown order must keep the last `--keep` write. Each push restarts the test place's relay: pushes wait for our
+measuring jobs. Only a deployed relay shows the proxy headers, R2 links and CORS from a real page and large uploads
+over Wi-Fi; only the owner's devices show a worn room rejoining after a restart (untested until tried).
+
+**The size.** L. Three pushes, four builder rounds (steps 1-2, 3, 4's seams, 4's table), each one Opus builder,
+one Sonnet review, one Opus fix: about 3 to 5M for the move, 1.5 to 3M for the table; plan for up to 10M.
+
+**The rules that change.** AGENTS.md Layout: `relay/`: `server.mjs` (options, rooms, the wiring), a file a family
+of endpoints in `relay/api/`, the pure helpers beside it; no packages. shared-rooms.md's relay section: a new
+endpoint is a row in its family's table; the router answers 404, 405, the password and the body limit.
+`relay/docs/protocol.md:56`, releases.md 91 and manifest.mjs: the stamped lists are in `relay/api/files.mjs`.
+
+### Row 16: The session code by concern (HOST.xr)
+
+**The design.** HOST.xr is about 1,300 lines: one closure in part 05 (777 lines) and two additions in 06 (sticks)
+and 07 (sharp text) (`wc -l`). We cut part 05 along the lines its own state draws, into three parts in the same
+pasted `index.html`: `05-headset-session.js` makes HOST.xr (the ladders, request, ask, features, line, endOwn, the
+layers and AR members, watch); `05a-look-and-narration.js` adds the labels, cards, free moving, subtitles, sound
+effects, narration, fps and body; `05b-frame-rate-and-quality.js` adds the refresh rate, the field of view and
+scale, automatic quality and frameTimes. Each new part is a whole `Object.assign(HOST.xr, (function () {...})())`,
+as 06 and 07 already are, because each part of index.html must parse alone (`tools/checks.mjs:56-57`). Bodies move
+byte for byte, with two exceptions: 05b wraps `HOST.xr.watch` the way 06:302, 11:406 and 13:220 already do, running
+`layerWatch` first for a new session (today it runs inside watch at 05:75); and `setHz` (05:707) guards with
+`HOST.session === HZ.s` instead of the ladder's `cur` (hzAsk sets `HZ.s` at 197). 05b declares its own
+`const S = HOST.settings` (today at 156, in the look's range). HOST.xr keeps every member name and type.
+
+**The interface.** No new HOST name or member; HOST.xr stays in group story (`tools/spec/surface.json`). The
+members by part: 05 returns features, request, watch, reqErr, endOwn, line, layersDropped, layersAgain, arLess,
+arAgain; 05a the look and narration members (labels to ownDefaults, 27); 05b watch (the wrapper), hz, setHz, hzState,
+the fov and scale members, layerStep, auto, setAuto, setRateStep, aqTest, aq, frameTimes, aqFrame, aqView, aqStory,
+aqDress, rate3S. The names 05a and 05b follow `tools/paste.mjs:10` (a part between two is `04a-words.ext`) and keep
+06 to 26 and every reference to them. Rejected: a bare byte cut (breaks the parse-alone rule); six parts (HZ, AQ, FV
+and SC read each other at every turn, e.g. hzAsk reads AQ at 203: one concern, frame pacing); the frame dispatcher
+out of 06 (needs the sticks' state); an `onSession` hook list (a new member for no gain).
+
+**The facts.** Counting comment-free lines by range in 05: X only in the ladder, request and return; AQ, HZ, FV
+and SC only in the quality range and the return; own and ovr only in the look. The one call from the session into
+quality is `layerWatch` at 05:75; the one read the other way is `setHz`'s `cur` at 707 (the critic's find). The
+settings' `S.def` order (158-168, 175, 180, 190, 228, 230, 327, 329) is kept by keeping 05, 05a, 05b in that order.
+No code enumerates HOST.xr. All 32 packages are engine 1 and reach HOST.xr through the engine part `e5_xr`
+(145-173, 1011), plus tutorial's three guarded lines and the studio's built copy: 12 forms in all, against 77 forms
+the tools use (`tools/spec/host.json`). No part named with a letter exists yet, so its sort order is proved, not
+assumed.
+
+**The steps.**
+0. Baselines on q3x at the release before, taken while the builder works: airports and ppicell played whole twice
+   each, `bench.mjs run dev` twice, and one airports whole run with automatic quality on at 90 Hz
+   (`--with auto=true,hz=90`), noting the level and steps it ends at. If the bench result does not record the
+   quality level (Grep `extras/bench` for `aq(` first), compare the "auto quality" log lines pulled with
+   `node tools/notes/notes.mjs pull`.
+1. The cut. `node tools/paste.mjs`. Proofs: `node --check` on each new part; `node tools/paste.mjs --check` and the
+   pasted order of the three parts diffed against the old part, with frames and returns stripped (only those lines
+   and the two named edits differ); `node tools/spec/contract.mjs` (all 89 forms kept); a headless check that
+   `HOST.settings.list()` keys keep their order and every HOST.xr member keeps its type; a headless check with a
+   fake session that `layerWatch` runs once, before the ladder writes its open mark, and not again for the same
+   session, and that `setHz` asks for the rate once with a session and not at all without one.
+2. The release: VERSION in sw.js, `node tools/release.mjs`, whatsnew.json, the docs. Proofs: `node tools/checks.mjs`;
+   smoke one block a command: `auto quality`, `sharp text`, `frame rate`, `headset`, `start page headset`, `stick
+   moving`, `eye lock`, `occlusion`, `phone ar`, `bench`, `away idle` and the headset settings blocks; collab
+   `--narration`, `--circles`, `--walk`. On q3x at once: the step 0 set again (means within 0.02 ms, missed frames
+   within the spread of part 91), the auto-on run ending at the same level and steps, and the headset's own short
+   run against the one before.
+
+**The first release.** The only one: part 05 in three, nothing else. FORMAT unchanged, no COLLAB_V moves.
+
+**The older stories.** Nothing to move to. Every story reaches HOST.xr by name through `e5_xr`, and those names
+keep their arguments and results, so no seam is needed and legacyInfo is untouched. For the later batch: automatic
+quality reads a story's clock and chapters through `HOST.cur.collab.APP` and `info.chapters` (05:377-400).
+
+**The risks.** The watch order and the once-per-session guard (step 1's check). A member left out of a return is
+undefined and most callers are guarded, so automatic quality would stop silently (the contract test and the member
+list). Only a worn headset shows the ladders' early-close counting (keep rows 7 and 9), the refresh rate a device
+grants and Sharp text's layers after a drop; only two headsets show the room's look and narration override
+(05a, room scope); collab covers them with pretend devices.
+
+**The size.** M, not the review's L: the cut needs no shared state object. One Opus builder 0.5 to 1M, one Sonnet
+review 0.2M, one Opus fix 0.3 to 0.6M, a Sonnet measuring agent 0.2 to 0.3M: about 1.2 to 2.1M, plan for up to 4M.
+One shell release.
+
+**The rules that change.** `tools/shell/index/README.md` line 12 and the parts table (28 parts): HOST.xr is made in
+05; 05a, 05b, 06 and 07 each add one concern, and 05b wraps watch. shell.md "How modular things are", "Automatic
+quality" (1263) and "Moving with the sticks" (1544) name their parts. keep.md rows 7, 9, 10 and 11 name a part and a
+function instead of an `index.html` line. No AGENTS.md or CLAUDE.md rule changes.
+
+### Row 13: The studio as a page with a contract
+
+**The design.** The studio becomes the first user of a written contract for pages that are not stories, and the
+room's records stay exactly as they are. The contract has two halves, because the shell needs some of a page's facts
+while the page is not loaded (the Add list, a circle's title, the room lock, the presenter list). (1) A static
+declaration: the studio's entry in `STORY_EXTRA` (`stories/list.js:18-23`) gains a field `room`, read the way
+`life: true` already is (index 10:30, shared 15:697). (2) The runtime hooks the shell already reads generically
+(`busy`, `lobby`, `sticks`, `out`) are written down and checked. The shell reads a page only through
+`HOST.page(key)` and `HOST.pages()`. The constant `STUDIO` and every studio test in code leave
+`tools/shell/shared/` and `tools/shell/index/`. The room's bytes do not change (`st.<id> = { story: 'studio', sc:
+true, ... }` and the seed `st.<id>.x = { scene }`), so FORMAT stays networks-80 and no COLLAB_V moves.
+
+**The interface.**
+- In `stories/list.js`, data only: `room: { lock: 'own', hide: true, pick: true, many: true, scenes: true, title:
+  'Studio: ', present: 'Studio, Tracker guide' }`. `lock` replaces roomLockAt's test (shared 06:262); `hide` the
+  hidden circles (07:913); `pick` the card at an All stories circle (04:851, 861); `many` the several circles and
+  the `sc` mark (04:647, 06:103, 04:713, 08:605); `scenes` and `title` the scene circles (06:376-443, 01:216);
+  `present` the presenter list (05:189). The menu's button words (PAGE_ROW, 08:570-573) stay in the menu code, keyed
+  by page, until a second page needs a button. One page has a scenes list, so `scenes: true` is a flag, not a
+  general mechanism.
+- `HOST.page(key)` in `tools/shell/index/14-starting-and-swapping-stories.js`, beside HOST.meta: the entry's `room`,
+  checked once and frozen, defaults filled; null for a story. A Map built on first call, since `hidingOthers` runs
+  every frame. A page whose `room` is missing (an older live-updated `list.js`) gets the defaults, so a version mix
+  shows no studio circle rather than throwing. `HOST.pages()`: page keys in STORY_EXTRA order. Group shell.
+- HOST.collab's `studio`, `scenes`, `addScene`, `sceneOf` keep their names and signatures (`tools/collab.mjs` calls
+  them 14 times).
+- `tools/shell/test-pages.mjs` (Node, no browser), a row in `tools/lib/manifest.mjs`: (1) `room` has only known
+  fields of the right types; (2) the shell's code holds no `STUDIO` identifier and no studio comparison
+  (`=== 'studio'`, `pageOne(STUDIO)`), with a shrink-only allow list counted per file for what stays: the facade
+  member `studio:` (18:843), the button id (09:325), the link cards' data (index 16:19-22), the relay layout
+  `studio: 1` (index 24:82, 110), the Add list's words in `02-body.html:152-153`, user-facing strings (shared 11:712,
+  17:404); (3) `HOST.page` gives the same frozen object twice and null for a story; (4) if the studio ever has a
+  COLLAB_V, its seed must carry that version (a failing check, so row 12 or a later row cannot ship the mismatch).
+- Rejected: a studio package now (2 MB of built files, the relay's scenes API; no gain today); runtime hooks only
+  (the facts are needed while another story shows); a separate pages.json (a second list); renaming `sc` (FORMAT);
+  functions in the declaration; moving the relay's studio words here (row 14 puts them in one file).
+
+**The facts.** Studio mentions in the shared parts: 120 lines, 34 not comments; `STUDIO` declared at 06:476 and
+used 18 times in 7 parts (grep counts, checked). The studio's return object (`tools/studio/engine/e10_app.js:485-516`)
+has `out`, `lobby`, `busy`, `sticks` but no `info` and no `openStories`, so it goes through legacyInfo today (index
+14:139-142); on q3x its info reads as version 0. The studio has no COLLAB_V (grep empty).
+
+**The sites.** About 26 code lines: shared 01 (1), 03 (2: `studioBusy` becomes `pageBusy`), 04 (4), 05 (1),
+06 (10), 07 (1), 08 (2), 09 (1), 18 (2), 17:205 (the dialog's scenes fetch); index 14 (+HOST.page), 11:548, 26:189;
+`stories/list.js`; `tools/spec/surface.json` (2); the new check and its row; `tools/spec/contract.mjs` (the studio's
+`busy`, then `info`). The `sc` mark at 04:647 and 06:103 moves together.
+
+**The steps.**
+1. The contract and the shell read through it, no change in behaviour, docs in the same commit. Builds: `node
+   tools/paste.mjs`, `node tools/release.mjs`, `node tools/docs/toc.mjs`. Proofs: `node tools/checks.mjs` (with
+   test-pages); `node tools/spec/contract.mjs`; smoke `studio guide`, `studio links`, `away idle`, `studio`, one
+   block a command; collab `--studio-scenes`, `--studio`, `--menus` (it reads the menu with the studio), `--circles`,
+   `--reload`, `--behave`, each alone. On q3x: the short run after the release and the developer plan twice, against
+   v383's; the studio's three rows (viewing bliss-xp, edit idle, edit move) within their v374 and v380 range
+   (plan.md:1546). The room cases (lock, hidden circles) are covered only by the pretend-headset rounds.
+2. The studio declares `info` (v 1) and `openStories` itself, written by hand in `e10_app.js`, checked against what
+   legacyInfo reads; no engine part changes. The seam's comment says it serves only the twelve INFO_TODO stories.
+   Builds: `node tools/studio/build.mjs`, paste, release. Proofs: `build.mjs --check`; `contract.mjs` (the studio's
+   info v 1); smoke `studio`, `studio examples`; collab `--studio`; on q3x the developer plan's studio rows twice
+   against step 1's (equal or a little lower) and airports whole once.
+
+**The first release.** Step 1: the declaration in `list.js`, `HOST.page`, the 26 shell sites and the check. One
+shell release, measured on q3x. Step 2 is a second, small shell release.
+
+**The older stories.** No story moves. The page contract adds nothing a story carries: `room` lives only in
+STORY_EXTRA, and stories never read `HOST.page`. After step 2 legacyInfo serves exactly the twelve INFO_TODO stories
+(`tools/packages/check.mjs:111`) and no page. What the later batch finds: "moved" means the INFO_TODO list is empty
+and legacyInfo, its call at 14:142 and its comment go together; the studio's hand-written info block is folded into
+the engine's part then.
+
+**The risks.** `hidingOthers` per frame (a Map lookup). Merge contact with row 11 (parts 08, 09, 18): built before
+it, one release at a time. Only a worn headset or two devices show Studio here from a headset, the lock holding the
+other circles but not the studio's, and the hidden circles at a studio station; the owner's "together" plan on q3x
+and q3u if wanted.
+
+**The size.** S to M. One Opus builder for both steps (0.6 to 1M), one Sonnet review (0.2 to 0.3M), one Opus fix
+(0.3 to 0.5M), a Sonnet measuring agent a release (0.1 to 0.2M each): about 1.3 to 2.2M, plan for up to 3M. Two
+shell releases.
+
+**The rules that change.** AGENTS.md Layout, the `stories/` line: STORY_EXTRA entries declare a page's `room`.
+AGENTS.md "The shell and stories": the shell and shared.js name no page by key; a page declares itself in
+STORY_EXTRA and is read through HOST.page (`tools/shell/test-pages.mjs`). The rule on a new STORY_EXTRA page's icon
+gains "and its `room` when it can stand in a room". shell.md: a section "Pages that are not stories: the contract";
+shared-rooms.md "The studio in a room"; docs/spec/README.md the factory line; testing.md a row.
+
+### Row 11: The shared-room code as units with written surfaces
+
+**The design.** shared.js stays one file pasted byte for byte from its 18 parts and stays one closure. We first
+write down its units and make a check enforce them, with no change to shared.js at all. Only then, unit by unit,
+do we wrap a unit in an inner closure where the language boundary is worth a release. The units: talk and live sound
+(18:1-793), the trackers (11:483-970), camera mode with the preview camera (all of 16), phone AR (17:1-188),
+alignment (13 to 15, with HOST.room) and the menu (08 and 09). Each unit's surface (what it gives, which outer
+names it takes, which fields of the room's state object C it reads and writes) is data in `tools/shell/units.json`;
+`takes` may only shrink. A wrapped unit is `const TALK = (() => { ... return Object.freeze({ ... }); })();` then
+one alias line `const { talkIn, ... } = TALK;`, so code outside keeps the same names. `Object.freeze` applies to
+the returned table only, never to a state object such as CAM. HOST.collab and HOST.room keep every member and
+shape: they are the one seam the stories see.
+
+**The interface.**
+- `tools/shell/units.json` (outside the parts folder, since `tools/paste.mjs:55` refuses stray files there):
+  `{ "<unit>": { "gives", "parts", "lines", "takes": [...], "cReads": [...], "cWrites": [...], "why" } }`.
+- `tools/shell/units.mjs` with `--check`, `--table`, `--write-doc`; zero dependencies, so it runs in
+  `node tools/checks.mjs`. It joins the parts as paste does and lexes them (strings, nested `${}`, comments, regex
+  literals). **Masking is per scope** (function and block), not per file, so a local named like an outer name hides
+  it only where it is declared. Red when: (a) code outside a unit names something declared inside it; (b) a unit
+  names an outer name or a `C.<field>` not in its `takes`; (c) a unit's gives holds a `let`; (d) code that runs
+  while the closure loads reads a const declared further down.
+- A second gate on every unit step, not in the cheap checks: the TypeScript checker (present under `/opt/node22`,
+  run from outside the tree) resolves each identifier, and its matrix must equal `--table`'s for the units. Any
+  difference is a finding.
+- Rejected: several pasted files (more SHELL entries and load order); loading units on demand (unmeasured);
+  renaming about 1,240 outside sites instead of an alias line; ES modules or a bundler; comment headers in the parts
+  (bytes in every cache); grouping HOST.collab now (its names are the seam: the stories' batch).
+
+**The facts.** 18 parts, 16,833 lines (`wc -l`, checked). 1,552 top-level bindings; C has 140 fields with 2,163
+uses (scratchpad TypeScript scan). Only 5 writes to another part's binding exist. Talk takes 14 outer names, reads 8
+C fields, writes none; 41 of its names are used outside at 83 sites. The trackers take 53 names, write no C field.
+Camera with phone AR takes 77 names at 786 sites, 441 of them CAM, PC and PCP, declared in part 01 (01:358, 366,
+369) but written only by 16 (and once each by 18). Alignment gives 99 names used at 728 sites outside; the menu takes
+261 names at 1,393 sites. Only 2 top-level `let`s exist in parts 11 to 18. 16 packages' own main.js and 14
+engine.js members reach HOST.collab or HOST.room (grep), none of which changes.
+
+**The steps.**
+0. The check and the surfaces, no release. `units.mjs`, `test-units.mjs` (fixtures, one crossing of each kind,
+   including a masked name in a sibling function), every unit declared in `units.json` by part and line range with
+   its takes and gives as measured, and the TypeScript comparison in the report. A table "The units of shared.js" in
+   shared-rooms.md. Proofs: `node tools/shell/test-units.mjs`; `units.mjs --check` green; `node tools/checks.mjs`;
+   `node tools/paste.mjs --check` with shared.js unchanged (cksum the same); `node tools/docs/rules.mjs`. Tools and
+   docs, pushed to dev. From here on a new crossing is refused.
+1. Talk as an inner closure (the review's cleanest unit). Proofs: units, paste and release `--check`;
+   `node tools/spec/contract.mjs`; `node tools/spec/surface.mjs --check`; the TypeScript comparison; smoke `talk`,
+   `studio live`, `studio puppet`; `node relay/test.mjs --talk`; collab `--talk`, `--hush`, `--menus`. Checks that
+   read shared.js as text (`tools/smoke/24-stick-moving.mjs:538-542`, `tools/test-paste.mjs`, the docs' pasted rule)
+   still pass with the indented lines. On q3x: airports and ppicell whole twice against the release before, and the
+   short run (frame time the same).
+2. The trackers, the same way and the same proofs (smoke `trackers`, `studio trackers`; relay `--trackers`; collab
+   `--trackers`). Talk is heard only on a real device (unheard).
+3. Camera mode and phone AR as two units. CAM, PC and PCP move into the camera unit only if case (d) proves no
+   code before part 16 reads them at load; the two writes from part 18 become calls to a setter the unit gives
+   (inventory: 2 sites). Proofs: collab `--camera`, `--preview`, `--output`; smoke `phone ar`, `bodies`, `headset
+   settings`; a before-and-after picture of the preview camera's panel in software graphics. Camera mode on a real
+   Quest and an Android phone's AR are untested until worn.
+4. Alignment and the menu: their surfaces stay as recorded in step 0, with the shrink-only rule. They are wrapped
+   only when their takes have fallen far enough to make a real boundary (a target set in the plan when the time
+   comes: alignment gives 99 names, the menu takes 261 today, so a wrap now would only draw a box round the tangle).
+
+Each wrap is its own shell release (VERSION, `node tools/release.mjs`, whatsnew.json), measured on q3x at once. The
+diff a release is the unit's own lines indented, tens to low hundreds of kilobytes, not 1.3 MB; every device still
+fetches shared.js again.
+
+**The first release.** Step 0 is not a release: it is the check and every unit's written surface, tools only. The
+first shell release is step 1: talk alone as an inner closure.
+
+**The older stories.** No story moves. HOST.collab (18:794 on) and HOST.room (15:668) keep every member through the
+alias lines, so the 16 packages and engine.js run unchanged at every release, and legacyInfo (in index.html) is not
+touched. The later batch finds HOST.collab and HOST.room unchanged, plus a table of which unit stands behind each
+member. "Moved" means nothing more here than the info hook of row 7.
+
+**The risks.** A crossing the lexer misses throws only on the path that runs it: hence per-scope masking and the
+TypeScript gate on every unit step. A temporal dead zone when a const moves later: case (d). Per-frame calls (12:450
+on) keep the same function objects through the aliases; q3x confirms. Only a worn headset shows calibration by
+hand, anchors across a restart, camera mode and an Android phone's AR; only two devices show alignment between
+headsets, Talk heard on another device and the trackers from a PC (`run together` and `run room-faults` on q3x and
+q3u where a step touches them).
+
+**The size.** XL in all if every unit is wrapped. Step 0: L, 1 to 1.5M. Each wrap: one Opus builder, one Sonnet
+review, one Opus fix, a Sonnet measuring agent: talk and the trackers about 1.5 to 2.5M each, camera and phone AR
+2 to 3M. Steps 0 to 3: about 6 to 9M said, plan for up to 15M; alignment and the menu, later, 5M or more. The row
+can stop after any step; the check holds what is built.
+
+**The rules that change.** AGENTS.md Layout, the shared.js line: its units have written surfaces
+(`tools/shell/units.json`), and `node tools/shell/units.mjs --check` refuses a crossing. A new rule: a unit of
+shared.js reaches another only through what that unit gives and what its takes name; the takes only shrink.
+shared-rooms.md: the generated units table; `tools/shell/shared/README.md`, testing.md, layout.md. "Every pane
+exists twice" stays. The menu's pages as data (the review's last step here) is left for later (see "dropped").
+
+### Row 12: The studio's records described once, then its kinds registered
+
+**The design.** Two layers inside the one closure the studio already is. (1) The record's description is data, in
+a pure factory beside `prefab.js`: `tools/studio/engine/records.js`, `makeRECS(lim)`. It lists the 13 kinds in
+layout order with each kind's letter, name, plural, list, limit, place in the save order, whether the list is always
+written, its capability flags, and the traits of the fields that are not plain: `ref` ('id', 'file', 'folder'),
+never in layout.json, kept by Undo, not a prefab's content. Every table copied by hand today is derived from it
+under its old name, with the same values in the same order. `norm` stays code (its 157 lines of cross-field rules
+are the behaviour) and a Node test refuses any field norm keeps that the description lacks. (2) Later, a registry of
+kinds (`KIND`, filled by each kind's own file with `kindOn(letter, hooks)`), so the if-chains become one call. The
+studio is not a story and takes 172 engine parts at build time (`tools/studio/build.mjs:36, 321`): no
+`tools/engine/` file, engine.js, package or shell part changes, and records and room keys keep their shape, so
+FORMAT and COLLAB_V do not move and every saved scene opens as before.
+
+**The interface.**
+- `tools/studio/top.mjs` (Node): `statements(src)`, `declared(stmt)`, `topClash(src)`, moved out of
+  `tools/studio/test-prefab.mjs:54-110` (it knows template literals, so it skips the `let M` inside the worker
+  sources at `ktx2.js:276, 530` and `netconv.js:775`).
+- `records.js`: `makeRECS({ nets })` returns `KINDS`, `K`, and derived `LIMITS`, `LAYOUT_LISTS`, `LAYOUT_NAME`,
+  `SAVE_ORDER`, `ITEM_RE`, `zero()`, `REFS`, `FILES`, `FOLDERS`, `NAME`, `PLURAL`, `kindsWith(flag)`,
+  `scrub(kind, rec, 'file'|'undo'|'prefab')`. Pasted before `e4_files` as `const RECS = makeRECS(...)` (the builder
+  first confirms NETK is defined there in the built file) and loaded in Node as test-prefab loads prefab.js.
+- Names the tests peek stay: `norm`, `collabApply`, `readLayout`, `layoutOut`, `LIMITS`, `LAYOUT_LISTS`,
+  `GROUP_KINDS`, `PREF.REFS`.
+- Rejected: norm generated from a schema; a schema file the relay reads too (it keeps layout.json opaque); a new
+  list order in layout.json (changes the bytes); names instead of letters (FORMAT); ES modules.
+
+**The facts.** 779 tests of a kind's letter with `===` or `!==` across 41 engine files (grep, checked; e6_items 195,
+e7_explore 117, e8_xr 60, e6c_groups 58, e6zq_prefab 39). All 13 letters are written by hand in about 16 places
+(e4_files.js:374, 446, 465-471; e6_items.js:251-252, 2259, 2272, 2277; e6c_groups.js:247; prefab.js:51, 61-71,
+76-79, 230) and 19 capability lists name subsets. layoutOut writes its own order (e4_files.js:459-473), not
+LAYOUT_LISTS'. keyOf strips a screen's play but not a held data network's `card.h` (476 against 402 and 471): kept
+byte for byte and reported, not changed without the owner's word. The build guards only names clashing with taken
+parts; test-prefab already refuses any name declared twice.
+
+**The steps.**
+0. The build refuses a top-level name declared twice in the built studio, using `top.mjs` (timed on the 2 MB
+   file). Built bytes unchanged (cksum). Proofs: `build.mjs --check`, `test-prefab.mjs`, a scratch duplicate must
+   fail. Tools only.
+1a. `records.js` and the load, save and room tables derived from it: LIMITS, LAYOUT_LISTS, SAVE_ORDER with its 7
+   always-written lists, the file and undo scrubs, ITEM_KEY and collabApply's regex and counter. New
+   `tools/studio/test-records.mjs`: (a) each derived table deep-equals the literal it replaced, the old literals
+   kept as fixtures; (b) the round trip, old build against new: readLayout, layoutOut, keyOf and roomState taken from
+   `git show <base>:stories/studio.js` and the new build, with time, `HOST.collab` and STU stubbed and named in the
+   test, over the 12 committed layouts (5 examples, 7 test scenes, 109,213 bytes) and test-prefab's all-kinds scene:
+   the text byte-identical, and `collabApply(roomState())` giving `roomState()` back. If extraction proves
+   impractical, the fallback named now is the smoke blocks `studio examples` and `studio` saving and reloading each
+   scene. Proofs also: `build.mjs --check`, `test-prefab.mjs`, `node tools/checks.mjs`, `contract.mjs`, smoke
+   `studio`, `studio groups`, `studio network`, `studio sends`, `studio screens`, `studio links`, `studio datanet`,
+   `studio prefabs`, `studio examples` one block a command, collab `--studio` and `--datanet`, `xrsame.mjs --exact
+   --keys studio` and `panelsame.mjs --keys studio` (nothing differs). On q3x: the short run's studio step against
+   the one after v383, and `bench/plans/studio-edit.json` before and after.
+1b. prefab's nine tables through `makePREF(RECS)`, the groups' need table, KIND_NAME and KIND_PLURAL, and the 14
+   capability lists, each fixture with its exact order and form (GH_KINDS is the string 'opes'), plus the pane
+   orders (e7_explore.js:255, 269, 287) as fixtures. The "every field norm keeps is described" check says plainly
+   which fields it sees: those set in norm and in the helper norms it follows (normTex, normTrk, normPuppet,
+   normMotion, normPath, normBehaviour ...); a field reached only through an unfollowed helper stays hand-kept and is
+   listed. Same proofs as 1a. studio.md's layout.json section becomes a generated table (`test-records.mjs --doc`).
+3a. The registry for the screen-like kinds (screens, link cards, data networks): about 20 chains (e6_items, e7_explore,
+   e8_xr, e6c_groups). `it.K` set at putItem; the per-frame paths read a field and allocate nothing (a Node check:
+   every kind has `it.K`, no hook made per frame). On q3x: studio-edit and datanet plans, three runs each, the noise
+   band stated before the run.
+3b. The other ten kinds and the item card, with a target set for the letter tests left (from 779) and a list of
+   which stay as real kind-specific behaviour. Missed sites added: e10_app.js (6), e2_scene.js and e5_models.js (1
+   each), e4_files.js's other 25.
+
+**The first release.** Step 0 is tools only. The first studio release is step 1a: the description and the load,
+save and room tables, proved byte for byte. Each of 1a, 1b, 3a and 3b is a release (stories/studio.js is an app file,
+so VERSION moves), measured on q3x.
+
+**The older stories.** Nothing here reaches them or the seam. If a change seems to need a shared engine part, the
+builder stops and reports. The later batch finds nothing new to move to; the pattern (a pure factory, hooks filled
+by each unit's file) is a model for others.
+
+**The risks.** Order is behaviour (readLayout's deduplication, roomState's key order, the saved bytes): the fixtures
+and the byte proof. Per-frame paths in 3a and 3b: q3x, where studio-edit already rose once without a found cause
+(v366, headset-runs.md:2918-2924). Peeked names renamed by mistake fail late: names kept. Only a worn headset shows the
+grip's size limits for screens, link cards and data networks (e8_xr.js:634-635) and carrying by hand; two real
+headsets at a studio circle are untested until the owner tries them. Row 20 (r128's removal) touches the same files:
+not built at the same time.
+
+**The size.** L. Step 0 S (0.6 to 1M); 1a and 1b about 1.5 to 2.5M each; 3a 1.5 to 2M; 3b 2 to 2.5M. Said 7 to
+10M, plan for 10 to 15M. It can stop after 1b: the records are described once and the lost-on-Save risk is gone.
+
+**The rules that change.** studio.md: the layout.json section becomes a generated table; the five "A new kind"
+recipes (747, 833, 1566, 1644, 1803) become one checklist (records.js, `kindOn`, its norm, a smoke block).
+testing.md: test-prefab's row and a test-records row; the build refuses a name declared twice. layout.md: the new
+files. AGENTS.md "The studio" rules stay word for word; "never in layout.json or Undo" gains a pointer to the traits
+in records.js.
+
+### What the integration cut or changed in group C's plans because of the critiques
+
+- Row 11: the first deliverable is now the written surfaces and the check alone (no release), not a release per wrap
+  from the start; wraps come after it, unit by unit.
+- Row 11: the check's masking is per scope and the TypeScript comparison runs on every unit step, not once; the critic
+  showed per-file masking could miss a stale name.
+- Row 11: the menu's pages as data (step 5) is cut from this row and left for later: it changes drawing and hit
+  testing and needs its own worn check and frame-time job, which does not exist yet.
+- Row 11: alignment and the menu are not wrapped now; their takes (99 and 261 names) make a wrap a box round the
+  tangle. Their surfaces are still recorded and shrink-only.
+- Row 11: the '1.3 MB diff a release' claim corrected to tens to low hundreds of kilobytes; Object.freeze applies to
+  the returned table, never to CAM; part 18's two writes to CAM and PC added to the inventory; checks that read
+  shared.js as text (smoke 24, test-paste, the pasted rule) added to the proofs.
+- Row 11: the owner question on joining releases dropped (the three-release join mixed unrelated units); the question
+  on the dialog and other core code dropped as not yet a decision.
+- Row 12: step 1 split into 1a (load, save and room tables with the byte proof) and 1b (prefab, groups, capability
+  lists); a named fallback if the byte-proof harness cannot be built; fixtures for all 14 capability lists and the
+  pane orders with exact order and form.
+- Row 12: counts corrected (779 letter tests with === and !==; the per-file split); the 'every field described' check
+  now states which helper norms it follows; missed sites added (e10_app, e2_scene, e5_models, e4_files' other
+  tests); a target for the letter tests left after step 3b; size raised to 10 to 15M.
+- Row 12: the owner question about r128 going first dropped; row 20 is not in group C and the plan simply forbids
+  building them at once.
+- Row 13: the info step fixed as step 2 everywhere (the plan's inventory said step 3); the docs travel with each
+  release, no docs-only step.
+- Row 13: the studio's info and openStories written by hand in e10_app.js; the engine-part nesting idea cut (unproven,
+  and it would reach the stories).
+- Row 13: 'words' (the menu button's copy) kept in the menu code until a second page needs it; 'circles.api/field'
+  replaced by a plain 'scenes' flag; the allow list completed (09:325, 02-body.html, 18:843, user strings) and
+  counted per file; checks added for HOST.page and for the seed version; defaults for a page without 'room' so a
+  version mix does not throw.
+- Row 13: the owner questions on timing and on the studio's info dropped: the order section answers the first, and
+  declaring the studio's own hook moves no story.
+- Row 14: the first part is a pure move keeping each family's guard lines; the route table and one-place 405 and body
+  limit become a later step with tests written first (the critic found it a behaviour rewrite, not a move).
+- Row 14: path anchors (server.mjs 244, 297) handled through RELAY_DIR and REPO_DIR in ctx; the routes outside /api
+  (the scenes file route, peerHttp, trackersApi) placed; missed tool sites added (arch.mjs 53 and 282, manifest.mjs
+  58 and 60, release.mjs 22 and 25, app-files.mjs 3-4, relay/test.mjs 3974); free-name lists required before each
+  move; shutdown order kept in one function.
+- Row 14: the owner question on how to push dropped; three pushes each waiting for measuring jobs follow from
+  CLAUDE.md.
+- Row 15: the ten paths relative to the file's folder added to the inventory, the allowed diffs and a grep proof, with
+  the dynamic-import rounds run before the long run.
+- Row 15: P2P_T taken at load before --quick and --keys; flagId added so --circles and --follow keep their round
+  names; OPT never read at module load (round files imported after configure); the claim that --keys fits the main
+  part under 590 s withdrawn; seats.mjs and browser.mjs comments added.
+- Row 15: the owner questions dropped: its place first is in the order, and a parallel runner is not built now (4
+  cores, known timing reds).
+- Row 16: setHz's guard changed to HZ.s (the critic found it reads the ladder's cur); S declared again in 05b; a
+  headless check of the watch order and the setHz guard added; the paste order of a lettered part proved; the owner
+  question on how far to cut dropped (part 05 in three, the dispatcher left for later).
+- Order: row 13 moved before row 11 (it shrinks row 11's units) rather than with the studio's rows at the end; row 16
+  released first of the shell rows.
 
 ## Left for later
 
