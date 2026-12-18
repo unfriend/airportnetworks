@@ -996,6 +996,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   group: s.do === 'room' ? num(s.sec, 180, 10, 300) * 1000 + 45000 : s.do === 'sync' ? num(s.sec, 60, 1, 300) * 1000 + 45000 : 20000 })[s.cmd] || 3600000);
 
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
+  // (SPEC 48.4) the steps that need a story or the studio: on an emptied page each fails saying why, before it does anything
+  const NEEDS = new Set(['seek', 'play', 'pause', 'explore', 'ctl', 'view', 'measure', 'rays', 'edit', 'ab', 'budget', 'replay']);
   async function step(s, J, rec) {
     if (NEEDS.has(s.cmd) && emptied()) throw new Error(emptyNo());
     switch (s.cmd) {
@@ -1100,8 +1102,6 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     }
   }
   function need(A) { if (!A) throw new Error(emptied() ? emptyNo() : 'no story is open (open one first)'); return A; }
-  // (SPEC 48.4) the steps that need a story or the studio: on an emptied page each fails saying why, before it does anything
-  const NEEDS = new Set(['seek', 'play', 'pause', 'explore', 'ctl', 'view', 'measure', 'rays', 'edit', 'ab', 'budget', 'replay']);
   // (L4, SPEC 37.3) play or pause: in a shared room as a person's press does (the story's togglePlay, which shared.js wraps so
   // the circle's clock is published to the room; a playing set by hand would be put back by the room's clock), else as before
   function playSet(A, on) {
