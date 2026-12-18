@@ -22,6 +22,8 @@ nothing, and a headset in bench mode waits for it, saying so.
 An idle page in a headset session empties itself 2 min after its last job: the story or studio closed by the shell
 (`HOST.home.toBare`), the Stories screen hidden (`HOST.home.empty`), the session kept; the page's why says *emptied after
 2 min without a job* (`tools/bench/SPEC.md` 48). `HOST.home.empty` is in `home.js`, a shell file: on an older shell the
-cards stay up.
+cards stay up. Only what a job left open empties: a story a wearer opened while no job ran (the story on show changed
+with no job running, read each second) stays until the next job has run and ended; the line says *idle: a story opened
+by hand stays until the next job*.
 
 Its tests: `node tools/bench/test.mjs` (by its parts; `--only idle-empty` the empty page), the smoke block *bench*.

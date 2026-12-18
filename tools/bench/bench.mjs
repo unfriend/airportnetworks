@@ -49,7 +49,8 @@ function statusMd(s) {
   // (L3, SPEC 36.4: the name its own helper goes by, which --hs also takes; '-' none)
   // (SPEC 44.1, v364: three, the three.js the page runs and its repairs, and what it asks for from its next load when that differs)
   // (the developer tools as folders, plan row MR, row 10, step 6: bench, last, the bench the page runs, benchCell)
-  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), threeCell(R.three), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + adbWords(h.adb) : '-', benchCell(R.mods, R)]; });
+  // (SPEC 48.3: a story a wearer opened, kept until the next job, says so in its cell: <key> (by hand))
+  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story && R.empty && R.empty.kept ? R.story + ' (by hand)' : R.story, R.mode, rel(R), threeCell(R.three), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + adbWords(h.adb) : '-', benchCell(R.mods, R)]; });
   L.push(rows.length ? table(['headset', 'name', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'three', 'battery', 'wake', 'job', 'adb helper', 'bench'], rows) : 'No headset seen in the last ten minutes.');
   // (SPEC 34: each headset's long run after a release, as its last report said it)
   const lr = s.headsets.map(h => [h.hs, h.report && h.report.long]).filter(([, g]) => g && typeof g === 'object' && g.n !== undefined).map(([hs, g]) => `${hs}: ${clean(String(g.plan || ''))} after shell ${clean(String(g.n || '?'))}, ` +
