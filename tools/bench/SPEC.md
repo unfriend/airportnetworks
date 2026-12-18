@@ -5904,9 +5904,41 @@ starts it again offline from that cache (the index from the cache too, as the wo
 When the worker holds an older bench and the index names a newer one, the newer one is fetched: the index is always fetched
 from the network (no-store; the cached copy only when the network fails), and the newer fingerprint is a new address.
 
-**46.3 A change inside `extras/bench/` alone** is no release: the scan gives the folder a new fingerprint, the relay tells
-the extras' index as a shell file (`relay/server.mjs`, `--watch`), the idle page reloads, and its automatic plan's signature
-(the shell's id and `HOST.extras.fps()`) has changed, so it posts its short run, once, as after a new shell.
+**46.3 A change inside `extras/bench/` alone** is no release: the scan gives the folder a new fingerprint, the idle page
+reloads, and its automatic plan's signature (the shell's id and `HOST.extras.fps()`) has changed, so it posts its short run,
+once, as after a new shell. Until 18 December 2026 only the relay's `--watch` told the page (it tells the extras' index as
+a shell file); on the test site nothing did, since every push to `dev` restarts the relay with the new files already in
+place: on q3x at v381 a two-line comment pushed at 00:15 never reached the idle headset, its bench column still on the old
+fingerprint twenty minutes later. Now the page looks by itself, as it looks for a new shell (`servedNew`):
+
+- While bench mode is on, once a minute (`T.served`; tests shorten it), the idle page reads `extras/index.json` past every
+  cache and compares it key by key with the extras it runs: each side as `{ key: fp }` of the entries the slot keeps (its
+  `entry()` rule mirrored: a valid key, fingerprint, title, entry file and its fingerprint, a developer tool's global and
+  needs; the first of a key or of a tool's global wins). The refused ones are left out on both sides, as `fps()` leaves them
+  out (an `api` above the slot's, `needs` above this shell's, a tool whose global the shell has), so the view is the
+  automatic plan's signature's: an extra this page refuses, changed or not, is no change and costs no reload. The page's
+  side is the slot's list as it was when this bench was loaded, so an extra whose files later answer 404 is still counted
+  as run.
+- On a difference the page reloads through the same door as for a newer shell (`takeShell`): never during a job or while
+  its result is being posted, never with `HOST.busy`, a bench room or its marker, and at most once in ten minutes
+  (`liveReloadAt`, HOST.live's guard).
+- A reload loop cannot happen: before it reloads the page keeps the served index's fingerprint (`benchXFor` in
+  `localStorage`, the last 50) and never reloads again for that index, whatever it runs afterwards: a cache or a second
+  copy of the site serving the old index, or a comparison that never comes out equal, costs one reload at most. An index
+  that does not come, is not JSON or lists no extras changes nothing (the last answer stands). Where storage keeps nothing,
+  the page does not reload for the extras at all.
+- Jobs are never refused or handed back for the extras: they run, and only the idle page reloads. Meanwhile the page says
+  so: its report's `extrasStale` (`the site serves bench 64c74221: not reloaded yet`, or `other extras than this page runs`;
+  `reloaded once for them, not again` once it has), shown by `bench.mjs status` in the `bench` column after the
+  fingerprint, and an open step's line names it as it names a stale shell. When that text changes the page says hello at
+  the loop's next turn, so `status` shows it within seconds of the look.
+- Under `--watch` HOST.live may reload first; the page then runs the new extras and its own look finds nothing: one reload.
+
+A job's result is posted before any reload. Seen the same night: the long run's part running when v381 came was recorded
+as lost with all 40 steps done, because the bench cleared `B.job` before posting the result and HOST.live reloaded for
+the new shell in that moment. `HOST.bench.hold()` now answers while the result's post is under way too (`B.ending`), and a
+post with no answer, a 5xx or a 429 is tried again after 2, 5 and 10 s, the reload waiting meanwhile (and the watchdog,
+which would otherwise call the quiet loop deaf, waits too).
 
 **46.4 Status shows which bench a headset runs.** `HOST.mods.loaded()` names each developer tool the extras' slot gave as
 `<global>@<its folder's fingerprint>` after the shell's modules (`bench@82f19f40120955f6`); the bench's report already
@@ -5918,7 +5950,15 @@ before the move, `-` for none said. The other columns keep their order.
 first ask and then the bench file's first ask left unanswered (given up after 20 s and 60 s, asked again), the index 404
 then 200 (with a bench room's marker), the bench's file 404 then 200 and 503 twice then 200, the network gone at the start
 and back, three pages not in bench mode, offline from the worker's cache, a newer bench over the cached one.
-`--only folder`: a copy of the app under a relay of its own with `--watch`, a comment added to its bench and the scan run
-there: the idle page reloads once, posts its short run once, and status's bench column moves to the new fingerprint.
+`--only folder` (11 checks, about three minutes): a copy of the app under a relay of its own WITHOUT `--watch`, as the test
+site is (until 18 December under `--watch`, which made it pass for the wrong reason), the page's look shortened to 1.5 s: a
+comment added to its bench and the scan run there: the idle page reloads by itself once, posts its short run once, and
+status's bench column moves to the new fingerprint; an index that is not JSON, 404 or cut: no reload; a stale copy
+serving the old index: one reload, then none (the ten-minute guard cleared each time, so the page's own memory holds it); a
+second change inside the guard: the bench column says "not reloaded yet", then one reload, an extra for a newer shell and
+one with no files beside it costing none more; the refused extra given a new fingerprint: no reload; storage that keeps no
+mark (`benchXFor`'s write throws): the change said, no reload, then one once storage is back; a change while a job runs,
+the result's post answered 503 and then late: the job ends done, then the page reloads, once (red before the fix). Then
+the same late post under a relay WITH `--watch` over the same copy.
 `tools/bench/test-tool.mjs`: the status column. The smoke block *bench*: `HOST.mods.loaded()` names `bench@<fp>`.
 
