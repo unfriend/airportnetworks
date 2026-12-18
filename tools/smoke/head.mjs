@@ -87,7 +87,7 @@ const listed = name => {
   if (!LISTED) LISTED = listing().filter(l => /^ *step /.test(l)).map(l => new RegExp('^' + l.replace(/^ *step /, '').split(/(\$\{[^}]*\}|\\.)/).map((p, i) => (i % 2 ? '[^]*' : p.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&'))).join('') + '$'));
   return LISTED.some(r => r.test(name));
 };
-export const step = async (name, fn, always) => { if (!BLOCK && ONLY && !always && !name.startsWith(ONLY)) return; stepsRun++; const n = errors.length; try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } console.log((errors.length > n ? 'FAIL ' : 'ok   ') + name); if (!listed(name)) console.log('note  this step is not in --list: write its name as a string in step(...)'); if (errors.length > n && process.env.SMOKE_SHOW) console.log(errors.slice(n).map(e => '     ' + String(e).slice(0, 1500)).join('\n')); };
+export const step = async (name, fn, always) => { if (!BLOCK && ONLY && !always && !name.startsWith(ONLY)) return; stepsRun++; const n = errors.length, t0 = Date.now(); try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } console.log((errors.length > n ? 'FAIL ' : 'ok   ') + name); if (process.env.SMOKE_TIMES) console.log('time  ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s'); if (!listed(name)) console.log('note  this step is not in --list: write its name as a string in step(...)'); if (errors.length > n && process.env.SMOKE_SHOW) console.log(errors.slice(n).map(e => '     ' + String(e).slice(0, 1500)).join('\n')); };
 export const smokeStep = step;
 // The browser and the first page, on the start page; the stories' keys and the pages that are no stories
 export async function setup() {
