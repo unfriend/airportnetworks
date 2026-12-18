@@ -4050,8 +4050,22 @@ the *Cached temperatures* section, what the service last kept, which changes onl
 can be hours old: then the readings are said as *cached* in `check`'s and `watch`'s Care line, fleet list and preflight,
 the console and a system trace's heat in `show`; the relay keeps no such word, so `status` cannot say it. A heading is a
 line of words ending in a colon, without braces; a section runs to the next. Until 18 December 2026 the hottest over both
-sections was taken: q3u's CPU read 87 C and its GPU 86.9 C, unmoved, for five hours that day, most likely an old cached
-value, and 9 December's 87 C below most likely too), `cmd wifi
+sections was taken: q3u's CPU read 87 C and its GPU 86.9 C, unmoved, for five hours that day, an old cached value, and
+9 December's 87 C below most likely too. The owner's pasted report of q3u that day, the test's fixture
+`tools/bench/adb/shim/thermal-q3.mjs`, showed it: the cached section kept CPU 86.9 to 87.0 C and GPU 86.9 C, the current
+one read CPU 66.5 to 68.9 C and GPU 60.3 to 66.5 C. It also showed what the other two kinds are on a Quest 3. Type 3, the
+*skin* kind: board sensors (the hottest `soc-usr`, 60.2 C, beside the chip, with the chip's thresholds 89, 92, 95 and
+115 C; `pcb*-usr`, `rf-usr`, the cameras') and the headset's own estimate of its surface, `surf-virt-usr`, 39.6 C, with
+thresholds of 48, 50, 52 and 60 C. Type 2, the *battery* kind: the power chip's zone `pm8550b_tz`, 57.8 C, and the cell,
+41 C (`battery` 41.0, the fuel gauge `bq27z561-0` 41.1, the virtual `batt-virt-usr` 40.7). So `parseHeat` also gives
+`surface` (a sensor named `surf-virt-usr`, the one name a real report has shown; no Quest 2 report has been seen, so a
+Quest 2 may name none), and then `skin` is the hottest other type 3, said as *board* with its name (`skinName`, kept
+when 16 characters or fewer); `battery` is the cell's reading where named (`battery`, else a fuel gauge `bq...`, else
+`batt-virt-usr`), else the hottest type 2; `power` the power chip's zone (`pm..._tz`). Types 4 (USB), 6 and 7 (the
+current limiter's levels: 0.0, -93.0, 1125.0, never a temperature) and 9 (the neural processor) are not read, nor the
+cooling devices and static thresholds listed after the current section. The Care line then reads *Heat: surface 39.6 C,
+CPU 68.9 C, GPU 66.5 C, board 60.2 C (soc-usr), battery 41 C, power chip 57.8 C, thermal status 0 (none)*; without a
+surface estimate, as before (*CPU ..., skin ..., battery ...*)), `cmd wifi
 status`, else `dumpsys wifi | grep -m 4 -E 'Wi-Fi is|Wifi is|mWifiInfo'` (`parseWifi`: on, connected, the network's name,
 dBm, link Mbit/s, MHz), `df /sdcard`, else `df /data` (`parseDf`: toybox's 1K blocks or an older df's sizes), `dumpsys
 activity activities` (`parseFront`: the resumed and visible apps, Android 12's task lines and 10's activity lines, without
@@ -4069,16 +4083,23 @@ shell), *Quest Browser is in front, but no bench page of the site is open*. Wher
 reconnect, a warning when a flag comes or goes. Never while a job runs: the minute's look and the override's read
 (`proxTick`) wait while one of the helper's own job steps runs (`systrace`, `trace`, `vrapi`, any) and for 15 s after a page
 round last saw the headset's page on a job (`jobBusy`), since a `dumpsys` hitches a frame and would show in the trace; the
-override's read after a reconnect still runs. `fleet list` the columns *heat* (the hottest reading and its kind: *52.5 C
-CPU (thermal 2)*), *Wi-Fi*, *free*, *in front* and a line a flag (`--json`: `heat`, `wifi`, `free`, `front`, `flags`). The network's and apps' names stay on the owner's computer.
+override's read after a reconnect still runs. `fleet list` the columns *heat* (the surface estimate
+where named, then the hottest CPU, GPU or skin reading and its kind, *board* when a surface estimate is named: *31.5 C
+surface, 52.5 C CPU (thermal 2)*; preflight's *heat* cell the same, and the console's the surface estimate with the
+hottest in its tooltip), *Wi-Fi*, *free*, *in front* and a line a flag (`--json`: `heat`, `wifi`, `free`, `front`, `flags`). The network's and apps' names stay on the owner's computer.
 
 **39.4 To the relay.** Each long poll carries the last look as numbers and fixed words only (`careQuery`): `heat` (the
-hotter of the skin and the battery, whole °C, -40 to 150), `soc` (the hotter of the CPU and the GPU, -40 to 200), `therm`
+headset's surface estimate where the dump names one, since 18 December 2026; else the hotter of the skin and the battery
+kinds, as before; whole °C, -40 to 150), `soc` (the hotter of the CPU and the GPU, -40 to 200), `therm`
 (0 to 6), `rssi` (-127 to 0), `free` (GB, 0 to 4096), `front`
 (`page`, `browser`, `shell`, `other`), `prox` (`close`, `open`, `none`). `relay/bench.mjs` `parseCare` keeps the valid ones
 and leaves out any other value or key (never an error, never a name: an `ssid` or a package is dropped); `benchHelper` keeps
 them with `at` beside the helper (`GET /api/bench`: `adb[].care`, `headsets[].adb.care`), an ask with none keeps the last.
-Backward compatible both ways (an older helper's `heat` was the hottest of all). `bench.mjs status` ends with *Fleet care
+Backward compatible both ways (an older helper's `heat` was the hottest of all). The relay keeps no word of which
+`heat` is, so `status` shows the number alone: from a helper of 18 December 2026 or later on a Quest 3 it is the surface
+estimate (q3u's 40 C that day); from an older helper, or a headset naming no surface estimate, the hottest skin or battery
+kind, on a Quest 3 a board sensor or the power chip (q3u's 60 C). The 53 to 67 C *skin* numbers in `docs/headset-runs.md`
+up to 18 December 2026 were that board sensor, not the headset's surface. `bench.mjs status` ends with *Fleet care
 (each helper's last look, L5): <name>: 40 C, CPU/GPU 88 C (thermal 2) HOT, Wi-Fi -75 dBm weak, 1.5 GB free LOW, NOT in
 front: another app, proximity NOT held* (`careLine`, HOT by the same rule: the thermal status alone, *(n min old)* from 3
 minutes).

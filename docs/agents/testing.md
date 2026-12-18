@@ -9,17 +9,17 @@
 - 264: Cross-checks with pinned libraries (2.4 KB)
 - 284: Listing the tests and the docs' tools (6.3 KB)
 - 351: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 402: The smoke test (`tools/smoke.mjs`) (93.0 KB)
+- 402: The smoke test (`tools/smoke.mjs`) (93.3 KB)
   - 465: Smoke blocks (50.9 KB)
   - 550: `--only <words>` and `--block <id>` (2.1 KB)
   - 572: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 582: The headset bench: testing on the real Quest from the cloud (v232) (32.9 KB)
-- 881: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (31.8 KB)
-- 980: Other tools (54.1 KB)
-- 1053: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1065: Known red results on this machine (31.6 KB)
-- 1128: Traps for a test writer (12.1 KB)
-- 1241: Useful URL hashes and the console (4.8 KB)
+  - 582: The headset bench: testing on the real Quest from the cloud (v232) (33.2 KB)
+- 883: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (31.8 KB)
+- 982: Other tools (54.1 KB)
+- 1055: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1067: Known red results on this machine (31.6 KB)
+- 1130: Traps for a test writer (12.1 KB)
+- 1243: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -657,7 +657,9 @@ system trace job through the stand-in adb (ps before and after, a page job cance
 stopped, a refused buffer asked again at 5120 KB in fixed words, a bad job id left alone, the looks held while a job runs,
 SIGHUP, and since SPEC 40 the raw text and names sent to the stand-in relay, the names first, equal to the kept files but
 for the Wi-Fi network's name sent as `<wifi>`, an older relay said once, the gzip batches over 300,000 lines); a
-round `care` (29 checks, about 1.5 minutes) covers fleet care (L5): the readers on Android 12's and 10's outputs, the HOT
+round `care` (48 checks since 18 December 2026, about 1.5 minutes) covers fleet care (L5): the readers on Android 12's and 10's outputs
+(and q3u's real `dumpsys thermalservice` of 18 December 2026, `tools/bench/adb/shim/thermal-q3.mjs`: the current section, not
+the cached 87 C; the surface estimate by its name, the board sensor and the cell; SPEC 39.3), the HOT
 rule (the thermal status alone since 9 December 2026), `check`'s lines, a long `watch` over Wi-Fi with the override read back, a
 restart by its boot id and a new address found in mDNS, and the preflight step sent from the cloud (SPEC 40.3: read only,
 `fix=true`, the row's name from the step and from the fleet entry, refused while a page job runs, while another job runs

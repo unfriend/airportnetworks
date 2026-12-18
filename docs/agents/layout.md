@@ -171,7 +171,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
   SPEC 20), `test.mjs` (its test), `adb/` (the adb helper for the owner's computer; its `fleet.mjs`, L3, 8 December 2026: several headsets by name over
   Wi-Fi, `adb.mjs fleet ...`, SPEC 36; EV, 10 December 2026: the event's `fleet open`, `setup`, `ready`, `console`, `mirror`,
-  SPEC 42, the console's server `console.mjs` and its page `console/`, the stand-in scrcpy `shim/scrcpy.mjs`; the event kit
+  SPEC 42, the console's server `console.mjs` and its page `console/`, the stand-in scrcpy `shim/scrcpy.mjs`; a Quest 3's real `dumpsys thermalservice` of 18 December 2026 as the test's data, `shim/thermal-q3.mjs`, SPEC 39.3; the event kit
   `kit/`, 16 December 2026: the one-line launchers `event-kit.sh`, `.ps1`, `.cmd`, `kit.mjs` and `manifest.txt`, SPEC 42.15). ("The
   headset bench" in shell.md.)
   v250 (the shorter loop, SPEC 21 to 31): `relay/overlay.mjs` (the overlay: a package's uncommitted files in the relay's
