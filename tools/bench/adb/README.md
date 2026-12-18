@@ -296,25 +296,32 @@ lacks a feature. First used on the bench's four headsets on 9 December 2026, whi
   screen, the guardian). `check` says *In front: Quest Browser*, or
   which app, or *only the system shell*; `watch` warns *Fleet care: NOT in front: ...* when the headset left Quest Browser,
   and *Quest Browser is in front, but no bench page of the site is open* when the page is gone.
-- **Heat** (`dumpsys thermalservice`: the thermal status 0 to 6 and the hottest CPU, GPU, skin and battery readings),
+- **Heat** (`dumpsys thermalservice`: the thermal status 0 to 6 and the hottest CPU, GPU, skin and battery readings of
+  its *Current temperatures from HAL* section; where a system lists none, those of its *Cached temperatures*, which can be
+  hours old, and the line then says *cached*. A Quest 3 names its own estimate of its surface, `surf-virt-usr`: that is
+  shown first as *surface* and is what a person reads as the headset's heat; then the hottest other skin-type sensor is
+  said as *board* with its name (on a Quest 3, `soc-usr` beside the chip), the battery is the cell's own reading and the
+  power chip's zone is said apart. q3u on 18 December 2026: *Heat: surface 39.6 C, CPU 68.9 C, GPU 66.5 C, board 60.2 C
+  (soc-usr), battery 41 C, power chip 57.8 C, thermal status 0 (none)*; SPEC 39.3),
   **Wi-Fi** (`cmd wifi status`, else `dumpsys wifi` on an older build: the network's name, its signal in dBm, the link
   speed and band) and **storage** (`df /sdcard`, else `/data`). Flagged: the thermal status 2 or more (*HOT*: the system
   itself holding the headset back); the temperatures are shown but never flagged by themselves (9 December 2026: all four
   headsets, mostly idle at thermal status 0, read 53 to 64 C on the skin or battery and 58 to 87 C on the CPU or GPU; on a
-  Quest 3 those skin and battery readings are board sensors, not the skin or the cell, SPEC 39.3); a signal below -70 dBm
+  Quest 3 those skin and battery readings were board sensors, not the surface or the cell, SPEC 39.3); a signal below -70 dBm
   (*Wi-Fi weak*); Wi-Fi off or not connected; under 2 GB free (*storage LOW*).
 - **Quiet while a job runs.** While a job of the helper's runs, or the page runs one, the minute's looks (fleet care, the
   proximity read-back) leave the headset alone, so no `dumpsys` hitches a measured frame or shows in a system trace; the
   next minute after the job looks again.
 
-Where they show: `check` prints a line each (*Heat: CPU 36.4 C, battery 33.1 C, thermal status 1 (light).*, *Wi-Fi:
+Where they show: `check` prints a line each (*Heat: surface 31.2 C, CPU 36.4 C, battery 33.1 C, thermal status 1 (light).*, *Wi-Fi:
 "BenchNet", -52 dBm (good), 1201 Mbit/s, 5 GHz.*, *Storage: 41.3 GB free of 104.9 GB.*, *In front: Quest Browser.*,
 *Proximity: held as worn (Virtual proximity state: CLOSE).*) and a *Fleet care:* warning for each flag; `watch` logs the
 same on start, after a reconnect, and a warning when a flag comes or goes (looked at once a minute); `fleet list` has the
-columns *heat* (the hottest reading and its kind), *Wi-Fi*, *free* and *in front* and a line per flag; the cloud's
+columns *heat* (the surface estimate where named, then the hottest reading and its kind: *31.5 C surface, 52.5 C CPU*), *Wi-Fi*, *free* and *in front* and a line per flag; the cloud's
 `bench.mjs status` ends with *Fleet care (each helper's last look, L5): q3x: 33 C, CPU/GPU 41 C (thermal 0), Wi-Fi -52 dBm,
 41.3 GB free, the bench page in front, proximity held*. To the relay go only numbers and fixed words with each ask for a
-job (`heat`: the skin or the battery, `soc`: the CPU or the GPU, `therm`, `rssi`, `free`, `front`: page, browser, shell or
+job (`heat`: the surface estimate where the headset names one, else the skin or the battery; `status` shows the
+number alone, without saying which; `soc`: the CPU or the GPU, `therm`, `rssi`, `free`, `front`: page, browser, shell or
 other, `prox`: close, open or none); never the network's name or an app's.
 Since networks-v361 (the headset overview, HO, SPEC 39.4 and 41) also `bat` (the battery, read each minute) and `chg`
 (charging or full), `vol` and `mute` (the media volume as preflight reads it, every five minutes, never while a job runs and
