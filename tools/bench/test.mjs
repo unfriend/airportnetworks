@@ -1736,7 +1736,8 @@ async function togetherRound() {
 // the hook set on both before the order; case 1, the seer's studio busy (pretend) until 6 s after the order is heard, its
 // 'room reload now' within 1 s after that, the actor's right after its own wait; the extras' guards one line each; case 2, busy
 // for good, 28 to 36 s; then neither page reloaded, nothing of the test left on either (no wrap, no session mark, the ship
-// down), no room code in any record. What it cannot prove: a real reload (none happens), a real busy state (pretended), real
+// down), no room code in any record. Then the plan again on the same pages, a group cancelled mid-test, and a run whose seer
+// has no reloadTest (the group breaks before any order). What it cannot prove: a real reload (none happens), a real busy state (pretended), real
 // headsets (both pages on one machine's clock)
 async function roomFaultsRound() {
   const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
@@ -1816,6 +1817,28 @@ async function roomFaultsRound() {
     ok(!!at3 && cn.code === 0 && before.length === 2 && before.every(x => x.hook) && before[1].wrap && before[1].busy === true && !!gone && ms3 < 25000 && clean(eA, nA) && clean(eB, nB),
       'a group cancelled with the hooks set and the seer busy for good: the probe\'s watcher took everything off ' + (ms3 / 1000).toFixed(0) + ' s after the job ended, neither page reloaded, the marks as before ('
       + JSON.stringify({ before, eA, eB }).slice(0, 600) + ')');
+
+    // ---- 4. a member that cannot set the hook (the seer's HOST.collab.reloadTest hidden for the run): its hard 'hook' step
+    // fails, the group breaks at *hooked*, the actor never presses Update the room, no order line on either page, and the
+    // actor's watcher takes its own hook off as after a cancel
+    const lines4 = (p, t) => p.evaluate(t => (window.__collabLog || []).filter(e => e && e.t >= t && /^room reload/.test(e.ev)).map(e => e.ev), t);
+    const [hA, hB] = [await mark(A.p), await mark(Bp.p)], [tA4, tB4] = [await A.p.evaluate(() => performance.now()), await Bp.p.evaluate(() => performance.now())];
+    const hid = await Bp.p.evaluate(() => { window.__rfHid = HOST.collab.reloadTest; delete HOST.collab.reloadTest; return typeof window.__rfHid === 'function' && !('reloadTest' in HOST.collab); });
+    let r4 = { code: -1 }, V4 = null, k4 = [];
+    try {
+      r4 = await benchAsync(['run', 'room-faults', '--hs', A.hs + ',' + Bp.hs], { relay: RB, timeout: 400 });
+      const g4 = gidOf(r4);
+      V4 = g4 ? await gview(g4) : null; k4 = (V4 ? V4.members.map(m => m.id) : []).map(rec);
+    } finally { await Bp.p.evaluate(() => { if (window.__rfHid) HOST.collab.reloadTest = window.__rfHid; delete window.__rfHid; }); }
+    const stepOf = (J, x) => ((J && J.steps) || [])[x.i] || {};
+    const [fA, fB] = k4.map(J => bad(J)), ord4 = ((k4[0] && k4[0].result && k4[0].result.steps) || []).filter(x => stepOf(k4[0], x).cmd === 'probe' && (stepOf(k4[0], x).args || {}).do === 'order');
+    const gone4 = await untilOk(async () => !(await A.p.evaluate(() => !!(window.__roomFaults && window.__roomFaults.hookAt))), 40000, 500);
+    const [l4A, l4B] = [await lines4(A.p, tA4), await lines4(Bp.p, tB4)], [e4A, e4B] = [await after(A.p), await after(Bp.p)];
+    const fB0 = fB && fB[0], fA0 = fA && fA[0];
+    ok(hid && r4.code !== 0 && !!V4 && /ended failed/.test(String(V4.broken || '')) && !!fB0 && (stepOf(k4[1], fB0).args || {}).do === 'hook' && /no reloadTest/.test(String(fB0.err || ''))
+      && !!fA0 && stepOf(k4[0], fA0).name === 'hooked' && /the group broke/.test(String(fA0.err || '')) && !ord4.length && !l4A.length && !l4B.length && !!gone4 && clean(e4A, hA) && clean(e4B, hB),
+      'a member without the test hook: its hook step fails, the group breaks at hooked, no order is pressed and no order line on either page, nothing left ('
+      + JSON.stringify({ code: r4.code, broken: V4 && V4.broken, seer: fB0 && [fB0.i + 1, String(fB0.err || '').slice(0, 120)], actor: fA0 && [fA0.i + 1, stepOf(k4[0], fA0).name, String(fA0.err || '').slice(0, 120)], orders: ord4.length, l4A, l4B, gone4: !!gone4, e4A, e4B }).slice(0, 900) + ')');
     await A.ctx.close(); await Bp.ctx.close();
   } finally {
     if (RR.exitCode === null) RR.kill();

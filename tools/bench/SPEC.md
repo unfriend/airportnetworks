@@ -6007,12 +6007,15 @@ one of `hook`, `busy`, `order`, `case`, `extra`, `clean`. Nothing changed in the
   rests and may set the item down on the floor (`setRec`, a change of the room's record and of Undo), plays its pulse and,
   with *my voice*, opens the microphone.
 - `case`: exactly one *room reload* line (its `in`, the wait before the order is obeyed: at least 3,000 ms in a headset
-  session), one *room reload now*, the hook called once with that order, no *room reload skipped*, and `sessionStorage`
+  session) written -1,000 to 5,000 ms after the order was made (the line is written as the order arrives, `reloadIn`; its
+  moment on the relay's clock, `HOST.collab.now`, less the order's own stamp `at`, made on the actor's copy of that clock:
+  the time the order took to come, the relay's round trips included; *not timed* where either is missing), one *room
+  reload now*, the hook called once with that order, no *room reload skipped*, and `sessionStorage`
   `roomReload` written with that order (the real path ran up to the hook). Then, where the headset was busy, `ends`: *room
   reload now* 0 to 1,000 ms after busy ended (the poll is every 500 ms; never before; not judged where busy ended before the
   wait began), and `never`: *room reload now* 28,000 to 36,000 ms after its wait began (the line's `t` plus `in`: 60 polls
   of 500 ms). Elsewhere (the actor, not in a studio): *room reload now* within 1,000 ms after its own wait. Its out: `in`,
-  `waited` (from the wait's start), `after` (from busy's end), `busyEnd`, `heardT`, `nowT`. Its finally takes the wrap off
+  `waited` (from the wait's start), `lag` (the order's time to come), `after` (from busy's end), `busyEnd`, `heardT`, `nowT`. Its finally takes the wrap off
   and puts the marks back (47.3).
 - `extra`: the spaceships started as the shell starts an extra by name (`HOST.extras.start('ships', 'bench')`, which
   loads it as the shell does; *flying* or why not on its line); one of its own hooks the shell calls by itself, `frame`,
@@ -6046,12 +6049,15 @@ nobody wearing the headsets, an extra other than the spaceships, sound. A headse
 as a new page: its row's job gone back to idle at once, the group broken with *<name> ended lost* (34.3), and the others'
 next sync point failing *the group broke*.
 
-**47.5 Tests.** `node tools/bench/test.mjs --only room-faults` (12 checks, about 3.5 minutes): the plan as shipped on two
+**47.5 Tests.** `node tools/bench/test.mjs --only room-faults` (13 checks, about 4 minutes): the plan as shipped on two
 pretend Quests (both done, every step ok, the soft ones too; case 1's seer about 20 ms after busy ended, its wait 3,000
 ms; case 2's about 30.15 s; one line each for `frame` and the room's `presIn` though each threw 8 to 22 times; neither page
 reloaded, nothing left; two orders at the relay; no code or password in any record), then the plan again on the same
 pages (the next hook, `out`, judged; the room's call *not judged*), then a group cancelled with the hooks set and the seer
-busy for good (the watcher takes it all off within about 17 s of the job's end, no reload). Each check was seen red in a
+busy for good (the watcher takes it all off within about 17 s of the job's end, no reload), then the plan with the
+seer's `HOST.collab.reloadTest` hidden for the run (its `hook` step fails, the group breaks at *hooked* with *ended
+failed*, the actor's `order` never runs, no *room reload* line of any kind on either page, nothing left). *room reload*
+came 7 to 23 ms after the order was made. Each check was seen red in a
 scratch copy whose `shared.js` did not wait for a busy studio and whose two guards were taken out: case 1 *-3000 ms after
 busy ended*, case 2 *2 ms after its wait began*, *22 lines* and *11 lines*. `tools/bench/test-tool.mjs` takes the plan as
 a group of two and of four (every shipped plan). Found on the way, not changed (the app is not this row's): the order

@@ -20,7 +20,8 @@
 //   reloadAsk: the first press arms it, the second sends), waited for until the log says it was asked; a second order
 //   waits until 21 s after this page's first (an order within 20 s of the last from here is dropped).
 // - 'case' (every member), args.want 'ends' or 'never', args.sec: this page's lines since the last case: one 'room
-//   reload' (its 'in', at least 3 s in a headset session), one 'room reload now', the hook called once with that order, and
+//   reload' (its 'in', at least 3 s in a headset session) written -1,000 to 5,000 ms after the order was made (the order's
+//   stamp against the line's moment, both on the relay's clock), one 'room reload now', the hook called once with that order, and
 //   the mark roomReload written with it. Where this page was busy (its 'busy' wrap): 'ends', 'room reload now' within
 //   1,000 ms after the busy state ended (never before); 'never', 'room reload now' 28 to 36 s after its wait began (the
 //   line's moment plus its 'in'). Elsewhere: 'room reload now' within 1,000 ms of the end of its own wait. Its finally:
@@ -106,7 +107,7 @@ HOST.bench.probe('room-faults', async (api, args) => {
       // (an order heard while this job ran: kept, nothing reloads; one heard after the job ended, or after this hook was
       // replaced: what the shell does without a test hook, shared.js reloadGo)
       const heard = LOG().filter(e => e && e.ev === 'room reload' && e.n === (v && v.n)).pop(), t = heard ? heard.t : performance.now();
-      if (X.hookAt === at && !(X.endT && t > X.endT)) { X.got.push({ n: v && v.n, t: Math.round(performance.now()) }); return; }
+      if (X.hookAt === at && !(X.endT && t > X.endT)) { X.got.push({ n: v && v.n, at: v && +v.at, t: Math.round(performance.now()) }); return; }
       G(() => C.reloadTest(null));
       if (HOST.live && HOST.live.reload) HOST.live.reload('room'); else location.reload();
     });
@@ -173,9 +174,15 @@ HOST.bench.probe('room-faults', async (api, args) => {
       const sess = !!r.session, start = r.t + (+r.in || 0);
       check(nw.n === r.n && hk[0] && hk[0].n === r.n, 'one order throughout: ' + r.n);
       check(!sess || r.in >= 3000, 'in ' + r.in + ' ms' + (sess ? ' (a headset session: at least 3000)' : ''));
+      // (the order heard at once: 'room reload' is written as the order arrives (shared.js reloadIn), so its moment on the
+      // relay's clock less the order's own stamp (made on the actor's copy of that clock) is how long the order took to come)
+      const rel = typeof C.now === 'function' ? G(() => C.now(), null) : null, made = hk[0] && hk[0].at;
+      const lag = rel != null && made > 0 ? Math.round(rel - (performance.now() - r.t) - made) : null;
+      if (lag === null) okLine('not timed: no order stamp or relay clock here');
+      else check(lag >= -1000 && lag <= 5000, '\'room reload\' ' + lag + ' ms after the order was made (the relay\'s clock, -1000 to 5000)');
       const mk = G(() => JSON.parse(ses('roomReload')), null);
       check(!!mk && mk.n === r.n, 'the mark roomReload written with order ' + (mk && mk.n));
-      const waited = nw.t - start, out = { want, in: r.in, session: sess, heardT: r.t, nowT: nw.t, waited };
+      const waited = nw.t - start, out = { want, in: r.in, session: sess, heardT: r.t, nowT: nw.t, waited, lag };
       if (W) {
         // (when busy ended, from the line itself where the shell never asked busy() after the line: a shell that did not wait)
         if (W.ms && W.end === null) { const L = since(W.t0, 'room reload')[0]; if (L) W.end = L.t + W.ms; }
