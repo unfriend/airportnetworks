@@ -3,7 +3,7 @@
 // VERSION can be ahead of it (networks-v344 changed tools and templates alone and kept shell 343; a package that stated
 // needs 344 was refused by the page). The one reader of the stamp for check.mjs, new.mjs, test-check, test-new and test-own
 // (9 December 2026, where five copies of the pattern had grown): a change to the stamp's form is made in release.mjs's STAMP
-// and here, and in the older copies of their own in tools/packages/publish.mjs (sameBut) and tools/collab.mjs (shellOf).
+// and here, and in the older copies of their own in tools/packages/publish.mjs (sameBut) and tools/collab/25-reload.mjs (shellOf).
 // Node built-ins only.
 import fs from 'fs';
 import path from 'path';
