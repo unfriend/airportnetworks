@@ -3,7 +3,8 @@
 // in a shared room. args are data, each checked here; no text a job sends is run. A check that passes returns { ok: true,
 // said, lines, ... } (said first, so the step's line in show reads it; lines: one 'ok ...' a check with the numbers it read);
 // one that fails throws a short why with its numbers (the step's error). Never the room's code or a password in what it
-// returns. args.do:
+// returns. The update order's lines name the order in their field order (v383); on an older shell in their n (orderOf).
+// args.do:
 // - 'hook' (every member, before any order): HOST.collab.reloadTest(fn) set, so no headset really reloads: fn keeps what
 //   would have reloaded (the order's id and the moment). The session marks an order leaves (roomReloadSeen, roomReload) are
 //   read first, to be put back. An order heard after this page's job ended is obeyed as the shell would (a reload). A
@@ -45,9 +46,11 @@ HOST.bench.probe('room-faults', async (api, args) => {
   const C = HOST.collab, G = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
   const fail = why => { throw new Error(String(why).slice(0, 195)); };
   const waitFor = async (fn, ms) => { try { await api.until(fn, ms); return true; } catch (e) { if (String(e && e.message) === 'the probe\'s wait timed out') return false; throw e; } };
-  // (the room log's lines since a moment: by their time, since a line's data may carry its own n, an order's id among them,
-  // over the line's number)
+  // (the room log's lines since a moment, by their time; an order's id: a line's order since v383, its n on an older shell,
+  // whose order lines carried the id over the line's number: a headset may run the older shell for a few minutes after a
+  // push, while it fetches this probe fresh)
   const LOG = () => window.__collabLog || [], mark = () => Math.floor(performance.now());
+  const orderOf = e => (e.order !== undefined ? e.order : e.n);
   const since = (t0, ev) => LOG().filter(e => e && e.t >= t0 && e.ev === ev);
   const ses = k => G(() => sessionStorage.getItem(k), null);
   const sesSet = (k, v) => G(() => { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); return true; }, false);
@@ -106,7 +109,7 @@ HOST.bench.probe('room-faults', async (api, args) => {
     C.reloadTest(v => {
       // (an order heard while this job ran: kept, nothing reloads; one heard after the job ended, or after this hook was
       // replaced: what the shell does without a test hook, shared.js reloadGo)
-      const heard = LOG().filter(e => e && e.ev === 'room reload' && e.n === (v && v.n)).pop(), t = heard ? heard.t : performance.now();
+      const heard = LOG().filter(e => e && e.ev === 'room reload' && orderOf(e) === (v && v.n)).pop(), t = heard ? heard.t : performance.now();
       if (X.hookAt === at && !(X.endT && t > X.endT)) { X.got.push({ n: v && v.n, at: v && +v.at, t: Math.round(performance.now()) }); return; }
       G(() => C.reloadTest(null));
       if (HOST.live && HOST.live.reload) HOST.live.reload('room'); else location.reload();
@@ -155,8 +158,8 @@ HOST.bench.probe('room-faults', async (api, args) => {
     await waitFor(() => since(n0, 'room reload asked').length || since(n0, 'room reload dropped').length || since(n0, 'room reload failed').length, 10000);
     const L = since(n0, 'room reload asked')[0];
     if (!L) fail('no order went out: ' + JSON.stringify(since(n0, 'room reload dropped').concat(since(n0, 'room reload failed'))[0] || 'no line in 10 s').slice(0, 150));
-    okLine('order ' + L.n + ' sent (' + L.via + ', ' + L.members + ' in the room' + (L.endpoint ? ', the relay\'s endpoint' : '') + ')');
-    return done('Update the room pressed twice: order ' + L.n + ' to ' + L.members + ' members', { n: L.n, via: L.via, members: L.members, endpoint: !!L.endpoint });
+    okLine('order ' + orderOf(L) + ' sent (' + L.via + ', ' + L.members + ' in the room' + (L.endpoint ? ', the relay\'s endpoint' : '') + ')');
+    return done('Update the room pressed twice: order ' + orderOf(L) + ' to ' + L.members + ' members', { n: orderOf(L), via: L.via, members: L.members, endpoint: !!L.endpoint });
   }
 
   if (what === 'case') {
@@ -172,7 +175,7 @@ HOST.bench.probe('room-faults', async (api, args) => {
       check(RL.length === 1 && !SK.length, '\'room reload\' ' + RL.length + ', skipped ' + SK.length + (SK[0] ? ' (' + SK[0].why + ')' : ''));
       if (!r || !nw) fail([...bad, 'room reload ' + !!r + ', room reload now ' + !!nw].join('; '));
       const sess = !!r.session, start = r.t + (+r.in || 0);
-      check(nw.n === r.n && hk[0] && hk[0].n === r.n, 'one order throughout: ' + r.n);
+      check(orderOf(nw) === orderOf(r) && hk[0] && hk[0].n === orderOf(r), 'one order throughout: ' + orderOf(r));
       check(!sess || r.in >= 3000, 'in ' + r.in + ' ms' + (sess ? ' (a headset session: at least 3000)' : ''));
       // (the order heard at once: 'room reload' is written as the order arrives (shared.js reloadIn), so its moment on the
       // relay's clock less the order's own stamp (made on the actor's copy of that clock) is how long the order took to come)
@@ -181,7 +184,7 @@ HOST.bench.probe('room-faults', async (api, args) => {
       if (lag === null) okLine('not timed: no order stamp or relay clock here');
       else check(lag >= -1000 && lag <= 5000, '\'room reload\' ' + lag + ' ms after the order was made (the relay\'s clock, -1000 to 5000)');
       const mk = G(() => JSON.parse(ses('roomReload')), null);
-      check(!!mk && mk.n === r.n, 'the mark roomReload written with order ' + (mk && mk.n));
+      check(!!mk && mk.n === orderOf(r), 'the mark roomReload written with order ' + (mk && mk.n));
       const waited = nw.t - start, out = { want, in: r.in, session: sess, heardT: r.t, nowT: nw.t, waited, lag };
       if (W) {
         // (when busy ended, from the line itself where the shell never asked busy() after the line: a shell that did not wait)
