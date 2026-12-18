@@ -350,7 +350,7 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   since December 2026; the studio keeps its own copy).
 - Protein models (`tools/mol/`): the parts `MOLS molLoad molParse molMaterial molMesh molInstanced` draw the `.mol`
   files `tools/mol/build.py` makes from a story's `models.json` (`tools/mol/README.md`). A built story that uses them
-  keeps its models in a folder of its own, which goes into `sw.js` `SHELL` (each file) and `relay/server.mjs`
+  keeps its models in a folder of its own, which goes into `sw.js` `SHELL` (each file) and `relay/api/files.mjs`
   `APP_DIRS`, with each address fingerprinted by hand (`?v=` the `fp` in its `index.json`); packages need none of that.
 - Networks as data (`tools/nets/`, slice N1, 6 December 2026): `NETK` (end of `e1_head.js`, after `NETG`, the graph maths
   it is built on and hands on, a part of their own since 7 December 2026: `//#use NETG NETK`; no three.js, no page, so

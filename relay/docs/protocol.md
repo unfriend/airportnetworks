@@ -53,7 +53,7 @@ live updates: sent with `Cache-Control: no-store`), `whatsnew.json` (developer m
 and at most four folders under it, `APP_DEEP`), and `packages/` likewise (the story packages, v185: each one's `main.js`,
 `minis.js`, narration and data), and `extras/` likewise (the extras, v373: each one's folder, `extras/<key>/`; its index
 `extras/index.json` sent with `Cache-Control: no-store`, as `packages/index.json` is)
-(`APP_FILES` and `APP_DIRS` in `server.mjs`: add to them when the app needs a new file or folder). Everything else is 404: the
+(`APP_FILES` and `APP_DIRS` in `relay/api/files.mjs`, stamped from `tools/app-files.mjs`: add to that list when the app needs a new file or folder). Everything else is 404: the
 authors' data (`ikerdata/`), `tools/`, `docs/`, the relay itself, folders (no listings), anything whose path has
 a part starting with `.` (no `..`, no `.git`), and links that lead out of those files. `GET` and `HEAD`. `Cache-Control: no-cache` with `ETag`/`Last-Modified` (the `ETag` from the size and the content, not the time, v295; 304 when unchanged, as the
 service worker expects), gzip for text when asked, single byte ranges on every file (206; 416 when

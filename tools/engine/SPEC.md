@@ -1324,7 +1324,7 @@ airports, proteins and pass (`all.mjs packages/airports/src/sets/graph.js`).
   file), then the index; a file outside `packages/` rebuilds everything, as without files; a file that is not there is
   refused (exit 1) before anything runs (for a file deleted, run it without files). `all.mjs --check` runs
   `uses.mjs --check` after `hooks.mjs --check`.
-- The relay's `--build` (`relay/server.mjs`, `buildMap`) reads `uses.mjs --json` in the background after each map and
+- The relay's `--build` (`relay/watch.mjs`, `buildMap`) reads `uses.mjs --json` in the background after each map and
   keeps each build's taken files, the exact ones (`applyUses`, `takersOf`): a change to `packages/lbi/src/sets/body.js`
   on the relay rebuilds lbi, pet, micro, ovary, topo and zoom, not the stories that take another lbi file (dive, soil);
   a taken file outside `src/` (ppicell's `models/index.json`, which drawlab takes) is watched too. The last table goes on

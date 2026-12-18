@@ -4348,7 +4348,7 @@ the read-only page, HO2 the new readings, HO3 the actions) in one step, networks
 **41.1 The page.** `headsets.html`, `headsets.js`, `headsets.css` at the relay's root (the relay's `APP_FILES`, not
 `sw.js`'s `SHELL`: it is no part of the app and never cached by it). Every relay serves it, as it serves the logbook's page;
 only one with a bench has anything to show (a relay without one answers its reads 404 and the page says so), and a copy on
-another host (GitHub Pages copies the folder) has only its meta policy. Its head line (`HEADSETS_HEAD` in `relay/server.mjs`):
+another host (GitHub Pages copies the folder) has only its meta policy. Its head line (`HEADSETS_HEAD` in `relay/api/files.mjs`):
 `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self';
 base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
 `X-Robots-Tag: noindex, nofollow`. The password (the owner's answers): asked on the page, kept in `sessionStorage`
