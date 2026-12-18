@@ -1531,7 +1531,7 @@ runs no `--watch`, and its stream goes to every page; the page re-reads the inde
 changed (22.3), and a job's `open` reads it anyway (18).
 
 **22.2 The relay** (`relay/overlay.mjs`, `makeOverlay({ root, log, fingerprint })` returning `{ api, lookup, ping,
-sweep }`; `server.mjs` gives it the route after `authOk`, one lookup in `serve()` before `path.join(REAL, ...)`, the ping
+sweep }`; `server.mjs` gives it the route after `authOk`, one lookup in `serve()` (`relay/api/files.mjs`) before `path.join(REAL, ...)`, the ping
 fields and a call in the 5 s `benchSweep`).
 
 - **Start.** `--bench-overlay` without `--bench`: *--bench-overlay is a part of the headset bench: give --bench with it*;
