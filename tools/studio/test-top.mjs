@@ -10,11 +10,14 @@
 //    declarations) not read as statements, and the time topClash takes on it;
 // 3. the build's refusal, end to end: tools/studio/, tools/engine/ and ik.js copied to a folder of the system's own
 //    temporary place, a second top-level const of an existing name added to one engine file there, and the copy's build
-//    must fail naming the name and both places (file and line); the folder is removed after.
+//    must fail naming the name and both places (file and line). The folder is kept, not removed (the house rule: nothing
+//    deleted on a tool's own word): one a checkout, named by a hash of its path, overwritten at each run; the build reads
+//    its files by name, never by listing a folder, so nothing left there from an earlier run is read.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { statements, declared, topNames, topClash } from './top.mjs';
 
@@ -86,13 +89,13 @@ const J = x => JSON.stringify(x);
 
 // ---- 3. the build's refusal, end to end, on a copy outside the repository
 {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-top-'));
-  try {
+  const tmp = path.join(os.tmpdir(), 'studio-top-' + createHash('sha1').update(ROOT).digest('hex').slice(0, 10));
+  {
     const copy = rel => fs.cpSync(path.join(ROOT, rel), path.join(tmp, rel), { recursive: true });
     for (const f of ['build.mjs', 'top.mjs', 'taken.txt', 'engine', 'sets', 'vendor', 'vendor-r187']) copy(path.join('tools', 'studio', f));
     copy(path.join('tools', 'engine'));
     copy('ik.js');
-    fs.mkdirSync(path.join(tmp, 'stories'));
+    fs.mkdirSync(path.join(tmp, 'stories'), { recursive: true });
     // a name an engine file without a //#from line declares (e5_models.js), declared again at the end of another (e6d_shapes.js)
     const own = fs.readFileSync(path.join(tmp, 'tools/studio/engine/e5_models.js'), 'utf8').split('\n');
     const k = own.findIndex(l => /^const [A-Za-z_$][\w$]* = /.test(l)), name = /^const ([\w$]+)/.exec(own[k])[1];
@@ -104,7 +107,8 @@ const J = x => JSON.stringify(x);
     ok(say.includes(`${name}, in tools/studio/engine/e5_models.js line ${k + 1}: const ${name} = `), 'naming the first place, file and line', say.slice(0, 600));
     ok(say.includes(`and in tools/studio/engine/e6d_shapes.js line ${lines.length + 1}: const ${name} = 'twice';`), 'and the second', say.slice(0, 600));
     console.log(`the build refuses ${name} declared again in a copy: ${(/Error: (.*)/.exec(say) || ['', say])[1].slice(0, 300)}`);
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+    console.log(`(the copy is kept in ${tmp}, overwritten at the next run)`);
+  }
 }
 
 console.log(fails ? `${fails} of ${checks} checks failed` : `all ${checks} checks passed`);
