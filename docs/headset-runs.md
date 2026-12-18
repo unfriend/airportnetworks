@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 102**.
+**the next part is 103**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 102 runs the plan `room-faults` again on q3x and q3u at v383 (18 December, 10:31 UTC): every check passes as in part 100 (the busy studio obeyed 2 ms after busy ended and, busy for good, 30,027 ms after its wait), and on both headsets every line of the room's log has a number that only rises, the update order's lines among them with the id as `order`; the relay's own copy cannot be read from the cloud and was not seen.
 
 Part 101 watches q3u through v382 and v383 for 90 minutes (18 December, 07:49 to 09:20 UTC; no job of ours): its page emptied two minutes after its last job three times and stayed in its AR session with nothing drawn for 12, 2 and 13 minutes; both long runs began from the emptied page by themselves; the skin reading fell 3 to 5 C within about three minutes (60 to 62 C emptied, 65 to 67 C running, 65 C idle in bliss-xp); q3u's CPU reading stood at 87 C in every line and is not live; q3x was away and an open sent to it failed.
 
@@ -54,6 +56,67 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 102. The room faults plan again at v383: the update order's lines keep their numbers on q3x and q3u (networks-v383, q3x and q3u, plan row MR, row 6)
+
+**Why.** Part 100's plan found a fault of the shell: the update order's log lines passed the order's id as the line's
+`n`, lost their number and so never reached the relay's copy of a device's log. v383 (pushed 08:43 UTC) repairs it: the
+room log keeps its own `t`, `n` and `ev`, and the order's id is the line's `order`. Headless, the reload round's case 11
+reads what a pretend headset sends. This part asks on the two real Quest 3s: does the plan still pass (A), do the order's
+lines carry a number that only rises (B), and do they reach the relay's copy (C).
+
+**When and what ran.** 18 December, 10:21 to 10:35 UTC, once q3x was back (the owner: *"q3x is back, start the rerun"*).
+The measuring agent waited nine minutes for q3x's own short run to end; the site served the probe byte for byte at every
+check. One run at 10:31:14: `node tools/bench/bench.mjs run room-faults --hs q3x,q3u` (group `g20261218-103114-ehf7`; q3x
+acts, job `20261218-103114-c23z`; q3u sees, job `20261218-103114-ij3l`), both done in 72 s. Then one read-only script job
+a headset that returns only the log's count, whether every `n` is a number that rises, and the `room reload` lines' `ev`,
+`n`, `order` and `t`. Nothing cancelled, no second try, no setting changed.
+
+**A. The plan passes as in the morning.** Every probe step and every check ok on both; nothing *not judged* or *not timed*;
+neither headset reloaded.
+
+| check | q3x now (morning) | q3u now (morning) |
+|---|---|---|
+| `room reload` after the order was made | 86, 63 ms (85, 74) | 21, 35 ms (30, 35) |
+| its own wait | 3,000 ms (3,000) | 3,000 ms (3,000) |
+| case 1: `room reload now` | 0 ms after its wait (1) | 2 ms after busy ended, 3,002 ms after its wait (3; 3,003) |
+| case 2, busy for good | 1 ms after its wait (0) | 30,027 ms after its wait (30,018) |
+| the spaceships' `frame` hook made to throw | 25 throws, 1 line (25, 1) | 25 throws, 1 line (25, 1) |
+| the room's `presIn` call made to throw | 10 throws, 1 line (11, 1) | 11 throws, 1 line (11, 1) |
+
+Two soft steps of the plan's opening failed, which part 100 did not have; neither is one of the checks and both were made
+good by the next step: on q3x the room's calibration by hand (*spot B not taken*; the step by spots then aligned it), and
+on q3u the first sync point *joined* (*not heard: q3x*; at the sync point *extra* both listed and heard each other).
+
+**B. The order's lines keep their numbers on the headsets.**
+
+| headset | the log on the page | the order's lines |
+|---|---|---|
+| q3x | 223 entries, `n` 1 to 223, every one a number, only rising | `room reload asked` 182, `room reload` 183, `room reload now` 186 (order `sbqjeyft`); 199, 200, 203 (order `58psurok`) |
+| q3u | 849 entries, `n` 1 to 849, every one a number, only rising | `room reload` 810, `room reload now` 814 (order `sbqjeyft`); 825, 838 (order `58psurok`) |
+
+The id is in `order` on every one of them and no line has a `_n`. The seer has no `room reload asked` line: the device
+that presses writes it.
+
+**C. The relay's copy: not seen.** It cannot be read from the cloud. A device sends its log with `POST /api/log`, and the
+relay writes it to a file in its own `--logs` folder (`<day>-<room>-<name>-<member>.jsonl`; `relay/server.mjs`, `keepLog`),
+only when it runs with `--logs` or `--lan`; there is no address to read it back, and `tools/notes/notes.mjs list` shows
+another thing (the run logs). By the code both headsets sent their logs during the run: `upload()`
+(`tools/shell/shared/15-room-setup-guide.js`, about line 546) sends every 10 s from the frame loop while in a room on the
+relay in a headset session, and takes the entries whose `n` is above the last one sent, which the order's lines now are.
+To see it: the file of that room on the relay's server.
+
+**Beside the run.** The day's new rounds once on the merged v383 tree, all green: the reload round's cases 8 to 11 (case 9
+30,662 ms), the extras' log round 5 of 5, the bench rounds `room-faults` 13 of 13 (the fourth sub-run took the slower of
+its two endings) and `idle-empty` 42 of 42, fleet watch's `watchpw` 16 of 16, the bench tool's test 200 of 200, and the
+smoke block *update the room* 6 of 6. Heat by the helpers: q3x skin 54 then 56 C, CPU and GPU 57 then 58 C; q3u skin 58
+then 61 C, its CPU reading 87 C as ever.
+
+**Not seen.** The relay's file (C). Busy is pretended and a test hook stands in for the reload, as in part 100; nobody
+wore a headset; the spaceship did not fly.
+
+**Files.** `/tmp/claude-0/s/554467395500/scratchpad/room-faults-rerun/` (`notes.txt`, `run.txt`, `show.txt`, `steps.txt`,
+the two job records, `readlog.js` and the two script results) and `/tmp/claude-0/s/554467395500/scratchpad/v383-merged/`.
 
 ## 101. An idle bench headset in an empty space: q3u through v382 and v383, watched for 90 minutes (networks-v382 and networks-v383, q3u; q3x away)
 
