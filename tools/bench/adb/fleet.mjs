@@ -37,7 +37,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Fail, adbRaw, useAdb, listDevices, connectQuiet, settle, hwSerial, isNet, isQuest, modelName, parseSockets, parseBattery, parsePower,
   parseWifiIp, pressPoint, Cdp, cfgRead, writeCfg, configFile, devshot, nameWhy, parseMdns, mdnsHas, mdnsList, connectType,
-  careOf, careFlags, heatTop, heatHot, heatText, parseProx, parsePackage, parseWifi, proxRead, cfgUpdate, cfgSay, holdOf, holdWrite, holdUrl, holdKey, adbIn } from './adb.mjs';
+  careOf, careFlags, heatTop, heatHot, heatText, heatCell, parseProx, parsePackage, parseWifi, proxRead, cfgUpdate, cfgSay, holdOf, holdWrite, holdUrl, holdKey, adbIn } from './adb.mjs';
 // (L5: adb's mDNS moved into adb.mjs, so a single helper finds its headset again by itself; the test still imports them here)
 export { parseMdns, mdnsHas };
 
@@ -963,12 +963,12 @@ async function cmdList() {
   const held = holdsNow(fleetCfg());
   const out = rows.map(({ it, bat, awake, lu, care }) => {
     // (the hottest reading named by its kind: HOT itself is careFlags' own rule, SPEC 39.3)
-    const x = lu && lu.x, w = luWords(x), d = it.d, c = care || {}, top = heatTop(c.heat), kind = top == null ? '' : top === c.heat.cpu ? 'CPU' : top === c.heat.gpu ? 'GPU' : 'skin';
+    const x = lu && lu.x, w = luWords(x), d = it.d, c = care || {}, top = heatTop(c.heat);
     const pageOpen = lu ? !lu.why : null;
     return { name: it.name || '', serial: d ? d.hw || d.serial : it.rec.serial, model: d ? modelName(d) || (it.rec && it.rec.model) : it.rec.model,
       reached: d ? (d.net ? 'Wi-Fi ' + d.serial : 'cable') : 'NOT REACHED', battery: bat ? bat.level + ' %' + (bat.charging ? ', charging' : bat.full ? ', full' : '') : '', awake: awake || '',
       bench: x ? x.hs : '', release: x ? x.rel : '', session: x ? x.xr || 'none' : '', room: w.room, lined: x && x.code ? w.lined + (w.how ? ' (' + w.how + ')' : '') : '',
-      heat: top != null ? top + ' C ' + kind + (c.heat.from === 'cached' ? ' cached' : '') + (c.heat.status ? ' (thermal ' + c.heat.status + ')' : '') : c.heat && c.heat.status != null ? 'thermal ' + c.heat.status : '',
+      heat: top != null ? heatCell(c.heat) + (c.heat.from === 'cached' ? ' cached' : '') + (c.heat.status ? ' (thermal ' + c.heat.status + ')' : '') : c.heat && c.heat.status != null ? 'thermal ' + c.heat.status : '',
       wifi: !c.wifi ? '' : !c.wifi.on ? 'off' : !c.wifi.connected ? 'not connected' : (c.wifi.ssid ? '"' + c.wifi.ssid + '" ' : '') + (c.wifi.rssi != null ? c.wifi.rssi + ' dBm' : ''),
       free: c.disk ? c.disk.freeGB + ' GB' : '',
       front: !c.front ? '' : !c.front.front ? 'shell only' : c.front.front === BROWSER ? (pageOpen === false ? 'Quest Browser, no bench page' : 'Quest Browser') : 'NOT: ' + c.front.front,
@@ -2741,7 +2741,7 @@ export function readyCells(it, x, { bat, awake, care, lu, rel, fix = false, aske
   else put('free', disk.freeGB < 0.5 ? 'red' : disk.freeGB < 2 ? 'amber' : 'green', disk.freeGB + ' GB',
     'only ' + disk.freeGB + ' GB free: a full store stops Quest Browser keeping the stories; clear space (old apps, recordings).');
   const h = care && care.heat, top = h ? heatTop(h) : null;
-  put('heat', heatHot(h) ? 'amber' : 'green', top != null ? top + ' C' + (h.from === 'cached' ? ' cached' : '') + (h.status != null ? ', thermal ' + h.status : '') : h && h.status != null ? 'thermal ' + h.status : '-',
+  put('heat', heatHot(h) ? 'amber' : 'green', top != null ? (h.surface != null ? heatCell(h) : top + ' C') + (h.from === 'cached' ? ' cached' : '') + (h.status != null ? ', thermal ' + h.status : '') : h && h.status != null ? 'thermal ' + h.status : '-',
     'HOT (thermal status ' + (h && h.status) + '): the system holds it back; let it cool, off the charger, before it is worn.');
   put('awake', awake === 'asleep' ? 'amber' : 'green', awake || '-', 'asleep: put it on, or fleet prox on ' + n + ' (it then never sleeps unworn).');
   const x2 = lu && lu.x;

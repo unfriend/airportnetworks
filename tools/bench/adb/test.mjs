@@ -19,13 +19,14 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, cfgRead, isNet,
   parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY,
-  parseHeat, heatText, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, VOL_EVERY, devWord, sysWaitS, exitWord, gzPack, ssidHide, localJob, holdKey, holdKept, holdOf, holdWrite, holdUrl } from './adb.mjs';
+  parseHeat, heatText, heatTop, heatHot, heatSections, heatBody, heatCell, heatKind, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, VOL_EVERY, devWord, sysWaitS, exitWord, gzPack, ssidHide, localJob, holdKey, holdKept, holdOf, holdWrite, holdUrl } from './adb.mjs';
 import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
 import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
 import { parseMdns, mdnsHas, parseVolume, PF_REFUSED, volRead, mirrorCrop, mirrorShape, holdSince, ssidSame, pwWhy, findArExpr, clean, checkUrl, benchWord, isBenchAddr, benchOff, pwFileParse } from './fleet.mjs';
 import { pageWhy } from './console.mjs';
 import { makeSystrace, makeFilled } from './shim/systrace.mjs';
+import { Q3_THERMAL_2026_12_18 } from './shim/thermal-q3.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HELPER = path.join(HERE, 'adb.mjs');
@@ -2158,6 +2159,31 @@ try {
       'heat: a current section with no reading (empty, or only cooling devices) gives the cached readings; a status alone, from nothing', JSON.stringify([he, hs]));
     ok(/^CPU 55 C, GPU 53 C, skin 41\.5 C, thermal status 0/.test(heatText(hc[0])) && /^CPU 87 C, GPU 86\.9 C, skin 44\.1 C \(cached: the system listed no current readings\), thermal status 1/.test(heatText(hn)),
       'heat: the printed line says cached only when that is all there was', heatText(hc[0]) + ' / ' + heatText(hn));
+    // (q3u's real report of 18 December 2026, shim/thermal-q3.mjs: until that day the helper said CPU 87 C, GPU 86.9 C, skin
+    // 60.2 C, battery 57.8 C from it. The current section's CPU 68.9 and GPU 66.5; the surface estimate, surf-virt-usr, by its
+    // name; the hottest other type 3 a board sensor, soc-usr; the cell, battery 41.0, beside the power chip's zone, pm8550b_tz)
+    const Q = Q3_THERMAL_2026_12_18, q = parseHeat(Q), qs = heatSections(Q), qc = parseHeat(Q.replace(/Current temperatures from HAL:[^]*?(?=Current cooling)/, ''));
+    ok(q.from === 'hal' && q.status === 0 && q.cpu === 68.9 && q.gpu === 66.5 && q.surface === 39.6 && q.skin === 60.2 && q.skinName === 'soc-usr' && q.battery === 41 && q.power === 57.8,
+      'heat, q3u\'s real report: CPU 68.9 and GPU 66.5 from the HAL (not the cached 87 and 86.9), surface 39.6, board soc-usr 60.2, the cell 41, the power chip 57.8', JSON.stringify(q));
+    ok(heatText(q) === 'surface 39.6 C, CPU 68.9 C, GPU 66.5 C, board 60.2 C (soc-usr), battery 41 C, power chip 57.8 C, thermal status 0 (none)' && heatBody(q) === 39.6 && heatTop(q) === 68.9 &&
+      heatKind(q) === 'CPU' && heatCell(q) === '39.6 C surface, 68.9 C CPU' && careQuery({ heat: q }, null) === '&heat=40&soc=69&therm=0',
+      'heat, q3u\'s real report: the line names the surface and the board for what they are; heat sent is the surface (40), soc the chip (69)', heatText(q) + ' / ' + careQuery({ heat: q }, null));
+    // (the section finder on the real shape: HAL Ready and HAL connection with its indented line between the two lists; the
+    // cooling devices and the static thresholds after them, never read; the types 6, 7 and 9 never read as a temperature)
+    const qx = parseHeat('Thermal Status: 0\nCurrent temperatures from HAL:\n' + (Q.match(/\tTemperature\{[^\n]*mType=[679],[^\n]*\n/g) || []).join('') + Q.slice(Q.indexOf('Current cooling')));
+    ok(qs.hal != null && qs.cached != null && !/HAL Ready|ThermalHAL|CoolingDevice|TemperatureThreshold/.test(qs.hal + qs.cached) && (qs.hal.match(/Temperature\{/g) || []).length === 53 &&
+      (qs.cached.match(/Temperature\{/g) || []).length === 53 && /^\s*Temperature\{mValue=40\.691, mType=2, mName=batt-virt-usr/.test(qs.hal) && /mName=usb-conn, mStatus=0\}\n$/.test(qs.hal) &&
+      qx && qx.from === null && qx.cpu === null && qx.battery === null && qx.surface === null,
+      'heat, the real shape: each list alone between its heading and the next (HAL Ready, HAL connection, cooling devices, thresholds never in one); types 6, 7 and 9 (0.0, -93.0, 1125.0) never a temperature', JSON.stringify([qs.hal && qs.hal.slice(-80), qx]));
+    ok(qc.from === 'cached' && qc.cpu === 87 && qc.gpu === 86.9 && qc.surface === 30.8 && qc.skinName === 'soc-usr' && qc.battery === 33 && qc.power === 34.3 && /^surface 30\.8 C, CPU 87 C, GPU 86\.9 C, board 35\.2 C \(soc-usr\), battery 33 C, power chip 34\.3 C \(cached/.test(heatText(qc)),
+      'heat, the same report without its current list: the cached readings, said as cached, named the same way', heatText(qc));
+    // (no surface estimate named, as a Quest 2's may be (none of its reports seen yet): heat as before, the hottest skin or battery
+    // kind; the cell by the fuel gauge's or the virtual name when no battery; a long or odd sensor name left out)
+    const qn = parseHeat('Thermal Status: 0\nCurrent temperatures from HAL:\n\tTemperature{mValue=50.5, mType=3, mName=skin-therm, mStatus=0}\n\tTemperature{mValue=44, mType=2, mName=pm7250b_tz, mStatus=0}\n\tTemperature{mValue=38.2, mType=2, mName=batt-virt-usr, mStatus=0}\n\tTemperature{mValue=39.1, mType=2, mName=bq27z561-0, mStatus=0}\n');
+    const qo = parseHeat('Current temperatures from HAL:\n\tTemperature{mValue=45, mType=3, mName=a-very-long-sensor-name-0, mStatus=0}\n\tTemperature{mValue=30, mType=3, mName=surf-virt-usr, mStatus=0}\n');
+    ok(qn.surface === null && qn.skin === 50.5 && qn.battery === 39.1 && qn.power === 44 && heatBody(qn) === 50.5 && heatText(qn) === 'skin 50.5 C, battery 39.1 C, power chip 44 C, thermal status 0 (none)' && heatCell(qn) === '50.5 C skin' &&
+      heatBody({ skin: 40, battery: 41, power: 45 }) === 45 && qo.skinName === null && heatText(qo) === 'surface 30 C, board 45 C' && heatKind(qo) === 'board',
+      'heat, no surface estimate named: the hottest skin or battery kind sent, as before; the fuel gauge\'s reading as the cell; a long name left out', heatText(qn) + ' / ' + heatText(qo));
     const w1 = parseWifi('Wifi is enabled\nWifi is connected to "Lab 5G"\nWifiInfo: SSID: "Lab 5G", BSSID: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -61, Link speed: 866Mbps, Tx Link speed: 866Mbps, Frequency: 5500MHz, Net ID: 0\n');
     const w2 = parseWifi('Wi-Fi is enabled\nmWifiInfo SSID: "Guest", BSSID: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -74, Link speed: 433Mbps, Frequency: 2437MHz, Net ID: 0\n');
     const w3 = parseWifi('Wifi is disabled\n'), w4 = parseWifi('Wifi is enabled\nWifi is not connected\n'), w5 = parseWifi('Unknown command: status');
@@ -2303,7 +2329,7 @@ try {
     ok(r.code === 0 && JSON.parse(fs.readFileSync(CFG, 'utf8')).addr === '192.168.1.23:5555', 'the headset switched to Wi-Fi first (wireless)', r.out);
     await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
     r = await helper(['check', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }).done;
-    ok(r.code === 0 && /Heat: CPU 36\.4 C, battery 33\.1 C, thermal status 1 \(light\)\./.test(r.out) && /Wi-Fi: "BenchNet", -52 dBm \(good\), 1201 Mbit\/s, 5 GHz\./.test(r.out) &&
+    ok(r.code === 0 && /Heat: surface 31\.2 C, CPU 36\.4 C, battery 33\.1 C, thermal status 1 \(light\)\./.test(r.out) && /Wi-Fi: "BenchNet", -52 dBm \(good\), 1201 Mbit\/s, 5 GHz\./.test(r.out) &&
       /Storage: 41\.3 GB free of 104\.9 GB\./.test(r.out) && /In front: Quest Browser\./.test(r.out) && /Proximity: /.test(r.out) && !/Fleet care:/.test(r.out),
       'check: heat, Wi-Fi, storage, the app in front and the proximity override, a line each, nothing flagged', r.out);
     setNet({ thermal: 3, care: { front: SECRET_APP, wifi: { ssid: 'Guest', rssi: -80, mbps: 72, mhz: 2437 }, freeKB: 1048576, noprox: true } });
@@ -2320,8 +2346,8 @@ try {
     const nR = reqs.length, nA = adbLog().length;
     const w = helper(['watch', '--site', site('ok')], { SHIM_DEVICES: 'wifi' }, 240000);
     const asks = () => reqs.slice(nR).filter((x) => /\/next\?role=adb/.test(x));
-    ok(await until(() => /Read back: the headset reports "Virtual proximity state: CLOSE" \(held as worn\)\./.test(w.out) && /Care: Heat: CPU 36\.4 C/.test(w.out), 25000), 'watch: the override sent and read back (CLOSE), the care numbers in the log at the start', w.out);
-    ok(await until(() => asks().some((x) => /&heat=33&soc=36&therm=1&rssi=-52&free=41\.3&front=page&prox=close&/.test(x)), 30000) && !asks().some((x) => /BenchNet|com\.|oculus/i.test(x.split(' ')[1])),
+    ok(await until(() => /Read back: the headset reports "Virtual proximity state: CLOSE" \(held as worn\)\./.test(w.out) && /Care: Heat: surface 31\.2 C, CPU 36\.4 C/.test(w.out), 25000), 'watch: the override sent and read back (CLOSE), the care numbers in the log at the start', w.out);
+    ok(await until(() => asks().some((x) => /&heat=31&soc=36&therm=1&rssi=-52&free=41\.3&front=page&prox=close&/.test(x)), 30000) && !asks().some((x) => /BenchNet|com\.|oculus/i.test(x.split(' ')[1])),
       'each ask for a job carries the care numbers and fixed words (front=page once the page is seen), never a name', asks().slice(-2).join('\n'));
     // (HO, SPEC 39.4: the battery and whether it charges, the media volume and mute (5 of 15 here), the reading's age in s and the device's word)
     ok(asks().some((x) => /&prox=close&bat=87&chg=1&vol=33&mute=0&look=\d{1,4}&blook=\d{1,4}&vlook=\d{1,4}&dev=quest-3&wait=/.test(x)) && !asks().some((x) => /own=/.test(x)),
@@ -2421,19 +2447,19 @@ try {
       // list
       setFleet({ asleep: [FL.q2a] });
       r = await fleet(['list']).done;
-      ok(r.code === 0 && /\| q3a \| 2G0YC1ZF8B0123 \| Quest 3 \| Wi-Fi 192\.168\.1\.31:5555 \| 87 %, charging \| awake \| 41\.5 C CPU \| "BenchNet" -52 dBm \| 41\.3 GB \| Quest Browser \| fq3a0001 \| networks-v334 \| ar \| ABC \| yes \(the shared space\) \|/.test(r.out) &&
-        /\| q3b \| 2G0YC1ZF8B0456 \| Quest 3 \| Wi-Fi 192\.168\.1\.32:5555 \| 64 % \| awake \| 52\.5 C CPU \(thermal 2\) \| "BenchNet" -61 dBm \| 12 GB \| Quest Browser \| fq3b0002 \| networks-v334 \| ar \| ABC \| yes \(its own spots\) \|/.test(r.out) &&
+      ok(r.code === 0 && /\| q3a \| 2G0YC1ZF8B0123 \| Quest 3 \| Wi-Fi 192\.168\.1\.31:5555 \| 87 %, charging \| awake \| 28\.4 C surface, 41\.5 C CPU \| "BenchNet" -52 dBm \| 41\.3 GB \| Quest Browser \| fq3a0001 \| networks-v334 \| ar \| ABC \| yes \(the shared space\) \|/.test(r.out) &&
+        /\| q3b \| 2G0YC1ZF8B0456 \| Quest 3 \| Wi-Fi 192\.168\.1\.32:5555 \| 64 % \| awake \| 31\.5 C surface, 52\.5 C CPU \(thermal 2\) \| "BenchNet" -61 dBm \| 12 GB \| Quest Browser \| fq3b0002 \| networks-v334 \| ar \| ABC \| yes \(its own spots\) \|/.test(r.out) &&
         /\| q2a \| 1WMHH81A2B0001 \| Quest 2 \| Wi-Fi 192\.168\.1\.33:5555 \| 41 % \| asleep \| 38 C CPU \| "Guest" -74 dBm \| 1\.5 GB \| shell only \| fq2a0003 \| networks-v334 \| ar \| ABC \| lining up \(the shared space\) \|/.test(r.out) &&
         /\| q2b \| 1WMHH81A2B0002 \| Quest 2 \| Wi-Fi 192\.168\.1\.34:37123 \| 15 % \| awake \| 40 C CPU \| "BenchNet" -58 dBm \| 20 GB \| NOT: com\.secret\.other \| fq2b0004 \| networks-v334 \| ar \| ABC \| yes \(the shared space\) \|/.test(r.out),
         'list: each by its name, serial, model (two Quest 3, two Quest 2), Wi-Fi address, battery, awake, heat, Wi-Fi, storage and the app in front (L5), its bench id, release, session, room and line-up', r.out);
-      ok(/^q3b: HOT: CPU 52\.5 C, GPU 50 C, skin 33 C, battery 34 C, thermal status 2 \(moderate\)/m.test(r.out) && /^q2a: Wi-Fi weak: -74 dBm/m.test(r.out) && /^q2a: storage LOW: 1\.5 GB free/m.test(r.out) &&
+      ok(/^q3b: HOT: surface 31\.5 C, CPU 52\.5 C, GPU 50 C, board 33 C \(soc-usr\), battery 34 C, thermal status 2 \(moderate\)/m.test(r.out) && /^q2a: Wi-Fi weak: -74 dBm/m.test(r.out) && /^q2a: storage LOW: 1\.5 GB free/m.test(r.out) &&
         /^q2a: NOT in front: only the system shell shows, Quest Browser is not in front/m.test(r.out) && /^q2b: NOT in front: com\.secret\.other is in front, not Quest Browser/m.test(r.out) && !/^q3a: /m.test(r.out),
         'list (L5): a line for each thing to look at: hot, a weak network, little storage, another app or only the shell in front', r.out);
       r = await fleet(['list', '--json']).done;
       let J = null;
       try { J = JSON.parse(r.so); } catch {}
       ok(r.code === 0 && Array.isArray(J) && J.length === 4 && J.map((x) => x.name + ' ' + x.model).join() === 'q2a Quest 2,q2b Quest 2,q3a Quest 3,q3b Quest 3' && J.every((x) => /^f.{7}$/.test(x.bench)) &&
-        J.find((x) => x.name === 'q3b').heat === '52.5 C CPU (thermal 2)' && J.find((x) => x.name === 'q2a').front === 'shell only' && J.find((x) => x.name === 'q2a').flags.length === 3 && J.find((x) => x.name === 'q3a').flags.length === 0,
+        J.find((x) => x.name === 'q3b').heat === '31.5 C surface, 52.5 C CPU (thermal 2)' && J.find((x) => x.name === 'q2a').front === 'shell only' && J.find((x) => x.name === 'q2a').flags.length === 3 && J.find((x) => x.name === 'q3a').flags.length === 0,
         'list --json: the same as JSON, alone on stdout (with the care columns and flags)', r.out);
       // one off the network, one restarted, one whose wireless debugging port changed
       setFleet({ down: [FL.q3b], restart: [FL.q2a], wdPort: 37999 });
@@ -2864,7 +2890,7 @@ try {
       let r = await fleet(['ready', 'all', '--ssid', 'BenchNet']).done;
       const row = (n) => (r.out.match(new RegExp('^\\| ' + n + ' \\|.*$', 'm')) || [''])[0];
       ok(r.code === 5 && /\| RED 15 % \|/.test(row('q2b')) && /\| RED 38\.1\.0\.7\.52 \|/.test(row('q2b')) && /muted/.test(row('q2b')) && /\| RED on "Guest" \| amber 1\.5 GB \|/.test(row('q2a')) && /\| Quest 2 \|/.test(row('q2a')) &&
-        /\| RED Do Not Disturb, /.test(row('q3b')) && /\| amber 52\.5 C, thermal 2 \|/.test(row('q3b')) && /\| 87 %, charging \| amber the proximity override \|/.test(row('q3a')) && /\| networks-v334 \|$/.test(row('q3a')) &&
+        /\| RED Do Not Disturb, /.test(row('q3b')) && /\| amber 31\.5 C surface, 52\.5 C CPU, thermal 2 \|/.test(row('q3b')) && /\| 87 %, charging \| amber the proximity override \|/.test(row('q3a')) && /\| networks-v334 \|$/.test(row('q3a')) &&
         /q2b: battery 15 %: charge it before visitors put it on/.test(r.out) && /q2a: Wi-Fi is on "Guest", not "BenchNet" as asked/.test(r.out) && /q3b: HOT \(thermal status 2\)/.test(r.out) &&
         /Ready: none\. Not ready: q2a \(/.test(r.out) && !/\x1b\[/.test(r.out),
         'ready all --ssid BenchNet: each cell\'s colour in words (q2b\'s 15 % and other browser red, q2a on Guest red and 1.5 GB amber, Do Not Disturb red, HOT amber), a line each with what to do, no colour codes off a terminal, exit 5', r.out);

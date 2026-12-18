@@ -584,16 +584,32 @@ export function heatSections(text) {
   }
   return out;
 }
-// the hottest reading of each kind in a text (Temperature{mValue=36.4, mType=0, ...}: type 0 CPU, 1 GPU, 2 battery, 3 skin)
+// Sensors known by name, from real reports only (a Quest 3's of 18 December 2026, shim/thermal-q3.mjs; no Quest 2's yet):
+// the headset's own estimate of its surface (type 3, beside the board sensors soc-usr, pcb*-usr, rf-usr and the cameras'); the
+// cell's readings among the type-2 ones, best first (its own, the fuel gauge's, the virtual one); the power chip's zone (type 2,
+// pm8550b_tz: 58 C while the cell read 41 C)
+const SURFACE = new Set(['surf-virt-usr']);
+const CELL = [(n) => n === 'battery', (n) => /^bq\d/.test(n), (n) => n === 'batt-virt-usr'];
+const POWER_CHIP = /^pm[a-z0-9]*_tz$/;
+const SHORT_NAME = /^[A-Za-z0-9_-]{1,16}$/;
+// the readings of a text (Temperature{mValue=36.4, mType=0, mName=cpu-0, ...}: type 0 CPU, 1 GPU, 2 battery, 3 skin; others,
+// such as 6 and 7, the current limiter's levels, never read): the hottest of each kind, but surface (the surface estimate, when
+// named; then skin is the hottest other type 3, a board sensor, skinName its name), battery (the cell's reading when one is
+// named, else the hottest type 2 but the power chip's) and power (the power chip's zone)
 function heatTemps(t) {
-  const o = { cpu: null, gpu: null, battery: null, skin: null };
+  const o = { cpu: null, gpu: null, battery: null, skin: null, surface: null, power: null, skinName: null };
+  const cells = [];
   let n = 0;
-  for (const m of String(t || '').matchAll(/Temperature\{mValue=(-?\d+(?:\.\d+)?), mType=(\d+)/g)) {
-    const k = TEMP_KIND[m[2]], v = Math.round(+m[1] * 10) / 10;
+  for (const m of String(t || '').matchAll(/Temperature\{mValue=(-?\d+(?:\.\d+)?), mType=(\d+)(?:, mName=([^,}\s]*))?/g)) {
+    const k = TEMP_KIND[m[2]], v = Math.round(+m[1] * 10) / 10, name = m[3] || '';
     if (!k || !(v > -40 && v < 200)) continue;
-    if (o[k] == null || v > o[k]) o[k] = v;
     n++;
+    if (k === 'skin' && SURFACE.has(name)) { if (o.surface == null || v > o.surface) o.surface = v; continue; }
+    if (k === 'battery' && POWER_CHIP.test(name)) { if (o.power == null || v > o.power) o.power = v; continue; }
+    if (k === 'battery') { const r = CELL.findIndex((f) => f(name)); if (r >= 0) { cells.push([r, v]); continue; } }
+    if (o[k] == null || v > o[k]) { o[k] = v; if (k === 'skin') o.skinName = SHORT_NAME.test(name) ? name : null; }
   }
+  if (cells.length) o.battery = cells.sort((a, b) => a[0] - b[0])[0][1];
   return n ? o : null;
 }
 // `dumpsys thermalservice`: its Thermal Status (0 none to 6 shutdown) and the hottest reading of each kind, degrees C, from the
@@ -605,24 +621,39 @@ export function parseHeat(text) {
   const t = String(text == null ? '' : text), s = heatSections(t), status = parseThermal(t);
   const hal = heatTemps(s.hal), temps = hal || heatTemps(s.cached != null ? s.cached : t);
   if (status == null && !temps) return null;
-  return Object.assign({ status }, temps || { cpu: null, gpu: null, battery: null, skin: null }, { from: hal ? 'hal' : temps ? 'cached' : null });
+  return Object.assign({ status }, temps || { cpu: null, gpu: null, battery: null, skin: null, surface: null, power: null, skinName: null }, { from: hal ? 'hal' : temps ? 'cached' : null });
 }
-// the hottest of CPU, GPU and skin (the battery warms on its charger: said apart), for a table's cell
+// the hottest of CPU, GPU and skin (on a Quest 3 a board sensor; the battery warms on its charger: said apart), for a table's
+// cell; heatKind says which it is (board for the skin kind when the headset names its surface estimate: then that one is not
+// the surface); heatCell: the surface estimate first, when named, then that hottest
 const hottest = (a) => a.filter((x) => x != null).reduce((m, x) => (m == null || x > m ? x : m), null);
 export const heatTop = (h) => (h ? hottest([h.cpu, h.gpu, h.skin]) : null);
+export const heatKind = (h, top = heatTop(h)) => (top == null ? '' : top === h.cpu ? 'CPU' : top === h.gpu ? 'GPU' : h.surface != null ? 'board' : 'skin');
+export function heatCell(h) {
+  const top = heatTop(h), s = h && h.surface != null ? h.surface + ' C surface' : '';
+  return [s, top != null ? top + ' C ' + heatKind(h, top) : ''].filter(Boolean).join(', ');
+}
 // HOT (SPEC 39.3): the thermal status 2 (moderate) or more, the system's own word that it holds the headset back, and nothing
 // else. The temperatures are shown, never judged: on 9 December 2026 all four bench headsets, mostly idle and at thermal status
 // 0, read skin or battery 53 to 64 C and CPU or GPU 58 to 87 C, so the review's 48 C and 85 C lines flagged every one of them;
 // and the first system trace showed why (a Quest 3's skin and battery types are board sensors: the battery type read 58 to
-// 63 C while the cell read 41 C). The 87 C CPU of that day was most likely an old cached reading: until 18 December parseHeat
-// took the hottest over the cached and the current sections alike, and q3u's CPU read 87 C, unmoved, for five hours that day.
+// 63 C while the cell read 41 C). The 87 C CPU of that day was an old cached reading: until 18 December parseHeat took the
+// hottest over the cached and the current sections alike, and q3u's CPU read 87 C, unmoved, for five hours that day; its report
+// of that day (shim/thermal-q3.mjs) read CPU 68.9 C and GPU 66.5 C from the HAL, and showed what the other two kinds are on a
+// Quest 3: the hottest type 3 a board sensor beside the chip (soc-usr 60.2 C, the chip's own thresholds) and the headset's
+// surface estimate apart (surf-virt-usr 39.6 C, thresholds from 48 C); the hottest type 2 the power chip's zone (pm8550b_tz
+// 57.8 C) and the cell apart (battery 41 C). So the surface estimate, where named, is what a person reads as its heat.
 export const HOT_STATUS = 2;
-export const heatBody = (h) => (h ? hottest([h.skin, h.battery]) : null);   // (what is sent as heat: the skin or the battery)
+// (what is sent as heat: the surface estimate where the headset names one; else the hottest skin or battery kind, as before)
+export const heatBody = (h) => (!h ? null : h.surface != null ? h.surface : hottest([h.skin, h.battery, h.power]));
 export const heatSoc = (h) => (h ? hottest([h.cpu, h.gpu]) : null);         // (sent as soc)
 export const heatHot = (h) => !!h && h.status != null && h.status >= HOT_STATUS;
 export function heatText(h) {
   if (!h) return 'heat unknown (no dumpsys thermalservice)';
-  const p = [['CPU', h.cpu], ['GPU', h.gpu], ['skin', h.skin], ['battery', h.battery]].filter(([, v]) => v != null).map(([k, v]) => k + ' ' + v + ' C');
+  // (with the surface estimate named, the skin kind is a board sensor: said so, with its name)
+  const sf = h.surface != null, board = sf && h.skinName ? ' (' + h.skinName + ')' : '';
+  const p = [['surface', h.surface], ['CPU', h.cpu], ['GPU', h.gpu], [sf ? 'board' : 'skin', h.skin, board], ['battery', h.battery], ['power chip', h.power]]
+    .filter(([, v]) => v != null).map(([k, v, x]) => k + ' ' + v + ' C' + (x || ''));
   return (p.length ? p.join(', ') + (h.from === 'cached' ? ' (cached: the system listed no current readings)' : '') : 'no temperatures listed') + (h.status != null ? ', thermal status ' + h.status + ' (' + (THERMAL_WORDS[h.status] || '?') + ')' : '');
 }
 // `cmd wifi status` (Android 11 and later), else `dumpsys wifi`'s mWifiInfo line: { on, connected, ssid, rssi (dBm), mbps, mhz }
@@ -3137,7 +3168,8 @@ export function careQuery(c, pageOpen, x) {
     if (x.held) e.push('held=1');
   }
   if (!c) return e.length ? '&' + e.join('&') : '';
-  // (heat: the skin or the battery; soc: the CPU or the GPU: shown, never judged; HOT is the thermal status, therm, 2 or more)
+  // (heat: the surface estimate where named, else the skin or the battery kind; soc: the CPU or the GPU: shown, never judged;
+  // HOT is the thermal status, therm, 2 or more)
   const q = [], body = heatBody(c.heat), soc = heatSoc(c.heat);
   if (body != null) q.push('heat=' + Math.round(body));
   if (soc != null) q.push('soc=' + Math.round(soc));

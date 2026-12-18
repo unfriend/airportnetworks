@@ -187,7 +187,8 @@ export function systraceMd(o, i) {
     }
     L.push('(Every window: node tools/bench/bench.mjs show <id> --json, the step\'s win.rows.)', '');
   }
-  const ht = h => (h ? ['cpu', 'gpu', 'skin', 'battery'].filter(k => h[k] != null).map(k => `${k} ${h[k]} C`).join(', ') + (h.from === 'cached' ? ' (cached)' : '') + (h.status != null ? `, thermal status ${h.status}` : '') : 'unknown');
+  // (the surface estimate first where the headset names one; then the skin kind is a board sensor, said so)
+  const ht = h => (h ? [['surface', 'surface'], ['cpu', 'cpu'], ['gpu', 'gpu'], ['skin', h.surface != null ? 'board' : 'skin'], ['battery', 'battery'], ['power', 'power chip']].filter(([k]) => h[k] != null).map(([k, w]) => `${w} ${h[k]} C`).join(', ') + (h.from === 'cached' ? ' (cached)' : '') + (h.status != null ? `, thermal status ${h.status}` : '') : 'unknown');
   if (o.heat) L.push(`Heat before: ${ht(o.heat.before)}; after: ${ht(o.heat.after)}${o.heatTrace && Object.keys(o.heatTrace).length ? '; the hottest the trace saw: ' + Object.entries(o.heatTrace).map(([k, v]) => `${cell(k)} ${cell(v)} C`).join(', ') : ''}.`, '');
   if (o.dBlocked && o.dBlocked.length) L.push('Blocked in the kernel (D sleep, by where): ' + o.dBlocked.map(d => `${cell(d[0])} ${cell(d[1])} times, ${cell(d[2])} ms`).join('; ') + '.', '');
   if (o.notes) L.push(cell(o.notes), '');

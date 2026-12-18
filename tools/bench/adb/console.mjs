@@ -30,7 +30,7 @@ import { F, fleetCfg, reach, runOf, openOn, fwdScope, pagesOf, wsOf, evalOn, EXP
   holdsNow, checkUrl, pressWhy, benchAddr, shortUrl, ourApp, isBenchAddr, oldHelpers, OLD_LINE, PROCS_LINE, holdsInFlightBack, clean, proxLine,
   MAIN_SITE, LAB_SITE, roomCode, roomAddr, roomOfAddr, relayFor, relayPing, pwOn, pwCable, PW_WORDS, PW_OK, PW_PLAIN_LINE, relayPwWhy, pwLiveEnd, secretAdd, secretDrop, scrub as fscrub,
   pwFileLoad, pwFileLine, pwFileWins, pwFileSiteLine, pwFileWhere, PWF_NAME, PWF_LABELS, proxSet } from './fleet.mjs';
-import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatHot, devshot, modelName } from './adb.mjs';
+import { Fail, Cdp, configFile, parseBattery, parsePower, careOf, heatTop, heatKind, heatHot, devshot, modelName } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..', '..');
 // the files served, a fixed list (the overview's look: headsets.css, the app's font and icon)
@@ -241,7 +241,7 @@ function rowOf(h, fl, holds) {
     // (EV rooms: the room the last Open or Reopen from here asked for, beside the one the page is in, its connection, and the
     // relay's word when it had no such room; app: this app's page, read)
     roomAsked: h.roomAsked || '', roomConn: x && x.code ? w.conn : '', roomEnd: x && !x.code ? String(x.end || '') : '', app: !!x,
-    heat: top != null ? { c: Math.round(top), status: Number.isInteger(c.heat.status) ? c.heat.status : null, cached: c.heat.from === 'cached' } : null, hot: heatHot(c.heat),
+    heat: top != null ? { c: Math.round(top), kind: heatKind(c.heat, top), surface: c.heat.surface != null ? Math.round(c.heat.surface) : null, status: Number.isInteger(c.heat.status) ? c.heat.status : null, cached: c.heat.from === 'cached' } : null, hot: heatHot(c.heat),
     held: holds[h.name] || null, shot: h.shot ? { at: h.shot.at } : null, busy: h.busy ? { what: WORDS[h.busy.what], at: h.busy.at, by: h.busy.by } : null, seen: h.seen };
 }
 const pwRelayHost = () => { try { return F.relay ? relayFor(F.site, F.relay).host : ''; } catch { return ''; } };

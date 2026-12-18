@@ -287,17 +287,18 @@ async function careReply(a, D, S, save) {
 // (metacam's TAKE_SCREENSHOT or screencap) takes 1.5 s and is written to fleet-shots.jsonl with its start and end.
 const FLEET = [
   { hw: '2G0YC1ZF8B0123', model: 'Quest_3', product: 'eureka', ip: '192.168.1.31', bat: { level: 87, status: 2, ac: true, usb: false, temp: 312 }, metacam: true,
-    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000031', heat: [41.5, 39.0, 33.1, 30.2], wifi: { ssid: 'BenchNet', rssi: -52, mbps: 1201, mhz: 5180 }, freeKB: 43300000, front: 'browser', zen: 0, vol: 5, timeout: 14400000, saver: 0, browser: '39.2.0.10.65', cam: 'granted', guardian: '0' } },
+    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000031', heat: [41.5, 39.0, 33.1, 30.2, 28.4], wifi: { ssid: 'BenchNet', rssi: -52, mbps: 1201, mhz: 5180 }, freeKB: 43300000, front: 'browser', zen: 0, vol: 5, timeout: 14400000, saver: 0, browser: '39.2.0.10.65', cam: 'granted', guardian: '0' } },
   { hw: '2G0YC1ZF8B0456', model: 'Quest_3', product: 'eureka', ip: '192.168.1.32', bat: { level: 64, status: 3, ac: false, usb: false, temp: 330 }, metacam: true,
-    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000032', heat: [52.5, 50.0, 34.0, 33.0], status: 2, wifi: { ssid: 'BenchNet', rssi: -61, mbps: 866, mhz: 5500 }, freeKB: 12600000, front: 'browser', zen: 1, vol: 1, timeout: 15000, saver: 1, browser: '39.2.0.10.65', cam: 'denied', guardian: '1' } },
+    care: { boot: 'aaaaaaaa-0000-4000-8000-000000000032', heat: [52.5, 50.0, 34.0, 33.0, 31.5], status: 2, wifi: { ssid: 'BenchNet', rssi: -61, mbps: 866, mhz: 5500 }, freeKB: 12600000, front: 'browser', zen: 1, vol: 1, timeout: 15000, saver: 1, browser: '39.2.0.10.65', cam: 'denied', guardian: '1' } },
   { hw: '1WMHH81A2B0001', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.33', bat: { level: 41, status: 3, ac: false, usb: false, temp: 305 }, metacam: false,
     care: { boot: 'aaaaaaaa-0000-4000-8000-000000000033', heat: [38.0, null, 30.5, null], noprox: true, old: true, wifi: { ssid: 'Guest', rssi: -74, mbps: 433, mhz: 5745 }, freeKB: 1572864, front: 'shell', zen: 1, vol: 15, timeout: 3600000, saver: 0, browser: '39.2.0.10.65', cam: 'none', guardian: '' } },
   { hw: '1WMHH81A2B0002', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.34', bat: { level: 15, status: 3, ac: false, usb: false, temp: 340 }, metacam: true, wd: true,
     care: { boot: 'aaaaaaaa-0000-4000-8000-000000000034', heat: [40.0, 37.5, 34.0, 31.0], wifi: { ssid: 'BenchNet', rssi: -58, mbps: 866, mhz: 5180 }, freeKB: 20971520, front: SECRET, zen: 1, vol: 6, muted: true, timeout: 14400000, saver: 0, browser: '38.1.0.7.52', cam: 'granted', guardian: '' } },
 ];
-// a device's dumpsys thermalservice: its status and temperatures (cpu, gpu, battery, skin; null: not listed), under both
-// headings as Android prints them, the cached ones as the current ones
-const thermalLines = (h) => [[0, 'cpu-0-0-usr'], [1, 'gpuss-0-usr'], [2, 'battery'], [3, 'skin-therm']].map(([t, n], i) => (h && h[i] != null ? '\tTemperature{mValue=' + h[i] + ', mType=' + t + ', mName=' + n + ', mStatus=0}\n' : '')).join('');
+// a device's dumpsys thermalservice: its status and temperatures (cpu, gpu, battery, skin, and a Quest 3's surface estimate;
+// null or missing: not listed), under both headings as Android prints them, the cached ones as the current ones. (The Quest 3s
+// name their sensors as q3u's real report of 18 December 2026 did, shim/thermal-q3.mjs: then the skin type is a board sensor)
+const thermalLines = (h) => (h && h[4] != null ? [[0, 'cpu-1-0-0'], [1, 'gpuss-0'], [2, 'battery'], [3, 'soc-usr'], [3, 'surf-virt-usr']] : [[0, 'cpu-0-0-usr'], [1, 'gpuss-0-usr'], [2, 'battery'], [3, 'skin-therm']]).map(([t, n], i) => (h && h[i] != null ? '\tTemperature{mValue=' + h[i] + ', mType=' + t + ', mName=' + n + ', mStatus=0}\n' : '')).join('');
 const thermalText = (status, h) => 'IsStatusOverride: false\nThermal Status: ' + (status || 0) + '\nCached temperatures:\n' + thermalLines(h) + 'HAL Ready: true\nCurrent temperatures from HAL:\n' + thermalLines(h);
 const PNG1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 async function fleetMain() {
@@ -608,7 +609,9 @@ async function main() {
     return say('IsStatusOverride: false\nThermalEventListeners:\n\tcallbacks: 2\nThermalStatusListeners:\n\tcallbacks: 1\nThermal Status: ' + t + '\n' +
       // (the cached CPU an old 87 C, as q3u's most likely was on 18 December: read, it would show; the current section wins)
       'Cached temperatures:\n\tTemperature{mValue=87.0, mType=0, mName=cpu-0, mStatus=0}\n\tTemperature{mValue=33.1, mType=2, mName=battery, mStatus=0}\nHAL Ready: true\n' +
-      'Current temperatures from HAL:\n\tTemperature{mValue=36.4, mType=0, mName=cpu-0, mStatus=0}\n\tTemperature{mValue=33.1, mType=2, mName=battery, mStatus=0}\n');
+      'Current temperatures from HAL:\n\tTemperature{mValue=36.4, mType=0, mName=cpu-0, mStatus=0}\n\tTemperature{mValue=33.1, mType=2, mName=battery, mStatus=0}\n' +
+      // (a Quest 3's surface estimate, by its real name: what the helper reads as the headset's heat)
+      '\tTemperature{mValue=31.2, mType=3, mName=surf-virt-usr, mStatus=0}\n');
   }
   if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'power') {
     const asleep = !!net().asleep && !st.woken;
