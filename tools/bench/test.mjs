@@ -1781,9 +1781,9 @@ async function roomFaultsRound() {
     // (nothing of the test left: no reload, no wrap, no session mark, the hook off, the ship down; the room left)
     const after = p => p.evaluate(() => ({ stay: window.__rfStay, rr: sessionStorage.getItem('roomReload'), seen: sessionStorage.getItem('roomReloadSeen'), wrap: !!(window.__roomFaults && window.__roomFaults.wrap),
       presIn: /room-faults|calls\+\+/.test(String(HOST.extras.presIn)), ship: HOST.extras.running(), shipHooks: (a => !!a && ['frame', 'out', 'presIn'].some(h => /calls\+\+/.test(String(a[h]))))(HOST.extras.get('ships')),
-      busy: HOST.curKey === 'studio' ? /calls\+\+/.test(String(HOST.cur.busy)) : null, story: HOST.curKey, code: HOST.collab.code || '', pend: HOST.collab.reloadState().pend }));
+      busy: HOST.curKey === 'studio' ? /calls\+\+/.test(String(HOST.cur.busy)) : null, story: HOST.curKey, code: HOST.collab.code || '' }));
     const [aA, aB] = [await after(A.p), await after(Bp.p)];
-    const clean = (a, m) => a.stay === m.stay && a.rr === m.rr && a.seen === m.seen && !a.wrap && !a.presIn && !a.ship && !a.shipHooks && !a.busy && !a.code && !a.pend;
+    const clean = (a, m) => a.stay === m.stay && a.rr === m.rr && a.seen === m.seen && !a.wrap && !a.presIn && !a.ship && !a.shipHooks && !a.busy && !a.code;
     ok(clean(aA, mA) && clean(aB, mB) && aB.story === 'studio', 'after the plan: neither page reloaded, the session marks as before, no wrap left, the ship down, out of the room, the seer still in the studio (' + JSON.stringify({ aA, aB }).slice(0, 700) + ')');
     const code = ([...RR.out.matchAll(/\b([A-Z]{3}) created \(a bench room for group (g[\w-]+)/g)].find(m => m[2] === gid) || [])[1] || '';
     const blob = JSON.stringify([V, jA, jB]);

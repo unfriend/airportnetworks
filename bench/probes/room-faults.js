@@ -6,8 +6,11 @@
 // returns. args.do:
 // - 'hook' (every member, before any order): HOST.collab.reloadTest(fn) set, so no headset really reloads: fn keeps what
 //   would have reloaded (the order's id and the moment). The session marks an order leaves (roomReloadSeen, roomReload) are
-//   read first, to be put back. fn goes on as the shell would (reloads) once this page's job has ended or 15 minutes have
-//   passed, so a job that dies between steps never leaves a headset that ignores a real order.
+//   read first, to be put back. An order heard after this page's job ended is obeyed as the shell would (a reload). A
+//   watcher is the whole job's finally: once HOST.bench.hold() says the job is over (ended, failed or cancelled before
+//   'clean'), the busy and extras' wraps come off and the ship lands at once, and 12 s on (an order heard before the end has
+//   passed its wait by then) the hook comes off and the marks are put back, so a job that dies between steps never leaves
+//   a headset that ignores a real order.
 // - 'busy' (the seers, in the studio), args.sec: HOST.cur.busy wrapped for the test (pretend: no real busy state of the
 //   studio can be started and thrown away with nothing written: an upload, a conversion and a save write to the relay, and
 //   a recording moves the item, plays a sound, may open the microphone and set its record down): busy from now until

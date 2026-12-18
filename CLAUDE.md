@@ -131,8 +131,8 @@ the reply to the owner. A step line in `docs/now.md` older than 24 hours is move
   and exits 3 with nothing listening: test the exit code before parsing anything.
 - Never `bench.mjs send open --to adb` for a headset whose status says *held* while a page opened from the laptop may
   be on show.
-- The plans that take headsets into a bench room (`run rooms`, `crowd`, `together`, `presenter`) run only when asked or
-  in a plan (no room is driven from the cloud: `bench.md`).
+- The plans that take headsets into a bench room (`run rooms`, `crowd`, `together`, `presenter`, `room-faults`) run only when
+  asked or in a plan (no room is driven from the cloud: `bench.md`).
 - For a fault of a worn headset outside bench mode, pull the owner's automatic log first (`node tools/notes/notes.mjs
   list`, `pull <id> --out <dir>`): the bench cannot show it.
 

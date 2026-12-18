@@ -652,6 +652,8 @@ without the names; and the selection with its ribbons. Written, not run (the sce
 
 (12 December 2026) **Presenter mode and stories switched off at the circles**: `bench/probes/presenter.js`, every check of
 `bench/plans/presenter.json`, a group plan run by hand in a group's bench room (section 43; a script step never runs in a room).
+(18 December 2026) **The busy studio's wait and the extras' log line** (the modularity and code review's small faults, plan
+row MR, row 6): `bench/probes/room-faults.js`, every check of `bench/plans/room-faults.json`, a group plan run by hand (section 47).
 
 ## 11. Tests (builder ONE)
 
@@ -5962,3 +5964,97 @@ the result's post answered 503 and then late: the job ends done, then the page r
 the same late post under a relay WITH `--watch` over the same copy.
 `tools/bench/test-tool.mjs`: the status column. The smoke block *bench*: `HOST.mods.loaded()` names `bench@<fp>`.
 
+
+## 47. The busy studio's wait and the extras' log line, on the bench (plan row MR, row 6, 18 December 2026)
+
+Row 6 of the modularity and code review (the small faults, networks-v374) made two changes that were only read in the
+review: a device that gets the room's update order (*Update the room*) waits while its studio is busy (an upload, a
+conversion, a save or a recording; the studio's `busy()`), 30 s at most, before it reloads (`shared.js` `reloadGo`); and a
+throw in an extra's own hook, or in the room's call into the extras, goes into the room's log as *extra hook failed*
+(`hook`, `key`, `e`) once for each key and hook, at most 64 (`index.html`'s `HOST.extras` `note`, `shared.js`
+`extraFailed`). The owner, 18 December 2026, asked for both to be tested headless and on two bench headsets.
+`bench/plans/room-faults.json` does both on two to four headsets in one bench room, a group plan of 37 (`group: { min: 2,
+max: 4 }`, limit 600 s, ttl 1,800 s, the same borrowed settings as `presenter.json`). By hand only, never in an automatic
+plan: `node tools/bench/bench.mjs run room-faults --hs q3x,q3u` (the first named acts; `--dry` checks it as the relay
+would). Every check is one probe, `bench/probes/room-faults.js` (10; a script step never runs in a room), its `args.do`
+one of `hook`, `busy`, `order`, `case`, `extra`, `clean`. Nothing changed in the app, the bench page or the relay.
+
+**47.1 The steps** (8 sync points and the room's; the actor's job 26 steps, each seer's 27):
+- The opening: the Stories screen; the seers open the studio on the example `bliss-xp` that ships with the app (`open
+  scene=bliss-xp src=examples`, before the group's room: a studio circle in a room would read only the relay's scenes, 37.8;
+  the seer stays at no circle, so nothing of the relay's scenes is read, written, saved, uploaded or converted, and the job
+  is a dry run besides, 37.8); the group's room, a join (the actor from the Stories screen, the seers from the studio), the
+  pretend hand's calibration (soft: a headset not lined up sends no head) and *joined* (present and heard, soft).
+- A, the wait. `hook` on every headset (hard): `HOST.collab.reloadTest(fn)` set, so an order reloads nothing (`fn` keeps
+  the order's id and moment), and the session marks an order leaves read first; *hooked*: the order goes out only once
+  every headset has its hook, and a headset that could not set it fails a hard step, which breaks the group before any
+  order. Case 1: `busy sec 6` on the seers (hard), *busy-1*, `order` on the actor (hard: *Update the room* pressed twice
+  through `HOST.collab.roomReload.ask`, the headset menu button's own `reloadAsk`: the first press arms it, the second sends;
+  its *room reload asked* line waited for), `case want ends` on every headset (soft), *case-1*. Case 2, after part B: `busy
+  sec 0` (busy for good), *busy-2*, `order` (waits until 21 s after the actor's first: an order within 20 s of the last
+  from that device is dropped, `RL.at`), `case want never`, *case-2*.
+- B, the extras' line: `extra` on every headset (soft), then *extra* (present and heard, soft): every headset still lists
+  and hears the others.
+- C: `clean` on every headset (never fails), the room left, *left*, `room clean`.
+
+**47.2 What each check reads.** Every time comes from the headset's own room log (`window.__collabLog`, each line's `t`,
+`performance.now()` in ms); the lines are taken by time, since a line's data may carry its own `n` over the line's number
+(the order lines do: 47.5).
+- `busy`: `HOST.cur.busy` wrapped (the studio's own answer or-ed in): busy from now until `sec` s after this headset's next
+  *room reload* line, or for good with `sec` 0 (at most 90 s, the wrap's own end). It is pretend (`pretend: true` in the
+  out, with `real`, the studio's own answer then): no real busy state can be started and thrown away with nothing
+  written. An upload, a conversion and a save write to the relay; a path recording (`REC`, `e6f_path.js`) needs editing on,
+  rests and may set the item down on the floor (`setRec`, a change of the room's record and of Undo), plays its pulse and,
+  with *my voice*, opens the microphone.
+- `case`: exactly one *room reload* line (its `in`, the wait before the order is obeyed: at least 3,000 ms in a headset
+  session), one *room reload now*, the hook called once with that order, no *room reload skipped*, and `sessionStorage`
+  `roomReload` written with that order (the real path ran up to the hook). Then, where the headset was busy, `ends`: *room
+  reload now* 0 to 1,000 ms after busy ended (the poll is every 500 ms; never before; not judged where busy ended before the
+  wait began), and `never`: *room reload now* 28,000 to 36,000 ms after its wait began (the line's `t` plus `in`: 60 polls
+  of 500 ms). Elsewhere (the actor, not in a studio): *room reload now* within 1,000 ms after its own wait. Its out: `in`,
+  `waited` (from the wait's start), `after` (from busy's end), `busyEnd`, `heardT`, `nowT`. Its finally takes the wrap off
+  and puts the marks back (47.3).
+- `extra`: the spaceships started as the shell starts an extra by name (`HOST.extras.start('ships', 'bench')`, which
+  loads it as the shell does; *flying* or why not on its line); one of its own hooks the shell calls by itself, `frame`,
+  `out` or `presIn` (the first this page has not had fail), wrapped to throw on every call, each throw in its own words (so
+  the console note's memory of a why, `X.said`, is not what keeps it to one) until it has thrown 20 times or 8 s passed:
+  exactly one new *extra hook failed* line with that `hook` and `key` `ships` and its words; then `HOST.extras.presIn`,
+  which `shared.js` calls for every presence it hears, wrapped to throw 10 times: exactly one line, `hook` `presIn`, `key`
+  `''`. Both wraps come off in a finally, then the ship lands as the wearer lands it (the right stick clicked twice,
+  `HOST.extras.press('stick2')`), else `HOST.extras.stop`. Each guard keeps a key and hook for the page's life, so a
+  second run on a page that stayed takes the next hook and says *not judged* where none is left (send `reload` first to
+  judge it all again).
+- A check that passes is an `ok ...` line in the step's `lines` with the numbers it read, and the step's `said` sums it up
+  (`show <member>` reads it on the step's line); one that fails throws `failed ...` with its numbers, the step's error
+  (soft: the later checks still run).
+
+**47.3 Nothing left behind.** `clean` takes the hook off (`reloadTest(null)`), any wrap, puts the marks back and lands the
+ship. Should the job end before it (a hard step failed, a cancel, the group broke), the probe's watcher is the job's
+finally: once `HOST.bench.hold()` says no job runs, the wraps come off and the ship lands at once; 12 s on (an order heard
+before the end has passed its wait by then) the hook comes off and the marks go back. An order heard after the job ended
+is obeyed as the shell does (the hook reloads), so a headset never ignores a real order. The marks: `roomReload` (written
+by `reloadGo` just before it calls the hook) is removed, since at the next load within 10 minutes the boot takes it for a
+reload by an order (`reloadBack`): it checks the order's release against its own and reloads once or twice more where
+the site serves another shell, logs *room reload back*, and in a headset session puts the headset back at its circle
+(`reloadKeep`). `roomReloadSeen` goes back to what it was before `hook`: its `at` would make the headset skip a real order
+for 30 s (*one obeyed just now*); its ids are the test's own, which the relay never sends again.
+
+**47.4 How long, and what it cannot show.** About 92 s headless (two pretend Quests); on headsets about 4 to 5 minutes (the
+opening 1 to 1.5, case 1 about 15 s, part B about 15 s, the 21 s between the orders, case 2 about 40 s). It cannot show: a
+real reload (none happens: the hook stands in, after the real path's own marks), a real busy studio (pretended, 47.2),
+nobody wearing the headsets, an extra other than the spaceships, sound. A headset that reloaded after all shows in `status`
+as a new page: its row's job gone back to idle at once, the group broken with *<name> ended lost* (34.3), and the others'
+next sync point failing *the group broke*.
+
+**47.5 Tests.** `node tools/bench/test.mjs --only room-faults` (12 checks, about 3.5 minutes): the plan as shipped on two
+pretend Quests (both done, every step ok, the soft ones too; case 1's seer about 20 ms after busy ended, its wait 3,000
+ms; case 2's about 30.15 s; one line each for `frame` and the room's `presIn` though each threw 8 to 22 times; neither page
+reloaded, nothing left; two orders at the relay; no code or password in any record), then the plan again on the same
+pages (the next hook, `out`, judged; the room's call *not judged*), then a group cancelled with the hooks set and the seer
+busy for good (the watcher takes it all off within about 17 s of the job's end, no reload). Each check was seen red in a
+scratch copy whose `shared.js` did not wait for a busy studio and whose two guards were taken out: case 1 *-3000 ms after
+busy ended*, case 2 *2 ms after its wait began*, *22 lines* and *11 lines*. `tools/bench/test-tool.mjs` takes the plan as
+a group of two and of four (every shipped plan). Found on the way, not changed (the app is not this row's): the order
+lines (*room reload asked*, *room reload*, *room reload now*, *skipped*, *again*, *back*) put the order's id in their data
+as `n`, which overwrites the line's number in `shared.js`'s `log`; the log's upload to the relay (`upload`, `e.n > UP.n`)
+never sends such a line.

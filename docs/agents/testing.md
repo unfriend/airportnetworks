@@ -9,17 +9,17 @@
 - 264: Cross-checks with pinned libraries (2.4 KB)
 - 284: Listing the tests and the docs' tools (6.3 KB)
 - 351: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 402: The smoke test (`tools/smoke.mjs`) (89.6 KB)
+- 402: The smoke test (`tools/smoke.mjs`) (91.3 KB)
   - 465: Smoke blocks (50.9 KB)
   - 550: `--only <words>` and `--block <id>` (2.1 KB)
   - 572: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 582: The headset bench: testing on the real Quest from the cloud (v232) (29.5 KB)
-- 851: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
-- 949: Other tools (54.1 KB)
-- 1022: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1034: Known red results on this machine (31.6 KB)
-- 1097: Traps for a test writer (12.1 KB)
-- 1210: Useful URL hashes and the console (4.8 KB)
+  - 582: The headset bench: testing on the real Quest from the cloud (v232) (31.2 KB)
+- 865: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (29.5 KB)
+- 963: Other tools (54.1 KB)
+- 1036: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1048: Known red results on this machine (31.6 KB)
+- 1111: Traps for a test writer (12.1 KB)
+- 1224: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -767,6 +767,20 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   after the review's fixes, on three pretend Quests in a scratch copy of `togetherRound`'s set-up (about 90 and 100 s,
   every step ok, the soft ones too).
   Its checks are the probe `bench/probes/presenter.js` (a script step never runs in a room).
+- `node tools/bench/test.mjs --only room-faults` (18 December 2026, about 3.5 minutes, 12 checks, a relay of its own with
+  `--bench` and `--bench-expire 20`, no scenes; only with `--only`; `tools/bench/SPEC.md` 47): the busy studio's wait and
+  the extras' log line of v374 (the modularity and code review's small faults, plan row MR, row 6). Two pretend Quests in
+  one group's bench room, `bench/plans/room-faults.json` as shipped run as `run room-faults --hs a,b`: every step ok, the
+  soft ones too; case 1, the seer's studio (the example `bliss-xp`) busy by a wrap until 6 s after the order is heard, its
+  *room reload now* within 1 s after that (about 20 ms here), the actor's right after its own 3 s; case 2, busy for good,
+  28 to 36 s (about 30.15 s here); on both one *extra hook failed* line for the spaceships' `frame` and one for the room's
+  `presIn` though each threw 8 to 22 times; each check one `ok` line, `show <member>` reading them; neither page reloaded,
+  the session marks as before, no wrap, the ship down, two orders at the relay and no code or password in any record. Then
+  the plan again on the same pages: the extra's next hook (`out`) judged, the room's call said *not judged* (the guards
+  log once a page). Then a group cancelled with the hooks set and the seer busy for good: the probe's watcher takes it all
+  off within about 17 s of the job's end, and neither page reloads. Each check was seen red in a scratch copy whose
+  `shared.js` did not wait (*-3000 ms after busy ended*, *2 ms after its wait began*) and whose two guards were taken out
+  (22 and 11 lines). What it cannot prove: a real reload (none happens), a real busy studio (pretended), real headsets.
 - `node tools/bench/test.mjs --only start` (the developer tools as folders, plan row MR, row 10, step 6, about three minutes;
   the whole test runs it too; `tools/bench/SPEC.md` 46): the bench's start from `extras/bench/`, on pages seeded as a
   bench headset (its id, bench mode kept): the extras' index served 8 s late, the index's and then the bench file's first
