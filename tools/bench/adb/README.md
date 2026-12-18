@@ -296,7 +296,9 @@ lacks a feature. First used on the bench's four headsets on 9 December 2026, whi
   screen, the guardian). `check` says *In front: Quest Browser*, or
   which app, or *only the system shell*; `watch` warns *Fleet care: NOT in front: ...* when the headset left Quest Browser,
   and *Quest Browser is in front, but no bench page of the site is open* when the page is gone.
-- **Heat** (`dumpsys thermalservice`: the thermal status 0 to 6 and the hottest CPU, GPU, skin and battery readings),
+- **Heat** (`dumpsys thermalservice`: the thermal status 0 to 6 and the hottest CPU, GPU, skin and battery readings of
+  its *Current temperatures from HAL* section; where a system lists none, those of its *Cached temperatures*, which can be
+  hours old, and the line then says *cached*; SPEC 39.3),
   **Wi-Fi** (`cmd wifi status`, else `dumpsys wifi` on an older build: the network's name, its signal in dBm, the link
   speed and band) and **storage** (`df /sdcard`, else `/data`). Flagged: the thermal status 2 or more (*HOT*: the system
   itself holding the headset back); the temperatures are shown but never flagged by themselves (9 December 2026: all four

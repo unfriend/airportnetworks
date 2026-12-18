@@ -4044,7 +4044,14 @@ or remove it by hand.*: a helper says it and goes on, `fleet add`, `remember` an
 its helper's line and starts it there next time.
 
 **39.3 The care numbers** (`careOf`, one look; each part null where its command is refused or says nothing readable):
-`dumpsys thermalservice` (`parseHeat`: the thermal status and the hottest CPU, GPU, battery and skin readings), `cmd wifi
+`dumpsys thermalservice` (`parseHeat`: the thermal status and the hottest CPU, GPU, battery and skin readings of the
+*Current temperatures from HAL* section, read as the dump is made, when it lists one, and of that section alone; else of
+the *Cached temperatures* section, what the service last kept, which changes only when a sensor reports a change and so
+can be hours old: then the readings are said as *cached* in `check`'s and `watch`'s Care line, fleet list and preflight,
+the console and a system trace's heat in `show`; the relay keeps no such word, so `status` cannot say it. A heading is a
+line of words ending in a colon, without braces; a section runs to the next. Until 18 December 2026 the hottest over both
+sections was taken: q3u's CPU read 87 C and its GPU 86.9 C, unmoved, for five hours that day, most likely an old cached
+value, and 9 December's 87 C below most likely too), `cmd wifi
 status`, else `dumpsys wifi | grep -m 4 -E 'Wi-Fi is|Wifi is|mWifiInfo'` (`parseWifi`: on, connected, the network's name,
 dBm, link Mbit/s, MHz), `df /sdcard`, else `df /data` (`parseDf`: toybox's 1K blocks or an older df's sizes), `dumpsys
 activity activities` (`parseFront`: the resumed and visible apps, Android 12's task lines and 10's activity lines, without
