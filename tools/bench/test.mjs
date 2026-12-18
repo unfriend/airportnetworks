@@ -2600,7 +2600,7 @@ async function idleEmptyRound() {
   await P.p.evaluate(() => { const r = HOST.renderer, f = r.render; window.__rd = []; r.render = function (...a) { const o = f.apply(this, a), I = r.info.render; window.__rd.push([I.calls, I.triangles]); if (window.__rd.length > 12) window.__rd.shift(); return o; }; });
   // what the page is now: the story (or studio), the session, the home, the bench's word, the most a frame drew of late
   const now = () => P.p.evaluate(() => { const D = window.__rd || []; return { key: HOST.curKey || '', cur: !!HOST.cur, session: !!HOST.session && !window.__fp.session.ended, home: HOST.home.mode,
-    empty: HOST.bench.state().empty, why: HOST.bench.state().why, phase: HOST.bench.state().phase, line: HOST.bench.line(), n: D.length,
+    empty: HOST.bench.state().empty, why: HOST.bench.state().why, phase: HOST.bench.state().phase, line: HOST.bench.line(), n: D.length, kept: HOST.bench.state().kept, busy: !!HOST.busy,
     calls: D.length ? Math.max(...D.map(x => x[0])) : -1, tris: D.length ? Math.max(...D.map(x => x[1])) : -1,
     shown: HOST.home.state().shown, hempty: !!HOST.home.state().empty }; });
   const frames = n => P.p.evaluate(() => { window.__rd = []; }).then(() => sleep(n * 50));   // (the pretend session steps every 15 ms)
@@ -2629,6 +2629,8 @@ async function idleEmptyRound() {
     const n1 = await jobsNow(), ls1 = await P.p.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, k === 'benchOn' ? '' : localStorage.getItem(k)])));
     ok(r.code === 0 && j.result && j.result.ok && before.key === (open[1].startsWith('scene=') ? 'studio' : open[1].slice(6)) && before.cur, what + ': the job opened it (' + (r.code ? whyNot(r, j) : before.key) + ')');
     ok(early.key === before.key && early.cur && !early.empty, what + ': not emptied before its time (' + ((E - 1500) / 1000) + ' s after the job: ' + JSON.stringify({ key: early.key, empty: early.empty }) + ')');
+    // (j, the owner's choice of 18 December 2026) the job's own open is never taken for a wearer's: not kept, said nowhere
+    ok(before.kept === false && early.kept === false && !/by hand/.test(before.line + early.line), what + ': the job\'s open is the job\'s, not kept as a wearer\'s (' + JSON.stringify({ kept: [before.kept, early.kept], line: early.line.slice(0, 90) }) + ')');
     ok(!!after && at >= E / 1000 - 0.5 && at <= E / 1000 + 3 && after.empty.cards === 'hidden', what + ': emptied once its time was up: no story as the shell has it with none, still in its session, the home bare with its Stories screen hidden (' + (after ? at.toFixed(1) + ' s after the job, ' + JSON.stringify(after.empty) : JSON.stringify(await now())) + ')');
     ok(!!after && after.n >= 5 && after.calls >= 0 && after.calls <= 4 && after.tris <= 64 && before.calls > after.calls && before.tris > 100 * Math.max(1, after.tris), what + ': draw calls and triangles a frame (the most of the last renders), before and after: next to nothing after (' + JSON.stringify({ before: [before.calls, before.tris], after: after && [after.calls, after.tris, after.n + ' renders'] }) + ')');
     ok(late.why === SAY && late.phase === 'idle' && new RegExp('idle: ' + SAY).test(late.line), what + ': the page\'s why and its Bench card say it (' + JSON.stringify({ why: late.why, line: late.line }) + ')');
@@ -2691,6 +2693,41 @@ async function idleEmptyRound() {
   const back = await P.p.evaluate(async () => { const g = HOST.renderer.xr.getController(0), was = HOST.home.state(); g.dispatchEvent({ type: 'selectstart' }); g.dispatchEvent({ type: 'selectend' });
     await new Promise(r => setTimeout(r, 300)); const s = HOST.home.state(); return { was: [was.empty, was.shown], now: [s.empty, s.shown], key: HOST.curKey || '' }; });
   ok(back.was[0] === true && back.was[1] === false && back.now[0] === false && back.now[1] === true && !back.key, 'a wearer\'s trigger brings the Stories screen back, no story started (' + JSON.stringify(back) + ')');
+  // (the owner's choice of 18 December 2026: only what a job left open is closed; a story a wearer opened stays until the next job)
+  const KEPT = 'a story opened by hand stays until the next job';
+  // (i) the cards the trigger brought back stay after the time is up, and the page no longer says it is emptied
+  await sleep(E + 2000);
+  let x = await now();
+  r = await job(['report']);   // (its report says the page is not emptied any more; the job's end lets the wearer's state go)
+  j = r.code === 0 ? jobOf(r) : {};
+  const rpi = j.result && j.result.report && j.result.report.empty;
+  ok(x.session && !x.key && x.home === 'bare' && x.shown && !x.hempty && !x.empty && x.why === '' && !/emptied/.test(x.line) && rpi && rpi.on === false,
+    'the cards the trigger brought back stay after the time is up, the page no longer called emptied (' + JSON.stringify({ shown: x.shown, why: x.why, empty: x.empty, report: rpi }) + ')');
+  // (g) a story opened by hand while no job runs (HOST.go, as a story's own link or a card) stays long after the time is up
+  const byHand = async (key) => {
+    await P.p.evaluate(k => HOST.go(k), key);
+    const on = await untilOk(async () => { const z = await now(); return z.key === key && z.cur && !z.busy ? z : null; }, 60000, 250);
+    await sleep(2 * E + 2000);
+    return { on, x: await now() };
+  };
+  let h = await byHand('hello');
+  ok(!!h.on && h.x.key === 'hello' && h.x.cur && h.x.session && !h.x.empty && h.x.phase === 'idle', 'a story opened by hand while idle is still open at twice the time, the session kept (' + JSON.stringify({ key: h.x.key, session: h.x.session, empty: h.x.empty, phase: h.x.phase }) + ')');
+  // (k) the words: the line says it, the why stays empty (bench.mjs status: no why, the story cell says by hand)
+  ok(h.x.kept === true && h.x.why === '' && h.x.line.includes('idle: ' + KEPT), 'a wearer\'s story kept: the line says it, the why stays empty (' + JSON.stringify({ kept: h.x.kept, why: h.x.why, line: h.x.line.slice(0, 110) }) + ')');
+  const kst = await untilOk(() => { const s = bench(['status']); const rw = (s.out.split('\n').find(l => l.includes(hs)) || ''); return s.code === 0 && rw.includes('hello (by hand)') ? rw : null; }, 40000, 2000);
+  const kc = (kst || '').split('|').map(c => c.trim());
+  ok(!!kst && ['', '-'].includes(kc[5]) && !/emptied/.test(kst), 'bench.mjs status: no why, the story cell says hello (by hand) (' + (kst || bench(['status']).out.split('\n').find(l => l.includes(hs)) || '').slice(0, 200) + ')');
+  // a second story opened by hand, from the first: still the wearer's, kept
+  h = await byHand('starter-net');
+  ok(!!h.on && h.x.key === 'starter-net' && h.x.cur && !h.x.empty && h.x.kept === true, 'a second story opened by hand from the first: kept too (' + JSON.stringify({ key: h.x.key, kept: h.x.kept, empty: h.x.empty }) + ')');
+  // (h) once a job has then run and ended, what is on show empties after the time as ever
+  r = await job(['wait', 'sec=1']);
+  j = r.code === 0 ? jobOf(r) : {};
+  const t1h = (j.result && j.result.t1) || Date.now();   // (the job's end on the page, as it posted its result)
+  const kj = await now();
+  const he = await untilOk(async () => { const z = await now(); return isEmpty(z) ? z : null; }, E + 15000, 250);
+  const hat = (Date.now() - t1h) / 1000;
+  ok(r.code === 0 && kj.key === 'starter-net' && kj.kept === false && !!he && hat >= E / 1000 - 0.5 && he.empty.was === 'starter-net' && he.why === SAY, 'after a job has run and ended the wearer\'s story empties after the time (' + (he ? hat.toFixed(1) + ' s, ' + JSON.stringify(he.empty) : JSON.stringify(await now())) + ')');
   ok((await P.p.evaluate(() => HOST.bench.state().phase)) === 'idle', 'the page idle at the end');
   await P.ctx.close();
 }

@@ -9,17 +9,17 @@
 - 264: Cross-checks with pinned libraries (2.4 KB)
 - 284: Listing the tests and the docs' tools (6.3 KB)
 - 351: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 402: The smoke test (`tools/smoke.mjs`) (92.5 KB)
+- 402: The smoke test (`tools/smoke.mjs`) (93.0 KB)
   - 465: Smoke blocks (50.9 KB)
   - 550: `--only <words>` and `--block <id>` (2.1 KB)
   - 572: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 582: The headset bench: testing on the real Quest from the cloud (v232) (32.5 KB)
-- 877: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (31.8 KB)
-- 976: Other tools (54.1 KB)
-- 1049: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1061: Known red results on this machine (31.6 KB)
-- 1124: Traps for a test writer (12.1 KB)
-- 1237: Useful URL hashes and the console (4.8 KB)
+  - 582: The headset bench: testing on the real Quest from the cloud (v232) (32.9 KB)
+- 881: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (31.8 KB)
+- 980: Other tools (54.1 KB)
+- 1053: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1065: Known red results on this machine (31.6 KB)
+- 1128: Traps for a test writer (12.1 KB)
+- 1241: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -813,15 +813,19 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   (the performance run) restarts the quiet; a cancelled part ends the long run; a 503, a post with no answer and a reload
   never post a part twice; a changed plan ends the long run; `benchplan` none and after. After touching `bench.js`'s
   `autoPlan`, `longRun` or loop, or the relay's `next`.
-- `node tools/bench/test.mjs --only idle-empty` (an idle bench headset left in an empty space, 18 December 2026; 34
-  checks, about 2.5 minutes, the main relay; the whole test runs it too; `tools/bench/SPEC.md` 48): one pretend Quest in AR,
+- `node tools/bench/test.mjs --only idle-empty` (an idle bench headset left in an empty space, 18 December 2026; 42
+  checks, about 3.5 minutes, the main relay; the whole test runs it too; `tools/bench/SPEC.md` 48): one pretend Quest in AR,
   the time without a job shortened to 6 s (`HOST.bench.test({ empty })`). After a job that opened `hello` and one that
   opened `bliss-xp`, the page empties once the time is up and not before: no story, still in its session, the home bare
   with its Stories screen hidden (`HOST.home.empty`), draw calls and triangles before and after (2 and 4 after), its why,
   line and `status` row, nothing posted or stored, the closed story's clock still; `explore`, `measure` and `seek` alone fail
   with the words, an `open` measures; not during a job or between two parts, not with bench mode off, held, in a room
-  (its code stubbed) or the time 0; a wearer's trigger brings the cards back. After touching `bench.js`'s `emptyTick`,
-  `emptyNow`, its loop or `need`, or the home's bare loop.
+  (its code stubbed) or the time 0; a wearer's trigger brings the cards back, and they stay after the time, the page no
+  longer called emptied. Only what a job left open (the owner's choice of 18 December 2026): a job's own `open` is never
+  kept as a wearer's; a story opened by hand (`HOST.go`) while idle, and a second from it, stay at twice the time, the
+  session kept, the line saying *idle: a story opened by hand stays until the next job*, `status` with no why and the
+  story *hello (by hand)*; once a job has run and ended it empties after the time. After touching `bench.js`'s
+  `emptyTick`, `handTick`, `emptyNow`, its loop or `need`, or the home's bare loop.
 - `node tools/bench/test.mjs --only datanet` (slice N2, about 75 s, a relay of its own with `--bench` and `--scenes`
   holding a copy of the studio's test scene `datanet`, read only; the whole test runs it too): `bench/plans/datanet.json`,
   its stretches cut to 2 s and one picture, on a pretend Quest: every step runs; the `datanet` probe (`bench/probes/`)
