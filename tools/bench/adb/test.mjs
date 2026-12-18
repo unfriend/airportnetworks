@@ -462,7 +462,7 @@ const pwSrv = http.createServer(async (req, res) => {
   if (PWR.limit || PWR.fails >= PWR.max || (page && PWR.pageLimit && given)) { L('limit'); return json(429, { error: 'too many failed attempts, wait a minute' }); }
   if (given !== PWR.pw || (page && PWR.pageWrong)) { if (given) PWR.fails++; L(given ? 'wrong' : 'none'); return json(401, { error: 'missing or wrong token' }); }
   L('right');
-  // (EV kit, SPEC 42.15: POST /api/rooms makes a room, as relay/server.mjs's createRoom: 201 { code }; its body kept)
+  // (EV kit, SPEC 42.15: POST /api/rooms makes a room, as relay/api/rooms.mjs's createRoom: 201 { code }; its body kept)
   if (u.pathname === '/api/rooms' && req.method === 'POST') {
     let b = '';
     for await (const c of req) b += c;

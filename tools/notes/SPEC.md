@@ -13,7 +13,7 @@ transcript back. Nothing of a note is ever in the repository, a room's keys or `
 
 Three parts, each its own lane:
 
-- **The relay** (`relay/notes.mjs`, routes in `relay/server.mjs`): stores notes, a folder or R2.
+- **The relay** (`relay/notes.mjs`, routes in `relay/api/notes.mjs`): stores notes, a folder or R2.
 - **The shell** (`extras/notebook/notes.js`, a developer tool of the extras' slot since the developer tools as folders,
   plan row MR, row 10, loaded on demand by `HOST.mods.load('notes')` (once developer mode is on; checked against
   `extras/index.json`'s fingerprint); hooks in
@@ -327,7 +327,7 @@ effort: `fetch` `keepalive` when under 60 KB; since v237 also as a headset's ses
 of rows wait; the oldest go first); nothing is kept across a reload. A crash loses at most 30 s. A note recorded while a
 run is on has `context.run` `{ id, nonce }`.
 
-**The relay** (`relay/notes.mjs` `logFolderStore`, `logR2Store`; `logsApi` in `server.mjs`): on and off with the notes, kept in
+**The relay** (`relay/notes.mjs` `logFolderStore`, `logR2Store`; `logsApi` in `relay/api/notes.mjs`): on and off with the notes, kept in
 their `.logs/` (`<notes>/.logs/<id>/`, or `R2_PREFIX + '.notes/.logs/'`; the notes' listing steps over them, so do the
 scenes'). Files: `log.json` (`{ v, id, kind: 'log', at, got, upd, cols, context, nonce, parts: [[seq, rows, events,
 bytes]], rows, events, size, first, last, stories, storyAt, ended }`) and `part-<seq, 5 digits>.json` (the part's rows).

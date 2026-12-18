@@ -57,7 +57,7 @@ bench's own (R1: builder A the relay and the cloud, builder B the page).
 | `extras/bench/bench.js` | ONE | the module, a developer tool of the extras' slot since the developer tools as folders (the modularity and code review, plan row MR, row 10, step 6; section 46): `extra.json` `dev`, `global: "bench"`, `needs` 377, listed in `extras/index.json` with its fingerprint, loaded on demand by `HOST.mods.load('bench')`, which asks `HOST.extras.tool('bench')`. Until then `bench.js` at the app's root, stamped in `MODS_FP`, in `sw.js` `SHELL`, the relay's `APP_FILES`, the shell's fingerprint and `--watch`'s shell files; its file moved byte for byte |
 | `index.html`, `shared.js`, `extras/perfrun/perfrun.js`, `extras/notebook/notes.js`, `sw.js` | ONE | hooks only (sections 3, 6, 7) |
 | `bench/probes/<name>.js`, `bench/plans/<name>.json` | ONE | served by the site (section 10) |
-| `relay/server.mjs`, `relay/bench.mjs`, `relay/test.mjs`, `relay/README.md` | ONE | section 4 |
+| `relay/server.mjs`, `relay/api/bench.mjs` (the endpoints since the relay by family, plan row MR, row 14), `relay/bench.mjs`, `relay/test.mjs`, `relay/README.md` | ONE | section 4 |
 | `tools/bench/bench.mjs`, `tools/bench/test.mjs` | ONE | section 8; the page and relay test |
 | `tools/bench/adb/` (`adb.mjs`, `fleet.mjs` since L3, `test.mjs`, `shim/`, `README.md`) | TWO | section 9; several headsets by name, section 36 |
 | `tools/bench/SPEC.md` | this design | ONE adds what it learns while building, below section 12 |
@@ -144,7 +144,7 @@ that is not the relay's own (or an `--origin`) is refused 403, so no web page of
 through the API's `Access-Control-Allow-Origin: *`. Kept beside the notes
 (the notebook must be on: `--bench` with `--no-notes` is refused): `<notes>/.bench/` in a folder, `.notes/.bench/` in
 R2, with the stores of `relay/notes.mjs`'s style (`benchFolderStore`, `benchR2Store` in `relay/bench.mjs`, parsing and
-limits there, routes in `server.mjs` as `benchApi`). `/api/ping` adds `bench: true` and `benchScripts: true|false`. Without `--bench` every
+limits there, routes in `relay/api/bench.mjs` as `benchApi`). `/api/ping` adds `bench: true` and `benchScripts: true|false`. Without `--bench` every
 `/api/bench` path answers 404 `{ error: 'this relay has no bench' }`. Everything is behind the password (the API's
 `authOk`, as every endpoint but `/api/health`); CORS as the rest of the API.
 
@@ -180,7 +180,7 @@ limits there, routes in `server.mjs` as `benchApi`). `/api/ping` adds `bench: tr
 after it ended (the 5 s sweep). A new job that would make 1001 deletes the oldest ended job first; a picture or device
 screenshot that would take the jobs past 1 GB (pictures, device screenshots, results' and helper lines' JSON) deletes
 the oldest ended jobs first, and is refused 507 only when the queued and running ones alone fill it. Since v312 the relay takes
-bench job posts one at a time from the prune to the add (`BENCH_Q`, `benchOne` in `relay/server.mjs`), so two posts at the same
+bench job posts one at a time from the prune to the add (`BENCH_Q`, `benchOne` in `relay/api/bench.mjs`), so two posts at the same
 moment both get a place instead of one being refused 507 on a full store. In memory: at most
 32 headsets and 32 helper ids (the one heard from longest ago makes room; any not heard from in ten minutes is dropped
 by the sweep), and at most 16 long polls held at once (another `next` is answered after one look, as `wait=0`).
@@ -2561,7 +2561,7 @@ a bench room is never turned into an ordinary room by a relay restart or a reviv
 token never reach a job record, a log line, a picture, a page, an address or a file; (4) `FORMAT` stays `networks-64` (it has moved since for other reasons: networks-75 from v339);
 (5) the tests prove it without a headset as far as they can.
 
-**32.1 The endpoint.** `POST /api/bench/rooms` (`relay/server.mjs` `benchRoomMake`), only on a relay with `--bench`
+**32.1 The endpoint.** `POST /api/bench/rooms` (`relay/api/bench.mjs` `benchRoomMake`), only on a relay with `--bench`
 (else 404 `this relay has no bench`, as every `/api/bench` path), behind the password exactly as the bench's other
 endpoints (the API's `authOk`; with no password, loopback only and an `Origin` of the relay's own). Body (at most 32 KB):
 

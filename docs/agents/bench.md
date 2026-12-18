@@ -7,7 +7,7 @@
 - 83: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
 - 116: The shorter loop (0.5 KB)
 - 123: After a push (5.6 KB)
-- 173: Pushes and measurements (1.2 KB)
+- 173: Pushes and measurements (1.3 KB)
 - 187: A headset picture hunt (0.5 KB)
 - 194: Charts for the logbook (0.3 KB)
 <!-- /toc -->
@@ -176,7 +176,7 @@ Push to `dev` when a step is ready, also while a headset's own routine job runs 
 and a running job is lost; run it again afterwards if it is still wanted. But a measurement we need holds pushes back
 while it runs: a push restarts the relay and loses the running job, so commits wait until our measuring job ends; the
 headsets' own routine runs (the short run after a release, the long run, an *after an update* plan) never hold a push. The relay already hands a
-cloud job before any queued automatic part (`benchOrder` in `relay/server.mjs`), so a needed check waits at most for the
+cloud job before any queued automatic part (`benchOrder` in `relay/api/bench.mjs`, `order` of `relay/bench.mjs`), so a needed check waits at most for the
 one routine part running; during the three.js move (plan row TJ) its checks go first, and story changes made meanwhile
 are measured with the move's own runs. Since v298 (step 1c, SPEC 34) the automatic run after a release is the short one (about 8 minutes), and
 the long one waits for 15 quiet minutes and lets the cloud's jobs go first: neither needs cancelling for a measuring job

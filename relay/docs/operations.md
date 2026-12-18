@@ -1129,10 +1129,10 @@ i can directly record some spoken audio in ar or vr ... the more direct the bett
 (holding B or Y in a headset, a round button on a phone or laptop) and sends it here; a Claude Code session reads the
 notes, transcribes them (`tools/notes/notes.mjs`) and writes the transcript back, and the page `notes/` (served at `/notes/`)
 lists them, plays them and deletes them. The contract is [tools/notes/SPEC.md](../../tools/notes/SPEC.md); the code is
-`relay/notes.mjs` and `notesApi` in `server.mjs`.
+`relay/notes.mjs` and `notesApi` in `relay/api/notes.mjs`.
 
 Run logs (*Record a run*, developer mode: a device's frame times, a row a second, sent in parts every 30 s) are kept beside
-the notes, in their `.logs/` (`/api/logs`, `logsApi` in `server.mjs`), on and off with them, with the same password; the
+the notes, in their `.logs/` (`/api/logs`, `logsApi` in `relay/api/notes.mjs`), on and off with them, with the same password; the
 format and endpoints are in the same SPEC ("Run logs").
 
 - **Where they are kept.** Whenever the relay keeps scenes: with `--scenes <dir>` in `<dir>/.notes/`, with `--scenes r2`
@@ -1169,7 +1169,7 @@ folder, `--notes <dir>` with a password and the R2 backend against the stand-in 
 The cell story (*Back into the cell*, `packages/ppicell/src/SPEC.md`, "Stage 3") lets someone read a list of protein
 pairs of their own on a page and, only when they press *Share with this room* (or *Put on the relay* outside a room),
 put it here so that every device at their station, a headset too, can fetch it and show it. The code is
-`relay/nets.mjs` and `netsApi` in `server.mjs`.
+`relay/nets.mjs` and `netsApi` in `relay/api/nets.mjs`.
 
 - **What is kept**: the network as the page read and mapped it, nothing else: `{ v: 1, name (the file's), prot: [the
   proteins' symbols], kinds: [up to 7 words], a, b: [each link's two proteins, numbers into prot], k: [each link's kind

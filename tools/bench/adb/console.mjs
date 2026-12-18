@@ -312,7 +312,7 @@ export function openBrowser(url, tell) {
 }
 // Start a room: POST /api/rooms on the site's relay (or --relay's, or the passwords file's), with the passwords file's
 // relay-password when there is one (never shown, never sent to the page): the relay makes a code; a room made without a
-// version takes the first device's (relay/server.mjs, createRoom and hello). [status, { code, relay } or { error }]
+// version takes the first device's (relay/api/rooms.mjs, createRoom; relay/server.mjs, hello). [status, { code, relay } or { error }]
 let ROOM_BUSY = false;
 export async function roomStart(by) {
   let RL;

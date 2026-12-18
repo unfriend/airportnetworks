@@ -17,7 +17,7 @@
 - 1128: Settings (`HOST.settings`) (5.6 KB)
 - 1182: Labels, cards, free moving and subtitles (3.9 KB)
 - 1219: The frame rate and the refresh rate (4.6 KB)
-- 1261: Automatic quality (10.9 KB)
+- 1261: Automatic quality (11.0 KB)
 - 1362: Sharp text: the modes (4.0 KB)
 - 1402: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
 - 1461: Sharp text: when things go wrong, and what was tried (2.6 KB)
@@ -1353,7 +1353,7 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
   under 5 frames or with no session; `HOST.perf` measures the story's frame whenever a session runs with auto on). `shared.js`
   writes a `frame times` log line every 10 s of a session and `sample()` carries `pf`; occlusion's log counter must skip
   these (they carry their own `n`). The relay keeps a headset's log when the request brings the relay's password (Authorization
-  or `?token=`) in place of the log token (`saveLog`; `--public --logs` starts with no log token when a password is set; a
+  or `?token=`) in place of the log token (`saveLog` in `relay/api/logs.mjs`; `--public --logs` starts with no log token when a password is set; a
   log without the password is 401; the password is in no log line): `relay/test.mjs`, "--public: a log with the relay's
   password". Untested on a headset: every threshold and step (4 %, 1.5 periods, 10 clean windows, the levels' look; plan
   row AQ's hitch, 1.1 periods, 3 s, 2.5 s, 6 s, 8 s and 3 clean windows),
