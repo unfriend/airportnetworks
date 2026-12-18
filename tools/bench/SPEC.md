@@ -6192,7 +6192,8 @@ Stories screen with no story (`HOST.home`, bare), placed where the story's frame
 `HOST.home.empty(true)`, new in `home.js` (`tools/home/home.src.js`) for this, before the home's first frame: bare with
 nothing of the Stories screen drawn and no stars (the home's loop keeps the cards hidden, `H.show` false, and draws only
 what the shell itself shows: the rays where a controller is, the menu when it is opened, the bench's line). Until the next
-story, a new bare entry or the session's end; a wearer's trigger brings the Stories screen back (the press starts no card).
+story, a new bare entry or the session's end; a wearer's trigger brings the Stories screen back (the press starts no card;
+a trigger at the shell's own thing, the menu or a calibration's mark, is pressed as ever: 48.10).
 A shell older than this `home.js` has no `empty`: its cards stay up, and the report says `cards: 'shown'`. Afterwards the
 frame loop draws next to nothing: on the pretend Quest, 2 draw calls and 4 triangles a frame, against 14 calls and 46,000
 triangles in `hello` and 64 calls and 30,000 triangles in `bliss-xp`.
@@ -6266,3 +6267,18 @@ still hidden (`HOST.home.state().empty`). No new listener in the shell.
 - *Not a change.* A live update that swaps the same story in place (`HOST.swap`, the same key); the home's cards brought
   up over a story (the menu's Stories, hosted): a story brings them up by itself too (a new wearer, the session's start),
   so they are no sign of a hand, and a story left under them by a job still empties; a card picked there is a change.
+
+**48.10 A trigger at the shell's own thing (18 December 2026).** The together plan on q3x and q3u at v383, both pages
+emptied for hours, and room-faults on q3x emptied for two minutes, failed their calibration by hand softly with *spot B
+not taken (hover mark, ..., step a; ... 2 presses)*; the bench's spots then lined them up. q3u passed room-faults at the
+same release as its seer (the studio opened first, the home hosted, not emptied), and both passed at v381, before 48.2.
+The cause was the home's trigger on an emptied page (`tools/home/home.src.js`, its `selectstart`): it swallowed every
+first press to bring the cards back, also one aimed at a calibration's mark, so the hand's first press marked nothing and
+its second took spot A. Since then a trigger whose ray the shell's own things answered on the last frame (the menu, a
+mark, the check by eye, a question: `H.own`, read only while no card is drawn) is pressed as ever, the cards back once the
+press is made (`H.unEmpty`); only a trigger at nothing is swallowed, as 48.2 says. A wearer of an emptied headset was hit
+the same way by a first press on an open menu's button; that press now counts too. `node tools/bench/test.mjs --only
+together` begins with both pages emptied (3 s, then never again) and asserts the hand's two spots on both, red on v383's
+`home.js` with the same words; `--only idle-empty` asserts that a trigger whose ray the shell answers (stubbed as the menu
+would) on the emptied page is pressed once, the cards back after it. A press still pending when its hand loses its ray is
+made at the trigger's release (or dropped when the hand disconnects), and the cards come back on the frame after.

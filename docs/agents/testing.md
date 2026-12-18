@@ -9,17 +9,17 @@
 - 264: Cross-checks with pinned libraries (2.4 KB)
 - 284: Listing the tests and the docs' tools (6.3 KB)
 - 351: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 402: The smoke test (`tools/smoke.mjs`) (93.3 KB)
+- 402: The smoke test (`tools/smoke.mjs`) (93.6 KB)
   - 465: Smoke blocks (50.9 KB)
   - 550: `--only <words>` and `--block <id>` (2.1 KB)
   - 572: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 582: The headset bench: testing on the real Quest from the cloud (v232) (33.2 KB)
-- 883: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (31.8 KB)
-- 982: Other tools (54.1 KB)
-- 1055: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1067: Known red results on this machine (31.6 KB)
-- 1130: Traps for a test writer (12.1 KB)
-- 1243: Useful URL hashes and the console (4.8 KB)
+  - 582: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 886: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (31.8 KB)
+- 985: Other tools (54.1 KB)
+- 1058: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1070: Known red results on this machine (31.6 KB)
+- 1133: Traps for a test writer (12.1 KB)
+- 1246: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -738,12 +738,14 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   say nothing of a Quest's. At 60 bodies the pretend page falls behind its socket and the relay passes presences by
   (counted, not refused). After touching `peer crowd` or `room people` in `bench.js`, `shared.js`'s people overlay
   (`PPL`, `drawPeople`, the signs' atlas), `bodies.js`'s `CAP` or `relay/crowd.mjs`.
-- `node tools/bench/test.mjs --only together` (L4, about 2.5 minutes, 20 checks, a relay of its own with `--bench`,
+- `node tools/bench/test.mjs --only together` (L4, about 2.5 minutes, 22 checks, a relay of its own with `--bench`,
   `--bench-expire 20` and fifteen scenes read only, as many as the test relay holds: a copy of `examples/bliss-xp` and
   fourteen empty ones; only with `--only`): two pretend Quests, each a browser context of its own and each with the room's
   limited menu as a real headset has it (smoke's fakes set `collabMenus` to `full`; the round takes it away), in one bench
-  room the relay made for their group (`tools/bench/SPEC.md` 37.7): `bench/plans/together.json` as shipped,
-  its stretches cut, run as `run <plan> --hs a,b`; every sync point done with both, the room made once, no code or
+  room the relay made for their group (`tools/bench/SPEC.md` 37.7), both pages emptied first (SPEC 48, a job's `hello` closed
+  after 3 s): `bench/plans/together.json` as shipped,
+  its stretches cut, run as `run <plan> --hs a,b`; the calibration by hand taking both spots on both (soft in the plan;
+  SPEC 48.10: red on v383's `home.js`, whose emptied Stories screen swallowed the first press); every sync point done with both, the room made once, no code or
   password in any record, at *joined* each listing, hearing and drawing the other (drawn within 2 s) with hand lines of one
   person drawn, the in-story, seek, play, pause and explore checks ok on both, Everyone into one story from the actor alone,
   `show <gid>`'s tables and frame rows, `jobs`' group column, both out of the room and the room gone; then a member
@@ -815,7 +817,7 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   (the performance run) restarts the quiet; a cancelled part ends the long run; a 503, a post with no answer and a reload
   never post a part twice; a changed plan ends the long run; `benchplan` none and after. After touching `bench.js`'s
   `autoPlan`, `longRun` or loop, or the relay's `next`.
-- `node tools/bench/test.mjs --only idle-empty` (an idle bench headset left in an empty space, 18 December 2026; 42
+- `node tools/bench/test.mjs --only idle-empty` (an idle bench headset left in an empty space, 18 December 2026; 43
   checks, about 3.5 minutes, the main relay; the whole test runs it too; `tools/bench/SPEC.md` 48): one pretend Quest in AR,
   the time without a job shortened to 6 s (`HOST.bench.test({ empty })`). After a job that opened `hello` and one that
   opened `bliss-xp`, the page empties once the time is up and not before: no story, still in its session, the home bare
@@ -823,7 +825,8 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   line and `status` row, nothing posted or stored, the closed story's clock still; `explore`, `measure` and `seek` alone fail
   with the words, an `open` measures; not during a job or between two parts, not with bench mode off, held, in a room
   (its code stubbed) or the time 0; a wearer's trigger brings the cards back, and they stay after the time, the page no
-  longer called emptied. Only what a job left open (the owner's choice of 18 December 2026): a job's own `open` is never
+  longer called emptied; a trigger at the shell's own thing (the shell's ray stubbed as the menu's) is pressed the first
+  time, the cards back after it (SPEC 48.10). Only what a job left open (the owner's choice of 18 December 2026): a job's own `open` is never
   kept as a wearer's; a story opened by hand (`HOST.go`) while idle, and a second from it, stay at twice the time, the
   session kept, the line saying *idle: a story opened by hand stays until the next job*, `status` with no why and the
   story *hello (by hand)*; once a job has run and ended it empties after the time. After touching `bench.js`'s

@@ -1619,6 +1619,15 @@ async function togetherRound() {
     const why = e => new Error(String(e && e.message || e).split('\n')[0] + ' (the page\'s errors: ' + (errors.slice(-5).join(' | ') || 'none') + ')');
     const A = await sessionPage(url, 'together-a', po).catch(e => { throw why(e); }), Bp = await sessionPage(url, 'together-b', po).catch(e => { throw why(e); });
     ok(A.hs !== Bp.hs, 'two pretend headsets, each its own id (' + A.hs + ', ' + Bp.hs + ')');
+    // ---- 0. both pages emptied first, as the real headsets begin a plan after an idle while (SPEC 48; q3x and q3u, 18 December
+    // 2026: on emptied pages the calibration by hand took no spot B, the first press brought the cards back and marked nothing):
+    // a job opens hello on each, the time without a job 3 s, then never again (0), so nothing else of this round empties
+    const emptied = p => p.evaluate(() => !!(HOST.bench.state().empty && HOST.home.mode === 'bare' && HOST.home.state().empty));
+    for (const P of [A, Bp]) await P.p.evaluate(() => HOST.bench.test({ empty: 3000 }));
+    const op = await Promise.all([A, Bp].map(P => benchAsync(['send', 'open', 'story=hello', '--hs', P.hs, '--need', 'xr', '--any-fp', '--json'], { relay: RB, timeout: 120 })));
+    const em = await untilOk(async () => (await emptied(A.p)) && (await emptied(Bp.p)), 30000, 250);
+    for (const P of [A, Bp]) await P.p.evaluate(() => HOST.bench.test({ empty: 0 }));
+    ok(op.every(r => r.code === 0) && !!em, 'both pages emptied before the plan: hello opened by a job, closed after 3 s without one, the Stories screen hidden (' + op.map(r => r.code).join() + ', ' + !!em + ')');
     // ---- 1. the plan as shipped, its stretches shortened
     const PL = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'together.json'), 'utf8'));
     const short = PL.steps.map(s => (s.cmd === 'measure' ? { ...s, sec: 2 } : s.cmd === 'wait' && s.sec > 1 ? { ...s, sec: 1 } : s.cmd === 'edit' && s.do === 'move' ? { ...s, sec: 2 } : s));
@@ -1633,6 +1642,11 @@ async function togetherRound() {
       + [jA, jB].map(J => (hardBad(J).length ? '; ' + J.hs + ': ' + hardBad(J).map(x => (x.i + 1) + ' ' + x.cmd + ' ' + ((x.out && x.out.do) || '') + ': ' + String(x.err || '').slice(0, 200)).join(' | ') : '')).join('') + ')');
     const soft = [jA, jB].flatMap(J => ((J && J.result && J.result.steps) || []).filter(x => !x.ok).map(x => J.group.role + ' ' + (x.i + 1) + ' ' + (x.label || x.cmd) + ': ' + String(x.err || '').slice(0, 140)));
     console.log('  (soft steps that failed here, two pretend Quests: ' + (soft.length ? soft.join(' | ') : 'none') + ')');
+    // (the calibration by hand is soft in the plan, the bench's spots behind it; here, on pages that emptied first, the hand's
+    // two presses must take both spots on both headsets, the first press no longer swallowed by the emptied Stories screen)
+    const byHand = J => ((J && J.result && J.result.steps) || []).find(x => x.cmd === 'room' && ((J.steps || [])[x.i] || {}).do === 'calibrate' && !((J.steps || [])[x.i] || {}).by) || null;
+    const hc = [jA, jB].map(byHand);
+    ok(hc.every(x => x && x.ok && x.out && x.out.src === 'marks' && x.out.aligned), 'on pages emptied before the plan, the calibration by hand takes both spots on both headsets (' + JSON.stringify(hc.map(x => x && { ok: x.ok, err: String(x.err || '').slice(0, 160), log: x.out && x.out.log })).slice(0, 900) + ')');
     ok(V && V.n === 2 && V.room && V.members.map(m => m.role).join() === 'act,see' && V.members[0].hs === A.hs && V.members[1].hs === Bp.hs && V.members.every(m => m.state === 'done'),
       'the group\'s view: two members, the first acts, the room made (' + JSON.stringify(V && { n: V.n, room: V.room, members: V.members.map(m => [m.hs, m.role, m.state]) }) + ')');
     const names = [...new Set(PL.steps.filter(s => s.cmd === 'group' && s.do === 'sync').map(s => s.name))], sy = (V && V.syncs) || [];
@@ -2693,6 +2707,22 @@ async function idleEmptyRound() {
   const back = await P.p.evaluate(async () => { const g = HOST.renderer.xr.getController(0), was = HOST.home.state(); g.dispatchEvent({ type: 'selectstart' }); g.dispatchEvent({ type: 'selectend' });
     await new Promise(r => setTimeout(r, 300)); const s = HOST.home.state(); return { was: [was.empty, was.shown], now: [s.empty, s.shown], key: HOST.curKey || '' }; });
   ok(back.was[0] === true && back.was[1] === false && back.now[0] === false && back.now[1] === true && !back.key, 'a wearer\'s trigger brings the Stories screen back, no story started (' + JSON.stringify(back) + ')');
+  // (SPEC 48.10: a trigger at the shell's own thing on the emptied page, a menu button or a calibration's mark, is pressed the
+  // first time, the cards back after it. The shell's ray answers here as the menu would; emptied again by hand, put back after)
+  const own = await P.p.evaluate(async () => {
+    const c = HOST.collab, ray = c.ray, press = c.press, got = [], g = HOST.renderer.xr.getController(0), wait = ms => new Promise(r => setTimeout(r, ms));
+    const real = (HOST.session && HOST.session.inputSources && HOST.session.inputSources[0]) || null;
+    let rays = 0; c.ray = (i, o, d) => { if (i === 0) rays++; return i === 0 ? { point: o.clone().addScaledVector(d, 0.8), dist: 0.8 } : null; }; c.press = i => { got.push(i); };
+    try {
+      g.dispatchEvent({ type: 'connected', data: real || { targetRayMode: 'tracked-pointer', handedness: 'left' } }); Object.defineProperty(g, 'visible', { configurable: true, get: () => true, set: () => {} });   // (a hand with a ray, as the bench's pretend hand: three.js's own frame would hide it)
+      HOST.home.empty(true); await wait(300);
+      const was = HOST.home.state(); g.dispatchEvent({ type: 'selectstart' }); await wait(200);
+      const mid = HOST.home.state(), vis = g.visible; g.dispatchEvent({ type: 'selectend' }); await wait(300);
+      const s = HOST.home.state(); return { was: [was.empty, was.shown], mid: mid.empty, now: [s.empty, s.shown], got, key: HOST.curKey || '', src: mid.src[0], vis, rays, frames: [was.frames, mid.frames] };
+    } finally { c.ray = ray; c.press = press; delete g.visible; g.visible = !!real; if (!real) g.dispatchEvent({ type: 'disconnected' }); }
+  });
+  ok(own.was[0] === true && own.was[1] === false && own.got.length === 1 && own.got[0] === 0 && own.now[0] === false && own.now[1] === true && !own.key,
+    'a trigger at the shell\'s own thing on the emptied page is pressed the first time, the Stories screen back after it (' + JSON.stringify(own) + ')');
   // (the owner's choice of 18 December 2026: only what a job left open is closed; a story a wearer opened stays until the next job)
   const KEPT = 'a story opened by hand stays until the next job';
   // (i) the cards the trigger brought back stay after the time is up, and the page no longer says it is emptied
