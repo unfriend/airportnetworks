@@ -2151,11 +2151,13 @@ try {
     const hc = [parseHeat('IsStatusOverride: false\nThermal Status: 0\n' + CACHED + TAIL + HAL + COOL), parseHeat('Thermal Status: 0\n' + HAL + COOL + CACHED + TAIL),
       parseHeat(('Thermal Status: 0\n' + CACHED + TAIL + HAL.replace('from HAL:', 'from HAL (2 sensors):') + COOL).replace(/\n/g, '\r\n'))];
     const hn = parseHeat('Thermal Status: 1\n' + CACHED + TAIL), he = parseHeat('Thermal Status: 1\n' + CACHED + TAIL + 'Current temperatures from HAL:\n' + COOL), hs = parseHeat('Thermal Status: 0\nCurrent temperatures from HAL:\n' + CACHED + 'HAL Ready: false\n');
-    ok(hc.every((x) => x.cpu === 55 && x.gpu === 53 && x.skin === 41.5 && x.battery === null && x.status === 0 && x.from === 'hal') &&
-      hn.cpu === 87 && hn.gpu === 86.9 && hn.skin === 44.1 && hn.status === 1 && hn.from === 'cached' && he.cpu === 87 && he.from === 'cached' && hs.cpu === 87 && hs.from === 'cached' &&
-      h.from === 'cached' && parseHeat('Thermal Status: 0\n' + HAL).from === 'hal' && parseHeat('Thermal Status: 0\n').from === null &&
-      /^CPU 55 C, GPU 53 C, skin 41\.5 C, thermal status 0/.test(heatText(hc[0])) && /^CPU 87 C, GPU 86\.9 C, skin 44\.1 C \(cached: the system listed no current readings\), thermal status 1/.test(heatText(hn)),
-      'heat: the current section from the HAL alone when it lists a reading (an old cached 87 C never wins), in either order, a longer heading, CRLF; else the cached one, said as cached', JSON.stringify([hc[0], hc[2], hn, he, hs]) + ' / ' + heatText(hn));
+    ok(hc.every((x) => x.cpu === 55 && x.gpu === 53 && x.skin === 41.5 && x.battery === null && x.status === 0 && x.from === 'hal') && parseHeat('Thermal Status: 0\n' + HAL).from === 'hal',
+      'heat: the current section from the HAL alone when it lists a reading (an old cached 87 C never wins), in either order, a longer heading, CRLF', JSON.stringify([hc[0], hc[1], hc[2]]));
+    ok(hn.cpu === 87 && hn.gpu === 86.9 && hn.skin === 44.1 && hn.status === 1 && hn.from === 'cached' && h.from === 'cached', 'heat: no current section, the cached readings, said as cached', JSON.stringify([hn, h]));
+    ok(he.cpu === 87 && he.from === 'cached' && hs.cpu === 87 && hs.from === 'cached' && parseHeat('Thermal Status: 0\n').from === null,
+      'heat: a current section with no reading (empty, or only cooling devices) gives the cached readings; a status alone, from nothing', JSON.stringify([he, hs]));
+    ok(/^CPU 55 C, GPU 53 C, skin 41\.5 C, thermal status 0/.test(heatText(hc[0])) && /^CPU 87 C, GPU 86\.9 C, skin 44\.1 C \(cached: the system listed no current readings\), thermal status 1/.test(heatText(hn)),
+      'heat: the printed line says cached only when that is all there was', heatText(hc[0]) + ' / ' + heatText(hn));
     const w1 = parseWifi('Wifi is enabled\nWifi is connected to "Lab 5G"\nWifiInfo: SSID: "Lab 5G", BSSID: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -61, Link speed: 866Mbps, Tx Link speed: 866Mbps, Frequency: 5500MHz, Net ID: 0\n');
     const w2 = parseWifi('Wi-Fi is enabled\nmWifiInfo SSID: "Guest", BSSID: 02:00:00:00:00:00, Supplicant state: COMPLETED, RSSI: -74, Link speed: 433Mbps, Frequency: 2437MHz, Net ID: 0\n');
     const w3 = parseWifi('Wifi is disabled\n'), w4 = parseWifi('Wifi is enabled\nWifi is not connected\n'), w5 = parseWifi('Unknown command: status');
