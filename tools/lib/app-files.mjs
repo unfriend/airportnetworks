@@ -1,7 +1,7 @@
 // The lists of the app's files, read from the one list a person edits, tools/app-files.mjs (17 December 2026, the
 // modularity and code review, plan row MR, row 1), and the text tools/release.mjs stamps from it into the files that
-// cannot import it: sw.js's SHELL, index.html's HOST.mods FILES and HOW (its MODS_FP is stamped in release.mjs, beside the other
-// fingerprints) and relay/server.mjs's APP_FILES, APP_DIRS with APP_DEEP and SHELL_FILES.
+// cannot import it: sw.js's SHELL, index.html's HOST.mods FILES and HOW (its MODS_FP is stamped in release.mjs, beside the
+// other fingerprints) and relay/api/files.mjs's APP_FILES, APP_DIRS with APP_DEEP and SHELL_FILES.
 //   import { ... } from './lib/app-files.mjs';
 //   storyRun(root)        { list, extra, files }: stories/list.js's STORY_LIST and STORY_EXTRA, and the story files they
 //                         name (stories/list.js first), as sw.js SHELL holds them
@@ -63,11 +63,11 @@ export const STAMPS = [
     text: root => `// ${ABOVE}\nconst SHELL = [${shellLines(root).map(l => l.map(f => q('./' + f)).join(', ')).join(',\n  ')}];` },
   { file: 'index.html', what: "HOST.mods's FILES and HOW", find: /^[ \t]*(?:\/\/ \(stamped from [^\n]*\n[ \t]*)?const FILES = \{[^}\n]*\};\n[ \t]*const HOW = [^\n]*;$/m,
     text: () => `  // ${ABOVE}\n  const FILES = { ${MODULES.map(m => `${m.key}: ${q(m.file)}`).join(', ')} };\n  const HOW = ${JSON.stringify(how())};` },
-  { file: 'relay/server.mjs', what: 'APP_FILES', find: /^const APP_FILES = new Set\(\[[^\]]*\]\);[^\n]*/m,
+  { file: 'relay/api/files.mjs', what: 'APP_FILES', find: /^const APP_FILES = new Set\(\[[^\]]*\]\);[^\n]*/m,
     text: () => `const APP_FILES = new Set([${relayFiles().map(q).join(', ')}]);   // ${STAMPED}` },
-  { file: 'relay/server.mjs', what: 'APP_DIRS and APP_DEEP', find: /^const APP_DIRS = new Set\(\[[^\]]*\]\), APP_DEEP = new Set\(\[[^\]]*\]\);[^\n]*/m,
+  { file: 'relay/api/files.mjs', what: 'APP_DIRS and APP_DEEP', find: /^const APP_DIRS = new Set\(\[[^\]]*\]\), APP_DEEP = new Set\(\[[^\]]*\]\);[^\n]*/m,
     text: () => `const APP_DIRS = new Set([${RELAY_DIRS.map(q).join(', ')}]), APP_DEEP = new Set([${RELAY_DEEP.map(q).join(', ')}]);   // ${STAMPED}` },
-  { file: 'relay/server.mjs', what: 'SHELL_FILES', find: /^const SHELL_FILES = \[[^\]]*\];[^\n]*/m,
+  { file: 'relay/api/files.mjs', what: 'SHELL_FILES', find: /^const SHELL_FILES = \[[^\]]*\];[^\n]*/m,
     text: () => `const SHELL_FILES = [${watchFiles().map(q).join(', ')}];   // ${STAMPED}` },
 ];
 // the file's text with every stamp of it written (a stamp whose text is not found is left: problems() names it)

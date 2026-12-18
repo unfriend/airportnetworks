@@ -146,13 +146,13 @@ try {
     ok(r2.code === 1 && /version\.json changed here: shell files are not overlaid/.test(r2.err) && (await api('/api/overlay')).j.on === false, 'another package\'s entry changed too: refused, nothing on (' + r2.all.slice(0, 300) + ')');
   });
   await step('overlay refused when a shell file changed here (occlusion.js, a module the shell loads on demand), and its list the relay\'s', async () => {
-    // (overlay.mjs's APP_TOP: relay/server.mjs's APP_FILES less what no story's page loads, as its comment says; takes.js was
+    // (overlay.mjs's APP_TOP: relay/api/files.mjs's APP_FILES less what no story's page loads, as its comment says; takes.js was
     // missing from it until 8 December 2026, so a changed takes.js was overlaid over without a word. takes.js is a developer
     // tool in extras/takes/ since the developer tools as folders, plan row MR, row 10, step 4: this tries occlusion.js)
     const set = (file, name) => { const m = new RegExp('const ' + name + ' = new Set\\(\\[([\\s\\S]*?)\\]\\)').exec(fs.readFileSync(path.join(REPO, file), 'utf8')); return new Set(m ? [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/'([^']+)'/g)].map(x => x[1]) : []); };
     // (since the app's one list of files, 17 December 2026, overlay.mjs's APP_TOP is new Set(appFiles()) from
     // tools/lib/app-files.mjs, which the text read of it found empty: the list itself is compared with the relay's text)
-    const top = new Set(appFiles()), files = set('relay/server.mjs', 'APP_FILES');
+    const top = new Set(appFiles()), files = set('relay/api/files.mjs', 'APP_FILES');
     if (!/const APP_TOP = new Set\(appFiles\(\)\)/.test(fs.readFileSync(path.join(REPO, 'tools/bench/cmd/overlay.mjs'), 'utf8'))) top.clear();   // (overlay.mjs no longer from the list: said below as everything missing)
     const NOT = new Set(['three.LICENSE.txt', 'PEERJS-LICENSE.txt', 'LICENSE', 'NOTICE.md', 'README.txt', 'logbook.html', 'logbook.js', 'logbook.css', 'architecture.html', 'headsets.html', 'headsets.js', 'headsets.css']);   // (architecture.html: a public page beside the app since v334, no story's page loads it; headsets.*: the headset overview's page, networks-v361, neither)
     const missing = [...files].filter(f => !top.has(f) && !NOT.has(f)), extra = [...top].filter(f => !files.has(f));

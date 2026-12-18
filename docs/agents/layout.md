@@ -317,9 +317,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   33.8). The endpoints by family (the modularity review, plan row MR, row 14; `relay/README.md`, "The relay's files"):
   `http.mjs` (the answers they share: `json`, `answerEarly`, `smallBody`, `binBody`, `sendBytes`, the CORS answer) and
   `api/` - `rooms.mjs` (health, ping, near, the rooms' list, a new room, one room, its reload order), `logs.mjs` (the
-  headsets' logs, `POST /api/log`), `notes.mjs` (the notebook and the run logs), `nets.mjs` (shared networks) and
-  `bench.mjs` (the bench's endpoints and the overlay's), each one factory `make<Family>Api(ctx)` that `server.mjs` calls
-  once; never served, not part of the app. The helpers beside them (`bench.mjs`, `notes.mjs`, `nets.mjs`, `scenes.mjs`)
+  headsets' logs, `POST /api/log`), `notes.mjs` (the notebook and the run logs), `nets.mjs` (shared networks),
+  `bench.mjs` (the bench's endpoints and the overlay's), `scenes.mjs` (the studio's scenes and their files), `video.mjs`
+  (converting a video) and `files.mjs` (the app's files, the upload page, the lists `tools/release.mjs` stamps), each one
+  factory `make<Family>Api(ctx)` that `server.mjs` calls once, and `watch.mjs` (`--watch`) beside them; never served,
+  not part of the app. The helpers beside them (`bench.mjs`, `notes.mjs`, `nets.mjs`, `scenes.mjs`)
   stay pure: laptop tools import them.
 - `tools/trackers/` - the Vive trackers (v126; "Vive trackers" below): `SPEC.md` (the plan and the contracts between the
   lanes), `bridge.py` (SteamVR's poses to the relay on the same PC: Python 3 and pyopenvr, named in its PEP 723 block, so

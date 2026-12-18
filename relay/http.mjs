@@ -9,6 +9,8 @@ export function reply(res, status, body, type, extra = {}) {
 export const json = (res, status, obj, extra) => reply(res, status, JSON.stringify(obj), 'application/json', extra);
 export const plain = (res, status, text, extra) => reply(res, status, text + '\n', 'text/plain; charset=utf-8', extra);
 export const noStore = { 'Cache-Control': 'no-store' };
+// one Server-Sent Event to a page's stream (--watch's /api/watch, the scenes' /api/scenes/watch); a stream already gone is let be
+export const sse = (res, event, data) => { try { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch { /* gone */ } };
 
 // the API and the introduction server, for pages on another origin (GitHub Pages): cors(req, res) true when answered. rule:
 // --origin or --public (those origins alone); allowed(origin, req) the server's originAllowed; tally its count of refusals

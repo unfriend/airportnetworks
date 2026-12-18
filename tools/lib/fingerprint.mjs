@@ -2,8 +2,8 @@
 // 2026, the modularity and code review, plan row MR, row 1). It decides which file a device fetches: the packages' and
 // extras' indexes (tools/packages/scan.mjs), version.json and the shell's stamps (tools/release.mjs), a story's main.js as
 // the page loads it. Three copies must stay text, since they run where no tool is: the page's HOST.fingerprint
-// (tools/shell/index/09-story-loading.js), the service worker's (sw.js) and the relay's (relay/server.mjs: its image holds
-// no tools/, .dockerignore). copies(root) evaluates each of them on a few sample texts against this one, and
+// (tools/shell/index/09-story-loading.js), the service worker's (sw.js) and the relay's (relay/api/files.mjs: its image
+// holds no tools/, .dockerignore). copies(root) evaluates each of them on a few sample texts against this one, and
 // node tools/release.mjs --check fails on a copy that differs or cannot be found.
 //   import { fingerprint, copies } from './lib/fingerprint.mjs';
 // Node built-ins only.
@@ -23,7 +23,7 @@ export function fingerprint(s) {
 export const COPIES = [
   { file: 'index.html', find: /^HOST\.fingerprint = (function \(s\) \{\n[\s\S]*?\n\});$/m },
   { file: 'sw.js', find: /^(function fingerprint\(s\) \{\n[\s\S]*?\n\})$/m },
-  { file: 'relay/server.mjs', find: /^(function fingerprint\(s\) \{\n[\s\S]*?\n\})$/m },
+  { file: 'relay/api/files.mjs', find: /^(function fingerprint\(s\) \{\n[\s\S]*?\n\})$/m },
 ];
 
 // the sample texts: empty, ASCII, non-ASCII (accents, CJK, an emoji's surrogate pair, a BOM) and 1 MB of mixed text

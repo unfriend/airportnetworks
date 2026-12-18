@@ -315,7 +315,7 @@ tool of ours writes carries it to a log or a referrer (*Never logged*).
 ## The developer logbook
 
 The relay serves the developer logbook's page: `logbook.html`, `logbook.js` and `logbook.css`, named in `APP_FILES` in
-`server.mjs` (not in `sw.js`: they are not part of the app). The page's content is the relay's scene folder `logbook`
+`api/files.mjs` (not in `sw.js`: they are not part of the app). The page's content is the relay's scene folder `logbook`
 (`originals/data.json` and `img/`), read behind the relay's password; it is never in the repository. The page is sent with
 a narrower content policy than the app's (`LOGBOOK_HEAD`: connections only to this relay and its R2 bucket's signed links,
 never inside another page's frame). Pictures are kept only as `img/<name>`. The studio leaves the name `logbook` out of its
@@ -331,19 +331,22 @@ policy that allows no script at all (`ARCH_HEAD`: its own inline style, its font
 ## The relay's files
 
 `server.mjs` is the one that runs: the options, the rooms (members, writes, takeover, the crowd, sound, Talk, the
-trackers' route), the sockets, the app's files and the wiring. The endpoints are cut into families, one file each in
-`relay/api/`: `rooms.mjs` (health, ping, near, the rooms' list, a new room, one room and its reload order), `logs.mjs`
-(the headsets' logs, `POST /api/log`), `notes.mjs` (the notebook and the run logs), `nets.mjs` (shared networks) and
-`bench.mjs` (the headset bench and its overlay). Each exports one factory, `make<Family>Api(ctx)`, which `server.mjs`
-calls once with what the family reads (its options, the scrubbing `log`, the rooms, the limits per address) and which
-returns `{ prefix, handle, ... }`: `api()` answers CORS and the password, then hands a path to the family whose prefix
-holds it (`GET /api/health` alone before the password, the rooms family's `open`). Each family keeps its own guards,
-so its 404, 405 and 413 answers are as they were. A new endpoint goes into its family's file. A family file never
-builds a path from its own `import.meta.url` and never calls `console.log`: every line goes through `ctx.log`, so no
-line can carry the password. `relay/http.mjs` holds the answers they share (`json`, `plain`, `answerEarly`,
-`smallBody`, `binBody`, `sendBytes`, the CORS answer). The pure helpers stay beside `server.mjs` (`bench.mjs`,
-`notes.mjs`, `nets.mjs`, `scenes.mjs`, ...), since laptop tools import them. The scenes, the uploads, video, the
-watch and the app's files are still in `server.mjs` (the next steps of the modularity review, plan row MR, row 14).
+trackers' route), the sockets and the wiring. The endpoints are cut into families, one file each in `relay/api/`:
+`rooms.mjs` (health, ping, near, the rooms' list, a new room, one room and its reload order), `logs.mjs` (the
+headsets' logs, `POST /api/log`), `notes.mjs` (the notebook and the run logs), `nets.mjs` (shared networks),
+`bench.mjs` (the headset bench and its overlay), `scenes.mjs` (the studio's scenes, uploads, prefabs and their files
+at `/scenes/`; it makes `video.mjs`, converting a video) and `files.mjs` (the app's files, the upload page, and the
+lists `tools/release.mjs` stamps from `tools/app-files.mjs` with the fingerprint's copy). `--watch` is
+`relay/watch.mjs`. Each exports one factory, `make<Family>Api(ctx)` (`makeWatch`), which `server.mjs` calls once,
+where its section was, with what the family reads (its options, the scrubbing `log`, the rooms, the limits per
+address) and which returns `{ prefix, handle, ... }`: `api()` answers CORS and the password, then hands a path to the
+family whose prefix holds it (`GET /api/health` alone before the password, the rooms family's `open`). Each family
+keeps its own guards, so its 404, 405 and 413 answers are as they were. A new endpoint goes into its family's file. A
+family file never builds a path from its own `import.meta.url` and never calls `console.log` while it answers a
+request: every line goes through `ctx.log`, so no line can carry the password (the start's lines about the R2 bucket
+and the watch's folders are said as the relay starts). `relay/http.mjs` holds the answers they share (`json`,
+`plain`, `answerEarly`, `smallBody`, `binBody`, `sendBytes`, `sse`, the CORS answer). The pure helpers stay beside
+`server.mjs` (`bench.mjs`, `notes.mjs`, `nets.mjs`, `scenes.mjs`, ...), since laptop tools import them.
 
 ## Where the rest is
 

@@ -50,7 +50,7 @@ const tw = (s, px, mono = false) => (mono ? String(s).length * 0.61 : [...String
   : /[A-Z]/.test(c) ? 0.66 : /[a-z]/.test(c) ? 0.55 : c === ' ' ? 0.4 : 0.42), 0)) * px;
 
 // ---- what the repository says
-const sw = read('sw.js'), index = read('index.html'), server = read('relay/server.mjs');
+const sw = read('sw.js'), index = read('index.html');
 const REL = (() => {
   const v = /const VERSION = 'networks-v(\d+)'/.exec(sw);
   if (!v) fail('sw.js has no VERSION = \'networks-vN\'');

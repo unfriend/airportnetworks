@@ -1531,7 +1531,7 @@ runs no `--watch`, and its stream goes to every page; the page re-reads the inde
 changed (22.3), and a job's `open` reads it anyway (18).
 
 **22.2 The relay** (`relay/overlay.mjs`, `makeOverlay({ root, log, fingerprint })` returning `{ api, lookup, ping,
-sweep }`; `server.mjs` gives it the route after `authOk`, one lookup in `serve()` before `path.join(REAL, ...)`, the ping
+sweep }`; `server.mjs` gives it the route after `authOk`, one lookup in `serve()` (`relay/api/files.mjs`) before `path.join(REAL, ...)`, the ping
 fields and a call in the 5 s `benchSweep`).
 
 - **Start.** `--bench-overlay` without `--bench`: *--bench-overlay is a part of the headset bench: give --bench with it*;
@@ -1564,7 +1564,7 @@ fields and a call in the 5 s `benchSweep`).
 - **`GET /api/overlay`**: `{ on, gen, keys: { <key>: { fp, base, at, until, files, bytes, sent: [paths], main } }, blobs,
   bytes }` (`main`: the entry's `main.js` fingerprint, for `status`; never the token).
 - **Serving** (`lookup(segs, url, req)`, called with `serve()`'s segments after `appFile` passed; it returns `{ buf,
-  type, fp }`, a 404, or `null`, and `server.mjs` sends a buffer through the same HEAD, ETag and one-range code as a
+  type, fp }`, a 404, or `null`, and `relay/api/files.mjs` sends a buffer through the same HEAD, ETag and one-range code as a
   file, refactored to take a buffer, so a narration MP3 in an overlay answers `Range` as now). Nothing is overlaid
   unless the `Cookie` header's `benchOv` equals the current token (`crypto.timingSafeEqual` on equal lengths); then:
   `packages/index.json` with at least one key overlaid: the checkout's index with those entries replaced,
@@ -4348,7 +4348,7 @@ the read-only page, HO2 the new readings, HO3 the actions) in one step, networks
 **41.1 The page.** `headsets.html`, `headsets.js`, `headsets.css` at the relay's root (the relay's `APP_FILES`, not
 `sw.js`'s `SHELL`: it is no part of the app and never cached by it). Every relay serves it, as it serves the logbook's page;
 only one with a bench has anything to show (a relay without one answers its reads 404 and the page says so), and a copy on
-another host (GitHub Pages copies the folder) has only its meta policy. Its head line (`HEADSETS_HEAD` in `relay/server.mjs`):
+another host (GitHub Pages copies the folder) has only its meta policy. Its head line (`HEADSETS_HEAD` in `relay/api/files.mjs`):
 `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self';
 base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
 `X-Robots-Tag: noindex, nofollow`. The password (the owner's answers): asked on the page, kept in `sessionStorage`

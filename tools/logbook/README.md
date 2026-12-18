@@ -20,7 +20,7 @@ The owner asked for it on 7 December 2026:
 
 - **The content**: one folder in the relay's scene store, named `logbook` (on the test relay the store is Cloudflare R2,
   `--scenes r2`; `relay/r2.mjs`). Every file there is behind the relay's password, as every scene file is (`sceneFile`
-  and `/api/scenes` in `relay/server.mjs`).
+  and `/api/scenes` in `relay/api/scenes.mjs`).
 - **The page**: `logbook.html`, `logbook.js` and `logbook.css` at the repository's root, served by the relay (`APP_FILES`
   in `relay/server.mjs`); not in `sw.js` (not part of the app, nothing kept offline). Open
   `https://<the relay>/logbook.html`, or the page from any other host with `?relay=<the relay's address>`. The relay
