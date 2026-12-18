@@ -83,7 +83,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // (stillMs, stillMax: a placement waits for the head to lie still that long, moving less than stillCm and stillDeg; it
   // gives up after stillMax and places anyway, v234)
   // (long, SPEC 34: the quiet the long run waits for after a release, 15 minutes)
-  const T = { ask: 20, deaf: 90000, idle: 20000, long: 900000, expect: 120000, expectEvery: 5000, hello: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
+  // (served: the minute between two looks at what the site serves, version.json and extras/index.json)
+  const T = { ask: 20, deaf: 90000, idle: 20000, long: 900000, expect: 120000, expectEvery: 5000, hello: 60000, served: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
   const bump = () => { B.sig++; paint(); };
   // this device's id: eight letters and digits, made once
   B.hs = (() => { let h = get('benchId'); if (!/^[a-z0-9]{8}$/.test(h || '')) { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', r = new Uint8Array(8); crypto.getRandomValues(r); h = [...r].map(b => a[b % 36]).join(''); put('benchId', h); } return h; })();
@@ -452,7 +453,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // --watch HOST.live asks nothing, and a page that reloaded into an old copy, as the owner's ran networks-v234 while the
   // site served v236, never heard of it again)
   async function servedNew(force) {
-    if (!force && B.servedAt && now() - B.servedAt < 60000) return B.served;
+    if (!force && B.servedAt && now() - B.servedAt < T.served) return B.served;
     B.servedAt = now();
     try {
       const v = await siteJson('version.json?t=' + Date.now(), 10000);
@@ -460,15 +461,74 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     } catch (e) { /* offline: asked again a minute on */ }
     return B.served;
   }
+  // (plan row MR, row 10, a fault of its last step found on q3x at v381, SPEC 46.3) the extras' index the site serves, read
+  // past every cache as version.json is, once a minute (T.served): a change inside an extra's folder alone (the bench's own
+  // among them) is no release, and on the test site nothing else tells this page (the relay's --watch tells it only while
+  // the relay runs on: every push to dev restarts it with the new files in place). Compared key by key with the extras this
+  // page runs (X0: the slot's list as it was when this bench was loaded, the refused ones included), each side as
+  // { key: fp } of the entries the slot keeps (its entry() rule mirrored: a valid key, fingerprint, title, entry file and its
+  // fingerprint, a developer tool's global and needs; the first of a key or a tool's global wins). Refusal is left out on
+  // both sides (an extra for a newer shell is listed refused here with the same fingerprint), so a refused extra, or one the
+  // shell's own member refuses, never counts as a change; a list the page dropped later (a 404) is not this page's view.
+  // B.xNew: the served view's fingerprint when it differs from X0, else ''; nothing is concluded from an index that did not
+  // come, is not JSON or lists no extras (offline, a proxy's page, a half deploy): the last answer stands
+  const XKEY = /^[a-z][a-z0-9-]{1,30}$/, XHEX = /^[0-9a-f]{16}$/, XJS = /^[a-z0-9][a-z0-9_-]*\.js$/, XGLOBAL = /^[A-Za-z_$][\w$]{0,40}$/;
+  function xView(list) {
+    if (!Array.isArray(list)) return null;
+    const o = {}, globals = new Set();
+    for (const m of list) {
+      if (!m || typeof m !== 'object' || !XKEY.test(m.key) || m.key === 'flight' || !XHEX.test(m.fp) || !Number.isInteger(m.api) || typeof m.title !== 'string' || !m.title.trim() || !XJS.test(m.entry || '')) continue;
+      const f = m.files && typeof m.files === 'object' && !Array.isArray(m.files) ? m.files : {};
+      if (!XHEX.test(f[m.entry] || '') || (m.sounds !== undefined && !(XJS.test(m.sounds || '') && XHEX.test(f[m.sounds] || '')))) continue;
+      if (m.dev === true && (!XGLOBAL.test(m.global || '') || !Number.isInteger(m.needs) || (m.link !== undefined && !['shell', 'notes'].includes(m.link)))) continue;
+      if (o[m.key] !== undefined || (m.dev === true && globals.has(m.global))) continue;
+      if (m.dev === true) globals.add(m.global);
+      o[m.key] = m.fp;
+    }
+    return o;
+  }
+  const xSig = v => G(() => HOST.fingerprint(Object.keys(v).sort().map(k => k + ' ' + v[k]).join('\n')), '');
+  // (the slot's own entries as it kept them: valid by the same rule, so X0 needs no check of its own)
+  const X0 = G(() => { const o = {}; for (const m of HOST.extras.list()) if (m && XKEY.test(m.key) && XHEX.test(m.fp)) o[m.key] = m.fp; return o; }, null);
+  async function servedX(force) {
+    if (!X0 || location.protocol === 'file:') return '';
+    if (!force && B.xAt && now() - B.xAt < T.served) return B.xNew || '';
+    B.xAt = now();
+    try {
+      const j = await siteJson(G(() => HOST.appRoot(), '') + 'extras/index.json?t=' + Date.now(), 10000), S = j && typeof j === 'object' ? xView(j.extras) : null;
+      if (S) {
+        const s = xSig(S);
+        B.xNew = s && s !== xSig(X0) ? s : '';
+        B.xSay = !B.xNew ? '' : 'the site serves ' + (S.bench && S.bench !== X0.bench ? 'bench ' + S.bench.slice(0, 8) : 'other extras than this page runs') + ': ' + (xDone(B.xNew) ? 'reloaded once for them, not again' : 'not reloaded yet');
+      }
+    } catch (e) { /* offline, or no answer in 10 s: asked again a minute on */ }
+    return B.xNew || '';
+  }
+  // (a reload loop impossible: the served views this page reloaded for, kept in localStorage across the reload, the last 50;
+  // the page never reloads again for one of them, whatever it runs afterwards: a stale copy, an extra this shell cannot take
+  // or a comparison that never comes out equal costs one reload at most. Where storage keeps nothing, no reload at all)
+  const xFor = () => { const a = getJ('benchXFor'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; };
+  const xDone = s => xFor().includes(s);
+  function xMark(s) {
+    put('benchXFor', JSON.stringify(xFor().filter(x => x !== s).concat(s).slice(-50)));
+    return xDone(s);
+  }
   const reloadOk = () => Date.now() - (+G(() => sessionStorage.getItem('liveReloadAt'), 0) || 0) >= 600000;
+  // (never while a job runs or its result is still being posted, B.ending: the result first, then the reload)
   async function takeShell(gone) {
-    if (B.job || HOST.busy || B.room || markGet() || location.protocol === 'file:') return false;   // (R1: nor with a bench room or its marker live)
+    if (B.job || B.ending || HOST.busy || B.room || markGet() || location.protocol === 'file:') return false;   // (R1: nor with a bench room or its marker live)
     const L = G(() => HOST.live.state(), null), q = L && L.ask;
-    if (!(q && /^(shell|format|needs)$/.test(q.kind)) && !(await servedNew())) return false;
+    const sh = !!(q && /^(shell|format|needs)$/.test(q.kind)) || !!(await servedNew());
+    const xs = await servedX(), x = !!xs && !xDone(xs);
+    if (!sh && !x) return false;
     // (at most once in ten minutes, as HOST.live's own: a host that still serves the old files must not reload it in a loop)
     if (!reloadOk() || gone()) return false;
     await hello();
     if (gone()) return true;   // (a newer loop took over meanwhile: it decides)
+    if (B.job || B.ending) return false;
+    // (the served extras' view marked before the reload, for a new shell's reload too; a mark storage did not keep: no
+    // reload for the extras alone)
+    if (xs && !xMark(xs) && !sh) return false;
     G(() => HOST.live.reload('bench'));
     return true;
   }
@@ -711,6 +771,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
     }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, long: B.long ? Object.assign({}, B.long) : null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname,
       overlay: ovOut(), wake: WK.state, deaf: B.deaf, deafAt: B.deafAt, loopErr: B.loopErr,
+      // (SPEC 46.3: the site serves other extras than this page runs, as last read; bench.mjs status says it in the bench column)
+      extrasStale: B.xNew ? B.xSay || '' : '',
       // (HO, SPEC 5.5: when bench mode ends by itself, ms on this device's clock, and endsIn, the ms until then as this hello is
       // made, so a reader with another clock needs only the hello's age (not left: that is the room left, R1); the depth
       // sensing as real-world occlusion has it)
@@ -884,9 +946,17 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       // for this job's loss, as after a switch off and on while the post is slow)
       B.ending = J.id;
       B.job = null;
+      // (plan row MR, row 10, seen on q3x at v381: the reload for a new shell came between B.job's end and the result's post,
+      // and the relay took the finished job for lost. hold() answers B.ending too, so HOST.live waits for the post; one with no
+      // answer, or a proxy's 5xx while the relay restarts, is tried again (after 2, 5 and 10 s), the reload waiting meanwhile)
       try {
         phaseSet(B.on ? phaseNow() : 'off');
-        await send(J.id, 'result', redOut(out)).catch(() => {});
+        const body = redOut(out);
+        for (let k = 0; k < 4; k++) {
+          if (k) await sleep([0, 2000, 5000, 10000][k]);
+          const a = await send(J.id, 'result', body).catch(() => null);
+          if (a && a.status && a.status < 500 && a.status !== 429) break;
+        }
       } finally { if (B.ending === J.id) B.ending = ''; }
     }
     if (J.reload && B.on) setTimeout(() => G(() => HOST.live.reload('bench')), 300);
@@ -922,7 +992,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         // (v246: a step its job left (ended, timed out: J.over, or its token gone) goes no further: it never opens a story)
         const tok = J.tok, on = () => { if (J.stop) throw new Stop(J.stop); if (J.over || J.tok !== tok || B.job !== J) throw new Stop('the step ended'); };
         ovRenew();
-        const sv = await servedNew(true);
+        const sv = await servedNew(true), xs = await servedX(true);
         on();
         const sf = s.scene || s.story === 'studio' ? null : await siteFresh(s.story, J, on);
         // (v246: the studio, a page that is not a package: the build the site serves (version.json), waited for when the job
@@ -936,6 +1006,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         if (fp) o.fp = fp.slice(0, 8);
         if (fp && B.ov && B.ov.keys[s.story] && B.ov.keys[s.story].fp === fp) o.ov = true;   // (the overlay's files, SPEC 22.3)
         if (sv) o.stale = 'stale shell: runs networks-v' + G(() => HOST.shell.n, '?') + ', the site serves ' + sv;
+        if (xs && B.xSay) o.extras = B.xSay;   // (SPEC 46.3: the job runs; the idle page reloads after it)
         await viewPlace(J, true);
         return o;
       }
@@ -2959,7 +3030,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     bars,
     // the shell's holds while a job runs (index.html): no slideshow stop, no Repeat, no live swap or reload; sound quiet
     // unless the job says sound
-    hold: () => !!B.job, hush: () => !!(B.job && !B.job.sound),
+    hold: () => !!(B.job || B.ending), hush: () => !!(B.job && !B.job.sound),
     // (R1, SPEC 32.3) the one bench room a job made, let past the bars while bench mode is on (shared.js's benchBars asks);
     // roomHold: a bench room or its marker live (index.html holds a new shell's reload meanwhile)
     allows: code => allows(String(code || '').toUpperCase()), roomHold: () => !!B.room || !!markGet() || B.reloading > now(),

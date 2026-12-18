@@ -49,7 +49,7 @@ function statusMd(s) {
   // (L3, SPEC 36.4: the name its own helper goes by, which --hs also takes; '-' none)
   // (SPEC 44.1, v364: three, the three.js the page runs and its repairs, and what it asks for from its next load when that differs)
   // (the developer tools as folders, plan row MR, row 10, step 6: bench, last, the bench the page runs, benchCell)
-  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), threeCell(R.three), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + adbWords(h.adb) : '-', benchCell(R.mods)]; });
+  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), threeCell(R.three), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + adbWords(h.adb) : '-', benchCell(R.mods, R)]; });
   L.push(rows.length ? table(['headset', 'name', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'three', 'battery', 'wake', 'job', 'adb helper', 'bench'], rows) : 'No headset seen in the last ten minutes.');
   // (SPEC 34: each headset's long run after a release, as its last report said it)
   const lr = s.headsets.map(h => [h.hs, h.report && h.report.long]).filter(([, g]) => g && typeof g === 'object' && g.n !== undefined).map(([hs, g]) => `${hs}: ${clean(String(g.plan || ''))} after shell ${clean(String(g.n || '?'))}, ` +
@@ -81,10 +81,11 @@ function threeCell(t) {
 // from its report's mods (HOST.mods.loaded(): a developer tool the extras' slot gave as <global>@<its folder's fingerprint>):
 // the first 8 characters of extras/bench/'s fp in extras/index.json, so a change inside extras/bench/ alone (no release) is
 // seen to have reached the headset; 'shell' for a page from before the move (bench.js a shell module), '-' none said
-function benchCell(mods) {
+// (SPEC 46.3: and, while the site serves other extras than the page runs, the page's own words for it, extrasStale)
+function benchCell(mods, R) {
   if (!Array.isArray(mods)) return '-';
-  const m = mods.map(x => /^bench@([0-9a-f]{16})$/.exec(String(x))).find(Boolean);
-  return m ? m[1].slice(0, 8) : mods.includes('bench') ? 'shell' : '-';
+  const m = mods.map(x => /^bench@([0-9a-f]{16})$/.exec(String(x))).find(Boolean), x = R && typeof R.extrasStale === 'string' && R.extrasStale ? ' (' + R.extrasStale.slice(0, 120) + ')' : '';
+  return (m ? m[1].slice(0, 8) : mods.includes('bench') ? 'shell' : '-') + x;
 }
 // (HO fix round, SPEC 41.5: a helper's held counts only while it was heard within 30 s, the overview's limit (headsets.js
 // SEEN_OK), so status, --hs and the overview say held of the same helpers; a helper gone quiet holds nothing any more)
@@ -164,7 +165,7 @@ function figures(s) {
     case 'report': return `${o.release || ''} ${o.xr ? o.xr.toUpperCase() : 'page'} ${o.hz ? o.hz + ' Hz' : ''} ${o.story || ''} ${o.mode || ''} battery ${cell(o.battery)}`.replace(/\s+/g, ' ').trim() + (o.inputs ? '; inputs: ' + clean(String(o.inputs.line || '')) : '');
     // (the adb helper's open, v239: its address and how; before, its step read as a page's open with no story: ": load - ms")
     case 'open': if (o.url) return `the adb helper ${o.how === 'reloaded' ? 'reloaded the open page at' : 'opened'} ${o.url}`;
-      return `${o.key || ''}${o.scene ? ' ' + o.scene : ''}${o.fp ? ' ' + o.fp : ''}: load ${cell(o.load)} ms, build ${cell(o.build)} ms${o.was ? ' (already open)' : ''}${o.stale ? '; ' + o.stale : ''}${o.index ? '; ' + o.index : ''}`;
+      return `${o.key || ''}${o.scene ? ' ' + o.scene : ''}${o.fp ? ' ' + o.fp : ''}: load ${cell(o.load)} ms, build ${cell(o.build)} ms${o.was ? ' (already open)' : ''}${o.stale ? '; ' + o.stale : ''}${o.extras ? '; ' + o.extras : ''}${o.index ? '; ' + o.index : ''}`;
     case 'seek': return `${o.mode} chapter ${cell(o.chapter)} t ${cell(o.t)}${o.playing ? ' playing' : ''}`;
     case 'play': case 'pause': return `t ${cell(o.t)}${o.playing ? ' playing' : ' paused'}`;
     case 'explore': return `tab ${cell(o.tab)} of ${(o.tabs || []).join(', ') || 'none'}`;

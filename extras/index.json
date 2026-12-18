@@ -12,10 +12,10 @@
       "global": "bench",
       "version": "1",
       "authors": "The app's own (from v232)",
-      "fp": "64c74221e1889854",
-      "bytes": 237348,
+      "fp": "52cf4991d3020fd8",
+      "bytes": 243124,
       "files": {
-        "bench.js": "6ad91c05d3c28d2d",
+        "bench.js": "df70f93ac0aa25f7",
         "extra.json": "f9856517ea60c4f0"
       }
     },
