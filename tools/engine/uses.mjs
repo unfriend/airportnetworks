@@ -4,7 +4,7 @@
 // drawlab's ppicell files, endo's shim of the muscle story's groups); tools/engine/story.mjs records each (its uses), and
 // `node packages/<key>/src/build.mjs --uses` prints the record and stops, writing nothing. This tool runs that for every
 // build that ends with story.mjs's build() (as tools/engine/all.mjs finds them) and puts the table together; all.mjs, the
-// relay's --build (relay/server.mjs) and tools/packages/publish.mjs find from it the builds a change to a file reaches, so
+// relay's --build (relay/watch.mjs) and tools/packages/publish.mjs find from it the builds a change to a file reaches, so
 // no list of who pastes what is kept by hand.
 // usage (from the repository root): node tools/engine/uses.mjs            -> the table: each story and what it takes, then
 //                                                                            each file taken and who takes it

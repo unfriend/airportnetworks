@@ -1564,7 +1564,7 @@ fields and a call in the 5 s `benchSweep`).
 - **`GET /api/overlay`**: `{ on, gen, keys: { <key>: { fp, base, at, until, files, bytes, sent: [paths], main } }, blobs,
   bytes }` (`main`: the entry's `main.js` fingerprint, for `status`; never the token).
 - **Serving** (`lookup(segs, url, req)`, called with `serve()`'s segments after `appFile` passed; it returns `{ buf,
-  type, fp }`, a 404, or `null`, and `server.mjs` sends a buffer through the same HEAD, ETag and one-range code as a
+  type, fp }`, a 404, or `null`, and `relay/api/files.mjs` sends a buffer through the same HEAD, ETag and one-range code as a
   file, refactored to take a buffer, so a narration MP3 in an overlay answers `Range` as now). Nothing is overlaid
   unless the `Cookie` header's `benchOv` equals the current token (`crypto.timingSafeEqual` on equal lengths); then:
   `packages/index.json` with at least one key overlaid: the checkout's index with those entries replaced,

@@ -101,7 +101,7 @@ The entries' files are downloaded from <https://files.rcsb.org/download/> the fi
 
 5. **Serve the files.** A package's `models/` folder works as it is: `node tools/packages/scan.mjs` fingerprints the
    files, `pkgUrl` gives each its address, and the service worker keeps them with the package. A built story
-   (`stories/<key>.js`) that loads models needs their folder in `sw.js` `SHELL` (each file) and in `relay/server.mjs`
+   (`stories/<key>.js`) that loads models needs their folder in `sw.js` `SHELL` (each file) and in `relay/api/files.mjs`
    `APP_DIRS`, or the relay serving the app answers 404 for them; and its addresses are fingerprinted by hand (`?v=`
    the file's `fp` from `index.json`).
 
