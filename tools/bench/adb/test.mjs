@@ -7,7 +7,7 @@
 // Rounds: parse, find, open, watch, relayid, zoom, wireless, phone, traces, record, sleep (SPEC 45), systrace (SPEC 38; its raw text to the relay,
 // SPEC 40.1), care (L5, SPEC 39; the preflight step, SPEC 40.3), fleet (L3 and L5's preflight; its table to the relay, SPEC 40.2),
 // EV's (SPEC 42: fleetopen ... relaypw; pwfile, the passwords file, SPEC 42.13; kit, the event kit and the console's Start a room,
-// End of day and --open-browser, SPEC 42.15), password.
+// End of day and --open-browser, SPEC 42.15), watchpw (fleet watch's relay password, SPEC 42.16), password.
 // Every real-device behaviour stays untested here.
 import http from 'node:http';
 import net from 'node:net';
@@ -33,12 +33,12 @@ const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
 // (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
 // relayid, zoom, wireless, phone, traces, record, sleep, systrace, care, fleet, fleetopen, hold, ready, setup, mirror, console, console2,
-// rooms, cfglock, arfind, tty, password, relaypw, pwfile, kit)
+// rooms, cfglock, arfind, tty, password, relaypw, pwfile, kit, watchpw)
 const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 // (EV kit review, finding 7) a round named without --only, or a name no round has, is refused rather than every round started
 const ROUNDS = ['parse', 'find', 'open', 'watch', 'relayid', 'zoom', 'wireless', 'phone', 'traces', 'record', 'sleep', 'systrace', 'care', 'fleet', 'fleetopen', 'hold', 'ready', 'setup', 'mirror',
-  'console', 'console2', 'rooms', 'cfglock', 'arfind', 'tty', 'password', 'relaypw', 'pwfile', 'kit'];
+  'console', 'console2', 'rooms', 'cfglock', 'arfind', 'tty', 'password', 'relaypw', 'pwfile', 'kit', 'watchpw'];
 {
   const a = process.argv.slice(2), stray = a.filter((x, i) => !['--tmp', '--only'].includes(x) && !['--tmp', '--only'].includes(a[i - 1]));
   const unknown = ONLY ? ONLY.filter((k) => !ROUNDS.includes(k)) : [];
@@ -187,6 +187,7 @@ const relay = http.createServer(async (req, res) => {
   }
   reqs.push(req.method + ' ' + req.url + ' ' + JSON.stringify(Object.keys(req.headers)));
   if (req.headers.authorization !== 'Bearer ' + TOKEN) return send(401, { error: 'password' });
+  if (u.pathname === '/api/ping' && req.method === 'GET') return send(200, { now: Date.now(), proto: 1 });   // (SPEC 42.16: fleet watch's check)
   const raw = await body(req);
   const json = () => { try { return JSON.parse(raw.toString() || '{}'); } catch { return {}; } };
   const p = u.pathname;
@@ -4606,6 +4607,152 @@ try {
       if (cx) await cx.close().catch(() => {});
       await X.close();
     }
+  }
+
+  if (want('watchpw')) {
+    console.log("fleet watch's relay password: NOTES_TOKEN, else the passwords file's, else asked hidden and kept there (SPEC 42.16)");
+    const X = await fleetFix(), { fleet } = X;
+    const D = path.join(RUN, 'watchpw'), GITD = path.join(D, 'repo');
+    fs.mkdirSync(path.join(GITD, '.git'), { recursive: true });
+    const WRONG = 'watch-wrong-' + crypto.randomBytes(6).toString('hex'), OLD = 'watch-old-' + crypto.randomBytes(6).toString('hex');
+    const sha = (p) => crypto.createHash('sha256').update(p).digest('hex'), SEEN = path.join(RUN, 'secret-seen.log');
+    const SENV = { SHIM_SECRET_SHA: [TOKEN, WRONG, OLD].map(sha).join(',') };
+    const seen0 = fs.existsSync(SEEN) ? fs.readFileSync(SEEN, 'utf8').length : 0;
+    // (a closed port: the relay not reached)
+    const AWAY = await new Promise((r) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r('http://127.0.0.1:' + p)); }); });
+    const PROMPT = "The relay's password for the helpers (";
+    // the helper's command lines and environments while it runs (Linux: /proc), for the proof that the password is only in its
+    // environment
+    const procs = [];
+    const look = () => {
+      if (process.platform !== 'linux') return;
+      for (const p of fs.readdirSync('/proc').filter((x) => /^\d+$/.test(x))) {
+        let a = '';
+        try { a = fs.readFileSync('/proc/' + p + '/cmdline', 'utf8'); } catch { continue; }
+        if (!a.includes(HELPER) || !a.includes('\0watch\0') || !a.includes('\0--name\0q3a')) continue;
+        let e = '';
+        try { e = fs.readFileSync('/proc/' + p + '/environ', 'utf8'); } catch {}
+        procs.push({ args: a, tok: (e.split('\0').find((x) => x.startsWith('NOTES_TOKEN=')) || '').slice(12) });
+      }
+    };
+    // the helper's lines once it has asked the relay for a job (with the password: no 401 said within 2 s)
+    const served = (o) => /^q3a \| .*Watching 192\.168\.1\.31:5555/m.test(o);
+    const settled = async (r, nR) => {
+      await until(() => served(r.out) && reqs.slice(nR).some((x) => /\/next\?role=adb/.test(x)), 40000);
+      await sleep(2500);
+      look();
+    };
+    const has = (o) => /^q3a \| .*Watching .*\(password set\)\./m.test(o) && !/^q3a \| .*The relay wants its password/m.test(o);
+    const lacks = (o) => /^q3a \| .*Watching .*\(no NOTES_TOKEN and none from the passwords file/m.test(o) && /^q3a \| .*The relay wants its password/m.test(o);
+    const base = (file, o = {}) => Object.assign({ NOTES_TOKEN: '', FLEET_PASSWORD_FILE: file }, SENV, o);
+    // without a terminal: started, served, Ctrl+C
+    const plain = async (args, env) => {
+      const nR = reqs.length, r = fleet(['watch', 'q3a', ...args], env, 120000);
+      await settled(r, nR);
+      r.ch.kill('SIGINT');
+      return Object.assign(await r.done, { reqs: reqs.slice(nR) });
+    };
+    // at a terminal (script(1)'s pty): each password question answered with the next of typed (and at at each question, the file's
+    // state then), Ctrl+C once the helper is served
+    const tty = (args, env, typed = []) => new Promise((res) => {
+      const nR = reqs.length, cmd = [process.execPath, HELPER, 'fleet', 'watch', 'q3a', ...args, '--adb', ADB, '--site', X.FSITE, '--bench-site', X.FSITE].map((t) => "'" + t + "'").join(' ');
+      const ch = spawn('script', ['-qfec', cmd, '/dev/null'], { env: Object.assign({}, process.env, CENV, { NOTES_RELAY: '', SHIM_DIR: RUN, SHIM_LOG_SEC: '120', TERM: 'dumb', SHIM_DEVICES: 'fleet', SHIM_DEVTOOLS_MAP: JSON.stringify(X.MAP) }, env), stdio: ['pipe', 'pipe', 'pipe'] });
+      let out = '', asked = 0, ended = false;
+      const files = [];
+      const go = async () => {
+        const n = out.split(PROMPT).length - 1;
+        while (asked < n) {
+          const f = env.FLEET_PASSWORD_FILE;
+          files.push(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
+          const t = typed[asked++];
+          setTimeout(() => { try { ch.stdin.write((t == null ? '' : t) + '\r'); } catch {} }, 200);
+        }
+        if (!ended && served(out)) { ended = true; await settled({ out }, nR); setTimeout(() => { try { ch.stdin.write('\x03'); } catch {} }, 100); }
+      };
+      ch.stdout.on('data', (d) => { out += d; go(); });
+      const t = setTimeout(() => { try { ch.stdin.end(); } catch {} }, 110000);
+      ch.on('exit', (code) => { clearTimeout(t); outputs.push(out); res({ code, out: out.replace(/\r/g, ''), asked, files, reqs: reqs.slice(nR) }); });
+    });
+    const runs = [];
+    const keep = (r) => { runs.push(r); return r; };
+    const pings = (r) => r.reqs.filter((x) => x.startsWith('GET /api/ping'));
+    const ttyOk = process.platform === 'linux' && fs.existsSync('/usr/bin/script');
+    try {
+      X.named();
+      // (i) NOTES_TOKEN set: it wins; the file is not read (its wrong relay-password never taken), nothing asked or written
+      const FI = path.join(D, 'i.txt'), TI = 'relay-password: ' + WRONG + '\n';
+      fs.writeFileSync(FI, TI, { mode: 0o600 });
+      let r = keep(await plain(['--relay', BASE], base(FI, { NOTES_TOKEN: TOKEN })));
+      ok(/The relay's password for the helpers: NOTES_TOKEN \(the passwords file is not read for it\)\./.test(r.out) && !r.out.includes(PROMPT) && !r.out.includes(FI) && pings(r).length === 0 && has(r.out) && fs.readFileSync(FI, 'utf8') === TI,
+        'NOTES_TOKEN set: said by its name and taken; the passwords file not read (its wrong one unused), nothing asked, nothing written, no check on the relay', r.out.slice(-1500));
+      // (a) the file's relay-password, which the relay takes: nothing asked; the file byte for byte as it was (comments, CRLF)
+      const FA = path.join(D, 'a.txt'), TA = '# the owner\'s own note\r\nwifi: Venue Hall\r\n\r\nrelay-password: ' + TOKEN + '\r\n# end\r\n';
+      fs.writeFileSync(FA, TA, { mode: 0o600 });
+      r = keep(await plain(['--relay', BASE], base(FA)));
+      ok(r.out.includes('From ' + FA + ": the relay's password.") && /takes the passwords file's relay-password \(checked once from this computer\)/.test(r.out) && !r.out.includes(PROMPT) && has(r.out) && fs.readFileSync(FA, 'utf8') === TA &&
+        pings(r).length === 2 && !r.out.includes(TOKEN),
+        "the passwords file's relay-password: said by its label, checked once on the relay, given to the helper (it asks with it), nothing asked; the file byte for byte as it was", r.out.slice(-1500));
+      // (e) no terminal and no password anywhere: nothing asked, the helpers start without it, and the line says how to give it
+      const FE = path.join(D, 'e.txt');
+      r = keep(await plain(['--relay', BASE], base(FE)));
+      ok(/The helpers start without the relay's password \(jobs and statistics need it\): NOTES_TOKEN is not set, the passwords file holds none for 127\.0\.0\.1:\d+, and this input is not a terminal, so none is asked\. Run fleet watch once in a terminal \(it asks, hidden, and keeps it in /.test(r.out) &&
+        r.out.includes(FE + '), or write relay-password: <the password> into that file.') && !r.out.includes(PROMPT) && lacks(r.out) && !fs.existsSync(FE),
+        'no terminal, no password: nothing asked, the helpers start without it (as before), the line says how to give it; no file made', r.out.slice(-1500));
+      if (!ttyOk) console.log('  (the checks at a terminal skipped: they need Linux and script(1))');
+      else {
+        // (b) no file: asked hidden, the relay takes it, the file made (600, one comment line and the line); a second start asks nothing
+        const FB = path.join(D, 'b.txt');
+        r = keep(await tty(['--relay', BASE], base(FB), [TOKEN]));
+        const mb = fs.existsSync(FB) ? fs.statSync(FB).mode & 0o777 : -1, tb = fs.existsSync(FB) ? fs.readFileSync(FB, 'utf8') : '';
+        const r2 = keep(await tty(['--relay', BASE], base(FB), []));
+        ok(r.asked === 1 && r.files[0] === null && /The relay at 127\.0\.0\.1:\d+ takes the password typed/.test(r.out) && r.out.includes('Made ' + FB + ' (yours alone: mode 600) with the line relay-password') && mb === 0o600 &&
+          tb === "# fleet-passwords.txt: the event's passwords for the headset tools (tools/bench/SPEC.md 42.13). Keep it outside any repository, yours alone.\nrelay-password: " + TOKEN + '\n' && has(r.out) &&
+          r2.asked === 0 && r2.out.includes('From ' + FB + ": the relay's password.") && has(r2.out) && fs.readFileSync(FB, 'utf8') === tb,
+          'no file, at a terminal: asked once, hidden, taken by the relay, the file made (mode 600, one comment line, the line), the helper has it; the next start asks nothing and changes nothing',
+          r.out.slice(-1500) + '\n---\n' + r2.out.slice(-800) + '\nmode ' + mb.toString(8));
+        // (c) a wrong one typed: said, asked again, nothing written until one is taken; three wrong: the helpers start without, nothing written
+        const FC = path.join(D, 'c.txt'), FC3 = path.join(D, 'c3.txt');
+        r = keep(await tty(['--relay', BASE], base(FC), [WRONG, TOKEN]));
+        const r3 = keep(await tty(['--relay', BASE], base(FC3), [WRONG, 'abc', WRONG]));
+        ok(r.asked === 2 && r.files.every((x) => x === null) && /refused the password typed: try again \(it is case-sensitive\)\./.test(r.out) && fs.existsSync(FC) && fs.readFileSync(FC, 'utf8').endsWith('relay-password: ' + TOKEN + '\n') && has(r.out) &&
+          r3.asked === 3 && /shorter than 4 characters/.test(r3.out) && /3 tries, none taken: the helpers start without the relay's password \(jobs and statistics need it\); nothing was kept\./.test(r3.out) && !fs.existsSync(FC3) && lacks(r3.out),
+          'a wrong one typed: said and asked again, nothing written before one is taken; three wrong (one too short): the helpers start without it, nothing written', r.out.slice(-1200) + '\n---\n' + r3.out.slice(-1200));
+        // (d) the file's relay-password refused: said, asked, its line replaced; every other line, comment and line end as it was, its mode kept
+        const FD = path.join(D, 'd.txt'), TD = '# venue passwords\r\nwifi: Venue Hall\r\nwifi-password: venue-pass-123\r\n  Relay-Password :  ' + OLD + '\r\n# keep me\r\nrelay: ' + BASE + '\r\n';
+        fs.writeFileSync(FD, TD); fs.chmodSync(FD, 0o640);
+        r = keep(await tty(['--relay', BASE], base(FD), [TOKEN]));
+        ok(r.asked === 1 && r.files[0] === TD && r.out.includes("refused the passwords file's relay-password (" + FD + ').') && r.out.includes('Wrote into ' + FD + ', replacing the refused one, (its other lines as they were)') &&
+          fs.readFileSync(FD, 'utf8') === TD.replace('  Relay-Password :  ' + OLD, 'relay-password: ' + TOKEN) && (fs.statSync(FD).mode & 0o777) === 0o640 && has(r.out),
+          "the file's relay-password refused: said, asked, its line replaced; every other line, comment and CRLF byte for byte, the file's mode kept", r.out.slice(-1500));
+        // (f) the file inside a git working tree: refused as today, not taken from or written; the password typed is used for this run
+        const FF = path.join(GITD, 'fleet-passwords.txt'), TF = 'relay-password: ' + TOKEN + '\n';
+        fs.writeFileSync(FF, TF, { mode: 0o600 });
+        r = keep(await tty(['--relay', BASE], base(FF), [TOKEN]));
+        ok(r.asked === 1 && /lies inside a git working tree \(.*repo\): keep it outside the repository/.test(r.out) && /Nothing is taken from it or written into it\./.test(r.out) && /not kept: the passwords file is not taken \(above\)\./.test(r.out) &&
+          !/Wrote into|Made /.test(r.out) && fs.readFileSync(FF, 'utf8') === TF && has(r.out),
+          'the file inside a git working tree: refused as before, nothing taken or written; asked, the helper has the password for this run', r.out.slice(-1500));
+        // (g) the file's relay names another relay: its relay-password neither taken nor replaced, said; asked each start
+        const FG = path.join(D, 'g.txt'), TG = 'relay: https://other.example.org\nrelay-password: ' + OLD + '\n';
+        fs.writeFileSync(FG, TG, { mode: 0o600 });
+        r = keep(await tty(['--relay', BASE], base(FG), [TOKEN]));
+        ok(r.asked === 1 && r.out.includes('Not taken from ' + FG + ': its relay-password belongs to the relay on its relay line (other.example.org), not to ') && /names another relay, whose password it keeps \(it is asked here at each start/.test(r.out) &&
+          fs.readFileSync(FG, 'utf8') === TG && has(r.out),
+          "the file's relay line names another relay: its relay-password not taken, not replaced, why said; asked, the helper has the one typed", r.out.slice(-1500));
+        // (h) the relay not reached: the password typed kept for this run, said as not checked, not saved
+        const FH = path.join(D, 'h.txt');
+        r = keep(await tty(['--relay', AWAY], base(FH), [TOKEN]));
+        ok(r.asked === 1 && /was not checked \(nothing answers there\): the password typed is given to the helpers for this run and not kept\./.test(r.out) && !fs.existsSync(FH) && /^q3a \| .*Watching .*\(password set\)\./m.test(r.out),
+          'the relay not reached: the password typed given to the helper for this run, said as not checked, not saved', r.out.slice(-1500));
+      }
+      // (j) the password in no printed line, no child's arguments (adb's, and the helper's own command line), no adb.json, no address
+      const seen = fs.existsSync(SEEN) ? fs.readFileSync(SEEN, 'utf8').slice(seen0) : '';
+      const all = runs.map((x) => x.out).join('\n'), cfg = fs.existsSync(CFG) ? fs.readFileSync(CFG, 'utf8') : '', urls = runs.flatMap((x) => x.reqs).map((x) => x.split(' ')[1]);
+      const hits = seen.split('\n').filter(Boolean).flatMap((l) => JSON.parse(l));
+      ok(![TOKEN, WRONG, OLD].some((p) => all.includes(p) || cfg.includes(p) || adbLog().includes(p) || urls.some((u) => u.includes(p))) && !hits.some((h) => h !== 'env:NOTES_TOKEN') &&
+        (process.platform !== 'linux' || (procs.length > 0 && procs.every((p) => ![TOKEN, WRONG, OLD].some((x) => p.args.includes(x)) && p.args.includes('\0--no-password-file\0')) && procs.some((p) => p.tok === TOKEN))),
+        "the password in no printed line, adb.json, adb command, argument or request's address; the helper has it only as NOTES_TOKEN in its environment (its command line read while it ran)",
+        JSON.stringify({ hits, procs: procs.map((p) => ({ args: p.args.replace(/\0/g, ' ').slice(-160), tok: p.tok ? (p.tok === TOKEN ? 'TOKEN' : 'other') : '' })) }));
+    } finally { await X.close(); }
   }
 
   if (want('password')) {
