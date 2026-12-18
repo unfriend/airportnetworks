@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 98**.
+**the next part is 99**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 98 measures v381, the headset bench moved into its own folder among the extras (`extras/bench/`), on q3x (plan row MR; 17 to 18 December, UTC): the headset came back in bench mode by itself 4 min 04 s after the push (the long run's running part lost at the reload, no step failed), its first short run has one step beyond part 91's spread (cdk5 +0.16 ms in the mean, 15 missed frames, a 47.08 ms frame), the bench read on the real headset loaded once from `extras/bench/bench.js`; **fault found: a change inside the bench's folder alone (commit 4a96c32, no release) did not reach the headset** (the `bench` column stayed `82f19f40` while the site served `64c74221`, in 55 looks over 20 minutes and still after an hour, no short run posted); the developer plan twice (205 of 205 steps ok each, 67 rows, errs 0, no row beyond the spread: mean of means 8.393 and 8.389 ms, missed frames 454 and 418) equals parts 91 and 97, the studio's script time half-way back from part 97's rise (edit idle 4.01 against 4.15 and 3.96 ms), both runs measured with the bench before the comment lines.
 
 Part 97 measures v380, the takes and the performance run moved into their own folders among the extras (`extras/takes/`, `extras/perfrun/`), on q3x (plan row MR; 17 December, UTC): the headset came by itself 6 min 11 s after the push (once the routine part that began after the push had ended), the short run posted once and has no step beyond part 91's spread (nmd's 39.65 ms frame of v379 gone; studio 95th percentile +0.54 ms), the tools read on the real headset as designed (listed, dev, loaded, one cached fetch each of the new addresses, the old addresses 404, `HOST.perfRun.rec` present), and the developer plan twice and the whole airports story twice equal part 91's baselines in verdicts (205 of 205 steps ok) and rows (67), within the spread in frame time (the studio's rows about 0.1 ms slower with 0.1 to 0.2 ms more script) and in draws and triangles, with 3 fewer textures and programs alive in every row: the bench measures the same through the recorder in its new place.
 
@@ -46,6 +48,193 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 98. v381 on q3x: the bench in its own folder, the headset came back in bench mode by itself, and a change inside the folder alone did not reach it; the developer plan twice (networks-v381, q3x, plan row MR)
+
+**Why.** v381 (pushed 17 December 23:58:58 UTC, commit a347dd2) moves the last developer tool, the headset bench itself, byte for
+byte from the app's root (`bench.js`) into `extras/bench/` (`bench.js`, `extra.json`). `HOST.mods.load('bench')` and `HOST.bench`
+are the way in as before; the page's start keeps bench mode and asks again for the bench by itself if it does not load
+(`tools/bench/SPEC.md` 46). This part asks four things: does the headset come back in bench mode by itself; does it measure
+as before with the bench loaded from the new place; does a change inside the bench's folder alone (no release) reach the
+headset by itself (SPEC 46.3); and does the developer plan, run twice, equal part 97's four runs. The first two were
+watched by a first agent (its files: `/tmp/claude-0/s/554467395500/scratchpad/v381-q3x/`: `timeline.txt`, `notes.txt`,
+`jobs.log`, `short-table.md`, `look.js`, `look.json`, `cmp.mjs`); the last two are this agent's (its files:
+`/tmp/claude-0/s/554467395500/scratchpad/v381-q3x/part2/`: `notes.txt`, `loopA.sh`, `loopB.sh`, `loopB.log`, `devcmp2.mjs`,
+`rows6.json`, `countdiffs.txt`, the six `show-*.txt`, `charts/`).
+
+**When and what ran.** q3x only (every job `--hs q3x`), 17 December 23:59 UTC to 18 December 01:26. No other headset was used.
+Nothing was sent to the headset (no `send reload`, no `send open`); no job was cancelled. One container restart at about 00:45
+UTC cut this agent's wait loop (not a job: the jobs ran on the relay); it was started again at 00:47.
+
+**1. The arrival: by itself, 4 min 04 s after the push** (first agent's `timeline.txt`, a row every 20 s).
+
+| UTC | what |
+|---|---|
+| 23:58:58 | the push of v381 |
+| 00:00:39 | the last row on `networks-v380` |
+| 00:01:44 | the page booted on v381 (2 min 46 s after the push) |
+| 00:02:00 | the first v381 row: phase `enter`, bench column `82f19f40` (match 1; the row had no gap, the status call of 00:01:39 timed out once) |
+| 00:02:20, 00:02:41, 00:03:02 | matches 2 to 4: **reached** at 4 min 04 s after the push |
+
+Nothing was sent or cancelled. **The long run's running part was lost, no step failed:** 20261217-235627-qpxp (part 2 of 6,
+from auto, 40 steps, started on the v380 page) is recorded *lost: the headset dropped it (a reload or a relay restart), no step
+failed*: the reload came about when the part would have ended, before its result was posted (at v379 and v380 the running part
+ended first). The cable helper's care line at 00:07:47 said q3x was *NOT in front: another app* (back in front at 00:12:56; the
+page kept asking).
+
+**2. The first short run** (posted by itself, six jobs 20261218-000204-v0ec, 000205-mc73, 000205-gs90, 000206-9j1a, 000206-dwfy,
+000207-ckfh, why *update: shell 381*, all done, every step ok), against v380's (part 97):
+
+| | v380 | v381 |
+|---|---:|---:|
+| mean of the 24 means, ms | 8.346 | 8.365 |
+| mean 95th percentile, ms | 9.065 | 9.123 |
+| missed frames in all | 27 | 68 |
+
+Steps beyond part 91's spread (0.11 ms in the mean, 0.85 ms in the 95th percentile): **one, cdk5** (mean 8.33 to 8.49, +0.16;
+95th percentile +0.27; 15 missed frames against 0, worst frame 47.08 ms). Single stalls of 39 to 47 ms in nmd (40.48),
+mutation (41.24), cdk5, exposome (40.92) and spatial (39.22); airports' 37.82 ms of v380 is gone. The studio's scene step 8.52 ms
+(8.49), 95th percentile 10.64 (10.25), 15 missed (11). Mean absolute change 0.032 ms in the mean, 0.081 in the 95th percentile.
+
+**3. The look at the real headset** (script job 20261218-001331-zrel, read only): bench listed with `dev` true, `global`
+"bench", `refused` false, fingerprint `82f19f40120955f6`; `HOST.bench` present and `HOST.mods.load('bench') === HOST.bench` in
+0 ms; `HOST.mods.loaded()` = occlusion, engine, globeLand, ik, bodies, `notes@d2c7025589812cea`, `bench@82f19f40120955f6`,
+`perfRun@89e81d4c0fbefe0a`, `takes@94598ef32deeb0bf`; `HOST.benchWait()` empty, no `#benchWait` element, `HOST.benchSoon` false;
+exactly one resource entry for `bench.js`, at `extras/bench/bench.js?v=f7ea60f386288ce2` (236,590 bytes, from the cache),
+none at the root; the old root `bench.js` answers 404; `benchOn` and `benchId` present. So the bench came through the slot as
+designed, and the retry bar did not show because the first load worked.
+
+**4. A change inside the bench's folder alone did not reach the headset: a fault found (A).** Commit 4a96c32 (pushed 00:15:47
+UTC with the docs commit 6b37d7d, no release): two comment lines at the top of `extras/bench/bench.js` and the rescanned
+`extras/index.json`; the bench folder's fingerprint went from `82f19f40120955f6` to `64c74221e1889854` (`bench.js` from
+`f7ea60f386288ce2` to `6ad91c05d3c28d2d`, 236,819 bytes). SPEC 46.3 says the idle page reloads, posts its short run once, and
+`status`'s last column shows `64c74221`. A row every 20 s, 00:16:35 to 00:36:03 (`timeline.txt`, 56 lines):
+
+| | seen |
+|---|---|
+| rows | 55, every one answered (exit 0); the row never went missing |
+| release column | `networks-v381` in all 55 |
+| `bench` column | **`82f19f40` in all 55; `64c74221` never** (`DONE4` never reached; the 20 minutes ended 00:35:47) |
+| the headset | idle, no job, 00:16:35 to about 00:28:30 (36 rows); then its own long run began (page part 20261218-002836-if2s, then parts 20261218-002903-vxyg and 003339-gfj8 of 7, from auto), so it was no longer idle |
+| a short run by itself | **none** (no job `from auto` with why *update: shell 381* after 00:02:07; the six jobs of section 2 are the only ones) |
+
+What the test site served meanwhile: `extras/index.json` at `https://stories.lab.lbi-netmed.com/` named the bench with
+`fp` `64c74221e1889854` (curl at 00:33; nothing about a password), `bench.js` `6ad91c05d3c28d2d`, and `version.json` still
+`networks-v381`. So the site had the new folder and the headset did not take it, in 20 minutes of idleness and after; at
+01:26 UTC (1 h 10 min after the push) the row still read `82f19f40` and the headset was idle with 3 of 7 long-run parts posted.
+Nothing was forced. The cause is the main conversation's finding, not read on the headset here: the bench page asks only
+`version.json` once a minute (`bench.js` `servedNew`), so it hears of a new release but not of a changed `extras/index.json`;
+the headless test of SPEC 46.5 (`--only folder`) passed because its relay ran with `--watch`, which the real relay does not
+tell the page. **Both developer-plan runs below were therefore measured with the bench from before the two comment lines**
+(`82f19f40`, the baselines' own bytes). The asking again of a bench that cannot load was not seen on the real device, since
+the bench was never missing.
+
+**5. The developer plan, twice** (`node tools/bench/bench.mjs run dev --hs q3x --no-wait`, three jobs a run; q3x came to each
+job at 90 Hz and measured at 120 Hz, as in part 91). Run 1: 20261218-003609-2y2s (page part), 003610-fws1 (1 of 2), 003611-ui1w
+(2 of 2), asked 00:36:09 to 00:36:11, taken 96.5 s later (after the long run's running part 003339-gfj8 had ended: it went
+before the next part by itself), ran about 00:37:46 to 01:00:30. Run 2: 20261218-010103-5t27, 010104-czpr, 010104-jdet, asked
+01:01:03 and 01:01:04, ran 01:01:04 to about 01:24. The headset's own long run took none of the time between. Every job
+`networks-v381` (served `networks-v381`), r187. The baselines are part 91's two runs (v374) and part 97's two (v380).
+
+**(a) Verdicts: equal.** Done in all six runs, **205 of 205 steps ok in each**, errs 0 in all 67 rows, the one *NOT COMPARABLE*
+mark on the same row (airports, occlusion on) in all six, and **the 67 row labels equal row for row** (0 mismatches against
+the baseline run 1). **(b) 67 measured rows** in each.
+
+**(c) Frame time: within the spread, no row beyond it.** Over all 67 rows, base run 1 / base run 2 / v380 run 1 / v380 run 2 /
+**v381 run 1 / v381 run 2**:
+
+| | mean of the means, ms | mean 95th percentile, ms | missed frames in all | script ms |
+|---|---|---|---|---|
+| | 8.393 / 8.399 / 8.397 / 8.397 / **8.393 / 8.389** | 9.224 / 9.221 / 9.199 / 9.207 / **9.205 / 9.191** | 461 / 519 / 453 / 470 / **454 / 418** | 1.704 / 1.734 / 1.742 / 1.741 / **1.734 / 1.750** |
+
+The same row differs between the two v381 runs by 0.017 ms on average in the mean (largest 0.10), 0.073 in the 95th percentile
+(largest 0.47) and 2.4 missed frames (largest 14); between the two baselines by 0.021 (0.11), 0.092 (0.85) and 3.0 (11).
+**Rows whose mean or 95th percentile lies beyond the range of the four earlier runs by more than the spread (0.11 and 0.85):
+none.** The largest excursion outside a row's earlier range is 0.06 ms in the mean and 0.52 ms in the 95th percentile. Per
+story (mean over its rows; base 1 / base 2 / v380 1 / v380 2 / v381 1 / v381 2), the stories whose figures are the ones to read:
+
+| Story | rows | mean ms | worst p95 ms | missed (sum) | script ms |
+|---|---|---|---|---|---|
+| airports | 4 | 8.35 / 8.39 / 8.37 / 8.36 / 8.36 / 8.37 | 9.28 / 9.41 / 9.16 / 9.30 / 9.18 / 9.17 | 11 / 28 / 22 / 15 / 10 / 20 | 1.33 / 1.37 / 1.37 / 1.31 / 1.33 / 1.36 |
+| lbi | 3 | 8.38 / 8.39 / 8.39 / 8.41 / 8.39 / 8.40 | 9.57 / 9.40 / 9.39 / 9.64 / 9.52 / 9.48 | 25 / 25 / 27 / 31 / 26 / 30 | 2.37 / 2.33 / 2.39 / 2.48 / 2.37 / 2.43 |
+| ppicell | 3 | 8.47 / 8.45 / 8.47 / 8.47 / 8.44 / 8.43 | 12.08 / 11.23 / 11.40 / 12.00 / 10.71 / 11.18 | 69 / 62 / 66 / 69 / 56 / 55 | 2.15 / 2.23 / 2.10 / 2.17 / 2.14 / 2.15 |
+| tutorial | 3 | 8.37 / 8.35 / 8.37 / 8.35 / 8.37 / 8.37 | 9.19 / 9.22 / 9.23 / 9.16 / 9.21 / 9.20 | 13 / 8 / 15 / 10 / 16 / 16 | 1.78 / 1.88 / 1.90 / 1.83 / 1.93 / 1.87 |
+| crowds | 2 | 8.36 / 8.38 / 8.38 / 8.37 / 8.38 / 8.38 | 9.01 / 9.12 / 9.15 / 9.23 / 9.35 / 9.24 | 9 / 12 / 19 / 13 / 17 / 13 | 1.27 / 1.29 / 1.29 / 1.29 / 1.27 / 1.23 |
+| studio | 3 | 8.75 / 8.75 / 8.87 / 8.83 / 8.79 / 8.78 | 10.67 / 10.60 / 10.83 / 10.71 / 10.65 / 10.58 | 53 / 51 / 46 / 46 / 54 / 47 | 3.96 / 4.00 / 4.13 / 4.10 / 4.03 / 4.01 |
+
+Every other story's mean is within 0.03 ms of the baselines and its worst 95th percentile within 0.31 ms of their range (the
+full per-story table, 22 rows, is `devcmp2.mjs`'s output).
+
+**(d) Draws, triangles, textures, geometries, programs.** *Draws and triangles:* of 67 rows, 53 have equal draws in all six
+runs and 60 equal triangles (14 and 7 rows differ, the baselines already among them: calls are averaged over 10 s of moving
+content). The v381 values outside the four earlier runs' range: lbi into chapter 2 calls 21.4 (21.2 to 21.3), ovary into
+chapter 2 calls 9.5 and then 9.3 (9.3 to 9.4) and triangles 41 (40), exposome chapter 2 calls 8.0 (8.1 to 8.3) and into chapter
+2 7.3 (7.2), flock chapter 2 calls 4.6 (4.4), endo chapter 2 triangles 164 (165 to 169): each a tenth or two of a draw or a
+thousand triangles of a moving scene, none a step. *Geometries:* equal in all 67 rows in all six runs. *Textures and programs
+alive at the end of a step:* not equal to v374's in any row: **textures 2 to 4 fewer** (v380 had 3 fewer), **programs 3 to 4
+fewer**; against v380, **programs 1 fewer in 64 rows** (the studio's three rows equal) and textures equal in 64 rows, 1 more
+in 3. Run 2 holds 2 textures more than run 1 in every pair (as at v374 and v380: 29 and 31 in airports chapter 2), programs
+equal inside each pair. As in part 97, counts of what is alive when the step ends, with draws and triangles equal: read as the
+page's housekeeping, not as drawing differently; the one fewer program per row is in the release that took `bench.js` out of
+the shell's own files, which is a plausible cause but not shown (no `run dev` in between would separate it).
+
+**(e) Missed frames and long frames.** Missed frames in all: 461 / 519 / 453 / 470 against **454 / 418** (v381 run 2 the lowest
+of the six, 35 below the lowest earlier run (453); the two baselines differ by 58 between themselves). Rows with a frame over 25 ms: 12 / 16 /
+9 / 11 earlier, **7 / 8** now (worst frame 65.92 / 60.89 / 59.10 / 58.71 earlier, **75.41 ms (pet chapter 2, run 1) and 41.69
+ms** now). The rows with a frame over 25 ms in v381: run 1 nmd rays 62.19, pet chapter 2 75.41, mutation rays 25.18, cdk5 rays
+27.00, exposome rays 34.34, ppicell chapter 2 25.89, studio edit move 37.06; run 2 airports chapter 2 29.42, micro rays 25.54,
+mutation rays 25.07, cdk5 rays 35.23, exposome rays 41.69, tutorial chapter 2 28.34, crowds chapter 1 32.67, studio edit move
+37.45. **The stalls stay, as they did before v381:** cdk5's and exposome's *rays* rows and the studio's *edit move* row show a
+frame over 25 ms in all six runs (or five of six for the studio), at v374 too; the first short run's stalls in nmd, mutation,
+cdk5, exposome and spatial are of the same kind (single frames of 35 to 62 ms in a 5 s step). They are not new at v381 and
+not steady (the other rows move from run to run).
+
+**(f) The studio's three rows, six runs side by side** (mean ms / 95th percentile ms / script ms a frame (js) / missed):
+
+| Row | v374 run 1 | v374 run 2 | v380 run 1 | v380 run 2 | **v381 run 1** | **v381 run 2** |
+|---|---|---|---|---|---|---|
+| measure bliss-xp | 8.43 / 10.31 / 3.38 / 20 | 8.44 / 10.16 / 3.42 / 23 | 8.54 / 10.43 / 3.47 / 28 | 8.50 / 10.55 / 3.44 / 24 | **8.48 / 10.07 / 3.44 / 27** | **8.47 / 10.17 / 3.41 / 24** |
+| edit idle | 8.70 / 10.16 / 3.96 / 19 | 8.64 / 10.03 / 3.97 / 16 | 8.74 / 10.07 / 4.15 / 3 | 8.67 / 9.93 / 4.12 / 3 | **8.65 / 9.97 / 4.01 / 13** | **8.66 / 9.93 / 4.01 / 10** |
+| edit move | 9.13 / 10.67 / 4.53 / 14 | 9.18 / 10.60 / 4.60 / 12 | 9.32 / 10.83 / 4.76 / 15 | 9.31 / 10.71 / 4.73 / 19 | **9.23 / 10.65 / 4.63 / 14** | **9.21 / 10.58 / 4.62 / 13** |
+
+v381 gives the studio's rows back about half of what v380 added: script time is 0.11 to 0.14 ms lower than v380's in edit idle and
+edit move (4.01 against 4.15 and 4.12; 4.63 and 4.62 against 4.76 and 4.73) and equal to v374's in bliss-xp (3.44 and 3.41
+against 3.38 and 3.42); it remains 0.05 above v374 in edit idle and 0.03 to 0.10 above in edit move. The mean is 0.02 to 0.10
+below v380's in every row but is still 0.00 to 0.10 above v374's (bliss-xp +0.03 and +0.04, edit idle -0.05 to +0.02, edit
+move +0.05 and +0.03 against run 1). The studio story's mean 8.79 and 8.78 against 8.75 and 8.75 (v374) and 8.87 and 8.83 (v380).
+No studio row is beyond the spread of the earlier runs. So the 0.1 to 0.2 ms rise that part 97 could not place is smaller here
+and inside the spread; nothing in this part says what removed half of it (the bench's own move, noise, or neither), and a worn
+headset's feel is untested.
+
+**Charts.** `/tmp/claude-0/s/554467395500/scratchpad/v381-q3x/part2/charts/dev-part2-v380-v381.png` (the plan's last part,
+2 of 2: tutorial, crowds and the studio's scene, v380 run 1 beside v381 run 1: mean, 95th percentile, worst frame, missed
+frames a step) and `/tmp/claude-0/s/554467395500/scratchpad/v381-q3x/part2/charts/dev-part2-four-runs.png` (the same part,
+v374 run 1, v380 run 1, v381 run 1 and v381 run 2 side by side). The chart tool draws only the `measure` steps, so the studio's
+two edit rows are in table (f) only. A third, `charts/studio-rows-v374-v380-v381.png`, repeats the studio's bliss-xp row only.
+
+**Odd.** (1) **The folder change did not reach the headset** (section 4): the site served `64c74221`, the headset kept asking
+with `82f19f40` for over an hour, no short run was posted, so the short-run comparison asked for (v381 first short run against
+the one the folder change should have posted) could not be made. (2) The long run's running part qpxp was lost at the reload
+(section 1), harmlessly. (3) The first short run's cdk5 step (+0.16 ms, 15 missed, 47.08 ms frame) is one step beyond the
+spread, not repeated in the developer plan (cdk5 mean 8.38 and 8.39, 95th percentile 9.26 and 9.23, inside part 97's range).
+(4) The cable helper's care line saw another app in front of the bench page for about 5 minutes (00:07:47 to 00:12:56). (5)
+One `status` call timed out at 00:01:39. (6) The long run for v381 began at 00:28:36, 29 minutes after the push, and was
+still going at 01:26 (3 of 7 parts posted at that time, then 14 more minutes of quiet wanted).
+
+**Not tested.** Nothing only a worn headset can show: the waiting bar (`#benchWait`) drawn in the headset and the Debug tab's
+line *Bench mode waits for the bench ...*, and the bench asking again by itself on the real device (the bench was never
+missing; the headless test is SPEC 46.5's); the new fingerprint reaching the headset (it did not); no offline start of the
+bench from the service worker's cache; sound and voices (unheard); q3u, q2s and q2c were not used. The measurement is q3x's at
+120 Hz with occlusion off and automatic quality off.
+
+**Verdict.** **The bench measures the same with its file in `extras/bench/`**: the headset came to v381 by itself 4 min 04 s
+after the push, the look on the real Quest 3 shows the bench loaded once from the new place, and both developer-plan runs equal
+the four earlier ones (205 of 205 steps ok, errs 0, 67 equal rows, no row beyond the spread in the mean or the 95th percentile,
+missed frames 454 and 418 against 453 to 519, the same stalls in the same rows, equal geometry, fewer programs by one, the
+studio's script time half-way back toward v374). **But a change inside `extras/bench/` alone did not reach the headset**
+(no reload in 20 minutes of watching, none in the hour after, no short run, `bench` column `82f19f40` against the site's
+`64c74221`): SPEC 46.3 holds only where the relay watches the folder; on the real relay the page needs another way to
+hear of it. This is a fault for the main conversation to settle; both plan runs are of the bench before the comment lines.
 
 ## 97. v380 on q3x: the headset came to the release by itself, the short run, the takes and the performance run read on the real headset, the developer plan and the whole airports story twice against the v374 baselines (networks-v380, q3x, plan row MR)
 
