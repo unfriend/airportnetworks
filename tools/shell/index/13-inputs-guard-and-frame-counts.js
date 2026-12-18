@@ -137,7 +137,7 @@ HOST.inputsGuard = (function () {
     if (!S) {
       if (x && type === start && G.frames) {   // (once its frames come through the guard: a pretend session in the tests has none)
         G.stray++;
-        if (performance.now() - G.strayAt > 5000) { G.strayAt = performance.now(); log('press for an unknown source', { hand: x.handedness || '', kind: KIND[i][0], n: G.stray }); }
+        if (performance.now() - G.strayAt > 5000) { G.strayAt = performance.now(); log('press for an unknown source', { hand: x.handedness || '', kind: KIND[i][0], count: G.stray }); }
       }
       return;
     }
@@ -165,7 +165,7 @@ HOST.inputsGuard = (function () {
     let e;
     try { e = new XRInputSourcesChangeEvent('inputsourceschange', { session: s, added, removed }); } catch (er) { e = new Event('inputsourceschange'); e.added = added; e.removed = removed; e.session = s; }
     try { Object.defineProperty(e, 'synthetic', { value: true }); } catch (er) { /* frozen */ }
-    log('inputs replaced', { added: added.length, removed: removed.length, n: now.length, vis: s.visibilityState, woke: ago(G.visAt) });
+    log('inputs replaced', { added: added.length, removed: removed.length, count: now.length, vis: s.visibilityState, woke: ago(G.visAt) });
     try { s.dispatchEvent(e); } catch (er) { console.warn('announcing the controllers again:', er); }
   }
   function step(f) {

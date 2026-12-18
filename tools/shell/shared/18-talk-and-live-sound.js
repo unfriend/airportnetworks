@@ -1126,7 +1126,7 @@
     boot(hp) {
       // (R1, tools/bench/SPEC.md 32.3: first of all, with or without bench.js, bench mode or developer mode, every bench room's
       // copy and marker go but the one whose rejoin after its job's reload is due; a worn headset never meets one)
-      { const g = benchSweep(); if (g.length) log('boot: bench rooms forgotten', { n: g.length }); }
+      { const g = benchSweep(); if (g.length) log('boot: bench rooms forgotten', { count: g.length }); }
       if (hp.has('debug')) DEBUG = true;
       if (reloadBack()) return;   // (back from Update the room with the old release: once more before anything joins)
       if (hp.has('camera')) { if (DEV === 'screen') PC.link = true; else CAM.link = true; }   // (camera mode's link: one big button, Start the camera; a computer's, the preview camera's)

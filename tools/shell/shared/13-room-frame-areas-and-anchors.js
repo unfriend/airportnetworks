@@ -904,7 +904,7 @@
     if (P === R.saved) return;
     placeLeave();
     R.saved = P;
-    if (P) log('place', { code: P.code || '', pair: P.pair || '', n: nOf(P), kept: placeKept(P) });
+    if (P) log('place', { code: P.code || '', pair: P.pair || '', spots: nOf(P), kept: placeKept(P) });
   }
   function placeLeave() {
     letGo();   // (the anchors of the place before: each room has its own)

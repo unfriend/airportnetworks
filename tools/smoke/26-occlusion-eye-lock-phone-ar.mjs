@@ -143,8 +143,8 @@ block('occlusion', async () => {
   // or never, its bindings made before throwing, its planes without a pose or given again, its textureType changed; the
   // times shortened (wake 0.6 s, no depth 0.4 s, no pose 0.4 s, the watchdog's first gap 0.3 s; the tries counted on until
 // the step that brings them back steadily); what the shell's log says
-  // (v145: 'frame times' lines carry a frame count in their own n, so they are left out of the log's counter)
-  const logN = () => op.evaluate(() => (window.__collabLog || []).reduce((m, e) => (e.ev === 'frame times' ? m : Math.max(m, e.n)), 0));
+  // (v383: every line's n is its number, only rising; 'frame times' carries its frame count as frames)
+  const logN = () => op.evaluate(() => (window.__collabLog || []).reduce((m, e) => Math.max(m, e.n), 0));
   const logSince = n => op.evaluate(n => (window.__collabLog || []).filter(e => e.n > n && /^(occlusion|webgl)/.test(e.ev)), n);
   const fake = () => op.evaluate(() => { const F = window.__occl; return { pauses: F.pauses, resumes: F.resumes, bindings: F.bindings }; });
   // (plan row OL, 16 December 2026: occlusion's events in the run log, notes.js's runEvent, each { ev: 'occl', what, ... }: a

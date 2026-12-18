@@ -160,7 +160,7 @@
     if (self) { selfCheck(p, self, pk); return; }
     CK.mine = { p: [r3(p.x), r3(p.y), r3(p.z)], at: Math.round(now()), t: performance.now(), n: ++CK.n, with: new Set() };
     fx('q.check', { p: CK.mine.p, at: CK.mine.at, n: CK.mine.n });
-    log('check taken', { p: CK.mine.p, n: CK.n, at: CK.mine.at });
+    log('check taken', { p: CK.mine.p, check: CK.n, at: CK.mine.at });
     if (!checkPair()) notice('Spot taken', `Waiting for someone else to press Check here, within ${Math.round(CK.win / 1000)} s.`, 4000);
     changed();
   }
@@ -242,7 +242,7 @@
     if (n > AREA.max) { notice('No room for another area', `A room has at most ${AREA.max} areas.`, 9000); return false; }
     publish([[kArea(id), v]].concat(old ? [[kArea(old.id), { gone: true, by: C.id, at }]] : []));
     // (the area's floor as the room has it, at its crosses: how far the room's frame drifted over the walk there, or a step)
-    log('area added', { id, n, name: D.name, a: D.a, b: D.b, d: r3(D.d), floor: [r3(D.a[1] - FLOOR_TIP), r3(D.b[1] - FLOOR_TIP)], replaced: old ? old.id : '', src: R.src });
+    log('area added', { id, area: n, name: D.name, a: D.a, b: D.b, d: r3(D.d), floor: [r3(D.a[1] - FLOOR_TIP), r3(D.b[1] - FLOOR_TIP)], replaced: old ? old.id : '', src: R.src });
     const L = areaLetters(n);
     notice(D.name + ' added', `Its crosses are ${L[0]} and ${L[1]}: any headset can line up from them now (Room setup, Line up), and check them (Areas).`, 8000);
     R.showUntil = performance.now() + 30000;   // (the room's crosses shown for a while, the new ones among them: areaMarks)

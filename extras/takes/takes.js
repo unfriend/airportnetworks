@@ -215,7 +215,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
         if (!R.playing) try { mr.pause(); } catch (e) { /* not yet */ }
       } catch (e) { R.mr = null; R.micErr = (e && e.name) || 'recorder'; micClose(R); log('recorder', { err: R.micErr }); }
     }
-    log('recording', { key: R.key, t: r3(R.t0), voice: !!R.mr, end: R.end });
+    log('recording', { key: R.key, t0: r3(R.t0), voice: !!R.mr, end: R.end });
     notice('Recording a take', (R.mr ? 'Your head, hands and voice' : 'Your head and hands' + (R.voice ? ' (no voice: ' + (R.micErr || 'no microphone') + ')' : '')) + '. Open the menu to stop.', 3500);
     changed();
   }
@@ -272,7 +272,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     // and only past the furthest moment the take had reached (a clock pulled back keeps the pairs in order))
     if (R.playing && R.vOn && !R.vp && R.mr && R.mr.state === 'recording' && R.pairs.length && t > R.lt && t > R.hw) {
       const pp = R.pairs[R.pairs.length - 1], vc = vClock(R), d = R.drift = vc - (pp[1] + (t - pp[0]));
-      if (Math.abs(d) > 0.15 && (t - pp[0] >= TK.pairGap || Math.abs(d) > 0.5)) { pairAdd(R, r3(t), r3(vc)); log('pair', { t: r3(t), v: r3(vc), d: r3(d) }); }
+      if (Math.abs(d) > 0.15 && (t - pp[0] >= TK.pairGap || Math.abs(d) > 0.5)) { pairAdd(R, r3(t), r3(vc)); log('pair', { at: r3(t), v: r3(vc), d: r3(d) }); }
     }
     R.lt = t; if (t > R.hw) R.hw = t;
     if (!LIVE.ok || t - R.lastS < 1 / TK.hz - 1e-4) return;
@@ -365,7 +365,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
       await A.put(name, LISTF, Object.assign({}, list2.j, { v: 1, key: R.key, next: Math.max(n + 1, nextOf(list2)), takes: list2.raw.concat([Object.assign({ file }, meta)]) }));
       A.touch(name);
       REC = null;
-      log('kept', { name, n, samples: s.length, voice });
+      log('kept', { name, take: n, samples: s.length, voice });
       notice('Take kept', 'Take ' + n + ' in ' + name + (voice ? ', with your voice' : '') + '.', 4000);
       LIST.at = -1; LIST.readAt = -1e9;   // (read again at the next tick)
     } catch (e) {
@@ -457,7 +457,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
         HOST.arrange.touch(name);
       }
       LIST.at = -1; LIST.readAt = -1e9;
-      log('deleted', { name, n });
+      log('deleted', { name, take: n });
     } catch (e) { LIST.err = 'Not deleted: ' + ((e && e.message) || 'refused'); }
     changed();
     return true;
@@ -534,7 +534,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
       if (!d || d.err) throw new Error((d && d.err) || 'not read');
       if (!(d.k >= 2)) throw new Error('no poses in it');
       P.f = d.f; P.k = d.k; P.pairs = (Array.isArray(d.pairs) ? d.pairs : []).filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
-    }).catch(e => { P.err = (e && e.message) || 'not read'; P.errAt = performance.now(); log('poses', { n: T.n, err: P.err }); }).finally(() => { P.busy = false; });
+    }).catch(e => { P.err = (e && e.message) || 'not read'; P.errAt = performance.now(); log('poses', { take: T.n, err: P.err }); }).finally(() => { P.busy = false; });
     if (POSE.size > POSE_CAP) { const old = [...POSE.entries()].filter(([n, v]) => !v.busy && !_preN.has(n)).sort((a, b) => a[1].used - b[1].used)[0]; if (old) POSE.delete(old[0]); }
     return null;
   }
@@ -556,7 +556,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     HOST.arrange.blob(name, T.voice).then(b => {
       if (!b) throw new Error('no voice file');
       if (LIST.name === name && VB.get(T.n) === B) B.url = URL.createObjectURL(b);
-    }).catch(e => { B.err = (e && e.message) || 'not read'; B.errAt = performance.now(); log('voice', { n: T.n, err: B.err }); }).finally(() => { B.busy = false; });
+    }).catch(e => { B.err = (e && e.message) || 'not read'; B.errAt = performance.now(); log('voice', { take: T.n, err: B.err }); }).finally(() => { B.busy = false; });
     if (VB.size > POSE_CAP) { const old = [...VB.entries()].filter(([n, v]) => !v.busy && !_preN.has(n) && !VOX.has(n)).sort((a, b) => a[1].used - b[1].used)[0]; if (old) vbDrop(old[0]); }
     return null;
   }

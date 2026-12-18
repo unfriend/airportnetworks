@@ -708,7 +708,7 @@
         fx('q.reload', order);
       }
     } else fx('q.reload', order);   // (peer to peer: the host's hub passes it to every member, from a guest or the host)
-    log('room reload asked', { n: order.n, to: order.to, via, members, revived, endpoint, why });
+    log('room reload asked', { order: order.n, to: order.to, via, members, revived, endpoint, why });
     done(true);
     reloadIn(order, C.id, Math.max(0, members - (inIt ? 1 : 0)));   // (this device last)
     return true;
@@ -729,7 +729,7 @@
     if (!v || typeof v !== 'object' || typeof v.n !== 'string' || !/^[\w-]{1,16}$/.test(v.n)) return false;
     if (rank === undefined && v.n === RL.mine) return false;   // (this device's own, as the relay sends it to everyone: obeyed in its turn)
     const why = reloadSkip(v);
-    if (why) { log('room reload skipped', { n: v.n, why }); return false; }
+    if (why) { log('room reload skipped', { order: v.n, why }); return false; }
     const S = seenGet(); S.seen.push(v.n); seenPut(S);
     // the order of reloading: by when each came into the room (the relay's since), then by id, the presser left out (last)
     const presser = (typeof v.from === 'string' && v.from) || (typeof v.by === 'string' && v.by) || by || '';
@@ -737,7 +737,7 @@
     if (rank === undefined) { rank = ms.findIndex(m => m.id === C.id); if (rank < 0) rank = ms.length; }
     const wait = Math.max(HOST.session ? 3000 : 0, Math.min(8000, 400 + rank * 500)), sec = Math.max(1, Math.round(wait / 1000));
     RL.pend = { n: v.n, until: performance.now() + wait };
-    log('room reload', { n: v.n, by: presser, rank, in: wait, session: !!HOST.session });
+    log('room reload', { order: v.n, by: presser, rank, in: wait, session: !!HOST.session });
     if (HOST.session) notice('Updating the room', `This headset reloads in ${sec} s. Then press Enter ${HOST.mode === 'immersive-ar' ? 'AR' : 'VR'} to continue.`, wait + 2000);
     else toastSay(`Updating the room: reloading in ${sec} s.`, wait + 3000);
     setTimeout(() => reloadGo(v, rank, wait), wait);
@@ -750,7 +750,7 @@
     const S = seenGet(); S.at = Date.now(); seenPut(S);
     const sh = v.shell && typeof v.shell === 'object' && typeof v.shell.id === 'string' ? { n: +v.shell.n || 0, id: v.shell.id } : null;
     sesPut('roomReload', J({ code: C.code, n: v.n, to: typeof v.to === 'string' ? v.to : '', shell: sh, live: C.live, zone: C.zone, from: (HOST.shell && HOST.shell.id) || '', at: Date.now(), tries: 0, rank, wait }));
-    log('room reload now', { n: v.n, live: C.live });
+    log('room reload now', { order: v.n, live: C.live });
     if (RL.test) { RL.pend = null; RL.test(v); return; }   // (tests: what would reload)
     if (HOST.live && HOST.live.reload) HOST.live.reload('room'); else location.reload();
   }
@@ -769,13 +769,13 @@
     if (!ok && (+o.tries || 0) < 2) {
       o.tries = (+o.tries || 0) + 1;
       sesPut('roomReload', J(o));
-      log('room reload again', { n: o.n, want: sh.id, got: me.id || '', tries: o.tries });
+      log('room reload again', { order: o.n, want: sh.id, got: me.id || '', tries: o.tries });
       const lp = sesGet('livePlace');   // (the boot goes on meanwhile and takes it: put back for the next load)
       setTimeout(() => { if (lp) sesPut('livePlace', lp); if (RL.test) RL.test(o, 'again'); else location.reload(); }, 600 * o.tries);
       return true;
     }
     o.checked = true; sesPut('roomReload', J(o));
-    log('room reload back', { n: o.n, from: o.from || '', to: (sh && sh.id) || '', ok, ms: Date.now() - (+o.at || 0) });
+    log('room reload back', { order: o.n, from: o.from || '', to: (sh && sh.id) || '', ok, ms: Date.now() - (+o.at || 0) });
     if (!ok) { RL.note = 'This device could not fetch the new version: reload it by hand.'; setTimeout(() => { if (HOST.live && HOST.live.note) HOST.live.note(RL.note); }, 0); }
     return false;
   }

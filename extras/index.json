@@ -31,11 +31,11 @@
       "link": "notes",
       "version": "1",
       "authors": "The app's own (from v142)",
-      "fp": "d2c7025589812cea",
-      "bytes": 103394,
+      "fp": "4e3d150da769b508",
+      "bytes": 103397,
       "files": {
         "extra.json": "e670eb2977bfff4d",
-        "notes.js": "233e525c6b22a6df"
+        "notes.js": "d564d957138d7ec8"
       }
     },
     {
@@ -96,11 +96,11 @@
       "link": "shell",
       "version": "1",
       "authors": "The app's own (from v304)",
-      "fp": "94598ef32deeb0bf",
-      "bytes": 84691,
+      "fp": "642f37e41bedd4de",
+      "bytes": 84711,
       "files": {
         "extra.json": "7000e5ef5835649c",
-        "takes.js": "23639dd36d0997cb"
+        "takes.js": "ae18a67ec75b6112"
       }
     }
   ]

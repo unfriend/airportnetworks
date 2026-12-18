@@ -670,7 +670,7 @@
     if (!C.code || !devOn()) return 0;
     const ids = uncheckedIds();
     SAP.queue = ids.slice(); SAP.nextAt = 0;
-    log('ask the unchecked', { n: ids.length });
+    log('ask the unchecked', { count: ids.length });
     askPump(performance.now());
     return ids.length;
   }

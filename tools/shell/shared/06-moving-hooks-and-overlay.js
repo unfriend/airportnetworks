@@ -420,7 +420,7 @@
       } catch (e) { /* none: no relay, or it did not answer */ }
       const was = SCN.list.join('/');
       SCN.list = list; SCN.at = performance.now(); SCN.busy = null;
-      if (list.join('/') !== was) { log('scenes', { n: list.length }); changed(); }
+      if (list.join('/') !== was) { log('scenes', { count: list.length }); changed(); }
       return list;
     })();
     return SCN.busy;

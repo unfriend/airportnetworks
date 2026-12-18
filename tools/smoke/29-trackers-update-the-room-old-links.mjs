@@ -423,8 +423,8 @@ block('update the room', async () => {
     await up.evaluate(() => { HOST.collab.reloadIn({ n: 'real0001', to: HOST.collab.format, shell: { n: HOST.shell.n, id: HOST.shell.id }, at: Date.now(), by: 'x' }, 'x'); });
     const ok = await up.waitForFunction(c => typeof HOST !== 'undefined' && HOST.cur && HOST.curKey === 'airports' && HOST.cur.collab.APP.mode === 'explore' && HOST.collab.code === c && HOST.collab.internals().welcomed &&
       window.__collabLog.some(e => e.ev === 'room reload back'), code, { timeout: 60000 }).then(() => true, () => false);
-    const r = await up.evaluate(() => ({ back: window.__collabLog.filter(e => e.ev === 'room reload back').map(e => ({ ok: e.ok, n: e.n })), rr: JSON.parse(sessionStorage.getItem('roomReload') || 'null'), lp: sessionStorage.getItem('livePlace'), seen: JSON.parse(sessionStorage.getItem('roomReloadSeen') || 'null') }));
-    if (!ok || r.back.length !== 1 || !r.back[0].ok || r.back[0].n !== 'real0001' || !r.rr || !r.rr.checked || r.lp || !r.seen || !r.seen.seen.includes('real0001')) errors.push('update the room: a real reload by an order: ' + JSON.stringify({ ok, r }));
+    const r = await up.evaluate(() => ({ back: window.__collabLog.filter(e => e.ev === 'room reload back').map(e => ({ ok: e.ok, order: e.order })), rr: JSON.parse(sessionStorage.getItem('roomReload') || 'null'), lp: sessionStorage.getItem('livePlace'), seen: JSON.parse(sessionStorage.getItem('roomReloadSeen') || 'null') }));
+    if (!ok || r.back.length !== 1 || !r.back[0].ok || r.back[0].order !== 'real0001' || !r.rr || !r.rr.checked || r.lp || !r.seen || !r.seen.seen.includes('real0001')) errors.push('update the room: a real reload by an order: ' + JSON.stringify({ ok, r }));
   });
   // (review of v136: a relay that moved the room on refused the old members 3 s after the first newcomer, whatever their
   // turn: a page then reloaded at once and a headset was asked mid-countdown, so the stagger was lost; now the relay waits
@@ -445,7 +445,7 @@ block('update the room', async () => {
       C.reloadClear();
       C.reloadIn({ n: 'turn0001', at: Date.now(), by: 'x' }, 'x');
       refuse();
-      const a = got(), aHeld = L().some(e => e.ev === 'room newer: reloading in turn' && e.n === 'turn0001');
+      const a = got(), aHeld = L().some(e => e.ev === 'room newer: reloading in turn' && e.order === 'turn0001');
       await w(800);
       const a2 = got();
       // (2) none under way: as before

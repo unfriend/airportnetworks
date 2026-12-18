@@ -162,7 +162,7 @@
 // pages in a room, the new page waiting and everyone back once the old ones reload; the switch for the same version (the
 // order of reloading, a pretend headset back at its station without walking in); across FORMAT from a refused page, with
 // old pages of this code and v135 pages, which ignore it; the relay restarted between press and reloads; peer to peer; two
-// presses at once, an old order, a stale shell; a few minutes; --cases 2,5 runs only those of its ten cases; 7: v330, a refused page keeps its copy, a camera never brings a room back;
+// presses at once, an old order, a stale shell; a few minutes; --cases 2,5 runs only those of its eleven cases; 11: v383, the order's lines in the log a headset sends; 7: v330, a refused page keeps its copy, a camera never brings a room back;
 // 8 to 10: the wait for a busy studio, an upload held back by the test);
 // --extralog only the extras' log line (extraLogRound, also in the main run after the ships round: two pages in a room, an
 // extra's own hook and the room's call into the extras made to throw: extra hook failed once a key and hook, at most 64);
@@ -245,7 +245,7 @@ const FLAGS = [
   ['--trackers', 'only the PC\'s Vive trackers end to end: trackersRound, a relay of its own with --trackers and --scenes, and the fake bridge (main)'],
   ['--output', 'only the output page, MIDI and OSC, end to end: outputRound, a relay of its own with --osc-out, --osc-in, --trackers and --scenes, the fake bridge (main)'],
   ['--reload', 'only rooms across updates and Update the room: reloadRound, a relay of its own on a free port (main)'],
-  ['--cases <a,b>', 'with --reload: only those of its ten cases'],
+  ['--cases <a,b>', 'with --reload: only those of its eleven cases'],
   ['--talk', 'only Talk end to end: talkRound, a room of its own (not in the main run)'],
   ['--net', 'only the cell story\'s shared networks: netRound, relays of its own with --scenes and --no-nets (not in the main run)'],
   ['--list [--checks]', 'print the flags (with --checks: every check\'s name per round) and exit'],
@@ -11783,6 +11783,36 @@ async function reloadRound() {
       !!back7 && !!i7c && !!(i7c.keys || {})['st.m1'], J({ i7c: i7c && Object.keys(i7c.keys || {}), s: await sAll([N7b, K7]) }));
     await closeAll();
     }
+    // ------------------------------------------------------------------ (11)
+    // the order's lines in the log a headset sends to the relay (v383: they passed the order's id as n over the line's
+    // number, so upload(), which sends the lines past the last number sent, never sent them). The headset presses Update
+    // the room itself, a test hook stands in for its reload, and its session's end sends the log at once; the relay's
+    // answer is the test's (this round's relay keeps no logs)
+    if (want(11)) {
+    await serving(NEW);
+    const A = await ropen('A', '#airports'), c11 = await room(A, ST), H = await ropen('H', '#airports&s=' + c11);
+    await until2(H, s => s.status === 'open' && s.code === c11 && s.st === 't1,t2', 20000);
+    await until(H, () => !!HOST.renderer && !!HOST.cur && HOST.curKey === 'airports' && HOST.collab.internals().ready, null, 60000);
+    const ups = [];
+    await H.route(/\/api\/log(\?|$)/, r => { try { ups.push(JSON.parse(r.request().postData() || 'null')); } catch (e) { ups.push(null); } return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+    for (const p of [A, H]) await p.evaluate(() => { window.__rl11 = []; HOST.collab.reloadTest(v => window.__rl11.push(v && v.n)); });
+    await xrInstall(H, xrOpts);
+    await H.evaluate(() => { window.__xr.begin(); });
+    await frames(H, 500);
+    const sent = await press(H);
+    const heard = await until(H, () => window.__rl11.length > 0, null, 30000);
+    await H.evaluate(() => window.__xr.end());
+    const id = await H.evaluate(() => window.__rl11[0] || '');
+    const mine = await H.evaluate(() => window.__collabLog.filter(e => /^room reload/.test(e.ev)).map(e => ({ ev: e.ev, n: e.n, order: e.order })));
+    let got = [];
+    for (let k = 0; k < 40; k++) { got = ups.filter(Boolean).flatMap(b => b.entries || []); if (mine.length && mine.every(m => got.some(e => e.n === m.n && e.ev === m.ev))) break; await sleep(250); }
+    const ord = got.filter(e => /^room reload/.test(e.ev)).map(e => ({ ev: e.ev, n: e.n, order: e.order })), ns = got.map(e => e.n);
+    const rising = ns.length > 0 && ns.every((n, i) => typeof n === 'number' && (!i || n > ns[i - 1]));
+    check('reload (11): a headset\'s own order: its lines (room reload asked, room reload, room reload now) are in the log it sends to the relay, each with its number and the order\'s id as order; the numbers of all it sent only rise',
+      sent === true && heard && !!id && ['room reload asked', 'room reload', 'room reload now'].every(ev => ord.some(e => e.ev === ev && typeof e.n === 'number' && e.order === id)) && rising,
+      J({ sent, heard, id, mine, ord, posts: ups.length, entries: ns.length, rising, bad: ns.filter((n, i) => typeof n !== 'number' || (i && n <= ns[i - 1])).slice(0, 5) }));
+    await closeAll();
+    }
     // ------------------------------------------------------------------ (8) (9) (10)
     // the wait for a busy studio (the small faults, plan row MR, row 6): a page in the studio waits while it is busy, 30 s at
     // most, before it obeys Update the room. A relay of its own (--scenes: a copy of the generated test scene only); every
@@ -11794,7 +11824,7 @@ async function reloadRound() {
       fs.cpSync(path.join(root, 'tools', 'studio', 'test', 'scenes', 'test'), path.join(SCB, 'test'), { recursive: true });
       const RB = await relayOn(['--static', '.', '--scenes', SCB, '--quiet'], {});
       // (each page's room reload lines, by its own clock; __rlGo: what reloadTest was handed, when)
-      const rlines = p => ev(p, () => window.__collabLog.filter(e => /^room reload/.test(e.ev)).map(e => ({ ev: e.ev, t: e.t, in: e.in, n: e.n })));
+      const rlines = p => ev(p, () => window.__collabLog.filter(e => /^room reload/.test(e.ev)).map(e => ({ ev: e.ev, t: e.t, in: e.in, order: e.order })));
       const watchRl = p => ev(p, () => { window.__rlGo = null; HOST.collab.reloadTest(v => { window.__rlGo = { t: Math.round(performance.now()), n: v.n }; }); return true; });
       const lineOf = (L, ev) => (L || []).find(e => e.ev === ev) || null;
       const busyOf = p => ev(p, () => !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()));
@@ -11843,7 +11873,7 @@ async function reloadRound() {
           const L2 = await lineSoon(S, 'room reload now', 10000), r2 = lineOf(L2, 'room reload now'), go = await ev(S, () => window.__rlGo);
           const dFree = r2 && tFree ? r2.t - tFree : null, dRel = r2 ? r2.t - tRel : null;
           check(`reload (8): a studio page REALLY busy (an upload, its sending held by the test) logs room reload at once (wait ${r0 && r0.in} ms) and still waits ${r0 ? r0.in + 4000 : '?'} ms later; let through, room reload now ${dRel} ms after the release, ${dFree} ms after busy() turned false (at most 2000 ms: one poll of 500 ms, and a page drawing in software is slow to its timers here), and it reloads (reloadTest)`,
-            ok && held.on && !!r0 && still && !early && !!r2 && !!go && go.n === r2.n && dFree !== null && dFree >= -15 && dFree <= 2000 && dRel <= 6000,
+            ok && held.on && !!r0 && still && !early && !!r2 && !!go && go.n === r2.order && dFree !== null && dFree >= -15 && dFree <= 2000 && dRel <= 6000,
             J({ ok, held: held.on, sends: held.n, why: held.why, r0, still, early, tRel, tFree, r2, go, L2 }));
           await closeAll();
         }
@@ -11856,7 +11886,7 @@ async function reloadRound() {
           // (from the end of its own wait, r0.in after the room reload line, to room reload now: 60 polls of 500 ms)
           const waited = r0 && r1 ? r1.t - r0.t - r0.in : null;
           check(`reload (9): a studio page busy for good (an upload whose sending is never answered) waits ${waited} ms past its own wait (${r0 && r0.in} ms) and then reloads all the same (between 28 and 36 s: 60 polls of 500 ms), still busy`,
-            ok && held.on && !!r0 && !!r1 && waited >= 28000 && waited <= 36000 && !!go && go.n === r1.n && still, J({ ok, held: held.on, why: held.why, r0, r1, waited, go, still }));
+            ok && held.on && !!r0 && !!r1 && waited >= 28000 && waited <= 36000 && !!go && go.n === r1.order && still, J({ ok, held: held.on, why: held.why, r0, r1, waited, go, still }));
           await held.go();
           await closeAll();
         }

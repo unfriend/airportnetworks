@@ -76,7 +76,7 @@
     SV.busy = true;
     // (the log's two lines only when what they say changes: a survey runs every 10 s to 2 min)
     const look = cand.length + '|' + C.code + '|' + lined;
-    if (SV.logLook !== look) { SV.logLook = look; log('places looked for', { n: cand.length, room: C.code, lined }); }
+    if (SV.logLook !== look) { SV.logLook = look; log('places looked for', { count: cand.length, room: C.code, lined }); }
     const findIn = u => new Promise((res, rej) => {
       let done = false;
       const to = setTimeout(() => { done = true; rej(new Error('timed out')); }, SV.wait);
@@ -507,7 +507,7 @@
         }
         releaseAnchors();
         R.anchors = rs.map(r => r.anchor); R.anchorIds = rs.map(r => r.uuid || ''); R.anchorsOK = false; R.recAt = 0;
-        log('anchors made', { saved: rs.every(r => r.uuid), err: rs.map(r => r.err || '').filter(Boolean), n: rs.length, place: w.code || '' });
+        log('anchors made', { saved: rs.every(r => r.uuid), err: rs.map(r => r.err || '').filter(Boolean), count: rs.length, place: w.code || '' });
         if (rs.some(r => !r.uuid && /maximum/i.test(r.err || ''))) handlesAgain(s, g); else R.full = false;
       });
     }
@@ -692,7 +692,7 @@
     if (!freshArmed()) { FR.until = performance.now() + 3000; setTimeout(changed, 3050); changed(); return; }
     FR.until = 0;
     const n = Math.max(roomGen(), SG) + 1;
-    log('fresh space asked', { n });
+    log('fresh space asked', { gen: n });
     publish([['sg', { n, by: C.id, at: Math.round(now()) }]]);
   }
   function spaceMove() {
@@ -800,7 +800,7 @@
     log('floor spots', { a: R.saved.a[1], b: R.saved.b[1], dh: r3(dh), scan: sf === null ? null : [r3(a.y - sf), r3(p.y - sf)], tip: FLOOR_TIP, area: k });
     claimFloor(R.saved.a, R.saved.b, sm);
     if (!k && !P.rt && sm !== false && rmT(val('rm'))) P.rt = rmT(val('rm'));   // (not written: the room's spots, as its writer has them)
-    if (sm !== null) log('spots same', { same: sm, t: P.rt || 0 });
+    if (sm !== null) log('spots same', { same: sm, rt: P.rt || 0 });
     R.mk = mkOf(R.saved.a, R.saved.b, R.saved); R.cmp = null; R.pubAt = 0; R.recAt = 0;
     setFrame(fitFrame(R.saved.a, R.saved.b, R.saved), 'marks', 'Room calibrated', `The orange crosses should sit on the two spots${k ? ' (' + Ar.name + ', ' + LA + ' and ' + LB + ')' : ''}, and the room's floor on the floor. Everyone who calibrates on the same spots sees the stations in the same places.` + (guideOn() ? ` Now check it: Check at ${LA}, in the menu.` : ''));
     R.wantAnchors = bn ? null : true;   // made in the next frame, at the marks as they are then (none in a bench room)

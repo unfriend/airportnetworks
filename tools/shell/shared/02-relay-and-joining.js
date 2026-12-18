@@ -611,7 +611,7 @@
       // turn, which the studio's wait for an upload stays within, falls back to what follows)
       const P = RL.pend, left = P ? P.until + 40000 - performance.now() : 0;
       if (left > 0) {
-        log('room newer: reloading in turn', { n: P.n, in: Math.max(0, Math.round(P.until - performance.now())) });
+        log('room newer: reloading in turn', { order: P.n, in: Math.max(0, Math.round(P.until - performance.now())) });
         C.note = `Room ${code} has moved to a newer version of the app (${rv}): this device reloads in its turn.`;
         clearTimeout(C.newerTimer);
         C.newerTimer = setTimeout(() => { if (C.status === 'newer' && C.code === code && RL.pend === P) { log('room newer: no reload in turn'); RL.pend = null; versionRefused(); } }, left);
@@ -734,7 +734,7 @@
     const n = new Set(C.members.map(m => m.id)), gone = [], t = performance.now();
     for (const [id, at] of C.presOff) if (t - at > PRES_OFF || n.has(id)) C.presOff.delete(id);
     for (const id of was ? was.map(m => m.id) : [...C.pres.keys()]) if (id !== C.id && !n.has(id)) { C.presOff.set(id, t); if (C.pres.delete(id)) gone.push(id); }
-    if (gone.length) log('presence gone', { n: gone.length, why: was ? 'left' : 'welcome' });
+    if (gone.length) log('presence gone', { count: gone.length, why: was ? 'left' : 'welcome' });
   }
   // someone joined or left the room (not this page; at most three sounds at once): soft notes from where they stand in a
   // headset (a newcomer's place once its presence has come, a second later; one who left where they were last seen)
