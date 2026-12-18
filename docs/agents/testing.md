@@ -9,17 +9,17 @@
 - 264: Cross-checks with pinned libraries (2.4 KB)
 - 284: Listing the tests and the docs' tools (6.3 KB)
 - 351: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 402: The smoke test (`tools/smoke.mjs`) (93.3 KB)
+- 402: The smoke test (`tools/smoke.mjs`) (93.5 KB)
   - 465: Smoke blocks (50.9 KB)
   - 550: `--only <words>` and `--block <id>` (2.1 KB)
   - 572: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 582: The headset bench: testing on the real Quest from the cloud (v232) (33.2 KB)
-- 883: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (31.8 KB)
-- 982: Other tools (54.1 KB)
-- 1055: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1067: Known red results on this machine (31.6 KB)
-- 1130: Traps for a test writer (12.1 KB)
-- 1243: Useful URL hashes and the console (4.8 KB)
+  - 582: The headset bench: testing on the real Quest from the cloud (v232) (33.4 KB)
+- 885: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (31.8 KB)
+- 984: Other tools (54.1 KB)
+- 1057: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1069: Known red results on this machine (31.6 KB)
+- 1132: Traps for a test writer (12.1 KB)
+- 1245: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -738,12 +738,14 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   say nothing of a Quest's. At 60 bodies the pretend page falls behind its socket and the relay passes presences by
   (counted, not refused). After touching `peer crowd` or `room people` in `bench.js`, `shared.js`'s people overlay
   (`PPL`, `drawPeople`, the signs' atlas), `bodies.js`'s `CAP` or `relay/crowd.mjs`.
-- `node tools/bench/test.mjs --only together` (L4, about 2.5 minutes, 20 checks, a relay of its own with `--bench`,
+- `node tools/bench/test.mjs --only together` (L4, about 2.5 minutes, 22 checks, a relay of its own with `--bench`,
   `--bench-expire 20` and fifteen scenes read only, as many as the test relay holds: a copy of `examples/bliss-xp` and
   fourteen empty ones; only with `--only`): two pretend Quests, each a browser context of its own and each with the room's
   limited menu as a real headset has it (smoke's fakes set `collabMenus` to `full`; the round takes it away), in one bench
-  room the relay made for their group (`tools/bench/SPEC.md` 37.7): `bench/plans/together.json` as shipped,
-  its stretches cut, run as `run <plan> --hs a,b`; every sync point done with both, the room made once, no code or
+  room the relay made for their group (`tools/bench/SPEC.md` 37.7), both pages emptied first (SPEC 48, a job's `hello` closed
+  after 3 s): `bench/plans/together.json` as shipped,
+  its stretches cut, run as `run <plan> --hs a,b`; the calibration by hand taking both spots on both (soft in the plan;
+  SPEC 48.10: red on v383's `home.js`, whose emptied Stories screen swallowed the first press); every sync point done with both, the room made once, no code or
   password in any record, at *joined* each listing, hearing and drawing the other (drawn within 2 s) with hand lines of one
   person drawn, the in-story, seek, play, pause and explore checks ok on both, Everyone into one story from the actor alone,
   `show <gid>`'s tables and frame rows, `jobs`' group column, both out of the room and the room gone; then a member
