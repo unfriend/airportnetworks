@@ -135,6 +135,7 @@
   "linkEnd",
   "liveCountdown",
   "livePlace",
+  "liveReloadAt",
   "narrationMuted",
   "narrationMuted2",
   "narrationMuted3",
@@ -217,6 +218,9 @@
    "extras/bench/bench.js"
   ],
   "benchWant": [
+   "extras/bench/bench.js"
+  ],
+  "benchXFor": [
    "extras/bench/bench.js"
   ],
   "collabAutoAll": [
@@ -561,6 +565,7 @@
     "benchLong",
     "benchSig",
     "benchWant",
+    "benchXFor",
     "collabHere",
     "collabRoom."
    ]
