@@ -138,8 +138,8 @@ the reply to the owner. A step line in `docs/now.md` older than 24 hours is move
 
 **Reading and checking**
 
-- The story files and `shared.js`, `index.html`, `tools/smoke/`, `tools/collab.mjs` and the `docs/agents/` files are
-  large (up to 2 MB; some lines are hundreds of kilobytes of data). Search with Grep and read line ranges; never read
+- The story files and `shared.js`, `index.html`, `tools/smoke/`, `tools/collab/` and the `docs/agents/` files are
+  large (up to 2 MB, some lines hundreds of KB). Search with Grep and read line ranges; never read
   them whole. `docs/narration.md` and `docs/props.md` are print-outs: Grep them, do not open them. `shared.js` and
   `index.html` are built from parts (`tools/shell/shared/`, `tools/shell/index/`): edit the parts, never the built
   file, then `node tools/paste.mjs`; `--where <file>:<line>` finds a line's part.

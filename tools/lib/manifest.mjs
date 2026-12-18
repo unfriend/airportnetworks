@@ -109,6 +109,7 @@ export const CHECKS = [
     build: 'node tools/docs/toc.mjs', check: ['tools/docs/toc.mjs', '--check'], s: 0.1,
     doc: ['the tables of contents of `docs/agents/*.md`', 'their headings', '`node tools/docs/toc.mjs` (`--check`), after editing one'] },
   { name: 'rules', what: 'the docs\' rules a script can check (warnings)', build: null, check: ['tools/docs/rules.mjs'], s: 0.2 },
+  { name: 'collab-flags', what: 'the room test\'s rounds: every flag a round registers has its row in docs/agents/testing.md', build: null, check: ['tools/collab.mjs', '--check-docs'], s: 0.3 },
   { name: 'now', what: 'docs/now.md\'s step lines under 24 hours', build: 'node tools/docs/now.mjs', check: ['tools/docs/now.mjs', '--check'], warn: true, s: 0.1 },
   { name: 'syntax', what: 'node --check on the scripts changed since dev on GitHub (origin/dev) and not committed', build: null, check: 'syntax', s: 1 },
   { name: 'built-files', what: 'docs/agents/releases.md\'s "Built files" table as this table prints it', build: 'node tools/checks.mjs --write-doc', check: 'built-files', s: 0.1 },
