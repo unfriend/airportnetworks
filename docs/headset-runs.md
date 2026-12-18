@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 104**.
+**the next part is 105**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 104 runs the plan `together` on q3x and q3u at v383 (18 December, 16:12 UTC): the shared room keeps in step after the review's releases (16 of 16 sync points; story times within 0.18 s; frame time in hello 8.35 and 8.34 ms, as in part 82), and the room's calibration by hand falls back to the bench's spots on both headsets, new since v382 or v383.
 
 Part 103 reads q3u's own thermal report, pasted by the owner (18 December, about 10:55 UTC): the CPU 87 C and GPU 86.9 C the helper showed all day were old cached readings (current: 68.9 and 66.5 C, emptied), and what parts 100 to 102 call *skin* (60 to 67 C) is a board sensor beside the chip; the surface estimate read 39.6 C. No reboot needed; the helper now reads the current list and names the surface.
 
@@ -58,6 +60,48 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 104. The plan together on q3x and q3u at v383: the shared room keeps in step after the review; the calibration by hand falls back (networks-v383, q3x and q3u, plan row MR)
+
+**Why.** The owner asked what there was to try on v383 and which of it could be done automatically, and chose the
+existing plan `together`: both Quest 3s in one bench room, one acting and one seeing. It was last run on 15 December
+(part 82, v366), before the modularity and code review's releases (v374 to v383: the declared hook, the settings' table,
+the one loader, the developer tools as folders, the room log's lines). Does a shared room on real devices still keep in
+step?
+
+**When and what ran.** 18 December, 16:12:40 to 16:14:01 UTC, once: `node tools/bench/bench.mjs run together --hs q3x,q3u`
+(group `g20261218-161240-y3s1`; q3x acts, job `20261218-161240-oech`, 50 steps; q3u sees, job `20261218-161240-fzsv`,
+38 steps), 80 s. Both pages were idle and emptied before it. Nothing cancelled, no second try.
+
+**It keeps in step.** The group's room formed (all met after 94 ms); 16 of 16 sync points met, both headsets present,
+heard and drawn at each look; no reload, no drop-out, no page error.
+
+| sync point | what was looked at | q3x and q3u |
+|---|---|---|
+| joined | each lists, hears and draws the other | yes (1/1/1) on both |
+| in-story | the story hello opened for both, the same state | `t` 0.35 and 0.36 s |
+| seek-seen | a jump to 20 s, paused | 20.00 and 20.18 s (0.5 allowed) |
+| play-seen | playing | 24.22 and 24.27 s (0.75 allowed) |
+| pause-seen | paused | 24.53 and 24.70 s (0.5 allowed) |
+| explore-seen | explore mode, a setting moved (rewiring 0.3) | the same state on both, `t` 24.53 on both |
+| in-studio | the studio with the scene bliss-xp, picked for the group | the same state on both |
+| move-seen | an object moved with the pretend hand | the same item, record and state on both |
+
+Frame time, each headset against its own figures of part 82: in hello q3x 8.35 ms (8.36, 8.36) and q3u 8.34 ms (8.34,
+8.35), 2 and 0 missed frames; in the studio with a second headset q3x, acting, 14.01 ms (13.09 acting, 12.44 seeing) and
+q3u, seeing, 12.43 ms (14.49 seeing, 13.08 acting): over the 8.33 ms of a frame as in part 82, single samples of 10 s,
+no trend read from them.
+
+**One opening step fell back, on both headsets.** The room's calibration by hand (step 6, soft) failed with *spot B not
+taken (hover mark, age 8 ms, floor yes, step a; 432 frames, 2 presses)* on q3x and in nearly the same words on q3u; the
+next step (by the bench's spots) aligned both. Part 82 had no such fallback, and nor had this morning's room faults plan
+at v381 (part 100); the same plan at v383 had it on q3x alone (part 102). So it began with v382 or v383, the releases
+that let an idle bench page empty: the pages begin a room plan from the emptied state now. Its cause is being looked for
+headless and repaired (not found yet as this is written). q3u's *not heard: q3x* of part 102 did not show again.
+
+**Not seen.** The plan's pictures (taken, not looked at); anything a worn headset shows; sound.
+
+**Files.** `/tmp/claude-0/s/554467395500/scratchpad/together-v383/` (`run.txt`, `show.txt`, the two job records).
 
 ## 103. q3u's thermal report: the 87 C was a cached reading, and *skin* was a board sensor (q3u, the owner's paste; the cable helper corrected)
 
