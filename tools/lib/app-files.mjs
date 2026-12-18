@@ -1,7 +1,7 @@
 // The lists of the app's files, read from the one list a person edits, tools/app-files.mjs (17 December 2026, the
 // modularity and code review, plan row MR, row 1), and the text tools/release.mjs stamps from it into the files that
-// cannot import it: sw.js's SHELL, index.html's HOST.mods FILES and HOW (its MODS_FP is stamped in release.mjs, beside the other
-// fingerprints) and relay/api/files.mjs's APP_FILES, APP_DIRS with APP_DEEP and SHELL_FILES.
+// cannot import it: sw.js's SHELL, index.html's HOST.mods FILES and HOW (its MODS_FP is stamped in release.mjs, beside the
+// other fingerprints) and relay/api/files.mjs's APP_FILES, APP_DIRS with APP_DEEP and SHELL_FILES.
 //   import { ... } from './lib/app-files.mjs';
 //   storyRun(root)        { list, extra, files }: stories/list.js's STORY_LIST and STORY_EXTRA, and the story files they
 //                         name (stories/list.js first), as sw.js SHELL holds them

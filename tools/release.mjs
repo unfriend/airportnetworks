@@ -19,12 +19,12 @@
 // studio, so live updates reach it too; a page taken out of the list, as the design room at v217, is no longer listed): its file's fingerprint and the oldest shell it needs
 // (its entry's own needs, else the shell of the release in which its file last changed). A page compares: another shell
 // or format, or a story that needs a newer shell, is asked about (Reload now or Later); a new or changed story is taken.
-// The fingerprint is tools/lib/fingerprint.mjs, whose copies in index.html (HOST.fingerprint), sw.js and relay/api/files.mjs
-// --check holds to it, so they agree.
+// The fingerprint is tools/lib/fingerprint.mjs, whose copies in index.html (HOST.fingerprint), sw.js and
+// relay/api/files.mjs --check holds to it, so they agree.
 // The app's files (17 December 2026, the modularity and code review, plan row MR, row 1): tools/app-files.mjs is the one
-// list; sw.js's SHELL, index.html's HOST.mods FILES, HOW and MODS_FP and relay/api/files.mjs's APP_FILES, APP_DIRS and SHELL_FILES
-// are stamped from it here (tools/lib/app-files.mjs's STAMPS), and --check fails when one is out of step or the list
-// names a file that is not there.
+// list; sw.js's SHELL, index.html's HOST.mods FILES, HOW and MODS_FP and relay/api/files.mjs's APP_FILES, APP_DIRS and
+// SHELL_FILES are stamped from it here (tools/lib/app-files.mjs's STAMPS), and --check fails when one is out of step or
+// the list names a file that is not there.
 // The story packages are not in it (4 December 2026: its packages block, the fp and needs of each of the app's own, went
 // with packages/order.json; no page read it): a page reads packages/index.json itself (HOST.packages), and a package's
 // change needs no run of this. STORY_LIST is empty since v187 (every story is a package).
