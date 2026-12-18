@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--three <rev>] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|room-faults|short|auto|adb|overview|three|start|folder]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--three <rev>] [--only studio|datanet|floor|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|room-faults|short|auto|adb|overview|three|start|folder|idle-empty]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (XR_SEAT and FPS_FAKE,
 // imported from tools/lib/fakexr.mjs as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -2582,6 +2582,111 @@ async function folderRound() {
   ok(lw.ok, '--watch: ' + lw.say);
   await W.ctx.close();
 }
+// ---- an idle page emptied (SPEC 48; the owner, 18 December 2026: "bench mode should not leave the headsets in bliss xp but
+// in an empty space so that they do not constantly run hot"): node tools/bench/test.mjs --only idle-empty. The main relay,
+// one pretend Quest in a session, its time without a job shortened to 6 s (HOST.bench.test, as the bench's other waits)
+async function idleEmptyRound() {
+  const P = await sessionPage(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, 'idle-empty', { viewport: { width: 640, height: 400 } });
+  const hs = P.hs, E = 6000, SAY = 'emptied after 6 s without a job';
+  await P.p.evaluate(e => HOST.bench.test({ empty: e }), E);
+  // the renderer's draw calls and triangles at each render call (three.js's own info, reset as each render begins), the last 12
+  await P.p.evaluate(() => { const r = HOST.renderer, f = r.render; window.__rd = []; r.render = function (...a) { const o = f.apply(this, a), I = r.info.render; window.__rd.push([I.calls, I.triangles]); if (window.__rd.length > 12) window.__rd.shift(); return o; }; });
+  // what the page is now: the story (or studio), the session, the home, the bench's word, the most a frame drew of late
+  const now = () => P.p.evaluate(() => { const D = window.__rd || []; return { key: HOST.curKey || '', cur: !!HOST.cur, session: !!HOST.session && !window.__fp.session.ended, home: HOST.home.mode,
+    empty: HOST.bench.state().empty, why: HOST.bench.state().why, phase: HOST.bench.state().phase, line: HOST.bench.line(), n: D.length,
+    calls: D.length ? Math.max(...D.map(x => x[0])) : -1, tris: D.length ? Math.max(...D.map(x => x[1])) : -1,
+    shown: HOST.home.state().shown, hempty: !!HOST.home.state().empty }; });
+  const frames = n => P.p.evaluate(() => { window.__rd = []; }).then(() => sleep(n * 50));   // (the pretend session steps every 15 ms)
+  const job = (args, t = 300) => benchAsync(['send', ...args, '--hs', hs, '--need', 'xr', '--any-fp', '--json'], { timeout: t });
+  const post = b => fetch(BASE + '/api/bench/jobs', { method: 'POST', headers: { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(x => x.json()).catch(() => ({}));
+  const ended = id => untilOk(() => { const x = recOf(id); return x && x.result && ['done', 'failed', 'cancelled', 'expired'].includes(x.state) ? x : null; }, 120000, 1000);
+  const isEmpty = x => x && !x.key && !x.cur && x.session && x.home === 'bare' && !!x.empty && x.hempty && !x.shown;
+  const jobsNow = async () => { const a = await fetch(BASE + '/api/bench/jobs?limit=1000', { headers: { Authorization: 'Bearer ' + PASS } }).then(x => x.json()).catch(() => ({})); return (a.jobs || []).length; };
+  // a story's draw calls and triangles a frame, then emptied: the story closed, the session kept, nearly nothing drawn
+  const emptiedAfter = async (what, open) => {
+    const r = await job(open);
+    const j = r.code === 0 ? jobOf(r) : {}, t1 = (j.result && j.result.t1) || Date.now();   // (the job's end on the page, as it posted its result)
+    await frames(3);
+    const before = await now();
+    await P.p.evaluate(() => { const c = HOST.cur, A = c && c.collab && c.collab.APP; window.__oldApp = A || null; });
+    const n0 = await jobsNow(), ls0 = await P.p.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, k === 'benchOn' ? '' : localStorage.getItem(k)])));
+    await sleep(Math.max(0, t1 + E - 1500 - Date.now()));
+    const early = await now();
+    let after = await untilOk(async () => { const x = await now(); return isEmpty(x) ? x : null; }, 20000, 250);
+    const at = (Date.now() - t1) / 1000;
+    if (after) { await frames(10); after = await now(); }
+    const old0 = await P.p.evaluate(() => (window.__oldApp ? +window.__oldApp.t : null));
+    await sleep(1500);
+    const late = await now();
+    const old = old0 === null ? null : await P.p.evaluate(t0 => ({ t0, t: +window.__oldApp.t }), old0);
+    const n1 = await jobsNow(), ls1 = await P.p.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, k === 'benchOn' ? '' : localStorage.getItem(k)])));
+    ok(r.code === 0 && j.result && j.result.ok && before.key === (open[1].startsWith('scene=') ? 'studio' : open[1].slice(6)) && before.cur, what + ': the job opened it (' + (r.code ? whyNot(r, j) : before.key) + ')');
+    ok(early.key === before.key && early.cur && !early.empty, what + ': not emptied before its time (' + ((E - 1500) / 1000) + ' s after the job: ' + JSON.stringify({ key: early.key, empty: early.empty }) + ')');
+    ok(!!after && at >= E / 1000 - 0.5 && at <= E / 1000 + 3 && after.empty.cards === 'hidden', what + ': emptied once its time was up: no story as the shell has it with none, still in its session, the home bare with its Stories screen hidden (' + (after ? at.toFixed(1) + ' s after the job, ' + JSON.stringify(after.empty) : JSON.stringify(await now())) + ')');
+    ok(!!after && after.n >= 5 && after.calls >= 0 && after.calls <= 4 && after.tris <= 64 && before.calls > after.calls && before.tris > 100 * Math.max(1, after.tris), what + ': draw calls and triangles a frame (the most of the last renders), before and after: next to nothing after (' + JSON.stringify({ before: [before.calls, before.tris], after: after && [after.calls, after.tris, after.n + ' renders'] }) + ')');
+    ok(late.why === SAY && late.phase === 'idle' && new RegExp('idle: ' + SAY).test(late.line), what + ': the page\'s why and its Bench card say it (' + JSON.stringify({ why: late.why, line: late.line }) + ')');
+    ok(n1 === n0 && ls1 === ls0 && isEmpty(late), what + ': no job posted, no setting or hold changed, still empty after (' + JSON.stringify({ jobs: [n0, n1], storage: ls1 === ls0 }) + ')');
+    if (old) ok(old.t === old.t0, what + ': the closed story\'s clock stands still (' + JSON.stringify(old) + ')');
+    return after;
+  };
+  // (a) a story a job opened, and the studio's example bliss-xp
+  const nothing = await now();
+  await sleep(E + 2000);
+  const still = await now();
+  ok(!nothing.key && !still.key && still.home === 'bare' && !still.empty && still.why === '', 'a session with nothing open: nothing to empty, nothing said (' + JSON.stringify({ home: still.home, empty: still.empty, why: still.why }) + ')');
+  await emptiedAfter('hello', ['open', 'story=hello']);
+  const st = bench(['status']);
+  const row = (st.out.split('\n').find(l => l.includes(hs)) || '');
+  const cells = row.split('|').map(x => x.trim());
+  ok(st.code === 0 && row.includes(SAY) && ['', '-'].includes(cells[8]), 'bench.mjs status: the headset\'s row with no story and the word (' + row.slice(0, 200) + ')');
+  await emptiedAfter('bliss-xp', ['open', 'scene=bliss-xp', 'src=examples']);
+  // (c) the next job: an open runs and measures as ever; a step that needs a story, without an open, fails with the words
+  let r = await job(['report']);
+  let j = r.code === 0 ? jobOf(r) : {};
+  ok(r.code === 0 && j.result.report && j.result.report.empty && j.result.report.empty.on === true && j.result.report.empty.was === 'studio' && !j.result.report.story, 'a report on the emptied page: runs, says it emptied and what it closed (' + JSON.stringify(j.result && j.result.report && j.result.report.empty) + ')');
+  for (const [cmd, ...a] of [['explore'], ['measure', 'sec=1'], ['seek', 't=1']]) {
+    r = await job([cmd, ...a]);
+    j = (() => { try { return JSON.parse(r.out); } catch (e) { return {}; } })();
+    const err = (j.result && j.result.steps && j.result.steps[0] && j.result.steps[0].err) || '';
+    ok(r.code === 1 && err === 'no story is open: the bench emptied this page after 6 s without a job; open one first', cmd + ' with no open on the emptied page fails saying why (' + (err || whyNot(r, j)) + ')');
+  }
+  const om = await post({ hs, need: 'xr', label: 'idle-empty open and measure', steps: [{ cmd: 'open', story: 'hello' }, { cmd: 'explore' }, { cmd: 'measure', sec: 2 }] });
+  const omr = await ended(om.id);
+  const ms = omr && omr.result && omr.result.steps[2] && omr.result.steps[2].out;
+  ok(!!omr && omr.result.ok && ms && ms.n > 0, 'the next job with an open runs and measures (' + (ms ? ms.n + ' frames' : JSON.stringify(omr && omr.result && omr.result.why)) + ')');
+  // (b) not while a job runs, not between two parts: the first part longer than the time (a count from the part's start
+  // would empty in the gap), the second without an open
+  r = await job(['wait', 'sec=10'], 120);
+  const during = await now();
+  ok(r.code === 0 && during.key === 'hello', 'a job of 10 s, longer than the time: nothing emptied while it ran (' + JSON.stringify({ code: r.code, key: during.key }) + ')');
+  const pa = await post({ hs, need: 'xr', label: 'idle-empty part 1', steps: [{ cmd: 'open', story: 'hello' }, { cmd: 'wait', sec: 7 }] });
+  const pb = await post({ hs, need: 'xr', label: 'idle-empty part 2', steps: [{ cmd: 'explore' }, { cmd: 'measure', sec: 1 }] });
+  const both = await untilOk(async () => { const b = await ended(pb.id); return b ? [recOf(pa.id), b] : null; }, 120000, 1000);
+  const gap = both && both[1].result ? (both[1].result.t0 - both[0].result.t1) / 1000 : null;
+  ok(!!both && both[0].result.ok && both[1].result.ok && gap !== null && gap < E / 1000, 'two parts one after the other: the second (no open) finds the story, nothing emptied between them (' + (both ? 'gap ' + gap + ' s, ' + both[1].state + (both[1].result.ok ? '' : ': ' + both[1].result.why) : 'not ended') + ')');
+  // (d) not with bench mode off, not while held (the main site's hold; a shared room's), and (e) not with the time 0
+  const stays = async (what, set, unset) => {
+    r = await job(['open', 'story=hello']);
+    await P.p.evaluate(set);
+    await sleep(E + 3000);
+    const x = await now();
+    ok(r.code === 0 && x.key === 'hello' && x.cur && !x.empty, what + ': not emptied (' + JSON.stringify({ key: x.key, phase: x.phase, why: x.why }) + ')');
+    await P.p.evaluate(unset);
+    const y = await untilOk(async () => { const z = await now(); return isEmpty(z) ? z : null; }, E + 15000, 250);
+    ok(!!y, what + ', then put back: emptied once its time was up again');
+  };
+  await stays('bench mode off', () => HOST.bench.set(false), () => HOST.bench.set(true));
+  await stays('held (the performance run on)', () => { window.__prOn = HOST.perfRun.on; HOST.perfRun.on = () => true; }, () => { HOST.perfRun.on = window.__prOn; });
+  await stays('in a shared room', () => { window.__code = Object.getOwnPropertyDescriptor(HOST.collab, 'code'); Object.defineProperty(HOST.collab, 'code', { configurable: true, get: () => 'QQQ' }); },
+    () => Object.defineProperty(HOST.collab, 'code', window.__code));
+  await stays('the time 0', () => HOST.bench.test({ empty: 0 }), () => HOST.bench.test({ empty: 6000 }));
+  // (the home's own: a wearer's trigger on the emptied page brings the Stories screen back, the press taking no card)
+  const back = await P.p.evaluate(async () => { const g = HOST.renderer.xr.getController(0), was = HOST.home.state(); g.dispatchEvent({ type: 'selectstart' }); g.dispatchEvent({ type: 'selectend' });
+    await new Promise(r => setTimeout(r, 300)); const s = HOST.home.state(); return { was: [was.empty, was.shown], now: [s.empty, s.shown], key: HOST.curKey || '' }; });
+  ok(back.was[0] === true && back.was[1] === false && back.now[0] === false && back.now[1] === true && !back.key, 'a wearer\'s trigger brings the Stories screen back, no story started (' + JSON.stringify(back) + ')');
+  ok((await P.p.evaluate(() => HOST.bench.state().phase)) === 'idle', 'the page idle at the end');
+  await P.ctx.close();
+}
 async function shorterLoop(which) {
   const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound, deaf: deafRound };
   // (each round on pages of its own: one that throws fails, and the next still runs)
@@ -2597,6 +2702,7 @@ try {
   if (ONLY === 'room-faults') { console.log('-- room-faults (' + el() + ')'); await roomFaultsRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'together') { console.log('-- together (' + el() + ')'); await togetherRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'adb') { console.log('-- adb (' + el() + ')'); const A = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'adb' }); await waitPhase(A.p, 'enter'); await adbRows((await state(A.p)).hs); await A.ctx.close(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'idle-empty') { console.log('-- idle-empty (' + el() + ')'); await idleEmptyRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'start') { console.log('-- start (' + el() + ')'); await startRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'folder') { console.log('-- folder (' + el() + ')'); await folderRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'overview') { console.log('-- overview (' + el() + ')'); await overviewRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
@@ -3085,6 +3191,8 @@ try {
   console.log('-- folder (' + el() + ')');
   await folderRound();
   await shorterLoop();
+  console.log('-- idle-empty (' + el() + ')');
+  await idleEmptyRound();
 
   // a page with bench mode waiting for the headset view, as a person sees it
   const PG = await page(`${BASE}/index.html#airports&dev=on&bench=on&benchplan=none`, { tag: 'small', viewport: { width: 640, height: 400 } });
