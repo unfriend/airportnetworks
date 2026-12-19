@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 109**.
+**the next part is 110**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 109 measures v389 on q3x (19 December, 05:56 to 06:43 UTC): talk and the room's live sound become the body of an inner closure of the shared-room code (plan row MR, group C, row 11, step 1; the unit's lines are only indented and nothing runs per frame that did not before), against v385 to v388 of part 108 and part 107. Four jobs on one page, the first on the fresh page (airports whole 1 min 05 s after the release first showed, ppicell whole at 7 min, airports whole at 24 min, ppicell whole at 31 min), and the headset's own short run. **v389 holds**: the frame-weighted mean between frames is within 0.02 ms of the like runs before (airports whole 8.404 ms on the fresh page, 0.974 missed a second, script 1.302 ms, against v388's fresh 8.393, 0.900, 1.332; ppicell whole 8.424, 1.366, 2.298 at 7 minutes and 8.434, 1.624, 2.491 at 31 minutes, against v385's 8.422, 1.378, 2.395 and 8.427, 1.526, 2.442). The fresh pages' step-up through the night did not go on (the first airports run's script time on each fresh page 1.277, 1.306, 1.332, 1.302 ms at v385, v386, v388, v389), and airports' script time did not move between 1 and 25 minutes on this page (1.302 and 1.302). ppicell's second run on a page reads higher than its first at every release that has two (script +0.052, +0.047 and +0.193 ms; missed a second 1.055 to 1.218, 1.378 to 1.526, 1.366 to 1.624), at v389 in all nine chapters' script time; the records cannot tell the page's age from a second opening of the story or from the airports run between, and the diagnosis of the night's creep goes into a later part. The short run after v389 is 8.365 ms, 0.458 missed a second, script 1.430, no trend beside the five before. Heat: 40 C, CPU and GPU 62 to 65 C, thermal 0. Nothing was looked at by a person.
 
 Part 108 measures v386, v387 and v388 on q3x (19 December, 02:43 to 05:52 UTC; q3u for one read) after v385's baseline of part 107: v386 repairs the saved places' load order, v387 and v388 are the first two steps of the studio as a page (the studio tells the shell how it behaves in a shared room, then declares its own info and what opens the Stories screen); none changes anything that runs on a frame. A read-only script job (counts only) on both Quest 3s before and after v386 found no saved place paired with an area (q3x stores none, q3u stores 5 of version 4, listed 5 before and after), so the fault v386 repairs was not live on either headset and the repair itself is untested on a real area-paired place. The frame-weighted mean between frames stays within 0.02 ms of v385 in every like pair (airports whole 8.397 at v386, 8.406 and 8.402 at v387, 8.393 and 8.405 at v388 against 8.391 and 8.391; ppicell whole at v387 8.428 against 8.422 and 8.427; the developer plan 8.408 and 8.407 at v387 and 8.412 at v388 against 8.399 and 8.406), so v386, v387 and v388 hold. The script time of the whole airports run climbs through the night: 1.156 and 1.135 ms at v384, 1.277 and 1.271 at v385 (page 3 and 8 minutes old), 1.347 at 1 h 44, 1.306 at v386, 1.398 and 1.410 at v387 (55 and 83 minutes), 1.332 and 1.313 at v388 (2 min 37 s and 8 min 50 s) and 1.425 on the same page an hour old; on one page nothing shows between 3 and 9 minutes (v385 1.277 and 1.271, v388 1.332 and 1.313) and the rise is over an hour (v388 +0.09 to +0.11 ms, higher in all ten chapters), so a part of the creep is the page's age, not a release; the first runs on fresh pages still step up (1.277, 1.306, 1.332) and that is not explained (the browser was never restarted through the night; a diagnosis is running and goes into a later part). Missed frames a second are noisy (0.90, 0.99, 0.96 inside v388; about 0.75 to about 0.95 across the night) and the studio's scene row cannot carry a verdict alone (17 and 29 missed at v384, 24 and 32 at v385, 34 and 52 at v387, 52 at v388). The studio-edit plan ran twice at v388 (244 and 171 missed over its twelve measured steps, about 0.1 ms less a step in the second) as the figures the studio's next release is measured against. From v388 on, the first job on a release's fresh page is the whole airports run, and a fresh page is compared only with a fresh page. Heat: q3x 40 to 42 C, CPU and GPU 61 to 66 C, thermal 0. Nothing was looked at by a person.
 
@@ -68,6 +70,176 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 109. v389 on q3x: talk and the room's live sound as an inner closure (networks-v389, q3x, plan row MR, group C, row 11, step 1)
+
+**Why.** v389 (pushed 19 December, 05:53:48 UTC) is step 1 of row 11 of the modularity and code review (plan row MR, group
+C): talk and the room's live sound are now the body of an inner closure of the shared-room code (`const TALK`, with one
+alias line). The unit's lines are only indented; nothing runs per frame that did not before. So the measuring asks one
+thing: does anything on a frame move, against v385 to v388 (parts 107 and 108)?
+
+**When and what ran.** q3x only (a Quest 3, the bench's reference; every job `--hs q3x`), one job at a time of ours, no job
+cancelled, no reload sent, no push during the runs. v389 was first seen on q3x's row in `status` at 05:56:58 UTC (served
+`networks-v389`, shell id `a33f9c3c2c65786c`, the packages' fingerprint unchanged), then three more looks in a row by
+05:58:00. A page's age below is counted from 05:56:58. Every record says the release it ran and served the same, three.js
+r187 (0 repairs, GL errors 0); the headers say *AR at 90 Hz* while the frames themselves are about 8.4 ms apart (about 119 to
+120 Hz), as in parts 107 and 108. The first job is the whole airports run on the fresh page (part 108's routine).
+
+| Run | What | Job | Asked (UTC) | Taken | Page age at asked | Ended |
+|---|---|---|---|---|---|---|
+| 1 | airports whole, fresh page | 20261219-055803-im2s | 05:58:03 | 17.2 s later | 1 min 05 s | 06:02:26 |
+| 2 | ppicell whole | 20261219-060417-a8xt | 06:04:17 | 15.2 s later | 7 min 19 s | 06:19:57 |
+| 3 | airports whole | 20261219-062129-n8ue | 06:21:29 | 38.8 s later | 24 min 31 s | 06:26:13 |
+| 4 | ppicell whole | 20261219-062743-xeit | 06:27:43 | 0.5 s later | 30 min 45 s | 06:43:08 |
+| short run | the headset's own, six parts from `auto`, queued 05:56:59 to 05:57:01 | 20261219-055659-0pet, 055659-bhgx, 055659-2mzb, 055700-5sqo, 055700-5lob, 055701-w5o0 | 05:56:59 | | 0 | all done before 06:27 |
+
+Every job ended done, ok, in explore mode; no step failed and nothing was re-run. The headset's own short run was on the
+page beside ours: its parts were queued before run 1 and ours went first, so runs 1 to 3 waited up to 39 s to be taken and
+run 1's first minutes had a short-run part on the same page. The long run had not begun at any look ("waits 10 more min of
+quiet" before run 1; "not begun" at 06:04 and 06:21; "waits 15 more min" at 06:44). Run 1 had 233 s played, 190 s measured
+(42 between chapters); run 2 909 s played, 740 s measured; run 3 as run 1; run 4 910 s played, 740 s measured.
+
+Scratch folder (outside the tree): `/tmp/claude-0/s/554467395500/scratchpad/v389-q3x/` (the four records as `.md` and `.json`,
+`notes.txt`, `tables.txt`, `all.py`, `short389-summary.txt` and the six parts), and the structured report
+`/tmp/claude-0/s/554467395500/scratchpad/measure-v389-result.json`.
+
+**1. Whole airports, the two runs of v389 beside v388's three.** Mean ms is the frame-weighted mean between frames over the
+run; missed is missed frames a second of the 190 s measured; script is the frame-weighted script ms a frame.
+
+| Run | Clock (UTC) | Page age | Frames | Mean ms | Missed a second | Script ms | Longest frame | Frames over 25 ms | GPU |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| v388, 1 (eet0) | 04:47 | 2 min 37 s | 22,688 | 8.393 | 0.900 (171) | 1.332 | part 108 | | |
+| v388, 2 (5pd8) | 04:53 | 8 min 50 s | 22,664 | 8.405 | 0.989 (188) | 1.313 | part 108 | | |
+| v388, 3 (hmtt) | 05:44 | 1 h 00 min | 22,662 | 8.405 | 0.963 (183) | 1.425 | part 108 | | |
+| **v389, 1 (im2s)** | 05:58 | 1 min 05 s | 22,653 | **8.404** | **0.974** (185) | **1.302** | 38 ms | 2 | 76 % |
+| **v389, 3 (n8ue)** | 06:21 | 24 min 31 s | 22,688 | **8.391** | **0.779** (148) | **1.302** | 21 ms | 0 | 77 % |
+
+(The longest frame, frames over 25 ms and GPU of v388's runs are in part 108; they are not repeated here.) Run 1's weakest
+chapter is 5 (8.46 ms, 1.9 missed a second, GPU 82 %); its worst 5 s slice, at 120.23 s, has 17 missed, mean 8.67, longest
+18.92 ms. Run 3's weakest is chapter 4 (8.45 ms, 1.47 a second, GPU 88 %); its worst slice, at 120.1 s, 15 missed, mean 8.67,
+longest 17.38 ms.
+
+Script ms a frame and missed a second by chapter (the chapter's script ms, a slash, its missed frames a second):
+
+| Chapter | v388, 1 (2 min 37 s) | v388, 2 (8 min 50 s) | v388, 3 (1 h 00 min) | v389, 1 (1 min 05 s) | v389, 3 (24 min 31 s) |
+|---:|---|---|---|---|---|
+| 1 | 1.28 / 0.40 | 1.21 / 0.13 | 1.31 / 0.33 | 1.20 / 0.73 | 1.18 / 0.13 |
+| 2 | 1.14 / 0.13 | 1.14 / 0.47 | 1.20 / 0.33 | 1.12 / 0.40 | 1.12 / 0.60 |
+| 3 | 1.33 / 0.90 | 1.29 / 0.85 | 1.41 / 1.10 | 1.28 / 0.85 | 1.28 / 0.40 |
+| 4 | 1.49 / 1.13 | 1.44 / 0.87 | 1.54 / 1.67 | 1.45 / 0.93 | 1.52 / 1.47 |
+| 5 | 1.44 / 1.75 | 1.39 / 1.60 | 1.47 / 1.45 | 1.36 / 1.90 | 1.39 / 1.45 |
+| 6 | 1.60 / 1.28 | 1.60 / 1.60 | 1.73 / 1.20 | 1.58 / 1.48 | 1.52 / 1.24 |
+| 7 | 1.34 / 0.72 | 1.38 / 1.08 | 1.50 / 0.64 | 1.35 / 0.64 | 1.33 / 0.48 |
+| 8 | 1.22 / 1.00 | 1.20 / 1.40 | 1.31 / 1.60 | 1.18 / 1.20 | 1.21 / 0.80 |
+| 9 | 1.19 / 0.87 | 1.18 / 0.93 | 1.29 / 0.83 | 1.17 / 0.77 | 1.18 / 0.63 |
+| 10 | 1.18 / 0.47 | 1.15 / 0.53 | 1.33 / 0.67 | 1.19 / 0.73 | 1.20 / 0.53 |
+| all | 1.332 / 0.900 | 1.313 / 0.989 | 1.425 / 0.963 | 1.302 / 0.974 | 1.302 / 0.779 |
+
+Differences of the first v389 run (page 1 min 05 s) from the fresh runs of earlier releases: against v388's first (2 min
+37 s) mean +0.011 ms, missed +0.074 a second, script -0.030 ms; against v386's (about 3 min) +0.007, +0.100, -0.004; against
+v385's first (about 2 min) +0.013, +0.163, +0.025. The v388 chapters' script times at the hour-old page (1.425) are above
+every chapter of v389's runs.
+
+**2. Whole ppicell, all seven runs in order of the clock.** The page ages of the v384 runs were not recorded (that release
+had been on the page since earlier on 18 December); those of v385 are estimated from the release's first sighting and v387's
+from its first sighting at 03:11:58. No ppicell whole run was taken at v386 or v388.
+
+| Run | Clock (UTC) | Page age | Frames | Mean ms | Missed a second | Script ms |
+|---|---|---|---:|---:|---:|---:|
+| v384, 1 | 18 Dec 23:18 | not recorded | 88,287 | 8.403 | 1.055 (781) | 2.135 |
+| v384, 2 | 18 Dec 23:34 | not recorded | 88,237 | 8.411 | 1.218 (901) | 2.187 |
+| v385, 1 | 01:07 | about 13 min | 88,183 | 8.422 | 1.378 (1,020) | 2.395 |
+| v385, 2 | 01:24 | about 30 min | 88,103 | 8.427 | 1.526 (1,129) | 2.442 |
+| v387 | 04:12 | about 1 h | 88,101 | 8.428 | 1.570 (1,162) | 2.464 |
+| **v389, 2 (a8xt)** | 06:04 | 7 min 19 s | 88,165 | **8.424** | **1.366** (1,011) | **2.298** |
+| **v389, 4 (xeit)** | 06:27 | 30 min 45 s | 88,051 | **8.434** | **1.624** (1,202) | **2.491** |
+
+Run 2's longest frame is 52 ms (12 frames over 25 ms), GPU 70 %; its worst 5 s slice, at 212.38 s, has 23 missed. Run 4's
+longest is 53 ms (8 over 25 ms), GPU 70 %; its worst slice, at 206.3 s, 38 missed, mean 8.75 ms. Chapter 3 is the weakest in
+both (8.46 ms, 2.16 missed a second at 7 minutes; 8.49 ms, 2.82 at 31 minutes; GPU 78 % both).
+
+Script ms a frame and missed a second by chapter, in the order of the clock:
+
+| Chapter | v384, 1 | v384, 2 | v385, 1 (13 min) | v385, 2 (30 min) | v387 (1 h) | v389, 2 (7 min) | v389, 4 (31 min) |
+|---:|---|---|---|---|---|---|---|
+| 1 | 2.23 / 0.77 | 1.69 / 0.55 | 2.37 / 0.70 | 2.37 / 0.88 | 2.42 / 0.93 | 2.28 / 0.92 | 2.42 / 0.95 |
+| 2 | 1.70 / 0.80 | 1.88 / 1.20 | 1.96 / 1.14 | 2.03 / 1.70 | 2.14 / 1.32 | 1.85 / 1.30 | 2.05 / 1.26 |
+| 3 | 2.46 / 1.60 | 2.60 / 2.02 | 2.75 / 2.13 | 2.84 / 2.50 | 2.84 / 2.69 | 2.62 / 2.16 | 2.86 / 2.82 |
+| 4 | 1.75 / 0.59 | 1.96 / 0.43 | 2.01 / 0.77 | 2.09 / 0.77 | 2.10 / 0.75 | 1.99 / 0.61 | 2.10 / 1.20 |
+| 5 | 1.81 / 0.68 | 1.90 / 1.21 | 2.07 / 1.19 | 2.09 / 1.19 | 2.09 / 1.15 | 1.95 / 1.06 | 2.16 / 1.27 |
+| 6 | 2.00 / 1.32 | 2.09 / 1.45 | 2.24 / 1.45 | 2.26 / 1.42 | 2.29 / 1.72 | 2.15 / 1.58 | 2.31 / 1.35 |
+| 7 | 2.61 / 1.28 | 2.68 / 1.57 | 2.88 / 1.85 | 2.97 / 2.06 | 2.98 / 2.11 | 2.78 / 1.65 | 3.04 / 2.15 |
+| 8 | 1.85 / 0.81 | 1.91 / 0.68 | 2.09 / 0.78 | 2.10 / 0.81 | 2.13 / 1.14 | 2.00 / 0.90 | 2.21 / 0.93 |
+| 9 | 2.06 / 1.16 | 2.10 / 1.09 | 2.39 / 1.44 | 2.37 / 1.41 | 2.44 / 1.25 | 2.28 / 1.47 | 2.44 / 1.49 |
+| all | 2.135 / 1.055 | 2.187 / 1.218 | 2.395 / 1.378 | 2.442 / 1.526 | 2.464 / 1.570 | 2.298 / 1.366 | 2.491 / 1.624 |
+
+The second v389 run against the first, chapter by chapter: script ms +0.14, +0.20, +0.24, +0.11, +0.21, +0.16, +0.26, +0.21,
++0.16 (all nine up); missed a second +0.03, -0.04, +0.66, +0.59, +0.21, -0.23, +0.50, +0.03, +0.02 (seven up, two down).
+Against v385's pair: the first v389 run reads 0.097 ms lower in script than v385's first (13 min), the second v389 run 0.049
+ms higher than v385's second (30 min). Against v387 (about an hour): v389's 7-minute run -0.166 ms, its 31-minute run +0.027
+ms.
+
+**3. The headset's own short run after v389** (24 steps of 5 s, 120 s, six parts posted by the headset itself, all from
+`auto`, all done; the parts ran interleaved with our runs, ours first).
+
+| After | frames in 120 s | mean ms | missed (a second) | script ms | airports row | studio scene row |
+|---|---:|---:|---:|---:|---|---|
+| v384 | 14,404 | 8.347 | 25 (0.208) | 1.436 | 8.360 ms, 2 missed | 8.420 ms, 7 missed |
+| v385 | 14,373 | 8.370 | 69 (0.574) | 1.441 | 8.360 ms, 4 missed | 8.670 ms, 24 missed |
+| v386 | 14,392 | 8.350 | 36 (0.300) | 1.430 | 8.390 ms, 4 missed | 8.390 ms, 8 missed |
+| v387 | 14,371 | 8.368 | 66 (0.550) | 1.467 | 8.490 ms, 10 missed | 8.600 ms, 24 missed |
+| v388 | 14,379 | 8.356 | 41 (0.342) | 1.455 | 8.350 ms, 1 missed | 8.470 ms, 14 missed |
+| **v389** | 14,381 | **8.365** | **55 (0.458)** | **1.430** | **8.490 ms, 11 missed** | **8.470 ms, 13 missed** |
+
+v389 against v388: mean +0.009 ms, missed +14 (+0.116 a second), script -0.025 ms. Rows with misses besides those two:
+proteins 8 (8.460 ms), nmd 6, topo 4, ovary 4, mutation 3, endo 2, zoom 2, pass 1, dive 1; the other twelve rows have none.
+The airports row's 8.490 ms and 11 missed (2.157 a second) is one 5 s step; the whole airports runs on the same page
+(8.404 and 8.391 ms) do not repeat it.
+
+**4. Heat.** The helper's fleet-care line: at the start (before run 1) q3x 40 C, CPU and GPU 62 C, thermal 0, Wi-Fi -52 dBm,
+441.8 GB free, bench page in front; at the end (about 06:45) 40 C, CPU and GPU 65 C, thermal 0, Wi-Fi -54 dBm, 441.8 GB free.
+
+## What they found
+
+1. **v389 holds.** Whole airports on the fresh page: 8.404 ms between frames, 0.974 missed a second, script 1.302 ms,
+   against v388's fresh page 8.393, 0.900, 1.332, v386's 8.397, 0.874, 1.306 and v385's 8.391, 0.811, 1.277; at 25 minutes
+   8.391, 0.779, 1.302. Whole ppicell 8.424, 1.366, 2.298 at 7 minutes and 8.434, 1.624, 2.491 at 31 minutes, against v385's
+   8.422, 1.378, 2.395 and 8.427, 1.526, 2.442 (pages about 13 and 30 minutes old) and v387's 8.428, 1.570, 2.464 (about an
+   hour old). The frame-weighted mean is within 0.02 ms of the like runs before (airports
+   +0.011 against v388's fresh run and +0.013 against v385's; ppicell +0.002 and +0.007 against v385's two runs, -0.004 and
+   +0.006 against v387's; the v384 baseline, taken on another page age, is 0.02 lower still).
+2. **The fresh pages' step-up through the night did not go on.** The first airports run on each fresh page reads 1.277 (v385),
+   1.306 (v386), 1.332 (v388) and 1.302 ms (v389). (v384's 1.156 and 1.135 were on a page reopened by the helper, and v387 has
+   no fresh-page airports run.)
+3. **Airports' script time did not move between 1 and 25 minutes on v389's page** (1.302 and 1.302 ms, chapter by chapter
+   within 0.07 ms), as it did not between 2 and 7 minutes at v385 (1.277, 1.271) or between 3 and 9 minutes at v388 (1.332,
+   1.313). The rise seen at v388 (1.425 ms) was over an hour.
+4. **ppicell's second run on one page reads higher than its first at every release that has two.** Script +0.052 ms at v384
+   (2.135, 2.187), +0.047 at v385 (2.395, 2.442), +0.193 at v389 (2.298, 2.491), and missed frames a second with it (1.055 and
+   1.218, 1.378 and 1.526, 1.366 and 1.624). At v389 the script time is higher in every one of the nine chapters (+0.11 to
+   +0.26 ms); the missed frames are higher in seven chapters and lower in two (2 and 6), so the rise in script time is
+   everywhere and in missed frames it is not. Whether this is the page's age, the story's second opening in one page or what
+   ran between (an airports run at v389) the records cannot tell. The diagnosis of the night's creep is still running and goes
+   into a later part.
+5. **One release's two runs are the measure of the noise.** Missed frames a second in v389's two airports runs (0.974 and
+   0.779) differ by 0.195, more than the releases differ from one another (v385 to v388's runs 0.811 to 0.989); the second
+   run, on the older page, has the lower figure and no frame over 25 ms. A gap of this size in missed frames between two runs is not a finding.
+6. **The short run after v389 shows no trend:** 8.365 ms, 0.458 missed a second, script 1.430, beside 8.356, 0.342, 1.455
+   (v388), 8.368, 0.550, 1.467 (v387), 8.350, 0.300, 1.430 (v386), 8.370, 0.574, 1.441 (v385) and 8.347, 0.208, 1.436 (v384).
+   Its airports step (8.490 ms, 11 missed in 5 s) is a single short step, as after v387 (8.490, 10).
+
+**Heat.** q3x 40 C at the start and the end, CPU and GPU 62 to 65 C, thermal 0 (section 4).
+
+**Not tested.** Nothing was looked at by a person in these runs, and nothing ran with controllers or sound. Talk heard on
+another device is unheard until two people try it in one room; the room's live sound in a real room is untested. q3u, q2s
+and q2c were not measured.
+
+**Verdict.** **v389 holds.** Frame time is the like runs' to within 0.02 ms, the first airports run's script time on a fresh
+page is back at 1.302 ms after 1.332, and ppicell's rise from a first run to a second on one page is seen again and not
+explained.
+
+**Files.** `/tmp/claude-0/s/554467395500/scratchpad/v389-q3x/` and `measure-v389-result.json` in
+`/tmp/claude-0/s/554467395500/scratchpad/`.
 
 ## 108. v386, v387 and v388 on q3x: the saved places read, and the studio as a page in two steps (networks-v386 to v388, q3x, plan row MR, group C, rows 11 and 13)
 
