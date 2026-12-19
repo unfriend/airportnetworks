@@ -1,15 +1,17 @@
 {
-  "version": "networks-v392",
+  "version": "networks-v393",
   "date": "2026-12-19",
   "new": [
-    "Behind the scenes: the studio's other hand-kept tables (the kinds' names and plurals, which kinds can be grabbed, grouped or linked, what a group needs, what a prefab keeps) are now worked out from the one description of its records.",
-    "Nothing should look or behave differently."
+    "Repaired: in a shared room the headset menu's Circles tab lists the people again, a phone filming in camera mode among them, instead of only \"and 3 more\" (so since v371). To make room, Narration for everyone now sits on one row, its two buttons with the words beside them.",
+    "The list is still shorter than it was before v371: with more than three people, or with another row showing above it, its last line is again a count.",
+    "Behind the scenes: camera mode with the preview camera, and a phone's AR, each sit in a closed unit of their own inside the shared-room code."
   ],
   "test": [
-    "Each worked-out table equals the hand-written one it replaced, and a prefab's capture and file and a group's copy give the same bytes as the build before (2,059 checks); a new check refuses a field the description lacks.",
-    "Nine studio test blocks pass, with the room test's rounds for the studio and the data networks."
+    "The room test's camera, menus, preview, output and narration rounds pass; the camera round's check of the people list had been red since v371.",
+    "The two units' lines are unchanged apart from their indent, and pictures of the preview camera's pages are the same before and after."
   ],
   "untested": [
-    "On the real headsets: the studio's frame time on this release against v390."
+    "On a real headset: the Circles tab's Narration row and the people list in a real room.",
+    "Camera mode on a real phone and a phone's AR are untested until tried."
   ]
 }
