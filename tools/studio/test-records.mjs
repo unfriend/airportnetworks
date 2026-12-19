@@ -11,7 +11,8 @@
 //    committed layout (examples/*/layout.json, tools/studio/test/**/layout.json) and the all-kinds scene
 //    (tools/studio/test/all-kinds.mjs, with a screen playing and data networks whose cards are held and not): what
 //    readLayout gives, the saved text, keyOf's string and the room's state byte for byte the same, and collabApply(roomState())
-//    giving roomState() back on both builds; the saved text read back and saved again is the same text;
+//    giving roomState() back on both builds; the saved text read back and saved again is the same text; and undoList taken
+//    out of both builds, run on the same steps, giving the same calls to putItem, removeItem and putSettings;
 // c. the oddity kept as it is (reported, not changed without the owner's word): keyOf leaves a screen's play out but not a
 //    held data network card's h;
 // d. the description against norm, as far as step 1a's tables need it: every kind norm keeps is described (no other
@@ -21,7 +22,8 @@
 //    here yet.
 // The stubs the studio's code is run with, named: time (Date: a fixed clock for layoutOut's saved), HOST.collab (joined,
 // by the name Tester, at no station), STU (a fresh one for each run: the scene, its items, settings and the room's maps),
-// putItem and removeItem (the items' map only: no three.js object is made), openScene (the scene's name only), putSettings,
+// putItem and removeItem (the items' map only: no three.js object is made; undoList's calls to them recorded), circleBack (a
+// stand-in that shows what it was given), groupUndone and changed (nothing), openScene (the scene's name only), putSettings,
 // exLeave and dirty (nothing); three.js and the picture reader as test-prefab.mjs gives them; anything else a stand-in.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,7 +34,13 @@ import { take } from './top.mjs';
 import { RAW } from './test/all-kinds.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
-const BASE = process.argv[2] || 'dccd684';   // (the commit step 1a started from: release v387, the last build without records.js)
+// (the build before: by default the parent of the commit that added records.js (release v387, dccd684), found by git so it
+// stays right after merges; give a later commit when a change means the saved text, the room's state or Undo to change. The
+// base must be an ancestor of HEAD, and is printed: a merge that changed one of the functions compared (readLayout,
+// layoutOut, keyOf, roomState, collabApply, undoList) on another branch needs that merge's parent on dev given here.)
+const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
+const added = git('log', '--diff-filter=A', '--format=%H', '--', 'tools/studio/engine/records.js').stdout.trim().split('\n').filter(Boolean).pop();
+const BASE = process.argv[2] || (added ? added + '^' : 'dccd684');
 const THREE = loadThree(null, threeRev(), ROOT);
 const IM = new Function(fs.readFileSync(path.join(HERE, 'engine', 'images.js'), 'utf8') + '\nreturn makeImages;')()(null);
 let fails = 0, checks = 0;
@@ -49,7 +57,7 @@ const keysOf = o => (o && typeof o === 'object' ? Object.keys(o) : []);
 const FIXED = Date.UTC(2026, 11, 19, 12, 0, 0);
 class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(FIXED); } static now() { return FIXED; } }
 const freshSTU = scene => ({ scene, items: new Map(), settings: { others: 'shown', real: 'device' }, story: null, qr: new Map(), pr: new Map(), sw: new Map(), nr: new Map(), wr: new Map(), bt: null, fresh: false, write: false, stId: '', listing: 'ok' });
-const NAMES = ['readLayout', 'layoutOut', 'keyOf', 'roomState', 'collabApply', 'norm', 'normSettings', 'NETK'];
+const NAMES = ['readLayout', 'layoutOut', 'keyOf', 'roomState', 'collabApply', 'undoList', 'norm', 'normSettings', 'NETK'];
 function studio(src) {
   const G = {
     THREE, CONV: { IM }, Date: FixedDate, STU: freshSTU(''),
@@ -59,6 +67,8 @@ function studio(src) {
     openScene: name => { G.STU.scene = name; },
     putSettings: S => { G.STU.settings = S; },
     exLeave: () => {}, dirty: () => {},
+    // (for undoList: circleBack a stand-in that shows what it was given, the groups' and the panes' follow-ups nothing)
+    circleBack: (c, circ, b) => ({ back: c, circ, from: b }), groupUndone: () => {}, changed: () => {},
   };
   const S = take(src, NAMES, G);
   S.G = G;
@@ -155,8 +165,11 @@ const LAYOUTS = [
   ...fs.readdirSync(path.join(ROOT, 'examples')).map(d => path.join('examples', d, 'layout.json')),
   ...['examples', 'scenes'].flatMap(f => fs.readdirSync(path.join(HERE, 'test', f)).map(d => path.join('tools', 'studio', 'test', f, d, 'layout.json'))),
 ].filter(f => fs.existsSync(path.join(ROOT, f))).sort();
-const base = spawnSync('git', ['show', `${BASE}:stories/studio.js`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
-const OLDB = base.status === 0 ? studio(base.stdout) : null;
+const base = git('show', `${BASE}:stories/studio.js`);
+const anc = git('merge-base', '--is-ancestor', BASE, 'HEAD').status === 0;
+ok(base.status !== 0 || anc, `the base ${BASE} is an ancestor of HEAD (a build before this branch's)`);
+const OLDB = base.status === 0 && anc ? studio(base.stdout) : null;
+if (OLDB) console.log(`the build before: stories/studio.js at ${BASE} (${git('rev-parse', '--short', BASE).stdout.trim()})`);
 if (!OLDB) console.log(`SKIP b. the round trip: no build at ${BASE} in this checkout (git show: ${(base.stderr || '').trim().slice(0, 200)}); give a commit whose stories/studio.js is the build before: node tools/studio/test-records.mjs <commit>`);
 // one run of a build over a layout: what readLayout gives, the saved text, keyOf's strings, the room's state, and the room's
 // state again after collabApply of it on a fresh STU
@@ -212,6 +225,33 @@ for (const S of scenes) {
 }
 if (OLDB) console.log(`b. the round trip: ${scenes.length} scenes (${LAYOUTS.length} committed layouts and the all-kinds scene, ${bytes} bytes given), readLayout, layoutOut, keyOf (twice), roomState and collabApply on the build at ${BASE} and the build now: ${seen.saved} bytes saved and ${seen.room} bytes of room state the same`);
 
+// the studio's own undoList, the build before against the build after: the same step lists (every record of the fixtures,
+// with the item there as each record of its kind, as another kind, or gone, with and without a circle's move; an added
+// item; the settings' step) give the same calls to putItem, removeItem and putSettings, with the same records, in order
+if (OLDB) {
+  const undoRun = (B, u, cur) => {
+    const G = B.G, calls = [];
+    G.STU = freshSTU('Undo');
+    if (cur) G.STU.items.set(u.id, { id: u.id, kind: cur.kind, rec: JSON.parse(J(cur.rec)) });
+    const was = { putItem: G.putItem, removeItem: G.removeItem, putSettings: G.putSettings };
+    G.putItem = (id, kind, rec) => { calls.push(['put', id, kind, rec]); return was.putItem(id, kind, rec); };
+    G.removeItem = id => { calls.push(['remove', id]); was.removeItem(id); };
+    G.putSettings = S => { calls.push(['settings', S]); };
+    try { B.undoList([JSON.parse(J(u))]); } finally { Object.assign(G, was); }
+    return J(calls);
+  };
+  let n = 0;
+  for (const b of ALL) for (const c of [null, ...ALL.filter(x => x.kind === b.kind), { kind: b.kind === 'o' ? 'p' : 'o', rec: {} }]) for (const circ of [undefined, { d: [1, 0, 0] }]) {
+    const u = { id: b.id, kind: b.kind, before: b.rec, circ }, o = undoRun(OLDB, u, c), w = undoRun(NEW, u, c);
+    ok(o === w && o.length > 2, `undoList is the build before's (${b.kind} ${b.id}, current ${c ? c.kind : 'gone'}, ${circ ? 'a circle\'s move' : 'no move'})`, w + ' against ' + o);
+    n++;
+  }
+  for (const u of [{ id: ALL[0].id, kind: ALL[0].kind, before: null }, { id: '@set', kind: 'set', before: { others: 'hidden', real: 'device' } }]) {
+    ok(undoRun(OLDB, u, ALL[0]) === undoRun(NEW, u, ALL[0]), `undoList is the build before's (${u.kind === 'set' ? 'the settings\' step' : 'an added item taken away'})`); n++;
+  }
+  console.log(`b. undoList taken out of both builds: ${n} steps, the same calls with the same records`);
+}
+
 // ---- d. the description against norm (step 1a's part)
 {
   const T = take(NOW, ['norm'], { THREE, CONV: { IM }, HOST: { link: { why: () => '' } } });
@@ -222,6 +262,14 @@ if (OLDB) console.log(`b. the round trip: ${scenes.length} scenes (${LAYOUTS.len
   for (const k of letters) ok(ALL.some(x => x.kind === k), `the fixtures hold a record of kind ${k}`);
   // (each field the description names is one norm keeps: a record of the fixtures holds it)
   const has = (rec, p) => p.split('.').reduce((o, s) => (o && typeof o === 'object' && s in o ? o[s] : undefined), rec) !== undefined;
+  // (a data network's card: the old layoutOut rebuilt a held card as { p, q, ts }, scrub only drops h; the two agree only while a
+  // card norm keeps holds no key but p, q, ts and h: a new key on the card fails here, to be described before it is saved)
+  const CARD_KEYS = ['p', 'q', 'ts', 'h'];
+  for (const x of ALL) if (x.kind === 'w' && x.rec.card) ok(keysOf(x.rec.card).every(k => CARD_KEYS.includes(k)), `w ${x.id}: its card holds only p, q, ts and h`, keysOf(x.rec.card).join(', '));
+  {
+    const r = T.norm('w', { name: 'Odd card', p: [0, 1, 0], src: 'nets/memes', card: { p: [0, 1, 0], q: [0, 0, 0, 1], ts: 1700000000000, h: 1, z: 5, s: 2 } }, 'dntz01');
+    ok(r && r.card && keysOf(r.card).every(k => CARD_KEYS.includes(k)), 'norm keeps no key on a card but p, q, ts and h (a new one: describe it in records.js and check the save)', r && r.card && keysOf(r.card).join(', '));
+  }
   for (const k in RECS.FIELDS) for (const p in RECS.FIELDS[k]) ok(ALL.some(x => x.kind === k && has(x.rec, p)), `the description's ${k} ${p} is a field norm keeps`);
   // (what a save drops of a record norm kept: exactly the description's 'file' fields, two levels down)
   const paths = (o, pre) => keysOf(o).flatMap(k => [pre + k, ...(o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) && !pre ? paths(o[k], k + '.') : [])]);
