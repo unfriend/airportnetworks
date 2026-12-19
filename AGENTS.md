@@ -63,7 +63,7 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
 - `engine.js`, `globe-land.js` - the engine in the shell (`HOST.engine`): the shared parts a story is put together
   with when it opens, packed by `node tools/engine/pack.mjs` (`shell.md`, "Stories put together when they open").
 - `shared.js` - the shared-room client (`HOST.collab`, `HOST.room`) and the headset menu (`shared-rooms.md`); built
-  from `tools/shell/shared/`.
+  from `tools/shell/shared/`; its units: `tools/shell/units.json`.
 - `sw.js` - the service worker (`VERSION`, `SHELL`); `version.json` and `whatsnew/` are written by
   `tools/release.mjs`, `whatsnew.json` by hand at every release.
 - `sfx.js` and the shell's modules (`occlusion.js`, `flight.js`, `ik.js`, `bodies.js`, `output.js`),
@@ -122,7 +122,7 @@ when an agent needs it before it knows where to look.
 A line a feature, with where it is told; the longer lines until 14 December 2026: `docs/history/agents-map-2026-12.md`.
 
 - The start: Enter VR or AR from the start page (`HOST.bare`) opens the shell's own Stories screen (`HOST.home`),
-  in a shared room too (`shell.md`, "The start screen and the address").
+  in a shared room too (`shell.md`).
 - `HOST.start(key)` loads a story, disposes the old one and removes every listener it added; `HOST.swap(key)` does the
   same in place. A VR/AR session survives a change of story: the new story calls `xrAdopt()`.
 - A story builds in steps (`LOAD`, `HOST.progress`), tells its chapters in `CH` on story time, follows its narration
@@ -137,26 +137,24 @@ A line a feature, with where it is told; the longer lines until 14 December 2026
   (presenter mode among them): `shared-rooms.md`; each `FORMAT` bump: `docs/history.md`.
 - A change to one package's files alone needs no new `VERSION`: its fingerprint in `packages/index.json` reaches
   devices; an author publishes with `node tools/packages/publish.mjs <key> "<what changed>"` (`docs/working-on-a-story.md`).
-- The performance run (`HOST.perfRun`, `#perfrun`, `#handson`; `shell.md`).
-- Two copies of three.js, r128 a developer-mode device's choice (`HOST.dev.three`, `three-compat.js`): `shell.md`,
-  "Two copies of three.js".
-- The headset bench (`extras/bench/`, `HOST.bench`; `node tools/bench/bench.mjs`): `docs/agents/bench.md`,
+- The performance run (`HOST.perfRun`, `#perfrun`, `#handson`) and two copies of three.js, r128 a developer-mode
+  device's choice (`HOST.dev.three`, `three-compat.js`): `shell.md`.
+- The headset bench (`extras/bench/`, `HOST.bench`; `node tools/bench/bench.mjs`): `bench.md`,
   `tools/bench/SPEC.md`, `testing.md`; the headset overview `headsets.html` and the event's fleet tools (`adb.mjs
   fleet`): SPEC 41, 42, `docs/event-runbook.md`.
 - The developer logbook: `logbook.html` (`.js`, `.css`), behind the relay's password, its content never in
   the repository (`tools/logbook/README.md`).
 - Networks of up to 100,000 nodes and the shared network viewer (`NETK`, `NETG`, `NETD`, `DRAW`, `NETVS`, `NETV`):
   `tools/nets/SPEC.md`, `tools/engine/SPEC.md`, `studio.md`.
-- The framework every built story stands on (drawing parts, blocks, `PANES`, `XDEF`, the timeline as data, the standard
-  story, `src/text.json` and `T()`, `//#extend`, the checks): `tools/engine/SPEC.md`, `tools/packages/AUTHORING.md`,
-  each part's floor there.
+- The framework every built story stands on (drawing parts, blocks, `PANES`, `XDEF`, the timeline as data, `T()`,
+  `//#extend`, the checks, each part's floor): `tools/engine/SPEC.md`, `AUTHORING.md`.
 - A new story: `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data]`
   writes one from a starter (`AUTHORING.md`, "Quick start" and 13 to 20, with the parts behind them).
 - The studio's prefabs (`studio.md`; `tools/studio/engine/prefab.js`) and takes (`HOST.takes`: developer
-  mode records into a story's copy; `shell.md`, "Takes: record and play").
-- Releases, pushes and the two sites (`main` on GitHub Pages, `dev` the test place): `docs/agents/releases.md`. Work goes
+  mode records into a story's copy; `shell.md`).
+- Releases, pushes and the two sites (`main` on GitHub Pages, `dev` the test place): `releases.md`. Work goes
   to `dev` first, then `main` once the owner has tried it.
-- Left for later: `docs/plan.md`, "Left for later".
+- Left for later: `docs/plan.md`.
 
 ## Rules every change must keep
 
@@ -172,6 +170,8 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
   several handlers run inside the old story's call stack when switching.
 - The shell reads a story only through `HOST.cur.info` and its named hooks (`openStories`), never by a peek string;
   the bench, the developer modules and the tests may peek (`shell.md`, "What the shell reads of a story").
+- A unit of `shared.js` reaches another only through what that unit gives and its own takes name; takes only
+  shrink (`node tools/shell/units.mjs --check`).
 - Links out of the app only through `HOST.link(address)`, never `window.open` (`shell.md`, "Links out of the app").
 - Listeners the shell, `shared.js` or three.js add for themselves (XR sessions, `RTCPeerConnection` and
   `RTCDataChannel`, new audio contexts, `webglcontext*`) are added with `HOST.quiet` set, or a story change

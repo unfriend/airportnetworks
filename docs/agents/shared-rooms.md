@@ -1,8 +1,8 @@
 # Shared rooms and the PC's Vive trackers
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 113: Shared rooms (`shared.js`, `relay/`) (12.2 KB)
-  - 178: The units of shared.js (3.1 KB)
+- 113: Shared rooms (`shared.js`, `relay/`) (11.8 KB)
+  - 178: The units of shared.js (2.7 KB)
 - 205: The All stories circle and Back to the lobby (59.0 KB)
   - 230: The room's arc (4.0 KB)
   - 269: Walking into it, picking and the switch (4.5 KB)
