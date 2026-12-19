@@ -44,6 +44,9 @@ const GLOBALS = ['HOST', 'THREE', 'STORY_EXTRA', '__collabLog'];
 // the factory's return every story keeps (AGENTS.md, Layout); info and openStories, the declared hook (the modularity
 // review's row 7), as the story is on show: the engine's storyReturn, or the shell's seam (legacyInfo) for an older one
 const FACTORY = ['inputs', 'caption', 'recenter', 'panels', 'xrPose', 'collab', 'info', 'openStories', 'peek', 'dispose'];
+// info's v as each opened story gives it: 1 its own (the engine's storyReturn, or the studio's by hand since MR row 13,
+// step 2), 0 the shell's seam (legacyInfo: ppicell, one of INFO_TODO in tools/packages/check.mjs)
+const INFO_V = { airports: 1, ppicell: 0, hello: 1, studio: 1 };
 // an address switch a story reads, at work: the example story opened at a moment, paused there
 const AT = { key: 'hello', t: 30 };
 
@@ -229,7 +232,7 @@ if (needPage) {
       for (const c of rend) { const [a, b] = c.split('.'); try { r[c] = b ? (R && R[a] != null ? K(R[a], b) : 'noparent') : K(R, a); } catch (e) { r[c] = 'threw'; } }
       return { m, f, r };
     }, [kindJS, members, forms, rend]);
-    obs = { states: { start: await snap() }, factory: {}, peek: {}, paths: {}, load: {}, globals: {}, errors };
+    obs = { states: { start: await snap() }, factory: {}, infoV: {}, peek: {}, paths: {}, load: {}, globals: {}, errors };
     // (typeof by name: HOST is a script-scope const, no property of the window)
     obs.globals = await page.evaluate(g => Object.fromEntries(g.map(n => { let t; try { t = (0, eval)(`(v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v)(typeof ${n} === 'undefined' ? undefined : ${n})`); } catch (e) { t = 'unreachable'; } return [n, t]; })), GLOBALS);
     obs.three = await page.evaluate(() => (typeof THREE !== 'undefined' && THREE.REVISION) || '');
@@ -261,6 +264,7 @@ if (needPage) {
         for (const n of Object.keys(c).sort()) r[n] = K(c, n);
         if (c.collab) for (const n of Object.keys(c.collab).sort()) cc[n] = K(c.collab, n);
         return { return: r, collab: cc }; }, [kindJS]);
+      obs.infoV[key] = await page.evaluate(() => { try { return HOST.cur.info.v; } catch (e) { return 'unreadable'; } });
       const expr = '(() => { const o = {}; ' + roots.map(r => `try { o[${JSON.stringify(r)}] = typeof ${r}; } catch (e) { o[${JSON.stringify(r)}] = 'unreachable'; }`).join(' ') + ' return o; })()';
       obs.peek[key] = await page.evaluate(e => { try { return HOST.cur.peek(e); } catch (err) { return { '(peek threw)': String(err && err.message || err) }; } }, expr);
       // the chains, for the roots this story has: R.a and R.a.b, each read once (a getter that throws says threw)
@@ -325,6 +329,7 @@ if (on('factory') && !WRITE && pageOK('factory')) {
     if (!obs.load[key] || !obs.load[key].ok) { fail('factory', `${key} did not open, so its factory was not read`); continue; }
     const got = obs.factory[key], want = H.factory[key];
     for (const n of FACTORY) if (!got.return[n] || got.return[n] === 'absent') fail('factory', `${key}'s factory no longer returns ${n}`);
+    if (key in INFO_V && obs.infoV[key] !== INFO_V[key]) fail('factory', `${key}'s info.v is ${obs.infoV[key]}, not ${INFO_V[key]} (${INFO_V[key] ? 'its own info' : 'the shell\'s seam'})`);
     if (!want) { fail('factory', `${key}: no expected shape in host.json (run --write)`); continue; }
     for (const [part, g, w] of [['return', got.return, want.return], ['collab', got.collab, want.collab]])
       for (const n of new Set([...Object.keys(g), ...Object.keys(w)]))
@@ -335,7 +340,7 @@ if (on('factory') && !WRITE && pageOK('factory')) {
   for (const n of H.curReads) if (!returned.has(n) && !(H.curOptional || []).includes(n)) fail('factory', `the shell reads HOST.cur.${n}, which none of ${STORIES.join(', ')} returns`);
   const cret = new Set(Object.values(obs.factory).flatMap(f => Object.keys(f.collab)));
   for (const n of H.collabReads) if (!cret.has(n)) fail('factory', `the shell reads HOST.cur.collab.${n}, which none of the four stories' collab has`);
-  results.push(['factory', STORIES.map(k => `${k} ${obs.load[k] ? obs.load[k].ms + ' ms' : '-'}`).join(', ') + `; the shell reads ${H.curReads.length} names of a story`]);
+  results.push(['factory', STORIES.map(k => `${k} ${obs.load[k] ? obs.load[k].ms + ' ms' : '-'} (info v ${obs.infoV[k]})`).join(', ') + `; the shell reads ${H.curReads.length} names of a story`]);
 }
 
 if (on('peek') && !WRITE && pageOK('peek')) {

@@ -161,8 +161,9 @@ HOST.run = function (meta, keepHash, place) {
   this.built = place ? () => this.putPlace(place) : null;
   this.cur = this.factories[meta.key](this);
   // (the declared hook, the modularity review's row 7) the one seam: a story whose object carries no info of its own (the
-  // older stories with their own copy, INFO_TODO in tools/packages/check.mjs, and the studio) is given it here, read
-  // through its peek. From here on the shell reads a story only through HOST.cur.info and openStories
+  // twelve older stories with their own copy, INFO_TODO in tools/packages/check.mjs, and only them: the studio declares its
+  // own since MR row 13) is given it here, read through its peek. It goes, with legacyInfo, once INFO_TODO is empty. From
+  // here on the shell reads a story only through HOST.cur.info and openStories
   if (this.cur && !this.cur.info && typeof this.cur.peek === 'function') legacyInfo(this.cur);
   this.busy = false;
   // (v145: the code of a story is kept for the one on show and the last two; the others' factories go, and with them
