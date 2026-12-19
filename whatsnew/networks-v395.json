@@ -1,0 +1,16 @@
+{
+  "version": "networks-v395",
+  "date": "2026-12-19",
+  "new": [
+    "Behind the scenes: all thirteen kinds of studio item now describe themselves in one registry, each in its own file, and the item card is built through it; adding a kind of item is one checklist.",
+    "Nothing should look or behave differently."
+  ],
+  "test": [
+    "The item card, its lists and how items are made are checked against the build before, kind by kind (674 checks); the tests of a kind's letter left in the shared code may only shrink.",
+    "Twenty-five studio test blocks pass, with the room test's rounds for the studio, the data networks and the studio's scenes."
+  ],
+  "untested": [
+    "On the real headsets: the studio's frame time on this release against v394.",
+    "In a worn headset: carrying and sizing each kind with two hands, and each kind's fade while editing."
+  ]
+}

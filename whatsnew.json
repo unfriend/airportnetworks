@@ -1,16 +1,16 @@
 {
-  "version": "networks-v394",
+  "version": "networks-v395",
   "date": "2026-12-19",
   "new": [
-    "Behind the scenes: the studio now asks screens, link cards and data networks what they need through one registry, each kind's answers kept in its own file.",
+    "Behind the scenes: all thirteen kinds of studio item now describe themselves in one registry, each in its own file, and the item card is built through it; adding a kind of item is one checklist.",
     "Nothing should look or behave differently."
   ],
   "test": [
-    "A new check holds every kind's answers, refuses one filled anywhere but its own file, and lets the tests of a kind's letter only shrink (383 checks); the byte proofs of loading, saving, the room and Undo are unchanged.",
-    "Nine studio test blocks pass, with the room test's rounds for the studio and the data networks."
+    "The item card, its lists and how items are made are checked against the build before, kind by kind (674 checks); the tests of a kind's letter left in the shared code may only shrink.",
+    "Twenty-five studio test blocks pass, with the room test's rounds for the studio, the data networks and the studio's scenes."
   ],
   "untested": [
-    "On the real headsets: the studio's frame time on this release against v392.",
-    "In a worn headset: the grip's size limits for screens, link cards and data networks, and carrying them by hand."
+    "On the real headsets: the studio's frame time on this release against v394.",
+    "In a worn headset: carrying and sizing each kind with two hands, and each kind's fade while editing."
   ]
 }
