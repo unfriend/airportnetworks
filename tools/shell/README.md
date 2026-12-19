@@ -38,7 +38,7 @@ check goes on measuring the same way (its gives are the alias line's names that 
 anchors move to its closure's `const` and its alias line in the same step (talk: `TALK` and `talkLine`; the trackers:
 `TRACKERS` and `trkUsed`).
 
-### Wrapping a unit (the recipe; talk was the first, step 1, the trackers the second, step 2)
+### Wrapping a unit (the recipe; talk was the first, step 1, the trackers the second, step 2, camera mode and phone AR step 3)
 
 1. **The hoisting trap first.** Inside one closure a `function` declaration is hoisted over the whole of it, so code
    above the unit that runs while `shared.js` loads may call it today. After the wrap the name is a `const` made by the
@@ -59,12 +59,28 @@ anchors move to its closure's `const` and its alias line in the same step (talk:
    before, so a read of one at load threw before and throws now (case (d) refuses either), and a read inside a function
    called later is fine; list them and say how each is read. Also look for a top-level `return`, `await`, `this` or
    `arguments` in the unit's own lines (in the outer closure's body they meant the outer function; inside the arrow they
-   would mean the inner one): none in talk or the trackers.
+   would mean the inner one): none in talk, the trackers, camera mode or phone AR.
+   A take that is a hoisted function today but becomes another unit's alias const later is such a take too: camera
+   mode's `HOST.xr.request` wrapper calls phone AR's `phAsk`, a const of part 17 once phone AR is wrapped; it is read
+   only when a story asks for a session, never at load.
+   **State objects declared elsewhere** (camera mode's `CAM`, `PC` and `PCP`, declared in part 01 and written almost
+   only by part 16): they move into the unit, and become gives, only if nothing above it reads them while `shared.js`
+   loads. Try the move and let case (d) speak, then read the callbacks by hand: for camera mode it refused at once,
+   `storePlaces` (part 13) reads `CAM.on` and `placesLoad` calls it at load when an older calibration is kept, so the
+   three stay in part 01 as takes and the unit is wrapped all the same (never reorder parts for it). Had they moved,
+   each write from another unit would have become a call of a small setter the unit gives, made only where the write
+   was, never per frame: for camera mode three writes, `PC.link` and `CAM.link` in part 18's start (one line) and
+   `PCP.on = false` in part 15's session end. Left in part 01, the writes stay as they are.
 2. **The wrap.** The unit's lines, unchanged but for two more spaces of indent (empty lines stay empty), become the body
    of `const <NAME> = (() => { ... return Object.freeze({ <every give> }); })();`, then one alias line `const { <every
    give> } = <NAME>;` and nothing else. Each entry a bare name (no renames). Outside sites keep their names. A short
-   comment above the `const` says what it is. Check first that no string or template in the unit runs over a line end
-   (indenting it would change the string). `<NAME>` is the unit's in capitals unless that is taken: it must be no
+   comment above the `const` says what it is. Check first whether a string or template in the unit runs over a line end
+   (indenting it would change the string): talk and the trackers had none; camera mode has five pieces (its two
+   dialogs' HTML, one in two template parts, and its two CSS texts: 102 lines) and phone AR two (its overlay's HTML and `PH_CSS`, whose closing backtick ends
+   the unit). A line that starts inside such a literal keeps its bytes, unindented; the wrap finds those lines with
+   TypeScript's parser (`createSourceFile`, every string, template part and regular expression whose text holds a line
+   end), and the indent proof takes them from the base's own text, then finds every literal of the base again, byte for
+   byte and in order. `<NAME>` is the unit's in capitals unless that is taken: it must be no
    top-level name of the closure (`--refs` lists them as `decls`); the trackers' state object is `TRK`, so theirs is
    `TRACKERS`. A unit in the middle of its part (the trackers: part 11 from line 483) is wrapped from its banner comment
    to its last line of code; the code above it in the part stays outside and unindented, and a part's last empty line
