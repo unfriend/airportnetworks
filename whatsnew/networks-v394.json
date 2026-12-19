@@ -1,0 +1,16 @@
+{
+  "version": "networks-v394",
+  "date": "2026-12-19",
+  "new": [
+    "Behind the scenes: the studio now asks screens, link cards and data networks what they need through one registry, each kind's answers kept in its own file.",
+    "Nothing should look or behave differently."
+  ],
+  "test": [
+    "A new check holds every kind's answers, refuses one filled anywhere but its own file, and lets the tests of a kind's letter only shrink (383 checks); the byte proofs of loading, saving, the room and Undo are unchanged.",
+    "Nine studio test blocks pass, with the room test's rounds for the studio and the data networks."
+  ],
+  "untested": [
+    "On the real headsets: the studio's frame time on this release against v392.",
+    "In a worn headset: the grip's size limits for screens, link cards and data networks, and carrying them by hand."
+  ]
+}
