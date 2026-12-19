@@ -28,7 +28,7 @@
 // sound or a cut-out on it carried, its path being recorded), while a cut-out on it or a sound following it is selected
 // here (they are placed on it where it is placed), and while Pause is on here (e6h_ghost.js); a see-through ghost shows
 // where it is placed meanwhile, and the page's arrows stand on that ghost.
-const MOTION_KINDS = ['spin', 'wobble', 'bob', 'pulse', 'orbit', 'sway'], MOTION_ITEMS = ['o', 'p', 'e'];
+const MOTION_KINDS = ['spin', 'wobble', 'bob', 'pulse', 'orbit', 'sway'], MOTION_ITEMS = RECS.kindsWith('motion');
 // each kind as it starts (speed and amount), its amount's unit, largest value and steps on the card, and its words
 const MOTION = {
   spin: { speed: 6, amount: 0, unit: '', max: 0, steps: [0], word: 'Spin', does: 'spins', one: 'turn', many: 'turns' },

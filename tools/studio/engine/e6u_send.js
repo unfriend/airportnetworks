@@ -17,7 +17,7 @@
 // (the room's beat, from the output page's MIDI clock or OSC), which a motion with a beat follows.
 const SEND_MAX = 8, SEND_ONS = { c: ['enter', 'leave', 'on', 'off'], press: ['press', 'hover', 'unhover'], q: ['start', 'stop', 'at'] };
 const SEND_HOLD = ['enter', 'on', 'hover', 'start'], SEND_PAIR = { enter: 'leave', on: 'off', hover: 'unhover', start: 'stop' };
-const SEND_OSC = /^\/[A-Za-z0-9_.\-\/]{0,127}$/, SW_KINDS = ['o', 'p', 'e', 's', 'c'], BEATS = [0.25, 0.5, 1, 2, 4, 8, 16];
+const SEND_OSC = /^\/[A-Za-z0-9_.\-\/]{0,127}$/, SW_KINDS = RECS.kindsWith('sw'), BEATS = [0.25, 0.5, 1, 2, 4, 8, 16];
 const SEND_RATE = 10, SEND_GAP = 100, OUT_RECENT = 2000;
 Object.assign(STU, { sw: new Map(), bt: null, badSend: 0, sxp: null });
 // this device's effects sent (out) and dropped (rate); its pointing and own cubes' edges; the output side's listeners and
@@ -294,7 +294,7 @@ function sendHeard(data, by) {
 
 // ------------------------------------------------------------ the API (Wire 2) --
 const outReady = () => !!(LOAD.done && STU.scene && STU.listing === 'ok');
-const OUT_KINDS = ['o', 'p', 'e', 's', 'c', 'q'];
+const OUT_KINDS = RECS.kindsWith('out');
 const _opM = new THREE.Matrix4(), _opP = new THREE.Vector3(), _opQ = new THREE.Quaternion(), _opS = new THREE.Vector3();
 function outPose(id) {
   const it = STU.items.get(id);

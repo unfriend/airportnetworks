@@ -244,7 +244,7 @@ function gpickEnd() {
 // --------------------------------------------------------- duplicate --
 // why a group cannot be copied now ('' it can): the scene's limits, its copies and its objects' cut-outs counted
 function groupDupWhy(g) {
-  const ms = members(g), need = { o: 0, c: 0, s: 0, x: 0, g: 1, p: 0, e: 0, v: 0, d: 0, k: 0, w: 0, q: pfOwnSeqs(g).length };
+  const ms = members(g), need = Object.assign(RECS.zeroOf('copied'), { g: 1, q: pfOwnSeqs(g).length });   // (records.js: CAN.copied, in layout order, then its prefab's own sequences)
   if (!ms.length) return 'It has no members here.';
   for (const m of ms) { need[m.kind]++; if (m.kind === 'o') need.x += cutsOn(m.id).length; }
   const k = Object.keys(need).find(q => need[q] && countOf(q) + need[q] > LIMITS[q]);

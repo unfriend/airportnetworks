@@ -7228,38 +7228,130 @@ function updateTimeline(t, playing) {
 }
 function makeRECS(lim) {
   const KINDS = [
-    { k: 'o', list: 'objects', limit: 300, save: 0, always: true },
-    { k: 'c', list: 'cubes', limit: 100, save: 1, always: true },
-    { k: 's', list: 'sounds', limit: 60, save: 2, always: true },
-    { k: 'x', list: 'cuts', limit: 100, save: 3, always: true },
-    { k: 'g', list: 'groups', limit: 50, save: 4, always: true },
-    { k: 'p', list: 'shapes', limit: 200, save: 5, always: true },
-    { k: 'e', list: 'empties', limit: 100, save: 6, always: true },
-    { k: 'v', list: 'screens', limit: 20, save: 10 },
-    { k: 'd', list: 'paintings', limit: 50, save: 9 },
-    { k: 'q', list: 'sequences', limit: 50, save: 8 },
-    { k: 'n', list: 'networks', limit: 2, save: 7 },
-    { k: 'k', list: 'links', limit: 20, save: 11 },
-    { k: 'w', list: 'datanets', limit: lim.nets, save: 12 },
+    { k: 'o', list: 'objects', name: 'object', plural: 'objects', limit: 300, save: 0, always: true,
+      fields: 'name file p q s light clip anim start idle strideK faces tint bright cutsLocked behaviour motion path trk puppet press stream trail grab shows locked' },
+    { k: 'c', list: 'cubes', name: 'trigger cube', plural: 'trigger cubes', limit: 100, save: 1, always: true,
+      fields: 'name p yaw size mode show hide key tex plays send all stream locked' },
+    { k: 's', list: 'sounds', name: 'sound', plural: 'sounds', limit: 60, save: 2, always: true,
+      fields: 'name file p vol r loop start on bone o sync skip len path stream trail shows locked' },
+    { k: 'x', list: 'cuts', name: 'cut-out', plural: 'cut-outs', limit: 100, save: 3, always: true, fields: 'name on p q size locked' },
+    { k: 'g', list: 'groups', name: 'group', plural: 'groups', limit: 50, save: 4, always: true, fields: 'name items pf locked' },
+    { k: 'p', list: 'shapes', name: 'shape', plural: 'shapes', limit: 200, save: 5, always: true,
+      fields: 'name shape p q size colour look behaviour motion path trk press stream trail game grab shows locked' },
+    { k: 'e', list: 'empties', name: 'empty', plural: 'empties', limit: 100, save: 6, always: true, fields: 'name p q behaviour motion path trk stream trail shows locked' },
+    { k: 'v', list: 'screens', name: 'screen', plural: 'screens', limit: 20, save: 10,
+      fields: 'name p q w look list loop vol r shuffle sync ctl play shows locked' },
+    { k: 'd', list: 'paintings', name: 'painting', plural: 'paintings', limit: 50, save: 9, fields: 'name p q s src n pts strokes shows locked' },
+    { k: 'q', list: 'sequences', name: 'sequence', plural: 'sequences', limit: 50, save: 8, fields: 'name len loop start sync col ev send beats locked' },
+    { k: 'n', list: 'networks', name: 'network', plural: 'networks', limit: 2, save: 7,
+      fields: 'name near hold fill beat weave shortcut nodes start board arch bench on locked' },
+    { k: 'k', list: 'links', name: 'link card', plural: 'link cards', limit: 20, save: 11, fields: 'name p q w title text to col pic shows locked' },
+    { k: 'w', list: 'datanets', name: 'data network', plural: 'data networks', limit: lim.nets, save: 12,
+      fields: 'name p q w src look links size color label lay sync kinds layers hide marks nodeK nodeB picK linkW linkB nameK grab view card shows locked' },
   ];
   const FIELDS = {
-    v: { play: { file: true, undo: 'kept' } },
-    w: { card: { undo: 'current' }, 'card.h': { file: true } },
+    '*': { name: { prefab: 'own' }, locked: { prefab: 'out' }, trk: { sub: 'trk', prefab: 'out' }, puppet: { sub: 'puppet', prefab: 'out' },
+      behaviour: { sub: 'behaviour' }, motion: { sub: 'motion' }, path: { sub: 'path' }, press: { sub: 'press' }, trail: { sub: 'trail' },
+      stream: { each: 'stream' }, send: { each: 'send' } },
+    o: { file: { ref: 'file' } },
+    c: { show: { ref: 'id', list: true }, hide: { ref: 'id', list: true }, key: { ref: 'id' }, tex: { each: 'tex' }, plays: { each: 'plays' } },
+    s: { file: { ref: 'file' }, on: { ref: 'id' }, sync: { ref: 'id' } },
+    x: { on: { ref: 'id' } },
+    g: { items: { ref: 'id', list: true }, pf: { sub: 'pf', prefab: 'out' } },
+    v: { list: { ref: 'file', list: true }, play: { sub: 'play', file: true, undo: 'kept', prefab: 'out' } },
+    d: { src: { ref: 'file' }, strokes: { each: 'stroke' } },
+    q: { ev: { each: 'ev' } },
+    n: { nodes: { ref: 'id', list: true }, start: { ref: 'id' }, board: { ref: 'id' }, arch: { ref: 'id' }, bench: { ref: 'id' }, on: { each: 'netOn' } },
+    k: { pic: { ref: 'file' } },
+    w: { src: { ref: 'folder' }, card: { sub: 'card', undo: 'current', prefab: 'out' } },
+  };
+  const SUBS = {
+    behaviour: { fields: 'kind who range dist speed area side face target at gap', traits: { target: { ref: 'id' } } },
+    motion: { fields: 'kind speed amount axis start beat' },
+    path: { fields: 'k src len n play start speed sync beats', traits: { src: { ref: 'file' } } },
+    trk: { fields: 'id o q' },
+    puppet: { fields: 'on rig by map cal s floor mirror' },
+    press: { fields: 'do hover send who', traits: { do: { each: 'pressEntry' }, hover: { each: 'pressEntry' }, send: { each: 'send' } } },
+    pressEntry: { fields: 'on what fade clip how', traits: { on: { ref: 'id' } } },
+    stream: { fields: 'v min max curve smooth hz cc wide note at vel val ch osc' },
+    trail: { fields: 'len w col' },
+    send: { fields: 'on t osc note cc val ch hold' },
+    tex: { fields: 'on mat slot file', traits: { on: { ref: 'id' }, file: { ref: 'file' } } },
+    plays: { fields: 'on what clip how when', traits: { on: { ref: 'id' } } },
+    pf: { fields: 'scene path name saved kept at yaw s pids ids off', traits: { ids: { ref: 'id', list: true } } },
+    play: { fields: 'i on t at' },
+    stroke: { fields: 'b c w k sd' },
+    ev: { fields: 't on what clip how fade ev mat slot file', traits: { on: { ref: 'id' }, file: { ref: 'file' } } },
+    netOn: { fields: 'ev on what clip how', traits: { on: { ref: 'id' } } },
+    card: { fields: 'p q ts h', traits: { h: { file: true } } },
+  };
+  const CAN = {
+    placed: 'ocspevdkw',
+    turned: 'opevdkw',
+    member: 'oscpevdkw',
+    copied: 'ocsxgpevdkw',
+    shows: 'ospevdkw',
+    grab: 'op',
+    key: 'ope',
+    follow: 'ope',
+    motion: 'ope',
+    path: 'opes',
+    ghost: 'opes',
+    voice: 'ope',
+    clip: 'o', sound: 's', seq: 'q',
+    play: 'ospeq',
+    seqShow: 'ospevdxckw',
+    press: 'op',
+    sw: 'opesc',
+    out: 'opescq',
+    stream: 'opesc',
+    trail: 'opes',
+    netNode: 'ope', netBoard: 'opv',
+    solid: 'opvdkw',
   };
   for (const e of KINDS) e.always = !!e.always;
   const K = Object.fromEntries(KINDS.map(e => [e.k, e]));
-  for (const k in FIELDS) if (!K[k]) throw new Error(`records.js: FIELDS names a kind ${k} that is not described`);
+  const fail = why => { throw new Error('records.js: ' + why); };
+  for (const k in FIELDS) if (k !== '*' && !K[k]) fail(`FIELDS names a kind ${k} that is not described`);
+  for (const k in CAN) for (const c of CAN[k]) if (!K[c] || CAN[k].indexOf(c) !== CAN[k].lastIndexOf(c)) fail(`CAN.${k} names ${c}, not a kind or twice`);
+  const traitOf = (k, f) => (FIELDS[k] && FIELDS[k][f]) || (FIELDS['*'][f] && K[k].fields.split(' ').includes(f) ? FIELDS['*'][f] : null) || {};
+  const FLAT = {};
+  function flatten(out, fields, traits, pre, inList, depth) {
+    if (depth > 4) fail('records nested too deep');
+    for (const f of fields.split(' ')) {
+      const t = traits(f) || {}, path = pre + f;
+      if (inList && (t.file || t.undo || t.prefab)) fail(`${path}: a field in a list cannot be left out of a file, kept by Undo or out of a prefab`);
+      if (pre && (t.undo || t.prefab)) fail(`${path}: only a record's own fields are kept by Undo or kept out of a prefab`);
+      out.push({ path, f, t, top: !pre, list: inList });
+      const S = t.sub || t.each;
+      if (S && !SUBS[S]) fail(`${path}: no record ${S} in SUBS`);
+      if (S) flatten(out, SUBS[S].fields, g => (SUBS[S].traits || {})[g], path + (t.each ? '[].' : '.'), inList || !!t.each, depth + 1);
+    }
+  }
+  for (const e of KINDS) {
+    const fs = e.fields.split(' ');
+    if (new Set(fs).size !== fs.length) fail(`${e.k}: a field named twice`);
+    for (const f in FIELDS[e.k] || {}) if (!fs.includes(f)) fail(`FIELDS.${e.k}.${f} is not one of its fields`);
+    flatten(FLAT[e.k] = [], e.fields, f => traitOf(e.k, f), '', false, 0);
+  }
   const LIMITS = Object.fromEntries(KINDS.map(e => [e.k, e.limit]));
   const LAYOUT_LISTS = KINDS.map(e => [e.k, e.list]);
   const LAYOUT_NAME = Object.fromEntries(LAYOUT_LISTS);
+  const NAME = Object.fromEntries(KINDS.map(e => [e.k, e.name])), PLURAL = Object.fromEntries(KINDS.map(e => [e.k, e.plural]));
   const SAVE_ORDER = KINDS.slice().sort((a, b) => a.save - b.save);
   const letters = KINDS.map(e => e.k).join('');
   const ITEM_KEY = new RegExp(`^[${letters}]\\.[a-z0-9]{6}$`), ITEM_RE = new RegExp(`^([${letters}])\\.([a-z0-9]{6})$`);
   const zero = () => Object.fromEntries(KINDS.map(e => [e.k, 0]));
-  const TRAIT = { file: {}, undo: {} };
-  for (const k in FIELDS) for (const p in FIELDS[k]) for (const t in TRAIT) if (FIELDS[k][p][t]) (TRAIT[t][k] = TRAIT[t][k] || []).push(p.split('.'));
+  const kindsWith = c => (CAN[c] !== undefined ? CAN[c].split('') : fail(`no capability ${c}`));
+  const zeroOf = c => Object.fromEntries(kindsWith(c).map(k => [k, 0]));
+  const refs = r => Object.fromEntries(KINDS.map(e => [e.k, FLAT[e.k].filter(x => x.t.ref === r).map(x => x.path + (x.t.list ? '[]' : ''))]));
+  const REFS = refs('id'), FILES = refs('file'), FOLDERS = refs('folder');
+  const TRAIT = { file: {}, undo: {}, prefab: {}, content: {} };
+  const has = { file: t => t.file, undo: t => t.undo, prefab: t => t.prefab === 'out', content: t => !!t.prefab };
+  for (const e of KINDS) for (const x of FLAT[e.k]) for (const h in TRAIT) if (has[h](x.t)) (TRAIT[h][e.k] = TRAIT[h][e.k] || []).push(x.path.split('.'));
+  for (const e of KINDS) for (const f in FIELDS['*']) for (const h of ['prefab', 'content']) if (has[h](FIELDS['*'][f]) && !FLAT[e.k].some(x => x.path === f)) (TRAIT[h][e.k] = TRAIT[h][e.k] || []).push([f]);
   const UNDO = {};
-  for (const k in FIELDS) for (const p in FIELDS[k]) if (FIELDS[k][p].undo) (UNDO[k] = UNDO[k] || []).push([p, FIELDS[k][p].undo]);
+  for (const e of KINDS) for (const x of FLAT[e.k]) if (x.t.undo) (UNDO[e.k] = UNDO[e.k] || []).push([x.path, x.t.undo]);
   const without = (o, path, i) => {
     if (!o || typeof o !== 'object' || !(path[i] in o)) return o;
     const r = Object.assign({}, o);
@@ -7282,7 +7374,8 @@ function makeRECS(lim) {
     }
     return b;
   }
-  return { KINDS, FIELDS, K, LIMITS, LAYOUT_LISTS, LAYOUT_NAME, SAVE_ORDER, ITEM_KEY, ITEM_RE, zero, scrub, undoBack };
+  return { KINDS, FIELDS, SUBS, CAN, FLAT, K, LIMITS, LAYOUT_LISTS, LAYOUT_NAME, NAME, PLURAL, SAVE_ORDER, ITEM_KEY, ITEM_RE, zero, kindsWith, zeroOf,
+    REFS, FILES, FOLDERS, scrub, undoBack };
 }
 const RECS = makeRECS({ nets: NETK.LIMITS.nets });
 const HP0 = new URLSearchParams(location.hash.slice(1));
@@ -11877,8 +11970,8 @@ function grabOf(x, r) {
   if (x.grab === true) r.grab = true; else if (x.grab != null && x.grab !== false) r.grab = null;
   return r;
 }
-const GRAB_KINDS = ['o', 'p'];
-const KEY_KINDS = ['o', 'p', 'e'];
+const GRAB_KINDS = RECS.kindsWith('grab');
+const KEY_KINDS = RECS.kindsWith('key');
 const visitMove = it => !!(it && it.rec && (it.kind === 'w' ? it.rec.grab !== 'edit' : it.rec.grab && GRAB_KINDS.includes(it.kind)) && !editOn() && STU.scene && !editLocked() && !it.rec.locked && !it.rec.trk && !it.rec.puppet);
 const PF_STAMP = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/, PF_IDS = 1000;
 function normPf(x) {
@@ -11909,11 +12002,10 @@ function quatOf(a) {
   if (!v || n < 1e-6) return null;
   return (Math.abs(n - 1) > 2e-3 ? v.map(c => c / n) : v).map(c => nz(r4(c)));
 }
-const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence', n: 'network', k: 'link card', w: 'data network' };
-const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'link cards', w: 'data networks' };
-const GROUP_KINDS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k', 'w'], GROUP_ITEMS = 760;
-const FOLLOW_KINDS = ['o', 'p', 'e'];
-const SHOWS_KINDS = ['o', 's', 'p', 'e', 'v', 'd', 'k', 'w'];
+const KIND_NAME = RECS.NAME, KIND_PLURAL = RECS.PLURAL;
+const GROUP_KINDS = RECS.kindsWith('member'), GROUP_ITEMS = 760;
+const FOLLOW_KINDS = RECS.kindsWith('follow');
+const SHOWS_KINDS = RECS.kindsWith('shows');
 const SHAPE_PRIMS = ['cube', 'sphere', 'cylinder', 'plane'], SHAPE_KINDS = SHAPE_PRIMS.concat(['goggles']);
 const SHAPE_SIZE = { cube: [0.5, 0.5, 0.5], sphere: [0.5, 0.5, 0.5], cylinder: [0.5, 1, 0.5], plane: [1, 1, 0.01], goggles: [0.18, 0.09, 0.1] }, SHAPE_COL = '#c9d1dc';
 const BOX1 = new THREE.BoxGeometry(1, 1, 1), HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
@@ -14007,7 +14099,7 @@ function gpickEnd() {
   change(() => removeItem(g.id));
 }
 function groupDupWhy(g) {
-  const ms = members(g), need = { o: 0, c: 0, s: 0, x: 0, g: 1, p: 0, e: 0, v: 0, d: 0, k: 0, w: 0, q: pfOwnSeqs(g).length };
+  const ms = members(g), need = Object.assign(RECS.zeroOf('copied'), { g: 1, q: pfOwnSeqs(g).length });
   if (!ms.length) return 'It has no members here.';
   for (const m of ms) { need[m.kind]++; if (m.kind === 'o') need.x += cutsOn(m.id).length; }
   const k = Object.keys(need).find(q => need[q] && countOf(q) + need[q] > LIMITS[q]);
@@ -14084,28 +14176,11 @@ Object.assign(ITEM_ACT, {
   gpick: g => { if (g.kind !== 'g') return; if (STU.gpick && STU.gpick.id === g.id) gpickEnd(); else STU.gpick = { id: g.id, made: false, step: null }; },
   ungroup: g => { if (g.kind === 'g') removeItem(g.id); },
 });
-function makePREF() {
-  const KINDS = ['o', 'c', 's', 'x', 'g', 'p', 'e', 'v', 'd', 'q', 'n', 'k', 'w'];
-  const PLACED = ['o', 'c', 's', 'p', 'e', 'v', 'd', 'k', 'w'], TURNED = ['o', 'p', 'e', 'v', 'd', 'k', 'w'];
-  const REFS = {
-    g: ['items[]', 'pf.ids[]'],
-    c: ['show[]', 'hide[]', 'key', 'tex[].on', 'plays[].on'],
-    x: ['on'],
-    s: ['on', 'sync'],
-    o: ['behaviour.target', 'press.do[].on', 'press.hover[].on'],
-    p: ['behaviour.target', 'press.do[].on', 'press.hover[].on'],
-    e: ['behaviour.target'],
-    q: ['ev[].on'],
-    n: ['nodes[]', 'start', 'board', 'arch', 'bench', 'on[].on'],
-    v: [], d: [], k: [], w: [],
-  };
-  const FILES = {
-    o: ['file', 'path.src'], s: ['file', 'path.src'], p: ['path.src'], e: ['path.src'],
-    c: ['tex[].file'], q: ['ev[].file'], v: ['list[]'], d: ['src'], k: ['pic'],
-    x: [], g: [], n: [], w: [],
-  };
-  const FOLDERS = { w: ['src'] };
-  for (const k of KINDS) if (!FOLDERS[k]) FOLDERS[k] = [];
+function makePREF(R) {
+  const KINDS = R.KINDS.map(e => e.k);
+  const PLACED = R.kindsWith('placed'), TURNED = R.kindsWith('turned');
+  const REFS = R.REFS;
+  const FILES = R.FILES, FOLDERS = R.FOLDERS;
   const NOT_FILE = v => v === '@live' || v === '';
   const PATHS = new Map();
   const parse = p => { if (!PATHS.has(p)) PATHS.set(p, p.split('.').map(s => (s.endsWith('[]') ? { k: s.slice(0, -2), list: true } : { k: s, list: false }))); return PATHS.get(p); };
@@ -14220,7 +14295,7 @@ function makePREF() {
       return { id: x.id, kind: x.kind, rec };
     });
   }
-  const LISTS = { o: 'objects', c: 'cubes', s: 'sounds', x: 'cuts', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'links', w: 'datanets' };
+  const LISTS = R.LAYOUT_NAME;
   const text = o => {
     const lines = Object.entries(o).map(([k, v]) => '  ' + JSON.stringify(k) + ': ' + (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object') ? '[\n' + v.map(x => '    ' + JSON.stringify(x)).join(',\n') + '\n  ]' : JSON.stringify(v)));
     return lines.length ? '{\n' + lines.join(',\n') + '\n}\n' : '{}\n';
@@ -14290,7 +14365,7 @@ function makePREF() {
     for (let n = m ? +m[2] + 1 : 2; out.length < 100; n++) out.push(base + ' ' + n);
     return out;
   }
-  const MEMBERS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k', 'w'];
+  const MEMBERS = R.kindsWith('member');
   const J = JSON.stringify;
   const poseOf = L => ({ at: L && Array.isArray(L.at) && L.at.length === 3 ? L.at : [0, 0, 0], yaw: L && typeof L.yaw === 'number' && isFinite(L.yaw) ? L.yaw : 0, s: L && L.s > 0 && isFinite(L.s) ? L.s : 1 });
   const quarterYaw = y => { const k = Math.round(y / (Math.PI / 2)); return Math.abs(y - k * Math.PI / 2) < 1e-3 ? quarter(k) : -1; };
@@ -14345,14 +14420,7 @@ function makePREF() {
     }
     return '';
   }
-  function content(kind, rec) {
-    const r = copy(rec || {});
-    for (const f of ['name', 'locked', 'trk', 'puppet']) delete r[f];
-    if (kind === 'v') delete r.play;
-    if (kind === 'w') delete r.card;
-    if (kind === 'g') delete r.pf;
-    return r;
-  }
+  const content = (kind, rec) => R.scrub(kind, copy(rec || {}), 'content');
   function follow(recs, link, gid, have, taken) {
     const by = new Map(link.pids.map((p, i) => [p, link.ids[i]])), map = new Map(), used = new Set([gid]);
     let g = null;
@@ -14406,7 +14474,7 @@ function makePREF() {
     LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge, nameTries,
     MEMBERS, poseOf, quarterYaw, posed, unposed, poseMoved, idFor, content, follow, poseOnly, handEdits, linkCopy, older, behind, keptOut };
 }
-const PREF = makePREF();
+const PREF = makePREF(RECS);
 const SHAPE_NAME = { cube: 'Box', sphere: 'Ball', cylinder: 'Cylinder', plane: 'Plane', goggles: 'VR goggles' };
 const SHAPE_WORD = { cube: 'Cube', sphere: 'Sphere', cylinder: 'Cylinder', plane: 'Plane', goggles: 'Goggles' };
 const SHAPE_COLS = [['#c9d1dc', 'Light grey'], ['#ffffff', 'White'], ['#5c6878', 'Dark grey'], ['#1b2230', 'Black'], ['#46d9ff', 'Cyan'], ['#3ee08f', 'Green'], ['#ffb43b', 'Amber'], ['#ff5a4b', 'Red'], ['#c08cff', 'Violet'], ['#8a5a3c', 'Brown']];
@@ -14663,7 +14731,7 @@ function studioLobby() {
   STU.lobbyAt = Date.now();
   dirty(true);
 }
-const MOTION_KINDS = ['spin', 'wobble', 'bob', 'pulse', 'orbit', 'sway'], MOTION_ITEMS = ['o', 'p', 'e'];
+const MOTION_KINDS = ['spin', 'wobble', 'bob', 'pulse', 'orbit', 'sway'], MOTION_ITEMS = RECS.kindsWith('motion');
 const MOTION = {
   spin: { speed: 6, amount: 0, unit: '', max: 0, steps: [0], word: 'Spin', does: 'spins', one: 'turn', many: 'turns' },
   wobble: { speed: 20, amount: 10, unit: 'deg', max: 60, steps: [2, 5, 10, 15, 20, 30, 45, 60], word: 'Wobble', does: 'wobbles', one: 'wobble', many: 'wobbles' },
@@ -14821,7 +14889,7 @@ Object.assign(ITEM_ACT, {
   mstart: (it, v) => motionSet(it, () => ({ start: v })),
 });
 const FLOOR = { on: store.get('studioRecFloor') === '1' };
-const PATH_ITEMS = ['o', 'p', 'e', 's'], PATH_PLAYS = ['loop', 'once', 'bounce'], PATH_SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+const PATH_ITEMS = RECS.kindsWith('path'), PATH_PLAYS = ['loop', 'once', 'bounce'], PATH_SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
 const PATH_MAX = { keys: 600, secs: 120, scene: 6000, state: 224 << 10, long: 600, fileKeys: 40000 }, PATH_HZ = 30, PATH_TOL = { m: 0.004, deg: 0.9 };
 function normKeys(K, max, secs) {
   if (!Array.isArray(K) || K.length < 2 || K.length > max) return null;
@@ -15771,7 +15839,7 @@ function ghostFar2(it, X) {
 const _ghq = new THREE.Quaternion();
 GHOST.build = 4;
 const clipMoves = it => it.kind === 'o' && !!it.model && ((!!it.action && it.dur > 0 && it.rec.anim !== 'off') || !!it.pupOn || !!(it.tl && it.tl.length));
-const GH_WANT = new Map(), _ghM = new THREE.Matrix4(), GH_KINDS = 'opes';
+const GH_WANT = new Map(), _ghM = new THREE.Matrix4(), GH_KINDS = RECS.kindsWith('ghost').join('');
 function ghostStep(editing, now) {
   const want = GH_WANT, sel = editing ? STU.items.get(STU.sel) : null;
   want.clear();
@@ -16165,7 +16233,7 @@ function heldWords(pmap, orig, glb) {
 }
 const VOICE = { on: store.get('studioRecVoice') === '1', asking: false, note: '' };
 const voiceSig = () => [VOICE.on, VOICE.asking, VOICE.note].join(':');
-const VOICE_KINDS = ['o', 'p', 'e'];
+const VOICE_KINDS = RECS.kindsWith('voice');
 const micThere = () => typeof MediaRecorder !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const voiceCan = () => micThere() && canUpload();
 function micAsk() {
@@ -17279,8 +17347,8 @@ function animBar(ch) {
 }
 const animState = () => ({ mine: ANIM.mine && Object.assign({}, ANIM.mine), mineP: ANIM.mineP && Object.assign({}, ANIM.mineP), heard: Object.fromEntries([...ANIM.heard].map(([k, v]) => [k, Object.assign({}, v)])) });
 const PLAY_WHAT = ['clip', 'sound', 'path', 'motion', 'seq'], PLAY_HOW = ['once', 'loop', 'hold', 'stop'], PLAY_MAX = 16, PLAY_BLEND = 300, PLAY_FADE = 400, PLAY_EDGE = 300, PLAY_TRY = 10000;
-const PLAY_KINDS = { clip: ['o'], sound: ['s'], path: ['o', 'p', 'e', 's'], motion: ['o', 'p', 'e'], seq: ['q'] }, PLAY_BIT = { clip: 1, sound: 2, path: 4, motion: 8, seq: 16 };
-const PLAY_ITEMS = ['o', 's', 'p', 'e', 'q'];
+const PLAY_KINDS = { clip: RECS.kindsWith('clip'), sound: RECS.kindsWith('sound'), path: RECS.kindsWith('path'), motion: RECS.kindsWith('motion'), seq: RECS.kindsWith('seq') }, PLAY_BIT = { clip: 1, sound: 2, path: 4, motion: 8, seq: 16 };
+const PLAY_ITEMS = RECS.kindsWith('play');
 const TRG = { gen: -1, rev: -1, list: [], cubes: [], seen: new Map(), on: new Set(), log: [], n: 0, rev2: 0, said: new Set() };
 let trgClock = () => performance.now();
 const playEk = (c, e) => c.id + '|' + e.on + '|' + e.what + '|' + (e.when || 'enter') + '|' + e.how + '|' + (e.clip || '');
@@ -19501,7 +19569,7 @@ function duplicatePainting(it) {
   return nid;
 }
 const SEQ_EV_MAX = 200, SEQ_EV_SCENE = 2000, SEQ_COL = '#46d9ff', SEQ_WHAT = ['clip', 'sound', 'path', 'motion', 'show', 'hide', 'tex', 'seq', 'press', 'send'];
-const SEQ_RUN = ['clip', 'sound', 'path', 'motion'], SEQ_SHOW = ['o', 's', 'p', 'e', 'v', 'd', 'x', 'c', 'k', 'w'];
+const SEQ_RUN = ['clip', 'sound', 'path', 'motion'], SEQ_SHOW = RECS.kindsWith('seqShow');
 const SEQ = { last: new Map(), nudge: null, opened: -1, t0: 0, log: [], fired: 0, parents: null, rev: -1, texList: [], texRev: -1, page: 0 };
 Object.assign(STU, { qr: new Map(), qOwn: new Map(), qprev: null, qsel: -1, badSeq: 0 });
 const seqNow = () => behNow();
@@ -20058,7 +20126,7 @@ function seqState(id) {
     tex: (q.stx || []).map(x => [x.on, x.mat, x.slot, x.file]), runs, fired: q.sq ? q.sq.fired : 0, key: q.sq ? q.sq.key : '', playing: !!(U && U.playing) };
 }
 const seqStates = () => Object.fromEntries(seqQs().map(q => [q.id, seqState(q.id)]));
-const PRESS_KINDS = ['o', 'p'], PRESS_MAX = 16, PRESS_GAP = 250, PRESS_WHAT = ['clip', 'sound', 'path', 'motion', 'show', 'hide', 'seq'];
+const PRESS_KINDS = RECS.kindsWith('press'), PRESS_MAX = 16, PRESS_GAP = 250, PRESS_WHAT = ['clip', 'sound', 'path', 'motion', 'show', 'hide', 'seq'];
 const PRESS = { rev: -1, list: [], hov: '', hovPage: '', fake: null, tryHov: null, hv: new Map(), last: new Map(), mine: new Map(), try: new Map(), pt: 0, dn: null, log: [], said: 0 };
 Object.assign(STU, { pr: new Map(), prOwn: new Map(), prp: null });
 function normPressList(list, kind) {
@@ -20438,7 +20506,7 @@ function pressState(id) {
 }
 const SEND_MAX = 8, SEND_ONS = { c: ['enter', 'leave', 'on', 'off'], press: ['press', 'hover', 'unhover'], q: ['start', 'stop', 'at'] };
 const SEND_HOLD = ['enter', 'on', 'hover', 'start'], SEND_PAIR = { enter: 'leave', on: 'off', hover: 'unhover', start: 'stop' };
-const SEND_OSC = /^\/[A-Za-z0-9_.\-\/]{0,127}$/, SW_KINDS = ['o', 'p', 'e', 's', 'c'], BEATS = [0.25, 0.5, 1, 2, 4, 8, 16];
+const SEND_OSC = /^\/[A-Za-z0-9_.\-\/]{0,127}$/, SW_KINDS = RECS.kindsWith('sw'), BEATS = [0.25, 0.5, 1, 2, 4, 8, 16];
 const SEND_RATE = 10, SEND_GAP = 100, OUT_RECENT = 2000;
 Object.assign(STU, { sw: new Map(), bt: null, badSend: 0, sxp: null });
 const SENDS = { out: 0, dropped: 0, win: [], last: new Map(), hov: new Map(), log: [], spy: null };
@@ -20662,7 +20730,7 @@ function sendHeard(data, by) {
   outEmit(it, data.ev, typeof by === 'string' ? by.slice(0, 32) : '', data.at, data.ev === 'at' ? r2(data.t) : undefined, tr);
 }
 const outReady = () => !!(LOAD.done && STU.scene && STU.listing === 'ok');
-const OUT_KINDS = ['o', 'p', 'e', 's', 'c', 'q'];
+const OUT_KINDS = RECS.kindsWith('out');
 const _opM = new THREE.Matrix4(), _opP = new THREE.Vector3(), _opQ = new THREE.Quaternion(), _opS = new THREE.Vector3();
 function outPose(id) {
   const it = STU.items.get(id);
@@ -20902,7 +20970,7 @@ function beatSet(id, b) {
   change(() => motionSet(it, () => ({ beat: b === null ? undefined : b })));
   return STU.items.get(id).rec.motion.beat || null;
 }
-const STREAM_MAX = 8, STREAM_SCENE = 64, STREAM_KINDS = ['o', 'p', 'e', 's', 'c'];
+const STREAM_MAX = 8, STREAM_SCENE = 64, STREAM_KINDS = RECS.kindsWith('stream');
 const STREAM_GROUPS = [
   ['Where', ['x', 'y', 'z', 'yaw', 'pitch', 'roll']],
   ['How it moves', ['speed', 'vx', 'vy', 'vz', 'acc', 'spin']],
@@ -21466,7 +21534,7 @@ function loopSig() {
   return [L ? [L.id, L.kind, L.phase, L.bars, Math.floor(p + tolB()), L.evs.length].join() : '', LOOP.grid, LOOP.over, LOOP.note, STU.bt ? STU.bt.bpm + '/' + btBar() : ''].join('|');
 }
 const loopState = () => { const L = LOOP.on; return { armed: !!L, phase: L ? L.phase : '', id: L ? L.id : '', kind: L ? L.kind : '', from: L ? L.from : 0, to: L ? L.to : 0, got: L ? L.got : 0, grid: LOOP.grid, over: LOOP.over, note: LOOP.note, log: LOOP.log.slice() }; };
-const TRAIL_MAX = 16384, TRAIL_DT = 1 / 60, TRAIL_STEP = 0.02, TRAIL_JUMP = 1, TRAIL_KINDS = ['o', 'p', 'e', 's'];
+const TRAIL_MAX = 16384, TRAIL_DT = 1 / 60, TRAIL_STEP = 0.02, TRAIL_JUMP = 1, TRAIL_KINDS = RECS.kindsWith('trail');
 const TRAIL_LENS = [0.5, 1, 2, 3, 5, 7.5, 10], TRAIL_WS = [0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1];
 const TRAIL_COL = { o: '#46d9ff', e: '#ffb43b', s: '#3ee08f' };
 const TRL = { map: new Map(), mesh: null, geo: null, cap: TRAIL_MAX, dropped: 0, verts: 0, items: 0, hands: 0, fake: null };
@@ -22014,7 +22082,7 @@ function gogDraw(own) {
   GOGS.scr.tex.needsUpdate = true; GOGS.scr.draws++;
 }
 const NET_MAX = 12, NET_LINKS = 66, NET_ON_MAX = 16, NET_EV = ['link', 'merge', 'one', 'count', 'spark', 'hop', 'far', 'end'];
-const NET_NODE_KINDS = ['o', 'p', 'e'], NET_BOARD_KINDS = ['o', 'p', 'v'];
+const NET_NODE_KINDS = RECS.kindsWith('netNode'), NET_BOARD_KINDS = RECS.kindsWith('netBoard');
 const NET_COUNT = 3000, NET_TAIL = 5000, NET_SPARK_MAX = 15000, NET_END = 20000, NET_RISE = 2000, NET_WRITE = 250, NET_LATE = 1500, NET_ONE = 5000;
 const NET_CHEST = 1.3, NET_SKY = 2.3, NET_HOP = 0.7, NET_SKY_R = 1.4, NET_SKY_RING = 0.3, NET_RING_Y = 0.036, NET_RING_R = 0.3, NET_BAND = 0.055, NET_GAP = 0.15;
 const NET_RINGS = LIMITS.n * NET_MAX * (NET_MAX + 3), NET_LINES = LIMITS.n * NET_LINKS;
@@ -23610,7 +23678,7 @@ function pfCapture(it) {
   const seqs = [...STU.items.values()].filter(q => q.kind === 'q' && q.rec.ev.length);
   for (let more = true; more;) { more = false; for (const q of seqs) if (!take.has(q.id) && q.rec.ev.every(e => take.has(e.on))) { take.set(q.id, q); more = true; } }
   for (const q of seqs) if (!take.has(q.id) && q.rec.ev.some(e => take.has(e.on))) { const e = q.rec.ev.find(f => !take.has(f.on)); left.push(PREF.OUT['q ev[].on'].say(q.rec.name, pfNameOf(e.on), where)); }
-  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; delete r.pf; if (m.kind === 'v') delete r.play; if (m.kind === 'w') delete r.card; return r; };
+  const clean = m => JSON.parse(JSON.stringify(RECS.scrub(m.kind, m.rec, 'prefab')));
   let recs = [...take.values()].map(m => ({ id: m.id, kind: m.kind, rec: clean(m) }));
   if (g) { const r = clean(g); r.items = ms.map(m => m.id); recs.push({ id: g.id, kind: 'g', rec: r }); }
   for (let round = 0; round < 8; round++) {
@@ -23630,7 +23698,7 @@ function pfCapture(it) {
     }
     if (gone.size) recs = recs.filter(x => !gone.has(x.id));
   }
-  recs = recs.filter(x => { const r = norm(x.kind, Object.assign({ id: x.id }, x.rec), x.id); if (!r) { left.push(`${x.rec.name || KIND_NAME[x.kind]} could not be kept`); return false; } x.rec = r; if (x.kind === 'v') delete x.rec.play; if (x.kind === 'w') delete x.rec.card; return true; });
+  recs = recs.filter(x => { const r = norm(x.kind, Object.assign({ id: x.id }, x.rec), x.id); if (!r) { left.push(`${x.rec.name || KIND_NAME[x.kind]} could not be kept`); return false; } x.rec = RECS.scrub(x.kind, r, 'prefab'); return true; });
   const meas = ms.flatMap(m => (m.kind === 's' && followOf(m) ? [m, followOf(m)] : [m]));
   const P = new THREE.Vector3(), B = new THREE.Box3();
   atPlaced(meas, () => { groupPivot(ms, P); groupBox(ms, B); });
@@ -23663,7 +23731,7 @@ function pfFile(C, name, saved) {
   o.files = C.files.map(f => (f.folder ? { path: f.path, folder: true, bytes: f.bytes } : { path: f.path, bytes: f.bytes }));
   return PREF.text(o);
 }
-const PF_LAYER = 29, PF_SOLID = ['o', 'p', 'v', 'd', 'k', 'w'], PF_EYE = [0.75, 0.5, 1];
+const PF_LAYER = 29, PF_SOLID = RECS.kindsWith('solid'), PF_EYE = [0.75, 0.5, 1];
 const PF_LT = { g: null };
 function pfLights() {
   if (PF_LT.g) return PF_LT;
@@ -32011,7 +32079,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '2c711b8bd9848fbe';
+const STUDIO_BUILD = '0ebef8876f2a0691';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

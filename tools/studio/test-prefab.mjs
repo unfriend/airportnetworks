@@ -50,7 +50,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const require = createRequire(import.meta.url);
 const THREE = loadThree(null, threeRev(), ROOT);
 const load = (f, name) => new Function(fs.readFileSync(path.join(HERE, 'engine', f), 'utf8') + `\nreturn ${name};`)();
-const PREF = load('prefab.js', 'makePREF')(), IM = load('images.js', 'makeImages')(null);
+const IM = load('images.js', 'makeImages')(null);
 let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
 const J = x => JSON.stringify(x);
@@ -68,8 +68,12 @@ function studioTake(names) {
   const GIVEN = { THREE, CONV: { IM }, HOST: { link: { why: to => (/^https:\/\/[^/]/.test(to) ? '' : 'not an address the gate takes') } } };
   return take(fs.readFileSync(path.join(ROOT, 'stories', 'studio.js'), 'utf8'), names, GIVEN);
 }
-const ST = studioTake(['norm', 'pathTurned', 'motionDelta', 'LAYOUT_LISTS']);
+const ST = studioTake(['norm', 'pathTurned', 'motionDelta', 'LAYOUT_LISTS', 'NETK']);
 console.log('the studio\'s norm, pathTurned and motionDelta taken from stories/studio.js');
+// (prefab.js's tables come from the records' one description: makePREF(RECS), RECS from tools/studio/engine/records.js
+// loaded here as prefab.js is, given the studio's NETK for the data networks' limit, as the build gives it)
+const RECS = new Function('NETK', fs.readFileSync(path.join(HERE, 'engine', 'records.js'), 'utf8') + '\nreturn RECS;')(ST.NETK);
+const PREF = new Function('RECS', fs.readFileSync(path.join(HERE, 'engine', 'prefab.js'), 'utf8') + '\nreturn makePREF;')(RECS)(RECS);
 
 // ---- the scene: every kind, every field norm reads, every branch that reads others (a behaviour of each kind, a path in
 // the record and one kept as a file, a live sound, a painting in the record and one kept as a file, an event and a start of

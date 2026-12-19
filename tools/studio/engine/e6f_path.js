@@ -67,7 +67,7 @@
 // well (its bend moves along the floor and turns about the vertical). Cancelled or refused, it goes back where it was
 // before it was set down; one kept later (a file, a voice: recKeep) writes its set-down place with its path.
 const FLOOR = { on: store.get('studioRecFloor') === '1' };
-const PATH_ITEMS = ['o', 'p', 'e', 's'], PATH_PLAYS = ['loop', 'once', 'bounce'], PATH_SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+const PATH_ITEMS = RECS.kindsWith('path'), PATH_PLAYS = ['loop', 'once', 'bounce'], PATH_SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
 // (long: a recording's longest with a relay that takes uploads, its keys then kept as a file; fileKeys: such a file's most)
 const PATH_MAX = { keys: 600, secs: 120, scene: 6000, state: 224 << 10, long: 600, fileKeys: 40000 }, PATH_HZ = 30, PATH_TOL = { m: 0.004, deg: 0.9 };
 // keys as a record (or a recording's file) keeps them, at most max of them and secs long (null: bad)

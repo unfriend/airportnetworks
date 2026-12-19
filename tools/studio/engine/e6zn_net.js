@@ -16,7 +16,7 @@
 // its start and the threads (netDerive, netPhase), so every device, a late joiner too, shows the same. Nothing else is sent:
 // positions are presence's, each person's red "far" marks, the sounds and the drawing are each device's own.
 const NET_MAX = 12, NET_LINKS = 66, NET_ON_MAX = 16, NET_EV = ['link', 'merge', 'one', 'count', 'spark', 'hop', 'far', 'end'];
-const NET_NODE_KINDS = ['o', 'p', 'e'], NET_BOARD_KINDS = ['o', 'p', 'v'];
+const NET_NODE_KINDS = RECS.kindsWith('netNode'), NET_BOARD_KINDS = RECS.kindsWith('netBoard');
 // (ms: the count, the spark's tail after its last hop (its result read on the board: about 5 s) and its longest spread, the
 // end's constellation, its rise and settle, the referee's writes at most every 250 ms, a moment an event still fires within
 // (a late frame or a late joiner: no older), the weave's end after one world)

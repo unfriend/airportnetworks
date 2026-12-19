@@ -60,7 +60,7 @@ function pfCapture(it) {
   // (a sequence that also acts on items outside stays behind, said)
   for (const q of seqs) if (!take.has(q.id) && q.rec.ev.some(e => take.has(e.on))) { const e = q.rec.ev.find(f => !take.has(f.on)); left.push(PREF.OUT['q ev[].on'].say(q.rec.name, pfNameOf(e.on), where)); }
   // (and a group's link to a prefab: a prefab's own group follows nothing, P5)
-  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; delete r.pf; if (m.kind === 'v') delete r.play; if (m.kind === 'w') delete r.card; return r; };   // (a data network's card's place is this scene's, not the prefab's: V2)
+  const clean = m => JSON.parse(JSON.stringify(RECS.scrub(m.kind, m.rec, 'prefab')));   // (its lock, a tracker, who wears it, a group's link, a screen's play, a data network's card's place (this scene's, not the prefab's: V2): records.js, prefab 'out')
   let recs = [...take.values()].map(m => ({ id: m.id, kind: m.kind, rec: clean(m) }));
   if (g) { const r = clean(g); r.items = ms.map(m => m.id); recs.push({ id: g.id, kind: 'g', rec: r }); }
   // (the references out, by rule, until none is left: a record left out may leave others pointing out)
@@ -83,7 +83,7 @@ function pfCapture(it) {
     if (gone.size) recs = recs.filter(x => !gone.has(x.id));
   }
   // (each record as norm keeps it: one it no longer takes is left out, said)
-  recs = recs.filter(x => { const r = norm(x.kind, Object.assign({ id: x.id }, x.rec), x.id); if (!r) { left.push(`${x.rec.name || KIND_NAME[x.kind]} could not be kept`); return false; } x.rec = r; if (x.kind === 'v') delete x.rec.play; if (x.kind === 'w') delete x.rec.card; return true; });
+  recs = recs.filter(x => { const r = norm(x.kind, Object.assign({ id: x.id }, x.rec), x.id); if (!r) { left.push(`${x.rec.name || KIND_NAME[x.kind]} could not be kept`); return false; } x.rec = RECS.scrub(x.kind, r, 'prefab'); return true; });
   // (its frame: the pivot, its members' middles on the floor where they are placed, not where their motions draw them; its
   // box; the quarter turn that faces you)
   const meas = ms.flatMap(m => (m.kind === 's' && followOf(m) ? [m, followOf(m)] : [m]));
@@ -141,7 +141,7 @@ function pfFile(C, name, saved) {
 // itself: every picture of a model the studio loads made linear as it is read (libLoad, e5_models.js: the renderer's output
 // is linear), each copy's glTF material given the soft room to reflect (libClone), and the scene given no environment
 // of its own; so nothing is swapped here (review of P3, 8 December 2026; the smoke block 'studio prefabs' checks it)
-const PF_LAYER = 29, PF_SOLID = ['o', 'p', 'v', 'd', 'k', 'w'], PF_EYE = [0.75, 0.5, 1];
+const PF_LAYER = 29, PF_SOLID = RECS.kindsWith('solid'), PF_EYE = [0.75, 0.5, 1];
 const PF_LT = { g: null };
 function pfLights() {
   if (PF_LT.g) return PF_LT;

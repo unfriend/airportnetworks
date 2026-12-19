@@ -7,7 +7,7 @@
 // it, so a field added later cannot slip past.
 // Records as readLayout and STU.items hold them: [{ id, kind, rec }]. Nothing is changed in place: every function gives
 // new records, as the studio never changes a record in place either.
-// makePREF() gives:
+// makePREF(R) (R: the records' one description, makeRECS: tools/studio/engine/records.js) gives:
 //   KINDS, PLACED, TURNED      every kind of record (layout.json's lists), those placed in the scene's frame (p), and those
 //                              also turned there (q; a cube has its yaw instead)
 //   REFS, FILES, FOLDERS       per kind, the fields that name an item, a file of the scene and a folder of it, as paths:
@@ -47,39 +47,26 @@
 //   poseOnly(a, b), handEdits(step, links)   which linked copies a step changed by hand
 //   linkCopy(link, map, d)     a copy's link for its duplicate
 //   older(a, b), behind(link, stamp), keptOut(step, versions)   versions' stamps; a follow's Undo step
-function makePREF() {
-  const KINDS = ['o', 'c', 's', 'x', 'g', 'p', 'e', 'v', 'd', 'q', 'n', 'k', 'w'];
+function makePREF(R) {
+  // (the tables from the records' one description, R: tools/studio/engine/records.js; tools/studio/test-records.mjs holds
+  // each against the literal it replaced, tools/studio/test-prefab.mjs against norm)
+  const KINDS = R.KINDS.map(e => e.k);
   // (placed in the scene's frame: everything with a p but a cut-out, whose p and q are in its object's frame; a group, a
   // sequence and a network have no place)
-  const PLACED = ['o', 'c', 's', 'p', 'e', 'v', 'd', 'k', 'w'], TURNED = ['o', 'p', 'e', 'v', 'd', 'k', 'w'];
-  // every field that names an item by its id, per kind (checked against norm by tools/studio/test-prefab.mjs):
-  // g its members and, a linked copy (P5), each item its prefab placed; c what it shows and hides (other cubes too), its key, the objects whose pictures it changes, what it
-  // starts things on (a sequence too); x the object it cuts; s what it follows, the item whose recorded path it plays
-  // with; o, p and e the item a behaviour follows (kind item), o and p what pressing and pointing act on; q what each
-  // event acts on (another sequence too); n its stand-ins, its stone, board, arch and bench, what its events start things on
-  const REFS = {
-    g: ['items[]', 'pf.ids[]'],
-    c: ['show[]', 'hide[]', 'key', 'tex[].on', 'plays[].on'],
-    x: ['on'],
-    s: ['on', 'sync'],
-    o: ['behaviour.target', 'press.do[].on', 'press.hover[].on'],
-    p: ['behaviour.target', 'press.do[].on', 'press.hover[].on'],
-    e: ['behaviour.target'],
-    q: ['ev[].on'],
-    n: ['nodes[]', 'start', 'board', 'arch', 'bench', 'on[].on'],
-    v: [], d: [], k: [], w: [],
-  };
-  // every field that names a file of the scene: an object's model, a sound's file, a recorded path kept as a file
-  // (recordings/), a cube's pictures, a sequence's picture events, a screen's videos and sounds, a painting kept as a file
-  // (paintings/), a link card's picture; and a folder: a data network's (its pack and pictures). Not here: the Add pane's
-  // picture of a model (previews/<path>.jpg, made from the model) and the files a glTF or an FBX finds by name (copySet)
-  const FILES = {
-    o: ['file', 'path.src'], s: ['file', 'path.src'], p: ['path.src'], e: ['path.src'],
-    c: ['tex[].file'], q: ['ev[].file'], v: ['list[]'], d: ['src'], k: ['pic'],
-    x: [], g: [], n: [], w: [],
-  };
-  const FOLDERS = { w: ['src'] };
-  for (const k of KINDS) if (!FOLDERS[k]) FOLDERS[k] = [];
+  const PLACED = R.kindsWith('placed'), TURNED = R.kindsWith('turned');
+  // every field that names an item by its id, per kind (records.js, ref 'id'; checked against norm by
+  // tools/studio/test-prefab.mjs): g its members and, a linked copy (P5), each item its prefab placed; c what it shows and
+  // hides (other cubes too), its key, the objects whose pictures it changes, what it starts things on (a sequence too); x
+  // the object it cuts; s what it follows, the item whose recorded path it plays with; o, p and e the item a behaviour
+  // follows (kind item), o and p what pressing and pointing act on; q what each event acts on (another sequence too); n its
+  // stand-ins, its stone, board, arch and bench, what its events start things on
+  const REFS = R.REFS;
+  // every field that names a file of the scene (ref 'file'): an object's model, a sound's file, a recorded path kept as a
+  // file (recordings/), a cube's pictures, a sequence's picture events, a screen's videos and sounds, a painting kept as a
+  // file (paintings/), a link card's picture; and a folder (ref 'folder'): a data network's (its pack and pictures). Not
+  // here: the Add pane's picture of a model (previews/<path>.jpg, made from the model) and the files a glTF or an FBX finds
+  // by name (copySet)
+  const FILES = R.FILES, FOLDERS = R.FOLDERS;
   const NOT_FILE = v => v === '@live' || v === '';
 
   // ---- paths: 'a', 'a[]', 'a[].b', 'a.b' (compiled once)
@@ -227,7 +214,7 @@ function makePREF() {
   }
 
   // ---- slice P3 and P4: the file, its picture, its bundle (docs/agents/studio.md, "Prefabs")
-  const LISTS = { o: 'objects', c: 'cubes', s: 'sounds', x: 'cuts', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'links', w: 'datanets' };
+  const LISTS = R.LAYOUT_NAME;
   // a layout's text, one item a line, as the relay writes layout.json (relay/scenes.mjs, layoutText: the same)
   const text = o => {
     const lines = Object.entries(o).map(([k, v]) => '  ' + JSON.stringify(k) + ': ' + (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object') ? '[\n' + v.map(x => '    ' + JSON.stringify(x)).join(',\n') + '\n  ]' : JSON.stringify(v)));
@@ -329,7 +316,7 @@ function makePREF() {
   // Undo kept out, which it does not take), at, yaw, s (its pose: where the prefab's frame stands in the scene, turned about
   // the vertical by yaw, three.js's way, and sized by s about it), pids and ids (each record the prefab placed: the prefab's
   // own id and this copy's, the group itself not among them), off (unlinked: it follows nothing) }
-  const MEMBERS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k', 'w'];   // (a group's members' kinds: GROUP_KINDS, e6_items.js)
+  const MEMBERS = R.kindsWith('member');   // (a group's members' kinds: GROUP_KINDS, e6_items.js)
   const J = JSON.stringify;
   const poseOf = L => ({ at: L && Array.isArray(L.at) && L.at.length === 3 ? L.at : [0, 0, 0], yaw: L && typeof L.yaw === 'number' && isFinite(L.yaw) ? L.yaw : 0, s: L && L.s > 0 && isFinite(L.s) ? L.s : 1 });
   // (a yaw that is a quarter turn: its quarter, else -1)
@@ -400,14 +387,8 @@ function makePREF() {
   // what of a record is the prefab's: all but its name, its lock, a tracker, who wears it, a screen's play, a data network's
   // card's place (V2: anyone moves it) and a group's link (a copy renamed or locked still follows; one changed in anything
   // else was changed here)
-  function content(kind, rec) {
-    const r = copy(rec || {});
-    for (const f of ['name', 'locked', 'trk', 'puppet']) delete r[f];
-    if (kind === 'v') delete r.play;
-    if (kind === 'w') delete r.card;
-    if (kind === 'g') delete r.pf;
-    return r;
-  }
+  // (records.js: the fields with a prefab trait)
+  const content = (kind, rec) => R.scrub(kind, copy(rec || {}), 'content');
   // a copy's records after its prefab's new version: recs, the prefab's (its frame, its own ids, as readLayout reads them);
   // link, the copy's pf; gid, its group; have(id): the copy's item by that id here ({ kind, rec }) or null; taken(id): an id
   // the scene uses. Each record the copy holds by the prefab's id keeps its id (one of another kind now: a new one); a new
@@ -483,4 +464,4 @@ function makePREF() {
     MEMBERS, poseOf, quarterYaw, posed, unposed, poseMoved, idFor, content, follow, poseOnly, handEdits, linkCopy, older, behind, keptOut };
 }
 // the studio's own (placing and saving prefabs: e6zq_prefab.js)
-const PREF = makePREF();
+const PREF = makePREF(RECS);
