@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.3 KB)
-- 71: Built files (6.6 KB)
+- 71: Built files (6.7 KB)
 - 112: Rebuilding dependants (3.6 KB)
-- 147: The logbook and the md files (2.1 KB)
-- 170: Vendoring: the three tiers (2.6 KB)
-- 199: Files a build rewrites (1.6 KB)
-- 217: Git steps (1.2 KB)
+- 147: The logbook and the md files (2.4 KB)
+- 171: Vendoring: the three tiers (2.6 KB)
+- 200: Files a build rewrites (1.6 KB)
+- 218: Git steps (1.2 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -92,7 +92,7 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 | the who-takes-what tables in `tools/engine/SPEC.md` | the stories' engine files | `node tools/engine/takenby.mjs` (`--check`; `tools/engine/all.mjs` runs it) | `takenby` |
 | `packages/index.json`; `extras/index.json` (v373) | `packages/*/` (the order: each `story.json`'s `order`); `extras/*/extra.json` and each extra's files | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it; `--check` names an extra whose folder is gone) | `scan` |
 | `version.json`, `whatsnew/`, `index.html`'s stamps, `tools/engine/kept-names.json`; the lists stamped from the app's files (text in files edited by hand): `sw.js` `SHELL`, `index.html`'s `HOST.mods` `FILES`, `HOW` and `MODS_FP`, `relay/api/files.mjs`'s `APP_FILES`, `APP_DIRS`, `APP_DEEP` and `SHELL_FILES` | `sw.js` `VERSION`, `whatsnew.json`, the shell's files; `tools/app-files.mjs` (and `stories/list.js` for `SHELL`'s story files) | `node tools/release.mjs` (`--check`) | `release` |
-| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `tools/app-files.mjs`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release | `arch` |
+| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `tools/app-files.mjs`, `packages/index.json`); the maps (`docs/maps/`: each svg, `kit.css`, the captions in `README.md`, `seams.json`) | `node tools/docs/arch.mjs` (`--check`), after each release | `arch` |
 | `three.min.js`, `three-r187.min.js`, `tools/studio/vendor-r187/*.js` (vendored, built) | npm's `three@0.187.0` (`tools/vendor/manifest.json`) | `node tools/vendor/three.mjs core 0.187.0`, `addons 0.187.0` (never for an update without the owner's word; `tools/vendor/vendor.mjs --check`) | `vendor` |
 | `docs/narration.md` | the running stories | `node tools/narration.mjs` (a browser on a served copy; no `--check`) | none |
 | `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` | `test-scenes`, `test-scenes-index` |
@@ -156,7 +156,7 @@ wide, `check.mjs`, then `tools/studio/push.mjs <folder> https://stories.lab.lbi-
 (`docs/agents/bench.md`, "Charts for the logbook"). In the same step the md files are brought up to date:
 `whatsnew.json`, `docs/headset-runs.md`, `docs/plan.md`, `docs/now.md`, the `docs/agents/` detail files, `AGENTS.md`'s line for a
 feature and the public architecture page (`node tools/docs/arch.mjs`; it never names the logbook, which is internal
-only). The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
+only; it also takes in the hand-drawn maps of `docs/maps/` inline, with their captions and the seams' table). The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
 posts are not in yet is said in the reply to the owner. A step line in `docs/now.md` stays 24 hours:
 then `node tools/docs/now.mjs` moves it to `docs/history/steps-<YYYY-MM>.md` (`--check` warns while one is older).
 
@@ -164,7 +164,8 @@ The hand-drawn maps (`docs/maps/`, 19 December 2026) are not redrawn at every re
 `node tools/docs/maps.mjs --check` (one of the cheap checks) says a fact on it is stale, or when a seam it shows changes.
 How: edit its `<name>.svg` and the fact's words and value in `docs/maps/facts.json`, run `--check`, then
 `node tools/docs/maps.mjs --render <name>` (it measures first and writes no picture of a map that breaks a rule), and
-commit the svg, the png and `facts.json` together (`--check` is red while a png's stamp names another svg); the
+then `node tools/docs/arch.mjs` (the architecture page holds the maps inline; its `--check` is red until then), and
+commit the svg, the png, `facts.json` and `architecture.html` together (`--check` is red while a png's stamp names another svg); the
 tag at the map's top right says the release and day it was drawn. The rules: `docs/maps/README.md`.
 
 ## Vendoring: the three tiers

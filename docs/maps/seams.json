@@ -1,0 +1,25 @@
+{
+  "about": "The seams of the app, one row each, as architecture.html prints them under the map 'The app and its seams' (node tools/docs/arch.mjs). seam and crosses are plain words for a reader who does not know the code: no file names, no counts. guard says what refuses a breach; tools are the checks behind it, each a file that must exist (arch.mjs refuses a row whose file is gone), with the arguments that run that part. No counts of checks: they come only from running a test and would go stale here.",
+  "rows": [
+    { "seam": "The shell reads a story", "crosses": "What the story says about itself and a few named hooks, never names inside it; the older stories are still read through a fallback until they move over",
+      "guard": "The contract test and the package check", "tools": [["tools/spec/contract.mjs", ""], ["tools/packages/check.mjs", ""]] },
+    { "seam": "A story uses the shell", "crosses": "Only the shell's names on a written list, the story group",
+      "guard": "The surface check: each file uses only the names its group may", "tools": [["tools/spec/contract.mjs", "--only groups"], ["tools/spec/surface.mjs", "--check"]] },
+    { "seam": "The shell and a page that is not a story", "crosses": "The page's own word on how a shared room treats it; the shell's code names no page",
+      "guard": "The pages check", "tools": [["tools/shell/test-pages.mjs", ""]] },
+    { "seam": "Between the units of the shared-room code", "crosses": "What a unit hands out; what it takes is written down and may only shrink",
+      "guard": "The units check", "tools": [["tools/shell/units.mjs", "--check"]] },
+    { "seam": "The studio's records", "crosses": "One description; loading, saving, the room, Undo and prefabs are worked out from it",
+      "guard": "The records test, byte for byte against the build before", "tools": [["tools/studio/test-records.mjs", ""]] },
+    { "seam": "The studio's kinds of item", "crosses": "Each kind fills in its own answers, in its own file, once",
+      "guard": "The kinds test", "tools": [["tools/studio/test-kinds.mjs", ""]] },
+    { "seam": "The relay's endpoints", "crosses": "A table of routes for each family; one router does the method, password and size checks",
+      "guard": "The routes test", "tools": [["relay/test.mjs", "--routes"]] },
+    { "seam": "Headset settings", "crosses": "One definition a setting: its key, its default and whose it is",
+      "guard": "The settings check and the smoke block for headset settings", "tools": [["tools/shell/test-settings.mjs", ""], ["tools/smoke/21-headset-settings-engine.mjs", ""]] },
+    { "seam": "The app's files", "crosses": "One list; the offline copy, the modules table and the relay's lists are stamped from it",
+      "guard": "The release check", "tools": [["tools/release.mjs", "--check"]] },
+    { "seam": "Extras and developer tools", "crosses": "A folder each that nothing outside it names, and one slot in the shell",
+      "guard": "The index check and the smoke block for developer tools: a tool comes and goes with its folder alone", "tools": [["tools/packages/scan.mjs", "--check"], ["tools/smoke/28a-developer-tools.mjs", ""]] }
+  ]
+}
