@@ -782,7 +782,7 @@
       button(S, 'voiceall:on', x, y, vb, 56, 'On for all', () => setVoiceAll(true), { px: 22, on: rv === true, tog: false });   // (it sounds as turning on, lit or not)
       button(S, 'voiceall:off', x + vb + 16, y, vb, 56, 'Off for all', () => setVoiceAll(false), { px: 22, on: rv === false, tog: true });
       ctx.font = FONT(21); ctx.fillStyle = MUTED;
-      wrapText(ctx, 'Narration for everyone here; each headset may change its own until the lobby', x + bw + 16, y + 2, bw, 27, 2);
+      wrapText(ctx, 'Narration for everyone; each headset can change its own', x + bw + 16, y + 2, bw, 27, 2);
       y += 72; line();
       // Talk (v178): this headset's own, never the room's. Not in a room on this headset (nobody to talk to, and this tab
       // is at its tallest there); only when it fits above You (the people list takes what is left)

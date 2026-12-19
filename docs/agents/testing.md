@@ -14,7 +14,7 @@
   - 556: `--only <words>` and `--block <id>` (2.1 KB)
   - 578: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 588: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 892: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (33.6 KB)
+- 892: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
 - 1003: Other tools (55.5 KB)
 - 1077: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
 - 1089: Known red results on this machine (31.6 KB)
@@ -980,7 +980,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--walk` | `walkRound` (main) | moving with the sticks for a VR headset elsewhere in a room. Its `headAt` crash is fixed (row K): it was the room-on-this-device block walking to an Experiment's station |
 | `--ships` | `shipsRound` (main) | spaceships in a shared room: launch, pilots, pickups, drones (the extra's presence part `x.ships` and effects key `x.ships`, v373). Passed over with one line when the relay's `extras/index.json` does not list it; `--presenter`'s check of the menu's Spaceship row likewise |
 | `--extralog` | `extraLogRound` (main) | the extras' log line, 18 December 2026 (the small faults, plan row MR, row 6): two plain pages in a room, the spaceship extra loaded in each. An extra's own hook throwing on every call (the ships' `presIn` on B's presences, then its `fxIn` on B's effects) gives one `extra hook failed` line each with its `hook` and `key`, A's frames go on, no page error; the room's own call into the extras (`HOST.extras.fxIn`, made to throw for keys `t-...`) gives one line for three effects; B stays in the room, hears A and logs no such line; 70 more keys through that call give 64 lines from it in all. The index's own cap of 64 is not tested (it needs 64 extras). A round of its own, not cases of `--ships`, which needs pretend headsets and minutes; this one takes about 15 s. Passed over like `--ships` when no spaceship extra is listed |
-| `--camera` | `cameraRound` (main) | camera mode with a pretend Quest and a pretend Android phone |
+| `--camera` | `cameraRound` (main) | camera mode with a pretend Quest and a pretend Android phone. Its check that the headset's menu lists the phone as *camera (filming)* reads the Circles tab's people list, which since v371's room lock row is shorter than before (the fix of 19 December 2026 gave back the Narration row's label line and the People label's double count): in this round's room of three the list fits with about 4 px to spare, so a new row on the Circles tab above People turns the phone into *and N more* and this check red |
 | `--preview` | `previewRound` (main), about 4 min | the desktop preview camera |
 | `--studio` | `studioRound` (main), about 3 min (133 s on 8 December 2026) | the studio in a room: Studio here, the scene's frame the room's; *Move the scene to this circle* from a page (refused while an item is locked, then every item through the circle's spot on every page and the headset, one Undo step, Undo back everywhere), since row SM with a screen, a link card and a data network (its card left beside it) among them: their turns turned with it, the card moved and turned as its network, its moment kept, Undo putting it back exactly; the three deleted again after |
 | `--studio-scenes` | `scenesRound` (main) | the relay's scenes as circles (`--scenes-readonly`) |
