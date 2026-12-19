@@ -1319,7 +1319,7 @@ WATCH_API.start();
 
 // ---- the studio's scenes (--scenes; relay/api/scenes.mjs, with converting a video in relay/api/video.mjs): made here, before
 // the notes, the shared networks and the bench, which keep their files where the scenes are kept (RX, storeSays)
-const SCENES_API = makeScenesApi({ OPT, log, tally, scrub, cors, authOk, givenToken, SCENES, SCENES_ON, R2C, SAVE, MAX_UPLOAD, FFMPEG, FF_MAX, VIDEO, APP_ORIGIN, ORIGINS,
+const SCENES_API = makeScenesApi({ auth, OPT, log, tally, scrub, cors, authOk, givenToken, SCENES, SCENES_ON, R2C, SAVE, MAX_UPLOAD, FFMPEG, FF_MAX, VIDEO, APP_ORIGIN, ORIGINS,
   TYPES, contentTag: FILES_API.contentTag, sendFile: FILES_API.sendFile, MAX_WATCHERS: WATCH_API.MAX_WATCHERS });
 const { RX, storeSays, KEPT, R2UP } = SCENES_API;
 // ---- the developer notebook and the run logs (tools/notes/SPEC.md: /api/notes/, /api/logs/, in relay/api/notes.mjs) and the
