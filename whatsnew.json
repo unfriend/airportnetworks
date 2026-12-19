@@ -1,16 +1,16 @@
 {
-  "version": "networks-v389",
+  "version": "networks-v390",
   "date": "2026-12-19",
   "new": [
-    "Behind the scenes: Talk and the room's live sound now sit in a closed unit of their own inside the shared-room code; the rest of the app reaches them only through the names they hand out.",
-    "Nothing should look, sound or behave differently."
+    "Behind the scenes: what a studio scene's file holds for each kind of item is now described once, in one table; the lists the studio used to keep by hand for loading, saving, the shared room and Undo are worked out from it.",
+    "Nothing should look or behave differently: every saved scene opens and saves as before."
   ],
   "test": [
-    "The unit's 791 lines are unchanged apart from their indent, every name the rest of the app uses is the very same function as before, and none is used before it exists while the app loads.",
-    "The headless test blocks for Talk, the studio's live sound and its puppet pass, with the relay's Talk test and the room test's rounds for Talk, hush and the menus."
+    "Loading, saving, the room's state and Undo give the same bytes as the build before, over every committed scene and a scene with every kind of item (915 checks).",
+    "The studio's headless test blocks pass, with the room test's rounds for the studio and the data networks."
   ],
   "untested": [
-    "On the real headsets: frame time on this release against the last one.",
-    "Talk heard on another headset is unheard until two people try it in one room."
+    "On the real headsets: the studio's frame time on this release against the last one.",
+    "Undo of a screen's play or of a data network's card in a worn headset, and two real headsets at one studio circle."
   ]
 }
