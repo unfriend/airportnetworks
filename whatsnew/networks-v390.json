@@ -1,0 +1,16 @@
+{
+  "version": "networks-v390",
+  "date": "2026-12-19",
+  "new": [
+    "Behind the scenes: what a studio scene's file holds for each kind of item is now described once, in one table; the lists the studio used to keep by hand for loading, saving, the shared room and Undo are worked out from it.",
+    "Nothing should look or behave differently: every saved scene opens and saves as before."
+  ],
+  "test": [
+    "Loading, saving, the room's state and Undo give the same bytes as the build before, over every committed scene and a scene with every kind of item (915 checks).",
+    "The studio's headless test blocks pass, with the room test's rounds for the studio and the data networks."
+  ],
+  "untested": [
+    "On the real headsets: the studio's frame time on this release against the last one.",
+    "Undo of a screen's play or of a data network's card in a worn headset, and two real headsets at one studio circle."
+  ]
+}

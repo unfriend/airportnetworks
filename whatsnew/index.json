@@ -1,5 +1,7 @@
 {
   "versions": [
+    "networks-v390",
+    "networks-v389",
     "networks-v388",
     "networks-v387",
     "networks-v386",

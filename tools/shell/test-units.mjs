@@ -1,6 +1,7 @@
 // The test of tools/shell/units.mjs (the units of shared.js; the modularity and code review, plan row MR, group C, row 11,
-// step 0): small closures pasted from made-up parts, one crossing of each kind, each red for its own reason, a clean one
-// green, the lexer's traps, and --fit after lines removed inside and before a unit, a take removed and a take added.
+// steps 0 and 1): small closures pasted from made-up parts, one crossing of each kind, each red for its own reason, a clean
+// one green, the lexer's traps, --fit after lines removed inside and before a unit, a take removed and a take added, and
+// the unit wrapped in an inner closure (its table, its alias line, a let handed out, a hoisted function read too early).
 // usage: node tools/shell/test-units.mjs   (Node built-ins only, under a second; exit 1 on a failure)
 import assert from 'assert';
 import { measure, fit, lex } from './units.mjs';
@@ -155,6 +156,52 @@ test('--fit: a take added refuses, nothing fitted, and names its line', () => {
   const r2 = rest.replace('function user() {', 'function user() { RE.lastIndex = 0;');
   const h = fit(parts(head, unit, r2), spec(), false);
   assert.match(h.errors.join('\n'), /a new give RE at 03:2/);
+});
+
+// the same unit wrapped in an inner closure (step 1): its names its own, a table and one alias line out
+const wunit = (table = 'talkB, talkZ', alias = 'talkB, talkZ', inner = []) => L([
+  '  // ---- talk, an inner closure --',
+  '  const TALK = (() => {',
+  ...inner,
+  '    const talkA = { on: false };',
+  '    function talkB(e) { return helper(e) + C.code.length; }',
+  '    let talkLet = 0;',
+  '    function talkZ() { C.talk = 1; C.id++; talkLet++; return talkA.on; }',
+  `    return Object.freeze({ ${table} });`,
+  '  })();',
+  `  const { ${alias} } = TALK;`,
+  '  outerFn(2);',
+]);
+const wspec = () => { const s = spec(); Object.assign(s.talk, { anchors: ['TALK', 'talkZ'], wrapped: 'TALK', lines: '02:1-9' }); return s; };
+
+test('a wrapped unit: the clean one is green, with the same surface', () => {
+  const m = measure(parts(head, wunit(), rest), wspec());
+  assert.deepStrictEqual(m.errors, []);
+  assert.deepStrictEqual(m.notes, []);
+  const u = m.units.talk;
+  assert.deepStrictEqual([...u.gives.keys()].sort(), ['talkB', 'talkZ']);
+  assert.deepStrictEqual([...u.takes.keys()].sort(), ['C', 'helper']);
+  assert.deepStrictEqual([...u.cWrites.keys()].sort(), ['id', 'talk']);
+});
+
+test('a wrapped unit: a name missing from the alias line, an extra key in the table, a let handed out', () => {
+  only(measure(parts(head, wunit('talkB, talkZ', 'talkZ'), rest), wspec()), /^\(w\) the unit talk \(an inner closure, TALK\): (its table gives talkB, its alias line does not name it|talkB is among its gives)/);
+  only(measure(parts(head, wunit('talkA, talkB, talkZ', 'talkB, talkZ'), rest), wspec()), /^\(w\) .*its table gives talkA, its alias line does not name it/);
+  const s = wspec(); s.talk.gives.push('talkLet');
+  only(measure(parts(head, wunit('talkB, talkLet, talkZ', 'talkB, talkLet, talkZ'), rest.replace('function user() {', 'function user() { void talkLet;')), s), /^\(c\) 02:5 \(shared\.js:11\): the unit talk gives talkLet, a let/);
+  red(measure(parts(head, wunit('talkB, talkZ: talkB', 'talkB, talkZ'), rest), wspec()), /^\(w\) .*an entry of its table at 02:7 .* is not a bare name/);
+});
+
+test('a wrapped unit: a function once hoisted, now an alias const, read at load above it, is red (d)', () => {
+  // before the wrap, talkB was a function declaration: hoisted, callable at load from part 01; after it, a const from the
+  // alias line on
+  const h = head.replace('  let LATER = 0;', '  const early = talkB(1);\n  let LATER = 0;');
+  only(measure(parts(h, wunit(), rest), wspec()), /^\(d\) 01:5 \(shared\.js:5\): talkB is read while the closure loads, before its declaration at 02:9/);
+  // (the same call before the wrap: the hoisted function itself is no fault; what it reads, declared below, still is)
+  assert.ok(!measure(parts(h, unit, rest), spec()).errors.some(e => /talkB is read/.test(e)));
+  // and inside the inner closure: a const of its own read before it is declared
+  const s = wspec(); s.talk.lines = '02:1-10';
+  only(measure(parts(head, wunit(undefined, undefined, ['    const first = talkA.on;']), rest), s), /^\(d\) 02:3 \(shared\.js:9\): talkA is read while the closure loads/);
 });
 
 process.stdout.write(`${n - failed} of ${n} passed\n`);
