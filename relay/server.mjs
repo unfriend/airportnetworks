@@ -1324,7 +1324,7 @@ const SCENES_API = makeScenesApi({ OPT, log, tally, scrub, cors, authOk, givenTo
 const { RX, storeSays, KEPT, R2UP } = SCENES_API;
 // ---- the developer notebook and the run logs (tools/notes/SPEC.md: /api/notes/, /api/logs/, in relay/api/notes.mjs) and the
 // shared networks (/api/nets/, relay/api/nets.mjs): each family made here, where the scenes' store it may use is ready
-const NOTES_API = makeNotesApi({ OPT, LIM, log, tally, clientOf, fill, wait, NOTES_ON, NOTES_DIR, R2C, RX, SCENES, storeSays });
+const NOTES_API = makeNotesApi({ auth, OPT, LIM, log, tally, clientOf, fill, wait, NOTES_ON, NOTES_DIR, R2C, RX, SCENES, storeSays });
 const NOTES = NOTES_API.store;
 const NETS_API = makeNetsApi({ auth, LIM, log, tally, clientOf, fill, wait, NETS_ON, NETS_DIR, NETS_MAX, R2C, RX, SCENES, storeSays });
 const NETS = NETS_API.store;
