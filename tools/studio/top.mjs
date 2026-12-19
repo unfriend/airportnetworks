@@ -113,8 +113,10 @@ export function topClash(src, from = 0) {
 // a built studio's own code run in Node (tools/studio/test-prefab.mjs, test-records.mjs): src the built file (its first line
 // opens the closure), names the top-level names wanted; the statements they need, found by name (a statement that declares
 // a name another one uses is taken too, and the names given are not looked for), run in the built file's order in a scope
-// where given's names are given's and anything else outside (the page, HOST) a harmless stand-in. Gives { name: value }
-export function take(src, names, given) {
+// where given's names are given's and anything else outside (the page, HOST) a harmless stand-in. Gives { name: value }.
+// also (optional): a test on a statement's text; the statements it passes are run too, in their place, their own names not
+// looked for (tools/studio/test-kinds.mjs: the kinds' kindOn calls, whose hooks name functions it does not need)
+export function take(src, names, given, also) {
   const body = src.slice(src.indexOf('\n') + 1);   // (inside HOST.register('studio', function (HOST) { ... }))
   const twice = topClash(body);
   if (twice.length) throw new Error(`the studio declares ${twice.map(x => x.name).join(', ')} twice at its top level`);
@@ -123,6 +125,7 @@ export function take(src, names, given) {
   const want = new Set();
   const visit = x => { const s = by.get(x); if (!s || want.has(s) || x in given) return; want.add(s); for (const m of s.t.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) visit(m[0]); };
   for (const x of names) { if (!by.has(x)) throw new Error(`the studio declares no ${x} at its top level`); visit(x); }
+  if (also) for (const s of all) if (also(s.t)) want.add(s);
   const stand = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : typeof k === 'symbol' || k === 'then' ? undefined : stand), apply: () => stand, construct: () => stand });
   const scope = new Proxy(given, { has: (t, k) => typeof k === 'string' && (k in t || !(k in globalThis)), get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : stand) });
   const text = [...want].sort((a, b) => a.i - b.i).map(s => s.t).join('\n');

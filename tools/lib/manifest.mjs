@@ -116,6 +116,10 @@ export const CHECKS = [
   { name: 'records-doc', what: 'the studio\'s records table in docs/agents/studio.md, from tools/studio/engine/records.js', writes: ['docs/agents/studio.md (its records table)'],
     reads: ['tools/studio/engine/records.js'], build: 'node tools/studio/test-records.mjs --doc', check: ['tools/studio/test-records.mjs', '--doc', '--check'], after: ['studio'], s: 0.5,
     doc: ['the records table in `docs/agents/studio.md` ("`layout.json`")', '`tools/studio/engine/records.js` (and the built studio\'s `NETK` for the data networks\' limit)', '`node tools/studio/test-records.mjs --doc` (`--doc --check`)'] },
+  // (the modularity and code review, plan row MR, row 12, step 3a) the studio's registry of kinds: every kind's entry and
+  // hooks, kindOn only at a kind's file's top level, it.K set in makeItem alone, the letter tests left; in Node, about a second
+  // (the built file's own --check is the check studio's, before it)
+  { name: 'studio-kinds', what: 'the studio\'s registry of kinds (tools/studio/engine/kinds.js): each kind\'s hooks, filled only at a file\'s top level, it.K from makeItem alone, the screen-like letter tests left (a shrink-only list)', build: null, check: ['tools/studio/test-kinds.mjs', '--no-build'], after: ['studio'], s: 1.5 },
   { name: 'toc', what: 'the docs/agents files\' tables of contents', writes: ['docs/agents/*.md (their tables)'], reads: ['docs/agents/*.md'],
     build: 'node tools/docs/toc.mjs', check: ['tools/docs/toc.mjs', '--check'], s: 0.1,
     doc: ['the tables of contents of `docs/agents/*.md`', 'their headings', '`node tools/docs/toc.mjs` (`--check`), after editing one'] },
