@@ -43,9 +43,7 @@ function groupBox(g, out, solid) {
     if (it.kind === 's') { out.expandByPoint(soundPoint(it, _gp)); continue; }
     if (it.kind === 'e') { out.expandByPoint(it.holder.position); continue; }
     if (it.kind === 'p') { out.union(shapeBox(it, _gb)); continue; }
-    if (it.kind === 'v') { out.union(screenBox(it, _gb)); continue; }
-    if (it.kind === 'k') { out.union(linkBox(it, _gb)); continue; }   // (a link card: e6zp_link.js)
-    if (it.kind === 'w') { out.union(dnetBox(it, _gb)); continue; }   // (a data network: e6zp_dnet.js)
+    if (it.K.box) { out.union(it.K.box(it, _gb)); continue; }   // (a screen, a link card, a data network: its own box)
     if (it.kind === 'd') { out.union(paintBox(it, _gb)); continue; }
     if (it.kind === 'o' && !it.model) { out.expandByPoint(it.holder.position); out.expandByPoint(_gp.copy(it.holder.position).setY(it.holder.position.y + 0.4)); continue; }
     const t = it.kind === 'o' ? it.proxy : it.holder;
@@ -119,9 +117,9 @@ function groupMove(B, t, th, k, write) {
       const p = at(_gpv.fromArray(r.p), it), yaw = r.yaw + th, size = r.size.map(v => lim(v * k, 0.05, 100, it));
       if (write) setRec(it.id, { p: p.toArray(), yaw, size });
       if (it.carry) { it.holder.position.copy(p); it.holder.quaternion.setFromAxisAngle(_gpy, yaw); it.holder.scale.fromArray(size); }
-    } else if (m.kind === 'v' || m.kind === 'k' || m.kind === 'w') {
-      // (a screen: its place and turn, its width; a link card the same, 0.2 to 4 m wide: e6zp_link.js; a data network, 0.2 to 20 m: e6zp_dnet.js)
-      const p = at(_gpv.fromArray(r.p), it), q = _gpq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).normalize(), w = lim(r.w * k, 0.2, m.kind === 'k' ? LK_WMAX : m.kind === 'w' ? DN_WMAX : 20, it);
+    } else if (it.K.wmax) {
+      // (a screen: its place and turn, its width, 0.2 to 20 m; a link card the same, 0.2 to 4 m wide; a data network, 0.2 to 20 m)
+      const p = at(_gpv.fromArray(r.p), it), q = _gpq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).normalize(), w = lim(r.w * k, 0.2, it.K.wmax, it);
       if (write) setRec(it.id, { p: p.toArray(), q: q.toArray(), w });
       if (it.carry) { it.holder.position.copy(p); it.holder.quaternion.copy(q); it.holder.scale.setScalar(w); }
     } else if (m.kind === 'd') {

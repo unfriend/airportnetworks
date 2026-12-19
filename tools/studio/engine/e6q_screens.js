@@ -643,3 +643,18 @@ function screenState(id) {
     drawn: !!(sv && sv.drawn && L.mat.map === sv.tex), over: !!it.over, shown: it.shown, bar: { visible: L.bar.visible, pos: L.bar.position.toArray(), w: L.bar.scale.x, h: L.bar.scale.y, can: scrCan(it) }, ext: L.ext.slice(), vol: scrOwn(it) && it.ownVol != null ? it.ownVol : it.rec.vol,
     card: L.mat.map === L.cardTex, log: SCR.log.slice(), err: sv ? sv.err : '' };
 }
+// a screen's hooks in the registry of kinds (kinds.js; plan row MR, row 12, step 3a): what the shared code once asked with
+// its letter, v
+kindOn('v', {
+  // its body is its holder (scaled to its width); its bar stands apart in the items' frame
+  make(it, id) {
+    it.look = screenLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = it.look.bar.userData.id = id;
+    GL.edit.add(it.look.deco); GL.items.add(it.look.bar);
+  },
+  drop: screenDrop, rec: screenRec, box: screenBox, wmax: 20, hit: true,   // (its playlist, look and width; its panel pointed at)
+  sub: it => screenSub(it.rec) + (it.rec.sync === 'own' ? ' · each person' : ''),
+  tile(it, card, state) { const r = it.rec; card.tile = { k: r.look === 'audio' ? 'sound' : 'screen', col: it.look.col }; card.sub = screenSub(r); state.unshift(r.ctl === 'any' ? 'controls for anyone' : '', r.sync === 'own' ? 'each person' : ''); },
+  blocks: screenBlocks,
+});

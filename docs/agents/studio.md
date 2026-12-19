@@ -14,87 +14,87 @@
   - 495: Fewer triangles and Change texture (6.7 KB)
   - 545: The viewer (1.8 KB)
   - 563: Pictures in the Add pane (3.0 KB)
-- 592: The layout and trigger cubes (26.8 KB)
-  - 594: `layout.json` (15.9 KB)
-  - 741: Trigger cubes (2.2 KB)
-  - 763: Cubes for everyone (2.1 KB)
-  - 784: Moved by anyone (1.1 KB)
-  - 796: Cubes with a key (0.9 KB)
-  - 807: Cubes that switch cubes (4.7 KB)
-- 850: Screens, paintings and the room scan (17.5 KB)
-  - 852: Screens: video and audio players (6.4 KB)
-  - 899: Link cards (4.3 KB)
-  - 939: Paintings: drawing in the air (4.3 KB)
-  - 973: The room scan (2.4 KB)
-- 1000: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 1002: AR or VR only (1.2 KB)
-  - 1016: Trigger cubes that change textures (4.0 KB)
-  - 1053: Trigger cubes that start things (8.0 KB)
-- 1125: Sounds (6.5 KB)
-  - 1127: Sounds (1.8 KB)
-  - 1146: Sounds that follow a model (4.7 KB)
-- 1181: Cut-outs, groups, faces, tint and the colour picker (56.6 KB)
-  - 1183: Cut-outs (7.8 KB)
-  - 1239: Groups (4.9 KB)
-  - 1278: Prefabs (40.0 KB)
-  - 1638: Faces (0.9 KB)
-  - 1648: Tint and brightness (1.4 KB)
-  - 1663: The colour picker (1.6 KB)
-- 1670: Sequences, pressing, sends to the output page, streams (18.8 KB)
-  - 1672: Sequences (3.8 KB)
-  - 1687: A story's timing in the lane view (6.5 KB)
-  - 1696: Press and hover (2.2 KB)
-  - 1705: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1712: The dub techno demo (0.9 KB)
-  - 1723: Streams, trails and loops on the beat (2.7 KB)
-- 1747: Networks (17.1 KB)
-  - 1749: Networks (Small World): the contract (17.1 KB)
-- 1906: Data networks (43.1 KB)
-  - 1908: Data networks (slice N2): the item (12.8 KB)
-  - 2024: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (5.1 KB)
-  - 2074: Data networks (NA): the look, sizes and brightness (4.7 KB)
-  - 2118: Data networks (V1): the viewer moved into shared parts (4.6 KB)
-  - 2161: Data networks (V2): outside editing (7.0 KB)
-  - 2226: Data networks (V1b): every move the viewer makes told to the walk (6.5 KB)
-  - 2285: Data networks (V3): small networks as spheres (2.4 KB)
-- 2309: Shapes, locks, goggles and behaviours (19.5 KB)
-  - 2311: Shapes, empties, locks, the scene's settings and the lobby (7.1 KB)
-  - 2376: VR goggles (3.7 KB)
-  - 2409: Behaviours (5.0 KB)
-  - 2452: Things on walls (3.7 KB)
-- 2485: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2487: Motions (3.7 KB)
-  - 2522: Recorded paths (13.7 KB)
-  - 2640: The ghost, Pause and placing what moves (5.4 KB)
-  - 2689: A model's timeline (4.0 KB)
-  - 2727: As it moves: clip by distance (3.8 KB)
-- 2759: Editing, performance and saving (76.9 KB)
-  - 2761: Nothing see-through while editing (3.1 KB)
-  - 2791: Performance (4.6 KB)
-  - 2833: Editing without the cost (2.7 KB)
-  - 2859: Frame time while editing (v242) (48.8 KB)
-  - 3319: Editing (11.3 KB)
-  - 3420: The panes (5.3 KB)
-  - 3469: Saving (1.1 KB)
-- 3482: Example scenes, placement, shared rooms and trackers (23.2 KB)
-  - 3484: Example scenes (4.2 KB)
-  - 3522: Placement in a headset (5.4 KB)
-  - 3572: Shared rooms (0.7 KB)
-  - 3582: Trackers (0.5 KB)
-  - 3590: The Bliss XP room (example scene) (4.1 KB)
-  - 3625: The studio tour (example scene) (2.2 KB)
-  - 3648: Game screens (0.9 KB)
-  - 3659: The tracker guide (example scene) (2.9 KB)
-  - 3686: Untested on a headset (2.2 KB)
-- 3708: Live sound (v162) (0.9 KB)
-- 3719: Props on trackers and a character worn with them (6.5 KB)
-  - 3721: The trackers here (0.5 KB)
-  - 3728: Props (0.9 KB)
-  - 3739: A character worn with trackers (3.0 KB)
-  - 3768: Takes (0.6 KB)
-  - 3777: Mirror the visitor (1.5 KB)
-- 3794: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3850: From CLAUDE.md (1.9 KB)
+- 592: The layout and trigger cubes (31.3 KB)
+  - 594: `layout.json` (20.3 KB)
+  - 786: Trigger cubes (2.2 KB)
+  - 808: Cubes for everyone (2.1 KB)
+  - 829: Moved by anyone (1.1 KB)
+  - 841: Cubes with a key (0.9 KB)
+  - 852: Cubes that switch cubes (4.7 KB)
+- 895: Screens, paintings and the room scan (17.5 KB)
+  - 897: Screens: video and audio players (6.4 KB)
+  - 944: Link cards (4.3 KB)
+  - 984: Paintings: drawing in the air (4.3 KB)
+  - 1018: The room scan (2.4 KB)
+- 1045: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 1047: AR or VR only (1.2 KB)
+  - 1061: Trigger cubes that change textures (4.0 KB)
+  - 1098: Trigger cubes that start things (8.0 KB)
+- 1170: Sounds (6.5 KB)
+  - 1172: Sounds (1.8 KB)
+  - 1191: Sounds that follow a model (4.7 KB)
+- 1226: Cut-outs, groups, faces, tint and the colour picker (56.6 KB)
+  - 1228: Cut-outs (7.8 KB)
+  - 1284: Groups (4.9 KB)
+  - 1323: Prefabs (40.0 KB)
+  - 1683: Faces (0.9 KB)
+  - 1693: Tint and brightness (1.4 KB)
+  - 1708: The colour picker (1.6 KB)
+- 1715: Sequences, pressing, sends to the output page, streams (18.8 KB)
+  - 1717: Sequences (3.8 KB)
+  - 1732: A story's timing in the lane view (6.5 KB)
+  - 1741: Press and hover (2.2 KB)
+  - 1750: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1757: The dub techno demo (0.9 KB)
+  - 1768: Streams, trails and loops on the beat (2.7 KB)
+- 1792: Networks (17.1 KB)
+  - 1794: Networks (Small World): the contract (17.1 KB)
+- 1951: Data networks (43.1 KB)
+  - 1953: Data networks (slice N2): the item (12.8 KB)
+  - 2069: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (5.1 KB)
+  - 2119: Data networks (NA): the look, sizes and brightness (4.7 KB)
+  - 2163: Data networks (V1): the viewer moved into shared parts (4.6 KB)
+  - 2206: Data networks (V2): outside editing (7.0 KB)
+  - 2271: Data networks (V1b): every move the viewer makes told to the walk (6.5 KB)
+  - 2330: Data networks (V3): small networks as spheres (2.4 KB)
+- 2354: Shapes, locks, goggles and behaviours (19.5 KB)
+  - 2356: Shapes, empties, locks, the scene's settings and the lobby (7.1 KB)
+  - 2421: VR goggles (3.7 KB)
+  - 2454: Behaviours (5.0 KB)
+  - 2497: Things on walls (3.7 KB)
+- 2530: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2532: Motions (3.7 KB)
+  - 2567: Recorded paths (13.7 KB)
+  - 2685: The ghost, Pause and placing what moves (5.4 KB)
+  - 2734: A model's timeline (4.0 KB)
+  - 2772: As it moves: clip by distance (3.8 KB)
+- 2804: Editing, performance and saving (76.9 KB)
+  - 2806: Nothing see-through while editing (3.1 KB)
+  - 2836: Performance (4.6 KB)
+  - 2878: Editing without the cost (2.7 KB)
+  - 2904: Frame time while editing (v242) (48.8 KB)
+  - 3364: Editing (11.3 KB)
+  - 3465: The panes (5.3 KB)
+  - 3514: Saving (1.1 KB)
+- 3527: Example scenes, placement, shared rooms and trackers (23.2 KB)
+  - 3529: Example scenes (4.2 KB)
+  - 3567: Placement in a headset (5.4 KB)
+  - 3617: Shared rooms (0.7 KB)
+  - 3627: Trackers (0.5 KB)
+  - 3635: The Bliss XP room (example scene) (4.1 KB)
+  - 3670: The studio tour (example scene) (2.2 KB)
+  - 3693: Game screens (0.9 KB)
+  - 3704: The tracker guide (example scene) (2.9 KB)
+  - 3731: Untested on a headset (2.2 KB)
+- 3753: Live sound (v162) (0.9 KB)
+- 3764: Props on trackers and a character worn with them (6.5 KB)
+  - 3766: The trackers here (0.5 KB)
+  - 3773: Props (0.9 KB)
+  - 3784: A character worn with trackers (3.0 KB)
+  - 3813: Takes (0.6 KB)
+  - 3822: Mirror the visitor (1.5 KB)
+- 3839: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3895: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -710,7 +710,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   letter). `norm` stays code. Each table is a constant made once as the studio loads; the only uses inside a function
   are a load, a save, a room step, Undo, a group's copy and a prefab's capture: nothing is made per frame. Still written
   by hand: the panes' orders (`e7_explore.js`: the Scene pane's full notes, the Items pane's count line and its sections,
-  each held as it is by the test) and the chains that test a kind's letter (a registry of kinds is the row's step 3).
+  each held as it is by the test) and the chains that test a kind's letter (for screens, link cards and data networks the
+  registry of kinds below since step 3a; for the other ten kinds step 3b).
   Kept as it was, and reported: `keyOf` (is the scene saved?) leaves a screen's `play` out but not a held data network
   card's `h`, which a save drops; and Undo's two kept fields differ when the item is gone (a screen restored keeps the
   snapshot's `play`, a data network restored has no card). The proof: `node tools/studio/test-records.mjs [<commit>]`
@@ -727,15 +728,59 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   `NETVS.norm` and `NETVS.pose` (`tools/engine/`), so a data network's look and lists (`links` to `nameK`) and its card
   (`p`, `q`, `ts`, `h`) are described by hand, and the test lists them each run. `--doc` writes the table above,
   `--doc --check` says when it is stale (one of the cheap checks).
-- **A new kind of item: the checklist** (in place of what each kind's section told when it came; as far as step 1b
-  makes true). (1) Its entry in `records.js`'s `KINDS`, its letter at the end: list, name, plural, limit, a new place in
+- **The registry of kinds** (`tools/studio/engine/kinds.js`: `KIND`, `kindOn`; the modularity and code review, plan
+  row MR, row 12, step 3a, 19 December 2026). One entry a kind of item, in `layout.json`'s order, made from `RECS.KINDS`
+  with every hook `null`, so every entry has one shape (a frame's loop over the items reads `it.K.wmax` the same way
+  whatever the kind). Each kind's own file fills its entry with `kindOn(letter, hooks)` at its top level, once, as the
+  studio loads: never in a function, so no hook and no entry is made per frame, per pointer move or per grip step.
+  `kindOn` refuses a letter `records.js` lacks, a name that is not a hook, a value of the wrong type and a hook given
+  twice. `kinds.js` is pasted after `records.js` (it reads `RECS.KINDS`) and before `e4_files.js` and every kind's file
+  (`build.mjs`'s `ENGINE`): a kind's file calls `kindOn` at its end, after the constants its hooks name (`LK_WMAX`,
+  `DN_WMAX`); its function declarations are hoisted in the one closure. Each item carries its kind's entry as `it.K`, set
+  in one place, `makeItem` (`e6_items.js`; every item, a copy's, a prefab's, a group's member's and a room's, is made
+  there through `putItem`), and never written. A question the shared code once asked with a chain of tests of the item's
+  letter is one read of `it.K`: a hook that is there answers for its kind; one that is `null` answers as the old chain's
+  else branch did. The hooks, each named after what its chains asked:
+
+  | Hook | What it answers | Where it is asked |
+  | --- | --- | --- |
+  | `make(it, id)` | its look and holder | `makeItem` |
+  | `drop(it)` | its own clean-up as it goes | `removeItem` |
+  | `rec(it, was, glide)` | its record taken, after its place | `applyRec` |
+  | `box(it, out)` | its box in the items' frame, into `out`, returned | `itemTopInto`, `groupBox` |
+  | `wmax` | a number: it is sized by its width alone (`rec.w`, from 0.2 m), at most this | `poseOf`, `groupMove`, `carryWrite`, `holdRange`, `tcRead` |
+  | `hit` | `true`: it is pointed at by its look's unseen box, `look.hit` | `pickables`, `visitPick` |
+  | `sub(it)` | the words under its name in a list, before its motion's, path's and lock's | `itemSub` |
+  | `tile(it, card, state)` | its card's tile and words, and its state's words | `itemCard` |
+  | `blocks(it, B, dis, mv)` | its card's blocks | `itemBlocks` |
+
+  Step 3a registers the three screen-like kinds, each in its own file: screens (`v`, `e6q_screens.js`), link cards (`k`,
+  `e6zp_link.js`) and data networks (`w`, `e6zp_dnet.js`), each with all nine (a screen's `wmax` 20, a link card's
+  `LK_WMAX` 4, a data network's `DN_WMAX` 20, as the chains clamped). The other ten kinds have entries without hooks until
+  step 3b. Left as they are, each a test of a screen-like letter in a shared file: `norm`'s hand-over to `normScreen`,
+  `normLink` and `normDnet` (`norm` stays code, and `test-records.mjs` and `test-prefab.mjs` run it in Node without the
+  kinds' files); chains where a screen-like kind shares one condition with other kinds (`itemsStep`'s fade, `turnAbout`,
+  `groupBox`'s solid list, a group's copy, `e8_xr.js`'s far grip; they become capabilities in step 3b); questions only one
+  kind asks in one place (a data network's grip without editing in `visitMove` and `visitPick`, its tilt in the grip, its
+  copy's offset and its frame in `frameScene`, a screen's video paused and let go while away, a network's board on a
+  screen in `e6zo_board.js`, the colour picker's link card); `keyOf`'s screen `play` and a data network's card in
+  `e6d_shapes.js` and `e6zq_prefab.js` (the record's traits, and the two oddities kept as they were); a link card's spot
+  in `frameScene` (one branch with sounds and empties). `visitPick` now takes `look.hit` for every kind with `hit`, screens
+  too (before, link cards and data networks only), but its gate lets no screen through: a screen is in neither `CAN.grab`
+  nor `CAN.press`, nor goggles, nor a link card. `test-kinds.mjs` (f) checks that, so a screen added to one of those lists
+  meets it first. The proof: `node tools/studio/test-kinds.mjs` (`testing.md`).
+- **A new kind of item: the checklist** (in place of what each kind's section told when it came; as far as steps 1b
+  and 3a make true). (1) Its entry in `records.js`'s `KINDS`, its letter at the end: list, name, plural, limit, a new place in
   the save's order, and every field its `norm` keeps; the traits of its fields in `FIELDS` (and `SUBS` for a record
   inside); its letter in each `CAN` list it belongs to, at the place the code should meet it. (2) Its `norm`: a branch in
   `e6_items.js` or a function `norm` hands it to (`test-records.mjs` names a field set and not described, or described
-  and never set). (3) Its own file in `engine/` and `build.mjs`'s `ENGINE` list. (4) Until the registry of kinds (step 3):
-  the chains that test a kind's letter (its look, card, tile, subtitle, size and drag: `e6_items.js`, `e7_explore.js`,
-  `e8_xr.js`, `e6c_groups.js`) and the panes' orders. (5) A smoke block of its own, then `node tools/studio/test-records.mjs
-  --doc`, `test-records.mjs` and `test-prefab.mjs`. A new kind changes the room's keys and the studio's records:
+  and never set). (3) Its own file in `engine/` and `build.mjs`'s `ENGINE` list. (4) Its hooks: `kindOn(letter, { ... })`
+  at the end of its own file, with those of the nine its questions need (a kind like a screen, sized by its width and
+  pointed at by an unseen box: all nine), and its letter in `test-kinds.mjs`'s fixtures. Until step 3b registers the
+  other ten kinds, a kind not like a screen still adds its branch to the chains that test a kind's letter (its place,
+  size and drag, its fade, its turn: `e6_items.js`, `e7_explore.js`, `e8_xr.js`, `e6c_groups.js`), and every kind to the
+  panes' orders. (5) A smoke block of its own, then `node tools/studio/test-records.mjs --doc`, `test-records.mjs`,
+  `test-prefab.mjs` and `test-kinds.mjs`. A new kind changes the room's keys and the studio's records:
   `FORMAT` moves (`shared-rooms.md`).
 
 ### Trigger cubes

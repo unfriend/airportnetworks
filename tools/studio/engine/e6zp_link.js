@@ -377,3 +377,18 @@ function linkState(id) {
   return { rec: it.rec, foot: lkFoot(it, now), armed: (LK.armed.get(id) || 0) > now, draws: L.draws, size: [L.cv.width, L.cv.height], shown: it.shown, visible: it.holder.visible,
     panel: L.panel.visible, linkable: linkable(it), log: LK.log.slice(), picture: it.rec.pic ? ((LKP.get(it.rec.pic) || {}).state || '') : '', faces: lkFaces(L), w: it.holder.scale.x, h: it.holder.scale.x * LK_ASP, draft: LK.draft && LK.draft.id === id ? Object.assign({}, LK.draft) : null };
 }
+// a link card's hooks in the registry of kinds (kinds.js; plan row MR, row 12, step 3a): what the shared code once asked
+// with its letter, k
+kindOn('k', {
+  // its body is its holder (scaled to its width, 0.2 m to LK_WMAX), its name tag apart
+  make(it, id) {
+    it.look = linkLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  drop: linkDrop, rec: linkRec, box: linkBox, wmax: LK_WMAX, hit: true,   // (its words, address, picture and colour)
+  sub: it => linkSub(it.rec),
+  tile(it, card) { card.tile = { k: 'link', col: it.rec.col }; card.sub = linkSub(it.rec); },
+  blocks: linkBlocks,
+});

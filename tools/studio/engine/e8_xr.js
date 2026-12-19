@@ -489,9 +489,7 @@ function carryWrite(it, now) {
   else if (it.kind === 'c') setRec(it.id, { p: h.position.toArray(), yaw: new THREE.Euler().setFromQuaternion(h.quaternion, 'YXZ').y, size: h.scale.toArray() });
   else if (it.kind === 'x') setRec(it.id, cutRecOf(it));   // (in the frame of the object it cuts)
   else if (it.kind === 'p') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), size: h.scale.toArray().map(v => clamp(v, 0.01, 100)) });
-  else if (it.kind === 'v') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, 20) });   // (a screen: its width)
-  else if (it.kind === 'k') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, LK_WMAX) });   // (a link card: its width, e6zp_link.js)
-  else if (it.kind === 'w') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, DN_WMAX) });   // (a data network: its width, e6zp_dnet.js)
+  else if (it.K.wmax) setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, it.K.wmax) });   // (a screen, a link card, a data network: its width)
   else if (it.kind === 'd') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), s: +clamp(h.scale.x, 0.05, 20).toPrecision(4) });   // (a painting: its size)
   else if (it.kind === 'e') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray() });
   else setRec(it.id, Object.assign(soundAt(it, h.position), it.carryR ? { r: it.carryR } : {}));   // (a sound that follows a model: its offset from where the hand puts it; its reach as the left stick sizes it)
@@ -631,8 +629,8 @@ function holdSticks(c, G, dt, lo, hi) {
 // limits (an empty has no size)
 function holdRange(it, G) {
   const s = G.s0, mn = Math.min(s.x, s.y, s.z), mx = Math.max(s.x, s.y, s.z);
-  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' || it.kind === 'k' || it.kind === 'w' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
-  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.kind === 'v' ? 20 / mx : it.kind === 'k' ? LK_WMAX / mx : it.kind === 'w' ? DN_WMAX / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
+  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.K.wmax ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
+  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.K.wmax ? it.K.wmax / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
   HR.lo = Math.max(1 / 20, a); HR.hi = Math.min(20, b);
   return HR;
 }

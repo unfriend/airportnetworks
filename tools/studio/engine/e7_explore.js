@@ -323,9 +323,7 @@ function itemSub(it) {
   const r = it.rec, me = (r.motion ? ' · ' + MOTION[r.motion.kind].does : '') + (r.path ? (recording(it) ? ' · recording' : ' · recorded path') : '') + (r.locked ? ' · locked' : '') + (it.kind !== 'c' ? ((it.kind === 's' ? it.heard : it.shown) ? '' : ' · hidden for you') : '');
   if (it.kind === 'o') return baseName(r.file) + me;
   if (it.kind === 'p') return SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : '') + me;
-  if (it.kind === 'v') return screenSub(r) + (r.sync === 'own' ? ' · each person' : '') + me;
-  if (it.kind === 'k') return linkSub(r) + me;   // (a link card: e6zp_link.js)
-  if (it.kind === 'w') return dnetSub(r) + me;   // (a data network: e6zp_dnet.js)
+  if (it.K.sub) return it.K.sub(it) + me;   // (a screen, a link card, a data network: its own words)
   if (it.kind === 'd') return paintSub(r) + me;
   if (it.kind === 'q') return seqSub(r) + (r.sync === 'own' ? ' · each person' : '') + (r.locked ? ' · locked' : '');
   if (it.kind === 'n') return netSub(r) + (r.locked ? ' · locked' : '');   // (a network: e6zn_net.js)
@@ -365,9 +363,7 @@ function itemCard(it, C) {
     if (xs.length && r.cutsLocked) card.tags = [{ id: 'cutl:' + it.id, label: `🔒 ✂ ${xs.length} cut-out${xs.length > 1 ? 's' : ''} locked`, title: 'Its cut-outs are locked: unlock them on its card', act: 'sel', v: it.id, on: false, sel: false, pk: '', ticks: null }];
     else if (xs.length) card.tags = xs.map(x => { const k = pkOf(x.id); return { id: 'sel:' + x.id, label: (k ? '✓ ' : '') + '✂ ' + tagName(x.rec), title: 'Cut-out: ' + itemSub(x), act: GP ? 'gtog' : P ? 'link' : 'sel', v: x.id, on: x.id === STU.sel || !!k, sel: x.id === STU.sel, pk: k, ticks: ticks(x.id) }; });
   } else if (it.kind === 'p') { card.tile = { k: r.shape, col: r.colour, hide: r.look === 'hide' }; card.sub = SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : ''); }
-  else if (it.kind === 'v') { card.tile = { k: r.look === 'audio' ? 'sound' : 'screen', col: it.look.col }; card.sub = screenSub(r); state.unshift(r.ctl === 'any' ? 'controls for anyone' : '', r.sync === 'own' ? 'each person' : ''); }
-  else if (it.kind === 'k') { card.tile = { k: 'link', col: r.col }; card.sub = linkSub(r); }   // (a link card: e6zp_link.js)
-  else if (it.kind === 'w') { card.tile = { k: 'dnet', col: it.look.col }; card.sub = dnetSub(r); state.unshift(r.sync === 'own' ? 'each person' : ''); }   // (a data network: e6zp_dnet.js)
+  else if (it.K.tile) it.K.tile(it, card, state);   // (a screen, a link card, a data network: its own tile and words)
   else if (it.kind === 'd') { card.tile = { k: 'paint', col: paintCols(r)[0] || it.look.col, cols: paintCols(r) }; card.sub = paintSub(r) + (r.src ? ' · in a file' : ''); }
   else if (it.kind === 'n') { card.tile = { k: 'seq', col: NET_PAL[0] }; card.sub = 'Network · ' + netSub(r); }   // (e6zn_net.js)
   else if (it.kind === 'q') { const P = seqEff(it), U = seqU(it, P, behNow()); card.tile = { k: 'seq', col: seqCol(r) }; card.sub = seqSub(r) + (U && U.playing ? ' · playing' : ''); state.unshift(r.sync === 'own' ? 'each person' : '', r.loop ? 'loops' : ''); }
@@ -525,12 +521,8 @@ function itemBlocks(it, B, ed) {
     behaveBlocks(it, B, dis);
     motionBlocks(it, B, dis);   // (the sounds that follow it move with it)
     pathBlocks(it, B, dis, mv);
-  } else if (it.kind === 'v') {
-    screenBlocks(it, B, dis, mv);   // (a screen: e6q_screens.js)
-  } else if (it.kind === 'k') {
-    linkBlocks(it, B, dis, mv);   // (a link card: e6zp_link.js)
-  } else if (it.kind === 'w') {
-    dnetBlocks(it, B, dis, mv);   // (a data network: e6zp_dnet.js)
+  } else if (it.K.blocks) {
+    it.K.blocks(it, B, dis, mv);   // (a screen, a link card, a data network: its own file's)
   } else if (it.kind === 'd') {
     paintingBlocks(it, B, dis, mv);   // (a painting: e6r_paint.js)
   } else if (isLive(it)) {
@@ -1154,9 +1146,7 @@ function pickables() {
     else if (it.kind === 'c' && it.holder.visible) { L.push(it.look.fill); if (STU.sel === it.id) for (const c of it.look.corners) L.push(c); }   // (a group: nothing of its own; its members are found)
     else if (it.kind === 'p' && it.holder.visible) { L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill); if (STU.sel === it.id && it.rec.shape === 'cube') for (const c of it.look.corners) L.push(c); }
     else if (it.kind === 'e' && it.holder.visible) L.push(it.look.hit);
-    else if (it.kind === 'v' && it.holder.visible) L.push(it.look.hit);   // (a screen's panel: e6q_screens.js)
-    else if (it.kind === 'k' && it.holder.visible) L.push(it.look.hit);   // (a link card: e6zp_link.js)
-    else if (it.kind === 'w' && it.holder.visible) L.push(it.look.hit);   // (a data network's unseen box: e6zp_dnet.js)
+    else if (it.K.hit && it.holder.visible) L.push(it.look.hit);   // (a screen's panel, a link card, a data network's unseen box)
     else if (it.kind === 'd' && it.holder.visible) L.push(it.look.hit);   // (a painting's unseen box: e6r_paint.js)
   }
   for (const h of ghostHits()) L.push(h);   // (a ghost, where a moving item is placed, is pointed at as the item: e6h_ghost.js)
@@ -1239,7 +1229,7 @@ function visitPick(ray, nets) {
   for (const it of STU.items.values()) {
     if (it.kind === 'w' && !nets) continue;
     if (!(visitMove(it) || pressable(it) || wearable(it) || linkable(it)) || !it.holder.visible || !it.shown || it.notHere) continue;   // (what anyone may move, v140, what can be pressed or pointed at, v146, goggles to put on in a headset, v197, and a link card, v297)
-    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else if (it.kind === 'k' || it.kind === 'w') L.push(it.look.hit); else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
+    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else if (it.K.hit) L.push(it.look.hit); else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
   }
   const h = L.length ? ray.intersectObjects(L, false)[0] : null;
   return h ? { id: h.object.userData.id, point: h.point.clone(), dist: h.distance, ray: null } : null;
@@ -1614,8 +1604,8 @@ function tcRead(it) {
   } else if (it.kind === 'p') {
     h.scale.set(...h.scale.toArray().map(v => clamp(Math.abs(v), 0.01, 100)));
     setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), size: h.scale.toArray() });
-  } else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') {
-    const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.w)), w = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.2, it.kind === 'k' ? LK_WMAX : it.kind === 'w' ? DN_WMAX : 20);   // (its width: the axis dragged; a link card's too)
+  } else if (it.K.wmax) {
+    const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.w)), w = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.2, it.K.wmax);   // (its width: the axis dragged; a screen's, a link card's, a data network's)
     h.scale.setScalar(w); setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w });
   } else if (it.kind === 'd') {
     const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.s)), sc = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.05, 20);   // (its size: the axis dragged)
