@@ -1,4 +1,4 @@
-// Test of the relay: node relay/test.mjs (--video: only the video conversion's steps; --notes: only the developer notebook's steps (and the run logs'); --nets: only the shared networks' steps (v208); --logs: only the run logs' steps; --bench: only the headset bench's steps (v232); --trackers: only the Vive trackers' steps; --osc: only the OSC steps (the output page); --snd: only live sound's steps (v162); --talk: only Talk's steps (v178); --rooms: only the rooms' versions, the
+// Test of the relay: node relay/test.mjs (--video: only the video conversion's steps; --notes: only the developer notebook's steps (and the run logs'); --nets: only the shared networks' steps (v208); --logs: only the run logs' steps; --bench: only the headset bench's steps (v232); --trackers: only the Vive trackers' steps; --routes: only the route table's steps, every family's answers (--print prints them); --osc: only the OSC steps (the output page); --snd: only live sound's steps (v162); --talk: only Talk's steps (v178); --rooms: only the rooms' versions, the
 // reload order and --keep, v136)
 // Starts relay/server.mjs on a free port (short timeouts, serving the repository), talks to it with
 // Node's WebSocket and with raw sockets (for frames a browser never sends), and exits 1 on a failure.
@@ -3493,6 +3493,434 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
   } finally { RV.kill(); }
 }
 
+// the route table's answers as the relay gave them before it (19 December 2026): ROUTES_SEEN with the password, GET, HEAD, POST,
+// PUT and DELETE; ROUTES_OPEN, what is not 401 without it; ROUTES_BARE, a relay with no password and every family off; ROUTES_BIG,
+// a body over its limit (pw: the password, none, wrong). Printed by `node relay/test.mjs --routes --print`
+const ROUTES_SEEN = {
+  "/api": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/zzz": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/healthx": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/health": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/health/x": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/ping": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/ping/x": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/near": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/near/x": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/rooms": ["200 j", "405 j", "201 j", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/rooms/": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/rooms/<room>": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/rooms/zzz": ["404 j \"no such room\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/rooms/ABCD": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/rooms/<room>/reload": ["405 j \"method not allowed\"", "405 j", "400 j \"n: the order's id is needed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/rooms/<room>/x": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/log": ["405 j \"method not allowed\"", "405 j", "400 j \"body is not JSON\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/log/x": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/watch": ["200 e", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/watch/x": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/watchx": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/trackers": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/trackers/still": ["400 j \"id: a tracker's serial number is needed\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/trackers/still?id=x&ms=300": ["200 j \"tracker x is not seen: is it switched on, and in view of the base stations?\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/trackers/x": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/notes": ["200 j", "405 allow=GET, POST j", "400 j \"the body is a JSON object (see tools/notes/SPEC.md)\"", "405 allow=GET, POST j \"method not allowed\"", "405 allow=GET, POST j \"method not allowed\""],
+  "/api/notes/": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/notes/x": ["404 j \"no such note\"", "404 j", "404 j \"no such note\"", "404 j \"no such note\"", "404 j \"no such note\""],
+  "/api/notes/20260101-000000-abcd": ["404 j \"no such note\"", "405 allow=GET, POST j", "400 j \"the body is { status?, transcript? }\"", "405 allow=GET, POST j \"method not allowed\"", "405 allow=GET, POST j \"method not allowed\""],
+  "/api/notes/20260101-000000-abcd/audio": ["404 j \"no such note\"", "404 j", "405 allow=GET, HEAD j \"method not allowed\"", "405 allow=GET, HEAD j \"method not allowed\"", "405 allow=GET, HEAD j \"method not allowed\""],
+  "/api/notes/20260101-000000-abcd/shot/1": ["404 j \"no such note\"", "404 j", "405 allow=GET, HEAD j \"method not allowed\"", "405 allow=GET, HEAD j \"method not allowed\"", "405 allow=GET, HEAD j \"method not allowed\""],
+  "/api/notes/20260101-000000-abcd/shot/3": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/notes/20260101-000000-abcd/x": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/notes/x/audio": ["404 j \"no such note\"", "404 j", "404 j \"no such note\"", "404 j \"no such note\"", "404 j \"no such note\""],
+  "/api/notes/x/delete": ["404 j \"no such note\"", "404 j", "404 j \"no such note\"", "404 j \"no such note\"", "404 j \"no such note\""],
+  "/api/logs": ["200 j", "405 allow=GET, POST j", "400 j \"the body is a JSON object (see tools/notes/SPEC.md, \\\"Run logs\\\")\"", "405 allow=GET, POST j \"method not allowed\"", "405 allow=GET, POST j \"method not allowed\""],
+  "/api/logs/": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/logs/x": ["404 j \"no such run\"", "404 j", "404 j \"no such run\"", "404 j \"no such run\"", "404 j \"no such run\""],
+  "/api/logs/20260101-000000-abcd": ["404 j \"no such run\"", "405 allow=GET, POST j", "400 j \"the body is { seq, rows, end? }\"", "405 allow=GET, POST j \"method not allowed\"", "405 allow=GET, POST j \"method not allowed\""],
+  "/api/logs/20260101-000000-abcd/x": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/logs/x/delete": ["404 j \"no such run\"", "404 j", "404 j \"no such run\"", "404 j \"no such run\"", "404 j \"no such run\""],
+  "/api/nets": ["200 j", "405 allow=GET, POST j", "400 j \"the body is a shared network: { v: 1, name, prot, kinds, a, b, k, s? } (relay/README.md, \\\"Shared networks\\\")\"", "405 allow=GET, POST j \"method not allowed\"", "405 allow=GET, POST j \"method not allowed\""],
+  "/api/nets/": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/nets/x": ["404 j \"no such network\"", "404 j", "404 j \"no such network\"", "404 j \"no such network\"", "404 j \"no such network\""],
+  "/api/nets/abcdefghijkl": ["404 j \"no such network\"", "404 j", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\""],
+  "/api/nets/abcdefghijkl/x": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/nets/x/delete": ["404 j \"no such network\"", "404 j", "404 j \"no such network\"", "404 j \"no such network\"", "404 j \"no such network\""],
+  "/api/bench": ["200 j", "405 allow=GET j", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\""],
+  "/api/bench/": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/x": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/hello": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "400 j \"the body is not JSON\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/hello/x": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/next": ["400 j \"hs: the headset's id (eight letters and digits)\"", "405 allow=GET j", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\""],
+  "/api/bench/jobs": ["200 j", "405 allow=GET, POST j", "400 j \"the body is not JSON\"", "405 allow=GET, POST j \"method not allowed\"", "405 allow=GET, POST j \"method not allowed\""],
+  "/api/bench/jobs/": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/jobs/x": ["404 j \"no such job\"", "404 j", "404 j \"no such job\"", "404 j \"no such job\"", "404 j \"no such job\""],
+  "/api/bench/jobs/20260101-000000-abcd": ["404 j \"no such job\"", "404 j", "404 j \"no such job\"", "404 j \"no such job\"", "404 j \"no such job\""],
+  "/api/bench/jobs/20260101-000000-abcd/progress": ["404 j \"no such job\"", "404 j", "404 j \"no such job\"", "404 j \"no such job\"", "404 j \"no such job\""],
+  "/api/bench/jobs/<job>": ["200 j", "405 allow=GET j", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\""],
+  "/api/bench/jobs/<job>/progress": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "400 j \"the body is not JSON\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/jobs/<job>/result": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "400 j \"the body is not JSON\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/jobs/<job>/adb": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "400 j \"the body is not JSON\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/jobs/<job>/back": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "400 j \"the body is not JSON\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/jobs/<job>/pic": ["404 j \"no such picture\"", "405 allow=POST j", "400 j \"n: 1 to 20\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/jobs/<job>/pic/1": ["404 j \"no such picture\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/jobs/<job>/devshot/1": ["404 j \"no such picture\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/jobs/<job>/progress/1": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/jobs/<job>/x": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/jobs/<job>/systrace/0/raw": ["404 j \"not a system trace step of this job\"", "404 j", "404 j \"not a system trace step of this job\"", "404 j \"not a system trace step of this job\"", "404 j \"not a system trace step of this job\""],
+  "/api/bench/jobs/<job>/systrace/0/names": ["404 j \"not a system trace step of this job\"", "404 j", "404 j \"not a system trace step of this job\"", "404 j \"not a system trace step of this job\"", "404 j \"not a system trace step of this job\""],
+  "/api/bench/jobs/20260101-000000-abcd/systrace/0/raw": ["404 j \"no such job\"", "404 j", "404 j \"no such job\"", "404 j \"no such job\"", "404 j \"no such job\""],
+  "/api/bench/rooms": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "400 j \"the body is not JSON\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/rooms/x": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/groups": ["200 j", "405 allow=GET, POST j", "400 j \"the body is not JSON\"", "405 allow=GET, POST j \"method not allowed\"", "405 allow=GET, POST j \"method not allowed\""],
+  "/api/bench/groups/": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/groups/x": ["404 j \"no such group\"", "404 j", "404 j \"no such group\"", "404 j \"no such group\"", "404 j \"no such group\""],
+  "/api/bench/groups/g20260101-000000-abcd": ["404 j \"no such group\"", "404 j", "404 j \"no such group\"", "404 j \"no such group\"", "404 j \"no such group\""],
+  "/api/bench/groups/<group>": ["200 j", "405 allow=GET j", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\""],
+  "/api/bench/groups/<group>/sync": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "400 j \"the body is not JSON\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/groups/<group>/room": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "400 j \"the body is not JSON\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/groups/<group>/x": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/bench/preflight": ["200 j", "405 allow=GET, POST j", "400 j \"the body is not JSON\"", "405 allow=GET, POST j \"method not allowed\"", "405 allow=GET, POST j \"method not allowed\""],
+  "/api/bench/preflight/x": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/benchx": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/overlay": ["200 j", "405 allow=GET j", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\"", "405 allow=GET j \"method not allowed\""],
+  "/api/overlay/": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/overlay/blob": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "400 j \"name: the file's path inside the package (segments of A-Z a-z 0-9 . _ -, none starting with a dot, at most five, not under src/)\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/overlay/clear": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "200 j", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/overlay/hello": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "400 j \"the body is not JSON\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/overlay/hello/clear": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "200 j", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/overlay/Bad": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/overlay/hello/x": ["404 j \"no such endpoint\"", "404 j", "404 j \"no such endpoint\"", "404 j \"no such endpoint\"", "404 j \"no such endpoint\""],
+  "/api/scenes": ["200 j", "405 j", "400 j \"the body is { \\\"name\\\": \\\"<the scene's name>\\\", \\\"from\\\": \\\"<a scene to copy>\\\" (optional) }\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/scenes/test": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/nope": ["404 j \"no such scene\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/%zz": ["404 j \"no such scene\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/test/layout": ["405 j \"method not allowed\"", "405 j", "400 j \"not a layout: a JSON object with studio: 1\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/test/file?path=models/x.glb": ["405 j \"method not allowed\"", "405 j", "200 j", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/test/sound?path=sounds/s.mp3": ["405 j \"method not allowed\"", "405 j", "501 j \"this relay has no ffmpeg to make sounds MP3 (install ffmpeg, or name it with --ffmpeg <path>)\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/test/put?path=models/y.glb&size=3": ["405 j \"method not allowed\"", "405 j", "501 j \"uploads straight into the storage are for scenes kept in R2 (--scenes r2): send the file to .../file here\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/test/done?path=models/y.glb": ["405 j \"method not allowed\"", "405 j", "501 j \"uploads straight into the storage are for scenes kept in R2 (--scenes r2): send the file to .../file here\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/test/copy": ["405 j \"method not allowed\"", "405 j", "400 j \"the body is { \\\"from\\\": \\\"<the scene it is in>\\\", \\\"path\\\": \\\"<its path there>\\\", \\\"as\\\": \\\"<its path here>\\\" (optional), \\\"replace\\\": true (optional) }\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/test/video": ["405 j \"method not allowed\"", "405 j", "501 j \"this relay cannot convert videos (it needs ffmpeg with the H.264 and AAC encoders: install it, or name it with --ffmpeg <path>)\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/test/remove": ["405 j \"method not allowed\"", "405 j", "400 j \"the body is { \\\"path\\\": \\\"<a prefab: prefabs/<name>.json, or its picture>\\\" }\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/test/jobs/abc": ["404 j \"no such job (jobs are forgotten an hour after they end, or when the relay restarts)\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/test/jobs/!!": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/scenes/test/zzz": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/scenes/test/layout/x": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/scenes/watch": ["200 e", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/scenes/watch/x": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/prefabs": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/prefabs/x": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/prefabsx": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/scenesx": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/scenes/test/layout.json": ["200 o", "200 o", "405 allow=GET, HEAD, OPTIONS t \"Method not allowed\"", "405 allow=GET, HEAD, OPTIONS t \"Method not allowed\"", "405 allow=GET, HEAD, OPTIONS t \"Method not allowed\""],
+  "/scenes/test/nope.glb": ["404 t \"Not found\"", "404 t", "405 allow=GET, HEAD, OPTIONS t \"Method not allowed\"", "405 allow=GET, HEAD, OPTIONS t \"Method not allowed\"", "405 allow=GET, HEAD, OPTIONS t \"Method not allowed\""],
+  "/scenes/": ["404 t \"Not found\"", "404 t", "405 allow=GET, HEAD, OPTIONS t \"Method not allowed\"", "405 allow=GET, HEAD, OPTIONS t \"Method not allowed\"", "405 allow=GET, HEAD, OPTIONS t \"Method not allowed\""],
+  "/upload": ["302 -", "302 -", "405 allow=GET, HEAD t \"Method not allowed\"", "405 allow=GET, HEAD t \"Method not allowed\"", "405 allow=GET, HEAD t \"Method not allowed\""],
+  "/upload/x": ["404 t \"Not found\"", "404 t", "405 allow=GET, HEAD t \"Method not allowed\"", "405 allow=GET, HEAD t \"Method not allowed\"", "405 allow=GET, HEAD t \"Method not allowed\""],
+  "/peerjs": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/peerjs/peerjs/id": ["401 j \"missing or wrong token\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/peerjs/peerjs/peers": ["401 j \"missing or wrong token\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/peerjs/x": ["404 j \"not found\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/index.html": ["200 h", "200 h", "405 allow=GET, HEAD t \"Method not allowed\"", "405 allow=GET, HEAD t \"Method not allowed\"", "405 allow=GET, HEAD t \"Method not allowed\""],
+  "/x": ["404 t \"Not found\"", "404 t", "405 allow=GET, HEAD t \"Method not allowed\"", "405 allow=GET, HEAD t \"Method not allowed\"", "405 allow=GET, HEAD t \"Method not allowed\""],
+  "/api/bench/groups/<group>/cancel": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "200 j", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/jobs/<job>/cancel": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "200 j", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/bench/jobs/<job>/delete": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "200 j", "404 j \"no such job\"", "404 j \"no such job\""],
+  "/api/notes/20260101-000000-abcd/delete": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "404 j \"no such note\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/logs/20260101-000000-abcd/delete": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "404 j \"no such run\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+  "/api/nets/abcdefghijkl/delete": ["405 allow=POST j \"method not allowed\"", "405 allow=POST j", "404 j \"no such network\"", "405 allow=POST j \"method not allowed\"", "405 allow=POST j \"method not allowed\""],
+};
+const ROUTES_OPEN = {
+  "GET /api/health": "200 j",
+  "GET /upload": "302 -",
+  "HEAD /upload": "302 -",
+  "POST /upload": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "PUT /upload": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "DELETE /upload": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "GET /upload/x": "404 t \"Not found\"",
+  "HEAD /upload/x": "404 t",
+  "POST /upload/x": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "PUT /upload/x": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "DELETE /upload/x": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "HEAD /peerjs": "405 j",
+  "POST /peerjs": "405 j \"method not allowed\"",
+  "PUT /peerjs": "405 j \"method not allowed\"",
+  "DELETE /peerjs": "405 j \"method not allowed\"",
+  "HEAD /peerjs/peerjs/id": "405 j",
+  "POST /peerjs/peerjs/id": "405 j \"method not allowed\"",
+  "PUT /peerjs/peerjs/id": "405 j \"method not allowed\"",
+  "DELETE /peerjs/peerjs/id": "405 j \"method not allowed\"",
+  "HEAD /peerjs/peerjs/peers": "405 j",
+  "POST /peerjs/peerjs/peers": "405 j \"method not allowed\"",
+  "PUT /peerjs/peerjs/peers": "405 j \"method not allowed\"",
+  "DELETE /peerjs/peerjs/peers": "405 j \"method not allowed\"",
+  "HEAD /peerjs/x": "405 j",
+  "POST /peerjs/x": "405 j \"method not allowed\"",
+  "PUT /peerjs/x": "405 j \"method not allowed\"",
+  "DELETE /peerjs/x": "405 j \"method not allowed\"",
+  "GET /index.html": "200 h",
+  "HEAD /index.html": "200 h",
+  "POST /index.html": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "PUT /index.html": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "DELETE /index.html": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "GET /x": "404 t \"Not found\"",
+  "HEAD /x": "404 t",
+  "POST /x": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "PUT /x": "405 allow=GET, HEAD t \"Method not allowed\"",
+  "DELETE /x": "405 allow=GET, HEAD t \"Method not allowed\"",
+};
+const ROUTES_BARE = {
+  "/api/zzz": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/health": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/ping": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/rooms": ["200 j", "405 j", "201 j", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/rooms/ZZZ": ["404 j \"no such room\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/rooms/ZZZ/reload": ["405 j \"method not allowed\"", "405 j", "400 j \"n: the order's id is needed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/log": ["405 j \"method not allowed\"", "405 j", "404 j \"logs are off (start the relay with --logs <dir>, or --lan)\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/watch": ["404 j \"not watching (start the relay with --watch)\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/api/trackers": ["404 j \"not found\"", "404 j", "404 j \"not found\"", "404 j \"not found\"", "404 j \"not found\""],
+  "/api/notes": ["404 j \"this relay keeps no notes\"", "404 j", "404 j \"this relay keeps no notes\"", "404 j \"this relay keeps no notes\"", "404 j \"this relay keeps no notes\""],
+  "/api/notes/20260101-000000-abcd": ["404 j \"this relay keeps no notes\"", "404 j", "404 j \"this relay keeps no notes\"", "404 j \"this relay keeps no notes\"", "404 j \"this relay keeps no notes\""],
+  "/api/logs": ["404 j \"this relay keeps no notes\"", "404 j", "404 j \"this relay keeps no notes\"", "404 j \"this relay keeps no notes\"", "404 j \"this relay keeps no notes\""],
+  "/api/nets": ["404 j \"this relay keeps no shared networks\"", "404 j", "404 j \"this relay keeps no shared networks\"", "404 j \"this relay keeps no shared networks\"", "404 j \"this relay keeps no shared networks\""],
+  "/api/bench": ["404 j \"this relay has no bench\"", "404 j", "404 j \"this relay has no bench\"", "404 j \"this relay has no bench\"", "404 j \"this relay has no bench\""],
+  "/api/bench/jobs": ["404 j \"this relay has no bench\"", "404 j", "404 j \"this relay has no bench\"", "404 j \"this relay has no bench\"", "404 j \"this relay has no bench\""],
+  "/api/overlay": ["404 j \"this relay has no overlay\"", "404 j", "404 j \"this relay has no overlay\"", "404 j \"this relay has no overlay\"", "404 j \"this relay has no overlay\""],
+  "/api/scenes": ["404 j \"no scenes here (start the relay with --scenes <folder>)\"", "404 j", "404 j \"no scenes here (start the relay with --scenes <folder>)\"", "404 j \"no scenes here (start the relay with --scenes <folder>)\"", "404 j \"no scenes here (start the relay with --scenes <folder>)\""],
+  "/api/scenes/test": ["404 j \"no scenes here (start the relay with --scenes <folder>)\"", "404 j", "404 j \"no scenes here (start the relay with --scenes <folder>)\"", "404 j \"no scenes here (start the relay with --scenes <folder>)\"", "404 j \"no scenes here (start the relay with --scenes <folder>)\""],
+  "/api/scenes/test/layout": ["404 j \"no scenes here (start the relay with --scenes <folder>)\"", "404 j", "404 j \"no scenes here (start the relay with --scenes <folder>)\"", "404 j \"no scenes here (start the relay with --scenes <folder>)\"", "404 j \"no scenes here (start the relay with --scenes <folder>)\""],
+  "/api/prefabs": ["404 j \"no scenes here (start the relay with --scenes <folder>)\"", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/scenes/test/layout.json": ["404 t \"Not found\"", "404 t", "404 t \"Not found\"", "404 t \"Not found\"", "404 t \"Not found\""],
+  "/upload": ["302 -", "302 -", "405 allow=GET, HEAD t \"Method not allowed\"", "405 allow=GET, HEAD t \"Method not allowed\"", "405 allow=GET, HEAD t \"Method not allowed\""],
+  "/peerjs": ["200 j", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/peerjs/peerjs/id": ["200 t", "405 j", "405 j \"method not allowed\"", "405 j \"method not allowed\"", "405 j \"method not allowed\""],
+  "/x": ["404 t \"Not found\"", "404 t", "404 t \"Not found\"", "404 t \"Not found\"", "404 t \"Not found\""],
+};
+const ROUTES_BIG = {
+  "POST /api/rooms (pw)": "413 j \"body too big\" close",
+  "PUT /api/rooms (pw)": "405 j \"method not allowed\"",
+  "POST /api/rooms (none)": "401 j \"missing or wrong token\"",
+  "PUT /api/rooms (wrong)": "401 j \"missing or wrong token\"",
+  "POST /api/rooms/<room>/reload (pw)": "413 j \"body too big\" close",
+  "PUT /api/rooms/<room>/reload (pw)": "405 j \"method not allowed\"",
+  "POST /api/rooms/<room>/reload (none)": "401 j \"missing or wrong token\"",
+  "PUT /api/rooms/<room>/reload (wrong)": "401 j \"missing or wrong token\"",
+  "POST /api/log (pw)": "413 j \"body too big\" close",
+  "PUT /api/log (pw)": "405 j \"method not allowed\"",
+  "POST /api/log (none)": "401 j \"missing or wrong token\"",
+  "PUT /api/log (wrong)": "401 j \"missing or wrong token\"",
+  "POST /api/notes (pw)": "413 j \"a note is at most 16 MB\"",
+  "PUT /api/notes (pw)": "405 allow=GET, POST j \"method not allowed\"",
+  "POST /api/notes (none)": "401 j \"missing or wrong token\"",
+  "PUT /api/notes (wrong)": "401 j \"missing or wrong token\"",
+  "POST /api/notes/20260101-000000-abcd (pw)": "413 j \"at most 256 KB\"",
+  "PUT /api/notes/20260101-000000-abcd (pw)": "405 allow=GET, POST j \"method not allowed\"",
+  "POST /api/notes/20260101-000000-abcd (none)": "401 j \"missing or wrong token\"",
+  "PUT /api/notes/20260101-000000-abcd (wrong)": "401 j \"missing or wrong token\"",
+  "POST /api/logs (pw)": "413 j \"a run's start is at most 128 KB\"",
+  "PUT /api/logs (pw)": "405 allow=GET, POST j \"method not allowed\"",
+  "POST /api/logs (none)": "401 j \"missing or wrong token\"",
+  "PUT /api/logs (wrong)": "401 j \"missing or wrong token\"",
+  "POST /api/logs/20260101-000000-abcd (pw)": "413 j \"a part is at most 512 KB\"",
+  "PUT /api/logs/20260101-000000-abcd (pw)": "405 allow=GET, POST j \"method not allowed\"",
+  "POST /api/logs/20260101-000000-abcd (none)": "401 j \"missing or wrong token\"",
+  "POST /api/nets (pw)": "413 j \"a shared network is at most 12 MB\"",
+  "PUT /api/nets (pw)": "405 allow=GET, POST j \"method not allowed\"",
+  "POST /api/nets (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/jobs (pw)": "413 j \"a job is at most 64 KB\"",
+  "PUT /api/bench/jobs (pw)": "405 allow=GET, POST j \"method not allowed\"",
+  "POST /api/bench/jobs (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/hello (pw)": "413 j \"a hello is at most 32 KB\"",
+  "PUT /api/bench/hello (pw)": "405 allow=POST j \"method not allowed\"",
+  "POST /api/bench/hello (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/groups (pw)": "413 j \"a group is at most 256 KB\"",
+  "PUT /api/bench/groups (pw)": "405 allow=GET, POST j \"method not allowed\"",
+  "POST /api/bench/groups (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/preflight (pw)": "413 j \"preflight's table is at most 64 KB\"",
+  "PUT /api/bench/preflight (pw)": "405 allow=GET, POST j \"method not allowed\"",
+  "POST /api/bench/preflight (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/rooms (pw)": "413 j \"a bench room's asking is at most 32 KB\"",
+  "PUT /api/bench/rooms (pw)": "405 allow=POST j \"method not allowed\"",
+  "POST /api/bench/rooms (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/groups/<group>/sync (pw)": "413 j \"a sync is at most 12 KB\"",
+  "PUT /api/bench/groups/<group>/sync (pw)": "405 allow=POST j \"method not allowed\"",
+  "POST /api/bench/groups/<group>/sync (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/jobs/<job>/progress (pw)": "413 j \"a progress is at most 4 KB\"",
+  "PUT /api/bench/jobs/<job>/progress (pw)": "405 allow=POST j \"method not allowed\"",
+  "POST /api/bench/jobs/<job>/progress (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/jobs/<job>/result (pw)": "413 j \"a result is at most 1 MB\"",
+  "PUT /api/bench/jobs/<job>/result (pw)": "405 allow=POST j \"method not allowed\"",
+  "POST /api/bench/jobs/<job>/result (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/jobs/<job>/adb (pw)": "413 j \"the helper's lines is at most 512 KB\"",
+  "PUT /api/bench/jobs/<job>/adb (pw)": "405 allow=POST j \"method not allowed\"",
+  "POST /api/bench/jobs/<job>/adb (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/jobs/<job>/back (pw)": "413 j \"a hand-back is at most 4 KB\"",
+  "PUT /api/bench/jobs/<job>/back (pw)": "405 allow=POST j \"method not allowed\"",
+  "POST /api/bench/jobs/<job>/back (none)": "401 j \"missing or wrong token\"",
+  "POST /api/bench/jobs/<job>/devshot?n=1 (pw)": "413 j \"a picture is at most 4 MB\"",
+  "PUT /api/bench/jobs/<job>/devshot?n=1 (pw)": "405 allow=POST j \"method not allowed\"",
+  "POST /api/bench/jobs/<job>/devshot?n=1 (none)": "401 j \"missing or wrong token\"",
+  "POST /api/overlay/blob?name=main.js (pw)": "413 j \"a file is at most 16 MB\"",
+  "PUT /api/overlay/blob?name=main.js (pw)": "405 allow=POST j \"method not allowed\"",
+  "POST /api/overlay/blob?name=main.js (none)": "401 j \"missing or wrong token\"",
+  "POST /api/overlay/hello (pw)": "413 j \"an entry is at most 1 MB\"",
+  "PUT /api/overlay/hello (pw)": "405 allow=POST j \"method not allowed\"",
+  "POST /api/overlay/hello (none)": "401 j \"missing or wrong token\"",
+  "POST /api/scenes (pw)": "413 j \"body too big\"",
+  "PUT /api/scenes (pw)": "405 j \"method not allowed\"",
+  "POST /api/scenes (none)": "401 j \"missing or wrong token\"",
+  "POST /api/scenes/test/layout (pw)": "413 j \"a layout is at most 2 MB\" close",
+  "PUT /api/scenes/test/layout (pw)": "405 j \"method not allowed\"",
+  "POST /api/scenes/test/layout (none)": "401 j \"missing or wrong token\"",
+  "POST /api/scenes/test/file?path=models/big.glb (pw)": "413 j \"a file is at most 1 MB here (--max-upload)\"",
+  "PUT /api/scenes/test/file?path=models/big.glb (pw)": "405 j \"method not allowed\"",
+  "POST /api/scenes/test/file?path=models/big.glb (none)": "401 j \"missing or wrong token\"",
+  "POST /api/scenes/test/copy (pw)": "413 j \"body too big\"",
+  "PUT /api/scenes/test/copy (pw)": "405 j \"method not allowed\"",
+  "POST /api/scenes/test/copy (none)": "401 j \"missing or wrong token\"",
+  "POST /api/scenes/test/remove (pw)": "413 j \"body too big\"",
+  "PUT /api/scenes/test/remove (pw)": "405 j \"method not allowed\"",
+  "POST /api/scenes/test/remove (none)": "401 j \"missing or wrong token\"",
+};
+
+// ---- the route table (the modularity and code review, plan row MR, row 14, step 4; relay/http.mjs makeRouter): what every
+// family of endpoints answers to each method, with the password and without, pinned as the relay answered before the table, so
+// the table changes nothing on the wire. Each answer is one line: the status, the Allow header's words (allow=..., none when
+// absent), the type (j JSON, t text, h HTML, e a stream, o other, - none), the error's words and close (Connection: close).
+// Then the order when more than one refusal applies: CORS's preflight first, then the password (401) before 404 and 405, 405
+// before the body's limit (413), and a family's own lookups (a job, a group) before its 405. `node relay/test.mjs --routes`
+// runs only these; with --print it prints the relay's answers in the tables' own form (for a change chosen on purpose)
+async function routeSteps() {
+  const PASS = 'routepass' + crypto.randomBytes(4).toString('hex'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-routes-')), PRINT = process.argv.includes('--print');
+  const H = { Authorization: 'Bearer ' + PASS }, WRONG = { Authorization: 'Bearer not-the-password' }, NOPE = '401 j "missing or wrong token"';
+  fs.cpSync(path.join(REPO, 'tools/studio/test/scenes'), path.join(T, 'scenes'), { recursive: true });
+  for (const d of ['site/stories', 'site/packages']) fs.mkdirSync(path.join(T, d), { recursive: true });   // (--watch reads both)
+  fs.writeFileSync(path.join(T, 'site', 'index.html'), '<!doctype html><title>routes</title>\n');
+  const A = await start(['--token', PASS, '--bench', '--bench-scripts', '--bench-overlay', '--notes', path.join(T, 'notes'), '--nets', path.join(T, 'nets'), '--logs', path.join(T, 'logs'),
+    '--scenes', path.join(T, 'scenes'), '--max-upload', '1', '--no-ffmpeg', '--watch', path.join(T, 'site'), '--trackers', '0']);
+  const B = await start([]);
+  const kind = ct => !ct ? '-' : /json/.test(ct) ? 'j' : /^text\/plain/.test(ct) ? 't' : /^text\/html/.test(ct) ? 'h' : /event-stream/.test(ct) ? 'e' : 'o';
+  // one answer as its line (a stream is cut after its head; a request the relay cut before answering: cut and why)
+  const ask = (at, method, p, headers = {}, body) => new Promise(resolve => {
+    const buf = body === undefined ? null : Buffer.isBuffer(body) ? body : Buffer.from(body);
+    const r = http.request({ host: '127.0.0.1', port: at.port, method, path: p, headers: { ...(buf ? { 'Content-Length': buf.length, 'Content-Type': 'application/json' } : {}), ...headers } }, res => {
+      const parts = [], k = kind(res.headers['content-type']);
+      const done = () => {
+        const text = Buffer.concat(parts).toString();
+        let err = '';
+        if (k === 'j') { try { const o = JSON.parse(text); if (o && typeof o.error === 'string') err = o.error; } catch { /* none */ } } else if (k === 't' && res.statusCode >= 400) err = text.trim().slice(0, 60);
+        resolve([res.statusCode, ...(res.headers.allow !== undefined ? ['allow=' + res.headers.allow] : []), k, ...(err ? [JSON.stringify(err)] : []), ...(res.headers.connection === 'close' ? ['close'] : [])].join(' '));
+      };
+      res.on('data', c => parts.push(c));
+      if (k === 'e') { done(); r.destroy(); } else res.on('end', done);
+    });
+    r.on('error', err => resolve('cut ' + err.code));
+    if (buf) r.write(buf);
+    r.end();
+  });
+  // what the tables need: a room, a bench job and a bench group (unknown ones are asked too: their lookups come before the 405)
+  const ROOM = (await (await req('POST', '/api/rooms', { at: A.port, body: { app: 'networks', version: 'v1' }, headers: H })).json()).code;
+  const JOB = (await req('POST', '/api/bench/jobs', { at: A.port, body: { steps: [{ cmd: 'report' }] }, headers: H })).json().id;
+  const job = hs => ({ v: 1, need: 'ar', view: 'asis', hs, limit: 600, steps: [{ cmd: 'report' }, { cmd: 'group', do: 'room', sec: 30 }, { cmd: 'room', do: 'join' }, { cmd: 'group', do: 'sync', name: 'a' }, { cmd: 'room', do: 'leave' }] });
+  const GRP = (await req('POST', '/api/bench/groups', { at: A.port, body: { v: 1, label: 'routes', members: [{ role: 'act', name: 'q3x', job: job('rtea0001') }, { role: 'see', name: 'q2s', job: job('rteb0001') }] }, headers: H })).json().group;
+  ok(/^[A-Z]{3}$/.test(ROOM) && /^\d{8}-\d{6}-[a-z0-9]{4}$/.test(JOB) && /^g\d{8}-\d{6}-[a-z0-9]{4}$/.test(GRP), 'routes: a room, a job and a group made');
+  const N = '20260101-000000-abcd', NET = 'abcdefghijkl';
+  const real = p => p.split('<room>').join(ROOM).split('<job>').join(JOB).split('<group>').join(GRP);
+  const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'];
+  const PATHS = ['/api', '/api/', '/api/zzz', '/api/healthx',
+    '/api/health', '/api/health/x', '/api/ping', '/api/ping/x', '/api/near', '/api/near/x', '/api/rooms', '/api/rooms/', '/api/rooms/<room>', '/api/rooms/zzz', '/api/rooms/ABCD', '/api/rooms/<room>/reload', '/api/rooms/<room>/x',
+    '/api/log', '/api/log/x', '/api/watch', '/api/watch/x', '/api/watchx', '/api/trackers', '/api/trackers/still', '/api/trackers/still?id=x&ms=300', '/api/trackers/x',
+    '/api/notes', '/api/notes/', '/api/notes/x', `/api/notes/${N}`, `/api/notes/${N}/audio`, `/api/notes/${N}/shot/1`, `/api/notes/${N}/shot/3`, `/api/notes/${N}/x`, '/api/notes/x/audio', '/api/notes/x/delete',
+    '/api/logs', '/api/logs/', '/api/logs/x', `/api/logs/${N}`, `/api/logs/${N}/x`, '/api/logs/x/delete',
+    '/api/nets', '/api/nets/', '/api/nets/x', `/api/nets/${NET}`, `/api/nets/${NET}/x`, '/api/nets/x/delete',
+    '/api/bench', '/api/bench/', '/api/bench/x', '/api/bench/hello', '/api/bench/hello/x', '/api/bench/next', '/api/bench/jobs', '/api/bench/jobs/', '/api/bench/jobs/x', `/api/bench/jobs/${N}`, `/api/bench/jobs/${N}/progress`,
+    '/api/bench/jobs/<job>', '/api/bench/jobs/<job>/progress', '/api/bench/jobs/<job>/result', '/api/bench/jobs/<job>/adb', '/api/bench/jobs/<job>/back', '/api/bench/jobs/<job>/pic', '/api/bench/jobs/<job>/pic/1',
+    '/api/bench/jobs/<job>/devshot/1', '/api/bench/jobs/<job>/progress/1', '/api/bench/jobs/<job>/x', '/api/bench/jobs/<job>/systrace/0/raw', '/api/bench/jobs/<job>/systrace/0/names', `/api/bench/jobs/${N}/systrace/0/raw`,
+    '/api/bench/rooms', '/api/bench/rooms/x', '/api/bench/groups', '/api/bench/groups/', '/api/bench/groups/x', `/api/bench/groups/g${N}`, '/api/bench/groups/<group>', '/api/bench/groups/<group>/sync', '/api/bench/groups/<group>/room',
+    '/api/bench/groups/<group>/x', '/api/bench/preflight', '/api/bench/preflight/x', '/api/benchx',
+    '/api/overlay', '/api/overlay/', '/api/overlay/blob', '/api/overlay/clear', '/api/overlay/hello', '/api/overlay/hello/clear', '/api/overlay/Bad', '/api/overlay/hello/x',
+    '/api/scenes', '/api/scenes/', '/api/scenes/test', '/api/scenes/nope', '/api/scenes/%zz', '/api/scenes/test/layout', '/api/scenes/test/file?path=models/x.glb', '/api/scenes/test/sound?path=sounds/s.mp3',
+    '/api/scenes/test/put?path=models/y.glb&size=3', '/api/scenes/test/done?path=models/y.glb', '/api/scenes/test/copy', '/api/scenes/test/video', '/api/scenes/test/remove', '/api/scenes/test/jobs/abc',
+    '/api/scenes/test/jobs/!!', '/api/scenes/test/zzz', '/api/scenes/test/layout/x', '/api/scenes/watch', '/api/scenes/watch/x', '/api/prefabs', '/api/prefabs/x', '/api/prefabsx', '/api/scenesx',
+    '/scenes/test/layout.json', '/scenes/test/nope.glb', '/scenes/', '/upload', '/upload/x', '/peerjs', '/peerjs/peerjs/id', '/peerjs/peerjs/peers', '/peerjs/x', '/index.html', '/x',
+    // (last: what they change)
+    '/api/bench/groups/<group>/cancel', '/api/bench/jobs/<job>/cancel', '/api/bench/jobs/<job>/delete', `/api/notes/${N}/delete`, `/api/logs/${N}/delete`, `/api/nets/${NET}/delete`];
+  // the same paths on a bare relay: no password, every family off
+  const BARE = ['/api/zzz', '/api/health', '/api/ping', '/api/rooms', '/api/rooms/ZZZ', '/api/rooms/ZZZ/reload', '/api/log', '/api/watch', '/api/trackers', '/api/notes', `/api/notes/${N}`, '/api/logs', '/api/nets',
+    '/api/bench', '/api/bench/jobs', '/api/overlay', '/api/scenes', '/api/scenes/test', '/api/scenes/test/layout', '/api/prefabs', '/scenes/test/layout.json', '/upload', '/peerjs', '/peerjs/peerjs/id', '/x'];
+
+  // the answers before the route table (relay/server.mjs of 19 December 2026), with the password: GET, HEAD, POST, PUT, DELETE
+  const SEEN = ROUTES_SEEN, OPEN = ROUTES_OPEN, BARE_SEEN = ROUTES_BARE, BIG_SEEN = ROUTES_BIG;
+  const got = {}, open = {}, bare = {}, big = {};
+  // (first: the table below ends by cancelling and deleting the job and the group)
+  // a body over its endpoint's limit: with the right method (413), a wrong one (405 first), without the password (401 first),
+  // and a wrong method with a wrong password (401 first; a few only, as 20 wrong ones in a minute hold the address back)
+  const OVER = [['/api/rooms', 20000], ['/api/rooms/<room>/reload', 5000], ['/api/log', (1 << 20) + 1000], ['/api/notes', (16 << 20) + 1000], [`/api/notes/${N}`, (256 << 10) + 1000],
+    ['/api/logs', (128 << 10) + 1000], [`/api/logs/${N}`, (512 << 10) + 1000], ['/api/nets', (12 << 20) + 1000], ['/api/bench/jobs', (64 << 10) + 1000], ['/api/bench/hello', (32 << 10) + 1000],
+    ['/api/bench/groups', (256 << 10) + 1000], ['/api/bench/preflight', (64 << 10) + 1000], ['/api/bench/rooms', (32 << 10) + 1000], ['/api/bench/groups/<group>/sync', (12 << 10) + 1000],
+    ['/api/bench/jobs/<job>/progress', (4 << 10) + 1000], ['/api/bench/jobs/<job>/result', (1 << 20) + 1000], ['/api/bench/jobs/<job>/adb', (512 << 10) + 1000], ['/api/bench/jobs/<job>/back', (4 << 10) + 1000],
+    ['/api/bench/jobs/<job>/devshot?n=1', (4 << 20) + 1000, { 'Content-Type': 'image/png' }], ['/api/overlay/blob?name=main.js', (16 << 20) + 1000], ['/api/overlay/hello', (1 << 20) + 1000],
+    ['/api/scenes', 20000], ['/api/scenes/test/layout', (2 << 20) + 1000], ['/api/scenes/test/file?path=models/big.glb', (1 << 20) + 1000], ['/api/scenes/test/copy', 20000], ['/api/scenes/test/remove', 5000]];
+  await step('routes: a body over its limit, and which refusal comes first', async () => {
+    let wrong = 0;
+    for (const [p, n, hd] of OVER) {
+      const body = Buffer.alloc(n, 120);
+      for (const [m, h, w] of [['POST', H, 'pw'], ['PUT', H, 'pw'], ['POST', {}, 'none'], ...(wrong++ < 6 ? [['PUT', WRONG, 'wrong']] : [])]) {
+        const k = `${m} ${p} (${w})`;
+        big[k] = await ask(A, m, real(p), { ...h, ...(hd || {}) }, body);
+        if (!PRINT) ok(big[k] === BIG_SEEN[k], `${k}: ${big[k]} (before: ${BIG_SEEN[k]})`);
+      }
+    }
+    if (!PRINT) ok(Object.keys(BIG_SEEN).every(k => k in big), 'routes: every body of the table sent');
+  });
+  await step('routes: every family\'s answer to each method, with the password', async () => {
+    for (const p of PATHS) {
+      got[p] = [];
+      for (const m of METHODS) got[p].push(await ask(A, m, real(p), H));
+      if (!PRINT) ok(JSON.stringify(got[p]) === JSON.stringify(SEEN[p]), `${p}: ${got[p].join(' | ')} (before: ${(SEEN[p] || []).join(' | ')})`);
+    }
+    if (!PRINT) ok(Object.keys(SEEN).every(p => p in got), 'routes: every path of the table asked');
+  });
+  await step('routes: without the password, 401 before any 404, 405 or 413 (the open ones listed)', async () => {
+    for (const p of PATHS) for (const m of METHODS) {
+      const a = await ask(A, m, real(p));
+      const no = m === 'HEAD' ? '401 j' : NOPE;   // (a HEAD's answer has no body to say why)
+      if (a !== no) open[`${m} ${p}`] = a;
+      if (!PRINT) ok(a === (OPEN[`${m} ${p}`] || no), `without the password ${m} ${p}: ${a} (before: ${OPEN[`${m} ${p}`] || no})`);
+    }
+    if (!PRINT) ok(Object.keys(OPEN).every(k => k in open), 'routes: every open answer still open');
+  });
+  await step('routes: a bare relay (no password, every family off)', async () => {
+    for (const p of BARE) {
+      bare[p] = [];
+      for (const m of METHODS) bare[p].push(await ask(B, m, p));
+      if (!PRINT) ok(JSON.stringify(bare[p]) === JSON.stringify(BARE_SEEN[p]), `bare ${p}: ${bare[p].join(' | ')} (before: ${(BARE_SEEN[p] || []).join(' | ')})`);
+    }
+  });
+  await step('routes: CORS\'s preflight before the password, and the password before 404 and 405 with a wrong one too', async () => {
+    const pre = await ask(A, 'OPTIONS', '/api/zzz', { Origin: 'https://example.github.io', 'Access-Control-Request-Method': 'POST' });
+    ok(pre === '204 -', 'OPTIONS without the password: 204 (' + pre + ')');
+    for (const [m, p, want] of [['PUT', '/api/health', NOPE], ['GET', '/api/zzz', NOPE], ['PUT', '/api/notes', NOPE], ['PUT', '/scenes/test/layout.json', NOPE], ['POST', '/peerjs/peerjs/id', '405 j "method not allowed"']]) {
+      const a = await ask(A, m, p, WRONG);
+      ok(a === want, `a wrong password, ${m} ${p}: ${a} (before: ${want})`);
+    }
+  });
+  if (PRINT) {
+    const q = s => JSON.stringify(s);
+    console.log('const ROUTES_SEEN = {\n' + PATHS.map(p => `  ${q(p)}: [${got[p].map(q).join(', ')}],`).join('\n') + '\n};');
+    console.log('const ROUTES_OPEN = {\n' + Object.entries(open).map(([k, v]) => `  ${q(k)}: ${q(v)},`).join('\n') + '\n};');
+    console.log('const ROUTES_BARE = {\n' + BARE.map(p => `  ${q(p)}: [${bare[p].map(q).join(', ')}],`).join('\n') + '\n};');
+    console.log('const ROUTES_BIG = {\n' + Object.entries(big).map(([k, v]) => `  ${q(k)}: ${q(v)},`).join('\n') + '\n};');
+  }
+}
+
+if (process.argv.includes('--routes')) {   // only the route table's steps: every family's answers (plan row MR, row 14, step 4)
+  try { await routeSteps(); } finally { await Promise.all(procs.filter(p => p.exitCode === null).map(p => new Promise(r => { p.on('exit', r); p.kill(); }))); }
+  console.log(`\n${passed} checks passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+}
+
 if (process.argv.includes('--bench-group')) {   // only the bench's groups (L4, SPEC 37)
   const PASS = 'benchpass' + crypto.randomBytes(4).toString('hex'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-group-')), H = { Authorization: 'Bearer ' + PASS };
   const rq = (at, method, p, body, headers = H) => new Promise(resolve => {
@@ -6358,6 +6786,7 @@ if (me === 'hang') setInterval(() => {}, 1000);
   await logsSteps();
   await benchSteps();
   await videoSteps();
+  await routeSteps();   // (the route table: every family's answers, plan row MR, row 14, step 4)
 
   await step('set lines: in order with the others, each key under its writer, +n more past the cap; a large set holds back no presence', async () => {
     // (v220: a set line is said before any other line, at once; corked bytes are not counted as a member's backlog)
