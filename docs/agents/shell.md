@@ -2,62 +2,62 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 78: The font, the story list and the cards (7.7 KB)
-- 148: Starting a story: listeners and the renderer (11.6 KB)
-  - 168: What the shell reads of a story (the declared hook) (2.6 KB)
-  - 196: Pages that are not stories: the contract (3.1 KB)
-  - 228: The headset's eyes are the shell's (v228) (4.7 KB)
-- 274: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
-- 370: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 385: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
-  - 535: What a story states and what it hears (v277) (20.5 KB)
-- 738: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 783: Loading, and taking over a headset session (3.1 KB)
-- 815: The start screen and the address (26.5 KB)
-- 1048: Repeat and the slideshow (3.6 KB)
-- 1086: Placement in the headset (8.1 KB)
-- 1161: Settings (`HOST.settings`) (5.6 KB)
-- 1215: Labels, cards, free moving and subtitles (3.9 KB)
-- 1252: The frame rate and the refresh rate (4.6 KB)
-- 1294: Automatic quality (11.1 KB)
-- 1396: Sharp text: the modes (4.0 KB)
-- 1436: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
-- 1495: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1521: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1576: Moving with the sticks (5.4 KB)
-- 1626: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1673: The sticks while carrying (v270) (6.8 KB)
-- 1735: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1822: Focus mode (3.4 KB)
-- 1854: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1913: Panels per story (4.2 KB)
-- 1959: Developer mode (`HOST.dev`) (9.3 KB)
-- 2043: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2124: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2239: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2288: The two sound switches and the narration switch (4.4 KB)
-- 2341: What plays when, and the background (2.3 KB)
-- 2374: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2407: Sounds inside the stories (phase 2) (4.5 KB)
-- 2448: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2507: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2571: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2630: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2695: Run logs (*Record a run*) (16.1 KB)
-  - 2844: Reading notes in a headset (v148) (2.4 KB)
-- 2870: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3006: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3309: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3384: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3475: How modular things are (read from the code on 17 December 2026, not remeasured) (3.2 KB)
-- 3496: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3585: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3651: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3769: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3814: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3824: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3845: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3960: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4053: From CLAUDE.md (6.1 KB)
+- 148: Starting a story: listeners and the renderer (12.1 KB)
+  - 168: What the shell reads of a story (the declared hook) (2.9 KB)
+  - 198: Pages that are not stories: the contract (3.3 KB)
+  - 231: The headset's eyes are the shell's (v228) (4.7 KB)
+- 277: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
+- 373: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 388: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
+  - 538: What a story states and what it hears (v277) (20.5 KB)
+- 741: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 786: Loading, and taking over a headset session (3.1 KB)
+- 818: The start screen and the address (26.5 KB)
+- 1051: Repeat and the slideshow (3.6 KB)
+- 1089: Placement in the headset (8.1 KB)
+- 1164: Settings (`HOST.settings`) (5.6 KB)
+- 1218: Labels, cards, free moving and subtitles (3.9 KB)
+- 1255: The frame rate and the refresh rate (4.6 KB)
+- 1297: Automatic quality (11.1 KB)
+- 1399: Sharp text: the modes (4.0 KB)
+- 1439: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
+- 1498: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1524: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1579: Moving with the sticks (5.4 KB)
+- 1629: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1676: The sticks while carrying (v270) (6.8 KB)
+- 1738: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1825: Focus mode (3.4 KB)
+- 1857: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1916: Panels per story (4.2 KB)
+- 1962: Developer mode (`HOST.dev`) (9.3 KB)
+- 2046: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2127: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2242: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2291: The two sound switches and the narration switch (4.4 KB)
+- 2344: What plays when, and the background (2.3 KB)
+- 2377: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2410: Sounds inside the stories (phase 2) (4.5 KB)
+- 2451: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2510: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2574: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2633: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2698: Run logs (*Record a run*) (16.1 KB)
+  - 2847: Reading notes in a headset (v148) (2.4 KB)
+- 2873: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3009: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3312: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3387: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3478: How modular things are (read from the code on 17 December 2026, not remeasured) (3.2 KB)
+- 3499: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3588: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3654: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3772: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3817: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3827: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3848: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3963: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4056: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -185,7 +185,9 @@ small functions read when called, and `openStories(inStory)`, the one write (`to
   or a `GL` not made yet, is read again; a story without `PRIME` is kept as one without), so an older story costs no peek
   a frame. Both paths count a set building only when `GL.jobPend === true`, as `buildTurn` sets it. It serves the twelve stories with their own returned object
   (`INFO_TODO` in `tools/packages/check.mjs`: crowds, dive, drawlab, exposome, flock, pass, ppicell, proteins, robots,
-  spatial, tutorial, zoom), which the owner moves in one batch once the system is stable, and the studio. The seam is the
+  spatial, tutorial, zoom), which the owner moves in one batch once the system is stable, and no page: the studio declares
+  its own (`v: 1`, by hand in `tools/studio/engine/e10_app.js`, the same reads; row 13, step 2). Once `INFO_TODO` is empty
+  the seam, its call and this comment go together, and the studio's block folds into the engine's part. The seam is the
   only `.peek(` left in `tools/shell/index/`.
 - `peek` stays for the tests, the bench, the performance run, the developer notebook, the takes and the console.
 - Checks: `tools/packages/check.mjs` refuses a story the engine puts together without `info` and `openStories`, or that
@@ -214,8 +216,9 @@ studio, the only one) has two halves to its contract, since the shell needs some
   reads as the defaults: a version mix shows no studio circle rather than throwing. `HOST.pages()`: the page keys in
   `STORY_EXTRA` order. Both in the group shell; stories never read them, and nothing a story carries changes.
 - The runtime hooks the shell reads of a page as of any story: `busy()` (a share waits for an upload or a recording:
-  `pageBusy` in `shared.js`), `lobby`, `sticks`, `out`; and `info` and `openStories` (above; the studio's through the
-  seam until it declares them).
+  `pageBusy` in `shared.js`), `lobby`, `sticks`, `out`; and `info` and `openStories` (above; the studio's its own,
+  `v: 1`, since step 2). What holds the first four is `node tools/spec/contract.mjs`'s factory check against the
+  studio's whole return shape in `tools/spec/host.json` (a member lost or changed in type fails); `info`'s `v` by its `INFO_V`.
 - What stays by key (`tools/shell/test-pages.mjs`'s shrink-only list, per part): the facade member
   `HOST.collab.studio` (`tools/collab.mjs` calls it), the menu's button words (`PAGE_ROW`, keyed by page until a second
   page needs a button), the link cards' data, the relay's layout mark `studio: 1`, words a person reads. The room's
