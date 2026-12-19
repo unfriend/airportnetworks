@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.0 KB)
-- 68: Built files (6.1 KB)
-- 107: Rebuilding dependants (3.6 KB)
-- 142: The logbook and the md files (1.5 KB)
-- 158: Vendoring: the three tiers (2.6 KB)
-- 187: Files a build rewrites (1.6 KB)
-- 205: Git steps (0.7 KB)
+- 68: Built files (6.4 KB)
+- 108: Rebuilding dependants (3.6 KB)
+- 143: The logbook and the md files (1.5 KB)
+- 159: Vendoring: the three tiers (2.6 KB)
+- 188: Files a build rewrites (1.6 KB)
+- 206: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -101,6 +101,7 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 | `tools/spec/host.json`, `page.json` | the app as served (three.js move's contract) | `node tools/spec/contract.mjs --write`, after a deliberate change (the check: without flags) | `contract` |
 | the tables of HOST's groups in `tools/packages/SPEC.md` ("What a story may use of HOST") and `docs/agents/shared-rooms.md` ("Which `HOST.collab` members a story may use") | `tools/spec/surface.json` (edited by hand) | `node tools/spec/surface.mjs` (`--check`), then `node tools/docs/toc.mjs` | `surface` |
 | the table "The units of shared.js" in `docs/agents/shared-rooms.md` | `tools/shell/units.json` (each unit's anchors and why by hand; its lines and names by `--fit`) and `tools/shell/shared/` | `node tools/shell/units.mjs --write-doc` (`--check` refuses a crossing; `--fit` after a merge moved a unit's lines) | `units` |
+| the records table in `docs/agents/studio.md` ("`layout.json`") | `tools/studio/engine/records.js` (and the built studio's `NETK` for the data networks' limit) | `node tools/studio/test-records.mjs --doc` (`--doc --check`) | `records-doc` |
 | the tables of contents of `docs/agents/*.md` | their headings | `node tools/docs/toc.mjs` (`--check`), after editing one | `toc` |
 <!-- /built -->
 

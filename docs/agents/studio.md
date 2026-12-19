@@ -14,87 +14,87 @@
   - 495: Fewer triangles and Change texture (6.7 KB)
   - 545: The viewer (1.8 KB)
   - 563: Pictures in the Add pane (3.0 KB)
-- 592: The layout and trigger cubes (18.8 KB)
-  - 594: `layout.json` (7.8 KB)
-  - 669: Trigger cubes (2.2 KB)
-  - 691: Cubes for everyone (2.1 KB)
-  - 712: Moved by anyone (1.1 KB)
-  - 724: Cubes with a key (0.9 KB)
-  - 735: Cubes that switch cubes (4.7 KB)
-- 778: Screens, paintings and the room scan (17.5 KB)
-  - 780: Screens: video and audio players (6.4 KB)
-  - 827: Link cards (4.3 KB)
-  - 867: Paintings: drawing in the air (4.3 KB)
-  - 901: The room scan (2.4 KB)
-- 928: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 930: AR or VR only (1.2 KB)
-  - 944: Trigger cubes that change textures (4.0 KB)
-  - 981: Trigger cubes that start things (8.0 KB)
-- 1053: Sounds (6.5 KB)
-  - 1055: Sounds (1.8 KB)
-  - 1074: Sounds that follow a model (4.7 KB)
-- 1109: Cut-outs, groups, faces, tint and the colour picker (56.5 KB)
-  - 1111: Cut-outs (7.8 KB)
-  - 1167: Groups (4.9 KB)
-  - 1206: Prefabs (39.9 KB)
-  - 1566: Faces (0.9 KB)
-  - 1576: Tint and brightness (1.4 KB)
-  - 1591: The colour picker (1.6 KB)
-- 1598: Sequences, pressing, sends to the output page, streams (18.8 KB)
-  - 1600: Sequences (3.8 KB)
-  - 1615: A story's timing in the lane view (6.5 KB)
-  - 1624: Press and hover (2.2 KB)
-  - 1633: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1640: The dub techno demo (0.9 KB)
-  - 1651: Streams, trails and loops on the beat (2.7 KB)
-- 1675: Networks (17.1 KB)
-  - 1677: Networks (Small World): the contract (17.1 KB)
-- 1834: Data networks (43.1 KB)
-  - 1836: Data networks (slice N2): the item (12.8 KB)
-  - 1952: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (5.1 KB)
-  - 2002: Data networks (NA): the look, sizes and brightness (4.7 KB)
-  - 2046: Data networks (V1): the viewer moved into shared parts (4.6 KB)
-  - 2089: Data networks (V2): outside editing (7.0 KB)
-  - 2154: Data networks (V1b): every move the viewer makes told to the walk (6.5 KB)
-  - 2213: Data networks (V3): small networks as spheres (2.4 KB)
-- 2237: Shapes, locks, goggles and behaviours (19.5 KB)
-  - 2239: Shapes, empties, locks, the scene's settings and the lobby (7.1 KB)
-  - 2304: VR goggles (3.7 KB)
-  - 2337: Behaviours (5.0 KB)
-  - 2380: Things on walls (3.7 KB)
-- 2413: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2415: Motions (3.7 KB)
-  - 2450: Recorded paths (13.7 KB)
-  - 2568: The ghost, Pause and placing what moves (5.4 KB)
-  - 2617: A model's timeline (4.0 KB)
-  - 2655: As it moves: clip by distance (3.8 KB)
-- 2687: Editing, performance and saving (76.9 KB)
-  - 2689: Nothing see-through while editing (3.1 KB)
-  - 2719: Performance (4.6 KB)
-  - 2761: Editing without the cost (2.7 KB)
-  - 2787: Frame time while editing (v242) (48.8 KB)
-  - 3247: Editing (11.3 KB)
-  - 3348: The panes (5.3 KB)
-  - 3397: Saving (1.1 KB)
-- 3410: Example scenes, placement, shared rooms and trackers (23.2 KB)
-  - 3412: Example scenes (4.2 KB)
-  - 3450: Placement in a headset (5.4 KB)
-  - 3500: Shared rooms (0.7 KB)
-  - 3510: Trackers (0.5 KB)
-  - 3518: The Bliss XP room (example scene) (4.1 KB)
-  - 3553: The studio tour (example scene) (2.2 KB)
-  - 3576: Game screens (0.9 KB)
-  - 3587: The tracker guide (example scene) (2.9 KB)
-  - 3614: Untested on a headset (2.2 KB)
-- 3636: Live sound (v162) (0.9 KB)
-- 3647: Props on trackers and a character worn with them (6.5 KB)
-  - 3649: The trackers here (0.5 KB)
-  - 3656: Props (0.9 KB)
-  - 3667: A character worn with trackers (3.0 KB)
-  - 3696: Takes (0.6 KB)
-  - 3705: Mirror the visitor (1.5 KB)
-- 3722: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3778: From CLAUDE.md (1.9 KB)
+- 592: The layout and trigger cubes (26.5 KB)
+  - 594: `layout.json` (15.5 KB)
+  - 738: Trigger cubes (2.2 KB)
+  - 760: Cubes for everyone (2.1 KB)
+  - 781: Moved by anyone (1.1 KB)
+  - 793: Cubes with a key (0.9 KB)
+  - 804: Cubes that switch cubes (4.7 KB)
+- 847: Screens, paintings and the room scan (17.5 KB)
+  - 849: Screens: video and audio players (6.4 KB)
+  - 896: Link cards (4.3 KB)
+  - 936: Paintings: drawing in the air (4.3 KB)
+  - 970: The room scan (2.4 KB)
+- 997: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 999: AR or VR only (1.2 KB)
+  - 1013: Trigger cubes that change textures (4.0 KB)
+  - 1050: Trigger cubes that start things (8.0 KB)
+- 1122: Sounds (6.5 KB)
+  - 1124: Sounds (1.8 KB)
+  - 1143: Sounds that follow a model (4.7 KB)
+- 1178: Cut-outs, groups, faces, tint and the colour picker (56.6 KB)
+  - 1180: Cut-outs (7.8 KB)
+  - 1236: Groups (4.9 KB)
+  - 1275: Prefabs (40.0 KB)
+  - 1635: Faces (0.9 KB)
+  - 1645: Tint and brightness (1.4 KB)
+  - 1660: The colour picker (1.6 KB)
+- 1667: Sequences, pressing, sends to the output page, streams (18.8 KB)
+  - 1669: Sequences (3.8 KB)
+  - 1684: A story's timing in the lane view (6.5 KB)
+  - 1693: Press and hover (2.2 KB)
+  - 1702: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1709: The dub techno demo (0.9 KB)
+  - 1720: Streams, trails and loops on the beat (2.7 KB)
+- 1744: Networks (17.1 KB)
+  - 1746: Networks (Small World): the contract (17.1 KB)
+- 1903: Data networks (43.1 KB)
+  - 1905: Data networks (slice N2): the item (12.8 KB)
+  - 2021: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (5.1 KB)
+  - 2071: Data networks (NA): the look, sizes and brightness (4.7 KB)
+  - 2115: Data networks (V1): the viewer moved into shared parts (4.6 KB)
+  - 2158: Data networks (V2): outside editing (7.0 KB)
+  - 2223: Data networks (V1b): every move the viewer makes told to the walk (6.5 KB)
+  - 2282: Data networks (V3): small networks as spheres (2.4 KB)
+- 2306: Shapes, locks, goggles and behaviours (19.5 KB)
+  - 2308: Shapes, empties, locks, the scene's settings and the lobby (7.1 KB)
+  - 2373: VR goggles (3.7 KB)
+  - 2406: Behaviours (5.0 KB)
+  - 2449: Things on walls (3.7 KB)
+- 2482: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2484: Motions (3.7 KB)
+  - 2519: Recorded paths (13.7 KB)
+  - 2637: The ghost, Pause and placing what moves (5.4 KB)
+  - 2686: A model's timeline (4.0 KB)
+  - 2724: As it moves: clip by distance (3.8 KB)
+- 2756: Editing, performance and saving (76.9 KB)
+  - 2758: Nothing see-through while editing (3.1 KB)
+  - 2788: Performance (4.6 KB)
+  - 2830: Editing without the cost (2.7 KB)
+  - 2856: Frame time while editing (v242) (48.8 KB)
+  - 3316: Editing (11.3 KB)
+  - 3417: The panes (5.3 KB)
+  - 3466: Saving (1.1 KB)
+- 3479: Example scenes, placement, shared rooms and trackers (23.2 KB)
+  - 3481: Example scenes (4.2 KB)
+  - 3519: Placement in a headset (5.4 KB)
+  - 3569: Shared rooms (0.7 KB)
+  - 3579: Trackers (0.5 KB)
+  - 3587: The Bliss XP room (example scene) (4.1 KB)
+  - 3622: The studio tour (example scene) (2.2 KB)
+  - 3645: Game screens (0.9 KB)
+  - 3656: The tracker guide (example scene) (2.9 KB)
+  - 3683: Untested on a headset (2.2 KB)
+- 3705: Live sound (v162) (0.9 KB)
+- 3716: Props on trackers and a character worn with them (6.5 KB)
+  - 3718: The trackers here (0.5 KB)
+  - 3725: Props (0.9 KB)
+  - 3736: A character worn with trackers (3.0 KB)
+  - 3765: Takes (0.6 KB)
+  - 3774: Mirror the visitor (1.5 KB)
+- 3791: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3847: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -594,41 +594,13 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 ### `layout.json`
 
 - **`layout.json`** (also what *Download layout.json* gives and Upload takes): `{ studio: 1, scene, saved, objects,
-  cubes, sounds, cuts, groups, shapes, empties, settings }` (and `screens`, `paintings`, `sequences`: below). Every
-  optional field below is kept only when set, and a layout without it reads as before.
-  - An object `{ id, name, file, p, q, s, light: 'lit' | 'scan', clip, anim: 'loop' | 'once' | 'off', start: 'always' |
-    'shown', faces, tint, bright }`: `faces` `'both'` or `'inside'` ("Faces" below); `tint` (`'#rrggbb'`) and `bright`
-    (0.25 to 4, 1 never kept) ("Tint and brightness" below); `cutsLocked: true`, its cut-outs locked ("Cut-outs" below).
-  - A cube `{ id, name, p, yaw, size, mode: 'while' | 'stay', show, hide, tex, plays, all }` (`show` and `hide` lists of
-    item ids): `all: true`, it works for everyone here ("Cubes for everyone" below); `tex` (only when it has an entry), up
-    to 16 `{ on, mat, slot, file }` ("Trigger cubes that change textures" below; an entry that is not one dropped, and
-    counted when read from a layout); `plays` likewise, up to 16 `{ on, what: 'clip' | 'sound' | 'path' | 'motion', clip,
-    how: 'once' | 'loop' | 'hold' | 'stop', when: 'leave' }` ("Trigger cubes that start things" below; an entry that is
-    not one dropped and counted, one naming an item the layout lacks, or of the wrong kind, dropped).
-  - A sound `{ id, name, file, p, vol, r, loop, start, on, bone, o, sync, skip, len }`: the last six optional, `on`,
-    `bone` and `o` the object it follows, its bone's name and the offset in the target's frame ("Sounds" below); `sync`,
-    `skip` and `len` a voice recorded with a movement: the item whose recorded path it plays with, the seconds into its
-    file where that path's start is (-10 to 600), and how long of it plays ("Recorded paths" below).
-  - A cut-out `{ id, name, on, p, q, size }` in `cuts` (the object it cuts, and its middle, a full turn and its size in
-    that object's frame, turned but not scaled; "Cut-outs" below).
-  - A group `{ id, name, items }` in `groups` (its members' ids, this layout's objects, sounds and cubes only, one left
-    with fewer than 2 dropped and counted; "Groups" below).
-  - A shape `{ id, name, shape: 'cube' | 'sphere' | 'cylinder' | 'plane', p, q, size, colour: '#rrggbb', look: 'colour' |
-    'hide' }` in `shapes` and an empty `{ id, name, p, q }` in `empties` ("Shapes and empties" below).
-  - Any item or group with `locked: true` ("Locked in place" below).
+  cubes, sounds, cuts, groups, shapes, empties, settings }` and the other kinds' lists when they hold an item. Each kind's
+  list, its limit, its place in the save and every field `norm` keeps of it are the table below, written from
+  `tools/studio/engine/records.js` (so it cannot fall behind the code); what a field holds and its values are told in its
+  feature's section below (objects: "Models", "Faces", "Tint and brightness"; cubes: "Trigger cubes" and the sections
+  after it; and so on). Every optional field is kept only when set, and a layout without it reads as before.
   - The scene's `settings` `{ others: 'shown' | 'hidden', real: 'device' | 'always' | 'never', grid?: 'hidden' }` ("The scene's settings"
     below; a layout without them a new scene's; bad ones counted).
-  - An object's, a shape's or an empty's `behaviour` `{ kind: 'look' | 'follow' | 'avoid' | 'item' | 'wall', who:
-    'nearest' | 'first', range, dist, speed, area, target, at, gap }` (only its kind's fields; "Behaviours" and "Things on
-    walls" below).
-  - An object's, a sound's, a shape's or an empty's `shows` (`'ar'` or `'vr'`; "AR or VR only" below).
-  - An object's, a shape's or an empty's `motion` `{ kind: 'spin' | 'wobble' | 'bob' | 'pulse' | 'orbit' | 'sway', speed,
-    amount, axis: 'x' | 'y' | 'z', start: 'always' | 'shown' }` ("Motions" below).
-  - An object's, a shape's, an empty's or a sound's recorded `path` `{ k: [[t, dx, dy, dz, qx, qy, qz, qw], ...], play:
-    'loop' | 'once' | 'bounce', start: 'always' | 'shown', speed }` ("Recorded paths" below; 2 to 600 keys an item, 6,000
-    a scene, at most 120 s), or for a recording kept as a file `{ src: 'recordings/<name>-<n>.json', len, n, play, start,
-    speed }` (`len` more than 0 to 600 s, `n` 2 to 40,000 keys; not counted in the scene's 6,000).
-  - An object's, a shape's or an empty's tracker, `trk` `{ id, o, q }`, and an object's `puppet` ("Vive trackers" below).
   - Units: metres in the scene's frame (the floor at y = 0; at a station in a shared room the room's frame, the origin
     and axes the room's: spot A and x towards spot B on a room calibrated on its floor spots; outside a room where you
     stood, -z the way you faced); `p` to the mm, `q` to 4 decimals, `s` 4 significant figures, `yaw` radians (cubes stay
@@ -644,27 +616,124 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     read*. One reason an item: the first check it fails, in the order not a record, no id, a bad id, an id used twice, past
     the scene's limit, a field; an item with two faults is named by the first, one with two bad fields, or a field `norm`
     checks against another, gets *a field it could not read*. A layout another device saves sets the line too.
+<!-- records: written by node tools/studio/test-records.mjs --doc from tools/studio/engine/records.js; do not edit by hand -->
+
+| Kind | In `layout.json` | At most | A save writes it | Fields, in order (`{sub}` a record inside, `[sub]` a list of them: the second table) |
+| --- | --- | --- | --- | --- |
+| `o` object (objects) | `objects` | 300 | always, 1st | `name` (each copy's own), `file` (names a file), `p`, `q`, `s`, `light`, `clip`, `anim`, `start`, `idle`, `strideK`, `faces`, `tint`, `bright`, `cutsLocked`, `behaviour` {behaviour}, `motion` {motion}, `path` {path}, `trk` {trk} (not in a prefab), `puppet` {puppet} (not in a prefab), `press` {press}, `stream` [stream], `trail` {trail}, `grab`, `shows`, `locked` (not in a prefab) |
+| `c` trigger cube (trigger cubes) | `cubes` | 100 | always, 2nd | `name` (each copy's own), `p`, `yaw`, `size`, `mode`, `show` (names items), `hide` (names items), `key` (names an item), `tex` [tex], `plays` [plays], `send` [send], `all`, `stream` [stream], `locked` (not in a prefab) |
+| `s` sound (sounds) | `sounds` | 60 | always, 3rd | `name` (each copy's own), `file` (names a file), `p`, `vol`, `r`, `loop`, `start`, `on` (names an item), `bone`, `o`, `sync` (names an item), `skip`, `len`, `path` {path}, `stream` [stream], `trail` {trail}, `shows`, `locked` (not in a prefab) |
+| `x` cut-out (cut-outs) | `cuts` | 100 | always, 4th | `name` (each copy's own), `on` (names an item), `p`, `q`, `size`, `locked` (not in a prefab) |
+| `g` group (groups) | `groups` | 50 | always, 5th | `name` (each copy's own), `items` (names items), `pf` {pf} (not in a prefab), `locked` (not in a prefab) |
+| `p` shape (shapes) | `shapes` | 200 | always, 6th | `name` (each copy's own), `shape`, `p`, `q`, `size`, `colour`, `look`, `behaviour` {behaviour}, `motion` {motion}, `path` {path}, `trk` {trk} (not in a prefab), `press` {press}, `stream` [stream], `trail` {trail}, `game`, `grab`, `shows`, `locked` (not in a prefab) |
+| `e` empty (empties) | `empties` | 100 | always, 7th | `name` (each copy's own), `p`, `q`, `behaviour` {behaviour}, `motion` {motion}, `path` {path}, `trk` {trk} (not in a prefab), `stream` [stream], `trail` {trail}, `shows`, `locked` (not in a prefab) |
+| `v` screen (screens) | `screens` | 20 | when it holds one, 11th | `name` (each copy's own), `p`, `q`, `w`, `look`, `list` (names files), `loop`, `vol`, `r`, `shuffle`, `sync`, `ctl`, `play` {play} (never in a file, Undo keeps the current one while the item stays, not in a prefab), `shows`, `locked` (not in a prefab) |
+| `d` painting (paintings) | `paintings` | 50 | when it holds one, 10th | `name` (each copy's own), `p`, `q`, `s`, `src` (names a file), `n`, `pts`, `strokes` [stroke], `shows`, `locked` (not in a prefab) |
+| `q` sequence (sequences) | `sequences` | 50 | when it holds one, 9th | `name` (each copy's own), `len`, `loop`, `start`, `sync`, `col`, `ev` [ev], `send` [send], `beats`, `locked` (not in a prefab) |
+| `n` network (networks) | `networks` | 2 | when it holds one, 8th | `name` (each copy's own), `near`, `hold`, `fill`, `beat`, `weave`, `shortcut`, `nodes` (names items), `start` (names an item), `board` (names an item), `arch` (names an item), `bench` (names an item), `on` [netOn], `locked` (not in a prefab) |
+| `k` link card (link cards) | `links` | 20 | when it holds one, 12th | `name` (each copy's own), `p`, `q`, `w`, `title`, `text`, `to`, `col`, `pic` (names a file), `shows`, `locked` (not in a prefab) |
+| `w` data network (data networks) | `datanets` | 4 | when it holds one, 13th | `name` (each copy's own), `p`, `q`, `w`, `src` (names a folder), `look`, `links`, `size`, `color`, `label`, `lay`, `sync`, `kinds`, `layers`, `hide`, `marks`, `nodeK`, `nodeB`, `picK`, `linkW`, `linkB`, `nameK`, `grab`, `view`, `card` {card} (Undo keeps the current one, not in a prefab), `shows`, `locked` (not in a prefab) |
+
+| Record inside | Fields |
+| --- | --- |
+| behaviour | `kind`, `who`, `range`, `dist`, `speed`, `area`, `side`, `face`, `target` (names an item), `at`, `gap` |
+| motion | `kind`, `speed`, `amount`, `axis`, `start`, `beat` |
+| path | `k`, `src` (names a file), `len`, `n`, `play`, `start`, `speed`, `sync`, `beats` |
+| trk | `id`, `o`, `q` |
+| puppet | `on`, `rig`, `by`, `map`, `cal`, `s`, `floor`, `mirror` |
+| press | `do` [pressEntry], `hover` [pressEntry], `send` [send], `who` |
+| pressEntry | `on` (names an item), `what`, `fade`, `clip`, `how` |
+| stream | `v`, `min`, `max`, `curve`, `smooth`, `hz`, `cc`, `wide`, `note`, `at`, `vel`, `val`, `ch`, `osc` |
+| trail | `len`, `w`, `col` |
+| send | `on`, `t`, `osc`, `note`, `cc`, `val`, `ch`, `hold` |
+| tex | `on` (names an item), `mat`, `slot`, `file` (names a file) |
+| plays | `on` (names an item), `what`, `clip`, `how`, `when` |
+| pf | `scene`, `path`, `name`, `saved`, `kept`, `at`, `yaw`, `s`, `pids`, `ids` (names items), `off` |
+| play | `i`, `on`, `t`, `at` |
+| stroke | `b`, `c`, `w`, `k`, `sd` |
+| ev | `t`, `on` (names an item), `what`, `clip`, `how`, `fade`, `ev`, `mat`, `slot`, `file` (names a file) |
+| netOn | `ev`, `on` (names an item), `what`, `clip`, `how` |
+| card | `p`, `q`, `ts`, `h` (never in a file) |
+
+| Can | Kinds, in the order the code reads them | What it is |
+| --- | --- | --- |
+| `placed` | `o` `c` `s` `p` `e` `v` `d` `k` `w` | placed in the scene's frame, a cut-out's p being in its object's (prefab.js PLACED) |
+| `turned` | `o` `p` `e` `v` `d` `k` `w` | turned there too (prefab.js TURNED; a cube has its yaw) |
+| `member` | `o` `s` `c` `p` `e` `v` `d` `k` `w` | what a group may hold (GROUP_KINDS, CIRC_KINDS, prefab.js MEMBERS) |
+| `copied` | `o` `c` `s` `x` `g` `p` `e` `v` `d` `k` `w` | what a group's copy adds to the scene: its members, their cut-outs and the group (groupDupWhy; a prefab's own sequences after them) |
+| `shows` | `o` `s` `p` `e` `v` `d` `k` `w` | may show only in AR or only in VR (SHOWS_KINDS, v137) |
+| `grab` | `o` `p` | carried by a headset's grip without editing (GRAB_KINDS) |
+| `key` | `o` `p` `e` | a cube's key (KEY_KINDS, v140) |
+| `follow` | `o` `p` `e` | what a sound may follow (FOLLOW_KINDS) |
+| `motion` | `o` `p` `e` | has a motion (MOTION_ITEMS; what a cube's or a sequence's motion start acts on) |
+| `path` | `o` `p` `e` `s` | has a recorded path (PATH_ITEMS; what a path start acts on) |
+| `ghost` | `o` `p` `e` `s` | stands as a ghost while editing (GH_KINDS, a string: v246) |
+| `voice` | `o` `p` `e` | a voice recorded with its movement (VOICE_KINDS) |
+| `clip` | `o` | what a clip, a sound and a sequence start acts on (PLAY_KINDS) |
+| `sound` | `s` | what a clip, a sound and a sequence start acts on (PLAY_KINDS) |
+| `seq` | `q` | what a clip, a sound and a sequence start acts on (PLAY_KINDS) |
+| `play` | `o` `s` `p` `e` `q` | started by a cube (PLAY_ITEMS) |
+| `seqShow` | `o` `s` `p` `e` `v` `d` `x` `c` `k` `w` | shown and hidden by a sequence (SEQ_SHOW) |
+| `press` | `o` `p` | pressed and pointed at (PRESS_KINDS) |
+| `sw` | `o` `p` `e` `s` `c` | switched from outside by the output page (SW_KINDS: the room's sw.<id>) |
+| `out` | `o` `p` `e` `s` `c` `q` | sends to the output page (OUT_KINDS) |
+| `stream` | `o` `p` `e` `s` `c` | streams to the output page (STREAM_KINDS) |
+| `trail` | `o` `p` `e` `s` | leaves a trail of light (TRAIL_KINDS) |
+| `netNode` | `o` `p` `e` | a network's stand-ins and its board (NET_NODE_KINDS, NET_BOARD_KINDS) |
+| `netBoard` | `o` `p` `v` | a network's stand-ins and its board (NET_NODE_KINDS, NET_BOARD_KINDS) |
+| `solid` | `o` `p` `v` `d` `k` `w` | drawn in a prefab's picture (PF_SOLID) |
+
+<!-- /records -->
+
 - **The records described once** (`tools/studio/engine/records.js`, `makeRECS({ nets })`, pasted before `e4_files.js`
-  as `const RECS`; the modularity and code review, plan row MR, row 12, step 1a, 19 December 2026). The kinds of item
-  are data there, in `layout.json`'s order: each one's letter, its list in `layout.json`, how many a scene keeps, its
-  place in the order a save writes the lists and whether the list is written when empty (objects to empties always,
-  then networks, sequences, paintings, screens, links and datanets when they hold an item). Its `FIELDS` name the fields
-  that are not plain: a screen's `play` and a held data network card's `card.h` are never in a file; a screen's `play`
-  and a data network's `card` are kept by Undo. Derived from it, under their old names and with the same values in the
-  same order (order is behaviour: `readLayout` keeps the first of an id met twice, `roomState`'s keys, the saved bytes):
-  `LIMITS`, `LAYOUT_LISTS`, `LAYOUT_NAME`, `layoutOut`'s lists, `ITEM_KEY` and `collabApply`'s key pattern and count
-  (`RECS.ITEM_RE`, `RECS.zero()`), what `readLayout` and `layoutOut` leave out (`RECS.scrub(kind, rec, 'file')`) and what
-  an Undo step keeps (`RECS.undoBack`). `norm` stays code. Each table is a constant made once as the studio loads;
-  nothing is made per frame. A new kind: its entry in `KINDS` (its letter at the end, a new place in the save's order),
-  its `norm`, and the tests below. Still copied by hand until step 1b: the names and plurals (`KIND_NAME`,
-  `KIND_PLURAL`), the capability lists (`GROUP_KINDS` and the others), the groups' need table and `prefab.js`'s tables.
+  as `const RECS`; the modularity and code review, plan row MR, row 12, steps 1a and 1b, 19 December 2026). The kinds of
+  item are data there, in `layout.json`'s order: each one's letter, its list in `layout.json`, its name and plural, how
+  many a scene keeps, its place in the order a save writes the lists and whether the list is written when empty (objects
+  to empties always, then networks, sequences, paintings, screens, links and datanets when they hold an item), and every
+  field `norm` keeps of it. `FIELDS` gives the traits of the fields that are not plain (one that names an item, a file or
+  a folder; never in a file; kept by Undo; not in a prefab, or each copy's own), `SUBS` the records inside a record (a
+  behaviour, a path, a press's entries ...) the same way, and `CAN` what each kind can do, as lists of letters in the
+  order the code reads them: the table above is all three. Derived from it, under their old names and with the same
+  values in the same order and form (order is behaviour: `readLayout` keeps the first of an id met twice, `roomState`'s
+  keys, the saved bytes, a picker's list): `LIMITS`, `LAYOUT_LISTS`, `LAYOUT_NAME`, `layoutOut`'s lists, `ITEM_KEY` and
+  `collabApply`'s key pattern and count, what `readLayout` and `layoutOut` leave out (`RECS.scrub(kind, rec, 'file')`)
+  and what an Undo step keeps (`RECS.undoBack`) since step 1a; and since step 1b `KIND_NAME` and `KIND_PLURAL`, every list
+  of kinds (`GROUP_KINDS`, `SHOWS_KINDS`, `GRAB_KINDS`, `KEY_KINDS`, `FOLLOW_KINDS`, `MOTION_ITEMS`, `PATH_ITEMS`,
+  `GH_KINDS` still a string, `VOICE_KINDS`, `PLAY_KINDS`, `PLAY_ITEMS`, `SEQ_SHOW`, `PRESS_KINDS`, `SW_KINDS`,
+  `OUT_KINDS`, `STREAM_KINDS`, `TRAIL_KINDS`, `NET_NODE_KINDS`, `NET_BOARD_KINDS`, `PF_SOLID`: `RECS.kindsWith(c)`),
+  the groups' need table (`RECS.zeroOf('copied')`), what a prefab's capture leaves out (`RECS.scrub(kind, rec,
+  'prefab')`) and `prefab.js`'s tables (`makePREF(RECS)`: `KINDS`, `PLACED`, `TURNED`, `REFS`, `FILES`, `FOLDERS`,
+  `LISTS`, `MEMBERS`, `content`; `REFS`, `FILES` and `FOLDERS` now keyed in layout order, each read only by a kind's
+  letter). `norm` stays code. Each table is a constant made once as the studio loads; the only uses inside a function
+  are a load, a save, a room step, Undo, a group's copy and a prefab's capture: nothing is made per frame. Still written
+  by hand: the panes' orders (`e7_explore.js`: the Scene pane's full notes, the Items pane's count line and its sections,
+  each held as it is by the test) and the chains that test a kind's letter (a registry of kinds is the row's step 3).
   Kept as it was, and reported: `keyOf` (is the scene saved?) leaves a screen's `play` out but not a held data network
   card's `h`, which a save drops; and Undo's two kept fields differ when the item is gone (a screen restored keeps the
   snapshot's `play`, a data network restored has no card). The proof: `node tools/studio/test-records.mjs [<commit>]`
-  (no browser, about 5 s): every derived table against the literal it replaced, and `readLayout`, `layoutOut`, `keyOf`,
-  `roomState` and `collabApply` of the build at `<commit>` (by default the one before `records.js`) against the build
+  (no browser, about 6 s; `testing.md`): every derived table against the literal it replaced; `readLayout`, `layoutOut`,
+  `keyOf`, `roomState`, `collabApply` and `undoList` of the build before `records.js` (or `<commit>`) against the build
   now, over every committed layout and the all-kinds scene (`tools/studio/test/all-kinds.mjs`, shared with
-  `test-prefab.mjs`), byte for byte (`testing.md`).
+  `test-prefab.mjs`), byte for byte; a prefab's capture and file, `prefab.js`'s functions and the groups' need check of
+  the build before step 1b against the build now, byte for byte; and every field `norm` keeps against the description,
+  two ways: every field of every record it keeps from the fixtures and the committed layouts, and every field its code
+  sets, read without running it (its branches, the functions it hands kinds to, `lockOf`, `showsOf`, `grabOf`,
+  `gaitKeep` and the helper norms of the records inside: `normBehaviour`, `normMotion`, `normPath`, `normTrk`,
+  `normPuppet`, `normPressRec`, `normPressList`, `normStreamOne`, `normTrail`, `normSend`, `normTex`, `normPlays`,
+  `normPf`, `normScreen`'s `play`, `normStroke`, `normSeqEv`, `normNetOn`). It does not follow the shared viewer's
+  `NETVS.norm` and `NETVS.pose` (`tools/engine/`), so a data network's look and lists (`links` to `nameK`) and its card
+  (`p`, `q`, `ts`, `h`) are described by hand, and the test lists them each run. `--doc` writes the table above,
+  `--doc --check` says when it is stale (one of the cheap checks).
+- **A new kind of item: the checklist** (in place of what each kind's section told when it came; as far as step 1b
+  makes true). (1) Its entry in `records.js`'s `KINDS`, its letter at the end: list, name, plural, limit, a new place in
+  the save's order, and every field its `norm` keeps; the traits of its fields in `FIELDS` (and `SUBS` for a record
+  inside); its letter in each `CAN` list it belongs to, at the place the code should meet it. (2) Its `norm`: a branch in
+  `e6_items.js` or a function `norm` hands it to (`test-records.mjs` names a field set and not described, or described
+  and never set). (3) Its own file in `engine/` and `build.mjs`'s `ENGINE` list. (4) Until the registry of kinds (step 3):
+  the chains that test a kind's letter (its look, card, tile, subtitle, size and drag: `e6_items.js`, `e7_explore.js`,
+  `e8_xr.js`, `e6c_groups.js`) and the panes' orders. (5) A smoke block of its own, then `node tools/studio/test-records.mjs
+  --doc`, `test-records.mjs` and `test-prefab.mjs`. A new kind changes the room's keys and the studio's records:
+  `FORMAT` moves (`shared-rooms.md`).
 
 ### Trigger cubes
 
@@ -1497,7 +1566,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     copy from the keypad (its asked save too), and two editors in one room following at once (the smoke block has one page).
     Untested anywhere, with no check: another scene's prefab followed on R2's signed links, and a recorded path kept as a
     file turned by a follow (`pathFileTurned`, as placing and the circle's move turn one).
-- **The reference table, slice P0** (`engine/prefab.js`, `PREF = makePREF()`, built into `stories/studio.js` only, after
+- **The reference table, slice P0** (`engine/prefab.js`, `PREF = makePREF(RECS)` since 19 December 2026, its tables from the records' description, built into `stories/studio.js` only, after
   the groups; placing and saving use it). A module as `images.js` is: plain records `[{ id, kind, rec }]` in, plain
   records out, no three.js, so `tools/studio/test-prefab.mjs` runs it in Node.
   - `REFS`, every field that holds an item's id, by kind (each one found where `norm` checks it with `okId`): a group
