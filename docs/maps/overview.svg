@@ -142,7 +142,7 @@
   <text class="lbl" x="816" y="294" text-anchor="middle">info and named hooks</text>
   <rect class="pill g" x="720" y="312" width="92" height="22" rx="11"/>
   <text class="guard" x="766" y="328" text-anchor="middle">contract test</text>
-  <rect class="pill g" x="820" y="312" width="96" height="22" rx="11"/>
+  <rect class="pill g" x="818" y="312" width="100" height="22" rx="11"/>
   <text class="guard" x="868" y="328" text-anchor="middle">surface check</text>
 
   <!-- Arrows: the shell to the room, the room to the relay, the relay to the bench -->

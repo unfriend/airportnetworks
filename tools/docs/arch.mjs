@@ -14,6 +14,9 @@
 // members the shared story code names (tools/engine/e*.js, kit.js); the parts pasted into the studio
 // (tools/studio/taken.txt) and into home.js (the //#use lines of tools/home/*.js); what is left (docs/plan.md,
 // "Left for later", its bullets; the plan rewritten in place since 14 December 2026, plan row RP). Only the one-line roles of things are text here (TILES, GLOSS, FEATURES; the files' roles are tools/app-files.mjs's).
+// The three hand-drawn maps (docs/maps/<name>.svg, 19 December 2026) go in inline, with their style read from
+// docs/maps/kit.css and scoped to them, their captions read from docs/maps/README.md and the seams' table from
+// docs/maps/seams.json (below, "the hand-drawn maps"); after redrawing a map run node tools/docs/maps.mjs --render, then this.
 // The page is static: no script (the relay's policy allows none), its font B612 from fonts/, code in the system's
 // monospace, light and dark by the system's setting. The developer logbook is internal and never named here.
 import fs from 'fs';
@@ -483,6 +486,69 @@ const figure = (f, caption) => `  <figure>
     <figcaption>${caption}</figcaption>
   </figure>`;
 
+// ---- the hand-drawn maps (docs/maps/, 19 December 2026; docs/maps/README.md): each inline as its svg file holds it, so
+// sharp at any width and light or dark with the page. Their one style, docs/maps/kit.css, is read and scoped to svg.map
+// (its :root tokens declared on svg.map, its dark set under the page's own prefers-color-scheme query, its data-theme
+// form left out: this page has no switch), and the page's own figure rules skip svg.map, so neither style reaches the
+// other. Each map's ids get its name in front (three maps on one page). Its caption is the last paragraph of its section
+// in docs/maps/README.md, the one place it is written; the seams' rows are docs/maps/seams.json.
+const MAPS = 'docs/maps';
+const MAP_PLACED = ['overview', 'story', 'studio'];   // (where each stands: the page below)
+const KIT = (() => {
+  const src = read(`${MAPS}/kit.css`).replace(/\/\*[\s\S]*?\*\//g, ''), out = [];
+  const decls = b => b.trim().replace(/\s+/g, ' ');
+  const scope = (sel, dark) => {
+    const s = sel.trim().replace(/\s+/g, ' ');
+    if (s === ':root' || (dark && s === ':root:not([data-theme="light"])')) return 'svg.map';
+    if (s === ':root[data-theme="dark"]') return null;
+    if (s.split(',').every(x => /^svg\.map(?![\w-])/.test(x.trim()))) return s;
+    fail(`${MAPS}/kit.css: the rule "${s}" cannot be scoped to the maps (each rule starts svg.map, or is the kit's :root tokens): change kit.css or tools/docs/arch.mjs`);
+  };
+  const rules = (text, dark) => {
+    const r = [];
+    for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) { const s = scope(m[1], dark); if (s) r.push(`${s} { ${decls(m[2])} }`); }
+    if (text.replace(/([^{}]+)\{([^{}]*)\}/g, '').trim()) fail(`${MAPS}/kit.css: text outside a rule this tool cannot read`);
+    return r;
+  };
+  let i = 0;
+  for (const m of src.matchAll(/@media([^{]*)\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)) {
+    out.push(...rules(src.slice(i, m.index), false));
+    if (m[1].trim() !== '(prefers-color-scheme: dark)') fail(`${MAPS}/kit.css: @media${m[1]} is not the page's dark query`);
+    out.push(`@media (prefers-color-scheme: dark) { ${rules(m[2], true).join(' ')} }`);
+    i = m.index + m[0].length;
+  }
+  out.push(...rules(src.slice(i), false));
+  return out.join('\n');
+})();
+const README_MAPS = read(`${MAPS}/README.md`);
+const MAPBY = Object.fromEntries(fs.readdirSync(R(MAPS)).filter(f => f.endsWith('.svg')).map(f => f.slice(0, -4)).sort().map(name => {
+  if (!MAP_PLACED.includes(name)) fail(`${MAPS}/${name}.svg has no place on ${PAGE}: give it one in tools/docs/arch.mjs (MAP_PLACED and the page)`);
+  let s = read(`${MAPS}/${name}.svg`).replace(/^[ \t]*<!--[\s\S]*?-->[ \t]*\n/gm, '').replace(/<!--[\s\S]*?-->/g, '').trim();
+  if (!/^<svg class="map" /.test(s) || /\shref=|<script|<style|<foreignObject/i.test(s)) fail(`${MAPS}/${name}.svg: not a map as docs/maps/README.md draws one (run node tools/docs/maps.mjs --check)`);
+  for (const id of [...s.matchAll(/\sid="([^"]+)"/g)].map(m => m[1])) s = s.split(`id="${id}"`).join(`id="${name}-${id}"`).split(`url(#${id})`).join(`url(#${name}-${id})`);
+  s = s.replace('<svg class="map" ', `<svg class="map" data-map="${name}" `);
+  const title = (/<text class="h"[^>]*>([^<]*)<\/text>/.exec(s) || [])[1];
+  const sec = README_MAPS.split(/^## /m).find(x => x.includes(`](${name}.png)`));
+  const paras = sec ? sec.trim().split(/\n\s*\n/) : [];
+  if (paras.length !== 4 || paras[1].trim() !== `![${paras[0].trim()}](${name}.png)` || !paras[2].startsWith('What it is for:'))
+    fail(`${MAPS}/README.md: the section of ${name} must be its heading, its picture, "What it is for: ..." and the caption, one paragraph each`);
+  if (paras[0].trim() !== title) fail(`${MAPS}/README.md calls ${name} "${paras[0].trim()}", the map's own title is "${title}"`);
+  const caption = paras[3].replace(/\s+/g, ' ').trim();
+  if (/\d/.test(caption)) fail(`${MAPS}/README.md: the caption of ${name} holds a number, which nothing checks there: say it in words (the map's numbers are its facts)`);
+  return [name, { svg: s, title, caption }];
+}));
+for (const n of MAP_PLACED) if (!MAPBY[n]) fail(`${MAPS}/${n}.svg is missing (${PAGE} places it)`);
+const mapFigure = name => `  <figure>
+    <div class="mapwrap">${MAPBY[name].svg}</div>
+    <div class="hint">Scroll the map sideways to see all of it.</div>
+    <figcaption>${md(MAPBY[name].caption)}</figcaption>
+  </figure>`;
+const SEAMS = JSON.parse(read(`${MAPS}/seams.json`)).rows.map((r, i) => {
+  for (const k of ['seam', 'crosses', 'guard']) if (typeof r[k] !== 'string' || !r[k] || /\d/.test(r[k])) fail(`${MAPS}/seams.json, row ${i + 1}: its ${k} must be words, without numbers (counts go stale here)`);
+  for (const [f] of r.tools) if (!fs.existsSync(R(f))) fail(`${MAPS}/seams.json, row ${i + 1} (${r.seam}): ${f} does not exist`);
+  return `        <tr><th>${esc(r.seam)}</th><td>${esc(r.crosses)}</td><td>${esc(r.guard)}<br><span class="when">${r.tools.map(([f, a]) => `<code>${esc((f + ' ' + a).trim())}</code>`).join(', ')}</span></td></tr>`;
+}).join('\n');
+
 // ---- the page
 const eng = bytes('engine.js'), engGz = gzip('engine.js'), landF = Object.values(AWAY).map(m => m.file);
 const globeStories = PK.filter(p => p.f.globe > 0).map(p => p.title);
@@ -521,8 +587,9 @@ const pageText = `<!DOCTYPE html>
 <style>
   /* VOICE: an engineer's map, calm and exact.
      IDEA: a wiring plan: one frame (the shell) with one slot, and the server beside it.
-     PICTURE: the device drawing first, then the shell's files, how a story is put together, what each program is made of,
-       how far each story is on the framework, who takes whose sets, then sizes as bars and what is left.
+     PICTURE: the device drawing first, then the map of the parts and their seams, the shell's files, how a story is put
+       together, what each program is made of, how far each story is on the framework, who takes whose sets, the studio's
+       map, then sizes as bars and what is left. The three maps keep their own style (docs/maps/kit.css, scoped to svg.map).
      COLOUR and TYPE: one hue per owner (shell blue, story amber, studio violet, relay green); B612, the app's own font,
        from fonts/; code in the system's monospace.
      LAYOUT: one column to 1100px; wide figures scroll sideways on a phone. */
@@ -542,7 +609,7 @@ const pageText = `<!DOCTYPE html>
   .lead { font-size: 1.1rem; }
   .kick { color: var(--muted); font-size: .9rem; }
   .top { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; align-items: baseline; }
-  .open { font-weight: 700; text-decoration: none; border: 1.5px solid var(--shell); border-radius: 6px; padding: 2px 10px; }
+  a.open { font-weight: 700; text-decoration: none; border: 1.5px solid var(--shell); border-radius: 6px; padding: 2px 10px; }
   code { font-family: var(--mono); font-size: .86em; background: var(--host-bg); padding: .08em .35em; border-radius: 4px; overflow-wrap: anywhere; }
   .shell { color: var(--shell); } .story { color: var(--story); } .studio { color: var(--studio); } .relay { color: var(--relay); }
   figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -551,7 +618,10 @@ const pageText = `<!DOCTYPE html>
   figcaption { color: var(--muted); font-size: .92rem; max-width: 80ch; }
   .hint { display: none; color: var(--muted); font-size: .8rem; }
   @media (max-width: 980px) { .hint { display: block; } }
-${SVGCSS.split('\n').map(l => '  ' + l).join('\n')}
+${SVGCSS.replace(/(^|\s)svg (?=[.a-z])/g, '$1svg:not(.map) ').split('\n').map(l => '  ' + l).join('\n')}
+  .mapwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mapwrap svg.map { min-width: 900px; }
+${KIT.split('\n').map(l => '  ' + l).join('\n')}
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 40px; }
   .two > div { display: flex; flex-direction: column; gap: 10px; }
   ul.plain { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 6px; max-width: 80ch; }
@@ -574,6 +644,7 @@ ${SVGCSS.split('\n').map(l => '  ' + l).join('\n')}
   thead th { font-size: .85rem; color: var(--muted); font-weight: 400; }
   tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
   tbody th { white-space: nowrap; }
+  table.seams tbody th { white-space: normal; width: 24%; } table.seams td:nth-child(2) { width: 40%; }
   tbody th span, .grp span, .when { color: var(--muted); font-weight: 400; font-size: .85rem; }
   tr.grp th { background: var(--host-bg); font-size: .9rem; }
   td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -679,6 +750,21 @@ ${figure(FIGBY.device, 'The shell keeps the one renderer and any VR or AR sessio
 </section>
 
 <section>
+  <h2>The parts, and the seams between them</h2>
+  <p>Each part meets the shell at a seam: what may cross it is written down, and a check refuses anything else. The map shows every seam at once; the table takes them one by one.</p>
+${mapFigure('overview')}
+  <h3>The seams, one by one</h3>
+  <div class="tablewrap">
+    <table class="seams">
+      <thead><tr><th>Seam</th><th>What crosses it</th><th>What refuses a breach</th></tr></thead>
+      <tbody>
+${SEAMS}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
   <h2>The shell's files, and when each loads</h2>
   <p>Every file of the offline copy (<code>SHELL</code> in <code>sw.js</code>) and the service worker itself, as a device fetches them; packed is gzip, as a server sends them.</p>
   <div class="tablewrap">
@@ -699,7 +785,8 @@ ${shellTable}
       <h3 class="story">What a story gives the shell</h3>
       <ul class="plain">
         <li>One call: <code>HOST.register('&lt;key&gt;', factory)</code>.</li>
-        <li>The factory returns its hooks: <code>inputs</code>, <code>caption</code>, <code>recenter</code>, <code>panels</code>, <code>xrPose</code>, <code>collab</code>, <code>peek</code>, <code>dispose</code>.</li>
+        <li>The factory returns its hooks: <code>inputs</code>, <code>caption</code>, <code>recenter</code>, <code>panels</code>, <code>xrPose</code>, <code>collab</code>, <code>info</code>, <code>openStories</code>, <code>peek</code>, <code>dispose</code>.</li>
+        <li><code>info</code> and <code>openStories</code> are how the shell asks a story where it is (its chapters, whether it is still building) and opens its Stories screen; for an older story without them, the shell makes both from its <code>peek</code>.</li>
         <li><code>collab.state()</code> is the small plain record the shell publishes to a room for it; <code>dispose()</code> clears its timers.</li>
       </ul>
     </div>
@@ -712,6 +799,7 @@ ${hostBars}
       ${HOSTREST.length ? `<p class="kick">and ${HOSTREST.length} more with ${Math.min(...HOSTREST.map(h => h[1]))} to ${Math.max(...HOSTREST.map(h => h[1]))} each: ${HOSTREST.map(h => `<code>${esc(h[0])}</code>`).join(', ')}.</p>` : ''}
     </div>
   </div>
+${mapFigure('story')}
 </section>
 
 <section>
@@ -740,6 +828,12 @@ ${figure(FIGBY.uses, `${TAKERS.length} of the ${PK.length} stories take ${FILES_
   <ul class="plain">
 ${usesList}
   </ul>
+</section>
+
+<section>
+  <h2>How the studio is made</h2>
+  <p>The studio runs in the same slot as a story, but it is a page of your own scenes, not a story with chapters.</p>
+${mapFigure('studio')}
 </section>
 
 <section>

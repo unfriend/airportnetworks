@@ -3,23 +3,23 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 30: When the suites run (3.7 KB)
 - 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 117: Which suite after which change (25.8 KB)
+- 117: Which suite after which change (25.9 KB)
 - 194: The contract test (three.js stage 1) (2.9 KB)
 - 219: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
 - 270: Cross-checks with pinned libraries (2.4 KB)
-- 290: Listing the tests and the docs' tools (7.7 KB)
-- 371: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 422: The smoke test (`tools/smoke.mjs`) (93.8 KB)
-  - 485: Smoke blocks (51.1 KB)
-  - 570: `--only <words>` and `--block <id>` (2.1 KB)
-  - 592: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 602: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 906: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
-- 1017: Other tools (62.2 KB)
-- 1093: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1105: Known red results on this machine (32.2 KB)
-- 1169: Traps for a test writer (12.2 KB)
-- 1282: Useful URL hashes and the console (4.8 KB)
+- 290: Listing the tests and the docs' tools (8.0 KB)
+- 373: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 424: The smoke test (`tools/smoke.mjs`) (93.8 KB)
+  - 487: Smoke blocks (51.1 KB)
+  - 572: `--only <words>` and `--block <id>` (2.1 KB)
+  - 594: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 604: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 908: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
+- 1019: Other tools (62.2 KB)
+- 1095: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1107: Known red results on this machine (32.2 KB)
+- 1171: Traps for a test writer (12.2 KB)
+- 1284: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -183,7 +183,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the event's fleet tools (`tools/bench/adb/fleet.mjs`, `console.mjs`, `console/`, the event kit `kit/`; plan row EV) | `node tools/bench/adb/test.mjs --only fleetopen,hold,setup,ready,mirror,console,console2,rooms` and `--only cfglock,arfind,tty,password,relaypw,pwfile,kit,watchpw` (`watchpw`: fleet watch's relay password, SPEC 42.16) (and `fleet,care,open,watch`; `kit` parses the PowerShell launcher when `pwsh` or `PWSH` is there). Rounds are named only with `--only <round,round>`: a bare round name, or one no round has, is refused (exit 2) rather than starting every round |
 | any story's or tool's own test, in one go | `node tools/test-own.mjs` (`--list`, `--only a,b`, `--no-browser`) |
 | `index.html`, `shared.js`, `engine.js`, a shell module, `three.min.js`, any shell release, a `HOST` member, a `story.json` field, a three.js step | `node tools/spec/contract.mjs` (about 7 s; `--list`, `--only`, `--three <file>`; `--write` after a deliberate change); after an edit to `tools/spec/scan.mjs` or `contract.mjs`, `node tools/spec/test-contract.mjs` |
-| a map in `docs/maps/` (its svg, `kit.css`, `facts.json`), a file one of its facts reads, `tools/docs/maps.mjs` | `node tools/docs/maps.mjs --check` (Node, one of the cheap checks), after a redraw `--measure` and `--render` (a browser); for a change to the script, `node tools/docs/test-maps.mjs` |
+| a map in `docs/maps/` (its svg, `kit.css`, `facts.json`), a file one of its facts reads, `tools/docs/maps.mjs` | `node tools/docs/maps.mjs --check` (Node, one of the cheap checks), after a redraw `--measure` and `--render` (a browser), then `node tools/docs/arch.mjs` and `--measure --page architecture.html`; for a change to the script, `node tools/docs/test-maps.mjs` |
 | `CLAUDE.md`, `AGENTS.md`, a `docs/agents` file, the running pages (`docs/now.md`, `docs/plan.md`), the guard hook's rules, `tools/docs/rules.mjs` | `node tools/docs/rules.mjs` (warnings only; every warning mended or said why not) and, for a change to the script, `node tools/docs/test-rules.mjs` |
 | a part the studio takes (`grep -n '^//#use' tools/studio/engine/*.js`; 5 December 2026) | also the studio's smoke blocks: `node tools/smoke-all.mjs --blocks "studio"`, then `--blocks "studio examples"` and, for a change meant to change nothing, the two studio proofs against the state before ("Other tools", below); `tools/engine/all.mjs --check` proves the text the same |
 
@@ -342,13 +342,15 @@ The docs' tools (`tools/docs/`, Node, no packages):
   paths in its `GONE` left out), `CLAUDE.md`'s never-list and the guard hook's rules out of step, and an owner's quote
   or attribution there without a date. Exit 0 always, 1 with `--strict` when it warned; what it cannot check is in its
   header. Its test: `node tools/docs/test-rules.mjs` (in `tools/test-own.mjs`).
-- `node tools/docs/maps.mjs [--check | --measure [name] | --render [name]]` (19 December 2026) - the hand-drawn maps in
+- `node tools/docs/maps.mjs [--check | --measure [name] | --measure --page <file> | --render [name]]` (19 December 2026) - the hand-drawn maps in
   `docs/maps/`. `--check` (the cheap check `maps`, Node, about 20 ms): each map's lint (the kit's shape and classes only,
   no style, script, image, transform, hand-written colour or font) and its facts: every probe in `docs/maps/facts.json`
   (a count of files, of JSON keys, a constant read by a pattern, the cheap rows of `tools/lib/manifest.mjs`, or a test's
   count said in its row of this file) against the value the map prints, and every number or file name on a map inside
   a fact's words or the allow-list. `--measure` (the browser row `maps-measure`, a few seconds): every text inside its
-  box, no overlaps, no arrow through a panel or a text. `--render` measures, then writes `docs/maps/<name>.png` with a
+  box, no overlaps, no arrow through a panel or a text; with `--page architecture.html` (the browser row `maps-page`) the
+  same on the maps where the public page holds them inline, light and dark, each element's computed look the same as on
+  the map's own page, and at 420 px wide no sideways scroll but inside each map's box. `--render` measures, then writes `docs/maps/<name>.png` with a
   stamp of the svg and `kit.css` it was drawn from, which `--check` reads back (an svg changed without a new picture is
   red). A count
   on a map that only a test's run gives (the studio map's records, kinds and prefab tests) is read from that test's row

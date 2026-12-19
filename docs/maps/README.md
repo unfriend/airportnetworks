@@ -6,6 +6,12 @@ the app's font, B612 from `fonts/`, so the picture is what a person and GitHub l
 map are listed in `facts.json` with the file or folder that gives today's value; `node tools/docs/maps.mjs --check`
 says when one has gone stale.
 
+The maps are also on the public architecture page, `architecture.html`, inline (sharp at any width, light or dark with
+the page): `node tools/docs/arch.mjs` reads each `<name>.svg`, `kit.css` (scoped there to `svg.map`), each map's caption
+and `seams.json` (the table of the seams under the first map: seam, what crosses it, what refuses a breach, and the
+checks' files; words only, no counts) when it writes the page. A map's caption is the last paragraph of its section
+below, the one place it is written: plain words, no numbers (nothing checks a number there; the page's tool refuses one).
+
 The folder is flat on purpose: a map's source and its picture sit side by side under one name, beside the one style and
 the one list of facts, so a redraw touches files that are next to each other.
 
@@ -28,7 +34,7 @@ the contract and routes tests run only in the full suites.
 What it is for: before working on the studio (`docs/agents/studio.md`): where a scene comes from, what it is made of,
 and which test holds each seam.
 
-How the studio works: scenes are converted on a laptop, kept by the relay and loaded from one description of 13 kinds
+How the studio works: scenes are converted on a laptop, kept by the relay and loaded from one description of every kind
 of item. Each item gets its own hooks from a registry and comes alive through one pose pipeline, with sequences playing
 in time. Items are shared as room keys and edited with the grip. Tests guard each of these seams.
 
@@ -41,7 +47,7 @@ shell that runs it, and the two rules where story and shell meet.
 
 How a story is put together: an author's folder stands on a shared framework. It is built and published as one
 package, and devices pick it up by its fingerprint. The shell then loads it and runs it in a headset or in a shared
-room. Below the flow is the seam where story and shell meet. Two checks guard it, and the shell still reads 12 older
+room. Below the flow is the seam where story and shell meet. Two checks guard it, and the shell still reads the older
 stories there by a fallback.
 
 ## Keeping them current
@@ -56,9 +62,13 @@ stories there by a fallback.
   cheap run): the rules under "Rules the measure enforces".
 - `node tools/docs/maps.mjs --render [name]` measures first, refuses to write the picture of a map that breaks a rule,
   then writes `<name>.png` (2560 px wide, the dark look).
+- `node tools/docs/maps.mjs --measure --page architecture.html` (a browser check too) measures the maps where the page
+  holds them, light and dark: the same rules, each element's computed look the same as on the map's own page (the
+  page's style reaches no map, the kit's reaches each), and at 420 px wide only each map's box scrolls sideways.
 
 A map is redrawn when `--check` says a fact is stale, or when a seam it shows changes: edit the svg (and the fact's
-words and value in `facts.json`), run `--check`, then `--render`, and commit the svg, the png and `facts.json` together.
+words and value in `facts.json`), run `--check`, then `--render`, then `node tools/docs/arch.mjs` (the page holds the maps), and commit the svg, the png,
+`facts.json` and `architecture.html` together.
 The tag at the top right says the release and day the map was drawn (`drawn at v395 · 19 Dec 2026`); it is not checked
 against `sw.js`, since a map is redrawn when a fact changes, not at every release.
 
