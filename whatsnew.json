@@ -1,16 +1,17 @@
 {
-  "version": "networks-v384",
-  "date": "2026-12-18",
+  "version": "networks-v386",
+  "date": "2026-12-19",
   "new": [
-    "On a headset whose Stories screen is hidden while it waits, a trigger on the menu or on a calibration spot now counts the first time. Before, that first press only brought the cards back.",
-    "Nothing else changes: a press at nothing on such a headset still brings the cards back, and stories, rooms and settings are as they were."
+    "A headset that had saved a place for an area of a room (a second pair of tape crosses) forgot every saved place each time the app loaded, so it asked for a calibration again in every room. It now keeps all its saved places.",
+    "A headset this has already happened to needs one more calibration in each room: its old anchors were cleared at the time."
   ],
   "test": [
-    "Found on two Quest 3s: in a shared room started from a waiting headset, lining up the room by hand did not take its second spot and the fallback had to line them up. The same fault is now shown by a check on pretend headsets, which fails on the release before and passes on this one.",
-    "The two-headset room plans on pretend headsets, now started from waiting headsets, pass with the calibration by hand taking both spots."
+    "A new round of the room test stores three places, one of them an area's, reloads the page and finds all three, then writes the list again and finds all three still stored. On the page before the repair the same round finds none.",
+    "The room test's rounds for saved places, areas, the setup guide, joining by itself and calibration pass, and the check that found the fault now passes with no exception listed.",
+    "Read on the two Quest 3s before this release: neither holds a place for an area today (one holds five places and lists all five, the other holds none), so neither shows the fault."
   ],
   "untested": [
-    "On the real headsets: the two-headset room plan runs on both Quest 3s again right after this release.",
-    "A real wearer pressing a menu button first thing in a waiting headset."
+    "On a real headset: a place saved for an area surviving a reload and a new session, with its anchors found again.",
+    "A headset that already lost its places: that it simply asks for one calibration again."
   ]
 }

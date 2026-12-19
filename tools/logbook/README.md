@@ -22,7 +22,7 @@ The owner asked for it on 7 December 2026:
   `--scenes r2`; `relay/r2.mjs`). Every file there is behind the relay's password, as every scene file is (`sceneFile`
   and `/api/scenes` in `relay/api/scenes.mjs`).
 - **The page**: `logbook.html`, `logbook.js` and `logbook.css` at the repository's root, served by the relay (`APP_FILES`
-  in `relay/server.mjs`); not in `sw.js` (not part of the app, nothing kept offline). Open
+  in `relay/api/files.mjs`); not in `sw.js` (not part of the app, nothing kept offline). Open
   `https://<the relay>/logbook.html`, or the page from any other host with `?relay=<the relay's address>`. The relay
   sends the page with a policy of its own (`LOGBOOK_HEAD`: connections only to the relay and its R2 bucket, never in a
   frame); the page's meta policy, for a copy on another host, allows connections to any https address.

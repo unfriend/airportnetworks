@@ -1,184 +1,8 @@
-// ------------------------------------------------------------- what a headset session asks for --
-// Every story asks with HOST.xr.features(mode). AR asks for everything a room needs (anchors, the room scan for the
-// robot gang, the shared space); VR only for what VR uses: a Quest 3 left VR for its home at once with the full list
-// (October 2026; AR fine there, VR fine on a Pico). A VR session that closes by itself within 10 s, or whose page goes
-// with it, makes the next one ask for less (kept as `xrSteps` in localStorage; back to the start in another browser
-// version); a session the page ends itself after its first 1.5 s is not counted (v176). Sound check shows what VR asks for. Sharp text's
-// 'layers' (v175) is the first thing dropped: two VR sessions in a row that were granted it and closed by themselves
-// make the next ones ask without it (noLayers, v202: one was enough until then, and it held for AR too, so a single
-// reload in VR's first 10 s took sharp text from every later session, VR and AR: the owner's note of 25 November
-// 2026), before the list gets shorter; VR's layers only (AR's own ladder below drops them with its first step); Sharp text
-// set again on the Settings tab tries them again.
-// AR has its own ladder (v249; a Pico 4's AR started, then closed): a headset's AR session (not a phone's or camera
-// mode's, which ask with extras) that closes by itself within 10 s, by the same rules, makes the next AR ask for less:
-// no depth, room scan, shared space or layers, then local-floor and hand-tracking, then local-floor, then nothing (X.ar).
-// Sharp text set again by hand also puts AR back at the start (layersAgain), so one early close on a Quest 3 (its Meta
-// button, a page gone without a pagehide) does not keep occlusion and the shared space from it for good.
-// v327 (the owner, 8 December 2026: "real world occlusion was not working for me, even after a restart": a Quest 3 left
-// through its Meta menu 4.7 s after entering AR, and every later AR asked for no depth): such a close is a strike
-// (arFail), and only the second in a row steps AR down, as two VR sessions with layers drop them; one that lasts its
-// 10 s clears the count. A session blurred or hidden (its visibilitychange) for at least 0.5 s before it ended is the
-// person's own leaving through the headset's menu (the owner's: blurred 2.1 s before its end): it changes nothing (arHid
-// keeps it for a page that goes with it). A step stored before v327 is forgotten once (av: 2). While AR asks for less,
-// occlusion.js's note says so and the menu's Real world hides row asks for everything again (arAgain), keeping its mode.
-// On any Quest (Quest Browser: 1, 2, Pro, 3, 3S) AR's ladder never steps (the owner, 8 December 2026: "if that was only
-// for pico lets just not do it for quest?"; on the owner's Quest 3 it fired only on the owner's own quick exits, and the
-// full list was granted with depth every frame): an early close counts nothing there, a stored step or strike is cleared
-// on load, AR always asks for everything with depth. A Quest 2 or 1 has no depth sensing ("if it works it works"): it is
-// simply not granted. VR's ladder is the same on every headset.
-HOST.xr = (function () {
-  const AR = [['local-floor', 'hand-tracking', 'anchors', 'plane-detection', 'mesh-detection', 'shared'], ['local-floor', 'hand-tracking', 'anchors'], ['local-floor', 'hand-tracking'], ['local-floor'], []];
-  const VR = [['local-floor', 'hand-tracking', 'anchors'], ['local-floor', 'hand-tracking'], ['local-floor'], []];
-  const KEY = 'xrSteps', ua = navigator.userAgent, SOON = 10000, BLUR = 500, quest = /OculusBrowser|Quest/.test(ua);
-  const fresh = () => ({ ua, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, ar: 0, arOpen: 0, arNote: '', arFail: 0, arHid: 0, av: 2 });
-  let X = fresh(), asked = '', plain = false, cur = null, last = null, reqErr = null, endMine = null;   // (endMine: a session the page ends itself whenever it ends, HOST.xr.endOwn)
-  const save = () => HOST.settings.put(KEY, JSON.stringify(X));   // (remembered, not a setting: HOST.settings's raw store)
-  try {
-    const v = JSON.parse(HOST.settings.raw(KEY) || 'null');
-    if (v && v.ua === ua) {
-      X = Object.assign(fresh(), v);
-      // (v202: a drop of the layers stored before is forgotten once: one close was enough then, and AR lost them too)
-      if (v.lv !== 2) { if (X.noLayers && !X.vr) X.note = ''; X.noLayers = 0; X.layFail = 0; X.lv = 2; save(); }
-      // (v327: an AR step stored before is forgotten once: one early close was enough then, leaving through the menu too)
-      if (v.av !== 2) { X.ar = 0; X.arNote = ''; X.arFail = 0; X.av = 2; save(); }
-      // (on a Quest AR's ladder never steps, the owner's word above: what an earlier release kept there is cleared)
-      if (quest && (X.ar || X.arFail || X.arOpen || X.arHid || X.arNote)) { X.ar = 0; X.arNote = ''; X.arFail = 0; X.arOpen = 0; X.arHid = 0; save(); }
-    }
-  } catch (e) { /* none */ }
-  const log = (ev, o) => { try { if (HOST.collab && HOST.collab.log) HOST.collab.log(ev, o); } catch (e) { /* no log */ } };
-  const down = why => {
-    if (X.lay && !X.noLayers) {   // (the layers first: once more, then not until asked for again)
-      X.layFail = (X.layFail || 0) + 1; X.lay = 0; X.open = 0;
-      if (X.layFail >= 2) { X.noLayers = 1; X.note = why + '; no layers in VR next time'; console.warn('VR asks for no layers next time:', why); }
-      else { X.note = why + '; layers asked for once more'; console.warn('VR asks for layers once more:', why); }
-      save(); return;
-    }
-    if (X.vr < VR.length - 1) X.vr++; X.note = why; X.open = 0; save(); console.warn('VR asks for less next time:', why, VR[X.vr]);
-  };
-  const arDown = why => { if (X.ar < AR.length - 1) X.ar++; X.arNote = why; X.arOpen = 0; X.arHid = 0; X.arFail = 0; save(); console.warn('AR asks for less next time:', why, AR[X.ar]); };
-  // (v327) an AR session that closed by itself early is a strike; the second in a row steps AR down (each step two)
-  const arStrike = why => {
-    X.arFail = (X.arFail || 0) + 1;
-    if (X.arFail >= 2) { arDown(why); return; }
-    X.arOpen = 0; X.arHid = 0; save(); console.warn('AR asks for the same once more:', why);
-  };
-  // what a session of this mode asks for: the ladder's (VR) or AR's list, and 'layers' while Sharp text wants them
-  const wanted = mode => { const vr = mode === 'immersive-vr', f = (vr ? VR[X.vr] : AR[X.ar]).slice(); if (!(vr ? X.noLayers : X.ar) && HOST.xr.sharpAsk && HOST.xr.sharpAsk()) f.push('layers'); return f; };
-  // a VR session still young when its page last went without a pagehide: the tab went down with it
-  if (X.open) down('the last VR session went down with its page');
-  // (v327: one hidden by the headset's menu for 0.5 s first, arHid, was the person's own leaving: nothing counted)
-  if (X.arOpen) { if (X.arHid) { X.arOpen = 0; X.arHid = 0; save(); } else arStrike('the last AR session went down with its page'); }
-  addEventListener('pagehide', () => { if (X.open || X.arOpen) { X.open = 0; X.arOpen = 0; X.arHid = 0; save(); } });
-  function watch(s) {
-    if (!s || s === cur) return;   // a story taking over a running session sets it again
-    cur = s;
-    try { layerWatch(s); } catch (e) { console.warn('The refresh rate and resolution were not asked for:', e); }   // (v136: the frame rate asked for, the resolution set before three.js makes the layer)
-    const mode = asked, ar = mode === 'immersive-ar' && plain && !quest; asked = ''; plain = false;   // (a Quest's AR: never counted)
-    if (mode !== 'immersive-vr' && !ar) return;
-    const t0 = performance.now();
-    if (ar) {   // (a headset's AR: its own ladder, AR's step only)
-      X.arOpen = 1; X.arHid = 0; save();
-      const okA = setTimeout(() => { if (X.arOpen) { X.arOpen = 0; X.arHid = 0; X.arFail = 0; save(); } }, SOON);   // (one that lasted: the strikes start again, v327)
-      let mineA = false, blurAt = 0, hidT = 0;
-      const endA = s.end;
-      if (typeof endA === 'function') s.end = function () { if (performance.now() - t0 > 1500 || endMine === s) mineA = true; return endA.apply(s, arguments); };
-      // (v327) blurred or hidden by the headset's own menu: since when, kept as arHid once it has lasted BLUR (a page that
-      // goes with the session is then no strike either); visible again, forgotten
-      const vis = () => {
-        if (s.visibilityState === 'visible') { blurAt = 0; clearTimeout(hidT); if (X.arHid) { X.arHid = 0; save(); } return; }
-        if (blurAt) return;
-        blurAt = performance.now();
-        hidT = setTimeout(() => { if (X.arOpen && blurAt) { X.arHid = 1; save(); } }, BLUR);
-      };
-      { const q = HOST.quiet; HOST.quiet = true; try { s.addEventListener('visibilitychange', vis); } catch (e) { /* a session without events */ } finally { HOST.quiet = q; } }
-      s.addEventListener('end', () => {
-        clearTimeout(okA); clearTimeout(hidT);
-        const t = performance.now() - t0, left = !!blurAt && performance.now() - blurAt >= BLUR;   // (left through the headset's menu: not counted)
-        if (X.arOpen && t < SOON && !mineA && !left) arStrike('AR closed by itself after ' + (t / 1000).toFixed(1) + ' s');
-        else if (X.arOpen || X.arHid) { X.arOpen = 0; X.arHid = 0; save(); }
-      });
-      return;
-    }
-    let lay = false;
-    try { lay = Array.from(s.enabledFeatures || []).includes('layers'); } catch (e) { /* none */ }
-    X.open = 1; X.lay = lay ? 1 : 0; save();   // (the layers this VR session was granted: the ladder drops them first)
-    const ok = setTimeout(() => { if (X.open) { X.open = 0; if (lay) X.layFail = 0; save(); } }, SOON);   // (a session with layers that lasted: the count starts again)
-    // (v176: a session the page ends itself after its first 1.5 s, an exit button or a story's own end, is not one that
-    // closed by itself: only the others step the ladder down, so leaving VR within 10 s on purpose drops nothing; a story
-    // that could not start the headset view ends it at once, and that still counts)
-    let mine = false;
-    const end0 = s.end;
-    if (typeof end0 === 'function') s.end = function () { if (performance.now() - t0 > 1500 || endMine === s) mine = true; return end0.apply(s, arguments); };
-    s.addEventListener('end', () => {
-      clearTimeout(ok);
-      const t = performance.now() - t0;
-      if (X.open && t < SOON && !mine) down('VR closed by itself after ' + (t / 1000).toFixed(1) + ' s');
-      else if (X.open) { X.open = 0; save(); }
-    });
-  }
-  // Four settings for every story in the headset (the menu's Labels, Cards, Moving and Subtitles rows). Labels, the small
-  // labels inside the scenes: 'face' (on top: sprites turned to you, drawn over everything; the default), 'fixed' (in 3D:
-  // upright signs in the scene, turned to you and hidden by what stands in front of them) or 'hidden'. Cards, the larger
-  // ones (the story's text panel and its play and pause bar, the station cards over the circles, people's name tags), in
-  // the same three ways: 'fixed' (in 3D, standing in the scene; the default), 'face' (on top) or 'hidden' (no story panel,
-  // no station card, no name tag; the menu's Story tab still plays). The two are independent (the owner, 30 October
-  // 2026: "an independent switch for the small labels ... and one for the larger ones like the play pause cards"); the Stories
-  // screen, the menu, its clock, the notices and the subtitles stay on top in every mode, so a setting can be changed back.
-  // Free moving on (the grip holds what it takes like a real object, turning it with the hand) or off (it moves things but
-  // they keep facing you); subtitles on (the narration's words in a strip low in your view, drawn by shared.js from the
-  // story's caption hook) or off, the default. One setting each for the whole system: in a shared room the room's, for
-  // everyone in it (shared.js, key look), else this device's own (xrLabels2, xrCards, xrFree; the labels under a new key,
-  // so every device starts once on the new defaults), which keeps a room's last value after leaving it. Subtitles (v215;
-  // the owner, 26 November 2026: "make subtitles per headset", "add a room default for subtitles too"): outside a room this
-  // device's own (xrSubs, #subs=on|off); in a room the room's default (look's subs) unless this headset chose its own
-  // there (shared.js, SUBO: never sent or stored, gone on rejoining and when the default changes). Stories
-  // read labels(), cards() and free() every frame and put sig() in their panels' signatures.
-  // #labels=face|fixed|hidden, #cards=face|fixed|hidden, #free=on|off and #subs=on|off in a link set them.
-  // Two sound switches go the same way, for pages and headsets alike (the owner, 30 October 2026: "a switch for sound
-  // effects and one for narration, both global in the clock menu and the shared menu on the desktop"): sfx() (the sound
-  // effects, sfx.js; this device's own is sfxOn) and voice() (the narration: off, it is silent on both engines and the
-  // story runs on its own clock, as when muted; the effects and subtitles go on; this device's own is narrationOn), both
-  // on unless turned off (a room that never wrote one leaves it to each device); #sfx=on|off and #voice=on|off in a link.
-  // The Sound button (the bar's) stays this device's quick mute of everything, and the effects' volume this device's own.
-  // The narration in a headset session (v124; the owner, 8 November 2026: "in ar and vr default to sounds but no
-  // narration", "narration in headsets should stay on when its turned on once but should also have a global setting where
-  // i can turn it off or on for every headset in the room at once (each headset could still turn it on or off
-  // individually and this would then reset once the headset goes into the lobby"): its own value (xvoice, kept as
-  // xrNarration), off until it is turned on there (the menu's Narration row, the story panel's button), and remembered;
-  // in a room the room's (look's voice, once written) unless this headset changed its own there: an override for that
-  // room ({ code, vg, on }, xrNarrRoom), never written to the room, dropped when the room's vg moves on (a press of
-  // Narration for everyone: the menu's On for all / Off for all, the page's Shared dialog), when this headset goes to Back
-  // to the lobby (voiceDrop, from shared.js) and when it leaves the room. Pages keep narrationOn and, in a room, the room's
-  // (OWN0: the defaults, also what the room's settings reset puts back: defaults() below, v328)
-  // (the defs: this device's own values; in a room the room's look shows over labels, cards, free moving and the sound
-  // effects, and its default over the subtitles and the narration; the sound switches on by default, only a device that
-  // turned them off keeps them off; a headset's narration off by default, only a headset that turned it on keeps it on)
-  const S = HOST.settings, LABELS = ['face', 'fixed', 'hidden'];
-  const ownSet = (k, ok) => v => { if (!ok(v)) return; own[k] = v; keepOwn(); }, isL = v => LABELS.includes(v), isB = v => typeof v === 'boolean';
-  S.def({ key: 'labels', store: 'xrLabels2', def: 'face', kind: 'pick', values: ['face', 'fixed', 'hidden'], scope: 'room', link: 'labels', get: () => own.labels, set: ownSet('labels', isL) });
-  S.def({ key: 'cards', store: 'xrCards', def: 'fixed', kind: 'pick', values: ['face', 'fixed', 'hidden'], scope: 'room', link: 'cards', get: () => own.cards, set: ownSet('cards', isL) });
-  S.def({ key: 'free', store: 'xrFree', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'room', link: 'free', get: () => own.free, set: ownSet('free', isB) });
-  S.def({ key: 'subs', store: 'xrSubs', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'subs', get: () => own.subs, set: ownSet('subs', isB) });
-  S.def({ key: 'sfx', store: 'sfxOn', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'room', link: 'sfx', get: () => own.sfx, set: ownSet('sfx', isB) });
-  S.def({ key: 'voice', store: 'narrationOn', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.voice, set: ownSet('voice', isB) });
-  S.def({ key: 'xvoice', store: 'xrNarration', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.xvoice, set: ownSet('xvoice', isB) });
-  // (this headset's narration chosen in a room, { code, vg, on }: kept until the room's vg moves on or it leaves)
-  S.def({ key: 'narrRoom', store: 'xrNarrRoom', def: null, kind: 'json', scope: 'ownOverRoom',
-    parse: w => { const o = JSON.parse(w); return o && typeof o.code === 'string' && typeof o.on === 'boolean' && Number.isFinite(o.vg) ? { code: o.code, vg: o.vg, on: o.on } : null; },
-    get: () => (ovr ? Object.assign({}, ovr) : null), set: v => { ovr = v && typeof v.code === 'string' && typeof v.on === 'boolean' && Number.isFinite(v.vg) ? { code: v.code, vg: v.vg, on: v.on } : null; keepOvr(); } });
-  const OWN0 = {}, own = {};
-  for (const k of ['labels', 'cards', 'free', 'subs', 'sfx', 'voice', 'xvoice']) { OWN0[k] = S.byDefault(k); own[k] = S.load(k); }
-  let ovr = S.load('narrRoom');
-  // The frame-rate read-out (the menu's Frame rate row; the owner, 5 November 2026): this headset's own, never a room's,
-  // off by default, kept as xrFps; #fps=on|off in a link. While on, in a headset session, the shell draws a small read-out
-  // low in the view (shared.js, drawFps) with the frame rate and HOST.perf's counts of the story's frame
-  S.def({ key: 'fps', store: 'xrFps', def: false, kind: 'bool', on: 'on', off: 'off', link: 'fps', get: () => fps, set: v => HOST.xr.setFps(v) });
-  let fps = S.load('fps');
-  // My body (v164; the owner, 18 November 2026: your own legs when you look down, "off by default"): your own body drawn
-  // from your head and controllers in VR (shared.js's people's bodies, bodies.js), never sent. This headset's own, never a
-  // room's and not in sig(): xrBody, off by default, #body=on|off in a link
-  S.def({ key: 'body', store: 'xrBody', def: false, kind: 'bool', on: 'on', off: 'off', link: 'body', get: () => body, set: v => HOST.xr.setBody(v) });
-  let body = S.load('body');
+// ------------------------------------------------------------- the refresh rate and the picture's quality --
+// (added to HOST.xr, made in 05-headset-session.js: the refresh rate, fixed foveation and resolution, automatic quality
+// and frameTimes; HOST.xr.watch wrapped, so a new session's rate, scale and quality are set before its ladder counts it)
+Object.assign(HOST.xr, (function () {
+  const S = HOST.settings;
   // The refresh rate (v136; the owner, 11 November 2026: "make sure that we get a good framerate everywhere, even in the
   // lobby with only the stations visible i could not reach 90fps"): Quest Browser runs a WebXR session at 72 Hz unless the
   // page asks for more (Meta's docs; Browser 16.4 and later have session.supportedFrameRates and updateTargetFrameRate),
@@ -548,153 +372,16 @@ HOST.xr = (function () {
       // story's last moment and how long ago (ms), and how long frames are not judged yet (ms)
       soft: AQ.soft, hitches: AQ.hitches, recent: bits(AQ.hm), moment: AQ.moWhy, ago: AQ.mo > -1e8 ? Math.round(AQ.t - AQ.mo) : null, quiet: AQ.skipUntil > AQ.t ? Math.round(AQ.skipUntil - AQ.t) : 0 };
   }
-  const keepOwn = () => { for (const k of Object.keys(OWN0)) S.save(k, own[k]); };
-  const keepOvr = () => S.save('narrRoom', ovr);
-  // in a shared room the room's ({ labels, cards, free, subs, sfx, voice }), else null
-  const room = () => (HOST.collab && HOST.collab.lookKept ? HOST.collab.lookKept() : HOST.collab && HOST.collab.look ? HOST.collab.look() : null);   // (as last known while the room is away a moment)
-  // subtitles now: outside a room this device's own; in a room this headset's own choice there, else the room's default
-  function subsNow() {
-    const L = room();
-    if (!L) return !!own.subs;
-    const o = HOST.collab.subsOwn ? HOST.collab.subsOwn() : null;
-    return o === null || o === undefined ? !!L.subs : !!o;
-  }
-  const look = () => room() || own;
-  function setLook(o) {
-    if (HOST.collab && HOST.collab.setLook && HOST.collab.setLook(o)) return;   // in a room: written for everyone there
-    Object.assign(own, o); keepOwn();
-  }
-  // the narration: this headset's override in the room L (or null: none, or one for another room, or one the room's vg has
-  // moved past, which is dropped: a press for everyone since), and what decides it now ('room', 'own' or 'mine': the
-  // override; on a page 'room' or 'own')
-  function override(L) {
-    if (!ovr || !L || !L.code) return null;
-    if (ovr.code !== L.code || ovr.vg !== (L.vg || 0)) { ovr = null; keepOvr(); return null; }
-    return ovr;
-  }
-  function voiceWhy() {
-    const L = room();
-    if (!HOST.inXR()) return L && L.vset ? 'room' : 'own';
-    if (L && override(L)) return 'mine';
-    return L && L.vset ? 'room' : 'own';
-  }
-  function voice() {
-    const why = voiceWhy(), L = room();
-    if (!HOST.inXR()) return look().voice !== false;
-    return why === 'mine' ? ovr.on : why === 'room' ? L.voice !== false : own.xvoice;
-  }
-  // this device's own narration (the menu's Narration row, the story panel's button, Sound check): in a headset session
-  // its own (outside a room) or its override for this room; on a page in a room the room's, for everyone (a page follows
-  // the room's narration, so its press is the room's), else narrationOn
-  function setVoice(on) {
-    on = !!on;
-    const L = room();
-    if (HOST.inXR()) {
-      if (L && L.code) { ovr = { code: L.code, vg: L.vg || 0, on }; keepOvr(); } else { own.xvoice = on; keepOwn(); }
-      return;
-    }
-    if (L && HOST.collab.setVoiceAll && HOST.collab.setVoiceAll(on)) return;
-    own.voice = on; keepOwn();
-  }
-  // The session itself (every story's xrStart): VR with its features as ever; AR also asks for depth sensing (real-world
-  // occlusion, occlusion.js: GPU first, the formats a Quest 3 gave first, the depth seen from the eye itself), with the
-  // room test's ladder: a TypeError naming a value (a browser that does not know 'unsigned-short') asks again without it,
-  // any other refusal asks again without depth at all. extra ({ features, init }): what camera mode (shared.js) asks for too,
-  // on every rung (hit-test and dom-overlay, with the overlay's root). With extra.drop (a phone's menu button, shared.js),
-  // what extra asks for is optional: a refusal that is not about a value, nor the person's or the browser's own
-  // (NotAllowedError, SecurityError: thrown at once), asks again without it, depth kept, straight after the failed request,
-  // as every rung here (a tap's activation lasts only a few seconds); extra.onDrop(e) hears it
-  const DEPTH = { usage: ['gpu-optimized', 'cpu-optimized'], formats: ['unsigned-short', 'luminance-alpha', 'float32'] };
-  // (v174: with Sharp text on, the session also asks for WebXR layers, and gets its quad layers ready before a story
-  // gives the session to three.js: HOST.xr.sharpPrep, below)
-  async function request(mode, extra) {
-    if (HOST.mods) HOST.mods.xr();   // (real-world occlusion and the extras on their way while the session is asked for, if not here yet)
-    last = null;
-    let s;
-    // (v232: a refusal kept, so the headset bench's Enter AR can say why: bench.js, HOST.xr.reqErr)
-    try { s = await ask(mode, extra); } catch (e) { asked = ''; plain = false; reqErr = { at: Date.now(), mode, msg: String(e && e.message || e).slice(0, 200) }; throw e; }   // (a refusal leaves no mode for the next session to be counted as)
-    // (v202: what the session was asked for and what it got, in every note's log: why a session has no layers)
-    try { log('xr session', { mode, asked: last || [], got: Array.from(s.enabledFeatures || []), dropped: mode === 'immersive-vr' ? (X.noLayers ? X.note : '') : X.ar ? X.arNote : '' }); } catch (e) { /* only told */ }
-    if (HOST.xr.sharpPrep) try { await HOST.xr.sharpPrep(s); } catch (e) { console.warn('Sharp text was not prepared:', e); }
-    try { if (HOST.live && HOST.live.unkeep) HOST.live.unkeep('link'); } catch (e) { /* only a kept place */ }   // (back in a headset: a link's kept place is done with, v297)
-    // (v273) the address and the title that waited for the session's end (HOST.setUrl), once the story or the shell has
-    // put the page back; nothing when something wrote them since (the page's Stories screen opening: HOST.urlLater null)
-    { const q = HOST.quiet; HOST.quiet = true; try { s.addEventListener('end', () => setTimeout(() => { if (!HOST.session && HOST.urlLater !== null) HOST.setUrl(HOST.urlLater); }, 0)); } finally { HOST.quiet = q; } }
-    return s;
-  }
-  async function ask(mode, extra) {
-    const base = wanted(mode);
-    let feats = base.concat((extra && extra.features) || []), more = (extra && extra.init) || {};
-    asked = mode; plain = !extra;   // (a headset's own request: only these step AR's ladder)
-    if (mode !== 'immersive-ar') return send(mode, { optionalFeatures: feats });
-    const drop = !!(extra && extra.drop), own = e => !!e && /^(NotAllowedError|SecurityError)$/.test(e.name);
-    let usage = X.ar ? [] : DEPTH.usage.slice(), formats = DEPTH.formats.slice();   // (no depth once AR's ladder has stepped down)
-    for (let k = 0; k < 8 && usage.length && formats.length; k++) {
-      const init = Object.assign({ optionalFeatures: feats.concat('depth-sensing'), depthSensing: { usagePreference: usage, dataFormatPreference: formats, matchDepthView: true } }, more);
-      try { return await send(mode, init); } catch (e) {
-        const named = v => e && e.name === 'TypeError' && String(e.message || '').includes("'" + v + "'");
-        const u = usage.filter(v => !named(v)), f = formats.filter(v => !named(v));
-        if (u.length === usage.length && f.length === formats.length) {   // (not about a value)
-          if (drop && own(e)) throw e;
-          if (drop && more !== null) {   // (the optional extras first, at once; then without depth)
-            feats = base; more = null;
-            try { if (extra.onDrop) extra.onDrop(e); } catch (e2) { /* only told */ }
-            continue;
-          }
-          break;
-        }
-        console.warn('AR asks again without ' + usage.concat(formats).filter(v => named(v)).join(', ') + ':', e.message);
-        usage = u; formats = f;
-      }
-    }
-    asked = mode; plain = !extra;
-    return send(mode, Object.assign({ optionalFeatures: feats }, more || {}));
-  }
-  const send = (mode, init) => { last = (init.optionalFeatures || []).slice(); return navigator.xr.requestSession(mode, init); };
+  // HOST.xr.watch (HOST.session's setter) wrapped: a new session first has its refresh rate asked for, its resolution set
+  // before three.js makes the layer and automatic quality started (layerWatch), once a session, then the ladder counts it
+  // (05); 06, 11 and 13 wrap this in turn
+  const watch0 = HOST.xr.watch;
+  let seen = null;
   return {
-    features(mode) { asked = mode; return wanted(mode); },
-    request, watch,
-    reqErr: () => reqErr,
-    // (v297) the page ends this session itself, at any age: never counted as one that closed by itself (HOST.link)
-    endOwn(s) { if (!s) return; endMine = s; return s.end(); },
-    line: () => 'VR asks for: ' + (wanted('immersive-vr').join(', ') || 'nothing extra') + (X.vr || X.noLayers ? ' (less than at first: ' + X.note + ')' : '') +
-      (X.ar ? '. AR asks for: ' + (wanted('immersive-ar').join(', ') || 'nothing extra') + ' (less than at first: ' + X.arNote + ')' : ''),
-    // Sharp text's layers dropped after a VR session that closed by itself (the why), and tried again (setSharp)
-    layersDropped: () => (X.noLayers ? X.note : ''),
-    layersAgain() { if (X.noLayers || X.layFail || X.ar || X.arFail) { X.noLayers = 0; X.layFail = 0; X.ar = 0; X.arNote = ''; X.arFail = 0; save(); } },   // (AR's ladder back at the start too)
-    // (v327) why AR asks for less than at first ('' at the start: occlusion.js's note and Debug line say it), and AR's
-    // ladder back at the start alone (the menu's Real world hides row)
-    arLess: () => (X.ar ? X.arNote || 'a session closed early' : ''),
-    arAgain() { if (X.ar || X.arFail || X.arNote) { X.ar = 0; X.arNote = ''; X.arFail = 0; save(); } },
-    labels: () => look().labels,
-    setLabels(m) { if (LABELS.includes(m)) setLook({ labels: m }); },
-    cards: () => look().cards,
-    setCards(m) { if (LABELS.includes(m)) setLook({ cards: m }); },
-    free: () => look().free,
-    setFree(on) { setLook({ free: !!on }); },
-    // subtitles (v215): now; set for this device (in a room: this headset's own choice there, never sent or stored); the
-    // room's default (outside a room: this device's own); and this device's own outside rooms (#subs=on|off)
-    subs: subsNow,
-    setSubs(on) { if (room() && HOST.collab.setSubsOwn) { HOST.collab.setSubsOwn(!!on); return; } own.subs = !!on; keepOwn(); },
-    subsDefault: () => { const L = room(); return L ? !!L.subs : !!own.subs; },
-    setSubsDefault(on) { if (room() && HOST.collab.setSubsDefault) { HOST.collab.setSubsDefault(!!on); return; } own.subs = !!on; keepOwn(); },
-    setSubsDevice(on) { own.subs = !!on; keepOwn(); },
-    // the sound switches (absent, as from an older shared.js: on)
-    sfx: () => look().sfx !== false,
-    setSfx(on) { setLook({ sfx: !!on }); },
-    // the narration that applies to this device now (a headset session's, else the page's), this device's own setting,
-    // the room's for every headset and page in it (a press for everyone: vg moves on, so every headset's own goes), both
-    // own values at once (#voice=on|off in a link), why it is what it is ('room', 'own', 'mine'), and this headset's
-    // override dropped (shared.js: 'lobby', 'leave')
-    voice, setVoice, voiceWhy,
-    setVoiceAll(on) { if (HOST.collab && HOST.collab.setVoiceAll && HOST.collab.setVoiceAll(!!on)) return; setVoice(on); },
-    setVoiceOwn(on) { own.voice = own.xvoice = !!on; keepOwn(); },
-    voiceDrop(why) { if (ovr) { ovr = null; keepOvr(); if (HOST.collab && HOST.collab.log) HOST.collab.log('narration own dropped', { why }); } },
-    sig: () => { const L = look(); return L.labels + '/' + L.cards + (L.free ? '+' : '-') + (subsNow() ? 's' : ''); },
-    fps: () => fps,
-    setFps(on) { fps = !!on; S.save('fps', fps); },
-    body: () => body,
-    setBody(on) { body = !!on; S.save('body', body); },
+    watch(s) {
+      if (s && s !== seen) { seen = s; try { layerWatch(s); } catch (e) { console.warn('The refresh rate and resolution were not asked for:', e); } }   // (v136: the frame rate asked for, the resolution set before three.js makes the layer)
+      return watch0.apply(this, arguments);
+    },
     // the refresh rate this headset asks for (v136): the rate wanted, set (kept, and asked for again in a running
     // session), and what the session said ({ want, list, asked, got, err, api }: got its frameRate now; api null before a
     // session has been seen, false for a browser without the frame-rate API)
@@ -704,7 +391,7 @@ HOST.xr = (function () {
       if (!(n >= 30 && n <= 240)) return;
       HZ.want = n;
       S.save('hz', n);
-      if (HOST.session && HOST.session === cur) hzAsk(HOST.session, 'setting');
+      if (HOST.session && HOST.session === HZ.s) hzAsk(HOST.session, 'setting');   // (HZ.s: the session the rate was last asked for, as each new one is watched)
     },
     hzState: () => ({ want: HZ.want, list: HZ.list ? HZ.list.slice() : null, asked: HZ.asked, got: HOST.session && HOST.session === HZ.s ? hzNow(HZ.s) || HZ.got : HZ.got, err: HZ.err, api: HZ.api }),
     // fixed foveation and resolution (v136, developer experiments; this headset's own): fov() 'story' or 0, 0.5, 1;
@@ -759,19 +446,5 @@ HOST.xr = (function () {
     // (v328, the room's settings reset: shared.js) automatic quality's learned 0.9 for the next session forgotten
     scaleNextForget() { SC.next = 1; HOST.settings.put('xrAqScale', null); scaleSet(); },
     layerStep,
-    // this device's own value (shared.js: a sound switch a room never wrote stays each device's)
-    mine: k => own[k],
-    // the room's value, kept as this device's own (shared.js, when the room's changes): it stays after leaving (a sound
-    // switch the room never wrote comes back as this device's own, so nothing changes)
-    keep(o) {
-      if (!o || !LABELS.includes(o.labels) || !LABELS.includes(o.cards)) return;
-      const n = { labels: o.labels, cards: o.cards, free: !!o.free, subs: own.subs, sfx: o.sfx !== false, voice: o.voice !== false };
-      if (Object.keys(n).every(k => n[k] === own[k])) return;
-      Object.assign(own, n); keepOwn();
-    },
-    // (v328) this device's own labels, cards, free moving, subtitles, sound effects and narration back to the app's
-    // defaults, and its narration chosen for a room forgotten (shared.js, everyone's settings back to the defaults:
-    // SETTINGS_DEFAULTS, which resets the rest through their own setters). A room's own values (look) stay the room's
-    ownDefaults() { Object.assign(own, OWN0); keepOwn(); ovr = null; keepOvr(); },
   };
-})();
+})());

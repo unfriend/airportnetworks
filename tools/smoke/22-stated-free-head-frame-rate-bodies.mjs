@@ -328,7 +328,16 @@ block('frame rate', { timeout: 1200 }, async () => {
     const bad = [];
     await open('airports');
     if (await fp.evaluate(() => HOST.xr.hz()) !== 90 || await fp.evaluate(() => localStorage.getItem('xrHz')) !== null) bad.push('the default is not 90 Hz');
+    // (the session code by concern, plan row MR, row 16: 05b's wrapper of HOST.xr.watch asks the rate of a new session,
+    // layerWatch, before the ladder in 05 writes its open mark, and once a session: in order, the rate's ask and xrSteps)
+    await fp.evaluate(() => {
+      const seq = window.__seqHz = [], put = HOST.settings.put, rq = navigator.xr.requestSession;
+      HOST.settings.put = function (k, v) { if (k === 'xrSteps') { try { if (JSON.parse(v).open) seq.push('open'); } catch (e) { /* none */ } } return put.apply(this, arguments); };
+      navigator.xr.requestSession = async function () { const s = await rq.apply(this, arguments); const u = s.updateTargetFrameRate; if (u) s.updateTargetFrameRate = r => { seq.push('ask'); return u(r); }; return s; };
+    });
     await start();
+    const sq = await fp.evaluate(async () => { HOST.xr.watch(HOST.session); await window.__fp.runUntil(null, 60); return window.__seqHz.join(); });
+    if (sq !== 'ask,open') bad.push('a new session (then watched again): the rate asked and the open mark went ' + sq + ', not ask,open once');
     const s0 = await st(), a0 = await fp.evaluate(() => window.__fp.asks.slice()), l0 = await logs('frame rate');
     if (a0.join() !== '90' || s0.asked !== 90 || s0.got !== 90 || s0.list.join() !== '72,80,90,120' || !s0.api) bad.push('the session asked ' + JSON.stringify(a0) + ', state ' + JSON.stringify(s0));
     if (!l0.some(e => e.want === 90 && e.asked === 90 && e.got === 90 && (e.list || []).join() === '72,80,90,120')) bad.push('not logged: ' + JSON.stringify(l0));
@@ -350,6 +359,9 @@ block('frame rate', { timeout: 1200 }, async () => {
     if (/\b(60|72|90)\b/.test(await fp.evaluate(() => HOST.xr.sig()))) bad.push('in HOST.xr.sig(): ' + await fp.evaluate(() => HOST.xr.sig()));
     await fp.evaluate(() => HOST.xr.setHz(120));
     await end();
+    // (setHz asks the session it was last asked of, HZ.s since row 16: with none running, nothing)
+    const a4 = await fp.evaluate(async () => { const n = window.__fp.asks.length; HOST.xr.setHz(110); HOST.xr.setHz(120); await new Promise(r => setTimeout(r, 60)); return window.__fp.asks.slice(n); });
+    if (a4.length) bad.push('setHz with no session asked ' + a4);
     if (bad.length) errors.push(...bad.map(b => 'frame rate: ' + b));
   });
   await step('frame rate: kept across a reload; #hz=72 in a link; a session without the frame-rate API asks nothing and the row is greyed', async () => {

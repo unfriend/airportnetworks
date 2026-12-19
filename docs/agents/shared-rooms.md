@@ -68,7 +68,7 @@
 - 2571: At a station: the scene, the panel and the first question (6.0 KB)
   - 2616: No Stories screen in a shared room (1.2 KB)
   - 2632: The question the menu asks in VR (0.3 KB)
-- 2638: The room's floor, the shared space and calibration (34.7 KB)
+- 2638: The room's floor, the shared space and calibration (35.0 KB)
   - 2665: Floor spots (4.1 KB)
   - 2709: The shared space (3.3 KB)
   - 2744: Standby with the shared space in use (2.0 KB)
@@ -76,34 +76,34 @@
   - 2792: The browser's store of saved anchors can be full (0.9 KB)
   - 2807: Calibrating (1.5 KB)
   - 2825: Areas: more tape crosses in one room (7.2 KB)
-  - 2893: Places: a calibration kept per room (10.6 KB)
-- 2997: The explore view and others' moves (4.1 KB)
-  - 3008: Others' moves, smooth (3.1 KB)
-- 3041: The relay (29.8 KB)
-  - 3083: Updating a room (13.1 KB)
-  - 3206: The relay's password (2.8 KB)
-  - 3236: The studio's scenes on the relay (4.7 KB)
-  - 3283: The studio's scenes in R2 (5.2 KB)
-- 3334: How a story hooks into the room (22.2 KB)
-  - 3356: A story's state version (2.3 KB)
-  - 3381: Which `HOST.collab` members a story may use (4.8 KB)
-  - 3401: The hooks every story keeps (6.5 KB)
-  - 3471: The pointer, grab, begin and update lines (2.3 KB)
-  - 3503: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3552: What stories share (17.3 KB)
-  - 3557: What each story shares (12.6 KB)
-  - 3587: The cell story's shared networks (1.7 KB)
-  - 3605: Rules that matter most (1.6 KB)
-  - 3633: Testing and what is not confirmed on headsets (1.3 KB)
-- 3648: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3685: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3701: The wire and who hears whom (3.3 KB)
-  - 3735: Sending, hearing and voices (4.0 KB)
-  - 3776: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3832: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3840: The bridge and the relay (v126) (3.6 KB)
-  - 3875: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3949: From CLAUDE.md (2.0 KB)
+  - 2893: Places: a calibration kept per room (11.0 KB)
+- 3000: The explore view and others' moves (4.1 KB)
+  - 3011: Others' moves, smooth (3.1 KB)
+- 3044: The relay (30.1 KB)
+  - 3089: Updating a room (13.1 KB)
+  - 3212: The relay's password (2.8 KB)
+  - 3242: The studio's scenes on the relay (4.7 KB)
+  - 3289: The studio's scenes in R2 (5.2 KB)
+- 3340: How a story hooks into the room (22.2 KB)
+  - 3362: A story's state version (2.3 KB)
+  - 3387: Which `HOST.collab` members a story may use (4.8 KB)
+  - 3407: The hooks every story keeps (6.5 KB)
+  - 3477: The pointer, grab, begin and update lines (2.3 KB)
+  - 3509: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3558: What stories share (17.3 KB)
+  - 3563: What each story shares (12.6 KB)
+  - 3593: The cell story's shared networks (1.7 KB)
+  - 3611: Rules that matter most (1.6 KB)
+  - 3639: Testing and what is not confirmed on headsets (1.3 KB)
+- 3654: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3691: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3707: The wire and who hears whom (3.3 KB)
+  - 3741: Sending, hearing and voices (4.0 KB)
+  - 3782: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3838: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3846: The bridge and the relay (v126) (3.6 KB)
+  - 3881: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3955: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -2900,6 +2900,9 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
     live poses the first time both are tracked and fit, `ybLearn`, also for an older place, which had none, and for a
     place not in use by the survey finding both its anchors, their distance its marks' within 5 cm, `surveyMeasure`,
     log `place yb` with `by: 'survey'`; an older place made with one anchor has 0).
+    - The places are read as the page loads (`placesLoad`, while `shared.js`'s closure runs), so every const `placeOk`
+      reads, `AREA_ID` among them, is declared above that call: until 19 December 2026 `AREA_ID` was not, a stored
+      area's place threw, and every place was dropped (the collab round `--placesload` holds it).
     - A v3 place reads as spots A and B's. `placeOf(code, pair)`; `placeTake` takes this room's most recently used
       place (any area's). A place whose area has its tombstone, or whose `base` no longer matches `rm`, is stale:
       dropped at the next session in that room (`placesStale`, once the room's keys are in; the Debug tab says
@@ -3048,8 +3051,11 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
   relay elsewhere with `&relay=`.
   - Its endpoints are cut into families, a file each in `relay/api/` (rooms, the headsets' logs, notes and run logs, shared
     networks, the bench, the scenes with video, the app's files; `--watch` in `relay/watch.mjs`; `relay/README.md`, "The
-    relay's files"): a new endpoint goes into its family's file, which keeps its own 404, 405 and 413 answers;
-    `server.mjs` keeps the rooms, the sockets and the wiring.
+    relay's files"): a new endpoint is a row in its family's table of routes, and the router (`relay/http.mjs`
+    `makeRouter`) answers the password, 404, 405 and the body's limit, in each family's own words (`node relay/test.mjs
+    --routes` holds them);
+    `server.mjs` keeps the rooms and the wiring; the WebSocket frames and upgrade are `relay/ws.mjs`, `--keep`
+    `relay/keep.mjs`, the introduction server for peer to peer `relay/peer.mjs`.
   - The test place (`relay/README.md`, "The test place on Coolify"; the main site needs no hosted relay of its own and
     is a good place to test peer to peer): the main site is GitHub Pages from `main` at
     `https://stories.lbi-netmed.com/` (its `CNAME`); the owner's Coolify runs branch `dev` at

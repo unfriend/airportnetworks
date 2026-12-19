@@ -18,46 +18,46 @@
 - 1161: Settings (`HOST.settings`) (5.6 KB)
 - 1215: Labels, cards, free moving and subtitles (3.9 KB)
 - 1252: The frame rate and the refresh rate (4.6 KB)
-- 1294: Automatic quality (11.0 KB)
-- 1395: Sharp text: the modes (4.0 KB)
-- 1435: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
-- 1494: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1520: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1575: Moving with the sticks (5.3 KB)
-- 1625: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1672: The sticks while carrying (v270) (6.8 KB)
-- 1734: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1821: Focus mode (3.4 KB)
-- 1853: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1912: Panels per story (4.2 KB)
-- 1958: Developer mode (`HOST.dev`) (9.3 KB)
-- 2042: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2123: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2238: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2287: The two sound switches and the narration switch (4.4 KB)
-- 2340: What plays when, and the background (2.3 KB)
-- 2373: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2406: Sounds inside the stories (phase 2) (4.5 KB)
-- 2447: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2506: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2570: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2629: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2694: Run logs (*Record a run*) (16.1 KB)
-  - 2843: Reading notes in a headset (v148) (2.4 KB)
-- 2869: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3005: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3308: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3383: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3474: How modular things are (read from the code on 17 December 2026, not remeasured) (2.6 KB)
-- 3490: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3579: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3645: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3763: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3808: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3818: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3839: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3954: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4047: From CLAUDE.md (6.1 KB)
+- 1294: Automatic quality (11.1 KB)
+- 1396: Sharp text: the modes (4.0 KB)
+- 1436: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
+- 1495: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1521: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1576: Moving with the sticks (5.4 KB)
+- 1626: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1673: The sticks while carrying (v270) (6.8 KB)
+- 1735: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1822: Focus mode (3.4 KB)
+- 1854: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1913: Panels per story (4.2 KB)
+- 1959: Developer mode (`HOST.dev`) (9.3 KB)
+- 2043: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2124: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2239: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2288: The two sound switches and the narration switch (4.4 KB)
+- 2341: What plays when, and the background (2.3 KB)
+- 2374: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2407: Sounds inside the stories (phase 2) (4.5 KB)
+- 2448: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2507: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2571: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2630: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2695: Run logs (*Record a run*) (16.1 KB)
+  - 2844: Reading notes in a headset (v148) (2.4 KB)
+- 2870: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3006: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3309: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3384: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3475: How modular things are (read from the code on 17 December 2026, not remeasured) (3.2 KB)
+- 3496: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3585: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3651: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3769: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3814: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3824: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3845: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3960: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4053: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1293,7 +1293,8 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
 
 ## Automatic quality
 
-- Automatic quality (`index.html`, `HOST.xr`; the owner's decisions: 90 Hz is the target, automatic quality is **on by
+- Automatic quality (`index.html`, `HOST.xr`, added by the part `tools/shell/index/05b-frame-rate-and-quality.js` with the refresh
+  rate, fixed foveation and resolution, wrapping `HOST.xr.watch` so a new session's rate is asked first; the owner's decisions: 90 Hz is the target, automatic quality is **on by
   default**, every headset drops to 72 Hz first (v151; until then a Quest 3S only), the look changes it makes are approved). Each headset's own, never the
   room's, never in `collab.state()` or `HOST.xr.sig()`: `HOST.xr.auto()`, `setAuto(on)` (`xrAuto` in `localStorage`,
   `#aq=on|off`; the Debug tab's *Automatic quality: on/off* row with a line from `HOST.xr.aq()`, *Level 2 of 5:
@@ -1574,7 +1575,7 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
 
 ## Moving with the sticks
 
-- Moving with the sticks (`index.html`, after `HOST.xr`): an eighth setting, each headset's own, never the room's and
+- Moving with the sticks (`index.html`, after `HOST.xr`: the part `tools/shell/index/06-sticks.js`): an eighth setting, each headset's own, never the room's and
   never in `collab.state()` (`HOST.xr.walk()`, `setWalk(on)`, `xrWalk` in `localStorage`, off by default, `#walk=on|off`
   in a link; not in `HOST.xr.sig()`). Turned on and off by the left stick clicked twice within 0.4 s (`sticks` in
   `shared.js`, a notice *Moving with the sticks: on* / *off*; the right stick clicked twice is kept for the extras,
@@ -3486,6 +3487,11 @@ A snapshot the owner asked for before the extras (plan row XM; no trials, `wf_05
   shell or the tools may use; `node tools/spec/contract.mjs --only groups` and `tools/packages/check.mjs` refuse a use
   that leaves its group (`docs/spec/README.md`, "HOST's groups"; the story group's table: `tools/packages/SPEC.md`).
 - A fuller review the same day (plan row MR in `docs/plan.md`, the print-out `docs/history/review-2026-12-17/`) ranks what is left, 21 rows, and says what it found right as it is. Rows 4, 5 and 6 of that review were built the same day (v374): the smoke test is plain files, `index.html`'s parts are 26 named by module, and the studio answers `busy()` itself. The same day rows 2, 3 and 1 followed with no release (the tests' kit in `tools/lib/`, `node tools/checks.mjs`, and `tools/app-files.mjs`, from which the lists in `sw.js`, the page and the relay are stamped).
+- `HOST.xr` by concern (the review's row 16, 18 December 2026): it is made in `tools/shell/index/05-headset-session.js` (what a
+  session asks for, its ladders, `request`, `watch`), and four parts each add one concern with `Object.assign`:
+  `05a-look-and-narration.js` (the look, subtitles, sound effects, narration, read-out, my body), `05b-frame-rate-and-quality.js`
+  (refresh rate, foveation and resolution, automatic quality; it wraps `watch`), `06-sticks.js` and `07-sharp-text.js`. No
+  member changed name or type; `index.html` has 28 parts (`tools/shell/index/README.md`).
 
 ## VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197)
 

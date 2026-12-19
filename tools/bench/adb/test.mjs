@@ -440,7 +440,7 @@ const HOST = { shell: { n: 331 }, curKey: '', session: null, mode: '', collab: {
   authTry: (t) => authTry(t), authForget: () => authForget(), internals: () => C,
   relaySaw: (b, st, sent, j) => authSaw(norm(b), +st, typeof sent === 'string' ? sent : '', j || null) } };
 </script>`;
-// The stand-in relay that wants a password (relay/server.mjs's /api/ping and /api/rooms as far as the page and the laptop use
+// The stand-in relay that wants a password (relay/api/rooms.mjs's /api/ping and /api/rooms as far as the page and the laptop use
 // them, with CORS for the pages of the other origin): right (200 { now, proto }), wrong (401 'missing or wrong token'), none
 // (401, never counted), limit (429 'too many failed attempts, wait a minute' after PWR.max wrong ones, or PWR.limit). Its own
 // page at / (a relay serving the app: it asks). PWR.pageWrong: the pages' tries (Chromium's) refused as wrong though right;

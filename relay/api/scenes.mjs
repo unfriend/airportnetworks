@@ -12,11 +12,11 @@ import { spawn } from 'node:child_process';
 import { allScenes, sceneDir, sceneFiles, fileOut, summary, layoutAt, readLayout, isLayout, layoutText, validName, inside, kindOf, kindAt,
   uploadPath, newSceneName, MAX_DEPTH, MAX_FILES, MAX_LAYOUT, MAX_SCENES, MAX_PATH, LAYOUT, LISTING, typeOf, listable, scenesOf, MARKER, isRecording, isPainting, isPrefab } from '../scenes.mjs';
 import { R2, R2Error } from '../r2.mjs';
-import { json, plain, answerEarly, smallBody, sse } from '../http.mjs';
+import { json, plain, answerEarly, smallBody, sse, makeRouter } from '../http.mjs';
 import { makeVideoApi } from './video.mjs';
 
 export function makeScenesApi(ctx) {
-  const { OPT, log, tally, scrub, cors, authOk, givenToken, SCENES, SCENES_ON, R2C, SAVE, MAX_UPLOAD, FFMPEG, FF_MAX, VIDEO, APP_ORIGIN, ORIGINS,
+  const { auth, OPT, log, tally, scrub, cors, authOk, givenToken, SCENES, SCENES_ON, R2C, SAVE, MAX_UPLOAD, FFMPEG, FF_MAX, VIDEO, APP_ORIGIN, ORIGINS,
     TYPES, contentTag, sendFile, MAX_WATCHERS } = ctx;
   // ---- the studio's scenes (--scenes <dir>; tools/studio/SPEC.md, "Where scenes come from"). Each subfolder is a scene;
   // the listing rules are relay/scenes.mjs's, shared with tools/studio/scan.mjs (a plain folder's index.json and files.json
@@ -33,36 +33,38 @@ export function makeScenesApi(ctx) {
   const scenesOut = all => all.map(summary);
   // what R2 answered, as the page is told it (never R2's own body or an address)
   const storeSays = err => `the scenes' storage (R2) ${err.status ? 'answered ' + err.status + (err.code ? ' ' + err.code : '') : 'could not be reached'}`;
-  function scenesApi(req, res, url) {
-    const p = url.pathname;
-    const failed = err => {
-      log('scenes: ' + err.message);
-      if (!res.headersSent) json(res, err instanceof R2Error ? 502 : 500, { error: err instanceof R2Error ? storeSays(err) : 'internal error' }); else res.destroy();
-    };
-    const no = () => json(res, 405, { error: 'method not allowed' });
-    if (!SCENES_ON) return json(res, 404, { error: 'no scenes here (start the relay with --scenes <folder>)' });
-    // (upload: this caller may upload, which the password above already said; ffmpeg: long sounds made MP3 here; with R2
-    // store, direct (uploads may go straight to the bucket: .../put, .../done) and linkTtl (how long a file's link lives, s))
-    if (p === '/api/scenes') {
-      if (req.method === 'GET') return KEPT.all().then(all => json(res, 200, { scenes: scenesOut(all), save: SAVE, upload: SAVE, ffmpeg: !!FFMPEG, ...(VIDEO ? { video: true, videoLimit: OPT['ffmpeg-video-limit'] } : {}), maxUpload: MAX_UPLOAD, prefabs: true, ...KEPT.says() }), failed);
-      return req.method === 'POST' ? makeScene(req, res).catch(failed) : no();
-    }
-    if (p === '/api/scenes/watch') return req.method === 'GET' ? scenesWatch(req, res).catch(failed) : no();
-    const m = /^\/api\/scenes\/([^/]+)(?:\/(layout|file|sound|put|done|copy|video|remove)|\/jobs\/([A-Za-z0-9]{1,32}))?$/.exec(p);
-    let name = '';
-    try { name = m ? decodeURIComponent(m[1]) : ''; } catch { /* a bad escape: no such scene */ }
-    if (!m) return json(res, 404, { error: 'not found' });
-    if (m[3]) return req.method === 'GET' ? videoJob(res, name, m[3]) : no();
-    if (m[2] === 'video') return req.method === 'POST' ? videoStart(req, res, url, name).catch(failed) : no();
-    if (m[2] === 'layout') return req.method === 'POST' ? saveLayout(req, res, name).catch(failed) : no();
-    if (m[2] === 'put' || m[2] === 'done') return req.method === 'POST' ? direct(req, res, url, name, m[2]).catch(failed) : no();
-    if (m[2] === 'copy') return req.method === 'POST' ? copyFile(req, res, name).catch(failed) : no();
-    if (m[2] === 'remove') return req.method === 'POST' ? removeFile(req, res, name).catch(failed) : no();
-    if (m[2]) return req.method === 'POST' ? upload(req, res, url, name, m[2] === 'sound').catch(failed) : no();
-    if (req.method !== 'GET') return no();
-    const sums = url.searchParams.get('sums') === '1', only = url.searchParams.getAll('path');
-    sceneOne(res, name, sums && (only.length ? new Set(only) : true)).catch(failed);
-  }
+  // a route's failure: said in the log, 502 with R2's words or 500 (a socket already answering is cut)
+  const failing = res => err => {
+    log('scenes: ' + err.message);
+    if (!res.headersSent) json(res, err instanceof R2Error ? 502 : 500, { error: err instanceof R2Error ? storeSays(err) : 'internal error' }); else res.destroy();
+  };
+  // a scene's name in its path, decoded once ('' for a bad escape: no such scene)
+  const nameOf = m => { try { return decodeURIComponent(m[1]); } catch { return ''; } };
+  const sub = what => new RegExp('^\\/api\\/scenes\\/([^/]+)\\/(' + what + ')$');
+  // /api/scenes/... and /api/prefabs (the paths api() hands this family), behind the password: the list GET, a new scene POST,
+  // the change stream GET, a video job GET, every change of a scene POST, a scene GET; the prefabs' list GET. Every other
+  // method 405 through json() with no Allow, every other path 404 'not found' (the router, relay/http.mjs). Without --scenes
+  // every path under /api/scenes 404 whatever the method (/api/prefabs says it after its 405). (upload: this caller may
+  // upload, which the password already said; ffmpeg: long sounds made MP3 here; with R2 store, direct (uploads may go
+  // straight to the bucket: .../put, .../done) and linkTtl (how long a file's link lives, s))
+  const handle = makeRouter([
+    ...(!SCENES_ON ? [{ method: '*', path: p => (p === '/api/scenes' || p.startsWith('/api/scenes/') ? [p] : null), run: (req, res) => json(res, 404, { error: 'no scenes here (start the relay with --scenes <folder>)' }) }] : []),
+    { method: 'GET', path: '/api/scenes', run: (req, res) => KEPT.all().then(all => json(res, 200, { scenes: scenesOut(all), save: SAVE, upload: SAVE, ffmpeg: !!FFMPEG, ...(VIDEO ? { video: true, videoLimit: OPT['ffmpeg-video-limit'] } : {}), maxUpload: MAX_UPLOAD, prefabs: true, ...KEPT.says() }), failing(res)) },
+    { method: 'POST', path: '/api/scenes', run: (req, res) => makeScene(req, res).catch(failing(res)) },
+    { method: 'GET', path: '/api/scenes/watch', run: (req, res) => scenesWatch(req, res).catch(failing(res)) },
+    { method: 'GET', path: /^\/api\/scenes\/([^/]+)\/jobs\/([A-Za-z0-9]{1,32})$/, run: (req, res, x) => videoJob(res, nameOf(x.m), x.m[2]) },
+    { method: 'POST', path: sub('video'), run: (req, res, x) => videoStart(req, res, x.url, nameOf(x.m)).catch(failing(res)) },
+    { method: 'POST', path: sub('layout'), run: (req, res, x) => saveLayout(req, res, nameOf(x.m)).catch(failing(res)) },
+    { method: 'POST', path: sub('put|done'), run: (req, res, x) => direct(req, res, x.url, nameOf(x.m), x.m[2]).catch(failing(res)) },
+    { method: 'POST', path: sub('copy'), run: (req, res, x) => copyFile(req, res, nameOf(x.m)).catch(failing(res)) },
+    { method: 'POST', path: sub('remove'), run: (req, res, x) => removeFile(req, res, nameOf(x.m)).catch(failing(res)) },
+    { method: 'POST', path: sub('file|sound'), run: (req, res, x) => upload(req, res, x.url, nameOf(x.m), x.m[2] === 'sound').catch(failing(res)) },
+    { method: 'GET', path: /^\/api\/scenes\/([^/]+)$/, run: (req, res, x) => {
+      const sums = x.url.searchParams.get('sums') === '1', only = x.url.searchParams.getAll('path');
+      return sceneOne(res, nameOf(x.m), sums && (only.length ? new Set(only) : true)).catch(failing(res));
+    } },
+    { method: 'GET', path: '/api/prefabs', run: prefabsList },
+  ], { auth });
   // (sums=1: each file also with what says its content exactly, where the store can say it: KEPT.one; with path=<path> once or
   // more, only those files' (the rest are listed as without it). tools/studio/push.mjs asks so for its files of the same size
   // as the relay's, by path and a few at a time, so a folder of scenes reads only those, never a scene of large models whole in
@@ -470,7 +472,6 @@ export function makeScenesApi(ctx) {
     json(res, 200, { ok: true, path: rel, trash: to });
   }
   async function prefabsList(req, res) {
-    if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' });
     if (!SCENES_ON) return json(res, 404, { error: 'no scenes here (start the relay with --scenes <folder>)' });
     try {
       const all = await KEPT.all(), now = Date.now(), out = [];
@@ -1043,12 +1044,6 @@ export function makeScenesApi(ctx) {
     r2Forget, r2InTheWay, r2Listing, receive, sceneTold, sigR2, tmpName, unmake });
   // /api/scenes/... and /api/prefabs (the paths api() hands this family); a longer path under /api/prefabs is 404, as api()
   // answered it
-  function handle(req, res, url) {
-    const p = url.pathname;
-    if (p === '/api/scenes' || p.startsWith('/api/scenes/')) return scenesApi(req, res, url);
-    if (p === '/api/prefabs') return prefabsList(req, res);
-    return json(res, 404, { error: 'not found' });
-  }
   // (file: GET /scenes/<name>/<path>, which request() hands it; stop: every page's change stream ended and every conversion
   // stopped as the relay stops; RX, storeSays: the bucket and its words, which the notes, the nets and the bench use; KEPT,
   // R2UP, r2Ready, r2Checks: the start's checks and lines)

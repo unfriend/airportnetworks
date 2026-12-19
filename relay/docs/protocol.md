@@ -18,7 +18,10 @@ origin rule (`--origin`, `--public`): `Access-Control-Allow-Origin` is the askin
 a request with no `Origin` is answered (the relay's own page, the health check, curl). Preflights allow the methods
 `GET`, `POST` and `OPTIONS` and the headers `Authorization`, `Content-Type`, `Range` and `X-Log-Token`. With a password (`COLLAB_TOKEN`) every request below but
 `GET /api/health` needs it (`Authorization: Bearer` or `?token=`; 401 without, 429 past 20 failures a minute: [The
-shared password](../README.md#the-shared-password-collab_token)).
+shared password](../README.md#the-shared-password-collab_token)). The password is asked first: then a path the relay
+does not have is 404, a method its path does not take 405, and a body past its limit 413, in that order (some families
+look a job, a group or a raw trace up before the method, so an unknown one is 404 whatever the method; each family's
+exact answers: [The relay's files](../README.md#the-relays-files)).
 
 | request | answer |
 | --- | --- |
