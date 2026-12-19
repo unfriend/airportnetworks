@@ -17,9 +17,9 @@
 - 892: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
 - 1003: Other tools (55.5 KB)
 - 1077: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1089: Known red results on this machine (31.6 KB)
-- 1152: Traps for a test writer (12.2 KB)
-- 1265: Useful URL hashes and the console (4.8 KB)
+- 1089: Known red results on this machine (32.2 KB)
+- 1153: Traps for a test writer (12.2 KB)
+- 1266: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -1114,6 +1114,7 @@ written down in the repository: the first person to chase one writes it here and
 | collab `--token`: *the right one is accepted ... the field goes* | no longer (27 November 2026; red on v225 too) | the test's: the dialog redraws through `changed()` 60 ms after the password is accepted, about 45 ms after the room opens, and the field was read once at once (measured: open at 40 ms, field gone at 85 ms, read at 100-130 ms; a busy machine read it first). Now waited for, 5 s: it proves the field goes |
 | collab main run, pretend-headset part: *with tracked hands two quick pinches ... open and close the menu* | red once in the review round's `--quick` at a load average near 10 (`pinch2Closed` false, so every later pinch read the menu still open); green in the next run at 5 | timing under load: a pair must land within 0.4 s, on timers the loaded page runs late |
 | collab `--places`: the budget and one-anchor checks | red once (q10: `fit10` null, the *places fitted* log never came), green in four other runs | cause unknown |
+| collab `--camera` (`cameraRound`): *the headset's menu lists the phone among the people as a camera (camera (filming)) ...* (`{"name":false,"row":[],"here":[]}`) | no longer (v393, 19 December 2026; red at every release from v371 to v392, green at v370) | the app's: v371's room lock row took 102 px of the menu's Circles tab, and the People list of this round's room of three drew only *and 3 more*; an older slip counted the list's label twice. Repaired in `tools/shell/shared/09-headset-menu-pages.js` (Narration for everyone on one row, the label counted once); about 4 px to spare in this room, so a new row above People turns it red again |
 | collab main run threw at its first story: *setCloseK is not defined* | no longer (v362) | the test's: airports' slider setter went in v341 (each control described once); the test set it so until 11 December 2026, so the per-story part had not run from v341 to v361; now `setNum('closeK', 20)` |
 | collab main run: *fresh shared space: two presses move every page ... under s/1/* and the one after it | no longer (v362) | the app's: v328 added a second `fresh` key to `HOST.collab` (Defaults on joining), which replaced the scripted move; renamed `freshSpace` (the buttons were never touched) |
 | collab `--all`: *arc: the grip on its cards carries it ...* and *the circles lock refuses the grip on it* | no longer (v362); red once in the main run of v370 (16 December, after the three.js flip, with the machine loaded), green with `--all` alone on r187 and with `--three 128` | the app's, also in v331: a grip on a card of the shell's Stories screen (hover kind `home`) never reached the arc (`grabStation`); red since the six starter cards put a card under the test's ray (7ea5ed06) |

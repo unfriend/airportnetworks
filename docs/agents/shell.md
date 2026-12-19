@@ -28,36 +28,36 @@
 - 1676: The sticks while carrying (v270) (6.8 KB)
 - 1738: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
 - 1825: Focus mode (3.4 KB)
-- 1857: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1916: Panels per story (4.2 KB)
-- 1962: Developer mode (`HOST.dev`) (9.3 KB)
-- 2046: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2127: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2242: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2291: The two sound switches and the narration switch (4.4 KB)
-- 2344: What plays when, and the background (2.3 KB)
-- 2377: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2410: Sounds inside the stories (phase 2) (4.5 KB)
-- 2451: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2510: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2574: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2633: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2698: Run logs (*Record a run*) (16.1 KB)
-  - 2847: Reading notes in a headset (v148) (2.4 KB)
-- 2873: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3009: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3312: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3387: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3478: How modular things are (read from the code on 17 December 2026, not remeasured) (3.2 KB)
-- 3499: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3588: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3654: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3772: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3817: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3827: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3848: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
-- 3963: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4056: From CLAUDE.md (6.1 KB)
+- 1857: Phones and tablets (`HOST.handheld`) (7.1 KB)
+- 1925: Panels per story (4.2 KB)
+- 1971: Developer mode (`HOST.dev`) (9.3 KB)
+- 2055: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2136: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2251: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2300: The two sound switches and the narration switch (4.4 KB)
+- 2353: What plays when, and the background (2.3 KB)
+- 2386: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2419: Sounds inside the stories (phase 2) (4.5 KB)
+- 2460: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2519: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2583: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2642: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2707: Run logs (*Record a run*) (16.1 KB)
+  - 2856: Reading notes in a headset (v148) (2.4 KB)
+- 2882: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3018: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3321: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3396: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3487: How modular things are (read from the code on 17 December 2026, not remeasured) (3.2 KB)
+- 3508: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3597: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3663: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3781: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3826: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3836: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3857: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.3 KB)
+- 3972: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4065: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1899,6 +1899,15 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
       `HOST.collab.phone()` and `phoneSheet(on)` are for tests (the smoke test's `phone ar` block). Untested on a real
       phone: the overlay itself, the safe areas, taps passing through, Chrome's own AR controls beside the button, the
       3D menu's size and distance on a phone's screen.
+    - An inner closure (the modularity and code review, row 11, step 3; plan row MR): part 17 of `shared.js` up to
+      `PH_CSS` is `const PHONE = (() => { ... return Object.freeze({ ... }); })();` and one alias line `const { PH,
+      phAR, phAsk, phSession, phShown, phState, phStep, phoneDev } = PHONE;` (`PH` was taken); the Shared dialog below
+      it stays outside. Its other names (`phBuild`, `phRender`, `phRows`, `phTap`, `phClick`, `PH_CSS`) are its own. `phAsk`,
+      `phSession`, `phState` and `phStep` were hoisted functions and are consts from the alias line on: nothing calls
+      one while `shared.js` loads (camera mode's `HOST.xr.request` wrapper, `watch` and the tick call them later). `PH`
+      is the same object inside and out; `phStep` and `phAR` (every frame) are the same functions, with no wrapper
+      between. Its overlay's HTML and `PH_CSS` keep their bytes (lines inside a literal are not indented).
+      `docs/agents/shared-rooms.md`, "The units of shared.js".
   - Full screen (the Fullscreen API: Android's Chrome, iPad's Safari, desktops): asked for within the tap on a story's
     card on the Stories screen on a phone or tablet (`storyTap`; a refusal is quiet), and from More. Never while a
     headset session runs or Enter VR or AR (or the card's) was pressed in the last 8 s, and never again by itself: a
