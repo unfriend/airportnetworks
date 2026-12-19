@@ -3,23 +3,23 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 30: When the suites run (3.3 KB)
 - 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 117: Which suite after which change (24.5 KB)
-- 191: The contract test (three.js stage 1) (2.8 KB)
-- 216: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 267: Cross-checks with pinned libraries (2.4 KB)
-- 287: Listing the tests and the docs' tools (6.4 KB)
-- 355: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 406: The smoke test (`tools/smoke.mjs`) (93.8 KB)
-  - 469: Smoke blocks (51.1 KB)
-  - 554: `--only <words>` and `--block <id>` (2.1 KB)
-  - 576: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 586: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 890: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (33.6 KB)
-- 1001: Other tools (55.5 KB)
-- 1075: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1087: Known red results on this machine (31.6 KB)
-- 1150: Traps for a test writer (12.2 KB)
-- 1263: Useful URL hashes and the console (4.8 KB)
+- 117: Which suite after which change (26.5 KB)
+- 193: The contract test (three.js stage 1) (2.8 KB)
+- 218: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 269: Cross-checks with pinned libraries (2.4 KB)
+- 289: Listing the tests and the docs' tools (6.4 KB)
+- 357: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 408: The smoke test (`tools/smoke.mjs`) (93.8 KB)
+  - 471: Smoke blocks (51.1 KB)
+  - 556: `--only <words>` and `--block <id>` (2.1 KB)
+  - 578: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 588: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 892: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (33.6 KB)
+- 1003: Other tools (55.5 KB)
+- 1077: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1089: Known red results on this machine (31.6 KB)
+- 1152: Traps for a test writer (12.2 KB)
+- 1265: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -161,6 +161,8 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
 | a studio record's fields (`norm` and the files it calls: a field that names an item or a file), `tools/studio/engine/prefab.js` | `node tools/studio/test-prefab.mjs` (after `node tools/studio/build.mjs`) |
 | `tools/studio/top.mjs` (the studio's top level read without a parser), the build's refusal of a name declared twice | `node tools/studio/test-top.mjs` |
+| `node tools/studio/test-records.mjs [<commit>]` | `engine/records.js`; the studio's `readLayout`, `layoutOut`, `keyOf`, `roomState`, `collabApply` and `undoList`'s kept fields | no browser, about 5 s, 662 checks, one of `tools/test-own.mjs`'s (found there by its name) (19 December 2026, the modularity and code review's row 12, step 1a): refuses a `stories/studio.js` its sources would not build; a. every derived table (`LIMITS`, `LAYOUT_LISTS`, `LAYOUT_NAME`, the save's order and its seven lists always written, `ITEM_KEY`, `collabApply`'s pattern and count) against the literal it replaced, kept in the test, and the old lines that leave a screen's `play` and a held card's `h` out of a file and keep them in an Undo step against `RECS.scrub` and `RECS.undoBack` on every case; b. the round trip: those five functions taken (`top.mjs`'s `take`) out of `stories/studio.js` as `<commit>` built it (`git show`; by default `dccd684`, release v387, the build before `records.js`: give a later one when a change means the saved text to change) and as built now, over every committed layout (`examples/`, `tools/studio/test/`) and the all-kinds scene (`test/all-kinds.mjs`, with a screen playing and cards held), what is read, saved, compared and sent byte for byte the same, `collabApply(roomState())` giving `roomState()` back, and the saved text read and saved again unchanged (said SKIP when the commit is not in the checkout); c. `keyOf`'s oddity kept (a screen's `play` left out, a held card's `h` not); d. norm keeps the 13 kinds described and no other, every field described is one norm keeps, and what a save drops of a record is exactly the fields described as never in a file. Its stubs are named in its head: the time, `HOST.collab`, `STU`, `putItem`, `removeItem`, `openScene`, `putSettings` |
+| `tools/studio/engine/records.js` (the studio's records described once), `readLayout`, `layoutOut`, `keyOf`, `roomState`, `collabApply`, Undo's kept fields | `node tools/studio/test-records.mjs` (after `node tools/studio/build.mjs`) |
 | the studio's prefabs (`engine/e6zq_prefab.js`, their pictures and bundles too), *Duplicate* | `node tools/smoke-all.mjs --blocks "studio prefabs"`, and the blocks `studio`, `studio groups` and `studio cuts` |
 | *Move the scene to this circle* (`sceneToCircle`, `circleMove`, `CIRC_KINDS`, `circleBack` in `engine/e6d_shapes.js`; `undoList`'s card) | `node tools/smoke-all.mjs --blocks "studio prefabs,studio recorder"` (the prefabs block's last step: every kind, a data network's card, a linked copy; the recorder's: a sound's path kept as a file), then `timeout -k 20 590 node tools/collab.mjs --studio` (every device and the headset) |
 | an example's generator | that folder's `make.mjs --check` |
