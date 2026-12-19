@@ -17,9 +17,9 @@
 - 890: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (33.6 KB)
 - 1001: Other tools (55.5 KB)
 - 1075: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1087: Known red results on this machine (31.6 KB)
-- 1150: Traps for a test writer (12.2 KB)
-- 1263: Useful URL hashes and the console (4.8 KB)
+- 1087: Known red results on this machine (32.1 KB)
+- 1151: Traps for a test writer (12.2 KB)
+- 1264: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -1112,6 +1112,7 @@ written down in the repository: the first person to chase one writes it here and
 | collab `--token`: *the right one is accepted ... the field goes* | no longer (27 November 2026; red on v225 too) | the test's: the dialog redraws through `changed()` 60 ms after the password is accepted, about 45 ms after the room opens, and the field was read once at once (measured: open at 40 ms, field gone at 85 ms, read at 100-130 ms; a busy machine read it first). Now waited for, 5 s: it proves the field goes |
 | collab main run, pretend-headset part: *with tracked hands two quick pinches ... open and close the menu* | red once in the review round's `--quick` at a load average near 10 (`pinch2Closed` false, so every later pinch read the menu still open); green in the next run at 5 | timing under load: a pair must land within 0.4 s, on timers the loaded page runs late |
 | collab `--places`: the budget and one-anchor checks | red once (q10: `fit10` null, the *places fitted* log never came), green in four other runs | cause unknown |
+| collab `--camera` (`cameraRound`): *the headset's menu lists the phone among the people as a camera (camera (filming)) ...* (`{"name":false,"row":[],"here":[]}`) | red in every run seen (19 December 2026: on `trackers-unit` 14e13ac, the base, and on both commits of camera mode and phone AR as inner closures); the round's other checks green | cause not found, not chased: the word *Camera* never reaches the headset menu's canvas while its Circles tab is drawn (`tools/collab/33-camera.mjs`, the check after *the headset hears the phone as a camera*). Not the wrap's: red the same on the base |
 | collab main run threw at its first story: *setCloseK is not defined* | no longer (v362) | the test's: airports' slider setter went in v341 (each control described once); the test set it so until 11 December 2026, so the per-story part had not run from v341 to v361; now `setNum('closeK', 20)` |
 | collab main run: *fresh shared space: two presses move every page ... under s/1/* and the one after it | no longer (v362) | the app's: v328 added a second `fresh` key to `HOST.collab` (Defaults on joining), which replaced the scripted move; renamed `freshSpace` (the buttons were never touched) |
 | collab `--all`: *arc: the grip on its cards carries it ...* and *the circles lock refuses the grip on it* | no longer (v362); red once in the main run of v370 (16 December, after the three.js flip, with the machine loaded), green with `--all` alone on r187 and with `--three 128` | the app's, also in v331: a grip on a card of the shell's Stories screen (hover kind `home`) never reached the arc (`grabStation`); red since the six starter cards put a card under the test's ray (7ea5ed06) |
