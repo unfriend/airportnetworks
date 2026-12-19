@@ -50,7 +50,9 @@ HOST.meta = function (key) { return this.list.find(s => s.key === key) || (self.
 // (MR row 13) a page that is not a story, as the shell and shared.js read it: its STORY_EXTRA entry's room (stories/list.js),
 // checked once and frozen, the defaults filled (an entry without one, an older list.js: a plain page that no room treats
 // specially); null for a story. A Map, built again only when HOST.live brings a new list (hidingOthers asks every frame).
-// docs/agents/shell.md, "Pages that are not stories: the contract"; tools/shell/test-pages.mjs
+// docs/agents/shell.md, "Pages that are not stories: the contract"; tools/shell/test-pages.mjs runs the block between
+// the two marks below in a sandbox (keep them)
+// <host-page>
 {
   const D = Object.freeze({ lock: 'room', hide: false, pick: false, many: false, scenes: false, title: '', present: '' });
   let P = null;   // { of: the STORY_EXTRA read, map: key -> its room }
@@ -71,6 +73,7 @@ HOST.meta = function (key) { return this.list.find(s => s.key === key) || (self.
   HOST.page = key => pages().get(key) || null;
   HOST.pages = () => [...pages().keys()];
 }
+// </host-page>
 // place: a place to put back once the story is built (a swap, a reload: HOST.live); keepHash a string: the address to
 // give the page just before it starts (HOST.menu's link cards: the page reads its words as it starts)
 HOST.start = async function (key, keepHash, place) {

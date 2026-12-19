@@ -43,6 +43,8 @@ const STORIES = ['airports', 'ppicell', 'hello', 'studio'];
 const GLOBALS = ['HOST', 'THREE', 'STORY_EXTRA', '__collabLog'];
 // the factory's return every story keeps (AGENTS.md, Layout); info and openStories, the declared hook (the modularity
 // review's row 7), as the story is on show: the engine's storyReturn, or the shell's seam (legacyInfo) for an older one
+// (a story's whole return shape is held by host.json's factory, below: the studio's busy, lobby, sticks and out, the
+// hooks the shell reads of a page, among them; docs/agents/shell.md, "Pages that are not stories: the contract")
 const FACTORY = ['inputs', 'caption', 'recenter', 'panels', 'xrPose', 'collab', 'info', 'openStories', 'peek', 'dispose'];
 // info's v as each opened story gives it: 1 its own (the engine's storyReturn, or the studio's by hand since MR row 13,
 // step 2), 0 the shell's seam (legacyInfo: ppicell, one of INFO_TODO in tools/packages/check.mjs)
