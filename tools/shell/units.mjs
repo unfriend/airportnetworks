@@ -515,11 +515,47 @@ export function measure(parts, spec, opts = {}) {
     for (const [n, L] of u.takes) if (!has(s.takes, n)) errors.push(`(b) ${site(L[0])}${L.length > 1 ? ` and ${L.length - 1} more` : ''}: the unit ${u.name} names ${n}, declared outside it and not among its takes`);
     for (const [f, L] of u.cReads) if (!has(s.cReads, f)) errors.push(`(b) ${site(L[0])}: the unit ${u.name} reads ${f === '*' ? STATE + ' itself (whole, or C[...])' : STATE + '.' + f}, not among its cReads`);
     for (const [f, L] of u.cWrites) if (!has(s.cWrites, f)) errors.push(`(b) ${site(L[0])}: the unit ${u.name} writes ${STATE}.${f}, not among its cWrites`);
-    for (const n of s.gives || []) { const b = u.decl.get(n); if (b && (b.kind === 'let' || b.kind === 'var')) errors.push(`(c) ${site(lineOf(T[b.k].s))}: the unit ${u.name} gives ${n}, a ${b.kind} (give a const, or a function that reads it)`); }
-    for (const n of s.gives || []) if (!u.gives.has(n)) notes.push(`unit ${u.name}: gives ${n}, which no code outside it names now (--fit drops it)`);
+    if (s.wrapped) wrapped(u, s);
+    else for (const n of s.gives || []) { const b = u.decl.get(n); if (b && (b.kind === 'let' || b.kind === 'var')) errors.push(`(c) ${site(lineOf(T[b.k].s))}: the unit ${u.name} gives ${n}, a ${b.kind} (give a const, or a function that reads it)`); }
+    for (const n of s.gives || []) if (!u.gives.has(n) && !s.wrapped) notes.push(`unit ${u.name}: gives ${n}, which no code outside it names now (--fit drops it)`);
     for (const n of s.takes || []) if (!u.takes.has(n)) notes.push(`unit ${u.name}: takes ${n}, which it no longer names (--fit drops it)`);
     for (const f of s.cReads || []) if (!u.cReads.has(f)) notes.push(`unit ${u.name}: reads ${STATE}.${f} no longer (--fit drops it)`);
     for (const f of s.cWrites || []) if (!u.cWrites.has(f)) notes.push(`unit ${u.name}: writes ${STATE}.${f} no longer (--fit drops it)`);
+  }
+  // (w) a unit wrapped in an inner closure (units.json "wrapped": the const that holds its table): the table's names, the
+  // alias line's and the record's gives are one set, and none of the table's names is a let or a var inside (c)
+  function wrapped(u, s) {
+    const W = s.wrapped, b = top.get(W), say = m => errors.push(`(w) the unit ${u.name} (an inner closure, ${W}): ${m}`);
+    const st = b && stmtOf(b.k);
+    if (!b || b.kind !== 'const' || !st || unitAt(lineOf(T[b.k].s)) !== u) return say(`no top-level const ${W} = (() => { ... })(); within its lines`);
+    const F = A.scopes.find(x => x.isFn && x.parent === outer && x.first > b.k && x.first < st.e);
+    const at = k => site(lineOf(T[k].s));
+    // the table: the body's last statement, return Object.freeze({ a, b, ... });
+    let k = F ? F.last - 1 : -1;
+    if (isPk(T, k, ';')) k--;
+    const ok = F && isPk(T, F.last + 1, ')') && isPk(T, F.last + 2, '(') && isPk(T, k, ')') && isPk(T, k - 1, '}') && isPk(T, A.M[k - 1] - 1, '(') && T[A.M[k - 1] - 2].v === 'freeze' && isPk(T, A.M[k - 1] - 3, '.') && T[A.M[k - 1] - 4].v === 'Object' && T[A.M[k - 1] - 5].v === 'return';
+    if (!ok) return say(`its closure does not end with return Object.freeze({ ... }); (${F ? at(F.last) : at(b.k)})`);
+    const names = (a, e, what) => {
+      const out = [];
+      for (let q = a, s0 = a; q <= e; q++) if (q === e || isPk(T, q, ',')) {
+        if (q === s0 + 1 && T[s0].t === 'id') out.push(T[s0].v);
+        else if (q > s0) say(`${what} at ${at(s0)} is not a bare name (no renames, defaults or spreads: each name the same inside and outside)`);
+        s0 = q + 1;
+      }
+      return out;
+    };
+    const table = names(A.M[k - 1] + 1, k - 1, 'an entry of its table');
+    // the alias line: const { a, b, ... } = W; a top-level statement within the unit's lines
+    const al = stmts.find(x => x.s > st.s && T[x.s].v === 'const' && isPk(T, x.s + 1, '{') && isPk(T, A.M[x.s + 1] + 1, '=') && T[A.M[x.s + 1] + 2].v === W);
+    if (!al || unitAt(al.l0) !== u) return say(`no alias line const { ... } = ${W}; within its lines`);
+    const alias = names(al.s + 2, A.M[al.s + 1], 'a name of its alias line');
+    const want = new Set(s.gives || []), tab = new Set(table), ali = new Set(alias);
+    for (const n of tab) if (!ali.has(n)) say(`its table gives ${n}, its alias line does not name it`);
+    for (const n of ali) if (!tab.has(n)) say(`its alias line names ${n}, its table does not give it`);
+    for (const n of ali) if (!want.has(n)) say(`its alias line names ${n}, not among its gives in ${UNITS}`);
+    for (const n of want) if (!ali.has(n)) say(`${n} is among its gives in ${UNITS}, its alias line does not name it`);
+    for (const n of tab) { const i = F.names.get(n); if (!i) say(`its table gives ${n}, which its closure does not declare at its top`); else if (i.kind === 'let' || i.kind === 'var') errors.push(`(c) ${at(i.k)}: the unit ${u.name} gives ${n}, a ${i.kind} (give a const, or a function that reads it)`); }
+    for (const n of want) if (!u.gives.has(n)) notes.push(`unit ${u.name}: gives ${n}, which no code outside it names now (drop it from its table, its alias line and ${UNITS})`);
   }
   // (d) read while the closure loads, before the declaration has run
   for (const d of tdz(A)) (known[d.b.name] ? notes : errors).push(`${known[d.b.name] ? 'known ' : ''}(d) ${site(lineOf(T[d.k].s))}: ${T[d.k].v} is read while the closure loads${d.via ? ` (in a function first called at ${site(lineOf(T[d.via].s))})` : ''}, before its declaration at ${site(lineOf(T[d.b.k].s))} has run`);
@@ -547,15 +583,15 @@ export function tdz(A) {
     return isPk(T, a, '(') || ((isPk(T, a, '.')) && T[a + 1] && /^(call|apply)$/.test(T[a + 1].v || '') && isPk(T, a + 2, '('));
   };
   const fns = scopes.filter(s => s.isFn && s !== A.G && s !== outer);
-  const callsTo = new Map();   // binding -> refs calling it
-  for (const r of refs) if (r.b && r.b.fn && r.b.scope === outer && isPk(T, r.k + 1, '(')) { if (!callsTo.has(r.b)) callsTo.set(r.b, []); callsTo.get(r.b).push(r); }
+  const callsTo = new Map();   // binding -> refs calling it (a function of the closure or of any function in it)
+  for (const r of refs) if (r.b && r.b.fn && isPk(T, r.k + 1, '(')) { if (!callsTo.has(r.b)) callsTo.set(r.b, []); callsTo.get(r.b).push(r); }
   const eff = r => { const v = runAt.get(r.scope.fn); return v === 'own' ? r.k : v; };
   for (let changed = true, n = 0; changed && n < 100; n++) {
     changed = false;
     for (const F of fns) {
       let v;
       if (iife(F)) v = runAt.get(F.parent.fn);
-      if (F.bind && F.bind.scope === outer) for (const r of callsTo.get(F.bind) || []) {
+      if (F.bind) for (const r of callsTo.get(F.bind) || []) {
         const e = eff(r);
         if (e !== undefined && v !== 'own' && (v === undefined || e < v)) v = e;
       }
@@ -566,7 +602,8 @@ export function tdz(A) {
   const out = [];
   for (const r of refs) {
     const b = r.b;
-    if (!b || b.scope !== outer || !(b.kind === 'const' || b.kind === 'let' || b.kind === 'class')) continue;
+    // (the closure's own names, and those of a function that runs where it stands: an inner closure such as TALK's)
+    if (!b || runAt.get(b.scope.fn) !== 'own' || !(b.kind === 'const' || b.kind === 'let' || b.kind === 'class')) continue;
     const v = runAt.get(r.scope.fn);
     if (v === undefined) continue;
     const at = v === 'own' ? r.k : v;
@@ -603,8 +640,9 @@ export function docTable(spec) {
   const L = ['| Unit | Lines (part:line) | Gives | Takes | C read | C written | Why a unit |', '| --- | --- | --- | --- | --- | --- | --- |'];
   for (const [n, u] of Object.entries(spec)) {
     const short = a => (a.length <= 8 ? a.map(x => '`' + x + '`').join(', ') || 'none' : String(a.length));
-    L.push(`| ${n} | ${u.lines} | ${short(u.gives || [])} | ${short(u.takes || [])} | ${short(u.cReads || [])} | ${short(u.cWrites || [])} | ${u.why || ''} |`);
+    L.push(`| ${n}${u.wrapped ? ` (inner closure \`${u.wrapped}\`)` : ''} | ${u.lines} | ${short(u.gives || [])} | ${short(u.takes || [])} | ${short(u.cReads || [])} | ${short(u.cWrites || [])} | ${u.why || ''} |`);
   }
+  if (Object.values(spec).some(u => u.wrapped)) L.push('', 'A unit marked as an inner closure keeps its own names inside it: the language, not this check, refuses code outside that names one. The check holds its table (`return Object.freeze({ ... })`), its alias line (`const { ... } = <its const>;`) and its gives to the same names, none a `let`.');
   return L.join('\n');
 }
 export const docBlock = t => START + '\n' + t + '\n' + END;
