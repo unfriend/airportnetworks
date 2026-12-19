@@ -536,6 +536,9 @@ one review round); building the tour with the strongest model throughout took ab
 
 ## Map of the repository
 
+Three maps drawn by hand show how the app is built, one picture each: the app and its seams, inside the studio,
+and how a story is put together. Look at them first, in [docs/maps/README.md](docs/maps/README.md).
+
 [docs/agents/layout.md](docs/agents/layout.md) (summed up under "Layout" in [AGENTS.md](AGENTS.md)) lists every file and folder. In short:
 
 - The shell: `index.html`, `shared.js` (shared rooms, the menu, the trackers), `sfx.js`, `sw.js`, and the modules loaded on demand (`occlusion.js`, `notes.js`, `perfrun.js`, `bench.js`, `takes.js`; the spaceships were `ships.js` until v373 and are the extra `extras/ships/` now) (`docs/agents/shell.md`, "The shell's modules on demand", "Extras").

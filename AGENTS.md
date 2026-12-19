@@ -81,7 +81,7 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
 - `tools/packages/` - the package contract (`SPEC.md`), the author's guide (`AUTHORING.md`), the drawing rules
   (`DRAWING.md`), `scan.mjs`, `check.mjs`, `publish.mjs`, `new.mjs`, the starters.
 - `tools/bench/` - the headset bench (`bench.mjs`, `SPEC.md`, the adb helper and the fleet tools in `adb/`).
-- `tools/docs/` - `toc.mjs`, `kept.mjs`, `now.mjs`, `arch.mjs`, `rules.mjs`.
+- `tools/docs/` - `toc.mjs`, `kept.mjs`, `now.mjs`, `arch.mjs`, `rules.mjs`, `maps.mjs`.
 - `tools/spec/`, `docs/spec/` - the three.js move's spec (contract test, keep list, worn-headset list) and `HOST`'s groups.
 - `tools/` - tests (`smoke.mjs` and `collab.mjs`, runners of `tools/smoke/`'s blocks and `tools/collab/`'s rounds;
   `smoke-all.mjs`, `audio.mjs`, `live.mjs`, `update.mjs`; their free-port server `lib/serve.mjs`), `release.mjs`,

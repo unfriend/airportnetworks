@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.0 KB)
-- 68: Built files (6.4 KB)
-- 108: Rebuilding dependants (3.6 KB)
-- 143: The logbook and the md files (1.5 KB)
-- 159: Vendoring: the three tiers (2.6 KB)
-- 188: Files a build rewrites (1.6 KB)
-- 206: Git steps (0.7 KB)
+- 68: Built files (6.6 KB)
+- 109: Rebuilding dependants (3.6 KB)
+- 144: The logbook and the md files (2.1 KB)
+- 167: Vendoring: the three tiers (2.6 KB)
+- 196: Files a build rewrites (1.6 KB)
+- 214: Git steps (0.7 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -103,6 +103,7 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 | the table "The units of shared.js" in `docs/agents/shared-rooms.md` | `tools/shell/units.json` (each unit's anchors and why by hand; its lines and names by `--fit`) and `tools/shell/shared/` | `node tools/shell/units.mjs --write-doc` (`--check` refuses a crossing; `--fit` after a merge moved a unit's lines) | `units` |
 | the records table in `docs/agents/studio.md` ("`layout.json`") | `tools/studio/engine/records.js` (and the built studio's `NETK` for the data networks' limit) | `node tools/studio/test-records.mjs --doc` (`--doc --check`) | `records-doc` |
 | the tables of contents of `docs/agents/*.md` | their headings | `node tools/docs/toc.mjs` (`--check`), after editing one | `toc` |
+| `docs/maps/*.png` | `docs/maps/<name>.svg` (by hand), `kit.css`, `fonts/` | `node tools/docs/maps.mjs --render` (a browser; measures first and refuses a map that breaks a rule; `--measure`; `--check` for the facts) | `maps-measure` |
 <!-- /built -->
 
 ## Rebuilding dependants
@@ -155,6 +156,13 @@ feature and the public architecture page (`node tools/docs/arch.mjs`; it never n
 only). The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
 posts are not in yet is said in the reply to the owner. A step line in `docs/now.md` stays 24 hours:
 then `node tools/docs/now.mjs` moves it to `docs/history/steps-<YYYY-MM>.md` (`--check` warns while one is older).
+
+The hand-drawn maps (`docs/maps/`, 19 December 2026) are not redrawn at every release: a map is redrawn when
+`node tools/docs/maps.mjs --check` (one of the cheap checks) says a fact on it is stale, or when a seam it shows changes.
+How: edit its `<name>.svg` and the fact's words and value in `docs/maps/facts.json`, run `--check`, then
+`node tools/docs/maps.mjs --render <name>` (it measures first and writes no picture of a map that breaks a rule), and
+commit the svg, the png and `facts.json` together; the tag at the map's top right says the release and day it was
+drawn. The rules: `docs/maps/README.md`.
 
 ## Vendoring: the three tiers
 
