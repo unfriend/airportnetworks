@@ -1591,6 +1591,9 @@ The plan holds the rows (`docs/plan.md`, "The modularity and code review"); here
   steps, *Leave it*; more room for the Circles tab's people list, *Leave it as it is*; of four smaller points only *Clear
   the 33 worktrees*. So the review rests at 16 of its 21 rows, and the points not chosen (two studio oddities, three bench
   improvements, the relay's error answers) stay noted in `docs/plan.md` and are not built unasked.
+- 19 December, 14:48 UTC: "can the overview page go into the repo? didnt we have one already?"; by dialog, *Maps into
+  architecture.html*: the three maps and the seams' table join the public page through its tool, and the review's 21
+  rows stay in `docs/plan.md`, since they are project status and go stale.
 
 ## Vendoring: the three tiers (plan row VL, 16 December 2026)
 
