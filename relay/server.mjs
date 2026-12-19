@@ -1331,7 +1331,7 @@ const NETS = NETS_API.store;
 
 // ---- the headset bench (--bench; tools/bench/SPEC.md 4): its endpoints, /api/bench/ and /api/overlay/, in relay/api/bench.mjs,
 // made here, after the notes it keeps its jobs beside; the sweep starts with it
-const BENCH_API = makeBenchApi({ OPT, TOKEN, LIM, log, tally, clientOf, originAllowed, rooms, makeRoom, wasBench, benchLive, BENCH_ROOMS, MAX_ROOMS, canCreate, created, wait, tooMany,
+const BENCH_API = makeBenchApi({ auth, OPT, TOKEN, LIM, log, tally, clientOf, originAllowed, rooms, makeRoom, wasBench, benchLive, BENCH_ROOMS, MAX_ROOMS, canCreate, created, wait, tooMany,
   NOTES, NOTES_DIR, R2C, RX, SCENES, REAL, fingerprint, TYPES, storeSays });
 const BENCH = BENCH_API.store, BENCH_SCRIPTS = BENCH_API.scripts, OVERLAY = BENCH_API.overlay;
 BENCH_API.start();
