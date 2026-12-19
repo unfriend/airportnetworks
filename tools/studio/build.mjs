@@ -28,6 +28,7 @@ import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { expand } from '../engine/parts.mjs';
 import { resolve } from '../engine/groups.mjs';
+import { declared, topClash } from './top.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../..');
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const SET_FILES = ['stage', 'looks'];
@@ -287,35 +288,30 @@ function engine(f) {
   for (const u of t.matchAll(/^\/\/#use (.+)$/gm)) for (const n of u[1].trim().split(/\s+/)) TAKEN.push([f, area, n]);
   try { return expand(t, area); } catch (e) { throw new Error(`tools/studio/engine/${f}.js: ${e.message}`); }
 }
-let out = engine('e1_head').replace('//@@KIT@@\n', () => kit).replace('//@@VENDOR@@\n', () => vendor + loader).replace('//@@SETS@@\n', () => sets);
+// (SEGS: where each source's text starts in out, so the top-level guard below names a name's places by file and line)
+let out = '';
+const SEGS = [], add = (t, from, expanded, line = 1) => { SEGS.push({ at: out.length, from, expanded, line }); out += t; };
+{
+  const INS = { KIT: [kit, 'tools/engine/kit.js'], VENDOR: [vendor + loader, 'the add-ons (tools/studio/vendor/, the parts\' loader in tools/studio/build.mjs)'], SETS: [sets, 'the sets (tools/studio/sets/)'] };
+  const head = engine('e1_head'), done = new Set();
+  let rest = head, line = 1, m;
+  // (each marker's first place takes its text, as a replace would; e1_head.js's own text is named between them, its lines
+  // counted on past each marker)
+  while ((m = /\/\/@@(KIT|VENDOR|SETS)@@\n/.exec(rest)) && !done.has(m[1])) {
+    add(rest.slice(0, m.index), 'tools/studio/engine/e1_head.js', true, line);
+    line += rest.slice(0, m.index + m[0].length).split('\n').length - 1;
+    add(INS[m[1]][0], INS[m[1]][1]); done.add(m[1]);
+    rest = rest.slice(m.index + m[0].length);
+  }
+  add(rest, 'tools/studio/engine/e1_head.js', true, line);
+}
 // (ik: the solver is an app file at the repository's root since v164, as people's bodies pose by it too: bodies.js)
-for (const f of ENGINE) out += f === 'ik' ? fs.readFileSync(path.join(root, 'ik.js'), 'utf8') : engine(f);
+for (const f of ENGINE) { if (f === 'ik') add(fs.readFileSync(path.join(root, 'ik.js'), 'utf8'), 'ik.js'); else { const t = read(`engine/${f}.js`); add(engine(f), `tools/studio/engine/${f}.js`, /^\/\/#from /m.test(t)); } }
 // the guard: no name a part the studio takes declares at top level is declared at top level again, by another part taken
 // or by the studio's own text (its engine files, ik.js, the kit, the sets, the add-ons): a function declared twice would
 // silently win by its place. Top level here is column 0, as every engine file writes it (after strip: no comments).
-function topNames(text) {
-  const names = [];
-  for (const l of strip(text).split('\n')) {
-    let m = /^(?:async\s+)?function\s*\*?\s*([\w$]+)/.exec(l) || /^class\s+([\w$]+)/.exec(l);
-    if (m) { names.push(m[1]); continue; }
-    if (!(m = /^(?:const|let|var)\s+/.exec(l))) continue;
-    let d = 0, q = null, head = true, pat = '';   // each declarator at depth 0: its name, or the names of its { } or [ ] pattern
-    for (let k = m[0].length; k < l.length; k++) {
-      const c = l[k];
-      if (q) { if (c === '\\') k++; else if (c === q) q = null; continue; }
-      if (c === '\'' || c === '"' || c === '`') { q = c; continue; }
-      if (head) {
-        if (d === 0 && /[\w$]/.test(c)) { const w = /^[\w$]+/.exec(l.slice(k))[0]; names.push(w); k += w.length - 1; head = false; continue; }
-        if ('{['.includes(c)) { d++; continue; }
-        if ('}]'.includes(c)) { if (--d === 0) { names.push(...pat.replace(/[\w$]+\s*:/g, '').replace(/=[^,}\]]*/g, '').match(/[\w$]+/g) || []); pat = ''; head = false; } continue; }
-        if (d > 0) { pat += c; continue; }
-        continue;
-      }
-      if ('{(['.includes(c)) d++; else if ('})]'.includes(c)) d--; else if (c === ',' && d === 0) head = true;
-    }
-  }
-  return names;
-}
+// (each line at column 0 read by top.mjs's declared, the test's and the whole-studio guard's own reader below)
+const topNames = text => strip(text).split('\n').flatMap(declared);
 {
   const byName = new Map(), say = (n, where) => { if (!byName.has(n)) byName.set(n, []); byName.get(n).push(where); };
   for (const [f, area, n] of TAKEN) for (const x of topNames(expand('//#use ' + n, area))) say(x, `the part ${area} ${n} (tools/studio/engine/${f}.js)`);
@@ -325,6 +321,28 @@ function topNames(text) {
   for (const [where, t] of Object.entries(own)) for (const x of topNames(t)) if (partNames.has(x)) say(x, where);
   const twice = [...byName].filter(([, w]) => w.length > 1);
   if (twice.length) throw new Error('a name the studio takes from the shared engine parts is declared at top level more than once: ' + twice.map(([n, w]) => `${n} in ${w.join(' and ')}`).join('; '));
+}
+// the whole studio: no name is declared twice at the top level of its closure (HOST.register('studio', function (HOST) {
+// ... })), whoever declares it: two would fail as the page loads (const, let, class) or one function would silently win
+// by its place. Read by top.mjs's statements and declared, which tools/studio/test-prefab.mjs takes the studio's code by
+// (its template literals known: the workers' `let M` inside ktx2.js's and netconv.js's sources is no statement). Each
+// place named by its source file and line.
+{
+  const OPEN = "HOST.register('studio', function (HOST) {\n", from = out.indexOf(OPEN);
+  if (from < 0) throw new Error('engine/e1_head.js must open the studio with ' + JSON.stringify(OPEN.trim()));
+  const twice = topClash(out, from + OPEN.length);
+  if (twice.length) {
+    const place = at => {
+      const sg = SEGS.reduce((b, x) => (x.at <= at ? x : b), SEGS[0]), first = out.slice(at, out.indexOf('\n', at));
+      let line = sg.line + out.slice(sg.at, at).split('\n').length - 1, how = '';
+      if (sg.expanded) {   // (a file with a //#from line: its own line found by its text, else the part pasted by a //#use line, or the line as pasted)
+        const hits = fs.readFileSync(path.join(root, sg.from), 'utf8').split('\n').map((l, i) => (l === first ? i + 1 : 0)).filter(Boolean);
+        if (hits.length === 1) line = hits[0]; else how = hits.length ? ' (counted with its parts pasted)' : ' (in a part one of its //#use lines pastes; counted with its parts pasted)';
+      }
+      return `${sg.from} line ${line}${how}: ${first.slice(0, 80)}`;
+    };
+    throw new Error('the built studio declares a name at the top level of its closure more than once (rename one, or take the shared part instead of a copy): ' + twice.map(({ name, at }) => `${name}, in ${at.map(place).join(', and in ')}`).join('; '));
+  }
 }
 const files = { 'studio.js': [out, strip(out)] };
 for (const name of Object.keys(PARTS)) files[`studio-${name}.js`] = [partRaw[name], partOut[name]];
