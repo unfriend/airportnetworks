@@ -12,7 +12,7 @@ What `node relay/test.mjs` checks, group by group. Running the relay is in [the 
 node relay/test.mjs
 ```
 
-(`--notes` runs only the developer notebook's steps, `--trackers` the trackers', `--osc` the OSC steps, `--snd` live sound's, `--talk` Talk's, `--rooms` the rooms'.)
+(`--notes` runs only the developer notebook's steps, `--trackers` the trackers', `--osc` the OSC steps, `--snd` live sound's, `--talk` Talk's, `--rooms` the rooms', `--routes` the families' answers: every route's answer to each method with and without the password, 401 before 404, 405 and 413, a bare relay (every family off), CORS's preflight first; `--routes --print` prints the table in the form kept in the test.)
 
 - It starts the relay on a free port (timeouts of 1 s, serving the repository),
 - and checks the API,

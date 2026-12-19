@@ -505,8 +505,8 @@ menu's Debug tab (Everyone into one story, beside Bench mode) or a page's
 Shared dialog (its own row, only in developer mode) picks a story, and every
 headset in the room goes into it at the room's All stories circle, from its
 start, late joiners and reloads too. They stay there until you press Release;
-the other circles are hidden meanwhile. Shared rooms use format networks-69
-since then: an older release cannot join a newer room.
+the other circles are hidden meanwhile. A room format bump follows:
+an older release cannot join a newer room.
 Everyone's settings back to the defaults (v328, developer mode, in a shared
 room): the headset menu's Debug tab and a page's Shared dialog have Reset
 everyone's settings (press it twice) and Defaults on joining. Reset puts every
@@ -516,7 +516,7 @@ headset that joins while it is on, never for the device that switched it on. A
 link with &fresh (#s=XYZ&fresh) starts the headset that opens it from the
 defaults. Laptops, phones, cameras, the output page and the device that pressed
 keep their own; the relay's password, the bench, places, anchors and the room's
-alignment are never reset. Shared rooms use format networks-70 since then.
+alignment are never reset. A room format bump follows.
 Since the settings' table (December 2026) the reset and Defaults on joining
 reach every other device in the room, pages, phones and the preview camera too,
 and every setting but anchors and the copy of three.js; only the output page
@@ -528,7 +528,7 @@ everyone in the room; while off, no device plays them, nor the welcome card's
 or the Joined by place notice's chime there. A story picked at a circle (All stories, Everyone into one story)
 now waits at its start until the device that picked it has loaded it (at most
 30 seconds), and the Studio card at an All stories circle opens the studio at
-that circle. Shared rooms use format networks-71 since then.
+that circle. A room format bump follows.
 Record every device (v330, developer mode, in a shared room): the headset
 menu's Debug tab (beside Record a run; Bench mode now sits beside Performance
 run and Hands-on test) and a page's Shared dialog (its own row) make every device
@@ -537,7 +537,7 @@ minutes at most; switched off, each ends its log and sends it to the relay, one
 device a second after another. Every run log now carries two hand lines every 10
 seconds: what a headset sends of its controllers and what each device draws of
 everyone else's hands (read with node tools/notes/notes.mjs hands <run id>).
-Shared rooms use format networks-72 since then.
+Shared rooms use format networks-80 now: an older release cannot join a newer room.
 Architecture link (v326, developer mode): a small link at the foot of the Stories
 screen and in More opens architecture.html (how the app is built, every number
 counted from the builds) in a new tab. It opens nothing on the headset bench or in
@@ -563,7 +563,9 @@ network and in the notices about the room, for everyone. On a public relay a
 room's name is shown to devices on the same network.
 
 Shared rooms (Shared button, top bar and Stories screen; in a headset the
-menu's Circles tab: click a stick): several headsets and screens join one
+menu's Circles tab: click a stick; the tab lists the people in the room, a phone
+filming in camera mode among them, and with more than three people its last line says
+how many more): several headsets and screens join one
 room and see the same stations, a story each at a spot in the room, in step on
 every device (anyone can play, pause, jump or change a control; the last action
 wins). A headset runs only the station it has gone into. Since v120 the circles

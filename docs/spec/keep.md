@@ -3,7 +3,7 @@
 Part of the spec for the three.js move (plan row TJ; `docs/spec/README.md`). Each row is a behaviour the app has only
 because a fault taught it: what it is, when and how the fault was found, where the fix lives now, which test pins it,
 and what a change to that code must keep. Counted on 14 December 2026 against networks-v363 (`dev`; row 45 added at v364), from the history,
-the headset-run pages and the detail docs, every place checked in the code: **45 rows**.
+the headset-run pages and the detail docs, every place checked in the code: **45 rows**. The file and line in each row are as at v363 and have drifted since (`shared.js` and `index.html` are built from parts and have grown): find the code by the name beside the line (`stillIn`, `booting`, `MODS_FP` ...) with Grep, or `node tools/paste.mjs --where <file>:<line>` for a part; when a row is next edited, bring its line up to date.
 
 **Pinned** says how far a test holds the behaviour:
 

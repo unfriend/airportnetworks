@@ -1,0 +1,52 @@
+/* The maps' one style (docs/maps/README.md). Light tokens first; the dark set is the look of the pictures (tools/docs/maps.mjs --render).
+   Every text is B612 from the repository's fonts/, the small print and file names too (--font-mono): there is no B612 Mono
+   in fonts/, and a system monospace would make the pictures differ from machine to machine. */
+:root {
+  --ground: #f2f5fa; --dot: #d5deeb; --panel: #ffffff; --panel2: #f3f7fc; --ink: #0f1a2c; --muted: #55647d; --line: #c2cde0;
+  --accent: #0079a0; --warn: #a85d00; --ok: #1b7c48;
+  --c-shell: #0079a0; --c-story: #6b46d6; --c-studio: #b26a00; --c-room: #1b7c48; --c-relay: #c03556; --c-tools: #4c6185; --c-engine: #2563c9;
+  --font-body: 'B612', 'Trebuchet MS', Verdana, sans-serif;
+  --font-mono: 'B612', 'Trebuchet MS', Verdana, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #070d18; --dot: #16233a; --panel: #0e1929; --panel2: #14223a; --ink: #e8eef8; --muted: #93a3bd; --line: #2a3a56;
+    --accent: #2fd3f5; --warn: #ffb454; --ok: #4fd08a;
+    --c-shell: #2fd3f5; --c-story: #b18cff; --c-studio: #ffb454; --c-room: #4fd08a; --c-relay: #ff7a90; --c-tools: #8aa0c0; --c-engine: #6aa8ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #070d18; --dot: #16233a; --panel: #0e1929; --panel2: #14223a; --ink: #e8eef8; --muted: #93a3bd; --line: #2a3a56;
+  --accent: #2fd3f5; --warn: #ffb454; --ok: #4fd08a;
+  --c-shell: #2fd3f5; --c-story: #b18cff; --c-studio: #ffb454; --c-room: #4fd08a; --c-relay: #ff7a90; --c-tools: #8aa0c0; --c-engine: #6aa8ff;
+  color-scheme: dark;
+}
+svg.map { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+svg.map .bg { fill: var(--ground); }
+svg.map .dots { fill: var(--dot); }
+svg.map .panel { fill: var(--panel); stroke: var(--line); stroke-width: 1.25; }
+svg.map .chip { fill: var(--panel2); stroke: var(--line); stroke-width: 1; }
+svg.map .chip.closed { fill: color-mix(in srgb, var(--accent) 12%, var(--panel)); stroke: var(--accent); stroke-width: 2; }
+svg.map .chip.open { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; }
+svg.map .chip.warn { fill: color-mix(in srgb, var(--warn) 12%, var(--panel)); stroke: var(--warn); stroke-width: 1.5; }
+svg.map .pill { fill: var(--ground); stroke: var(--line); stroke-width: 1; }
+svg.map .pill.g { stroke: var(--accent); stroke-width: 1.5; }
+svg.map .stripe { fill: none; stroke-width: 4; stroke-linecap: round; }
+svg.map .s-shell { stroke: var(--c-shell); } svg.map .s-story { stroke: var(--c-story); } svg.map .s-studio { stroke: var(--c-studio); }
+svg.map .s-room { stroke: var(--c-room); } svg.map .s-relay { stroke: var(--c-relay); } svg.map .s-tools { stroke: var(--c-tools); } svg.map .s-engine { stroke: var(--c-engine); }
+svg.map .f-shell { fill: var(--c-shell); } svg.map .f-story { fill: var(--c-story); } svg.map .f-studio { fill: var(--c-studio); }
+svg.map .f-room { fill: var(--c-room); } svg.map .f-relay { fill: var(--c-relay); } svg.map .f-tools { fill: var(--c-tools); } svg.map .f-engine { fill: var(--c-engine); }
+svg.map .h { fill: var(--ink); font-size: 28px; font-weight: 700; }
+svg.map .sub { fill: var(--muted); font-size: 15px; }
+svg.map .tag { fill: var(--muted); font-size: 13px; font-family: var(--font-mono); }
+svg.map .pt { fill: var(--ink); font-size: 17px; font-weight: 700; }
+svg.map .t { fill: var(--ink); font-size: 14px; }
+svg.map .s { fill: var(--muted); font-size: 12.5px; }
+svg.map .mono { fill: var(--muted); font-size: 12px; font-family: var(--font-mono); }
+svg.map .lbl { fill: var(--ink); font-size: 12.5px; }
+svg.map .guard { fill: var(--accent); font-size: 12.5px; font-weight: 700; }
+svg.map .arrow { stroke: var(--ink); stroke-opacity: .8; stroke-width: 1.75; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+svg.map .arrow.dash { stroke-dasharray: 6 5; }
+svg.map .ah { fill: var(--ink); fill-opacity: .8; }

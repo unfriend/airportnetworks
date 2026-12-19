@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (3.3 KB)
+- 30: When the suites run (3.7 KB)
 - 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 117: Which suite after which change (25.5 KB)
-- 193: The contract test (three.js stage 1) (2.8 KB)
-- 218: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 269: Cross-checks with pinned libraries (2.4 KB)
-- 289: Listing the tests and the docs' tools (6.4 KB)
-- 357: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 408: The smoke test (`tools/smoke.mjs`) (93.8 KB)
-  - 471: Smoke blocks (51.1 KB)
-  - 556: `--only <words>` and `--block <id>` (2.1 KB)
-  - 578: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 588: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 892: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
-- 1003: Other tools (62.2 KB)
-- 1079: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1091: Known red results on this machine (32.2 KB)
-- 1155: Traps for a test writer (12.2 KB)
-- 1268: Useful URL hashes and the console (4.8 KB)
+- 117: Which suite after which change (25.8 KB)
+- 194: The contract test (three.js stage 1) (2.9 KB)
+- 219: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 270: Cross-checks with pinned libraries (2.4 KB)
+- 290: Listing the tests and the docs' tools (7.7 KB)
+- 371: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 422: The smoke test (`tools/smoke.mjs`) (93.8 KB)
+  - 485: Smoke blocks (51.1 KB)
+  - 570: `--only <words>` and `--block <id>` (2.1 KB)
+  - 592: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 602: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 906: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
+- 1017: Other tools (62.2 KB)
+- 1093: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1105: Known red results on this machine (32.2 KB)
+- 1169: Traps for a test writer (12.2 KB)
+- 1282: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -31,7 +31,7 @@ heading per block, the full old retelling).
 
 There is no unit-test suite. When the suites run (the owner's rule, 7 November 2026: the full suites only before `main` moves): every suite below that a change touches runs before `main` moves, the smoke test always; a push to
 `dev` gets only the cheap checks, one command since 17 December 2026 (plan row MR): `node tools/checks.mjs`, a line a
-check and a total, exit 1 when one is red (about 30 s). It runs, in the order of the generators' table
+check and a total, exit 1 when one is red (about 30 s; `node tools/checks.mjs --list` prints the rows). It runs, in the order of the generators' table
 (`tools/lib/manifest.mjs`; `--list` prints it, `<name>` runs one): `node tools/paste.mjs --check` (`shared.js` and
 `index.html` in step with their parts), the builds' `--check` (`node tools/engine/all.mjs --check` covers every package
 with a `src/build.mjs`, the ones without an `order` included, home.js, engine.js, the studio, the miniatures, the hooks,
@@ -39,7 +39,7 @@ the uses, takenby and ends with the scan's `--check`: the story packages' index 
 is left out, `docs/agents/packages.md`), `node tools/release.mjs --check`, the architecture page, the vendored files, the
 studio's test scenes and the examples that need no browser, the Cardinal patch, the bench's take, the draw lab's plans,
 `HOST`'s groups (`groups`: `node tools/spec/contract.mjs --only groups`, no page, and `surface`: their tables' `--check`;
-plan row MR, row 8, `docs/spec/README.md`, "HOST's groups"), the docs' tables of contents and rules (`docs/now.md`'s old
+plan row MR, row 8, `docs/spec/README.md`, "HOST's groups"), the shell's settings table (`settings`), the pages contract (`pages`), the units of `shared.js` (`units`), the studio's records table in `studio.md` (`records-doc`) and its registry of kinds (`studio-kinds`), that every flag the room test's rounds register has its row in this file (`collab-flags`, `collab.mjs --check-docs`), the docs' tables of contents and rules (`docs/now.md`'s old
 step lines only warn), `node --check` on the scripts changed since `origin/dev` (`syntax`; `--since <commit>`; a part
 that never parses alone is parsed as what it goes into: a part of `shared.js` as the pasted `shared.js`, a studio part
 as `stories/studio.js`, an engine part or default as every story put together with the parts as they are, a story's own
@@ -151,7 +151,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the timeline as data (`TL_KINDS`, `tlNorm` ... `tlApply` in `tools/engine/e3_story.js`, `tools/engine/timeline.mjs`, `bake.mjs`, a story's `src/timeline.json`, `arrApply`'s `tlApply` in `e7_app.js`; step 16), the narration as data (`checkNarration`, `narrationWrite`, the part `tlNarration`, `narrate.mjs` and `pace.mjs` writing a timeline's `narration`; airports, 7 December 2026; both templates' `narration`, the last pair's check and the readers' `data-line` times in `narrate.mjs`, `tools/voice/check.mjs`, `tools/narration.mjs` and `pace.mjs`, F6, 8 December 2026), the studio's timing (`tools/studio/engine/e7i_timing.js`, the lane view's timing mode and its voice lane in `e7h_seqview.js`) | `node tools/engine/test-timeline.mjs`, then `node tools/engine/all.mjs --check` and `node tools/engine/pack.mjs`; a change of how a timeline builds or of the studio's side: `node tools/engine/test-bake.mjs --app <a copy with the release hello and airports need>` (end to end); a change of the templates' narration or the readers: `node tools/packages/test-new.mjs`, `test-bake.mjs` (its F6 part), and once a synthetic voice end to end on a story made with `new.mjs` in a scratch copy (`narrate.mjs <key> --lines`, `--dry`, the real run, `tools/voice/check.mjs <key>`: `tools/engine/SPEC.md`, "The templates' narration (F6)"); a story's narration moved into its file: its runtime `NARRATION_SYNC` and `NARRATION_ENDS` compared entry for entry against the base, and `node tools/voice/check.mjs <key>` the same before and after; a moved story: `same` and `panelsame` for it (0 at every paused moment) and its timed parts compared exactly against the base (`TR`, waypoints, cues, labels, panel lines; `docs/agents/stories.md`); the smoke blocks `engine` and `studio sequences`, and the collab round `--arr` for `arrApply` |
 | a story moved onto shared parts (a block or a helper taken by `//#use`, slice P1-5) | `node tools/engine/progdiff.mjs <base dir> <key ...>` at 0 lines, each moved story's `build.mjs --sets <file>` the same as the base's, its `needs` at least the part's release (`PART_FLOOR` in `story.mjs`, refused by the build's `--check`), then `node tools/engine/all.mjs --check` and the smoke block `engine` in a copy with the release stamped (`tools/engine/SPEC.md`, "Blocks and helpers as parts") |
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
-| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 40 rounds in its end table: `--list` marks the rounds of the main run; a throw ends only its round; one round with its flag or `--round`) |
+| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, every round of the main run in its end table: `--list` marks the rounds of the main run; a throw ends only its round; one round with its flag or `--round`) |
 | `output.js` | `node tools/output/test-page.mjs` |
 | the headset overview (`headsets.html`, `.js`, `.css`; the relay's overview jobs, `renew` and `benchoff`, the helper's new care readings; networks-v361) | `node tools/bench/test-overview.mjs`, `node relay/test.mjs --bench`, `node tools/bench/test.mjs --only overview`, `node tools/bench/adb/test.mjs --only open,care,fleet` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs` |
@@ -183,6 +183,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the event's fleet tools (`tools/bench/adb/fleet.mjs`, `console.mjs`, `console/`, the event kit `kit/`; plan row EV) | `node tools/bench/adb/test.mjs --only fleetopen,hold,setup,ready,mirror,console,console2,rooms` and `--only cfglock,arfind,tty,password,relaypw,pwfile,kit,watchpw` (`watchpw`: fleet watch's relay password, SPEC 42.16) (and `fleet,care,open,watch`; `kit` parses the PowerShell launcher when `pwsh` or `PWSH` is there). Rounds are named only with `--only <round,round>`: a bare round name, or one no round has, is refused (exit 2) rather than starting every round |
 | any story's or tool's own test, in one go | `node tools/test-own.mjs` (`--list`, `--only a,b`, `--no-browser`) |
 | `index.html`, `shared.js`, `engine.js`, a shell module, `three.min.js`, any shell release, a `HOST` member, a `story.json` field, a three.js step | `node tools/spec/contract.mjs` (about 7 s; `--list`, `--only`, `--three <file>`; `--write` after a deliberate change); after an edit to `tools/spec/scan.mjs` or `contract.mjs`, `node tools/spec/test-contract.mjs` |
+| a map in `docs/maps/` (its svg, `kit.css`, `facts.json`), a file one of its facts reads, `tools/docs/maps.mjs` | `node tools/docs/maps.mjs --check` (Node, one of the cheap checks), after a redraw `--measure` and `--render` (a browser); for a change to the script, `node tools/docs/test-maps.mjs` |
 | `CLAUDE.md`, `AGENTS.md`, a `docs/agents` file, the running pages (`docs/now.md`, `docs/plan.md`), the guard hook's rules, `tools/docs/rules.mjs` | `node tools/docs/rules.mjs` (warnings only; every warning mended or said why not) and, for a change to the script, `node tools/docs/test-rules.mjs` |
 | a part the studio takes (`grep -n '^//#use' tools/studio/engine/*.js`; 5 December 2026) | also the studio's smoke blocks: `node tools/smoke-all.mjs --blocks "studio"`, then `--blocks "studio examples"` and, for a change meant to change nothing, the two studio proofs against the state before ("Other tools", below); `tools/engine/all.mjs --check` proves the text the same |
 
@@ -195,7 +196,7 @@ it as untested, and how sounds sound as unheard.
 `node tools/spec/contract.mjs` (14 December 2026, plan row TJ; `docs/spec/README.md`): 12 checks (scan, host, factory,
 peek, globals, ids, groups, storage, switches, format, storyjson, three) of the names the stories, tools and shell modules rely
 on: `HOST` members and their forms, the factory's return (`info` and `openStories` among the names every story keeps,
-the declared hook, row 7 of the modularity review) and its `collab`, peek's roots and the members one and two levels
+the declared hook, row 7 of the modularity review) and its `collab`, each opened page's `info.v` against `INFO_V` in `contract.mjs` (airports 1, ppicell 0, hello 1, the studio 1 since row 13: 0 is the shell's `legacyInfo`, which now serves only the twelve older stories), peek's roots and the members one and two levels
 below them, element ids, storage and settings keys, address switches, `FORMAT`, the `story.json` fields, every `THREE`
 name and renderer member the sources use. They are checked against `tools/spec/host.json` and `tools/spec/page.json`. It
 opens airports, ppicell, hello and the studio headless, and `#hello&t=30`; it passed first on networks-v363 (r128), in
@@ -341,6 +342,19 @@ The docs' tools (`tools/docs/`, Node, no packages):
   paths in its `GONE` left out), `CLAUDE.md`'s never-list and the guard hook's rules out of step, and an owner's quote
   or attribution there without a date. Exit 0 always, 1 with `--strict` when it warned; what it cannot check is in its
   header. Its test: `node tools/docs/test-rules.mjs` (in `tools/test-own.mjs`).
+- `node tools/docs/maps.mjs [--check | --measure [name] | --render [name]]` (19 December 2026) - the hand-drawn maps in
+  `docs/maps/`. `--check` (the cheap check `maps`, Node, about 20 ms): each map's lint (the kit's shape and classes only,
+  no style, script, image, transform, hand-written colour or font) and its facts: every probe in `docs/maps/facts.json`
+  (a count of files, of JSON keys, a constant read by a pattern, the cheap rows of `tools/lib/manifest.mjs`, or a test's
+  count said in its row of this file) against the value the map prints, and every number or file name on a map inside
+  a fact's words or the allow-list. `--measure` (the browser row `maps-measure`, a few seconds): every text inside its
+  box, no overlaps, no arrow through a panel or a text. `--render` measures, then writes `docs/maps/<name>.png` with a
+  stamp of the svg and `kit.css` it was drawn from, which `--check` reads back (an svg changed without a new picture is
+  red). A count
+  on a map that only a test's run gives (the studio map's records, kinds and prefab tests) is read from that test's row
+  here: a new count in the row turns the map's check red until the map is redrawn. Its test: `node
+  tools/docs/test-maps.mjs` (in `tools/test-own.mjs`; a made-up map and facts in the system's temporary folder, one
+  case for each refusal).
 - `node tools/release.mjs` also writes the state line (release, shell, room format, `whatsnew.json`'s date) between
   `<!-- state (tools/release.mjs) -->` and `<!-- /state -->` in `HANDOVER.md` and `docs/setup-and-release.md`;
   `--check` fails while it is not current or a file has lost its markers.
@@ -892,7 +906,7 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
 ## Shared rooms: `relay/test.mjs` and `tools/collab.mjs`
 
 Run both after touching `shared.js`, the relay, a story's `collab` hooks or `state()`. `node tools/collab.mjs --list`
-prints every flag, `--list --checks` every check's name under its round (864 in 52 groups on 18 December 2026).
+prints every flag, `--list --checks` every check's name under its round (865 in 53 groups on 19 December 2026).
 
 **`node relay/test.mjs`** (starts its own relay): the protocol (rooms, writes and their order, the epoch
 rule, `fx`, timeouts, bad frames, static serving, the password), rooms on this network (`/api/near`, `--proxy`), the

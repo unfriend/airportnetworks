@@ -1,0 +1,165 @@
+<svg class="map" viewBox="0 0 1280 800" role="img" aria-label="Inside the studio: how a scene is converted, kept by the relay, loaded from one description of every kind of item, brought alive, shared in a room, edited in a headset, built from shared engine parts and held by its tests.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ah" d="M0 0 L10 5 L0 10 z"/></marker>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle class="dots" cx="2" cy="2" r="1.2"/></pattern>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1280" height="800"/>
+  <rect x="0" y="0" width="1280" height="800" fill="url(#dots)"/>
+  <text class="h" x="40" y="62">Inside the studio</text>
+  <text class="sub" x="40" y="88">Where a scene comes from, what it is made of, and how it comes alive, is shared, edited and checked</text>
+  <text class="tag" x="1240" y="62" text-anchor="end">drawn at v395 · 19 Dec 2026</text>
+
+  <!-- row 1: the life of a scene -->
+  <rect class="panel" x="40" y="136" width="216" height="120" rx="10"/>
+  <path class="stripe s-studio" d="M52 136 H244"/>
+  <text class="pt" x="58" y="168">On a laptop</text>
+  <text class="t" x="58" y="194">models made GLB,</text>
+  <text class="t" x="58" y="214">metres and Y up</text>
+  <text class="t" x="58" y="234">textures to KTX2</text>
+
+  <rect class="panel" x="352" y="136" width="216" height="120" rx="10"/>
+  <path class="stripe s-relay" d="M364 136 H556"/>
+  <text class="pt" x="370" y="168">The relay</text>
+  <text class="t" x="370" y="194">keeps each scene</text>
+  <text class="t" x="370" y="214">as a folder: models,</text>
+  <text class="t" x="370" y="234">sounds, layout.json</text>
+
+  <rect class="panel" x="664" y="136" width="216" height="120" rx="10"/>
+  <path class="stripe s-studio" d="M676 136 H868"/>
+  <text class="pt" x="682" y="168">The studio page</text>
+  <text class="t" x="682" y="194">makes items from</text>
+  <text class="t" x="682" y="214">records, saves a draft</text>
+  <text class="t" x="682" y="234">Undo: last 30 changes</text>
+
+  <rect class="panel" x="1016" y="136" width="224" height="120" rx="10"/>
+  <path class="stripe s-shell" d="M1028 136 H1228"/>
+  <text class="pt" x="1034" y="168">The shell</text>
+  <text class="t" x="1034" y="194">a page, not a story:</text>
+  <text class="t" x="1034" y="214">reads its room rules</text>
+  <text class="mono" x="1034" y="238">STORY_EXTRA room</text>
+
+  <!-- row 2: what a scene is made of -->
+  <rect class="panel" x="40" y="336" width="840" height="200" rx="10"/>
+  <path class="stripe s-studio" d="M52 336 H868"/>
+  <text class="pt" x="58" y="368">What a scene is made of</text>
+  <text class="s" x="330" y="368">13 kinds of item</text>
+  <rect class="chip" x="58" y="380" width="108" height="36" rx="6"/><text class="s" x="112" y="403" text-anchor="middle">object</text>
+  <rect class="chip" x="174" y="380" width="108" height="36" rx="6"/><text class="s" x="228" y="403" text-anchor="middle">trigger cube</text>
+  <rect class="chip" x="290" y="380" width="108" height="36" rx="6"/><text class="s" x="344" y="403" text-anchor="middle">sound</text>
+  <rect class="chip" x="406" y="380" width="108" height="36" rx="6"/><text class="s" x="460" y="403" text-anchor="middle">cut-out</text>
+  <rect class="chip" x="522" y="380" width="108" height="36" rx="6"/><text class="s" x="576" y="403" text-anchor="middle">group</text>
+  <rect class="chip" x="638" y="380" width="108" height="36" rx="6"/><text class="s" x="692" y="403" text-anchor="middle">shape</text>
+  <rect class="chip" x="754" y="380" width="108" height="36" rx="6"/><text class="s" x="808" y="403" text-anchor="middle">empty</text>
+  <rect class="chip" x="58" y="424" width="108" height="36" rx="6"/><text class="s" x="112" y="447" text-anchor="middle">screen</text>
+  <rect class="chip" x="174" y="424" width="108" height="36" rx="6"/><text class="s" x="228" y="447" text-anchor="middle">painting</text>
+  <rect class="chip" x="290" y="424" width="108" height="36" rx="6"/><text class="s" x="344" y="447" text-anchor="middle">sequence</text>
+  <rect class="chip" x="406" y="424" width="108" height="36" rx="6"/><text class="s" x="460" y="447" text-anchor="middle">network</text>
+  <rect class="chip" x="522" y="424" width="108" height="36" rx="6"/><text class="s" x="576" y="447" text-anchor="middle">link card</text>
+  <rect class="chip" x="638" y="424" width="108" height="36" rx="6"/><text class="s" x="692" y="447" text-anchor="middle">data network</text>
+  <rect class="chip" x="58" y="472" width="396" height="52" rx="6"/>
+  <text class="t" x="70" y="494">Every record described once</text>
+  <text class="s" x="70" y="512">load, save, room keys, Undo, prefabs from it</text>
+  <rect class="chip" x="466" y="472" width="396" height="52" rx="6"/>
+  <text class="t" x="478" y="494">A registry: each kind fills its hooks</text>
+  <text class="s" x="478" y="512">make, box, card ... · items point to their kind</text>
+
+  <rect class="panel" x="1016" y="336" width="224" height="200" rx="10"/>
+  <path class="stripe s-engine" d="M1028 336 H1228"/>
+  <text class="pt" x="1034" y="368">Shared engine</text>
+  <text class="t" x="1034" y="394">172 parts taken in,</text>
+  <text class="t" x="1034" y="414">pasted at build time</text>
+  <text class="t" x="1034" y="434">into one closure</text>
+  <text class="mono" x="1034" y="462">stories/studio.js</text>
+  <text class="s" x="1034" y="490">convert and edit parts</text>
+  <text class="s" x="1034" y="508">load when needed</text>
+
+  <!-- row 3: alive, shared, edited -->
+  <rect class="panel" x="40" y="608" width="248" height="160" rx="10"/>
+  <path class="stripe s-studio" d="M52 608 H276"/>
+  <text class="pt" x="58" y="640">Comes alive</text>
+  <text class="t" x="58" y="666">behaviour, path, motion</text>
+  <text class="t" x="58" y="686">sequences, in time</text>
+  <text class="s" x="58" y="704">one pose pipeline; record stays</text>
+  <rect class="chip closed" x="58" y="716" width="212" height="36" rx="6"/>
+  <text class="t" x="70" y="739">cubes: each person's own</text>
+
+  <rect class="panel" x="336" y="608" width="248" height="160" rx="10"/>
+  <path class="stripe s-room" d="M348 608 H572"/>
+  <text class="pt" x="354" y="640">Shared in a room</text>
+  <text class="t" x="354" y="666">the room sets the frame</text>
+  <text class="t" x="354" y="686">records as room keys</text>
+  <text class="s" x="354" y="704">one format: networks-80</text>
+  <rect class="chip closed" x="354" y="716" width="212" height="36" rx="6"/>
+  <text class="t" x="366" y="739">play, press: room only</text>
+
+  <rect class="panel" x="632" y="608" width="248" height="160" rx="10"/>
+  <path class="stripe s-studio" d="M644 608 H868"/>
+  <text class="pt" x="650" y="640">Edited in a headset</text>
+  <text class="t" x="650" y="666">the grip moves, sizes</text>
+  <text class="t" x="650" y="686">the card drawn twice</text>
+  <text class="s" x="650" y="704">page HTML, headset canvas</text>
+  <rect class="chip closed" x="650" y="716" width="212" height="36" rx="6"/>
+  <text class="t" x="662" y="739">locks refuse moves</text>
+
+  <rect class="panel" x="1016" y="608" width="224" height="160" rx="10"/>
+  <path class="stripe s-tools" d="M1028 608 H1228"/>
+  <text class="pt" x="1034" y="640">Reading the map</text>
+  <rect class="chip closed" x="1034" y="652" width="188" height="36" rx="6"/>
+  <text class="t" x="1046" y="675">kept out or refused</text>
+  <text class="guard" x="1034" y="716">test · count: a check</text>
+  <text class="s" x="1034" y="734">holding that seam</text>
+  <text class="s" x="1034" y="752">dashed: at build time</text>
+
+  <!-- arrows, row 1 -->
+  <line class="arrow" x1="256" y1="200" x2="350" y2="200" marker-end="url(#ah)"/>
+  <rect class="pill" x="270" y="189" width="66" height="22" rx="11"/>
+  <text class="lbl" x="303" y="205" text-anchor="middle">uploads</text>
+
+  <line class="arrow" x1="568" y1="184" x2="662" y2="184" marker-end="url(#ah)"/>
+  <rect class="pill" x="586" y="173" width="58" height="22" rx="11"/>
+  <text class="lbl" x="615" y="189" text-anchor="middle">loads</text>
+  <line class="arrow" x1="664" y1="228" x2="570" y2="228" marker-end="url(#ah)"/>
+  <rect class="pill" x="586" y="217" width="58" height="22" rx="11"/>
+  <text class="lbl" x="615" y="233" text-anchor="middle">saves</text>
+
+  <line class="arrow" x1="880" y1="176" x2="1014" y2="176" marker-end="url(#ah)"/>
+  <rect class="pill" x="896" y="165" width="104" height="22" rx="11"/>
+  <text class="lbl" x="948" y="181" text-anchor="middle">its contract</text>
+  <rect class="pill g" x="896" y="196" width="104" height="22" rx="11"/>
+  <text class="guard" x="948" y="212" text-anchor="middle">pages check</text>
+
+  <!-- engine to the studio page, at build time -->
+  <polyline class="arrow dash" points="1016,368 948,368 948,240 882,240" marker-end="url(#ah)"/>
+  <rect class="pill" x="896" y="268" width="104" height="22" rx="11"/>
+  <text class="lbl" x="948" y="284" text-anchor="middle">at build time</text>
+  <rect class="pill g" x="896" y="298" width="104" height="22" rx="11"/>
+  <text class="guard" x="948" y="314" text-anchor="middle">build check</text>
+
+  <!-- row 2 up to row 1 -->
+  <line class="arrow" x1="460" y1="336" x2="460" y2="258" marker-end="url(#ah)"/>
+  <rect class="pill" x="410" y="268" width="100" height="22" rx="11"/>
+  <text class="lbl" x="460" y="284" text-anchor="middle">prefab files</text>
+  <rect class="pill g" x="476" y="298" width="136" height="22" rx="11"/>
+  <text class="guard" x="544" y="314" text-anchor="middle">prefab test · 777</text>
+
+  <line class="arrow" x1="772" y1="334" x2="772" y2="258" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <rect class="pill" x="704" y="268" width="136" height="22" rx="11"/>
+  <text class="lbl" x="772" y="284" text-anchor="middle">records ⇄ items</text>
+  <rect class="pill g" x="692" y="298" width="160" height="22" rx="11"/>
+  <text class="guard" x="772" y="314" text-anchor="middle">records test · 2,059</text>
+
+  <!-- row 2 down to row 3 -->
+  <line class="arrow" x1="164" y1="536" x2="164" y2="606" marker-end="url(#ah)"/>
+  <rect class="pill" x="104" y="546" width="120" height="22" rx="11"/>
+  <text class="lbl" x="164" y="562" text-anchor="middle">each item's kind</text>
+  <rect class="pill g" x="100" y="576" width="128" height="22" rx="11"/>
+  <text class="guard" x="164" y="592" text-anchor="middle">kinds test · 674</text>
+
+  <line class="arrow" x1="460" y1="536" x2="460" y2="606" marker-end="url(#ah)"/>
+  <rect class="pill" x="414" y="546" width="92" height="22" rx="11"/>
+  <text class="lbl" x="460" y="562" text-anchor="middle">room keys</text>
+
+  <line class="arrow" x1="756" y1="536" x2="756" y2="606" marker-end="url(#ah)"/>
+  <rect class="pill" x="704" y="546" width="104" height="22" rx="11"/>
+  <text class="lbl" x="756" y="562" text-anchor="middle">card and Undo</text>
+</svg>

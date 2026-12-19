@@ -1,15 +1,16 @@
 # The headset bench: measuring on the headsets from the cloud
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 23: The headset first (2.3 KB)
-- 49: Which headsets (1.3 KB)
-- 64: What the bench cannot show (1.6 KB)
-- 83: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
-- 116: The shorter loop (0.5 KB)
-- 123: After a push (5.6 KB)
-- 173: Pushes and measurements (1.3 KB)
-- 187: A headset picture hunt (0.5 KB)
-- 194: Charts for the logbook (0.3 KB)
+- 24: The headset first (2.3 KB)
+- 50: Which headsets (1.3 KB)
+- 65: What the bench cannot show (1.6 KB)
+- 84: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
+- 117: The shorter loop (0.5 KB)
+- 124: After a push (5.8 KB)
+- 174: Reading a measurement (19 December 2026) (3.4 KB)
+- 211: Pushes and measurements (1.3 KB)
+- 225: A headset picture hunt (0.5 KB)
+- 232: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -137,7 +138,7 @@ six jobs of four stories, about 8 minutes, why *update: shell N*). The long plan
 minutes after the release), with nothing queued or running for the headset and no hold such as the performance run
 meanwhile, one part at a time (why *idle: the long run after shell N*), at most once a release; `status` says where it
 stands (*The long run ...*). A push of packages only posts a short *after an update: <keys>* plan (3 jobs); a push of
-tools or docs only posts none; `bench.mjs run dev` from the cloud queues 3 jobs. A measuring job of ours goes before the
+tools or docs only posts none; a release that changes only the studio (`stories/studio.js`) keeps the shell's id: the page does not reload and posts no short run, so wait for no reload (`docs/headset-runs.md`, part 114); `bench.mjs run dev` from the cloud queues 3 jobs. A measuring job of ours goes before the
 long run's next part by itself (it waits at most for the one part running, about 4 minutes) and needs no cancelling;
 the short run's queued parts are not cancelled either (a measuring job of ours goes before them too; `CLAUDE.md`: Auto
 mode refused a cancel of the headset's own jobs, and the guard hook in `enforce` refuses every `bench.mjs cancel`): if a
@@ -169,6 +170,43 @@ nothing listening it exits 3, so test the exit code before parsing anything (4 a
 Waiting for a long job: queue it with `--no-wait` and wait with a background until-loop on `status` that ends only after
 two quiet checks in a row (`CLAUDE.md`; `docs/agents/testing.md` says why a foreground `whole` or `run dev` outruns a
 command's 590 s).
+
+## Reading a measurement (19 December 2026)
+
+- A release that changes only the studio does not reload the headset's page (the shell's id is unchanged) and the
+  headset posts no short run: do not wait for either. v390, v392 and v394 were read on pages that had not reloaded
+  (`docs/headset-runs.md`, parts 112 and 114).
+- Read a page's age and state from the job record's `boot` stamp and the jobs before it (`tools/bench/SPEC.md`), never
+  from when the release was first seen. A page about an hour old that had played the studio read airports' script time
+  1.29 to 1.43 ms, a page that reloaded for an update 1.26 to 1.33: a "step" read on the old page was the page's
+  (parts 111, 113, 114).
+- A page the cable helper opened (`send open --to adb`) reads about 0.12 ms lower in a whole airports run than a page
+  that reloaded for an update (1.135 to 1.174 against 1.263 to 1.332 ms); pages differ by about 0.05 ms among
+  themselves. Compare like with like and say which kind each page was (part 114).
+- Compare releases by more than one run: the studio-edit plan and the datanet plan three times each, the means
+  compared with the spreads (one release's three runs spread 0.13 to 0.16 ms in the mean, 0.2 ms in script time; the
+  first run on a page is the lowest), and a whole airports run before and after (parts 112 to 114).
+- No local commit of a studio release while a studio plan is being measured: the tool expects the studio build the
+  checkout holds, so the next plan job fails (*the site serves the studio's build ..., the job expects ...*). Send it
+  again with `--any-fp` (it runs on what the site serves; `tools/bench/SPEC.md`, the `--any-fp` section) (part 113).
+- When a headset stops giving frames (the step times out, the next job draws no frame, the page leaves the bench): read
+  the job records and the headset's own frame lines (do they end at one time while the page's script goes on?), send
+  `devshot n=1 --to adb` to see what it shows, and reopen once with `send open --to adb` (a first *adb: device offline*
+  may need a second try). One stop is a hiccup, not a finding (q3x, 19 December, v394: the bench's own code ran the real
+  plan headless on both releases alike); a second stop of the same kind ends the measuring and the release is taken back
+  (part 114).
+- Builders' timed headless tests take the lock files in the scratchpad's `locks` folder: read one before writing it (it
+  was overwritten three times on 19 December by agents that did not), and measure headless timing only while you hold it.
+- Three improvements to the bench, noted on 19 December 2026 and not built; the owner decides:
+  - The page's state in every job record: the stories opened, which of the tutorial, the studio and the body modules ran,
+    and the page's age from its boot stamp. It would show at once whether two runs are on like pages (today it is
+    pieced together from the jobs before).
+  - Script time kept for each 5 s slice of a whole run, and a chapter's figure as the frame-weighted mean. Today
+    `tools/bench/whole-step.js` keeps a chapter's frame mean weighted by frames (`sum / n`), but its script time `js` is the
+    largest slice mean in that chapter (`Math.max(c.js, s.js)`), so one busy slice sets the chapter's figure and chapters
+    of different length are not alike.
+  - A fixed busy loop timed before and after a whole run. It would tell a slower device (heat, battery, load) from a
+    slower app, as the same loop would read the same either side of a release.
 
 ## Pushes and measurements
 

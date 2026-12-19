@@ -124,6 +124,12 @@ export const CHECKS = [
     build: 'node tools/docs/toc.mjs', check: ['tools/docs/toc.mjs', '--check'], s: 0.1,
     doc: ['the tables of contents of `docs/agents/*.md`', 'their headings', '`node tools/docs/toc.mjs` (`--check`), after editing one'] },
   { name: 'rules', what: 'the docs\' rules a script can check (warnings)', build: null, check: ['tools/docs/rules.mjs'], s: 0.2 },
+  // (19 December 2026) the hand-drawn maps in docs/maps/: in Node the lint and the facts (every number and name on a map
+  // against the tree, docs/maps/facts.json); in a browser the measure, and the pictures written only from a clean measure
+  { name: 'maps', what: 'the hand-drawn maps in docs/maps/: only the kit\'s style, and every number and name on them against the tree (docs/maps/facts.json)', build: null, check: ['tools/docs/maps.mjs', '--check'], s: 0.2 },
+  { name: 'maps-measure', what: 'the maps measured in a browser: every text inside its box, no arrow through a panel', writes: ['docs/maps/*.png'], reads: ['docs/maps/*.svg', 'docs/maps/kit.css', 'fonts/'],
+    build: 'node tools/docs/maps.mjs --render', check: ['tools/docs/maps.mjs', '--measure'], browser: true, s: 4,
+    doc: ['`docs/maps/*.png`', '`docs/maps/<name>.svg` (by hand), `kit.css`, `fonts/`', '`node tools/docs/maps.mjs --render` (a browser; measures first and refuses a map that breaks a rule; `--measure`; `--check` for the facts)'] },
   { name: 'collab-flags', what: 'the room test\'s rounds: every flag a round registers has its row in docs/agents/testing.md, every flag of the runner\'s own its mention', build: null, check: ['tools/collab.mjs', '--check-docs'], s: 0.3 },
   { name: 'now', what: 'docs/now.md\'s step lines under 24 hours', build: 'node tools/docs/now.mjs', check: ['tools/docs/now.mjs', '--check'], warn: true, s: 0.1 },
   { name: 'syntax', what: 'node --check on the scripts changed since dev on GitHub (origin/dev) and not committed', build: null, check: 'syntax', s: 1 },
@@ -167,7 +173,7 @@ export function knownTests(app) {
   return K;
 }
 // the tests outside the folders test-own reads (packages/<key>/src, tools/engine, tools/studio, tools/packages, tools/spec)
-export const EXTRA_TESTS = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/three/test-compat.mjs',
+export const EXTRA_TESTS = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/docs/test-maps.mjs', 'tools/three/test-compat.mjs',
   'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/shell/test-units.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
 export const LEFT_TESTS = [
   ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],

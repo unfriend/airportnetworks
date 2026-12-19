@@ -81,13 +81,13 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
 - `tools/packages/` - the package contract (`SPEC.md`), the author's guide (`AUTHORING.md`), the drawing rules
   (`DRAWING.md`), `scan.mjs`, `check.mjs`, `publish.mjs`, `new.mjs`, the starters.
 - `tools/bench/` - the headset bench (`bench.mjs`, `SPEC.md`, the adb helper and the fleet tools in `adb/`).
-- `tools/docs/` - `toc.mjs`, `kept.mjs`, `now.mjs`, `arch.mjs`, `rules.mjs`.
+- `tools/docs/` - `toc.mjs`, `kept.mjs`, `now.mjs`, `arch.mjs`, `rules.mjs`, `maps.mjs`.
 - `tools/spec/`, `docs/spec/` - the three.js move's spec (contract test, keep list, worn-headset list) and `HOST`'s groups.
 - `tools/` - tests (`smoke.mjs` and `collab.mjs`, runners of `tools/smoke/`'s blocks and `tools/collab/`'s rounds;
   `smoke-all.mjs`, `audio.mjs`, `live.mjs`, `update.mjs`; their free-port server `lib/serve.mjs`), `release.mjs`,
   `paste.mjs`, the voice, notes, logbook, trackers and output tools.
 - `docs/` - `now.md` (where things stand, one line a step), `plan.md` (the open rows), `headset-runs.md` (the
-  measurements), the dated pages frozen since 14 December 2026, `history.md` (why rules are as they are) and `docs/agents/`.
+  measurements), the dated pages frozen since 14 December 2026, `history.md` (why rules are as they are), the maps in `docs/maps/` and `docs/agents/`.
   `docs/narration.md` is a generated print-out for people: for one story's words Grep `#<key>` in it.
 - `architecture.html` - the public architecture page, with its figures in `docs/architecture/`, written by
   `node tools/docs/arch.mjs` after each release (`--check`); it never names the logbook.

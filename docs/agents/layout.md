@@ -104,6 +104,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   Static (no script), written with every number read from the repository by `tools/docs/arch.mjs`: never edit it by hand.
   `docs/architecture/` - its figures as SVG files of their own (`device`, `assembly`, `stories`, `framework`, `uses`), in
   the light colours, for `README.md` on GitHub; written by the same tool.
+- `docs/maps/` - the three maps drawn by hand (19 December 2026): `overview`, `studio`, `story`, each a source
+  `<name>.svg` (by hand, only the classes of `kit.css`, the one style) beside its picture `<name>.png` (written by
+  `tools/docs/maps.mjs --render`, 2560 px wide, dark); `facts.json` (every number and name on them with the probe that
+  reads today's value); `README.md` (the pictures with their captions, what each is for, the drawing rules). Not part
+  of the app: no `VERSION` bump.
 - `sw.js` - service worker. Pages and shell files (outside `packages/`) come from the network first,
   checked with the server each time (`cache: 'no-cache'`), so the page and its
   files are always the same version; the cache is the offline copy (and
@@ -369,14 +374,15 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `docs/history/steps-<YYYY-MM>.md`; `--check`, `--dry`; its test `test-now.mjs`, in `tools/test-own.mjs`) and `rules.mjs`
   (a warning for each break of the rules a script can check: the two rules files' size, tables of contents, the detail
   table, dated pages, stale steps, missing files, the never-list against the guard hook, undated quotes; its test
-  `test-rules.mjs`, in `tools/test-own.mjs`).
+  `test-rules.mjs`, in `tools/test-own.mjs`) and `maps.mjs` (the maps in `docs/maps/`: `--check` their style and facts in
+  Node, `--measure` in a browser, `--render` their pictures; its test `test-maps.mjs`, in `tools/test-own.mjs`).
 - `tools/spec/` and `docs/spec/` - the three.js move's spec (14 December 2026, plan row TJ, stage 1): `contract.mjs` (the
   contract test: the names the stories, tools and shell modules rely on, checked on the page; `--three <file>`, `--write`),
   `scan.mjs` (its parsing, pure functions), `host.json` and `page.json` (the names it pins, written by `--write`),
   `test-contract.mjs` (its own test, in `tools/test-own.mjs`), `surface.json` (`HOST`'s groups: who may use each name,
   edited by hand; plan row MR, row 8) and `surface.mjs` (its tables in `tools/packages/SPEC.md` and
   `docs/agents/shared-rooms.md`); `docs/spec/README.md` (the four parts and when each runs, and "HOST's groups"),
-  `keep.md` (45 behaviours learned the hard way, each with its file and line, its test or none, and whether a headset
+  `keep.md` (45 behaviours learned the hard way, each with its file and line as at v363, its test or none, and whether a headset
   first showed it) and `worn.md` (ten steps on a worn Quest at each gate of the move). `docs/agents/testing.md`, "The
   contract test".
 - The running pages in `docs/` (since 14 December 2026, plan row RP; each rewritten in place, never a new dated page):
@@ -419,6 +425,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/shell/test-settings.mjs` (17 December 2026) - the shell's settings' table (`HOST.settings`): the round trip of
   every def against the old code's words, and every def in one row of the room's reset or its skip list (`shell.md`,
   "Settings (`HOST.settings`)"). Node only, under a second.
+- `tools/shell/test-pages.mjs` (the studio as a page, plan row MR, row 13, 18 December 2026) - the contract for pages
+  that are not stories: each `STORY_EXTRA` `room`'s fields and types, `HOST.page` in a sandbox, and no page named by key in
+  the shell's parts (a shrink-only list of what stays by key); one of the cheap checks (`pages`), under a second
+  (`shell.md`, "Pages that are not stories: the contract").
 - `tools/shell/units.mjs`, `units.json`, `test-units.mjs`, `README.md` (plan row MR, row 11, 18 December 2026) - the
   units of `shared.js` and their surfaces (gives, takes, the fields of `C` read and written, two anchors each);
   `--check` (a cheap check) refuses a crossing, `--fit` fits a unit's lines to its anchors after a merge, `--write-doc`
@@ -451,7 +461,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   table of contents (line numbers, section sizes) between the `<!-- toc (tools/docs/toc.mjs) -->` markers at the top of
   the big `docs/agents/` files, `--check` says whether it is current; `kept.mjs` is the loss check for a restructured
   doc (every sentence of the old text found in the new files, or listed in an allow file); `arch.mjs` writes the
-  architecture page and its figures (`architecture.html`, `docs/architecture/`), `--check` says whether they are current. `tools/release.mjs` also
+  architecture page and its figures (`architecture.html`, `docs/architecture/`), `--check` says whether they are current;
+  `maps.mjs` checks, measures and renders the hand-drawn maps (`docs/maps/`). `tools/release.mjs` also
   writes the state lines between the `<!-- state (tools/release.mjs) -->` markers in `HANDOVER.md` and
   `docs/setup-and-release.md`.
 - `tools/mol/` - protein models for the stories (`README.md`, `SPEC.md`): `build.py` (Python with numpy, scikit-image

@@ -1,0 +1,506 @@
+{
+ "about": "The facts on the hand-drawn maps (docs/maps/README.md): each the map, the exact words on it (texts joined by one space, in the order drawn), the value it prints and a probe that reads today's value from the tree; node tools/docs/maps.mjs --check fails when they differ, and when a number or a file name on a map lies in no fact's words. names: the texts a list fact names (chip: the chip class each sits in). allow: words that hold a digit but state no fact, with the reason. The tag at the top right (drawn at vN, a day) is left out: a map is redrawn when a fact changes, not at every release.",
+ "facts": [
+  {
+   "map": "overview",
+   "says": "13 kinds of item, one registry",
+   "value": 13,
+   "probe": {
+    "read": "tools/studio/engine/records.js",
+    "re": "name: '([^']+)', plural",
+    "get": "count"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "extras/<key>/",
+   "value": true,
+   "probe": {
+    "exists": "extras",
+    "dir": true
+   }
+  },
+  {
+   "map": "overview",
+   "says": "32 packages, a folder each",
+   "value": 32,
+   "probe": {
+    "count": "packages",
+    "dirs": true
+   }
+  },
+  {
+   "map": "overview",
+   "says": "20 say what they are themselves",
+   "value": 20,
+   "probe": {
+    "minus": [
+     {
+      "count": "packages",
+      "dirs": true
+     },
+     {
+      "read": "tools/packages/check.mjs",
+      "re": "const INFO_TODO = \\[([^\\]]*)\\]",
+      "get": "items",
+      "items": "'[^']+'"
+     }
+    ]
+   }
+  },
+  {
+   "map": "overview",
+   "says": "12 older: read through a seam",
+   "value": 12,
+   "probe": {
+    "read": "tools/packages/check.mjs",
+    "re": "const INFO_TODO = \\[([^\\]]*)\\]",
+    "get": "items",
+    "items": "'[^']+'"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "packages/<key>/",
+   "value": true,
+   "probe": {
+    "exists": "packages",
+    "dir": true
+   }
+  },
+  {
+   "map": "overview",
+   "says": "tools/engine/",
+   "value": true,
+   "probe": {
+    "exists": "tools/engine",
+    "dir": true
+   }
+  },
+  {
+   "map": "overview",
+   "says": "index.html, pasted from 28 parts",
+   "value": 28,
+   "probe": {
+    "count": "tools/shell/index",
+    "match": "^[0-9]"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "index.html, pasted from 28 parts",
+   "value": true,
+   "probe": {
+    "exists": "index.html"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "Headset session 3 parts, by concern",
+   "value": 3,
+   "probe": {
+    "count": "tools/shell/index",
+    "match": "^05"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "One command runs 36 cheap checks before every push",
+   "value": 36,
+   "probe": {
+    "cheap": "tools/lib/manifest.mjs"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "shared.js, 18 parts; its units:",
+   "value": 18,
+   "probe": {
+    "count": "tools/shell/shared",
+    "match": "^[0-9]"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "shared.js, 18 parts; its units:",
+   "value": true,
+   "probe": {
+    "exists": "shared.js"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "Talk Trackers Camera mode Phone AR",
+   "value": 4,
+   "probe": {
+    "keys": "tools/shell/units.json",
+    "match": "^[^_]",
+    "has": "wrapped"
+   },
+   "names": [
+    "Talk",
+    "Trackers",
+    "Camera mode",
+    "Phone AR"
+   ],
+   "chip": "closed"
+  },
+  {
+   "map": "overview",
+   "says": "Alignment Headset menu",
+   "value": 2,
+   "probe": {
+    "keys": "tools/shell/units.json",
+    "match": "^[^_]",
+    "lacks": "wrapped"
+   },
+   "names": [
+    "Alignment",
+    "Headset menu"
+   ],
+   "chip": "open"
+  },
+  {
+   "map": "overview",
+   "says": "8 families of endpoints, a file each;",
+   "value": 8,
+   "probe": {
+    "count": "relay/api",
+    "match": "\\.mjs$"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "units check",
+   "value": true,
+   "probe": {
+    "read": "tools/lib/manifest.mjs",
+    "re": "name: 'units',[\\s\\S]{0,400}?check: \\['tools/shell/units.mjs'",
+    "get": "test"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "pages check",
+   "value": true,
+   "probe": {
+    "read": "tools/lib/manifest.mjs",
+    "re": "name: 'pages',[^\\n]*check: \\['tools/shell/test-pages.mjs'\\]",
+    "get": "test"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "surface check",
+   "value": true,
+   "probe": {
+    "read": "tools/lib/manifest.mjs",
+    "re": "name: 'surface',[\\s\\S]{0,400}?check: \\['tools/spec/surface.mjs'",
+    "get": "test"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "contract test",
+   "value": true,
+   "probe": {
+    "exists": "tools/spec/contract.mjs"
+   }
+  },
+  {
+   "map": "overview",
+   "says": "routes test",
+   "value": true,
+   "probe": {
+    "read": "relay/test.mjs",
+    "re": "node relay/test.mjs --routes",
+    "get": "test"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "13 kinds of item",
+   "value": 13,
+   "probe": {
+    "read": "tools/studio/engine/records.js",
+    "re": "name: '([^']+)', plural",
+    "get": "count"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "13 kinds of item object trigger cube sound cut-out group shape empty screen painting sequence network link card data network",
+   "value": [
+    "object",
+    "trigger cube",
+    "sound",
+    "cut-out",
+    "group",
+    "shape",
+    "empty",
+    "screen",
+    "painting",
+    "sequence",
+    "network",
+    "link card",
+    "data network"
+   ],
+   "probe": {
+    "read": "tools/studio/engine/records.js",
+    "re": "name: '([^']+)', plural",
+    "get": "all"
+   },
+   "names": [
+    "object",
+    "trigger cube",
+    "sound",
+    "cut-out",
+    "group",
+    "shape",
+    "empty",
+    "screen",
+    "painting",
+    "sequence",
+    "network",
+    "link card",
+    "data network"
+   ]
+  },
+  {
+   "map": "studio",
+   "says": "sounds, layout.json",
+   "value": true,
+   "probe": {
+    "read": "relay/scenes.mjs",
+    "re": "LAYOUT = 'layout\\.json'",
+    "get": "test"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "Undo: last 30 changes",
+   "value": 30,
+   "probe": {
+    "read": "tools/studio/engine/e6_items.js",
+    "re": "UNDO\\.length > (\\d+)"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "STORY_EXTRA room",
+   "value": true,
+   "probe": {
+    "read": "stories/list.js",
+    "re": "STORY_EXTRA = \\[[\\s\\S]*?\\n\\s+room: \\{",
+    "get": "test"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "172 parts taken in,",
+   "value": 172,
+   "probe": {
+    "read": "tools/studio/taken.txt",
+    "re": "^[^#\\s].*$",
+    "flags": "m",
+    "get": "count"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "stories/studio.js",
+   "value": true,
+   "probe": {
+    "exists": "stories/studio.js"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "one format: networks-80",
+   "value": "networks-80",
+   "probe": {
+    "read": "tools/shell/shared/01-head-and-session.js",
+    "re": "const FORMAT = '([^']+)'"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "prefab test · 777",
+   "value": 777,
+   "probe": {
+    "saidIn": "docs/agents/testing.md",
+    "row": "| `node tools/studio/test-prefab.mjs` |"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "records test · 2,059",
+   "value": 2059,
+   "probe": {
+    "saidIn": "docs/agents/testing.md",
+    "row": "| `node tools/studio/test-records.mjs"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "kinds test · 674",
+   "value": 674,
+   "probe": {
+    "saidIn": "docs/agents/testing.md",
+    "row": "| `node tools/studio/test-kinds.mjs"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "pages check",
+   "value": true,
+   "probe": {
+    "read": "tools/lib/manifest.mjs",
+    "re": "name: 'pages',[^\\n]*check: \\['tools/shell/test-pages.mjs'\\]",
+    "get": "test"
+   }
+  },
+  {
+   "map": "studio",
+   "says": "build check",
+   "value": true,
+   "probe": {
+    "read": "tools/lib/manifest.mjs",
+    "re": "name: 'studio',[^\\n]*\\n[^\\n]*check: \\['tools/studio/build.mjs', '--check'\\]",
+    "get": "test"
+   }
+  },
+  {
+   "map": "story",
+   "says": "story.json, minis.js",
+   "value": true,
+   "probe": {
+    "exists": "packages/airports/story.json"
+   }
+  },
+  {
+   "map": "story",
+   "says": "story.json, minis.js",
+   "value": true,
+   "probe": {
+    "exists": "packages/airports/minis.js"
+   }
+  },
+  {
+   "map": "story",
+   "says": "its sources, in src/",
+   "value": true,
+   "probe": {
+    "exists": "packages/airports/src",
+    "dir": true
+   }
+  },
+  {
+   "map": "story",
+   "says": "one code file, main.js",
+   "value": true,
+   "probe": {
+    "exists": "packages/airports/main.js"
+   }
+  },
+  {
+   "map": "story",
+   "says": "Starts from a starter: globe, network, cell, protein, body, zoom or data.",
+   "value": 7,
+   "probe": {
+    "count": "tools/packages",
+    "match": "^template-",
+    "dirs": true
+   },
+   "names": [
+    "globe",
+    "network",
+    "cell",
+    "protein",
+    "body",
+    "zoom",
+    "data"
+   ]
+  },
+  {
+   "map": "story",
+   "says": "12 read the old way",
+   "value": 12,
+   "probe": {
+    "read": "tools/packages/check.mjs",
+    "re": "const INFO_TODO = \\[([^\\]]*)\\]",
+    "get": "items",
+    "items": "'[^']+'"
+   }
+  },
+  {
+   "map": "story",
+   "says": "20 of the 32 packages declare their hooks; the other 12",
+   "value": 20,
+   "probe": {
+    "minus": [
+     {
+      "count": "packages",
+      "dirs": true
+     },
+     {
+      "read": "tools/packages/check.mjs",
+      "re": "const INFO_TODO = \\[([^\\]]*)\\]",
+      "get": "items",
+      "items": "'[^']+'"
+     }
+    ]
+   }
+  },
+  {
+   "map": "story",
+   "says": "20 of the 32 packages declare their hooks; the other 12",
+   "value": 32,
+   "probe": {
+    "count": "packages",
+    "dirs": true
+   }
+  },
+  {
+   "map": "story",
+   "says": "20 of the 32 packages declare their hooks; the other 12",
+   "value": 12,
+   "probe": {
+    "read": "tools/packages/check.mjs",
+    "re": "const INFO_TODO = \\[([^\\]]*)\\]",
+    "get": "items",
+    "items": "'[^']+'"
+   }
+  },
+  {
+   "map": "story",
+   "says": "contract test",
+   "value": true,
+   "probe": {
+    "exists": "tools/spec/contract.mjs"
+   }
+  },
+  {
+   "map": "story",
+   "says": "surface check",
+   "value": true,
+   "probe": {
+    "read": "tools/lib/manifest.mjs",
+    "re": "name: 'surface',[\\s\\S]{0,400}?check: \\['tools/spec/surface.mjs'",
+    "get": "test"
+   }
+  }
+ ],
+ "allow": [
+  {
+   "map": "overview",
+   "words": "Quest 3",
+   "why": "the headset's name (q3x is a Quest 3), not a count"
+  },
+  {
+   "map": "studio",
+   "words": "KTX2",
+   "why": "a texture format's name, not a count"
+  }
+ ]
+}

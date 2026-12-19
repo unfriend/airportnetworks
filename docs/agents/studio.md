@@ -14,87 +14,87 @@
   - 495: Fewer triangles and Change texture (6.7 KB)
   - 545: The viewer (1.8 KB)
   - 563: Pictures in the Add pane (3.0 KB)
-- 592: The layout and trigger cubes (34.8 KB)
-  - 594: `layout.json` (23.8 KB)
-  - 812: Trigger cubes (2.2 KB)
-  - 834: Cubes for everyone (2.1 KB)
-  - 855: Moved by anyone (1.1 KB)
-  - 867: Cubes with a key (0.9 KB)
-  - 878: Cubes that switch cubes (4.7 KB)
-- 921: Screens, paintings and the room scan (17.5 KB)
-  - 923: Screens: video and audio players (6.4 KB)
-  - 970: Link cards (4.3 KB)
-  - 1010: Paintings: drawing in the air (4.3 KB)
-  - 1044: The room scan (2.4 KB)
-- 1071: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 1073: AR or VR only (1.2 KB)
-  - 1087: Trigger cubes that change textures (4.0 KB)
-  - 1124: Trigger cubes that start things (8.0 KB)
-- 1196: Sounds (6.5 KB)
-  - 1198: Sounds (1.8 KB)
-  - 1217: Sounds that follow a model (4.7 KB)
-- 1252: Cut-outs, groups, faces, tint and the colour picker (56.6 KB)
-  - 1254: Cut-outs (7.8 KB)
-  - 1310: Groups (4.9 KB)
-  - 1349: Prefabs (40.0 KB)
-  - 1709: Faces (0.9 KB)
-  - 1719: Tint and brightness (1.4 KB)
-  - 1734: The colour picker (1.6 KB)
-- 1741: Sequences, pressing, sends to the output page, streams (18.8 KB)
-  - 1743: Sequences (3.8 KB)
-  - 1758: A story's timing in the lane view (6.5 KB)
-  - 1767: Press and hover (2.2 KB)
-  - 1776: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1783: The dub techno demo (0.9 KB)
-  - 1794: Streams, trails and loops on the beat (2.7 KB)
-- 1818: Networks (17.1 KB)
-  - 1820: Networks (Small World): the contract (17.1 KB)
-- 1977: Data networks (43.1 KB)
-  - 1979: Data networks (slice N2): the item (12.8 KB)
-  - 2095: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (5.1 KB)
-  - 2145: Data networks (NA): the look, sizes and brightness (4.7 KB)
-  - 2189: Data networks (V1): the viewer moved into shared parts (4.6 KB)
-  - 2232: Data networks (V2): outside editing (7.0 KB)
-  - 2297: Data networks (V1b): every move the viewer makes told to the walk (6.5 KB)
-  - 2356: Data networks (V3): small networks as spheres (2.4 KB)
-- 2380: Shapes, locks, goggles and behaviours (19.5 KB)
-  - 2382: Shapes, empties, locks, the scene's settings and the lobby (7.1 KB)
-  - 2447: VR goggles (3.7 KB)
-  - 2480: Behaviours (5.0 KB)
-  - 2523: Things on walls (3.7 KB)
-- 2556: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2558: Motions (3.7 KB)
-  - 2593: Recorded paths (13.7 KB)
-  - 2711: The ghost, Pause and placing what moves (5.4 KB)
-  - 2760: A model's timeline (4.0 KB)
-  - 2798: As it moves: clip by distance (3.8 KB)
-- 2830: Editing, performance and saving (76.9 KB)
-  - 2832: Nothing see-through while editing (3.1 KB)
-  - 2862: Performance (4.6 KB)
-  - 2904: Editing without the cost (2.7 KB)
-  - 2930: Frame time while editing (v242) (48.8 KB)
-  - 3390: Editing (11.3 KB)
-  - 3491: The panes (5.3 KB)
-  - 3540: Saving (1.1 KB)
-- 3553: Example scenes, placement, shared rooms and trackers (23.2 KB)
-  - 3555: Example scenes (4.2 KB)
-  - 3593: Placement in a headset (5.4 KB)
-  - 3643: Shared rooms (0.7 KB)
-  - 3653: Trackers (0.5 KB)
-  - 3661: The Bliss XP room (example scene) (4.1 KB)
-  - 3696: The studio tour (example scene) (2.2 KB)
-  - 3719: Game screens (0.9 KB)
-  - 3730: The tracker guide (example scene) (2.9 KB)
-  - 3757: Untested on a headset (2.2 KB)
-- 3779: Live sound (v162) (0.9 KB)
-- 3790: Props on trackers and a character worn with them (6.5 KB)
-  - 3792: The trackers here (0.5 KB)
-  - 3799: Props (0.9 KB)
-  - 3810: A character worn with trackers (3.0 KB)
-  - 3839: Takes (0.6 KB)
-  - 3848: Mirror the visitor (1.5 KB)
-- 3865: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3921: From CLAUDE.md (1.9 KB)
+- 592: The layout and trigger cubes (34.7 KB)
+  - 594: `layout.json` (23.7 KB)
+  - 811: Trigger cubes (2.2 KB)
+  - 833: Cubes for everyone (2.1 KB)
+  - 854: Moved by anyone (1.1 KB)
+  - 866: Cubes with a key (0.9 KB)
+  - 877: Cubes that switch cubes (4.7 KB)
+- 920: Screens, paintings and the room scan (17.7 KB)
+  - 922: Screens: video and audio players (6.5 KB)
+  - 969: Link cards (4.3 KB)
+  - 1009: Paintings: drawing in the air (4.4 KB)
+  - 1043: The room scan (2.4 KB)
+- 1070: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 1072: AR or VR only (1.2 KB)
+  - 1086: Trigger cubes that change textures (4.0 KB)
+  - 1123: Trigger cubes that start things (8.0 KB)
+- 1195: Sounds (6.5 KB)
+  - 1197: Sounds (1.8 KB)
+  - 1216: Sounds that follow a model (4.7 KB)
+- 1251: Cut-outs, groups, faces, tint and the colour picker (56.6 KB)
+  - 1253: Cut-outs (7.8 KB)
+  - 1309: Groups (4.9 KB)
+  - 1348: Prefabs (40.0 KB)
+  - 1708: Faces (0.9 KB)
+  - 1718: Tint and brightness (1.4 KB)
+  - 1733: The colour picker (1.6 KB)
+- 1740: Sequences, pressing, sends to the output page, streams (18.8 KB)
+  - 1742: Sequences (3.9 KB)
+  - 1757: A story's timing in the lane view (6.5 KB)
+  - 1766: Press and hover (2.2 KB)
+  - 1775: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1782: The dub techno demo (0.9 KB)
+  - 1793: Streams, trails and loops on the beat (2.7 KB)
+- 1817: Networks (17.2 KB)
+  - 1819: Networks (Small World): the contract (17.2 KB)
+- 1976: Data networks (43.2 KB)
+  - 1978: Data networks (slice N2): the item (12.8 KB)
+  - 2094: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (5.1 KB)
+  - 2144: Data networks (NA): the look, sizes and brightness (4.7 KB)
+  - 2188: Data networks (V1): the viewer moved into shared parts (4.6 KB)
+  - 2231: Data networks (V2): outside editing (7.2 KB)
+  - 2296: Data networks (V1b): every move the viewer makes told to the walk (6.5 KB)
+  - 2355: Data networks (V3): small networks as spheres (2.4 KB)
+- 2379: Shapes, locks, goggles and behaviours (19.5 KB)
+  - 2381: Shapes, empties, locks, the scene's settings and the lobby (7.1 KB)
+  - 2446: VR goggles (3.7 KB)
+  - 2479: Behaviours (5.0 KB)
+  - 2522: Things on walls (3.7 KB)
+- 2555: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2557: Motions (3.7 KB)
+  - 2592: Recorded paths (13.7 KB)
+  - 2710: The ghost, Pause and placing what moves (5.4 KB)
+  - 2759: A model's timeline (4.0 KB)
+  - 2797: As it moves: clip by distance (3.8 KB)
+- 2829: Editing, performance and saving (76.9 KB)
+  - 2831: Nothing see-through while editing (3.1 KB)
+  - 2861: Performance (4.6 KB)
+  - 2903: Editing without the cost (2.7 KB)
+  - 2929: Frame time while editing (v242) (48.8 KB)
+  - 3389: Editing (11.3 KB)
+  - 3490: The panes (5.3 KB)
+  - 3539: Saving (1.1 KB)
+- 3552: Example scenes, placement, shared rooms and trackers (23.2 KB)
+  - 3554: Example scenes (4.2 KB)
+  - 3592: Placement in a headset (5.4 KB)
+  - 3642: Shared rooms (0.7 KB)
+  - 3652: Trackers (0.5 KB)
+  - 3660: The Bliss XP room (example scene) (4.1 KB)
+  - 3695: The studio tour (example scene) (2.2 KB)
+  - 3718: Game screens (0.9 KB)
+  - 3729: The tracker guide (example scene) (2.9 KB)
+  - 3756: Untested on a headset (2.2 KB)
+- 3778: Live sound (v162) (0.9 KB)
+- 3789: Props on trackers and a character worn with them (6.5 KB)
+  - 3791: The trackers here (0.5 KB)
+  - 3798: Props (0.9 KB)
+  - 3809: A character worn with trackers (3.0 KB)
+  - 3838: Takes (0.6 KB)
+  - 3847: Mirror the visitor (1.5 KB)
+- 3864: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3920: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -786,8 +786,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   the fades in `itemsStep`, the arrows' modes (`tcAttach`, `itemBlocks`' last row); (4) a question of one kind in one
   place: an object's model loaded (`e10_app.js`, `e2_scene.js`), a sound's file (`e5_models.js`), the cubes' switch
   lists in `triggerStep`, a cut-out's copy refused, a network's card, the test hooks of `e10_app.js` (`STUDIO.cut`,
-  `STUDIO.cube`, `ready`); (5) the two oddities kept as they were: `keyOf` strips a screen's `play` but not a held
-  data network's `card.h`, and Undo puts a deleted data network back without its card (neither reaches a hook). The
+  `STUDIO.cube`, `ready`); (5) the two oddities kept as they were (told in the records bullet above; neither reaches a hook). The
   shared conditions step 3a left for step 3b went: `itemsStep`'s fade (the hook `fade`: it runs each frame),
   `turnAbout` and a group's copy (`records.js`'s `CAN.turned` less an object, `TURNED_KINDS`), `groupBox`'s solid list
   (`CAN.solid`, `PF_SOLID`), `e8_xr.js`'s far grip (the hook `both`). `visitPick` takes `look.hit` for every kind with
@@ -923,7 +922,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 ### Screens: video and audio players
 
 - **Screens: video and audio players** (the owner's decisions: in studio scenes for now, shared by default and per person optional, the relay's conversion an option off by default, no
-  YouTube; the contract is `docs/history/studio-spec.md`, "Screens"; `engine/e6q_screens.js`). A new kind of item, a screen
+  YouTube; the contract is `docs/history/studio-spec.md`, "Screens"; `engine/e6q_screens.js`). One of the kinds of item (its entry in `records.js`; how to add one: the checklist above), a screen
   (`v.<id>` in `state()`, `screens` in `layout.json`, at most 20 a scene): a flat panel (`look: 'screen'`, `w` its width,
   its height from the video's aspect) or a small speaker (`'audio'`) that plays a playlist (`list`, 1 to 50 of the scene's
   video and sound files; `loop` all, one or off; `shuffle` a seed, `shuffleOrder(n, seed)` the same on every device) from
@@ -970,8 +969,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 ### Link cards
 
 - **Link cards** (v297; the owner, 6 December 2026: "just one card with a test for now, can go to stories.lbi-netmed.com
-  for now, should be placeable like a story card now but different look since its a link"; `engine/e6zp_link.js`). A new
-  kind of item, a link card (`k.<id>` in `state()`, `links` in `layout.json`, at most 20 a scene): `{ name, p, q, w, title,
+  for now, should be placeable like a story card now but different look since its a link"; `engine/e6zp_link.js`). One of the
+  kinds of item (its entry in `records.js`; how to add one: the checklist above), a link card (`k.<id>` in `state()`, `links` in `layout.json`, at most 20 a scene): `{ name, p, q, w, title,
   text, to, col, pic, locked, shows }`. `w` its width (0.2 to 4 m, 0.64 by default; its height 0.625 of it), `title` at
   most 80 characters, `text` at most 200, `to` the address it opens (kept only when the shell's rule takes it, else `''`:
   a layout or a room record with a refused address shows a card that opens nothing), `col` its colour band (#rrggbb),
@@ -1009,8 +1008,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 
 ### Paintings: drawing in the air
 
-- **Paintings: drawing in the air** (the contract is `docs/history/studio-spec.md`, "Paintings"; `engine/e6r_paint.js`). A new kind of
-  item, a painting (`d.<id>` in `state()`, `paintings` in `layout.json`, at most 50 a scene): `{ name, p, q, s, strokes |
+- **Paintings: drawing in the air** (the contract is `docs/history/studio-spec.md`, "Paintings"; `engine/e6r_paint.js`). One of the kinds of item (its entry in `records.js`; how to add one: the checklist above),
+  a painting (`d.<id>` in `state()`, `paintings` in `layout.json`, at most 50 a scene): `{ name, p, q, s, strokes |
   src, n, pts, locked, shows }`, each stroke `{ b: 'ribbon' | 'tube' | 'glow' | 'spray', c, w, k: [[x, y, z, f(, nx, ny,
   nz)]], sd }` in the painting's frame (spray dots made from its seed, the same on every device). Paint mode is this
   device's own and only while editing: the Add pane's *Paint* and a Paint tab (the brushes and an Eraser, ten colours,
@@ -1742,7 +1741,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 
 ### Sequences
 
-- **Sequences** (`docs/history/studio-spec.md`, "Sequences"; `engine/e6s_seq.js`, `engine/e7h_seqview.js`). A new kind of item, `q` (`q.<id>` in `state()`, `sequences` in `layout.json`, at most 50 a scene, 200 events a sequence, 2,000 in all): no place and nothing drawn, `{ name, len, loop, start, sync, col, ev, locked }`; an event `{ t, on, what, ... }` on an item: a clip, sound, path or motion (once, loop, hold, stop, as a cube's `plays`), `show` or `hide` (a fade or `cut`; a cube switched on or off, v154), a picture change (`tex`) or another sequence (`seq`). It is built on `e6n_plays.js`: events start the cubes' runs (source `'seq'`), and show, hide and `tex` are one more source in the cubes' "entered last decides" rule. The play state is not a record: `qr.<id>` = `{ n, on, at, t, ts, by }` in the room's state (a screen's precedent: no Undo step, never in `layout.json`, the draft or *Unsaved changes*), so every device works out the same result from it and the room's clock, a late joiner too (a late joiner to a looping sequence fires only the current cycle's events: known limit); `sync: 'own'` keeps it on this device, never sent. *Play for everyone* / *Play here*, *Stop* and *Rewind* work with editing off, a visitor too (greyed while the circle's story is locked); a stop of a sequence not playing does nothing (v149: it wrote a new `ts`, which put a stopped loop in a later cycle); a cube's `plays` entry can start one, `start: 'open'` starts it by itself. Editing: the card (page and headset twins, a bar on the headset), a preview on this device only, and on a page the lane view `#stuSeq` (events as blocks on a lane per item, dragged, marquee-selected, copied with Alt; one Undo step each). `STUDIO.seq(id)`, `seqs()`, `seqView()`; `node tools/smoke.mjs --only 'studio sequences'`. FORMAT `networks-47`. Untested on a headset: the card's list editor and bar with real controllers, how in step a shared sequence looks across real headsets.
+- **Sequences** (`docs/history/studio-spec.md`, "Sequences"; `engine/e6s_seq.js`, `engine/e7h_seqview.js`). One of the kinds of item (its entry in `records.js`; how to add one: the checklist above), `q` (`q.<id>` in `state()`, `sequences` in `layout.json`, at most 50 a scene, 200 events a sequence, 2,000 in all): no place and nothing drawn, `{ name, len, loop, start, sync, col, ev, locked }`; an event `{ t, on, what, ... }` on an item: a clip, sound, path or motion (once, loop, hold, stop, as a cube's `plays`), `show` or `hide` (a fade or `cut`; a cube switched on or off, v154), a picture change (`tex`) or another sequence (`seq`). It is built on `e6n_plays.js`: events start the cubes' runs (source `'seq'`), and show, hide and `tex` are one more source in the cubes' "entered last decides" rule. The play state is not a record: `qr.<id>` = `{ n, on, at, t, ts, by }` in the room's state (a screen's precedent: no Undo step, never in `layout.json`, the draft or *Unsaved changes*), so every device works out the same result from it and the room's clock, a late joiner too (a late joiner to a looping sequence fires only the current cycle's events: known limit); `sync: 'own'` keeps it on this device, never sent. *Play for everyone* / *Play here*, *Stop* and *Rewind* work with editing off, a visitor too (greyed while the circle's story is locked); a stop of a sequence not playing does nothing (v149: it wrote a new `ts`, which put a stopped loop in a later cycle); a cube's `plays` entry can start one, `start: 'open'` starts it by itself. Editing: the card (page and headset twins, a bar on the headset), a preview on this device only, and on a page the lane view `#stuSeq` (events as blocks on a lane per item, dragged, marquee-selected, copied with Alt; one Undo step each). `STUDIO.seq(id)`, `seqs()`, `seqView()`; `node tools/smoke.mjs --only 'studio sequences'`. FORMAT `networks-47`. Untested on a headset: the card's list editor and bar with real controllers, how in step a shared sequence looks across real headsets.
   - Also from the v165 contract (`docs/history/studio-spec.md`, moved from `tools/studio/SPEC.md`):
     - `ev`: events `{ t, on, what, clip?, how?, fade?, mat?, slot?, file? }` sorted by `t` (ties in the order given), at most 200: `t` 0 to 600 s to 0.01, `on` an item id.
     - Commands (`seqCmd`: start from the beginning, stop where it is, rewind); at most one write a sequence from one device in 150 ms.
@@ -1820,7 +1819,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 ### Networks (Small World): the contract
 
 - **Networks** (v259; the owner, 2 December 2026, for the example scene *Small World*: "max creativity and make it a fun
-  game too"; `engine/e6zn_net.js`). A new kind of item, `n` (`n.<id>` in `state()`, `networks` in `layout.json`, at most
+  game too"; `engine/e6zn_net.js`). One of the kinds of item (its entry in `records.js`; how to add one: the checklist above), `n` (`n.<id>` in `state()`, `networks` in `layout.json`, at most
   2 a scene, `LIMITS.n`): no place, no holder of its own (as a sequence), its nodes drawn where they stand. The people at
   the circle become a network: each who walks through its arch is a node (a ring at their feet), one on its bench is not
   (the honest opt-out); stand-ins (objects, shapes or empties: the scene's lantern-keepers) fill in so one person alone can
@@ -2273,7 +2272,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   beside the network again, for everyone (`dnBack`). Neither a move nor Back draws its canvases again (`cardDraws`). An Undo
   of anything else never takes the card's place back (`undoList` keeps its current `card`), but for an Undo of *Move the
   scene to this circle*, which moved the card with its network and takes it back with it (as it was, or, moved by hand
-  since, back through the circle: `circleBack`; row SM, "Placement in a headset"); a locked story refuses moves.
+  since, back through the circle: `circleBack`; row SM, "Placement in a headset"); a locked story refuses moves. An Undo that puts a deleted data network back gives it no card (kept as it is: the records bullet, "Kept as it was").
 - **The card of your own** (NETV's, `NETV.own()`): the node this device pressed last, its name, values and picture (one
   request with the shared card's of the same node), in the headset's menu as the page *Card* (`HOST.menuPage`, also a
   row of a room's limited menu: `docs/agents/shared-rooms.md`, "The menu: pages a story adds") with *Show it here* (its
@@ -3922,7 +3921,7 @@ All three come to about 1.2–2M tokens, built the usual way: Opus builds, Sonne
 
 These notes were in `CLAUDE.md` (Notes for Claude Code); they are kept here word for word, beside the area they belong to.
 
-- `stories/studio.js` (the studio, v111, the second page in `STORY_EXTRA`: the owner's own models, trigger cubes and
+- `stories/studio.js` (the studio, v111, the one page in `STORY_EXTRA`: the owner's own models, trigger cubes and
   sounds, see "The studio" above and `docs/history/studio-spec.md`) likewise from `tools/studio/`
   (`node tools/studio/build.mjs`; its engine adapted from the design room's, with every story's shared-room,
   headset-setting, subtitle, panels, recenter, framing and sound-effect lines; three.js r128's own loaders and exporter
