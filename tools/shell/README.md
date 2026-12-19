@@ -54,6 +54,13 @@ anchors move to its closure's `const` and its alias line in the same step (talk:
    list, `pump`, `panelSig`, `drawPanel`) are all in functions run later, and no callback another function runs at load
    reaches one (`HOST.settings.def` stores its getter and setter, it calls neither). Never reorder parts to dodge a
    finding.
+   Camera mode's case: 25 of its 29 gives were functions; their sites above part 16 (parts 02 to 15: `publish`, `fx`,
+   `drawMarks`, `tagMode`, `menuVia`, the menu's `drawPanel`, `welWords`, `press`, the tick, `drawOverlay`, `watch`) all
+   run later, and its own statements at load (`camCheck`, the `HOST.xr.request` and `HOST.xr.labels` wrappers, the
+   preview camera's five settings) call none of its takes declared below it (`DLG`, `MAP`, `phoneDev`, `phAsk`).
+   Phone AR's case: 4 of its 8 gives were functions (`phAsk`, `phSession`, `phState`, `phStep`), called from camera
+   mode's request wrapper, `watch` and the tick, all later; its 10 takes declared below it are talk's alias names
+   (`talkLine`, `setTalk` ...), read only in its menu's rows.
    The other way, the takes declared below the unit (the trackers: 15, consts of parts 12, 13 and 17 such as `R`, `HD`,
    `$`, `DLG`): the wrap does not move them. The inner closure's body runs at the very moment the unit's lines ran
    before, so a read of one at load threw before and throws now (case (d) refuses either), and a read inside a function
@@ -122,4 +129,7 @@ and every unit's gives, takes and fields of `C` were the same; the checker took 
 talk wrapped) both found 1,492 top-level names (101 of talk's gone into `TALK`, `TALK` and the 40 alias names come)
 and the same 15,575 uses, every unit the same. On 19 December 2026 (step 2, the trackers wrapped) both found 1,463
 top-level names and the same 15,332 uses, every unit the same; the identifier-by-identifier comparison found 51 outside
-uses of the trackers' gives now resolved to the alias line and no other change.
+uses of the trackers' gives now resolved to the alias line and no other change. On 19 December 2026 (step 3) camera mode
+wrapped: 1,390 top-level names and the same 15,025 uses, every unit the same, 42 outside uses of its gives through
+the alias line and no other change; then phone AR: 1,384 names, the same 14,960 uses, 16 outside uses through its alias
+line and no other change.

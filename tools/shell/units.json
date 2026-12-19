@@ -36,9 +36,10 @@
   },
   "phone-ar": {
     "parts": ["17-phone-ar-and-dialog.js"],
-    "anchors": ["^", "PH_CSS"],
-    "why": "a phone's AR session and its round menu (step 3)",
-    "lines": "17:1-187",
+    "anchors": ["PHONE", "phoneDev"],
+    "wrapped": "PHONE",
+    "why": "a phone's AR session and its round menu: an inner closure since step 3",
+    "lines": "17:1-194",
     "gives": ["PH", "phAR", "phAsk", "phSession", "phShown", "phState", "phStep", "phoneDev"],
     "takes": ["C", "CAM", "DEV", "IS_HEADSET", "J", "LIVE_SHORT", "LV", "OCCL_SMOOTH_NOTE", "PANELS_SAY", "PNL", "R", "camOverlaid", "cardMode", "esc", "fpsOn", "hovOf", "liveAvail", "liveNext", "log", "menuOpen", "meta", "presBlocked", "quiet", "recenterRow", "setLiveMode", "setTalk", "setTalkMic", "showing", "talkBtns", "talkLine", "talkState", "tipMode", "toggleMenu"],
     "cReads": ["code", "rays"],
