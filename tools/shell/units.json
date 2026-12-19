@@ -1,0 +1,66 @@
+{
+  "_about": "The units of shared.js and their written surfaces (the modularity and code review, plan row MR, group C, row 11). gives: the unit's top-level names that code outside it names; takes: the closure's top-level names declared outside it that it names (they only shrink); cReads, cWrites: the fields of the room's state C it reads and writes. anchors: the top-level names that start and end it (^ its first part's first line, $ its last part's last line); lines: derived from them. Measured and held by node tools/shell/units.mjs (--check, --fit); tools/shell/README.md.",
+  "_knownD": {
+    "AREA_ID": "placeOk (13:80) reads it when a stored place has an area, and placesLoad() runs at 13:139, before 13:241 declares it: the ReferenceError is caught and every saved place is dropped at load. Found by this check on 18 December 2026; left for a shell release (move AREA_ID above placeOk), since step 0 changes no byte of shared.js."
+  },
+  "talk": {
+    "parts": ["18-talk-and-live-sound.js"],
+    "anchors": ["^", "talkLine"],
+    "why": "talk and live sound: the cleanest unit, its own state and wire; the first to be wrapped (step 1)",
+    "lines": "18:1-791",
+    "gives": ["LIVE_NOTE", "LIVE_SHORT", "LV", "TALK_TITLE", "TH", "TK", "TKH", "liveAvail", "liveClaim", "liveFx", "liveIn", "liveLeave", "liveNext", "liveNode", "liveRelease", "liveSound", "liveState", "liveStep", "setLiveMode", "setTalk", "setTalkMic", "sndCan", "sndSend", "sndStart", "sndStop", "sndWhy", "talkBtns", "talkFx", "talkGate", "talkIn", "talkLacks", "talkLeave", "talkLine", "talkMic", "talkPlace", "talkSave", "talkSend", "talkState", "talkStep", "talkTest"],
+    "takes": ["C", "CAM", "HD", "J", "OUT", "OV", "askHere", "changed", "here", "log", "member", "now", "quiet", "send"],
+    "cReads": ["code", "id", "snd", "status", "talk", "via", "welcomed", "ws"],
+    "cWrites": []
+  },
+  "trackers": {
+    "parts": ["11-getting-around-and-trackers.js"],
+    "anchors": ["TRK", "$"],
+    "why": "the PC's trackers: their effect, their lining up and their drawing (step 2)",
+    "lines": "11:483-970",
+    "gives": ["GRIP", "TRK", "body", "drawTrackers", "gripStep", "handOf", "setTrk", "setTrkName", "tracker", "trackers", "trkAlign", "trkFresh", "trkGone", "trkHere", "trkHist", "trkIn", "trkKey", "trkMenuLine", "trkPing", "trkPump", "trkRender", "trkShow", "trkSpot", "trkState", "trkUsed"],
+    "takes": ["$", "AREA_ID", "AUTH_TEXT", "C", "CAM", "CYAN", "DLG", "FLOOR_TIP", "FONT", "HD", "INK", "IS_HEADSET", "J", "MIX", "OV", "R", "RT", "SAME", "SPOTS_DH", "WRIST_G", "_qa", "_qb", "apart", "api", "areaName", "areaOf", "areasAll", "askHere", "bufAt", "changed", "dist3", "esc", "fit", "here", "kind", "lerp", "lettersOf", "log", "mk1", "mkA", "notice", "now", "publish", "r3", "r4", "renderStep", "rr", "setFrame", "setHere", "setState", "turnBy", "unreachable", "val"],
+    "cReads": ["code", "id", "local", "pres", "relay", "via", "welcomed"],
+    "cWrites": []
+  },
+  "camera": {
+    "parts": ["16-camera-mode-and-preview-camera.js"],
+    "anchors": ["^", "$"],
+    "why": "camera mode and the preview camera (step 3); CAM, PC and PCP are declared in part 01",
+    "lines": "16:1-1214",
+    "gives": ["camDraw", "camOffered", "camOverlaid", "camQuiet", "camRender", "camSession", "camShow", "camStart", "camState", "camStep", "pcOffered", "pcRender", "pcResume", "pcShow", "pcShown", "pcStart", "pcState", "pcStep", "pcStop", "pcamAngles", "pcamDraw", "pcamLine", "pcamMap", "pcamMark", "pcamPlace", "pcamQ", "pcamTake", "pcamVal", "pcamWrite"],
+    "takes": ["AD", "C", "CAM", "CK", "DEV", "DLG", "FLOOR_TIP", "IS_HEADSET", "LOBBY_ST", "MAP", "NOTE", "OUT", "OV", "PC", "PCP", "PNL", "R", "angDiff", "areaName", "areasAll", "away", "calibrate", "captionNow", "changed", "choose", "content", "dialog", "esc", "followPerson", "fwd", "lettersOf", "lineUp", "liveSt", "log", "lookKey", "markAt", "member", "meta", "notice", "now", "phAsk", "phoneDev", "placesDropAll", "publish", "quiet", "r3", "r4", "refSpace", "sfx", "spotLetters", "stCardMode", "stTitle", "steady", "tagMode", "unfollow", "val", "whoStop"],
+    "cReads": ["code", "follow", "frameN", "id", "live", "local", "members", "rays", "st", "stById", "status", "who", "whoName", "whoSt"],
+    "cWrites": []
+  },
+  "phone-ar": {
+    "parts": ["17-phone-ar-and-dialog.js"],
+    "anchors": ["^", "PH_CSS"],
+    "why": "a phone's AR session and its round menu (step 3)",
+    "lines": "17:1-187",
+    "gives": ["PH", "phAR", "phAsk", "phSession", "phShown", "phState", "phStep", "phoneDev"],
+    "takes": ["C", "CAM", "DEV", "IS_HEADSET", "J", "LIVE_SHORT", "LV", "OCCL_SMOOTH_NOTE", "PANELS_SAY", "PNL", "R", "camOverlaid", "cardMode", "esc", "fpsOn", "hovOf", "liveAvail", "liveNext", "log", "menuOpen", "meta", "presBlocked", "quiet", "recenterRow", "setLiveMode", "setTalk", "setTalkMic", "showing", "talkBtns", "talkLine", "talkState", "tipMode", "toggleMenu"],
+    "cReads": ["code", "rays"],
+    "cWrites": []
+  },
+  "alignment": {
+    "parts": ["13-room-frame-areas-and-anchors.js", "14-where-this-headset-is.js", "15-room-setup-guide.js"],
+    "anchors": ["^", "$"],
+    "why": "the room's frame, areas, anchors and calibration, with HOST.room: written down, wrapped only once its gives fall (step 4)",
+    "lines": "13:1-15:741",
+    "gives": ["AD", "AF", "AMBER", "AREA", "AREAS", "AREA_ID", "CK", "FLOOR_TIP", "GD", "PLC", "R", "RED", "SAME", "SPOTS_DH", "adopt", "angDiff", "apart", "area1", "areaAdd", "areaAsk", "areaForget", "areaForgetAsk", "areaFrom", "areaList", "areaName", "areaOf", "areaStale", "areaStop", "areaTake", "areaWrite", "areasAll", "away", "benchMarks", "byItself", "calibrate", "canArea", "canCheck", "canFresh", "cards", "checkArm", "checkDone", "checkIn", "checkState", "checkTake", "dist3", "floorNote", "forgetArmed", "forgetAsk", "freshArmed", "freshAsk", "fullNote", "guideCal", "guideClose", "guideOn", "guideOpen", "guidePk", "guideShown", "guideStep", "lettersOf", "lineCase", "lineUp", "linedUp", "luCol", "luLine", "luOut", "markAt", "mk1", "mkA", "mkLegacy", "nOf", "own", "placeArmed", "placeCap", "placeForget", "placeForgetAsk", "placeJoin", "placeKept", "placeN", "placeTold", "placesDropAll", "placesSig", "placesStep", "placing", "realignNow", "roomMk", "roomSpots", "scanNote", "setFrame", "setSharedAlign", "setState", "sharedLine", "sourceLine", "spaceMove", "splitHere", "spotLetters", "steady", "tipMode", "versionNote", "whoName"],
+    "takes": ["AJ", "ALL", "BN", "BROWSER", "C", "CAM", "CYAN", "EYE", "EYEQ_WHY", "FLOAT", "FORMAT", "FPS", "FRESH", "FRESH_TEXT", "GUIDE_T", "HD", "J", "LOC", "LOG", "MG", "MUTED", "MV", "NOTE", "OV", "PCP", "PINCH", "PLACE0", "PNL", "Q1", "SG", "WEL", "_Y", "_hq", "_hv", "_m", "_mr", "_q", "_v", "_v2", "allPickAt", "api", "appRoot", "askClose", "askHere", "benchBars", "benchIs", "camSession", "cap", "changed", "connect", "detect", "dropStation", "eyeCan", "eyeWant", "freeNow", "fx", "get", "grabStation", "hello", "here", "hushOn", "hzState", "iconIdleKick", "join", "keptName", "keypad", "kind", "kpEnd", "leave", "liveSt", "localRooms", "lockSay", "lockedAt", "log", "member", "menuHow", "menuLock", "menuOpen", "menuPut", "menuShareEnd", "menuWhere", "meta", "notesRelease", "notice", "now", "panelHome", "phSession", "pinched", "presBlocked", "presTitle", "publish", "put", "quiet", "r3", "r4", "realHead", "recenterStation", "refSpace", "reloadKeep", "roomName", "roomPanel", "roomPlace", "roomSay", "runs", "sesSt", "sessOf", "setHere", "shown", "staffOut", "subsForget", "tick", "trkAlign", "trkFresh", "trkGone", "trkHist", "val", "wake", "whoStop"],
+    "cReads": ["auto", "byPlace", "code", "follow", "genSent", "hereSet", "id", "keys", "live", "local", "members", "moving", "name", "openAt", "pres", "rays", "relay", "served", "took", "via", "welcomed", "ws"],
+    "cWrites": ["cand", "cardsOpen", "follow", "genSent", "hush", "listing", "live", "liveSig", "mine", "moving", "picked", "zone"]
+  },
+  "menu": {
+    "parts": ["08-headset-menu.js", "09-headset-menu-pages.js"],
+    "anchors": ["^", "$"],
+    "why": "the headset menu and its pages: written down, wrapped only once its takes fall (step 4)",
+    "lines": "08:1-09:1133",
+    "gives": ["FLOAT", "FPS", "GUIDE_T", "IDLE", "MG", "MP", "OCCL_SMOOTH_NOTE", "PANELS_SAY", "PNL", "STRIP", "TABS", "armed", "drawPanel", "gpuInfo", "keypad", "kpEnd", "menuAt", "menuHold", "menuHow", "menuLevel", "menuLimited", "menuOpen", "menuWhere", "mirrorStep", "mlUnlocked", "newsStick", "recenterRow", "removeAsk", "setMenusFull", "setTab", "showing", "stripStep", "tabsAll", "toggleMenu"],
+    "takes": ["AD", "AF", "ALL", "AMBER", "AREA", "AUTH", "AUTH_TEXT", "BOD", "BROWSER", "C", "CAM", "CK", "COLORS", "CYAN", "FAINT", "FONT", "FORMAT", "GD", "HAND", "HD", "HERD", "HOME", "INK", "J", "LIVE_SHORT", "LOBBY_ST", "LV", "ML", "MSH", "MUTED", "NAMES", "NB", "NEWS", "OUT", "OV", "PCP", "PLC", "PRS", "R", "RECD", "RED", "RL", "SCN", "SOFF", "STUDIO", "TH", "TRK", "addName", "addOne", "addVal", "addable", "ago", "allPickAt", "any", "arcSt", "area1", "areaAsk", "areaForgetAsk", "areaFrom", "areaList", "areaName", "areaOf", "areaStale", "areaStop", "areaWrite", "areasAll", "arrange", "askClose", "askFirst", "askHere", "askNext", "askSay", "authAsk", "authLine", "authTry", "away", "bodiesOn", "button", "camMode", "camOverlaid", "canArea", "canCheck", "canFresh", "cap", "cardMode", "changed", "checkArm", "checkState", "checksOpen", "checksPage", "checksSig", "circlesLocked", "circlesMode", "connLine", "create", "defSay", "devClose", "devOn", "devOpen", "devShown", "fit", "floorNote", "forgetArmed", "forgetAsk", "fpsOn", "freeName", "freshArmed", "freshAsk", "freshKey", "freshMine", "freshOn", "freshSet", "fullNote", "get", "guideCal", "guideClose", "guideOn", "guideOpen", "guidePk", "here", "homeLine", "homeOffer", "homeTry", "hosting", "hovOf", "hushKey", "hushSay", "hushSet", "hzTarget", "join", "keptName", "leave", "lettersOf", "lineCase", "lineUp", "linedUp", "listRooms", "liveAvail", "liveNext", "liveSound", "liveSt", "localRooms", "log", "look", "luCol", "member", "menuPut", "menuShareSays", "meta", "move", "myBody", "nOf", "nearFind", "nearLine", "nearNone", "nearShown", "notesOpen", "notesPage", "notesRelease", "notesScroll", "notesShown", "notesSig", "notice", "now", "nz", "offer", "offerWhy", "own", "pageHere", "pageOne", "pcamPlace", "peerOn", "peopleAll", "peopleIn", "phAR", "placeArmed", "placeCap", "placeForgetAsk", "placeJoin", "placeKept", "placeN", "placesSig", "placing", "presBlocked", "presNow", "presPage", "publish", "put", "realignNow", "recLocked", "recOn", "recSay", "recSet", "recenterStation", "reloadArmed", "reloadAsk", "reloadCan", "reloadLabel", "reloadWhat", "remove", "resetArmed", "resetAsk", "ringsAll", "roomLock", "roomLockAt", "roomMenusFull", "roomMk", "roomName", "roomSay", "rr", "runs", "sameKey", "sameNow", "sameOpen", "samePage", "scanNote", "scenesFetch", "sesSt", "setAllSync", "setAsk", "setBodiesOn", "setHere", "setLiveMode", "setLock", "setMe", "setMenuShare", "setNear", "setPeopleAll", "setRingsAll", "setRoomLock", "setRoomName", "setSharedAlign", "setStAsk", "setStLock", "setSubsDefault", "setTalk", "setTalkMic", "setVoiceAll", "sfx", "sharedLine", "showTop", "soffPage", "sourceLine", "splitHere", "spotLetters", "stLocked", "stTitle", "subsDefault", "talkBtns", "talkLine", "talkState", "toLobby", "trkMenuLine", "trkShow", "turnSay", "val", "versionNote", "walkAway", "walkWords", "whyLocal", "wrapText"],
+    "cReads": ["code", "color", "hereSet", "hook", "id", "live", "local", "members", "mine", "name", "near", "nearBusy", "nearErr", "netState", "note", "peer", "peerFail", "pres", "ready", "relay", "rm", "rooms", "roomsErr", "rtt", "st", "stById", "status", "takeover", "via"],
+    "cWrites": ["listing", "rm"]
+  }
+}
