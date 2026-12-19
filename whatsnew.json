@@ -1,18 +1,17 @@
 {
-  "version": "networks-v385",
+  "version": "networks-v386",
   "date": "2026-12-19",
   "new": [
-    "Behind the scenes: the headset's session code is now in three smaller pieces, one for what a session asks for, one for the look and narration settings, and one for the refresh rate and automatic quality.",
-    "Nothing should look or behave differently: every setting keeps its place and every story reaches the headset code by the same names."
+    "A headset that had saved a place for an area of a room (a second pair of tape crosses) forgot every saved place each time the app loaded, so it asked for a calibration again in every room. It now keeps all its saved places.",
+    "A headset this has already happened to needs one more calibration in each room: its old anchors were cleared at the time."
   ],
   "test": [
-    "The old page and the new one, each given the same pretend headset session, answer alike: the same settings in the same order, the same members, the refresh rate asked for once a session and before the session opens, and never without a session.",
-    "The headless test blocks for automatic quality, sharp text, the frame rate, the headset start, moving with the sticks, the eye lock, occlusion, phone AR, the bench, the idle headset and the headset settings pass, and so do the room test's rounds for narration, circles and walking.",
-    "On the Quest 3 before this release: two stories played whole twice each and every story's chapter twice, as the baseline this release is measured against right after it."
+    "A new round of the room test stores three places, one of them an area's, reloads the page and finds all three, then writes the list again and finds all three still stored. On the page before the repair the same round finds none.",
+    "The room test's rounds for saved places, areas, the setup guide, joining by itself and calibration pass, and the check that found the fault now passes with no exception listed.",
+    "Read on the two Quest 3s before this release: neither holds a place for an area today (one holds five places and lists all five, the other holds none), so neither shows the fault."
   ],
   "untested": [
-    "On the real headsets: the same runs again on this release, compared with the baseline (frame time, missed frames, and where automatic quality ends at 90 Hz).",
-    "Only a worn headset shows what happens when a session closes early, which refresh rate the device grants, and Sharp text after its layers were dropped.",
-    "The room's look and narration settings across two real headsets."
+    "On a real headset: a place saved for an area surviving a reload and a new session, with its anchors found again.",
+    "A headset that already lost its places: that it simply asks for one calibration again."
   ]
 }

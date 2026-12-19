@@ -951,7 +951,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 385, id: '6039971faef48b5e', format: 'networks-80' },
+  shell: { n: 386, id: '76913b570a1b6a02', format: 'networks-80' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3482,7 +3482,7 @@ HOST.anchor = (function () {
   };
 })();
 // a file's fingerprint (a 64-bit hash of its text, as hex): a copy of tools/lib/fingerprint.mjs, the one source, which
-// tools/release.mjs --check holds this copy, sw.js's and relay/server.mjs's to, so they agree on what a file is
+// tools/release.mjs --check holds this copy, sw.js's and relay/api/files.mjs's to, so they agree on what a file is
 HOST.fingerprint = function (s) {
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
