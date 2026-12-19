@@ -5,10 +5,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, execFile } from 'node:child_process';
-import { json, sse } from './http.mjs';
+import { json, sse, makeRouter } from './http.mjs';
 
 export function makeWatch(ctx) {
-  const { OPT, log, fingerprint, SHELL_FILES } = ctx;
+  const { auth, OPT, log, fingerprint, SHELL_FILES } = ctx;
   // ---- --watch: while developing, the pages the relay serves follow the app's files (index.html's HOST.live). /api/ping
   // says watch: true; /api/watch is a stream of Server-Sent Events: hello (the fingerprints of the shell's files and the
   // stories, at once: a page that connects again after a restart catches up), then as files change story { key, fp }
@@ -250,14 +250,10 @@ export function makeWatch(ctx) {
     }
     setInterval(() => { for (const res of W.clients) { try { res.write(': still here\n\n'); } catch { /* gone */ } } }, 20000).unref();
   }
-  // /api/watch (the path api() hands this family): GET is the stream, any other method 405, any longer path 404, as api()
-  // answered them
-  function handle(req, res, url) {
-    if (url.pathname !== '/api/watch') return json(res, 404, { error: 'not found' });
-    if (req.method === 'GET') return watchStream(req, res);
-    return json(res, 405, { error: 'method not allowed' });
-  }
+  // /api/watch (the path api() hands this family): GET is the stream, behind the password; any other method 405 with no
+  // Allow, any longer path 404 (the router, relay/http.mjs)
+  const handle = makeRouter([{ method: 'GET', path: '/api/watch', run: (req, res) => watchStream(req, res) }], { auth });
   // (start: the folders watched, as the relay starts; stop: every page's stream ended as the relay stops; WATCH: the folder,
   // '' when not watching, which /api/ping and the start's lines read; MAX_WATCHERS: the scenes' stream has the same cap)
-  return { prefix: ['/api/watch'], handle, start: startWatch, stop() { for (const res of W.clients) res.end(); }, WATCH, MAX_WATCHERS };
+  return { prefix: ['/api/watch'], routed: true, handle, start: startWatch, stop() { for (const res of W.clients) res.end(); }, WATCH, MAX_WATCHERS };
 }
