@@ -895,7 +895,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
 <button class="btn primary" id="xrgo" type="button" hidden>Enter VR to continue</button>
 <div id="loading"><div><span id="ldLine">Loading</span><div id="ldBar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span id="ldStep"></span></div></div>
 <div id="nogl">This app needs WebGL, which this browser has turned off.</div>
-<script src="stories/list.js?v=87254499c6e5b8d5"></script>
+<script src="stories/list.js?v=243a82ae1d5955ff"></script>
 <script>
 // (three.js stage 1, plan row TJ; docs/agents/shell.md "Two copies of three.js") which copy of three.js this page loads:
 // r187 since the flip (step 10), the plain tag of three.min.js below (plain, so the browser's preload scanner fetches it
@@ -951,7 +951,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 386, id: '76913b570a1b6a02', format: 'networks-80' },
+  shell: { n: 387, id: '2d87a92b3fa88a48', format: 'networks-80' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
