@@ -105,6 +105,11 @@ export const CHECKS = [
   { name: 'surface', what: 'HOST\'s groups as tables: the story group in tools/packages/SPEC.md, HOST.collab\'s in docs/agents/shared-rooms.md', writes: ['tools/packages/SPEC.md (its story group table)', 'docs/agents/shared-rooms.md (its HOST.collab table)'],
     reads: ['tools/spec/surface.json'], build: 'node tools/spec/surface.mjs', check: ['tools/spec/surface.mjs', '--check'], s: 0.1,
     doc: ['the tables of HOST\'s groups in `tools/packages/SPEC.md` ("What a story may use of HOST") and `docs/agents/shared-rooms.md` ("Which `HOST.collab` members a story may use")', '`tools/spec/surface.json` (edited by hand)', '`node tools/spec/surface.mjs` (`--check`), then `node tools/docs/toc.mjs`'] },
+  // (the modularity and code review, plan row MR, row 11, step 0) the units of shared.js: their surfaces held, in Node, a
+  // quarter of a second
+  { name: 'units', what: 'the units of shared.js: no crossing of their written surfaces (tools/shell/units.json), and their table', writes: ['docs/agents/shared-rooms.md (its units table)'],
+    reads: ['tools/shell/shared/', 'tools/shell/units.json'], build: 'node tools/shell/units.mjs --write-doc', check: ['tools/shell/units.mjs', '--check'], after: ['paste'], s: 0.3,
+    doc: ['the table "The units of shared.js" in `docs/agents/shared-rooms.md`', '`tools/shell/units.json` (each unit\'s anchors and why by hand; its lines and names by `--fit`) and `tools/shell/shared/`', '`node tools/shell/units.mjs --write-doc` (`--check` refuses a crossing; `--fit` after a merge moved a unit\'s lines)'] },
   { name: 'toc', what: 'the docs/agents files\' tables of contents', writes: ['docs/agents/*.md (their tables)'], reads: ['docs/agents/*.md'],
     build: 'node tools/docs/toc.mjs', check: ['tools/docs/toc.mjs', '--check'], s: 0.1,
     doc: ['the tables of contents of `docs/agents/*.md`', 'their headings', '`node tools/docs/toc.mjs` (`--check`), after editing one'] },
@@ -153,7 +158,7 @@ export function knownTests(app) {
 }
 // the tests outside the folders test-own reads (packages/<key>/src, tools/engine, tools/studio, tools/packages, tools/spec)
 export const EXTRA_TESTS = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/three/test-compat.mjs',
-  'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
+  'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/shell/test-units.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
 export const LEFT_TESTS = [
   ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],
   ['tools/collab.mjs', 'shared rooms: about 50 minutes, relays and pages of its own'],

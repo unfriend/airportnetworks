@@ -3,23 +3,23 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 30: When the suites run (3.3 KB)
 - 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 117: Which suite after which change (23.5 KB)
-- 188: The contract test (three.js stage 1) (2.8 KB)
-- 213: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 264: Cross-checks with pinned libraries (2.4 KB)
-- 284: Listing the tests and the docs' tools (6.4 KB)
-- 352: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 403: The smoke test (`tools/smoke.mjs`) (93.6 KB)
-  - 466: Smoke blocks (50.9 KB)
-  - 551: `--only <words>` and `--block <id>` (2.1 KB)
-  - 573: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 583: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 887: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (33.1 KB)
-- 996: Other tools (54.1 KB)
-- 1069: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1081: Known red results on this machine (31.6 KB)
-- 1144: Traps for a test writer (12.2 KB)
-- 1257: Useful URL hashes and the console (4.8 KB)
+- 117: Which suite after which change (23.8 KB)
+- 189: The contract test (three.js stage 1) (2.8 KB)
+- 214: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 265: Cross-checks with pinned libraries (2.4 KB)
+- 285: Listing the tests and the docs' tools (6.4 KB)
+- 353: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 404: The smoke test (`tools/smoke.mjs`) (93.6 KB)
+  - 467: Smoke blocks (50.9 KB)
+  - 552: `--only <words>` and `--block <id>` (2.1 KB)
+  - 574: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 584: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 888: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (33.1 KB)
+- 997: Other tools (54.1 KB)
+- 1070: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1082: Known red results on this machine (31.6 KB)
+- 1145: Traps for a test writer (12.2 KB)
+- 1258: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -133,6 +133,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | anything | `node tools/smoke.mjs <url>`, or block by block `node tools/smoke-all.mjs [url]` (row K; two at a time, one table; `node tools/smoke.mjs --block <id>` runs one block, `node tools/smoke.mjs --blocks` and `node tools/smoke-all.mjs --list` print the ids and run nothing; `smoke-all.mjs --blocks <id,id>` takes ids, and refuses a bare `--blocks`, which once started the whole suite) |
 | sound | `node tools/audio.mjs <url>` |
 | a headset setting (`HOST.settings`: a def, its owner's read or write, the room's reset) | `node tools/shell/test-settings.mjs` (Node, under a second: the round trip against the old code's words, every def in one reset row or the skip list); smoke `headset settings`; collab `--reset` |
+| `shared.js`'s parts (`tools/shell/shared/`) | `node tools/shell/units.mjs --check` (a cheap check: no crossing of a unit's written surface; after a merge that moved a unit's lines, `--fit`); a change to the tool, `node tools/shell/test-units.mjs`; a unit wrapped, the TypeScript comparison too (`tools/shell/README.md`) |
 | a vendored file, `tools/vendor/` | `node tools/vendor/vendor.mjs --check` (in `test-own.mjs`); a copy or a new version: `--sources` (network) |
 | the science maths a cross-check reads (airports' `NET_B64` or `NETG`, mutation's `mmath.js`, qubits' `qmath.js`) | `node tools/vendor/cross.mjs --only <airports\|mutation\|qubits>` (network once; "Cross-checks with pinned libraries") |
 | a story's cues or a sound | `node tools/sfx-cues.mjs <url> <key\|all>`, then `tools/sfx-render.mjs` (report how it sounds as unheard) |

@@ -138,7 +138,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   the relay's part itself for a room on this device and, as a peer-to-peer room's
   host, for everyone in it; and the PC's trackers in a room, v126), loaded by `index.html` between its two scripts (see
   "Shared rooms" and "Vive trackers" below). Built (16 December 2026): its parts in `tools/shell/shared/`, cut at its
-  sections, pasted byte for byte by `tools/paste.mjs`; edit the parts.
+  sections, pasted byte for byte by `tools/paste.mjs`; edit the parts. Its units (talk, the trackers, camera mode,
+  phone AR, alignment, the menu) have written surfaces in `tools/shell/units.json`, held by `tools/shell/units.mjs`.
 - `sfx.js` - the shell's sound effects (`HOST.sfx`, and `SFX_LIB` for the sound
   board), loaded by `index.html` just before `shared.js` (see the sound notes under
   docs/agents/shell.md, "Sounds inside the stories (phase 2)"). `tools/sfx.html` is its sound board and
@@ -415,6 +416,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/shell/test-settings.mjs` (17 December 2026) - the shell's settings' table (`HOST.settings`): the round trip of
   every def against the old code's words, and every def in one row of the room's reset or its skip list (`shell.md`,
   "Settings (`HOST.settings`)"). Node only, under a second.
+- `tools/shell/units.mjs`, `units.json`, `test-units.mjs`, `README.md` (plan row MR, row 11, 18 December 2026) - the
+  units of `shared.js` and their surfaces (gives, takes, the fields of `C` read and written, two anchors each);
+  `--check` (a cheap check) refuses a crossing, `--fit` fits a unit's lines to its anchors after a merge, `--write-doc`
+  writes the table in `shared-rooms.md`. Node only; the TypeScript comparison at every unit step: its `README.md`.
 - `tools/collab/` (plan row MR, row 15, 18 December 2026) - the room test's rounds, one file each (`NN-words.mjs`, in
   the main run's order, 40 and up run only by their flag), each registering itself once with `def` (its flag, its line
   in `--list`, whether the main run and `--stories` take it); the shared parts `head.mjs` (the run's state, `check`,
