@@ -3,9 +3,10 @@
   "_knownD": {},
   "talk": {
     "parts": ["18-talk-and-live-sound.js"],
-    "anchors": ["^", "talkLine"],
-    "why": "talk and live sound: the cleanest unit, its own state and wire; the first to be wrapped (step 1)",
-    "lines": "18:1-791",
+    "anchors": ["TALK", "talkLine"],
+    "wrapped": "TALK",
+    "why": "talk and live sound: the cleanest unit, its own state and wire; the first wrapped, an inner closure since step 1",
+    "lines": "18:1-798",
     "gives": ["LIVE_NOTE", "LIVE_SHORT", "LV", "TALK_TITLE", "TH", "TK", "TKH", "liveAvail", "liveClaim", "liveFx", "liveIn", "liveLeave", "liveNext", "liveNode", "liveRelease", "liveSound", "liveState", "liveStep", "setLiveMode", "setTalk", "setTalkMic", "sndCan", "sndSend", "sndStart", "sndStop", "sndWhy", "talkBtns", "talkFx", "talkGate", "talkIn", "talkLacks", "talkLeave", "talkLine", "talkMic", "talkPlace", "talkSave", "talkSend", "talkState", "talkStep", "talkTest"],
     "takes": ["C", "CAM", "HD", "J", "OUT", "OV", "askHere", "changed", "here", "log", "member", "now", "quiet", "send"],
     "cReads": ["code", "id", "snd", "status", "talk", "via", "welcomed", "ws"],
