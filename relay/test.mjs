@@ -3869,6 +3869,8 @@ async function routeSteps() {
       for (const [m, h, w] of [['POST', H, 'pw'], ['PUT', H, 'pw'], ['POST', {}, 'none'], ...(wrong++ < 6 ? [['PUT', WRONG, 'wrong']] : [])]) {
         const k = `${m} ${p} (${w})`;
         big[k] = await ask(A, m, real(p), { ...h, ...(hd || {}) }, body);
+        // (a socket the relay closes while the body still comes may reset before its answer is read: a race of the sockets, asked again)
+        for (let i = 0; i < 3 && big[k].startsWith('cut'); i++) big[k] = await ask(A, m, real(p), { ...h, ...(hd || {}) }, body);
         if (!PRINT) ok(big[k] === BIG_SEEN[k], `${k}: ${big[k]} (before: ${BIG_SEEN[k]})`);
       }
     }
