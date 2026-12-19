@@ -121,11 +121,12 @@ for (const file of Object.keys(ALLOW)) ok(fs.existsSync(path.join(ROOT, file)), 
 // ---- 3. HOST.page in a sandbox
 {
   const src = read('tools/shell/index/14-starting-and-swapping-stories.js');
-  const a = src.indexOf('\n{\n  const D = Object.freeze('), b = src.indexOf('\n}\n', a);
-  ok(a >= 0 && b > a, 'HOST.page\'s block found in part 14');
+  // the block between its two marks, '// <host-page>' and '// </host-page>' (a reformat inside them changes nothing here)
+  const A = '// <host-page>\n', a = src.indexOf(A), b = src.indexOf('// </host-page>', a);
+  ok(a >= 0 && b > a && src.indexOf(A, a + 1) < 0, 'HOST.page\'s block found once in part 14, between its marks');
   if (a >= 0 && b > a) {
     const self = { STORY_EXTRA: EXTRA }, HOST = {};
-    vm.runInNewContext(src.slice(a, b + 3), { self, HOST });
+    vm.runInNewContext(src.slice(a + A.length, b), { self, HOST });
     const keys = EXTRA.map(m => m.key);
     ok(JSON.stringify(HOST.pages()) === JSON.stringify(keys), 'HOST.pages(): the page keys in STORY_EXTRA order', JSON.stringify(HOST.pages()));
     for (const m of EXTRA) {
