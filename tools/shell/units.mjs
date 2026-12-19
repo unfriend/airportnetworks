@@ -15,8 +15,9 @@
 //                        node tools/shell/units.mjs --fit         each unit's lines fitted to its anchors again and its
 //                                                                 surface measured again: a name that vanished is dropped;
 //                                                                 a new take, give or C field refuses (nothing written)
-//                                                                 and names its line. Run it after an edit elsewhere in a
-//                                                                 unit's part moved its lines (another row's merge).
+//                                                                 and names its line; the table in shared-rooms.md written
+//                                                                 too. Run it after an edit elsewhere in a unit's part
+//                                                                 moved its lines (another row's merge), then toc.mjs.
 //                        node tools/shell/units.mjs --fit --allow-new   the same, taking new names: only for a unit's
 //                                                                 first record or a widening the review agreed
 //                        --root <dir>: another copy of the app (default: this file's, two folders up)
@@ -598,11 +599,11 @@ export function fit(parts, spec, allowNew, opts = {}) {
 }
 
 // ---- the doc's table
-export function docTable(spec, m) {
+export function docTable(spec) {
   const L = ['| Unit | Lines (part:line) | Gives | Takes | C read | C written | Why a unit |', '| --- | --- | --- | --- | --- | --- | --- |'];
   for (const [n, u] of Object.entries(spec)) {
     const short = a => (a.length <= 8 ? a.map(x => '`' + x + '`').join(', ') || 'none' : String(a.length));
-    L.push(`| ${n} | ${(m && m.units[n] ? m.units[n].lines : u.lines)} | ${short(u.gives || [])} | ${short(u.takes || [])} | ${short(u.cReads || [])} | ${short(u.cWrites || [])} | ${u.why || ''} |`);
+    L.push(`| ${n} | ${u.lines} | ${short(u.gives || [])} | ${short(u.takes || [])} | ${short(u.cReads || [])} | ${short(u.cWrites || [])} | ${u.why || ''} |`);
   }
   return L.join('\n');
 }
@@ -618,6 +619,14 @@ const writeSpec = (root, spec) => fs.writeFileSync(path.join(root, ...UNITS.spli
 const unitsOf = spec => Object.fromEntries(Object.entries(spec).filter(([k]) => !k.startsWith('_')));
 // the case (d) findings known and left for a shell release (units.json "_knownD": { <name read>: why }): notes, not red
 const knownOf = file => ({ knownD: (file._knownD && typeof file._knownD === 'object' && file._knownD) || {} });
+
+// the doc's table written from the record (then node tools/docs/toc.mjs when its size moved)
+function main2doc(root, spec, out) {
+  const docPath = path.join(root, ...DOC.split('/')), doc = fs.readFileSync(docPath, 'utf8'), a = doc.indexOf(START), b = doc.indexOf(END);
+  if (a < 0 || b < a) { out(`red: ${DOC} has no ${START} ... ${END} block to write into`); process.exitCode = 1; return; }
+  const next = doc.slice(0, a) + docBlock(docTable(spec)) + doc.slice(b + END.length);
+  if (next !== doc) { fs.writeFileSync(docPath, next); out(`${DOC}: the units table written (then node tools/docs/toc.mjs)`); } else out(`${DOC}: the units table already current`);
+}
 
 function main() {
   const A = process.argv.slice(2);
@@ -638,7 +647,8 @@ function main() {
     const meta = Object.fromEntries(Object.entries(file).filter(([k]) => k.startsWith('_')));
     writeSpec(root, { ...meta, ...f.spec });
     for (const [n, u] of Object.entries(f.spec)) out(`${n}: ${u.lines}, gives ${u.gives.length}, takes ${u.takes.length}, C read ${u.cReads.length}, written ${u.cWrites.length}${u.lines !== spec[n].lines ? ` (was ${spec[n].lines})` : ''}`);
-    out(`${UNITS} written; now node tools/shell/units.mjs --write-doc`);
+    out(`${UNITS} written`);
+    main2doc(root, f.spec, out);
     return;
   }
   const m = measure(parts, spec, knownOf(file));
@@ -671,13 +681,8 @@ function main() {
   }
   const docPath = path.join(root, ...DOC.split('/'));
   const doc = fs.readFileSync(docPath, 'utf8'), a = doc.indexOf(START), b = doc.indexOf(END);
-  const want = docBlock(docTable(spec, m));
-  if (A.includes('--write-doc')) {
-    if (a < 0 || b < a) { out(`red: ${DOC} has no ${START} ... ${END} block to write into`); process.exitCode = 1; return; }
-    const next = doc.slice(0, a) + want + doc.slice(b + END.length);
-    if (next !== doc) { fs.writeFileSync(docPath, next); out(`${DOC}: the units table written`); } else out(`${DOC}: the units table already current`);
-    return;
-  }
+  const want = docBlock(docTable(spec));
+  if (A.includes('--write-doc')) { main2doc(root, spec, out); return; }
   // --check
   const errors = [...m.errors];
   if (a < 0 || b < a) errors.push(`(f) ${DOC} has no units table (${START} ... ${END})`);
@@ -687,4 +692,13 @@ function main() {
   out(errors.length ? `units: ${errors.length} red (${Date.now() - t0} ms)` : `units: ${Object.keys(spec).length} units of shared.js, no crossing (${Date.now() - t0} ms)`);
   process.exitCode = errors.length ? 1 : 0;
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  try { main(); } catch (e) {
+    // (a part that does not lex or balance: said with its part and line, red)
+    const m = /at offset (\d+)/.exec(e.message), root = path.join(here, '..', '..');
+    let at = '';
+    if (m) { let off = +m[1]; for (const p of readParts(root)) { if (off < p.text.length) { at = ` (${p.name}:${p.text.slice(0, off).split('\n').length})`; break; } off -= p.text.length; } }
+    process.stdout.write(`red: the parts of shared.js could not be read: ${e.message}${at}\n`);
+    process.exitCode = 1;
+  }
+}

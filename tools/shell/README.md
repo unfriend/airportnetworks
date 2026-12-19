@@ -21,13 +21,17 @@ step 0 wrote them down and made the check.
 - `--fit`, after a merge that edited a unit's part elsewhere (the studio as a page, row 13, removes `STUDIO` from
   several parts): the lines fitted to the anchors again, the names measured again; a name that vanished is dropped, a
   new take, give or field of `C` refuses and names its line, and nothing is written. `--fit --allow-new` takes new
-  names: only for a unit's first record or a widening the review agreed. Then `--write-doc`.
+  names: only for a unit's first record or a widening the review agreed. It writes the table in `shared-rooms.md` too;
+  then `node tools/docs/toc.mjs`.
 - `node tools/shell/test-units.mjs`: the fixtures, one crossing of each kind, the lexer's traps and `--fit`.
 
 The rule: a unit reaches another only through what that unit gives and what its own takes name; the takes only
 shrink. A wrapped unit is `const TALK = (() => { ... return Object.freeze({ ... }); })();` and one alias line
 `const { talkIn, ... } = TALK;`, so the code outside keeps its names; `Object.freeze` holds the table only, never a state
 object such as `CAM`.
+After a wrap the unit's names live in its inner closure and only the alias line declares them at the top level: the
+check goes on measuring the same way (its gives are the alias line's names that code outside names), and the unit's
+anchors move to its closure's `const` and its alias line in the same step.
 
 ### The TypeScript comparison (the second gate, at every unit step)
 
