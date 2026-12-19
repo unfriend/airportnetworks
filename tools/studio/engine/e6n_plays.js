@@ -29,8 +29,8 @@
 // everything that moves
 const PLAY_WHAT = ['clip', 'sound', 'path', 'motion', 'seq'], PLAY_HOW = ['once', 'loop', 'hold', 'stop'], PLAY_MAX = 16, PLAY_BLEND = 300, PLAY_FADE = 400, PLAY_EDGE = 300, PLAY_TRY = 10000;
 // (what each can be started on, by item kind, and its bit in an item's tgM: what a cube names on it)
-const PLAY_KINDS = { clip: ['o'], sound: ['s'], path: ['o', 'p', 'e', 's'], motion: ['o', 'p', 'e'], seq: ['q'] }, PLAY_BIT = { clip: 1, sound: 2, path: 4, motion: 8, seq: 16 };
-const PLAY_ITEMS = ['o', 's', 'p', 'e', 'q'];   // (a 'seq' entry, v146: starts or stops a sequence, e6s_seq.js)
+const PLAY_KINDS = { clip: RECS.kindsWith('clip'), sound: RECS.kindsWith('sound'), path: RECS.kindsWith('path'), motion: RECS.kindsWith('motion'), seq: RECS.kindsWith('seq') }, PLAY_BIT = { clip: 1, sound: 2, path: 4, motion: 8, seq: 16 };
+const PLAY_ITEMS = RECS.kindsWith('play');   // (a 'seq' entry, v146: starts or stops a sequence, e6s_seq.js)
 // list: every entry { c (its cube), e, ek }; cubes: the cubes with plays; seen: the entries already known (one new while
 // its cube is active fires at once); on: the items with a run; log: the last 100 starts and ends (tests); n: runs started
 // (a voice's pass); rev2: moves on at each start and end; said: a missing clip logged once a scene opening

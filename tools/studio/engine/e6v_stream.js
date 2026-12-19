@@ -9,7 +9,7 @@
 // cc (wide: 14-bit, cc 0..31) or note (at: its threshold, vel 'speed' or val its velocity), or neither (OSC only); ch 1..16;
 // osc an address of its own (the send entries' rule). The output page (output.js) runs them; nothing of it is sent by the
 // studio but a card's Try (the effect send with ev 'stream'). At most 8 an item and 64 a scene.
-const STREAM_MAX = 8, STREAM_SCENE = 64, STREAM_KINDS = ['o', 'p', 'e', 's', 'c'];
+const STREAM_MAX = 8, STREAM_SCENE = 64, STREAM_KINDS = RECS.kindsWith('stream');
 const STREAM_GROUPS = [
   ['Where', ['x', 'y', 'z', 'yaw', 'pitch', 'roll']],
   ['How it moves', ['speed', 'vx', 'vy', 'vz', 'acc', 'spin']],

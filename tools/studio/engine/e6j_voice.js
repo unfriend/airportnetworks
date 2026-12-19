@@ -155,7 +155,7 @@ function heldWords(pmap, orig, glb) {
 // ------------------------------------------------------------------ the voice --
 const VOICE = { on: store.get('studioRecVoice') === '1', asking: false, note: '' };
 const voiceSig = () => [VOICE.on, VOICE.asking, VOICE.note].join(':');
-const VOICE_KINDS = ['o', 'p', 'e'];
+const VOICE_KINDS = RECS.kindsWith('voice');
 // this browser can record the microphone, and the scene keeps what is made (a relay that takes uploads)
 const micThere = () => typeof MediaRecorder !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const voiceCan = () => micThere() && canUpload();

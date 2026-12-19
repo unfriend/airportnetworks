@@ -206,9 +206,9 @@ function grabOf(x, r) {
   if (x.grab === true) r.grab = true; else if (x.grab != null && x.grab !== false) r.grab = null;
   return r;
 }
-const GRAB_KINDS = ['o', 'p'];
+const GRAB_KINDS = RECS.kindsWith('grab');   // (the kinds' lists below: tools/studio/engine/records.js, CAN)
 // what a cube may react to as its key (v140): an object, a shape or an empty
-const KEY_KINDS = ['o', 'p', 'e'];
+const KEY_KINDS = RECS.kindsWith('key');
 // a lock is no reason not to move it here; the room's story lock is (editLocked), as is its own lock (lockWhy). A data
 // network (V2, e6zp_dnet.js): anyone unless its record says only editing (grab 'edit')
 const visitMove = it => !!(it && it.rec && (it.kind === 'w' ? it.rec.grab !== 'edit' : it.rec.grab && GRAB_KINDS.includes(it.kind)) && !editOn() && STU.scene && !editLocked() && !it.rec.locked && !it.rec.trk && !it.rec.puppet);
@@ -248,14 +248,14 @@ function quatOf(a) {
   if (!v || n < 1e-6) return null;
   return (Math.abs(n - 1) > 2e-3 ? v.map(c => c / n) : v).map(c => nz(r4(c)));
 }
-const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence', n: 'network', k: 'link card', w: 'data network' };
-const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'link cards', w: 'data networks' };
+// (each kind's words, in layout order: records.js)
+const KIND_NAME = RECS.NAME, KIND_PLURAL = RECS.PLURAL;
 // what a group may hold (a cut-out belongs to its object and moves with it), and at most how many ids its record keeps
-const GROUP_KINDS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k', 'w'], GROUP_ITEMS = 760;
+const GROUP_KINDS = RECS.kindsWith('member'), GROUP_ITEMS = 760;
 // what a sound may follow: an object (its whole model or a bone), a shape or an empty (where it is)
-const FOLLOW_KINDS = ['o', 'p', 'e'];
+const FOLLOW_KINDS = RECS.kindsWith('follow');
 // (what may show only in AR or only in VR, v137: objects, sounds, shapes and empties)
-const SHOWS_KINDS = ['o', 's', 'p', 'e', 'v', 'd', 'k', 'w'];
+const SHOWS_KINDS = RECS.kindsWith('shows');
 // shapes: the kinds, each's size when placed (a cube 50 cm, a ball 50 cm across, a cylinder 50 cm across and 1 m tall, a
 // plane 1 m square, upright), and the colour one starts in
 // (v197: and the VR goggles, 18 by 9 by 10 cm, worn in a headset: e6z_goggles.js; the four primitives are SHAPE_PRIMS, what

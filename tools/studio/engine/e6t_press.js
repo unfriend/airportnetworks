@@ -12,7 +12,7 @@
 // odd, what a press showed or hid stays until another source decides (the cubes' "entered last decides" rule). Pointing is
 // each person's own and sends nothing. A press fires only without editing (a click or the trigger then selects, as ever);
 // the card's Try press and Try pointing fire it here
-const PRESS_KINDS = ['o', 'p'], PRESS_MAX = 16, PRESS_GAP = 250, PRESS_WHAT = ['clip', 'sound', 'path', 'motion', 'show', 'hide', 'seq'];
+const PRESS_KINDS = RECS.kindsWith('press'), PRESS_MAX = 16, PRESS_GAP = 250, PRESS_WHAT = ['clip', 'sound', 'path', 'motion', 'show', 'hide', 'seq'];
 const PRESS = { rev: -1, list: [], hov: '', hovPage: '', fake: null, tryHov: null, hv: new Map(), last: new Map(), mine: new Map(), try: new Map(), pt: 0, dn: null, log: [], said: 0 };
 Object.assign(STU, { pr: new Map(), prOwn: new Map(), prp: null });
 
@@ -65,7 +65,7 @@ function normPr(v) {
 }
 const prMap = it => (it.rec.press && it.rec.press.who === 'own' ? STU.prOwn : STU.pr);
 const prEntries = p => (p.do || []).concat(p.hover || []);
-const prKinds = what => (what === 'show' || what === 'hide' ? SEQ_SHOW : what === 'seq' ? ['q'] : PLAY_KINDS[what]);
+const prKinds = what => (what === 'show' || what === 'hide' ? SEQ_SHOW : PLAY_KINDS[what]);
 const prRun = what => SEQ_RUN.includes(what) || what === 'seq';
 // the items with a press, made again when the items change
 function pressRev() {

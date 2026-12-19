@@ -12,7 +12,7 @@
 // and leaves the layer's alpha alone in AR),
 // depth-tested, writing no depth. At most 16,384 vertices a frame: past it, the oldest samples of the longest trails go
 // first (counted). A trail jumps (no line across) where its item jumps more than 1 m in a frame or is hidden.
-const TRAIL_MAX = 16384, TRAIL_DT = 1 / 60, TRAIL_STEP = 0.02, TRAIL_JUMP = 1, TRAIL_KINDS = ['o', 'p', 'e', 's'];
+const TRAIL_MAX = 16384, TRAIL_DT = 1 / 60, TRAIL_STEP = 0.02, TRAIL_JUMP = 1, TRAIL_KINDS = RECS.kindsWith('trail');
 const TRAIL_LENS = [0.5, 1, 2, 3, 5, 7.5, 10], TRAIL_WS = [0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1];
 const TRAIL_COL = { o: '#46d9ff', e: '#ffb43b', s: '#3ee08f' };   // (the kind's own colour; a shape takes its own)
 // the trails here: key ('i:<id>', 'h:<member>:l') -> { pts: [{ x, y, z, t, s }] (oldest first; s: its stretch, a jump

@@ -131,7 +131,7 @@ GHOST.build = 4;
 // its rest pose, the whole time its clip plays, selected or not (selected, its holder never leaves its placed pose, so
 // ghostFar alone would hide it)
 const clipMoves = it => it.kind === 'o' && !!it.model && ((!!it.action && it.dur > 0 && it.rec.anim !== 'off') || !!it.pupOn || !!(it.tl && it.tl.length));   // (worn with trackers too: e6l_puppet.js; a clip a cube plays on it, e6n_plays.js)
-const GH_WANT = new Map(), _ghM = new THREE.Matrix4(), GH_KINDS = 'opes';   // (v246: no array made for each item a frame)   // (ghostStep's, cleared each frame: no new Map a frame)
+const GH_WANT = new Map(), _ghM = new THREE.Matrix4(), GH_KINDS = RECS.kindsWith('ghost').join('');   // (v246: no array made for each item a frame)   // (ghostStep's, cleared each frame: no new Map a frame)
 function ghostStep(editing, now) {
   const want = GH_WANT, sel = editing ? STU.items.get(STU.sel) : null;
   want.clear();
