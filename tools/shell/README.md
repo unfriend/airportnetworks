@@ -26,7 +26,8 @@ step 0 wrote them down and made the check.
   then `node tools/docs/toc.mjs`.
 - `node tools/shell/test-units.mjs`: the fixtures, one crossing of each kind, the lexer's traps, `--fit` and a wrapped
   unit (a name missing from its alias line, an extra key in its table, a `let` handed out, a once hoisted function read
-  at load above it).
+  at load above it), and one in the middle of its part (a give reached at load through a function above it in the same
+  part, a take declared below it read by its body at load).
 
 The rule: a unit reaches another only through what that unit gives and what its own takes name; the takes only
 shrink. A wrapped unit is `const TALK = (() => { ... return Object.freeze({ ... }); })();` and one alias line
@@ -34,9 +35,10 @@ shrink. A wrapped unit is `const TALK = (() => { ... return Object.freeze({ ... 
 object such as `CAM`.
 After a wrap the unit's names live in its inner closure and only the alias line declares them at the top level: the
 check goes on measuring the same way (its gives are the alias line's names that code outside names), and the unit's
-anchors move to its closure's `const` and its alias line in the same step (talk: `TALK` and `talkLine`).
+anchors move to its closure's `const` and its alias line in the same step (talk: `TALK` and `talkLine`; the trackers:
+`TRACKERS` and `trkUsed`).
 
-### Wrapping a unit (the recipe; talk was the first, step 1)
+### Wrapping a unit (the recipe; talk was the first, step 1, the trackers the second, step 2)
 
 1. **The hoisting trap first.** Inside one closure a `function` declaration is hoisted over the whole of it, so code
    above the unit that runs while `shared.js` loads may call it today. After the wrap the name is a `const` made by the
@@ -47,12 +49,27 @@ anchors move to its closure's `const` and its alias line in the same step (talk:
    another function runs at load (`forEach`, `quiet(fn)`, a settings def's getter): read those by hand. The same the
    other way: a take declared below the unit, or a `let`, read while the inner closure's body runs. Talk's case: none of
    its 40 gives (29 functions, 11 consts) is read at load outside it; the calls from the per-frame and socket code above
-   it are guarded by `HOST.collab`, which is set after the alias line. Never reorder parts to dodge a finding.
+   it are guarded by `HOST.collab`, which is set after the alias line. The trackers' case: none of their 25 gives (20
+   functions, 5 consts) is read at load outside them; the sites above (parts 04 to 09: `onFx`, the room tools' reset
+   list, `pump`, `panelSig`, `drawPanel`) are all in functions run later, and no callback another function runs at load
+   reaches one (`HOST.settings.def` stores its getter and setter, it calls neither). Never reorder parts to dodge a
+   finding.
+   The other way, the takes declared below the unit (the trackers: 15, consts of parts 12, 13 and 17 such as `R`, `HD`,
+   `$`, `DLG`): the wrap does not move them. The inner closure's body runs at the very moment the unit's lines ran
+   before, so a read of one at load threw before and throws now (case (d) refuses either), and a read inside a function
+   called later is fine; list them and say how each is read. Also look for a top-level `return`, `await`, `this` or
+   `arguments` in the unit's own lines (in the outer closure's body they meant the outer function; inside the arrow they
+   would mean the inner one): none in talk or the trackers.
 2. **The wrap.** The unit's lines, unchanged but for two more spaces of indent (empty lines stay empty), become the body
    of `const <NAME> = (() => { ... return Object.freeze({ <every give> }); })();`, then one alias line `const { <every
    give> } = <NAME>;` and nothing else. Each entry a bare name (no renames). Outside sites keep their names. A short
    comment above the `const` says what it is. Check first that no string or template in the unit runs over a line end
-   (indenting it would change the string).
+   (indenting it would change the string). `<NAME>` is the unit's in capitals unless that is taken: it must be no
+   top-level name of the closure (`--refs` lists them as `decls`); the trackers' state object is `TRK`, so theirs is
+   `TRACKERS`. A unit in the middle of its part (the trackers: part 11 from line 483) is wrapped from its banner comment
+   to its last line of code; the code above it in the part stays outside and unindented, and a part's last empty line
+   stays after the alias line. The proof of the indent then compares the whole part with the base's: the lines above the
+   wrapper's comment as they were, the body less two spaces, the lines after the alias line as they were.
 3. **The record.** In `units.json` the unit gets `"wrapped": "<NAME>"` and its anchors become `<NAME>` and a name of
    the alias line; then `node tools/shell/units.mjs --fit` (its lines), `--write-doc` (it is the table's job to say
    which units are inner closures) and `node tools/docs/toc.mjs`. For a wrapped unit `--check` holds the table's names,
@@ -87,4 +104,6 @@ again, write a CommonJS script outside the tree that:
 Any difference is a finding. On 18 December 2026 (step 0) both found 1,552 top-level names and the same 16,123 uses,
 and every unit's gives, takes and fields of `C` were the same; the checker took about 2 s. On 19 December 2026 (step 1,
 talk wrapped) both found 1,492 top-level names (101 of talk's gone into `TALK`, `TALK` and the 40 alias names come)
-and the same 15,575 uses, every unit the same.
+and the same 15,575 uses, every unit the same. On 19 December 2026 (step 2, the trackers wrapped) both found 1,463
+top-level names and the same 15,332 uses, every unit the same; the identifier-by-identifier comparison found 51 outside
+uses of the trackers' gives now resolved to the alias line and no other change.
