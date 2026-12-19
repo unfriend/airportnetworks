@@ -1864,11 +1864,10 @@ function undo() {
 // (groupUndone, e6c_groups.js)
 function undoList(list) {
   for (const u of list.slice().reverse()) {
-    // (a screen's play state is never taken back by Undo: what the bar did since stays, v143)
-    if (u.kind === 'v' && u.before) { const cur = STU.items.get(u.id); if (cur && cur.kind === 'v') u.before = Object.assign({}, u.before, { play: cur.rec.play }); }
-    // (nor a data network's card's place, which anyone moves: V2, e6zp_dnet.js; a move to the circle's step takes it back with
-    // its network: circleBack, e6d_shapes.js)
-    if (u.kind === 'w' && u.before) { const cur = STU.items.get(u.id), b = Object.assign({}, u.before); delete b.card; if (cur && cur.kind === 'w' && cur.rec.card) b.card = u.circ ? circleBack(cur.rec.card, u.circ, u.before.card) : cur.rec.card; u.before = b; }
+    // (what Undo never takes back: a screen's play state, what the bar did since stays, v143; a data network's card's place,
+    // which anyone moves, V2, e6zp_dnet.js, a move to the circle's step taking it back with its network: circleBack,
+    // e6d_shapes.js; the fields Undo keeps are records.js's)
+    if (u.before && u.kind !== 'set') { const cur = STU.items.get(u.id); u.before = RECS.undoBack(u.kind, u.before, cur && cur.kind === u.kind ? cur.rec : null, (f, v, b) => (u.circ ? circleBack(v, u.circ, b[f]) : v)); }
     if (u.kind === 'set') putSettings(u.before); else if (u.before) putItem(u.id, u.kind, u.before); else removeItem(u.id);
   }
   for (const it of STU.items.values()) { if (it.cutNote) it.cutNote = ''; if (it.note) it.note = ''; }   // (a cut-out, or a group's member, held at a limit by a sizing: undone)
@@ -2256,7 +2255,7 @@ function roomState() {
 // (the same records, so nothing doubles), as the one-scene rule does (chooseScene), also one that had that scene open
 // already at another station or outside the room; items from the room before that layout is read here are the room's
 // (STU.fresh: no layout written over them)
-const ITEM_KEY = /^[ocsxgpevdqnkw]\.[a-z0-9]{6}$/;
+const ITEM_KEY = RECS.ITEM_KEY;   // (an item's room key, every kind's letter: engine/records.js)
 const stationId = () => { try { const st = HOST.collab && HOST.collab.live && HOST.collab.live(); return st && st.story === XR_HERE ? String(st.id || '') : ''; } catch (e) { return ''; } };
 function collabApply(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return;
@@ -2269,12 +2268,12 @@ function collabApply(v) {
   // the scene's settings: as the room has them (absent, as in a circle the shell made for a scene: as a new scene's,
   // until the saved layout is read; a bad value: ignored, kept as they are)
   if (!fresh || items || v.settings !== undefined) { const S = normSettings(v.settings); if (S) putSettings(S); }
-  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0, n: 0, k: 0, w: 0 };
+  const keep = new Set(), n = RECS.zero();
   let evs = 0;   // (the sequences' events: 2,000 a scene)
   let sts = 0;   // (the streams: 64 a scene, v158)
   let keys = 0, ppts = 0;   // (the recorded paths' keys: 6,000 a scene, in the state's order; a record past them is a bad one; paintings: only new ones are held to 4,000 points in records, readers keep what they are given)
   for (const k of Object.keys(v)) {
-    const m = /^([ocsxgpevdqnkw])\.([a-z0-9]{6})$/.exec(k);
+    const m = RECS.ITEM_RE.exec(k);
     if (!m || keep.has(m[2])) continue;
     const it = STU.items.get(m[2]);
     let rec = n[m[1]] < LIMITS[m[1]] ? norm(m[1], v[k], m[2]) : null;
