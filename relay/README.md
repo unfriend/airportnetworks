@@ -331,7 +331,7 @@ policy that allows no script at all (`ARCH_HEAD`: its own inline style, its font
 ## The relay's files
 
 `server.mjs` is the one that runs: the options, the rooms (members, writes, takeover, the crowd, sound, Talk, the
-trackers' route) and the wiring, with the stop's order in one function (`stopRelay`). Three seams beside it, each
+trackers' route table) and the wiring, with the stop's order in one function (`stopRelay`). Three seams beside it, each
 made once by a factory: `ws.mjs` (the WebSocket frames, `makeWs`, and the upgrade of a request to a socket,
 `makeUpgrade`), `keep.mjs` (`--keep`: the file read back, written and looked at; `makeKeep`) and `peer.mjs` (the
 introduction server for peer to peer, its sockets and its HTTP side; `makePeer`). The endpoints are cut into families, one file each in `relay/api/`:
@@ -342,13 +342,23 @@ at `/scenes/`; it makes `video.mjs`, converting a video) and `files.mjs` (the ap
 lists `tools/release.mjs` stamps from `tools/app-files.mjs` with the fingerprint's copy). `--watch` is
 `relay/watch.mjs`. Each exports one factory, `make<Family>Api(ctx)` (`makeWatch`), which `server.mjs` calls once,
 where its section was, with what the family reads (its options, the scrubbing `log`, the rooms, the limits per
-address) and which returns `{ prefix, handle, ... }`: `api()` answers CORS and the password, then hands a path to the
-family whose prefix holds it (`GET /api/health` alone before the password, the rooms family's `open`). Each family
-keeps its own guards, so its 404, 405 and 413 answers are as they were. A new endpoint goes into its family's file. A
+address) and which returns `{ prefix, handle, ... }`: `api()` answers CORS, then hands a path to the family whose prefix
+holds it. Each family's endpoints are a table of routes, `{ method, path, open?, body?, allow?, run }`, and its `handle`
+is `makeRouter(routes, { auth, missing, refuse })` (`relay/http.mjs`): the open routes first (`GET /api/health` alone),
+then the password, then the first route whose path and method fit; a path no route has is the family's 404 (`missing`),
+a path that fits only with other methods its 405 (`refuse`, with the Allow words of the methods on that path, or a
+route's own `allow`), and a route's `body` is read before its `run`, 413 past its limit. So the password comes before
+404 and 405, and 405 before 413. A family's own refusals that come before the method (a store that is off, a job, a
+group or a raw trace looked up) are routes of any method (`'*'`) whose `run` gives `NEXT` to go on down the table. Each
+family keeps its own words: the rooms, the scenes, the watch, the logs and the trackers say 405 with no Allow; the
+notes, the run logs, the nets and the bench through `answerEarly`, with Allow. A new endpoint is a row in its
+family's table; `node relay/test.mjs --routes` holds every family's answers (`--print` prints them). The overlay's
+routes stay in `relay/overlay.mjs`, and the doors outside the API (the app's files, `/upload`, `/scenes/...`,
+`/peerjs`) keep their one guard each. A
 family file never builds a path from its own `import.meta.url` and never calls `console.log` while it answers a
 request: every line goes through `ctx.log`, so no line can carry the password (the start's lines about the R2 bucket
 and the watch's folders are said as the relay starts). `relay/http.mjs` holds the answers they share (`json`,
-`plain`, `answerEarly`, `smallBody`, `binBody`, `sendBytes`, `sse`, the CORS answer). The pure helpers stay beside
+`plain`, `answerEarly`, `smallBody`, `binBody`, `sendBytes`, `sse`, the CORS answer, `makeRouter`). The pure helpers stay beside
 `server.mjs` (`bench.mjs`, `notes.mjs`, `nets.mjs`, `scenes.mjs`, ...), since laptop tools import them.
 
 ## Where the rest is

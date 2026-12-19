@@ -3424,7 +3424,7 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
       fs.writeFileSync(path.join(R, 'packages', 'index.json'), JSON.stringify({ v: 1, packages: [D] }, null, 2) + '\n');
       fs.writeFileSync(path.join(R, 'version.json'), JSON.stringify({ shell: { n: 250, id: '0123456789abcdef' } }));
       const O = makeOverlay({ root: R, log: l => lines.push(l), fingerprint: fpOf });
-      // (the routes as server.mjs calls them: io.json answers, io.body hands the request's bytes)
+      // (the routes as relay/api/bench.mjs calls them: io.json answers, io.body hands the request's bytes)
       const call = async (method, p, body) => {
         let got = null;
         const io = { json: (res, status, j) => { got = { status, j }; }, body: async () => (Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body))) };

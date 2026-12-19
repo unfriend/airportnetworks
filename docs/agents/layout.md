@@ -316,7 +316,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `bench.mjs` (its jobs and their checks), `overlay.mjs` (v250, `--bench-overlay`), `crowd.mjs` (v296, a bench room's
   pretend crowd), and `load.mjs` (v296, the relay under 10 to 80 real sockets, a tool for the cloud; `tools/bench/SPEC.md`
   33.8). The endpoints by family (the modularity review, plan row MR, row 14; `relay/README.md`, "The relay's files"):
-  `http.mjs` (the answers they share: `json`, `answerEarly`, `smallBody`, `binBody`, `sendBytes`, the CORS answer) and
+  `http.mjs` (the answers they share: `json`, `answerEarly`, `smallBody`, `binBody`, `sendBytes`, the CORS answer, and
+  `makeRouter`, each family's table of routes answering the password, 404, 405 and the body's limit) and
   `api/` - `rooms.mjs` (health, ping, near, the rooms' list, a new room, one room, its reload order), `logs.mjs` (the
   headsets' logs, `POST /api/log`), `notes.mjs` (the notebook and the run logs), `nets.mjs` (shared networks),
   `bench.mjs` (the bench's endpoints and the overlay's), `scenes.mjs` (the studio's scenes and their files), `video.mjs`

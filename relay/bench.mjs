@@ -37,7 +37,7 @@ const KEYRE = /^[a-z][a-z0-9-]{0,31}$/, NAMERE = /^[\w .-]{1,80}$/;
 const PAGE_CMDS = {
   report: [], open: ['story', 'scene', 'src'], seek: ['chapter', 't', 'play'], play: [], pause: [], explore: ['tab'], set: ['name', 'value'],
   measure: ['sec', 'name'], rays: ['hand', 'preset', 'path', 'sec', 'press', 'measure', 'world', 'grip', 'axes'], pic: ['w', 'q'], probe: ['name', 'args'], wait: ['sec', 'until'], reload: [],   // (v270: rays' world, grip, axes)
-  script: ['code', 'args', 'limit'],   // (SPEC 14: only on a relay with --bench-scripts, which server.mjs checks before this)
+  script: ['code', 'args', 'limit'],   // (SPEC 14: only on a relay with --bench-scripts, which relay/api/bench.mjs checks before this)
   view: ['mode'], ctl: ['key', 'value'],   // (v238, SPEC 16: the near and inside views; an explore control by its key)
   three: ['rev'],   // (v364, SPEC 44.3, plan row TJ: which three.js the device loads from its next page load; reload last)
   edit: ['do', 'sec', 'measure', 'hand', 'n'],   // (v241, SPEC 19: the studio's editing, with a pretend hand)
@@ -55,7 +55,7 @@ const PAGE_CMDS = {
 // (HO, SPEC 41.3: the headset overview's own jobs, from: 'overview': one step a job, of these alone, each for one headset (hs),
 // waiting at most OVERVIEW_TTL s; never a script, an overlay, A/B, preflight's fixes or any other step, so the password typed
 // on a tablet cannot run code on a headset through the page. The relay also holds one at a time a headset and at most one
-// every OVERVIEW_GAP ms (server.mjs))
+// every OVERVIEW_GAP ms (relay/api/bench.mjs))
 export const OVERVIEW_STEPS = { adb: ['devshot', 'open', 'preflight'], page: ['renew', 'benchoff', 'reload'] };
 export const OVERVIEW_TTL = 60, OVERVIEW_LIMIT = 120, OVERVIEW_GAP = 10000;
 const OVERVIEW_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'ttl', 'limit', 'from', 'why', 'steps']);
@@ -675,7 +675,7 @@ export const order = (a, b) => (rank(a) - rank(b)) || ((+a.at || 0) - (+b.at || 
 // result's post failed while the relay restarted. Another page of the headset (a reload: its boot later) only once the
 // job has had no word for LOST_MS (its page posts progress every 10 s), so a second tab still running it is never cut. A
 // page that names no boot (from before this) never, as before: the sweep's limit and a minute still end such a job. The
-// loss is the relay's reading, taken back should the page still post the job's result, or hand it back unbegun (server.mjs)
+// loss is the relay's reading, taken back should the page still post the job's result, or hand it back unbegun (relay/api/bench.mjs)
 export const LOST_MS = 30000, LOST_WHY = 'lost: the headset dropped it (a reload or a relay restart), no step failed';
 export function lost(r, boot, now) {
   if (!r || r.state !== 'running' || r.to !== 'page' || r.cancel || !(boot > 0)) return false;
