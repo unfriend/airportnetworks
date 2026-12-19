@@ -1,6 +1,8 @@
 // The test of tools/shell/units.mjs (the units of shared.js; the modularity and code review, plan row MR, group C, row 11,
-// step 0): small closures pasted from made-up parts, one crossing of each kind, each red for its own reason, a clean one
-// green, the lexer's traps, and --fit after lines removed inside and before a unit, a take removed and a take added.
+// steps 0 to 2): small closures pasted from made-up parts, one crossing of each kind, each red for its own reason, a clean
+// one green, the lexer's traps, --fit after lines removed inside and before a unit, a take removed and a take added, and
+// the unit wrapped in an inner closure (its table, its alias line, a let handed out, a hoisted function read too early),
+// and wrapped in the middle of its part (step 2: code above it in the part, a take declared below it).
 // usage: node tools/shell/test-units.mjs   (Node built-ins only, under a second; exit 1 on a failure)
 import assert from 'assert';
 import { measure, fit, lex } from './units.mjs';
@@ -155,6 +157,68 @@ test('--fit: a take added refuses, nothing fitted, and names its line', () => {
   const r2 = rest.replace('function user() {', 'function user() { RE.lastIndex = 0;');
   const h = fit(parts(head, unit, r2), spec(), false);
   assert.match(h.errors.join('\n'), /a new give RE at 03:2/);
+});
+
+// the same unit wrapped in an inner closure (step 1): its names its own, a table and one alias line out
+const wunit = (table = 'talkB, talkZ', alias = 'talkB, talkZ', inner = []) => L([
+  '  // ---- talk, an inner closure --',
+  '  const TALK = (() => {',
+  ...inner,
+  '    const talkA = { on: false };',
+  '    function talkB(e) { return helper(e) + C.code.length; }',
+  '    let talkLet = 0;',
+  '    function talkZ() { C.talk = 1; C.id++; talkLet++; return talkA.on; }',
+  `    return Object.freeze({ ${table} });`,
+  '  })();',
+  `  const { ${alias} } = TALK;`,
+  '  outerFn(2);',
+]);
+const wspec = () => { const s = spec(); Object.assign(s.talk, { anchors: ['TALK', 'talkZ'], wrapped: 'TALK', lines: '02:1-9' }); return s; };
+
+test('a wrapped unit: the clean one is green, with the same surface', () => {
+  const m = measure(parts(head, wunit(), rest), wspec());
+  assert.deepStrictEqual(m.errors, []);
+  assert.deepStrictEqual(m.notes, []);
+  const u = m.units.talk;
+  assert.deepStrictEqual([...u.gives.keys()].sort(), ['talkB', 'talkZ']);
+  assert.deepStrictEqual([...u.takes.keys()].sort(), ['C', 'helper']);
+  assert.deepStrictEqual([...u.cWrites.keys()].sort(), ['id', 'talk']);
+});
+
+test('a wrapped unit: a name missing from the alias line, an extra key in the table, a let handed out', () => {
+  only(measure(parts(head, wunit('talkB, talkZ', 'talkZ'), rest), wspec()), /^\(w\) the unit talk \(an inner closure, TALK\): (its table gives talkB, its alias line does not name it|talkB is among its gives)/);
+  only(measure(parts(head, wunit('talkA, talkB, talkZ', 'talkB, talkZ'), rest), wspec()), /^\(w\) .*its table gives talkA, its alias line does not name it/);
+  const s = wspec(); s.talk.gives.push('talkLet');
+  only(measure(parts(head, wunit('talkB, talkLet, talkZ', 'talkB, talkLet, talkZ'), rest.replace('function user() {', 'function user() { void talkLet;')), s), /^\(c\) 02:5 \(shared\.js:11\): the unit talk gives talkLet, a let/);
+  red(measure(parts(head, wunit('talkB, talkZ: talkB', 'talkB, talkZ'), rest), wspec()), /^\(w\) .*an entry of its table at 02:7 .* is not a bare name/);
+});
+
+test('a wrapped unit: a function once hoisted, now an alias const, read at load above it, is red (d)', () => {
+  // before the wrap, talkB was a function declaration: hoisted, callable at load from part 01; after it, a const from the
+  // alias line on
+  const h = head.replace('  let LATER = 0;', '  const early = talkB(1);\n  let LATER = 0;');
+  only(measure(parts(h, wunit(), rest), wspec()), /^\(d\) 01:5 \(shared\.js:5\): talkB is read while the closure loads, before its declaration at 02:9/);
+  // (the same call before the wrap: the hoisted function itself is no fault; what it reads, declared below, still is)
+  assert.ok(!measure(parts(h, unit, rest), spec()).errors.some(e => /talkB is read/.test(e)));
+  // and inside the inner closure: a const of its own read before it is declared
+  const s = wspec(); s.talk.lines = '02:1-10';
+  only(measure(parts(head, wunit(undefined, undefined, ['    const first = talkA.on;']), rest), s), /^\(d\) 02:3 \(shared\.js:9\): talkA is read while the closure loads/);
+});
+
+test('a wrapped unit in the middle of its part: code above it in the part, a give reached at load through it, a take declared below', () => {
+  // (step 2, the trackers: a unit that does not start its part) a statement and a function above the wrapper in the same
+  // part are outside it; a call at load through that function reaches an alias const before its line: red (d)
+  const pre = L(['  // ---- before the unit, the same part --', '  function prior() { return talkB(0); }', '  const fine = () => talkZ();']);
+  const s = wspec(); s.talk.lines = '02:4-12';
+  const m = measure(parts(head, pre + wunit(), rest), s);
+  assert.deepStrictEqual(m.errors, []);
+  assert.strictEqual(m.units.talk.lines, '02:4-12');
+  assert.deepStrictEqual([...m.units.talk.gives.keys()].sort(), ['talkB', 'talkZ']);
+  only(measure(parts(head, pre + '  const early = prior();\n' + wunit(), rest), Object.assign(wspec(), { talk: Object.assign(wspec().talk, { lines: '02:5-13' }) })), /^\(d\) 02:2 \(shared\.js:8\): talkB is read while the closure loads \(in a function first called at 02:4 .*before its declaration at 02:13/);
+  // a take declared below the unit, read by the inner closure's body at load: red before the wrap and after it alike
+  const r2 = rest.replace('  // ---- the rest --', '  // ---- the rest --\n  const BELOW = 1;');
+  const s2 = wspec(); s2.talk.lines = '02:1-10'; s2.talk.takes.push('BELOW');
+  only(measure(parts(head, wunit(undefined, undefined, ['    const b = BELOW;']), r2), s2), /^\(d\) 02:3 \(shared\.js:9\): BELOW is read while the closure loads/);
 });
 
 process.stdout.write(`${n - failed} of ${n} passed\n`);

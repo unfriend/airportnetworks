@@ -1,0 +1,16 @@
+{
+  "version": "networks-v391",
+  "date": "2026-12-19",
+  "new": [
+    "Behind the scenes: the PC's trackers now sit in a closed unit of their own inside the shared-room code, as Talk does since v389; the rest of the app reaches them only through the names they hand out.",
+    "Nothing should look or behave differently."
+  ],
+  "test": [
+    "The unit's lines are unchanged apart from their indent, every name the rest of the app uses is the very same function as before, and none is used before it exists while the app loads.",
+    "The headless test blocks for the trackers and the studio's trackers pass, with the relay's tracker test and the room test's rounds for the trackers and the menus."
+  ],
+  "untested": [
+    "On the real headsets: frame time on this release against the last one (the trackers are pumped and drawn every frame).",
+    "Trackers from a PC in a real room are untested until tried."
+  ]
+}
