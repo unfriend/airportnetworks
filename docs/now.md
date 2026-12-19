@@ -45,7 +45,7 @@ in-flight, waiting and clean-up lines brought up to date on 16 December, about 2
 - **The guard hook** (`.claude/hooks/guard.mjs`, plan row RP step 1) is in **log** mode (`.claude/hooks/guard-mode`). Its
   log, read at 18:33 UTC: one session, 431 commands, none flagged, workflow agents seen, no Agent-tool agent yet. The
   owner, 14 December (multiple choice): *Keep logging*; ask again once an Agent-tool agent has been seen in the log.
-- **The logbook** has the posts of 17 to 19 December on the modularity and code review: its three groups' rows and releases up to v395, the headset runs written up as parts 98 to 114, the night's creep in script time and its diagnosis, the headset's stop of 19 December, and the three maps with their pictures (353 posts and 120 pictures on 19 December, 14:20 UTC); before them the posts on v371 to v373 and 16 December's three.js posts.
+- **The logbook** has the posts of 17 to 19 December on the modularity and code review: its three groups' rows and releases up to v395, the headset runs written up as parts 98 to 114, the night's creep in script time and its diagnosis, the headset's stop of 19 December, the three maps with their pictures, and the maps on the architecture page (354 posts and 122 pictures on 19 December, 15:07 UTC); before them the posts on v371 to v373 and 16 December's three.js posts.
 
 **In flight**
 
