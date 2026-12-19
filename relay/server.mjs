@@ -36,7 +36,7 @@ import { fileURLToPath } from 'node:url';
 import { r2Config } from './r2.mjs';
 import { makeTrackers, TRK_PORT, frameOf, toRoom, quatToRoom } from './trackers.mjs';
 import { makeOsc, encode as oscEncode, parseTarget, parseIn, OSC_RATE, OSC_IN_RATE, OSC_MAX_FRAME, OSC_MAX_MSGS, OSC_MAX_TARGETS } from './osc.mjs';
-import { json, plain, makeCors } from './http.mjs';
+import { json, plain, makeCors, makeRouter } from './http.mjs';
 import { makeBenchApi } from './api/bench.mjs';
 import { makeNotesApi } from './api/notes.mjs';
 import { makeNetsApi } from './api/nets.mjs';
@@ -988,24 +988,25 @@ function originOk(req, socket) {
 }
 const cors = makeCors({ rule: ORIGIN_RULE, allowed: originAllowed, tally });
 const tooMany = (res, text, s) => json(res, 429, { error: text }, { 'Retry-After': String(s) });
-// the API: CORS first, then the families of endpoints (relay/api/, and the watch's stream in relay/watch.mjs), each
-// answering every path under its prefixes with its own 404, 405 and 413 (FAMILIES, made below with them); then the
-// trackers' route, which stays with the rooms
+// a request's password, as every family's router asks it (relay/http.mjs makeRouter): true when it may go on, else answered
+const auth = (req, res, url) => authOk(req, res, givenToken(req, url));
+// the API: CORS first, then the families of endpoints (relay/api/, the watch's stream in relay/watch.mjs and the trackers'
+// route below), each a route table whose router answers every path under its prefixes: the password, 404, 405 and the
+// body's limit (FAMILIES, made below with them); a path of none: the password, then 404
 function api(req, res, url) {
   if (cors(req, res)) return;
   const p = url.pathname, fam = FAMILIES.find(f => f.prefix.some(x => p === x || p.startsWith(x + '/')));
-  if (fam && fam.open && fam.open(req, res, url)) return;   // (GET /api/health alone, before the password)
+  if (fam && fam.routed) return fam.handle(req, res, url);
   if (!authOk(req, res, givenToken(req, url))) return;
-  if (fam) return fam.handle(req, res, url);
-  if (TRK && (p === '/api/trackers' || p === '/api/trackers/still')) return trackersApi(req, res, url);
+  if (fam) return fam.handle(req, res, url);   // (TRANSITION: the families not yet in a route table)
   json(res, 404, { error: 'not found' });
 }
 // ---- the PC's Vive trackers (--trackers; relay/trackers.mjs, tools/trackers/SPEC.md): their readings raw in SteamVR's
 // space, and one tracker's position averaged while it lies still (the pages' Set spot A and Set spot B). Both answers
-// are 200 with ok true or ok false and why (the asking went right; the tracker did not)
-function trackersApi(req, res, url) {
-  if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' });
-  if (url.pathname === '/api/trackers') return json(res, 200, { ok: true, trackers: TRK.list() });
+// are 200 with ok true or ok false and why (the asking went right; the tracker did not). GET alone, behind the password
+const TRACKERS_API = { prefix: ['/api/trackers'], routed: true, handle: makeRouter([{ method: 'GET', path: '/api/trackers', run: (req, res) => json(res, 200, { ok: true, trackers: TRK.list() }) },
+  { method: 'GET', path: '/api/trackers/still', run: (req, res, x) => trackerStill(res, x.url) }], { auth }) };
+function trackerStill(res, url) {
   const id = url.searchParams.get('id') || '', ms = url.searchParams.has('ms') ? Number(url.searchParams.get('ms')) : 1000;
   if (!/^[\w.:-]{1,64}$/.test(id)) return json(res, 400, { error: 'id: a tracker\'s serial number is needed' });
   if (!(ms >= 200 && ms <= 5000)) return json(res, 400, { error: 'ms: 200 to 5000' });
@@ -1300,11 +1301,11 @@ const upgrade = makeUpgrade({ PEER, LIM, TOKEN, Ws, tally, clientOf, originOk, f
   peerJoin: PEER_API.peerJoin, peerOut });
 // ---- the rooms' HTTP side (health, ping, near, the rooms' list, a new room, one room, its reload order: relay/api/rooms.mjs) and
 // the headsets' logs (POST /api/log, relay/api/logs.mjs): each family made here
-const ROOMS_API = makeRoomsApi({ PROTO, LIM, UNLISTED, log, tally, clientOf, rooms, makeRoom, broadcast, wasBench, benchLive, stations, idle, people, keysOut, netOf,
+const ROOMS_API = makeRoomsApi({ auth, PROTO, LIM, UNLISTED, log, tally, clientOf, rooms, makeRoom, broadcast, wasBench, benchLive, stations, idle, people, keysOut, netOf,
   canGuess, guessed, canCreate, created, wait, tooMany, GUESS_TEXT, str, CODE, ID, MAX_ROOMS,
   // (what /api/ping says the relay does besides its rooms, read as each ping is answered)
   pingSays: () => ({ ...(KEEP ? { keep: true, keepOk: KP.ok === true, ...(KP.ok ? {} : { keepErr: KP.err }) } : {}), ...(WATCH ? { watch: true } : {}), ...(SCENES_ON ? { scenes: true } : {}), ...(NOTES_ON ? { notes: true } : {}), ...(BENCH ? { bench: true, benchScripts: BENCH_SCRIPTS, benchOverlay: !!OVERLAY, overlay: OVERLAY ? OVERLAY.ping() : null } : {}), ...(NETS_ON ? { nets: true } : {}), ...(UNLISTED ? { unlisted: true } : {}), ...(TRK ? TRK.ping() : {}), ...(OSC ? { osc: { out: OSC_OUT.length, in: OSC.inPort, trk: !!TRK } } : {}) }) });
-const LOGS_API = makeLogsApi({ OPT, TOKEN, LOG_TOKEN, UNLISTED, log, tally, tokenMatches, givenToken, str, CODE, ID });
+const LOGS_API = makeLogsApi({ auth, OPT, TOKEN, LOG_TOKEN, UNLISTED, log, tally, tokenMatches, givenToken, str, CODE, ID });
 
 // ---- the app's files (--static; relay/api/files.mjs, with the lists tools/release.mjs stamps), the upload page (GET
 // /upload) and --watch (relay/watch.mjs): each made here, the watch's folders watched at once
@@ -1334,8 +1335,8 @@ const BENCH_API = makeBenchApi({ OPT, TOKEN, LIM, log, tally, clientOf, originAl
   NOTES, NOTES_DIR, R2C, RX, SCENES, REAL, fingerprint, TYPES, storeSays });
 const BENCH = BENCH_API.store, BENCH_SCRIPTS = BENCH_API.scripts, OVERLAY = BENCH_API.overlay;
 BENCH_API.start();
-// the API's families, in the order api() looks for a path's (their prefixes never overlap)
-const FAMILIES = [ROOMS_API, LOGS_API, WATCH_API, SCENES_API, NOTES_API, NETS_API, BENCH_API];
+// the API's families, in the order api() looks for a path's (their prefixes never overlap; the trackers' with --trackers)
+const FAMILIES = [ROOMS_API, LOGS_API, WATCH_API, SCENES_API, NOTES_API, NETS_API, BENCH_API, ...(TRK ? [TRACKERS_API] : [])];
 
 
 // Node's limit on a whole request (5 minutes) is off where uploads are taken (server.requestTimeout below), for slow ones;

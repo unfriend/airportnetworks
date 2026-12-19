@@ -3,10 +3,10 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { json } from '../http.mjs';
+import { json, makeRouter } from '../http.mjs';
 
 export function makeLogsApi(ctx) {
-  const { OPT, TOKEN, LOG_TOKEN, UNLISTED, log, tally, tokenMatches, givenToken, str, CODE, ID } = ctx;
+  const { auth, OPT, TOKEN, LOG_TOKEN, UNLISTED, log, tally, tokenMatches, givenToken, str, CODE, ID } = ctx;
   // --logs: what a headset logs about its room alignment (shared.js sends it every 10 s), one JSON line per entry in
   // <dir>/<day>-<room>-<name>-<member>.jsonl, so two headsets' numbers can be compared afterwards
   const MAX_LOG_BODY = 1 << 20, MAX_LOG_FILE = 20 << 20, LOGGED = new Map();
@@ -54,11 +54,8 @@ export function makeLogsApi(ctx) {
     } catch (err) { return json(res, 500, { error: 'cannot write the log: ' + err.message }); }
     json(res, 200, { lines: lines ? lines.split('\n').length - 1 : 0 });
   }
-  // /api/log (the paths api() hands this family): POST alone
-  function handle(req, res, url) {
-    if (url.pathname === '/api/log' && req.method === 'POST') return saveLog(req, res, url);
-    if (url.pathname === '/api/log') return json(res, 405, { error: 'method not allowed' });
-    json(res, 404, { error: 'not found' });
-  }
-  return { prefix: ['/api/log'], handle };
+  // /api/log (the paths api() hands this family): POST alone, behind the password (its body read by saveLog, after the log
+  // token: the router, relay/http.mjs)
+  const handle = makeRouter([{ method: 'POST', path: '/api/log', run: (req, res, x) => saveLog(req, res, x.url) }], { auth });
+  return { prefix: ['/api/log'], routed: true, handle };
 }

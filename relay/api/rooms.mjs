@@ -3,10 +3,10 @@
 // "The relay's files"). The rooms themselves (members, writes, the sockets) stay in relay/server.mjs, which hands this family
 // what it reads and calls (ctx); made once there, nothing runs on import.
 import crypto from 'node:crypto';
-import { json } from '../http.mjs';
+import { json, makeRouter } from '../http.mjs';
 
 export function makeRoomsApi(ctx) {
-  const { PROTO, LIM, UNLISTED, log, tally, clientOf, rooms, makeRoom, broadcast, wasBench, benchLive, stations, idle, people, keysOut, netOf,
+  const { auth, PROTO, LIM, UNLISTED, log, tally, clientOf, rooms, makeRoom, broadcast, wasBench, benchLive, stations, idle, people, keysOut, netOf,
     canGuess, guessed, canCreate, created, wait, tooMany, GUESS_TEXT, str, CODE, ID, MAX_ROOMS, pingSays } = ctx;
   // a room shows on a network while someone in it is on that network (an empty one: while its members were), unless the
   // room says otherwise (its key near, { on: false }: Show on this network, off)
@@ -90,35 +90,29 @@ export function makeRoomsApi(ctx) {
       json(res, 200, { ok: true, members: r.members.size, version: r.version });
     });
   }
-  // GET /api/health, before the password (open, as asdf10k-collab-backend's: whether it runs, and how many rooms; nothing more):
-  // true when answered
-  function open(req, res, url) {
-    if (url.pathname !== '/api/health' || req.method !== 'GET') return false;
-    json(res, 200, { ok: true, protocol: PROTO, rooms: rooms.size - benchLive() });   // (the bench's rooms not counted: SPEC 32.2)
-    return true;
+  // one room (a page asks before it joins a room again by itself, or brings one back)
+  function roomGet(req, res, room) {
+    const who = LIM.guesses ? clientOf(req) : null;
+    if (!canGuess(who)) { tally('requests refused: too many unknown room codes from one address'); return tooMany(res, GUESS_TEXT, wait(who, 'g', LIM.guesses)); }
+    const r = rooms.get(room[1].toUpperCase());
+    // (SPEC 32.2: a bench room says so; one gone answers 410 bench, never 404, so a page never brings it back)
+    if (!r && wasBench(room[1].toUpperCase())) return json(res, 410, { error: 'a bench room: gone', bench: true });
+    if (!r) { guessed(who); return json(res, 404, { error: 'no such room' }); }
+    return json(res, 200, { code: r.code, app: r.app, version: r.version, created: r.created, seq: r.seq, idle: idle(r), members: UNLISTED ? r.members.size : people(r), keys: keysOut(r), ...(r.bench ? { bench: true } : {}) });
   }
-  // the rest of the rooms' HTTP side, behind the password (the paths api() hands this family)
-  function handle(req, res, url) {
-    const p = url.pathname, room = /^\/api\/rooms\/([A-Za-z]{3})$/.exec(p), order = /^\/api\/rooms\/([A-Za-z]{3})\/reload$/.exec(p);
-    // (versions: a room moves on to a newer version of the app, takeOver; reload: POST /api/rooms/<code>/reload, v136)
-    if (p === '/api/ping' && req.method === 'GET') return json(res, 200, { now: Date.now(), proto: PROTO, net: netOf(req), versions: 1, reload: true, ...pingSays(), snd: true, talk: true });
-    if (p === '/api/near' && req.method === 'GET') { const net = netOf(req); return json(res, 200, { net, rooms: nearRooms(net) }); }
-    if (p === '/api/rooms' && req.method === 'GET') {   // (--unlisted: none; a room is joined by its code, a link or on its network)
-      return json(res, 200, UNLISTED ? [] : [...rooms.values()].filter(r => !r.bench).map(r => ({ code: r.code, members: r.members.size, names: [...r.members.values()].map(m => m.name), stations: stations(r), idle: idle(r), ...titled(r), version: r.version })));
-    }
-    if (p === '/api/rooms' && req.method === 'POST') return createRoom(req, res);
-    if (order) return req.method === 'POST' ? reloadOrder(req, res, order[1].toUpperCase()) : json(res, 405, { error: 'method not allowed' });
-    if (room && req.method === 'GET') {   // (a page asks before it joins a room again by itself, or brings one back)
-      const who = LIM.guesses ? clientOf(req) : null;
-      if (!canGuess(who)) { tally('requests refused: too many unknown room codes from one address'); return tooMany(res, GUESS_TEXT, wait(who, 'g', LIM.guesses)); }
-      const r = rooms.get(room[1].toUpperCase());
-      // (SPEC 32.2: a bench room says so; one gone answers 410 bench, never 404, so a page never brings it back)
-      if (!r && wasBench(room[1].toUpperCase())) return json(res, 410, { error: 'a bench room: gone', bench: true });
-      if (!r) { guessed(who); return json(res, 404, { error: 'no such room' }); }
-      return json(res, 200, { code: r.code, app: r.app, version: r.version, created: r.created, seq: r.seq, idle: idle(r), members: UNLISTED ? r.members.size : people(r), keys: keysOut(r), ...(r.bench ? { bench: true } : {}) });
-    }
-    if (p === '/api/ping' || p === '/api/near' || p === '/api/rooms' || p === '/api/health' || room) return json(res, 405, { error: 'method not allowed' });
-    json(res, 404, { error: 'not found' });
-  }
-  return { prefix: ['/api/health', '/api/ping', '/api/near', '/api/rooms'], open, handle };
+  // the rooms' HTTP side (the paths api() hands this family): GET /api/health before the password (open, as
+  // asdf10k-collab-backend's: whether it runs, and how many rooms; nothing more), the rest behind it. Every other method 405
+  // with no Allow, every other path 404 (the router, relay/http.mjs). (versions: a room moves on to a newer version of the
+  // app, takeOver; reload: POST /api/rooms/<code>/reload, v136)
+  const handle = makeRouter([
+    { method: 'GET', path: '/api/health', open: true, run: (req, res) => json(res, 200, { ok: true, protocol: PROTO, rooms: rooms.size - benchLive() }) },   // (the bench's rooms not counted: SPEC 32.2)
+    { method: 'GET', path: '/api/ping', run: (req, res) => json(res, 200, { now: Date.now(), proto: PROTO, net: netOf(req), versions: 1, reload: true, ...pingSays(), snd: true, talk: true }) },
+    { method: 'GET', path: '/api/near', run: (req, res) => { const net = netOf(req); return json(res, 200, { net, rooms: nearRooms(net) }); } },
+    // (--unlisted: none; a room is joined by its code, a link or on its network)
+    { method: 'GET', path: '/api/rooms', run: (req, res) => json(res, 200, UNLISTED ? [] : [...rooms.values()].filter(r => !r.bench).map(r => ({ code: r.code, members: r.members.size, names: [...r.members.values()].map(m => m.name), stations: stations(r), idle: idle(r), ...titled(r), version: r.version }))) },
+    { method: 'POST', path: '/api/rooms', run: createRoom },
+    { method: 'POST', path: /^\/api\/rooms\/([A-Za-z]{3})\/reload$/, run: (req, res, x) => reloadOrder(req, res, x.m[1].toUpperCase()) },
+    { method: 'GET', path: /^\/api\/rooms\/([A-Za-z]{3})$/, run: (req, res, x) => roomGet(req, res, x.m) },
+  ], { auth });
+  return { prefix: ['/api/health', '/api/ping', '/api/near', '/api/rooms'], routed: true, handle };
 }
