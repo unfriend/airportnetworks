@@ -17,6 +17,8 @@
 //    for the three kinds;
 // e. the tests of a screen-like kind's letter (=== or !== 'v', 'k', 'w') left in the shared files: never more than the
 //    list below, file by file (a shrink-only list; each one left is named in docs/agents/studio.md).
+// f. no screen reaches visitPick's look.hit branch: it.K.hit is true for screens, but visitPick's gate (the grab and
+//    press lists, goggles, link cards) lets none through.
 // --no-build: no build's --check first (tools/checks.mjs runs it as its check studio, before this one). <commit>: the build
 // before, by default the parent of the commit that added kinds.js, found by git.
 import fs from 'node:fs';
@@ -156,6 +158,15 @@ function main() {
     }
     console.log(`d. ${n} items of the all-kinds scene made by makeItem at ${BASE} and now: each with its own entry, otherwise the same; itemSub the same for v, k and w`);
   }
+
+  // ---- f. a screen never reaches visitPick's look.hit branch: its gate lets through only what anyone may move (visitMove:
+  // CAN.grab, or a data network), what is pressed (CAN.press), goggles (a shape, kind p) and link cards (linkable, kind k).
+  // it.K.hit is true for screens too, so a screen let through there would be picked by its look's hit (before step 3a
+  // only k and w were); this check makes a later change to those lists meet that first (docs/agents/studio.md)
+  const gate = n => ST.find(x => new RegExp(`^const ${n} = `).test(x)) || '';
+  ok(!S.RECS.CAN.grab.includes('v') && !S.RECS.CAN.press.includes('v'), 'f. no screen in CAN.grab or CAN.press (visitPick\'s gate)', `grab ${S.RECS.CAN.grab}, press ${S.RECS.CAN.press}`);
+  ok(/it\.kind === 'w' \? /.test(gate('visitMove')) && /PRESS_KINDS\.includes\(it\.kind\)/.test(gate('pressable')) && /it\.kind === 'p'/.test(gate('isGoggles')) && /it\.kind === 'k'/.test(gate('linkable')), 'f. visitPick\'s gates name their kinds as this check reads them (visitMove w or GRAB_KINDS, pressable PRESS_KINDS, goggles p, linkable k)');
+  console.log('f. no screen passes visitPick\'s gate (grab and press lists without v; goggles p; link cards k)');
 
   // ---- e. the letter tests left
   for (const f of files) {
