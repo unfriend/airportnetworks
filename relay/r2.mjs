@@ -1,7 +1,7 @@
 // Cloudflare R2, through its S3 API, for the studio's scenes (relay/README.md, "Scenes in Cloudflare R2"): AWS Signature
 // Version 4 written with node:crypto alone (no packages): requests signed in their Authorization header (the relay's own
 // calls) and presigned links (query auth: a browser downloads a scene's file, or uploads one, straight from and to the
-// bucket), and a small client of the operations the relay (relay/server.mjs, --scenes r2) and tools/studio/r2sync.mjs use.
+// bucket), and a small client of the operations the relay (relay/api/scenes.mjs, --scenes r2) and tools/studio/r2sync.mjs use.
 // The signer is checked byte for byte against AWS's own published examples by relay/test-r2.mjs. Nothing here logs, and no
 // error it throws carries a signed address or a key: an R2Error says the operation, the status and S3's error code only.
 import crypto from 'node:crypto';

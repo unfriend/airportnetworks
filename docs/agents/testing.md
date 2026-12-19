@@ -14,12 +14,12 @@
   - 553: `--only <words>` and `--block <id>` (2.1 KB)
   - 575: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 585: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 889: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (33.4 KB)
-- 999: Other tools (55.5 KB)
-- 1073: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1085: Known red results on this machine (31.6 KB)
-- 1148: Traps for a test writer (12.2 KB)
-- 1261: Useful URL hashes and the console (4.8 KB)
+- 889: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (33.6 KB)
+- 1000: Other tools (55.5 KB)
+- 1074: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1086: Known red results on this machine (31.6 KB)
+- 1149: Traps for a test writer (12.2 KB)
+- 1262: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -895,7 +895,8 @@ prints every flag, `--list --checks` every check's name under its round (864 in 
 rule, `fx`, timeouts, bad frames, static serving, the password), rooms on this network (`/api/near`, `--proxy`), the
 introduction server at `/peerjs`, `--watch`, the logs, the notebook, video conversion, OSC, live sound, Talk, trackers
 and the shared networks. Its parts run alone with `--nets`, `--logs`, `--notes`, `--video`, `--rooms`, `--osc`, `--snd`,
-`--talk` or `--trackers`. Since v330 `--rooms` also checks that `--keep` writes its file as the relay starts and says
+`--talk`, `--trackers` or `--routes` (every family's answer to each method, with the password and without, a body past
+its limit, and which refusal comes first: 401, 404, 405, 413; `--routes --print` prints them in the tables' form). Since v330 `--rooms` also checks that `--keep` writes its file as the relay starts and says
 whether it can (ping's `keepOk`, `keepErr`; the start line), with a writable folder and a path under a file (made
 writable while it runs: written again within 10 s, `keepOk` true), and a file that can be neither read nor put aside
 (`BADFILE`, never written over).

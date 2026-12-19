@@ -1850,7 +1850,7 @@ async function roomFaultsRound() {
     const [l4A, l4B] = [await lines4(A.p, tA4), await lines4(Bp.p, tB4)], [e4A, e4B] = [await after(A.p), await after(Bp.p)];
     const fB0 = fB && fB[0], fA0 = fA && fA[0];
     // (the actor ends one of two ways, by who is first: waiting at hooked, its sync step fails "the group broke"; or, a slower
-    // actor, the relay's answer to its progress before a step says stop (relay/server.mjs, SPEC 37.2) and the page ends the
+    // actor, the relay's answer to its progress before a step says stop (relay/api/bench.mjs, SPEC 37.2) and the page ends the
     // job there with that why and no step of its own failed (extras/bench/bench.js, the Stop before a step). Either way it
     // ran no step past hooked)
     const J4 = k4[0], hk = ((J4 && J4.steps) || []).findIndex(s => s.name === 'hooked');

@@ -1531,7 +1531,7 @@ runs no `--watch`, and its stream goes to every page; the page re-reads the inde
 changed (22.3), and a job's `open` reads it anyway (18).
 
 **22.2 The relay** (`relay/overlay.mjs`, `makeOverlay({ root, log, fingerprint })` returning `{ api, lookup, ping,
-sweep }`; `server.mjs` gives it the route after `authOk`, one lookup in `serve()` (`relay/api/files.mjs`) before `path.join(REAL, ...)`, the ping
+sweep }`; `relay/api/bench.mjs` gives it the route behind the password, one lookup in `serve()` (`relay/api/files.mjs`) before `path.join(REAL, ...)`, the ping
 fields and a call in the 5 s `benchSweep`).
 
 - **Start.** `--bench-overlay` without `--bench`: *--bench-overlay is a part of the headset bench: give --bench with it*;
@@ -4401,7 +4401,7 @@ by the overview as text only.
 default), `limit` at most 120 (the default), `need` `any`; exactly one step: to the helper `devshot` (one screenshot),
 `open` or `preflight` (read only: `fix` never true, no `name`: the helper writes its own row), to the page `renew`, `benchoff` or `reload`. Never a script, an
 overlay, A/B, preflight's fixes or any other step, so a password typed on a tablet runs nothing but these. The relay
-(`relay/server.mjs`): 404 for a headset nobody has heard from in ten minutes (a page job: no page with that `hs` listed; a
+(`relay/api/bench.mjs`): 404 for a headset nobody has heard from in ten minutes (a page job: no page with that `hs` listed; a
 helper's step: no helper asking with that `hs`), at once rather than after its minute; 409 while a job runs on that headset that is not the overview's (the error names it, `job`), 409
 while another overview job of that headset waits or runs (one at a time), 429 with `Retry-After` within 10 s of the last
 overview job asked for that headset (`OVERVIEW_GAP`, in memory, the headset asked longest ago forgotten first once it holds
