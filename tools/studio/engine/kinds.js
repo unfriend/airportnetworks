@@ -7,9 +7,9 @@
 // once, at load, never in a function: tools/studio/test-kinds.mjs holds every kindOn call at the top level and every item
 // made with its own kind's entry. A kind without a hook answers as the old chain's else branch did. Step 3a registered the
 // screen-like kinds, screens (v, e6q_screens.js), link cards (k, e6zp_link.js) and data networks (w, e6zp_dnet.js); step
-// 3b the other ten, each from its own file: objects (o, e5_models.js), cut-outs (x, e6b_cuts.js), groups (g,
-// e6c_groups.js), shapes (p, e6d_shapes.js), paintings (d, e6r_paint.js), sequences (q, e6s_seq.js), networks (n,
-// e6zn_net.js), and the three whose code lives in e6_items.js, trigger cubes (c), sounds (s) and empties (e). The hooks
+// 3b the other ten: cut-outs (x, e6b_cuts.js), groups (g, e6c_groups.js), shapes (p, e6d_shapes.js), paintings (d,
+// e6r_paint.js), sequences (q, e6s_seq.js) and networks (n, e6zn_net.js) from their own files, and the four whose item
+// code lives in e6_items.js, objects (o), trigger cubes (c), sounds (s) and empties (e), at the end of that file. The hooks
 // (docs/agents/studio.md, "The registry of kinds"):
 //   make(it, id)            its look and holder, as makeItem makes it
 //   drop(it)                its own clean-up as removeItem lets it go

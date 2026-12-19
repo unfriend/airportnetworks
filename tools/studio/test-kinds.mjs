@@ -251,6 +251,13 @@ function main() {
   ok(/it\.kind === 'w' \? /.test(gate('visitMove')) && /PRESS_KINDS\.includes\(it\.kind\)/.test(gate('pressable')) && /it\.kind === 'p'/.test(gate('isGoggles')) && /it\.kind === 'k'/.test(gate('linkable')), 'f. visitPick\'s gates name their kinds as this check reads them (visitMove w or GRAB_KINDS, pressable PRESS_KINDS, goggles p, linkable k)');
   console.log(`f. none of ${hitters.join(', ')} passes visitPick's gate (grab and press lists without them; goggles p; link cards k)`);
 
+  // the lists step 3b put in place of hand-written chains, against those chains' own letters: turnAbout's and a group's
+  // copy's p e v d k w (TURNED_KINDS less the object, which has its own branch first) and groupBox's solid o p v d k w
+  // (PF_SOLID, records.js CAN.solid)
+  ok(S.RECS.kindsWith('turned').filter(k => k !== 'o').join('') === 'pevdkw', 'g. TURNED_KINDS less the object is turnAbout\'s and a group copy\'s old list, p e v d k w', S.RECS.kindsWith('turned').join(''));
+  ok(S.RECS.kindsWith('solid').join('') === 'opvdkw', 'g. PF_SOLID is groupBox\'s old solid list, o p v d k w', S.RECS.kindsWith('solid').join(''));
+  ok(/^const TURNED_KINDS = RECS\.kindsWith\('turned'\)/m.test(NOW) && /PF_SOLID = RECS\.kindsWith\('solid'\)/.test(NOW), 'g. TURNED_KINDS and PF_SOLID are records.js\'s lists in the build');
+
   // ---- e. the letter tests left
   let total = 0;
   for (const f of files) {
