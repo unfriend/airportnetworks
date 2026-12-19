@@ -36,8 +36,7 @@ import { fileURLToPath } from 'node:url';
 import { r2Config } from './r2.mjs';
 import { makeTrackers, TRK_PORT, frameOf, toRoom, quatToRoom } from './trackers.mjs';
 import { makeOsc, encode as oscEncode, parseTarget, parseIn, OSC_RATE, OSC_IN_RATE, OSC_MAX_FRAME, OSC_MAX_MSGS, OSC_MAX_TARGETS } from './osc.mjs';
-import { reply, json, plain, makeCors } from './http.mjs';
-import { GID as BENCH_GID } from './bench.mjs';
+import { json, plain, makeCors } from './http.mjs';
 import { makeBenchApi } from './api/bench.mjs';
 import { makeNotesApi } from './api/notes.mjs';
 import { makeNetsApi } from './api/nets.mjs';
@@ -46,6 +45,9 @@ import { makeLogsApi } from './api/logs.mjs';
 import { makeFilesApi, SHELL_FILES, fingerprint } from './api/files.mjs';
 import { makeScenesApi } from './api/scenes.mjs';
 import { makeWatch } from './watch.mjs';
+import { makeWs, makeUpgrade } from './ws.mjs';
+import { makeKeep } from './keep.mjs';
+import { makePeer, PEER_PATH, PEER_KEY } from './peer.mjs';
 import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 
 const PROTO = 1;
@@ -424,151 +426,9 @@ process.stdout.on('error', () => {});   // a closed log must not stop the relay
 const str = (s, n) => (typeof s === 'string' ? s.trim().slice(0, n) : '');
 const EMPTY = Buffer.alloc(0);
 
-// ---- WebSocket (RFC 6455): handshake, frames both ways, fragmentation, ping/pong, close
-const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
-const UTF8 = new TextDecoder('utf-8', { fatal: true });
-const okCode = c => (c >= 1000 && c <= 1003) || (c >= 1007 && c <= 1014) || (c >= 3000 && c <= 4999);
-// (the sockets holding a tick's messages, flushed together every CORK.ms: Ws.later)
-const CORKED = new Set(), CORK = { t: 0, ms: 20, max: 256 << 10 };
-function corkFlush() { CORK.t = 0; for (const w of [...CORKED]) w.flush(); }
-class Ws {
-  constructor(socket) {
-    Object.assign(this, { socket, buf: EMPTY, parts: null, partLen: 0, closing: false, dead: false, last: Date.now(), pinged: Date.now(), cn: 0 });
-    this.onmessage = () => {}; this.onclose = () => {};
-    socket.setNoDelay(true);
-    socket.on('data', d => this.data(d));
-    socket.on('end', () => socket.end());
-    socket.on('error', () => socket.destroy());
-    socket.on('close', () => { clearTimeout(this.kill); this.dead = true; CORKED.delete(this); this.corked = false; this.cn = 0; this.onclose(); });
-  }
-  static frame(op, data) {   // server frames are never masked
-    const n = data.length, head = Buffer.alloc(n < 126 ? 2 : n < 65536 ? 4 : 10);
-    head[0] = 0x80 | op;
-    if (n < 126) head[1] = n;
-    else if (n < 65536) { head[1] = 126; head.writeUInt16BE(n, 2); }
-    else { head[1] = 127; head.writeUInt32BE(Math.floor(n / 2 ** 32), 2); head.writeUInt32BE(n >>> 0, 6); }
-    return Buffer.concat([head, data]);
-  }
-  // what waits to reach the member: the socket's queue less the bytes held by the cork this tick (v220: they count in
-  // writableLength, so one large set made every member look backed up until the flush, and its presence, trackers, OSC,
-  // live sound and talk were passed by; corked bytes are not late, they leave within CORK.ms)
-  backlog() { return Math.max(0, this.socket.writableLength - this.cn); }
-  write(buf) {
-    if (this.socket.destroyed) return;
-    if (this.backlog() > 16 * MAX_MSG) return this.socket.destroy();   // a reader that cannot keep up
-    if (this.corked) this.flush();   // (what waits goes first, in order, and this at once: talk, live sound, replies)
-    this.socket.write(buf);
-  }
-  // a room's message to every member (broadcast): held a moment with the others of its tick, so they leave in one
-  // packet rather than one each (v219: presence at 15 a second from 30 headsets was about 13,000 packets a second with
-  // Nagle off); written in order with everything else, and flushed at once by any other write
-  later(buf) {
-    if (this.socket.destroyed) return;
-    if (this.backlog() > 16 * MAX_MSG) return this.socket.destroy();
-    if (!this.corked) { this.corked = true; this.socket.cork(); CORKED.add(this); if (!CORK.t) CORK.t = setTimeout(corkFlush, CORK.ms); }
-    this.socket.write(buf);
-    this.cn += buf.length;
-    if (this.cn > CORK.max) this.flush();   // (big writes fill their packets anyway: never more than this held per socket)
-  }
-  flush() { if (!this.corked) return; this.corked = false; this.cn = 0; CORKED.delete(this); if (!this.socket.destroyed) this.socket.uncork(); }
-  send(op, data) { this.write(Ws.frame(op, data)); }
-  text(s) { if (!this.closing) this.send(1, Buffer.from(s)); }
-  close(code, reason = '') {
-    if (this.closing) return;
-    this.closing = true;
-    const r = Buffer.from(String(reason).slice(0, 120)), p = Buffer.alloc(2 + r.length);
-    p.writeUInt16BE(code); r.copy(p, 2);
-    this.send(8, p);
-    this.kill = setTimeout(() => this.socket.destroy(), 2000);   // in case the other side never answers
-  }
-  fail(code, reason) { this.close(code, reason); this.dead = true; this.buf = EMPTY; this.socket.end(); return false; }
-  data(chunk) {
-    this.last = Date.now();
-    if (this.dead) return;
-    this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
-    while (!this.dead && this.parse());
-  }
-  parse() {   // one frame from the buffer, if it is complete
-    const b = this.buf;
-    if (b.length < 2) return false;
-    const fin = b[0] & 0x80, op = b[0] & 0x0f;
-    let len = b[1] & 0x7f, at = 2;
-    if (len === 126) { if (b.length < 4) return false; len = b.readUInt16BE(2); at = 4; }
-    else if (len === 127) { if (b.length < 10) return false; len = b.readUInt32BE(2) * 2 ** 32 + b.readUInt32BE(6); at = 10; }
-    if (b[0] & 0x70) return this.fail(1002, 'reserved bits set');
-    if (!(b[1] & 0x80)) return this.fail(1002, 'client frames must be masked');
-    if (op >= 8 && (!fin || len > 125)) return this.fail(1002, 'bad control frame');
-    if (len > MAX_MSG || (op === 0 && this.partLen + len > MAX_MSG)) return this.fail(1009, 'message too big');
-    if (b.length < at + 4 + len) return false;
-    const mask = b.subarray(at, at + 4), payload = Buffer.from(b.subarray(at + 4, at + 4 + len));
-    for (let i = 0; i < len; i++) payload[i] ^= mask[i & 3];
-    this.buf = b.subarray(at + 4 + len);
-    this.frame(fin, op, payload);
-    return true;
-  }
-  frame(fin, op, payload) {
-    if (op === 8) {   // close: answer it (unless it answers ours), then hang up
-      const code = payload.length >= 2 ? payload.readUInt16BE(0) : 0;
-      if (payload.length === 1 || (code && !okCode(code))) return this.fail(1002, 'bad close frame');
-      if (!this.closing) { this.closing = true; this.send(8, payload.subarray(0, code ? 2 : 0)); }
-      this.dead = true;
-      return this.socket.end();
-    }
-    if (op === 9) return this.send(10, payload);   // ping -> pong
-    if (op === 10) return;                         // pong: only proves the member is there
-    if (op === 0) {
-      if (!this.parts) return this.fail(1002, 'continuation without a first frame');
-      this.parts.push(payload); this.partLen += payload.length;
-      if (!fin) return;
-      payload = Buffer.concat(this.parts); op = this.partOp; this.parts = null; this.partLen = 0;
-    } else if (op === 1 || op === 2) {
-      if (this.parts) return this.fail(1002, 'a new message inside a fragmented one');
-      if (!fin) { this.parts = [payload]; this.partOp = op; this.partLen = payload.length; return; }
-    } else return this.fail(1002, 'unknown opcode');
-    if (op === 2) {   // binary: only where a handler takes it (a room's member: live sound, v162); else as before
-      if (!this.onbinary) return this.fail(1003, 'text messages only');
-      if (!this.closing) this.onbinary(payload);
-      return;
-    }
-    let text;
-    try { text = UTF8.decode(payload); } catch { return this.fail(1007, 'invalid UTF-8'); }
-    if (!this.closing) this.onmessage(text);
-  }
-}
-
-function upgrade(req, socket, head) {
-  socket.on('error', () => socket.destroy());
-  const deny = (status, extra = '') => socket.end(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\n${extra}Connection: close\r\nContent-Length: 0\r\n\r\n`);
-  const url = parseUrl(req), key = req.headers['sec-websocket-key'];
-  const peer = PEER && url && url.pathname === PEER_PATH + 'peerjs';   // (PeerJS asks for {path}peerjs)
-  if (!url || (url.pathname !== '/api/ws' && !peer)) return deny(404);
-  if (req.method !== 'GET' || !/^websocket$/i.test(req.headers.upgrade || '') || !/^[A-Za-z0-9+/]{22}==$/.test(key || '')) return deny(400);
-  if (req.headers['sec-websocket-version'] !== '13') return deny(426, 'Sec-WebSocket-Version: 13\r\n');
-  // only the app's pages (and the relay's own): a page elsewhere is refused before it gets a socket, as is a client
-  // that sends no Origin at all (not a browser) unless --allow-no-origin
-  if (!originOk(req, true)) { tally('sockets refused: origin not allowed'); return deny(403); }
-  const accept = crypto.createHash('sha1').update(key + GUID).digest('base64');
-  socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
-  const ws = new Ws(socket), who = LIM.sockets || LIM.guesses ? clientOf(req) : null;
-  // refused before anything of a room is sent: told why in the protocol's own error (PeerJS's for the introduction
-  // server), then closed (4429 a limit, as asdf10k-collab-backend's; 4401 no or a wrong password)
-  const no = (code, type, text, close) => { if (peer) peerOut(ws, type, { msg: text }); else ws.text(JSON.stringify({ t: 'error', code, text })); ws.close(close, code); };
-  const fid = TOKEN ? failId(req) : '';
-  if (fid && blocked(fid)) { tally('sockets refused: too many failed attempts from one address'); return no('limit', 'ERROR', FAIL_TEXT, 4429); }
-  const given = fid && url.searchParams.get(peer ? 'key' : 'token');
-  if (fid && !tokenMatches(given)) {
-    if (given && given !== PEER_KEY) failed(fid);   // (PeerJS's default key: no password yet, as none at all)
-    tally('sockets refused: missing or wrong token');
-    return peer ? no('token', 'INVALID-KEY', 'Invalid key provided', 4401) : no('token', 'ERROR', TOKEN_TEXT, 4401);
-  }
-  if (who && LIM.sockets && who.socks >= LIM.sockets) {   // (told why, as the page logs it; not counted: it closes at once)
-    tally('sockets refused: too many from one address');
-    return no('busy', 'ERROR', 'too many connections from your network', 4429);
-  }
-  if (who) { who.socks++; who.at = Date.now(); socket.once('close', () => { who.socks--; who.at = Date.now(); }); }
-  if (peer) peerJoin(ws, url.searchParams); else join(ws, url.searchParams, netOf(req), who, fid);
-  if (head && head.length) ws.data(head);
-}
+// ---- WebSocket (RFC 6455; relay/ws.mjs): the frames both ways (Ws), made here; the upgrade is made with the introduction
+// server, below, with what it checks
+const { Ws } = makeWs({ MAX_MSG });
 
 // ---- rooms and members
 const rooms = new Map();
@@ -961,232 +821,19 @@ function setsSay(room) {
   say(`${room.code} ${L.n === 1 ? 'set' : L.n + ' sets'} #${L.from}${L.n === 1 ? '' : '..#' + L.to} by ${by.join('; ')}`);
 }
 
-// ---- --keep <file>: the rooms kept across restarts (v136). Until then a restart (every deploy on Coolify) emptied every
-// room, and the pages still open made them again within a second, under the old app's version. Every room's code, app,
-// version, seq, keys and when it was last occupied (empty: as of writing, for one with members) go to <file> as JSON,
-// written to a temporary file beside it and renamed (never half a file), every 5 s when something changed and as the relay
-// stops (SIGINT, SIGTERM: a container stop), and read back as it starts (rooms expired meanwhile left out, every key
-// checked as a write is). With a rolling update the new relay may read the file before the old one wrote it as it stopped:
-// so for 2 minutes after the start the file is looked at every second, and what another relay wrote there is taken (a room
-// this relay does not have; one it read and that nobody has changed here since, when the file's is newer: its members
-// reconnect to it, 1012)
-const KEEP = OPT.keep ? path.resolve(String(OPT.keep)) : '';
-// (ok, err: whether the last write went in, and its error's code; v330: a Docker named volume new at /data took the image
-// folder's owner, root, and the relay running as node wrote nothing while /api/ping still said keep: so the file is written
-// once as the relay starts, and the start line and ping's keepOk say whether rooms are really kept)
-// (stuck: a file there that could not be read nor put aside: never written over, keepOk false with keepErr 'BADFILE')
-const KP = { dirty: false, busy: false, id: crypto.randomBytes(6).toString('hex'), mtime: 0, final: false, start: Date.now(), ok: null, err: '', stuck: false };
-function keepTouch() { if (KEEP) KP.dirty = true; }
-// (each room's keys as JSON kept until its next write, v219: every 5 s while anything changed, every room was stringified
-// again, up to 4 MB each)
-function keepOut() {
-  const now = Date.now(), J = JSON.stringify;
-  const one = r => {
-    if (r.keepKeys == null) r.keepKeys = J(Object.fromEntries([...r.keys].map(([k, e]) => [k, { v: e.v, seq: e.seq, by: e.by }])));
-    return J({ code: r.code, app: r.app, version: r.version, created: r.created, seq: r.seq, empty: r.members.size ? now : r.empty, ...(r.bench ? { bench: r.bench } : {}) }).slice(0, -1) + ',"keys":' + r.keepKeys + '}';
-  };
-  // (the bench's rooms keep their mark, and the codes of those gone stay remembered across a restart: SPEC 32.2)
-  return `{"keep":1,"by":${J(KP.id)},"at":${now},"rooms":[${[...rooms.values()].map(one).join(',')}],"benchGone":${J(Object.fromEntries(benchGone))}}`;
-}
-function keepWrite(final) {
-  if (!KEEP || KP.final || KP.stuck || (KP.busy && !final)) return;
-  KP.dirty = false;
-  const text = keepOut(), tmp = `${KEEP}.${KP.id}${final ? '-stop' : ''}.tmp`;
-  const done = err => {
-    KP.busy = false;
-    keepSaid(err);
-    if (err) { KP.dirty = true; return; }
-    try { KP.mtime = fs.statSync(KEEP).mtimeMs; } catch { /* gone */ }
-  };
-  if (final) { KP.final = true; try { fs.writeFileSync(tmp, text); fs.renameSync(tmp, KEEP); done(); } catch (err) { done(err); } return; }
-  KP.busy = true;
-  // (the stop's write came meanwhile: it said how it went, so this one says nothing and only takes its temporary file away;
-  // a rename that did run before it is written over by the stop's)
-  const after = err => { if (!KP.final) return done(err); KP.busy = false; fs.promises.unlink(tmp).catch(() => {}); };
-  fs.promises.writeFile(tmp, text).then(() => (KP.final ? null : fs.promises.rename(tmp, KEEP))).then(() => after(), after);
-}
-// the outcome of a write kept for /api/ping (keepOk, keepErr: the code only, never a path) and said when it changes (not
-// every 5 s while a folder stays unwritable)
-function keepSaid(err) {
-  const code = err ? String(err.code || 'error').slice(0, 32) : '';
-  if (err && (KP.ok !== false || KP.err !== code)) log(`--keep: cannot write ${KEEP} (${code}): rooms are NOT kept across restarts`);
-  else if (!err && KP.ok === false) log(`--keep: ${KEEP} written again: rooms are kept`);
-  KP.ok = !err; KP.err = code;
-}
-// the write at the start (v330): the rooms read back, or none, by the same temporary file and rename, so a folder the relay
-// cannot write is known at once. A file there that could not be read and could not be put aside is never written over: then
-// only the temporary file is tried (and removed: this relay's own)
-function keepProbe(state) {
-  const tmp = `${KEEP}.${KP.id}.tmp`;
-  try {
-    fs.writeFileSync(tmp, state === 'stuck' ? '' : keepOut());
-    if (state === 'stuck') {
-      // (the folder can be written, but the file there is never written over: not kept, and said so, BADFILE)
-      fs.unlinkSync(tmp);
-      KP.stuck = true; KP.ok = false; KP.err = 'BADFILE';
-      log(`--keep: ${KEEP} could not be read nor put aside: it is not written over, so rooms are NOT kept (move it away and restart)`);
-      return;
-    }
-    fs.renameSync(tmp, KEEP); KP.dirty = false; KP.mtime = fs.statSync(KEEP).mtimeMs;
-    keepSaid(null);
-  } catch (err) {
-    try { fs.unlinkSync(tmp); } catch { /* never made */ }
-    keepSaid(err);
-    // (written again by the 5 s timer, so keepOk comes back once the folder can be written, rooms changed or not)
-    if (state !== 'stuck') KP.dirty = true;
-  }
-}
-// the file read back: its rooms, each key checked as a write is (anything else left out); null: none, or not one
-function keepRead() {
-  let text = '';
-  try { text = fs.readFileSync(KEEP, 'utf8'); KP.mtime = fs.statSync(KEEP).mtimeMs; } catch (err) { return err.code === 'ENOENT' || err.code === 'ENOTDIR' ? null : { error: err.code || err.message }; }
-  let o;
-  try { o = JSON.parse(text); } catch { return { error: 'not JSON' }; }
-  if (!o || o.keep !== 1 || !Array.isArray(o.rooms)) return { error: 'not a file of rooms' };
-  const now = Date.now(), out = [], gone = {};
-  if (o.benchGone && typeof o.benchGone === 'object') for (const [c, t] of Object.entries(o.benchGone)) if (CODE.test(c) && Number.isFinite(t) && t > now) gone[c] = t;
-  for (const e of o.rooms) {
-    if (!e || typeof e !== 'object' || typeof e.code !== 'string' || !CODE.test(e.code) || !e.keys || typeof e.keys !== 'object') continue;
-    const empty = Number.isFinite(e.empty) ? e.empty : +o.at || now;
-    // (a bench room keeps its mark; one past its own times is not brought back, and its code is remembered as gone)
-    // (L4: a group's room keeps its group's id, SPEC 37.3; the group's sync points and its code at the relay do not come back)
-    const bench = e.bench && typeof e.bench === 'object' ? Object.assign({ at: Number.isFinite(e.bench.at) ? e.bench.at : now, hs: str(e.bench.hs, 8) }, typeof e.bench.group === 'string' && BENCH_GID.test(e.bench.group) ? { group: e.bench.group } : {}) : null;
-    const created = Number.isFinite(e.created) ? e.created : now;
-    if (bench && (now - empty > OPT['bench-expire'] * 1000 || now - created > OPT['bench-life'] * 1000)) { gone[e.code] = Math.max(gone[e.code] || 0, now + BENCH_REMEMBER); continue; }
-    if (now - empty > OPT.expire * 1000) continue;   // (expired meanwhile)
-    const keys = new Map();
-    let size = 0, seq = Number.isInteger(e.seq) && e.seq >= 0 ? e.seq : 0;
-    for (const [k, x] of Object.entries(e.keys)) {
-      if (!x || typeof x !== 'object' || x.v === undefined || x.v === null || check(k, x.v)) continue;
-      const n = k.length + JSON.stringify(x.v).length, q = Number.isInteger(x.seq) && x.seq >= 0 ? x.seq : 0;
-      if (keys.size >= MAX_KEYS || size + n > MAX_ROOM) break;
-      keys.set(k, { v: x.v, seq: q, by: typeof x.by === 'string' ? x.by.slice(0, 64) : '', n });
-      size += n; seq = Math.max(seq, q);
-    }
-    out.push({ code: e.code, app: str(e.app, 32), version: str(e.version, 64), created, seq, empty, keys, size, bench });
-  }
-  return { by: typeof o.by === 'string' ? o.by : '', rooms: out, gone };
-}
-// (first: what the start's write may do: 'none' no file, 'read' read, 'aside' a bad one put aside, 'stuck' a bad one still there)
-function keepLoad(first) {
-  const got = keepRead();
-  if (!got) { if (first) log(`--keep: no ${KEEP} yet (written now, with no rooms)`); return 'none'; }
-  if (got.error) {
-    log(`--keep: ${KEEP} could not be read (${got.error})${first ? ': starting with no rooms, the file kept as ' + path.basename(KEEP) + '.bad' : ''}`);
-    if (first) try { fs.renameSync(KEEP, KEEP + '.bad'); return 'aside'; } catch { return fs.existsSync(KEEP) ? 'stuck' : 'aside'; }
-    return 'stuck';
-  }
-  if (!first && got.by === KP.id) return;   // (this relay's own)
-  let n = 0;
-  for (const [c, t] of Object.entries(got.gone || {})) if (!(benchGone.get(c) >= t) && !(rooms.get(c) && rooms.get(c).bench)) benchGone.set(c, t);
-  for (const e of got.rooms) {
-    const r = rooms.get(e.code);
-    if (r && !(e.seq > r.seq && r.seq === r.keptSeq)) continue;   // (changed here since it was read: ours stands)
-    if ((!r && rooms.size >= MAX_ROOMS) || (STORE && stored - (r ? r.size : 0) + e.size > STORE)) continue;
-    const x = r || makeRoom(e.code, e.app, e.version);
-    stored += e.size - (r ? r.size : 0);
-    Object.assign(x, { app: e.app, version: e.version, created: e.created, seq: e.seq, keys: e.keys, size: e.size, keptSeq: e.seq, keepKeys: null, bench: e.bench || (r && r.bench) || null }, r ? {} : { empty: e.empty });
-    if (x.bench) benchGone.delete(x.code);
-    if (r) for (const m of r.members.values()) m.ws.close(1012, 'room read again');   // (they come back to it as it is now)
-    n++;
-  }
-  if (first) KP.dirty = false;   // (the file has them as they are)
-  if (n || first) log(`--keep: ${n} room${n === 1 ? '' : 's'} read ${first ? 'back' : 'again'} from ${KEEP}${first ? '' : ' (written by another relay)'}`);
-  return 'read';
-}
-if (KEEP) {
-  try { fs.mkdirSync(path.dirname(KEEP), { recursive: true }); } catch { /* said as it is written */ }
-  keepProbe(keepLoad(true));
-  setInterval(() => { if (KP.dirty) keepWrite(false); }, 5000).unref();
-  const look = setInterval(() => {
-    if (Date.now() - KP.start > 120000) return clearInterval(look);
-    let mt = 0;
-    try { mt = fs.statSync(KEEP).mtimeMs; } catch { return; }
-    if (mt !== KP.mtime && !KP.busy) keepLoad(false);
-  }, 1000);
-  look.unref();
-}
+// ---- --keep <file>: the rooms kept across restarts (v136; relay/keep.mjs): made here, read back and its timers started at once
+const KEEP_API = makeKeep({ OPT, log, rooms, benchGone, makeRoom, check, str, CODE, MAX_KEYS, MAX_ROOM, MAX_ROOMS, STORE, BENCH_REMEMBER,
+  getStored: () => stored, addStored: n => { stored += n; } });
+const { KEEP, KP, keepTouch, keepWrite } = KEEP_API;
+KEEP_API.start();
 
-// ---- an introduction server for peer to peer: what PeerJS 1.5.5's client expects of a PeerServer, at /peerjs
-// (so a client passes { host, port, path: '/peerjs', secure } and the default key 'peerjs'). Devices that link to
-// each other directly (WebRTC) meet here by id, swap their offers, answers and candidates, and then talk without it.
-// For tests, and for an event's own when the public one (0.peerjs.com) is down or not wanted. Nothing is stored:
-// an id lives while its socket does (or until it is silent for --timeout), and messages for an id not yet connected
-// wait PEER_WAIT, then each sender hears EXPIRE (as from PeerJS's own server).
-const PEER_PATH = '/peerjs/', PEER_KEY = 'peerjs', PEER_ID = /^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/;   // (PeerJS's own id rule)
-const PEER_MAX = 5000, PEER_WAIT = 5000, PEER_RATE = 200, PEER_MSG = 64 << 10, PEER_HELD = 128 << 10, PEER_QUEUES = 500;
-const PEER_PASS = new Set(['OFFER', 'ANSWER', 'CANDIDATE', 'LEAVE']);   // passed on from src to dst; HEARTBEAT is life only
-const peers = new Map(), waiting = new Map();   // id -> { id, token, ws }; an absent id -> { msgs, size, from, timer }
-const peerOut = (ws, type, payload) => ws.text(JSON.stringify(payload ? { type, payload } : { type }));
-// an id as the log shows it: a slot of rooms on this network (shared.js, slotId) carries the network's hash, never logged
-const pid = id => String(id).replace(/^(\w+-near-.+-)[0-9a-f]{6}(-\d+)$/, '$1******$2');
-
-function peerJoin(ws, q) {
-  const id = q.get('id') || '', token = q.get('token') || '', key = q.get('key') || '';
-  const shut = (type, msg, code, why) => { if (why) log(`peer refused ${pid(id.slice(0, 64)) || '(no id)'} (${why})`); peerOut(ws, type, { msg }); ws.close(code, why || msg); };
-  if (!id || !token || !key) return shut('ERROR', 'No id, token, or key supplied to websocket server', 4000, 'no id, token or key');
-  if (!TOKEN && key !== PEER_KEY) return shut('INVALID-KEY', 'Invalid key provided', 4003, 'another key');   // (with a password: checked as the socket opened)
-  if (id.length > 64 || !PEER_ID.test(id) || token.length > 64) return shut('ERROR', 'Invalid id or token', 4000, 'a bad id or token');
-  let p = peers.get(id);
-  if (p && p.token !== token) return shut('ID-TAKEN', 'ID is taken', 4001, 'id taken');
-  const back = !!p;
-  if (p) {   // the same device again (it reconnects while its old socket hangs on): the new socket wins
-    const old = p.ws;
-    old.onmessage = old.onclose = () => {};
-    old.close(4008, 'replaced');
-    p.ws = ws;
-  } else {
-    if (peers.size >= PEER_MAX) return shut('ERROR', 'Server has reached its concurrent user limit', 4013, 'full');
-    peers.set(id, p = { id, token, ws, rate: { n: 0, t0: 0 }, dropped: 0 });
-  }
-  ws.onmessage = text => peerMessage(p, text);
-  ws.onclose = () => peerLeave(p);
-  peerOut(ws, 'OPEN');
-  log(`peer ${back ? 'back' : 'join'} ${pid(id)} (${peers.size} connected)`);
-  const w = waiting.get(id);   // what came for it meanwhile, in order
-  if (w) { clearTimeout(w.timer); waiting.delete(id); for (const m of w.msgs) ws.text(m); }
-}
-function peerLeave(p, why = 'leave') {
-  if (peers.get(p.id) !== p) return;
-  p.ws.onmessage = p.ws.onclose = () => {};
-  peers.delete(p.id);   // the id is free at once
-  log(`peer ${why} ${pid(p.id)} (${peers.size} connected)`);
-}
-function peerMessage(p, text) {   // anything else is ignored, as PeerJS's own server does (a reply of ERROR would end the client)
-  if (peers.get(p.id) !== p || text.length > PEER_MSG) return;
-  let m;
-  try { m = JSON.parse(text); } catch { return; }
-  if (!m || typeof m !== 'object' || !PEER_PASS.has(m.type) || typeof m.dst !== 'string' || !m.dst || m.dst.length > 64) return;
-  if (over(p.rate, PEER_RATE)) { p.dropped++; return; }   // counted, logged once a tick
-  const out = JSON.stringify({ type: m.type, src: p.id, dst: m.dst, payload: m.payload });   // src is always the sender's id
-  const to = peers.get(m.dst);
-  if (to) return to.ws.text(out);
-  if (m.type === 'LEAVE') return;   // nobody there to tell
-  let w = waiting.get(m.dst);
-  if (!w) {
-    if (waiting.size >= PEER_QUEUES) return;
-    const dst = m.dst;
-    waiting.set(dst, w = { msgs: [], size: 0, from: new Set(), timer: setTimeout(() => peerExpire(dst), PEER_WAIT) });
-  }
-  if (w.size + out.length > PEER_HELD) return;
-  w.msgs.push(out); w.size += out.length; w.from.add(p.id);
-}
-function peerExpire(dst) {   // nobody came for these: each sender hears it once, as from that id
-  const w = waiting.get(dst);
-  if (!w) return;
-  waiting.delete(dst);
-  for (const src of w.from) { const p = peers.get(src); if (p) p.ws.text(JSON.stringify({ type: 'EXPIRE', src: dst, dst: src })); }
-  log(`peer ${pid(dst)} never came (${w.msgs.length} messages for it from ${[...w.from].map(pid).join(' ')})`);
-}
+// ---- the introduction server for peer to peer (PeerJS 1.5.5's server protocol, at /peerjs; relay/peer.mjs): made below,
+// with the upgrade, where what its HTTP side checks is ready
 
 // silent members time out, everybody gets a WebSocket ping, rooms without members expire
 setInterval(() => {
   const now = Date.now();
-  for (const p of peers.values()) {   // a browser answers pings by itself, so only a device that has gone falls silent
-    if (now - p.ws.last > OPT.timeout * 1000) { p.ws.close(4009, 'timeout'); peerLeave(p, 'timeout'); continue; }
-    if (now - p.ws.pinged >= OPT.ping * 1000) { p.ws.send(9, EMPTY); p.ws.pinged = now; }
-    if (p.dropped) { log(`peer dropped ${p.dropped} messages from ${pid(p.id)} (more than ${PEER_RATE} a second)`); p.dropped = 0; }
-  }
+  PEER_API.sweep(now);
   for (const room of rooms.values()) {
     for (const m of room.members.values()) {
       if (m.presSkipped) { log(`${room.code} passed by ${m.presSkipped} presence fx for ${m.id} (its connection backed up)`); m.presSkipped = 0; }
@@ -1646,27 +1293,11 @@ setInterval(() => {   // each talker hears how it goes every 2 s; the counts are
   }
 }, 2000).unref();
 
-// the introduction server's HTTP side: PeerJS asks {path}{key}/id for a new id (a page that brings its own id does not)
-function peerHttp(req, res, url) {
-  if (cors(req, res)) return;
-  if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' });
-  const p = url.pathname, k = /^\/peerjs\/([^/]+)\/(?:id|peers)$/.exec(p);
-  // with a password PeerJS's key is the password (its own default, peerjs, is refused), in the path or the socket's query
-  if (TOKEN) {
-    let key = '';
-    try { key = k ? decodeURIComponent(k[1]) : givenToken(req, url); } catch { /* a bad escape: no key */ }
-    if (!authOk(req, res, key)) return;
-  }
-  if (p === '/peerjs' || p === PEER_PATH) return json(res, 200, { name: 'Introduction server for peer to peer (PeerJS 1.5 protocol)', ...(TOKEN ? {} : { key: PEER_KEY }), path: '/peerjs' });
-  const mine = !!k && (TOKEN || k[1] === PEER_KEY);   // (another key than PeerJS's default, with no password: not found)
-  if (mine && p.endsWith('/id')) {
-    let id;
-    do id = crypto.randomUUID(); while (peers.has(id) || waiting.has(id));
-    return reply(res, 200, id, 'text/plain; charset=utf-8');   // (no newline: the page takes the text as it is)
-  }
-  if (mine && p.endsWith('/peers')) return json(res, 401, { error: 'listing peers is off' });
-  json(res, 404, { error: 'not found' });
-}
+// the introduction server (relay/peer.mjs) and the sockets' upgrade (relay/ws.mjs): made here, after the password and CORS
+const PEER_API = makePeer({ OPT, TOKEN, log, over, cors, authOk, givenToken, EMPTY });
+const { peerOut, peerHttp } = PEER_API;
+const upgrade = makeUpgrade({ PEER, LIM, TOKEN, Ws, tally, clientOf, originOk, failId, blocked, failed, tokenMatches, FAIL_TEXT, TOKEN_TEXT, netOf, parseUrl, join,
+  peerJoin: PEER_API.peerJoin, peerOut });
 // ---- the rooms' HTTP side (health, ping, near, the rooms' list, a new room, one room, its reload order: relay/api/rooms.mjs) and
 // the headsets' logs (POST /api/log, relay/api/logs.mjs): each family made here
 const ROOMS_API = makeRoomsApi({ PROTO, LIM, UNLISTED, log, tally, clientOf, rooms, makeRoom, broadcast, wasBench, benchLive, stations, idle, people, keysOut, netOf,
@@ -1814,16 +1445,16 @@ process.on('uncaughtException', err => {
   try { console.log(new Date().toISOString(), 'error', 'uncaught:', clean(String((err && (err.stack || err.message)) || err).slice(0, 2000))); } catch { /* the log closed */ }
   process.exit(1);
 });
-for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, () => {   // say goodbye, so clients reconnect at once (a container stop sends SIGTERM)
-    keepWrite(true);   // (--keep: the rooms as they are now, each one's members counted as here until now)
-    if (!OPT.quiet) setsFlush();   // (the writes not said yet, said before the end)
-    for (const r of rooms.values()) for (const m of r.members.values()) m.ws.close(1001, 'relay stopping');
-    for (const p of peers.values()) p.ws.close(1001, 'relay stopping');
-    WATCH_API.stop(); SCENES_API.stop();   // (every page's stream ended; a conversion under way: never left running on its own)
-    if (TRK) TRK.close();
-    if (OSC) OSC.close();
-    server.close();
-    setTimeout(() => process.exit(0), 200);
-  });
+// the relay stopping (SIGINT, SIGTERM: a container stop): say goodbye, so clients reconnect at once, in this order
+function stopRelay() {
+  keepWrite(true);   // (--keep: the rooms as they are now, each one's members counted as here until now)
+  if (!OPT.quiet) setsFlush();   // (the writes not said yet, said before the end)
+  for (const r of rooms.values()) for (const m of r.members.values()) m.ws.close(1001, 'relay stopping');
+  PEER_API.stop();
+  WATCH_API.stop(); SCENES_API.stop();   // (every page's stream ended; a conversion under way: never left running on its own)
+  if (TRK) TRK.close();
+  if (OSC) OSC.close();
+  server.close();
+  setTimeout(() => process.exit(0), 200);
 }
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, stopRelay);
