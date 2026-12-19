@@ -1,0 +1,16 @@
+{
+  "version": "networks-v389",
+  "date": "2026-12-19",
+  "new": [
+    "Behind the scenes: Talk and the room's live sound now sit in a closed unit of their own inside the shared-room code; the rest of the app reaches them only through the names they hand out.",
+    "Nothing should look, sound or behave differently."
+  ],
+  "test": [
+    "The unit's 791 lines are unchanged apart from their indent, every name the rest of the app uses is the very same function as before, and none is used before it exists while the app loads.",
+    "The headless test blocks for Talk, the studio's live sound and its puppet pass, with the relay's Talk test and the room test's rounds for Talk, hush and the menus."
+  ],
+  "untested": [
+    "On the real headsets: frame time on this release against the last one.",
+    "Talk heard on another headset is unheard until two people try it in one room."
+  ]
+}

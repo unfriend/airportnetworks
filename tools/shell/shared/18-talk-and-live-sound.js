@@ -1,794 +1,801 @@
-  // ============================================== talk: shared ==
-  // (v178; docs/agents/shared-rooms.md "Talk") Talk: voice between the people in a room on a relay who are not in the
-  // same physical room. This device's own (localStorage talkOn, talkMic, talkRoom; never in state() or collab.state()),
-  // off until turned on. Talk on: this device hears the others who talk, and its microphone is open unless muted (open
-  // mic, with a voice gate). The two halves meet here: the settings, what this browser lacks, and the hooks that "talk:
-  // sending" fills (TKH); "talk: hearing" and the rows read TK and call only what is here
-  const TALK_RATES = [8000, 12000, 16000, 24000, 48000], TALK_HANG = 300;
-  const TK = { on: false, mic: true, room: '', held: '', phase: 'off', err: '', full: false, max: 8, askAt: 0, started: false, st: null, loudAt: 0, level: 0, frames: 0, drops: 0 };
-  const TKH = { open: null, step: null, halt: null, st: null };   // ("talk: sending": open(why), step(), halt(why), st(st))
-  // (the room Talk was turned on for: '' none)
-  HOST.settings.def({ key: 'talk', store: 'talkOn', def: false, kind: 'bool', on: '1', off: '0', get: () => TK.on, set: v => setTalk(!!v, 'settings') });
-  HOST.settings.def({ key: 'talkMic', store: 'talkMic', def: true, kind: 'bool', on: '1', off: '0', get: () => TK.mic, set: v => { if (TK.on) setTalkMic(!!v, 'settings'); else { TK.mic = !!v; talkSave(); } } });
-  HOST.settings.def({ key: 'talkRoom', store: 'talkRoom', def: '', kind: 'text', get: () => TK.room, set: v => { TK.room = typeof v === 'string' ? v : ''; talkSave(); } });
-  TK.on = HOST.settings.load('talk'); TK.mic = HOST.settings.load('talkMic'); TK.room = HOST.settings.load('talkRoom');
-  function talkSave() { HOST.settings.save('talk', TK.on); HOST.settings.save('talkMic', TK.mic); HOST.settings.save('talkRoom', TK.room); }
-  // what this browser lacks for Talk, by name: the first three to talk, AudioDecoder to hear
-  function talkLacks() {
-    const out = [];
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) out.push('getUserMedia');
-    if (typeof window.MediaStreamTrackProcessor !== 'function') out.push('MediaStreamTrackProcessor');
-    if (typeof window.AudioEncoder !== 'function') out.push('AudioEncoder');
-    if (typeof window.AudioDecoder !== 'function' || typeof window.EncodedAudioChunk !== 'function') out.push('AudioDecoder');
-    return out;
-  }
-  // a room on a relay that knows Talk (never peer to peer, on this device, an old relay, the output page or a camera)
-  const talkAvail = () => !!(C.code && C.via === 'relay' && C.talk && !OUT.on && !CAM.on);
-  function talkWhy() {
-    if (OUT.on) return 'Not on the output page';
-    if (CAM.on) return 'Not in camera mode';
-    if (!C.code) return 'Not in a room';
-    if (C.via !== 'relay') return 'Not available: rooms on a relay only';
-    if (C.talk) return '';
-    return C.welcomed && C.status === 'open' ? 'This relay is too old for Talk' : 'Not connected to the room';
-  }
-  // Talk on or off (a press, or HOST.collab.setTalk): on turns this device's Sound on too (no talking without hearing)
-  // and the microphone on (open mic); a browser that cannot hear refuses it
-  function setTalk(on, why) {
-    on = !!on;
-    if (on === TK.on) return TK.on;
-    if (on && talkLacks().includes('AudioDecoder')) return false;
-    Object.assign(TK, { on, held: '', full: false, err: '' });
-    if (on) { TK.mic = true; TK.room = C.code || TK.room; if (HOST.audio.muted && HOST.audio.mute) HOST.audio.mute(false); }
-    talkSave();
-    log('talk ' + (on ? 'on' : 'off'), { why: why || '' });
-    if (on) { if (TKH.open) TKH.open('press'); } else if (TKH.halt) TKH.halt('off');
-    changed();
-    return TK.on;
-  }
-  // the microphone on or muted while Talk is on (muted: closed, nothing sent; the others are still heard)
-  function setTalkMic(on, why) {
-    on = !!on;
-    if (!TK.on) return false;
-    Object.assign(TK, { mic: on, held: '', full: false, err: '' });
-    if (on) TK.room = C.code || TK.room;
-    talkSave();
-    log('talk mic ' + (on ? 'on' : 'muted'), { why: why || '' });
-    if (on) { if (TKH.open) TKH.open('press'); } else if (TKH.halt) TKH.halt('muted');
-    changed();
-    return TK.mic;
-  }
-  // this device's side, for the rows and tests (talkState adds the others)
-  function talkMic() {
-    const st = TK.st && TK.st.on ? TK.st : null;
-    return { on: TK.on, mic: TK.mic, avail: talkAvail(), why: talkWhy(), ask: askHere(), lacks: talkLacks(), phase: TK.phase, err: TK.err, held: TK.held, full: TK.full, max: TK.max,
-      askMs: TK.phase === 'asking' ? Math.round(performance.now() - TK.askAt) : 0, open: TK.started, sid: st ? st.sid : 0, subs: st ? st.subs : 0,
-      sending: TK.phase === 'live' && TK.started && performance.now() - TK.loudAt <= TALK_HANG, level: Math.round(TK.level * 1000) / 1000, sent: TK.frames, drops: TK.drops };
-  }
+  // (the modularity and code review, plan row MR, row 11, step 1) Talk and live sound are an inner closure: their names
+  // are their own, and the code outside reaches only what the table gives, through the alias line after it (from that
+  // line on each is a const; tools/shell/units.json, docs/agents/shared-rooms.md "The units of shared.js")
+  const TALK = (() => {
+    // ============================================== talk: shared ==
+    // (v178; docs/agents/shared-rooms.md "Talk") Talk: voice between the people in a room on a relay who are not in the
+    // same physical room. This device's own (localStorage talkOn, talkMic, talkRoom; never in state() or collab.state()),
+    // off until turned on. Talk on: this device hears the others who talk, and its microphone is open unless muted (open
+    // mic, with a voice gate). The two halves meet here: the settings, what this browser lacks, and the hooks that "talk:
+    // sending" fills (TKH); "talk: hearing" and the rows read TK and call only what is here
+    const TALK_RATES = [8000, 12000, 16000, 24000, 48000], TALK_HANG = 300;
+    const TK = { on: false, mic: true, room: '', held: '', phase: 'off', err: '', full: false, max: 8, askAt: 0, started: false, st: null, loudAt: 0, level: 0, frames: 0, drops: 0 };
+    const TKH = { open: null, step: null, halt: null, st: null };   // ("talk: sending": open(why), step(), halt(why), st(st))
+    // (the room Talk was turned on for: '' none)
+    HOST.settings.def({ key: 'talk', store: 'talkOn', def: false, kind: 'bool', on: '1', off: '0', get: () => TK.on, set: v => setTalk(!!v, 'settings') });
+    HOST.settings.def({ key: 'talkMic', store: 'talkMic', def: true, kind: 'bool', on: '1', off: '0', get: () => TK.mic, set: v => { if (TK.on) setTalkMic(!!v, 'settings'); else { TK.mic = !!v; talkSave(); } } });
+    HOST.settings.def({ key: 'talkRoom', store: 'talkRoom', def: '', kind: 'text', get: () => TK.room, set: v => { TK.room = typeof v === 'string' ? v : ''; talkSave(); } });
+    TK.on = HOST.settings.load('talk'); TK.mic = HOST.settings.load('talkMic'); TK.room = HOST.settings.load('talkRoom');
+    function talkSave() { HOST.settings.save('talk', TK.on); HOST.settings.save('talkMic', TK.mic); HOST.settings.save('talkRoom', TK.room); }
+    // what this browser lacks for Talk, by name: the first three to talk, AudioDecoder to hear
+    function talkLacks() {
+      const out = [];
+      if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) out.push('getUserMedia');
+      if (typeof window.MediaStreamTrackProcessor !== 'function') out.push('MediaStreamTrackProcessor');
+      if (typeof window.AudioEncoder !== 'function') out.push('AudioEncoder');
+      if (typeof window.AudioDecoder !== 'function' || typeof window.EncodedAudioChunk !== 'function') out.push('AudioDecoder');
+      return out;
+    }
+    // a room on a relay that knows Talk (never peer to peer, on this device, an old relay, the output page or a camera)
+    const talkAvail = () => !!(C.code && C.via === 'relay' && C.talk && !OUT.on && !CAM.on);
+    function talkWhy() {
+      if (OUT.on) return 'Not on the output page';
+      if (CAM.on) return 'Not in camera mode';
+      if (!C.code) return 'Not in a room';
+      if (C.via !== 'relay') return 'Not available: rooms on a relay only';
+      if (C.talk) return '';
+      return C.welcomed && C.status === 'open' ? 'This relay is too old for Talk' : 'Not connected to the room';
+    }
+    // Talk on or off (a press, or HOST.collab.setTalk): on turns this device's Sound on too (no talking without hearing)
+    // and the microphone on (open mic); a browser that cannot hear refuses it
+    function setTalk(on, why) {
+      on = !!on;
+      if (on === TK.on) return TK.on;
+      if (on && talkLacks().includes('AudioDecoder')) return false;
+      Object.assign(TK, { on, held: '', full: false, err: '' });
+      if (on) { TK.mic = true; TK.room = C.code || TK.room; if (HOST.audio.muted && HOST.audio.mute) HOST.audio.mute(false); }
+      talkSave();
+      log('talk ' + (on ? 'on' : 'off'), { why: why || '' });
+      if (on) { if (TKH.open) TKH.open('press'); } else if (TKH.halt) TKH.halt('off');
+      changed();
+      return TK.on;
+    }
+    // the microphone on or muted while Talk is on (muted: closed, nothing sent; the others are still heard)
+    function setTalkMic(on, why) {
+      on = !!on;
+      if (!TK.on) return false;
+      Object.assign(TK, { mic: on, held: '', full: false, err: '' });
+      if (on) TK.room = C.code || TK.room;
+      talkSave();
+      log('talk mic ' + (on ? 'on' : 'muted'), { why: why || '' });
+      if (on) { if (TKH.open) TKH.open('press'); } else if (TKH.halt) TKH.halt('muted');
+      changed();
+      return TK.mic;
+    }
+    // this device's side, for the rows and tests (talkState adds the others)
+    function talkMic() {
+      const st = TK.st && TK.st.on ? TK.st : null;
+      return { on: TK.on, mic: TK.mic, avail: talkAvail(), why: talkWhy(), ask: askHere(), lacks: talkLacks(), phase: TK.phase, err: TK.err, held: TK.held, full: TK.full, max: TK.max,
+        askMs: TK.phase === 'asking' ? Math.round(performance.now() - TK.askAt) : 0, open: TK.started, sid: st ? st.sid : 0, subs: st ? st.subs : 0,
+        sending: TK.phase === 'live' && TK.started && performance.now() - TK.loudAt <= TALK_HANG, level: Math.round(TK.level * 1000) / 1000, sent: TK.frames, drops: TK.drops };
+    }
 
-  // ============================================== live sound: sending ==
-  // (v162; tools/output/SPEC.md "v162") the output page's half: it captures and encodes (output.js), and hands each Opus
-  // packet here as one binary frame on the room's own socket, 16 bytes of header (tag 1, ch, sid 0: the relay writes it,
-  // seq, at on the relay's clock), then the packet. Relay rooms only. A frame the socket cannot take at once is dropped,
-  // never queued: late audio is worth nothing. The stream's start is sent again on a new socket (a reconnect: the relay
-  // stopped it when the old socket went)
-  const SND = { cfg: null, kbps: 0, ws: null, rates: [8000, 12000, 16000, 24000, 48000] };
-  const sndCan = () => !!(OUT.on && C.code && C.via === 'relay' && C.snd && C.ws && C.ws.readyState === 1);
-  function sndWhy() {
-    if (sndCan()) return '';
-    if (!OUT.on) return 'Only the output page streams sound.';
-    if (C.code && C.via !== 'relay') return 'Live sound needs a room on a relay: not peer to peer or on this device.';
-    if (!C.code || !C.ws || C.ws.readyState !== 1 || !C.welcomed) return 'Not connected to the room.';
-    return 'This relay is too old for live sound.';
-  }
-  const sndOkCfg = c => !!(c && c.codec === 'opus' && SND.rates.includes(c.sampleRate) && (c.numberOfChannels === 1 || c.numberOfChannels === 2) &&
-    (c.description === undefined || (typeof c.description === 'string' && c.description.length <= 512 && /^[A-Za-z0-9+/]*={0,2}$/.test(c.description))));
-  function sndStart(cfg, kbps) {
-    if (!sndCan() || !sndOkCfg(cfg)) return false;
-    const c = { codec: 'opus', sampleRate: cfg.sampleRate, numberOfChannels: cfg.numberOfChannels, ...(cfg.description !== undefined ? { description: cfg.description } : {}) };
-    const k = Number.isFinite(+kbps) && +kbps >= 8 && +kbps <= 256 ? Math.round(+kbps) : undefined;
-    if (!send({ t: 'snd-start', cfg: c, ...(k ? { kbps: k } : {}) })) return false;
-    SND.cfg = c; SND.kbps = k || 0; SND.ws = C.ws;
-    return true;
-  }
-  function sndStop() {
-    SND.cfg = null; SND.ws = null;
-    return sndCan() ? send({ t: 'snd-stop' }) : false;
-  }
-  function sndSend(seq, at, ch, bytes) {
-    if (!sndCan() || !SND.cfg || C.ws.bufferedAmount > 65536) return false;
-    if (SND.ws !== C.ws && !sndStart(SND.cfg, SND.kbps)) return false;   // (a new socket: the stream starts again there)
-    const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
-    if (!b || !b.length || b.length > 4000) return false;
-    const buf = new ArrayBuffer(16 + b.length), dv = new DataView(buf);
-    dv.setUint8(0, 1); dv.setUint8(1, ch === 1 ? 1 : 2); dv.setUint16(2, 0); dv.setUint32(4, seq >>> 0); dv.setFloat64(8, +at || 0);
-    new Uint8Array(buf, 16).set(b);
-    try { C.ws.send(buf); return true; } catch (e) { return false; }
-  }
+    // ============================================== live sound: sending ==
+    // (v162; tools/output/SPEC.md "v162") the output page's half: it captures and encodes (output.js), and hands each Opus
+    // packet here as one binary frame on the room's own socket, 16 bytes of header (tag 1, ch, sid 0: the relay writes it,
+    // seq, at on the relay's clock), then the packet. Relay rooms only. A frame the socket cannot take at once is dropped,
+    // never queued: late audio is worth nothing. The stream's start is sent again on a new socket (a reconnect: the relay
+    // stopped it when the old socket went)
+    const SND = { cfg: null, kbps: 0, ws: null, rates: [8000, 12000, 16000, 24000, 48000] };
+    const sndCan = () => !!(OUT.on && C.code && C.via === 'relay' && C.snd && C.ws && C.ws.readyState === 1);
+    function sndWhy() {
+      if (sndCan()) return '';
+      if (!OUT.on) return 'Only the output page streams sound.';
+      if (C.code && C.via !== 'relay') return 'Live sound needs a room on a relay: not peer to peer or on this device.';
+      if (!C.code || !C.ws || C.ws.readyState !== 1 || !C.welcomed) return 'Not connected to the room.';
+      return 'This relay is too old for live sound.';
+    }
+    const sndOkCfg = c => !!(c && c.codec === 'opus' && SND.rates.includes(c.sampleRate) && (c.numberOfChannels === 1 || c.numberOfChannels === 2) &&
+      (c.description === undefined || (typeof c.description === 'string' && c.description.length <= 512 && /^[A-Za-z0-9+/]*={0,2}$/.test(c.description))));
+    function sndStart(cfg, kbps) {
+      if (!sndCan() || !sndOkCfg(cfg)) return false;
+      const c = { codec: 'opus', sampleRate: cfg.sampleRate, numberOfChannels: cfg.numberOfChannels, ...(cfg.description !== undefined ? { description: cfg.description } : {}) };
+      const k = Number.isFinite(+kbps) && +kbps >= 8 && +kbps <= 256 ? Math.round(+kbps) : undefined;
+      if (!send({ t: 'snd-start', cfg: c, ...(k ? { kbps: k } : {}) })) return false;
+      SND.cfg = c; SND.kbps = k || 0; SND.ws = C.ws;
+      return true;
+    }
+    function sndStop() {
+      SND.cfg = null; SND.ws = null;
+      return sndCan() ? send({ t: 'snd-stop' }) : false;
+    }
+    function sndSend(seq, at, ch, bytes) {
+      if (!sndCan() || !SND.cfg || C.ws.bufferedAmount > 65536) return false;
+      if (SND.ws !== C.ws && !sndStart(SND.cfg, SND.kbps)) return false;   // (a new socket: the stream starts again there)
+      const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
+      if (!b || !b.length || b.length > 4000) return false;
+      const buf = new ArrayBuffer(16 + b.length), dv = new DataView(buf);
+      dv.setUint8(0, 1); dv.setUint8(1, ch === 1 ? 1 : 2); dv.setUint16(2, 0); dv.setUint32(4, seq >>> 0); dv.setFloat64(8, +at || 0);
+      new Uint8Array(buf, 16).set(b);
+      try { C.ws.send(buf); return true; } catch (e) { return false; }
+    }
 
-  // ============================================== talk: sending ==
-  // (v178; docs/agents/shared-rooms.md "Talk") this device's microphone for Talk: getUserMedia with a voice's settings
-  // (echo cancellation, noise suppression, gain control), its AudioData read through MediaStreamTrackProcessor, encoded
-  // by WebCodecs' AudioEncoder as Opus (mono, 20 ms, 24 kbit/s, voip), each packet one binary frame on the room's own
-  // socket, 16 bytes of header (tag 2, fl, sid 0: the relay writes it, seq, at on the relay's clock), then the packet.
-  // A voice gate: packets go only while the voice is loud (and TALK_HANG after), the TALK_PRE before it first; silence
-  // sends nothing. No AudioContext here (sound is the shell's): the gate reads the AudioData itself. A frame the socket or
-  // the encoder cannot take at once is dropped, never queued: late audio is worth nothing. The stream starts again on
-  // each new socket (the relay stopped it when the old one went). Opened by a press (the user gesture); by itself only
-  // in the room it was last opened in and only when the browser already allows the microphone
-  const TALK_GATE = 0.01, TALK_PRE = 2, TALK_KBPS = 24, TALK_SEND_MAX = 8192, TALK_QUEUE = 10;
-  const TKS = { gen: 0, stream: null, reader: null, enc: null, cfg: null, startWs: null, seq: 0, pre: [], spurt: true, gateMin: TALK_GATE, perm: '', permBusy: false };
-  const talkCapOk = () => !talkLacks().some(x => x === 'getUserMedia' || x === 'MediaStreamTrackProcessor' || x === 'AudioEncoder');
-  const talkCan = () => !!(talkAvail() && C.ws && C.ws.readyState === 1 && C.status === 'open');
-  // the microphone asked for (a press, or by itself from talkMicStep): getUserMedia within the caller's turn, so a press
-  // is the user gesture; gen tells a late answer that it is no longer wanted
-  function talkMicOpen(why) {
-    if (!(TK.on && TK.mic && talkAvail() && talkCapOk() && !askHere()) || TK.phase === 'asking' || TK.phase === 'live') return false;
-    const gen = ++TKS.gen;
-    Object.assign(TK, { phase: 'asking', err: '', askAt: performance.now() });
-    log('talk: asking for the microphone', { why: why || '' });
-    let p;
-    try {
-      p = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 } });
-    } catch (e) { p = Promise.reject(e); }
-    p.then(stream => talkGot(gen, stream), e => talkFail(gen, talkErr(e)));
-    changed();
-    return true;
-  }
-  function talkErr(e) {
-    const n = e && e.name;
-    return n === 'NotAllowedError' || n === 'SecurityError' ? 'The microphone was not allowed: allow it for this site'
-      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'This device has no microphone'
-      : n === 'NotReadableError' || n === 'AbortError' ? 'The microphone is busy: another app may have it'
-      : 'The microphone could not be opened (' + (n || 'error') + ')';
-  }
-  function talkGot(gen, stream) {
-    if (gen !== TKS.gen || !(TK.on && TK.mic && talkAvail())) { for (const t of stream.getTracks()) try { t.stop(); } catch (e) { /* gone */ } return; }   // (stale)
-    TKS.perm = 'granted';
-    TKS.stream = stream;
-    const track = stream.getAudioTracks()[0];
-    if (!track) { talkFail(gen, 'The microphone gave no sound track'); return; }
-    quiet(() => { track.onended = () => { if (gen === TKS.gen) talkFail(gen, 'The microphone went away'); }; });
-    let reader;
-    try { reader = TKS.reader = new window.MediaStreamTrackProcessor({ track }).readable.getReader(); } catch (e) { talkFail(gen, 'This browser cannot read the microphone'); return; }
-    Object.assign(TK, { phase: 'live', started: false, st: null, loudAt: 0, level: 0, frames: 0, drops: 0 });
-    Object.assign(TKS, { cfg: null, startWs: null, seq: 0, pre: [], spurt: true });
-    log('talk: microphone open');
-    talkPump(gen, reader);   // (not waited for: it runs until the microphone closes)
-    changed();
-  }
-  // as output.js's sndPump: each piece of sound measured (the gate and the level), then encoded, gate open or not (Opus
-  // keeps its state; silence costs CPU, not bandwidth), unless the encoder is behind
-  async function talkPump(gen, reader) {
-    let enc = null;
-    try {
-      for (;;) {
-        const r = await reader.read();
-        if (gen !== TKS.gen || r.done) { if (r.value) r.value.close(); break; }
-        const data = r.value;
-        let mono = null;
-        try {
-          const n = data.numberOfFrames, rate = data.sampleRate, f = new Float32Array(n);
-          data.copyTo(f, { planeIndex: 0, format: 'f32-planar' });
-          let sum = 0;
-          for (let i = 0; i < n; i++) sum += f[i] * f[i];
-          const rms = n ? Math.sqrt(sum / n) : 0;
-          TK.level = rms > TK.level ? rms : TK.level * 0.9 + rms * 0.1;
-          if (rms >= TKS.gateMin) TK.loudAt = performance.now();
-          if (!enc) {
-            if (!TALK_RATES.includes(rate)) { talkFail(gen, 'The microphone runs at ' + rate + ' Hz: Talk needs 48 kHz'); break; }
-            const cfg = { codec: 'opus', sampleRate: rate, numberOfChannels: 1, bitrate: TALK_KBPS * 1000, opus: { frameDuration: 20000, application: 'voip' } };
-            const can = c => window.AudioEncoder.isConfigSupported(c).then(x => !!(x && x.supported), () => false);
-            let ok = await can(cfg);
-            if (!ok && gen === TKS.gen) { cfg.opus = { frameDuration: 20000 }; ok = await can(cfg); }
-            if (gen !== TKS.gen) break;
-            if (!ok) { talkFail(gen, 'This browser cannot encode the microphone as Opus'); break; }
-            enc = TKS.enc = new window.AudioEncoder({ output: (c, meta) => talkChunk(gen, c, meta), error: e => talkFail(gen, 'The encoder stopped (' + ((e && e.message) || e) + ')') });
-            enc.configure(cfg);
-          }
-          if (enc.state !== 'configured') break;
-          if (enc.encodeQueueSize > TALK_QUEUE) TK.drops++;   // (the encoder behind: this piece dropped, never queued)
-          else if (data.numberOfChannels > 1) {   // (the first channel only: Talk is mono)
-            mono = new window.AudioData({ format: 'f32-planar', sampleRate: rate, numberOfFrames: n, numberOfChannels: 1, timestamp: data.timestamp, data: f });
-            enc.encode(mono);
-          } else enc.encode(data);
-        } finally { data.close(); if (mono) mono.close(); }
+    // ============================================== talk: sending ==
+    // (v178; docs/agents/shared-rooms.md "Talk") this device's microphone for Talk: getUserMedia with a voice's settings
+    // (echo cancellation, noise suppression, gain control), its AudioData read through MediaStreamTrackProcessor, encoded
+    // by WebCodecs' AudioEncoder as Opus (mono, 20 ms, 24 kbit/s, voip), each packet one binary frame on the room's own
+    // socket, 16 bytes of header (tag 2, fl, sid 0: the relay writes it, seq, at on the relay's clock), then the packet.
+    // A voice gate: packets go only while the voice is loud (and TALK_HANG after), the TALK_PRE before it first; silence
+    // sends nothing. No AudioContext here (sound is the shell's): the gate reads the AudioData itself. A frame the socket or
+    // the encoder cannot take at once is dropped, never queued: late audio is worth nothing. The stream starts again on
+    // each new socket (the relay stopped it when the old one went). Opened by a press (the user gesture); by itself only
+    // in the room it was last opened in and only when the browser already allows the microphone
+    const TALK_GATE = 0.01, TALK_PRE = 2, TALK_KBPS = 24, TALK_SEND_MAX = 8192, TALK_QUEUE = 10;
+    const TKS = { gen: 0, stream: null, reader: null, enc: null, cfg: null, startWs: null, seq: 0, pre: [], spurt: true, gateMin: TALK_GATE, perm: '', permBusy: false };
+    const talkCapOk = () => !talkLacks().some(x => x === 'getUserMedia' || x === 'MediaStreamTrackProcessor' || x === 'AudioEncoder');
+    const talkCan = () => !!(talkAvail() && C.ws && C.ws.readyState === 1 && C.status === 'open');
+    // the microphone asked for (a press, or by itself from talkMicStep): getUserMedia within the caller's turn, so a press
+    // is the user gesture; gen tells a late answer that it is no longer wanted
+    function talkMicOpen(why) {
+      if (!(TK.on && TK.mic && talkAvail() && talkCapOk() && !askHere()) || TK.phase === 'asking' || TK.phase === 'live') return false;
+      const gen = ++TKS.gen;
+      Object.assign(TK, { phase: 'asking', err: '', askAt: performance.now() });
+      log('talk: asking for the microphone', { why: why || '' });
+      let p;
+      try {
+        p = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 } });
+      } catch (e) { p = Promise.reject(e); }
+      p.then(stream => talkGot(gen, stream), e => talkFail(gen, talkErr(e)));
+      changed();
+      return true;
+    }
+    function talkErr(e) {
+      const n = e && e.name;
+      return n === 'NotAllowedError' || n === 'SecurityError' ? 'The microphone was not allowed: allow it for this site'
+        : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'This device has no microphone'
+        : n === 'NotReadableError' || n === 'AbortError' ? 'The microphone is busy: another app may have it'
+        : 'The microphone could not be opened (' + (n || 'error') + ')';
+    }
+    function talkGot(gen, stream) {
+      if (gen !== TKS.gen || !(TK.on && TK.mic && talkAvail())) { for (const t of stream.getTracks()) try { t.stop(); } catch (e) { /* gone */ } return; }   // (stale)
+      TKS.perm = 'granted';
+      TKS.stream = stream;
+      const track = stream.getAudioTracks()[0];
+      if (!track) { talkFail(gen, 'The microphone gave no sound track'); return; }
+      quiet(() => { track.onended = () => { if (gen === TKS.gen) talkFail(gen, 'The microphone went away'); }; });
+      let reader;
+      try { reader = TKS.reader = new window.MediaStreamTrackProcessor({ track }).readable.getReader(); } catch (e) { talkFail(gen, 'This browser cannot read the microphone'); return; }
+      Object.assign(TK, { phase: 'live', started: false, st: null, loudAt: 0, level: 0, frames: 0, drops: 0 });
+      Object.assign(TKS, { cfg: null, startWs: null, seq: 0, pre: [], spurt: true });
+      log('talk: microphone open');
+      talkPump(gen, reader);   // (not waited for: it runs until the microphone closes)
+      changed();
+    }
+    // as output.js's sndPump: each piece of sound measured (the gate and the level), then encoded, gate open or not (Opus
+    // keeps its state; silence costs CPU, not bandwidth), unless the encoder is behind
+    async function talkPump(gen, reader) {
+      let enc = null;
+      try {
+        for (;;) {
+          const r = await reader.read();
+          if (gen !== TKS.gen || r.done) { if (r.value) r.value.close(); break; }
+          const data = r.value;
+          let mono = null;
+          try {
+            const n = data.numberOfFrames, rate = data.sampleRate, f = new Float32Array(n);
+            data.copyTo(f, { planeIndex: 0, format: 'f32-planar' });
+            let sum = 0;
+            for (let i = 0; i < n; i++) sum += f[i] * f[i];
+            const rms = n ? Math.sqrt(sum / n) : 0;
+            TK.level = rms > TK.level ? rms : TK.level * 0.9 + rms * 0.1;
+            if (rms >= TKS.gateMin) TK.loudAt = performance.now();
+            if (!enc) {
+              if (!TALK_RATES.includes(rate)) { talkFail(gen, 'The microphone runs at ' + rate + ' Hz: Talk needs 48 kHz'); break; }
+              const cfg = { codec: 'opus', sampleRate: rate, numberOfChannels: 1, bitrate: TALK_KBPS * 1000, opus: { frameDuration: 20000, application: 'voip' } };
+              const can = c => window.AudioEncoder.isConfigSupported(c).then(x => !!(x && x.supported), () => false);
+              let ok = await can(cfg);
+              if (!ok && gen === TKS.gen) { cfg.opus = { frameDuration: 20000 }; ok = await can(cfg); }
+              if (gen !== TKS.gen) break;
+              if (!ok) { talkFail(gen, 'This browser cannot encode the microphone as Opus'); break; }
+              enc = TKS.enc = new window.AudioEncoder({ output: (c, meta) => talkChunk(gen, c, meta), error: e => talkFail(gen, 'The encoder stopped (' + ((e && e.message) || e) + ')') });
+              enc.configure(cfg);
+            }
+            if (enc.state !== 'configured') break;
+            if (enc.encodeQueueSize > TALK_QUEUE) TK.drops++;   // (the encoder behind: this piece dropped, never queued)
+            else if (data.numberOfChannels > 1) {   // (the first channel only: Talk is mono)
+              mono = new window.AudioData({ format: 'f32-planar', sampleRate: rate, numberOfFrames: n, numberOfChannels: 1, timestamp: data.timestamp, data: f });
+              enc.encode(mono);
+            } else enc.encode(data);
+          } finally { data.close(); if (mono) mono.close(); }
+        }
+      } catch (e) { talkFail(gen, 'The microphone stopped (' + ((e && e.message) || e) + ')'); }
+    }
+    // one encoded packet: the stream started at the relay (the first packet's decoderConfig) before anything is sent; held
+    // back while the gate is shut (the last TALK_PRE kept, sent first when it opens: the start of a word is not lost)
+    function talkChunk(gen, chunk, meta) {
+      if (gen !== TKS.gen) return;
+      if (meta && meta.decoderConfig && !TKS.cfg) {   // (as output.js: the description, if any, as base64)
+        const d = meta.decoderConfig;
+        if (d.numberOfChannels !== 1 || !TALK_RATES.includes(d.sampleRate)) { talkFail(gen, 'This browser cannot encode the microphone as Opus'); return; }
+        TKS.cfg = { codec: 'opus', sampleRate: d.sampleRate, numberOfChannels: 1 };
+        if (d.description) {
+          try {
+            const b = new Uint8Array(ArrayBuffer.isView(d.description) ? d.description.buffer.slice(d.description.byteOffset, d.description.byteOffset + d.description.byteLength) : d.description);
+            let s = '';
+            for (const x of b) s += String.fromCharCode(x);
+            const b64 = btoa(s);
+            if (b64.length <= 512) TKS.cfg.description = b64;   // (the relay takes at most 512 characters)
+          } catch (e) { /* none */ }
+        }
       }
-    } catch (e) { talkFail(gen, 'The microphone stopped (' + ((e && e.message) || e) + ')'); }
-  }
-  // one encoded packet: the stream started at the relay (the first packet's decoderConfig) before anything is sent; held
-  // back while the gate is shut (the last TALK_PRE kept, sent first when it opens: the start of a word is not lost)
-  function talkChunk(gen, chunk, meta) {
-    if (gen !== TKS.gen) return;
-    if (meta && meta.decoderConfig && !TKS.cfg) {   // (as output.js: the description, if any, as base64)
-      const d = meta.decoderConfig;
-      if (d.numberOfChannels !== 1 || !TALK_RATES.includes(d.sampleRate)) { talkFail(gen, 'This browser cannot encode the microphone as Opus'); return; }
-      TKS.cfg = { codec: 'opus', sampleRate: d.sampleRate, numberOfChannels: 1 };
-      if (d.description) {
-        try {
-          const b = new Uint8Array(ArrayBuffer.isView(d.description) ? d.description.buffer.slice(d.description.byteOffset, d.description.byteOffset + d.description.byteLength) : d.description);
-          let s = '';
-          for (const x of b) s += String.fromCharCode(x);
-          const b64 = btoa(s);
-          if (b64.length <= 512) TKS.cfg.description = b64;   // (the relay takes at most 512 characters)
-        } catch (e) { /* none */ }
+      if (!TKS.cfg) { TK.drops++; return; }
+      if (!TK.started || TKS.startWs !== C.ws) talkStart();   // (the stream starts before anyone speaks, and again on each new socket)
+      const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
+      const x = { b, at: now() - (chunk.duration || 20000) / 1000 };
+      if (!TK.started || performance.now() - TK.loudAt > TALK_HANG) {   // the gate shut: kept as pre-roll (40 ms)
+        TKS.pre.push(x); if (TKS.pre.length > TALK_PRE) TKS.pre.shift(); TKS.spurt = true; return;
       }
+      const go = TKS.spurt ? TKS.pre.concat([x]) : [x];
+      go.forEach((y, i) => { if (talkSend(TKS.seq++, y.at, TKS.spurt && i === 0 ? 1 : 0, y.b)) TK.frames++; else TK.drops++; });
+      TKS.pre = []; TKS.spurt = false;
     }
-    if (!TKS.cfg) { TK.drops++; return; }
-    if (!TK.started || TKS.startWs !== C.ws) talkStart();   // (the stream starts before anyone speaks, and again on each new socket)
-    const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
-    const x = { b, at: now() - (chunk.duration || 20000) / 1000 };
-    if (!TK.started || performance.now() - TK.loudAt > TALK_HANG) {   // the gate shut: kept as pre-roll (40 ms)
-      TKS.pre.push(x); if (TKS.pre.length > TALK_PRE) TKS.pre.shift(); TKS.spurt = true; return;
+    // the stream started on this socket (talk-start with the encoder's cfg); the relay answers with its status (TKH.st)
+    function talkStart() {
+      if (!talkCan() || !TKS.cfg) return false;
+      if (!send({ t: 'talk-start', cfg: TKS.cfg })) return false;
+      TK.started = true; TKS.startWs = C.ws; TKS.seq = 0; TKS.spurt = true; TK.st = null;
+      log('talk: stream started', { rate: TKS.cfg.sampleRate });
+      return true;
     }
-    const go = TKS.spurt ? TKS.pre.concat([x]) : [x];
-    go.forEach((y, i) => { if (talkSend(TKS.seq++, y.at, TKS.spurt && i === 0 ? 1 : 0, y.b)) TK.frames++; else TK.drops++; });
-    TKS.pre = []; TKS.spurt = false;
-  }
-  // the stream started on this socket (talk-start with the encoder's cfg); the relay answers with its status (TKH.st)
-  function talkStart() {
-    if (!talkCan() || !TKS.cfg) return false;
-    if (!send({ t: 'talk-start', cfg: TKS.cfg })) return false;
-    TK.started = true; TKS.startWs = C.ws; TKS.seq = 0; TKS.spurt = true; TK.st = null;
-    log('talk: stream started', { rate: TKS.cfg.sampleRate });
-    return true;
-  }
-  // one packet as one binary frame (1 to 1,000 bytes); dropped, never queued, while the socket is backed up
-  function talkSend(seq, at, fl, bytes) {
-    if (!talkCan() || !TK.started || TKS.startWs !== C.ws || C.ws.bufferedAmount > TALK_SEND_MAX) return false;
-    const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
-    if (!b || !b.length || b.length > 1000) return false;
-    const buf = new ArrayBuffer(16 + b.length), dv = new DataView(buf);
-    dv.setUint8(0, 2); dv.setUint8(1, fl & 1); dv.setUint16(2, 0); dv.setUint32(4, seq >>> 0); dv.setFloat64(8, +at || 0);
-    new Uint8Array(buf, 16).set(b);
-    try { C.ws.send(buf); return true; } catch (e) { return false; }
-  }
-  // the microphone closed (Talk off, Mic muted, the room left or not available, full, an error): the reader cancelled, the
-  // encoder closed, the tracks stopped, the relay told (on the socket the stream started on)
-  function talkHalt(why) {
-    const was = TK.phase === 'asking' || TK.phase === 'live';
-    TKS.gen++;
-    const r = TKS.reader, e = TKS.enc, st = TKS.stream;
-    TKS.reader = TKS.enc = TKS.stream = null;
-    if (r) try { r.cancel().catch(() => {}); } catch (x) { /* gone */ }
-    if (e && e.state !== 'closed') try { e.close(); } catch (x) { /* gone */ }
-    if (st) for (const t of st.getTracks()) try { t.stop(); } catch (x) { /* gone */ }
-    if (TK.started && talkCan() && TKS.startWs === C.ws) send({ t: 'talk-stop' });
-    Object.assign(TK, { phase: 'off', started: false, level: 0, loudAt: 0, st: null });
-    TKS.cfg = TKS.startWs = null; TKS.pre = [];
-    if (was) log('talk: microphone closed', { why: why || '' });
-    changed();
-  }
-  // (TK.mic false is not saved: the row says Mic: muted, and one press tries again; no loop of prompts)
-  function talkFail(gen, text) {
-    if (gen !== TKS.gen) return;
-    talkHalt('error');
-    Object.assign(TK, { phase: 'error', err: text, mic: false });
-    log('talk: failed', { err: text });
-    changed();
-  }
-  // the relay's status for this talker ({ on, sid, subs, frames, bytes, dropped, bad, why, max }); full: the microphone
-  // closed, Mic muted (not saved) until a press tries again
-  function talkSt(st) {
-    if (!st || typeof st !== 'object') return;
-    const n = x => (Number.isFinite(+x) && +x >= 0 ? Math.round(+x) : 0);
-    TK.st = { on: st.on === true, sid: n(st.sid), subs: n(st.subs), frames: n(st.frames), bytes: n(st.bytes), dropped: n(st.dropped), bad: n(st.bad),
-      why: typeof st.why === 'string' ? st.why.slice(0, 16) : '', max: n(st.max) };
-    if (TK.st.why === 'full') {
-      TK.max = TK.st.max || 8;
-      talkHalt('full');
-      Object.assign(TK, { full: true, mic: false });
-      log('talk: the room is full', { max: TK.max });
+    // one packet as one binary frame (1 to 1,000 bytes); dropped, never queued, while the socket is backed up
+    function talkSend(seq, at, fl, bytes) {
+      if (!talkCan() || !TK.started || TKS.startWs !== C.ws || C.ws.bufferedAmount > TALK_SEND_MAX) return false;
+      const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
+      if (!b || !b.length || b.length > 1000) return false;
+      const buf = new ArrayBuffer(16 + b.length), dv = new DataView(buf);
+      dv.setUint8(0, 2); dv.setUint8(1, fl & 1); dv.setUint16(2, 0); dv.setUint32(4, seq >>> 0); dv.setFloat64(8, +at || 0);
+      new Uint8Array(buf, 16).set(b);
+      try { C.ws.send(buf); return true; } catch (e) { return false; }
     }
-    changed();
-  }
-  // (from "talk: hearing"'s talkStep, 5 times a second) the microphone closed when no longer wanted, and opened by itself
-  // when wanted: only in the room it was last opened in, and only when the browser already allows it (no prompt by itself)
-  function talkMicStep() {
-    const want = TK.on && TK.mic && talkAvail() && talkCapOk() && !askHere();   // (a VR headset that has not said where it is waits)
-    if (!want && (TK.phase === 'asking' || TK.phase === 'live')) talkHalt(!TK.on ? 'off' : !TK.mic ? 'muted' : 'away');
-    if (TK.phase === 'live' && TK.started && TKS.startWs !== C.ws) TK.started = false;   // (a new socket: the next frame starts it there)
-    if (!want || TK.phase !== 'off' || TKS.permBusy) return;
-    // by itself (no press): only in the room it was last opened in, and only when the browser already allows the microphone
-    if (TK.room !== C.code) { Object.assign(TK, { mic: false, held: 'room' }); changed(); return; }
-    if (TKS.perm === 'granted') { talkMicOpen('auto'); return; }
-    if (!(navigator.permissions && navigator.permissions.query)) { Object.assign(TK, { mic: false, held: 'reload' }); changed(); return; }
-    TKS.permBusy = true;
-    navigator.permissions.query({ name: 'microphone' }).then(p => p && p.state, () => '').then(s => {
-      TKS.permBusy = false; TKS.perm = s || '';
-      if (s === 'granted') talkMicOpen('auto'); else { Object.assign(TK, { mic: false, held: 'reload' }); changed(); }
-    });
-  }
-  // (tests) the gate's threshold (0: always open), back to TALK_GATE with anything else
-  function talkGate(x) {
-    TKS.gateMin = Number.isFinite(+x) && +x >= 0 ? +x : TALK_GATE;
-    return TKS.gateMin;
-  }
-  Object.assign(TKH, { open: why => talkMicOpen(why), step: () => talkMicStep(), halt: why => talkHalt(why), st: st => talkSt(st) });
+    // the microphone closed (Talk off, Mic muted, the room left or not available, full, an error): the reader cancelled, the
+    // encoder closed, the tracks stopped, the relay told (on the socket the stream started on)
+    function talkHalt(why) {
+      const was = TK.phase === 'asking' || TK.phase === 'live';
+      TKS.gen++;
+      const r = TKS.reader, e = TKS.enc, st = TKS.stream;
+      TKS.reader = TKS.enc = TKS.stream = null;
+      if (r) try { r.cancel().catch(() => {}); } catch (x) { /* gone */ }
+      if (e && e.state !== 'closed') try { e.close(); } catch (x) { /* gone */ }
+      if (st) for (const t of st.getTracks()) try { t.stop(); } catch (x) { /* gone */ }
+      if (TK.started && talkCan() && TKS.startWs === C.ws) send({ t: 'talk-stop' });
+      Object.assign(TK, { phase: 'off', started: false, level: 0, loudAt: 0, st: null });
+      TKS.cfg = TKS.startWs = null; TKS.pre = [];
+      if (was) log('talk: microphone closed', { why: why || '' });
+      changed();
+    }
+    // (TK.mic false is not saved: the row says Mic: muted, and one press tries again; no loop of prompts)
+    function talkFail(gen, text) {
+      if (gen !== TKS.gen) return;
+      talkHalt('error');
+      Object.assign(TK, { phase: 'error', err: text, mic: false });
+      log('talk: failed', { err: text });
+      changed();
+    }
+    // the relay's status for this talker ({ on, sid, subs, frames, bytes, dropped, bad, why, max }); full: the microphone
+    // closed, Mic muted (not saved) until a press tries again
+    function talkSt(st) {
+      if (!st || typeof st !== 'object') return;
+      const n = x => (Number.isFinite(+x) && +x >= 0 ? Math.round(+x) : 0);
+      TK.st = { on: st.on === true, sid: n(st.sid), subs: n(st.subs), frames: n(st.frames), bytes: n(st.bytes), dropped: n(st.dropped), bad: n(st.bad),
+        why: typeof st.why === 'string' ? st.why.slice(0, 16) : '', max: n(st.max) };
+      if (TK.st.why === 'full') {
+        TK.max = TK.st.max || 8;
+        talkHalt('full');
+        Object.assign(TK, { full: true, mic: false });
+        log('talk: the room is full', { max: TK.max });
+      }
+      changed();
+    }
+    // (from "talk: hearing"'s talkStep, 5 times a second) the microphone closed when no longer wanted, and opened by itself
+    // when wanted: only in the room it was last opened in, and only when the browser already allows it (no prompt by itself)
+    function talkMicStep() {
+      const want = TK.on && TK.mic && talkAvail() && talkCapOk() && !askHere();   // (a VR headset that has not said where it is waits)
+      if (!want && (TK.phase === 'asking' || TK.phase === 'live')) talkHalt(!TK.on ? 'off' : !TK.mic ? 'muted' : 'away');
+      if (TK.phase === 'live' && TK.started && TKS.startWs !== C.ws) TK.started = false;   // (a new socket: the next frame starts it there)
+      if (!want || TK.phase !== 'off' || TKS.permBusy) return;
+      // by itself (no press): only in the room it was last opened in, and only when the browser already allows the microphone
+      if (TK.room !== C.code) { Object.assign(TK, { mic: false, held: 'room' }); changed(); return; }
+      if (TKS.perm === 'granted') { talkMicOpen('auto'); return; }
+      if (!(navigator.permissions && navigator.permissions.query)) { Object.assign(TK, { mic: false, held: 'reload' }); changed(); return; }
+      TKS.permBusy = true;
+      navigator.permissions.query({ name: 'microphone' }).then(p => p && p.state, () => '').then(s => {
+        TKS.permBusy = false; TKS.perm = s || '';
+        if (s === 'granted') talkMicOpen('auto'); else { Object.assign(TK, { mic: false, held: 'reload' }); changed(); }
+      });
+    }
+    // (tests) the gate's threshold (0: always open), back to TALK_GATE with anything else
+    function talkGate(x) {
+      TKS.gateMin = Number.isFinite(+x) && +x >= 0 ? +x : TALK_GATE;
+      return TKS.gateMin;
+    }
+    Object.assign(TKH, { open: why => talkMicOpen(why), step: () => talkMicStep(), halt: why => talkHalt(why), st: st => talkSt(st) });
 
-  // ============================================== live sound: hearing ==
-  // (v162, tools/output/SPEC.md "v162" 3b) The room's live sound: the output page streams one sound input of its computer
-  // through the relay as Opus frames (binary, a 16-byte header: tag, ch, sid, seq, at). A device that wants it (liveWant:
-  // never the output page, never while its Sound button is off; 'auto' when it is elsewhere, not in the room) subscribes
-  // (snd-sub), decodes with WebCodecs' AudioDecoder and plays through the shell's one context (HOST.audio.fx(); never a
-  // context of its own) with a 0.25 s jitter buffer into one GainNode, LV.out: to the destination at LIVE_LEVEL, or to a
-  // studio item that claims it (liveClaim: heard from where it stands). This device's own setting ('liveSound' in
-  // localStorage), never in state(); not a story's background: the owner asked for it, and it plays only while the output
-  // page streams
-  const LIVE_LEVEL = 0.8, LIVE_AHEAD = 0.25, LIVE_MIN = 0.03, LIVE_MAX = 0.6, LIVE_MODES = ['auto', 'on', 'off'];
-  const LV = { mode: 'auto', sub: false, subWs: null, on: false, sid: 0, cfg: null, by: '', kbps: 0, dec: null, gen: 0, ctx: null, out: null, gt: -1, claim: '', claimKey: '', next: 0, anchor: null,
-    seq: -1, ats: new Map(), frames: 0, lost: 0, late: 0, skipped: 0, level: 0, lagMs: 0, heardAt: 0, why: '', cant: '', sig: '', fails: [] };
-  HOST.settings.def({ key: 'live', store: 'liveSound', def: 'auto', kind: 'pick', values: ['auto', 'on', 'off'], get: () => LV.mode, set: v => setLiveMode(v) });
-  LV.mode = HOST.settings.load('live');
-  const LIVE_CANT = 'This browser cannot play the room\'s live sound.';
-  // (a room on a relay that knows live sound: never peer to peer, on this device or an old relay)
-  const liveAvail = () => !!(C.code && C.via === 'relay' && C.snd);
-  function liveWant() {
-    if (OUT.on || !liveAvail() || LV.cant || LV.mode === 'off' || HOST.audio.muted) return false;
-    return LV.mode === 'on' || !here();
-  }
-  // (from the pump, at most 5 times a second, in a room or not): subscribed or not, again on each new socket (a reconnect
-  // starts unsubscribed), a claim of a story no longer on show let go, the fade while muted
-  function liveStep() {
-    const want = liveWant(), open = !!(C.ws && C.ws.readyState === 1 && C.status === 'open' && C.via === 'relay');
-    if (LV.sub && LV.subWs !== C.ws) { LV.sub = false; LV.subWs = null; liveDrop('', false); }   // (another socket: the stream is announced again on it)
-    if (want && open && !LV.sub) { if (send({ t: 'snd-sub', on: true })) { LV.sub = true; LV.subWs = C.ws; } }
-    else if (!want && LV.sub) { if (open) send({ t: 'snd-sub', on: false }); LV.sub = false; LV.subWs = null; liveDrop('', true); }
-    if (LV.claim && LV.claimKey !== (HOST.curKey || '')) liveRelease(LV.claim);
-    liveGain();
-    const s = liveSound(), sig = [s.want, s.on, s.playing, s.why, s.avail].join('|');
-    if (sig !== LV.sig) { LV.sig = sig; if (C.code) changed(); }   // (the dialog's and the menu's line)
-  }
-  // the decoder and the schedule go (a stream stopped, another socket); nodes: LV.out and any claim too (unsubscribed, left)
-  function liveDrop(why, nodes) {
-    LV.gen++;
-    if (LV.dec) { try { if (LV.dec.state !== 'closed') LV.dec.close(); } catch (e) { /* closed */ } }
-    Object.assign(LV, { dec: null, on: false, sid: 0, cfg: null, by: '', kbps: 0, anchor: null, seq: -1, level: 0, lagMs: 0 });
-    LV.ats.clear();
-    if (typeof why === 'string') LV.why = ['', 'stopped', 'gone', 'taken'].includes(why) ? '' : why.slice(0, 120);
-    if (nodes) {
-      if (LV.out) try { LV.out.disconnect(); } catch (e) { /* gone */ }
-      Object.assign(LV, { out: null, ctx: null, gt: -1, claim: '', claimKey: '' });
+    // ============================================== live sound: hearing ==
+    // (v162, tools/output/SPEC.md "v162" 3b) The room's live sound: the output page streams one sound input of its computer
+    // through the relay as Opus frames (binary, a 16-byte header: tag, ch, sid, seq, at). A device that wants it (liveWant:
+    // never the output page, never while its Sound button is off; 'auto' when it is elsewhere, not in the room) subscribes
+    // (snd-sub), decodes with WebCodecs' AudioDecoder and plays through the shell's one context (HOST.audio.fx(); never a
+    // context of its own) with a 0.25 s jitter buffer into one GainNode, LV.out: to the destination at LIVE_LEVEL, or to a
+    // studio item that claims it (liveClaim: heard from where it stands). This device's own setting ('liveSound' in
+    // localStorage), never in state(); not a story's background: the owner asked for it, and it plays only while the output
+    // page streams
+    const LIVE_LEVEL = 0.8, LIVE_AHEAD = 0.25, LIVE_MIN = 0.03, LIVE_MAX = 0.6, LIVE_MODES = ['auto', 'on', 'off'];
+    const LV = { mode: 'auto', sub: false, subWs: null, on: false, sid: 0, cfg: null, by: '', kbps: 0, dec: null, gen: 0, ctx: null, out: null, gt: -1, claim: '', claimKey: '', next: 0, anchor: null,
+      seq: -1, ats: new Map(), frames: 0, lost: 0, late: 0, skipped: 0, level: 0, lagMs: 0, heardAt: 0, why: '', cant: '', sig: '', fails: [] };
+    HOST.settings.def({ key: 'live', store: 'liveSound', def: 'auto', kind: 'pick', values: ['auto', 'on', 'off'], get: () => LV.mode, set: v => setLiveMode(v) });
+    LV.mode = HOST.settings.load('live');
+    const LIVE_CANT = 'This browser cannot play the room\'s live sound.';
+    // (a room on a relay that knows live sound: never peer to peer, on this device or an old relay)
+    const liveAvail = () => !!(C.code && C.via === 'relay' && C.snd);
+    function liveWant() {
+      if (OUT.on || !liveAvail() || LV.cant || LV.mode === 'off' || HOST.audio.muted) return false;
+      return LV.mode === 'on' || !here();
     }
-  }
-  function liveLeave() { LV.sub = false; LV.subWs = null; liveDrop('', true); LV.sig = ''; }
-  // the relay's @snd for a member: a stream announced (its cfg) or stopped
-  function liveFx(v) {
-    if (!v || typeof v !== 'object') return;
-    if (v.on === true) {
-      const cfg = v.cfg, sid = v.sid;
-      if (!Number.isInteger(sid) || sid < 1 || sid > 65535 || !cfg || typeof cfg !== 'object' || cfg.codec !== 'opus' || ![8000, 12000, 16000, 24000, 48000].includes(cfg.sampleRate) || ![1, 2].includes(cfg.numberOfChannels)) return;
-      liveDrop('', false); LV.fails = []; LV.why = '';
-      Object.assign(LV, { on: true, sid, by: typeof v.by === 'string' ? v.by.slice(0, 40) : '', kbps: Number.isFinite(v.kbps) ? Math.round(v.kbps) : 0 });
-      const c = { codec: 'opus', sampleRate: cfg.sampleRate, numberOfChannels: cfg.numberOfChannels };
-      if (typeof cfg.description === 'string' && cfg.description && cfg.description.length <= 512) {
-        try { c.description = Uint8Array.from(atob(cfg.description), ch => ch.charCodeAt(0)); } catch (e) { return; }
-      }
-      LV.cfg = c;
-      if (typeof AudioDecoder === 'undefined' || typeof EncodedAudioChunk === 'undefined') { LV.cant = LV.why = LIVE_CANT; log('live sound: no AudioDecoder'); return; }
-      const gen = LV.gen;
-      const go = () => {
-        if (gen !== LV.gen) return;
-        try {
-          liveDecoder(c);
-        } catch (e) { LV.cant = LV.why = LIVE_CANT; log('live sound: decoder refused', { e: e && e.message }); }
-      };
-      if (AudioDecoder.isConfigSupported) AudioDecoder.isConfigSupported(c).then(r => { if (gen !== LV.gen) return; if (r && r.supported) go(); else { LV.cant = LV.why = LIVE_CANT; log('live sound: cfg not supported'); } }, () => go());
-      else go();
-    } else if (v.on === false && v.sid === LV.sid) liveDrop(typeof v.why === 'string' ? v.why : '', false);
-  }
-  // the decoder for a stream's cfg; one that fails (a bad packet closes it) is made again from the same cfg, at most 3 times
-  // in 10 s, then live sound says so until the stream starts again
-  function liveDecoder(c) {
-    const dec = new AudioDecoder({ output: d => liveOutData(d, dec), error: e => {
-      log('live sound: decoder failed', { e: e && e.message });
-      if (LV.dec !== dec) return;
-      LV.dec = null; LV.anchor = null;
-      const t = performance.now();
-      LV.fails = LV.fails.filter(x => t - x < 10000); LV.fails.push(t);
-      if (LV.fails.length > 3 || !LV.on || LV.cfg !== c) { if (LV.on) LV.why = 'The room\'s live sound could not be decoded here.'; return; }
-      try { liveDecoder(c); } catch (err) { LV.why = 'The room\'s live sound could not be decoded here.'; }
-    } });
-    dec.configure(c);
-    LV.dec = dec;
-  }
-  // a binary frame from the relay: checked, gaps counted (the decoder simply goes on), decoded
-  function liveIn(buf) {
-    if (buf && ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    if (!(buf instanceof ArrayBuffer) || buf.byteLength < 17 || buf.byteLength > 4016) return;
-    const dv = new DataView(buf);
-    if (dv.getUint8(0) !== 1 || !LV.on || dv.getUint16(2) !== LV.sid) return;
-    const seq = dv.getUint32(4), at = dv.getFloat64(8);
-    if (LV.seq >= 0 && seq <= LV.seq) return;   // (late or twice: the schedule has moved on)
-    if (LV.seq >= 0 && seq > LV.seq + 1) LV.lost += seq - LV.seq - 1;
-    LV.seq = seq; LV.frames++;
-    const dec = LV.dec;
-    if (!dec || dec.state !== 'configured') return;   // (still being set up: this frame missed)
-    if (LV.ats.size > 200) LV.ats.clear();
-    LV.ats.set(seq, at);
-    try { dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: seq, data: new Uint8Array(buf, 16) })); } catch (e) { LV.lost++; }
-  }
-  // the node everything plays into, on the shell's context (made again on a new one): to the destination unless claimed
-  function liveNode() {
-    const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null;
-    if (!ctx || (LV.out && LV.ctx === ctx)) return LV.out;
-    if (LV.out) { try { LV.out.disconnect(); } catch (e) { /* gone */ } LV.claim = ''; LV.claimKey = ''; }   // (a claim on the old context goes with it)
-    try {
-      const g = ctx.createGain();
-      g.gain.value = 0; LV.gt = -1;
-      g.connect(ctx.destination);
-      Object.assign(LV, { out: g, ctx, anchor: null });
+    // (from the pump, at most 5 times a second, in a room or not): subscribed or not, again on each new socket (a reconnect
+    // starts unsubscribed), a claim of a story no longer on show let go, the fade while muted
+    function liveStep() {
+      const want = liveWant(), open = !!(C.ws && C.ws.readyState === 1 && C.status === 'open' && C.via === 'relay');
+      if (LV.sub && LV.subWs !== C.ws) { LV.sub = false; LV.subWs = null; liveDrop('', false); }   // (another socket: the stream is announced again on it)
+      if (want && open && !LV.sub) { if (send({ t: 'snd-sub', on: true })) { LV.sub = true; LV.subWs = C.ws; } }
+      else if (!want && LV.sub) { if (open) send({ t: 'snd-sub', on: false }); LV.sub = false; LV.subWs = null; liveDrop('', true); }
+      if (LV.claim && LV.claimKey !== (HOST.curKey || '')) liveRelease(LV.claim);
       liveGain();
-    } catch (e) { LV.out = null; LV.ctx = null; }
-    return LV.out;
-  }
-  // its level: 0 while this device's Sound button is off (a 0.1 s fade; not Sound effects, not Narration), 1 for a claimer
-  // (it has its own gain), else LIVE_LEVEL
-  function liveGain() {
-    if (!LV.out) return;
-    const tg = HOST.audio.muted ? 0 : LV.claim ? 1 : LIVE_LEVEL;
-    if (tg === LV.gt) return;
-    LV.gt = tg;
-    try { LV.out.gain.setTargetAtTime(tg, LV.out.context.currentTime, 0.03); } catch (e) { /* closed */ }
-  }
-  // a story's item that plays it from where it stands (the studio): the link to the destination cut, the claimer links
-  // liveNode() to its own nodes; only the claimer releases (the shell does too: leaving, another story)
-  function liveClaim(owner) {
-    if (typeof owner !== 'string' || !owner) return false;
-    const out = liveNode();
-    if (!out) return false;
-    if (LV.claim !== owner) { try { out.disconnect(out.context.destination); } catch (e) { /* not linked */ } }
-    LV.claim = owner.slice(0, 24); LV.claimKey = HOST.curKey || '';
-    liveGain();
-    return true;
-  }
-  function liveRelease(owner) {
-    if (!LV.claim || owner !== LV.claim) return false;
-    LV.claim = ''; LV.claimKey = '';
-    if (LV.out) { try { LV.out.disconnect(); LV.out.connect(LV.out.context.destination); } catch (e) { /* closed */ } }   // (the claimer's own link goes too)
-    liveGain();
-    return true;
-  }
-  // a decoded frame: copied to an AudioBuffer on the shell's context and scheduled LIVE_AHEAD behind, each next one at the end
-  // of the one before; one due too soon moves the schedule back to LIVE_AHEAD, one too far ahead is dropped (late)
-  function liveOutData(d, dec) {
-    try {
-      const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null, at = LV.ats.get(d.timestamp);
-      LV.ats.delete(d.timestamp);
-      if (dec !== LV.dec || !ctx) { LV.skipped++; return; }   // (no context: dropped, nothing kept)
+      const s = liveSound(), sig = [s.want, s.on, s.playing, s.why, s.avail].join('|');
+      if (sig !== LV.sig) { LV.sig = sig; if (C.code) changed(); }   // (the dialog's and the menu's line)
+    }
+    // the decoder and the schedule go (a stream stopped, another socket); nodes: LV.out and any claim too (unsubscribed, left)
+    function liveDrop(why, nodes) {
+      LV.gen++;
+      if (LV.dec) { try { if (LV.dec.state !== 'closed') LV.dec.close(); } catch (e) { /* closed */ } }
+      Object.assign(LV, { dec: null, on: false, sid: 0, cfg: null, by: '', kbps: 0, anchor: null, seq: -1, level: 0, lagMs: 0 });
+      LV.ats.clear();
+      if (typeof why === 'string') LV.why = ['', 'stopped', 'gone', 'taken'].includes(why) ? '' : why.slice(0, 120);
+      if (nodes) {
+        if (LV.out) try { LV.out.disconnect(); } catch (e) { /* gone */ }
+        Object.assign(LV, { out: null, ctx: null, gt: -1, claim: '', claimKey: '' });
+      }
+    }
+    function liveLeave() { LV.sub = false; LV.subWs = null; liveDrop('', true); LV.sig = ''; }
+    // the relay's @snd for a member: a stream announced (its cfg) or stopped
+    function liveFx(v) {
+      if (!v || typeof v !== 'object') return;
+      if (v.on === true) {
+        const cfg = v.cfg, sid = v.sid;
+        if (!Number.isInteger(sid) || sid < 1 || sid > 65535 || !cfg || typeof cfg !== 'object' || cfg.codec !== 'opus' || ![8000, 12000, 16000, 24000, 48000].includes(cfg.sampleRate) || ![1, 2].includes(cfg.numberOfChannels)) return;
+        liveDrop('', false); LV.fails = []; LV.why = '';
+        Object.assign(LV, { on: true, sid, by: typeof v.by === 'string' ? v.by.slice(0, 40) : '', kbps: Number.isFinite(v.kbps) ? Math.round(v.kbps) : 0 });
+        const c = { codec: 'opus', sampleRate: cfg.sampleRate, numberOfChannels: cfg.numberOfChannels };
+        if (typeof cfg.description === 'string' && cfg.description && cfg.description.length <= 512) {
+          try { c.description = Uint8Array.from(atob(cfg.description), ch => ch.charCodeAt(0)); } catch (e) { return; }
+        }
+        LV.cfg = c;
+        if (typeof AudioDecoder === 'undefined' || typeof EncodedAudioChunk === 'undefined') { LV.cant = LV.why = LIVE_CANT; log('live sound: no AudioDecoder'); return; }
+        const gen = LV.gen;
+        const go = () => {
+          if (gen !== LV.gen) return;
+          try {
+            liveDecoder(c);
+          } catch (e) { LV.cant = LV.why = LIVE_CANT; log('live sound: decoder refused', { e: e && e.message }); }
+        };
+        if (AudioDecoder.isConfigSupported) AudioDecoder.isConfigSupported(c).then(r => { if (gen !== LV.gen) return; if (r && r.supported) go(); else { LV.cant = LV.why = LIVE_CANT; log('live sound: cfg not supported'); } }, () => go());
+        else go();
+      } else if (v.on === false && v.sid === LV.sid) liveDrop(typeof v.why === 'string' ? v.why : '', false);
+    }
+    // the decoder for a stream's cfg; one that fails (a bad packet closes it) is made again from the same cfg, at most 3 times
+    // in 10 s, then live sound says so until the stream starts again
+    function liveDecoder(c) {
+      const dec = new AudioDecoder({ output: d => liveOutData(d, dec), error: e => {
+        log('live sound: decoder failed', { e: e && e.message });
+        if (LV.dec !== dec) return;
+        LV.dec = null; LV.anchor = null;
+        const t = performance.now();
+        LV.fails = LV.fails.filter(x => t - x < 10000); LV.fails.push(t);
+        if (LV.fails.length > 3 || !LV.on || LV.cfg !== c) { if (LV.on) LV.why = 'The room\'s live sound could not be decoded here.'; return; }
+        try { liveDecoder(c); } catch (err) { LV.why = 'The room\'s live sound could not be decoded here.'; }
+      } });
+      dec.configure(c);
+      LV.dec = dec;
+    }
+    // a binary frame from the relay: checked, gaps counted (the decoder simply goes on), decoded
+    function liveIn(buf) {
+      if (buf && ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+      if (!(buf instanceof ArrayBuffer) || buf.byteLength < 17 || buf.byteLength > 4016) return;
+      const dv = new DataView(buf);
+      if (dv.getUint8(0) !== 1 || !LV.on || dv.getUint16(2) !== LV.sid) return;
+      const seq = dv.getUint32(4), at = dv.getFloat64(8);
+      if (LV.seq >= 0 && seq <= LV.seq) return;   // (late or twice: the schedule has moved on)
+      if (LV.seq >= 0 && seq > LV.seq + 1) LV.lost += seq - LV.seq - 1;
+      LV.seq = seq; LV.frames++;
+      const dec = LV.dec;
+      if (!dec || dec.state !== 'configured') return;   // (still being set up: this frame missed)
+      if (LV.ats.size > 200) LV.ats.clear();
+      LV.ats.set(seq, at);
+      try { dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: seq, data: new Uint8Array(buf, 16) })); } catch (e) { LV.lost++; }
+    }
+    // the node everything plays into, on the shell's context (made again on a new one): to the destination unless claimed
+    function liveNode() {
+      const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null;
+      if (!ctx || (LV.out && LV.ctx === ctx)) return LV.out;
+      if (LV.out) { try { LV.out.disconnect(); } catch (e) { /* gone */ } LV.claim = ''; LV.claimKey = ''; }   // (a claim on the old context goes with it)
+      try {
+        const g = ctx.createGain();
+        g.gain.value = 0; LV.gt = -1;
+        g.connect(ctx.destination);
+        Object.assign(LV, { out: g, ctx, anchor: null });
+        liveGain();
+      } catch (e) { LV.out = null; LV.ctx = null; }
+      return LV.out;
+    }
+    // its level: 0 while this device's Sound button is off (a 0.1 s fade; not Sound effects, not Narration), 1 for a claimer
+    // (it has its own gain), else LIVE_LEVEL
+    function liveGain() {
+      if (!LV.out) return;
+      const tg = HOST.audio.muted ? 0 : LV.claim ? 1 : LIVE_LEVEL;
+      if (tg === LV.gt) return;
+      LV.gt = tg;
+      try { LV.out.gain.setTargetAtTime(tg, LV.out.context.currentTime, 0.03); } catch (e) { /* closed */ }
+    }
+    // a story's item that plays it from where it stands (the studio): the link to the destination cut, the claimer links
+    // liveNode() to its own nodes; only the claimer releases (the shell does too: leaving, another story)
+    function liveClaim(owner) {
+      if (typeof owner !== 'string' || !owner) return false;
       const out = liveNode();
-      if (!out) { LV.skipped++; return; }
-      const n = d.numberOfFrames, nc = Math.max(1, Math.min(2, d.numberOfChannels)), b = ctx.createBuffer(nc, n, d.sampleRate);
-      let sum = 0;
-      for (let c = 0; c < nc; c++) {
-        const f = new Float32Array(n);
-        try { d.copyTo(f, { planeIndex: c, format: 'f32-planar' }); } catch (e) {
-          // (a decoder that gives interleaved samples only: taken apart here)
+      if (!out) return false;
+      if (LV.claim !== owner) { try { out.disconnect(out.context.destination); } catch (e) { /* not linked */ } }
+      LV.claim = owner.slice(0, 24); LV.claimKey = HOST.curKey || '';
+      liveGain();
+      return true;
+    }
+    function liveRelease(owner) {
+      if (!LV.claim || owner !== LV.claim) return false;
+      LV.claim = ''; LV.claimKey = '';
+      if (LV.out) { try { LV.out.disconnect(); LV.out.connect(LV.out.context.destination); } catch (e) { /* closed */ } }   // (the claimer's own link goes too)
+      liveGain();
+      return true;
+    }
+    // a decoded frame: copied to an AudioBuffer on the shell's context and scheduled LIVE_AHEAD behind, each next one at the end
+    // of the one before; one due too soon moves the schedule back to LIVE_AHEAD, one too far ahead is dropped (late)
+    function liveOutData(d, dec) {
+      try {
+        const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null, at = LV.ats.get(d.timestamp);
+        LV.ats.delete(d.timestamp);
+        if (dec !== LV.dec || !ctx) { LV.skipped++; return; }   // (no context: dropped, nothing kept)
+        const out = liveNode();
+        if (!out) { LV.skipped++; return; }
+        const n = d.numberOfFrames, nc = Math.max(1, Math.min(2, d.numberOfChannels)), b = ctx.createBuffer(nc, n, d.sampleRate);
+        let sum = 0;
+        for (let c = 0; c < nc; c++) {
+          const f = new Float32Array(n);
+          try { d.copyTo(f, { planeIndex: c, format: 'f32-planar' }); } catch (e) {
+            // (a decoder that gives interleaved samples only: taken apart here)
+            const all = new Float32Array(n * d.numberOfChannels);
+            d.copyTo(all, { planeIndex: 0 });
+            for (let i = 0; i < n; i++) f[i] = all[i * d.numberOfChannels + c];
+          }
+          b.copyToChannel(f, c);
+          if (c === 0) for (let i = 0; i < n; i++) sum += f[i] * f[i];
+        }
+        LV.level = LV.level * 0.8 + Math.min(1, Math.sqrt(sum / Math.max(1, n))) * 0.2;
+        const t = ctx.currentTime;
+        if (LV.anchor !== ctx) { LV.next = t + LIVE_AHEAD; LV.anchor = ctx; }
+        else if (LV.next < t + LIVE_MIN) { LV.next = t + LIVE_AHEAD; LV.late++; }   // (ran dry: starts again LIVE_AHEAD behind)
+        else if (LV.next > t + LIVE_MAX) { LV.late++; LV.skipped++; return; }   // (too far ahead, after a burst or a faster sender: this frame dropped so the queue drains; moving the schedule back would play over what is already queued)
+        const src = ctx.createBufferSource();
+        src.buffer = b; src.connect(out); src.start(LV.next);
+        src.onended = () => { try { src.disconnect(); } catch (e) { /* gone */ } };
+        if (Number.isFinite(at)) LV.lagMs = Math.round(now() - at + (LV.next - t) * 1000);
+        LV.next += b.duration; LV.heardAt = performance.now();
+      } finally { try { d.close(); } catch (e) { /* closed */ } }
+    }
+    function liveSound() {
+      return { mode: LV.mode, want: liveWant(), on: LV.on, playing: LV.heardAt > 0 && performance.now() - LV.heardAt < 500, level: Math.round(LV.level * 1000) / 1000, lagMs: LV.lagMs,
+        frames: LV.frames, lost: LV.lost, late: LV.late, skipped: LV.skipped, src: LV.cfg ? 'cfg' : '', by: LV.by, claimed: LV.claim, why: LV.why, avail: liveAvail(), sub: LV.sub };
+    }
+    function setLiveMode(m) {
+      if (!LIVE_MODES.includes(m) || m === LV.mode) return;
+      LV.mode = m;
+      HOST.settings.save('live', m);
+      liveStep(); changed();
+    }
+    // the settings rows' words (the Shared dialog, the headset menu, the phone sheet)
+    const LIVE_NOTE = { auto: 'Plays here when this device is elsewhere, not in the room', on: 'Plays here even in the room', off: 'Never plays here' };
+    const LIVE_SHORT = { auto: 'Plays when you are elsewhere', on: 'Plays even in the room', off: 'Never plays' };
+    const liveNext = () => LIVE_MODES[(LIVE_MODES.indexOf(LV.mode) + 1) % LIVE_MODES.length];
+    function liveState() {
+      if (!liveAvail()) return C.via === 'relay' && C.status === 'open' ? 'Not available: this relay is too old for live sound' : 'Not available: rooms on a relay only';
+      if (LV.cant) return LV.cant;
+      const s = liveSound();
+      return s.playing ? 'Playing now' : s.on ? (s.want ? 'Starting...' : 'The output page is streaming') : 'The output page is not streaming';
+    }
+
+    // ============================================== talk: hearing ==
+    // (v178; docs/agents/shared-rooms.md "Talk") The others' voices. The relay sends every member the room's list of
+    // talkers (@talk: sid, id, cfg, here) and, while this device hears (talk-sub: Talk on, Sound on, a room on a relay, a VR
+    // headset that has said where it is), their Opus frames (binary, tag 2: fl, sid, seq, at). One AudioDecoder a talker, a
+    // short jitter buffer that follows the spread of the frames' lateness (TALK_TMIN to TALK_TMAX), a GainNode each on the
+    // shell's one context (HOST.audio.fx(); never a context of its own, never live sound's LV.out), and in a headset an
+    // HRTF PannerNode at the talker's drawn head (never further than TALK_FAR). Nobody here hears someone here through
+    // Talk: they hear each other in the air
+    const TALK_T0 = 0.08, TALK_TMIN = 0.06, TALK_TMAX = 0.3, TALK_SOON = 0.01, TALK_SLACK = 0.1, TALK_LEVEL = 1, TALK_REF = 1.5, TALK_ROLL = 0.5, TALK_FAR = 6, TALK_JW = 50;
+    const TH = { sub: false, subWs: null, test: false, list: [], listWs: null, talkers: new Map(), stray: 0, sig: '' };
+    const _tk = new THREE.Vector3(), _tk2 = new THREE.Vector3(), _tk3 = new THREE.Vector3();
+    const TALK_TITLE = 'Talk: your voice goes through the relay to everyone in this room who is elsewhere, and theirs comes to you. People in the same place hear each other in person. A screen always counts as elsewhere: next to the headsets, keep Talk off. Headphones help.';
+    // (hearing follows only the Sound button: never Sound effects or Narration)
+    const talkHearWant = () => !!(TK.on && talkAvail() && !askHere() && !talkLacks().includes('AudioDecoder') && !HOST.audio.muted);
+    // (from the pump, at most 5 times a second, in a room or not): the microphone's step ("talk: sending"), the list
+    // forgotten off a Talk room or from an older socket, subscribed or not (again on each new socket: a reconnect starts
+    // unsubscribed), the records kept in step, and the rows' line
+    function talkStep() {
+      if (TKH.step) TKH.step();
+      if (!talkAvail() && !TH.test) { TH.list = []; TH.listWs = null; }
+      if (!TH.test && TH.listWs && TH.listWs !== C.ws) { TH.list = []; TH.listWs = null; }   // (the relay sends a list after a welcome only when someone talks)
+      const want = talkHearWant(), open = !!(C.ws && C.ws.readyState === 1 && C.status === 'open' && C.via === 'relay');
+      if (TH.sub && TH.subWs !== C.ws) { TH.sub = false; TH.subWs = null; }
+      if (want && open && !TH.sub) { if (send({ t: 'talk-sub', on: true })) { TH.sub = true; TH.subWs = C.ws; } }
+      else if (!want && TH.sub) { if (open) send({ t: 'talk-sub', on: false }); TH.sub = false; TH.subWs = null; }
+      talkSync();
+      const sig = J([TK.on, TK.mic, TK.phase, talkLine(talkState())]);
+      if (sig !== TH.sig) { TH.sig = sig; if (C.code) changed(); }   // (the dialog's, the menu's and the phone sheet's line)
+    }
+    const talkB64 = s => typeof s === 'string' && s.length <= 512 && /^[A-Za-z0-9+/]*={0,2}$/.test(s);
+    // the relay's list of talkers (to every member, Talk on or not): each entry checked, at most 16
+    function talkFx(v) {
+      if (!v || typeof v !== 'object' || !Array.isArray(v.list)) return;
+      const list = [], sids = new Set();
+      for (const e of v.list) {
+        if (list.length >= 16) break;
+        if (!e || typeof e !== 'object' || !Number.isInteger(e.sid) || e.sid < 1 || e.sid > 65535 || sids.has(e.sid) || typeof e.id !== 'string' || !e.id || e.id.length > 64) continue;
+        const c = e.cfg;
+        if (!c || typeof c !== 'object' || c.codec !== 'opus' || !TALK_RATES.includes(c.sampleRate) || c.numberOfChannels !== 1 || (c.description !== undefined && !talkB64(c.description))) continue;
+        sids.add(e.sid);
+        list.push({ sid: e.sid, id: e.id, here: e.here === true, cfg: { codec: 'opus', sampleRate: c.sampleRate, numberOfChannels: 1, ...(c.description ? { description: c.description } : {}) } });
+      }
+      TH.list = list; TH.listWs = C.ws;
+      talkSync();
+    }
+    // a record for every talker this device hears (not itself, not here while it is here), while it hears; each one's level
+    function talkSync() {
+      const hearing = TH.sub || TH.test, me = here(), keep = new Set();
+      if (hearing) {
+        for (const e of TH.list) {
+          if (e.id === C.id || (me && e.here)) continue;
+          let T = TH.talkers.get(e.sid);
+          if (T && (T.id !== e.id || J(T.cfg) !== J(e.cfg))) { talkDrop(T); T = null; }   // (a sid used again by another stream)
+          if (!T) T = talkNew(e);
+          T.here = e.here; keep.add(e.sid);
+        }
+      }
+      for (const T of [...TH.talkers.values()]) if (!keep.has(T.sid)) talkDrop(T);
+      for (const T of TH.talkers.values()) { talkGain(T); if (!HOST.session && T.panned) talkWire(T, null); }
+    }
+    // a talker's record and its decoder (as live sound's: the config checked first)
+    function talkNew(e) {
+      const T = { sid: e.sid, id: e.id, here: e.here, cfg: e.cfg, dec: null, gen: 0, fails: [], ctx: null, g: null, p: null,
+        panned: false, gt: -1, pt: 0, pos: null, next: 0, anchor: null, target: TALK_T0, js: [], jn: 0, seq: -1, meta: new Map(), frames: 0, lost: 0, late: 0, skipped: 0, level: 0, lagMs: 0, heardAt: 0, why: '' };
+      TH.talkers.set(T.sid, T);
+      const c = { codec: 'opus', sampleRate: e.cfg.sampleRate, numberOfChannels: 1 };
+      if (e.cfg.description) { try { c.description = Uint8Array.from(atob(e.cfg.description), ch => ch.charCodeAt(0)); } catch (err) { T.why = 'not supported'; return T; } }
+      if (typeof AudioDecoder !== 'function' || typeof EncodedAudioChunk !== 'function') { T.why = 'not supported'; return T; }
+      const gen = T.gen, go = () => {
+        if (gen !== T.gen) return;
+        try { talkDecoder(T, c); } catch (err) { T.why = 'not supported'; log('talk: decoder refused', { e: err && err.message }); }
+      };
+      if (AudioDecoder.isConfigSupported) AudioDecoder.isConfigSupported(c).then(r => { if (gen !== T.gen) return; if (r && r.supported) go(); else { T.why = 'not supported'; log('talk: cfg not supported'); } }, () => go());
+      else go();
+      return T;
+    }
+    // a decoder that fails (a bad packet closes it) is made again, at most 3 times in 10 s
+    function talkDecoder(T, c) {
+      const dec = new AudioDecoder({ output: d => talkOut(T, d, dec), error: e => {
+        log('talk: decoder failed', { e: e && e.message });
+        if (T.dec !== dec) return;
+        T.dec = null; T.anchor = null;
+        const t = performance.now();
+        T.fails = T.fails.filter(x => t - x < 10000); T.fails.push(t);
+        if (T.fails.length > 3 || TH.talkers.get(T.sid) !== T) { T.why = 'cannot decode'; return; }
+        try { talkDecoder(T, c); } catch (err) { T.why = 'cannot decode'; }
+      } });
+      dec.configure(c);
+      T.dec = dec;
+    }
+    // a record goes: its decoder closed, its nodes let go
+    function talkDrop(T) {
+      T.gen++;
+      if (T.dec) { try { if (T.dec.state !== 'closed') T.dec.close(); } catch (e) { /* closed */ } }
+      for (const n of [T.g, T.p]) if (n) { try { n.disconnect(); } catch (e) { /* gone */ } }
+      Object.assign(T, { dec: null, g: null, p: null, ctx: null, panned: false, anchor: null });
+      T.meta.clear();
+      if (TH.talkers.get(T.sid) === T) TH.talkers.delete(T.sid);
+    }
+    // a binary frame with tag 2 from the relay: checked, gaps counted, its lateness kept for the jitter target, decoded
+    function talkIn(buf) {
+      if (buf && ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+      if (!(buf instanceof ArrayBuffer) || buf.byteLength < 17 || buf.byteLength > 1016) return;
+      const dv = new DataView(buf);
+      if (dv.getUint8(0) !== 2) return;
+      const fl = dv.getUint8(1), seq = dv.getUint32(4), at = dv.getFloat64(8), T = TH.talkers.get(dv.getUint16(2));
+      if (!T) { TH.stray++; return; }
+      if (here() && T.here) { T.skipped++; return; }   // (the relay never sends it: checked again)
+      if (T.seq >= 0 && seq <= T.seq) return;   // (late or twice: the schedule has moved on)
+      if (T.seq >= 0 && seq > T.seq + 1) T.lost += seq - T.seq - 1;
+      T.seq = seq; T.frames++;
+      if (Number.isFinite(at)) {
+        T.js.push(now() - at); if (T.js.length > TALK_JW) T.js.shift();
+        if (++T.jn % 25 === 0 && T.js.length >= 25) {   // (the spread of the last frames' lateness, the 90th percentile over the earliest)
+          const v = T.js.slice().sort((a, b) => a - b);
+          T.target = Math.min(TALK_TMAX, Math.max(TALK_TMIN, 0.04 + (v[Math.floor(0.9 * (v.length - 1))] - v[0]) / 1000));
+        }
+      }
+      const dec = T.dec;
+      if (!dec || dec.state !== 'configured') return;   // (still being set up: this frame missed)
+      if (T.meta.size > 200) T.meta.clear();
+      T.meta.set(seq, { at, s: (fl & 1) === 1 });
+      try { dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: seq, data: new Uint8Array(buf, 16) })); } catch (e) { T.lost++; }
+    }
+    // a decoded frame: a mono AudioBuffer on the shell's context, scheduled the target behind (again at each new spurt), each
+    // next one at the end of the one before; one due too soon starts the schedule again, one too far ahead is dropped
+    function talkOut(T, d, dec) {
+      try {
+        const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null, m = T.meta.get(d.timestamp);
+        T.meta.delete(d.timestamp);
+        if (!ctx || dec !== T.dec || TH.talkers.get(T.sid) !== T) { T.skipped++; return; }   // (no context: dropped, nothing kept)
+        const g = talkNode(T, ctx);
+        if (!g) { T.skipped++; return; }
+        const n = d.numberOfFrames, b = ctx.createBuffer(1, n, d.sampleRate), f = new Float32Array(n);
+        try { d.copyTo(f, { planeIndex: 0, format: 'f32-planar' }); } catch (e) {
+          // (a decoder that gives interleaved samples only: the first channel taken out)
           const all = new Float32Array(n * d.numberOfChannels);
           d.copyTo(all, { planeIndex: 0 });
-          for (let i = 0; i < n; i++) f[i] = all[i * d.numberOfChannels + c];
+          for (let i = 0; i < n; i++) f[i] = all[i * d.numberOfChannels];
         }
-        b.copyToChannel(f, c);
-        if (c === 0) for (let i = 0; i < n; i++) sum += f[i] * f[i];
-      }
-      LV.level = LV.level * 0.8 + Math.min(1, Math.sqrt(sum / Math.max(1, n))) * 0.2;
-      const t = ctx.currentTime;
-      if (LV.anchor !== ctx) { LV.next = t + LIVE_AHEAD; LV.anchor = ctx; }
-      else if (LV.next < t + LIVE_MIN) { LV.next = t + LIVE_AHEAD; LV.late++; }   // (ran dry: starts again LIVE_AHEAD behind)
-      else if (LV.next > t + LIVE_MAX) { LV.late++; LV.skipped++; return; }   // (too far ahead, after a burst or a faster sender: this frame dropped so the queue drains; moving the schedule back would play over what is already queued)
-      const src = ctx.createBufferSource();
-      src.buffer = b; src.connect(out); src.start(LV.next);
-      src.onended = () => { try { src.disconnect(); } catch (e) { /* gone */ } };
-      if (Number.isFinite(at)) LV.lagMs = Math.round(now() - at + (LV.next - t) * 1000);
-      LV.next += b.duration; LV.heardAt = performance.now();
-    } finally { try { d.close(); } catch (e) { /* closed */ } }
-  }
-  function liveSound() {
-    return { mode: LV.mode, want: liveWant(), on: LV.on, playing: LV.heardAt > 0 && performance.now() - LV.heardAt < 500, level: Math.round(LV.level * 1000) / 1000, lagMs: LV.lagMs,
-      frames: LV.frames, lost: LV.lost, late: LV.late, skipped: LV.skipped, src: LV.cfg ? 'cfg' : '', by: LV.by, claimed: LV.claim, why: LV.why, avail: liveAvail(), sub: LV.sub };
-  }
-  function setLiveMode(m) {
-    if (!LIVE_MODES.includes(m) || m === LV.mode) return;
-    LV.mode = m;
-    HOST.settings.save('live', m);
-    liveStep(); changed();
-  }
-  // the settings rows' words (the Shared dialog, the headset menu, the phone sheet)
-  const LIVE_NOTE = { auto: 'Plays here when this device is elsewhere, not in the room', on: 'Plays here even in the room', off: 'Never plays here' };
-  const LIVE_SHORT = { auto: 'Plays when you are elsewhere', on: 'Plays even in the room', off: 'Never plays' };
-  const liveNext = () => LIVE_MODES[(LIVE_MODES.indexOf(LV.mode) + 1) % LIVE_MODES.length];
-  function liveState() {
-    if (!liveAvail()) return C.via === 'relay' && C.status === 'open' ? 'Not available: this relay is too old for live sound' : 'Not available: rooms on a relay only';
-    if (LV.cant) return LV.cant;
-    const s = liveSound();
-    return s.playing ? 'Playing now' : s.on ? (s.want ? 'Starting...' : 'The output page is streaming') : 'The output page is not streaming';
-  }
-
-  // ============================================== talk: hearing ==
-  // (v178; docs/agents/shared-rooms.md "Talk") The others' voices. The relay sends every member the room's list of
-  // talkers (@talk: sid, id, cfg, here) and, while this device hears (talk-sub: Talk on, Sound on, a room on a relay, a VR
-  // headset that has said where it is), their Opus frames (binary, tag 2: fl, sid, seq, at). One AudioDecoder a talker, a
-  // short jitter buffer that follows the spread of the frames' lateness (TALK_TMIN to TALK_TMAX), a GainNode each on the
-  // shell's one context (HOST.audio.fx(); never a context of its own, never live sound's LV.out), and in a headset an
-  // HRTF PannerNode at the talker's drawn head (never further than TALK_FAR). Nobody here hears someone here through
-  // Talk: they hear each other in the air
-  const TALK_T0 = 0.08, TALK_TMIN = 0.06, TALK_TMAX = 0.3, TALK_SOON = 0.01, TALK_SLACK = 0.1, TALK_LEVEL = 1, TALK_REF = 1.5, TALK_ROLL = 0.5, TALK_FAR = 6, TALK_JW = 50;
-  const TH = { sub: false, subWs: null, test: false, list: [], listWs: null, talkers: new Map(), stray: 0, sig: '' };
-  const _tk = new THREE.Vector3(), _tk2 = new THREE.Vector3(), _tk3 = new THREE.Vector3();
-  const TALK_TITLE = 'Talk: your voice goes through the relay to everyone in this room who is elsewhere, and theirs comes to you. People in the same place hear each other in person. A screen always counts as elsewhere: next to the headsets, keep Talk off. Headphones help.';
-  // (hearing follows only the Sound button: never Sound effects or Narration)
-  const talkHearWant = () => !!(TK.on && talkAvail() && !askHere() && !talkLacks().includes('AudioDecoder') && !HOST.audio.muted);
-  // (from the pump, at most 5 times a second, in a room or not): the microphone's step ("talk: sending"), the list
-  // forgotten off a Talk room or from an older socket, subscribed or not (again on each new socket: a reconnect starts
-  // unsubscribed), the records kept in step, and the rows' line
-  function talkStep() {
-    if (TKH.step) TKH.step();
-    if (!talkAvail() && !TH.test) { TH.list = []; TH.listWs = null; }
-    if (!TH.test && TH.listWs && TH.listWs !== C.ws) { TH.list = []; TH.listWs = null; }   // (the relay sends a list after a welcome only when someone talks)
-    const want = talkHearWant(), open = !!(C.ws && C.ws.readyState === 1 && C.status === 'open' && C.via === 'relay');
-    if (TH.sub && TH.subWs !== C.ws) { TH.sub = false; TH.subWs = null; }
-    if (want && open && !TH.sub) { if (send({ t: 'talk-sub', on: true })) { TH.sub = true; TH.subWs = C.ws; } }
-    else if (!want && TH.sub) { if (open) send({ t: 'talk-sub', on: false }); TH.sub = false; TH.subWs = null; }
-    talkSync();
-    const sig = J([TK.on, TK.mic, TK.phase, talkLine(talkState())]);
-    if (sig !== TH.sig) { TH.sig = sig; if (C.code) changed(); }   // (the dialog's, the menu's and the phone sheet's line)
-  }
-  const talkB64 = s => typeof s === 'string' && s.length <= 512 && /^[A-Za-z0-9+/]*={0,2}$/.test(s);
-  // the relay's list of talkers (to every member, Talk on or not): each entry checked, at most 16
-  function talkFx(v) {
-    if (!v || typeof v !== 'object' || !Array.isArray(v.list)) return;
-    const list = [], sids = new Set();
-    for (const e of v.list) {
-      if (list.length >= 16) break;
-      if (!e || typeof e !== 'object' || !Number.isInteger(e.sid) || e.sid < 1 || e.sid > 65535 || sids.has(e.sid) || typeof e.id !== 'string' || !e.id || e.id.length > 64) continue;
-      const c = e.cfg;
-      if (!c || typeof c !== 'object' || c.codec !== 'opus' || !TALK_RATES.includes(c.sampleRate) || c.numberOfChannels !== 1 || (c.description !== undefined && !talkB64(c.description))) continue;
-      sids.add(e.sid);
-      list.push({ sid: e.sid, id: e.id, here: e.here === true, cfg: { codec: 'opus', sampleRate: c.sampleRate, numberOfChannels: 1, ...(c.description ? { description: c.description } : {}) } });
+        b.copyToChannel(f, 0);
+        let sum = 0;
+        for (let i = 0; i < n; i++) sum += f[i] * f[i];
+        T.level = T.level * 0.8 + Math.min(1, Math.sqrt(sum / Math.max(1, n))) * 0.2;
+        const t = ctx.currentTime, s = !!(m && m.s);
+        if (T.anchor !== ctx) { T.next = t + T.target; T.anchor = ctx; }
+        else if (s) T.next = Math.max(T.next, t + T.target);                       // (a new spurt: the target's delay again)
+        else if (T.next < t + TALK_SOON) { T.next = t + T.target; T.late++; }       // (ran dry inside a spurt)
+        else if (T.next > t + T.target + TALK_SLACK) { T.late++; T.skipped++; return; }   // (too far ahead: dropped, the queue drains)
+        const src = ctx.createBufferSource();
+        src.buffer = b; src.connect(g); src.start(T.next);
+        src.onended = () => { try { src.disconnect(); } catch (e) { /* gone */ } };
+        if (m && Number.isFinite(m.at)) T.lagMs = Math.round(now() - m.at + (T.next - t) * 1000);
+        T.next += b.duration; T.heardAt = performance.now();
+      } finally { try { d.close(); } catch (e) { /* closed */ } }
     }
-    TH.list = list; TH.listWs = C.ws;
-    talkSync();
-  }
-  // a record for every talker this device hears (not itself, not here while it is here), while it hears; each one's level
-  function talkSync() {
-    const hearing = TH.sub || TH.test, me = here(), keep = new Set();
-    if (hearing) {
-      for (const e of TH.list) {
-        if (e.id === C.id || (me && e.here)) continue;
-        let T = TH.talkers.get(e.sid);
-        if (T && (T.id !== e.id || J(T.cfg) !== J(e.cfg))) { talkDrop(T); T = null; }   // (a sid used again by another stream)
-        if (!T) T = talkNew(e);
-        T.here = e.here; keep.add(e.sid);
-      }
-    }
-    for (const T of [...TH.talkers.values()]) if (!keep.has(T.sid)) talkDrop(T);
-    for (const T of TH.talkers.values()) { talkGain(T); if (!HOST.session && T.panned) talkWire(T, null); }
-  }
-  // a talker's record and its decoder (as live sound's: the config checked first)
-  function talkNew(e) {
-    const T = { sid: e.sid, id: e.id, here: e.here, cfg: e.cfg, dec: null, gen: 0, fails: [], ctx: null, g: null, p: null,
-      panned: false, gt: -1, pt: 0, pos: null, next: 0, anchor: null, target: TALK_T0, js: [], jn: 0, seq: -1, meta: new Map(), frames: 0, lost: 0, late: 0, skipped: 0, level: 0, lagMs: 0, heardAt: 0, why: '' };
-    TH.talkers.set(T.sid, T);
-    const c = { codec: 'opus', sampleRate: e.cfg.sampleRate, numberOfChannels: 1 };
-    if (e.cfg.description) { try { c.description = Uint8Array.from(atob(e.cfg.description), ch => ch.charCodeAt(0)); } catch (err) { T.why = 'not supported'; return T; } }
-    if (typeof AudioDecoder !== 'function' || typeof EncodedAudioChunk !== 'function') { T.why = 'not supported'; return T; }
-    const gen = T.gen, go = () => {
-      if (gen !== T.gen) return;
-      try { talkDecoder(T, c); } catch (err) { T.why = 'not supported'; log('talk: decoder refused', { e: err && err.message }); }
-    };
-    if (AudioDecoder.isConfigSupported) AudioDecoder.isConfigSupported(c).then(r => { if (gen !== T.gen) return; if (r && r.supported) go(); else { T.why = 'not supported'; log('talk: cfg not supported'); } }, () => go());
-    else go();
-    return T;
-  }
-  // a decoder that fails (a bad packet closes it) is made again, at most 3 times in 10 s
-  function talkDecoder(T, c) {
-    const dec = new AudioDecoder({ output: d => talkOut(T, d, dec), error: e => {
-      log('talk: decoder failed', { e: e && e.message });
-      if (T.dec !== dec) return;
-      T.dec = null; T.anchor = null;
-      const t = performance.now();
-      T.fails = T.fails.filter(x => t - x < 10000); T.fails.push(t);
-      if (T.fails.length > 3 || TH.talkers.get(T.sid) !== T) { T.why = 'cannot decode'; return; }
-      try { talkDecoder(T, c); } catch (err) { T.why = 'cannot decode'; }
-    } });
-    dec.configure(c);
-    T.dec = dec;
-  }
-  // a record goes: its decoder closed, its nodes let go
-  function talkDrop(T) {
-    T.gen++;
-    if (T.dec) { try { if (T.dec.state !== 'closed') T.dec.close(); } catch (e) { /* closed */ } }
-    for (const n of [T.g, T.p]) if (n) { try { n.disconnect(); } catch (e) { /* gone */ } }
-    Object.assign(T, { dec: null, g: null, p: null, ctx: null, panned: false, anchor: null });
-    T.meta.clear();
-    if (TH.talkers.get(T.sid) === T) TH.talkers.delete(T.sid);
-  }
-  // a binary frame with tag 2 from the relay: checked, gaps counted, its lateness kept for the jitter target, decoded
-  function talkIn(buf) {
-    if (buf && ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    if (!(buf instanceof ArrayBuffer) || buf.byteLength < 17 || buf.byteLength > 1016) return;
-    const dv = new DataView(buf);
-    if (dv.getUint8(0) !== 2) return;
-    const fl = dv.getUint8(1), seq = dv.getUint32(4), at = dv.getFloat64(8), T = TH.talkers.get(dv.getUint16(2));
-    if (!T) { TH.stray++; return; }
-    if (here() && T.here) { T.skipped++; return; }   // (the relay never sends it: checked again)
-    if (T.seq >= 0 && seq <= T.seq) return;   // (late or twice: the schedule has moved on)
-    if (T.seq >= 0 && seq > T.seq + 1) T.lost += seq - T.seq - 1;
-    T.seq = seq; T.frames++;
-    if (Number.isFinite(at)) {
-      T.js.push(now() - at); if (T.js.length > TALK_JW) T.js.shift();
-      if (++T.jn % 25 === 0 && T.js.length >= 25) {   // (the spread of the last frames' lateness, the 90th percentile over the earliest)
-        const v = T.js.slice().sort((a, b) => a - b);
-        T.target = Math.min(TALK_TMAX, Math.max(TALK_TMIN, 0.04 + (v[Math.floor(0.9 * (v.length - 1))] - v[0]) / 1000));
-      }
-    }
-    const dec = T.dec;
-    if (!dec || dec.state !== 'configured') return;   // (still being set up: this frame missed)
-    if (T.meta.size > 200) T.meta.clear();
-    T.meta.set(seq, { at, s: (fl & 1) === 1 });
-    try { dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: seq, data: new Uint8Array(buf, 16) })); } catch (e) { T.lost++; }
-  }
-  // a decoded frame: a mono AudioBuffer on the shell's context, scheduled the target behind (again at each new spurt), each
-  // next one at the end of the one before; one due too soon starts the schedule again, one too far ahead is dropped
-  function talkOut(T, d, dec) {
-    try {
-      const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null, m = T.meta.get(d.timestamp);
-      T.meta.delete(d.timestamp);
-      if (!ctx || dec !== T.dec || TH.talkers.get(T.sid) !== T) { T.skipped++; return; }   // (no context: dropped, nothing kept)
-      const g = talkNode(T, ctx);
-      if (!g) { T.skipped++; return; }
-      const n = d.numberOfFrames, b = ctx.createBuffer(1, n, d.sampleRate), f = new Float32Array(n);
-      try { d.copyTo(f, { planeIndex: 0, format: 'f32-planar' }); } catch (e) {
-        // (a decoder that gives interleaved samples only: the first channel taken out)
-        const all = new Float32Array(n * d.numberOfChannels);
-        d.copyTo(all, { planeIndex: 0 });
-        for (let i = 0; i < n; i++) f[i] = all[i * d.numberOfChannels];
-      }
-      b.copyToChannel(f, 0);
-      let sum = 0;
-      for (let i = 0; i < n; i++) sum += f[i] * f[i];
-      T.level = T.level * 0.8 + Math.min(1, Math.sqrt(sum / Math.max(1, n))) * 0.2;
-      const t = ctx.currentTime, s = !!(m && m.s);
-      if (T.anchor !== ctx) { T.next = t + T.target; T.anchor = ctx; }
-      else if (s) T.next = Math.max(T.next, t + T.target);                       // (a new spurt: the target's delay again)
-      else if (T.next < t + TALK_SOON) { T.next = t + T.target; T.late++; }       // (ran dry inside a spurt)
-      else if (T.next > t + T.target + TALK_SLACK) { T.late++; T.skipped++; return; }   // (too far ahead: dropped, the queue drains)
-      const src = ctx.createBufferSource();
-      src.buffer = b; src.connect(g); src.start(T.next);
-      src.onended = () => { try { src.disconnect(); } catch (e) { /* gone */ } };
-      if (m && Number.isFinite(m.at)) T.lagMs = Math.round(now() - m.at + (T.next - t) * 1000);
-      T.next += b.duration; T.heardAt = performance.now();
-    } finally { try { d.close(); } catch (e) { /* closed */ } }
-  }
-  // the record's GainNode on the shell's context (made again on a new one: the watchdog swaps contexts), to the destination
-  function talkNode(T, ctx) {
-    if (T.g && T.ctx === ctx) return T.g;
-    for (const n of [T.g, T.p]) if (n) { try { n.disconnect(); } catch (e) { /* gone */ } }
-    Object.assign(T, { g: null, p: null, ctx: null, panned: false, gt: -1, anchor: null });
-    try {
-      const g = ctx.createGain();
-      g.gain.value = 0;
-      g.connect(ctx.destination);
-      Object.assign(T, { g, ctx });
-      talkGain(T);
-    } catch (e) { T.g = null; T.ctx = null; }
-    return T.g;
-  }
-  // its level: 0 while this device's Sound button is off (a 0.1 s fade; not Sound effects, not Narration), else TALK_LEVEL
-  function talkGain(T) {
-    if (!T.g) return;
-    const tg = HOST.audio.muted ? 0 : TALK_LEVEL;
-    if (tg === T.gt) return;
-    T.gt = tg;
-    try { T.g.gain.setTargetAtTime(tg, T.g.context.currentTime, 0.03); } catch (e) { /* closed */ }
-  }
-  // the person's drawn head in the reference space, in a headset only (a body drawn in its place is at the same place)
-  function talkHead(id) {
-    if (!(HOST.session && !CAM.on && OV.room && OV.room.visible)) return null;
-    const o = OV.people.get(id);
-    return o && o.e && o.g.visible && o.avatar.visible ? _tk.copy(o.e.p).applyMatrix4(OV.room.matrix) : null;
-  }
-  // through an HRTF panner (a drawn head) or flat (a page, a phone, a talker with no head drawn here)
-  function talkWire(T, pos) {
-    if (!T.g || !T.ctx) return;
-    if (pos && !T.panned) {
+    // the record's GainNode on the shell's context (made again on a new one: the watchdog swaps contexts), to the destination
+    function talkNode(T, ctx) {
+      if (T.g && T.ctx === ctx) return T.g;
+      for (const n of [T.g, T.p]) if (n) { try { n.disconnect(); } catch (e) { /* gone */ } }
+      Object.assign(T, { g: null, p: null, ctx: null, panned: false, gt: -1, anchor: null });
       try {
-        if (!T.p || T.p.context !== T.ctx) {
-          const p = T.ctx.createPanner();
-          Object.assign(p, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: TALK_REF, rolloffFactor: TALK_ROLL, maxDistance: 10000 });
-          p.connect(T.ctx.destination);
-          T.p = p;
-        }
-        T.g.disconnect(); T.g.connect(T.p);
-        T.panned = true; T.pt = 0;
-      } catch (e) { /* closed */ }
-    } else if (!pos && T.panned) {
-      try { T.g.disconnect(); T.g.connect(T.ctx.destination); } catch (e) { /* closed */ }
-      T.panned = false; T.pos = null;
+        const g = ctx.createGain();
+        g.gain.value = 0;
+        g.connect(ctx.destination);
+        Object.assign(T, { g, ctx });
+        talkGain(T);
+      } catch (e) { T.g = null; T.ctx = null; }
+      return T.g;
     }
-  }
-  // (v299, as the shell's sound zone: index.html setP) a param's automation events cleared before each write, so they never
-  // pile up in a context that does not render (a "running" one whose clock stands still, an unworn headset): each write
-  // walks them all. The listener: cleared whole, then set (.value: only instant settings are written to it, the sound the
-  // same); a voice's place: only the events from now on (none, while the clock runs), then its glide (the same glide)
-  const talkSet = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
-  const talkTo = (P, v, t) => { P.cancelScheduledValues(t); P.setTargetAtTime(v, t, 0.02); };
-  // (every frame from the headset's tick while there are records) each voice from its talker's head, no further than
-  // TALK_FAR (a remote voice never fades away), and the listener at this head
-  function talkPlace(t) {
-    const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null;
-    if (!ctx || !HOST.session || !HD.ok) return;
-    let any = false;
-    for (const T of TH.talkers.values()) {
-      if (!T.g || T.ctx !== ctx) continue;
-      const h = talkHead(T.id);
-      talkWire(T, h);
-      if (!T.panned || !h) continue;
-      any = true;
-      if (t - T.pt < 33) continue;
-      T.pt = t;
-      _tk2.copy(h).sub(HD.p);
-      const d = _tk2.length();
-      if (d > TALK_FAR) _tk2.multiplyScalar(TALK_FAR / d);
-      _tk2.add(HD.p);
-      const P = T.p;
+    // its level: 0 while this device's Sound button is off (a 0.1 s fade; not Sound effects, not Narration), else TALK_LEVEL
+    function talkGain(T) {
+      if (!T.g) return;
+      const tg = HOST.audio.muted ? 0 : TALK_LEVEL;
+      if (tg === T.gt) return;
+      T.gt = tg;
+      try { T.g.gain.setTargetAtTime(tg, T.g.context.currentTime, 0.03); } catch (e) { /* closed */ }
+    }
+    // the person's drawn head in the reference space, in a headset only (a body drawn in its place is at the same place)
+    function talkHead(id) {
+      if (!(HOST.session && !CAM.on && OV.room && OV.room.visible)) return null;
+      const o = OV.people.get(id);
+      return o && o.e && o.g.visible && o.avatar.visible ? _tk.copy(o.e.p).applyMatrix4(OV.room.matrix) : null;
+    }
+    // through an HRTF panner (a drawn head) or flat (a page, a phone, a talker with no head drawn here)
+    function talkWire(T, pos) {
+      if (!T.g || !T.ctx) return;
+      if (pos && !T.panned) {
+        try {
+          if (!T.p || T.p.context !== T.ctx) {
+            const p = T.ctx.createPanner();
+            Object.assign(p, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: TALK_REF, rolloffFactor: TALK_ROLL, maxDistance: 10000 });
+            p.connect(T.ctx.destination);
+            T.p = p;
+          }
+          T.g.disconnect(); T.g.connect(T.p);
+          T.panned = true; T.pt = 0;
+        } catch (e) { /* closed */ }
+      } else if (!pos && T.panned) {
+        try { T.g.disconnect(); T.g.connect(T.ctx.destination); } catch (e) { /* closed */ }
+        T.panned = false; T.pos = null;
+      }
+    }
+    // (v299, as the shell's sound zone: index.html setP) a param's automation events cleared before each write, so they never
+    // pile up in a context that does not render (a "running" one whose clock stands still, an unworn headset): each write
+    // walks them all. The listener: cleared whole, then set (.value: only instant settings are written to it, the sound the
+    // same); a voice's place: only the events from now on (none, while the clock runs), then its glide (the same glide)
+    const talkSet = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
+    const talkTo = (P, v, t) => { P.cancelScheduledValues(t); P.setTargetAtTime(v, t, 0.02); };
+    // (every frame from the headset's tick while there are records) each voice from its talker's head, no further than
+    // TALK_FAR (a remote voice never fades away), and the listener at this head
+    function talkPlace(t) {
+      const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null;
+      if (!ctx || !HOST.session || !HD.ok) return;
+      let any = false;
+      for (const T of TH.talkers.values()) {
+        if (!T.g || T.ctx !== ctx) continue;
+        const h = talkHead(T.id);
+        talkWire(T, h);
+        if (!T.panned || !h) continue;
+        any = true;
+        if (t - T.pt < 33) continue;
+        T.pt = t;
+        _tk2.copy(h).sub(HD.p);
+        const d = _tk2.length();
+        if (d > TALK_FAR) _tk2.multiplyScalar(TALK_FAR / d);
+        _tk2.add(HD.p);
+        const P = T.p;
+        try {
+          if (P.positionX) { const c = ctx.currentTime; talkTo(P.positionX, _tk2.x, c); talkTo(P.positionY, _tk2.y, c); talkTo(P.positionZ, _tk2.z, c); }
+          else P.setPosition(_tk2.x, _tk2.y, _tk2.z);
+        } catch (e) { /* closed */ }
+        T.pos = [_tk2.x, _tk2.y, _tk2.z].map(v => Math.round(v * 1000) / 1000);
+      }
+      if (!any) return;
+      // (as sfx.js's listener(), which sets the same values, but only while it runs)
+      const L = ctx.listener, f = _tk3.set(0, 0, -1).applyQuaternion(HD.q), u = _tk2.set(0, 1, 0).applyQuaternion(HD.q);
       try {
-        if (P.positionX) { const c = ctx.currentTime; talkTo(P.positionX, _tk2.x, c); talkTo(P.positionY, _tk2.y, c); talkTo(P.positionZ, _tk2.z, c); }
-        else P.setPosition(_tk2.x, _tk2.y, _tk2.z);
-      } catch (e) { /* closed */ }
-      T.pos = [_tk2.x, _tk2.y, _tk2.z].map(v => Math.round(v * 1000) / 1000);
+        if (L.positionX) {
+          talkSet(L.positionX, HD.p.x); talkSet(L.positionY, HD.p.y); talkSet(L.positionZ, HD.p.z);
+          talkSet(L.forwardX, f.x); talkSet(L.forwardY, f.y); talkSet(L.forwardZ, f.z);
+          talkSet(L.upX, u.x); talkSet(L.upY, u.y); talkSet(L.upZ, u.z);
+        } else { L.setPosition(HD.p.x, HD.p.y, HD.p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+      } catch (e) { /* an old engine: the listener stays */ }
     }
-    if (!any) return;
-    // (as sfx.js's listener(), which sets the same values, but only while it runs)
-    const L = ctx.listener, f = _tk3.set(0, 0, -1).applyQuaternion(HD.q), u = _tk2.set(0, 1, 0).applyQuaternion(HD.q);
-    try {
-      if (L.positionX) {
-        talkSet(L.positionX, HD.p.x); talkSet(L.positionY, HD.p.y); talkSet(L.positionZ, HD.p.z);
-        talkSet(L.forwardX, f.x); talkSet(L.forwardY, f.y); talkSet(L.forwardZ, f.z);
-        talkSet(L.upX, u.x); talkSet(L.upY, u.y); talkSet(L.upZ, u.z);
-      } else { L.setPosition(HD.p.x, HD.p.y, HD.p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
-    } catch (e) { /* an old engine: the listener stays */ }
-  }
-  // leaving the room: the microphone closed ("talk: sending"), unsubscribed, the list and every record gone
-  function talkLeave() {
-    if (TKH.halt) TKH.halt('left');
-    TH.sub = false; TH.subWs = null; TH.list = []; TH.listWs = null;
-    for (const T of [...TH.talkers.values()]) talkDrop(T);
-    TH.sig = '';
-  }
-  // (tests) hearing without a room: records from talkFx, decoding in talkIn
-  function talkTest(on) { TH.test = !!on; talkSync(); return TH.test; }
-  // which of the two buttons a press may use (Talk can always be turned off)
-  const talkBtns = s => ({ talk: s.on || (s.avail && !s.lacks.includes('AudioDecoder')), mic: s.on && s.avail && !s.lacks.some(x => x !== 'AudioDecoder') });
-  // this device's side and the talkers it would hear (open microphones, not this device, not here while it is here)
-  function talkState() {
-    const me = here(), ts = performance.now(), r3 = v => Math.round(v * 1000) / 1000;
-    const talkers = TH.list.filter(e => e.id !== C.id && !(me && e.here)).map(e => {
-      const T = TH.talkers.get(e.sid);
-      return { id: e.id, name: (member(e.id) || {}).name || 'Someone', sid: e.sid, here: e.here, rec: !!T, frames: T ? T.frames : 0, lost: T ? T.lost : 0, late: T ? T.late : 0,
-        skipped: T ? T.skipped : 0, level: T ? r3(T.level) : 0, lagMs: T ? T.lagMs : 0, target: T ? Math.round(T.target * 1000) : 0, playing: !!T && T.heardAt > 0 && ts - T.heardAt < 500,
-        panned: !!T && T.panned, gain: T ? T.gt : 0, pos: T ? T.pos : null, why: T ? T.why : '' };
-    });
-    return Object.assign(talkMic(), { hear: TH.sub, test: TH.test, soundOff: !!HOST.audio.muted, session: !!HOST.session, here: me,
-      ear: HOST.session && HD.ok ? [r3(HD.p.x), r3(HD.p.y), r3(HD.p.z)] : null, stray: TH.stray, talkers });
-  }
-  // the rows' line (the Shared dialog, the headset menu's Circles tab, the phone sheet)
-  function talkLine(s) {
-    if (!s.avail) return s.why;
-    if (s.lacks.includes('AudioDecoder')) return 'This browser cannot use Talk (no ' + s.lacks.join(', no ') + ')';
-    const n = s.talkers.length, names = s.talkers.slice(0, 3).map(t => t.name).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '');
-    if (!s.on) return n ? (n === 1 ? '1 person is' : n + ' people are') + ' talking: turn Talk on to hear them' : 'Off: no microphone, nothing heard';
-    if (s.ask) return 'First answer the menu: are you in the same room as the others?';
-    const lt = s.lacks.filter(x => x !== 'AudioDecoder');
-    const you = lt.length ? 'Listening only: this browser cannot talk (no ' + lt.join(', no ') + ')'
-      : s.full ? 'The room is full for Talk (' + s.max + ' microphones): press Mic to try again'
-      : s.phase === 'error' && s.err ? s.err
-      : s.phase === 'asking' ? (s.session && s.askMs > 8000 ? 'Allow the microphone for this site: the question may show outside VR' : 'Waiting for the microphone')
-      : !s.mic ? (s.held === 'room' ? 'Mic muted in this new room: press Mic to talk' : s.held === 'reload' ? 'Mic muted after the reload: press Mic to talk' : 'Mic muted: you only listen')
-      : s.phase === 'live' && s.open ? (s.subs === 1 ? '1 person hears you' : s.subs > 1 ? s.subs + ' people hear you' : 'Nobody hears you yet')
-      : 'Opening the microphone';
-    return you + '. ' + (!n ? 'Nobody else is talking' : s.soundOff ? 'Sound is off: turn it on to hear ' + names : 'Talking: ' + names);
-  }
+    // leaving the room: the microphone closed ("talk: sending"), unsubscribed, the list and every record gone
+    function talkLeave() {
+      if (TKH.halt) TKH.halt('left');
+      TH.sub = false; TH.subWs = null; TH.list = []; TH.listWs = null;
+      for (const T of [...TH.talkers.values()]) talkDrop(T);
+      TH.sig = '';
+    }
+    // (tests) hearing without a room: records from talkFx, decoding in talkIn
+    function talkTest(on) { TH.test = !!on; talkSync(); return TH.test; }
+    // which of the two buttons a press may use (Talk can always be turned off)
+    const talkBtns = s => ({ talk: s.on || (s.avail && !s.lacks.includes('AudioDecoder')), mic: s.on && s.avail && !s.lacks.some(x => x !== 'AudioDecoder') });
+    // this device's side and the talkers it would hear (open microphones, not this device, not here while it is here)
+    function talkState() {
+      const me = here(), ts = performance.now(), r3 = v => Math.round(v * 1000) / 1000;
+      const talkers = TH.list.filter(e => e.id !== C.id && !(me && e.here)).map(e => {
+        const T = TH.talkers.get(e.sid);
+        return { id: e.id, name: (member(e.id) || {}).name || 'Someone', sid: e.sid, here: e.here, rec: !!T, frames: T ? T.frames : 0, lost: T ? T.lost : 0, late: T ? T.late : 0,
+          skipped: T ? T.skipped : 0, level: T ? r3(T.level) : 0, lagMs: T ? T.lagMs : 0, target: T ? Math.round(T.target * 1000) : 0, playing: !!T && T.heardAt > 0 && ts - T.heardAt < 500,
+          panned: !!T && T.panned, gain: T ? T.gt : 0, pos: T ? T.pos : null, why: T ? T.why : '' };
+      });
+      return Object.assign(talkMic(), { hear: TH.sub, test: TH.test, soundOff: !!HOST.audio.muted, session: !!HOST.session, here: me,
+        ear: HOST.session && HD.ok ? [r3(HD.p.x), r3(HD.p.y), r3(HD.p.z)] : null, stray: TH.stray, talkers });
+    }
+    // the rows' line (the Shared dialog, the headset menu's Circles tab, the phone sheet)
+    function talkLine(s) {
+      if (!s.avail) return s.why;
+      if (s.lacks.includes('AudioDecoder')) return 'This browser cannot use Talk (no ' + s.lacks.join(', no ') + ')';
+      const n = s.talkers.length, names = s.talkers.slice(0, 3).map(t => t.name).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '');
+      if (!s.on) return n ? (n === 1 ? '1 person is' : n + ' people are') + ' talking: turn Talk on to hear them' : 'Off: no microphone, nothing heard';
+      if (s.ask) return 'First answer the menu: are you in the same room as the others?';
+      const lt = s.lacks.filter(x => x !== 'AudioDecoder');
+      const you = lt.length ? 'Listening only: this browser cannot talk (no ' + lt.join(', no ') + ')'
+        : s.full ? 'The room is full for Talk (' + s.max + ' microphones): press Mic to try again'
+        : s.phase === 'error' && s.err ? s.err
+        : s.phase === 'asking' ? (s.session && s.askMs > 8000 ? 'Allow the microphone for this site: the question may show outside VR' : 'Waiting for the microphone')
+        : !s.mic ? (s.held === 'room' ? 'Mic muted in this new room: press Mic to talk' : s.held === 'reload' ? 'Mic muted after the reload: press Mic to talk' : 'Mic muted: you only listen')
+        : s.phase === 'live' && s.open ? (s.subs === 1 ? '1 person hears you' : s.subs > 1 ? s.subs + ' people hear you' : 'Nobody hears you yet')
+        : 'Opening the microphone';
+      return you + '. ' + (!n ? 'Nobody else is talking' : s.soundOff ? 'Sound is off: turn it on to hear ' + names : 'Talking: ' + names);
+    }
+    return Object.freeze({ LIVE_NOTE, LIVE_SHORT, LV, TALK_TITLE, TH, TK, TKH, liveAvail, liveClaim, liveFx, liveIn, liveLeave, liveNext, liveNode, liveRelease, liveSound, liveState, liveStep, setLiveMode, setTalk, setTalkMic, sndCan, sndSend, sndStart, sndStop, sndWhy, talkBtns, talkFx, talkGate, talkIn, talkLacks, talkLeave, talkLine, talkMic, talkPlace, talkSave, talkSend, talkState, talkStep, talkTest });
+  })();
+  const { LIVE_NOTE, LIVE_SHORT, LV, TALK_TITLE, TH, TK, TKH, liveAvail, liveClaim, liveFx, liveIn, liveLeave, liveNext, liveNode, liveRelease, liveSound, liveState, liveStep, setLiveMode, setTalk, setTalkMic, sndCan, sndSend, sndStart, sndStop, sndWhy, talkBtns, talkFx, talkGate, talkIn, talkLacks, talkLeave, talkLine, talkMic, talkPlace, talkSave, talkSend, talkState, talkStep, talkTest } = TALK;
 
   const SHM = { cv: null, mesh: null, nd: 0, nv: 0, f: 1 };   // (sharpMenu's answer, kept)
   HOST.collab = {

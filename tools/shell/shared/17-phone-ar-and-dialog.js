@@ -1,168 +1,172 @@
-  // ============================================================== a phone's AR ==
-  // A phone's (or a tablet's) AR session (v125; the owner, 8 November 2026: "No access to menu in ar on android, make it one
-  // button on the top right"): a phone has no stick to click and no hand to pinch, so the shell's menu could not be opened in
-  // its AR session. Such a session (a phone or a tablet, phoneDev, never a headset's browser; AR; not camera mode, which
-  // keeps its own overlay) also asks for the DOM overlay ('dom-overlay', optional, on every rung of HOST.xr.request's
-  // ladder; a refusal other than the person's or the browser's asks again at once without it, depth kept), its root this page's #xrPhone: one round menu
-  // button at the top right, inside the safe areas. The root lets taps through to the session everywhere else
-  // (pointer-events none on it, auto on its controls; beforexrselect cancelled only on its controls), so a tap on the scene
-  // still points and presses as before. The button opens a sheet (HTML: at the foot in portrait, on the right in landscape,
-  // scrollable, large buttons) with the menu's main rows, each doing what the headset menu's row does and showing its state
-  // (phRows): Exit AR, Recenter, Sound (this session's mute), Narration (this session's), Sound effects, Subtitles,
-  // Slideshow, Frame rate, Labels and Cards, Panels (the story on show's), Real world hides, and The full menu (the shell's
-  // own menu in front of you, for the rest: a tap on the screen points at it and presses it). Close, or the button again,
-  // closes the sheet; nothing new is stored. Without the overlay (domOverlayState missing): two quick taps on the screen (a
-  // 'screen' input source, within PH.gap ms) pointing at none of the panels open and close the menu, as the left hand's
-  // two pinches do (phTap). Untested on a real phone: the overlay, the safe areas, taps passing through, Chrome's own AR
-  // controls beside the button
-  const PH = { el: null, sess: null, asking: false, open: false, sig: '', tapAt: 0, gap: 400 };
-  // a phone or a tablet (never a headset's browser: a phone's or a tablet's user agent, or the shell's own test for one,
-  // HOST.handheld: a touch screen whose smaller side is at most 1100 px); its AR session now (not a camera); its menu
-  // button shown (its own request's session, granted the overlay)
-  const phoneDev = () => !IS_HEADSET && (DEV === 'phone' || !!(HOST.handheld && HOST.handheld.hand));
-  const phAR = () => !!(R.session && HOST.session && phoneDev() && !CAM.on && HOST.mode === 'immersive-ar');
-  const phShown = () => !!(R.session && PH.sess === R.session && !CAM.on && camOverlaid());
-  // HOST.xr.request in a phone's AR (the camera mode's wrapper calls this): the overlay asked for too, its root #xrPhone
-  // (shown, its controls not yet, while the session is asked for: a root not displayed may not be taken)
-  // A refusal of the overlay (not the person's or the browser's own) is asked again without it by the request's own ladder
-  // (extra.drop, index.html), straight after the failed request: the tap's activation lasts only a few seconds, and a retry
-  // after more awaits may come too late for it. Refused again: the story says so on the page (its #xrmsg), in words that
-  // say to tap Enter AR again
-  function phAsk(ask0, mode) {
-    phBuild();
-    PH.asking = true; PH.el.hidden = false;
-    let dropped = '';
-    const end = () => { PH.asking = false; phStep(); };
-    const onDrop = e => { dropped = (e && (e.message || e.name)) || 'refused'; log('phone AR asks again without the overlay', { e: dropped }); };
-    let p;
-    try { p = ask0(mode, { features: ['dom-overlay'], init: { domOverlay: { root: PH.el } }, drop: true, onDrop }); } catch (e) { p = Promise.reject(e); }
-    return Promise.resolve(p).then(s => { PH.sess = s || null; end(); return s; }, e => {
-      end();
-      if (!dropped) throw e;   // (the person or the browser said no at the first ask: as it was)
-      const why = (e && (e.message || e.name)) || 'refused';
-      log('phone AR refused again', { e: why });
-      const e2 = new Error(`it was refused with the menu button (${dropped}) and again without it (${why}). Tap Enter AR again.`);
-      e2.name = (e && e.name) || 'Error';
-      throw e2;
-    });
-  }
-  // the session started or ended (watch): two taps on the screen heard (they open the menu only without the overlay)
-  function phSession(s) {
-    if (s && phoneDev()) quiet(() => s.addEventListener('selectend', phTap));
-    if (!s) { PH.open = false; PH.tapAt = 0; }
-    phStep();
-  }
-  // without the overlay: two quick taps on the screen pointing at none of the panels (not at the menu, a station or a
-  // story's panel; the scene counts as nothing, as for the pinches) open and close the menu. Taken as each tap ends, once
-  // the story has pointed its ray (its rays are pointed in frames, and a tap begins before its first)
-  function phTap(e) {
-    const src = e && e.inputSource, s = R.session;
-    if (!src || src.targetRayMode !== 'screen' || !s || !phAR() || camOverlaid()) return;
-    let i = -1;
-    try { i = [...s.inputSources].indexOf(src); } catch (e2) { /* gone */ }
-    const t = performance.now(), h = C.rays.get(i), panel = !!h && t - h.at < 250 && h.near < Infinity && !presBlocked();   // (presenter mode: a story panel on the ray presses nothing)
-    if (i < 0 || hovOf(i) || panel || tipMode()) { PH.tapAt = 0; return; }   // (pointing at a panel: the story's, or the shell's)
-    if (PH.tapAt && t - PH.tapAt < PH.gap) { PH.tapAt = 0; toggleMenu('tap'); return; }
-    PH.tapAt = t;
-  }
-  // every frame of a session (tick), and as it starts or ends: the button only in a phone's AR with the overlay
-  function phStep() {
-    if (!PH.el) return;
-    const on = phShown(), hide = !on && !PH.asking;
-    if (!on) PH.open = false;
-    PH.el.classList.toggle('live', on);
-    if (PH.el.hidden !== hide) PH.el.hidden = hide;
-    if (on) phRender();
-  }
-  // the sheet's rows, as the headset menu's (its Settings tab): what each does and what it shows now ({ id, label, on: lit
-  // or not, null a plain button; fn: null greyed; wide; note })
-  const PH_SAY = { fixed: 'in 3D', hidden: 'hidden', face: 'on top' };
-  function phRows() {
-    const rows = [], add = (id, label, on, fn, o) => rows.push(Object.assign({ id, label, on, fn: fn || null }, o));
-    add('exit', 'Exit AR', null, () => { if (HOST.session && HOST.session.end) HOST.session.end(); });
-    const rc = recenterRow();
-    add('recenter', rc.label, null, rc.fn);
-    const mu = !!HOST.audio.muted;
-    add('sound', mu ? 'Sound: off' : 'Sound: on', !mu, () => (HOST.audio.mute ? HOST.audio.mute(!mu) : HOST.audio.toggle()));
-    if (HOST.xr.setVoice) { const vo = !HOST.xr.voice || HOST.xr.voice(); add('voice', vo ? 'Narration: on' : 'Narration: off', vo, () => HOST.xr.setVoice(!vo)); }
-    if (HOST.sfx) { const so = HOST.sfx.on(); add('sfx', so ? 'Sound effects: on' : 'Sound effects: off', so, () => HOST.sfx.set(!so)); }
-    if (C.code) { const la = liveAvail(); add('live', "Room's live sound: " + LV.mode, la && LV.mode !== 'off', la ? () => setLiveMode(liveNext()) : null, { wide: true, note: la ? LIVE_SHORT[LV.mode] : 'Rooms on a relay only' }); }   // (v162: from the output page)
-    if (C.code && !CAM.on) {   // Talk (v178): this phone's own
-      const s = talkState(), b = talkBtns(s);
-      add('talk', 'Talk: ' + (s.on ? 'on' : 'off'), s.on, b.talk ? () => setTalk(!s.on, 'phone') : null, { wide: true, note: talkLine(s) });
-      add('talkmic', 'Mic: ' + (s.mic ? 'on' : 'muted'), s.on && s.mic, b.mic ? () => setTalkMic(!s.mic, 'phone') : null);
+  // (the modularity and code review, plan row MR, row 11, step 3) A phone's AR is an inner closure: its names are its own,
+  // and the code outside reaches only what the table gives, through the alias line after it (from that line on each is a
+  // const; tools/shell/units.json, docs/agents/shared-rooms.md "The units of shared.js")
+  const PHONE = (() => {
+    // ============================================================== a phone's AR ==
+    // A phone's (or a tablet's) AR session (v125; the owner, 8 November 2026: "No access to menu in ar on android, make it one
+    // button on the top right"): a phone has no stick to click and no hand to pinch, so the shell's menu could not be opened in
+    // its AR session. Such a session (a phone or a tablet, phoneDev, never a headset's browser; AR; not camera mode, which
+    // keeps its own overlay) also asks for the DOM overlay ('dom-overlay', optional, on every rung of HOST.xr.request's
+    // ladder; a refusal other than the person's or the browser's asks again at once without it, depth kept), its root this page's #xrPhone: one round menu
+    // button at the top right, inside the safe areas. The root lets taps through to the session everywhere else
+    // (pointer-events none on it, auto on its controls; beforexrselect cancelled only on its controls), so a tap on the scene
+    // still points and presses as before. The button opens a sheet (HTML: at the foot in portrait, on the right in landscape,
+    // scrollable, large buttons) with the menu's main rows, each doing what the headset menu's row does and showing its state
+    // (phRows): Exit AR, Recenter, Sound (this session's mute), Narration (this session's), Sound effects, Subtitles,
+    // Slideshow, Frame rate, Labels and Cards, Panels (the story on show's), Real world hides, and The full menu (the shell's
+    // own menu in front of you, for the rest: a tap on the screen points at it and presses it). Close, or the button again,
+    // closes the sheet; nothing new is stored. Without the overlay (domOverlayState missing): two quick taps on the screen (a
+    // 'screen' input source, within PH.gap ms) pointing at none of the panels open and close the menu, as the left hand's
+    // two pinches do (phTap). Untested on a real phone: the overlay, the safe areas, taps passing through, Chrome's own AR
+    // controls beside the button
+    const PH = { el: null, sess: null, asking: false, open: false, sig: '', tapAt: 0, gap: 400 };
+    // a phone or a tablet (never a headset's browser: a phone's or a tablet's user agent, or the shell's own test for one,
+    // HOST.handheld: a touch screen whose smaller side is at most 1100 px); its AR session now (not a camera); its menu
+    // button shown (its own request's session, granted the overlay)
+    const phoneDev = () => !IS_HEADSET && (DEV === 'phone' || !!(HOST.handheld && HOST.handheld.hand));
+    const phAR = () => !!(R.session && HOST.session && phoneDev() && !CAM.on && HOST.mode === 'immersive-ar');
+    const phShown = () => !!(R.session && PH.sess === R.session && !CAM.on && camOverlaid());
+    // HOST.xr.request in a phone's AR (the camera mode's wrapper calls this): the overlay asked for too, its root #xrPhone
+    // (shown, its controls not yet, while the session is asked for: a root not displayed may not be taken)
+    // A refusal of the overlay (not the person's or the browser's own) is asked again without it by the request's own ladder
+    // (extra.drop, index.html), straight after the failed request: the tap's activation lasts only a few seconds, and a retry
+    // after more awaits may come too late for it. Refused again: the story says so on the page (its #xrmsg), in words that
+    // say to tap Enter AR again
+    function phAsk(ask0, mode) {
+      phBuild();
+      PH.asking = true; PH.el.hidden = false;
+      let dropped = '';
+      const end = () => { PH.asking = false; phStep(); };
+      const onDrop = e => { dropped = (e && (e.message || e.name)) || 'refused'; log('phone AR asks again without the overlay', { e: dropped }); };
+      let p;
+      try { p = ask0(mode, { features: ['dom-overlay'], init: { domOverlay: { root: PH.el } }, drop: true, onDrop }); } catch (e) { p = Promise.reject(e); }
+      return Promise.resolve(p).then(s => { PH.sess = s || null; end(); return s; }, e => {
+        end();
+        if (!dropped) throw e;   // (the person or the browser said no at the first ask: as it was)
+        const why = (e && (e.message || e.name)) || 'refused';
+        log('phone AR refused again', { e: why });
+        const e2 = new Error(`it was refused with the menu button (${dropped}) and again without it (${why}). Tap Enter AR again.`);
+        e2.name = (e && e.name) || 'Error';
+        throw e2;
+      });
     }
-    const su = HOST.xr.subs();
-    add('subs', su ? 'Subtitles: on' : 'Subtitles: off', su, () => HOST.xr.setSubs(!su));
-    if (HOST.slides) { const sl = !!HOST.slides.global(); add('slides', sl ? 'Slideshow: on' : 'Slideshow: off', sl, () => HOST.slides.setGlobal(!sl)); }
-    if (HOST.xr.setFps) { const fo = fpsOn(); add('fps', fo ? 'Frame rate: on' : 'Frame rate: off', fo, () => HOST.xr.setFps(!fo)); }
-    const lm = HOST.xr.labels(), nl = { face: 'fixed', fixed: 'hidden', hidden: 'face' }[lm];
-    add('labels', 'Labels: ' + PH_SAY[lm], lm !== 'hidden', () => HOST.xr.setLabels(nl));
-    if (HOST.xr.setCards) {
-      const cm = cardMode(), nc = { fixed: 'face', face: 'hidden', hidden: 'fixed' }[cm];
-      add('cards', 'Cards: ' + PH_SAY[cm], cm !== 'hidden', () => HOST.xr.setCards(nc));
+    // the session started or ended (watch): two taps on the screen heard (they open the menu only without the overlay)
+    function phSession(s) {
+      if (s && phoneDev()) quiet(() => s.addEventListener('selectend', phTap));
+      if (!s) { PH.open = false; PH.tapAt = 0; }
+      phStep();
     }
-    const pk = showing(), pm = pk ? HOST.panels.get(pk) : '';
-    add('panels', pm ? 'Panels: ' + PANELS_SAY[pm] : 'Panels', pm ? pm === 'shown' : null, pm ? () => HOST.panels.set(pk, HOST.panels.next(pk)) : null,
-      { wide: true, note: !pm ? 'No story on show' : C.code ? 'Panels for this circle; labels, cards and sound effects for the room; subtitles for this device' : 'Panels: for ' + ((meta(pk) || {}).title || 'this story') + ' only' });
-    if (HOST.occlusion && HOST.occlusion.set) {
-      const O = HOST.occlusion, om = O.own(), ov = O.over(), lt = O.less ? O.less() : '', ag = !!lt && !!(HOST.xr.arLess && HOST.xr.arLess());   // (v327: AR asking for less said first; a press then only asks for everything again)
-      add('occl', 'Real world hides: ' + O.say(om), om !== 'off', () => { if (HOST.xr.arAgain) HOST.xr.arAgain(); if (!ag) O.set(O.next(om)); }, { wide: true, note: ov ? (lt ? lt + ' ' : '') + 'This scene asks for its own: ' + O.say(ov) + '. Yours again in the next story.' : O.note ? O.note(om) : '' });
-      if (O.setSmooth) { const so = O.smooth(); add('occlsmooth', 'Smooth edges: ' + (so ? 'on' : 'off'), so, () => O.setSmooth(!so), { wide: true, note: OCCL_SMOOTH_NOTE }); }
+    // without the overlay: two quick taps on the screen pointing at none of the panels (not at the menu, a station or a
+    // story's panel; the scene counts as nothing, as for the pinches) open and close the menu. Taken as each tap ends, once
+    // the story has pointed its ray (its rays are pointed in frames, and a tap begins before its first)
+    function phTap(e) {
+      const src = e && e.inputSource, s = R.session;
+      if (!src || src.targetRayMode !== 'screen' || !s || !phAR() || camOverlaid()) return;
+      let i = -1;
+      try { i = [...s.inputSources].indexOf(src); } catch (e2) { /* gone */ }
+      const t = performance.now(), h = C.rays.get(i), panel = !!h && t - h.at < 250 && h.near < Infinity && !presBlocked();   // (presenter mode: a story panel on the ray presses nothing)
+      if (i < 0 || hovOf(i) || panel || tipMode()) { PH.tapAt = 0; return; }   // (pointing at a panel: the story's, or the shell's)
+      if (PH.tapAt && t - PH.tapAt < PH.gap) { PH.tapAt = 0; toggleMenu('tap'); return; }
+      PH.tapAt = t;
     }
-    add('full', PNL.open ? 'Close the full menu' : 'The full menu', PNL.open, () => { menuOpen(!PNL.open, 'phone'); if (PNL.open) PH.open = false; },
-      { wide: true, note: 'Everything else, in front of you: tap its buttons on the screen' });
-    return rows;
-  }
-  function phBuild() {
-    if (PH.el) return PH.el;
-    const st = document.createElement('style');
-    st.textContent = PH_CSS;
-    document.head.appendChild(st);
-    const el = document.createElement('div');
-    el.id = 'xrPhone'; el.hidden = true;
-    el.innerHTML = `<button type="button" class="xp-btn xp-ctl" data-xp="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+    // every frame of a session (tick), and as it starts or ends: the button only in a phone's AR with the overlay
+    function phStep() {
+      if (!PH.el) return;
+      const on = phShown(), hide = !on && !PH.asking;
+      if (!on) PH.open = false;
+      PH.el.classList.toggle('live', on);
+      if (PH.el.hidden !== hide) PH.el.hidden = hide;
+      if (on) phRender();
+    }
+    // the sheet's rows, as the headset menu's (its Settings tab): what each does and what it shows now ({ id, label, on: lit
+    // or not, null a plain button; fn: null greyed; wide; note })
+    const PH_SAY = { fixed: 'in 3D', hidden: 'hidden', face: 'on top' };
+    function phRows() {
+      const rows = [], add = (id, label, on, fn, o) => rows.push(Object.assign({ id, label, on, fn: fn || null }, o));
+      add('exit', 'Exit AR', null, () => { if (HOST.session && HOST.session.end) HOST.session.end(); });
+      const rc = recenterRow();
+      add('recenter', rc.label, null, rc.fn);
+      const mu = !!HOST.audio.muted;
+      add('sound', mu ? 'Sound: off' : 'Sound: on', !mu, () => (HOST.audio.mute ? HOST.audio.mute(!mu) : HOST.audio.toggle()));
+      if (HOST.xr.setVoice) { const vo = !HOST.xr.voice || HOST.xr.voice(); add('voice', vo ? 'Narration: on' : 'Narration: off', vo, () => HOST.xr.setVoice(!vo)); }
+      if (HOST.sfx) { const so = HOST.sfx.on(); add('sfx', so ? 'Sound effects: on' : 'Sound effects: off', so, () => HOST.sfx.set(!so)); }
+      if (C.code) { const la = liveAvail(); add('live', "Room's live sound: " + LV.mode, la && LV.mode !== 'off', la ? () => setLiveMode(liveNext()) : null, { wide: true, note: la ? LIVE_SHORT[LV.mode] : 'Rooms on a relay only' }); }   // (v162: from the output page)
+      if (C.code && !CAM.on) {   // Talk (v178): this phone's own
+        const s = talkState(), b = talkBtns(s);
+        add('talk', 'Talk: ' + (s.on ? 'on' : 'off'), s.on, b.talk ? () => setTalk(!s.on, 'phone') : null, { wide: true, note: talkLine(s) });
+        add('talkmic', 'Mic: ' + (s.mic ? 'on' : 'muted'), s.on && s.mic, b.mic ? () => setTalkMic(!s.mic, 'phone') : null);
+      }
+      const su = HOST.xr.subs();
+      add('subs', su ? 'Subtitles: on' : 'Subtitles: off', su, () => HOST.xr.setSubs(!su));
+      if (HOST.slides) { const sl = !!HOST.slides.global(); add('slides', sl ? 'Slideshow: on' : 'Slideshow: off', sl, () => HOST.slides.setGlobal(!sl)); }
+      if (HOST.xr.setFps) { const fo = fpsOn(); add('fps', fo ? 'Frame rate: on' : 'Frame rate: off', fo, () => HOST.xr.setFps(!fo)); }
+      const lm = HOST.xr.labels(), nl = { face: 'fixed', fixed: 'hidden', hidden: 'face' }[lm];
+      add('labels', 'Labels: ' + PH_SAY[lm], lm !== 'hidden', () => HOST.xr.setLabels(nl));
+      if (HOST.xr.setCards) {
+        const cm = cardMode(), nc = { fixed: 'face', face: 'hidden', hidden: 'fixed' }[cm];
+        add('cards', 'Cards: ' + PH_SAY[cm], cm !== 'hidden', () => HOST.xr.setCards(nc));
+      }
+      const pk = showing(), pm = pk ? HOST.panels.get(pk) : '';
+      add('panels', pm ? 'Panels: ' + PANELS_SAY[pm] : 'Panels', pm ? pm === 'shown' : null, pm ? () => HOST.panels.set(pk, HOST.panels.next(pk)) : null,
+        { wide: true, note: !pm ? 'No story on show' : C.code ? 'Panels for this circle; labels, cards and sound effects for the room; subtitles for this device' : 'Panels: for ' + ((meta(pk) || {}).title || 'this story') + ' only' });
+      if (HOST.occlusion && HOST.occlusion.set) {
+        const O = HOST.occlusion, om = O.own(), ov = O.over(), lt = O.less ? O.less() : '', ag = !!lt && !!(HOST.xr.arLess && HOST.xr.arLess());   // (v327: AR asking for less said first; a press then only asks for everything again)
+        add('occl', 'Real world hides: ' + O.say(om), om !== 'off', () => { if (HOST.xr.arAgain) HOST.xr.arAgain(); if (!ag) O.set(O.next(om)); }, { wide: true, note: ov ? (lt ? lt + ' ' : '') + 'This scene asks for its own: ' + O.say(ov) + '. Yours again in the next story.' : O.note ? O.note(om) : '' });
+        if (O.setSmooth) { const so = O.smooth(); add('occlsmooth', 'Smooth edges: ' + (so ? 'on' : 'off'), so, () => O.setSmooth(!so), { wide: true, note: OCCL_SMOOTH_NOTE }); }
+      }
+      add('full', PNL.open ? 'Close the full menu' : 'The full menu', PNL.open, () => { menuOpen(!PNL.open, 'phone'); if (PNL.open) PH.open = false; },
+        { wide: true, note: 'Everything else, in front of you: tap its buttons on the screen' });
+      return rows;
+    }
+    function phBuild() {
+      if (PH.el) return PH.el;
+      const st = document.createElement('style');
+      st.textContent = PH_CSS;
+      document.head.appendChild(st);
+      const el = document.createElement('div');
+      el.id = 'xrPhone'; el.hidden = true;
+      el.innerHTML = `<button type="button" class="xp-btn xp-ctl" data-xp="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
       <div class="xp-sheet xp-ctl" role="dialog" aria-label="Menu" hidden><div class="xp-head"><h2>Menu</h2><button type="button" data-xp="close">Close</button></div><div class="xp-rows"></div></div>`;
-    document.body.appendChild(el);
-    PH.el = el;
-    quiet(() => {
-      // (a tap on the button or the sheet is never the session's; anywhere else it reaches the scene, as before)
-      el.addEventListener('beforexrselect', ev => { if (ev.target && ev.target.closest && ev.target.closest('.xp-ctl')) ev.preventDefault(); });
-      el.addEventListener('click', phClick);
-    });
-    return el;
-  }
-  function phClick(ev) {
-    const b = ev.target && ev.target.closest && ev.target.closest('[data-xp]');
-    if (!b || b.disabled || !PH.el.contains(b)) return;
-    const id = b.dataset.xp;
-    PH.tapAt = 0;
-    if (id === 'menu') PH.open = !PH.open;
-    else if (id === 'close') PH.open = false;
-    else { const r = phRows().find(x => x.id === id); if (!r || !r.fn) return; r.fn(); }
-    log('phone menu', { id, open: PH.open });
-    PH.sig = '';
-    phStep();
-  }
-  // the button's state and, open, the sheet's rows (drawn again only when what they say changes)
-  function phRender() {
-    const el = PH.el, sh = el.querySelector('.xp-sheet'), b = el.querySelector('.xp-btn');
-    if (b.getAttribute('aria-expanded') !== String(PH.open)) b.setAttribute('aria-expanded', String(PH.open));
-    if (sh.hidden === PH.open) sh.hidden = !PH.open;
-    if (!PH.open) { PH.sig = ''; return; }
-    const rows = phRows(), sig = J(rows.map(r => [r.id, r.label, r.on, !!r.fn, r.note || '']));
-    if (sig === PH.sig) return;
-    PH.sig = sig;
-    el.querySelector('.xp-rows').innerHTML = rows.map(r => `<button type="button"${r.wide ? ' class="wide"' : ''} data-xp="${esc(r.id)}"${typeof r.on === 'boolean' ? ` aria-pressed="${r.on}"` : ''}${r.fn ? '' : ' disabled'}>${esc(r.label)}</button>` +
-      (r.note ? `<p class="xp-note">${esc(r.note)}</p>` : '')).join('');
-  }
-  function phState() {
-    const q = s => PH.el && PH.el.querySelector(s), b = q('.xp-btn'), sh = q('.xp-sheet'), vis = n => !!(n && n.getClientRects().length && getComputedStyle(n).display !== 'none');
-    return { ar: phAR(), shown: phShown(), asking: PH.asking, overlaid: camOverlaid(), root: !!PH.el && !PH.el.hidden, button: vis(b), open: PH.open, sheet: vis(sh), menu: PNL.open,
-      rect: b && vis(b) ? (r => [r.left, r.top, r.width, r.height].map(Math.round))(b.getBoundingClientRect()) : null,
-      rows: PH.el ? [...PH.el.querySelectorAll('.xp-rows [data-xp]')].map(n => ({ id: n.dataset.xp, text: n.textContent, on: n.getAttribute('aria-pressed'), off: n.disabled })) : [] };
-  }
-  const PH_CSS = `
+      document.body.appendChild(el);
+      PH.el = el;
+      quiet(() => {
+        // (a tap on the button or the sheet is never the session's; anywhere else it reaches the scene, as before)
+        el.addEventListener('beforexrselect', ev => { if (ev.target && ev.target.closest && ev.target.closest('.xp-ctl')) ev.preventDefault(); });
+        el.addEventListener('click', phClick);
+      });
+      return el;
+    }
+    function phClick(ev) {
+      const b = ev.target && ev.target.closest && ev.target.closest('[data-xp]');
+      if (!b || b.disabled || !PH.el.contains(b)) return;
+      const id = b.dataset.xp;
+      PH.tapAt = 0;
+      if (id === 'menu') PH.open = !PH.open;
+      else if (id === 'close') PH.open = false;
+      else { const r = phRows().find(x => x.id === id); if (!r || !r.fn) return; r.fn(); }
+      log('phone menu', { id, open: PH.open });
+      PH.sig = '';
+      phStep();
+    }
+    // the button's state and, open, the sheet's rows (drawn again only when what they say changes)
+    function phRender() {
+      const el = PH.el, sh = el.querySelector('.xp-sheet'), b = el.querySelector('.xp-btn');
+      if (b.getAttribute('aria-expanded') !== String(PH.open)) b.setAttribute('aria-expanded', String(PH.open));
+      if (sh.hidden === PH.open) sh.hidden = !PH.open;
+      if (!PH.open) { PH.sig = ''; return; }
+      const rows = phRows(), sig = J(rows.map(r => [r.id, r.label, r.on, !!r.fn, r.note || '']));
+      if (sig === PH.sig) return;
+      PH.sig = sig;
+      el.querySelector('.xp-rows').innerHTML = rows.map(r => `<button type="button"${r.wide ? ' class="wide"' : ''} data-xp="${esc(r.id)}"${typeof r.on === 'boolean' ? ` aria-pressed="${r.on}"` : ''}${r.fn ? '' : ' disabled'}>${esc(r.label)}</button>` +
+        (r.note ? `<p class="xp-note">${esc(r.note)}</p>` : '')).join('');
+    }
+    function phState() {
+      const q = s => PH.el && PH.el.querySelector(s), b = q('.xp-btn'), sh = q('.xp-sheet'), vis = n => !!(n && n.getClientRects().length && getComputedStyle(n).display !== 'none');
+      return { ar: phAR(), shown: phShown(), asking: PH.asking, overlaid: camOverlaid(), root: !!PH.el && !PH.el.hidden, button: vis(b), open: PH.open, sheet: vis(sh), menu: PNL.open,
+        rect: b && vis(b) ? (r => [r.left, r.top, r.width, r.height].map(Math.round))(b.getBoundingClientRect()) : null,
+        rows: PH.el ? [...PH.el.querySelectorAll('.xp-rows [data-xp]')].map(n => ({ id: n.dataset.xp, text: n.textContent, on: n.getAttribute('aria-pressed'), off: n.disabled })) : [] };
+    }
+    const PH_CSS = `
 #xrPhone { position: fixed; inset: 0; z-index: 91; pointer-events: none; font: 15px/1.35 B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #e7eef8; -webkit-tap-highlight-color: transparent; }
 #xrPhone[hidden] { display: none !important; }
 #xrPhone .xp-btn, #xrPhone .xp-sheet { display: none; pointer-events: auto; }
@@ -185,6 +189,9 @@
 #xrPhone .xp-head button { min-width: 84px; text-align: center; }
 #xrPhone .xp-note { margin: -4px 2px 4px; font-size: 12.5px; color: #a9b8cc; }
 `;
+    return Object.freeze({ PH, phAR, phAsk, phSession, phShown, phState, phStep, phoneDev });
+  })();
+  const { PH, phAR, phAsk, phSession, phShown, phState, phStep, phoneDev } = PHONE;
 
   // ============================================================ the page's dialog ==
   // The Shared button (top bar and Stories screen): the relay, the open rooms, your name and colour, and when

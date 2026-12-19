@@ -7527,10 +7527,13 @@
       // room at once"): each press sets every headset and page here to it, whatever each headset chose for itself (which
       // it may change again on its own, until the lobby); lit: the room's narration as written
       const LV = look(), rv = LV && LV.vset ? LV.voice !== false : null;
+      // (its two buttons in one half, what they do beside them as in the rows above: no line of its own, v371's room lock took one,
+      // so the people below keep their rows)
+      const vb = (bw - 16) / 2;
+      button(S, 'voiceall:on', x, y, vb, 56, 'On for all', () => setVoiceAll(true), { px: 22, on: rv === true, tog: false });   // (it sounds as turning on, lit or not)
+      button(S, 'voiceall:off', x + vb + 16, y, vb, 56, 'Off for all', () => setVoiceAll(false), { px: 22, on: rv === false, tog: true });
       ctx.font = FONT(21); ctx.fillStyle = MUTED;
-      ctx.fillText(fit(ctx, 'Narration for everyone here (each headset may change its own until the lobby):', w), x, y - 4); y += 30;
-      button(S, 'voiceall:on', x, y, bw, 56, 'On for all', () => setVoiceAll(true), { px: 22, on: rv === true, tog: false });   // (it sounds as turning on, lit or not)
-      button(S, 'voiceall:off', x + bw + 16, y, bw, 56, 'Off for all', () => setVoiceAll(false), { px: 22, on: rv === false, tog: true });
+      wrapText(ctx, 'Narration for everyone; each headset can change its own', x + bw + 16, y + 2, bw, 27, 2);
       y += 72; line();
       // Talk (v178): this headset's own, never the room's. Not in a room on this headset (nobody to talk to, and this tab
       // is at its tallest there); only when it fits above You (the people list takes what is left)
@@ -7550,8 +7553,8 @@
         line();
       } else if (S.h - y - YOU - 26 - 36 >= 38) {   // (as many people as fit above You; none when nothing fits: the title counts them)
         label('People');
-        // as many as fit above "You"; the rest as a count
-        const fitN = Math.max(1, Math.min(PEOPLE_ROWS, Math.floor((S.h - y - YOU - 26 - 36) / 38))), shown = C.members.length > fitN ? fitN - 1 : fitN;
+        // as many as fit above "You"; the rest as a count (y is below the label now: its 36 counted once, in the test above)
+        const fitN = Math.max(1, Math.min(PEOPLE_ROWS, Math.floor((S.h - y - YOU - 26) / 38))), shown = C.members.length > fitN ? fitN - 1 : fitN;
         for (const m of C.members.slice(0, Math.max(0, shown))) {
           const P = m.id === C.id ? { st: C.mine } : C.pres.get(m.id), s = P && C.stById.get(P.st);
           ctx.fillStyle = m.color || INK; rr(ctx, x, y + 4, 22, 22, 6); ctx.fill();
@@ -9409,493 +9412,500 @@
     return E.o;
   }
 
-  // ------------------------------------------------------------ the PC's trackers --
-  // Vive trackers in the rooms (v126, tools/trackers/SPEC.md; the owner, 8 November 2026: "we go for 1 and 3 with mixamo
-  // rigs for now"). SteamVR on the relay's PC sees the trackers, its Index and the Index's controllers; a small bridge
-  // (tools/trackers/bridge.py) hands their poses to the relay (--trackers), which lines them up with the room from the
-  // room's key trk and sends every member of a room that uses them the fx @trk 60 times a second, by the relay itself
-  // (by ''): { at: the relay's ms of its newest reading, l: 'hand' (lined up by hand; '' not lined up, then once a second
-  // with no trackers), t: [[id (its serial), x, y, z, qx, qy, qz, qw, vx, vy, vz, ok (1 or 0), kind ('t' a tracker, 'h' the
-  // Index, 'l' and 'r' its controllers)], ...] } in room coordinates. The room's key trk = { on, m: { a, b } | null, names:
-  // { <serial>: <name> }, by, at }: on, this room uses the PC's trackers; m, the two points (a tracker's raw position in
-  // SteamVR's standing space) taken with a tracker lying on spot A and on spot B, the room's frame from them exactly the
-  // headsets' frame from floor spots (origin the floor under spot A, x along the floor towards spot B, y up); written by
-  // pages and headsets, never refused by either lock, a write keeping what it does not change. Peer-to-peer rooms and rooms
-  // on this device get none.
-  // @trk is the shell's own (as @menu), never a story's: each one's last TRK.keep samples by at, drawn at the relay's time
-  // now less TRK.delay between the two samples round that moment (places in a line, turns by slerp), carried on by its
-  // velocity for at most TRK.carry past the last; not seen for TRK.lost, ok false and its last pose kept. The page's
-  // Shared dialog has a Trackers section while the relay says it has them (its /api/ping: trackers: true): this room's
-  // switch, lining up by hand (GET /api/trackers/still for the tracker lying on each spot) and the trackers with their
-  // names; the room map shows them as small dots. A headset draws them as small pucks with Trackers: shown (the Debug
-  // tab; this headset's own). The Index on the PC lines its room up from its head as the trackers see it (trkAlign)
-  const TRK = { type: '@trk', delay: 40, keep: 8, carry: 100, lost: 500, code: '', list: new Map(), l: '', at: 0, heard: 0,
-    relay: { on: false, seen: 0, at: 0, asked: 0, busy: false },   // what the relay's /api/ping says: trackers: true, trackersSeen
-    raw: [], rawAt: 0, rawBusy: false, rawErr: '', prev: new Map(), lit: new Map(),   // the dialog's list (GET /api/trackers, raw) and when each row last moved
-    pick: '', pk: '', spot: { a: null, busy: '', note: '', bad: false },   // lining up by hand: the tracker picked, spot A taken, a question on its way ('a' or 'b'), what it says
-    show: false, grp: null, pucks: new Map(),   // the headset's pucks (the Debug tab's Trackers row)
-    hold: null, t: 0, tp: 0,   // (tests: the relay's time held for them, null live; the time they are drawn at, eased)
-    fr: { hist: [], est: [], last: 0 } };   // the Index's frame: its head in local-floor by the relay's clock, the estimates, the newest sample used
-  HOST.settings.def({ key: 'trackers', store: 'xrTrackers', def: false, kind: 'bool', on: 'shown', off: null, get: () => TRK.show, set: v => trkShow(v) });
-  TRK.show = HOST.settings.load('trackers');
-  const TRK_KINDS = ['t', 'h', 'l', 'r'];
-  // the Index's frame from the trackers: estimates from a head held fairly still (at most speed m/s and turn rad/s, as the
-  // trackers and as this page see it: a pose WebXR predicts for the display and one the bridge read a moment before differ
-  // only while it moves), over the last win ms, at least n of them across span ms; followed past move m or by rad
-  const TRK_FR = { win: 1000, n: 10, span: 300, speed: 0.5, turn: 0.6, move: 0.01, by: 0.5 * Math.PI / 180 };
-  const _tv = new THREE.Vector3(), _tq = new THREE.Quaternion();
-  const trkNow = () => (TRK.hold !== null ? TRK.hold : now());
-  // the relay's time the trackers are drawn at: now less TRK.delay, eased in time so a new measure of the relay's clock
-  // never jolts them (more than 250 ms off: at once)
-  function trkT() {
-    if (TRK.hold !== null) return TRK.hold - TRK.delay;
-    const p = performance.now(), want = now() - TRK.delay, dt = p - TRK.tp;
-    let t = TRK.t + dt;
-    if (!TRK.tp || Math.abs(want - t) > 250) t = want;
-    else t += Math.max(-dt * 0.12, Math.min(dt * 0.12, (want - t) * Math.min(1, dt / 160)));
-    TRK.t = t; TRK.tp = p;
-    return t;
-  }
-  // a room left or joined: nothing of the one before
-  function trkRoom() {
-    if (TRK.code === C.code) return;
-    TRK.code = C.code; TRK.list.clear(); TRK.l = ''; TRK.at = 0; TRK.heard = 0; TRK.raw = []; TRK.rawErr = ''; TRK.prev.clear(); TRK.lit.clear();
-    TRK.spot = { a: null, busy: '', note: '', bad: false };
-    Object.assign(TRK.relay, { on: false, seen: 0, at: 0, asked: 0 });
-  }
-  // a @trk message (onFx: the relay's own, by '')
-  function trkIn(v) {
-    if (!C.code || !v || typeof v !== 'object' || !Number.isFinite(v.at)) return;
-    trkRoom();
-    TRK.l = v.l === 'hand' ? 'hand' : ''; TRK.at = v.at; TRK.heard = performance.now();
-    const rows = Array.isArray(v.t) ? v.t.slice(0, 64) : [], fin = (a, i, j) => { for (let k = i; k < j; k++) if (!Number.isFinite(a[k])) return false; return true; };
-    for (const r of rows) {
-      if (!Array.isArray(r) || typeof r[0] !== 'string' || !r[0] || r[0].length > 64 || !fin(r, 1, 8) || Math.max(Math.abs(r[1]), Math.abs(r[2]), Math.abs(r[3])) > 10000) continue;
-      let E = TRK.list.get(r[0]);
-      if (!E) { if (TRK.list.size >= 64) continue; TRK.list.set(r[0], (E = { id: r[0], kind: 't', s: [] })); }
-      E.kind = TRK_KINDS.includes(r[12]) ? r[12] : 't';
-      const s = E.s, last = s[s.length - 1];
-      if (last && v.at <= last.at) continue;   // (late, or twice)
-      if (last && v.at - last.at > 1000) s.length = 0;   // (not seen for a while: no line drawn from where it was)
-      const ql = Math.hypot(r[4], r[5], r[6], r[7]), vel = [r[8], r[9], r[10]].map(x => (Number.isFinite(x) && Math.abs(x) < 50 ? x : 0));
-      s.push({ at: v.at, p: [r[1], r[2], r[3]], q: ql > 1e-6 ? [r[4] / ql, r[5] / ql, r[6] / ql, r[7] / ql] : [0, 0, 0, 1], v: vel, ok: r[11] === 1 || r[11] === true });
-      if (s.length > TRK.keep) s.shift();
+  // (the modularity and code review, plan row MR, row 11, step 2) The PC's trackers are an inner closure: their names
+  // are their own, and the code outside reaches only what the table gives, through the alias line after it (from that
+  // line on each is a const; tools/shell/units.json, docs/agents/shared-rooms.md "The units of shared.js")
+  const TRACKERS = (() => {
+    // ------------------------------------------------------------ the PC's trackers --
+    // Vive trackers in the rooms (v126, tools/trackers/SPEC.md; the owner, 8 November 2026: "we go for 1 and 3 with mixamo
+    // rigs for now"). SteamVR on the relay's PC sees the trackers, its Index and the Index's controllers; a small bridge
+    // (tools/trackers/bridge.py) hands their poses to the relay (--trackers), which lines them up with the room from the
+    // room's key trk and sends every member of a room that uses them the fx @trk 60 times a second, by the relay itself
+    // (by ''): { at: the relay's ms of its newest reading, l: 'hand' (lined up by hand; '' not lined up, then once a second
+    // with no trackers), t: [[id (its serial), x, y, z, qx, qy, qz, qw, vx, vy, vz, ok (1 or 0), kind ('t' a tracker, 'h' the
+    // Index, 'l' and 'r' its controllers)], ...] } in room coordinates. The room's key trk = { on, m: { a, b } | null, names:
+    // { <serial>: <name> }, by, at }: on, this room uses the PC's trackers; m, the two points (a tracker's raw position in
+    // SteamVR's standing space) taken with a tracker lying on spot A and on spot B, the room's frame from them exactly the
+    // headsets' frame from floor spots (origin the floor under spot A, x along the floor towards spot B, y up); written by
+    // pages and headsets, never refused by either lock, a write keeping what it does not change. Peer-to-peer rooms and rooms
+    // on this device get none.
+    // @trk is the shell's own (as @menu), never a story's: each one's last TRK.keep samples by at, drawn at the relay's time
+    // now less TRK.delay between the two samples round that moment (places in a line, turns by slerp), carried on by its
+    // velocity for at most TRK.carry past the last; not seen for TRK.lost, ok false and its last pose kept. The page's
+    // Shared dialog has a Trackers section while the relay says it has them (its /api/ping: trackers: true): this room's
+    // switch, lining up by hand (GET /api/trackers/still for the tracker lying on each spot) and the trackers with their
+    // names; the room map shows them as small dots. A headset draws them as small pucks with Trackers: shown (the Debug
+    // tab; this headset's own). The Index on the PC lines its room up from its head as the trackers see it (trkAlign)
+    const TRK = { type: '@trk', delay: 40, keep: 8, carry: 100, lost: 500, code: '', list: new Map(), l: '', at: 0, heard: 0,
+      relay: { on: false, seen: 0, at: 0, asked: 0, busy: false },   // what the relay's /api/ping says: trackers: true, trackersSeen
+      raw: [], rawAt: 0, rawBusy: false, rawErr: '', prev: new Map(), lit: new Map(),   // the dialog's list (GET /api/trackers, raw) and when each row last moved
+      pick: '', pk: '', spot: { a: null, busy: '', note: '', bad: false },   // lining up by hand: the tracker picked, spot A taken, a question on its way ('a' or 'b'), what it says
+      show: false, grp: null, pucks: new Map(),   // the headset's pucks (the Debug tab's Trackers row)
+      hold: null, t: 0, tp: 0,   // (tests: the relay's time held for them, null live; the time they are drawn at, eased)
+      fr: { hist: [], est: [], last: 0 } };   // the Index's frame: its head in local-floor by the relay's clock, the estimates, the newest sample used
+    HOST.settings.def({ key: 'trackers', store: 'xrTrackers', def: false, kind: 'bool', on: 'shown', off: null, get: () => TRK.show, set: v => trkShow(v) });
+    TRK.show = HOST.settings.load('trackers');
+    const TRK_KINDS = ['t', 'h', 'l', 'r'];
+    // the Index's frame from the trackers: estimates from a head held fairly still (at most speed m/s and turn rad/s, as the
+    // trackers and as this page see it: a pose WebXR predicts for the display and one the bridge read a moment before differ
+    // only while it moves), over the last win ms, at least n of them across span ms; followed past move m or by rad
+    const TRK_FR = { win: 1000, n: 10, span: 300, speed: 0.5, turn: 0.6, move: 0.01, by: 0.5 * Math.PI / 180 };
+    const _tv = new THREE.Vector3(), _tq = new THREE.Quaternion();
+    const trkNow = () => (TRK.hold !== null ? TRK.hold : now());
+    // the relay's time the trackers are drawn at: now less TRK.delay, eased in time so a new measure of the relay's clock
+    // never jolts them (more than 250 ms off: at once)
+    function trkT() {
+      if (TRK.hold !== null) return TRK.hold - TRK.delay;
+      const p = performance.now(), want = now() - TRK.delay, dt = p - TRK.tp;
+      let t = TRK.t + dt;
+      if (!TRK.tp || Math.abs(want - t) > 250) t = want;
+      else t += Math.max(-dt * 0.12, Math.min(dt * 0.12, (want - t) * Math.min(1, dt / 160)));
+      TRK.t = t; TRK.tp = p;
+      return t;
     }
-  }
-  // one tracker at the relay's time Tm: { id, name, kind, p, q, ok, age } (out filled in; keep: into out's own p and q,
-  // v223, drawTrackers' every frame; otherwise new arrays, as callers outside keep what they are given)
-  function trkPose(E, Tm, out, keep) {
-    const s = E.s, n = s.length, last = s[n - 1];
-    const p = keep && Array.isArray(out.p) ? out.p : [0, 0, 0], q = keep && Array.isArray(out.q) ? out.q : [0, 0, 0, 1];
-    if (Tm >= last.at) {   // (past the last: carried on by its velocity for at most TRK.carry; one not seen well, held)
-      const dt = last.ok ? Math.min(Tm - last.at, TRK.carry) / 1000 : 0;
-      for (let k = 0; k < 3; k++) p[k] = last.p[k] + last.v[k] * dt;
-      for (let k = 0; k < 4; k++) q[k] = last.q[k];
-    } else {
+    // a room left or joined: nothing of the one before
+    function trkRoom() {
+      if (TRK.code === C.code) return;
+      TRK.code = C.code; TRK.list.clear(); TRK.l = ''; TRK.at = 0; TRK.heard = 0; TRK.raw = []; TRK.rawErr = ''; TRK.prev.clear(); TRK.lit.clear();
+      TRK.spot = { a: null, busy: '', note: '', bad: false };
+      Object.assign(TRK.relay, { on: false, seen: 0, at: 0, asked: 0 });
+    }
+    // a @trk message (onFx: the relay's own, by '')
+    function trkIn(v) {
+      if (!C.code || !v || typeof v !== 'object' || !Number.isFinite(v.at)) return;
+      trkRoom();
+      TRK.l = v.l === 'hand' ? 'hand' : ''; TRK.at = v.at; TRK.heard = performance.now();
+      const rows = Array.isArray(v.t) ? v.t.slice(0, 64) : [], fin = (a, i, j) => { for (let k = i; k < j; k++) if (!Number.isFinite(a[k])) return false; return true; };
+      for (const r of rows) {
+        if (!Array.isArray(r) || typeof r[0] !== 'string' || !r[0] || r[0].length > 64 || !fin(r, 1, 8) || Math.max(Math.abs(r[1]), Math.abs(r[2]), Math.abs(r[3])) > 10000) continue;
+        let E = TRK.list.get(r[0]);
+        if (!E) { if (TRK.list.size >= 64) continue; TRK.list.set(r[0], (E = { id: r[0], kind: 't', s: [] })); }
+        E.kind = TRK_KINDS.includes(r[12]) ? r[12] : 't';
+        const s = E.s, last = s[s.length - 1];
+        if (last && v.at <= last.at) continue;   // (late, or twice)
+        if (last && v.at - last.at > 1000) s.length = 0;   // (not seen for a while: no line drawn from where it was)
+        const ql = Math.hypot(r[4], r[5], r[6], r[7]), vel = [r[8], r[9], r[10]].map(x => (Number.isFinite(x) && Math.abs(x) < 50 ? x : 0));
+        s.push({ at: v.at, p: [r[1], r[2], r[3]], q: ql > 1e-6 ? [r[4] / ql, r[5] / ql, r[6] / ql, r[7] / ql] : [0, 0, 0, 1], v: vel, ok: r[11] === 1 || r[11] === true });
+        if (s.length > TRK.keep) s.shift();
+      }
+    }
+    // one tracker at the relay's time Tm: { id, name, kind, p, q, ok, age } (out filled in; keep: into out's own p and q,
+    // v223, drawTrackers' every frame; otherwise new arrays, as callers outside keep what they are given)
+    function trkPose(E, Tm, out, keep) {
+      const s = E.s, n = s.length, last = s[n - 1];
+      const p = keep && Array.isArray(out.p) ? out.p : [0, 0, 0], q = keep && Array.isArray(out.q) ? out.q : [0, 0, 0, 1];
+      if (Tm >= last.at) {   // (past the last: carried on by its velocity for at most TRK.carry; one not seen well, held)
+        const dt = last.ok ? Math.min(Tm - last.at, TRK.carry) / 1000 : 0;
+        for (let k = 0; k < 3; k++) p[k] = last.p[k] + last.v[k] * dt;
+        for (let k = 0; k < 4; k++) q[k] = last.q[k];
+      } else {
+        let i = n - 1;
+        while (i > 0 && s[i - 1].at > Tm) i--;
+        if (!i) { for (let k = 0; k < 3; k++) p[k] = s[0].p[k]; for (let k = 0; k < 4; k++) q[k] = s[0].q[k]; } else {
+          const a = s[i - 1], b = s[i], f = (Tm - a.at) / (b.at - a.at);
+          for (let k = 0; k < 3; k++) p[k] = lerp(a.p[k], b.p[k], f);
+          _qa.fromArray(a.q).slerp(_qb.fromArray(b.q), f).toArray(q);
+        }
+      }
+      const age = Math.max(0, Math.round(trkNow() - last.at));
+      out.id = E.id; out.name = trkKeyNow().names[E.id] || ''; out.kind = E.kind; out.p = p; out.q = q; out.ok = !!last.ok && age < TRK.lost; out.age = age;
+      return out;
+    }
+    function trackers() {
+      if (!C.code) return [];
+      trkRoom();
+      const T = trkT(), out = [];
+      for (const E of TRK.list.values()) if (E.s.length) out.push(trkPose(E, T, {}));
+      return out;
+    }
+    function tracker(id, out) {
+      if (!C.code) return null;
+      trkRoom();
+      const E = TRK.list.get(id);
+      return E && E.s.length ? trkPose(E, trkT(), out && typeof out === 'object' ? out : {}) : null;
+    }
+    // the room's key trk, read safely ({ on, m, names, by, at })
+    const ptOK = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+    function trkKey() {
+      const v = val('trk'), names = {};
+      if (!v || typeof v !== 'object') return { on: false, m: null, names, by: '', at: 0 };
+      if (v.names && typeof v.names === 'object') for (const [k, n] of Object.entries(v.names)) if (typeof n === 'string' && n.trim() && k.length <= 64) names[k] = n.trim().slice(0, 24);
+      // (m.k, v131: the area whose crosses the tracker lay on, with that area's room points ra and rb as they were then;
+      // none: spots A and B)
+      const m = v.m && ptOK(v.m.a) && ptOK(v.m.b) ? { a: v.m.a.slice(), b: v.m.b.slice() } : null;
+      if (m && typeof v.m.k === 'string' && AREA_ID.test(v.m.k) && ptOK(v.m.ra) && ptOK(v.m.rb)) Object.assign(m, { k: v.m.k, ra: v.m.ra.slice(), rb: v.m.rb.slice() });
+      return { on: v.on === true, m, names, by: typeof v.by === 'string' ? v.by : '', at: +v.at || 0 };
+    }
+    // (v222: the same read kept while the room's key is the same value: trkPose and trkUsed ask for it per tracker per frame.
+    // Read only here; trkKey() itself still makes a fresh one for callers that hand it on)
+    const TKM = { v: undefined, K: null };
+    const trkKeyNow = () => { const v = val('trk'); if (!TKM.K || TKM.v !== v) { TKM.v = v; TKM.K = trkKey(); } return TKM.K; };
+    // the room's key written: on, m or names (a write keeps what it does not change, also fields of a newer app's)
+    function setTrk(o) {
+      if (!C.code || !C.welcomed) return false;
+      const was = val('trk'), K = trkKey(), v = Object.assign({ on: false, m: null, names: {} }, was && typeof was === 'object' && !Array.isArray(was) ? was : {});
+      if (typeof o.on === 'boolean') v.on = o.on;
+      if (o.m === null || (o.m && ptOK(o.m.a) && ptOK(o.m.b))) {
+        v.m = o.m ? { a: o.m.a.slice(), b: o.m.b.slice() } : null;
+        // an area's (v131): its id and room points, so the relay fits the trackers' spots to them (relay/trackers.mjs frameOf)
+        const A = o.m && o.m.k ? areaOf(o.m.k) : null;
+        // (its floor points: the touches less FLOOR_TIP, the controller's tip over the floor)
+        if (A) Object.assign(v.m, { k: A.id, ra: [A.a[0], A.a[1] - FLOOR_TIP, A.a[2]].map(r4), rb: [A.b[0], A.b[1] - FLOOR_TIP, A.b[2]].map(r4) });
+      }
+      v.names = o.names && typeof o.names === 'object' ? o.names : K.names;
+      v.by = C.id; v.at = Math.round(now());
+      publish([['trk', v]]);
+      log('trackers', { on: v.on, m: !!v.m, names: Object.keys(v.names).length });
+      changed();
+      return true;
+    }
+    function setTrkName(id, name) {
+      if (typeof id !== 'string' || !id || id.length > 64) return false;
+      const names = Object.assign({}, trkKey().names), n = String(name || '').trim().slice(0, 24);
+      if (n) names[id] = n; else delete names[id];
+      return setTrk({ names });
+    }
+    // the room uses the PC's trackers, and they are lined up and heard
+    const trkUsed = () => !!C.code && trkKeyNow().on && TRK.l === 'hand' && !!TRK.heard && performance.now() - TRK.heard < 3000;
+    // the Index's head, as the trackers see it (the first seen), and whether it is seen now
+    function trkHead() { for (const E of TRK.list.values()) if (E.kind === 'h' && E.s.length) return E; return null; }
+    const trkHeadOK = () => { const H = trkHead(), L = H && H.s[H.s.length - 1]; return !!(L && L.ok && trkNow() - L.at < TRK.lost); };
+    // the trackers have lost this headset for 3 s (its frame is held; lineUp says why)
+    const trkGone = () => { const H = trkHead(), L = H && H.s[H.s.length - 1]; return !L || !L.ok || trkNow() - L.at > 3000 || !trkUsed(); };
+    // this page may line up by the trackers: a headset session in VR in a browser that is not a standalone headset's (the
+    // PC's, with the Index: Chrome or Edge through SteamVR's OpenXR), while the trackers see a headset in a room using them
+    const trkIndexCan = () => !IS_HEADSET && !CAM.on && kind() === 'vr' && trkUsed() && trkHeadOK();
+
+    // ---- the relay's side: whether it has trackers, the raw list for the dialog, a spot taken
+    function trkPump(t) {
+      trkRoom();
+      const R0 = TRK.relay;
+      if (C.via === 'relay' && !C.local && C.relay && !R0.busy && t - R0.asked > (DLG.open ? 3000 : 15000)) trkPing(false);
+      if (DLG.open && R0.on && !TRK.rawBusy && t - TRK.rawAt > 500) trkRaw();
+      for (const [id, E] of TRK.list) { const L = E.s[E.s.length - 1]; if (!L || trkNow() - L.at > 60000) TRK.list.delete(id); }   // (gone for a minute)
+    }
+    function trkPing(force) {
+      if (TRK.relay.busy || !C.code || (!force && C.via !== 'relay')) return Promise.resolve(TRK.relay.on);
+      TRK.relay.busy = true; TRK.relay.asked = performance.now();
+      return api('ping', undefined, 5000).then(r => {
+        const j = r.ok && r.j, on = !!(j && j.trackers === true), seen = j && Number.isFinite(j.trackersSeen) ? Math.max(0, j.trackersSeen | 0) : 0;
+        if (on !== TRK.relay.on || seen !== TRK.relay.seen) { TRK.relay.on = on; TRK.relay.seen = seen; log('trackers relay', { on, seen }); changed(); }
+        TRK.relay.at = performance.now();
+      }, () => { /* not now: asked again */ }).then(() => { TRK.relay.busy = false; return TRK.relay.on; });
+    }
+    const TRK_RAW = { trk: 't', hmd: 'h', ctl: 'c', base: 'b' };
+    function trkRaw() {
+      TRK.rawBusy = true;
+      return api('trackers', undefined, 4000).then(r => {
+        const t = performance.now();
+        if (!r.ok || !r.j || !Array.isArray(r.j.trackers)) TRK.rawErr = r.status === 401 ? AUTH_TEXT : 'The relay answered ' + r.status + ' about its trackers.';
+        else {
+          TRK.rawErr = '';
+          TRK.raw = r.j.trackers.filter(x => x && typeof x.id === 'string' && x.id && x.id.length <= 64 && TRK_RAW[x.k] && ptOK(x.p)).slice(0, 64)
+            .map(x => ({ id: x.id, k: x.k, h: x.h === 'l' || x.h === 'r' ? x.h : '', ok: !!x.ok, b: Number.isFinite(x.b) ? Math.max(0, Math.min(1, x.b)) : null, p: x.p.slice() }));
+          // a row lights while its tracker moves (more than 1 cm since the last look, half a second ago): pick it up to tell which is which
+          for (const x of TRK.raw) { const w = TRK.prev.get(x.id); if (w && dist3(w, x.p) > 0.01) TRK.lit.set(x.id, t); TRK.prev.set(x.id, x.p); }
+        }
+        TRK.rawAt = t; trkRender();
+      }, () => { TRK.rawErr = unreachable(); TRK.rawAt = performance.now(); trkRender(); }).then(() => { TRK.rawBusy = false; });
+    }
+    // a spot taken by hand: the tracker picked lies still on spot A (or B) for a second, its mean position read
+    // (GET /api/trackers/still); with both, the room's m written. Spots at least 50 cm apart and at most SPOTS_DH apart in
+    // height (lying flat on the floor, both), as the headsets' floor spots are
+    async function trkSpot(which) {
+      if (which !== 'a' && which !== 'b') return;
+      const S = TRK.spot, id = TRK.pick, say = (note, bad) => { S.note = note; S.bad = !!bad; trkRender(); };
+      if (S.busy) return;
+      if (!id) { say('Pick the tracker lying on the spot first (none seen: is the bridge running on the PC, after SteamVR?).', true); return; }
+      if (which === 'b' && !S.a) { say('Set spot A first.', true); return; }
+      const k = TRK.pk && areaOf(TRK.pk) ? TRK.pk : '', LL = lettersOf(k), WL = LL[which === 'b' ? 1 : 0], Ar = k ? areaOf(k) : null;
+      S.busy = which; say(`Reading spot ${WL}: leave the tracker still for a second...`);
+      let r = null;
+      try { r = await api('trackers/still?id=' + encodeURIComponent(id) + '&ms=1000', undefined, 6000); } catch (e) { /* no answer */ }
+      S.busy = '';
+      const j = r && r.j, W = WL;
+      if (!r || !j || j.ok !== true || !ptOK(j.p)) {
+        log('trackers spot', { spot: which, ok: false, why: j && j.error });
+        say(`Spot ${W} not taken: ` + (j && typeof j.error === 'string' && j.error ? j.error.slice(0, 120) : r ? 'the relay answered ' + r.status : 'the relay did not answer') + '. Try again.', true);
+        return;
+      }
+      const p = j.p.map(x => Math.round(x * 10000) / 10000), mm = Number.isFinite(j.spread) ? Math.round(j.spread * 10) / 10 : null, still = mm === null ? '' : ` (still to ${mm} mm)`;
+      if (which === 'a') { S.a = { id, p, mm, k }; log('trackers spot', { spot: 'a', mm, area: k }); say(`Spot ${LL[0]} taken${still}. Now lay a tracker on spot ${LL[1]}, pick it and press Set spot ${LL[1]}.`); return; }
+      const A = S.a, d = Math.hypot(p[0] - A.p[0], p[2] - A.p[2]), dh = p[1] - A.p[1];
+      if ((A.k || '') !== k) { S.a = null; say(`Spot ${LL[0]} was taken for another area: set spot ${LL[0]} again.`, true); return; }
+      if (d < 0.5) { say(`Spot ${LL[1]} is only ${Math.round(d * 100)} cm from spot ${LL[0]}: they must be at least 50 cm apart (about 2 m is best). Move the tracker to spot ${LL[1]} and try again.`, true); return; }
+      if (Math.abs(dh) > SPOTS_DH) { say(`Spot ${LL[1]} is ${Math.round(Math.abs(dh) * 100)} cm ${dh > 0 ? 'higher' : 'lower'} than spot ${LL[0]}: lay the tracker flat on the floor on both spots.`, true); return; }
+      // (an area's crosses as far apart as the area was measured, as a headset's calibration on them)
+      if (Ar && Math.abs(d - Ar.d) > SAME) { say(`These spots are ${d.toFixed(2)} m apart; ${Ar.name}'s ${LL[0]} and ${LL[1]} are ${Ar.d.toFixed(2)} m: lay the tracker on that area's crosses.`, true); return; }
+      setTrk({ m: { a: A.p, b: p, k } });
+      S.a = null;
+      log('trackers spot', { spot: 'b', mm, d: r3(d), area: k });
+      say(`Lined up by hand${Ar ? ' on ' + Ar.name + '\'s crosses' : ''}: the spots are ${d.toFixed(2)} m apart${A.mm !== null && mm !== null ? ` (still to ${A.mm} mm and ${mm} mm)` : ''}.`);
+    }
+    // how the room's trackers stand, in words, for the dialog: { k: 'ok', 'wait', 'no' or 'off', text }
+    function trkStatus() {
+      const K = trkKey(), heard = TRK.heard ? performance.now() - TRK.heard : Infinity, n = [...TRK.list.values()].filter(E => E.kind === 't').length;
+      if (!K.on) return { k: 'off', text: 'Not used in this room: turn it on, and the headsets and the studio see the trackers.' };
+      if (!K.m) return { k: 'no', text: 'Not lined up yet: set spot A and spot B below.' };
+      if (TRK.relay.at && !TRK.relay.seen && !TRK.raw.length) return { k: 'no', text: 'Lined up by hand, but the relay sees no trackers: is the bridge running on the PC, after SteamVR?' };
+      if (heard > 3000) return { k: 'wait', text: 'Lined up by hand: waiting for the relay\'s trackers...' };
+      if (TRK.l !== 'hand') return { k: 'wait', text: 'Lining up...' };
+      const d = Math.hypot(K.m.b[0] - K.m.a[0], K.m.b[2] - K.m.a[2]), an = K.m.k ? `${areaName(K.m.k)}'s ${lettersOf(K.m.k).join(' and ')}, ` : '';
+      return { k: 'ok', text: `Lined up by hand (${an}the spots ${d.toFixed(2)} m apart): ${n} ${n === 1 ? 'tracker' : 'trackers'} in the room.` };
+    }
+    // the same in a line for the headset's Debug tab, beside Trackers: shown / hidden
+    function trkMenuLine() {
+      if (!C.code) return 'The PC\'s trackers, in a room on its relay';
+      if (!trkKey().on) return 'This room does not use the PC\'s trackers';
+      if (!trkUsed()) return 'Not lined up yet: spots A and B, in a page\'s Shared dialog';
+      const n = [...TRK.list.values()].filter(E => E.kind === 't').length;
+      return `${n} ${n === 1 ? 'tracker' : 'trackers'}, lined up by hand`;
+    }
+    function trkShow(on) { TRK.show = !!on; HOST.settings.save('trackers', TRK.show); log('trackers shown', { on: TRK.show }); changed(); }
+    const TRK_WORD = x => (x.k === 'trk' ? 'tracker' : x.k === 'hmd' ? 'the Index' : `the Index's ${x.h === 'l' ? 'left' : x.h === 'r' ? 'right' : ''} controller`.replace('  ', ' '));
+    // the dialog's Trackers section (shown while the relay has them): the room's switch, its status, lining up by hand and
+    // the trackers (each row's name typed here into trk.names; a row lights while its tracker moves). Its list is built again
+    // only when the trackers or their names change, never under a name being typed
+    function trkRender() {
+      if (!DLG.open || !DLG.el) return;
+      const box = $('.sh-trk');
+      if (!box) return;
+      box.hidden = !(C.code && TRK.relay.on);
+      if (box.hidden) return;
+      const K = trkKey(), st = trkStatus(), ob = $('[data-sh="trkon"]');
+      if (ob) { ob.textContent = 'Use the PC\'s trackers in this room: ' + (K.on ? 'on' : 'off'); ob.setAttribute('aria-pressed', String(K.on)); }
+      const sl = $('.sh-trkst');
+      if (sl) { sl.textContent = st.text; sl.className = 'sh-trkst ' + st.k; }
+      const nt = $('.sh-trknote');
+      if (nt) { nt.textContent = TRK.spot.note; nt.classList.toggle('warn', TRK.spot.bad); }
+      // (v131: which area's crosses the tracker lies on, while the room has areas)
+      const ap = $('#shTrkArea'), all = areasAll(), asig = all.map(A => A.id + A.name + A.n).join(',');
+      if (ap) {
+        ap.hidden = all.length < 2;
+        if (ap.dataset.k !== asig) { ap.innerHTML = all.map(A => `<option value="${esc(A.id)}">${esc(A.id ? A.name + ' (' + A.L.join(' and ') + ')' : 'Spots A and B')}</option>`).join(''); ap.dataset.k = asig; }
+        if (!all.some(A => A.id === TRK.pk)) TRK.pk = '';
+        ap.value = TRK.pk;
+      }
+      const LL = lettersOf(TRK.pk || '');
+      for (const b of DLG.el.querySelectorAll('[data-sh^="trkspot:"]')) { const t = 'Set spot ' + LL[b.dataset.sh.endsWith(':b') ? 1 : 0]; if (b.textContent !== t) b.textContent = t; }
+      const pk = $('#shTrkPick'), opts = TRK.raw.filter(x => x.k === 'trk'), psig = opts.map(x => x.id + '|' + (K.names[x.id] || '')).join(',');
+      if (pk) {
+        if (pk.dataset.k !== psig) {
+          pk.innerHTML = opts.length ? opts.map(x => `<option value="${esc(x.id)}">${esc(K.names[x.id] ? K.names[x.id] + ' (' + x.id + ')' : x.id)}</option>`).join('') : '<option value="">No tracker seen</option>';
+          pk.dataset.k = psig;
+        }
+        if (opts.some(x => x.id === TRK.pick)) pk.value = TRK.pick; else TRK.pick = opts.length ? pk.value : '';
+      }
+      for (const b of DLG.el.querySelectorAll('[data-sh^="trkspot:"]')) b.disabled = !!TRK.spot.busy || !opts.length;
+      const ul = $('.sh-trks');
+      if (!ul) return;
+      const rows = TRK.raw.filter(x => x.k !== 'base'), bases = TRK.raw.length - rows.length, t = performance.now();
+      const rsig = rows.map(x => x.id + x.k + x.h).join(',') + '|' + bases + '|' + J(K.names) + '|' + TRK.rawErr + '|' + !!TRK.rawAt;
+      if (ul.dataset.k !== rsig && !(document.activeElement && ul.contains(document.activeElement))) {
+        ul.dataset.k = rsig;
+        ul.innerHTML = rows.map(x => `<li data-trk="${esc(x.id)}"><i style="background:${x.k === 'trk' ? '#46d9ff' : '#95a6bd'}"></i><b>${esc(x.id)}</b><input data-trkname="${esc(x.id)}" maxlength="24" autocomplete="off" spellcheck="false" placeholder="A name" value="${esc(K.names[x.id] || '')}" aria-label="A name for ${esc(x.id)}"><span></span></li>`).join('') +
+          (TRK.rawErr ? `<li class="none">${esc(TRK.rawErr)}</li>` : !TRK.rawAt ? '<li class="none">Asking the relay...</li>' : !rows.length ? '<li class="none">The relay sees no trackers: is the bridge running on the PC, after SteamVR?</li>' : '') +
+          (bases ? `<li class="none">${bases} base ${bases === 1 ? 'station' : 'stations'}</li>` : '');
+      }
+      for (const x of rows) {
+        const li = ul.querySelector(`li[data-trk="${CSS.escape(x.id)}"]`), sp = li && li.querySelector('span');
+        if (!li) continue;
+        const lit = t - (TRK.lit.get(x.id) || -1e9) < 1500;
+        li.classList.toggle('moving', lit);
+        sp.textContent = [TRK_WORD(x), x.ok ? 'seen' : 'not seen', x.b === null ? '' : 'battery ' + Math.round(x.b * 100) + ' %', lit ? 'moving' : ''].filter(Boolean).join(' · ');
+      }
+    }
+
+    // ---- the headset's pucks: each tracker where it is in the room, with its name (Trackers: shown on the Debug tab)
+    const PUCK_T = {};
+    function puckFor(id) {
+      const g = new THREE.Group(), body = new THREE.Group();
+      // (a Vive Tracker 3.0 is about 7 cm across: a disc on its base, its axis the tracker's own y, a ring on top that dims
+      // while it is not seen; how its own frame lies on a real one is a guess until seen)
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.022, 28), new THREE.MeshBasicMaterial({ color: 0x2a3446 }));
+      disc.position.y = 0.011;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0045, 8, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: CYAN, transparent: true }));
+      ring.position.y = 0.023;
+      body.add(disc, ring);
+      // its name over it, a sign turned to you and hidden by what stands in front (as the name tags in 3D), both faces
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+      const tex = new THREE.CanvasTexture(cv), sm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.1 }), sg = new THREE.PlaneGeometry(0.16, 0.04), sign = new THREE.Group();
+      for (const ry of [0, Math.PI]) { const f = new THREE.Mesh(sg, sm); f.rotation.y = ry; sign.add(f); }
+      sign.position.y = 0.085;
+      g.add(body, sign);
+      const o = { g, body, ring, sign, cv, tex, name: null, ok: null };
+      TRK.grp.add(g); TRK.pucks.set(id, o);
+      return o;
+    }
+    function dropPuck(id) {
+      const o = TRK.pucks.get(id);
+      if (!o) return;
+      if (o.g.parent) o.g.parent.remove(o.g);
+      o.g.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } });
+      TRK.pucks.delete(id);
+    }
+    function drawTrackers() {
+      const want = TRK.show && !!OV.room && OV.room.visible && trkUsed();
+      if (!want) { if (TRK.grp) TRK.grp.visible = false; return; }
+      if (!TRK.grp) { TRK.grp = new THREE.Group(); TRK.grp.name = 'trackers'; }
+      if (TRK.grp.parent !== OV.room) OV.room.add(TRK.grp);
+      TRK.grp.visible = true;
+      const T = trkT(), seen = TRK.seen || (TRK.seen = new Set());
+      seen.clear();
+      for (const E of TRK.list.values()) {
+        if (E.kind !== 't' || !E.s.length) continue;
+        const P = trkPose(E, T, PUCK_T, true), o = TRK.pucks.get(E.id) || puckFor(E.id), name = P.name || E.id;
+        seen.add(E.id);
+        o.g.position.fromArray(P.p); o.body.quaternion.fromArray(P.q);
+        if (o.name !== name) {
+          o.name = name;
+          const ctx = o.cv.getContext('2d');
+          ctx.clearRect(0, 0, 256, 64); rr(ctx, 2, 2, 252, 60, 14); ctx.fillStyle = 'rgba(3,8,16,0.85)'; ctx.fill();
+          ctx.font = FONT(30, 700); ctx.fillStyle = INK; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(fit(ctx, name, 232), 128, 34); ctx.textAlign = 'left';
+          o.tex.needsUpdate = true;
+        }
+        if (o.ok !== P.ok) { o.ok = P.ok; o.ring.material.color.set(P.ok ? CYAN : '#6c7d94'); o.ring.material.opacity = P.ok ? 1 : 0.5; }
+        if (R.headOK) o.sign.rotation.set(0, Math.atan2(R.hr.x - P.p[0], R.hr.z - P.p[2]), 0);
+      }
+      for (const id of TRK.pucks.keys()) if (!seen.has(id)) dropPuck(id);   // (a Map lets go of a key while it is walked)
+    }
+
+    // ---- the Index in the room: the PC's page in VR with the Index lines up from its head as the trackers see it (its kind
+    // 'h', in room coordinates) and as it sees itself in its local-floor at the same moments (by the relay's clock), a level
+    // frame (the turn about the vertical and the place, from the two, over about a second), followed past 1 cm or 0.5 degrees:
+    // a frame source of its own, 'trackers', after this headset's own marks and before the shared space (which such a browser
+    // has none of). No spots and no shared space needed; never a standalone headset's (trkIndexCan)
+    function trkFresh() { TRK.fr.hist.length = 0; TRK.fr.est.length = 0; }
+    // (every frame, from update: where the head is in local-floor, by the relay's clock. Its own viewer pose from the frame:
+    // update also runs from the story's frame, through place, before the shell's tick has this frame's head, HD)
+    const _th = new THREE.Quaternion();
+    function trkHist(f, local) {
+      const F = TRK.fr;
+      let vp = null;
+      if (!IS_HEADSET && !CAM.on && kind() === 'vr' && trkHead()) try { vp = f.getViewerPose(local); } catch (e) { /* not in this frame */ }
+      if (!vp) { if (F.hist.length) trkFresh(); return; }
+      // (the real head: a stick's move is not the head's, so a history kept while elsewhere stays good once in the room)
+      const P = vp.transform.position, O = vp.transform.orientation, p = _tv.set(P.x, P.y, P.z);
+      _th.set(O.x, O.y, O.z, O.w);
+      if (HOST.xr && typeof HOST.xr.toReal === 'function') HOST.xr.toReal(p, _th);
+      p.applyMatrix4(R.lfi);
+      const at = trkNow(), x = [p.x, p.y, p.z];
+      const d = _tv.set(0, 0, -1).applyQuaternion(_th).transformDirection(R.lfi), yaw = Math.hypot(d.x, d.z) > 0.3 ? Math.atan2(-d.x, -d.z) : NaN;
+      const last = F.hist[F.hist.length - 1];
+      if (last && at <= last.at) { last.p = x; last.yaw = yaw; return; }   // (the same moment: the newest pose)
+      F.hist.push({ at, p: x, yaw });
+      while (F.hist.length > 2 && at - F.hist[0].at > 2000) F.hist.shift();
+    }
+    // the head in local-floor at the relay's time at (between the two samples round it; just past the newest, the newest)
+    function histAt(at) {
+      const H = TRK.fr.hist, n = H.length;
+      if (!n || at < H[0].at) return null;
+      const last = H[n - 1];
+      if (at >= last.at) return at - last.at <= 100 ? last : null;
       let i = n - 1;
-      while (i > 0 && s[i - 1].at > Tm) i--;
-      if (!i) { for (let k = 0; k < 3; k++) p[k] = s[0].p[k]; for (let k = 0; k < 4; k++) q[k] = s[0].q[k]; } else {
-        const a = s[i - 1], b = s[i], f = (Tm - a.at) / (b.at - a.at);
-        for (let k = 0; k < 3; k++) p[k] = lerp(a.p[k], b.p[k], f);
-        _qa.fromArray(a.q).slerp(_qb.fromArray(b.q), f).toArray(q);
+      while (i > 0 && H[i - 1].at > at) i--;
+      const a = H[i - 1], b = H[i], f = (at - a.at) / (b.at - a.at);
+      return { at, p: a.p.map((x, k) => x + (b.p[k] - x) * f), yaw: a.yaw + turnBy(a.yaw, b.yaw) * f };
+    }
+    // the frame the newest samples give: { o, th, n, span } (th: the turn about the vertical from room to local-floor), or null
+    function trkEstimate() {
+      const F = TRK.fr, H = trkHead();
+      if (!H) return null;
+      for (const s of H.s) {
+        if (s.at <= F.last) continue;
+        F.last = s.at;
+        if (!s.ok || Math.hypot(...s.v) > TRK_FR.speed) continue;
+        const L = histAt(s.at), L0 = histAt(s.at - 100);
+        if (!L || !Number.isFinite(L.yaw)) continue;
+        const dt = L0 ? (s.at - L0.at) / 1000 : 0;   // (the head as this page saw it over the last tenth of a second: fairly still)
+        if (dt > 0.02 && ((Number.isFinite(L0.yaw) && Math.abs(turnBy(L0.yaw, L.yaw)) / dt > TRK_FR.turn) || dist3(L0.p, L.p) / dt > TRK_FR.speed)) continue;
+        const f = _tv.set(0, 0, -1).applyQuaternion(_tq.fromArray(s.q));
+        if (Math.hypot(f.x, f.z) < 0.3) continue;   // (looking straight up or down: no heading)
+        F.est.push({ at: s.at, th: L.yaw - Math.atan2(-f.x, -f.z), pl: L.p, pr: s.p });
       }
+      const E = F.est, newest = E.length ? E[E.length - 1].at : 0;
+      while (E.length && newest - E[0].at > TRK_FR.win) E.shift();
+      if (E.length < TRK_FR.n || newest - E[0].at < TRK_FR.span) return null;
+      let sc = 0, ss = 0;
+      for (const e of E) { sc += Math.cos(e.th); ss += Math.sin(e.th); }
+      const th = Math.atan2(ss, sc), c = Math.cos(th), sn = Math.sin(th), o = [0, 0, 0];
+      // (local-floor = o + R(th) room: R(th) three.js's turn about y, x to (cos, 0, -sin), z to (sin, 0, cos))
+      for (const e of E) { const [x, y, z] = e.pr; o[0] += e.pl[0] - (c * x + sn * z); o[1] += e.pl[1] - y; o[2] += e.pl[2] - (-sn * x + c * z); }
+      return { o: o.map(v => v / E.length), th, n: E.length, span: newest - E[0].at };
     }
-    const age = Math.max(0, Math.round(trkNow() - last.at));
-    out.id = E.id; out.name = trkKeyNow().names[E.id] || ''; out.kind = E.kind; out.p = p; out.q = q; out.ok = !!last.ok && age < TRK.lost; out.age = age;
-    return out;
-  }
-  function trackers() {
-    if (!C.code) return [];
-    trkRoom();
-    const T = trkT(), out = [];
-    for (const E of TRK.list.values()) if (E.s.length) out.push(trkPose(E, T, {}));
-    return out;
-  }
-  function tracker(id, out) {
-    if (!C.code) return null;
-    trkRoom();
-    const E = TRK.list.get(id);
-    return E && E.s.length ? trkPose(E, trkT(), out && typeof out === 'object' ? out : {}) : null;
-  }
-  // the room's key trk, read safely ({ on, m, names, by, at })
-  const ptOK = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
-  function trkKey() {
-    const v = val('trk'), names = {};
-    if (!v || typeof v !== 'object') return { on: false, m: null, names, by: '', at: 0 };
-    if (v.names && typeof v.names === 'object') for (const [k, n] of Object.entries(v.names)) if (typeof n === 'string' && n.trim() && k.length <= 64) names[k] = n.trim().slice(0, 24);
-    // (m.k, v131: the area whose crosses the tracker lay on, with that area's room points ra and rb as they were then;
-    // none: spots A and B)
-    const m = v.m && ptOK(v.m.a) && ptOK(v.m.b) ? { a: v.m.a.slice(), b: v.m.b.slice() } : null;
-    if (m && typeof v.m.k === 'string' && AREA_ID.test(v.m.k) && ptOK(v.m.ra) && ptOK(v.m.rb)) Object.assign(m, { k: v.m.k, ra: v.m.ra.slice(), rb: v.m.rb.slice() });
-    return { on: v.on === true, m, names, by: typeof v.by === 'string' ? v.by : '', at: +v.at || 0 };
-  }
-  // (v222: the same read kept while the room's key is the same value: trkPose and trkUsed ask for it per tracker per frame.
-  // Read only here; trkKey() itself still makes a fresh one for callers that hand it on)
-  const TKM = { v: undefined, K: null };
-  const trkKeyNow = () => { const v = val('trk'); if (!TKM.K || TKM.v !== v) { TKM.v = v; TKM.K = trkKey(); } return TKM.K; };
-  // the room's key written: on, m or names (a write keeps what it does not change, also fields of a newer app's)
-  function setTrk(o) {
-    if (!C.code || !C.welcomed) return false;
-    const was = val('trk'), K = trkKey(), v = Object.assign({ on: false, m: null, names: {} }, was && typeof was === 'object' && !Array.isArray(was) ? was : {});
-    if (typeof o.on === 'boolean') v.on = o.on;
-    if (o.m === null || (o.m && ptOK(o.m.a) && ptOK(o.m.b))) {
-      v.m = o.m ? { a: o.m.a.slice(), b: o.m.b.slice() } : null;
-      // an area's (v131): its id and room points, so the relay fits the trackers' spots to them (relay/trackers.mjs frameOf)
-      const A = o.m && o.m.k ? areaOf(o.m.k) : null;
-      // (its floor points: the touches less FLOOR_TIP, the controller's tip over the floor)
-      if (A) Object.assign(v.m, { k: A.id, ra: [A.a[0], A.a[1] - FLOOR_TIP, A.a[2]].map(r4), rb: [A.b[0], A.b[1] - FLOOR_TIP, A.b[2]].map(r4) });
+    // from align: true when the trackers line this headset up (or hold its frame from them), so nothing else is tried
+    function trkAlign() {
+      if (IS_HEADSET || CAM.on || kind() !== 'vr' || !here()) return false;
+      const held = R.src === 'trackers' && !!R.frame, E = trkUsed() ? trkEstimate() : null;
+      // (the trackers see it, its samples not yet enough for a frame: lining up, not "Calibrate the room" meanwhile; a
+      // stream late by a moment, as from a page busy drawing, not taken for lost: trkGone's 3 s)
+      if (!E) { if (!held && !R.frame && !trkGone()) { setState('waiting'); return true; } return held; }
+      const F = { o: E.o, x: [Math.cos(E.th), 0, -Math.sin(E.th)] }, K = trkKey();
+      // (the room's spots where the trackers lay, drawn as the orange crosses: A at the origin on the floor, B along x)
+      // (an area's, v131: its room points as the dialog took them, trk.m's ra and rb)
+      const KA = K.m && K.m.k ? areaOf(K.m.k) : null, up = p => [p[0], p[1] + FLOOR_TIP, p[2]];
+      R.mk = K.m ? (K.m.k ? (KA ? mkA(KA.id, KA.a, KA.b) : mkA(K.m.k, up(K.m.ra), up(K.m.rb))) : mk1([0, r3(Math.hypot(K.m.b[0] - K.m.a[0], K.m.b[2] - K.m.a[2])), r3(K.m.b[1] - K.m.a[1])])) : null;
+      if (!held) { setFrame(F, 'trackers', 'Lined up by the PC\'s trackers', 'The PC\'s trackers see this headset, so it stands in the room as they do.'); return true; }
+      const [d, a] = apart(F, R.frame);
+      if (d > TRK_FR.move || a > TRK_FR.by || Math.abs(F.o[1] - R.frame.o[1]) > TRK_FR.move) setFrame(F, 'trackers');   // (followed)
+      return true;
     }
-    v.names = o.names && typeof o.names === 'object' ? o.names : K.names;
-    v.by = C.id; v.at = Math.round(now());
-    publish([['trk', v]]);
-    log('trackers', { on: v.on, m: !!v.m, names: Object.keys(v.names).length });
-    changed();
-    return true;
-  }
-  function setTrkName(id, name) {
-    if (typeof id !== 'string' || !id || id.length > 64) return false;
-    const names = Object.assign({}, trkKey().names), n = String(name || '').trim().slice(0, 24);
-    if (n) names[id] = n; else delete names[id];
-    return setTrk({ names });
-  }
-  // the room uses the PC's trackers, and they are lined up and heard
-  const trkUsed = () => !!C.code && trkKeyNow().on && TRK.l === 'hand' && !!TRK.heard && performance.now() - TRK.heard < 3000;
-  // the Index's head, as the trackers see it (the first seen), and whether it is seen now
-  function trkHead() { for (const E of TRK.list.values()) if (E.kind === 'h' && E.s.length) return E; return null; }
-  const trkHeadOK = () => { const H = trkHead(), L = H && H.s[H.s.length - 1]; return !!(L && L.ok && trkNow() - L.at < TRK.lost); };
-  // the trackers have lost this headset for 3 s (its frame is held; lineUp says why)
-  const trkGone = () => { const H = trkHead(), L = H && H.s[H.s.length - 1]; return !L || !L.ok || trkNow() - L.at > 3000 || !trkUsed(); };
-  // this page may line up by the trackers: a headset session in VR in a browser that is not a standalone headset's (the
-  // PC's, with the Index: Chrome or Edge through SteamVR's OpenXR), while the trackers see a headset in a room using them
-  const trkIndexCan = () => !IS_HEADSET && !CAM.on && kind() === 'vr' && trkUsed() && trkHeadOK();
+    // the Index in VR, the trackers seeing it: in the room (the question in the menu answered for it, before its frame is decided)
+    function trkHere() {
+      if (!askHere() || !trkIndexCan()) return;
+      log('trackers', { here: true });
+      setHere(true);
+      notice('In the room', 'The PC\'s trackers see this headset: it is in the room, lined up by them.', 6000);
+    }
 
-  // ---- the relay's side: whether it has trackers, the raw list for the dialog, a spot taken
-  function trkPump(t) {
-    trkRoom();
-    const R0 = TRK.relay;
-    if (C.via === 'relay' && !C.local && C.relay && !R0.busy && t - R0.asked > (DLG.open ? 3000 : 15000)) trkPing(false);
-    if (DLG.open && R0.on && !TRK.rawBusy && t - TRK.rawAt > 500) trkRaw();
-    for (const [id, E] of TRK.list) { const L = E.s[E.s.length - 1]; if (!L || trkNow() - L.at > 60000) TRK.list.delete(id); }   // (gone for a minute)
-  }
-  function trkPing(force) {
-    if (TRK.relay.busy || !C.code || (!force && C.via !== 'relay')) return Promise.resolve(TRK.relay.on);
-    TRK.relay.busy = true; TRK.relay.asked = performance.now();
-    return api('ping', undefined, 5000).then(r => {
-      const j = r.ok && r.j, on = !!(j && j.trackers === true), seen = j && Number.isFinite(j.trackersSeen) ? Math.max(0, j.trackersSeen | 0) : 0;
-      if (on !== TRK.relay.on || seen !== TRK.relay.seen) { TRK.relay.on = on; TRK.relay.seen = seen; log('trackers relay', { on, seen }); changed(); }
-      TRK.relay.at = performance.now();
-    }, () => { /* not now: asked again */ }).then(() => { TRK.relay.busy = false; return TRK.relay.on; });
-  }
-  const TRK_RAW = { trk: 't', hmd: 'h', ctl: 'c', base: 'b' };
-  function trkRaw() {
-    TRK.rawBusy = true;
-    return api('trackers', undefined, 4000).then(r => {
-      const t = performance.now();
-      if (!r.ok || !r.j || !Array.isArray(r.j.trackers)) TRK.rawErr = r.status === 401 ? AUTH_TEXT : 'The relay answered ' + r.status + ' about its trackers.';
-      else {
-        TRK.rawErr = '';
-        TRK.raw = r.j.trackers.filter(x => x && typeof x.id === 'string' && x.id && x.id.length <= 64 && TRK_RAW[x.k] && ptOK(x.p)).slice(0, 64)
-          .map(x => ({ id: x.id, k: x.k, h: x.h === 'l' || x.h === 'r' ? x.h : '', ok: !!x.ok, b: Number.isFinite(x.b) ? Math.max(0, Math.min(1, x.b)) : null, p: x.p.slice() }));
-        // a row lights while its tracker moves (more than 1 cm since the last look, half a second ago): pick it up to tell which is which
-        for (const x of TRK.raw) { const w = TRK.prev.get(x.id); if (w && dist3(w, x.p) > 0.01) TRK.lit.set(x.id, t); TRK.prev.set(x.id, x.p); }
+    // ---- a person's head and hands for the studio's puppet: { head: [x, y, z, qx, qy, qz, qw] or null, hands: [left, right]
+    // (each such a pose or null), at: the relay's time it is for } in room coordinates, for a member in a headset (smoothed,
+    // from presence: its head and g) or this headset itself (its own poses now); null for anyone else
+    const GRIP = [{ v: null, at: 0 }, { v: null, at: 0 }], _gm = new THREE.Matrix4(), _gp = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gs = new THREE.Vector3();
+    // (each frame of a headset session, lined up: the left and right controllers' grips, or the tracked hands' wrists, in
+    // room coordinates; one not seen for half a second, none)
+    function gripStep(f, local) {
+      const s = R.session, t = performance.now();
+      if (s && f && local && R.aligned) {
+        let srcs = [];
+        try { srcs = [...s.inputSources]; } catch (e) { /* gone */ }
+        for (const src of srcs) {
+          const k = !src ? -1 : src.handedness === 'left' ? 0 : src.handedness === 'right' ? 1 : -1;
+          if (k < 0) continue;
+          let p = null, wr = false;
+          // (v216: a hand's grip space first, as a controller's; a hand without one its wrist made a grip, WRIST_G: before,
+          // a tracked hand always sent its wrist, whose axes are not a grip's)
+          try { p = src.gripSpace ? f.getPose(src.gripSpace, local) : src.hand ? (wr = true, f.getJointPose(src.hand.get('wrist'), local)) : f.getPose(src.targetRaySpace, local); } catch (e) { /* not tracked now */ }
+          if (!p) continue;
+          _gm.fromArray(p.transform.matrix);
+          if (wr) _gm.multiply(WRIST_G[k]);
+          _gm.premultiply(R.mi).decompose(_gp, _gq, _gs);
+          GRIP[k].v = [_gp.x, _gp.y, _gp.z, _gq.x, _gq.y, _gq.z, _gq.w]; GRIP[k].at = t;
+        }
       }
-      TRK.rawAt = t; trkRender();
-    }, () => { TRK.rawErr = unreachable(); TRK.rawAt = performance.now(); trkRender(); }).then(() => { TRK.rawBusy = false; });
-  }
-  // a spot taken by hand: the tracker picked lies still on spot A (or B) for a second, its mean position read
-  // (GET /api/trackers/still); with both, the room's m written. Spots at least 50 cm apart and at most SPOTS_DH apart in
-  // height (lying flat on the floor, both), as the headsets' floor spots are
-  async function trkSpot(which) {
-    if (which !== 'a' && which !== 'b') return;
-    const S = TRK.spot, id = TRK.pick, say = (note, bad) => { S.note = note; S.bad = !!bad; trkRender(); };
-    if (S.busy) return;
-    if (!id) { say('Pick the tracker lying on the spot first (none seen: is the bridge running on the PC, after SteamVR?).', true); return; }
-    if (which === 'b' && !S.a) { say('Set spot A first.', true); return; }
-    const k = TRK.pk && areaOf(TRK.pk) ? TRK.pk : '', LL = lettersOf(k), WL = LL[which === 'b' ? 1 : 0], Ar = k ? areaOf(k) : null;
-    S.busy = which; say(`Reading spot ${WL}: leave the tracker still for a second...`);
-    let r = null;
-    try { r = await api('trackers/still?id=' + encodeURIComponent(id) + '&ms=1000', undefined, 6000); } catch (e) { /* no answer */ }
-    S.busy = '';
-    const j = r && r.j, W = WL;
-    if (!r || !j || j.ok !== true || !ptOK(j.p)) {
-      log('trackers spot', { spot: which, ok: false, why: j && j.error });
-      say(`Spot ${W} not taken: ` + (j && typeof j.error === 'string' && j.error ? j.error.slice(0, 120) : r ? 'the relay answered ' + r.status : 'the relay did not answer') + '. Try again.', true);
-      return;
+      for (const G of GRIP) if (G.v && t - G.at > 500) G.v = null;
     }
-    const p = j.p.map(x => Math.round(x * 10000) / 10000), mm = Number.isFinite(j.spread) ? Math.round(j.spread * 10) / 10 : null, still = mm === null ? '' : ` (still to ${mm} mm)`;
-    if (which === 'a') { S.a = { id, p, mm, k }; log('trackers spot', { spot: 'a', mm, area: k }); say(`Spot ${LL[0]} taken${still}. Now lay a tracker on spot ${LL[1]}, pick it and press Set spot ${LL[1]}.`); return; }
-    const A = S.a, d = Math.hypot(p[0] - A.p[0], p[2] - A.p[2]), dh = p[1] - A.p[1];
-    if ((A.k || '') !== k) { S.a = null; say(`Spot ${LL[0]} was taken for another area: set spot ${LL[0]} again.`, true); return; }
-    if (d < 0.5) { say(`Spot ${LL[1]} is only ${Math.round(d * 100)} cm from spot ${LL[0]}: they must be at least 50 cm apart (about 2 m is best). Move the tracker to spot ${LL[1]} and try again.`, true); return; }
-    if (Math.abs(dh) > SPOTS_DH) { say(`Spot ${LL[1]} is ${Math.round(Math.abs(dh) * 100)} cm ${dh > 0 ? 'higher' : 'lower'} than spot ${LL[0]}: lay the tracker flat on the floor on both spots.`, true); return; }
-    // (an area's crosses as far apart as the area was measured, as a headset's calibration on them)
-    if (Ar && Math.abs(d - Ar.d) > SAME) { say(`These spots are ${d.toFixed(2)} m apart; ${Ar.name}'s ${LL[0]} and ${LL[1]} are ${Ar.d.toFixed(2)} m: lay the tracker on that area's crosses.`, true); return; }
-    setTrk({ m: { a: A.p, b: p, k } });
-    S.a = null;
-    log('trackers spot', { spot: 'b', mm, d: r3(d), area: k });
-    say(`Lined up by hand${Ar ? ' on ' + Ar.name + '\'s crosses' : ''}: the spots are ${d.toFixed(2)} m apart${A.mm !== null && mm !== null ? ` (still to ${A.mm} mm and ${mm} mm)` : ''}.`);
-  }
-  // how the room's trackers stand, in words, for the dialog: { k: 'ok', 'wait', 'no' or 'off', text }
-  function trkStatus() {
-    const K = trkKey(), heard = TRK.heard ? performance.now() - TRK.heard : Infinity, n = [...TRK.list.values()].filter(E => E.kind === 't').length;
-    if (!K.on) return { k: 'off', text: 'Not used in this room: turn it on, and the headsets and the studio see the trackers.' };
-    if (!K.m) return { k: 'no', text: 'Not lined up yet: set spot A and spot B below.' };
-    if (TRK.relay.at && !TRK.relay.seen && !TRK.raw.length) return { k: 'no', text: 'Lined up by hand, but the relay sees no trackers: is the bridge running on the PC, after SteamVR?' };
-    if (heard > 3000) return { k: 'wait', text: 'Lined up by hand: waiting for the relay\'s trackers...' };
-    if (TRK.l !== 'hand') return { k: 'wait', text: 'Lining up...' };
-    const d = Math.hypot(K.m.b[0] - K.m.a[0], K.m.b[2] - K.m.a[2]), an = K.m.k ? `${areaName(K.m.k)}'s ${lettersOf(K.m.k).join(' and ')}, ` : '';
-    return { k: 'ok', text: `Lined up by hand (${an}the spots ${d.toFixed(2)} m apart): ${n} ${n === 1 ? 'tracker' : 'trackers'} in the room.` };
-  }
-  // the same in a line for the headset's Debug tab, beside Trackers: shown / hidden
-  function trkMenuLine() {
-    if (!C.code) return 'The PC\'s trackers, in a room on its relay';
-    if (!trkKey().on) return 'This room does not use the PC\'s trackers';
-    if (!trkUsed()) return 'Not lined up yet: spots A and B, in a page\'s Shared dialog';
-    const n = [...TRK.list.values()].filter(E => E.kind === 't').length;
-    return `${n} ${n === 1 ? 'tracker' : 'trackers'}, lined up by hand`;
-  }
-  function trkShow(on) { TRK.show = !!on; HOST.settings.save('trackers', TRK.show); log('trackers shown', { on: TRK.show }); changed(); }
-  const TRK_WORD = x => (x.k === 'trk' ? 'tracker' : x.k === 'hmd' ? 'the Index' : `the Index's ${x.h === 'l' ? 'left' : x.h === 'r' ? 'right' : ''} controller`.replace('  ', ' '));
-  // the dialog's Trackers section (shown while the relay has them): the room's switch, its status, lining up by hand and
-  // the trackers (each row's name typed here into trk.names; a row lights while its tracker moves). Its list is built again
-  // only when the trackers or their names change, never under a name being typed
-  function trkRender() {
-    if (!DLG.open || !DLG.el) return;
-    const box = $('.sh-trk');
-    if (!box) return;
-    box.hidden = !(C.code && TRK.relay.on);
-    if (box.hidden) return;
-    const K = trkKey(), st = trkStatus(), ob = $('[data-sh="trkon"]');
-    if (ob) { ob.textContent = 'Use the PC\'s trackers in this room: ' + (K.on ? 'on' : 'off'); ob.setAttribute('aria-pressed', String(K.on)); }
-    const sl = $('.sh-trkst');
-    if (sl) { sl.textContent = st.text; sl.className = 'sh-trkst ' + st.k; }
-    const nt = $('.sh-trknote');
-    if (nt) { nt.textContent = TRK.spot.note; nt.classList.toggle('warn', TRK.spot.bad); }
-    // (v131: which area's crosses the tracker lies on, while the room has areas)
-    const ap = $('#shTrkArea'), all = areasAll(), asig = all.map(A => A.id + A.name + A.n).join(',');
-    if (ap) {
-      ap.hidden = all.length < 2;
-      if (ap.dataset.k !== asig) { ap.innerHTML = all.map(A => `<option value="${esc(A.id)}">${esc(A.id ? A.name + ' (' + A.L.join(' and ') + ')' : 'Spots A and B')}</option>`).join(''); ap.dataset.k = asig; }
-      if (!all.some(A => A.id === TRK.pk)) TRK.pk = '';
-      ap.value = TRK.pk;
-    }
-    const LL = lettersOf(TRK.pk || '');
-    for (const b of DLG.el.querySelectorAll('[data-sh^="trkspot:"]')) { const t = 'Set spot ' + LL[b.dataset.sh.endsWith(':b') ? 1 : 0]; if (b.textContent !== t) b.textContent = t; }
-    const pk = $('#shTrkPick'), opts = TRK.raw.filter(x => x.k === 'trk'), psig = opts.map(x => x.id + '|' + (K.names[x.id] || '')).join(',');
-    if (pk) {
-      if (pk.dataset.k !== psig) {
-        pk.innerHTML = opts.length ? opts.map(x => `<option value="${esc(x.id)}">${esc(K.names[x.id] ? K.names[x.id] + ' (' + x.id + ')' : x.id)}</option>`).join('') : '<option value="">No tracker seen</option>';
-        pk.dataset.k = psig;
+    // (controller i's hand, for the order presence lists the rays in: left 0, right 1, neither 2)
+    function handOf(i) { let h = ''; try { const x = R.session && R.session.inputSources[i]; h = x ? x.handedness : ''; } catch (e) { /* gone */ } return h === 'left' ? 0 : h === 'right' ? 1 : 2; }
+    const _bq = new THREE.Quaternion(), _bm = new THREE.Matrix4();
+    function body(id) {
+      if (!C.code) return null;
+      if (!id || id === C.id) {
+        if (!R.session || !R.headOK || CAM.on) return null;
+        _bq.setFromRotationMatrix(_bm.extractRotation(R.mi)).multiply(HD.q);
+        return { head: [R.hr.x, R.hr.y, R.hr.z, _bq.x, _bq.y, _bq.z, _bq.w], hands: GRIP.map(G => (G.v ? G.v.slice() : null)), at: Math.round(now()) };
       }
-      if (opts.some(x => x.id === TRK.pick)) pk.value = TRK.pick; else TRK.pick = opts.length ? pk.value : '';
+      const P = C.pres.get(id);
+      if (!P || !P.head || P.cam || performance.now() - P.at > 2000) return null;
+      if (!R.session) renderStep();   // (a page has no headset frames to step the time others' moves are drawn at)
+      const S = P.buf ? bufAt(P.buf, MIX.person) : null, h = S ? S.head : P.head, g = S ? S.g : P.g, B = P.buf && P.buf.s;
+      return { head: h.slice(), hands: [0, 1].map(i => (g && g[i] ? g[i].slice() : null)), at: Math.round(S ? RT.t : B && B.length ? B[B.length - 1].ts : now()) };
     }
-    for (const b of DLG.el.querySelectorAll('[data-sh^="trkspot:"]')) b.disabled = !!TRK.spot.busy || !opts.length;
-    const ul = $('.sh-trks');
-    if (!ul) return;
-    const rows = TRK.raw.filter(x => x.k !== 'base'), bases = TRK.raw.length - rows.length, t = performance.now();
-    const rsig = rows.map(x => x.id + x.k + x.h).join(',') + '|' + bases + '|' + J(K.names) + '|' + TRK.rawErr + '|' + !!TRK.rawAt;
-    if (ul.dataset.k !== rsig && !(document.activeElement && ul.contains(document.activeElement))) {
-      ul.dataset.k = rsig;
-      ul.innerHTML = rows.map(x => `<li data-trk="${esc(x.id)}"><i style="background:${x.k === 'trk' ? '#46d9ff' : '#95a6bd'}"></i><b>${esc(x.id)}</b><input data-trkname="${esc(x.id)}" maxlength="24" autocomplete="off" spellcheck="false" placeholder="A name" value="${esc(K.names[x.id] || '')}" aria-label="A name for ${esc(x.id)}"><span></span></li>`).join('') +
-        (TRK.rawErr ? `<li class="none">${esc(TRK.rawErr)}</li>` : !TRK.rawAt ? '<li class="none">Asking the relay...</li>' : !rows.length ? '<li class="none">The relay sees no trackers: is the bridge running on the PC, after SteamVR?</li>' : '') +
-        (bases ? `<li class="none">${bases} base ${bases === 1 ? 'station' : 'stations'}</li>` : '');
-    }
-    for (const x of rows) {
-      const li = ul.querySelector(`li[data-trk="${CSS.escape(x.id)}"]`), sp = li && li.querySelector('span');
-      if (!li) continue;
-      const lit = t - (TRK.lit.get(x.id) || -1e9) < 1500;
-      li.classList.toggle('moving', lit);
-      sp.textContent = [TRK_WORD(x), x.ok ? 'seen' : 'not seen', x.b === null ? '' : 'battery ' + Math.round(x.b * 100) + ' %', lit ? 'moving' : ''].filter(Boolean).join(' · ');
-    }
-  }
-
-  // ---- the headset's pucks: each tracker where it is in the room, with its name (Trackers: shown on the Debug tab)
-  const PUCK_T = {};
-  function puckFor(id) {
-    const g = new THREE.Group(), body = new THREE.Group();
-    // (a Vive Tracker 3.0 is about 7 cm across: a disc on its base, its axis the tracker's own y, a ring on top that dims
-    // while it is not seen; how its own frame lies on a real one is a guess until seen)
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.022, 28), new THREE.MeshBasicMaterial({ color: 0x2a3446 }));
-    disc.position.y = 0.011;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0045, 8, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: CYAN, transparent: true }));
-    ring.position.y = 0.023;
-    body.add(disc, ring);
-    // its name over it, a sign turned to you and hidden by what stands in front (as the name tags in 3D), both faces
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
-    const tex = new THREE.CanvasTexture(cv), sm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.1 }), sg = new THREE.PlaneGeometry(0.16, 0.04), sign = new THREE.Group();
-    for (const ry of [0, Math.PI]) { const f = new THREE.Mesh(sg, sm); f.rotation.y = ry; sign.add(f); }
-    sign.position.y = 0.085;
-    g.add(body, sign);
-    const o = { g, body, ring, sign, cv, tex, name: null, ok: null };
-    TRK.grp.add(g); TRK.pucks.set(id, o);
-    return o;
-  }
-  function dropPuck(id) {
-    const o = TRK.pucks.get(id);
-    if (!o) return;
-    if (o.g.parent) o.g.parent.remove(o.g);
-    o.g.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } });
-    TRK.pucks.delete(id);
-  }
-  function drawTrackers() {
-    const want = TRK.show && !!OV.room && OV.room.visible && trkUsed();
-    if (!want) { if (TRK.grp) TRK.grp.visible = false; return; }
-    if (!TRK.grp) { TRK.grp = new THREE.Group(); TRK.grp.name = 'trackers'; }
-    if (TRK.grp.parent !== OV.room) OV.room.add(TRK.grp);
-    TRK.grp.visible = true;
-    const T = trkT(), seen = TRK.seen || (TRK.seen = new Set());
-    seen.clear();
-    for (const E of TRK.list.values()) {
-      if (E.kind !== 't' || !E.s.length) continue;
-      const P = trkPose(E, T, PUCK_T, true), o = TRK.pucks.get(E.id) || puckFor(E.id), name = P.name || E.id;
-      seen.add(E.id);
-      o.g.position.fromArray(P.p); o.body.quaternion.fromArray(P.q);
-      if (o.name !== name) {
-        o.name = name;
-        const ctx = o.cv.getContext('2d');
-        ctx.clearRect(0, 0, 256, 64); rr(ctx, 2, 2, 252, 60, 14); ctx.fillStyle = 'rgba(3,8,16,0.85)'; ctx.fill();
-        ctx.font = FONT(30, 700); ctx.fillStyle = INK; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(fit(ctx, name, 232), 128, 34); ctx.textAlign = 'left';
-        o.tex.needsUpdate = true;
-      }
-      if (o.ok !== P.ok) { o.ok = P.ok; o.ring.material.color.set(P.ok ? CYAN : '#6c7d94'); o.ring.material.opacity = P.ok ? 1 : 0.5; }
-      if (R.headOK) o.sign.rotation.set(0, Math.atan2(R.hr.x - P.p[0], R.hr.z - P.p[2]), 0);
-    }
-    for (const id of TRK.pucks.keys()) if (!seen.has(id)) dropPuck(id);   // (a Map lets go of a key while it is walked)
-  }
-
-  // ---- the Index in the room: the PC's page in VR with the Index lines up from its head as the trackers see it (its kind
-  // 'h', in room coordinates) and as it sees itself in its local-floor at the same moments (by the relay's clock), a level
-  // frame (the turn about the vertical and the place, from the two, over about a second), followed past 1 cm or 0.5 degrees:
-  // a frame source of its own, 'trackers', after this headset's own marks and before the shared space (which such a browser
-  // has none of). No spots and no shared space needed; never a standalone headset's (trkIndexCan)
-  function trkFresh() { TRK.fr.hist.length = 0; TRK.fr.est.length = 0; }
-  // (every frame, from update: where the head is in local-floor, by the relay's clock. Its own viewer pose from the frame:
-  // update also runs from the story's frame, through place, before the shell's tick has this frame's head, HD)
-  const _th = new THREE.Quaternion();
-  function trkHist(f, local) {
-    const F = TRK.fr;
-    let vp = null;
-    if (!IS_HEADSET && !CAM.on && kind() === 'vr' && trkHead()) try { vp = f.getViewerPose(local); } catch (e) { /* not in this frame */ }
-    if (!vp) { if (F.hist.length) trkFresh(); return; }
-    // (the real head: a stick's move is not the head's, so a history kept while elsewhere stays good once in the room)
-    const P = vp.transform.position, O = vp.transform.orientation, p = _tv.set(P.x, P.y, P.z);
-    _th.set(O.x, O.y, O.z, O.w);
-    if (HOST.xr && typeof HOST.xr.toReal === 'function') HOST.xr.toReal(p, _th);
-    p.applyMatrix4(R.lfi);
-    const at = trkNow(), x = [p.x, p.y, p.z];
-    const d = _tv.set(0, 0, -1).applyQuaternion(_th).transformDirection(R.lfi), yaw = Math.hypot(d.x, d.z) > 0.3 ? Math.atan2(-d.x, -d.z) : NaN;
-    const last = F.hist[F.hist.length - 1];
-    if (last && at <= last.at) { last.p = x; last.yaw = yaw; return; }   // (the same moment: the newest pose)
-    F.hist.push({ at, p: x, yaw });
-    while (F.hist.length > 2 && at - F.hist[0].at > 2000) F.hist.shift();
-  }
-  // the head in local-floor at the relay's time at (between the two samples round it; just past the newest, the newest)
-  function histAt(at) {
-    const H = TRK.fr.hist, n = H.length;
-    if (!n || at < H[0].at) return null;
-    const last = H[n - 1];
-    if (at >= last.at) return at - last.at <= 100 ? last : null;
-    let i = n - 1;
-    while (i > 0 && H[i - 1].at > at) i--;
-    const a = H[i - 1], b = H[i], f = (at - a.at) / (b.at - a.at);
-    return { at, p: a.p.map((x, k) => x + (b.p[k] - x) * f), yaw: a.yaw + turnBy(a.yaw, b.yaw) * f };
-  }
-  // the frame the newest samples give: { o, th, n, span } (th: the turn about the vertical from room to local-floor), or null
-  function trkEstimate() {
-    const F = TRK.fr, H = trkHead();
-    if (!H) return null;
-    for (const s of H.s) {
-      if (s.at <= F.last) continue;
-      F.last = s.at;
-      if (!s.ok || Math.hypot(...s.v) > TRK_FR.speed) continue;
-      const L = histAt(s.at), L0 = histAt(s.at - 100);
-      if (!L || !Number.isFinite(L.yaw)) continue;
-      const dt = L0 ? (s.at - L0.at) / 1000 : 0;   // (the head as this page saw it over the last tenth of a second: fairly still)
-      if (dt > 0.02 && ((Number.isFinite(L0.yaw) && Math.abs(turnBy(L0.yaw, L.yaw)) / dt > TRK_FR.turn) || dist3(L0.p, L.p) / dt > TRK_FR.speed)) continue;
-      const f = _tv.set(0, 0, -1).applyQuaternion(_tq.fromArray(s.q));
-      if (Math.hypot(f.x, f.z) < 0.3) continue;   // (looking straight up or down: no heading)
-      F.est.push({ at: s.at, th: L.yaw - Math.atan2(-f.x, -f.z), pl: L.p, pr: s.p });
-    }
-    const E = F.est, newest = E.length ? E[E.length - 1].at : 0;
-    while (E.length && newest - E[0].at > TRK_FR.win) E.shift();
-    if (E.length < TRK_FR.n || newest - E[0].at < TRK_FR.span) return null;
-    let sc = 0, ss = 0;
-    for (const e of E) { sc += Math.cos(e.th); ss += Math.sin(e.th); }
-    const th = Math.atan2(ss, sc), c = Math.cos(th), sn = Math.sin(th), o = [0, 0, 0];
-    // (local-floor = o + R(th) room: R(th) three.js's turn about y, x to (cos, 0, -sin), z to (sin, 0, cos))
-    for (const e of E) { const [x, y, z] = e.pr; o[0] += e.pl[0] - (c * x + sn * z); o[1] += e.pl[1] - y; o[2] += e.pl[2] - (-sn * x + c * z); }
-    return { o: o.map(v => v / E.length), th, n: E.length, span: newest - E[0].at };
-  }
-  // from align: true when the trackers line this headset up (or hold its frame from them), so nothing else is tried
-  function trkAlign() {
-    if (IS_HEADSET || CAM.on || kind() !== 'vr' || !here()) return false;
-    const held = R.src === 'trackers' && !!R.frame, E = trkUsed() ? trkEstimate() : null;
-    // (the trackers see it, its samples not yet enough for a frame: lining up, not "Calibrate the room" meanwhile; a
-    // stream late by a moment, as from a page busy drawing, not taken for lost: trkGone's 3 s)
-    if (!E) { if (!held && !R.frame && !trkGone()) { setState('waiting'); return true; } return held; }
-    const F = { o: E.o, x: [Math.cos(E.th), 0, -Math.sin(E.th)] }, K = trkKey();
-    // (the room's spots where the trackers lay, drawn as the orange crosses: A at the origin on the floor, B along x)
-    // (an area's, v131: its room points as the dialog took them, trk.m's ra and rb)
-    const KA = K.m && K.m.k ? areaOf(K.m.k) : null, up = p => [p[0], p[1] + FLOOR_TIP, p[2]];
-    R.mk = K.m ? (K.m.k ? (KA ? mkA(KA.id, KA.a, KA.b) : mkA(K.m.k, up(K.m.ra), up(K.m.rb))) : mk1([0, r3(Math.hypot(K.m.b[0] - K.m.a[0], K.m.b[2] - K.m.a[2])), r3(K.m.b[1] - K.m.a[1])])) : null;
-    if (!held) { setFrame(F, 'trackers', 'Lined up by the PC\'s trackers', 'The PC\'s trackers see this headset, so it stands in the room as they do.'); return true; }
-    const [d, a] = apart(F, R.frame);
-    if (d > TRK_FR.move || a > TRK_FR.by || Math.abs(F.o[1] - R.frame.o[1]) > TRK_FR.move) setFrame(F, 'trackers');   // (followed)
-    return true;
-  }
-  // the Index in VR, the trackers seeing it: in the room (the question in the menu answered for it, before its frame is decided)
-  function trkHere() {
-    if (!askHere() || !trkIndexCan()) return;
-    log('trackers', { here: true });
-    setHere(true);
-    notice('In the room', 'The PC\'s trackers see this headset: it is in the room, lined up by them.', 6000);
-  }
-
-  // ---- a person's head and hands for the studio's puppet: { head: [x, y, z, qx, qy, qz, qw] or null, hands: [left, right]
-  // (each such a pose or null), at: the relay's time it is for } in room coordinates, for a member in a headset (smoothed,
-  // from presence: its head and g) or this headset itself (its own poses now); null for anyone else
-  const GRIP = [{ v: null, at: 0 }, { v: null, at: 0 }], _gm = new THREE.Matrix4(), _gp = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gs = new THREE.Vector3();
-  // (each frame of a headset session, lined up: the left and right controllers' grips, or the tracked hands' wrists, in
-  // room coordinates; one not seen for half a second, none)
-  function gripStep(f, local) {
-    const s = R.session, t = performance.now();
-    if (s && f && local && R.aligned) {
-      let srcs = [];
-      try { srcs = [...s.inputSources]; } catch (e) { /* gone */ }
-      for (const src of srcs) {
-        const k = !src ? -1 : src.handedness === 'left' ? 0 : src.handedness === 'right' ? 1 : -1;
-        if (k < 0) continue;
-        let p = null, wr = false;
-        // (v216: a hand's grip space first, as a controller's; a hand without one its wrist made a grip, WRIST_G: before,
-        // a tracked hand always sent its wrist, whose axes are not a grip's)
-        try { p = src.gripSpace ? f.getPose(src.gripSpace, local) : src.hand ? (wr = true, f.getJointPose(src.hand.get('wrist'), local)) : f.getPose(src.targetRaySpace, local); } catch (e) { /* not tracked now */ }
-        if (!p) continue;
-        _gm.fromArray(p.transform.matrix);
-        if (wr) _gm.multiply(WRIST_G[k]);
-        _gm.premultiply(R.mi).decompose(_gp, _gq, _gs);
-        GRIP[k].v = [_gp.x, _gp.y, _gp.z, _gq.x, _gq.y, _gq.z, _gq.w]; GRIP[k].at = t;
-      }
-    }
-    for (const G of GRIP) if (G.v && t - G.at > 500) G.v = null;
-  }
-  // (controller i's hand, for the order presence lists the rays in: left 0, right 1, neither 2)
-  function handOf(i) { let h = ''; try { const x = R.session && R.session.inputSources[i]; h = x ? x.handedness : ''; } catch (e) { /* gone */ } return h === 'left' ? 0 : h === 'right' ? 1 : 2; }
-  const _bq = new THREE.Quaternion(), _bm = new THREE.Matrix4();
-  function body(id) {
-    if (!C.code) return null;
-    if (!id || id === C.id) {
-      if (!R.session || !R.headOK || CAM.on) return null;
-      _bq.setFromRotationMatrix(_bm.extractRotation(R.mi)).multiply(HD.q);
-      return { head: [R.hr.x, R.hr.y, R.hr.z, _bq.x, _bq.y, _bq.z, _bq.w], hands: GRIP.map(G => (G.v ? G.v.slice() : null)), at: Math.round(now()) };
-    }
-    const P = C.pres.get(id);
-    if (!P || !P.head || P.cam || performance.now() - P.at > 2000) return null;
-    if (!R.session) renderStep();   // (a page has no headset frames to step the time others' moves are drawn at)
-    const S = P.buf ? bufAt(P.buf, MIX.person) : null, h = S ? S.head : P.head, g = S ? S.g : P.g, B = P.buf && P.buf.s;
-    return { head: h.slice(), hands: [0, 1].map(i => (g && g[i] ? g[i].slice() : null)), at: Math.round(S ? RT.t : B && B.length ? B[B.length - 1].ts : now()) };
-  }
-  const trkState = () => { const K = trkKey(), v = val('trk'); return { on: K.on, m: K.m, names: K.names, by: K.by, at: K.at, key: v === undefined ? null : v, l: TRK.l,
-    heard: TRK.heard ? Math.round(performance.now() - TRK.heard) : null, relay: TRK.relay.on, seen: TRK.relay.seen, used: trkUsed(), index: !IS_HEADSET, status: trkStatus(), est: TRK.fr.est.length }; };
+    const trkState = () => { const K = trkKey(), v = val('trk'); return { on: K.on, m: K.m, names: K.names, by: K.by, at: K.at, key: v === undefined ? null : v, l: TRK.l,
+      heard: TRK.heard ? Math.round(performance.now() - TRK.heard) : null, relay: TRK.relay.on, seen: TRK.relay.seen, used: trkUsed(), index: !IS_HEADSET, status: trkStatus(), est: TRK.fr.est.length }; };
+    return Object.freeze({ GRIP, TRK, body, drawTrackers, gripStep, handOf, setTrk, setTrkName, tracker, trackers, trkAlign, trkFresh, trkGone, trkHere, trkHist, trkIn, trkKey, trkMenuLine, trkPing, trkPump, trkRender, trkShow, trkSpot, trkState, trkUsed });
+  })();
+  const { GRIP, TRK, body, drawTrackers, gripStep, handOf, setTrk, setTrkName, tracker, trackers, trkAlign, trkFresh, trkGone, trkHere, trkHist, trkIn, trkKey, trkMenuLine, trkPing, trkPump, trkRender, trkShow, trkSpot, trkState, trkUsed } = TRACKERS;
 
   // ------------------------------------------------------------- subtitles --
   // HOST.xr.subs() (the menu's Subtitles row; this device's own, and in a room its own choice over the room's default since
@@ -13451,182 +13461,187 @@
   // the session code above reaches the room frame through R
   Object.assign(R, { joined: HOST.room.joined, left: HOST.room.left, realign: HOST.room.realign, placing, status, update, calibrate, cancel, mark, originCheck, sample, upload, asked });
 
-  // ============================================================== camera mode ==
-  // Camera mode (v124; the owner, 8 November 2026: "Camera mode, where an android in ar mode is aligned with the room and
-  // then acts as a camera, i can just record the screen to see what people see in vr with the real world overlaid, would
-  // make sense combined with the follow feature to give people outside an option to see the things too"; Android's own
-  // screen recorder records Chrome's AR session with the camera image, so nothing is recorded in the page). A phone whose
-  // browser offers immersive-ar (not a headset's browser), in a shared room: the Shared dialog's Camera mode button, or a
-  // link with &camera (its own page, one big button: a tap must start a session), starts an AR session the way Enter AR
-  // does (the story on show owns it), asking also for hit-test and dom-overlay (HOST.xr.request, wrapped below), the
-  // overlay's root this page's #camera. Lining up: no shared space and no controller tip on a phone, so its overlay shows a
-  // crosshair in the middle of the screen, and Set spot A and Set spot B take where the phone's aim meets the floor (a hit
-  // test from its view straight ahead) as the calibration's marks (markAt), raised by FLOOR_TIP as a controller's tip held
-  // on the floor is (the floor spots' rule, v122), so the camera's room is the headsets' to the centimetre the aim
-  // allows. Chrome keeps no anchors for next time (no persistent handles): a camera lines up again each session (the
-  // anchors it makes still hold the room for the session). The room setup guide, its startup flow and the check by eye
-  // never open (guideOn, eyeRoom), and no menu (menuOpen), notice, subtitle strip or frame rate is drawn in 3D: the
-  // overlay says what is needed. It shows what a headset in the room at its circle sees: the station it follows placed
-  // at its spot (place: the rig there, as a headset's), the other circles' icons and cards, and everyone in a headset
-  // (People: shown; as in a headset in AR, a head and hands only for people elsewhere: the camera sees the others). It
-  // follows a person (C.who: whichever circle their presence says, also during its session: whoStep) or a circle (Follow),
-  // never one walked into (zoneStep, allFirst skipped), and the room's arc as a page does. An observer: it writes nothing
-  // to the room (publish refuses every key) and sends only its presence (fx), { st, head, kind: 'cam' } (a camera on the
-  // pages' room maps and lists; never drawn in a headset, never a person in a headset for the studio's behaviours,
-  // heads); its hello says kind 'cam' and the name Camera (the relay and the hub keep 'cam'; an older relay makes it a
-  // desktop, which also never counts as a headset). Taps on its image press nothing (its overlay cancels every select,
-  // beforexrselect, and ray() takes a camera's ray as the shell's with nothing to press); a double tap on the image
-  // brings a hidden overlay back. Its own settings, never the room's: Panels (the story's panels hidden here only:
-  // HOST.collab.panels), People, Sound (this device's mute), Subtitles (the narration's captions as a strip at the foot,
-  // captionNow, as focus mode shows them), Hide; Exit ends the session and the page then follows as a page does.
-  // Untested on a real phone: the hit test on a tape cross, a heavy story's frame rate, dom-overlay on real Chrome, the
-  // recording
-  const CAM_NOTE = { 'Spots too close': 'Spot B must be at least 50 cm from spot A: aim at spot B again.',
-    'Spots at different heights': 'The two spots were found at different heights: aim at spot A again, both on the floor.',
-    'Calibrate again': 'The phone lost its place: aim at spot A again, then spot B.' };
-  // a phone with AR (asked once; a headset's browser never: it is the room's headset)
-  (function camCheck() {
-    if (IS_HEADSET || !navigator.xr || !navigator.xr.isSessionSupported) { CAM.ok = false; return; }
-    try { navigator.xr.isSessionSupported('immersive-ar').then(ok => { CAM.ok = !!ok; changed(); }, () => { CAM.ok = false; }); } catch (e) { CAM.ok = false; }
-  })();
-  const camOffered = () => !!(CAM.ok === true && C.code && !C.local);
-  const camOverlaid = () => !!(R.session && R.session.domOverlayState && R.session.domOverlayState.type);
-  const camHitFresh = () => !!(CAM.hit && performance.now() - CAM.hitAt < 500);
-  // what a camera would have written (refused: publish, fx), once per key in the log
-  function camQuiet(keys) { for (const k of keys) if (!CAM.sent.has(k)) { CAM.sent.add(k); log('camera writes nothing', { k }); } }
-  // Start the camera (the dialog's button, the link's page): within the tap, the story on show starts its AR session, as
-  // Enter AR does (the session that request gives is the camera's: CAM.want, CAM.sess)
-  function camStart(why) {
-    if (!camOffered() || HOST.session) { log('camera refused', { why, ok: CAM.ok, room: !!C.code, local: C.local, session: !!HOST.session }); camShow(); return false; }
-    Object.assign(CAM, { want: true, wantAt: performance.now(), asked: 0, sess: null, err: '', phase: 'starting' });
-    log('camera', { start: why });
-    if (DLG.open) dialog(false);
-    camShow();
-    const b = document.getElementById('btnAR');
-    if (b) b.click();
-    const at = CAM.wantAt;
-    setTimeout(() => { if (CAM.want && CAM.wantAt === at && !CAM.asked && !HOST.session) camFailed(null, 'The story is still loading: try again in a moment.'); }, 3000);
-    return true;
-  }
-  function camFailed(e, text) {
-    Object.assign(CAM, { want: false, phase: 'start', err: text || 'AR did not start' + (e && e.message ? ' (' + e.message + ')' : '') + '. Try again; this phone needs Google Play Services for AR.' });
-    log('camera failed', { e: e && e.message, text });
-    camShow();
-  }
-  // HOST.xr.request (index.html): camera mode also asks for the hit test and the DOM overlay (its root, #camera), on every
-  // rung of the request's ladder; a refusal shows on the camera's page
-  if (HOST.xr && typeof HOST.xr.request === 'function') {
-    const ask0 = HOST.xr.request;
-    HOST.xr.request = mode => {
-      if (mode === 'immersive-vr' && PC.want) return pcRequest();   // (the desktop preview camera: its pretend session, below)
-      if (mode === 'immersive-ar' && !CAM.want && phoneDev()) return phAsk(ask0, mode);   // (a phone's AR: its menu button, below)
-      if (mode !== 'immersive-ar' || !CAM.want) return ask0(mode);
-      CAM.asked = performance.now();
+  // (the modularity and code review, plan row MR, row 11, step 3) Camera mode and the preview camera are an inner closure:
+  // their names are their own, and the code outside reaches only what the table gives, through the alias line after it
+  // (from that line on each is a const; tools/shell/units.json, docs/agents/shared-rooms.md "The units of shared.js").
+  // Their state, CAM, PC and PCP, stays in part 01: the room's places read CAM.on while shared.js loads (storePlaces)
+  const CAMERA = (() => {
+    // ============================================================== camera mode ==
+    // Camera mode (v124; the owner, 8 November 2026: "Camera mode, where an android in ar mode is aligned with the room and
+    // then acts as a camera, i can just record the screen to see what people see in vr with the real world overlaid, would
+    // make sense combined with the follow feature to give people outside an option to see the things too"; Android's own
+    // screen recorder records Chrome's AR session with the camera image, so nothing is recorded in the page). A phone whose
+    // browser offers immersive-ar (not a headset's browser), in a shared room: the Shared dialog's Camera mode button, or a
+    // link with &camera (its own page, one big button: a tap must start a session), starts an AR session the way Enter AR
+    // does (the story on show owns it), asking also for hit-test and dom-overlay (HOST.xr.request, wrapped below), the
+    // overlay's root this page's #camera. Lining up: no shared space and no controller tip on a phone, so its overlay shows a
+    // crosshair in the middle of the screen, and Set spot A and Set spot B take where the phone's aim meets the floor (a hit
+    // test from its view straight ahead) as the calibration's marks (markAt), raised by FLOOR_TIP as a controller's tip held
+    // on the floor is (the floor spots' rule, v122), so the camera's room is the headsets' to the centimetre the aim
+    // allows. Chrome keeps no anchors for next time (no persistent handles): a camera lines up again each session (the
+    // anchors it makes still hold the room for the session). The room setup guide, its startup flow and the check by eye
+    // never open (guideOn, eyeRoom), and no menu (menuOpen), notice, subtitle strip or frame rate is drawn in 3D: the
+    // overlay says what is needed. It shows what a headset in the room at its circle sees: the station it follows placed
+    // at its spot (place: the rig there, as a headset's), the other circles' icons and cards, and everyone in a headset
+    // (People: shown; as in a headset in AR, a head and hands only for people elsewhere: the camera sees the others). It
+    // follows a person (C.who: whichever circle their presence says, also during its session: whoStep) or a circle (Follow),
+    // never one walked into (zoneStep, allFirst skipped), and the room's arc as a page does. An observer: it writes nothing
+    // to the room (publish refuses every key) and sends only its presence (fx), { st, head, kind: 'cam' } (a camera on the
+    // pages' room maps and lists; never drawn in a headset, never a person in a headset for the studio's behaviours,
+    // heads); its hello says kind 'cam' and the name Camera (the relay and the hub keep 'cam'; an older relay makes it a
+    // desktop, which also never counts as a headset). Taps on its image press nothing (its overlay cancels every select,
+    // beforexrselect, and ray() takes a camera's ray as the shell's with nothing to press); a double tap on the image
+    // brings a hidden overlay back. Its own settings, never the room's: Panels (the story's panels hidden here only:
+    // HOST.collab.panels), People, Sound (this device's mute), Subtitles (the narration's captions as a strip at the foot,
+    // captionNow, as focus mode shows them), Hide; Exit ends the session and the page then follows as a page does.
+    // Untested on a real phone: the hit test on a tape cross, a heavy story's frame rate, dom-overlay on real Chrome, the
+    // recording
+    const CAM_NOTE = { 'Spots too close': 'Spot B must be at least 50 cm from spot A: aim at spot B again.',
+      'Spots at different heights': 'The two spots were found at different heights: aim at spot A again, both on the floor.',
+      'Calibrate again': 'The phone lost its place: aim at spot A again, then spot B.' };
+    // a phone with AR (asked once; a headset's browser never: it is the room's headset)
+    (function camCheck() {
+      if (IS_HEADSET || !navigator.xr || !navigator.xr.isSessionSupported) { CAM.ok = false; return; }
+      try { navigator.xr.isSessionSupported('immersive-ar').then(ok => { CAM.ok = !!ok; changed(); }, () => { CAM.ok = false; }); } catch (e) { CAM.ok = false; }
+    })();
+    const camOffered = () => !!(CAM.ok === true && C.code && !C.local);
+    const camOverlaid = () => !!(R.session && R.session.domOverlayState && R.session.domOverlayState.type);
+    const camHitFresh = () => !!(CAM.hit && performance.now() - CAM.hitAt < 500);
+    // what a camera would have written (refused: publish, fx), once per key in the log
+    function camQuiet(keys) { for (const k of keys) if (!CAM.sent.has(k)) { CAM.sent.add(k); log('camera writes nothing', { k }); } }
+    // Start the camera (the dialog's button, the link's page): within the tap, the story on show starts its AR session, as
+    // Enter AR does (the session that request gives is the camera's: CAM.want, CAM.sess)
+    function camStart(why) {
+      if (!camOffered() || HOST.session) { log('camera refused', { why, ok: CAM.ok, room: !!C.code, local: C.local, session: !!HOST.session }); camShow(); return false; }
+      Object.assign(CAM, { want: true, wantAt: performance.now(), asked: 0, sess: null, err: '', phase: 'starting' });
+      log('camera', { start: why });
+      if (DLG.open) dialog(false);
+      camShow();
+      const b = document.getElementById('btnAR');
+      if (b) b.click();
+      const at = CAM.wantAt;
+      setTimeout(() => { if (CAM.want && CAM.wantAt === at && !CAM.asked && !HOST.session) camFailed(null, 'The story is still loading: try again in a moment.'); }, 3000);
+      return true;
+    }
+    function camFailed(e, text) {
+      Object.assign(CAM, { want: false, phase: 'start', err: text || 'AR did not start' + (e && e.message ? ' (' + e.message + ')' : '') + '. Try again; this phone needs Google Play Services for AR.' });
+      log('camera failed', { e: e && e.message, text });
+      camShow();
+    }
+    // HOST.xr.request (index.html): camera mode also asks for the hit test and the DOM overlay (its root, #camera), on every
+    // rung of the request's ladder; a refusal shows on the camera's page
+    if (HOST.xr && typeof HOST.xr.request === 'function') {
+      const ask0 = HOST.xr.request;
+      HOST.xr.request = mode => {
+        if (mode === 'immersive-vr' && PC.want) return pcRequest();   // (the desktop preview camera: its pretend session, below)
+        if (mode === 'immersive-ar' && !CAM.want && phoneDev()) return phAsk(ask0, mode);   // (a phone's AR: its menu button, below)
+        if (mode !== 'immersive-ar' || !CAM.want) return ask0(mode);
+        CAM.asked = performance.now();
+        camBuild();
+        let p;
+        try { p = ask0(mode, { features: ['hit-test', 'dom-overlay'], init: { domOverlay: { root: CAM.el } } }); } catch (e) { p = Promise.reject(e); }
+        // (the session this request gives is the camera's, and only that one: camSession; noted before the story, which
+        // awaits this promise, makes it HOST.session)
+        return Promise.resolve(p).then(sess => { if (CAM.want) CAM.sess = sess || null; return sess; }, e => { if (CAM.want) camFailed(e); throw e; });
+      };
+    }
+    // the session started (watch, first): the camera's when Start was pressed for it; ended: camera mode off (the page
+    // follows on as a page does)
+    function camSession(s) {
+      if (pcSession(s)) return;   // (the desktop preview camera's pretend session: the preview camera, below)
+      if (s && CAM.want && (!CAM.sess || s !== CAM.sess)) {   // another session (not the one its own request gave): not the camera's
+        log('camera: not this session', { asked: !!CAM.asked });
+        Object.assign(CAM, { want: false, sess: null, phase: CAM.link ? 'start' : 'off' });
+        camShow();
+        return;
+      }
+      if (s && CAM.want) {
+        Object.assign(CAM, { want: false, sess: null, on: true, phase: 'live', hidden: false, list: false, src: null, srcBusy: false, noHit: false, hit: null, hitAt: 0 });
+        CAM.sent.clear();
+        // it lines up afresh each session: no marks kept from before (a phone's Chrome keeps no anchor handles; a browser
+        // that did would only race its own Set spot A), and their handles let go
+        placesDropAll();   // (and no places: a phone keeps none)
+        log('camera on', { overlay: (s.domOverlayState && s.domOverlayState.type) || '', features: s.enabledFeatures ? [...s.enabledFeatures] : null, who: C.who, st: C.follow });
+        quiet(() => s.addEventListener('select', camSelect));   // (no DOM overlay: a tap on the screen sets the spot)
+        camShow();
+        return;
+      }
+      if (!s && CAM.on) {
+        try { if (CAM.src && CAM.src.cancel) CAM.src.cancel(); } catch (e) { /* gone with the session */ }
+        Object.assign(CAM, { on: false, phase: 'off', link: false, src: null, hit: null, hidden: false, list: false });
+        log('camera off', { who: C.who, st: C.follow });
+        camShow(); changed();
+      }
+    }
+    // a tap on the screen reaches the session only without the DOM overlay (with it, the overlay cancels every one):
+    // while lining up, it sets the spot
+    function camSelect() { if (CAM.on && !camOverlaid() && R.calib) camMark('tap'); }
+    // every frame of a camera's session (tick): where its aim meets the floor (a hit test from its view straight ahead, the
+    // screen's middle), and lining up from the start or again once the room is lost
+    function camStep(f, t) {
+      const s = R.session;
+      if (!s) return;
+      if (!CAM.src && !CAM.srcBusy && !CAM.noHit) {
+        CAM.srcBusy = true;
+        let p;
+        try { p = Promise.resolve(s.requestReferenceSpace('viewer')).then(v => s.requestHitTestSource({ space: v })); } catch (e) { p = Promise.reject(e); }
+        p.then(src => {
+          if (R.session !== s || !CAM.on) { try { src.cancel(); } catch (e) { /* gone */ } return; }
+          CAM.src = src; log('camera hit test', { ok: true });
+        }, e => { if (R.session === s) { CAM.noHit = true; log('camera hit test', { ok: false, e: e && e.message }); } }).then(() => { CAM.srcBusy = false; });
+      }
+      const local = refSpace();
+      if (CAM.src && f && local && f.getHitTestResults) {
+        let P = null;
+        try { const rs = f.getHitTestResults(CAM.src) || []; P = rs.length ? rs[0].getPose(local) : null; } catch (e) { P = null; }
+        if (P) { const q = P.transform.position; (CAM.hit = CAM.hit || new THREE.Vector3()).set(q.x, q.y, q.z); CAM.hitAt = t; }
+      }
+      if (!R.calib && !R.frame && R.lfOK && C.code) calibrate(CAM.pk || '');   // (a camera lines up on the room's spots each session)
+      if (t - (CAM.drawAt || 0) > 200) { CAM.drawAt = t; camRender(); }
+    }
+    // Set spot A (or B): where the aim meets the floor now, raised as a controller's tip held on it (FLOOR_TIP), is the mark
+    function camMark(how) {
+      const t = performance.now();
+      if (!CAM.on || !R.lfOK) return false;
+      if (!R.calib) calibrate(CAM.pk || '');
+      if (!camHitFresh() || t - R.markAt < 600) { log('camera mark', { none: !camHitFresh(), how }); return false; }
+      R.markAt = t;
+      const p = CAM.hit.clone().applyMatrix4(R.lfi);
+      p.y += FLOOR_TIP;
+      markAt(p, { by: 'camera', how });
+      camRender();
+      return true;
+    }
+    // the floor point aimed at, a ring on the floor while lining up (not while the overlay is hidden)
+    function camDraw() {
+      const G = OV.camRet;
+      if (!G) return;
+      G.visible = !!(CAM.on && R.calib && camHitFresh() && !CAM.hidden);
+      if (G.visible) G.position.copy(CAM.hit);
+    }
+    function camExit() {
+      CAM.list = false;
+      log('camera exit', {});
+      try { if (R.session && R.session.end) Promise.resolve(R.session.end()).catch(() => {}); } catch (e) { /* ended already */ }
+    }
+    // the overlay (the DOM overlay's root in the session; before it, the camera's own page): built once, its listeners the
+    // shell's (a story change must not remove them)
+    function camShow() {
+      if (CAM.link && CAM.phase === 'off' && !CAM.on && !HOST.session) CAM.phase = 'start';
+      const want = CAM.on || CAM.phase === 'start' || CAM.phase === 'starting';
+      if (!want && !CAM.el) return;
       camBuild();
-      let p;
-      try { p = ask0(mode, { features: ['hit-test', 'dom-overlay'], init: { domOverlay: { root: CAM.el } } }); } catch (e) { p = Promise.reject(e); }
-      // (the session this request gives is the camera's, and only that one: camSession; noted before the story, which
-      // awaits this promise, makes it HOST.session)
-      return Promise.resolve(p).then(sess => { if (CAM.want) CAM.sess = sess || null; return sess; }, e => { if (CAM.want) camFailed(e); throw e; });
-    };
-  }
-  // the session started (watch, first): the camera's when Start was pressed for it; ended: camera mode off (the page
-  // follows on as a page does)
-  function camSession(s) {
-    if (pcSession(s)) return;   // (the desktop preview camera's pretend session: the preview camera, below)
-    if (s && CAM.want && (!CAM.sess || s !== CAM.sess)) {   // another session (not the one its own request gave): not the camera's
-      log('camera: not this session', { asked: !!CAM.asked });
-      Object.assign(CAM, { want: false, sess: null, phase: CAM.link ? 'start' : 'off' });
-      camShow();
-      return;
+      CAM.el.hidden = !want;
+      camRender();
     }
-    if (s && CAM.want) {
-      Object.assign(CAM, { want: false, sess: null, on: true, phase: 'live', hidden: false, list: false, src: null, srcBusy: false, noHit: false, hit: null, hitAt: 0 });
-      CAM.sent.clear();
-      // it lines up afresh each session: no marks kept from before (a phone's Chrome keeps no anchor handles; a browser
-      // that did would only race its own Set spot A), and their handles let go
-      placesDropAll();   // (and no places: a phone keeps none)
-      log('camera on', { overlay: (s.domOverlayState && s.domOverlayState.type) || '', features: s.enabledFeatures ? [...s.enabledFeatures] : null, who: C.who, st: C.follow });
-      quiet(() => s.addEventListener('select', camSelect));   // (no DOM overlay: a tap on the screen sets the spot)
-      camShow();
-      return;
-    }
-    if (!s && CAM.on) {
-      try { if (CAM.src && CAM.src.cancel) CAM.src.cancel(); } catch (e) { /* gone with the session */ }
-      Object.assign(CAM, { on: false, phase: 'off', link: false, src: null, hit: null, hidden: false, list: false });
-      log('camera off', { who: C.who, st: C.follow });
-      camShow(); changed();
-    }
-  }
-  // a tap on the screen reaches the session only without the DOM overlay (with it, the overlay cancels every one):
-  // while lining up, it sets the spot
-  function camSelect() { if (CAM.on && !camOverlaid() && R.calib) camMark('tap'); }
-  // every frame of a camera's session (tick): where its aim meets the floor (a hit test from its view straight ahead, the
-  // screen's middle), and lining up from the start or again once the room is lost
-  function camStep(f, t) {
-    const s = R.session;
-    if (!s) return;
-    if (!CAM.src && !CAM.srcBusy && !CAM.noHit) {
-      CAM.srcBusy = true;
-      let p;
-      try { p = Promise.resolve(s.requestReferenceSpace('viewer')).then(v => s.requestHitTestSource({ space: v })); } catch (e) { p = Promise.reject(e); }
-      p.then(src => {
-        if (R.session !== s || !CAM.on) { try { src.cancel(); } catch (e) { /* gone */ } return; }
-        CAM.src = src; log('camera hit test', { ok: true });
-      }, e => { if (R.session === s) { CAM.noHit = true; log('camera hit test', { ok: false, e: e && e.message }); } }).then(() => { CAM.srcBusy = false; });
-    }
-    const local = refSpace();
-    if (CAM.src && f && local && f.getHitTestResults) {
-      let P = null;
-      try { const rs = f.getHitTestResults(CAM.src) || []; P = rs.length ? rs[0].getPose(local) : null; } catch (e) { P = null; }
-      if (P) { const q = P.transform.position; (CAM.hit = CAM.hit || new THREE.Vector3()).set(q.x, q.y, q.z); CAM.hitAt = t; }
-    }
-    if (!R.calib && !R.frame && R.lfOK && C.code) calibrate(CAM.pk || '');   // (a camera lines up on the room's spots each session)
-    if (t - (CAM.drawAt || 0) > 200) { CAM.drawAt = t; camRender(); }
-  }
-  // Set spot A (or B): where the aim meets the floor now, raised as a controller's tip held on it (FLOOR_TIP), is the mark
-  function camMark(how) {
-    const t = performance.now();
-    if (!CAM.on || !R.lfOK) return false;
-    if (!R.calib) calibrate(CAM.pk || '');
-    if (!camHitFresh() || t - R.markAt < 600) { log('camera mark', { none: !camHitFresh(), how }); return false; }
-    R.markAt = t;
-    const p = CAM.hit.clone().applyMatrix4(R.lfi);
-    p.y += FLOOR_TIP;
-    markAt(p, { by: 'camera', how });
-    camRender();
-    return true;
-  }
-  // the floor point aimed at, a ring on the floor while lining up (not while the overlay is hidden)
-  function camDraw() {
-    const G = OV.camRet;
-    if (!G) return;
-    G.visible = !!(CAM.on && R.calib && camHitFresh() && !CAM.hidden);
-    if (G.visible) G.position.copy(CAM.hit);
-  }
-  function camExit() {
-    CAM.list = false;
-    log('camera exit', {});
-    try { if (R.session && R.session.end) Promise.resolve(R.session.end()).catch(() => {}); } catch (e) { /* ended already */ }
-  }
-  // the overlay (the DOM overlay's root in the session; before it, the camera's own page): built once, its listeners the
-  // shell's (a story change must not remove them)
-  function camShow() {
-    if (CAM.link && CAM.phase === 'off' && !CAM.on && !HOST.session) CAM.phase = 'start';
-    const want = CAM.on || CAM.phase === 'start' || CAM.phase === 'starting';
-    if (!want && !CAM.el) return;
-    camBuild();
-    CAM.el.hidden = !want;
-    camRender();
-  }
-  function camBuild() {
-    if (CAM.el) return CAM.el;
-    const st = document.createElement('style');
-    st.textContent = CAM_CSS;
-    document.head.appendChild(st);
-    const el = document.createElement('div');
-    el.id = 'camera'; el.className = 'pre'; el.hidden = true;
-    el.innerHTML = `<div class="cam-pre" role="dialog" aria-label="Camera mode"><h2>Camera mode</h2>
+    function camBuild() {
+      if (CAM.el) return CAM.el;
+      const st = document.createElement('style');
+      st.textContent = CAM_CSS;
+      document.head.appendChild(st);
+      const el = document.createElement('div');
+      el.id = 'camera'; el.className = 'pre'; el.hidden = true;
+      el.innerHTML = `<div class="cam-pre" role="dialog" aria-label="Camera mode"><h2>Camera mode</h2>
       <p>This phone shows the room through its camera, with the stories, the circles and the people as the headsets see them. Start Android's screen recorder to film it.</p>
       <p>Then aim at spot A on the floor (the room's tape cross) and tap Set spot A, then spot B, and pick whom to follow.</p>
       <p class="cam-why" hidden></p><p class="cam-err" hidden></p>
@@ -13639,130 +13654,130 @@
         <div class="cam-list" hidden></div></div>
         <div class="cam-aim"><i class="cam-cross"></i><p class="cam-step"></p><button type="button" data-cam="area" hidden>Spots: A and B</button><button type="button" class="primary" data-cam="set">Set spot A</button></div>
         <p class="cam-sub" hidden></p><p class="cam-hint" hidden>Tap twice to show the controls again</p></div>`;
-    document.body.appendChild(el);
-    CAM.el = el;
-    quiet(() => {
-      el.addEventListener('beforexrselect', ev => ev.preventDefault());   // (a tap on the overlay, or on the image through it, is never the session's)
-      el.addEventListener('click', camClick);
-      el.addEventListener('pointerup', camTap);
-    });
-    return el;
-  }
-  function camClick(ev) {
-    const b = ev.target.closest && ev.target.closest('[data-cam]');
-    if (!b || b.disabled || !CAM.el.contains(b)) return;
-    const i = b.dataset.cam.indexOf(':'), act = i < 0 ? b.dataset.cam : b.dataset.cam.slice(0, i), arg = i < 0 ? '' : b.dataset.cam.slice(i + 1);
-    CAM.taps.length = 0;   // (a press on a button is no tap on the image)
-    if (act === 'go') { camStart('button'); return; }
-    if (act === 'close') { CAM.phase = 'off'; CAM.link = false; camShow(); return; }
-    if (act === 'set') camMark('button');
-    else if (act === 'cal') calibrate(CAM.pk || '');   // (the room stays where it was until both spots are set again)
-    else if (act === 'area') {   // (v131: which area's crosses the phone is aimed at: spots A and B, or another area's)
-      const all = areasAll(), i = all.findIndex(A => A.id === (CAM.pk || ''));
-      CAM.pk = all.length ? all[(i + 1) % all.length].id : '';
-      if (R.calib) calibrate(CAM.pk);   // (from its first spot again)
+      document.body.appendChild(el);
+      CAM.el = el;
+      quiet(() => {
+        el.addEventListener('beforexrselect', ev => ev.preventDefault());   // (a tap on the overlay, or on the image through it, is never the session's)
+        el.addEventListener('click', camClick);
+        el.addEventListener('pointerup', camTap);
+      });
+      return el;
     }
-    else if (act === 'follow') CAM.list = !CAM.list;
-    else if (act === 'who') { if (followPerson(arg)) CAM.list = false; }
-    else if (act === 'st') { if (C.stById.has(arg)) { choose(arg, 'follow'); CAM.list = false; } }
-    else if (act === 'none') { unfollow(); CAM.list = false; }
-    else if (act === 'panels') CAM.panels = !CAM.panels;
-    else if (act === 'people') CAM.people = !CAM.people;
-    else if (act === 'sound') HOST.audio.mute(!HOST.audio.muted);
-    else if (act === 'subs') CAM.subs = !CAM.subs;
-    else if (act === 'hide') { CAM.hidden = true; CAM.list = false; CAM.hintAt = performance.now(); }
-    else if (act === 'exit') { camExit(); return; }
-    log('camera', { act, arg });
-    camRender();
-  }
-  // two taps on the image within 0.4 s and 60 px of each other: a hidden overlay comes back
-  function camTap(ev) {
-    if (!CAM.on || (ev.target.closest && ev.target.closest('button, .cam-bar'))) return;
-    const T = CAM.taps;
-    T.push([performance.now(), ev.clientX, ev.clientY]);
-    while (T.length > 2) T.shift();
-    if (T.length === 2 && T[1][0] - T[0][0] < 400 && Math.hypot(T[1][1] - T[0][1], T[1][2] - T[0][2]) < 60) {
-      T.length = 0;
-      if (CAM.hidden) { CAM.hidden = false; log('camera', { act: 'shown' }); camRender(); }
+    function camClick(ev) {
+      const b = ev.target.closest && ev.target.closest('[data-cam]');
+      if (!b || b.disabled || !CAM.el.contains(b)) return;
+      const i = b.dataset.cam.indexOf(':'), act = i < 0 ? b.dataset.cam : b.dataset.cam.slice(0, i), arg = i < 0 ? '' : b.dataset.cam.slice(i + 1);
+      CAM.taps.length = 0;   // (a press on a button is no tap on the image)
+      if (act === 'go') { camStart('button'); return; }
+      if (act === 'close') { CAM.phase = 'off'; CAM.link = false; camShow(); return; }
+      if (act === 'set') camMark('button');
+      else if (act === 'cal') calibrate(CAM.pk || '');   // (the room stays where it was until both spots are set again)
+      else if (act === 'area') {   // (v131: which area's crosses the phone is aimed at: spots A and B, or another area's)
+        const all = areasAll(), i = all.findIndex(A => A.id === (CAM.pk || ''));
+        CAM.pk = all.length ? all[(i + 1) % all.length].id : '';
+        if (R.calib) calibrate(CAM.pk);   // (from its first spot again)
+      }
+      else if (act === 'follow') CAM.list = !CAM.list;
+      else if (act === 'who') { if (followPerson(arg)) CAM.list = false; }
+      else if (act === 'st') { if (C.stById.has(arg)) { choose(arg, 'follow'); CAM.list = false; } }
+      else if (act === 'none') { unfollow(); CAM.list = false; }
+      else if (act === 'panels') CAM.panels = !CAM.panels;
+      else if (act === 'people') CAM.people = !CAM.people;
+      else if (act === 'sound') HOST.audio.mute(!HOST.audio.muted);
+      else if (act === 'subs') CAM.subs = !CAM.subs;
+      else if (act === 'hide') { CAM.hidden = true; CAM.list = false; CAM.hintAt = performance.now(); }
+      else if (act === 'exit') { camExit(); return; }
+      log('camera', { act, arg });
+      camRender();
     }
-  }
-  // the overlay's words: [what the camera is doing, what to do now ('' nothing), a refusal]
-  function camWords() {
-    if (!R.lfOK) return ['Starting the camera...', '', ''];
-    if (CAM.noHit) return ['This phone\'s browser finds no floor (no hit test): camera mode needs Chrome on Android with ARCore.', '', ''];
-    const n = performance.now() < NOTE.until && NOTE.at && performance.now() - NOTE.at < 9000 ? CAM_NOTE[NOTE.title] || '' : '';
-    if (R.calib) {
-      const ab = lettersOf(R.calib.k || '')[R.calib.step === 'b' ? 1 : 0];
-      return [R.frame ? 'Lining up again: the room stays where it was until both spots are set.' : `Not lined up yet: set ${R.calib.k ? areaName(R.calib.k) + '\'s' : 'the room\'s'} two spots.`,
-        camHitFresh() ? `Aim at spot ${ab} and tap Set spot ${ab}` : 'Move the phone slowly so it finds the floor', n];
+    // two taps on the image within 0.4 s and 60 px of each other: a hidden overlay comes back
+    function camTap(ev) {
+      if (!CAM.on || (ev.target.closest && ev.target.closest('button, .cam-bar'))) return;
+      const T = CAM.taps;
+      T.push([performance.now(), ev.clientX, ev.clientY]);
+      while (T.length > 2) T.shift();
+      if (T.length === 2 && T[1][0] - T[0][0] < 400 && Math.hypot(T[1][1] - T[0][1], T[1][2] - T[0][2]) < 60) {
+        T.length = 0;
+        if (CAM.hidden) { CAM.hidden = false; log('camera', { act: 'shown' }); camRender(); }
+      }
     }
-    if (R.aligned && R.frame && R.src === 'marks') { const LL = spotLetters(R.saved); return [`Lined up on spot ${LL[0]} and spot ${LL[1]}`, '', n]; }
-    return [lineUp().text || 'Lining up with the room...', '', n];
-  }
-  function camFollowing() {
-    const L = C.stById.get(C.follow);
-    if (C.who) { const m = member(C.who), at = C.stById.get(C.whoSt); return 'Follow: ' + ((m && m.name) || C.whoName || 'Someone') + (at ? ' · ' + stTitle(at) : ''); }
-    return L ? 'Follow: ' + stTitle(L) : 'Follow: nobody';
-  }
-  function camRender() {
-    const el = CAM.el;
-    if (!el || el.hidden) return;
-    const q = s => el.querySelector(s), text = (s, v) => { const n = q(s); if (n && n.textContent !== v) n.textContent = v; };
-    const show = (s, on) => { const n = q(s); if (n && n.hidden === !!on) n.hidden = !on; }, pressed = (s, on) => { const n = q(s); if (n && n.getAttribute('aria-pressed') !== String(on)) n.setAttribute('aria-pressed', String(on)); };
-    el.classList.toggle('live', CAM.on); el.classList.toggle('pre', !CAM.on);
-    if (!CAM.on) {   // the camera's own page: Start the camera (a tap starts the session)
-      const why = IS_HEADSET ? 'Camera mode is for a phone: in a headset, the room is all around you already.' :
-        CAM.ok === false ? 'This device cannot start AR: camera mode needs Chrome on an Android phone with Google Play Services for AR.' :
-          !C.code ? 'Joining the room...' : C.local ? 'This room is on this device only: camera mode needs a room the headsets are in.' : CAM.ok === null ? 'Asking this phone for AR...' : '';
-      text('.cam-why', why); show('.cam-why', !!why);
-      text('.cam-err', CAM.err); show('.cam-err', !!CAM.err);
-      const go = q('.cam-go');
-      go.hidden = IS_HEADSET || CAM.ok === false;
-      go.disabled = !camOffered() || CAM.phase === 'starting';
-      text('.cam-go', CAM.phase === 'starting' ? 'Starting the camera...' : 'Start the camera');
-      return;
+    // the overlay's words: [what the camera is doing, what to do now ('' nothing), a refusal]
+    function camWords() {
+      if (!R.lfOK) return ['Starting the camera...', '', ''];
+      if (CAM.noHit) return ['This phone\'s browser finds no floor (no hit test): camera mode needs Chrome on Android with ARCore.', '', ''];
+      const n = performance.now() < NOTE.until && NOTE.at && performance.now() - NOTE.at < 9000 ? CAM_NOTE[NOTE.title] || '' : '';
+      if (R.calib) {
+        const ab = lettersOf(R.calib.k || '')[R.calib.step === 'b' ? 1 : 0];
+        return [R.frame ? 'Lining up again: the room stays where it was until both spots are set.' : `Not lined up yet: set ${R.calib.k ? areaName(R.calib.k) + '\'s' : 'the room\'s'} two spots.`,
+          camHitFresh() ? `Aim at spot ${ab} and tap Set spot ${ab}` : 'Move the phone slowly so it finds the floor', n];
+      }
+      if (R.aligned && R.frame && R.src === 'marks') { const LL = spotLetters(R.saved); return [`Lined up on spot ${LL[0]} and spot ${LL[1]}`, '', n]; }
+      return [lineUp().text || 'Lining up with the room...', '', n];
     }
-    const [status, step, note] = camWords();
-    el.classList.toggle('hid', CAM.hidden);
-    el.classList.toggle('aim', !!R.calib && !CAM.hidden);
-    text('.cam-status', status); text('.cam-note', note); show('.cam-note', !!note);
-    text('.cam-step', step);
-    const ab = lettersOf(R.calib ? R.calib.k || '' : CAM.pk || '')[R.calib && R.calib.step === 'b' ? 1 : 0], set = q('[data-cam="set"]');
-    text('[data-cam="set"]', 'Set spot ' + ab); set.disabled = !camHitFresh();
-    const all = areasAll(), A0 = all.find(A => A.id === (CAM.pk || '')) || all[0];
-    show('[data-cam="area"]', all.length > 1 && !!R.calib && R.calib.step === 'a');
-    if (A0) text('[data-cam="area"]', `Spots: ${A0.L.join(' and ')}` + (A0.id ? ` (${A0.name})` : ''));
-    text('[data-cam="follow"]', camFollowing()); q('[data-cam="follow"]').setAttribute('aria-expanded', String(CAM.list));
-    text('[data-cam="panels"]', CAM.panels ? 'Panels: shown' : 'Panels: hidden'); pressed('[data-cam="panels"]', CAM.panels);
-    text('[data-cam="people"]', CAM.people ? 'People: shown' : 'People: hidden'); pressed('[data-cam="people"]', CAM.people);
-    const mu = !!(HOST.audio && HOST.audio.muted);
-    text('[data-cam="sound"]', mu ? 'Sound: off' : 'Sound: on'); pressed('[data-cam="sound"]', !mu);
-    text('[data-cam="subs"]', CAM.subs ? 'Subtitles: on' : 'Subtitles: off'); pressed('[data-cam="subs"]', CAM.subs);
-    show('.cam-hint', CAM.hidden && performance.now() - (CAM.hintAt || 0) < 2500);
-    // whom to follow: the people in a headset (as a page follows them), the circles (not the lobby), or nobody
-    const ppl = C.members.filter(m => m.id !== C.id && (m.kind === 'ar' || m.kind === 'vr')), sts = C.st.filter(s => s.kind !== LOBBY_ST);
-    const lsig = CAM.list ? [C.who, C.follow, ppl.map(m => m.id + m.name + m.color), sts.map(s => s.id + s.story)].join('|') : '';
-    const ls = q('.cam-list');
-    if (ls.dataset.sig !== lsig) {
-      ls.dataset.sig = lsig;
-      ls.innerHTML = !CAM.list ? '' : '<p>A person in a headset: the camera shows whichever circle they are at.</p>' +
-        (ppl.length ? ppl.map(m => `<button type="button" data-cam="who:${esc(m.id)}" aria-pressed="${C.who === m.id}"><i style="background:${esc(m.color || '#888')}"></i>${esc(m.name || 'Someone')}</button>`).join('') : '<span>Nobody in a headset yet.</span>') +
-        '<p>Or a circle:</p>' + sts.map(s => `<button type="button" data-cam="st:${esc(s.id)}" aria-pressed="${!C.who && C.follow === s.id}"><i style="background:${esc(meta(lookKey(s)).col)}"></i>${esc(stTitle(s))}</button>`).join('') +
-        `<button type="button" data-cam="none" aria-pressed="${!C.who && !C.follow}">Nobody</button>`;
+    function camFollowing() {
+      const L = C.stById.get(C.follow);
+      if (C.who) { const m = member(C.who), at = C.stById.get(C.whoSt); return 'Follow: ' + ((m && m.name) || C.whoName || 'Someone') + (at ? ' · ' + stTitle(at) : ''); }
+      return L ? 'Follow: ' + stTitle(L) : 'Follow: nobody';
     }
-    show('.cam-list', CAM.list && !CAM.hidden);
-    // the narration's captions, as focus mode shows them on a page (the headsets' own words: captionNow)
-    const sub = CAM.subs && !away() ? captionNow(performance.now())[0] : '';
-    text('.cam-sub', sub); show('.cam-sub', !!sub && !R.calib);
-  }
-  function camState() {
-    const L = liveSt();
-    return { on: CAM.on, want: CAM.want, phase: CAM.phase, ok: CAM.ok, offered: camOffered(), link: CAM.link, err: CAM.err, overlaid: camOverlaid(),
-      lined: !!(CAM.on && R.aligned && R.frame && R.src === 'marks'), src: R.src, calib: R.calib ? R.calib.step : '', pk: CAM.pk || '', calibK: R.calib ? R.calib.k || '' : null, hit: camHitFresh() ? CAM.hit.toArray() : null, noHit: CAM.noHit,
-      follow: C.who ? 'person:' + C.who : C.follow ? 'station:' + C.follow : '', station: C.live, story: L ? L.story : '',
-      hidden: CAM.hidden, panels: CAM.panels, people: CAM.people, subs: CAM.subs, list: CAM.list, words: CAM.on ? camWords() : null, quiet: [...CAM.sent] };
-  }
-  const CAM_CSS = `
+    function camRender() {
+      const el = CAM.el;
+      if (!el || el.hidden) return;
+      const q = s => el.querySelector(s), text = (s, v) => { const n = q(s); if (n && n.textContent !== v) n.textContent = v; };
+      const show = (s, on) => { const n = q(s); if (n && n.hidden === !!on) n.hidden = !on; }, pressed = (s, on) => { const n = q(s); if (n && n.getAttribute('aria-pressed') !== String(on)) n.setAttribute('aria-pressed', String(on)); };
+      el.classList.toggle('live', CAM.on); el.classList.toggle('pre', !CAM.on);
+      if (!CAM.on) {   // the camera's own page: Start the camera (a tap starts the session)
+        const why = IS_HEADSET ? 'Camera mode is for a phone: in a headset, the room is all around you already.' :
+          CAM.ok === false ? 'This device cannot start AR: camera mode needs Chrome on an Android phone with Google Play Services for AR.' :
+            !C.code ? 'Joining the room...' : C.local ? 'This room is on this device only: camera mode needs a room the headsets are in.' : CAM.ok === null ? 'Asking this phone for AR...' : '';
+        text('.cam-why', why); show('.cam-why', !!why);
+        text('.cam-err', CAM.err); show('.cam-err', !!CAM.err);
+        const go = q('.cam-go');
+        go.hidden = IS_HEADSET || CAM.ok === false;
+        go.disabled = !camOffered() || CAM.phase === 'starting';
+        text('.cam-go', CAM.phase === 'starting' ? 'Starting the camera...' : 'Start the camera');
+        return;
+      }
+      const [status, step, note] = camWords();
+      el.classList.toggle('hid', CAM.hidden);
+      el.classList.toggle('aim', !!R.calib && !CAM.hidden);
+      text('.cam-status', status); text('.cam-note', note); show('.cam-note', !!note);
+      text('.cam-step', step);
+      const ab = lettersOf(R.calib ? R.calib.k || '' : CAM.pk || '')[R.calib && R.calib.step === 'b' ? 1 : 0], set = q('[data-cam="set"]');
+      text('[data-cam="set"]', 'Set spot ' + ab); set.disabled = !camHitFresh();
+      const all = areasAll(), A0 = all.find(A => A.id === (CAM.pk || '')) || all[0];
+      show('[data-cam="area"]', all.length > 1 && !!R.calib && R.calib.step === 'a');
+      if (A0) text('[data-cam="area"]', `Spots: ${A0.L.join(' and ')}` + (A0.id ? ` (${A0.name})` : ''));
+      text('[data-cam="follow"]', camFollowing()); q('[data-cam="follow"]').setAttribute('aria-expanded', String(CAM.list));
+      text('[data-cam="panels"]', CAM.panels ? 'Panels: shown' : 'Panels: hidden'); pressed('[data-cam="panels"]', CAM.panels);
+      text('[data-cam="people"]', CAM.people ? 'People: shown' : 'People: hidden'); pressed('[data-cam="people"]', CAM.people);
+      const mu = !!(HOST.audio && HOST.audio.muted);
+      text('[data-cam="sound"]', mu ? 'Sound: off' : 'Sound: on'); pressed('[data-cam="sound"]', !mu);
+      text('[data-cam="subs"]', CAM.subs ? 'Subtitles: on' : 'Subtitles: off'); pressed('[data-cam="subs"]', CAM.subs);
+      show('.cam-hint', CAM.hidden && performance.now() - (CAM.hintAt || 0) < 2500);
+      // whom to follow: the people in a headset (as a page follows them), the circles (not the lobby), or nobody
+      const ppl = C.members.filter(m => m.id !== C.id && (m.kind === 'ar' || m.kind === 'vr')), sts = C.st.filter(s => s.kind !== LOBBY_ST);
+      const lsig = CAM.list ? [C.who, C.follow, ppl.map(m => m.id + m.name + m.color), sts.map(s => s.id + s.story)].join('|') : '';
+      const ls = q('.cam-list');
+      if (ls.dataset.sig !== lsig) {
+        ls.dataset.sig = lsig;
+        ls.innerHTML = !CAM.list ? '' : '<p>A person in a headset: the camera shows whichever circle they are at.</p>' +
+          (ppl.length ? ppl.map(m => `<button type="button" data-cam="who:${esc(m.id)}" aria-pressed="${C.who === m.id}"><i style="background:${esc(m.color || '#888')}"></i>${esc(m.name || 'Someone')}</button>`).join('') : '<span>Nobody in a headset yet.</span>') +
+          '<p>Or a circle:</p>' + sts.map(s => `<button type="button" data-cam="st:${esc(s.id)}" aria-pressed="${!C.who && C.follow === s.id}"><i style="background:${esc(meta(lookKey(s)).col)}"></i>${esc(stTitle(s))}</button>`).join('') +
+          `<button type="button" data-cam="none" aria-pressed="${!C.who && !C.follow}">Nobody</button>`;
+      }
+      show('.cam-list', CAM.list && !CAM.hidden);
+      // the narration's captions, as focus mode shows them on a page (the headsets' own words: captionNow)
+      const sub = CAM.subs && !away() ? captionNow(performance.now())[0] : '';
+      text('.cam-sub', sub); show('.cam-sub', !!sub && !R.calib);
+    }
+    function camState() {
+      const L = liveSt();
+      return { on: CAM.on, want: CAM.want, phase: CAM.phase, ok: CAM.ok, offered: camOffered(), link: CAM.link, err: CAM.err, overlaid: camOverlaid(),
+        lined: !!(CAM.on && R.aligned && R.frame && R.src === 'marks'), src: R.src, calib: R.calib ? R.calib.step : '', pk: CAM.pk || '', calibK: R.calib ? R.calib.k || '' : null, hit: camHitFresh() ? CAM.hit.toArray() : null, noHit: CAM.noHit,
+        follow: C.who ? 'person:' + C.who : C.follow ? 'station:' + C.follow : '', station: C.live, story: L ? L.story : '',
+        hidden: CAM.hidden, panels: CAM.panels, people: CAM.people, subs: CAM.subs, list: CAM.list, words: CAM.on ? camWords() : null, quiet: [...CAM.sent] };
+    }
+    const CAM_CSS = `
 #camera { position: fixed; inset: 0; z-index: 90; font: 14px/1.35 B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #e7eef8; -webkit-tap-highlight-color: transparent; }
 #camera[hidden] { display: none !important; }
 #camera.pre { background: rgba(4, 10, 20, 0.95); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
@@ -13798,607 +13813,607 @@
 #camera .cam-hint { position: absolute; left: 16px; right: 16px; top: 46%; margin: 0; text-align: center; font-size: 15px; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 `;
 
-  // ============================================================== the preview camera ==
-  // The desktop preview camera (v153; the owner, 16 November 2026: "A preview cam on desktop that shows what people are
-  // doing inside the virtual world and that i can move around so that i can place it in real space in the real position";
-  // a screen for onlookers, a TV or a projector at an event, showing from a fixed spot in the real room what the people in
-  // headsets are doing; placed from a headset's menu, and "build it but make it so that it can be placed on desktop too").
-  // Camera mode's sibling: CAM.on with CAM.pc, so every guard of camera mode applies (an observer that writes nothing to the
-  // room but its own place, pcam, and sends only its presence; no menu, notice, subtitle strip or frame rate drawn in 3D; no
-  // sound zone, its narration a page's; it walks into no circle). Offered on a computer's page (DEV 'screen', not a phone or
-  // a headset's browser) in a room that is not on this device only: the Shared dialog's Preview camera, or a link with
-  // &camera (its own page: Start the preview camera). Starting presses the page's Enter VR, so the story on show starts its
-  // session as a headset's does (xrStart, HOST.xr.request, xrAdopt: the stories unchanged), and HOST.xr.request (wrapped in
-  // camera mode above) gives it a pretend immersive-vr session the shell makes (pcSessionMake: no device; a frame on each of
-  // the page's animation frames; one view filling the canvas at the page's size, its device pixel ratio at most 2, with the
-  // camera's vertical field of view), whose local and local-floor spaces are the room's frame (align: src 'pcam', nothing to
-  // line up) and whose viewer is the camera. three.js r128's own WebXR path draws it: while it runs XRWebGLLayer gives the
-  // pretend session a layer that draws to the canvas itself and the context's makeXRCompatible answers at once (pcPatch, put
-  // back as it ends: a real headset on this computer afterwards is untouched; nothing of it is ever offered to a headset or
-  // to camera mode). Its place: the room's key pcam ({ p: [x, y, z], q: [x, y, z, w], fov, ts, by } in room coordinates);
-  // with none, a default 3 m behind the station followed, 1.6 m up, looking at it (pcamDefault, not written until moved).
-  // Placed and fine-tuned on the page itself (no headset needed): the overlay (#pcam: Follow, Panels, People, Labels, Cards,
-  // Sound, Subtitles, Full screen, Stop, and its numbers typed: x, y, z in metres from spot A, aim and tilt in degrees, field
-  // of view; Speed and Keys), a mouse drag (aim and tilt), the mouse caught by a click on the picture (pointer lock: it turns
-  // and tilts the camera, Esc lets it go), keys held (Keys: smooth, the default: WASD or the arrows along the floor, Q/E or
-  // Page Down/Page Up height, J/L turn, I/K tilt, moving every frame with a short ease in and out, Shift slow; Keys: steps,
-  // a step a press as before v155), + and - or the wheel the field of view, R level; one write when a drag or a run of keys
-  // ends, and while it moves smoothly at most two a second (the headsets' marker and the room map follow), never a frame.
-  // On every page's room map its glyph and wedge, dragged to place and aim it (one write when let go). From a headset: the
-  // menu's Place the preview camera, then the next trigger press (pcamTake). The overlay and the mouse pointer hide after
-  // 3 s without the mouse (an onlooker's screen shows no buttons) and come back as it moves. Untested on a real TV,
-  // projector, keyboard, mouse or headset
-  // (px: the most pixels drawn: a TV across a room needs no more, and a heavy story stays smooth on a 4K screen; ramp: the
-  // seconds smooth moving takes to reach its speed and to stop; look: the mouse's turn eased in over about this many
-  // seconds; every: ms between its writes while it moves)
-  const PCAM = { fov: 60, min: 20, max: 110, back: 3, eye: 1.6, idle: 3000, run: 500, px: 1920 * 1080, ramp: 0.25, look: 0.05, every: 500 };
-  // Speed (metres and degrees a second; height at half the metres, Shift a quarter of all; the mouse caught turns the
-  // camera by the degrees a second / 450 a pixel: 0.1 at normal)
-  const PC_SPEED = { slow: [0.25, 15], normal: [0.75, 45], fast: [2, 90] }, PC_SPEEDS = Object.keys(PC_SPEED);
-  const DEG = Math.PI / 180;
-  const _pcq = new THREE.Quaternion(), _pcp = new THREE.Vector3(), _pcs = new THREE.Vector3(), _pcm = new THREE.Matrix4(), _pcw = new THREE.Matrix4();
-  const pcOffered = () => !!(DEV === 'screen' && C.code && !C.local && !OUT.on);   // (not while this page is the output page)
-  // its own settings (this device's, kept in localStorage, never in the room or a story's state): Speed, Keys (smooth or
-  // steps), Mouse (a click catches it, or drag only: a click on a TV's picture then never takes the mouse), Labels and
-  // Cards (shown or hidden)
-  // (each a def: set through pcOpt, as the dialog's rows set them)
-  HOST.settings.def({ key: 'pcamSpeed', store: 'collabPcamSpeed', def: 'normal', kind: 'pick', values: ['slow', 'normal', 'fast'], get: () => PC.opt.speed, set: v => pcOpt('speed', v) });
-  HOST.settings.def({ key: 'pcamKeys', store: 'collabPcamKeys', def: 'smooth', kind: 'pick', values: ['smooth', 'steps'], get: () => PC.opt.keys, set: v => pcOpt('keys', v) });
-  HOST.settings.def({ key: 'pcamMouse', store: 'collabPcamMouse', def: 'catch', kind: 'pick', values: ['catch', 'drag'], get: () => PC.opt.mouse, set: v => pcOpt('mouse', v) });
-  HOST.settings.def({ key: 'pcamLabels', store: 'collabPcamLabels', def: true, kind: 'bool', on: 'shown', off: 'hidden', get: () => PC.opt.labels, set: v => pcOpt('labels', v) });
-  HOST.settings.def({ key: 'pcamCards', store: 'collabPcamCards', def: true, kind: 'bool', on: 'shown', off: 'hidden', get: () => PC.opt.cards, set: v => pcOpt('cards', v) });
-  for (const [k, d] of [['speed', 'pcamSpeed'], ['keys', 'pcamKeys'], ['mouse', 'pcamMouse'], ['labels', 'pcamLabels'], ['cards', 'pcamCards']]) PC.opt[k] = HOST.settings.load(d);
-  // one of its settings as such (the table's set; the reset): as a press of its row would leave it
-  function pcOpt(k, v) {
-    const ok = { speed: PC_SPEEDS, keys: ['smooth', 'steps'], mouse: ['catch', 'drag'] }[k];
-    if (ok ? !ok.includes(v) : typeof v !== 'boolean') return;
-    if (PC.opt[k] === v) return;
-    if (k === 'keys') pcHalt('keys');
-    PC.opt[k] = v; pcOptPut();
-    if (k === 'mouse' && v === 'drag') pcUnlock();
-    pcRender();
-  }
-  const pcOptPut = () => { for (const [k, d] of [['speed', 'pcamSpeed'], ['keys', 'pcamKeys'], ['mouse', 'pcamMouse'], ['labels', 'pcamLabels'], ['cards', 'pcamCards']]) HOST.settings.save(d, PC.opt[k]); };
-  // a mode as the camera shows it: hidden by its own switch, else the room's (the headsets'), or d where the room hides it
-  function pcShown(on, m, d) { return !on ? 'hidden' : m === 'hidden' ? d : m; }
-  // the labels inside the scenes (the stories read HOST.xr.labels() every frame, and HOST.xr.sig() in their panels'
-  // signatures): on the preview camera its own Labels switch, the room's and every headset's setting untouched
-  if (HOST.xr && typeof HOST.xr.labels === 'function') {
-    const l0 = HOST.xr.labels, s0 = HOST.xr.sig;
-    HOST.xr.labels = () => (CAM.pc ? pcShown(PC.opt.labels, l0(), 'face') : l0());
-    if (typeof s0 === 'function') HOST.xr.sig = () => s0() + (CAM.pc ? '|pc' + HOST.xr.labels() + (PC.opt.cards ? '' : 'c') : '');
-  }
-  // the room's key as read: { p, q (a unit quaternion), fov (20 to 110), ts, by }, or null (none, or a value of another shape)
-  function pcamOf(v) {
-    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
-    const ok = (a, n) => Array.isArray(a) && a.length === n && a.every(x => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 1000);
-    if (!ok(v.p, 3) || !ok(v.q, 4) || typeof v.fov !== 'number' || !Number.isFinite(v.fov)) return null;
-    const l = Math.hypot(v.q[0], v.q[1], v.q[2], v.q[3]);
-    if (!(l > 0.5 && l < 1.5)) return null;
-    return { p: v.p.slice(), q: v.q.map(x => x / l), fov: Math.min(PCAM.max, Math.max(PCAM.min, v.fov)), ts: Number.isFinite(v.ts) ? v.ts : 0, by: typeof v.by === 'string' ? v.by.slice(0, 64) : '' };
-  }
-  const pcamVal = () => pcamOf(val('pcam'));
-  // a turn from aim (along the floor: 0 looks from spot A towards spot B, the room's +x, growing to the right, towards +z),
-  // tilt (up) and roll, in radians, and back (three.js's YXZ: about the vertical, then up and down, then the roll)
-  function pcamQ(aim, tilt, roll) {
-    return _pcq.setFromEuler(new THREE.Euler(tilt, Math.atan2(-Math.cos(aim), -Math.sin(aim)), roll || 0, 'YXZ')).toArray();
-  }
-  function pcamAngles(q) {
-    const e = new THREE.Euler().setFromQuaternion(_pcq.fromArray(q), 'YXZ');
-    return { aim: Math.atan2(-Math.cos(e.y), -Math.sin(e.y)), tilt: e.x, roll: e.z };
-  }
-  // its place from a controller: at o, looking along d (room coordinates), level
-  const pcamFrom = (o, d, fov) => ({ p: [o.x, o.y, o.z], q: pcamQ(Math.atan2(d.z, d.x), Math.max(-89, Math.min(89, Math.asin(Math.max(-1, Math.min(1, d.y))) / DEG)) * DEG, 0), fov });
-  // with no place in the room: 3 m behind the station followed (or the first), 1.6 m up, looking at it; with no station, 3 m
-  // behind spot A looking towards spot B
-  function pcamDefault() {
-    const s = C.stById.get(C.follow) || C.stById.get(C.whoSt) || C.st.find(x => x.kind !== LOBBY_ST) || null;
-    const yaw = s ? s.yaw : -Math.PI / 2, [fx, fz] = fwd(yaw);
-    return { p: [(s ? s.x : 0) - PCAM.back * fx, PCAM.eye, (s ? s.z : 0) - PCAM.back * fz], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], fov: PCAM.fov };
-  }
-  // the place shown now: this page's while it is changed here and not yet written (a drag, a run of keys), else the room's,
-  // else the default
-  function pcamNow() {
-    if (PC.edit && PC.cur) return PC.cur;
-    const K = pcamVal();
-    PC.def = !K;
-    PC.cur = K ? { p: K.p, q: K.q, fov: K.fov } : pcamDefault();
-    return PC.cur;
-  }
-  // written to the room once (a drag let go, a run of keys ended, numbers typed, a headset's press, the map): its place to
-  // the millimetre, its turn to 4 decimals, the field of view to 0.1 degree, when (ts) and by whom. Anyone in the room, never
-  // refused by either lock (as look, near, trk and name); never by a phone in camera mode
-  function pcamWrite(P, why) {
-    if (!C.code || (CAM.on && !CAM.pc) || !P) return false;
-    const v = pcamOf({ p: P.p, q: P.q, fov: P.fov });
-    if (!v) return false;
-    const out = { p: v.p.map(r3), q: v.q.map(r4), fov: Math.round(v.fov * 10) / 10, ts: Math.round(now()), by: C.id };
-    publish([['pcam', out]]);
-    log('preview camera placed', { why, p: out.p, fov: out.fov });
-    changed();
-    return true;
-  }
-  // where it is, in a line (the Shared dialog)
-  function pcamLine() {
-    const K = pcamVal(), m = K && member(K.by);
-    if (!K) return 'Not placed yet: drag its camera on the room map, or start it and move it.';
-    return `Placed${m ? ' by ' + (m.name || 'someone') : ''}: x ${K.p[0].toFixed(2)} m, z ${K.p[2].toFixed(2)} m, ${K.p[1].toFixed(2)} m up.`;
-  }
-
-  // the pretend session: its spaces are the room's (local, local-floor) or the camera (viewer); a frame on each of the
-  // page's animation frames, every callback asked for since given that frame, as a headset's are
-  function pcSpace(type) {
-    return { type, addEventListener() {}, removeEventListener() {},
-      getOffsetReferenceSpace(T) { const o = pcSpace(type); o.off = (this.off ? this.off.clone() : new THREE.Matrix4()).multiply(new THREE.Matrix4().fromArray(T.matrix)); return o; } };
-  }
-  function pcWorld(sp, out) {
-    if (sp && sp.type === 'viewer') out.copy(PC.m); else out.identity();
-    return sp && sp.off ? out.multiply(sp.off) : out;
-  }
-  function pcRigid(m) {
-    m.decompose(_pcp, _pcq, _pcs);
-    return { position: { x: _pcp.x, y: _pcp.y, z: _pcp.z, w: 1 }, orientation: { x: _pcq.x, y: _pcq.y, z: _pcq.z, w: _pcq.w }, matrix: Float32Array.from(m.elements) };
-  }
-  function pcRel(sp, base) {
-    if (!sp || !base) return null;
-    pcWorld(base, _pcw).invert();
-    return { transform: pcRigid(_pcw.multiply(pcWorld(sp, _pcm))), emulatedPosition: false };
-  }
-  const pcAspect = () => { const cv = HOST.renderer && HOST.renderer.domElement; return cv && cv.width && cv.height ? cv.width / cv.height : 16 / 9; };
-  function pcViewer(s, base) {
-    const P = pcRel(PC.vs, base);
-    if (!P) return null;
-    const n = s.renderState.depthNear || 0.1, f = s.renderState.depthFar || 1000, t = 1 / Math.tan(PC.fov * DEG / 2), a = pcAspect();
-    P.views = [{ eye: 'none', projectionMatrix: new Float32Array([t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]), transform: P.transform }];
-    return P;
-  }
-  // once a frame of the pretend session: the canvas at the page's size (device pixel ratio at most 2, and at most PCAM.px
-  // pixels in all; three.js refuses its
-  // setSize while presenting, so it is set here), and the camera where its place is now
-  function pcFrameStep() {
-    const cv = HOST.renderer && HOST.renderer.domElement;
-    if (cv) {
-      const cw = cv.clientWidth || innerWidth, ch = cv.clientHeight || innerHeight, k = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(PCAM.px / Math.max(1, cw * ch)));
-      const w = Math.max(1, Math.round(cw * k)), h = Math.max(1, Math.round(ch * k));
-      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    // ============================================================== the preview camera ==
+    // The desktop preview camera (v153; the owner, 16 November 2026: "A preview cam on desktop that shows what people are
+    // doing inside the virtual world and that i can move around so that i can place it in real space in the real position";
+    // a screen for onlookers, a TV or a projector at an event, showing from a fixed spot in the real room what the people in
+    // headsets are doing; placed from a headset's menu, and "build it but make it so that it can be placed on desktop too").
+    // Camera mode's sibling: CAM.on with CAM.pc, so every guard of camera mode applies (an observer that writes nothing to the
+    // room but its own place, pcam, and sends only its presence; no menu, notice, subtitle strip or frame rate drawn in 3D; no
+    // sound zone, its narration a page's; it walks into no circle). Offered on a computer's page (DEV 'screen', not a phone or
+    // a headset's browser) in a room that is not on this device only: the Shared dialog's Preview camera, or a link with
+    // &camera (its own page: Start the preview camera). Starting presses the page's Enter VR, so the story on show starts its
+    // session as a headset's does (xrStart, HOST.xr.request, xrAdopt: the stories unchanged), and HOST.xr.request (wrapped in
+    // camera mode above) gives it a pretend immersive-vr session the shell makes (pcSessionMake: no device; a frame on each of
+    // the page's animation frames; one view filling the canvas at the page's size, its device pixel ratio at most 2, with the
+    // camera's vertical field of view), whose local and local-floor spaces are the room's frame (align: src 'pcam', nothing to
+    // line up) and whose viewer is the camera. three.js r128's own WebXR path draws it: while it runs XRWebGLLayer gives the
+    // pretend session a layer that draws to the canvas itself and the context's makeXRCompatible answers at once (pcPatch, put
+    // back as it ends: a real headset on this computer afterwards is untouched; nothing of it is ever offered to a headset or
+    // to camera mode). Its place: the room's key pcam ({ p: [x, y, z], q: [x, y, z, w], fov, ts, by } in room coordinates);
+    // with none, a default 3 m behind the station followed, 1.6 m up, looking at it (pcamDefault, not written until moved).
+    // Placed and fine-tuned on the page itself (no headset needed): the overlay (#pcam: Follow, Panels, People, Labels, Cards,
+    // Sound, Subtitles, Full screen, Stop, and its numbers typed: x, y, z in metres from spot A, aim and tilt in degrees, field
+    // of view; Speed and Keys), a mouse drag (aim and tilt), the mouse caught by a click on the picture (pointer lock: it turns
+    // and tilts the camera, Esc lets it go), keys held (Keys: smooth, the default: WASD or the arrows along the floor, Q/E or
+    // Page Down/Page Up height, J/L turn, I/K tilt, moving every frame with a short ease in and out, Shift slow; Keys: steps,
+    // a step a press as before v155), + and - or the wheel the field of view, R level; one write when a drag or a run of keys
+    // ends, and while it moves smoothly at most two a second (the headsets' marker and the room map follow), never a frame.
+    // On every page's room map its glyph and wedge, dragged to place and aim it (one write when let go). From a headset: the
+    // menu's Place the preview camera, then the next trigger press (pcamTake). The overlay and the mouse pointer hide after
+    // 3 s without the mouse (an onlooker's screen shows no buttons) and come back as it moves. Untested on a real TV,
+    // projector, keyboard, mouse or headset
+    // (px: the most pixels drawn: a TV across a room needs no more, and a heavy story stays smooth on a 4K screen; ramp: the
+    // seconds smooth moving takes to reach its speed and to stop; look: the mouse's turn eased in over about this many
+    // seconds; every: ms between its writes while it moves)
+    const PCAM = { fov: 60, min: 20, max: 110, back: 3, eye: 1.6, idle: 3000, run: 500, px: 1920 * 1080, ramp: 0.25, look: 0.05, every: 500 };
+    // Speed (metres and degrees a second; height at half the metres, Shift a quarter of all; the mouse caught turns the
+    // camera by the degrees a second / 450 a pixel: 0.1 at normal)
+    const PC_SPEED = { slow: [0.25, 15], normal: [0.75, 45], fast: [2, 90] }, PC_SPEEDS = Object.keys(PC_SPEED);
+    const DEG = Math.PI / 180;
+    const _pcq = new THREE.Quaternion(), _pcp = new THREE.Vector3(), _pcs = new THREE.Vector3(), _pcm = new THREE.Matrix4(), _pcw = new THREE.Matrix4();
+    const pcOffered = () => !!(DEV === 'screen' && C.code && !C.local && !OUT.on);   // (not while this page is the output page)
+    // its own settings (this device's, kept in localStorage, never in the room or a story's state): Speed, Keys (smooth or
+    // steps), Mouse (a click catches it, or drag only: a click on a TV's picture then never takes the mouse), Labels and
+    // Cards (shown or hidden)
+    // (each a def: set through pcOpt, as the dialog's rows set them)
+    HOST.settings.def({ key: 'pcamSpeed', store: 'collabPcamSpeed', def: 'normal', kind: 'pick', values: ['slow', 'normal', 'fast'], get: () => PC.opt.speed, set: v => pcOpt('speed', v) });
+    HOST.settings.def({ key: 'pcamKeys', store: 'collabPcamKeys', def: 'smooth', kind: 'pick', values: ['smooth', 'steps'], get: () => PC.opt.keys, set: v => pcOpt('keys', v) });
+    HOST.settings.def({ key: 'pcamMouse', store: 'collabPcamMouse', def: 'catch', kind: 'pick', values: ['catch', 'drag'], get: () => PC.opt.mouse, set: v => pcOpt('mouse', v) });
+    HOST.settings.def({ key: 'pcamLabels', store: 'collabPcamLabels', def: true, kind: 'bool', on: 'shown', off: 'hidden', get: () => PC.opt.labels, set: v => pcOpt('labels', v) });
+    HOST.settings.def({ key: 'pcamCards', store: 'collabPcamCards', def: true, kind: 'bool', on: 'shown', off: 'hidden', get: () => PC.opt.cards, set: v => pcOpt('cards', v) });
+    for (const [k, d] of [['speed', 'pcamSpeed'], ['keys', 'pcamKeys'], ['mouse', 'pcamMouse'], ['labels', 'pcamLabels'], ['cards', 'pcamCards']]) PC.opt[k] = HOST.settings.load(d);
+    // one of its settings as such (the table's set; the reset): as a press of its row would leave it
+    function pcOpt(k, v) {
+      const ok = { speed: PC_SPEEDS, keys: ['smooth', 'steps'], mouse: ['catch', 'drag'] }[k];
+      if (ok ? !ok.includes(v) : typeof v !== 'boolean') return;
+      if (PC.opt[k] === v) return;
+      if (k === 'keys') pcHalt('keys');
+      PC.opt[k] = v; pcOptPut();
+      if (k === 'mouse' && v === 'drag') pcUnlock();
+      pcRender();
     }
-    pcMotion();   // (moving smoothly: where it is by now)
-    const P = pcamNow();
-    PC.m.compose(_pcp.fromArray(P.p), _pcq.fromArray(P.q), _pcs.set(1, 1, 1));
-    PC.fov = P.fov;
-  }
-  function pcSessionMake() {
-    const s = new EventTarget(), cbs = new Map();
-    let n = 0, raf = 0;
-    PC.m = PC.m || new THREE.Matrix4(); PC.vs = pcSpace('viewer');
-    const tickAll = t => {
-      raf = 0;
-      if (s.ended || !cbs.size) return;
-      const list = [...cbs.values()];
-      cbs.clear();
-      pcFrameStep();
-      const f = { session: s, getViewerPose: b => pcViewer(s, b), getPose: (sp, b) => pcRel(sp, b),
-        createAnchor: () => Promise.reject(new DOMException('A preview camera keeps no anchors', 'NotSupportedError')) };
-      for (const cb of list) { try { cb(t, f); } catch (e) { if (typeof reportError === 'function') reportError(e); else setTimeout(() => { throw e; }); } }
-    };
-    return Object.assign(s, {
-      pcam: true, mode: 'immersive-vr', visibilityState: 'visible', environmentBlendMode: 'opaque', interactionMode: 'world-space', inputSources: [],
-      enabledFeatures: ['viewer', 'local', 'local-floor'], renderState: { depthNear: 0.1, depthFar: 1000, inlineVerticalFieldOfView: null, baseLayer: null }, ended: false,
-      // (every listener on it outlives a story change, as on a headset's own session: index.html keeps those of an XRSession)
-      addEventListener(type, fn, opts) { const q = HOST.quiet; HOST.quiet = true; try { return EventTarget.prototype.addEventListener.call(s, type, fn, opts); } finally { HOST.quiet = q; } },
-      updateRenderState(o) { if (o && typeof o === 'object') Object.assign(s.renderState, o); },
-      requestReferenceSpace: type => (['local', 'local-floor', 'viewer'].includes(type) ? Promise.resolve(type === 'viewer' ? PC.vs : pcSpace(type))
-        : Promise.reject(new DOMException(type + ' is not offered by a preview camera', 'NotSupportedError'))),
-      requestAnimationFrame(cb) { const id = ++n; cbs.set(id, cb); if (!raf && !s.ended) raf = window.requestAnimationFrame(tickAll); return id; },
-      cancelAnimationFrame(id) { cbs.delete(id); },
-      end() {
-        if (s.ended) return Promise.resolve();
-        s.ended = true; cbs.clear();
-        if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
-        const ev = new Event('end'); ev.session = s;
-        s.dispatchEvent(ev);
-        return Promise.resolve();
-      },
-    });
-  }
-  // while the pretend session runs: XRWebGLLayer gives it a layer that draws to the canvas (any other session gets the
-  // browser's own), the context's makeXRCompatible answers at once (a computer with no headset may refuse), and navigator.xr
-  // a stand-in where the browser has none (the stories' xrStart asks for it). All put back as it ends
-  function pcPatch(on) {
-    if (on && !PC.patch) {
-      const N = window.XRWebGLLayer, gl = HOST.renderer && HOST.renderer.getContext(), P = PC.patch = { N, had: 'XRWebGLLayer' in window, gl: null, xr: false };
-      const W = function (s, g, init) { if (s && s.pcam) return pcLayer(g); if (!N) throw new TypeError('XRWebGLLayer is not supported here'); return new N(s, g, init); };
-      if (N) { W.prototype = N.prototype; if (typeof N.getNativeFramebufferScaleFactor === 'function') W.getNativeFramebufferScaleFactor = s => N.getNativeFramebufferScaleFactor(s); }
-      window.XRWebGLLayer = W;
-      if (gl && !Object.prototype.hasOwnProperty.call(gl, 'makeXRCompatible')) { gl.makeXRCompatible = () => Promise.resolve(); P.gl = gl; }
-      if (!navigator.xr) {
-        try {
-          Object.defineProperty(navigator, 'xr', { configurable: true, value: { isSessionSupported: () => Promise.resolve(false), addEventListener() {}, removeEventListener() {},
-            requestSession: () => Promise.reject(new DOMException('No WebXR in this browser', 'NotSupportedError')) } });
-          P.xr = true;
-        } catch (e) { /* kept as it was */ }
-      }
-      log('preview camera patch', { layer: !!N, compat: !!P.gl, xr: P.xr });
-    } else if (!on && PC.patch) {
-      const P = PC.patch;
-      PC.patch = null;
-      if (P.had) window.XRWebGLLayer = P.N; else delete window.XRWebGLLayer;
-      if (P.gl) delete P.gl.makeXRCompatible;
-      if (P.xr) try { delete navigator.xr; } catch (e) { /* kept */ }
+    const pcOptPut = () => { for (const [k, d] of [['speed', 'pcamSpeed'], ['keys', 'pcamKeys'], ['mouse', 'pcamMouse'], ['labels', 'pcamLabels'], ['cards', 'pcamCards']]) HOST.settings.save(d, PC.opt[k]); };
+    // a mode as the camera shows it: hidden by its own switch, else the room's (the headsets'), or d where the room hides it
+    function pcShown(on, m, d) { return !on ? 'hidden' : m === 'hidden' ? d : m; }
+    // the labels inside the scenes (the stories read HOST.xr.labels() every frame, and HOST.xr.sig() in their panels'
+    // signatures): on the preview camera its own Labels switch, the room's and every headset's setting untouched
+    if (HOST.xr && typeof HOST.xr.labels === 'function') {
+      const l0 = HOST.xr.labels, s0 = HOST.xr.sig;
+      HOST.xr.labels = () => (CAM.pc ? pcShown(PC.opt.labels, l0(), 'face') : l0());
+      if (typeof s0 === 'function') HOST.xr.sig = () => s0() + (CAM.pc ? '|pc' + HOST.xr.labels() + (PC.opt.cards ? '' : 'c') : '');
     }
-  }
-  function pcLayer(gl) {
-    const cv = gl.canvas;
-    return { framebuffer: null, antialias: true, ignoreDepthValues: false, get framebufferWidth() { return cv.width; }, get framebufferHeight() { return cv.height; },
-      getViewport: () => ({ x: 0, y: 0, width: cv.width, height: cv.height }) };
-  }
-  // HOST.xr.request's answer while Start was pressed (the wrapper in camera mode above): the pretend session
-  function pcRequest() {
-    if (PC.sess && !PC.sess.ended) return Promise.reject(new DOMException('The preview camera runs already', 'InvalidStateError'));
-    PC.sess = pcSessionMake();
-    log('preview camera session', {});
-    return Promise.resolve(PC.sess);
-  }
-  // Start (the dialog's button, the link's page, a reload while it ran): the story on show starts its session, as Enter VR
-  // does
-  function pcStart(why) {
-    if (!pcOffered() || HOST.session || !HOST.renderer || PC.want) { log('preview camera refused', { why, room: !!C.code, local: C.local, dev: DEV, session: !!HOST.session, want: PC.want }); pcShow(); return false; }
-    Object.assign(PC, { want: true, wantAt: performance.now(), sess: null, err: '', phase: 'starting' });
-    log('preview camera', { start: why });
-    if (DLG.open) dialog(false);
-    pcPatch(true);
-    pcShow();
-    const b = document.getElementById('btnVR'), at = PC.wantAt;
-    if (b) b.click();
-    setTimeout(() => { if (PC.want && PC.wantAt === at && !HOST.session) pcFailed('The story is still loading: try again in a moment.'); }, 3000);
-    return true;
-  }
-  function pcFailed(text) {
-    Object.assign(PC, { want: false, phase: PC.link ? 'start' : 'off', err: text || '' });
-    if (PC.sess && !PC.sess.ended) try { PC.sess.end(); } catch (e) { /* ended */ }
-    PC.sess = null;
-    pcPatch(false);
-    log('preview camera failed', { text });
-    pcShow();
-  }
-  function pcStop(why) {
-    log('preview camera stop', { why });
-    PC.link = false;   // (stopped by hand: the address loses &camera, and a reload stays a page)
-    pcHalt('stop');
-    if (PC.edit) pcRunEnd();
-    pcUnlock();
-    try { if (PC.sess && !PC.sess.ended) PC.sess.end(); } catch (e) { /* ended already */ }
-  }
-  // the session started (camSession, first): the camera's only when it is the pretend session its own request gave; ended:
-  // a page again. True: handled here
-  function pcSession(s) {
-    if (s && PC.want && s !== PC.sess) {
-      log('preview camera: not this session', {});
-      Object.assign(PC, { want: false, phase: PC.link ? 'start' : 'off' });
-      pcPatch(false); pcShow();
-      return false;
+    // the room's key as read: { p, q (a unit quaternion), fov (20 to 110), ts, by }, or null (none, or a value of another shape)
+    function pcamOf(v) {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+      const ok = (a, n) => Array.isArray(a) && a.length === n && a.every(x => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 1000);
+      if (!ok(v.p, 3) || !ok(v.q, 4) || typeof v.fov !== 'number' || !Number.isFinite(v.fov)) return null;
+      const l = Math.hypot(v.q[0], v.q[1], v.q[2], v.q[3]);
+      if (!(l > 0.5 && l < 1.5)) return null;
+      return { p: v.p.slice(), q: v.q.map(x => x / l), fov: Math.min(PCAM.max, Math.max(PCAM.min, v.fov)), ts: Number.isFinite(v.ts) ? v.ts : 0, by: typeof v.by === 'string' ? v.by.slice(0, 64) : '' };
     }
-    if (s && PC.want) {
-      Object.assign(CAM, { on: true, pc: true, want: false, sess: null, hidden: false, list: false, panels: true, people: true });
-      Object.assign(PC, { want: false, phase: 'live', edit: false, drag: null, list: false, seenAt: performance.now(), idle: false, auto: !C.follow && !C.who, autoAt: 0, mo: null, shift: false, lock: false });
-      PC.held.clear();
-      CAM.sent.clear();
-      document.body.classList.add('pcam');
-      pcKeys();
-      PC.link = true;   // (its address has &camera: a reload while it runs, a new release or Update the room starts it again by itself)
-      log('preview camera on', { who: C.who, st: C.follow, placed: !!pcamVal() });
-      if (PC.auto) pcAuto(true);
-      pcShow();
+    const pcamVal = () => pcamOf(val('pcam'));
+    // a turn from aim (along the floor: 0 looks from spot A towards spot B, the room's +x, growing to the right, towards +z),
+    // tilt (up) and roll, in radians, and back (three.js's YXZ: about the vertical, then up and down, then the roll)
+    function pcamQ(aim, tilt, roll) {
+      return _pcq.setFromEuler(new THREE.Euler(tilt, Math.atan2(-Math.cos(aim), -Math.sin(aim)), roll || 0, 'YXZ')).toArray();
+    }
+    function pcamAngles(q) {
+      const e = new THREE.Euler().setFromQuaternion(_pcq.fromArray(q), 'YXZ');
+      return { aim: Math.atan2(-Math.cos(e.y), -Math.sin(e.y)), tilt: e.x, roll: e.z };
+    }
+    // its place from a controller: at o, looking along d (room coordinates), level
+    const pcamFrom = (o, d, fov) => ({ p: [o.x, o.y, o.z], q: pcamQ(Math.atan2(d.z, d.x), Math.max(-89, Math.min(89, Math.asin(Math.max(-1, Math.min(1, d.y))) / DEG)) * DEG, 0), fov });
+    // with no place in the room: 3 m behind the station followed (or the first), 1.6 m up, looking at it; with no station, 3 m
+    // behind spot A looking towards spot B
+    function pcamDefault() {
+      const s = C.stById.get(C.follow) || C.stById.get(C.whoSt) || C.st.find(x => x.kind !== LOBBY_ST) || null;
+      const yaw = s ? s.yaw : -Math.PI / 2, [fx, fz] = fwd(yaw);
+      return { p: [(s ? s.x : 0) - PCAM.back * fx, PCAM.eye, (s ? s.z : 0) - PCAM.back * fz], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], fov: PCAM.fov };
+    }
+    // the place shown now: this page's while it is changed here and not yet written (a drag, a run of keys), else the room's,
+    // else the default
+    function pcamNow() {
+      if (PC.edit && PC.cur) return PC.cur;
+      const K = pcamVal();
+      PC.def = !K;
+      PC.cur = K ? { p: K.p, q: K.q, fov: K.fov } : pcamDefault();
+      return PC.cur;
+    }
+    // written to the room once (a drag let go, a run of keys ended, numbers typed, a headset's press, the map): its place to
+    // the millimetre, its turn to 4 decimals, the field of view to 0.1 degree, when (ts) and by whom. Anyone in the room, never
+    // refused by either lock (as look, near, trk and name); never by a phone in camera mode
+    function pcamWrite(P, why) {
+      if (!C.code || (CAM.on && !CAM.pc) || !P) return false;
+      const v = pcamOf({ p: P.p, q: P.q, fov: P.fov });
+      if (!v) return false;
+      const out = { p: v.p.map(r3), q: v.q.map(r4), fov: Math.round(v.fov * 10) / 10, ts: Math.round(now()), by: C.id };
+      publish([['pcam', out]]);
+      log('preview camera placed', { why, p: out.p, fov: out.fov });
+      changed();
       return true;
     }
-    if (!s && CAM.pc) {
-      pcHalt('end');
+    // where it is, in a line (the Shared dialog)
+    function pcamLine() {
+      const K = pcamVal(), m = K && member(K.by);
+      if (!K) return 'Not placed yet: drag its camera on the room map, or start it and move it.';
+      return `Placed${m ? ' by ' + (m.name || 'someone') : ''}: x ${K.p[0].toFixed(2)} m, z ${K.p[2].toFixed(2)} m, ${K.p[1].toFixed(2)} m up.`;
+    }
+
+    // the pretend session: its spaces are the room's (local, local-floor) or the camera (viewer); a frame on each of the
+    // page's animation frames, every callback asked for since given that frame, as a headset's are
+    function pcSpace(type) {
+      return { type, addEventListener() {}, removeEventListener() {},
+        getOffsetReferenceSpace(T) { const o = pcSpace(type); o.off = (this.off ? this.off.clone() : new THREE.Matrix4()).multiply(new THREE.Matrix4().fromArray(T.matrix)); return o; } };
+    }
+    function pcWorld(sp, out) {
+      if (sp && sp.type === 'viewer') out.copy(PC.m); else out.identity();
+      return sp && sp.off ? out.multiply(sp.off) : out;
+    }
+    function pcRigid(m) {
+      m.decompose(_pcp, _pcq, _pcs);
+      return { position: { x: _pcp.x, y: _pcp.y, z: _pcp.z, w: 1 }, orientation: { x: _pcq.x, y: _pcq.y, z: _pcq.z, w: _pcq.w }, matrix: Float32Array.from(m.elements) };
+    }
+    function pcRel(sp, base) {
+      if (!sp || !base) return null;
+      pcWorld(base, _pcw).invert();
+      return { transform: pcRigid(_pcw.multiply(pcWorld(sp, _pcm))), emulatedPosition: false };
+    }
+    const pcAspect = () => { const cv = HOST.renderer && HOST.renderer.domElement; return cv && cv.width && cv.height ? cv.width / cv.height : 16 / 9; };
+    function pcViewer(s, base) {
+      const P = pcRel(PC.vs, base);
+      if (!P) return null;
+      const n = s.renderState.depthNear || 0.1, f = s.renderState.depthFar || 1000, t = 1 / Math.tan(PC.fov * DEG / 2), a = pcAspect();
+      P.views = [{ eye: 'none', projectionMatrix: new Float32Array([t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]), transform: P.transform }];
+      return P;
+    }
+    // once a frame of the pretend session: the canvas at the page's size (device pixel ratio at most 2, and at most PCAM.px
+    // pixels in all; three.js refuses its
+    // setSize while presenting, so it is set here), and the camera where its place is now
+    function pcFrameStep() {
+      const cv = HOST.renderer && HOST.renderer.domElement;
+      if (cv) {
+        const cw = cv.clientWidth || innerWidth, ch = cv.clientHeight || innerHeight, k = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(PCAM.px / Math.max(1, cw * ch)));
+        const w = Math.max(1, Math.round(cw * k)), h = Math.max(1, Math.round(ch * k));
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      }
+      pcMotion();   // (moving smoothly: where it is by now)
+      const P = pcamNow();
+      PC.m.compose(_pcp.fromArray(P.p), _pcq.fromArray(P.q), _pcs.set(1, 1, 1));
+      PC.fov = P.fov;
+    }
+    function pcSessionMake() {
+      const s = new EventTarget(), cbs = new Map();
+      let n = 0, raf = 0;
+      PC.m = PC.m || new THREE.Matrix4(); PC.vs = pcSpace('viewer');
+      const tickAll = t => {
+        raf = 0;
+        if (s.ended || !cbs.size) return;
+        const list = [...cbs.values()];
+        cbs.clear();
+        pcFrameStep();
+        const f = { session: s, getViewerPose: b => pcViewer(s, b), getPose: (sp, b) => pcRel(sp, b),
+          createAnchor: () => Promise.reject(new DOMException('A preview camera keeps no anchors', 'NotSupportedError')) };
+        for (const cb of list) { try { cb(t, f); } catch (e) { if (typeof reportError === 'function') reportError(e); else setTimeout(() => { throw e; }); } }
+      };
+      return Object.assign(s, {
+        pcam: true, mode: 'immersive-vr', visibilityState: 'visible', environmentBlendMode: 'opaque', interactionMode: 'world-space', inputSources: [],
+        enabledFeatures: ['viewer', 'local', 'local-floor'], renderState: { depthNear: 0.1, depthFar: 1000, inlineVerticalFieldOfView: null, baseLayer: null }, ended: false,
+        // (every listener on it outlives a story change, as on a headset's own session: index.html keeps those of an XRSession)
+        addEventListener(type, fn, opts) { const q = HOST.quiet; HOST.quiet = true; try { return EventTarget.prototype.addEventListener.call(s, type, fn, opts); } finally { HOST.quiet = q; } },
+        updateRenderState(o) { if (o && typeof o === 'object') Object.assign(s.renderState, o); },
+        requestReferenceSpace: type => (['local', 'local-floor', 'viewer'].includes(type) ? Promise.resolve(type === 'viewer' ? PC.vs : pcSpace(type))
+          : Promise.reject(new DOMException(type + ' is not offered by a preview camera', 'NotSupportedError'))),
+        requestAnimationFrame(cb) { const id = ++n; cbs.set(id, cb); if (!raf && !s.ended) raf = window.requestAnimationFrame(tickAll); return id; },
+        cancelAnimationFrame(id) { cbs.delete(id); },
+        end() {
+          if (s.ended) return Promise.resolve();
+          s.ended = true; cbs.clear();
+          if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+          const ev = new Event('end'); ev.session = s;
+          s.dispatchEvent(ev);
+          return Promise.resolve();
+        },
+      });
+    }
+    // while the pretend session runs: XRWebGLLayer gives it a layer that draws to the canvas (any other session gets the
+    // browser's own), the context's makeXRCompatible answers at once (a computer with no headset may refuse), and navigator.xr
+    // a stand-in where the browser has none (the stories' xrStart asks for it). All put back as it ends
+    function pcPatch(on) {
+      if (on && !PC.patch) {
+        const N = window.XRWebGLLayer, gl = HOST.renderer && HOST.renderer.getContext(), P = PC.patch = { N, had: 'XRWebGLLayer' in window, gl: null, xr: false };
+        const W = function (s, g, init) { if (s && s.pcam) return pcLayer(g); if (!N) throw new TypeError('XRWebGLLayer is not supported here'); return new N(s, g, init); };
+        if (N) { W.prototype = N.prototype; if (typeof N.getNativeFramebufferScaleFactor === 'function') W.getNativeFramebufferScaleFactor = s => N.getNativeFramebufferScaleFactor(s); }
+        window.XRWebGLLayer = W;
+        if (gl && !Object.prototype.hasOwnProperty.call(gl, 'makeXRCompatible')) { gl.makeXRCompatible = () => Promise.resolve(); P.gl = gl; }
+        if (!navigator.xr) {
+          try {
+            Object.defineProperty(navigator, 'xr', { configurable: true, value: { isSessionSupported: () => Promise.resolve(false), addEventListener() {}, removeEventListener() {},
+              requestSession: () => Promise.reject(new DOMException('No WebXR in this browser', 'NotSupportedError')) } });
+            P.xr = true;
+          } catch (e) { /* kept as it was */ }
+        }
+        log('preview camera patch', { layer: !!N, compat: !!P.gl, xr: P.xr });
+      } else if (!on && PC.patch) {
+        const P = PC.patch;
+        PC.patch = null;
+        if (P.had) window.XRWebGLLayer = P.N; else delete window.XRWebGLLayer;
+        if (P.gl) delete P.gl.makeXRCompatible;
+        if (P.xr) try { delete navigator.xr; } catch (e) { /* kept */ }
+      }
+    }
+    function pcLayer(gl) {
+      const cv = gl.canvas;
+      return { framebuffer: null, antialias: true, ignoreDepthValues: false, get framebufferWidth() { return cv.width; }, get framebufferHeight() { return cv.height; },
+        getViewport: () => ({ x: 0, y: 0, width: cv.width, height: cv.height }) };
+    }
+    // HOST.xr.request's answer while Start was pressed (the wrapper in camera mode above): the pretend session
+    function pcRequest() {
+      if (PC.sess && !PC.sess.ended) return Promise.reject(new DOMException('The preview camera runs already', 'InvalidStateError'));
+      PC.sess = pcSessionMake();
+      log('preview camera session', {});
+      return Promise.resolve(PC.sess);
+    }
+    // Start (the dialog's button, the link's page, a reload while it ran): the story on show starts its session, as Enter VR
+    // does
+    function pcStart(why) {
+      if (!pcOffered() || HOST.session || !HOST.renderer || PC.want) { log('preview camera refused', { why, room: !!C.code, local: C.local, dev: DEV, session: !!HOST.session, want: PC.want }); pcShow(); return false; }
+      Object.assign(PC, { want: true, wantAt: performance.now(), sess: null, err: '', phase: 'starting' });
+      log('preview camera', { start: why });
+      if (DLG.open) dialog(false);
+      pcPatch(true);
+      pcShow();
+      const b = document.getElementById('btnVR'), at = PC.wantAt;
+      if (b) b.click();
+      setTimeout(() => { if (PC.want && PC.wantAt === at && !HOST.session) pcFailed('The story is still loading: try again in a moment.'); }, 3000);
+      return true;
+    }
+    function pcFailed(text) {
+      Object.assign(PC, { want: false, phase: PC.link ? 'start' : 'off', err: text || '' });
+      if (PC.sess && !PC.sess.ended) try { PC.sess.end(); } catch (e) { /* ended */ }
+      PC.sess = null;
+      pcPatch(false);
+      log('preview camera failed', { text });
+      pcShow();
+    }
+    function pcStop(why) {
+      log('preview camera stop', { why });
+      PC.link = false;   // (stopped by hand: the address loses &camera, and a reload stays a page)
+      pcHalt('stop');
       if (PC.edit) pcRunEnd();
       pcUnlock();
+      try { if (PC.sess && !PC.sess.ended) PC.sess.end(); } catch (e) { /* ended already */ }
+    }
+    // the session started (camSession, first): the camera's only when it is the pretend session its own request gave; ended:
+    // a page again. True: handled here
+    function pcSession(s) {
+      if (s && PC.want && s !== PC.sess) {
+        log('preview camera: not this session', {});
+        Object.assign(PC, { want: false, phase: PC.link ? 'start' : 'off' });
+        pcPatch(false); pcShow();
+        return false;
+      }
+      if (s && PC.want) {
+        Object.assign(CAM, { on: true, pc: true, want: false, sess: null, hidden: false, list: false, panels: true, people: true });
+        Object.assign(PC, { want: false, phase: 'live', edit: false, drag: null, list: false, seenAt: performance.now(), idle: false, auto: !C.follow && !C.who, autoAt: 0, mo: null, shift: false, lock: false });
+        PC.held.clear();
+        CAM.sent.clear();
+        document.body.classList.add('pcam');
+        pcKeys();
+        PC.link = true;   // (its address has &camera: a reload while it runs, a new release or Update the room starts it again by itself)
+        log('preview camera on', { who: C.who, st: C.follow, placed: !!pcamVal() });
+        if (PC.auto) pcAuto(true);
+        pcShow();
+        return true;
+      }
+      if (!s && CAM.pc) {
+        pcHalt('end');
+        if (PC.edit) pcRunEnd();
+        pcUnlock();
+        clearTimeout(PC.runT); PC.runT = 0;
+        Object.assign(CAM, { on: false, pc: false, hidden: false, list: false });
+        Object.assign(PC, { phase: 'off', link: false, sess: null, edit: false, drag: null, list: false, idle: false });
+        document.body.classList.remove('pcam', 'pcam-idle');
+        pcPatch(false);
+        try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* not here */ }
+        log('preview camera off', { who: C.who, st: C.follow });
+        pcShow(); changed();
+        return true;
+      }
+      return false;
+    }
+    // its link, &camera (a reload while it ran too: its address says so): started by itself once the room and the story are
+    // there (a pretend session needs no tap), within a minute; else its own page asks
+    function pcResume(code) {
+      const t0 = performance.now();
+      const go = () => {
+        if (CAM.pc || C.code !== code && C.code) return;
+        const ok = C.code === code && C.status === 'open' && HOST.cur && !HOST.busy && !HOST.session && HOST.cur.collab && HOST.cur.collab.scene && HOST.cur.collab.scene();
+        if (ok && pcStart('reload')) return;
+        if (performance.now() - t0 < 60000) setTimeout(go, 500); else { PC.link = true; pcShow(); }
+      };
+      setTimeout(go, 500);
+    }
+    // every frame of its session (tick): what it follows, the overlay hiding itself, its words
+    function pcStep(t) {
+      if (PC.auto) pcAuto(false, t);
+      if (!PC.idle && t - PC.seenAt > PCAM.idle && !PC.drag && !PC.list && !pcTyping()) { PC.idle = true; pcRender(); }
+      if (t - PC.drawAt > 200) { PC.drawAt = t; pcRender(); }
+    }
+    const pcTyping = () => { const a = document.activeElement; return !!(PC.el && a && PC.el.contains(a) && a.matches('input')); };
+    // Follow what it looks at (unless the page followed someone or a circle before, or one is picked in its list): the circle
+    // nearest the middle of its view along the floor, within its view; another taken only once it is 5 degrees nearer the
+    // middle, never while the camera is being moved. force: the nearest now, in view or not
+    function pcAuto(force, t) {
+      t = t || performance.now();
+      if (!force && (t - PC.autoAt < 500 || PC.edit || PC.drag)) return;
+      PC.autoAt = t;
+      const P = pcamNow(), a = pcamAngles(P.q).aim, half = Math.atan(Math.tan(P.fov * DEG / 2) * pcAspect()) + 10 * DEG;
+      let best = null, bd = Infinity, cur = Infinity;
+      for (const s of C.st) {
+        if (s.kind === LOBBY_ST) continue;
+        const [cx, cz] = content(s), d = Math.abs(angDiff(Math.atan2(cz - P.p[2], cx - P.p[0]), a));
+        if (s.id === C.follow) cur = d;
+        if (d < bd) { bd = d; best = s; }
+      }
+      if (!best || best.id === C.follow) return;
+      if (!force && (bd > half || (cur <= half && bd > cur - 5 * DEG))) return;
+      log('preview camera follows', { st: best.id, why: 'looks at it' });
+      choose(best.id, 'follow');
+    }
+    // a change made here (keys, the wheel, a drag, Level): shown at once, written once the run ends (ms after the last change;
+    // -1 a drag's, written as it is let go)
+    function pcEdit(P, ms, why) {
+      PC.cur = { p: P.p.slice(), q: P.q.slice(), fov: P.fov }; PC.edit = true; PC.why = why;
       clearTimeout(PC.runT); PC.runT = 0;
-      Object.assign(CAM, { on: false, pc: false, hidden: false, list: false });
-      Object.assign(PC, { phase: 'off', link: false, sess: null, edit: false, drag: null, list: false, idle: false });
-      document.body.classList.remove('pcam', 'pcam-idle');
-      pcPatch(false);
-      try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* not here */ }
-      log('preview camera off', { who: C.who, st: C.follow });
-      pcShow(); changed();
-      return true;
+      if (ms >= 0) PC.runT = setTimeout(pcRunEnd, ms);
+      pcRender();
     }
-    return false;
-  }
-  // its link, &camera (a reload while it ran too: its address says so): started by itself once the room and the story are
-  // there (a pretend session needs no tap), within a minute; else its own page asks
-  function pcResume(code) {
-    const t0 = performance.now();
-    const go = () => {
-      if (CAM.pc || C.code !== code && C.code) return;
-      const ok = C.code === code && C.status === 'open' && HOST.cur && !HOST.busy && !HOST.session && HOST.cur.collab && HOST.cur.collab.scene && HOST.cur.collab.scene();
-      if (ok && pcStart('reload')) return;
-      if (performance.now() - t0 < 60000) setTimeout(go, 500); else { PC.link = true; pcShow(); }
-    };
-    setTimeout(go, 500);
-  }
-  // every frame of its session (tick): what it follows, the overlay hiding itself, its words
-  function pcStep(t) {
-    if (PC.auto) pcAuto(false, t);
-    if (!PC.idle && t - PC.seenAt > PCAM.idle && !PC.drag && !PC.list && !pcTyping()) { PC.idle = true; pcRender(); }
-    if (t - PC.drawAt > 200) { PC.drawAt = t; pcRender(); }
-  }
-  const pcTyping = () => { const a = document.activeElement; return !!(PC.el && a && PC.el.contains(a) && a.matches('input')); };
-  // Follow what it looks at (unless the page followed someone or a circle before, or one is picked in its list): the circle
-  // nearest the middle of its view along the floor, within its view; another taken only once it is 5 degrees nearer the
-  // middle, never while the camera is being moved. force: the nearest now, in view or not
-  function pcAuto(force, t) {
-    t = t || performance.now();
-    if (!force && (t - PC.autoAt < 500 || PC.edit || PC.drag)) return;
-    PC.autoAt = t;
-    const P = pcamNow(), a = pcamAngles(P.q).aim, half = Math.atan(Math.tan(P.fov * DEG / 2) * pcAspect()) + 10 * DEG;
-    let best = null, bd = Infinity, cur = Infinity;
-    for (const s of C.st) {
-      if (s.kind === LOBBY_ST) continue;
-      const [cx, cz] = content(s), d = Math.abs(angDiff(Math.atan2(cz - P.p[2], cx - P.p[0]), a));
-      if (s.id === C.follow) cur = d;
-      if (d < bd) { bd = d; best = s; }
+    function pcRunEnd() {
+      clearTimeout(PC.runT); PC.runT = 0;
+      if (!PC.edit) return;
+      const P = PC.cur;
+      PC.edit = false;
+      pcamWrite(P, PC.why || 'keys');
     }
-    if (!best || best.id === C.follow) return;
-    if (!force && (bd > half || (cur <= half && bd > cur - 5 * DEG))) return;
-    log('preview camera follows', { st: best.id, why: 'looks at it' });
-    choose(best.id, 'follow');
-  }
-  // a change made here (keys, the wheel, a drag, Level): shown at once, written once the run ends (ms after the last change;
-  // -1 a drag's, written as it is let go)
-  function pcEdit(P, ms, why) {
-    PC.cur = { p: P.p.slice(), q: P.q.slice(), fov: P.fov }; PC.edit = true; PC.why = why;
-    clearTimeout(PC.runT); PC.runT = 0;
-    if (ms >= 0) PC.runT = setTimeout(pcRunEnd, ms);
-    pcRender();
-  }
-  function pcRunEnd() {
-    clearTimeout(PC.runT); PC.runT = 0;
-    if (!PC.edit) return;
-    const P = PC.cur;
-    PC.edit = false;
-    pcamWrite(P, PC.why || 'keys');
-  }
-  const PC_CODE = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', KeyQ: 'dn', PageDown: 'dn', KeyE: 'up', PageUp: 'up',
-    KeyJ: 'tl', KeyL: 'tr', KeyI: 'tu', KeyK: 'td', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out', KeyR: 'lv' };
-  const PC_HOLD = new Set(['f', 'b', 'l', 'r', 'up', 'dn', 'tl', 'tr', 'tu', 'td']);   // (the moves held, with Keys: smooth)
-  // keys while it runs (the window's, first): the camera's moves; no other key reaches the story or the page (the stories'
-  // Space and /, the shell's Escape), as a camera changes nothing; the browser's own with Ctrl, Alt or Cmd, Tab and F keys.
-  // A key held whose keyup could be lost stops it all (pcHalt): the window losing the focus, the tab hidden, the mouse let go
-  function pcKeys() {
-    if (PC.keys) return;
-    PC.keys = true;
-    quiet(() => {
-      window.addEventListener('keydown', pcKey, true);
-      window.addEventListener('keyup', pcKeyUp, true);
-      window.addEventListener('blur', () => pcHalt('blur'));
-      document.addEventListener('visibilitychange', () => { if (document.hidden) pcHalt('hidden'); });
-      document.addEventListener('pointerlockchange', pcLockChange);
-      document.addEventListener('pointerlockerror', () => pcLockFailed('refused'));
-    });
-  }
-  const pcBrowserKey = ev => ev.ctrlKey || ev.metaKey || ev.altKey || /^(Tab|F\d{1,2})$/.test(ev.key);
-  function pcKey(ev) {
-    if (!CAM.pc) return;
-    PC.shift = ev.shiftKey;
-    if (ev.key === 'Meta') { for (const c of PC.held.keys()) pcLetGo(c); }   // (a Mac sends no keyup for a key let go while Cmd is down)
-    if (!PC.lock) { PC.seenAt = performance.now(); if (PC.idle) { PC.idle = false; pcRender(); } }   // (the mouse caught: the picture stays clear)
-    const tg = ev.target;
-    if (tg && tg.closest && tg.closest('input, textarea, select')) {   // (its numbers typed: Enter takes them)
-      if (ev.key === 'Enter' && tg.dataset && tg.dataset.pn) { ev.preventDefault(); pcTyped(); }
-      else if (ev.key === 'Escape') tg.blur();
+    const PC_CODE = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', KeyQ: 'dn', PageDown: 'dn', KeyE: 'up', PageUp: 'up',
+      KeyJ: 'tl', KeyL: 'tr', KeyI: 'tu', KeyK: 'td', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out', KeyR: 'lv' };
+    const PC_HOLD = new Set(['f', 'b', 'l', 'r', 'up', 'dn', 'tl', 'tr', 'tu', 'td']);   // (the moves held, with Keys: smooth)
+    // keys while it runs (the window's, first): the camera's moves; no other key reaches the story or the page (the stories'
+    // Space and /, the shell's Escape), as a camera changes nothing; the browser's own with Ctrl, Alt or Cmd, Tab and F keys.
+    // A key held whose keyup could be lost stops it all (pcHalt): the window losing the focus, the tab hidden, the mouse let go
+    function pcKeys() {
+      if (PC.keys) return;
+      PC.keys = true;
+      quiet(() => {
+        window.addEventListener('keydown', pcKey, true);
+        window.addEventListener('keyup', pcKeyUp, true);
+        window.addEventListener('blur', () => pcHalt('blur'));
+        document.addEventListener('visibilitychange', () => { if (document.hidden) pcHalt('hidden'); });
+        document.addEventListener('pointerlockchange', pcLockChange);
+        document.addEventListener('pointerlockerror', () => pcLockFailed('refused'));
+      });
+    }
+    const pcBrowserKey = ev => ev.ctrlKey || ev.metaKey || ev.altKey || /^(Tab|F\d{1,2})$/.test(ev.key);
+    function pcKey(ev) {
+      if (!CAM.pc) return;
+      PC.shift = ev.shiftKey;
+      if (ev.key === 'Meta') { for (const c of PC.held.keys()) pcLetGo(c); }   // (a Mac sends no keyup for a key let go while Cmd is down)
+      if (!PC.lock) { PC.seenAt = performance.now(); if (PC.idle) { PC.idle = false; pcRender(); } }   // (the mouse caught: the picture stays clear)
+      const tg = ev.target;
+      if (tg && tg.closest && tg.closest('input, textarea, select')) {   // (its numbers typed: Enter takes them)
+        if (ev.key === 'Enter' && tg.dataset && tg.dataset.pn) { ev.preventDefault(); pcTyped(); }
+        else if (ev.key === 'Escape') tg.blur();
+        ev.stopImmediatePropagation();
+        return;
+      }
+      if (pcBrowserKey(ev)) return;
       ev.stopImmediatePropagation();
-      return;
+      if (ev.key === 'Escape') { if (PC.list) { PC.list = false; pcRender(); } return; }
+      let k = PC_CODE[ev.code], fine = ev.shiftKey;
+      // (the field of view by the character too: a German keyboard's + and - are other keys (BracketRight, Slash), and + needs
+      // Shift on a US one; by the character always a whole degree)
+      if (ev.key === '+' || ev.key === '-') { k = ev.key === '+' ? 'in' : 'out'; fine = false; }
+      if (!k) return;
+      ev.preventDefault();
+      if (PC.opt.keys === 'smooth' && PC_HOLD.has(k)) {   // (held: it moves until let go; the keyboard's repeats change nothing)
+        if (!PC.held.has(ev.code)) { pcMotion(); PC.held.set(ev.code, k); pcMoveStart(); }
+        return;
+      }
+      pcNudge(k, fine);
     }
-    if (pcBrowserKey(ev)) return;
-    ev.stopImmediatePropagation();
-    if (ev.key === 'Escape') { if (PC.list) { PC.list = false; pcRender(); } return; }
-    let k = PC_CODE[ev.code], fine = ev.shiftKey;
-    // (the field of view by the character too: a German keyboard's + and - are other keys (BracketRight, Slash), and + needs
-    // Shift on a US one; by the character always a whole degree)
-    if (ev.key === '+' || ev.key === '-') { k = ev.key === '+' ? 'in' : 'out'; fine = false; }
-    if (!k) return;
-    ev.preventDefault();
-    if (PC.opt.keys === 'smooth' && PC_HOLD.has(k)) {   // (held: it moves until let go; the keyboard's repeats change nothing)
-      if (!PC.held.has(ev.code)) { pcMotion(); PC.held.set(ev.code, k); pcMoveStart(); }
-      return;
+    function pcKeyUp(ev) {
+      if (!CAM.pc) return;
+      PC.shift = ev.shiftKey;
+      pcLetGo(ev.code);
+      const tg = ev.target;
+      if ((tg && tg.closest && tg.closest('input, textarea, select')) || pcBrowserKey(ev)) return;
+      ev.stopImmediatePropagation();
     }
-    pcNudge(k, fine);
-  }
-  function pcKeyUp(ev) {
-    if (!CAM.pc) return;
-    PC.shift = ev.shiftKey;
-    pcLetGo(ev.code);
-    const tg = ev.target;
-    if ((tg && tg.closest && tg.closest('input, textarea, select')) || pcBrowserKey(ev)) return;
-    ev.stopImmediatePropagation();
-  }
-  // a key let go: where it is by now, then it eases to a stop
-  function pcLetGo(code) { if (PC.held.has(code)) { pcMotion(); PC.held.delete(code); } }
-  // stop at once, written once (a key's keyup could be lost: the window lost the focus, the tab hidden, the mouse let go;
-  // Stop, the session's end, numbers typed)
-  function pcHalt(why) {
-    if (!PC.held.size && !PC.mo) return;
-    pcMotion();
-    PC.held.clear(); PC.mo = null; PC.shift = false;   // (a Shift let go while the window was away would keep it slow)
-    log('preview camera halt', { why });
-    pcRunEnd();
-  }
-  function pcMoveStart() {
-    if (PC.mo || !CAM.pc) return;
-    const P = pcamNow(), a = pcamAngles(P.q), t = performance.now();
-    PC.mo = { p: P.p.slice(), aim: a.aim, tilt: a.tilt, roll: a.roll, fov: P.fov, v: [0, 0, 0, 0, 0], la: 0, lt: 0, t, wrote: t, cur: P };
-  }
-  // moving smoothly (Keys: smooth, and the mouse caught), every frame of its session and as a key goes down or up (so how
-  // long a key is held counts exactly, whatever the frame rate): its speeds (forward, right, up, turn, tilt) go towards the
-  // keys held, reaching full speed in PCAM.ramp and stopping as gently (a TV's picture never jerks), the mouse's turn is
-  // eased in (PCAM.look), and it moves on along the floor relative to its aim; written at most every PCAM.every ms while it
-  // moves (the headsets' marker and the room map follow) and once as it stops, never a frame
-  function pcMotion() {
-    const M = PC.mo;
-    if (!M) return;
-    if (PC.cur && M.cur !== PC.cur) {   // (changed meanwhile: the wheel, Level, a drag, a write's rounding)
-      const a = pcamAngles(PC.cur.q);
-      Object.assign(M, { p: PC.cur.p.slice(), aim: a.aim, tilt: a.tilt, roll: a.roll, fov: PC.cur.fov });
+    // a key let go: where it is by now, then it eases to a stop
+    function pcLetGo(code) { if (PC.held.has(code)) { pcMotion(); PC.held.delete(code); } }
+    // stop at once, written once (a key's keyup could be lost: the window lost the focus, the tab hidden, the mouse let go;
+    // Stop, the session's end, numbers typed)
+    function pcHalt(why) {
+      if (!PC.held.size && !PC.mo) return;
+      pcMotion();
+      PC.held.clear(); PC.mo = null; PC.shift = false;   // (a Shift let go while the window was away would keep it slow)
+      log('preview camera halt', { why });
+      pcRunEnd();
     }
-    const t = performance.now(), dt = Math.min(0.2, Math.max(0, (t - M.t) / 1000));   // (a long pause between frames: no jump)
-    M.t = t;
-    const S = PC_SPEED[PC.opt.speed] || PC_SPEED.normal, f = PC.shift ? 0.25 : 1, H = new Set(PC.held.values()), d = (a, b) => (H.has(a) ? 1 : 0) - (H.has(b) ? 1 : 0);
-    const top = [S[0], S[0], S[0] / 2, S[1] * DEG, S[1] * DEG], want = [d('f', 'b'), d('r', 'l'), d('up', 'dn'), d('tr', 'tl'), d('tu', 'td')].map((x, i) => x * top[i] * f);
-    const o = M.v.slice();
-    for (let i = 0; i < 5; i++) { const c = top[i] / PCAM.ramp * dt; M.v[i] += Math.max(-c, Math.min(c, want[i] - M.v[i])); }
-    const u = i => (o[i] + M.v[i]) / 2 * dt, e = dt ? 1 - Math.exp(-dt / PCAM.look) : 0, la = M.la * e, lt = M.lt * e;
-    M.la -= la; M.lt -= lt;
-    const still = !H.size && M.v.every(x => x === 0) && Math.abs(M.la) < 1e-3 * DEG && Math.abs(M.lt) < 1e-3 * DEG;
-    M.aim += u(3) + la + (still ? M.la : 0); M.tilt = Math.max(-89 * DEG, Math.min(89 * DEG, M.tilt + u(4) + lt + (still ? M.lt : 0)));
-    const fx = Math.cos(M.aim), fz = Math.sin(M.aim);
-    M.p[0] += fx * u(0) - fz * u(1); M.p[2] += fz * u(0) + fx * u(1); M.p[1] += u(2);
-    PC.cur = M.cur = { p: M.p.slice(), q: pcamQ(M.aim, M.tilt, M.roll), fov: M.fov };
-    PC.edit = true; PC.why = 'moving';
-    if (still) { PC.mo = null; pcRunEnd(); return; }   // (stopped: written once)
-    if (t - M.wrote >= PCAM.every) { M.wrote = t; pcamWrite(PC.cur, 'moving'); }
-  }
-  // one key's step (Keys: steps, and the keys never held): along the floor relative to its aim (10 cm, Shift 1 cm), up and
-  // down (5 cm, Shift 1 cm), a turn or a tilt (1 degree, Shift 0.1), the field of view (1 degree, Shift 0.1), or level (its
-  // roll 0)
-  function pcNudge(k, fine) {
-    const P = pcamNow(), a = pcamAngles(P.q), m = fine ? 0.01 : 0.1, hs = fine ? 0.01 : 0.05, z = fine ? 0.1 : 1, fx = Math.cos(a.aim), fz = Math.sin(a.aim), p = P.p.slice();
-    let fov = P.fov, q = P.q;
-    if (k === 'f') { p[0] += fx * m; p[2] += fz * m; }
-    else if (k === 'b') { p[0] -= fx * m; p[2] -= fz * m; }
-    else if (k === 'r') { p[0] -= fz * m; p[2] += fx * m; }
-    else if (k === 'l') { p[0] += fz * m; p[2] -= fx * m; }
-    else if (k === 'up') p[1] += hs;
-    else if (k === 'dn') p[1] -= hs;
-    else if (k === 'tl' || k === 'tr') q = pcamQ(a.aim + (k === 'tr' ? z : -z) * DEG, a.tilt, a.roll);
-    else if (k === 'tu' || k === 'td') q = pcamQ(a.aim, Math.max(-89 * DEG, Math.min(89 * DEG, a.tilt + (k === 'tu' ? z : -z) * DEG)), a.roll);
-    else if (k === 'in') fov = Math.max(PCAM.min, Math.round((fov - z) * 10) / 10);
-    else if (k === 'out') fov = Math.min(PCAM.max, Math.round((fov + z) * 10) / 10);
-    else if (k === 'lv') q = pcamQ(a.aim, a.tilt, 0);
-    pcEdit({ p, q, fov }, k === 'lv' ? 0 : PCAM.run, k === 'lv' ? 'level' : 'keys');
-  }
-  function pcLevel() { const P = pcamNow(), a = pcamAngles(P.q); pcEdit({ p: P.p, q: pcamQ(a.aim, a.tilt, 0), fov: P.fov }, 0, 'level'); }
-  // its numbers typed (Enter, or leaving the field): those given, the rest as they are
-  function pcTyped() {
-    if (!PC.el || !CAM.pc) return;
-    const num = k => { const n = PC.el.querySelector(`[data-pn="${k}"]`), x = n ? parseFloat(String(n.value).replace(',', '.')) : NaN; return Number.isFinite(x) ? x : NaN; };
-    pcHalt('typed');
-    if (PC.edit) pcRunEnd();
-    const P = pcamNow(), a = pcamAngles(P.q), p = ['x', 'y', 'z'].map((k, i) => (Number.isFinite(num(k)) && Math.abs(num(k)) < 500 ? num(k) : P.p[i]));
-    const aim = Number.isFinite(num('aim')) ? num('aim') * DEG : a.aim, tilt = Number.isFinite(num('tilt')) ? Math.max(-89, Math.min(89, num('tilt'))) * DEG : a.tilt;
-    const fov = Number.isFinite(num('fov')) ? Math.min(PCAM.max, Math.max(PCAM.min, num('fov'))) : P.fov;
-    pcamWrite({ p, q: pcamQ(aim, tilt, a.roll), fov }, 'typed');
-    PC.seenAt = performance.now();
-    pcRender();
-  }
-  // the mouse on the picture: a drag turns (left and right) and tilts (up and down), 0.2 degrees a pixel (Shift 0.02); a
-  // click (no drag) catches it (pcLockAsk); the wheel the field of view
-  function pcDown(ev) {
-    if (!PC.lock) PC.seenAt = performance.now();
-    if (!CAM.pc || ev.button !== 0 || PC.lock || (ev.target.closest && ev.target.closest('.pc-bar, button, input'))) return;
-    const a = pcamAngles(pcamNow().q);
-    PC.drag = { pid: ev.pointerId, x: ev.clientX, y: ev.clientY, lx: ev.clientX, ly: ev.clientY, aim: a.aim, tilt: a.tilt, roll: a.roll, moved: false };
-    try { PC.el.setPointerCapture(ev.pointerId); } catch (e) { /* a pointer the page made up */ }
-    ev.preventDefault();
-  }
-  function pcMove(ev) {
-    if (PC.lock) { pcLook(ev.movementX, ev.movementY, ev.shiftKey); return; }   // (the mouse caught: it turns the camera; the picture stays clear)
-    PC.seenAt = performance.now();
-    if (PC.idle) { PC.idle = false; pcRender(); }
-    const D = PC.drag;
-    if (!D || ev.pointerId !== D.pid) return;
-    if (!ev.buttons) { pcUp(ev); return; }
-    if (!D.moved && Math.hypot(ev.clientX - D.x, ev.clientY - D.y) < 3) return;
-    D.moved = true;
-    const k = (ev.shiftKey ? 0.02 : 0.2) * DEG;
-    D.aim += (ev.clientX - D.lx) * k; D.tilt = Math.max(-89 * DEG, Math.min(89 * DEG, D.tilt - (ev.clientY - D.ly) * k));
-    D.lx = ev.clientX; D.ly = ev.clientY;
-    const P = pcamNow();
-    pcEdit({ p: P.p, q: pcamQ(D.aim, D.tilt, D.roll), fov: P.fov }, -1, 'drag');
-  }
-  function pcUp(ev) {
-    const D = PC.drag;
-    if (!D || ev.pointerId !== D.pid) return;
-    PC.drag = null;
-    if (D.moved) { pcRunEnd(); return; }
-    if (ev.type === 'pointerup') { try { PC.el.releasePointerCapture(ev.pointerId); } catch (e) { /* not captured */ } if (PC.opt.mouse === 'catch') pcLockAsk(); }   // (a click on the picture; Mouse: drag only, never)
-  }
-  // the mouse caught (pointer lock on the overlay, asked by a click on the picture): the browser hides the pointer, its
-  // movement turns and tilts the camera (pcLook), and Esc (the browser's own) lets it go; refused (or a browser without it),
-  // the drag stays (the help line says so)
-  const pcLocked = () => !!(PC.el && document.pointerLockElement === PC.el);
-  function pcLockAsk() {
-    if (!CAM.pc || !PC.el || pcLocked()) return;
-    if (typeof PC.el.requestPointerLock !== 'function') { pcLockFailed('none'); return; }
-    try { const r = PC.el.requestPointerLock(); if (r && typeof r.catch === 'function') r.catch(e => pcLockFailed(e && e.name || 'refused')); }
-    catch (e) { pcLockFailed(e && e.name || 'refused'); }
-  }
-  function pcLockFailed(why) {
-    if (pcLocked()) return;
-    if (!PC.lockNo) log('preview camera mouse not caught', { why });
-    PC.lockNo = true;
-    pcRender();
-  }
-  function pcLockChange() {
-    const on = pcLocked();
-    if (on === PC.lock) return;
-    PC.lock = on;
-    if (on) { PC.lockNo = false; if (PC.drag) { const D = PC.drag; PC.drag = null; if (D.moved) pcRunEnd(); } }
-    else pcHalt('mouse let go');   // (a key held as Esc let the mouse go: its keyup could be lost)
-    PC.seenAt = performance.now(); PC.idle = false;
-    log('preview camera mouse', { caught: on });
-    pcRender();
-  }
-  function pcUnlock() {
-    try { if (pcLocked() && document.exitPointerLock) document.exitPointerLock(); } catch (e) { /* not caught */ }
-    PC.lock = false;
-  }
-  // the mouse caught, moved: a turn and a tilt of the Speed's degrees a second / 450 a pixel (0.1 at normal; Shift a quarter),
-  // eased in by pcMotion; a jump of more than 300 px in one event (a browser's own as the mouse is caught) is dropped
-  function pcLook(dx, dy, fine) {
-    if (!CAM.pc || !Number.isFinite(dx) || !Number.isFinite(dy) || (!dx && !dy) || Math.abs(dx) > 300 || Math.abs(dy) > 300) return;
-    pcMoveStart();
-    const M = PC.mo;
-    if (!M) return;
-    const k = (PC_SPEED[PC.opt.speed] || PC_SPEED.normal)[1] / 450 * (fine ? 0.25 : 1) * DEG;
-    M.la += dx * k;
-    M.lt = Math.max(-89 * DEG, Math.min(89 * DEG, M.tilt + M.lt - dy * k)) - M.tilt;
-  }
-  function pcWheel(ev) {
-    if (!CAM.pc || (ev.target.closest && ev.target.closest('.pc-bar'))) return;   // (the Follow list scrolls)
-    ev.preventDefault();
-    PC.seenAt = performance.now();
-    const d = ev.deltaY || ev.deltaX, P = pcamNow(), z = ev.shiftKey ? 0.1 : 1;
-    if (!d) return;
-    pcEdit({ p: P.p, q: P.q, fov: Math.min(PCAM.max, Math.max(PCAM.min, Math.round((P.fov + (d > 0 ? z : -z)) * 10) / 10)) }, PCAM.run, 'wheel');
-  }
-  function pcFull() {
-    try {
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(e => log('preview camera full screen', { e: e && e.message }));
-    } catch (e) { /* not here */ }
-  }
-  // the overlay (#pcam; before it runs, its own page): built once, its listeners the shell's (a story change must not
-  // remove them)
-  function pcShow() {
-    if (PC.link && PC.phase === 'off' && !CAM.pc && !HOST.session) PC.phase = 'start';
-    const want = CAM.pc || PC.phase === 'start' || PC.phase === 'starting';
-    if (!want && !PC.el) return;
-    pcBuild();
-    PC.el.hidden = !want;
-    pcRender();
-  }
-  function pcBuild() {
-    if (PC.el) return PC.el;
-    const st = document.createElement('style');
-    st.textContent = PC_CSS;
-    document.head.appendChild(st);
-    const el = document.createElement('div');
-    el.id = 'pcam'; el.className = 'pre'; el.hidden = true;
-    const num = (k, label, unit, step) => `<label>${label} <input type="number" data-pn="${k}" step="${step}" inputmode="decimal" aria-label="${label} (${unit === '°' ? 'degrees' : 'metres'})"><i>${unit}</i></label>`;
-    el.innerHTML = `<div class="pc-pre" role="dialog" aria-label="Preview camera"><h2>Preview camera</h2>
+    function pcMoveStart() {
+      if (PC.mo || !CAM.pc) return;
+      const P = pcamNow(), a = pcamAngles(P.q), t = performance.now();
+      PC.mo = { p: P.p.slice(), aim: a.aim, tilt: a.tilt, roll: a.roll, fov: P.fov, v: [0, 0, 0, 0, 0], la: 0, lt: 0, t, wrote: t, cur: P };
+    }
+    // moving smoothly (Keys: smooth, and the mouse caught), every frame of its session and as a key goes down or up (so how
+    // long a key is held counts exactly, whatever the frame rate): its speeds (forward, right, up, turn, tilt) go towards the
+    // keys held, reaching full speed in PCAM.ramp and stopping as gently (a TV's picture never jerks), the mouse's turn is
+    // eased in (PCAM.look), and it moves on along the floor relative to its aim; written at most every PCAM.every ms while it
+    // moves (the headsets' marker and the room map follow) and once as it stops, never a frame
+    function pcMotion() {
+      const M = PC.mo;
+      if (!M) return;
+      if (PC.cur && M.cur !== PC.cur) {   // (changed meanwhile: the wheel, Level, a drag, a write's rounding)
+        const a = pcamAngles(PC.cur.q);
+        Object.assign(M, { p: PC.cur.p.slice(), aim: a.aim, tilt: a.tilt, roll: a.roll, fov: PC.cur.fov });
+      }
+      const t = performance.now(), dt = Math.min(0.2, Math.max(0, (t - M.t) / 1000));   // (a long pause between frames: no jump)
+      M.t = t;
+      const S = PC_SPEED[PC.opt.speed] || PC_SPEED.normal, f = PC.shift ? 0.25 : 1, H = new Set(PC.held.values()), d = (a, b) => (H.has(a) ? 1 : 0) - (H.has(b) ? 1 : 0);
+      const top = [S[0], S[0], S[0] / 2, S[1] * DEG, S[1] * DEG], want = [d('f', 'b'), d('r', 'l'), d('up', 'dn'), d('tr', 'tl'), d('tu', 'td')].map((x, i) => x * top[i] * f);
+      const o = M.v.slice();
+      for (let i = 0; i < 5; i++) { const c = top[i] / PCAM.ramp * dt; M.v[i] += Math.max(-c, Math.min(c, want[i] - M.v[i])); }
+      const u = i => (o[i] + M.v[i]) / 2 * dt, e = dt ? 1 - Math.exp(-dt / PCAM.look) : 0, la = M.la * e, lt = M.lt * e;
+      M.la -= la; M.lt -= lt;
+      const still = !H.size && M.v.every(x => x === 0) && Math.abs(M.la) < 1e-3 * DEG && Math.abs(M.lt) < 1e-3 * DEG;
+      M.aim += u(3) + la + (still ? M.la : 0); M.tilt = Math.max(-89 * DEG, Math.min(89 * DEG, M.tilt + u(4) + lt + (still ? M.lt : 0)));
+      const fx = Math.cos(M.aim), fz = Math.sin(M.aim);
+      M.p[0] += fx * u(0) - fz * u(1); M.p[2] += fz * u(0) + fx * u(1); M.p[1] += u(2);
+      PC.cur = M.cur = { p: M.p.slice(), q: pcamQ(M.aim, M.tilt, M.roll), fov: M.fov };
+      PC.edit = true; PC.why = 'moving';
+      if (still) { PC.mo = null; pcRunEnd(); return; }   // (stopped: written once)
+      if (t - M.wrote >= PCAM.every) { M.wrote = t; pcamWrite(PC.cur, 'moving'); }
+    }
+    // one key's step (Keys: steps, and the keys never held): along the floor relative to its aim (10 cm, Shift 1 cm), up and
+    // down (5 cm, Shift 1 cm), a turn or a tilt (1 degree, Shift 0.1), the field of view (1 degree, Shift 0.1), or level (its
+    // roll 0)
+    function pcNudge(k, fine) {
+      const P = pcamNow(), a = pcamAngles(P.q), m = fine ? 0.01 : 0.1, hs = fine ? 0.01 : 0.05, z = fine ? 0.1 : 1, fx = Math.cos(a.aim), fz = Math.sin(a.aim), p = P.p.slice();
+      let fov = P.fov, q = P.q;
+      if (k === 'f') { p[0] += fx * m; p[2] += fz * m; }
+      else if (k === 'b') { p[0] -= fx * m; p[2] -= fz * m; }
+      else if (k === 'r') { p[0] -= fz * m; p[2] += fx * m; }
+      else if (k === 'l') { p[0] += fz * m; p[2] -= fx * m; }
+      else if (k === 'up') p[1] += hs;
+      else if (k === 'dn') p[1] -= hs;
+      else if (k === 'tl' || k === 'tr') q = pcamQ(a.aim + (k === 'tr' ? z : -z) * DEG, a.tilt, a.roll);
+      else if (k === 'tu' || k === 'td') q = pcamQ(a.aim, Math.max(-89 * DEG, Math.min(89 * DEG, a.tilt + (k === 'tu' ? z : -z) * DEG)), a.roll);
+      else if (k === 'in') fov = Math.max(PCAM.min, Math.round((fov - z) * 10) / 10);
+      else if (k === 'out') fov = Math.min(PCAM.max, Math.round((fov + z) * 10) / 10);
+      else if (k === 'lv') q = pcamQ(a.aim, a.tilt, 0);
+      pcEdit({ p, q, fov }, k === 'lv' ? 0 : PCAM.run, k === 'lv' ? 'level' : 'keys');
+    }
+    function pcLevel() { const P = pcamNow(), a = pcamAngles(P.q); pcEdit({ p: P.p, q: pcamQ(a.aim, a.tilt, 0), fov: P.fov }, 0, 'level'); }
+    // its numbers typed (Enter, or leaving the field): those given, the rest as they are
+    function pcTyped() {
+      if (!PC.el || !CAM.pc) return;
+      const num = k => { const n = PC.el.querySelector(`[data-pn="${k}"]`), x = n ? parseFloat(String(n.value).replace(',', '.')) : NaN; return Number.isFinite(x) ? x : NaN; };
+      pcHalt('typed');
+      if (PC.edit) pcRunEnd();
+      const P = pcamNow(), a = pcamAngles(P.q), p = ['x', 'y', 'z'].map((k, i) => (Number.isFinite(num(k)) && Math.abs(num(k)) < 500 ? num(k) : P.p[i]));
+      const aim = Number.isFinite(num('aim')) ? num('aim') * DEG : a.aim, tilt = Number.isFinite(num('tilt')) ? Math.max(-89, Math.min(89, num('tilt'))) * DEG : a.tilt;
+      const fov = Number.isFinite(num('fov')) ? Math.min(PCAM.max, Math.max(PCAM.min, num('fov'))) : P.fov;
+      pcamWrite({ p, q: pcamQ(aim, tilt, a.roll), fov }, 'typed');
+      PC.seenAt = performance.now();
+      pcRender();
+    }
+    // the mouse on the picture: a drag turns (left and right) and tilts (up and down), 0.2 degrees a pixel (Shift 0.02); a
+    // click (no drag) catches it (pcLockAsk); the wheel the field of view
+    function pcDown(ev) {
+      if (!PC.lock) PC.seenAt = performance.now();
+      if (!CAM.pc || ev.button !== 0 || PC.lock || (ev.target.closest && ev.target.closest('.pc-bar, button, input'))) return;
+      const a = pcamAngles(pcamNow().q);
+      PC.drag = { pid: ev.pointerId, x: ev.clientX, y: ev.clientY, lx: ev.clientX, ly: ev.clientY, aim: a.aim, tilt: a.tilt, roll: a.roll, moved: false };
+      try { PC.el.setPointerCapture(ev.pointerId); } catch (e) { /* a pointer the page made up */ }
+      ev.preventDefault();
+    }
+    function pcMove(ev) {
+      if (PC.lock) { pcLook(ev.movementX, ev.movementY, ev.shiftKey); return; }   // (the mouse caught: it turns the camera; the picture stays clear)
+      PC.seenAt = performance.now();
+      if (PC.idle) { PC.idle = false; pcRender(); }
+      const D = PC.drag;
+      if (!D || ev.pointerId !== D.pid) return;
+      if (!ev.buttons) { pcUp(ev); return; }
+      if (!D.moved && Math.hypot(ev.clientX - D.x, ev.clientY - D.y) < 3) return;
+      D.moved = true;
+      const k = (ev.shiftKey ? 0.02 : 0.2) * DEG;
+      D.aim += (ev.clientX - D.lx) * k; D.tilt = Math.max(-89 * DEG, Math.min(89 * DEG, D.tilt - (ev.clientY - D.ly) * k));
+      D.lx = ev.clientX; D.ly = ev.clientY;
+      const P = pcamNow();
+      pcEdit({ p: P.p, q: pcamQ(D.aim, D.tilt, D.roll), fov: P.fov }, -1, 'drag');
+    }
+    function pcUp(ev) {
+      const D = PC.drag;
+      if (!D || ev.pointerId !== D.pid) return;
+      PC.drag = null;
+      if (D.moved) { pcRunEnd(); return; }
+      if (ev.type === 'pointerup') { try { PC.el.releasePointerCapture(ev.pointerId); } catch (e) { /* not captured */ } if (PC.opt.mouse === 'catch') pcLockAsk(); }   // (a click on the picture; Mouse: drag only, never)
+    }
+    // the mouse caught (pointer lock on the overlay, asked by a click on the picture): the browser hides the pointer, its
+    // movement turns and tilts the camera (pcLook), and Esc (the browser's own) lets it go; refused (or a browser without it),
+    // the drag stays (the help line says so)
+    const pcLocked = () => !!(PC.el && document.pointerLockElement === PC.el);
+    function pcLockAsk() {
+      if (!CAM.pc || !PC.el || pcLocked()) return;
+      if (typeof PC.el.requestPointerLock !== 'function') { pcLockFailed('none'); return; }
+      try { const r = PC.el.requestPointerLock(); if (r && typeof r.catch === 'function') r.catch(e => pcLockFailed(e && e.name || 'refused')); }
+      catch (e) { pcLockFailed(e && e.name || 'refused'); }
+    }
+    function pcLockFailed(why) {
+      if (pcLocked()) return;
+      if (!PC.lockNo) log('preview camera mouse not caught', { why });
+      PC.lockNo = true;
+      pcRender();
+    }
+    function pcLockChange() {
+      const on = pcLocked();
+      if (on === PC.lock) return;
+      PC.lock = on;
+      if (on) { PC.lockNo = false; if (PC.drag) { const D = PC.drag; PC.drag = null; if (D.moved) pcRunEnd(); } }
+      else pcHalt('mouse let go');   // (a key held as Esc let the mouse go: its keyup could be lost)
+      PC.seenAt = performance.now(); PC.idle = false;
+      log('preview camera mouse', { caught: on });
+      pcRender();
+    }
+    function pcUnlock() {
+      try { if (pcLocked() && document.exitPointerLock) document.exitPointerLock(); } catch (e) { /* not caught */ }
+      PC.lock = false;
+    }
+    // the mouse caught, moved: a turn and a tilt of the Speed's degrees a second / 450 a pixel (0.1 at normal; Shift a quarter),
+    // eased in by pcMotion; a jump of more than 300 px in one event (a browser's own as the mouse is caught) is dropped
+    function pcLook(dx, dy, fine) {
+      if (!CAM.pc || !Number.isFinite(dx) || !Number.isFinite(dy) || (!dx && !dy) || Math.abs(dx) > 300 || Math.abs(dy) > 300) return;
+      pcMoveStart();
+      const M = PC.mo;
+      if (!M) return;
+      const k = (PC_SPEED[PC.opt.speed] || PC_SPEED.normal)[1] / 450 * (fine ? 0.25 : 1) * DEG;
+      M.la += dx * k;
+      M.lt = Math.max(-89 * DEG, Math.min(89 * DEG, M.tilt + M.lt - dy * k)) - M.tilt;
+    }
+    function pcWheel(ev) {
+      if (!CAM.pc || (ev.target.closest && ev.target.closest('.pc-bar'))) return;   // (the Follow list scrolls)
+      ev.preventDefault();
+      PC.seenAt = performance.now();
+      const d = ev.deltaY || ev.deltaX, P = pcamNow(), z = ev.shiftKey ? 0.1 : 1;
+      if (!d) return;
+      pcEdit({ p: P.p, q: P.q, fov: Math.min(PCAM.max, Math.max(PCAM.min, Math.round((P.fov + (d > 0 ? z : -z)) * 10) / 10)) }, PCAM.run, 'wheel');
+    }
+    function pcFull() {
+      try {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(e => log('preview camera full screen', { e: e && e.message }));
+      } catch (e) { /* not here */ }
+    }
+    // the overlay (#pcam; before it runs, its own page): built once, its listeners the shell's (a story change must not
+    // remove them)
+    function pcShow() {
+      if (PC.link && PC.phase === 'off' && !CAM.pc && !HOST.session) PC.phase = 'start';
+      const want = CAM.pc || PC.phase === 'start' || PC.phase === 'starting';
+      if (!want && !PC.el) return;
+      pcBuild();
+      PC.el.hidden = !want;
+      pcRender();
+    }
+    function pcBuild() {
+      if (PC.el) return PC.el;
+      const st = document.createElement('style');
+      st.textContent = PC_CSS;
+      document.head.appendChild(st);
+      const el = document.createElement('div');
+      el.id = 'pcam'; el.className = 'pre'; el.hidden = true;
+      const num = (k, label, unit, step) => `<label>${label} <input type="number" data-pn="${k}" step="${step}" inputmode="decimal" aria-label="${label} (${unit === '°' ? 'degrees' : 'metres'})"><i>${unit}</i></label>`;
+      el.innerHTML = `<div class="pc-pre" role="dialog" aria-label="Preview camera"><h2>Preview camera</h2>
       <p>This screen shows the room from one fixed spot, with the stories, the circles and everyone in a headset as the headsets see them: for a TV or a projector, for the people watching.</p>
       <p>Place it on the room map, from a headset's menu (Place the preview camera), or here with the mouse and keys.</p>
       <p class="pc-why" hidden></p><p class="pc-err" hidden></p>
@@ -14417,129 +14432,129 @@
         <p class="pc-help"></p></div>
         <p class="pc-lock">Mouse caught: Esc lets it go</p>
         <p class="pc-sub" hidden></p></div>`;
-    document.body.appendChild(el);
-    PC.el = el;
-    quiet(() => {
-      el.addEventListener('click', pcClick);
-      el.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.pn) pcTyped(); });
-      el.addEventListener('pointerdown', pcDown);
-      el.addEventListener('pointermove', pcMove);
-      el.addEventListener('pointerup', pcUp);
-      el.addEventListener('pointercancel', pcUp);
-      el.addEventListener('wheel', pcWheel, { passive: false });
-      document.addEventListener('fullscreenchange', () => pcRender());
-    });
-    return el;
-  }
-  function pcClick(ev) {
-    PC.seenAt = performance.now();
-    const b = ev.target.closest && ev.target.closest('[data-pc]');
-    if (!b || b.disabled || !PC.el.contains(b)) return;
-    const i = b.dataset.pc.indexOf(':'), act = i < 0 ? b.dataset.pc : b.dataset.pc.slice(0, i), arg = i < 0 ? '' : b.dataset.pc.slice(i + 1);
-    if (act === 'go') { pcStart('button'); return; }
-    if (act === 'close') { PC.phase = 'off'; PC.link = false; pcShow(); return; }
-    if (act === 'follow') PC.list = !PC.list;
-    else if (act === 'auto') { PC.auto = true; PC.list = false; if (C.who) whoStop('preview camera'); pcAuto(true); }
-    else if (act === 'who') { if (followPerson(arg)) { PC.auto = false; PC.list = false; } }
-    else if (act === 'st') { if (C.stById.has(arg)) { PC.auto = false; choose(arg, 'follow'); PC.list = false; } }
-    else if (act === 'none') { PC.auto = false; unfollow(); PC.list = false; }
-    else if (act === 'panels') CAM.panels = !CAM.panels;
-    else if (act === 'people') CAM.people = !CAM.people;
-    else if (act === 'labels' || act === 'cards') { PC.opt[act] = !PC.opt[act]; pcOptPut(); }
-    else if (act === 'speed') { PC.opt.speed = PC_SPEEDS[(PC_SPEEDS.indexOf(PC.opt.speed) + 1) % PC_SPEEDS.length]; pcOptPut(); }
-    else if (act === 'keys') { pcHalt('keys'); PC.opt.keys = PC.opt.keys === 'smooth' ? 'steps' : 'smooth'; pcOptPut(); }
-    else if (act === 'mouse') { PC.opt.mouse = PC.opt.mouse === 'catch' ? 'drag' : 'catch'; pcOptPut(); if (PC.opt.mouse === 'drag') pcUnlock(); }
-    else if (act === 'sound') HOST.audio.mute(!HOST.audio.muted);
-    else if (act === 'subs') CAM.subs = !CAM.subs;
-    else if (act === 'level') pcLevel();
-    else if (act === 'full') pcFull();
-    else if (act === 'stop') { pcStop('button'); return; }
-    log('preview camera', { act, arg });
-    pcRender();
-  }
-  function pcFollowing() {
-    if (PC.auto) { const L = C.stById.get(C.follow); return 'Follow: what it looks at' + (L ? ' (' + stTitle(L) + ')' : ''); }
-    return camFollowing();
-  }
-  function pcRender() {
-    const el = PC.el;
-    if (!el || el.hidden) return;
-    const q = s => el.querySelector(s), text = (s, v) => { const n = q(s); if (n && n.textContent !== v) n.textContent = v; };
-    const show = (s, on) => { const n = q(s); if (n && n.hidden === !!on) n.hidden = !on; }, pressed = (s, on) => { const n = q(s); if (n && n.getAttribute('aria-pressed') !== String(on)) n.setAttribute('aria-pressed', String(on)); };
-    el.classList.toggle('live', CAM.pc); el.classList.toggle('pre', !CAM.pc);
-    if (!CAM.pc) {   // its own page: Start the preview camera
-      const why = IS_HEADSET ? 'The preview camera is for a computer\'s screen: in a headset, the room is all around you already.' :
-        DEV !== 'screen' ? 'The preview camera is for a computer\'s screen: on a phone, Camera mode films the room through its camera.' :
-          !C.code ? 'Joining the room...' : C.local ? 'This room is on this device only: the preview camera needs a room the headsets are in.' : '';
-      text('.pc-why', why); show('.pc-why', !!why);
-      text('.pc-err', PC.err); show('.pc-err', !!PC.err);
-      const go = q('.pc-go');
-      go.hidden = DEV !== 'screen';
-      go.disabled = !pcOffered() || PC.phase === 'starting' || !!HOST.session;
-      text('.pc-go', PC.phase === 'starting' ? 'Starting the preview camera...' : 'Start the preview camera');
-      return;
+      document.body.appendChild(el);
+      PC.el = el;
+      quiet(() => {
+        el.addEventListener('click', pcClick);
+        el.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.pn) pcTyped(); });
+        el.addEventListener('pointerdown', pcDown);
+        el.addEventListener('pointermove', pcMove);
+        el.addEventListener('pointerup', pcUp);
+        el.addEventListener('pointercancel', pcUp);
+        el.addEventListener('wheel', pcWheel, { passive: false });
+        document.addEventListener('fullscreenchange', () => pcRender());
+      });
+      return el;
     }
-    el.classList.toggle('idle', PC.idle); el.classList.toggle('locked', PC.lock);
-    document.body.classList.toggle('pcam-idle', PC.idle);   // (the pointer hidden over the picture too)
-    const P = pcamNow(), a = pcamAngles(P.q), K = pcamVal(), m = K && member(K.by), mu0 = !!(HOST.audio && HOST.audio.muted);
-    text('.pc-status', PC.def ? 'Not placed yet: drag the picture, use the keys or type its numbers (or place it on the room map, or from a headset\'s menu).'
-      : 'Placed' + (K && K.by === C.id ? ' here' : m ? ' by ' + (m.name || 'someone') : '') + (PC.edit ? ' (moving)' : '') + '.' +
-      (!mu0 && HOST.audio && HOST.audio.running && !HOST.audio.running() ? ' Sound starts at a click or a key.' : ''));
-    text('[data-pc="follow"]', pcFollowing()); q('[data-pc="follow"]').setAttribute('aria-expanded', String(PC.list));
-    text('[data-pc="panels"]', CAM.panels ? 'Panels: shown' : 'Panels: hidden'); pressed('[data-pc="panels"]', CAM.panels);
-    text('[data-pc="people"]', CAM.people ? 'People: shown' : 'People: hidden'); pressed('[data-pc="people"]', CAM.people);
-    text('[data-pc="labels"]', PC.opt.labels ? 'Labels: shown' : 'Labels: hidden'); pressed('[data-pc="labels"]', PC.opt.labels);
-    text('[data-pc="cards"]', PC.opt.cards ? 'Cards: shown' : 'Cards: hidden'); pressed('[data-pc="cards"]', PC.opt.cards);
-    text('[data-pc="speed"]', 'Speed: ' + PC.opt.speed); text('[data-pc="keys"]', 'Keys: ' + PC.opt.keys); text('[data-pc="mouse"]', PC.opt.mouse === 'catch' ? 'Mouse: catch on click' : 'Mouse: drag only');
-    text('.pc-mouse', PC.opt.mouse === 'drag' ? 'Drag the picture to turn and tilt it (Mouse: drag only).' : PC.lockNo ? 'Drag the picture to turn and tilt it (the mouse could not be caught here; a click tries again).' : 'Click the picture to look with the mouse; Esc lets the mouse go. Or drag the picture to turn and tilt it.');
-    text('.pc-help', 'Measured from spot A on the floor: x along the line from spot A towards spot B, z to the right of that line, y up. Aim 0 looks from spot A towards spot B and grows to the right; tilt looks up. ' +
-      (PC.opt.keys === 'smooth' ? 'Hold W, A, S and D (or the arrows) to move along the floor, Q and E (or Page Down and Page Up) to go down and up, J and L to turn, I and K to tilt; Shift for slow. '
-        : 'Each press moves it a step: W, A, S and D (or the arrows) along the floor, Q and E (or Page Down and Page Up) down and up, J and L turn, I and K tilt; Shift for fine steps. ') +
-      'The + and − keys or the wheel zoom in and out; R levels it.');
-    const mu = !!(HOST.audio && HOST.audio.muted);
-    text('[data-pc="sound"]', mu ? 'Sound: off' : 'Sound: on'); pressed('[data-pc="sound"]', !mu);
-    text('[data-pc="subs"]', CAM.subs ? 'Subtitles: on' : 'Subtitles: off'); pressed('[data-pc="subs"]', CAM.subs);
-    text('[data-pc="full"]', document.fullscreenElement ? 'Leave full screen' : 'Full screen');
-    for (const [k, v] of [['x', P.p[0].toFixed(3)], ['y', P.p[1].toFixed(3)], ['z', P.p[2].toFixed(3)], ['aim', (a.aim / DEG).toFixed(1)], ['tilt', (a.tilt / DEG).toFixed(1)], ['fov', P.fov.toFixed(1)]]) {
-      const n = q(`[data-pn="${k}"]`);
-      if (n && document.activeElement !== n && n.value !== v) n.value = v;
+    function pcClick(ev) {
+      PC.seenAt = performance.now();
+      const b = ev.target.closest && ev.target.closest('[data-pc]');
+      if (!b || b.disabled || !PC.el.contains(b)) return;
+      const i = b.dataset.pc.indexOf(':'), act = i < 0 ? b.dataset.pc : b.dataset.pc.slice(0, i), arg = i < 0 ? '' : b.dataset.pc.slice(i + 1);
+      if (act === 'go') { pcStart('button'); return; }
+      if (act === 'close') { PC.phase = 'off'; PC.link = false; pcShow(); return; }
+      if (act === 'follow') PC.list = !PC.list;
+      else if (act === 'auto') { PC.auto = true; PC.list = false; if (C.who) whoStop('preview camera'); pcAuto(true); }
+      else if (act === 'who') { if (followPerson(arg)) { PC.auto = false; PC.list = false; } }
+      else if (act === 'st') { if (C.stById.has(arg)) { PC.auto = false; choose(arg, 'follow'); PC.list = false; } }
+      else if (act === 'none') { PC.auto = false; unfollow(); PC.list = false; }
+      else if (act === 'panels') CAM.panels = !CAM.panels;
+      else if (act === 'people') CAM.people = !CAM.people;
+      else if (act === 'labels' || act === 'cards') { PC.opt[act] = !PC.opt[act]; pcOptPut(); }
+      else if (act === 'speed') { PC.opt.speed = PC_SPEEDS[(PC_SPEEDS.indexOf(PC.opt.speed) + 1) % PC_SPEEDS.length]; pcOptPut(); }
+      else if (act === 'keys') { pcHalt('keys'); PC.opt.keys = PC.opt.keys === 'smooth' ? 'steps' : 'smooth'; pcOptPut(); }
+      else if (act === 'mouse') { PC.opt.mouse = PC.opt.mouse === 'catch' ? 'drag' : 'catch'; pcOptPut(); if (PC.opt.mouse === 'drag') pcUnlock(); }
+      else if (act === 'sound') HOST.audio.mute(!HOST.audio.muted);
+      else if (act === 'subs') CAM.subs = !CAM.subs;
+      else if (act === 'level') pcLevel();
+      else if (act === 'full') pcFull();
+      else if (act === 'stop') { pcStop('button'); return; }
+      log('preview camera', { act, arg });
+      pcRender();
     }
-    const lv = q('[data-pc="level"]'), tilted = Math.abs(a.roll) >= 0.05 * DEG;
-    lv.disabled = !tilted; text('[data-pc="level"]', tilted ? `Level (roll ${(a.roll / DEG).toFixed(1)}°)` : 'Level');
-    // whom to follow: what it looks at, a person in a headset (as a page follows them), a circle (not the lobby), or nobody
-    const ppl = C.members.filter(m => m.id !== C.id && (m.kind === 'ar' || m.kind === 'vr')), sts = C.st.filter(s => s.kind !== LOBBY_ST);
-    const lsig = PC.list ? [PC.auto, C.who, C.follow, ppl.map(m => m.id + m.name + m.color), sts.map(s => s.id + s.story)].join('|') : '';
-    const ls = q('.pc-list');
-    if (ls.dataset.sig !== lsig) {
-      ls.dataset.sig = lsig;
-      ls.innerHTML = !PC.list ? '' : `<button type="button" data-pc="auto" aria-pressed="${PC.auto}">What it looks at</button><p>A person in a headset: the camera shows whichever circle they are at.</p>` +
-        (ppl.length ? ppl.map(m => `<button type="button" data-pc="who:${esc(m.id)}" aria-pressed="${!PC.auto && C.who === m.id}"><i style="background:${esc(m.color || '#888')}"></i>${esc(m.name || 'Someone')}</button>`).join('') : '<span>Nobody in a headset yet.</span>') +
-        '<p>Or a circle:</p>' + sts.map(s => `<button type="button" data-pc="st:${esc(s.id)}" aria-pressed="${!PC.auto && !C.who && C.follow === s.id}"><i style="background:${esc(meta(lookKey(s)).col)}"></i>${esc(stTitle(s))}</button>`).join('') +
-        `<button type="button" data-pc="none" aria-pressed="${!PC.auto && !C.who && !C.follow}">Nobody</button>`;
+    function pcFollowing() {
+      if (PC.auto) { const L = C.stById.get(C.follow); return 'Follow: what it looks at' + (L ? ' (' + stTitle(L) + ')' : ''); }
+      return camFollowing();
     }
-    show('.pc-list', PC.list);
-    const sub = CAM.subs && !away() ? captionNow(performance.now())[0] : '';
-    text('.pc-sub', sub); show('.pc-sub', !!sub);
-  }
-  // for tests: where it stands, and the three.js camera of its last frame (its pose in the room, and its field of view)
-  function pcState() {
-    const L = liveSt(), K = pcamVal(), P = CAM.pc ? pcamNow() : K || pcamDefault();   // (not running: the room's place, else where it would start)
-    let cam = null;
-    try {
-      const xr = HOST.renderer && HOST.renderer.xr, s = PC.sess;
-      if (CAM.pc && xr && xr.isPresenting && s) {
-        const c = xr.getCamera(new THREE.PerspectiveCamera(60, 1, s.renderState.depthNear, s.renderState.depthFar)).cameras[0];
-        if (c) { c.matrix.decompose(_pcp, _pcq, _pcs); cam = { p: _pcp.toArray(), q: _pcq.toArray(), fov: 2 * Math.atan(1 / c.projectionMatrix.elements[5]) / DEG, vp: c.viewport ? [c.viewport.z, c.viewport.w] : null }; }
+    function pcRender() {
+      const el = PC.el;
+      if (!el || el.hidden) return;
+      const q = s => el.querySelector(s), text = (s, v) => { const n = q(s); if (n && n.textContent !== v) n.textContent = v; };
+      const show = (s, on) => { const n = q(s); if (n && n.hidden === !!on) n.hidden = !on; }, pressed = (s, on) => { const n = q(s); if (n && n.getAttribute('aria-pressed') !== String(on)) n.setAttribute('aria-pressed', String(on)); };
+      el.classList.toggle('live', CAM.pc); el.classList.toggle('pre', !CAM.pc);
+      if (!CAM.pc) {   // its own page: Start the preview camera
+        const why = IS_HEADSET ? 'The preview camera is for a computer\'s screen: in a headset, the room is all around you already.' :
+          DEV !== 'screen' ? 'The preview camera is for a computer\'s screen: on a phone, Camera mode films the room through its camera.' :
+            !C.code ? 'Joining the room...' : C.local ? 'This room is on this device only: the preview camera needs a room the headsets are in.' : '';
+        text('.pc-why', why); show('.pc-why', !!why);
+        text('.pc-err', PC.err); show('.pc-err', !!PC.err);
+        const go = q('.pc-go');
+        go.hidden = DEV !== 'screen';
+        go.disabled = !pcOffered() || PC.phase === 'starting' || !!HOST.session;
+        text('.pc-go', PC.phase === 'starting' ? 'Starting the preview camera...' : 'Start the preview camera');
+        return;
       }
-    } catch (e) { cam = { err: e.message }; }
-    const cv = HOST.renderer && HOST.renderer.domElement;
-    return { on: CAM.pc, want: PC.want, phase: PC.phase, offered: pcOffered(), link: PC.link, err: PC.err, patched: !!PC.patch, pose: P && { p: P.p.slice(), q: P.q.slice(), fov: P.fov }, def: CAM.pc ? PC.def : !K,
-      key: K, edit: PC.edit, idle: PC.idle, list: PC.list, auto: PC.auto, follow: C.who ? 'person:' + C.who : C.follow ? 'station:' + C.follow : '', station: C.live, story: L ? L.story : '',
-      angles: P && (A => ({ aim: A.aim / DEG, tilt: A.tilt / DEG, roll: A.roll / DEG }))(pcamAngles(P.q)), cam, canvas: cv ? [cv.width, cv.height] : null, src: R.src, aligned: R.aligned, quiet: [...CAM.sent],
-      moving: !!PC.mo, held: [...PC.held.keys()], speed: PC.mo ? PC.mo.v.slice() : null, lock: PC.lock, lockNo: PC.lockNo, opt: Object.assign({}, PC.opt),
-      labels: HOST.xr.labels(), tags: tagMode(), cards: stCardMode() };
-  }
-  const PC_CSS = `
+      el.classList.toggle('idle', PC.idle); el.classList.toggle('locked', PC.lock);
+      document.body.classList.toggle('pcam-idle', PC.idle);   // (the pointer hidden over the picture too)
+      const P = pcamNow(), a = pcamAngles(P.q), K = pcamVal(), m = K && member(K.by), mu0 = !!(HOST.audio && HOST.audio.muted);
+      text('.pc-status', PC.def ? 'Not placed yet: drag the picture, use the keys or type its numbers (or place it on the room map, or from a headset\'s menu).'
+        : 'Placed' + (K && K.by === C.id ? ' here' : m ? ' by ' + (m.name || 'someone') : '') + (PC.edit ? ' (moving)' : '') + '.' +
+        (!mu0 && HOST.audio && HOST.audio.running && !HOST.audio.running() ? ' Sound starts at a click or a key.' : ''));
+      text('[data-pc="follow"]', pcFollowing()); q('[data-pc="follow"]').setAttribute('aria-expanded', String(PC.list));
+      text('[data-pc="panels"]', CAM.panels ? 'Panels: shown' : 'Panels: hidden'); pressed('[data-pc="panels"]', CAM.panels);
+      text('[data-pc="people"]', CAM.people ? 'People: shown' : 'People: hidden'); pressed('[data-pc="people"]', CAM.people);
+      text('[data-pc="labels"]', PC.opt.labels ? 'Labels: shown' : 'Labels: hidden'); pressed('[data-pc="labels"]', PC.opt.labels);
+      text('[data-pc="cards"]', PC.opt.cards ? 'Cards: shown' : 'Cards: hidden'); pressed('[data-pc="cards"]', PC.opt.cards);
+      text('[data-pc="speed"]', 'Speed: ' + PC.opt.speed); text('[data-pc="keys"]', 'Keys: ' + PC.opt.keys); text('[data-pc="mouse"]', PC.opt.mouse === 'catch' ? 'Mouse: catch on click' : 'Mouse: drag only');
+      text('.pc-mouse', PC.opt.mouse === 'drag' ? 'Drag the picture to turn and tilt it (Mouse: drag only).' : PC.lockNo ? 'Drag the picture to turn and tilt it (the mouse could not be caught here; a click tries again).' : 'Click the picture to look with the mouse; Esc lets the mouse go. Or drag the picture to turn and tilt it.');
+      text('.pc-help', 'Measured from spot A on the floor: x along the line from spot A towards spot B, z to the right of that line, y up. Aim 0 looks from spot A towards spot B and grows to the right; tilt looks up. ' +
+        (PC.opt.keys === 'smooth' ? 'Hold W, A, S and D (or the arrows) to move along the floor, Q and E (or Page Down and Page Up) to go down and up, J and L to turn, I and K to tilt; Shift for slow. '
+          : 'Each press moves it a step: W, A, S and D (or the arrows) along the floor, Q and E (or Page Down and Page Up) down and up, J and L turn, I and K tilt; Shift for fine steps. ') +
+        'The + and − keys or the wheel zoom in and out; R levels it.');
+      const mu = !!(HOST.audio && HOST.audio.muted);
+      text('[data-pc="sound"]', mu ? 'Sound: off' : 'Sound: on'); pressed('[data-pc="sound"]', !mu);
+      text('[data-pc="subs"]', CAM.subs ? 'Subtitles: on' : 'Subtitles: off'); pressed('[data-pc="subs"]', CAM.subs);
+      text('[data-pc="full"]', document.fullscreenElement ? 'Leave full screen' : 'Full screen');
+      for (const [k, v] of [['x', P.p[0].toFixed(3)], ['y', P.p[1].toFixed(3)], ['z', P.p[2].toFixed(3)], ['aim', (a.aim / DEG).toFixed(1)], ['tilt', (a.tilt / DEG).toFixed(1)], ['fov', P.fov.toFixed(1)]]) {
+        const n = q(`[data-pn="${k}"]`);
+        if (n && document.activeElement !== n && n.value !== v) n.value = v;
+      }
+      const lv = q('[data-pc="level"]'), tilted = Math.abs(a.roll) >= 0.05 * DEG;
+      lv.disabled = !tilted; text('[data-pc="level"]', tilted ? `Level (roll ${(a.roll / DEG).toFixed(1)}°)` : 'Level');
+      // whom to follow: what it looks at, a person in a headset (as a page follows them), a circle (not the lobby), or nobody
+      const ppl = C.members.filter(m => m.id !== C.id && (m.kind === 'ar' || m.kind === 'vr')), sts = C.st.filter(s => s.kind !== LOBBY_ST);
+      const lsig = PC.list ? [PC.auto, C.who, C.follow, ppl.map(m => m.id + m.name + m.color), sts.map(s => s.id + s.story)].join('|') : '';
+      const ls = q('.pc-list');
+      if (ls.dataset.sig !== lsig) {
+        ls.dataset.sig = lsig;
+        ls.innerHTML = !PC.list ? '' : `<button type="button" data-pc="auto" aria-pressed="${PC.auto}">What it looks at</button><p>A person in a headset: the camera shows whichever circle they are at.</p>` +
+          (ppl.length ? ppl.map(m => `<button type="button" data-pc="who:${esc(m.id)}" aria-pressed="${!PC.auto && C.who === m.id}"><i style="background:${esc(m.color || '#888')}"></i>${esc(m.name || 'Someone')}</button>`).join('') : '<span>Nobody in a headset yet.</span>') +
+          '<p>Or a circle:</p>' + sts.map(s => `<button type="button" data-pc="st:${esc(s.id)}" aria-pressed="${!PC.auto && !C.who && C.follow === s.id}"><i style="background:${esc(meta(lookKey(s)).col)}"></i>${esc(stTitle(s))}</button>`).join('') +
+          `<button type="button" data-pc="none" aria-pressed="${!PC.auto && !C.who && !C.follow}">Nobody</button>`;
+      }
+      show('.pc-list', PC.list);
+      const sub = CAM.subs && !away() ? captionNow(performance.now())[0] : '';
+      text('.pc-sub', sub); show('.pc-sub', !!sub);
+    }
+    // for tests: where it stands, and the three.js camera of its last frame (its pose in the room, and its field of view)
+    function pcState() {
+      const L = liveSt(), K = pcamVal(), P = CAM.pc ? pcamNow() : K || pcamDefault();   // (not running: the room's place, else where it would start)
+      let cam = null;
+      try {
+        const xr = HOST.renderer && HOST.renderer.xr, s = PC.sess;
+        if (CAM.pc && xr && xr.isPresenting && s) {
+          const c = xr.getCamera(new THREE.PerspectiveCamera(60, 1, s.renderState.depthNear, s.renderState.depthFar)).cameras[0];
+          if (c) { c.matrix.decompose(_pcp, _pcq, _pcs); cam = { p: _pcp.toArray(), q: _pcq.toArray(), fov: 2 * Math.atan(1 / c.projectionMatrix.elements[5]) / DEG, vp: c.viewport ? [c.viewport.z, c.viewport.w] : null }; }
+        }
+      } catch (e) { cam = { err: e.message }; }
+      const cv = HOST.renderer && HOST.renderer.domElement;
+      return { on: CAM.pc, want: PC.want, phase: PC.phase, offered: pcOffered(), link: PC.link, err: PC.err, patched: !!PC.patch, pose: P && { p: P.p.slice(), q: P.q.slice(), fov: P.fov }, def: CAM.pc ? PC.def : !K,
+        key: K, edit: PC.edit, idle: PC.idle, list: PC.list, auto: PC.auto, follow: C.who ? 'person:' + C.who : C.follow ? 'station:' + C.follow : '', station: C.live, story: L ? L.story : '',
+        angles: P && (A => ({ aim: A.aim / DEG, tilt: A.tilt / DEG, roll: A.roll / DEG }))(pcamAngles(P.q)), cam, canvas: cv ? [cv.width, cv.height] : null, src: R.src, aligned: R.aligned, quiet: [...CAM.sent],
+        moving: !!PC.mo, held: [...PC.held.keys()], speed: PC.mo ? PC.mo.v.slice() : null, lock: PC.lock, lockNo: PC.lockNo, opt: Object.assign({}, PC.opt),
+        labels: HOST.xr.labels(), tags: tagMode(), cards: stCardMode() };
+    }
+    const PC_CSS = `
 #pcam { position: fixed; inset: 0; z-index: 90; font: 14px/1.35 B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #e7eef8; }
 #pcam[hidden] { display: none !important; }
 #pcam.pre { background: rgba(4, 10, 20, 0.95); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
@@ -14579,257 +14594,264 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
 @media (max-width: 640px) { #pcam .pc-help { display: none; } }
 `;
 
-  // a headset places the preview camera (the menu's Place the preview camera): the next trigger press away from the menu
-  // takes the controller's tip and the way its ray points, in room coordinates, level (pcamTake); that press is the
-  // shell's, never the story's (tipMode). While placing, and while the menu is open, the camera shows as a small marker with
-  // the outline of its view (pcamMark: opaque lines, over everything), where a press would put it while placing
-  function pcamPlace(on) {
-    on = !!on;
-    if (on && (!C.code || !R.session || CAM.on || !R.aligned || R.calib || CK.arm || (AD.on && AD.on.step !== 'replace'))) {
-      notice('Not now', !R.aligned ? 'Line up with the room first: the camera\'s place is in the room\'s coordinates.' : 'Finish what the trigger is doing first.', 4000);
-      return false;
+    // a headset places the preview camera (the menu's Place the preview camera): the next trigger press away from the menu
+    // takes the controller's tip and the way its ray points, in room coordinates, level (pcamTake); that press is the
+    // shell's, never the story's (tipMode). While placing, and while the menu is open, the camera shows as a small marker with
+    // the outline of its view (pcamMark: opaque lines, over everything), where a press would put it while placing
+    function pcamPlace(on) {
+      on = !!on;
+      if (on && (!C.code || !R.session || CAM.on || !R.aligned || R.calib || CK.arm || (AD.on && AD.on.step !== 'replace'))) {
+        notice('Not now', !R.aligned ? 'Line up with the room first: the camera\'s place is in the room\'s coordinates.' : 'Finish what the trigger is doing first.', 4000);
+        return false;
+      }
+      if (PCP.on === on) return on;
+      PCP.on = on; PCP.at = performance.now();
+      log('preview camera placing', { on });
+      if (on) notice('Place the preview camera', 'Hold a controller where the screen\'s camera should be, aim it where it should look, and pull the trigger.', 0);
+      else NOTE.until = 0;
+      changed();
+      return on;
     }
-    if (PCP.on === on) return on;
-    PCP.on = on; PCP.at = performance.now();
-    log('preview camera placing', { on });
-    if (on) notice('Place the preview camera', 'Hold a controller where the screen\'s camera should be, aim it where it should look, and pull the trigger.', 0);
-    else NOTE.until = 0;
-    changed();
-    return on;
-  }
-  function pcamTake(i) {
-    const h = C.rays.get(i);
-    if (!PCP.on || !h) return;
-    // (the room lost meanwhile: placing ends, else every trigger press stays the shell's while the menu row is greyed)
-    if (!R.aligned) { PCP.on = false; notice('Not placed', 'Line up with the room first: the camera\'s place is in the room\'s coordinates.', 4000); changed(); return; }
-    const K = pcamVal(), P = pcamFrom(steady(h).applyMatrix4(R.mi), h.d.clone().transformDirection(R.mi).normalize(), K ? K.fov : PCAM.fov);
-    PCP.on = false; NOTE.until = 0;
-    if (pcamWrite(P, 'headset')) { sfx('place', h.o); notice('Preview camera placed', 'The screen now shows the room from where the controller was, looking along its ray.', 4000); }
-    changed();
-  }
-  // where a press would put it now (the first controller pointing), or null
-  function pcamAimed() {
-    for (const h of C.rays.values()) {
-      if (C.frameN - h.n > 2) continue;
-      const K = pcamVal();
-      return pcamFrom(h.o.clone().applyMatrix4(R.mi), h.d.clone().transformDirection(R.mi).normalize(), K ? K.fov : PCAM.fov);
+    function pcamTake(i) {
+      const h = C.rays.get(i);
+      if (!PCP.on || !h) return;
+      // (the room lost meanwhile: placing ends, else every trigger press stays the shell's while the menu row is greyed)
+      if (!R.aligned) { PCP.on = false; notice('Not placed', 'Line up with the room first: the camera\'s place is in the room\'s coordinates.', 4000); changed(); return; }
+      const K = pcamVal(), P = pcamFrom(steady(h).applyMatrix4(R.mi), h.d.clone().transformDirection(R.mi).normalize(), K ? K.fov : PCAM.fov);
+      PCP.on = false; NOTE.until = 0;
+      if (pcamWrite(P, 'headset')) { sfx('place', h.o); notice('Preview camera placed', 'The screen now shows the room from where the controller was, looking along its ray.', 4000); }
+      changed();
     }
-    return null;
-  }
-  // the marker: a small camera (behind its eye) and the outline of its view 60 cm out (16:9), with a little roof on its top
-  // edge (which way is up)
-  function pcamGeom(fov) {
-    const D = 0.6, hh = D * Math.tan(fov * DEG / 2), hw = hh * 16 / 9, P = [], seg = (a, b) => P.push(a[0], a[1], a[2], b[0], b[1], b[2]);
-    const F = [[-hw, -hh, -D], [hw, -hh, -D], [hw, hh, -D], [-hw, hh, -D]];
-    for (let k = 0; k < 4; k++) { seg([0, 0, 0], F[k]); seg(F[k], F[(k + 1) % 4]); }
-    seg([-hw * 0.4, hh, -D], [0, hh * 1.3, -D]); seg([0, hh * 1.3, -D], [hw * 0.4, hh, -D]);
-    const V = [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(v => [v[0] * 0.07, v[1] * 0.045, v[2] * 0.1]);
-    for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]) seg(V[a], V[b]);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    return g;
-  }
-  function pcamMark() {
-    const G = OV.pcam;
-    if (!G) return;
-    const on = !!(R.session && !CAM.on && OV.room.visible && R.aligned && (PCP.on || PNL.open));
-    const P = !on ? null : (PCP.on && pcamAimed()) || pcamVal();
-    G.visible = !!P;
-    if (!P) return;
-    if (G.userData.fov !== P.fov) { G.geometry.dispose(); G.geometry = pcamGeom(P.fov); G.userData.fov = P.fov; }
-    G.position.fromArray(P.p); G.quaternion.fromArray(P.q);
-  }
-  // the room map (every page's): the camera and its view's wedge (16:9), its place dragged to move it along the floor, the
-  // handle at the wedge's middle dragged to aim it; one write when let go. Dim while not placed (the default)
-  function pcamMap() {
-    const D = MAP.drag;
-    if (D && D.pc && D.pose) return Object.assign({ def: false }, D.pose);
-    const K = CAM.pc ? pcamNow() : pcamVal();
-    return K ? Object.assign({ def: CAM.pc ? PC.def : false }, K) : Object.assign({ def: true }, pcamDefault());
-  }
-  function pcamDraw(ctx, X, Y, sc) {
-    const M = pcamMap();
-    MAP.pc = null;
-    if (!M || !C.code) return;
-    const a = pcamAngles(M.q).aim, half = Math.atan(Math.tan(M.fov * DEG / 2) * 16 / 9), px = X(M.p[0]), py = Y(M.p[2]);
-    const L = Math.max(34, Math.min(90, 2.5 * sc)), hx = px + Math.cos(a) * L * 0.75, hy = py + Math.sin(a) * L * 0.75;
-    ctx.save();
-    ctx.globalAlpha = M.def ? 0.5 : 1;
-    ctx.fillStyle = 'rgba(70,217,255,0.12)'; ctx.strokeStyle = '#46d9ff'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, L, a - half, a + half); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f2f6fc'; ctx.beginPath(); ctx.arc(hx, hy, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#46d9ff'; ctx.fillText(M.def ? 'Preview camera (not placed)' : 'Preview camera', px + 12, py + 14);
-    ctx.translate(px, py); ctx.rotate(a);
-    ctx.fillRect(-8, -5, 12, 10); ctx.beginPath(); ctx.moveTo(4, -2.5); ctx.lineTo(9, -6); ctx.lineTo(9, 6); ctx.lineTo(4, 2.5); ctx.closePath(); ctx.fill();
-    ctx.restore();
-    MAP.pc = { x: px, y: py, hx, hy };
-  }
+    // where a press would put it now (the first controller pointing), or null
+    function pcamAimed() {
+      for (const h of C.rays.values()) {
+        if (C.frameN - h.n > 2) continue;
+        const K = pcamVal();
+        return pcamFrom(h.o.clone().applyMatrix4(R.mi), h.d.clone().transformDirection(R.mi).normalize(), K ? K.fov : PCAM.fov);
+      }
+      return null;
+    }
+    // the marker: a small camera (behind its eye) and the outline of its view 60 cm out (16:9), with a little roof on its top
+    // edge (which way is up)
+    function pcamGeom(fov) {
+      const D = 0.6, hh = D * Math.tan(fov * DEG / 2), hw = hh * 16 / 9, P = [], seg = (a, b) => P.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+      const F = [[-hw, -hh, -D], [hw, -hh, -D], [hw, hh, -D], [-hw, hh, -D]];
+      for (let k = 0; k < 4; k++) { seg([0, 0, 0], F[k]); seg(F[k], F[(k + 1) % 4]); }
+      seg([-hw * 0.4, hh, -D], [0, hh * 1.3, -D]); seg([0, hh * 1.3, -D], [hw * 0.4, hh, -D]);
+      const V = [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(v => [v[0] * 0.07, v[1] * 0.045, v[2] * 0.1]);
+      for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]) seg(V[a], V[b]);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      return g;
+    }
+    function pcamMark() {
+      const G = OV.pcam;
+      if (!G) return;
+      const on = !!(R.session && !CAM.on && OV.room.visible && R.aligned && (PCP.on || PNL.open));
+      const P = !on ? null : (PCP.on && pcamAimed()) || pcamVal();
+      G.visible = !!P;
+      if (!P) return;
+      if (G.userData.fov !== P.fov) { G.geometry.dispose(); G.geometry = pcamGeom(P.fov); G.userData.fov = P.fov; }
+      G.position.fromArray(P.p); G.quaternion.fromArray(P.q);
+    }
+    // the room map (every page's): the camera and its view's wedge (16:9), its place dragged to move it along the floor, the
+    // handle at the wedge's middle dragged to aim it; one write when let go. Dim while not placed (the default)
+    function pcamMap() {
+      const D = MAP.drag;
+      if (D && D.pc && D.pose) return Object.assign({ def: false }, D.pose);
+      const K = CAM.pc ? pcamNow() : pcamVal();
+      return K ? Object.assign({ def: CAM.pc ? PC.def : false }, K) : Object.assign({ def: true }, pcamDefault());
+    }
+    function pcamDraw(ctx, X, Y, sc) {
+      const M = pcamMap();
+      MAP.pc = null;
+      if (!M || !C.code) return;
+      const a = pcamAngles(M.q).aim, half = Math.atan(Math.tan(M.fov * DEG / 2) * 16 / 9), px = X(M.p[0]), py = Y(M.p[2]);
+      const L = Math.max(34, Math.min(90, 2.5 * sc)), hx = px + Math.cos(a) * L * 0.75, hy = py + Math.sin(a) * L * 0.75;
+      ctx.save();
+      ctx.globalAlpha = M.def ? 0.5 : 1;
+      ctx.fillStyle = 'rgba(70,217,255,0.12)'; ctx.strokeStyle = '#46d9ff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, L, a - half, a + half); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f2f6fc'; ctx.beginPath(); ctx.arc(hx, hy, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#46d9ff'; ctx.fillText(M.def ? 'Preview camera (not placed)' : 'Preview camera', px + 12, py + 14);
+      ctx.translate(px, py); ctx.rotate(a);
+      ctx.fillRect(-8, -5, 12, 10); ctx.beginPath(); ctx.moveTo(4, -2.5); ctx.lineTo(9, -6); ctx.lineTo(9, 6); ctx.lineTo(4, 2.5); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      MAP.pc = { x: px, y: py, hx, hy };
+    }
+    return Object.freeze({ camDraw, camOffered, camOverlaid, camQuiet, camRender, camSession, camShow, camStart, camState, camStep, pcOffered, pcRender, pcResume, pcShow, pcShown, pcStart, pcState, pcStep, pcStop, pcamAngles, pcamDraw, pcamLine, pcamMap, pcamMark, pcamPlace, pcamQ, pcamTake, pcamVal, pcamWrite });
+  })();
+  const { camDraw, camOffered, camOverlaid, camQuiet, camRender, camSession, camShow, camStart, camState, camStep, pcOffered, pcRender, pcResume, pcShow, pcShown, pcStart, pcState, pcStep, pcStop, pcamAngles, pcamDraw, pcamLine, pcamMap, pcamMark, pcamPlace, pcamQ, pcamTake, pcamVal, pcamWrite } = CAMERA;
 
-  // ============================================================== a phone's AR ==
-  // A phone's (or a tablet's) AR session (v125; the owner, 8 November 2026: "No access to menu in ar on android, make it one
-  // button on the top right"): a phone has no stick to click and no hand to pinch, so the shell's menu could not be opened in
-  // its AR session. Such a session (a phone or a tablet, phoneDev, never a headset's browser; AR; not camera mode, which
-  // keeps its own overlay) also asks for the DOM overlay ('dom-overlay', optional, on every rung of HOST.xr.request's
-  // ladder; a refusal other than the person's or the browser's asks again at once without it, depth kept), its root this page's #xrPhone: one round menu
-  // button at the top right, inside the safe areas. The root lets taps through to the session everywhere else
-  // (pointer-events none on it, auto on its controls; beforexrselect cancelled only on its controls), so a tap on the scene
-  // still points and presses as before. The button opens a sheet (HTML: at the foot in portrait, on the right in landscape,
-  // scrollable, large buttons) with the menu's main rows, each doing what the headset menu's row does and showing its state
-  // (phRows): Exit AR, Recenter, Sound (this session's mute), Narration (this session's), Sound effects, Subtitles,
-  // Slideshow, Frame rate, Labels and Cards, Panels (the story on show's), Real world hides, and The full menu (the shell's
-  // own menu in front of you, for the rest: a tap on the screen points at it and presses it). Close, or the button again,
-  // closes the sheet; nothing new is stored. Without the overlay (domOverlayState missing): two quick taps on the screen (a
-  // 'screen' input source, within PH.gap ms) pointing at none of the panels open and close the menu, as the left hand's
-  // two pinches do (phTap). Untested on a real phone: the overlay, the safe areas, taps passing through, Chrome's own AR
-  // controls beside the button
-  const PH = { el: null, sess: null, asking: false, open: false, sig: '', tapAt: 0, gap: 400 };
-  // a phone or a tablet (never a headset's browser: a phone's or a tablet's user agent, or the shell's own test for one,
-  // HOST.handheld: a touch screen whose smaller side is at most 1100 px); its AR session now (not a camera); its menu
-  // button shown (its own request's session, granted the overlay)
-  const phoneDev = () => !IS_HEADSET && (DEV === 'phone' || !!(HOST.handheld && HOST.handheld.hand));
-  const phAR = () => !!(R.session && HOST.session && phoneDev() && !CAM.on && HOST.mode === 'immersive-ar');
-  const phShown = () => !!(R.session && PH.sess === R.session && !CAM.on && camOverlaid());
-  // HOST.xr.request in a phone's AR (the camera mode's wrapper calls this): the overlay asked for too, its root #xrPhone
-  // (shown, its controls not yet, while the session is asked for: a root not displayed may not be taken)
-  // A refusal of the overlay (not the person's or the browser's own) is asked again without it by the request's own ladder
-  // (extra.drop, index.html), straight after the failed request: the tap's activation lasts only a few seconds, and a retry
-  // after more awaits may come too late for it. Refused again: the story says so on the page (its #xrmsg), in words that
-  // say to tap Enter AR again
-  function phAsk(ask0, mode) {
-    phBuild();
-    PH.asking = true; PH.el.hidden = false;
-    let dropped = '';
-    const end = () => { PH.asking = false; phStep(); };
-    const onDrop = e => { dropped = (e && (e.message || e.name)) || 'refused'; log('phone AR asks again without the overlay', { e: dropped }); };
-    let p;
-    try { p = ask0(mode, { features: ['dom-overlay'], init: { domOverlay: { root: PH.el } }, drop: true, onDrop }); } catch (e) { p = Promise.reject(e); }
-    return Promise.resolve(p).then(s => { PH.sess = s || null; end(); return s; }, e => {
-      end();
-      if (!dropped) throw e;   // (the person or the browser said no at the first ask: as it was)
-      const why = (e && (e.message || e.name)) || 'refused';
-      log('phone AR refused again', { e: why });
-      const e2 = new Error(`it was refused with the menu button (${dropped}) and again without it (${why}). Tap Enter AR again.`);
-      e2.name = (e && e.name) || 'Error';
-      throw e2;
-    });
-  }
-  // the session started or ended (watch): two taps on the screen heard (they open the menu only without the overlay)
-  function phSession(s) {
-    if (s && phoneDev()) quiet(() => s.addEventListener('selectend', phTap));
-    if (!s) { PH.open = false; PH.tapAt = 0; }
-    phStep();
-  }
-  // without the overlay: two quick taps on the screen pointing at none of the panels (not at the menu, a station or a
-  // story's panel; the scene counts as nothing, as for the pinches) open and close the menu. Taken as each tap ends, once
-  // the story has pointed its ray (its rays are pointed in frames, and a tap begins before its first)
-  function phTap(e) {
-    const src = e && e.inputSource, s = R.session;
-    if (!src || src.targetRayMode !== 'screen' || !s || !phAR() || camOverlaid()) return;
-    let i = -1;
-    try { i = [...s.inputSources].indexOf(src); } catch (e2) { /* gone */ }
-    const t = performance.now(), h = C.rays.get(i), panel = !!h && t - h.at < 250 && h.near < Infinity && !presBlocked();   // (presenter mode: a story panel on the ray presses nothing)
-    if (i < 0 || hovOf(i) || panel || tipMode()) { PH.tapAt = 0; return; }   // (pointing at a panel: the story's, or the shell's)
-    if (PH.tapAt && t - PH.tapAt < PH.gap) { PH.tapAt = 0; toggleMenu('tap'); return; }
-    PH.tapAt = t;
-  }
-  // every frame of a session (tick), and as it starts or ends: the button only in a phone's AR with the overlay
-  function phStep() {
-    if (!PH.el) return;
-    const on = phShown(), hide = !on && !PH.asking;
-    if (!on) PH.open = false;
-    PH.el.classList.toggle('live', on);
-    if (PH.el.hidden !== hide) PH.el.hidden = hide;
-    if (on) phRender();
-  }
-  // the sheet's rows, as the headset menu's (its Settings tab): what each does and what it shows now ({ id, label, on: lit
-  // or not, null a plain button; fn: null greyed; wide; note })
-  const PH_SAY = { fixed: 'in 3D', hidden: 'hidden', face: 'on top' };
-  function phRows() {
-    const rows = [], add = (id, label, on, fn, o) => rows.push(Object.assign({ id, label, on, fn: fn || null }, o));
-    add('exit', 'Exit AR', null, () => { if (HOST.session && HOST.session.end) HOST.session.end(); });
-    const rc = recenterRow();
-    add('recenter', rc.label, null, rc.fn);
-    const mu = !!HOST.audio.muted;
-    add('sound', mu ? 'Sound: off' : 'Sound: on', !mu, () => (HOST.audio.mute ? HOST.audio.mute(!mu) : HOST.audio.toggle()));
-    if (HOST.xr.setVoice) { const vo = !HOST.xr.voice || HOST.xr.voice(); add('voice', vo ? 'Narration: on' : 'Narration: off', vo, () => HOST.xr.setVoice(!vo)); }
-    if (HOST.sfx) { const so = HOST.sfx.on(); add('sfx', so ? 'Sound effects: on' : 'Sound effects: off', so, () => HOST.sfx.set(!so)); }
-    if (C.code) { const la = liveAvail(); add('live', "Room's live sound: " + LV.mode, la && LV.mode !== 'off', la ? () => setLiveMode(liveNext()) : null, { wide: true, note: la ? LIVE_SHORT[LV.mode] : 'Rooms on a relay only' }); }   // (v162: from the output page)
-    if (C.code && !CAM.on) {   // Talk (v178): this phone's own
-      const s = talkState(), b = talkBtns(s);
-      add('talk', 'Talk: ' + (s.on ? 'on' : 'off'), s.on, b.talk ? () => setTalk(!s.on, 'phone') : null, { wide: true, note: talkLine(s) });
-      add('talkmic', 'Mic: ' + (s.mic ? 'on' : 'muted'), s.on && s.mic, b.mic ? () => setTalkMic(!s.mic, 'phone') : null);
+  // (the modularity and code review, plan row MR, row 11, step 3) A phone's AR is an inner closure: its names are its own,
+  // and the code outside reaches only what the table gives, through the alias line after it (from that line on each is a
+  // const; tools/shell/units.json, docs/agents/shared-rooms.md "The units of shared.js")
+  const PHONE = (() => {
+    // ============================================================== a phone's AR ==
+    // A phone's (or a tablet's) AR session (v125; the owner, 8 November 2026: "No access to menu in ar on android, make it one
+    // button on the top right"): a phone has no stick to click and no hand to pinch, so the shell's menu could not be opened in
+    // its AR session. Such a session (a phone or a tablet, phoneDev, never a headset's browser; AR; not camera mode, which
+    // keeps its own overlay) also asks for the DOM overlay ('dom-overlay', optional, on every rung of HOST.xr.request's
+    // ladder; a refusal other than the person's or the browser's asks again at once without it, depth kept), its root this page's #xrPhone: one round menu
+    // button at the top right, inside the safe areas. The root lets taps through to the session everywhere else
+    // (pointer-events none on it, auto on its controls; beforexrselect cancelled only on its controls), so a tap on the scene
+    // still points and presses as before. The button opens a sheet (HTML: at the foot in portrait, on the right in landscape,
+    // scrollable, large buttons) with the menu's main rows, each doing what the headset menu's row does and showing its state
+    // (phRows): Exit AR, Recenter, Sound (this session's mute), Narration (this session's), Sound effects, Subtitles,
+    // Slideshow, Frame rate, Labels and Cards, Panels (the story on show's), Real world hides, and The full menu (the shell's
+    // own menu in front of you, for the rest: a tap on the screen points at it and presses it). Close, or the button again,
+    // closes the sheet; nothing new is stored. Without the overlay (domOverlayState missing): two quick taps on the screen (a
+    // 'screen' input source, within PH.gap ms) pointing at none of the panels open and close the menu, as the left hand's
+    // two pinches do (phTap). Untested on a real phone: the overlay, the safe areas, taps passing through, Chrome's own AR
+    // controls beside the button
+    const PH = { el: null, sess: null, asking: false, open: false, sig: '', tapAt: 0, gap: 400 };
+    // a phone or a tablet (never a headset's browser: a phone's or a tablet's user agent, or the shell's own test for one,
+    // HOST.handheld: a touch screen whose smaller side is at most 1100 px); its AR session now (not a camera); its menu
+    // button shown (its own request's session, granted the overlay)
+    const phoneDev = () => !IS_HEADSET && (DEV === 'phone' || !!(HOST.handheld && HOST.handheld.hand));
+    const phAR = () => !!(R.session && HOST.session && phoneDev() && !CAM.on && HOST.mode === 'immersive-ar');
+    const phShown = () => !!(R.session && PH.sess === R.session && !CAM.on && camOverlaid());
+    // HOST.xr.request in a phone's AR (the camera mode's wrapper calls this): the overlay asked for too, its root #xrPhone
+    // (shown, its controls not yet, while the session is asked for: a root not displayed may not be taken)
+    // A refusal of the overlay (not the person's or the browser's own) is asked again without it by the request's own ladder
+    // (extra.drop, index.html), straight after the failed request: the tap's activation lasts only a few seconds, and a retry
+    // after more awaits may come too late for it. Refused again: the story says so on the page (its #xrmsg), in words that
+    // say to tap Enter AR again
+    function phAsk(ask0, mode) {
+      phBuild();
+      PH.asking = true; PH.el.hidden = false;
+      let dropped = '';
+      const end = () => { PH.asking = false; phStep(); };
+      const onDrop = e => { dropped = (e && (e.message || e.name)) || 'refused'; log('phone AR asks again without the overlay', { e: dropped }); };
+      let p;
+      try { p = ask0(mode, { features: ['dom-overlay'], init: { domOverlay: { root: PH.el } }, drop: true, onDrop }); } catch (e) { p = Promise.reject(e); }
+      return Promise.resolve(p).then(s => { PH.sess = s || null; end(); return s; }, e => {
+        end();
+        if (!dropped) throw e;   // (the person or the browser said no at the first ask: as it was)
+        const why = (e && (e.message || e.name)) || 'refused';
+        log('phone AR refused again', { e: why });
+        const e2 = new Error(`it was refused with the menu button (${dropped}) and again without it (${why}). Tap Enter AR again.`);
+        e2.name = (e && e.name) || 'Error';
+        throw e2;
+      });
     }
-    const su = HOST.xr.subs();
-    add('subs', su ? 'Subtitles: on' : 'Subtitles: off', su, () => HOST.xr.setSubs(!su));
-    if (HOST.slides) { const sl = !!HOST.slides.global(); add('slides', sl ? 'Slideshow: on' : 'Slideshow: off', sl, () => HOST.slides.setGlobal(!sl)); }
-    if (HOST.xr.setFps) { const fo = fpsOn(); add('fps', fo ? 'Frame rate: on' : 'Frame rate: off', fo, () => HOST.xr.setFps(!fo)); }
-    const lm = HOST.xr.labels(), nl = { face: 'fixed', fixed: 'hidden', hidden: 'face' }[lm];
-    add('labels', 'Labels: ' + PH_SAY[lm], lm !== 'hidden', () => HOST.xr.setLabels(nl));
-    if (HOST.xr.setCards) {
-      const cm = cardMode(), nc = { fixed: 'face', face: 'hidden', hidden: 'fixed' }[cm];
-      add('cards', 'Cards: ' + PH_SAY[cm], cm !== 'hidden', () => HOST.xr.setCards(nc));
+    // the session started or ended (watch): two taps on the screen heard (they open the menu only without the overlay)
+    function phSession(s) {
+      if (s && phoneDev()) quiet(() => s.addEventListener('selectend', phTap));
+      if (!s) { PH.open = false; PH.tapAt = 0; }
+      phStep();
     }
-    const pk = showing(), pm = pk ? HOST.panels.get(pk) : '';
-    add('panels', pm ? 'Panels: ' + PANELS_SAY[pm] : 'Panels', pm ? pm === 'shown' : null, pm ? () => HOST.panels.set(pk, HOST.panels.next(pk)) : null,
-      { wide: true, note: !pm ? 'No story on show' : C.code ? 'Panels for this circle; labels, cards and sound effects for the room; subtitles for this device' : 'Panels: for ' + ((meta(pk) || {}).title || 'this story') + ' only' });
-    if (HOST.occlusion && HOST.occlusion.set) {
-      const O = HOST.occlusion, om = O.own(), ov = O.over(), lt = O.less ? O.less() : '', ag = !!lt && !!(HOST.xr.arLess && HOST.xr.arLess());   // (v327: AR asking for less said first; a press then only asks for everything again)
-      add('occl', 'Real world hides: ' + O.say(om), om !== 'off', () => { if (HOST.xr.arAgain) HOST.xr.arAgain(); if (!ag) O.set(O.next(om)); }, { wide: true, note: ov ? (lt ? lt + ' ' : '') + 'This scene asks for its own: ' + O.say(ov) + '. Yours again in the next story.' : O.note ? O.note(om) : '' });
-      if (O.setSmooth) { const so = O.smooth(); add('occlsmooth', 'Smooth edges: ' + (so ? 'on' : 'off'), so, () => O.setSmooth(!so), { wide: true, note: OCCL_SMOOTH_NOTE }); }
+    // without the overlay: two quick taps on the screen pointing at none of the panels (not at the menu, a station or a
+    // story's panel; the scene counts as nothing, as for the pinches) open and close the menu. Taken as each tap ends, once
+    // the story has pointed its ray (its rays are pointed in frames, and a tap begins before its first)
+    function phTap(e) {
+      const src = e && e.inputSource, s = R.session;
+      if (!src || src.targetRayMode !== 'screen' || !s || !phAR() || camOverlaid()) return;
+      let i = -1;
+      try { i = [...s.inputSources].indexOf(src); } catch (e2) { /* gone */ }
+      const t = performance.now(), h = C.rays.get(i), panel = !!h && t - h.at < 250 && h.near < Infinity && !presBlocked();   // (presenter mode: a story panel on the ray presses nothing)
+      if (i < 0 || hovOf(i) || panel || tipMode()) { PH.tapAt = 0; return; }   // (pointing at a panel: the story's, or the shell's)
+      if (PH.tapAt && t - PH.tapAt < PH.gap) { PH.tapAt = 0; toggleMenu('tap'); return; }
+      PH.tapAt = t;
     }
-    add('full', PNL.open ? 'Close the full menu' : 'The full menu', PNL.open, () => { menuOpen(!PNL.open, 'phone'); if (PNL.open) PH.open = false; },
-      { wide: true, note: 'Everything else, in front of you: tap its buttons on the screen' });
-    return rows;
-  }
-  function phBuild() {
-    if (PH.el) return PH.el;
-    const st = document.createElement('style');
-    st.textContent = PH_CSS;
-    document.head.appendChild(st);
-    const el = document.createElement('div');
-    el.id = 'xrPhone'; el.hidden = true;
-    el.innerHTML = `<button type="button" class="xp-btn xp-ctl" data-xp="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+    // every frame of a session (tick), and as it starts or ends: the button only in a phone's AR with the overlay
+    function phStep() {
+      if (!PH.el) return;
+      const on = phShown(), hide = !on && !PH.asking;
+      if (!on) PH.open = false;
+      PH.el.classList.toggle('live', on);
+      if (PH.el.hidden !== hide) PH.el.hidden = hide;
+      if (on) phRender();
+    }
+    // the sheet's rows, as the headset menu's (its Settings tab): what each does and what it shows now ({ id, label, on: lit
+    // or not, null a plain button; fn: null greyed; wide; note })
+    const PH_SAY = { fixed: 'in 3D', hidden: 'hidden', face: 'on top' };
+    function phRows() {
+      const rows = [], add = (id, label, on, fn, o) => rows.push(Object.assign({ id, label, on, fn: fn || null }, o));
+      add('exit', 'Exit AR', null, () => { if (HOST.session && HOST.session.end) HOST.session.end(); });
+      const rc = recenterRow();
+      add('recenter', rc.label, null, rc.fn);
+      const mu = !!HOST.audio.muted;
+      add('sound', mu ? 'Sound: off' : 'Sound: on', !mu, () => (HOST.audio.mute ? HOST.audio.mute(!mu) : HOST.audio.toggle()));
+      if (HOST.xr.setVoice) { const vo = !HOST.xr.voice || HOST.xr.voice(); add('voice', vo ? 'Narration: on' : 'Narration: off', vo, () => HOST.xr.setVoice(!vo)); }
+      if (HOST.sfx) { const so = HOST.sfx.on(); add('sfx', so ? 'Sound effects: on' : 'Sound effects: off', so, () => HOST.sfx.set(!so)); }
+      if (C.code) { const la = liveAvail(); add('live', "Room's live sound: " + LV.mode, la && LV.mode !== 'off', la ? () => setLiveMode(liveNext()) : null, { wide: true, note: la ? LIVE_SHORT[LV.mode] : 'Rooms on a relay only' }); }   // (v162: from the output page)
+      if (C.code && !CAM.on) {   // Talk (v178): this phone's own
+        const s = talkState(), b = talkBtns(s);
+        add('talk', 'Talk: ' + (s.on ? 'on' : 'off'), s.on, b.talk ? () => setTalk(!s.on, 'phone') : null, { wide: true, note: talkLine(s) });
+        add('talkmic', 'Mic: ' + (s.mic ? 'on' : 'muted'), s.on && s.mic, b.mic ? () => setTalkMic(!s.mic, 'phone') : null);
+      }
+      const su = HOST.xr.subs();
+      add('subs', su ? 'Subtitles: on' : 'Subtitles: off', su, () => HOST.xr.setSubs(!su));
+      if (HOST.slides) { const sl = !!HOST.slides.global(); add('slides', sl ? 'Slideshow: on' : 'Slideshow: off', sl, () => HOST.slides.setGlobal(!sl)); }
+      if (HOST.xr.setFps) { const fo = fpsOn(); add('fps', fo ? 'Frame rate: on' : 'Frame rate: off', fo, () => HOST.xr.setFps(!fo)); }
+      const lm = HOST.xr.labels(), nl = { face: 'fixed', fixed: 'hidden', hidden: 'face' }[lm];
+      add('labels', 'Labels: ' + PH_SAY[lm], lm !== 'hidden', () => HOST.xr.setLabels(nl));
+      if (HOST.xr.setCards) {
+        const cm = cardMode(), nc = { fixed: 'face', face: 'hidden', hidden: 'fixed' }[cm];
+        add('cards', 'Cards: ' + PH_SAY[cm], cm !== 'hidden', () => HOST.xr.setCards(nc));
+      }
+      const pk = showing(), pm = pk ? HOST.panels.get(pk) : '';
+      add('panels', pm ? 'Panels: ' + PANELS_SAY[pm] : 'Panels', pm ? pm === 'shown' : null, pm ? () => HOST.panels.set(pk, HOST.panels.next(pk)) : null,
+        { wide: true, note: !pm ? 'No story on show' : C.code ? 'Panels for this circle; labels, cards and sound effects for the room; subtitles for this device' : 'Panels: for ' + ((meta(pk) || {}).title || 'this story') + ' only' });
+      if (HOST.occlusion && HOST.occlusion.set) {
+        const O = HOST.occlusion, om = O.own(), ov = O.over(), lt = O.less ? O.less() : '', ag = !!lt && !!(HOST.xr.arLess && HOST.xr.arLess());   // (v327: AR asking for less said first; a press then only asks for everything again)
+        add('occl', 'Real world hides: ' + O.say(om), om !== 'off', () => { if (HOST.xr.arAgain) HOST.xr.arAgain(); if (!ag) O.set(O.next(om)); }, { wide: true, note: ov ? (lt ? lt + ' ' : '') + 'This scene asks for its own: ' + O.say(ov) + '. Yours again in the next story.' : O.note ? O.note(om) : '' });
+        if (O.setSmooth) { const so = O.smooth(); add('occlsmooth', 'Smooth edges: ' + (so ? 'on' : 'off'), so, () => O.setSmooth(!so), { wide: true, note: OCCL_SMOOTH_NOTE }); }
+      }
+      add('full', PNL.open ? 'Close the full menu' : 'The full menu', PNL.open, () => { menuOpen(!PNL.open, 'phone'); if (PNL.open) PH.open = false; },
+        { wide: true, note: 'Everything else, in front of you: tap its buttons on the screen' });
+      return rows;
+    }
+    function phBuild() {
+      if (PH.el) return PH.el;
+      const st = document.createElement('style');
+      st.textContent = PH_CSS;
+      document.head.appendChild(st);
+      const el = document.createElement('div');
+      el.id = 'xrPhone'; el.hidden = true;
+      el.innerHTML = `<button type="button" class="xp-btn xp-ctl" data-xp="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
       <div class="xp-sheet xp-ctl" role="dialog" aria-label="Menu" hidden><div class="xp-head"><h2>Menu</h2><button type="button" data-xp="close">Close</button></div><div class="xp-rows"></div></div>`;
-    document.body.appendChild(el);
-    PH.el = el;
-    quiet(() => {
-      // (a tap on the button or the sheet is never the session's; anywhere else it reaches the scene, as before)
-      el.addEventListener('beforexrselect', ev => { if (ev.target && ev.target.closest && ev.target.closest('.xp-ctl')) ev.preventDefault(); });
-      el.addEventListener('click', phClick);
-    });
-    return el;
-  }
-  function phClick(ev) {
-    const b = ev.target && ev.target.closest && ev.target.closest('[data-xp]');
-    if (!b || b.disabled || !PH.el.contains(b)) return;
-    const id = b.dataset.xp;
-    PH.tapAt = 0;
-    if (id === 'menu') PH.open = !PH.open;
-    else if (id === 'close') PH.open = false;
-    else { const r = phRows().find(x => x.id === id); if (!r || !r.fn) return; r.fn(); }
-    log('phone menu', { id, open: PH.open });
-    PH.sig = '';
-    phStep();
-  }
-  // the button's state and, open, the sheet's rows (drawn again only when what they say changes)
-  function phRender() {
-    const el = PH.el, sh = el.querySelector('.xp-sheet'), b = el.querySelector('.xp-btn');
-    if (b.getAttribute('aria-expanded') !== String(PH.open)) b.setAttribute('aria-expanded', String(PH.open));
-    if (sh.hidden === PH.open) sh.hidden = !PH.open;
-    if (!PH.open) { PH.sig = ''; return; }
-    const rows = phRows(), sig = J(rows.map(r => [r.id, r.label, r.on, !!r.fn, r.note || '']));
-    if (sig === PH.sig) return;
-    PH.sig = sig;
-    el.querySelector('.xp-rows').innerHTML = rows.map(r => `<button type="button"${r.wide ? ' class="wide"' : ''} data-xp="${esc(r.id)}"${typeof r.on === 'boolean' ? ` aria-pressed="${r.on}"` : ''}${r.fn ? '' : ' disabled'}>${esc(r.label)}</button>` +
-      (r.note ? `<p class="xp-note">${esc(r.note)}</p>` : '')).join('');
-  }
-  function phState() {
-    const q = s => PH.el && PH.el.querySelector(s), b = q('.xp-btn'), sh = q('.xp-sheet'), vis = n => !!(n && n.getClientRects().length && getComputedStyle(n).display !== 'none');
-    return { ar: phAR(), shown: phShown(), asking: PH.asking, overlaid: camOverlaid(), root: !!PH.el && !PH.el.hidden, button: vis(b), open: PH.open, sheet: vis(sh), menu: PNL.open,
-      rect: b && vis(b) ? (r => [r.left, r.top, r.width, r.height].map(Math.round))(b.getBoundingClientRect()) : null,
-      rows: PH.el ? [...PH.el.querySelectorAll('.xp-rows [data-xp]')].map(n => ({ id: n.dataset.xp, text: n.textContent, on: n.getAttribute('aria-pressed'), off: n.disabled })) : [] };
-  }
-  const PH_CSS = `
+      document.body.appendChild(el);
+      PH.el = el;
+      quiet(() => {
+        // (a tap on the button or the sheet is never the session's; anywhere else it reaches the scene, as before)
+        el.addEventListener('beforexrselect', ev => { if (ev.target && ev.target.closest && ev.target.closest('.xp-ctl')) ev.preventDefault(); });
+        el.addEventListener('click', phClick);
+      });
+      return el;
+    }
+    function phClick(ev) {
+      const b = ev.target && ev.target.closest && ev.target.closest('[data-xp]');
+      if (!b || b.disabled || !PH.el.contains(b)) return;
+      const id = b.dataset.xp;
+      PH.tapAt = 0;
+      if (id === 'menu') PH.open = !PH.open;
+      else if (id === 'close') PH.open = false;
+      else { const r = phRows().find(x => x.id === id); if (!r || !r.fn) return; r.fn(); }
+      log('phone menu', { id, open: PH.open });
+      PH.sig = '';
+      phStep();
+    }
+    // the button's state and, open, the sheet's rows (drawn again only when what they say changes)
+    function phRender() {
+      const el = PH.el, sh = el.querySelector('.xp-sheet'), b = el.querySelector('.xp-btn');
+      if (b.getAttribute('aria-expanded') !== String(PH.open)) b.setAttribute('aria-expanded', String(PH.open));
+      if (sh.hidden === PH.open) sh.hidden = !PH.open;
+      if (!PH.open) { PH.sig = ''; return; }
+      const rows = phRows(), sig = J(rows.map(r => [r.id, r.label, r.on, !!r.fn, r.note || '']));
+      if (sig === PH.sig) return;
+      PH.sig = sig;
+      el.querySelector('.xp-rows').innerHTML = rows.map(r => `<button type="button"${r.wide ? ' class="wide"' : ''} data-xp="${esc(r.id)}"${typeof r.on === 'boolean' ? ` aria-pressed="${r.on}"` : ''}${r.fn ? '' : ' disabled'}>${esc(r.label)}</button>` +
+        (r.note ? `<p class="xp-note">${esc(r.note)}</p>` : '')).join('');
+    }
+    function phState() {
+      const q = s => PH.el && PH.el.querySelector(s), b = q('.xp-btn'), sh = q('.xp-sheet'), vis = n => !!(n && n.getClientRects().length && getComputedStyle(n).display !== 'none');
+      return { ar: phAR(), shown: phShown(), asking: PH.asking, overlaid: camOverlaid(), root: !!PH.el && !PH.el.hidden, button: vis(b), open: PH.open, sheet: vis(sh), menu: PNL.open,
+        rect: b && vis(b) ? (r => [r.left, r.top, r.width, r.height].map(Math.round))(b.getBoundingClientRect()) : null,
+        rows: PH.el ? [...PH.el.querySelectorAll('.xp-rows [data-xp]')].map(n => ({ id: n.dataset.xp, text: n.textContent, on: n.getAttribute('aria-pressed'), off: n.disabled })) : [] };
+    }
+    const PH_CSS = `
 #xrPhone { position: fixed; inset: 0; z-index: 91; pointer-events: none; font: 15px/1.35 B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #e7eef8; -webkit-tap-highlight-color: transparent; }
 #xrPhone[hidden] { display: none !important; }
 #xrPhone .xp-btn, #xrPhone .xp-sheet { display: none; pointer-events: auto; }
@@ -14852,6 +14874,9 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
 #xrPhone .xp-head button { min-width: 84px; text-align: center; }
 #xrPhone .xp-note { margin: -4px 2px 4px; font-size: 12.5px; color: #a9b8cc; }
 `;
+    return Object.freeze({ PH, phAR, phAsk, phSession, phShown, phState, phStep, phoneDev });
+  })();
+  const { PH, phAR, phAsk, phSession, phShown, phState, phStep, phoneDev } = PHONE;
 
   // ============================================================ the page's dialog ==
   // The Shared button (top bar and Stories screen): the relay, the open rooms, your name and colour, and when
@@ -15612,797 +15637,804 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     return out;
   }
 
-  // ============================================== talk: shared ==
-  // (v178; docs/agents/shared-rooms.md "Talk") Talk: voice between the people in a room on a relay who are not in the
-  // same physical room. This device's own (localStorage talkOn, talkMic, talkRoom; never in state() or collab.state()),
-  // off until turned on. Talk on: this device hears the others who talk, and its microphone is open unless muted (open
-  // mic, with a voice gate). The two halves meet here: the settings, what this browser lacks, and the hooks that "talk:
-  // sending" fills (TKH); "talk: hearing" and the rows read TK and call only what is here
-  const TALK_RATES = [8000, 12000, 16000, 24000, 48000], TALK_HANG = 300;
-  const TK = { on: false, mic: true, room: '', held: '', phase: 'off', err: '', full: false, max: 8, askAt: 0, started: false, st: null, loudAt: 0, level: 0, frames: 0, drops: 0 };
-  const TKH = { open: null, step: null, halt: null, st: null };   // ("talk: sending": open(why), step(), halt(why), st(st))
-  // (the room Talk was turned on for: '' none)
-  HOST.settings.def({ key: 'talk', store: 'talkOn', def: false, kind: 'bool', on: '1', off: '0', get: () => TK.on, set: v => setTalk(!!v, 'settings') });
-  HOST.settings.def({ key: 'talkMic', store: 'talkMic', def: true, kind: 'bool', on: '1', off: '0', get: () => TK.mic, set: v => { if (TK.on) setTalkMic(!!v, 'settings'); else { TK.mic = !!v; talkSave(); } } });
-  HOST.settings.def({ key: 'talkRoom', store: 'talkRoom', def: '', kind: 'text', get: () => TK.room, set: v => { TK.room = typeof v === 'string' ? v : ''; talkSave(); } });
-  TK.on = HOST.settings.load('talk'); TK.mic = HOST.settings.load('talkMic'); TK.room = HOST.settings.load('talkRoom');
-  function talkSave() { HOST.settings.save('talk', TK.on); HOST.settings.save('talkMic', TK.mic); HOST.settings.save('talkRoom', TK.room); }
-  // what this browser lacks for Talk, by name: the first three to talk, AudioDecoder to hear
-  function talkLacks() {
-    const out = [];
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) out.push('getUserMedia');
-    if (typeof window.MediaStreamTrackProcessor !== 'function') out.push('MediaStreamTrackProcessor');
-    if (typeof window.AudioEncoder !== 'function') out.push('AudioEncoder');
-    if (typeof window.AudioDecoder !== 'function' || typeof window.EncodedAudioChunk !== 'function') out.push('AudioDecoder');
-    return out;
-  }
-  // a room on a relay that knows Talk (never peer to peer, on this device, an old relay, the output page or a camera)
-  const talkAvail = () => !!(C.code && C.via === 'relay' && C.talk && !OUT.on && !CAM.on);
-  function talkWhy() {
-    if (OUT.on) return 'Not on the output page';
-    if (CAM.on) return 'Not in camera mode';
-    if (!C.code) return 'Not in a room';
-    if (C.via !== 'relay') return 'Not available: rooms on a relay only';
-    if (C.talk) return '';
-    return C.welcomed && C.status === 'open' ? 'This relay is too old for Talk' : 'Not connected to the room';
-  }
-  // Talk on or off (a press, or HOST.collab.setTalk): on turns this device's Sound on too (no talking without hearing)
-  // and the microphone on (open mic); a browser that cannot hear refuses it
-  function setTalk(on, why) {
-    on = !!on;
-    if (on === TK.on) return TK.on;
-    if (on && talkLacks().includes('AudioDecoder')) return false;
-    Object.assign(TK, { on, held: '', full: false, err: '' });
-    if (on) { TK.mic = true; TK.room = C.code || TK.room; if (HOST.audio.muted && HOST.audio.mute) HOST.audio.mute(false); }
-    talkSave();
-    log('talk ' + (on ? 'on' : 'off'), { why: why || '' });
-    if (on) { if (TKH.open) TKH.open('press'); } else if (TKH.halt) TKH.halt('off');
-    changed();
-    return TK.on;
-  }
-  // the microphone on or muted while Talk is on (muted: closed, nothing sent; the others are still heard)
-  function setTalkMic(on, why) {
-    on = !!on;
-    if (!TK.on) return false;
-    Object.assign(TK, { mic: on, held: '', full: false, err: '' });
-    if (on) TK.room = C.code || TK.room;
-    talkSave();
-    log('talk mic ' + (on ? 'on' : 'muted'), { why: why || '' });
-    if (on) { if (TKH.open) TKH.open('press'); } else if (TKH.halt) TKH.halt('muted');
-    changed();
-    return TK.mic;
-  }
-  // this device's side, for the rows and tests (talkState adds the others)
-  function talkMic() {
-    const st = TK.st && TK.st.on ? TK.st : null;
-    return { on: TK.on, mic: TK.mic, avail: talkAvail(), why: talkWhy(), ask: askHere(), lacks: talkLacks(), phase: TK.phase, err: TK.err, held: TK.held, full: TK.full, max: TK.max,
-      askMs: TK.phase === 'asking' ? Math.round(performance.now() - TK.askAt) : 0, open: TK.started, sid: st ? st.sid : 0, subs: st ? st.subs : 0,
-      sending: TK.phase === 'live' && TK.started && performance.now() - TK.loudAt <= TALK_HANG, level: Math.round(TK.level * 1000) / 1000, sent: TK.frames, drops: TK.drops };
-  }
+  // (the modularity and code review, plan row MR, row 11, step 1) Talk and live sound are an inner closure: their names
+  // are their own, and the code outside reaches only what the table gives, through the alias line after it (from that
+  // line on each is a const; tools/shell/units.json, docs/agents/shared-rooms.md "The units of shared.js")
+  const TALK = (() => {
+    // ============================================== talk: shared ==
+    // (v178; docs/agents/shared-rooms.md "Talk") Talk: voice between the people in a room on a relay who are not in the
+    // same physical room. This device's own (localStorage talkOn, talkMic, talkRoom; never in state() or collab.state()),
+    // off until turned on. Talk on: this device hears the others who talk, and its microphone is open unless muted (open
+    // mic, with a voice gate). The two halves meet here: the settings, what this browser lacks, and the hooks that "talk:
+    // sending" fills (TKH); "talk: hearing" and the rows read TK and call only what is here
+    const TALK_RATES = [8000, 12000, 16000, 24000, 48000], TALK_HANG = 300;
+    const TK = { on: false, mic: true, room: '', held: '', phase: 'off', err: '', full: false, max: 8, askAt: 0, started: false, st: null, loudAt: 0, level: 0, frames: 0, drops: 0 };
+    const TKH = { open: null, step: null, halt: null, st: null };   // ("talk: sending": open(why), step(), halt(why), st(st))
+    // (the room Talk was turned on for: '' none)
+    HOST.settings.def({ key: 'talk', store: 'talkOn', def: false, kind: 'bool', on: '1', off: '0', get: () => TK.on, set: v => setTalk(!!v, 'settings') });
+    HOST.settings.def({ key: 'talkMic', store: 'talkMic', def: true, kind: 'bool', on: '1', off: '0', get: () => TK.mic, set: v => { if (TK.on) setTalkMic(!!v, 'settings'); else { TK.mic = !!v; talkSave(); } } });
+    HOST.settings.def({ key: 'talkRoom', store: 'talkRoom', def: '', kind: 'text', get: () => TK.room, set: v => { TK.room = typeof v === 'string' ? v : ''; talkSave(); } });
+    TK.on = HOST.settings.load('talk'); TK.mic = HOST.settings.load('talkMic'); TK.room = HOST.settings.load('talkRoom');
+    function talkSave() { HOST.settings.save('talk', TK.on); HOST.settings.save('talkMic', TK.mic); HOST.settings.save('talkRoom', TK.room); }
+    // what this browser lacks for Talk, by name: the first three to talk, AudioDecoder to hear
+    function talkLacks() {
+      const out = [];
+      if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) out.push('getUserMedia');
+      if (typeof window.MediaStreamTrackProcessor !== 'function') out.push('MediaStreamTrackProcessor');
+      if (typeof window.AudioEncoder !== 'function') out.push('AudioEncoder');
+      if (typeof window.AudioDecoder !== 'function' || typeof window.EncodedAudioChunk !== 'function') out.push('AudioDecoder');
+      return out;
+    }
+    // a room on a relay that knows Talk (never peer to peer, on this device, an old relay, the output page or a camera)
+    const talkAvail = () => !!(C.code && C.via === 'relay' && C.talk && !OUT.on && !CAM.on);
+    function talkWhy() {
+      if (OUT.on) return 'Not on the output page';
+      if (CAM.on) return 'Not in camera mode';
+      if (!C.code) return 'Not in a room';
+      if (C.via !== 'relay') return 'Not available: rooms on a relay only';
+      if (C.talk) return '';
+      return C.welcomed && C.status === 'open' ? 'This relay is too old for Talk' : 'Not connected to the room';
+    }
+    // Talk on or off (a press, or HOST.collab.setTalk): on turns this device's Sound on too (no talking without hearing)
+    // and the microphone on (open mic); a browser that cannot hear refuses it
+    function setTalk(on, why) {
+      on = !!on;
+      if (on === TK.on) return TK.on;
+      if (on && talkLacks().includes('AudioDecoder')) return false;
+      Object.assign(TK, { on, held: '', full: false, err: '' });
+      if (on) { TK.mic = true; TK.room = C.code || TK.room; if (HOST.audio.muted && HOST.audio.mute) HOST.audio.mute(false); }
+      talkSave();
+      log('talk ' + (on ? 'on' : 'off'), { why: why || '' });
+      if (on) { if (TKH.open) TKH.open('press'); } else if (TKH.halt) TKH.halt('off');
+      changed();
+      return TK.on;
+    }
+    // the microphone on or muted while Talk is on (muted: closed, nothing sent; the others are still heard)
+    function setTalkMic(on, why) {
+      on = !!on;
+      if (!TK.on) return false;
+      Object.assign(TK, { mic: on, held: '', full: false, err: '' });
+      if (on) TK.room = C.code || TK.room;
+      talkSave();
+      log('talk mic ' + (on ? 'on' : 'muted'), { why: why || '' });
+      if (on) { if (TKH.open) TKH.open('press'); } else if (TKH.halt) TKH.halt('muted');
+      changed();
+      return TK.mic;
+    }
+    // this device's side, for the rows and tests (talkState adds the others)
+    function talkMic() {
+      const st = TK.st && TK.st.on ? TK.st : null;
+      return { on: TK.on, mic: TK.mic, avail: talkAvail(), why: talkWhy(), ask: askHere(), lacks: talkLacks(), phase: TK.phase, err: TK.err, held: TK.held, full: TK.full, max: TK.max,
+        askMs: TK.phase === 'asking' ? Math.round(performance.now() - TK.askAt) : 0, open: TK.started, sid: st ? st.sid : 0, subs: st ? st.subs : 0,
+        sending: TK.phase === 'live' && TK.started && performance.now() - TK.loudAt <= TALK_HANG, level: Math.round(TK.level * 1000) / 1000, sent: TK.frames, drops: TK.drops };
+    }
 
-  // ============================================== live sound: sending ==
-  // (v162; tools/output/SPEC.md "v162") the output page's half: it captures and encodes (output.js), and hands each Opus
-  // packet here as one binary frame on the room's own socket, 16 bytes of header (tag 1, ch, sid 0: the relay writes it,
-  // seq, at on the relay's clock), then the packet. Relay rooms only. A frame the socket cannot take at once is dropped,
-  // never queued: late audio is worth nothing. The stream's start is sent again on a new socket (a reconnect: the relay
-  // stopped it when the old socket went)
-  const SND = { cfg: null, kbps: 0, ws: null, rates: [8000, 12000, 16000, 24000, 48000] };
-  const sndCan = () => !!(OUT.on && C.code && C.via === 'relay' && C.snd && C.ws && C.ws.readyState === 1);
-  function sndWhy() {
-    if (sndCan()) return '';
-    if (!OUT.on) return 'Only the output page streams sound.';
-    if (C.code && C.via !== 'relay') return 'Live sound needs a room on a relay: not peer to peer or on this device.';
-    if (!C.code || !C.ws || C.ws.readyState !== 1 || !C.welcomed) return 'Not connected to the room.';
-    return 'This relay is too old for live sound.';
-  }
-  const sndOkCfg = c => !!(c && c.codec === 'opus' && SND.rates.includes(c.sampleRate) && (c.numberOfChannels === 1 || c.numberOfChannels === 2) &&
-    (c.description === undefined || (typeof c.description === 'string' && c.description.length <= 512 && /^[A-Za-z0-9+/]*={0,2}$/.test(c.description))));
-  function sndStart(cfg, kbps) {
-    if (!sndCan() || !sndOkCfg(cfg)) return false;
-    const c = { codec: 'opus', sampleRate: cfg.sampleRate, numberOfChannels: cfg.numberOfChannels, ...(cfg.description !== undefined ? { description: cfg.description } : {}) };
-    const k = Number.isFinite(+kbps) && +kbps >= 8 && +kbps <= 256 ? Math.round(+kbps) : undefined;
-    if (!send({ t: 'snd-start', cfg: c, ...(k ? { kbps: k } : {}) })) return false;
-    SND.cfg = c; SND.kbps = k || 0; SND.ws = C.ws;
-    return true;
-  }
-  function sndStop() {
-    SND.cfg = null; SND.ws = null;
-    return sndCan() ? send({ t: 'snd-stop' }) : false;
-  }
-  function sndSend(seq, at, ch, bytes) {
-    if (!sndCan() || !SND.cfg || C.ws.bufferedAmount > 65536) return false;
-    if (SND.ws !== C.ws && !sndStart(SND.cfg, SND.kbps)) return false;   // (a new socket: the stream starts again there)
-    const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
-    if (!b || !b.length || b.length > 4000) return false;
-    const buf = new ArrayBuffer(16 + b.length), dv = new DataView(buf);
-    dv.setUint8(0, 1); dv.setUint8(1, ch === 1 ? 1 : 2); dv.setUint16(2, 0); dv.setUint32(4, seq >>> 0); dv.setFloat64(8, +at || 0);
-    new Uint8Array(buf, 16).set(b);
-    try { C.ws.send(buf); return true; } catch (e) { return false; }
-  }
+    // ============================================== live sound: sending ==
+    // (v162; tools/output/SPEC.md "v162") the output page's half: it captures and encodes (output.js), and hands each Opus
+    // packet here as one binary frame on the room's own socket, 16 bytes of header (tag 1, ch, sid 0: the relay writes it,
+    // seq, at on the relay's clock), then the packet. Relay rooms only. A frame the socket cannot take at once is dropped,
+    // never queued: late audio is worth nothing. The stream's start is sent again on a new socket (a reconnect: the relay
+    // stopped it when the old socket went)
+    const SND = { cfg: null, kbps: 0, ws: null, rates: [8000, 12000, 16000, 24000, 48000] };
+    const sndCan = () => !!(OUT.on && C.code && C.via === 'relay' && C.snd && C.ws && C.ws.readyState === 1);
+    function sndWhy() {
+      if (sndCan()) return '';
+      if (!OUT.on) return 'Only the output page streams sound.';
+      if (C.code && C.via !== 'relay') return 'Live sound needs a room on a relay: not peer to peer or on this device.';
+      if (!C.code || !C.ws || C.ws.readyState !== 1 || !C.welcomed) return 'Not connected to the room.';
+      return 'This relay is too old for live sound.';
+    }
+    const sndOkCfg = c => !!(c && c.codec === 'opus' && SND.rates.includes(c.sampleRate) && (c.numberOfChannels === 1 || c.numberOfChannels === 2) &&
+      (c.description === undefined || (typeof c.description === 'string' && c.description.length <= 512 && /^[A-Za-z0-9+/]*={0,2}$/.test(c.description))));
+    function sndStart(cfg, kbps) {
+      if (!sndCan() || !sndOkCfg(cfg)) return false;
+      const c = { codec: 'opus', sampleRate: cfg.sampleRate, numberOfChannels: cfg.numberOfChannels, ...(cfg.description !== undefined ? { description: cfg.description } : {}) };
+      const k = Number.isFinite(+kbps) && +kbps >= 8 && +kbps <= 256 ? Math.round(+kbps) : undefined;
+      if (!send({ t: 'snd-start', cfg: c, ...(k ? { kbps: k } : {}) })) return false;
+      SND.cfg = c; SND.kbps = k || 0; SND.ws = C.ws;
+      return true;
+    }
+    function sndStop() {
+      SND.cfg = null; SND.ws = null;
+      return sndCan() ? send({ t: 'snd-stop' }) : false;
+    }
+    function sndSend(seq, at, ch, bytes) {
+      if (!sndCan() || !SND.cfg || C.ws.bufferedAmount > 65536) return false;
+      if (SND.ws !== C.ws && !sndStart(SND.cfg, SND.kbps)) return false;   // (a new socket: the stream starts again there)
+      const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
+      if (!b || !b.length || b.length > 4000) return false;
+      const buf = new ArrayBuffer(16 + b.length), dv = new DataView(buf);
+      dv.setUint8(0, 1); dv.setUint8(1, ch === 1 ? 1 : 2); dv.setUint16(2, 0); dv.setUint32(4, seq >>> 0); dv.setFloat64(8, +at || 0);
+      new Uint8Array(buf, 16).set(b);
+      try { C.ws.send(buf); return true; } catch (e) { return false; }
+    }
 
-  // ============================================== talk: sending ==
-  // (v178; docs/agents/shared-rooms.md "Talk") this device's microphone for Talk: getUserMedia with a voice's settings
-  // (echo cancellation, noise suppression, gain control), its AudioData read through MediaStreamTrackProcessor, encoded
-  // by WebCodecs' AudioEncoder as Opus (mono, 20 ms, 24 kbit/s, voip), each packet one binary frame on the room's own
-  // socket, 16 bytes of header (tag 2, fl, sid 0: the relay writes it, seq, at on the relay's clock), then the packet.
-  // A voice gate: packets go only while the voice is loud (and TALK_HANG after), the TALK_PRE before it first; silence
-  // sends nothing. No AudioContext here (sound is the shell's): the gate reads the AudioData itself. A frame the socket or
-  // the encoder cannot take at once is dropped, never queued: late audio is worth nothing. The stream starts again on
-  // each new socket (the relay stopped it when the old one went). Opened by a press (the user gesture); by itself only
-  // in the room it was last opened in and only when the browser already allows the microphone
-  const TALK_GATE = 0.01, TALK_PRE = 2, TALK_KBPS = 24, TALK_SEND_MAX = 8192, TALK_QUEUE = 10;
-  const TKS = { gen: 0, stream: null, reader: null, enc: null, cfg: null, startWs: null, seq: 0, pre: [], spurt: true, gateMin: TALK_GATE, perm: '', permBusy: false };
-  const talkCapOk = () => !talkLacks().some(x => x === 'getUserMedia' || x === 'MediaStreamTrackProcessor' || x === 'AudioEncoder');
-  const talkCan = () => !!(talkAvail() && C.ws && C.ws.readyState === 1 && C.status === 'open');
-  // the microphone asked for (a press, or by itself from talkMicStep): getUserMedia within the caller's turn, so a press
-  // is the user gesture; gen tells a late answer that it is no longer wanted
-  function talkMicOpen(why) {
-    if (!(TK.on && TK.mic && talkAvail() && talkCapOk() && !askHere()) || TK.phase === 'asking' || TK.phase === 'live') return false;
-    const gen = ++TKS.gen;
-    Object.assign(TK, { phase: 'asking', err: '', askAt: performance.now() });
-    log('talk: asking for the microphone', { why: why || '' });
-    let p;
-    try {
-      p = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 } });
-    } catch (e) { p = Promise.reject(e); }
-    p.then(stream => talkGot(gen, stream), e => talkFail(gen, talkErr(e)));
-    changed();
-    return true;
-  }
-  function talkErr(e) {
-    const n = e && e.name;
-    return n === 'NotAllowedError' || n === 'SecurityError' ? 'The microphone was not allowed: allow it for this site'
-      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'This device has no microphone'
-      : n === 'NotReadableError' || n === 'AbortError' ? 'The microphone is busy: another app may have it'
-      : 'The microphone could not be opened (' + (n || 'error') + ')';
-  }
-  function talkGot(gen, stream) {
-    if (gen !== TKS.gen || !(TK.on && TK.mic && talkAvail())) { for (const t of stream.getTracks()) try { t.stop(); } catch (e) { /* gone */ } return; }   // (stale)
-    TKS.perm = 'granted';
-    TKS.stream = stream;
-    const track = stream.getAudioTracks()[0];
-    if (!track) { talkFail(gen, 'The microphone gave no sound track'); return; }
-    quiet(() => { track.onended = () => { if (gen === TKS.gen) talkFail(gen, 'The microphone went away'); }; });
-    let reader;
-    try { reader = TKS.reader = new window.MediaStreamTrackProcessor({ track }).readable.getReader(); } catch (e) { talkFail(gen, 'This browser cannot read the microphone'); return; }
-    Object.assign(TK, { phase: 'live', started: false, st: null, loudAt: 0, level: 0, frames: 0, drops: 0 });
-    Object.assign(TKS, { cfg: null, startWs: null, seq: 0, pre: [], spurt: true });
-    log('talk: microphone open');
-    talkPump(gen, reader);   // (not waited for: it runs until the microphone closes)
-    changed();
-  }
-  // as output.js's sndPump: each piece of sound measured (the gate and the level), then encoded, gate open or not (Opus
-  // keeps its state; silence costs CPU, not bandwidth), unless the encoder is behind
-  async function talkPump(gen, reader) {
-    let enc = null;
-    try {
-      for (;;) {
-        const r = await reader.read();
-        if (gen !== TKS.gen || r.done) { if (r.value) r.value.close(); break; }
-        const data = r.value;
-        let mono = null;
-        try {
-          const n = data.numberOfFrames, rate = data.sampleRate, f = new Float32Array(n);
-          data.copyTo(f, { planeIndex: 0, format: 'f32-planar' });
-          let sum = 0;
-          for (let i = 0; i < n; i++) sum += f[i] * f[i];
-          const rms = n ? Math.sqrt(sum / n) : 0;
-          TK.level = rms > TK.level ? rms : TK.level * 0.9 + rms * 0.1;
-          if (rms >= TKS.gateMin) TK.loudAt = performance.now();
-          if (!enc) {
-            if (!TALK_RATES.includes(rate)) { talkFail(gen, 'The microphone runs at ' + rate + ' Hz: Talk needs 48 kHz'); break; }
-            const cfg = { codec: 'opus', sampleRate: rate, numberOfChannels: 1, bitrate: TALK_KBPS * 1000, opus: { frameDuration: 20000, application: 'voip' } };
-            const can = c => window.AudioEncoder.isConfigSupported(c).then(x => !!(x && x.supported), () => false);
-            let ok = await can(cfg);
-            if (!ok && gen === TKS.gen) { cfg.opus = { frameDuration: 20000 }; ok = await can(cfg); }
-            if (gen !== TKS.gen) break;
-            if (!ok) { talkFail(gen, 'This browser cannot encode the microphone as Opus'); break; }
-            enc = TKS.enc = new window.AudioEncoder({ output: (c, meta) => talkChunk(gen, c, meta), error: e => talkFail(gen, 'The encoder stopped (' + ((e && e.message) || e) + ')') });
-            enc.configure(cfg);
-          }
-          if (enc.state !== 'configured') break;
-          if (enc.encodeQueueSize > TALK_QUEUE) TK.drops++;   // (the encoder behind: this piece dropped, never queued)
-          else if (data.numberOfChannels > 1) {   // (the first channel only: Talk is mono)
-            mono = new window.AudioData({ format: 'f32-planar', sampleRate: rate, numberOfFrames: n, numberOfChannels: 1, timestamp: data.timestamp, data: f });
-            enc.encode(mono);
-          } else enc.encode(data);
-        } finally { data.close(); if (mono) mono.close(); }
+    // ============================================== talk: sending ==
+    // (v178; docs/agents/shared-rooms.md "Talk") this device's microphone for Talk: getUserMedia with a voice's settings
+    // (echo cancellation, noise suppression, gain control), its AudioData read through MediaStreamTrackProcessor, encoded
+    // by WebCodecs' AudioEncoder as Opus (mono, 20 ms, 24 kbit/s, voip), each packet one binary frame on the room's own
+    // socket, 16 bytes of header (tag 2, fl, sid 0: the relay writes it, seq, at on the relay's clock), then the packet.
+    // A voice gate: packets go only while the voice is loud (and TALK_HANG after), the TALK_PRE before it first; silence
+    // sends nothing. No AudioContext here (sound is the shell's): the gate reads the AudioData itself. A frame the socket or
+    // the encoder cannot take at once is dropped, never queued: late audio is worth nothing. The stream starts again on
+    // each new socket (the relay stopped it when the old one went). Opened by a press (the user gesture); by itself only
+    // in the room it was last opened in and only when the browser already allows the microphone
+    const TALK_GATE = 0.01, TALK_PRE = 2, TALK_KBPS = 24, TALK_SEND_MAX = 8192, TALK_QUEUE = 10;
+    const TKS = { gen: 0, stream: null, reader: null, enc: null, cfg: null, startWs: null, seq: 0, pre: [], spurt: true, gateMin: TALK_GATE, perm: '', permBusy: false };
+    const talkCapOk = () => !talkLacks().some(x => x === 'getUserMedia' || x === 'MediaStreamTrackProcessor' || x === 'AudioEncoder');
+    const talkCan = () => !!(talkAvail() && C.ws && C.ws.readyState === 1 && C.status === 'open');
+    // the microphone asked for (a press, or by itself from talkMicStep): getUserMedia within the caller's turn, so a press
+    // is the user gesture; gen tells a late answer that it is no longer wanted
+    function talkMicOpen(why) {
+      if (!(TK.on && TK.mic && talkAvail() && talkCapOk() && !askHere()) || TK.phase === 'asking' || TK.phase === 'live') return false;
+      const gen = ++TKS.gen;
+      Object.assign(TK, { phase: 'asking', err: '', askAt: performance.now() });
+      log('talk: asking for the microphone', { why: why || '' });
+      let p;
+      try {
+        p = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 } });
+      } catch (e) { p = Promise.reject(e); }
+      p.then(stream => talkGot(gen, stream), e => talkFail(gen, talkErr(e)));
+      changed();
+      return true;
+    }
+    function talkErr(e) {
+      const n = e && e.name;
+      return n === 'NotAllowedError' || n === 'SecurityError' ? 'The microphone was not allowed: allow it for this site'
+        : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'This device has no microphone'
+        : n === 'NotReadableError' || n === 'AbortError' ? 'The microphone is busy: another app may have it'
+        : 'The microphone could not be opened (' + (n || 'error') + ')';
+    }
+    function talkGot(gen, stream) {
+      if (gen !== TKS.gen || !(TK.on && TK.mic && talkAvail())) { for (const t of stream.getTracks()) try { t.stop(); } catch (e) { /* gone */ } return; }   // (stale)
+      TKS.perm = 'granted';
+      TKS.stream = stream;
+      const track = stream.getAudioTracks()[0];
+      if (!track) { talkFail(gen, 'The microphone gave no sound track'); return; }
+      quiet(() => { track.onended = () => { if (gen === TKS.gen) talkFail(gen, 'The microphone went away'); }; });
+      let reader;
+      try { reader = TKS.reader = new window.MediaStreamTrackProcessor({ track }).readable.getReader(); } catch (e) { talkFail(gen, 'This browser cannot read the microphone'); return; }
+      Object.assign(TK, { phase: 'live', started: false, st: null, loudAt: 0, level: 0, frames: 0, drops: 0 });
+      Object.assign(TKS, { cfg: null, startWs: null, seq: 0, pre: [], spurt: true });
+      log('talk: microphone open');
+      talkPump(gen, reader);   // (not waited for: it runs until the microphone closes)
+      changed();
+    }
+    // as output.js's sndPump: each piece of sound measured (the gate and the level), then encoded, gate open or not (Opus
+    // keeps its state; silence costs CPU, not bandwidth), unless the encoder is behind
+    async function talkPump(gen, reader) {
+      let enc = null;
+      try {
+        for (;;) {
+          const r = await reader.read();
+          if (gen !== TKS.gen || r.done) { if (r.value) r.value.close(); break; }
+          const data = r.value;
+          let mono = null;
+          try {
+            const n = data.numberOfFrames, rate = data.sampleRate, f = new Float32Array(n);
+            data.copyTo(f, { planeIndex: 0, format: 'f32-planar' });
+            let sum = 0;
+            for (let i = 0; i < n; i++) sum += f[i] * f[i];
+            const rms = n ? Math.sqrt(sum / n) : 0;
+            TK.level = rms > TK.level ? rms : TK.level * 0.9 + rms * 0.1;
+            if (rms >= TKS.gateMin) TK.loudAt = performance.now();
+            if (!enc) {
+              if (!TALK_RATES.includes(rate)) { talkFail(gen, 'The microphone runs at ' + rate + ' Hz: Talk needs 48 kHz'); break; }
+              const cfg = { codec: 'opus', sampleRate: rate, numberOfChannels: 1, bitrate: TALK_KBPS * 1000, opus: { frameDuration: 20000, application: 'voip' } };
+              const can = c => window.AudioEncoder.isConfigSupported(c).then(x => !!(x && x.supported), () => false);
+              let ok = await can(cfg);
+              if (!ok && gen === TKS.gen) { cfg.opus = { frameDuration: 20000 }; ok = await can(cfg); }
+              if (gen !== TKS.gen) break;
+              if (!ok) { talkFail(gen, 'This browser cannot encode the microphone as Opus'); break; }
+              enc = TKS.enc = new window.AudioEncoder({ output: (c, meta) => talkChunk(gen, c, meta), error: e => talkFail(gen, 'The encoder stopped (' + ((e && e.message) || e) + ')') });
+              enc.configure(cfg);
+            }
+            if (enc.state !== 'configured') break;
+            if (enc.encodeQueueSize > TALK_QUEUE) TK.drops++;   // (the encoder behind: this piece dropped, never queued)
+            else if (data.numberOfChannels > 1) {   // (the first channel only: Talk is mono)
+              mono = new window.AudioData({ format: 'f32-planar', sampleRate: rate, numberOfFrames: n, numberOfChannels: 1, timestamp: data.timestamp, data: f });
+              enc.encode(mono);
+            } else enc.encode(data);
+          } finally { data.close(); if (mono) mono.close(); }
+        }
+      } catch (e) { talkFail(gen, 'The microphone stopped (' + ((e && e.message) || e) + ')'); }
+    }
+    // one encoded packet: the stream started at the relay (the first packet's decoderConfig) before anything is sent; held
+    // back while the gate is shut (the last TALK_PRE kept, sent first when it opens: the start of a word is not lost)
+    function talkChunk(gen, chunk, meta) {
+      if (gen !== TKS.gen) return;
+      if (meta && meta.decoderConfig && !TKS.cfg) {   // (as output.js: the description, if any, as base64)
+        const d = meta.decoderConfig;
+        if (d.numberOfChannels !== 1 || !TALK_RATES.includes(d.sampleRate)) { talkFail(gen, 'This browser cannot encode the microphone as Opus'); return; }
+        TKS.cfg = { codec: 'opus', sampleRate: d.sampleRate, numberOfChannels: 1 };
+        if (d.description) {
+          try {
+            const b = new Uint8Array(ArrayBuffer.isView(d.description) ? d.description.buffer.slice(d.description.byteOffset, d.description.byteOffset + d.description.byteLength) : d.description);
+            let s = '';
+            for (const x of b) s += String.fromCharCode(x);
+            const b64 = btoa(s);
+            if (b64.length <= 512) TKS.cfg.description = b64;   // (the relay takes at most 512 characters)
+          } catch (e) { /* none */ }
+        }
       }
-    } catch (e) { talkFail(gen, 'The microphone stopped (' + ((e && e.message) || e) + ')'); }
-  }
-  // one encoded packet: the stream started at the relay (the first packet's decoderConfig) before anything is sent; held
-  // back while the gate is shut (the last TALK_PRE kept, sent first when it opens: the start of a word is not lost)
-  function talkChunk(gen, chunk, meta) {
-    if (gen !== TKS.gen) return;
-    if (meta && meta.decoderConfig && !TKS.cfg) {   // (as output.js: the description, if any, as base64)
-      const d = meta.decoderConfig;
-      if (d.numberOfChannels !== 1 || !TALK_RATES.includes(d.sampleRate)) { talkFail(gen, 'This browser cannot encode the microphone as Opus'); return; }
-      TKS.cfg = { codec: 'opus', sampleRate: d.sampleRate, numberOfChannels: 1 };
-      if (d.description) {
-        try {
-          const b = new Uint8Array(ArrayBuffer.isView(d.description) ? d.description.buffer.slice(d.description.byteOffset, d.description.byteOffset + d.description.byteLength) : d.description);
-          let s = '';
-          for (const x of b) s += String.fromCharCode(x);
-          const b64 = btoa(s);
-          if (b64.length <= 512) TKS.cfg.description = b64;   // (the relay takes at most 512 characters)
-        } catch (e) { /* none */ }
+      if (!TKS.cfg) { TK.drops++; return; }
+      if (!TK.started || TKS.startWs !== C.ws) talkStart();   // (the stream starts before anyone speaks, and again on each new socket)
+      const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
+      const x = { b, at: now() - (chunk.duration || 20000) / 1000 };
+      if (!TK.started || performance.now() - TK.loudAt > TALK_HANG) {   // the gate shut: kept as pre-roll (40 ms)
+        TKS.pre.push(x); if (TKS.pre.length > TALK_PRE) TKS.pre.shift(); TKS.spurt = true; return;
       }
+      const go = TKS.spurt ? TKS.pre.concat([x]) : [x];
+      go.forEach((y, i) => { if (talkSend(TKS.seq++, y.at, TKS.spurt && i === 0 ? 1 : 0, y.b)) TK.frames++; else TK.drops++; });
+      TKS.pre = []; TKS.spurt = false;
     }
-    if (!TKS.cfg) { TK.drops++; return; }
-    if (!TK.started || TKS.startWs !== C.ws) talkStart();   // (the stream starts before anyone speaks, and again on each new socket)
-    const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
-    const x = { b, at: now() - (chunk.duration || 20000) / 1000 };
-    if (!TK.started || performance.now() - TK.loudAt > TALK_HANG) {   // the gate shut: kept as pre-roll (40 ms)
-      TKS.pre.push(x); if (TKS.pre.length > TALK_PRE) TKS.pre.shift(); TKS.spurt = true; return;
+    // the stream started on this socket (talk-start with the encoder's cfg); the relay answers with its status (TKH.st)
+    function talkStart() {
+      if (!talkCan() || !TKS.cfg) return false;
+      if (!send({ t: 'talk-start', cfg: TKS.cfg })) return false;
+      TK.started = true; TKS.startWs = C.ws; TKS.seq = 0; TKS.spurt = true; TK.st = null;
+      log('talk: stream started', { rate: TKS.cfg.sampleRate });
+      return true;
     }
-    const go = TKS.spurt ? TKS.pre.concat([x]) : [x];
-    go.forEach((y, i) => { if (talkSend(TKS.seq++, y.at, TKS.spurt && i === 0 ? 1 : 0, y.b)) TK.frames++; else TK.drops++; });
-    TKS.pre = []; TKS.spurt = false;
-  }
-  // the stream started on this socket (talk-start with the encoder's cfg); the relay answers with its status (TKH.st)
-  function talkStart() {
-    if (!talkCan() || !TKS.cfg) return false;
-    if (!send({ t: 'talk-start', cfg: TKS.cfg })) return false;
-    TK.started = true; TKS.startWs = C.ws; TKS.seq = 0; TKS.spurt = true; TK.st = null;
-    log('talk: stream started', { rate: TKS.cfg.sampleRate });
-    return true;
-  }
-  // one packet as one binary frame (1 to 1,000 bytes); dropped, never queued, while the socket is backed up
-  function talkSend(seq, at, fl, bytes) {
-    if (!talkCan() || !TK.started || TKS.startWs !== C.ws || C.ws.bufferedAmount > TALK_SEND_MAX) return false;
-    const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
-    if (!b || !b.length || b.length > 1000) return false;
-    const buf = new ArrayBuffer(16 + b.length), dv = new DataView(buf);
-    dv.setUint8(0, 2); dv.setUint8(1, fl & 1); dv.setUint16(2, 0); dv.setUint32(4, seq >>> 0); dv.setFloat64(8, +at || 0);
-    new Uint8Array(buf, 16).set(b);
-    try { C.ws.send(buf); return true; } catch (e) { return false; }
-  }
-  // the microphone closed (Talk off, Mic muted, the room left or not available, full, an error): the reader cancelled, the
-  // encoder closed, the tracks stopped, the relay told (on the socket the stream started on)
-  function talkHalt(why) {
-    const was = TK.phase === 'asking' || TK.phase === 'live';
-    TKS.gen++;
-    const r = TKS.reader, e = TKS.enc, st = TKS.stream;
-    TKS.reader = TKS.enc = TKS.stream = null;
-    if (r) try { r.cancel().catch(() => {}); } catch (x) { /* gone */ }
-    if (e && e.state !== 'closed') try { e.close(); } catch (x) { /* gone */ }
-    if (st) for (const t of st.getTracks()) try { t.stop(); } catch (x) { /* gone */ }
-    if (TK.started && talkCan() && TKS.startWs === C.ws) send({ t: 'talk-stop' });
-    Object.assign(TK, { phase: 'off', started: false, level: 0, loudAt: 0, st: null });
-    TKS.cfg = TKS.startWs = null; TKS.pre = [];
-    if (was) log('talk: microphone closed', { why: why || '' });
-    changed();
-  }
-  // (TK.mic false is not saved: the row says Mic: muted, and one press tries again; no loop of prompts)
-  function talkFail(gen, text) {
-    if (gen !== TKS.gen) return;
-    talkHalt('error');
-    Object.assign(TK, { phase: 'error', err: text, mic: false });
-    log('talk: failed', { err: text });
-    changed();
-  }
-  // the relay's status for this talker ({ on, sid, subs, frames, bytes, dropped, bad, why, max }); full: the microphone
-  // closed, Mic muted (not saved) until a press tries again
-  function talkSt(st) {
-    if (!st || typeof st !== 'object') return;
-    const n = x => (Number.isFinite(+x) && +x >= 0 ? Math.round(+x) : 0);
-    TK.st = { on: st.on === true, sid: n(st.sid), subs: n(st.subs), frames: n(st.frames), bytes: n(st.bytes), dropped: n(st.dropped), bad: n(st.bad),
-      why: typeof st.why === 'string' ? st.why.slice(0, 16) : '', max: n(st.max) };
-    if (TK.st.why === 'full') {
-      TK.max = TK.st.max || 8;
-      talkHalt('full');
-      Object.assign(TK, { full: true, mic: false });
-      log('talk: the room is full', { max: TK.max });
+    // one packet as one binary frame (1 to 1,000 bytes); dropped, never queued, while the socket is backed up
+    function talkSend(seq, at, fl, bytes) {
+      if (!talkCan() || !TK.started || TKS.startWs !== C.ws || C.ws.bufferedAmount > TALK_SEND_MAX) return false;
+      const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
+      if (!b || !b.length || b.length > 1000) return false;
+      const buf = new ArrayBuffer(16 + b.length), dv = new DataView(buf);
+      dv.setUint8(0, 2); dv.setUint8(1, fl & 1); dv.setUint16(2, 0); dv.setUint32(4, seq >>> 0); dv.setFloat64(8, +at || 0);
+      new Uint8Array(buf, 16).set(b);
+      try { C.ws.send(buf); return true; } catch (e) { return false; }
     }
-    changed();
-  }
-  // (from "talk: hearing"'s talkStep, 5 times a second) the microphone closed when no longer wanted, and opened by itself
-  // when wanted: only in the room it was last opened in, and only when the browser already allows it (no prompt by itself)
-  function talkMicStep() {
-    const want = TK.on && TK.mic && talkAvail() && talkCapOk() && !askHere();   // (a VR headset that has not said where it is waits)
-    if (!want && (TK.phase === 'asking' || TK.phase === 'live')) talkHalt(!TK.on ? 'off' : !TK.mic ? 'muted' : 'away');
-    if (TK.phase === 'live' && TK.started && TKS.startWs !== C.ws) TK.started = false;   // (a new socket: the next frame starts it there)
-    if (!want || TK.phase !== 'off' || TKS.permBusy) return;
-    // by itself (no press): only in the room it was last opened in, and only when the browser already allows the microphone
-    if (TK.room !== C.code) { Object.assign(TK, { mic: false, held: 'room' }); changed(); return; }
-    if (TKS.perm === 'granted') { talkMicOpen('auto'); return; }
-    if (!(navigator.permissions && navigator.permissions.query)) { Object.assign(TK, { mic: false, held: 'reload' }); changed(); return; }
-    TKS.permBusy = true;
-    navigator.permissions.query({ name: 'microphone' }).then(p => p && p.state, () => '').then(s => {
-      TKS.permBusy = false; TKS.perm = s || '';
-      if (s === 'granted') talkMicOpen('auto'); else { Object.assign(TK, { mic: false, held: 'reload' }); changed(); }
-    });
-  }
-  // (tests) the gate's threshold (0: always open), back to TALK_GATE with anything else
-  function talkGate(x) {
-    TKS.gateMin = Number.isFinite(+x) && +x >= 0 ? +x : TALK_GATE;
-    return TKS.gateMin;
-  }
-  Object.assign(TKH, { open: why => talkMicOpen(why), step: () => talkMicStep(), halt: why => talkHalt(why), st: st => talkSt(st) });
+    // the microphone closed (Talk off, Mic muted, the room left or not available, full, an error): the reader cancelled, the
+    // encoder closed, the tracks stopped, the relay told (on the socket the stream started on)
+    function talkHalt(why) {
+      const was = TK.phase === 'asking' || TK.phase === 'live';
+      TKS.gen++;
+      const r = TKS.reader, e = TKS.enc, st = TKS.stream;
+      TKS.reader = TKS.enc = TKS.stream = null;
+      if (r) try { r.cancel().catch(() => {}); } catch (x) { /* gone */ }
+      if (e && e.state !== 'closed') try { e.close(); } catch (x) { /* gone */ }
+      if (st) for (const t of st.getTracks()) try { t.stop(); } catch (x) { /* gone */ }
+      if (TK.started && talkCan() && TKS.startWs === C.ws) send({ t: 'talk-stop' });
+      Object.assign(TK, { phase: 'off', started: false, level: 0, loudAt: 0, st: null });
+      TKS.cfg = TKS.startWs = null; TKS.pre = [];
+      if (was) log('talk: microphone closed', { why: why || '' });
+      changed();
+    }
+    // (TK.mic false is not saved: the row says Mic: muted, and one press tries again; no loop of prompts)
+    function talkFail(gen, text) {
+      if (gen !== TKS.gen) return;
+      talkHalt('error');
+      Object.assign(TK, { phase: 'error', err: text, mic: false });
+      log('talk: failed', { err: text });
+      changed();
+    }
+    // the relay's status for this talker ({ on, sid, subs, frames, bytes, dropped, bad, why, max }); full: the microphone
+    // closed, Mic muted (not saved) until a press tries again
+    function talkSt(st) {
+      if (!st || typeof st !== 'object') return;
+      const n = x => (Number.isFinite(+x) && +x >= 0 ? Math.round(+x) : 0);
+      TK.st = { on: st.on === true, sid: n(st.sid), subs: n(st.subs), frames: n(st.frames), bytes: n(st.bytes), dropped: n(st.dropped), bad: n(st.bad),
+        why: typeof st.why === 'string' ? st.why.slice(0, 16) : '', max: n(st.max) };
+      if (TK.st.why === 'full') {
+        TK.max = TK.st.max || 8;
+        talkHalt('full');
+        Object.assign(TK, { full: true, mic: false });
+        log('talk: the room is full', { max: TK.max });
+      }
+      changed();
+    }
+    // (from "talk: hearing"'s talkStep, 5 times a second) the microphone closed when no longer wanted, and opened by itself
+    // when wanted: only in the room it was last opened in, and only when the browser already allows it (no prompt by itself)
+    function talkMicStep() {
+      const want = TK.on && TK.mic && talkAvail() && talkCapOk() && !askHere();   // (a VR headset that has not said where it is waits)
+      if (!want && (TK.phase === 'asking' || TK.phase === 'live')) talkHalt(!TK.on ? 'off' : !TK.mic ? 'muted' : 'away');
+      if (TK.phase === 'live' && TK.started && TKS.startWs !== C.ws) TK.started = false;   // (a new socket: the next frame starts it there)
+      if (!want || TK.phase !== 'off' || TKS.permBusy) return;
+      // by itself (no press): only in the room it was last opened in, and only when the browser already allows the microphone
+      if (TK.room !== C.code) { Object.assign(TK, { mic: false, held: 'room' }); changed(); return; }
+      if (TKS.perm === 'granted') { talkMicOpen('auto'); return; }
+      if (!(navigator.permissions && navigator.permissions.query)) { Object.assign(TK, { mic: false, held: 'reload' }); changed(); return; }
+      TKS.permBusy = true;
+      navigator.permissions.query({ name: 'microphone' }).then(p => p && p.state, () => '').then(s => {
+        TKS.permBusy = false; TKS.perm = s || '';
+        if (s === 'granted') talkMicOpen('auto'); else { Object.assign(TK, { mic: false, held: 'reload' }); changed(); }
+      });
+    }
+    // (tests) the gate's threshold (0: always open), back to TALK_GATE with anything else
+    function talkGate(x) {
+      TKS.gateMin = Number.isFinite(+x) && +x >= 0 ? +x : TALK_GATE;
+      return TKS.gateMin;
+    }
+    Object.assign(TKH, { open: why => talkMicOpen(why), step: () => talkMicStep(), halt: why => talkHalt(why), st: st => talkSt(st) });
 
-  // ============================================== live sound: hearing ==
-  // (v162, tools/output/SPEC.md "v162" 3b) The room's live sound: the output page streams one sound input of its computer
-  // through the relay as Opus frames (binary, a 16-byte header: tag, ch, sid, seq, at). A device that wants it (liveWant:
-  // never the output page, never while its Sound button is off; 'auto' when it is elsewhere, not in the room) subscribes
-  // (snd-sub), decodes with WebCodecs' AudioDecoder and plays through the shell's one context (HOST.audio.fx(); never a
-  // context of its own) with a 0.25 s jitter buffer into one GainNode, LV.out: to the destination at LIVE_LEVEL, or to a
-  // studio item that claims it (liveClaim: heard from where it stands). This device's own setting ('liveSound' in
-  // localStorage), never in state(); not a story's background: the owner asked for it, and it plays only while the output
-  // page streams
-  const LIVE_LEVEL = 0.8, LIVE_AHEAD = 0.25, LIVE_MIN = 0.03, LIVE_MAX = 0.6, LIVE_MODES = ['auto', 'on', 'off'];
-  const LV = { mode: 'auto', sub: false, subWs: null, on: false, sid: 0, cfg: null, by: '', kbps: 0, dec: null, gen: 0, ctx: null, out: null, gt: -1, claim: '', claimKey: '', next: 0, anchor: null,
-    seq: -1, ats: new Map(), frames: 0, lost: 0, late: 0, skipped: 0, level: 0, lagMs: 0, heardAt: 0, why: '', cant: '', sig: '', fails: [] };
-  HOST.settings.def({ key: 'live', store: 'liveSound', def: 'auto', kind: 'pick', values: ['auto', 'on', 'off'], get: () => LV.mode, set: v => setLiveMode(v) });
-  LV.mode = HOST.settings.load('live');
-  const LIVE_CANT = 'This browser cannot play the room\'s live sound.';
-  // (a room on a relay that knows live sound: never peer to peer, on this device or an old relay)
-  const liveAvail = () => !!(C.code && C.via === 'relay' && C.snd);
-  function liveWant() {
-    if (OUT.on || !liveAvail() || LV.cant || LV.mode === 'off' || HOST.audio.muted) return false;
-    return LV.mode === 'on' || !here();
-  }
-  // (from the pump, at most 5 times a second, in a room or not): subscribed or not, again on each new socket (a reconnect
-  // starts unsubscribed), a claim of a story no longer on show let go, the fade while muted
-  function liveStep() {
-    const want = liveWant(), open = !!(C.ws && C.ws.readyState === 1 && C.status === 'open' && C.via === 'relay');
-    if (LV.sub && LV.subWs !== C.ws) { LV.sub = false; LV.subWs = null; liveDrop('', false); }   // (another socket: the stream is announced again on it)
-    if (want && open && !LV.sub) { if (send({ t: 'snd-sub', on: true })) { LV.sub = true; LV.subWs = C.ws; } }
-    else if (!want && LV.sub) { if (open) send({ t: 'snd-sub', on: false }); LV.sub = false; LV.subWs = null; liveDrop('', true); }
-    if (LV.claim && LV.claimKey !== (HOST.curKey || '')) liveRelease(LV.claim);
-    liveGain();
-    const s = liveSound(), sig = [s.want, s.on, s.playing, s.why, s.avail].join('|');
-    if (sig !== LV.sig) { LV.sig = sig; if (C.code) changed(); }   // (the dialog's and the menu's line)
-  }
-  // the decoder and the schedule go (a stream stopped, another socket); nodes: LV.out and any claim too (unsubscribed, left)
-  function liveDrop(why, nodes) {
-    LV.gen++;
-    if (LV.dec) { try { if (LV.dec.state !== 'closed') LV.dec.close(); } catch (e) { /* closed */ } }
-    Object.assign(LV, { dec: null, on: false, sid: 0, cfg: null, by: '', kbps: 0, anchor: null, seq: -1, level: 0, lagMs: 0 });
-    LV.ats.clear();
-    if (typeof why === 'string') LV.why = ['', 'stopped', 'gone', 'taken'].includes(why) ? '' : why.slice(0, 120);
-    if (nodes) {
-      if (LV.out) try { LV.out.disconnect(); } catch (e) { /* gone */ }
-      Object.assign(LV, { out: null, ctx: null, gt: -1, claim: '', claimKey: '' });
+    // ============================================== live sound: hearing ==
+    // (v162, tools/output/SPEC.md "v162" 3b) The room's live sound: the output page streams one sound input of its computer
+    // through the relay as Opus frames (binary, a 16-byte header: tag, ch, sid, seq, at). A device that wants it (liveWant:
+    // never the output page, never while its Sound button is off; 'auto' when it is elsewhere, not in the room) subscribes
+    // (snd-sub), decodes with WebCodecs' AudioDecoder and plays through the shell's one context (HOST.audio.fx(); never a
+    // context of its own) with a 0.25 s jitter buffer into one GainNode, LV.out: to the destination at LIVE_LEVEL, or to a
+    // studio item that claims it (liveClaim: heard from where it stands). This device's own setting ('liveSound' in
+    // localStorage), never in state(); not a story's background: the owner asked for it, and it plays only while the output
+    // page streams
+    const LIVE_LEVEL = 0.8, LIVE_AHEAD = 0.25, LIVE_MIN = 0.03, LIVE_MAX = 0.6, LIVE_MODES = ['auto', 'on', 'off'];
+    const LV = { mode: 'auto', sub: false, subWs: null, on: false, sid: 0, cfg: null, by: '', kbps: 0, dec: null, gen: 0, ctx: null, out: null, gt: -1, claim: '', claimKey: '', next: 0, anchor: null,
+      seq: -1, ats: new Map(), frames: 0, lost: 0, late: 0, skipped: 0, level: 0, lagMs: 0, heardAt: 0, why: '', cant: '', sig: '', fails: [] };
+    HOST.settings.def({ key: 'live', store: 'liveSound', def: 'auto', kind: 'pick', values: ['auto', 'on', 'off'], get: () => LV.mode, set: v => setLiveMode(v) });
+    LV.mode = HOST.settings.load('live');
+    const LIVE_CANT = 'This browser cannot play the room\'s live sound.';
+    // (a room on a relay that knows live sound: never peer to peer, on this device or an old relay)
+    const liveAvail = () => !!(C.code && C.via === 'relay' && C.snd);
+    function liveWant() {
+      if (OUT.on || !liveAvail() || LV.cant || LV.mode === 'off' || HOST.audio.muted) return false;
+      return LV.mode === 'on' || !here();
     }
-  }
-  function liveLeave() { LV.sub = false; LV.subWs = null; liveDrop('', true); LV.sig = ''; }
-  // the relay's @snd for a member: a stream announced (its cfg) or stopped
-  function liveFx(v) {
-    if (!v || typeof v !== 'object') return;
-    if (v.on === true) {
-      const cfg = v.cfg, sid = v.sid;
-      if (!Number.isInteger(sid) || sid < 1 || sid > 65535 || !cfg || typeof cfg !== 'object' || cfg.codec !== 'opus' || ![8000, 12000, 16000, 24000, 48000].includes(cfg.sampleRate) || ![1, 2].includes(cfg.numberOfChannels)) return;
-      liveDrop('', false); LV.fails = []; LV.why = '';
-      Object.assign(LV, { on: true, sid, by: typeof v.by === 'string' ? v.by.slice(0, 40) : '', kbps: Number.isFinite(v.kbps) ? Math.round(v.kbps) : 0 });
-      const c = { codec: 'opus', sampleRate: cfg.sampleRate, numberOfChannels: cfg.numberOfChannels };
-      if (typeof cfg.description === 'string' && cfg.description && cfg.description.length <= 512) {
-        try { c.description = Uint8Array.from(atob(cfg.description), ch => ch.charCodeAt(0)); } catch (e) { return; }
-      }
-      LV.cfg = c;
-      if (typeof AudioDecoder === 'undefined' || typeof EncodedAudioChunk === 'undefined') { LV.cant = LV.why = LIVE_CANT; log('live sound: no AudioDecoder'); return; }
-      const gen = LV.gen;
-      const go = () => {
-        if (gen !== LV.gen) return;
-        try {
-          liveDecoder(c);
-        } catch (e) { LV.cant = LV.why = LIVE_CANT; log('live sound: decoder refused', { e: e && e.message }); }
-      };
-      if (AudioDecoder.isConfigSupported) AudioDecoder.isConfigSupported(c).then(r => { if (gen !== LV.gen) return; if (r && r.supported) go(); else { LV.cant = LV.why = LIVE_CANT; log('live sound: cfg not supported'); } }, () => go());
-      else go();
-    } else if (v.on === false && v.sid === LV.sid) liveDrop(typeof v.why === 'string' ? v.why : '', false);
-  }
-  // the decoder for a stream's cfg; one that fails (a bad packet closes it) is made again from the same cfg, at most 3 times
-  // in 10 s, then live sound says so until the stream starts again
-  function liveDecoder(c) {
-    const dec = new AudioDecoder({ output: d => liveOutData(d, dec), error: e => {
-      log('live sound: decoder failed', { e: e && e.message });
-      if (LV.dec !== dec) return;
-      LV.dec = null; LV.anchor = null;
-      const t = performance.now();
-      LV.fails = LV.fails.filter(x => t - x < 10000); LV.fails.push(t);
-      if (LV.fails.length > 3 || !LV.on || LV.cfg !== c) { if (LV.on) LV.why = 'The room\'s live sound could not be decoded here.'; return; }
-      try { liveDecoder(c); } catch (err) { LV.why = 'The room\'s live sound could not be decoded here.'; }
-    } });
-    dec.configure(c);
-    LV.dec = dec;
-  }
-  // a binary frame from the relay: checked, gaps counted (the decoder simply goes on), decoded
-  function liveIn(buf) {
-    if (buf && ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    if (!(buf instanceof ArrayBuffer) || buf.byteLength < 17 || buf.byteLength > 4016) return;
-    const dv = new DataView(buf);
-    if (dv.getUint8(0) !== 1 || !LV.on || dv.getUint16(2) !== LV.sid) return;
-    const seq = dv.getUint32(4), at = dv.getFloat64(8);
-    if (LV.seq >= 0 && seq <= LV.seq) return;   // (late or twice: the schedule has moved on)
-    if (LV.seq >= 0 && seq > LV.seq + 1) LV.lost += seq - LV.seq - 1;
-    LV.seq = seq; LV.frames++;
-    const dec = LV.dec;
-    if (!dec || dec.state !== 'configured') return;   // (still being set up: this frame missed)
-    if (LV.ats.size > 200) LV.ats.clear();
-    LV.ats.set(seq, at);
-    try { dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: seq, data: new Uint8Array(buf, 16) })); } catch (e) { LV.lost++; }
-  }
-  // the node everything plays into, on the shell's context (made again on a new one): to the destination unless claimed
-  function liveNode() {
-    const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null;
-    if (!ctx || (LV.out && LV.ctx === ctx)) return LV.out;
-    if (LV.out) { try { LV.out.disconnect(); } catch (e) { /* gone */ } LV.claim = ''; LV.claimKey = ''; }   // (a claim on the old context goes with it)
-    try {
-      const g = ctx.createGain();
-      g.gain.value = 0; LV.gt = -1;
-      g.connect(ctx.destination);
-      Object.assign(LV, { out: g, ctx, anchor: null });
+    // (from the pump, at most 5 times a second, in a room or not): subscribed or not, again on each new socket (a reconnect
+    // starts unsubscribed), a claim of a story no longer on show let go, the fade while muted
+    function liveStep() {
+      const want = liveWant(), open = !!(C.ws && C.ws.readyState === 1 && C.status === 'open' && C.via === 'relay');
+      if (LV.sub && LV.subWs !== C.ws) { LV.sub = false; LV.subWs = null; liveDrop('', false); }   // (another socket: the stream is announced again on it)
+      if (want && open && !LV.sub) { if (send({ t: 'snd-sub', on: true })) { LV.sub = true; LV.subWs = C.ws; } }
+      else if (!want && LV.sub) { if (open) send({ t: 'snd-sub', on: false }); LV.sub = false; LV.subWs = null; liveDrop('', true); }
+      if (LV.claim && LV.claimKey !== (HOST.curKey || '')) liveRelease(LV.claim);
       liveGain();
-    } catch (e) { LV.out = null; LV.ctx = null; }
-    return LV.out;
-  }
-  // its level: 0 while this device's Sound button is off (a 0.1 s fade; not Sound effects, not Narration), 1 for a claimer
-  // (it has its own gain), else LIVE_LEVEL
-  function liveGain() {
-    if (!LV.out) return;
-    const tg = HOST.audio.muted ? 0 : LV.claim ? 1 : LIVE_LEVEL;
-    if (tg === LV.gt) return;
-    LV.gt = tg;
-    try { LV.out.gain.setTargetAtTime(tg, LV.out.context.currentTime, 0.03); } catch (e) { /* closed */ }
-  }
-  // a story's item that plays it from where it stands (the studio): the link to the destination cut, the claimer links
-  // liveNode() to its own nodes; only the claimer releases (the shell does too: leaving, another story)
-  function liveClaim(owner) {
-    if (typeof owner !== 'string' || !owner) return false;
-    const out = liveNode();
-    if (!out) return false;
-    if (LV.claim !== owner) { try { out.disconnect(out.context.destination); } catch (e) { /* not linked */ } }
-    LV.claim = owner.slice(0, 24); LV.claimKey = HOST.curKey || '';
-    liveGain();
-    return true;
-  }
-  function liveRelease(owner) {
-    if (!LV.claim || owner !== LV.claim) return false;
-    LV.claim = ''; LV.claimKey = '';
-    if (LV.out) { try { LV.out.disconnect(); LV.out.connect(LV.out.context.destination); } catch (e) { /* closed */ } }   // (the claimer's own link goes too)
-    liveGain();
-    return true;
-  }
-  // a decoded frame: copied to an AudioBuffer on the shell's context and scheduled LIVE_AHEAD behind, each next one at the end
-  // of the one before; one due too soon moves the schedule back to LIVE_AHEAD, one too far ahead is dropped (late)
-  function liveOutData(d, dec) {
-    try {
-      const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null, at = LV.ats.get(d.timestamp);
-      LV.ats.delete(d.timestamp);
-      if (dec !== LV.dec || !ctx) { LV.skipped++; return; }   // (no context: dropped, nothing kept)
+      const s = liveSound(), sig = [s.want, s.on, s.playing, s.why, s.avail].join('|');
+      if (sig !== LV.sig) { LV.sig = sig; if (C.code) changed(); }   // (the dialog's and the menu's line)
+    }
+    // the decoder and the schedule go (a stream stopped, another socket); nodes: LV.out and any claim too (unsubscribed, left)
+    function liveDrop(why, nodes) {
+      LV.gen++;
+      if (LV.dec) { try { if (LV.dec.state !== 'closed') LV.dec.close(); } catch (e) { /* closed */ } }
+      Object.assign(LV, { dec: null, on: false, sid: 0, cfg: null, by: '', kbps: 0, anchor: null, seq: -1, level: 0, lagMs: 0 });
+      LV.ats.clear();
+      if (typeof why === 'string') LV.why = ['', 'stopped', 'gone', 'taken'].includes(why) ? '' : why.slice(0, 120);
+      if (nodes) {
+        if (LV.out) try { LV.out.disconnect(); } catch (e) { /* gone */ }
+        Object.assign(LV, { out: null, ctx: null, gt: -1, claim: '', claimKey: '' });
+      }
+    }
+    function liveLeave() { LV.sub = false; LV.subWs = null; liveDrop('', true); LV.sig = ''; }
+    // the relay's @snd for a member: a stream announced (its cfg) or stopped
+    function liveFx(v) {
+      if (!v || typeof v !== 'object') return;
+      if (v.on === true) {
+        const cfg = v.cfg, sid = v.sid;
+        if (!Number.isInteger(sid) || sid < 1 || sid > 65535 || !cfg || typeof cfg !== 'object' || cfg.codec !== 'opus' || ![8000, 12000, 16000, 24000, 48000].includes(cfg.sampleRate) || ![1, 2].includes(cfg.numberOfChannels)) return;
+        liveDrop('', false); LV.fails = []; LV.why = '';
+        Object.assign(LV, { on: true, sid, by: typeof v.by === 'string' ? v.by.slice(0, 40) : '', kbps: Number.isFinite(v.kbps) ? Math.round(v.kbps) : 0 });
+        const c = { codec: 'opus', sampleRate: cfg.sampleRate, numberOfChannels: cfg.numberOfChannels };
+        if (typeof cfg.description === 'string' && cfg.description && cfg.description.length <= 512) {
+          try { c.description = Uint8Array.from(atob(cfg.description), ch => ch.charCodeAt(0)); } catch (e) { return; }
+        }
+        LV.cfg = c;
+        if (typeof AudioDecoder === 'undefined' || typeof EncodedAudioChunk === 'undefined') { LV.cant = LV.why = LIVE_CANT; log('live sound: no AudioDecoder'); return; }
+        const gen = LV.gen;
+        const go = () => {
+          if (gen !== LV.gen) return;
+          try {
+            liveDecoder(c);
+          } catch (e) { LV.cant = LV.why = LIVE_CANT; log('live sound: decoder refused', { e: e && e.message }); }
+        };
+        if (AudioDecoder.isConfigSupported) AudioDecoder.isConfigSupported(c).then(r => { if (gen !== LV.gen) return; if (r && r.supported) go(); else { LV.cant = LV.why = LIVE_CANT; log('live sound: cfg not supported'); } }, () => go());
+        else go();
+      } else if (v.on === false && v.sid === LV.sid) liveDrop(typeof v.why === 'string' ? v.why : '', false);
+    }
+    // the decoder for a stream's cfg; one that fails (a bad packet closes it) is made again from the same cfg, at most 3 times
+    // in 10 s, then live sound says so until the stream starts again
+    function liveDecoder(c) {
+      const dec = new AudioDecoder({ output: d => liveOutData(d, dec), error: e => {
+        log('live sound: decoder failed', { e: e && e.message });
+        if (LV.dec !== dec) return;
+        LV.dec = null; LV.anchor = null;
+        const t = performance.now();
+        LV.fails = LV.fails.filter(x => t - x < 10000); LV.fails.push(t);
+        if (LV.fails.length > 3 || !LV.on || LV.cfg !== c) { if (LV.on) LV.why = 'The room\'s live sound could not be decoded here.'; return; }
+        try { liveDecoder(c); } catch (err) { LV.why = 'The room\'s live sound could not be decoded here.'; }
+      } });
+      dec.configure(c);
+      LV.dec = dec;
+    }
+    // a binary frame from the relay: checked, gaps counted (the decoder simply goes on), decoded
+    function liveIn(buf) {
+      if (buf && ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+      if (!(buf instanceof ArrayBuffer) || buf.byteLength < 17 || buf.byteLength > 4016) return;
+      const dv = new DataView(buf);
+      if (dv.getUint8(0) !== 1 || !LV.on || dv.getUint16(2) !== LV.sid) return;
+      const seq = dv.getUint32(4), at = dv.getFloat64(8);
+      if (LV.seq >= 0 && seq <= LV.seq) return;   // (late or twice: the schedule has moved on)
+      if (LV.seq >= 0 && seq > LV.seq + 1) LV.lost += seq - LV.seq - 1;
+      LV.seq = seq; LV.frames++;
+      const dec = LV.dec;
+      if (!dec || dec.state !== 'configured') return;   // (still being set up: this frame missed)
+      if (LV.ats.size > 200) LV.ats.clear();
+      LV.ats.set(seq, at);
+      try { dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: seq, data: new Uint8Array(buf, 16) })); } catch (e) { LV.lost++; }
+    }
+    // the node everything plays into, on the shell's context (made again on a new one): to the destination unless claimed
+    function liveNode() {
+      const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null;
+      if (!ctx || (LV.out && LV.ctx === ctx)) return LV.out;
+      if (LV.out) { try { LV.out.disconnect(); } catch (e) { /* gone */ } LV.claim = ''; LV.claimKey = ''; }   // (a claim on the old context goes with it)
+      try {
+        const g = ctx.createGain();
+        g.gain.value = 0; LV.gt = -1;
+        g.connect(ctx.destination);
+        Object.assign(LV, { out: g, ctx, anchor: null });
+        liveGain();
+      } catch (e) { LV.out = null; LV.ctx = null; }
+      return LV.out;
+    }
+    // its level: 0 while this device's Sound button is off (a 0.1 s fade; not Sound effects, not Narration), 1 for a claimer
+    // (it has its own gain), else LIVE_LEVEL
+    function liveGain() {
+      if (!LV.out) return;
+      const tg = HOST.audio.muted ? 0 : LV.claim ? 1 : LIVE_LEVEL;
+      if (tg === LV.gt) return;
+      LV.gt = tg;
+      try { LV.out.gain.setTargetAtTime(tg, LV.out.context.currentTime, 0.03); } catch (e) { /* closed */ }
+    }
+    // a story's item that plays it from where it stands (the studio): the link to the destination cut, the claimer links
+    // liveNode() to its own nodes; only the claimer releases (the shell does too: leaving, another story)
+    function liveClaim(owner) {
+      if (typeof owner !== 'string' || !owner) return false;
       const out = liveNode();
-      if (!out) { LV.skipped++; return; }
-      const n = d.numberOfFrames, nc = Math.max(1, Math.min(2, d.numberOfChannels)), b = ctx.createBuffer(nc, n, d.sampleRate);
-      let sum = 0;
-      for (let c = 0; c < nc; c++) {
-        const f = new Float32Array(n);
-        try { d.copyTo(f, { planeIndex: c, format: 'f32-planar' }); } catch (e) {
-          // (a decoder that gives interleaved samples only: taken apart here)
+      if (!out) return false;
+      if (LV.claim !== owner) { try { out.disconnect(out.context.destination); } catch (e) { /* not linked */ } }
+      LV.claim = owner.slice(0, 24); LV.claimKey = HOST.curKey || '';
+      liveGain();
+      return true;
+    }
+    function liveRelease(owner) {
+      if (!LV.claim || owner !== LV.claim) return false;
+      LV.claim = ''; LV.claimKey = '';
+      if (LV.out) { try { LV.out.disconnect(); LV.out.connect(LV.out.context.destination); } catch (e) { /* closed */ } }   // (the claimer's own link goes too)
+      liveGain();
+      return true;
+    }
+    // a decoded frame: copied to an AudioBuffer on the shell's context and scheduled LIVE_AHEAD behind, each next one at the end
+    // of the one before; one due too soon moves the schedule back to LIVE_AHEAD, one too far ahead is dropped (late)
+    function liveOutData(d, dec) {
+      try {
+        const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null, at = LV.ats.get(d.timestamp);
+        LV.ats.delete(d.timestamp);
+        if (dec !== LV.dec || !ctx) { LV.skipped++; return; }   // (no context: dropped, nothing kept)
+        const out = liveNode();
+        if (!out) { LV.skipped++; return; }
+        const n = d.numberOfFrames, nc = Math.max(1, Math.min(2, d.numberOfChannels)), b = ctx.createBuffer(nc, n, d.sampleRate);
+        let sum = 0;
+        for (let c = 0; c < nc; c++) {
+          const f = new Float32Array(n);
+          try { d.copyTo(f, { planeIndex: c, format: 'f32-planar' }); } catch (e) {
+            // (a decoder that gives interleaved samples only: taken apart here)
+            const all = new Float32Array(n * d.numberOfChannels);
+            d.copyTo(all, { planeIndex: 0 });
+            for (let i = 0; i < n; i++) f[i] = all[i * d.numberOfChannels + c];
+          }
+          b.copyToChannel(f, c);
+          if (c === 0) for (let i = 0; i < n; i++) sum += f[i] * f[i];
+        }
+        LV.level = LV.level * 0.8 + Math.min(1, Math.sqrt(sum / Math.max(1, n))) * 0.2;
+        const t = ctx.currentTime;
+        if (LV.anchor !== ctx) { LV.next = t + LIVE_AHEAD; LV.anchor = ctx; }
+        else if (LV.next < t + LIVE_MIN) { LV.next = t + LIVE_AHEAD; LV.late++; }   // (ran dry: starts again LIVE_AHEAD behind)
+        else if (LV.next > t + LIVE_MAX) { LV.late++; LV.skipped++; return; }   // (too far ahead, after a burst or a faster sender: this frame dropped so the queue drains; moving the schedule back would play over what is already queued)
+        const src = ctx.createBufferSource();
+        src.buffer = b; src.connect(out); src.start(LV.next);
+        src.onended = () => { try { src.disconnect(); } catch (e) { /* gone */ } };
+        if (Number.isFinite(at)) LV.lagMs = Math.round(now() - at + (LV.next - t) * 1000);
+        LV.next += b.duration; LV.heardAt = performance.now();
+      } finally { try { d.close(); } catch (e) { /* closed */ } }
+    }
+    function liveSound() {
+      return { mode: LV.mode, want: liveWant(), on: LV.on, playing: LV.heardAt > 0 && performance.now() - LV.heardAt < 500, level: Math.round(LV.level * 1000) / 1000, lagMs: LV.lagMs,
+        frames: LV.frames, lost: LV.lost, late: LV.late, skipped: LV.skipped, src: LV.cfg ? 'cfg' : '', by: LV.by, claimed: LV.claim, why: LV.why, avail: liveAvail(), sub: LV.sub };
+    }
+    function setLiveMode(m) {
+      if (!LIVE_MODES.includes(m) || m === LV.mode) return;
+      LV.mode = m;
+      HOST.settings.save('live', m);
+      liveStep(); changed();
+    }
+    // the settings rows' words (the Shared dialog, the headset menu, the phone sheet)
+    const LIVE_NOTE = { auto: 'Plays here when this device is elsewhere, not in the room', on: 'Plays here even in the room', off: 'Never plays here' };
+    const LIVE_SHORT = { auto: 'Plays when you are elsewhere', on: 'Plays even in the room', off: 'Never plays' };
+    const liveNext = () => LIVE_MODES[(LIVE_MODES.indexOf(LV.mode) + 1) % LIVE_MODES.length];
+    function liveState() {
+      if (!liveAvail()) return C.via === 'relay' && C.status === 'open' ? 'Not available: this relay is too old for live sound' : 'Not available: rooms on a relay only';
+      if (LV.cant) return LV.cant;
+      const s = liveSound();
+      return s.playing ? 'Playing now' : s.on ? (s.want ? 'Starting...' : 'The output page is streaming') : 'The output page is not streaming';
+    }
+
+    // ============================================== talk: hearing ==
+    // (v178; docs/agents/shared-rooms.md "Talk") The others' voices. The relay sends every member the room's list of
+    // talkers (@talk: sid, id, cfg, here) and, while this device hears (talk-sub: Talk on, Sound on, a room on a relay, a VR
+    // headset that has said where it is), their Opus frames (binary, tag 2: fl, sid, seq, at). One AudioDecoder a talker, a
+    // short jitter buffer that follows the spread of the frames' lateness (TALK_TMIN to TALK_TMAX), a GainNode each on the
+    // shell's one context (HOST.audio.fx(); never a context of its own, never live sound's LV.out), and in a headset an
+    // HRTF PannerNode at the talker's drawn head (never further than TALK_FAR). Nobody here hears someone here through
+    // Talk: they hear each other in the air
+    const TALK_T0 = 0.08, TALK_TMIN = 0.06, TALK_TMAX = 0.3, TALK_SOON = 0.01, TALK_SLACK = 0.1, TALK_LEVEL = 1, TALK_REF = 1.5, TALK_ROLL = 0.5, TALK_FAR = 6, TALK_JW = 50;
+    const TH = { sub: false, subWs: null, test: false, list: [], listWs: null, talkers: new Map(), stray: 0, sig: '' };
+    const _tk = new THREE.Vector3(), _tk2 = new THREE.Vector3(), _tk3 = new THREE.Vector3();
+    const TALK_TITLE = 'Talk: your voice goes through the relay to everyone in this room who is elsewhere, and theirs comes to you. People in the same place hear each other in person. A screen always counts as elsewhere: next to the headsets, keep Talk off. Headphones help.';
+    // (hearing follows only the Sound button: never Sound effects or Narration)
+    const talkHearWant = () => !!(TK.on && talkAvail() && !askHere() && !talkLacks().includes('AudioDecoder') && !HOST.audio.muted);
+    // (from the pump, at most 5 times a second, in a room or not): the microphone's step ("talk: sending"), the list
+    // forgotten off a Talk room or from an older socket, subscribed or not (again on each new socket: a reconnect starts
+    // unsubscribed), the records kept in step, and the rows' line
+    function talkStep() {
+      if (TKH.step) TKH.step();
+      if (!talkAvail() && !TH.test) { TH.list = []; TH.listWs = null; }
+      if (!TH.test && TH.listWs && TH.listWs !== C.ws) { TH.list = []; TH.listWs = null; }   // (the relay sends a list after a welcome only when someone talks)
+      const want = talkHearWant(), open = !!(C.ws && C.ws.readyState === 1 && C.status === 'open' && C.via === 'relay');
+      if (TH.sub && TH.subWs !== C.ws) { TH.sub = false; TH.subWs = null; }
+      if (want && open && !TH.sub) { if (send({ t: 'talk-sub', on: true })) { TH.sub = true; TH.subWs = C.ws; } }
+      else if (!want && TH.sub) { if (open) send({ t: 'talk-sub', on: false }); TH.sub = false; TH.subWs = null; }
+      talkSync();
+      const sig = J([TK.on, TK.mic, TK.phase, talkLine(talkState())]);
+      if (sig !== TH.sig) { TH.sig = sig; if (C.code) changed(); }   // (the dialog's, the menu's and the phone sheet's line)
+    }
+    const talkB64 = s => typeof s === 'string' && s.length <= 512 && /^[A-Za-z0-9+/]*={0,2}$/.test(s);
+    // the relay's list of talkers (to every member, Talk on or not): each entry checked, at most 16
+    function talkFx(v) {
+      if (!v || typeof v !== 'object' || !Array.isArray(v.list)) return;
+      const list = [], sids = new Set();
+      for (const e of v.list) {
+        if (list.length >= 16) break;
+        if (!e || typeof e !== 'object' || !Number.isInteger(e.sid) || e.sid < 1 || e.sid > 65535 || sids.has(e.sid) || typeof e.id !== 'string' || !e.id || e.id.length > 64) continue;
+        const c = e.cfg;
+        if (!c || typeof c !== 'object' || c.codec !== 'opus' || !TALK_RATES.includes(c.sampleRate) || c.numberOfChannels !== 1 || (c.description !== undefined && !talkB64(c.description))) continue;
+        sids.add(e.sid);
+        list.push({ sid: e.sid, id: e.id, here: e.here === true, cfg: { codec: 'opus', sampleRate: c.sampleRate, numberOfChannels: 1, ...(c.description ? { description: c.description } : {}) } });
+      }
+      TH.list = list; TH.listWs = C.ws;
+      talkSync();
+    }
+    // a record for every talker this device hears (not itself, not here while it is here), while it hears; each one's level
+    function talkSync() {
+      const hearing = TH.sub || TH.test, me = here(), keep = new Set();
+      if (hearing) {
+        for (const e of TH.list) {
+          if (e.id === C.id || (me && e.here)) continue;
+          let T = TH.talkers.get(e.sid);
+          if (T && (T.id !== e.id || J(T.cfg) !== J(e.cfg))) { talkDrop(T); T = null; }   // (a sid used again by another stream)
+          if (!T) T = talkNew(e);
+          T.here = e.here; keep.add(e.sid);
+        }
+      }
+      for (const T of [...TH.talkers.values()]) if (!keep.has(T.sid)) talkDrop(T);
+      for (const T of TH.talkers.values()) { talkGain(T); if (!HOST.session && T.panned) talkWire(T, null); }
+    }
+    // a talker's record and its decoder (as live sound's: the config checked first)
+    function talkNew(e) {
+      const T = { sid: e.sid, id: e.id, here: e.here, cfg: e.cfg, dec: null, gen: 0, fails: [], ctx: null, g: null, p: null,
+        panned: false, gt: -1, pt: 0, pos: null, next: 0, anchor: null, target: TALK_T0, js: [], jn: 0, seq: -1, meta: new Map(), frames: 0, lost: 0, late: 0, skipped: 0, level: 0, lagMs: 0, heardAt: 0, why: '' };
+      TH.talkers.set(T.sid, T);
+      const c = { codec: 'opus', sampleRate: e.cfg.sampleRate, numberOfChannels: 1 };
+      if (e.cfg.description) { try { c.description = Uint8Array.from(atob(e.cfg.description), ch => ch.charCodeAt(0)); } catch (err) { T.why = 'not supported'; return T; } }
+      if (typeof AudioDecoder !== 'function' || typeof EncodedAudioChunk !== 'function') { T.why = 'not supported'; return T; }
+      const gen = T.gen, go = () => {
+        if (gen !== T.gen) return;
+        try { talkDecoder(T, c); } catch (err) { T.why = 'not supported'; log('talk: decoder refused', { e: err && err.message }); }
+      };
+      if (AudioDecoder.isConfigSupported) AudioDecoder.isConfigSupported(c).then(r => { if (gen !== T.gen) return; if (r && r.supported) go(); else { T.why = 'not supported'; log('talk: cfg not supported'); } }, () => go());
+      else go();
+      return T;
+    }
+    // a decoder that fails (a bad packet closes it) is made again, at most 3 times in 10 s
+    function talkDecoder(T, c) {
+      const dec = new AudioDecoder({ output: d => talkOut(T, d, dec), error: e => {
+        log('talk: decoder failed', { e: e && e.message });
+        if (T.dec !== dec) return;
+        T.dec = null; T.anchor = null;
+        const t = performance.now();
+        T.fails = T.fails.filter(x => t - x < 10000); T.fails.push(t);
+        if (T.fails.length > 3 || TH.talkers.get(T.sid) !== T) { T.why = 'cannot decode'; return; }
+        try { talkDecoder(T, c); } catch (err) { T.why = 'cannot decode'; }
+      } });
+      dec.configure(c);
+      T.dec = dec;
+    }
+    // a record goes: its decoder closed, its nodes let go
+    function talkDrop(T) {
+      T.gen++;
+      if (T.dec) { try { if (T.dec.state !== 'closed') T.dec.close(); } catch (e) { /* closed */ } }
+      for (const n of [T.g, T.p]) if (n) { try { n.disconnect(); } catch (e) { /* gone */ } }
+      Object.assign(T, { dec: null, g: null, p: null, ctx: null, panned: false, anchor: null });
+      T.meta.clear();
+      if (TH.talkers.get(T.sid) === T) TH.talkers.delete(T.sid);
+    }
+    // a binary frame with tag 2 from the relay: checked, gaps counted, its lateness kept for the jitter target, decoded
+    function talkIn(buf) {
+      if (buf && ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+      if (!(buf instanceof ArrayBuffer) || buf.byteLength < 17 || buf.byteLength > 1016) return;
+      const dv = new DataView(buf);
+      if (dv.getUint8(0) !== 2) return;
+      const fl = dv.getUint8(1), seq = dv.getUint32(4), at = dv.getFloat64(8), T = TH.talkers.get(dv.getUint16(2));
+      if (!T) { TH.stray++; return; }
+      if (here() && T.here) { T.skipped++; return; }   // (the relay never sends it: checked again)
+      if (T.seq >= 0 && seq <= T.seq) return;   // (late or twice: the schedule has moved on)
+      if (T.seq >= 0 && seq > T.seq + 1) T.lost += seq - T.seq - 1;
+      T.seq = seq; T.frames++;
+      if (Number.isFinite(at)) {
+        T.js.push(now() - at); if (T.js.length > TALK_JW) T.js.shift();
+        if (++T.jn % 25 === 0 && T.js.length >= 25) {   // (the spread of the last frames' lateness, the 90th percentile over the earliest)
+          const v = T.js.slice().sort((a, b) => a - b);
+          T.target = Math.min(TALK_TMAX, Math.max(TALK_TMIN, 0.04 + (v[Math.floor(0.9 * (v.length - 1))] - v[0]) / 1000));
+        }
+      }
+      const dec = T.dec;
+      if (!dec || dec.state !== 'configured') return;   // (still being set up: this frame missed)
+      if (T.meta.size > 200) T.meta.clear();
+      T.meta.set(seq, { at, s: (fl & 1) === 1 });
+      try { dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: seq, data: new Uint8Array(buf, 16) })); } catch (e) { T.lost++; }
+    }
+    // a decoded frame: a mono AudioBuffer on the shell's context, scheduled the target behind (again at each new spurt), each
+    // next one at the end of the one before; one due too soon starts the schedule again, one too far ahead is dropped
+    function talkOut(T, d, dec) {
+      try {
+        const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null, m = T.meta.get(d.timestamp);
+        T.meta.delete(d.timestamp);
+        if (!ctx || dec !== T.dec || TH.talkers.get(T.sid) !== T) { T.skipped++; return; }   // (no context: dropped, nothing kept)
+        const g = talkNode(T, ctx);
+        if (!g) { T.skipped++; return; }
+        const n = d.numberOfFrames, b = ctx.createBuffer(1, n, d.sampleRate), f = new Float32Array(n);
+        try { d.copyTo(f, { planeIndex: 0, format: 'f32-planar' }); } catch (e) {
+          // (a decoder that gives interleaved samples only: the first channel taken out)
           const all = new Float32Array(n * d.numberOfChannels);
           d.copyTo(all, { planeIndex: 0 });
-          for (let i = 0; i < n; i++) f[i] = all[i * d.numberOfChannels + c];
+          for (let i = 0; i < n; i++) f[i] = all[i * d.numberOfChannels];
         }
-        b.copyToChannel(f, c);
-        if (c === 0) for (let i = 0; i < n; i++) sum += f[i] * f[i];
-      }
-      LV.level = LV.level * 0.8 + Math.min(1, Math.sqrt(sum / Math.max(1, n))) * 0.2;
-      const t = ctx.currentTime;
-      if (LV.anchor !== ctx) { LV.next = t + LIVE_AHEAD; LV.anchor = ctx; }
-      else if (LV.next < t + LIVE_MIN) { LV.next = t + LIVE_AHEAD; LV.late++; }   // (ran dry: starts again LIVE_AHEAD behind)
-      else if (LV.next > t + LIVE_MAX) { LV.late++; LV.skipped++; return; }   // (too far ahead, after a burst or a faster sender: this frame dropped so the queue drains; moving the schedule back would play over what is already queued)
-      const src = ctx.createBufferSource();
-      src.buffer = b; src.connect(out); src.start(LV.next);
-      src.onended = () => { try { src.disconnect(); } catch (e) { /* gone */ } };
-      if (Number.isFinite(at)) LV.lagMs = Math.round(now() - at + (LV.next - t) * 1000);
-      LV.next += b.duration; LV.heardAt = performance.now();
-    } finally { try { d.close(); } catch (e) { /* closed */ } }
-  }
-  function liveSound() {
-    return { mode: LV.mode, want: liveWant(), on: LV.on, playing: LV.heardAt > 0 && performance.now() - LV.heardAt < 500, level: Math.round(LV.level * 1000) / 1000, lagMs: LV.lagMs,
-      frames: LV.frames, lost: LV.lost, late: LV.late, skipped: LV.skipped, src: LV.cfg ? 'cfg' : '', by: LV.by, claimed: LV.claim, why: LV.why, avail: liveAvail(), sub: LV.sub };
-  }
-  function setLiveMode(m) {
-    if (!LIVE_MODES.includes(m) || m === LV.mode) return;
-    LV.mode = m;
-    HOST.settings.save('live', m);
-    liveStep(); changed();
-  }
-  // the settings rows' words (the Shared dialog, the headset menu, the phone sheet)
-  const LIVE_NOTE = { auto: 'Plays here when this device is elsewhere, not in the room', on: 'Plays here even in the room', off: 'Never plays here' };
-  const LIVE_SHORT = { auto: 'Plays when you are elsewhere', on: 'Plays even in the room', off: 'Never plays' };
-  const liveNext = () => LIVE_MODES[(LIVE_MODES.indexOf(LV.mode) + 1) % LIVE_MODES.length];
-  function liveState() {
-    if (!liveAvail()) return C.via === 'relay' && C.status === 'open' ? 'Not available: this relay is too old for live sound' : 'Not available: rooms on a relay only';
-    if (LV.cant) return LV.cant;
-    const s = liveSound();
-    return s.playing ? 'Playing now' : s.on ? (s.want ? 'Starting...' : 'The output page is streaming') : 'The output page is not streaming';
-  }
-
-  // ============================================== talk: hearing ==
-  // (v178; docs/agents/shared-rooms.md "Talk") The others' voices. The relay sends every member the room's list of
-  // talkers (@talk: sid, id, cfg, here) and, while this device hears (talk-sub: Talk on, Sound on, a room on a relay, a VR
-  // headset that has said where it is), their Opus frames (binary, tag 2: fl, sid, seq, at). One AudioDecoder a talker, a
-  // short jitter buffer that follows the spread of the frames' lateness (TALK_TMIN to TALK_TMAX), a GainNode each on the
-  // shell's one context (HOST.audio.fx(); never a context of its own, never live sound's LV.out), and in a headset an
-  // HRTF PannerNode at the talker's drawn head (never further than TALK_FAR). Nobody here hears someone here through
-  // Talk: they hear each other in the air
-  const TALK_T0 = 0.08, TALK_TMIN = 0.06, TALK_TMAX = 0.3, TALK_SOON = 0.01, TALK_SLACK = 0.1, TALK_LEVEL = 1, TALK_REF = 1.5, TALK_ROLL = 0.5, TALK_FAR = 6, TALK_JW = 50;
-  const TH = { sub: false, subWs: null, test: false, list: [], listWs: null, talkers: new Map(), stray: 0, sig: '' };
-  const _tk = new THREE.Vector3(), _tk2 = new THREE.Vector3(), _tk3 = new THREE.Vector3();
-  const TALK_TITLE = 'Talk: your voice goes through the relay to everyone in this room who is elsewhere, and theirs comes to you. People in the same place hear each other in person. A screen always counts as elsewhere: next to the headsets, keep Talk off. Headphones help.';
-  // (hearing follows only the Sound button: never Sound effects or Narration)
-  const talkHearWant = () => !!(TK.on && talkAvail() && !askHere() && !talkLacks().includes('AudioDecoder') && !HOST.audio.muted);
-  // (from the pump, at most 5 times a second, in a room or not): the microphone's step ("talk: sending"), the list
-  // forgotten off a Talk room or from an older socket, subscribed or not (again on each new socket: a reconnect starts
-  // unsubscribed), the records kept in step, and the rows' line
-  function talkStep() {
-    if (TKH.step) TKH.step();
-    if (!talkAvail() && !TH.test) { TH.list = []; TH.listWs = null; }
-    if (!TH.test && TH.listWs && TH.listWs !== C.ws) { TH.list = []; TH.listWs = null; }   // (the relay sends a list after a welcome only when someone talks)
-    const want = talkHearWant(), open = !!(C.ws && C.ws.readyState === 1 && C.status === 'open' && C.via === 'relay');
-    if (TH.sub && TH.subWs !== C.ws) { TH.sub = false; TH.subWs = null; }
-    if (want && open && !TH.sub) { if (send({ t: 'talk-sub', on: true })) { TH.sub = true; TH.subWs = C.ws; } }
-    else if (!want && TH.sub) { if (open) send({ t: 'talk-sub', on: false }); TH.sub = false; TH.subWs = null; }
-    talkSync();
-    const sig = J([TK.on, TK.mic, TK.phase, talkLine(talkState())]);
-    if (sig !== TH.sig) { TH.sig = sig; if (C.code) changed(); }   // (the dialog's, the menu's and the phone sheet's line)
-  }
-  const talkB64 = s => typeof s === 'string' && s.length <= 512 && /^[A-Za-z0-9+/]*={0,2}$/.test(s);
-  // the relay's list of talkers (to every member, Talk on or not): each entry checked, at most 16
-  function talkFx(v) {
-    if (!v || typeof v !== 'object' || !Array.isArray(v.list)) return;
-    const list = [], sids = new Set();
-    for (const e of v.list) {
-      if (list.length >= 16) break;
-      if (!e || typeof e !== 'object' || !Number.isInteger(e.sid) || e.sid < 1 || e.sid > 65535 || sids.has(e.sid) || typeof e.id !== 'string' || !e.id || e.id.length > 64) continue;
-      const c = e.cfg;
-      if (!c || typeof c !== 'object' || c.codec !== 'opus' || !TALK_RATES.includes(c.sampleRate) || c.numberOfChannels !== 1 || (c.description !== undefined && !talkB64(c.description))) continue;
-      sids.add(e.sid);
-      list.push({ sid: e.sid, id: e.id, here: e.here === true, cfg: { codec: 'opus', sampleRate: c.sampleRate, numberOfChannels: 1, ...(c.description ? { description: c.description } : {}) } });
+        b.copyToChannel(f, 0);
+        let sum = 0;
+        for (let i = 0; i < n; i++) sum += f[i] * f[i];
+        T.level = T.level * 0.8 + Math.min(1, Math.sqrt(sum / Math.max(1, n))) * 0.2;
+        const t = ctx.currentTime, s = !!(m && m.s);
+        if (T.anchor !== ctx) { T.next = t + T.target; T.anchor = ctx; }
+        else if (s) T.next = Math.max(T.next, t + T.target);                       // (a new spurt: the target's delay again)
+        else if (T.next < t + TALK_SOON) { T.next = t + T.target; T.late++; }       // (ran dry inside a spurt)
+        else if (T.next > t + T.target + TALK_SLACK) { T.late++; T.skipped++; return; }   // (too far ahead: dropped, the queue drains)
+        const src = ctx.createBufferSource();
+        src.buffer = b; src.connect(g); src.start(T.next);
+        src.onended = () => { try { src.disconnect(); } catch (e) { /* gone */ } };
+        if (m && Number.isFinite(m.at)) T.lagMs = Math.round(now() - m.at + (T.next - t) * 1000);
+        T.next += b.duration; T.heardAt = performance.now();
+      } finally { try { d.close(); } catch (e) { /* closed */ } }
     }
-    TH.list = list; TH.listWs = C.ws;
-    talkSync();
-  }
-  // a record for every talker this device hears (not itself, not here while it is here), while it hears; each one's level
-  function talkSync() {
-    const hearing = TH.sub || TH.test, me = here(), keep = new Set();
-    if (hearing) {
-      for (const e of TH.list) {
-        if (e.id === C.id || (me && e.here)) continue;
-        let T = TH.talkers.get(e.sid);
-        if (T && (T.id !== e.id || J(T.cfg) !== J(e.cfg))) { talkDrop(T); T = null; }   // (a sid used again by another stream)
-        if (!T) T = talkNew(e);
-        T.here = e.here; keep.add(e.sid);
-      }
-    }
-    for (const T of [...TH.talkers.values()]) if (!keep.has(T.sid)) talkDrop(T);
-    for (const T of TH.talkers.values()) { talkGain(T); if (!HOST.session && T.panned) talkWire(T, null); }
-  }
-  // a talker's record and its decoder (as live sound's: the config checked first)
-  function talkNew(e) {
-    const T = { sid: e.sid, id: e.id, here: e.here, cfg: e.cfg, dec: null, gen: 0, fails: [], ctx: null, g: null, p: null,
-      panned: false, gt: -1, pt: 0, pos: null, next: 0, anchor: null, target: TALK_T0, js: [], jn: 0, seq: -1, meta: new Map(), frames: 0, lost: 0, late: 0, skipped: 0, level: 0, lagMs: 0, heardAt: 0, why: '' };
-    TH.talkers.set(T.sid, T);
-    const c = { codec: 'opus', sampleRate: e.cfg.sampleRate, numberOfChannels: 1 };
-    if (e.cfg.description) { try { c.description = Uint8Array.from(atob(e.cfg.description), ch => ch.charCodeAt(0)); } catch (err) { T.why = 'not supported'; return T; } }
-    if (typeof AudioDecoder !== 'function' || typeof EncodedAudioChunk !== 'function') { T.why = 'not supported'; return T; }
-    const gen = T.gen, go = () => {
-      if (gen !== T.gen) return;
-      try { talkDecoder(T, c); } catch (err) { T.why = 'not supported'; log('talk: decoder refused', { e: err && err.message }); }
-    };
-    if (AudioDecoder.isConfigSupported) AudioDecoder.isConfigSupported(c).then(r => { if (gen !== T.gen) return; if (r && r.supported) go(); else { T.why = 'not supported'; log('talk: cfg not supported'); } }, () => go());
-    else go();
-    return T;
-  }
-  // a decoder that fails (a bad packet closes it) is made again, at most 3 times in 10 s
-  function talkDecoder(T, c) {
-    const dec = new AudioDecoder({ output: d => talkOut(T, d, dec), error: e => {
-      log('talk: decoder failed', { e: e && e.message });
-      if (T.dec !== dec) return;
-      T.dec = null; T.anchor = null;
-      const t = performance.now();
-      T.fails = T.fails.filter(x => t - x < 10000); T.fails.push(t);
-      if (T.fails.length > 3 || TH.talkers.get(T.sid) !== T) { T.why = 'cannot decode'; return; }
-      try { talkDecoder(T, c); } catch (err) { T.why = 'cannot decode'; }
-    } });
-    dec.configure(c);
-    T.dec = dec;
-  }
-  // a record goes: its decoder closed, its nodes let go
-  function talkDrop(T) {
-    T.gen++;
-    if (T.dec) { try { if (T.dec.state !== 'closed') T.dec.close(); } catch (e) { /* closed */ } }
-    for (const n of [T.g, T.p]) if (n) { try { n.disconnect(); } catch (e) { /* gone */ } }
-    Object.assign(T, { dec: null, g: null, p: null, ctx: null, panned: false, anchor: null });
-    T.meta.clear();
-    if (TH.talkers.get(T.sid) === T) TH.talkers.delete(T.sid);
-  }
-  // a binary frame with tag 2 from the relay: checked, gaps counted, its lateness kept for the jitter target, decoded
-  function talkIn(buf) {
-    if (buf && ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    if (!(buf instanceof ArrayBuffer) || buf.byteLength < 17 || buf.byteLength > 1016) return;
-    const dv = new DataView(buf);
-    if (dv.getUint8(0) !== 2) return;
-    const fl = dv.getUint8(1), seq = dv.getUint32(4), at = dv.getFloat64(8), T = TH.talkers.get(dv.getUint16(2));
-    if (!T) { TH.stray++; return; }
-    if (here() && T.here) { T.skipped++; return; }   // (the relay never sends it: checked again)
-    if (T.seq >= 0 && seq <= T.seq) return;   // (late or twice: the schedule has moved on)
-    if (T.seq >= 0 && seq > T.seq + 1) T.lost += seq - T.seq - 1;
-    T.seq = seq; T.frames++;
-    if (Number.isFinite(at)) {
-      T.js.push(now() - at); if (T.js.length > TALK_JW) T.js.shift();
-      if (++T.jn % 25 === 0 && T.js.length >= 25) {   // (the spread of the last frames' lateness, the 90th percentile over the earliest)
-        const v = T.js.slice().sort((a, b) => a - b);
-        T.target = Math.min(TALK_TMAX, Math.max(TALK_TMIN, 0.04 + (v[Math.floor(0.9 * (v.length - 1))] - v[0]) / 1000));
-      }
-    }
-    const dec = T.dec;
-    if (!dec || dec.state !== 'configured') return;   // (still being set up: this frame missed)
-    if (T.meta.size > 200) T.meta.clear();
-    T.meta.set(seq, { at, s: (fl & 1) === 1 });
-    try { dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: seq, data: new Uint8Array(buf, 16) })); } catch (e) { T.lost++; }
-  }
-  // a decoded frame: a mono AudioBuffer on the shell's context, scheduled the target behind (again at each new spurt), each
-  // next one at the end of the one before; one due too soon starts the schedule again, one too far ahead is dropped
-  function talkOut(T, d, dec) {
-    try {
-      const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null, m = T.meta.get(d.timestamp);
-      T.meta.delete(d.timestamp);
-      if (!ctx || dec !== T.dec || TH.talkers.get(T.sid) !== T) { T.skipped++; return; }   // (no context: dropped, nothing kept)
-      const g = talkNode(T, ctx);
-      if (!g) { T.skipped++; return; }
-      const n = d.numberOfFrames, b = ctx.createBuffer(1, n, d.sampleRate), f = new Float32Array(n);
-      try { d.copyTo(f, { planeIndex: 0, format: 'f32-planar' }); } catch (e) {
-        // (a decoder that gives interleaved samples only: the first channel taken out)
-        const all = new Float32Array(n * d.numberOfChannels);
-        d.copyTo(all, { planeIndex: 0 });
-        for (let i = 0; i < n; i++) f[i] = all[i * d.numberOfChannels];
-      }
-      b.copyToChannel(f, 0);
-      let sum = 0;
-      for (let i = 0; i < n; i++) sum += f[i] * f[i];
-      T.level = T.level * 0.8 + Math.min(1, Math.sqrt(sum / Math.max(1, n))) * 0.2;
-      const t = ctx.currentTime, s = !!(m && m.s);
-      if (T.anchor !== ctx) { T.next = t + T.target; T.anchor = ctx; }
-      else if (s) T.next = Math.max(T.next, t + T.target);                       // (a new spurt: the target's delay again)
-      else if (T.next < t + TALK_SOON) { T.next = t + T.target; T.late++; }       // (ran dry inside a spurt)
-      else if (T.next > t + T.target + TALK_SLACK) { T.late++; T.skipped++; return; }   // (too far ahead: dropped, the queue drains)
-      const src = ctx.createBufferSource();
-      src.buffer = b; src.connect(g); src.start(T.next);
-      src.onended = () => { try { src.disconnect(); } catch (e) { /* gone */ } };
-      if (m && Number.isFinite(m.at)) T.lagMs = Math.round(now() - m.at + (T.next - t) * 1000);
-      T.next += b.duration; T.heardAt = performance.now();
-    } finally { try { d.close(); } catch (e) { /* closed */ } }
-  }
-  // the record's GainNode on the shell's context (made again on a new one: the watchdog swaps contexts), to the destination
-  function talkNode(T, ctx) {
-    if (T.g && T.ctx === ctx) return T.g;
-    for (const n of [T.g, T.p]) if (n) { try { n.disconnect(); } catch (e) { /* gone */ } }
-    Object.assign(T, { g: null, p: null, ctx: null, panned: false, gt: -1, anchor: null });
-    try {
-      const g = ctx.createGain();
-      g.gain.value = 0;
-      g.connect(ctx.destination);
-      Object.assign(T, { g, ctx });
-      talkGain(T);
-    } catch (e) { T.g = null; T.ctx = null; }
-    return T.g;
-  }
-  // its level: 0 while this device's Sound button is off (a 0.1 s fade; not Sound effects, not Narration), else TALK_LEVEL
-  function talkGain(T) {
-    if (!T.g) return;
-    const tg = HOST.audio.muted ? 0 : TALK_LEVEL;
-    if (tg === T.gt) return;
-    T.gt = tg;
-    try { T.g.gain.setTargetAtTime(tg, T.g.context.currentTime, 0.03); } catch (e) { /* closed */ }
-  }
-  // the person's drawn head in the reference space, in a headset only (a body drawn in its place is at the same place)
-  function talkHead(id) {
-    if (!(HOST.session && !CAM.on && OV.room && OV.room.visible)) return null;
-    const o = OV.people.get(id);
-    return o && o.e && o.g.visible && o.avatar.visible ? _tk.copy(o.e.p).applyMatrix4(OV.room.matrix) : null;
-  }
-  // through an HRTF panner (a drawn head) or flat (a page, a phone, a talker with no head drawn here)
-  function talkWire(T, pos) {
-    if (!T.g || !T.ctx) return;
-    if (pos && !T.panned) {
+    // the record's GainNode on the shell's context (made again on a new one: the watchdog swaps contexts), to the destination
+    function talkNode(T, ctx) {
+      if (T.g && T.ctx === ctx) return T.g;
+      for (const n of [T.g, T.p]) if (n) { try { n.disconnect(); } catch (e) { /* gone */ } }
+      Object.assign(T, { g: null, p: null, ctx: null, panned: false, gt: -1, anchor: null });
       try {
-        if (!T.p || T.p.context !== T.ctx) {
-          const p = T.ctx.createPanner();
-          Object.assign(p, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: TALK_REF, rolloffFactor: TALK_ROLL, maxDistance: 10000 });
-          p.connect(T.ctx.destination);
-          T.p = p;
-        }
-        T.g.disconnect(); T.g.connect(T.p);
-        T.panned = true; T.pt = 0;
-      } catch (e) { /* closed */ }
-    } else if (!pos && T.panned) {
-      try { T.g.disconnect(); T.g.connect(T.ctx.destination); } catch (e) { /* closed */ }
-      T.panned = false; T.pos = null;
+        const g = ctx.createGain();
+        g.gain.value = 0;
+        g.connect(ctx.destination);
+        Object.assign(T, { g, ctx });
+        talkGain(T);
+      } catch (e) { T.g = null; T.ctx = null; }
+      return T.g;
     }
-  }
-  // (v299, as the shell's sound zone: index.html setP) a param's automation events cleared before each write, so they never
-  // pile up in a context that does not render (a "running" one whose clock stands still, an unworn headset): each write
-  // walks them all. The listener: cleared whole, then set (.value: only instant settings are written to it, the sound the
-  // same); a voice's place: only the events from now on (none, while the clock runs), then its glide (the same glide)
-  const talkSet = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
-  const talkTo = (P, v, t) => { P.cancelScheduledValues(t); P.setTargetAtTime(v, t, 0.02); };
-  // (every frame from the headset's tick while there are records) each voice from its talker's head, no further than
-  // TALK_FAR (a remote voice never fades away), and the listener at this head
-  function talkPlace(t) {
-    const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null;
-    if (!ctx || !HOST.session || !HD.ok) return;
-    let any = false;
-    for (const T of TH.talkers.values()) {
-      if (!T.g || T.ctx !== ctx) continue;
-      const h = talkHead(T.id);
-      talkWire(T, h);
-      if (!T.panned || !h) continue;
-      any = true;
-      if (t - T.pt < 33) continue;
-      T.pt = t;
-      _tk2.copy(h).sub(HD.p);
-      const d = _tk2.length();
-      if (d > TALK_FAR) _tk2.multiplyScalar(TALK_FAR / d);
-      _tk2.add(HD.p);
-      const P = T.p;
+    // its level: 0 while this device's Sound button is off (a 0.1 s fade; not Sound effects, not Narration), else TALK_LEVEL
+    function talkGain(T) {
+      if (!T.g) return;
+      const tg = HOST.audio.muted ? 0 : TALK_LEVEL;
+      if (tg === T.gt) return;
+      T.gt = tg;
+      try { T.g.gain.setTargetAtTime(tg, T.g.context.currentTime, 0.03); } catch (e) { /* closed */ }
+    }
+    // the person's drawn head in the reference space, in a headset only (a body drawn in its place is at the same place)
+    function talkHead(id) {
+      if (!(HOST.session && !CAM.on && OV.room && OV.room.visible)) return null;
+      const o = OV.people.get(id);
+      return o && o.e && o.g.visible && o.avatar.visible ? _tk.copy(o.e.p).applyMatrix4(OV.room.matrix) : null;
+    }
+    // through an HRTF panner (a drawn head) or flat (a page, a phone, a talker with no head drawn here)
+    function talkWire(T, pos) {
+      if (!T.g || !T.ctx) return;
+      if (pos && !T.panned) {
+        try {
+          if (!T.p || T.p.context !== T.ctx) {
+            const p = T.ctx.createPanner();
+            Object.assign(p, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: TALK_REF, rolloffFactor: TALK_ROLL, maxDistance: 10000 });
+            p.connect(T.ctx.destination);
+            T.p = p;
+          }
+          T.g.disconnect(); T.g.connect(T.p);
+          T.panned = true; T.pt = 0;
+        } catch (e) { /* closed */ }
+      } else if (!pos && T.panned) {
+        try { T.g.disconnect(); T.g.connect(T.ctx.destination); } catch (e) { /* closed */ }
+        T.panned = false; T.pos = null;
+      }
+    }
+    // (v299, as the shell's sound zone: index.html setP) a param's automation events cleared before each write, so they never
+    // pile up in a context that does not render (a "running" one whose clock stands still, an unworn headset): each write
+    // walks them all. The listener: cleared whole, then set (.value: only instant settings are written to it, the sound the
+    // same); a voice's place: only the events from now on (none, while the clock runs), then its glide (the same glide)
+    const talkSet = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
+    const talkTo = (P, v, t) => { P.cancelScheduledValues(t); P.setTargetAtTime(v, t, 0.02); };
+    // (every frame from the headset's tick while there are records) each voice from its talker's head, no further than
+    // TALK_FAR (a remote voice never fades away), and the listener at this head
+    function talkPlace(t) {
+      const ctx = HOST.audio && HOST.audio.fx ? HOST.audio.fx() : null;
+      if (!ctx || !HOST.session || !HD.ok) return;
+      let any = false;
+      for (const T of TH.talkers.values()) {
+        if (!T.g || T.ctx !== ctx) continue;
+        const h = talkHead(T.id);
+        talkWire(T, h);
+        if (!T.panned || !h) continue;
+        any = true;
+        if (t - T.pt < 33) continue;
+        T.pt = t;
+        _tk2.copy(h).sub(HD.p);
+        const d = _tk2.length();
+        if (d > TALK_FAR) _tk2.multiplyScalar(TALK_FAR / d);
+        _tk2.add(HD.p);
+        const P = T.p;
+        try {
+          if (P.positionX) { const c = ctx.currentTime; talkTo(P.positionX, _tk2.x, c); talkTo(P.positionY, _tk2.y, c); talkTo(P.positionZ, _tk2.z, c); }
+          else P.setPosition(_tk2.x, _tk2.y, _tk2.z);
+        } catch (e) { /* closed */ }
+        T.pos = [_tk2.x, _tk2.y, _tk2.z].map(v => Math.round(v * 1000) / 1000);
+      }
+      if (!any) return;
+      // (as sfx.js's listener(), which sets the same values, but only while it runs)
+      const L = ctx.listener, f = _tk3.set(0, 0, -1).applyQuaternion(HD.q), u = _tk2.set(0, 1, 0).applyQuaternion(HD.q);
       try {
-        if (P.positionX) { const c = ctx.currentTime; talkTo(P.positionX, _tk2.x, c); talkTo(P.positionY, _tk2.y, c); talkTo(P.positionZ, _tk2.z, c); }
-        else P.setPosition(_tk2.x, _tk2.y, _tk2.z);
-      } catch (e) { /* closed */ }
-      T.pos = [_tk2.x, _tk2.y, _tk2.z].map(v => Math.round(v * 1000) / 1000);
+        if (L.positionX) {
+          talkSet(L.positionX, HD.p.x); talkSet(L.positionY, HD.p.y); talkSet(L.positionZ, HD.p.z);
+          talkSet(L.forwardX, f.x); talkSet(L.forwardY, f.y); talkSet(L.forwardZ, f.z);
+          talkSet(L.upX, u.x); talkSet(L.upY, u.y); talkSet(L.upZ, u.z);
+        } else { L.setPosition(HD.p.x, HD.p.y, HD.p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+      } catch (e) { /* an old engine: the listener stays */ }
     }
-    if (!any) return;
-    // (as sfx.js's listener(), which sets the same values, but only while it runs)
-    const L = ctx.listener, f = _tk3.set(0, 0, -1).applyQuaternion(HD.q), u = _tk2.set(0, 1, 0).applyQuaternion(HD.q);
-    try {
-      if (L.positionX) {
-        talkSet(L.positionX, HD.p.x); talkSet(L.positionY, HD.p.y); talkSet(L.positionZ, HD.p.z);
-        talkSet(L.forwardX, f.x); talkSet(L.forwardY, f.y); talkSet(L.forwardZ, f.z);
-        talkSet(L.upX, u.x); talkSet(L.upY, u.y); talkSet(L.upZ, u.z);
-      } else { L.setPosition(HD.p.x, HD.p.y, HD.p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
-    } catch (e) { /* an old engine: the listener stays */ }
-  }
-  // leaving the room: the microphone closed ("talk: sending"), unsubscribed, the list and every record gone
-  function talkLeave() {
-    if (TKH.halt) TKH.halt('left');
-    TH.sub = false; TH.subWs = null; TH.list = []; TH.listWs = null;
-    for (const T of [...TH.talkers.values()]) talkDrop(T);
-    TH.sig = '';
-  }
-  // (tests) hearing without a room: records from talkFx, decoding in talkIn
-  function talkTest(on) { TH.test = !!on; talkSync(); return TH.test; }
-  // which of the two buttons a press may use (Talk can always be turned off)
-  const talkBtns = s => ({ talk: s.on || (s.avail && !s.lacks.includes('AudioDecoder')), mic: s.on && s.avail && !s.lacks.some(x => x !== 'AudioDecoder') });
-  // this device's side and the talkers it would hear (open microphones, not this device, not here while it is here)
-  function talkState() {
-    const me = here(), ts = performance.now(), r3 = v => Math.round(v * 1000) / 1000;
-    const talkers = TH.list.filter(e => e.id !== C.id && !(me && e.here)).map(e => {
-      const T = TH.talkers.get(e.sid);
-      return { id: e.id, name: (member(e.id) || {}).name || 'Someone', sid: e.sid, here: e.here, rec: !!T, frames: T ? T.frames : 0, lost: T ? T.lost : 0, late: T ? T.late : 0,
-        skipped: T ? T.skipped : 0, level: T ? r3(T.level) : 0, lagMs: T ? T.lagMs : 0, target: T ? Math.round(T.target * 1000) : 0, playing: !!T && T.heardAt > 0 && ts - T.heardAt < 500,
-        panned: !!T && T.panned, gain: T ? T.gt : 0, pos: T ? T.pos : null, why: T ? T.why : '' };
-    });
-    return Object.assign(talkMic(), { hear: TH.sub, test: TH.test, soundOff: !!HOST.audio.muted, session: !!HOST.session, here: me,
-      ear: HOST.session && HD.ok ? [r3(HD.p.x), r3(HD.p.y), r3(HD.p.z)] : null, stray: TH.stray, talkers });
-  }
-  // the rows' line (the Shared dialog, the headset menu's Circles tab, the phone sheet)
-  function talkLine(s) {
-    if (!s.avail) return s.why;
-    if (s.lacks.includes('AudioDecoder')) return 'This browser cannot use Talk (no ' + s.lacks.join(', no ') + ')';
-    const n = s.talkers.length, names = s.talkers.slice(0, 3).map(t => t.name).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '');
-    if (!s.on) return n ? (n === 1 ? '1 person is' : n + ' people are') + ' talking: turn Talk on to hear them' : 'Off: no microphone, nothing heard';
-    if (s.ask) return 'First answer the menu: are you in the same room as the others?';
-    const lt = s.lacks.filter(x => x !== 'AudioDecoder');
-    const you = lt.length ? 'Listening only: this browser cannot talk (no ' + lt.join(', no ') + ')'
-      : s.full ? 'The room is full for Talk (' + s.max + ' microphones): press Mic to try again'
-      : s.phase === 'error' && s.err ? s.err
-      : s.phase === 'asking' ? (s.session && s.askMs > 8000 ? 'Allow the microphone for this site: the question may show outside VR' : 'Waiting for the microphone')
-      : !s.mic ? (s.held === 'room' ? 'Mic muted in this new room: press Mic to talk' : s.held === 'reload' ? 'Mic muted after the reload: press Mic to talk' : 'Mic muted: you only listen')
-      : s.phase === 'live' && s.open ? (s.subs === 1 ? '1 person hears you' : s.subs > 1 ? s.subs + ' people hear you' : 'Nobody hears you yet')
-      : 'Opening the microphone';
-    return you + '. ' + (!n ? 'Nobody else is talking' : s.soundOff ? 'Sound is off: turn it on to hear ' + names : 'Talking: ' + names);
-  }
+    // leaving the room: the microphone closed ("talk: sending"), unsubscribed, the list and every record gone
+    function talkLeave() {
+      if (TKH.halt) TKH.halt('left');
+      TH.sub = false; TH.subWs = null; TH.list = []; TH.listWs = null;
+      for (const T of [...TH.talkers.values()]) talkDrop(T);
+      TH.sig = '';
+    }
+    // (tests) hearing without a room: records from talkFx, decoding in talkIn
+    function talkTest(on) { TH.test = !!on; talkSync(); return TH.test; }
+    // which of the two buttons a press may use (Talk can always be turned off)
+    const talkBtns = s => ({ talk: s.on || (s.avail && !s.lacks.includes('AudioDecoder')), mic: s.on && s.avail && !s.lacks.some(x => x !== 'AudioDecoder') });
+    // this device's side and the talkers it would hear (open microphones, not this device, not here while it is here)
+    function talkState() {
+      const me = here(), ts = performance.now(), r3 = v => Math.round(v * 1000) / 1000;
+      const talkers = TH.list.filter(e => e.id !== C.id && !(me && e.here)).map(e => {
+        const T = TH.talkers.get(e.sid);
+        return { id: e.id, name: (member(e.id) || {}).name || 'Someone', sid: e.sid, here: e.here, rec: !!T, frames: T ? T.frames : 0, lost: T ? T.lost : 0, late: T ? T.late : 0,
+          skipped: T ? T.skipped : 0, level: T ? r3(T.level) : 0, lagMs: T ? T.lagMs : 0, target: T ? Math.round(T.target * 1000) : 0, playing: !!T && T.heardAt > 0 && ts - T.heardAt < 500,
+          panned: !!T && T.panned, gain: T ? T.gt : 0, pos: T ? T.pos : null, why: T ? T.why : '' };
+      });
+      return Object.assign(talkMic(), { hear: TH.sub, test: TH.test, soundOff: !!HOST.audio.muted, session: !!HOST.session, here: me,
+        ear: HOST.session && HD.ok ? [r3(HD.p.x), r3(HD.p.y), r3(HD.p.z)] : null, stray: TH.stray, talkers });
+    }
+    // the rows' line (the Shared dialog, the headset menu's Circles tab, the phone sheet)
+    function talkLine(s) {
+      if (!s.avail) return s.why;
+      if (s.lacks.includes('AudioDecoder')) return 'This browser cannot use Talk (no ' + s.lacks.join(', no ') + ')';
+      const n = s.talkers.length, names = s.talkers.slice(0, 3).map(t => t.name).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '');
+      if (!s.on) return n ? (n === 1 ? '1 person is' : n + ' people are') + ' talking: turn Talk on to hear them' : 'Off: no microphone, nothing heard';
+      if (s.ask) return 'First answer the menu: are you in the same room as the others?';
+      const lt = s.lacks.filter(x => x !== 'AudioDecoder');
+      const you = lt.length ? 'Listening only: this browser cannot talk (no ' + lt.join(', no ') + ')'
+        : s.full ? 'The room is full for Talk (' + s.max + ' microphones): press Mic to try again'
+        : s.phase === 'error' && s.err ? s.err
+        : s.phase === 'asking' ? (s.session && s.askMs > 8000 ? 'Allow the microphone for this site: the question may show outside VR' : 'Waiting for the microphone')
+        : !s.mic ? (s.held === 'room' ? 'Mic muted in this new room: press Mic to talk' : s.held === 'reload' ? 'Mic muted after the reload: press Mic to talk' : 'Mic muted: you only listen')
+        : s.phase === 'live' && s.open ? (s.subs === 1 ? '1 person hears you' : s.subs > 1 ? s.subs + ' people hear you' : 'Nobody hears you yet')
+        : 'Opening the microphone';
+      return you + '. ' + (!n ? 'Nobody else is talking' : s.soundOff ? 'Sound is off: turn it on to hear ' + names : 'Talking: ' + names);
+    }
+    return Object.freeze({ LIVE_NOTE, LIVE_SHORT, LV, TALK_TITLE, TH, TK, TKH, liveAvail, liveClaim, liveFx, liveIn, liveLeave, liveNext, liveNode, liveRelease, liveSound, liveState, liveStep, setLiveMode, setTalk, setTalkMic, sndCan, sndSend, sndStart, sndStop, sndWhy, talkBtns, talkFx, talkGate, talkIn, talkLacks, talkLeave, talkLine, talkMic, talkPlace, talkSave, talkSend, talkState, talkStep, talkTest });
+  })();
+  const { LIVE_NOTE, LIVE_SHORT, LV, TALK_TITLE, TH, TK, TKH, liveAvail, liveClaim, liveFx, liveIn, liveLeave, liveNext, liveNode, liveRelease, liveSound, liveState, liveStep, setLiveMode, setTalk, setTalkMic, sndCan, sndSend, sndStart, sndStop, sndWhy, talkBtns, talkFx, talkGate, talkIn, talkLacks, talkLeave, talkLine, talkMic, talkPlace, talkSave, talkSend, talkState, talkStep, talkTest } = TALK;
 
   const SHM = { cv: null, mesh: null, nd: 0, nv: 0, f: 1 };   // (sharpMenu's answer, kept)
   HOST.collab = {
