@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 115**.
+**the next part is 116**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 115 measures v395 on q3x (19 December, 12:49 to 13:32 UTC; the measuring agent's report came back empty, so the part was written from the saved records): all thirteen kinds of studio item fill the registry of kinds from their own files and the item card is built through it (plan row MR, group C, row 12, step 3b, the last release of the group); only `stories/studio.js` changed among the app's files, so the page did not reload and no short run was posted. Eight jobs, all done, on the page the cable helper opened at 11:55:51 (53 to 92 minutes old): airports whole, the studio-edit plan three times, the data network plan three times, airports whole again. Against v392's three studio-edit runs on a page of like age (66 to 77 minutes against 60 to 71) there is no rise beyond the band set before the run (0.1 ms in the mean of three, 0.2 ms in script time): the whole plan 9.016 against 8.941 ms (+0.075), script 4.144 against 4.116 (+0.028), missed 183 against 172; but the eight editing steps each read +0.09 to +0.17 ms higher in the mean (three of them above all three of v392's runs; script +0.02 to +0.10 ms), each inside a step's noise and all of one sign, so a cost of the order of 0.1 ms in editing mode from the registry's two steps (v394 and v395) is possible and not shown. Against v394's three runs on the same page at 8 to 21 minutes old everything reads higher (the whole plan +0.184 ms, script +0.244 ms, the viewing steps and airports with it), which is the page's age and says nothing about the release: airports' script time on this page read 1.174 ms at 2 minutes, 1.342 at 40, 1.351 at 54 and 1.406 at 92 minutes, so after about an hour a page's age is what counts (this corrects part 114's "two kinds of fresh page", true only of the first minutes). The data network plan three times is within 0.023 ms in every step's mean of v393's and v394's (missed 12, 12 and 12 against 13, 10, 4 and 7, 10, 6). Owed: one like-for-like round, the studio-edit plan three times on a young page beside v394's three; until then v395 holds by the measure set for it and a small cost in editing mode is not ruled out.
 
 Part 114 measures v394 on q3x (19 December, 09:51 to 12:42 UTC): the studio's screens, link cards and data networks answer through a registry of kinds, each kind's own file filling its entry (plan row MR, group C, row 12, step 3a); only `stories/studio.js` changed among the app's files, so the shell kept v393's id and the headset posted no short run. Four things in order. The data network plan was taken three times at v393 first (09:51 to 10:06; one try was refused because the checkout already held v394's studio build, and was sent again with `--any-fp`). A first try at v394 (10:10 to 10:52) **stopped**: airports whole was done, then the studio-edit plan failed at step 12, edit select, "timed out after 60 s", the retry could not open the studio ("no frame was drawn") and the next job was lost; the headset's own frame lines end at 10:19:33, 3 s into the step, the page's script went on and counted no error, the headset cooled from 42 to 27 C, the cable helper's reopen failed at 11:08, the owner found it normal at about 11:13, and a second reopen at 11:55:50 brought it back in bench mode. Headless, the bench's own code ran the real plan on v394 and on v393 alike (AR and VR, controllers and two tracked hands) with no error, and a read of the diff finds nothing that can throw or loop for the bench's scene: **the stop was the headset's, not the release's, as far as the records can show; what stopped the frames is not known** (the Quest's own logs for 10:19 to 10:23 could say). A second try on the reopened page (11:57 to 12:42), all eight jobs done, none failed: **v394 holds.** The studio-edit plan's frame-weighted mean over its twelve measured steps is 8.747, 8.844 and 8.906 ms against v392's 8.875, 9.004 and 8.945 (the means of three 8.832 against 8.941), script time 3.780, 3.937 and 3.985 ms against 3.990, 4.209 and 4.149 (3.901 against 4.116), missed frames 150, 158 and 179 against 185, 168 and 163; edit select, the step that stopped the first try, ran three times (7, 7 and 5 missed). The data network plan's eight measured steps are within 0.010 ms in the mean and 0.040 ms in script time of v393's three runs, 0 to 7 missed frames a step against 0 to 8, the picks, the card carried, Back and the budget as before. **Two kinds of fresh page**: the second try's page was opened by the cable helper, the earlier new pages had reloaded themselves for an update; its first airports run reads 1.174 ms of script against 1.263 to 1.332 on the six new pages that reloaded (mean 1.297) and 1.156 and 1.135 on v384's helper-opened page, so a page the helper opens reads about 0.12 ms lower, and v394's lower studio figures (0.1 ms in the mean, 0.2 ms in script time) are the page's, not the release's: the reading is no rise, and a release measured on a reopened page is compared only with another reopened page. The records also show that the first try's "fresh" airports run (1.412 ms) was on a page 52 minutes old that had played the studio, and that the first airports runs of v390 and v392 were on pages 56 and 60 minutes old (a studio-only release does not reload the page). Airports whole: reopened and fresh 8.388 ms, 0.768 missed a second, script 1.174 ms, after the six studio and data network runs 8.395, 0.900, 1.342 (the step inside the page +0.168 ms). q3x 40 C, CPU and GPU 65 to 67 C, thermal 0; nothing was looked at by a person, and the grip's size limits for screens, link cards and data networks, and carrying them by hand, need a worn headset.
 
@@ -80,6 +82,296 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 115. v395 on q3x: the studio's registry of kinds for all thirteen kinds, on a page an hour old (networks-v395, q3x, plan row MR, group C, row 12, step 3b)
+
+**The measuring agent's own report came back empty.** This part was written from the saved records of the eight jobs
+(`/tmp/claude-0/s/554467395500/scratchpad/v395-q3x/`: each job's record as `.json` and `.md`, the tool's own summary rows,
+the notes of the times, and the three small scripts the agent left, which only read), not from a report. Every figure
+below is read from those records.
+
+**Why.** v395 (pushed 19 December, 12:45:27 UTC) is step 3b of row 12 of the modularity and code review (plan row MR,
+group C), the last release of the group. After v394 (part 114) all thirteen kinds of studio item fill the registry of
+kinds (`tools/studio/engine/kinds.js`) from their own files, and the item card is built through it. Only
+`stories/studio.js` changed among the app's files, so the shell kept its id (`9e79dcf2367aee46`, shell number 393, as at
+v393 and v394), the page did not reload and the headset posted no short run. The studio's build is `8738d5a6` (v394's:
+`14b0729d`; every studio-edit and data network record says it). The bench's studio scene, bliss-xp, holds objects, trigger
+cubes, sounds, groups and sequences, so the registry's two steps (v394 and v395) now sit under every item the studio-edit
+plan touches. The band stated before the run, for a rise to count: 0.1 ms in the mean of three, 0.2 ms in script time,
+the whole studio-edit plan, against v392 (part 112), which has neither step, on a page of like age.
+
+**When and what ran.** q3x only (a Quest 3, the bench's reference; every job `--hs q3x`), one job at a time of ours, none
+cancelled, nothing else sent. q3x's row said `networks-v395` at 12:48:27 (3 min 00 s after the push; four looks in a row
+by 12:49:29), and the page said v394 at the start of the run (12:46:46). The ids are shortened to their last four letters
+where a table is tight. The times are the job's own (asked, taken, ended after its own duration). Every record says the
+release it ran, three.js r187, AR at 120 Hz, depth sensing granted, no page error (`errs` 0) and no frame-loop error. The
+page of all eight jobs is the one the cable helper opened at 11:55:51 UTC (boot stamp 1797681351496 ms in every record),
+the page on which v394's second try ran (part 114, D); no job of v394's ran after 12:36. A page's age is counted from the
+boot stamp to the moment the job was taken, as in part 114 (8 min 29 s for v394's first studio-edit run).
+
+| Run | What | Job | Asked (UTC) | Taken | Ended | Page age | State |
+|---|---|---|---|---|---|---|---|
+| 1 | airports whole | 20261219-124940-1o8y | 12:49:40 | +0.4 s | 12:53:47 | 53 min 49 s | done |
+| 2 | studio-edit plan, first | 20261219-125558-ssp4 | 12:55:58 | +0.5 s | 12:59:52 | 60 min 07 s | done, 35 steps ok |
+| 3 | studio-edit plan, second | 20261219-130124-m8wc | 13:01:24 | +0.4 s | 13:05:18 | 65 min 33 s | done, 35 steps ok |
+| 4 | studio-edit plan, third | 20261219-130646-af1r | 13:06:46 | +0.4 s | 13:10:42 | 70 min 55 s | done, 35 steps ok |
+| 5 | data network plan, first | 20261219-131207-9foq | 13:12:07 | +0.4 s | 13:15:42 | 76 min 16 s | done, 33 steps ok |
+| 6 | data network plan, second | 20261219-131729-7mrf | 13:17:29 | +0.5 s | 13:21:02 | 81 min 38 s | done, 33 steps ok |
+| 7 | data network plan, third | 20261219-132250-5hm8 | 13:22:50 | +0.4 s | 13:26:24 | 86 min 59 s | done, 33 steps ok |
+| 8 | airports whole | 20261219-132812-aetc | 13:28:12 | +0.4 s | 13:32:19 | 92 min 21 s | done |
+
+All eight jobs ended done, every step ok, nothing re-run, no `--any-fp` needed. (The notes of the agent say each was
+found ended a minute or two after the record's own end, 12:55:40 to 13:34:25; the table gives the record's times.) Whole
+airports played 233 and 234 s and measured 190 s (42 and 43 s between chapters). Each studio-edit run has 35 steps, 12 of
+them measured, 10 pictures, 49 items and 3 trigger cubes in reach (`reached` 49 and 3), the same object selected in every
+run (`sstart`, the Startup swell, one press, as at v392 and v394), the grass strip carried, sized and put back, and all
+three Undo steps ok each time (undo `[1, 0]`, the object back). Each data network run has 33 steps, 8 measured, 6
+pictures, the test network of 2,000 nodes and 6,000 links. The studio opened in 1,081, 393 and 460 ms in the three
+studio-edit runs and 387, 382 and 305 ms in the three data network runs.
+
+**1. The studio-edit plan, step by step, nine runs (v392's three, v394's three, v395's three).** The same plan and
+order as parts 112 and 114. Each cell is mean ms / 95th percentile ms / worst frame ms / missed frames / script ms a
+frame / frames; a step's length is in the second column, so missed frames are comparable only between runs of one step.
+v392's runs were on a page 66 to 77 min old (from its boot), v394's on this page 8 to 21 min old, v395's on this page 60
+to 71 min old.
+
+| Step | Seconds | v392, 1 (k6zn) | v392, 2 (q1hh) | v392, 3 (k0qr) | v394, 1 (eoee) | v394, 2 (9gcb) | v394, 3 (qb4e) | v395, 1 (ssp4) | v395, 2 (m8wc) | v395, 3 (af1r) |
+|---|---:|---|---|---|---|---|---|---|---|---|
+| viewing | 10 | 8.42 / 9.9 / 20.6 / 13 / 3.22 / 1198 | 8.45 / 9.99 / 16.76 / 23 / 3.54 / 1187 | 8.51 / 10.04 / 36.08 / 31 / 3.40 / 1179 | 8.36 / 9.35 / 15.03 / 5 / 3.09 / 1203 | 8.49 / 10.2 / 16.53 / 26 / 3.30 / 1179 | 8.47 / 10.34 / 16.05 / 29 / 3.26 / 1183 | 8.44 / 10.05 / 16.67 / 18 / 3.27 / 1187 | 8.43 / 9.97 / 16.9 / 20 / 3.51 / 1191 | 8.39 / 9.63 / 16.61 / 13 / 3.38 / 1193 |
+| edit idle | 10 | 8.64 / 9.95 / 18.26 / 10 / 3.90 / 1158 | 9.01 / 10.28 / 12.18 / 0 / 4.30 / 1110 | 8.72 / 9.94 / 12.02 / 0 / 4.11 / 1148 | 8.5 / 9.77 / 18.85 / 13 / 3.65 / 1176 | 8.62 / 9.79 / 15.14 / 1 / 3.88 / 1161 | 8.79 / 10.1 / 13.02 / 1 / 4.01 / 1138 | 8.77 / 10 / 17.91 / 6 / 4.01 / 1140 | 9.03 / 10.44 / 12.57 / 1 / 4.31 / 1108 | 8.88 / 10.28 / 19.8 / 1 / 4.13 / 1126 |
+| edit point | 10 | 9.09 / 10.66 / 18.76 / 10 / 4.33 / 1101 | 9.31 / 10.68 / 21.79 / 15 / 4.57 / 1074 | 9.22 / 10.7 / 13.6 / 5 / 4.53 / 1085 | 8.89 / 10.52 / 19.02 / 8 / 4.09 / 1125 | 9.08 / 10.57 / 15.02 / 3 / 4.31 / 1101 | 9.2 / 10.95 / 29.8 / 21 / 4.32 / 1087 | 9.2 / 10.79 / 26.11 / 11 / 4.46 / 1087 | 9.38 / 10.95 / 24.77 / 18 / 4.62 / 1066 | 9.32 / 10.83 / 14.1 / 2 / 4.54 / 1074 |
+| edit select | 10 | 9.05 / 10.22 / 26.74 / 9 / 4.26 / 1106 | 9.29 / 10.48 / 21.82 / 10 / 4.54 / 1077 | 9.17 / 10.44 / 19.35 / 1 / 4.47 / 1092 | 8.84 / 10.06 / 28.46 / 7 / 4.03 / 1132 | 9.01 / 10.29 / 19.72 / 7 / 4.22 / 1111 | 9.08 / 10.36 / 20.09 / 5 / 4.26 / 1102 | 9.21 / 10.48 / 22.21 / 8 / 4.40 / 1086 | 9.3 / 10.71 / 30.72 / 10 / 4.51 / 1075 | 9.33 / 10.89 / 41.92 / 27 / 4.43 / 1072 |
+| edit cycle | 20 | 9.36 / 11.08 / 39.05 / 54 / 4.57 / 2137 | 9.46 / 11.12 / 24.09 / 37 / 4.73 / 2115 | 9.39 / 11.07 / 25.18 / 38 / 4.67 / 2130 | 9.11 / 10.63 / 36.26 / 44 / 4.29 / 2196 | 9.19 / 10.7 / 24 / 38 / 4.40 / 2176 | 9.29 / 10.84 / 25.42 / 45 / 4.48 / 2153 | 9.52 / 11.21 / 31.78 / 55 / 4.69 / 2101 | 9.54 / 11.33 / 26.92 / 47 / 4.75 / 2097 | 9.43 / 11.04 / 26.32 / 40 / 4.64 / 2122 |
+| edit cubes | 10 | 9.22 / 10.64 / 21.47 / 20 / 4.46 / 1085 | 9.49 / 11 / 21.64 / 21 / 4.72 / 1054 | 9.35 / 10.98 / 20.4 / 15 / 4.63 / 1071 | 9.04 / 10.56 / 19.67 / 11 / 4.21 / 1106 | 9.19 / 10.66 / 20.77 / 18 / 4.40 / 1089 | 9.29 / 10.61 / 23.2 / 17 / 4.47 / 1077 | 9.42 / 10.9 / 20.02 / 14 / 4.61 / 1062 | 9.57 / 11.34 / 21.35 / 19 / 4.75 / 1046 | 9.44 / 11 / 21.1 / 11 / 4.64 / 1060 |
+| edit move | 10 | 9.22 / 10.55 / 21.47 / 11 / 4.52 / 1085 | 9.44 / 10.91 / 21.1 / 14 / 4.73 / 1060 | 9.38 / 10.85 / 24.19 / 15 / 4.69 / 1067 | 9.07 / 10.53 / 20.19 / 9 / 4.28 / 1103 | 9.2 / 10.63 / 20.4 / 9 / 4.46 / 1088 | 9.32 / 10.67 / 19.77 / 11 / 4.50 / 1073 | 9.47 / 10.93 / 20.37 / 10 / 4.68 / 1056 | 9.57 / 11.02 / 20.73 / 10 / 4.79 / 1046 | 9.52 / 10.98 / 20.17 / 13 / 4.77 / 1050 |
+| edit size | 5 | 9.13 / 10.57 / 15.85 / 2 / 4.43 / 548 | 9.26 / 10.67 / 16.9 / 4 / 4.63 / 540 | 9.21 / 10.56 / 16.6 / 4 / 4.56 / 543 | 8.99 / 10.41 / 15.26 / 3 / 4.15 / 556 | 9.08 / 10.48 / 16.69 / 3 / 4.35 / 551 | 9.22 / 10.65 / 18.38 / 10 / 4.40 / 543 | 9.43 / 10.88 / 26.43 / 6 / 4.65 / 531 | 9.34 / 10.86 / 17.9 / 2 / 4.63 / 536 | 9.35 / 10.77 / 15.5 / 2 / 4.59 / 535 |
+| edit panel | 5 | 9 / 10.23 / 24.56 / 5 / 4.21 / 556 | 9.04 / 10.44 / 14.61 / 3 / 4.36 / 553 | 9.04 / 10.37 / 15.43 / 3 / 4.36 / 553 | 8.83 / 10.21 / 19.54 / 8 / 3.89 / 567 | 8.95 / 10.55 / 20.14 / 5 / 4.10 / 559 | 9 / 10.3 / 14.24 / 3 / 4.19 / 556 | 9.09 / 10.29 / 12.98 / 2 / 4.32 / 551 | 9.13 / 10.46 / 14.73 / 4 / 4.38 / 548 | 9.13 / 10.57 / 15.99 / 3 / 4.36 / 548 |
+| near edit idle | 10 | 8.38 / 9.45 / 22.36 / 8 / 3.19 / 1194 | 8.37 / 9.43 / 16.62 / 4 / 3.37 / 1195 | 8.37 / 9.4 / 15.41 / 5 / 3.35 / 1195 | 8.36 / 9.33 / 21.57 / 4 / 3.07 / 1197 | 8.39 / 9.58 / 17.65 / 8 / 3.14 / 1193 | 8.38 / 9.36 / 18.52 / 9 / 3.18 / 1194 | 8.38 / 9.31 / 16.21 / 5 / 3.19 / 1193 | 8.38 / 9.49 / 19.96 / 9 / 3.34 / 1194 | 8.41 / 9.95 / 20.12 / 16 / 3.26 / 1189 |
+| near edit move | 10 | 8.49 / 9.95 / 19.52 / 28 / 3.50 / 1178 | 8.49 / 9.89 / 23.23 / 23 / 3.69 / 1178 | 8.49 / 9.96 / 24.91 / 27 / 3.71 / 1179 | 8.44 / 9.49 / 25.21 / 17 / 3.44 / 1186 | 8.5 / 9.92 / 20.7 / 24 / 3.50 / 1177 | 8.45 / 9.61 / 22.48 / 17 / 3.54 / 1184 | 8.48 / 9.63 / 18.92 / 23 / 3.56 / 1179 | 8.52 / 10.01 / 25.02 / 32 / 3.75 / 1174 | 8.49 / 10.41 / 24.99 / 27 / 3.65 / 1179 |
+| viewing again | 10 | 8.4 / 9.84 / 16.53 / 15 / 3.32 / 1190 | 8.4 / 9.83 / 15.42 / 14 / 3.42 / 1194 | 8.45 / 10.07 / 16.76 / 19 / 3.39 / 1186 | 8.46 / 10.2 / 16.84 / 21 / 3.10 / 1194 | 8.41 / 9.92 / 16.96 / 16 / 3.24 / 1200 | 8.4 / 9.91 / 16.55 / 11 / 3.29 / 1192 | 8.43 / 9.86 / 37.65 / 16 / 3.26 / 1197 | 8.47 / 10.16 / 17.4 / 17 / 3.43 / 1193 | 8.5 / 10.49 / 19.61 / 31 / 3.38 / 1179 |
+
+Totals over the twelve measured steps (frame-weighted; missed a second is over the 120 s):
+
+| Run | Page age | Frames | Mean ms | Script ms | Missed |
+|---|---|---:|---:|---:|---:|
+| v392, 1 (k6zn) | 66 min 33 s | 13,536 | 8.875 | 3.990 | 185 (1.542 a second) |
+| v392, 2 (q1hh) | 71 min 46 s | 13,337 | 9.004 | 4.209 | 168 (1.400) |
+| v392, 3 (k0qr) | 76 min 59 s | 13,428 | 8.945 | 4.149 | 163 (1.358) |
+| v394, 1 (eoee) | 8 min 29 s | 13,741 | 8.747 | 3.780 | 150 (1.250) |
+| v394, 2 (9gcb) | 15 min 25 s | 13,585 | 8.844 | 3.937 | 158 (1.317) |
+| v394, 3 (qb4e) | 21 min 07 s | 13,482 | 8.906 | 3.985 | 179 (1.492) |
+| **v395, 1 (ssp4)** | 60 min 07 s | 13,370 | **8.985** | **4.078** | **174 (1.450)** |
+| **v395, 2 (m8wc)** | 65 min 33 s | 13,274 | **9.055** | **4.221** | **189 (1.575)** |
+| **v395, 3 (af1r)** | 70 min 55 s | 13,327 | **9.009** | **4.134** | **186 (1.550)** |
+| v392, mean of three | | | 8.941 | 4.116 | 172.0 |
+| v394, mean of three | | | 8.832 | 3.901 | 162.3 |
+| v395, mean of three | | | 9.016 | 4.144 | 183.0 |
+| v395 minus v392 | | | +0.075 | +0.028 | +11.0 |
+| v395 minus v394 | | | +0.184 | +0.244 | +20.7 |
+| spread inside v392 / v394 / v395 (largest minus smallest) | | | 0.129 / 0.159 / 0.070 | 0.219 / 0.205 / 0.143 | 22 / 29 / 15 |
+
+The steps side by side (means of three; v395's three lie "inside", "below all three" or "above all three" of v392's in
+the mean of the step, or "overlap" them):
+
+| Step | Mean ms v392 | v394 | v395 | v395 minus v392 | v395 minus v394 | Script ms v392 | v394 | v395 | v395 minus v392 | Missed v392 | v394 | v395 | Spread v392 / v395 (mean) | Where v395 lies against v392 (mean) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
+| viewing | 8.460 | 8.440 | 8.420 | -0.040 | -0.020 | 3.387 | 3.217 | 3.387 | +0.000 | 13, 23, 31 | 5, 26, 29 | 18, 20, 13 | 0.09 / 0.05 | overlaps |
+| edit idle | 8.790 | 8.637 | 8.893 | +0.103 | +0.257 | 4.103 | 3.847 | 4.150 | +0.047 | 10, 0, 0 | 13, 1, 1 | 6, 1, 1 | 0.37 / 0.26 | overlaps |
+| edit point | 9.207 | 9.057 | 9.300 | +0.093 | +0.243 | 4.477 | 4.240 | 4.540 | +0.063 | 10, 15, 5 | 8, 3, 21 | 11, 18, 2 | 0.22 / 0.18 | overlaps |
+| edit select | 9.170 | 8.977 | 9.280 | +0.110 | +0.303 | 4.423 | 4.170 | 4.447 | +0.023 | 9, 10, 1 | 7, 7, 5 | 8, 10, 27 | 0.24 / 0.12 | overlaps |
+| edit cycle | 9.403 | 9.197 | 9.497 | +0.093 | +0.300 | 4.657 | 4.390 | 4.693 | +0.037 | 54, 37, 38 | 44, 38, 45 | 55, 47, 40 | 0.10 / 0.11 | overlaps |
+| edit cubes | 9.353 | 9.173 | 9.477 | +0.123 | +0.303 | 4.603 | 4.360 | 4.667 | +0.063 | 20, 21, 15 | 11, 18, 17 | 14, 19, 11 | 0.27 / 0.15 | overlaps |
+| edit move | 9.347 | 9.197 | 9.520 | +0.173 | +0.323 | 4.647 | 4.413 | 4.747 | +0.100 | 11, 14, 15 | 9, 9, 11 | 10, 10, 13 | 0.22 / 0.10 | above all three |
+| edit size | 9.200 | 9.097 | 9.373 | +0.173 | +0.277 | 4.540 | 4.300 | 4.623 | +0.083 | 2, 4, 4 | 3, 3, 10 | 6, 2, 2 | 0.13 / 0.09 | above all three |
+| edit panel | 9.027 | 8.927 | 9.117 | +0.090 | +0.190 | 4.310 | 4.060 | 4.353 | +0.043 | 5, 3, 3 | 8, 5, 3 | 2, 4, 3 | 0.04 / 0.04 | above all three |
+| near edit idle | 8.373 | 8.377 | 8.390 | +0.017 | +0.013 | 3.303 | 3.130 | 3.263 | -0.040 | 8, 4, 5 | 4, 8, 9 | 5, 9, 16 | 0.01 / 0.03 | overlaps |
+| near edit move | 8.490 | 8.463 | 8.497 | +0.007 | +0.033 | 3.633 | 3.493 | 3.653 | +0.020 | 28, 23, 27 | 17, 24, 17 | 23, 32, 27 | 0.00 / 0.04 | overlaps |
+| viewing again | 8.417 | 8.423 | 8.467 | +0.050 | +0.043 | 3.377 | 3.210 | 3.357 | -0.020 | 15, 14, 19 | 21, 16, 11 | 16, 17, 31 | 0.05 / 0.07 | overlaps |
+
+The two viewing steps: viewing 8.420 ms and 3.387 ms of script against v392's 8.460 and 3.387 (equal in script time);
+viewing again 8.467 and 3.357 against 8.417 and 3.377 (+0.050 and -0.020). The two near steps (the view moved to the
+ball): +0.017 and +0.007 ms in the mean, -0.040 and +0.020 ms in script time. The eight editing steps in the fixed view
+each read higher in the mean than v392's, +0.090 to +0.173 ms (edit idle +0.103, edit point +0.093, edit select +0.110,
+edit cycle +0.093, edit cubes +0.123, edit move +0.173, edit size +0.173, edit panel +0.090; plain average +0.120), and
+in script time by +0.023 to +0.100 ms (average +0.057). In edit move, edit size and edit panel all three v395 runs are
+above all three v392 runs in the mean (move 9.47, 9.57 and 9.52 against 9.22, 9.44 and 9.38; size 9.43, 9.34 and 9.35
+against 9.13, 9.26 and 9.21; panel 9.09, 9.13 and 9.13 against 9.00, 9.04 and 9.04); in the other five the ranges overlap.
+In missed frames no step has all three runs on one side of v392's; edit select, the step that stopped v394's first try
+(part 114), missed 8, 10 and 27 frames (v392's 9, 10 and 1; v394's 7, 7 and 5), the 27 in the run with a 41.92 ms worst
+frame (the third), and every run returned frames, one press each.
+
+**2. The data network plan, step by step, nine runs (v393's three, v394's three, v395's three).** The plan opens the
+test data network with editing off, waits for its pack (a 20 s probe), then measures a fixed view and a near view in four
+steps each: nothing, the ray swept across it (*rays*), one node selected, its card carried 0.5 m nearer by the grip and
+put back (Back). Each cell is mean ms / 95th percentile ms / worst frame ms / missed frames / script ms a frame /
+frames; every step is 10 s. v393's runs were on a different page, 32, 39 and 43 min old; v394's on this page 27, 33 and
+37 min old; v395's 76, 82 and 87 min old. The v393 and v394 figures are part 114's.
+
+| Step | v393, 1 (nwjp) | v393, 2 (791q) | v393, 3 (7gdl) | v394, 1 (pofd) | v394, 2 (k7dz) | v394, 3 (8w2c) | v395, 1 (9foq) | v395, 2 (7mrf) | v395, 3 (5hm8) |
+|---|---|---|---|---|---|---|---|---|---|
+| fixed | 8.36 / 9.1 / 16.13 / 4 / 1.38 / 1200 | 8.33 / 9.1 / 10.66 / 0 / 1.35 / 1202 | 8.34 / 9.01 / 10.35 / 0 / 1.31 / 1202 | 8.36 / 9.07 / 16.42 / 4 / 1.34 / 1198 | 8.36 / 9.31 / 19.79 / 3 / 1.33 / 1199 | 8.33 / 9.12 / 10.25 / 0 / 1.32 / 1202 | 8.38 / 9.14 / 31.5 / 8 / 1.41 / 1197 | 8.36 / 9.3 / 19.36 / 4 / 1.35 / 1199 | 8.36 / 9.08 / 17.63 / 3 / 1.41 / 1200 |
+| rays | 8.38 / 9.24 / 25.54 / 8 / 1.67 / 1193 | 8.35 / 9.03 / 24.54 / 2 / 1.56 / 1198 | 8.35 / 9.18 / 25.31 / 3 / 1.53 / 1197 | 8.35 / 9.12 / 25.29 / 3 / 1.64 / 1199 | 8.38 / 9.19 / 28.96 / 7 / 1.55 / 1194 | 8.34 / 9.16 / 19.26 / 1 / 1.50 / 1200 | 8.36 / 9.06 / 25.33 / 3 / 1.67 / 1197 | 8.38 / 9.3 / 25.1 / 6 / 1.60 / 1193 | 8.37 / 9.07 / 26.79 / 7 / 1.64 / 1196 |
+| selected | 8.33 / 8.97 / 10.72 / 0 / 1.63 / 1203 | 8.33 / 8.92 / 10.75 / 0 / 1.59 / 1202 | 8.33 / 8.95 / 10.48 / 0 / 1.53 / 1203 | 8.33 / 8.87 / 9.91 / 0 / 1.60 / 1203 | 8.33 / 8.94 / 10.21 / 0 / 1.55 / 1203 | 8.33 / 9.09 / 10.59 / 0 / 1.55 / 1203 | 8.33 / 8.94 / 10.12 / 0 / 1.64 / 1203 | 8.33 / 9.18 / 10.91 / 0 / 1.63 / 1203 | 8.33 / 8.91 / 9.9 / 0 / 1.71 / 1203 |
+| selected, card moved | 8.33 / 9.04 / 10.35 / 0 / 1.66 / 1202 | 8.33 / 9.09 / 10.11 / 0 / 1.65 / 1202 | 8.33 / 9.06 / 11.16 / 0 / 1.55 / 1202 | 8.33 / 8.96 / 9.87 / 0 / 1.57 / 1203 | 8.33 / 8.96 / 9.92 / 0 / 1.60 / 1203 | 8.33 / 8.97 / 10.06 / 0 / 1.57 / 1203 | 8.33 / 8.97 / 10.2 / 0 / 1.65 / 1203 | 8.33 / 9.08 / 10.26 / 0 / 1.65 / 1203 | 8.33 / 8.82 / 10.97 / 0 / 1.75 / 1203 |
+| near | 8.33 / 9 / 11.35 / 0 / 1.40 / 1202 | 8.33 / 9.04 / 10.07 / 0 / 1.32 / 1202 | 8.33 / 8.96 / 10.26 / 0 / 1.32 / 1202 | 8.33 / 8.97 / 10.38 / 0 / 1.34 / 1203 | 8.33 / 9.05 / 11.04 / 0 / 1.39 / 1203 | 8.33 / 9.01 / 10.11 / 0 / 1.33 / 1203 | 8.33 / 9.08 / 11.2 / 0 / 1.36 / 1203 | 8.33 / 9.2 / 12.24 / 0 / 1.36 / 1202 | 8.33 / 8.79 / 10.51 / 0 / 1.39 / 1202 |
+| rays | 8.34 / 9.02 / 15.83 / 1 / 1.56 / 1199 | 8.35 / 9.04 / 15.38 / 2 / 1.55 / 1198 | 8.34 / 9.09 / 15.96 / 1 / 1.51 / 1199 | 8.33 / 9.01 / 10.15 / 0 / 1.52 / 1201 | 8.33 / 9.17 / 10.34 / 0 / 1.47 / 1201 | 8.34 / 9.1 / 16.44 / 1 / 1.54 / 1200 | 8.34 / 9.21 / 15.19 / 1 / 1.55 / 1199 | 8.35 / 9.25 / 16.14 / 2 / 1.54 / 1199 | 8.34 / 8.88 / 16.43 / 1 / 1.56 / 1200 |
+| near selected | 8.33 / 9.1 / 10.9 / 0 / 1.56 / 1203 | 8.37 / 8.96 / 33.08 / 6 / 1.55 / 1199 | 8.34 / 9.13 / 12.26 / 0 / 1.53 / 1201 | 8.33 / 9.03 / 10.91 / 0 / 1.52 / 1203 | 8.33 / 9.02 / 10.05 / 0 / 1.55 / 1204 | 8.35 / 9.17 / 19.1 / 4 / 1.55 / 1200 | 8.33 / 9.15 / 11.7 / 0 / 1.61 / 1204 | 8.33 / 9.23 / 10.3 / 0 / 1.57 / 1204 | 8.33 / 8.95 / 11.41 / 0 / 1.66 / 1204 |
+| near selected, card moved | 8.33 / 8.98 / 10.01 / 0 / 1.45 / 1203 | 8.33 / 8.99 / 10.32 / 0 / 1.41 / 1203 | 8.33 / 8.92 / 11.81 / 0 / 1.44 / 1203 | 8.33 / 9.06 / 10.32 / 0 / 1.41 / 1204 | 8.33 / 8.84 / 11.42 / 0 / 1.44 / 1203 | 8.33 / 8.91 / 9.73 / 0 / 1.49 / 1203 | 8.33 / 9.14 / 11.08 / 0 / 1.53 / 1204 | 8.33 / 9.16 / 10.79 / 0 / 1.47 / 1203 | 8.34 / 9.13 / 12.72 / 1 / 1.56 / 1204 |
+Three-run means, v395 against v393 and v394 (the first *rays* is the fixed view's, the second the near view's):
+
+| Step | Mean ms v393 | v394 | v395 | v395 minus v393 | v395 minus v394 | Script ms v393 | v394 | v395 | v395 minus v393 | v395 minus v394 | Missed v393 | v394 | v395 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| fixed | 8.343 | 8.350 | 8.367 | +0.023 | +0.017 | 1.347 | 1.330 | 1.390 | +0.043 | +0.060 | 4, 0, 0 | 4, 3, 0 | 8, 4, 3 |
+| rays | 8.360 | 8.357 | 8.370 | +0.010 | +0.013 | 1.587 | 1.563 | 1.637 | +0.050 | +0.073 | 8, 2, 3 | 3, 7, 1 | 3, 6, 7 |
+| selected | 8.330 | 8.330 | 8.330 | +0.000 | +0.000 | 1.583 | 1.567 | 1.660 | +0.077 | +0.093 | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 |
+| selected, card moved | 8.330 | 8.330 | 8.330 | +0.000 | +0.000 | 1.620 | 1.580 | 1.683 | +0.063 | +0.103 | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 |
+| near | 8.330 | 8.330 | 8.330 | +0.000 | +0.000 | 1.347 | 1.353 | 1.370 | +0.023 | +0.017 | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 |
+| rays | 8.343 | 8.333 | 8.343 | +0.000 | +0.010 | 1.540 | 1.510 | 1.550 | +0.010 | +0.040 | 1, 2, 1 | 0, 0, 1 | 1, 2, 1 |
+| near selected | 8.347 | 8.337 | 8.330 | -0.017 | -0.007 | 1.547 | 1.540 | 1.613 | +0.067 | +0.073 | 0, 6, 0 | 0, 0, 4 | 0, 0, 0 |
+| near selected, card moved | 8.330 | 8.330 | 8.333 | +0.003 | +0.003 | 1.433 | 1.447 | 1.520 | +0.087 | +0.073 | 0, 0, 0 | 0, 0, 0 | 0, 0, 1 |
+Over the eight steps the missed frames are 12, 12 and 12 at v395, against 13, 10 and 4 at v393 and 7, 10 and 6 at v394;
+the frame-weighted mean over the plan is 8.341, 8.342 and 8.341 ms (v393 8.341, 8.340, 8.336; v394 8.336, 8.340, 8.335);
+script time 1.553, 1.521 and 1.585 ms, mean 1.553 (v393 1.539, 1.497, 1.465, mean 1.500; v394 1.493, 1.485, 1.481, mean
+1.486: +0.053 and +0.067). The *rays* steps show missed frames and a worst frame of about 25 ms (fixed: 25.33, 25.10 and
+26.79 ms) or 15 to 16 ms (near) in every run, as at v393 and v394; the large frames outside them are 31.50 ms (run 1,
+fixed, 8 missed). What the plan checks besides frame time was the same in all three runs: the pack ready (2,000 nodes,
+6,000 links, 0 to 1 ms), the picks (a node 2.48 m away after 33 tries, pressed once, hovered 300, 299 and 300 frames; the
+near pick 1.35 m after 52 tries, pressed once, hovered 300, 296 and 298), the selection let go ("pressed again") at both
+distances, the card carried (held, redrawn 0) and back (not held), and the budget (one chapter and explore, 7 calls an
+eye, 0 triangles, 2,004 points, 6 lines, 22,016 KB uploaded, 0 programs, the cards' warming held, 17 of 17).
+
+**3. Whole airports by chapter: v392's two, v394's two and v395's two.** Each cell is script ms a frame / missed frames
+a second in the chapter; the last row is the whole run. v394's two and v395's two are on this page (ages 2 min 39 s, 40
+min 30 s, 53 min 49 s and 92 min 21 s); v392's two are on the page v391's update loaded (60 and 82 min) and are part
+114's.
+
+| Chapter | v392, 1 (08:37, 60 min) | v392, 5 (08:59, 82 min) | v394, D1 (ldb1, 11:58, 2 min 39 s) | v394, D8 (pxfd, 12:36, 40 min 30 s) | **v395, 1 (1o8y, 12:49, 53 min 49 s)** | **v395, 8 (aetc, 13:28, 92 min 21 s)** |
+|---:|---|---|---|---|---|---|
+| 1 | 1.27 / 0.20 | 1.30 / 0.67 | 1.17 / 0.33 | 1.19 / 0.27 | 1.20 / 0.40 | 1.18 / 0.27 |
+| 2 | 1.16 / 0.67 | 1.21 / 0.60 | 1.00 / 0.60 | 1.13 / 0.13 | 1.12 / 0.13 | 1.16 / 0.93 |
+| 3 | 1.37 / 0.30 | 1.36 / 1.00 | 1.18 / 0.75 | 1.28 / 0.50 | 1.30 / 0.65 | 1.36 / 0.85 |
+| 4 | 1.39 / 0.80 | 1.50 / 1.27 | 1.27 / 1.60 | 1.47 / 0.93 | 1.50 / 0.93 | 1.52 / 1.47 |
+| 5 | 1.36 / 1.20 | 1.46 / 1.55 | 1.23 / 1.25 | 1.47 / 1.45 | 1.43 / 1.60 | 1.43 / 1.35 |
+| 6 | 1.57 / 1.60 | 1.63 / 1.64 | 1.44 / 1.20 | 1.62 / 1.36 | 1.64 / 1.48 | 1.72 / 0.84 |
+| 7 | 1.35 / 0.72 | 1.43 / 1.00 | 1.15 / 0.44 | 1.40 / 1.00 | 1.42 / 0.96 | 1.50 / 0.68 |
+| 8 | 1.25 / 0.90 | 1.26 / 0.90 | 1.08 / 0.70 | 1.23 / 1.40 | 1.26 / 1.00 | 1.33 / 0.80 |
+| 9 | 1.21 / 0.53 | 1.26 / 0.93 | 1.06 / 0.57 | 1.22 / 1.07 | 1.25 / 1.07 | 1.33 / 0.70 |
+| 10 | 1.21 / 0.80 | 1.23 / 0.60 | 1.07 / 0.20 | 1.25 / 0.47 | 1.22 / 0.53 | 1.32 / 0.67 |
+| all | 1.325 / 0.789 | 1.378 / 1.058 | 1.174 / 0.768 | 1.342 / 0.900 | 1.351 / 0.937 | 1.406 / 0.847 |
+
+Whole airports in numbers (frame-weighted mean ms, missed a second with the count over 190 s, script ms a frame):
+
+| Run | Mean ms | Missed a second | Script ms | Longest frame | Frames over 25 ms | GPU | Frames |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| v392, 1 (08:37) | 8.390 | 0.789 (150) | 1.325 | 26 ms | 1 | 77 % | 22,687 |
+| v392, 5 (08:59) | 8.408 | 1.058 (201) | 1.378 | 32 ms | 1 | 77 % | 22,672 |
+| v394, D1 (ldb1) | 8.388 | 0.768 (146) | 1.174 | 34 ms | 2 | 77 % | 22,720 |
+| v394, D8 (pxfd) | 8.395 | 0.900 (171) | 1.342 | 42 ms | 1 | 77 % | 22,693 |
+| **v395, 1 (1o8y)** | **8.400** | **0.937 (178)** | **1.351** | 27 ms | 1 | 77 % | 22,681 |
+| **v395, 8 (aetc)** | **8.399** | **0.847 (161)** | **1.406** | 39 ms | 2 | 77 % | 22,716 |
+
+Run 1's weakest chapter is 5 (8.44 ms, 1.6 missed a second, GPU 82 %); its worst 5 s slice, at 89.54 s, has 17 missed,
+mean 8.54 ms. Run 8's weakest is chapter 4 (8.45 ms, 1.47 missed a second, GPU 88 %); its worst slice by a scan, at 83.64
+s, has 12 missed, mean 8.50 ms, and its two frames over 25 ms are 38.97 ms (chapter 2) and 37.69 ms (chapter 4). Run 1
+against v394's D8 (13 minutes older page): mean +0.005 ms, missed +7, script +0.009 ms; run 8 against run 1: mean
+-0.001 ms, missed -17 (-0.090 a second), script +0.055 ms (higher in eight chapters of ten, +0.02 to +0.10; equal in
+chapter 5, -0.02 in chapter 1).
+
+**4. The page's age is what to match.** On this one page, airports' script time and the studio-edit plan's, against the
+page's age at the moment the job was taken:
+
+| Job | Page age | Script ms |
+|---|---|---:|
+| airports, v394 D1 | 2 min 39 s | 1.174 |
+| airports, v394 D8 | 40 min 30 s | 1.342 |
+| airports, v395 run 1 | 53 min 49 s | 1.351 |
+| airports, v395 run 8 | 92 min 21 s | 1.406 |
+| studio-edit, v394 1, 2, 3 | 8 min 29 s, 15 min 25 s, 21 min 07 s | 3.780, 3.937, 3.985 |
+| studio-edit, v395 1, 2, 3 | 60 min 07 s, 65 min 33 s, 70 min 55 s | 4.078, 4.221, 4.134 |
+| studio-edit, v392 1, 2, 3 (another page) | 66 min 33 s, 71 min 46 s, 76 min 59 s | 3.990, 4.209, 4.149 |
+
+Between v394's three runs and v395's three on this page, everything reads higher: the whole plan +0.184 ms in the mean
+and +0.244 ms in script time, the two viewing steps (script +0.170 and +0.147 ms; viewing needs no registry) and the
+airports runs with them (+0.177 ms of script from D1 to run 1, which is no studio run's work either). So the comparison
+with v394 says nothing about the release: the page aged by 50 minutes. The comparison that can be read is with v392's
+runs on a page of like age (60 to 71 minutes here against 66 to 77 there; v395's page was about six minutes younger, and
+the records do not say how much a step's script time moves in those minutes; v392's own three, 66 to 77 min, were not
+monotone). Airports on pages that came up another way, an hour old or more: 1.330 (v390), 1.325 (v392, 60 min), 1.378
+(v392, 82 min) and 1.412 (v394 B, part 114); after-the-studio airports runs of parts 107 to 113 read 1.290 to 1.425
+(mean 1.372, as part 114 counted them). This page's 1.351 and 1.406 are inside those. At about an hour old, the page the
+helper opened reads like the others. This corrects part 114 in one point: part 114's section 5 and finding 3 call the
+helper's reopened page a kind of fresh page that reads about 0.12 ms lower in airports. That holds in the first minutes
+(1.174 at 2 min 39 s, against 1.263 to 1.332 on the pages that reloaded for an update); it does not hold later: how a
+page came up matters in its first minutes, and after about an hour its age is what counts.
+
+**5. The headset's own short run.** None was posted for v395: the shell kept its id, so none was due
+(`tools/bench/SPEC.md` 34.1). The long run's wait read 780 s at the first studio-edit job and 800 to 820 s at the others, and
+the run never began; the notes' jobs list had no automatic job newer than v394's last at any of
+our sends.
+
+**6. Heat.** At the start (12:46) q3x 41 C, CPU and GPU 63 C, thermal 0, Wi-Fi -53 dBm. The headset's own VrApi lines of
+all eight jobs (212 to 246 a job, none unreadable) say 41 to 42 C throughout, battery 98 % on AC power; the GPU was busy
+76 % in whole airports, 50 % in the studio-edit runs and 57 % in the data network runs, the mean frame rate over a job
+119.2 (airports), 110.2 to 111.2 (studio-edit, the pictures and the open included) and 119.6 to 119.8 (data network); the
+slowest second of a job was 68 and 76 fps (airports), 34, 19 and 32 fps (the three studio-edit runs) and 72, 91 and 91
+fps (data network). No reading of the end of the run was recorded.
+
+## What they found
+
+1. **All eight jobs ran and none failed.** Every record says done, every step ok, release `networks-v395`, r187, 120 Hz,
+   0 page errors and no frame-loop error; the studio-edit runs ran 35 steps each with 49 items and 3 trigger cubes in
+   reach and all three Undo steps ok (`[1, 0]`); the data network runs ran 33 steps each, the network ready (2,000 nodes,
+   6,000 links); edit select returned frames three times.
+2. **Against v392's three studio-edit runs, on a page of like age, the rise is inside the band stated before the run.**
+   The whole plan: 8.985, 9.055 and 9.009 ms against 8.875, 9.004 and 8.945 (means of three 9.016 against 8.941, +0.075
+   ms, band 0.1); script 4.078, 4.221 and 4.134 ms against 3.990, 4.209 and 4.149 (4.144 against 4.116, +0.028 ms, band
+   0.2); missed 174, 189 and 186 against 185, 168 and 163 (183.0 against 172.0). The viewing step's script time is equal
+   (3.387 against 3.387).
+3. **But the eight editing steps each read higher in the mean than v392's**, +0.090 to +0.173 ms (average +0.120), three
+   of them (move, size, panel) above all three of v392's runs, with script time +0.023 to +0.100 ms (average +0.057):
+   each inside the noise of a step (the spread inside v392's three is 0.04 to 0.37 ms), all of one sign. The two near
+   steps and the two viewing steps do not show it (+0.007 to +0.050 ms in the mean). A cost of the order of 0.1 ms in the
+   studio's editing mode from the registry's two steps (v394 and v395; v392 has neither) is possible and not shown. Edit
+   select missed 8, 10 and 27 frames, the 27 with one 41.92 ms frame.
+4. **Against v394's three runs on the same page, when it was 8 to 21 minutes old, everything reads higher**: the whole
+   plan +0.184 ms in the mean and +0.244 ms in script time, the viewing steps (script +0.170 and +0.147 ms) and airports
+   with it (+0.177 ms of script). The page had aged by 50 minutes, so this comparison says nothing about the release.
+5. **The page's age is what to match.** Airports' script time on this page: 1.174 ms at 2 min 39 s (v394), 1.342 at 40
+   min 30 s (v394), 1.351 at 53 min 49 s and 1.406 at 92 min 21 s (v395); the studio-edit plan's script time 3.780,
+   3.937 and 3.985 at 8 to 21 minutes and 4.078, 4.221 and 4.134 at 60 to 71. At an hour old the page the helper opened
+   reads like the pages that were an hour old or more before (airports 1.325 to 1.412, parts 110 to 114). This corrects
+   part 114's "two kinds of fresh page" in one point: how a page came up matters in its first minutes; after about an
+   hour its age is what counts.
+6. **The data network plan three times: nothing moved.** Every step's mean of three is within 0.023 ms of v393's
+   (-0.017 to +0.023) and within 0.017 ms of v394's (-0.007 to +0.017); script time +0.010 to +0.087 ms against v393
+   (the selected steps highest: selected +0.077, card moved +0.063, near selected +0.067, near selected with the card
+   moved +0.087) and +0.017 to +0.103 ms against v394; missed 12, 12 and 12 over the eight steps against v393's 13, 10 and
+   4 and v394's 7, 10 and 6; the picks, the card carried, Back, the selection let go and the budget as before. These runs
+   were on a page 76 to 87 minutes old, v394's on the same page at 27 to 37 minutes, so the small rise in script time is
+   read with section 4.
+7. **Airports whole:** 8.400 ms, 0.937 missed a second (178), script 1.351 ms on the page 53 min 49 s old; at the end
+   8.399, 0.847 (161), 1.406 (92 min 21 s old). The step inside the page, +0.055 ms of script, is smaller than v394's
+   +0.168 (2 min to 40 min).
+8. **What is owed: one like-for-like round to tell the registry from the page's age**: the studio-edit plan three times
+   on a young page (after a restart of the headset) beside v394's three at that age (3.780, 3.937, 3.985 ms of script;
+   8.747, 8.844, 8.906 ms). Until then the reading is: **the release holds by the measure set for it**; a small cost in
+   editing mode is not ruled out.
+9. **Heat.** q3x 41 to 42 C, CPU and GPU 63 C at the start, thermal 0 (section 6).
+
+**Not tested.** Nothing was looked at by a person in these runs, and nothing ran with a real controller or a worn hand:
+the plans' hands are pretended (the pictures were taken and not viewed here). Carrying and sizing each kind of item with
+two hands, and each kind's fade while editing (the registry's other hooks for the kinds bliss-xp does not hold: screens,
+link cards, data networks and the rest), change only in this release's code and need a worn headset to try. q3u, q2s and
+q2c were not measured.
+
+**Verdict.** **v395 holds** by the measure set before the run: the studio-edit plan's three-run mean is +0.075 ms in the
+mean and +0.028 ms in script time against v392's on a page of like age, inside 0.1 and 0.2; the data network plan is
+within 0.023 ms in the mean of v393's and v394's; all eight jobs are done. The eight editing steps' small, one-signed
+rise (about +0.12 ms in the mean) is not ruled out as the registry's. One like-for-like round (finding 8) tells it from
+the page's age.
+
+**Files.** `/tmp/claude-0/s/554467395500/scratchpad/v395-q3x/` (records, notes, `whole.py`, `cmp3.py`, `dn3.py`),
+`v392-q3x/`, `v394-q3x-b/`, `v393-q3x/datanet/`, and the tables' scripts in `part115/` beside them.
 
 ## 114. v394 on q3x: the studio's registry of kinds for the screen-like kinds; a first try stopped by the headset, a second on a reopened page (networks-v394, q3x, plan row MR, group C, row 12, step 3a)
 
