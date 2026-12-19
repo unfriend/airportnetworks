@@ -161,8 +161,8 @@ The hand-drawn maps (`docs/maps/`, 19 December 2026) are not redrawn at every re
 `node tools/docs/maps.mjs --check` (one of the cheap checks) says a fact on it is stale, or when a seam it shows changes.
 How: edit its `<name>.svg` and the fact's words and value in `docs/maps/facts.json`, run `--check`, then
 `node tools/docs/maps.mjs --render <name>` (it measures first and writes no picture of a map that breaks a rule), and
-commit the svg, the png and `facts.json` together; the tag at the map's top right says the release and day it was
-drawn. The rules: `docs/maps/README.md`.
+commit the svg, the png and `facts.json` together (`--check` is red while a png's stamp names another svg); the
+tag at the map's top right says the release and day it was drawn. The rules: `docs/maps/README.md`.
 
 ## Vendoring: the three tiers
 

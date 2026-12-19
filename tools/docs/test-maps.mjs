@@ -6,6 +6,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import crypto from 'crypto';
+import zlib from 'zlib';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
@@ -35,10 +37,14 @@ const MAP = `<svg class="map" viewBox="0 0 1280 800" role="img" aria-label="A ma
 const FACTS = { facts: [
   { map: 'one', says: '3 widgets, a file each', value: 3, probe: { count: 'widgets', match: '\\.js$' } },
   { map: 'one', says: 'Alpha', value: 1, probe: { read: 'widgets/list.json', re: '"closed": \\[([^\\]]*)\\]', get: 'items', items: '"[^"]+"' }, names: ['Alpha'], chip: 'closed' },
-  { map: 'one', says: 'widgets/', value: true, probe: { exists: 'widgets' } },
+  { map: 'one', says: 'widgets/', value: true, probe: { exists: 'widgets', dir: true } },
 ], allow: [] };
+// a picture as --render stamps it: a png's signature, the tEXt chunk "maps-source" (the sha256 of the svg and kit.css), IEND
+const chunk = (type, data) => { const t = Buffer.from(type, 'latin1'), l = Buffer.alloc(4), c = Buffer.alloc(4); l.writeUInt32BE(data.length); c.writeUInt32BE(zlib.crc32(Buffer.concat([t, data])) >>> 0); return Buffer.concat([l, t, data, c]); };
+const png = (svg, kit) => Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+  chunk('tEXt', Buffer.from('maps-source\0sha256:' + crypto.createHash('sha256').update(svg + '\n' + kit).digest('hex'), 'latin1')), chunk('IEND', Buffer.alloc(0))]);
 const clean = () => {
-  W('docs/maps/kit.css', KIT); W('docs/maps/one.svg', MAP); W('docs/maps/facts.json', JSON.stringify(FACTS, null, 1));
+  W('docs/maps/kit.css', KIT); W('docs/maps/one.svg', MAP); W('docs/maps/facts.json', JSON.stringify(FACTS, null, 1)); W('docs/maps/one.png', png(MAP, KIT));
   for (const f of ['a', 'b', 'c']) W(`widgets/${f}.js`, '');
   W('widgets/list.json', '{ "closed": ["alpha"] }');
 };
@@ -61,8 +67,15 @@ refuses('a file name with no fact', () => W('docs/maps/one.svg', MAP.replace('<t
 refuses('a probe whose value differs', () => W('widgets/list.json', '{ "closed": ["alpha", "beta"] }'), /one: "Alpha" says 1; today 2 \(probe: items of /);
 refuses('words no longer on the map', () => W('docs/maps/one.svg', MAP.replace('3 widgets, a file each', '3 widgets, one file each')), /"3 widgets, a file each" is not on the map/);
 refuses('a named text outside its chip class', () => W('docs/maps/one.svg', MAP.replace('chip closed', 'chip')), /"Alpha" should sit in a chip marked closed/);
+refuses('a <use>', () => W('docs/maps/one.svg', MAP.replace('<text class="mono"', '<use x="1"/>\n  <text class="mono"')), /has a <use>/);
+refuses('an href', () => W('docs/maps/one.svg', MAP.replace('<line class="arrow"', '<line href="x.svg" class="arrow"')), /has a href attribute/);
+refuses('a number in the aria-label', () => W('docs/maps/one.svg', MAP.replace('A made-up map.', 'A made-up map of 3 widgets.')), /aria-label holds a number/);
+refuses('an svg changed without a new picture', () => W('docs/maps/one.svg', MAP.replace('>Alpha<', '>Alpha <')), /one\.png was drawn from another svg or kit\.css/);
+refuses('a picture with no stamp', () => W('docs/maps/one.png', Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), /one\.png carries no stamp/);
+refuses('a folder that became a file', () => { fs.renameSync(path.join(dir, 'widgets'), path.join(dir, 'widgets-old')); W('widgets', ''); for (const f of ['a', 'b', 'c']) W(`widgets-old/${f}.js`, ''); }, /"widgets\/" says true; today false \(probe: widgets is a folder\)/);
+fs.renameSync(path.join(dir, 'widgets'), path.join(dir, 'widgets-file')); fs.renameSync(path.join(dir, 'widgets-old'), path.join(dir, 'widgets'));   // the folder back for what follows
 // the allow-list covers a phrase, with its reason
-clean(); W('docs/maps/one.svg', MAP.replace('<text class="mono"', '<text class="t" x="58" y="260">a Quest 3</text>\n  <text class="mono"'));
+clean(); { const m = MAP.replace('<text class="mono"', '<text class="t" x="58" y="260">a Quest 3</text>\n  <text class="mono"'); W('docs/maps/one.svg', m); W('docs/maps/one.png', png(m, KIT)); }
 W('docs/maps/facts.json', JSON.stringify({ ...FACTS, allow: [{ map: 'one', words: 'Quest 3', why: 'a headset\'s name' }] }));
 { const r = run(); ok(r.status === 0, 'an allowed phrase passes', r.stdout + r.stderr); }
 

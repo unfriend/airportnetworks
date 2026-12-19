@@ -8,6 +8,7 @@
 //               role="img" aria-label>, only kit.css's classes, no <style>, <script>, <foreignObject>, <image>, no
 //               transform, no colour or font written by hand, only the kit's ids ah and dots) and the facts (every probe's
 //               value the one the map prints; every number and file name on a map covered by a fact or by the allow-list).
+//               Each picture must carry the stamp of the svg and kit.css it was drawn from (a tEXt chunk --render writes).
 //               Exit 1 with the list, naming the map, the words, today's value and the probe.
 //   --measure   the maps (or one) in headless Chromium (tools/lib/browser.mjs) with B612 from fonts/: every text inside
 //               its box with room to spare, no two texts touching, chips inside panels, pills clear of panels, no arrow
@@ -19,6 +20,8 @@
 // same on every machine (no system monospace).
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
+import zlib from 'zlib';
 import { fileURLToPath, pathToFileURL } from 'url';
 
 const args = process.argv.slice(2);
@@ -31,6 +34,47 @@ const KIT_IDS = { marker: ['ah'], pattern: ['dots'] };   // the example's <defs>
 const n3 = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const ent = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(+d)).replace(/&amp;/g, '&');
 const attrs = s => Object.fromEntries([...s.matchAll(/([\w:-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
+
+const isDir = f => { try { return fs.statSync(f).isDirectory(); } catch { return false; } };
+
+// ---- the picture's stamp: --render writes into each png a tEXt chunk "maps-source" with the sha256 of the svg and kit.css
+// it was drawn from; --check reads it back, so an svg (or the kit) changed without --render turns the check red
+const STAMP = 'maps-source';
+const sourceHash = name => 'sha256:' + crypto.createHash('sha256').update(read(`${DIR}/${name}.svg`) + '\n' + read(`${DIR}/kit.css`)).digest('hex');
+function chunk(type, data) {
+  const t = Buffer.from(type, 'latin1'), len = Buffer.alloc(4), crc = Buffer.alloc(4);
+  len.writeUInt32BE(data.length); crc.writeUInt32BE(zlib.crc32(Buffer.concat([t, data])) >>> 0);
+  return Buffer.concat([len, t, data, crc]);
+}
+function stampOf(buf) {   // the stamp's value, or null
+  for (let i = 8; i + 8 <= buf.length;) {
+    const len = buf.readUInt32BE(i), type = buf.toString('latin1', i + 4, i + 8), data = buf.subarray(i + 8, i + 8 + len);
+    if (type === 'tEXt') { const z = data.indexOf(0); if (z > 0 && data.toString('latin1', 0, z) === STAMP) return data.toString('latin1', z + 1); }
+    if (type === 'IEND') break;
+    i += 12 + len;
+  }
+  return null;
+}
+function stamped(buf, value) {   // the png with its stamp put in just before IEND (an old stamp left out)
+  const out = [buf.subarray(0, 8)];
+  for (let i = 8; i + 8 <= buf.length;) {
+    const len = buf.readUInt32BE(i), type = buf.toString('latin1', i + 4, i + 8), whole = buf.subarray(i, i + 12 + len);
+    if (type === 'IEND') out.push(chunk('tEXt', Buffer.from(STAMP + '\0' + value, 'latin1')));
+    if (!(type === 'tEXt' && stampOf(Buffer.concat([buf.subarray(0, 8), whole])) !== null)) out.push(whole);
+    i += 12 + len;
+  }
+  return Buffer.concat(out);
+}
+function pictures(names) {
+  const bad = [];
+  for (const n of names) {
+    const f = R(`${DIR}/${n}.png`);
+    if (!fs.existsSync(f)) { bad.push(`${n}: no picture ${DIR}/${n}.png (run node tools/docs/maps.mjs --render ${n})`); continue; }
+    const s = stampOf(fs.readFileSync(f));
+    if (s !== sourceHash(n)) bad.push(`${n}: ${DIR}/${n}.png ${s ? 'was drawn from another svg or kit.css' : 'carries no stamp of its source'} (run node tools/docs/maps.mjs --render ${n} and commit the picture with the svg)`);
+  }
+  return bad;
+}
 
 const mapNames = () => fs.readdirSync(R(DIR)).filter(f => f.endsWith('.svg')).map(f => f.slice(0, -4)).sort();
 const kitClasses = () => new Set([...read(`${DIR}/kit.css`).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
@@ -60,8 +104,11 @@ function lint(name, svg, kit) {
     if (a.viewBox !== '0 0 1280 800') say(`its viewBox is "${a.viewBox || ''}"; it must be "0 0 1280 800"`);
     if (a.role !== 'img') say('its <svg> needs role="img"');
     if (!(a['aria-label'] || '').trim()) say('its <svg> needs an aria-label that says what the map shows');
+    else if (/\d/.test(a['aria-label'])) say('its aria-label holds a number: no fact can check it there, so the label says what the map shows in words without counts');
   }
-  for (const m of svg.matchAll(/<(style|script|foreignObject|image)\b/gi)) say(`has a <${m[1]}>: a map holds native shapes and <text> only`);
+  for (const m of svg.matchAll(/<(style|script|foreignObject|image|use|a)\b/gi)) say(`has a <${m[1]}>: a map holds native shapes and <text> only`);
+  for (const m of svg.matchAll(/\s((?:xlink:)?href)="/g)) say(`has a ${m[1]} attribute: a map refers to nothing outside itself`);
+  for (const m of svg.matchAll(/url\((?!#)([^)]*)\)/g)) say(`has url(${m[1]}): only url(#id) of the kit's ids`);
   for (const m of svg.matchAll(/\s([\w-]*[tT]ransform)="/g)) say(`has a ${m[1]} attribute: no transform, draw at the place itself`);
   for (const m of svg.matchAll(/\s(style|font-size|font-family|font-weight|font-style)="([^"]*)"/g)) say(`has ${m[1]}="${m[2]}" written by hand: every size and font comes from a class of kit.css`);
   for (const m of svg.matchAll(/\s(fill|stroke|color|stop-color|flood-color|lighting-color)="([^"]*)"/g))
@@ -78,7 +125,7 @@ function lint(name, svg, kit) {
 
 // ---- the probes: today's value of a fact, from the tree, without running a test or a browser
 async function probe(p, fact) {
-  if (p.count !== undefined) { const re = new RegExp(p.match || ''); return fs.readdirSync(R(p.count), { withFileTypes: true }).filter(d => re.test(d.name) && (!p.dirs || d.isDirectory())).length; }
+  if (p.count !== undefined) { const re = new RegExp(p.match || ''); return fs.readdirSync(R(p.count), { withFileTypes: true }).filter(d => re.test(d.name) && (!p.dirs || isDir(path.join(R(p.count), d.name)))).length; }
   if (p.keys !== undefined) {
     const o = JSON.parse(read(p.keys)), re = new RegExp(p.match || '');
     return Object.keys(o).filter(k => re.test(k) && (!p.has || (o[k] && o[k][p.has] !== undefined)) && (!p.lacks || !(o[k] && o[k][p.lacks] !== undefined))).length;
@@ -94,7 +141,7 @@ async function probe(p, fact) {
     if (get === 'items') return [...v.matchAll(new RegExp(p.items, 'g'))].length;
     return /^\d+$/.test(v) ? +v : v;
   }
-  if (p.exists !== undefined) return fs.existsSync(R(p.exists));
+  if (p.exists !== undefined) return p.dir ? isDir(R(p.exists)) : fs.existsSync(R(p.exists));
   if (p.cheap !== undefined) { const { CHECKS } = await import(pathToFileURL(R(p.cheap)).href); return CHECKS.filter(c => c.check && !c.browser && !c.slow).length; }
   if (p.saidIn !== undefined) {
     const row = read(p.saidIn).split('\n').find(l => l.startsWith(p.row));
@@ -108,7 +155,7 @@ async function probe(p, fact) {
 const said = p => p.count !== undefined ? `entries of ${p.count}/${p.match ? ` matching /${p.match}/` : ''}${p.dirs ? ' (folders)' : ''}`
   : p.keys !== undefined ? `keys of ${p.keys}${p.match ? ` matching /${p.match}/` : ''}${p.has ? ` with ${p.has}` : ''}${p.lacks ? ` without ${p.lacks}` : ''}`
   : p.read !== undefined ? `${p.get || 'match'} of /${p.re}/ in ${p.read}${p.items ? ` (items /${p.items}/)` : ''}`
-  : p.exists !== undefined ? `${p.exists} exists` : p.cheap !== undefined ? `the cheap rows of ${p.cheap}`
+  : p.exists !== undefined ? `${p.exists}${p.dir ? ' is a folder' : ' exists'}` : p.cheap !== undefined ? `the cheap rows of ${p.cheap}`
   : p.saidIn !== undefined ? `said in ${p.saidIn}, the row that starts ${p.row}` : p.minus !== undefined ? `${said(p.minus[0])} minus ${said(p.minus[1])}` : JSON.stringify(p);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const shows = v => (Array.isArray(v) ? v.join(', ') : typeof v === 'number' ? n3(v) : String(v));
@@ -220,7 +267,7 @@ async function inBrowser(names, write) {
       if (bad.length) { red++; console.log(`${name}: ${bad.length} breach${bad.length === 1 ? '' : 'es'}${write ? ' (no picture written)' : ''}:\n- ${bad.join('\n- ')}`); await p.close(); continue; }
       if (write) {
         const out = R(`${DIR}/${name}.png`);
-        await (await p.$('svg.map')).screenshot({ path: out });
+        fs.writeFileSync(out, stamped(await (await p.$('svg.map')).screenshot(), sourceHash(name)));
         console.log(`${name}: clean; written ${DIR}/${name}.png (${Math.round(fs.statSync(out).size / 1024)} KB)`);
       } else console.log(`${name}: clean (every text inside its box with room to spare, no overlaps, no arrow through a panel or a text)`);
       await p.close();
@@ -243,7 +290,7 @@ if (!mode) {
 if (mode === '--check') {
   const bad = names.flatMap(n => lint(n, read(`${DIR}/${n}.svg`), kit));
   const f = await facts(maps);
-  bad.push(...f.bad);
+  bad.push(...f.bad, ...pictures(names));
   const ms = Date.now() - t0;
   if (bad.length) { console.log(`docs/maps: ${bad.length} problem${bad.length === 1 ? '' : 's'} (${ms} ms):\n- ${bad.join('\n- ')}`); process.exit(1); }
   console.log(`docs/maps: ${names.length} maps clean; ${f.n} facts current, ${f.allow} allowed phrases (${ms} ms)`);

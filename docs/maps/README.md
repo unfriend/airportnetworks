@@ -49,7 +49,9 @@ stories there by a fallback.
 - `node tools/docs/maps.mjs --check` (Node only, well under a second; one of the cheap checks of `node tools/checks.mjs`):
   the lint below, and every fact in `facts.json` against the tree. It fails when a probe's value is not the one the map
   prints, and when a number or a file name on a map lies in no fact's words (a new label cannot slip in unchecked; the
-  allow-list there holds the few words with a digit that state no fact, each with its reason).
+  allow-list there holds the few words with a digit that state no fact, each with its reason). It also fails when a
+  picture was not drawn from today's svg: `--render` writes into each png a stamp (a `tEXt` chunk `maps-source`, the
+  sha256 of the svg and `kit.css`), and an svg or the kit changed without a new picture turns the check red.
 - `node tools/docs/maps.mjs --measure [name]` measures the maps in headless Chromium (a browser check, left out of the
   cheap run): the rules under "Rules the measure enforces".
 - `node tools/docs/maps.mjs --render [name]` measures first, refuses to write the picture of a map that breaks a rule,
@@ -73,10 +75,12 @@ are drawn), the value it prints, and a probe that reads today's value from the t
   second pattern inside the first group) or `test`. *networks-80*: `FORMAT` in `tools/shell/shared/01-head-and-session.js`;
   *12 older*: the items of `INFO_TODO` in `tools/packages/check.mjs`; the 13 kinds: the names in
   `tools/studio/engine/records.js`.
-- `exists`: a file or folder (a file name on a map).
+- `exists`: a file or folder (a file name on a map); with `dir: true` it must be a folder (a folder on a map,
+  *packages/<key>/*: the folder itself, not one file in it).
 - `cheap`: the cheap rows of `tools/lib/manifest.mjs` (those `node tools/checks.mjs` runs without `--all`).
 - `saidIn`: a count only running a test would give (*records test · 2,059*) must stand in that test's row of
-  `docs/agents/testing.md`; a new count there turns the map red until it is redrawn.
+  `docs/agents/testing.md`; a new count there turns the map red until it is redrawn. So the map is checked against the
+  row, not the test: a row left stale leaves both stale (the tests print no count a probe could read).
 - `minus`: one probe less another (*20 say what they are themselves*: the packages less `INFO_TODO`).
 
 ## Drawing a map

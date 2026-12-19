@@ -7,19 +7,19 @@
 - 194: The contract test (three.js stage 1) (2.8 KB)
 - 219: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
 - 270: Cross-checks with pinned libraries (2.4 KB)
-- 290: Listing the tests and the docs' tools (7.6 KB)
-- 369: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 420: The smoke test (`tools/smoke.mjs`) (93.8 KB)
-  - 483: Smoke blocks (51.1 KB)
-  - 568: `--only <words>` and `--block <id>` (2.1 KB)
-  - 590: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 600: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 904: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
-- 1015: Other tools (62.2 KB)
-- 1091: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1103: Known red results on this machine (32.2 KB)
-- 1167: Traps for a test writer (12.2 KB)
-- 1280: Useful URL hashes and the console (4.8 KB)
+- 290: Listing the tests and the docs' tools (7.7 KB)
+- 371: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 422: The smoke test (`tools/smoke.mjs`) (93.8 KB)
+  - 485: Smoke blocks (51.1 KB)
+  - 570: `--only <words>` and `--block <id>` (2.1 KB)
+  - 592: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 602: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 906: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
+- 1017: Other tools (62.2 KB)
+- 1093: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1105: Known red results on this machine (32.2 KB)
+- 1169: Traps for a test writer (12.2 KB)
+- 1282: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -348,7 +348,9 @@ The docs' tools (`tools/docs/`, Node, no packages):
   (a count of files, of JSON keys, a constant read by a pattern, the cheap rows of `tools/lib/manifest.mjs`, or a test's
   count said in its row of this file) against the value the map prints, and every number or file name on a map inside
   a fact's words or the allow-list. `--measure` (the browser row `maps-measure`, a few seconds): every text inside its
-  box, no overlaps, no arrow through a panel or a text. `--render` measures, then writes `docs/maps/<name>.png`. A count
+  box, no overlaps, no arrow through a panel or a text. `--render` measures, then writes `docs/maps/<name>.png` with a
+  stamp of the svg and `kit.css` it was drawn from, which `--check` reads back (an svg changed without a new picture is
+  red). A count
   on a map that only a test's run gives (the studio map's records, kinds and prefab tests) is read from that test's row
   here: a new count in the row turns the map's check red until the map is redrawn. Its test: `node
   tools/docs/test-maps.mjs` (in `tools/test-own.mjs`; a made-up map and facts in the system's temporary folder, one

@@ -16,7 +16,8 @@
    "says": "extras/<key>/",
    "value": true,
    "probe": {
-    "exists": "extras/README.md"
+    "exists": "extras",
+    "dir": true
    }
   },
   {
@@ -63,7 +64,8 @@
    "says": "packages/<key>/",
    "value": true,
    "probe": {
-    "exists": "packages/index.json"
+    "exists": "packages",
+    "dir": true
    }
   },
   {
@@ -71,7 +73,8 @@
    "says": "tools/engine/",
    "value": true,
    "probe": {
-    "exists": "tools/engine/SPEC.md"
+    "exists": "tools/engine",
+    "dir": true
    }
   },
   {
@@ -268,7 +271,9 @@
    "says": "sounds, layout.json",
    "value": true,
    "probe": {
-    "exists": "examples/small-world/layout.json"
+    "read": "relay/scenes.mjs",
+    "re": "LAYOUT = 'layout\\.json'",
+    "get": "test"
    }
   },
   {
@@ -386,7 +391,8 @@
    "says": "its sources, in src/",
    "value": true,
    "probe": {
-    "exists": "packages/airports/src"
+    "exists": "packages/airports/src",
+    "dir": true
    }
   },
   {
