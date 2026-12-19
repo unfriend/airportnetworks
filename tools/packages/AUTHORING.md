@@ -705,7 +705,7 @@ lines in place of the `//#use` line, or drop one block of a group: `//#use @init
 listener (lbi's '/' key to the search), `//#use @chapters -chapterItems`. A key that focuses the search needs no listener of your own: `const
 SEARCH_KEY = '/'` and the shared `initKeys` takes it (`needs` 320; airports). A story with effects in a room or more to
 dispose writes the whole returned object itself (the flock, the robots, crowds), with `storyReturn`'s `info` and
-`openStories` lines as they are (`tools/packages/check.mjs` refuses one without them). `@init`, `initGo` and `storyReturn` are
+`openStories` lines as they are (`tools/packages/check.mjs` refuses one without them, but the twelve in its `INFO_TODO`). `@init`, `initGo` and `storyReturn` are
 in the default `e7_app.js`: to change one, take your own copy (section 2, "Your own engine file"). A set's small helpers
 `smin`, `smax` and `perp` are parts of `e1_head` too: take them in an `engine/e1_head.js` of `//#extend` and `//#use smin
 smax` (section 2), or on the `//#use` line of your own copy; the shared set harness (section 10) has them, a story's own
@@ -1206,6 +1206,8 @@ rules, each part by itself.
 | Allocate nothing a frame, walk no tree a frame, no live number in a panel's signature | the garbage comes back as a collection that misses frames; a walk of every object costs each frame; a signature that changes every frame uploads the whole card every frame (`docs/agents/stories.md`, "Frame time in a headset") | warned (`alloc`: a `new ...`, `[...]` or `{...}` that every call of a set's update, a draw hook or the story's own frame functions (`frame`, `updateSets`, `exploreStep`, `placeLabels` ...) makes, not one under an `if`, a ternary, a guard's `return` or in a function only defined there; `traverse`: `.traverse(` there; `sig`: `APP.t`, `performance.now`, `Date`, `uTime` or the frame rate in the first part of a `sigMain*` or `sigFoot*`) |
 | A load step never runs long; long builds share the build budget | a headset draws its loading scene only between steps | no |
 | Every pane twice (`render*` and `draw*`), kept in step | a headset cannot show the page's HTML | no (look at both: section 10, "Pictures") |
+| Use only the story group of `HOST` (`tools/spec/surface.json`): never a shell or tools name, never `HOST` as a whole value | the shell may rename what is not in the story group; a name a story needs is asked for in `surface.json` | yes (`tools/packages/SPEC.md`, "HOST's groups") |
+| Return `info` and `openStories` (the engine's `storyReturn` gives both) | the shell reads a story only through them, never by a `peek` string | yes (the twelve older stories in `INFO_TODO` still pass through the shell's seam) |
 | `dispose()` clears the story's timers | a timer left running writes into the next story's panes (they share ids) | warned (`timer`: a `setTimeout` or `setInterval` whose handle is not kept, or kept and not cleared in `dispose` or a function it calls; a `setTimeout` whose callback stops on `LOAD.gone` ends by itself, and a short one, at most 1000 ms, that only sets a class, an attribute or a style of its own function's elements, such as a search box's blur closing its list, is left out) |
 | Never move `GL.rig` past `HOST.anchor`: check `HOST.anchor.held()` and `HOST.anchor.locked(kind)` first; wait on `xrWalking()` | a placement the person anchored is theirs; moving with the sticks is the shell's | no |
 | Nothing moves away or shrinks because a head comes close; a close view is fitted to the rig's origin | the owner, 4 December 2026 | no |

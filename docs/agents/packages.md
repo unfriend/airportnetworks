@@ -11,12 +11,12 @@
 - 254: The rules a package keeps (0.5 KB)
 - 262: The app's own stories as packages (v185) (3.9 KB)
 - 300: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 382: Writing one (21.1 KB)
+- 382: Writing one (21.6 KB)
   - 393: The template (`tools/packages/template/`) (7.9 KB)
   - 451: The example (`packages/hello/`) (3.1 KB)
   - 484: The cell stress test (`packages/cellstress/`) (2.7 KB)
   - 507: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 537: Checking one (`tools/packages/check.mjs`) (3.7 KB)
+  - 537: Checking one (`tools/packages/check.mjs`) (4.2 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -545,6 +545,8 @@ A `needs` above the shell's release of the app it is checked in (`HOST.shell.n`:
 warning, and under `--load` a failure at once, before Chromium starts; a package the page refuses for any reason (`api`,
 `needs`, `engine`) fails `--load` as soon as the shell marks it `refused` (9 December 2026: networks-v344 ran shell 343,
 test-check's package stated 344 from `VERSION`, and `--load` waited out its 180 s with no reason given).
+
+It also fails (modularity review, rows 7 and 8, 17 December 2026) a story the engine puts together that returns no `info` and `openStories` (the shell reads a story only through them; `INFO_TODO` in `check.mjs` lists the twelve older stories the shell's seam still serves, a list that only shrinks, and they move in one batch later: `shell.md`, "What the shell reads of a story") and a source file of the package that uses a `HOST` name outside the story group (`SPEC.md`, "HOST's groups").
 
 Since 7 December 2026 it also warns, never fails, on the story rules nothing else checks, read off the story's own code
 (an engine story's `main.js`; the engine's parts are not read with it, and a `main.js` built whole gets a note instead):
