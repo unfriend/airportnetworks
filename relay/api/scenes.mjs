@@ -1047,6 +1047,6 @@ export function makeScenesApi(ctx) {
   // (file: GET /scenes/<name>/<path>, which request() hands it; stop: every page's change stream ended and every conversion
   // stopped as the relay stops; RX, storeSays: the bucket and its words, which the notes, the nets and the bench use; KEPT,
   // R2UP, r2Ready, r2Checks: the start's checks and lines)
-  return { prefix: ['/api/scenes', '/api/prefabs'], routed: true, handle, file: sceneFile, stop() { for (const res of SW.clients) res.end(); for (const p of FF.procs) p.kill('SIGKILL'); },
+  return { prefix: ['/api/scenes', '/api/prefabs'], handle, file: sceneFile, stop() { for (const res of SW.clients) res.end(); for (const p of FF.procs) p.kill('SIGKILL'); },
     RX, storeSays, KEPT, R2UP, r2Ready, r2Checks };
 }

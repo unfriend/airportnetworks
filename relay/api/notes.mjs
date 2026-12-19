@@ -170,5 +170,5 @@ export function makeNotesApi(ctx) {
   // relay/http.mjs). store: the notes' (the bench keeps its jobs beside it)
   const handle = makeRouter(!NOTES ? [{ method: '*', path: p => [p], run: (req, res) => no(req, res, 404, 'this relay keeps no notes') }] : [...NOTE_ROUTES, ...LOG_ROUTES],
     { auth, missing: (req, res) => no(req, res, 404, 'no such endpoint'), refuse: (req, res, allow) => no(req, res, 405, 'method not allowed', allow ? { Allow: allow } : undefined) });
-  return { prefix: ['/api/notes', '/api/logs'], routed: true, handle, store: NOTES };
+  return { prefix: ['/api/notes', '/api/logs'], handle, store: NOTES };
 }

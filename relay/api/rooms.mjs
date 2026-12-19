@@ -114,5 +114,5 @@ export function makeRoomsApi(ctx) {
     { method: 'POST', path: /^\/api\/rooms\/([A-Za-z]{3})\/reload$/, run: (req, res, x) => reloadOrder(req, res, x.m[1].toUpperCase()) },
     { method: 'GET', path: /^\/api\/rooms\/([A-Za-z]{3})$/, run: (req, res, x) => roomGet(req, res, x.m) },
   ], { auth });
-  return { prefix: ['/api/health', '/api/ping', '/api/near', '/api/rooms'], routed: true, handle };
+  return { prefix: ['/api/health', '/api/ping', '/api/near', '/api/rooms'], handle };
 }

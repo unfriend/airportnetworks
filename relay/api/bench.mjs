@@ -738,5 +738,5 @@ export function makeBenchApi(ctx) {
   ], { auth, missing: (req, res) => noOf(req, res)(404, 'no such endpoint'), refuse: (req, res, allow) => noOf(req, res)(405, 'method not allowed', allow ? { Allow: allow } : undefined) });
   // (start: the sweep, every 5 s, as the relay starts; store, scripts, overlay: what /api/ping, the app's files and the start's
   // lines read)
-  return { prefix: ['/api/bench', '/api/overlay'], routed: true, handle, start() { if (BENCH) { BH.timer = setInterval(() => benchSweep().catch(() => {}), 5000); BH.timer.unref(); } }, store: BENCH, scripts: BENCH_SCRIPTS, overlay: OVERLAY };
+  return { prefix: ['/api/bench', '/api/overlay'], handle, start() { if (BENCH) { BH.timer = setInterval(() => benchSweep().catch(() => {}), 5000); BH.timer.unref(); } }, store: BENCH, scripts: BENCH_SCRIPTS, overlay: OVERLAY };
 }

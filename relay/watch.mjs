@@ -255,5 +255,5 @@ export function makeWatch(ctx) {
   const handle = makeRouter([{ method: 'GET', path: '/api/watch', run: (req, res) => watchStream(req, res) }], { auth });
   // (start: the folders watched, as the relay starts; stop: every page's stream ended as the relay stops; WATCH: the folder,
   // '' when not watching, which /api/ping and the start's lines read; MAX_WATCHERS: the scenes' stream has the same cap)
-  return { prefix: ['/api/watch'], routed: true, handle, start: startWatch, stop() { for (const res of W.clients) res.end(); }, WATCH, MAX_WATCHERS };
+  return { prefix: ['/api/watch'], handle, start: startWatch, stop() { for (const res of W.clients) res.end(); }, WATCH, MAX_WATCHERS };
 }

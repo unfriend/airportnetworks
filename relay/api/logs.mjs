@@ -57,5 +57,5 @@ export function makeLogsApi(ctx) {
   // /api/log (the paths api() hands this family): POST alone, behind the password (its body read by saveLog, after the log
   // token: the router, relay/http.mjs)
   const handle = makeRouter([{ method: 'POST', path: '/api/log', run: (req, res, x) => saveLog(req, res, x.url) }], { auth });
-  return { prefix: ['/api/log'], routed: true, handle };
+  return { prefix: ['/api/log'], handle };
 }

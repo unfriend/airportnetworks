@@ -996,15 +996,14 @@ const auth = (req, res, url) => authOk(req, res, givenToken(req, url));
 function api(req, res, url) {
   if (cors(req, res)) return;
   const p = url.pathname, fam = FAMILIES.find(f => f.prefix.some(x => p === x || p.startsWith(x + '/')));
-  if (fam && fam.routed) return fam.handle(req, res, url);
+  if (fam) return fam.handle(req, res, url);
   if (!authOk(req, res, givenToken(req, url))) return;
-  if (fam) return fam.handle(req, res, url);   // (TRANSITION: the families not yet in a route table)
   json(res, 404, { error: 'not found' });
 }
 // ---- the PC's Vive trackers (--trackers; relay/trackers.mjs, tools/trackers/SPEC.md): their readings raw in SteamVR's
 // space, and one tracker's position averaged while it lies still (the pages' Set spot A and Set spot B). Both answers
 // are 200 with ok true or ok false and why (the asking went right; the tracker did not). GET alone, behind the password
-const TRACKERS_API = { prefix: ['/api/trackers'], routed: true, handle: makeRouter([{ method: 'GET', path: '/api/trackers', run: (req, res) => json(res, 200, { ok: true, trackers: TRK.list() }) },
+const TRACKERS_API = { prefix: ['/api/trackers'], handle: makeRouter([{ method: 'GET', path: '/api/trackers', run: (req, res) => json(res, 200, { ok: true, trackers: TRK.list() }) },
   { method: 'GET', path: '/api/trackers/still', run: (req, res, x) => trackerStill(res, x.url) }], { auth }) };
 function trackerStill(res, url) {
   const id = url.searchParams.get('id') || '', ms = url.searchParams.has('ms') ? Number(url.searchParams.get('ms')) : 1000;

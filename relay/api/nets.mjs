@@ -78,5 +78,5 @@ export function makeNetsApi(ctx) {
     { method: ['GET', 'HEAD'], path: /^\/api\/nets\/([^/]+)$/, allow: 'GET', run: safe((req, res, x) => netGet(req, res, x.m[1])) },
   ], { auth, missing: (req, res) => no(req, res, 404, 'no such endpoint'), refuse: (req, res, allow) => no(req, res, 405, 'method not allowed', allow ? { Allow: allow } : undefined) });
   // (store: the networks', the start's line says where they are kept)
-  return { prefix: ['/api/nets'], routed: true, handle, store: NETS };
+  return { prefix: ['/api/nets'], handle, store: NETS };
 }
