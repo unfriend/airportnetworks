@@ -1,7 +1,8 @@
 // The test of tools/shell/units.mjs (the units of shared.js; the modularity and code review, plan row MR, group C, row 11,
-// steps 0 and 1): small closures pasted from made-up parts, one crossing of each kind, each red for its own reason, a clean
+// steps 0 to 2): small closures pasted from made-up parts, one crossing of each kind, each red for its own reason, a clean
 // one green, the lexer's traps, --fit after lines removed inside and before a unit, a take removed and a take added, and
-// the unit wrapped in an inner closure (its table, its alias line, a let handed out, a hoisted function read too early).
+// the unit wrapped in an inner closure (its table, its alias line, a let handed out, a hoisted function read too early),
+// and wrapped in the middle of its part (step 2: code above it in the part, a take declared below it).
 // usage: node tools/shell/test-units.mjs   (Node built-ins only, under a second; exit 1 on a failure)
 import assert from 'assert';
 import { measure, fit, lex } from './units.mjs';
@@ -202,6 +203,22 @@ test('a wrapped unit: a function once hoisted, now an alias const, read at load 
   // and inside the inner closure: a const of its own read before it is declared
   const s = wspec(); s.talk.lines = '02:1-10';
   only(measure(parts(head, wunit(undefined, undefined, ['    const first = talkA.on;']), rest), s), /^\(d\) 02:3 \(shared\.js:9\): talkA is read while the closure loads/);
+});
+
+test('a wrapped unit in the middle of its part: code above it in the part, a give reached at load through it, a take declared below', () => {
+  // (step 2, the trackers: a unit that does not start its part) a statement and a function above the wrapper in the same
+  // part are outside it; a call at load through that function reaches an alias const before its line: red (d)
+  const pre = L(['  // ---- before the unit, the same part --', '  function prior() { return talkB(0); }', '  const fine = () => talkZ();']);
+  const s = wspec(); s.talk.lines = '02:4-12';
+  const m = measure(parts(head, pre + wunit(), rest), s);
+  assert.deepStrictEqual(m.errors, []);
+  assert.strictEqual(m.units.talk.lines, '02:4-12');
+  assert.deepStrictEqual([...m.units.talk.gives.keys()].sort(), ['talkB', 'talkZ']);
+  only(measure(parts(head, pre + '  const early = prior();\n' + wunit(), rest), Object.assign(wspec(), { talk: Object.assign(wspec().talk, { lines: '02:5-13' }) })), /^\(d\) 02:2 \(shared\.js:8\): talkB is read while the closure loads \(in a function first called at 02:4 .*before its declaration at 02:13/);
+  // a take declared below the unit, read by the inner closure's body at load: red before the wrap and after it alike
+  const r2 = rest.replace('  // ---- the rest --', '  // ---- the rest --\n  const BELOW = 1;');
+  const s2 = wspec(); s2.talk.lines = '02:1-10'; s2.talk.takes.push('BELOW');
+  only(measure(parts(head, wunit(undefined, undefined, ['    const b = BELOW;']), r2), s2), /^\(d\) 02:3 \(shared\.js:9\): BELOW is read while the closure loads/);
 });
 
 process.stdout.write(`${n - failed} of ${n} passed\n`);

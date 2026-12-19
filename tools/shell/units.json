@@ -14,9 +14,10 @@
   },
   "trackers": {
     "parts": ["11-getting-around-and-trackers.js"],
-    "anchors": ["TRK", "$"],
-    "why": "the PC's trackers: their effect, their lining up and their drawing (step 2)",
-    "lines": "11:483-970",
+    "anchors": ["TRACKERS", "trkUsed"],
+    "wrapped": "TRACKERS",
+    "why": "the PC's trackers: their effect, their lining up and their drawing; an inner closure since step 2",
+    "lines": "11:483-976",
     "gives": ["GRIP", "TRK", "body", "drawTrackers", "gripStep", "handOf", "setTrk", "setTrkName", "tracker", "trackers", "trkAlign", "trkFresh", "trkGone", "trkHere", "trkHist", "trkIn", "trkKey", "trkMenuLine", "trkPing", "trkPump", "trkRender", "trkShow", "trkSpot", "trkState", "trkUsed"],
     "takes": ["$", "AREA_ID", "AUTH_TEXT", "C", "CAM", "CYAN", "DLG", "FLOOR_TIP", "FONT", "HD", "INK", "IS_HEADSET", "J", "MIX", "OV", "R", "RT", "SAME", "SPOTS_DH", "WRIST_G", "_qa", "_qb", "apart", "api", "areaName", "areaOf", "areasAll", "askHere", "bufAt", "changed", "dist3", "esc", "fit", "here", "kind", "lerp", "lettersOf", "log", "mk1", "mkA", "notice", "now", "publish", "r3", "r4", "renderStep", "rr", "setFrame", "setHere", "setState", "turnBy", "unreachable", "val"],
     "cReads": ["code", "id", "local", "pres", "relay", "via", "welcomed"],
