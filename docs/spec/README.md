@@ -34,8 +34,10 @@ part, drawing the bench's. Its checks (`--list` names them, `--only a,b` runs so
 - `factory`: the factory's return (`inputs, caption, recenter, panels, xrPose, collab, info, openStories, peek, dispose`:
   `info` and `openStories` since the declared hook, the modularity review's row 7, the seam's for ppicell and the
   studio; with `arrange`,
-  and the studio's `out`, `sticks`, `lobby`) and its `collab` object for the four, and that each name the shell reads
-  is returned by one of them (`ownSticks` is the one the shell reads that none returns).
+  and the studio's `out`, `sticks`, `lobby`, `busy`: the runtime half of a page's contract, `shell.md` "Pages that are
+  not stories: the contract") and its `collab` object for the four, and that each name the shell reads is returned by
+  one of them (`ownSticks` is the one the shell reads that none returns). `HOST.page` and `HOST.pages` (group shell) are
+  the static half's reading.
 - `peek`: the story globals `peek` reads (`XR`, `APP`, `GL`, `LOAD`, `X`, `CH`, `xrStart` ..., 322 over the four) are
   there inside each story with their type, and so are the members `peek` reads of them, one and two deep (462 over the
   four: `APP.seek`, `GL.rig.localToWorld`, `XR.session` ...). A member that was a function stays a function; any other

@@ -213,7 +213,7 @@
   const runs = s => (s && !(s.kind && s.story === s.kind) ? s.story : '');
   // a station's title in lines and lists: "All stories" (with the story picked there), "Back to the lobby", a story's
   // (a studio circle whose state names a scene: "Studio: <scene>", sceneOf below)
-  const stTitle = s => (s.kind === ALL ? 'All stories' + (runs(s) ? ': ' + meta(s.story).title : '') : sceneOf(s) ? 'Studio: ' + sceneOf(s) : meta(lookKey(s)).title);
+  const stTitle = s => (s.kind === ALL ? 'All stories' + (runs(s) ? ': ' + meta(s.story).title : '') : sceneOf(s) ? HOST.page(s.story).title + sceneOf(s) : meta(lookKey(s)).title);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const mmss = t => { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
   const fwd = yaw => [-Math.sin(yaw), -Math.cos(yaw)];   // a yaw's forward on the floor (x, z): yaw 0 faces -z
@@ -1964,7 +1964,7 @@
   const seenPut = o => { o.seen = o.seen.slice(-8); sesPut('roomReloadSeen', J(o)); };
   // a studio upload, conversion, save or recording under way: waited for before reloading (30 s at most); the studio says
   // so itself (its busy(), tools/studio/engine/e7b_upload.js), which no story has
-  const studioBusy = () => { try { return !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()); } catch (e) { return false; } };
+  const pageBusy = () => { try { return !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()); } catch (e) { return false; } };
   async function roomUpdate(why) {
     if (!reloadCan() || RL.busy) return false;
     const t = performance.now(), code = C.code;
@@ -2045,7 +2045,7 @@
     return true;
   }
   async function reloadGo(v, rank, wait) {
-    for (let k = 0; k < 60 && studioBusy(); k++) await new Promise(r => setTimeout(r, 500));   // (an upload or a recording first)
+    for (let k = 0; k < 60 && pageBusy(); k++) await new Promise(r => setTimeout(r, 500));   // (an upload or a recording first)
     locFlush();
     const S = seenGet(); S.at = Date.now(); seenPut(S);
     const sh = v.shell && typeof v.shell === 'object' && typeof v.shell.id === 'string' ? { n: +v.shell.n || 0, id: v.shell.id } : null;
@@ -2757,7 +2757,7 @@
     if (kd === LOBBY_ST ? v.story !== LOBBY_ST : kd === ALL ? v.story !== ALL && KINDS[v.story] : false) return null;
     // (a studio circle made for a scene by Add's scene entries is marked so in its record, sc: never the room's plain one)
     return Object.assign({ id, story: v.story, x: +v.x || 0, z: +v.z || 0, yaw: +v.yaw || 0 }, kd ? { kind: kd } : {}, kd === ALL ? { sync: v.sync === true, arc: v.arc === true } : {},
-      !kd && v.story === STUDIO && v.sc === true ? { sc: true } : {}, kd !== LOBBY_ST && ASKS.includes(v.ask) ? { ask: v.ask } : {});
+      !kd && v.sc === true && (HOST.page(v.story) || {}).many ? { sc: true } : {}, kd !== LOBBY_ST && ASKS.includes(v.ask) ? { ask: v.ask } : {});
   }
   // v222: a circle carried (15 writes a second) changes only where stations stand: their entries are swapped in place
   // (the list's order, the live station and its session cannot change with x, z and yaw); anything else: false, and the
@@ -2823,7 +2823,7 @@
   function sessOf(s) {
     if (!s || s.kind !== ALL || !s.sync || !runs(s)) return s;
     // (C.st: by the list's order, then by id; v329: the studio the room's plain studio circle, never one made for a scene)
-    const O = s.story === STUDIO ? pageOne(STUDIO) : C.st.find(o => !o.kind && o.story === s.story);
+    const O = (HOST.page(s.story) || {}).many ? pageOne(s.story) : C.st.find(o => !o.kind && o.story === s.story);
     return O ? Object.assign({}, s, { id: O.id, at: s.id }) : s;
   }
   const sesSt = () => sessOf(liveSt());
@@ -2961,7 +2961,7 @@
       if (L && L.id === s.id && synced(L)) clockApply(true);   // (this device's own copy too: the five-a-second check leaves a pause alone)
     }
   }
-  const pickable = key => HOST.stories().some(m => m.key === key) || (key === STUDIO && !!meta(STUDIO) && !meta(STUDIO).unknown && (self.STORY_EXTRA || []).some(m => m && m.key === STUDIO));
+  const pickable = key => HOST.stories().some(m => m.key === key) || (!!(HOST.page(key) || {}).pick && !!meta(key) && !meta(key).unknown);
   function allPickAt(id, key) {
     const s = C.stById.get(id), cur = s && val('st.' + id);
     if (!C.code || !s || s.kind !== ALL || !cur || (key !== ALL && !pickable(key))) return false;
@@ -2971,7 +2971,7 @@
     const v = Object.assign({}, bare(cur), { story: key, kind: ALL, sync: s.sync === true }), next = Object.assign({}, s, { story: key });
     delete v.ts; delete v.h;
     const pairs = [['st.' + id, v]];
-    if (key !== ALL && sessOf(next).id === id) pairs.push([kPlay(id), key === STUDIO ? startClock(STUDIO) : pickPlay(key, C.mine === id || C.follow === id)]);
+    if (key !== ALL && sessOf(next).id === id) pairs.push([kPlay(id), (HOST.page(key) || {}).pick ? startClock(key) : pickPlay(key, C.mine === id || C.follow === id)]);
     log('all stories', { st: id, story: key, sync: v.sync });
     publish(pairs, true);
     changed();
@@ -3295,7 +3295,7 @@
     const L = HOST.list.map(m => ({ key: m.key, title: m.title, set: 'main' }));
     for (const m of HOST.packages ? HOST.packages.experiments() : []) if (!L.some(x => x.key === m.key)) L.push({ key: m.key, title: m.title, set: 'exp' });
     // (both its cards open it here; listed whenever the Stories screen shows them, as index.html's HOST.menu does: HOST.meta)
-    if (HOST.meta && HOST.meta(STUDIO)) L.push({ key: STUDIO, title: 'Studio, Tracker guide', set: 'exp' });
+    for (const k of HOST.pages()) if (HOST.page(k).present && HOST.meta(k)) L.push({ key: k, title: HOST.page(k).present, set: 'exp' });
     return L;
   }
   // one story switched off (off true) or on again, or (key an array) the whole list of those off: developer mode, in a room.
@@ -3886,7 +3886,7 @@
   const stVal = (s, P) => {
     const cur = s && s.id ? val('st.' + s.id) : null, b = cur && typeof cur === 'object' && typeof cur.story === 'string' ? cur : s;
     return Object.assign({ story: b.story }, s.kind ? { kind: s.kind } : {}, s.kind === ALL ? { sync: b.sync === true } : {}, s.kind === ALL && typeof b.arc === 'boolean' ? { arc: b.arc } : {},
-      !s.kind && b.story === STUDIO && b.sc === true ? { sc: true } : {}, s.kind !== LOBBY_ST && ASKS.includes(b.ask) ? { ask: b.ask } : {}, { x: r3(P.x), z: r3(P.z), yaw: r3(P.yaw) });
+      !s.kind && b.sc === true && (HOST.page(b.story) || {}).many ? { sc: true } : {}, s.kind !== LOBBY_ST && ASKS.includes(b.ask) ? { ask: b.ask } : {}, { x: r3(P.x), z: r3(P.z), yaw: r3(P.yaw) });
   };
   // a new station's clock: a story at its start, paused; a page that is not a story (the studio: no chapters) in explore
   // mode, at its scene
@@ -4045,7 +4045,7 @@
   const SLM = ['all', 'panels', 'scenes'];
   // (only mode is read: an unknown mode or a value that is no object reads as off; by and at are for the log and people)
   const roomLock = () => { const v = val('storylock'); return v && typeof v === 'object' && SLM.includes(v.mode) ? v.mode : ''; };
-  const roomLockAt = s => (s && s.story !== STUDIO ? roomLock() : '');
+  const roomLockAt = s => (s && (HOST.page(s.story) || {}).lock !== 'own' ? roomLock() : '');
   // the lock that holds at a station for a grip on kind ('panel' the panel, any other the scene). No kind: locked while
   // either is, under every mode ('panels' and 'scenes' too): for a caller that cannot say what its grip moves (the API's
   // stationLock, the studio's, whose circles the room lock never reaches). A story's grip always names its kind, or
@@ -4165,10 +4165,9 @@
   // (and then the shell's own kinds: All stories and Back to the lobby)
   // (and after the studio its relay's scenes, one entry each: SCN, below)
   const addable = () => {
-    const all = HOST.stories(), ex = (self.STORY_EXTRA || []).filter(m => m && m.key && !all.some(x => x.key === m.key)), st = meta(STUDIO);
-    const sc = st && !st.unknown && ex.some(m => m.key === STUDIO) ? SCN.list.map(n => ({ key: STUDIO, scene: n, title: 'Studio: ' + n, kick: st.kick, col: st.col })) : [];
-    const k = ex.findIndex(m => m.key === STUDIO) + 1;
-    return all.concat(ex.slice(0, k), sc, ex.slice(k), [KINDS.all, KINDS.lobby]);
+    const all = HOST.stories(), ex = (self.STORY_EXTRA || []).filter(m => m && m.key && !all.some(x => x.key === m.key));
+    const sc = m => { const p = HOST.page(m.key), st = meta(m.key); return p && p.scenes && st && !st.unknown ? SCN.list.map(n => ({ key: m.key, scene: n, title: p.title + n, kick: st.kick, col: st.col })) : []; };
+    return all.concat(...ex.map(m => [m].concat(sc(m))), [KINDS.all, KINDS.lobby]);
   };
   const addName = m => (HOST.stories().includes(m) || m.kind || m.scene ? m.title : m.kick || m.title);
   // an entry's value in the page's picker and its button's id in the headset's (add:<it>): a scene's 'scene:<name>'
@@ -4184,10 +4183,12 @@
   // Several studio circles may stand in a room; each one's title wherever the shell names a station is "Studio: <scene>"
   // while its state names one (sceneOf: also a plain circle's once a scene is picked there)
   const SCN = { list: [], at: -1e9, busy: null };
+  // the page whose circles take the relay's scenes (its room's scenes: the studio; '' none, an older list.js)
+  const scenesKey = () => HOST.pages().find(k => HOST.page(k).scenes) || '';
   function scenesFetch() {
     if (SCN.busy) return SCN.busy;
     if (performance.now() - SCN.at < 3000) return Promise.resolve(SCN.list);
-    const m = meta(STUDIO);
+    const m = meta(scenesKey());
     if (!m || m.unknown || !C.code) return Promise.resolve(SCN.list);
     SCN.busy = (async () => {
       let list = [];
@@ -4213,20 +4214,20 @@
   }
   // the scene a studio circle's state names ('' none, or not a studio circle)
   function sceneOf(s) {
-    if (!s || s.kind || s.story !== STUDIO) return '';
+    if (!s || s.kind || !(HOST.page(s.story) || {}).scenes) return '';
     const v = val(kX(s.id));
     return v && typeof v === 'object' && typeof v.scene === 'string' ? v.scene.slice(0, 64) : '';
   }
   function addScene(name, b) {
-    const m = meta(STUDIO);
+    const key = scenesKey(), m = meta(key);
     name = String(name || '');
     if (!C.code || !m || m.unknown || !name || name.length > 64 || refused('add')) return '';
     b = b || base();
     const id = rid(5);
     // (the station, its clock and the scene in one batch; the room's arc becomes a circle where it stands, as for any Add)
-    publish([['st.' + id, { story: STUDIO, sc: true, x: r3(b.x), z: r3(b.z), yaw: r3(b.yaw) }], [kPlay(id), startClock(STUDIO)], [kX(id), { scene: name }]].concat(arcEnd()));
+    publish([['st.' + id, { story: key, sc: true, x: r3(b.x), z: r3(b.z), yaw: r3(b.yaw) }], [kPlay(id), startClock(key)], [kX(id), { scene: name }]].concat(arcEnd()));
     sfx('place', roomAt(b.x, 0.05, b.z));
-    log('studio scene added', { st: id, scene: name });
+    log(key + ' scene added', { st: id, scene: name });
     return id;
   }
   // Add a station here: one story at your feet, facing where you face (or an All stories circle, showing its cards, Own
@@ -4259,7 +4260,6 @@
   // plain studio circle (one not made for a scene, sc; told by how it was made, never by its state, which names a scene as
   // soon as one is picked there) moved here, the first by id when there are several, whatever circles of scenes stand
   // beside it; else a new plain studio circle at your feet
-  const STUDIO = 'studio';   // (and DESIGN, the design room, until it was parked: v217)
   const pageOne = key => C.st.find(s => s.story === key && !s.kind && !s.sc) || null;
   function pageHere(key, b) {
     const has = pageOne(key);
@@ -6006,7 +6006,7 @@
     if (HIDE.on && HIDE.sig !== hideSig()) { HIDE.on = false; HIDE.sig = ''; log('hide others', { on: false, why: 'station' }); }
     const L = HIDE.on && liveSt();
     // (and while Everyone into one story holds: nothing of the other circles in a headset, its own circle's aside)
-    return !!(L && L.story === STUDIO && HOST.session) || !!(HOST.session && sameNow());
+    return !!(L && (HOST.page(L.story) || {}).hide && HOST.session) || !!(HOST.session && sameNow());
   }
   const HOV = [];   // what the controllers point at, this frame
   // (drawOverlay fills it: C.hov's entries pointed within the last 250 ms, as hovOf; atMenu: one at the menu)
@@ -6687,7 +6687,7 @@
       return { label: w.open, fn: at ? null : () => { menuOpen(false, key); log(key, { open: true }); HOST.go(key); }, note: at ? w.at : w.what, col: m.col };
     }
     const lk = circlesLocked(), has = !!pageOne(key);
-    return { label: w.here, fn: lk ? null : () => pageHere(key), note: lk ? 'Not while the circles are locked' : has ? w.moves : key === STUDIO && C.st.some(s => s.story === key && !s.kind) ? w.another : w.adds, col: m.col };
+    return { label: w.here, fn: lk ? null : () => pageHere(key), note: lk ? 'Not while the circles are locked' : has ? w.moves : (HOST.page(key) || {}).many && C.st.some(s => s.story === key && !s.kind) ? w.another : w.adds, col: m.col };
   }
   // in VR, once per room: are you with the others (calibrate, share their room) or somewhere else? (the Circles tab's and
   // the limited menu's)
@@ -7072,8 +7072,8 @@
       // the studio: outside a room it opens (your own scenes); in a room it puts its circle at your feet, facing your way
       // (the room's one moved here when it has one), as Add does: not while the circles are locked. Its note beside it
       // (the design room's button stood on its left until v217, when the design room was parked)
-      const sz = pageRow(STUDIO);
-      button(S, 'studio', x, y, bw, 60, sz.label, sz.fn, { px: 24, color: sz.col || '#e6d3b8' });
+      const pgk = Object.keys(PAGE_ROW)[0], sz = pageRow(pgk);
+      button(S, pgk, x, y, bw, 60, sz.label, sz.fn, { px: 24, color: sz.col || '#e6d3b8' });
       ctx.font = FONT(21); ctx.fillStyle = MUTED;
       y += Math.max(68, wrapText(ctx, sz.note, x + bw + 16, y + 2, bw, 28, 2)) + 14;
       finish(y);
@@ -16454,7 +16454,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       marks: (a, b) => benchMarks(a, b) },
     // a page that is not a story at your feet as a circle (the menu's Studio button in a room), or the room's one moved
     // there: its station's id ('' refused: no room, or the circles locked; design, the design room's, until v217)
-    arrange, add, move, remove, studio: b => pageHere(STUDIO, b), follow: id => choose(id, 'follow'), pick: id => choose(id, 'pick'), unfollow, me: setMe, nameAs: s => { C.name = String(s).slice(0, 32); hello(); changed(); }, freeName: (used, not) => freeName(new Set(used || []), not), setHere,
+    arrange, add, move, remove, studio: b => pageHere('studio', b), follow: id => choose(id, 'follow'), pick: id => choose(id, 'pick'), unfollow, me: setMe, nameAs: s => { C.name = String(s).slice(0, 32); hello(); changed(); }, freeName: (used, not) => freeName(new Set(used || []), not), setHere,
     // this device in the real room with the others (a headset in AR, VR answered "In this room", a camera, any headset in a
     // room on this device alone) or elsewhere (a page, VR answered "Somewhere else" or not yet): moving with the sticks in
     // VR (index.html) applies in a room only elsewhere

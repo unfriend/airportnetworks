@@ -94,6 +94,8 @@
   "openPicker": {"g":"story"},
   "out": {"g":"shell"},
   "packages": {"g":"story"},
+  "page": {"g":"shell","why":"a page that is not a story, as STORY_EXTRA declares its room (MR row 13)"},
+  "pages": {"g":"shell"},
   "panels": {"g":"story"},
   "pending": {"g":"tools"},
   "perf": {"g":"shell"},

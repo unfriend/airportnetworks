@@ -186,7 +186,7 @@
     const L = HOST.list.map(m => ({ key: m.key, title: m.title, set: 'main' }));
     for (const m of HOST.packages ? HOST.packages.experiments() : []) if (!L.some(x => x.key === m.key)) L.push({ key: m.key, title: m.title, set: 'exp' });
     // (both its cards open it here; listed whenever the Stories screen shows them, as index.html's HOST.menu does: HOST.meta)
-    if (HOST.meta && HOST.meta(STUDIO)) L.push({ key: STUDIO, title: 'Studio, Tracker guide', set: 'exp' });
+    for (const k of HOST.pages()) if (HOST.page(k).present && HOST.meta(k)) L.push({ key: k, title: HOST.page(k).present, set: 'exp' });
     return L;
   }
   // one story switched off (off true) or on again, or (key an array) the whole list of those off: developer mode, in a room.

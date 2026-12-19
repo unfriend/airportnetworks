@@ -1,8 +1,9 @@
 # tools/shell
 
 The shell's sources and checks: `index/` and `shared/`, the parts that `node tools/paste.mjs` joins into `index.html`
-and `shared.js`; `test-settings.mjs`, the headset settings' table held to the old getters and setters; and the units of
-`shared.js` below.
+and `shared.js`; `test-settings.mjs`, the headset settings' table held to the old getters and setters; `test-pages.mjs`,
+the contract for pages that are not stories (no page named by key here; `docs/agents/shell.md`, "Pages that are not
+stories: the contract"); and the units of `shared.js` below.
 
 ## The units of shared.js
 

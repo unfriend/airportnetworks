@@ -910,7 +910,7 @@
     if (HIDE.on && HIDE.sig !== hideSig()) { HIDE.on = false; HIDE.sig = ''; log('hide others', { on: false, why: 'station' }); }
     const L = HIDE.on && liveSt();
     // (and while Everyone into one story holds: nothing of the other circles in a headset, its own circle's aside)
-    return !!(L && L.story === STUDIO && HOST.session) || !!(HOST.session && sameNow());
+    return !!(L && (HOST.page(L.story) || {}).hide && HOST.session) || !!(HOST.session && sameNow());
   }
   const HOV = [];   // what the controllers point at, this frame
   // (drawOverlay fills it: C.hov's entries pointed within the last 250 ms, as hovOf; atMenu: one at the menu)

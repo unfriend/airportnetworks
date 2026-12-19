@@ -100,7 +100,7 @@
   const stVal = (s, P) => {
     const cur = s && s.id ? val('st.' + s.id) : null, b = cur && typeof cur === 'object' && typeof cur.story === 'string' ? cur : s;
     return Object.assign({ story: b.story }, s.kind ? { kind: s.kind } : {}, s.kind === ALL ? { sync: b.sync === true } : {}, s.kind === ALL && typeof b.arc === 'boolean' ? { arc: b.arc } : {},
-      !s.kind && b.story === STUDIO && b.sc === true ? { sc: true } : {}, s.kind !== LOBBY_ST && ASKS.includes(b.ask) ? { ask: b.ask } : {}, { x: r3(P.x), z: r3(P.z), yaw: r3(P.yaw) });
+      !s.kind && b.sc === true && (HOST.page(b.story) || {}).many ? { sc: true } : {}, s.kind !== LOBBY_ST && ASKS.includes(b.ask) ? { ask: b.ask } : {}, { x: r3(P.x), z: r3(P.z), yaw: r3(P.yaw) });
   };
   // a new station's clock: a story at its start, paused; a page that is not a story (the studio: no chapters) in explore
   // mode, at its scene
@@ -259,7 +259,7 @@
   const SLM = ['all', 'panels', 'scenes'];
   // (only mode is read: an unknown mode or a value that is no object reads as off; by and at are for the log and people)
   const roomLock = () => { const v = val('storylock'); return v && typeof v === 'object' && SLM.includes(v.mode) ? v.mode : ''; };
-  const roomLockAt = s => (s && s.story !== STUDIO ? roomLock() : '');
+  const roomLockAt = s => (s && (HOST.page(s.story) || {}).lock !== 'own' ? roomLock() : '');
   // the lock that holds at a station for a grip on kind ('panel' the panel, any other the scene). No kind: locked while
   // either is, under every mode ('panels' and 'scenes' too): for a caller that cannot say what its grip moves (the API's
   // stationLock, the studio's, whose circles the room lock never reaches). A story's grip always names its kind, or
@@ -379,10 +379,9 @@
   // (and then the shell's own kinds: All stories and Back to the lobby)
   // (and after the studio its relay's scenes, one entry each: SCN, below)
   const addable = () => {
-    const all = HOST.stories(), ex = (self.STORY_EXTRA || []).filter(m => m && m.key && !all.some(x => x.key === m.key)), st = meta(STUDIO);
-    const sc = st && !st.unknown && ex.some(m => m.key === STUDIO) ? SCN.list.map(n => ({ key: STUDIO, scene: n, title: 'Studio: ' + n, kick: st.kick, col: st.col })) : [];
-    const k = ex.findIndex(m => m.key === STUDIO) + 1;
-    return all.concat(ex.slice(0, k), sc, ex.slice(k), [KINDS.all, KINDS.lobby]);
+    const all = HOST.stories(), ex = (self.STORY_EXTRA || []).filter(m => m && m.key && !all.some(x => x.key === m.key));
+    const sc = m => { const p = HOST.page(m.key), st = meta(m.key); return p && p.scenes && st && !st.unknown ? SCN.list.map(n => ({ key: m.key, scene: n, title: p.title + n, kick: st.kick, col: st.col })) : []; };
+    return all.concat(...ex.map(m => [m].concat(sc(m))), [KINDS.all, KINDS.lobby]);
   };
   const addName = m => (HOST.stories().includes(m) || m.kind || m.scene ? m.title : m.kick || m.title);
   // an entry's value in the page's picker and its button's id in the headset's (add:<it>): a scene's 'scene:<name>'
@@ -398,10 +397,12 @@
   // Several studio circles may stand in a room; each one's title wherever the shell names a station is "Studio: <scene>"
   // while its state names one (sceneOf: also a plain circle's once a scene is picked there)
   const SCN = { list: [], at: -1e9, busy: null };
+  // the page whose circles take the relay's scenes (its room's scenes: the studio; '' none, an older list.js)
+  const scenesKey = () => HOST.pages().find(k => HOST.page(k).scenes) || '';
   function scenesFetch() {
     if (SCN.busy) return SCN.busy;
     if (performance.now() - SCN.at < 3000) return Promise.resolve(SCN.list);
-    const m = meta(STUDIO);
+    const m = meta(scenesKey());
     if (!m || m.unknown || !C.code) return Promise.resolve(SCN.list);
     SCN.busy = (async () => {
       let list = [];
@@ -427,20 +428,20 @@
   }
   // the scene a studio circle's state names ('' none, or not a studio circle)
   function sceneOf(s) {
-    if (!s || s.kind || s.story !== STUDIO) return '';
+    if (!s || s.kind || !(HOST.page(s.story) || {}).scenes) return '';
     const v = val(kX(s.id));
     return v && typeof v === 'object' && typeof v.scene === 'string' ? v.scene.slice(0, 64) : '';
   }
   function addScene(name, b) {
-    const m = meta(STUDIO);
+    const key = scenesKey(), m = meta(key);
     name = String(name || '');
     if (!C.code || !m || m.unknown || !name || name.length > 64 || refused('add')) return '';
     b = b || base();
     const id = rid(5);
     // (the station, its clock and the scene in one batch; the room's arc becomes a circle where it stands, as for any Add)
-    publish([['st.' + id, { story: STUDIO, sc: true, x: r3(b.x), z: r3(b.z), yaw: r3(b.yaw) }], [kPlay(id), startClock(STUDIO)], [kX(id), { scene: name }]].concat(arcEnd()));
+    publish([['st.' + id, { story: key, sc: true, x: r3(b.x), z: r3(b.z), yaw: r3(b.yaw) }], [kPlay(id), startClock(key)], [kX(id), { scene: name }]].concat(arcEnd()));
     sfx('place', roomAt(b.x, 0.05, b.z));
-    log('studio scene added', { st: id, scene: name });
+    log(key + ' scene added', { st: id, scene: name });
     return id;
   }
   // Add a station here: one story at your feet, facing where you face (or an All stories circle, showing its cards, Own
@@ -473,7 +474,6 @@
   // plain studio circle (one not made for a scene, sc; told by how it was made, never by its state, which names a scene as
   // soon as one is picked there) moved here, the first by id when there are several, whatever circles of scenes stand
   // beside it; else a new plain studio circle at your feet
-  const STUDIO = 'studio';   // (and DESIGN, the design room, until it was parked: v217)
   const pageOne = key => C.st.find(s => s.story === key && !s.kind && !s.sc) || null;
   function pageHere(key, b) {
     const has = pageOne(key);

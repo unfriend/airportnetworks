@@ -100,6 +100,9 @@ export const CHECKS = [
   // (the modularity and code review, plan row MR, row 9) the shell's settings: the table's stored words, defaults and reset rows held to the old
   // getters and setters, in Node, under a second; one of test-own's tests too
   { name: 'settings', what: 'the shell\'s headset settings (HOST.settings): every def\'s stored words and default as the old getters and setters had them, each def in one reset row or skipped', build: null, check: ['tools/shell/test-settings.mjs'], s: 0.5, test: true, timeout: 120 },
+  // (the modularity and code review, plan row MR, row 13) the contract for pages that are not stories: the studio's room
+  // declared in stories/list.js, read only through HOST.page; no page named by key in the shell's parts
+  { name: 'pages', what: 'pages that are not stories: each STORY_EXTRA room\'s fields, HOST.page in a sandbox, no page named by key in the shell\'s parts (a shrink-only list of what stays), the studio\'s seed and its state version', build: null, check: ['tools/shell/test-pages.mjs'], s: 0.5, test: true, timeout: 120 },
   // (the modularity and code review, plan row MR, row 8) HOST's groups: no page, so one of the cheap checks
   { name: 'groups', what: 'HOST\'s groups (tools/spec/surface.json): each file uses only what its audience may, each name in a group', build: null, check: ['tools/spec/contract.mjs', '--only', 'groups'], s: 0.5 },
   { name: 'surface', what: 'HOST\'s groups as tables: the story group in tools/packages/SPEC.md, HOST.collab\'s in docs/agents/shared-rooms.md', writes: ['tools/packages/SPEC.md (its story group table)', 'docs/agents/shared-rooms.md (its HOST.collab table)'],

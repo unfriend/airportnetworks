@@ -186,7 +186,7 @@
       HOST.dev.boot();
       return;
     }
-    const key = (back && back.key) || keys.find(k => hp.has(k)) || (first ? first.key : ((self.STORY_EXTRA || [])[0] || { key: 'studio' }).key);
+    const key = (back && back.key) || keys.find(k => hp.has(k)) || (first ? first.key : HOST.pages()[0] || '');
     if (hp.has('panels')) HOST.panels.set(key, hp.get('panels'));   // (for the story the link opens)
     HOST.arrange.boot(hp, key);   // (#<key>&arr=<name>: the story plays that copy on the relay; &edit edits it)
     // (a shared room's address naming no story: the room's station decides, and this first story only shows until it does.

@@ -664,7 +664,7 @@
   const seenPut = o => { o.seen = o.seen.slice(-8); sesPut('roomReloadSeen', J(o)); };
   // a studio upload, conversion, save or recording under way: waited for before reloading (30 s at most); the studio says
   // so itself (its busy(), tools/studio/engine/e7b_upload.js), which no story has
-  const studioBusy = () => { try { return !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()); } catch (e) { return false; } };
+  const pageBusy = () => { try { return !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()); } catch (e) { return false; } };
   async function roomUpdate(why) {
     if (!reloadCan() || RL.busy) return false;
     const t = performance.now(), code = C.code;
@@ -745,7 +745,7 @@
     return true;
   }
   async function reloadGo(v, rank, wait) {
-    for (let k = 0; k < 60 && studioBusy(); k++) await new Promise(r => setTimeout(r, 500));   // (an upload or a recording first)
+    for (let k = 0; k < 60 && pageBusy(); k++) await new Promise(r => setTimeout(r, 500));   // (an upload or a recording first)
     locFlush();
     const S = seenGet(); S.at = Date.now(); seenPut(S);
     const sh = v.shell && typeof v.shell === 'object' && typeof v.shell.id === 'string' ? { n: +v.shell.n || 0, id: v.shell.id } : null;

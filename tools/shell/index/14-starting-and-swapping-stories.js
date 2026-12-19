@@ -47,6 +47,30 @@ HOST.stage = function () {
   return !this.cur && this.home && this.home.mode === 'bare' ? this.home.scene || null : null;
 };
 HOST.meta = function (key) { return this.list.find(s => s.key === key) || (self.STORY_EXTRA || []).find(s => s && s.key === key) || (this.packages && this.packages.get(key)); };
+// (MR row 13) a page that is not a story, as the shell and shared.js read it: its STORY_EXTRA entry's room (stories/list.js),
+// checked once and frozen, the defaults filled (an entry without one, an older list.js: a plain page that no room treats
+// specially); null for a story. A Map, built again only when HOST.live brings a new list (hidingOthers asks every frame).
+// docs/agents/shell.md, "Pages that are not stories: the contract"; tools/shell/test-pages.mjs
+{
+  const D = Object.freeze({ lock: 'room', hide: false, pick: false, many: false, scenes: false, title: '', present: '' });
+  let P = null;   // { of: the STORY_EXTRA read, map: key -> its room }
+  const pages = () => {
+    const L = self.STORY_EXTRA || [];
+    if (P && P.of === L) return P.map;
+    const M = new Map();
+    for (const m of Array.isArray(L) ? L : []) {
+      if (!m || typeof m.key !== 'string' || !m.key || M.has(m.key)) continue;
+      const r = m.room && typeof m.room === 'object' ? m.room : {}, o = {};
+      for (const k of Object.keys(D)) o[k] = typeof r[k] === typeof D[k] ? r[k] : D[k];
+      if (!['room', 'own'].includes(o.lock)) o.lock = D.lock;
+      M.set(m.key, Object.freeze(o));
+    }
+    P = { of: L, map: M };
+    return M;
+  };
+  HOST.page = key => pages().get(key) || null;
+  HOST.pages = () => [...pages().keys()];
+}
 // place: a place to put back once the story is built (a swap, a reload: HOST.live); keepHash a string: the address to
 // give the page just before it starts (HOST.menu's link cards: the page reads its words as it starts)
 HOST.start = async function (key, keepHash, place) {

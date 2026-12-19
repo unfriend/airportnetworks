@@ -15,9 +15,15 @@ self.STORY_LIST = [
 // picker lists them after the stories, and the headset's menu has a Studio button). tools/release.mjs lists them in
 // version.json too, so live updates reach them. The design room (#design, the props table), parked at v217 (the owner,
 // 26 November 2026), was deleted on 7 December 2026 (the owner's word; git history keeps it).
+// room (MR row 13, data only; the shell reads it through HOST.page, docs/agents/shell.md "Pages that are not stories: the
+// contract"): how a shared room treats the page's circles. lock 'own' (the room's Lock story does not hold at them, the
+// page has its own) or 'room'; hide (the other circles hidden from a headset at one); pick (a card at an All stories
+// circle); many (several circles, those made for a scene marked sc); scenes (Add lists the relay's scenes after it, each
+// titled title + its name); present (its line in the presenter's list, '' none). Left out: 'room', false or ''.
 self.STORY_EXTRA = [
   { key: 'studio', kick: 'Studio', title: 'Your own scenes', col: '#e6d3b8', icon: 'studio.stage',
     desc: 'Your own models, textured and animated, placed life size in the room, with see-through trigger cubes that show and hide them as people walk about, and sounds placed where they belong.',
     page: 'The studio: your own scenes, placed in the room', brand: 'Studio', sub: 'your own scenes',
-    aria: 'Interactive 3D studio for placing your own models, trigger cubes and sounds in a room', thing: 'scene', loading: 'Opening the studio', len: 'No story · your own scenes', life: true },
+    aria: 'Interactive 3D studio for placing your own models, trigger cubes and sounds in a room', thing: 'scene', loading: 'Opening the studio', len: 'No story · your own scenes', life: true,
+    room: { lock: 'own', hide: true, pick: true, many: true, scenes: true, title: 'Studio: ', present: 'Studio, Tracker guide' } },
 ];

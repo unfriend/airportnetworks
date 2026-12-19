@@ -213,7 +213,7 @@
   const runs = s => (s && !(s.kind && s.story === s.kind) ? s.story : '');
   // a station's title in lines and lists: "All stories" (with the story picked there), "Back to the lobby", a story's
   // (a studio circle whose state names a scene: "Studio: <scene>", sceneOf below)
-  const stTitle = s => (s.kind === ALL ? 'All stories' + (runs(s) ? ': ' + meta(s.story).title : '') : sceneOf(s) ? 'Studio: ' + sceneOf(s) : meta(lookKey(s)).title);
+  const stTitle = s => (s.kind === ALL ? 'All stories' + (runs(s) ? ': ' + meta(s.story).title : '') : sceneOf(s) ? HOST.page(s.story).title + sceneOf(s) : meta(lookKey(s)).title);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const mmss = t => { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
   const fwd = yaw => [-Math.sin(yaw), -Math.cos(yaw)];   // a yaw's forward on the floor (x, z): yaw 0 faces -z
