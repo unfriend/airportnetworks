@@ -1586,6 +1586,11 @@ The plan holds the rows (`docs/plan.md`, "The modularity and code review"); here
   here is in the md files and documentation is current".
 - 19 December, on a headset that stopped giving frames in a run: "looks normal, sensor is covered, device at 100% maybe
   just a random hickup".
+- 19 December, about 14:10 UTC, by dialog, once group C was released, measured and written up: what comes next, *Pause
+  the review here* (not *I try it worn first*, not *Go on to the 12 stories*); a like-for-like round for v395's editing
+  steps, *Leave it*; more room for the Circles tab's people list, *Leave it as it is*; of four smaller points only *Clear
+  the 33 worktrees*. So the review rests at 16 of its 21 rows, and the points not chosen (two studio oddities, three bench
+  improvements, the relay's error answers) stay noted in `docs/plan.md` and are not built unasked.
 
 ## Vendoring: the three tiers (plan row VL, 16 December 2026)
 
