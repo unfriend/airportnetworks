@@ -274,7 +274,9 @@ function paneBlocks(tab) {
     if (selCube) B.push({ p: `Shows and Hides under each card: what ${selCube.rec.name} shows and hides (a press puts it on that list, again takes it off).`, c: 'faint' });
     // (which GLB stands for which original: worked out once a render, and only when an object's card asks)
     let S = null;
-    const C = { P, GP, selCube, stands: f => (S || (S = glbFor())).get(f) };
+    // (pk: an item's place on the list picked for, show or hide; ticks: with a cube selected, an item's Shows and Hides)
+    const C = { P, GP, selCube, stands: f => (S || (S = glbFor())).get(f), pk: id => (P ? (P.rec.show.includes(id) ? 'show' : P.rec.hide.includes(id) ? 'hide' : '') : ''),
+      ticks: id => (selCube && id !== selCube.id ? [['show', selCube.rec.show.includes(id)], ['hide', selCube.rec.hide.includes(id)]] : null) };
     // (groups first, each with its members under it; picking for a cube, a group's name puts all of its members in or out)
     const gs = all.filter(it => it.kind === 'g'), grouped = new Set();
     for (const g of gs) {
@@ -318,19 +320,8 @@ function fromBlocks(B, full) {
   B.push({ p: 'A press copies the file into this scene at the same path (a new name when that is taken), with the files a model names (its MTL, textures, a glTF\'s .bin), and places it 1.5 m in front of you. Each scene keeps its own copy.', c: 'faint' });
 }
 function itemSub(it) {
-  if (it.kind === 'g') { const n = members(it).length; return `${n} item${n === 1 ? '' : 's'}` + (STU.gpick && STU.gpick.id === it.id ? ' · picking' : ''); }
-  if (it.kind === 'x') { const ob = cutObj(it); return (ob ? 'cuts ' + ob.rec.name : 'cuts nothing') + ` · ${it.rec.size.map(metres).join(' × ')}` + (ob ? cutWords(it, ob).replace(' · whole', ' · previewed whole').replace(/^ · cut$/, ' · previewed cut') : ''); }
   const r = it.rec, me = (r.motion ? ' · ' + MOTION[r.motion.kind].does : '') + (r.path ? (recording(it) ? ' · recording' : ' · recorded path') : '') + (r.locked ? ' · locked' : '') + (it.kind !== 'c' ? ((it.kind === 's' ? it.heard : it.shown) ? '' : ' · hidden for you') : '');
-  if (it.kind === 'o') return baseName(r.file) + me;
-  if (it.kind === 'p') return SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : '') + me;
-  if (it.K.sub) return it.K.sub(it) + me;   // (a screen, a link card, a data network: its own words)
-  if (it.kind === 'd') return paintSub(r) + me;
-  if (it.kind === 'q') return seqSub(r) + (r.sync === 'own' ? ' · each person' : '') + (r.locked ? ' · locked' : '');
-  if (it.kind === 'n') return netSub(r) + (r.locked ? ' · locked' : '');   // (a network: e6zn_net.js)
-  if (it.kind === 'e') { const n = followersOf(it.id).length; return 'empty' + (n ? ` · ${n} sound${n > 1 ? 's' : ''}` : '') + me; }
-  if (isLive(it)) return 'Live sound' + ` · ${Math.round(r.vol * 100)} %` + (r.on ? ' · → ' + followWords(it) : '') + me;
-  if (it.kind === 's') return baseName(r.file) + ` · ${Math.round(r.vol * 100)} %` + (r.on ? ' · → ' + followWords(it) : '') + me;
-  return `shows ${r.show.length}, hides ${r.hide.length}` + (r.mode === 'stay' ? ' · stays' : '') + (it.on === false ? ' · switched off' : '') + (it.act ? ' · active for you' : '');
+  return it.K.sub(it, me);   // (its kind's own words, with me where its line has them: kinds.js)
 }
 // an item as a card of the Items pane (C: the pane's picks, the selected cube and which GLB stands for a file): an object
 // its model's picture (as the Add pane shows it for that file: an original a GLB stands for shows the GLB's), else the plain
@@ -340,214 +331,40 @@ function itemSub(it) {
 // a card is); with a cube selected, Shows and Hides under it. A press does what the row did: selects it, or picking, picks it
 const kTris = n => (n < 1000 ? String(n) : n < 9950 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : n < 999500 ? Math.round(n / 1000) + 'k' : (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M');
 function itemCard(it, C) {
-  const r = it.rec, { P, GP, selCube } = C;
-  const pkOf = id => (P ? (P.rec.show.includes(id) ? 'show' : P.rec.hide.includes(id) ? 'hide' : '') : '');
+  const r = it.rec, { P, GP } = C, pkOf = C.pk, ticks = C.ticks;
   // (another cube is listed as an item is, v154: switched off and on; a sequence and a group never)
   const lists = SEQ_SHOW.includes(it.kind), inP = lists ? pkOf(it.id) : '', inG = !!GP && it.kind !== 'x' && groupOf(it.id) === GP;
-  const ticks = id => (selCube && id !== selCube.id ? [['show', selCube.rec.show.includes(id)], ['hide', selCube.rec.hide.includes(id)]] : null);
   const card = { id: 'sel:' + it.id, item: true, label: (inP || inG ? '✓ ' : '') + r.name, title: tagName(r) + ' · ' + KIND_NAME[it.kind], act: GP ? 'gtog' : P && lists && it.id !== P.id ? 'link' : 'sel', v: it.id,
     on: it.id === STU.sel || !!inP || inG, sel: it.id === STU.sel, pk: inP || (inG ? 'in' : ''), lock: !!r.locked, moves: !!(r.motion || r.path || r.behaviour || r.trk || (r.puppet && (r.puppet.on || r.puppet.mirror))), ticks: lists ? ticks(it.id) : null };
   // (the faint line: what moves it, as the rows said before the cards, then whether it is hidden for you)
   const moving = [r.motion && MOTION[r.motion.kind] ? MOTION[r.motion.kind].does : '', recording(it) ? 'recording' : r.path ? 'recorded path' : '', r.behaviour ? BEH_DOES[r.behaviour.kind] || '' : '',
     r.trk ? 'follows a tracker' : '', r.puppet && r.puppet.mirror ? 'mirrors the visitor' : r.puppet && r.puppet.on ? 'worn with trackers' : '', it.tgM ? 'started by a cube' : '', r.press ? 'pressable' : '', (r.press && r.press.send) || r.send ? 'sends' : ''];
   const state = moving.concat((it.kind === 's' ? it.heard : it.shown) || it.kind === 'c' || it.kind === 'x' ? '' : it.notHere ? (r.shows === 'ar' ? 'only in AR' : 'only in VR') : 'hidden for you');
-  if (it.kind === 'o') {
-    const E = it.E, info = E && E.info, f = STU.fileMap.get(r.file), g = C.stands(r.file);
-    card.pic = g ? [g, r.file] : [r.file]; card.kind = extOf(r.file).toUpperCase();
-    if (info) { const sz = placedBox(E, r.q, r.s).getSize(new THREE.Vector3()); card.sub = metres(Math.max(sz.x, sz.y, sz.z)) + ` · ${kTris(info.tris)} triangles`; }
-    else card.sub = !E || !f || E.state === 'missing' ? 'Its file is not in the scene' : E.state === 'failed' ? 'Could not be read' : E.state === 'loading' ? `Loading: ${Math.round(E.p * 100)} %` : E.state === 'parsing' ? 'Reading the file...' : modelWords(g ? STU.fileMap.get(g) || f : f);
-    // (its file's name where its name does not say it)
-    state.unshift(r.name.toLowerCase().startsWith(stem(r.file).toLowerCase()) ? '' : baseName(r.file));
-    // its cut-outs as tags: a press selects one (picking for a cube, puts it on the list); a cube selected, their Shows and Hides
-    const xs = cutsOn(it.id);
-    if (xs.length && r.cutsLocked) card.tags = [{ id: 'cutl:' + it.id, label: `🔒 ✂ ${xs.length} cut-out${xs.length > 1 ? 's' : ''} locked`, title: 'Its cut-outs are locked: unlock them on its card', act: 'sel', v: it.id, on: false, sel: false, pk: '', ticks: null }];
-    else if (xs.length) card.tags = xs.map(x => { const k = pkOf(x.id); return { id: 'sel:' + x.id, label: (k ? '✓ ' : '') + '✂ ' + tagName(x.rec), title: 'Cut-out: ' + itemSub(x), act: GP ? 'gtog' : P ? 'link' : 'sel', v: x.id, on: x.id === STU.sel || !!k, sel: x.id === STU.sel, pk: k, ticks: ticks(x.id) }; });
-  } else if (it.kind === 'p') { card.tile = { k: r.shape, col: r.colour, hide: r.look === 'hide' }; card.sub = SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : ''); }
-  else if (it.K.tile) it.K.tile(it, card, state);   // (a screen, a link card, a data network: its own tile and words)
-  else if (it.kind === 'd') { card.tile = { k: 'paint', col: paintCols(r)[0] || it.look.col, cols: paintCols(r) }; card.sub = paintSub(r) + (r.src ? ' · in a file' : ''); }
-  else if (it.kind === 'n') { card.tile = { k: 'seq', col: NET_PAL[0] }; card.sub = 'Network · ' + netSub(r); }   // (e6zn_net.js)
-  else if (it.kind === 'q') { const P = seqEff(it), U = seqU(it, P, behNow()); card.tile = { k: 'seq', col: seqCol(r) }; card.sub = seqSub(r) + (U && U.playing ? ' · playing' : ''); state.unshift(r.sync === 'own' ? 'each person' : '', r.loop ? 'loops' : ''); }
-  else if (it.kind === 'e') { const n = followersOf(it.id).length; card.tile = { k: 'empty', col: it.look.col }; card.sub = 'Empty' + (n ? ` · ${n} sound${n > 1 ? 's' : ''}` : ''); }
-  else if (it.kind === 's') { card.tile = { k: 'sound', col: it.look.col }; card.sub = 'Sound · ' + (r.on ? 'follows ' + followWords(it) : `${Math.round(r.vol * 100)} %`); state.unshift(isLive(it) ? 'Live sound' : baseName(r.file)); }
-  else if (it.kind === 'c') { card.tile = { k: 'trigger', col: it.look.col }; card.sub = `Cube · shows ${r.show.length}, hides ${r.hide.length}` + (r.tex ? `, textures ${r.tex.length}` : '') + (r.plays ? `, starts ${r.plays.length}` : ''); state.push(r.mode === 'stay' ? 'stays once entered' : '', r.all ? 'for everyone here' : '', it.on === false ? 'switched off' : '', it.act ? (r.all ? 'active' : 'active for you') : ''); }
-  else { card.tile = { k: 'cut', col: it.look.col }; card.sub = 'Cut-out · its object is not here'; state.push(r.size.map(metres).join(' × ')); }
+  it.K.tile(it, card, state, C);   // (its tile and words: its kind's own, kinds.js)
   if (r && r.stream) state.push(`streams ${r.stream.length}`);   // (v158: e6v_stream.js)
   card.sub2 = state.filter(Boolean).join(' · ');
   return card;
 }
+// an object's tile on its card: its model's picture, its size and triangles or how its file stands, its file's name where its
+// name does not say it, and its cut-outs as tags (a press selects one; picking for a cube, puts it on the list; a cube
+// selected, their Shows and Hides): the object's tile hook (e5_models.js)
+function objectTile(it, card, state, C) {
+  const r = it.rec, { P, GP } = C, pkOf = C.pk, ticks = C.ticks;
+  const E = it.E, info = E && E.info, f = STU.fileMap.get(r.file), g = C.stands(r.file);
+  card.pic = g ? [g, r.file] : [r.file]; card.kind = extOf(r.file).toUpperCase();
+  if (info) { const sz = placedBox(E, r.q, r.s).getSize(new THREE.Vector3()); card.sub = metres(Math.max(sz.x, sz.y, sz.z)) + ` · ${kTris(info.tris)} triangles`; }
+  else card.sub = !E || !f || E.state === 'missing' ? 'Its file is not in the scene' : E.state === 'failed' ? 'Could not be read' : E.state === 'loading' ? `Loading: ${Math.round(E.p * 100)} %` : E.state === 'parsing' ? 'Reading the file...' : modelWords(g ? STU.fileMap.get(g) || f : f);
+  // (its file's name where its name does not say it)
+  state.unshift(r.name.toLowerCase().startsWith(stem(r.file).toLowerCase()) ? '' : baseName(r.file));
+  // its cut-outs as tags: a press selects one (picking for a cube, puts it on the list); a cube selected, their Shows and Hides
+  const xs = cutsOn(it.id);
+  if (xs.length && r.cutsLocked) card.tags = [{ id: 'cutl:' + it.id, label: `🔒 ✂ ${xs.length} cut-out${xs.length > 1 ? 's' : ''} locked`, title: 'Its cut-outs are locked: unlock them on its card', act: 'sel', v: it.id, on: false, sel: false, pk: '', ticks: null }];
+  else if (xs.length) card.tags = xs.map(x => { const k = pkOf(x.id); return { id: 'sel:' + x.id, label: (k ? '✓ ' : '') + '✂ ' + tagName(x.rec), title: 'Cut-out: ' + itemSub(x), act: GP ? 'gtog' : P ? 'link' : 'sel', v: x.id, on: x.id === STU.sel || !!k, sel: x.id === STU.sel, pk: k, ticks: ticks(x.id) }; });
+}
 function itemBlocks(it, B, ed) {
   // (locked in place: what moves, turns, sizes or deletes it is greyed, mv and dl; e6d_shapes.js)
-  // (recording a path here: its size steps off, rs; e6f_path.js)
-  const r = it.rec, dis = !ed, mv = dis || !!lockWhy(it), dl = dis || !!lockWhy(it, true), rs = mv || recording(it);
-  if (it.kind === 'g') { groupBlocks(it, B, dis, ed); return; }
-  if (it.kind === 'n') { netBlocks(it, B, dis, ed); return; }   // (a network's card: e6zn_net.js)
-  if (it.kind === 'q') { seqBlocks(it, B, dis, ed); if (ed) seqBeatBlocks(it, B, !!r.locked); sendBlocks(it, B, dis || !!r.locked); if (ed) B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: !canAdd('q') }, { id: 'del', label: 'Delete', act: 'i:del', dis: !!lockWhy(it, true), col: 'red' }] }); return; }
-  if (it.kind === 'o') {
-    const E = it.E, info = E && E.info, f = STU.fileMap.get(r.file);
-    B.push({ h: r.name, sub: 'Object' + hiddenSub(it, it.shown) });
-    const st = !E ? 'Waiting for the scene\'s files.' : E.state === 'loading' ? `Loading: ${Math.round(E.p * 100)} %.` : E.state === 'parsing' ? 'Reading the file...' : E.state === 'failed' ? E.err : E.state === 'idle' && !f ? 'Its file is not in the scene\'s folder.' : E.state === 'missing' ? 'Its file is not in the scene\'s folder any more.' : '';
-    if (st) B.push({ p: st, c: E && E.state === 'failed' ? 'red' : 'muted' });
-    const kv = [['File', r.file + (f ? ' · ' + mb(f.bytes) : '')]];
-    if (info) {
-      const b = placedBox(E, r.q, r.s), sz = b.getSize(new THREE.Vector3());
-      // (the scale it started at, and why: what the file says of its units and up axis, and what was made of it)
-      const gw = guessWords(E.guess), g0 = r.s === E.guess.s;
-      kv.push(['Size', `${metres(sz.x)} × ${metres(sz.y)} × ${metres(sz.z)} (x, height, z)`], ['Scale', String(r.s) + (gw ? (g0 ? ` (${gw})` : ` (placed first at ${E.guess.s}: ${gw})`) : '')],
-        ['Triangles', fmt(info.tris)], ['Textures', info.textures.length ? info.textures.map(t => `${t.name} ${t.w} × ${t.h}${t.ktx ? ` (${t.ktx}${t.to ? `, shown at ${fmt(t.to)}` : ''})` : t.to ? ` (drawn at ${fmt(t.to)})` : ''}`).join('; ') : 'none'],
-        ['Animations', info.clips.length ? info.clips.map(c => `${c[0]} (${c[1].toFixed(1)} s)`).join('; ') : 'none']);
-    }
-    B.push({ kv });
-    if (E) texBlocks(it, E, B);
-    if (info) {
-      if (info.solid) B.push({ p: 'Its material says it is fully see-through (opacity 0, a habit of 3ds Max\'s exports): drawn solid.', c: 'faint' });
-      if (!info.normals) B.push({ p: 'It has no normals (as a scan\'s mesh often has none): as scanned it shows its own colours; lit, its faces are shaded flat.', c: 'faint' });
-      for (const t of info.textures) if (t.to) B.push({ p: t.ktx ? `${t.name} is ${fmt(Math.max(t.w, t.h))} px: shown from its next level down, ${fmt(t.to)} px (this GPU, or &maxtex=, takes no more).` : `${t.name} is ${fmt(Math.max(t.w, t.h))} px: drawn at ${fmt(t.to)} px to spare the headset's memory.`, c: 'faint' });
-      // (KTX2 pictures: what this GPU keeps them as, and their memory)
-      const kt = info.textures.filter(t => t.ktx);
-      if (kt.length) B.push({ p: `Its textures are KTX2 (compressed): ${kt.length === info.textures.length ? 'all' : kt.length + ' of ' + info.textures.length} kept compressed on the GPU, ${mb(kt.reduce((n, t) => n + (t.bytes || 0), 0))} with their mipmaps.`, c: 'faint' });
-      if (info.tris > 300000) B.push({ p: `More than 300,000 triangles: heavy for a Quest.`, c: 'amber' });
-    }
-    // GLB first: a GLB of this file in the scene (switch to it), or Convert to GLB (pages; a headset says where)
-    const g = extOf(r.file) !== 'glb' ? glbFor().get(r.file) : '';
-    if (g) B.push({ p: `A converted GLB is in the scene (${g}): switch to it.`, c: 'amber' }, { row: [{ id: 'switch', label: 'Switch to the GLB', act: 'switch', v: r.file, primary: true, dis }] });
-    else if (MODEL_EXT.includes(extOf(r.file)) && extOf(r.file) !== 'glb') {
-      if (XR.on) B.push({ p: 'Convert on a laptop: as a GLB it loads faster and sits right without guessing (Convert to GLB on this card, on a page).', c: 'faint' });
-      else B.push({ page: true, row: [{ id: 'convert', label: CV.busy === r.file ? 'Converting...' : 'Convert to GLB', act: 'convert', v: r.file, dis: dis || !!CV.busy }] },
-        { page: true, p: `As a GLB it loads faster and sits right without guessing (${texKindWords()}). ` + (canUpload() ? 'It goes into models/, and every object placed from this file switches to it where it stands.' : 'It is downloaded: put it in the scene\'s models/ folder.'), c: 'faint' });
-    }
-    if (CV.note && !XR.on && (CV.busy === r.file || CV.item === it.id || CV.note.includes(baseName(r.file)))) B.push({ page: true, p: CV.note, c: CV.noteC });
-    B.push({ label: 'Light', row: [{ id: 'light:lit', label: 'Lit', act: 'i:light', v: 'lit', on: r.light === 'lit', dis }, { id: 'light:scan', label: 'As scanned', act: 'i:light', v: 'scan', on: r.light === 'scan', dis }] });
-    // its faces (this object's own: another of the same file keeps its own)
-    B.push({ label: 'Faces', row: [['file', 'As in the file'], ['both', 'Both sides'], ['inside', 'Inside out']].map(([v, n]) => ({ id: 'faces:' + v, label: n, act: 'i:faces', v, on: (r.faces || 'file') === v, dis })) },
-      { p: 'Inside out: for a model whose faces point the wrong way, or to see a room from inside. Both sides: thin walls and leaves seen from behind too.', c: 'faint' });
-    if (info && info.clips.length) {
-      B.push({ label: 'Animation', row: [{ id: 'clip', label: (r.clip || 'none') + (info.clips.length > 1 ? ' ▸' : ''), act: 'i:clip', dis: dis || info.clips.length < 2 },
-        { id: 'anim:loop', label: 'Loop', act: 'i:anim', v: 'loop', on: r.anim === 'loop', dis }, { id: 'anim:once', label: 'Once', act: 'i:anim', v: 'once', on: r.anim === 'once', dis }, { id: 'anim:off', label: 'Off', act: 'i:anim', v: 'off', on: r.anim === 'off', dis },
-        { id: 'anim:move', label: 'As it moves', act: 'i:anim', v: 'move', on: r.anim === 'move', dis }] },
-      { row: [{ id: 'start:always', label: 'Always', act: 'i:start', v: 'always', on: r.start === 'always', dis }, { id: 'start:shown', label: 'When shown', act: 'i:start', v: 'shown', on: r.start === 'shown', dis }] });
-      gaitBlocks(it, B, dis);   // (As it moves: what it stands with, its stride; e6y_walks.js)
-      animBlocks(it, B);   // (its timeline while it is selected and editing is on: e6m_anim.js)
-    }
-    playNote(it, 'clip', B);   // (a cube that plays a clip on it: e6n_plays.js)
-    puppetBlocks(it, B, dis, mv);   // (a Mixamo character worn with trackers, lined up with its performer, its takes: e6l_puppet.js)
-    B.push({ label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }, { id: 'stand', label: 'Stand up', act: 'i:stand', dis: mv || !info || (recording(it) && REC.floor) }, { id: 'floor', label: 'On the floor', act: 'i:floor', dis: mv || !info }] },
-      { label: 'Size', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'size:' + k, label: '×' + k, act: 'i:size', v: k, dis: rs })) });
-    ftBlocks(it, B);   // (Fewer triangles and Change texture: e7d_lite.js, page and headset; under its place and size,
-    ctBlocks(it, B);   // which a headset's card keeps in sight)
-    tintBlocks([it], B, dis);   // (its tint and brightness, this object's own: after its place and size, as these are)
-    // its cut-outs (boxes that hide the part of the model inside them), and a new one
-    const cuts = cutsOn(it.id), cfull = cuts.length >= CUT_MAX, cl = !!r.cutsLocked;
-    B.push({ label: `Cut-outs (${cuts.length})`, row: [{ id: 'cut', label: 'Cut out a part', act: 'i:cut', dis: dis || !canCut(it) }]
-      .concat(cuts.length || cl ? [{ id: 'cutslock', label: cl ? '🔒 Cut-outs locked' : 'Lock cut-outs', act: 'i:cutslock', on: cl, dis }] : []) });
-    if (it.cutNote) B.push({ p: it.cutNote, c: 'amber' });
-    if (cl) B.push({ p: 'Its cut-outs are locked: they cut as before, but their boxes are hidden and they cannot be moved, sized or deleted (for everyone, and saved). Press again to unlock and show them.', c: 'amber' });
-    else if (cuts.length) B.push({ list: cuts.map(x => ({ id: 'sel:' + x.id, label: '✂ ' + x.rec.name, sub: itemSub(x), act: 'sel', v: x.id, col: x.look.col })) });
-    B.push({ p: cfull ? `${CUT_MAX} cut-outs on ${r.name}: the most one model takes.` : 'A cut-out is a box that hides the part of the model inside it (a door in a wall), for everyone; the model\'s file is not changed.', c: cfull ? 'amber' : 'faint' });
-    trkBlocks(it, B, dis);   // (one of the PC's trackers carrying it: e6k_trk.js)
-    behaveBlocks(it, B, dis);   // (a behaviour: what it does when people come close, e6g_behave.js)
-    motionBlocks(it, B, dis);   // (a motion drawn over where it stands: e6e_motion.js)
-    pathBlocks(it, B, dis, mv);   // (a recorded path, played from where it stands: e6f_path.js)
-  } else if (it.kind === 'x') {
-    const ob = cutObj(it), picking = STU.cutTo === it.id, objs = [...STU.items.values()].filter(o => o.kind === 'o'), pv = STU.whole.has(it.id) ? 'whole' : STU.cutF.has(it.id) ? 'cut' : 'seen';
-    B.push({ h: r.name, sub: 'Cut-out' + (it.shown ? '' : ' · hidden for you now') },
-      { kv: [['Cuts', ob ? ob.rec.name : 'an object not in the scene'], ['Size', r.size.map(metres).join(' × ') + ' (x, height, z)']] },
-      { p: `It hides whatever of ${ob ? ob.rec.name : 'its object'} lies inside the box, for everyone here; the model's file is not changed. Not editing, only the hole shows.`, c: 'faint' });
-    if (!ob) B.push({ p: 'The object it cuts is not in the scene: it cuts nothing until that object is back.', c: 'amber' });
-    else if (!ob.model) B.push({ p: `${ob.rec.name}'s model is not here yet: it cuts once it is.`, c: 'faint' });
-    if (it.over) B.push({ p: `${ob.rec.name} has more than ${CUT_MAX} cut-outs (from the room or a layout): the ${CUT_MAX} with the lowest ids cut, this one does not.`, c: 'amber' });
-    if (!it.shown) B.push({ p: 'A trigger cube hides it from you now: the model is whole until a cube shows it' + (pv === 'cut' ? ' (Preview: Cut shows the hole here while you edit).' : ' (Preview: Cut shows the hole while you edit).'), c: 'muted' });
-    B.push({ label: 'Cuts', row: [{ id: 'cutto', label: picking ? 'Cancel' : 'Move onto another object...', act: 'i:cutPick', on: picking, dis: mv || !objs.some(o => o.id !== r.on) }] });
-    if (picking) {
-      B.push({ p: (XR.on ? 'Point at an object and pull the trigger' : 'Click an object, or pick it here') + ': the box goes onto it, staying where it is.', c: 'amber' },
-        { list: objs.map(o => { const n = cutsOn(o.id).length; return { id: 'cuton:' + o.id, label: o.rec.name, sub: baseName(o.rec.file) + (n >= CUT_MAX && o.id !== r.on ? ` · ${CUT_MAX} cut-outs: full` : ''), act: 'i:cutOn', v: o.id, on: o.id === r.on, dis: dis || o.id === r.on || n >= CUT_MAX }; }) });
-    }
-    B.push({ label: 'Size (5 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `cgrow:${i}:-`, label: n + ' −', act: 'i:cgrow', v: i + ':-0.05', dis: mv }, { id: `cgrow:${i}:+`, label: n + ' +', act: 'i:cgrow', v: i + ':0.05', dis: mv }]) },
-      { label: 'Size, every side', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'csize:' + k, label: '×' + k, act: 'i:csize', v: k, dis: mv })) },
-      { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
-      { label: 'Preview (this device only, while editing)', row: [{ id: 'preview:seen', label: 'As seen', act: 'i:preview', v: 'seen', on: pv === 'seen', dis }, { id: 'preview:cut', label: 'Cut', act: 'i:preview', v: 'cut', on: pv === 'cut', dis }, { id: 'preview:whole', label: 'Whole', act: 'i:preview', v: 'whole', on: pv === 'whole', dis }] });
-  } else if (it.kind === 'c') {
-    B.push({ h: r.name, sub: 'Trigger cube' + (r.all ? ' · for everyone here' : '') + (it.on === false ? ' · switched off' : '') + (it.act ? (r.all ? ' · active' : ' · active for you') : '') }, { kv: [['Size', r.size.map(metres).join(' × ') + ' (x, height, z)']] });
-    // (switched off for you by another cube, a sequence or a press, v154: what did it, and what that means)
-    if (it.on === false) B.push({ p: swWhy(it) + '. ' + (it.act ? 'It is not entered again, but what it made as it stays once entered stays.' : 'It reacts to no one until it is switched on again.'), c: 'amber' });
-    // what it shows and hides, each a button (it flashes in the scene), its card, and ✕ (off the list) (the owner, 5 November 2026)
-    for (const [l, word] of [['show', 'Shows'], ['hide', 'Hides']]) {
-      if (!r[l].length) { B.push({ kv: [[word, 'nothing']] }); continue; }
-      r[l].forEach((id, k) => B.push({ label: k ? '' : `${word} (${r[l].length})`, row: [
-        { id: `flash:${l}:${id}`, label: (l === 'show' ? '✓ ' : '✕ ') + nameOf(id) + (STU.items.has(id) && STU.items.get(id).kind === 'c' ? (l === 'show' ? ' · switched on' : ' · switched off') : ''), act: 'i:flash', v: id, col: l === 'hide' ? 'red' : undefined },
-        { id: `open:${l}:${id}`, label: 'Its card', act: 'i:open', v: id, dis: !STU.items.has(id) },
-        { id: `unlist:${l}:${id}`, label: '✕', act: 'i:unlist', v: l + ':' + id, dis }] }));
-    }
-    B.push({ label: 'Size (10 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `grow:${i}:-`, label: n + ' −', act: 'i:grow', v: i + ':-0.1', dis: mv }, { id: `grow:${i}:+`, label: n + ' +', act: 'i:grow', v: i + ':0.1', dis: mv }]) },
-      { label: 'Active', row: [{ id: 'mode:while', label: 'While inside', act: 'i:mode', v: 'while', on: r.mode === 'while', dis }, { id: 'mode:stay', label: 'Stays once entered', act: 'i:mode', v: 'stay', on: r.mode === 'stay', dis }] },
-      // (who it works for, v137: each person's own, or everyone here as soon as anyone is inside)
-      { label: 'Works for', row: [{ id: 'all:each', label: 'Each person', act: 'i:all', v: 'each', on: !r.all, dis }, { id: 'all:all', label: 'Everyone here', act: 'i:all', v: 'all', on: !!r.all, dis }] },
-      // (what it reacts to, v140: people, or an item, its key: a key in a lock)
-      ...keyBlocks(it, dis),
-      { p: r.key ? 'It reacts to its key, so it works for everyone here alike.' : r.all ? 'Everyone here: as soon as anyone in a headset is inside it, it works for everyone at this circle, at the same moment (what it shows, hides, changes and starts)' + (r.mode === 'stay' ? ', and stays so once anyone has been inside.' : '.') : 'Each person: it works only for whoever is inside it; the others see nothing change.', c: 'faint' },
-      { label: `Shows ${r.show.length} · hides ${r.hide.length}`, row: [{ id: 'pick:show', label: STU.pick && STU.pick.id === it.id && STU.pick.list === 'show' ? 'Done' : 'Pick what it shows', act: 'i:pickFor', v: 'show', on: !!(STU.pick && STU.pick.id === it.id && STU.pick.list === 'show'), dis },
-        { id: 'pick:hide', label: STU.pick && STU.pick.id === it.id && STU.pick.list === 'hide' ? 'Done' : 'Pick what it hides', act: 'i:pickFor', v: 'hide', on: !!(STU.pick && STU.pick.id === it.id && STU.pick.list === 'hide'), dis }] });
-    if (STU.pick && STU.pick.id === it.id) B.push({ p: (XR.on ? 'Point at objects, sounds and other cubes and pull the trigger to add or remove them' : 'Click objects, sounds and other cubes (or their names under Items) to add or remove them') + '; a cube it hides is switched off while this one is active, one it shows waits switched off until this one switches it on. Done when finished.', c: 'amber' });
-    texCubeBlocks(it, B, dis);   // (the pictures it puts on objects while you are in it: e6i_tex.js)
-    playCubeBlocks(it, B, dis);   // (what it starts as you walk in or out: e6n_plays.js)
-    sendBlocks(it, B, dis);   // (what it sends to the output page, opted in: e6u_send.js)
-    B.push({ p: 'Lines from the cube: green to what it shows (a cube: switches on), red to what it hides (a cube: switches off), amber to what it changes the pictures of, blue to what it starts.', c: 'faint' });
-  } else if (it.kind === 'p') {
-    // a shape (e6d_shapes.js): its kind, look and colour, its size per side or every side, its place
-    const hides = r.look === 'hide';
-    B.push({ h: r.name, sub: 'Shape' + hiddenSub(it, it.shown) }, { kv: [['Shape', SHAPE_WORD[r.shape]], ['Size', r.size.map(metres).join(' × ') + ' (x, height, z)'], ['Look', hides ? 'hides what is behind it' : 'in its colour']] },
-      ...(r.shape === 'goggles' ? gogBlocks(r, dis) : [{ label: 'Shape', row: SHAPE_PRIMS.map(k => ({ id: 'pshape:' + k, label: SHAPE_WORD[k], act: 'i:shape', v: k, on: r.shape === k, dis })) }]),   // (the goggles stay goggles: e6z_goggles.js)
-      { label: 'Look', row: [{ id: 'look:colour', label: 'Colour', act: 'i:look', v: 'colour', on: !hides, dis }, { id: 'look:hide', label: 'Hides things', act: 'i:look', v: 'hide', on: hides, dis }] },
-      { p: hides ? 'Invisible: it hides the scene behind it (in AR your room shows through it; in VR the floor and sky). Seen only while editing, as a see-through fill.' : 'Drawn in its colour, lit as the objects are.', c: 'faint' },
-      { label: 'Colour' + (hides ? ' (seen only while editing)' : ''), row: SHAPE_COLS.map(([c, n]) => ({ id: 'colour:' + c, label: n, act: 'i:colour', v: c, on: r.colour === c, sw: c, dis })) },
-      { page: true, colour: { id: 'stuShapeCol', act: 'i:colour', tgt: 'shape', value: r.colour, label: 'Any colour…', dis } },
-      { xr: true, row: [{ id: 'cpk:shape', label: 'Any colour…', act: 'cpkOpen', v: 'shape', on: !!CPK.open && CPK.open.tgt === 'shape', sw: r.colour, dis }] },
-      ...(CPK.open && CPK.open.where === 'xr' && CPK.open.tgt === 'shape' ? [{ xr: true, picker: { id: 'cpk', tgt: 'shape' } }] : []),
-      { label: 'Size (10 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `pgrow:${i}:-`, label: n + ' −', act: 'i:pgrow', v: i + ':-0.1', dis: rs }, { id: `pgrow:${i}:+`, label: n + ' +', act: 'i:pgrow', v: i + ':0.1', dis: rs }]) },
-      { label: 'Size, every side', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'psize:' + k, label: '×' + k, act: 'i:psize', v: k, dis: rs })) },
-      { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }, { id: 'floor', label: 'On the floor', act: 'i:floor', dis: mv }] });
-    if (r.shape === 'plane') B.push({ p: 'A plane stands upright: its z size is not used.', c: 'faint' });
-    trkBlocks(it, B, dis);
-    behaveBlocks(it, B, dis);
-    motionBlocks(it, B, dis);
-    pathBlocks(it, B, dis, mv);
-  } else if (it.kind === 'e') {
-    // an empty (e6d_shapes.js): where it is, the sounds that follow it, its place
-    const fs = followersOf(it.id);
-    B.push({ h: r.name, sub: 'Empty' + hiddenSub(it, it.shown) }, { kv: [['Place', r.p.map(v => v.toFixed(2)).join(', ') + ' (x, height, z, m)'], ['Followed by', fs.length ? fs.map(f => f.rec.name).join(', ') : 'nothing yet']] },
-      { p: 'A point seen only while editing: a sound can follow it (on the sound\'s card: Follow an object..., then point at it), a cube can show or hide it (and so the sounds that follow it), and it moves and groups as anything else.', c: 'faint' });
-    if (fs.length) B.push({ list: fs.map(f => ({ id: 'sel:' + f.id, label: f.rec.name, sub: 'sound · follows it', act: 'sel', v: f.id, col: f.look.col })) });
-    B.push({ label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] });
-    trkBlocks(it, B, dis);
-    behaveBlocks(it, B, dis);
-    motionBlocks(it, B, dis);   // (the sounds that follow it move with it)
-    pathBlocks(it, B, dis, mv);
-  } else if (it.K.blocks) {
-    it.K.blocks(it, B, dis, mv);   // (a screen, a link card, a data network: its own file's)
-  } else if (it.kind === 'd') {
-    paintingBlocks(it, B, dis, mv);   // (a painting: e6r_paint.js)
-  } else if (isLive(it)) {
-    liveBlocks(it, B, dis);   // (the room's live sound from the output page: v162)
-    pathBlocks(it, B, dis, mv);
-  } else {
-    const F = it.F;
-    B.push({ h: r.name, sub: 'Sound' + hiddenSub(it, it.heard) }, { kv: [['File', r.file + (STU.fileMap.get(r.file) ? ' · ' + mb(STU.fileMap.get(r.file).bytes) : '')], ['Volume', Math.round(r.vol * 100) + ' %'], ['Full volume within', metres(r.r)], ['Plays', syncOf(it) ? `with ${syncOf(it).rec.name}'s recorded path` : (r.loop ? 'in a loop, ' : 'once, ') + (r.start === 'always' ? 'always' : 'when a cube shows it')],
-      ['Follows', r.on ? followWords(it) + (r.o ? `, ${cmOrM(Math.hypot(...r.o))} from it` : ', on it') : 'nothing']] });
-    followBlocks(it, B, dis);
-    syncBlocks(it, B);   // (a voice recorded with a movement: e6j_voice.js)
-    if (F && (F.state === 'failed' || F.state === 'over')) B.push({ p: F.err, c: 'amber' });
-    else if (F && F.stream) B.push({ p: `Streamed (${Math.floor(F.dur / 60)} min ${Math.round(F.dur % 60)} s: longer than 20 s), so it is not held in memory.`, c: 'faint' });
-    else if (!(HOST.audio && HOST.audio.fx && HOST.audio.fx())) B.push({ p: 'No sound yet: tap anywhere, or turn on the Sound button.', c: 'faint' });
-    else if (HOST.audio.muted) B.push({ p: 'The Sound button is off on this device: nothing plays.', c: 'faint' });
-    B.push({ p: 'Mono files place best: a stereo one is played from its point, mixed (Upload makes sounds mono).', c: 'faint' });
-    B.push({ label: 'Source', row: [{ id: 'live:on', label: 'Live sound: off', act: 'i:live', v: 'on', on: false, dis }] });
-    B.push({ label: 'Volume', row: [{ id: 'vol:-', label: 'Quieter', act: 'i:vol', v: -1, dis }, { id: 'vol:+', label: 'Louder', act: 'i:vol', v: 1, dis }] },
-      { label: 'Full volume within', row: [{ id: 'reach:-', label: 'Nearer', act: 'i:reach', v: -1, dis }, { id: 'reach:+', label: 'Further', act: 'i:reach', v: 1, dis }] },
-      { label: 'Plays', row: [{ id: 'loop:on', label: 'Loop', act: 'i:loop', v: 'on', on: r.loop, dis }, { id: 'loop:off', label: 'Once', act: 'i:loop', v: 'off', on: !r.loop, dis },
-        { id: 'start:always', label: 'Always', act: 'i:start', v: 'always', on: r.start === 'always', dis }, { id: 'start:shown', label: 'When shown', act: 'i:start', v: 'shown', on: r.start === 'shown', dis }] },
-      { p: SOUND_NOTE, c: 'faint' });
-    playNote(it, 'sound', B);   // (a cube that starts it: e6n_plays.js)
-    pathBlocks(it, B, dis, mv);   // (a recorded path: a sound may move along one too)
-  }
+  const r = it.rec, dis = !ed, mv = dis || !!lockWhy(it), dl = dis || !!lockWhy(it, true);
+  if (it.K.blocks(it, B, dis, mv, ed)) return;   // (its kind's own blocks, kinds.js; true: its card is whole, a group's, a sequence's, a network's)
   // (a cut-out's copy goes on its object: refused once that object has 16, or the scene 100)
   const full = it.kind === 'x' && !canCut(cutObj(it));
   if (full && cutObj(it) && !dis) B.push({ p: cutsOn(r.on).length >= CUT_MAX ? `${CUT_MAX} cut-outs on ${cutObj(it).rec.name}: the most one model takes.` : `The scene has ${LIMITS.x} cut-outs: the most it can hold.`, c: 'amber' });
@@ -569,6 +386,190 @@ function itemBlocks(it, B, ed) {
   B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: dis || full }, { id: 'del', label: 'Delete', act: 'i:del', dis: dl, col: 'red' }] });
   if (!XR.on && ed) B.push({ label: 'Arrows (W, E, R)', page: true, row: [['translate', 'Move'], ['rotate', 'Turn'], ['scale', 'Size']].map(([m, n]) => ({ id: 'tc:' + m, label: n, act: 'tc', v: m, on: X.tcMode === m, dis: mv || (it.kind === 's' && m !== 'translate') || (it.kind === 'e' && m === 'scale') || (m === 'scale' && recording(it)) })) });
   B.splice(1, 0, ...lockTop(it), ...lockBlocks(it, dis));   // (at the card's top, under its heading: what holds it in place, then Lock in place; e6d_shapes.js)
+}
+// an object's card (the object's blocks hook, e5_models.js): its file and how it stands, its size, scale, triangles and
+// textures, Convert to GLB, its light, faces, animation, puppet, place and size, fewer triangles and its texture, its tint,
+// its cut-outs, a tracker, a behaviour, a motion and a recorded path
+function objectBlocks(it, B, dis, mv) {
+  const r = it.rec, rs = mv || recording(it);
+  const E = it.E, info = E && E.info, f = STU.fileMap.get(r.file);
+  B.push({ h: r.name, sub: 'Object' + hiddenSub(it, it.shown) });
+  const st = !E ? 'Waiting for the scene\'s files.' : E.state === 'loading' ? `Loading: ${Math.round(E.p * 100)} %.` : E.state === 'parsing' ? 'Reading the file...' : E.state === 'failed' ? E.err : E.state === 'idle' && !f ? 'Its file is not in the scene\'s folder.' : E.state === 'missing' ? 'Its file is not in the scene\'s folder any more.' : '';
+  if (st) B.push({ p: st, c: E && E.state === 'failed' ? 'red' : 'muted' });
+  const kv = [['File', r.file + (f ? ' · ' + mb(f.bytes) : '')]];
+  if (info) {
+    const b = placedBox(E, r.q, r.s), sz = b.getSize(new THREE.Vector3());
+    // (the scale it started at, and why: what the file says of its units and up axis, and what was made of it)
+    const gw = guessWords(E.guess), g0 = r.s === E.guess.s;
+    kv.push(['Size', `${metres(sz.x)} × ${metres(sz.y)} × ${metres(sz.z)} (x, height, z)`], ['Scale', String(r.s) + (gw ? (g0 ? ` (${gw})` : ` (placed first at ${E.guess.s}: ${gw})`) : '')],
+      ['Triangles', fmt(info.tris)], ['Textures', info.textures.length ? info.textures.map(t => `${t.name} ${t.w} × ${t.h}${t.ktx ? ` (${t.ktx}${t.to ? `, shown at ${fmt(t.to)}` : ''})` : t.to ? ` (drawn at ${fmt(t.to)})` : ''}`).join('; ') : 'none'],
+      ['Animations', info.clips.length ? info.clips.map(c => `${c[0]} (${c[1].toFixed(1)} s)`).join('; ') : 'none']);
+  }
+  B.push({ kv });
+  if (E) texBlocks(it, E, B);
+  if (info) {
+    if (info.solid) B.push({ p: 'Its material says it is fully see-through (opacity 0, a habit of 3ds Max\'s exports): drawn solid.', c: 'faint' });
+    if (!info.normals) B.push({ p: 'It has no normals (as a scan\'s mesh often has none): as scanned it shows its own colours; lit, its faces are shaded flat.', c: 'faint' });
+    for (const t of info.textures) if (t.to) B.push({ p: t.ktx ? `${t.name} is ${fmt(Math.max(t.w, t.h))} px: shown from its next level down, ${fmt(t.to)} px (this GPU, or &maxtex=, takes no more).` : `${t.name} is ${fmt(Math.max(t.w, t.h))} px: drawn at ${fmt(t.to)} px to spare the headset's memory.`, c: 'faint' });
+    // (KTX2 pictures: what this GPU keeps them as, and their memory)
+    const kt = info.textures.filter(t => t.ktx);
+    if (kt.length) B.push({ p: `Its textures are KTX2 (compressed): ${kt.length === info.textures.length ? 'all' : kt.length + ' of ' + info.textures.length} kept compressed on the GPU, ${mb(kt.reduce((n, t) => n + (t.bytes || 0), 0))} with their mipmaps.`, c: 'faint' });
+    if (info.tris > 300000) B.push({ p: `More than 300,000 triangles: heavy for a Quest.`, c: 'amber' });
+  }
+  // GLB first: a GLB of this file in the scene (switch to it), or Convert to GLB (pages; a headset says where)
+  const g = extOf(r.file) !== 'glb' ? glbFor().get(r.file) : '';
+  if (g) B.push({ p: `A converted GLB is in the scene (${g}): switch to it.`, c: 'amber' }, { row: [{ id: 'switch', label: 'Switch to the GLB', act: 'switch', v: r.file, primary: true, dis }] });
+  else if (MODEL_EXT.includes(extOf(r.file)) && extOf(r.file) !== 'glb') {
+    if (XR.on) B.push({ p: 'Convert on a laptop: as a GLB it loads faster and sits right without guessing (Convert to GLB on this card, on a page).', c: 'faint' });
+    else B.push({ page: true, row: [{ id: 'convert', label: CV.busy === r.file ? 'Converting...' : 'Convert to GLB', act: 'convert', v: r.file, dis: dis || !!CV.busy }] },
+      { page: true, p: `As a GLB it loads faster and sits right without guessing (${texKindWords()}). ` + (canUpload() ? 'It goes into models/, and every object placed from this file switches to it where it stands.' : 'It is downloaded: put it in the scene\'s models/ folder.'), c: 'faint' });
+  }
+  if (CV.note && !XR.on && (CV.busy === r.file || CV.item === it.id || CV.note.includes(baseName(r.file)))) B.push({ page: true, p: CV.note, c: CV.noteC });
+  B.push({ label: 'Light', row: [{ id: 'light:lit', label: 'Lit', act: 'i:light', v: 'lit', on: r.light === 'lit', dis }, { id: 'light:scan', label: 'As scanned', act: 'i:light', v: 'scan', on: r.light === 'scan', dis }] });
+  // its faces (this object's own: another of the same file keeps its own)
+  B.push({ label: 'Faces', row: [['file', 'As in the file'], ['both', 'Both sides'], ['inside', 'Inside out']].map(([v, n]) => ({ id: 'faces:' + v, label: n, act: 'i:faces', v, on: (r.faces || 'file') === v, dis })) },
+    { p: 'Inside out: for a model whose faces point the wrong way, or to see a room from inside. Both sides: thin walls and leaves seen from behind too.', c: 'faint' });
+  if (info && info.clips.length) {
+    B.push({ label: 'Animation', row: [{ id: 'clip', label: (r.clip || 'none') + (info.clips.length > 1 ? ' ▸' : ''), act: 'i:clip', dis: dis || info.clips.length < 2 },
+      { id: 'anim:loop', label: 'Loop', act: 'i:anim', v: 'loop', on: r.anim === 'loop', dis }, { id: 'anim:once', label: 'Once', act: 'i:anim', v: 'once', on: r.anim === 'once', dis }, { id: 'anim:off', label: 'Off', act: 'i:anim', v: 'off', on: r.anim === 'off', dis },
+      { id: 'anim:move', label: 'As it moves', act: 'i:anim', v: 'move', on: r.anim === 'move', dis }] },
+    { row: [{ id: 'start:always', label: 'Always', act: 'i:start', v: 'always', on: r.start === 'always', dis }, { id: 'start:shown', label: 'When shown', act: 'i:start', v: 'shown', on: r.start === 'shown', dis }] });
+    gaitBlocks(it, B, dis);   // (As it moves: what it stands with, its stride; e6y_walks.js)
+    animBlocks(it, B);   // (its timeline while it is selected and editing is on: e6m_anim.js)
+  }
+  playNote(it, 'clip', B);   // (a cube that plays a clip on it: e6n_plays.js)
+  puppetBlocks(it, B, dis, mv);   // (a Mixamo character worn with trackers, lined up with its performer, its takes: e6l_puppet.js)
+  B.push({ label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }, { id: 'stand', label: 'Stand up', act: 'i:stand', dis: mv || !info || (recording(it) && REC.floor) }, { id: 'floor', label: 'On the floor', act: 'i:floor', dis: mv || !info }] },
+    { label: 'Size', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'size:' + k, label: '×' + k, act: 'i:size', v: k, dis: rs })) });
+  ftBlocks(it, B);   // (Fewer triangles and Change texture: e7d_lite.js, page and headset; under its place and size,
+  ctBlocks(it, B);   // which a headset's card keeps in sight)
+  tintBlocks([it], B, dis);   // (its tint and brightness, this object's own: after its place and size, as these are)
+  // its cut-outs (boxes that hide the part of the model inside them), and a new one
+  const cuts = cutsOn(it.id), cfull = cuts.length >= CUT_MAX, cl = !!r.cutsLocked;
+  B.push({ label: `Cut-outs (${cuts.length})`, row: [{ id: 'cut', label: 'Cut out a part', act: 'i:cut', dis: dis || !canCut(it) }]
+    .concat(cuts.length || cl ? [{ id: 'cutslock', label: cl ? '🔒 Cut-outs locked' : 'Lock cut-outs', act: 'i:cutslock', on: cl, dis }] : []) });
+  if (it.cutNote) B.push({ p: it.cutNote, c: 'amber' });
+  if (cl) B.push({ p: 'Its cut-outs are locked: they cut as before, but their boxes are hidden and they cannot be moved, sized or deleted (for everyone, and saved). Press again to unlock and show them.', c: 'amber' });
+  else if (cuts.length) B.push({ list: cuts.map(x => ({ id: 'sel:' + x.id, label: '✂ ' + x.rec.name, sub: itemSub(x), act: 'sel', v: x.id, col: x.look.col })) });
+  B.push({ p: cfull ? `${CUT_MAX} cut-outs on ${r.name}: the most one model takes.` : 'A cut-out is a box that hides the part of the model inside it (a door in a wall), for everyone; the model\'s file is not changed.', c: cfull ? 'amber' : 'faint' });
+  trkBlocks(it, B, dis);   // (one of the PC's trackers carrying it: e6k_trk.js)
+  behaveBlocks(it, B, dis);   // (a behaviour: what it does when people come close, e6g_behave.js)
+  motionBlocks(it, B, dis);   // (a motion drawn over where it stands: e6e_motion.js)
+  pathBlocks(it, B, dis, mv);   // (a recorded path, played from where it stands: e6f_path.js)
+}
+// a cut-out's card (its blocks hook, e6b_cuts.js): what it cuts, its size, its place and the preview
+function cutBlocks(it, B, dis, mv) {
+  const r = it.rec;
+  const ob = cutObj(it), picking = STU.cutTo === it.id, objs = [...STU.items.values()].filter(o => o.kind === 'o'), pv = STU.whole.has(it.id) ? 'whole' : STU.cutF.has(it.id) ? 'cut' : 'seen';
+  B.push({ h: r.name, sub: 'Cut-out' + (it.shown ? '' : ' · hidden for you now') },
+    { kv: [['Cuts', ob ? ob.rec.name : 'an object not in the scene'], ['Size', r.size.map(metres).join(' × ') + ' (x, height, z)']] },
+    { p: `It hides whatever of ${ob ? ob.rec.name : 'its object'} lies inside the box, for everyone here; the model's file is not changed. Not editing, only the hole shows.`, c: 'faint' });
+  if (!ob) B.push({ p: 'The object it cuts is not in the scene: it cuts nothing until that object is back.', c: 'amber' });
+  else if (!ob.model) B.push({ p: `${ob.rec.name}'s model is not here yet: it cuts once it is.`, c: 'faint' });
+  if (it.over) B.push({ p: `${ob.rec.name} has more than ${CUT_MAX} cut-outs (from the room or a layout): the ${CUT_MAX} with the lowest ids cut, this one does not.`, c: 'amber' });
+  if (!it.shown) B.push({ p: 'A trigger cube hides it from you now: the model is whole until a cube shows it' + (pv === 'cut' ? ' (Preview: Cut shows the hole here while you edit).' : ' (Preview: Cut shows the hole while you edit).'), c: 'muted' });
+  B.push({ label: 'Cuts', row: [{ id: 'cutto', label: picking ? 'Cancel' : 'Move onto another object...', act: 'i:cutPick', on: picking, dis: mv || !objs.some(o => o.id !== r.on) }] });
+  if (picking) {
+    B.push({ p: (XR.on ? 'Point at an object and pull the trigger' : 'Click an object, or pick it here') + ': the box goes onto it, staying where it is.', c: 'amber' },
+      { list: objs.map(o => { const n = cutsOn(o.id).length; return { id: 'cuton:' + o.id, label: o.rec.name, sub: baseName(o.rec.file) + (n >= CUT_MAX && o.id !== r.on ? ` · ${CUT_MAX} cut-outs: full` : ''), act: 'i:cutOn', v: o.id, on: o.id === r.on, dis: dis || o.id === r.on || n >= CUT_MAX }; }) });
+  }
+  B.push({ label: 'Size (5 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `cgrow:${i}:-`, label: n + ' −', act: 'i:cgrow', v: i + ':-0.05', dis: mv }, { id: `cgrow:${i}:+`, label: n + ' +', act: 'i:cgrow', v: i + ':0.05', dis: mv }]) },
+    { label: 'Size, every side', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'csize:' + k, label: '×' + k, act: 'i:csize', v: k, dis: mv })) },
+    { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
+    { label: 'Preview (this device only, while editing)', row: [{ id: 'preview:seen', label: 'As seen', act: 'i:preview', v: 'seen', on: pv === 'seen', dis }, { id: 'preview:cut', label: 'Cut', act: 'i:preview', v: 'cut', on: pv === 'cut', dis }, { id: 'preview:whole', label: 'Whole', act: 'i:preview', v: 'whole', on: pv === 'whole', dis }] });
+}
+// a trigger cube's card (its blocks hook, e6_items.js): what it shows and hides, its size, when and for whom it works, its
+// key, the pictures it changes, what it starts and sends
+function cubeBlocks(it, B, dis, mv) {
+  const r = it.rec;
+  B.push({ h: r.name, sub: 'Trigger cube' + (r.all ? ' · for everyone here' : '') + (it.on === false ? ' · switched off' : '') + (it.act ? (r.all ? ' · active' : ' · active for you') : '') }, { kv: [['Size', r.size.map(metres).join(' × ') + ' (x, height, z)']] });
+  // (switched off for you by another cube, a sequence or a press, v154: what did it, and what that means)
+  if (it.on === false) B.push({ p: swWhy(it) + '. ' + (it.act ? 'It is not entered again, but what it made as it stays once entered stays.' : 'It reacts to no one until it is switched on again.'), c: 'amber' });
+  // what it shows and hides, each a button (it flashes in the scene), its card, and ✕ (off the list) (the owner, 5 November 2026)
+  for (const [l, word] of [['show', 'Shows'], ['hide', 'Hides']]) {
+    if (!r[l].length) { B.push({ kv: [[word, 'nothing']] }); continue; }
+    r[l].forEach((id, k) => B.push({ label: k ? '' : `${word} (${r[l].length})`, row: [
+      { id: `flash:${l}:${id}`, label: (l === 'show' ? '✓ ' : '✕ ') + nameOf(id) + (STU.items.has(id) && STU.items.get(id).kind === 'c' ? (l === 'show' ? ' · switched on' : ' · switched off') : ''), act: 'i:flash', v: id, col: l === 'hide' ? 'red' : undefined },
+      { id: `open:${l}:${id}`, label: 'Its card', act: 'i:open', v: id, dis: !STU.items.has(id) },
+      { id: `unlist:${l}:${id}`, label: '✕', act: 'i:unlist', v: l + ':' + id, dis }] }));
+  }
+  B.push({ label: 'Size (10 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `grow:${i}:-`, label: n + ' −', act: 'i:grow', v: i + ':-0.1', dis: mv }, { id: `grow:${i}:+`, label: n + ' +', act: 'i:grow', v: i + ':0.1', dis: mv }]) },
+    { label: 'Active', row: [{ id: 'mode:while', label: 'While inside', act: 'i:mode', v: 'while', on: r.mode === 'while', dis }, { id: 'mode:stay', label: 'Stays once entered', act: 'i:mode', v: 'stay', on: r.mode === 'stay', dis }] },
+    // (who it works for, v137: each person's own, or everyone here as soon as anyone is inside)
+    { label: 'Works for', row: [{ id: 'all:each', label: 'Each person', act: 'i:all', v: 'each', on: !r.all, dis }, { id: 'all:all', label: 'Everyone here', act: 'i:all', v: 'all', on: !!r.all, dis }] },
+    // (what it reacts to, v140: people, or an item, its key: a key in a lock)
+    ...keyBlocks(it, dis),
+    { p: r.key ? 'It reacts to its key, so it works for everyone here alike.' : r.all ? 'Everyone here: as soon as anyone in a headset is inside it, it works for everyone at this circle, at the same moment (what it shows, hides, changes and starts)' + (r.mode === 'stay' ? ', and stays so once anyone has been inside.' : '.') : 'Each person: it works only for whoever is inside it; the others see nothing change.', c: 'faint' },
+    { label: `Shows ${r.show.length} · hides ${r.hide.length}`, row: [{ id: 'pick:show', label: STU.pick && STU.pick.id === it.id && STU.pick.list === 'show' ? 'Done' : 'Pick what it shows', act: 'i:pickFor', v: 'show', on: !!(STU.pick && STU.pick.id === it.id && STU.pick.list === 'show'), dis },
+      { id: 'pick:hide', label: STU.pick && STU.pick.id === it.id && STU.pick.list === 'hide' ? 'Done' : 'Pick what it hides', act: 'i:pickFor', v: 'hide', on: !!(STU.pick && STU.pick.id === it.id && STU.pick.list === 'hide'), dis }] });
+  if (STU.pick && STU.pick.id === it.id) B.push({ p: (XR.on ? 'Point at objects, sounds and other cubes and pull the trigger to add or remove them' : 'Click objects, sounds and other cubes (or their names under Items) to add or remove them') + '; a cube it hides is switched off while this one is active, one it shows waits switched off until this one switches it on. Done when finished.', c: 'amber' });
+  texCubeBlocks(it, B, dis);   // (the pictures it puts on objects while you are in it: e6i_tex.js)
+  playCubeBlocks(it, B, dis);   // (what it starts as you walk in or out: e6n_plays.js)
+  sendBlocks(it, B, dis);   // (what it sends to the output page, opted in: e6u_send.js)
+  B.push({ p: 'Lines from the cube: green to what it shows (a cube: switches on), red to what it hides (a cube: switches off), amber to what it changes the pictures of, blue to what it starts.', c: 'faint' });
+}
+// a shape's card (its blocks hook, e6d_shapes.js)
+function shapeBlocks(it, B, dis, mv) {
+  const r = it.rec, rs = mv || recording(it);
+  // a shape (e6d_shapes.js): its kind, look and colour, its size per side or every side, its place
+  const hides = r.look === 'hide';
+  B.push({ h: r.name, sub: 'Shape' + hiddenSub(it, it.shown) }, { kv: [['Shape', SHAPE_WORD[r.shape]], ['Size', r.size.map(metres).join(' × ') + ' (x, height, z)'], ['Look', hides ? 'hides what is behind it' : 'in its colour']] },
+    ...(r.shape === 'goggles' ? gogBlocks(r, dis) : [{ label: 'Shape', row: SHAPE_PRIMS.map(k => ({ id: 'pshape:' + k, label: SHAPE_WORD[k], act: 'i:shape', v: k, on: r.shape === k, dis })) }]),   // (the goggles stay goggles: e6z_goggles.js)
+    { label: 'Look', row: [{ id: 'look:colour', label: 'Colour', act: 'i:look', v: 'colour', on: !hides, dis }, { id: 'look:hide', label: 'Hides things', act: 'i:look', v: 'hide', on: hides, dis }] },
+    { p: hides ? 'Invisible: it hides the scene behind it (in AR your room shows through it; in VR the floor and sky). Seen only while editing, as a see-through fill.' : 'Drawn in its colour, lit as the objects are.', c: 'faint' },
+    { label: 'Colour' + (hides ? ' (seen only while editing)' : ''), row: SHAPE_COLS.map(([c, n]) => ({ id: 'colour:' + c, label: n, act: 'i:colour', v: c, on: r.colour === c, sw: c, dis })) },
+    { page: true, colour: { id: 'stuShapeCol', act: 'i:colour', tgt: 'shape', value: r.colour, label: 'Any colour…', dis } },
+    { xr: true, row: [{ id: 'cpk:shape', label: 'Any colour…', act: 'cpkOpen', v: 'shape', on: !!CPK.open && CPK.open.tgt === 'shape', sw: r.colour, dis }] },
+    ...(CPK.open && CPK.open.where === 'xr' && CPK.open.tgt === 'shape' ? [{ xr: true, picker: { id: 'cpk', tgt: 'shape' } }] : []),
+    { label: 'Size (10 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `pgrow:${i}:-`, label: n + ' −', act: 'i:pgrow', v: i + ':-0.1', dis: rs }, { id: `pgrow:${i}:+`, label: n + ' +', act: 'i:pgrow', v: i + ':0.1', dis: rs }]) },
+    { label: 'Size, every side', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'psize:' + k, label: '×' + k, act: 'i:psize', v: k, dis: rs })) },
+    { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }, { id: 'floor', label: 'On the floor', act: 'i:floor', dis: mv }] });
+  if (r.shape === 'plane') B.push({ p: 'A plane stands upright: its z size is not used.', c: 'faint' });
+  trkBlocks(it, B, dis);
+  behaveBlocks(it, B, dis);
+  motionBlocks(it, B, dis);
+  pathBlocks(it, B, dis, mv);
+}
+// an empty's card (its blocks hook, e6_items.js)
+function emptyBlocks(it, B, dis, mv) {
+  const r = it.rec;
+  // an empty (e6d_shapes.js): where it is, the sounds that follow it, its place
+  const fs = followersOf(it.id);
+  B.push({ h: r.name, sub: 'Empty' + hiddenSub(it, it.shown) }, { kv: [['Place', r.p.map(v => v.toFixed(2)).join(', ') + ' (x, height, z, m)'], ['Followed by', fs.length ? fs.map(f => f.rec.name).join(', ') : 'nothing yet']] },
+    { p: 'A point seen only while editing: a sound can follow it (on the sound\'s card: Follow an object..., then point at it), a cube can show or hide it (and so the sounds that follow it), and it moves and groups as anything else.', c: 'faint' });
+  if (fs.length) B.push({ list: fs.map(f => ({ id: 'sel:' + f.id, label: f.rec.name, sub: 'sound · follows it', act: 'sel', v: f.id, col: f.look.col })) });
+  B.push({ label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] });
+  trkBlocks(it, B, dis);
+  behaveBlocks(it, B, dis);
+  motionBlocks(it, B, dis);   // (the sounds that follow it move with it)
+  pathBlocks(it, B, dis, mv);
+}
+// a sound's card (its blocks hook, e6_items.js): the room's live sound (v162), or a sound from a file
+function soundBlocks(it, B, dis, mv) {
+  const r = it.rec;
+  if (isLive(it)) {
+    liveBlocks(it, B, dis);   // (the room's live sound from the output page: v162)
+    pathBlocks(it, B, dis, mv);
+    return;
+  }
+  const F = it.F;
+  B.push({ h: r.name, sub: 'Sound' + hiddenSub(it, it.heard) }, { kv: [['File', r.file + (STU.fileMap.get(r.file) ? ' · ' + mb(STU.fileMap.get(r.file).bytes) : '')], ['Volume', Math.round(r.vol * 100) + ' %'], ['Full volume within', metres(r.r)], ['Plays', syncOf(it) ? `with ${syncOf(it).rec.name}'s recorded path` : (r.loop ? 'in a loop, ' : 'once, ') + (r.start === 'always' ? 'always' : 'when a cube shows it')],
+    ['Follows', r.on ? followWords(it) + (r.o ? `, ${cmOrM(Math.hypot(...r.o))} from it` : ', on it') : 'nothing']] });
+  followBlocks(it, B, dis);
+  syncBlocks(it, B);   // (a voice recorded with a movement: e6j_voice.js)
+  if (F && (F.state === 'failed' || F.state === 'over')) B.push({ p: F.err, c: 'amber' });
+  else if (F && F.stream) B.push({ p: `Streamed (${Math.floor(F.dur / 60)} min ${Math.round(F.dur % 60)} s: longer than 20 s), so it is not held in memory.`, c: 'faint' });
+  else if (!(HOST.audio && HOST.audio.fx && HOST.audio.fx())) B.push({ p: 'No sound yet: tap anywhere, or turn on the Sound button.', c: 'faint' });
+  else if (HOST.audio.muted) B.push({ p: 'The Sound button is off on this device: nothing plays.', c: 'faint' });
+  B.push({ p: 'Mono files place best: a stereo one is played from its point, mixed (Upload makes sounds mono).', c: 'faint' });
+  B.push({ label: 'Source', row: [{ id: 'live:on', label: 'Live sound: off', act: 'i:live', v: 'on', on: false, dis }] });
+  B.push({ label: 'Volume', row: [{ id: 'vol:-', label: 'Quieter', act: 'i:vol', v: -1, dis }, { id: 'vol:+', label: 'Louder', act: 'i:vol', v: 1, dis }] },
+    { label: 'Full volume within', row: [{ id: 'reach:-', label: 'Nearer', act: 'i:reach', v: -1, dis }, { id: 'reach:+', label: 'Further', act: 'i:reach', v: 1, dis }] },
+    { label: 'Plays', row: [{ id: 'loop:on', label: 'Loop', act: 'i:loop', v: 'on', on: r.loop, dis }, { id: 'loop:off', label: 'Once', act: 'i:loop', v: 'off', on: !r.loop, dis },
+      { id: 'start:always', label: 'Always', act: 'i:start', v: 'always', on: r.start === 'always', dis }, { id: 'start:shown', label: 'When shown', act: 'i:start', v: 'shown', on: r.start === 'shown', dis }] },
+    { p: SOUND_NOTE, c: 'faint' });
+  playNote(it, 'sound', B);   // (a cube that starts it: e6n_plays.js)
+  pathBlocks(it, B, dis, mv);   // (a recorded path: a sound may move along one too)
 }
 // a card's heading's words for an item not shown for you now: only for the other kind of session (v137), or a cube
 const hiddenSub = (it, on) => (on ? '' : it.notHere ? (it.rec.shows === 'ar' ? ' · only in AR: not shown here' : ' · only in VR: not shown here') : ' · hidden for you now');
@@ -1141,13 +1142,10 @@ function pickables() {
   const L = _pickL; L.length = 0;   // (one list reused: the caller hands it to the raycaster and keeps none)
   for (const it of STU.items.values()) {
     if (it.kind === 'o') { if (it.model && it.holder.visible) L.push(it.proxy); else if (it.grey.group.visible) L.push(it.greyHit); }
-    else if (it.kind === 's') { if (it.holder.visible) L.push(it.look.hit); }
     else if (it.kind === 'x') { if (it.holder.visible && !cutsHid(it)) { L.push(it.look.hit); if (STU.sel === it.id) for (const c of it.look.corners) L.push(c); } }
     else if (it.kind === 'c' && it.holder.visible) { L.push(it.look.fill); if (STU.sel === it.id) for (const c of it.look.corners) L.push(c); }   // (a group: nothing of its own; its members are found)
     else if (it.kind === 'p' && it.holder.visible) { L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill); if (STU.sel === it.id && it.rec.shape === 'cube') for (const c of it.look.corners) L.push(c); }
-    else if (it.kind === 'e' && it.holder.visible) L.push(it.look.hit);
-    else if (it.K.hit && it.holder.visible) L.push(it.look.hit);   // (a screen's panel, a link card, a data network's unseen box)
-    else if (it.kind === 'd' && it.holder.visible) L.push(it.look.hit);   // (a painting's unseen box: e6r_paint.js)
+    else if (it.K.hit && it.holder.visible) L.push(it.look.hit);   // (a sound's speaker, an empty, a screen's panel, a link card, a painting's, a data network's unseen box)
   }
   for (const h of ghostHits()) L.push(h);   // (a ghost, where a moving item is placed, is pointed at as the item: e6h_ghost.js)
   return L;

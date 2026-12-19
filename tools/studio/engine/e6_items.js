@@ -256,6 +256,7 @@ const GROUP_KINDS = RECS.kindsWith('member'), GROUP_ITEMS = 760;
 const FOLLOW_KINDS = RECS.kindsWith('follow');
 // (what may show only in AR or only in VR, v137: objects, sounds, shapes and empties)
 const SHOWS_KINDS = RECS.kindsWith('shows');
+const TURNED_KINDS = RECS.kindsWith('turned');   // (turned by its own q, about its own middle: turnAbout, a group's copy)
 // shapes: the kinds, each's size when placed (a cube 50 cm, a ball 50 cm across, a cylinder 50 cm across and 1 m tall, a
 // plane 1 m square, upright), and the colour one starts in
 // (v197: and the VR goggles, 18 by 9 by 10 cm, worn in a headset: e6z_goggles.js; the four primitives are SHAPE_PRIMS, what
@@ -282,65 +283,7 @@ function putItem(id, kind, rec, o) {
 }
 function makeItem(id, kind) {
   const it = { id, kind, K: kindEntry(kind), rec: null, holder: null, a: 0, sa: 0, fa: 0, shown: false, heard: false, first: true, shownAt: performance.now(), gl: null, carry: false, act: false, since: 0, inside: false, ended: false };
-  if (kind === 'o') {
-    it.holder = new THREE.Group();
-    it.slot = uwOwn(new THREE.Group()); it.slot.matrixAutoUpdate = false; it.holder.add(it.slot);   // (never moved: its identity matrix stands)
-    it.grey = LOOKS.grey(); GL.items.add(it.grey.group);
-    it.grey.group.updateMatrixWorld = walkShown;   // (hidden once its model is in: not walked, v235)
-    it.grey.group.userData.id = id;
-    it.greyHit = LOOKS.unseen(new THREE.Mesh(BOX1, HIDDEN)); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
-    it.greyHit.updateMatrix(); it.greyHit.matrixAutoUpdate = false; uwOwn(it.greyHit);   // (v242: never moved in its group, so not made again at every walk; nor the proxy and its edges, set as a model is built)
-    it.grey.group.add(it.greyHit);
-    it.proxy = uwOwn(new THREE.Mesh(BOX1, HIDDEN)); it.proxy.userData.id = id; it.proxy.visible = false; it.proxy.matrixAutoUpdate = false;
-    it.slot.add(it.proxy);
-    it.hidBox = uwOwn(LOOKS.hidBox()); it.hidBox.matrixAutoUpdate = false; it.slot.add(it.hidBox);   // (its unseen box's edges, where a cube hides it from you while editing)
-  } else if (kind === 'c') {
-    it.look = LOOKS.cube(id);
-    it.holder = it.look.body;
-    it.look.fill.userData.id = id;
-    for (const c of it.look.corners) c.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'x') {
-    it.look = LOOKS.cut(id);
-    it.holder = it.look.body;
-    it.look.hit.userData.id = id;
-    for (const c of it.look.corners) c.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'q' || kind === 'n') {
-    // a sequence: no place and nothing to draw (its events act on other items; e6s_seq.js); nor a network (it draws its nodes'
-    // rings and threads itself, e6zn_net.js)
-    it.look = { col: SEQ_COL, drop() { /* nothing made */ } };
-    it.holder = new THREE.Group();
-  } else if (kind === 'g') {
-    // a group: its pivot (the page's arrows hold it; the middle of its members, on the floor) and its box, drawn while
-    // it is selected (e6c_groups.js)
-    it.look = LOOKS.group(id);
-    it.holder = new THREE.Group();
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'p') {
-    // a shape: its body is its holder (scaled to its size, turned as it is); its name and corners follow it (deco)
-    it.look = LOOKS.shape(id);
-    it.holder = it.look.body;
-    it.look.mesh.userData.id = it.look.fill.userData.id = id;
-    for (const c of it.look.corners) c.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (it.K.make) it.K.make(it, id);   // (a screen, a link card, a data network: its own file's, kindOn in kinds.js)
-  else if (kind === 'd') {
-    // a painting: its strokes' meshes in its holder (scaled to its size), its box unseen (e6r_paint.js)
-    it.look = paintLook(id);
-    it.holder = it.look.body;
-    it.look.hit.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'e') {
-    it.look = LOOKS.empty(id);
-    it.holder = it.look.group;
-    it.look.hit.userData.id = id;
-  } else {
-    it.look = LOOKS.speaker(id);
-    it.holder = it.look.group;
-    it.look.hit.userData.id = id;
-    GL.edit.add(it.look.ring); GL.edit.add(it.look.link);
-  }
+  it.K.make(it, id);   // (its look and holder: its kind's own file's, kindOn in kinds.js)
   it.holder.userData.id = id;
   if (it.look && it.look.deco && it.look.deco !== it.holder) { it.holder.__deco = it.look.deco; it.look.deco.__of = id; }   // (v247: its look's root walked whenever it is: wkTouch, e2_scene.js)
   GL.items.add(it.holder);
@@ -350,10 +293,8 @@ function removeItem(id) {
   const it = STU.items.get(id);
   if (!it) return;
   STU.items.delete(id); STU.rev++;
-  if (it.kind === 'o') { mirDrop(it); dropModel(it); libRelease(it.E, id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); }
-  else { if (it.K.drop) it.K.drop(it); if (it.kind === 'd') paintDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
-  if (it.kind === 's') emitStop(it, true);
-  if (it.kind === 'n') netDrop(it);   // (its outcome here: e6zn_net.js)
+  if (it.K.drop) it.K.drop(it);   // (its own clean-up: an object's model, a painting's meshes, a sound's playing, a network's outcome here ...)
+  if (it.look) { it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }   // (an object has no look: its grey box and model, its drop)
   if (it.tick) { GL.edit.remove(it.tick); it.tick.userData.drop(); }
   if (it.tag) { GL.edit.remove(it.tag); it.tag.userData.drop(); }   // (a model's tag: modelTag)
   if (it.holder.parent) it.holder.parent.remove(it.holder);
@@ -392,29 +333,10 @@ function poseOf(it) {
   else { _pq.identity(); _ps.set(1, 1, 1); }
 }
 function applyRec(it, was, glide) {
-  if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') return;   // (a group has no place of its own: its members have theirs; nor has a sequence or a network)
+  if (it.K.noplace) return;   // (a group has no place of its own: its members have theirs; nor has a sequence or a network)
   if (glide && !it.carry) it.gl = { p: it.holder.position.clone(), q: it.holder.quaternion.clone(), s: it.holder.scale.clone(), t0: performance.now() };
   else if (!it.carry) { it.gl = null; poseOf(it); it.holder.position.copy(_pp); it.holder.quaternion.copy(_pq); it.holder.scale.copy(_ps); wkTouch(it.holder); }
-  const r = it.rec;
-  if (it.kind === 'o') {
-    if (!was || was.file !== r.file) { itemFile(it); if (was) it.swNote = ''; }   // (a GLB switch's note on it: switchToGLB)
-    if (!was || was.light !== r.light) applyLight(it);
-    else {
-      if (was.faces !== r.faces) applyFaces(it);
-      if (was.tint !== r.tint || was.bright !== r.bright) applyTint(it);
-    }
-    if (!was || was.clip !== r.clip || was.anim !== r.anim || was.start !== r.start || was.idle !== r.idle) it.animKey = '';
-  } else if (it.kind === 'c') it.look.name.userData.set(tagName(r), it.look.col, 0.085);
-  else if (it.kind === 'x') it.look.name.userData.set('✂ ' + tagName(r), it.look.col, 0.075);
-  else if (it.kind === 'p') it.look.set(r);   // (its tag, with its triangles: shapeStep)
-  else if (it.K.rec) it.K.rec(it, was, glide);   // (a screen's playlist, look and width; a link card's words, address, picture and colour; a data network's tag, its data and look in its step)
-  else if (it.kind === 'd') paintRec(it, was);   // (its strokes and words: e6r_paint.js)
-  else if (it.kind === 'e') it.look.name.userData.set(tagName(r), it.look.col, 0.07);
-  else {
-    it.look.name.userData.set(tagName(r), it.look.col, 0.07);
-    if (!was || was.file !== r.file) { emitStop(it, true); itemFile(it); }
-    if (!was || was.loop !== r.loop || was.start !== r.start) { emitStop(it); it.ended = false; }
-  }
+  it.K.rec(it, was, glide);   // (its tag, its file, its look: its kind's own file's)
 }
 // the file an item uses (once the scene's listing is known)
 function itemFile(it) {
@@ -836,7 +758,7 @@ function triggerStep(now) {
   const same = trgSame(S, H, away, sess);
   if (!same) pC('cubes: shown worked out');
   if (!same) for (const it of STU.items.values()) {
-    if (it.kind === 'c' || it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;
+    if (it.kind === 'c' || it.K.noplace) continue;
     // (away from its station nothing is shown: so what starts when shown starts from its beginning when you are back; an
     // item only for the other kind of session, v137: not shown here, it.notHere)
     const s = S.get(it.id), h = H.get(it.id);
@@ -881,7 +803,7 @@ const hidWord = it => (it.notHere ? (it.rec.shows === 'ar' ? ' · AR only' : ' �
 function shownFor(p) {
   STU.head = p ? p.slice(0, 3) : null;
   triggerStep(performance.now());
-  return Object.fromEntries([...STU.items.values()].filter(it => it.kind !== 'c' && it.kind !== 'g' && it.kind !== 'q' && it.kind !== 'n').map(it => [it.id, it.shown]));
+  return Object.fromEntries([...STU.items.values()].filter(it => it.kind !== 'c' && !it.K.noplace).map(it => [it.id, it.shown]));
 }
 // (and each cube's switch worked out afresh from what switches it now: v154; its head tested afresh, v248: the skip of an
 // unmoved head, v246, kept the cleared inside, so after the lobby a cube you stood in never fired again)
@@ -1107,7 +1029,7 @@ function itemsStep(dt, now) {
   let mi = 0, nq = 0;
   if (qu) quietFrame(editing);
   for (const it of STU.items.values()) {
-    if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;   // (groups once their members have their places: groupsStep; a sequence has nothing to draw, a network draws itself)
+    if (it.K.noplace) continue;   // (groups once their members have their places: groupsStep; a sequence has nothing to draw, a network draws itself)
     if (!L0.fades) { if (L0.poses) poseStep(it, now, clockS); continue; }   // (the switch fades: false, the looks as they stand)
     if (qu && quietNow(it)) { nq++; continue; }   // (v247: nothing to do: quiet, above)
     let aDone = true;
@@ -1125,14 +1047,15 @@ function itemsStep(dt, now) {
     const p0 = pT();
     if (L0.poses) poseStep(it, now, clockS);   // (its placed pose this frame's: drawn as its motion says, or at rest; e6e_motion.js)
     if (PRF.on) pp += performance.now() - p0;
-    if (it.kind === 'd' || it.kind === 'w') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }   // (a painting snaps, as a hidden model does: e6r_paint.js; a data network too, its drawing has no fade: e6zp_dnet.js)
-    else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v' || it.kind === 'k')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
+    const F = it.K.fade;   // (how its kind fades: kinds.js)
+    if (F === 'snap') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }   // (a painting snaps, as a hidden model does: e6r_paint.js; a data network too, its drawing has no fade: e6zp_dnet.js)
+    else if (editing && F === 'hide') { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
     else {
-      const tgt = it.kind === 'x' ? (editing && !cutsHid(it) ? 1 : 0) : it.kind === 'c' || it.kind === 'e' ? (editing ? 1 : 0) : it.shown ? 1 : 0;
+      const tgt = F === 'cut' ? (editing && !cutsHid(it) ? 1 : 0) : F === 'edit' ? (editing ? 1 : 0) : it.shown ? 1 : 0;
       it.hid = false; it.a = approach(it.a, tgt, fade); aDone = it.a === tgt;
     }
     it.sa = approach(it.sa, it.shown ? 1 : 0, fade);
-    if (it.snap) { it.snap = false; if (it.kind !== 'x' && it.kind !== 'c' && it.kind !== 'e') it.a = it.shown ? 1 : 0; it.sa = it.shown ? 1 : 0; }   // (an instant show or hide: e6s_seq.js)
+    if (it.snap) { it.snap = false; if (F !== 'cut' && F !== 'edit') it.a = it.shown ? 1 : 0; it.sa = it.shown ? 1 : 0; }   // (an instant show or hide: e6s_seq.js)
     if (it.kind === 'o') {
       const E = it.E;
       if (E && E.state === 'ready' && it.built !== E.gen && pfTurn(it)) buildModel(it);   // (a placed prefab's models: a few a frame, e6zq_prefab.js)
@@ -1334,7 +1257,7 @@ function editStep(editing) {
   if (!P && !EDT.ticks && DEV.lists) return;
   EDT.ticks = !!P;
   for (const it of STU.items.values()) {
-    if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;   // (another cube on the list too, v154: switched on or off)
+    if (it.K.noplace) continue;   // (another cube on the list too, v154: switched on or off)
     const on = !!P && (P.rec.show.includes(it.id) || P.rec.hide.includes(it.id));
     if (on && !it.tick) { it.tick = LOOKS.tag(30); GL.edit.add(it.tick); }
     if (!it.tick) continue;
@@ -1431,9 +1354,7 @@ function itemTopInto(it, out, mid) {
     _sb.copy(BOX1.boundingBox).applyMatrix4(_sm);
     out.set((_sb.min.x + _sb.max.x) / 2, mid ? (_sb.min.y + _sb.max.y) / 2 : Math.max(_sb.min.y, _sb.max.y), (_sb.min.z + _sb.max.z) / 2);
   } else if (it.kind === 'c') out.set(it.holder.position.x, it.holder.position.y + (mid ? 0 : it.holder.scale.y / 2), it.holder.position.z);
-  else if (it.kind === 'p') { const b = shapeBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
-  else if (it.K.box) { const b = it.K.box(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
-  else if (it.kind === 'd') { const b = paintBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
+  else if (it.K.box) { const b = it.K.box(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }   // (a shape, a screen, a link card, a painting, a data network: its own box)
   else if (it.kind === 'e') { if (it.holder.matrixAutoUpdate) out.copy(it.holder.position); else out.setFromMatrixPosition(it.holder.matrix); out.y += mid ? 0 : 0.2; }   // (where it is drawn: a motion)
   else if (it.kind === 'x') { out.copy(it.holder.position); if (!mid) out.y += cutHalfHeight(it); }
   else if (it.kind === 'g') { const b = groupBox(it, new THREE.Box3()); if (b.isEmpty()) out.set(0, -100, 0); else out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y + 0.04, (b.min.z + b.max.z) / 2); }
@@ -2145,8 +2066,11 @@ function itemAct(act, v, id) {
 function turnAbout(it, q) {
   if (it.kind === 'x') { cutTurn(it); return; }   // (a quarter turn about its own upright: e6b_cuts.js)
   if (it.kind === 'g') { groupMove(groupBase(it), new THREE.Vector3(), Math.PI / 2, 1, true); return; }   // (about its pivot: e6c_groups.js)
-  if (it.kind === 'p' || it.kind === 'e' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w') { setRec(it.id, { q: _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize().toArray() }); return; }   // (about its own middle: its place)
-  if (it.kind !== 'o') { if (it.kind === 'c') setRec(it.id, { yaw: it.rec.yaw + Math.PI / 2 }); return; }
+  if (it.kind !== 'o') {
+    if (TURNED_KINDS.includes(it.kind)) setRec(it.id, { q: _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize().toArray() });   // (about its own middle: its place; records.js, CAN.turned: a shape, an empty, a screen, a painting, a link card, a data network)
+    else if (it.kind === 'c') setRec(it.id, { yaw: it.rec.yaw + Math.PI / 2 });
+    return;
+  }
   const b = objBox(it), mid = b ? b.getCenter(new THREE.Vector3()) : new THREE.Vector3().fromArray(it.rec.p);
   const nq = _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize(), p = new THREE.Vector3().fromArray(it.rec.p).sub(mid).applyQuaternion(q).add(mid);
   setRec(it.id, { q: nq.toArray(), p: p.toArray() });
@@ -2333,3 +2257,92 @@ function studioEffect(type, data, by) {
   else if (type === 'send') { loopHeard(data); sendHeard(data, by); }   // (and recorded as an event on the beat, v158: e6w_loops.js)   // (a person walked into a cube or pointed at an item with sends: only the output page listens, e6u_send.js)
   else if (type === 'gog') gogHeard(data, by);   // (v203: someone's VR goggles' flight, for the game screens here: e6z_goggles.js)
 }
+// the hooks in the registry of kinds (kinds.js; plan row MR, row 12, step 3b) of the four kinds whose code lives here, the
+// studio's first: objects (o), trigger cubes (c), sounds (s) and empties (e); what the shared code once asked with their
+// letters. (Their cards' blocks and an object's tile sit beside the card, e7_explore.js: objectBlocks, objectTile,
+// cubeBlocks, soundBlocks, emptyBlocks.)
+kindOn('o', {
+  // its holder and the slot its model goes in (never moved: its identity matrix stands); its grey box until the model is
+  // in, the unseen boxes it is pointed at by, and its unseen box's edges, where a cube hides it from you while editing
+  make(it, id) {
+    it.holder = new THREE.Group();
+    it.slot = uwOwn(new THREE.Group()); it.slot.matrixAutoUpdate = false; it.holder.add(it.slot);
+    it.grey = LOOKS.grey(); GL.items.add(it.grey.group);
+    it.grey.group.updateMatrixWorld = walkShown;   // (hidden once its model is in: not walked, v235)
+    it.grey.group.userData.id = id;
+    it.greyHit = LOOKS.unseen(new THREE.Mesh(BOX1, HIDDEN)); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
+    it.greyHit.updateMatrix(); it.greyHit.matrixAutoUpdate = false; uwOwn(it.greyHit);   // (v242: never moved in its group, so not made again at every walk; nor the proxy and its edges, set as a model is built)
+    it.grey.group.add(it.greyHit);
+    it.proxy = uwOwn(new THREE.Mesh(BOX1, HIDDEN)); it.proxy.userData.id = id; it.proxy.visible = false; it.proxy.matrixAutoUpdate = false;
+    it.slot.add(it.proxy);
+    it.hidBox = uwOwn(LOOKS.hidBox()); it.hidBox.matrixAutoUpdate = false; it.slot.add(it.hidBox);
+  },
+  drop(it) { mirDrop(it); dropModel(it); libRelease(it.E, it.id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); },
+  rec(it, was) {
+    const r = it.rec;
+    if (!was || was.file !== r.file) { itemFile(it); if (was) it.swNote = ''; }   // (a GLB switch's note on it: switchToGLB)
+    if (!was || was.light !== r.light) applyLight(it);
+    else {
+      if (was.faces !== r.faces) applyFaces(it);
+      if (was.tint !== r.tint || was.bright !== r.bright) applyTint(it);
+    }
+    if (!was || was.clip !== r.clip || was.anim !== r.anim || was.start !== r.start || was.idle !== r.idle) it.animKey = '';
+  },
+  sub: (it, me) => baseName(it.rec.file) + me,
+  tile: objectTile, blocks: objectBlocks, fade: 'hide', both: 1,
+});
+kindOn('c', {
+  // its body is its holder (scaled to its size, turned by its yaw); its fill and corners pointed at, its name and corners
+  // apart (deco)
+  make(it, id) {
+    it.look = LOOKS.cube(id);
+    it.holder = it.look.body;
+    it.look.fill.userData.id = id;
+    for (const c of it.look.corners) c.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  rec(it) { it.look.name.userData.set(tagName(it.rec), it.look.col, 0.085); },
+  sub(it) { const r = it.rec; return `shows ${r.show.length}, hides ${r.hide.length}` + (r.mode === 'stay' ? ' · stays' : '') + (it.on === false ? ' · switched off' : '') + (it.act ? ' · active for you' : ''); },
+  tile(it, card, state) {
+    const r = it.rec;
+    card.tile = { k: 'trigger', col: it.look.col }; card.sub = `Cube · shows ${r.show.length}, hides ${r.hide.length}` + (r.tex ? `, textures ${r.tex.length}` : '') + (r.plays ? `, starts ${r.plays.length}` : '');
+    state.push(r.mode === 'stay' ? 'stays once entered' : '', r.all ? 'for everyone here' : '', it.on === false ? 'switched off' : '', it.act ? (r.all ? 'active' : 'active for you') : '');
+  },
+  blocks: cubeBlocks, fade: 'edit',
+});
+kindOn('s', {
+  // its speaker is its holder; its reach's ring and the line to what it follows apart
+  make(it, id) {
+    it.look = LOOKS.speaker(id);
+    it.holder = it.look.group;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.ring); GL.edit.add(it.look.link);
+  },
+  drop(it) { emitStop(it, true); },
+  rec(it, was) {
+    const r = it.rec;
+    it.look.name.userData.set(tagName(r), it.look.col, 0.07);
+    if (!was || was.file !== r.file) { emitStop(it, true); itemFile(it); }
+    if (!was || was.loop !== r.loop || was.start !== r.start) { emitStop(it); it.ended = false; }
+  },
+  hit: true,   // (its speaker's unseen box)
+  sub(it, me) { const r = it.rec; return (isLive(it) ? 'Live sound' : baseName(r.file)) + ` · ${Math.round(r.vol * 100)} %` + (r.on ? ' · → ' + followWords(it) : '') + me; },
+  tile(it, card, state) {
+    const r = it.rec;
+    card.tile = { k: 'sound', col: it.look.col }; card.sub = 'Sound · ' + (r.on ? 'follows ' + followWords(it) : `${Math.round(r.vol * 100)} %`); state.unshift(isLive(it) ? 'Live sound' : baseName(r.file));
+  },
+  blocks: soundBlocks,
+});
+kindOn('e', {
+  // its point is its holder, its unseen box pointed at
+  make(it, id) {
+    it.look = LOOKS.empty(id);
+    it.holder = it.look.group;
+    it.look.hit.userData.id = id;
+  },
+  rec(it) { it.look.name.userData.set(tagName(it.rec), it.look.col, 0.07); },
+  hit: true,   // (its unseen box)
+  sub(it, me) { const n = followersOf(it.id).length; return 'empty' + (n ? ` · ${n} sound${n > 1 ? 's' : ''}` : '') + me; },
+  tile(it, card) { const n = followersOf(it.id).length; card.tile = { k: 'empty', col: it.look.col }; card.sub = 'Empty' + (n ? ` · ${n} sound${n > 1 ? 's' : ''}` : ''); },
+  blocks: emptyBlocks, fade: 'edit',
+});

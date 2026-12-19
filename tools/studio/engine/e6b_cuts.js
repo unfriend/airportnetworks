@@ -320,3 +320,21 @@ Object.assign(ITEM_ACT, {
   },
   cutOn: (x, oid) => cutOnto(x, oid),
 });
+// a cut-out's hooks in the registry of kinds (kinds.js; plan row MR, row 12, step 3b): what the shared code once asked with
+// its letter, x. (Its card's blocks sit beside the card, e7_explore.js: cutBlocks.)
+kindOn('x', {
+  // its body is its holder (in the frame of the object it cuts: cutPose); its box and corners pointed at, its name and
+  // corners apart (deco)
+  make(it, id) {
+    it.look = LOOKS.cut(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    for (const c of it.look.corners) c.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  rec(it) { it.look.name.userData.set('✂ ' + tagName(it.rec), it.look.col, 0.075); },
+  sub(it) { const ob = cutObj(it); return (ob ? 'cuts ' + ob.rec.name : 'cuts nothing') + ` · ${it.rec.size.map(metres).join(' × ')}` + (ob ? cutWords(it, ob).replace(' · whole', ' · previewed whole').replace(/^ · cut$/, ' · previewed cut') : ''); },
+  // (a card of its own only while its object is not here: else it is a tag on its object's card, objectTile)
+  tile(it, card, state) { card.tile = { k: 'cut', col: it.look.col }; card.sub = 'Cut-out · its object is not here'; state.push(it.rec.size.map(metres).join(' × ')); },
+  blocks: cutBlocks, fade: 'cut', both: 3,
+});

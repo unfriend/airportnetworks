@@ -684,9 +684,9 @@ function carryItem(c, dt) {
   const o = carryOther(c, 'item', G.id);
   GL.world.updateWorldMatrix(true, false);   // (only the scene's own frame, v242: a forced walk of the whole scene every frame of a carry was 0.7 ms; what reads an item's place makes its own current)
   _mi.copy(GL.world.getWorldQuaternion(_mq)).invert();
-  if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w')) {
+  if (o && !G.vis && it.K.both) {   // (sized by a second hand: kinds.js)
     if (c.i < o.i) return;   // (once a frame, by the second hand)
-    const d = c.o.distanceTo(o.o), vec = it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w';
+    const d = c.o.distanceTo(o.o), vec = it.K.both === 3;   // (every side alike, its shape kept; an object its one scale)
     _mv.copy(c.o).add(o.o).multiplyScalar(0.5);
     const W = G.two || (G.two = o.grab.two = { d0: Math.max(0.05, d), s0: vec ? it.holder.scale.clone() : it.holder.scale.x, m0: _mv.clone(), p0: it.holder.getWorldPosition(new THREE.Vector3()) });   // (as shown: the sticks may have sized it since its record was last written)
     it.holder.position.copy(GL.world.worldToLocal(W.p0.clone().add(_mv).sub(W.m0)));

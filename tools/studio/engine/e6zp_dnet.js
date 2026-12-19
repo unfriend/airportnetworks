@@ -623,7 +623,7 @@ kindOn('w', {
   },
   drop: dnetDrop, box: dnetBox, wmax: DN_WMAX, hit: true,   // (hit: its unseen box)
   rec: dnetRec,   // (its tag; its data and look in its step; glide: from the room, its selection with it)
-  sub: it => dnetSub(it.rec),
+  sub: (it, me) => dnetSub(it.rec) + me,
   tile(it, card, state) { card.tile = { k: 'dnet', col: it.look.col }; card.sub = dnetSub(it.rec); state.unshift(it.rec.sync === 'own' ? 'each person' : ''); },
-  blocks: dnetBlocks,
+  blocks: dnetBlocks, fade: 'snap', both: 3,
 });

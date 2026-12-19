@@ -628,3 +628,21 @@ function seqState(id) {
     tex: (q.stx || []).map(x => [x.on, x.mat, x.slot, x.file]), runs, fired: q.sq ? q.sq.fired : 0, key: q.sq ? q.sq.key : '', playing: !!(U && U.playing) };
 }
 const seqStates = () => Object.fromEntries(seqQs().map(q => [q.id, seqState(q.id)]));
+// a sequence's hooks in the registry of kinds (kinds.js; plan row MR, row 12, step 3b): what the shared code once asked
+// with its letter, q. No place and nothing to draw: its events act on other items
+kindOn('q', {
+  make(it) { it.look = { col: SEQ_COL, drop() { /* nothing made */ } }; it.holder = new THREE.Group(); },
+  sub(it) { const r = it.rec; return seqSub(r) + (r.sync === 'own' ? ' · each person' : '') + (r.locked ? ' · locked' : ''); },
+  tile(it, card, state) {
+    const r = it.rec, P = seqEff(it), U = seqU(it, P, behNow());
+    card.tile = { k: 'seq', col: seqCol(r) }; card.sub = seqSub(r) + (U && U.playing ? ' · playing' : ''); state.unshift(r.sync === 'own' ? 'each person' : '', r.loop ? 'loops' : '');
+  },
+  // (its card whole: its timeline, its beats, what it sends, Duplicate and Delete)
+  blocks(it, B, dis, mv, ed) {
+    const r = it.rec;
+    seqBlocks(it, B, dis, ed); if (ed) seqBeatBlocks(it, B, !!r.locked); sendBlocks(it, B, dis || !!r.locked);
+    if (ed) B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: !canAdd('q') }, { id: 'del', label: 'Delete', act: 'i:del', dis: !!lockWhy(it, true), col: 'red' }] });
+    return true;
+  },
+  noplace: true,
+});

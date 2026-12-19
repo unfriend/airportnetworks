@@ -365,3 +365,21 @@ function studioLobby() {
   STU.lobbyAt = Date.now();
   dirty(true);
 }
+// a shape's hooks in the registry of kinds (kinds.js; plan row MR, row 12, step 3b): what the shared code once asked with
+// its letter, p. (Its card's blocks sit beside the card, e7_explore.js: shapeBlocks.)
+kindOn('p', {
+  // its body is its holder (scaled to its size, turned as it is); its mesh or fill and corners pointed at, its name and
+  // corners apart (deco)
+  make(it, id) {
+    it.look = LOOKS.shape(id);
+    it.holder = it.look.body;
+    it.look.mesh.userData.id = it.look.fill.userData.id = id;
+    for (const c of it.look.corners) c.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  rec(it) { it.look.set(it.rec); },   // (its tag, with its triangles: shapeStep)
+  box: shapeBox,
+  sub: (it, me) => SHAPE_WORD[it.rec.shape] + (it.rec.look === 'hide' ? ' · hides things' : '') + me,
+  tile(it, card) { const r = it.rec; card.tile = { k: r.shape, col: r.colour, hide: r.look === 'hide' }; card.sub = SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : ''); },
+  blocks: shapeBlocks, fade: 'hide', both: 3,
+});

@@ -388,7 +388,7 @@ kindOn('k', {
     GL.edit.add(it.look.deco);
   },
   drop: linkDrop, rec: linkRec, box: linkBox, wmax: LK_WMAX, hit: true,   // (its words, address, picture and colour)
-  sub: it => linkSub(it.rec),
+  sub: (it, me) => linkSub(it.rec) + me,
   tile(it, card) { card.tile = { k: 'link', col: it.rec.col }; card.sub = linkSub(it.rec); },
-  blocks: linkBlocks,
+  blocks: linkBlocks, fade: 'hide', both: 3,
 });
