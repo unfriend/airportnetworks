@@ -31,7 +31,7 @@ heading per block, the full old retelling).
 
 There is no unit-test suite. When the suites run (the owner's rule, 7 November 2026: the full suites only before `main` moves): every suite below that a change touches runs before `main` moves, the smoke test always; a push to
 `dev` gets only the cheap checks, one command since 17 December 2026 (plan row MR): `node tools/checks.mjs`, a line a
-check and a total, exit 1 when one is red (about 30 s; 43 rows on 19 December 2026, `--list`). It runs, in the order of the generators' table
+check and a total, exit 1 when one is red (about 30 s; `node tools/checks.mjs --list` prints the rows). It runs, in the order of the generators' table
 (`tools/lib/manifest.mjs`; `--list` prints it, `<name>` runs one): `node tools/paste.mjs --check` (`shared.js` and
 `index.html` in step with their parts), the builds' `--check` (`node tools/engine/all.mjs --check` covers every package
 with a `src/build.mjs`, the ones without an `order` included, home.js, engine.js, the studio, the miniatures, the hooks,

@@ -7,10 +7,10 @@
 - 84: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
 - 117: The shorter loop (0.5 KB)
 - 124: After a push (5.8 KB)
-- 174: Reading a measurement (19 December 2026) (2.5 KB)
-- 201: Pushes and measurements (1.3 KB)
-- 215: A headset picture hunt (0.5 KB)
-- 222: Charts for the logbook (0.3 KB)
+- 174: Reading a measurement (19 December 2026) (3.4 KB)
+- 211: Pushes and measurements (1.3 KB)
+- 225: A headset picture hunt (0.5 KB)
+- 232: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -197,6 +197,16 @@ command's 590 s).
   (part 114).
 - Builders' timed headless tests take the lock files in the scratchpad's `locks` folder: read one before writing it (it
   was overwritten three times on 19 December by agents that did not), and measure headless timing only while you hold it.
+- Three improvements to the bench, noted on 19 December 2026 and not built; the owner decides:
+  - The page's state in every job record: the stories opened, which of the tutorial, the studio and the body modules ran,
+    and the page's age from its boot stamp. It would show at once whether two runs are on like pages (today it is
+    pieced together from the jobs before).
+  - Script time kept for each 5 s slice of a whole run, and a chapter's figure as the frame-weighted mean. Today
+    `tools/bench/whole-step.js` keeps a chapter's frame mean weighted by frames (`sum / n`), but its script time `js` is the
+    largest slice mean in that chapter (`Math.max(c.js, s.js)`), so one busy slice sets the chapter's figure and chapters
+    of different length are not alike.
+  - A fixed busy loop timed before and after a whole run. It would tell a slower device (heat, battery, load) from a
+    slower app, as the same loop would read the same either side of a release.
 
 ## Pushes and measurements
 

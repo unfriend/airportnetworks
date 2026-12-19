@@ -35,7 +35,7 @@ Read on demand; the rules every agent needs are in AGENTS.md. The rules all the 
 `buildTurn`, `keepClear` and the 0.35 m head distance, life size, `xrCap`) are under "The muscle story ... is built the same way" and
 "Shared engine parts": Grep them by name. The last section, "From CLAUDE.md", holds old rule bullets that repeat the above (the
 sound-effect lines, the narration commands, the anchor rule).
-What the shell reads of a story is its `info` and `openStories` (`shell.md`, "What the shell reads of a story"); twelve older stories (`INFO_TODO` in `tools/packages/check.mjs`) are still read through the shell's seam until they move in one batch.
+What the shell reads of a story is its `info` and `openStories` (`shell.md`, "What the shell reads of a story"); twelve older stories (`INFO_TODO` in `tools/packages/check.mjs`) are still read through the shell's seam until they move in one batch. The order is the owner's, the shell and modules first and then the twelve older stories in one batch; his words are in `docs/history.md`, "The modularity and code review, the owner's words (17 to 19 December 2026)".
 
 ## Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass)
 

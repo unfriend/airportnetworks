@@ -69,7 +69,7 @@ byte by `node tools/paste.mjs`: `tools/shell/index/` (the head and style, the pa
 `HOST.<module>` ends and the next begins, each part named for what it holds: the host and renderer, sound, the headset
 session (what a session asks for), the look and narration, the frame rate and quality, the sticks, sharp text, anchors, story loading, packages, modules and extras, the loading card,
 starting and swapping stories, the menu and address, focus and phones, developer mode, live updates, the cards, a
-story's copy, the start page, the boot and offline; 28 parts, 18 for `shared.js`; its `README.md` lists them, with the old ten parts' and old part 05's lines) and
+story's copy, the start page, the boot and offline; 28 parts, 18 for `shared.js`; `tools/shell/index/README.md` and `tools/shell/shared/README.md` list them; the first also holds "From the old parts to the new", the old ten parts' and old part 05's lines) and
 `tools/shell/shared/` (cut at its sections, each part named for them: the relay, the hub and peer to peer, stations,
 the room tools, the headset menu in two, the room frame, the setup guide, camera mode and the preview camera, a phone's
 AR and the dialog, talk and live sound; the units: `tools/shell/README.md`, `docs/agents/shared-rooms.md`, "The units of shared.js"). Edit the parts, never the built files; `node tools/paste.mjs --where

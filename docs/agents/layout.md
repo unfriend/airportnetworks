@@ -382,7 +382,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `test-contract.mjs` (its own test, in `tools/test-own.mjs`), `surface.json` (`HOST`'s groups: who may use each name,
   edited by hand; plan row MR, row 8) and `surface.mjs` (its tables in `tools/packages/SPEC.md` and
   `docs/agents/shared-rooms.md`); `docs/spec/README.md` (the four parts and when each runs, and "HOST's groups"),
-  `keep.md` (45 behaviours learned the hard way, each with its file and line, its test or none, and whether a headset
+  `keep.md` (45 behaviours learned the hard way, each with its file and line as at v363, its test or none, and whether a headset
   first showed it) and `worn.md` (ten steps on a worn Quest at each gate of the move). `docs/agents/testing.md`, "The
   contract test".
 - The running pages in `docs/` (since 14 December 2026, plan row RP; each rewritten in place, never a new dated page):
