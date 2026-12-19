@@ -2,7 +2,7 @@
 // and their pictures docs/maps/<name>.png, the form a person and GitHub look at (docs/maps/README.md: what each map is for
 // and the drawing rules). A map states numbers and names that go stale; docs/maps/facts.json says, for each, the words on
 // the map and a probe that reads today's value from the tree. Not part of the app: no VERSION bump, nothing in sw.js.
-// usage (from anywhere): node tools/docs/maps.mjs [--check | --measure [name] | --render [name]] [--root <dir>]
+// usage (from anywhere): node tools/docs/maps.mjs [--check | --measure [name] | --measure --page <file> | --render [name]] [--root <dir>]
 //   (no flag)   prints the maps, their facts and what each flag would do; writes nothing
 //   --check     Node only, well under a second, no browser: the lint (each map one <svg class="map" viewBox="0 0 1280 800"
 //               role="img" aria-label>, only kit.css's classes, no <style>, <script>, <foreignObject>, <image>, no
@@ -13,6 +13,9 @@
 //   --measure   the maps (or one) in headless Chromium (tools/lib/browser.mjs) with B612 from fonts/: every text inside
 //               its box with room to spare, no two texts touching, chips inside panels, pills clear of panels, no arrow
 //               through a panel or a text, nothing near the edge. Exit 1 with the breaches.
+//   --measure --page <file>   the same rules on each svg.map of a page of the tree as served (architecture.html: the
+//               maps inline there, node tools/docs/arch.mjs), light and dark, each element's computed look the same as on
+//               the map's own page, and at 420 px wide no sideways scroll of the page, only inside each map's box
 //   --render    measures first and refuses to write the picture of a map that breaks a rule; then docs/maps/<name>.png,
 //               2560 px wide, the dark look.
 //   --root      another tree (tools/docs/test-maps.mjs): its docs/maps/ and its files for the probes.
@@ -216,8 +219,8 @@ body { margin: 0; background: var(--ground); } figure { margin: 0; width: 1280px
 }
 
 // the measure, in the page (from the scratch kit's check.cjs, 19 December 2026)
-function measureInPage() {
-  const svg = document.querySelector('svg.map'); const bad = [];
+function measureInPage(i = 0) {
+  const svg = document.querySelectorAll('svg.map')[i]; const bad = [];
   if (!svg) return ['no <svg class="map"> found'];
   if (![...document.fonts].some(f => f.family.replace(/["']/g, '') === 'B612' && f.status === 'loaded')) bad.push('the font B612 did not load');
   const R = (e) => { const r = e.getBBox(); return { x: r.x, y: r.y, w: r.width, h: r.height, x2: r.x + r.width, y2: r.y + r.height }; };
@@ -276,6 +279,56 @@ async function inBrowser(names, write) {
   return red;
 }
 
+// ---- the maps on another page (--measure --page architecture.html): the same rules on each svg.map of that page as
+// served, light and dark, and every element's computed look (fill, stroke, font ...) the same as on the map's own page in
+// that scheme, so the kit's style reaches the maps there and the page's own style changes nothing in them; then, 420 px
+// wide, the page itself never scrolls sideways (a map's figure scrolls inside itself)
+function lookOf(i) {   // (the page gives a map's ids its name in front: url(#overview-ah) is read as url(#ah))
+  const svg = document.querySelectorAll('svg.map')[i], pre = svg.dataset.map ? '#' + svg.dataset.map + '-' : null;
+  const P = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'fill-opacity', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'word-spacing', 'font-kerning', 'text-anchor', 'display', 'visibility'];
+  return [svg, ...svg.querySelectorAll('*')].map(e => { const c = getComputedStyle(e); const v = e.tagName + ' ' + (e.getAttribute('class') || '') + ': ' + P.map(k => c.getPropertyValue(k)).join(' | '); return pre ? v.split(pre).join('#') : v; });
+}
+async function onPage(file) {
+  const { launch } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'lib', 'browser.mjs')).href);
+  const { serve } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'lib', 'serve.mjs')).href);
+  if (!fs.existsSync(R(file))) { console.log(`no page ${file} in ${root}`); return 1; }
+  const srv = await serve(root), b = await launch('soft'), bad = [];
+  let seen = [];
+  try {
+    for (const scheme of ['light', 'dark']) {
+      const p = await b.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, colorScheme: scheme });
+      await p.goto(`${srv.url.replace(/\/$/, '')}/${file}`, { waitUntil: 'load' });
+      await p.evaluate(() => document.fonts.ready);
+      await p.waitForTimeout(200);
+      const names = await p.evaluate(() => [...document.querySelectorAll('svg.map')].map(s => s.dataset.map || '(unnamed)'));
+      if (!names.length) bad.push(`${file}: no <svg class="map"> on the page`);
+      seen = names;
+      for (let i = 0; i < names.length; i++) {
+        const tag = `${file}, ${names[i]}, ${scheme}`;
+        for (const x of await p.evaluate(measureInPage, i)) bad.push(`${tag}: ${x}`);
+        if (!mapNames().includes(names[i])) { bad.push(`${tag}: no map of that name in ${DIR}/`); continue; }
+        const own = await b.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, colorScheme: scheme });
+        await own.setContent(page(names[i], scheme), { waitUntil: 'load' });
+        await own.evaluate(() => document.fonts.ready);
+        const want = await own.evaluate(lookOf, 0), got = await p.evaluate(lookOf, i);
+        await own.close();
+        const diff = want.map((w, k) => w === got[k] ? null : `${got[k] || '(missing)'}  (on its own page: ${w})`).filter(Boolean);
+        if (want.length !== got.length) bad.push(`${tag}: ${got.length} elements, ${want.length} on its own page`);
+        if (diff.length) bad.push(`${tag}: ${diff.length} element${diff.length === 1 ? ' looks' : 's look'} other than on the map's own page, first: ${diff[0]}`);
+      }
+      await p.setViewportSize({ width: 420, height: 900 });
+      await p.waitForTimeout(100);
+      const w = await p.evaluate(() => ({ page: document.documentElement.scrollWidth, wraps: [...document.querySelectorAll('svg.map')].map(s => { const f = s.parentElement; return f.scrollWidth > f.clientWidth && getComputedStyle(f).overflowX === 'auto'; }) }));
+      if (w.page > 420) bad.push(`${file}, ${scheme}, 420 px wide: the page scrolls sideways (${w.page} px)`);
+      w.wraps.forEach((ok, i) => { if (!ok) bad.push(`${file}, ${names[i]}, ${scheme}, 420 px wide: the map's box does not scroll sideways inside itself`); });
+      await p.close();
+    }
+  } finally { await b.close(); await srv.close(); }
+  if (bad.length) { console.log(`${file}: ${bad.length} breach${bad.length === 1 ? '' : 'es'}:\n- ${bad.join('\n- ')}`); return 1; }
+  console.log(`${file}: ${seen.length} maps (${seen.join(', ')}) clean in light and dark: every text inside its box, each element as on its own page; at 420 px the page does not scroll sideways, each map scrolls inside its box`);
+  return 0;
+}
+
 const t0 = Date.now();
 const names = mapNames();
 if (only && !names.includes(only)) { console.log(`no map ${only} in ${DIR}/ (the maps: ${names.join(', ')})`); process.exit(1); }
@@ -296,6 +349,7 @@ if (mode === '--check') {
   console.log(`docs/maps: ${names.length} maps clean; ${f.n} facts current, ${f.allow} allowed phrases (${ms} ms)`);
   process.exit(0);
 }
+if (mode === '--measure' && opt('--page')) process.exit(await onPage(opt('--page')));
 const red = await inBrowser(only ? [only] : names, mode === '--render');
 console.log(`${red ? red + ' of ' : ''}${only ? 1 : names.length} map${(only ? 1 : names.length) === 1 ? '' : 's'} ${red ? 'with breaches' : (mode === '--render' ? 'measured clean and rendered' : 'measured clean')} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(red ? 1 : 0);
