@@ -281,7 +281,7 @@ function putItem(id, kind, rec, o) {
   return it;
 }
 function makeItem(id, kind) {
-  const it = { id, kind, rec: null, holder: null, a: 0, sa: 0, fa: 0, shown: false, heard: false, first: true, shownAt: performance.now(), gl: null, carry: false, act: false, since: 0, inside: false, ended: false };
+  const it = { id, kind, K: kindEntry(kind), rec: null, holder: null, a: 0, sa: 0, fa: 0, shown: false, heard: false, first: true, shownAt: performance.now(), gl: null, carry: false, act: false, since: 0, inside: false, ended: false };
   if (kind === 'o') {
     it.holder = new THREE.Group();
     it.slot = uwOwn(new THREE.Group()); it.slot.matrixAutoUpdate = false; it.holder.add(it.slot);   // (never moved: its identity matrix stands)
@@ -324,26 +324,8 @@ function makeItem(id, kind) {
     it.look.mesh.userData.id = it.look.fill.userData.id = id;
     for (const c of it.look.corners) c.userData.id = id;
     GL.edit.add(it.look.deco);
-  } else if (kind === 'v') {
-    // a screen: its body is its holder (scaled to its width); its bar stands apart in the items' frame (e6q_screens.js)
-    it.look = screenLook(id);
-    it.holder = it.look.body;
-    it.look.hit.userData.id = it.look.bar.userData.id = id;
-    GL.edit.add(it.look.deco); GL.items.add(it.look.bar);
-  } else if (kind === 'k') {
-    // a link card: its body is its holder (scaled to its width), its name tag apart (e6zp_link.js)
-    it.look = linkLook(id);
-    it.holder = it.look.body;
-    it.look.hit.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'w') {
-    // a data network: its body is its holder (scaled to its width), NETD's drawing inside it; its tag apart, its card and
-    // the pointed-at node's name roots of their own in the items' frame (e6zp_dnet.js)
-    it.look = dnetLook(id);
-    it.holder = it.look.body;
-    it.look.hit.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'd') {
+  } else if (it.K.make) it.K.make(it, id);   // (a screen, a link card, a data network: its own file's, kindOn in kinds.js)
+  else if (kind === 'd') {
     // a painting: its strokes' meshes in its holder (scaled to its size), its box unseen (e6r_paint.js)
     it.look = paintLook(id);
     it.holder = it.look.body;
@@ -369,7 +351,7 @@ function removeItem(id) {
   if (!it) return;
   STU.items.delete(id); STU.rev++;
   if (it.kind === 'o') { mirDrop(it); dropModel(it); libRelease(it.E, id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); }
-  else { if (it.kind === 'v') screenDrop(it); if (it.kind === 'd') paintDrop(it); if (it.kind === 'k') linkDrop(it); if (it.kind === 'w') dnetDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
+  else { if (it.K.drop) it.K.drop(it); if (it.kind === 'd') paintDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
   if (it.kind === 's') emitStop(it, true);
   if (it.kind === 'n') netDrop(it);   // (its outcome here: e6zn_net.js)
   if (it.tick) { GL.edit.remove(it.tick); it.tick.userData.drop(); }
@@ -404,7 +386,7 @@ function poseOf(it) {
   else if (it.kind === 'c') { _pq.setFromAxisAngle(_yUp, r.yaw); _ps.fromArray(r.size); }
   else if (it.kind === 'x') cutPose(it, _pp, _pq, _ps);   // (in the frame of the object it cuts: e6b_cuts.js)
   else if (it.kind === 'p') { _pq.fromArray(r.q); _ps.fromArray(r.size); }
-  else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') { _pq.fromArray(r.q); _ps.setScalar(r.w); }   // (a link card too: its width, e6zp_link.js; a data network, e6zp_dnet.js)
+  else if (it.K.wmax) { _pq.fromArray(r.q); _ps.setScalar(r.w); }   // (sized by its width: a screen, a link card, a data network)
   else if (it.kind === 'd') { _pq.fromArray(r.q); _ps.setScalar(r.s); }
   else if (it.kind === 'e') { _pq.fromArray(r.q); _ps.set(1, 1, 1); }
   else { _pq.identity(); _ps.set(1, 1, 1); }
@@ -425,9 +407,7 @@ function applyRec(it, was, glide) {
   } else if (it.kind === 'c') it.look.name.userData.set(tagName(r), it.look.col, 0.085);
   else if (it.kind === 'x') it.look.name.userData.set('✂ ' + tagName(r), it.look.col, 0.075);
   else if (it.kind === 'p') it.look.set(r);   // (its tag, with its triangles: shapeStep)
-  else if (it.kind === 'v') screenRec(it, was);   // (its playlist, look and width: e6q_screens.js)
-  else if (it.kind === 'k') linkRec(it, was);   // (its words, address, picture and colour: e6zp_link.js)
-  else if (it.kind === 'w') dnetRec(it, was, glide);   // (its tag; its data and look in its step; glide: from the room, its selection with it: e6zp_dnet.js)
+  else if (it.K.rec) it.K.rec(it, was, glide);   // (a screen's playlist, look and width; a link card's words, address, picture and colour; a data network's tag, its data and look in its step)
   else if (it.kind === 'd') paintRec(it, was);   // (its strokes and words: e6r_paint.js)
   else if (it.kind === 'e') it.look.name.userData.set(tagName(r), it.look.col, 0.07);
   else {
@@ -1452,7 +1432,7 @@ function itemTopInto(it, out, mid) {
     out.set((_sb.min.x + _sb.max.x) / 2, mid ? (_sb.min.y + _sb.max.y) / 2 : Math.max(_sb.min.y, _sb.max.y), (_sb.min.z + _sb.max.z) / 2);
   } else if (it.kind === 'c') out.set(it.holder.position.x, it.holder.position.y + (mid ? 0 : it.holder.scale.y / 2), it.holder.position.z);
   else if (it.kind === 'p') { const b = shapeBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
-  else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') { const b = it.kind === 'k' ? linkBox(it, _sb) : it.kind === 'w' ? dnetBox(it, _sb) : screenBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
+  else if (it.K.box) { const b = it.K.box(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'd') { const b = paintBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'e') { if (it.holder.matrixAutoUpdate) out.copy(it.holder.position); else out.setFromMatrixPosition(it.holder.matrix); out.y += mid ? 0 : 0.2; }   // (where it is drawn: a motion)
   else if (it.kind === 'x') { out.copy(it.holder.position); if (!mid) out.y += cutHalfHeight(it); }

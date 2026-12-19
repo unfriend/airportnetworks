@@ -610,3 +610,20 @@ function dnetNodeOnPage(id, i) {
   const p = dnNodeAt(it, i, new THREE.Vector3()), s = p.clone().project(GL.camera);
   return { x: (s.x + 1) / 2 * innerWidth, y: (1 - s.y) / 2 * innerHeight, world: p.toArray() };
 }
+// a data network's hooks in the registry of kinds (kinds.js; plan row MR, row 12, step 3a): what the shared code once asked
+// with its letter, w
+kindOn('w', {
+  // its body is its holder (scaled to its width, 0.2 m to DN_WMAX), NETD's drawing inside it; its tag apart, its card and
+  // the pointed-at node's name roots of their own in the items' frame
+  make(it, id) {
+    it.look = dnetLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  drop: dnetDrop, box: dnetBox, wmax: DN_WMAX, hit: true,   // (hit: its unseen box)
+  rec: dnetRec,   // (its tag; its data and look in its step; glide: from the room, its selection with it)
+  sub: it => dnetSub(it.rec),
+  tile(it, card, state) { card.tile = { k: 'dnet', col: it.look.col }; card.sub = dnetSub(it.rec); state.unshift(it.rec.sync === 'own' ? 'each person' : ''); },
+  blocks: dnetBlocks,
+});

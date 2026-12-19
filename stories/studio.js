@@ -7382,6 +7382,20 @@ function makeRECS(lim) {
     REFS, FILES, FOLDERS, scrub, undoBack };
 }
 const RECS = makeRECS({ nets: NETK.LIMITS.nets });
+const KIND_HOOKS = { make: 'function', drop: 'function', rec: 'function', box: 'function', wmax: 'number', hit: 'boolean', sub: 'function', tile: 'function', blocks: 'function' };
+const kindBlank = (k, desc) => Object.assign({ k, desc }, Object.fromEntries(Object.keys(KIND_HOOKS).map(h => [h, null])));
+const KIND = Object.fromEntries(RECS.KINDS.map(e => [e.k, kindBlank(e.k, e)]));
+const NO_KIND = Object.freeze(kindBlank('', null));
+const kindEntry = k => KIND[k] || NO_KIND;
+function kindOn(k, hooks) {
+  const E = KIND[k];
+  if (!E) throw new Error(`kindOn: no kind ${k} in records.js`);
+  for (const h in hooks) {
+    if (!KIND_HOOKS[h] || typeof hooks[h] !== KIND_HOOKS[h]) throw new Error(`kindOn ${k}: ${h} is not a hook (${Object.keys(KIND_HOOKS).join(', ')}) or not a ${KIND_HOOKS[h] || 'known type'}`);
+    if (E[h] !== null) throw new Error(`kindOn ${k}: ${h} given twice`);
+    E[h] = hooks[h];
+  }
+}
 const HP0 = new URLSearchParams(location.hash.slice(1));
 const okFolder = s => { s = String(s || '').trim().replace(/\/+$/, ''); return s && s.length < 200 && !/^\//.test(s) && !/\/\//.test(s) && !/(^|\/)\.\.(\/|$)/.test(s) && !/[:\\?#%]/.test(s) ? s : ''; };
 const OPT = {
@@ -12028,7 +12042,7 @@ function putItem(id, kind, rec, o) {
   return it;
 }
 function makeItem(id, kind) {
-  const it = { id, kind, rec: null, holder: null, a: 0, sa: 0, fa: 0, shown: false, heard: false, first: true, shownAt: performance.now(), gl: null, carry: false, act: false, since: 0, inside: false, ended: false };
+  const it = { id, kind, K: kindEntry(kind), rec: null, holder: null, a: 0, sa: 0, fa: 0, shown: false, heard: false, first: true, shownAt: performance.now(), gl: null, carry: false, act: false, since: 0, inside: false, ended: false };
   if (kind === 'o') {
     it.holder = new THREE.Group();
     it.slot = uwOwn(new THREE.Group()); it.slot.matrixAutoUpdate = false; it.holder.add(it.slot);
@@ -12066,22 +12080,8 @@ function makeItem(id, kind) {
     it.look.mesh.userData.id = it.look.fill.userData.id = id;
     for (const c of it.look.corners) c.userData.id = id;
     GL.edit.add(it.look.deco);
-  } else if (kind === 'v') {
-    it.look = screenLook(id);
-    it.holder = it.look.body;
-    it.look.hit.userData.id = it.look.bar.userData.id = id;
-    GL.edit.add(it.look.deco); GL.items.add(it.look.bar);
-  } else if (kind === 'k') {
-    it.look = linkLook(id);
-    it.holder = it.look.body;
-    it.look.hit.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'w') {
-    it.look = dnetLook(id);
-    it.holder = it.look.body;
-    it.look.hit.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'd') {
+  } else if (it.K.make) it.K.make(it, id);
+  else if (kind === 'd') {
     it.look = paintLook(id);
     it.holder = it.look.body;
     it.look.hit.userData.id = id;
@@ -12106,7 +12106,7 @@ function removeItem(id) {
   if (!it) return;
   STU.items.delete(id); STU.rev++;
   if (it.kind === 'o') { mirDrop(it); dropModel(it); libRelease(it.E, id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); }
-  else { if (it.kind === 'v') screenDrop(it); if (it.kind === 'd') paintDrop(it); if (it.kind === 'k') linkDrop(it); if (it.kind === 'w') dnetDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
+  else { if (it.K.drop) it.K.drop(it); if (it.kind === 'd') paintDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
   if (it.kind === 's') emitStop(it, true);
   if (it.kind === 'n') netDrop(it);
   if (it.tick) { GL.edit.remove(it.tick); it.tick.userData.drop(); }
@@ -12138,7 +12138,7 @@ function poseOf(it) {
   else if (it.kind === 'c') { _pq.setFromAxisAngle(_yUp, r.yaw); _ps.fromArray(r.size); }
   else if (it.kind === 'x') cutPose(it, _pp, _pq, _ps);
   else if (it.kind === 'p') { _pq.fromArray(r.q); _ps.fromArray(r.size); }
-  else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') { _pq.fromArray(r.q); _ps.setScalar(r.w); }
+  else if (it.K.wmax) { _pq.fromArray(r.q); _ps.setScalar(r.w); }
   else if (it.kind === 'd') { _pq.fromArray(r.q); _ps.setScalar(r.s); }
   else if (it.kind === 'e') { _pq.fromArray(r.q); _ps.set(1, 1, 1); }
   else { _pq.identity(); _ps.set(1, 1, 1); }
@@ -12159,9 +12159,7 @@ function applyRec(it, was, glide) {
   } else if (it.kind === 'c') it.look.name.userData.set(tagName(r), it.look.col, 0.085);
   else if (it.kind === 'x') it.look.name.userData.set('✂ ' + tagName(r), it.look.col, 0.075);
   else if (it.kind === 'p') it.look.set(r);
-  else if (it.kind === 'v') screenRec(it, was);
-  else if (it.kind === 'k') linkRec(it, was);
-  else if (it.kind === 'w') dnetRec(it, was, glide);
+  else if (it.K.rec) it.K.rec(it, was, glide);
   else if (it.kind === 'd') paintRec(it, was);
   else if (it.kind === 'e') it.look.name.userData.set(tagName(r), it.look.col, 0.07);
   else {
@@ -12962,7 +12960,7 @@ function itemTopInto(it, out, mid) {
     out.set((_sb.min.x + _sb.max.x) / 2, mid ? (_sb.min.y + _sb.max.y) / 2 : Math.max(_sb.min.y, _sb.max.y), (_sb.min.z + _sb.max.z) / 2);
   } else if (it.kind === 'c') out.set(it.holder.position.x, it.holder.position.y + (mid ? 0 : it.holder.scale.y / 2), it.holder.position.z);
   else if (it.kind === 'p') { const b = shapeBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
-  else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') { const b = it.kind === 'k' ? linkBox(it, _sb) : it.kind === 'w' ? dnetBox(it, _sb) : screenBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
+  else if (it.K.box) { const b = it.K.box(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'd') { const b = paintBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'e') { if (it.holder.matrixAutoUpdate) out.copy(it.holder.position); else out.setFromMatrixPosition(it.holder.matrix); out.y += mid ? 0 : 0.2; }
   else if (it.kind === 'x') { out.copy(it.holder.position); if (!mid) out.y += cutHalfHeight(it); }
@@ -13946,9 +13944,7 @@ function groupBox(g, out, solid) {
     if (it.kind === 's') { out.expandByPoint(soundPoint(it, _gp)); continue; }
     if (it.kind === 'e') { out.expandByPoint(it.holder.position); continue; }
     if (it.kind === 'p') { out.union(shapeBox(it, _gb)); continue; }
-    if (it.kind === 'v') { out.union(screenBox(it, _gb)); continue; }
-    if (it.kind === 'k') { out.union(linkBox(it, _gb)); continue; }
-    if (it.kind === 'w') { out.union(dnetBox(it, _gb)); continue; }
+    if (it.K.box) { out.union(it.K.box(it, _gb)); continue; }
     if (it.kind === 'd') { out.union(paintBox(it, _gb)); continue; }
     if (it.kind === 'o' && !it.model) { out.expandByPoint(it.holder.position); out.expandByPoint(_gp.copy(it.holder.position).setY(it.holder.position.y + 0.4)); continue; }
     const t = it.kind === 'o' ? it.proxy : it.holder;
@@ -14003,8 +13999,8 @@ function groupMove(B, t, th, k, write) {
       const p = at(_gpv.fromArray(r.p), it), yaw = r.yaw + th, size = r.size.map(v => lim(v * k, 0.05, 100, it));
       if (write) setRec(it.id, { p: p.toArray(), yaw, size });
       if (it.carry) { it.holder.position.copy(p); it.holder.quaternion.setFromAxisAngle(_gpy, yaw); it.holder.scale.fromArray(size); }
-    } else if (m.kind === 'v' || m.kind === 'k' || m.kind === 'w') {
-      const p = at(_gpv.fromArray(r.p), it), q = _gpq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).normalize(), w = lim(r.w * k, 0.2, m.kind === 'k' ? LK_WMAX : m.kind === 'w' ? DN_WMAX : 20, it);
+    } else if (it.K.wmax) {
+      const p = at(_gpv.fromArray(r.p), it), q = _gpq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).normalize(), w = lim(r.w * k, 0.2, it.K.wmax, it);
       if (write) setRec(it.id, { p: p.toArray(), q: q.toArray(), w });
       if (it.carry) { it.holder.position.copy(p); it.holder.quaternion.copy(q); it.holder.scale.setScalar(w); }
     } else if (m.kind === 'd') {
@@ -18700,6 +18696,18 @@ function screenState(id) {
     drawn: !!(sv && sv.drawn && L.mat.map === sv.tex), over: !!it.over, shown: it.shown, bar: { visible: L.bar.visible, pos: L.bar.position.toArray(), w: L.bar.scale.x, h: L.bar.scale.y, can: scrCan(it) }, ext: L.ext.slice(), vol: scrOwn(it) && it.ownVol != null ? it.ownVol : it.rec.vol,
     card: L.mat.map === L.cardTex, log: SCR.log.slice(), err: sv ? sv.err : '' };
 }
+kindOn('v', {
+  make(it, id) {
+    it.look = screenLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = it.look.bar.userData.id = id;
+    GL.edit.add(it.look.deco); GL.items.add(it.look.bar);
+  },
+  drop: screenDrop, rec: screenRec, box: screenBox, wmax: 20, hit: true,
+  sub: it => screenSub(it.rec) + (it.rec.sync === 'own' ? ' · each person' : ''),
+  tile(it, card, state) { const r = it.rec; card.tile = { k: r.look === 'audio' ? 'sound' : 'screen', col: it.look.col }; card.sub = screenSub(r); state.unshift(r.ctl === 'any' ? 'controls for anyone' : '', r.sync === 'own' ? 'each person' : ''); },
+  blocks: screenBlocks,
+});
 const PNT = { brushes: ['ribbon', 'tube', 'glow', 'spray'], widths: [0.002, 0.005, 0.01, 0.02, 0.04, 0.08], rec: 4000, perPainting: 200000, fileBytes: 3500000, strokes: 2000, strokePts: 2000,
   maxDots: 6000, dotsPerM: 4000, simp: 0.0015, minMove: 0.003, minTurn: 10 * Math.PI / 180, tip: 0.06, files: 5 };
 const PAINT = { on: false, brush: 'ribbon', colour: '#ff5a4b', width: 0.01, drawing: null, last: null, note: '', noteC: 'muted', arm: null, pg: null, sess: false, keep: new Map(), t0: 0, did: false, seed: 0 };
@@ -23232,6 +23240,18 @@ function linkState(id) {
   return { rec: it.rec, foot: lkFoot(it, now), armed: (LK.armed.get(id) || 0) > now, draws: L.draws, size: [L.cv.width, L.cv.height], shown: it.shown, visible: it.holder.visible,
     panel: L.panel.visible, linkable: linkable(it), log: LK.log.slice(), picture: it.rec.pic ? ((LKP.get(it.rec.pic) || {}).state || '') : '', faces: lkFaces(L), w: it.holder.scale.x, h: it.holder.scale.x * LK_ASP, draft: LK.draft && LK.draft.id === id ? Object.assign({}, LK.draft) : null };
 }
+kindOn('k', {
+  make(it, id) {
+    it.look = linkLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  drop: linkDrop, rec: linkRec, box: linkBox, wmax: LK_WMAX, hit: true,
+  sub: it => linkSub(it.rec),
+  tile(it, card) { card.tile = { k: 'link', col: it.rec.col }; card.sub = linkSub(it.rec); },
+  blocks: linkBlocks,
+});
 const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32;
 const DN_LOOKS = NETVS.LOOKS;
 const DN_ADD = 'A network from a folder of the scene\'s files: a pack made on a laptop (net.bin, its picture pages and pictures), or wwiznet\'s tables (nodes.tsv, edges.tsv) for up to 20,000 nodes with coordinates. Pointing at a node shows its name; a press shows its card, for everyone here.';
@@ -23652,6 +23672,19 @@ function dnetNodeOnPage(id, i) {
   const p = dnNodeAt(it, i, new THREE.Vector3()), s = p.clone().project(GL.camera);
   return { x: (s.x + 1) / 2 * innerWidth, y: (1 - s.y) / 2 * innerHeight, world: p.toArray() };
 }
+kindOn('w', {
+  make(it, id) {
+    it.look = dnetLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  drop: dnetDrop, box: dnetBox, wmax: DN_WMAX, hit: true,
+  rec: dnetRec,
+  sub: it => dnetSub(it.rec),
+  tile(it, card, state) { card.tile = { k: 'dnet', col: it.look.col }; card.sub = dnetSub(it.rec); state.unshift(it.rec.sync === 'own' ? 'each person' : ''); },
+  blocks: dnetBlocks,
+});
 const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, othersErr: 0, othersAgain: false, othersT: 0,
   open: false, ask: '', askAt: 0,
   busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0,
@@ -24938,9 +24971,7 @@ function itemSub(it) {
   const r = it.rec, me = (r.motion ? ' · ' + MOTION[r.motion.kind].does : '') + (r.path ? (recording(it) ? ' · recording' : ' · recorded path') : '') + (r.locked ? ' · locked' : '') + (it.kind !== 'c' ? ((it.kind === 's' ? it.heard : it.shown) ? '' : ' · hidden for you') : '');
   if (it.kind === 'o') return baseName(r.file) + me;
   if (it.kind === 'p') return SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : '') + me;
-  if (it.kind === 'v') return screenSub(r) + (r.sync === 'own' ? ' · each person' : '') + me;
-  if (it.kind === 'k') return linkSub(r) + me;
-  if (it.kind === 'w') return dnetSub(r) + me;
+  if (it.K.sub) return it.K.sub(it) + me;
   if (it.kind === 'd') return paintSub(r) + me;
   if (it.kind === 'q') return seqSub(r) + (r.sync === 'own' ? ' · each person' : '') + (r.locked ? ' · locked' : '');
   if (it.kind === 'n') return netSub(r) + (r.locked ? ' · locked' : '');
@@ -24970,9 +25001,7 @@ function itemCard(it, C) {
     if (xs.length && r.cutsLocked) card.tags = [{ id: 'cutl:' + it.id, label: `🔒 ✂ ${xs.length} cut-out${xs.length > 1 ? 's' : ''} locked`, title: 'Its cut-outs are locked: unlock them on its card', act: 'sel', v: it.id, on: false, sel: false, pk: '', ticks: null }];
     else if (xs.length) card.tags = xs.map(x => { const k = pkOf(x.id); return { id: 'sel:' + x.id, label: (k ? '✓ ' : '') + '✂ ' + tagName(x.rec), title: 'Cut-out: ' + itemSub(x), act: GP ? 'gtog' : P ? 'link' : 'sel', v: x.id, on: x.id === STU.sel || !!k, sel: x.id === STU.sel, pk: k, ticks: ticks(x.id) }; });
   } else if (it.kind === 'p') { card.tile = { k: r.shape, col: r.colour, hide: r.look === 'hide' }; card.sub = SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : ''); }
-  else if (it.kind === 'v') { card.tile = { k: r.look === 'audio' ? 'sound' : 'screen', col: it.look.col }; card.sub = screenSub(r); state.unshift(r.ctl === 'any' ? 'controls for anyone' : '', r.sync === 'own' ? 'each person' : ''); }
-  else if (it.kind === 'k') { card.tile = { k: 'link', col: r.col }; card.sub = linkSub(r); }
-  else if (it.kind === 'w') { card.tile = { k: 'dnet', col: it.look.col }; card.sub = dnetSub(r); state.unshift(r.sync === 'own' ? 'each person' : ''); }
+  else if (it.K.tile) it.K.tile(it, card, state);
   else if (it.kind === 'd') { card.tile = { k: 'paint', col: paintCols(r)[0] || it.look.col, cols: paintCols(r) }; card.sub = paintSub(r) + (r.src ? ' · in a file' : ''); }
   else if (it.kind === 'n') { card.tile = { k: 'seq', col: NET_PAL[0] }; card.sub = 'Network · ' + netSub(r); }
   else if (it.kind === 'q') { const P = seqEff(it), U = seqU(it, P, behNow()); card.tile = { k: 'seq', col: seqCol(r) }; card.sub = seqSub(r) + (U && U.playing ? ' · playing' : ''); state.unshift(r.sync === 'own' ? 'each person' : '', r.loop ? 'loops' : ''); }
@@ -25117,12 +25146,8 @@ function itemBlocks(it, B, ed) {
     behaveBlocks(it, B, dis);
     motionBlocks(it, B, dis);
     pathBlocks(it, B, dis, mv);
-  } else if (it.kind === 'v') {
-    screenBlocks(it, B, dis, mv);
-  } else if (it.kind === 'k') {
-    linkBlocks(it, B, dis, mv);
-  } else if (it.kind === 'w') {
-    dnetBlocks(it, B, dis, mv);
+  } else if (it.K.blocks) {
+    it.K.blocks(it, B, dis, mv);
   } else if (it.kind === 'd') {
     paintingBlocks(it, B, dis, mv);
   } else if (isLive(it)) {
@@ -25674,9 +25699,7 @@ function pickables() {
     else if (it.kind === 'c' && it.holder.visible) { L.push(it.look.fill); if (STU.sel === it.id) for (const c of it.look.corners) L.push(c); }
     else if (it.kind === 'p' && it.holder.visible) { L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill); if (STU.sel === it.id && it.rec.shape === 'cube') for (const c of it.look.corners) L.push(c); }
     else if (it.kind === 'e' && it.holder.visible) L.push(it.look.hit);
-    else if (it.kind === 'v' && it.holder.visible) L.push(it.look.hit);
-    else if (it.kind === 'k' && it.holder.visible) L.push(it.look.hit);
-    else if (it.kind === 'w' && it.holder.visible) L.push(it.look.hit);
+    else if (it.K.hit && it.holder.visible) L.push(it.look.hit);
     else if (it.kind === 'd' && it.holder.visible) L.push(it.look.hit);
   }
   for (const h of ghostHits()) L.push(h);
@@ -25736,7 +25759,7 @@ function visitPick(ray, nets) {
   for (const it of STU.items.values()) {
     if (it.kind === 'w' && !nets) continue;
     if (!(visitMove(it) || pressable(it) || wearable(it) || linkable(it)) || !it.holder.visible || !it.shown || it.notHere) continue;
-    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else if (it.kind === 'k' || it.kind === 'w') L.push(it.look.hit); else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
+    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else if (it.K.hit) L.push(it.look.hit); else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
   }
   const h = L.length ? ray.intersectObjects(L, false)[0] : null;
   return h ? { id: h.object.userData.id, point: h.point.clone(), dist: h.distance, ray: null } : null;
@@ -26058,8 +26081,8 @@ function tcRead(it) {
   } else if (it.kind === 'p') {
     h.scale.set(...h.scale.toArray().map(v => clamp(Math.abs(v), 0.01, 100)));
     setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), size: h.scale.toArray() });
-  } else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') {
-    const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.w)), w = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.2, it.kind === 'k' ? LK_WMAX : it.kind === 'w' ? DN_WMAX : 20);
+  } else if (it.K.wmax) {
+    const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.w)), w = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.2, it.K.wmax);
     h.scale.setScalar(w); setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w });
   } else if (it.kind === 'd') {
     const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.s)), sc = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.05, 20);
@@ -30184,9 +30207,7 @@ function carryWrite(it, now) {
   else if (it.kind === 'c') setRec(it.id, { p: h.position.toArray(), yaw: new THREE.Euler().setFromQuaternion(h.quaternion, 'YXZ').y, size: h.scale.toArray() });
   else if (it.kind === 'x') setRec(it.id, cutRecOf(it));
   else if (it.kind === 'p') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), size: h.scale.toArray().map(v => clamp(v, 0.01, 100)) });
-  else if (it.kind === 'v') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, 20) });
-  else if (it.kind === 'k') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, LK_WMAX) });
-  else if (it.kind === 'w') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, DN_WMAX) });
+  else if (it.K.wmax) setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, it.K.wmax) });
   else if (it.kind === 'd') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), s: +clamp(h.scale.x, 0.05, 20).toPrecision(4) });
   else if (it.kind === 'e') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray() });
   else setRec(it.id, Object.assign(soundAt(it, h.position), it.carryR ? { r: it.carryR } : {}));
@@ -30317,8 +30338,8 @@ function holdSticks(c, G, dt, lo, hi) {
 }
 function holdRange(it, G) {
   const s = G.s0, mn = Math.min(s.x, s.y, s.z), mx = Math.max(s.x, s.y, s.z);
-  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' || it.kind === 'k' || it.kind === 'w' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
-  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.kind === 'v' ? 20 / mx : it.kind === 'k' ? LK_WMAX / mx : it.kind === 'w' ? DN_WMAX / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
+  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.K.wmax ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
+  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.K.wmax ? it.K.wmax / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
   HR.lo = Math.max(1 / 20, a); HR.hi = Math.min(20, b);
   return HR;
 }
@@ -32085,7 +32106,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'e310fa9ca48b19dd';
+const STUDIO_BUILD = '14b0729d9f60cad6';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
