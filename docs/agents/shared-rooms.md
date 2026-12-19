@@ -1,8 +1,8 @@
 # Shared rooms and the PC's Vive trackers
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 113: Shared rooms (`shared.js`, `relay/`) (12.7 KB)
-  - 178: The units of shared.js (3.6 KB)
+- 113: Shared rooms (`shared.js`, `relay/`) (13.0 KB)
+  - 178: The units of shared.js (3.8 KB)
 - 211: The All stories circle and Back to the lobby (59.0 KB)
   - 236: The room's arc (4.0 KB)
   - 275: Walking into it, picking and the switch (4.5 KB)
@@ -68,7 +68,7 @@
 - 2591: At a station: the scene, the panel and the first question (6.0 KB)
   - 2636: No Stories screen in a shared room (1.2 KB)
   - 2652: The question the menu asks in VR (0.3 KB)
-- 2658: The room's floor, the shared space and calibration (35.0 KB)
+- 2658: The room's floor, the shared space and calibration (35.1 KB)
   - 2685: Floor spots (4.1 KB)
   - 2729: The shared space (3.3 KB)
   - 2764: Standby with the shared space in use (2.0 KB)
@@ -76,7 +76,7 @@
   - 2812: The browser's store of saved anchors can be full (0.9 KB)
   - 2827: Calibrating (1.5 KB)
   - 2845: Areas: more tape crosses in one room (7.2 KB)
-  - 2913: Places: a calibration kept per room (11.0 KB)
+  - 2913: Places: a calibration kept per room (11.1 KB)
 - 3020: The explore view and others' moves (4.1 KB)
   - 3031: Others' moves, smooth (3.1 KB)
 - 3064: The relay (30.1 KB)
@@ -168,7 +168,7 @@ from a page's Shared dialog or a full menu's Circles tab, never refused by eithe
 below). A station's clock `st.<id>.play` may carry `hold`
 (`{ by, at }`, FORMAT networks-71: a pick held at 0, paused, until the presser's own copy has loaded, "A pick waits for the
 presser's copy" below).
-The current `FORMAT` is networks-79 (`shared.js`, 16 December 2026, RL: the room's key `storylock`, "Two locks" below; SF: a station's view gains `sv`, and the shell compares each story's state version itself, "A story's state version" below: the last bump a story's state needs; networks-78, 12 December 2026, PR and AC: the room's keys `pres` and `storiesoff`); before it networks-77 (9 December 2026, v359, HB: the hidden-balls scene's cut a+b1, drawlab's `COLLAB_V` 3; networks-76, the same day, HB: the Draw lab's state gains its Hidden balls scene's controls, verdicts and pick in `ctl.hidden`, `COLLAB_V` 2); before it networks-75 (8 December 2026, V2: the studio's data network record `w.<id>` gains `grab` and `view` (`'edit'` when only editing may move it or change its view; absent, the default: anyone, a visitor too) and `card` (its node card's shared place, `{ p, q, ts, h }`), below; before it networks-74, P5: the studio's group record `g.<id>` gains `pf`, a placed prefab's link to its prefab, below; before it networks-73, NA: the studio's data network record `w.<id>` gains `nodeK`, `nodeB`, `picK`, `linkW`, `linkB` and `nameK`, its look, each when not 1, below; before it networks-72, v330: the room's key `rec`, below; before it networks-71, v329: the room's key `hush` and a clock's `hold`, below; before it networks-70, the room's keys `reset` and `fresh`, below; before it networks-69, the room's key `same`, Everyone into one story, below; before it networks-68, airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the room's own keys or the studio's records change shape, or the state of a story with no `COLLAB_V` (since networks-79 a story's `state()` with a `COLLAB_V` is not in it: "A story's state version" below)
+The current `FORMAT` is networks-80 (`shared.js`, 17 December 2026, v373, XM, extras as modules: a presence carries `x`, an extra's effects go on `x.<key>`, "Extras" in `docs/agents/shell.md`); before it networks-79 (16 December 2026, RL: the room's key `storylock`, "Two locks" below; SF: a station's view gains `sv`, and the shell compares each story's state version itself, "A story's state version" below: the last bump a story's state needs; networks-78, 12 December 2026, PR and AC: the room's keys `pres` and `storiesoff`); before that networks-77 (9 December 2026, v359, HB: the hidden-balls scene's cut a+b1, drawlab's `COLLAB_V` 3; networks-76, the same day, HB: the Draw lab's state gains its Hidden balls scene's controls, verdicts and pick in `ctl.hidden`, `COLLAB_V` 2); before it networks-75 (8 December 2026, V2: the studio's data network record `w.<id>` gains `grab` and `view` (`'edit'` when only editing may move it or change its view; absent, the default: anyone, a visitor too) and `card` (its node card's shared place, `{ p, q, ts, h }`), below; before it networks-74, P5: the studio's group record `g.<id>` gains `pf`, a placed prefab's link to its prefab, below; before it networks-73, NA: the studio's data network record `w.<id>` gains `nodeK`, `nodeB`, `picK`, `linkW`, `linkB` and `nameK`, its look, each when not 1, below; before it networks-72, v330: the room's key `rec`, below; before it networks-71, v329: the room's key `hush` and a clock's `hold`, below; before it networks-70, the room's keys `reset` and `fresh`, below; before it networks-69, the room's key `same`, Everyone into one story, below; before it networks-68, airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the room's own keys or the studio's records change shape, or the state of a story with no `COLLAB_V` (since networks-79 a story's `state()` with a `COLLAB_V` is not in it: "A story's state version" below)
 (every bump but networks-68 only added fields and keys; networks-68 changed airports' state; their history is in `docs/history/shared-rooms.md` and `docs/history.md`). The shell's own circles: an All
 stories circle `st.<id>` = `{ story: 'all' | <a story's key>, kind: 'all', sync, arc, x, z, yaw }`, a lobby circle `{
 story: 'lobby', kind: 'lobby', x, z, yaw }`, with the room's key `allp` (`{ by, at }`, `pg: 1` while the arc is a
@@ -188,7 +188,7 @@ shrink. Each unit is found by two anchors (its first and last top-level name, or
 in its part moves only its lines: `--check` says so and `node tools/shell/units.mjs --fit` fits them again, dropping a
 name no longer used and refusing a new one with its line. The plan wraps talk, then the trackers, then camera mode and
 phone AR each in an inner closure, one shell release each (`HOST.collab` and `HOST.room` keep every member); alignment
-and the menu are written down only, until their takes fall. Talk is wrapped since step 1 (`TALK`, "Talk" below), the
+and the menu are written down only, until their takes fall. `CAM`, `PC` and `PCP` stay in part 01 because the saved places read `CAM.on` while `shared.js` loads (`tools/shell/README.md`, the recipe, step 1). Talk is wrapped since step 1 (`TALK`, "Talk" below), the
 trackers since step 2 (`TRACKERS`, "Vive trackers" below), camera mode and the preview camera since step 3
 (`CAMERA`, "Cameras for people outside the headsets" below), and phone AR (`PHONE`, `docs/agents/shell.md`, "Phones
 and tablets"); for a
@@ -2922,7 +2922,7 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
     log `place yb` with `by: 'survey'`; an older place made with one anchor has 0).
     - The places are read as the page loads (`placesLoad`, while `shared.js`'s closure runs), so every const `placeOk`
       reads, `AREA_ID` among them, is declared above that call: until 19 December 2026 `AREA_ID` was not, a stored
-      area's place threw, and every place was dropped (the collab round `--placesload` holds it).
+      area's place threw, and every place was dropped (the collab round `--placesload` holds it; the units check found it, the same kind of read at load that a wrapped unit has, "The units of shared.js" above).
     - A v3 place reads as spots A and B's. `placeOf(code, pair)`; `placeTake` takes this room's most recently used
       place (any area's). A place whose area has its tombstone, or whose `base` no longer matches `rm`, is stale:
       dropped at the next session in that room (`placesStale`, once the room's keys are in; the Debug tab says

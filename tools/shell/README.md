@@ -12,8 +12,7 @@ with the preview camera, phone AR, alignment, the menu) and each one's surface: 
 outside it names), `takes` (the closure's top-level names declared outside it that it names), `cReads` and `cWrites`
 (the fields of the room's state `C` it reads and writes), `anchors` (the top-level names it starts and ends with; `^`
 and `$` a part's edges), `lines` (derived from the anchors) and `why`. `_knownD` lists a case (d) finding left for a
-shell release, with its reason. The modularity and code review's row 11 (plan row MR) wraps the units one by one; its
-step 0 wrote them down and made the check.
+shell release, with its reason. The modularity and code review's row 11 (plan row MR) wraps the units one by one: talk (`TALK`), the trackers (`TRACKERS`), camera mode (`CAMERA`) and phone AR (`PHONE`) are inner closures since v389 to v393; alignment and the menu stay written down only until their takes fall (step 4). The table: `docs/agents/shared-rooms.md`, "The units of shared.js".
 
 - `node tools/shell/units.mjs --check` (one of the cheap checks, about 0.3 s): red on a crossing, (a) to (d) in the
   tool's head, on a wrapped unit whose table, alias line and gives differ ((w)), on a unit whose lines no longer fall where its anchors put them, and on a stale table in

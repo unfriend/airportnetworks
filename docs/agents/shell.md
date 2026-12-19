@@ -48,7 +48,7 @@
 - 3018: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
   - 3321: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
 - 3396: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3487: How modular things are (read from the code on 17 December 2026, not remeasured) (3.2 KB)
+- 3487: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
 - 3508: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
 - 3597: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
 - 3663: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
@@ -67,12 +67,12 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
 Where the shell's code lives (16 December 2026): `index.html` and `shared.js` are built, each its parts pasted byte for
 byte by `node tools/paste.mjs`: `tools/shell/index/` (the head and style, the page, then the script cut where one
 `HOST.<module>` ends and the next begins, each part named for what it holds: the host and renderer, sound, the headset
-session and quality, the sticks, sharp text, anchors, story loading, packages, modules and extras, the loading card,
+session (what a session asks for), the look and narration, the frame rate and quality, the sticks, sharp text, anchors, story loading, packages, modules and extras, the loading card,
 starting and swapping stories, the menu and address, focus and phones, developer mode, live updates, the cards, a
-story's copy, the start page, the boot and offline; its `README.md` lists them, with the old ten parts' lines) and
+story's copy, the start page, the boot and offline; 28 parts, 18 for `shared.js`; its `README.md` lists them, with the old ten parts' and old part 05's lines) and
 `tools/shell/shared/` (cut at its sections, each part named for them: the relay, the hub and peer to peer, stations,
 the room tools, the headset menu in two, the room frame, the setup guide, camera mode and the preview camera, a phone's
-AR and the dialog, talk and live sound). Edit the parts, never the built files; `node tools/paste.mjs --where
+AR and the dialog, talk and live sound; the units: `tools/shell/README.md`, `docs/agents/shared-rooms.md`, "The units of shared.js"). Edit the parts, never the built files; `node tools/paste.mjs --where
 shared.js:<line>` names the part of a line a browser's stack trace gives.
 
 ## The font, the story list and the cards
@@ -3488,7 +3488,7 @@ studio's feature, not an extra; they hold the controllers through the same slot.
 
 A snapshot the owner asked for before the extras (plan row XM; no trials, `wf_05d65792-c00`). Counts are as read then and drift.
 
-- The shell names no story but the studio. The spaceships were one file loaded on demand and are the extra `extras/ships/` since v373; the goggles' flight (`flight.js`) stays one file loaded on demand, the studio's.
+- The shell names no story and, since v387, no page by key in its code: a page declares its `room` in `STORY_EXTRA` and the shell reads it through `HOST.page` ("Pages that are not stories: the contract" above names what still goes by key). The spaceships were one file loaded on demand and are the extra `extras/ships/` since v373; the goggles' flight (`flight.js`) stays one file loaded on demand, the studio's.
 - Left: the shell read about 60 engine names by `.peek(` (since the declared hook, the review's row 7, it reads a story
   only through `HOST.cur.info` and `openStories`, one `.peek(` left in its seam: "What the shell reads of a story"), but they are not unchecked: `tools/spec/contract.mjs` checks their roots and members in four stories (`tools/spec/scan.mjs`, `peekFiles`), not in all 32; recounted that day by lines: `bench.js` 27, `notes.js` 11, `index.html` 9 (11 sites in its parts), `perfrun.js` 8, `takes.js` 3; the 16 stories without `COLLAB_V` (soil too; `tools/packages/check.mjs` lists them in `STATE_V0` since v374) are at version 0 by design since v371 (the room compares the versions itself); 14 of the 32 stories copy parts from 9 givers (`node tools/engine/uses.mjs`); five reader stories had no test (endo, micro, ovary, pet, zoom; `readers.mjs` names them); the studio is built into the shell.
 - Loaders other than `HOST.mods`: `flight.js`, `bodies.js` and `ik.js`, `output.js`, and, since v373, `HOST.extras`.
@@ -3971,7 +3971,7 @@ the same path through their index, read again at every check: `docs/agents/packa
 
 ## Inside a story (all sixteen follow the same pattern)
 
-("All sixteen" and "in all sixteen" below were true when written, 2 to 5 December 2026; today 26 packages are built stories on the shared engine, `story.json` `"engine": 1`, and every one has these hooks; `tools/engine/` writes them once.)
+("All sixteen" and "in all sixteen" below were true when written, 2 to 5 December 2026; today 32 packages are built stories on the shared engine, `story.json` `"engine": 1`, and every one has these hooks; `tools/engine/` writes them once.)
 
 - Data at the top (airports and proteins: precomputed constants, each `src/sets/model.js`; spatial: the
   editable `PLACES`, `PROTEINS`, `LINKS`, `TOGETHER`, `MOVES` lists, laid out
