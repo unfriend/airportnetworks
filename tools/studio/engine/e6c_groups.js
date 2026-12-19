@@ -38,13 +38,11 @@ function groupBox(g, out, solid) {
   if (!BOX1.boundingBox) BOX1.computeBoundingBox();
   GL.items.updateWorldMatrix(true, false);
   _gm.copy(GL.items.matrixWorld).invert();
-  const ms = msOf(g), objs = solid ? ms.filter(m => m.kind === 'o' || m.kind === 'p' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') : [];
+  const ms = msOf(g), objs = solid ? ms.filter(m => PF_SOLID.includes(m.kind)) : [];   // (solid: records.js, CAN.solid, as a prefab's picture draws)
   for (const it of objs.length ? objs : ms) {
     if (it.kind === 's') { out.expandByPoint(soundPoint(it, _gp)); continue; }
     if (it.kind === 'e') { out.expandByPoint(it.holder.position); continue; }
-    if (it.kind === 'p') { out.union(shapeBox(it, _gb)); continue; }
-    if (it.K.box) { out.union(it.K.box(it, _gb)); continue; }   // (a screen, a link card, a data network: its own box)
-    if (it.kind === 'd') { out.union(paintBox(it, _gb)); continue; }
+    if (it.K.box) { out.union(it.K.box(it, _gb)); continue; }   // (a shape, a screen, a painting, a link card, a data network: its own box)
     if (it.kind === 'o' && !it.model) { out.expandByPoint(it.holder.position); out.expandByPoint(_gp.copy(it.holder.position).setY(it.holder.position.y + 0.4)); continue; }
     const t = it.kind === 'o' ? it.proxy : it.holder;
     t.updateWorldMatrix(true, false);
@@ -270,7 +268,7 @@ function duplicateGroup(g) {
       putItem(map.get(m.id), 'o', streamFit(norm('o', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, puppet: undefined }))));
       for (const x of cutsOn(m.id)) putItem(map.get(x.id), 'x', norm('x', Object.assign({}, x.rec, { on: map.get(m.id), name: base(x.rec.name), locked: undefined })));
     }
-    for (const m of ms) if (m.kind === 'p' || m.kind === 'e' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, card: undefined }))));   // (a data network's copy: its card beside it, V2)
+    for (const m of ms) if (m.kind !== 'o' && TURNED_KINDS.includes(m.kind)) putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, card: undefined }))));   // (a data network's copy: its card beside it, V2)
     const mapL = l => [...new Set(l.map(i => map.get(i) || i))];
     // (a cube of the group puts its pictures on the copies of its group's objects, others' on the same: e6i_tex.js)
     // (and what it starts, on the copies of its group's items, others' on the same: e6n_plays.js)
@@ -343,4 +341,18 @@ Object.assign(ITEM_ACT, {
   mkgroup: it => { if (GROUP_KINDS.includes(it.kind)) makeGroup(it.id); },
   gpick: g => { if (g.kind !== 'g') return; if (STU.gpick && STU.gpick.id === g.id) gpickEnd(); else STU.gpick = { id: g.id, made: false, step: null }; },
   ungroup: g => { if (g.kind === 'g') removeItem(g.id); },
+});
+// a group's hooks in the registry of kinds (kinds.js; plan row MR, row 12, step 3b): what the shared code once asked with
+// its letter, g. It has no place of its own (its members have theirs), and no card in the Items pane's grids (a heading
+// of its own there): no rec, box or tile
+kindOn('g', {
+  // its pivot (the page's arrows hold it; the middle of its members, on the floor) and its box, drawn while it is selected
+  make(it, id) {
+    it.look = LOOKS.group(id);
+    it.holder = new THREE.Group();
+    GL.edit.add(it.look.deco);
+  },
+  sub(it) { const n = members(it).length; return `${n} item${n === 1 ? '' : 's'}` + (STU.gpick && STU.gpick.id === it.id ? ' · picking' : ''); },
+  blocks(it, B, dis, mv, ed) { groupBlocks(it, B, dis, ed); return true; },   // (its card whole: e7_explore.js)
+  noplace: true,
 });

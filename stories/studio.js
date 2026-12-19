@@ -7382,7 +7382,7 @@ function makeRECS(lim) {
     REFS, FILES, FOLDERS, scrub, undoBack };
 }
 const RECS = makeRECS({ nets: NETK.LIMITS.nets });
-const KIND_HOOKS = { make: 'function', drop: 'function', rec: 'function', box: 'function', wmax: 'number', hit: 'boolean', sub: 'function', tile: 'function', blocks: 'function' };
+const KIND_HOOKS = { make: 'function', drop: 'function', rec: 'function', box: 'function', wmax: 'number', hit: 'boolean', sub: 'function', tile: 'function', blocks: 'function', noplace: 'boolean', fade: 'string', both: 'number' };
 const kindBlank = (k, desc) => Object.assign({ k, desc }, Object.fromEntries(Object.keys(KIND_HOOKS).map(h => [h, null])));
 const KIND = Object.fromEntries(RECS.KINDS.map(e => [e.k, kindBlank(e.k, e)]));
 const NO_KIND = Object.freeze(kindBlank('', null));
@@ -12024,6 +12024,7 @@ const KIND_NAME = RECS.NAME, KIND_PLURAL = RECS.PLURAL;
 const GROUP_KINDS = RECS.kindsWith('member'), GROUP_ITEMS = 760;
 const FOLLOW_KINDS = RECS.kindsWith('follow');
 const SHOWS_KINDS = RECS.kindsWith('shows');
+const TURNED_KINDS = RECS.kindsWith('turned');
 const SHAPE_PRIMS = ['cube', 'sphere', 'cylinder', 'plane'], SHAPE_KINDS = SHAPE_PRIMS.concat(['goggles']);
 const SHAPE_SIZE = { cube: [0.5, 0.5, 0.5], sphere: [0.5, 0.5, 0.5], cylinder: [0.5, 1, 0.5], plane: [1, 1, 0.01], goggles: [0.18, 0.09, 0.1] }, SHAPE_COL = '#c9d1dc';
 const BOX1 = new THREE.BoxGeometry(1, 1, 1), HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
@@ -12043,59 +12044,7 @@ function putItem(id, kind, rec, o) {
 }
 function makeItem(id, kind) {
   const it = { id, kind, K: kindEntry(kind), rec: null, holder: null, a: 0, sa: 0, fa: 0, shown: false, heard: false, first: true, shownAt: performance.now(), gl: null, carry: false, act: false, since: 0, inside: false, ended: false };
-  if (kind === 'o') {
-    it.holder = new THREE.Group();
-    it.slot = uwOwn(new THREE.Group()); it.slot.matrixAutoUpdate = false; it.holder.add(it.slot);
-    it.grey = LOOKS.grey(); GL.items.add(it.grey.group);
-    it.grey.group.updateMatrixWorld = walkShown;
-    it.grey.group.userData.id = id;
-    it.greyHit = LOOKS.unseen(new THREE.Mesh(BOX1, HIDDEN)); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
-    it.greyHit.updateMatrix(); it.greyHit.matrixAutoUpdate = false; uwOwn(it.greyHit);
-    it.grey.group.add(it.greyHit);
-    it.proxy = uwOwn(new THREE.Mesh(BOX1, HIDDEN)); it.proxy.userData.id = id; it.proxy.visible = false; it.proxy.matrixAutoUpdate = false;
-    it.slot.add(it.proxy);
-    it.hidBox = uwOwn(LOOKS.hidBox()); it.hidBox.matrixAutoUpdate = false; it.slot.add(it.hidBox);
-  } else if (kind === 'c') {
-    it.look = LOOKS.cube(id);
-    it.holder = it.look.body;
-    it.look.fill.userData.id = id;
-    for (const c of it.look.corners) c.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'x') {
-    it.look = LOOKS.cut(id);
-    it.holder = it.look.body;
-    it.look.hit.userData.id = id;
-    for (const c of it.look.corners) c.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'q' || kind === 'n') {
-    it.look = { col: SEQ_COL, drop() {   } };
-    it.holder = new THREE.Group();
-  } else if (kind === 'g') {
-    it.look = LOOKS.group(id);
-    it.holder = new THREE.Group();
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'p') {
-    it.look = LOOKS.shape(id);
-    it.holder = it.look.body;
-    it.look.mesh.userData.id = it.look.fill.userData.id = id;
-    for (const c of it.look.corners) c.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (it.K.make) it.K.make(it, id);
-  else if (kind === 'd') {
-    it.look = paintLook(id);
-    it.holder = it.look.body;
-    it.look.hit.userData.id = id;
-    GL.edit.add(it.look.deco);
-  } else if (kind === 'e') {
-    it.look = LOOKS.empty(id);
-    it.holder = it.look.group;
-    it.look.hit.userData.id = id;
-  } else {
-    it.look = LOOKS.speaker(id);
-    it.holder = it.look.group;
-    it.look.hit.userData.id = id;
-    GL.edit.add(it.look.ring); GL.edit.add(it.look.link);
-  }
+  it.K.make(it, id);
   it.holder.userData.id = id;
   if (it.look && it.look.deco && it.look.deco !== it.holder) { it.holder.__deco = it.look.deco; it.look.deco.__of = id; }
   GL.items.add(it.holder);
@@ -12105,10 +12054,8 @@ function removeItem(id) {
   const it = STU.items.get(id);
   if (!it) return;
   STU.items.delete(id); STU.rev++;
-  if (it.kind === 'o') { mirDrop(it); dropModel(it); libRelease(it.E, id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); }
-  else { if (it.K.drop) it.K.drop(it); if (it.kind === 'd') paintDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
-  if (it.kind === 's') emitStop(it, true);
-  if (it.kind === 'n') netDrop(it);
+  if (it.K.drop) it.K.drop(it);
+  if (it.look) { it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
   if (it.tick) { GL.edit.remove(it.tick); it.tick.userData.drop(); }
   if (it.tag) { GL.edit.remove(it.tag); it.tag.userData.drop(); }
   if (it.holder.parent) it.holder.parent.remove(it.holder);
@@ -12144,29 +12091,10 @@ function poseOf(it) {
   else { _pq.identity(); _ps.set(1, 1, 1); }
 }
 function applyRec(it, was, glide) {
-  if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') return;
+  if (it.K.noplace) return;
   if (glide && !it.carry) it.gl = { p: it.holder.position.clone(), q: it.holder.quaternion.clone(), s: it.holder.scale.clone(), t0: performance.now() };
   else if (!it.carry) { it.gl = null; poseOf(it); it.holder.position.copy(_pp); it.holder.quaternion.copy(_pq); it.holder.scale.copy(_ps); wkTouch(it.holder); }
-  const r = it.rec;
-  if (it.kind === 'o') {
-    if (!was || was.file !== r.file) { itemFile(it); if (was) it.swNote = ''; }
-    if (!was || was.light !== r.light) applyLight(it);
-    else {
-      if (was.faces !== r.faces) applyFaces(it);
-      if (was.tint !== r.tint || was.bright !== r.bright) applyTint(it);
-    }
-    if (!was || was.clip !== r.clip || was.anim !== r.anim || was.start !== r.start || was.idle !== r.idle) it.animKey = '';
-  } else if (it.kind === 'c') it.look.name.userData.set(tagName(r), it.look.col, 0.085);
-  else if (it.kind === 'x') it.look.name.userData.set('✂ ' + tagName(r), it.look.col, 0.075);
-  else if (it.kind === 'p') it.look.set(r);
-  else if (it.K.rec) it.K.rec(it, was, glide);
-  else if (it.kind === 'd') paintRec(it, was);
-  else if (it.kind === 'e') it.look.name.userData.set(tagName(r), it.look.col, 0.07);
-  else {
-    it.look.name.userData.set(tagName(r), it.look.col, 0.07);
-    if (!was || was.file !== r.file) { emitStop(it, true); itemFile(it); }
-    if (!was || was.loop !== r.loop || was.start !== r.start) { emitStop(it); it.ended = false; }
-  }
+  it.K.rec(it, was, glide);
 }
 function itemFile(it) {
   if (isLive(it)) { it.F = null; return; }
@@ -12490,7 +12418,7 @@ function triggerStep(now) {
   const same = trgSame(S, H, away, sess);
   if (!same) pC('cubes: shown worked out');
   if (!same) for (const it of STU.items.values()) {
-    if (it.kind === 'c' || it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;
+    if (it.kind === 'c' || it.K.noplace) continue;
     const s = S.get(it.id), h = H.get(it.id);
     it.notHere = !!(it.rec.shows && it.rec.shows !== sess);
     const shown = !away && !it.notHere && (s || h ? (s && h ? s === h || enteredLater(s, h) : !!s) : !LISTS.shown.has(it.id));
@@ -12526,7 +12454,7 @@ const hidWord = it => (it.notHere ? (it.rec.shows === 'ar' ? ' · AR only' : ' �
 function shownFor(p) {
   STU.head = p ? p.slice(0, 3) : null;
   triggerStep(performance.now());
-  return Object.fromEntries([...STU.items.values()].filter(it => it.kind !== 'c' && it.kind !== 'g' && it.kind !== 'q' && it.kind !== 'n').map(it => [it.id, it.shown]));
+  return Object.fromEntries([...STU.items.values()].filter(it => it.kind !== 'c' && !it.K.noplace).map(it => [it.id, it.shown]));
 }
 function resetSeen() { trgReset('seen'); STU.seen.clear(); for (const c of STU.items.values()) if (c.kind === 'c') { c.act = c.wasIn = c.raw = false; c.hpP = null; c.allIn = null; c.on = undefined; c.offBy = null; } dirty(true); }
 const boneKey = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -12688,7 +12616,7 @@ function itemsStep(dt, now) {
   let mi = 0, nq = 0;
   if (qu) quietFrame(editing);
   for (const it of STU.items.values()) {
-    if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;
+    if (it.K.noplace) continue;
     if (!L0.fades) { if (L0.poses) poseStep(it, now, clockS); continue; }
     if (qu && quietNow(it)) { nq++; continue; }
     let aDone = true;
@@ -12704,14 +12632,15 @@ function itemsStep(dt, now) {
     const p0 = pT();
     if (L0.poses) poseStep(it, now, clockS);
     if (PRF.on) pp += performance.now() - p0;
-    if (it.kind === 'd' || it.kind === 'w') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }
-    else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v' || it.kind === 'k')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
+    const F = it.K.fade;
+    if (F === 'snap') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }
+    else if (editing && F === 'hide') { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
     else {
-      const tgt = it.kind === 'x' ? (editing && !cutsHid(it) ? 1 : 0) : it.kind === 'c' || it.kind === 'e' ? (editing ? 1 : 0) : it.shown ? 1 : 0;
+      const tgt = F === 'cut' ? (editing && !cutsHid(it) ? 1 : 0) : F === 'edit' ? (editing ? 1 : 0) : it.shown ? 1 : 0;
       it.hid = false; it.a = approach(it.a, tgt, fade); aDone = it.a === tgt;
     }
     it.sa = approach(it.sa, it.shown ? 1 : 0, fade);
-    if (it.snap) { it.snap = false; if (it.kind !== 'x' && it.kind !== 'c' && it.kind !== 'e') it.a = it.shown ? 1 : 0; it.sa = it.shown ? 1 : 0; }
+    if (it.snap) { it.snap = false; if (F !== 'cut' && F !== 'edit') it.a = it.shown ? 1 : 0; it.sa = it.shown ? 1 : 0; }
     if (it.kind === 'o') {
       const E = it.E;
       if (E && E.state === 'ready' && it.built !== E.gen && pfTurn(it)) buildModel(it);
@@ -12880,7 +12809,7 @@ function editStep(editing) {
   if (!P && !EDT.ticks && DEV.lists) return;
   EDT.ticks = !!P;
   for (const it of STU.items.values()) {
-    if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;
+    if (it.K.noplace) continue;
     const on = !!P && (P.rec.show.includes(it.id) || P.rec.hide.includes(it.id));
     if (on && !it.tick) { it.tick = LOOKS.tag(30); GL.edit.add(it.tick); }
     if (!it.tick) continue;
@@ -12959,9 +12888,7 @@ function itemTopInto(it, out, mid) {
     _sb.copy(BOX1.boundingBox).applyMatrix4(_sm);
     out.set((_sb.min.x + _sb.max.x) / 2, mid ? (_sb.min.y + _sb.max.y) / 2 : Math.max(_sb.min.y, _sb.max.y), (_sb.min.z + _sb.max.z) / 2);
   } else if (it.kind === 'c') out.set(it.holder.position.x, it.holder.position.y + (mid ? 0 : it.holder.scale.y / 2), it.holder.position.z);
-  else if (it.kind === 'p') { const b = shapeBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.K.box) { const b = it.K.box(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
-  else if (it.kind === 'd') { const b = paintBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'e') { if (it.holder.matrixAutoUpdate) out.copy(it.holder.position); else out.setFromMatrixPosition(it.holder.matrix); out.y += mid ? 0 : 0.2; }
   else if (it.kind === 'x') { out.copy(it.holder.position); if (!mid) out.y += cutHalfHeight(it); }
   else if (it.kind === 'g') { const b = groupBox(it, new THREE.Box3()); if (b.isEmpty()) out.set(0, -100, 0); else out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y + 0.04, (b.min.z + b.max.z) / 2); }
@@ -13540,8 +13467,11 @@ function itemAct(act, v, id) {
 function turnAbout(it, q) {
   if (it.kind === 'x') { cutTurn(it); return; }
   if (it.kind === 'g') { groupMove(groupBase(it), new THREE.Vector3(), Math.PI / 2, 1, true); return; }
-  if (it.kind === 'p' || it.kind === 'e' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w') { setRec(it.id, { q: _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize().toArray() }); return; }
-  if (it.kind !== 'o') { if (it.kind === 'c') setRec(it.id, { yaw: it.rec.yaw + Math.PI / 2 }); return; }
+  if (it.kind !== 'o') {
+    if (TURNED_KINDS.includes(it.kind)) setRec(it.id, { q: _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize().toArray() });
+    else if (it.kind === 'c') setRec(it.id, { yaw: it.rec.yaw + Math.PI / 2 });
+    return;
+  }
   const b = objBox(it), mid = b ? b.getCenter(new THREE.Vector3()) : new THREE.Vector3().fromArray(it.rec.p);
   const nq = _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize(), p = new THREE.Vector3().fromArray(it.rec.p).sub(mid).applyQuaternion(q).add(mid);
   setRec(it.id, { q: nq.toArray(), p: p.toArray() });
@@ -13692,6 +13622,85 @@ function studioEffect(type, data, by) {
   else if (type === 'send') { loopHeard(data); sendHeard(data, by); }
   else if (type === 'gog') gogHeard(data, by);
 }
+kindOn('o', {
+  make(it, id) {
+    it.holder = new THREE.Group();
+    it.slot = uwOwn(new THREE.Group()); it.slot.matrixAutoUpdate = false; it.holder.add(it.slot);
+    it.grey = LOOKS.grey(); GL.items.add(it.grey.group);
+    it.grey.group.updateMatrixWorld = walkShown;
+    it.grey.group.userData.id = id;
+    it.greyHit = LOOKS.unseen(new THREE.Mesh(BOX1, HIDDEN)); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
+    it.greyHit.updateMatrix(); it.greyHit.matrixAutoUpdate = false; uwOwn(it.greyHit);
+    it.grey.group.add(it.greyHit);
+    it.proxy = uwOwn(new THREE.Mesh(BOX1, HIDDEN)); it.proxy.userData.id = id; it.proxy.visible = false; it.proxy.matrixAutoUpdate = false;
+    it.slot.add(it.proxy);
+    it.hidBox = uwOwn(LOOKS.hidBox()); it.hidBox.matrixAutoUpdate = false; it.slot.add(it.hidBox);
+  },
+  drop(it) { mirDrop(it); dropModel(it); libRelease(it.E, it.id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); },
+  rec(it, was) {
+    const r = it.rec;
+    if (!was || was.file !== r.file) { itemFile(it); if (was) it.swNote = ''; }
+    if (!was || was.light !== r.light) applyLight(it);
+    else {
+      if (was.faces !== r.faces) applyFaces(it);
+      if (was.tint !== r.tint || was.bright !== r.bright) applyTint(it);
+    }
+    if (!was || was.clip !== r.clip || was.anim !== r.anim || was.start !== r.start || was.idle !== r.idle) it.animKey = '';
+  },
+  sub: (it, me) => baseName(it.rec.file) + me,
+  tile: objectTile, blocks: objectBlocks, fade: 'hide', both: 1,
+});
+kindOn('c', {
+  make(it, id) {
+    it.look = LOOKS.cube(id);
+    it.holder = it.look.body;
+    it.look.fill.userData.id = id;
+    for (const c of it.look.corners) c.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  rec(it) { it.look.name.userData.set(tagName(it.rec), it.look.col, 0.085); },
+  sub(it) { const r = it.rec; return `shows ${r.show.length}, hides ${r.hide.length}` + (r.mode === 'stay' ? ' · stays' : '') + (it.on === false ? ' · switched off' : '') + (it.act ? ' · active for you' : ''); },
+  tile(it, card, state) {
+    const r = it.rec;
+    card.tile = { k: 'trigger', col: it.look.col }; card.sub = `Cube · shows ${r.show.length}, hides ${r.hide.length}` + (r.tex ? `, textures ${r.tex.length}` : '') + (r.plays ? `, starts ${r.plays.length}` : '');
+    state.push(r.mode === 'stay' ? 'stays once entered' : '', r.all ? 'for everyone here' : '', it.on === false ? 'switched off' : '', it.act ? (r.all ? 'active' : 'active for you') : '');
+  },
+  blocks: cubeBlocks, fade: 'edit',
+});
+kindOn('s', {
+  make(it, id) {
+    it.look = LOOKS.speaker(id);
+    it.holder = it.look.group;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.ring); GL.edit.add(it.look.link);
+  },
+  drop(it) { emitStop(it, true); },
+  rec(it, was) {
+    const r = it.rec;
+    it.look.name.userData.set(tagName(r), it.look.col, 0.07);
+    if (!was || was.file !== r.file) { emitStop(it, true); itemFile(it); }
+    if (!was || was.loop !== r.loop || was.start !== r.start) { emitStop(it); it.ended = false; }
+  },
+  hit: true,
+  sub(it, me) { const r = it.rec; return (isLive(it) ? 'Live sound' : baseName(r.file)) + ` · ${Math.round(r.vol * 100)} %` + (r.on ? ' · → ' + followWords(it) : '') + me; },
+  tile(it, card, state) {
+    const r = it.rec;
+    card.tile = { k: 'sound', col: it.look.col }; card.sub = 'Sound · ' + (r.on ? 'follows ' + followWords(it) : `${Math.round(r.vol * 100)} %`); state.unshift(isLive(it) ? 'Live sound' : baseName(r.file));
+  },
+  blocks: soundBlocks,
+});
+kindOn('e', {
+  make(it, id) {
+    it.look = LOOKS.empty(id);
+    it.holder = it.look.group;
+    it.look.hit.userData.id = id;
+  },
+  rec(it) { it.look.name.userData.set(tagName(it.rec), it.look.col, 0.07); },
+  hit: true,
+  sub(it, me) { const n = followersOf(it.id).length; return 'empty' + (n ? ` · ${n} sound${n > 1 ? 's' : ''}` : '') + me; },
+  tile(it, card) { const n = followersOf(it.id).length; card.tile = { k: 'empty', col: it.look.col }; card.sub = 'Empty' + (n ? ` · ${n} sound${n > 1 ? 's' : ''}` : ''); },
+  blocks: emptyBlocks, fade: 'edit',
+});
 const CUT_MAX = 16, CUT_DEF = [0.8, 2, 0.4];
 const cutObj = x => { const o = x && x.kind === 'x' ? STU.items.get(x.rec.on) : null; return o && o.kind === 'o' ? o : null; };
 const cutsOn = id => [...STU.items.values()].filter(x => x.kind === 'x' && x.rec.on === id);
@@ -13922,6 +13931,19 @@ Object.assign(ITEM_ACT, {
   },
   cutOn: (x, oid) => cutOnto(x, oid),
 });
+kindOn('x', {
+  make(it, id) {
+    it.look = LOOKS.cut(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    for (const c of it.look.corners) c.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  rec(it) { it.look.name.userData.set('✂ ' + tagName(it.rec), it.look.col, 0.075); },
+  sub(it) { const ob = cutObj(it); return (ob ? 'cuts ' + ob.rec.name : 'cuts nothing') + ` · ${it.rec.size.map(metres).join(' × ')}` + (ob ? cutWords(it, ob).replace(' · whole', ' · previewed whole').replace(/^ · cut$/, ' · previewed cut') : ''); },
+  tile(it, card, state) { card.tile = { k: 'cut', col: it.look.col }; card.sub = 'Cut-out · its object is not here'; state.push(it.rec.size.map(metres).join(' × ')); },
+  blocks: cutBlocks, fade: 'cut', both: 3,
+});
 const GRP = { rev: -1, of: new Map() };
 function groupMap() {
   if (GRP.rev === STU.rev) return GRP.of;
@@ -13939,13 +13961,11 @@ function groupBox(g, out, solid) {
   if (!BOX1.boundingBox) BOX1.computeBoundingBox();
   GL.items.updateWorldMatrix(true, false);
   _gm.copy(GL.items.matrixWorld).invert();
-  const ms = msOf(g), objs = solid ? ms.filter(m => m.kind === 'o' || m.kind === 'p' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') : [];
+  const ms = msOf(g), objs = solid ? ms.filter(m => PF_SOLID.includes(m.kind)) : [];
   for (const it of objs.length ? objs : ms) {
     if (it.kind === 's') { out.expandByPoint(soundPoint(it, _gp)); continue; }
     if (it.kind === 'e') { out.expandByPoint(it.holder.position); continue; }
-    if (it.kind === 'p') { out.union(shapeBox(it, _gb)); continue; }
     if (it.K.box) { out.union(it.K.box(it, _gb)); continue; }
-    if (it.kind === 'd') { out.union(paintBox(it, _gb)); continue; }
     if (it.kind === 'o' && !it.model) { out.expandByPoint(it.holder.position); out.expandByPoint(_gp.copy(it.holder.position).setY(it.holder.position.y + 0.4)); continue; }
     const t = it.kind === 'o' ? it.proxy : it.holder;
     t.updateWorldMatrix(true, false);
@@ -14119,7 +14139,7 @@ function duplicateGroup(g) {
       putItem(map.get(m.id), 'o', streamFit(norm('o', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, puppet: undefined }))));
       for (const x of cutsOn(m.id)) putItem(map.get(x.id), 'x', norm('x', Object.assign({}, x.rec, { on: map.get(m.id), name: base(x.rec.name), locked: undefined })));
     }
-    for (const m of ms) if (m.kind === 'p' || m.kind === 'e' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, card: undefined }))));
+    for (const m of ms) if (m.kind !== 'o' && TURNED_KINDS.includes(m.kind)) putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, card: undefined }))));
     const mapL = l => [...new Set(l.map(i => map.get(i) || i))];
     const mapT = l => (l ? l.map(e => Object.assign({}, e, { on: map.get(e.on) || e.on })) : undefined);
     for (const m of ms) if (m.kind === 'c') putItem(map.get(m.id), 'c', streamFit(norm('c', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), show: mapL(m.rec.show), hide: mapL(m.rec.hide), tex: mapT(m.rec.tex), plays: mapT(m.rec.plays), key: m.rec.key && map.get(m.rec.key) || m.rec.key, locked: undefined }))));
@@ -14175,6 +14195,16 @@ Object.assign(ITEM_ACT, {
   mkgroup: it => { if (GROUP_KINDS.includes(it.kind)) makeGroup(it.id); },
   gpick: g => { if (g.kind !== 'g') return; if (STU.gpick && STU.gpick.id === g.id) gpickEnd(); else STU.gpick = { id: g.id, made: false, step: null }; },
   ungroup: g => { if (g.kind === 'g') removeItem(g.id); },
+});
+kindOn('g', {
+  make(it, id) {
+    it.look = LOOKS.group(id);
+    it.holder = new THREE.Group();
+    GL.edit.add(it.look.deco);
+  },
+  sub(it) { const n = members(it).length; return `${n} item${n === 1 ? '' : 's'}` + (STU.gpick && STU.gpick.id === it.id ? ' · picking' : ''); },
+  blocks(it, B, dis, mv, ed) { groupBlocks(it, B, dis, ed); return true; },
+  noplace: true,
 });
 function makePREF(R) {
   const KINDS = R.KINDS.map(e => e.k);
@@ -14731,6 +14761,20 @@ function studioLobby() {
   STU.lobbyAt = Date.now();
   dirty(true);
 }
+kindOn('p', {
+  make(it, id) {
+    it.look = LOOKS.shape(id);
+    it.holder = it.look.body;
+    it.look.mesh.userData.id = it.look.fill.userData.id = id;
+    for (const c of it.look.corners) c.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  rec(it) { it.look.set(it.rec); },
+  box: shapeBox,
+  sub: (it, me) => SHAPE_WORD[it.rec.shape] + (it.rec.look === 'hide' ? ' · hides things' : '') + me,
+  tile(it, card) { const r = it.rec; card.tile = { k: r.shape, col: r.colour, hide: r.look === 'hide' }; card.sub = SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : ''); },
+  blocks: shapeBlocks, fade: 'hide', both: 3,
+});
 const MOTION_KINDS = ['spin', 'wobble', 'bob', 'pulse', 'orbit', 'sway'], MOTION_ITEMS = RECS.kindsWith('motion');
 const MOTION = {
   spin: { speed: 6, amount: 0, unit: '', max: 0, steps: [0], word: 'Spin', does: 'spins', one: 'turn', many: 'turns' },
@@ -18704,9 +18748,9 @@ kindOn('v', {
     GL.edit.add(it.look.deco); GL.items.add(it.look.bar);
   },
   drop: screenDrop, rec: screenRec, box: screenBox, wmax: 20, hit: true,
-  sub: it => screenSub(it.rec) + (it.rec.sync === 'own' ? ' · each person' : ''),
+  sub: (it, me) => screenSub(it.rec) + (it.rec.sync === 'own' ? ' · each person' : '') + me,
   tile(it, card, state) { const r = it.rec; card.tile = { k: r.look === 'audio' ? 'sound' : 'screen', col: it.look.col }; card.sub = screenSub(r); state.unshift(r.ctl === 'any' ? 'controls for anyone' : '', r.sync === 'own' ? 'each person' : ''); },
-  blocks: screenBlocks,
+  blocks: screenBlocks, fade: 'hide', both: 3,
 });
 const PNT = { brushes: ['ribbon', 'tube', 'glow', 'spray'], widths: [0.002, 0.005, 0.01, 0.02, 0.04, 0.08], rec: 4000, perPainting: 200000, fileBytes: 3500000, strokes: 2000, strokePts: 2000,
   maxDots: 6000, dotsPerM: 4000, simp: 0.0015, minMove: 0.003, minTurn: 10 * Math.PI / 180, tip: 0.06, files: 5 };
@@ -19580,6 +19624,18 @@ function duplicatePainting(it) {
   paintKeep(nid, mk, S, null);
   return nid;
 }
+kindOn('d', {
+  make(it, id) {
+    it.look = paintLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  drop: paintDrop, rec: paintRec, box: paintBox, hit: true,
+  sub: (it, me) => paintSub(it.rec) + me,
+  tile(it, card) { const r = it.rec; card.tile = { k: 'paint', col: paintCols(r)[0] || it.look.col, cols: paintCols(r) }; card.sub = paintSub(r) + (r.src ? ' · in a file' : ''); },
+  blocks: paintingBlocks, fade: 'snap', both: 3,
+});
 const SEQ_EV_MAX = 200, SEQ_EV_SCENE = 2000, SEQ_COL = '#46d9ff', SEQ_WHAT = ['clip', 'sound', 'path', 'motion', 'show', 'hide', 'tex', 'seq', 'press', 'send'];
 const SEQ_RUN = ['clip', 'sound', 'path', 'motion'], SEQ_SHOW = RECS.kindsWith('seqShow');
 const SEQ = { last: new Map(), nudge: null, opened: -1, t0: 0, log: [], fired: 0, parents: null, rev: -1, texList: [], texRev: -1, page: 0 };
@@ -20139,6 +20195,21 @@ function seqState(id) {
     tex: (q.stx || []).map(x => [x.on, x.mat, x.slot, x.file]), runs, fired: q.sq ? q.sq.fired : 0, key: q.sq ? q.sq.key : '', playing: !!(U && U.playing) };
 }
 const seqStates = () => Object.fromEntries(seqQs().map(q => [q.id, seqState(q.id)]));
+kindOn('q', {
+  make(it) { it.look = { col: SEQ_COL, drop() {   } }; it.holder = new THREE.Group(); },
+  sub(it) { const r = it.rec; return seqSub(r) + (r.sync === 'own' ? ' · each person' : '') + (r.locked ? ' · locked' : ''); },
+  tile(it, card, state) {
+    const r = it.rec, P = seqEff(it), U = seqU(it, P, behNow());
+    card.tile = { k: 'seq', col: seqCol(r) }; card.sub = seqSub(r) + (U && U.playing ? ' · playing' : ''); state.unshift(r.sync === 'own' ? 'each person' : '', r.loop ? 'loops' : '');
+  },
+  blocks(it, B, dis, mv, ed) {
+    const r = it.rec;
+    seqBlocks(it, B, dis, ed); if (ed) seqBeatBlocks(it, B, !!r.locked); sendBlocks(it, B, dis || !!r.locked);
+    if (ed) B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: !canAdd('q') }, { id: 'del', label: 'Delete', act: 'i:del', dis: !!lockWhy(it, true), col: 'red' }] });
+    return true;
+  },
+  noplace: true,
+});
 const PRESS_KINDS = RECS.kindsWith('press'), PRESS_MAX = 16, PRESS_GAP = 250, PRESS_WHAT = ['clip', 'sound', 'path', 'motion', 'show', 'hide', 'seq'];
 const PRESS = { rev: -1, list: [], hov: '', hovPage: '', fake: null, tryHov: null, hv: new Map(), last: new Map(), mine: new Map(), try: new Map(), pt: 0, dn: null, log: [], said: 0 };
 Object.assign(STU, { pr: new Map(), prOwn: new Map(), prp: null });
@@ -22716,6 +22787,14 @@ function netState(id) {
   };
 }
 const netStates = () => Object.fromEntries(netItems().map(it => [it.id, netState(it.id)]));
+kindOn('n', {
+  make(it) { it.look = { col: SEQ_COL, drop() {   } }; it.holder = new THREE.Group(); },
+  drop: netDrop,
+  sub(it) { return netSub(it.rec) + (it.rec.locked ? ' · locked' : ''); },
+  tile(it, card) { card.tile = { k: 'seq', col: NET_PAL[0] }; card.sub = 'Network · ' + netSub(it.rec); },
+  blocks(it, B, dis, mv, ed) { netBlocks(it, B, dis, ed); return true; },
+  noplace: true,
+});
 function cvsMake(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return { cv, tex: scrTex(cv), draws: 0 }; }
 function cvsSize(S, w, h) {
   if (S.cv.width === w && S.cv.height === h) return false;
@@ -23248,9 +23327,9 @@ kindOn('k', {
     GL.edit.add(it.look.deco);
   },
   drop: linkDrop, rec: linkRec, box: linkBox, wmax: LK_WMAX, hit: true,
-  sub: it => linkSub(it.rec),
+  sub: (it, me) => linkSub(it.rec) + me,
   tile(it, card) { card.tile = { k: 'link', col: it.rec.col }; card.sub = linkSub(it.rec); },
-  blocks: linkBlocks,
+  blocks: linkBlocks, fade: 'hide', both: 3,
 });
 const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32;
 const DN_LOOKS = NETVS.LOOKS;
@@ -23681,9 +23760,9 @@ kindOn('w', {
   },
   drop: dnetDrop, box: dnetBox, wmax: DN_WMAX, hit: true,
   rec: dnetRec,
-  sub: it => dnetSub(it.rec),
+  sub: (it, me) => dnetSub(it.rec) + me,
   tile(it, card, state) { card.tile = { k: 'dnet', col: it.look.col }; card.sub = dnetSub(it.rec); state.unshift(it.rec.sync === 'own' ? 'each person' : ''); },
-  blocks: dnetBlocks,
+  blocks: dnetBlocks, fade: 'snap', both: 3,
 });
 const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, othersErr: 0, othersAgain: false, othersT: 0,
   open: false, ask: '', askAt: 0,
@@ -24928,7 +25007,8 @@ function paneBlocks(tab) {
     const selCube = ed && STU.items.get(STU.sel) && STU.items.get(STU.sel).kind === 'c' ? STU.items.get(STU.sel) : null;
     if (selCube) B.push({ p: `Shows and Hides under each card: what ${selCube.rec.name} shows and hides (a press puts it on that list, again takes it off).`, c: 'faint' });
     let S = null;
-    const C = { P, GP, selCube, stands: f => (S || (S = glbFor())).get(f) };
+    const C = { P, GP, selCube, stands: f => (S || (S = glbFor())).get(f), pk: id => (P ? (P.rec.show.includes(id) ? 'show' : P.rec.hide.includes(id) ? 'hide' : '') : ''),
+      ticks: id => (selCube && id !== selCube.id ? [['show', selCube.rec.show.includes(id)], ['hide', selCube.rec.hide.includes(id)]] : null) };
     const gs = all.filter(it => it.kind === 'g'), grouped = new Set();
     for (const g of gs) {
       const ms = members(g), ml = P ? ms.filter(m => m.id !== P.id) : [], inAll = !!P && ml.length > 0 && ml.every(m => P.rec.show.includes(m.id) || P.rec.hide.includes(m.id));
@@ -24966,213 +25046,37 @@ function fromBlocks(B, full) {
   B.push({ p: 'A press copies the file into this scene at the same path (a new name when that is taken), with the files a model names (its MTL, textures, a glTF\'s .bin), and places it 1.5 m in front of you. Each scene keeps its own copy.', c: 'faint' });
 }
 function itemSub(it) {
-  if (it.kind === 'g') { const n = members(it).length; return `${n} item${n === 1 ? '' : 's'}` + (STU.gpick && STU.gpick.id === it.id ? ' · picking' : ''); }
-  if (it.kind === 'x') { const ob = cutObj(it); return (ob ? 'cuts ' + ob.rec.name : 'cuts nothing') + ` · ${it.rec.size.map(metres).join(' × ')}` + (ob ? cutWords(it, ob).replace(' · whole', ' · previewed whole').replace(/^ · cut$/, ' · previewed cut') : ''); }
   const r = it.rec, me = (r.motion ? ' · ' + MOTION[r.motion.kind].does : '') + (r.path ? (recording(it) ? ' · recording' : ' · recorded path') : '') + (r.locked ? ' · locked' : '') + (it.kind !== 'c' ? ((it.kind === 's' ? it.heard : it.shown) ? '' : ' · hidden for you') : '');
-  if (it.kind === 'o') return baseName(r.file) + me;
-  if (it.kind === 'p') return SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : '') + me;
-  if (it.K.sub) return it.K.sub(it) + me;
-  if (it.kind === 'd') return paintSub(r) + me;
-  if (it.kind === 'q') return seqSub(r) + (r.sync === 'own' ? ' · each person' : '') + (r.locked ? ' · locked' : '');
-  if (it.kind === 'n') return netSub(r) + (r.locked ? ' · locked' : '');
-  if (it.kind === 'e') { const n = followersOf(it.id).length; return 'empty' + (n ? ` · ${n} sound${n > 1 ? 's' : ''}` : '') + me; }
-  if (isLive(it)) return 'Live sound' + ` · ${Math.round(r.vol * 100)} %` + (r.on ? ' · → ' + followWords(it) : '') + me;
-  if (it.kind === 's') return baseName(r.file) + ` · ${Math.round(r.vol * 100)} %` + (r.on ? ' · → ' + followWords(it) : '') + me;
-  return `shows ${r.show.length}, hides ${r.hide.length}` + (r.mode === 'stay' ? ' · stays' : '') + (it.on === false ? ' · switched off' : '') + (it.act ? ' · active for you' : '');
+  return it.K.sub(it, me);
 }
 const kTris = n => (n < 1000 ? String(n) : n < 9950 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : n < 999500 ? Math.round(n / 1000) + 'k' : (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M');
 function itemCard(it, C) {
-  const r = it.rec, { P, GP, selCube } = C;
-  const pkOf = id => (P ? (P.rec.show.includes(id) ? 'show' : P.rec.hide.includes(id) ? 'hide' : '') : '');
+  const r = it.rec, { P, GP } = C, pkOf = C.pk, ticks = C.ticks;
   const lists = SEQ_SHOW.includes(it.kind), inP = lists ? pkOf(it.id) : '', inG = !!GP && it.kind !== 'x' && groupOf(it.id) === GP;
-  const ticks = id => (selCube && id !== selCube.id ? [['show', selCube.rec.show.includes(id)], ['hide', selCube.rec.hide.includes(id)]] : null);
   const card = { id: 'sel:' + it.id, item: true, label: (inP || inG ? '✓ ' : '') + r.name, title: tagName(r) + ' · ' + KIND_NAME[it.kind], act: GP ? 'gtog' : P && lists && it.id !== P.id ? 'link' : 'sel', v: it.id,
     on: it.id === STU.sel || !!inP || inG, sel: it.id === STU.sel, pk: inP || (inG ? 'in' : ''), lock: !!r.locked, moves: !!(r.motion || r.path || r.behaviour || r.trk || (r.puppet && (r.puppet.on || r.puppet.mirror))), ticks: lists ? ticks(it.id) : null };
   const moving = [r.motion && MOTION[r.motion.kind] ? MOTION[r.motion.kind].does : '', recording(it) ? 'recording' : r.path ? 'recorded path' : '', r.behaviour ? BEH_DOES[r.behaviour.kind] || '' : '',
     r.trk ? 'follows a tracker' : '', r.puppet && r.puppet.mirror ? 'mirrors the visitor' : r.puppet && r.puppet.on ? 'worn with trackers' : '', it.tgM ? 'started by a cube' : '', r.press ? 'pressable' : '', (r.press && r.press.send) || r.send ? 'sends' : ''];
   const state = moving.concat((it.kind === 's' ? it.heard : it.shown) || it.kind === 'c' || it.kind === 'x' ? '' : it.notHere ? (r.shows === 'ar' ? 'only in AR' : 'only in VR') : 'hidden for you');
-  if (it.kind === 'o') {
-    const E = it.E, info = E && E.info, f = STU.fileMap.get(r.file), g = C.stands(r.file);
-    card.pic = g ? [g, r.file] : [r.file]; card.kind = extOf(r.file).toUpperCase();
-    if (info) { const sz = placedBox(E, r.q, r.s).getSize(new THREE.Vector3()); card.sub = metres(Math.max(sz.x, sz.y, sz.z)) + ` · ${kTris(info.tris)} triangles`; }
-    else card.sub = !E || !f || E.state === 'missing' ? 'Its file is not in the scene' : E.state === 'failed' ? 'Could not be read' : E.state === 'loading' ? `Loading: ${Math.round(E.p * 100)} %` : E.state === 'parsing' ? 'Reading the file...' : modelWords(g ? STU.fileMap.get(g) || f : f);
-    state.unshift(r.name.toLowerCase().startsWith(stem(r.file).toLowerCase()) ? '' : baseName(r.file));
-    const xs = cutsOn(it.id);
-    if (xs.length && r.cutsLocked) card.tags = [{ id: 'cutl:' + it.id, label: `🔒 ✂ ${xs.length} cut-out${xs.length > 1 ? 's' : ''} locked`, title: 'Its cut-outs are locked: unlock them on its card', act: 'sel', v: it.id, on: false, sel: false, pk: '', ticks: null }];
-    else if (xs.length) card.tags = xs.map(x => { const k = pkOf(x.id); return { id: 'sel:' + x.id, label: (k ? '✓ ' : '') + '✂ ' + tagName(x.rec), title: 'Cut-out: ' + itemSub(x), act: GP ? 'gtog' : P ? 'link' : 'sel', v: x.id, on: x.id === STU.sel || !!k, sel: x.id === STU.sel, pk: k, ticks: ticks(x.id) }; });
-  } else if (it.kind === 'p') { card.tile = { k: r.shape, col: r.colour, hide: r.look === 'hide' }; card.sub = SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : ''); }
-  else if (it.K.tile) it.K.tile(it, card, state);
-  else if (it.kind === 'd') { card.tile = { k: 'paint', col: paintCols(r)[0] || it.look.col, cols: paintCols(r) }; card.sub = paintSub(r) + (r.src ? ' · in a file' : ''); }
-  else if (it.kind === 'n') { card.tile = { k: 'seq', col: NET_PAL[0] }; card.sub = 'Network · ' + netSub(r); }
-  else if (it.kind === 'q') { const P = seqEff(it), U = seqU(it, P, behNow()); card.tile = { k: 'seq', col: seqCol(r) }; card.sub = seqSub(r) + (U && U.playing ? ' · playing' : ''); state.unshift(r.sync === 'own' ? 'each person' : '', r.loop ? 'loops' : ''); }
-  else if (it.kind === 'e') { const n = followersOf(it.id).length; card.tile = { k: 'empty', col: it.look.col }; card.sub = 'Empty' + (n ? ` · ${n} sound${n > 1 ? 's' : ''}` : ''); }
-  else if (it.kind === 's') { card.tile = { k: 'sound', col: it.look.col }; card.sub = 'Sound · ' + (r.on ? 'follows ' + followWords(it) : `${Math.round(r.vol * 100)} %`); state.unshift(isLive(it) ? 'Live sound' : baseName(r.file)); }
-  else if (it.kind === 'c') { card.tile = { k: 'trigger', col: it.look.col }; card.sub = `Cube · shows ${r.show.length}, hides ${r.hide.length}` + (r.tex ? `, textures ${r.tex.length}` : '') + (r.plays ? `, starts ${r.plays.length}` : ''); state.push(r.mode === 'stay' ? 'stays once entered' : '', r.all ? 'for everyone here' : '', it.on === false ? 'switched off' : '', it.act ? (r.all ? 'active' : 'active for you') : ''); }
-  else { card.tile = { k: 'cut', col: it.look.col }; card.sub = 'Cut-out · its object is not here'; state.push(r.size.map(metres).join(' × ')); }
+  it.K.tile(it, card, state, C);
   if (r && r.stream) state.push(`streams ${r.stream.length}`);
   card.sub2 = state.filter(Boolean).join(' · ');
   return card;
 }
+function objectTile(it, card, state, C) {
+  const r = it.rec, { P, GP } = C, pkOf = C.pk, ticks = C.ticks;
+  const E = it.E, info = E && E.info, f = STU.fileMap.get(r.file), g = C.stands(r.file);
+  card.pic = g ? [g, r.file] : [r.file]; card.kind = extOf(r.file).toUpperCase();
+  if (info) { const sz = placedBox(E, r.q, r.s).getSize(new THREE.Vector3()); card.sub = metres(Math.max(sz.x, sz.y, sz.z)) + ` · ${kTris(info.tris)} triangles`; }
+  else card.sub = !E || !f || E.state === 'missing' ? 'Its file is not in the scene' : E.state === 'failed' ? 'Could not be read' : E.state === 'loading' ? `Loading: ${Math.round(E.p * 100)} %` : E.state === 'parsing' ? 'Reading the file...' : modelWords(g ? STU.fileMap.get(g) || f : f);
+  state.unshift(r.name.toLowerCase().startsWith(stem(r.file).toLowerCase()) ? '' : baseName(r.file));
+  const xs = cutsOn(it.id);
+  if (xs.length && r.cutsLocked) card.tags = [{ id: 'cutl:' + it.id, label: `🔒 ✂ ${xs.length} cut-out${xs.length > 1 ? 's' : ''} locked`, title: 'Its cut-outs are locked: unlock them on its card', act: 'sel', v: it.id, on: false, sel: false, pk: '', ticks: null }];
+  else if (xs.length) card.tags = xs.map(x => { const k = pkOf(x.id); return { id: 'sel:' + x.id, label: (k ? '✓ ' : '') + '✂ ' + tagName(x.rec), title: 'Cut-out: ' + itemSub(x), act: GP ? 'gtog' : P ? 'link' : 'sel', v: x.id, on: x.id === STU.sel || !!k, sel: x.id === STU.sel, pk: k, ticks: ticks(x.id) }; });
+}
 function itemBlocks(it, B, ed) {
-  const r = it.rec, dis = !ed, mv = dis || !!lockWhy(it), dl = dis || !!lockWhy(it, true), rs = mv || recording(it);
-  if (it.kind === 'g') { groupBlocks(it, B, dis, ed); return; }
-  if (it.kind === 'n') { netBlocks(it, B, dis, ed); return; }
-  if (it.kind === 'q') { seqBlocks(it, B, dis, ed); if (ed) seqBeatBlocks(it, B, !!r.locked); sendBlocks(it, B, dis || !!r.locked); if (ed) B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: !canAdd('q') }, { id: 'del', label: 'Delete', act: 'i:del', dis: !!lockWhy(it, true), col: 'red' }] }); return; }
-  if (it.kind === 'o') {
-    const E = it.E, info = E && E.info, f = STU.fileMap.get(r.file);
-    B.push({ h: r.name, sub: 'Object' + hiddenSub(it, it.shown) });
-    const st = !E ? 'Waiting for the scene\'s files.' : E.state === 'loading' ? `Loading: ${Math.round(E.p * 100)} %.` : E.state === 'parsing' ? 'Reading the file...' : E.state === 'failed' ? E.err : E.state === 'idle' && !f ? 'Its file is not in the scene\'s folder.' : E.state === 'missing' ? 'Its file is not in the scene\'s folder any more.' : '';
-    if (st) B.push({ p: st, c: E && E.state === 'failed' ? 'red' : 'muted' });
-    const kv = [['File', r.file + (f ? ' · ' + mb(f.bytes) : '')]];
-    if (info) {
-      const b = placedBox(E, r.q, r.s), sz = b.getSize(new THREE.Vector3());
-      const gw = guessWords(E.guess), g0 = r.s === E.guess.s;
-      kv.push(['Size', `${metres(sz.x)} × ${metres(sz.y)} × ${metres(sz.z)} (x, height, z)`], ['Scale', String(r.s) + (gw ? (g0 ? ` (${gw})` : ` (placed first at ${E.guess.s}: ${gw})`) : '')],
-        ['Triangles', fmt(info.tris)], ['Textures', info.textures.length ? info.textures.map(t => `${t.name} ${t.w} × ${t.h}${t.ktx ? ` (${t.ktx}${t.to ? `, shown at ${fmt(t.to)}` : ''})` : t.to ? ` (drawn at ${fmt(t.to)})` : ''}`).join('; ') : 'none'],
-        ['Animations', info.clips.length ? info.clips.map(c => `${c[0]} (${c[1].toFixed(1)} s)`).join('; ') : 'none']);
-    }
-    B.push({ kv });
-    if (E) texBlocks(it, E, B);
-    if (info) {
-      if (info.solid) B.push({ p: 'Its material says it is fully see-through (opacity 0, a habit of 3ds Max\'s exports): drawn solid.', c: 'faint' });
-      if (!info.normals) B.push({ p: 'It has no normals (as a scan\'s mesh often has none): as scanned it shows its own colours; lit, its faces are shaded flat.', c: 'faint' });
-      for (const t of info.textures) if (t.to) B.push({ p: t.ktx ? `${t.name} is ${fmt(Math.max(t.w, t.h))} px: shown from its next level down, ${fmt(t.to)} px (this GPU, or &maxtex=, takes no more).` : `${t.name} is ${fmt(Math.max(t.w, t.h))} px: drawn at ${fmt(t.to)} px to spare the headset's memory.`, c: 'faint' });
-      const kt = info.textures.filter(t => t.ktx);
-      if (kt.length) B.push({ p: `Its textures are KTX2 (compressed): ${kt.length === info.textures.length ? 'all' : kt.length + ' of ' + info.textures.length} kept compressed on the GPU, ${mb(kt.reduce((n, t) => n + (t.bytes || 0), 0))} with their mipmaps.`, c: 'faint' });
-      if (info.tris > 300000) B.push({ p: `More than 300,000 triangles: heavy for a Quest.`, c: 'amber' });
-    }
-    const g = extOf(r.file) !== 'glb' ? glbFor().get(r.file) : '';
-    if (g) B.push({ p: `A converted GLB is in the scene (${g}): switch to it.`, c: 'amber' }, { row: [{ id: 'switch', label: 'Switch to the GLB', act: 'switch', v: r.file, primary: true, dis }] });
-    else if (MODEL_EXT.includes(extOf(r.file)) && extOf(r.file) !== 'glb') {
-      if (XR.on) B.push({ p: 'Convert on a laptop: as a GLB it loads faster and sits right without guessing (Convert to GLB on this card, on a page).', c: 'faint' });
-      else B.push({ page: true, row: [{ id: 'convert', label: CV.busy === r.file ? 'Converting...' : 'Convert to GLB', act: 'convert', v: r.file, dis: dis || !!CV.busy }] },
-        { page: true, p: `As a GLB it loads faster and sits right without guessing (${texKindWords()}). ` + (canUpload() ? 'It goes into models/, and every object placed from this file switches to it where it stands.' : 'It is downloaded: put it in the scene\'s models/ folder.'), c: 'faint' });
-    }
-    if (CV.note && !XR.on && (CV.busy === r.file || CV.item === it.id || CV.note.includes(baseName(r.file)))) B.push({ page: true, p: CV.note, c: CV.noteC });
-    B.push({ label: 'Light', row: [{ id: 'light:lit', label: 'Lit', act: 'i:light', v: 'lit', on: r.light === 'lit', dis }, { id: 'light:scan', label: 'As scanned', act: 'i:light', v: 'scan', on: r.light === 'scan', dis }] });
-    B.push({ label: 'Faces', row: [['file', 'As in the file'], ['both', 'Both sides'], ['inside', 'Inside out']].map(([v, n]) => ({ id: 'faces:' + v, label: n, act: 'i:faces', v, on: (r.faces || 'file') === v, dis })) },
-      { p: 'Inside out: for a model whose faces point the wrong way, or to see a room from inside. Both sides: thin walls and leaves seen from behind too.', c: 'faint' });
-    if (info && info.clips.length) {
-      B.push({ label: 'Animation', row: [{ id: 'clip', label: (r.clip || 'none') + (info.clips.length > 1 ? ' ▸' : ''), act: 'i:clip', dis: dis || info.clips.length < 2 },
-        { id: 'anim:loop', label: 'Loop', act: 'i:anim', v: 'loop', on: r.anim === 'loop', dis }, { id: 'anim:once', label: 'Once', act: 'i:anim', v: 'once', on: r.anim === 'once', dis }, { id: 'anim:off', label: 'Off', act: 'i:anim', v: 'off', on: r.anim === 'off', dis },
-        { id: 'anim:move', label: 'As it moves', act: 'i:anim', v: 'move', on: r.anim === 'move', dis }] },
-      { row: [{ id: 'start:always', label: 'Always', act: 'i:start', v: 'always', on: r.start === 'always', dis }, { id: 'start:shown', label: 'When shown', act: 'i:start', v: 'shown', on: r.start === 'shown', dis }] });
-      gaitBlocks(it, B, dis);
-      animBlocks(it, B);
-    }
-    playNote(it, 'clip', B);
-    puppetBlocks(it, B, dis, mv);
-    B.push({ label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }, { id: 'stand', label: 'Stand up', act: 'i:stand', dis: mv || !info || (recording(it) && REC.floor) }, { id: 'floor', label: 'On the floor', act: 'i:floor', dis: mv || !info }] },
-      { label: 'Size', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'size:' + k, label: '×' + k, act: 'i:size', v: k, dis: rs })) });
-    ftBlocks(it, B);
-    ctBlocks(it, B);
-    tintBlocks([it], B, dis);
-    const cuts = cutsOn(it.id), cfull = cuts.length >= CUT_MAX, cl = !!r.cutsLocked;
-    B.push({ label: `Cut-outs (${cuts.length})`, row: [{ id: 'cut', label: 'Cut out a part', act: 'i:cut', dis: dis || !canCut(it) }]
-      .concat(cuts.length || cl ? [{ id: 'cutslock', label: cl ? '🔒 Cut-outs locked' : 'Lock cut-outs', act: 'i:cutslock', on: cl, dis }] : []) });
-    if (it.cutNote) B.push({ p: it.cutNote, c: 'amber' });
-    if (cl) B.push({ p: 'Its cut-outs are locked: they cut as before, but their boxes are hidden and they cannot be moved, sized or deleted (for everyone, and saved). Press again to unlock and show them.', c: 'amber' });
-    else if (cuts.length) B.push({ list: cuts.map(x => ({ id: 'sel:' + x.id, label: '✂ ' + x.rec.name, sub: itemSub(x), act: 'sel', v: x.id, col: x.look.col })) });
-    B.push({ p: cfull ? `${CUT_MAX} cut-outs on ${r.name}: the most one model takes.` : 'A cut-out is a box that hides the part of the model inside it (a door in a wall), for everyone; the model\'s file is not changed.', c: cfull ? 'amber' : 'faint' });
-    trkBlocks(it, B, dis);
-    behaveBlocks(it, B, dis);
-    motionBlocks(it, B, dis);
-    pathBlocks(it, B, dis, mv);
-  } else if (it.kind === 'x') {
-    const ob = cutObj(it), picking = STU.cutTo === it.id, objs = [...STU.items.values()].filter(o => o.kind === 'o'), pv = STU.whole.has(it.id) ? 'whole' : STU.cutF.has(it.id) ? 'cut' : 'seen';
-    B.push({ h: r.name, sub: 'Cut-out' + (it.shown ? '' : ' · hidden for you now') },
-      { kv: [['Cuts', ob ? ob.rec.name : 'an object not in the scene'], ['Size', r.size.map(metres).join(' × ') + ' (x, height, z)']] },
-      { p: `It hides whatever of ${ob ? ob.rec.name : 'its object'} lies inside the box, for everyone here; the model's file is not changed. Not editing, only the hole shows.`, c: 'faint' });
-    if (!ob) B.push({ p: 'The object it cuts is not in the scene: it cuts nothing until that object is back.', c: 'amber' });
-    else if (!ob.model) B.push({ p: `${ob.rec.name}'s model is not here yet: it cuts once it is.`, c: 'faint' });
-    if (it.over) B.push({ p: `${ob.rec.name} has more than ${CUT_MAX} cut-outs (from the room or a layout): the ${CUT_MAX} with the lowest ids cut, this one does not.`, c: 'amber' });
-    if (!it.shown) B.push({ p: 'A trigger cube hides it from you now: the model is whole until a cube shows it' + (pv === 'cut' ? ' (Preview: Cut shows the hole here while you edit).' : ' (Preview: Cut shows the hole while you edit).'), c: 'muted' });
-    B.push({ label: 'Cuts', row: [{ id: 'cutto', label: picking ? 'Cancel' : 'Move onto another object...', act: 'i:cutPick', on: picking, dis: mv || !objs.some(o => o.id !== r.on) }] });
-    if (picking) {
-      B.push({ p: (XR.on ? 'Point at an object and pull the trigger' : 'Click an object, or pick it here') + ': the box goes onto it, staying where it is.', c: 'amber' },
-        { list: objs.map(o => { const n = cutsOn(o.id).length; return { id: 'cuton:' + o.id, label: o.rec.name, sub: baseName(o.rec.file) + (n >= CUT_MAX && o.id !== r.on ? ` · ${CUT_MAX} cut-outs: full` : ''), act: 'i:cutOn', v: o.id, on: o.id === r.on, dis: dis || o.id === r.on || n >= CUT_MAX }; }) });
-    }
-    B.push({ label: 'Size (5 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `cgrow:${i}:-`, label: n + ' −', act: 'i:cgrow', v: i + ':-0.05', dis: mv }, { id: `cgrow:${i}:+`, label: n + ' +', act: 'i:cgrow', v: i + ':0.05', dis: mv }]) },
-      { label: 'Size, every side', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'csize:' + k, label: '×' + k, act: 'i:csize', v: k, dis: mv })) },
-      { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
-      { label: 'Preview (this device only, while editing)', row: [{ id: 'preview:seen', label: 'As seen', act: 'i:preview', v: 'seen', on: pv === 'seen', dis }, { id: 'preview:cut', label: 'Cut', act: 'i:preview', v: 'cut', on: pv === 'cut', dis }, { id: 'preview:whole', label: 'Whole', act: 'i:preview', v: 'whole', on: pv === 'whole', dis }] });
-  } else if (it.kind === 'c') {
-    B.push({ h: r.name, sub: 'Trigger cube' + (r.all ? ' · for everyone here' : '') + (it.on === false ? ' · switched off' : '') + (it.act ? (r.all ? ' · active' : ' · active for you') : '') }, { kv: [['Size', r.size.map(metres).join(' × ') + ' (x, height, z)']] });
-    if (it.on === false) B.push({ p: swWhy(it) + '. ' + (it.act ? 'It is not entered again, but what it made as it stays once entered stays.' : 'It reacts to no one until it is switched on again.'), c: 'amber' });
-    for (const [l, word] of [['show', 'Shows'], ['hide', 'Hides']]) {
-      if (!r[l].length) { B.push({ kv: [[word, 'nothing']] }); continue; }
-      r[l].forEach((id, k) => B.push({ label: k ? '' : `${word} (${r[l].length})`, row: [
-        { id: `flash:${l}:${id}`, label: (l === 'show' ? '✓ ' : '✕ ') + nameOf(id) + (STU.items.has(id) && STU.items.get(id).kind === 'c' ? (l === 'show' ? ' · switched on' : ' · switched off') : ''), act: 'i:flash', v: id, col: l === 'hide' ? 'red' : undefined },
-        { id: `open:${l}:${id}`, label: 'Its card', act: 'i:open', v: id, dis: !STU.items.has(id) },
-        { id: `unlist:${l}:${id}`, label: '✕', act: 'i:unlist', v: l + ':' + id, dis }] }));
-    }
-    B.push({ label: 'Size (10 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `grow:${i}:-`, label: n + ' −', act: 'i:grow', v: i + ':-0.1', dis: mv }, { id: `grow:${i}:+`, label: n + ' +', act: 'i:grow', v: i + ':0.1', dis: mv }]) },
-      { label: 'Active', row: [{ id: 'mode:while', label: 'While inside', act: 'i:mode', v: 'while', on: r.mode === 'while', dis }, { id: 'mode:stay', label: 'Stays once entered', act: 'i:mode', v: 'stay', on: r.mode === 'stay', dis }] },
-      { label: 'Works for', row: [{ id: 'all:each', label: 'Each person', act: 'i:all', v: 'each', on: !r.all, dis }, { id: 'all:all', label: 'Everyone here', act: 'i:all', v: 'all', on: !!r.all, dis }] },
-      ...keyBlocks(it, dis),
-      { p: r.key ? 'It reacts to its key, so it works for everyone here alike.' : r.all ? 'Everyone here: as soon as anyone in a headset is inside it, it works for everyone at this circle, at the same moment (what it shows, hides, changes and starts)' + (r.mode === 'stay' ? ', and stays so once anyone has been inside.' : '.') : 'Each person: it works only for whoever is inside it; the others see nothing change.', c: 'faint' },
-      { label: `Shows ${r.show.length} · hides ${r.hide.length}`, row: [{ id: 'pick:show', label: STU.pick && STU.pick.id === it.id && STU.pick.list === 'show' ? 'Done' : 'Pick what it shows', act: 'i:pickFor', v: 'show', on: !!(STU.pick && STU.pick.id === it.id && STU.pick.list === 'show'), dis },
-        { id: 'pick:hide', label: STU.pick && STU.pick.id === it.id && STU.pick.list === 'hide' ? 'Done' : 'Pick what it hides', act: 'i:pickFor', v: 'hide', on: !!(STU.pick && STU.pick.id === it.id && STU.pick.list === 'hide'), dis }] });
-    if (STU.pick && STU.pick.id === it.id) B.push({ p: (XR.on ? 'Point at objects, sounds and other cubes and pull the trigger to add or remove them' : 'Click objects, sounds and other cubes (or their names under Items) to add or remove them') + '; a cube it hides is switched off while this one is active, one it shows waits switched off until this one switches it on. Done when finished.', c: 'amber' });
-    texCubeBlocks(it, B, dis);
-    playCubeBlocks(it, B, dis);
-    sendBlocks(it, B, dis);
-    B.push({ p: 'Lines from the cube: green to what it shows (a cube: switches on), red to what it hides (a cube: switches off), amber to what it changes the pictures of, blue to what it starts.', c: 'faint' });
-  } else if (it.kind === 'p') {
-    const hides = r.look === 'hide';
-    B.push({ h: r.name, sub: 'Shape' + hiddenSub(it, it.shown) }, { kv: [['Shape', SHAPE_WORD[r.shape]], ['Size', r.size.map(metres).join(' × ') + ' (x, height, z)'], ['Look', hides ? 'hides what is behind it' : 'in its colour']] },
-      ...(r.shape === 'goggles' ? gogBlocks(r, dis) : [{ label: 'Shape', row: SHAPE_PRIMS.map(k => ({ id: 'pshape:' + k, label: SHAPE_WORD[k], act: 'i:shape', v: k, on: r.shape === k, dis })) }]),
-      { label: 'Look', row: [{ id: 'look:colour', label: 'Colour', act: 'i:look', v: 'colour', on: !hides, dis }, { id: 'look:hide', label: 'Hides things', act: 'i:look', v: 'hide', on: hides, dis }] },
-      { p: hides ? 'Invisible: it hides the scene behind it (in AR your room shows through it; in VR the floor and sky). Seen only while editing, as a see-through fill.' : 'Drawn in its colour, lit as the objects are.', c: 'faint' },
-      { label: 'Colour' + (hides ? ' (seen only while editing)' : ''), row: SHAPE_COLS.map(([c, n]) => ({ id: 'colour:' + c, label: n, act: 'i:colour', v: c, on: r.colour === c, sw: c, dis })) },
-      { page: true, colour: { id: 'stuShapeCol', act: 'i:colour', tgt: 'shape', value: r.colour, label: 'Any colour…', dis } },
-      { xr: true, row: [{ id: 'cpk:shape', label: 'Any colour…', act: 'cpkOpen', v: 'shape', on: !!CPK.open && CPK.open.tgt === 'shape', sw: r.colour, dis }] },
-      ...(CPK.open && CPK.open.where === 'xr' && CPK.open.tgt === 'shape' ? [{ xr: true, picker: { id: 'cpk', tgt: 'shape' } }] : []),
-      { label: 'Size (10 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `pgrow:${i}:-`, label: n + ' −', act: 'i:pgrow', v: i + ':-0.1', dis: rs }, { id: `pgrow:${i}:+`, label: n + ' +', act: 'i:pgrow', v: i + ':0.1', dis: rs }]) },
-      { label: 'Size, every side', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'psize:' + k, label: '×' + k, act: 'i:psize', v: k, dis: rs })) },
-      { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }, { id: 'floor', label: 'On the floor', act: 'i:floor', dis: mv }] });
-    if (r.shape === 'plane') B.push({ p: 'A plane stands upright: its z size is not used.', c: 'faint' });
-    trkBlocks(it, B, dis);
-    behaveBlocks(it, B, dis);
-    motionBlocks(it, B, dis);
-    pathBlocks(it, B, dis, mv);
-  } else if (it.kind === 'e') {
-    const fs = followersOf(it.id);
-    B.push({ h: r.name, sub: 'Empty' + hiddenSub(it, it.shown) }, { kv: [['Place', r.p.map(v => v.toFixed(2)).join(', ') + ' (x, height, z, m)'], ['Followed by', fs.length ? fs.map(f => f.rec.name).join(', ') : 'nothing yet']] },
-      { p: 'A point seen only while editing: a sound can follow it (on the sound\'s card: Follow an object..., then point at it), a cube can show or hide it (and so the sounds that follow it), and it moves and groups as anything else.', c: 'faint' });
-    if (fs.length) B.push({ list: fs.map(f => ({ id: 'sel:' + f.id, label: f.rec.name, sub: 'sound · follows it', act: 'sel', v: f.id, col: f.look.col })) });
-    B.push({ label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] });
-    trkBlocks(it, B, dis);
-    behaveBlocks(it, B, dis);
-    motionBlocks(it, B, dis);
-    pathBlocks(it, B, dis, mv);
-  } else if (it.K.blocks) {
-    it.K.blocks(it, B, dis, mv);
-  } else if (it.kind === 'd') {
-    paintingBlocks(it, B, dis, mv);
-  } else if (isLive(it)) {
-    liveBlocks(it, B, dis);
-    pathBlocks(it, B, dis, mv);
-  } else {
-    const F = it.F;
-    B.push({ h: r.name, sub: 'Sound' + hiddenSub(it, it.heard) }, { kv: [['File', r.file + (STU.fileMap.get(r.file) ? ' · ' + mb(STU.fileMap.get(r.file).bytes) : '')], ['Volume', Math.round(r.vol * 100) + ' %'], ['Full volume within', metres(r.r)], ['Plays', syncOf(it) ? `with ${syncOf(it).rec.name}'s recorded path` : (r.loop ? 'in a loop, ' : 'once, ') + (r.start === 'always' ? 'always' : 'when a cube shows it')],
-      ['Follows', r.on ? followWords(it) + (r.o ? `, ${cmOrM(Math.hypot(...r.o))} from it` : ', on it') : 'nothing']] });
-    followBlocks(it, B, dis);
-    syncBlocks(it, B);
-    if (F && (F.state === 'failed' || F.state === 'over')) B.push({ p: F.err, c: 'amber' });
-    else if (F && F.stream) B.push({ p: `Streamed (${Math.floor(F.dur / 60)} min ${Math.round(F.dur % 60)} s: longer than 20 s), so it is not held in memory.`, c: 'faint' });
-    else if (!(HOST.audio && HOST.audio.fx && HOST.audio.fx())) B.push({ p: 'No sound yet: tap anywhere, or turn on the Sound button.', c: 'faint' });
-    else if (HOST.audio.muted) B.push({ p: 'The Sound button is off on this device: nothing plays.', c: 'faint' });
-    B.push({ p: 'Mono files place best: a stereo one is played from its point, mixed (Upload makes sounds mono).', c: 'faint' });
-    B.push({ label: 'Source', row: [{ id: 'live:on', label: 'Live sound: off', act: 'i:live', v: 'on', on: false, dis }] });
-    B.push({ label: 'Volume', row: [{ id: 'vol:-', label: 'Quieter', act: 'i:vol', v: -1, dis }, { id: 'vol:+', label: 'Louder', act: 'i:vol', v: 1, dis }] },
-      { label: 'Full volume within', row: [{ id: 'reach:-', label: 'Nearer', act: 'i:reach', v: -1, dis }, { id: 'reach:+', label: 'Further', act: 'i:reach', v: 1, dis }] },
-      { label: 'Plays', row: [{ id: 'loop:on', label: 'Loop', act: 'i:loop', v: 'on', on: r.loop, dis }, { id: 'loop:off', label: 'Once', act: 'i:loop', v: 'off', on: !r.loop, dis },
-        { id: 'start:always', label: 'Always', act: 'i:start', v: 'always', on: r.start === 'always', dis }, { id: 'start:shown', label: 'When shown', act: 'i:start', v: 'shown', on: r.start === 'shown', dis }] },
-      { p: SOUND_NOTE, c: 'faint' });
-    playNote(it, 'sound', B);
-    pathBlocks(it, B, dis, mv);
-  }
+  const r = it.rec, dis = !ed, mv = dis || !!lockWhy(it), dl = dis || !!lockWhy(it, true);
+  if (it.K.blocks(it, B, dis, mv, ed)) return;
   const full = it.kind === 'x' && !canCut(cutObj(it));
   if (full && cutObj(it) && !dis) B.push({ p: cutsOn(r.on).length >= CUT_MAX ? `${CUT_MAX} cut-outs on ${cutObj(it).rec.name}: the most one model takes.` : `The scene has ${LIMITS.x} cut-outs: the most it can hold.`, c: 'amber' });
   if (SHOWS_KINDS.includes(it.kind)) showsBlocks(it, B, dis);
@@ -25192,6 +25096,170 @@ function itemBlocks(it, B, ed) {
   B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: dis || full }, { id: 'del', label: 'Delete', act: 'i:del', dis: dl, col: 'red' }] });
   if (!XR.on && ed) B.push({ label: 'Arrows (W, E, R)', page: true, row: [['translate', 'Move'], ['rotate', 'Turn'], ['scale', 'Size']].map(([m, n]) => ({ id: 'tc:' + m, label: n, act: 'tc', v: m, on: X.tcMode === m, dis: mv || (it.kind === 's' && m !== 'translate') || (it.kind === 'e' && m === 'scale') || (m === 'scale' && recording(it)) })) });
   B.splice(1, 0, ...lockTop(it), ...lockBlocks(it, dis));
+}
+function objectBlocks(it, B, dis, mv) {
+  const r = it.rec, rs = mv || recording(it);
+  const E = it.E, info = E && E.info, f = STU.fileMap.get(r.file);
+  B.push({ h: r.name, sub: 'Object' + hiddenSub(it, it.shown) });
+  const st = !E ? 'Waiting for the scene\'s files.' : E.state === 'loading' ? `Loading: ${Math.round(E.p * 100)} %.` : E.state === 'parsing' ? 'Reading the file...' : E.state === 'failed' ? E.err : E.state === 'idle' && !f ? 'Its file is not in the scene\'s folder.' : E.state === 'missing' ? 'Its file is not in the scene\'s folder any more.' : '';
+  if (st) B.push({ p: st, c: E && E.state === 'failed' ? 'red' : 'muted' });
+  const kv = [['File', r.file + (f ? ' · ' + mb(f.bytes) : '')]];
+  if (info) {
+    const b = placedBox(E, r.q, r.s), sz = b.getSize(new THREE.Vector3());
+    const gw = guessWords(E.guess), g0 = r.s === E.guess.s;
+    kv.push(['Size', `${metres(sz.x)} × ${metres(sz.y)} × ${metres(sz.z)} (x, height, z)`], ['Scale', String(r.s) + (gw ? (g0 ? ` (${gw})` : ` (placed first at ${E.guess.s}: ${gw})`) : '')],
+      ['Triangles', fmt(info.tris)], ['Textures', info.textures.length ? info.textures.map(t => `${t.name} ${t.w} × ${t.h}${t.ktx ? ` (${t.ktx}${t.to ? `, shown at ${fmt(t.to)}` : ''})` : t.to ? ` (drawn at ${fmt(t.to)})` : ''}`).join('; ') : 'none'],
+      ['Animations', info.clips.length ? info.clips.map(c => `${c[0]} (${c[1].toFixed(1)} s)`).join('; ') : 'none']);
+  }
+  B.push({ kv });
+  if (E) texBlocks(it, E, B);
+  if (info) {
+    if (info.solid) B.push({ p: 'Its material says it is fully see-through (opacity 0, a habit of 3ds Max\'s exports): drawn solid.', c: 'faint' });
+    if (!info.normals) B.push({ p: 'It has no normals (as a scan\'s mesh often has none): as scanned it shows its own colours; lit, its faces are shaded flat.', c: 'faint' });
+    for (const t of info.textures) if (t.to) B.push({ p: t.ktx ? `${t.name} is ${fmt(Math.max(t.w, t.h))} px: shown from its next level down, ${fmt(t.to)} px (this GPU, or &maxtex=, takes no more).` : `${t.name} is ${fmt(Math.max(t.w, t.h))} px: drawn at ${fmt(t.to)} px to spare the headset's memory.`, c: 'faint' });
+    const kt = info.textures.filter(t => t.ktx);
+    if (kt.length) B.push({ p: `Its textures are KTX2 (compressed): ${kt.length === info.textures.length ? 'all' : kt.length + ' of ' + info.textures.length} kept compressed on the GPU, ${mb(kt.reduce((n, t) => n + (t.bytes || 0), 0))} with their mipmaps.`, c: 'faint' });
+    if (info.tris > 300000) B.push({ p: `More than 300,000 triangles: heavy for a Quest.`, c: 'amber' });
+  }
+  const g = extOf(r.file) !== 'glb' ? glbFor().get(r.file) : '';
+  if (g) B.push({ p: `A converted GLB is in the scene (${g}): switch to it.`, c: 'amber' }, { row: [{ id: 'switch', label: 'Switch to the GLB', act: 'switch', v: r.file, primary: true, dis }] });
+  else if (MODEL_EXT.includes(extOf(r.file)) && extOf(r.file) !== 'glb') {
+    if (XR.on) B.push({ p: 'Convert on a laptop: as a GLB it loads faster and sits right without guessing (Convert to GLB on this card, on a page).', c: 'faint' });
+    else B.push({ page: true, row: [{ id: 'convert', label: CV.busy === r.file ? 'Converting...' : 'Convert to GLB', act: 'convert', v: r.file, dis: dis || !!CV.busy }] },
+      { page: true, p: `As a GLB it loads faster and sits right without guessing (${texKindWords()}). ` + (canUpload() ? 'It goes into models/, and every object placed from this file switches to it where it stands.' : 'It is downloaded: put it in the scene\'s models/ folder.'), c: 'faint' });
+  }
+  if (CV.note && !XR.on && (CV.busy === r.file || CV.item === it.id || CV.note.includes(baseName(r.file)))) B.push({ page: true, p: CV.note, c: CV.noteC });
+  B.push({ label: 'Light', row: [{ id: 'light:lit', label: 'Lit', act: 'i:light', v: 'lit', on: r.light === 'lit', dis }, { id: 'light:scan', label: 'As scanned', act: 'i:light', v: 'scan', on: r.light === 'scan', dis }] });
+  B.push({ label: 'Faces', row: [['file', 'As in the file'], ['both', 'Both sides'], ['inside', 'Inside out']].map(([v, n]) => ({ id: 'faces:' + v, label: n, act: 'i:faces', v, on: (r.faces || 'file') === v, dis })) },
+    { p: 'Inside out: for a model whose faces point the wrong way, or to see a room from inside. Both sides: thin walls and leaves seen from behind too.', c: 'faint' });
+  if (info && info.clips.length) {
+    B.push({ label: 'Animation', row: [{ id: 'clip', label: (r.clip || 'none') + (info.clips.length > 1 ? ' ▸' : ''), act: 'i:clip', dis: dis || info.clips.length < 2 },
+      { id: 'anim:loop', label: 'Loop', act: 'i:anim', v: 'loop', on: r.anim === 'loop', dis }, { id: 'anim:once', label: 'Once', act: 'i:anim', v: 'once', on: r.anim === 'once', dis }, { id: 'anim:off', label: 'Off', act: 'i:anim', v: 'off', on: r.anim === 'off', dis },
+      { id: 'anim:move', label: 'As it moves', act: 'i:anim', v: 'move', on: r.anim === 'move', dis }] },
+    { row: [{ id: 'start:always', label: 'Always', act: 'i:start', v: 'always', on: r.start === 'always', dis }, { id: 'start:shown', label: 'When shown', act: 'i:start', v: 'shown', on: r.start === 'shown', dis }] });
+    gaitBlocks(it, B, dis);
+    animBlocks(it, B);
+  }
+  playNote(it, 'clip', B);
+  puppetBlocks(it, B, dis, mv);
+  B.push({ label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }, { id: 'stand', label: 'Stand up', act: 'i:stand', dis: mv || !info || (recording(it) && REC.floor) }, { id: 'floor', label: 'On the floor', act: 'i:floor', dis: mv || !info }] },
+    { label: 'Size', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'size:' + k, label: '×' + k, act: 'i:size', v: k, dis: rs })) });
+  ftBlocks(it, B);
+  ctBlocks(it, B);
+  tintBlocks([it], B, dis);
+  const cuts = cutsOn(it.id), cfull = cuts.length >= CUT_MAX, cl = !!r.cutsLocked;
+  B.push({ label: `Cut-outs (${cuts.length})`, row: [{ id: 'cut', label: 'Cut out a part', act: 'i:cut', dis: dis || !canCut(it) }]
+    .concat(cuts.length || cl ? [{ id: 'cutslock', label: cl ? '🔒 Cut-outs locked' : 'Lock cut-outs', act: 'i:cutslock', on: cl, dis }] : []) });
+  if (it.cutNote) B.push({ p: it.cutNote, c: 'amber' });
+  if (cl) B.push({ p: 'Its cut-outs are locked: they cut as before, but their boxes are hidden and they cannot be moved, sized or deleted (for everyone, and saved). Press again to unlock and show them.', c: 'amber' });
+  else if (cuts.length) B.push({ list: cuts.map(x => ({ id: 'sel:' + x.id, label: '✂ ' + x.rec.name, sub: itemSub(x), act: 'sel', v: x.id, col: x.look.col })) });
+  B.push({ p: cfull ? `${CUT_MAX} cut-outs on ${r.name}: the most one model takes.` : 'A cut-out is a box that hides the part of the model inside it (a door in a wall), for everyone; the model\'s file is not changed.', c: cfull ? 'amber' : 'faint' });
+  trkBlocks(it, B, dis);
+  behaveBlocks(it, B, dis);
+  motionBlocks(it, B, dis);
+  pathBlocks(it, B, dis, mv);
+}
+function cutBlocks(it, B, dis, mv) {
+  const r = it.rec;
+  const ob = cutObj(it), picking = STU.cutTo === it.id, objs = [...STU.items.values()].filter(o => o.kind === 'o'), pv = STU.whole.has(it.id) ? 'whole' : STU.cutF.has(it.id) ? 'cut' : 'seen';
+  B.push({ h: r.name, sub: 'Cut-out' + (it.shown ? '' : ' · hidden for you now') },
+    { kv: [['Cuts', ob ? ob.rec.name : 'an object not in the scene'], ['Size', r.size.map(metres).join(' × ') + ' (x, height, z)']] },
+    { p: `It hides whatever of ${ob ? ob.rec.name : 'its object'} lies inside the box, for everyone here; the model's file is not changed. Not editing, only the hole shows.`, c: 'faint' });
+  if (!ob) B.push({ p: 'The object it cuts is not in the scene: it cuts nothing until that object is back.', c: 'amber' });
+  else if (!ob.model) B.push({ p: `${ob.rec.name}'s model is not here yet: it cuts once it is.`, c: 'faint' });
+  if (it.over) B.push({ p: `${ob.rec.name} has more than ${CUT_MAX} cut-outs (from the room or a layout): the ${CUT_MAX} with the lowest ids cut, this one does not.`, c: 'amber' });
+  if (!it.shown) B.push({ p: 'A trigger cube hides it from you now: the model is whole until a cube shows it' + (pv === 'cut' ? ' (Preview: Cut shows the hole here while you edit).' : ' (Preview: Cut shows the hole while you edit).'), c: 'muted' });
+  B.push({ label: 'Cuts', row: [{ id: 'cutto', label: picking ? 'Cancel' : 'Move onto another object...', act: 'i:cutPick', on: picking, dis: mv || !objs.some(o => o.id !== r.on) }] });
+  if (picking) {
+    B.push({ p: (XR.on ? 'Point at an object and pull the trigger' : 'Click an object, or pick it here') + ': the box goes onto it, staying where it is.', c: 'amber' },
+      { list: objs.map(o => { const n = cutsOn(o.id).length; return { id: 'cuton:' + o.id, label: o.rec.name, sub: baseName(o.rec.file) + (n >= CUT_MAX && o.id !== r.on ? ` · ${CUT_MAX} cut-outs: full` : ''), act: 'i:cutOn', v: o.id, on: o.id === r.on, dis: dis || o.id === r.on || n >= CUT_MAX }; }) });
+  }
+  B.push({ label: 'Size (5 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `cgrow:${i}:-`, label: n + ' −', act: 'i:cgrow', v: i + ':-0.05', dis: mv }, { id: `cgrow:${i}:+`, label: n + ' +', act: 'i:cgrow', v: i + ':0.05', dis: mv }]) },
+    { label: 'Size, every side', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'csize:' + k, label: '×' + k, act: 'i:csize', v: k, dis: mv })) },
+    { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
+    { label: 'Preview (this device only, while editing)', row: [{ id: 'preview:seen', label: 'As seen', act: 'i:preview', v: 'seen', on: pv === 'seen', dis }, { id: 'preview:cut', label: 'Cut', act: 'i:preview', v: 'cut', on: pv === 'cut', dis }, { id: 'preview:whole', label: 'Whole', act: 'i:preview', v: 'whole', on: pv === 'whole', dis }] });
+}
+function cubeBlocks(it, B, dis, mv) {
+  const r = it.rec;
+  B.push({ h: r.name, sub: 'Trigger cube' + (r.all ? ' · for everyone here' : '') + (it.on === false ? ' · switched off' : '') + (it.act ? (r.all ? ' · active' : ' · active for you') : '') }, { kv: [['Size', r.size.map(metres).join(' × ') + ' (x, height, z)']] });
+  if (it.on === false) B.push({ p: swWhy(it) + '. ' + (it.act ? 'It is not entered again, but what it made as it stays once entered stays.' : 'It reacts to no one until it is switched on again.'), c: 'amber' });
+  for (const [l, word] of [['show', 'Shows'], ['hide', 'Hides']]) {
+    if (!r[l].length) { B.push({ kv: [[word, 'nothing']] }); continue; }
+    r[l].forEach((id, k) => B.push({ label: k ? '' : `${word} (${r[l].length})`, row: [
+      { id: `flash:${l}:${id}`, label: (l === 'show' ? '✓ ' : '✕ ') + nameOf(id) + (STU.items.has(id) && STU.items.get(id).kind === 'c' ? (l === 'show' ? ' · switched on' : ' · switched off') : ''), act: 'i:flash', v: id, col: l === 'hide' ? 'red' : undefined },
+      { id: `open:${l}:${id}`, label: 'Its card', act: 'i:open', v: id, dis: !STU.items.has(id) },
+      { id: `unlist:${l}:${id}`, label: '✕', act: 'i:unlist', v: l + ':' + id, dis }] }));
+  }
+  B.push({ label: 'Size (10 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `grow:${i}:-`, label: n + ' −', act: 'i:grow', v: i + ':-0.1', dis: mv }, { id: `grow:${i}:+`, label: n + ' +', act: 'i:grow', v: i + ':0.1', dis: mv }]) },
+    { label: 'Active', row: [{ id: 'mode:while', label: 'While inside', act: 'i:mode', v: 'while', on: r.mode === 'while', dis }, { id: 'mode:stay', label: 'Stays once entered', act: 'i:mode', v: 'stay', on: r.mode === 'stay', dis }] },
+    { label: 'Works for', row: [{ id: 'all:each', label: 'Each person', act: 'i:all', v: 'each', on: !r.all, dis }, { id: 'all:all', label: 'Everyone here', act: 'i:all', v: 'all', on: !!r.all, dis }] },
+    ...keyBlocks(it, dis),
+    { p: r.key ? 'It reacts to its key, so it works for everyone here alike.' : r.all ? 'Everyone here: as soon as anyone in a headset is inside it, it works for everyone at this circle, at the same moment (what it shows, hides, changes and starts)' + (r.mode === 'stay' ? ', and stays so once anyone has been inside.' : '.') : 'Each person: it works only for whoever is inside it; the others see nothing change.', c: 'faint' },
+    { label: `Shows ${r.show.length} · hides ${r.hide.length}`, row: [{ id: 'pick:show', label: STU.pick && STU.pick.id === it.id && STU.pick.list === 'show' ? 'Done' : 'Pick what it shows', act: 'i:pickFor', v: 'show', on: !!(STU.pick && STU.pick.id === it.id && STU.pick.list === 'show'), dis },
+      { id: 'pick:hide', label: STU.pick && STU.pick.id === it.id && STU.pick.list === 'hide' ? 'Done' : 'Pick what it hides', act: 'i:pickFor', v: 'hide', on: !!(STU.pick && STU.pick.id === it.id && STU.pick.list === 'hide'), dis }] });
+  if (STU.pick && STU.pick.id === it.id) B.push({ p: (XR.on ? 'Point at objects, sounds and other cubes and pull the trigger to add or remove them' : 'Click objects, sounds and other cubes (or their names under Items) to add or remove them') + '; a cube it hides is switched off while this one is active, one it shows waits switched off until this one switches it on. Done when finished.', c: 'amber' });
+  texCubeBlocks(it, B, dis);
+  playCubeBlocks(it, B, dis);
+  sendBlocks(it, B, dis);
+  B.push({ p: 'Lines from the cube: green to what it shows (a cube: switches on), red to what it hides (a cube: switches off), amber to what it changes the pictures of, blue to what it starts.', c: 'faint' });
+}
+function shapeBlocks(it, B, dis, mv) {
+  const r = it.rec, rs = mv || recording(it);
+  const hides = r.look === 'hide';
+  B.push({ h: r.name, sub: 'Shape' + hiddenSub(it, it.shown) }, { kv: [['Shape', SHAPE_WORD[r.shape]], ['Size', r.size.map(metres).join(' × ') + ' (x, height, z)'], ['Look', hides ? 'hides what is behind it' : 'in its colour']] },
+    ...(r.shape === 'goggles' ? gogBlocks(r, dis) : [{ label: 'Shape', row: SHAPE_PRIMS.map(k => ({ id: 'pshape:' + k, label: SHAPE_WORD[k], act: 'i:shape', v: k, on: r.shape === k, dis })) }]),
+    { label: 'Look', row: [{ id: 'look:colour', label: 'Colour', act: 'i:look', v: 'colour', on: !hides, dis }, { id: 'look:hide', label: 'Hides things', act: 'i:look', v: 'hide', on: hides, dis }] },
+    { p: hides ? 'Invisible: it hides the scene behind it (in AR your room shows through it; in VR the floor and sky). Seen only while editing, as a see-through fill.' : 'Drawn in its colour, lit as the objects are.', c: 'faint' },
+    { label: 'Colour' + (hides ? ' (seen only while editing)' : ''), row: SHAPE_COLS.map(([c, n]) => ({ id: 'colour:' + c, label: n, act: 'i:colour', v: c, on: r.colour === c, sw: c, dis })) },
+    { page: true, colour: { id: 'stuShapeCol', act: 'i:colour', tgt: 'shape', value: r.colour, label: 'Any colour…', dis } },
+    { xr: true, row: [{ id: 'cpk:shape', label: 'Any colour…', act: 'cpkOpen', v: 'shape', on: !!CPK.open && CPK.open.tgt === 'shape', sw: r.colour, dis }] },
+    ...(CPK.open && CPK.open.where === 'xr' && CPK.open.tgt === 'shape' ? [{ xr: true, picker: { id: 'cpk', tgt: 'shape' } }] : []),
+    { label: 'Size (10 cm a press)', row: ['x', 'height', 'z'].flatMap((n, i) => [{ id: `pgrow:${i}:-`, label: n + ' −', act: 'i:pgrow', v: i + ':-0.1', dis: rs }, { id: `pgrow:${i}:+`, label: n + ' +', act: 'i:pgrow', v: i + ':0.1', dis: rs }]) },
+    { label: 'Size, every side', row: [0.5, 0.9, 1.1, 2].map(k => ({ id: 'psize:' + k, label: '×' + k, act: 'i:psize', v: k, dis: rs })) },
+    { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }, { id: 'floor', label: 'On the floor', act: 'i:floor', dis: mv }] });
+  if (r.shape === 'plane') B.push({ p: 'A plane stands upright: its z size is not used.', c: 'faint' });
+  trkBlocks(it, B, dis);
+  behaveBlocks(it, B, dis);
+  motionBlocks(it, B, dis);
+  pathBlocks(it, B, dis, mv);
+}
+function emptyBlocks(it, B, dis, mv) {
+  const r = it.rec;
+  const fs = followersOf(it.id);
+  B.push({ h: r.name, sub: 'Empty' + hiddenSub(it, it.shown) }, { kv: [['Place', r.p.map(v => v.toFixed(2)).join(', ') + ' (x, height, z, m)'], ['Followed by', fs.length ? fs.map(f => f.rec.name).join(', ') : 'nothing yet']] },
+    { p: 'A point seen only while editing: a sound can follow it (on the sound\'s card: Follow an object..., then point at it), a cube can show or hide it (and so the sounds that follow it), and it moves and groups as anything else.', c: 'faint' });
+  if (fs.length) B.push({ list: fs.map(f => ({ id: 'sel:' + f.id, label: f.rec.name, sub: 'sound · follows it', act: 'sel', v: f.id, col: f.look.col })) });
+  B.push({ label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] });
+  trkBlocks(it, B, dis);
+  behaveBlocks(it, B, dis);
+  motionBlocks(it, B, dis);
+  pathBlocks(it, B, dis, mv);
+}
+function soundBlocks(it, B, dis, mv) {
+  const r = it.rec;
+  if (isLive(it)) {
+    liveBlocks(it, B, dis);
+    pathBlocks(it, B, dis, mv);
+    return;
+  }
+  const F = it.F;
+  B.push({ h: r.name, sub: 'Sound' + hiddenSub(it, it.heard) }, { kv: [['File', r.file + (STU.fileMap.get(r.file) ? ' · ' + mb(STU.fileMap.get(r.file).bytes) : '')], ['Volume', Math.round(r.vol * 100) + ' %'], ['Full volume within', metres(r.r)], ['Plays', syncOf(it) ? `with ${syncOf(it).rec.name}'s recorded path` : (r.loop ? 'in a loop, ' : 'once, ') + (r.start === 'always' ? 'always' : 'when a cube shows it')],
+    ['Follows', r.on ? followWords(it) + (r.o ? `, ${cmOrM(Math.hypot(...r.o))} from it` : ', on it') : 'nothing']] });
+  followBlocks(it, B, dis);
+  syncBlocks(it, B);
+  if (F && (F.state === 'failed' || F.state === 'over')) B.push({ p: F.err, c: 'amber' });
+  else if (F && F.stream) B.push({ p: `Streamed (${Math.floor(F.dur / 60)} min ${Math.round(F.dur % 60)} s: longer than 20 s), so it is not held in memory.`, c: 'faint' });
+  else if (!(HOST.audio && HOST.audio.fx && HOST.audio.fx())) B.push({ p: 'No sound yet: tap anywhere, or turn on the Sound button.', c: 'faint' });
+  else if (HOST.audio.muted) B.push({ p: 'The Sound button is off on this device: nothing plays.', c: 'faint' });
+  B.push({ p: 'Mono files place best: a stereo one is played from its point, mixed (Upload makes sounds mono).', c: 'faint' });
+  B.push({ label: 'Source', row: [{ id: 'live:on', label: 'Live sound: off', act: 'i:live', v: 'on', on: false, dis }] });
+  B.push({ label: 'Volume', row: [{ id: 'vol:-', label: 'Quieter', act: 'i:vol', v: -1, dis }, { id: 'vol:+', label: 'Louder', act: 'i:vol', v: 1, dis }] },
+    { label: 'Full volume within', row: [{ id: 'reach:-', label: 'Nearer', act: 'i:reach', v: -1, dis }, { id: 'reach:+', label: 'Further', act: 'i:reach', v: 1, dis }] },
+    { label: 'Plays', row: [{ id: 'loop:on', label: 'Loop', act: 'i:loop', v: 'on', on: r.loop, dis }, { id: 'loop:off', label: 'Once', act: 'i:loop', v: 'off', on: !r.loop, dis },
+      { id: 'start:always', label: 'Always', act: 'i:start', v: 'always', on: r.start === 'always', dis }, { id: 'start:shown', label: 'When shown', act: 'i:start', v: 'shown', on: r.start === 'shown', dis }] },
+    { p: SOUND_NOTE, c: 'faint' });
+  playNote(it, 'sound', B);
+  pathBlocks(it, B, dis, mv);
 }
 const hiddenSub = (it, on) => (on ? '' : it.notHere ? (it.rec.shows === 'ar' ? ' · only in AR: not shown here' : ' · only in VR: not shown here') : ' · hidden for you now');
 function showsBlocks(it, B, dis) {
@@ -25694,13 +25762,10 @@ function pickables() {
   const L = _pickL; L.length = 0;
   for (const it of STU.items.values()) {
     if (it.kind === 'o') { if (it.model && it.holder.visible) L.push(it.proxy); else if (it.grey.group.visible) L.push(it.greyHit); }
-    else if (it.kind === 's') { if (it.holder.visible) L.push(it.look.hit); }
     else if (it.kind === 'x') { if (it.holder.visible && !cutsHid(it)) { L.push(it.look.hit); if (STU.sel === it.id) for (const c of it.look.corners) L.push(c); } }
     else if (it.kind === 'c' && it.holder.visible) { L.push(it.look.fill); if (STU.sel === it.id) for (const c of it.look.corners) L.push(c); }
     else if (it.kind === 'p' && it.holder.visible) { L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill); if (STU.sel === it.id && it.rec.shape === 'cube') for (const c of it.look.corners) L.push(c); }
-    else if (it.kind === 'e' && it.holder.visible) L.push(it.look.hit);
     else if (it.K.hit && it.holder.visible) L.push(it.look.hit);
-    else if (it.kind === 'd' && it.holder.visible) L.push(it.look.hit);
   }
   for (const h of ghostHits()) L.push(h);
   return L;
@@ -30381,9 +30446,9 @@ function carryItem(c, dt) {
   const o = carryOther(c, 'item', G.id);
   GL.world.updateWorldMatrix(true, false);
   _mi.copy(GL.world.getWorldQuaternion(_mq)).invert();
-  if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w')) {
+  if (o && !G.vis && it.K.both) {
     if (c.i < o.i) return;
-    const d = c.o.distanceTo(o.o), vec = it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w';
+    const d = c.o.distanceTo(o.o), vec = it.K.both === 3;
     _mv.copy(c.o).add(o.o).multiplyScalar(0.5);
     const W = G.two || (G.two = o.grab.two = { d0: Math.max(0.05, d), s0: vec ? it.holder.scale.clone() : it.holder.scale.x, m0: _mv.clone(), p0: it.holder.getWorldPosition(new THREE.Vector3()) });
     it.holder.position.copy(GL.world.worldToLocal(W.p0.clone().add(_mv).sub(W.m0)));
@@ -32106,7 +32171,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '14b0729d9f60cad6';
+const STUDIO_BUILD = '8738d5a6d60ad5bb';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

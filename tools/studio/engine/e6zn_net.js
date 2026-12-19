@@ -776,3 +776,13 @@ function netState(id) {
   };
 }
 const netStates = () => Object.fromEntries(netItems().map(it => [it.id, netState(it.id)]));
+// a network's hooks in the registry of kinds (kinds.js; plan row MR, row 12, step 3b): what the shared code once asked with
+// its letter, n. No place: it draws its nodes' rings and threads itself
+kindOn('n', {
+  make(it) { it.look = { col: SEQ_COL, drop() { /* nothing made */ } }; it.holder = new THREE.Group(); },
+  drop: netDrop,   // (its outcome here)
+  sub(it) { return netSub(it.rec) + (it.rec.locked ? ' · locked' : ''); },
+  tile(it, card) { card.tile = { k: 'seq', col: NET_PAL[0] }; card.sub = 'Network · ' + netSub(it.rec); },
+  blocks(it, B, dis, mv, ed) { netBlocks(it, B, dis, ed); return true; },   // (its card whole)
+  noplace: true,
+});

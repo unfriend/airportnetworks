@@ -654,7 +654,7 @@ kindOn('v', {
     GL.edit.add(it.look.deco); GL.items.add(it.look.bar);
   },
   drop: screenDrop, rec: screenRec, box: screenBox, wmax: 20, hit: true,   // (its playlist, look and width; its panel pointed at)
-  sub: it => screenSub(it.rec) + (it.rec.sync === 'own' ? ' · each person' : ''),
+  sub: (it, me) => screenSub(it.rec) + (it.rec.sync === 'own' ? ' · each person' : '') + me,
   tile(it, card, state) { const r = it.rec; card.tile = { k: r.look === 'audio' ? 'sound' : 'screen', col: it.look.col }; card.sub = screenSub(r); state.unshift(r.ctl === 'any' ? 'controls for anyone' : '', r.sync === 'own' ? 'each person' : ''); },
-  blocks: screenBlocks,
+  blocks: screenBlocks, fade: 'hide', both: 3,
 });

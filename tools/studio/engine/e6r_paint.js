@@ -986,3 +986,18 @@ function duplicatePainting(it) {
   paintKeep(nid, mk, S, null);
   return nid;
 }
+// a painting's hooks in the registry of kinds (kinds.js; plan row MR, row 12, step 3b): what the shared code once asked
+// with its letter, d
+kindOn('d', {
+  // its strokes' meshes in its holder (scaled to its size), its box unseen
+  make(it, id) {
+    it.look = paintLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.deco);
+  },
+  drop: paintDrop, rec: paintRec, box: paintBox, hit: true,   // (its meshes; its strokes and words; its unseen box)
+  sub: (it, me) => paintSub(it.rec) + me,
+  tile(it, card) { const r = it.rec; card.tile = { k: 'paint', col: paintCols(r)[0] || it.look.col, cols: paintCols(r) }; card.sub = paintSub(r) + (r.src ? ' · in a file' : ''); },
+  blocks: paintingBlocks, fade: 'snap', both: 3,
+});
