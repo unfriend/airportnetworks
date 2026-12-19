@@ -6,10 +6,10 @@ import path from 'node:path';
 import { R2Error } from '../r2.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
   LOGS_DIR, MAX_LOGS, AUTO_KEEP, AUTO_DAYS, ROOM_KEEP, ROOM_DAYS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from '../notes.mjs';
-import { json, noStore, answerEarly, smallBody, sendBytes } from '../http.mjs';
+import { json, noStore, answerEarly, smallBody, sendBytes, makeRouter } from '../http.mjs';
 
 export function makeNotesApi(ctx) {
-  const { OPT, LIM, log, tally, clientOf, fill, wait, NOTES_ON, NOTES_DIR, R2C, RX, SCENES, storeSays } = ctx;
+  const { auth, OPT, LIM, log, tally, clientOf, fill, wait, NOTES_ON, NOTES_DIR, R2C, RX, SCENES, storeSays } = ctx;
   // ---- the developer notebook (tools/notes/SPEC.md, "The relay"; relay/notes.mjs): POST /api/notes keeps a note, GET lists
   // them (newest first) or reads one, its audio and its pictures (with byte ranges), POST /api/notes/<id> sets its status and
   // transcript, POST /api/notes/<id>/delete removes it. GET and POST only (CORS). Never a note's words, a name or a
@@ -18,75 +18,68 @@ export function makeNotesApi(ctx) {
   // nonce -> { id, pending }, built from the store's notes on first use (both backends)
   let NONCES = null;
   const nonceIndex = () => (NONCES ||= NOTES.list().then(rows => { const m = new Map(); for (const s of rows) if (s.nonce) m.set(s.nonce, { id: s.id, pending: false }); return m; }).catch(err => { NONCES = null; throw err; }));
-  async function notesApi(req, res, url) {
-    const no = (status, error, extra) => answerEarly(req, res, status, { error }, extra);
-    if (!NOTES) return no(404, 'this relay keeps no notes');
-    const p = url.pathname, m = /^\/api\/notes(?:\/([^/]+)(?:\/(audio|delete|shot\/([12])))?)?$/.exec(p);
-    if (!m) return no(404, 'no such endpoint');
-    const [, id, sub, shot] = m;
-    const fail = err => {
-      log('notes: storage error (' + (err instanceof R2Error ? storeSays(err) : err.code || err.message) + ')');
-      if (!res.headersSent) json(res, err instanceof R2Error ? 502 : 500, { error: err instanceof R2Error ? storeSays(err) : 'cannot read or write the notes' });
-    };
-    try {
-      if (!id) {
-        if (req.method === 'GET') return json(res, 200, { notes: await NOTES.list() }, noStore);
-        if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'GET, POST' });
-        const who = LIM.notes ? clientOf(req) : null;
-        if (who && fill(who, 'n', LIM.notes) < 1) { tally('requests refused: too many notes from one address'); return answerEarly(req, res, 429, { error: 'too many notes from your network: wait a minute' }, { 'Retry-After': String(wait(who, 'n', LIM.notes)) }); }
-        const text = await smallBody(req, res, NOTE_BODY, `a note is at most ${NOTE_BODY >> 20} MB`);
-        if (text === null) return;
-        let b = null;
-        try { b = JSON.parse(text); } catch { /* said below */ }
-        const got = Date.now(), r = parseNote(b, got, { bench: !!OPT.bench });   // (a replay snapshot only on the bench's relay, tools/bench/SPEC.md 24.3)
-        if (r.error) return json(res, 400, { error: r.error });
-        // a note sent twice (a retry after an answer was lost) is kept once: by the client's nonce
-        const nx = r.note.nonce ? await nonceIndex() : null, was = nx && nx.get(r.note.nonce);
-        if (was && (was.pending || await NOTES.exists(was.id))) return json(res, 200, { id: was.id, again: true }, noStore);
-        if (await NOTES.count() >= MAX_NOTES) return json(res, 507, { error: `at most ${MAX_NOTES} notes are kept: delete some` });
-        let nid = newId(got);
-        for (let i = 0; i < 5 && await NOTES.exists(nid); i++) nid = newId(got);
-        r.note.id = nid;
-        if (nx) nx.set(r.note.nonce, { id: nid, pending: true });
-        r.note.size = (r.audio ? r.audio.buf.length : 0) + r.shots.reduce((n, s) => n + s.buf.length, 0) + text.length;
-        try { await NOTES.put(nid, r.note, r.audio, r.shots); } catch (err) { if (nx) nx.delete(r.note.nonce); throw err; }
-        if (nx) nx.set(r.note.nonce, { id: nid, pending: false });
-        if (who) who.n = Math.max(0, fill(who, 'n', LIM.notes) - 1);
-        log(`note ${nid} ${r.note.size}`);
-        return json(res, 201, { id: nid, ...(r.warn ? { warn: r.warn } : {}) }, noStore);
-      }
-      if (!NOTE_ID.test(id)) return no(404, 'no such note');
-      if (sub === 'delete') {
-        if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'POST' });
-        if (!await NOTES.del(id)) return no(404, 'no such note');
-        return json(res, 200, { ok: true }, noStore);
-      }
-      if (!sub) {
-        if (req.method === 'GET') {
-          const n = await NOTES.get(id);
-          return n ? json(res, 200, n, noStore) : no(404, 'no such note');
-        }
-        if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'GET, POST' });
-        const text = await smallBody(req, res, MAX_UPDATE, 'at most 256 KB');
-        if (text === null) return;
-        let b = null;
-        try { b = JSON.parse(text); } catch { /* said below */ }
-        const u = parseUpdate(b);
-        if (u.error) return json(res, 400, { error: u.error });
-        const n = await NOTES.update(id, u.patch);
-        return n ? json(res, 200, n, noStore) : no(404, 'no such note');
-      }
-      // audio and pictures: the bytes with their type, one byte range, never kept
-      if (req.method !== 'GET' && req.method !== 'HEAD') return no(405, 'method not allowed', { Allow: 'GET, HEAD' });
-      const n = await NOTES.get(id);
-      if (!n) return no(404, 'no such note');
-      const meta = shot ? (n.shots || [])[+shot - 1] : n.audio;
-      if (!meta || !meta.file) return no(404, shot ? 'no such picture' : 'this note has no recording');
-      const f = await NOTES.file(id, meta.file);
-      if (!f) return no(404, 'the file is gone');
-      return sendBytes(req, res, f.buf, shot ? 'image/jpeg' : meta.type);
-    } catch (err) { fail(err); }
+  // the family's refusals, through answerEarly; a storage error of any route said in the log by its code (never a note's
+  // words or a row)
+  const no = (req, res, status, error, extra) => answerEarly(req, res, status, { error }, extra);
+  const safe = (what, words) => run => async (req, res, x) => {
+    try { return await run(req, res, x); } catch (err) {
+      log(what + ': storage error (' + (err instanceof R2Error ? storeSays(err) : err.code || err.message) + ')');
+      if (!res.headersSent) json(res, err instanceof R2Error ? 502 : 500, { error: err instanceof R2Error ? storeSays(err) : words });
+    }
+  };
+  const noted = safe('notes', 'cannot read or write the notes');
+  // POST /api/notes: a note kept (its body read after the limit per address)
+  async function noteNew(req, res) {
+    const who = LIM.notes ? clientOf(req) : null;
+    if (who && fill(who, 'n', LIM.notes) < 1) { tally('requests refused: too many notes from one address'); return answerEarly(req, res, 429, { error: 'too many notes from your network: wait a minute' }, { 'Retry-After': String(wait(who, 'n', LIM.notes)) }); }
+    const text = await smallBody(req, res, NOTE_BODY, `a note is at most ${NOTE_BODY >> 20} MB`);
+    if (text === null) return;
+    let b = null;
+    try { b = JSON.parse(text); } catch { /* said below */ }
+    const got = Date.now(), r = parseNote(b, got, { bench: !!OPT.bench });   // (a replay snapshot only on the bench's relay, tools/bench/SPEC.md 24.3)
+    if (r.error) return json(res, 400, { error: r.error });
+    // a note sent twice (a retry after an answer was lost) is kept once: by the client's nonce
+    const nx = r.note.nonce ? await nonceIndex() : null, was = nx && nx.get(r.note.nonce);
+    if (was && (was.pending || await NOTES.exists(was.id))) return json(res, 200, { id: was.id, again: true }, noStore);
+    if (await NOTES.count() >= MAX_NOTES) return json(res, 507, { error: `at most ${MAX_NOTES} notes are kept: delete some` });
+    let nid = newId(got);
+    for (let i = 0; i < 5 && await NOTES.exists(nid); i++) nid = newId(got);
+    r.note.id = nid;
+    if (nx) nx.set(r.note.nonce, { id: nid, pending: true });
+    r.note.size = (r.audio ? r.audio.buf.length : 0) + r.shots.reduce((n, s) => n + s.buf.length, 0) + text.length;
+    try { await NOTES.put(nid, r.note, r.audio, r.shots); } catch (err) { if (nx) nx.delete(r.note.nonce); throw err; }
+    if (nx) nx.set(r.note.nonce, { id: nid, pending: false });
+    if (who) who.n = Math.max(0, fill(who, 'n', LIM.notes) - 1);
+    log(`note ${nid} ${r.note.size}`);
+    return json(res, 201, { id: nid, ...(r.warn ? { warn: r.warn } : {}) }, noStore);
   }
+  // a note's audio or picture: the bytes with their type, one byte range, never kept
+  async function noteFile(req, res, id, shot) {
+    const n = await NOTES.get(id);
+    if (!n) return no(req, res, 404, 'no such note');
+    const meta = shot ? (n.shots || [])[+shot - 1] : n.audio;
+    if (!meta || !meta.file) return no(req, res, 404, shot ? 'no such picture' : 'this note has no recording');
+    const f = await NOTES.file(id, meta.file);
+    if (!f) return no(req, res, 404, 'the file is gone');
+    return sendBytes(req, res, f.buf, shot ? 'image/jpeg' : meta.type);
+  }
+  const NOTE_PATH = /^\/api\/notes\/([^/]+)(?:\/(audio|delete|shot\/([12])))?$/;
+  const NOTE_ROUTES = [
+    { method: 'GET', path: '/api/notes', run: noted(async (req, res) => json(res, 200, { notes: await NOTES.list() }, noStore)) },
+    { method: 'POST', path: '/api/notes', run: noted(noteNew) },
+    { method: '*', path: p => { const m = NOTE_PATH.exec(p); return m && !NOTE_ID.test(m[1]) ? m : null; }, run: (req, res) => no(req, res, 404, 'no such note') },
+    { method: 'POST', path: /^\/api\/notes\/([^/]+)\/delete$/, run: noted(async (req, res, x) => (!await NOTES.del(x.m[1]) ? no(req, res, 404, 'no such note') : json(res, 200, { ok: true }, noStore))) },
+    { method: 'GET', path: /^\/api\/notes\/([^/]+)$/, run: noted(async (req, res, x) => { const n = await NOTES.get(x.m[1]); return n ? json(res, 200, n, noStore) : no(req, res, 404, 'no such note'); }) },
+    { method: 'POST', path: /^\/api\/notes\/([^/]+)$/, body: { max: MAX_UPDATE, error: 'at most 256 KB' }, run: noted(async (req, res, x) => {
+      let b = null;
+      try { b = JSON.parse(x.body); } catch { /* said below */ }
+      const u = parseUpdate(b);
+      if (u.error) return json(res, 400, { error: u.error });
+      const n = await NOTES.update(x.m[1], u.patch);
+      return n ? json(res, 200, n, noStore) : no(req, res, 404, 'no such note');
+    }) },
+    { method: ['GET', 'HEAD'], path: /^\/api\/notes\/([^/]+)\/(audio|shot\/([12]))$/, run: noted((req, res, x) => noteFile(req, res, x.m[1], x.m[3])) },
+  ];
   // ---- run logs (tools/notes/SPEC.md, "Run logs"; relay/notes.mjs): kept beside the notes (their .logs/), on and off with them.
   // POST /api/logs begins a run (201 { id }; a nonce sent again: 200 { id, again }), POST /api/logs/<id> { seq, rows, end? }
   // adds a part (sent again under the same seq, it replaces itself), GET /api/logs lists the runs (newest first), GET
@@ -111,85 +104,71 @@ export function makeNotesApi(ctx) {
     if (n) log(`logs: ${n} ${what} run${n === 1 ? '' : 's'} pruned`);
     return n;
   }
-  async function logsApi(req, res, url) {
-    const no = (status, error, extra) => answerEarly(req, res, status, { error }, extra);
-    if (!LOGS) return no(404, 'this relay keeps no notes');
-    const m = /^\/api\/logs(?:\/([^/]+)(?:\/(delete))?)?$/.exec(url.pathname);
-    if (!m) return no(404, 'no such endpoint');
-    const [, id, sub] = m;
+  const logged = safe('logs', 'cannot read or write the run logs');
+  // POST /api/logs: a run begun (its body read after the limit per address)
+  async function logNew(req, res) {
+    const who = LIM.notes ? clientOf(req) : null;
+    if (who && fill(who, 'n', LIM.notes) < 1) { tally('requests refused: too many notes from one address'); return answerEarly(req, res, 429, { error: 'too many notes from your network: wait a minute' }, { 'Retry-After': String(wait(who, 'n', LIM.notes)) }); }
+    const text = await smallBody(req, res, MAX_LOG_START, `a run's start is at most ${MAX_LOG_START >> 10} KB`);
+    if (text === null) return;
+    let b = null;
+    try { b = JSON.parse(text); } catch { /* said below */ }
+    const got = Date.now(), r = parseLogStart(b, got);
+    if (r.error) return json(res, 400, { error: r.error });
+    // a start sent again with its nonce gets the first one's run. (v331) The nonce is taken before anything is awaited
+    // (a pending start's entry is { p }, its run's id once written): two starts of one run at once were two runs (room
+    // FJV, 8 December 2026: 20261208-145302-nfoq and -uhse, one nonce, 145 ms apart), as each missed the other's
+    const nx = r.log.nonce ? await logNonces() : null;
+    for (let was; nx && (was = nx.get(r.log.nonce));) {
+      const id = typeof was === 'string' ? (await LOGS.exists(was) ? was : null) : await was.p;
+      if (id) return json(res, 200, { id, again: true }, noStore);
+      if (nx.get(r.log.nonce) === was) { nx.delete(r.log.nonce); break; }   // (a pruned or deleted run's, or a start that failed: free again)
+    }
+    let settle = null;
+    if (nx) {
+      let done; const p = new Promise(go => { done = go; }), mine = { p };
+      nx.set(r.log.nonce, mine);
+      settle = id => { if (!settle) return; settle = null; if (id) nx.set(r.log.nonce, id); else if (nx.get(r.log.nonce) === mine) nx.delete(r.log.nonce); done(id); };
+    }
+    let nid;
     try {
-      if (!id) {
-        if (req.method === 'GET') return json(res, 200, { logs: await LOGS.list() }, noStore);
-        if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'GET, POST' });
-        const who = LIM.notes ? clientOf(req) : null;
-        if (who && fill(who, 'n', LIM.notes) < 1) { tally('requests refused: too many notes from one address'); return answerEarly(req, res, 429, { error: 'too many notes from your network: wait a minute' }, { 'Retry-After': String(wait(who, 'n', LIM.notes)) }); }
-        const text = await smallBody(req, res, MAX_LOG_START, `a run's start is at most ${MAX_LOG_START >> 10} KB`);
-        if (text === null) return;
-        let b = null;
-        try { b = JSON.parse(text); } catch { /* said below */ }
-        const got = Date.now(), r = parseLogStart(b, got);
-        if (r.error) return json(res, 400, { error: r.error });
-        // a start sent again with its nonce gets the first one's run. (v331) The nonce is taken before anything is awaited
-        // (a pending start's entry is { p }, its run's id once written): two starts of one run at once were two runs (room
-        // FJV, 8 December 2026: 20261208-145302-nfoq and -uhse, one nonce, 145 ms apart), as each missed the other's
-        const nx = r.log.nonce ? await logNonces() : null;
-        for (let was; nx && (was = nx.get(r.log.nonce));) {
-          const id = typeof was === 'string' ? (await LOGS.exists(was) ? was : null) : await was.p;
-          if (id) return json(res, 200, { id, again: true }, noStore);
-          if (nx.get(r.log.nonce) === was) { nx.delete(r.log.nonce); break; }   // (a pruned or deleted run's, or a start that failed: free again)
-        }
-        let settle = null;
-        if (nx) {
-          let done; const p = new Promise(go => { done = go; }), mine = { p };
-          nx.set(r.log.nonce, mine);
-          settle = id => { if (!settle) return; settle = null; if (id) nx.set(r.log.nonce, id); else if (nx.get(r.log.nonce) === mine) nx.delete(r.log.nonce); done(id); };
-        }
-        let nid;
-        try {
-          if (r.log.auto || r.log.why === 'room') await logsPrune(got, r.log.why === 'room');   // (a nonce of a pruned run left in nx is harmless: was is checked to exist)
-          if (await LOGS.count() >= MAX_LOGS) { if (settle) settle(null); return json(res, 507, { error: `at most ${MAX_LOGS} run logs are kept: delete some` }); }
-          nid = newId(got);
-          for (let i = 0; i < 5 && await LOGS.exists(nid); i++) nid = newId(got);
-          r.log.id = nid;
-          await LOGS.put(nid, r.log);
-        } catch (err) { if (settle) settle(null); throw err; }
-        if (settle) settle(nid);
-        if (who) who.n = Math.max(0, fill(who, 'n', LIM.notes) - 1);
-        log(`log ${nid} begun${r.log.auto ? ' (auto)' : ''}`);
-        return json(res, 201, { id: nid }, noStore);
-      }
-      if (!NOTE_ID.test(id)) return no(404, 'no such run');
-      if (sub === 'delete') {
-        if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'POST' });
-        if (!await LOGS.del(id)) return no(404, 'no such run');
-        return json(res, 200, { ok: true }, noStore);
-      }
-      if (req.method === 'GET') {
-        const g = await LOGS.full(id);
-        return g ? json(res, 200, g, noStore) : no(404, 'no such run');
-      }
-      if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'GET, POST' });
-      const text = await smallBody(req, res, MAX_PART, `a part is at most ${MAX_PART >> 10} KB`);
-      if (text === null) return;
+      if (r.log.auto || r.log.why === 'room') await logsPrune(got, r.log.why === 'room');   // (a nonce of a pruned run left in nx is harmless: was is checked to exist)
+      if (await LOGS.count() >= MAX_LOGS) { if (settle) settle(null); return json(res, 507, { error: `at most ${MAX_LOGS} run logs are kept: delete some` }); }
+      nid = newId(got);
+      for (let i = 0; i < 5 && await LOGS.exists(nid); i++) nid = newId(got);
+      r.log.id = nid;
+      await LOGS.put(nid, r.log);
+    } catch (err) { if (settle) settle(null); throw err; }
+    if (settle) settle(nid);
+    if (who) who.n = Math.max(0, fill(who, 'n', LIM.notes) - 1);
+    log(`log ${nid} begun${r.log.auto ? ' (auto)' : ''}`);
+    return json(res, 201, { id: nid }, noStore);
+  }
+  const LOG_PATH = /^\/api\/logs\/([^/]+)(?:\/delete)?$/;
+  const LOG_ROUTES = [
+    { method: 'GET', path: '/api/logs', run: logged(async (req, res) => json(res, 200, { logs: await LOGS.list() }, noStore)) },
+    { method: 'POST', path: '/api/logs', run: logged(logNew) },
+    { method: '*', path: p => { const m = LOG_PATH.exec(p); return m && !NOTE_ID.test(m[1]) ? m : null; }, run: (req, res) => no(req, res, 404, 'no such run') },
+    { method: 'POST', path: /^\/api\/logs\/([^/]+)\/delete$/, run: logged(async (req, res, x) => (!await LOGS.del(x.m[1]) ? no(req, res, 404, 'no such run') : json(res, 200, { ok: true }, noStore))) },
+    { method: 'GET', path: /^\/api\/logs\/([^/]+)$/, run: logged(async (req, res, x) => { const g = await LOGS.full(x.m[1]); return g ? json(res, 200, g, noStore) : no(req, res, 404, 'no such run'); }) },
+    { method: 'POST', path: /^\/api\/logs\/([^/]+)$/, body: { max: MAX_PART, error: `a part is at most ${MAX_PART >> 10} KB` }, run: logged(async (req, res, x) => {
+      const id = x.m[1];
       let b = null;
-      try { b = JSON.parse(text); } catch { /* said below */ }
+      try { b = JSON.parse(x.body); } catch { /* said below */ }
       const u = parseLogPart(b);
       if (u.error) return json(res, 400, { error: u.error });
       const r = await LOGS.append(id, u.seq, u.rows, u.end);
-      if (!r) return no(404, 'no such run');
+      if (!r) return no(req, res, 404, 'no such run');
       if (r.error) return json(res, r.status, { error: r.error });
       if (u.end) log(`log ${id} ended ${r.log.size}`);
       return json(res, 200, { ok: true, parts: r.log.parts.length, rows: r.log.rows, events: r.log.events, size: r.log.size, ended: r.log.ended }, noStore);
-    } catch (err) {
-      log('logs: storage error (' + (err instanceof R2Error ? storeSays(err) : err.code || err.message) + ')');
-      if (!res.headersSent) json(res, err instanceof R2Error ? 502 : 500, { error: err instanceof R2Error ? storeSays(err) : 'cannot read or write the run logs' });
-    }
-  }
-  // /api/notes/... and /api/logs/... (the paths api() hands this family); store: the notes' (the bench keeps its jobs beside it)
-  function handle(req, res, url) {
-    const p = url.pathname;
-    if (p === '/api/logs' || p.startsWith('/api/logs/')) return logsApi(req, res, url);
-    return notesApi(req, res, url);
-  }
+    }) },
+  ];
+  // /api/notes/... and /api/logs/... (the paths api() hands this family), behind the password: each list GET, a new one POST;
+  // a note GET, its update POST, its audio and pictures GET and HEAD, its delete POST; a run GET, a part POST, its delete
+  // POST. An id of another shape 404 whatever the method; 405 with Allow, every refusal through answerEarly (the router,
+  // relay/http.mjs). store: the notes' (the bench keeps its jobs beside it)
+  const handle = makeRouter(!NOTES ? [{ method: '*', path: p => [p], run: (req, res) => no(req, res, 404, 'this relay keeps no notes') }] : [...NOTE_ROUTES, ...LOG_ROUTES],
+    { auth, missing: (req, res) => no(req, res, 404, 'no such endpoint'), refuse: (req, res, allow) => no(req, res, 405, 'method not allowed', allow ? { Allow: allow } : undefined) });
   return { prefix: ['/api/notes', '/api/logs'], handle, store: NOTES };
 }

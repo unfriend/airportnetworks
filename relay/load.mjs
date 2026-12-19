@@ -1,6 +1,6 @@
 // The relay under a crowd of real sockets (v296, tools/bench/SPEC.md 33.8): node relay/load.mjs [--n 10,20,40,60,80]
 // [--sec 10] [--warm 3] [--workers <k>] [--json <file>]
-// The relay's presence path was built for about 30 headsets (server.mjs: broadcast, PRES_BACKLOG, the cork, v219); this
+// The relay's presence path was built for about 30 headsets (server.mjs: broadcast, PRES_BACKLOG; ws.mjs: the cork; v219); this
 // tries that design at 10 to 80. For each n: a relay of its own on this machine (--bench, for GET /api/bench's cpu; a
 // random password), one ordinary room, n WebSocket clients in worker threads, each a member that says hello and sends its
 // presence 15 times a second, as a headset's presenceOut does, from relay/crowd.mjs's people (the ring, so any n has a

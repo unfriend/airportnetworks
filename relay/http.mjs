@@ -80,3 +80,52 @@ export function sendBytes(req, res, buf, type) {
   res.writeHead(status, { ...head, 'Content-Length': out.length });
   res.end(req.method === 'HEAD' ? undefined : out);
 }
+
+// ---- the route table (relay/README.md, "The relay's files"): a family's endpoints as data, and one router that answers what
+// every family answers alike. A route is { method, path, open?, body?, allow?, run }:
+//   method  'GET', a list (['GET', 'HEAD']), or '*', any: a family's own refusals that come before the method's (a store
+//           that is off, a job looked up), whose run gives NEXT (or a promise of it) to go on down the table
+//   path    the path exactly, a RegExp of it, or a function of it giving a match or null; run finds the match in x.m
+//   open    answered before the password (GET /api/health alone)
+//   body    { max, error, bin }: the body read before run (x.body, its text, or a Buffer with bin); past max, 413 with error
+//   allow   the 405's Allow words where they are not the methods of the routes on that path (the words each family says);
+//           false: none
+//   run     (req, res, x), x holding url, m and body
+// makeRouter(routes, { auth, missing, refuse }): the open routes first, then the password (auth(req, res, url): true when it
+// may go on, else answered), then the first route whose path and method fit. A path that fits only with other methods is
+// refuse(req, res, allow) (405), one that no route has missing(req, res, url) (404): each family says them in its own words
+export const NEXT = Symbol('next');
+const fits = (r, method) => r.method === '*' || (Array.isArray(r.method) ? r.method.includes(method) : r.method === method);
+const pathOf = (r, p) => typeof r.path === 'string' ? (r.path === p ? [p] : null) : r.path instanceof RegExp ? r.path.exec(p) : r.path(p);
+export function makeRouter(routes, { auth = null, missing = (req, res) => json(res, 404, { error: 'not found' }), refuse = (req, res) => json(res, 405, { error: 'method not allowed' }) } = {}) {
+  return function route(req, res, url) {
+    const p = url.pathname, x = { url };
+    for (const r of routes) if (r.open && fits(r, req.method)) { const m = pathOf(r, p); if (m) { x.m = m; return go(r); } }
+    if (auth && !auth(req, res, url)) return;
+    let first = null;
+    const methods = [];
+    return walk(0);
+    function walk(i) {
+      for (; i < routes.length; i++) {
+        const r = routes[i], m = pathOf(r, p);
+        if (!m) continue;
+        if (!fits(r, req.method)) {
+          first ||= r;
+          for (const k of [].concat(r.method)) if (!methods.includes(k)) methods.push(k);
+          continue;
+        }
+        x.m = m;
+        if (r.method !== '*') return go(r);
+        const v = r.run(req, res, x), at = i;
+        if (v === NEXT) continue;
+        return v && typeof v.then === 'function' ? v.then(w => (w === NEXT ? walk(at + 1) : w)) : v;
+      }
+      if (first) return refuse(req, res, first.allow === false ? undefined : first.allow !== undefined ? first.allow : methods.join(', '));
+      return missing(req, res, url);
+    }
+    function go(r) {
+      if (!r.body) return r.run(req, res, x);
+      return (r.body.bin ? binBody : smallBody)(req, res, r.body.max, r.body.error).then(b => { if (b === null) return; x.body = b; return r.run(req, res, x); });
+    }
+  };
+}

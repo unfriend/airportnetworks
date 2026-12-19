@@ -1,16 +1,17 @@
 {
-  "version": "networks-v384",
-  "date": "2026-12-18",
+  "version": "networks-v387",
+  "date": "2026-12-19",
   "new": [
-    "On a headset whose Stories screen is hidden while it waits, a trigger on the menu or on a calibration spot now counts the first time. Before, that first press only brought the cards back.",
-    "Nothing else changes: a press at nothing on such a headset still brings the cards back, and stories, rooms and settings are as they were."
+    "Behind the scenes: the studio now tells the app how it behaves in a shared room (its own lock, hiding the other circles at its station, its scenes in the Add list), instead of the app knowing the studio by name.",
+    "Nothing should look or behave differently."
   ],
   "test": [
-    "Found on two Quest 3s: in a shared room started from a waiting headset, lining up the room by hand did not take its second spot and the fallback had to line them up. The same fault is now shown by a check on pretend headsets, which fails on the release before and passes on this one.",
-    "The two-headset room plans on pretend headsets, now started from waiting headsets, pass with the calibration by hand taking both spots."
+    "Every place in the app that named the studio now reads what the studio declares, and a new check refuses any new place that names it.",
+    "The headless test blocks for the studio, its guide, its links and the idle headset pass, and so do the room test's rounds for studio scenes, the studio in a room, the menus, circles, a reload, behaviours, All stories and holding.",
+    "The room's stored keys are unchanged, so rooms made before this release open as before."
   ],
   "untested": [
-    "On the real headsets: the two-headset room plan runs on both Quest 3s again right after this release.",
-    "A real wearer pressing a menu button first thing in a waiting headset."
+    "On the real headsets: frame time on this release against the last one, with the studio's own rows.",
+    "Only a worn headset or two devices show: Studio here from a headset in a room and its notes, Lock story holding the other circles but not a studio circle, the other circles hidden at a studio station, and the Studio card at an All stories circle."
   ]
 }

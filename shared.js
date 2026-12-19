@@ -10967,6 +10967,9 @@
   const placeKept = S => !!(S && Array.isArray(S.anchors) && S.anchors.length === nOf(S) && S.anchors.every(u => typeof u === 'string' && u));
   const P3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
   const pairOf = p => (p && typeof p.pair === 'string' ? p.pair : '');
+  // an area's id (areas, below): declared here, since placeOk reads it as the page loads (placesLoad, below); declared
+  // with the areas it was read before it existed, and every saved place was dropped (19 December 2026)
+  const AREA_ID = /^[a-z0-9]{6,16}$/;
   const placeOk = p => !!(p && typeof p === 'object' && P3(p.a) && P3(p.b) && Array.isArray(p.anchors) && (p.anchors.length === 1 || p.anchors.length === 2) &&
     p.anchors.every(u => typeof u === 'string' && u) && (p.code === '' || /^[A-Z]{3}$/.test(p.code)) &&
     (!pairOf(p) || (AREA_ID.test(p.pair) && P3(p.ra) && P3(p.rb))));
@@ -11130,7 +11133,6 @@
   const AD = { on: null, want: null, side: null };
   const AF = { id: '', until: 0 };
   const kArea = id => 'rp.' + id;
-  const AREA_ID = /^[a-z0-9]{6,16}$/;
   const areaLetters = n => [String.fromCharCode(63 + 2 * n), String.fromCharCode(64 + 2 * n)];   // (1: A B, 2: C D, ...)
   // spots A and B's taping (the room's key rm): what an area measured against them remembers
   const rmBase = () => { if (!validFloor()) return { d: 0, at: 0 }; const M = val('rm'); return { d: r3(M.d), at: +M.t || +M.at || 0 }; };

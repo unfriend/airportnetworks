@@ -1,8 +1,6 @@
 {
   "_about": "The units of shared.js and their written surfaces (the modularity and code review, plan row MR, group C, row 11). gives: the unit's top-level names that code outside it names; takes: the closure's top-level names declared outside it that it names (they only shrink); cReads, cWrites: the fields of the room's state C it reads and writes. anchors: the top-level names that start and end it (^ its first part's first line, $ its last part's last line); lines: derived from them. Measured and held by node tools/shell/units.mjs (--check, --fit); tools/shell/README.md.",
-  "_knownD": {
-    "AREA_ID": "placeOk (13:80) reads it when a stored place has an area, and placesLoad() runs at 13:139, before 13:241 declares it: the ReferenceError is caught and every saved place is dropped at load. Found by this check on 18 December 2026; left for a shell release (move AREA_ID above placeOk), since step 0 changes no byte of shared.js."
-  },
+  "_knownD": {},
   "talk": {
     "parts": ["18-talk-and-live-sound.js"],
     "anchors": ["^", "talkLine"],
