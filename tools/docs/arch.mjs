@@ -785,7 +785,8 @@ ${shellTable}
       <h3 class="story">What a story gives the shell</h3>
       <ul class="plain">
         <li>One call: <code>HOST.register('&lt;key&gt;', factory)</code>.</li>
-        <li>The factory returns its hooks: <code>inputs</code>, <code>caption</code>, <code>recenter</code>, <code>panels</code>, <code>xrPose</code>, <code>collab</code>, <code>peek</code>, <code>dispose</code>.</li>
+        <li>The factory returns its hooks: <code>inputs</code>, <code>caption</code>, <code>recenter</code>, <code>panels</code>, <code>xrPose</code>, <code>collab</code>, <code>info</code>, <code>openStories</code>, <code>peek</code>, <code>dispose</code>.</li>
+        <li><code>info</code> and <code>openStories</code> are how the shell asks a story where it is (its chapters, whether it is still building) and opens its Stories screen; for an older story without them, the shell makes both from its <code>peek</code>.</li>
         <li><code>collab.state()</code> is the small plain record the shell publishes to a room for it; <code>dispose()</code> clears its timers.</li>
       </ul>
     </div>
