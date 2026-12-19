@@ -1,16 +1,18 @@
 {
-  "version": "networks-v384",
-  "date": "2026-12-18",
+  "version": "networks-v385",
+  "date": "2026-12-19",
   "new": [
-    "On a headset whose Stories screen is hidden while it waits, a trigger on the menu or on a calibration spot now counts the first time. Before, that first press only brought the cards back.",
-    "Nothing else changes: a press at nothing on such a headset still brings the cards back, and stories, rooms and settings are as they were."
+    "Behind the scenes: the headset's session code is now in three smaller pieces, one for what a session asks for, one for the look and narration settings, and one for the refresh rate and automatic quality.",
+    "Nothing should look or behave differently: every setting keeps its place and every story reaches the headset code by the same names."
   ],
   "test": [
-    "Found on two Quest 3s: in a shared room started from a waiting headset, lining up the room by hand did not take its second spot and the fallback had to line them up. The same fault is now shown by a check on pretend headsets, which fails on the release before and passes on this one.",
-    "The two-headset room plans on pretend headsets, now started from waiting headsets, pass with the calibration by hand taking both spots."
+    "The old page and the new one, each given the same pretend headset session, answer alike: the same settings in the same order, the same members, the refresh rate asked for once a session and before the session opens, and never without a session.",
+    "The headless test blocks for automatic quality, sharp text, the frame rate, the headset start, moving with the sticks, the eye lock, occlusion, phone AR, the bench, the idle headset and the headset settings pass, and so do the room test's rounds for narration, circles and walking.",
+    "On the Quest 3 before this release: two stories played whole twice each and every story's chapter twice, as the baseline this release is measured against right after it."
   ],
   "untested": [
-    "On the real headsets: the two-headset room plan runs on both Quest 3s again right after this release.",
-    "A real wearer pressing a menu button first thing in a waiting headset."
+    "On the real headsets: the same runs again on this release, compared with the baseline (frame time, missed frames, and where automatic quality ends at 90 Hz).",
+    "Only a worn headset shows what happens when a session closes early, which refresh rate the device grants, and Sharp text after its layers were dropped.",
+    "The room's look and narration settings across two real headsets."
   ]
 }
