@@ -201,7 +201,7 @@ every wrap: `tools/shell/README.md`. The table (`--write-doc`; the names are in 
 | camera | 16:1-1214 | 29 | 57 | 14 | none | camera mode and the preview camera (step 3); CAM, PC and PCP are declared in part 01 |
 | phone-ar | 17:1-187 | `PH`, `phAR`, `phAsk`, `phSession`, `phShown`, `phState`, `phStep`, `phoneDev` | 33 | `code`, `rays` | none | a phone's AR session and its round menu (step 3) |
 | alignment | 13:1-15:741 | 99 | 118 | 22 | 12 | the room's frame, areas, anchors and calibration, with HOST.room: written down, wrapped only once its gives fall (step 4) |
-| menu | 08:1-09:1133 | 34 | 260 | 29 | `listing`, `rm` | the headset menu and its pages: written down, wrapped only once its takes fall (step 4) |
+| menu | 08:1-09:1136 | 34 | 260 | 29 | `listing`, `rm` | the headset menu and its pages: written down, wrapped only once its takes fall (step 4) |
 
 A unit marked as an inner closure keeps its own names inside it: the language, not this check, refuses code outside that names one. The check holds its table (`return Object.freeze({ ... })`), its alias line (`const { ... } = <its const>;`) and its gives to the same names, none a `let`.
 <!-- /units -->
