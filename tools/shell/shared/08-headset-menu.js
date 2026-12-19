@@ -602,7 +602,7 @@
       return { label: w.open, fn: at ? null : () => { menuOpen(false, key); log(key, { open: true }); HOST.go(key); }, note: at ? w.at : w.what, col: m.col };
     }
     const lk = circlesLocked(), has = !!pageOne(key);
-    return { label: w.here, fn: lk ? null : () => pageHere(key), note: lk ? 'Not while the circles are locked' : has ? w.moves : key === STUDIO && C.st.some(s => s.story === key && !s.kind) ? w.another : w.adds, col: m.col };
+    return { label: w.here, fn: lk ? null : () => pageHere(key), note: lk ? 'Not while the circles are locked' : has ? w.moves : (HOST.page(key) || {}).many && C.st.some(s => s.story === key && !s.kind) ? w.another : w.adds, col: m.col };
   }
   // in VR, once per room: are you with the others (calibrate, share their room) or somewhere else? (the Circles tab's and
   // the limited menu's)

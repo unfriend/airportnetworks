@@ -321,8 +321,8 @@
       // the studio: outside a room it opens (your own scenes); in a room it puts its circle at your feet, facing your way
       // (the room's one moved here when it has one), as Add does: not while the circles are locked. Its note beside it
       // (the design room's button stood on its left until v217, when the design room was parked)
-      const sz = pageRow(STUDIO);
-      button(S, 'studio', x, y, bw, 60, sz.label, sz.fn, { px: 24, color: sz.col || '#e6d3b8' });
+      const pgk = Object.keys(PAGE_ROW)[0], sz = pageRow(pgk);
+      button(S, pgk, x, y, bw, 60, sz.label, sz.fn, { px: 24, color: sz.col || '#e6d3b8' });
       ctx.font = FONT(21); ctx.fillStyle = MUTED;
       y += Math.max(68, wrapText(ctx, sz.note, x + bw + 16, y + 2, bw, 28, 2)) + 14;
       finish(y);

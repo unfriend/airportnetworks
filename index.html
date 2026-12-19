@@ -4235,7 +4235,7 @@ HOST.lowpoly = function (name) {
 // the file a miniature's name points to ('' none: a listed package without miniatures)
 HOST.lowpolyUrl = function (name) {
   const k = String(name || '').split('.')[0];
-  if (!k || ['studio', 'all'].includes(k) || (self.STORY_EXTRA || []).some(m => m && m.key === k)) return 'lowpoly.js';
+  if (!k || k === 'all' || this.page(k)) return 'lowpoly.js';   // (All stories', and a page's: HOST.page)
   const m = this.packages && this.packages.get(k);
   if (m) return m.minis ? this.pkgUrl(k, m.minis) : '';
   return /^[a-z][a-z0-9-]{1,30}$/.test(k) ? 'packages/' + k + '/minis.js' : '';
@@ -4717,6 +4717,30 @@ HOST.stage = function () {
   return !this.cur && this.home && this.home.mode === 'bare' ? this.home.scene || null : null;
 };
 HOST.meta = function (key) { return this.list.find(s => s.key === key) || (self.STORY_EXTRA || []).find(s => s && s.key === key) || (this.packages && this.packages.get(key)); };
+// (MR row 13) a page that is not a story, as the shell and shared.js read it: its STORY_EXTRA entry's room (stories/list.js),
+// checked once and frozen, the defaults filled (an entry without one, an older list.js: a plain page that no room treats
+// specially); null for a story. A Map, built again only when HOST.live brings a new list (hidingOthers asks every frame).
+// docs/agents/shell.md, "Pages that are not stories: the contract"; tools/shell/test-pages.mjs
+{
+  const D = Object.freeze({ lock: 'room', hide: false, pick: false, many: false, scenes: false, title: '', present: '' });
+  let P = null;   // { of: the STORY_EXTRA read, map: key -> its room }
+  const pages = () => {
+    const L = self.STORY_EXTRA || [];
+    if (P && P.of === L) return P.map;
+    const M = new Map();
+    for (const m of Array.isArray(L) ? L : []) {
+      if (!m || typeof m.key !== 'string' || !m.key || M.has(m.key)) continue;
+      const r = m.room && typeof m.room === 'object' ? m.room : {}, o = {};
+      for (const k of Object.keys(D)) o[k] = typeof r[k] === typeof D[k] ? r[k] : D[k];
+      if (!['room', 'own'].includes(o.lock)) o.lock = D.lock;
+      M.set(m.key, Object.freeze(o));
+    }
+    P = { of: L, map: M };
+    return M;
+  };
+  HOST.page = key => pages().get(key) || null;
+  HOST.pages = () => [...pages().keys()];
+}
 // place: a place to put back once the story is built (a swap, a reload: HOST.live); keepHash a string: the address to
 // give the page just before it starts (HOST.menu's link cards: the page reads its words as it starts)
 HOST.start = async function (key, keepHash, place) {
@@ -7725,7 +7749,7 @@ HOST.bare = (function () {
       HOST.dev.boot();
       return;
     }
-    const key = (back && back.key) || keys.find(k => hp.has(k)) || (first ? first.key : ((self.STORY_EXTRA || [])[0] || { key: 'studio' }).key);
+    const key = (back && back.key) || keys.find(k => hp.has(k)) || (first ? first.key : HOST.pages()[0] || '');
     if (hp.has('panels')) HOST.panels.set(key, hp.get('panels'));   // (for the story the link opens)
     HOST.arrange.boot(hp, key);   // (#<key>&arr=<name>: the story plays that copy on the relay; &edit edits it)
     // (a shared room's address naming no story: the room's station decides, and this first story only shows until it does.

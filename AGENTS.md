@@ -58,7 +58,7 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
   (`HOST.register('<key>', function (HOST) { ... })` returning `{ inputs, caption, recenter, panels, xrPose, collab,
   info, openStories, peek, dispose }`), its sources in `src/`, its narration in `audio/narration.mp3`; `packages/index.json` from
   `node tools/packages/scan.mjs` (`docs/agents/packages.md`).
-- `stories/` - `list.js` (`STORY_EXTRA`) and the studio's three built files, built from `tools/studio/`.
+- `stories/` - `list.js` (`STORY_EXTRA`: a page's `room` too) and the studio's three built files, from `tools/studio/`.
 - `home.js` - the shell's own headset Stories screen (`HOST.home`), built from `tools/home/` (`shell.md`).
 - `engine.js`, `globe-land.js` - the engine in the shell (`HOST.engine`): the shared parts a story is put together
   with when it opens, packed by `node tools/engine/pack.mjs` (`shell.md`, "Stories put together when they open").
@@ -173,6 +173,8 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
 - A unit of `shared.js` reaches another only through what that unit gives and its own takes name; takes only
   shrink (`node tools/shell/units.mjs --check`).
 - Links out of the app only through `HOST.link(address)`, never `window.open` (`shell.md`, "Links out of the app").
+- The shell and `shared.js` name no page by key: a page declares its `room` in `STORY_EXTRA`, read through `HOST.page`
+  (`tools/shell/test-pages.mjs`).
 - Listeners the shell, `shared.js` or three.js add for themselves (XR sessions, `RTCPeerConnection` and
   `RTCDataChannel`, new audio contexts, `webglcontext*`) are added with `HOST.quiet` set, or a story change
   removes them.
@@ -260,7 +262,7 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 - After each release, and each headset run written up, that day's posts go into the developer logbook (its content
   lives on the relay, never in the repository) and the md files are brought up to date in the same step: the logbook
   never replaces them.
-- A new page in `STORY_EXTRA` needs its icon in `tools/lowpoly/shell.js`.
+- A new page in `STORY_EXTRA` needs its icon in `tools/lowpoly/shell.js`, and its `room` when it can stand in a room.
 - Windows: `.gitattributes` checks every text file out with LF, since the builds' `--check` compare bytes. A
   tool finds its own folder with `fileURLToPath(import.meta.url)`, never `new URL(import.meta.url).pathname`.
 
@@ -304,11 +306,8 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 - Motions, paths, behaviours and trackers draw through the pose pipeline; an item's record never changes while
   it moves.
 - Nothing see-through while editing: every editing look is opaque lines, small opaque meshes and opaque tags.
-- Trigger cubes are each person's own unless `all: true`; what they reveal is never in `state()` or sent. The
-  one exception: only for a cube opted in to send (its record has `send`
-  entries), the fact that a person walked into it or out of it goes to the room as the ephemeral effect `send`
-  from that person's device; what the cube shows, hides, changes or starts for them stays their own. Pointing
-  at an item whose press has `hover`/`unhover` sends is sent likewise; nothing else of pointing is.
+- Trigger cubes are each person's own unless `all: true`; what they reveal is never in `state()` or sent, save the
+  two sends `studio.md` allows ("Trigger cubes": a cube's `send`, a press's `hover`).
 - A sequence's play state (`qr.<id>`), a press stamp (`pr.<id>`) and a screen's `play` are never in
   `layout.json` or Undo.
 - Locked items refuse every move, size and delete; a copy (Duplicate, a group's, a placed prefab) is never locked in

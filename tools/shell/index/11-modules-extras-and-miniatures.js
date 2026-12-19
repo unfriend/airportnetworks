@@ -545,7 +545,7 @@ HOST.lowpoly = function (name) {
 // the file a miniature's name points to ('' none: a listed package without miniatures)
 HOST.lowpolyUrl = function (name) {
   const k = String(name || '').split('.')[0];
-  if (!k || ['studio', 'all'].includes(k) || (self.STORY_EXTRA || []).some(m => m && m.key === k)) return 'lowpoly.js';
+  if (!k || k === 'all' || this.page(k)) return 'lowpoly.js';   // (All stories', and a page's: HOST.page)
   const m = this.packages && this.packages.get(k);
   if (m) return m.minis ? this.pkgUrl(k, m.minis) : '';
   return /^[a-z][a-z0-9-]{1,30}$/.test(k) ? 'packages/' + k + '/minis.js' : '';

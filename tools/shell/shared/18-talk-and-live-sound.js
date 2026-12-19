@@ -840,7 +840,7 @@
       marks: (a, b) => benchMarks(a, b) },
     // a page that is not a story at your feet as a circle (the menu's Studio button in a room), or the room's one moved
     // there: its station's id ('' refused: no room, or the circles locked; design, the design room's, until v217)
-    arrange, add, move, remove, studio: b => pageHere(STUDIO, b), follow: id => choose(id, 'follow'), pick: id => choose(id, 'pick'), unfollow, me: setMe, nameAs: s => { C.name = String(s).slice(0, 32); hello(); changed(); }, freeName: (used, not) => freeName(new Set(used || []), not), setHere,
+    arrange, add, move, remove, studio: b => pageHere('studio', b), follow: id => choose(id, 'follow'), pick: id => choose(id, 'pick'), unfollow, me: setMe, nameAs: s => { C.name = String(s).slice(0, 32); hello(); changed(); }, freeName: (used, not) => freeName(new Set(used || []), not), setHere,
     // this device in the real room with the others (a headset in AR, VR answered "In this room", a camera, any headset in a
     // room on this device alone) or elsewhere (a page, VR answered "Somewhere else" or not yet): moving with the sticks in
     // VR (index.html) applies in a room only elsewhere

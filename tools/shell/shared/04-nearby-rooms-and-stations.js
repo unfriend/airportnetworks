@@ -644,7 +644,7 @@
     if (kd === LOBBY_ST ? v.story !== LOBBY_ST : kd === ALL ? v.story !== ALL && KINDS[v.story] : false) return null;
     // (a studio circle made for a scene by Add's scene entries is marked so in its record, sc: never the room's plain one)
     return Object.assign({ id, story: v.story, x: +v.x || 0, z: +v.z || 0, yaw: +v.yaw || 0 }, kd ? { kind: kd } : {}, kd === ALL ? { sync: v.sync === true, arc: v.arc === true } : {},
-      !kd && v.story === STUDIO && v.sc === true ? { sc: true } : {}, kd !== LOBBY_ST && ASKS.includes(v.ask) ? { ask: v.ask } : {});
+      !kd && v.sc === true && (HOST.page(v.story) || {}).many ? { sc: true } : {}, kd !== LOBBY_ST && ASKS.includes(v.ask) ? { ask: v.ask } : {});
   }
   // v222: a circle carried (15 writes a second) changes only where stations stand: their entries are swapped in place
   // (the list's order, the live station and its session cannot change with x, z and yaw); anything else: false, and the
@@ -710,7 +710,7 @@
   function sessOf(s) {
     if (!s || s.kind !== ALL || !s.sync || !runs(s)) return s;
     // (C.st: by the list's order, then by id; v329: the studio the room's plain studio circle, never one made for a scene)
-    const O = s.story === STUDIO ? pageOne(STUDIO) : C.st.find(o => !o.kind && o.story === s.story);
+    const O = (HOST.page(s.story) || {}).many ? pageOne(s.story) : C.st.find(o => !o.kind && o.story === s.story);
     return O ? Object.assign({}, s, { id: O.id, at: s.id }) : s;
   }
   const sesSt = () => sessOf(liveSt());
@@ -848,7 +848,7 @@
       if (L && L.id === s.id && synced(L)) clockApply(true);   // (this device's own copy too: the five-a-second check leaves a pause alone)
     }
   }
-  const pickable = key => HOST.stories().some(m => m.key === key) || (key === STUDIO && !!meta(STUDIO) && !meta(STUDIO).unknown && (self.STORY_EXTRA || []).some(m => m && m.key === STUDIO));
+  const pickable = key => HOST.stories().some(m => m.key === key) || (!!(HOST.page(key) || {}).pick && !!meta(key) && !meta(key).unknown);
   function allPickAt(id, key) {
     const s = C.stById.get(id), cur = s && val('st.' + id);
     if (!C.code || !s || s.kind !== ALL || !cur || (key !== ALL && !pickable(key))) return false;
@@ -858,7 +858,7 @@
     const v = Object.assign({}, bare(cur), { story: key, kind: ALL, sync: s.sync === true }), next = Object.assign({}, s, { story: key });
     delete v.ts; delete v.h;
     const pairs = [['st.' + id, v]];
-    if (key !== ALL && sessOf(next).id === id) pairs.push([kPlay(id), key === STUDIO ? startClock(STUDIO) : pickPlay(key, C.mine === id || C.follow === id)]);
+    if (key !== ALL && sessOf(next).id === id) pairs.push([kPlay(id), (HOST.page(key) || {}).pick ? startClock(key) : pickPlay(key, C.mine === id || C.follow === id)]);
     log('all stories', { st: id, story: key, sync: v.sync });
     publish(pairs, true);
     changed();
