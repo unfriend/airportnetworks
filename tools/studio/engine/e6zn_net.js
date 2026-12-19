@@ -72,7 +72,8 @@ function normNet(x, name, self) {
   return lockOf(x, r);
 }
 // what each field may name, by item kind (a layout drops what names an item it lacks or one of the wrong kind: netLayoutTidy)
-const netKinds = k => (k === 'nodes' ? NET_NODE_KINDS : k === 'start' ? PRESS_KINDS : k === 'board' ? NET_BOARD_KINDS : ['c']);
+const NET_CUBE = RECS.kindsWith('netCube');   // (an arch and a bench: records.js, CAN; made once, read only)
+const netKinds = k => (k === 'nodes' ? NET_NODE_KINDS : k === 'start' ? PRESS_KINDS : k === 'board' ? NET_BOARD_KINDS : NET_CUBE);
 function netLayoutTidy(rec, kinds) {
   rec.nodes = rec.nodes.filter(i => NET_NODE_KINDS.includes(kinds.get(i)));
   for (const k of ['start', 'board', 'arch', 'bench']) if (rec[k] && !netKinds(k).includes(kinds.get(rec[k]))) delete rec[k];

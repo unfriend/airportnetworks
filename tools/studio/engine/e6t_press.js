@@ -65,7 +65,7 @@ function normPr(v) {
 }
 const prMap = it => (it.rec.press && it.rec.press.who === 'own' ? STU.prOwn : STU.pr);
 const prEntries = p => (p.do || []).concat(p.hover || []);
-const prKinds = what => (what === 'show' || what === 'hide' ? SEQ_SHOW : what === 'seq' ? ['q'] : PLAY_KINDS[what]);
+const prKinds = what => (what === 'show' || what === 'hide' ? SEQ_SHOW : PLAY_KINDS[what]);
 const prRun = what => SEQ_RUN.includes(what) || what === 'seq';
 // the items with a press, made again when the items change
 function pressRev() {

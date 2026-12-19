@@ -7299,6 +7299,9 @@ function makeRECS(lim) {
     ghost: 'opes',
     voice: 'ope',
     clip: 'o', sound: 's', seq: 'q',
+    tex: 'o',
+    seqSend: 'cop',
+    netCube: 'c',
     play: 'ospeq',
     seqShow: 'ospevdxckw',
     press: 'op',
@@ -7350,6 +7353,7 @@ function makeRECS(lim) {
   const has = { file: t => t.file, undo: t => t.undo, prefab: t => t.prefab === 'out', content: t => !!t.prefab };
   for (const e of KINDS) for (const x of FLAT[e.k]) for (const h in TRAIT) if (has[h](x.t)) (TRAIT[h][e.k] = TRAIT[h][e.k] || []).push(x.path.split('.'));
   for (const e of KINDS) for (const f in FIELDS['*']) for (const h of ['prefab', 'content']) if (has[h](FIELDS['*'][f]) && !FLAT[e.k].some(x => x.path === f)) (TRAIT[h][e.k] = TRAIT[h][e.k] || []).push([f]);
+  for (const h in TRAIT) for (const f in FIELDS['*']) if (has[h](FIELDS['*'][f])) (TRAIT[h]['*'] = TRAIT[h]['*'] || []).push([f]);
   const UNDO = {};
   for (const e of KINDS) for (const x of FLAT[e.k]) if (x.t.undo) (UNDO[e.k] = UNDO[e.k] || []).push([x.path, x.t.undo]);
   const without = (o, path, i) => {
@@ -7359,7 +7363,7 @@ function makeRECS(lim) {
     return r;
   };
   function scrub(kind, rec, how) {
-    const ps = TRAIT[how][kind];
+    const ps = K[kind] ? TRAIT[how][kind] : TRAIT[how]['*'];
     if (!ps) return rec;
     let r = rec;
     for (const p of ps) r = without(r, p, 0);
@@ -19577,7 +19581,8 @@ const roomToRun = m => m - (behNow() - trgClock());
 const runToRoom = T => T + (behNow() - trgClock());
 const seqRec = id => { const q = STU.items.get(id); return q && q.kind === 'q' ? q : null; };
 const seqQs = () => [...STU.items.values()].filter(q => q.kind === 'q');
-const seqKinds = what => (what === 'show' || what === 'hide' ? SEQ_SHOW : what === 'tex' ? ['o'] : what === 'seq' ? ['q'] : what === 'press' ? PRESS_KINDS : what === 'send' ? ['c'].concat(PRESS_KINDS) : PLAY_KINDS[what]);
+const SEQ_TEX = RECS.kindsWith('tex'), SEQ_SEND = RECS.kindsWith('seqSend');
+const seqKinds = what => (what === 'show' || what === 'hide' ? SEQ_SHOW : what === 'tex' ? SEQ_TEX : what === 'press' ? PRESS_KINDS : what === 'send' ? SEQ_SEND : PLAY_KINDS[what]);
 function normSeqEv(list, self) {
   const out = [];
   for (const e of list) {
@@ -20173,7 +20178,7 @@ function normPr(v) {
 }
 const prMap = it => (it.rec.press && it.rec.press.who === 'own' ? STU.prOwn : STU.pr);
 const prEntries = p => (p.do || []).concat(p.hover || []);
-const prKinds = what => (what === 'show' || what === 'hide' ? SEQ_SHOW : what === 'seq' ? ['q'] : PLAY_KINDS[what]);
+const prKinds = what => (what === 'show' || what === 'hide' ? SEQ_SHOW : PLAY_KINDS[what]);
 const prRun = what => SEQ_RUN.includes(what) || what === 'seq';
 function pressRev() {
   if (PRESS.rev === STU.rev) return;
@@ -22123,7 +22128,8 @@ function normNet(x, name, self) {
   if (has('on')) { if (!Array.isArray(x.on)) return null; const l = normNetOn(x.on); if (l.length) r.on = l; }
   return lockOf(x, r);
 }
-const netKinds = k => (k === 'nodes' ? NET_NODE_KINDS : k === 'start' ? PRESS_KINDS : k === 'board' ? NET_BOARD_KINDS : ['c']);
+const NET_CUBE = RECS.kindsWith('netCube');
+const netKinds = k => (k === 'nodes' ? NET_NODE_KINDS : k === 'start' ? PRESS_KINDS : k === 'board' ? NET_BOARD_KINDS : NET_CUBE);
 function netLayoutTidy(rec, kinds) {
   rec.nodes = rec.nodes.filter(i => NET_NODE_KINDS.includes(kinds.get(i)));
   for (const k of ['start', 'board', 'arch', 'bench']) if (rec[k] && !netKinds(k).includes(kinds.get(rec[k]))) delete rec[k];
@@ -32079,7 +32085,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '0ebef8876f2a0691';
+const STUDIO_BUILD = 'e310fa9ca48b19dd';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

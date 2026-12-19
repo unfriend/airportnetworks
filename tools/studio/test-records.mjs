@@ -545,6 +545,18 @@ function main() {
       if (n === 'PLAY_KINDS') for (const w in OLD1B[n]) ok(Array.isArray(B[n][w]) && J(B[n][w]) === J(OLD1B[n][w]), `f. PLAY_KINDS.${w} is the old list`);
     }
     ok(B.CIRC_KINDS === B.GROUP_KINDS, 'f. CIRC_KINDS is GROUP_KINDS itself, as it was');
+    // (the small lists the sequence, press and network checks wrote by hand: e6s_seq.js 26, e6t_press.js 68, e6zn_net.js 75
+    // on studio-records; each function against the old one for every entry it takes)
+    {
+      const O = OLD1B, oldSeq = w => (w === 'show' || w === 'hide' ? O.SEQ_SHOW : w === 'tex' ? ['o'] : w === 'seq' ? ['q'] : w === 'press' ? O.PRESS_KINDS : w === 'send' ? ['c'].concat(O.PRESS_KINDS) : O.PLAY_KINDS[w]);
+      const oldPr = w => (w === 'show' || w === 'hide' ? O.SEQ_SHOW : w === 'seq' ? ['q'] : O.PLAY_KINDS[w]);
+      const oldNet = k => (k === 'nodes' ? O.NET_NODE_KINDS : k === 'start' ? O.PRESS_KINDS : k === 'board' ? O.NET_BOARD_KINDS : ['c']);
+      const S = take(NOW, ['seqKinds', 'prKinds', 'netKinds', 'SEQ_WHAT', 'PRESS_WHAT'], { THREE, CONV: { IM } });
+      for (const w of S.SEQ_WHAT) ok(same(S.seqKinds(w), oldSeq(w)), `f. seqKinds('${w}') is the old list`, J(S.seqKinds(w)));
+      for (const w of S.PRESS_WHAT) ok(same(S.prKinds(w), oldPr(w)), `f. prKinds('${w}') is the old list`, J(S.prKinds(w)));
+      for (const k of ['nodes', 'start', 'board', 'arch', 'bench']) ok(same(S.netKinds(k), oldNet(k)), `f. netKinds('${k}') is the old list`, J(S.netKinds(k)));
+      ok(RECS.CAN.seqSend === 'c' + RECS.CAN.press, 'f. CAN.seqSend is a cube, then what is pressed (CAN.press), as the old list was', RECS.CAN.seqSend);
+    }
     // (the need table: groupDupWhy's own line, taken out of the build and run with a group of prefab sequences counted)
     const P = B.PREF, NP = new Function('RECS', fs.readFileSync(path.join(HERE, 'engine', 'prefab.js'), 'utf8') + '\nreturn makePREF;')(RECS)(RECS);
     for (const [n, v] of Object.entries(OLD_PREF)) {
@@ -573,6 +585,10 @@ function main() {
     // (the one difference, said: the old clean dropped a pf from any record, the description only a group's; norm keeps a pf
     // on a group alone, so no record the studio holds differs)
     ok(J(RECS.scrub('o', { name: 'A', pf: {} }, 'prefab')) === J({ name: 'A', pf: {} }), 'f. scrub \'prefab\' leaves a pf on another kind than a group (the old clean dropped it; norm keeps none there)');
+    // (a kind not described, which norm never lets through: the four every kind's fields left out, as the old functions did)
+    { const u = { name: 'U', locked: true, trk: TRK, puppet: {}, s: 2 };
+      ok(J(RECS.scrub('z', u, 'content')) === J(oldContent('z', u)) && J(P.content('z', u)) === J(oldContent('z', u)), 'f. content of a kind not described leaves out name, locked, trk and puppet, as before', J(RECS.scrub('z', u, 'content')));
+      ok(J(RECS.scrub('z', u, 'prefab')) === J(oldClean({ kind: 'z', rec: u })), 'f. scrub \'prefab\' of a kind not described leaves out locked, trk and puppet, as the old clean did', J(RECS.scrub('z', u, 'prefab'))); }
     for (const n of [0, 1, 3]) ok(J(Object.assign(RECS.zeroOf('copied'), { g: 1, q: n })) === J(OLD_NEED(n)), `f. groupDupWhy's need table is the literal it replaced (${n} prefab sequences)`);
     ok(J(RECS.kindsWith('copied')) === J(RECS.KINDS.map(e => e.k).filter(k => RECS.kindsWith('member').includes(k) || k === 'x' || k === 'g')), 'f. CAN.copied is the members\' kinds, their cut-outs and the group, in layout order');
     ok(J(RECS.kindsWith('member')) === J(OLD1B.GROUP_KINDS) && J(B.RECS.CAN) === J(RECS.CAN) && J(B.RECS.SUBS) === J(RECS.SUBS) && J(B.RECS.KINDS) === J(RECS.KINDS), 'f. RECS in stories/studio.js is records.js\'s (KINDS, SUBS, CAN)');

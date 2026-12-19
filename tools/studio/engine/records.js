@@ -1,11 +1,12 @@
 // ================================================================ RECORDS ==
 // The studio's records described once (the modularity and code review, plan row MR, row 12, steps 1a and 1b, 19 December
 // 2026): the kinds of item a scene holds, in layout.json's order, every field of each with the traits of those that are not
-// plain, and what each kind can do, as data. The tables the studio read from literals copied by hand (LIMITS, LAYOUT_LISTS,
-// the save's order, the room's item keys, the count collabApply keeps, what a file and Undo leave out; since step 1b the
-// rest: below) are derived from it, under their old names, with the same values in the same order: order is behaviour (readLayout keeps the first of an id met twice, roomState's keys go in order, the
-// saved bytes). norm (e6_items.js) stays code: its cross-field rules are the behaviour. Plain JavaScript, no page and no
-// three.js: one module in two places, the studio (pasted into stories/studio.js before e4_files.js by
+// plain, and what each kind can do, as data. The tables the studio once read from literals copied by hand are derived from
+// it, under their old names, with the same values in the same order. Step 1a's: LIMITS, LAYOUT_LISTS, the save's order, the
+// room's item keys, the count collabApply keeps, and what a file and Undo leave out. Step 1b's: the rest, below. Order is
+// behaviour: readLayout keeps the first of an id met twice, roomState's keys go in order, and so do the saved bytes.
+// norm (e6_items.js) stays code: its cross-field rules are the behaviour. Plain JavaScript, no page and no three.js: one
+// module in two places, the studio (pasted into stories/studio.js before e4_files.js by
 // tools/studio/build.mjs) and tools/studio/test-records.mjs (Node), which holds every derived table against the literal it
 // replaced and the load, save and room functions of the build before against the build after, byte for byte.
 // makeRECS({ nets }) (nets: the data networks a scene keeps, NETK.LIMITS.nets) gives:
@@ -28,7 +29,8 @@
 //   scrub(kind, rec, how)   the record without the fields of that trait (how 'file': never in layout.json; 'undo': kept by
 //                           Undo; 'prefab': never in a prefab's file; 'content': not a prefab's content): the same record
 //                           when it has none, else a copy (and a copy of each object on the way to a nested field) in the
-//                           same key order; the record given is never changed
+//                           same key order; the record given is never changed; a kind not described (norm lets none
+//                           through) loses every kind's ('*') fields of that trait
 //   undoBack(kind, before, cur, fix)   the record an Undo step puts back: before, with each field Undo keeps taken from cur
 //                           (the item's current record, null when it is gone), fix(field, value, before) the value's last
 //                           step (a data network's card moved back with its circle: circleBack, e6d_shapes.js)
@@ -125,6 +127,9 @@ function makeRECS(lim) {
     ghost: 'opes',   // stands as a ghost while editing (GH_KINDS, a string: v246)
     voice: 'ope',   // a voice recorded with its movement (VOICE_KINDS)
     clip: 'o', sound: 's', seq: 'q',   // what a clip, a sound and a sequence start acts on (PLAY_KINDS)
+    tex: 'o',   // what a sequence's texture change acts on (SEQ_TEX, e6s_seq.js)
+    seqSend: 'cop',   // what a sequence's send acts on: a cube's own send entries, then what is pressed (SEQ_SEND, e6s_seq.js)
+    netCube: 'c',   // a network's arch and bench, each a trigger cube (NET_CUBE, e6zn_net.js)
     play: 'ospeq',   // started by a cube (PLAY_ITEMS)
     seqShow: 'ospevdxckw',   // shown and hidden by a sequence (SEQ_SHOW)
     press: 'op',   // pressed and pointed at (PRESS_KINDS)
@@ -185,6 +190,9 @@ function makeRECS(lim) {
   // (and every kind's ('*') that the kind lacks, left out of any record given: what a prefab leaves out of any record,
   // as it did before the description)
   for (const e of KINDS) for (const f in FIELDS['*']) for (const h of ['prefab', 'content']) if (has[h](FIELDS['*'][f]) && !FLAT[e.k].some(x => x.path === f)) (TRAIT[h][e.k] = TRAIT[h][e.k] || []).push([f]);
+  // (a kind not described, which norm never lets through: every kind's ('*') of that trait, as the old prefab tables left
+  // name, locked, trk and puppet out of any record)
+  for (const h in TRAIT) for (const f in FIELDS['*']) if (has[h](FIELDS['*'][f])) (TRAIT[h]['*'] = TRAIT[h]['*'] || []).push([f]);
   const UNDO = {};
   for (const e of KINDS) for (const x of FLAT[e.k]) if (x.t.undo) (UNDO[e.k] = UNDO[e.k] || []).push([x.path, x.t.undo]);
   const without = (o, path, i) => {
@@ -194,7 +202,7 @@ function makeRECS(lim) {
     return r;
   };
   function scrub(kind, rec, how) {
-    const ps = TRAIT[how][kind];
+    const ps = K[kind] ? TRAIT[how][kind] : TRAIT[how]['*'];
     if (!ps) return rec;
     let r = rec;
     for (const p of ps) r = without(r, p, 0);

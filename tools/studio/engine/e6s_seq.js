@@ -23,7 +23,8 @@ const seqQs = () => [...STU.items.values()].filter(q => q.kind === 'q');
 
 // ---------------------------------------------------------------- the record --
 // what an event's target may be, by what
-const seqKinds = what => (what === 'show' || what === 'hide' ? SEQ_SHOW : what === 'tex' ? ['o'] : what === 'seq' ? ['q'] : what === 'press' ? PRESS_KINDS : what === 'send' ? ['c'].concat(PRESS_KINDS) : PLAY_KINDS[what]);
+const SEQ_TEX = RECS.kindsWith('tex'), SEQ_SEND = RECS.kindsWith('seqSend');   // (records.js, CAN: made once, read only)
+const seqKinds = what => (what === 'show' || what === 'hide' ? SEQ_SHOW : what === 'tex' ? SEQ_TEX : what === 'press' ? PRESS_KINDS : what === 'send' ? SEQ_SEND : PLAY_KINDS[what]);
 function normSeqEv(list, self) {
   const out = [];
   for (const e of list) {
