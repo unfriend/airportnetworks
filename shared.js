@@ -7527,10 +7527,13 @@
       // room at once"): each press sets every headset and page here to it, whatever each headset chose for itself (which
       // it may change again on its own, until the lobby); lit: the room's narration as written
       const LV = look(), rv = LV && LV.vset ? LV.voice !== false : null;
+      // (its two buttons in one half, what they do beside them as in the rows above: no line of its own, v371's room lock took one,
+      // so the people below keep their rows)
+      const vb = (bw - 16) / 2;
+      button(S, 'voiceall:on', x, y, vb, 56, 'On for all', () => setVoiceAll(true), { px: 22, on: rv === true, tog: false });   // (it sounds as turning on, lit or not)
+      button(S, 'voiceall:off', x + vb + 16, y, vb, 56, 'Off for all', () => setVoiceAll(false), { px: 22, on: rv === false, tog: true });
       ctx.font = FONT(21); ctx.fillStyle = MUTED;
-      ctx.fillText(fit(ctx, 'Narration for everyone here (each headset may change its own until the lobby):', w), x, y - 4); y += 30;
-      button(S, 'voiceall:on', x, y, bw, 56, 'On for all', () => setVoiceAll(true), { px: 22, on: rv === true, tog: false });   // (it sounds as turning on, lit or not)
-      button(S, 'voiceall:off', x + bw + 16, y, bw, 56, 'Off for all', () => setVoiceAll(false), { px: 22, on: rv === false, tog: true });
+      wrapText(ctx, 'Narration for everyone; each headset can change its own', x + bw + 16, y + 2, bw, 27, 2);
       y += 72; line();
       // Talk (v178): this headset's own, never the room's. Not in a room on this headset (nobody to talk to, and this tab
       // is at its tallest there); only when it fits above You (the people list takes what is left)
@@ -7550,8 +7553,8 @@
         line();
       } else if (S.h - y - YOU - 26 - 36 >= 38) {   // (as many people as fit above You; none when nothing fits: the title counts them)
         label('People');
-        // as many as fit above "You"; the rest as a count
-        const fitN = Math.max(1, Math.min(PEOPLE_ROWS, Math.floor((S.h - y - YOU - 26 - 36) / 38))), shown = C.members.length > fitN ? fitN - 1 : fitN;
+        // as many as fit above "You"; the rest as a count (y is below the label now: its 36 counted once, in the test above)
+        const fitN = Math.max(1, Math.min(PEOPLE_ROWS, Math.floor((S.h - y - YOU - 26) / 38))), shown = C.members.length > fitN ? fitN - 1 : fitN;
         for (const m of C.members.slice(0, Math.max(0, shown))) {
           const P = m.id === C.id ? { st: C.mine } : C.pres.get(m.id), s = P && C.stById.get(P.st);
           ctx.fillStyle = m.color || INK; rr(ctx, x, y + 4, 22, 22, 6); ctx.fill();
