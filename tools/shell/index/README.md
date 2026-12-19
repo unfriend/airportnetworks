@@ -9,8 +9,10 @@ their names, byte for byte, by `node tools/paste.mjs`. Edit a part here, never `
 ## The parts
 
 Each part is cut where one `HOST.<module>` ends and the next begins (with the comment above it), and named for what it
-holds. The order is the load order: `HOST.xr` is one closure in 05, and 06 and 07 add to it with `Object.assign`, so they
-must stay after it.
+holds. The order is the load order: `HOST.xr` is made in 05 (the session), and 05a, 05b, 06 and 07 each add one concern
+to it with `Object.assign`, so they must stay after it; 05b also wraps `HOST.xr.watch` (a new session's refresh rate,
+resolution and automatic quality first), and 06, 11 and 13 wrap it in turn. A part put between two takes a letter
+(`05a-...`): `-` sorts before every letter, so `05-` comes before `05a-` and `05b-`, and those before `06-`.
 
 | Part | What it holds |
 | --- | --- |
@@ -18,7 +20,9 @@ must stay after it.
 | `02-body.html` | the page's DOM, the script tags before the shell's script, and its opening |
 | `03-host-and-renderer.js` | the `HOST` object (the list, `shell`, `makeRenderer`) and `HOST_REC`, the story's listeners recorded |
 | `04-sound.js` | the settings' table `HOST.settings` (its store and the defs of `sfx.js` and `occlusion.js`), `HOST.inXR` and the sound system, `HOST.audio` |
-| `05-headset-session-and-quality.js` | `HOST.xr`: what a session asks for, the look and narration settings, refresh rate, automatic quality |
+| `05-headset-session.js` | `HOST.xr` made: what a session asks for (the VR and AR ladders, `request`, `features`, `line`, `endOwn`, the layers' and AR's members) and `watch` |
+| `05a-look-and-narration.js` | the labels, cards, free moving, subtitles, sound effects, narration, the frame-rate read-out and my body (added to `HOST.xr`) |
+| `05b-frame-rate-and-quality.js` | the refresh rate, fixed foveation and resolution, automatic quality and `frameTimes` (added to `HOST.xr`; wraps `watch`) |
 | `06-sticks.js` | moving with the sticks in VR (added to `HOST.xr`) and the bench's fixed view |
 | `07-sharp-text.js` | sharp text, the panels as WebXR layers (added to `HOST.xr`) |
 | `08-session-and-anchors.js` | the `HOST.session` setter and anchored placement, `HOST.anchor` |
@@ -55,7 +59,7 @@ lines did not change.
 | `02-body.html` | 1-217 | `02-body.html` |
 | `03-host-and-sound.js` | 1-99 | `03-host-and-renderer.js` |
 | `03-host-and-sound.js` | 100-782 | `04-sound.js` |
-| `04-headset-session-and-quality.js` | 1-777 | `05-headset-session-and-quality.js` |
+| `04-headset-session-and-quality.js` | 1-777 | `05-headset-session.js`, `05a-look-and-narration.js`, `05b-frame-rate-and-quality.js` (since 18 December: "Part 05 cut by concern" below) |
 | `05-sticks-sharp-text-and-anchors.js` | 1-362 | `06-sticks.js` |
 | `05-sticks-sharp-text-and-anchors.js` | 363-626 | `07-sharp-text.js` |
 | `05-sticks-sharp-text-and-anchors.js` | 627-869 | `08-session-and-anchors.js` |
@@ -80,3 +84,23 @@ lines did not change.
 | `10-copy-editor-and-offline.html` | 649-936 | `26-boot-and-offline.html` |
 
 So `06:1164` is `14-starting-and-swapping-stories.js` line 197 (1164 - 968 + 1).
+
+## Part 05 cut by concern (18 December 2026)
+
+Until 18 December 2026 `HOST.xr` was one closure, `05-headset-session-and-quality.js` (777 lines). A reference such as
+`05:707` (in `docs/history/review-2026-12-17/` or the plan) is found here: the old part's lines, and the part that holds
+them now. The bodies moved byte for byte, with two exceptions: line 75 (`layerWatch`, inside `watch`) is now 05b's
+wrapper of `HOST.xr.watch`, which runs it once for each new session before the ladder in 05 counts it; and `setHz` (707)
+asks when `HOST.session` is the session the rate was last asked of (`HZ.s`), not the ladder's own (`cur`). 05b declares
+its own `S` (156). Each new part has a header comment and its own `Object.assign(HOST.xr, (function () { ... })())`.
+
+| Old lines | What | Now in |
+| --- | --- | --- |
+| 1-118 (75 replaced by a note) | the ladders, `watch` | `05-headset-session.js` |
+| 119-181 | the look's and narration's settings, the read-out, my body | `05a-look-and-narration.js` |
+| 182-550 | the refresh rate, foveation and resolution, automatic quality | `05b-frame-rate-and-quality.js` |
+| 551-598 | the look and the narration now (`room`, `subsNow`, `voice`, `setVoice`) | `05a-look-and-narration.js` |
+| 599-668 | `request`, `ask`, `send`, the return's session members | `05-headset-session.js` |
+| 669-697 | the return's `labels` to `setBody` | `05a-look-and-narration.js` |
+| 698-761 | the return's `hz` to `layerStep` | `05b-frame-rate-and-quality.js` |
+| 762-775 | the return's `mine`, `keep`, `ownDefaults` | `05a-look-and-narration.js` |
