@@ -196,7 +196,7 @@ every wrap: `tools/shell/README.md`. The table (`--write-doc`; the names are in 
 | Unit | Lines (part:line) | Gives | Takes | C read | C written | Why a unit |
 | --- | --- | --- | --- | --- | --- | --- |
 | talk (inner closure `TALK`) | 18:1-798 | 40 | 14 | `code`, `id`, `snd`, `status`, `talk`, `via`, `welcomed`, `ws` | none | talk and live sound: the cleanest unit, its own state and wire; the first wrapped, an inner closure since step 1 |
-| trackers | 11:483-970 | 25 | 53 | `code`, `id`, `local`, `pres`, `relay`, `via`, `welcomed` | none | the PC's trackers: their effect, their lining up and their drawing (step 2) |
+| trackers (inner closure `TRACKERS`) | 11:483-976 | 25 | 53 | `code`, `id`, `local`, `pres`, `relay`, `via`, `welcomed` | none | the PC's trackers: their effect, their lining up and their drawing; an inner closure since step 2 |
 | camera | 16:1-1214 | 29 | 57 | 14 | none | camera mode and the preview camera (step 3); CAM, PC and PCP are declared in part 01 |
 | phone-ar | 17:1-187 | `PH`, `phAR`, `phAsk`, `phSession`, `phShown`, `phState`, `phStep`, `phoneDev` | 33 | `code`, `rays` | none | a phone's AR session and its round menu (step 3) |
 | alignment | 13:1-15:741 | 99 | 118 | 22 | 12 | the room's frame, areas, anchors and calibration, with HOST.room: written down, wrapped only once its gives fall (step 4) |
