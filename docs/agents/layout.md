@@ -425,6 +425,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/shell/test-settings.mjs` (17 December 2026) - the shell's settings' table (`HOST.settings`): the round trip of
   every def against the old code's words, and every def in one row of the room's reset or its skip list (`shell.md`,
   "Settings (`HOST.settings`)"). Node only, under a second.
+- `tools/shell/test-pages.mjs` (the studio as a page, plan row MR, row 13, 18 December 2026) - the contract for pages
+  that are not stories: each `STORY_EXTRA` `room`'s fields and types, `HOST.page` in a sandbox, and no page named by key in
+  the shell's parts (a shrink-only list of what stays by key); one of the cheap checks (`pages`), under a second
+  (`shell.md`, "Pages that are not stories: the contract").
 - `tools/shell/units.mjs`, `units.json`, `test-units.mjs`, `README.md` (plan row MR, row 11, 18 December 2026) - the
   units of `shared.js` and their surfaces (gives, takes, the fields of `C` read and written, two anchors each);
   `--check` (a cheap check) refuses a crossing, `--fit` fits a unit's lines to its anchors after a merge, `--write-doc`

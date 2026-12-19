@@ -1,10 +1,14 @@
 # The relay (shared rooms)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 35: Running it (11.4 KB)
-- 127: The shared password (`COLLAB_TOKEN`) (4.4 KB)
-- 174: Rooms on this network (2.2 KB)
-- 198: Where the rest is (1.7 KB)
+- 35: Running it
+- 132: The shared password (`COLLAB_TOKEN`)
+- 179: Rooms on this network
+- 203: The headset bench (`--bench`)
+- 315: The developer logbook
+- 324: The architecture page
+- 331: The relay's files
+- 364: Where the rest is
 <!-- /toc -->
 
 A small server that lets several headsets and desktop browsers share a room: each sees the same stations
@@ -359,7 +363,7 @@ family file never builds a path from its own `import.meta.url` and never calls `
 request: every line goes through `ctx.log`, so no line can carry the password (the start's lines about the R2 bucket
 and the watch's folders are said as the relay starts). `relay/http.mjs` holds the answers they share (`json`,
 `plain`, `answerEarly`, `smallBody`, `binBody`, `sendBytes`, `sse`, the CORS answer, `makeRouter`). The pure helpers stay beside
-`server.mjs` (`bench.mjs`, `notes.mjs`, `nets.mjs`, `scenes.mjs`, ...), since laptop tools import them.
+`server.mjs` (`bench.mjs`, `notes.mjs`, `nets.mjs`, `scenes.mjs`, ...), since laptop tools import them. The families' differing answers are kept as they are, pinned by `--routes` (`ROUTES_SEEN` in `relay/test.mjs`); making them one is the owner's to decide, and a change to a family's answer is a change to that table.
 
 ## Where the rest is
 
