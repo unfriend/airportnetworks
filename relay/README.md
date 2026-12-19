@@ -1,14 +1,14 @@
 # The relay (shared rooms)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 35: Running it
-- 132: The shared password (`COLLAB_TOKEN`)
-- 179: Rooms on this network
-- 203: The headset bench (`--bench`)
-- 315: The developer logbook
-- 324: The architecture page
-- 331: The relay's files
-- 364: Where the rest is
+- 39: Running it
+- 136: The shared password (`COLLAB_TOKEN`)
+- 183: Rooms on this network
+- 207: The headset bench (`--bench`)
+- 319: The developer logbook
+- 328: The architecture page
+- 335: The relay's files
+- 368: Where the rest is
 <!-- /toc -->
 
 A small server that lets several headsets and desktop browsers share a room: each sees the same stations
