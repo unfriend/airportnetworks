@@ -378,3 +378,33 @@ async function placesRound() {
 }
 // ------------------------------------------ places: a calibration kept per room (rooms of their own) --
 def('placesRound', { flag: 'places', about: 'only places, a calibration kept per room: placesRound, rooms of their own (main)', main: true, stories: false }, () => placesRound());
+
+// --placesload: the saved places read as a page really loads (placesLoadRound, 19 December 2026). placesRound reads them
+// again only through HOST.room.places({ reload }), after shared.js has loaded; as the page loads, a place for an area
+// once read AREA_ID before its declaration had run: the ReferenceError was caught, every place was dropped, and the next
+// store wrote the shorter list over the stored one (node tools/shell/units.mjs --check, case (d)). Three places stored
+// (room QRA's spots, an area of QRA with its room points, room QRB's spots), a real reload, then the list written whole
+// again (Forget calibration in no room: it forgets no place)
+async function placesLoadRound() {
+  const P = await open('#stories', { width: 320, height: 200 });
+  try {
+    const t = Date.now(), pl = (code, pair, k, x) => Object.assign({ code, pair, a: [x, 0, -1], b: [x + 1.5, 0, -0.5], at: t - k * 60000, used: t - k * 60000,
+      anchors: ['pl-' + code + '-' + k + '-a', 'pl-' + code + '-' + k + '-b'], n: 2, yb: 0.3 }, pair ? { ra: [2, 0, 1], rb: [4.5, 0, 1.6], base: { d: 0, at: 0 }, an: 'Lab' } : {});
+    const places = [pl('QRA', '', 1, 0), pl('QRA', 'abcdef12', 2, 3), pl('QRB', '', 3, 6)];
+    const want = places.map(p => p.code + '|' + p.pair).sort().join();
+    await P.evaluate(S => { localStorage.setItem('roomFrames', JSON.stringify({ v: 4, places: S })); localStorage.removeItem('roomFrame'); }, places);
+    await P.reload({ timeout: 90000 });
+    await P.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab && HOST.room && HOST.room.places, null, { timeout: 90000, polling: 100 });
+    const keys = S => ((S && S.places) || S || []).map(p => p.code + '|' + (p.pair || '')).sort().join();
+    const l1 = await P.evaluate(() => HOST.room.places().list.map(p => ({ code: p.code, pair: p.pair, ra: p.ra, kept: p.kept })));
+    await P.evaluate(() => HOST.room.forget());
+    const st = await P.evaluate(() => JSON.parse(localStorage.getItem('roomFrames') || 'null'));
+    const area = l1.find(p => p.pair === 'abcdef12');
+    check('places load: a page that loads with three stored places, one of them an area\'s (its id and room points), has all three (the area\'s with its room points), and all three are still stored after the list is written again',
+      keys(l1) === want && !!area && area.kept && JSON.stringify(area.ra) === '[2,0,1]' && !!st && st.v === 4 && keys(st) === want,
+      JSON.stringify({ want, list: l1, stored: st && keys(st) }));
+  } finally {
+    await P.context().close().catch(() => {});
+  }
+}
+def('placesLoadRound', { flag: 'placesload', about: 'only the saved places as a page really loads, one of them an area\'s: placesLoadRound, no room (main)', main: true, stories: false }, () => placesLoadRound());

@@ -1,0 +1,17 @@
+{
+  "version": "networks-v386",
+  "date": "2026-12-19",
+  "new": [
+    "A headset that had saved a place for an area of a room (a second pair of tape crosses) forgot every saved place each time the app loaded, so it asked for a calibration again in every room. It now keeps all its saved places.",
+    "A headset this has already happened to needs one more calibration in each room: its old anchors were cleared at the time."
+  ],
+  "test": [
+    "A new round of the room test stores three places, one of them an area's, reloads the page and finds all three, then writes the list again and finds all three still stored. On the page before the repair the same round finds none.",
+    "The room test's rounds for saved places, areas, the setup guide, joining by itself and calibration pass, and the check that found the fault now passes with no exception listed.",
+    "Read on the two Quest 3s before this release: neither holds a place for an area today (one holds five places and lists all five, the other holds none), so neither shows the fault."
+  ],
+  "untested": [
+    "On a real headset: a place saved for an area surviving a reload and a new session, with its anchors found again.",
+    "A headset that already lost its places: that it simply asks for one calibration again."
+  ]
+}
