@@ -126,9 +126,10 @@ the reply to the owner. A step line in `docs/now.md` older than 24 hours is move
   push; a measurement we need does: commits wait until our measuring job ends. After a push, tools or docs only too,
   wait until `status` shows the headset asking again before sending a job. A measuring job of ours goes before the
   routine parts by itself: do not cancel them for it.
-- A release has reached the headset when its status row matches `| networks-vN |`, then three more times in a row; a
+- A release has reached the headset when its status row matches `| networks-vN |`, then three more times in a row (not a studio-only one); a
   change inside `extras/bench/` (no release) when the `bench` column shows its fingerprint. `status` has no JSON mode
   and exits 3 with nothing listening: test the exit code before parsing anything.
+- No commit of a studio release while a studio plan is measured.
 - Never `bench.mjs send open --to adb` for a headset whose status says *held* while a page opened from the laptop may
   be on show.
 - The plans that take headsets into a bench room (`run rooms`, `crowd`, `together`, `presenter`, `room-faults`) run only when

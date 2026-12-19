@@ -467,6 +467,17 @@ Before handing over (or making anything more public), someone has to decide thes
     change or drop, whether the backgrounds are wanted, and then whether sound effects go on by default. **Phase 2**
     (sounds inside the stories, tied to their timelines) starts only after that.
 
+## How the code is laid out since the review (17 to 19 December 2026)
+
+Where to read on is in each line; the pictures are in `docs/maps/`.
+
+- The shell and the stories meet at seams that are checked: a story declares `info` and `openStories` (`HOST.cur.info`), `HOST` is written down in groups (`tools/spec/surface.json`, `docs/spec/README.md`) and a story uses only its group; a page declares its `room` in `STORY_EXTRA` (`HOST.page(key)`, `tools/shell/test-pages.mjs`). The twelve older stories still go through `legacyInfo` and move in one batch once the owner calls the system stable.
+- `shared.js` is pasted from parts (`tools/shell/shared/`) and holds closed units with written surfaces (`tools/shell/units.json`; Talk, the trackers, camera mode and phone AR are inner closures): `node tools/shell/units.mjs --check`.
+- The studio describes its records once (`tools/studio/engine/records.js`) and each kind of item in one registry (`kinds.js`); adding a kind is one checklist (`docs/agents/studio.md`).
+- The relay is one file a family of endpoints (`relay/api/`) and one router with route tables; the room test is one file a round (`tools/collab/`, run by `tools/collab.mjs`).
+- The developer tools and games are extras, a folder each (`extras/`).
+- One command runs every cheap check: `node tools/checks.mjs` (`--list` shows its rows).
+
 ## How work is done
 
 - One working branch, pushed to `dev` first (a fast-forward) after the cheap checks only: `node tools/checks.mjs` (the one
@@ -497,7 +508,7 @@ and `cdk5`. `git show --stat` on the commit that added one shows every file it t
 
 What a new story touches besides its package (a list to check, not the steps):
 
-- Tests: an entry in `STORIES` in `tools/collab.mjs` (its `HEADSET_STORY` stays last); the smoke test reads the story keys from
+- Tests: an entry in `STORIES` in `tools/collab/stories.mjs` (its `HEADSET_STORY` stays last; `tools/collab.mjs` is only the runner of the rounds in `tools/collab/`); the smoke test reads the story keys from
   the shell and needs no entry, but an explore step is worth adding; `node tools/packages/check.mjs packages/<key> --load`.
 - Docs: `AGENTS.md` (the story's line), `docs/agents/stories.md` (a section of its own), `docs/agents/shared-rooms.md` (the
   shared-state table), `docs/agents/testing.md` (URL hashes), `docs/agents/layout.md`, `README.md` and `README.txt`,
@@ -541,13 +552,13 @@ and how a story is put together. Look at them first, in [docs/maps/README.md](do
 
 [docs/agents/layout.md](docs/agents/layout.md) (summed up under "Layout" in [AGENTS.md](AGENTS.md)) lists every file and folder. In short:
 
-- The shell: `index.html`, `shared.js` (shared rooms, the menu, the trackers), `sfx.js`, `sw.js`, and the modules loaded on demand (`occlusion.js`, `notes.js`, `perfrun.js`, `bench.js`, `takes.js`; the spaceships were `ships.js` until v373 and are the extra `extras/ships/` now) (`docs/agents/shell.md`, "The shell's modules on demand", "Extras").
+- The shell: `index.html`, `shared.js` (shared rooms, the menu, the trackers), `sfx.js`, `sw.js`, and the modules loaded on demand (`occlusion.js`, `flight.js`, `ik.js`, `bodies.js`, `output.js`; the developer tools and the games are extras, each a folder run through `HOST.extras`: `extras/notebook/`, `extras/takes/`, `extras/perfrun/`, `extras/bench/`, `extras/ships/`, `docs/agents/shell.md`, "Extras"; the spaceships were `ships.js` until v373 and are the extra `extras/ships/` now) (`docs/agents/shell.md`, "The shell's modules on demand", "Extras").
 - `packages/`: one folder a story (v187: all of them), `packages/<key>/main.js` built from `packages/<key>/src/` (every
   story since December 2026), its narration `packages/<key>/audio/narration.mp3`; each `story.json`'s `order` their order (the index's, written by the scan).
-- `stories/`: the studio (`studio.js` and its two parts `studio-convert.js` and `studio-edit.js`, built from `tools/studio/`) and `list.js` (by hand; it lists only the studio). The design room was parked at v217 (out of the app) and deleted on 7 December 2026, the owner's word: its built file `stories/design.js` went on 3 December 2026, its sources `tools/design/` then (git history keeps them; its catalogue `props.json` moved to `tools/lowpoly/`).
+- `stories/`: the studio (`studio.js` and its two parts `studio-convert.js` and `studio-edit.js`, built from `tools/studio/`) and `list.js` (by hand; `STORY_EXTRA` holds the studio's `room` and `info`). The design room was parked at v217 (out of the app) and deleted on 7 December 2026, the owner's word: its built file `stories/design.js` went on 3 December 2026, its sources `tools/design/` then (git history keeps them; its catalogue `props.json` moved to `tools/lowpoly/`).
 - `tools/`: the shared engine (`tools/engine/`), `tools/packages/` (the packages' contract, scan and checks); `tools/studio/` (the studio, its test scenes), `tools/trackers/`
-  (the bridge and the fake), `tools/voice/` (the narrations), `tools/lowpoly/` (the miniatures' kits and build; each story's miniatures are in its package since v190); the test scripts.
-- `relay/`: the server (rooms, scenes, R2, trackers), its tests and Dockerfile.
+  (the bridge and the fake), `tools/voice/` (the narrations), `tools/lowpoly/` (the miniatures' kits and build; each story's miniatures are in its package since v190); the test scripts; `tools/shell/` (the shell's parts and units), `tools/smoke/` and `tools/collab/` (the tests' blocks and rounds), `tools/bench/` (the headset bench), `tools/docs/` (the md files' tools), `tools/spec/` (the three.js move's contract); `extras/` (games and developer tools, one folder each).
+- `relay/`: the server: `server.mjs` (options, rooms, wiring), one file a family of endpoints in `relay/api/`, one router with route tables in `relay/http.mjs`, `ws.mjs`, `keep.mjs`, `peer.mjs`; its tests (`relay/test.mjs --routes`) and Dockerfile.
 - `docs/` (`docs/history/` the records), `room-test/` and `p2p/` (test pages).
 - Generated, never edited by hand: the built `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` and `packages/<key>/main.js`, `lowpoly.js` and `packages/<key>/minis.js`, `version.json`, `docs/narration.md`.
   Written by hand at every release: `whatsnew.json`.
