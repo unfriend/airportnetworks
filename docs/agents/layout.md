@@ -321,7 +321,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   headsets' logs, `POST /api/log`), `notes.mjs` (the notebook and the run logs), `nets.mjs` (shared networks),
   `bench.mjs` (the bench's endpoints and the overlay's), `scenes.mjs` (the studio's scenes and their files), `video.mjs`
   (converting a video) and `files.mjs` (the app's files, the upload page, the lists `tools/release.mjs` stamps), each one
-  factory `make<Family>Api(ctx)` that `server.mjs` calls once, and `watch.mjs` (`--watch`) beside them; never served,
+  factory `make<Family>Api(ctx)` that `server.mjs` calls once, and `watch.mjs` (`--watch`) beside them, with the seams
+  `ws.mjs` (the WebSocket frames and upgrade), `keep.mjs` (`--keep`) and `peer.mjs` (the introduction server); never served,
   not part of the app. The helpers beside them (`bench.mjs`, `notes.mjs`, `nets.mjs`, `scenes.mjs`)
   stay pure: laptop tools import them.
 - `tools/trackers/` - the Vive trackers (v126; "Vive trackers" below): `SPEC.md` (the plan and the contracts between the

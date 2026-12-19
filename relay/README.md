@@ -331,7 +331,10 @@ policy that allows no script at all (`ARCH_HEAD`: its own inline style, its font
 ## The relay's files
 
 `server.mjs` is the one that runs: the options, the rooms (members, writes, takeover, the crowd, sound, Talk, the
-trackers' route), the sockets and the wiring. The endpoints are cut into families, one file each in `relay/api/`:
+trackers' route) and the wiring, with the stop's order in one function (`stopRelay`). Three seams beside it, each
+made once by a factory: `ws.mjs` (the WebSocket frames, `makeWs`, and the upgrade of a request to a socket,
+`makeUpgrade`), `keep.mjs` (`--keep`: the file read back, written and looked at; `makeKeep`) and `peer.mjs` (the
+introduction server for peer to peer, its sockets and its HTTP side; `makePeer`). The endpoints are cut into families, one file each in `relay/api/`:
 `rooms.mjs` (health, ping, near, the rooms' list, a new room, one room and its reload order), `logs.mjs` (the
 headsets' logs, `POST /api/log`), `notes.mjs` (the notebook and the run logs), `nets.mjs` (shared networks),
 `bench.mjs` (the headset bench and its overlay), `scenes.mjs` (the studio's scenes, uploads, prefabs and their files

@@ -665,7 +665,7 @@ ${figure(FIGBY.device, 'The shell keeps the one renderer and any VR or AR sessio
         </tr>
         <tr>
           <th class="relay">The relay</th>
-          <td data-l="Files"><code>relay/server.mjs</code> ${KB(bytes('relay/server.mjs'))} and its families of endpoints in <code>relay/api/</code> ${KB(fs.readdirSync(R('relay/api')).filter(f => f.endsWith('.mjs')).reduce((n, f) => n + bytes('relay/api/' + f), 0))}, Node, no packages.</td>
+          <td data-l="Files"><code>relay/server.mjs</code> ${KB(bytes('relay/server.mjs'))} and its families of endpoints in <code>relay/api/</code> ${KB(fs.readdirSync(R('relay/api')).filter(f => f.endsWith('.mjs')).reduce((n, f) => n + bytes('relay/api/' + f), 0))}, its seams (<code>ws.mjs</code>, <code>keep.mjs</code>, <code>peer.mjs</code>) ${KB(['ws', 'keep', 'peer'].reduce((n, f) => n + bytes(`relay/${f}.mjs`), 0))}, Node, no packages.</td>
           <td data-l="Provides"><ul>
             <li>A shared room's keys, live; everyone into one story (v321); peer-to-peer introductions.</li>
             <li>The studio's scenes, uploads, saved layouts and prefabs.</li>

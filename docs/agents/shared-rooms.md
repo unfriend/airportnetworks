@@ -79,31 +79,31 @@
   - 2887: Places: a calibration kept per room (10.6 KB)
 - 2991: The explore view and others' moves (4.1 KB)
   - 3002: Others' moves, smooth (3.1 KB)
-- 3035: The relay (29.8 KB)
-  - 3077: Updating a room (13.1 KB)
-  - 3200: The relay's password (2.8 KB)
-  - 3230: The studio's scenes on the relay (4.7 KB)
-  - 3277: The studio's scenes in R2 (5.2 KB)
-- 3328: How a story hooks into the room (22.2 KB)
-  - 3350: A story's state version (2.3 KB)
-  - 3375: Which `HOST.collab` members a story may use (4.8 KB)
-  - 3395: The hooks every story keeps (6.5 KB)
-  - 3465: The pointer, grab, begin and update lines (2.3 KB)
-  - 3497: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3546: What stories share (17.3 KB)
-  - 3551: What each story shares (12.6 KB)
-  - 3581: The cell story's shared networks (1.7 KB)
-  - 3599: Rules that matter most (1.6 KB)
-  - 3627: Testing and what is not confirmed on headsets (1.3 KB)
-- 3642: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3679: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3695: The wire and who hears whom (3.3 KB)
-  - 3729: Sending, hearing and voices (4.0 KB)
-  - 3770: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3826: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3834: The bridge and the relay (v126) (3.6 KB)
-  - 3869: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3943: From CLAUDE.md (2.0 KB)
+- 3035: The relay (29.9 KB)
+  - 3078: Updating a room (13.1 KB)
+  - 3201: The relay's password (2.8 KB)
+  - 3231: The studio's scenes on the relay (4.7 KB)
+  - 3278: The studio's scenes in R2 (5.2 KB)
+- 3329: How a story hooks into the room (22.2 KB)
+  - 3351: A story's state version (2.3 KB)
+  - 3376: Which `HOST.collab` members a story may use (4.8 KB)
+  - 3396: The hooks every story keeps (6.5 KB)
+  - 3466: The pointer, grab, begin and update lines (2.3 KB)
+  - 3498: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3547: What stories share (17.3 KB)
+  - 3552: What each story shares (12.6 KB)
+  - 3582: The cell story's shared networks (1.7 KB)
+  - 3600: Rules that matter most (1.6 KB)
+  - 3628: Testing and what is not confirmed on headsets (1.3 KB)
+- 3643: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3680: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3696: The wire and who hears whom (3.3 KB)
+  - 3730: Sending, hearing and voices (4.0 KB)
+  - 3771: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3827: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3835: The bridge and the relay (v126) (3.6 KB)
+  - 3870: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3944: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -3043,7 +3043,8 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
   - Its endpoints are cut into families, a file each in `relay/api/` (rooms, the headsets' logs, notes and run logs, shared
     networks, the bench, the scenes with video, the app's files; `--watch` in `relay/watch.mjs`; `relay/README.md`, "The
     relay's files"): a new endpoint goes into its family's file, which keeps its own 404, 405 and 413 answers;
-    `server.mjs` keeps the rooms, the sockets and the wiring.
+    `server.mjs` keeps the rooms and the wiring; the WebSocket frames and upgrade are `relay/ws.mjs`, `--keep`
+    `relay/keep.mjs`, the introduction server for peer to peer `relay/peer.mjs`.
   - The test place (`relay/README.md`, "The test place on Coolify"; the main site needs no hosted relay of its own and
     is a good place to test peer to peer): the main site is GitHub Pages from `main` at
     `https://stories.lbi-netmed.com/` (its `CNAME`); the owner's Coolify runs branch `dev` at
