@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 112**.
+**the next part is 113**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 112 measures v392 on q3x (19 December, 08:36 to 09:04 UTC): the studio's kinds' names and plurals, twenty-three lists of kinds, the groups' needs and prefab's tables are derived from the one description of the studio's records (plan row MR, group C, row 12, step 1b); only `stories/studio.js` changed among the app's files, so the shell kept v391's id and the headset posted no short run, and the page's state was exactly that of part 110's v390 runs. Five jobs in v390's order, at the same page ages within seven seconds: airports whole on the fresh page (1 min 10 s old), the studio-edit plan three times (7, 13 and 18 minutes), airports whole again (23 minutes). **v392 holds, measured like for like.** The plan's frame-weighted mean over its twelve measured steps is 8.875, 9.004 and 8.945 ms against v390's 8.960, 8.950 and 8.987 (the means of three 8.941 against 8.966, -0.025 ms), script time 3.990, 4.209 and 4.149 ms against 4.078, 4.100 and 4.139 (4.116 against 4.105, +0.011 ms), missed frames 185, 168 and 163 against 226, 186 and 202; no step's three runs lie above all of v390's three. **The step watched since part 110 is back down:** edit select missed 9, 10 and 1 frames against v390's 26, 32 and 24 (v388's 8 and 3), its worst frames 26.74, 21.82 and 19.35 ms against 29.75, 54.41 and 26.34, so v390's excess was that page's and not the release's. v392's three runs spread wider than v390's (0.129 ms in the mean against 0.037, 0.219 ms in script time against 0.061), the first, the studio's first visit on the page, being the lowest in both (the records do not say why), so one studio-edit run cannot read 0.1 ms and the comparison is of three runs' means. Airports whole: fresh 8.390 ms, 0.789 missed a second, script 1.325 ms (v390 8.411, 1.111, 1.330; v391 8.394, 0.853, 1.263), after the three studio runs 8.408, 1.058, 1.378 (v390 8.406, 0.989, 1.406); the step inside the page is +0.053 ms of script (higher in nine of the ten chapters), as at v390 (+0.076) and v391 (+0.062). q3x 40 C, CPU and GPU 62 to 64 C, thermal 0; nothing was looked at by a person and nothing new needs trying in a headset.
 
 Part 111 measures v391 on q3x (19 December, 07:25 to 08:27 UTC): the PC's trackers become the body of an inner closure of the shared-room code (plan row MR, group C, row 11, step 2; the unit's lines are only indented and the trackers' pump and draw are called every frame through the same function objects as before). It is the first release read in two page states, as part 110 set out: airports whole on the fresh page (1 min 09 s after the release first showed, taken one second after the short run's first part had ended), then ppicell whole, airports whole and ppicell whole again after the studio had been played on the page, with the headset's own short run (six parts) beside them. **v391 holds in both states**: fresh airports 8.394 ms between frames (frame-weighted), 0.853 missed a second, script 1.263 ms against the five fresh runs before (mean 8.400, 0.934, 1.309); after the studio ppicell 8.420, 1.380, 2.313 and 8.416, 1.305, 2.285 against the three before (8.430, 1.573, 2.466) and airports 8.401, 0.974, 1.325 against the five before (8.403, 0.960, 1.397); the mean is within 0.02 ms everywhere and script time is under every earlier run of its state. Inside this page the step from fresh to after the studio is there again (airports script 1.263 then 1.325 ms, +0.062, higher in all ten chapters; v390 +0.076), but the page as a whole reads lower than the pages before it (script 0.05 to 0.07 ms under in airports, 0.15 to 0.18 under in ppicell), so the level drifts from page to page by about that much in both directions and the night's climb did not go on; the records do not say why. The short run after v391: 8.365 ms, 0.483 missed a second, script 1.461, its studio step 8.48 ms with 16 missed, no trend.
 
@@ -74,6 +76,208 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 112. v392 on q3x: the studio's other tables from the records, measured like for like (networks-v392, q3x, plan row MR, group C, row 12, step 1b)
+
+**Why.** v392 (pushed 19 December, 08:33:17 UTC; its commit is dated 08:33:13) is step 1b of row 12 of the modularity and code
+review (plan row MR, group C): the studio's kinds' names and plurals, twenty-three lists of kinds, the groups' needs and
+prefab's tables are derived from the one description of the studio's records (`tools/studio/engine/records.js`, begun at v390).
+Only `stories/studio.js` changed among the app's files, so the shell kept v391's id (`3fcaaaaa0a9b6c1e`, shell number 391)
+and the headset posted no short run. The measuring is part 110's again, in the same order and the same page state, so that
+the studio-edit plan can be compared like for like: does anything in its twelve measured steps move against v390's three
+runs, and is *edit select*, the step watched since part 110, still high in missed frames?
+
+**When and what ran.** q3x only (a Quest 3, the bench's reference; every job `--hs q3x`), one job at a time of ours, nothing
+queued or running beside them, no job cancelled or repeated, no reload sent, no push during the runs. v392 was first seen on
+q3x's row in `status` at 08:36:10 UTC (2 min 53 s after the push; the look at 08:34:21 still said `networks-v391`), then three
+more looks in a row by 08:37:12. A page's age below is counted from 08:36:10, as v390's was from 06:51:41. Every record says
+the release it ran (`networks-v392`, studio build `e310fa9c`), three.js r187 (0 repairs), AR at 90 Hz in the header before
+the job and 120 Hz in it, as in parts 107 to 111. The bench's own scene bliss-xp was the scene in every studio run.
+
+| Run | What | Job | Asked (UTC) | Page age at asked | v390's page age | Ended |
+|---|---|---|---|---|---|---|
+| 1 | airports whole, first job on the fresh page | 20261219-083720-i82g | 08:37:20 | 1 min 10 s | 1 min 07 s | 08:41:27 |
+| 2 | studio-edit plan, first of three | 20261219-084336-k6zn | 08:43:36 | 7 min 26 s | 7 min 19 s | 08:47:30 |
+| 3 | studio-edit plan, second | 20261219-084849-q1hh | 08:48:49 | 12 min 39 s | 12 min 36 s | 08:52:43 |
+| 4 | studio-edit plan, third | 20261219-085402-k0qr | 08:54:02 | 17 min 52 s | 17 min 50 s | 08:57:55 |
+| 5 | airports whole, last job | 20261219-085914-7la6 | 08:59:14 | 23 min 04 s | 23 min 03 s | 09:03:20 |
+
+Every job ended done, ok, no step failed and nothing was re-run. Runs 1 and 5 played 233 s and 234 s and measured 190 s (42 s
+between chapters), ending in explore mode. Each studio-edit run has 35 steps, 12 of them measured (120 s), and all three Undo
+steps were ok each time (undo `[1, 0]`, the strip back); 49 items and 3 trigger cubes were in reach, as at v390. **The page's
+state was exactly v390's:** the jobs list had no automatic job newer than the release at any look (08:37, 08:43, 09:04), no
+short run was posted and the long run had not begun (its line read *dev after shell 391, not begun, waits 6 more min of quiet*
+at 08:37 and *waits 15 more min* at 09:04). So the order is the same: airports on the fresh page, the studio three times,
+airports again, and the page ages match v390's within seven seconds. The studio's first visit on the page is run 2.
+
+Scratch folder (outside the tree): `/tmp/claude-0/s/554467395500/scratchpad/v392-q3x/` (the five records as `.md` and `.json`,
+`notes.txt`, `cmp.py`, `steps.py`), v390's in `/tmp/claude-0/s/554467395500/scratchpad/v390-q3x/`, and the structured report
+`/tmp/claude-0/s/554467395500/scratchpad/measure-v392-result.json`.
+
+**1. The studio-edit plan, step by step, six runs.** Each cell is mean ms / 95th percentile ms / worst frame ms / missed
+frames / script ms a frame / frames. A step's length is in its second column; missed frames are counts over that length, so
+the 20 s step (edit cycle) is not comparable by count with the 10 s ones, nor the 5 s ones.
+
+| Step | Seconds | v390, 1 (vmek) | v390, 2 (90jh) | v390, 3 (3mmo) | v392, 1 (k6zn) | v392, 2 (q1hh) | v392, 3 (k0qr) |
+|---|---:|---|---|---|---|---|---|
+| viewing | 10 | 8.45 / 10.3 / 16.18 / 23 / 3.34 / 1187 | 8.45 / 10.1 / 16.45 / 21 / 3.45 / 1188 | 8.44 / 10.07 / 16.51 / 19 / 3.40 / 1191 | 8.42 / 9.9 / 20.6 / 13 / 3.22 / 1198 | 8.45 / 9.99 / 16.76 / 23 / 3.54 / 1187 | 8.51 / 10.04 / 36.08 / 31 / 3.40 / 1179 |
+| edit idle | 10 | 8.75 / 10.1 / 12.91 / 1 / 4.03 / 1143 | 8.82 / 10.1 / 12.57 / 1 / 4.16 / 1134 | 8.83 / 10.02 / 11.62 / 0 / 4.11 / 1133 | 8.64 / 9.95 / 18.26 / 10 / 3.90 / 1158 | 9.01 / 10.28 / 12.18 / 0 / 4.30 / 1110 | 8.72 / 9.94 / 12.02 / 0 / 4.11 / 1148 |
+| edit point | 10 | 9.19 / 10.77 / 17.85 / 6 / 4.45 / 1089 | 9.16 / 10.61 / 15.96 / 1 / 4.45 / 1092 | 9.19 / 10.65 / 16.39 / 1 / 4.47 / 1089 | 9.09 / 10.66 / 18.76 / 10 / 4.33 / 1101 | 9.31 / 10.68 / 21.79 / 15 / 4.57 / 1074 | 9.22 / 10.7 / 13.6 / 5 / 4.53 / 1085 |
+| edit select | 10 | 9.24 / 10.68 / 29.75 / 26 / 4.39 / 1083 | 9.32 / 10.67 / 54.41 / 32 / 4.44 / 1074 | 9.27 / 10.69 / 26.34 / 24 / 4.43 / 1079 | 9.05 / 10.22 / 26.74 / 9 / 4.26 / 1106 | 9.29 / 10.48 / 21.82 / 10 / 4.54 / 1077 | 9.17 / 10.44 / 19.35 / 1 / 4.47 / 1092 |
+| edit cycle | 20 | 9.4 / 11.25 / 37.32 / 59 / 4.64 / 2127 | 9.35 / 10.95 / 24.16 / 37 / 4.58 / 2140 | 9.5 / 11.27 / 30.83 / 54 / 4.70 / 2106 | 9.36 / 11.08 / 39.05 / 54 / 4.57 / 2137 | 9.46 / 11.12 / 24.09 / 37 / 4.73 / 2115 | 9.39 / 11.07 / 25.18 / 38 / 4.67 / 2130 |
+| edit cubes | 10 | 9.33 / 10.92 / 22.22 / 15 / 4.55 / 1073 | 9.42 / 10.98 / 19.57 / 22 / 4.60 / 1062 | 9.38 / 11.11 / 19.88 / 18 / 4.60 / 1067 | 9.22 / 10.64 / 21.47 / 20 / 4.46 / 1085 | 9.49 / 11 / 21.64 / 21 / 4.72 / 1054 | 9.35 / 10.98 / 20.4 / 15 / 4.63 / 1071 |
+| edit move | 10 | 9.44 / 10.91 / 55.12 / 22 / 4.63 / 1060 | 9.34 / 10.78 / 20.61 / 11 / 4.64 / 1071 | 9.45 / 10.88 / 31.54 / 15 / 4.70 / 1059 | 9.22 / 10.55 / 21.47 / 11 / 4.52 / 1085 | 9.44 / 10.91 / 21.1 / 14 / 4.73 / 1060 | 9.38 / 10.85 / 24.19 / 15 / 4.69 / 1067 |
+| edit size | 5 | 9.28 / 10.86 / 23.21 / 11 / 4.49 / 539 | 9.16 / 10.55 / 16.72 / 5 / 4.49 / 546 | 9.27 / 10.73 / 16.1 / 3 / 4.56 / 540 | 9.13 / 10.57 / 15.85 / 2 / 4.43 / 548 | 9.26 / 10.67 / 16.9 / 4 / 4.63 / 540 | 9.21 / 10.56 / 16.6 / 4 / 4.56 / 543 |
+| edit panel | 5 | 9.1 / 10.55 / 15.4 / 2 / 4.29 / 550 | 9.03 / 10.17 / 13.7 / 4 / 4.26 / 554 | 9.19 / 10.55 / 24.26 / 15 / 4.37 / 545 | 9 / 10.23 / 24.56 / 5 / 4.21 / 556 | 9.04 / 10.44 / 14.61 / 3 / 4.36 / 553 | 9.04 / 10.37 / 15.43 / 3 / 4.36 / 553 |
+| near edit idle | 10 | 8.37 / 9.41 / 15.73 / 5 / 3.25 / 1195 | 8.38 / 9.36 / 17.78 / 5 / 3.24 / 1194 | 8.37 / 9.53 / 16.27 / 4 / 3.34 / 1195 | 8.38 / 9.45 / 22.36 / 8 / 3.19 / 1194 | 8.37 / 9.43 / 16.62 / 4 / 3.37 / 1195 | 8.37 / 9.4 / 15.41 / 5 / 3.35 / 1195 |
+| near edit move | 10 | 8.57 / 11.01 / 19.71 / 37 / 3.62 / 1168 | 8.44 / 9.58 / 23.73 / 18 / 3.58 / 1185 | 8.52 / 9.96 / 51.2 / 30 / 3.71 / 1174 | 8.49 / 9.95 / 19.52 / 28 / 3.50 / 1178 | 8.49 / 9.89 / 23.23 / 23 / 3.69 / 1178 | 8.49 / 9.96 / 24.91 / 27 / 3.71 / 1179 |
+| viewing again | 10 | 8.43 / 10.1 / 16.58 / 19 / 3.31 / 1197 | 8.5 / 10.42 / 16.94 / 29 / 3.39 / 1181 | 8.43 / 10.3 / 19.1 / 19 / 3.36 / 1187 | 8.4 / 9.84 / 16.53 / 15 / 3.32 / 1190 | 8.4 / 9.83 / 15.42 / 14 / 3.42 / 1194 | 8.45 / 10.07 / 16.76 / 19 / 3.39 / 1186 |
+
+Totals over the twelve measured steps (frame-weighted; missed a second is over the 120 s):
+
+| Run | Page age | Frames | Mean ms | Script ms | Missed |
+|---|---|---:|---:|---:|---:|
+| v390, 1 (vmek) | 7 min 19 s | 13,411 | 8.960 | 4.078 | 226 (1.882 a second) |
+| v390, 2 (90jh) | 12 min 36 s | 13,421 | 8.950 | 4.100 | 186 (1.550) |
+| v390, 3 (3mmo) | 17 min 50 s | 13,365 | 8.987 | 4.139 | 202 (1.683) |
+| **v392, 1 (k6zn)** | 7 min 26 s | 13,536 | **8.875** | **3.990** | **185 (1.542)** |
+| **v392, 2 (q1hh)** | 12 min 39 s | 13,337 | **9.004** | **4.209** | **168 (1.400)** |
+| **v392, 3 (k0qr)** | 17 min 52 s | 13,428 | **8.945** | **4.149** | **163 (1.358)** |
+| v390, mean of three | | | 8.966 | 4.105 | 204.7 |
+| v392, mean of three | | | 8.941 | 4.116 | 172.0 |
+| difference | | | -0.025 | +0.011 | -32.7 |
+| spread inside v390 (largest minus smallest) | | | 0.037 | 0.061 | 40 |
+| spread inside v392 | | | 0.129 | 0.219 | 22 |
+
+The three releases' steps side by side (means of v390's three and of v392's three; a spread is the largest minus the
+smallest within a release):
+
+| Step | Mean ms, v390 (3) | Mean ms, v392 (3) | Difference | Spread v390 | Spread v392 | Script ms, v390 | Script ms, v392 | Difference | Missed, v390 | Missed, v392 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| viewing | 8.447 | 8.460 | +0.013 | 0.01 | 0.09 | 3.397 | 3.387 | -0.010 | 21.0 | 22.3 |
+| edit idle | 8.800 | 8.790 | -0.010 | 0.08 | 0.37 | 4.100 | 4.103 | +0.003 | 0.7 | 3.3 |
+| edit point | 9.180 | 9.207 | +0.027 | 0.03 | 0.22 | 4.457 | 4.477 | +0.020 | 2.7 | 10.0 |
+| edit select | 9.277 | 9.170 | -0.107 | 0.08 | 0.24 | 4.420 | 4.423 | +0.003 | 27.3 | 6.7 |
+| edit cycle | 9.417 | 9.403 | -0.013 | 0.15 | 0.10 | 4.640 | 4.657 | +0.017 | 50.0 | 43.0 |
+| edit cubes | 9.377 | 9.353 | -0.023 | 0.09 | 0.27 | 4.583 | 4.603 | +0.020 | 18.3 | 18.7 |
+| edit move | 9.410 | 9.347 | -0.063 | 0.11 | 0.22 | 4.657 | 4.647 | -0.010 | 16.0 | 13.3 |
+| edit size | 9.237 | 9.200 | -0.037 | 0.12 | 0.13 | 4.513 | 4.540 | +0.027 | 6.3 | 3.3 |
+| edit panel | 9.107 | 9.027 | -0.080 | 0.16 | 0.04 | 4.307 | 4.310 | +0.003 | 7.0 | 3.7 |
+| near edit idle | 8.373 | 8.373 | +0.000 | 0.01 | 0.01 | 3.277 | 3.303 | +0.027 | 4.7 | 5.7 |
+| near edit move | 8.510 | 8.490 | -0.020 | 0.13 | 0.00 | 3.637 | 3.633 | -0.003 | 28.3 | 26.0 |
+| viewing again | 8.453 | 8.417 | -0.037 | 0.07 | 0.05 | 3.353 | 3.377 | +0.023 | 22.3 | 16.0 |
+
+The three-run mean of v392 is below v390's in nine of the twelve steps in mean (edit select -0.107 ms, edit move -0.063, edit
+panel -0.080 the largest), above in two (viewing +0.013, edit point +0.027) and level in one (near edit idle). In script time
+it is above in nine (+0.003 to +0.027 ms), below in three (viewing, edit move, near edit move: -0.003 to -0.010). The
+differences are of the size of the spreads: v392's spread in the mean is wider than v390's in seven steps (viewing, edit idle,
+edit point, edit select, edit cubes, edit move, edit size), narrower in four and equal in one, and 0.00 to 0.37 ms against
+0.01 to 0.16. Step by step, no step has all three of v392's runs above all three of v390's (in mean, in script time or in
+missed frames); one step has all three below all of v390's, in missed frames only: edit select (9, 10 and 1 against 26, 32
+and 24). Edit idle's first run (8.64 ms, 10 missed, worst frame 18.26 ms) and its second (9.01 ms, 4.30 ms script) are the
+step's widest pair (0.37 ms); edit point misses 10, 15 and 5 frames against 6, 1 and 1.
+
+**2. The step watched, edit select.** One object selected, its tags and outline; 10 s. Mean / 95th percentile / worst frame /
+missed / script / frames:
+
+| Release | Run | Mean ms | 95th | Worst frame | Missed | Script ms | Frames |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v388 (part 108) | A (1q55) | 9.32 | 10.61 | 26.22 | 8 | 4.62 | 1,073 |
+| v388 | B (uy34) | 9.17 | 10.43 | 21.45 | 3 | 4.52 | 1,091 |
+| v390 | 1 | 9.24 | 10.68 | 29.75 | 26 | 4.39 | 1,083 |
+| v390 | 2 | 9.32 | 10.67 | 54.41 | 32 | 4.44 | 1,074 |
+| v390 | 3 | 9.27 | 10.69 | 26.34 | 24 | 4.43 | 1,079 |
+| **v392** | 1 (k6zn) | 9.05 | 10.22 | 26.74 | 9 | 4.26 | 1,106 |
+| **v392** | 2 (q1hh) | 9.29 | 10.48 | 21.82 | 10 | 4.54 | 1,077 |
+| **v392** | 3 (k0qr) | 9.17 | 10.44 | 19.35 | 1 | 4.47 | 1,092 |
+
+Missed frames 9, 10 and 1 against v390's 26, 32 and 24: all three below all of v390's. Against v388's 8 and 3 they are not on
+one side (9 and 10 above both, 1 below both; v392's range 1 to 10, v388's 3 to 8). Worst frames 26.74, 21.82 and 19.35 ms
+against v390's 29.75, 54.41 and 26.34 and v388's 26.22 and 21.45. The mean of the means is 9.170 against 9.277 (-0.107, one
+run at 9.05 below all of v390's); script time 4.26, 4.54 and 4.47 ms (mean 4.423) against 4.39, 4.44 and 4.43 (4.420), spread
+0.28 against 0.05.
+
+**3. Whole airports by chapter: v390's two, v391's two and v392's two.** Each cell is script ms a frame / missed frames a
+second in the chapter; the last row is the whole run. The state is what the page had played before the run.
+
+| Chapter | v390, 1 (06:52, 1 min 07 s, fresh) | v390, 5 (07:14, 23 min 03 s, after 3 studio runs) | v391, 1 (07:38, 1 min 09 s, fresh) | v391, 3 (08:06, 29 min 23 s, after the studio) | v392, 1 (08:37, 1 min 10 s, fresh) | v392, 5 (08:59, 23 min 04 s, after 3 studio runs) |
+|---:|---|---|---|---|---|---|
+| 1 | 1.26 / 0.27 | 1.37 / 0.67 | 1.22 / 0.80 | 1.28 / 1.47 | 1.27 / 0.20 | 1.30 / 0.67 |
+| 2 | 1.14 / 0.27 | 1.19 / 0.53 | 1.08 / 0.33 | 1.16 / 0.27 | 1.16 / 0.67 | 1.21 / 0.60 |
+| 3 | 1.31 / 1.15 | 1.38 / 0.45 | 1.24 / 0.75 | 1.31 / 0.90 | 1.37 / 0.30 | 1.36 / 1.00 |
+| 4 | 1.43 / 1.67 | 1.53 / 1.00 | 1.37 / 1.40 | 1.44 / 1.13 | 1.39 / 0.80 | 1.50 / 1.27 |
+| 5 | 1.38 / 1.95 | 1.49 / 2.00 | 1.34 / 1.75 | 1.41 / 1.60 | 1.36 / 1.20 | 1.46 / 1.55 |
+| 6 | 1.63 / 1.48 | 1.66 / 1.32 | 1.51 / 1.12 | 1.58 / 1.20 | 1.57 / 1.60 | 1.63 / 1.64 |
+| 7 | 1.37 / 0.80 | 1.45 / 0.56 | 1.30 / 0.60 | 1.35 / 1.04 | 1.35 / 0.72 | 1.43 / 1.00 |
+| 8 | 1.20 / 1.40 | 1.31 / 1.30 | 1.14 / 0.40 | 1.19 / 0.70 | 1.25 / 0.90 | 1.26 / 0.90 |
+| 9 | 1.20 / 1.17 | 1.29 / 1.27 | 1.13 / 0.70 | 1.19 / 0.53 | 1.21 / 0.53 | 1.26 / 0.93 |
+| 10 | 1.23 / 0.67 | 1.26 / 0.53 | 1.19 / 0.40 | 1.23 / 0.87 | 1.21 / 0.80 | 1.23 / 0.60 |
+| all | 1.330 / 1.111 | 1.406 / 0.989 | 1.263 / 0.853 | 1.325 / 0.974 | 1.325 / 0.789 | 1.378 / 1.058 |
+
+Whole airports in numbers (frame-weighted mean ms, missed a second with the count over 190 s, script ms a frame; the page's
+age):
+
+| Run | Mean ms | Missed a second | Script ms | Longest frame | Frames over 25 ms | GPU |
+|---|---:|---:|---:|---:|---:|---:|
+| v390, 1 (1 min 07 s, fresh) | 8.411 | 1.111 (211) | 1.330 | 44 ms | 3 | 77 % |
+| v390, 5 (23 min 03 s, after the studio) | 8.406 | 0.989 (188) | 1.406 | 38 ms | 1 | 77 % |
+| v391, 1 (1 min 09 s, fresh) | 8.394 | 0.853 (162) | 1.263 | part 111 | | |
+| v391, 3 (29 min 23 s, after the studio) | 8.401 | 0.974 (185) | 1.325 | part 111 | | |
+| **v392, 1 (1 min 10 s, fresh)** | **8.390** | **0.789 (150)** | **1.325** | 26 ms | 1 | 77 % |
+| **v392, 5 (23 min 04 s, after the studio)** | **8.408** | **1.058 (201)** | **1.378** | 32 ms | 1 | 77 % |
+
+Run 1 has 22,687 frames and run 5 22,672. Run 1's weakest chapter is 6 (8.48 ms, 1.6 missed a second, GPU 88 %); its worst 5 s
+slice, at 120 s, has 14 missed, mean 8.67 ms, longest 18.87 ms. Run 5's weakest is chapter 6 as well (8.47 ms, 1.64 missed a
+second, GPU 88 %); its worst slice, at 120 s, has 20 missed, mean 8.72 ms. Run 1 against v390's first: mean -0.021 ms, missed
+-61 (-0.322 a second), script -0.005 ms; against v391's first: -0.004 ms, -12 (-0.064), +0.062 ms. Run 5 against v390's last:
+mean +0.002 ms, missed +13 (+0.069 a second), script -0.028 ms; against v391's third: +0.007 ms, +16, +0.053 ms. The step
+inside the page, run 5 against run 1: script +0.053 ms (v390 +0.076, v391 +0.062), mean +0.018 ms, missed +51 (+0.269 a
+second). Script time is higher in run 5 than in run 1 in nine of the ten chapters (+0.01 to +0.11 ms: chapters 1, 2, 4 to 10;
+chapter 3 is 0.01 lower, 1.37 against 1.36); at v390 it was higher in all ten and at v391 in all ten.
+
+**4. The headset's own short run.** None was posted for v392: the shell kept its id, so none was due (`tools/bench/SPEC.md`
+34.1), and the jobs list had no automatic job newer than the release at 08:37, 08:43 or 09:04.
+
+**5. Heat.** At the start (08:34 and 08:37) q3x 40 C, CPU and GPU 62 C, thermal 0, Wi-Fi -53 to -54 dBm, 441.8 GB free, the
+bench page in front and the proximity held; at the end (09:04) 40 C, CPU and GPU 64 C, thermal 0, Wi-Fi -54 dBm, 441.8 GB
+free (v390: 62 C at the start, 66 C at the end).
+
+## What they found
+
+1. **v392 holds, measured like for like.** The studio-edit plan's frame-weighted mean over its twelve measured steps is
+   8.875, 9.004 and 8.945 ms against v390's 8.960, 8.950 and 8.987 (means of three 8.941 against 8.966, -0.025 ms); script
+   time 3.990, 4.209 and 4.149 ms against 4.078, 4.100 and 4.139 (4.116 against 4.105, +0.011 ms); missed frames 185, 168 and
+   163 against 226, 186 and 202 (172.0 against 204.7). Every step of the six runs is in section 1. No step's three runs lie
+   above all of v390's three, in mean, script time or missed frames; the differences of the step means are -0.107 to +0.027
+   ms in the mean and -0.010 to +0.027 ms in script time, within the spreads of the runs.
+2. **The step watched since part 110 is back down.** Edit select missed 9, 10 and 1 frames against v390's 26, 32 and 24 and
+   v388's 8 and 3; its worst frames were 26.74, 21.82 and 19.35 ms against 29.75, 54.41 and 26.34. v392 carries v390's change
+   together with its own, so v390's excess in that step was that page's and not the release's. (The records do not say what
+   it was on that page.)
+3. **v392's three runs spread wider than v390's:** 0.129 ms in the whole-plan mean against 0.037, and 0.219 ms in script time
+   against 0.061 (missed frames 22 against 40). The first of the three, the studio's first visit on the page, is the lowest
+   in mean (8.875) and script time (3.990), and lowest or level-lowest in mean in eleven of the twelve steps; the records do
+   not say why. So one studio-edit run is not enough to read 0.1 ms; three are needed, and the comparison is of their means.
+4. **Whole airports:** fresh 8.390 ms, 0.789 missed a second (150), script 1.325 ms, against v390's 8.411, 1.111, 1.330 and
+   v391's 8.394, 0.853, 1.263; after the three studio runs 8.408, 1.058, 1.378 against v390's 8.406, 0.989, 1.406. The step
+   inside the page from fresh to after the studio is +0.053 ms of script (higher in nine of the ten chapters), as at v390
+   (+0.076) and v391 (+0.062). The fresh run's 150 missed frames is the lowest of the six runs in section 3; this is noted,
+   not a finding, since two runs of one release have differed by 0.195 a second (part 109).
+5. **The creep inside the page stays what part 110 said:** nothing in v392 changes it, and a reload is still the only thing
+   known to take it down. The next release is read in the same order and the same page state, three studio-edit runs between
+   two airports runs, against these three runs and v390's.
+
+**Heat.** q3x 40 C at the start and the end, CPU and GPU 62 to 64 C, thermal 0 (section 5). No short run was posted.
+
+**Not tested.** Nothing was looked at by a person in these runs, and nothing ran with controllers or sound. Nothing new in
+this release is to be tried in a headset (a change of how the studio's tables are made, nothing to see). q3u, q2s and q2c
+were not measured.
+
+**Verdict.** **v392 holds.** The studio-edit plan's three-run means are within 0.03 ms in mean and 0.02 ms in script time of
+v390's, edit select is back down, and airports whole shows the same step inside the page as before.
+
+**Files.** `/tmp/claude-0/s/554467395500/scratchpad/v392-q3x/` and `measure-v392-result.json` in
+`/tmp/claude-0/s/554467395500/scratchpad/`.
 
 ## 111. v391 on q3x: the PC's trackers as an inner closure, read in two page states (networks-v391, q3x, plan row MR, group C, row 11, step 2)
 
