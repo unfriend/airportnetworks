@@ -139,7 +139,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   host, for everyone in it; and the PC's trackers in a room, v126), loaded by `index.html` between its two scripts (see
   "Shared rooms" and "Vive trackers" below). Built (16 December 2026): its parts in `tools/shell/shared/`, cut at its
   sections, pasted byte for byte by `tools/paste.mjs`; edit the parts. Its units (talk, the trackers, camera mode,
-  phone AR, alignment, the menu) have written surfaces in `tools/shell/units.json`, held by `tools/shell/units.mjs`.
+  phone AR, alignment, the menu) have written surfaces in `tools/shell/units.json`, held by `tools/shell/units.mjs`;
+  talk is an inner closure (`TALK`, since row 11, step 1).
 - `sfx.js` - the shell's sound effects (`HOST.sfx`, and `SFX_LIB` for the sound
   board), loaded by `index.html` just before `shared.js` (see the sound notes under
   docs/agents/shell.md, "Sounds inside the stories (phase 2)"). `tools/sfx.html` is its sound board and

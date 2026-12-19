@@ -30,7 +30,12 @@
 //       a let would no longer change for the code outside);
 //   (d) code that runs while the closure loads reads a const, let or class of the closure before its declaration has
 //       run (the closure's own statements, the functions it calls at once (IIFEs), and the closure's named functions
-//       it calls while loading, each as of its first such call, transitively);
+//       it calls while loading, each as of its first such call, transitively); an inner closure's own names as well, and a
+//       wrapped unit's alias line declares its gives as consts there (a function hoisted before the wrap is not after it);
+//   (w) a unit wrapped in an inner closure (units.json "wrapped": the const that holds its table; the modularity and code
+//       review's row 11, step 1): its table (return Object.freeze({ ... }), the closure's last statement), its alias line
+//       (const { ... } = <the const>;) and its gives not one set of bare names; (c) then looks at the names inside. That
+//       nothing inside the closure is named outside it is the language's to refuse now, not this check's;
 //   (e) a unit's lines no longer where its anchors put them (run --fit), two units overlapping, an anchor not found;
 //   (f) the table in docs/agents/shared-rooms.md not as --write-doc writes it.
 // A take, give or C field recorded but no longer used is printed as a note (not red): --fit drops it.
