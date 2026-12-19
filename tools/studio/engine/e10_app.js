@@ -492,8 +492,8 @@ return {
   // walking into the room's Back to the lobby circle (the shell asks, where the headsets charge): this device forgets what
   // it has seen, so the scene starts afresh next time (e6d_shapes.js); nothing is written to the room
   lobby: () => studioLobby(),
-  // busy (the shell asks before a room reloads the page, shared.js): an upload, a conversion, a recording or a save under
-  // way here (studioBusy, e7b_upload.js); no story has it, so the room asks only the studio
+  // busy (the shell asks before a room reloads the page, shared.js's pageBusy): an upload, a conversion, a recording or a
+  // save under way here (studioBusy, e7b_upload.js); no story has it, so the room waits only on the studio
   busy: () => studioBusy(),
   // the sticks (e8_xr.js): the studio's own (walk, turn, steer what you carry, scroll) while the shell's moving with the
   // sticks is off, moving you while it is on (the left stick clicked twice switches them, VR only): the studio moves you itself
@@ -515,6 +515,23 @@ return {
     panel(p, yaw, q) { xrPanelPose(p, yaw, q); },
     place(o, s, q) { XR.globeOff.fromArray(o); XR.size = s; xrSceneRot(q); },
   },
+  // (the declared hook, the modularity review's row 7; the studio's own since row 13, step 2) what the shell reads of it,
+  // written by hand as the engine's storyReturn part declares it (tools/engine/SPEC.md) and as the shell's seam read it
+  // through peek before (legacyInfo: CH, T_END, narrT, GL.camera, GL.jobPend, XR; the studio has no PRIME), v: 1. Folded
+  // into the engine's part once the older stories' INFO_TODO list is empty
+  info: {
+    v: 1,
+    chapters: () => CH,
+    end: () => T_END,
+    chapterEnds: () => CH.map(c => narrT(c.b)),
+    camera: () => GL.camera,
+    building: () => GL.jobPend === true,
+    inXR: () => !!XR.on,
+    stories: () => !!XR.stories,
+    inStory: () => !!XR.inStory,
+  },
+  // the one write: the headset's Stories screen where the shell hosts it (xrHomeOK), else on the studio's own panel
+  openStories(inStory) { const k = typeof xrHomeOK !== 'function' || xrHomeOK(); XR.stories = k; XR.inStory = !k || !!inStory; return !!XR.stories; },
   // for tests and the browser console: HOST.cur.peek('NET.N')
   peek: src => eval(src),
   dispose() {

@@ -32011,7 +32011,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'a73245bae2c19675';
+const STUDIO_BUILD = '2c711b8bd9848fbe';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
@@ -32189,6 +32189,18 @@ return {
     panel(p, yaw, q) { xrPanelPose(p, yaw, q); },
     place(o, s, q) { XR.globeOff.fromArray(o); XR.size = s; xrSceneRot(q); },
   },
+  info: {
+    v: 1,
+    chapters: () => CH,
+    end: () => T_END,
+    chapterEnds: () => CH.map(c => narrT(c.b)),
+    camera: () => GL.camera,
+    building: () => GL.jobPend === true,
+    inXR: () => !!XR.on,
+    stories: () => !!XR.stories,
+    inStory: () => !!XR.inStory,
+  },
+  openStories(inStory) { const k = typeof xrHomeOK !== 'function' || xrHomeOK(); XR.stories = k; XR.inStory = !k || !!inStory; return !!XR.stories; },
   peek: src => eval(src),
   dispose() {
     try { draftNow(); } catch (e) {   }

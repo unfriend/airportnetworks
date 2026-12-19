@@ -1,17 +1,16 @@
 {
-  "version": "networks-v387",
+  "version": "networks-v388",
   "date": "2026-12-19",
   "new": [
-    "Behind the scenes: the studio now tells the app how it behaves in a shared room (its own lock, hiding the other circles at its station, its scenes in the Add list), instead of the app knowing the studio by name.",
+    "Behind the scenes: the studio now tells the app about itself (its chapters, whether it is still building, whether a headset session is on), as the newer stories do, instead of the app looking inside it.",
     "Nothing should look or behave differently."
   ],
   "test": [
-    "Every place in the app that named the studio now reads what the studio declares, and a new check refuses any new place that names it.",
-    "The headless test blocks for the studio, its guide, its links and the idle headset pass, and so do the room test's rounds for studio scenes, the studio in a room, the menus, circles, a reload, behaviours, All stories and holding.",
-    "The room's stored keys are unchanged, so rooms made before this release open as before."
+    "In a headless page the studio's own account of itself equals what the app read from it before, member for member.",
+    "The headless test blocks for the studio and its examples pass, and so does the room test's studio round; a test now checks which stories describe themselves."
   ],
   "untested": [
-    "On the real headsets: frame time on this release against the last one, with the studio's own rows.",
-    "Only a worn headset or two devices show: Studio here from a headset in a room and its notes, Lock story holding the other circles but not a studio circle, the other circles hidden at a studio station, and the Studio card at an All stories circle."
+    "On the real headsets: frame time on this release, with the studio's own rows.",
+    "Only a worn headset shows that the Stories screen and the menu still open from the studio."
   ]
 }

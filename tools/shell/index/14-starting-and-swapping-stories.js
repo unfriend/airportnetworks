@@ -50,7 +50,9 @@ HOST.meta = function (key) { return this.list.find(s => s.key === key) || (self.
 // (MR row 13) a page that is not a story, as the shell and shared.js read it: its STORY_EXTRA entry's room (stories/list.js),
 // checked once and frozen, the defaults filled (an entry without one, an older list.js: a plain page that no room treats
 // specially); null for a story. A Map, built again only when HOST.live brings a new list (hidingOthers asks every frame).
-// docs/agents/shell.md, "Pages that are not stories: the contract"; tools/shell/test-pages.mjs
+// docs/agents/shell.md, "Pages that are not stories: the contract"; tools/shell/test-pages.mjs runs the block between
+// the two marks below in a sandbox (keep them)
+// <host-page>
 {
   const D = Object.freeze({ lock: 'room', hide: false, pick: false, many: false, scenes: false, title: '', present: '' });
   let P = null;   // { of: the STORY_EXTRA read, map: key -> its room }
@@ -71,6 +73,7 @@ HOST.meta = function (key) { return this.list.find(s => s.key === key) || (self.
   HOST.page = key => pages().get(key) || null;
   HOST.pages = () => [...pages().keys()];
 }
+// </host-page>
 // place: a place to put back once the story is built (a swap, a reload: HOST.live); keepHash a string: the address to
 // give the page just before it starts (HOST.menu's link cards: the page reads its words as it starts)
 HOST.start = async function (key, keepHash, place) {
@@ -161,8 +164,9 @@ HOST.run = function (meta, keepHash, place) {
   this.built = place ? () => this.putPlace(place) : null;
   this.cur = this.factories[meta.key](this);
   // (the declared hook, the modularity review's row 7) the one seam: a story whose object carries no info of its own (the
-  // older stories with their own copy, INFO_TODO in tools/packages/check.mjs, and the studio) is given it here, read
-  // through its peek. From here on the shell reads a story only through HOST.cur.info and openStories
+  // twelve older stories with their own copy, INFO_TODO in tools/packages/check.mjs, and only them: the studio declares its
+  // own since MR row 13) is given it here, read through its peek. It goes, with legacyInfo, once INFO_TODO is empty. From
+  // here on the shell reads a story only through HOST.cur.info and openStories
   if (this.cur && !this.cur.info && typeof this.cur.peek === 'function') legacyInfo(this.cur);
   this.busy = false;
   // (v145: the code of a story is kept for the one on show and the last two; the others' factories go, and with them

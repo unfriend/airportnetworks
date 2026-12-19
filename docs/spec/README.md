@@ -32,8 +32,8 @@ part, drawing the bench's. Its checks (`--list` names them, `--only a,b` runs so
   sets `HOST.bench`) is still set by its file; one read behind a guard and never set (`HOST.globe`) stays unset. 145 forms
   hang on a module's member that is not loaded here (`HOST.bench.state` ...): not read.
 - `factory`: the factory's return (`inputs, caption, recenter, panels, xrPose, collab, info, openStories, peek, dispose`:
-  `info` and `openStories` since the declared hook, the modularity review's row 7, the seam's for ppicell and the
-  studio; with `arrange`,
+  `info` and `openStories` since the declared hook, the modularity review's row 7, the seam's for ppicell, the
+  studio's its own since the modularity review's row 13, step 2: `INFO_V`, each story's `info.v`; with `arrange`,
   and the studio's `out`, `sticks`, `lobby`, `busy`: the runtime half of a page's contract, `shell.md` "Pages that are
   not stories: the contract") and its `collab` object for the four, and that each name the shell reads is returned by
   one of them (`ownSticks` is the one the shell reads that none returns). `HOST.page` and `HOST.pages` (group shell) are
