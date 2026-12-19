@@ -1,7 +1,8 @@
 // The studio's top level, read without a parser: the statements of a closure's body, the names each declares, and the
 // names declared there twice. One piece of code for tools/studio/build.mjs (which refuses a built studio that declares a
 // top-level name twice, and holds the names of the shared engine parts it takes against its own) and
-// tools/studio/test-prefab.mjs (which takes the studio's own code out of stories/studio.js statement by statement).
+// tools/studio/test-prefab.mjs and test-records.mjs (which take the studio's own code out of a built stories/studio.js
+// statement by statement: take, below).
 // The scanner knows strings, template literals (and the code inside their ${}), regular expressions (build.mjs's rule for
 // a '/': one after a name, a number, a string, ')' or ']' divides) and comments, so a line at column 0 inside a template
 // literal (the `let M` of the worker sources in engine/ktx2.js and engine/netconv.js) starts no statement.
@@ -107,4 +108,23 @@ export function topClash(src, from = 0) {
     if (list.length === 2) twice.push({ name, at: list });
   }
   return twice;
+}
+
+// a built studio's own code run in Node (tools/studio/test-prefab.mjs, test-records.mjs): src the built file (its first line
+// opens the closure), names the top-level names wanted; the statements they need, found by name (a statement that declares
+// a name another one uses is taken too, and the names given are not looked for), run in the built file's order in a scope
+// where given's names are given's and anything else outside (the page, HOST) a harmless stand-in. Gives { name: value }
+export function take(src, names, given) {
+  const body = src.slice(src.indexOf('\n') + 1);   // (inside HOST.register('studio', function (HOST) { ... }))
+  const twice = topClash(body);
+  if (twice.length) throw new Error(`the studio declares ${twice.map(x => x.name).join(', ')} twice at its top level`);
+  const all = statements(body).map((t, i) => ({ i, t, names: declared(t) })), by = new Map();
+  for (const s of all) for (const x of s.names) by.set(x, s);
+  const want = new Set();
+  const visit = x => { const s = by.get(x); if (!s || want.has(s) || x in given) return; want.add(s); for (const m of s.t.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) visit(m[0]); };
+  for (const x of names) { if (!by.has(x)) throw new Error(`the studio declares no ${x} at its top level`); visit(x); }
+  const stand = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : typeof k === 'symbol' || k === 'then' ? undefined : stand), apply: () => stand, construct: () => stand });
+  const scope = new Proxy(given, { has: (t, k) => typeof k === 'string' && (k in t || !(k in globalThis)), get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : stand) });
+  const text = [...want].sort((a, b) => a.i - b.i).map(s => s.t).join('\n');
+  return new Function('__scope', `with (__scope) {\n${text}\nreturn { ${names.join(', ')} };\n}`)(scope);
 }

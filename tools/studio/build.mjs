@@ -34,7 +34,7 @@ const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const SET_FILES = ['stage', 'looks'];
 // (images: the pictures the browser cannot show, and texture names; ktx2: compressed textures, KTX2 written in workers and
 // read back; convert: the converter; modules that tools/studio/convert.mjs loads in its headless page too)
-const ENGINE = ['e2_scene', 'e3_story', 'e4_files', 'images', 'ktx2', 'netconv', 'convert', 'ik', 'e5_models', 'e6_items', 'e6b_cuts', 'e6c_groups', 'prefab', 'e6d_shapes', 'e6e_motion', 'e6f_path', 'e6g_behave', 'e6h_ghost', 'e6i_tex', 'e6j_voice', 'e6k_trk', 'e6l_puppet', 'e6m_anim', 'e6n_plays', 'e6o_walls', 'e6p_scan', 'e6q_screens', 'e6r_paint', 'e6s_seq', 'e6t_press', 'e6u_send', 'e6v_stream', 'e6w_loops', 'e6x_trails', 'e6y_walks', 'e6z_goggles', 'e6zn_net', 'e6zo_board', 'e6zp_link', 'e6zp_dnet', 'e6zq_prefab', 'e7_explore', 'e7b_upload', 'e7c_direct', 'e7d_lite', 'e7e_pics', 'e7f_viewer', 'e7g_examples', 'e7h_colour', 'e7h_seqview', 'e7i_timing', 'e8_xr', 'e9_panels', 'e10_app'];
+const ENGINE = ['e2_scene', 'e3_story', 'records', 'e4_files', 'images', 'ktx2', 'netconv', 'convert', 'ik', 'e5_models', 'e6_items', 'e6b_cuts', 'e6c_groups', 'prefab', 'e6d_shapes', 'e6e_motion', 'e6f_path', 'e6g_behave', 'e6h_ghost', 'e6i_tex', 'e6j_voice', 'e6k_trk', 'e6l_puppet', 'e6m_anim', 'e6n_plays', 'e6o_walls', 'e6p_scan', 'e6q_screens', 'e6r_paint', 'e6s_seq', 'e6t_press', 'e6u_send', 'e6v_stream', 'e6w_loops', 'e6x_trails', 'e6y_walks', 'e6z_goggles', 'e6zn_net', 'e6zo_board', 'e6zp_link', 'e6zp_dnet', 'e6zq_prefab', 'e7_explore', 'e7b_upload', 'e7c_direct', 'e7d_lite', 'e7e_pics', 'e7f_viewer', 'e7g_examples', 'e7h_colour', 'e7h_seqview', 'e7i_timing', 'e8_xr', 'e9_panels', 'e10_app'];
 // (e6e_motion: simple motions, and the pipeline that draws an item's pose; e6f_path: recorded paths, the recorder;
 // e6g_behave: behaviours, shared from the headset they react to; e6m_anim: a selected model's timeline while editing; e6n_plays: trigger cubes that start things (a clip, a sound, a recorded path, a motion) as you walk in or out; e6o_walls: things on the room's walls (a behaviour's kind 'wall', on the walls this headset's room scan finds); e6p_scan: the headset's room scan saved as a model of the scene; e6q_screens: screens, video and audio players with a playlist, shared or each person's own (kind v); e6r_paint: paintings, strokes drawn in the air with a ribbon, a tube, a glow pen or a spray can (kind d); e6h_ghost: the ghost where a moving item is placed, the
 // page's arrows on it, and Pause; e6i_tex: trigger cubes that change pictures on objects; e6j_voice: recordings past 2
@@ -50,6 +50,10 @@ const ENGINE = ['e2_scene', 'e3_story', 'e4_files', 'images', 'ktx2', 'netconv',
 // prefab: the prefabs' tables (every field of a record that names an item, a file or a folder), remap, refsOut, files and
 // the frame's quarter turns (slice P0, 7 December 2026; e6zq_prefab.js uses it); a module as images is, after the groups
 // (tools/studio/test-prefab.mjs runs it in Node and holds its tables against norm, taken from stories/studio.js as built).
+// records: the studio's records described once (the kinds in layout.json's order, their limits, the save's order, the
+// fields never in a file or kept by Undo), and the tables derived from it (RECS: LIMITS, LAYOUT_LISTS, the room's item keys);
+// before e4_files, which reads them first; a module as prefab is (tools/studio/test-records.mjs runs it in Node; plan row MR,
+// row 12, step 1a).
 // netconv: a dataset (a wwiznet folder or ZIP) made a Data network's set in the page, for the Upload pane (slice N3: a
 // module as ktx2 is, tools/nets/convert.mjs and pages.mjs run it in Node).
 // e6zp_dnet: data networks, kind w, a network of up to 100,000 nodes from the scene's files drawn by NETD (slice N2).

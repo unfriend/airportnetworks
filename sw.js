@@ -5,7 +5,7 @@
 // extras (extras/<key>/, v373: the spaceships) live in the same cache (PKG) by their own index, extras/index.json, so an
 // extra changes without a release as a package does; each listed one's code and sounds are taken at install too (a
 // developer tool's, dev: true, as it is first asked for).
-const VERSION = 'networks-v388';
+const VERSION = 'networks-v390';
 // (the studio's two parts loaded on demand, stories/studio-convert.js and studio-edit.js, v226: tools/studio/build.mjs, stand
 // apart from the run of story files that tools/release.mjs writes, after output.js, so it leaves them as they are. Since
 // the flip (three.js stage 1, step 10) three.min.js is r187, so r187's three parts, stories/studio-core187.js (which the
