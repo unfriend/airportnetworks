@@ -371,7 +371,8 @@ async function refreshFiles(changed) {
 // e6i_tex.js): an entry that is not one is dropped and counted (texBad), one for an object the layout lacks dropped as
 // its lists drop such ids. What a cube starts (v136, e6n_plays.js) the same: an entry that is not one counted (playBad), one
 // naming an item the layout lacks, or one of the wrong kind, dropped
-const LIMITS = { o: 300, c: 100, s: 60, x: 100, g: 50, p: 200, e: 100, v: 20, d: 50, q: 50, n: 2, k: 20, w: NETK.LIMITS.nets };   // (k: link cards, v297: e6zp_link.js; w: data networks, slice N2: e6zp_dnet.js)
+// (how many of each kind a scene keeps: the records' description, engine/records.js)
+const LIMITS = RECS.LIMITS;
 function readLayout(j) {
   const out = { items: [], bad: 0, why: [], texBad: 0, playBad: 0, seqBad: 0, sendBad: 0, streamBad: 0, at: 0, by: '', settings: normSettings() };
   // (what was dropped and why, the first 5: { list, i, id, why }, shown in the Scene pane, so a dropped item is found)
@@ -390,13 +391,13 @@ function readLayout(j) {
     if (!Array.isArray(list)) { drop(ln, -1, null, 'it is not a list'); continue; }
     let n = 0;
     for (const [i, x] of list.entries()) {
-      const id = x && okId(x.id) && !ids.has(x.id) ? x.id : '', rec = id && n < LIMITS[kind] ? norm(kind, x, id) : null;
+      const id = x && okId(x.id) && !ids.has(x.id) ? x.id : '';
+      let rec = id && n < LIMITS[kind] ? norm(kind, x, id) : null;
       if (rec && kind === 'q' && evs + rec.ev.length > SEQ_EV_SCENE) { drop(ln, i, x, `it is past the scene's ${SEQ_EV_SCENE} sequence events`); continue; }
       if (rec && rec.path && keys + pathN(rec.path) > PATH_MAX.scene) { drop(ln, i, x, `it is past the scene's ${PATH_MAX.scene} path keys`); continue; }
       if (!rec) { drop(ln, i, x, out.why.length >= 5 ? '' : !x || typeof x !== 'object' || Array.isArray(x) ? 'it is not a record' : x.id === undefined ? 'it has no id' : !okId(x.id) ? 'its id is not 6 lowercase letters or digits'
         : ids.has(x.id) ? 'its id is used twice' : n >= LIMITS[kind] ? `it is past the ${LIMITS[kind]} a scene keeps` : badField(kind, x, id)); continue; }
-      if (kind === 'v') delete rec.play;   // (a scene opens paused at its first entry: play is never saved)
-      if (kind === 'w' && rec.card) delete rec.card.h;   // (nobody holds a data network's card in a file: V2, e6zp_dnet.js)
+      rec = RECS.scrub(kind, rec, 'file');   // (what is never in a file: a screen's play, a held data network card's h; records.js)
       if (kind === 'q') { evs += rec.ev.length; if (Array.isArray(x.ev)) out.seqBad += x.ev.length - rec.ev.length; }
       ids.add(id); n++; if (kind === 'g') gAt.set(id, i); if (rec.path) keys += pathN(rec.path); if (rec.strokes) ppts += ptsOf(rec.strokes);
       if (kind === 'c' && Array.isArray(x.tex)) out.texBad += x.tex.length - (rec.tex ? rec.tex.length : 0);
@@ -442,9 +443,9 @@ function badField(kind, x, id) {
   for (const k of Object.keys(x).slice(0, 41)) if (k !== 'id') { const y = Object.assign({}, x); delete y[k]; if (norm(kind, y, id)) return `its field '${k.slice(0, 20)}' could not be read`; }
   return 'a field it could not read';
 }
-// a layout's lists, by kind, and each one's name in layout.json
-const LAYOUT_LISTS = [['o', 'objects'], ['c', 'cubes'], ['s', 'sounds'], ['x', 'cuts'], ['g', 'groups'], ['p', 'shapes'], ['e', 'empties'], ['v', 'screens'], ['d', 'paintings'], ['q', 'sequences'], ['n', 'networks'], ['k', 'links'], ['w', 'datanets']];
-const LAYOUT_NAME = Object.fromEntries(LAYOUT_LISTS);
+// a layout's lists, by kind, and each one's name in layout.json (engine/records.js)
+const LAYOUT_LISTS = RECS.LAYOUT_LISTS;
+const LAYOUT_NAME = RECS.LAYOUT_NAME;
 // the first one or two items readLayout dropped, as words for the Scene pane: "datanets 1, id 'memes01': its id is ..."
 const badSay = (L, n) => (Array.isArray(L) ? L.slice(0, n || 2).map(e => (e.list || 'the layout') + (e.i >= 0 ? ' ' + e.i : '') + (e.id !== undefined ? `, id '${e.id}'` : '') + ': ' + e.why).join('; ') : '');
 // what is placed now as a layout keeps it: a group naming fewer than 2 of these objects, sounds and cubes (one picking
@@ -461,14 +462,14 @@ function layoutOut() {
   if (STU.story) L.story = STU.story;
   const by = HOST.collab && HOST.collab.joined && HOST.collab.name;
   if (by) L.by = String(by).slice(0, 40);
-  const P = placedItems(), list = k => P.filter(it => it.kind === k).map(it => Object.assign({ id: it.id }, it.rec));
-  L.objects = list('o'); L.cubes = list('c'); L.sounds = list('s'); L.cuts = list('x'); L.groups = list('g'); L.shapes = list('p'); L.empties = list('e');
-  if (P.some(it => it.kind === 'n')) L.networks = P.filter(it => it.kind === 'n').map(it => Object.assign({ id: it.id }, it.rec));   // (v259; the room's outcome never)
-  if (P.some(it => it.kind === 'q')) L.sequences = P.filter(it => it.kind === 'q').map(it => Object.assign({ id: it.id }, it.rec));   // (v146; the play state never)
-  if (P.some(it => it.kind === 'd')) L.paintings = P.filter(it => it.kind === 'd').map(it => Object.assign({ id: it.id }, it.rec));   // (v144)
-  if (P.some(it => it.kind === 'v')) L.screens = P.filter(it => it.kind === 'v').map(it => { const r = Object.assign({ id: it.id }, it.rec); delete r.play; return r; });   // (without play: v143)
-  if (P.some(it => it.kind === 'k')) L.links = list('k');   // (link cards, v297: e6zp_link.js)
-  if (P.some(it => it.kind === 'w')) L.datanets = list('w').map(r => (r.card && r.card.h ? Object.assign(r, { card: { p: r.card.p, q: r.card.q, ts: r.card.ts } }) : r));   // (data networks, slice N2: e6zp_dnet.js; their selection never; V2: a card held as it is saved, saved let go)
+  // (the lists in the save's order, objects to empties always, the others when they hold an item; each record without what
+  // is never in a file: a screen's play (v143), a held data network card's h (V2, saved let go); the room's outcomes, play
+  // states and selections never: records.js)
+  const P = placedItems();
+  for (const e of RECS.SAVE_ORDER) {
+    const its = P.filter(it => it.kind === e.k);
+    if (e.always || its.length) L[e.list] = its.map(it => Object.assign({ id: it.id }, RECS.scrub(e.k, it.rec, 'file')));
+  }
   L.settings = Object.assign({}, STU.settings);
   return L;
 }

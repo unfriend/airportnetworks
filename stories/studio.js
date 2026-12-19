@@ -7226,6 +7226,65 @@ function updateTimeline(t, playing) {
   if (btn.dataset.s !== want) { btn.innerHTML = playing ? ICON_PAUSE : ICON_PLAY; btn.dataset.s = want; btn.setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
   slideDOM();
 }
+function makeRECS(lim) {
+  const KINDS = [
+    { k: 'o', list: 'objects', limit: 300, save: 0, always: true },
+    { k: 'c', list: 'cubes', limit: 100, save: 1, always: true },
+    { k: 's', list: 'sounds', limit: 60, save: 2, always: true },
+    { k: 'x', list: 'cuts', limit: 100, save: 3, always: true },
+    { k: 'g', list: 'groups', limit: 50, save: 4, always: true },
+    { k: 'p', list: 'shapes', limit: 200, save: 5, always: true },
+    { k: 'e', list: 'empties', limit: 100, save: 6, always: true },
+    { k: 'v', list: 'screens', limit: 20, save: 10 },
+    { k: 'd', list: 'paintings', limit: 50, save: 9 },
+    { k: 'q', list: 'sequences', limit: 50, save: 8 },
+    { k: 'n', list: 'networks', limit: 2, save: 7 },
+    { k: 'k', list: 'links', limit: 20, save: 11 },
+    { k: 'w', list: 'datanets', limit: lim.nets, save: 12 },
+  ];
+  const FIELDS = {
+    v: { play: { file: true, undo: 'kept' } },
+    w: { card: { undo: 'current' }, 'card.h': { file: true } },
+  };
+  for (const e of KINDS) e.always = !!e.always;
+  const K = Object.fromEntries(KINDS.map(e => [e.k, e]));
+  for (const k in FIELDS) if (!K[k]) throw new Error(`records.js: FIELDS names a kind ${k} that is not described`);
+  const LIMITS = Object.fromEntries(KINDS.map(e => [e.k, e.limit]));
+  const LAYOUT_LISTS = KINDS.map(e => [e.k, e.list]);
+  const LAYOUT_NAME = Object.fromEntries(LAYOUT_LISTS);
+  const SAVE_ORDER = KINDS.slice().sort((a, b) => a.save - b.save);
+  const letters = KINDS.map(e => e.k).join('');
+  const ITEM_KEY = new RegExp(`^[${letters}]\\.[a-z0-9]{6}$`), ITEM_RE = new RegExp(`^([${letters}])\\.([a-z0-9]{6})$`);
+  const zero = () => Object.fromEntries(KINDS.map(e => [e.k, 0]));
+  const TRAIT = { file: {}, undo: {} };
+  for (const k in FIELDS) for (const p in FIELDS[k]) for (const t in TRAIT) if (FIELDS[k][p][t]) (TRAIT[t][k] = TRAIT[t][k] || []).push(p.split('.'));
+  const UNDO = {};
+  for (const k in FIELDS) for (const p in FIELDS[k]) if (FIELDS[k][p].undo) (UNDO[k] = UNDO[k] || []).push([p, FIELDS[k][p].undo]);
+  const without = (o, path, i) => {
+    if (!o || typeof o !== 'object' || !(path[i] in o)) return o;
+    const r = Object.assign({}, o);
+    if (i === path.length - 1) delete r[path[i]]; else r[path[i]] = without(o[path[i]], path, i + 1);
+    return r;
+  };
+  function scrub(kind, rec, how) {
+    const ps = TRAIT[how][kind];
+    if (!ps) return rec;
+    let r = rec;
+    for (const p of ps) r = without(r, p, 0);
+    return r;
+  }
+  function undoBack(kind, before, cur, fix) {
+    let b = before;
+    for (const [f, how] of UNDO[kind] || []) {
+      if (how === 'kept') { if (cur) b = Object.assign({}, b, { [f]: cur[f] }); continue; }
+      b = Object.assign({}, b); delete b[f];
+      if (cur && cur[f]) b[f] = fix ? fix(f, cur[f], before) : cur[f];
+    }
+    return b;
+  }
+  return { KINDS, FIELDS, K, LIMITS, LAYOUT_LISTS, LAYOUT_NAME, SAVE_ORDER, ITEM_KEY, ITEM_RE, zero, scrub, undoBack };
+}
+const RECS = makeRECS({ nets: NETK.LIMITS.nets });
 const HP0 = new URLSearchParams(location.hash.slice(1));
 const okFolder = s => { s = String(s || '').trim().replace(/\/+$/, ''); return s && s.length < 200 && !/^\//.test(s) && !/\/\//.test(s) && !/(^|\/)\.\.(\/|$)/.test(s) && !/[:\\?#%]/.test(s) ? s : ''; };
 const OPT = {
@@ -7513,7 +7572,7 @@ async function refreshFiles(changed) {
   } catch (e) {   }
   dirty();
 }
-const LIMITS = { o: 300, c: 100, s: 60, x: 100, g: 50, p: 200, e: 100, v: 20, d: 50, q: 50, n: 2, k: 20, w: NETK.LIMITS.nets };
+const LIMITS = RECS.LIMITS;
 function readLayout(j) {
   const out = { items: [], bad: 0, why: [], texBad: 0, playBad: 0, seqBad: 0, sendBad: 0, streamBad: 0, at: 0, by: '', settings: normSettings() };
   const drop = (list, i, x, why) => { out.bad++; if (out.why.length < 5) out.why.push(Object.assign({ list }, i >= 0 ? { i } : {}, x && typeof x.id === 'string' ? { id: x.id.slice(0, 20) } : {}, { why })); };
@@ -7531,13 +7590,13 @@ function readLayout(j) {
     if (!Array.isArray(list)) { drop(ln, -1, null, 'it is not a list'); continue; }
     let n = 0;
     for (const [i, x] of list.entries()) {
-      const id = x && okId(x.id) && !ids.has(x.id) ? x.id : '', rec = id && n < LIMITS[kind] ? norm(kind, x, id) : null;
+      const id = x && okId(x.id) && !ids.has(x.id) ? x.id : '';
+      let rec = id && n < LIMITS[kind] ? norm(kind, x, id) : null;
       if (rec && kind === 'q' && evs + rec.ev.length > SEQ_EV_SCENE) { drop(ln, i, x, `it is past the scene's ${SEQ_EV_SCENE} sequence events`); continue; }
       if (rec && rec.path && keys + pathN(rec.path) > PATH_MAX.scene) { drop(ln, i, x, `it is past the scene's ${PATH_MAX.scene} path keys`); continue; }
       if (!rec) { drop(ln, i, x, out.why.length >= 5 ? '' : !x || typeof x !== 'object' || Array.isArray(x) ? 'it is not a record' : x.id === undefined ? 'it has no id' : !okId(x.id) ? 'its id is not 6 lowercase letters or digits'
         : ids.has(x.id) ? 'its id is used twice' : n >= LIMITS[kind] ? `it is past the ${LIMITS[kind]} a scene keeps` : badField(kind, x, id)); continue; }
-      if (kind === 'v') delete rec.play;
-      if (kind === 'w' && rec.card) delete rec.card.h;
+      rec = RECS.scrub(kind, rec, 'file');
       if (kind === 'q') { evs += rec.ev.length; if (Array.isArray(x.ev)) out.seqBad += x.ev.length - rec.ev.length; }
       ids.add(id); n++; if (kind === 'g') gAt.set(id, i); if (rec.path) keys += pathN(rec.path); if (rec.strokes) ppts += ptsOf(rec.strokes);
       if (kind === 'c' && Array.isArray(x.tex)) out.texBad += x.tex.length - (rec.tex ? rec.tex.length : 0);
@@ -7575,8 +7634,8 @@ function badField(kind, x, id) {
   for (const k of Object.keys(x).slice(0, 41)) if (k !== 'id') { const y = Object.assign({}, x); delete y[k]; if (norm(kind, y, id)) return `its field '${k.slice(0, 20)}' could not be read`; }
   return 'a field it could not read';
 }
-const LAYOUT_LISTS = [['o', 'objects'], ['c', 'cubes'], ['s', 'sounds'], ['x', 'cuts'], ['g', 'groups'], ['p', 'shapes'], ['e', 'empties'], ['v', 'screens'], ['d', 'paintings'], ['q', 'sequences'], ['n', 'networks'], ['k', 'links'], ['w', 'datanets']];
-const LAYOUT_NAME = Object.fromEntries(LAYOUT_LISTS);
+const LAYOUT_LISTS = RECS.LAYOUT_LISTS;
+const LAYOUT_NAME = RECS.LAYOUT_NAME;
 const badSay = (L, n) => (Array.isArray(L) ? L.slice(0, n || 2).map(e => (e.list || 'the layout') + (e.i >= 0 ? ' ' + e.i : '') + (e.id !== undefined ? `, id '${e.id}'` : '') + ': ' + e.why).join('; ') : '');
 function placedItems() {
   const all = [...STU.items.values()], kinds = new Map(all.map(it => [it.id, it.kind]));
@@ -7588,14 +7647,11 @@ function layoutOut() {
   if (STU.story) L.story = STU.story;
   const by = HOST.collab && HOST.collab.joined && HOST.collab.name;
   if (by) L.by = String(by).slice(0, 40);
-  const P = placedItems(), list = k => P.filter(it => it.kind === k).map(it => Object.assign({ id: it.id }, it.rec));
-  L.objects = list('o'); L.cubes = list('c'); L.sounds = list('s'); L.cuts = list('x'); L.groups = list('g'); L.shapes = list('p'); L.empties = list('e');
-  if (P.some(it => it.kind === 'n')) L.networks = P.filter(it => it.kind === 'n').map(it => Object.assign({ id: it.id }, it.rec));
-  if (P.some(it => it.kind === 'q')) L.sequences = P.filter(it => it.kind === 'q').map(it => Object.assign({ id: it.id }, it.rec));
-  if (P.some(it => it.kind === 'd')) L.paintings = P.filter(it => it.kind === 'd').map(it => Object.assign({ id: it.id }, it.rec));
-  if (P.some(it => it.kind === 'v')) L.screens = P.filter(it => it.kind === 'v').map(it => { const r = Object.assign({ id: it.id }, it.rec); delete r.play; return r; });
-  if (P.some(it => it.kind === 'k')) L.links = list('k');
-  if (P.some(it => it.kind === 'w')) L.datanets = list('w').map(r => (r.card && r.card.h ? Object.assign(r, { card: { p: r.card.p, q: r.card.q, ts: r.card.ts } }) : r));
+  const P = placedItems();
+  for (const e of RECS.SAVE_ORDER) {
+    const its = P.filter(it => it.kind === e.k);
+    if (e.always || its.length) L[e.list] = its.map(it => Object.assign({ id: it.id }, RECS.scrub(e.k, it.rec, 'file')));
+  }
   L.settings = Object.assign({}, STU.settings);
   return L;
 }
@@ -13148,8 +13204,7 @@ function undo() {
 }
 function undoList(list) {
   for (const u of list.slice().reverse()) {
-    if (u.kind === 'v' && u.before) { const cur = STU.items.get(u.id); if (cur && cur.kind === 'v') u.before = Object.assign({}, u.before, { play: cur.rec.play }); }
-    if (u.kind === 'w' && u.before) { const cur = STU.items.get(u.id), b = Object.assign({}, u.before); delete b.card; if (cur && cur.kind === 'w' && cur.rec.card) b.card = u.circ ? circleBack(cur.rec.card, u.circ, u.before.card) : cur.rec.card; u.before = b; }
+    if (u.before && u.kind !== 'set') { const cur = STU.items.get(u.id); u.before = RECS.undoBack(u.kind, u.before, cur && cur.kind === u.kind ? cur.rec : null, (f, v, b) => (u.circ ? circleBack(v, u.circ, b[f]) : v)); }
     if (u.kind === 'set') putSettings(u.before); else if (u.before) putItem(u.id, u.kind, u.before); else removeItem(u.id);
   }
   for (const it of STU.items.values()) { if (it.cutNote) it.cutNote = ''; if (it.note) it.note = ''; }
@@ -13457,7 +13512,7 @@ function roomState() {
   if (STU.bt) s.bt = STU.bt;
   return (RSM.s = s);
 }
-const ITEM_KEY = /^[ocsxgpevdqnkw]\.[a-z0-9]{6}$/;
+const ITEM_KEY = RECS.ITEM_KEY;
 const stationId = () => { try { const st = HOST.collab && HOST.collab.live && HOST.collab.live(); return st && st.story === XR_HERE ? String(st.id || '') : ''; } catch (e) { return ''; } };
 function collabApply(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return;
@@ -13468,12 +13523,12 @@ function collabApply(v) {
   if (ok && (v.scene !== STU.scene || (moved && fresh))) openScene(v.scene, fresh ? 'fresh' : 'room', true);
   else if (items && STU.write && STU.fresh) STU.write = false;
   if (!fresh || items || v.settings !== undefined) { const S = normSettings(v.settings); if (S) putSettings(S); }
-  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0, n: 0, k: 0, w: 0 };
+  const keep = new Set(), n = RECS.zero();
   let evs = 0;
   let sts = 0;
   let keys = 0, ppts = 0;
   for (const k of Object.keys(v)) {
-    const m = /^([ocsxgpevdqnkw])\.([a-z0-9]{6})$/.exec(k);
+    const m = RECS.ITEM_RE.exec(k);
     if (!m || keep.has(m[2])) continue;
     const it = STU.items.get(m[2]);
     let rec = n[m[1]] < LIMITS[m[1]] ? norm(m[1], v[k], m[2]) : null;
@@ -31956,7 +32011,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '3d601b3caea737da';
+const STUDIO_BUILD = '2c711b8bd9848fbe';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

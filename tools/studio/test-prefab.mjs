@@ -43,7 +43,8 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { loadThree, threeRev } from '../lib/three.mjs';   // (three.js stage 1: THREE_REV picks the copy, three-compat.js applied)
-import { statements, declared, topClash } from './top.mjs';
+import { take } from './top.mjs';
+import { Q0, QY, KEYS, TRK, TRAIL, RAW } from './test/all-kinds.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const require = createRequire(import.meta.url);
@@ -62,22 +63,10 @@ const J = x => JSON.stringify(x);
   const b = spawnSync(process.execPath, [path.join(HERE, 'build.mjs'), '--check'], { encoding: 'utf8' });
   if (b.status !== 0) { console.log('FAIL stories/studio.js is not what the sources build (run node tools/studio/build.mjs first): ' + (b.stdout + b.stderr).trim()); process.exit(1); }
 }
-// (statements, declared, topClash: tools/studio/top.mjs, the reader the build's guard uses too)
+// (take: tools/studio/top.mjs, the reader the build's guard uses too)
 function studioTake(names) {
-  const src = fs.readFileSync(path.join(ROOT, 'stories', 'studio.js'), 'utf8');
-  const body = src.slice(src.indexOf('\n') + 1);   // (inside HOST.register('studio', function (HOST) { ... }))
-  const twice = topClash(body);
-  if (twice.length) throw new Error(`stories/studio.js declares ${twice.map(x => x.name).join(', ')} twice at its top level`);
-  const all = statements(body).map((t, i) => ({ i, t, names: declared(t) })), by = new Map();
-  for (const s of all) for (const x of s.names) by.set(x, s);
   const GIVEN = { THREE, CONV: { IM }, HOST: { link: { why: to => (/^https:\/\/[^/]/.test(to) ? '' : 'not an address the gate takes') } } };
-  const want = new Set();
-  const visit = x => { const s = by.get(x); if (!s || want.has(s) || x in GIVEN) return; want.add(s); for (const m of s.t.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) visit(m[0]); };
-  for (const x of names) { if (!by.has(x)) throw new Error(`stories/studio.js declares no ${x} at its top level`); visit(x); }
-  const stand = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : typeof k === 'symbol' || k === 'then' ? undefined : stand), apply: () => stand, construct: () => stand });
-  const scope = new Proxy(GIVEN, { has: (t, k) => typeof k === 'string' && (k in t || !(k in globalThis)), get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : stand) });
-  const text = [...want].sort((a, b) => a.i - b.i).map(s => s.t).join('\n');
-  return new Function('__scope', `with (__scope) {\n${text}\nreturn { ${names.join(', ')} };\n}`)(scope);
+  return take(fs.readFileSync(path.join(ROOT, 'stories', 'studio.js'), 'utf8'), names, GIVEN);
 }
 const ST = studioTake(['norm', 'pathTurned', 'motionDelta', 'LAYOUT_LISTS']);
 console.log('the studio\'s norm, pathTurned and motionDelta taken from stories/studio.js');
@@ -85,54 +74,7 @@ console.log('the studio\'s norm, pathTurned and motionDelta taken from stories/s
 // ---- the scene: every kind, every field norm reads, every branch that reads others (a behaviour of each kind, a path in
 // the record and one kept as a file, a live sound, a painting in the record and one kept as a file, an event and a start of
 // every kind), and every field that names an item filled. Each record goes through norm first (so the fixture is one norm
-// keeps whole: checked)
-const Q0 = [0, 0, 0, 1], QY = [0, 0.3827, 0, 0.9239], KEYS = [[0, 0, 0, 0, 0, 0, 0, 1], [1, 0.5, 0.2, -0.25, 0, 0.3827, 0, 0.9239], [2.5, -0.4, 0, 1.2, 0.1, 0.2, 0.3, 0.9274]];
-const TRK = { id: 'LHR-00A1', o: [0.1, 0, 0], q: Q0 }, TRAIL = { len: 2, w: 0.03, col: '#ffffff' };
-const RAW = [
-  ['obja01', 'o', { name: 'Door', file: 'models/door.glb', p: [1, 0, -2], q: QY, s: 1.5, light: 'scan', clip: 'Open', anim: 'once', start: 'shown', idle: 'Rest', strideK: 1.2, faces: 'both', tint: '#ff8800', bright: 1.5,
-    cutsLocked: true, behaviour: { kind: 'item', target: 'empa01', speed: 0.5, face: 'them' }, motion: { kind: 'sway', speed: 10, amount: 15, axis: 'x', start: 'always', beat: 1 },
-    path: { k: KEYS, play: 'bounce', start: 'shown', speed: 2, sync: 'beat', beats: 4 }, trk: TRK,
-    puppet: { on: true, rig: 'any', by: 'member1', map: { hips: 'LHR-00A2', head: '@head' }, cal: { hips: [0, 1, 0, 0, 0, 0, 1], head: [0, 1.6, 0, 0, 0, 0, 1] }, s: 1, floor: 0.01, mirror: 2 },
-    press: { do: [{ on: 'shpa01', what: 'show', fade: 'cut' }, { on: 'obja01', what: 'clip', clip: 'Open', how: 'loop' }, { on: 'seqa01', what: 'seq', how: 'once' }], hover: [{ on: 'snda01', what: 'sound', how: 'once' }, { on: 'obja01', what: 'path', how: 'hold' }, { on: 'obja01', what: 'clip', clip: 'Wave', how: 'hold' }],
-      send: [{ on: 'press', osc: '/door/press', note: 60, val: 100, ch: 2, hold: true }], who: 'own' },
-    stream: [{ v: 'x', min: -2, max: 2, curve: 'inv', smooth: 0.5, hz: 20, cc: 10, wide: true, ch: 2, osc: '/door/x' }, { v: 'speed', note: 64, at: 0.4, vel: 'speed' }, { v: 'y', note: 65, val: 90 }],
-    trail: TRAIL, shows: 'ar', grab: true, locked: true }],
-  ['objb01', 'o', { name: 'Box', file: 'models/box.glb', p: [-3, 0.5, 1], q: Q0, behaviour: { kind: 'look', who: 'first', range: 4 }, motion: { kind: 'orbit', speed: -4, amount: 0.5, axis: 'z', start: 'shown' },
-    path: { src: 'recordings/door-1.json', len: 3.5, n: 105, play: 'loop', start: 'always', speed: 1 }, faces: 'inside' }],
-  ['cuba01', 'c', { name: 'Gate', p: [0, 1, 0], yaw: 0.5, size: [1, 2, 1], mode: 'stay', show: ['obja01', 'cubb01'], hide: ['shpa01'], tex: [{ on: 'obja01', mat: 0, slot: 'map', file: 'textures/wood.png' }],
-    plays: [{ on: 'obja01', what: 'clip', clip: 'Open', how: 'once', when: 'leave' }, { on: 'snda01', what: 'sound', how: 'loop' }, { on: 'empa01', what: 'path', how: 'hold' }, { on: 'shpa01', what: 'motion', how: 'stop', when: 'leave' }, { on: 'seqa01', what: 'seq', how: 'once' }],
-    send: [{ on: 'enter', osc: '/gate/in', cc: 20, val: 127, ch: 0 }, { on: 'leave', note: 61, hold: false }], all: true, key: 'shpa01', stream: [{ v: 'count', note: 70, val: 90, hz: 10 }], locked: true }],
-  ['cubb01', 'c', { name: 'Inner', p: [2, 0, 2] }],
-  ['snda01', 's', { name: 'Chime', file: 'sounds/chime.ogg', p: [1, 1, 1], vol: 0.8, r: 3, loop: false, start: 'shown', on: 'obja01', bone: 'Handle', o: [0, 0.1, 0.2], sync: 'obja01', skip: 1.5, len: 4,
-    path: { k: KEYS, play: 'once', start: 'always', speed: 1 }, stream: [{ v: 'near', cc: 5 }], trail: { len: 1, w: 0.01 }, shows: 'vr', locked: true }],
-  ['sndl01', 's', { name: 'Room', file: '@live', p: [0, 1.2, 0], sync: 'obja01', skip: 1, len: 2 }],
-  ['sndb01', 's', { name: 'Voice', file: 'sounds/voice.mp3', p: [0.5, 1.5, -0.5], path: { src: 'recordings/voice-1.json', len: 10, n: 300 } }],
-  ['cuta01', 'x', { name: 'Hole', on: 'obja01', p: [0, 1, 0], q: QY, size: [0.8, 2, 0.4], locked: true }],
-  ['grpa01', 'g', { name: 'Door set', items: ['obja01', 'cuba01', 'snda01', 'shpa01', 'empa01'], locked: true,
-    pf: { scene: 'Atelier', path: 'prefabs/Door.json', name: 'Door', saved: '2026-12-07T12:00:00.000Z', kept: '2026-12-08T09:00:00.000Z', at: [1, 0, -2], yaw: 1.5708, s: 1.5, pids: ['pfa001', 'pfa002', 'pfa003'], ids: ['obja01', 'cuba01', 'cuta01'], off: true } }],
-  ['shpa01', 'p', { name: 'Ball', shape: 'sphere', p: [3, 0.5, 0], q: QY, size: [0.5, 0.5, 0.5], colour: '#00ff00', look: 'hide',
-    behaviour: { kind: 'follow', who: 'nearest', range: 3, dist: 1, speed: 0.6, side: 'behind', face: 'along' }, motion: { kind: 'bob', speed: 15, amount: 0.1, axis: 'x', start: 'always' },
-    path: { k: KEYS }, trk: TRK, press: { do: [{ on: 'obja01', what: 'hide' }, { on: 'obja01', what: 'clip', clip: 'Spin', how: 'once' }], hover: [{ on: 'cuba01', what: 'show' }, { on: 'obja01', what: 'clip', clip: 'Wave', how: 'hold' }] },
-    stream: [{ v: 'yaw' }], trail: TRAIL, shows: 'ar', grab: true, locked: true }],
-  ['shpb01', 'p', { name: 'Plate', shape: 'plane', p: [0, 2, -3], behaviour: { kind: 'wall', at: 'person', who: 'first', range: 2, speed: 1, gap: 0.1 }, motion: { kind: 'pulse', speed: 30, amount: 0.1, axis: 'z' } }],
-  ['shpc01', 'p', { name: 'Cone', shape: 'cylinder', p: [0, 0, 3], behaviour: { kind: 'wall' }, motion: { kind: 'spin', speed: 6, axis: 'x' } }],
-  ['shpd01', 'p', { name: 'Pup', shape: 'goggles', p: [1, 0, 3], behaviour: { kind: 'item', target: 'empa01' }, path: { src: 'recordings/pup-1.json', len: 2, n: 60 } }],
-  ['empa01', 'e', { name: 'Mark', p: [-1, 0, 0], q: QY, behaviour: { kind: 'avoid', who: 'first', range: 2, dist: 1.5, speed: 1, area: 3 }, motion: { kind: 'wobble', speed: 20, amount: 10, axis: 'z', start: 'shown' },
-    path: { k: KEYS, play: 'loop' }, trk: TRK, stream: [{ v: 'z', osc: '/mark/z' }], trail: TRAIL, shows: 'vr', locked: true }],
-  ['empb01', 'e', { name: 'Tail', p: [-2, 0, 1], behaviour: { kind: 'item', target: 'shpa01' }, path: { src: 'recordings/tail-1.json', len: 4, n: 120, play: 'once' } }],
-  ['scra01', 'v', { name: 'Screen', p: [0, 1.5, -4], q: QY, w: 2, look: 'screen', list: ['video/a.mp4', 'sounds/b.mp3'], loop: 'one', vol: 1, r: 4, shuffle: 7, sync: 'own', ctl: 'any', play: { i: 1, on: true, t: 3, at: 1000 }, shows: 'ar', locked: true }],
-  ['pnta01', 'd', { name: 'Sketch', p: [1, 1, 1], q: QY, s: 1.2, strokes: [{ b: 'ribbon', c: '#ff0000', w: 0.01, k: [[0, 0, 0, 1, 0, 0, 1], [0.1, 0, 0, 1, 0, 0, 1]] }, { b: 'spray', c: '#00ff00', w: 0.02, k: [[0, 0, 0, 1], [0, 0.1, 0, 0.5]], sd: 5 }], shows: 'vr', locked: true }],
-  ['pntb01', 'd', { name: 'Mural', p: [2, 1, 1], src: 'paintings/sketch-1.json', n: 3, pts: 120 }],
-  ['seqa01', 'q', { name: 'Flip', len: 8, loop: 'loop', start: 'open', sync: 'own', col: '#46d9ff', beats: 16, locked: true, send: [{ on: 'at', t: 2, osc: '/flip/at', note: 62 }, { on: 'start', cc: 3 }],
-    ev: [{ t: 0, on: 'obja01', what: 'clip', clip: 'Open', how: 'once' }, { t: 0.5, on: 'snda01', what: 'sound', how: 'loop' }, { t: 1, on: 'empa01', what: 'path', how: 'hold' }, { t: 1.5, on: 'shpa01', what: 'motion', how: 'stop' },
-      { t: 2, on: 'cuba01', what: 'show', fade: 'cut' }, { t: 2.5, on: 'cuta01', what: 'hide' }, { t: 3, on: 'obja01', what: 'tex', mat: 0, slot: 'normalMap', file: 'textures/bump.png' }, { t: 3.5, on: 'objb01', what: 'tex', mat: 1, slot: 'map', file: '' },
-      { t: 4, on: 'seqb01', what: 'seq', how: 'stop' }, { t: 4.5, on: 'obja01', what: 'press' }, { t: 5, on: 'cuba01', what: 'send', ev: 'enter' }] }],
-  ['seqb01', 'q', { name: 'Other', ev: [{ t: 0, on: 'seqa01', what: 'seq' }] }],
-  ['neta01', 'n', { name: 'Small World', near: 1.2, hold: 2, fill: 6, beat: 1, weave: 60, shortcut: 30, nodes: ['obja01', 'shpa01', 'empa01'], start: 'shpa01', board: 'scra01', arch: 'cuba01', bench: 'cubb01',
-    on: [{ ev: 'link', on: 'snda01', what: 'sound', how: 'once' }, { ev: 'end', on: 'obja01', what: 'clip', clip: 'Open' }], locked: true }],
-  ['lnka01', 'k', { name: 'Site', p: [0, 1.5, 2], q: QY, w: 1, title: 'Stories', text: 'Narrated stories', to: 'https://stories.lbi-netmed.com/', col: '#46d9ff', pic: 'pictures/card.png', shows: 'vr', locked: true }],
-  ['dnta01', 'w', { name: 'Memes', p: [4, 1, -1], q: QY, w: 3, src: 'nets/memes', look: 'discs', links: 5000, size: 'deg', color: 'kind', label: 'name', lay: 'force', sync: 'own', kinds: ['a', 'b'], layers: ['x'], hide: ['hub'], marks: false, shows: 'ar', locked: true }],
-];
+// keeps whole: checked; the scene itself: tools/studio/test/all-kinds.mjs, shared with test-records.mjs)
 const SCENE = RAW.map(([id, kind, x]) => {
   const rec = ST.norm(kind, x, id);
   ok(rec, `the fixture's ${kind} ${id} is a record norm keeps`);
