@@ -324,7 +324,12 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
         const cues = await peek(A, 'SFXQ.cues.map(c => [c.name, Math.round(c.n * 1000) / 1000]).sort((a, b) => a[1] - b[1])');
         const busy = cues.find(c => cues.filter(d => d[1] >= c[1] && d[1] < c[1] + 6).length >= 3) || cues[0];
         const w0 = Math.max(0, busy[1] - 2), w1 = w0 + 9, n = p => peek(p, 'SFXQ.n');
-        const cueOf = e => cues.find(c => c[0] === e[0] && e[1] >= c[1] - 0.006 && e[1] - c[1] < 1.6);   // (the log keeps APP.t to the hundredth)
+        // (a log entry's cue: one of its name at or before it, at most 1.6 s (the log keeps APP.t to the hundredth). Cues of
+        // one name 1.6 s apart, as the hello story's pulse, give an entry on time two: the latest is the one it is (cueOf, for
+        // a late cue), and a page's entries in order take the earliest not taken yet, the latest again only as a second
+        // play (mapLog): the first of them alone counted an entry on time as the cue before, by a float's rest)
+        const cuesOf = e => cues.filter(c => c[0] === e[0] && e[1] >= c[1] - 0.006 && e[1] - c[1] < 1.6), cueOf = e => cuesOf(e).pop();
+        const mapLog = l => { const took = new Set(); return l.map(e => { const cs = cuesOf(e), c = cs.find(x => !took.has(x)) || cs.pop(); if (c) took.add(c); return c; }); };
         // (only what each page logged since the window began: the play and pause steps before it may have reached a cue near
         // the story's start, which a new story's busiest stretch can be; logged then, it counted twice. The entries there
         // before are marked by themselves (each a list of its own, SFXQ.log): a count of plays cannot mark them, since SFXQ.n
@@ -340,7 +345,7 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
         for (const p of [A, B, C]) await until(p, w => HOST.cur.peek('APP.t') > w, w1, 25000);
         const logs = await Promise.all([A, B, C].map(p => logOf(p, w0, w1 + 1.6)));
         const fr = await Promise.all([A, B, C].map(p => p.evaluate(() => { const F = window.__sfxF || []; window.__sfxF = null; return F; })));
-        const want = cues.filter(c => c[1] > w0 + 0.4 && c[1] <= w1), seqs = logs.map(l => l.map(cueOf).filter(Boolean).map(c => c.join(' ')));
+        const want = cues.filter(c => c[1] > w0 + 0.4 && c[1] <= w1), mapped = logs.map(mapLog), seqs = mapped.map(m => m.filter(Boolean).map(c => c.join(' ')));
         // a cue a page's frames reach: two frames in a row while playing, its clock before the cue and at most 1.2 s past
         // it after (the rule's 1.5 s less a frame's step), moved no further than the time between them and the room's drift
         const reach = (F, c) => F.some((f, i) => i > 0 && F[i - 1][2] && f[2] && F[i - 1][1] < c[1] && f[1] > c[1] && f[1] - c[1] <= 1.2 &&
@@ -350,11 +355,11 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
         const once = seqs.every(q => new Set(q).size === q.length), all = asked.every((q, i) => q.every(k => heard[i].includes(k)));
         // how far apart the pages that played a cue saw it (each at its next frame)
         const gap = Math.max(...fr.map(F => Math.max(0, ...F.slice(1).map((f, i) => (f[0] - F[i][0]) / 1000))));
-        const spread = want.map(c => c.join(' ')).map(k => { const ts = logs.map(l => (l.find(e => cueOf(e) && cueOf(e).join(' ') === k) || [0, NaN])[1]).filter(x => !isNaN(x)); return ts.length > 1 ? +(Math.max(...ts) - Math.min(...ts)).toFixed(2) : 0; });
+        const spread = want.map(c => c.join(' ')).map(k => { const ts = logs.map((l, i) => (l[mapped[i].findIndex(c => c && c.join(' ') === k)] || [0, NaN])[1]).filter(x => !isNaN(x)); return ts.length > 1 ? +(Math.max(...ts) - Math.min(...ts)).toFixed(2) : 0; });
         const judged = asked.map(q => q.length);
         check(`${key}: sound effects: every page at the station plays the same cues at the same moment (each every cue its frames reach, none twice)`,
           want.length >= 1 && judged.reduce((a, b) => a + b, 0) >= 1 && once && all && spread.every(d => d < 0.3 + 2 * gap),
-          JSON.stringify({ want, asked, seqs, spread, slowest: +gap.toFixed(2) }));
+          JSON.stringify({ want, asked, seqs, spread, slowest: +gap.toFixed(2), logged: logs.map(l => l.map(e => e[0] + ' ' + e[1])) }));   // (logged: each page's entries as it wrote them, its clock to the hundredth)
         if (judged.some(n => n === 0)) console.log(`     (${['A', 'B', 'C'].filter((_, i) => !judged[i]).join(', ')} drew too few frames to be asked for any cue: longest gap between frames ${gap.toFixed(1)} s)`);
         await peek(B, 'APP.togglePlay()');
         for (const p of [A, C]) await until(p, () => !HOST.cur.peek('APP.playing'), null, 5000);
@@ -367,12 +372,13 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
         await peek(A, `(APP.seek(${w0}), APP.playing || APP.togglePlay())`);
         await until(A, w => HOST.cur.peek('APP.t') > w, busy[1] + 1, 20000);
         const c0 = await n(C), at = await peek(A, 'APP.t');
+        await C.evaluate(() => { window.__sfxOld = new Set(HOST.cur.peek('SFXQ.log')); });
         await C.evaluate(i => HOST.collab.follow(i), id);
         await until(C, a => HOST.cur.peek('APP.playing') && HOST.cur.peek('APP.t') > a, at, 10000);
         await sleep(1000);
-        // (the count and the cues since c0 read in one go: two reads, as before, let a cue played between them count an old
-        // one as late, or slice(-1) bring back a cue from before c0)
-        const [c1, since] = await peek(C, `(k => [SFXQ.n, k > 0 ? SFXQ.log.slice(-k) : []])(Math.min(64, SFXQ.n - ${c0}))`);
+        // (the count and the cues since the follow read in one go; the cues by the log's own entries, as in the window above:
+        // a count of plays since c0 also counts hovers, never logged, and its slice could bring back a cue from before)
+        const [c1, since] = await C.evaluate(() => [HOST.cur.peek('SFXQ.n'), HOST.cur.peek('SFXQ.log').filter(e => !window.__sfxOld.has(e))]);
         const late = since.filter(e => e[2] === 'story' && cueOf(e) && cueOf(e)[1] < at - 0.3);
         check(`${key}: sound effects: a page that joins mid-play plays none of the cues it missed`, !late.length, JSON.stringify({ at, c0, c1, late }));
         await peek(A, 'APP.togglePlay()');
