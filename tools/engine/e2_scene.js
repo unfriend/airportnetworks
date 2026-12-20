@@ -909,7 +909,10 @@ void main() {
 // threshold rises (by 15 % a sweep) while it turns a molecule away, falling back (by 10 % a sweep) once there is room, so
 // the nearest stay. A full level that turns none away keeps its threshold: a crowd settled with a level at its budget
 // stays as it is while the eye is still (20 December 2026: it rose at once, the fades it set off, timed by the clock, left
-// the levels where the frames' pace put them, so a seek's levels differed run to run).
+// the levels where the frames' pace put them, so a seek's levels differed run to run). Where molTris cuts a level the
+// same holds: the settle sends a level down what it kept past the cut under the sweep's line, a molecule turned away for
+// triangles the near copies alone leave no room for counts for no rise (the middle's threshold rose without end), and
+// the near's threshold falls back only while its own copies hold under 0.8 of molTris, as the middle's under 0.8 of all.
 // Not every molecule each frame: a slice of them (o.slice, 2,048), in turn, so 20,000 take ten frames; settle() looks
 // at all at once (on the first frame, after count(), and for a jump or a seek: its levels then as a crowd made there
 // would have them).
@@ -1022,9 +1025,10 @@ const MOLC = (() => {
     // when its fade starts or ends); a slot let go takes the copy's last slot's molecule (so the slots in use are
     // always the first ones: the mesh's count). A copy with no slot in use is not drawn, once it has drawn (count 0) on
     // the first frame its crowd is on show: its program compiled then, not at the first fade
-    // (used: a level's slots taken, fading too; tris: the triangles of every slot taken, both levels)
+    // (used: a level's slots taken, fading too; tris: the triangles of every slot taken, both levels; trisN: the near
+    // level's alone, what no rise of the middle's threshold can give back)
     const LOD = [null, 2, 0], CAP = [0, B.molMid, B.molNear], used = [0, 0, 0];
-    let tris = 0;
+    let tris = 0, trisN = 0;
     // (slotOf: a molecule's slot at a level, -1 none; dith: in which copy, 0 whole, 1 dithered)
     const slotOf = [null, new Int32Array(n).fill(-1), new Int32Array(n).fill(-1)], dith = [null, new Uint8Array(n), new Uint8Array(n)];
     const meshes = [null, [], []];
@@ -1081,7 +1085,7 @@ const MOLC = (() => {
       let j = slotOf[L][i];
       if (j < 0) {
         if (!room(L, i)) return false;
-        S.used++; used[L]++; tris += S.tris;
+        S.used++; used[L]++; tris += S.tris; if (L === 2) trisN += S.tris;
         j = take(S, d, L, i, null);
       } else if (dith[L][i] !== d) {   // (its fade started or ended: its slot moved to the other copy, the matrix as it was)
         const o = dith[L][i], A = S.sub[o].mesh.instanceMatrix.array;
@@ -1097,7 +1101,7 @@ const MOLC = (() => {
       const S = meshes[L][kind[i]], j = slotOf[L][i];
       if (j < 0 || !S) return;
       free(S, dith[L][i], L, j);
-      S.used--; used[L]--; tris -= S.tris;
+      S.used--; used[L]--; tris -= S.tris; if (L === 2) trisN -= S.tris;
       slotOf[L][i] = -1;
     }
     // (the slots changed this frame told to their buffers, added to the ranges not yet handed over: see BALLD's mark; these
@@ -1217,7 +1221,7 @@ const MOLC = (() => {
       need = false;
       if (camera) eye(camera);
       for (const L of [1, 2]) for (const S of meshes[L]) if (S) { S.used = 0; for (const C of S.sub) { C.used = 0; C.mesh.count = 0; } }
-      used.fill(0); tris = 0;
+      used.fill(0); tris = 0; trisN = 0;
       slotOf[1].fill(-1); slotOf[2].fill(-1); at.fill(-1); flip.fill(0); fq.fill(0);
       nf = 0; nq = 0; kN = 1; kM = 1; inLvl.fill(0); away.fill(0);
       if (!sP) { sP = new Float32Array(Math.max(1, n)); sL = new Uint8Array(Math.max(1, n)); sW = new Int32Array(Math.max(1, n)); }
@@ -1233,15 +1237,21 @@ const MOLC = (() => {
         // (the kinds' own room too: a kind's slots, then the level's budget, the largest first)
         w2.sort(byP);
         for (const k of K2) per[k.ki] = meshes[lv][k.ki] ? meshes[lv][k.ki].cap : 0;
-        let kept = 0, cut = -1;
+        let kept = 0, cut = -1, cq = -1;
         for (let q = 0; q < m; q++) {
           const i = w2[q], S = meshes[lv][kind[i]];
           if (!S) { L[i] = lv - 1; continue; }
-          if (kept < keep && per[kind[i]] > 0 && tsum + S.tris <= B.molTris) { per[kind[i]]--; kept++; tsum += S.tris; } else { L[i] = lv - 1; if (cut < 0) cut = p[i]; }
+          if (kept < keep && per[kind[i]] > 0 && tsum + S.tris <= B.molTris) { per[kind[i]]--; kept++; tsum += S.tris; } else { L[i] = lv - 1; if (cut < 0) { cut = p[i]; cq = q; } }
         }
         // (a threshold of 0 or none (a forced level, or a px of 0 or Infinity) is left as it is)
         const t = PX[lv === 2 ? 0 : 1];
-        if (cut >= 0 && FORCED < 0 && t > 0 && isFinite(t)) { const kk = cut / t * 1.001; if (lv === 2) kN = Math.max(1, kk); else kM = Math.max(1, kk); }
+        if (cut >= 0 && FORCED < 0 && t > 0 && isFinite(t)) {
+          const kk = cut / t * 1.001, k = lv === 2 ? (kN = Math.max(1, kk)) : (kM = Math.max(1, kk)), line = t * k * 0.9;
+          // (kept past the cut, a smaller copy that still fitted the triangles, but under the line the sweep keeps this
+          // level above (want's: the same sum, its own px): a level down now, its triangles given back, or the first
+          // sweep would send it down and a settled crowd at rest would move)
+          for (let q = cq + 1; q < m; q++) { const i = w2[q]; if (L[i] === lv && !(px(i) > line)) { L[i] = lv - 1; tsum -= meshes[lv][kind[i]].tris; } }
+        }
       }
       // (the far balls' bytes all sent at once: wanted and on the card alike)
       const a0 = (i, v) => { alpha(i, v); fw[i] = fc[i] = v; };
@@ -1288,9 +1298,11 @@ const MOLC = (() => {
         const i = cursor; cursor = cursor + 1 >= cnt ? 0 : cursor + 1;
         let w = want(i, px(i));
         if (w === lvl[i]) continue;
-        // (a level up only with room, and its triangles within molTris: a slot it holds still (a fade turned back) counted already)
+        // (a level up only with room, and its triangles within molTris: a slot it holds still (a fade turned back) counted already;
+        // turned away for triangles the near level's alone leave no room for, it counts for no rise: no threshold of the
+        // middle's could let it in, and the middle's would rise without end, a crowd at rest whose near copies fill molTris)
         if (w > lvl[i]) {
-          while (w > lvl[i] && (!room(w, i) || (slotOf[w][i] < 0 && tris + trisAt(w, i) - trisAt(lvl[i], i) > B.molTris))) { if (meshes[w][kind[i]]) away[w] = 1; w--; }
+          while (w > lvl[i] && (!room(w, i) || (slotOf[w][i] < 0 && tris + trisAt(w, i) - trisAt(lvl[i], i) > B.molTris))) { if (meshes[w][kind[i]] && !(room(w, i) && trisN + trisAt(w, i) > B.molTris)) away[w] = 1; w--; }
           if (w <= lvl[i]) continue;
         }
         if (!go(i, w, now) && w > 0 && w < lvl[i]) { if (meshes[w][kind[i]]) away[w] = 1; go(i, 0, now); }   // (no room a level down: to the far balls)
@@ -1300,10 +1312,12 @@ const MOLC = (() => {
       fadeSurfaces(now);
       // once a sweep: a full level's threshold rises while it turns molecules away (the middle's too when the triangles
       // are full and the near level turned one away), one with room falls back toward its own; full and turning none
-      // away, it stays (a settled crowd at rest: its levels as the settle left them, whatever the frames' pace)
+      // away, it stays (a settled crowd at rest: its levels as the settle left them, whatever the frames' pace). Room is
+      // slots and triangles: the middle's falls back only under 0.8 of molTris, the near's only while its own copies hold
+      // under 0.8 of it (a settle cut by the triangles keeps its threshold)
       if (swept >= cnt) {
         swept = 0;
-        if (used[2] >= CAP[2]) { if (away[2]) kN *= 1.15; } else if (used[2] < 0.8 * CAP[2] && kN > 1) kN = Math.max(1, kN / 1.1);
+        if (used[2] >= CAP[2]) { if (away[2]) kN *= 1.15; } else if (used[2] < 0.8 * CAP[2] && trisN < 0.8 * B.molTris && kN > 1) kN = Math.max(1, kN / 1.1);
         const trisFull = tris >= 0.98 * B.molTris, fullM = used[1] >= CAP[1] || trisFull;
         if (fullM) { if (away[1] || (trisFull && away[2])) kM *= 1.15; } else if (used[1] < 0.8 * CAP[1] && tris < 0.8 * B.molTris && kM > 1) kM = Math.max(1, kM / 1.1);
         away[1] = away[2] = 0;
