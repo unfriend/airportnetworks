@@ -122,7 +122,8 @@ for (const [args, re, what] of [
   [['newx', '--zoom', '--set', 'mol'], /--set mol: the name of one of the zoom template's levels/, '--zoom with a level\'s name for its set (mol)'],
 ]) {
   const r = node([NEW, ...args, '--root', R]);
-  ok(r.code === 1 && re.test(r.out), `refused: ${what}`, r.out);
+  // (a switch it does not know is a usage error: exit 2, the second modularity review's row 1; a story refused: 1)
+  ok(r.code === (args.includes('--frob') ? 2 : 1) && re.test(r.out), `refused: ${what}${args.includes('--frob') ? ', exit 2' : ''}`, r.out);
 }
 ok(fs.readdirSync(path.join(R, 'packages')).length === 0, 'the refused runs wrote nothing', fs.readdirSync(path.join(R, 'packages')).join(' '));
 

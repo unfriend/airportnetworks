@@ -28,14 +28,24 @@ import path from 'path';
 import http from 'http';
 import { execFileSync, spawnSync } from 'child_process';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { args as parseFlags, say as sayNow } from '../lib/args.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = 'https://stories.lab.lbi-netmed.com/', BRANCH = 'dev';
 const USAGE = 'usage: node tools/packages/publish.mjs <key> "<what changed, one sentence>" [--test "<what to try>"] [--dry] [--allow-other]';
-const args = process.argv.slice(2), flag = n => args.includes('--' + n);
-const ti = args.indexOf('--test'), test = ti >= 0 ? (args[ti + 1] || '').trim() : '';
-const pos = args.filter((a, i) => !a.startsWith('--') && !(ti >= 0 && i === ti + 1));
-const [key, sentence = ''] = pos, dry = flag('dry'), allowOther = flag('allow-other');
+// (the second modularity review, row 1: a misspelt --dyr was dropped without a word, and the run went on as a real one) the
+// flags declared once (tools/lib/args.mjs): one unknown, or --test without its sentence, prints the usage and exits 2
+// before anything is read, built or sent; so does a third argument (a sentence not in quotes, or a flag with one dash)
+const { values: V, positionals: pos } = parseFlags({ tool: 'tools/packages/publish.mjs', usage: USAGE.replace(/^usage: /, ''),
+  flags: {
+    test: { type: 'string', value: '"<what to try>"', help: 'what to try on the test site, in the commit\'s message' },
+    dry: { type: 'boolean', help: 'builds and checks, then puts back every file it wrote: no commit, no push' },
+    'allow-other': { type: 'boolean', help: 'lets changed files outside packages/<key>/ through (and commits them too)' },
+  },
+  positionals: '<key> "<what changed>"' });
+if (pos.length > 2) { sayNow(`tools/packages/publish.mjs: ${pos.length} arguments where it takes two, the key and one sentence in quotes (${pos.slice(2).map(a => JSON.stringify(a)).join(' ')} besides)\n${USAGE}`); process.exit(2); }
+const ti = V.test === undefined ? -1 : 0, test = (V.test || '').trim();
+const [key, sentence = ''] = pos, dry = V.dry, allowOther = V['allow-other'];
 
 const say = s => console.log(s);
 const step = s => console.log('\n== ' + s);

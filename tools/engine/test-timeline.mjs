@@ -8,9 +8,9 @@
 //   missing or unknown field, a time out of range, a $value the story does not give, a bad lane, an event past the 5000th;
 //   a copy's label words (trust) kept when they are the story's own, else cut down to text with <b>, <i> and <br> (an
 //   <img onerror> comes in as text);
-// - check: hello's file has no fault; a file's faults named (its form, an unknown field, chapters that overlap, start, an
-//   event by its place); storyFaults: hello's file against its text and sets has none; a panel line the text lacks, a line
-//   timed twice and a set the story lacks are faults, a data-line no event times a warning;
+// - check: hello's file has no fault; a file's faults named (its form, an unknown field, chapters that overlap, start's
+//   param and value, an event by its place); storyFaults: hello's file against its text and sets has none; a panel line
+//   the text lacks, a line timed twice and a set the story lacks are faults, a data-line no event times a warning;
 // - the fingerprint: the same for the same timeline in another key order, spacing, event order, about or notes; another
 //   for an event moved by a millisecond; format writes hello's file byte for byte (its notes kept), and its output reads
 //   back to the same print; the build's line (pasteText) found again (extract) with that print and the notes, and hello's
@@ -89,7 +89,7 @@ const HSRC = path.join(ROOT, 'packages', 'hello', 'src'), H = read(HSRC), HD = H
 {
   ok(H && !check(HD).length, 'check: hello\'s src/timeline.json has no fault', H && J(check(HD)));
   const f = check({ v: 2, chapters: [{ key: 'a', name: 'A', a: 0, b: 10 }, { key: 'b', name: 'B', a: 5, b: 20 }], start: { p: 'x' }, ev: [{ t: 1, on: 'a', what: 'fly' }], extra: 1 });
-  ok(f.some(m => /^v: 1/.test(m)) && f.some(m => /^extra: no field/.test(m)) && f.some(m => /chapters\[1\] \(b\) starts before a ends/.test(m)) && f.some(m => /^start:/.test(m)) && f.some(m => /^ev\[0\] \(fly a 1 s\): what:/.test(m)), 'check: a file\'s faults named', J(f));
+  ok(f.some(m => /^v: 1/.test(m)) && f.some(m => /^extra: no field/.test(m)) && f.some(m => /chapters\[1\] \(b\) starts before a ends/.test(m)) && f.some(m => /^start\.p is "x": a number or a \$name/.test(m)) && f.some(m => /^ev\[0\] \(fly a 1 s\): what:/.test(m)), 'check: a file\'s faults named', J(f));
   const shuffled = JSON.parse(J(HD));
   // (events at one time keep their order: it is the order they are made in; the times' groups reversed, each event's keys too)
   const groups = [...new Set(shuffled.ev.map(e => e.t))].map(t => shuffled.ev.filter(e => e.t === t));
