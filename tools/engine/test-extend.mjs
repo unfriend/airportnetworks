@@ -171,8 +171,11 @@ const lines = t => t.split('\n');
   ok(JSON.stringify(P.extends) === '["e6_panels"]' && !('extends' in P0) && P.parts.e6_panels.includes('numRow') && P0.parts.e6_panels.includes('numRow'), 'the part-reach record: extends only where there is one, the added part among the parts');
 }
 
-// ---- every real story and every template: nothing added but to airports, its eight, and to the templates, numRow (F4);
-// a starter package (starter-<kind>, written by new.mjs from template-<kind>) reads exactly as its template does
+// ---- every real story and every template: nothing added but to airports, its eight, and to the templates, numRow (F4),
+// and to a story made from one with a field slider on the default panel (the review's exring and exhubs), numRow alone;
+// a starter package (starter-<kind>, written by new.mjs from template-<kind>) reads exactly as its template does. The
+// //#extend files: airports', the templates' that have one, hello's (its path drawn in its ring's frame, 20 December 2026)
+// and exhubs' (as its network template's)
 {
   const AIR = ['numRow', 'searchField', 'KROWS', 'drawKeyboard', 'drawList', 'drawSeg', 'drawPlot', 'drawEnds'];
   const keys = fs.readdirSync(path.join(ROOT, 'packages')).sort().filter(k => fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'engine', 'e3_story.js')));
@@ -184,14 +187,14 @@ const lines = t => t.split('\n');
     try { F = storyFiles(src, k); } catch (e) { ok(false, `${k}: its engine files read`, e.message); continue; }
     added[k] = F.filter(e => e.added).map(e => `${e.area}: ${e.added.join(' ')}`).join(' ; ');
   }
-  const own = Object.keys(added).filter(k => added[k] && !isStarter(k) && !isTpl(k)).map(k => `${k} ${added[k]}`);
-  ok(own.join(' | ') === `airports e6_panels: ${AIR.join(' ')}` && added.template === 'e6_panels: numRow' && added['template-globe'] === 'e6_panels: numRow', 'the build adds parts to airports, the eight its own panel named before F2, and numRow to both templates (F4: their field rows\' sliders), to no other story', own.join(' | ') + ` || template: ${added.template} || template-globe: ${added['template-globe']}`);
+  const own = Object.keys(added).filter(k => added[k] && !isStarter(k) && !isTpl(k) && added[k] !== 'e6_panels: numRow').map(k => `${k} ${added[k]}`);
+  ok(own.join(' | ') === `airports e6_panels: ${AIR.join(' ')}` && added.template === 'e6_panels: numRow' && added['template-globe'] === 'e6_panels: numRow', 'the build adds parts to airports, the eight its own panel named before F2, and numRow to both templates (F4: their field rows\' sliders) and to a story with a slider on the default panel, to no other story', own.join(' | ') + ` || template: ${added.template} || template-globe: ${added['template-globe']}`);
   const starters = keys.filter(isStarter), odd = starters.filter(k => !isTpl('template-' + k.slice(8)) || added[k] !== added['template-' + k.slice(8)]);
   ok(starters.length > 0 && !odd.length, 'each starter package: the parts the build adds are its template\'s', odd.map(k => `${k}: ${added[k]} (template: ${added['template-' + k.slice(8)]})`).join(' | '));
   const extOf = ([k, src]) => ['e1_head', 'e2_scene', 'e5_xr', 'e6_panels', 'e7_app'].some(f => fs.existsSync(path.join(src, 'engine', f + '.js')) && engineFile(src, f).extends);
   const ext = new Set(takers.filter(extOf).map(([k]) => k)), extOwn = [...ext].filter(k => !isStarter(k) && !isTpl(k));
   const extOdd = starters.filter(k => ext.has(k) !== ext.has('template-' + k.slice(8)));
-  ok(extOwn.join(' ') === 'airports' && ext.has('template-globe') && !ext.has('template') && !extOdd.length, 'the //#extend files: airports\' and the globe template\'s (and the other kinds\' templates and their starters alike)', [...ext].join(' ') + (extOdd.length ? ' ; starters unlike their template: ' + extOdd.join(' ') : ''));
+  ok(extOwn.join(' ') === 'airports exhubs hello' && ext.has('template-globe') && !ext.has('template') && !extOdd.length, 'the //#extend files: airports\', hello\'s, exhubs\' and the globe template\'s (and the other kinds\' templates and their starters alike)', [...ext].join(' ') + (extOdd.length ? ' ; starters unlike their template: ' + extOdd.join(' ') : ''));
   const A1 = engineFile(path.join(ROOT, 'packages', 'airports', 'src'), 'e1_head');
   ok(A1.extends && A1.text === DEF('e1_head').replace('//#use D2R $ fmt esc css K d_smooth_clamp\n', m => m + A1.raw.split('//#use D2R $ fmt esc css K d_smooth_clamp\n')[1].split('// the package\'s key')[0]) && /^\/\/#use MATHS NETG$/m.test(A1.text), 'airports\' head: the default with MATHS and NETG after its //#use line, as its whole copy read');
 }
