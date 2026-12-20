@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 118**.
+**the next part is 119**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 118 measures `hello`, the example story rebuilt on the template (the second modularity review's row 4, plan row MR2), on q3x and q3u (20 December, 17:00 to 17:08 UTC, networks-v396, AR, 120 Hz): the headsets' own three after-an-update jobs after the packages-only push (`78e31d1`), and the story played whole on each headset (`bench.mjs whole hello`). Explore holds the frame on both (8.34 and 8.33 ms, 0 missed); the whole story holds the mean (8.40 and 8.41 ms) but misses about one frame a second, about twice the two review examples of part 116, with script time 1.6 to 1.9 ms a frame against their 1.0 to 1.6; q3u had three single long frames (51, 39 and 31 ms), q3x none over 25 ms. Noted, not a fault to fix in an example story.
 
 Part 117 reads v396's short run on q3x and q3u (20 December, 13:28 to 13:36 UTC, networks-v396, AR, 120 Hz): a story that fails to start no longer locks the shell (the second modularity review's row 2, plan row MR2). Both headsets took the release by themselves about three minutes after the push and posted their six-part short run; every job done, every story opened, `errs` 0. Like for like it holds: q3x's 21 stories 8.357 ms against 8.360 at v393 (its last short run), q3u's 22 stories 8.355 against 8.340 at v395; the missed frames single stalls that move between stories. No story was ended by the new watch for a story that fails while it is built.
 
@@ -86,6 +88,53 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 118. The example story rebuilt on the template, played whole on q3x and q3u, with the headsets' own after-an-update jobs (networks-v396, q3x and q3u, plan row MR2, row 4)
+
+**Why.** Row 4 of the second modularity review (plan row MR2; `docs/plan.md`, "Building rows 1 to 5") rebuilt `packages/hello`,
+the example package, on the template: version 2.0.0, `needs` 350, its words in `text.json`, its network in `src/sets/data.js`,
+the old hand-made panel file gone, and it moved from hidden to the Experiments set. A change to a story's sets or timeline is
+run whole on the headset (`CLAUDE.md`, "The headsets"). The push (`78e31d1`, 16:51 UTC, packages only, no new `VERSION`)
+reached the headsets through `hello`'s fingerprint (`d4f2eb39`).
+
+**When and what ran.** Both Quest 3s (q3x page `zxtw6v8v`, q3u page `qt3r5nuh`), bench mode on, networks-v396, three.js r187
+with 0 repairs.
+- **The headsets' own after-an-update jobs** (*after an update: hello*, why *update: packages hello*; open, explore, wait 8 s,
+  measure 10 s, a picture): q3u `20261220-170006-mn6h` (asked 17:00:06, taken 92.8 s later) and `20261220-170230-onzz`, q3x
+  `20261220-170139-jp0o`. All done and ok.
+- **The whole story**, posted by the main conversation once each headset was idle: q3x `20261220-170301-1pqa` (17:03:01, 104.2 s)
+  and q3u `20261220-170559-50hq` (17:05:59, 104.6 s); each played from its first second to the end of the narration and into
+  explore mode (`why` *mode explore*, 92 s played), a fixed view (the scene 1.27 m away, bearing 14 degrees). q3x's header says
+  "AR at 90 Hz" as in part 116, while its frame statistics show 119 to 120 fps in the measured steps; q3u's says 120 Hz.
+
+**The numbers.**
+
+| Job | Headset | What | Mean ms | p95 ms | Missed | Longest ms | Over 25 ms | Script ms a frame | GPU % |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `20261220-170139-jp0o` | q3x | explore, 10 s | 8.34 | 9.32 | 0 | - | - | - | 43 |
+| `20261220-170006-mn6h` | q3u | explore, 10 s | 8.33 | 9.09 | 0 | - | - | - | 45 |
+| `20261220-170230-onzz` | q3u | explore, 10 s | 8.33 | 9.00 | 0 | - | - | - | 46 |
+| `20261220-170301-1pqa` | q3x | whole, 75 s measured (16 between) | 8.40 | 9.3 to 9.6 | 0.97 a second | 18 | 0 | 1.6 to 1.9 | 44 |
+| `20261220-170559-50hq` | q3u | whole, 75 s measured (16 between) | 8.41 | 9.3 to 9.6 | 1.13 a second | 51 | 3 | 1.6 to 1.8 | 46 |
+
+Chapter by chapter (mean ms, missed frames, longest frame; 20, 15, 25 and 15 measured seconds): q3x 8.38, 15, 17.8; 8.41, 15,
+16.7; 8.40, 24, 17.6; 8.42, 19, 17.4. q3u 8.44, 33, 51.0; 8.39, 13, 18.6; 8.41, 28, 38.9; 8.39, 11, 24.7. q3u's three long
+frames are single stalls: 51 ms in the slice at 16 s (chapter 1, 11 missed), 39 and 31 ms in the slices at 53 and 59 s (chapter
+3). On q3x every slice the tool lists as bad has 5 to 10 missed frames and a longest frame of 16 to 18 ms: a steady small
+miss, not a stall. The headset's own statistics for the whole job: 118.9 and 119.2 fps on average, CPU 36 and 38 %, 41 and 42
+degrees.
+
+**Against the two review examples** (part 116, the same tool, the same view, the same headsets, v395): `exring` and `exhubs`
+whole ran at 8.36 to 8.38 ms with 0.46 to 0.79 missed frames a second, longest 18 to 27 ms, script 1.0 to 1.6 ms a frame.
+`hello` is about 0.03 ms slower in the mean, misses about twice as often, and spends about 0.4 ms more script a frame. There is
+no earlier whole run of `hello` (it was hidden before row 4), so this is its baseline.
+
+**What it found.** The rebuilt example holds the frame in explore on both Quest 3s and in the mean of the whole story; its
+whole story misses about one frame a second, more than the two examples, from a steady script cost rather than stalls on
+q3x. Noted, not a fault to fix in an example story; if a story made from the same template shows the same script cost, the
+template's per-frame work is worth a look (a line in `docs/plan.md`). **Untested**: how it looks and reads to a person in the
+headset (the picture of the end, explore's panel and the ring, was fetched: `node tools/bench/bench.mjs pic
+20261220-170301-1pqa`).
 
 ## 117. v396's short run: a story that fails to start no longer locks the shell (networks-v396, q3x and q3u, plan row MR2, row 2)
 

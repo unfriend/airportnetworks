@@ -2968,7 +2968,9 @@ review and one Opus fix round with every finding; a row is pushed to `dev` once 
   package docs and the templates' READMEs for stale facts and dead pointers. Left: the reference sections are still long;
   hello's *Four friends* label is written in `text.json` (held to the data by hello's test) because the engine's labels take
   no values; hello's `&a=&b=` address switch is gone (explore opens with people 1 and 31). Builder, review and fix round:
-  about 0.79M tokens.
+  about 0.79M tokens. Played whole on q3x and q3u (headset runs part 118): explore 8.34 and 8.33 ms, 0 missed; the whole
+  story 8.40 and 8.41 ms with about one missed frame a second, twice the two examples, and about 0.4 ms more script a
+  frame. Noted: if a story made from the same template shows the same, the template's per-frame work is worth a look.
 - **Row 3, the story rules on every push** (tools and docs, no release; merged 20 December, about 16:30 UTC, merge
   `3651e25`; **enforced**, the owner's *Enforce now*): `node tools/prepush.mjs`, the push tier (the cheap checks, every
   package's story rules, the contract, the own tests without a browser; 231 s idle, 281 s under load; an overall deadline of
