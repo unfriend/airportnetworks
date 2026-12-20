@@ -93,7 +93,7 @@ if (JS_WORDS.has(set) || NOT_SET.has(set)) {
 }
 const title = val('--title') !== null ? val('--title').trim() : '';
 if (val('--title') !== null && !(title && title.length <= 120)) fail('--title: one line of words, at most 120 characters');
-const DATA = key.toUpperCase().replace(/-/g, '_') + '_DATA', Title = set[0].toUpperCase() + set.slice(1);
+const DATA = key.toUpperCase().replace(/-/g, '_') + '_DATA';
 
 // ---- the needs: the lowest the template's own text allows (the build's floor, read off the template as it is: putting in
 // the key and the set's name changes no part it takes)
@@ -142,8 +142,8 @@ const rename = t => {
   if (set !== TPL_SET && CELLT) return s.replace(/\bcell_/g, set + '_').replace(/(['"])cell\1/g, `$1${set}$1`).replace(/\bSETS\.cell\b/g, 'SETS.' + set)
     .replace(/\bscene\.cell\b/g, 'scene.' + set).replace(/\{ cell: \{/g, `{ ${set}: {`).replace(/\bsets\/cell\.js\b/g, `sets/${set}.js`);
   if (set !== TPL_SET) {
+    // (the code's name only: the scene's words keep "Ball", what the template's set draws, until the story draws its own)
     s = s.replace(new RegExp(`\\b${TPL_SET}_`, 'g'), set + '_').replace(new RegExp(`\\b${TPL_SET}\\b`, 'g'), set);
-    if (!GLOBE && !NETT) s = s.replace(/\bOrb\b/g, Title);
   }
   return s;
 };

@@ -149,7 +149,8 @@ const unsentOthers = unsent.filter(f => !mine(f));
 if (unsentOthers.length && !allowOther) {
   stop(`commits on this computer that are not on GitHub yet change files outside ${P}:\n  ${unsentOthers.join('\n  ')}`, 'Ask the maintainer, or run it again with --allow-other if they must go with your change.');
 }
-say(behind ? `GitHub's dev has ${behind} commit(s) this computer does not have yet: they are merged after your change is committed.` : 'This computer has everything GitHub\'s dev has.');
+// (a dry run without GitHub says only that: what this computer last fetched is no answer to whether GitHub moved on)
+say(!fetched.ok ? 'Not compared with GitHub: whether its dev has moved on is not known.' : behind ? `GitHub's dev has ${behind} commit(s) this computer does not have yet: they are merged after your change is committed.` : 'This computer has everything GitHub\'s dev has.');
 
 // ---------------------------------------------------------------- 3. build and check --
 const changedHere = () => new Set(status().map(x => x.f).concat(unsent));

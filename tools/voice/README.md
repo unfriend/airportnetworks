@@ -61,7 +61,8 @@ called something else or live elsewhere.)
 
 ## Narrating a story
 
-Serve the folder (`python3 -m http.server 8123`), then:
+Each tool serves the folder itself on a free port (`tools/lib/serve.mjs`); give an address (`http://127.0.0.1:8787/`,
+where the relay serves it) only to read a page served elsewhere:
 
 ```sh
 node tools/voice/narrate.mjs lbi --lines        # what will be read, what is left out, and how it is said
@@ -71,11 +72,12 @@ node tools/voice/narrate.mjs lbi                # write packages/lbi/audio/narra
 ```
 
 Options: `--voice af_heart` (any Kokoro voice: `af_*` and `am_*` American, `bf_*` and `bm_*` British), `--speed 1`,
-`--lang en-us`, `--skip .credits` (what is small print), a base address other than `http://127.0.0.1:8123/`.
+`--lang en-us`, `--skip .credits` (what is small print), a base address to read the story from a server of your own.
 
-Then, as after any change to a story's timing: `len` in `stories/list.js`, the chapter times in
-`docs/narration-timings.txt`, `VERSION` in `sw.js`, `node tools/smoke.mjs` and `node tools/audio.mjs`, and
-`node tools/narration.mjs` (it rewrites `docs/narration.md` with the new times). The script prints the new length.
+Then `len` in the story's `story.json` (the script prints the new length) and `node tools/voice/check.mjs <key>`; a
+story package needs nothing more before it is published. The maintainers, at a release, as after any change to a story's
+timing: the chapter times in `docs/narration-timings.txt`, `node tools/smoke.mjs` and `node tools/audio.mjs`, and `node
+tools/narration.mjs` (it rewrites `docs/narration.md` with the new times).
 
 `node tools/voice/check.mjs <key>` (about five minutes; `--quick` three slideshow stops instead of all) checks the
 story in headless Chromium with the recording the page decodes: every line's words start 0.3 s after its cue and
