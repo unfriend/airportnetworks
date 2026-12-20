@@ -10,13 +10,13 @@
 - 240: Miniatures (v190) (1.3 KB)
 - 254: The rules a package keeps (0.5 KB)
 - 262: The app's own stories as packages (v185) (3.9 KB)
-- 300: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 382: Writing one (27.7 KB)
-  - 393: The template (`tools/packages/template/`) (7.9 KB)
-  - 451: The example (`packages/hello/`) (3.1 KB)
-  - 484: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 507: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 537: Checking one (`tools/packages/check.mjs`) (10.3 KB)
+- 300: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.9 KB)
+- 385: Writing one (27.7 KB)
+  - 396: The template (`tools/packages/template/`) (7.9 KB)
+  - 454: The example (`packages/hello/`) (3.1 KB)
+  - 487: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 510: Back into the cell (`packages/ppicell/`) (2.9 KB)
+  - 540: Checking one (`tools/packages/check.mjs`) (10.3 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -360,7 +360,10 @@ In order, stopping with a plain sentence at the first problem:
    `lowpoly.js`, `stories/studio.js`; `sw.js` and `index.html` only when nothing but `VERSION` or the
    stamps differ) takes GitHub's copy and builds again; a conflict in a source file runs `git merge --abort` and stops,
    the commit kept. Then `git push -u origin dev`, never forced; a rejected push fetches, merges, builds and pushes once
-   more. Prints `https://stories.lab.lbi-netmed.com/#<key>` and that the site takes a minute or two.
+   more. Prints `https://stories.lab.lbi-netmed.com/#<key>` and that the site takes a minute or two. In a clone with the
+   push tier's hook on (`git config core.hooksPath tools/githooks`; every cloud session, 20 December 2026) the push is
+   refused until `node tools/prepush.mjs` has passed on the tree: it stops saying so, the commit kept, and the next
+   steps are that command, then `git push origin dev` (`docs/agents/testing.md`, "When the suites run").
 6. `--dry`: steps 1 to 4, then says what a real run would commit and writes back every file it changed (it never
    deletes: a file it made is named instead).
 

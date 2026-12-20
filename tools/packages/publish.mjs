@@ -387,6 +387,13 @@ if (!p.ok && /rejected|fetch first|non-fast-forward/i.test(p.err)) {
   await mergeDev();
   p = git(['push', '-u', 'origin', BRANCH]);
 }
+// (the second modularity review, row 3) a clone with the push tier's hook on (core.hooksPath tools/githooks, as in a cloud
+// session) refuses a push of a tree the tier has not passed: this computer's hook, not GitHub, and nothing is lost
+const hook = !p.ok && (p.err.split('\n').find(l => /^pre-push: .*refused/.test(l)) || '');
+if (hook) {
+  stop('the push tier\'s git hook (tools/githooks/pre-push) on this computer did not let it go: ' + hook.replace(/^pre-push: /, ''),
+    `Your change is committed here and not lost: run node tools/prepush.mjs (a few minutes), then git push origin ${BRANCH}.`);
+}
 if (!p.ok) {
   stop('GitHub did not take the change: ' + p.err.split('\n').filter(l => !/^To /.test(l))[0],
     /denied|403|authenticat|permission/i.test(p.err) ? 'You may not have the right to push to the repository yet: ask the maintainer. Your change is committed on this computer and not lost.' :
