@@ -1,5 +1,6 @@
 import { EXTRA, STORY_KEYS, base, block, browser, code, errors, group, inGroup, page, runs, startReqs, startSW, step } from './head.mjs';
 import { FPS_FAKE } from '../lib/fakexr.mjs';
+import { LIVE } from '../packages/lint.mjs';
 group('start page', async () => {
 await step('start screen is the landing page', async () => {
   if (!await page.evaluate(() => HOST.picking)) errors.push('start screen not shown on load');
@@ -36,6 +37,92 @@ await step('start page: the cards only, no story fetched or built', async () => 
 // sound effects (phase 2): one explore action per story and the sound it asks for (code run inside the story, the name);
 // a built story with more than one scene and no entry here is checked with another scene opened (a whoosh), and every
 // story with a scene in its state with that scene applied as from the room (silent)
+// seeking (the second modularity review, row 5): a set's update depends only on its params and the time (AGENTS.md), so
+// each set on show at a time shows the same there whether the story was sought there from a later time or an earlier one.
+// Numbers, not pictures: every object on show, its place, its materials' opacity, colour and uniforms, its buffers as
+// drawn (the draw range, through the index where there is one, the instances counted: a buffer filled anew for fewer keeps
+// old values past them, undrawn), each vertex's values summed in any order (a pool of labels hands out its slots in the
+// order they come, the picture the same), each read once the page has settled (three frames alike, no build pending:
+// pageBusy). The live simulations (LIVE, as the lint's) are left out, and the batched labels' pages (e2_scene.js, a
+// mesh <name>:page<n>: their words painted into pages over frames, within a budget, each label fading by the frame); a
+// set still moving with the time standing still fails, unless SEEK_MOVING says why it moves
+const SEEK_MOVING = { tutorial: { guide: 'its markers\' gems and its network\'s nodes turn on the page\'s own clock (LC.t), paused too' } };
+const SEEK_SAME = async ([live, moving]) => {
+  const peek = s => HOST.cur.peek(s), frame = () => new Promise(r => requestAnimationFrame(() => r()));
+  const T = peek('T_END'), sets = peek('GL.sets') || {}, r4 = x => Math.round(x * 1e4) / 1e4, back = peek('APP.t');
+  // (a buffer: items i0 to i1 of z values each, or those the index's entries ix[i0..i1] name, as [count, sum, sum of sizes,
+  // hash]: each item's values hashed in order, the items summed in any order; at most about 2 million items read, evenly)
+  const sum = (a, z, i0, i1, ix) => {
+    i1 = Math.min(i1, ix ? ix.length : a.length / z); const st = Math.max(1, Math.floor((i1 - i0) / 2e6)); let s = 0, q = 0, h = 0, n = 0;
+    for (let i = i0; i < i1; i += st) { const k = (ix ? ix[i] : i) * z; let e = 0; for (let c = 0; c < z; c++) { const v = Math.round(a[k + c] * 1000); s += v; q += Math.abs(v); e = (e * 31 + v) | 0; } h = (h + e) | 0; n++; }
+    return ['#', n, s, q, h];
+  };
+  const uni = u => { const v = u && u.value; return typeof v === 'number' ? [r4(v)] : typeof v === 'boolean' ? [+v] : v && v.isColor ? v.toArray().map(r4) : v && typeof v.toArray === 'function' && !v.isTexture ? v.toArray().map(r4) : null; };
+  // (an object on show as [what, value] pairs: a value a word, numbers, or a buffer's sums)
+  const one = o => {
+    const L = [['object', o.type + ' ' + o.name], ['place', [o.position, o.quaternion, o.scale].flatMap(v => v.toArray().map(r4))]];
+    if (!o.matrixAutoUpdate) L.push(['matrix', o.matrix.elements.map(r4)]);
+    if (o.isInstancedMesh) L.push(['instances', o.count + ''], ['instance matrices', sum(o.instanceMatrix.array, 16, 0, o.count)]);
+    for (const m of [].concat(o.material || [])) {
+      L.push(['material', m.type + (m.visible ? '' : ' hidden')], ['opacity', [r4(m.opacity)]]);
+      if (m.color) L.push(['colour', m.color.toArray().map(r4)]);
+      if (m.uniforms) for (const n of Object.keys(m.uniforms).sort()) { const v = uni(m.uniforms[n]); if (v !== null && n !== 'uTime') L.push([n, v]); }
+    }
+    const g = o.geometry;
+    if (g) {
+      const dr = g.drawRange, ic = g.instanceCount;
+      L.push(['draw range', dr.start + ',' + dr.count + (ic !== undefined && ic !== Infinity ? ',' + ic : '')]);
+      for (const n of Object.keys(g.attributes).sort()) {
+        const A = g.attributes[n], z = A.itemSize || 1;
+        if (!A.array || A.isInterleavedBufferAttribute) continue;
+        const [a, b] = A.isInstancedBufferAttribute ? [0, Number.isFinite(ic) ? ic : Infinity] : [dr.start, Number.isFinite(dr.count) ? dr.start + dr.count : Infinity];
+        L.push([n, sum(A.array, z, a, b, !A.isInstancedBufferAttribute && g.index ? g.index.array : null)]);
+      }
+    }
+    return L;
+  };
+  // (the same within what a frame's easing leaves: numbers within 0.1 %, at least 0.001; a buffer of as many items, its
+  // hash the same or its sum within 0.1 % of its sum of sizes)
+  const close = (x, y) => (typeof x === 'string' ? x === y : x[0] === '#' ? y[0] === '#' && x[1] === y[1] && (x[4] === y[4] || Math.abs(x[2] - y[2]) <= 5 + 1e-3 * Math.max(x[3], y[3]))
+    : Array.isArray(y) && x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) <= 1e-3 * Math.max(1, Math.abs(v), Math.abs(y[i]))));
+  const word = v => (typeof v === 'string' ? v : v[0] === '#' ? `${v[1]} items, sum ${v[2]}` : v.join(','));
+  const judged = n => !live.includes('*') && !live.includes(n) && !moving.includes(n);
+  const snap = () => { const out = {}; for (const [n, s] of Object.entries(sets)) { if (!s || !s.group || !s.group.visible || !judged(n)) continue; const L = []; s.group.traverseVisible(o => { if (!/:page\d+$/.test(o.name)) L.push(one(o)); }); out[n] = L; } return out; };
+  const busy = () => !!peek('typeof pageBusy === "function" && pageBusy()');
+  // (after a seek, frames until three in a row show exactly the same and nothing builds, at most 120 frames or 8 s; then
+  // the sets still changing are named)
+  const settle = async t => {
+    peek(`APP.seek(${t})`);
+    let a = null, b = snap(), n = 0, same = 0;
+    const t0 = performance.now(), J = x => JSON.stringify(x);
+    while (n < 120 && performance.now() - t0 < 8000) { await frame(); n++; a = b; b = snap(); same = J(a) === J(b) ? same + 1 : 0; if (same >= 2 && !busy()) return { s: b, restless: [] }; }
+    return { s: b, restless: Object.keys(b).filter(k => J(a[k]) !== J(b[k])) };
+  };
+  if (peek('APP.mode') !== 'story') peek('APP.enterStory(0)');
+  if (peek('APP.playing')) peek('APP.togglePlay()');
+  const t1 = r4(T * 0.45), t2 = r4(T * 0.85), t0 = r4(T * 0.1), bad = [];
+  const A = await settle(t1), B2 = await settle(t2), B = await settle(t1), C0 = await settle(t0), C = await settle(t1);
+  const restless = [...new Set([A, B2, B, C0, C].flatMap(x => x.restless))];
+  for (const n of restless) bad.push(`${n}: still moving with the time standing still (paused, a set's look depends only on its params and the time)`);
+  for (const [n, L] of Object.entries(A.s)) {
+    if (restless.includes(n)) continue;
+    for (const [how, X] of [['after a later time', B], ['after an earlier time', C]]) {
+      const M = X.s[n];
+      if (!M) { bad.push(`${n}: on show at ${t1} s, hidden there ${how}`); continue; }
+      let d = '';
+      for (let i = 0; i < Math.max(L.length, M.length) && !d; i++) {
+        const a = L[i] || [], b = M[i] || [];
+        if (a.length !== b.length || a[0][1] !== b[0][1]) { d = `part ${i}: ${a.length ? a[0][1] : 'none'}, then ${b.length ? b[0][1] : 'none'}`; break; }
+        const k = a.findIndex((x, j) => x[0] !== b[j][0] || !close(x[1], b[j][1]));
+        if (k >= 0) d = `part ${i}, a ${a[0][1]}: its ${a[k][0]} ${word(a[k][1])}, then ${word(b[k][1])}`.slice(0, 400);
+      }
+      if (d) bad.push(`${n}: at ${t1} s ${how} differs (${d})`);
+    }
+  }
+  for (const n of Object.keys(B.s)) if (!A.s[n]) bad.push(`${n}: hidden at ${t1} s, on show there after a later time`);
+  peek(`APP.seek(${back})`);
+  return { sets: Object.keys(A.s), bad };
+};
 // (what the slideshow step returns for a story with no slideshow: NONE in the page)
 const NO_SLIDES = 'no slideshow in this story';
 // the stories with no sound cue at all, and why (the second modularity review, row 5, which took every listed story into
@@ -93,6 +180,12 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
     const T = HOST.cur.peek('T_END');
     for (let t = 0; t < T; t += 3) { HOST.cur.peek(`APP.seek(${t})`); await sleep(15); }
   }));
+  await step(`${key}: seeking: each set shows the same at a time sought from a later one and from an earlier one`, async () => {
+    const r = await page.evaluate(SEEK_SAME, [LIVE[key] || [], Object.keys(SEEK_MOVING[key] || {})]);
+    for (const [n, why] of Object.entries(SEEK_MOVING[key] || {})) console.log(`     (${key}: its set ${n} not judged: ${why})`);
+    if (LIVE[key]) console.log(`     (${key}: ${LIVE[key].includes('*') ? 'every set' : 'its set ' + LIVE[key].join(', ')} left out: a live simulation)`);
+    errors.push(...r.bad.map(b => `${key}: seeking: ${b}`));
+  });
   // Slideshow: the story waits at the end of a chapter (exactly at its stop, Next shown on the page and the
   // headset panel), Next goes on; the last chapter waits too before the end opens explore mode
   await step(`${key}: slideshow stops at the end of a chapter, Next goes on`, async () => {

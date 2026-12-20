@@ -192,8 +192,8 @@ const FRAME_HOOKS = ['frame', 'frameLife', 'frameLow', 'frameFloor', 'sfxLive', 
   'orbitStep', 'placeLabels', 'keepCamera', 'storyState', 'storyCam', 'updateLight', 'xrUpdate', 'xrBegin', 'xrPoint'];
 // the live simulations AGENTS.md names, whose update is allowed its own clock and dice ("A set's update depends only on its
 // params and the time ... the live simulations, the flock, the robots and the pass story's fish, excepted"): a package's
-// key and its sets (* every one)
-const LIVE = { flock: ['*'], robots: ['*'], pass: ['fish'] };
+// key and its sets (* every one); exported for the smoke test's seeking step (tools/smoke/02-start-page-and-headset.mjs)
+export const LIVE = { flock: ['*'], robots: ['*'], pass: ['fish'] };
 // each set (SETS.<name> = function (K) { ... }): its name, its factory's range and its update's range (and the
 // functions of the factory the update calls, one call deep)
 function setsOf(b) {
