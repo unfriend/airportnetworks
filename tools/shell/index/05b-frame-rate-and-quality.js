@@ -205,7 +205,7 @@ Object.assign(HOST.xr, (function () {
       try { const A = c && c.collab && c.collab.APP; AQ.app = A && typeof A === 'object' ? A : null; } catch (e) { AQ.app = null; }
       try { const i = AQ.app && c.info; if (i && typeof i.building === 'function') AQ.info = i; } catch (e) { AQ.info = null; }   // (a story without: never building)
       let ch = null;
-      try { ch = AQ.info && AQ.info.chapters(); } catch (e) { ch = null; }   // (a part the story has not: none)
+      try { ch = AQ.info && typeof AQ.info.chapters === 'function' ? AQ.info.chapters() : null; } catch (e) { ch = null; HOST.storyFault('info.chapters', e); }   // (a part the story has not: none)
       if (Array.isArray(ch) && ch.length > 1) AQ.ch = ch;
     }
     const A = AQ.app;
@@ -221,7 +221,7 @@ Object.assign(HOST.xr, (function () {
     AQ.at = at; AQ.tw = t; AQ.mode = mode; AQ.ci = ci;
   }
   // the story's sets still building between frames (buildTurn's GL.jobPend) or waiting to go to the card (PRIME's queue)
-  const aqBuilding = () => { try { return !!(AQ.info && AQ.info.building()); } catch (e) { return false; } };
+  const aqBuilding = () => { try { return !!(AQ.info && AQ.info.building()); } catch (e) { HOST.storyFault('info.building', e); return false; } };
   const aqPeriod = s => 1000 / rateNow(s);
   // the frame the session gives (the walk hook, before any callback draws): its time, ms
   function aqFrame(s, t) {

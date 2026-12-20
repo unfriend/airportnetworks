@@ -664,7 +664,7 @@
   const seenPut = o => { o.seen = o.seen.slice(-8); sesPut('roomReloadSeen', J(o)); };
   // a studio upload, conversion, save or recording under way: waited for before reloading (30 s at most); the studio says
   // so itself (its busy(), tools/studio/engine/e7b_upload.js), which no story has
-  const pageBusy = () => { try { return !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()); } catch (e) { return false; } };
+  const pageBusy = () => { try { return !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()); } catch (e) { if (HOST.storyFault) HOST.storyFault('busy', e); return false; } };
   async function roomUpdate(why) {
     if (!reloadCan() || RL.busy) return false;
     const t = performance.now(), code = C.code;

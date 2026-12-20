@@ -148,7 +148,7 @@
   function storyPanels() {
     if (!showing()) return null;
     let sp = null;
-    try { sp = HOST.cur.panels ? HOST.cur.panels() : null; } catch (e) { /* not ready */ }
+    try { sp = HOST.cur.panels ? HOST.cur.panels() : null; } catch (e) { if (HOST.storyFault) HOST.storyFault('panels', e); }
     return sp && sp.main && sp.foot && sp.main.tex && sp.foot.tex && sp.main.w && sp.foot.w ? sp : null;
   }
   // each frame: the Story tab's planes over the menu's canvas where drawPanel left room for them (PNL.mirror), showing
@@ -638,7 +638,7 @@
   })());
   function langButtons() {
     let L = null;
-    try { L = showing() && typeof HOST.cur.langs === 'function' ? HOST.cur.langs() : null; } catch (e) { /* not ready */ }
+    try { L = showing() && typeof HOST.cur.langs === 'function' ? HOST.cur.langs() : null; } catch (e) { if (HOST.storyFault) HOST.storyFault('langs', e); }
     const ls = L && Array.isArray(L.list) && typeof L.set === 'function' ? L.list.map(a => (Array.isArray(a) ? a : [a])).filter(a => typeof a[0] === 'string' && a[0]) : [];
     return ls.length < 2 ? [] : ls.map(([l, n]) => ({ l, name: typeof n === 'string' && n ? n : langName(l), on: L.on === l, fn: () => L.set(l) }));
   }

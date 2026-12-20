@@ -130,6 +130,7 @@
   "start": {"g":"shell"},
   "stories": {"g":"shell"},
   "storyApi": {"g":"shell"},
+  "storyFault": {"g":"shell","why":"a story's hook that threw, said once by the shell and shared.js where they catch it (MR2 row 2); never a story's"},
   "swFailed": {"g":"shell"},
   "swap": {"g":"shell"},
   "swaps": {"g":"tools"},

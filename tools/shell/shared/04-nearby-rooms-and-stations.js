@@ -622,7 +622,7 @@
       if (v.type === MSH.type) { menuIn(m.k.slice(2), v.data, m.by); return; }   // (someone's menu shown to their circle: the shell's)
       if (!v.q) log('effect in', { st: m.k.slice(2), type: v.type, by: m.by });
       if (L && m.k === 'e.' + L.id && C.ready && L.story === HOST.curKey && C.hook && C.hook.effect) {
-        try { C.hook.effect(v.type, v.data, m.by); } catch (e) { log('effect failed', { e: e.message }); }   // (by: who sent it, as the relay says)
+        try { C.hook.effect(v.type, v.data, m.by); } catch (e) { log('effect failed', { e: e.message }); if (HOST.storyFault) HOST.storyFault('collab.effect', e); }   // (by: who sent it, as the relay says)
       }
     }
   }
@@ -694,7 +694,7 @@
       if (L && L.kind === ALL && S.id === L.id && was[0] === L.id && was[1] === L.story && was[2] && was[2] !== L.id && !playOf(L) &&
         C.ready && C.hook && C.hook.APP && HOST.curKey === L.story && (C.mine === L.id || C.follow === L.id)) {
         const A = C.hook.APP, playing = A.mode === 'story' && !!A.playing, pairs = [[kPlay(L.id), { mode: A.mode, t: r3(A.t), playing, at: playing ? Math.round(now()) : 0 }]];
-        try { const x = C.hook.state ? C.hook.state() : null; if (x !== undefined && x !== null) pairs.push([kX(L.id), x]); } catch (e) { /* story not ready */ }
+        try { const x = C.hook.state ? C.hook.state() : null; if (x !== undefined && x !== null) pairs.push([kX(L.id), x]); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.state', e); }
         publish(pairs, true);
         log('all stories alone again', { st: L.id, was: was[2] });
       }
@@ -760,7 +760,7 @@
     C.mine = ''; C.live = ''; C.picked = false; VW.id = '';
     // the story loaded hears it (the studio forgets what this headset has seen there: its cubes start afresh), and this
     // headset's own narration in the room goes: the room's again (v124)
-    try { if (HOST.cur && typeof HOST.cur.lobby === 'function') HOST.cur.lobby(); } catch (e) { log('lobby hook failed', { e: e && e.message }); }
+    try { if (HOST.cur && typeof HOST.cur.lobby === 'function') HOST.cur.lobby(); } catch (e) { log('lobby hook failed', { e: e && e.message }); if (HOST.storyFault) HOST.storyFault('lobby', e); }
     if (HOST.xr && HOST.xr.voiceDrop) HOST.xr.voiceDrop('lobby');
     changed();
   }

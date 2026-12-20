@@ -101,7 +101,7 @@ HOST.anchor = (function () {
     const s = N.session, g = N.gen;
     let P = null;
     // (v268: no story but the shell's own Stories screen, HOST.home: its frame's place, the panel and scene at a story's defaults)
-    try { P = (HOST.cur && HOST.cur.xrPose()) || (!HOST.cur && HOST.home && HOST.home.mode === 'bare' && typeof HOST.home.xrPose === 'function' ? HOST.home.xrPose() : null); } catch (e) { /* story not ready */ }
+    try { P = (HOST.cur && typeof HOST.cur.xrPose === 'function' ? HOST.cur.xrPose() : null) || (!HOST.cur && HOST.home && HOST.home.mode === 'bare' && typeof HOST.home.xrPose === 'function' ? HOST.home.xrPose() : null); } catch (e) { HOST.storyFault('xrPose', e); }
     if (!P) { N.want = 'create'; return; }
     N.off = P.off.toArray(); N.s = +P.s || 1; N.pp = P.pp.toArray(); N.pr = P.pr; N.q = quat(P.rot); N.pq = quat(P.pq); N.placed = true; N.kind = 'session'; N.note = '';
     store();

@@ -9,7 +9,7 @@
 // made once with HOST.quiet set. It is placed in the renderer's reference space (where three.js puts the camera); in AR
 // the room shows through. The headset draws it between the story's steps, so a step must not run long.
 HOST.loading = (() => {
-  const L = { meta: null, done: 0, total: 0, label: '', on: false, ran: false, fade: false, t0: 0, last: 0, a: 0, placed: false, sc: null, cam: null, card: null, sig: '', scam: null };
+  const L = { meta: null, done: 0, total: 0, label: '', n: 0, on: false, ran: false, fade: false, t0: 0, last: 0, a: 0, placed: false, sc: null, cam: null, card: null, sig: '', scam: null };
   const el = id => document.getElementById(id), FONT = (px, w) => `${w || 400} ${px}px B612, "Segoe UI", Arial, sans-serif`;
   const head = new THREE.Vector3(), hq = new THREE.Quaternion(), to = new THREE.Vector3(), fw = new THREE.Vector3();
   // the page: the bar and the step under the story's loading line, changed at most every 150 ms and only where they
@@ -118,7 +118,12 @@ HOST.loading = (() => {
       page(true); el('loading').classList.remove('gone');
     },
     fail(msg) { L.total = 0; el('ldLine').textContent = msg; page(true); },
-    progress(done, total, label) { L.done = +done || 0; L.total = +total || 0; L.label = label ? String(label) : ''; page(!L.done || L.done >= L.total); },
+    progress(done, total, label) { L.n++; L.done = +done || 0; L.total = +total || 0; L.label = label ? String(label) : ''; page(!L.done || L.done >= L.total); },
+    // (MR2 row 2's fix round) how many steps the story has reported (each HOST.progress), and whether its load is whole:
+    // its last step reported (LOAD's, done = total), or for a story that reports none, its frame loop given. Read by the
+    // shell's watch on a story that fails while it is built (HOST.storyFault, startFailed)
+    get stepped() { return L.n; },
+    whole: () => (L.total > 0 ? L.done >= L.total : L.ran),
     // HOST.teardown: the frame loop while the next story builds (in a headset), or none
     start(xr) {
       L.done = L.total = 0; L.label = ''; L.ran = false; L.fade = false; L.on = !!xr; L.t0 = performance.now(); L.last = 0; L.a = 0; L.placed = false; L.sig = '';
@@ -146,7 +151,8 @@ HOST.loading = (() => {
       L.ran = true;
       if (!L.on) return fn;
       L.on = false;
-      try { L.scam = HOST.cur && HOST.cur.info.camera(); } catch (e) { L.scam = null; }
+      const i = HOST.cur && HOST.cur.info;
+      try { L.scam = i && typeof i.camera === 'function' ? i.camera() : null; } catch (e) { L.scam = null; HOST.storyFault('info.camera', e); }
       if (L.a <= 0 || !L.scam) return fn;
       L.fade = true;
       return (t, f) => { fn(t, f); over(f); };

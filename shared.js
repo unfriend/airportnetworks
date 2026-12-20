@@ -1964,7 +1964,7 @@
   const seenPut = o => { o.seen = o.seen.slice(-8); sesPut('roomReloadSeen', J(o)); };
   // a studio upload, conversion, save or recording under way: waited for before reloading (30 s at most); the studio says
   // so itself (its busy(), tools/studio/engine/e7b_upload.js), which no story has
-  const pageBusy = () => { try { return !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()); } catch (e) { return false; } };
+  const pageBusy = () => { try { return !!(HOST.cur && HOST.cur.busy && HOST.cur.busy()); } catch (e) { if (HOST.storyFault) HOST.storyFault('busy', e); return false; } };
   async function roomUpdate(why) {
     if (!reloadCan() || RL.busy) return false;
     const t = performance.now(), code = C.code;
@@ -2735,7 +2735,7 @@
       if (v.type === MSH.type) { menuIn(m.k.slice(2), v.data, m.by); return; }   // (someone's menu shown to their circle: the shell's)
       if (!v.q) log('effect in', { st: m.k.slice(2), type: v.type, by: m.by });
       if (L && m.k === 'e.' + L.id && C.ready && L.story === HOST.curKey && C.hook && C.hook.effect) {
-        try { C.hook.effect(v.type, v.data, m.by); } catch (e) { log('effect failed', { e: e.message }); }   // (by: who sent it, as the relay says)
+        try { C.hook.effect(v.type, v.data, m.by); } catch (e) { log('effect failed', { e: e.message }); if (HOST.storyFault) HOST.storyFault('collab.effect', e); }   // (by: who sent it, as the relay says)
       }
     }
   }
@@ -2807,7 +2807,7 @@
       if (L && L.kind === ALL && S.id === L.id && was[0] === L.id && was[1] === L.story && was[2] && was[2] !== L.id && !playOf(L) &&
         C.ready && C.hook && C.hook.APP && HOST.curKey === L.story && (C.mine === L.id || C.follow === L.id)) {
         const A = C.hook.APP, playing = A.mode === 'story' && !!A.playing, pairs = [[kPlay(L.id), { mode: A.mode, t: r3(A.t), playing, at: playing ? Math.round(now()) : 0 }]];
-        try { const x = C.hook.state ? C.hook.state() : null; if (x !== undefined && x !== null) pairs.push([kX(L.id), x]); } catch (e) { /* story not ready */ }
+        try { const x = C.hook.state ? C.hook.state() : null; if (x !== undefined && x !== null) pairs.push([kX(L.id), x]); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.state', e); }
         publish(pairs, true);
         log('all stories alone again', { st: L.id, was: was[2] });
       }
@@ -2873,7 +2873,7 @@
     C.mine = ''; C.live = ''; C.picked = false; VW.id = '';
     // the story loaded hears it (the studio forgets what this headset has seen there: its cubes start afresh), and this
     // headset's own narration in the room goes: the room's again (v124)
-    try { if (HOST.cur && typeof HOST.cur.lobby === 'function') HOST.cur.lobby(); } catch (e) { log('lobby hook failed', { e: e && e.message }); }
+    try { if (HOST.cur && typeof HOST.cur.lobby === 'function') HOST.cur.lobby(); } catch (e) { log('lobby hook failed', { e: e && e.message }); if (HOST.storyFault) HOST.storyFault('lobby', e); }
     if (HOST.xr && HOST.xr.voiceDrop) HOST.xr.voiceDrop('lobby');
     changed();
   }
@@ -4125,7 +4125,7 @@
     BUF.delete(kPlace(L.id)); if (pk) BUF.delete(kPanel(L.id));
     publish(pk ? [[kPlace(L.id), null], [kPanel(L.id), null]] : [[kPlace(L.id), null]]);
     const H = VW.home, A = C.hook && C.hook.APP;
-    if (H && H.id === L.id && H.story === L.story && A && A.mode === 'explore' && C.hook.setView) guarded(() => { try { C.hook.setView(H.v.slice()); } catch (e) { /* not now */ } });
+    if (H && H.id === L.id && H.story === L.story && A && A.mode === 'explore' && C.hook.setView) guarded(() => { try { C.hook.setView(H.v.slice()); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.setView', e); } });
     log('recenter', { st: L.id });
     return true;
   }
@@ -4287,7 +4287,7 @@
     }
     if (C.ready) return;
     let sc = null;
-    try { sc = C.hook.scene(); } catch (e) { /* not built yet */ }
+    if (typeof C.hook.scene === 'function') try { sc = C.hook.scene(); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.scene', e); }
     if (!sc) return;
     C.ready = true;
     wrap(C.hook.APP);
@@ -4379,7 +4379,7 @@
     }
   }
   function rebase(L) {
-    try { if (C.hook.state) { const s = C.hook.state(); C.synced.set(kX(L.id), J(s)); C.xb = { id: L.id, v: s }; } } catch (e) { /* story not ready */ }
+    try { if (C.hook.state) { const s = C.hook.state(); C.synced.set(kX(L.id), J(s)); C.xb = { id: L.id, v: s }; } } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.state', e); }
   }
   // the station's explore state, applied here. A new value from the room (remote) merges, field by field (the
   // top level of state()), with what changed here since the last value both knew (C.xb, the base): our changes
@@ -4410,7 +4410,7 @@
   function svHere(story) {
     if (STV.k === story && STV.v !== null) return STV.v;
     if (!story || story !== HOST.curKey || !C.hook || !C.hook.state) return null;
-    try { return svMine(C.hook.state()); } catch (e) { STV.v = null; return null; }
+    try { return svMine(C.hook.state()); } catch (e) { STV.v = null; if (HOST.storyFault) HOST.storyFault('collab.state', e); return null; }
   }
   // '' the same (or no state there yet, or this copy's not to be had), 'older' this copy is older than the room's, 'newer'
   function svCmp(L, room) {
@@ -4459,7 +4459,7 @@
     if (!synced(L) || !C.hook.apply) return;
     const k = kX(L.id), e = C.keys.get(k), v = remote ? (e ? e.v : undefined) : val(k);
     if (v === undefined || v === null) return;
-    if (C.hook.state) { try { svMine(C.hook.state()); } catch (err) { STV.v = null; } }   // (this copy's, as it is now: a story swapped in meanwhile)
+    if (C.hook.state) { try { svMine(C.hook.state()); } catch (err) { STV.v = null; if (HOST.storyFault) HOST.storyFault('collab.state', err); } }   // (this copy's, as it is now: a story swapped in meanwhile)
     const d = svCmp(L, v);
     if (d) { C.xb = null; svStep(L, d, v); return; }   // (another copy's state: never applied, never merged)
     if (STV.st === svSt(L) && STV.d) svStep(L, '', v, true);
@@ -4467,14 +4467,14 @@
     const pb = presBlocked();   // (presenter mode: a held headset keeps nothing of its own; the room's value as it is)
     if (remote && !pb && C.xb && C.xb.id === L.id && isObj(v) && isObj(C.xb.v) && C.hook.state) {
       let cur;
-      try { cur = C.hook.state(); } catch (err) { cur = null; }
+      try { cur = C.hook.state(); } catch (err) { cur = null; if (HOST.storyFault) HOST.storyFault('collab.state', err); }
       if (isObj(cur)) {
         for (const f of Object.keys(cur)) if (J(cur[f]) !== J(C.xb.v[f]) && J(cur[f]) !== J(v[f])) mine.push(f);
         if (mine.length) { M = Object.assign({}, v); for (const f of mine) M[f] = cur[f]; }
       }
     }
     C.xb = { id: L.id, v: e ? e.v : v };
-    guarded(() => { try { C.hook.apply(M); } catch (err) { log('apply failed', { e: err.message }); } });
+    guarded(() => { try { C.hook.apply(M); } catch (err) { log('apply failed', { e: err.message }); if (HOST.storyFault) HOST.storyFault('collab.apply', err); } });
     // our own write still on its way lands after this one, so it must carry the merged state too
     const p = remote && C.pending.get(k);
     if (!pb && (mine.length || (p && J(p.v) !== J(M)))) { log('state merged', { st: L.id, kept: mine }); publish([[k, M]], true); }
@@ -4488,7 +4488,7 @@
     const L = sesSt();
     if (!synced(L) || !C.hook.state) return;
     let s;
-    try { s = C.hook.state(); } catch (e) { return; }
+    try { s = C.hook.state(); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.state', e); return; }
     if (s === undefined) return;
     const k = kX(L.id), t = clock();
     svMine(s);
@@ -4507,7 +4507,7 @@
         PRS.put = t; PRS.putR = rs;
         log('presenter: put back', { st: L.id });
         stateApply();
-        try { PRS.putL = sig(k, C.hook.state()); } catch (e) { PRS.putL = ''; }
+        try { PRS.putL = sig(k, C.hook.state()); } catch (e) { PRS.putL = ''; if (HOST.storyFault) HOST.storyFault('collab.state', e); }
       }
       return;
     }
@@ -4678,7 +4678,7 @@
     const L = sesSt();
     if (!synced(L) || !R.placing() || HOST.picking || !C.hook.panel) { PL.id = ''; return; }
     let p = null;
-    try { p = HOST.cur.xrPose(); } catch (e) { /* not in a headset */ }
+    if (HOST.cur && typeof HOST.cur.xrPose === 'function') try { p = HOST.cur.xrPose(); } catch (e) { if (HOST.storyFault) HOST.storyFault('xrPose', e); }
     if (!p) return;
     // (as they are here; rounded only when they go out, or easing would stall a few millimetres short). The panel's
     // yaw is its heading (its rotation's own y is not, once it is tilted or turned past 90 degrees); a turn only when
@@ -4690,7 +4690,7 @@
       globe: { x: p.off.x, y: p.off.y, z: p.off.z, s: clampS(+p.s || 1), q: rot && qAng(rot, Q1) > 0.001 ? rot : null } };
     const room = { panel: roomPanel(L), globe: roomPlace(L) }, key = { panel: kPanel(L.id), globe: kPlace(L.id) };
     const put = (w, v) => {
-      try { if (w === 'panel') C.hook.panel([v.x, v.y - EYE, v.z], v.yaw, v.q || null); else if (C.hook.place) C.hook.place([v.x, v.y, v.z], v.s, v.q || null); } catch (e) { /* story not ready */ }
+      try { if (w === 'panel') C.hook.panel([v.x, v.y - EYE, v.z], v.yaw, v.q || null); else if (C.hook.place) C.hook.place([v.x, v.y, v.z], v.s, v.q || null); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.' + (w === 'panel' ? 'panel' : 'place'), e); }
     };
     if (PL.id !== L.id) {   // a station reached: as the room has it
       Object.assign(PL, { id: L.id, held: { panel: false, globe: false }, moved: { panel: false, globe: false } });
@@ -4760,10 +4760,10 @@
     if (!synced(L) || !R.placing() || HOST.picking || !C.hook.view || !C.hook.setView) { VW.id = ''; return; }
     if (STV.st === svSt(L) && STV.d === 'older') { VW.id = ''; return; }   // (plan row SF: an older copy than the room's turns no view for it)
     const k = kView(L.id), room = viewOf(val(k), L);
-    const set = (v, at) => { if (!at) VW.glide = J(v); guarded(() => { try { C.hook.setView(v, at); } catch (e) { log('view failed', { e: e.message }); } }); };
+    const set = (v, at) => { if (!at) VW.glide = J(v); guarded(() => { try { C.hook.setView(v, at); } catch (e) { log('view failed', { e: e.message }); if (HOST.storyFault) HOST.storyFault('collab.setView', e); } }); };
     if (VW.id !== L.id) { Object.assign(VW, { id: L.id, seen: '', at: 0, moving: false, gap: true, here: '', none: true, glide: '', home: null }); BUF.delete(k); }   // a station reached: as the room has it
     let cur = null;
-    try { cur = C.hook.view(); } catch (e) { return; }
+    try { cur = C.hook.view(); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.view', e); return; }
     const jr = J(room), jc = J(cur);   // (v222: each turned into text once a frame, not up to five times)
     if (!cur) VW.gap = true;   // (flying, or in story mode: what comes after is no turn)
     if (cur && VW.none && !VW.glide) VW.home = { id: L.id, story: L.story, v: cur.slice() };   // (none while a view from the room glides in)
@@ -4779,7 +4779,7 @@
       // What the story shows then is the room's view here (here), never a turn made here, even if it reads a little
       // differently. Nothing newer (lapsed): it glides to the room's
       BUF.delete(k); VW.here = '';
-      if (v) { set(v, true); try { VW.here = J(C.hook.view()); } catch (e) { /* not now */ } } else if (room) set(room);
+      if (v) { set(v, true); try { VW.here = J(C.hook.view()); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.view', e); } } else if (room) set(room);
       return;
     }
     // from the room without ts (a view after a flight, the first at a station, a write by hand): it glides in
@@ -4787,7 +4787,7 @@
     if (room && seen !== VW.seen && !C.pending.has(k)) { VW.seen = seen; VW.moving = false; if (jc !== jr) { log('view', { st: L.id }); set(room); } return; }
     // (presenter mode, PR: a headset that is not the presenter turns no view for the room: a turn of its sticks goes back to
     // the room's view at once, and nothing goes out)
-    if (presBlocked()) { if (room && cur && jc !== jr && jc !== VW.here) { set(room, true); try { VW.here = J(C.hook.view()); } catch (e) { /* not now */ } } return; }
+    if (presBlocked()) { if (room && cur && jc !== jr && jc !== VW.here) { set(room, true); try { VW.here = J(C.hook.view()); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.view', e); } } return; }
     // turned here
     if (!cur || t - VW.at < SMOOTH.SEND) return;
     const moved = jc !== jr && jc !== VW.here;
@@ -6233,7 +6233,7 @@
   function storyPanels() {
     if (!showing()) return null;
     let sp = null;
-    try { sp = HOST.cur.panels ? HOST.cur.panels() : null; } catch (e) { /* not ready */ }
+    try { sp = HOST.cur.panels ? HOST.cur.panels() : null; } catch (e) { if (HOST.storyFault) HOST.storyFault('panels', e); }
     return sp && sp.main && sp.foot && sp.main.tex && sp.foot.tex && sp.main.w && sp.foot.w ? sp : null;
   }
   // each frame: the Story tab's planes over the menu's canvas where drawPanel left room for them (PNL.mirror), showing
@@ -6723,7 +6723,7 @@
   })());
   function langButtons() {
     let L = null;
-    try { L = showing() && typeof HOST.cur.langs === 'function' ? HOST.cur.langs() : null; } catch (e) { /* not ready */ }
+    try { L = showing() && typeof HOST.cur.langs === 'function' ? HOST.cur.langs() : null; } catch (e) { if (HOST.storyFault) HOST.storyFault('langs', e); }
     const ls = L && Array.isArray(L.list) && typeof L.set === 'function' ? L.list.map(a => (Array.isArray(a) ? a : [a])).filter(a => typeof a[0] === 'string' && a[0]) : [];
     return ls.length < 2 ? [] : ls.map(([l, n]) => ({ l, name: typeof n === 'string' && n ? n : langName(l), on: L.on === l, fn: () => L.set(l) }));
   }
@@ -10034,7 +10034,7 @@
   // through HOST.collab.caption) show the same words at the same moment
   function captionNow(t) {
     let c = null;
-    if (HOST.cur && typeof HOST.cur.caption === 'function') { try { c = HOST.cur.caption(); } catch (e) { c = null; } }
+    if (HOST.cur && typeof HOST.cur.caption === 'function') { try { c = HOST.cur.caption(); } catch (e) { c = null; if (HOST.storyFault) HOST.storyFault('caption', e); } }
     if (c && c.els && c.narrT) { try { return subNow(c, t); } catch (e) { /* none */ } }
     SUB.res[0] = SUB.res[1] = '';
     return SUB.res;
@@ -10665,7 +10665,7 @@
       const S = HL.on && i < 4 ? HL.slots[i] : null;
       if (C.frameN - h.n > 2) { if (S) S.stale++; continue; }   // a controller the story no longer points with (counted in frames: a slow frame is no reason)
       let len = 0;
-      try { len = C.hook && C.hook.hover ? +C.hook.hover(i) || 0 : 0; } catch (e) { /* story not ready */ }
+      try { len = C.hook && C.hook.hover ? +C.hook.hover(i) || 0 : 0; } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.hover', e); }
       _v.copy(h.o).applyMatrix4(R.mi); _v2.copy(h.d).transformDirection(R.mi);
       hands.push([r3(_v.x), r3(_v.y), r3(_v.z), r3(_v2.x), r3(_v2.y), r3(_v2.z), r3(len)]);
       if (S) { S.n++; S.inLast = 1; S.aim = len; }

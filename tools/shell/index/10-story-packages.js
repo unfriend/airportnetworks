@@ -76,6 +76,8 @@ HOST.packages = (function () {
       // (a package on show that left the index keeps its entry until another story starts)
       const cur = was.find(m => m.key === HOST.curKey);
       if (cur && !all.some(m => m.key === cur.key)) all.push(cur);
+      // (MR2 row 2: why a package failed to start stays on its entry read again, until it starts: startFailed, HOST.run)
+      for (const m of all) { const o = was.find(x => x.key === m.key); if (o && o.failed && o !== m) m.failed = o.failed; }
       P.all = all; P.read = true;
       for (const m of all) if (P.ran[m.key] && P.ran[m.key] !== m.fp && HOST.live && HOST.live.changed) HOST.live.changed(m.key);
       const changed = merge() || JSON.stringify(was) !== JSON.stringify(all);
