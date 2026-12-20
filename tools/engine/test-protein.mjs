@@ -212,6 +212,14 @@ st1(S0, 2, s2); st1(Sy, 40, s2); st1(Sc, 9, s2); st1(Sx, 25, s2);
 const s3 = make();
 st1(Sx, 25, s3);
 ok(fp(s2) === fp(s3), 'seekable: a set that went through other params and times draws what a fresh set jumped there draws (the crowd settled again)');
+// (and stays so, the time standing still: 20 December 2026, the smoke's seeking step saw a crowd's levels after a seek
+// differ run to run, MOLC raising a full level's threshold at rest and its fades, timed by the clock, ending where the
+// frames' pace left them)
+{
+  const before = fp(s3), cs = s3.protv.stats().crowd;
+  for (let f = 0; f < 30; f++) st1(Sx, 25, s3);
+  ok(fp(s3) === before && cs.near > 0, `seekable at rest: 30 frames more at the same time and view change nothing (the crowd settled with ${cs.near} near, ${cs.mid} middle)`, J([cs, s3.protv.stats().crowd]));
+}
 const s5 = make();
 st1(Object.assign({}, Sx, { mol_kind: 1 }), 25, s5);
 ok(fp(s5) !== fp(s3), 'the fingerprint tells two states apart (another kind lit)');
