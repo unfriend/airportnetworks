@@ -36,6 +36,12 @@ jobs:
     # installs the libraries of whichever Ubuntu runs; the tier was proved with 24.04's)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # (the browser launched as on the cloud machine, whose headless shell is a wrapper that drops --use-gl=angle and
+    # --use-angle=swiftshader: all drawing on SwiftShader, not just WebGL, costs several times the CPU. With them the
+    # contract took 250.7 s on GitHub against 69 s on the cloud machine; GitHub's own browser on the cloud machine, 218.6 s
+    # with them and 93.9 s without. tools/lib/browser.mjs, TEST_GL; the probe and the tier both launch so)
+    env:
+      TEST_GL: plain
     steps:
       - name: Check out the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

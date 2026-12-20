@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (14.6 KB)
-- 167: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 221: Which suite after which change (26.4 KB)
-- 299: The contract test (three.js stage 1) (4.0 KB)
-- 333: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 384: Cross-checks with pinned libraries (2.4 KB)
-- 404: Listing the tests and the docs' tools (8.5 KB)
-- 492: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 548: The smoke test (`tools/smoke.mjs`) (99.2 KB)
-  - 628: Smoke blocks (54.1 KB)
-  - 714: `--only <words>` and `--block <id>` (2.5 KB)
-  - 740: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 750: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1054: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.2 KB)
-- 1179: Other tools (64.1 KB)
-- 1255: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1267: Known red results on this machine (33.3 KB)
-- 1332: Traps for a test writer (12.2 KB)
-- 1445: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (15.0 KB)
+- 170: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.4 KB)
+- 229: Which suite after which change (26.4 KB)
+- 307: The contract test (three.js stage 1) (4.4 KB)
+- 345: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 396: Cross-checks with pinned libraries (2.4 KB)
+- 416: Listing the tests and the docs' tools (8.5 KB)
+- 504: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
+- 560: The smoke test (`tools/smoke.mjs`) (99.2 KB)
+  - 640: Smoke blocks (54.1 KB)
+  - 726: `--only <words>` and `--block <id>` (2.5 KB)
+  - 752: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 762: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1066: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.2 KB)
+- 1191: Other tools (64.1 KB)
+- 1267: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1279: Known red results on this machine (33.3 KB)
+- 1344: Traps for a test writer (12.2 KB)
+- 1457: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -121,8 +121,11 @@ third tier, `tools/vendor/README.md`) into the runner's temporary folder (no `pa
 Chromium's headless shell with its system libraries (`playwright install --with-deps --only-shell chromium`),
 `PLAYWRIGHT_MODULE` pointing there, a probe (`node tools/vendor/playwright.mjs --probe`: the browser as the tests launch
 it, a page and WebGL, in seconds; on a failure its own log lines and whether the soft profile's arguments are the cause;
-the first run on GitHub, 20 December, failed the contract with *Target.createTarget: Not supported* that no machine here
-shows), then `node tools/prepush.mjs --deadline 900`, whose exit code is the check's: a
+the first run on GitHub, 20 December, failed the contract with *Target.createTarget: Not supported* at the tier's 300 s,
+most likely after a story slow past its 30 s, and the second passed it in 250.7 s against 69 s here: GitHub's plain
+headless shell obeys the two switches the cloud machine's wrapper drops, so the job sets `TEST_GL=plain` (the test kit,
+below; 93.9 s with GitHub's own browser here), and the contract now ends at once after a browser fault, with its step and
+the browser's last lines), then `node tools/prepush.mjs --deadline 900`, whose exit code is the check's: a
 runner has no 590 s cut and may be slower, so 15 minutes, inside the job's 20, and a tier cut there still ends with its
 own line. A push never cancels a run (each run its own concurrency group): every pushed commit gets its own check, so
 `main` can move to any of them, though a push of several commits checks only its newest; a pull request's newer push
@@ -173,7 +176,12 @@ ten tools and the pretend headset rewritten in several. Three files under `tools
   a Chromium build of your own), the launch arguments by named profile, and the test pages' settings. `launch(profile,
   options)` and `launchPersistent(dir, profile, options)` launch; `setTestPage(contextOrPage, changes)` adds the init
   script that writes `TEST_PAGE` (the settings above) before each load, with a tool's changes: a key given `null` is
-  left unset. A tool that leaves one unset says so at the call, so a difference is written down where it is.
+  left unset. A tool that leaves one unset says so at the call, so a difference is written down where it is. The cloud
+  machine's headless shell is a wrapper of the machine image that drops `--use-gl=angle` and `--use-angle=swiftshader`
+  (they move all drawing, not just WebGL, onto SwiftShader, for several times the CPU; `CHROMIUM_KEEP_GL_SWITCHES=1`
+  keeps them), so every test there has always run without them; `TEST_GL=plain` makes the kit leave them out of every
+  profile, the same launch, and GitHub's workflow sets it (20 December 2026; WebGL still runs, on SwiftShader's own
+  fallback).
 - `seats.mjs`: the seat rule (AGENTS.md, "Testing") and both tables, the smoke test's `XR_SEATS` (yaw in degrees) and
   collab's `SPOTS` (yaw in radians). Their numbers differ; each suite's checks were written against its own, so they
   stay two tables until someone runs both suites on one.
@@ -181,9 +189,9 @@ ten tools and the pretend headset rewritten in several. Three files under `tools
   (`window.__xrSeat`, the one place a fake's head comes from), `FPS_FAKE` (a pretend Quest) and `OCCL_FAKE` (a pretend
   AR headset with depth and a room scan). Until 17 December 2026 they were the smoke test's fakes.mjs.
 
-| Profile | Arguments (after software graphics: `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`) | Used by |
+| Profile | Arguments (after software graphics: `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`; the first two left out with `TEST_GL=plain`) | Used by |
 | --- | --- | --- |
-| `soft` | none | the smoke test, `audio`, `narration`, `pace`, `sfx-cues`, `room-test`, `update` |
+| `soft` | none | the smoke test, the contract test, `audio`, `narration`, `pace`, `sfx-cues`, `room-test`, `update`, `tools/vendor/playwright.mjs --probe` |
 | `rooms` | peer to peer between pages on this machine (`--disable-features=WebRtcHideLocalIpsWithMdns --allow-loopback-in-peer-connection`), a fake microphone (`--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`) | `collab` (its `homeRound` adds its host rules) |
 | `mic` | the fake microphone | the smoke test's studio recorder (`studio recorder`) |
 | `takes` | the fake microphone, sound without a tap (`--autoplay-policy=no-user-gesture-required`) | the smoke test's `takes developer mode` |
@@ -305,7 +313,11 @@ the declared hook, row 7 of the modularity review) and its `collab`, each opened
 below them, element ids, storage and settings keys, address switches, `FORMAT`, the `story.json` fields, every `THREE`
 name and renderer member the sources use. They are checked against `tools/spec/host.json` and `tools/spec/page.json`. It
 opens airports, ppicell, hello and the studio headless, and `#hello&t=30`; it passed first on networks-v363 (r128), in
-about 7 s. When the page or a story does not start it says so in one line within about 30 s. It checks names only, never
+about 7 s. When the page or a story does not start it says so in one line within about 30 s. It launches through the
+test kit (the soft profile, `TEST_GL` too; 20 December 2026), and a fault of the browser's own (no page opens, a target
+closed, a crash, a call a hung browser never answers) ends the page part at once: its `FAIL page` line names the step
+and gives the browser's last lines (Playwright's `pw:browser` debug log, taken off stderr), the stories check stops at
+that story and lists those not tried, and the browser and the server get 5 s each to close. It checks names only, never
 drawing. It runs before each three.js step and each shell release on `dev`. `--three <file>` swaps in another three.js
 (a classic-script build) in the test's own browser (and answers `three-r187.min.js`, the chooser's stale-cache mend, with
 nothing). Since the flip (step 10, v370) it is written on r187 (161 `THREE` names, 18 named but not in r187: the studio's

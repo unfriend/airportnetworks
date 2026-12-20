@@ -21,12 +21,17 @@
 //                                                (R187_ONLY and R128_ONLY below) may be missing there.
 //
 // What it reads from the sources is tools/spec/scan.mjs (pure functions, tested by tools/spec/test-contract.mjs).
-// Node built-ins and the Playwright the other tests use (PLAYWRIGHT_MODULE, CHROMIUM_PATH as in tools/smoke.mjs).
+// Node built-ins and the browser as the other tests launch it (tools/lib/browser.mjs, the soft profile: PLAYWRIGHT_MODULE,
+// CHROMIUM_PATH, TEST_GL). A fault of the browser's own (no page can be opened, a target closed, a crash) ends the page
+// part at once: its FAIL page line names the step and gives the browser's last log lines; the stories check stops at the
+// story where it came; the browser and the server get a few seconds each to close, so a broken browser never keeps the
+// run open until the push tier's 300 s (its first run on GitHub, 20 December 2026).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { serve, portArg } from '../lib/serve.mjs';
+import { chromium, launchOptions } from '../lib/browser.mjs';
 import * as S from './scan.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
@@ -202,18 +207,29 @@ if (on('storage') && !WRITE) {
 
 // (MR2 row 7) the packages the stories check opens: every one packages/index.json lists
 const packageKeys = () => { const j = readJSON(path.join(ROOT, 'packages', 'index.json')); return ((j && j.packages) || []).map(p => p.key).filter(Boolean); };
+// (a browser fault stops it where it came: out['(stopped)'] = { key, line }, the FAIL page line; the keys after it untried.
+// Each call has a limit (inTime): Playwright's own timeout never came back while the browser's main process hung, here)
 async function openEvery(open) {
-  const out = {}, t0 = Date.now();
-  let p = await open('');
+  const out = {}, t0 = Date.now(), waited = t => ((Date.now() - t) / 1000).toFixed(1);
+  const stop = async (key, at, e) => { await settle(); out['(stopped)'] = { key, line: faultLine(at, e) }; out['(total ms)'] = Date.now() - t0; return out; };
+  let p;
+  try { p = await open(''); } catch (e) { return stop('', 'the stories check\'s first page', e); }
   for (const key of packageKeys()) {
     const t = Date.now();
     let ok = true;
     try {
-      await p.evaluate(k => HOST.start(k), key);
-      await p.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), key, { timeout: STORY_S * 1000 });
-    } catch (e) { ok = false; }
-    if (!ok) { out[key] = { ok, ms: Date.now() - t }; await p.close(); p = await open(''); continue; }
-    out[key] = Object.assign({ ok, ms: Date.now() - t }, await p.evaluate(([k]) => {
+      await inTime(p.evaluate(k => HOST.start(k), key), STORY_S, `HOST.start('${key}') did not return within ${STORY_S} s`);
+      await inTime(p.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), key, { timeout: STORY_S * 1000 }), STORY_S + 5, `${key}: no answer within ${STORY_S + 5} s`);
+    } catch (e) {
+      if (browserFault(e)) { out[key] = { ok: false, ms: Date.now() - t, fault: true }; await bounded(p.close()); return stop(key, `the stories check, ${key} after ${waited(t)} s of waiting`, e); }
+      ok = false;
+    }
+    if (!ok) {
+      out[key] = { ok, ms: Date.now() - t }; await bounded(p.close());
+      try { p = await open(''); } catch (e) { return stop(key, `the stories check: ${key} did not open within ${STORY_S} s, and then no new page could be opened`, e); }
+      continue;
+    }
+    try { out[key] = Object.assign({ ok, ms: Date.now() - t }, await inTime(p.evaluate(([k]) => {
       const K = (0, eval)(k), kind = v => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
       const shape = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(n => [n, shape(v[n])])) : kind(v));
       const c = HOST.cur, of = o => { const r = {}; if (o && typeof o === 'object') for (const n of Object.keys(o).sort()) r[n] = K(o, n); return r; };
@@ -223,26 +239,58 @@ async function openEvery(open) {
       try { c.peek('APP.enterExplore && APP.enterExplore()'); } catch (e) { /* a story without explore: its one read */ }
       read();
       return r;
-    }, [kindJS]));
+    }, [kindJS]), STORY_S, `reading ${key}: no answer within ${STORY_S} s`)); } catch (e) {
+      if (!browserFault(e)) throw e;
+      out[key] = { ok: false, ms: Date.now() - t, fault: true }; await bounded(p.close()); return stop(key, `the stories check, reading ${key} once open`, e);
+    }
   }
-  await p.close();
+  await bounded(p.close());
   out['(total ms)'] = Date.now() - t0;
   return out;
 }
 
 // ---- the page
 const kindJS = `(o, n) => { if (o == null) return 'noparent'; if (!(n in Object(o))) return 'absent'; const v = o[n]; return v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v; }`;
-let browser = null, srv = null, obs = null, threeHits = 0, pageDead = '';
+let browser = null, srv = null, obs = null, threeHits = 0, pageDead = '', step = 'the launch';
 const say1 = line => console.log('FAIL page      - ' + line);   // a page failure as it comes (the summary repeats it)
+// the browser's own lines (its launch, its stderr, how it ended), the last kept: Playwright 1.63 gives a launch option
+// logger only its api lines, so its debug log pw:browser is switched on before Playwright loads (the kit's first
+// chromium()) and taken off stderr here, never printed; an error after the browser went may carry them too ("Browser
+// logs:", read where no line came). A DEBUG that already shows pw:browser is left as it is
+let browserLog = [];
+const keepLines = l => { browserLog.push(...l.filter(x => x && !/temporary directories cleanup|:INFO:CONSOLE/.test(x))); if (browserLog.length > 400) browserLog = browserLog.slice(-200); };
+if (needPage && !/(^|,)\s*(\*|pw:\*|pw:browser)\s*(,|$)/.test(process.env.DEBUG || '')) {
+  process.env.DEBUG = [process.env.DEBUG, 'pw:browser'].filter(Boolean).join(',');
+  const write = process.stderr.write.bind(process.stderr);
+  process.stderr.write = (chunk, ...rest) => {
+    const m = /^(?:\S+Z |\s*)pw:browser ([\s\S]*?)(?: \+\d+\w+)?\n?$/.exec(String(chunk).replace(/\x1b\[[\d;]*m/g, ''));
+    if (!m) return write(chunk, ...rest);
+    keepLines([m[1].trim()]); const cb = rest.find(f => typeof f === 'function'); if (cb) cb(); return true;
+  };
+}
+const keepLog = e => { if (browserLog.length) return; const m = /\nBrowser logs:\n([\s\S]*?)(?:\nCall log:|$)/.exec(String(e && e.message || '')); if (m) keepLines(m[1].split('\n').map(x => x.trim())); };
+// (a moment after a fault, so the browser's last lines, how it ended among them, are in)
+const settle = () => new Promise(r => setTimeout(r, 500));
+// a fault of the browser's own, not the page's: a target, context or browser gone, a crash, a protocol call refused
+// (run 1 on GitHub: browserContext.newPage: Protocol error (Target.createTarget): Not supported), or a launch that failed
+const browserFault = e => (keepLog(e), /Target (page, context or browser )?(has been |was )?closed|crashed|has been closed|disconnected|Protocol error|browserType\.launch|no answer within/i.test(String(e && e.message || e)) || !!(browser && !browser.isConnected()));
+const faultLine = (at, e) => (keepLog(e), `${at}: ${String(e && e.message || e).split('\n')[0].slice(0, 300)}; ` + (browserLog.length
+  ? `the browser's last ${Math.min(6, browserLog.length)} lines: ${browserLog.slice(-6).map(l => l.replace(/^\[pid=\d+\]\s*/, '').replace(/\[\d{4}\/\d{6}\.\d+:/, '[').replace(/\s+/g, ' ').slice(0, 160)).join(' | ')}`
+  : 'no lines of the browser\'s (Playwright gives them once it has gone)'));
+// a promise given CLOSE_S at most, then on ('late'): a broken browser's close, or a server it still holds, can wait for ever
+const CLOSE_S = 5;
+// (a call's answer, or an error after s seconds: Playwright gives newPage and evaluate no limit, and a browser that hangs
+// answers none; a race's own handler takes a late rejection)
+const inTime = (pr, s, err) => { let t; return Promise.race([pr, new Promise((_, no) => { t = setTimeout(() => no(new Error(err)), s * 1000); })]).finally(() => clearTimeout(t)); };
+const bounded = (pr, s = CLOSE_S) => { let t; return Promise.race([Promise.resolve(pr).then(() => '', e => { keepLog(e); return ''; }), new Promise(r => { t = setTimeout(r, s * 1000, 'late'); })]).finally(() => clearTimeout(t)); };
 if (needPage) {
   const errors = [];
   try {
-    const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
     let base = URL_ARG;
     if (!base) { srv = await serve(ROOT, { port: portArg(args) || 0 }); base = srv.url; }
     if (!base.endsWith('/')) base += '/';
-    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+    browser = await (await chromium()).launch(launchOptions('soft'));
+    step = 'the context';
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 760 }, serviceWorkers: 'block' });
     // the defaults every test page sets (AGENTS.md, Testing)
     await ctx.addInitScript(() => { try {
@@ -255,7 +303,7 @@ if (needPage) {
       await ctx.route(/\/three-r187\.min\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* contract.mjs --three: the file asked for stays */\n' }));
     }
     const open = async hash => {
-      const p = await ctx.newPage();
+      const p = await inTime(ctx.newPage(), OPEN_S, `browserContext.newPage: no answer within ${OPEN_S} s`);
       p.on('pageerror', e => errors.push(e.message));
       p.on('console', m => { if (m.type() === 'error' && !/status of 404/.test(m.text())) errors.push(m.text()); });
       await p.goto(base + 'index.html' + (hash || ''));
@@ -263,6 +311,7 @@ if (needPage) {
       catch (e) { throw new Error(`the page ${hash ? 'index.html' + hash + ' ' : ''}did not start within ${OPEN_S} s (no HOST.packages with airports)`); }
       return p;
     };
+    step = 'the first page';
     const page = await open('');
     // what the page shows: the HOST members and forms in each state (the start page, then each story), the renderer's
     // members, the factories, peek's roots and chains, the globals
@@ -276,6 +325,7 @@ if (needPage) {
       for (const c of rend) { const [a, b] = c.split('.'); try { r[c] = b ? (R && R[a] != null ? K(R[a], b) : 'noparent') : K(R, a); } catch (e) { r[c] = 'threw'; } }
       return { m, f, r };
     }, [kindJS, members, forms, rend]);
+    step = 'reading the first page';
     obs = { states: { start: await snap() }, factory: {}, infoV: {}, peek: {}, paths: {}, load: {}, globals: {}, errors };
     // (typeof by name: HOST is a script-scope const, no property of the window)
     obs.globals = await page.evaluate(g => Object.fromEntries(g.map(n => { let t; try { t = (0, eval)(`(v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v)(typeof ${n} === 'undefined' ? undefined : ${n})`); } catch (e) { t = 'unreachable'; } return [n, t]; })), GLOBALS);
@@ -290,12 +340,13 @@ if (needPage) {
     const chains = [...new Set([...scan.peekChains, ...Object.values(H.peekPaths || {}).flatMap(o => Object.keys(o))])].sort();
     for (const key of needFour ? STORIES : []) {
       const t = Date.now();
-      await page.evaluate(k => HOST.start(k), key);
+      step = `the four stories' reads, ${key}`;
+      await inTime(page.evaluate(k => HOST.start(k), key), STORY_S, `HOST.start('${key}') did not return within ${STORY_S} s`);
       let ok = true;
       // (the studio too since the flip: on r187 it waits for its core part before its scene, so its GL's members came
       // or not by the moment it was read, and --write took what a check then missed; once loaded they are always there)
-      try { await page.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), key, { timeout: STORY_S * 1000 }); }
-      catch (e) { ok = false; }
+      try { await inTime(page.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), key, { timeout: STORY_S * 1000 }), STORY_S + 5, `${key}: no answer within ${STORY_S + 5} s`); }
+      catch (e) { if (browserFault(e)) { step += ` after ${((Date.now() - t) / 1000).toFixed(1)} s of waiting`; throw e; } ok = false; }
       obs.load[key] = { ok, ms: Date.now() - t };
       if (!ok) {   // (no use waiting for the others: what broke one breaks them all, mostly)
         const rest = STORIES.slice(STORIES.indexOf(key) + 1);
@@ -319,6 +370,7 @@ if (needPage) {
     }
     // address switches at work: #hello opens the example story, &t= puts it at that moment, paused
     if (!pageDead && (on('switches') || WRITE)) {
+      step = `the address page (#${AT.key}&t=${AT.t})`;
       const p2 = await open(`#${AT.key}&t=${AT.t}`);
       try {
         await p2.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), AT.key, { timeout: STORY_S * 1000 });
@@ -328,10 +380,19 @@ if (needPage) {
     }
     // (MR2 row 7) every package, on a page of its own: its return's members by kind, its state's shape as it opens and in
     // explore mode, its state version; one that does not open is said, and the page started again for the next
-    if (!pageDead && on('stories') && !WRITE) obs.pkgs = await openEvery(open);
+    if (!pageDead && on('stories') && !WRITE) {
+      step = 'the stories check';
+      obs.pkgs = await openEvery(open);
+      // (stopped by a browser fault: the four stories' reads stand, the stories check says which packages were not tried)
+      const st = obs.pkgs['(stopped)'];
+      if (st) { pageDead = st.line + (errors.length ? `; the page said: ${errors.slice(0, 3).join(' | ').slice(0, 300)}` : ''); say1(pageDead); }
+    }
   } catch (e) {
-    // the page did not start, or the browser went: one plain line and what the page said; the static checks still run
-    pageDead = String(e && e.message || e).split('\n')[0].slice(0, 300) + (errors.length ? `; the page said: ${errors.slice(0, 3).join(' | ').slice(0, 300)}` : '');
+    // the page did not start, or the browser went: one plain line (a browser fault's with its step and the browser's last
+    // lines) and what the page said; the static checks still run
+    const fault = browserFault(e);
+    if (fault) await settle();
+    pageDead = (fault ? faultLine(step, e) : String(e && e.message || e).split('\n')[0].slice(0, 300)) + (errors.length ? `; the page said: ${errors.slice(0, 3).join(' | ').slice(0, 300)}` : '');
     say1(pageDead);
     obs = null;
   }
@@ -534,9 +595,12 @@ const statesNow = {};   // key -> { v, shape, rec, diff, why }: what --write-sta
 if (on('stories') && pageOK('stories') && obs.pkgs) {
   const R = (readJSON(path.join(HERE, 'surface.json')) || {}).returns || {}, keys = packageKeys(), TODO = infoTodo(), drafts = [];
   let slow = ['', 0], n = 0, v0 = 0, seam = 0;
+  const stopped = obs.pkgs['(stopped)'], untried = [];
   if (!TODO) fail('stories', 'tools/packages/check.mjs has no INFO_TODO this check can read (const INFO_TODO = [\'key\', ...])');
   for (const key of keys) {
     const o = obs.pkgs[key];
+    if (!o && stopped) { untried.push(key); continue; }
+    if (o && o.fault) { fail('stories', `${key} did not open: the browser failed while it opened (the FAIL page line says how)`); continue; }
     if (!o || !o.ok) { fail('stories', `${key} did not open within ${STORY_S} s`); continue; }
     n++;
     if (o.ms > slow[1]) slow = [key, o.ms];
@@ -559,6 +623,7 @@ if (on('stories') && pageOK('stories') && obs.pkgs) {
     if (st.diff.length && draft) { st.why = 'a draft\'s new shape'; if (!WRITE_STATES) fail('stories', `${key}'s state changed shape (${said}); a draft (hidden, or src/shape.json says draft), so node tools/spec/contract.mjs --write-states records it again under the same version`); }
     else if (st.diff.length) fail('stories', `${key}'s state changed shape under the same version ${o.v}: ${said}. Raise COLLAB_V (add it at 1 where the story has none), then node tools/spec/contract.mjs --write-states (tools/packages/SPEC.md, "What a story returns")${released ? '; it says draft here, but main has it released, so it is no draft' : ''}`);
   }
+  if (untried.length) fail('stories', `${untried.length} not tried, the check stopped ${stopped.key ? 'at ' + stopped.key : 'before the first'} (the FAIL page line says why): ${untried.join(', ')}`);
   results.push(['stories', `${n} of ${keys.length} packages opened in ${((obs.pkgs['(total ms)'] || 0) / 1000).toFixed(1)} s (slowest ${slow[0]} ${slow[1]} ms), each held to the ${Object.keys(R).length} rows of the member table (${seam} with info and openStories from the shell's seam, INFO_TODO); ${Object.keys(statesNow).length} state shapes compared with their records (${v0} at version 0; drafts, whose records are written again: ${drafts.join(', ') || 'none'})`]);
 }
 
@@ -654,8 +719,12 @@ if (WRITE_STATES) {
   console.log(`${wrote} state record${wrote === 1 ? '' : 's'} written`);
 }
 
-try { if (browser) await browser.close(); } catch (e) { /* gone already */ }
-if (srv) await srv.close();
+// (a few seconds each, then on: a broken browser's close, or a server whose connections it holds, may never end; what
+// still waits then would keep the run open, so it ends itself below, its lines written first)
+const late = [];
+if (browser && await bounded(browser.close()) === 'late') late.push('the browser');
+if (srv && await bounded(srv.close()) === 'late') late.push('the server');
+if (late.length) console.log(`note: ${late.join(' and ')} did not close within ${CLOSE_S} s: the run ends without waiting for ${late.length === 1 ? 'it' : 'them'}`);
 
 if (!WRITE) {
   for (const [id] of CHECKS) if (on(id)) {
@@ -667,3 +736,4 @@ if (!WRITE) {
   console.log(`${fails.length ? fails.length + ' broken' : 'all kept'} (${((Date.now() - T0) / 1000).toFixed(1)} s${THREE_FILE ? ', three.js from ' + THREE_FILE : ''}${URL_ARG ? ', page ' + URL_ARG : ''})`);
   process.exitCode = fails.length ? 1 : 0;
 }
+if (late.length) process.stdout.write('', () => process.exit(process.exitCode || 0));

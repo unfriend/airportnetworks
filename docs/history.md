@@ -1730,6 +1730,12 @@ every pull request to them, and a branch rule on `main` requires its check, `pus
 whose tier passed. The why: the hook is local (a clone without `core.hooksPath`, a `--no-verify` push or a merge made on
 GitHub runs none), while the check is on the commit itself and GitHub refuses `main` a commit without it; the repository
 is public, so the runners cost nothing.
+20 December 2026: its first run failed the contract (*Target.createTarget: Not supported*, cut at the tier's 300 s), the
+second passed it in 250.7 s against 69 s on the cloud machine. The cause: the cloud machine's headless shell is a wrapper
+that drops `--use-gl=angle --use-angle=swiftshader` (all drawing on SwiftShader, not just WebGL), so every test there ran
+without them, and GitHub's plain shell obeys them (its own browser on the cloud machine: 218.6 s with them, 93.9 s
+without). The job now sets `TEST_GL=plain` (`tools/lib/browser.mjs` leaves the two out), and the contract launches
+through the kit and ends at once after a browser fault, saying its step and the browser's last lines.
 
 - Every pretend headset (smoke `XR_SEATS`, collab `SPOTS`) stands about 1.8 m off its session's origin in x and
   z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its controllers moving with it (the owner, 27
