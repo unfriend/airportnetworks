@@ -181,8 +181,8 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
 - Every pane exists twice, HTML (`render*`) and canvas (`draw*`): keep both in step.
 - A load step never runs long: a headset draws the loading card only between steps. Stories whose sets build
   between frames share one build budget a frame (`BUILD`, `buildTurn`).
-- A set's `update` depends only on its params and the time, so seeking works (the live simulations, the flock,
-  the robots and the pass story's fish, excepted); step params are never eased.
+- A set's `update` depends only on its params and the time, so seeking works (the flock, the robots, the pass
+  story's fish and the tutorial's guide, excepted); step params are never eased.
 - Frame time in a headset (120 Hz, 8.33 ms a frame): `docs/agents/stories.md`, "Frame time in a headset" lists the
   measured faults and rules (no whole-card panel uploads, the tip's 100 ms, no per-frame picks or walks, budgets, garbage).
 - Never let the page and its story files come from different versions (a new `index.html` with an old story
