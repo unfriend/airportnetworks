@@ -501,7 +501,7 @@
     }
     if (C.ready) return;
     let sc = null;
-    try { sc = C.hook.scene(); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.scene', e); }
+    if (typeof C.hook.scene === 'function') try { sc = C.hook.scene(); } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.scene', e); }
     if (!sc) return;
     C.ready = true;
     wrap(C.hook.APP);
@@ -892,7 +892,7 @@
     const L = sesSt();
     if (!synced(L) || !R.placing() || HOST.picking || !C.hook.panel) { PL.id = ''; return; }
     let p = null;
-    try { p = HOST.cur.xrPose(); } catch (e) { if (HOST.storyFault) HOST.storyFault('xrPose', e); }
+    if (HOST.cur && typeof HOST.cur.xrPose === 'function') try { p = HOST.cur.xrPose(); } catch (e) { if (HOST.storyFault) HOST.storyFault('xrPose', e); }
     if (!p) return;
     // (as they are here; rounded only when they go out, or easing would stall a few millimetres short). The panel's
     // yaw is its heading (its rotation's own y is not, once it is tilted or turned past 90 degrees); a turn only when

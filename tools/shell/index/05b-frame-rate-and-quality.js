@@ -205,7 +205,7 @@ Object.assign(HOST.xr, (function () {
       try { const A = c && c.collab && c.collab.APP; AQ.app = A && typeof A === 'object' ? A : null; } catch (e) { AQ.app = null; }
       try { const i = AQ.app && c.info; if (i && typeof i.building === 'function') AQ.info = i; } catch (e) { AQ.info = null; }   // (a story without: never building)
       let ch = null;
-      try { ch = AQ.info && AQ.info.chapters(); } catch (e) { ch = null; HOST.storyFault('info.chapters', e); }   // (a part the story has not: none)
+      try { ch = AQ.info && typeof AQ.info.chapters === 'function' ? AQ.info.chapters() : null; } catch (e) { ch = null; HOST.storyFault('info.chapters', e); }   // (a part the story has not: none)
       if (Array.isArray(ch) && ch.length > 1) AQ.ch = ch;
     }
     const A = AQ.app;

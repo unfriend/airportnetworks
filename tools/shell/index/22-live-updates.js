@@ -122,12 +122,13 @@ HOST.live = (function () {
     // 100 ms or more in front of the person's eyes. Only the Stories screen, being away from every station or the shell's
     // menu open are; otherwise the swap waits, and happens at the first of those or once the session has ended)
     if (HOST.session) {
-      try { if (HOST.cur.info.stories()) return true; } catch (e) { HOST.storyFault('info.stories', e); }
+      const i = HOST.cur.info;
+      if (i && typeof i.stories === 'function') try { if (i.stories()) return true; } catch (e) { HOST.storyFault('info.stories', e); }
       try { if (HOST.room && HOST.room.away && HOST.room.away()) return true; } catch (e) { /* no room */ }
       try { return !!(HOST.collab && HOST.collab.menu); } catch (e) { return false; }
     }
     if (HOST.picking || A.mode !== 'story' || !A.playing) return true;
-    if (L.endsFor !== HOST.cur) { L.endsFor = HOST.cur; try { L.ends = HOST.cur.info.chapterEnds(); } catch (e) { L.ends = []; HOST.storyFault('info.chapterEnds', e); } }
+    if (L.endsFor !== HOST.cur) { L.endsFor = HOST.cur; const i = HOST.cur.info; try { L.ends = i && typeof i.chapterEnds === 'function' ? i.chapterEnds() : []; } catch (e) { L.ends = []; HOST.storyFault('info.chapterEnds', e); } }
     return (L.ends || []).some(e => A.t >= e && A.t < e + 1);
   }
 
@@ -331,7 +332,7 @@ HOST.live = (function () {
     const m = panel();
     if (m.parent !== sc) sc.add(m);
     const who = HOST.cur || home;
-    if (XQ.camFor !== who) { XQ.camFor = who; try { XQ.cam = HOST.cur ? HOST.cur.info.camera() : home.parts().cam; } catch (e) { XQ.cam = null; HOST.storyFault('info.camera', e); } }
+    if (XQ.camFor !== who) { XQ.camFor = who; const i = HOST.cur && HOST.cur.info; try { XQ.cam = HOST.cur ? (i && typeof i.camera === 'function' ? i.camera() : null) : home.parts().cam; } catch (e) { XQ.cam = null; HOST.storyFault('info.camera', e); } }
     if (!XQ.cam) return;
     // the head as last drawn (three.js puts the headset's pose on the story's camera as it draws)
     _h.setFromMatrixPosition(XQ.cam.matrixWorld);
