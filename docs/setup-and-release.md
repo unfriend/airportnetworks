@@ -249,8 +249,9 @@ the test place: the owner's Coolify builds it at `https://stories.lab.lbi-netmed
 served by its relay, with the studio's scenes in R2. The tested working branch is pushed there (`git push origin
 HEAD:dev`, a fast-forward, as for `main`), the owner tries it, and only then does `main` move forward to it (step 9).
 Work happens on one working branch. `main` and `dev` only move forward by fast-forwards (they take the branch's commits
-as they are, with no merge commit). `dev` moves after the cheap checks (`node --check` on the changed files, the builds'
-`--check`, `node tools/release.mjs --check`); `main` only after the full tests pass (step 7; the owner, 7 November 2026:
+as they are, with no merge commit). `dev` moves after the push tier (`node tools/prepush.mjs`: the cheap checks, the story
+rules over every package, the contract test and the own tests without a browser; the pre-push hook asks for it, section 3;
+a push of docs alone needs only the docs checks); `main` only after the full tests pass (step 7; the owner, 7 November 2026:
 "only running when pushing to main makes sense for now"). No pull requests are used. The `CNAME` file stays: it
 is GitHub Pages' custom domain for `main`.
 
@@ -306,7 +307,7 @@ is GitHub Pages' custom domain for `main`.
    readable). Developer mode shows it on pages and at the start of each headset session (docs/agents/shell.md, "Developer mode").
    It is fetched fresh every time and is not in `SHELL`, so it needs no `VERSION` bump of its own;
    `node tools/release.mjs` warns, and `--check` fails, while it names another release. `--check` is also one of
-   `dev`'s cheap checks, so `whatsnew.json` must name the release before a push to `dev` too.
+   the cheap checks, the push tier's first part, so `whatsnew.json` must name the release before a push to `dev` too.
 6. **Update the docs.**
    - AGENTS.md first: it is the single source of truth for structure; the details by area are in `docs/agents/`.
    - README.md and README.txt: they hold the same notes, so keep them in step.

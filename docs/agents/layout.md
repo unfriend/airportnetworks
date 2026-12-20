@@ -244,9 +244,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/test-checks.mjs`.
 - `tools/prepush.mjs` (the second modularity review, row 3, 20 December 2026) - the push tier, run before a push: the
   cheap checks, the story rules over every package, the contract test and the own tests without a browser, about four
-  minutes; a pass stamps the tree it checked in `.git/prepush.json`. `--hook` is the judgement of `tools/githooks/pre-push`
-  (a `sh` script, on once `git config core.hooksPath tools/githooks` has run in a clone; `.claude/hooks/session-start.sh`
-  runs it in a cloud session): a push goes through on a stamp, or with docs alone on the docs checks. Its test
+  minutes (a session runs it in the background; its deadline 540 s); a pass stamps the tree it checked in
+  `.git/prepush.json`. `--hook` is the judgement of `tools/githooks/pre-push` (a `sh` script, on once `git config
+  core.hooksPath tools/githooks` has run in a clone; `.claude/hooks/session-start.sh` runs it in a cloud session): a push
+  goes through on a stamp, with its commits on the remote's `dev` or `main`, or with docs alone on the docs checks. Its test
   `tools/test-prepush.mjs`; `docs/agents/testing.md`, "When the suites run".
 - `tools/lib/app-files.mjs` - reads `tools/app-files.mjs` for the tools (`swShell`, `shellIdFiles`, `relayFiles`,
   `appFiles`, `scanFiles`, `roles`) and holds the stamps `tools/release.mjs` writes and checks (`STAMPS`, `stamp`,
