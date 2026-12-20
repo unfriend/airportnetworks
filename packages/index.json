@@ -782,12 +782,12 @@
       "needs": 350,
       "engine": 1,
       "len": "Story 1:18",
-      "fp": "e0d831bd47514d5e",
-      "bytes": 1279107,
+      "fp": "8da22aa0e999530b",
+      "bytes": 1279125,
       "files": {
         "audio/narration-de.mp3": "528f5940009cbdc3",
         "audio/narration.mp3": "e6cfcac87e49383e",
-        "main.js": "167d529c0ebe613a",
+        "main.js": "a93a9a073d177b70",
         "story.json": "19a4c258577d0dc5"
       }
     },
