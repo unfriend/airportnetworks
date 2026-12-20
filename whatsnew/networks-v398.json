@@ -1,0 +1,18 @@
+{
+  "version": "networks-v398",
+  "date": "2026-12-20",
+  "new": [
+    "Little changes for you in this release. In a shared room, the moments a story sends to everyone at its circle (the flock's falcon, the pass story's shark and its fish, the robots' crumbs and dust) now carry the version of the story that sent them.",
+    "A device whose copy of a story is of another version no longer plays those moments, since they might mean something else there. Today every story that sends them is at the same version, so they still go both ways, to and from a device on the last release too.",
+    "Behind the scenes: everything a story may ask of the app now says in writing what it does, and a check opens every story to make sure it still gives the app what the app expects."
+  ],
+  "test": [
+    "The room test: such a moment plays between two pages on one copy of a story, is dropped both ways between two versions and said once in the log however many come, and one sent the old way, with no version, plays at a copy of the first version and is dropped at a newer one.",
+    "The flock, the robots and the studio in a room between pages, as before.",
+    "The contract test opens every story and checks what it hands the app and the shape of what it shares in a room against a record kept for each."
+  ],
+  "untested": [
+    "In headsets in a shared room: the flock's falcon and the pass story's shark and fish at a circle, between a headset on this release and one still on networks-v397, both ways.",
+    "On the real headsets: frame time should not change (nothing is drawn differently)."
+  ]
+}
