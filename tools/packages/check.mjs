@@ -408,13 +408,19 @@ if (!all.includes('main.js')) fail(show, 'no main.js');
 // author's own build script, so not before someone has read it (a pull request's code is not run by a check of it); --load
 // runs the package in a page, the same caveat. (The second modularity review, row 1) a failure, not a warning: after a build
 // that failed, the old main.js loaded and passed, and the author took the change for working
+// (the review of row 1) a build that hangs is stopped after BUILD_WAIT s, said as such, and its output may run to 64 MB (past
+// the default 1 MB the build would be stopped and taken for a failed one)
+const BUILD_WAIT = 180;
 if ((V.build || V.load) && fs.existsSync(path.join(base, 'src', 'build.mjs')) && all.includes('main.js')) {
-  try { execFileSync(process.execPath, [path.join(base, 'src', 'build.mjs'), '--check', '--root', root], { stdio: 'pipe' }); }
+  try { execFileSync(process.execPath, [path.join(base, 'src', 'build.mjs'), '--check', '--root', root], { stdio: 'pipe', timeout: BUILD_WAIT * 1000, maxBuffer: 64 << 20 }); }
   catch (e) {
-    // (what the build said, less its lines that say something is in order)
-    const said = String(e.stdout || e.message).split('\n').map(l => l.trim()).filter(l => l && !/ is up to date$| byte for byte | the shared state's shape is the one | are the ones src\/|^note: /.test(l));
-    const inRoot = !path.relative(root, base).startsWith('..');
-    fail(`${show}/main.js`, `not what src/build.mjs makes, so the check would test an older story: build it again, node ${show}/src/build.mjs${inRoot ? '' : ` --root ${root}`}, and fix what it says (${said.slice(0, 3).join(' / ').slice(0, 400) || `exit ${e.status}`})`);
+    const inRoot = !path.relative(root, base).startsWith('..'), again = `node ${show}/src/build.mjs${inRoot ? '' : ` --root ${root}`}`;
+    if (e.code === 'ETIMEDOUT') fail(`${show}/main.js`, `src/build.mjs --check did not end within ${BUILD_WAIT} s and was stopped, so main.js is not known to be what its sources build: run ${again} --check yourself and see where it waits`);
+    else {
+      // (what the build said, less its lines that say something is in order)
+      const said = String(e.stdout || e.message).split('\n').map(l => l.trim()).filter(l => l && !/ is up to date$| byte for byte | the shared state's shape is the one | are the ones src\/|^note: /.test(l));
+      fail(`${show}/main.js`, `not what src/build.mjs makes, so the check would test an older story: build it again, ${again}, and fix what it says (${said.slice(0, 3).join(' / ').slice(0, 400) || `exit ${e.status}${e.code ? `, ${e.code}` : ''}`})`);
+    }
   }
 }
 
@@ -457,8 +463,8 @@ if (minisText && (V.build || V.load)) {
     if (typeof sj.icon === 'string' && sj.icon.startsWith(name + '.') && !M[sj.icon]) fail(sjf, `icon ${sj.icon} is not registered by ${sj.minis}`);
   }
   if (all.includes('src/minis.js') && path.resolve(base, '..') === path.join(root, 'packages')) {
-    try { execFileSync(process.execPath, [path.join(root, 'tools/lowpoly/build.mjs'), '--check', '--only', name], { stdio: 'pipe' }); }
-    catch (e) { fail(`${show}/${sj.minis}`, `not what src/minis.js makes: node tools/lowpoly/build.mjs (${String(e.stdout || e.message).trim().split('\n').pop()})`); }
+    try { execFileSync(process.execPath, [path.join(root, 'tools/lowpoly/build.mjs'), '--check', '--only', name], { stdio: 'pipe', timeout: BUILD_WAIT * 1000, maxBuffer: 64 << 20 }); }
+    catch (e) { fail(`${show}/${sj.minis}`, e.code === 'ETIMEDOUT' ? `tools/lowpoly/build.mjs --check --only ${name} did not end within ${BUILD_WAIT} s and was stopped: run it yourself and see where it waits` : `not what src/minis.js makes: node tools/lowpoly/build.mjs (${String(e.stdout || e.message).trim().split('\n').pop()})`); }
   }
 }
 
@@ -547,11 +553,12 @@ async function load() {
   // (the second modularity review, row 1: the honest load check) the story played through, every chapter, and every explore
   // scene opened: it played 0.5 to 3.5 s and sat paused at half its length, so a set that threw in a later chapter passed
   // (a wobble is not defined fired 223 times in 4 s once the story played there). Seeking is fine, as a set's update depends
-  // only on its params and the time: each chapter is walked, the story playing, its clock put on in steps (STEP s, about 150
-  // steps a story) with two frames drawn at each, then the story's end played into explore mode. Each page error, console
-  // error or failed file of the package fails the check, named by the moment it came in (while it loads, a chapter, an
-  // explore scene or tab ...), a message once with its count; an error while the story loads stops the check at once (a
-  // factory that threw waited out the 180 s)
+  // only on its params and the time: each chapter is walked, the story playing, its clock put on in steps (STEP s: T_END /
+  // 150, at least 0.5 and at most 2, so about 150 steps for a story of 75 s to 300 s, fewer for a shorter one and more for a
+  // longer one, about 350 for 700 s) with two frames drawn at each and the story paused after them, then the story's end
+  // played into explore mode. Each page error, console error or failed file of the package fails the check, named by the
+  // moment it came in (while it loads, after it loads, a chapter, an explore scene or tab ...), a message once with its
+  // count; an error while the story loads stops the check at once (a factory that threw waited out the 180 s)
   const m2 = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // (what a story still makes between frames, info.building(): its sets (GL.jobPend) are waited for, up to max ms; PRIME's
   // queue only while it shrinks, since it sends to the card only while frames come at 50 a second or better, and a slow page
@@ -625,6 +632,8 @@ async function load() {
       const got = await Promise.race([wait, brokeP.then(() => 'error')]);
       if (got === 'error') { await settle(500); stopped = true; throw new Error(''); }
       if (got === 'refused') throw new Error(`the shell refuses the story (its card says it needs a newer version of the app: story.json's api, needs or engine is beyond this app's)`);
+      // (loaded: an error from here on is named after the load, up to the first chapter, and no longer stops the check)
+      phase = 'after it loads';
       const T = await p.evaluate(() => HOST.cur.peek('T_END'));
       // (what the story still builds or primes between frames once loaded, CALM: done first, up to 30 s; zoom primed 66
       // materials for about 5 s in software graphics)
@@ -634,24 +643,32 @@ async function load() {
       // run?), then each walked in steps from its start to the next one's (the first from 0, the last to the end)
       const chs = await p.evaluate(() => HOST.cur.peek(`(typeof CH !== 'undefined' && Array.isArray(CH) ? CH : []).map(c => [String(c.key || ''), String(c.name || c.key || ''), typeof narrT === 'function' ? narrT(c.a) : c.a])`));
       const spans = (chs.length ? chs : [['', '', 0]]).map((ch, i, a) => ({ ch, from: i ? Math.max(0, ch[2]) : 0, to: i + 1 < a.length ? a[i + 1][2] : T }));
-      const STEP = Math.min(2, Math.max(0.5, T / 150)), w0 = Date.now(), held = { n: 0, stuck: null, rest: calm0.rest };
+      const STEP = Math.min(2, Math.max(0.5, T / 150)), w0 = Date.now(), held = { n: 0, stuck: null, rest: calm0.rest, left: null };
       // (at each step two frames drawn, or half a second on a page that draws none; and while a set is still being made
       // between frames, CALM, frames until it is made, at most 3 s, so a set made when first needed is drawn too: a build
-      // that outlasts 3 s is said, and not waited for again)
+      // that outlasts 3 s is said, and not waited for again. The story paused after each step's frames, and a step put on
+      // no later than 0.3 s before its end, as two frames move its clock up to 0.2 s: past its end explore mode opened
+      // mid-walk, and the next seek took the story back (the review of row 1); its end is played by its own phase, below. A
+      // story that leaves story mode by itself meanwhile is said, and taken back by the next seek)
       const walk = (a, b) => p.evaluate(async ([a, b, d, stuck, rest]) => {
         const fr = () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise(r => setTimeout(r, 500))]);
         const cur = HOST.cur, A = cur.peek('APP');
-        let n = 0;
+        let n = 0, left = null;
+        const on = async x => {
+          A.seek(Math.min(x, cur.peek('T_END') - 0.3)); A.playing = true; await fr();
+          if (A.mode !== 'story' && !left) left = [x, String(A.mode)];
+          A.playing = false;
+        };
         for (let x = a; x < b - 0.05 && HOST.cur === cur; x += d) {
-          A.seek(x); A.playing = true; await fr();
+          await on(x);
           if (stuck !== null) continue;
-          const c = await window.__calm(3000, rest, () => { A.seek(x); A.playing = true; return fr(); });
+          const c = await window.__calm(3000, rest, () => on(x));
           if (c.w) n++;
           if (c.how === 'timeout') stuck = x;
           rest = c.rest;
         }
-        return { n, stuck, rest };
-      }, [a, b, STEP, held.stuck, held.rest]).then(r => { held.n += r.n; held.stuck = r.stuck; held.rest = r.rest; });
+        return { n, stuck, rest, left };
+      }, [a, b, STEP, held.stuck, held.rest]).then(r => { held.n += r.n; held.stuck = r.stuck; held.rest = r.rest; held.left = held.left || r.left; });
       for (const [i, s] of spans.entries()) {
         phase = chs.length ? `chapter ${i + 1} of ${chs.length}, ${JSON.stringify(s.ch[1])} (${m2(s.from)} to ${m2(s.to)})` : `the story (0:00 to ${m2(T)})`;
         if (!i) {
@@ -667,6 +684,7 @@ async function load() {
       await p.waitForFunction(() => HOST.cur.peek('APP.mode') !== 'story', null, { timeout: 3000 }).catch(() => {});
       walked = `; ${chs.length ? `its ${chs.length} chapter${chs.length === 1 ? '' : 's'}` : 'the story'} played through in ${Math.round((Date.now() - w0) / 1000)} s${held.n ? ` (waiting at ${held.n} step${held.n === 1 ? '' : 's'} for a set being built)` : ''}`;
       if (held.stuck !== null) warn(at, `a set was still being built, or sent to the card, 3 s after the story reached ${m2(held.stuck)} (info.building()): the walk went on without waiting again, so a set made later may not have been drawn`);
+      if (held.left) warn(at, `the story left story mode by itself at ${m2(held.left[0])} (APP.mode ${held.left[1]}), short of its end: the walk took it back to the story and went on`);
       // half way, paused: the page's picture and the headset's panel
       phase = 'the story half way';
       await p.evaluate(f => HOST.cur.peek(`APP.seek(${f}); APP.playing = false`), T * 0.5);
