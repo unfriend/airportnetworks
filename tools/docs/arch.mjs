@@ -112,7 +112,7 @@ for (const p of PK) {
     }
   }
   p.full = B(full); p.shared = p.engine ? B(full) - B(own) : 0; p.taken = taken; p.own = B(own) - taken; p.main = bytes(`packages/${p.key}/main.js`);
-  p.lines = rec.lines; p.defaults = rec.defaults;
+  p.defaults = rec.defaults;
   p.parts = Object.fromEntries(Object.entries(rec.parts).map(([a, ns]) => [a, ns.map(n => n.replace(/~\d+$/, ''))]));
   p.timeline = fs.existsSync(R(`packages/${p.key}/src/timeline.json`));
 }
@@ -335,7 +335,7 @@ function figStories() {
   body += T(x1, 64, `the whole program of each, ${MB(TOT.full)} in all`, 'lb', ' text-anchor="end"');
   rows.forEach((p, i) => {
     const y = top + i * rh, a = sc(p.shared), b = sc(p.taken), c = sc(p.own);
-    body += `\n<g><title>${esc(`${p.title} (${p.key}): ${KB(p.full)} in all: shared parts ${p.shared ? KB(p.shared) : 'none'}, ${p.taken ? `taken from other stories ${KB(p.taken)}` : 'nothing taken from other stories'}, its own ${KB(p.own)}; ${n3(p.lines)} lines without comments`)}</title>`
+    body += `\n<g><title>${esc(`${p.title} (${p.key}): ${KB(p.full)} in all: shared parts ${p.shared ? KB(p.shared) : 'none'}, ${p.taken ? `taken from other stories ${KB(p.taken)}` : 'nothing taken from other stories'}, its own ${KB(p.own)}`)}</title>`
       + (i % 2 ? '' : Rect(8, y, x1 + 104, rh, 'row', 3))
       + T(16, y + 16, p.title) + T(250, y + 16, p.key, 'm', ' text-anchor="end"')
       + Rect(x0, y + 5, a, 14, 's-shared', 0) + (p.taken ? Rect(x0 + a, y + 5, b, 14, 's-taken', 0) : '') + Rect(x0 + a + b, y + 5, c, 14, 's-own', 0)
