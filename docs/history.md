@@ -1714,6 +1714,16 @@ and `node tools/release.mjs --check`; a red result there is not chased. Running 
 results costs tokens, and most were the tests' own or the machine's. A builder may run its own block or round
 once (`--only`).
 
+**The push tier** (the owner, 20 December 2026, by dialog, the second modularity review's row 3, plan row MR2: *Enforce
+now*, offered with *Warn only, a trial first* and *Off for now*): a push to `dev` passes `node tools/prepush.mjs` first
+(the cheap checks, every package's story rules, the contract test, the own tests without a browser; about 4 to 5 minutes,
+run by a session as a background command), and the pre-push hook `tools/githooks/pre-push` (on through
+`core.hooksPath`, set by `.claude/hooks/session-start.sh` in every cloud session) refuses a push the tier has not passed;
+a push that changes only docs runs only the docs checks. So a red result there is now chased before the push: the 7
+November rule above ("a red result there is not chased") holds for the long suites only. `git push --no-verify` is the
+owner's alone; sessions never use it (`CLAUDE.md`'s never-list). The why: the review found `main` 33 releases behind `dev`
+with nothing run on a push, so the long suites would have had to be bisected at the next move.
+
 - Every pretend headset (smoke `XR_SEATS`, collab `SPOTS`) stands about 1.8 m off its session's origin in x and
   z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its controllers moving with it (the owner, 27
   November 2026, after the exposome's fault that a head at the origin hid). Checks compute what they expect from
