@@ -2676,6 +2676,18 @@ it for a relay elsewhere), `&tab=scene|add|item|items|upload`, `&view=walk`, `&s
 `HOST.cur.peek('expression')` evaluates inside the current story
 (e.g. `HOST.cur.peek('NET.P')`).
 
+## A build's whole program cut short under load (`tools/engine/test-uses.mjs`, fixed 20 December 2026)
+
+`test-uses.mjs` failed *the same whole program, byte for byte, as the four files pasted by hand* once in three runs of the
+push tier on 20 December 2026 (146443 against 357451 characters, the list's build short) and again in the clean-clone
+proof of the GitHub workflow that day (357451 against 146443, the pasted build short); alone it always passed. The cause:
+the build's `--full -` (and `--uses`) wrote with one `fs.writeSync(1, ...)` and exited. Once `process.stdout` has been
+used, Node has made a pipe on it non-blocking, so one write to a reader that is slow (the test's `spawnSync`, starved
+beside the other own tests two at a time) writes only what the pipe holds, 146451 bytes of hello's whole program
+(146443 characters), and `process.exit` drops the rest. Shown with a parent that leaves the build's output unread for
+1.5 s: 146451 of 357517 bytes before, all of them after. `tools/engine/story.mjs`'s `writeOut` now writes until every
+byte is out (a 5 ms nap on `EAGAIN`).
+
 ## From CLAUDE.md
 
 These notes were in `CLAUDE.md` (Notes for Claude Code); they are kept here word for word, beside the area they belong to.

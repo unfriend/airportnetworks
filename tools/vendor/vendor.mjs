@@ -6,15 +6,16 @@
 //                                              manifest's; a README that lists a file's sha256 says the same; every
 //                                              file under a vendored folder (the manifest's roots, subfolders too)
 //                                              recorded, each root holding one; each library's licence file there; the
-//                                              npm locks (esbuild-lock.json, cross-lock.json) with every integrity;
+//                                              npm locks (esbuild-lock.json, cross-lock.json, playwright-lock.json)
+//                                              with every integrity;
 //                                              the plain scripts run in a Node vm (load.how 'script': the files named in
 //                                              load.after first, load.strip taken out once, load.expect true after);
 //                                              three.js's own deeper checks (tools/vendor/three.mjs --check: load.how
 //                                              'three'). Exit 1 on a failure
 //   node tools/vendor/vendor.mjs --outdated   (network: npm view, git ls-remote) each library's version against the
 //                                              newest: how many releases behind, how old ours is; the packs a build reads
-//                                              and the pinned build and test tools (esbuild, the cross-checks' packages)
-//                                              too. Updates nothing. Offline: said, and exit 3
+//                                              and the pinned build and test tools (esbuild, the cross-checks' packages,
+//                                              the push tier's Playwright on GitHub) too. Updates nothing. Offline: said, and exit 3
 //   node tools/vendor/vendor.mjs --sources    (network) each copied file against its source: the npm package packed
 //                                              into a temporary folder (its integrity the manifest's) or the git file
 //                                              fetched, the bytes the same (a bundled file: tools/vendor/three.mjs
@@ -89,8 +90,9 @@ function check() {
   for (const [spec, v] of Object.entries(M.packs)) if (!/^[^@]+@\d[^@]*$/.test(spec) || !/^sha512-/.test(v)) fail(`packs: ${spec} ${v}`);
   ok(`${M.libraries.length} libraries, ${n} files, ${bytes.toLocaleString('en-US')} bytes: each sha256 as recorded, every file of their folders (${(M.roots || []).length} roots) recorded, licence files there`);
   // the build and test tools' npm locks: every package pinned to a version, an address and a sha512 integrity (npm ci
-  // checks each); esbuild's the version tools/vendor/three.mjs names
-  for (const [name, pin] of [['esbuild-lock.json', 'esbuild'], ['cross-lock.json', null]]) {
+  // checks each); esbuild's the version tools/vendor/three.mjs names (ESBUILD), Playwright's the one
+  // tools/vendor/playwright.mjs names (PLAYWRIGHT, the push tier on GitHub)
+  for (const [name, pin, src] of [['esbuild-lock.json', 'ESBUILD', 'three.mjs'], ['cross-lock.json', null], ['playwright-lock.json', 'PLAYWRIGHT', 'playwright.mjs']]) {
     const lp = path.join(ROOT, 'tools', 'vendor', name);
     if (!fs.existsSync(lp)) { fail(`tools/vendor/${name} is not there`); continue; }
     let L = null;
@@ -98,11 +100,11 @@ function check() {
     const pk = Object.entries(L.packages || {}).filter(([k]) => k);
     for (const [k, v] of pk) if (!v.version || !/^https:\/\//.test(v.resolved || '') || !/^sha512-[A-Za-z0-9+/]+=*$/.test(v.integrity || '')) fail(`tools/vendor/${name}: ${k} without a version, an address or a sha512 integrity`);
     if (pin) {
-      const esb = /const ESBUILD = '([^@']+)@([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'tools', 'vendor', 'three.mjs'), 'utf8'));
+      const want = new RegExp(`const ${pin} = '([^@']+)@([^']+)'`).exec(fs.readFileSync(path.join(ROOT, 'tools', 'vendor', src), 'utf8'));
       const deps = (L.packages[''] || {}).dependencies || {};
-      if (!esb || JSON.stringify(deps) !== JSON.stringify({ [esb[1]]: esb[2] })) fail(`tools/vendor/${name} pins ${JSON.stringify(deps)}, not tools/vendor/three.mjs's ESBUILD: node tools/vendor/three.mjs --esbuild-lock`);
+      if (!want || JSON.stringify(deps) !== JSON.stringify({ [want[1]]: want[2] })) fail(`tools/vendor/${name} pins ${JSON.stringify(deps)}, not tools/vendor/${src}'s ${pin}: ${pin === 'ESBUILD' ? 'node tools/vendor/three.mjs --esbuild-lock' : `node tools/vendor/${src} --lock`}`);
     }
-    ok(`tools/vendor/${name}: ${pk.length} packages, each with its version, address and sha512 integrity${pin ? ', esbuild the version three.mjs names' : ''}`);
+    ok(`tools/vendor/${name}: ${pk.length} packages, each with its version, address and sha512 integrity${pin ? `, ${pin === 'ESBUILD' ? 'esbuild' : 'Playwright'} the version ${src} names` : ''}`);
   }
   // the plain scripts in a vm
   let loaded = 0, three = false;
@@ -195,8 +197,10 @@ async function outdated() {
   console.log('build and test tools (pinned, fetched outside the tree):');
   const esb = /const ESBUILD = '([^@']+)@([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'tools', 'vendor', 'three.mjs'), 'utf8'));
   if (esb) { add(outdatedNpm(esb[1], esb[2], 'tools/vendor/three.mjs')); console.log(lines[lines.length - 1]); }
-  const lock = path.join(ROOT, 'tools', 'vendor', 'cross-lock.json');
-  if (fs.existsSync(lock)) for (const [n, v] of Object.entries(JSON.parse(fs.readFileSync(lock, 'utf8')).packages[''].dependencies || {})) { add(outdatedNpm(n, v, 'tools/vendor/cross.mjs')); console.log(lines[lines.length - 1]); }
+  for (const [file, users] of [['cross-lock.json', 'tools/vendor/cross.mjs'], ['playwright-lock.json', 'tools/vendor/playwright.mjs']]) {
+    const lock = path.join(ROOT, 'tools', 'vendor', file);
+    if (fs.existsSync(lock)) for (const [n, v] of Object.entries(JSON.parse(fs.readFileSync(lock, 'utf8')).packages[''].dependencies || {})) { add(outdatedNpm(n, v, users)); console.log(lines[lines.length - 1]); }
+  }
   console.log(`${lines.length - unasked} asked: ${behind} behind, ${lines.length - behind - offline - unasked} the newest${unasked ? `, ${unasked} with no registry to ask (looked at by hand)` : ''}${offline ? `, ${offline} not asked (offline?): not known, never "current"` : ''}. Nothing updated.`);
   process.exit(offline ? 3 : 0);
 }

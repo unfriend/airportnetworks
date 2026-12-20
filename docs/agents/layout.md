@@ -17,6 +17,12 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   outside a cloud session. Why: a resumed container kept its old local `dev` (v164 while GitHub's was at v173). The
   session's clone is shallow (50 commits), which the line mentions when it says diverged. Before its line it sets
   `core.hooksPath` to `tools/githooks` (20 December 2026), so the push tier's hook is on in every cloud session.
+- `.github/workflows/push-tier.yml` (20 December 2026, the push tier of the second modularity review's row 3, plan row
+  MR2) - the repository's one GitHub Actions workflow: the push tier (`node tools/prepush.mjs --deadline 900`) on every
+  push to `dev` and `main` and every pull request to them, its check named `push tier` for the branch rule on `main`;
+  Ubuntu 24.04 and Node 22.23.5 as on the cloud machine, Playwright 1.63.0 from its lock outside the tree
+  (`tools/vendor/playwright.mjs`), the two actions pinned by commit. Not part of the app (never
+  in `SHELL`, nor in `tools/app-files.mjs`). `docs/agents/testing.md`, "When the suites run".
 - `index.html` - the app shell: shared CSS and DOM (top bar, side panel,
   timeline, start screen) and the `HOST` object. It owns the single WebGL
   renderer and any running XR session, and loads stories on demand (and swaps
@@ -265,7 +271,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `three.mjs` (three.js's builds and checks: `core`, `addons`, `--check`, `--esbuild-lock`; moved from
   `tools/three/vendor.mjs`), `esbuild-lock.json` (npm's lock of the esbuild its builds install and run),
   `cross.mjs` and `cross-lock.json` (the cross-checks of the stories' science maths with pinned libraries fetched into
-  the system's temporary folder, never into the tree: `docs/agents/testing.md`, "Cross-checks with pinned libraries").
+  the system's temporary folder, never into the tree: `docs/agents/testing.md`, "Cross-checks with pinned libraries"),
+  `playwright.mjs` and `playwright-lock.json` (20 December 2026: Playwright for the push tier on GitHub, `--install
+  <dir>` into the runner's temporary folder, `--lock` after changing `PLAYWRIGHT`; `.github/workflows/push-tier.yml`).
 - The bench's three step (v364, SPEC 44): `tools/bench/cmd/three.mjs` (`three`, `three-ab`), `bench/plans/three-look.json`
   and `three-look-ar.json` (a look on each copy, on a page and in AR), `bench/plans/three-gate.json` (the gate's run),
   `bench/probes/home.js` (the Stories screen's probe).
