@@ -9,6 +9,11 @@
 //   S.extra   the pages that are not stories (STORY_EXTRA: the studio; the design room until v217, parked), the same shape
 //   S.all     both; S.get(key) one of them (or a package of anyone's, by its folder), or null
 //   S.keys    S.list's keys; S.order: that order's keys (empty when there is none)
+//   S.listed  every story on a set of cards (the second modularity review, row 5): S.list, then each package of the
+//             Experiments set or the Stories screen that has no order (a story new.mjs made, the starters, the examples),
+//             by key; never a hidden one (list: "hidden", on no set of cards). S.listedKeys its keys. The tests that take
+//             every story (the smoke test's per-story steps, the room test's per-story part) read these, so a new story
+//             is in them without a word in any test
 // file: the story's file (stories/<key>.js or packages/<key>/main.js: built from src/, every story since December 2026), relative to root;
 // src: its sources' folder (tools/<key> or packages/<key>/src; null for a story without sources (none since December 2026; before, a hand-written one), whose src/ held only its
 // miniatures' sources); build: its build script or
@@ -56,8 +61,12 @@ export function stories(root = HERE) {
   for (const m of L) if (m && m.key) add(m.key, m, false);
   const extra = X.filter(m => m && m.key).map(m => one(m.key, m, false));
   const all = list.concat(extra);
+  // (every package on a set of cards that the order leaves out, by key: its story.json read, a hidden one left out)
+  const rest = (has('packages') ? fs.readdirSync(at('packages')).sort() : []).filter(k => !seen.has(k) && !X.some(m => m && m.key === k))
+    .map(k => [k, pkgMeta(k)]).filter(([, m]) => m && m.list !== 'hidden').map(([k, m]) => one(k, m, true));
+  const listed = list.concat(rest);
   return {
-    list, extra, all, order, keys: list.map(s => s.key),
+    list, extra, all, order, keys: list.map(s => s.key), listed, listedKeys: listed.map(s => s.key),
     get: key => all.find(s => s.key === key) || (has('packages', key, 'story.json') ? one(key, pkgMeta(key), true) : null),
   };
 }

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { routeThree, threeArg } from '../lib/three.mjs';
 import { chromium as kitChromium, launch, setTestPage } from '../lib/browser.mjs';
 import { XR_SEAT, XR_SEATS } from '../lib/fakexr.mjs';
+import { stories as storiesOf } from '../stories.mjs';
 
 export { routeThree };
 // The address of tools/smoke.mjs: what import.meta.url was in the blocks while they were pasted into it, so a block's
@@ -58,17 +59,15 @@ export function listing() {
   }
   return out;
 }
-// the block ids (--blocks, and the list printed when --only matches nothing): the registered blocks' ids, and each of the
-// app's stories on either set of cards (its steps, its load and anchored placement) by its key
+// the block ids (--blocks, and the list printed when --only matches nothing): the registered blocks' ids, and each story
+// on either set of cards (its steps, its load and anchored placement) by its key: tools/stories.mjs's listed, the index's
+// order first, then every other package of the Stories screen or the Experiments set by key (the second modularity
+// review, row 5: until then only those the order names, so a story new.mjs made, which has no order, had no block and
+// --block <key> answered no such block). A hidden package (list: "hidden", on no set of cards) has none
 export function blockIds() {
   const ids = [...new Set(entries().filter(e => e.id !== null).map(e => e.id))];
   let keys = [];
-  try {
-    // (the app's own packages are those the index's order names, each one's story.json order: STORY_KEYS below,
-    // HOST.stories()' with app set)
-    const ix = JSON.parse(fs.readFileSync(path.join(SMOKE_ROOT, 'packages/index.json'), 'utf8')), order = ix.order || [];
-    keys = order.filter(k => ix.packages.some(m => m.key === k && m.list !== 'hidden'));
-  } catch (e) { /* no index: the stories left out */ }
+  try { keys = storiesOf(SMOKE_ROOT).listedKeys; } catch (e) { /* no packages: the stories left out */ }
   return [...new Set([ids[0], ...keys, ...ids.slice(1)])];   // (the stories' steps come right after the start page's)
 }
 // each block's timeout in seconds as its block declares it (0: none, the default), for --block-times
@@ -127,13 +126,15 @@ export async function setup() {
   startSW = await page.evaluate(() => Promise.race([navigator.serviceWorker ? navigator.serviceWorker.ready.then(r => !!(r && r.active)) : false, new Promise(r => setTimeout(() => r(false), 120000))])).catch(() => false);
   await page.waitForTimeout(Math.max(0, 4000 - (Date.now() - startT0)));
   page.off('request', onStartReq);
-  // the stories (HOST.list as the page has it: stories/list.js's STORY_LIST and the app's own story packages, those the
-  // index's order names (an order in their story.json), so a story added, removed or moved into a package needs no change here; v171, v185; the steps that
-  // test one story by name are that story's own; a story's file is HOST.meta(k)'s: stories/<k>.js or packages/<k>/main.js),
-  // and the pages that are not stories (STORY_EXTRA:
-  // the studio since v217, when the design room was parked), which keep the same hook lines as every story: each check of those lines covers both
+  // the stories (HOST.stories() as the page has it: the Stories screen's and the Experiments set's, every package on a set
+  // of cards, so a story added, removed or moved needs no change here; v171, v185; the steps that test one story by name
+  // are that story's own; a story's file is HOST.meta(k)'s: stories/<k>.js or packages/<k>/main.js), and the pages that
+  // are not stories (STORY_EXTRA: the studio since v217, when the design room was parked), which keep the same hook lines
+  // as every story: each check of those lines covers both
   // (v188: the Experiments set's own stories too, HOST.stories; a card there is clicked after its set is opened, HOST.menu)
-  STORY_KEYS = await page.evaluate(() => HOST.stories().filter(s => !s.pkg || s.app).map(s => s.key));
+  // (the second modularity review, row 5: every package on a set of cards, not only those the index's order names, app:
+  // true, which left out every story new.mjs makes; a card that needs a newer shell, refused, cannot be opened here)
+  STORY_KEYS = await page.evaluate(() => HOST.stories().filter(s => !s.refused).map(s => s.key));
   if (STORY_KEYS.length < 2) { console.log('FAIL the page gives no list of stories (stories/list.js)'); process.exit(1); }
   EXTRA = await page.evaluate(() => (self.STORY_EXTRA || []).map(s => s.key));
 }

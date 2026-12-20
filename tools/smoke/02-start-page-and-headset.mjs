@@ -36,6 +36,11 @@ await step('start page: the cards only, no story fetched or built', async () => 
 // sound effects (phase 2): one explore action per story and the sound it asks for (code run inside the story, the name);
 // a built story with more than one scene and no entry here is checked with another scene opened (a whoosh), and every
 // story with a scene in its state with that scene applied as from the room (silent)
+// (what the slideshow step returns for a story with no slideshow: NONE in the page)
+const NO_SLIDES = 'no slideshow in this story';
+// the stories with no sound cue at all, and why (the second modularity review, row 5, which took every listed story into
+// these steps: the two test benches and the dive have none; any other story without a cue fails the step)
+const NO_CUES = { cellstress: 'a measuring bench, a story of 16 s', drawlab: 'a test bench for judging, a story of 8 s', dive: 'none in its timeline: one shot of four minutes' };
 const SFX_PICK = {
   airports: ['selectAirport(A("SYD"))', 'pick'],
   cdk5: ['openScene("calpain")', 'whoosh'],   // (its scenes are the authors' arrangements, not sets)
@@ -91,12 +96,15 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
   // Slideshow: the story waits at the end of a chapter (exactly at its stop, Next shown on the page and the
   // headset panel), Next goes on; the last chapter waits too before the end opens explore mode
   await step(`${key}: slideshow stops at the end of a chapter, Next goes on`, async () => {
-    const bad = await page.evaluate(async k => {
+    const bad = await page.evaluate(async ([k, NONE]) => {
       const sleep = ms => new Promise(r => setTimeout(r, ms)), peek = src => HOST.cur.peek(src), out = [];
       const until = async (f, ms) => { for (let n = 0; n < ms / 50 && !f(); n++) await sleep(50); return f(); };
       const foot = () => peek(`(() => { XR.on = true; for (const P of XR.panels) { P.last = ''; P.t = -1e9; panelTick(P, performance.now() + 1e6); } XR.on = false; return XR.foot.regions.map(r => r.id); })()`);
       const back = peek('APP.t');   // where the story was: the steps after this one start from there, as before
       HOST.slides.set(k, true);
+      // (a story that never waits at a chapter's end says so with its own slidesOn, false whatever the switch: the dive, one
+      // shot (its src/SPEC.md, section 11); taken into these steps by the second modularity review, row 5. Said, not judged)
+      if (!peek('typeof slidesOn !== "function" || slidesOn()')) { HOST.slides.set(k, false); return [NONE]; }
       if (!HOST.slides.on(k) || HOST.slides.on(k === 'airports' ? 'proteins' : 'airports')) out.push('the story\'s own switch is not its own');
       const last = peek('CH.length - 1'), frames = n => until(((f0) => () => window.__frames >= f0 + n)(window.__frames), 30000);
       // (headless frames can be slow: the clock is put a frame before each stop, and the checks wait for frames)
@@ -112,7 +120,8 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
         // (from where the sound is: a slow page's clock can lag it, even past the words' end)
         const tail = v > s, T = peek('SLIDE.tail');
         if (tail && !(T && T.v === Math.max(v, T.t) && (T.t > v - 0.1 || peek('slideSound()[0]')))) out.push(`chapter ${i + 1}: the voice does not finish its chapter at the stop (${JSON.stringify(T)}, ${peek('slideSound()')})`);
-        if (!tail && !peek('AUD.pos()') && (T || peek('slideSound()[0]'))) out.push(`chapter ${i + 1}: the narration plays on at a stop with no voice to finish`);
+        // (a story with no recording yet, a starter or one new.mjs made, has no AUD: the second modularity review, row 5)
+        if (!tail && !peek('AUD && AUD.pos()') && (T || peek('slideSound()[0]'))) out.push(`chapter ${i + 1}: the narration plays on at a stop with no voice to finish`);
         await frames(2);
         const nb = document.getElementById('btnNext'), bar = document.getElementById('btnNextBar');
         if (!nb || nb.hidden || !nb.offsetParent) out.push(`chapter ${i + 1}: no Next on the page`);
@@ -143,15 +152,16 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
       HOST.slides.setGlobal(false);
       peek(`APP.enterStory(${back})`);
       return out;
-    }, key);
-    if (bad.length) errors.push(...bad.map(b => `${key}: ${b}`));
+    }, [key, NO_SLIDES]);
+    if (bad[0] === NO_SLIDES) console.log(`     (${key}: no slideshow, its slidesOn false whatever the switch: the story never waits at a chapter's end)`);
+    else if (bad.length) errors.push(...bad.map(b => `${key}: ${b}`));
   });
   // Sound effects (phase 2): the story's cue table (names the shell knows, places that resolve, times within the story;
   // a background only for the flock and the pass story),
   // none over a scrub, exactly the cues the clock crosses while it plays, an explore action's sound (SFX_PICK) and a
   // pretend headset's press on a story panel button clicking (the log of what was asked for: SFXQ.log)
   await step(`${key}: sound effects: its cues, a scrub, a stretch played, a pick, a panel press`, async () => {
-    const bad = await page.evaluate(async ([k, pick]) => {
+    const bad = await page.evaluate(async ([k, pick, noCues]) => {
       const sleep = ms => new Promise(r => setTimeout(r, ms)), peek = src => HOST.cur.peek(src), out = [];
       const until = async (f, ms) => { for (let n = 0; n < ms / 50 && !f(); n++) await sleep(50); return f(); };
       const frames = n => until(((f0) => () => window.__frames >= f0 + n)(window.__frames), 30000);
@@ -163,24 +173,28 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
       if (peek('SFXQ.spans.some(s => !SFX_LIB.DRONES[s.name])')) out.push('a span of an unknown continuous sound');
       // a background only for the flock and the pass story (the owner, 30 October 2026: the others went)
       if (!!window.SFX_LIB.bedOf(k) !== (k === 'flock' || k === 'pass')) out.push(`a background where none belongs, or none for the flock or pass: '${window.SFX_LIB.bedOf(k)}'`);
-      if (!cues.length) return out.concat(['no cues']);
+      // (a story with no cue at all fails, but the explore action and the panel press below still run; those NO_CUES names,
+      // taken in by the second modularity review's row 5, are said in a note)
+      if (!cues.length && !noCues) out.push('no cues');
       const back = peek('APP.t'), n0 = () => peek('SFXQ.n');
-      // a scrub across cues while paused adds none
-      peek('(APP.mode === "story" || APP.enterStory(0), APP.playing = false)'); await frames(2);
-      let k0 = n0();
-      for (const c of cues.slice(0, 6)) { peek(`APP.seek(${c[1]} + 0.05)`); await frames(1); }
-      const live = peek('typeof sfxLive === "function"');
-      if (!live && n0() !== k0) out.push(`a scrub played ${n0() - k0} sounds: ${JSON.stringify(peek('SFXQ.log.slice(-3)'))}`);
-      // a stretch played: exactly the cues it crosses (a live story's own sounds aside)
-      const c = cues.find(c => c[1] >= 1.5) || cues[0], a = Math.max(0, c[1] - 0.5);
-      peek(`(APP.seek(${a}), APP.playing = true)`);
-      k0 = n0();
-      if (!await until(() => peek('APP.t') >= c[1] + 0.4 || !peek('APP.playing'), 30000)) out.push('the story did not play on');
-      peek('APP.playing = false');
-      const t1 = peek('APP.t'), got = peek(`SFXQ.log.slice(-${Math.min(64, Math.max(1, n0() - k0))})`).filter(e => e[2] === 'story');
-      const want = cues.filter(q => q[1] > a && q[1] <= t1 + 1e-6), match = (e, q) => e[0] === q[0] && e[1] >= q[1] - 0.006 && e[1] - q[1] < 1.6;   // (the log keeps APP.t to the hundredth)
-      const cueLike = got.filter(e => cues.some(q => match(e, q)));
-      if (n0() === k0 || cueLike.length !== want.length || want.some(q => !cueLike.some(e => match(e, q)))) out.push(`played ${a.toFixed(2)} to ${t1.toFixed(2)} s: logged ${JSON.stringify(cueLike)}, expected ${JSON.stringify(want.map(q => [q[0], q[1]]))}`);
+      if (cues.length) {
+        // a scrub across cues while paused adds none
+        peek('(APP.mode === "story" || APP.enterStory(0), APP.playing = false)'); await frames(2);
+        let k0 = n0();
+        for (const c of cues.slice(0, 6)) { peek(`APP.seek(${c[1]} + 0.05)`); await frames(1); }
+        const live = peek('typeof sfxLive === "function"');
+        if (!live && n0() !== k0) out.push(`a scrub played ${n0() - k0} sounds: ${JSON.stringify(peek('SFXQ.log.slice(-3)'))}`);
+        // a stretch played: exactly the cues it crosses (a live story's own sounds aside)
+        const c = cues.find(c => c[1] >= 1.5) || cues[0], a = Math.max(0, c[1] - 0.5);
+        peek(`(APP.seek(${a}), APP.playing = true)`);
+        k0 = n0();
+        if (!await until(() => peek('APP.t') >= c[1] + 0.4 || !peek('APP.playing'), 30000)) out.push('the story did not play on');
+        peek('APP.playing = false');
+        const t1 = peek('APP.t'), got = peek(`SFXQ.log.slice(-${Math.min(64, Math.max(1, n0() - k0))})`).filter(e => e[2] === 'story');
+        const want = cues.filter(q => q[1] > a && q[1] <= t1 + 1e-6), match = (e, q) => e[0] === q[0] && e[1] >= q[1] - 0.006 && e[1] - q[1] < 1.6;   // (the log keeps APP.t to the hundredth)
+        const cueLike = got.filter(e => cues.some(q => match(e, q)));
+        if (n0() === k0 || cueLike.length !== want.length || want.some(q => !cueLike.some(e => match(e, q)))) out.push(`played ${a.toFixed(2)} to ${t1.toFixed(2)} s: logged ${JSON.stringify(cueLike)}, expected ${JSON.stringify(want.map(q => [q[0], q[1]]))}`);
+      }
       // an explore action's sound (the table's, else another scene), and a room's state applied in silence
       if (!pick && peek('typeof openScene === "function" && typeof GL !== "undefined" && !!GL.sets && (typeof SCENES !== "undefined" ? SCENES.length : Object.keys(GL.sets).length) > 1'))   // (a story of one scene, as Back into the cell: no other to open) pick = ['openScene((typeof SCENES !== "undefined" ? SCENES.map(s => s[0]) : Object.keys(GL.sets)).find(k => GL.sets[k] && k !== X.scene))', 'whoosh'];
       if (pick) {
@@ -211,7 +225,8 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
       if (r !== 'click') out.push(`a press on the story panel's button: ${r}`);
       peek(`(APP.enterStory(${back}), APP.playing = false)`);
       return out;
-    }, [key, SFX_PICK[key]]);
+    }, [key, SFX_PICK[key], NO_CUES[key] || '']);
+    if (NO_CUES[key]) console.log(`     (${key}: no cues, as NO_CUES says: ${NO_CUES[key]})`);
     if (bad.length) errors.push(...bad.map(b => `${key}: sound effects: ${b}`));
   });
   await step(`${key}: explore mode and headset panels`, () => page.evaluate(L => HOST.cur.peek(`(() => {
