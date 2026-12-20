@@ -11,12 +11,12 @@
 - 254: The rules a package keeps (0.5 KB)
 - 262: The app's own stories as packages (v185) (3.9 KB)
 - 300: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 382: Writing one (21.6 KB)
+- 382: Writing one (26.0 KB)
   - 393: The template (`tools/packages/template/`) (7.9 KB)
   - 451: The example (`packages/hello/`) (3.1 KB)
   - 484: The cell stress test (`packages/cellstress/`) (2.7 KB)
   - 507: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 537: Checking one (`tools/packages/check.mjs`) (4.2 KB)
+  - 537: Checking one (`tools/packages/check.mjs`) (8.6 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -536,9 +536,55 @@ when its models fail to load at the load.
 
 ### Checking one (`tools/packages/check.mjs`)
 
-`node tools/packages/check.mjs packages/<key> [--load] [--phone] [--shots <dir>]` (`docs/agents/testing.md`, "Other tools", the `check.mjs` and `scan.mjs` rows; the old text:
+`node tools/packages/check.mjs packages/<key> [--build] [--load] [--phone] [--shots <dir>]` (`docs/agents/testing.md`, "Other tools", the `check.mjs` and `scan.mjs` rows; the old text:
 `docs/history/testing.md`, "Story packages"): the rules of `SPEC.md`, statically and with `--load` headless. A package's author runs it after building;
 `packages/hello` passes it with `--load --phone`, and a copy with the rules broken fails on each.
+
+**The honest load check** (the second modularity review, row 1, 20 December 2026; until then `--load` played 0.5 to 3.5 s
+and sat paused at half the story, so a set that threw in a later chapter passed, and an old `main.js` passed after a failed
+build):
+
+- `--build` and `--load` first run the package's `src/build.mjs --check`: a `main.js` that is not what the sources build
+  fails (it was a warning under `--build` alone), naming the build's own message, and no page opens.
+- `--load` then plays every chapter: each walked from its start to the next one's (the first from 0, the last to the end),
+  the story playing, its clock put on in steps of `T_END / 150` seconds (0.5 to 2) with two frames drawn at each, then the
+  end played into explore mode; and opens every explore scene `SCENES` declares (`openScene`, as its chip does), each drawn
+  0.6 s, before the tabs, the shared state and the languages as before. Its line ends *its N chapters played through in
+  S s, its M explore scenes opened; T s in all*.
+- Every page error, console error and failed file of the package fails the check, one line a message, named by the moment
+  it first came in (`while it loads`, `chapter 3 of 3, "Shortcuts" (0:44 to 1:14)`, `the story's end`, `explore scene
+  circle`, `explore tab scenes`, `the story in de` ...), with its count and the other moments (five messages at most, then
+  how many more). An error while the story loads stops the check at once, *the story did not load* (a story that threw as
+  it started waited out the 180 s).
+- A scene `openScene` does not open (its set not made) is a warning.
+- What a story still makes between frames (`info.building()`) is waited for: after the load up to 30 s, at a step or a
+  scene up to 3 s, its sets (`GL.jobPend`) until built, `PRIME`'s queue only while it shrinks (a page in software
+  graphics sends to the card only at 50 frames a second or better, so the queue can stand still for good: pass keeps
+  15). A build that outlasts its wait is a warning, and the walk then waits no more.
+- Times on 20 December 2026 (seconds in all, the chapters' walk in brackets; one at a time, a cloud machine of 4 cores
+  shared with another builder): airports 49 (37), cdk5 37 (21), cellstress 14, crowds 11, dive 54 to 65 (39), drawlab 25,
+  endo 58 (40), exhubs 27, exposome 60 (45), exring 17, flock 17, hello 14, lbi 62 (43), micro 62 (46), mutation 24, nmd
+  94 (75), ovary 31, pass 63 (41: two languages), pet 56 (39), ppicell 97 (86), proteins 23, qubits 27, robots 20, soil 58
+  (45), spatial 31, starter-body 34, starter-cell 22, starter-data 13, starter-net 15, starter-protein 21, starter-zoom
+  25, topo 55 (35), tutorial 14, zoom 45 to 58 (23 to 33). No package failed; the walk takes about a tenth of a story's
+  length, so the longest stories pass 90 s.
+
+Each author's tool refuses a flag it does not know, or one without its value, with the usage and exit 2 (`check.mjs
+--lood`, `src/build.mjs --chek`, which wrote `main.js`, `publish.mjs --dyr`, which went on as a real run; `new.mjs` exits 2
+there too): `tools/lib/args.mjs`. The build's flags are `BUILD_FLAGS` in `tools/engine/story.mjs` (`--check`, `--full
+[<file>]`, `--sets [<file>] [--list]`, `--uses`, `--root <dir>`), checked by `build()` before anything is read; a
+`build.mjs` with flags of its own or a write before `build()` calls `buildFlags(here, args, { <its flags> })` first (pass,
+dive and zoom: `--harness`, `--out`).
+
+The build also refuses (the same row) a network's recipe that `netGen` would change without a word: `recipeFaults` and
+`netFaults` in `tools/engine/story.mjs` read the `gen` of the options each `netSet(K, NET, '<k>')` is given, by running the
+file of `src/sets/` that declares the constant it names in a vm, and fail an option netGen does not know (`colour`), a
+`kind` it does not make, `n`, `k`, `groups` or `rounds` outside their ranges or not whole (`n: -5` made 4 nodes while the
+words quoted -5), `p` or `out` outside 0 to 1, a `seed` that is not whole, `layouts` it does not make, `labels` of a layout
+the network lacks; and a layout number the timeline gives `<k>_la` or `<k>_lb` (`start`, and the `from`, `to` or `v` of its
+events) past the recipe's list (`net_lb: 7` of three), each naming the file, the field and the fix. A recipe it cannot read
+so is a warning. A `start` value that is no number names its param and value (`start.net_lb is "spirals"`), in
+`tools/engine/timeline.mjs`. `num()` rounds to a whole number (`AUTHORING.md`, section 15).
 
 A `needs` above the shell's release of the app it is checked in (`HOST.shell.n`: `index.html`'s stamp, `version.json`'s
 `shell.n`, which `tools/release.mjs` moves only when a shell file changes, so it can be below `sw.js`'s `VERSION`) is a

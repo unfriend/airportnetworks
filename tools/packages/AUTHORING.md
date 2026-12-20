@@ -1720,7 +1720,8 @@ English only. The language is each device's own, never shared in a room.
   ```
 
 - `{0}`, `{1}` ... are what the story fills in: `T('title.points', num(FACTS.points))`. `num(n)` writes a number as the
-  language does (12,345; 12.345). A translation that fills other values than the first language's is warned.
+  language does (12,345; 12.345). It rounds to a whole number (4.4 shows as 4): write a share or a decimal yourself.
+  A translation that fills other values than the first language's is warned.
 - Words go where HTML goes (the panel, a label) as HTML: a `<b>` may stand in them; in the panes as plain text.
 
 **Which key goes where.**
