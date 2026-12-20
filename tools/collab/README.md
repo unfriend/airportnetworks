@@ -48,7 +48,9 @@ drop, since the runner calls `applyKeys` only once every file has loaded.
 
 ## Running
 
-- No flag: the main run, every round marked `main` in the order of the files (about 50 minutes).
+- No flag: the main run, every round marked `main` in the order of the files (about 70 minutes, estimated, not yet measured
+  whole: about 50 before row 5 of the second modularity review took some 15 more stories into the per-story part, each
+  story a minute or more there; `--round main --keys <key>`, one story and the pretend headset's, took 7 to 9 minutes).
 - A round's flag, or `--round <id,...>` (an id, a flag without its dashes, or a file's words): those rounds alone, each
   in the order of the files, under the name `flagId` or `id`. Several flags run each one (before 18 December 2026 only
   the first given ran).

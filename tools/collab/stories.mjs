@@ -3,7 +3,11 @@
 // loaded, so a round that takes its story at load keeps it).
 // Adding a story: give it its hooks (the plan's section 7, as the flock has them), then an entry in STORIES:
 //   change / back: code (run with HOST.cur.peek) that changes the story's shared explore state, and changes it
-//                  again differently (both must change what collab.state() returns)
+//                  again differently (both must change what collab.state() returns); or each a function of the page,
+//                  async p => ..., which does it itself (p.evaluate) and may answer an object the main run reads: from
+//                  change { s0 (the state before), what (what it set) } or { none (why the story has no shared state) }
+//                  or { why (why it found nothing to set): a failure }; from back { why (it could not) }. autoEntry's are
+//                  such functions, and an entry with auto: true is held to its state coming back exactly (s0)
 //   effect (optional): quiet stops the story's own effects, idle is true when none is playing, send causes one
 //                  (calling HOST.collab.effect), seen is true on the other page once it plays there
 //   more (optional): async (A, B, C) => more checks of its own, after the effect (A changed things, B and C follow)
@@ -226,21 +230,27 @@ const STORIES = {
 // checks take (from the last of the open scene's controls to the first, its other option, then each field of the state:
 // a flag turned over, a number moved, another of the values XDEF allows; then another tab, another scene), the first
 // that changes what state() returns; back applies the state from before on page B (set a field, see it on the others,
-// apply it back). The kinds come from src/shape.json where the build records one (else from the values). A story whose
-// collab.state() gives nothing (undefined: the shell sends none) has no shared state and says so; one where no such change
-// is found fails the round: write it an entry above
+// apply it back: the state from before must come back exactly, AGENTS.md's apply(state()) gives the same state()). A
+// control with no options (a number or a flag in a story's own ctl) is tried too: apply takes it or the state stays (the
+// engine's collabApply takes only a control's options). Each is applied straight on page A with collab.apply, not by the
+// story's own controls (the shell publishes what state() then gives, its poll). The kinds come from src/shape.json where
+// the build records one (else from the values). A story whose collab.state() gives nothing (undefined or null: the shell
+// sends none) has no shared state and says so; one with no collab.state or apply at all (hooks every story keeps), and one
+// where no such change is found, fail the round (with each apply's error, where one threw): write it an entry above
 const AUTO_CHANGE = kinds => {
   const C = HOST.cur && HOST.cur.collab, J = JSON.stringify;
   const pk = s => { try { return HOST.cur.peek(s); } catch (e) { return undefined; } };
-  if (!C || typeof C.state !== 'function' || typeof C.apply !== 'function') return { none: 'it has no collab.state and apply' };
+  if (!C || typeof C.state !== 'function' || typeof C.apply !== 'function') return { why: 'it has no collab.state and apply, hooks every story keeps (AGENTS.md)' };
   const s0 = C.state();
-  if (s0 === undefined) return { none: 'its collab.state() gives nothing' };
+  if (s0 === undefined || s0 === null) return { none: `its collab.state() gives ${s0}` };
   if (!s0 || typeof s0 !== 'object') return { why: 'its state is no object: ' + J(s0) };
   const was = J(s0), cands = [], other = (xs, x) => (xs || []).filter(o => o !== x).slice(0, 1);
   const ctl = s0.ctl && typeof s0.ctl === 'object' ? s0.ctl : {};
   for (const sc of Object.keys(ctl).sort((a, b) => (b === s0.scene) - (a === s0.scene))) {
     const opts = pk(`(sc => (typeof ctlsOf === 'function' ? ctlsOf(sc) : typeof GL !== 'undefined' && GL.sets && GL.sets[sc] && GL.sets[sc].controls || []).map(c => [c.key, (c.options || []).map(o => o[0])]))(${J(sc)})`) || [];
     for (const [k, os] of opts.slice().reverse()) if (k in (ctl[sc] || {})) for (const o of other(os, ctl[sc][k])) cands.push([['ctl', sc, k], o]);
+    // (a control of the state with no options found: a flag turned over, a number moved, if apply takes it)
+    for (const [k, x] of Object.entries(ctl[sc] || {})) if (!opts.some(o => o[0] === k && o[1].length)) for (const v of typeof x === 'boolean' ? [!x] : Number.isFinite(x) ? [x * 0.5, x * 1.5, x + 1, x - 1] : []) if (v !== x) cands.push([['ctl', sc, k], v]);
   }
   for (const k of Object.keys(s0)) {
     if (['v', 'tab', 'scene', 'ctl'].includes(k)) continue;
@@ -254,13 +264,14 @@ const AUTO_CHANGE = kinds => {
     const xs = pk(`typeof ${list} !== 'undefined' && Array.isArray(${list}) ? ${list}.map(t => Array.isArray(t) ? t[0] : t) : null`);
     if (f in s0) for (const v of other(xs, s0[f])) cands.push([[f], v]);
   }
+  const threw = [];
   for (const [at, v] of cands) {
     const t = JSON.parse(was);
     at.slice(0, -1).reduce((o, n) => o[n], t)[at[at.length - 1]] = v;
-    try { C.apply(t); } catch (e) { continue; }
+    try { C.apply(t); } catch (e) { threw.push(`${at.join('.')} = ${J(v)}: ${(e && e.message) || e}`); continue; }
     if (J(C.state()) !== was) return { s0, what: at.join('.') + ' = ' + J(v) };
   }
-  return { why: `no change of its state found (${cands.length} tried: ${cands.map(c => c[0].join('.')).join(', ') || 'none'})` };
+  return { why: `no change of its state found (${cands.length} tried: ${cands.map(c => c[0].join('.')).join(', ') || 'none'}${threw.length ? `; apply threw for ${threw.length}: ${threw.slice(0, 3).join('; ').slice(0, 400)}` : ''})` };
 };
 const autoEntry = key => {
   let kinds = {};
@@ -268,10 +279,15 @@ const autoEntry = key => {
   const E = {
     auto: true,
     change: async p => { const r = await p.evaluate(AUTO_CHANGE, kinds); E.s0 = r.s0; return r; },
-    back: p => p.evaluate(s => { HOST.cur.collab.apply(s); }, E.s0),
+    // (nothing to bring back when change found nothing: its check has failed already; an apply that throws is said, one red
+    // check, not the whole run thrown)
+    back: async p => (E.s0 === undefined ? { why: 'no change was made' } : p.evaluate(s => { try { HOST.cur.collab.apply(s); return null; } catch (e) { return { why: 'apply threw: ' + ((e && e.message) || e) }; } }, E.s0)),
   };
   return E;
 };
+// the icon each story's own record names (its story.json, or its stories/list.js entry; a page of STORY_EXTRA too), by key:
+// what the icon checks want, whatever the page made of it ('' none: the fallback shape)
+const iconsNamed = () => { const S = storiesOf(root); return Object.fromEntries(S.all.concat(S.listed).map(s => [s.key, (s.meta && s.meta.icon) || ''])); };
 // the stories that are there (tools/stories.mjs: stories/list.js and the app's own story packages, v171, v185): an entry
 // here for a story no longer there is left out; every story on a set of cards (S.listed: an Experiments story or one with
 // no order too) without an entry gets one made from its shared state (autoEntry), before the last (the pretend headset's).
@@ -282,10 +298,10 @@ const prune = () => {   // (called by applyKeys, so --list and --help print no n
   for (const k of Object.keys(STORIES)) if (!there.includes(k)) { console.log(`note: ${k} is not one of the app's stories: its round is left out`); delete STORIES[k]; }
   const none = S.listedKeys.filter(k => !STORIES[k]);
   if (!none.length) return;
-  const last = Object.keys(STORIES).at(-1), keep = STORIES[last];
-  delete STORIES[last];
+  const last = Object.keys(STORIES).at(-1), keep = last === undefined ? null : STORIES[last];
+  if (keep) delete STORIES[last];
   for (const k of none) STORIES[k] = autoEntry(k);
-  STORIES[last] = keep;
+  if (keep) STORIES[last] = keep;
 };
 const HEADSET_STORY = 'flock', OTHER_STORY = 'spatial', PICK_STORY = 'proteins', MOVE_STORY = 'nmd';   // (PICK_STORY: its card is pointed at)
 // --quick: only the last story of STORIES in the per-story part; --keys <a,b>: only those (and the last, the pretend
@@ -301,4 +317,4 @@ const applyKeys = OPT => {
   if (OPT.quick) for (const k of Object.keys(STORIES).slice(0, -1)) delete STORIES[k];
   return '';
 };
-export { HEADSET_STORY, MOVE_STORY, OTHER_STORY, PICK_STORY, STORIES, applyKeys };
+export { HEADSET_STORY, MOVE_STORY, OTHER_STORY, PICK_STORY, STORIES, applyKeys, iconsNamed };

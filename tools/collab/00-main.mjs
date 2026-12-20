@@ -47,7 +47,7 @@
 import path from 'path';
 import fs from 'fs';
 import { angle, base, browser, check, clockOf, def, dist, errors, fmt, near, open, peek, port, r3, ready, roomInfo, round, shots, sleep, startRelay, stateOf, stationOf, stopRelay, until } from './head.mjs';
-import { HEADSET_STORY, MOVE_STORY, OTHER_STORY, PICK_STORY, STORIES } from './stories.mjs';
+import { HEADSET_STORY, MOVE_STORY, OTHER_STORY, PICK_STORY, STORIES, iconsNamed } from './stories.mjs';
 import { FLOOR, LOCAL, ROOM, SHARED, TIP, apply, awaySpot, frameFor, frames, goRoom, headAt, headView, ownPose, personFollow, pointAt, rigAt, rigOf, ringAt, rot, setRoom, sleepWake, spaceBack, standbySteps, unapply, unit, walk, xrInstall } from './kit.mjs';
 
 // ---- the stations' icons in a headset in a room (with a pretend headset H aligned in the room; S any station, to find a
@@ -68,21 +68,25 @@ async function headsetIcons(H, S) {
   await goRoom(H, sp[0], 1.6, sp[1], Math.atan2(sp[0], sp[1]));
   await step(800);
   // every station's icon: its miniature, in its colour, turning
-  const icons = () => H.evaluate(() => [...HOST.collab.overlay().rings].map(([id, o]) => {
+  // (the icon each story's own record names, its story.json (stories.mjs iconsNamed), not the page's entry: one the page
+  // dropped is still wanted)
+  const named = iconsNamed();
+  const icons = () => H.evaluate(named => [...HOST.collab.overlay().rings].map(([id, o]) => {
     const I = o.icon, s = HOST.collab.station(id), m = s && HOST.meta(s.story);
-    return { id, story: s && s.story, model: I.model, want: m && m.icon, col: '#' + I.halo.material.color.getHexString(), wcol: m && m.col.toLowerCase(), a: I.spin.rotation.y,
+    return { id, story: s && s.story, model: I.model, want: s ? named[s.story] || '' : '?', col: '#' + I.halo.material.color.getHexString(), wcol: m && m.col.toLowerCase(), a: I.spin.rotation.y,
       tris: (I.mesh.geometry.attributes.position.count + (I.see ? I.see.geometry.attributes.position.count : 0)) / 3, on: I.g.visible && I.k > 0.9 };
-  }));
+  }), named);
   // (a story whose story.json names no icon, a new one or an example, has no miniature: its station shows the fallback
-  // shape, in its colour and turning; the second modularity review, row 5)
-  const built = await until(H, () => { window.__xr.step(); return [...HOST.collab.overlay().rings].every(([id, o]) => o.icon.model || !(HOST.meta((HOST.collab.station(id) || {}).story) || {}).icon); }, null, 20000);
+  // shape, in its colour and turning; the second modularity review, row 5. One that names an icon waits for its
+  // miniature, and a ring with no station (want '?') fails below)
+  const built = await until(H, named => { window.__xr.step(); return [...HOST.collab.overlay().rings].every(([id, o]) => { const s = HOST.collab.station(id); return !!s && (o.icon.model || !named[s.story]); }); }, named, 20000);
   const i0 = await icons();
   // (a headset that has walked into a circle sees the others' icons, not its own station's)
   const own = await H.evaluate(() => (HOST.collab.live() ? HOST.collab.mine() : ''));
   // (frames until each has turned, up to 5 s: a page drawing in software can draw none in 400 ms)
   let i1 = [];
   for (let k = 0; k < 12; k++) { await step(400); i1 = await icons(); if (i1.every((x, j) => x.id === own || angle(x.a, i0[j].a) > 0.05)) break; }
-  const bad = i1.filter((x, k) => !((x.want ? x.model && x.model === x.want && x.tris > 300 : !x.model && x.tris > 0) && x.col === x.wcol && (x.id === own ? !x.on : x.on && angle(x.a, i0[k].a) > 0.05)));
+  const bad = i1.filter((x, k) => !(x.story && (x.want ? x.model && x.model === x.want && x.tris > 300 : !x.model && x.tris > 0) && x.col === x.wcol && (x.id === own ? !x.on : x.on && angle(x.a, i0[k].a) > 0.05)));
   check(`icons: every station's icon is built from its story's miniature (its package's minis.js), in its colour and turning${own ? ' (but its own station\'s: the headset is in its circle)' : ''}`,
     built && i1.length > 5 && !bad.length, JSON.stringify({ built, n: i1.length, bad }));
   // Add here lists the pages that are not stories after the stories
@@ -270,6 +274,7 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
   await lookIs(B, 'face,fixed,true'); await lookIs(C, 'face,fixed,true');
 
   // ------------------------------------------------- each story, followed --
+  const noState = [];   // (the stories with no shared state, counted at the end of this part)
   for (const [key, T] of Object.entries(STORIES)) {
     const id = await stationOf(A, key);
     for (const p of [A, B, C]) { await p.evaluate(i => HOST.collab.follow(i), id); }
@@ -301,10 +306,13 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
     await sleep(500);
     const cb2 = await clockOf(B);
     check(`${key}: pause reaches it, at the same moment, and it stays there`, paused && Math.abs(ca[2] - cb[2]) < 0.3 && Math.abs(cb2[2] - cb[2]) < 0.02, `A ${ca}, B ${cb}, then ${cb2}`);
-    // (to 20 s, or three fifths of a shorter story: the test benches' stories are 8 and 16 s long)
-    const jt = await peek(A, 'typeof T_END === "number" ? Math.min(20, Math.round(T_END * 6) / 10) : 20');
+    // (to 20 s, or three fifths of a shorter story: the test benches' stories are 8 and 16 s long; at least 1 s from where
+    // the clock stands, else a fifth or nine tenths of the story, whichever is farther: a jump that hardly moves the clock
+    // proves nothing)
+    const jt = await peek(A, '(() => { const T = typeof T_END === "number" ? T_END : 40, c = [Math.min(20, Math.round(T * 6) / 10), Math.round(T * 2) / 10, Math.round(T * 9) / 10]; return c.find(x => Math.abs(x - APP.t) >= 1) ?? c.sort((a, b) => Math.abs(b - APP.t) - Math.abs(a - APP.t))[0]; })()');
+    const jFrom = (await clockOf(B))[2];
     await peek(A, `APP.seek(${jt})`);
-    check(`${key}: a jump reaches it`, await until(B, jt => Math.abs(HOST.cur.peek('APP.t') - jt) < 0.3, jt, 5000));
+    check(`${key}: a jump reaches it (${jFrom.toFixed(1)} to ${jt} s)`, await until(B, jt => Math.abs(HOST.cur.peek('APP.t') - jt) < 0.3, jt, 5000));
     // slideshow on page A only (a setting per device): its stop at a chapter's end pauses the station for the others
     // at that t, and its Next plays it again (once, on the first story followed here)
     if (!slidesSeen) {
@@ -317,18 +325,20 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
         const busy = cues.find(c => cues.filter(d => d[1] >= c[1] && d[1] < c[1] + 6).length >= 3) || cues[0];
         const w0 = Math.max(0, busy[1] - 2), w1 = w0 + 9, n = p => peek(p, 'SFXQ.n');
         const cueOf = e => cues.find(c => c[0] === e[0] && e[1] >= c[1] - 0.006 && e[1] - c[1] < 1.6);   // (the log keeps APP.t to the hundredth)
-        // (only what each page logged since the window began, k0: the play and pause steps before it may have reached a
-        // cue near the story's start, which a new story's busiest stretch can be; logged then, it counted twice)
-        const logOf = (p, a, b, k0) => peek(p, `SFXQ.log.slice(-Math.max(0, Math.min(SFXQ.log.length, SFXQ.n - ${k0}))).filter(e => e[2] === 'story' && e[1] > ${a} && e[1] <= ${b})`);
+        // (only what each page logged since the window began: the play and pause steps before it may have reached a cue near
+        // the story's start, which a new story's busiest stretch can be; logged then, it counted twice. The entries there
+        // before are marked by themselves (each a list of its own, SFXQ.log): a count of plays cannot mark them, since SFXQ.n
+        // also counts the hovers, which are never logged)
+        const logOf = (p, a, b) => p.evaluate(([a, b]) => HOST.cur.peek('SFXQ.log').filter(e => !window.__sfxOld.has(e) && e[2] === 'story' && e[1] > a && e[1] <= b), [a, b]);
         // each page's frames as it drew them (requestAnimationFrame: the time, its clock, playing), so that a page is
         // asked for exactly the cues its own frames reach: a cue more than 1.5 s late is dropped by design (sfxStep), and
         // three pages drawing the globe in software on a busy machine can draw one frame every few seconds (a headset
         // draws 72 to 90 a second); a page too slow for every cue is said so, not counted as hearing them
         for (const p of [A, B, C]) await p.evaluate(() => { const F = window.__sfxF = []; const f = () => { if (window.__sfxF !== F) return; F.push([performance.now(), HOST.cur.peek('APP.t'), HOST.cur.peek('APP.mode === "story" && APP.playing') ? 1 : 0]); requestAnimationFrame(f); }; requestAnimationFrame(f); });
-        const k0 = await Promise.all([A, B, C].map(n));
+        for (const p of [A, B, C]) await p.evaluate(() => { window.__sfxOld = new Set(HOST.cur.peek('SFXQ.log')); });
         await peek(A, `(APP.seek(${w0}), APP.playing || APP.togglePlay())`);
         for (const p of [A, B, C]) await until(p, w => HOST.cur.peek('APP.t') > w, w1, 25000);
-        const logs = await Promise.all([A, B, C].map((p, i) => logOf(p, w0, w1 + 1.6, k0[i])));
+        const logs = await Promise.all([A, B, C].map(p => logOf(p, w0, w1 + 1.6)));
         const fr = await Promise.all([A, B, C].map(p => p.evaluate(() => { const F = window.__sfxF || []; window.__sfxF = null; return F; })));
         const want = cues.filter(c => c[1] > w0 + 0.4 && c[1] <= w1), seqs = logs.map(l => l.map(cueOf).filter(Boolean).map(c => c.join(' ')));
         // a cue a page's frames reach: two frames in a row while playing, its clock before the cue and at most 1.2 s past
@@ -394,15 +404,24 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
     // or that the story has no shared state, or why it found nothing to set)
     const act = (p, c) => typeof c === 'function' ? c(p) : peek(p, c);
     const said = await act(A, T.change);
-    if (T.auto && said && said.none) console.log(`     (${key}: no shared state, ${said.none}: the explore state's two checks left out)`);
+    // (a story whose collab.state() gives nothing, undefined or null (the shell sends none for either), has no shared state:
+    // said as a check of its own and counted at the end of this part; a story with no collab.state or apply at all fails
+    // the next check, with why)
+    if (T.auto && said && said.none) { noState.push(key); check(`${key}: no shared state (${said.none}): the explore state's two checks left out`, true); }
     else {
-      if (T.auto) console.log(`     (${key}: no entry in stories.mjs: its round made from its shared state, ${said && said.what || 'nothing set'})`);
+      if (T.auto) console.log(`     (${key}: no entry in stories.mjs: its round made from its shared state, ${said && said.what ? said.what + ', applied on page A with collab.apply, not by its own controls' : 'nothing set'})`);
       const s1 = await stateOf(A);
       const same = (p, s) => until(p, s => JSON.stringify(HOST.cur.collab.state()) === s, s, 6000);
       check(`${key}: the explore state reaches the others`, s1 !== s0 && await same(B, s1) && await same(C, s1), `${T.auto && said && said.why ? said.why + '; ' : ''}${s0} -> ${s1}, B ${await stateOf(B)}`);
-      await act(B, T.back);
-      const s2 = await stateOf(B);
-      check(`${key}: and comes back the other way`, s2 !== s1 && await same(A, s2), `B ${s2}, A ${await stateOf(A)}`);
+      // (an entry made from the shared state with no change found has failed above: nothing to bring back. Its back applies
+      // the state from before the change on page B, and that state must come back exactly: apply(state()) gives the same
+      // state() (AGENTS.md), so a field apply ignores or half applies is caught)
+      if (!(T.auto && said && said.why)) {
+        const back = await act(B, T.back);
+        const s2 = await stateOf(B), whole = !T.auto || s2 === s0;
+        check(`${key}: and comes back the other way${T.auto ? ', to the state from before exactly' : ''}`, s2 !== s1 && whole && await same(A, s2),
+          `${T.auto && back && back.why ? back.why + '; ' : ''}${whole ? '' : `not the state from before (${s0}); `}B ${s2}, A ${await stateOf(A)}`);
+      }
     }
     if (T.effect) {
       const E = T.effect;
@@ -439,6 +458,7 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
     await peek(A, 'APP.enterExplore()');
     await until(C, () => HOST.cur.peek('APP.mode') === 'explore', null, 5000);
   }
+  console.log(`     (${Object.keys(STORIES).length} stories followed; ${noState.length} with no shared state${noState.length ? ': ' + noState.join(', ') : ''})`);
 
   // ----------------------------------- two people, two controls, at once --
   // A and B change different controls of the station they follow (the last story's) at the same moment: neither
@@ -764,14 +784,15 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
   // before any circle every station shows its story's icon over its ring: its miniature (its package's minis.js, its entry's icon;
   // built one a frame, the fallback until then), in the story's colour and turning, and its card
   const stationFor = async k => { const s = await H.evaluate(k => HOST.collab.stations().find(s => s.story === k) || null, k); if (!s) throw new Error('no station for ' + k); return s; };
-  const iconsSeen = () => H.evaluate(() => [...HOST.collab.overlay().rings].map(([id, o]) => {
+  const named = iconsNamed();
+  const iconsSeen = () => H.evaluate(named => [...HOST.collab.overlay().rings].map(([id, o]) => {
     const I = o.icon, s = HOST.collab.station(id), m = s && HOST.meta(s.story);
-    return { id, story: s && s.story, key: I && I.key, model: I && I.model, wantModel: m && m.icon, tris: I && I.mesh.geometry.attributes.position.count / 3,
+    return { id, story: s && s.story, key: I && I.key, model: I && I.model, wantModel: s ? named[s.story] || '' : '?', tris: I && I.mesh.geometry.attributes.position.count / 3,
       col: I && '#' + I.halo.material.color.getHexString(), want: m && m.col.toLowerCase(), a: I && I.spin.rotation.y,
       on: !!I && I.g.visible && I.k > 0.9, y: I && +(I.g.position.y * o.g.scale.y).toFixed(3), mine: id === HOST.collab.mine() };
-  }));
-  // (a story with no icon in its story.json: the fallback shape, as in the icons round)
-  const built = await until(H, () => { window.__xr.step(); return [...HOST.collab.overlay().rings].every(([id, o]) => o.icon.model || !(HOST.meta((HOST.collab.station(id) || {}).story) || {}).icon); }, null, 20000);
+  }), named);
+  // (a story with no icon in its story.json: the fallback shape, as in the icons round; one that names one, its miniature)
+  const built = await until(H, named => { window.__xr.step(); return [...HOST.collab.overlay().rings].every(([id, o]) => { const s = HOST.collab.station(id); return !!s && (o.icon.model || !named[s.story]); }); }, named, 20000);
   const ic0 = await iconsSeen();
   await frames(H, 400); await frames(H, 200);   // (twice: one slow frame can fill a whole wait, drawn at its start)
   const ic1 = await iconsSeen(), nSt = await H.evaluate(() => HOST.collab.stations().length);
