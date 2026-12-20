@@ -906,8 +906,10 @@ void main() {
 // (level 0) for the nearest few (100 held, 300 just missed). The level by the molecule's size on screen (its reach over
 // its distance, in pixels, as molMesh chooses), with a margin each way (up past 1.1 of a threshold, down under 0.9), so
 // it never flips at a boundary; and never more of a level than its budget: a level that is full takes no more, and its
-// threshold rises (by 15 % a sweep) until the molecules in it fit, falling back (by 10 % a sweep) once there is room, so
-// the nearest stay.
+// threshold rises (by 15 % a sweep) while it turns a molecule away, falling back (by 10 % a sweep) once there is room, so
+// the nearest stay. A full level that turns none away keeps its threshold: a crowd settled with a level at its budget
+// stays as it is while the eye is still (20 December 2026: it rose at once, the fades it set off, timed by the clock, left
+// the levels where the frames' pace put them, so a seek's levels differed run to run).
 // Not every molecule each frame: a slice of them (o.slice, 2,048), in turn, so 20,000 take ten frames; settle() looks
 // at all at once (on the first frame, after count(), and for a jump or a seek: its levels then as a crowd made there
 // would have them).
@@ -1115,6 +1117,7 @@ const MOLC = (() => {
     const lvl = new Uint8Array(n), prev = new Uint8Array(n), t0 = new Float64Array(n), fading = new Int32Array(n), at = new Int32Array(n).fill(-1), flip = new Uint8Array(n);
     const inLvl = [0, 0, 0];
     let nf = 0, cnt = n, kN = 1, kM = 1, cursor = 0, swept = 0, need = true, dead = false;
+    const away = [0, 0, 0];   // (a molecule turned away from a level with a copy of its kind, this sweep: its threshold may rise)
     // ---- the far balls' fade bytes: each molecule's byte wanted (fw: written into the colours at once) and the byte on the
     // card (fc: handed over), those waiting listed (fl, nq) and sent a window of o.send balls a frame, from where the last
     // window ended (fcur, in balls; at least a window further on each frame, round the array), so a few molecules fading
@@ -1216,7 +1219,7 @@ const MOLC = (() => {
       for (const L of [1, 2]) for (const S of meshes[L]) if (S) { S.used = 0; for (const C of S.sub) { C.used = 0; C.mesh.count = 0; } }
       used.fill(0); tris = 0;
       slotOf[1].fill(-1); slotOf[2].fill(-1); at.fill(-1); flip.fill(0); fq.fill(0);
-      nf = 0; nq = 0; kN = 1; kM = 1; inLvl.fill(0);
+      nf = 0; nq = 0; kN = 1; kM = 1; inLvl.fill(0); away.fill(0);
       if (!sP) { sP = new Float32Array(Math.max(1, n)); sL = new Uint8Array(Math.max(1, n)); sW = new Int32Array(Math.max(1, n)); }
       const p = sP, L = sL;
       for (let i = 0; i < cnt; i++) { p[i] = camera ? px(i) : 0; L[i] = FORCED >= 0 ? FORCED : p[i] > PX[0] ? 2 : p[i] > PX[1] ? 1 : 0; }
@@ -1287,20 +1290,23 @@ const MOLC = (() => {
         if (w === lvl[i]) continue;
         // (a level up only with room, and its triangles within molTris: a slot it holds still (a fade turned back) counted already)
         if (w > lvl[i]) {
-          while (w > lvl[i] && (!room(w, i) || (slotOf[w][i] < 0 && tris + trisAt(w, i) - trisAt(lvl[i], i) > B.molTris))) w--;
+          while (w > lvl[i] && (!room(w, i) || (slotOf[w][i] < 0 && tris + trisAt(w, i) - trisAt(lvl[i], i) > B.molTris))) { if (meshes[w][kind[i]]) away[w] = 1; w--; }
           if (w <= lvl[i]) continue;
         }
-        if (!go(i, w, now) && w > 0 && w < lvl[i]) go(i, 0, now);   // (no room a level down: to the far balls)
+        if (!go(i, w, now) && w > 0 && w < lvl[i]) { if (meshes[w][kind[i]]) away[w] = 1; go(i, 0, now); }   // (no room a level down: to the far balls)
       }
       swept += m;
       sendFar();
       fadeSurfaces(now);
-      // once a sweep: a full level's threshold rises, one with room falls back toward its own
+      // once a sweep: a full level's threshold rises while it turns molecules away (the middle's too when the triangles
+      // are full and the near level turned one away), one with room falls back toward its own; full and turning none
+      // away, it stays (a settled crowd at rest: its levels as the settle left them, whatever the frames' pace)
       if (swept >= cnt) {
         swept = 0;
-        if (used[2] >= CAP[2]) kN *= 1.15; else if (used[2] < 0.8 * CAP[2] && kN > 1) kN = Math.max(1, kN / 1.1);
-        const fullM = used[1] >= CAP[1] || tris >= 0.98 * B.molTris;
-        if (fullM) kM *= 1.15; else if (used[1] < 0.8 * CAP[1] && tris < 0.8 * B.molTris && kM > 1) kM = Math.max(1, kM / 1.1);
+        if (used[2] >= CAP[2]) { if (away[2]) kN *= 1.15; } else if (used[2] < 0.8 * CAP[2] && kN > 1) kN = Math.max(1, kN / 1.1);
+        const trisFull = tris >= 0.98 * B.molTris, fullM = used[1] >= CAP[1] || trisFull;
+        if (fullM) { if (away[1] || (trisFull && away[2])) kM *= 1.15; } else if (used[1] < 0.8 * CAP[1] && tris < 0.8 * B.molTris && kM > 1) kM = Math.max(1, kM / 1.1);
+        away[1] = away[2] = 0;
       }
       balls.group.visible = inLvl[0] > 0 || nf > 0;
       flush();

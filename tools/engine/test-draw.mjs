@@ -405,10 +405,16 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
         const s = m.stats(), e = cam.position, size = i => { const R = reach[C.kind[i]], d = Math.hypot(C.pos[3 * i] - e.x, C.pos[3 * i + 1] - e.y, C.pos[3 * i + 2] - e.z); return R / Math.max(d - R * 0.5, R * 0.2); };
         const lo = [Infinity, Infinity, Infinity], hi = [0, 0, 0];
         for (let i = 0; i < 400; i++) { const L = m.level(i), k = size(i); lo[L] = Math.min(lo[L], k); hi[L] = Math.max(hi[L], k); }
+        // a second of frames with the eye still: settled with both levels full, nothing changes (20 December 2026: a full
+        // level's threshold rose though none was turned away, and the fades it set off, timed by the clock, left the
+        // levels where the frames' pace put them)
+        const lv0 = Array.from({ length: 400 }, (_, i) => m.level(i)).join(''), q0 = JSON.stringify(s);
+        for (let f = 1; f <= 60; f++) m.update(f / 60, cam);
+        const rest = { same: Array.from({ length: 400 }, (_, i) => m.level(i)).join('') === lv0, stats: JSON.stringify(m.stats()) === q0, s: m.stats() };
         // four seconds of frames moving through the crowd: never past the budget, its slots fading out counted
         let most = [0, 0];
-        for (let f = 0; f < 240; f++) { look(0.001, 0, 0.4 - f * 0.003); m.update(f / 60, cam); const q = m.stats(); most = [Math.max(most[0], q.slotsNear), Math.max(most[1], q.slotsMid)]; }
-        out.budget = { s, lo, hi, most, kN: m.stats().kN };
+        for (let f = 0; f < 240; f++) { look(0.001, 0, 0.4 - f * 0.003); m.update(1 + f / 60, cam); const q = m.stats(); most = [Math.max(most[0], q.slotsNear), Math.max(most[1], q.slotsMid)]; }
+        out.budget = { s, lo, hi, most, kN: m.stats().kN, rest };
         m.dispose();
       }
       // the boundary: one ubiquitin on the z axis; the eye where its reach is the middle threshold (14 px), then a little
@@ -487,6 +493,7 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
     ok(inRung && inRung.s.near > 0 && inRung.s.mid > 0 && inRung.s.far > 0, 'MOLC 3,000 from inside: all three levels in use', JSON.stringify(inRung && inRung.s));
     const B = mc.budget;
     ok(B.s.near === 3 && B.s.mid === 60 && B.lo[2] >= B.hi[1] && B.lo[1] >= B.hi[0] && B.most[0] <= 3 && B.most[1] <= 60, 'MOLC: full levels hold their budgets (3 near, 60 middle), the largest on screen in each; never past them over 4 s of frames through the crowd (slots fading out counted)', JSON.stringify(B));
+    ok(B.rest && B.rest.same && B.rest.stats, 'MOLC settled with full levels, the eye still: 60 frames change no level, threshold or fade (a full level that turns none away keeps its threshold)', JSON.stringify(B.rest));
     const E = mc.edge;
     ok(JSON.stringify(E.lv) === '[0,0,1,1,1,0,2]', 'MOLC at a boundary: far under it, far just past it (the margin), middle past the margin, still middle just under, far past the margin down, near when large', JSON.stringify(E.lv));
     ok(E.flips === 0, 'MOLC at a boundary: no flip in 120 frames of the eye swaying 8 % either side of it', E.flips);
