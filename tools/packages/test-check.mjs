@@ -51,6 +51,11 @@
 // - (the developer tools as folders, plan row MR, row 10) the scan on made-up extras: a developer tool (dev: true) listed
 //   with its global, link and needs; left out with controls, a menu row, the room, load 'xr', without needs or global, with a
 //   global the shell sets, as the second with one global, and a global or a link that is wrong or on an extra that is no tool.
+// - (the second modularity review, row 1) in copies of exring and exhubs: check.mjs --lood, build.mjs --chek (writing
+//   nothing) and publish.mjs --dyr (a copy of the tool alone, no git) exit 2; a main.js a failed build left fails --build
+//   and --load before a page opens; the build refuses a network recipe netGen would change, a layout it does not make, a
+//   layout number past the recipe's list and a start value that is no number; (browser) a set that throws in the last
+//   chapter fails --load once, naming the chapter and its count, and a story that throws as it starts fails at once.
 // usage: node tools/packages/test-check.mjs [--no-browser]   (exits 1 on a failure)
 import fs from 'fs';
 import os from 'os';
