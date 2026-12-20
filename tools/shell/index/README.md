@@ -29,9 +29,9 @@ resolution and automatic quality first), and 06, 11 and 13 wrap it in turn. A pa
 | `09-story-loading.js` | a story's file loaded: `HOST.fingerprint`, `HOST.fp`, `HOST.load`, `HOST.loadSrc`, `HOST.loadLate` |
 | `10-story-packages.js` | `HOST.storyApi` and the story packages, `HOST.packages` |
 | `11-modules-extras-and-miniatures.js` | the app's root (`HOST.appGen`, `HOST.appRoot`), `HOST.quietly`, the modules on demand (`HOST.mods`) and `HOST.flightLoad`, the extras (`HOST.extras`), `HOST.pkgUrl`, the miniatures (`HOST.lowpoly`, `HOST.lowpolyUrl`) |
-| `12-loading-card.js` | the loading card and scene, `HOST.loading`, and `HOST.progress` |
+| `12-loading-card.js` | the loading card and scene, `HOST.loading` (`whole`, `stepped`: a story's load whole, its steps reported), and `HOST.progress` |
 | `13-inputs-guard-and-frame-counts.js` | controllers after standby, `HOST.inputsGuard`, and the story's frame counted, `HOST.perf` |
-| `14-starting-and-swapping-stories.js` | `HOST.teardown`, `stories`, `stage`, `meta`, `page`, `pages`, `start`, `storyFault`, `run` (with `factoryRun` and `startFailed`: a story that fails to start, v396), `next`, `swap`, `rerun`, `place`, `putPlace`, `go` |
+| `14-starting-and-swapping-stories.js` | `HOST.teardown`, `stories`, `stage`, `meta`, `page`, `pages`, `start`, `storyFault`, `run` (with `factoryRun`, `startFailed` and `lateCheck`: a story that fails to start or while it is built, v396), `next`, `swap`, `rerun`, `place`, `putPlace`, `go` |
 | `15-links-out.js` | the link gate, `HOST.link`, and `#linkend` |
 | `16-menu-and-address.js` | the two sets of cards, `HOST.menu`; the address and title: `urlLater`, `addr`, `setUrl`, `chrome`, `count` |
 | `17-sound-check-and-repeat.js` | Sound check on the page, `HOST.soundCheck`; Repeat, `HOST.repeat`, `setRepeat`, `toggleRepeat` |

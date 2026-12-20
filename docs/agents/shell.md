@@ -2,62 +2,62 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 78: The font, the story list and the cards (7.7 KB)
-- 148: Starting a story: listeners and the renderer (16.3 KB)
-  - 205: What the shell reads of a story (the declared hook) (2.9 KB)
-  - 235: Pages that are not stories: the contract (3.3 KB)
-  - 268: The headset's eyes are the shell's (v228) (4.7 KB)
-- 314: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
-- 410: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 425: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
-  - 575: What a story states and what it hears (v277) (20.5 KB)
-- 778: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 823: Loading, and taking over a headset session (3.1 KB)
-- 855: The start screen and the address (26.5 KB)
-- 1088: Repeat and the slideshow (3.6 KB)
-- 1126: Placement in the headset (8.1 KB)
-- 1201: Settings (`HOST.settings`) (5.6 KB)
-- 1255: Labels, cards, free moving and subtitles (3.9 KB)
-- 1292: The frame rate and the refresh rate (4.6 KB)
-- 1334: Automatic quality (11.1 KB)
-- 1436: Sharp text: the modes (4.0 KB)
-- 1476: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
-- 1535: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1561: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1616: Moving with the sticks (5.4 KB)
-- 1666: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1713: The sticks while carrying (v270) (6.8 KB)
-- 1775: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1862: Focus mode (3.4 KB)
-- 1894: Phones and tablets (`HOST.handheld`) (7.1 KB)
-- 1962: Panels per story (4.2 KB)
-- 2008: Developer mode (`HOST.dev`) (9.3 KB)
-- 2092: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2173: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2288: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2337: The two sound switches and the narration switch (4.4 KB)
-- 2390: What plays when, and the background (2.3 KB)
-- 2423: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2456: Sounds inside the stories (phase 2) (4.5 KB)
-- 2497: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2556: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2620: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2679: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2744: Run logs (*Record a run*) (16.1 KB)
-  - 2893: Reading notes in a headset (v148) (2.4 KB)
-- 2919: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3055: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3358: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3433: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3524: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3545: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3634: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3700: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3818: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3863: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3873: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3894: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4011: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4104: From CLAUDE.md (6.1 KB)
+- 148: Starting a story: listeners and the renderer (19.3 KB)
+  - 231: What the shell reads of a story (the declared hook) (2.9 KB)
+  - 261: Pages that are not stories: the contract (3.3 KB)
+  - 294: The headset's eyes are the shell's (v228) (4.7 KB)
+- 340: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
+- 436: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 451: Stories put together when they open (the engine in the shell, v276) (36.6 KB)
+  - 601: What a story states and what it hears (v277) (20.5 KB)
+- 804: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 849: Loading, and taking over a headset session (3.1 KB)
+- 881: The start screen and the address (26.5 KB)
+- 1114: Repeat and the slideshow (3.6 KB)
+- 1152: Placement in the headset (8.1 KB)
+- 1227: Settings (`HOST.settings`) (5.6 KB)
+- 1281: Labels, cards, free moving and subtitles (3.9 KB)
+- 1318: The frame rate and the refresh rate (4.6 KB)
+- 1360: Automatic quality (11.1 KB)
+- 1462: Sharp text: the modes (4.0 KB)
+- 1502: Sharp text: the session, each frame, the menu and the panel (6.4 KB)
+- 1561: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1587: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1642: Moving with the sticks (5.4 KB)
+- 1692: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1739: The sticks while carrying (v270) (6.8 KB)
+- 1801: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1888: Focus mode (3.4 KB)
+- 1920: Phones and tablets (`HOST.handheld`) (7.1 KB)
+- 1988: Panels per story (4.2 KB)
+- 2034: Developer mode (`HOST.dev`) (9.3 KB)
+- 2118: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2199: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2314: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2363: The two sound switches and the narration switch (4.4 KB)
+- 2416: What plays when, and the background (2.3 KB)
+- 2449: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2482: Sounds inside the stories (phase 2) (4.5 KB)
+- 2523: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2582: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2646: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2705: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2770: Run logs (*Record a run*) (16.1 KB)
+  - 2919: Reading notes in a headset (v148) (2.4 KB)
+- 2945: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3081: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3384: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3459: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3550: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3571: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3660: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3726: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3844: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3889: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3899: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3920: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4037: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4130: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -164,43 +164,69 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   story change, look here first.
 - Stories must create the renderer with `HOST.makeRenderer(...)`, never
   `new THREE.WebGLRenderer`.
-- **A story that fails to start** (v396, the second modularity review's row 2, plan row MR2; `startFailed` and
-  `factoryRun` in `tools/shell/index/14-starting-and-swapping-stories.js`). Until v395 a factory that threw left
+- **A story that fails to start** (v396, the second modularity review's row 2, plan row MR2; `startFailed`, `factoryRun`
+  and `lateCheck` in `tools/shell/index/14-starting-and-swapping-stories.js`). Until v395 a factory that threw left
   `HOST.busy` set and `HOST.cur` null, so every later start returned at `if (this.busy)` and the page (or a headset) sat on
   the loading card until a reload. Now `HOST.run` calls the factory inside a try, with `setTimeout` and `setInterval`
-  wrapped for that call only (the window's own put back as it returns) so the timers it set are known: every factory sets
-  one, the engine's `setTimeout(init, 40)`, before its last lines (measured on all 35 stories and the studio, 20 December
-  2026; an animation frame is not noted: three.js keeps the renderer's). A throw, or a factory that returns no object
-  (*its factory made no story (it returned undefined)*), is a failed start: those timers are cleared, `HOST.cur` stays
-  null, `teardown()` runs again (the listeners it added, `HOST_REC`, recorded since `HOST.curKey` was set; its page parts;
-  in a headset the loading scene), its factory and load are let go (asked for again, it is fetched and run again),
-  `busy` is cleared, and a story with the same key queued meanwhile is dropped while another one a shared room asked for
-  follows (`HOST.next`). The reason, *The <title> story could not start: <the error's first line>.*, goes on the page's
-  bar (`HOST.live.note`), into `meta.failed` (the package's entry in `HOST.packages` too, until it starts; the test's state),
+  wrapped for that call only (the window's own put back as it returns) so the timers the story's own code set are known:
+  every factory sets one, the engine's `setTimeout(init, 40)`, before its last lines (measured on all 35 stories and the
+  studio, 20 December 2026; an animation frame is not noted: three.js keeps the renderer's). Only the story's own: the
+  wrapper reads its caller from the stack (the second line) and notes a timer only when that is in the story's file
+  (`packages/<key>/main.js`, or `stories/<key>.js`: the sourceURL `HOST.load` gives the program, which Chromium names
+  in an error's `filename` and its stack on every load path); a timer the shell sets in a call the factory makes
+  (`HOST.go`'s deferred switch, a module's load) is the shell's and stays (with no stack to read, a timer is noted). A
+  factory that kept the wrapped function (`const later = setTimeout`) calls the window's own through it afterwards,
+  noting nothing. A throw, or a factory that returns no object (*its factory made no story (it returned undefined)*), is
+  a failed start: those timers are cleared, `HOST.cur` stays null, `teardown(true)` runs again (the listeners it added,
+  `HOST_REC`, recorded since `HOST.curKey` was set; its page parts; in a headset the loading scene), its factory and load
+  are let go (asked for again, it is fetched and run again), `busy` is cleared, and a story with the same key queued
+  meanwhile is dropped while another one a shared room asked for follows (`HOST.next`). The reason, *The <title> story
+  could not start: <the error's first line>.*, goes on the page's bar (`HOST.live.note`), into `meta.failed` (the
+  package's entry in `HOST.packages` too, carried over when the index is read again, until it starts; the test's state),
   into the room's log as `story failed to start` (`{ key, e }`, through `HOST.shellLink.log`) and to the console with the
   error and its stack (`console.error`). Then no story is on show: on a page the start page with its Stories screen open
   (`HOST.bare.leave(key)`); in a headset session the shell's own Stories screen (`HOST.home.enterBare(session, why)`, the
   reason on the cards' header, the page's picker opened too, as `toBare` does), or where the home cannot be used
   (`HOST.bare.useHome()` false) the session ends and the start page says why (`HOST.bare.failed`). `HOST.run` returns
-  false, so `HOST.start` leaves the Stories screen open, `HOST.swap` and `HOST.rerun` resolve false. Promises the factory
-  started (a fetch) still settle: nothing can call them back. The other ways a start can throw: the story's file
-  (`HOST.load`: a file that does not run or registers nothing) was caught before; `xrAdopt()` and the `LOAD` steps run
-  from the engine's `init` timer after `HOST.run` has returned and `busy` is clear, so no lock follows them (on a page the
-  Stories button still works; in a headset the loading scene stays and the shell's menu has no scene to hang in until
-  another story is picked, which only the engine's `loadStep` could report: left for a later row). Smoke block *story
+  false, so `HOST.start` leaves the Stories screen open, `HOST.swap` and `HOST.rerun` resolve false (`rerun` while
+  another load is in flight runs the story and clears `busy`, as since v247, failed or not). Promises the factory
+  started (a fetch) still settle: nothing can call them back. A file that does not run or registers nothing
+  (`HOST.load`) was caught before.
+- **A story that fails while it is built** (v396's fix round). Its load steps and `xrAdopt()` run from the engine's own
+  timer, after `HOST.run` has returned and `busy` is clear. The story that runs is watched while it is built (`LW`: its
+  object, entry and file; `storyLoading()`: it is `HOST.cur` and `HOST.loading.whole()` is false, whole being its last
+  step reported through `HOST.progress`, done = total, or for a story that reports no steps its frame loop given;
+  `HOST.loading.stepped` counts the steps reported). Two ways end it, only for the story on show while it is built and
+  never while another start is under way (that one takes its place; the check comes again after it): an error nothing
+  caught (the window's `error` event, a listener the shell adds once with `HOST.quiet`) whose `filename` is the story's
+  file or whose stack names it (a step that called three.js with something wrong), after which no step is reported for
+  1.5 s (`LATE_MS`: a load that goes on, a listener of the story's that threw meanwhile, is left alone; errors of anything
+  else, PeerJS, the relay, the extras, the shell, never end a story); and the engine's own catch of a scene step
+  (`loadStep`'s scene steps: `buildScene`, a set's build, `sceneJoin`), which logs the error, shows `#nogl` (*needs
+  WebGL*) and stops: a `MutationObserver` on `#nogl`'s style sees it, and where a renderer was made (`HOST.renderer`:
+  WebGL works) it is the story's scene that threw, so the line comes down and the story ends at once, *its scene could
+  not be built* (without a renderer, WebGL truly off, the line stays as before). Either ends as `startFailed(..., late)`:
+  `HOST.cur` is the story, disposed by `teardown(true)` (its timers and its load stopped), the controllers and the place
+  from before it kept (its `inputs()` and `xrPose()` not read), `late: 1` on the room's log line, *The <key> story failed
+  while it was built* on the console, then the same Stories screen or home with the reason. In a headset a throw in
+  `xrAdopt` leaves the story's frame loop running for those 1.5 s, then the home takes the session. Smoke block *story
   fails to start*.
 - **A story's hook that throws is said once** (v396, the same row). About 45 catches around a story's hooks in
   `tools/shell/index/` and `tools/shell/shared/` (`collab.state`, `apply`, `view`, `setView`, `scene`, `effect`,
   `panel`, `place`, `hover`; `panels`, `langs`, `caption`, `xrPose`, `inputs`, `lobby`, `busy`, `openStories`; `info`'s
   reads) keep their fallback and call `HOST.storyFault(hook, e)` (group `shell`): a console warning with the error, *The
   <key> story's <hook> threw (said once while it runs)*, and a `story hook failed` line in the room's log (`{ key, hook,
-  e }`), once for each story and hook, at most 64 (`HOST_FAULTS`, cleared as `HOST.run` makes a story); a throw with no
-  story on show (`HOST.cur` null) is not a story's and says nothing. shared.js calls it as `if (HOST.storyFault)
-  HOST.storyFault(...)` (a cached `shared.js` of another release may meet an `index.html` without it); the menu's unit
-  takes no new name for it (`HOST` is no closure name). Catches that already said something stay as they were
-  (`dispose`'s and `putPlace`'s `apply` console warnings, the takes' `arrange.model`); the trackers' hit report reads
-  through `nz` with `HOST.cur` possibly null and says nothing. Every story and the studio, opened on a page and in a
-  pretend headset, say nothing (20 December 2026).
+  e }`), once for each story and hook, at most 64 (`HOST_FAULTS`, cleared as `HOST.run` makes a story). Nothing is said
+  with no story on show (`HOST.cur` null: not a story's) nor while the story is still built (`storyLoading()`, above: a
+  hook read before its parts exist, the catches' old *not ready* case); a hook that still throws once the story is built
+  says so then. A caller calls only a hook the story has (`typeof ... === 'function'`, `info` and its members too), so a
+  page whose object has no `info`, no `peek` or no hooks says nothing and keeps each read's fallback. shared.js calls it
+  as `if (HOST.storyFault) HOST.storyFault(...)` (a cached `shared.js` of another release may meet an `index.html` without
+  it); the menu's unit takes no new name for it (`HOST` is no closure name). Catches that already said something stay as
+  they were (`dispose`'s and `putPlace`'s `apply` console warnings, the takes' `arrange.model`); the trackers' hit report
+  reads through `nz` with `HOST.cur` possibly null and says nothing. The smoke block opens the airports story, exring, the
+  studio and hello on a page and in a pretend headset and finds nothing said (also with the silence while built taken out,
+  20 December 2026); every story and the studio were scanned the same way by hand that day.
 
 ### What the shell reads of a story (the declared hook)
 
