@@ -7,7 +7,7 @@
 - 147: The logbook and the md files (2.4 KB)
 - 171: Vendoring: the three tiers (2.9 KB)
 - 202: Files a build rewrites (1.6 KB)
-- 220: Git steps (3.5 KB)
+- 220: Git steps (3.6 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -232,7 +232,8 @@ has the commands; `tools/three/vendor.mjs` still runs `three.mjs`.
   branch (`wip/<branch>`) is refused like any other until the tier passed on it (testing.md says what then). Never `git
   push --no-verify` from a session: that is the owner's call.
 - `main` moves only to a commit whose GitHub check *push tier* passed, once the owner's branch rule on `main` is on (20
-  December 2026, the owner: *Add it, required*): `.github/workflows/push-tier.yml` runs the tier on every push to `dev`
+  December 2026, the owner: *Add it, required*; set by the owner in GitHub's settings, since a session's proxy refuses
+  every write to branch settings; `gh api repos/unfriend/airportnetworks/branches/main/protection` reads it): `.github/workflows/push-tier.yml` runs the tier on every push to `dev`
   and `main` and every pull request to them (testing.md, "When the suites run", says how). So `main` moves to a `dev`
   commit whose run is green. A push never cancels a run, so every pushed commit has its own check, but a push of several
   commits checks only its newest: move `main` to a pushed commit. A red run that was the runner's, not the code's (a

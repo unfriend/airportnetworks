@@ -87,7 +87,7 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
   `smoke-all.mjs`, `audio.mjs`, `live.mjs`, `update.mjs`; their free-port server `lib/serve.mjs`), `release.mjs`,
   `paste.mjs`, the voice, notes, logbook, trackers and output tools.
 - `docs/` - `now.md` (where things stand, one line a step), `plan.md` (the open rows), `headset-runs.md` (the
-  measurements), the dated pages frozen since 14 December 2026, `history.md` (why rules are as they are), the maps in `docs/maps/` and `docs/agents/`.
+  measurements), `history.md` (why rules are as they are), the maps in `docs/maps/` and `docs/agents/`.
   `docs/narration.md` is a generated print-out for people: for one story's words Grep `#<key>` in it.
 - `architecture.html` - the public architecture page, with its figures in `docs/architecture/`, written by
   `node tools/docs/arch.mjs` after each release (`--check`); it never names the logbook.
@@ -154,7 +154,6 @@ A line a feature, with where it is told; the longer lines until 14 December 2026
   mode records into a story's copy; `shell.md`).
 - Releases, pushes and the two sites (`main` on GitHub Pages, `dev` the test place): `releases.md`. Work goes
   to `dev` first, then `main` once the owner has tried it.
-- Left for later: `docs/plan.md`.
 
 ## Rules every change must keep
 
@@ -347,7 +346,7 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 There is no unit-test suite. Every suite a change touches runs before `main` moves, the smoke test always; a push to
 `dev` passes the push tier first: `node tools/prepush.mjs` (the cheap checks, every package's story rules, the contract,
-the own tests; about 5 min, in the background); its hook refuses an unpassed push (docs alone: the docs checks). A builder may run its own block or round once (`--only`). Which suite after which change, how to
+the own tests; about 5 min, in the background); its hook refuses an unpassed push (docs alone: the docs checks); GitHub runs it on every push (the check `push tier`). A builder may run its own block or round once (`--only`). Which suite after which change, how to
 run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
 file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a
 three.js step or a shell release, `node tools/spec/contract.mjs` (about 1.5 min); read `docs/spec/keep.md` before touching
