@@ -1,0 +1,14 @@
+{
+  "key": "exring",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "A ring of neighbours",
+  "kick": "Review example · small worlds",
+  "col": "#8fd3ff",
+  "desc": "Sixty neighbours in a ring, and how a few far-off friends bring everyone close.",
+  "authors": "An example made from the plain story template during the review of 20 December 2026",
+  "list": "experiments",
+  "needs": 350,
+  "engine": 1,
+  "len": "Story 1:14"
+}

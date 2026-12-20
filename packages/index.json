@@ -770,6 +770,50 @@
       }
     },
     {
+      "key": "exhubs",
+      "api": 1,
+      "version": "0.1.0",
+      "title": "Hubs",
+      "kick": "Review example · hubs",
+      "col": "#8fd3ff",
+      "desc": "A made-up network in which a few nodes hold many links, and why things spread fast from them.",
+      "authors": "An example made from the network story template during the review of 20 December 2026",
+      "list": "experiments",
+      "needs": 350,
+      "engine": 1,
+      "len": "Story 1:18",
+      "fp": "e0d831bd47514d5e",
+      "bytes": 1279107,
+      "files": {
+        "audio/narration-de.mp3": "528f5940009cbdc3",
+        "audio/narration.mp3": "e6cfcac87e49383e",
+        "main.js": "167d529c0ebe613a",
+        "story.json": "19a4c258577d0dc5"
+      }
+    },
+    {
+      "key": "exring",
+      "api": 1,
+      "version": "0.1.0",
+      "title": "A ring of neighbours",
+      "kick": "Review example · small worlds",
+      "col": "#8fd3ff",
+      "desc": "Sixty neighbours in a ring, and how a few far-off friends bring everyone close.",
+      "authors": "An example made from the plain story template during the review of 20 December 2026",
+      "list": "experiments",
+      "needs": 350,
+      "engine": 1,
+      "len": "Story 1:14",
+      "fp": "69a9d75b7b072a6a",
+      "bytes": 1213040,
+      "files": {
+        "audio/narration-de.mp3": "9dd3545ec775a376",
+        "audio/narration.mp3": "c70b4b55814d1c4c",
+        "main.js": "ad90cb13e800c0ea",
+        "story.json": "a948ca91cfd67b4e"
+      }
+    },
+    {
       "key": "hello",
       "api": 1,
       "version": "1.0.0",

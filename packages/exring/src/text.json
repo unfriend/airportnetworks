@@ -1,0 +1,129 @@
+{
+  "about": "The story's words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/engine/SPEC.md, \"Translations as data (T1)\"; tools/packages/AUTHORING.md, section 15). The first language is the one the story is written in. A language more: add its code to langs and its words to every key (the build refuses a key without it); a second language shows a switch on the panel, page and headset alike. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, lbl.* a label's words ({lbl.set} in a timeline label), x.* a control's; {0}, {1} ... are the numbers and names the story fills in.",
+  "langs": [
+    "en",
+    "de"
+  ],
+  "strings": {
+    "ch.title": {
+      "en": "A town",
+      "de": "Eine Stadt"
+    },
+    "ch.grow": {
+      "en": "Next door",
+      "de": "Nebenan"
+    },
+    "ch.short": {
+      "en": "Shortcuts",
+      "de": "Abkürzungen"
+    },
+    "title.h1": {
+      "en": "A ring of neighbours",
+      "de": "Ein Ring von Nachbarn"
+    },
+    "title.lede": {
+      "en": "Who you know, and how far away everyone else is",
+      "de": "Wen man kennt, und wie weit alle anderen entfernt sind"
+    },
+    "title.points": {
+      "en": "Picture a town of {0} people. Each dot is one of them.",
+      "de": "Stellen Sie sich eine Stadt mit {0} Menschen vor. Jeder Punkt ist einer von ihnen."
+    },
+    "title.set.name": {
+      "en": "Made up",
+      "de": "Erfunden"
+    },
+    "title.set": {
+      "en": "the town, its people and their friends are invented for this story",
+      "de": "die Stadt, ihre Menschen und deren Freunde sind für diese Geschichte ausgedacht"
+    },
+    "title.copy": {
+      "en": "Most of the people we know live close by.",
+      "de": "Die meisten Menschen, die wir kennen, wohnen in der Nähe."
+    },
+    "title.credits": {
+      "en": "An example story made from the app's template. Every number is worked out from what you see.",
+      "de": "Eine Beispielgeschichte aus der Vorlage der App. Jede Zahl wird aus dem berechnet, was Sie sehen."
+    },
+    "grow.title": {
+      "en": "Only the ones next door",
+      "de": "Nur die von nebenan"
+    },
+    "grow.spread": {
+      "en": "Spread the town out, and each person knows only their neighbours.",
+      "de": "Verteilen wir die Stadt, und jeder kennt nur seine Nachbarn."
+    },
+    "grow.far": {
+      "en": "A message from one side to the other passes from hand to hand.",
+      "de": "Eine Nachricht von einer Seite zur anderen geht von Hand zu Hand."
+    },
+    "short.title": {
+      "en": "A few long friendships",
+      "de": "Ein paar weite Freundschaften"
+    },
+    "short.near": {
+      "en": "Here are {0} people in a ring. Each knows {1}: two on either side.",
+      "de": "Hier sind {0} Menschen in einem Ring. Jeder kennt {1}: zwei auf jeder Seite."
+    },
+    "short.steps": {
+      "en": "A message takes {0} steps on average, and up to {1}.",
+      "de": "Eine Nachricht braucht im Schnitt {0} Schritte, höchstens {1}."
+    },
+    "short.far": {
+      "en": "Now give {0} people one friend far away, across the ring.",
+      "de": "Geben wir nun {0} Menschen einen Freund weit weg, quer über den Ring."
+    },
+    "short.small": {
+      "en": "The average falls to {0} steps, and the longest trip to {1}. A few long links make a small world.",
+      "de": "Der Schnitt fällt auf {0} Schritte, der längste Weg auf {1}. Wenige lange Verbindungen machen die Welt klein."
+    },
+    "short.say": {
+      "en": "Now a message needs about {0} steps, not {1}. A few long links make the world small.",
+      "de": "Jetzt braucht eine Nachricht etwa {0} Schritte statt {1}. Wenige lange Verbindungen machen die Welt klein."
+    },
+    "short.explore": {
+      "en": "Explore mode follows: add the shortcuts one at a time.",
+      "de": "Danach der Erkundungsmodus: fügen Sie die Abkürzungen eine nach der anderen hinzu."
+    },
+    "short.go": {
+      "en": "Explore",
+      "de": "Erkunden"
+    },
+    "lbl.set": {
+      "en": "<b>One person</b> · one dot",
+      "de": "<b>Ein Mensch</b> · ein Punkt"
+    },
+    "tab.scenes": {
+      "en": "Scene",
+      "de": "Szene"
+    },
+    "scene.ring": {
+      "en": "Town",
+      "de": "Stadt"
+    },
+    "scene.ring.about": {
+      "en": "A made-up town of points. Gather them or spread them out.",
+      "de": "Eine erfundene Stadt aus Punkten. Sammeln oder verteilen Sie sie."
+    },
+    "scene.circle": {
+      "en": "Ring",
+      "de": "Ring"
+    },
+    "scene.circle.about": {
+      "en": "{0} people in a ring, each knowing {1}. Add long-distance friends and watch the steps fall.",
+      "de": "{0} Menschen in einem Ring, jeder kennt {1}. Fügen Sie Freunde in der Ferne hinzu und sehen Sie die Schritte fallen."
+    },
+    "x.size": {
+      "en": "Size",
+      "de": "Größe"
+    },
+    "x.short": {
+      "en": "Shortcuts",
+      "de": "Abkürzungen"
+    },
+    "x.steps": {
+      "en": "{0} steps on average",
+      "de": "{0} Schritte im Schnitt"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "v": 1,
+  "about": "A ring of neighbours: its chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs exring).",
+  "chapters": [
+    { "key": "title", "name": "A town", "a": 0, "b": 20 },
+    { "key": "grow", "name": "Next door", "a": 20, "b": 38 },
+    { "key": "short", "name": "Shortcuts", "a": 38, "b": 64 }
+  ],
+  "start": { "ring_grow": 0, "ring_spread": 0, "ring_core": 0, "circle_r": 0.55, "circle_links": 0, "circle_short": 0 },
+  "narration": {
+    "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs exring writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
+    "sync": [
+      [0, 0], [3.3, 3], [9.51, 6],
+      [24.91, 20],
+      [44.71, 38], [46.91, 40], [52.22, 44], [56.94, 48], [74.54, 64]
+    ],
+    "ends": { "title": 19.15, "grow": 37.6, "short": 71 }
+  },
+  "ev": [
+    { "t": 0, "on": "camera", "what": "cam", "set": "ring", "view": "default", "spin": -20 },
+    { "t": 0.2, "on": "ring", "what": "show", "dur": 1.8 },
+    { "t": 0.6, "on": "panel", "what": "line", "line": "title.title" },
+    { "t": 1.6, "on": "panel", "what": "line", "line": "title.lede" },
+    { "t": 2, "on": "ring_grow", "what": "ramp", "dur": 8, "from": 0, "to": 1 },
+    { "t": 2, "on": "sound", "what": "cue", "name": "patter", "set": "ring", "at": "core", "opt": { "dur": 8, "gain": 0.35 }, "note": "the people appear" },
+    { "t": 3, "on": "panel", "what": "line", "line": "title.points", "dur": 8.5 },
+    { "t": 6, "on": "panel", "what": "line", "line": "title.set", "dur": 5.5 },
+    { "t": 6, "on": "labels", "what": "label", "set": "ring", "at": "edge", "html": "{lbl.set}", "dur": 10, "cls": "cyn" },
+    { "t": 12, "on": "panel", "what": "line", "line": "title.copy" },
+    { "t": 15, "on": "panel", "what": "line", "line": "title.credits" },
+    { "t": 19, "on": "camera", "what": "cam", "set": "ring", "view": "default", "spin": 10, "ease": "spin" },
+    { "t": 20.6, "on": "panel", "what": "line", "line": "grow.title" },
+    { "t": 21, "on": "ring_spread", "what": "ramp", "dur": 7, "from": 0, "to": 1 },
+    { "t": 21, "on": "sound", "what": "cue", "name": "whoosh", "set": "ring", "at": "core", "note": "the town spreads out" },
+    { "t": 21.5, "on": "panel", "what": "line", "line": "grow.spread" },
+    { "t": 22, "on": "camera", "what": "cam", "set": "ring", "view": "close", "spin": -6 },
+    { "t": 28, "on": "panel", "what": "line", "line": "grow.far" },
+    { "t": 36, "on": "camera", "what": "cam", "set": "ring", "view": "close", "spin": 8, "ease": "spin" },
+    { "t": 37.5, "on": "ring", "what": "hide", "dur": 1.5 },
+    { "t": 38, "on": "camera", "what": "cam", "set": "circle", "view": "default", "spin": -15 },
+    { "t": 38.5, "on": "circle", "what": "show", "dur": 1.5 },
+    { "t": 38.6, "on": "panel", "what": "line", "line": "short.title" },
+    { "t": 39, "on": "circle_r", "what": "ramp", "dur": 4, "from": 0.55, "to": 1, "note": "the ring opens out" },
+    { "t": 40, "on": "panel", "what": "line", "line": "short.near", "dur": 8 },
+    { "t": 40.5, "on": "circle_links", "what": "ramp", "dur": 3, "from": 0, "to": 1 },
+    { "t": 40.5, "on": "sound", "what": "cue", "name": "link", "set": "circle", "at": "centre", "opt": { "gain": 0.35 }, "note": "the neighbours' links" },
+    { "t": 44, "on": "panel", "what": "line", "line": "short.steps", "dur": 4 },
+    { "t": 48, "on": "panel", "what": "line", "line": "short.far" },
+    { "t": 49, "on": "circle_short", "what": "ramp", "dur": 6, "from": 0, "to": 6, "note": "six shortcuts, one after another" },
+    { "t": 49, "on": "sound", "what": "cue", "name": "snap", "set": "circle", "at": "centre", "opt": { "gain": 0.4 }, "note": "the first shortcut" },
+    { "t": 50, "on": "camera", "what": "cam", "set": "circle", "view": "top", "spin": 0 },
+    { "t": 55.5, "on": "panel", "what": "line", "line": "short.small" },
+    { "t": 60, "on": "panel", "what": "line", "line": "short.explore" },
+    { "t": 61.5, "on": "panel", "what": "line", "line": "short.go" },
+    { "t": 64, "on": "camera", "what": "cam", "set": "circle", "view": "top", "spin": 12, "ease": "spin" }
+  ]
+}

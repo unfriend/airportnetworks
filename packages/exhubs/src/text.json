@@ -1,0 +1,121 @@
+{
+  "about": "The story's words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/engine/SPEC.md, \"Translations as data (T1)\"; tools/packages/AUTHORING.md, section 15). The first language is the one the story is written in. A language more: add its code to langs and its words to every key (the build refuses a key without it); a second language shows a switch on the panel, page and headset alike. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, lbl.* a label's words ({lbl.hub} in a timeline label), x.* a control's; {0}, {1} ... are the numbers and names the story fills in.",
+  "langs": [
+    "en",
+    "de"
+  ],
+  "strings": {
+    "title.name": {
+      "en": "Hubs",
+      "de": "Knoten mit vielen Verbindungen"
+    },
+    "ch.title": {
+      "en": "A made-up network",
+      "de": "Ein erfundenes Netzwerk"
+    },
+    "ch.hubs": {
+      "en": "A few hubs",
+      "de": "Wenige Hubs"
+    },
+    "ch.shape": {
+      "en": "Pulled together",
+      "de": "Zusammengezogen"
+    },
+    "ch.spread": {
+      "en": "Fast spreading",
+      "de": "Schnelle Ausbreitung"
+    },
+    "title.lede": {
+      "en": "How a few nodes with many links change a network",
+      "de": "Wie wenige Knoten mit vielen Verbindungen ein Netzwerk verändern"
+    },
+    "title.nodes": {
+      "en": "{0} nodes, made up from a seed. Each new node linked to {1} already there, more often to one with many links.",
+      "de": "{0} Knoten, aus einem Startwert erfunden. Jeder neue Knoten wurde mit {1} vorhandenen verbunden, öfter mit einem, der schon viele Verbindungen hat."
+    },
+    "title.links": {
+      "en": "{0} links in all. Nothing here is real data.",
+      "de": "{0} Verbindungen insgesamt. Nichts hier sind echte Daten."
+    },
+    "hubs.title": {
+      "en": "A few hubs",
+      "de": "Wenige Hubs"
+    },
+    "hubs.hub.name": {
+      "en": "The hub",
+      "de": "Der Hub"
+    },
+    "hubs.hub": {
+      "en": "has {0} links. Half the nodes have {1} or fewer.",
+      "de": "hat {0} Verbindungen. Die Hälfte der Knoten hat {1} oder weniger."
+    },
+    "hubs.top": {
+      "en": "The {0} best-linked nodes, {1} in 100, hold {2} in 100 of all link ends.",
+      "de": "Die {0} am besten verbundenen Knoten, {1} von 100, halten {2} von 100 aller Verbindungsenden."
+    },
+    "shape.title": {
+      "en": "Pulled together",
+      "de": "Zusammengezogen"
+    },
+    "shape.springs": {
+      "en": "Now let every link pull like a spring.",
+      "de": "Jetzt zieht jede Verbindung wie eine Feder."
+    },
+    "shape.middle": {
+      "en": "The hubs end up in the middle, and the rest hang around them.",
+      "de": "Die Hubs landen in der Mitte, der Rest hängt um sie herum."
+    },
+    "spread.title": {
+      "en": "Fast spreading",
+      "de": "Schnelle Ausbreitung"
+    },
+    "spread.hub": {
+      "en": "Something that starts at the hub reaches {0} nodes in one step.",
+      "de": "Was beim Hub beginnt, erreicht in einem Schritt {0} Knoten."
+    },
+    "spread.typical": {
+      "en": "From a typical node it reaches {0}. The hub starts it about {1} times wider.",
+      "de": "Von einem typischen Knoten aus erreicht es {0}. Der Hub startet es etwa {1}-mal breiter."
+    },
+    "spread.real": {
+      "en": "This network is made up, but many real networks have hubs too.",
+      "de": "Dieses Netzwerk ist erfunden, aber viele echte Netzwerke haben auch Hubs."
+    },
+    "spread.explore": {
+      "en": "Explore mode follows: turn the links off and see the hubs alone.",
+      "de": "Danach kommt der Erkundungsmodus: Schalte die Verbindungen aus und sieh die Hubs allein."
+    },
+    "spread.go": {
+      "en": "Explore",
+      "de": "Erkunden"
+    },
+    "lbl.hub": {
+      "en": "<b>The hub</b> · {0} links",
+      "de": "<b>Der Hub</b> · {0} Verbindungen"
+    },
+    "tab.scenes": {
+      "en": "Scene",
+      "de": "Szene"
+    },
+    "tab.network": {
+      "en": "Network",
+      "de": "Netzwerk"
+    },
+    "scene.net": {
+      "en": "Network",
+      "de": "Netzwerk"
+    },
+    "scene.net.about": {
+      "en": "A made-up network with hubs. Point at a node for its name; press it to select it.",
+      "de": "Ein erfundenes Netzwerk mit Hubs. Zeige auf einen Knoten für seinen Namen; drücke ihn, um ihn auszuwählen."
+    },
+    "x.netCard": {
+      "en": "Node card",
+      "de": "Knotenkarte"
+    },
+    "x.links": {
+      "en": "Links",
+      "de": "Verbindungen"
+    }
+  }
+}
