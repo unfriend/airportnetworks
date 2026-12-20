@@ -11,13 +11,13 @@
 - 255: The rules a package keeps (0.5 KB)
 - 263: The app's own stories as packages (v185) (3.9 KB)
 - 301: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.9 KB)
-- 386: Writing one (31.2 KB)
+- 386: Writing one (31.7 KB)
   - 398: The template (`tools/packages/template/`) (7.9 KB)
   - 456: The example (`packages/hello/`) (3.5 KB)
   - 494: The cell stress test (`packages/cellstress/`) (2.7 KB)
   - 517: Back into the cell (`packages/ppicell/`) (2.9 KB)
   - 547: Checking one (`tools/packages/check.mjs`) (10.3 KB)
-  - 645: What a new story gets by itself (the second modularity review, row 5) (3.0 KB)
+  - 645: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -646,12 +646,14 @@ names.
 
 Since 20 December 2026 a story put on a set of cards (`list: "stories"` or `"experiments"` in its `story.json`, an
 `order` or not; `new.mjs` writes one `"hidden"`) is taken into the tests and the bench plans with nothing written outside
-its folder (`tools/stories.mjs`'s `listedKeys`, from each `story.json`):
+its folder (`tools/stories.mjs`'s `listedKeys`: the page's own `HOST.stories()`, the Stories screen's then the Experiments
+set's, each in the index's order, less the refused, read from `packages/index.json` as the page reads it):
 
 - smoke: a block of its own (`--blocks <key>`: load, scrub, seeking, slideshow, cues, explore, draw hooks, its load in
   steps, its anchored placement; `docs/agents/testing.md`, "Smoke blocks"); only a story with no sound cue at all
-  (`NO_CUES`), a set that moves on its own clock (`SEEK_MOVING`) or a live simulation (`LIVE` in
-  `tools/packages/lint.mjs`) needs a line there;
+  (`NO_CUES`), one that never waits at a chapter's end (`NO_SLIDES_FOR`), a set that moves on the page's own clock
+  (`SEEK_MOVING`) or a live simulation (`LIVE`; both in `tools/packages/lint.mjs`, one place for the exceptions to the
+  seeking rule, and AGENTS.md's rule names them) needs a line there;
 - the room test: a station in the main run's per-story part, its round made from its shared state when
   `tools/collab/stories.mjs` has no entry for it (`autoEntry`; `testing.md`, "Shared rooms"); an entry written by hand
   says more (an effect, its sound);
@@ -660,7 +662,8 @@ its folder (`tools/stories.mjs`'s `listedKeys`, from each `story.json`):
   `tools/bench/SPEC.md` 49);
 - the cheap checks stay green the day it is added: `tools/engine/takenby.mjs --check` and `tools/docs/arch.mjs --check`
   pass with a note while the new story alone is missing from their tables and the architecture page (both written at the
-  next release), and the maps (`docs/maps/`) count no packages;
+  next release; each knows a new story from the list it records of those it covers, a comment in `tools/engine/SPEC.md`'s
+  `uses` table and one above the page's footer), and the maps (`docs/maps/`) count no packages;
 - its own words said: pronunciations in its `src/say.json` (`tools/voice/README.md`), no longer in `tools/voice/say.json`.
 
 What still names stories outside their folders, and what a new story needs there:
@@ -670,7 +673,7 @@ What still names stories outside their folders, and what a new story needs there
 | `stories/list.js` `STORY_EXTRA` | nothing: pages only (the studio) |
 | `sfx.js` backgrounds | nothing: only the flock and the pass story have one (the owner's rule) |
 | `bench/plans/*.json` `skip`, `near.json`, `picking.json`, `quick.json` | nothing: hand plans for their own runs |
-| `tools/smoke/02-start-page-and-headset.mjs` `NO_CUES`, `SEEK_MOVING`, `SFX_PICK`; `tools/packages/lint.mjs` `LIVE` | only when one says so (above) |
+| `tools/smoke/02-start-page-and-headset.mjs` `NO_CUES`, `NO_SLIDES_FOR`, `SFX_PICK`; `tools/packages/lint.mjs` `LIVE`, `SEEK_MOVING` | only when one says so (above) |
 | `tools/collab/stories.mjs` `STORIES` | nothing; an entry where the made one says too little |
 | `tools/packages/check.mjs` `INFO_TODO`, `tools/engine/story.mjs` `HELPER_COPIES` | never: both only shrink |
 | `tools/engine/xrsame.mjs` and `panelsame.mjs` `ALL` (25 stories, by hand) | to be compared by them: add it (`--keys <key>` runs one) |
