@@ -625,8 +625,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `packages/exring/`, `packages/exhubs/` - the review's two example stories (20 December 2026, on the Experiments set, no
   `order`; *A ring of neighbours* from the plain template, *Hubs* from the network one): `story.json` and `README.md` by hand,
   `main.js` (built), `src/` (`build.mjs`, `engine/`, `sets/` with `data.js`, `timeline.json`, `text.json`, `test-data.mjs`),
-  `audio/narration.mp3` (synthetic, both languages); kept until the owner says remove them; `docs/agents/stories.md`, "The
-  review's two examples".
+  `audio/narration.mp3` (synthetic, both languages); kept for good as the templates' worked examples (the owner, 20
+  December 2026); `docs/agents/stories.md`, "The review's two examples".
 - `packages/exposome/` - *Invisible threads*, the chemical exposome (v212, on the Experiments set): `story.json`, `main.js`
   (built), `minis.js`, `icon.png`, `audio/`, `data/` (derived numbers, `targets.bin`, `ppi.bin`, `diseases.bin`,
   `names.json`), `README.md`, and `src/` its sources (`build.mjs`, `c-cut.mjs`, `engine/`, `sets/`, the data generator

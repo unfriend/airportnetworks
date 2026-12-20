@@ -24,8 +24,8 @@
 - 1602: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1629: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1702: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
-- 1754: The starters' examples (`packages/starter-*`, on the Experiments set) (5.7 KB)
-  - 1789: The review's two examples (`exring`, `exhubs`) (1.9 KB)
+- 1754: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
+  - 1789: The review's two examples (`exring`, `exhubs`) (2.0 KB)
 - 1810: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1863: A free head (v280 to v282) (6.7 KB)
 - 1928: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
@@ -1789,9 +1789,9 @@ for `audio/narration.mp3` is expected; `node tools/voice/narrate.mjs <key>` woul
 ### The review's two examples (`exring`, `exhubs`)
 
 Two more packages on the Experiments set, made on 20 December 2026 for the second modularity review (the owner: "i want to see
-these example stories in the end"; kept on `dev` as Experiments cards, packages only, no shell release, until the owner says
-remove them). Each was built by an agent who followed only `tools/packages/AUTHORING.md`, from a template made by `new.mjs`;
-what building them showed is in `docs/history/review-2026-12-20/` (`hands-on-exring.md`, `hands-on-exhubs.md`). Unlike the
+these example stories in the end"; Experiments cards, packages only, no shell release; on 20 December 2026 the owner chose to
+keep them for good, as the templates' worked examples). Each was built by an agent who followed only
+`tools/packages/AUTHORING.md`, from a template made by `new.mjs`; what building them showed is in `docs/history/review-2026-12-20/` (`hands-on-exring.md`, `hands-on-exhubs.md`). Unlike the
 starters they have two languages (English and German, every string in both), a synthetic voice in both (rendered with
 `tools/voice/`, unheard), a shared control and a test of their own (`src/test-data.mjs`); each `story.json` has `"list":
 "experiments"`, `needs` 350, no `order`.
