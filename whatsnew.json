@@ -11,6 +11,6 @@
   ],
   "untested": [
     "In a headset: the protein starter's and the zoom starter's crowds as you walk round and into them (the near level should change only when a larger protein wants in), and drawlab's mixed crowd.",
-    "On the real headsets: frame time on this release against v396 (a crowd at rest should cost no more, and fade less)."
+    "On the real headsets: frame time on this release against v396. A crowd at rest now keeps its near level full (up to its budget of 100 near proteins), where v396 let it fall back to 80 or 90 after a jump: a little more to draw at rest, within the budgets, and fewer fades."
   ]
 }
