@@ -38,6 +38,9 @@ jobs:
       - name: Check out the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # (the whole history: tools/studio/test-records.mjs compares the studio's build with the one before its step
+          # 1b, found by git log, so a shallow clone fails it; about 220 MB)
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Node 22, as on the cloud machine
@@ -50,7 +53,7 @@ jobs:
         run: |
           pw="$RUNNER_TEMP/pw"
           npm install --prefix "$pw" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
-          node "$pw/node_modules/playwright/cli.js" install --with-deps --only-shell chromium
+          node "$pw/node_modules/playwright/cli.js" install --with-deps --only-shell --no-progress chromium
           echo "PLAYWRIGHT_MODULE=$pw/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
           echo "node $(node --version), playwright $(node -p "require(process.argv[1]).version" "$pw/node_modules/playwright/package.json")"
 
