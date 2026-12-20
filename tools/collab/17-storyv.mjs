@@ -5,7 +5,8 @@ import { FLOOR, LOCAL, ROOM, SHARED, frameFor, frames, walk, xrInstall } from '.
 
 // ---- A story's state version (plan row SF, FORMAT networks-79; --storyv runs only this; the owner, 16 December 2026, chose
 // "Story state without FORMAT"): a story package changes on its own, so two devices on one shell may hold two copies of a
-// story. Two pages follow one airports station in explore mode; B then stands for another copy of the story by its hooks
+// story. Two pages follow one airports station in explore mode (an effect plays between them; the second modularity
+// review's row 7: one of another copy's version is dropped, said once); B then stands for another copy of the story by its hooks
 // (its state()'s v, as COLLAB_V would give it, and an apply that only counts). An older copy (no v: a story before COLLAB_V,
 // as soil) never applies the room's newer state, sends nothing over it (its own change stays its own), is asked to reload
 // (HOST.live's question) and says so in its log; back to the room's copy it shows the room's state at once and the question
@@ -34,6 +35,14 @@ async function storyvRound() {
   await peek(A, T.change);
   const s1 = await stateOf(A), shared0 = await same(B, s1);
   check('story state version: two pages on one copy share the explore state (the baseline)', rd && ex && shared0 && JSON.parse(s1).v === 1, `${s1} / B ${await stateOf(B)}`);
+  // (the second modularity review's row 7, plan row MR2) an effect carries its copy's state version (sv): a hook of the test's
+  // own on each page's story (airports sends none), and on one copy an effect plays at the other page
+  for (const p of [A, B]) await p.evaluate(() => { window.__fxIn = []; HOST.cur.collab.effect = (type, data) => { window.__fxIn.push(type + ' ' + JSON.stringify(data)); }; });
+  const fxSend = async (p, n) => { for (let i = 0; i < n; i++) await p.evaluate(i => HOST.collab.effect('svTest', { i }), i); };
+  const fxIn = p => p.evaluate(() => window.__fxIn.splice(0));
+  await fxSend(A, 1);
+  const fxSame = await until(B, () => window.__fxIn.length >= 1, null, 5000);
+  check('effects: on one copy (v 1) an effect sent at the station plays at the other page', fxSame && JSON.stringify(await fxIn(B)) === JSON.stringify(['svTest {"i":0}']), JSON.stringify(await B.evaluate(() => window.__fxIn)));
   // B an older copy: its state without v (a story that states no COLLAB_V), its apply only counted
   await B.evaluate(() => { const h = HOST.cur.collab, st = h.state, ap = h.apply; window.__sv = { st, ap, applied: 0 };
     h.state = () => { const s = Object.assign({}, st()); delete s.v; return s; };
@@ -64,6 +73,14 @@ async function storyvRound() {
   const aOld = { a: await stateOf(A), log: (await logOf(A, 'story state: another copy')).map(e => e.was + ' ' + e.room + ' ' + e.mine), q: await question(A), bLog: (await logOf(B, 'story state: another copy')).map(e => e.was + ' ' + e.room + ' ' + e.mine) };
   check('story state version: a newer copy (v 2) sends its own state over the room\'s older one; the page on the older copy applies none of it and is asked to reload',
     took && aOld.a === s2 && aOld.log.includes('older 2 1') && /newer in this room/.test(aOld.q) && aOld.bLog.includes('newer 1 2'), JSON.stringify(aOld));
+  // effects between the two copies: B's (sv 2) dropped at A, A's (sv 1) dropped at B, three each, one log line each
+  await fxIn(A); await fxIn(B);
+  await fxSend(B, 3); await fxSend(A, 3);
+  await sleep(1500);
+  const fxOff = { a: await fxIn(A), b: await fxIn(B), aLog: (await logOf(A, 'effects dropped')).map(e => `${e.why} ${e.theirs} ${e.mine}`), bLog: (await logOf(B, 'effects dropped')).map(e => `${e.why} ${e.theirs} ${e.mine}`),
+    sent: await B.evaluate(() => (window.__collabLog || []).filter(e => e.ev === 'effect out').length) };
+  check('effects: a copy of another state version plays none of the station\'s effects (a newer copy\'s at A, an older copy\'s at B), each said once in the log however many come',
+    fxOff.a.length === 0 && fxOff.b.length === 0 && JSON.stringify(fxOff.aLog) === '["newer 2 1"]' && JSON.stringify(fxOff.bLog) === '["older 1 2"]' && fxOff.sent >= 3, JSON.stringify(fxOff));
   await peek(A, T.change);
   await sleep(2000);
   const aSent = JSON.parse(await roomX(B));

@@ -622,17 +622,39 @@
       if (v.type === MSH.type) { menuIn(m.k.slice(2), v.data, m.by); return; }   // (someone's menu shown to their circle: the shell's)
       if (!v.q) log('effect in', { st: m.k.slice(2), type: v.type, by: m.by });
       if (L && m.k === 'e.' + L.id && C.ready && L.story === HOST.curKey && C.hook && C.hook.effect) {
+        if (!effOK(L, v)) return;   // (another copy's state version: its data may mean something else here)
         try { C.hook.effect(v.type, v.data, m.by); } catch (e) { log('effect failed', { e: e.message }); if (HOST.storyFault) HOST.storyFault('collab.effect', e); }   // (by: who sent it, as the relay says)
       }
     }
   }
   // a one-shot effect the story caused here (a falcon sent, crumbs spilled): the others at the station play it too.
-  // quiet: one sent often (where the flock is, twice a second), kept out of the log on both sides
+  // quiet: one sent often (where the flock is, twice a second), kept out of the log on both sides.
+  // (the second modularity review's row 7, plan row MR2) Its envelope carries the story's state version, sv (COLLAB_V, as
+  // svHere reads it from the story's last state()): two copies of a story can be at one station (a package changes on its
+  // own), and an effect's data means the same only within one version (a story whose effects change shape raises COLLAB_V,
+  // tools/packages/AUTHORING.md). Sent only above 0, so a story at version 0 sends the same bytes as before (a copy of
+  // networks-v396 hears it as ever); no FORMAT: e.<station> is ephemeral, and the room's keys keep their shape
   function effect(type, data, quiet) {
     const L = sesSt();
     if (!L || L.story !== HOST.curKey || !C.code) return false;
     if (!quiet) log('effect out', { st: L.id, type });
-    return fx('e.' + L.id, Object.assign({ type, data: data === undefined ? null : data }, quiet ? { q: 1 } : {}));
+    const sv = svHere(L.story);
+    return fx('e.' + L.id, Object.assign({ type, data: data === undefined ? null : data }, sv ? { sv } : {}, quiet ? { q: 1 } : {}));
+  }
+  // an effect heard: played only when its version is this copy's (none is 0; a copy that cannot read its own, a state()
+  // that threw, takes 0). Another version, newer or older, is dropped, as a room's state of another version is never
+  // applied (svCmp, part 06): said once in the log for each station, story and pair of versions, never once an effect
+  const EFX = { said: new Set() };
+  function effOK(L, v) {
+    const theirs = svInt(v.sv), h = svHere(L.story), mine = h === null ? 0 : h;
+    if (theirs === mine) return true;
+    const k = L.id + '|' + L.story + '|' + theirs + '|' + mine;
+    if (!EFX.said.has(k)) {
+      if (EFX.said.size > 50) EFX.said.clear();
+      EFX.said.add(k);
+      log('effects dropped', { st: L.id, story: L.story, theirs, mine, type: v.type, why: theirs > mine ? 'newer' : 'older' });
+    }
+    return false;
   }
 
   // ------------------------------------------------------------ stations --
