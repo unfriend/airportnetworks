@@ -568,6 +568,19 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     return parts.length ? parts : [steps];
   }
   const AUTO_OPENS = 4, SHORT = 'after';   // (SHORT: the plan a new shell posts at once, SPEC 34)
+  // (the second modularity review, row 5) a plan's others: the steps it gives every story on this headset's sets of cards
+  // (HOST.stories, not refused) that its own steps do not open and its skip does not name, each with its key in the open
+  // step, put in before the plan's first opening of something not a story (the studio's scene); so a new story is measured
+  // without a hand-written line. Neither field is a job's: both are dropped before a post (as tools/bench/cmd/lib.mjs does)
+  function withOthers(plan, keys) {
+    const steps = Array.isArray(plan.steps) ? plan.steps : [], T = Array.isArray(plan.others) ? plan.others : [];
+    if (!T.length) return steps;
+    const opened = new Set(steps.filter(x => x && x.cmd === 'open' && x.story).map(x => x.story)), skip = new Set(Array.isArray(plan.skip) ? plan.skip : []);
+    const add = keys.filter(k => !opened.has(k) && !skip.has(k)).flatMap(k => T.map(x => Object.assign({}, x, x && x.cmd === 'open' ? { story: k } : {})));
+    const at = steps.findIndex(x => x && x.cmd === 'open' && !x.story);
+    return at < 0 ? steps.concat(add) : steps.slice(0, at).concat(add, steps.slice(at));
+  }
+  const storyKeys = () => G(() => HOST.stories().filter(m => m && m.key && !m.refused).map(m => m.key), []);
   // (v240) the short plan after a change to packages only: the plan's steps before its first open (its report), then for each
   // changed story the plan's own steps for it (from its open to the next open, so the two never drift), or for a story the
   // plan does not open a plain stretch: open, explore, wait, measure 10 s, a picture
@@ -659,12 +672,12 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     beat('plan');
     if (!plan || !Array.isArray(plan.steps)) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + name + ' could not be read' }; B.idleSince = now(); return false; }
     // (never a script step in the plan a headset posts by itself: SPEC 14; the relay refuses one from 'auto' too)
-    if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : [])].some(x => x && x.cmd === 'script')) { put('benchWant', null); B.auto = { at: Date.now(), status: 0, err: 'the plan ' + name + ' holds a script step: refused' }; B.idleSince = now(); return false; }
+    if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : []), ...(Array.isArray(plan.others) ? plan.others : [])].some(x => x && x.cmd === 'script')) { put('benchWant', null); B.auto = { at: Date.now(), status: 0, err: 'the plan ' + name + ' holds a script step: refused' }; B.idleSince = now(); return false; }
     const keys = full ? [] : W.keys.filter(k => KEYRE.test(k) && G(() => !!HOST.meta(k), false));
     if (!full && !keys.length) { put('benchWant', null); return false; }
     const why = ('update: ' + (W.shell ? 'shell ' + (W.n || G(() => HOST.shell.n, '')) : full ? 'the packages changed' : 'packages ' + keys.join(', '))).slice(0, 120);
     const base = Object.assign({}, plan, { from: 'auto', why, hs: B.hs });
-    delete base.page;
+    delete base.page; delete base.others; delete base.skip;
     // (what the relay said is kept for the next report: a refusal, a full queue, is seen from the cloud's status)
     const said = r => { B.auto = { at: Date.now(), status: r ? r.status : 0, err: r && r.status >= 300 ? String((r.j && r.j.error) || '').slice(0, 120) : r ? '' : 'the relay did not answer' }; };
     const label = full ? String(plan.label || name) : ('after an update: ' + keys.join(', ')).slice(0, 64);
@@ -673,7 +686,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const went = r => { if (!bad && (!r || !r.status || r.status >= 300)) bad = r && r.status ? r.status : -1; return r; };
     if (full && Array.isArray(plan.page) && plan.page.length) { const r = went(await call('/api/bench/jobs', { body: Object.assign({}, base, { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: plan.page }) }).catch(() => null)); said(r); if (r && r.j && r.j.id) ids.push(r.j.id); }
     // (at most 20 pictures and four stories a job, cut only before an open step; the parts queued in order)
-    const parts = splitPics(full ? plan.steps : shortSteps(plan.steps, keys), AUTO_OPENS);
+    const steps = withOthers(plan, storyKeys()), parts = splitPics(full ? steps : shortSteps(steps, keys), AUTO_OPENS);
     for (let k = 0; k < parts.length; k++) {
       const r = went(await call('/api/bench/jobs', { body: Object.assign({}, base, { label: parts.length > 1 ? label.slice(0, 64) + ' (' + (k + 1) + ' of ' + parts.length + ')' : label.slice(0, 80), steps: parts[k] }) }).catch(() => null));
       beat('plan');
@@ -734,8 +747,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (gone()) return true;
     beat('plan');
     if (!plan || !Array.isArray(plan.steps)) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' could not be read' }; B.idleSince = now(); return longSay(L); }
-    if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : [])].some(x => x && x.cmd === 'script')) { Object.assign(L, { done: true, why: 'the plan ' + B.plan + ' holds a script step' }); put('benchLong', JSON.stringify(L)); return longSay(L); }
-    const parts = [...(Array.isArray(plan.page) && plan.page.length ? [{ page: true, steps: plan.page }] : []), ...splitPics(plan.steps, AUTO_OPENS).map(steps => ({ steps }))];
+    if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : []), ...(Array.isArray(plan.others) ? plan.others : [])].some(x => x && x.cmd === 'script')) { Object.assign(L, { done: true, why: 'the plan ' + B.plan + ' holds a script step' }); put('benchLong', JSON.stringify(L)); return longSay(L); }
+    const parts = [...(Array.isArray(plan.page) && plan.page.length ? [{ page: true, steps: plan.page }] : []), ...splitPics(withOthers(plan, storyKeys()), AUTO_OPENS).map(steps => ({ steps }))];
     // (the plan as its first part was posted: one changed since (a push of tools or docs edits it and keeps the shell) ends the
     // long run, which would otherwise skip or repeat a part)
     const sig = String(G(() => HOST.fingerprint(JSON.stringify([B.plan, parts])), '') || '');
@@ -749,7 +762,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     put('benchLong', JSON.stringify(L));
     const main = parts.length - (parts[0].page ? 1 : 0), m = k - (parts[0].page ? 1 : 0), label = String(plan.label || B.plan);
     const base = Object.assign({}, plan, { from: 'auto', why: ('idle: the long run after shell ' + (L.n || G(() => HOST.shell.n, ''))).slice(0, 120), hs: B.hs });
-    delete base.page;
+    delete base.page; delete base.others; delete base.skip;
     const body = Object.assign(base, P.page ? { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: P.steps } : { label: main > 1 ? label.slice(0, 64) + ' (' + (m + 1) + ' of ' + main + ')' : label.slice(0, 80), steps: P.steps });
     const r = await call('/api/bench/jobs', { body }).catch(() => null);
     beat('plan');

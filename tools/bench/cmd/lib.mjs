@@ -7,6 +7,7 @@ import { createGunzip } from 'node:zlib';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { MAIN_HOSTS, MAX_STEPS, MAX_PICS, MAX_JOB, MAX_QUEUED, parseJob, MAX_SYSTEXT, MAX_SYSNAMESTEXT } from '../../../relay/bench.mjs';
+import { stories as storiesOf } from '../../stories.mjs';
 
 export const RELAY = (process.env.NOTES_RELAY || 'https://stories.lab.lbi-netmed.com').replace(/\/+$/, '');
 export const TOKEN = process.env.NOTES_TOKEN || '';
@@ -102,12 +103,27 @@ export function scriptSteps(steps, dir) {
     delete st.file;
   }
 }
+// (the second modularity review, row 5) a plan's others, as the bench page puts them in (extras/bench/bench.js withOthers,
+// the same lines): the steps it gives every story on a set of cards (tools/stories.mjs listedKeys: the package index's
+// order, then the Experiments' by key) that its own steps do not open and its skip does not name, each with its key in the
+// open step, before the plan's first opening of something not a story; so a new story is measured without a hand-written line
+export function withOthers(plan, keys = storiesOf(ROOT).listedKeys) {
+  const steps = Array.isArray(plan.steps) ? plan.steps : [], T = Array.isArray(plan.others) ? plan.others : [];
+  if (!T.length) return steps;
+  const opened = new Set(steps.filter(x => x && x.cmd === 'open' && x.story).map(x => x.story)), skip = new Set(Array.isArray(plan.skip) ? plan.skip : []);
+  const add = keys.filter(k => !opened.has(k) && !skip.has(k)).flatMap(k => T.map(x => Object.assign({}, x, x && x.cmd === 'open' ? { story: k } : {})));
+  const at = steps.findIndex(x => x && x.cmd === 'open' && !x.story);
+  return at < 0 ? steps.concat(add) : steps.slice(0, at).concat(add, steps.slice(at));
+}
 // the job bodies bench.mjs run posts for a plan, in order: its page part first (page: true), then each part of its cut
 // (labelled "(k of n)" when there are several; after: held, SPEC 32.5). The plan as run has made it (its label at most 80
 // characters, its script files read in, hs, view, expect); page: its page steps, never a field of a job. { jobs } or { error }
 export function planJobs(plan, page = plan.page) {
   const p = Object.assign({}, plan);
   delete p.page;
+  // (its others put in for the stories it does not name; neither others nor skip is a field of a job)
+  p.steps = withOthers(p);
+  delete p.others; delete p.skip;
   // (the relay takes a label of at most 80 characters: a longer one of a plan sent as one job was refused, drawlab 7 December 2026)
   if (typeof p.label === 'string' && p.label.length > 80) p.label = p.label.slice(0, 79) + '…';
   const cut = cutPlan(p.steps || []);

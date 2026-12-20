@@ -242,7 +242,8 @@ pictures (the page fails a 21st `pic` step: *no picture: at most 20 a job*).
 `to: 'adb'` jobs have their own commands (section 9.4): `devshot` (`n`), `enter`, `open`, `vrapi` (`from` and `to`, or
 neither and `sec`, the last `sec` seconds, 30 by default, v238; and `job`: the id of the job the statistics go onto).
 
-**5.3 A plan** is a file `bench/plans/<name>.json`: a job without `hs`, plus optional `page` (steps for no session).
+**5.3 A plan** is a file `bench/plans/<name>.json`: a job without `hs`, plus optional `page` (steps for no session),
+and optional `others` and `skip` (section 49: the steps every story it does not name gets, and the stories left out).
 `tools/bench/bench.mjs run <name|file>` posts it as a job. Builder ONE ships `bench/plans/dev.json` (every story
 opened, one chapter measured 10 s (chapter 1, the second; crowds, which has one, chapter 0), explore mode with pretend
 rays swept 10 s measured, one picture; the studio's `bliss-xp` 10 s; about 15 minutes; 23 pictures since v237, so `run`
@@ -6282,3 +6283,26 @@ together` begins with both pages emptied (3 s, then never again) and asserts the
 `home.js` with the same words; `--only idle-empty` asserts that a trigger whose ray the shell answers (stubbed as the menu
 would) on the emptied page is pressed once, the cards back after it. A press still pending when its hand loses its ray is
 made at the trigger's release (or dropped when the hand disconnects), and the cards come back on the frame after.
+
+## 49. New stories in the routine plans (the second modularity review, row 5, 20 December 2026)
+
+The short run (`after.json`) and the long plan (`dev.json`) named their stories by hand, so a new story was measured only
+once someone added its lines. Each now also holds `others`, the steps for one story (its `open` step without a `story`),
+and `skip`, the stories it leaves out on purpose. Where a plan is read to be posted, every story on a set of cards that its
+steps do not open and `skip` does not name gets those steps, its key put into the `open` step, before the plan's first
+opening of something not a story (the studio's `bliss-xp`): on the page from `HOST.stories()` (not refused), in
+`extras/bench/bench.js` `withOthers` (the short run, a packages-only update's steps, the long run); from the cloud from
+`tools/stories.mjs` `listedKeys`, in `tools/bench/cmd/lib.mjs` `withOthers` (`bench.mjs run` and `three-ab` before `expect`
+is worked out, so the new story's fingerprint is expected too; `planJobs` too). Neither field is a job's (the relay refuses
+both): both are dropped before a post. A script step in `others` is refused as one in `steps`.
+
+- `after.json`'s others: open, explore, wait 4, measure 5 (*explore*), as its own lines. Its skip: the two test benches with
+  plans of their own (`cellstress`, `drawlab`) and the examples (`hello`, `exring`, `exhubs`, the six starters), so the
+  short run is what it was (24 openings) until a new story comes, each about 17 s more.
+- `dev.json`'s others: open, chapter 1 played from its start (2 s, then 10 s measured, *chapter 2*), explore, wait 8, rays
+  swept 10 s measured, a picture (its lines without the stretch into chapter 2, whose time is each story's own). Its skip:
+  the same, and `zoom` and `dive`, which it did not open before (the short run measures both); take them out of `skip` to
+  have the long run measure them.
+- A packages-only update of a story the plan skips still gets the plain stretch of section 18.
+- Checked by `tools/bench/test-tool.mjs` without a headset: the page's and the cloud's `withOthers` give the same steps,
+  a story the plans have never seen (`newstory`) is put in, and every job the page would post of either plan is taken.

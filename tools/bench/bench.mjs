@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, planJobs, refusal, scriptSteps, onMain, QUEUED, gunzipTo, SYSRAW_TEXT_MAX, SYSNAMES_TEXT_MAX } from './cmd/lib.mjs';
+import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, planJobs, refusal, scriptSteps, withOthers, onMain, QUEUED, gunzipTo, SYSRAW_TEXT_MAX, SYSNAMES_TEXT_MAX } from './cmd/lib.mjs';
 import { abJob, abMd, recordOf } from './cmd/ab.mjs';
 import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE, sizeOf } from './cmd/budget.mjs';
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
@@ -835,6 +835,7 @@ function planArm(file) {
   if (plan.group) die('three-ab: a plan with a group runs on several headsets; not here');
   const page = plan.page;
   delete plan.page;
+  plan.steps = withOthers(plan); delete plan.others; delete plan.skip;   // (its others: every story it does not name, row 5)
   scriptSteps(plan.steps, dirname(resolve(f)));
   scriptSteps(page, dirname(resolve(f)));
   plan.hs = O.hs;
@@ -1128,6 +1129,9 @@ if (cmd === 'status') {
   if (plan.group || O.group) process.exit(await runGroup(plan, f));
   const page = plan.page;
   delete plan.page;
+  // (its others put in first, so expect names their stories too: every story on a set of cards it does not name or skip,
+  // the second modularity review, row 5; cmd/lib.mjs withOthers, as the bench page does)
+  plan.steps = withOthers(plan); delete plan.others; delete plan.skip;
   // (a label over 80 characters, which the relay refuses, is cut by planJobs below: drawlab 7 December 2026)
   scriptSteps(plan.steps, dirname(resolve(f)));
   scriptSteps(page, dirname(resolve(f)));

@@ -4,6 +4,8 @@
  "limit": 1800,
  "ttl": 3600,
  "with": { "occl": "off", "auto": false, "hz": 120, "fps": false, "fov": "story" },
+ "skip": ["cellstress", "drawlab", "hello", "exring", "exhubs", "starter-body", "starter-cell", "starter-data", "starter-net", "starter-protein", "starter-zoom"],
+ "others": [{ "cmd": "open", "soft": true }, { "cmd": "explore", "soft": true }, { "cmd": "wait", "sec": 4, "soft": true }, { "cmd": "measure", "sec": 5, "name": "explore", "soft": true }],
  "steps": [
   { "cmd": "report" },
   { "cmd": "open", "story": "airports", "soft": true }, { "cmd": "explore", "soft": true }, { "cmd": "wait", "sec": 4, "soft": true }, { "cmd": "measure", "sec": 5, "name": "explore", "soft": true }, { "cmd": "pic", "w": 640, "soft": true },
