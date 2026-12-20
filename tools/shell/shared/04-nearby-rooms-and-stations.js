@@ -633,27 +633,28 @@
   // svHere reads it from the story's last state()): two copies of a story can be at one station (a package changes on its
   // own), and an effect's data means the same only within one version (a story whose effects change shape raises COLLAB_V,
   // tools/packages/AUTHORING.md). Sent only above 0, so a story at version 0 sends the same bytes as before (a copy of
-  // networks-v396 hears it as ever); no FORMAT: e.<station> is ephemeral, and the room's keys keep their shape
+  // networks-v397 or older hears it as ever); no FORMAT: e.<station> is ephemeral, and the room's keys keep their shape. A story
+  // whose state() cannot give its version now (it threw) sends nothing: sent as 0, every copy at 1 or above would drop it
+  // and blame the version (said once in the log, as a drop is)
   function effect(type, data, quiet) {
     const L = sesSt();
     if (!L || L.story !== HOST.curKey || !C.code) return false;
-    if (!quiet) log('effect out', { st: L.id, type });
     const sv = svHere(L.story);
+    if (sv === null && C.hook && C.hook.state) { effSay('out|' + L.id + '|' + L.story, 'effects not sent', { st: L.id, story: L.story, type, why: 'its state version cannot be read (state() threw)' }); return false; }
+    if (!quiet) log('effect out', { st: L.id, type });
     return fx('e.' + L.id, Object.assign({ type, data: data === undefined ? null : data }, sv ? { sv } : {}, quiet ? { q: 1 } : {}));
   }
   // an effect heard: played only when its version is this copy's (none is 0; a copy that cannot read its own, a state()
   // that threw, takes 0). Another version, newer or older, is dropped, as a room's state of another version is never
   // applied (svCmp, part 06): said once in the log for each station, story and pair of versions, never once an effect
+  // (EFX.said is kept for the page's life, at most 50 lines: a mismatch seen again after leaving the station and coming
+  // back is not said again)
   const EFX = { said: new Set() };
+  const effSay = (k, ev, o) => { if (EFX.said.has(k)) return; if (EFX.said.size > 50) EFX.said.clear(); EFX.said.add(k); log(ev, o); };
   function effOK(L, v) {
     const theirs = svInt(v.sv), h = svHere(L.story), mine = h === null ? 0 : h;
     if (theirs === mine) return true;
-    const k = L.id + '|' + L.story + '|' + theirs + '|' + mine;
-    if (!EFX.said.has(k)) {
-      if (EFX.said.size > 50) EFX.said.clear();
-      EFX.said.add(k);
-      log('effects dropped', { st: L.id, story: L.story, theirs, mine, type: v.type, why: theirs > mine ? 'newer' : 'older' });
-    }
+    effSay(L.id + '|' + L.story + '|' + theirs + '|' + mine, 'effects dropped', { st: L.id, story: L.story, theirs, mine, type: v.type, why: theirs > mine ? 'newer' : 'older' });
     return false;
   }
 

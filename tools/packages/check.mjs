@@ -124,10 +124,10 @@ const MB = 1 << 20;
 let fails = 0, warns = 0;
 const fail = (where, m) => { fails++; console.log(`FAIL ${where}: ${m}`); };
 const warn = (where, m) => { warns++; console.log(`warn ${where}: ${m}`); };
+// (the second modularity review's row 7, plan row MR2) the first shell release whose effects carry the story's state version
+const EFFECT_SV_SHELL = 398;
 // the 16 stories whose shared state has no COLLAB_V, at version 0 by design since v371 (the review of 17 December 2026
 // counted 15: soil's source names COLLAB_V in a comment only; stateV below): a list that only ever shrinks
-// (the second modularity review's row 7, plan row MR2) the first shell release whose effects carry the story's state version
-const EFFECT_SV_SHELL = 397;
 const STATE_V0 = ['endo', 'flock', 'lbi', 'micro', 'mutation', 'nmd', 'ovary', 'pass', 'pet', 'proteins', 'qubits', 'robots', 'soil', 'spatial', 'topo', 'tutorial'];
 // (the declared hook, the modularity review's row 7) the stories whose returned object is their own copy and does not yet
 // carry info and openStories (the engine's storyReturn part does): the shell gives them both through its seam, legacyInfo

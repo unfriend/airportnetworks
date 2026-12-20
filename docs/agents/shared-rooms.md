@@ -84,27 +84,27 @@
   - 3236: The relay's password (2.8 KB)
   - 3266: The studio's scenes on the relay (4.7 KB)
   - 3313: The studio's scenes in R2 (5.2 KB)
-- 3364: How a story hooks into the room (24.6 KB)
+- 3364: How a story hooks into the room (25.5 KB)
   - 3386: A story's state version (3.1 KB)
-  - 3418: Effects and their version (1.6 KB)
-  - 3438: Which `HOST.collab` members a story may use (4.8 KB)
-  - 3458: The hooks every story keeps (6.5 KB)
-  - 3528: The pointer, grab, begin and update lines (2.3 KB)
-  - 3560: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3609: What stories share (17.4 KB)
-  - 3614: What each story shares (12.6 KB)
-  - 3644: The cell story's shared networks (1.7 KB)
-  - 3662: Rules that matter most (1.6 KB)
-  - 3690: Testing and what is not confirmed on headsets (1.3 KB)
-- 3705: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3742: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (15.3 KB)
-  - 3758: The wire and who hears whom (3.3 KB)
-  - 3792: Sending, hearing and voices (4.9 KB)
-  - 3841: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3897: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (12.7 KB)
-  - 3905: The bridge and the relay (v126) (3.6 KB)
-  - 3940: The shell (v126, `shared.js`: "the PC's trackers") (8.6 KB)
-- 4022: From CLAUDE.md (2.0 KB)
+  - 3418: Effects and their version (2.5 KB)
+  - 3447: Which `HOST.collab` members a story may use (4.8 KB)
+  - 3467: The hooks every story keeps (6.5 KB)
+  - 3537: The pointer, grab, begin and update lines (2.3 KB)
+  - 3569: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3618: What stories share (17.4 KB)
+  - 3623: What each story shares (12.6 KB)
+  - 3653: The cell story's shared networks (1.7 KB)
+  - 3671: Rules that matter most (1.6 KB)
+  - 3699: Testing and what is not confirmed on headsets (1.3 KB)
+- 3714: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3751: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (15.3 KB)
+  - 3767: The wire and who hears whom (3.3 KB)
+  - 3801: Sending, hearing and voices (4.9 KB)
+  - 3850: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3906: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (12.7 KB)
+  - 3914: The bridge and the relay (v126) (3.6 KB)
+  - 3949: The shell (v126, `shared.js`: "the PC's trackers") (8.6 KB)
+- 4031: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -3419,20 +3419,29 @@ compares it (`shared.js`, "the story's hooks": `svOf`, `svCmp`, `svStep`, `svGon
 
 The second modularity review's row 7, plan row MR2 (20 December 2026; the review's finding on effects). An effect
 (`HOST.collab.effect(type, data, quiet)`, the room's ephemeral key `e.<station>`) is `{ type, data, q? }` and, from
-networks-v397, `sv`: the sending copy's state version (`svHere`, as for a view), sent only above 0. A copy plays an
+networks-v398, `sv`: the sending copy's state version (`svHere`, as for a view), sent only above 0. A copy plays an
 effect only when its `sv` (none is 0) is its own version; another, newer or older, is dropped, as a state of another
 version is never applied, since an effect's data means the same on every device only within one version. A drop is said
 once in the room's log for each station, story and pair of versions (`effects dropped`: `st`, `story`, `theirs`,
-`mine`, `why` newer or older), never once an effect.
+`mine`, `why` newer or older), never once an effect; the record of what was said lasts the page's life (at most 50
+lines, then cleared), so the same mismatch after leaving the station and coming back is not said again.
+
+A copy whose own version cannot be read (its `state()` threw) sends no effect: `effect()` returns false and says
+`effects not sent` once (sent as 0, every copy at 1 or above would drop it and blame the version). One that hears an
+effect then takes its own as 0. A `state()` that threw is not asked again for 2 s (`SV_RETRY`), so an effect heard twice
+a second does not call a throwing `state()` each time (`HOST.storyFault` says the throw once a story and hook anyway).
+The room test's round `storyv` checks an effect on one copy, the drops both ways between versions 1 and 2, and an
+effect without `sv` (from a copy at version 0, as every copy of networks-v397 or older sends one): dropped at a copy at
+version 1, said once, and played at a copy at version 0.
 
 - No `FORMAT` change: `e.<station>` is ephemeral, the room's keys keep their shape, and the relay and the peer-to-peer
   hub pass the value on as it is.
-- A device still on networks-v396 in the same room keeps working: everything that sends effects today (flock, pass,
-  robots, tutorial and the studio) is at version 0, so the new shell sends the same bytes as before and v396 plays them;
-  v396 sends no `sv`, which the new shell reads as 0, its own version for each of them.
+- A device still on networks-v397 or v396 in the same room keeps working: everything that sends effects today (flock,
+  pass, robots, tutorial and the studio) is at version 0, so the new shell sends the same bytes as before and the older
+  shell plays them; an older shell sends no `sv`, which the new shell reads as 0, its own version for each of them.
 - A story at version 1 or above that sends effects needs the shell that versions them: an older shell sends its effects
   with no `sv`, which a newer one reads as 0 and drops. `tools/packages/check.mjs` fails such a story whose
-  `story.json` `needs` is below 397 (`EFFECT_SV_SHELL`).
+  `story.json` `needs` is below 398 (`EFFECT_SV_SHELL`).
 - A story whose effects' data changes meaning raises `COLLAB_V`, as for its state.
 
 ### Which `HOST.collab` members a story may use

@@ -53,6 +53,18 @@ async function storyvRound() {
   const bOld = { applied: await B.evaluate(() => window.__sv.applied), log: (await logOf(B, 'story state: another copy')).map(e => e.was + ' ' + e.room + ' ' + e.mine), q: await question(B), room: await roomX(B) };
   check('story state version: a page on an older copy (no v) applies nothing of the room\'s newer state, says so in its log and is asked to reload',
     s2 !== s1 && bOld.applied === 0 && bOld.log.includes('older 1 0') && /newer in this room than on this device/.test(bOld.q) && bOld.room === s2, JSON.stringify(bOld));
+  // (the review of row 7) an effect without sv, as a copy at version 0 sends it and as every copy of networks-v397 or older sends
+  // every effect: B is at version 0 now, so its own go out without sv and A (version 1) drops them, said once; two sent raw
+  // from A without sv, as such a copy would, play at B
+  await fxIn(A); await fxIn(B);
+  const aDrop0 = (await logOf(A, 'effects dropped')).length;
+  await fxSend(B, 3);
+  await A.evaluate(id => { const C = HOST.collab.internals(); for (let i = 0; i < 2; i++) C.ws.send(JSON.stringify({ t: 'fx', k: 'e.' + id, v: { type: 'svTest', data: { raw: i } } })); }, sid);
+  const fx0In = await until(B, () => window.__fxIn.length >= 2, null, 5000);
+  await sleep(1000);
+  const fx0 = { a: await fxIn(A), b: await fxIn(B), aLog: (await logOf(A, 'effects dropped')).slice(aDrop0).map(e => `${e.why} ${e.theirs} ${e.mine}`) };
+  check('effects: one without sv (from a copy at version 0, as networks-v397 and older send every effect) is dropped at a copy at version 1, said once however many come, and plays at a copy at version 0',
+    fx0In && fx0.a.length === 0 && JSON.stringify(fx0.aLog) === '["older 0 1"]' && JSON.stringify(fx0.b) === JSON.stringify(['svTest {"raw":0}', 'svTest {"raw":1}']), JSON.stringify(fx0));
   // its own change stays its own
   await peek(B, T.change);
   await sleep(2000);
@@ -75,9 +87,10 @@ async function storyvRound() {
     took && aOld.a === s2 && aOld.log.includes('older 2 1') && /newer in this room/.test(aOld.q) && aOld.bLog.includes('newer 1 2'), JSON.stringify(aOld));
   // effects between the two copies: B's (sv 2) dropped at A, A's (sv 1) dropped at B, three each, one log line each
   await fxIn(A); await fxIn(B);
+  const aDrop1 = (await logOf(A, 'effects dropped')).length, bDrop1 = (await logOf(B, 'effects dropped')).length;
   await fxSend(B, 3); await fxSend(A, 3);
   await sleep(1500);
-  const fxOff = { a: await fxIn(A), b: await fxIn(B), aLog: (await logOf(A, 'effects dropped')).map(e => `${e.why} ${e.theirs} ${e.mine}`), bLog: (await logOf(B, 'effects dropped')).map(e => `${e.why} ${e.theirs} ${e.mine}`),
+  const fxOff = { a: await fxIn(A), b: await fxIn(B), aLog: (await logOf(A, 'effects dropped')).slice(aDrop1).map(e => `${e.why} ${e.theirs} ${e.mine}`), bLog: (await logOf(B, 'effects dropped')).slice(bDrop1).map(e => `${e.why} ${e.theirs} ${e.mine}`),
     sent: await B.evaluate(() => (window.__collabLog || []).filter(e => e.ev === 'effect out').length) };
   check('effects: a copy of another state version plays none of the station\'s effects (a newer copy\'s at A, an older copy\'s at B), each said once in the log however many come',
     fxOff.a.length === 0 && fxOff.b.length === 0 && JSON.stringify(fxOff.aLog) === '["newer 2 1"]' && JSON.stringify(fxOff.bLog) === '["older 1 2"]' && fxOff.sent >= 3, JSON.stringify(fxOff));

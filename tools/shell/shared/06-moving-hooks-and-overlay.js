@@ -518,7 +518,7 @@
     if (OV.mirror) for (const m of Object.values(OV.mirror)) { m.visible = false; if (m.material.map) { m.material.map = null; m.material.needsUpdate = true; } }
     PNL.mirror = null;
     C.cur = null; C.hook = null; C.ready = false; C.stage = null;
-    STV.k = '';   // (plan row SF: the next copy's state version read afresh, svHere)
+    STV.k = ''; STV.fk = '';   // (plan row SF: the next copy's state version read afresh, svHere)
   }
   const guarded = fn => { C.guard++; try { return fn(); } finally { C.guard--; } };
   function wrap(A) {
@@ -616,7 +616,9 @@
   const svOf = s => (isObj(s) ? svInt(s.v) : 0);
   // (v, k: this copy's version and the story it was read from, by its last state(); st, story: the station last compared,
   // '<id>|<story>', and its story; d: that comparison)
-  const STV = { v: null, k: '', st: '', story: '', d: '', said: '' };
+  // fk, ft: the story whose state() threw last and when, so a throwing state() is not asked again for SV_RETRY ms (an
+  // effect heard twice a second would call it each time; the review of the second modularity review's row 7)
+  const STV = { v: null, k: '', st: '', story: '', d: '', said: '', fk: '', ft: 0 }, SV_RETRY = 2000;
   const svMine = s => { STV.k = HOST.curKey || ''; return (STV.v = svOf(s)); };
   const svSt = L => L.id + '|' + L.story;
   // this copy's version of a story: as its last state() gave it, read again where that was another story's (a story swapped
@@ -624,7 +626,8 @@
   function svHere(story) {
     if (STV.k === story && STV.v !== null) return STV.v;
     if (!story || story !== HOST.curKey || !C.hook || !C.hook.state) return null;
-    try { return svMine(C.hook.state()); } catch (e) { STV.v = null; if (HOST.storyFault) HOST.storyFault('collab.state', e); return null; }
+    if (STV.fk === story && performance.now() - STV.ft < SV_RETRY) return null;   // (it threw a moment ago: not asked again yet)
+    try { return svMine(C.hook.state()); } catch (e) { STV.v = null; STV.fk = story; STV.ft = performance.now(); if (HOST.storyFault) HOST.storyFault('collab.state', e); return null; }
   }
   // '' the same (or no state there yet, or this copy's not to be had), 'older' this copy is older than the room's, 'newer'
   function svCmp(L, room) {
