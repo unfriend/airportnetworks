@@ -1,16 +1,16 @@
 {
-  "version": "networks-v396",
+  "version": "networks-v397",
   "date": "2026-12-20",
   "new": [
-    "A story that fails to start, or fails while it is still being built, no longer leaves the loading card on screen: the Stories screen opens and says why, and any other story starts as usual. In a headset the Stories screen stays up with the reason on it. A story whose scene fails to build no longer says that WebGL is turned off.",
-    "Behind the scenes: when part of a story goes wrong while it runs, the app now notes it once in the browser's console and the room's log, instead of saying nothing."
+    "A crowd of proteins shows the same detail every time you jump to the same moment: which proteins are drawn near, middle or far no longer depends on how fast the frames came after the jump.",
+    "A crowd of proteins standing still no longer swaps some proteins between their near and middle look for a second after it settles: fewer fades while the view rests or moves slowly."
   ],
   "test": [
-    "A new smoke block, story fails to start: broken stories that exist only in the test (one whose start throws, one whose scene or a loading step throws, one that throws as it takes the headset, a swap that throws) fail on a page and in a pretend headset, leave nothing of themselves running, and hello starts and plays after each; a story's hook that throws 40 times is noted once, and once more after the story runs again.",
-    "The airports story, exring, the studio and hello, opened on a page and in a pretend headset, note nothing: no part of a working story is reported, and nothing is noted while a story is still being built."
+    "The protein starter's story, sought to the same moment from five others, four times over, shows the same crowd every time and keeps it while paused (before, the first seek of a run could leave a different one).",
+    "A new check in the drawing parts' test: a crowd settled with a level full stays exactly as it is over 60 frames of a still view, and still never goes past its budgets while the view moves through it."
   ],
   "untested": [
-    "In a worn headset: a story that fails to start or while it is built, picked from the Stories screen or from another story, the reason on the cards, and the next story taking over the session.",
-    "On the real headsets: frame time on this release against v395 (nothing in a frame should cost more)."
+    "In a headset: the protein starter's and the zoom starter's crowds as you walk round and into them (the near level should change only when a larger protein wants in), and drawlab's mixed crowd.",
+    "On the real headsets: frame time on this release against v396 (a crowd at rest should cost no more, and fade less)."
   ]
 }
