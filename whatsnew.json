@@ -1,16 +1,16 @@
 {
-  "version": "networks-v395",
-  "date": "2026-12-19",
+  "version": "networks-v396",
+  "date": "2026-12-20",
   "new": [
-    "Behind the scenes: all thirteen kinds of studio item now describe themselves in one registry, each in its own file, and the item card is built through it; adding a kind of item is one checklist.",
-    "Nothing should look or behave differently."
+    "A story that fails to start no longer leaves the loading card on screen: the Stories screen opens and says why, and any other story starts as usual. In a headset the Stories screen stays up with the reason on it.",
+    "Behind the scenes: when part of a story goes wrong while it runs, the app now notes it once in the browser's console and the room's log, instead of saying nothing."
   ],
   "test": [
-    "The item card, its lists and how items are made are checked against the build before, kind by kind (674 checks); the tests of a kind's letter left in the shared code may only shrink.",
-    "Twenty-five studio test blocks pass, with the room test's rounds for the studio, the data networks and the studio's scenes."
+    "A new smoke block, story fails to start: a broken story that exists only in the test fails to start on a page and in a pretend headset, leaves nothing of itself running, and hello starts and plays after it; a story's hook that throws 40 times is noted once, and once more after the story runs again.",
+    "Every story and the studio opened on a page and in a pretend headset note nothing: no part of a working story is reported."
   ],
   "untested": [
-    "On the real headsets: the studio's frame time on this release against v394.",
-    "In a worn headset: carrying and sizing each kind with two hands, and each kind's fade while editing."
+    "In a worn headset: a story that fails to start from the Stories screen, the reason on the cards, and the next story taking over the session.",
+    "On the real headsets: frame time on this release against v395 (nothing in a frame should cost more)."
   ]
 }
