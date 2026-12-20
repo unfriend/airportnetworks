@@ -126,6 +126,8 @@ const fail = (where, m) => { fails++; console.log(`FAIL ${where}: ${m}`); };
 const warn = (where, m) => { warns++; console.log(`warn ${where}: ${m}`); };
 // the 16 stories whose shared state has no COLLAB_V, at version 0 by design since v371 (the review of 17 December 2026
 // counted 15: soil's source names COLLAB_V in a comment only; stateV below): a list that only ever shrinks
+// (the second modularity review's row 7, plan row MR2) the first shell release whose effects carry the story's state version
+const EFFECT_SV_SHELL = 397;
 const STATE_V0 = ['endo', 'flock', 'lbi', 'micro', 'mutation', 'nmd', 'ovary', 'pass', 'pet', 'proteins', 'qubits', 'robots', 'soil', 'spatial', 'topo', 'tutorial'];
 // (the declared hook, the modularity review's row 7) the stories whose returned object is their own copy and does not yet
 // carry info and openStories (the engine's storyReturn part does): the shell gives them both through its seam, legacyInfo
@@ -323,6 +325,11 @@ function stateV(where, code) {
   const hasV = /\bconst\s+COLLAB_V\s*=/.test(code), shares = /\bcollabState\b/.test(code);
   if (STATE_V0.includes(name)) { if (hasV) warn(where, `${name} has a COLLAB_V now: its entry in tools/packages/check.mjs's STATE_V0 is stale (take it out: the list only shrinks)`); }
   else if (shares && !hasV) fail(where, `shares its state in a room (collabState) with no COLLAB_V: state const COLLAB_V = 1 (docs/agents/shared-rooms.md, "A story's state version"; tools/packages/AUTHORING.md, "Shared rooms")`);
+  // (the second modularity review's row 7, plan row MR2) an effect's envelope carries the story's state version from the
+  // shell of EFFECT_SV_SHELL on; an older shell sends none, which a newer one reads as 0. So a story at version 1 or above
+  // that sends effects needs that shell (story.json needs), or a device on an older shell is heard by nobody at its station
+  if (hasV && /\bHOST\.collab\.effect\s*\(/.test(code) && !(sj && Number.isInteger(sj.needs) && sj.needs >= EFFECT_SV_SHELL))
+    fail(where, `sends effects (HOST.collab.effect) at state version COLLAB_V but story.json needs ${sj && sj.needs !== undefined ? sj.needs : 'nothing'}: give it needs ${EFFECT_SV_SHELL} or above, the first shell whose effects carry the version (docs/agents/shared-rooms.md, "Effects and their version")`);
   const at = i => code.slice(0, i).split('\n').length, lines = code.split('\n'), allowed = ln => /\/\/\s*check:\s*allow\s+state-v\b/.test(lines[ln - 1] || '');
   for (const m of code.matchAll(/\bconst\s+COLLAB_V\s*=\s*([^;,\n]+)/g))
     if (!/^[1-9]\d*$/.test(m[1].trim())) warn(`${where}:${at(m.index)}`, `COLLAB_V = ${m[1].trim()}: a story's state version is a whole number from 1 (docs/agents/shared-rooms.md, "A story's state version")`);
@@ -349,7 +356,7 @@ async function hostGroups() {
   const files = all.filter(r => /^src\/.*\.js$/.test(r));
   if (!files.length) return;
   if (!SURFACE) { console.log(`note ${show}: no tools/spec/surface.json here, so HOST's groups are not checked`); return; }
-  const { useBreaks, audienceOf, hostEscapes, ESCAPE_FIX } = await import('../spec/scan.mjs');
+  const { useBreaks, audienceOf, hostEscapes, ESCAPE_FIX, WRITE_FIX, allowed } = await import('../spec/scan.mjs');
   for (const r of files) {
     // (a file the groups skip, as the pass story's git-ignored copies of another story's sources in src/gen/)
     const a = audienceOf(`packages/${name}/${r}`, SURFACE.files);
@@ -360,8 +367,11 @@ async function hostGroups() {
     for (const b of useBreaks(SURFACE, 'story', name, text)) {
       const ln = b.at >= 0 ? ':' + text.slice(0, b.at).split('\n').length : '';
       const e = b.entry, why = !e ? 'which is in no group of tools/spec/surface.json'
-        : e.g !== 'story' ? `which is in the ${e.g} group, not the story group` : `which is only for ${e.only.join(', ')}`;
-      fail(`${show}/${r}${ln}`, `uses ${b.what}, ${why}: a story's own code uses only HOST's story group (tools/packages/SPEC.md, "What a story may use of HOST"; a name meant for stories is placed there by the shell's side, in tools/spec/surface.json)`);
+        : e.rest === true ? `which ${b.what.split('.').slice(0, 2).join('.')} does not list among a story's members (the others are the ${e.g}'s)`
+        : e.g !== 'story' ? `which is in the ${e.g} group, not the story group` : e.only && !allowed(e, 'story', name) ? `which is only for ${e.only.join(', ')}` : 'which a story may read but not write';
+      // (the second modularity review's row 7: a write, HOST.a = ..., needs its entry's w)
+      if (b.write && e && allowed(e, 'story', name)) fail(`${show}/${r}${ln}`, `writes ${b.what} = ..., ${why}: ${WRITE_FIX} (tools/packages/SPEC.md, "What a story may use of HOST")`);
+      else fail(`${show}/${r}${ln}`, `${b.write ? 'writes' : 'uses'} ${b.what}${b.write ? ' = ...' : ''}, ${why}: a story's own code uses only HOST's story group (tools/packages/SPEC.md, "What a story may use of HOST"; a name meant for stories is placed there by the shell's side, in tools/spec/surface.json)`);
     }
   }
 }

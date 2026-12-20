@@ -16,8 +16,9 @@ the faults that only a headset showed.
 
 `tools/spec/contract.mjs` reads the sources with a small static scan (`tools/spec/scan.mjs`) and opens the app in
 headless Chromium (the same test-page defaults every test sets), on the start page and then in airports, ppicell, hello
-and the studio. It checks names and their types, never what a name does: behaviour is the keep list's and the suites'
-part, drawing the bench's. Its checks (`--list` names them, `--only a,b` runs some), with the counts of v363:
+and the studio, then every package once more (its check `stories`). It checks names and their types, never what a name
+does: behaviour is the keep list's and the suites' part, drawing the bench's; what each story name does is written in
+`tools/spec/surface.json` ("HOST's groups" below). Its checks (`--list` names them, `--only a,b` runs some), with the counts of v363:
 
 - `scan`: the `HOST` members and `HOST.a.b` forms the stories, the shared engine, the Stories screen and the studio use
   (52 and 113), the members and forms the tools and the shell's modules use (80 and 700, in 47 tool files and 13
@@ -37,7 +38,17 @@ part, drawing the bench's. Its checks (`--list` names them, `--only a,b` runs so
   and the studio's `out`, `sticks`, `lobby`, `busy`: the runtime half of a page's contract, `shell.md` "Pages that are
   not stories: the contract") and its `collab` object for the four, and that each name the shell reads is returned by
   one of them (`ownSticks` is the one the shell reads that none returns). `HOST.page` and `HOST.pages` (group shell) are
-  the static half's reading.
+  the static half's reading. Each of the four's members is also in the member table (`surface.json`'s `returns`) with
+  its type: names and types only here, since a page returns fewer.
+- `stories` (the second modularity review's row 7, plan row MR2, 20 December 2026): every package `packages/index.json`
+  lists (34) opens on a page of its own, one after another (about 45 s here, up to 80 s on a busy machine; a package that
+  does not open is said and the page started again). Its return, `collab` and `info` are held to the member table,
+  written in `tools/packages/SPEC.md`, "What a story returns": a member of *every story* missing, of another type, or in
+  no row fails. Its `collab.state()` is read as it opens and again in explore mode, its shape (keys and value types,
+  `null` any) compared with `packages/<key>/src/state-shape.json` under its state version (`COLLAB_V`; none is 0, the 16
+  of `STATE_V0` among them): a shape that changed under the same version fails (raise `COLLAB_V`), a record missing or
+  of another version fails too, and `--write-states` writes the record (never over a changed shape under the same
+  version). It runs in the push tier with the other checks: the tier's parts add up to about 5 minutes, under its 540 s.
 - `peek`: the story globals `peek` reads (`XR`, `APP`, `GL`, `LOAD`, `X`, `CH`, `xrStart` ..., 322 over the four) are
   there inside each story with their type, and so are the members `peek` reads of them, one and two deep (462 over the
   four: `APP.seek`, `GL.rig.localToWorld`, `XR.session` ...). A member that was a function stays a function; any other
@@ -98,7 +109,8 @@ studio, `LuminanceFormat` in the engine) and two renderer members (`outputEncodi
 page logged `Cannot read properties of undefined (reading 'count')` twice. Names only, in software graphics: nothing
 about drawing.
 
-Its own parsing has a test, `node tools/spec/test-contract.mjs` (87 checks, the groups' refusals among them, no browser, a made-up checkout left in
+Its own parsing has a test, `node tools/spec/test-contract.mjs` (111 checks, the groups' refusals, a story's writes,
+`rest`, the descriptions, the member table and the state shapes among them, no browser, a made-up checkout left in
 `SPEC_TMP` or the system's temporary folder, nothing deleted). Run it after any edit to `scan.mjs` or `contract.mjs`;
 `node tools/test-own.mjs` runs it with the others.
 
@@ -127,6 +139,19 @@ once from the code of networks-v376 (`node tools/spec/surface.mjs --seed` prints
   (`tools/app-files.mjs`) with every top-level script, the story files, every package's `src/` and every tool, so a new
   module in no glob fails the check instead of falling through.
 - `unused`: what is set but called by nobody (reported, never refused).
+- `does` (the second modularity review's row 7, plan row MR2, 20 December 2026): every story name, story form and story
+  member says what it is, its arguments and return, and when a story may call it, read from the shell's code;
+  `surface.mjs --check` fails one without, and `surface.mjs` writes them into `tools/packages/SPEC.md`'s table. They
+  are the behaviour a rewrite of the shell keeps.
+- `rest`: the group of a name's members its `forms` do not list. `HOST.xr`, `HOST.room` and `HOST.anchor` list the
+  members story code uses (12, 14 and 7) and say `rest: "shell"`: a new member the shell adds is the shell's until its
+  row is written, and a story's file that uses an unlisted one is refused.
+- `w: true`: a story may also write the name. A bare assignment in a story's file or the engine's parts (`HOST.a = ...`,
+  `+=` and the like; `HOST.a.b = ...` is a use of the form) is refused without it; today `session`, `mode` and
+  `landingVR`, which the engine's headset code sets as a session starts and ends.
+- `returns`: the member table of a story's return (each member, `collab.<m>` and `info.<m>`: its type, `every` or
+  `optional`, its signature, who reads it), written into `tools/packages/SPEC.md` ("What a story returns") and held to
+  every package by the check `stories`.
 - What exists is the static scan of what the code sets (`HOST`'s literal, `HOST.a = ...`, `HOST.collab`'s literal);
   `host.json`'s types, what the page showed, are a second, partial look (names set as `this.a` in `HOST`'s methods or
   `H.sfx` in `sfx.js`), counted on the check's line.
@@ -143,7 +168,8 @@ once from the code of networks-v376 (`node tools/spec/surface.mjs --seed` prints
 The checks: `node tools/spec/contract.mjs --only groups` (every file; half a second, one of `node tools/checks.mjs`'s),
 `node tools/packages/check.mjs packages/<key>` (a package's own `src/`, so an author meets the rule;
 `tools/packages/SPEC.md`, "What a story may use of HOST") and `node tools/spec/surface.mjs --check` (the story group's
-table in that file and `HOST.collab`'s in `docs/agents/shared-rooms.md`). A line of the check says what to do: a name in
+table and the member table in that file, `HOST.collab`'s in `docs/agents/shared-rooms.md`, a `does` on every story
+name and a whole row for every member). A line of the check says what to do: a name in
 no group names the file and the line to add (`"name": { "g": "story" }`, or shell or tools); a file in no audience names
 the files map.
 
@@ -163,7 +189,11 @@ never a pass mark.
   `node tools/spec/contract.mjs --write`, read what it prints, and commit `tools/spec/host.json` and `page.json` with the
   change that caused it, saying why in the commit.
 - A new `HOST` name or `HOST.collab` member goes into `surface.json` (a line of `host` or `collab`) with the change that
-  first uses it; `node tools/spec/surface.mjs` writes the tables again.
+  first uses it, a story one with its `does` (a member of `xr`, `room` or `anchor` a story starts to use: a row of
+  that name's `forms`); `node tools/spec/surface.mjs` writes the tables again.
+- A new member of a story's return goes into `surface.json`'s `returns` with the change that first returns or reads it.
+- A story whose state changes shape raises its `COLLAB_V` in the same change, and
+  `node tools/spec/contract.mjs --write-states` writes its record.
 - A check that is wrong (it names something the app does not need) is changed in `tools/spec/contract.mjs` or
   `scan.mjs`, with a line in `test-contract.mjs` when it is parsing.
 - A new fault that no test could have caught becomes a keep row (`keep.md`, "Changing this list"), and, if only a worn

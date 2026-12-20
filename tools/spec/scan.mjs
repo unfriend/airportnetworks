@@ -444,13 +444,16 @@ export function audienceFiles(root, files) {
 // HOST names in a text as the groups read them (comments out first): one: Map a -> count of HOST.a; two: Map 'a.b' ->
 // count of HOST.a.b; bare: Map a -> count of HOST.a with no second name (a read of the whole: if (HOST.bench), const Co =
 // HOST.collab). An alias (const Co = HOST.collab) counts each Co.<b> of the file as HOST.collab.<b>. A write HOST.a = ...
-// (the shell setting its own member) is no use; nor is a template's HOST.${...}
+// (the shell setting its own member; +=, ||= and the like too) is no use: it goes into write, Map a -> count (the second
+// modularity review's row 7, story-contract-3: in a story's file a write is a use that needs the entry's w); nor is a
+// template's HOST.${...}
+export const WRITE_RE = /^\s*(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])/;
 export function hostForms(src) {
-  const t = stripComments(src), one = new Map(), two = new Map(), bare = new Map(), inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  const t = stripComments(src), one = new Map(), two = new Map(), bare = new Map(), write = new Map(), inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
   for (const m of t.matchAll(/(?<![\w$.])HOST\.([A-Za-z_$][\w$]*)(?:\s*\??\.\s*([A-Za-z_$][\w$]*))?/g)) {
     const after = t.slice(m.index + m[0].length, m.index + m[0].length + 3);
     if (m[1].endsWith('$') && after[0] === '{') continue;
-    if (!m[2] && /^\s*=(?!=)/.test(after + t.slice(m.index + m[0].length + 3, m.index + m[0].length + 6))) continue;
+    if (!m[2] && WRITE_RE.test(t.slice(m.index + m[0].length, m.index + m[0].length + 8))) { inc(write, m[1]); continue; }
     inc(one, m[1]);
     if (m[2]) inc(two, m[1] + '.' + m[2]); else inc(bare, m[1]);
   }
@@ -461,7 +464,7 @@ export function hostForms(src) {
     const re = new RegExp('(?<![\\w$.])' + a[1].replace(/\$/g, '\\$') + '\\s*\\??\\.\\s*([A-Za-z_$][\\w$]*)', 'g');
     for (const m of t.slice(a.index + a[0].length, end).matchAll(re)) inc(two, a[2] + '.' + m[1]);
   }
-  return { one, two, bare };
+  return { one, two, bare, write };
 }
 
 // The ways of reaching HOST that hostForms cannot read, as [{ form, at }] (at: the index of its first use on a line that is
@@ -521,7 +524,8 @@ export function literalKeys(src, head) {
   return out;
 }
 
-// What the code reads and sets, for the groups: uses (name -> Map file -> { aud, key, one, bare, two: Map b -> count }),
+// What the code reads and sets, for the groups: uses (name -> Map file -> { aud, key, one, bare, two: Map b -> count, write:
+// the count of HOST.name = ... in a story's file }),
 // collabUses (member -> Map file -> { aud, key }), nowhere (the files that use HOST in no audience), escapes (a story's
 // file reaching HOST in a form the groups cannot read: { file, key, form }), set (name -> the files
 // that set it: HOST's literal, HOST.a = in the app's files), collabSet (the members of HOST.collab's literal) and files.
@@ -541,16 +545,21 @@ export function groupUses(root, files) {
     }
     if (e.aud === 'skip') continue;
     if (e.aud === 'story') for (const x of hostEscapes(text)) escapes.push({ file: e.file, key: e.key, form: x.form });
-    const u = hostForms(text);
-    if (!u.one.size && !u.two.size) continue;
+    const u = hostForms(text), wr = e.aud === 'story' ? u.write : new Map();   // (a story's file: its writes are uses too, row 7)
+    if (!u.one.size && !u.two.size && !wr.size) continue;
     if (!e.aud) { nowhere.push(e.file); continue; }
     for (const [a, c] of u.one) {
       const by = uses.get(a) || uses.set(a, new Map()).get(a);
-      by.set(e.file, { aud: e.aud, key: e.key, one: c, bare: u.bare.get(a) || 0, two: new Map() });
+      by.set(e.file, { aud: e.aud, key: e.key, one: c, bare: u.bare.get(a) || 0, two: new Map(), write: 0 });
+    }
+    for (const [a, c] of wr) {
+      const by = uses.get(a) || uses.set(a, new Map()).get(a);
+      if (!by.has(e.file)) by.set(e.file, { aud: e.aud, key: e.key, one: 0, bare: 0, two: new Map(), write: 0 });
+      by.get(e.file).write = c;
     }
     for (const [ab, c] of u.two) {
       const [a, b] = ab.split('.'), by = uses.get(a) || uses.set(a, new Map()).get(a);
-      if (!by.has(e.file)) by.set(e.file, { aud: e.aud, key: e.key, one: 0, bare: 0, two: new Map() });
+      if (!by.has(e.file)) by.set(e.file, { aud: e.aud, key: e.key, one: 0, bare: 0, two: new Map(), write: 0 });
       by.get(e.file).two.set(b, c);
       if (a === 'collab') { const cm = collabUses.get(b) || collabUses.set(b, new Map()).get(b); cm.set(e.file, { aud: e.aud, key: e.key }); }
     }
@@ -567,8 +576,10 @@ export function allowed(entry, aud, key) {
   if (aud !== 'story' || entry.g !== 'story') return false;
   return !entry.only || (!!key && entry.only.includes(key));
 }
-// a name's entry for a second name: its forms' entry where it has one (a group, or { g, only }), else its own
-const formEntry = (e, b) => { const f = e && e.forms && b !== undefined ? e.forms[b] : undefined; return f === undefined ? e : typeof f === 'string' ? { g: f } : f; };
+// a name's entry for a second name: its forms' entry where it has one (a group, or { g, only }), else its rest's (the
+// second modularity review's row 7: rest: "shell" on HOST.xr, room and anchor, whose forms list the members stories use, so
+// a member not listed is the shell's), else its own
+export const formEntry = (e, b) => { const f = e && e.forms && b !== undefined ? e.forms[b] : undefined; return f !== undefined ? (typeof f === 'string' ? { g: f } : f) : e && e.rest && b !== undefined ? { g: e.rest, rest: true } : e; };
 const said = e => e.g + (e.only ? ` (only ${e.only.join(', ')})` : '');
 const PLACE = 'tools/spec/surface.json';
 export const ESCAPE_FIX = 'write each use out as HOST.name or HOST.name.member (an alias of one name, const Co = HOST.collab, is read; typeof HOST and a test of HOST stay)';
@@ -589,6 +600,10 @@ export function groupBreaks(surface, G, page = {}) {
     if (!(e.g in RANK)) return `${where} has g ${JSON.stringify(e.g)}: one of story, shell, tools`;
     if (e.only !== undefined && (!Array.isArray(e.only) || !e.only.length || e.only.some(k => typeof k !== 'string'))) return `${where}'s only is no list of story keys`;
     if (e.only && e.g !== 'story') return `${where} has only but is ${e.g}: only narrows a story name`;
+    if (e.w !== undefined && e.w !== true) return `${where}'s w is ${JSON.stringify(e.w)}: true (a story may write it) or none`;
+    if (e.w && e.g !== 'story') return `${where} has w but is ${e.g}: w lets a story write a story name`;
+    if (e.does !== undefined && typeof e.does !== 'string') return `${where}'s does is no text`;
+    if (e.rest !== undefined && (form || !(e.rest in RANK) || RANK[e.rest] <= RANK[e.g])) return `${where}'s rest is ${JSON.stringify(e.rest)}: the group of a second name its forms do not list, shell or tools, above the name's own`;
     if (!form && e.forms !== undefined) {
       if (!e.forms || typeof e.forms !== 'object') return `${where}'s forms is no object`;
       for (const [b, f] of Object.entries(e.forms)) { const x = entryBad(`${where}.forms.${b}`, typeof f === 'string' ? { g: f } : f, true); if (x) return x; }
@@ -606,6 +621,9 @@ export function groupBreaks(surface, G, page = {}) {
     if (n === 'collab') continue;   // (its members: below)
     for (const [f, u] of by) {
       const bad = [];
+      // (row 7, story-contract-3: a story's HOST.a = ... is a use of a, and one its entry lets a story write: w)
+      if (u.write && allowed(e, u.aud, u.key) && !e.w) say(writeBad(f, u, n));
+      if (u.write && !allowed(e, u.aud, u.key)) bad.push([`HOST.${n} = ...`, e]);
       if (u.bare && !allowed(e, u.aud, u.key) && !Object.keys(e.forms || {}).some(b => allowed(formEntry(e, b), u.aud, u.key))) bad.push([`HOST.${n}`, e]);
       for (const b of u.two.keys()) { const fe = formEntry(e, b); if (!allowed(fe, u.aud, u.key)) bad.push([`HOST.${n}.${b}`, fe]); }
       for (const [what, fe] of bad) say(useBad(f, u, what, fe));
@@ -634,15 +652,18 @@ export function groupBreaks(surface, G, page = {}) {
     forms: Object.values(H).filter(e => e && e.forms).length, collab: Object.keys(C).length, unusedHost: unusedH.size, unusedCollab: unusedC.size,
     files: G.files.filter(f => f.aud && f.aud !== 'skip').length } };
 }
-// One file's uses its audience may not make, as [{ what, entry, at }] (entry null: a name or member in no group; at: the
+// One file's uses its audience may not make, as [{ what, entry, at, write }] (entry null: a name or member in no group;
+// write: true for a story's HOST.a = ... its entry does not let it make, w; at: the
 // index of its first use in the text that is not in a comment, -1 when none is found, as through an alias), for
 // tools/packages/check.mjs: a story's own sources, read alone
 export function useBreaks(surface, aud, key, text) {
   const H = (surface && surface.host) || {}, C = (surface && surface.collab) || {}, u = hostForms(text), out = [];
   // (the first use on a line that is no comment, in the text as it is: its line number is the file's)
-  const at = what => {
+  // (a write's: the first HOST.a = ...)
+  const at = (what, w) => {
     for (const m of text.matchAll(new RegExp('(?<![\\w$.])' + what.replace(/[.$]/g, '\\$&') + '(?![\\w$])', 'g'))) {
       const line = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
+      if (w && !WRITE_RE.test(text.slice(m.index + m[0].length, m.index + m[0].length + 8))) continue;
       if (!/^\s*(\/\/|\/?\*)/.test(line) && !line.includes('//')) return m.index;
     }
     return -1;
@@ -658,14 +679,28 @@ export function useBreaks(surface, aud, key, text) {
     const fe = a === 'collab' ? C[b] || null : formEntry(e, b);
     if (!fe || !allowed(fe, aud, key)) out.push({ what: 'HOST.' + ab, entry: fe });
   }
-  for (const o of out) o.at = at(o.what);
+  // (row 7, story-contract-3) a write, HOST.a = ...: a use of a that its entry lets a story write (w: true); write: true
+  // on the break, and at the write's own place
+  for (const n of u.write.keys()) {
+    const e = H[n];
+    if (aud === 'story' && (e ? !allowed(e, aud, key) || !e.w : !u.one.has(n))) out.push({ what: 'HOST.' + n, entry: e || null, write: true });
+  }
+  for (const o of out) o.at = at(o.what, o.write);
   return out;
+}
+// the sentence for a story's write of a name it may read but not write (row 7, story-contract-3)
+export const WRITE_FIX = 'a story writes a HOST name only where its entry says w: true (tools/spec/surface.json; the shell\'s own state otherwise: ask the shell for a call that sets it)';
+function writeBad(file, u, n) {
+  const who = u.key ? `the story ${u.key}` : 'code every story runs (the engine\'s parts)';
+  return `${file} (${who}) writes HOST.${n} = ..., which a story may read but not write: ${WRITE_FIX}`;
 }
 // the sentence for a use its audience may not make
 function useBad(file, u, what, e) {
   const who = u.aud === 'story' ? (u.key ? `the story ${u.key}` : 'code every story runs (the engine\'s parts)') : `the ${u.aud}`;
   if (u.aud === 'story' && e.g === 'story' && e.only && !u.key) return `${file} (${who}) uses ${what}, which is only for ${e.only.join(', ')}: an only name may not be used where every story runs it; make it plain story in ${PLACE} (take only out) or move the use`;
   if (u.aud === 'story' && e.g === 'story' && e.only) return `${file} (${who}) uses ${what}, which is only for ${e.only.join(', ')}: use what the story group offers instead (${PLACE})`;
+  // (row 7: a member a name with rest does not list: the shell's until the shell's side writes its row in that name's forms)
+  if (e.rest === true) return `${file} (${who}) uses ${what}, which is ${said(e)}: ${what.split('.').slice(0, 2).join('.')} lists a story's members one by one and this is not one of them (${PLACE}; move the use, or ask for a row in its forms, with what it does)`;
   return `${file} (${who}) uses ${what}, which is ${said(e)}: ${u.aud === 'story' ? 'a story uses only the story group' : 'the shell uses only story and shell names'} (${PLACE}; move the use, or the name to a lower group if it is meant for ${u.aud === 'story' ? 'stories' : 'the shell'})`;
 }
 
@@ -684,3 +719,57 @@ export function seedSurface(G, files = FILES_SEED, page = {}) {
   const set = new Set([...G.set.keys(), ...Object.keys(page).filter(n => page[n] !== 'optional')]);
   return { files, host, collab, unused: { host: [...set].filter(n => !G.uses.has(n)).sort(), collab: G.collabSet.filter(m => !G.collabUses.has(m)).sort() } };
 }
+
+// ---- a story's return and its state's shape (the second modularity review's row 7, plan row MR2; tools/packages/SPEC.md,
+// "What a story returns")
+// what a member of a story's return reads as on the page ('function', 'object', 'array', 'null', 'undefined', 'absent' ...)
+// held to the member table (surface.json's returns: name, collab.<m> or info.<m> -> { t, need }). got: { ret, col, info },
+// each name -> its kind. all: a package (every row of need every must be there); a page (the studio) is held only to the
+// types and the names. Lines a person reads, about the story key
+const RET_GONE = new Set(['absent', 'undefined']);
+export function returnsBreaks(R, got, key, all = true) {
+  const out = [], parts = [['', got.ret || {}], ['collab.', got.col || {}], ['info.', got.info || {}]];
+  const SAY = 'tools/packages/SPEC.md, "What a story returns"';
+  for (const [pre, g] of parts) {
+    const rows = Object.entries(R || {}).filter(([k]) => (pre ? k.startsWith(pre) : !/^(?:collab|info)\./.test(k)));
+    if (pre && RET_GONE.has((got.ret || {})[pre.slice(0, -1)] || 'absent')) continue;   // (its object missing: said once, above)
+    const known = new Set(rows.map(([k]) => k.slice(pre.length)));
+    for (const [k, r] of rows) {
+      const n = k.slice(pre.length), t = g[n] || 'absent';
+      if (RET_GONE.has(t)) { if (all && r.need === 'every') out.push(`${key} returns no ${k}, which every story returns (${SAY})`); continue; }
+      if (t !== r.t) out.push(`${key}'s ${k} is ${t === 'object' || t === 'array' ? 'an ' + t : t === 'null' ? 'null' : 'a ' + t}, not the ${r.t} the member table says (${SAY})`);
+    }
+    for (const n of Object.keys(g).sort()) if (!known.has(n) && !RET_GONE.has(g[n])) out.push(`${key} returns ${pre}${n}, which is in no row of the member table: add its row to tools/spec/surface.json's returns (what it is, who reads it), or drop it (${SAY})`);
+  }
+  return out;
+}
+// two reads of a state's shape as one: keys and kinds ('number', 'string', 'boolean', 'array', 'null' or an object of the
+// same), null taking the other's kind, two kinds joined as 'a|b', an object's keys the union of both
+export function shapeMerge(a, b) {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  const oa = a && typeof a === 'object', ob = b && typeof b === 'object';
+  if (oa && ob) { const o = {}; for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) o[k] = shapeMerge(a[k], b[k]); return o; }
+  if (oa || ob) return oa ? a : b;   // (an object and null, or an object and a kind: the object; shapeDiff says the kind)
+  if (a === b || b === 'null') return a;
+  if (a === 'null') return b;
+  return [...new Set([...String(a).split('|'), ...String(b).split('|')])].sort().join('|');
+}
+// what changed from a recorded shape to one read now: a line a change ('' none). null matches any kind (a value not
+// chosen yet), a kind the record joins ('number|string') matches either; a key new or gone is a change
+export function shapeDiff(want, got, at = 'state()') {
+  const out = [], ow = want && typeof want === 'object', og = got && typeof got === 'object';
+  if (ow && og) {
+    for (const k of Object.keys(got).sort()) if (!(k in want)) out.push(`${at}.${k} is new`);
+    for (const k of Object.keys(want).sort()) if (!(k in got)) out.push(`${at}.${k} is gone`);
+    for (const k of Object.keys(want).sort()) if (k in got) out.push(...shapeDiff(want[k], got[k], `${at}.${k}`));
+    return out;
+  }
+  if (want === 'null' || got === 'null') return out;
+  if (ow || og) { out.push(`${at} was ${ow ? 'an object' : want}, is now ${og ? 'an object' : got}`); return out; }
+  const w = String(want).split('|').filter(x => x !== 'null'), g = String(got).split('|').filter(x => x !== 'null');
+  if (w.length && g.length && !g.every(x => w.includes(x))) out.push(`${at} was ${want}, is now ${got}`);
+  return out;
+}
+// a story's state version as shared.js reads it (svInt: a whole number from 1, else 0)
+export const stateV = s => (s && typeof s === 'object' && Number.isInteger(s.v) && s.v > 0 ? s.v : 0);

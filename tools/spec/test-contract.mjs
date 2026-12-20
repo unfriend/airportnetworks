@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as S from './scan.mjs';
+import * as SF from './surface.mjs';
 
 let bad = 0, n = 0;
 const eq = (what, got, want) => {
@@ -173,6 +174,55 @@ base();
 gput('tools/shell/index/03.js', GOOD.shell + 'HOST.flight.on();\n');
 eq('groups: the shell may use an only story name', breaks(), []);
 base();
+
+// ---- the contract given meaning (the second modularity review's row 7, plan row MR2): a story's writes need w, a name
+// with rest refuses its unlisted members to a story, every story name says what it does, a story's return is held to the
+// member table and its state's shape to its record
+const hw = S.hostForms("HOST.session = s; HOST.mode += 1; if (HOST.a == b) HOST.c === d; f(HOST.e => 1); HOST.room.x = 2; HOST.go(HOST.list);");
+eq('hostForms: a bare assignment (=, +=) is a write, not a use; == and === are reads; HOST.a.b = is a form', [hw.write, hw.one, hw.two].map(m => Object.fromEntries([...m].sort())),
+  [{ mode: 1, session: 1 }, { a: 1, c: 1, e: 1, go: 1, list: 1, room: 1 }, { 'room.x': 1 }]);
+refused('a story writing a name without w', 'packages/one/src/a.js', GOOD.one + 'HOST.picking = true;\n', /^packages\/one\/src\/a\.js \(the story one\) writes HOST\.picking = \.\.\., which a story may read but not write: a story writes a HOST name only where its entry says w: true/);
+refused('the engine\'s parts writing a name without w', 'tools/engine/e1.js', GOOD.engine + 'HOST.list = [];\n', /^tools\/engine\/e1\.js \(code every story runs \(the engine's parts\)\) writes HOST\.list = \.\.\./);
+refused('a story writing a shell name', 'packages/one/src/a.js', GOOD.one + 'HOST.cards = 2;\n', /uses HOST\.cards = \.\.\., which is shell/);
+base();
+gput('packages/one/src/a.js', GOOD.one + 'HOST.picking = true;\n');
+gput('tools/shell/index/03.js', GOOD.shell + 'HOST.cards = () => 2;\n');
+eq('groups: a story writes a name whose entry says w; the shell writes its own', breaks({ ...SURF, host: { ...SURF.host, picking: { g: 'story', w: true } } }), []);
+const SURF_R = { ...SURF, host: { ...SURF.host, room: { g: 'story', rest: 'shell', forms: { away: { g: 'story', does: 'away()' }, inRoom: { g: 'story', does: 'inRoom' } } } } };
+base();
+eq('groups: a name with rest passes its listed members', breaks(SURF_R), []);
+refused('a story using a member a name with rest does not list', 'packages/one/src/a.js', GOOD.one + 'HOST.room.secret();\n', /^packages\/one\/src\/a\.js \(the story one\) uses HOST\.room\.secret, which is shell/, SURF_R);
+refused('the engine\'s parts using a member a name with rest does not list', 'tools/engine/e1.js', GOOD.engine + 'HOST.room.secret();\n', /uses HOST\.room\.secret, which is shell/, SURF_R);
+base();
+gput('tools/shell/index/03.js', GOOD.shell + 'HOST.room.secret();\n');
+eq('groups: the shell uses a member a name with rest does not list', breaks(SURF_R), []);
+refused('rest on a form', 'newmod.js', '// no names\n', /^HOST\.room\.forms\.away's rest is "shell"/, { ...SURF_R, host: { ...SURF_R.host, room: { ...SURF_R.host.room, forms: { away: { g: 'story', rest: 'shell' } } } } });
+refused('rest below the name\'s group', 'newmod.js', '// no names\n', /^HOST\.room's rest is "story"/, { ...SURF_R, host: { ...SURF_R.host, room: { ...SURF_R.host.room, rest: 'story' } } });
+refused('w on a shell name', 'newmod.js', '// no names\n', /^HOST\.cards has w but is shell/, { ...SURF, host: { ...SURF.host, cards: { g: 'shell', w: true } } });
+refused('a does that is no text', 'newmod.js', '// no names\n', /^HOST\.list's does is no text/, { ...SURF, host: { ...SURF.host, list: { g: 'story', does: 1 } } });
+base();
+eq('useBreaks: a package\'s write without w, at the write (its index: line 2)', S.useBreaks(SURF, 'story', 'one', 'HOST.list;\nHOST.picking = 1;\n').map(b => [b.what, !!b.write, b.at]), [['HOST.picking', true, 11]]);
+eq('useBreaks: a write with w passes; a member rest leaves to the shell is refused', [S.useBreaks({ ...SURF, host: { ...SURF.host, picking: { g: 'story', w: true } } }, 'story', 'one', 'HOST.picking = 1;').length,
+  S.useBreaks(SURF_R, 'story', 'one', 'HOST.room.away(); HOST.room.secret();').map(b => b.what)], [0, ['HOST.room.secret']]);
+// every story name says what it does; the member table's rows are whole
+eq('surface: the story names with no does (a story form and member too; a shell name needs none)', SF.undescribed({ host: { a: { g: 'story', does: 'a()' }, b: { g: 'story' }, c: { g: 'shell' }, d: { g: 'tools', forms: { x: { g: 'story', does: ' ' }, y: 'shell' } } }, collab: { m: { g: 'story' }, n: { g: 'tools' } } }),
+  ['HOST.b', 'HOST.d.x', 'HOST.collab.m']);
+eq('surface: a returns row short of a field, of an unknown type or need', SF.returnsBad({ returns: { a: { t: 'function', need: 'every', sig: 'a()', reads: 'x' }, b: { t: 'thing', need: 'every', sig: 'b', reads: 'x' }, 'collab.c': { t: 'object', need: 'maybe', sig: 'c' }, 'x.d': { t: 'number', need: 'every', sig: 'd', reads: 'y' } } }),
+  ['returns.b: t is "thing", not one of function, object, number, boolean, string', 'returns.collab.c: need is "maybe", not every or optional', 'returns.collab.c has no reads', 'returns.x.d: a member is a name, collab.<name> or info.<name>']);
+eq('surface: the story table says what each name does (a write too)', SF.storyTable({ host: { a: { g: 'story', w: true, does: 'a(x): gives y.', why: 'old' } }, collab: {} }).split('\n')[2], '| `HOST.a` | every story (may write it) | a(x): gives y. (old) |');
+const RT = { a: { t: 'function', need: 'every' }, b: { t: 'object', need: 'optional' }, collab: { t: 'object', need: 'every' }, 'collab.state': { t: 'function', need: 'every' }, 'info.v': { t: 'number', need: 'every' } };
+eq('returnsBreaks: a package missing a member, of another type, or with one in no row', S.returnsBreaks(RT, { ret: { b: 'function', collab: 'object', z: 'function' }, col: { state: 'function', extra: 'number' }, info: { v: 'number' } }, 'one'),
+  ['one returns no a, which every story returns (tools/packages/SPEC.md, "What a story returns")', 'one\'s b is a function, not the object the member table says (tools/packages/SPEC.md, "What a story returns")',
+    'one returns z, which is in no row of the member table: add its row to tools/spec/surface.json\'s returns (what it is, who reads it), or drop it (tools/packages/SPEC.md, "What a story returns")',
+    'one returns collab.extra, which is in no row of the member table: add its row to tools/spec/surface.json\'s returns (what it is, who reads it), or drop it (tools/packages/SPEC.md, "What a story returns")']);
+eq('returnsBreaks: a page is held to names and types only; an undefined member is none', S.returnsBreaks(RT, { ret: { collab: 'object', b: 'undefined' }, col: { state: 'function' }, info: {} }, 'studio', false), []);
+eq('shapeMerge: null takes the other\'s kind, two kinds joined, keys united', S.shapeMerge({ a: 'null', b: 'number', c: { x: 'string' } }, { a: 'number', b: 'string', c: { y: 'boolean' }, d: 'array' }),
+  { a: 'number', b: 'number|string', c: { x: 'string', y: 'boolean' }, d: 'array' });
+const REC = { v: 'number', sel: 'number', ctl: { net: { view: 'string' } }, k: 'number|string' };
+eq('shapeDiff: the same shape, null for a value not chosen, one kind of a joined two: no change', [S.shapeDiff(REC, REC), S.shapeDiff(REC, { v: 'number', sel: 'null', ctl: { net: { view: 'string' } }, k: 'string' })], [[], []]);
+eq('shapeDiff: a key new or gone, a kind changed, an object become a kind', S.shapeDiff(REC, { v: 'number', sel: 'string', ctl: 'string', k: 'number', more: 'boolean' }),
+  ['state().more is new', 'state().ctl was an object, is now string', 'state().sel was number, is now string']);
+eq('stateV: a whole number from 1, else 0', [S.stateV({ v: 2 }), S.stateV({ v: 0 }), S.stateV({ v: '1' }), S.stateV(null), S.stateV({})], [2, 0, 0, 0, 0]);
 
 console.log(bad ? `${bad} of ${n} failed` : `all ${n} passed`);
 process.exitCode = bad ? 1 : 0;
