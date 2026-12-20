@@ -3,23 +3,23 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 30: When the suites run (3.7 KB)
 - 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 117: Which suite after which change (25.9 KB)
-- 194: The contract test (three.js stage 1) (2.9 KB)
-- 219: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 270: Cross-checks with pinned libraries (2.4 KB)
-- 290: Listing the tests and the docs' tools (8.0 KB)
-- 373: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 424: The smoke test (`tools/smoke.mjs`) (93.8 KB)
-  - 487: Smoke blocks (51.1 KB)
-  - 572: `--only <words>` and `--block <id>` (2.1 KB)
-  - 594: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 604: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 908: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
-- 1019: Other tools (62.2 KB)
-- 1095: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1107: Known red results on this machine (32.2 KB)
-- 1171: Traps for a test writer (12.2 KB)
-- 1284: Useful URL hashes and the console (4.8 KB)
+- 117: Which suite after which change (26.3 KB)
+- 195: The contract test (three.js stage 1) (2.9 KB)
+- 220: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 271: Cross-checks with pinned libraries (2.4 KB)
+- 291: Listing the tests and the docs' tools (8.0 KB)
+- 374: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
+- 425: The smoke test (`tools/smoke.mjs`) (95.4 KB)
+  - 488: Smoke blocks (52.7 KB)
+  - 574: `--only <words>` and `--block <id>` (2.1 KB)
+  - 596: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 606: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 910: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
+- 1021: Other tools (62.2 KB)
+- 1097: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1109: Known red results on this machine (32.2 KB)
+- 1173: Traps for a test writer (12.2 KB)
+- 1286: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -139,6 +139,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the science maths a cross-check reads (airports' `NET_B64` or `NETG`, mutation's `mmath.js`, qubits' `qmath.js`) | `node tools/vendor/cross.mjs --only <airports\|mutation\|qubits>` (network once; "Cross-checks with pinned libraries") |
 | a story's cues or a sound | `node tools/sfx-cues.mjs <url> <key\|all>`, then `tools/sfx-render.mjs` (report how it sounds as unheard) |
 | `HOST.live`, `HOST.swap`, `HOST.load`, `tools/release.mjs`, the relay's `--watch` | `node tools/live.mjs` |
+| how a story starts or fails to start (`HOST.start`, `HOST.run`, `teardown`, `factoryRun`, `startFailed` in `tools/shell/index/14-starting-and-swapping-stories.js`), `HOST.storyFault` or a catch around a story's hook | the smoke block `story fails to start` (`node tools/smoke-all.mjs --blocks "story fails to start"`, about 10 s), then `start page headset` and `home` |
 | `tools/engine/late.mjs`, `pack.mjs`, `story.mjs`, `HOST.loadLate` (a story put together when it opens, v276) | the smoke block `engine`, each story's `node packages/<key>/src/build.mjs --check` (`tools/engine/all.mjs --check` runs them all), `node tools/engine/xrsame.mjs <old> . --keys airports` |
 | `tools/engine/groups.mjs` (a group, `-name`, the duplicate-name check), `tools/engine/defaults/` (slice P1-3), the part-reach record in `story.mjs` or `all.mjs` | `node tools/engine/test-groups.mjs`, then `node tools/engine/all.mjs --check` (every `main.js` that names a group or takes a default) |
 | the shared drawing parts (`MATHS`, `SLICE` in `tools/engine/e1_head.js`; `molCoarse`, `BALLD`, `MOLC`, `LABELD` in `e2_scene.js`; step 10) | `node tools/engine/test-draw.mjs`, then `node tools/engine/all.mjs --check` and `node tools/engine/pack.mjs` (drawlab takes them; `engine.js` holds them); a change of how they draw: drawlab's `node tools/engine/shot.mjs drawlab <set> --no-info` against the commit before, and its A/B plans on the headset, by hand (`bench/plans/drawlab-ab.json`; `MOLC`'s middle level after job `20261207-053757-7fas`: `bench/plans/molc-ab.json`) |
@@ -505,6 +506,7 @@ tablets, iPhone) and `old links`.
 | `stated` | own page, about 15 s, one step | what a story states and hears instead of replacing a part (v277; `docs/agents/shell.md`, "What a story states and what it hears"): at a seat off the origin, airports, proteins and spatial each in explore mode with a path chosen on the page (AMS to SYD, TP53 to BRCA1, EGF to SRF), driven in one call in a pretend session (the drive of the parked branch layer-airports, 0beba5a2): two listeners kept (`XR.ons`: enter 1, end 1); at the session's start the tubes' scale 1.4 (the path's tube rebuilt) and, airports and spatial, the Paths tab's ends the page's (proteins takes none); the right stick in stops at 1.9 and out at 6; the footer's Zoom from 3 (+), 2.5 (-), 2.2 (+) and 5.5 (-) gives 3 / 1.3, 2.5 * 1.3, 1.9 and 6 (the distance from the middle times the button's factor, within the limits); a view at 1.2 placed as at 1.9 (`XR.hitR`); the same sideways drag turns more than twice as far at latitude 70 as at 0; after `xrEnded` the scale is 1. Then the example story (states nothing): `xrMinD` is the scenes' own rule (0.9), `xrZoom` stops at it and at 40, `XR.ons` unset, `XR_NEAREST` and `XR_FARTHEST` undeclared. No page error, no console error but the narration's 404 |
 | `free head` | own page, about 50 s, one step | a close view fitted to where the scene was placed and a head that changes nothing (v282; the owner, 4 December 2026; `docs/agents/stories.md`, "A free head"): endo, nmd, the exposome, dive, zoom and cdk5 each in explore mode in a pretend session placed at a seat off the origin, at its scene's closest view: (a) at the seat the scale is below nine tenths of what the view alone asks (the engine's `XR.baseR (3.6 / d)^0.85`): the fit is there (fails on v280 and v281); cdk5, which has no limit near the head since v287 (the owner, 5 December 2026), is exactly what its view asks (`XR_UNIT (d0 / d)^0.6`, within 1e-9; fails on v286, where its cap held it); (b) the head 0.3, 0.8 and 1.5 m towards the view's target and past it, 40 frames each a quarter second apart, leaves `GL.world`'s scale and place as at the seat within 1e-5 (fails on v279 for all but cdk5, whose cap never read the head); (c) `XR.size` 2 doubles the scale (fails on v279) |
 | `panel back` | own page, about 10 s, one step | the panels' plain backs (plan row PB, 16 December 2026; `docs/agents/shell.md`, "Panels per story"): hello in explore mode and pass in German, a pretend headset at its seat: 1.2 m in front of the panels no back shows or is drawn in a render (each back's draws counted) and a ray at the main panel's middle points at it; 1.2 m behind both backs are drawn once, in story.json's `col` with the title across their middle (pass's German one), and the same ray points at no panel; Panels *controls only* shows the bar's back alone, *hidden* none; cards in 3D the backs depth-tested at `renderOrder` -1, on top at 50; before the page enters a headset no back has a canvas. Fails on v370 (no backs) |
+| `story fails to start` | own pages, about 10 s, three steps | a story that fails to start (v396, the second modularity review's row 2, plan row MR2; `docs/agents/shell.md`, "Starting a story"). The broken packages exist only in the test: its context answers `packages/index.json` with two hidden entries added (`zzfails`, whose factory sets a timer, an interval, a listener and a page part, then throws an error of two lines; `zznone`, whose factory returns nothing) and their `main.js` (`ctx.route`), so nothing is under `packages/` and nothing shows on a Stories screen. (a) On a page from hello: no story on show, `busy` clear, the start page's Stories screen open, the loading card gone, the bar *The Fails to start story could not start: boom in the factory.* (the first line only), `failed` on the entry and in `HOST.packages`, one `story failed to start` line in the room's log, one console error; the timer and interval never fire, a resize reaches no listener of it, its page part is gone; `zznone` fails the same way (*its factory made no story (it returned undefined)*); `zzfails` asked for again is run again; then hello starts and plays. (b) `collab.state` and `collab.scene` made to throw, 40 calls each through `HOST.place` and `HOST.stage`: one console warning and one `story hook failed` line each; exring then says its own once, and hello started again once more. (c) In a pretend headset (`homeContext`, from the start page's Enter VR): the bare home keeps its cards and the session with the reason on their header, then hello takes the session. Red on v395 in all three steps (run against its `index.html` and `shared.js`) |
 | `packages order` | seconds | the index's order is each `story.json`'s `order` (by it, ties by key, the introduction last), and both Stories screens follow it (main set, Experiments set, link cards, tutorial last) |
 | `take all` | own page, 1-2 min, about 100 MB | *Take all stories* fills the packages' cache; a story never opened answers offline |
 | `away idle` | own page, 1-2 min | the away lines (`xrIdle`) in every story and page; what the airports, qubits and flock do at a station and away; since v270 the cards are read through `HOST.home.cards()` and `parts().land` (mode `hosted`), and the studio has its own expected lines 4, 6 and 8 (`OWN.studio`: `walkTop`, `LOOKS.unhide`, `pT`), the block having been red on them before |
