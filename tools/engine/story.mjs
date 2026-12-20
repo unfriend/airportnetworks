@@ -345,6 +345,15 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // these: topo, soil and cdk5 keep their own lookups)
   Object.fromEntries(DATA_PARTS.map(n => [n, 360])));
 const fail = m => { console.log(m); process.exit(1); };
+// all of a text to the standard output, before an exit: once process.stdout is in use a pipe there is non-blocking, and
+// one fs.writeSync to a reader slow under load writes only what the pipe holds (146451 bytes of hello's whole program),
+// the rest dropped by the exit (test-uses.mjs's cut program in the push tier, twice on 20 December 2026). EAGAIN: a nap
+const writeOut = s => {
+  const b = Buffer.from(s);
+  for (let o = 0; o < b.length;) {
+    try { o += fs.writeSync(1, b, o); } catch (e) { if (e.code !== 'EAGAIN') throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5); }
+  }
+};
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
   const pkg = path.join(src, '..');
@@ -1506,7 +1515,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   if (args.includes('--uses')) {
     const own = USED.filter(u => u.key === key);
     if (own.length) fail(`packages/${key}: the build takes its own ${own.map(u => u.set).join(' ')} as a use: name a set of its own without the key`);
-    fs.writeSync(1, JSON.stringify({ key, uses: USED }) + '\n');
+    writeOut(JSON.stringify({ key, uses: USED }) + '\n');
     process.exit(0);
   }
   if (USED.some(u => u.key === key)) fail(`packages/${key}: the build takes its own ${USED.filter(u => u.key === key).map(u => u.set).join(' ')} as a use: name a set of its own without the key`);
@@ -1595,7 +1604,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     if (P.missing.length) console.log(`warning: the sets name ${P.missing.map(m => `${m.name} (engine/${m.area}.js)`).join(', ')}, which the story's own engine files declare themselves, not as a part: the set program leaves them out, and a set that reads one stops with "<name> is not defined" (move it into a set file, or make it a part)`);
     process.exit(0);
   }
-  if (fi >= 0 && args[fi + 1] === '-') { fs.writeSync(1, full); process.exit(0); }   // (--full -: to the standard output, for a test)
+  if (fi >= 0 && args[fi + 1] === '-') { writeOut(full); process.exit(0); }   // (--full -: to the standard output, for a test)
   if (fi >= 0) {
     const f = path.resolve(args[fi + 1] || 'full.js');
     fs.writeFileSync(f, full);
