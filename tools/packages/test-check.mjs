@@ -52,10 +52,14 @@
 //   with its global, link and needs; left out with controls, a menu row, the room, load 'xr', without needs or global, with a
 //   global the shell sets, as the second with one global, and a global or a link that is wrong or on an extra that is no tool.
 // - (the second modularity review, row 1) in copies of exring and exhubs: check.mjs --lood, build.mjs --chek (writing
-//   nothing) and publish.mjs --dyr (a copy of the tool alone, no git) exit 2; a main.js a failed build left fails --build
-//   and --load before a page opens; the build refuses a network recipe netGen would change, a layout it does not make, a
-//   layout number past the recipe's list and a start value that is no number; (browser) a set that throws in the last
-//   chapter fails --load once, naming the chapter and its count, and a story that throws as it starts fails at once.
+//   nothing), build.mjs --root=<dir> (the build reads --root only as the argument after it) and publish.mjs --dyr (a copy
+//   of the tool alone, no git) exit 2, and publish.mjs takes a sentence that starts with a dash ("-5% faster", --test's
+//   too, one word after --); a main.js a failed build left fails --build and --load before a page opens; the build
+//   refuses a network recipe netGen would change (in a constant's gen, one that starts with a global, Object.assign, and
+//   one written in netSet's call), a layout it does not make, a layout number past the recipe's list and a start value
+//   that is no number, and says (a warning, built) a netSet call of another shape and netGen with no netSet call;
+//   (browser) a set that throws in the last chapter fails --load once, naming the chapter and its count, a story that
+//   throws as it starts fails at once, and one that opens explore mode by itself mid-story is said, the walk going on.
 // usage: node tools/packages/test-check.mjs [--no-browser]   (exits 1 on a failure)
 import fs from 'fs';
 import os from 'os';
@@ -450,8 +454,9 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
 }
 
 // ---- (the second modularity review, row 1: the honest load check) in copies of the two review examples, exring and exhubs,
-// outside the repository: each misspelt flag exits 2 (check.mjs --lood, the build's --chek writing nothing, publish.mjs --dyr
-// in a copy of the tool alone with no git and no packages, so a slip there could publish nothing); a main.js older than
+// outside the repository: each misspelt flag exits 2 (check.mjs --lood, the build's --chek writing nothing, its
+// --root=<dir>, publish.mjs --dyr in a copy of the tool alone with no git and no packages, so a slip there could publish
+// nothing), and publish.mjs takes a sentence that starts with a dash, going on to git; a main.js older than
 // its sources after a failed build fails --build and --load, before any page opens; the build refuses a network's recipe
 // with a negative node count and an option netGen does not know, a layout number past the recipe's list and a start value
 // that is no number, each naming the file and the field; (browser) a set that throws in the last chapter fails --load,
@@ -468,6 +473,9 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   ok(r.code === 2 && /unknown flag --chek/.test(r.out) && /--check/.test(r.out) && fs.readFileSync(rmain).equals(before) && fs.statSync(rmain).mtimeMs === mt, 'MR2: build.mjs --chek exits 2 and writes nothing (main.js untouched)', r.out);
   r = build(ring, '--check');
   ok(r.code === 0 && /main\.js is up to date/.test(r.out), 'MR2: the copy of exring is what its sources build (--check)', r.out);
+  // (the review of row 1: a build reads --root itself, as the argument after it, so --root=<dir> was taken and left unread)
+  r = build(ring, '--check', '--root=' + TMP);
+  ok(r.code === 2 && r.out.includes(`--root=${TMP}: give its value as the argument after it, --root ${TMP}`) && fs.readFileSync(rmain).equals(before), 'MR2: build.mjs --root=<dir> exits 2, naming the form to write (--root <dir>), main.js untouched', r.out);
   {
     // (publish.mjs alone, with tools/lib/args.mjs, in a tree with no git and an empty packages/: refused, exit 2, before it
     // reads anything; were it not refused, it would stop at once, exit 1, for want of a package)
@@ -478,6 +486,14 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
     for (const [a, re, what] of [[['--dyr'], /unknown flag --dyr/, '--dyr'], [['-dry'], /unknown flag -d\b/, '-dry'], [['--tset', 'x'], /unknown flag --tset/, '--tset'], [['--test'], /--test needs a value/, '--test with no sentence'], [['more'], /3 arguments where it takes two/, 'a third argument']]) {
       r = run([path.join(P, 'tools', 'packages', 'publish.mjs'), 'exring', 'A sentence.', ...a], { cwd: P, env });
       ok(r.code === 2 && re.test(r.out) && /usage: node tools\/packages\/publish\.mjs/.test(r.out), `MR2: publish.mjs refuses ${what} (exit 2, the usage), before anything is read`, r.out);
+    }
+    // (the review of row 1) a sentence that starts with a dash, taken as written, --test's too, and one word that looks like
+    // a flag after --: with a package to name, the run goes past the sentence and stops at git, which this tree has not (exit 1)
+    fs.mkdirSync(path.join(P, 'packages', 'exring'));
+    fs.writeFileSync(path.join(P, 'packages', 'exring', 'story.json'), '{ "key": "exring", "title": "A ring of neighbours" }\n');
+    for (const a of [['-5% faster'], ['-5% faster', '--test', '-1 node: the ring still closes'], ['--dry', '- a dash first'], ['--', '-fast']]) {
+      r = run([path.join(P, 'tools', 'packages', 'publish.mjs'), 'exring', ...a], { cwd: P, env });
+      ok(r.code === 1 && /Stopped: git rev-parse failed/.test(r.out) && !/say in one sentence|--test needs|usage:/.test(r.out), `MR2: publish.mjs takes ${a.map(x => JSON.stringify(x)).join(' ')}: past the sentence, stopped at git (exit 1)`, r.out);
     }
   }
   // a failed build leaves the old main.js: --build and --load fail on it, naming the build's own message, before a page opens
@@ -493,18 +509,36 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   fs.writeFileSync(tlf, tl0);
   // the network's recipe and its layout numbers (exhubs: three layouts, sphere, force and ring)
   const hubs = copy('exhubs'), hdata = path.join(hubs, 'src', 'sets', 'data.js'), htl = path.join(hubs, 'src', 'timeline.json'), d0 = fs.readFileSync(hdata, 'utf8'), h0 = fs.readFileSync(htl, 'utf8'), hmain = fs.readFileSync(path.join(hubs, 'main.js'));
+  const hscene = path.join(hubs, 'src', 'engine', 'e2_scene.js'), hnet = path.join(hubs, 'src', 'sets', 'net.js'), e0 = fs.readFileSync(hscene, 'utf8'), n0 = fs.readFileSync(hnet, 'utf8');
+  const was = new Map([[hdata, d0], [htl, h0], [hscene, e0], [hnet, n0]]);
   for (const [file, text, re, what] of [
     [hdata, d0.replace("const gen = { kind: 'scalefree', n: 320,", "const gen = { kind: 'scalefree', colour: 'red', n: -5,"), /src\/sets\/data\.js: EXHUBS_DATA\.gen, the recipe of the network net \(netGen's options[^\n]*\n {2}colour: no option of netGen[^\n]*\n {2}n is -5: a whole number from 4 to 10,000 \(netGen would take 4/, 'a negative node count and an option netGen does not know (n: -5, colour)'],
     [hdata, d0.replace("layouts: ['sphere', 'force', 'ring']", "layouts: ['sphere', 'spiral', 'ring']"), /layouts is \["sphere","spiral","ring"\]: a list of names among force, ring, sphere, grid, groups, each once/, 'a layout netGen does not make (spiral)'],
     [htl, h0.replace('"net_lb": 1,', '"net_lb": 7,'), /src\/timeline\.json:\n {2}start\.net_lb is 7, but the network net has 3 layouts \(0 sphere, 1 force, 2 ring: src\/sets\/data\.js, EXHUBS_DATA\.gen's layouts\): a whole number from 0 to 2/, 'a layout number past the recipe\'s list (net_lb: 7 of three)'],
     [htl, h0.replace('"net_lb": 1,', '"net_lb": "spirals",'), /start\.net_lb is "spirals": a number or a \$name/, 'a layout by name in start (net_lb: "spirals")'],
+    // (the review of row 1: a recipe that starts with a global, and one written in netSet's call, went unchecked)
+    [hscene, e0.replace('const NET = { gen: EXHUBS_DATA.gen,', 'const NET = { gen: Object.assign({}, EXHUBS_DATA.gen, { n: -5 }),'), /src\/sets\/data\.js: Object\.assign\(\{\}, EXHUBS_DATA\.gen, \{ n: -5 \}\), the recipe of the network net \(netGen's options[^\n]*\n {2}n is -5: /, 'a recipe that starts with a global (Object.assign(...), n: -5)'],
+    [hnet, n0.replace("netSet(K, NET, 'net')", "netSet(K, { gen: { kind: 'ring', n: 5.5 }, scale: 2 }, 'net')"), /the story's own code: \{ kind: 'ring', n: 5\.5 \}, the recipe of the network net \(netGen's options[^\n]*\n {2}n is 5\.5: a whole number/, 'a recipe written in netSet\'s call (n: 5.5)'],
   ]) {
     ok(text !== fs.readFileSync(file, 'utf8'), `MR2: ${what} written into the copy (exhubs changed under the test?)`);
     fs.writeFileSync(file, text);
     r = build(hubs);
     ok(r.code === 1 && re.test(r.out) && fs.readFileSync(path.join(hubs, 'main.js')).equals(hmain), `MR2: the build refuses ${what}, naming the file and the field; main.js as it was`, r.out);
-    fs.writeFileSync(file, file === hdata ? d0 : h0);
+    fs.writeFileSync(file, was.get(file));
   }
+  // a netSet call the build cannot read, and netGen with no netSet call: said, the recipe not checked, and built
+  for (const [text, re, what] of [
+    [n0.replace("netSet(K, NET, 'net')", "netSet(K, NET, 'net', 1)"), /^warning: packages\/exhubs: netSet\(K, NET, 'net', 1\): the build reads a network's recipe only from netSet\(K, <options>\) or netSet\(K, <options>, '<name>'\), so this network's is not checked$/m, 'a netSet call of four arguments'],
+    [n0.replace("SETS.net = K => netSet(K, NET, 'net');", "const mkNet = netSet;\nSETS.net = K => mkNet(K, NET, 'net');"), /^warning: packages\/exhubs: the story makes a network with netGen but calls no netSet, so no recipe of its is checked/m, 'netGen and no netSet call (only a name for it)'],
+  ]) {
+    ok(text !== n0, `MR2: ${what} written into the copy (exhubs changed under the test?)`);
+    fs.writeFileSync(hnet, text);
+    r = build(hubs);
+    ok(r.code === 0 && re.test(r.out), `MR2: the build says ${what} (a warning, its recipe not checked), and builds`, r.out);
+  }
+  fs.writeFileSync(hnet, n0);
+  r = build(hubs);
+  ok(r.code === 0 && !/^warning: .*(netSet|netGen)/m.test(r.out), 'MR2: the copy of exhubs put back builds without a word on its network', r.out);
   r = build(hubs, '--check');
   ok(r.code === 0, 'MR2: the copy of exhubs, put back, is what its sources build', r.out);
   // (the parts alone: what each recipe field says)
@@ -536,6 +570,15 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
     ok(r.code === 1 && /^FAIL \S*exring \(loaded\) desktop: while it loads: Error: a story that throws as it starts/m.test(r.out) && /the story did not load: the check stopped at the first error while it loaded/.test(r.out) && Date.now() - t1 < 90000,
       `MR2 (browser): a story that throws as it starts fails --load at once (${Math.round((Date.now() - t1) / 1000)} s), naming the message`, r.out);
     fs.writeFileSync(df, dd);
+    // (the review of row 1) a story that opens explore mode by itself once its links are drawn (chapter 3): said, and the walk
+    // takes it back to the story and goes on to the end
+    fs.writeFileSync(cf, c0.replace(/^( {2}function update\(S\) \{\n)/m, "$1    if (S.circle_links > 0.5 && APP.mode === 'story' && !window.__leftOnce) { window.__leftOnce = 1; APP.enterExplore(); }\n"));
+    r = build(ring);
+    ok(r.code === 0, 'MR2: the copy whose set opens explore mode by itself builds', r.out);
+    r = run([path.join(here, 'check.mjs'), ring, '--load']);
+    ok(r.code === 0 && /^warn \S*exring \(loaded\) desktop: the story left story mode by itself at \d:\d\d \(APP\.mode explore\), short of its end: the walk took it back to the story and went on$/m.test(r.out) && /its 3 chapters played through/.test(r.out),
+      'MR2 (browser): a story that leaves story mode by itself mid-walk is said (a warning), the walk going on to its end', r.out);
+    fs.writeFileSync(cf, c0);
   } else console.log('(--no-browser: check.mjs --load on the copies of exring left out)');
 }
 

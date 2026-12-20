@@ -11,12 +11,12 @@
 - 254: The rules a package keeps (0.5 KB)
 - 262: The app's own stories as packages (v185) (3.9 KB)
 - 300: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 382: Writing one (26.0 KB)
+- 382: Writing one (27.7 KB)
   - 393: The template (`tools/packages/template/`) (7.9 KB)
   - 451: The example (`packages/hello/`) (3.1 KB)
   - 484: The cell stress test (`packages/cellstress/`) (2.7 KB)
   - 507: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 537: Checking one (`tools/packages/check.mjs`) (8.6 KB)
+  - 537: Checking one (`tools/packages/check.mjs`) (10.3 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -545,14 +545,19 @@ and sat paused at half the story, so a set that threw in a later chapter passed,
 build):
 
 - `--build` and `--load` first run the package's `src/build.mjs --check`: a `main.js` that is not what the sources build
-  fails (it was a warning under `--build` alone), naming the build's own message, and no page opens.
+  fails (it was a warning under `--build` alone), naming the build's own message, and no page opens. A build that has not
+  ended after 180 s is stopped and fails, saying so (`BUILD_WAIT`; the miniatures' build too); its output may run to 64 MB.
 - `--load` then plays every chapter: each walked from its start to the next one's (the first from 0, the last to the end),
-  the story playing, its clock put on in steps of `T_END / 150` seconds (0.5 to 2) with two frames drawn at each, then the
-  end played into explore mode; and opens every explore scene `SCENES` declares (`openScene`, as its chip does), each drawn
-  0.6 s, before the tabs, the shared state and the languages as before. Its line ends *its N chapters played through in
-  S s, its M explore scenes opened; T s in all*.
+  the story playing, its clock put on in steps of `T_END / 150` seconds, at least 0.5 and at most 2 (about 150 steps for a
+  story of 75 s to 300 s, fewer for a shorter one, more for a longer one: about 350 for 700 s), with two frames drawn at
+  each and the story paused after them, no step later than 0.3 s before the end (two frames move the clock up to 0.2 s:
+  past the end, explore mode opened mid-walk and the next seek took the story back); then the end played into explore
+  mode; and opens every explore scene `SCENES` declares (`openScene`, as its chip does), each drawn 0.6 s, before the
+  tabs, the shared state and the languages as before. A story that leaves story mode by itself during the walk is a
+  warning, *the story left story mode by itself at m:ss*, and the walk takes it back and goes on. Its line ends *its N
+  chapters played through in S s, its M explore scenes opened; T s in all*.
 - Every page error, console error and failed file of the package fails the check, one line a message, named by the moment
-  it first came in (`while it loads`, `chapter 3 of 3, "Shortcuts" (0:44 to 1:14)`, `the story's end`, `explore scene
+  it first came in (`while it loads`, `after it loads` until the first chapter, `chapter 3 of 3, "Shortcuts" (0:44 to 1:14)`, `the story's end`, `explore scene
   circle`, `explore tab scenes`, `the story in de` ...), with its count and the other moments (five messages at most, then
   how many more). An error while the story loads stops the check at once, *the story did not load* (a story that threw as
   it started waited out the 180 s).
@@ -569,21 +574,29 @@ build):
   25, topo 55 (35), tutorial 14, zoom 45 to 58 (23 to 33). No package failed; the walk takes about a tenth of a story's
   length, so the longest stories pass 90 s.
 
-Each author's tool refuses a flag it does not know, or one without its value, with the usage and exit 2 (`check.mjs
---lood`, `src/build.mjs --chek`, which wrote `main.js`, `publish.mjs --dyr`, which went on as a real run; `new.mjs` exits 2
-there too): `tools/lib/args.mjs`. The build's flags are `BUILD_FLAGS` in `tools/engine/story.mjs` (`--check`, `--full
-[<file>]`, `--sets [<file>] [--list]`, `--uses`, `--root <dir>`), checked by `build()` before anything is read; a
-`build.mjs` with flags of its own or a write before `build()` calls `buildFlags(here, args, { <its flags> })` first (pass,
-dive and zoom: `--harness`, `--out`).
+Each author's tool refuses a flag it does not know, or one without its value (*--shots needs a value: --shots <dir>*),
+with the usage and exit 2 (`check.mjs --lood`, `src/build.mjs --chek`, which wrote `main.js`, `publish.mjs --dyr`, which
+went on as a real run; `new.mjs` exits 2 there too): `tools/lib/args.mjs`. The build's flags are `BUILD_FLAGS` in
+`tools/engine/story.mjs` (`--check`, `--full [<file>]`, `--sets [<file>] [--list]`, `--uses`, `--root <dir>`), checked by
+`build()` before anything is read; a `build.mjs` with flags of its own or a write before `build()` calls `buildFlags(here,
+args, { <its flags> })` first (pass, dive and zoom: `--harness`, `--out`). A `build.mjs` finds the app's folder by `--root`
+before it can parse anything, reading it as the argument after it, so `--root=<dir>` (and dive's `--out=<file>`) is
+refused, naming the form to write (`separate: true` in `args.mjs`): it was taken, then left unread, the build going on in
+the folder it was in. `publish.mjs` takes a sentence that starts with a dash as it is written when it has a space in it or
+no letter after its dash (`"-5% faster"`, `--test "-1 node: ..."`); a sentence of one word that looks like a flag goes
+after `--` (`publish.mjs <key> -- "-fast"`); `--test ""` is refused with the usage, exit 2.
 
 The build also refuses (the same row) a network's recipe that `netGen` would change without a word: `recipeFaults` and
-`netFaults` in `tools/engine/story.mjs` read the `gen` of the options each `netSet(K, NET, '<k>')` is given, by running the
-file of `src/sets/` that declares the constant it names in a vm, and fail an option netGen does not know (`colour`), a
+`netFaults` in `tools/engine/story.mjs` read the `gen` of the options each `netSet(K, NET, '<k>')` is given (a constant
+of the story's code, or an object written in the call, `netSet(K, { gen: ... }, '<k>')`), by running it in a vm with each
+file of `src/sets/` that declares a name it needs (a global such as `Object.assign`, `Math` or `JSON` is the vm's own),
+and fail an option netGen does not know (`colour`), a
 `kind` it does not make, `n`, `k`, `groups` or `rounds` outside their ranges or not whole (`n: -5` made 4 nodes while the
 words quoted -5), `p` or `out` outside 0 to 1, a `seed` that is not whole, `layouts` it does not make, `labels` of a layout
 the network lacks; and a layout number the timeline gives `<k>_la` or `<k>_lb` (`start`, and the `from`, `to` or `v` of its
 events) past the recipe's list (`net_lb: 7` of three), each naming the file, the field and the fix. A recipe it cannot read
-so is a warning. A `start` value that is no number names its param and value (`start.net_lb is "spirals"`), in
+so, a `netSet` call of another shape (a fourth argument, a name that is not quoted, options that are neither a name nor an
+object) and a story that makes a network with `netGen` but calls no `netSet` are warnings, their recipes not checked. A `start` value that is no number names its param and value (`start.net_lb is "spirals"`), in
 `tools/engine/timeline.mjs`. `num()` rounds to a whole number (`AUTHORING.md`, section 15).
 
 A `needs` above the shell's release of the app it is checked in (`HOST.shell.n`: `index.html`'s stamp, `version.json`'s
