@@ -831,11 +831,11 @@
       "icon": "hello.ring",
       "needs": 350,
       "engine": 1,
-      "fp": "da13c2fd52a4aa14",
-      "bytes": 105987,
+      "fp": "d4f2eb3908a5872e",
+      "bytes": 106024,
       "files": {
         "icon.png": "fb2e43f5422b9ad0",
-        "main.js": "fa93a4a030f78aaa",
+        "main.js": "f845b6d0001f783e",
         "minis.js": "e193a572c5bb216d",
         "story.json": "9d0ac4dec7c3f518"
       }

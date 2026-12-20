@@ -42,3 +42,13 @@ one example switch, the bench's test subject:
 
 Outside a bench job that set it (and so always outside developer and bench mode) `HOST.bench.ab('hello.many', 0)` gives
 the default.
+
+## Changes
+
+- 20 December 2026: rebuilt on the plain template (the second modularity review, row 4): its data, words and timeline
+  as data, the standard story and explore mode, two small `//#extend` files. One switch went on purpose: explore mode no
+  longer reads `&a=<person>&b=<person>` (the two people picked, by number). The template's app reads `&scene=`, a
+  control by its key (`&rw=`, `&view=`) and `&tab=`; two people more would take a whole copy of `engine/e7_app.js` in
+  place of its small `//#extend` file, or a hook in the shared default that every story would carry. Explore mode opens
+  with A and B across the ring already picked (people 1 and 31, the old example's `&a=1&b=31`), and *Across the ring*
+  picks them again in one press.

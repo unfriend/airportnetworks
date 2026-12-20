@@ -18,6 +18,11 @@ for (const [k, v] of Object.entries(F || {})) ok(typeof v !== 'number' || Number
 // the ring: N people, each linked to the K/2 nearest on either side, so N K / 2 links
 ok(D.N === 60 && D.K === 4 && F.n === D.N && F.k === D.K && F.links === D.N * D.K / 2 && D.links.length === F.links, 'the ring: 60 people, 4 friends each, 120 links', `${F.n} ${F.k} ${F.links}`);
 ok(D.links.every(l => l.t !== l.i && D.ringD(l.i, l.t) > D.K / 2), 'a rewired link\'s new end is never the person nor one of their ring neighbours');
+// the ring chapter's label (timeline.json's {lbl.friends}): a timeline label's words take no values (tools/engine/SPEC.md),
+// so text.json names K in words of its own, as the story's word() writes it; change them when K changes
+const W = JSON.parse(fs.readFileSync(path.join(here, 'text.json'), 'utf8')).strings['lbl.friends'];
+const kWord = (['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][D.K] || String(D.K)).replace(/^./, c => c.toUpperCase());
+ok(W && typeof W.en === 'string' && W.en.startsWith(`<b>${kWord} friends</b>`), `the ring's label (text.json lbl.friends) names the data's K: ${kWord} friends`, W && JSON.stringify(W));
 // the network at p, made again here from the links (each link rewired when its draw is below p), and its numbers
 const net = p => { const adj = Array.from({ length: D.N }, () => new Set()); for (const l of D.links) { const j = l.u < p ? l.t : l.j0; adj[l.i].add(j); adj[j].add(l.i); } return adj; };
 const bfs = (adj, a) => { const d = new Array(D.N).fill(-1), q = [a]; d[a] = 0; for (let h = 0; h < q.length; h++) for (const j of adj[q[h]]) if (d[j] < 0) { d[j] = d[q[h]] + 1; q.push(j); } return d; };

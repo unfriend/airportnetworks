@@ -1,5 +1,5 @@
 {
-  "about": "Six handshakes' words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/packages/AUTHORING.md, section 15). English only; a language more is its code in langs and its words for every key (the build refuses a key without it), and a switch shows on the panel. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, x.* explore mode's; {0}, {1} ... are the numbers and names the story fills in, computed from the data.",
+  "about": "Six handshakes' words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/packages/AUTHORING.md, section 15). English only; a language more is its code in langs and its words for every key (the build refuses a key without it), and a switch shows on the panel. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, x.* explore mode's, lbl.* a timeline label's (named {lbl.<name>} in its html); {0}, {1} ... are the numbers and names the story fills in, computed from the data. A timeline label's words take no values (tools/engine/SPEC.md), so lbl.friends names the data's K in words of its own: src/test-data.mjs fails while it does not.",
   "langs": ["en"],
   "strings": {
     "ch.ring": { "en": "Ring" },
@@ -9,6 +9,7 @@
     "ring.lede": { "en": "How a few shortcuts make a big world small" },
     "ring.people": { "en": "{0} people stand in a ring. Each one knows the {1} people on either side: {2} friends each." },
     "ring.village": { "en": "Friends of friends mostly know each other too, as in a village: {0} of the pairs of anyone's friends are friends." },
+    "lbl.friends": { "en": "<b>Four friends</b> · each" },
     "ring.ask": { "en": "How many handshakes link two people, on average? Count them along the friendships." },
     "ring.here": { "en": "Here: {0}, the stack in the middle." },
     "far.title": { "en": "A long way round" },

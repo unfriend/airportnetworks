@@ -26,7 +26,7 @@
     { "t": 3, "on": "panel", "what": "line", "line": "ring.people", "dur": 11.5 },
     { "t": 6, "on": "ring_links", "what": "ramp", "dur": 4, "from": 0, "to": 1 },
     { "t": 6, "on": "sound", "what": "cue", "name": "grow", "set": "ring", "at": "centre", "opt": { "dur": 4, "gain": 0.35 }, "note": "their links" },
-    { "t": 8, "on": "labels", "what": "label", "set": "ring", "at": "side", "html": "<b>Four friends</b> · each", "dur": 6.5, "cls": "cyn" },
+    { "t": 8, "on": "labels", "what": "label", "set": "ring", "at": "side", "html": "{lbl.friends}", "dur": 6.5, "cls": "cyn" },
     { "t": 9, "on": "camera", "what": "cam", "set": "ring", "view": "default", "spin": -12 },
     { "t": 9, "on": "panel", "what": "line", "line": "ring.village", "dur": 5.5 },
     { "t": 15, "on": "panel", "what": "line", "line": "ring.ask" },
