@@ -150,8 +150,10 @@ app's renderer can use it to hide virtual things behind a real hand, person, wal
 ## 3. Tests
 
 There is no unit-test suite and no CI (no automatic test runs on GitHub): you run these tests yourself, before `main`
-moves (a push to `dev` gets only the cheap checks: `node --check` on the changed files, the build check and the
-release file check; section 4). The browser
+moves (a push to `dev` gets the push tier, `node tools/prepush.mjs`: the cheap checks, the story rules over every
+package, the contract test and the own tests without a browser, a few minutes, which the git hook
+`tools/githooks/pre-push` asks for once `git config core.hooksPath tools/githooks` has run in the clone; a push of docs
+alone needs only the docs checks; `docs/agents/testing.md`, "When the suites run"). The browser
 tests use headless Chromium, which draws in software here and is slow, so run them one at a time. In the table,
 "server" means the folder served on any port (`python3 -m http.server 8123` is one way, as in section 2; audio, live, update, room-test and smoke-all start their own server on a free port when given no url, `tools/lib/serve.mjs`; `--port` fixes one). The times are for a machine with 4 CPUs. When each test runs (what a change adds to the release run) is "Testing" in `AGENTS.md`.
 

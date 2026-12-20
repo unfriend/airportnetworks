@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (3.7 KB)
-- 63: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 117: Which suite after which change (26.3 KB)
-- 195: The contract test (three.js stage 1) (2.9 KB)
-- 220: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 271: Cross-checks with pinned libraries (2.4 KB)
-- 291: Listing the tests and the docs' tools (8.0 KB)
-- 374: Every own test in one run (`tools/test-own.mjs`) (5.5 KB)
-- 425: The smoke test (`tools/smoke.mjs`) (96.8 KB)
-  - 488: Smoke blocks (54.1 KB)
-  - 574: `--only <words>` and `--block <id>` (2.1 KB)
-  - 596: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 606: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 910: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
-- 1021: Other tools (63.9 KB)
-- 1097: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1109: Known red results on this machine (32.2 KB)
-- 1173: Traps for a test writer (12.2 KB)
-- 1286: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (6.9 KB)
+- 88: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 142: Which suite after which change (26.3 KB)
+- 220: The contract test (three.js stage 1) (2.9 KB)
+- 245: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 296: Cross-checks with pinned libraries (2.4 KB)
+- 316: Listing the tests and the docs' tools (8.1 KB)
+- 401: Every own test in one run (`tools/test-own.mjs`) (5.9 KB)
+- 455: The smoke test (`tools/smoke.mjs`) (96.8 KB)
+  - 518: Smoke blocks (54.1 KB)
+  - 604: `--only <words>` and `--block <id>` (2.1 KB)
+  - 626: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 636: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 940: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
+- 1051: Other tools (63.9 KB)
+- 1127: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1139: Known red results on this machine (32.5 KB)
+- 1203: Traps for a test writer (12.2 KB)
+- 1316: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -30,7 +30,7 @@ heading per block, the full old retelling).
 ## When the suites run
 
 There is no unit-test suite. When the suites run (the owner's rule, 7 November 2026: the full suites only before `main` moves): every suite below that a change touches runs before `main` moves, the smoke test always; a push to
-`dev` gets only the cheap checks, one command since 17 December 2026 (plan row MR): `node tools/checks.mjs`, a line a
+`dev` gets the push tier and its hook (20 December 2026, below), whose first part is the cheap checks, one command since 17 December 2026 (plan row MR): `node tools/checks.mjs`, a line a
 check and a total, exit 1 when one is red (about 30 s; `node tools/checks.mjs --list` prints the rows). It runs, in the order of the generators' table
 (`tools/lib/manifest.mjs`; `--list` prints it, `<name>` runs one): `node tools/paste.mjs --check` (`shared.js` and
 `index.html` in step with their parts), the builds' `--check` (`node tools/engine/all.mjs --check` covers every package
@@ -47,6 +47,31 @@ engine file as its story put together; `index.html`'s parts each parse alone) an
 generators' table (`built-files`). `--all` adds the checks that need a browser or take long (the examples made in a
 page, the spatial layout, the contract test, the draw lab's page: on this machine the tour, Small World and the tracker
 guide fail for want of the DejaVu fonts). A red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
+
+**The push tier and its hook** (20 December 2026, the second modularity review, row 3; plan row MR2). Nothing ran on a
+push before: `main` and `dev` were 33 releases apart with only the cheap checks between them, when someone remembered.
+`node tools/prepush.mjs` is the tier, run before a push (about four minutes here: 227 s on 20 December 2026, the cheap checks 32 s, the story rules 15 s, the contract test 8 s, the own tests 172 s; `-j 2` halves the own tests' 325 s of test time; its first runs found two reds on `dev`, the contract test's record lacking the load check's new peeks and `test-extend.mjs` counting the review's two examples as stories of their own, both mended the same day): the cheap checks (`node tools/checks.mjs`), the
+story rules over every package (`node tools/packages/check.mjs packages/<key>` for each folder of `packages/`, four at a
+time, without `--load` or `--build`: `story.json` field by field, the key, the code rules, `COLLAB_V`, the sizes; a
+`main.js` its sources do not build is the cheap checks' `stories` row), the contract test (`node
+tools/spec/contract.mjs`, headless Chromium) and every own test without a browser (`node tools/test-own.mjs --no-browser
+-j 2`), cheapest first, a line a part with its seconds, then the total. It stops at the first red part (`--all` runs the
+rest) and exits 1. On a pass it stamps the tree it checked, the files as they stand (uncommitted changes and new files
+in, git-ignored ones out), in `prepush.json` in the repository's own `.git/` (one for all its worktrees; nothing in the
+tree changes); a tree that changed while it ran is not stamped. The hook, `tools/githooks/pre-push` (a `sh` script that
+runs `node tools/prepush.mjs --hook`), lets each ref through when the tier passed on the pushed commit's tree, when every
+commit is already on a remote, or when the push changes only docs (a file under `docs/`, a `.md` file at the top,
+`architecture.html`) since the remote's branch, a commit on a remote or a pushed commit that passed, and the docs checks
+pass on the pushed commit (`node tools/checks.mjs --docs`: the rows of `tools/lib/manifest.mjs` marked `readsDocs`,
+`[d]` in `--list`, about 4 s; run on the commit's files written from git into a temporary folder, so uncommitted files
+never decide). Anything else is refused with one line saying what to run. So: commit, run the tier, push; docs committed
+after a pass (the md files after a release) and a merge that brings only docs on top of a passed commit need no second
+run, and a `whatsnew.json` or code change does. `node tools/prepush.mjs --status` says whether a push of HEAD would go
+through (nothing run), `--list` names the parts and the docs checks. The hook is on in a clone once `git config
+core.hooksPath tools/githooks` has run there: a cloud session's `.claude/hooks/session-start.sh` runs it; on a laptop,
+run it once in the clone (Git for Windows runs the `sh` script too). `git push --no-verify` skips the hook: the
+owner's call only. A session never uses it: a red tier is fixed, or said to the owner, never pushed round. Its test:
+`node tools/test-prepush.mjs` (in `tools/test-own.mjs`; below, "Every own test in one run").
 
 Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and (v237) `runAuto` to `off`,
 `collabAskDefault` to `walk` and (v214) `collabMenus` to `full` (the headsets' full menu in a shared room, which the rounds
@@ -307,7 +332,9 @@ The three big tests say what they hold without running (nothing starts: no serve
   the code reads (`OPT.<name>`) but `FLAGS` does not name is printed as a `note:`. `FLAGS`, the runner's own rows and
   each round's from its `def` (`tools/collab/README.md`), is also the declaration the flags are parsed by (below).
 - `node tools/checks.mjs --list` - every generator and check of `tools/lib/manifest.mjs` in the order they run: its
-  command, what it builds, what must run first, `[b]` for a browser, `[s]` for over about 20 s, `[w]` for a warning.
+  command, what it builds, what must run first, `[b]` for a browser, `[s]` for over about 20 s, `[w]` for a warning, `[d]`
+  for a row that reads a doc (`readsDocs`: `node tools/checks.mjs --docs` runs those alone, the docs checks of a
+  docs-only push, above).
 
 Declared flags (17 December 2026, plan row MR): `tools/collab.mjs`, `release.mjs`, `paste.mjs`, `engine/all.mjs`,
 `test-own.mjs`, `perf.mjs` and `checks.mjs` declare their flags once through `tools/lib/args.mjs` (over Node's
@@ -391,8 +418,11 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
   (paste.mjs's rules on a tree of its own: a part between two, a missing newline, a built file's edit taken into its
   parts, a change across parts refused, `rewrite()`, `--where`), `tools/test-checks.mjs` (the one check command on
   made-up tables: green, red, warnings, the rows run inside another's, the "Built files" table, the syntax check's parts
-parsed as what they go into) and
-  `tools/test-args.mjs`. Known by name (`knownTests` in `tools/lib/manifest.mjs`, since plan row MR): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
+parsed as what they go into),
+  `tools/test-args.mjs` and `tools/test-prepush.mjs` (the push tier and its hook in a clone of their own with a bare
+  remote: a story broken on purpose stopped before the push, a pass stamped and pushed, a docs-only push on the docs
+  checks, a change after the stamp refused again; the story rules real on hello alone, the other parts stubs, the docs
+  checks real; about 20 s). Known by name (`knownTests` in `tools/lib/manifest.mjs`, since plan row MR): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
   the longer timeouts, and pass's `test-sets.mjs`, which reads the cut-out originals a plain build of pass writes into
   `packages/pass/src/gen/` (git-ignored): when they are missing the runner builds pass first, only after the build's
   `--check` passes, so no committed file changes, and says so in a line; the two within the test's own timeout (a build
@@ -409,8 +439,8 @@ parsed as what they go into) and
   `tools/audio.mjs`, `live.mjs`, `update.mjs`, `tools/room-test.mjs`, `tools/output/test-page.mjs`, `tools/notes/test.mjs`
   and the bench's tests (relays or pages of their own, minutes to hours: the table above says when each runs);
   `tools/voice/check.mjs`, `tools/logbook/check.mjs` and `tools/packages/check.mjs --load` (each needs an argument this
-  run cannot give); the builds' and docs' checks (`node tools/checks.mjs`, the cheap checks of a push to `dev`, run by
-  themselves). The tests known by name, the extra ones and those left out are in `tools/lib/manifest.mjs` with the
+  run cannot give); the builds' and docs' checks (`node tools/checks.mjs`, run by themselves and as the push tier's first part) and the
+  push tier itself (`node tools/prepush.mjs`, which runs this run). The tests known by name, the extra ones and those left out are in `tools/lib/manifest.mjs` with the
   generators' table (one table, plan row MR).
 - Its first run (7 December 2026, `dev` at networks-v320, `-j 2`): 35 tests, about 230 s of test time (two and a half
   minutes with `-j 2`; the nets' browser tests 61 and 84 s, everything else under 15 s); 33 passed. pass's `test-sets.mjs`
@@ -1116,7 +1146,7 @@ written down in the repository: the first person to chase one writes it here and
 | --- | --- | --- |
 | `tools/packages/test-new.mjs` and `test-check.mjs` (and so `tools/test-own.mjs`) in a tree whose shell (`index.html`'s stamp, `HOST.shell.n`) is below 341 | test-new: *story.json's key, list, engine and needs (341 to 338)* for both templates; test-check's browser part: *FAIL ... numx (loaded): story.json's needs is 341, but the app it is served with runs shell 338 ...* (its `needs` 341 above the shell) | the test's, until networks-v341 is out (F4, 8 December 2026): the templates' controls are 341's parts, so a scaffolded story states 341, which the tests check against the checkout's shell. Run them in a copy whose `sw.js` says 341 (`release.mjs` stamped there only, with the shell changed there): all pass (65 of 65, 96 of 96 on 8 December 2026). Without the browser test-check passes in the tree (93 of 93; 95 since 9 December 2026): its builds state the floor. Until 9 December 2026 both tests took `sw.js`'s `VERSION` for the shell, which release.mjs keeps ahead of the stamp in a release that changes no shell file: on networks-v344 (shell 343) test-check's package stated 344, the page refused it, and `--load` waited out its 180 s (*page.waitForFunction: Timeout 180000ms exceeded*); they read the stamp since, and `check.mjs --load` names a `needs` above it at once |
 | `tools/packages/test-new.mjs` in a tree whose shell (`index.html`'s stamp) is below the network parts' floor (347 until V3's release) | none red: its `--net` story's `check.mjs --load` is left out with *(netx needs 347, this shell is N: its check.mjs --load waits for that release)* | the network template's parts are V3's (9 December 2026): run `check.mjs packages/<a --net story> --load` in a copy whose `sw.js` says the floor (`release.mjs` stamped there only) until the release is out |
-| `tools/engine/test-extend.mjs` (and so `tools/test-own.mjs`) in a copy of the checkout whose `packages/` holds a story scaffolded there (`node tools/packages/new.mjs <key> --globe`) | *the //#extend files: airports' and the globe template's* (the copy's own globe story named too) | the test's, not a fault: it counts every package under `packages/` with an `//#extend` file, and a story scaffolded from the globe template has one (its `e2_scene.js`). In the tree it passes; run it in a copy without scaffolded stories, or read that one line as the copy's (F3, 8 December 2026: 40 of 41 in such a copy, 50 of 50 in the tree) |
+| `tools/engine/test-extend.mjs` (and so `tools/test-own.mjs`) in a copy of the checkout whose `packages/` holds a story scaffolded there (`node tools/packages/new.mjs <key> --globe`) | *the //#extend files: airports' and the globe template's* (the copy's own globe story named too) | the test's, not a fault: it counts every package under `packages/` with an `//#extend` file, and a story scaffolded from the globe template has one (its `e2_scene.js`). In the tree it passes; run it in a copy without scaffolded stories, or read that one line as the copy's (F3, 8 December 2026: 40 of 41 in such a copy, 50 of 50 in the tree). Since 20 December 2026 a story whose `src/README.md` still says, in `new.mjs`'s words, which template it was made from is read as that template (the review's `exring` and `exhubs` had turned this red in the tree; the push tier's first run found it): only a scaffolded story whose README no longer says so is counted as its own |
 | `tools/bench/test.mjs --only studio`: *studio-edit (shortened) ... did not change while held*, then move, undo, panel and the measured table | red in most runs on 29 November 2026, at v243 (HEAD, a timing probe added) as at v244 | the machine's: software WebGL stalls 3.8 to 4 s in single renders (programs compiled) about when the job's `edit move` begins; the pretend hand's button events are timed by the frame's clock, one a frame, so after such a stall the grip goes down and up in consecutive frames and the hand never moved (its circle is over by then). Green when the stall falls elsewhere |
 | `tools/bench/test.mjs`, the main flow: *status: a helper asking as adb is shown beside the one headset listening* | no longer (8 December 2026; red on v320 to v324) | the test's, since v251: the relay puts a helper still asking as adb beside a page of its own kind only (a Quest's helper beside a headset's page, a phone's beside a phone's, none beside a desktop's), and the pretend headset is headless Chromium, whose report says desktop. The check (`adbRows`, `--only adb`) now proves all three: the helper listed asking as adb and beside no desktop page; on a relay of its own, beside a page that says hello as a Quest's does, a phone's helper not put, a Quest's helper put (`(as adb)` in its row) |
 | `tools/bench/test.mjs --only auto`: *while a cloud job is queued for the headset no automatic plan is posted or replaced* | no longer (8 December 2026; red on v320 to v324, written down in `tools/bench/SPEC.md` 31.2) | the test's, since v246: only a cloud job this page can take now holds the automatic plan (`bench.js` `autoPlan`'s `canRun`, the relay's `fits`), and the check queued a need-xr job on a page in no session. It now queues a page job, kept queued by answering the page's asks itself (an empty long poll, as the relay's 204) while it looks, and proves the plan held (*waits for the cloud's jobs*, the job still queued); a new check proves the need-xr job holds nothing (the newer update posted beside it) |

@@ -7,7 +7,7 @@
 - 147: The logbook and the md files (2.4 KB)
 - 171: Vendoring: the three tiers (2.6 KB)
 - 200: Files a build rewrites (1.6 KB)
-- 218: Git steps (1.2 KB)
+- 218: Git steps (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -217,6 +217,13 @@ has the commands; `tools/three/vendor.mjs` still runs `three.mjs`.
 
 ## Git steps
 
+- Before a push to `dev`: `node tools/prepush.mjs` (the push tier, a few minutes; `docs/agents/testing.md`, "When the
+  suites run"), after the last commit with code in it. The pre-push hook (`tools/githooks/pre-push`) refuses a push whose
+  tree it has not passed, unless only docs (`docs/`, a `.md` file at the top, `architecture.html`) changed since a passed
+  commit or the remote's branch and the docs checks pass: the md files after a release go through on those. The stamps
+  are shared by every worktree of the clone: a branch that passed in its worktree goes through once fast-forwarded into
+  `dev`, or merged where `dev` has only docs of its own since; a merge where `dev` has code of its own since is a tree no
+  run has seen: run the tier on `dev`. Never `git push --no-verify` from a session: that is the owner's call.
 - `git rev-parse --short A B` fails here ("Needed a single revision") and breaks an `&&` chain in front of a push: one
   `rev-parse` a revision.
 - While a workflow builds on a worktree branch (`rest`), a commit on `dev` in the main checkout makes the two diverge.
