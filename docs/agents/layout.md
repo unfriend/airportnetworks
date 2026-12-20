@@ -15,7 +15,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   HEAD or no network change nothing, and its one line (*Checkout (session-start hook): ...*) says what to do, naming the
   commit to merge. Never a rebase, reset, stash or force push; always exit 0; two fetch tries of at most 20 s; nothing
   outside a cloud session. Why: a resumed container kept its old local `dev` (v164 while GitHub's was at v173). The
-  session's clone is shallow (50 commits), which the line mentions when it says diverged.
+  session's clone is shallow (50 commits), which the line mentions when it says diverged. Before its line it sets
+  `core.hooksPath` to `tools/githooks` (20 December 2026), so the push tier's hook is on in every cloud session.
 - `index.html` - the app shell: shared CSS and DOM (top bar, side panel,
   timeline, start screen) and the `HOST` object. It owns the single WebGL
   renderer and any running XR session, and loads stories on demand (and swaps
@@ -239,7 +240,15 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   build, check, what runs first, browser, about how long) and of the own tests known by name (`knownTests`,
   `EXTRA_TESTS`, `LEFT_TESTS`, read by `tools/test-own.mjs`).
 - `tools/checks.mjs` (plan row MR) - every cheap check of that table in one command, a line each and a total (`--all`,
-  `--list`, `<name>`, `--write-doc` for `releases.md`'s "Built files" table); its test `tools/test-checks.mjs`.
+  `--list`, `<name>`, `--write-doc` for `releases.md`'s "Built files" table, `--docs` the rows that read a doc); its test
+  `tools/test-checks.mjs`.
+- `tools/prepush.mjs` (the second modularity review, row 3, 20 December 2026) - the push tier, run before a push: the
+  cheap checks, the story rules over every package, the contract test and the own tests without a browser, about four
+  minutes (a session runs it in the background; its deadline 540 s); a pass stamps the tree it checked in
+  `.git/prepush.json`. `--hook` is the judgement of `tools/githooks/pre-push` (a `sh` script, on once `git config
+  core.hooksPath tools/githooks` has run in a clone; `.claude/hooks/session-start.sh` runs it in a cloud session): a push
+  goes through on a stamp, with its commits on the remote's `dev` or `main`, or with docs alone on the docs checks. Its test
+  `tools/test-prepush.mjs`; `docs/agents/testing.md`, "When the suites run".
 - `tools/lib/app-files.mjs` - reads `tools/app-files.mjs` for the tools (`swShell`, `shellIdFiles`, `relayFiles`,
   `appFiles`, `scanFiles`, `roles`) and holds the stamps `tools/release.mjs` writes and checks (`STAMPS`, `stamp`,
   `problems`). `tools/lib/fingerprint.mjs` - the one fingerprint of the Node tools (`fingerprint`), and `copies(root)`,

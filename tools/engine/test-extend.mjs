@@ -20,7 +20,9 @@
 // - every real story and every template: the build adds nothing but to airports, whose added parts are the eight its own
 //   e6_panels.js named before F2, and to the templates numRow (a starter package, starter-<kind>, reads as its
 //   template-<kind> does, the parts added and the //#extend files alike; red since the starters came on 14 December
-//   2026 until v372 counted them so); template's and template-globe's (F4: their slider is a field row, { field: 'size' } and
+//   2026 until v372 counted them so; a story made by new.mjs from a template, as its src/README.md says in new.mjs's
+//   words, takes its template's added parts and an //#extend file only where its template has one: the review's exring
+//   and exhubs, red from 20 December 2026 until the push tier's first run counted them so); template's and template-globe's (F4: their slider is a field row, { field: 'size' } and
 //   { field: 'pinH' }, read as its field's num row); airports' head (an //#extend file) reads as its whole copy did, byte for byte; the
 //   part-reach record names the defaults extended only where there is one.
 import fs from 'fs';
@@ -179,17 +181,22 @@ const lines = t => t.split('\n');
   const tpls = fs.readdirSync(path.join(ROOT, 'tools', 'packages')).sort().filter(t => /^template(-|$)/.test(t) && fs.existsSync(path.join(ROOT, 'tools', 'packages', t, 'engine')));
   const takers = [...keys.map(k => [k, path.join(ROOT, 'packages', k, 'src')]), ...tpls.map(t => [t, path.join(ROOT, 'tools', 'packages', t)])];
   const added = {}, isStarter = k => k.startsWith('starter-'), isTpl = k => tpls.includes(k);
+  // (a story made by new.mjs from a template: its src/README.md's line as new.mjs writes it; the template it names, or null)
+  const madeFrom = k => { try { return (/made by `node tools\/packages\/new\.mjs` from the\s+(?:[a-z]+ )?template, `tools\/packages\/(template(?:-[a-z]+)?)\/`/.exec(fs.readFileSync(path.join(ROOT, 'packages', k, 'src', 'README.md'), 'utf8')) || [])[1] || null; } catch (e) { return null; } };
+  const made = keys.filter(k => !isStarter(k) && madeFrom(k) && isTpl(madeFrom(k)));
   for (const [k, src] of takers) {
     let F;
     try { F = storyFiles(src, k); } catch (e) { ok(false, `${k}: its engine files read`, e.message); continue; }
     added[k] = F.filter(e => e.added).map(e => `${e.area}: ${e.added.join(' ')}`).join(' ; ');
   }
-  const own = Object.keys(added).filter(k => added[k] && !isStarter(k) && !isTpl(k)).map(k => `${k} ${added[k]}`);
+  const own = Object.keys(added).filter(k => added[k] && !isStarter(k) && !isTpl(k) && !made.includes(k)).map(k => `${k} ${added[k]}`);
   ok(own.join(' | ') === `airports e6_panels: ${AIR.join(' ')}` && added.template === 'e6_panels: numRow' && added['template-globe'] === 'e6_panels: numRow', 'the build adds parts to airports, the eight its own panel named before F2, and numRow to both templates (F4: their field rows\' sliders), to no other story', own.join(' | ') + ` || template: ${added.template} || template-globe: ${added['template-globe']}`);
   const starters = keys.filter(isStarter), odd = starters.filter(k => !isTpl('template-' + k.slice(8)) || added[k] !== added['template-' + k.slice(8)]);
   ok(starters.length > 0 && !odd.length, 'each starter package: the parts the build adds are its template\'s', odd.map(k => `${k}: ${added[k]} (template: ${added['template-' + k.slice(8)]})`).join(' | '));
   const extOf = ([k, src]) => ['e1_head', 'e2_scene', 'e5_xr', 'e6_panels', 'e7_app'].some(f => fs.existsSync(path.join(src, 'engine', f + '.js')) && engineFile(src, f).extends);
-  const ext = new Set(takers.filter(extOf).map(([k]) => k)), extOwn = [...ext].filter(k => !isStarter(k) && !isTpl(k));
+  const ext = new Set(takers.filter(extOf).map(([k]) => k)), extOwn = [...ext].filter(k => !isStarter(k) && !isTpl(k) && !made.includes(k));
+  const madeOdd = made.filter(k => added[k] !== added[madeFrom(k)] || (ext.has(k) && !ext.has(madeFrom(k))));
+  ok(!madeOdd.length, `each story made by new.mjs from a template (${made.join(', ') || 'none now'}): the parts the build adds are its template's, an //#extend file only where its template has one`, madeOdd.map(k => `${k}: ${added[k]}${ext.has(k) ? ' (extends)' : ''} (${madeFrom(k)}: ${added[madeFrom(k)]}${ext.has(madeFrom(k)) ? ' (extends)' : ''})`).join(' | '));
   const extOdd = starters.filter(k => ext.has(k) !== ext.has('template-' + k.slice(8)));
   ok(extOwn.join(' ') === 'airports' && ext.has('template-globe') && !ext.has('template') && !extOdd.length, 'the //#extend files: airports\' and the globe template\'s (and the other kinds\' templates and their starters alike)', [...ext].join(' ') + (extOdd.length ? ' ; starters unlike their template: ' + extOdd.join(' ') : ''));
   const A1 = engineFile(path.join(ROOT, 'packages', 'airports', 'src'), 'e1_head');
