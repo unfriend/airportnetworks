@@ -10,6 +10,10 @@
 //   sound (optional): the sound effects the effect plays on the others (their SFXQ.log), e.g. the flock's falcon
 // The first entry starts on every page's Stories screen with its story already loaded (Follow must close it);
 // the last is the station page A follows last, so it is the pretend headset's (HEADSET_STORY).
+// A story on a set of cards with no entry here gets one made from its shared state (autoEntry, below: the second
+// modularity review, row 5), so a new story has a round from its first day; write it one here where it says more.
+import fs from 'fs';
+import path from 'path';
 import { stories as storiesOf } from '../stories.mjs';
 import { check, peek, root, sleep, until } from './head.mjs';
 
@@ -217,15 +221,71 @@ const STORIES = {
 // the stories a pretend headset walks between: its own (the last in STORIES, whose station has an explore clock and
 // stored state; the flock's sky catches every ray, so its rays have a length), another, one whose card it points at
 // (the trigger there runs nothing: stations are walk-in only) and one it moves by its card
+// a story's entry made from its shared state (the second modularity review, row 5), for a story on a set of cards with
+// none above: change applies on page A a copy of collab.state() with one field set to another value the story's own
+// checks take (from the last of the open scene's controls to the first, its other option, then each field of the state:
+// a flag turned over, a number moved, another of the values XDEF allows; then another tab, another scene), the first
+// that changes what state() returns; back applies the state from before on page B (set a field, see it on the others,
+// apply it back). The kinds come from src/shape.json where the build records one (else from the values). A story whose
+// collab.state() gives nothing (undefined: the shell sends none) has no shared state and says so; one where no such change
+// is found fails the round: write it an entry above
+const AUTO_CHANGE = kinds => {
+  const C = HOST.cur && HOST.cur.collab, J = JSON.stringify;
+  const pk = s => { try { return HOST.cur.peek(s); } catch (e) { return undefined; } };
+  if (!C || typeof C.state !== 'function' || typeof C.apply !== 'function') return { none: 'it has no collab.state and apply' };
+  const s0 = C.state();
+  if (s0 === undefined) return { none: 'its collab.state() gives nothing' };
+  if (!s0 || typeof s0 !== 'object') return { why: 'its state is no object: ' + J(s0) };
+  const was = J(s0), cands = [], other = (xs, x) => (xs || []).filter(o => o !== x).slice(0, 1);
+  const ctl = s0.ctl && typeof s0.ctl === 'object' ? s0.ctl : {};
+  for (const sc of Object.keys(ctl).sort((a, b) => (b === s0.scene) - (a === s0.scene))) {
+    const opts = pk(`(sc => (typeof ctlsOf === 'function' ? ctlsOf(sc) : typeof GL !== 'undefined' && GL.sets && GL.sets[sc] && GL.sets[sc].controls || []).map(c => [c.key, (c.options || []).map(o => o[0])]))(${J(sc)})`) || [];
+    for (const [k, os] of opts.slice().reverse()) if (k in (ctl[sc] || {})) for (const o of other(os, ctl[sc][k])) cands.push([['ctl', sc, k], o]);
+  }
+  for (const k of Object.keys(s0)) {
+    if (['v', 'tab', 'scene', 'ctl'].includes(k)) continue;
+    const x = s0[k], kd = String(kinds[k] || (typeof x === 'boolean' ? 'bool' : Number.isInteger(x) ? 'int' : typeof x === 'number' ? 'num' : typeof x === 'string' ? 'str' : '')).replace(/\|null$/, '');
+    const ins = pk(`typeof XDEF !== 'undefined' && XDEF[${J(k)}] && XDEF[${J(k)}].in || null`);
+    const tries = ins ? other(ins, x) : kd === 'bool' && typeof x === 'boolean' ? [!x] : kd === 'int' && Number.isInteger(x) ? [x + 1, x - 1, 0, 1]
+      : kd === 'num' && Number.isFinite(x) ? [x * 0.5, x * 1.5, x + 1, x - 1] : x === null && kd === 'int' ? [0, 1] : [];
+    for (const v of tries.filter(v => v !== x)) cands.push([[k], v]);
+  }
+  for (const [f, list] of [['tab', 'TABS'], ['scene', 'SCENES']]) {
+    const xs = pk(`typeof ${list} !== 'undefined' && Array.isArray(${list}) ? ${list}.map(t => Array.isArray(t) ? t[0] : t) : null`);
+    if (f in s0) for (const v of other(xs, s0[f])) cands.push([[f], v]);
+  }
+  for (const [at, v] of cands) {
+    const t = JSON.parse(was);
+    at.slice(0, -1).reduce((o, n) => o[n], t)[at[at.length - 1]] = v;
+    try { C.apply(t); } catch (e) { continue; }
+    if (J(C.state()) !== was) return { s0, what: at.join('.') + ' = ' + J(v) };
+  }
+  return { why: `no change of its state found (${cands.length} tried: ${cands.map(c => c[0].join('.')).join(', ') || 'none'})` };
+};
+const autoEntry = key => {
+  let kinds = {};
+  try { kinds = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(root, 'packages', key, 'src', 'shape.json'), 'utf8')).fields || []); } catch (e) { /* no record: the values' own kinds */ }
+  const E = {
+    auto: true,
+    change: async p => { const r = await p.evaluate(AUTO_CHANGE, kinds); E.s0 = r.s0; return r; },
+    back: p => p.evaluate(s => { HOST.cur.collab.apply(s); }, E.s0),
+  };
+  return E;
+};
 // the stories that are there (tools/stories.mjs: stories/list.js and the app's own story packages, v171, v185): an entry
-// here for a story no longer there is left out, and a story without an entry is named (it gets no per-story round until
-// it has one). A story moved into a package stays in: the same key, the same hooks
+// here for a story no longer there is left out; every story on a set of cards (S.listed: an Experiments story or one with
+// no order too) without an entry gets one made from its shared state (autoEntry), before the last (the pretend headset's).
+// A story moved into a package stays in: the same key, the same hooks
 const prune = () => {   // (called by applyKeys, so --list and --help print no note)
   const S = storiesOf(root);
-  const there = S.all.map(s => s.key);
+  const there = S.all.map(s => s.key).concat(S.listedKeys);
   for (const k of Object.keys(STORIES)) if (!there.includes(k)) { console.log(`note: ${k} is not one of the app's stories: its round is left out`); delete STORIES[k]; }
-  const none = S.keys.filter(k => !STORIES[k]);
-  if (none.length) console.log(`note: no STORIES entry (and so no per-story round) for ${none.join(', ')}`);
+  const none = S.listedKeys.filter(k => !STORIES[k]);
+  if (!none.length) return;
+  const last = Object.keys(STORIES).at(-1), keep = STORIES[last];
+  delete STORIES[last];
+  for (const k of none) STORIES[k] = autoEntry(k);
+  STORIES[last] = keep;
 };
 const HEADSET_STORY = 'flock', OTHER_STORY = 'spatial', PICK_STORY = 'proteins', MOVE_STORY = 'nmd';   // (PICK_STORY: its card is pointed at)
 // --quick: only the last story of STORIES in the per-story part; --keys <a,b>: only those (and the last, the pretend
