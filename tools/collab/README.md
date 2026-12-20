@@ -13,8 +13,9 @@ check under its round.
 - `kit.mjs`: the pretend room and the pretend headset: poses (`rot`, `apply`, `ROOM` and `setRoom`, `SHARED`, `FLOOR`,
   `LOCAL`, `TIP`), `xrInstall` and its seat counter (kept private here, so each pretend device in a run takes the next
   seat of `tools/lib/seats.mjs`, whatever round it is in), frames, walks, views, and following a person.
-- `stories.mjs`: `STORIES`, the per-story part's table (how to add a story: the comment at its top), the stories a
-  pretend headset walks between, and `applyKeys` for `--quick` and `--keys`.
+- `stories.mjs`: `STORIES`, the per-story part's table (how to add a story: the comment at its top; a story on a set of
+  cards with no entry gets one made from its shared state, `autoEntry`), the stories a pretend headset walks between,
+  and `applyKeys` for `--quick` and `--keys`.
 - `NN-words.mjs`: one round each, in the main run's order (`00-main` the main part: rooms, every story, three pages,
   the pretend headset; `01-headset` to `35-output` the named rounds; `36-p2p`, `37-near`, `38-names`), then the rounds
   run only by their flag (`40-follow` to `46-calib`).
