@@ -2120,11 +2120,21 @@ async function benchSteps() {
       ok(Bm.lost(rec, BOOT2, t) && !Bm.lost({ ...rec, progress: { at: t - 5000 } }, BOOT2, t) && !Bm.lost(rec, 0, t) && !Bm.lost({ ...rec, cancel: true }, BOOT1, t) && !Bm.lost({ ...rec, to: 'adb' }, BOOT1, t) && !Bm.lost({ ...rec, state: 'done' }, BOOT1, t),
         'the rule: another page after 30 s with no word; never without a boot, once cancelled, for the adb helper or once ended');
       await rq(B, 'POST', `/api/bench/jobs/${ja}/result`, { hs: HL, ok: true, steps: [] });
-      // (the short run after a release, SPEC 34: bench/plans/after.json taken as a headset's own automatic plan)
+      // (the short run after a release, SPEC 34: bench/plans/after.json taken as a headset's own automatic plan, its body
+      // built as the bench page builds it (extras/bench/bench.js): page, others and skip left out, the steps with its others
+      // for every story on a set of cards it does not open or skip (tools/bench/cmd/lib.mjs withOthers, the page's lines))
       const after = JSON.parse(fs.readFileSync(path.join(REPO, 'bench', 'plans', 'after.json'), 'utf8'));
-      const pa = await rq(B, 'POST', '/api/bench/jobs', { ...after, from: 'auto', hs: HL, why: 'update: shell 297' });
-      ok(pa.status === 201, 'bench/plans/after.json, ' + after.steps.length + ' steps: taken as an automatic plan (' + (pa.json().error || pa.status) + ')');
+      const { withOthers } = await import('../tools/bench/cmd/lib.mjs');
+      const { page: _pg, others: _ot, skip: _sk, ...abase } = after, asteps = withOthers(after);
+      const pa = await rq(B, 'POST', '/api/bench/jobs', { ...abase, steps: asteps, from: 'auto', hs: HL, why: 'update: shell 297' });
+      ok(pa.status === 201, 'bench/plans/after.json, ' + asteps.length + ' steps (' + (asteps.length - after.steps.length) + ' from its others): taken as an automatic plan (' + (pa.json().error || pa.status) + ')');
       if (pa.status === 201) await rq(B, 'POST', `/api/bench/jobs/${pa.json().id}/delete`, {});
+      // (a bench page still on the bench.js from before others and skip posts the plan as it is, with them: taken, both
+      // dropped (relay/bench.mjs PLAN_ONLY), so its runs go on until it reloads)
+      const po = await rq(B, 'POST', '/api/bench/jobs', { ...after, page: undefined, from: 'auto', hs: HL, why: 'update: shell 297' }), poj = po.status === 201 ? (await rq(B, 'GET', '/api/bench/jobs/' + po.json().id)).json() : {};
+      ok(Array.isArray(after.others) && Array.isArray(after.skip) && po.status === 201 && !('others' in poj) && !('skip' in poj) && Array.isArray(poj.steps) && poj.steps.length === after.steps.length,
+        'the plan as an old bench page posts it, others and skip in: taken, both dropped (' + (po.json().error || po.status) + ', ' + Object.keys(poj).join(' ') + ')');
+      if (po.status === 201) await rq(B, 'POST', `/api/bench/jobs/${po.json().id}/delete`, {});
     });
     await step('bench: the cloud\'s jobs first, then first in first out; a job handed back; expect checked (v240)', async () => {
       const HO = 'ord00001', post = b => rq(B, 'POST', '/api/bench/jobs', Object.assign({ need: 'page', hs: HO }, b)).then(x => x.json().id);

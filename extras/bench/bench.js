@@ -580,7 +580,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const at = steps.findIndex(x => x && x.cmd === 'open' && !x.story);
     return at < 0 ? steps.concat(add) : steps.slice(0, at).concat(add, steps.slice(at));
   }
-  const storyKeys = () => G(() => HOST.stories().filter(m => m && m.key && !m.refused).map(m => m.key), []);
+  // (the stories a plan's others are for: HOST.stories() less the refused, once the package index has been read whole
+  // (HOST.packages.ok()); before that HOST.stories() gives the app's own list alone and a plan would quietly lose the
+  // Experiments' stories, which the cloud's plan has. The index read again once if it is not; null if it still is not)
+  async function storyKeys() {
+    if (!G(() => HOST.packages.ok(), false)) { try { await HOST.packages.read(); } catch (e) { /* not read */ } }
+    return G(() => HOST.packages.ok(), false) ? G(() => HOST.stories().filter(m => m && m.key && !m.refused).map(m => m.key), null) : null;
+  }
+  const NO_INDEX = 'the package index not read whole, so not which stories are on the cards';
   // (v240) the short plan after a change to packages only: the plan's steps before its first open (its report), then for each
   // changed story the plan's own steps for it (from its open to the next open, so the two never drift), or for a story the
   // plan does not open a plain stretch: open, explore, wait, measure 10 s, a picture
@@ -685,8 +692,11 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     let bad = 0;   // (the first post that did not go in: its status, -1 for no answer)
     const went = r => { if (!bad && (!r || !r.status || r.status >= 300)) bad = r && r.status ? r.status : -1; return r; };
     if (full && Array.isArray(plan.page) && plan.page.length) { const r = went(await call('/api/bench/jobs', { body: Object.assign({}, base, { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: plan.page }) }).catch(() => null)); said(r); if (r && r.j && r.j.id) ids.push(r.j.id); }
-    // (at most 20 pictures and four stories a job, cut only before an open step; the parts queued in order)
-    const steps = withOthers(plan, storyKeys()), parts = splitPics(full ? steps : shortSteps(steps, keys), AUTO_OPENS);
+    // (at most 20 pictures and four stories a job, cut only before an open step; the parts queued in order. Its others once
+    // the stories on the cards are known; else posted without them, and said: the short run does not wait for the index)
+    const sk = Array.isArray(plan.others) && plan.others.length ? await storyKeys() : [];
+    beat('plan');
+    const steps = sk ? withOthers(plan, sk) : plan.steps, parts = splitPics(full ? steps : shortSteps(steps, keys), AUTO_OPENS);
     for (let k = 0; k < parts.length; k++) {
       const r = went(await call('/api/bench/jobs', { body: Object.assign({}, base, { label: parts.length > 1 ? label.slice(0, 64) + ' (' + (k + 1) + ' of ' + parts.length + ')' : label.slice(0, 80), steps: parts[k] }) }).catch(() => null));
       beat('plan');
@@ -694,6 +704,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       if (r && r.j && r.j.id) ids.push(r.j.id);
       if (!r || r.status >= 300) break;
     }
+    if (!sk) B.auto = Object.assign({}, B.auto, { err: ((B.auto && B.auto.err ? B.auto.err + '; ' : '') + 'posted without its others: ' + NO_INDEX).slice(0, 120) });
     put('benchAuto', JSON.stringify({ ids, keys, full, at: Date.now() }));
     // (every part posted, or refused for good: the want is done; no answer, a full queue or a fault of the relay keeps it,
     // and the next turn cancels the parts that did go in (benchAuto) and posts the plan again)
@@ -748,7 +759,13 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     beat('plan');
     if (!plan || !Array.isArray(plan.steps)) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' could not be read' }; B.idleSince = now(); return longSay(L); }
     if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : []), ...(Array.isArray(plan.others) ? plan.others : [])].some(x => x && x.cmd === 'script')) { Object.assign(L, { done: true, why: 'the plan ' + B.plan + ' holds a script step' }); put('benchLong', JSON.stringify(L)); return longSay(L); }
-    const parts = [...(Array.isArray(plan.page) && plan.page.length ? [{ page: true, steps: plan.page }] : []), ...splitPics(withOthers(plan, storyKeys()), AUTO_OPENS).map(steps => ({ steps }))];
+    // (its others once the stories on the cards are known; till then the long run waits, posting nothing: a part posted
+    // without them would change the plan's fingerprint below for the parts after it, which ends the long run)
+    const sk = Array.isArray(plan.others) && plan.others.length ? await storyKeys() : [];
+    if (gone()) return true;
+    beat('plan');
+    if (!sk) { B.auto = { at: Date.now(), status: 0, err: 'the long run waits: ' + NO_INDEX }; B.idleSince = now(); return longSay(L); }
+    const parts = [...(Array.isArray(plan.page) && plan.page.length ? [{ page: true, steps: plan.page }] : []), ...splitPics(withOthers(plan, sk), AUTO_OPENS).map(steps => ({ steps }))];
     // (the plan as its first part was posted: one changed since (a push of tools or docs edits it and keeps the shell) ends the
     // long run, which would otherwise skip or repeat a part)
     const sig = String(G(() => HOST.fingerprint(JSON.stringify([B.plan, parts])), '') || '');
@@ -3157,5 +3174,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     test(o) { if (o && typeof o === 'object') { for (const k of Object.keys(T)) if (o[k] > 0) T[k] = +o[k]; if (o.empty === 0) T.empty = 0; if ('host' in o) TH = MAIN.includes(String(o.host)) ? String(o.host) : ''; } return Object.assign({ host: TH }, T); },
     // (auto: cut as the automatic plans are, at most AUTO_OPENS opens a job too)
     split: (steps, auto) => splitPics(Array.isArray(steps) ? steps : [], auto ? AUTO_OPENS : 0).map(p => p.length),
+    // (tests: the stories a plan's others are put in for here, null while the package index is not read whole; the cloud's
+    // are tools/stories.mjs's listedKeys, and tools/bench/test.mjs holds the two equal)
+    stories: () => storyKeys(),
   };
 });

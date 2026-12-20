@@ -243,7 +243,8 @@ pictures (the page fails a 21st `pic` step: *no picture: at most 20 a job*).
 neither and `sec`, the last `sec` seconds, 30 by default, v238; and `job`: the id of the job the statistics go onto).
 
 **5.3 A plan** is a file `bench/plans/<name>.json`: a job without `hs`, plus optional `page` (steps for no session),
-and optional `others` and `skip` (section 49: the steps every story it does not name gets, and the stories left out).
+and optional `others` and `skip` (section 49: the steps every story it does not name gets, and the stories left out; no
+job's fields: the relay drops both from a job that carries them).
 `tools/bench/bench.mjs run <name|file>` posts it as a job. Builder ONE ships `bench/plans/dev.json` (every story
 opened, one chapter measured 10 s (chapter 1, the second; crowds, which has one, chapter 0), explore mode with pretend
 rays swept 10 s measured, one picture; the studio's `bliss-xp` 10 s; about 15 minutes; 23 pictures since v237, so `run`
@@ -6293,8 +6294,20 @@ steps do not open and `skip` does not name gets those steps, its key put into th
 opening of something not a story (the studio's `bliss-xp`): on the page from `HOST.stories()` (not refused), in
 `extras/bench/bench.js` `withOthers` (the short run, a packages-only update's steps, the long run); from the cloud from
 `tools/stories.mjs` `listedKeys`, in `tools/bench/cmd/lib.mjs` `withOthers` (`bench.mjs run` and `three-ab` before `expect`
-is worked out, so the new story's fingerprint is expected too; `planJobs` too). Neither field is a job's (the relay refuses
-both): both are dropped before a post. A script step in `others` is refused as one in `steps`.
+is worked out, so the new story's fingerprint is expected too; `planJobs` too). `listedKeys` follows the page's own rule
+and order (the Stories screen's, then the Experiments set's, each in the index's order, less the refused), so the two put
+in the same steps for one tree. Neither field is a job's: both are dropped before a post, and the relay drops them from a
+job that carries them (`relay/bench.mjs` `PLAN_ONLY`; it refused them with a 400 at first, and a page still on the
+bench.js from before them, open when they came, posts them with its automatic plans until it reloads). A script step in
+`others` is refused as one in `steps`.
+
+- Where the stories come from: on a page, the site's own (`HOST.stories()`, once the package index has been read whole,
+  `HOST.packages.ok()`, read again once if it is not: before that the page has only the app's own list. Still not read,
+  the short run is posted without its others and its automatic plan line says so; the long run waits, since a part posted
+  without them would change the plan's fingerprint and end it); in the cloud, the local checkout's (`bench.mjs run` and
+  `three-ab` say on stderr how many stories the others added). A checkout ahead of or behind the site therefore opens
+  stories the headset's site does not have, or misses some it has: run a plan from the cloud only from a checkout at the
+  site's commit.
 
 - `after.json`'s others: open, explore, wait 4, measure 5 (*explore*), as its own lines. Its skip: the two test benches with
   plans of their own (`cellstress`, `drawlab`) and the examples (`hello`, `exring`, `exhubs`, the six starters), so the
@@ -6305,4 +6318,7 @@ both): both are dropped before a post. A script step in `others` is refused as o
   have the long run measure them.
 - A packages-only update of a story the plan skips still gets the plain stretch of section 18.
 - Checked by `tools/bench/test-tool.mjs` without a headset: the page's and the cloud's `withOthers` give the same steps,
-  a story the plans have never seen (`newstory`) is put in, and every job the page would post of either plan is taken.
+  a story the plans have never seen (`newstory`) is put in, and every job the page would post of either plan is taken; by
+  `tools/bench/test.mjs` (`--only short`), on a real page: the page's stories (`HOST.bench.stories()`) are the cloud's
+  `listedKeys`, in order; by `relay/test.mjs` (`--bench`): `after.json` posted as the page builds it is taken, and as an
+  old page posts it, `others` and `skip` in, too, both dropped.

@@ -6,11 +6,11 @@
 - 65: What the bench cannot show (1.6 KB)
 - 84: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
 - 117: The shorter loop (0.5 KB)
-- 124: After a push (5.8 KB)
-- 174: Reading a measurement (19 December 2026) (3.4 KB)
-- 211: Pushes and measurements (1.3 KB)
-- 225: A headset picture hunt (0.5 KB)
-- 232: Charts for the logbook (0.3 KB)
+- 124: After a push (6.3 KB)
+- 179: Reading a measurement (19 December 2026) (3.4 KB)
+- 216: Pushes and measurements (1.3 KB)
+- 230: A headset picture hunt (0.5 KB)
+- 237: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -145,6 +145,11 @@ mode refused a cancel of the headset's own jobs, and the guard hook in `enforce`
 measurement truly cannot wait about 8 minutes, ask the owner to cancel them. Cancelling a part of the long run ends the long run for that release, as does a change to its plan file between
 parts. The headset posts no automatic plan while a cloud job is already queued, so a job queued as soon as the headset
 asks again after a push keeps even the short run away; the gate after a push opens then.
+A plan's `others` (`tools/bench/SPEC.md` 49: the steps `after.json` and `dev.json` give every story on a set of cards they
+do not name) expand from the site's own stories on a headset's page (once its package index is read whole: else the short
+run goes without them, saying so in `status`'s automatic plan line, and the long run waits) and from the local checkout's
+in the cloud (`bench.mjs run` and `three-ab`, which say how many stories they added): run a plan from the cloud only
+from a checkout at the site's commit, or the steps differ.
 Waiting for a release to reach the headset: grep the status row as `| networks-vN |`, not `networks-vN`, because a page
 that has not reloaded reads *(the site serves networks-vN: not reloaded yet)* and a plain grep takes that for the new
 release (v275); after the first match check three times in a row before measuring or telling the owner (v278: the first

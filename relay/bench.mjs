@@ -118,6 +118,10 @@ export function parseCare(q) {
 export const ABNAME = /^[a-z][a-z0-9-]{0,31}\.[a-z0-9-]{1,32}$/;   // (SPEC 23.2: the story's key, a dot, the switch)
 export const VIEWS = ['fixed', 'near', 'inside', 'asis'];
 const JOB_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'with', 'sound', 'limit', 'ttl', 'adb', 'from', 'why', 'steps', 'view', 'expect', 'kind']);
+// (a plan's own fields that are no job's, dropped from a job that carries them: others and skip (SPEC 49, the second
+// modularity review's row 5). A bench page still on the bench.js from before them, open when they came, posts them with its
+// automatic plans until it reloads; the new page, bench.mjs and the overview leave them out)
+const PLAN_ONLY = new Set(['others', 'skip']);
 const FPRE = /^[0-9a-f]{4,16}$/;   // (v240: a package's fingerprint, or the start of one, that a job expects the site to serve)
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
 // (a setting the bench borrows: a word, or two joined by a dot since v364, three.zdepth, SPEC 44.3)
@@ -362,7 +366,7 @@ function overviewError(b, to) {
 // the body of POST /api/bench/jobs: { error } naming the first bad field, or { job } (the posted fields, defaults filled)
 export function parseJob(b, o) {
   if (!isObj(b)) return { error: 'the body is a JSON object (tools/bench/SPEC.md, 5.1)' };
-  for (const k of Object.keys(b)) if (!JOB_FIELDS.has(k)) return { error: `${k}: not a field of a job` + (k === 'page' ? ' (a plan\'s page part is posted as a job of its own: tools/bench/bench.mjs run)' : '') };
+  for (const k of Object.keys(b)) if (!JOB_FIELDS.has(k) && !PLAN_ONLY.has(k)) return { error: `${k}: not a field of a job` + (k === 'page' ? ' (a plan\'s page part is posted as a job of its own: tools/bench/bench.mjs run)' : '') };
   if (b.v !== undefined && b.v !== 1) return { error: 'v: 1 is the only version' };
   if (b.label !== undefined && (typeof b.label !== 'string' || b.label.length > 80)) return { error: 'label: a string of at most 80 characters' };
   const to = b.to === undefined ? 'page' : b.to;

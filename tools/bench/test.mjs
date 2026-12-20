@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { routeThree, threeArg } from '../lib/three.mjs';
 import { fingerprint } from '../lib/fingerprint.mjs';
 import { XR_SEAT, XR_SEATS, FPS_FAKE } from '../lib/fakexr.mjs';
+import { stories as storiesOf } from '../stories.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : ''; };
@@ -1901,6 +1902,12 @@ async function shortRound() {
   const cutParts = cut.map(n => { const p = AFTER.steps.slice(cutAt, cutAt + n); cutAt += n; return p; });
   ok(cut.length === 6 && cutAt === AFTER.steps.length && cutParts.every(p => p.filter(x => x.cmd === 'open').length <= 4 && p.filter(x => x.cmd === 'pic').length <= 20) && AFTER.steps.filter(x => x.cmd === 'open').length === 24,
     'bench/plans/after.json cut as the page cuts it: six jobs of at most four opens (' + JSON.stringify(cutParts.map(p => p.filter(x => x.cmd === 'open').length)) + ')');
+  // 0b. the stories a plan's others are put in for (SPEC 49): on this page HOST.bench.stories() (HOST.stories() less the
+  // refused, once the package index is read whole), in the cloud tools/stories.mjs's listedKeys: the same, in the same order,
+  // for this tree, so the page and bench.mjs run put the same steps in (the same withOthers: tools/bench/test-tool.mjs)
+  const pageKeys = await sp.evaluate(() => HOST.bench.stories()), cloudKeys = storiesOf(ROOT).listedKeys;
+  ok(Array.isArray(pageKeys) && pageKeys.length > 20 && JSON.stringify(pageKeys) === JSON.stringify(cloudKeys),
+    'a plan\'s others: the page\'s stories are the cloud\'s, in order (' + (JSON.stringify(pageKeys) === JSON.stringify(cloudKeys) ? (pageKeys || []).length + ' stories' : 'page ' + JSON.stringify(pageKeys) + ', cloud ' + JSON.stringify(cloudKeys)) + ')');
   // (every job of this headset as the relay lists it, polled; seen: the most of the long run's parts queued or running at once)
   const rows = async () => (await api('/api/bench/jobs?limit=200')).jobs.filter(r => r.hs === hs);
   let most = 0;
