@@ -1,0 +1,15 @@
+{
+  "about": "How the synthetic voice says this story's own words (tools/voice/narrate.mjs, tools/voice/README.md \"How it is said\"): the same shape as tools/voice/say.json's global table (units, words, symbols, patterns), English at the top, another language in its own section (de); read before say.json's global rules, the longest first. Out of the package's fingerprint (src/): a change here changes no device until the narration is made again.",
+  "words": {
+    "A_c": "Eigh-C",
+    "A_c's": "Eigh-C's",
+    "A₀": "A-zero",
+    "so(6)": "S-O 6",
+    "so(7)": "S-O 7",
+    "so(7)'s": "S-O seven's"
+  },
+  "patterns": {
+    "\\bP A P\\b": "P Eigh P",
+    "\\bwhere A is\\b": "where Eigh is"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "about": "How the synthetic voice says this story's own words (tools/voice/narrate.mjs, tools/voice/README.md \"How it is said\"): the same shape as tools/voice/say.json's global table (units, words, symbols, patterns), English at the top, another language in its own section (de); read before say.json's global rules, the longest first. Out of the package's fingerprint (src/): a change here changes no device until the narration is made again.",
+  "words": {
+    "RG1": "Research group 1",
+    "RG2": "Research group 2",
+    "RG3": "Research group 3",
+    "RG4": "Research group 4",
+    "DataDiVR": "Data Diver",
+    "ATPAF1": "A-T-P A-F 1",
+    "ATPAF2": "A-T-P A-F 2"
+  }
+}

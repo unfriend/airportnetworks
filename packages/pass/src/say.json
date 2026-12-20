@@ -1,0 +1,15 @@
+{
+  "about": "How the synthetic voice says this story's own words (tools/voice/narrate.mjs, tools/voice/README.md \"How it is said\"): the same shape as tools/voice/say.json's global table (units, words, symbols, patterns), English at the top, another language in its own section (de); read before say.json's global rules, the longest first. Out of the package's fingerprint (src/): a change here changes no device until the narration is made again.",
+  "words": {
+    "Rosenthal": "Rosentahl"
+  },
+  "patterns": {
+    "^Pass it on how": "Pass it on: how"
+  },
+  "de": {
+    "words": {
+      "„Cell map“": "[[sˈɛl mˈɛp]]",
+      "Cell map": "[[sˈɛl mˈɛp]]"
+    }
+  }
+}

@@ -766,7 +766,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   and checked by `--check` (`tools/engine/SPEC.md`, "Panes and state described once"); commit it. Every built package has
   `src/program.json` (7 December 2026, the part-reach record): its program's fingerprint, comments and spaces left out,
   and the parts it takes, written by its build, checked by `--check`, outside the package's fingerprint; commit it with
-  the change that moved it (`tools/engine/SPEC.md`, "The part-reach record"). (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
+  the change that moved it (`tools/engine/SPEC.md`, "The part-reach record"). A story whose narration the synthetic voice
+  speaks may have `src/say.json`, how the voice says its own words (20 December 2026, the second modularity review, row 5:
+  moved there from `tools/voice/say.json`'s `stories`; `tools/voice/README.md`, "How it is said"). (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
 - `examples/` - example scenes that ship with the app (v137): scene folders with their listings exactly as
   `tools/studio/scan.mjs` writes them (`examples/index.json`, `examples/<name>/files.json`), opened read only from the
   studio's Scene pane and copied to a relay from there ("The studio"). The first, `bliss-xp`, the Bliss XP room ("The Bliss

@@ -1,5 +1,5 @@
 {
-  "about": "How the synthetic voice says what the panels write (tools/voice/narrate.mjs). The panels keep their text; this only changes what is spoken. units: after a number ('511 keV'); words: whole words, case as written; symbols: anywhere; patterns: regular expressions ($1 for a group). A story's own entries (stories.<key>) come before the global ones, the longest first. global and stories are for English: the voice is American (en-us), so units are spelled the American way here; the text on screen stays British. Another language's rules are in its own section (de: German), so they never touch English text, nor these German. Check new entries with node tools/voice/narrate.mjs <key> --phonemes.",
+  "about": "How the synthetic voice says what the panels write (tools/voice/narrate.mjs). The panels keep their text; this only changes what is spoken. units: after a number ('511 keV'); words: whole words, case as written; symbols: anywhere; patterns: regular expressions ($1 for a group). A story's own entries are in its folder, packages/<key>/src/say.json (the same shape, its German in its own de section; since 20 December 2026, the second modularity review, row 5), and come before the global ones, the longest first; stories.<key> here is still read, after the folder's. global and stories are for English: the voice is American (en-us), so units are spelled the American way here; the text on screen stays British. Another language's rules are in its own section (de: German), so they never touch English text, nor these German. Check new entries with node tools/voice/narrate.mjs <key> --phonemes.",
   "global": {
     "units": {
       "keV": "kilo electron volts",
@@ -120,142 +120,7 @@
       "(\\d),(?=\\d{3}(?!\\d))": "$1"
     }
   },
-  "stories": {
-    "exposome": {
-      "words": {
-        "endrin": "En drin"
-      },
-      "patterns": {
-        "benzo-a-pyrene": "Benzo-eh-pyreen",
-        "\\bcaspase\\b": "kass-payz"
-      }
-    },
-    "tutorial": {
-      "words": {
-        "Recenter": "Re-center"
-      }
-    },
-    "lbi": {
-      "words": {
-        "RG1": "Research group 1",
-        "RG2": "Research group 2",
-        "RG3": "Research group 3",
-        "RG4": "Research group 4",
-        "DataDiVR": "Data Diver",
-        "ATPAF1": "A-T-P A-F 1",
-        "ATPAF2": "A-T-P A-F 2"
-      }
-    },
-    "pass": {
-      "words": {
-        "Rosenthal": "Rosentahl"
-      },
-      "patterns": {
-        "^Pass it on how": "Pass it on: how"
-      }
-    },
-    "mutation": {
-      "words": {
-        "ACGTTAGC": "A, C, G, T, T, A, G, C",
-        "ACGTCGGC": "A, C, G, T, C, G, G, C",
-        "ACATTAGT": "A, C, A, T, T, A, G, T"
-      },
-      "symbols": {
-        "|00⟩": "zero zero: ",
-        "|01⟩": "zero one: ",
-        "|10⟩": "one zero: ",
-        "|11⟩": "one one: "
-      },
-      "patterns": {
-        "\\bA to ([ACGTU])\\b": "Eigh to $1",
-        "\\b([ACGTU]) to A\\b": "$1 to Eigh",
-        "^A is\\b": "Eigh is",
-        "\\bare A (\\d)": "are Eigh $1",
-        "\\b(\\d+) A,": "$1 Eigh,",
-        "\\ban A after\\b": "an Eigh after",
-        "\\bA and G\\b": "Eigh and G",
-        "\\band A is\\b": "and Eigh is",
-        "\\bat A,": "at Eigh,",
-        "\\bA with T\\b": "Eigh with T",
-        "\\bA→([ACGTU])": "Eigh to $1",
-        "([ACGTU])→A\\b": "$1 to Eigh"
-      }
-    },
-    "qubits": {
-      "words": {
-        "A_c": "Eigh-C",
-        "A_c's": "Eigh-C's",
-        "A₀": "A-zero",
-        "so(6)": "S-O 6",
-        "so(7)": "S-O 7",
-        "so(7)'s": "S-O seven's"
-      },
-      "patterns": {
-        "\\bP A P\\b": "P Eigh P",
-        "\\bwhere A is\\b": "where Eigh is"
-      }
-    },
-    "micro": {
-      "symbols": {
-        "H&E-UTAG": "H and E, U-tag"
-      }
-    },
-    "ppicell": {
-      "words": {
-        "RELA": "Rel Eigh",
-        "SH3s": "S H threes"
-      },
-      "patterns": {
-        "\\bA T P\\b": "A-T-P",
-        "\\bD N A\\b": "D-N-Eigh"
-      }
-    },
-    "cdk5": {
-      "words": {
-        "CDK5": "C D K five",
-        "CDK5R1": "C D K five R one",
-        "CDK5R2": "C D K five R two",
-        "CDK1": "C D K one",
-        "CDK2": "C D K two",
-        "CDK3": "C D K three",
-        "CDK4": "C D K four",
-        "CDK6": "C D K six",
-        "CDK7": "C D K seven",
-        "CDK8": "C D K eight",
-        "CDK9": "C D K nine",
-        "p35": "p thirty-five",
-        "p39": "p thirty-nine",
-        "p25": "p twenty-five",
-        "NTRK2": "N T R K two",
-        "BDNF": "B D N F",
-        "TrkB": "Trk B",
-        "CAPN1": "cap N one",
-        "APP": "A P P",
-        "CDC25A": "C D C twenty-five A",
-        "GOLGA2": "golga two",
-        "LMNA": "lamin A",
-        "LMNB1": "lamin B one",
-        "PRDX1": "P R D X one",
-        "PRDX2": "P R D X two",
-        "SOD2": "sod two",
-        "FOXO3": "fox O three",
-        "BCL2L11": "B C L two L eleven",
-        "FASLG": "fas ligand",
-        "TIAM1": "tiam one",
-        "RAC1": "rack one",
-        "PLCG1": "P L C gamma one",
-        "PI3K": "P I three kinase",
-        "RAS": "rass",
-        "UMAP": "you map",
-        "GO": "G O",
-        "cartoGRAPHs": "cartographs",
-        "Reactome": "reactome",
-        "CDK5_data": "C D K five data",
-        "CDK5_analytics": "C D K five analytics",
-        "NPAS4": "N pass four"
-      }
-    }
-  },
+  "stories": {},
   "de": {
     "about": "German, for Piper's Thorsten (espeak-ng's German): the same kinds of rule as above, only for German text. espeak-ng reads German numbers (3.214, 0,5, years) well. Where no spelling makes it stress a word right, a word may be given as Piper's phonemes in [[...]] (espeak-ng's German IPA, as --phonemes prints them; punctuation right after them is taken in): only Piper reads those. Brackets are read as commas (a pause), as a reader would.",
     "global": {
@@ -353,13 +218,6 @@
         ",(\\s*[,.!?;:])": "$1"
       }
     },
-    "stories": {
-      "pass": {
-        "words": {
-          "„Cell map“": "[[sˈɛl mˈɛp]]",
-          "Cell map": "[[sˈɛl mˈɛp]]"
-        }
-      }
-    }
+    "stories": {}
   }
 }
