@@ -109,7 +109,7 @@ studio, `LuminanceFormat` in the engine) and two renderer members (`outputEncodi
 page logged `Cannot read properties of undefined (reading 'count')` twice. Names only, in software graphics: nothing
 about drawing.
 
-Its own parsing has a test, `node tools/spec/test-contract.mjs` (111 checks, the groups' refusals, a story's writes,
+Its own parsing has a test, `node tools/spec/test-contract.mjs` (118 checks, the groups' refusals, a story's writes,
 `rest`, the descriptions, the member table and the state shapes among them, no browser, a made-up checkout left in
 `SPEC_TMP` or the system's temporary folder, nothing deleted). Run it after any edit to `scan.mjs` or `contract.mjs`;
 `node tools/test-own.mjs` runs it with the others.
@@ -141,14 +141,18 @@ once from the code of networks-v376 (`node tools/spec/surface.mjs --seed` prints
 - `unused`: what is set but called by nobody (reported, never refused).
 - `does` (the second modularity review's row 7, plan row MR2, 20 December 2026): every story name, story form and story
   member says what it is, its arguments and return, and when a story may call it, read from the shell's code;
-  `surface.mjs --check` fails one without, and `surface.mjs` writes them into `tools/packages/SPEC.md`'s table. They
+  `surface.mjs --check` fails one without (or with one under 30 characters), and `surface.mjs` writes them into `tools/packages/SPEC.md`'s table. They
   are the behaviour a rewrite of the shell keeps.
 - `rest`: the group of a name's members its `forms` do not list. `HOST.xr`, `HOST.room` and `HOST.anchor` list the
   members story code uses (12, 14 and 7) and say `rest: "shell"`: a new member the shell adds is the shell's until its
   row is written, and a story's file that uses an unlisted one is refused.
-- `w: true`: a story may also write the name. A bare assignment in a story's file or the engine's parts (`HOST.a = ...`,
-  `+=` and the like; `HOST.a.b = ...` is a use of the form) is refused without it; today `session`, `mode` and
-  `landingVR`, which the engine's headset code sets as a session starts and ends.
+- `w: true`: a story may also write the name. A write in a story's file or the engine's parts is refused without it:
+  `HOST.a = ...` (an `=` on the next line too), `+=` and the like, `++` and `--`, `delete HOST.a`, a destructuring
+  target (`[HOST.a] = ...`, `({ k: HOST.a } = o)`) and a `for (HOST.a of ...)` (`isWrite` in `scan.mjs`); today
+  `session`, `mode` and `landingVR`, which the engine's headset code sets as a session starts and ends.
+  `HOST.a.b = ...` is a use of the form `a.b` and a write of it, which needs `w: true` on the form (or on the
+  `HOST.collab` member; a name without forms: on the name); none has it today. A deeper member (`HOST.a.b.c = ...`,
+  `HOST.a[0] = ...`) is a write into an object read through the name, not counted.
 - `returns`: the member table of a story's return (each member, `collab.<m>` and `info.<m>`: its type, `every` or
   `optional`, its signature, who reads it), written into `tools/packages/SPEC.md` ("What a story returns") and held to
   every package by the check `stories`.

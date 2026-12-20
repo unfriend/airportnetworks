@@ -8,7 +8,8 @@
 // when a story may call it, so a shell rewrite has written behaviour to keep)
 //   node tools/spec/surface.mjs           write the three tables
 //   node tools/spec/surface.mjs --check   exits 1 when one differs from surface.json, or a story name, story form or
-//                                         story member has no does, or a returns row lacks its type, need, sig or reads
+//                                         story member has no does (or one under 30 characters), or a returns row lacks
+//                                         its type, need, sig or reads
 //                                         (node tools/checks.mjs runs it)
 //   node tools/spec/surface.mjs --seed    print a first surface.json read from the code as it is (writes nothing: the
 //                                         file was seeded once on 17 December 2026; compare, never overwrite by hand edits)
@@ -39,9 +40,12 @@ export function storyTable(surf) {
   for (const [m, e] of Object.entries(surf.collab || {}).sort()) if (e.g === 'story') rows.push([code('HOST.collab.' + m), who(e), doesOf(e)]);
   return '| Name | Who may use it | What it does |\n| --- | --- | --- |\n' + rows.map(r => '| ' + r.join(' | ') + ' |').join('\n') + '\n';
 }
-// the story names, story forms and story members with no does (surface.mjs --check fails each)
+// the story names, story forms and story members with no does, or one too short to say what it is, its arguments and return
+// and when to call it (under MIN_DOES characters: a guard against a placeholder, not a judge of the text; surface.mjs
+// --check fails each)
+export const MIN_DOES = 30;
 export function undescribed(surf) {
-  const out = [], none = e => typeof e.does !== 'string' || !e.does.trim();
+  const out = [], none = e => typeof e.does !== 'string' || e.does.trim().length < MIN_DOES;
   for (const [n, e] of Object.entries(surf.host || {}).sort()) {
     if (e.g === 'story' && none(e)) out.push('HOST.' + n);
     for (const [b, f] of Object.entries(e.forms || {}).sort()) { const fe = typeof f === 'string' ? { g: f } : f; if (fe.g === 'story' && none(fe)) out.push(`HOST.${n}.${b}`); }
@@ -105,7 +109,7 @@ if (isMain) {
       }
       // (MR2 row 7) a story name with no does, or a returns row short of a field: refused in both modes
       const un = undescribed(surf), rb = returnsBad(surf);
-      if (un.length) { console.log(`${un.length} story name${un.length === 1 ? '' : 's'} in tools/spec/surface.json say${un.length === 1 ? 's' : ''} nothing of what ${un.length === 1 ? 'it does' : 'they do'} (each needs does: what it is, its arguments and return, when a story may call it): ${un.join(', ')}`); bad++; }
+      if (un.length) { console.log(`${un.length} story name${un.length === 1 ? '' : 's'} in tools/spec/surface.json say${un.length === 1 ? 's' : ''} nothing of what ${un.length === 1 ? 'it does' : 'they do'} (each needs does, at least ${MIN_DOES} characters: what it is, its arguments and return, when a story may call it): ${un.join(', ')}`); bad++; }
       for (const l of rb) { console.log('tools/spec/surface.json ' + l); bad++; }
       process.exitCode = stale || bad ? 1 : 0;
     }

@@ -197,7 +197,8 @@ How it runs. The shell (`index.html`) owns the page, the one WebGL renderer, sou
 (`LOAD`: the scene, each set, the story, explore mode, the headset panels), then plays the story part, then opens
 explore mode. It returns an object the shell talks to: `{ inputs, caption, recenter, panels, xrPose, collab, arrange,
 info, openStories, peek, dispose }` (`info`: what the shell reads of the story, small functions; `openStories`: the
-headset's Stories screen opened; `peek`: for tests and the console only; `langs` too in more than one language). Each
+headset's Stories screen opened; `peek`: for tests and the console only; `langs` too, which the default part always returns, null with one language,
+and which the shell reads as one language where a story's own return leaves it out). Each
 member, what it gives and who reads it: `tools/packages/SPEC.md`, "What a story returns", a table
 `node tools/spec/contract.mjs` holds every package to (a member missing, of another type or in no row fails). You do not write that object: the default `engine/e7_app.js` (`tools/engine/defaults/`, section 2)
 takes it whole, the part `storyReturn` (section 4, "What the parts write for you").
@@ -1201,9 +1202,9 @@ The rules:
 - Effects: a moment others should see happen (a ball thrown) is an effect, not state. Send it with
   `HOST.collab.effect(type, data)`; hear it in the returned object's `collab.effect(type, data, by)` (`by`: who sent
   it; `packages/robots/` does both). Effects pass and are gone; their data means the same on every device. An effect
-  carries your state's version (`COLLAB_V`, from networks-v397): a copy of another version drops it, so an effect whose
+  carries your state's version (`COLLAB_V`, from networks-v398): a copy of another version drops it, so an effect whose
   data changes meaning raises `COLLAB_V` as a state does; a story at `COLLAB_V` 1 or above that sends effects gives
-  `story.json` `needs` 397 or above, or a device on an older shell is heard by no one (`check.mjs` fails it;
+  `story.json` `needs` 398 or above, or a device on an older shell is heard by no one (`check.mjs` fails it;
   `docs/agents/shared-rooms.md`, "Effects and their version").
 - The rest of the returned object's `collab` (`APP`, `scene`, `view`, `setView`, `hover`, `panel`, `place`) is the same
   in every story: keep the template's.

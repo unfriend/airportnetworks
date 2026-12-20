@@ -24,6 +24,7 @@
 // Node built-ins and the Playwright the other tests use (PLAYWRIGHT_MODULE, CHROMIUM_PATH as in tools/smoke.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { serve, portArg } from '../lib/serve.mjs';
 import * as S from './scan.mjs';
@@ -57,7 +58,7 @@ const AT = { key: 'hello', t: 30 };
 // (the second modularity review's row 7, plan row MR2) every package opened, its return held to the member table
 // (surface.json's returns) and its state's shape to its record (src/state-shape.json, beside the build's src/shape.json)
 const STATE_FILE = 'state-shape.json';
-const STATE_ABOUT = 'The shape of this story\'s collab.state() (keys and value types, not values) as the page reads it when the story opens and again in explore mode, under its state version v (COLLAB_V; none is 0). Written by node tools/spec/contract.mjs --write-states; its check stories fails a shape that changes under the same v (raise COLLAB_V). tools/packages/SPEC.md, "What a story returns".';
+const STATE_ABOUT = 'The shape of this story\'s collab.state() (keys and value types, not values) as the page reads it when the story opens and again in explore mode, under its state version v (COLLAB_V; none is 0). Written by node tools/spec/contract.mjs --write-states; its check stories fails a shape that changes under the same v (raise COLLAB_V). A value read only as null is not guarded until its kinds are written beside it by hand ("null|string", "array|null"): a record at the same v is never written again. tools/packages/SPEC.md, "What a story returns".';
 
 // the names only r128-only code uses, which a run with --three accepts as missing until r128 goes (three.js stage 1, step
 // 11): each with its file, a pattern its use must still match (the line is found afresh) and why r187 never reaches it
@@ -216,7 +217,7 @@ async function openEvery(open) {
       const K = (0, eval)(k), kind = v => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
       const shape = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(n => [n, shape(v[n])])) : kind(v));
       const c = HOST.cur, of = o => { const r = {}; if (o && typeof o === 'object') for (const n of Object.keys(o).sort()) r[n] = K(o, n); return r; };
-      const r = { ret: of(c), col: of(c.collab), info: of(c.info), s: [], v: 0, err: '' };
+      const r = { ret: of(c), col: of(c.collab), info: of(c.info), iv: c.info && typeof c.info.v === 'number' ? c.info.v : null, s: [], v: 0, err: '' };
       const read = () => { try { const s = c.collab.state(); r.v = Number.isInteger(s && s.v) && s.v > 0 ? s.v : 0; r.s.push(shape(s)); } catch (e) { r.err = String(e && e.message || e); } };
       read();
       try { c.peek('APP.enterExplore && APP.enterExplore()'); } catch (e) { /* a story without explore: its one read */ }
@@ -521,16 +522,30 @@ if (on('three') && !WRITE && pageOK('three')) {
 const stateRec = key => path.join(ROOT, 'packages', key, 'src', STATE_FILE);
 const isDraft = key => { const sj = readJSON(path.join(ROOT, 'packages', key, 'story.json')), sh = readJSON(path.join(ROOT, 'packages', key, 'src', 'shape.json'));
   return !!((sj && sj.list === 'hidden') || (sh && sh.draft === true)); };
+// (the review of row 7) a draft here that main already has released (listed there and no draft there; main, else
+// origin/main): its state reached other devices, so it is held as any story is; false where main does not have it, or git
+// is not here
+const gitShow = f => { for (const ref of ['main', 'origin/main']) { try { return JSON.parse(execFileSync('git', ['-C', ROOT, 'show', ref + ':' + f], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch (e) { /* not there: the next */ } } return null; };
+const inMain = key => { const sj = gitShow(`packages/${key}/story.json`), sh = sj ? gitShow(`packages/${key}/src/shape.json`) : null; return !!sj && sj.list !== 'hidden' && !(sh && sh.draft === true); };
+// the stories the shell gives info and openStories through its seam (legacyInfo, info.v 0): tools/packages/check.mjs's
+// INFO_TODO, read from its text (a script, not a module); null when it cannot be read
+const infoTodo = () => { let t = ''; try { t = read('tools/packages/check.mjs'); } catch (e) { /* none here */ } const m = /\bconst INFO_TODO = (\[[^\]]*\])/.exec(t); try { return m ? JSON.parse(m[1].replace(/'/g, '"')) : null; } catch (e) { return null; } };
 const statesNow = {};   // key -> { v, shape, rec, diff, why }: what --write-states writes
 if (on('stories') && pageOK('stories') && obs.pkgs) {
-  const R = (readJSON(path.join(HERE, 'surface.json')) || {}).returns || {}, keys = packageKeys();
-  let slow = ['', 0], n = 0, v0 = 0;
+  const R = (readJSON(path.join(HERE, 'surface.json')) || {}).returns || {}, keys = packageKeys(), TODO = infoTodo(), drafts = [];
+  let slow = ['', 0], n = 0, v0 = 0, seam = 0;
+  if (!TODO) fail('stories', 'tools/packages/check.mjs has no INFO_TODO this check can read (const INFO_TODO = [\'key\', ...])');
   for (const key of keys) {
     const o = obs.pkgs[key];
     if (!o || !o.ok) { fail('stories', `${key} did not open within ${STORY_S} s`); continue; }
     n++;
     if (o.ms > slow[1]) slow = [key, o.ms];
+    const marked = isDraft(key), released = marked && inMain(key), draft = marked && !released;
+    if (draft) drafts.push(key);
     for (const l of S.returnsBreaks(R, o, key, true)) fail('stories', l);
+    // (the review of row 7) info and openStories are the shell's own for the stories its seam serves (info.v 0): their rows
+    // are held to the seam's there, so a story whose own factory stopped returning them is caught here, not only by check.mjs
+    if (o.iv === 0) { seam++; if (TODO && !TODO.includes(key)) fail('stories', `${key}'s info is the shell's seam (legacyInfo, info.v 0): its factory returns no info and openStories, which every story returns (the engine's storyReturn gives them; only the older stories in tools/packages/check.mjs's INFO_TODO are served by the seam, a list that only shrinks)`); }
     if (o.err) { fail('stories', `${key}'s collab.state() threw: ${o.err.slice(0, 200)}`); continue; }
     const shape = o.s.reduce((a, b) => S.shapeMerge(a, b), undefined), rec = readJSON(stateRec(key)), rel = `packages/${key}/src/${STATE_FILE}`;
     if (!o.v) v0++;
@@ -540,11 +555,11 @@ if (on('stories') && pageOK('stories') && obs.pkgs) {
     st.diff = S.shapeDiff(rec.shape, shape);
     // (a draft, as the build's src/shape.json has it: a story still hidden, or whose record says draft, reaches no other
     // device yet, so its record is written again under the same version)
-    const draft = isDraft(key), said = `${st.diff.slice(0, 6).join('; ')}${st.diff.length > 6 ? ` (and ${st.diff.length - 6} more)` : ''}`;
+    const said = `${st.diff.slice(0, 6).join('; ')}${st.diff.length > 6 ? ` (and ${st.diff.length - 6} more)` : ''}`;
     if (st.diff.length && draft) { st.why = 'a draft\'s new shape'; if (!WRITE_STATES) fail('stories', `${key}'s state changed shape (${said}); a draft (hidden, or src/shape.json says draft), so node tools/spec/contract.mjs --write-states records it again under the same version`); }
-    else if (st.diff.length) fail('stories', `${key}'s state changed shape under the same version ${o.v}: ${said}. Raise COLLAB_V (add it at 1 where the story has none), then node tools/spec/contract.mjs --write-states (tools/packages/SPEC.md, "What a story returns")`);
+    else if (st.diff.length) fail('stories', `${key}'s state changed shape under the same version ${o.v}: ${said}. Raise COLLAB_V (add it at 1 where the story has none), then node tools/spec/contract.mjs --write-states (tools/packages/SPEC.md, "What a story returns")${released ? '; it says draft here, but main has it released, so it is no draft' : ''}`);
   }
-  results.push(['stories', `${n} of ${keys.length} packages opened in ${((obs.pkgs['(total ms)'] || 0) / 1000).toFixed(1)} s (slowest ${slow[0]} ${slow[1]} ms), each held to the ${Object.keys(R).length} rows of the member table; ${Object.keys(statesNow).length} state shapes compared with their records (${v0} at version 0)`]);
+  results.push(['stories', `${n} of ${keys.length} packages opened in ${((obs.pkgs['(total ms)'] || 0) / 1000).toFixed(1)} s (slowest ${slow[0]} ${slow[1]} ms), each held to the ${Object.keys(R).length} rows of the member table (${seam} with info and openStories from the shell's seam, INFO_TODO); ${Object.keys(statesNow).length} state shapes compared with their records (${v0} at version 0; drafts, whose records are written again: ${drafts.join(', ') || 'none'})`]);
 }
 
 // the page's own errors (a 404 for a narration MP3 is expected and left out)

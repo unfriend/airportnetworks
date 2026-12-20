@@ -265,8 +265,10 @@ from the shell's code; `node tools/spec/surface.mjs --check` (one of `node tools
 the written behaviour a rewrite of the shell keeps. `HOST.xr`, `HOST.room` and `HOST.anchor` list a story's members
 one by one (`forms`) and say `rest: "shell"`: a member not listed is the shell's, so a new member the shell adds is not a
 story's until its row is written, and a story's file that uses one fails both checks. A story writes a `HOST` name
-(`HOST.a = ...`, `+=` and the like) only where its entry says `w: true`: today `session`, `mode` and `landingVR`,
-which the engine's headset code sets as its session starts and ends; any other write fails both checks.
+(`HOST.a = ...`, `+=` and the like, `++`, `delete`, a destructuring or `for` target) only where its entry says
+`w: true`: today `session`, `mode` and `landingVR`, which the engine's headset code sets as its session starts and ends;
+any other write fails both checks. `HOST.a.b = ...` needs `w: true` on the form, or on the `HOST.collab` member (none
+has it). A `does` under 30 characters fails as one missing: a guard against a placeholder, not a judge of the text.
 
 The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a name not here is not a story's):
 
@@ -275,9 +277,9 @@ The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a
 | --- | --- | --- |
 | `HOST.anchor` | every story | The headset's anchors as they hold a story's scene, and a shared room's station in their place (index part 08). The members below are a story's; any other member is the shell's. |
 | `HOST.anchor.again` | every story | again(): Place again: forgets the place; the story puts its scene in front of you, then it is anchored there. |
-| `HOST.anchor.frame` | every story | frame(f, ref): called once a frame from the story's headset loop: the anchored frame's pose in the session, { p, yaw }, or null (not found yet); at a station in a room, the station's place. |
+| `HOST.anchor.frame` | every story | frame(f, ref): called once a frame from the story's headset loop (it also makes or restores the anchor when one is wanted): the anchored frame's pose in the session, { p, yaw }. At this story's live station in an aligned shared room (or an All stories circle's cards), the station's spot at eye height facing its way, { p, yaw, room: true }. null while anchored mode is off, with no session, frame or ref, while paused (the headset taken off) or before the anchor is made; while the anchor is not found yet or tracking is lost, the last pose it had (null at first). |
 | `HOST.anchor.held` | every story | held(): true while a story must not re-place anything (anchored and placed, or at its station in a room). |
-| `HOST.anchor.locked` | every story | locked(kind): true while the grip may move nothing of kind ('panel', 'shell' or the scene): anchored, or the room's locks at a station. |
+| `HOST.anchor.locked` | every story | locked(kind): true while the grip may move nothing of kind ('panel' the panel, 'shell' the shell's own things, any other the scene). Always true for 'shell' (the shell's things never move the scene behind them). In a shared room it is HOST.room.gripLocked(kind): true away from this story's live station, under the station's or the room's lock, or in presenter mode; out of a room, true while anchored mode is on. |
 | `HOST.anchor.on` | every story | on: true while anchored mode is on (a getter). |
 | `HOST.anchor.saved` | every story | saved(): the arrangement saved with the place, { off, s, pp, pr, q, pq }, or null (at a station, the room's). |
 | `HOST.anchor.status` | every story | status(): one line for the Stories screen (anchored, found or not). |
@@ -292,7 +294,7 @@ The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a
 | `HOST.collab` | every story | The shared room's client (shared.js). A story reads only its story members (the table below) and writes nothing but effects, through effect(type, data). |
 | `HOST.curKey` | only flock, pass | The key of the story on show (a string, null before the first). Read only; the flock and the pass story compare it with their own key. |
 | `HOST.dev.on` | only crowds, exposome, nmd, studio | on(): true while developer mode is on. Four older stories show developer rows by it. |
-| `HOST.ended` | every story | ended(): the story tells the shell its story part reached its end (index part 21); true when the shell plays it again (Repeat), false when explore mode opens. Called once at the end. |
+| `HOST.ended` | every story | ended(): the story tells the shell its story part reached its end (index part 21). true when Repeat takes over: after 1.5 s on the last picture the shell plays the story again (Repeat one) or starts the next story of the list, passing an introduction by (Repeat all); the story then just stops. false, and the story opens explore mode as usual, with Repeat off, the Stories screen open, while a performance run or a bench job holds the story, or at this story's station in a shared room. Called once at the end. |
 | `HOST.extras` | every story | The extras' slot (extras/, index part 11). claims(src, kind): true when the extra holding the controllers claims that input source (kind 'select', 'squeeze' or any): the story then leaves it alone. The studio's goggles also read list(), meta(key) (an entry or null), load(key) (a promise of the extra's api or null) and start(key, why) ('' when it started, else why not). (the slot's own members stay open to stories as before; tool(), fps(), listed() and why() are the shell's (HOST.mods.load, the bench's signature, the cards and menu offering a developer tool) and the tools') |
 | `HOST.flight` | only studio | The VR goggles' game (flight.js, loaded by HOST.flightLoad()): the studio's goggles prepare, start and stop it (prepare, on, off, shown, owner, page, pageFrame, state, status, wear, WEAR, whyNot, id). Undefined until loaded. |
 | `HOST.flightLoad` | only studio | flightLoad(): loads the VR goggles' game, HOST.mods.load('flight'); a promise. The studio's goggles, before HOST.flight. |
@@ -331,18 +333,18 @@ The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a
 | `HOST.room.inRoom` | every story | inRoom(): true while this headset is in a shared room with a session that takes part in it. |
 | `HOST.room.matrix` | only studio | matrix(): a copy of the room-to-headset matrix (the room's frame in this session's space). |
 | `HOST.room.placing` | every story | placing(): true while this headset stands at its live station, whose story is on show, with the room aligned: what the grip moves goes out to the room. |
-| `HOST.room.recenter` | every story | recenter(): Recenter at a station: false when not at one or locked, else the station's place and panel are cleared for everyone; true. |
+| `HOST.room.recenter` | every story | recenter(): Recenter at a station (the panel's button and the menu's). false when this headset is not placing at its live station, when the story is locked there (a notice says why: the station's lock, or the room's lock for all or scenes) or in presenter mode on a headset that is not the presenter's. Otherwise the station's place and panel go for everyone at it, so the scene and the panel glide back to where the story puts them (under the room's panels lock the scene alone comes back and the panel stays), in explore mode the view goes back to where the story put it here, and true. |
 | `HOST.room.sticksLocked` | every story | sticksLocked(): true while presenter mode holds the sticks (a story then moves nothing with them). |
 | `HOST.room.toLocal` | only robots | toLocal(v): a new vector, v from the room's frame into this session's space. |
 | `HOST.room.toRoom` | only robots | toRoom(v): a new vector, v from this session's space into the room's frame. |
 | `HOST.session` | every story (may write it) | The headset session (an XRSession) or null. The engine writes it as its session starts and null as it ends (w): the setter tells the shell's parts (sound, anchors, the room, focus, the modules). A story reads it otherwise. |
-| `HOST.setUrl` | every story | setUrl(stories, how): writes the page's address and title for the story on show (how: 'push', 'back' or 'now'; deferred while a headset session runs). The story's own address changes. |
+| `HOST.setUrl` | every story | setUrl(stories, how): writes the page's address and title for where you are: stories true for the Stories screen (no story on show; it also sets HOST.onStories), false for the story on show (its key and its copy's tail). how: 'push' or 'back' (a history entry, or a step back), 'now' (at once), none (the address replaced). Deferred to the session's end while a headset session runs, unless how is 'now' or a shared room's address comes or goes. The story's own address changes. |
 | `HOST.sfx` | every story | Sound effects (sfx.js, loaded on demand; through HOST.audio's context). play(name, o): plays a named effect, its voice or null; drone(id, name, o): a continuous effect kept going, called each frame; count(): how many have played (the menu's press sound). |
 | `HOST.slides` | every story | The slideshow setting (index part 18). on(key): whether the story's slideshow stops hold; set(key, on): this story's own choice; sig(): for a redraw signature. |
 | `HOST.xr` | every story | The headset session's helpers (index parts 05, 05a, 06). The members below are a story's; any other member is the shell's. |
 | `HOST.xr.benchViewOn` | every story | benchViewOn(): true while the bench's fixed view holds the camera (the story then places nothing by the head). |
 | `HOST.xr.cards` | every story | cards(): the cards mode now (the shared room's look in a room, else this device's). |
-| `HOST.xr.features` | every story | features(mode): the optional features a session of that mode asks for; the engine's fallback when request is not there. |
+| `HOST.xr.features` | every story | features(mode): the optional features a session of that mode asks for; the engine's fallback when request is not there. Call it only just before starting a session of that mode with them: it marks the next session the shell sees as one of that mode, which the shell's step-down ladder counts (a VR session that closes by itself within 10 s is a strike against its layers). |
 | `HOST.xr.free` | every story | free(): true while free moving is on (the shared room's look in a room, else this device's). |
 | `HOST.xr.labels` | every story | labels(): the labels mode now (the shared room's look in a room, else this device's). |
 | `HOST.xr.request` | every story | request(mode, extra): starts a headset session of that mode with the shell's features, sharp text and depth sensing; a promise of the XRSession. The engine's Enter VR and AR. |
@@ -350,15 +352,15 @@ The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a
 | `HOST.xr.turn` | only studio | turn(): this headset's own turning, 'smooth' or 'steps'. |
 | `HOST.xr.voice` | only tutorial | voice(): whether narration plays here (a headset's override, the room's or its own setting). |
 | `HOST.xr.walkSelf` | only studio | walkSelf(): true while walking with the sticks is on and the page on show moves you itself (HOST.cur.sticks). |
-| `HOST.xr.walkWhy` | only tutorial | walkWhy(): why walking with the sticks is off: 'session', 'bench', 'ar', 'room', 'own', 'none', or '' when it is on. |
+| `HOST.xr.walkWhy` | only tutorial | walkWhy(): what keeps the shell from walking you with the sticks: 'session', 'bench', 'ar', 'room', 'own', 'none', or '' when nothing does. The Walking setting itself is not read here: walking() is that setting and an empty walkWhy(), so check walking() first. |
 | `HOST.xr.walking` | every story | walking(): true while the shell moves you with the sticks; a story then leaves the sticks alone (xrWalking). |
 | `HOST.xrEyes` | every story | The Set of eye cameras the shell has locked for this session (index part 03): a story checks has(camera) or size; read only. |
 | `HOST.xrPose` | every story | The old story's rig, scene and panel pose taken at a change of story in a headset session ({ rp, rq, off, s, held, pp, pr, rot, pq }, or null); read once by the new story's xrAdopt. Read only. |
-| `HOST.collab.body` | only studio | body(id): a person's head and hands in the room's frame, { head, hands, at }, or null (no room, or not heard in the last 2 s); no id: this headset's own. |
+| `HOST.collab.body` | only studio | body(id): a person's head and hands in the room's frame, { head, hands, at }, or null: in no room; for another person, not present, a camera, no head yet or not heard in the last 2 s. No id (or this device's own): this headset's own, null with no headset session, before the room is lined up and its head pose known, or in camera mode. |
 | `HOST.collab.cameraMode` | only studio | cameraMode(): true while this device is a camera filming the room (camera mode). |
 | `HOST.collab.code` | only ppicell | code: the room's code, '' when in no room (a getter). |
 | `HOST.collab.color` | only pass, studio | color: this device's colour in the room (a getter). |
-| `HOST.collab.effect` | every story | effect(type, data, quiet): a story's one write to the room: an ephemeral event (e.<station>) the others at its station get through their collab.effect(type, data, by); data is plain JSON that means the same on every device. Sent with the story's state version (sv): a copy whose version differs drops it. (a story's one write to the room (tools/packages/AUTHORING.md)) |
+| `HOST.collab.effect` | every story | effect(type, data, quiet): a story's one write to the room: an ephemeral event (e.<station>) the others at its station get through their collab.effect(type, data, by); data is plain JSON that means the same on every device. quiet: one sent often (as where the flock is, twice a second), kept out of the room's log on both sides. Sent with the story's state version (sv): a copy whose version differs drops it. Returns false when it is not sent (in no room, at no station, the station's story not the one on show, this copy's state version not to be read, camera mode, or the link down), true once it is on its way. (a story's one write to the room (tools/packages/AUTHORING.md)) |
 | `HOST.collab.heads` | only studio | heads(): the heads of the people at this headset's live station, { st: { id, x, z, yaw }, list: [{ id, me, head, ts }] }, or null. |
 | `HOST.collab.hideOthers` | only studio | hideOthers(on): hides the other circles' rings, cards and icons while this headset is at a studio station (lapses when the station or its story changes); with no argument, whether they are hidden. |
 | `HOST.collab.id` | only flock, pass, studio | id: this device's member id in the room (a getter). |
@@ -379,7 +381,7 @@ The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a
 | `HOST.collab.outOn` | only studio | outOn(): true while this device runs the output page (the studio's items sent out as OSC). |
 | `HOST.collab.persons` | only studio | persons(): the people in a headset heard in the last 2 s, [{ id, name, color, kind, st, body }]. |
 | `HOST.collab.press` | every story | press(i): controller i's press, for the shell's own things it points at (menu, circles, cards); the story calls it when ray(i, ...) answered kind 'shell'. |
-| `HOST.collab.ray` | every story | ray(i, o, d, near): controller i's ray this frame (origin o, direction d, near: the story's own panel's distance); null when it points at nothing of the shell's, else { kind: 'shell', point, dist } and the story leaves that ray alone. Called each frame for each controller. |
+| `HOST.collab.ray` | every story | ray(i, o, d, near): controller i's ray this frame (origin o, direction d, near: the distance of the story's own panel on the ray, if any). null when it points at nothing of the shell's. Over the shell's copy of this story's own panel (the headset menu's Story tab): { kind: 'shell', panel, u, v, point, dist }, which the story takes as a hit on its panel XR[panel] at u, v of its canvas (menu: true), its buttons pressed as on the panel itself. Anything else of the shell's: { kind: 'shell', point, dist } and the story leaves that ray alone; dist 0 with point at the controller in camera mode and for a controller an extra holds. Read the answer at once (the shell may reuse it next frame). Called each frame for each controller. |
 | `HOST.collab.relayFind` | only ppicell, studio | relayFind(): a promise of the relay this page knows, { base, token }, or null (the studio's scenes, files and saved layouts). |
 | `HOST.collab.relaySaw` | only ppicell, studio | relaySaw(base, status, sent, j): tells the shell what a call to the relay answered, so a 401 brings up the password prompts. |
 | `HOST.collab.stationLock` | only studio | stationLock(id): true while station id is locked (its own lock or the room's story lock). |
@@ -407,6 +409,24 @@ story has none), then `node tools/spec/contract.mjs --write-states` writes the n
 too, and never one whose shape changed under the same version. The stories at version 0 (`STATE_V0` in
 `tools/packages/check.mjs`) are recorded the same way, at `v` 0.
 
+What the pass does not see (the review of row 7):
+
+- *Every story* here means the packages `packages/index.json` lists. The studio, a page, is not opened by this pass
+  and has no state record: its records are the room's and change only with `FORMAT` (`docs/agents/shared-rooms.md`).
+- A value read only as `null` (nothing chosen yet as the story opens or in explore mode) matches any kind, and an
+  array is only `array`, with no element kind. Write such a value's kinds beside it by hand (`"null|string"`,
+  `"array|null"`): the check then fails any other kind, and a record at the same version is never written again, so
+  the note stays until a new version's record is written (write it again then). Since 20 December 2026 airports'
+  `pathEnds`, lbi's `route`, micro's `domain` and `organ`, nmd's `walk`, ovary's `kind`, pet's `organ`, proteins'
+  `path` and `sel`, qubits' `brick` and spatial's `path` carry their kinds, read from each story's `collabState`.
+- A key that appears only once something is chosen is not seen at all: the shape is read only in the default state.
+- The stories the shell's seam serves (`legacyInfo`, `info.v` 0: `INFO_TODO` in `tools/packages/check.mjs`) have
+  their `info` and `openStories` from the shell, so those rows are held to the seam there; a story outside
+  `INFO_TODO` whose `info` is the seam's fails (its factory stopped returning them).
+- A draft (its `story.json` says `list: "hidden"`, or its `src/shape.json` says `draft: true`) has its record written
+  again under the same version, since it reaches no other device yet; the check's line names the drafts. One that
+  `main` (else `origin/main`) already lists and does not mark draft is held as any story is.
+
 <!-- returns (tools/spec/surface.mjs: written from tools/spec/surface.json, never by hand) -->
 | Member | Type | Returned by | What it is (signature and what it gives) | Who reads it |
 | --- | --- | --- | --- | --- |
@@ -417,7 +437,7 @@ too, and never one whose shape changed under the same version. The stories at ve
 | `dispose` | function | every story | dispose(): the story ends: its timers cleared, its listeners and GPU objects let go | HOST.start and HOST.swap (index part 14), once |
 | `info` | object | every story | what the shell reads of a story: the info.* rows below (a story without it is given the shell's seam, legacyInfo, v 0) | index parts 05b, 12, 14, 19, 22; home.js |
 | `inputs` | function | every story | inputs(): the controllers' input sources the story holds | index part 14, at a change of story in a headset session (HOST.inputs for the next story's xrAdopt) |
-| `langs` | function | optional | langs(): the story's languages, { list, on, set }, or null with one language or before it is built | the headset menu's language buttons (shared.js part 08) |
+| `langs` | function | optional | langs(): the story's languages, { list, on, set }, or null with one language or before it is built. The engine's storyReturn always returns it; a story's own return may leave it out, and the shell then reads one language | the headset menu's language buttons (shared.js part 08) |
 | `lobby` | function | optional | lobby(): the headset walked back to the room's lobby; a page's (the studio), no story returns it | shared.js part 04 |
 | `openStories` | function | every story | openStories(inStory): opens the headset's Stories screen (inStory: its Back returns to the story); true when it is open | index part 14 and the shell's Stories screen (the declared hook) |
 | `out` | object | optional | the studio's output: listen(fn), list() ... (its items' poses, events and actions sent out as OSC); a page's, no story returns it | output.js |

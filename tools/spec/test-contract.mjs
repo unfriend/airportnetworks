@@ -184,6 +184,22 @@ eq('hostForms: a bare assignment (=, +=) is a write, not a use; == and === are r
 refused('a story writing a name without w', 'packages/one/src/a.js', GOOD.one + 'HOST.picking = true;\n', /^packages\/one\/src\/a\.js \(the story one\) writes HOST\.picking = \.\.\., which a story may read but not write: a story writes a HOST name only where its entry says w: true/);
 refused('the engine\'s parts writing a name without w', 'tools/engine/e1.js', GOOD.engine + 'HOST.list = [];\n', /^tools\/engine\/e1\.js \(code every story runs \(the engine's parts\)\) writes HOST\.list = \.\.\./);
 refused('a story writing a shell name', 'packages/one/src/a.js', GOOD.one + 'HOST.cards = 2;\n', /uses HOST\.cards = \.\.\., which is shell/);
+// (the review of row 7: the other ways of writing a name, and a write of a form or a collab member, which needs its own w)
+const hw2 = S.hostForms('HOST.listRev++; ++HOST.n; delete HOST.landingVR; [HOST.mode] = [1]; ({ a: HOST.session } = o); [[HOST.deep]] = z; for (HOST.k of x) f(); HOST.w\n          = 3; HOST . sp = 2;\n' +
+  'x[HOST.i] = 1; const y = [HOST.j]; f({ d = HOST.dflt } = {}); f(a, HOST.arg, b); if (HOST.cmp >= 2) g(); HOST.a.b.c = 1; HOST.q[0] = 1; delete HOST.o.p.q; HOST.nl\n++i; HOST.xr.sig = 1; HOST.collab.z += 1;');
+eq('hostForms: ++, --, delete, a destructuring target, a for target and an = on the next line are writes; a member\'s [ ], a default value, a deeper member, a comparison and a ++ on the next line are reads; HOST.a.b = is a form\'s write',
+  [hw2.write, hw2.one, hw2.two, hw2.write2].map(m => Object.keys(Object.fromEntries(m)).sort()),
+  [['deep', 'k', 'landingVR', 'listRev', 'mode', 'n', 'session', 'sp', 'w'], ['a', 'arg', 'cmp', 'collab', 'dflt', 'i', 'j', 'nl', 'o', 'q', 'xr'], ['a.b', 'collab.z', 'o.p', 'xr.sig'], ['collab.z', 'xr.sig']]);
+refused('a story writing with ++', 'packages/one/src/a.js', GOOD.one + 'HOST.picking++;\n', /writes HOST\.picking = \.\.\., which a story may read but not write/);
+refused('a story writing by destructuring', 'packages/one/src/a.js', GOOD.one + '[HOST.picking] = [1];\n', /writes HOST\.picking = \.\.\./);
+refused('a story writing a form without w', 'packages/one/src/a.js', GOOD.one + 'HOST.room.away = 1;\n', /^packages\/one\/src\/a\.js \(the story one\) writes HOST\.room\.away = \.\.\., which a story may read but not write/, { ...SURF, host: { ...SURF.host, room: { g: 'story', rest: 'shell', forms: { away: { g: 'story', does: 'away(): whether this headset is away.' } } } } });
+refused('a story writing a collab member without w', 'packages/one/src/a.js', GOOD.one + 'HOST.collab.effect = null;\n', /writes HOST\.collab\.effect = \.\.\., which a story may read but not write/);
+base();
+gput('packages/one/src/a.js', GOOD.one + 'HOST.collab.effect = null;\n');
+eq('groups: a story writes a collab member whose entry says w', breaks({ ...SURF, collab: { ...SURF.collab, effect: { g: 'story', w: true } } }), []);
+base();
+eq('useBreaks: a form\'s write without w, at the write; with w it passes', [S.useBreaks({ ...SURF, host: { ...SURF.host, room: { g: 'story', forms: { away: { g: 'story' } } } } }, 'story', 'one', 'HOST.room.away();\nHOST.room.away = 1;\n').map(b => [b.what, !!b.write, b.at]),
+  S.useBreaks({ ...SURF, host: { ...SURF.host, room: { g: 'story', forms: { away: { g: 'story', w: true } } } } }, 'story', 'one', 'HOST.room.away = 1;\n').length], [[['HOST.room.away', true, 18]], 0]);
 base();
 gput('packages/one/src/a.js', GOOD.one + 'HOST.picking = true;\n');
 gput('tools/shell/index/03.js', GOOD.shell + 'HOST.cards = () => 2;\n');
@@ -205,8 +221,8 @@ eq('useBreaks: a package\'s write without w, at the write (its index: line 2)', 
 eq('useBreaks: a write with w passes; a member rest leaves to the shell is refused', [S.useBreaks({ ...SURF, host: { ...SURF.host, picking: { g: 'story', w: true } } }, 'story', 'one', 'HOST.picking = 1;').length,
   S.useBreaks(SURF_R, 'story', 'one', 'HOST.room.away(); HOST.room.secret();').map(b => b.what)], [0, ['HOST.room.secret']]);
 // every story name says what it does; the member table's rows are whole
-eq('surface: the story names with no does (a story form and member too; a shell name needs none)', SF.undescribed({ host: { a: { g: 'story', does: 'a()' }, b: { g: 'story' }, c: { g: 'shell' }, d: { g: 'tools', forms: { x: { g: 'story', does: ' ' }, y: 'shell' } } }, collab: { m: { g: 'story' }, n: { g: 'tools' } } }),
-  ['HOST.b', 'HOST.d.x', 'HOST.collab.m']);
+eq('surface: the story names with no does, or one too short to say anything (a story form and member too; a shell name needs none)', SF.undescribed({ host: { a: { g: 'story', does: 'a(): the thing a gives, when a story asks.' }, b: { g: 'story' }, c: { g: 'shell' }, d: { g: 'tools', forms: { x: { g: 'story', does: ' ' }, y: 'shell' } }, e: { g: 'story', does: 'e' } }, collab: { m: { g: 'story' }, n: { g: 'tools' } } }),
+  ['HOST.b', 'HOST.d.x', 'HOST.e', 'HOST.collab.m']);
 eq('surface: a returns row short of a field, of an unknown type or need', SF.returnsBad({ returns: { a: { t: 'function', need: 'every', sig: 'a()', reads: 'x' }, b: { t: 'thing', need: 'every', sig: 'b', reads: 'x' }, 'collab.c': { t: 'object', need: 'maybe', sig: 'c' }, 'x.d': { t: 'number', need: 'every', sig: 'd', reads: 'y' } } }),
   ['returns.b: t is "thing", not one of function, object, number, boolean, string', 'returns.collab.c: need is "maybe", not every or optional', 'returns.collab.c has no reads', 'returns.x.d: a member is a name, collab.<name> or info.<name>']);
 eq('surface: the story table says what each name does (a write too)', SF.storyTable({ host: { a: { g: 'story', w: true, does: 'a(x): gives y.', why: 'old' } }, collab: {} }).split('\n')[2], '| `HOST.a` | every story (may write it) | a(x): gives y. (old) |');

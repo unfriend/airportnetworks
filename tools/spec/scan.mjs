@@ -441,21 +441,68 @@ export function audienceFiles(root, files) {
   return [...out].sort().map(f => { const a = devOf(f) || audienceOf(f, files); return { file: f, aud: a ? a.aud : null, key: a ? a.key : '', glob: a ? a.glob : '' }; });
 }
 
+// A write of HOST.a (or HOST.a.b) as the groups read it (the second modularity review's row 7, story-contract-3, and its
+// review): = after it, with any space before it (+=, ||= and the like too; never == or =>), ++ or -- after it on its line or
+// before it, delete before it, the target of a for (... of / in), or a destructuring target ([HOST.a] = ..., ({ k: HOST.a }
+// = o), nested too). t: the text (comments out or not), i: where HOST starts, j: where the name ends. A deeper member
+// (HOST.a.b.c = ..., HOST.a[0] = ...) is a write into a's or a.b's object, read through it: WRITE_RE sees no = at j
+export const WRITE_RE = /^(?:\s*(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])|[ \t]*(?:\+\+|--))/;
+const WRITE_HEAD = /(?:\+\+|--|(?<![\w$.])delete)\s*$/, ENDS = /^\s*(?:\??\.|\[|\(|`)/;
+export function isWrite(t, i, j) {
+  if (WRITE_RE.test(t.slice(j, j + 400))) return true;
+  if (ENDS.test(t.slice(j, j + 40))) return false;   // (the chain goes on: a deeper member's, or a call's)
+  const head = t.slice(Math.max(0, i - 40), i);
+  if (WRITE_HEAD.test(head)) return true;
+  if (/(?<![\w$.])for\s*\(\s*$/.test(head) && /^\s+(?:of|in)(?![\w$])/.test(t.slice(j, j + 20))) return true;
+  return inPattern(t, i, j);
+}
+// is t[i, j) a destructuring target: an element of [ ... ] or a value of { ... } (never a member's [ ]) whose closing
+// bracket is followed by a bare = (a pattern inside a pattern too, four deep at most); the scan stops at a ; or ( first
+const OPENS = '([{', CLOSES = ')]}', P_HEAD = /(?:[[,:]|\.\.\.)\s*$/, P_TAIL = /^\s*[,\]}]/;
+function inPattern(t, i, j) {
+  if (!P_HEAD.test(t.slice(Math.max(0, i - 8), i)) || !P_TAIL.test(t.slice(j, j + 8))) return false;
+  let a = i, b = j;
+  for (let level = 0; level < 4; level++) {
+    let d = 0, o = -1, e = -1;
+    for (let k = a - 1; k >= 0 && k >= a - 2000; k--) {
+      const c = t[k];
+      if (c === ';' && !d) return false;
+      if (CLOSES.includes(c)) d++;
+      else if (OPENS.includes(c)) { if (!d) { o = k; break; } d--; }
+    }
+    if (o < 0 || t[o] === '(') return false;
+    if (t[o] === '[' && /[\w$)\]]\s*$/.test(t.slice(Math.max(0, o - 40), o))) return false;   // (a member's [ ]: x[HOST.a] = ...)
+    d = 0;
+    for (let k = b; k < t.length && k < b + 4000; k++) {
+      const c = t[k];
+      if (OPENS.includes(c)) d++;
+      else if (CLOSES.includes(c)) { if (!d) { e = k; break; } d--; }
+    }
+    if (e < 0 || CLOSES.indexOf(t[e]) !== OPENS.indexOf(t[o])) return false;
+    const rest = t.slice(e + 1, e + 400);
+    if (/^\s*=(?![=>])/.test(rest)) return true;
+    if (!P_TAIL.test(rest) || !P_HEAD.test(t.slice(Math.max(0, o - 8), o))) return false;   // (no pattern inside a pattern either)
+    a = o; b = e + 1;
+  }
+  return false;
+}
 // HOST names in a text as the groups read them (comments out first): one: Map a -> count of HOST.a; two: Map 'a.b' ->
 // count of HOST.a.b; bare: Map a -> count of HOST.a with no second name (a read of the whole: if (HOST.bench), const Co =
 // HOST.collab). An alias (const Co = HOST.collab) counts each Co.<b> of the file as HOST.collab.<b>. A write HOST.a = ...
-// (the shell setting its own member; +=, ||= and the like too) is no use: it goes into write, Map a -> count (the second
-// modularity review's row 7, story-contract-3: in a story's file a write is a use that needs the entry's w); nor is a
-// template's HOST.${...}
-export const WRITE_RE = /^\s*(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])/;
+// (isWrite: the shell setting its own member; +=, ++, delete and a destructuring target too) is no use: it goes into
+// write, Map a -> count (the second modularity review's row 7, story-contract-3: in a story's file a write is a use that
+// needs the entry's w); a write HOST.a.b = ... is a use of the form a.b and goes into write2 too, Map 'a.b' -> count (in a
+// story's file it needs the form's or the collab member's w). Nor is a template's HOST.${...}. Space around the first dot
+// (HOST . a) is read as HOST.a
 export function hostForms(src) {
-  const t = stripComments(src), one = new Map(), two = new Map(), bare = new Map(), write = new Map(), inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
-  for (const m of t.matchAll(/(?<![\w$.])HOST\.([A-Za-z_$][\w$]*)(?:\s*\??\.\s*([A-Za-z_$][\w$]*))?/g)) {
-    const after = t.slice(m.index + m[0].length, m.index + m[0].length + 3);
+  const t = stripComments(src), one = new Map(), two = new Map(), bare = new Map(), write = new Map(), write2 = new Map(), inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  for (const m of t.matchAll(/(?<![\w$.])HOST\s*\.\s*([A-Za-z_$][\w$]*)(?:\s*\??\.\s*([A-Za-z_$][\w$]*))?/g)) {
+    const j = m.index + m[0].length, after = t.slice(j, j + 3);
     if (m[1].endsWith('$') && after[0] === '{') continue;
-    if (!m[2] && WRITE_RE.test(t.slice(m.index + m[0].length, m.index + m[0].length + 8))) { inc(write, m[1]); continue; }
+    const w = isWrite(t, m.index, j);
+    if (!m[2] && w) { inc(write, m[1]); continue; }
     inc(one, m[1]);
-    if (m[2]) inc(two, m[1] + '.' + m[2]); else inc(bare, m[1]);
+    if (m[2]) { inc(two, m[1] + '.' + m[2]); if (w) inc(write2, m[1] + '.' + m[2]); } else inc(bare, m[1]);
   }
   // (an alias's reach: from its declaration to the end of the block it is declared in, braces counted)
   for (const a of t.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*HOST\.([A-Za-z_$][\w$]*)\s*[;,\n]/g)) {
@@ -464,7 +511,7 @@ export function hostForms(src) {
     const re = new RegExp('(?<![\\w$.])' + a[1].replace(/\$/g, '\\$') + '\\s*\\??\\.\\s*([A-Za-z_$][\\w$]*)', 'g');
     for (const m of t.slice(a.index + a[0].length, end).matchAll(re)) inc(two, a[2] + '.' + m[1]);
   }
-  return { one, two, bare, write };
+  return { one, two, bare, write, write2 };
 }
 
 // The ways of reaching HOST that hostForms cannot read, as [{ form, at }] (at: the index of its first use on a line that is
@@ -525,8 +572,8 @@ export function literalKeys(src, head) {
 }
 
 // What the code reads and sets, for the groups: uses (name -> Map file -> { aud, key, one, bare, two: Map b -> count, write:
-// the count of HOST.name = ... in a story's file }),
-// collabUses (member -> Map file -> { aud, key }), nowhere (the files that use HOST in no audience), escapes (a story's
+// the count of HOST.name = ... in a story's file, w2: Map b -> the count of HOST.name.b = ... in a story's file }),
+// collabUses (member -> Map file -> { aud, key, write: the count of HOST.collab.member = ... in a story's file }), nowhere (the files that use HOST in no audience), escapes (a story's
 // file reaching HOST in a form the groups cannot read: { file, key, form }), set (name -> the files
 // that set it: HOST's literal, HOST.a = in the app's files), collabSet (the members of HOST.collab's literal) and files.
 export function groupUses(root, files) {
@@ -545,23 +592,24 @@ export function groupUses(root, files) {
     }
     if (e.aud === 'skip') continue;
     if (e.aud === 'story') for (const x of hostEscapes(text)) escapes.push({ file: e.file, key: e.key, form: x.form });
-    const u = hostForms(text), wr = e.aud === 'story' ? u.write : new Map();   // (a story's file: its writes are uses too, row 7)
+    const u = hostForms(text), wr = e.aud === 'story' ? u.write : new Map(), wr2 = e.aud === 'story' ? u.write2 : new Map();   // (a story's file: its writes are uses too, row 7)
     if (!u.one.size && !u.two.size && !wr.size) continue;
     if (!e.aud) { nowhere.push(e.file); continue; }
     for (const [a, c] of u.one) {
       const by = uses.get(a) || uses.set(a, new Map()).get(a);
-      by.set(e.file, { aud: e.aud, key: e.key, one: c, bare: u.bare.get(a) || 0, two: new Map(), write: 0 });
+      by.set(e.file, { aud: e.aud, key: e.key, one: c, bare: u.bare.get(a) || 0, two: new Map(), write: 0, w2: new Map() });
     }
     for (const [a, c] of wr) {
       const by = uses.get(a) || uses.set(a, new Map()).get(a);
-      if (!by.has(e.file)) by.set(e.file, { aud: e.aud, key: e.key, one: 0, bare: 0, two: new Map(), write: 0 });
+      if (!by.has(e.file)) by.set(e.file, { aud: e.aud, key: e.key, one: 0, bare: 0, two: new Map(), write: 0, w2: new Map() });
       by.get(e.file).write = c;
     }
     for (const [ab, c] of u.two) {
       const [a, b] = ab.split('.'), by = uses.get(a) || uses.set(a, new Map()).get(a);
-      if (!by.has(e.file)) by.set(e.file, { aud: e.aud, key: e.key, one: 0, bare: 0, two: new Map(), write: 0 });
+      if (!by.has(e.file)) by.set(e.file, { aud: e.aud, key: e.key, one: 0, bare: 0, two: new Map(), write: 0, w2: new Map() });
       by.get(e.file).two.set(b, c);
-      if (a === 'collab') { const cm = collabUses.get(b) || collabUses.set(b, new Map()).get(b); cm.set(e.file, { aud: e.aud, key: e.key }); }
+      if (wr2.has(ab)) by.get(e.file).w2.set(b, wr2.get(ab));
+      if (a === 'collab') { const cm = collabUses.get(b) || collabUses.set(b, new Map()).get(b); cm.set(e.file, { aud: e.aud, key: e.key, write: wr2.get(ab) || 0 }); }
     }
   }
   return { uses, collabUses, set, collabSet: collabSet || [], nowhere, escapes, files: list };
@@ -625,7 +673,7 @@ export function groupBreaks(surface, G, page = {}) {
       if (u.write && allowed(e, u.aud, u.key) && !e.w) say(writeBad(f, u, n));
       if (u.write && !allowed(e, u.aud, u.key)) bad.push([`HOST.${n} = ...`, e]);
       if (u.bare && !allowed(e, u.aud, u.key) && !Object.keys(e.forms || {}).some(b => allowed(formEntry(e, b), u.aud, u.key))) bad.push([`HOST.${n}`, e]);
-      for (const b of u.two.keys()) { const fe = formEntry(e, b); if (!allowed(fe, u.aud, u.key)) bad.push([`HOST.${n}.${b}`, fe]); }
+      for (const b of u.two.keys()) { const fe = formEntry(e, b); if (!allowed(fe, u.aud, u.key)) bad.push([`HOST.${n}.${b}`, fe]); else if (u.w2 && u.w2.get(b) && !fe.w) say(writeBad(f, u, `${n}.${b}`)); }
       for (const [what, fe] of bad) say(useBad(f, u, what, fe));
     }
   }
@@ -635,7 +683,7 @@ export function groupBreaks(surface, G, page = {}) {
       const e = C[m];
       if (!e) { say(`HOST.collab.${m}, used by ${firstOf(by)}, is in no group: add "${m}": { "g": "story" } to ${PLACE}'s collab (or "shell", "tools")` + (unusedC.has(m) ? ', and take it out of unused' : '')); continue; }
       if (unusedC.has(m)) say(`HOST.collab.${m} is listed as unused, but ${firstOf(by)} uses it: take it out of ${PLACE}'s unused`);
-      for (const [f, u] of by) if (!allowed(e, u.aud, u.key)) say(useBad(f, u, `HOST.collab.${m}`, e));
+      for (const [f, u] of by) { if (!allowed(e, u.aud, u.key)) say(useBad(f, u, `HOST.collab.${m}`, e)); else if (u.write && !e.w) say(writeBad(f, u, `collab.${m}`)); }
     }
   }
   // what is set: each in a group or listed as unused; each entry names something set or used
@@ -663,7 +711,7 @@ export function useBreaks(surface, aud, key, text) {
   const at = (what, w) => {
     for (const m of text.matchAll(new RegExp('(?<![\\w$.])' + what.replace(/[.$]/g, '\\$&') + '(?![\\w$])', 'g'))) {
       const line = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
-      if (w && !WRITE_RE.test(text.slice(m.index + m[0].length, m.index + m[0].length + 8))) continue;
+      if (w && !isWrite(text, m.index, m.index + m[0].length)) continue;
       if (!/^\s*(\/\/|\/?\*)/.test(line) && !line.includes('//')) return m.index;
     }
     return -1;
@@ -684,6 +732,12 @@ export function useBreaks(surface, aud, key, text) {
   for (const n of u.write.keys()) {
     const e = H[n];
     if (aud === 'story' && (e ? !allowed(e, aud, key) || !e.w : !u.one.has(n))) out.push({ what: 'HOST.' + n, entry: e || null, write: true });
+  }
+  // (and its review) a write HOST.a.b = ...: a use of the form a.b (said above where its audience may not make it) that
+  // the form's, or the collab member's, entry lets a story write
+  for (const ab of u.write2.keys()) {
+    const [a, b] = ab.split('.'), e = H[a], fe = !e ? null : a === 'collab' ? C[b] || null : formEntry(e, b);
+    if (aud === 'story' && fe && allowed(fe, aud, key) && !fe.w) out.push({ what: 'HOST.' + ab, entry: fe, write: true });
   }
   for (const o of out) o.at = at(o.what, o.write);
   return out;
