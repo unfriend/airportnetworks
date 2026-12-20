@@ -44,6 +44,7 @@ import { spawn, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { freePort } from '../lib/serve.mjs';
 import { norm, fp, read, narrationWrite, narrationLines } from './timeline.mjs';
+import { BESIDE } from './story.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const args = process.argv.slice(2), opt = f => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
 const APP = path.resolve(opt('--app') || ROOT), KEEP = args.includes('--keep');
@@ -253,6 +254,8 @@ try {
 
   // ---- bake: from the relay into a made-up app (tools/engine and hello), built there
   fs.cpSync(path.join(APP, 'tools', 'engine'), path.join(MADE, 'tools', 'engine'), { recursive: true });
+  // (and what story.mjs imports from beside tools/engine/, where the copy has it: this checkout's BESIDE)
+  for (const f of BESIDE) if (fs.existsSync(path.join(APP, f))) { fs.mkdirSync(path.dirname(path.join(MADE, f)), { recursive: true }); fs.copyFileSync(path.join(APP, f), path.join(MADE, f)); }
   fs.cpSync(path.join(APP, 'packages', 'hello'), path.join(MADE, 'packages', 'hello'), { recursive: true });
   const bk = a => spawnSync(process.execPath, [path.join(HERE, 'bake.mjs'), 'hello', '--relay', base, '--root', MADE, ...a], { encoding: 'utf8', env: { ...process.env, BAKE_TOKEN: '', NOTES_TOKEN: '' } });
   const dry = bk(['--dry']);

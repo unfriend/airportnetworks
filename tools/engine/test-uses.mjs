@@ -20,6 +20,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { usesTable, reaches, handReads } from './uses.mjs';
+import { BESIDE } from './story.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const KEEP = process.argv.includes('--keep');
 let fails = 0, checks = 0;
@@ -28,6 +29,8 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'uses-'));
 // the made-up app: tools/engine copied (story.mjs finds its root from its own place), a giver with two sets and a taker
 // made from hello's sources (its own build, the template's, with the list of sets changed)
 fs.cpSync(path.join(ROOT, 'tools', 'engine'), path.join(TMP, 'tools', 'engine'), { recursive: true });
+// (and what story.mjs imports from beside tools/engine/: its BESIDE)
+for (const f of BESIDE) { fs.mkdirSync(path.dirname(path.join(TMP, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(TMP, f)); }
 const giver = path.join(TMP, 'packages', 'giver'), taker = path.join(TMP, 'packages', 'taker'), tsrc = path.join(taker, 'src');
 fs.mkdirSync(path.join(giver, 'src', 'sets'), { recursive: true });
 fs.writeFileSync(path.join(giver, 'story.json'), JSON.stringify({ key: 'giver', title: 'Giver', needs: 311 }, null, 2) + '\n');
