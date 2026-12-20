@@ -49,7 +49,7 @@ is all good from my side, was just an idea a friend had"). The older pages, `doc
 | XM | **Extras as modules: the spaceships first** (the owner, 17 December: "i want the planes functionality to be independent modules, like the stories they should be easy to remove or swap out without a lot of code changes, just removing or replacing the file should be enough"; chose *extras/<name>* "since it can be anything not just a game", the right stick's double click and A *stay for games* (stories never read them), the goggles start *any game they name*, and "spaceships need to be modular, not sure about the flight since that is a studio feature to me"). Each extra a folder `extras/<key>/` (its `extra.json`, code, sounds, tests, README), listed in `extras/index.json` by the scan with fingerprints, cached like a package, so a change to one needs no new `VERSION`; the shell's generic slot `HOST.extras` (load on demand, the two controls, the controllers held by one at a time, a menu entry, presence and effects under the extra's key, presenter mode, the debug line) replaces every `HOST.ships` line in the shell, the engine and the studio; deleting the folder leaves the shell offering nothing, without errors. The flight stays the studio's, its ties to the ships made generic; a goggles item may name an extra to start (the flight by default). `FORMAT` bump (presence, effects, the goggles record). Proof: a copy without `extras/ships/` passes every cheap check, the scan and a headset smoke block. **Released in v373** (17 December, `wf_a292fea0-225`, 0.6M tokens as the run counted them; `FORMAT` networks-80): the slot, the index, the ships moved with their sounds, the goggles' optional `game`, the three copies proven headless (without the folder, a stale index, the starter swapped in). Measured on q3x (headset runs part 90: the whole pass story within every mark; the extra loads in a headset session). Next: the owner's try in a headset (controls, the Spaceship row, goggles starting an extra, a shared room). | `extras` | 4 to 6M |
 | OL | **Occlusion: find out first** (the owner, 16 December: "Occlusion still not working sometimes, why?"; chose *Log it, test sleep*; "i will check with r187 first and then we discuss again"). Occlusion's state, renews and gives-up into the automatic run logs; a sleep-and-wake bench job on q3x; W5's expected result in `docs/spec/worn.md` corrected (a Sharp-text panel is never hidden by a hand); the setting's note says what is never hidden. Fixes after the owner's worn check on r187. **Logging released** (v371, 17 December: occlusion's events and the depth's age in the run logs, the setting's note, W5 corrected, the bench's sleep step and plan `occl-sleep`); **Sleep job done on q3x** (17 December, headset runs part 89): occlusion came back granted and renewed after both a 60 s and a 300 s sleep, 0 errors, so waking from sleep does not explain the failures. Next the owner's worn check on r187, then the discussion. | - | 1 to 1.5M |
 | MR | **The modularity and code review** (the owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want to reach first"). **Read and ranked on 17 December**, read only (`wf_cf55ba85-a02`, `wf_50e3616a-cae`): 82 findings with a checker's verdict each (`docs/history/review-2026-12-17/`), a ranked list of 21 rows in five groups, what we want to reach and the standing choices discussed; its section is below. **Chosen on 17 December** (multiple choice): groups A and B (rows 1 to 10) go into the plan, C and D are noted for later ("note c and d down for now, we might do them later"), the smoke test loses its pasted copy, a change to the framework is tried on airports first. Groups A and B (rows 1 to 10) were built and released on 17 and 18 December (v374 to v381, each measured on q3x); group C (rows 11 to 16) was chosen whole on 18 December and is built and released (v385 to v395; the relay by family and the room test as rounds with no release); row 11's step 4 (alignment and the menu as closed units) waits for their takes to fall. **Paused on the owner's word since 19 December 2026** (*Pause the review here*): nothing more is built for it until the owner says. When it goes on, by the owner's order: the twelve older stories onto the declared hook in one batch; groups D and E on the owner's word. **Read again on 20 December** (the second modularity review, plan row MR2): eight of its built rows hold fully (1, 3, 4, 5, 9, 14, 15 and 16), six only in part (2, 7, 8, 10, 11 and 13), rows 17 to 21 stay open as they were; its ranked list's row 6 is rows 17 and 18 here. | none building, no worktree left (the 33 of group C removed on the owner's word, 19 December) | the review 1.77M (3 to 4M said); each row's size in its section |
-| MR2 | **The second modularity review: stories and shell, the template and guides, quality and tests** (the owner, 20 December 2026: "modularity review: dont change anything for now, review this for modularity, stories and shell should be as independent as possible. how good a template and guidelines is it for creating new stories? what can be improved? code quality? test coverage?"). **Read and ranked on 20 December**, read only, on `dev` at networks-v395 (`wf_674be6e6-d9c`: 27 agents, 4.79M tokens; `wf_43371714-0ce`: 5 agents, 0.55M tokens): 108 findings (70 confirmed, 38 in part), the print-out in `docs/history/review-2026-12-20/`, seven ranked rows (the honest load check; the shell surviving a story that fails to start; the story rules on every push; `hello` rebuilt on the template and a short guide; new stories into smoke, room rounds and bench plans; the older stories, rows 17 and 18 of plan row MR; the contract given meaning); its section is below. Two example stories built from the templates are on `dev` as Experiments cards (`exring`, `exhubs`; packages only, no release; played whole on q3x and q3u, headset runs part 116), kept until the owner says remove them. **Nothing else built.** Chosen: *Plan and logbook*, *Keep, tables updated*; asked which rows to build first (20 December, about 11:26 UTC): *Nothing yet*. **The review rests here until the owner says.** Waits for the owner: the word to start a row, and whether the two examples stay. | none building | the review about 5.3M (8 to 12M said); each row's size in its section |
+| MR2 | **The second modularity review: stories and shell, the template and guides, quality and tests** (the owner, 20 December 2026: "modularity review: dont change anything for now, review this for modularity, stories and shell should be as independent as possible. how good a template and guidelines is it for creating new stories? what can be improved? code quality? test coverage?"). **Read and ranked on 20 December**, read only, on `dev` at networks-v395 (`wf_674be6e6-d9c`: 27 agents, 4.79M tokens; `wf_43371714-0ce`: 5 agents, 0.55M tokens): 108 findings (70 confirmed, 38 in part), the print-out in `docs/history/review-2026-12-20/`, seven ranked rows (the honest load check; the shell surviving a story that fails to start; the story rules on every push; `hello` rebuilt on the template and a short guide; new stories into smoke, room rounds and bench plans; the older stories, rows 17 and 18 of plan row MR; the contract given meaning); its section is below. Two example stories built from the templates are on `dev` as Experiments cards (`exring`, `exhubs`; packages only, no release; played whole on q3x and q3u, headset runs part 116), kept for good as the template's worked examples (the owner, 20 December, about 11:55 UTC). Chosen: *Plan and logbook*, *Keep, tables updated*; asked which rows to build first: *Nothing yet* (about 11:26 UTC), then **_Rows 1 to 5_** (about 11:55 UTC, the session's opening dialog). **Building**: rows 1 to 3 first, each in a worktree of its own (the honest load check, the shell surviving a failed story as networks-v396, the story rules on every push), then rows 4 and 5 (`hello` rebuilt and the short guide; new stories into the long suites); one review and one fix round each (section below, "Building rows 1 to 5"). | rows 1 to 3 building | the review about 5.3M (8 to 12M said); each row's size in its section |
 
 TJ was paused at 20:15 on 14 December 2026 by the late handover's clock ("i need some time to rethink the whole three js
 move plan"); that evening the owner chose two stages, and stage 1 (the spec test) started at about 21:20. Its section
@@ -2748,7 +2748,7 @@ in records.js.
 - Order: row 13 moved before row 11 (it shrinks row 11's units) rather than with the studio's rows at the end; row 16
   released first of the shell rows.
 
-## The second modularity review (MR2): read on 20 December 2026; seven rows ranked, nothing built
+## The second modularity review (MR2): read on 20 December 2026; seven rows ranked, rows 1 to 5 building
 
 The owner, 20 December 2026: "modularity review: dont change anything for now, review this for modularity, stories and
 shell should be as independent as possible. how good a template and guidelines is it for creating new stories? what can be
@@ -2930,33 +2930,42 @@ What building them showed (the hands-on parts of the print-out; each agent's fri
 - **What happens with the two examples**: *Keep, tables updated* (the table in `tools/engine/SPEC.md`, `architecture.html`
   with its figures and the numbers in `docs/maps` regenerated).
 - **Which rows of the second modularity review to build first** (about 11:26 UTC; the options of question 1 below): *Nothing
-  yet* (the review stays in the plan as it is; nothing is built until the owner says).
+  yet* (the review stays in the plan as it is; nothing is built until the owner says). Asked again at the start of the next
+  session (about 11:55 UTC, the same options): **_Rows 1 to 5_** (rows 1 to 3, then the short guide with `hello` rebuilt,
+  then new stories taken into the long suites; the cost said: about 8 to 12M agent tokens).
+- **Whether the two example stories stay** (about 11:55 UTC, the same dialog): **_Keep them for good_**, as the template's
+  worked examples (row 4's guide points at them; they stay on the Experiments set).
 - **The architecture page's "NaN lines without comments"** (the same dialog; an old fault found while the tables were
   written again: the stories figure's hover titles asked each build's record for a line count it does not hold). Offered
   *Repair it now* or *Leave it*; the owner wrote: "drop showing it". Done the same hour: `tools/docs/arch.mjs` no longer
   writes the clause, and `architecture.html` and `docs/architecture/stories.svg` were written again.
 
+### Building rows 1 to 5 (from 20 December 2026, about 12:00 UTC)
+
+Two phases, each builder an Opus agent in a worktree of its own under `.claude/worktrees/`, each followed by one Sonnet
+review and one Opus fix round with every finding; a row is pushed to `dev` once its review and fix are in.
+
+- **Phase 1, three builders at once** (they touch different files): row 1, *the honest load check* (`tools/packages/`,
+  `tools/engine/story.mjs`, tools only, no release); row 2, *the shell surviving a story that fails to start* (the shell's
+  parts, a smoke case, release networks-v396, the only builder to touch `sw.js`, `version.json`, `whatsnew.json` and
+  `index.html`); row 3, *the story rules on every push* (a push script of about five minutes and `docs/agents/testing.md`;
+  the one line in `AGENTS.md` is the main conversation's, since `AGENTS.md` and `CLAUDE.md` sit 11 bytes under the rules
+  check's warning).
+- **Phase 2, after phase 1 is merged**: row 4, *`hello` rebuilt on the template and the short guide* (owns
+  `tools/packages/AUTHORING.md` and `docs/working-on-a-story.md`; points at `exring` and `exhubs`), and row 5, *new stories
+  taken into smoke, room rounds and bench plans* (a shell change in `tools/shell/index/10-story-packages.js`, so a release of
+  its own); row 5's lines for the guide go to row 4's fix round.
+- Row 2's release is measured on q3x only to see it arrive and the short run hold: it changes no frame. A failed story on a
+  real headset is untested until tried there.
+
 ### What waits for the owner
 
-Nothing of the seven rows is started, and the owner's answer of 20 December to question 1 is *Nothing yet*: no row is built
-until the owner says. The questions stay as they were asked, for when the owner comes back to them, each standing on its own:
+Questions 1 and 2 are answered (above): rows 1 to 5, and the examples kept for good. Still open:
 
-1. **Which rows of the second modularity review (plan row MR2) should be built first?** The seven rows are in the ranked list
-   above; rows 1 to 3 are hours each and cannot be seen in a headset.
-   - *Rows 1 to 3: the honest load check, the shell surviving a failed story, the story rules on every push* (Recommended)
-   - *Rows 1 to 5: those three, then the short guide with `hello` rebuilt, then new stories taken into the long suites*
-   - *All seven, the older stories last* (row 6 is a project of its own, a story at a time, judged by ear and headset)
-   - *Nothing yet: leave the review where it is*
-2. **Should the two example stories, *A ring of neighbours* and *Hubs*, stay once rows are built?** They are Experiments cards
-   on `dev` now and count as stories on the public architecture page.
-   - *Keep them on the Experiments set until rows 1 to 5 are built, then decide* (Recommended: they are the test cases for
-     rows 1 and 5, and row 4's guide could point at them)
-   - *Keep them for good, as the template's worked examples*
-   - *Remove both now* (the folders `packages/exring/` and `packages/exhubs/`, `packages/index.json` and the three
-     regenerated tables; a `git rm` the owner names)
-3. **What is left on the cloud machine** (a local relay test server one review agent started, pid 26813, and a git-ignored
+1. **What is left on the cloud machine** (a local relay test server one review agent started, pid 26813, and a git-ignored
    `node_modules` link in the checkout): *Leave both; the machine is reclaimed with the session* (Recommended), or *Say again
    at the start of the next session what is left*.
+2. Rows 6 and 7 (the older stories; the contract given meaning) wait for the owner's word after row 5.
 
 ## Left for later
 
