@@ -205,6 +205,8 @@ const KINDS = {
   async uses(lines, args, ctx) {
     const { table: U, errors } = await usesTable(ROOT);
     if (errors.length) throw new Error(`a build's --uses failed: ${errors.map(e => e.key + ': ' + e.error).join('; ')}`);
+    // (ctx.skip: the new stories a --check leaves out, below)
+    for (const k of ctx.skip || []) delete U[k];
     const by = new Map();
     for (const [k, L] of Object.entries(U)) for (const u of L) { if (!by.has(u.rel)) by.set(u.rel, []); const s = by.get(u.rel); if (!s.includes(k)) s.push(k); }
     const takersN = Object.values(U).filter(L => L.length).length, owners = new Set([...by.keys()].map(f => f.split('/')[1]));
@@ -242,6 +244,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     for (const b of r.bad) console.log(`${f}: ${b}`);
     if (r.bad.length) { stale++; continue; }
     if (r.text === text) { console.log(`${f}: current (${r.n} tables of who takes what)`); continue; }
+    // (the second modularity review, row 5) a new story is named in these tables at the next release, as the other files
+    // brought up to date then (AGENTS.md: a story's branch touches only its folder and the index): a story the file's
+    // tables never name, left out, and the tables then current, is a note, not a failure
+    if (check) {
+      const said = (text.match(/<!-- takenby: [\s\S]*?<!-- \/takenby -->/g) || []).join('\n'), word = k => new RegExp(`(?<![\\w-])${k.replace(/-/g, '\\-')}(?![\\w-])`).test(said);
+      const fresh = ctx.T.filter(t => t.story && !word(t.name)).map(t => t.name);
+      if (fresh.length) {
+        const T2 = ctx.T.filter(t => !fresh.includes(t.name)), r2 = await current(text, { T: T2, S: survey(T2), skip: fresh });
+        if (!r2.bad.length && r2.text === text) { console.log(`${f}: current but for the new ${fresh.length > 1 ? 'stories' : 'story'} ${fresh.join(', ')}, named in its tables at the next release (node tools/engine/takenby.mjs)`); continue; }
+      }
+    }
     if (check) {
       const a = text.split('\n'), b = r.text.split('\n'), at = a.findIndex((l, k) => l !== b[k]);
       console.log(`${f}: out of date from line ${at + 1}: run node tools/engine/takenby.mjs${files.length ? ' ' + f : ''}`); stale++; continue;

@@ -123,8 +123,8 @@
   <rect class="chip open" x="584" y="654" width="160" height="52" rx="6"/>
   <text class="t" x="596" y="676">12 read the old way</text>
   <text class="s" x="596" y="694">the list only shrinks</text>
-  <text class="s" x="290" y="728">22 of the 34 packages declare their hooks; the other 12</text>
-  <text class="s" x="290" y="746">are still read by a fallback in the shell.</text>
+  <text class="s" x="290" y="728">Every package declares its hooks but 12 older ones,</text>
+  <text class="s" x="290" y="746">still read by a fallback in the shell.</text>
 
   <!-- headset -->
   <rect class="panel" x="784" y="560" width="216" height="208" rx="10"/>
