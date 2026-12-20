@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (13.0 KB)
-- 152: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 206: Which suite after which change (26.3 KB)
-- 284: The contract test (three.js stage 1) (2.9 KB)
-- 309: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 360: Cross-checks with pinned libraries (2.4 KB)
-- 380: Listing the tests and the docs' tools (8.5 KB)
-- 468: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 524: The smoke test (`tools/smoke.mjs`) (99.2 KB)
-  - 604: Smoke blocks (54.1 KB)
-  - 690: `--only <words>` and `--block <id>` (2.5 KB)
-  - 716: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 726: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1030: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (35.8 KB)
-- 1155: Other tools (64.1 KB)
-- 1231: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1243: Known red results on this machine (33.3 KB)
-- 1308: Traps for a test writer (12.2 KB)
-- 1421: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (13.2 KB)
+- 154: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 208: Which suite after which change (26.3 KB)
+- 286: The contract test (three.js stage 1) (2.9 KB)
+- 311: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 362: Cross-checks with pinned libraries (2.4 KB)
+- 382: Listing the tests and the docs' tools (8.5 KB)
+- 470: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
+- 526: The smoke test (`tools/smoke.mjs`) (99.2 KB)
+  - 606: Smoke blocks (54.1 KB)
+  - 692: `--only <words>` and `--block <id>` (2.5 KB)
+  - 718: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 728: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1032: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (35.8 KB)
+- 1157: Other tools (64.1 KB)
+- 1233: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1245: Known red results on this machine (33.3 KB)
+- 1310: Traps for a test writer (12.2 KB)
+- 1423: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -123,7 +123,9 @@ a push is the pushed commit or ahead of it, so it parses no file there (the othe
 request to `dev` it parses what the request changes). A change to the workflow is code to the hook, not docs. Proved on
 20 December 2026 in a clean clone on the cloud machine (fetched as the action fetches), the workflow's own scripts run
 in order with nothing of the cloud machine's (no `node_modules` link, no `/opt/pw-browsers`, no `NODE_OPTIONS`, an empty
-home): green; only GitHub proves the two actions and `--with-deps`' `apt-get`.
+home): green, the tier in 280 s (the clone 17 s, Playwright and its browser 10 s; its first try, a shallow clone, found
+`test-records.mjs`'s need of the history, its second `test-uses.mjs`'s cut program, below in "Known red results"); only
+GitHub proves the two actions and `--with-deps`' `apt-get`.
 
 Reading a commit's result from a session: `gh api repos/unfriend/airportnetworks/commits/<sha>/check-runs --jq
 '.check_runs[] | select(.name == "push tier") | [.status, .conclusion, .id, .html_url] | @tsv'` (`status` queued,
