@@ -33,14 +33,19 @@ r = P(['--root=x', '--j', '2']);
 ok(r.values.root === 'x' && r.values.j === 2, '--flag=value and the long name of a short flag');
 ok(refused(['--bogus']) === 'unknown flag --bogus', 'an unknown flag', refused(['--bogus']));
 ok(refused(['-q']) === 'unknown flag -q', 'an unknown short flag', refused(['-q']));
-ok(refused(['--root']) === '--root needs a value <dir>', 'a flag without its value at the end', refused(['--root']));
-ok(refused(['--root', '--check']) === '--root needs a value <dir>', 'a flag without its value before another flag', refused(['--root', '--check']));
-ok(refused(['--root=']) === '--root needs a value <dir>', 'an empty value', refused(['--root=']));
-ok(refused(['-j']) === '-j needs a value <k>', 'a short flag without its value', refused(['-j']));
+ok(refused(['--root']) === '--root needs a value: --root <dir>', 'a flag without its value at the end', refused(['--root']));
+ok(refused(['--root', '--check']) === '--root needs a value: --root <dir>', 'a flag without its value before another flag', refused(['--root', '--check']));
+ok(refused(['--root=']) === '--root needs a value: --root <dir>', 'an empty value', refused(['--root=']));
+ok(refused(['-j']) === '-j needs a value: -j <k>', 'a short flag without its value', refused(['-j']));
 ok(refused(['-j', 'many']) === '-j needs a number, not many', 'a number that is none', refused(['-j', 'many']));
 ok(refused(['--check=1']) === '--check takes no value', 'a value for a flag that takes none', refused(['--check=1']));
 let e2 = ''; try { args({ ...SPEC, positionals: false }, ['f1']); } catch (e) { e2 = e.line; }
 ok(e2 === 'f1: this tool takes no such argument', 'a positional where the tool takes none', e2);
+// (the second modularity review, row 1: a build reads --root itself, as the argument after it) separate: --flag=value refused
+const SEP = { ...SPEC, flags: { ...SPEC.flags, root: { ...SPEC.flags.root, separate: true } } };
+let e3 = ''; try { args(SEP, ['--check', '--root=/x']); } catch (e) { e3 = e.line; }
+ok(e3 === '--root=/x: give its value as the argument after it, --root /x (the tool reads it only there)', 'separate: --flag=value refused, the form to write instead named', e3);
+ok(args(SEP, ['--root', '/x']).values.root === '/x' && refused(['--root=/x']) === '', 'separate: its value as the argument after it taken; --flag=value still taken where separate is not set');
 r = P(['--help']);
 ok(r.help === true, '--help is known without being declared');
 const U = usageOf(SPEC);
@@ -58,7 +63,7 @@ const run = (...a) => spawnSync(process.execPath, [tool, ...a], { encoding: 'utf
 let c = run('--bogus');
 ok(c.status === 2 && c.stdout.split('\n')[0] === 'tools/x.mjs: unknown flag --bogus' && /^usage: /m.test(c.stdout), 'command: an unknown flag prints one line and the usage, exit 2', c.stdout);
 c = run('--root');
-ok(c.status === 2 && c.stdout.split('\n')[0] === 'tools/x.mjs: --root needs a value <dir>', 'command: a flag without its value, exit 2', c.stdout);
+ok(c.status === 2 && c.stdout.split('\n')[0] === 'tools/x.mjs: --root needs a value: --root <dir>', 'command: a flag without its value, exit 2', c.stdout);
 c = run('-h');
 ok(c.status === 0 && /^usage: node tools\/x\.mjs/.test(c.stdout) && c.stdout.includes('x'.repeat(3000)), 'command: -h prints the usage, exit 0', c.stdout.slice(0, 200));
 c = spawnSync('bash', ['-c', `"${process.execPath}" "${tool}" --help | wc -c`], { encoding: 'utf8' });

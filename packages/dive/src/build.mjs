@@ -46,7 +46,7 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
 }
 const { build, use, useFile, buildFlags } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
 // (its own flags beside the build's, a misspelt one refused before the harness's bundle is written: buildFlags)
-buildFlags(here, args, { harness: { type: 'boolean', help: 'writes the set harness\'s bundle (src/shots/bundle.js), not main.js' }, out: { type: 'string', value: '<file>', help: 'with --harness: the bundle there; without: the whole program there (as --full)' } });
+buildFlags(here, args, { harness: { type: 'boolean', help: 'writes the set harness\'s bundle (src/shots/bundle.js), not main.js' }, out: { type: 'string', value: '<file>', separate: true, help: 'with --harness: the bundle there; without: the whole program there (as --full)' } });
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const noExport = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '');
 // the kit, for the harness's bundle alone (main.js's is story.mjs's; the same replaces as late.mjs's kitText)

@@ -2,6 +2,7 @@
 // (docs/working-on-a-story.md; docs/agents/packages.md, "Publishing a package's change"). After editing
 // packages/<key>/src/ (or the package's other files), from the repository root:
 //   node tools/packages/publish.mjs <key> "<what changed, one sentence>" [--test "<what to try>"] [--dry] [--allow-other]
+// (a sentence may start with a dash, "-5% faster"; one word that looks like a flag goes after --: <key> -- "-fast")
 // In order, stopping with a plain sentence at the first problem:
 //  1. refuses when not on dev, in the middle of a merge, or when files outside packages/<key>/ are changed (in the working
 //     tree, or in commits not yet sent); --allow-other lets them through (and commits them too);
@@ -35,14 +36,28 @@ const SITE = 'https://stories.lab.lbi-netmed.com/', BRANCH = 'dev';
 const USAGE = 'usage: node tools/packages/publish.mjs <key> "<what changed, one sentence>" [--test "<what to try>"] [--dry] [--allow-other]';
 // (the second modularity review, row 1: a misspelt --dyr was dropped without a word, and the run went on as a real one) the
 // flags declared once (tools/lib/args.mjs): one unknown, or --test without its sentence, prints the usage and exits 2
-// before anything is read, built or sent; so does a third argument (a sentence not in quotes, or a flag with one dash)
-const { values: V, positionals: pos } = parseFlags({ tool: 'tools/packages/publish.mjs', usage: USAGE.replace(/^usage: /, ''),
+// before anything is read, built or sent; so does a third argument (a sentence not in quotes, or a flag with one dash).
+// (The review of row 1: "-5% faster" was then read as a flag, -5) An argument that starts with a dash and has a space in
+// it, or no letter after its dash, is never a flag: it is taken as written, the sentence or --test's; anything else that
+// starts with a dash is a flag, and a sentence of one such word goes after -- (publish.mjs <key> -- "-fast")
+const RAW = process.argv.slice(2), WORDS = [], argv = [];
+const asWritten = a => typeof a === 'string' && a.startsWith('-') && a !== '--' && (/\s/.test(a) || !/^--?[A-Za-z]/.test(a));
+for (let i = 0; i < RAW.length; i++) {
+  const a = RAW[i];
+  if (a === '--') { argv.push(...RAW.slice(i)); break; }
+  if (a === '--test' && asWritten(RAW[i + 1])) argv.push('--test=' + RAW[++i]);
+  else if (asWritten(a)) { WORDS.push(a); argv.push(`\u0001${WORDS.length - 1}`); }   // (a stand-in parseArgs takes as an argument)
+  else argv.push(a);
+}
+const { values: V, positionals: P0 } = parseFlags({ tool: 'tools/packages/publish.mjs', usage: USAGE.replace(/^usage: /, ''),
+  about: 'A sentence may start with a dash, "-5% faster"; one word that looks like a flag goes after --: publish.mjs <key> -- "-fast"',
   flags: {
     test: { type: 'string', value: '"<what to try>"', help: 'what to try on the test site, in the commit\'s message' },
     dry: { type: 'boolean', help: 'builds and checks, then puts back every file it wrote: no commit, no push' },
     'allow-other': { type: 'boolean', help: 'lets changed files outside packages/<key>/ through (and commits them too)' },
   },
-  positionals: '<key> "<what changed>"' });
+  positionals: '<key> "<what changed>"' }, argv);
+const pos = P0.map(a => (/^\u0001\d+$/.test(a) ? WORDS[+a.slice(1)] : a));
 if (pos.length > 2) { sayNow(`tools/packages/publish.mjs: ${pos.length} arguments where it takes two, the key and one sentence in quotes (${pos.slice(2).map(a => JSON.stringify(a)).join(' ')} besides)\n${USAGE}`); process.exit(2); }
 const ti = V.test === undefined ? -1 : 0, test = (V.test || '').trim();
 const [key, sentence = ''] = pos, dry = V.dry, allowOther = V['allow-other'];

@@ -129,7 +129,7 @@ ok(run('--check').status === 0, 'in step again (both files)');
 r = run('--bogus');
 ok(r.status === 2 && /^tools\/paste\.mjs: unknown flag --bogus\nusage: /.test(r.stdout), 'an unknown flag: one line, the usage, exit 2', r.stdout);
 r = spawnSync(process.execPath, [TOOL, '--check', '--root'], { encoding: 'utf8' });
-ok(r.status === 2 && /--root needs a value <dir>/.test(r.stdout), '--root without its folder: exit 2', r.stdout);
+ok(r.status === 2 && /--root needs a value: --root <dir>/.test(r.stdout), '--root without its folder: exit 2', r.stdout);
 ok(run('--check', '--list').status === 2, 'two modes at once: exit 2');
 ok(run('nope.js').status === 2, 'a file that is no built file: exit 2');
 r = run('--help');

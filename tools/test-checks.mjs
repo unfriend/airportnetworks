@@ -62,7 +62,7 @@ ok(r.status === 2 && /^tools\/checks\.mjs: none has no check$/m.test(r.stdout) &
 r = run('--table', red, '--bogus');
 ok(r.status === 2 && /unknown flag --bogus/.test(r.stdout) && /usage: node tools\/checks\.mjs/.test(r.stdout), 'an unknown flag: exit 2 with the usage', r.stdout);
 r = run('--table');
-ok(r.status === 2 && /--table needs a value <file>/.test(r.stdout), 'a flag without its value: exit 2', r.stdout);
+ok(r.status === 2 && /--table needs a value: --table <file>/.test(r.stdout), 'a flag without its value: exit 2', r.stdout);
 
 // ---- a row another row's check runs: not run twice; run alone when that row is red, to name the fault
 const cover = (bigCode) => table('cover' + bigCode, [
