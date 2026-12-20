@@ -110,6 +110,11 @@ main set; #experiments opens it too. In it:
      example data and no voice: a network, a cell, proteins, the body, a zoom
      across scales, data and sources  (packages/starter-net, starter-cell,
      starter-protein, starter-body, starter-zoom, starter-data)
+  - Two review examples, made on 20 December 2026 from the plain story
+     template and the network template: A ring of neighbours (how a few
+     long-distance friends bring everyone close) and Hubs (a made-up network
+     in which a few nodes hold many links); English and German, with a
+     synthetic voice, made-up data  (packages/exring, packages/exhubs)
   - Cell stress test: the cell map's model cell filled with made-up proteins,
      to read a headset's frame rate  (packages/cellstress/main.js)
   - Protein crowds: up to a million balls standing for proteins, drawn two

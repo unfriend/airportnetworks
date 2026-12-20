@@ -156,6 +156,11 @@ the cell's built files; the body's is the LBI tour's figure and the microanatomy
 own code makes (no scan of a real person); the zoom's is all of these with the airports globe's land (Natural Earth, public
 domain). Each one's `README.md` says so.
 
+The review's two examples (`packages/exring`, `packages/exhubs`; on the Experiments set since 20 December 2026,
+`docs/agents/stories.md`, "The review's two examples") use made-up data only, drawn from fixed seeds and computed when the
+story opens: a town of 1,500 dots and a ring of 60 people, and a network of 320 nodes. Nothing in them is a person's or a
+paper's, so they need no row above. Their voice is synthetic (no one's recording).
+
 ## Inputs not in the repository
 
 | Input | Story | Read by | Held by | Kept where | Without it |

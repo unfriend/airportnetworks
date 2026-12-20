@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 116**.
+**the next part is 117**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 116 measures the two review examples, `exring` (A ring of neighbours) and `exhubs` (Hubs), on q3x and q3u (20 December, 08:37 to 08:46 UTC, networks-v395, AR, 120 Hz): the headsets' own four after-an-update jobs after the two packages-only pushes (`c462386`, `bc82240`), and each story played whole on each headset (`bench.mjs whole`, four jobs, all ending in explore mode). Both hold the frame rate on both devices: a mean of 8.36 to 8.38 ms against the 8.33 ms period, 0.46 to 0.79 missed frames a second, longest frames 26 and 27 ms on q3x (one each, just after the story opened) and 19 and 18 ms on q3u, GPU 41 and 42 % for `exring`, 53 and 54 % for `exhubs`; in explore 8.33 to 8.38 ms with 0 to 6 missed frames in 10 s. No baseline exists for either story, so the numbers say what they are, not that anything improved. Untested: anything worn and a shared room; unheard: both voices.
 
 Part 115 measures v395 on q3x (19 December, 12:49 to 13:32 UTC; the measuring agent's report came back empty, so the part was written from the saved records): all thirteen kinds of studio item fill the registry of kinds from their own files and the item card is built through it (plan row MR, group C, row 12, step 3b, the last release of the group); only `stories/studio.js` changed among the app's files, so the page did not reload and no short run was posted. Eight jobs, all done, on the page the cable helper opened at 11:55:51 (53 to 92 minutes old): airports whole, the studio-edit plan three times, the data network plan three times, airports whole again. Against v392's three studio-edit runs on a page of like age (66 to 77 minutes against 60 to 71) there is no rise beyond the band set before the run (0.1 ms in the mean of three, 0.2 ms in script time): the whole plan 9.016 against 8.941 ms (+0.075), script 4.144 against 4.116 (+0.028), missed 183 against 172; but the eight editing steps each read +0.09 to +0.17 ms higher in the mean (three of them above all three of v392's runs; script +0.02 to +0.10 ms), each inside a step's noise and all of one sign, so a cost of the order of 0.1 ms in editing mode from the registry's two steps (v394 and v395) is possible and not shown. Against v394's three runs on the same page at 8 to 21 minutes old everything reads higher (the whole plan +0.184 ms, script +0.244 ms, the viewing steps and airports with it), which is the page's age and says nothing about the release: airports' script time on this page read 1.174 ms at 2 minutes, 1.342 at 40, 1.351 at 54 and 1.406 at 92 minutes, so after about an hour a page's age is what counts (this corrects part 114's "two kinds of fresh page", true only of the first minutes). The data network plan three times is within 0.023 ms in every step's mean of v393's and v394's (missed 12, 12 and 12 against 13, 10, 4 and 7, 10, 6). Owed: one like-for-like round, the studio-edit plan three times on a young page beside v394's three; until then v395 holds by the measure set for it and a small cost in editing mode is not ruled out. The owner, asked the same afternoon whether to run that round (by dialog, about 14:10 UTC): *Leave it*; the round is not run and the lean stays noted.
 
@@ -82,6 +84,116 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 116. The two review examples played whole on q3x and q3u, with the headsets' own after-an-update jobs (networks-v395, q3x and q3u, AR, 120 Hz)
+
+**Why.** The second modularity review (20 December 2026, plan row MR2: `docs/plan.md`, "The second modularity review") had
+two agents each build an example story from the story template, following only `tools/packages/AUTHORING.md`; the owner
+asked to see them in the end and allowed the test headsets ("feel free to use the test headsets, q3u and q3x should be
+reachable and feel free to put them in bench mode"). Both went to `dev` as Experiments cards, packages only, so the release
+stayed networks-v395 (shell 393): `packages/exring/` (*A ring of neighbours*, from the plain template) and
+`packages/exhubs/` (*Hubs*, from the network template), in commit `c462386` (08:34 UTC) and, for a fix to *Hubs*, `bc82240`
+(08:39 UTC). Neither story has a baseline: nothing was measured of them before, so the numbers below say what they are, not
+that they improved. **There is no number to compare across the two headsets**: a number is compared only with its own
+device's.
+
+**When and what ran.** Both headsets were Quests 3 (q3x page `zxtw6v8v`, q3u page `qt3r5nuh`), bench mode switched on by
+the main conversation, release `networks-v395`, three.js r187, 0 repairs, no page error in the after-an-update jobs (`errs` 0), no job failed, none
+cancelled. Eight jobs in two kinds:
+
+- **The headsets' own *after an update* jobs** (posted by each headset by itself after a packages-only push; `why: update:
+  packages ...`): after `c462386`, q3x `20261220-083723-l35u` (asked 08:37:23, 61.1 s) and q3u `20261220-083709-cj4b` (08:37:09,
+  60.6 s), each opening `exhubs` then `exring`, going to explore, waiting 8 s, measuring 10 s and taking a picture; after
+  `bc82240`, q3x `20261220-084232-3b40` (08:42:32, 31.5 s) and q3u `20261220-084231-dbc3` (08:42:31, 30.5 s), `exhubs` only.
+  All four done, every step ok.
+- **The whole stories**, posted by the main conversation at 08:43:36 to 08:43:40 UTC with `bench.mjs whole <key> --pics n
+  --hs <name>`: each story played from its start to the end of the narration and into explore mode, the job asking for 120
+  Hz, occlusion off, no automatic rate, a fixed view (the scene 1.25 m away, bearing 14 degrees, placed once the headset lay still). The two jobs of a headset run one after the other (the second was taken 84.6 s and 86.7 s after it was asked, as the first ended, after 84.2 s and 86.4 s), the two headsets at once. All four ended in explore mode, done, four steps ok.
+
+| Story | Headset | Job | Played | Measured | Mean ms | Missed a second | Longest ms | Over 25 ms | GPU % | Chapters |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `exring` | q3x | `20261220-084336-w3qg` | 67 s | 38 s | 8.38 | 0.79 | 26 | 1 | 41 | 3 |
+| `exhubs` | q3x | `20261220-084337-f5k1` | 76 s | 39 s | 8.37 | 0.46 | 27 | 1 | 53 | 4 |
+| `exring` | q3u | `20261220-084339-ntmu` | 74 s | 43 s | 8.36 | 0.47 | 19 | 0 | 42 | 3 |
+| `exhubs` | q3u | `20261220-084340-5sa7` | 75 s | 39 s | 8.37 | 0.67 | 18 | 0 | 54 | 4 |
+
+These are `bench.mjs whole --read` of the four records, read again for this part; they agree with the figures the main
+conversation gave the owner. The budget at 120 Hz is 8.33 ms a frame, so a mean of 8.36 to 8.38 ms is the display's own
+period, not a load. **Measured** is 5 s slices of the story at about a quarter to a third of its length: the other 28, 35,
+30 and 35 seconds ("between") are seconds no slice covered, since each measure first settles, so a fault shorter than a
+slice can fall there (`tools/bench/SPEC.md`, "What it does not measure"). The headset's own frame statistics (adb, VrApi)
+for the whole job, in the same order: 118.9, 119.2, 119.5 and 118.6 fps on average, the lowest second 91, 100, 108 and 81 fps
+(all in step 1, while the page and the story opened and the rate settled), CPU 35 to 37 %, 40 or 41 degrees, battery 100 %
+on the charger.
+
+**Chapter by chapter** (mean ms, missed frames, longest frame, in each chapter's measured seconds):
+
+| Run | Chapter 1 | Chapter 2 | Chapter 3 | Chapter 4 |
+|---|---|---|---|---|
+| `exring` q3x | 8.40, 12 missed, 26.07 | 8.35, 3, 16.51 | 8.39, 15, 24.59 | none |
+| `exhubs` q3x | 8.40, 10, 26.73 | 8.35, 2, 16.47 | 8.35, 1, 16.46 | 8.36, 5, 17.23 |
+| `exring` q3u | 8.37, 10, 16.71 | 8.37, 6, 17.03 | 8.35, 4, 18.76 | none |
+| `exhubs` q3u | 8.36, 4, 17.09 | 8.34, 1, 16.13 | 8.39, 5, 17.67 | 8.41, 16, 17.39 |
+
+The slices the tool lists as bad (5 missed frames or more, or a mean past 8.6 ms): `exring` q3x at 8 s (6 missed, 26.07 ms,
+the first slice, as the story opens), 22 s (6 missed) and 69 s (7 missed, 24.59 ms); `exhubs` q3x at 4 s (7 missed, 26.73
+ms, the first slice); `exring` q3u at 4 s and 24 s (5 missed each); `exhubs` q3u at 44 s (5 missed), 71 s (mean 8.62 ms, 6
+missed) and 73 s (6 missed). The two frames over 25 ms on q3x are each in the first measured slice of a run, after the
+story had just opened; q3u had none. `exhubs`' last chapter on q3u is the one slice-group above the rest (95th percentile
+12.68 ms against 9.1 to 9.6 ms elsewhere, 16 missed frames); the same chapter on q3x missed 5 and had a p95 of 9.45 ms.
+One run each: noted, not explained.
+
+**The after-an-update jobs, 10 s of explore each** (the headset opens the story fresh, waits 8 s, then measures):
+
+| After | Headset | Story | Frames | Mean ms | p95 ms | Worst ms | Missed | Script ms | Drawn |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| `c462386` | q3x | `exhubs` | 1,198 | 8.38 | 9.17 | 35.11 | 6 | 0.88 | 102 k triangles, 637 lines, 5 calls |
+| `c462386` | q3x | `exring` | 1,200 | 8.35 | 8.76 | 13.09 | 1 | 0.84 | 1,500 points, 4 calls |
+| `c462386` | q3u | `exhubs` | 1,201 | 8.35 | 9.23 | 16.46 | 3 | 1.00 | 102 k triangles, 637 lines, 5 calls |
+| `c462386` | q3u | `exring` | 1,202 | 8.33 | 9.17 | 12.45 | 0 | 0.96 | 1,500 points, 4 calls |
+| `bc82240` | q3x | `exhubs` | 1,201 | 8.33 | 8.72 | 9.12 | 0 | 0.82 | 102 k triangles, 637 lines, 5 calls |
+| `bc82240` | q3u | `exhubs` | 1,202 | 8.33 | 8.89 | 9.59 | 0 | 0.96 | 102 k triangles, 637 lines, 5 calls |
+
+The one 35.11 ms frame (47.7 ms of stall in the record) is q3x's first `exhubs` explore after a fresh open at 08:37:23; the
+same open after the fix (08:42:32) had none (worst frame 9.12 ms). `bc82240` changed only the last chapter's timeline, which
+the explore measure does not reach, so the two runs of `exhubs` are one scene twice: 8.38 and 8.33 ms in the mean on q3x,
+8.35 and 8.33 on q3u. Their pictures were fetched with the whole runs'.
+
+**What was measured, and what was not.** Frame time (mean, 95th percentile, missed frames, longest frame), script time,
+the headset's own GPU and CPU busy and temperature, for 38 to 43 seconds of each whole story and 10 seconds of explore.
+Four or five pictures of each whole run (one a chapter, one at the end) were fetched and shown to the owner as a sheet; the
+contact sheet is not part of the record. **Untested**: anything worn
+(controllers, placement, comfort, how the scene sits in a room), a shared room (the shared Shortcuts slider and the shared
+Links switch were not tried by two people). **Unheard**:
+both voices, in both languages (the narration of both stories is synthetic and was not played to a person). The sound was
+off in the jobs.
+
+**Where the record differs from what was said before.** The header line of a whole job's record says "AR at 90 Hz"
+(q3x, both stories), "120 Hz" (q3u, `exring`) and "72 Hz" (q3u, `exhubs`): the rate the page reported at the moment the job
+opened it, before the headset's rate settled (the VrApi table's step 1 shows 94.5, 106, 118.5 and 99 fps, then about 119 to
+120). The jobs asked for 120 Hz (`with.hz` 120) and every measured slice has a mean of 8.33 to 8.62 ms (all but one 8.47 or less). The summary given to the owner
+said 120 Hz for all four; the figures agree with it from the second step on. Every other number in that summary
+(mean, missed a second, longest frame, GPU %, played seconds, the four after-an-update jobs' means and misses) is the
+record's.
+
+## What they found
+
+1. **Both stories hold 120 Hz on both Quests 3.** Whole, from the first chapter to explore: a mean of 8.36 to 8.38 ms
+   against the 8.33 ms period, 0.46 to 0.79 missed frames a second, the headset's own 118.6 to 119.5 fps, GPU 41 to 54 %.
+   `exhubs` costs the GPU about 12 points more than `exring` on both (53 and 54 % against 41 and 42 %: a network of 320
+   nodes and 637 links, 102 k triangles, against 1,500 points), and its script time is about the same (0.8 to 1.0 ms).
+2. **The longest frames are one or two a run.** 26 and 27 ms on q3x, each in the first measured slice just after the story
+   opened, and 19 and 18 ms on q3u. One more 24.59 ms in `exring`'s last chapter on q3x. None is a cluster.
+3. **The after-an-update jobs say the same in explore**: 8.33 to 8.38 ms, 0 to 6 missed frames in 10 s. The only large frame
+   is the first `exhubs` explore on q3x after a fresh open (35.11 ms), not seen again.
+4. **The fix to `exhubs`' last chapter (two pairs of sentences drawn on top of each other from 55 s) is not in these
+   numbers.** It is a drawing fault of a panel's lines, not a frame-time fault; the build, `check.mjs --load` and the
+   building agent had all passed it, and the main conversation saw it in a contact sheet. The whole runs were posted after
+   the fix (08:43), so the last chapter of `exhubs` here is the fixed one.
+5. **No baseline, no verdict on a rise.** These are the first measurements of two new stories. A later release that touches
+   the shell or the engine can be read against them on the same device: q3x's and q3u's own rows above.
+6. **The jobs ran cleanly.** Eight jobs, none cancelled, none failed, no page error in the after-an-update jobs, no re-run; q3x and q3u each took their
+   two whole jobs in turn while the other headset ran its own.
 
 ## 115. v395 on q3x: the studio's registry of kinds for all thirteen kinds, on a page an hour old (networks-v395, q3x, plan row MR, group C, row 12, step 3b)
 

@@ -362,7 +362,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   every review finding), `audit-2026-11/` (the November audit's `findings/` and its two software measurements; its
   README, digest, proposal and run plan stay in `docs/audit-2026-11/`), `dive-look/` (the dive's three look reviews; the
   rest stays in `docs/dive-look/`), `stories-screen/` (design A, the landing package's design; the other plans stay in
-  `docs/stories-screen/`), `review-2026-12-17/` (the modularity and code review's print-out of 17 December 2026, an area a file: shell, rooms, engine, stories, modules, studio, relay, tools; the ranked list is in `docs/plan.md`), `multiview-2026-12.md` (the multiview experiment's Quest numbers, three.js r128 against r187),
+  `docs/stories-screen/`), `review-2026-12-17/` (the modularity and code review's print-out of 17 December 2026, an area a file: shell, rooms, engine, stories, modules, studio, relay, tools; the ranked list is in `docs/plan.md`), `review-2026-12-20/` (the second modularity review's print-out of 20 December 2026: its own `README.md`, then the findings file cut at its headings, a part a file: the twelve areas, the claims run a second time, the two hands-on parts and the timed checks; the ranked list is in `docs/plan.md`), `multiview-2026-12.md` (the multiview experiment's Quest numbers, three.js r128 against r187),
   `releases.md`, `decided.md`, `shared-spaces-test-log.md`, `setup-and-release-old.md`, `readme-files-table.md`, `agents-map-2026-12.md` (`AGENTS.md`'s map until 14 December 2026, word for word), `steps-<YYYY-MM>.md`
   (the running record's step lines once more than 24 hours old, a month a file, written by `tools/docs/now.mjs`). `docs/history.md`
   is the index of the owner's words behind the rules.
@@ -613,6 +613,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   the starter's (`build.mjs`, `engine/`, `sets/`, `timeline.json`, `text.json`, `shape.json`, `program.json`, `test-data.mjs`,
   `README.md`; the data one also `data/gen_data.mjs`; the protein and zoom ones `models.json`), the protein and zoom ones
   `models/` (four `.mol` files and `index.json`, copied from ppicell's); `docs/agents/stories.md`, "The starters' examples".
+- `packages/exring/`, `packages/exhubs/` - the review's two example stories (20 December 2026, on the Experiments set, no
+  `order`; *A ring of neighbours* from the plain template, *Hubs* from the network one): `story.json` and `README.md` by hand,
+  `main.js` (built), `src/` (`build.mjs`, `engine/`, `sets/` with `data.js`, `timeline.json`, `text.json`, `test-data.mjs`),
+  `audio/narration.mp3` (synthetic, both languages); kept until the owner says remove them; `docs/agents/stories.md`, "The
+  review's two examples".
 - `packages/exposome/` - *Invisible threads*, the chemical exposome (v212, on the Experiments set): `story.json`, `main.js`
   (built), `minis.js`, `icon.png`, `audio/`, `data/` (derived numbers, `targets.bin`, `ppi.bin`, `diseases.bin`,
   `names.json`), `README.md`, and `src/` its sources (`build.mjs`, `c-cut.mjs`, `engine/`, `sets/`, the data generator

@@ -48,7 +48,8 @@ is all good from my side, was just an idea a friend had"). The older pages, `doc
 | QR | **QR codes for anchors, a cheap trial first** (the owner, 16 December: "if its cheap lets try and test"). Quest Browser gives a page both passthrough cameras (part 58) but no lens data, no camera pose and no WebXR `camera-access`. Bench scripts on q3u: `BarcodeDetector`, decode time (jsQR in a Worker, never added to the app), frame time while decoding, capture timing; a print page for the owner's range test later. Anchors from codes are decided after the numbers. **Trial done** (headset runs part 88, 16 December): codes can be read only with our own decoder (`BarcodeDetector` is present but has no QR service), jsQR at 640 px costs about 0.2 ms a frame while reading 5 times a second, capture times are on the XR clock (each read can be paired with a head pose), no lens or pose data. **Next, the owner's range test**: the print page (three codes, 160, 108 and 71 mm) stood in front of q3u at 0.5, 1, 2 and 3 m, then `qr-range.js` (`tools/bench/camera/README.md`, "The QR trial"). Anchors from codes are decided after it. | `qr-trial` | 0.5 to 1M |
 | XM | **Extras as modules: the spaceships first** (the owner, 17 December: "i want the planes functionality to be independent modules, like the stories they should be easy to remove or swap out without a lot of code changes, just removing or replacing the file should be enough"; chose *extras/<name>* "since it can be anything not just a game", the right stick's double click and A *stay for games* (stories never read them), the goggles start *any game they name*, and "spaceships need to be modular, not sure about the flight since that is a studio feature to me"). Each extra a folder `extras/<key>/` (its `extra.json`, code, sounds, tests, README), listed in `extras/index.json` by the scan with fingerprints, cached like a package, so a change to one needs no new `VERSION`; the shell's generic slot `HOST.extras` (load on demand, the two controls, the controllers held by one at a time, a menu entry, presence and effects under the extra's key, presenter mode, the debug line) replaces every `HOST.ships` line in the shell, the engine and the studio; deleting the folder leaves the shell offering nothing, without errors. The flight stays the studio's, its ties to the ships made generic; a goggles item may name an extra to start (the flight by default). `FORMAT` bump (presence, effects, the goggles record). Proof: a copy without `extras/ships/` passes every cheap check, the scan and a headset smoke block. **Released in v373** (17 December, `wf_a292fea0-225`, 0.6M tokens as the run counted them; `FORMAT` networks-80): the slot, the index, the ships moved with their sounds, the goggles' optional `game`, the three copies proven headless (without the folder, a stale index, the starter swapped in). Measured on q3x (headset runs part 90: the whole pass story within every mark; the extra loads in a headset session). Next: the owner's try in a headset (controls, the Spaceship row, goggles starting an extra, a shared room). | `extras` | 4 to 6M |
 | OL | **Occlusion: find out first** (the owner, 16 December: "Occlusion still not working sometimes, why?"; chose *Log it, test sleep*; "i will check with r187 first and then we discuss again"). Occlusion's state, renews and gives-up into the automatic run logs; a sleep-and-wake bench job on q3x; W5's expected result in `docs/spec/worn.md` corrected (a Sharp-text panel is never hidden by a hand); the setting's note says what is never hidden. Fixes after the owner's worn check on r187. **Logging released** (v371, 17 December: occlusion's events and the depth's age in the run logs, the setting's note, W5 corrected, the bench's sleep step and plan `occl-sleep`); **Sleep job done on q3x** (17 December, headset runs part 89): occlusion came back granted and renewed after both a 60 s and a 300 s sleep, 0 errors, so waking from sleep does not explain the failures. Next the owner's worn check on r187, then the discussion. | - | 1 to 1.5M |
-| MR | **The modularity and code review** (the owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want to reach first"). **Read and ranked on 17 December**, read only (`wf_cf55ba85-a02`, `wf_50e3616a-cae`): 82 findings with a checker's verdict each (`docs/history/review-2026-12-17/`), a ranked list of 21 rows in five groups, what we want to reach and the standing choices discussed; its section is below. **Chosen on 17 December** (multiple choice): groups A and B (rows 1 to 10) go into the plan, C and D are noted for later ("note c and d down for now, we might do them later"), the smoke test loses its pasted copy, a change to the framework is tried on airports first. Groups A and B (rows 1 to 10) were built and released on 17 and 18 December (v374 to v381, each measured on q3x); group C (rows 11 to 16) was chosen whole on 18 December and is built and released (v385 to v395; the relay by family and the room test as rounds with no release); row 11's step 4 (alignment and the menu as closed units) waits for their takes to fall. **Paused on the owner's word since 19 December 2026** (*Pause the review here*): nothing more is built for it until the owner says. When it goes on, by the owner's order: the twelve older stories onto the declared hook in one batch; groups D and E on the owner's word. | none building, no worktree left (the 33 of group C removed on the owner's word, 19 December) | the review 1.77M (3 to 4M said); each row's size in its section |
+| MR | **The modularity and code review** (the owner, 17 December 2026: "review this for modularity, is the code clean, could it be better etc, discuss what we want to reach first"). **Read and ranked on 17 December**, read only (`wf_cf55ba85-a02`, `wf_50e3616a-cae`): 82 findings with a checker's verdict each (`docs/history/review-2026-12-17/`), a ranked list of 21 rows in five groups, what we want to reach and the standing choices discussed; its section is below. **Chosen on 17 December** (multiple choice): groups A and B (rows 1 to 10) go into the plan, C and D are noted for later ("note c and d down for now, we might do them later"), the smoke test loses its pasted copy, a change to the framework is tried on airports first. Groups A and B (rows 1 to 10) were built and released on 17 and 18 December (v374 to v381, each measured on q3x); group C (rows 11 to 16) was chosen whole on 18 December and is built and released (v385 to v395; the relay by family and the room test as rounds with no release); row 11's step 4 (alignment and the menu as closed units) waits for their takes to fall. **Paused on the owner's word since 19 December 2026** (*Pause the review here*): nothing more is built for it until the owner says. When it goes on, by the owner's order: the twelve older stories onto the declared hook in one batch; groups D and E on the owner's word. **Read again on 20 December** (the second modularity review, plan row MR2): eight of its built rows hold fully (1, 3, 4, 5, 9, 14, 15 and 16), six only in part (2, 7, 8, 10, 11 and 13), rows 17 to 21 stay open as they were; its ranked list's row 6 is rows 17 and 18 here. | none building, no worktree left (the 33 of group C removed on the owner's word, 19 December) | the review 1.77M (3 to 4M said); each row's size in its section |
+| MR2 | **The second modularity review: stories and shell, the template and guides, quality and tests** (the owner, 20 December 2026: "modularity review: dont change anything for now, review this for modularity, stories and shell should be as independent as possible. how good a template and guidelines is it for creating new stories? what can be improved? code quality? test coverage?"). **Read and ranked on 20 December**, read only, on `dev` at networks-v395 (`wf_674be6e6-d9c`: 27 agents, 4.79M tokens; `wf_43371714-0ce`: 5 agents, 0.55M tokens): 108 findings (70 confirmed, 38 in part), the print-out in `docs/history/review-2026-12-20/`, seven ranked rows (the honest load check; the shell surviving a story that fails to start; the story rules on every push; `hello` rebuilt on the template and a short guide; new stories into smoke, room rounds and bench plans; the older stories, rows 17 and 18 of plan row MR; the contract given meaning); its section is below. Two example stories built from the templates are on `dev` as Experiments cards (`exring`, `exhubs`; packages only, no release; played whole on q3x and q3u, headset runs part 116), kept until the owner says remove them. **Nothing else built.** Chosen: *Plan and logbook*, *Keep, tables updated*. Waits for the owner: which rows to build first, and whether the two examples stay. | none building | the review about 5.3M (8 to 12M said); each row's size in its section |
 
 TJ was paused at 20:15 on 14 December 2026 by the late handover's clock ("i need some time to rethink the whole three js
 move plan"); that evening the owner chose two stages, and stage 1 (the spec test) started at about 21:20. Its section
@@ -2746,6 +2747,209 @@ in records.js.
   question on how far to cut dropped (part 05 in three, the dispatcher left for later).
 - Order: row 13 moved before row 11 (it shrinks row 11's units) rather than with the studio's rows at the end; row 16
   released first of the shell rows.
+
+## The second modularity review (MR2): read on 20 December 2026; seven rows ranked, nothing built
+
+The owner, 20 December 2026: "modularity review: dont change anything for now, review this for modularity, stories and
+shell should be as independent as possible. how good a template and guidelines is it for creating new stories? what can be
+improved? code quality? test coverage?" And, in the same session: "i want to see these example stories in the end, also feel
+free to use the test headsets, q3u and q3x should be reachable and feel free to put them in bench mode". The review only
+read; nothing in the code was changed. The one change to the repository is the two example stories, which the owner asked
+to see (below). The first run, on the session's checkout of `main` (networks-v362, 644 commits behind `dev`), was stopped
+when the main conversation saw where it stood; the owner answered "oh good spot, please do the review for dev", and it was
+read again on `dev`.
+
+**How it was read.** On `dev` at networks-v395 (shell 393, commit `c8e98db`, before the examples), read only.
+
+- `wf_674be6e6-d9c`: 61 minutes, 27 agents, 4,790,763 agent tokens. Twelve areas, each read by one agent, each finding checked
+  by a second agent who opened the cited places again. Two agents each built an example story following only
+  `tools/packages/AUTHORING.md` (the hands-on parts). One agent ran the checks and quick tests in a copy of `dev` and
+  timed them.
+- `wf_43371714-0ce`: 10 minutes, 5 Sonnet agents, 551,487 agent tokens. The claims still unsettled were run or counted
+  again, so that none was left unsettled.
+- Result: **108 findings; 70 confirmed, 38 confirmed in part (corrected by the checker, whose word stands).** Severity and
+  effort (S hours, M a day or two, L several days) are the reviewers'.
+- Cost: about 5.3M agent tokens in the two finished runs, plus the stopped first run and the main conversation; under the 8
+  to 12M said beforehand.
+- The print-out, a part a file, with every finding's file and line and both checks' verdicts:
+  `docs/history/review-2026-12-20/` (its `README.md` lists the files; Grep it, the ids such as `story-contract-6` are its
+  headings). Counts are as read that day and drift.
+
+**The reviewers' scores, out of 10** (the owner's questions on the left):
+
+| Question | Score | The twelve areas |
+|---|---:|---|
+| Stories and shell as independent as possible | 6 to 7 | the shell knows stories 7, independent delivery 7, the contract 6, shared rooms 6, the engine as a module system 6, story to story 6 |
+| How good a template | 7 | the templates and `new.mjs` 7 |
+| How good the guidelines | 5 | the guides 5 |
+| The older stories against the standard a new story gets | 5 | older stories 5 |
+| Code quality | 6 | the shell and relay 6, the engine, tools and stories 6 |
+| Test coverage | 6 | tests 6 |
+
+### What holds and stays the model
+
+- No shell code compares a story key, and `story.json` drives the cards. A new story needs nothing outside its folder but
+  the generated `packages/index.json`; a change to one package ships without a release.
+- All 498 story-side source files stay inside the story group of `HOST`. Template code calls no `HOST` name at all.
+- The shell's parts are real modules (no `eval`, no `var`, almost no TODO), settings are one table, and the build's messages
+  name the file and the fix.
+- The template is good: one command (`new.mjs --build`) gave a story that built and passed `check.mjs --load` in one to three
+  minutes, a shared slider is one `XDEF` line and one `{ field }` row, a missing translation gets an exact error, and
+  `publish.mjs --dry` lists exactly what it would commit. The Node tests are strong and a real headset runs after every release.
+- On a copy of `dev` the cheap checks took 25 s and were green (35 ok, 1 warning); the quick tests passed 66 of 69 in 253 s
+  (one failed only because the copy had no git history, two need a browser).
+
+### What still couples stories and shell
+
+- **A story that throws while starting locks the shell on its loading card until reload.** Run and confirmed on a package whose
+  factory throws: `HOST.busy` stays true and `HOST.cur` null (`tools/shell/index/14-starting-and-swapping-stories.js:165`,
+  no `try`). A throw inside a frame (a set's `update`) was run too and **refuted**: the shell stays usable, at the cost of a
+  page error every frame.
+- **Faults in a story's hooks are swallowed**: about 20 empty catches around `state()`, `view()`, `place()` and `panels()`
+  (22 by the reviewer, 18 by the first check's own count); about 420 empty or comment-only catches in all across the shell,
+  the extras and the relay.
+- **Stories depend on each other.** 14 of 32 builds paste files from 9 other stories; removing `lbi` breaks 7 builds;
+  `zoom`'s `main.js` is 85 % other stories' bytes (1,836,270 of 2,168,681), and a comment fix in `lbi`'s `body.js` makes
+  devices fetch six stories again (5.48 MB).
+- **Two generations of story.** None of the 15 main-screen stories is on the full standard; 23 of 32 use none of it; only the
+  six starters do. `airports`, the pilot, names its parts by hand, not through the groups; twelve stories are still read
+  through the old string seam (`INFO_TODO`, `tools/packages/check.mjs:111`).
+- **The contract is a list of names.** 74 of 79 story-group names have no description; `HOST.xr` (88 members) and `HOST.room`
+  are open whole; the play, seek and mode object is written down nowhere; no `HOST` name has a version.
+- **Per-story tables sit outside the folders** (backgrounds in `sfx.js`, the bench plans, the room-test entries,
+  pronunciations), and **adding a story turned four cheap-check rows red** (seen today: `stories`, `takenby`, `arch`, `maps`).
+
+### The template, the checks and the guide
+
+The checks are the problem; each was reproduced by running it on the example `exring` or `exhubs`:
+
+- `check.mjs --load` plays only about 0.5 to 3.5 s and then sits paused at half the story's length, so a set that throws in
+  a later chapter passes (a `wobble is not defined` thrown from the second half fired 223 times in 4 s once the story played,
+  and the check said ok). It passes on an old `main.js` after a failed build. A negative node count, an unknown network
+  option and a layout number past the list pass silently.
+- `build.mjs --chek` writes instead of checking; `check.mjs --lood` is accepted and loads nothing. By reading only, not run:
+  `publish.mjs --dyr` would publish for real.
+- The guide (`tools/packages/AUTHORING.md`) is 2,268 lines; an author reads about 24,000 words before a first publish (the
+  reviewer's count across three files). Its running example `hello` is built the old way (no groups, no `text.json`, its own
+  112-line `e7_app.js`, `needs` 321). It says it describes networks-v352, three.js r128 and 401 parts; today that is v395,
+  r187 and 652 `//#part` lines. `docs/working-on-a-story.md` never mentions `new.mjs`. No glossary, no list of build messages,
+  no picture. AUTHORING's smoke line and the smoke test disagree (below, row 5).
+
+### Code quality
+
+Good: real modules, one settings table, messages that name the file and the fix. Weak: about 420 empty catches; only 42 % of
+`shared.js` sits in recorded units, and the code stories talk to is in none; `drawPanel` is 758 lines; the parts'
+dependencies are hand tables, so a misspelt name passes the build; `tools/engine/kit.js:239` says the engine calls a set's
+`dispose` and nothing does; half the story source bytes are data lines.
+
+### Test coverage
+
+No gate on a push: no CI and no hook, and 33 releases since `main` moved (`docs/agents/testing.md:32`). New stories fall
+outside the long suites. Eleven stories have no test of their own (`cellstress`, `endo`, `flock`, `hello`, `lbi`, `micro`,
+`nmd`, `ovary`, `pet`, `robots`, `zoom`; six on the main screen). The list of known red results is prose, so runners cannot tell
+old red from new.
+
+### The ranked list
+
+Sizes: S hours, M a day or two, L several days, XL a project of its own. Each cited file and line was checked in the
+repository on 20 December 2026 (a line that had moved is given as found: `check.mjs` 548 and 552 for the findings' 560 and
+566, `story.mjs` 764 for 763, `collab/stories.mjs` 16 and 228 for 15 and 223).
+
+| # | What | Why, with the evidence | Where | Done when |
+|---|---|---|---|---|
+| 1 | **Make the load check honest** (hours to a day). Play every chapter, open every explore scene, refuse a stale build, refuse unknown flags and nonsense values. | A load check that lets broken stories through is the author's only safety net. `--load` plays about 0.5 to 3.5 s then sits paused at half-time; it passes on an old `main.js` after a failed build; `build.mjs --chek` writes; `check.mjs --lood` is accepted; `publish.mjs --dyr` would publish (read, not run); `n: -5`, an unknown network option and `net_lb: 7` of three layouts pass build and check. | `tools/packages/check.mjs:548` and `:552` (the play, then the pause at half), `:389` (`--check` of the build only under `--build`, warns only), `:41` and `:98` (flags skipped); `tools/engine/story.mjs:1312` and `:1424` (flags read by `includes`); `tools/packages/publish.mjs:35` to `:38`; `tools/engine/e3_story.js:969` (`num` rounds, the guide does not say) | A set broken in a late chapter of an example fails `--load`; a failed build leaves `--load` red; `--chek`, `--lood` and `--dyr` exit 2; the three silent values are refused by the build; a test for each in `tools/packages/test-check.mjs` |
+| 2 | **Let the shell survive a story that fails to start, and report hook faults once** (hours). | A new author's first mistake leaves a headset on the loading card until reload. Hook faults vanish: the author learns of a broken `state()` only from a room that quietly does not follow. | `tools/shell/index/14-starting-and-swapping-stories.js:165` (the factory call), `:171` (the only `busy = false`), `:85` (`if (this.busy) return`); the hook catches at `tools/shell/shared/04-nearby-rooms-and-stations.js:697`, `tools/shell/shared/08-headset-menu.js:151`, `tools/shell/index/14-starting-and-swapping-stories.js:240` | A package whose factory throws shows an error, opens the picker and lets the next story start (a smoke case); a throwing hook writes one console line per hook and story, not a flood and not nothing |
+| 3 | **Run the story rules on every push** (hours). `check.mjs` without loading over all packages, plus a tier of about five minutes. | Nothing runs on a push: `main` is at v362, `dev` at v395, 33 releases apart, and the long suites (1.5 h smoke, 50 min rooms) would have to be bisected at the next move. The cheap checks take 25 s; `test-own.mjs --no-browser` 253 s. | `docs/agents/testing.md:32` (dev gets only `checks.mjs`); no `.github`, `.git/hooks` holds only samples; `tools/checks.mjs`, `tools/test-own.mjs` | One push script (or hook) runs `checks.mjs`, `check.mjs` over every package, `test-own.mjs --no-browser`, `contract.mjs`; a story broken on purpose is stopped before the push |
+| 4 | **Rebuild `hello` on the template and cut the guide to a short current path with a glossary** (a day or two). | The guide teaches the old shape (sections 1 to 12 take their examples from `hello`, 41 mentions) and no short path exists. Its facts are stale and no tool watches the guides: `rules.mjs` reads only `CLAUDE.md`, `AGENTS.md` and `docs/agents`. | `tools/packages/AUTHORING.md:80`, `:85`, `:145`, `:385`; `docs/working-on-a-story.md:147` (no `new.mjs` in the file); `packages/hello/story.json:17` (`needs` 321), `packages/hello/src/engine/e7_app.js` (112 lines, own `APP`), `packages/hello/src/engine/e3_story.js:6` (parts by hand) | `hello` is made by `new.mjs` and passes the same checks the starters do; the guide opens with about 20 terms and a first change in five commands; `rules.mjs` reads `tools/packages/*.md` and a count such as 652 parts is generated or dropped |
+| 5 | **Take new stories into smoke, room rounds and bench plans automatically** (a day or two). | A story made by `new.mjs` starts without an `order`, so the smoke test's per-story steps skip it and `smoke-all.mjs --blocks exring` answers `no such block`; room rounds need a hand-written entry (a missing one is a note); eleven stories have no test; six per-story lists live outside the folders. | `tools/shell/index/10-story-packages.js:34` (`app` only when `order` lists the key); `tools/smoke/head.mjs:136`; `tools/smoke-all.mjs:56`; `tools/packages/AUTHORING.md:1283` against `:1409`; `tools/collab/stories.mjs:16` (19 entries) and `:228`; `tools/voice/say.json` (9 stories); `tools/spec/contract.mjs:41`; `tools/packages/check.mjs:107`; `docs/maps/facts.json:25` (the package count pinned) | A story without `order` gets smoke's story steps; a room round for any listed story is made from its `src/shape.json` and a missing entry fails; a seek test (`set` drawn at t1, t2, t1) over every package; adding a story turns no cheap-check row red |
+| 6 | **Move the older stories** (L to XL, a design step first; rows 17 and 18 of the review of 17 December, plan row MR). First the takers of `lbi/body` and `micro/organs`, where the engine's parts are proven equal bit for bit, then `airports` onto the groups. | Every story-layer rule must hold twice. The engine's body, cell and crowd parts exist and are proven equal (`BODYK`, `ORGANK`, `CELLK`, `PROTK`) yet no older story takes them; the 16 giver edges remain (`lbi/body` x5, `micro/organs` x4, `ppicell` x7); 14 of 32 builds paste from other stories and `zoom` is 85 % pasted. | `tools/engine/test-body.mjs:5` (bodyCloud equals `lbi`'s scan to the last bit); `tools/engine/e1_head.js:2237` (`ORGANK`); `tools/packages/AUTHORING.md:1937`; `packages/airports/src/engine/e3_story.js:15` and `e4_explore.js:363` (parts listed by hand); `tools/engine/groups.mjs:139` (`@explore-std`, only the six starters take it); `packages/zoom/src/build.mjs:32` (`REUSE` pastes `ppicell`); `tools/packages/check.mjs:111`; `tools/shell/index/14-starting-and-swapping-stories.js:170` | `pet`, `ovary` and `topo` take `bodyCloud` and `ORGANK` with `progdiff`, `same`, `panelsame` and `xrsame` showing nothing, and a whole run on q3x; then `lbi`, `micro`; then `airports` on `@story-std` and `@explore-std`; `INFO_TODO` shrinks |
+| 7 | **Give the contract meaning** (M). One line per name, the members listed, a state-shape check for every story, a version on effects. | A shell rewrite has no written behaviour to keep. 74 of 79 names have no description; `HOST.xr` and `HOST.room` are open whole; `HOST.x = ...` from a story is invisible to the groups check; the state's shape is checked for 9 stories (23 are unwatched); an effect carries no version (all four stories that use effects are at version 0); `storyApi` has been 1 since packages began. | `tools/packages/SPEC.md:264` (the generated table, from this line); `tools/spec/surface.json:35` and `:142`; `tools/spec/scan.mjs:453` and `:536`; `tools/engine/e5_xr.js:1018`; `tools/spec/contract.mjs:41` (4 stories); `tools/engine/story.mjs:764`; `tools/packages/AUTHORING.md:1125`; `tools/shell/shared/04-nearby-rooms-and-stations.js:624` and `:635`; `tools/shell/index/10-story-packages.js:13` | `surface.mjs --check` fails an empty description; member forms for `xr`, `room` and `anchor`; a contract pass opens every package and checks its return's keys; a shape fingerprint for every story under the same `COLLAB_V`; an effect's envelope carries the version and an old copy drops a new effect once, logged |
+
+Order and links between them: 1 to 3 are small, need no headset and protect every later row (1 first: the others are proved
+with the load check). 4 and 5 are what an outside author meets. 6 is the old open work; 7 is the written contract the shell
+and the older stories both lean on.
+
+### How the earlier review's rows stand now, and how the seven relate to them
+
+Of the rows of the review of 17 December built since (above, "The modularity and code review (MR)"), **eight hold fully**
+(rows 1, 3, 4, 5, 9, 14, 15 and 16) and **six only in part**: the test kit (row 2), the declared hook (row 7: twelve stories
+still go through the old seam), `HOST` in groups (row 8: names only, 74 of 79 with no meaning), the extras (row 10), the
+units of `shared.js` (row 11: 42 % in recorded units) and the studio as a page (row 13). **Rows 17 to 21 stay open as they
+were.** Rows 6 and 12 of that list are in neither count: the summary the owner was given did not sort them, and the findings' own
+check lists call row 6 (the small faults) "partly" because `check.mjs` is not one of `checks.mjs`'s rows, and use the number
+12 for the extras.
+
+The seven rows here relate to those as: **row 6 here is rows 17 and 18 there** (the older stories and the sets three or more
+stories take), put in the order the evidence gives (the takers first, `airports` last); row 7 here sharpens rows 7 and 8
+there; rows 1 to 5 are new (the authors' road and the gates), apart from the checks' flags (row 3 there, "arguments that
+refuse", reached the smoke test and `smoke-all.mjs`, not the story tools). Rows 19 to 21 there (data out of code, r128's
+removal, history out of comments) were not ranked again; `zoom`'s 85 % is row 19's number today.
+
+### The two example stories, and what building them showed
+
+Both are on the test site as Experiments cards, **packages only, no shell release** (the release stays networks-v395): *A ring
+of neighbours* (`packages/exring/`, from the plain template: a made-up town of 1,500 dots, then 60 people in a ring each
+knowing 4 neighbours and six long-distance shortcuts; the average number of steps falls from 7.9 to 4.4, the longest from 15
+to 10; a shared Shortcuts slider) and *Hubs* (`packages/exhubs/`, from the network template: a made-up scale-free network of
+320 nodes and 637 links, a hub of 48 links, a shared Links switch). English and German, a synthetic voice in both (unheard),
+a test of their own (15 and 19 checks, all passing). Commits `c462386` (08:34 UTC) and `bc82240` (08:39 UTC). Played whole on
+q3x and q3u they hold the frame rate (headset runs part 116: a mean of 8.36 to 8.38 ms at 120 Hz, 0.46 to 0.79 missed frames
+a second). Details of the stories: `docs/agents/stories.md`, "The review's two examples".
+
+What building them showed (the hands-on parts of the print-out; each agent's friction list):
+
+- **What went well**: a first green check in about a minute (4 commands); the timeline as JSON; a shared control for one line
+  and one row; exact errors for a missing language; `shot.mjs` for a set alone in a second; the voice rendered in minutes.
+  The scaffold's time: one command gave a story that built and passed in one to three minutes; each example took its agent
+  about 25 to 40 minutes with the voice.
+- **The load check passed a broken set** (`exring`, row 1), and **passed on a stale `main.js`**, and **`netGen` took `n: -5`
+  and `net_lb: 7`** (`exhubs`, row 1).
+- **The guide**: two rules for which scene explore opens on conflict (AUTHORING lines 30 and 247); about 1,230 of its 2,268
+  lines read to add one chapter, much of it history and plan codes; its example `hello` is the agent's own story built the
+  old way; the title has no second language in section 15; `num()` rounds to whole numbers and the guide does not say so;
+  the set contract and the kit's arguments are sent to another story's folder.
+- **Small things**: `--set ring` named the template's ball after the set; `shot.mjs` reports the generated file's line;
+  `narrate.mjs` prints maintainer steps to an author and its voice tools use mismatched ports; a bad `start` in the timeline
+  does not name the parameter; `publish --dry` printed two contradictory GitHub lines.
+- **What the builds did not catch**: in `exhubs`' last chapter two pairs of sentences were drawn on top of each other from
+  55 s (the first two line events of a `turns(...)` cell had no `dur`). The build, `check.mjs --load` and the building agent
+  all passed it; the main conversation saw it in a contact sheet and fixed it (`bc82240`: `dur: 9` and `dur: 4.5` in
+  `packages/exhubs/src/timeline.json`). That is row 1's case in a drawing.
+- `node tools/checks.mjs` with the examples in: 31 ok, 4 failed (`stories` and `takenby`: the table in `tools/engine/SPEC.md`;
+  `arch`; `maps`), 1 warning (`now`). The four red rows are what the owner's choice *Keep, tables updated* repairs
+  (`tools/engine/SPEC.md`, `architecture.html` and `docs/maps/` regenerated, so the public architecture page counts the two
+  examples as stories).
+
+### The owner's choices so far (20 December 2026, multiple choice)
+
+- **How to see the two example stories**: *Test site, Experiments* (commit the two example packages to `dev`, packages only, no
+  shell release; "They stay until you say remove them").
+- **Where the result goes** (about 08:50 UTC): *Plan and logbook* (the ranked list as a new row in `docs/plan.md`, a step line
+  in `docs/now.md`, the four headset runs in `docs/headset-runs.md`, a post in the developer logbook; docs only, no code
+  changes).
+- **What happens with the two examples**: *Keep, tables updated* (the table in `tools/engine/SPEC.md`, `architecture.html`
+  with its figures and the numbers in `docs/maps` regenerated).
+
+### What waits for the owner
+
+Nothing of the seven rows is started. Questions, each standing on its own:
+
+1. **Which rows of the second modularity review (plan row MR2) should be built first?** The seven rows are in the ranked list
+   above; rows 1 to 3 are hours each and cannot be seen in a headset.
+   - *Rows 1 to 3: the honest load check, the shell surviving a failed story, the story rules on every push* (Recommended)
+   - *Rows 1 to 5: those three, then the short guide with `hello` rebuilt, then new stories taken into the long suites*
+   - *All seven, the older stories last* (row 6 is a project of its own, a story at a time, judged by ear and headset)
+   - *Nothing yet: leave the review where it is*
+2. **Should the two example stories, *A ring of neighbours* and *Hubs*, stay once rows are built?** They are Experiments cards
+   on `dev` now and count as stories on the public architecture page.
+   - *Keep them on the Experiments set until rows 1 to 5 are built, then decide* (Recommended: they are the test cases for
+     rows 1 and 5, and row 4's guide could point at them)
+   - *Keep them for good, as the template's worked examples*
+   - *Remove both now* (the folders `packages/exring/` and `packages/exhubs/`, `packages/index.json` and the three
+     regenerated tables; a `git rm` the owner names)
+3. **What is left on the cloud machine** (a local relay test server one review agent started, pid 26813, and a git-ignored
+   `node_modules` link in the checkout): *Leave both; the machine is reclaimed with the session* (Recommended), or *Say again
+   at the start of the next session what is left*.
 
 ## Left for later
 

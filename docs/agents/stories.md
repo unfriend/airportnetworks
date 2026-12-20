@@ -1,34 +1,35 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 40: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (20.5 KB)
-- 223: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (37.3 KB)
-- 552: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 592: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 664: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 686: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 734: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 757: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 804: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 834: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 882: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 946: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 1025: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 1129: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1215: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1298: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1367: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1417: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1471: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1545: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1599: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1626: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1699: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
-- 1751: The starters' examples (`packages/starter-*`, on the Experiments set) (3.8 KB)
-- 1786: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1839: A free head (v280 to v282) (6.7 KB)
-- 1904: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
-- 2155: From CLAUDE.md (6.4 KB)
+- 41: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (20.5 KB)
+- 224: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (37.3 KB)
+- 553: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 593: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 665: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 687: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 735: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 758: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 805: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 835: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 883: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 947: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 1026: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 1130: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1216: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1299: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1368: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1418: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1472: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1546: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1600: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1627: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1700: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
+- 1752: The starters' examples (`packages/starter-*`, on the Experiments set) (5.7 KB)
+  - 1787: The review's two examples (`exring`, `exhubs`) (1.9 KB)
+- 1808: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1861: A free head (v280 to v282) (6.7 KB)
+- 1926: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
+- 2177: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1782,6 +1783,27 @@ for `audio/narration.mp3` is expected; `node tools/voice/narrate.mjs <key>` woul
   write its card and README again; never edit its `src/` towards the template by hand.
 - Their data: made up, or the app's own parts (lbi's figure, micro's organs, ppicell's structure files, the airports globe's
   land), with those stories' permissions (`docs/data-and-permissions.md`, the starters).
+
+### The review's two examples (`exring`, `exhubs`)
+
+Two more packages on the Experiments set, made on 20 December 2026 for the second modularity review (the owner: "i want to see
+these example stories in the end"; kept on `dev` as Experiments cards, packages only, no shell release, until the owner says
+remove them). Each was built by an agent who followed only `tools/packages/AUTHORING.md`, from a template made by `new.mjs`;
+what building them showed is in `docs/history/review-2026-12-20/` (`hands-on-exring.md`, `hands-on-exhubs.md`). Unlike the
+starters they have two languages (English and German, every string in both), a synthetic voice in both (rendered with
+`tools/voice/`, unheard), a shared control and a test of their own (`src/test-data.mjs`); each `story.json` has `"list":
+"experiments"`, `needs` 350, no `order`.
+
+| Key | Title | Template | `len` | What it shows |
+| --- | --- | --- | --- | --- |
+| `exring` | A ring of neighbours | `template` (the plain one) | 1:14 | a made-up town of 1,500 dots, then 60 people in a ring each knowing 4 neighbours and six long-distance shortcuts: the average number of steps falls from 7.9 to 4.4, the longest from 15 to 10; explore has a shared Shortcuts slider (0 to 12) |
+| `exhubs` | Hubs | `template-net` | 1:18 | a made-up scale-free network of 320 nodes and 637 links, a hub with 48 links, a ring eased into springs; explore has a shared Links switch |
+
+- Their data: made up from fixed seeds, computed when the story opens (`src/sets/data.js`); no permission needed. Each one's
+  numbers are computed from the data it draws, and `src/test-data.mjs` holds them (15 and 19 checks on 20 December 2026).
+- Played whole on q3x and q3u (AR, 120 Hz): `docs/headset-runs.md`, part 116. A late fix to `exhubs` (`bc82240`): two pairs
+  of sentences in the last chapter were drawn on top of each other from 55 s, because the first two line events of a
+  `turns(...)` cell had no `dur`; the build and `check.mjs --load` had passed it.
 
 ## The design room (`stories/design.js`) is built the same way
 
