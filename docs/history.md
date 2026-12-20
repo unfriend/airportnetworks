@@ -1735,7 +1735,9 @@ second passed it in 250.7 s against 69 s on the cloud machine. The cause: the cl
 that drops `--use-gl=angle --use-angle=swiftshader` (all drawing on SwiftShader, not just WebGL), so every test there ran
 without them, and GitHub's plain shell obeys them (its own browser on the cloud machine: 218.6 s with them, 93.9 s
 without). The job now sets `TEST_GL=plain` (`tools/lib/browser.mjs` leaves the two out), and the contract launches
-through the kit and ends at once after a browser fault, saying its step and the browser's last lines.
+through the kit and ends at once after a browser fault, saying its step and the browser's last lines; the probe gives
+the browser's lines too (Playwright 1.63's launch `logger` gives none: the kit's `browserLog()` takes its `pw:browser`
+debug log) and puts a limit on each step, so a browser that hangs ends it in about a minute, not at the job's 20.
 
 - Every pretend headset (smoke `XR_SEATS`, collab `SPOTS`) stands about 1.8 m off its session's origin in x and
   z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its controllers moving with it (the owner, 27

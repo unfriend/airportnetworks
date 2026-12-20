@@ -2,12 +2,15 @@
 // headless Chromium's launch arguments by named profile, and the settings every test page starts with. Every tool that
 // opens the app in a browser takes them from here (audio, collab, the contract test's launch, live, narration, pace, perf,
 // room-test, sfx-cues, the smoke test, update, playwright.mjs --probe); docs/agents/testing.md, "The test kit".
-//   import { chromium, launch, launchPersistent, launchOptions, launchArgs, TEST_PAGE, testPage, setTestPage } from './lib/browser.mjs';
+//   import { chromium, launch, launchPersistent, launchOptions, launchArgs, browserLog, TEST_PAGE, testPage, setTestPage } from './lib/browser.mjs';
 //   playwright()             the module: PLAYWRIGHT_MODULE (a path, when it is installed globally) or 'playwright'
 //   chromium()               its chromium
 //   launchArgs(profile)      the arguments of a profile (PROFILES below; 'soft' when none is named)
 //   launchOptions(profile, o)   { executablePath: CHROMIUM_PATH or none, args: the profile's } with o's options added
 //   launch(profile, o)       a browser so launched; launchPersistent(dir, profile, o) a persistent context so launched
+//   browserLog()             the browser's own log lines as they come (its launch, its stderr, how it ended), for a tool
+//                            that says why a browser failed: called before the first chromium(); .from(e) reads those an
+//                            error carries ("Browser logs:") when none came (the contract test, playwright.mjs --probe)
 //   TEST_PAGE                the settings every test page starts with (AGENTS.md, "Testing"): the room's automatic All
 //                            stories circles off, the headsets' welcome off, the tutorial's narration hold off, the
 //                            automatic run off, a room's circles walked into without asking, the full menu
@@ -60,6 +63,25 @@ export const chromium = async () => { const m = await playwright(); return m.chr
 export const launchOptions = (profile = 'soft', o = {}) => Object.assign({ executablePath: process.env.CHROMIUM_PATH || undefined, args: launchArgs(profile) }, o);
 export const launch = async (profile, o) => (await chromium()).launch(launchOptions(profile, o));
 export const launchPersistent = async (dir, profile, o) => (await chromium()).launchPersistentContext(dir, launchOptions(profile, o));
+// (browserLog: Playwright 1.63 gives a launch option logger only its api lines, never the browser's, so its debug log
+// pw:browser is switched on before Playwright loads and taken off stderr, never printed; a DEBUG that already shows
+// pw:browser is left as it is. One log a process: a second call would find pw:browser on and keep nothing)
+let LOG = null;
+export function browserLog() {
+  if (LOG) return LOG;
+  const lines = LOG = [], keep = l => { lines.push(...l.filter(x => x && !/temporary directories cleanup|:INFO:CONSOLE/.test(x))); if (lines.length > 400) lines.splice(0, lines.length - 200); };
+  if (!PW && !/(^|,)\s*(\*|pw:\*|pw:browser)\s*(,|$)/.test(process.env.DEBUG || '')) {
+    process.env.DEBUG = [process.env.DEBUG, 'pw:browser'].filter(Boolean).join(',');
+    const write = process.stderr.write.bind(process.stderr);
+    process.stderr.write = (chunk, ...rest) => {
+      const m = /^(?:\S+Z |\s*)pw:browser ([\s\S]*?)(?: \+\d+\w+)?\n?$/.exec(String(chunk).replace(/\x1b\[[\d;]*m/g, ''));
+      if (!m) return write(chunk, ...rest);
+      keep([m[1].trim()]); const cb = rest.find(f => typeof f === 'function'); if (cb) cb(); return true;
+    };
+  }
+  lines.from = e => { if (lines.length) return; const m = /\nBrowser logs:\n([\s\S]*?)(?:\nCall log:|$)/.exec(String(e && e.message || '')); if (m) keep(m[1].split('\n').map(x => x.trim())); };
+  return lines;
+}
 
 export const TEST_PAGE = Object.freeze({ collabAutoAll: 'off', collabAutoWelcome: 'off', tutorialHold: 'off', runAuto: 'off', collabAskDefault: 'walk', collabMenus: 'full' });
 export const testPage = (o = {}) => Object.assign({}, TEST_PAGE, o);

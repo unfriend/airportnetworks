@@ -13,8 +13,9 @@
 //                                                      soft profile): a context, a page, WebGL; one line when it works,
 //                                                      else what failed and the browser's own log lines (the workflow's
 //                                                      step before the tier: a runner that cannot open a page says so in
-//                                                      seconds, not after the contract's 300 s), then the same without
-//                                                      the profile's arguments, to say whether they are the cause
+//                                                      seconds, not after the contract's 300 s; each step a limit),
+//                                                      then the same without the profile's arguments, to say whether
+//                                                      they are the cause
 // Exit 1 when npm cannot install or write it (offline: never taken for a pass) or the probe fails, 2 on a wrong call.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,22 +48,27 @@ if (A[0] === '--lock') {
   console.error(`installed ${PLAYWRIGHT} (npm ci, every integrity checked against tools/vendor/playwright-lock.json) into ${dir}${r.secs ? ` in ${r.secs.toFixed(1)} s` : ' (there already)'}`);
   console.log(mod);
 } else if (A[0] === '--probe') {
-  const { chromium, launchOptions } = await import('../lib/browser.mjs');
-  const env = ['CHROMIUM_PATH', 'PLAYWRIGHT_BROWSERS_PATH', 'PLAYWRIGHT_MODULE'].map(k => `${k}=${process.env[k] || '(unset)'}`).join(' ');
-  // (one try: launch, a context as the contract makes it, a page, WebGL in it; the browser's log lines kept for a failure)
+  const { chromium, launchOptions, browserLog } = await import('../lib/browser.mjs');
+  const env = ['CHROMIUM_PATH', 'PLAYWRIGHT_BROWSERS_PATH', 'PLAYWRIGHT_MODULE', 'TEST_GL'].map(k => `${k}=${process.env[k] || '(unset)'}`).join(' ');
+  // (the browser's own log lines: the kit's browserLog(), on before Playwright loads, since a launch option logger gets
+  // none in Playwright 1.63; each step and the close a limit, since a browser that hangs answers nothing)
+  const log = browserLog();
+  const within = (pr, s, what) => { let t; return Promise.race([pr, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what}: no answer within ${s} s`)), s * 1000); })]).finally(() => clearTimeout(t)); };
+  // (one try: launch, a context as the contract makes it, a page, WebGL in it)
   const tryOnce = async o => {
-    const said = [], logger = { isEnabled: n => n === 'browser', log: (n, s, m) => said.push(String(m)) };
     let b = null, step = 'launch';
     try {
-      b = await (await chromium()).launch(Object.assign(o, { logger }));
-      step = 'newContext'; const ctx = await b.newContext({ viewport: { width: 1280, height: 760 }, serviceWorkers: 'block' });
-      step = 'newPage'; const p = await ctx.newPage();
-      step = 'WebGL'; const gl = await p.evaluate(() => { const c = document.createElement('canvas').getContext('webgl2'); return c ? c.getParameter(c.VERSION) : ''; });
-      const v = b.version(); await b.close();
-      return { ok: true, line: `${v}, a page, ${gl || 'no WebGL 2'}` };
+      b = await within((await chromium()).launch(o), 60, step);
+      step = 'newContext'; const ctx = await within(b.newContext({ viewport: { width: 1280, height: 760 }, serviceWorkers: 'block' }), 30, step);
+      step = 'newPage'; const p = await within(ctx.newPage(), 30, step);
+      step = 'WebGL'; const gl = await within(p.evaluate(() => { const c = document.createElement('canvas').getContext('webgl2'); return c ? c.getParameter(c.VERSION) : ''; }), 30, step);
+      const v = b.version(), late = await within(b.close(), 5, 'close').then(() => '', () => '; it did not close within 5 s');
+      return { ok: true, line: `${v}, a page, ${gl || 'no WebGL 2'}${late}` };
     } catch (e) {
-      if (b) await b.close().catch(() => {});
-      return { ok: false, line: `${step} failed: ${String(e.message).split('\n')[0]}`, said };
+      if (b) await within(b.close(), 5, 'close').catch(() => {});
+      await new Promise(r => setTimeout(r, 500));   // (a moment, so the browser's last lines, how it ended among them, are in)
+      log.from(e);
+      return { ok: false, line: `${step} failed: ${String(e.message).split('\n')[0]}`, said: log.slice(-80) };
     }
   };
   const soft = await tryOnce(launchOptions('soft'));

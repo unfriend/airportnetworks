@@ -31,7 +31,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { serve, portArg } from '../lib/serve.mjs';
-import { chromium, launchOptions } from '../lib/browser.mjs';
+import { chromium, launchOptions, browserLog as keepBrowserLog } from '../lib/browser.mjs';
 import * as S from './scan.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
@@ -253,26 +253,17 @@ async function openEvery(open) {
 const kindJS = `(o, n) => { if (o == null) return 'noparent'; if (!(n in Object(o))) return 'absent'; const v = o[n]; return v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v; }`;
 let browser = null, srv = null, obs = null, threeHits = 0, pageDead = '', step = 'the launch';
 const say1 = line => console.log('FAIL page      - ' + line);   // a page failure as it comes (the summary repeats it)
-// the browser's own lines (its launch, its stderr, how it ended), the last kept: Playwright 1.63 gives a launch option
-// logger only its api lines, so its debug log pw:browser is switched on before Playwright loads (the kit's first
-// chromium()) and taken off stderr here, never printed; an error after the browser went may carry them too ("Browser
-// logs:", read where no line came). A DEBUG that already shows pw:browser is left as it is
-let browserLog = [];
-const keepLines = l => { browserLog.push(...l.filter(x => x && !/temporary directories cleanup|:INFO:CONSOLE/.test(x))); if (browserLog.length > 400) browserLog = browserLog.slice(-200); };
-if (needPage && !/(^|,)\s*(\*|pw:\*|pw:browser)\s*(,|$)/.test(process.env.DEBUG || '')) {
-  process.env.DEBUG = [process.env.DEBUG, 'pw:browser'].filter(Boolean).join(',');
-  const write = process.stderr.write.bind(process.stderr);
-  process.stderr.write = (chunk, ...rest) => {
-    const m = /^(?:\S+Z |\s*)pw:browser ([\s\S]*?)(?: \+\d+\w+)?\n?$/.exec(String(chunk).replace(/\x1b\[[\d;]*m/g, ''));
-    if (!m) return write(chunk, ...rest);
-    keepLines([m[1].trim()]); const cb = rest.find(f => typeof f === 'function'); if (cb) cb(); return true;
-  };
-}
-const keepLog = e => { if (browserLog.length) return; const m = /\nBrowser logs:\n([\s\S]*?)(?:\nCall log:|$)/.exec(String(e && e.message || '')); if (m) keepLines(m[1].split('\n').map(x => x.trim())); };
+// the browser's own lines (its launch, its stderr, how it ended), the last kept: the kit's browserLog() (Playwright's
+// pw:browser debug log, taken off stderr, never printed), switched on before its first chromium() and only when a page is
+// needed; an error after the browser went may carry them too ("Browser logs:", read where no line came)
+const browserLog = needPage ? keepBrowserLog() : Object.assign([], { from() {} });
+const keepLog = e => browserLog.from(e);
 // (a moment after a fault, so the browser's last lines, how it ended among them, are in)
 const settle = () => new Promise(r => setTimeout(r, 500));
 // a fault of the browser's own, not the page's: a target, context or browser gone, a crash, a protocol call refused
-// (run 1 on GitHub: browserContext.newPage: Protocol error (Target.createTarget): Not supported), or a launch that failed
+// (run 1 on GitHub: browserContext.newPage: Protocol error (Target.createTarget): Not supported), a launch that failed, or
+// a call with no answer past its limit (inTime's "no answer within": a browser that hangs; a page stuck past it while its
+// browser lives counts so too, rightly enough, while a story only slow meets Playwright's own 30 s first: not opened)
 const browserFault = e => (keepLog(e), /Target (page, context or browser )?(has been |was )?closed|crashed|has been closed|disconnected|Protocol error|browserType\.launch|no answer within/i.test(String(e && e.message || e)) || !!(browser && !browser.isConnected()));
 const faultLine = (at, e) => (keepLog(e), `${at}: ${String(e && e.message || e).split('\n')[0].slice(0, 300)}; ` + (browserLog.length
   ? `the browser's last ${Math.min(6, browserLog.length)} lines: ${browserLog.slice(-6).map(l => l.replace(/^\[pid=\d+\]\s*/, '').replace(/\[\d{4}\/\d{6}\.\d+:/, '[').replace(/\s+/g, ' ').slice(0, 160)).join(' | ')}`
@@ -341,16 +332,19 @@ if (needPage) {
     for (const key of needFour ? STORIES : []) {
       const t = Date.now();
       step = `the four stories' reads, ${key}`;
-      await inTime(page.evaluate(k => HOST.start(k), key), STORY_S, `HOST.start('${key}') did not return within ${STORY_S} s`);
-      let ok = true;
+      // (a HOST.start with no answer is a story that did not open, as in the stories check; a browser fault, or an error
+      // the page threw, goes on to the catch below as before)
+      let ok = true, how = '';
+      try { await inTime(page.evaluate(k => HOST.start(k), key), STORY_S, `HOST.start('${key}') did not return within ${STORY_S} s`); }
+      catch (e) { if (browserFault(e) || !/did not return within/.test(String(e && e.message))) throw e; ok = false; how = ' (HOST.start did not return)'; }
       // (the studio too since the flip: on r187 it waits for its core part before its scene, so its GL's members came
       // or not by the moment it was read, and --write took what a check then missed; once loaded they are always there)
-      try { await inTime(page.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), key, { timeout: STORY_S * 1000 }), STORY_S + 5, `${key}: no answer within ${STORY_S + 5} s`); }
+      if (ok) try { await inTime(page.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), key, { timeout: STORY_S * 1000 }), STORY_S + 5, `${key}: no answer within ${STORY_S + 5} s`); }
       catch (e) { if (browserFault(e)) { step += ` after ${((Date.now() - t) / 1000).toFixed(1)} s of waiting`; throw e; } ok = false; }
       obs.load[key] = { ok, ms: Date.now() - t };
       if (!ok) {   // (no use waiting for the others: what broke one breaks them all, mostly)
         const rest = STORIES.slice(STORIES.indexOf(key) + 1);
-        const line = `${key} did not open within ${STORY_S} s` + (rest.length ? `, so ${rest.join(', ')} ${rest.length === 1 ? 'was' : 'were'} not tried` : '') +
+        const line = `${key} did not open within ${STORY_S} s${how}` + (rest.length ? `, so ${rest.join(', ')} ${rest.length === 1 ? 'was' : 'were'} not tried` : '') +
           (errors.length ? `; the page said: ${errors.slice(0, 3).join(' | ').slice(0, 300)}` : '');
         say1(line); pageDead = line; break;
       }

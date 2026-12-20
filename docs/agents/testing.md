@@ -2,24 +2,24 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 30: When the suites run (15.0 KB)
-- 170: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.4 KB)
-- 229: Which suite after which change (26.4 KB)
-- 307: The contract test (three.js stage 1) (4.4 KB)
-- 345: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 396: Cross-checks with pinned libraries (2.4 KB)
-- 416: Listing the tests and the docs' tools (8.5 KB)
-- 504: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 560: The smoke test (`tools/smoke.mjs`) (99.2 KB)
-  - 640: Smoke blocks (54.1 KB)
-  - 726: `--only <words>` and `--block <id>` (2.5 KB)
-  - 752: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 762: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1066: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.2 KB)
-- 1191: Other tools (64.1 KB)
-- 1267: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1279: Known red results on this machine (33.3 KB)
-- 1344: Traps for a test writer (12.2 KB)
-- 1457: Useful URL hashes and the console (4.8 KB)
+- 171: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.7 KB)
+- 232: Which suite after which change (26.4 KB)
+- 310: The contract test (three.js stage 1) (4.4 KB)
+- 348: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 399: Cross-checks with pinned libraries (2.4 KB)
+- 419: Listing the tests and the docs' tools (8.5 KB)
+- 507: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
+- 563: The smoke test (`tools/smoke.mjs`) (99.2 KB)
+  - 643: Smoke blocks (54.1 KB)
+  - 729: `--only <words>` and `--block <id>` (2.5 KB)
+  - 755: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 765: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1069: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.2 KB)
+- 1194: Other tools (64.1 KB)
+- 1270: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1282: Known red results on this machine (33.3 KB)
+- 1347: Traps for a test writer (12.2 KB)
+- 1460: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -120,7 +120,8 @@ tools/vendor/playwright.mjs --install`, `tools/vendor/playwright-lock.json`: `np
 third tier, `tools/vendor/README.md`) into the runner's temporary folder (no `package.json` in the repository),
 Chromium's headless shell with its system libraries (`playwright install --with-deps --only-shell chromium`),
 `PLAYWRIGHT_MODULE` pointing there, a probe (`node tools/vendor/playwright.mjs --probe`: the browser as the tests launch
-it, a page and WebGL, in seconds; on a failure its own log lines and whether the soft profile's arguments are the cause;
+it, a page and WebGL, in seconds, each step within a limit; on a failure the browser's own log lines (the kit's
+`browserLog()`) and whether the soft profile's arguments are the cause;
 the first run on GitHub, 20 December, failed the contract with *Target.createTarget: Not supported* at the tier's 300 s,
 most likely after a story slow past its 30 s, and the second passed it in 250.7 s against 69 s here: GitHub's plain
 headless shell obeys the two switches the cloud machine's wrapper drops, so the job sets `TEST_GL=plain` (the test kit,
@@ -181,7 +182,9 @@ ten tools and the pretend headset rewritten in several. Three files under `tools
   (they move all drawing, not just WebGL, onto SwiftShader, for several times the CPU; `CHROMIUM_KEEP_GL_SWITCHES=1`
   keeps them), so every test there has always run without them; `TEST_GL=plain` makes the kit leave them out of every
   profile, the same launch, and GitHub's workflow sets it (20 December 2026; WebGL still runs, on SwiftShader's own
-  fallback).
+  fallback). `browserLog()`, called before the first `chromium()`, keeps the browser's own log lines for a tool that says why
+  a browser failed (the contract test, the probe): Playwright 1.63 gives a launch option `logger` none of them, so the kit
+  switches on its `pw:browser` debug log and takes it off stderr, never printed.
 - `seats.mjs`: the seat rule (AGENTS.md, "Testing") and both tables, the smoke test's `XR_SEATS` (yaw in degrees) and
   collab's `SPOTS` (yaw in radians). Their numbers differ; each suite's checks were written against its own, so they
   stay two tables until someone runs both suites on one.
@@ -316,7 +319,7 @@ opens airports, ppicell, hello and the studio headless, and `#hello&t=30`; it pa
 about 7 s. When the page or a story does not start it says so in one line within about 30 s. It launches through the
 test kit (the soft profile, `TEST_GL` too; 20 December 2026), and a fault of the browser's own (no page opens, a target
 closed, a crash, a call a hung browser never answers) ends the page part at once: its `FAIL page` line names the step
-and gives the browser's last lines (Playwright's `pw:browser` debug log, taken off stderr), the stories check stops at
+and gives the browser's last lines (the kit's `browserLog()`), the stories check stops at
 that story and lists those not tried, and the browser and the server get 5 s each to close. It checks names only, never
 drawing. It runs before each three.js step and each shell release on `dev`. `--three <file>` swaps in another three.js
 (a classic-script build) in the test's own browser (and answers `three-r187.min.js`, the chooser's stale-cache mend, with
