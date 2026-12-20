@@ -46,12 +46,14 @@ const BROKEN = {
   return { collab: { APP }, dispose() {} };
 });\n`,
 };
-// hello's main.js under another key, with one throw put in (zzswap: none the first time, its factory's the next)
+// hello's main.js under another key, with one throw put in (zzswap: none the first time, its factory's the next). A line
+// hello no longer has makes the copy throw a message that names it, so the check fails saying so (not "never ended").
+const putIn = (t, at, add) => (t.includes(at) ? t.replace(at, at + add) : `throw new Error(${JSON.stringify('22b: hello\'s main.js has no ' + at.trim())});\n`);
 const COPIES = {
-  zzset: ['Set throws', t => t.replace('SETS.ring = function (K) {\n', "SETS.ring = function (K) {\n  throw new Error('boom in the ring set');\n")],
-  zzstep: ['Step throws', t => t.replace('function buildExplore() {\n', "function buildExplore() {\n  throw new Error('boom in a load step');\n")],
+  zzset: ['Set throws', t => putIn(t, 'SETS.ring = function (K) {\n', "  throw new Error('boom in the ring set');\n")],
+  zzstep: ['Step throws', t => putIn(t, 'function storyHTML() {\n', "  throw new Error('boom in a load step');\n")],   // (in the step "Writing the story")
   zzadopt: ['Takes the headset and throws', t => t.replace('//#use initGo\n', "if (HOST.session) { const a0 = xrAdopt; xrAdopt = function () { a0(); window.__zzAdopt = (window.__zzAdopt || 0) + 1; throw new Error('boom in xrAdopt'); }; }\n//#use initGo\n")],
-  zzswap: ['Swap throws', (t, n) => (n > 1 ? t.replace("const KEY = 'zzswap';\n", "const KEY = 'zzswap';\nthrow new Error('boom in the swap');\n") : t)],
+  zzswap: ['Swap throws', (t, n) => (n > 1 ? putIn(t, "const KEY = 'zzswap';\n", "throw new Error('boom in the swap');\n") : t)],
 };
 const HEX = { zzfails: 'a1b2c3d4e5f60718', zznone: '0f1e2d3c4b5a6978', zzgo: '1122334455667788', zzbare: '8877665544332211', zzset: 'aa11bb22cc33dd44',
   zzstep: 'bb22cc33dd44ee55', zzadopt: 'cc33dd44ee55ff66', zzswap: 'dd44ee55ff660011' };

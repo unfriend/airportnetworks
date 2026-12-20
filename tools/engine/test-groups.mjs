@@ -137,12 +137,12 @@ ok(CR.text.split('\n').slice(0, -1).every(l => l.endsWith('\r')) && CR.text.spli
 
 // ---- defaults, on made-up stories (hello's engine files)
 const HELLO = path.join(ROOT, 'packages', 'hello', 'src');
-const story = (name, files) => {
+const story = (name, files, from = HELLO) => {
   const src = path.join(TMP, name, 'src'), e = path.join(src, 'engine');
   fs.mkdirSync(e, { recursive: true });
   // (a file hello does not hold, its e5_xr.js since 7 December 2026, is left out: the made-up story takes the default)
   for (const f of ['e1_head', ...ENGINE]) {
-    const own = path.join(HELLO, 'engine', f + '.js');
+    const own = path.join(from, 'engine', f + '.js');
     if (files[f] !== null && (files[f] !== undefined || fs.existsSync(own))) fs.writeFileSync(path.join(e, f + '.js'), files[f] !== undefined ? files[f] : fs.readFileSync(own, 'utf8'));
   }
   return src;
@@ -242,20 +242,28 @@ m = dupes(story('inset', {}), SETS + 'function xrCap(R0) { return R0; }\n', file
 ok(m.length === 1 && /the sets the build gives, line 2/.test(m[0]), 'a set declaring a part\'s name: refused, the sets named', m.join(' | '));
 ok(D(story('clean', {})).length === 0, 'hello\'s own files: nothing declared twice');
 // (the block parts, slice P1-5: they declare names inside a function, so a story's own copy beside the part is a name
-// declared twice in one scope, which the compile of the whole program finds and dupes cannot; -name keeps the story's own)
-const h3 = fs.readFileSync(path.join(HELLO, 'engine', 'e3_story.js'), 'utf8'), h7 = fs.readFileSync(path.join(HELLO, 'engine', 'e7_app.js'), 'utf8');
-const keys = t => (t.match(/addEventListener\('keydown'/g) || []).length, KEYS = keys(texts(HELLO, 'hello', SETS).full);
-ok(h3.includes('//#use cam\n') && h7.includes('//#use @init\n') && h3.includes('//#use @chapters\n'), 'hello takes cam, @init and @chapters (the cases below start from it)');
-ok(compiles(texts(story('clean2', {}), 'clean2', SETS).full) === null, 'hello\'s own files: the whole program compiles');
-const camTwo = story('camtwo', { e3_story: h3.replace('//#use cam\n', '//#use cam\n  const cam = (t, k) => wp.push([t, k]);\n') });
+// declared twice in one scope, which the compile of the whole program finds and dupes cannot; -name keeps the story's own.
+// The cases start from cellstress, which takes cam, @chapters and @init on lines of their own; hello, on the template since
+// 20 December 2026, takes cam inside @story-end and @init through the default e7_app.js)
+const BLOCK = path.join(ROOT, 'packages', 'cellstress', 'src'), bstory = (name, files) => story(name, files, BLOCK);
+const h3 = fs.readFileSync(path.join(BLOCK, 'engine', 'e3_story.js'), 'utf8'), h7 = fs.readFileSync(path.join(BLOCK, 'engine', 'e7_app.js'), 'utf8');
+const keys = t => (t.match(/addEventListener\('keydown'/g) || []).length, KEYS = keys(texts(BLOCK, 'cellstress', SETS).full);
+ok(h3.includes('//#use cam\n') && h7.includes('//#use @init\n') && h3.includes('//#use @chapters\n'), 'cellstress takes cam, @init and @chapters (the cases below start from it)');
+ok(compiles(texts(story('clean2', {}), 'clean2', SETS).full) === null && compiles(texts(bstory('clean3', {}), 'clean3', SETS).full) === null, 'hello\'s and cellstress\'s own files: the whole program compiles');
+const camTwo = bstory('camtwo', { e3_story: h3.replace('//#use cam\n', '//#use cam\n  const cam = (t, k) => wp.push([t, k]);\n') });
 m = compiles(texts(camTwo, 'camtwo', SETS).full);
 ok(D(camTwo).length === 0 && m !== null && /'cam' has already been declared/.test(m) && /its line \d+: const cam = \(t, k\)/.test(m), 'a story\'s own cam beside //#use cam: not top level, but the compile refuses it, the line named', m);
+const he3 = fs.readFileSync(path.join(HELLO, 'engine', 'e3_story.js'), 'utf8');
+ok(he3.includes('\n//#use @story-end\n'), 'hello ends buildStory with @story-end (the case below starts from it)');
+const camEnd = story('camend', { e3_story: he3.replace('\n//#use @story-end\n', '\n//#use @story-end\n  const cam = (t, k) => wp.push([t, k]);\n') });
+m = compiles(texts(camEnd, 'camend', SETS).full);
+ok(D(camEnd).length === 0 && m !== null && /'cam' has already been declared/.test(m), 'a story\'s own cam beside @story-end (which takes cam): the compile refuses it', m);
 const ownKey = "  document.addEventListener('keydown', ev => { if (ev.key === '/') ev.preventDefault(); });\n";
-const keyOwn = story('keyown', { e7_app: h7.replace('//#use @init\n', '//#use @init -initKeys\n' + ownKey) }), KO = texts(keyOwn, 'keyown', SETS);
+const keyOwn = bstory('keyown', { e7_app: h7.replace('//#use @init\n', '//#use @init -initKeys\n' + ownKey) }), KO = texts(keyOwn, 'keyown', SETS);
 ok(/^\/\/#use initStart initPlay$/m.test(KO.own) && KO.own.includes(ownKey) && keys(KO.full) === KEYS && compiles(KO.full) === null && D(keyOwn).length === 0, '@init -initKeys and the story\'s own keydown: built, its own kept, the space bar\'s not pasted', keys(KO.full) + ' against ' + KEYS);
-const chOwn = story('chown', { e3_story: h3.replace('//#use @chapters\n', '//#use @chapters -chapterItems\n  CH.forEach(c => ST.items.push(c));\n') }), CO = texts(chOwn, 'chown', SETS);
+const chOwn = bstory('chown', { e3_story: h3.replace('//#use @chapters\n', '//#use @chapters -chapterItems\n  CH.forEach(c => ST.items.push(c));\n') }), CO = texts(chOwn, 'chown', SETS);
 ok(/^\/\/#use chapterSections$/m.test(CO.own) && CO.own.includes('  CH.forEach(c => ST.items.push(c));') && compiles(CO.full) === null, '@chapters -chapterItems and the story\'s own items: built, its own kept');
-m = compiles(texts(story('hptwo', { e7_app: h7.replace('//#use @init\n', '//#use @init\n  const hp = new URLSearchParams();\n') }), 'hptwo', SETS).full);
+m = compiles(texts(bstory('hptwo', { e7_app: h7.replace('//#use @init\n', '//#use @init\n  const hp = new URLSearchParams();\n') }), 'hptwo', SETS).full);
 ok(m !== null && /'hp' has already been declared/.test(m), 'a story\'s own hp beside @init (initPlay declares it): the compile refuses it', m);
 // (the scanner: a declaration inside a function, a string, a template literal, a comment or a regular expression's line
 // is not top level; a const list gives each name)
@@ -266,7 +274,7 @@ ok(topLevel('HOST.register(\'k\', function (HOST) {\nconst x = 1;\n', 1).map(d =
 {
   const P1 = programText(T1), R1 = JSON.parse(P1);
   ok(P1 === programText(T1) && P1.endsWith('}\n') && !P1.includes('\r') && !P1.includes(TMP) && !P1.includes(ROOT) && !/\d\d:\d\d|\d{4}-\d\d-\d\d/.test(P1), 'the record: the same text twice, LF only, no path, no time');
-  ok(Object.keys(R1).join(' ') === 'about own defaults takes parts' && /^[0-9a-f]{16}$/.test(R1.own), 'the record\'s fields: about, own, defaults, takes, parts (no whole-program fingerprint)', Object.keys(R1).join(' '));
+  ok(Object.keys(R1).join(' ') === 'about own defaults extends takes parts' && /^[0-9a-f]{16}$/.test(R1.own) && R1.extends.join(' ') === 'e2_scene e7_app', 'the record\'s fields: about, own, defaults, extends (only where an engine file extends a default: hello\'s e2_scene and e7_app), takes, parts (no whole-program fingerprint)', Object.keys(R1).join(' '));
   ok(R1.defaults.includes('e5_xr') && R1.parts.e5_xr.includes('xrPlace') && Object.keys(R1.parts).join(' ') === ['e1_head', ...ENGINE].join(' ') && P1.split('\n').filter(l => /^    "e\d_\w+": \[/.test(l)).length === 1 + ENGINE.length, 'the record names the default e5_xr.js taken and the parts, one line an area');
   const fpOf = T => JSON.parse(programText(T));
   const cm = fpOf({ ...T1, full: T1.full.replace(';\n', ';   // a comment\n\n') }), cd = fpOf({ ...T1, full: T1.full + 'const zzPart = 1;\n' }), ow = fpOf({ ...T1, own: T1.own + 'const zzOwn = 1;\n' });

@@ -17,7 +17,8 @@
 //   main.js holds its file's;
 // - the narration as data (the airports pilot): airports' file has no fault and is in its one form (format byte for byte,
 //   its narration's pairs a chapter a line); its narration in the build's line (after the print, without its about) and
-//   never in the print (a file without it the same print, hello's line as before); a narration's faults named (a field,
+//   never in the print (a file without it the same print and its line as before; hello's line the story's own clock, as the
+//   template's); a narration's faults named (a field,
 //   a pair, times that do not rise, an end of a chapter the file lacks); narrationWrite replaces the sync and ends of a
 //   copy of airports' file (its about and the rest kept), writes a two-language ends whole (the later of each chapter's, a
 //   silent chapter left out), refuses a bad table and a file with no narration; and the
@@ -139,7 +140,12 @@ const HSRC = path.join(ROOT, 'packages', 'hello', 'src'), H = read(HSRC), HD = H
   const x = extract(pasteText(AD)), xb = extract(pasteText(bare));
   ok(x && J(x.narration) === J({ sync: N.sync, ends: N.ends }) && !('about' in x.narration) && J(Object.keys(x)) === J(['v', 'chapters', 'start', 'ev', 'fp', 'narration']), 'narration: in the build\'s line after the print, without its about', x && J(Object.keys(x)));
   ok(xb && !('narration' in xb) && pasteText(bare) === pasteText(AD).replace(/,"narration":\{.*\}\};$/m, '};'), 'narration: a file without one pastes its line as before');
-  ok(pasteText(HD) === pasteText(Object.assign({}, HD)) && !/narration/.test(pasteText(HD)), 'narration: hello\'s line has none');
+  // (hello, on the template since 20 December 2026, holds the template's narration: no recording, the story's own clock)
+  const hb = HD.chapters[HD.chapters.length - 1].b, hx = extract(pasteText(HD));
+  ok(pasteText(HD) === pasteText(Object.assign({}, HD)) && hx && J(hx.narration) === J({ sync: [[0, 0], [hb, hb]], ends: {} }), 'narration: hello\'s line holds the story\'s own clock (no recording, as the template\'s)', hx && J(hx.narration));
+  // (a file with no narration at all: hello's without it, for the cases below that need one)
+  const HB = Object.assign({}, HD); delete HB.narration;
+  const HBT = format(HB);
   // the part, as engine.js pastes it, from the build's line
   const run = vm.runInNewContext(parts('e3_story').get('tlNarration') + '\n({ s: NARRATION_SYNC, e: NARRATION_ENDS })', { TIMELINE: x });
   ok(J(run.s) === J(N.sync) && J(run.e) === J(N.ends) && run.s !== x.narration.sync && run.s[0] !== x.narration.sync[0] && run.e !== x.narration.ends, 'tlNarration: NARRATION_SYNC and NARRATION_ENDS the file\'s, copies of their own');
@@ -176,7 +182,7 @@ const HSRC = path.join(ROOT, 'packages', 'hello', 'src'), H = read(HSRC), HD = H
   ok(J(read(wd).data.narration.ends) === J({ title: 18 }), 'narrationWrite: ends left as they were when not given');
   // (dry: the text it would write, nothing written; narrationLines its narration's lines, as narrate.mjs --dry prints them)
   const pre = fs.readFileSync(path.join(wd, FILE), 'utf8'), dry = narrationWrite(wd, ns, { title: 19 }, true), nl = narrationLines(dry);
-  ok(fs.readFileSync(path.join(wd, FILE), 'utf8') === pre && dry !== pre && nl[0] === '  "narration": {' && nl[nl.length - 1] === '  },' && nl.some(l => l === '    "ends": { "title": 19 }') && J(narrationLines(pre)) !== J(nl) && !narrationLines(H.text).length,
+  ok(fs.readFileSync(path.join(wd, FILE), 'utf8') === pre && dry !== pre && nl[0] === '  "narration": {' && nl[nl.length - 1] === '  },' && nl.some(l => l === '    "ends": { "title": 19 }') && J(narrationLines(pre)) !== J(nl) && !narrationLines(HBT).length,
     'narrationWrite dry: the text it would write, nothing written; narrationLines: its narration\'s lines (none in a file without one)', nl.join('\n'));
   // (ends as narrate.mjs hands them over for a story in two languages: each chapter's the later of its languages, in the
   // chapters' order, a chapter where neither speaks left out; the whole object replaces the old, as NARRATION_ENDS's line)
@@ -190,9 +196,9 @@ const HSRC = path.join(ROOT, 'packages', 'hello', 'src'), H = read(HSRC), HD = H
     'narrationWrite: a two-language ends (the later of each chapter\'s, one chapter silent) written whole, in its order, in the one form', J(tw.data.narration.ends));
   let m1 = ''; try { narrationWrite(wd, [[0, 0], [5, 5], [4, 6]]); } catch (e) { m1 = e.message; }
   ok(/the narration not written:\n {2}narration\.sync\[2\]/.test(m1) && J(read(wd).data.narration.sync) === J(N.sync), 'narrationWrite: a bad table refused, the file left as it was', m1);
-  const hd = path.join(TMP, 'hellonarr'); fs.mkdirSync(hd); fs.copyFileSync(path.join(HSRC, FILE), path.join(hd, FILE));
+  const hd = path.join(TMP, 'hellonarr'); fs.mkdirSync(hd); fs.writeFileSync(path.join(hd, FILE), HBT);
   let m2 = ''; try { narrationWrite(hd, N.sync); } catch (e) { m2 = e.message; }
-  ok(/no narration in it/.test(m2) && fs.readFileSync(path.join(hd, FILE), 'utf8') === H.text, 'narrationWrite: a file with no narration refused (its tables are code)', m2);
+  ok(/no narration in it/.test(m2) && fs.readFileSync(path.join(hd, FILE), 'utf8') === HBT, 'narrationWrite: a file with no narration refused (its tables are code)', m2);
   const main = extract(fs.readFileSync(path.join(ROOT, 'packages', 'airports', 'main.js'), 'utf8'));
   ok(main && main.fp === fp(AD) && J(main.narration) === J(x.narration), 'airports\' main.js holds its src/timeline.json, the narration too', main && main.fp);
   // a bake into a made-up app holding airports' file: the copy's events written, the narration kept as it was
