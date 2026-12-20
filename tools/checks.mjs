@@ -1,9 +1,12 @@
-// One command that checks everything a push to dev needs (plan row MR, row 3; the review's tools-3): every cheap check of
-// the generators' table (tools/lib/manifest.mjs, CHECKS) in its order, one line a check, then a total.
+// One command for every cheap check (plan row MR, row 3; the review's tools-3), the push tier's first part
+// (tools/prepush.mjs, the second modularity review's row 3): every cheap check of the generators' table
+// (tools/lib/manifest.mjs, CHECKS) in its order, one line a check, then a total.
 //   node tools/checks.mjs                every cheap check (no browser, none over about 20 s): exit 1 when one is red
 //   node tools/checks.mjs --all          also those that need a browser or take long (the examples, the spatial layout,
 //                                        the contract test, the draw lab's page)
 //   node tools/checks.mjs <name> ...     those checks alone, each its own command (the names: --list)
+//   node tools/checks.mjs --docs         the docs checks alone (the rows that read a doc, readsDocs; a few seconds): what
+//                                        the pre-push hook runs for a push that changes only docs (tools/prepush.mjs)
 //   node tools/checks.mjs --list         the table: each check, its command, what it builds and what must run first
 //   node tools/checks.mjs --write-doc    writes docs/agents/releases.md's "Built files" table from the table (then run
 //                                        node tools/docs/toc.mjs); the check "built-files" fails while they differ
@@ -156,9 +159,11 @@ export function runRow(r, o) {
   }
   return { name: r.name, status: ok ? 'ok' : r.warn ? 'warn' : 'FAIL', s: (Date.now() - t0) / 1000, last, first };
 }
-// which rows a run takes: by name (each its own check), else every row with a check, the browser and slow ones with all
-export function pick(rows, { names = [], all = false } = {}) {
+// which rows a run takes: by name (each its own check), the docs checks (docs: the rows that read a doc, none left out),
+// else every row with a check, the browser and slow ones with all
+export function pick(rows, { names = [], all = false, docs = false } = {}) {
   if (names.length) return { run: names.map(n => rows.find(r => r.name === n)), left: [] };
+  if (docs) return { run: rows.filter(r => r.check && r.readsDocs), left: [] };
   const run = rows.filter(r => r.check && (all || (!r.browser && !r.slow)));
   return { run, left: rows.filter(r => r.check && !run.includes(r)) };
 }
@@ -186,10 +191,11 @@ export function runAll(rows, o) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const { values: O, positionals: names } = args({
     tool: 'tools/checks.mjs', positionals: '[name ...]',
-    usage: ['node tools/checks.mjs [--all] [name ...]', 'node tools/checks.mjs --list | --write-doc'],
+    usage: ['node tools/checks.mjs [--all | --docs] [name ...]', 'node tools/checks.mjs --list | --write-doc'],
     about: 'Every cheap check of the generators\' table (tools/lib/manifest.mjs) in its order; exit 1 when one is red.',
     flags: {
       all: { type: 'boolean', help: 'also the checks that need a browser or take over about 20 s' },
+      docs: { type: 'boolean', help: 'the docs checks alone (the rows that read a doc): a push that changes only docs' },
       list: { type: 'boolean', help: 'print the table and exit' },
       'write-doc': { type: 'boolean', help: 'write docs/agents/releases.md\'s "Built files" table from the table' },
       since: { type: 'string', value: '<commit>', help: 'the commit "syntax" compares with (default: origin/dev\'s merge base)' },
@@ -204,9 +210,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   else if (none.length) { for (const r of none) console.log(`tools/checks.mjs: ${r.name} has no check${r.build ? ` (build: ${r.build})` : ''}`); process.exitCode = 2; }
   else if (O.list) {
     const w = Math.max(...rows.map(r => r.name.length));
-    print(`${rows.length} rows (tools/lib/manifest.mjs), in the order they run; [b] needs a browser, [s] over about 20 s (both only with --all), [w] only warns:`);
+    print(`${rows.length} rows (tools/lib/manifest.mjs), in the order they run; [b] needs a browser, [s] over about 20 s (both only with --all), [w] only warns, [d] reads a doc (--docs):`);
     for (const r of rows) {
-      const tags = (r.browser ? '[b]' : '') + (r.slow ? '[s]' : '') + (r.warn ? '[w]' : '');
+      const tags = (r.browser ? '[b]' : '') + (r.slow ? '[s]' : '') + (r.warn ? '[w]' : '') + (r.readsDocs ? '[d]' : '');
       print(`${r.name.padEnd(w)}  ${(tags || '').padEnd(6)} ~${String(r.s ?? '?').padEnd(4)} s  ${commandOf(r)}${r.by ? `  (in ${r.by})` : ''}`);
       print(`${''.padEnd(w)}  ${r.what}${r.build ? `; build: ${r.build}` : ''}${r.after && r.after.length ? `; after ${r.after.join(', ')}` : ''}`);
     }
@@ -216,7 +222,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     else if (d.cur === want) console.log(`${DOC}: the "Built files" table is current`);
     else { fs.writeFileSync(path.join(ROOT, DOC), d.t.slice(0, d.a) + want + d.t.slice(d.b)); console.log(`wrote ${DOC}'s "Built files" table (${want.split('\n').length - 3} rows): run node tools/docs/toc.mjs`); }
   } else {
-    const r = runAll(rows, { root: ROOT, names, all: O.all, since: O.since, rows, print });
+    const r = runAll(rows, { root: ROOT, names, all: O.all, docs: O.docs, since: O.since, rows, print });
     process.exitCode = r.failed ? 1 : 0;
   }
 }

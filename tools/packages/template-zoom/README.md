@@ -68,7 +68,7 @@ the view leaves the colour of its stuff round the view (its canvas) until the ne
   the data's place, organ and protein.
 
 Start one with `node tools/packages/new.mjs <key> --zoom --build` (`--set <name>` names the set, `zoom` when unsaid, never
-a level's name; `tools/packages/AUTHORING.md`, "Quick start"), then `node tools/packages/check.mjs packages/<key> --load`.
+a level's name; `tools/packages/AUTHORING.md`, "Start here"), then `node tools/packages/check.mjs packages/<key> --load`.
 By hand: copy it as the template (`tools/packages/AUTHORING.md`, section 2, with `template-zoom` for `template`), copy the
 crowd's structure files into `models/`, give `story.json` `"needs"` the build's floor (the zoom parts' release: the build
 prints the lowest), build, scan and check. `tools/packages/AUTHORING.md`, section 19, "A zoom story", says what to change

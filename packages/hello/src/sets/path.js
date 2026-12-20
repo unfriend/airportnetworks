@@ -1,11 +1,11 @@
-// The path set: the shortest chain of friends between two people of the ring (HELLO.path, on the network the ring set
+// The path set: the shortest chain of friends between two people of the ring (HELLO_DATA.path, on the network the ring set
 // shows: it reads ring_rw), as a glowing tube that runs hop by hop along the links, the two people ringed.
 // params: path_from, path_to (the two people, by number; -1 none: they jump, never ease), path_show (0..1, the hops
 // drawn one after the other). Drawn over the ring set, in the same frame.
 SETS.path = function (K) {
   const { THREE, clamp, rgb } = K;
   const set = K.newSet('path');
-  const H = HELLO, N = H.N, SEG = 12, MAXH = 24;
+  const H = HELLO_DATA, N = H.N, SEG = 12, MAXH = 24;
   // the hops: short cylinders along each hop's shape (a chord on the ring, an arch for a shortcut)
   const tube = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 8, 1, true), K.fade(set, new THREE.MeshBasicMaterial({ color: '#ff5ad9' })), MAXH * SEG);
   set.group.add(tube);
@@ -20,11 +20,12 @@ SETS.path = function (K) {
   set.group.add(new THREE.Points(glow, K.points(set)));
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3();
   const hide = new THREE.Matrix4().makeScale(1e-4, 1e-4, 1e-4);
-  let cur = { path: null, from: -1, to: -1 };
+  // (what the frame shows, kept in one object: no allocation a frame)
+  const cur = { path: null, from: -1, to: -1 };
   function update(S) {
     const p = H.pOf(clamp(S.ring_rw || 0, 0, 1)), from = Math.round(S.path_from), to = Math.round(S.path_to);
     const path = from >= 0 && to >= 0 && from !== to ? H.path(p, from, to) : null, hops = path ? Math.min(MAXH, path.length - 1) : 0;
-    cur = { path, from, to };
+    cur.path = path; cur.from = from; cur.to = to;
     const shown = clamp(S.path_show, 0, 1) * hops;
     let n = 0;
     for (let h = 0; h < hops; h++) {
@@ -41,7 +42,7 @@ SETS.path = function (K) {
     }
     for (; n < MAXH * SEG; n++) tube.setMatrixAt(n, hide);
     tube.instanceMatrix.needsUpdate = true;
-    [from, to].forEach((i, k) => { ends[k].visible = i >= 0 && i < N; if (ends[k].visible) ends[k].position.fromArray(H.pos(i)); });
+    for (let k = 0; k < 2; k++) { const i = k ? to : from; ends[k].visible = i >= 0 && i < N; if (ends[k].visible) ends[k].position.fromArray(H.pos(i)); }
     for (let i = 0; i <= MAXH; i++) {
       const on = path && i <= hops && clamp(shown - i + 1, 0, 1) > 0;
       glow.attributes.aA.array[i] = on ? 0.55 : 0;

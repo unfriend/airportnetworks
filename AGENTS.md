@@ -149,7 +149,7 @@ A line a feature, with where it is told; the longer lines until 14 December 2026
 - The framework every built story stands on (drawing parts, blocks, `PANES`, `XDEF`, the timeline as data, `T()`,
   `//#extend`, the checks, each part's floor): `tools/engine/SPEC.md`, `AUTHORING.md`.
 - A new story: `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data]`
-  writes one from a starter (`AUTHORING.md`, "Quick start" and 13 to 20, with the parts behind them).
+  writes one from a starter (`AUTHORING.md`, "Start here" and 13 to 20, with the parts behind them).
 - The studio's prefabs (`studio.md`; `tools/studio/engine/prefab.js`) and takes (`HOST.takes`: developer
   mode records into a story's copy; `shell.md`).
 - Releases, pushes and the two sites (`main` on GitHub Pages, `dev` the test place): `releases.md`. Work goes
@@ -346,9 +346,8 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 ## Testing
 
 There is no unit-test suite. Every suite a change touches runs before `main` moves, the smoke test always; a push to
-`dev` gets only the cheap checks, one command: `node tools/checks.mjs` (the builds', the release's and the docs'
-`--check`, `node --check` on the changed files; the table: `tools/lib/manifest.mjs`, `--list`), and a red result
-there is not chased. A builder may run its own block or round once (`--only`). Which suite after which change, how to
+`dev` passes the push tier first: `node tools/prepush.mjs` (the cheap checks, every package's story rules, the contract,
+the own tests; about 5 min, in the background); its hook refuses an unpassed push (docs alone: the docs checks). A builder may run its own block or round once (`--only`). Which suite after which change, how to
 run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
 file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a
 three.js step or a shell release, `node tools/spec/contract.mjs` (about 7 s); read `docs/spec/keep.md` before touching

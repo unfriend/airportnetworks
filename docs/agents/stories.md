@@ -2,34 +2,34 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 41: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (20.5 KB)
-- 224: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (37.3 KB)
-- 553: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 593: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 665: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 687: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 735: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 758: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 805: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 835: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 883: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 947: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 1026: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 1130: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1216: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1299: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1368: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1418: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1472: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1546: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1600: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1627: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1700: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
-- 1752: The starters' examples (`packages/starter-*`, on the Experiments set) (5.7 KB)
-  - 1787: The review's two examples (`exring`, `exhubs`) (1.9 KB)
-- 1808: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1861: A free head (v280 to v282) (6.7 KB)
-- 1926: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
-- 2177: From CLAUDE.md (6.4 KB)
+- 224: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (37.4 KB)
+- 555: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 595: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 667: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 689: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 737: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 760: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 807: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 837: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 885: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 949: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 1028: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 1132: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1218: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1301: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1370: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1420: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1474: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1548: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1602: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1629: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1702: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
+- 1754: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
+  - 1789: The review's two examples (`exring`, `exhubs`) (2.0 KB)
+- 1810: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1863: A free head (v280 to v282) (6.7 KB)
+- 1928: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
+- 2179: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -259,7 +259,8 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   exposome, hello, ppicell, proteins, spatial and zoom: each takes the default, `progdiff` 0; every other head differs in
   code). Since F2 (8 December 2026; `tools/engine/SPEC.md`, "Extending a default" and "The row parts the build adds") an
   own file beginning `//#extend` is the default with the story's lines after its last `//#use` line (airports' head and
-  panel, the globe template's scene; `-name` on that line drops a default's part), and the build adds the headset's
+  panel, the globe template's scene, hello's scene and app since 20 December 2026; `-name` on that line drops a default's
+  part), and the build adds the headset's
   drawing parts a story's `PANES` rows need to a default or `//#extend` file (only airports' panel gets any: the eight its
   rows drew with in its old copy). Every build refuses a name declared at top level twice (a part
   taken and the story's own, a part taken twice, a variant beside a group's part, or twice by the story's own text),
@@ -389,7 +390,8 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
 - Translations as data (T1, v350): a story's words in `src/text.json` by key and language (`T()`, `num()`, group `@lang`
   in `@story-std`; the language per device, never in `state()`; a recording a language; the build refuses a missing word),
   floor 350; airports (English only, 157 keys) and the starters are on it (`tools/engine/SPEC.md`, "Translations as
-  data (T1)"; `AUTHORING.md`, section 15). No other story has a `text.json`.
+  data (T1)"; `AUTHORING.md`, section 15). Besides airports, only the stories made in a starter's shape have a `text.json`
+  (hello since 20 December 2026, exring, exhubs and the `starter-*` packages).
 - The cell as a standard (S1, v351): `new.mjs <key> --cell` (`tools/packages/template-cell/`); the shared cell (`CELLK`,
   `CELLD`, `cellSet`, groups `@cell-data`, `@cell`, `@cell-pane`) draws ppicell's and spatial's cell and places a story's
   proteins by documented location, with seekable moves; floor 351. Proteins are real 80-triangle spheres under
@@ -1787,9 +1789,9 @@ for `audio/narration.mp3` is expected; `node tools/voice/narrate.mjs <key>` woul
 ### The review's two examples (`exring`, `exhubs`)
 
 Two more packages on the Experiments set, made on 20 December 2026 for the second modularity review (the owner: "i want to see
-these example stories in the end"; kept on `dev` as Experiments cards, packages only, no shell release, until the owner says
-remove them). Each was built by an agent who followed only `tools/packages/AUTHORING.md`, from a template made by `new.mjs`;
-what building them showed is in `docs/history/review-2026-12-20/` (`hands-on-exring.md`, `hands-on-exhubs.md`). Unlike the
+these example stories in the end"; Experiments cards, packages only, no shell release; on 20 December 2026 the owner chose to
+keep them for good, as the templates' worked examples). Each was built by an agent who followed only
+`tools/packages/AUTHORING.md`, from a template made by `new.mjs`; what building them showed is in `docs/history/review-2026-12-20/` (`hands-on-exring.md`, `hands-on-exhubs.md`). Unlike the
 starters they have two languages (English and German, every string in both), a synthetic voice in both (rendered with
 `tools/voice/`, unheard), a shared control and a test of their own (`src/test-data.mjs`); each `story.json` has `"list":
 "experiments"`, `needs` 350, no `order`.

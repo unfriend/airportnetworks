@@ -9,7 +9,7 @@ says how much a story can draw in a headset.
 
 ## Starting
 
-The quick way (8 December 2026, `tools/packages/AUTHORING.md`, "Quick start"): one command does steps 1 to 4 below, with
+The quick way (`tools/packages/AUTHORING.md`, "Start here"): one command does steps 1 to 4 below, with
 the key and the set's name put in everywhere:
 
 ```
@@ -23,20 +23,21 @@ lowest `needs` the template's parts allow, `README.md`, `src/` from this folder 
 cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, as follows.
 
 1. Pick a key: the folder's name, a lower-case letter then 1 to 30 lower-case letters, digits or `-`; not a key of
-   `stories/list.js` and not one of the words the address uses (the list in `SPEC.md`).
+   `stories/list.js` and not one of the words the address uses (the list in `tools/packages/SPEC.md`).
 2. Copy this folder to `packages/<key>/src/`. Leave `minis.js` out until you make a miniature (or rename its `yourkey`
    and name it in `story.json`'s `minis` and `icon`): a `src/minis.js` that `story.json` does not name fails the check.
-3. Write `packages/<key>/story.json` (`SPEC.md`, "story.json": at least `key`, `api` 1, `title`, `kick`, `col`, `desc`;
-   `"list": "hidden"` while you work on it, so it opens only by `#<key>` or from developer mode's Stories screen), and a
-   `packages/<key>/README.md`: who made it, what it shows, where its data comes from and the permission to show it.
+3. Write `packages/<key>/story.json` (`tools/packages/SPEC.md`, "story.json": at least `key`, `api` 1, `title`, `kick`,
+   `col`, `desc`; `"list": "hidden"` while you work on it, so it opens only by `#<key>` or from developer mode's Stories
+   screen), and a `packages/<key>/README.md`: who made it, what it shows, where its data comes from and the permission
+   to show it.
    Give it `"engine": 1` and `"needs"`: the app's release whose `engine.js` it is built against, the number in `sw.js`'s
    `VERSION` when you build (`networks-v321`: 321; never below 321, the release whose `engine.js` has the parts the
    template takes: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn` (308), the panes and the state described once,
    `renderPanes`, `drawPane`, `collabState` and the rest (309), the timeline as data, `tlChapters`, `tlRun` and the rest
    (312), and the clean-ups' one-line parts, `FIT`, `MORPH` ... (321); the build's `--check` says so): with `engine`
    its `main.js` is only its own code, and the app puts the shared parts in each time it opens, so later changes to
-   them reach your story with no build of yours (`SPEC.md`, "Put together when it opens"); an older app must not load
-   it. Without `engine` the build writes the whole program, and `needs` is the app's release at its build.
+   them reach your story with no build of yours (`tools/packages/SPEC.md`, "Put together when it opens"); an older app
+   must not load it. Without `engine` the build writes the whole program, and `needs` is the app's release at its build.
 4. Build and list it:
 
    ```
@@ -58,10 +59,10 @@ cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, 
 
 ## Making it yours
 
-- `sets/`: one file per set (`SETS.<name> = function (K) { ... }`, the contract in `packages/lbi/src/SPEC.md`, "What a set
-  exports"), listed once, in `build.mjs`'s `SETS`, in the order the story shows them: the build writes the story's
-  `SET_ORDER` from that list, and `SCENES` may name only those sets (8 December 2026, F3: `tools/engine/SPEC.md`, "One list
-  of sets"); a file of helpers the sets share (the example's `net.js`) goes first.
+- `sets/`: one file per set (`SETS.<name> = function (K) { ... }`, the contract in `tools/packages/AUTHORING.md`, section 3,
+  "What a set gives"), listed once, in `build.mjs`'s `SETS`, in the order the story shows them: the build writes the story's
+  `SET_ORDER` from that list, and `SCENES` may name only those sets (`tools/engine/SPEC.md`, "One list of sets"); the
+  data first, and any file of helpers the sets share before the sets that read it (hello: `['data', 'ring', 'path']`).
   `sets/data.js` is such a file: the story's data and the numbers its words quote (`YOURKEY_DATA`, `<KEY>_DATA` once
   `new.mjs` has named it; one constant, its last line `if (typeof module !== 'undefined') module.exports = ...;`, which the
   build drops, so a test in Node can read it), read by the set (`YOURKEY_DATA.N`) and by `e3_story.js` as `FACTS`

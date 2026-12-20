@@ -10,14 +10,14 @@
 - 241: Miniatures (v190) (1.3 KB)
 - 255: The rules a package keeps (0.5 KB)
 - 263: The app's own stories as packages (v185) (3.9 KB)
-- 301: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 383: Writing one (30.7 KB)
-  - 394: The template (`tools/packages/template/`) (7.9 KB)
-  - 452: The example (`packages/hello/`) (3.1 KB)
-  - 485: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 508: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 538: Checking one (`tools/packages/check.mjs`) (10.3 KB)
-  - 636: What a new story gets by itself (the second modularity review, row 5) (3.0 KB)
+- 301: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.9 KB)
+- 386: Writing one (31.2 KB)
+  - 398: The template (`tools/packages/template/`) (7.9 KB)
+  - 456: The example (`packages/hello/`) (3.5 KB)
+  - 494: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 517: Back into the cell (`packages/ppicell/`) (2.9 KB)
+  - 547: Checking one (`tools/packages/check.mjs`) (10.3 KB)
+  - 645: What a new story gets by itself (the second modularity review, row 5) (3.0 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -361,7 +361,10 @@ In order, stopping with a plain sentence at the first problem:
    `lowpoly.js`, `stories/studio.js`; `sw.js` and `index.html` only when nothing but `VERSION` or the
    stamps differ) takes GitHub's copy and builds again; a conflict in a source file runs `git merge --abort` and stops,
    the commit kept. Then `git push -u origin dev`, never forced; a rejected push fetches, merges, builds and pushes once
-   more. Prints `https://stories.lab.lbi-netmed.com/#<key>` and that the site takes a minute or two.
+   more. Prints `https://stories.lab.lbi-netmed.com/#<key>` and that the site takes a minute or two. In a clone with the
+   push tier's hook on (`git config core.hooksPath tools/githooks`; every cloud session, 20 December 2026) the push is
+   refused until `node tools/prepush.mjs` has passed on the tree: it stops saying so, the commit kept, and the next
+   steps are that command, then `git push origin dev` (`docs/agents/testing.md`, "When the suites run").
 6. `--dry`: steps 1 to 4, then says what a real run would commit and writes back every file it changed (it never
    deletes: a file it made is named instead).
 
@@ -383,7 +386,8 @@ watch natively. In a headset on the same network: `--lan` (HTTPS, `docs/agents/s
 ## Writing one
 
 `SPEC.md`, "Writing one": `tools/packages/template/` is a package's `src/`, built into `main.js` from the app's kit and
-engine parts as the built stories are; `packages/hello/` is the example (hidden: developer mode, or `#hello`).
+engine parts as the built stories are; `packages/hello/` is the example (on the Experiments set, or `#hello`), made in the shape
+`new.mjs` gives (`tools/packages/AUTHORING.md`, "Start here": a glossary, a first story in five commands, then the reference).
 
 Protein models (`tools/mol/`, `README.md` there): a package's `src/models.json`, built by
 `~/molenv/bin/python tools/mol/build.py packages/<key>/src/models.json packages/<key>/models` into `models/` (`.mol`
@@ -396,7 +400,7 @@ molInstanced` on the package's `e2_scene.js` `//#use` line). Credit each entry a
 A globe story starts from `tools/packages/template-globe/` instead (its `README.md`); it uses the shared globe parts and needs shell 320 (`tools/engine/SPEC.md`, "The globe parts"; `tools/packages/AUTHORING.md` 13).
 A network story starts from `tools/packages/template-net/` (V3, 9 December 2026: `new.mjs <key> --net`; a network made from a seed on the shared network viewer, the Network tab; needs V3's release, 347 until it is known: `tools/engine/SPEC.md`, "Network stories (V3)"; `tools/packages/AUTHORING.md` 14).
 
-A cell story starts from `tools/packages/template-cell/` (S1, the cell as a standard, networks-v351, 9 December 2026: `new.mjs <key> --cell`; the shared cell, ppicell's and spatial's, with the story's proteins placed where each is documented, `README.md`; floor 351, `CELL_PARTS` in `tools/engine/story.mjs`; `tools/engine/SPEC.md`, "The cell (S1)"; `tools/packages/AUTHORING.md` 16). A protein story starts from `tools/packages/template-protein/` (S2, proteins as a standard, networks-v352: `new.mjs <key> --protein`; one protein alone at three distances and a crowd of a few kinds, from structure files copied from ppicell's `models/`, four Protein Data Bank entries, public domain; floor 352, `PROT_PARTS`; `tools/engine/SPEC.md`, "Proteins (S2)"; `tools/packages/AUTHORING.md` 17). A body story starts from `tools/packages/template-body/` (S3, the body as a standard, 9 December 2026: `new.mjs <key> --body`; the LBI tour's figure as a PET scan with micro's organ models placed by anatomy inside it, the story's organs one a line; floor 353, `BODY_PARTS`; `tools/engine/SPEC.md`, "The body (S3)"; `tools/packages/AUTHORING.md` 18). A zoom story starts from `tools/packages/template-zoom/` (S4, the zoom across scales as a standard, 9 December 2026: `new.mjs <key> --zoom`; one seekable zoom from the Earth to a person, a liver cell, a crowd of proteins and one protein at its true size, a scale bar always on screen, its levels the four standards' sets, the crowd's structure files copied from ppicell's `models/`; floor 357, `ZOOM_PARTS`; `tools/engine/SPEC.md`, "The zoom across scales (S4)"; `tools/packages/AUTHORING.md` 19). A data story starts from `tools/packages/template-data/` (S5, data and sources as a standard, 9 December 2026: `new.mjs <key> --data`; its numbers in a pack its generator, `src/data/gen_data.mjs`, writes offline, looked up by `DATAK` with each number's source, a Sources tab; floor 360, `DATA_PARTS`; `tools/engine/SPEC.md`, "Data and sources (S5)"; `tools/packages/AUTHORING.md` 20). `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data]` (F5, v333) copies the matching template for you, with the key and the set's name put in, and `story.json` with `needs` at the build's floor (`tools/packages/AUTHORING.md`, "Quick start").
+A cell story starts from `tools/packages/template-cell/` (S1, the cell as a standard, networks-v351, 9 December 2026: `new.mjs <key> --cell`; the shared cell, ppicell's and spatial's, with the story's proteins placed where each is documented, `README.md`; floor 351, `CELL_PARTS` in `tools/engine/story.mjs`; `tools/engine/SPEC.md`, "The cell (S1)"; `tools/packages/AUTHORING.md` 16). A protein story starts from `tools/packages/template-protein/` (S2, proteins as a standard, networks-v352: `new.mjs <key> --protein`; one protein alone at three distances and a crowd of a few kinds, from structure files copied from ppicell's `models/`, four Protein Data Bank entries, public domain; floor 352, `PROT_PARTS`; `tools/engine/SPEC.md`, "Proteins (S2)"; `tools/packages/AUTHORING.md` 17). A body story starts from `tools/packages/template-body/` (S3, the body as a standard, 9 December 2026: `new.mjs <key> --body`; the LBI tour's figure as a PET scan with micro's organ models placed by anatomy inside it, the story's organs one a line; floor 353, `BODY_PARTS`; `tools/engine/SPEC.md`, "The body (S3)"; `tools/packages/AUTHORING.md` 18). A zoom story starts from `tools/packages/template-zoom/` (S4, the zoom across scales as a standard, 9 December 2026: `new.mjs <key> --zoom`; one seekable zoom from the Earth to a person, a liver cell, a crowd of proteins and one protein at its true size, a scale bar always on screen, its levels the four standards' sets, the crowd's structure files copied from ppicell's `models/`; floor 357, `ZOOM_PARTS`; `tools/engine/SPEC.md`, "The zoom across scales (S4)"; `tools/packages/AUTHORING.md` 19). A data story starts from `tools/packages/template-data/` (S5, data and sources as a standard, 9 December 2026: `new.mjs <key> --data`; its numbers in a pack its generator, `src/data/gen_data.mjs`, writes offline, looked up by `DATAK` with each number's source, a Sources tab; floor 360, `DATA_PARTS`; `tools/engine/SPEC.md`, "Data and sources (S5)"; `tools/packages/AUTHORING.md` 20). `node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data]` (F5, v333) copies the matching template for you, with the key and the set's name put in, and `story.json` with `needs` at the build's floor (`tools/packages/AUTHORING.md`, "Start here").
 
 Copy it to `packages/<key>/src/`, write `packages/<key>/story.json` and `README.md`, then `node
 packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:
@@ -451,34 +455,39 @@ but for `SET_ORDER`'s place).
 
 ### The example (`packages/hello/`)
 
-*Six handshakes* (kick *Small worlds*, `list: "experiments"` since v188 (was `"hidden"`), `needs` the shell release in `index.html`'s `HOST.shell.n`
-whose `engine.js` has every part it takes, 309 since step 13; 166 when it was made): 60 people on a ring, each knowing their four nearest; a few links rewired at random (seeded)
-make everyone close while the ring still looks local (Watts and Strogatz, Nature 1998). About a minute and a half in
-four chapters (*Ring*, *Far*, *Shortcuts*, *Small world*), captions only, then explore mode with one tab (*Network*).
-`src/` is the template with (made when the template held all seven engine files, it keeps its own `e1_head.js`,
-`e2_scene.js`, `e6_panels.js` and `e7_app.js`; its `e5_xr.js` reads as the default and may go):
+*Six handshakes* (kick *Small worlds*, `list: "experiments"`, `needs` 350, the plain template's floor): 60 people on a
+ring, each knowing their four nearest; a few links rewired at random (seeded) make everyone close while the ring still
+looks local (Watts and Strogatz, Nature 1998). About a minute and a half in four chapters (*Ring*, *Far*, *Shortcuts*,
+*Small world*), captions only, then explore mode with one tab (*Network*). The author's guide's running example
+(`tools/packages/AUTHORING.md`, "Start here"): since 20 December 2026 (the second modularity review's row 4, plan row
+MR2; version 2.0.0) it has the shape `new.mjs` gives a story, its `src/README.md` saying file by file what each holds:
 
-- `sets/net.js`: `HELLO`, the network and its numbers: the links in Watts and Strogatz's order, each with its own seeded
-  draw `u` and new far end `t`, rewired when `u < p`, so raising `p` only adds shortcuts; the rewiring level (0 to 1,
-  what the story keys and eases) gives `p = (1000^level - 1) / 999`; `stats(p)` (average handshakes over linked pairs,
-  the most, pairs apart, the clustering coefficient, shortcuts), `path(p, a, b)` (breadth first, friends in order, the
-  same on every device), `pos(i)` and `arc(i, j, n)` (a ring link a chord, a shortcut an arch over the ring). Testable
-  with `node` (`require('./packages/hello/src/sets/net.js')`).
+- `sets/data.js`: `HELLO_DATA`, the network and every number the story quotes (`facts`, `FACTS` in the text): the links
+  in Watts and Strogatz's order, each with its own seeded draw `u` and new far end `t`, rewired when `u < p`, so raising
+  `p` only adds shortcuts; the rewiring level (0 to 1, what the story keys and eases) gives `p = (1000^level - 1) / 999`
+  (`pOf`, `levelOf`); `stats(p)` (average handshakes over linked pairs, the most, pairs apart, the clustering
+  coefficient, shortcuts), `path(p, a, b)` (breadth first, friends in order, the same on every device), `pos(i)` and
+  `arc(i, j, n)`; `P1`, `A0`, `B0` (the few shortcuts the story shows, people 1 and 31). Its test `src/test-data.mjs`
+  (17 checks, in `tools/test-own.mjs`).
 - `sets/ring.js`: the people (instanced balls with a glow), every link's ring chord and shortcut arch drawn at once (each
-  link's alpha follows how far the level has passed its own, the chord fading as the arch grows: the network on show
-  flips at the half), and the counter (a stack of discs as high as the average handshakes, a label over it). Params
-  `ring_people`, `ring_links`, `ring_rw`, `ring_count`; controls `rw` (None, 1 %, 5 %, 10 %, 30 %, All) and `view`;
-  `api().pick(rc)` (the person nearest a ray).
+  link's alpha follows how far the level has passed its own, the chord fading as the arch grows), and the counter (a
+  stack of discs as high as the average handshakes, a label over it); no allocation a frame (what the frame shows kept in
+  one object, `cur`). Params `ring_people`, `ring_links`, `ring_rw`, `ring_count`; controls `rw` (None, 1 %, 5 %, 10 %,
+  30 %, All) and `view`; `api()` gives `pick(rc)`, `pos(i)` and `now()`.
 - `sets/path.js`: the chain from A to B on the network the ring shows (it reads `ring_rw`), hop by hop as `path_show`
-  grows, A and B ringed and labelled; drawn in the ring's frame (`FRAME = { path: 'ring' }`).
-- The story's numbers (`FACTS`: none, a few shortcuts at `p = 0.05`, all) and explore mode's are computed from `HELLO`
-  as the page runs ("in this example"). Explore mode: the rewiring chips, two people picked on the ring (click, or point
-  and press in a headset: the first is A, the next B, a third starts again; *Across the ring*, *Clear*), the numbers,
-  the view. Since step 13 the tab is described once, `PANES.network` (seven rows; the page's and the headset's words
-  differ in two), from which the parts `renderPane` and `drawPane` draw both twins (its own `renderNetwork` and
-  `drawNetworkPane` are gone), and its state once, `XDEF` (`'a b'`, set through `setPair`): `{ v: 1, tab, scene, ctl, a,
-  b }` from the parts `collabState` and `collabApply`, its shape recorded in `src/shape.json`. Its address:
-  `#hello&explore&rw=0.1&a=1&b=31&view=top`.
+  grows, A and B ringed and labelled.
+- `timeline.json` (the chapters, the start values, every placed change and the narration's timing, the story's own clock
+  `[[0, 0], [94, 94]]`) and `text.json` (57 keys, English): the template's data files.
+- `engine/e3_story.js` and `engine/e4_explore.js`: the content alone on the standard groups (`@story-std`, `@story-end`,
+  `@explore-std` less `STEP`, `ctlSound` and the four picking parts, which it writes: two people picked on the ring, the
+  first A, the next B, a third starting again). Two `//#extend` files: `engine/e2_scene.js` (`-FRAME`, then `FRAME = {
+  path: 'ring' }`, the frame's three hooks, and the bench's example switch `hello.many`, up to 200 more cubes) and
+  `engine/e7_app.js` (`-frameLife`, the default's line that declared the hooks empty). No `e1_head.js`, `e5_xr.js` or
+  `e6_panels.js`: the defaults.
+- Explore mode: the rewiring chips, two people (click, or point and press in a headset; *Across the ring*, *Clear*), the
+  numbers computed as you choose ("in this example"), the view. `PANES.network` (seven rows, their words `T()`), `XDEF`
+  (`'a b'`, set through `setPair`): `{ v: 1, tab, scene, ctl, a, b }`, its shape in `src/shape.json`. Its address:
+  `#hello&explore&scene=ring&rw=0.1&view=top`.
 - `icon.png`: the ring from above with two shortcuts and the chain, rendered headless (the page's canvas only, 256 px,
   about 40 KB).
 

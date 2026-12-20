@@ -35,6 +35,14 @@ W('.claude/hooks/guard.mjs', '// judges against CLAUDE.md ("No approval prompts"
 W('tools/paste.mjs', fs.readFileSync(path.join(HERE, '..', 'paste.mjs'), 'utf8'));
 W('tools/lib/args.mjs', fs.readFileSync(path.join(HERE, '..', 'lib', 'args.mjs'), 'utf8'));   // (paste.mjs's flags, plan row MR)
 for (const [f, d, p, t] of [['shared.js', 'tools/shell/shared', '01-a.js', 'a\n'], ['index.html', 'tools/shell/index', '01-a.html', '<p>\n']]) { W(f, t); W(d + '/' + p, t); }
+// (the package docs, read by refs, stale and pointers: a guide whose facts match the pretend tree, and what it points to)
+W('sw.js', "const VERSION = 'networks-v9';\n");
+W('three-r187.min.js', 'new'); W('three.min.js', 'new'); W('three-r128.min.js', 'old');
+W('tools/engine/e1_head.js', '//#part a\nconst a = 1;\n//#part b\nconst b = 2;\n');
+W('tools/packages/DRAWING.md', '# Drawing\n\n## Budgets (7 December 2026)\n\nText.\n');
+W('tools/packages/AUTHORING.md', ['# Guide', '', '## 1. Words', '', '**A part.** The engine\'s 2 parts, in `tools/engine/e1_head.js:3`;',
+  'a set\'s `THREE` is three.js r187.', '(The miniatures: three.js r128, which r187 runs too.) The app as it is at networks-v9.', '',
+  '## 2. More', '', 'See section 1, "A part", `DRAWING.md`, "Budgets", and `docs/agents/testing.md`, section 9, "One"', '(no such section: the whole file).', ''].join('\n'));
 spawnSync(process.execPath, [path.join(dir, 'tools/docs/toc.mjs')], { encoding: 'utf8' });
 
 // the clean tree: no warning, exit 0 even with --strict
@@ -43,7 +51,7 @@ ok(r.status === 0 && /no warnings/.test(r.stdout), 'clean tree has no warning', 
 ok(run('--strict').status === 0, 'clean tree --strict exits 0');
 ok(run('--only', 'nope').status === 2, 'an unknown check is a usage error');
 ok(run('--bogus').status === 2, 'an unknown argument is a usage error');
-ok(run('--list').stdout.split('\n').filter(Boolean).length === 9, '--list names nine checks');
+ok(run('--list').stdout.split('\n').filter(Boolean).length === 11, '--list names eleven checks');
 
 // one break a check: [name, break it, undo it, the warning expected]
 const keep = {};
@@ -66,6 +74,14 @@ const cases = [
   ['quotes attribution', () => swap('AGENTS.md', '(the owner, 7 November 2026)', '(the owner, after a test)'), () => undo('AGENTS.md'), /warn quotes: AGENTS\.md:\d+ attributes to the owner without a date/],
   ['pasted', () => swap('shared.js', 'a', 'b'), () => undo('shared.js'), /warn pasted: shared\.js is out of step with its parts/],
   ['quotes undated', () => swap('CLAUDE.md', ' (11 December 2026)', ''), () => undo('CLAUDE.md'), /warn quotes: CLAUDE\.md:\d+ quotes "put the current dev on main"/],
+  ['refs in a package doc', () => swap('tools/packages/AUTHORING.md', '`docs/agents/testing.md`', '`docs/agents/gone.md`'), () => undo('tools/packages/AUTHORING.md'), /warn refs: tools\/packages\/AUTHORING\.md:\d+ names `docs\/agents\/gone\.md`/],
+  ['stale three.js', () => swap('tools/packages/AUTHORING.md', 'is three.js r187.', 'is three.js r128.'), () => undo('tools/packages/AUTHORING.md'), /warn stale: tools\/packages\/AUTHORING\.md:6 says three\.js r128: the app's is r187/],
+  ['stale parts', () => swap('tools/packages/AUTHORING.md', "engine's 2 parts", "engine's 401 parts"), () => undo('tools/packages/AUTHORING.md'), /warn stale: tools\/packages\/AUTHORING\.md:5 counts 401 engine parts: .* hold 2 \/\/#part lines/],
+  ['stale version', () => swap('tools/packages/AUTHORING.md', 'at networks-v9', 'at networks-v8'), () => undo('tools/packages/AUTHORING.md'), /warn stale: .*as it is at networks-v8: sw\.js's VERSION is networks-v9/],
+  ['pointers own section', () => swap('tools/packages/AUTHORING.md', 'section 1, "A part"', 'section 2, "A part"'), () => undo('tools/packages/AUTHORING.md'), /warn pointers: tools\/packages\/AUTHORING\.md:11 points to "A part" in section 2 of tools\/packages\/AUTHORING\.md/],
+  ['pointers a file beside', () => swap('tools/packages/DRAWING.md', '## Budgets', '## Costs'), () => undo('tools/packages/DRAWING.md'), /warn pointers: .*points to "Budgets" of tools\/packages\/DRAWING\.md/],
+  ['pointers no file', () => swap('tools/packages/AUTHORING.md', '`DRAWING.md`, "Budgets"', '`DRAWN.md`, "Budgets"'), () => undo('tools/packages/AUTHORING.md'), /warn pointers: .*points to DRAWN\.md, which is neither beside it nor from the root/],
+  ['pointers a line past the end', () => swap('tools/packages/AUTHORING.md', 'e1_head.js:3', 'e1_head.js:30'), () => undo('tools/packages/AUTHORING.md'), /warn pointers: .*names tools\/engine\/e1_head\.js:30, past its end \(4 lines\)/],
 ];
 for (const [name, brk, fix, want] of cases) {
   brk();

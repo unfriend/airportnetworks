@@ -4,7 +4,8 @@ A short story about the small-world idea: people who each know only the ones bes
 spheres, and how a handful of long-distance acquaintances cut the number of steps between any two of them by half.
 
 - **Made by**: an example made from the plain story template during the review of 20 December 2026, to show what a
-  story from the template looks like. It stays until the owner says remove it.
+  story from the template looks like. Kept for good as one of the template's worked examples (the owner, 20 December
+  2026).
 - **Data**: none. The town, the ring and its shortcuts are made up from fixed seeds (`src/sets/data.js`); every number the
   story shows (the average and longest number of steps) is worked out there from the ring it draws.
 - **Permission**: none needed: made-up example data.

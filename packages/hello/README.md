@@ -9,23 +9,17 @@ Strogatz:
 
 > D. J. Watts and S. H. Strogatz, Collective dynamics of 'small-world' networks. Nature 393, 440 to 442 (1998).
 
-- Made by: the app's authors, as the example for `tools/packages/template` (hidden: open it with `#hello`, or from the
-  Stories screen in developer mode).
-- Data: none. The network is an example, made from a seeded random draw (`src/sets/net.js`, `HELLO`), and every
-  number the story and explore mode show is computed from it as the page runs ("in this example"). Nothing to ask
-  permission for.
-- Narration: none (captions only). To add one, put `audio/narration.mp3` here, write its timing into
-  `NARRATION_SYNC` in `src/engine/e3_story.js`, build, and run `node tools/packages/scan.mjs`.
+- Made by: the app's authors, as the running example of the author's guide (`tools/packages/AUTHORING.md`), in the
+  shape `tools/packages/new.mjs` gives a story from the plain template. On the Experiments cards; `#hello` opens it.
+- Data: none. The network is an example, made from a seeded random draw (`src/sets/data.js`, `HELLO_DATA`), and every
+  number the story and explore mode show is computed from it as the page runs ("in this example"); its own test,
+  `node packages/hello/src/test-data.mjs`, works each one out again. Nothing to ask permission for.
+- Narration: none (captions only). A synthetic voice would be `node tools/voice/narrate.mjs hello`
+  (`tools/voice/README.md`), which writes `audio/narration.mp3` and the narration's timing into `src/timeline.json`.
 
 ## Building it
 
-`src/` is a copy of `tools/packages/template` with its own sets (`net.js`, the network and its numbers; `ring.js`, the
-people, the links and the counter; `path.js`, the chain from A to B) and story (`src/engine/e3_story.js`) and explore
-pane (`e4_explore.js`, its twin for the headset in `e6_panels.js`). Its chapters, start values and placed changes are
-data, `src/timeline.json` (step 16; `tools/engine/SPEC.md`, "The timeline as data"), which the build pastes into
-`main.js`; what is worked out (the pulses along the path, the shortcuts' snaps) stays code in `tlRun`'s last argument.
-Retime it on a copy in the studio's lane view (Copies of stories, *Timing*) and bake it back with
-`node tools/engine/bake.mjs hello`.
+`src/README.md` says what each file is for. From the repository's root:
 
 ```
 node packages/hello/src/build.mjs            # writes packages/hello/main.js
@@ -33,11 +27,8 @@ node tools/packages/scan.mjs                 # the index
 node tools/packages/check.mjs packages/hello --load
 ```
 
-The network's numbers can be checked in Node: `node -e "const H = require('./packages/hello/src/sets/net.js');
-console.log(H.stats(0), H.stats(0.05))"`.
-
-Its address: `#hello`, `#hello&t=60` (a moment of the story), `#hello&explore&rw=0.1&a=1&b=31` (explore mode, a tenth of
-the links rewired, people 1 and 31 picked; `view=top` or `low`).
+Its address: `#hello`, `#hello&t=60` (a moment of the story), `#hello&explore&scene=ring&rw=0.1` (explore mode, a tenth of
+the links rewired; `view=top` or `low`; `&now`: no easing).
 
 ## Switches for the bench
 
@@ -45,9 +36,19 @@ The headset bench's A/B step (`tools/bench/SPEC.md` 23) compares a change behind
 one example switch, the bench's test subject:
 
 - `hello.many`: 0 to 200 more cubes under the ring, each one draw call an eye. **Default 0** (the story as shipped: no
-  cubes). Read every frame (`manyStep` in `src/engine/e7_app.js`), so it takes effect within a job; a higher count builds
-  the cubes it lacks a few a frame, saying `GL.jobPend` meanwhile, as a switch that rebuilds a set would.
-  `node tools/bench/bench.mjs ab hello hello.many 0 200 --explore`.
+  cubes). Read every frame (`manyStep`, the frame's floor hook, in `src/engine/e2_scene.js`), so it takes effect within a
+  job; a higher count builds the cubes it lacks a few a frame, saying `GL.jobPend` meanwhile, as a switch that rebuilds a
+  set would. `node tools/bench/bench.mjs ab hello hello.many 0 200 --explore`.
 
 Outside a bench job that set it (and so always outside developer and bench mode) `HOST.bench.ab('hello.many', 0)` gives
 the default.
+
+## Changes
+
+- 20 December 2026: rebuilt on the plain template (the second modularity review, row 4): its data, words and timeline
+  as data, the standard story and explore mode, two small `//#extend` files. One switch went on purpose: explore mode no
+  longer reads `&a=<person>&b=<person>` (the two people picked, by number). The template's app reads `&scene=`, a
+  control by its key (`&rw=`, `&view=`) and `&tab=`; two people more would take a whole copy of `engine/e7_app.js` in
+  place of its small `//#extend` file, or a hook in the shared default that every story would carry. Explore mode opens
+  with A and B across the ring already picked (people 1 and 31, the old example's `&a=1&b=31`), and *Across the ring*
+  picks them again in one press.

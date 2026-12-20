@@ -33,7 +33,7 @@ The template for a story whose scene is the Earth: `tools/packages/template/` wi
   standard story and explore mode", "Each control described once"); the set's order is `build.mjs`'s `SETS`.
 
 Start one with `node tools/packages/new.mjs <key> --globe --build` (`--set <name>` names the Earth's set, `earth` when
-unsaid; `tools/packages/AUTHORING.md`, "Quick start"), then `node tools/packages/check.mjs packages/<key> --load`. By
+unsaid; `tools/packages/AUTHORING.md`, "Start here"), then `node tools/packages/check.mjs packages/<key> --load`. By
 hand: copy it as the template (`tools/packages/AUTHORING.md`, section 2, with `template-globe` for `template`), give
 `story.json` `"needs": 341` or later (the build prints the lowest), build, scan and check. `tools/packages/AUTHORING.md`, section 13, "A globe story",
 says what to change first, and how to go on to the airports story's globe camera (tilted views, the short way round,

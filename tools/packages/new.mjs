@@ -1,5 +1,5 @@
 // A new story package from the template (F5, 8 December 2026: the trial of that day copied the template by hand, renamed
-// its example set in five places of four files and could delete nothing; tools/packages/AUTHORING.md, "Quick start").
+// its example set in five places of four files and could delete nothing; tools/packages/AUTHORING.md, "Start here").
 // usage (from anywhere): node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
 // It writes packages/<key>/ in the app's folder (the folder this tool is in, or --root's: a copy elsewhere, a test's):
 //   story.json   the key, the title (--title, else FILL IN), "list": "hidden", "engine": 1, needs the lowest the
@@ -93,7 +93,7 @@ if (JS_WORDS.has(set) || NOT_SET.has(set)) {
 }
 const title = val('--title') !== null ? val('--title').trim() : '';
 if (val('--title') !== null && !(title && title.length <= 120)) fail('--title: one line of words, at most 120 characters');
-const DATA = key.toUpperCase().replace(/-/g, '_') + '_DATA', Title = set[0].toUpperCase() + set.slice(1);
+const DATA = key.toUpperCase().replace(/-/g, '_') + '_DATA';
 
 // ---- the needs: the lowest the template's own text allows (the build's floor, read off the template as it is: putting in
 // the key and the set's name changes no part it takes)
@@ -142,8 +142,8 @@ const rename = t => {
   if (set !== TPL_SET && CELLT) return s.replace(/\bcell_/g, set + '_').replace(/(['"])cell\1/g, `$1${set}$1`).replace(/\bSETS\.cell\b/g, 'SETS.' + set)
     .replace(/\bscene\.cell\b/g, 'scene.' + set).replace(/\{ cell: \{/g, `{ ${set}: {`).replace(/\bsets\/cell\.js\b/g, `sets/${set}.js`);
   if (set !== TPL_SET) {
+    // (the code's name only: the scene's words keep "Ball", what the template's set draws, until the story draws its own)
     s = s.replace(new RegExp(`\\b${TPL_SET}_`, 'g'), set + '_').replace(new RegExp(`\\b${TPL_SET}\\b`, 'g'), set);
-    if (!GLOBE && !NETT) s = s.replace(/\bOrb\b/g, Title);
   }
   return s;
 };

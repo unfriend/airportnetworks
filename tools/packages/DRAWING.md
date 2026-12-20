@@ -24,7 +24,7 @@ behind the rules are `docs/agents/stories.md`, "Frame time in a headset".
 - **Sources** are file:line at networks-v299 (`dev` at 3a9983d), or a bench job id. Lines move as files grow, and by networks-v352 many of the
   numbers have drifted (not renumbered: the table was written at v299): read each as a name, Grep the file for the quoted words
   (or the headset-runs page's part) and take the line you find.
-- **An eye, a frame.** three.js r128 draws every object once for each eye. The bench's counts (`budget`) are an eye's;
+- **An eye, a frame.** three.js (r187, as r128 before it) draws every object once for each eye. The bench's counts (`budget`) are an eye's;
   points "both eyes" are twice as many. An eye in the bench's baseline is 1,680 x 1,760 pixels (scale 1, measured,
   `tools/bench/budgets/quest-3.json`). The eye's size follows the headset's resolution setting, so other sources name
   other sizes: 1,512 x 1,584 at the automatic scale (the bench's report of 29 November,

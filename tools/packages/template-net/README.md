@@ -43,7 +43,7 @@ folder differs in these files:
   (`tools/nets/netgen.mjs`, `made(gen)`) and each of `madeFacts`' numbers checked on it.
 
 Start one with `node tools/packages/new.mjs <key> --net --build` (`--set <name>` names the network's set, `net` when
-unsaid; `tools/packages/AUTHORING.md`, "Quick start"), then `node tools/packages/check.mjs packages/<key> --load`. By hand:
+unsaid; `tools/packages/AUTHORING.md`, "Start here"), then `node tools/packages/check.mjs packages/<key> --load`. By hand:
 copy it as the template (`tools/packages/AUTHORING.md`, section 2, with `template-net` for `template`), give `story.json`
 `"needs"` the build's floor (the network parts' release: the build prints the lowest), build, scan and check.
 `tools/packages/AUTHORING.md`, section 14, "A network story", says what to change first: another kind of network, its

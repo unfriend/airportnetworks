@@ -149,7 +149,8 @@ const unsentOthers = unsent.filter(f => !mine(f));
 if (unsentOthers.length && !allowOther) {
   stop(`commits on this computer that are not on GitHub yet change files outside ${P}:\n  ${unsentOthers.join('\n  ')}`, 'Ask the maintainer, or run it again with --allow-other if they must go with your change.');
 }
-say(behind ? `GitHub's dev has ${behind} commit(s) this computer does not have yet: they are merged after your change is committed.` : 'This computer has everything GitHub\'s dev has.');
+// (a dry run without GitHub says only that: what this computer last fetched is no answer to whether GitHub moved on)
+say(!fetched.ok ? 'Not compared with GitHub: whether its dev has moved on is not known.' : behind ? `GitHub's dev has ${behind} commit(s) this computer does not have yet: they are merged after your change is committed.` : 'This computer has everything GitHub\'s dev has.');
 
 // ---------------------------------------------------------------- 3. build and check --
 const changedHere = () => new Set(status().map(x => x.f).concat(unsent));
@@ -386,6 +387,13 @@ if (!p.ok && /rejected|fetch first|non-fast-forward/i.test(p.err)) {
   if (!git(['fetch', 'origin', BRANCH]).ok) stop('could not reach GitHub again. Your change is committed here; run this again later.');
   await mergeDev();
   p = git(['push', '-u', 'origin', BRANCH]);
+}
+// (the second modularity review, row 3) a clone with the push tier's hook on (core.hooksPath tools/githooks, as in a cloud
+// session) refuses a push of a tree the tier has not passed: this computer's hook, not GitHub, and nothing is lost
+const hook = !p.ok && (p.err.split('\n').find(l => /^pre-push: .*refused/.test(l)) || '');
+if (hook) {
+  stop('the push tier\'s git hook (tools/githooks/pre-push) on this computer did not let it go: ' + hook.replace(/^pre-push: /, ''),
+    `Your change is committed here and not lost: run node tools/prepush.mjs (a few minutes), then git push origin ${BRANCH}.`);
 }
 if (!p.ok) {
   stop('GitHub did not take the change: ' + p.err.split('\n').filter(l => !/^To /.test(l))[0],

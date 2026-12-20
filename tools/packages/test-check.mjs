@@ -567,7 +567,9 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
     r = build(ring);
     const t1 = Date.now();
     r = run([path.join(here, 'check.mjs'), ring, '--load']);
-    ok(r.code === 1 && /^FAIL \S*exring \(loaded\) desktop: while it loads: Error: a story that throws as it starts/m.test(r.out) && /the story did not load: the check stopped at the first error while it loaded/.test(r.out) && Date.now() - t1 < 90000,
+    // (since networks-v396 the shell catches the throw and says it, The <key> story's factory threw as it started: <error>,
+    // a console error; before, the page's own uncaught error)
+    ok(r.code === 1 && /^FAIL \S*exring \(loaded\) desktop: while it loads: (?:The exring story's factory threw as it started: )?Error: a story that throws as it starts/m.test(r.out) && /the story did not load: the check stopped at the first error while it loaded/.test(r.out) && Date.now() - t1 < 90000,
       `MR2 (browser): a story that throws as it starts fails --load at once (${Math.round((Date.now() - t1) / 1000)} s), naming the message`, r.out);
     fs.writeFileSync(df, dd);
     // (the review of row 1) a story that opens explore mode by itself once its links are drawn (chapter 3): said, and the walk

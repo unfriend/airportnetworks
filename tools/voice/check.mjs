@@ -10,12 +10,13 @@
 //     own) is checked with its own recording, and switching to the other language while it plays changes the
 //     recording in place, the sound going on from where the story is, and back again.
 // Whether it sounds right can only be heard.
-// Usage: serve the folder, then node tools/voice/check.mjs <key> [base-url] [--quick] [--lang de] (--quick: three
+// Usage: node tools/voice/check.mjs <key> [base-url] (no base-url: it serves the folder itself, on a free port) [--quick] [--lang de] (--quick: three
 // chapters' slideshow stops instead of all). PLAYWRIGHT_MODULE and CHROMIUM_PATH as in tools/smoke.mjs.
 const args = process.argv.slice(2);
 const li = args.indexOf('--lang'), LANG = li >= 0 ? args[li + 1] : '';
 const pos = args.filter((a, i) => !a.startsWith('--') && !(li >= 0 && i === li + 1));
-const key = pos.find(a => !/^https?:/.test(a)), base = pos.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8123/';
+const key = pos.find(a => !/^https?:/.test(a));
+let base = pos.find(a => /^https?:/.test(a));
 if (!key) { console.error('usage: node tools/voice/check.mjs <story key> [base-url] [--quick] [--lang de]'); process.exit(1); }
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({
@@ -23,6 +24,8 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
+// (no address given: this folder served on a free port, as narrate.mjs does; the process's exit closes it)
+if (!base) base = (await (await import('../lib/serve.mjs')).serve((await import('node:url')).fileURLToPath(new URL('../..', import.meta.url)))).url;
 // the sound is off until a device turns it on (HOST.audio's mute): this one has
 await page.addInitScript(() => { try { localStorage.setItem('narrationMuted3', '0'); } catch (e) { /* storage blocked */ } });
 const errors = [];

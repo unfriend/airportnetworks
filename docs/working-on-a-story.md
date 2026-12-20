@@ -143,9 +143,10 @@ to finish: tell the maintainer where it goes wrong.
    git remote add upstream https://github.com/unfriend/airportnetworks.git
    ```
 
-3. **A new story** starts from the template: `tools/packages/AUTHORING.md` walks the whole way, and
-   `tools/packages/SPEC.md` is the contract (`tools/packages/template/` is a package's `src/`; `packages/hello/` is a
-   finished small example). An existing one is in `packages/<key>/`.
+3. **A new story** starts with one command, `node tools/packages/new.mjs <key> --title "<its title>"`, which writes
+   `packages/<key>/` from the template with your key put in everywhere. `tools/packages/AUTHORING.md`, "Start here",
+   takes it from there in five commands (`packages/hello/` is a finished small example made the same way), and
+   `tools/packages/SPEC.md` is the contract. An existing story is in `packages/<key>/`.
 4. **Publish as this page says** (`node tools/packages/publish.mjs <key> "<what changed>"`). On a fork it sends to your
    own `dev`, not to the app's.
 5. **Your own address.** In your fork on GitHub: *Settings*, *Pages*, *Deploy from a branch*, branch `dev`, folder `/`.
@@ -183,13 +184,13 @@ layer). The scan's `--check` does not: it fingerprints whatever `main.js` is on 
 
 A new story, from the start:
 
-1. Copy `tools/packages/template/` to `packages/<key>/src/` (or `packages/hello/` to `packages/<key>/`; the steps
-   in `tools/packages/AUTHORING.md`, section 2). From hello, rename the key in
-   `story.json`, `src/engine/e7_app.js`, `src/props.json`, `src/minis.js` and `README.md` (the build writes the
-   `HOST.register` line itself).
-2. In `story.json` set `key`, the card's words, `order` (or `"list": "experiments"`) and `needs`.
-3. `node packages/<key>/src/build.mjs`, then `node tools/lowpoly/build.mjs` (it writes the story's `minis.js` under
-   the new key), then `node tools/packages/scan.mjs`.
+1. `node tools/packages/new.mjs <key> --title "<its title>"` (`--globe`, `--net`, `--cell`, `--protein`, `--body`,
+   `--zoom` or `--data` for another starter): it writes `packages/<key>/` with the key put in everywhere and its
+   `needs` the starter's floor (by hand: `tools/packages/AUTHORING.md`, section 2).
+2. In `story.json` write the card's words where it says *FILL IN*, and `order` (or `"list": "experiments"`) in place of
+   `"list": "hidden"`.
+3. `node packages/<key>/src/build.mjs`, then, where the story has miniatures of its own (`src/minis.js`), `node
+   tools/lowpoly/build.mjs` (it writes its `minis.js`), then `node tools/packages/scan.mjs`.
 4. Commit the folder and `packages/index.json`, nothing else.
 
 A conflict in `packages/index.json` only means that two branches each added or changed a story: the file is written by

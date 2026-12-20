@@ -43,7 +43,7 @@ const sj = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'hello', 'stor
 sj.key = 'taker'; delete sj.engine;   // (the whole program: the proof against engine.js is the real stories' --check)
 fs.writeFileSync(path.join(taker, 'story.json'), JSON.stringify(sj, null, 2) + '\n');
 const B0 = fs.readFileSync(path.join(tsrc, 'build.mjs'), 'utf8');
-ok(/^const SETS = \['net', 'ring', 'path'\];$/m.test(B0) && /build\(\{ src: here, sets: SETS, args \}\);/.test(B0), 'hello\'s build names its sets in a list, as the template\'s (this test edits that line)');
+ok(/^const SETS = \['data', 'ring', 'path'\];$/m.test(B0) && /build\(\{ src: here, sets: SETS, args \}\);/.test(B0), 'hello\'s build names its sets in a list, as the template\'s (this test edits that line)');
 // (the list's line replaced; end: the build's last line replaced too, as a build that calls use() itself ends)
 const setBuild = (line, end) => fs.writeFileSync(path.join(tsrc, 'build.mjs'), B0.replace(/^const SETS = .*$/m, () => line).replace('build({ src: here, sets: SETS, args });', () => end || 'build({ src: here, sets: SETS, args });'));
 const run = (...a) => { const r = spawnSync(process.execPath, [path.join(tsrc, 'build.mjs'), ...a], { cwd: TMP, encoding: 'utf8', maxBuffer: 64 << 20 }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
@@ -51,26 +51,26 @@ const sh = s => s.trimEnd() + '\n\n', exp = s => s.replace(/^if \(typeof module 
 const OWN = f => fs.readFileSync(path.join(tsrc, 'sets', f + '.js'), 'utf8');
 
 // ---- the same program as pasting by hand
-setBuild("const SETS = ['net', 'giver/gift', 'ring', 'path'];");
+setBuild("const SETS = ['data', 'giver/gift', 'ring', 'path'];");
 const a = run('--full', '-');
 ok(a.code === 0 && a.out.includes('const GIFT_N = 7;') && !a.out.includes('module.exports = GIFT_N'), 'a list naming giver/gift builds, the gift pasted, its export line gone', a.out.slice(-400));
-setBuild(`const SETS = [{ text: ${JSON.stringify(sh(exp(OWN('net'))) + sh(exp(GIFT)) + sh(OWN('ring')) + sh(OWN('path')))} }];`);
+setBuild(`const SETS = [{ text: ${JSON.stringify(sh(exp(OWN('data'))) + sh(exp(GIFT)) + sh(OWN('ring')) + sh(OWN('path')))} }];`);
 const b = run('--full', '-');
 ok(b.code === 0 && a.out === b.out, 'the same whole program, byte for byte, as the four files pasted by hand', `${a.out.length} against ${b.out.length} characters`);
-setBuild("const SETS = ['net', { use: 'giver/two', upTo: '\\n// the gallery' }, 'ring', 'path'];");
+setBuild("const SETS = ['data', { use: 'giver/two', upTo: '\\n// the gallery' }, 'ring', 'path'];");
 const c = run('--full', '-');
-setBuild(`const SETS = [{ text: ${JSON.stringify(sh(exp(OWN('net'))) + sh(TWO.slice(0, TWO.indexOf('\n// the gallery'))) + sh(OWN('ring')) + sh(OWN('path')))} }];`);
+setBuild(`const SETS = [{ text: ${JSON.stringify(sh(exp(OWN('data'))) + sh(TWO.slice(0, TWO.indexOf('\n// the gallery'))) + sh(OWN('ring')) + sh(OWN('path')))} }];`);
 const d = run('--full', '-');
 ok(c.code === 0 && c.out === d.out && c.out.includes('const TWO_K = 2;') && !c.out.includes('SETS.gallery'), '{ use, upTo } is the cut by hand (up to the marker, the gallery left out)', c.out.slice(-300));
 
 // ---- --uses, and use() in the build's own code
-setBuild("const SETS = ['net', 'giver/gift', 'ring', 'path'];");
+setBuild("const SETS = ['data', 'giver/gift', 'ring', 'path'];");
 let r = run('--uses');
 let j = null;
 try { j = JSON.parse(r.out.trim().split('\n').pop()); } catch (e) { /* below */ }
 ok(r.code === 0 && j && j.key === 'taker' && JSON.stringify(j.uses) === JSON.stringify([{ key: 'giver', set: 'gift', rel: 'packages/giver/src/sets/gift.js' }]), '--uses prints what the build takes', r.out);
 ok(!fs.existsSync(path.join(taker, 'main.js')), '--uses (and --full) wrote no main.js');
-setBuild("const SETS = ['net', 'ring', 'path'];", "const { use } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);\n" +
+setBuild("const SETS = ['data', 'ring', 'path'];", "const { use } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);\n" +
   "build({ src: here, sets: [...SETS, { text: '// two\\n' + use('giver/two', { upTo: '\\n// the gallery' }).trimEnd() + '\\n\\n' }], args });");
 r = run('--uses');
 try { j = JSON.parse(r.out.trim().split('\n').pop()); } catch (e) { j = null; }
@@ -78,7 +78,7 @@ ok(r.code === 0 && j && j.uses.length === 1 && j.uses[0].rel === 'packages/giver
 r = run('--full', '-');
 ok(r.code === 0 && r.out.includes('// two\n// a set with a gallery after it\nconst TWO_K = 2;\n\n') && !r.out.includes('SETS.gallery'), 'use() gives the text, cut, for the build to paste its own way', r.out.slice(-300));
 // (the fix round) one file taken both whole and cut: two records, so the table's * is right for each
-setBuild("const SETS = ['net', 'giver/two', 'ring', 'path'];", "const { use } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);\n" +
+setBuild("const SETS = ['data', 'giver/two', 'ring', 'path'];", "const { use } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);\n" +
   "use('giver/two', { upTo: '\\n// the gallery' }); use('giver/two'); use('giver/two', { upTo: '\\nSETS' });\nbuild({ src: here, sets: SETS, args });");
 r = run('--uses');
 try { j = JSON.parse(r.out.trim().split('\n').pop()); } catch (e) { j = null; }
@@ -87,23 +87,23 @@ ok(r.code === 0 && j && JSON.stringify(j.uses) === JSON.stringify([{ key: 'giver
 
 // ---- refused, each with a clear message
 const refused = (line, re, what) => { setBuild(line); const x = run('--full', '-'); ok(x.code === 1 && re.test(x.out), what, x.out.slice(-400)); };
-refused("const SETS = ['net', 'giver/nope', 'ring', 'path'];", /use 'giver\/nope': packages\/giver\/src\/sets\/nope\.js is missing \(giver's sets: gift two\)/, 'a set the other story lacks: refused, its sets named');
-refused("const SETS = ['net', 'nobody/gift'];", /use 'nobody\/gift': there is no story nobody \(packages\/nobody\/story\.json\)/, 'a story that does not exist: refused');
-refused("const SETS = ['net', { use: 'giver/two', upTo: '// moved away' }];", /use 'giver\/two': packages\/giver\/src\/sets\/two\.js has no "\/\/ moved away" to cut it at \(upTo\)/, 'a cut whose marker moved: refused');
-refused("const SETS = ['taker/net', 'ring', 'path'];", /packages\/taker: the build takes its own net as a use: name a set of its own without the key/, 'the story\'s own set named with its key: refused');
-refused("const SETS = ['net', 'giver/../taker/src/sets/net'];", /use 'giver\/\.\.\/taker\/src\/sets\/net': not <key>\/<set>/, 'a spec that leaves the package: refused');
-refused("const SETS = ['net', 'nope'];", /the build names the set nope, but packages\/taker\/src\/sets\/nope\.js is missing/, 'an own set that is missing: refused');
-refused("const SETS = ['net', 42];", /a set in the build's list is neither a name/, 'an entry that is none of the forms: refused');
+refused("const SETS = ['data', 'giver/nope', 'ring', 'path'];", /use 'giver\/nope': packages\/giver\/src\/sets\/nope\.js is missing \(giver's sets: gift two\)/, 'a set the other story lacks: refused, its sets named');
+refused("const SETS = ['data', 'nobody/gift'];", /use 'nobody\/gift': there is no story nobody \(packages\/nobody\/story\.json\)/, 'a story that does not exist: refused');
+refused("const SETS = ['data', { use: 'giver/two', upTo: '// moved away' }];", /use 'giver\/two': packages\/giver\/src\/sets\/two\.js has no "\/\/ moved away" to cut it at \(upTo\)/, 'a cut whose marker moved: refused');
+refused("const SETS = ['taker/data', 'ring', 'path'];", /packages\/taker: the build takes its own data as a use: name a set of its own without the key/, 'the story\'s own set named with its key: refused');
+refused("const SETS = ['data', 'giver/../taker/src/sets/data'];", /use 'giver\/\.\.\/taker\/src\/sets\/data': not <key>\/<set>/, 'a spec that leaves the package: refused');
+refused("const SETS = ['data', 'nope'];", /the build names the set nope, but packages\/taker\/src\/sets\/nope\.js is missing/, 'an own set that is missing: refused');
+refused("const SETS = ['data', 42];", /a set in the build's list is neither a name/, 'an entry that is none of the forms: refused');
 
 // ---- the table on the made-up app: usesTable, reaches, handReads
-setBuild("const SETS = ['net', 'giver/gift', 'ring', 'path'];");
+setBuild("const SETS = ['data', 'giver/gift', 'ring', 'path'];");
 const T = await usesTable(TMP);
 ok(!T.errors.length && JSON.stringify(Object.keys(T.table)) === '["taker"]' && T.table.taker.length === 1, 'usesTable: the one built story and what it takes', JSON.stringify(T));
 ok(JSON.stringify(reaches(T.table, 'packages/giver/src/sets/gift.js')) === '["taker"]', 'a change to the taken file reaches the taker');
 ok(JSON.stringify(reaches(T.table, 'packages/taker/src/sets/ring.js')) === '["taker"]' && JSON.stringify(reaches(T.table, './packages/taker/src/engine/e4_explore.js')) === '["taker"]', 'a change to the taker\'s own source reaches the taker');
 ok(reaches(T.table, 'packages/giver/src/sets/two.js').length === 0 && reaches(T.table, 'packages/taker/src/shots/x.js').length === 0 && reaches(T.table, 'packages/taker/main.js').length === 0, 'a file nobody reads reaches nobody (a set not taken, shots/, a built main.js)');
 ok(handReads(TMP).length === 0, 'handReads: none while every read goes through the list or use()');
-setBuild("const SETS = ['net', 'ring', 'path'];\n// (once: packages/giver/src/sets/gift.js, read by hand; a comment is no read)\nconst handMade = fs.readFileSync(path.join(root, 'packages', 'giver', 'src', 'sets', 'gift.js'), 'utf8');");
+setBuild("const SETS = ['data', 'ring', 'path'];\n// (once: packages/giver/src/sets/gift.js, read by hand; a comment is no read)\nconst handMade = fs.readFileSync(path.join(root, 'packages', 'giver', 'src', 'sets', 'gift.js'), 'utf8');");
 const H = handReads(TMP);
 ok(H.length === 1 && H[0].key === 'taker' && H[0].line > 0 && /'packages', 'giver'/.test(H[0].text), 'handReads: a build that reads another story\'s file by hand is named (the comment is not)', JSON.stringify(H));
 

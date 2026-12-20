@@ -19,7 +19,7 @@
 // the airports pilot since 7 December 2026 and every story made from a template since F6, 8 December 2026, gets them as
 // data there instead, its sync and ends: tools/engine/SPEC.md, "The narration as data") and the recordings (mono, 44.1
 // kHz, 64 kbps, loudness -16 LUFS).
-// Usage: serve the folder, then node tools/voice/narrate.mjs <key> [base-url] [options]
+// Usage: node tools/voice/narrate.mjs <key> [base-url] [options] (no base-url: it serves the folder itself, on a free port)
 //   --lines        print what is read (and what is left out) and stop; --phonemes adds what espeak-ng makes of it
 //   --only de      with --lines or --phonemes: one language of a story in two
 //   --dry          speak and lay out, print the table, write nothing into the app (the MP3s go to --out only)
@@ -31,8 +31,8 @@
 // Environment: VOICE_PYTHON (a Python with kokoro-onnx, piper-tts and soundfile; default python3), KOKORO_DIR (or
 // KOKORO_MODEL and KOKORO_VOICES), PIPER_DIR (or PIPER_MODEL) and VOICE_CACHE as kokoro.py and piper.py read them;
 // PLAYWRIGHT_MODULE and CHROMIUM_PATH as in tools/smoke.mjs.
-// Afterwards: len in packages/<key>/story.json, docs/narration-timings.txt, VERSION in sw.js, then the smoke and audio
-// tests and node tools/narration.mjs (docs/narration.md).
+// Afterwards (it says so): len in packages/<key>/story.json and node tools/voice/check.mjs <key>; the maintainers, at a
+// release, docs/narration-timings.txt, the smoke and audio tests and node tools/narration.mjs (docs/narration.md).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,7 +47,8 @@ const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 && i + 1
 const flag = n => args.includes('--' + n);
 const valued = n => /^(voice|speed|lang|out|skip|only|[a-z]{2}-(voice|engine|speed|lang))$/.test(n);
 const pos = args.filter((a, i) => !a.startsWith('--') && !(i && args[i - 1].startsWith('--') && valued(args[i - 1].slice(2))));
-const key = pos.find(a => !/^https?:/.test(a)), base = pos.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8123/';
+const key = pos.find(a => !/^https?:/.test(a));
+let base = pos.find(a => /^https?:/.test(a));
 if (!key) { console.error('usage: node tools/voice/narrate.mjs <story key> [base-url] [--lines] [--phonemes] [--only de] [--dry] [--out FILE] [--voice af_heart] [--speed 1] [--de-voice de_DE-thorsten-high]'); process.exit(1); }
 const SKIP = opt('skip', '.credits');
 const PY = process.env.VOICE_PYTHON || 'python3';
@@ -83,6 +84,9 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
+// (no address given: this folder served on a free port, closed with the browser; tools/lib/serve.mjs)
+const SV = base ? null : await (await import('../lib/serve.mjs')).serve(ROOT);
+if (SV) base = SV.url;
 await page.goto(base + 'index.html');
 await page.waitForFunction(() => typeof HOST !== 'undefined' && HOST.list, null, { timeout: 30000 });
 await page.evaluate(k => HOST.start(k), key);
@@ -151,6 +155,7 @@ else {
   await page.evaluate(l => HOST.cur.peek(`setLang('${l}', false)`), was);
 }
 await browser.close();
+if (SV) await SV.close();
 const lost = Math.max(...langs.map(l => stories[l].lost));
 if (lost) console.warn(`${key}: ${lost} panel line(s) the timeline times (data-line) not among the story's timed elements (ST.items not read): each at its chapter's start here`);
 const story = stories[langs[0]], { CH } = story, END = CH[CH.length - 1].b, multi = langs.length > 1;
@@ -406,5 +411,5 @@ if (S(key) && S(key).build) execFileSync(process.execPath, [path.join(ROOT, S(ke
 if (PKG(key)) execFileSync(process.execPath, [path.join(ROOT, 'tools/packages/scan.mjs')], { stdio: 'inherit', cwd: ROOT });
 fs.rmSync(tmp, { recursive: true, force: true });
 // (a package changes without a release: no VERSION; a story of the app's own list, docs/narration-timings.txt has its times)
-console.log(`\nNow: len in packages/${key}/story.json (Story ${mmss(T_END)})${PKG(key) ? '' : ', the chapter times in docs/narration-timings.txt, VERSION in sw.js'},
-then node tools/voice/check.mjs ${key}${multi ? langs.slice(1).map(l => ` (and --lang ${l})`).join('') : ''}, node tools/smoke.mjs and node tools/audio.mjs, and node tools/narration.mjs (docs/narration.md)${PKG(key) ? '; the chapter times in docs/narration-timings.txt for a story of the app\'s own' : ''}.`);
+console.log(`\nNow: len in packages/${key}/story.json (Story ${mmss(T_END)}), then node tools/voice/check.mjs ${key}${multi ? langs.slice(1).map(l => ` (and --lang ${l})`).join('') : ''}; build, look and publish as before.`);
+console.log(`(The maintainers, at a release: ${PKG(key) ? '' : 'VERSION in sw.js, '}the chapter times in docs/narration-timings.txt for a story of the app's own, node tools/smoke.mjs, node tools/audio.mjs and node tools/narration.mjs.)`);

@@ -16,7 +16,7 @@
     "grow.go": { "en": "Explore" },
     "lbl.set": { "en": "<b>A set</b> · its points" },
     "tab.scenes": { "en": "Scene" },
-    "scene.orb": { "en": "Orb" },
+    "scene.orb": { "en": "Ball" },
     "scene.orb.about": { "en": "The template's set: points in a ball. Grow and spread them." },
     "x.size": { "en": "Size" },
     "x.core": { "en": "Core" }

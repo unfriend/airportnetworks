@@ -1,13 +1,13 @@
-// The ring set: the example's 60 people on a ring of radius 1 (HELLO), each with a link to the four nearest, and the
+// The ring set: the example's 60 people on a ring of radius 1 (HELLO_DATA), each with a link to the four nearest, and the
 // shortcuts that rewiring makes, arching over the ring; in the middle a counter, a stack of discs as high as the
 // average number of handshakes between two people (computed for the network on show).
 // params: ring_people (0..1, the people appear round the ring), ring_links (0..1, their links drawn), ring_rw (the
-// rewiring level 0..1: HELLO.pOf gives the probability; each link moves at its own level, its old line fading as the
+// rewiring level 0..1: HELLO_DATA.pOf gives the probability; each link moves at its own level, its old line fading as the
 // new arch grows), ring_count (0..1, the counter).
 SETS.ring = function (K) {
   const { THREE, clamp, prog, rgb } = K;
   const set = K.newSet('ring');
-  const H = HELLO, N = H.N, L = H.links, SEG = 16;
+  const H = HELLO_DATA, N = H.N, L = H.links, SEG = 16;
   const COL = { person: '#d8e6ff', ring: rgb('#5fa8ff'), short: rgb('#ffb43b'), disc: '#46d9ff' };
   // the people: lit balls, and a soft glow under each
   const ball = new THREE.SphereGeometry(0.034, 16, 12);
@@ -33,10 +33,11 @@ SETS.ring = function (K) {
   const DISC = 0.045, discs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.11, DISC * 0.7, 32), K.fade(set, new THREE.MeshStandardMaterial({ color: COL.disc, roughness: 0.35, metalness: 0.2, emissive: 0x0b3a4a })), 16);
   set.group.add(discs);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-  let cur = { p: 0, s: H.stats(0), count: 0 };
+  // (what the frame shows, kept in one object: no allocation a frame)
+  const cur = { p: 0, s: H.stats(0), count: 0 };
   function update(S) {
     const lv = clamp(S.ring_rw, 0, 1), p = H.pOf(lv), st = H.stats(p), show = clamp(S.ring_people, 0, 1);
-    cur = { p, s: st, count: clamp(S.ring_count, 0, 1) };
+    cur.p = p; cur.s = st; cur.count = clamp(S.ring_count, 0, 1);
     for (let i = 0; i < N; i++) {
       const a = prog(show, i / N * 0.85, i / N * 0.85 + 0.15);
       v.fromArray(H.pos(i)); sc.setScalar(Math.max(1e-4, a));
