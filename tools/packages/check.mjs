@@ -553,10 +553,32 @@ async function load() {
   // explore scene or tab ...), a message once with its count; an error while the story loads stops the check at once (a
   // factory that threw waited out the 180 s)
   const m2 = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  // (what a story still makes between frames, info.building(): its sets (GL.jobPend) are waited for, up to max ms; PRIME's
+  // queue only while it shrinks, since it sends to the card only while frames come at 50 a second or better, and a slow page
+  // in software graphics never empties it (pass: 15 left for good). rest is the queue's length known to stand still; at
+  // each frame tick() runs (the walk seeks again). 'done', 'primed' (the queue stood still 2 s: rest is its length now)
+  // or 'timeout', w the frames it waited; installed in each page of a view, so the walk can call it)
+  const CALM = () => { window.__calm = async (max, rest, tick) => {
+    const cur = HOST.cur, t0 = performance.now(), now = () => performance.now();
+    const st = () => {
+      try { if (!(cur.info && cur.info.building())) return null; } catch (e) { return null; }
+      try { const [j, q] = cur.peek("[GL.jobPend === true, typeof PRIME !== 'undefined' ? PRIME.q.length : 0]"); return { j: !!j, q: +q || 0 }; } catch (e) { return { j: true, q: 0 }; }
+    };
+    let s = st(), low = s ? s.q : 0, since = now(), w = 0;
+    while (s && (s.j || s.q > rest) && HOST.cur === cur) {
+      if (now() - t0 > max) return { how: 'timeout', rest, w };
+      if (!s.j && now() - since > 2000) return { how: 'primed', rest: s.q, w };
+      w++; await (tick ? tick() : new Promise(r => setTimeout(r, 100)));
+      s = st();
+      if (s && (s.j || s.q < low)) { since = now(); low = s.q; }
+    }
+    return { how: 'done', rest, w };
+  }; };
   for (const [vn, vo] of views) {
     const c = await browser.newContext({ ...vo, serviceWorkers: 'block' });
     // (as every test page: no automatic welcome or All stories in a room)
     await c.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* blocked */ } });
+    await c.addInitScript(CALM);
     const p = await c.newPage(), at = `${where} ${vn}`, began = Date.now();
     // (each message once: how often it came, and the moments it came in, in order)
     const errs = new Map();
@@ -604,17 +626,32 @@ async function load() {
       if (got === 'error') { await settle(500); stopped = true; throw new Error(''); }
       if (got === 'refused') throw new Error(`the shell refuses the story (its card says it needs a newer version of the app: story.json's api, needs or engine is beyond this app's)`);
       const T = await p.evaluate(() => HOST.cur.peek('T_END'));
+      // (what the story still builds or primes between frames once loaded, CALM: done first, up to 30 s; zoom primed 66
+      // materials for about 5 s in software graphics)
+      const calm0 = await p.evaluate(() => window.__calm(30000, 0));
+      if (calm0.how === 'timeout') warn(at, 'the story was still building its sets, or sending them to the card, 30 s after it loaded (info.building()): walked on regardless');
       // every chapter (CH, on the narration's clock: narrT), the story playing: the first a moment by itself (does its clock
       // run?), then each walked in steps from its start to the next one's (the first from 0, the last to the end)
       const chs = await p.evaluate(() => HOST.cur.peek(`(typeof CH !== 'undefined' && Array.isArray(CH) ? CH : []).map(c => [String(c.key || ''), String(c.name || c.key || ''), typeof narrT === 'function' ? narrT(c.a) : c.a])`));
       const spans = (chs.length ? chs : [['', '', 0]]).map((ch, i, a) => ({ ch, from: i ? Math.max(0, ch[2]) : 0, to: i + 1 < a.length ? a[i + 1][2] : T }));
-      const STEP = Math.min(2, Math.max(0.5, T / 150)), w0 = Date.now();
-      const walk = (a, b) => p.evaluate(async ([a, b, d]) => {
-        // (two frames drawn, or half a second on a page that draws none)
+      const STEP = Math.min(2, Math.max(0.5, T / 150)), w0 = Date.now(), held = { n: 0, stuck: null, rest: calm0.rest };
+      // (at each step two frames drawn, or half a second on a page that draws none; and while a set is still being made
+      // between frames, CALM, frames until it is made, at most 3 s, so a set made when first needed is drawn too: a build
+      // that outlasts 3 s is said, and not waited for again)
+      const walk = (a, b) => p.evaluate(async ([a, b, d, stuck, rest]) => {
         const fr = () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise(r => setTimeout(r, 500))]);
         const cur = HOST.cur, A = cur.peek('APP');
-        for (let x = a; x < b - 0.05 && HOST.cur === cur; x += d) { A.seek(x); A.playing = true; await fr(); }
-      }, [a, b, STEP]);
+        let n = 0;
+        for (let x = a; x < b - 0.05 && HOST.cur === cur; x += d) {
+          A.seek(x); A.playing = true; await fr();
+          if (stuck !== null) continue;
+          const c = await window.__calm(3000, rest, () => { A.seek(x); A.playing = true; return fr(); });
+          if (c.w) n++;
+          if (c.how === 'timeout') stuck = x;
+          rest = c.rest;
+        }
+        return { n, stuck, rest };
+      }, [a, b, STEP, held.stuck, held.rest]).then(r => { held.n += r.n; held.stuck = r.stuck; held.rest = r.rest; });
       for (const [i, s] of spans.entries()) {
         phase = chs.length ? `chapter ${i + 1} of ${chs.length}, ${JSON.stringify(s.ch[1])} (${m2(s.from)} to ${m2(s.to)})` : `the story (0:00 to ${m2(T)})`;
         if (!i) {
@@ -628,7 +665,8 @@ async function load() {
       phase = 'the story\'s end';
       await p.evaluate(f => HOST.cur.peek(`APP.seek(${f}); APP.playing = true`), Math.max(0, T - 0.4));
       await p.waitForFunction(() => HOST.cur.peek('APP.mode') !== 'story', null, { timeout: 3000 }).catch(() => {});
-      walked = `; ${chs.length ? `its ${chs.length} chapter${chs.length === 1 ? '' : 's'}` : 'the story'} played through in ${Math.round((Date.now() - w0) / 1000)} s`;
+      walked = `; ${chs.length ? `its ${chs.length} chapter${chs.length === 1 ? '' : 's'}` : 'the story'} played through in ${Math.round((Date.now() - w0) / 1000)} s${held.n ? ` (waiting at ${held.n} step${held.n === 1 ? '' : 's'} for a set being built)` : ''}`;
+      if (held.stuck !== null) warn(at, `a set was still being built, or sent to the card, 3 s after the story reached ${m2(held.stuck)} (info.building()): the walk went on without waiting again, so a set made later may not have been drawn`);
       // half way, paused: the page's picture and the headset's panel
       phase = 'the story half way';
       await p.evaluate(f => HOST.cur.peek(`APP.seek(${f}); APP.playing = false`), T * 0.5);
@@ -653,6 +691,7 @@ async function load() {
       for (const k of scenes) {
         phase = `explore scene ${k}`;
         try { await open(k); } catch (e) { fail(at, `explore scene ${k} does not open: ${e.message.split('\n')[0].replace(/^page\.evaluate: /, '')}`); continue; }
+        held.rest = (await p.evaluate(r => window.__calm(3000, r), held.rest).catch(() => ({ rest: held.rest }))).rest;
         await settle(600);
         const now = await scene();
         if (now === k || now === null) opened++;
