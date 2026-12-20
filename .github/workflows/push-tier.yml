@@ -1,0 +1,60 @@
+# The push tier on GitHub (20 December 2026, the owner: "Add it, required"; the second modularity review, row 3, plan
+# row MR2): node tools/prepush.mjs, the command a session runs before a push, on every push to dev and main and every
+# pull request to them, so a branch rule on main can require the check "push tier" (main then moves only to a commit
+# whose tier passed). docs/agents/testing.md, "When the suites run"; docs/agents/releases.md. Not part of the app.
+# The actions pinned by commit (their version in the comment); Node as on the cloud machine; Playwright as the tools use
+# it, installed outside the tree ($RUNNER_TEMP: no package.json in the repository), with Chromium's headless shell and
+# the system libraries it needs. No secrets, a read-only token, no expression inside a run script (values go by env).
+name: push tier
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# (a newer push to the same branch or pull request cancels the run before it: only its newest commit is checked)
+concurrency:
+  group: push-tier-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tier:
+    # (this name is the check the branch rule on main requires: keep it "push tier")
+    name: push tier
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_VERSION: 1.63.0
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node 22, as on the cloud machine
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+
+      - name: Playwright outside the tree, Chromium's headless shell and its system libraries
+        run: |
+          pw="$RUNNER_TEMP/pw"
+          npm install --prefix "$pw" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+          node "$pw/node_modules/playwright/cli.js" install --with-deps --only-shell chromium
+          echo "PLAYWRIGHT_MODULE=$pw/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+          echo "node $(node --version), playwright $(node -p "require(process.argv[1]).version" "$pw/node_modules/playwright/package.json")"
+
+      # (--deadline 900: the hook's 540 s is under a session's 590 s cut; a runner has no such cut and may be slower, so
+      # the tier gets 15 minutes and still ends with its own line, saying what it stopped, inside the job's 20)
+      - name: The push tier (node tools/prepush.mjs)
+        run: node tools/prepush.mjs --deadline 900
