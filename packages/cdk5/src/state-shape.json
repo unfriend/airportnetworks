@@ -1,0 +1,52 @@
+{
+ "about": "The shape of this story's collab.state() (keys and value types, not values) as the page reads it when the story opens and again in explore mode, under its state version v (COLLAB_V; none is 0). Written by node tools/spec/contract.mjs --write-states; its check stories fails a shape that changes under the same v (raise COLLAB_V). tools/packages/SPEC.md, \"What a story returns\".",
+ "v": 2,
+ "shape": {
+  "ctl": {
+   "alzheimer": {
+    "links": "string",
+    "shell": "string"
+   },
+   "bioproc": {
+    "clouds": "string",
+    "cousins": "string",
+    "links": "string",
+    "shell": "string"
+   },
+   "calpain": {
+    "links": "string",
+    "shell": "string"
+   },
+   "disease": {
+    "links": "string",
+    "near": "string"
+   },
+   "npas4": {
+    "links": "string",
+    "shell": "string"
+   },
+   "ntrk2": {
+    "links": "string",
+    "shell": "string"
+   },
+   "partners": {
+    "links": "string",
+    "shell": "string"
+   },
+   "sema": {
+    "links": "string",
+    "shell": "string"
+   },
+   "subunits": {
+    "links": "string",
+    "shell": "string"
+   }
+  },
+  "path": "number",
+  "prot": "number",
+  "scene": "string",
+  "tab": "string",
+  "term": "number",
+  "v": "number"
+ }
+}

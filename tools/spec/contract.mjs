@@ -9,6 +9,9 @@
 //   node tools/spec/contract.mjs --only a,b      those checks
 //   node tools/spec/contract.mjs --write         rewrite tools/spec/host.json and page.json after a deliberate change,
 //                                                saying what changed (read the lines before committing them)
+//   node tools/spec/contract.mjs --write-states  open every package and write its state record (packages/<key>/src/
+//                                                state-shape.json) where it has none or its state version rose; never one
+//                                                whose shape changed under the same version (raise COLLAB_V first)
 //   node tools/spec/contract.mjs --url <app>     the page from a served app (the static checks still read this checkout)
 //   node tools/spec/contract.mjs --three <file>  that three.js file in place of three.min.js, through a route of this
 //                                                test's own browser only (stage 1's other copy: three-r128.min.js since
@@ -31,7 +34,7 @@ const args = process.argv.slice(2);
 const usage = msg => { console.error(msg); process.exit(2); };
 // an option's value: null when the option is not given; refused when it is given without one
 const opt = f => { const i = args.indexOf(f); if (i < 0) return null; const v = args[i + 1]; if (!v || v.startsWith('--')) usage(f + ' needs a value'); return v; };
-const WRITE = args.includes('--write'), LIST = args.includes('--list');
+const WRITE = args.includes('--write'), LIST = args.includes('--list'), WRITE_STATES = args.includes('--write-states');
 const ONLY_ARG = opt('--only'), ONLY = ONLY_ARG === null ? null : ONLY_ARG.split(',').map(s => s.trim()).filter(Boolean);
 const URL_ARG = opt('--url'), THREE_FILE = opt('--three');
 // how long the page may take to start, and a story to open (a story opens in 0.1 to 2 s here)
@@ -51,6 +54,10 @@ const FACTORY = ['inputs', 'caption', 'recenter', 'panels', 'xrPose', 'collab', 
 const INFO_V = { airports: 1, ppicell: 0, hello: 1, studio: 1 };
 // an address switch a story reads, at work: the example story opened at a moment, paused there
 const AT = { key: 'hello', t: 30 };
+// (the second modularity review's row 7, plan row MR2) every package opened, its return held to the member table
+// (surface.json's returns) and its state's shape to its record (src/state-shape.json, beside the build's src/shape.json)
+const STATE_FILE = 'state-shape.json';
+const STATE_ABOUT = 'The shape of this story\'s collab.state() (keys and value types, not values) as the page reads it when the story opens and again in explore mode, under its state version v (COLLAB_V; none is 0). Written by node tools/spec/contract.mjs --write-states; its check stories fails a shape that changes under the same v (raise COLLAB_V). tools/packages/SPEC.md, "What a story returns".';
 
 // the names only r128-only code uses, which a run with --three accepts as missing until r128 goes (three.js stage 1, step
 // 11): each with its file, a pattern its use must still match (the line is found afresh) and why r187 never reaches it
@@ -83,15 +90,19 @@ const CHECKS = [
   ['switches', true, 'the address switches the tools use are still read by the shell or the stories; #hello opens the example story, &t= puts it at that moment'],
   ['format', true, 'FORMAT (shared.js), the stamp in index.html, version.json and sw.js VERSION agree; the page\'s HOST.shell says the same; no story needs a newer shell'],
   ['storyjson', true, 'the story.json fields the shell reads, every package\'s fields known, every package taken by the page (none refused)'],
+  ['stories', true, 'every package in packages/index.json opens on the page: its return, collab and info held to the member table (tools/spec/surface.json returns), and the shape of its collab.state() (as it opens and in explore mode) to its record, packages/<key>/src/' + STATE_FILE + ', under its state version'],
   ['three', true, 'the three.js the page runs (r187 since the flip; with --three the file given): its revision, every THREE.<name> the app uses, and the renderer\'s members the app uses (renderer.xr.getController, R.state.bindTexture ...)'],
 ];
 if (LIST) { for (const [id, page, what] of CHECKS) console.log(id.padEnd(10) + (page ? 'page    ' : 'static  ') + what); process.exit(0); }
 if (ONLY) { if (!ONLY.length) usage('--only needs check names (--list names them)'); for (const o of ONLY) if (!CHECKS.some(c => c[0] === o)) usage('no such check: ' + o + ' (--list names them)'); }
 if (WRITE && THREE_FILE) usage('--write takes its expectations from the default three.min.js: run it without --three');
 if (WRITE && URL_ARG) usage('--write takes its expectations from this checkout served here: run it without --url');
+if (WRITE_STATES && (WRITE || ONLY || URL_ARG || THREE_FILE)) usage('--write-states runs alone: no --write, --only, --url or --three');
 if (THREE_FILE && !fs.existsSync(THREE_FILE)) usage('--three needs a three.js file: ' + THREE_FILE + ' is not there');
-const on = id => !ONLY || ONLY.includes(id);
+const on = id => (WRITE_STATES ? id === 'stories' : !ONLY || ONLY.includes(id));
 const needPage = WRITE || CHECKS.some(c => c[1] && on(c[0]));
+// the four stories' reads (states, factory, peek): only for the checks that hold them
+const needFour = WRITE || ['host', 'factory', 'peek'].some(on);
 
 const T0 = Date.now();
 const fails = [], results = [];
@@ -188,6 +199,36 @@ if (on('storage') && !WRITE) {
   results.push(['storage', `${want.length} keys the tools use, ${Object.keys(settings).length - ownSet.size} keys the shell and the stories keep${goneSaid()}`]);
 }
 
+// (MR2 row 7) the packages the stories check opens: every one packages/index.json lists
+const packageKeys = () => { const j = readJSON(path.join(ROOT, 'packages', 'index.json')); return ((j && j.packages) || []).map(p => p.key).filter(Boolean); };
+async function openEvery(open) {
+  const out = {}, t0 = Date.now();
+  let p = await open('');
+  for (const key of packageKeys()) {
+    const t = Date.now();
+    let ok = true;
+    try {
+      await p.evaluate(k => HOST.start(k), key);
+      await p.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('typeof LOAD !== "undefined" && LOAD.done'), key, { timeout: STORY_S * 1000 });
+    } catch (e) { ok = false; }
+    if (!ok) { out[key] = { ok, ms: Date.now() - t }; await p.close(); p = await open(''); continue; }
+    out[key] = Object.assign({ ok, ms: Date.now() - t }, await p.evaluate(([k]) => {
+      const K = (0, eval)(k), kind = v => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+      const shape = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(n => [n, shape(v[n])])) : kind(v));
+      const c = HOST.cur, of = o => { const r = {}; if (o && typeof o === 'object') for (const n of Object.keys(o).sort()) r[n] = K(o, n); return r; };
+      const r = { ret: of(c), col: of(c.collab), info: of(c.info), s: [], v: 0, err: '' };
+      const read = () => { try { const s = c.collab.state(); r.v = Number.isInteger(s && s.v) && s.v > 0 ? s.v : 0; r.s.push(shape(s)); } catch (e) { r.err = String(e && e.message || e); } };
+      read();
+      try { c.peek('APP.enterExplore && APP.enterExplore()'); } catch (e) { /* a story without explore: its one read */ }
+      read();
+      return r;
+    }, [kindJS]));
+  }
+  await p.close();
+  out['(total ms)'] = Date.now() - t0;
+  return out;
+}
+
 // ---- the page
 const kindJS = `(o, n) => { if (o == null) return 'noparent'; if (!(n in Object(o))) return 'absent'; const v = o[n]; return v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v; }`;
 let browser = null, srv = null, obs = null, threeHits = 0, pageDead = '';
@@ -246,7 +287,7 @@ if (needPage) {
       return { list: all.filter(m => m && m.pkg).map(m => ({ key: m.key, refused: !!m.refused, fields: Object.keys(m).sort() })) }; });
     const roots = [...new Set([...Object.keys(scan.peekRoots), ...(H.peekRoots || [])])].sort().filter(r => /^[A-Za-z_$][\w$]*$/.test(r));
     const chains = [...new Set([...scan.peekChains, ...Object.values(H.peekPaths || {}).flatMap(o => Object.keys(o))])].sort();
-    for (const key of STORIES) {
+    for (const key of needFour ? STORIES : []) {
       const t = Date.now();
       await page.evaluate(k => HOST.start(k), key);
       let ok = true;
@@ -284,6 +325,9 @@ if (needPage) {
       } catch (e) { obs.addressOpens = String(await p2.evaluate(() => HOST.curKey)); }
       await p2.close();
     }
+    // (MR2 row 7) every package, on a page of its own: its return's members by kind, its state's shape as it opens and in
+    // explore mode, its state version; one that does not open is said, and the page started again for the next
+    if (!pageDead && on('stories') && !WRITE) obs.pkgs = await openEvery(open);
   } catch (e) {
     // the page did not start, or the browser went: one plain line and what the page said; the static checks still run
     pageDead = String(e && e.message || e).split('\n')[0].slice(0, 300) + (errors.length ? `; the page said: ${errors.slice(0, 3).join(' | ').slice(0, 300)}` : '');
@@ -337,6 +381,10 @@ if (on('factory') && !WRITE && pageOK('factory')) {
       for (const n of new Set([...Object.keys(g), ...Object.keys(w)]))
         if (g[n] !== w[n]) fail('factory', `${key}'s ${part === 'return' ? 'factory return' : 'collab'}.${n} is ${g[n] ? say(g[n]) : 'gone'}, was ${w[n] ? say(w[n]) : 'not there'}`);
   }
+  // (MR2 row 7) each of the four's members is in the member table with its type (a page, the studio, returns fewer: only
+  // names and types here; the stories check holds every package to the whole table)
+  const RT = (readJSON(path.join(HERE, 'surface.json')) || {}).returns || {};
+  for (const key of STORIES) if (obs.factory[key]) for (const l of S.returnsBreaks(RT, { ret: obs.factory[key].return, col: obs.factory[key].collab }, key, false)) fail('factory', l);
   // what the shell reads of a story: returned by one of the four, or known to be optional
   const returned = new Set(Object.values(obs.factory).flatMap(f => Object.keys(f.return)));
   for (const n of H.curReads) if (!returned.has(n) && !(H.curOptional || []).includes(n)) fail('factory', `the shell reads HOST.cur.${n}, which none of ${STORIES.join(', ')} returns`);
@@ -469,6 +517,36 @@ if (on('three') && !WRITE && pageOK('three')) {
     (THREE_FILE ? `; one copy's only, accepted: ${r128Only.join('; ') || 'none'}` : '')]);
 }
 
+// (MR2 row 7) every package: its return to the member table, its state's shape to its record under its version
+const stateRec = key => path.join(ROOT, 'packages', key, 'src', STATE_FILE);
+const isDraft = key => { const sj = readJSON(path.join(ROOT, 'packages', key, 'story.json')), sh = readJSON(path.join(ROOT, 'packages', key, 'src', 'shape.json'));
+  return !!((sj && sj.list === 'hidden') || (sh && sh.draft === true)); };
+const statesNow = {};   // key -> { v, shape, rec, diff, why }: what --write-states writes
+if (on('stories') && pageOK('stories') && obs.pkgs) {
+  const R = (readJSON(path.join(HERE, 'surface.json')) || {}).returns || {}, keys = packageKeys();
+  let slow = ['', 0], n = 0, v0 = 0;
+  for (const key of keys) {
+    const o = obs.pkgs[key];
+    if (!o || !o.ok) { fail('stories', `${key} did not open within ${STORY_S} s`); continue; }
+    n++;
+    if (o.ms > slow[1]) slow = [key, o.ms];
+    for (const l of S.returnsBreaks(R, o, key, true)) fail('stories', l);
+    if (o.err) { fail('stories', `${key}'s collab.state() threw: ${o.err.slice(0, 200)}`); continue; }
+    const shape = o.s.reduce((a, b) => S.shapeMerge(a, b), undefined), rec = readJSON(stateRec(key)), rel = `packages/${key}/src/${STATE_FILE}`;
+    if (!o.v) v0++;
+    const st = statesNow[key] = { v: o.v, shape, rec, diff: [], why: '' };
+    if (!rec || typeof rec !== 'object' || !rec.shape) { st.why = 'new'; if (!WRITE_STATES) fail('stories', `${key} has no state record (${rel}): node tools/spec/contract.mjs --write-states writes it`); continue; }
+    if (rec.v !== o.v) { st.why = `version ${rec.v} -> ${o.v}`; if (!WRITE_STATES) fail('stories', `${key}'s state version is ${o.v}, its record's ${rec.v}: ${o.v > rec.v ? 'node tools/spec/contract.mjs --write-states writes the new shape' : 'versions only rise (tools/packages/SPEC.md, "What a story returns")'}`); continue; }
+    st.diff = S.shapeDiff(rec.shape, shape);
+    // (a draft, as the build's src/shape.json has it: a story still hidden, or whose record says draft, reaches no other
+    // device yet, so its record is written again under the same version)
+    const draft = isDraft(key), said = `${st.diff.slice(0, 6).join('; ')}${st.diff.length > 6 ? ` (and ${st.diff.length - 6} more)` : ''}`;
+    if (st.diff.length && draft) { st.why = 'a draft\'s new shape'; if (!WRITE_STATES) fail('stories', `${key}'s state changed shape (${said}); a draft (hidden, or src/shape.json says draft), so node tools/spec/contract.mjs --write-states records it again under the same version`); }
+    else if (st.diff.length) fail('stories', `${key}'s state changed shape under the same version ${o.v}: ${said}. Raise COLLAB_V (add it at 1 where the story has none), then node tools/spec/contract.mjs --write-states (tools/packages/SPEC.md, "What a story returns")`);
+  }
+  results.push(['stories', `${n} of ${keys.length} packages opened in ${((obs.pkgs['(total ms)'] || 0) / 1000).toFixed(1)} s (slowest ${slow[0]} ${slow[1]} ms), each held to the ${Object.keys(R).length} rows of the member table; ${Object.keys(statesNow).length} state shapes compared with their records (${v0} at version 0)`]);
+}
+
 // the page's own errors (a 404 for a narration MP3 is expected and left out)
 if (obs && obs.errors.length && !WRITE) fail('page', `the page logged ${obs.errors.length} error(s): ${obs.errors.slice(0, 3).join(' | ').slice(0, 300)}`);
 
@@ -546,6 +624,19 @@ if (WRITE) {
   fs.writeFileSync(HOST_JSON, JSON.stringify(H2, null, 1) + '\n');
   fs.writeFileSync(PAGE_JSON, JSON.stringify(P2, null, 1) + '\n');
   console.log(`written tools/spec/host.json and page.json (${((Date.now() - T0) / 1000).toFixed(1)} s)`);
+}
+
+// --write-states (MR2 row 7): a record written where a package has none or its version moved; a changed shape under the
+// same version is refused (the check's line says so) and the run fails
+if (WRITE_STATES) {
+  let wrote = 0;
+  for (const [key, st] of Object.entries(statesNow)) {
+    if (!st.why) continue;   // (the same version: kept, changed or not; a change is the check's failure above)
+    if (st.rec && typeof st.rec.v === 'number' && st.v < st.rec.v) continue;   // (a version that fell: never written)
+    fs.writeFileSync(stateRec(key), JSON.stringify({ about: STATE_ABOUT, v: st.v, shape: st.shape }, null, 1) + '\n');
+    console.log(`wrote packages/${key}/src/${STATE_FILE} (${st.why}, v ${st.v})`); wrote++;
+  }
+  console.log(`${wrote} state record${wrote === 1 ? '' : 's'} written`);
 }
 
 try { if (browser) await browser.close(); } catch (e) { /* gone already */ }

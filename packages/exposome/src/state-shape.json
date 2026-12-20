@@ -1,0 +1,40 @@
+{
+ "about": "The shape of this story's collab.state() (keys and value types, not values) as the page reads it when the story opens and again in explore mode, under its state version v (COLLAB_V; none is 0). Written by node tools/spec/contract.mjs --write-states; its check stories fails a shape that changes under the same v (raise COLLAB_V). tools/packages/SPEC.md, \"What a story returns\".",
+ "v": 1,
+ "shape": {
+  "b": {
+   "comm": "number",
+   "sub": "number"
+  },
+  "c": {
+   "country": "number",
+   "dis": "number",
+   "sub": "number"
+  },
+  "ctl": {
+   "cell": {
+    "show": "string",
+    "skin": "string"
+   },
+   "cloud": {
+    "col": "string",
+    "links": "string",
+    "names": "string",
+    "shape": "string",
+    "view": "string"
+   },
+   "globe": {
+    "show": "string"
+   },
+   "ppi": {
+    "links": "string",
+    "pat": "string",
+    "show": "string",
+    "view": "string"
+   }
+  },
+  "scene": "string",
+  "tab": "string",
+  "v": "number"
+ }
+}

@@ -1,0 +1,63 @@
+{
+ "about": "The shape of this story's collab.state() (keys and value types, not values) as the page reads it when the story opens and again in explore mode, under its state version v (COLLAB_V; none is 0). Written by node tools/spec/contract.mjs --write-states; its check stories fails a shape that changes under the same v (raise COLLAB_V). tools/packages/SPEC.md, \"What a story returns\".",
+ "v": 3,
+ "shape": {
+  "ctl": {
+   "balls": {
+    "n": "string",
+    "way": "string"
+   },
+   "hidden": {
+    "blink": "string",
+    "crowd": "string",
+    "cut": "string",
+    "pick": "string",
+    "pyr": "string",
+    "v_a": "string",
+    "v_ab1": "string",
+    "v_b1": "string",
+    "v_b2": "string",
+    "v_c": "string",
+    "view": "string"
+   },
+   "labels": {
+    "n": "string",
+    "page": "string",
+    "way": "string"
+   },
+   "lines": {
+    "blend": "string",
+    "n": "string",
+    "way": "string"
+   },
+   "meshes": {
+    "n": "string",
+    "way": "string"
+   },
+   "molfar": {
+    "lod": "string",
+    "n": "string"
+   },
+   "molmid": {
+    "n": "string"
+   },
+   "molnear": {
+    "n": "string"
+   },
+   "pics": {
+    "lod": "string",
+    "n": "string",
+    "size": "string",
+    "tex": "string"
+   },
+   "points": {
+    "n": "string",
+    "size": "string",
+    "way": "string"
+   }
+  },
+  "scene": "string",
+  "tab": "string",
+  "v": "number"
+ }
+}

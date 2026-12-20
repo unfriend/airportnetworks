@@ -1,0 +1,36 @@
+{
+ "about": "The shape of this story's collab.state() (keys and value types, not values) as the page reads it when the story opens and again in explore mode, under its state version v (COLLAB_V; none is 0). Written by node tools/spec/contract.mjs --write-states; its check stories fails a shape that changes under the same v (raise COLLAB_V). tools/packages/SPEC.md, \"What a story returns\".",
+ "v": 0,
+ "shape": {
+  "cell": "number",
+  "ctl": {
+   "body": {
+    "liver": "string"
+   },
+   "cohort": {
+    "dim": "string",
+    "view": "string"
+   },
+   "map": {
+    "delta": "string",
+    "show": "string"
+   },
+   "slide": {
+    "look": "string",
+    "piece": "string",
+    "scale": "string"
+   },
+   "tower": {
+    "lit": "string",
+    "view": "string"
+   }
+  },
+  "from": "number",
+  "mr": "number",
+  "r": "number",
+  "scene": "string",
+  "slide": "number",
+  "tab": "string",
+  "to": "number"
+ }
+}

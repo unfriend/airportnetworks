@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (10.0 KB)
-- 124: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 178: Which suite after which change (26.3 KB)
-- 256: The contract test (three.js stage 1) (2.9 KB)
-- 281: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 332: Cross-checks with pinned libraries (2.4 KB)
-- 352: Listing the tests and the docs' tools (8.5 KB)
-- 440: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 496: The smoke test (`tools/smoke.mjs`) (99.2 KB)
-  - 576: Smoke blocks (54.1 KB)
-  - 662: `--only <words>` and `--block <id>` (2.5 KB)
-  - 688: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 698: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1002: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (35.8 KB)
-- 1127: Other tools (63.9 KB)
-- 1203: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1215: Known red results on this machine (32.5 KB)
-- 1279: Traps for a test writer (12.2 KB)
-- 1392: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (10.2 KB)
+- 125: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 179: Which suite after which change (26.4 KB)
+- 257: The contract test (three.js stage 1) (3.6 KB)
+- 288: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 339: Cross-checks with pinned libraries (2.4 KB)
+- 359: Listing the tests and the docs' tools (8.5 KB)
+- 447: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
+- 503: The smoke test (`tools/smoke.mjs`) (99.2 KB)
+  - 583: Smoke blocks (54.1 KB)
+  - 669: `--only <words>` and `--block <id>` (2.5 KB)
+  - 695: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 705: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1009: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.0 KB)
+- 1134: Other tools (63.9 KB)
+- 1210: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1222: Known red results on this machine (32.5 KB)
+- 1286: Traps for a test writer (12.2 KB)
+- 1399: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -58,7 +58,8 @@ checks (`node tools/checks.mjs`), the story rules over every package (`node tool
 each folder of `packages/` that holds a file git knows of, four at a time, without `--load` or `--build`: `story.json`
 field by field, the key, the code rules, `COLLAB_V`, the sizes; a `main.js` its sources do not build is the cheap
 checks' `stories` row; a git-ignored or empty folder, a local one, is left out with a line saying so), the contract test
-(`node tools/spec/contract.mjs`, headless Chromium) and every own test without a browser (`node tools/test-own.mjs
+(`node tools/spec/contract.mjs`, headless Chromium; since the second modularity review's row 7 it opens every package
+too, its check `stories`: about 50 to 90 s of the part, the tier about five minutes) and every own test without a browser (`node tools/test-own.mjs
 --no-browser -j 2`), cheapest first, a line a part with its seconds, then the total. It stops at the first red part
 (`--all` runs the rest) and exits 1. On a pass it stamps the tree it checked, the files as they stand (uncommitted
 changes and new files in, git-ignored ones out), in `prepush.json` in the repository's own `.git/` (one for all its
@@ -244,7 +245,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the sleep step and its plan (the helper's `sleep`, `bench.mjs run --sleep`, `bench/probes/occlsleep.js`, `bench/plans/occl-sleep.json`; plan row OL, `tools/bench/SPEC.md` 45) | `node tools/bench/adb/test.mjs --only sleep` (about 70 s, 10 checks), `node relay/test.mjs --bench`, `node tools/bench/bench.mjs run occl-sleep --dry --sleep 60` (no relay needed); the probe only on a headset |
 | the event's fleet tools (`tools/bench/adb/fleet.mjs`, `console.mjs`, `console/`, the event kit `kit/`; plan row EV) | `node tools/bench/adb/test.mjs --only fleetopen,hold,setup,ready,mirror,console,console2,rooms` and `--only cfglock,arfind,tty,password,relaypw,pwfile,kit,watchpw` (`watchpw`: fleet watch's relay password, SPEC 42.16) (and `fleet,care,open,watch`; `kit` parses the PowerShell launcher when `pwsh` or `PWSH` is there). Rounds are named only with `--only <round,round>`: a bare round name, or one no round has, is refused (exit 2) rather than starting every round |
 | any story's or tool's own test, in one go | `node tools/test-own.mjs` (`--list`, `--only a,b`, `--no-browser`) |
-| `index.html`, `shared.js`, `engine.js`, a shell module, `three.min.js`, any shell release, a `HOST` member, a `story.json` field, a three.js step | `node tools/spec/contract.mjs` (about 7 s; `--list`, `--only`, `--three <file>`; `--write` after a deliberate change); after an edit to `tools/spec/scan.mjs` or `contract.mjs`, `node tools/spec/test-contract.mjs` |
+| `index.html`, `shared.js`, `engine.js`, a shell module, `three.min.js`, any shell release, a `HOST` member, a `story.json` field, a three.js step | `node tools/spec/contract.mjs` (about a minute, most of it the check `stories`; `--only` the rest in about 8 s; `--list`, `--three <file>`; `--write` after a deliberate change, `--write-states` after a story's new `COLLAB_V`); after an edit to `tools/spec/scan.mjs` or `contract.mjs`, `node tools/spec/test-contract.mjs` |
 | a map in `docs/maps/` (its svg, `kit.css`, `facts.json`), a file one of its facts reads, `tools/docs/maps.mjs` | `node tools/docs/maps.mjs --check` (Node, one of the cheap checks), after a redraw `--measure` and `--render` (a browser), then `node tools/docs/arch.mjs` and `--measure --page architecture.html`; for a change to the script, `node tools/docs/test-maps.mjs` |
 | `CLAUDE.md`, `AGENTS.md`, a `docs/agents` file, the running pages (`docs/now.md`, `docs/plan.md`), the guard hook's rules, `tools/docs/rules.mjs` | `node tools/docs/rules.mjs` (warnings only; every warning mended or said why not) and, for a change to the script, `node tools/docs/test-rules.mjs` |
 | a part the studio takes (`grep -n '^//#use' tools/studio/engine/*.js`; 5 December 2026) | also the studio's smoke blocks: `node tools/smoke-all.mjs --blocks "studio"`, then `--blocks "studio examples"` and, for a change meant to change nothing, the two studio proofs against the state before ("Other tools", below); `tools/engine/all.mjs --check` proves the text the same |
@@ -255,8 +256,8 @@ it as untested, and how sounds sound as unheard.
 
 ## The contract test (three.js stage 1)
 
-`node tools/spec/contract.mjs` (14 December 2026, plan row TJ; `docs/spec/README.md`): 12 checks (scan, host, factory,
-peek, globals, ids, groups, storage, switches, format, storyjson, three) of the names the stories, tools and shell modules rely
+`node tools/spec/contract.mjs` (14 December 2026, plan row TJ; `docs/spec/README.md`): 13 checks (scan, host, factory,
+peek, globals, ids, groups, storage, switches, format, storyjson, stories, three) of the names the stories, tools and shell modules rely
 on: `HOST` members and their forms, the factory's return (`info` and `openStories` among the names every story keeps,
 the declared hook, row 7 of the modularity review) and its `collab`, each opened page's `info.v` against `INFO_V` in `contract.mjs` (airports 1, ppicell 0, hello 1, the studio 1 since row 13: 0 is the shell's `legacyInfo`, which now serves only the twelve older stories), peek's roots and the members one and two levels
 below them, element ids, storage and settings keys, address switches, `FORMAT`, the `story.json` fields, every `THREE`
@@ -270,7 +271,13 @@ r128 add-ons and the r128 names only r128 arms write; 58 renderer members) and `
 which accepts the names only one copy's code uses (`R187_ONLY`, `R128_ONLY` in `contract.mjs`, each with its file and
 pattern). It waits for the studio's `LOAD.done` before reading it. Its first look at r187 (an IIFE build, 14 December)
 named four dropped three.js names, two renderer members and two page errors in hello (`docs/spec/README.md`). A deliberate change is `--write` plus a commit of the two files. Its own test is
-`tools/spec/test-contract.mjs` (87 checks), which `tools/test-own.mjs` runs. `groups` (the modularity and code review,
+`tools/spec/test-contract.mjs` (111 checks), which `tools/test-own.mjs` runs. `stories` (the second modularity review's
+row 7, plan row MR2, 20 December 2026) opens every package of `packages/index.json` (34, about 45 s here, 80 s on a busy
+machine) and holds each one's return, `collab` and `info` to the member table (`tools/spec/surface.json`'s
+`returns`, `tools/packages/SPEC.md` "What a story returns") and its `collab.state()`'s shape, read as it opens and in
+explore mode, to `packages/<key>/src/state-shape.json` under its `COLLAB_V`: a changed shape under the same version
+fails (`--write-states` writes a missing record or a new version's; a draft story's again). It reads the default state
+only, so a key that appears only once something is chosen is not seen. `groups` (the modularity and code review,
 plan row MR, row 8) opens no page: each file uses only what its audience may of `tools/spec/surface.json`, which nothing
 rewrites, and a story's code reaching `HOST` in a form it cannot read (`const H = HOST`, `HOST[name]` ...) is refused (`docs/spec/README.md`, "HOST's groups"); it is one of `node tools/checks.mjs`'s cheap checks. Six peek roots are read but declared nowhere
 (`applyUniforms`, `lang`, `pfman`, `pfsave`, `xrPlaceGlobe`, `xrPrep`; read behind guards) and `HOST.globe` is read but
@@ -1082,7 +1089,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--arcoff` | `arcoffRound` (main), about 30 s | The stories switched off at a room's All stories circles (plan row AC, developer mode, the room's key `storiesoff`, FORMAT networks-78): a page in developer mode starts a room (its arc), a second page and a pretend headset aligned at the arc show its cards; a page without developer mode has no row and is refused; the arc plays a story for everyone; two stories unticked in the first page's Shared dialog (one of each set, the one playing among them): the key written at once, every device leaving them out, the story still playing on the headset and both pages; back to the cards, the second page's Stories screen and the headset's arc of cards (both sets) miss them; the headset's stale card and a page's pick are refused (the notice *Switched off here*); the second page reloads and still misses them; the headset's Debug page (developer mode, entered from the one-story page; both pages within 1,920 px, `S.need`) lists every card, the two unlit, and switches one back on; every story off, the page's line and the headset's title *No stories here*; a page in the room that follows no circle shows every card (its pick is its own), and none again back at the arc; a page that leaves the room shows every card; Show all on the headset's page brings them back; and before all that, the key written in shapes it never takes (a string, an array, `off` not a list, `by` or `at` missing, keys that are not story keys) straight to the room by a page without developer mode is read as nothing switched off; with `--shots <dir>` the dialog's row, the page's Stories screen, the headset's page and the empty Stories screen as pictures |
 | `--reset` | `resetRound` (main), about three minutes (25 s of checks) | Everyone's settings back to the defaults (v328, developer mode, the room's keys `reset` and `fresh`; since row 9 of the modularity and code review every true setting but anchors and three.js, on pages too): a page, a pretend headset in a VR session and a Quest's page (a headset by its user agent), each in developer mode with one value in every row of `defaultsList()` changed, the table's newer defs and anchors too (`NEW`), (`ROWS`: a new row needs its line in `mess`, `snap` and the checks) and a few kept keys (the bench's) written; a stamp older than 2 minutes resets nobody; the pretend headset's Debug tab has the new rows and fits its 1,920 px (`S.need`, Places and areas a page of its own; a three-line room note adds one line); Reset asks twice; the Quest's page and the page back to the defaults (every def but anchors), developer mode off, kept keys untouched; the presser keeps its own; a later joiner not reset by the old stamp; Defaults on joining from a headset's Shared dialog (Copy link with `&fresh`; no row and refused without developer mode); the switcher's reload not reset, a joiner reset; the switch written again by another device no longer the first switcher's; the link's `&fresh` with the switch off; a headset in bench mode (`HOST.benchSoon`) not reset by a page's press; a stamp older than the newest seen, then that one again, acting on nobody; with the switch on a socket's reconnect resets nothing and a page joining by `&fresh` starts from the defaults; the first press's question ending after 3 s; with `--shots <dir>` the Debug tab and the dialog's row (`reset-*.png`) |
 | `--hush` | `hushRound` (main), about 15 s | The room's join and leave sounds (v329, developer mode, the room's key `hush`): a listening page (its `HOST.sfx.play` wrapped) hears the join and leave notes as a page comes and goes; switched off from the Shared dialog's row (a page without developer mode has no row, refused) it hears none; a pretend headset in developer mode (VR, off its origin) finds *Join and leave sounds* beside *Defaults on joining* on its Debug tab, switches them on again, and the tab fits its 1,920 px (1,446 px there); then the notes again |
-| `--storyv` | `storyvRound` (main), about 45 s | A story's state version (plan row SF, FORMAT networks-79): two pages on one airports station in explore mode, B standing for another copy by its hooks (`state()`'s `v`, an `apply` that only counts). An older copy (no `v`, a story before `COLLAB_V`) applies nothing of the room's newer state, sends nothing over it, logs `story state: another copy` and gets HOST.live's question; back on the room's copy it shows the room's state at once and the question goes; a newer copy (`v` 2) writes over the older state, and the page on the older copy then applies and sends nothing; leaving the station takes its question away. Then a real second copy: a pretend headset on copy 1 at a second station takes a view of its own copy's only (`sv`) and sends its own with `sv` 1; a page whose airports `main.js` is rewritten on its way to `COLLAB_V` 2 (`serviceWorkers: 'block'`, a route) writes its state there, and the headset applies none of it (its story's own `apply` neither), takes and sends no view, and is told |
+| `--storyv` | `storyvRound` (main), about 45 s | A story's state version (plan row SF, FORMAT networks-79): two pages on one airports station in explore mode, B standing for another copy by its hooks (`state()`'s `v`, an `apply` that only counts). An effect (a hook of the test's own) plays between the two on one copy; between a newer and an older copy none plays either way, each page saying `effects dropped` once for three (the second modularity review's row 7). An older copy (no `v`, a story before `COLLAB_V`) applies nothing of the room's newer state, sends nothing over it, logs `story state: another copy` and gets HOST.live's question; back on the room's copy it shows the room's state at once and the question goes; a newer copy (`v` 2) writes over the older state, and the page on the older copy then applies and sends nothing; leaving the station takes its question away. Then a real second copy: a pretend headset on copy 1 at a second station takes a view of its own copy's only (`sv`) and sends its own with `sv` 1; a page whose airports `main.js` is rewritten on its way to `COLLAB_V` 2 (`serviceWorkers: 'block'`, a route) writes its state there, and the headset applies none of it (its story's own `apply` neither), takes and sends no view, and is told |
 | `--recall` | `recallRound` (main), about 50 s | Record every device and the hand logs (v330, developer mode, the room's key `rec`, FORMAT networks-72): a relay of its own with `--notes` (a temp folder; the main relay's port swapped for it meanwhile). A page in developer mode switches it on from the Shared dialog's row (a page without developer mode has no row, refused); that page, a page and a pretend headset without developer mode (AR, lined up, off its origin; its right controller still, its left swaying) record runs marked the room's, `notes.js` loaded by the switch; people's names (v332): the second page given the first one's random name (`nameAs`) takes one free in the room, unkept, and the first keeps its own; forty names, and with all forty used a free one with three digits after it (v334, `freeName`); two people by raw sockets (one whose rays and grips never move, one swaying); the hand lines every 3 s (`runTest({ hands })`): `hands sent` (not worn, both controllers tracked and in the presences, the still one moved under 1 mm, the other over 2 cm), `people drawn` (the still hand's age growing, its `k` at 0, 0 mm; the moving one's `k` 1, over 2 cm; grips listed), the page's `drawn=map`; a page joining while on records; the cap at 4 s (`runTest({ recMax })`) ends its run, not started again; a page whose relay answers 401 (Playwright's `route`: a device without the password) leaves while it records: its run ends and is kept; joined again, a new run begins and keeps the old one (`kept` 1), which reaches the relay first, ended, once the 401 is lifted; switched off, the relay has all four runs, `why: 'room'`, ended, the headset's with its hand lines, the last parts 2 s a place apart (`recGap(2000)` on the first three before the switch); the headset's Debug tab in developer mode has *Record every device* beside *Record a run*, *Bench mode* beside *Performance run*, fits (1,720 px there), and its press switches it on |
 | `--hold` | `holdRound` (main), about 45 s | A pick waits for the presser's copy (v329, a clock's `hold`) and the Studio card at an All stories circle: a pretend headset (AR, lined up, off its origin) at an All stories circle presses the Studio card on its Experiments arch (the link card `studio-card`, its region's own press): the studio opens there with its clock never held, the headset stays at the circle, a page following the circle opens the studio too and still follows it; then Back to all stories; picks a story whose load is made 8 s slow (`HOST.load` wrapped): the clock held at 0 by it, a following page loaded and waiting at 0, paused; from 0, playing, once the headset has loaded (*loaded*); a page loading 6 s late joins at the room's time; with `holdMs(4000, 1500)` a load that never ends is started by the presser at the timeout (*time*), and a hold whose presser is gone is started once, by the first of the others by id |
 | `--guide` | `guideRound` (main) | the room setup guide and Touch the spot |
