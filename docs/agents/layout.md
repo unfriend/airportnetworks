@@ -17,6 +17,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   outside a cloud session. Why: a resumed container kept its old local `dev` (v164 while GitHub's was at v173). The
   session's clone is shallow (50 commits), which the line mentions when it says diverged. Before its line it sets
   `core.hooksPath` to `tools/githooks` (20 December 2026), so the push tier's hook is on in every cloud session.
+- `.github/workflows/push-tier.yml` (20 December 2026, the push tier of the second modularity review's row 3, plan row
+  MR2) - the repository's one GitHub Actions workflow: the push tier (`node tools/prepush.mjs --deadline 900`) on every
+  push to `dev` and `main` and every pull request to them, its check named `push tier` for the branch rule on `main`;
+  Node 22.23.5, Playwright 1.63.0 installed outside the tree, the two actions pinned by commit. Not part of the app (never
+  in `SHELL`, nor in `tools/app-files.mjs`). `docs/agents/testing.md`, "When the suites run".
 - `index.html` - the app shell: shared CSS and DOM (top bar, side panel,
   timeline, start screen) and the `HOST` object. It owns the single WebGL
   renderer and any running XR session, and loads stories on demand (and swaps

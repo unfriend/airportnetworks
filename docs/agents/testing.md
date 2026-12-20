@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (10.0 KB)
-- 124: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 178: Which suite after which change (26.3 KB)
-- 256: The contract test (three.js stage 1) (2.9 KB)
-- 281: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 332: Cross-checks with pinned libraries (2.4 KB)
-- 352: Listing the tests and the docs' tools (8.5 KB)
-- 440: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 496: The smoke test (`tools/smoke.mjs`) (99.2 KB)
-  - 576: Smoke blocks (54.1 KB)
-  - 662: `--only <words>` and `--block <id>` (2.5 KB)
-  - 688: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 698: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1002: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (35.8 KB)
-- 1127: Other tools (64.1 KB)
-- 1203: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1215: Known red results on this machine (33.1 KB)
-- 1280: Traps for a test writer (12.2 KB)
-- 1393: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (13.0 KB)
+- 152: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 206: Which suite after which change (26.3 KB)
+- 284: The contract test (three.js stage 1) (2.9 KB)
+- 309: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 360: Cross-checks with pinned libraries (2.4 KB)
+- 380: Listing the tests and the docs' tools (8.5 KB)
+- 468: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
+- 524: The smoke test (`tools/smoke.mjs`) (99.2 KB)
+  - 604: Smoke blocks (54.1 KB)
+  - 690: `--only <words>` and `--block <id>` (2.5 KB)
+  - 716: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 726: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1030: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (35.8 KB)
+- 1155: Other tools (64.1 KB)
+- 1231: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1243: Known red results on this machine (33.3 KB)
+- 1308: Traps for a test writer (12.2 KB)
+- 1421: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -103,6 +103,34 @@ unless the tier passed on that commit's tree or its commits are on the remote's 
 tier in the branch's worktree on that commit (the stamps are shared by every worktree; a red tier is a reason to ask the
 owner first, not to push round it), or the owner pushes it with `--no-verify` themselves. Its test: `node
 tools/test-prepush.mjs` (in `tools/test-own.mjs`; below, "Every own test in one run").
+
+**On GitHub too** (20 December 2026, the owner: *Add it, required*). `.github/workflows/push-tier.yml` runs the same
+tier on GitHub's runners on every push to `dev` and `main`, every pull request to them and by hand (*Run workflow* on
+the Actions tab), so a branch rule on `main` can require it: `main` then moves only to a commit whose check passed
+(`docs/agents/releases.md`, "Git steps"). The workflow and its one job are both named `push tier`, the check's name the
+rule requires: renaming the job breaks the rule. On `ubuntu-latest` (4 cores; the repository is public, so the minutes
+cost nothing), with a read-only token and no secrets: the commit checked out with the whole history (`actions/checkout`,
+`fetch-depth: 0`, about 220 MB: `tools/studio/test-records.mjs` finds the studio's build before its step 1b with `git
+log`, so a shallow clone fails it), no credentials kept, Node 22.23.5 (`actions/setup-node`; both actions pinned by
+commit, their version in a comment), Playwright 1.63.0 installed with npm into the runner's temporary folder (no
+`package.json` in the repository), Chromium's headless shell with its system libraries (`playwright install --with-deps
+--only-shell chromium`), `PLAYWRIGHT_MODULE` pointing there, then `node tools/prepush.mjs --deadline 900`, whose exit
+code is the check's: a runner has no 590 s cut and may be slower, so 15 minutes, inside the job's 20, and a tier cut
+there still ends with its own line. A newer push to the same branch cancels the run before it (that commit's check reads
+*cancelled*). What it does not do: its stamp stays on the runner (the hook reads only this clone's `.git/prepush.json`,
+so a session still runs the tier before a push), and the cheap checks' `syntax` row compares with `origin/dev`, which on
+a push is the pushed commit or ahead of it, so it parses no file there (the other parts load every script; on a pull
+request to `dev` it parses what the request changes). A change to the workflow is code to the hook, not docs. Proved on
+20 December 2026 in a clean clone on the cloud machine (fetched as the action fetches), the workflow's own scripts run
+in order with nothing of the cloud machine's (no `node_modules` link, no `/opt/pw-browsers`, no `NODE_OPTIONS`, an empty
+home): green; only GitHub proves the two actions and `--with-deps`' `apt-get`.
+
+Reading a commit's result from a session: `gh api repos/unfriend/airportnetworks/commits/<sha>/check-runs --jq
+'.check_runs[] | select(.name == "push tier") | [.status, .conclusion, .id, .html_url] | @tsv'` (`status` queued,
+in_progress or completed; `conclusion` success, failure, cancelled or timed_out; no line yet: the run has not started),
+and the run's log, `gh api repos/unfriend/airportnetworks/actions/jobs/<id>/logs` (the check run's id is its job's; the
+tier's lines: `grep -E ' (ok|FAIL) +[a-z-]+ |parts?: '`). Both answered through the session's proxy on 20 December 2026.
+Read only: a session changes no setting and starts no run through the API; the owner does.
 
 Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and (v237) `runAuto` to `off`,
 `collabAskDefault` to `walk` and (v214) `collabMenus` to `full` (the headsets' full menu in a shared room, which the rounds
@@ -1223,7 +1251,7 @@ written down in the repository: the first person to chase one writes it here and
 | `tools/packages/test-new.mjs` and `test-check.mjs` (and so `tools/test-own.mjs`) in a tree whose shell (`index.html`'s stamp, `HOST.shell.n`) is below 341 | test-new: *story.json's key, list, engine and needs (341 to 338)* for both templates; test-check's browser part: *FAIL ... numx (loaded): story.json's needs is 341, but the app it is served with runs shell 338 ...* (its `needs` 341 above the shell) | the test's, until networks-v341 is out (F4, 8 December 2026): the templates' controls are 341's parts, so a scaffolded story states 341, which the tests check against the checkout's shell. Run them in a copy whose `sw.js` says 341 (`release.mjs` stamped there only, with the shell changed there): all pass (65 of 65, 96 of 96 on 8 December 2026). Without the browser test-check passes in the tree (93 of 93; 95 since 9 December 2026): its builds state the floor. Until 9 December 2026 both tests took `sw.js`'s `VERSION` for the shell, which release.mjs keeps ahead of the stamp in a release that changes no shell file: on networks-v344 (shell 343) test-check's package stated 344, the page refused it, and `--load` waited out its 180 s (*page.waitForFunction: Timeout 180000ms exceeded*); they read the stamp since, and `check.mjs --load` names a `needs` above it at once |
 | `tools/packages/test-new.mjs` in a tree whose shell (`index.html`'s stamp) is below the network parts' floor (347 until V3's release) | none red: its `--net` story's `check.mjs --load` is left out with *(netx needs 347, this shell is N: its check.mjs --load waits for that release)* | the network template's parts are V3's (9 December 2026): run `check.mjs packages/<a --net story> --load` in a copy whose `sw.js` says the floor (`release.mjs` stamped there only) until the release is out |
 | `tools/engine/test-extend.mjs` (and so `tools/test-own.mjs`) in a copy of the checkout whose `packages/` holds a story scaffolded there (`node tools/packages/new.mjs <key> --globe`) | *the //#extend files: airports' and the globe template's* (the copy's own globe story named too) | the test's, not a fault: it counts every package under `packages/` with an `//#extend` file, and a story scaffolded from the globe template has one (its `e2_scene.js`). In the tree it passes; run it in a copy without scaffolded stories, or read that one line as the copy's (F3, 8 December 2026: 40 of 41 in such a copy, 50 of 50 in the tree). Since 20 December 2026 a story whose `src/README.md` still says, in `new.mjs`'s words, which template it was made from is read as that template (the review's `exring` and `exhubs` had turned this red in the tree; the push tier's first run found it): only a scaffolded story whose README no longer says so is counted as its own |
-| `tools/prepush.mjs`, its own-tests part (`tools/test-own.mjs --no-browser -j 2`): `tools/engine/test-uses.mjs`, *the same whole program, byte for byte, as the four files pasted by hand: 146443 against 357451 characters* | once in three tier runs (20 December 2026, the protein crowd's fix, networks-v397), beside the other own tests two at a time | cause not found: the list's build (`a`) printed the shorter text, as if its output were cut; alone it passed (28 of 28, 2 s), and in the next two tier runs. A second time: chase it then, starting with the build's `--full -` output under load |
+| `tools/prepush.mjs`, its own-tests part (`tools/test-own.mjs --no-browser -j 2`): `tools/engine/test-uses.mjs`, *the same whole program, byte for byte, as the four files pasted by hand: 146443 against 357451 characters* | fixed (20 December 2026): once in three tier runs (the protein crowd's fix, networks-v397) and once more in the GitHub workflow's clean-clone proof, beside the other own tests two at a time | the build's `--full -` wrote with one `fs.writeSync(1, ...)` and exited: once `process.stdout` is in use a pipe on it is non-blocking, so a reader starved under load got only what the pipe holds (146451 bytes, 146443 characters) and the exit dropped the rest. `tools/engine/story.mjs`'s `writeOut` now writes every byte (`docs/history/testing.md`, "A build's whole program cut short under load") |
 | `tools/bench/test.mjs --only studio`: *studio-edit (shortened) ... did not change while held*, then move, undo, panel and the measured table | red in most runs on 29 November 2026, at v243 (HEAD, a timing probe added) as at v244 | the machine's: software WebGL stalls 3.8 to 4 s in single renders (programs compiled) about when the job's `edit move` begins; the pretend hand's button events are timed by the frame's clock, one a frame, so after such a stall the grip goes down and up in consecutive frames and the hand never moved (its circle is over by then). Green when the stall falls elsewhere |
 | `tools/bench/test.mjs`, the main flow: *status: a helper asking as adb is shown beside the one headset listening* | no longer (8 December 2026; red on v320 to v324) | the test's, since v251: the relay puts a helper still asking as adb beside a page of its own kind only (a Quest's helper beside a headset's page, a phone's beside a phone's, none beside a desktop's), and the pretend headset is headless Chromium, whose report says desktop. The check (`adbRows`, `--only adb`) now proves all three: the helper listed asking as adb and beside no desktop page; on a relay of its own, beside a page that says hello as a Quest's does, a phone's helper not put, a Quest's helper put (`(as adb)` in its row) |
 | `tools/bench/test.mjs --only auto`: *while a cloud job is queued for the headset no automatic plan is posted or replaced* | no longer (8 December 2026; red on v320 to v324, written down in `tools/bench/SPEC.md` 31.2) | the test's, since v246: only a cloud job this page can take now holds the automatic plan (`bench.js` `autoPlan`'s `canRun`, the relay's `fits`), and the check queued a need-xr job on a page in no session. It now queues a page job, kept queued by answering the page's asks itself (an empty long poll, as the relay's 204) while it looks, and proves the plan held (*waits for the cloud's jobs*, the job still queued); a new check proves the need-xr job holds nothing (the newer update posted beside it) |

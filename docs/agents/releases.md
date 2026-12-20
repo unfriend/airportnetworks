@@ -7,7 +7,7 @@
 - 147: The logbook and the md files (2.4 KB)
 - 171: Vendoring: the three tiers (2.6 KB)
 - 200: Files a build rewrites (1.6 KB)
-- 218: Git steps (2.5 KB)
+- 218: Git steps (3.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -229,6 +229,13 @@ has the commands; `tools/three/vendor.mjs` still runs `three.mjs`.
   where `dev` has code of its own since is a tree no run has seen: run the tier on `dev`. A backup push of a building
   branch (`wip/<branch>`) is refused like any other until the tier passed on it (testing.md says what then). Never `git
   push --no-verify` from a session: that is the owner's call.
+- `main` moves only to a commit whose GitHub check *push tier* passed, once the owner's branch rule on `main` is on (20
+  December 2026, the owner: *Add it, required*): `.github/workflows/push-tier.yml` runs the tier on every push to `dev`
+  and `main` and every pull request to them (testing.md, "When the suites run", says how). So `main` moves to a `dev`
+  commit whose run is green; a commit whose run a newer push cancelled has no green check: take the newer one. See a run:
+  `gh api repos/unfriend/airportnetworks/commits/<sha>/check-runs` (its `conclusion`; the log's line is in testing.md),
+  or the Actions tab on GitHub. The rule is the owner's alone, on or off under the repository's Settings, Branches (or
+  Settings, Rules, when it was made as a ruleset); a session never changes it, nor starts a run.
 - `git rev-parse --short A B` fails here ("Needed a single revision") and breaks an `&&` chain in front of a push: one
   `rev-parse` a revision.
 - While a workflow builds on a worktree branch (`rest`), a commit on `dev` in the main checkout makes the two diverge.
