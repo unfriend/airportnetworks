@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "about": "Six handshakes' chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"). Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs hello). The pulses along the chain and the shortcuts' snaps are timed in code (engine/e3_story.js), from the path_show and ring_rw ramps here.",
+  "about": "Six handshakes' chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs hello). The pulses along the chain and the shortcuts' snaps are worked out in code (storyTimed in engine/e3_story.js), from the path_show and ring_rw ramps here; $L1, $A0 and $B0 are storyVals()'s.",
   "chapters": [
     { "key": "ring", "name": "Ring", "a": 0, "b": 24 },
     { "key": "far", "name": "Far", "a": 24, "b": 46 },
@@ -8,6 +8,14 @@
     { "key": "small", "name": "Small world", "a": 72, "b": 94 }
   ],
   "start": { "ring_people": 0, "ring_links": 0, "ring_rw": 0, "ring_count": 0, "path_from": "$A0", "path_to": "$B0", "path_show": 0 },
+  "narration": {
+    "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs <key> writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
+    "sync": [
+      [0, 0],
+      [94, 94]
+    ],
+    "ends": {}
+  },
   "ev": [
     { "t": 0, "on": "camera", "what": "cam", "set": "ring", "view": "low", "spin": -30 },
     { "t": 0.2, "on": "ring", "what": "show", "dur": 1.3 },

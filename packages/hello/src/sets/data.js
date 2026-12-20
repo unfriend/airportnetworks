@@ -1,10 +1,14 @@
-// The example's network, after Watts and Strogatz (Nature, 1998): N people on a ring, each knowing the K/2 nearest on
-// either side; each of those links may be rewired, keeping one end and moving the other to someone anywhere on the ring
-// (a seeded draw, so every device and every run shows the same network). A link is rewired at probability p when its
-// own draw u is below p, so raising p only adds shortcuts and lowering it takes them back. Every number the story and
-// the panes quote is computed here, on this example (HELLO.stats, HELLO.path), never typed in.
-const HELLO = (() => {
+// The story's data and the numbers it quotes (tools/packages/AUTHORING.md, section 3, "A file of data or helpers"): a file of
+// sets/ that is not a set, first in build.mjs's SETS. The example's network, after Watts and Strogatz (Nature, 1998): N
+// people on a ring, each knowing the K/2 nearest on either side; each of those links may be rewired, keeping one end and
+// moving the other to someone anywhere on the ring (a seeded draw, so every device and every run shows the same network).
+// A link is rewired at probability p when its own draw u is below p, so raising p only adds shortcuts and lowering it takes
+// them back. Every number the story and the panes quote is computed here, on this example (HELLO_DATA.facts, FACTS in the
+// text; stats and path as explore mode asks), never typed in; src/test-data.mjs checks them again in Node.
+const HELLO_DATA = (() => {
   const N = 60, K = 4, SEED = 20251119;
+  // the few shortcuts the story shows (P1: 5 % of the links rewired) and the two people across the ring it follows, A and B
+  const P1 = 0.05, A0 = 0, B0 = 30;
   // a small seeded generator (mulberry32)
   const rng = s => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const r = rng(SEED), ringD = (a, b) => { const d = Math.abs(a - b) % N; return Math.min(d, N - d); };
@@ -82,6 +86,10 @@ const HELLO = (() => {
     }
     return out;
   }
-  return { N, K, links, pOf, levelOf, graph, stats, path, pos, arc, ringD };
+  // what the text quotes, computed from the network above at the rewiring the story shows: none, a few shortcuts (P1) and
+  // every link; hops, the handshakes from A to B
+  const at = p => Object.assign({ hops: (path(p, A0, B0) || []).length - 1 }, stats(p));
+  const facts = { n: N, k: K, links: links.length, none: at(0), few: at(P1), all: at(1) };
+  return { N, K, SEED, P1, A0, B0, links, pOf, levelOf, graph, stats, path, pos, arc, ringD, facts };
 })();
-if (typeof module !== 'undefined') module.exports = HELLO;
+if (typeof module !== 'undefined') module.exports = HELLO_DATA;

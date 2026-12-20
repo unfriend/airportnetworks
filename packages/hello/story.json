@@ -1,11 +1,11 @@
 {
   "key": "hello",
   "api": 1,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "title": "Six handshakes",
   "kick": "Small worlds",
   "col": "#8fd3ff",
-  "desc": "Sixty people in a ring, and how a few shortcuts bring everyone close: the example story package.",
+  "desc": "Sixty people in a ring, and how a few shortcuts bring everyone close: the guide's example story.",
   "len": "Story 1:34",
   "aria": "Interactive 3D story: Six handshakes, small-world networks",
   "thing": "ring",
@@ -14,6 +14,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "hello.ring",
-  "needs": 321,
+  "needs": 350,
   "engine": 1
 }
