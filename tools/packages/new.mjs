@@ -29,7 +29,7 @@
 // letter, then 1 to 30 lower-case letters, digits or -), one the app has (stories/list.js, a story in packages/: the app
 // this tool is in, with --root too, since a story made in a copy is meant to come into the app, where that key is taken),
 // a word the address uses (SPEC.md's list), a folder packages/<key> that is there already (--root's); a set name that is
-// not one.
+// not one (exit 1); a switch it does not know, or one without its value (exit 2).
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -46,9 +46,12 @@ if (A.includes('--help') || A.includes('-h') || !A.length) {
   console.log(t.slice(0, t.findIndex(l => !l.startsWith('//'))).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(A.length ? 0 : 1);
 }
+// (the second modularity review, row 1) a switch it does not know, or one without its value, exits 2, as the other author's
+// tools do (tools/lib/args.mjs): a usage error, not a refused story
+const usage = m => { console.log(m); process.exit(2); };
 for (let i = 0; i < A.length; i++) {
-  if (VALUED.includes(A[i])) { if (A[i + 1] === undefined || A[i + 1].startsWith('--')) fail(`${A[i]} wants a value`); i++; continue; }
-  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) fail(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 8)].join(' ')})`);
+  if (VALUED.includes(A[i])) { if (A[i + 1] === undefined || A[i + 1].startsWith('--')) usage(`${A[i]} wants a value`); i++; continue; }
+  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) usage(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 8)].join(' ')})`);
 }
 const key = A.find((a, i) => !a.startsWith('-') && !VALUED.includes(A[i - 1]));
 const GLOBE = A.includes('--globe'), NETT = A.includes('--net'), CELLT = A.includes('--cell'), PROTT = A.includes('--protein'), BODYT = A.includes('--body'), ZOOMT = A.includes('--zoom'), DATAT = A.includes('--data'), ROOT = path.resolve(val('--root') || APP);

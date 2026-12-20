@@ -17,7 +17,9 @@
 //     positionals: '<file> ...',                    // or false (the default): no positional arguments
 //   });
 // Types: boolean, string, number (a string turned into a number; not a number: refused). A flag given twice keeps the
-// last, as parseArgs does. Exit codes: 0 for --help, 2 for a usage error; the tool keeps its own for everything else (1:
+// last, as parseArgs does. separate: true on a flag refuses its --flag=value form, for a flag a tool also reads by
+// itself as the argument after it (a story's build.mjs finds the app's folder by --root before it can parse anything:
+// --root=/x was taken here and then left unread, the build going on with the folder it was in). Exit codes: 0 for --help, 2 for a usage error; the tool keeps its own for everything else (1:
 // a check failed). The text is written synchronously before the exit, so a pipe (| wc -l) gets every line.
 // Node built-ins only; tools that copy a tool alone into a temporary tree copy this file with it (tools/docs/test-rules.mjs,
 // the smoke test's release round).
@@ -32,6 +34,8 @@ export function say(text, fd = 1) {
   }
 }
 export const flagName = (k, f) => (f.short && f.short === k ? '-' + k : '--' + k);
+// a flag without its value, its value shown as it is written (--shots needs a value: --shots <dir>)
+const needs = (name, f) => `${name} needs a value${f && f.value ? `: ${name} ${f.value}` : ''}`;
 // the usage: its lines, then the flags, each with its value and its help
 export function usageOf(spec) {
   const F = Object.entries(spec.flags || {}).filter(([, f]) => !f.hidden);
@@ -50,7 +54,7 @@ function lineOf(e, spec) {
   if (e.code === 'ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL') return `${(/'([^']*)'/.exec(e.message) || [])[1] || 'an argument'}: this tool takes no such argument`;
   if (e.code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
     if (/does not take an argument/.test(e.message)) return `${flag} takes no value`;
-    return `${flag} needs a value${f && f.value ? ' ' + f.value : ''}`;
+    return needs(flag, f);
   }
   return String(e.message || e).split('\n')[0];
 }
@@ -66,15 +70,17 @@ export function args(spec, argv = process.argv.slice(2)) {
     process.exit(2);
   };
   let r;
-  try { r = parseArgs({ args: argv, options, strict: true, allowPositionals: !!spec.positionals }); }
+  try { r = parseArgs({ args: argv, options, strict: true, allowPositionals: !!spec.positionals, tokens: true }); }
   catch (e) { if (!/^ERR_PARSE_ARGS_/.test(e.code || '')) throw e; return refuse(lineOf(e, spec)); }
   const values = {};
   for (const [k, f] of Object.entries(F)) {
     let v = r.values[k];
-    if (v === '' && f.type !== 'boolean') return refuse(`${flagName(k, f)} needs a value${f.value ? ' ' + f.value : ''}`);
+    if (v === '' && f.type !== 'boolean') return refuse(needs(flagName(k, f), f));
     if (v !== undefined && f.type === 'number') { const n = Number(v); if (!Number.isFinite(n)) return refuse(`${flagName(k, f)} needs a number, not ${v}`); v = n; }
     values[k] = v !== undefined ? v : 'default' in f ? f.default : f.type === 'boolean' ? false : undefined;
   }
+  for (const t of r.tokens) if (t.kind === 'option' && t.inlineValue && F[t.name] && F[t.name].separate)
+    return refuse(`${t.rawName}=${t.value}: give its value as the argument after it, ${t.rawName} ${t.value} (the tool reads it only there)`);
   if (!own && r.values.help) {
     if (spec.throw) return { values, positionals: r.positionals, help: true };
     say(usageOf(spec));

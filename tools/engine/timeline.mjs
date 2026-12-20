@@ -39,7 +39,12 @@ export function check(d) {
       || Object.keys(c).some(k => !['key', 'name', 'a', 'b'].includes(k))) out.push(`chapters[${i}]: { key, name, a, b } with b after a`);
     else if (i && c.a < d.chapters[i - 1].b - 1e-9) out.push(`chapters[${i}] (${c.key}) starts before ${d.chapters[i - 1].key} ends`);
   });
-  if (d.start !== undefined && (!d.start || typeof d.start !== 'object' || Array.isArray(d.start) || !Object.entries(d.start).every(([k, v]) => /^[A-Za-z_]\w{0,59}$/.test(k) && isVal(v)))) out.push('start: { <param>: a number or a $name }');
+  // (the second modularity review, row 1: start's fault names the param and its value, as an event's does)
+  if (d.start !== undefined && (!d.start || typeof d.start !== 'object' || Array.isArray(d.start))) out.push('start: { <param>: a number or a $name }');
+  else if (d.start !== undefined) for (const [k, v] of Object.entries(d.start)) {
+    if (!/^[A-Za-z_]\w{0,59}$/.test(k)) out.push(`start: ${JSON.stringify(k)} is no param's name (a letter or _, then letters, digits or _)`);
+    else if (!isVal(v)) out.push(`start.${k} is ${JSON.stringify(v)}: a number or a $name (a value the story's code gives)`);
+  }
   if (d.narration !== undefined) {
     const nb = checkNarration(d.narration, Array.isArray(d.chapters) ? d.chapters.map(c => c && c.key) : null);
     out.push(...nb);

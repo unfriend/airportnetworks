@@ -6,17 +6,23 @@
 // (tools/packages/lint.mjs: never a failure) where the story's own code breaks a rule nothing else checks: dice or a clock
 // in a set's update, an allocation or a walk of every object each frame, a timer dispose() does not clear, the clock in
 // a panel signature's first part (tools/packages/AUTHORING.md, section 8), and a key of src/text.json the story names nowhere
-// (T1, 9 December 2026: tools/engine/text.mjs, unused; AUTHORING.md, section 15). With --load it also serves the app with this package
-// (an index of its own, so the folder may be anywhere and packages/index.json need not be current), opens it headless,
-// waits for it to load, plays a moment, opens explore mode and fails on any console error; it also paints the headset's
-// panel on the page as a headset does (XR.main, panelTick: once during the story and once on each explore tab, F1, 8
-// December 2026), failing on a throw there (a pane row without its drawing part threw only on a headset) and, for a story
-// the engine puts together (engine: 1), where there is no panel to paint (any other story: a warning).
+// (T1, 9 December 2026: tools/engine/text.mjs, unused; AUTHORING.md, section 15). With --build or --load it first
+// runs the package's src/build.mjs --check, and fails on a main.js its sources do not build (the second modularity
+// review, row 1). With --load it also serves the app with this package (an index of its own, so the folder may be
+// anywhere and packages/index.json need not be current), opens it headless, waits for it to load (an error meanwhile
+// stops it at once), plays every chapter through and the story's end into explore mode, opens every explore scene
+// (SCENES) and fails on every page error, console error or failed file of the package, each message once, with its
+// count and the chapter, scene or tab it came in (the same row: it played 3 s and paused at half the story); it also
+// paints the headset's panel on the page as a headset does (XR.main, panelTick: once during the story and once on each
+// explore tab, F1, 8 December 2026), failing on a throw there (a pane row without its drawing part threw only on a
+// headset) and, for a story the engine puts together (engine: 1), where there is no panel to paint (any other story: a
+// warning).
 // A story with more than one language (T1): the page's switch and the headset's lang:<code> regions found, each other
 // language put on (setLang, not kept), its words changed and both panels painted in the story and in explore mode, then
 // the first put back.
 // usage (from the repository root): node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]
-// One line per finding (FAIL or warn), then a summary; exits 1 on any failure. --load needs Playwright with Chromium,
+// One line per finding (FAIL or warn), then a summary; exits 1 on any failure, 2 on a flag it does not know (the usage
+// then; --help prints it). --load needs Playwright with Chromium,
 // as the smoke test does (PLAYWRIGHT_MODULE, or `playwright` from node_modules; the failure says how to get it). --shots
 // keeps the page's pictures and the headset panel's (<key>-<page>-panel-story.png, -panel-<tab>.png).
 // node tools/packages/check.mjs --link <address>: what the shell's link gate (HOST.link, v297) says of an address: ok, or why
@@ -32,13 +38,28 @@ import { fileURLToPath } from 'url';
 import { strip, lint } from './lint.mjs';
 import { shellRelease } from '../lib/shell.mjs';
 import { fingerprint } from '../lib/fingerprint.mjs';
+import { args as parseFlags } from '../lib/args.mjs';
 // (the build's warnings on XDEF's controls, ctlWarnings: none where tools/engine/story.mjs cannot be read)
 const CTL_WARN = await import('../engine/story.mjs').then(m => m.ctlWarnings, () => null);
 // (T1) the story's words: the keys main.js names nowhere (tools/engine/text.mjs)
 const WORDS = await import('../engine/text.mjs').catch(() => null);
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
-const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
+// (the second modularity review, row 1: --lood was taken without a word and loaded nothing) the flags declared once
+// (tools/lib/args.mjs): one unknown, or one without its value, prints the usage and exits 2
+const { values: V, positionals: POS } = parseFlags({
+  tool: 'tools/packages/check.mjs',
+  usage: ['node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]', 'node tools/packages/check.mjs --link <address>', 'node tools/packages/check.mjs --engine'],
+  flags: {
+    build: { type: 'boolean', help: 'runs src/build.mjs --check (main.js not what the sources build fails) and builds the miniatures' },
+    load: { type: 'boolean', help: 'the same, then opens the story headless: every chapter played, every explore scene and tab opened' },
+    shots: { type: 'string', value: '<dir>', help: 'with --load: keeps the page\'s and the headset panel\'s pictures there' },
+    phone: { type: 'boolean', help: 'with --load: a phone\'s page too' },
+    link: { type: 'string', value: '<address>', help: 'what the shell\'s link gate (HOST.link) says of an address' },
+    engine: { type: 'boolean', help: 'the story rules\' warnings for the engine\'s shared parts' },
+  },
+  positionals: 'packages/<key>',
+});
 // The shell's link gate's address rule (v297): the lines between the link-rule marks are the same text as index.html's
 // HOST.link (the smoke block 'studio links' compares the two and tests both against one list). A story opens an address
 // only through HOST.link (window.open is refused below); an address written in a call of it is checked by this rule
@@ -70,8 +91,8 @@ function linkWhy(to) {
   return '';
 }
 // link-rule:end
-if (ARGS[0] === '--link') {
-  const why = linkWhy(ARGS[1] || '');
+if (V.link !== undefined) {
+  const why = linkWhy(V.link);
   console.log(why ? 'refused: ' + why : 'ok');
   process.exit(why ? 1 : 0);
 }
@@ -79,7 +100,7 @@ if (ARGS[0] === '--link') {
 // holds: each part of tools/engine/e*.js by itself at its own lines (its name in the warning), then kit.js, a part's line
 // warned once rather than in every story that pastes it; dispose() and a timer's named callback are read in the engine's
 // files together (e7_app.js's storyReturn). Warnings only: exits 0
-if (ARGS[0] === '--engine') {
+if (V.engine) {
   const dir = path.join(root, 'tools', 'engine'), files = fs.readdirSync(dir).filter(f => /^e\d.*\.js$/.test(f)).sort();
   const texts = files.map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]), whole = texts.map(t => t[1]).join('\n');
   let n = 0;
@@ -95,8 +116,9 @@ if (ARGS[0] === '--engine') {
   console.log(`tools/engine: ok${n ? `, ${n} warning${n > 1 ? 's' : ''}` : ''}`);
   process.exit(0);
 }
-const dirArg =ARGS.find((a, i) => !a.startsWith('--') && !['--shots'].includes(ARGS[i - 1]));
+const dirArg = POS[0];
 if (!dirArg) { console.log('usage: node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]'); process.exit(1); }
+if (POS.length > 1) { console.log(`tools/packages/check.mjs: one package at a time (given ${POS.join(', ')})`); process.exit(2); }
 const base = path.resolve(dirArg), name = path.basename(base), rel = path.relative(process.cwd(), base), show = !rel ? '.' : rel.startsWith('..') ? base : rel;
 const MB = 1 << 20;
 let fails = 0, warns = 0;
@@ -382,12 +404,24 @@ function srcOf(raw, ln) {
   return own.length === 1 ? ` (${own[0]})` : !own.length && hits.length === 1 ? ` (${hits[0]})` : '';
 }
 if (!all.includes('main.js')) fail(show, 'no main.js');
-// a package built from src/ (the template's build.mjs): is main.js current? Only with --build: that runs the author's own
-// build script, so not before someone has read it (a pull request's code is not run by a check of it); --load runs the
-// package in a page, the same caveat
-if (ARGS.includes('--build') && fs.existsSync(path.join(base, 'src', 'build.mjs')) && all.includes('main.js')) {
-  try { execFileSync(process.execPath, [path.join(base, 'src', 'build.mjs'), '--check', '--root', root], { stdio: 'pipe' }); }
-  catch (e) { warn(`${show}/main.js`, `not what src/build.mjs makes: build it again (${String(e.stdout || e.message).trim().split('\n').pop()})`); }
+// a package built from src/ (the template's build.mjs): is main.js current? Only with --build or --load: that runs the
+// author's own build script, so not before someone has read it (a pull request's code is not run by a check of it); --load
+// runs the package in a page, the same caveat. (The second modularity review, row 1) a failure, not a warning: after a build
+// that failed, the old main.js loaded and passed, and the author took the change for working
+// (the review of row 1) a build that hangs is stopped after BUILD_WAIT s, said as such, and its output may run to 64 MB (past
+// the default 1 MB the build would be stopped and taken for a failed one)
+const BUILD_WAIT = 180;
+if ((V.build || V.load) && fs.existsSync(path.join(base, 'src', 'build.mjs')) && all.includes('main.js')) {
+  try { execFileSync(process.execPath, [path.join(base, 'src', 'build.mjs'), '--check', '--root', root], { stdio: 'pipe', timeout: BUILD_WAIT * 1000, maxBuffer: 64 << 20 }); }
+  catch (e) {
+    const inRoot = !path.relative(root, base).startsWith('..'), again = `node ${show}/src/build.mjs${inRoot ? '' : ` --root ${root}`}`;
+    if (e.code === 'ETIMEDOUT') fail(`${show}/main.js`, `src/build.mjs --check did not end within ${BUILD_WAIT} s and was stopped, so main.js is not known to be what its sources build: run ${again} --check yourself and see where it waits`);
+    else {
+      // (what the build said, less its lines that say something is in order)
+      const said = String(e.stdout || e.message).split('\n').map(l => l.trim()).filter(l => l && !/ is up to date$| byte for byte | the shared state's shape is the one | are the ones src\/|^note: /.test(l));
+      fail(`${show}/main.js`, `not what src/build.mjs makes, so the check would test an older story: build it again, ${again}, and fix what it says (${said.slice(0, 3).join(' / ').slice(0, 400) || `exit ${e.status}${e.code ? `, ${e.code}` : ''}`})`);
+    }
+  }
 }
 
 await hostGroups();
@@ -416,7 +450,7 @@ if (sj && typeof sj.icon === 'string' && mini(sj.icon)) {
   else if (other === name && !minisText) fail(sjf, `icon ${sj.icon} is its own, but it names no minis file`);
   else if (other !== name) warn(sjf, `icon ${sj.icon} is ${other}'s: its stations show it where ${other === 'studio' || other === 'all' ? 'the shell has it' : `${other} is listed (else the plain shape)`}`);
 }
-if (minisText && (ARGS.includes('--build') || ARGS.includes('--load'))) {
+if (minisText && (V.build || V.load)) {
   const L = await import('../lowpoly/minis.mjs');
   let M = null, got = {};
   try { M = L.list(minisText, sj.minis); got = L.measure(minisText, sj.minis); } catch (e) { fail(`${show}/${sj.minis}`, `does not run: ${e.message}`); }
@@ -429,8 +463,8 @@ if (minisText && (ARGS.includes('--build') || ARGS.includes('--load'))) {
     if (typeof sj.icon === 'string' && sj.icon.startsWith(name + '.') && !M[sj.icon]) fail(sjf, `icon ${sj.icon} is not registered by ${sj.minis}`);
   }
   if (all.includes('src/minis.js') && path.resolve(base, '..') === path.join(root, 'packages')) {
-    try { execFileSync(process.execPath, [path.join(root, 'tools/lowpoly/build.mjs'), '--check', '--only', name], { stdio: 'pipe' }); }
-    catch (e) { fail(`${show}/${sj.minis}`, `not what src/minis.js makes: node tools/lowpoly/build.mjs (${String(e.stdout || e.message).trim().split('\n').pop()})`); }
+    try { execFileSync(process.execPath, [path.join(root, 'tools/lowpoly/build.mjs'), '--check', '--only', name], { stdio: 'pipe', timeout: BUILD_WAIT * 1000, maxBuffer: 64 << 20 }); }
+    catch (e) { fail(`${show}/${sj.minis}`, e.code === 'ETIMEDOUT' ? `tools/lowpoly/build.mjs --check --only ${name} did not end within ${BUILD_WAIT} s and was stopped: run it yourself and see where it waits` : `not what src/minis.js makes: node tools/lowpoly/build.mjs (${String(e.stdout || e.message).trim().split('\n').pop()})`); }
   }
 }
 
@@ -439,9 +473,9 @@ if (minisText && (ARGS.includes('--build') || ARGS.includes('--load'))) {
 // (a console warning, no error), and load()'s wait ran out after 180 s with no reason given. The shell's release is
 // index.html's stamp (HOST.shell.n, version.json's shell.n), which tools/release.mjs moves only when a shell file changes, so
 // sw.js's VERSION can be ahead of it (v344 kept shell 343): said at once, here, before load() opens anything
-if (ARGS.includes('--load') && !fails && SHELL !== null && sj && Number.isInteger(sj.needs) && sj.needs > SHELL)
+if (V.load && !fails && SHELL !== null && sj && Number.isInteger(sj.needs) && sj.needs > SHELL)
   fail(`${show} (loaded)`, `story.json's needs is ${sj.needs}, but the app it is served with runs shell ${SHELL} (index.html's stamp, HOST.shell.n; sw.js's VERSION can be ahead of it): the page refuses the story as needing a newer app. State the lowest needs the build prints, or load it with an app whose shell is ${sj.needs} or later`);
-if (ARGS.includes('--load') && !fails) await load();
+if (V.load && !fails) await load();
 console.log(`${show}: ${fails ? `${fails} failure${fails > 1 ? 's' : ''}` : 'ok'}${warns ? `, ${warns} warning${warns > 1 ? 's' : ''}` : ''}`);
 process.exit(fails ? 1 : 0);
 
@@ -477,14 +511,14 @@ async function load() {
       fs.createReadStream(p).pipe(r);
     }).listen(0, '127.0.0.1', () => res(s));
   });
-  const url = `http://127.0.0.1:${server.address().port}/`, SHOTS = opt('--shots'), where = `${show} (loaded)`;
+  const url = `http://127.0.0.1:${server.address().port}/`, SHOTS = V.shots || null, where = `${show} (loaded)`;
   let browser;
   try {
     const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
     browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   } catch (e) { fail(where, `could not start Chromium through Playwright: ${e.message.split('\n')[0]}${playwrightFix(e.message)}`); server.close(); return; }
   const views = [['desktop', { viewport: { width: 960, height: 600 } }]];
-  if (ARGS.includes('--phone')) views.push(['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]);
+  if (V.phone) views.push(['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]);
   const settle = ms => new Promise(r => setTimeout(r, ms));
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   // (F1, 8 December 2026) the headset's main panel (XR.main) painted whole on the page as a headset paints it (panelTick
@@ -509,17 +543,68 @@ async function load() {
     if (SHOTS && r) fs.writeFileSync(path.join(SHOTS, file), Buffer.from(r.split(',')[1], 'base64'));
     return true;
   };
+  // a page's errors, a line each: the moment it first came in, the message, how often and in which other moments (five
+  // messages at most, then how many more)
+  const report = (errs, at) => {
+    const E = [...errs.entries()];
+    for (const [m, e] of E.slice(0, 5)) fail(at, `${e.at[0]}: ${m}${e.n > 1 || e.at.length > 1 ? ` (${e.n} time${e.n === 1 ? '' : 's'}${e.at.length > 1 ? `; also ${e.at.slice(1, 4).join('; ')}${e.at.length > 4 ? `; and ${e.at.length - 4} more` : ''}` : ''})` : ''}`);
+    if (E.length > 5) fail(at, `${E.length - 5} more error message${E.length > 6 ? 's' : ''} besides these five`);
+  };
+  // (the second modularity review, row 1: the honest load check) the story played through, every chapter, and every explore
+  // scene opened: it played 0.5 to 3.5 s and sat paused at half its length, so a set that threw in a later chapter passed
+  // (a wobble is not defined fired 223 times in 4 s once the story played there). Seeking is fine, as a set's update depends
+  // only on its params and the time: each chapter is walked, the story playing, its clock put on in steps (STEP s: T_END /
+  // 150, at least 0.5 and at most 2, so about 150 steps for a story of 75 s to 300 s, fewer for a shorter one and more for a
+  // longer one, about 350 for 700 s) with two frames drawn at each and the story paused after them, then the story's end
+  // played into explore mode. Each page error, console error or failed file of the package fails the check, named by the
+  // moment it came in (while it loads, after it loads, a chapter, an explore scene or tab ...), a message once with its
+  // count; an error while the story loads stops the check at once (a factory that threw waited out the 180 s)
+  const m2 = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  // (what a story still makes between frames, info.building(): its sets (GL.jobPend) are waited for, up to max ms; PRIME's
+  // queue only while it shrinks, since it sends to the card only while frames come at 50 a second or better, and a slow page
+  // in software graphics never empties it (pass: 15 left for good). rest is the queue's length known to stand still; at
+  // each frame tick() runs (the walk seeks again). 'done', 'primed' (the queue stood still 2 s: rest is its length now)
+  // or 'timeout', w the frames it waited; installed in each page of a view, so the walk can call it)
+  const CALM = () => { window.__calm = async (max, rest, tick) => {
+    const cur = HOST.cur, t0 = performance.now(), now = () => performance.now();
+    const st = () => {
+      try { if (!(cur.info && cur.info.building())) return null; } catch (e) { return null; }
+      try { const [j, q] = cur.peek("[GL.jobPend === true, typeof PRIME !== 'undefined' ? PRIME.q.length : 0]"); return { j: !!j, q: +q || 0 }; } catch (e) { return { j: true, q: 0 }; }
+    };
+    let s = st(), low = s ? s.q : 0, since = now(), w = 0;
+    while (s && (s.j || s.q > rest) && HOST.cur === cur) {
+      if (now() - t0 > max) return { how: 'timeout', rest, w };
+      if (!s.j && now() - since > 2000) return { how: 'primed', rest: s.q, w };
+      w++; await (tick ? tick() : new Promise(r => setTimeout(r, 100)));
+      s = st();
+      if (s && (s.j || s.q < low)) { since = now(); low = s.q; }
+    }
+    return { how: 'done', rest, w };
+  }; };
   for (const [vn, vo] of views) {
     const c = await browser.newContext({ ...vo, serviceWorkers: 'block' });
     // (as every test page: no automatic welcome or All stories in a room)
     await c.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* blocked */ } });
-    const p = await c.newPage(), errs = [];
-    p.on('pageerror', e => errs.push((e.stack || e.message).split('\n').slice(0, 2).join(' ')));
+    await c.addInitScript(CALM);
+    const p = await c.newPage(), at = `${where} ${vn}`, began = Date.now();
+    // (each message once: how often it came, and the moments it came in, in order)
+    const errs = new Map();
+    let phase = 'while it loads', broke = null;
+    const brokeP = new Promise(r => { broke = r; });
+    const err = m => {
+      m = m.split(url).join('');
+      let e = errs.get(m);
+      if (!e) errs.set(m, e = { n: 0, at: [] });
+      e.n++;
+      if (!e.at.includes(phase)) e.at.push(phase);
+      if (phase === 'while it loads') broke();
+    };
+    p.on('pageerror', e => err((e.stack || e.message).split('\n').slice(0, 2).map(l => l.trim()).join(' ')));
     // (a missing file shows as a response: one of the package's own fails it; the shell's own asks a plain server cannot
     // answer, such as a relay's api/ping, do not)
-    p.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 300)); });
-    p.on('response', r => { const u = r.url().replace(url, ''); if (r.status() >= 400 && u.startsWith(`packages/${name}/`)) errs.push(`${r.status()} for ${u}`); });
-    const at = `${where} ${vn}`;
+    p.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) err(m.text().slice(0, 300)); });
+    p.on('response', r => { const u = r.url().replace(url, ''); if (r.status() >= 400 && u.startsWith(`packages/${name}/`)) err(`${r.status()} for ${u}`); });
+    let stopped = false, walked = '';
     try {
       // (a hidden package, opened only by its address: asked for once on a page with no story; if the shell refuses to start
       // it, as it refused the landing from v270 until that package went in v292, it is a note, not a failure, and the checks
@@ -530,47 +615,121 @@ async function load() {
         const r = await p.evaluate(async k => { await HOST.start(k); return { cur: HOST.curKey || null, busy: !!HOST.busy }; }, name);
         if (r.cur !== name && !r.busy) {
           console.log(`note ${at}: hidden, and the shell refuses to start it (HOST.start, the story on show ${r.cur || 'none'}): not loaded, played or explored`);
-          for (const e of [...new Set(errs)]) fail(at, 'console: ' + e);
+          report(errs, at);
           await c.close();
           continue;
         }
       } else await p.goto(`${url}index.html?nosw#${name}&t=0`);
-      // (loaded, or refused by the shell, which then never starts it: said, not waited out)
-      const got = await p.waitForFunction(k => {
+      // (loaded, or refused by the shell, which then never starts it: said, not waited out; or an error while it loads: the
+      // check stops there, after a moment for what follows it)
+      const wait = p.waitForFunction(k => {
         if (typeof HOST !== 'object') return false;
         if (HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done')) return 'loaded';
         const m = HOST.packages && HOST.packages.get(k);
         return m && m.refused ? 'refused' : false;
-      }, name, { timeout: 180000 });
-      if (await got.jsonValue() === 'refused') throw new Error(`the shell refuses the story (its card says it needs a newer version of the app: story.json's api, needs or engine is beyond this app's)`);
+      }, name, { timeout: 180000 }).then(h => h.jsonValue());
+      wait.catch(() => {});
+      const got = await Promise.race([wait, brokeP.then(() => 'error')]);
+      if (got === 'error') { await settle(500); stopped = true; throw new Error(''); }
+      if (got === 'refused') throw new Error(`the shell refuses the story (its card says it needs a newer version of the app: story.json's api, needs or engine is beyond this app's)`);
+      // (loaded: an error from here on is named after the load, up to the first chapter, and no longer stops the check)
+      phase = 'after it loads';
       const T = await p.evaluate(() => HOST.cur.peek('T_END'));
-      // a moment of the story, playing
-      await p.evaluate(() => HOST.cur.peek('APP.t = 0.5; APP.playing = true'));
-      await settle(3000);
-      const t1 = await p.evaluate(() => HOST.cur.peek('APP.t'));
-      if (!(t1 > 0.6)) fail(at, `the story does not play (its clock at ${t1} after 3 s)`);
-      await p.evaluate(f => HOST.cur.peek(`APP.playing = false; APP.t = ${f}`), T * 0.5);
+      // (what the story still builds or primes between frames once loaded, CALM: done first, up to 30 s; zoom primed 66
+      // materials for about 5 s in software graphics)
+      const calm0 = await p.evaluate(() => window.__calm(30000, 0));
+      if (calm0.how === 'timeout') warn(at, 'the story was still building its sets, or sending them to the card, 30 s after it loaded (info.building()): walked on regardless');
+      // every chapter (CH, on the narration's clock: narrT), the story playing: the first a moment by itself (does its clock
+      // run?), then each walked in steps from its start to the next one's (the first from 0, the last to the end)
+      const chs = await p.evaluate(() => HOST.cur.peek(`(typeof CH !== 'undefined' && Array.isArray(CH) ? CH : []).map(c => [String(c.key || ''), String(c.name || c.key || ''), typeof narrT === 'function' ? narrT(c.a) : c.a])`));
+      const spans = (chs.length ? chs : [['', '', 0]]).map((ch, i, a) => ({ ch, from: i ? Math.max(0, ch[2]) : 0, to: i + 1 < a.length ? a[i + 1][2] : T }));
+      const STEP = Math.min(2, Math.max(0.5, T / 150)), w0 = Date.now(), held = { n: 0, stuck: null, rest: calm0.rest, left: null };
+      // (at each step two frames drawn, or half a second on a page that draws none; and while a set is still being made
+      // between frames, CALM, frames until it is made, at most 3 s, so a set made when first needed is drawn too: a build
+      // that outlasts 3 s is said, and not waited for again. The story paused after each step's frames, and a step put on
+      // no later than 0.3 s before its end, as two frames move its clock up to 0.2 s: past its end explore mode opened
+      // mid-walk, and the next seek took the story back (the review of row 1); its end is played by its own phase, below. A
+      // story that leaves story mode by itself meanwhile is said, and taken back by the next seek)
+      const walk = (a, b) => p.evaluate(async ([a, b, d, stuck, rest]) => {
+        const fr = () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise(r => setTimeout(r, 500))]);
+        const cur = HOST.cur, A = cur.peek('APP');
+        let n = 0, left = null;
+        const on = async x => {
+          A.seek(Math.min(x, cur.peek('T_END') - 0.3)); A.playing = true; await fr();
+          if (A.mode !== 'story' && !left) left = [x, String(A.mode)];
+          A.playing = false;
+        };
+        for (let x = a; x < b - 0.05 && HOST.cur === cur; x += d) {
+          await on(x);
+          if (stuck !== null) continue;
+          const c = await window.__calm(3000, rest, () => on(x));
+          if (c.w) n++;
+          if (c.how === 'timeout') stuck = x;
+          rest = c.rest;
+        }
+        return { n, stuck, rest, left };
+      }, [a, b, STEP, held.stuck, held.rest]).then(r => { held.n += r.n; held.stuck = r.stuck; held.rest = r.rest; held.left = held.left || r.left; });
+      for (const [i, s] of spans.entries()) {
+        phase = chs.length ? `chapter ${i + 1} of ${chs.length}, ${JSON.stringify(s.ch[1])} (${m2(s.from)} to ${m2(s.to)})` : `the story (0:00 to ${m2(T)})`;
+        if (!i) {
+          await p.evaluate(f => HOST.cur.peek(`APP.seek(${f}); APP.playing = true`), s.from + 0.05);
+          const ran = await p.waitForFunction(f => HOST.cur.peek('APP.t') > f, s.from + 0.15, { timeout: 3000 }).then(() => true, () => false);
+          if (!ran) fail(at, `the story does not play (its clock at ${await p.evaluate(() => HOST.cur.peek('APP.t'))} 3 s after ${s.from + 0.05})`);
+        }
+        await walk(s.from, s.to);
+      }
+      // its end: played into explore mode, as at the end of a story
+      phase = 'the story\'s end';
+      await p.evaluate(f => HOST.cur.peek(`APP.seek(${f}); APP.playing = true`), Math.max(0, T - 0.4));
+      await p.waitForFunction(() => HOST.cur.peek('APP.mode') !== 'story', null, { timeout: 3000 }).catch(() => {});
+      walked = `; ${chs.length ? `its ${chs.length} chapter${chs.length === 1 ? '' : 's'}` : 'the story'} played through in ${Math.round((Date.now() - w0) / 1000)} s${held.n ? ` (waiting at ${held.n} step${held.n === 1 ? '' : 's'} for a set being built)` : ''}`;
+      if (held.stuck !== null) warn(at, `a set was still being built, or sent to the card, 3 s after the story reached ${m2(held.stuck)} (info.building()): the walk went on without waiting again, so a set made later may not have been drawn`);
+      if (held.left) warn(at, `the story left story mode by itself at ${m2(held.left[0])} (APP.mode ${held.left[1]}), short of its end: the walk took it back to the story and went on`);
+      // half way, paused: the page's picture and the headset's panel
+      phase = 'the story half way';
+      await p.evaluate(f => HOST.cur.peek(`APP.seek(${f}); APP.playing = false`), T * 0.5);
       await settle(1500);
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${name}-${vn}-story.png`) });
       let painted = await panel(p, at, 'the story half way', `${name}-${vn}-panel-story.png`) ? 1 : 0;
       // explore mode, and its shared state given back unchanged (apply(state()) is state())
+      phase = 'explore mode';
       await p.evaluate(() => HOST.cur.peek('APP.enterExplore()'));
       await settle(2500);
       if (await p.evaluate(() => HOST.cur.peek('APP.mode')) !== 'explore') fail(at, 'explore mode does not open');
       const same = await p.evaluate(() => { const c = HOST.cur.collab, a = JSON.stringify(c.state()); c.apply(JSON.parse(a)); return a === JSON.stringify(c.state()) ? '' : a; });
       if (same) fail(at, `collab.apply(collab.state()) changes the state (${same.slice(0, 120)})`);
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${name}-${vn}-explore.png`) });
+      // every explore scene the story declares (SCENES: [key, ...] or a key), opened as its chip opens it (openScene; X.scene
+      // and renderAll where a story has none) and drawn a moment; then the first again
+      const scenes = await p.evaluate(() => HOST.cur.peek("typeof SCENES !== 'undefined' && Array.isArray(SCENES) ? SCENES.map(s => (Array.isArray(s) ? s[0] : typeof s === 'string' ? s : s && (s.key || s.k || s.id))).filter(k => typeof k === 'string') : []"));
+      const scene = () => p.evaluate(() => HOST.cur.peek("typeof X === 'object' && X && typeof X.scene === 'string' ? X.scene : null"));
+      const open = k => p.evaluate(s => HOST.cur.peek(`typeof openScene === 'function' ? openScene(${s}) : typeof X === 'object' && X ? (X.scene = ${s}, typeof renderAll === 'function' && renderAll()) : null`), JSON.stringify(k));
+      const scene0 = await scene();
+      let opened = 0;
+      for (const k of scenes) {
+        phase = `explore scene ${k}`;
+        try { await open(k); } catch (e) { fail(at, `explore scene ${k} does not open: ${e.message.split('\n')[0].replace(/^page\.evaluate: /, '')}`); continue; }
+        held.rest = (await p.evaluate(r => window.__calm(3000, r), held.rest).catch(() => ({ rest: held.rest }))).rest;
+        await settle(600);
+        const now = await scene();
+        if (now === k || now === null) opened++;
+        else warn(at, `explore scene ${k} did not open (openScene left the scene on show at ${now}): its set may not be made`);
+      }
+      if (scene0 && scenes.length > 1) { phase = 'explore mode'; await open(scene0).catch(() => {}); await settle(300); }
+      walked += `, its ${opened} explore scene${opened === 1 ? '' : 's'} opened`;
       // the headset's panel on every explore tab (TABS; each picked as a hand picks it, pickTab, then the first again)
       const tabs = await p.evaluate(() => HOST.cur.peek("typeof TABS !== 'undefined' && Array.isArray(TABS) ? TABS.map(t => (Array.isArray(t) ? t[0] : t && (t.key || t.id))).filter(k => typeof k === 'string') : []"));
       const tab0 = await p.evaluate(() => HOST.cur.peek("typeof X === 'object' && X && typeof X.tab === 'string' ? X.tab : null"));
       const pick = k => p.evaluate(t => HOST.cur.peek(`typeof pickTab === 'function' ? pickTab(${JSON.stringify(t)}) : (X.tab = ${JSON.stringify(t)})`), k);
       for (const tab of tabs) {
+        phase = `explore tab ${tab}`;
         try { await pick(tab); } catch (e) { fail(at, `explore's tab ${tab} does not open: ${e.message.split('\n')[0].replace(/^page\.evaluate: /, '')}`); continue; }
         await settle(400);
         if (await panel(p, at, `explore's tab ${tab}`, `${name}-${vn}-panel-${tab.replace(/[^\w-]/g, '_')}.png`)) painted++;
       }
-      if (tab0 && tabs.length) { await pick(tab0).catch(() => {}); await settle(300); }
+      if (tab0 && tabs.length) { phase = 'explore mode'; await pick(tab0).catch(() => {}); await settle(300); }
       // and back to the story's start
+      phase = 'the story again from its start';
       await p.evaluate(() => HOST.cur.peek('APP.enterStory(0)'));
       await settle(800);
       // (T1) a story in more than one language (LANGS, its src/text.json): the switch on the page's story panel (a button a
@@ -586,6 +745,7 @@ async function load() {
         if (seen.xr.join() !== langs.join()) fail(at, `the language switch on the headset's panel (its regions lang:<language>) shows ${seen.xr.join(', ') || 'nothing'}, the story's languages ${langs.join(', ')}`);
         const first = seen.lang;
         for (const l of langs.filter(x => x !== first)) {
+          phase = `the story in ${l}`;
           const before = await p.evaluate(() => document.querySelector('#story').textContent);
           await p.evaluate(x => HOST.cur.peek(`setLang(${JSON.stringify(x)}, false)`), l);
           await settle(500);
@@ -593,10 +753,12 @@ async function load() {
           if (now.lang !== l || !now.on || now.on.lang !== l) fail(at, `the language ${l} put on (setLang): LANG ${now.lang}, the page's switch lit ${now.on ? now.on.lang : 'none'}`);
           if (now.text === before) fail(at, `the language ${l} put on (setLang): the story panel's words did not change`);
           if (await panel(p, at, `the story in ${l}`, `${name}-${vn}-panel-story-${l}.png`)) painted++;
+          phase = `explore mode in ${l}`;
           await p.evaluate(() => HOST.cur.peek('APP.enterExplore()')); await settle(800);
           if (await panel(p, at, `explore mode in ${l}`, `${name}-${vn}-panel-explore-${l}.png`)) painted++;
           await p.evaluate(() => HOST.cur.peek('APP.enterStory(0)')); await settle(500);
         }
+        phase = `the story in ${first} again`;
         await p.evaluate(x => HOST.cur.peek(`setLang(${JSON.stringify(x)}, false)`), first);
         await settle(400);
         // (plan row PL, no story-only code in the shell) the returned object's langs hook, which the headset menu's language
@@ -616,9 +778,10 @@ async function load() {
         }
         langNote = `; the language switch on the page and the headset's panel, ${langs.join(', ')}, each put on and painted, the langs hook the same and its set both ways`;
       } else if (await p.evaluate(() => { try { return typeof HOST.cur.langs === 'function' && HOST.cur.langs() !== null; } catch (e) { return false; } })) fail(at, 'the langs hook gives languages for a story in one language (the headset menu would show a button for it)');
-      console.log(`loaded ${name} on a ${vn} page: ${Math.round(T)} s of story, played, explored; the headset's panel painted ${painted} time${painted === 1 ? '' : 's'} (the story, ${tabs.length} tab${tabs.length === 1 ? '' : 's'})${langNote}`);
-    } catch (e) { fail(at, e.message.split('\n')[0]); }
-    for (const e of [...new Set(errs)]) fail(at, 'console: ' + e);
+      console.log(`loaded ${name} on a ${vn} page: ${Math.round(T)} s of story, played, explored; the headset's panel painted ${painted} time${painted === 1 ? '' : 's'} (the story, ${tabs.length} tab${tabs.length === 1 ? '' : 's'})${langNote}${walked}; ${Math.round((Date.now() - began) / 1000)} s in all`);
+    } catch (e) { if (!stopped) fail(at, `${phase}: ${e.message.split('\n')[0].replace(/^page\.\w+: /, '')}`); }
+    report(errs, at);
+    if (stopped) fail(at, 'the story did not load: the check stopped at the first error while it loaded (above)');
     await c.close();
   }
   await browser.close();

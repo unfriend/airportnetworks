@@ -13,7 +13,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { build, use, useFile } from '../../../tools/engine/story.mjs';
+import { build, use, useFile, buildFlags } from '../../../tools/engine/story.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SET_FILES = ['fish', 'globe', 'cell'];
 const ENGINE = ['e2_scene', 'e2_text', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
@@ -118,7 +118,9 @@ const gen = ORIGINALS.map(original);
 
 // ---------------------------------------------------------------- the story
 const sets = [{ text: gen.join('\n') + '\n' }, ...SET_FILES];
-// (the harness loads the cut-out originals from gen/, which is not committed: a plain build writes them, for the harness)
+// (the harness loads the cut-out originals from gen/, which is not committed: a plain build writes them, for the harness;
+// a misspelt flag refused first, so --chek writes nothing: tools/engine/story.mjs, buildFlags)
+buildFlags(here, process.argv.slice(2));
 if (!['--check', '--full', '--uses'].some(a => process.argv.includes(a))) {
   fs.mkdirSync(path.join(here, 'gen'), { recursive: true });
   ORIGINALS.forEach((o, k) => fs.writeFileSync(path.join(here, `gen/${o.name.toLowerCase().replace('pass_', '')}.js`), gen[k]));

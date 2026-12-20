@@ -47,6 +47,11 @@ import { read as readTimeline, pasteText, storyFaults } from './timeline.mjs';
 import { read as readWords, pasteText as pasteWords, storyFaults as wordFaults } from './text.mjs';
 import { norm } from './hooks.mjs';
 import { ZOOMK } from './zoomk.mjs';
+import { args as parseFlags } from '../lib/args.mjs';
+import { netGen } from '../nets/netgen.mjs';
+// the files the build imports from beside tools/engine/ (the two above and what they import): a test that copies
+// tools/engine/ alone into a made-up app copies these too (tools/engine/test-uses.mjs, test-bake.mjs)
+export const BESIDE = ['tools/lib/args.mjs', 'tools/nets/netgen.mjs', 'tools/nets/netk.mjs'];
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // the oldest shell that can put a story together (v276: engine.js, HOST.loadLate); a story's needs must be at least this
@@ -1308,9 +1313,183 @@ export function orderWarnings(own, names) {
   if (S.list && S.odd[0] !== 1 && S.names.length && names.length && S.names[0] !== names[0]) out.push(`explore mode opens on the first set of src/build.mjs's list, ${names[0]} (X: scene SET_ORDER[0]), which is not SCENES' first, ${S.names[0]}: list ${S.names[0]} first among the sets in build.mjs, or declare the story's own SET_ORDER (tools/engine/SPEC.md, "One list of sets")`);
   return out;
 }
+// ---- (the second modularity review, row 1) a network made from a seed: its recipe and the layout numbers the timeline gives
+// netGen holds each option within its range without a word (n: -5 made 4 nodes, while the words quoting the recipe said -5),
+// leaves out an option it does not know (colour), and the set draws a layout number past the recipe's list as another
+// (net_lb: 7 of three layouts): the build refuses each, naming the file, the field and the fix, and writes nothing. The
+// recipe is the gen of the options a set gives netSet (netSet(K, NET, '<k>'): NET's gen, engine/e2_scene.js; or an object
+// written in the call, netSet(K, { gen: ... }, '<k>')), read by running it in a vm with each file of src/sets/ that
+// declares a name it needs (as the story's src/test-data.mjs reads it; a global such as Object, Math or JSON is the vm's
+// own). A recipe the build cannot read so, a netSet call of another shape, and a story that makes a network with netGen
+// but calls no netSet are said, their values not checked (the review of row 1: they passed without a word). The ranges
+// are netGen's own (tools/nets/SPEC.md, "netGen")
+const NET_OPTS = ['kind', 'n', 'k', 'p', 'groups', 'out', 'seed', 'layouts', 'labels', 'name', 'group', 'rounds', 'balls'];
+const NET_RANGE = { n: [4, 10000, true], k: [1, 32, true], p: [0, 1, false], groups: [1, 12, true], out: [0, 1, false], rounds: [0, 1000, true] };
+const shown = v => (v === undefined ? 'undefined' : typeof v === 'function' ? 'a function' : JSON.stringify(v));
+// the text of a field's value in an object literal, from just after its { to the comma or } that ends it (null: none)
+export function fieldText(t, i, field) {
+  let depth = 0, start = -1;
+  for (; i < t.length; i++) {
+    const c = t[i];
+    if (c === '/' && t[i + 1] === '/') { i = t.indexOf('\n', i); if (i < 0) return null; continue; }
+    if (c === '/' && t[i + 1] === '*') { i = t.indexOf('*/', i + 2) + 1; if (i <= 0) return null; continue; }
+    if (c === '"' || c === "'" || c === '`') { for (i++; i < t.length && t[i] !== c; i++) if (t[i] === '\\') i++; continue; }
+    if (start < 0 && !depth && /[{,\s]/.test(t[i - 1]) && t.startsWith(field, i)) {
+      const m = /^\s*:/.exec(t.slice(i + field.length, i + field.length + 20));
+      if (m) { start = i + field.length + m[0].length; i = start - 1; continue; }
+    }
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) { if (!depth) return start >= 0 ? t.slice(start, i).trim() : null; depth--; }
+    else if (c === ',' && !depth && start >= 0) return t.slice(start, i).trim();
+  }
+  return null;
+}
+// what is wrong with a recipe (netGen's options): one line a field, each with what netGen would do and the fix
+export function recipeFaults(g) {
+  if (!g || typeof g !== 'object' || Array.isArray(g)) return [`it is ${shown(g)}, not netGen's options ({ kind, n, k, seed, layouts, ... })`];
+  const out = [], O = netGen.opts(g), n = x => x.toLocaleString('en-GB');
+  for (const f of Object.keys(g)) if (!NET_OPTS.includes(f)) out.push(`${f}: no option of netGen, which leaves it out without a word: spell it as one of ${NET_OPTS.join(', ')}, or take it away`);
+  if ('kind' in g && !netGen.KINDS.includes(g.kind)) out.push(`kind is ${shown(g.kind)}: one of ${netGen.KINDS.join(', ')} (netGen would make a ${O.kind})`);
+  for (const [f, [lo, hi, whole]] of Object.entries(NET_RANGE)) {
+    const v = g[f];
+    if (f in g && !(typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi && (!whole || Number.isInteger(v))))
+      out.push(`${f} is ${shown(v)}: ${whole ? 'a whole number' : 'a number'} from ${n(lo)} to ${n(hi)} (netGen would take ${O[f]}${f === 'n' ? ', while the story\'s words, made from the recipe, would quote ' + shown(v) : ''})`);
+  }
+  if ('seed' in g && !Number.isInteger(g.seed)) out.push(`seed is ${shown(g.seed)}: a whole number (netGen would take 1)`);
+  if ('layouts' in g) {
+    const L = g.layouts, bad = Array.isArray(L) ? L.filter((l, i) => !netGen.LAYS.includes(l) || L.indexOf(l) !== i) : null;
+    if (!Array.isArray(L) || !L.length || bad.length) out.push(`layouts is ${shown(L)}: a list of names among ${netGen.LAYS.join(', ')}, each once (netGen would take ${O.layouts.join(', ')}${bad && bad.length ? `, leaving out ${bad.map(shown).join(', ')}` : ''})`);
+  }
+  if ('labels' in g) {
+    const L = g.labels;
+    if (!L || typeof L !== 'object' || Array.isArray(L)) out.push(`labels is ${shown(L)}: { <layout>: the name a pane shows }`);
+    else for (const k of Object.keys(L)) if (!O.layouts.includes(k)) out.push(`labels names ${k}, which is no layout of this network (${O.layouts.join(', ')}): name one of them, or add it to layouts`);
+  }
+  if ('balls' in g && typeof g.balls !== 'boolean') out.push(`balls is ${shown(g.balls)}: true or false`);
+  for (const f of ['name', 'group']) if (f in g && typeof g[f] !== 'function') out.push(`${f} is ${shown(g[f])}: a function (${f === 'name' ? 'i -> node i\'s name' : 'g -> group g\'s name'})`);
+  return out;
+}
+// a text with its comments blanked, strings and template literals kept (an index means the same in both: a call is never
+// looked for in a comment)
+function codeOf(t) {
+  let out = '';
+  for (let i = 0; i < t.length;) {
+    const c = t[i];
+    if (c === '/' && t[i + 1] === '/') { const e = t.indexOf('\n', i), s = e < 0 ? t.length : e; out += ' '.repeat(s - i); i = s; continue; }
+    if (c === '/' && t[i + 1] === '*') { const e = t.indexOf('*/', i + 2), s = e < 0 ? t.length : e + 2; out += t.slice(i, s).replace(/[^\n]/g, ' '); i = s; continue; }
+    if (c === '"' || c === "'" || c === '`') { let j = i + 1; for (; j < t.length && t[j] !== c; j++) if (t[j] === '\\') j++; out += t.slice(i, j + 1); i = j + 1; continue; }
+    out += c; i++;
+  }
+  return out;
+}
+// the arguments of a call, from just after its (: [[from, to], ...] (empty for none), or null where its ) is not found
+export function callArgs(t, i) {
+  const out = [];
+  let depth = 0, from = i;
+  for (; i < t.length; i++) {
+    const c = t[i];
+    if (c === '"' || c === "'" || c === '`') { for (i++; i < t.length && t[i] !== c; i++) if (t[i] === '\\') i++; continue; }
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) { if (depth) { depth--; continue; } if (out.length || t.slice(from, i).trim()) out.push([from, i]); return out; }
+    else if (c === ',' && !depth) { out.push([from, i]); from = i + 1; }
+  }
+  return null;
+}
+// each network set's recipe and the layout numbers the timeline gives it: { out: [one message a file], warn: [...] }
+export function netFaults(src, own, tld) {
+  const out = [], warn = [], seen = new Set(), tlBad = [], code = codeOf(own);
+  const dir = path.join(src, 'sets'), setFiles = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort() : [];
+  const read = f => fs.readFileSync(path.join(dir, f), 'utf8'), esc = n => n.replace(/\$/g, '\\$');
+  const declaring = id => setFiles.find(f => new RegExp(`^(?:const|let|var|function|class)\\s+${esc(id)}(?![\\w$])`, 'm').test(read(f)));
+  const call = A => { const t = `netSet(${A.map(([a, b]) => code.slice(a, b).trim()).join(', ').replace(/\s+/g, ' ')})`; return t.length > 120 ? t.slice(0, 116) + ' ...' : t; };
+  let calls = 0;
+  for (const m of code.matchAll(/(?<![\w$.])netSet\s*\(/g)) {
+    if (/\bfunction\s*$/.test(code.slice(Math.max(0, m.index - 20), m.index))) continue;   // (a netSet the story declares itself)
+    calls++;
+    const A = callArgs(code, m.index + m[0].length), arg = A ? A.map(([a, b]) => code.slice(a, b).trim()) : null;
+    const named = arg && arg.length === 3 ? /^(['"])([A-Za-z_$][\w$]*)\1$/.exec(arg[2]) : null;
+    if (!arg || arg.length < 2 || arg.length > 3 || (arg.length === 3 && !named)) {
+      warn.push(`${A ? call(A) : 'a netSet call whose ) is not found'}: the build reads a network's recipe only from netSet(K, <options>) or netSet(K, <options>, '<name>'), so this network's is not checked`);
+      continue;
+    }
+    const k = named ? named[2] : 'net';
+    if (seen.has(k)) continue;
+    seen.add(k);
+    // the options: a constant of the story's code (const NET = { gen: ... }), or an object written in the call
+    let expr = null;
+    if (/^[A-Za-z_$][\w$]*$/.test(arg[1])) {
+      const d = new RegExp(`(?<![\\w$])(?:const|let|var)\\s+${esc(arg[1])}\\s*=\\s*\\{`).exec(code);
+      expr = d ? fieldText(code, d.index + d[0].length, 'gen') : null;
+      if (!expr) { warn.push(`the network ${k} (netSet's options ${arg[1]}): no gen found in ${d ? `${arg[1]}'s object` : `a const ${arg[1]} = { ... } of the story's code`}, so its recipe is not checked`); continue; }
+    } else if (arg[1].startsWith('{')) {
+      expr = fieldText(code, A[1][0] + code.slice(A[1][0], A[1][1]).indexOf('{') + 1, 'gen');
+      if (!expr) { warn.push(`the network ${k} (${call(A)}): no gen found in the options written in the call, so its recipe is not checked`); continue; }
+    } else {
+      warn.push(`the network ${k} (${call(A)}): its options are neither a constant's name nor an object written in the call, so its recipe is not checked`);
+      continue;
+    }
+    // (run in a vm: the expression alone, and each file of src/sets/ that declares a name it is missing put before the
+    // ones that need it, until it runs or a name is declared in none)
+    const need = [];
+    let g, why = '';
+    for (;;) {
+      try { const box = {}; vm.runInNewContext(`${need.map(read).join('\n;\n')}\n;this.__gen = (${expr});`, box, { filename: need.length ? `src/sets/${need[0]}` : 'gen', timeout: 5000 }); g = box.__gen; break; }
+      catch (e) {
+        const miss = e && e.name === 'ReferenceError' ? /^([A-Za-z_$][\w$]*) is not defined$/.exec(e.message) : null, f = miss ? declaring(miss[1]) : null;
+        if (f && !need.includes(f)) { need.unshift(f); continue; }
+        why = miss && !f ? `${miss[1]} is declared in no file of src/sets/` : String(e && e.message).split('\n')[0];
+        break;
+      }
+    }
+    const file = need.map(f => `src/sets/${f}`).join(', ');
+    if (why) { warn.push(`the network ${k}'s recipe, ${expr.replace(/\s+/g, ' ')}${file ? ` (${file})` : ''}, could not be read here (${why}), so it is not checked`); continue; }
+    const rf = recipeFaults(g);
+    if (rf.length) { out.push(`${file || 'the story\'s own code'}: ${expr.replace(/\s+/g, ' ')}, the recipe of the network ${k} (netGen's options; tools/nets/SPEC.md, "netGen"):\n${rf.map(r => '  ' + r).join('\n')}`); continue; }
+    // the layout numbers the timeline gives <k>_la and <k>_lb (step params: start, and the values of its events), each a
+    // whole number below the recipe's count of layouts ($names, the story's own values, are not known here)
+    const L = netGen.opts(g).layouts, list = L.map((l, i) => `${i} ${l}`).join(', ');
+    const look = (p, v, at) => {
+      if (typeof v !== 'number') return;
+      if (!Number.isInteger(v) || v < 0 || v >= L.length) tlBad.push(`${at} is ${v}, but the network ${k} has ${L.length} layout${L.length === 1 ? '' : 's'} (${list}: ${file ? `${file}, ` : ''}${expr.replace(/\s+/g, ' ')}'s layouts): a whole number from 0 to ${L.length - 1}, or add the layout to the recipe`);
+    };
+    if (tld && tld.start && typeof tld.start === 'object') for (const p of [k + '_la', k + '_lb']) if (p in tld.start) look(p, tld.start[p], `start.${p}`);
+    if (tld && Array.isArray(tld.ev)) tld.ev.forEach((e, i) => {
+      if (!e || ![k + '_la', k + '_lb'].includes(e.on)) return;
+      for (const f of ['from', 'to', 'v']) if (f in e) look(e.on, e[f], `ev[${i}] (${e.what} ${e.on} at ${e.t} s).${f}`);
+    });
+  }
+  // (a network made with netGen, the head's part or a call of it, and no netSet call at all: nothing above read its recipe)
+  if (!calls && (/^\/\/#use\b[^\n]*(?<![\w$@-])netGen(?![\w$])/m.test(own) || /(?<![\w$.])netGen\s*[.(]/.test(code)))
+    warn.push('the story makes a network with netGen but calls no netSet, so no recipe of its is checked (the build reads the gen of the options a set gives netSet(K, <options>, \'<name>\'): tools/engine/SPEC.md, "Network stories (V3)")');
+  if (tlBad.length) out.push(`src/timeline.json:\n${tlBad.map(r => '  ' + r).join('\n')}`);
+  return { out, warn };
+}
+// (the second modularity review, row 1: build.mjs --chek wrote main.js, a misspelt flag read by nothing) the build's flags
+// declared once (tools/lib/args.mjs): one unknown, or --root without its folder, prints the usage and exits 2 before
+// anything is read or written. --full and --sets take their file as the argument after them (none: their default); --root
+// is read by the package's own build.mjs, which hands every argument on: as the argument after it alone (it finds the
+// app's folder by it before it can import this file), so --root=<dir>, which it would leave unread and build with the
+// folder it is in, is refused (separate; the review of row 1). A build.mjs that reads flags of its own, or writes before it
+// calls build(), declares them and calls buildFlags first (pass, dive and zoom: --harness, --out; one it reads itself as
+// the argument after it, separate: true)
+export const BUILD_FLAGS = {
+  check: { type: 'boolean', help: 'exits 1 if main.js is out of date (or the proof fails); writes nothing' },
+  full: { type: 'boolean', help: '[<file>]: writes the whole program there (- : the standard output; none: full.js), not main.js' },
+  sets: { type: 'boolean', help: '[<file>]: writes the set program for the set harness there (none: src/shots/set-program.js), not main.js' },
+  list: { type: 'boolean', help: 'with --sets: prints the story\'s sets and writes nothing' },
+  uses: { type: 'boolean', help: 'prints what the build takes from other stories (JSON, one line) and writes nothing' },
+  root: { type: 'string', value: '<dir>', separate: true, help: 'the app\'s folder, when this one is not inside it' },
+};
+export function buildFlags(src, args, more = {}) {
+  if (String(src).startsWith('file:')) src = path.dirname(fileURLToPath(src));
+  const show = /[\\/]packages[\\/]([^\\/]+)[\\/]src$/.exec(src), tool = show ? `packages/${show[1]}/src/build.mjs` : '<the package>/src/build.mjs';
+  return parseFlags({ tool, usage: `node ${tool} [--check | --full [<file>] | --sets [<file>] [--list] | --uses] [--root <dir>]${Object.keys(more).map(k => ` [--${k}${more[k].type === 'boolean' ? '' : ` ${more[k].value || '<value>'}`}]`).join('')}`,
+    about: 'with no flag: writes main.js (and src/program.json, src/shape.json when they changed)', flags: { ...BUILD_FLAGS, ...more }, positionals: '[<file>]' }, args);
+}
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
   if (String(src).startsWith('file:')) src = path.dirname(fileURLToPath(src));   // (src: the build's folder, or its import.meta.url)
+  buildFlags(src, args);
   const { pkg, key, sj, late } = storyOf(src);
   if (Array.isArray(sets)) sets = setsText(src, sets);
   // (slice P1-9, step 16: the timeline as data, src/timeline.json, pasted after the sets as const TIMELINE with its
@@ -1350,6 +1529,10 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     if (sf.out.length) fail(`packages/${key}: src/timeline.json:\n${sf.out.map(m => '  ' + m).join('\n')}`);
     for (const w of sf.warn) console.log(`warning: packages/${key}: src/timeline.json: ${w}`);
   }
+  // (the second modularity review, row 1) a network's recipe (netGen's options) and the layout numbers the timeline gives it
+  const nf = netFaults(src, own, tl && tl.data);
+  if (nf.out.length) fail(`packages/${key}: ${nf.out.join('\n')}`);
+  for (const w of nf.warn) console.log(`warning: packages/${key}: ${w}`);
   // (S4: a zoom's pace: the timeline's ramps of a zoom set's view, <k>_z, faster at their peak than ZOOMK.RATE.max decades a
   // second are said, not failed: a zoom too fast to follow reads as a cut; tools/engine/SPEC.md, "The zoom across scales (S4)")
   if (tl) for (const m of sets.matchAll(/\bzoomSet\(\s*K\s*,\s*[^,()]+,\s*'([a-z][a-z0-9]*)'\s*\)/g))
