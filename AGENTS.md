@@ -56,7 +56,7 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
   XR session, loads and swaps stories (`docs/agents/shell.md`). Built from `tools/shell/index/`.
 - `packages/<key>/` - one story each: `story.json` (its `order` is its place on the Stories screen), `main.js`
   (`HOST.register('<key>', function (HOST) { ... })` returning `{ inputs, caption, recenter, panels, xrPose, collab,
-  info, openStories, peek, dispose }`), its sources in `src/`, its narration in `audio/narration.mp3`; `packages/index.json` from
+  arrange, info, openStories, peek, dispose }`), its sources in `src/`, its narration in `audio/narration.mp3`; `packages/index.json` from
   `node tools/packages/scan.mjs` (`docs/agents/packages.md`).
 - `stories/` - `list.js` (`STORY_EXTRA`: a page's `room` too) and the studio's three built files, from `tools/studio/`.
 - `home.js` - the shell's own headset Stories screen (`HOST.home`), built from `tools/home/` (`shell.md`).
@@ -167,7 +167,7 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
 - A story's own code and the engine's parts use only `HOST`'s story group (`tools/spec/surface.json`); a new `HOST`
   name or `HOST.collab` member goes into a group when first used (`docs/spec/README.md`).
 - Stories never navigate the page. From inside a story switch with `HOST.go(key)` (deferred), not `HOST.start`:
-  several handlers run inside the old story's call stack when switching.
+  several handlers run inside the old story's call stack.
 - The shell reads a story only through `HOST.cur.info` and its named hooks (`openStories`), never by a peek string;
   the bench, the developer modules and the tests may peek (`shell.md`, "What the shell reads of a story").
 - A unit of `shared.js` reaches another only through what that unit gives and its own takes name; takes only
@@ -350,7 +350,7 @@ There is no unit-test suite. Every suite a change touches runs before `main` mov
 the own tests; about 5 min, in the background); its hook refuses an unpassed push (docs alone: the docs checks). A builder may run its own block or round once (`--only`). Which suite after which change, how to
 run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
 file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a
-three.js step or a shell release, `node tools/spec/contract.mjs` (about 7 s); read `docs/spec/keep.md` before touching
+three.js step or a shell release, `node tools/spec/contract.mjs` (about 1.5 min); read `docs/spec/keep.md` before touching
 code one of its rows names.
 
 - Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and `runAuto` to `off`,
