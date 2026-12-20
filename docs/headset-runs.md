@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 119**.
+**the next part is 120**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 119 measures networks-v397 on q3x (20 December, 19:57 to 20:08 UTC, AR, 120 Hz): the protein template's crowd no longer keeps the detail of the moment it jumped from (MOLC's thresholds rise only when a molecule was turned away; found by row 5's seeking step, plan row MR2). The three stories it reaches, played whole: starter-protein 8.37 ms, 0.52 missed a second; starter-zoom 8.38 ms, 0.70; drawlab 9.69 ms, 11.6 (its own 9.67 to 9.76 ms and 10.8 to 12.0 in part 85): it holds. Bench mode had switched itself off on both headsets at about 19:45 UTC (twelve hours on) and was put on again through the cable helpers.
 
 Part 118 measures `hello`, the example story rebuilt on the template (the second modularity review's row 4, plan row MR2), on q3x and q3u (20 December, 17:00 to 17:08 UTC, networks-v396, AR, 120 Hz): the headsets' own three after-an-update jobs after the packages-only push (`78e31d1`), and the story played whole on each headset (`bench.mjs whole hello`). Explore holds the frame on both (8.34 and 8.33 ms, 0 missed); the whole story holds the mean (8.40 and 8.41 ms) but misses about one frame a second, about twice the two review examples of part 116, with script time 1.6 to 1.9 ms a frame against their 1.0 to 1.6; q3u had three single long frames (51, 39 and 31 ms), q3x none over 25 ms. Noted, not a fault to fix in an example story.
 
@@ -88,6 +90,37 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 119. The protein crowd after a jump, networks-v397, the three stories it reaches played whole on q3x (plan row MR2, after row 5)
+
+**Why.** Row 5's new seeking step (the second modularity review, plan row MR2) found that `starter-protein`'s crowd could
+keep the detail of the moment it jumped from (262 instances in the middle level against 263). The cause was in MOLC
+(`tools/engine/e2_scene.js`), not in the camera: a level exactly full raised its threshold every sweep and fell back
+later, and where that stopped depended on how fast the frames came. Since v397 a full level's threshold rises only in a
+sweep that turned a molecule away (and the near level falls back only while its own triangles leave room). At rest a
+crowd now keeps its near level full (100 molecules in starter-protein, against 81 to 90 before), so it draws a little
+more. `engine.js` is a shell file: release networks-v397 (merge `afb458e1`, pushed 19:58 UTC). `node tools/engine/reach.mjs`:
+drawlab, starter-protein and starter-zoom.
+
+**When and what ran.** q3x (page `zxtw6v8v`), networks-v397, three.js r187, AR at 120 Hz, the headset lying on a table.
+Bench mode had switched itself off on both Quest 3s at about 19:45 UTC, twelve hours after it was put on (the long run's
+part 4 failed with *twelve hours passed*, `20261220-191013-eahv`, `-191015-ith1`); a devshot of q3x showed the shell's *Check
+by eye* dialog in an AR session. `bench.mjs send open --to adb` (`20261220-195943-prz7`, `-200136-k3h2`) put both back on,
+straight onto v397, at about 20:01 UTC; each then posted its own short run after the release. Ours went first:
+`bench.mjs whole starter-protein starter-zoom drawlab --hs zxtw6v8v --pics 2`.
+
+| story | job | played s | mean ms | missed a second | longest ms | over 25 ms | GPU % | weakest chapter's worst 5 s |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| starter-protein | `20261220-200307-8fzp` | 63 | 8.37 | 0.52 | 46 | 1 | 57 | t 18 s: 8.42 ms, 7 missed |
+| starter-zoom | `20261220-200308-rd5g` | 82 | 8.38 | 0.70 | 32 | 1 | 50 | t 10 s: 8.49 ms, 12 missed |
+| drawlab | `20261220-200308-m3uc` | 6 | 9.69 | 11.6 | 157 | 5 | 83 | t 4 s: 9.69 ms, 58 missed |
+
+**What it shows.** The two starters hold the 120 Hz floor with about one missed frame every two seconds. drawlab is where
+it always is: 9.67 and 9.76 ms and 10.8 to 12.0 missed a second in part 85's three.js rounds (networks-v368), against 9.69 and
+11.6 now (it opens explore mode by itself after a few seconds, so one slice is measured). The fuller near level at rest
+costs nothing the bench can see. The pictures (sheet `v397-whole-q3x.jpg`, five pictures, left eye) show the protein
+crowd, the zoom starter and drawlab's hidden balls drawn as before. The headsets' own short runs after v397 (`20261220-2001*`,
+`-2002*`): every part ended by 20:09 UTC was ok, the last three still running. Untested: the crowd's look while moving through it, and fades, in a worn headset.
 
 ## 118. The example story rebuilt on the template, played whole on q3x and q3u, with the headsets' own after-an-update jobs (networks-v396, q3x and q3u, plan row MR2, row 4)
 
