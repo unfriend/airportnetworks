@@ -60,10 +60,13 @@ export function listing() {
   return out;
 }
 // the block ids (--blocks, and the list printed when --only matches nothing): the registered blocks' ids, and each story
-// on either set of cards (its steps, its load and anchored placement) by its key: tools/stories.mjs's listed, the index's
-// order first, then every other package of the Stories screen or the Experiments set by key (the second modularity
-// review, row 5: until then only those the order names, so a story new.mjs made, which has no order, had no block and
-// --block <key> answered no such block). A hidden package (list: "hidden", on no set of cards) has none
+// on either set of cards (its steps, its load and anchored placement) by its key: tools/stories.mjs's listedKeys, which
+// follows the page's own HOST.stories() (the Stories screen's, then the Experiments set's, each in the index's order; less
+// those the page refuses). The second modularity review, row 5: until then only the stories the index's order names had a
+// block, so a story on the Experiments set with no order (the starters, hello, a story moved there from new.mjs's hidden)
+// had none. A hidden package (list: "hidden", as tools/packages/new.mjs writes a new story) has no block: a story gets its
+// block once it is on a set of cards (check.mjs --load covers a hidden one). setup() fails a story block whose story the
+// page does not list, and a story the page lists that has no block
 export function blockIds() {
   const ids = [...new Set(entries().filter(e => e.id !== null).map(e => e.id))];
   let keys = [];
@@ -136,6 +139,14 @@ export async function setup() {
   // true, which left out every story new.mjs makes; a card that needs a newer shell, refused, cannot be opened here)
   STORY_KEYS = await page.evaluate(() => HOST.stories().filter(s => !s.refused).map(s => s.key));
   if (STORY_KEYS.length < 2) { console.log('FAIL the page gives no list of stories (stories/list.js)'); process.exit(1); }
+  // (the story blocks, blockIds(), against the page's list: a story block whose story the page does not give would run no
+  // step, its steps choosing themselves by STORY_KEYS; a story the page gives with no block of its own would never run
+  // under tools/smoke-all.mjs. Either is tools/stories.mjs's listedKeys out of step with HOST.stories(): a failure, said
+  // in the story's own block, and in the start page's block for a story with none)
+  const own = entries().filter(e => e.id !== null).map(e => e.id), storyIds = blockIds().filter(id => !own.includes(id));
+  if (BLOCK && storyIds.includes(BLOCK) && !STORY_KEYS.includes(BLOCK)) errors.push(`--block ${BLOCK}: a story block whose story the page does not list (HOST.stories(), less the refused: ${STORY_KEYS.join(', ')}): its steps would run none. tools/stories.mjs's listedKeys and the page disagree`);
+  const noBlock = STORY_KEYS.filter(k => !storyIds.includes(k));
+  if (noBlock.length && inGroup(own[0])) errors.push(`the page lists ${noBlock.join(', ')}, with no smoke block (tools/stories.mjs's listedKeys: ${storyIds.join(', ')}): tools/smoke-all.mjs would never run their steps`);
   EXTRA = await page.evaluate(() => (self.STORY_EXTRA || []).map(s => s.key));
 }
 // The program the shell runs for a story (or a page in STORY_EXTRA, or 'home': home.js), as text, for the checks that read

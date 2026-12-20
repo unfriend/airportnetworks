@@ -190,10 +190,17 @@ function valueFn(b, i, from, to) {
 // in it; a story that writes one of these at its top level writes per-frame code
 const FRAME_HOOKS = ['frame', 'frameLife', 'frameLow', 'frameFloor', 'sfxLive', 'updateSets', 'updateStoryDOM', 'updateTimeline', 'exploreStep',
   'orbitStep', 'placeLabels', 'keepCamera', 'storyState', 'storyCam', 'updateLight', 'xrUpdate', 'xrBegin', 'xrPoint'];
-// the live simulations AGENTS.md names, whose update is allowed its own clock and dice ("A set's update depends only on its
-// params and the time ... the live simulations, the flock, the robots and the pass story's fish, excepted"): a package's
-// key and its sets (* every one); exported for the smoke test's seeking step (tools/smoke/02-start-page-and-headset.mjs)
+// The exceptions to AGENTS.md's rule "A set's update depends only on its params and the time", in one place: this lint
+// reads LIVE, and the smoke test's seeking step (tools/smoke/02-start-page-and-headset.mjs, SEEK_SAME) imports both
+// tables and leaves their sets out. A new exception goes into one of them here, with its reason, and into AGENTS.md's rule
+// (its list of exceptions); docs/agents/testing.md's seeking step names them.
+// LIVE: the live simulations AGENTS.md names, whose update is allowed its own clock and dice ("... the live simulations,
+// the flock, the robots and the pass story's fish, excepted"): a package's key and its sets (* every one)
 export const LIVE = { flock: ['*'], robots: ['*'], pass: ['fish'] };
+// SEEK_MOVING: sets that are no simulation but keep moving on the page's own clock with the story's time standing still,
+// paused too (a look the owner keeps): the lint has nothing to say of them (that clock is no Math.random, performance.now
+// or Date.now in the update), but seeking cannot show them the same; a package's key, then each set and why
+export const SEEK_MOVING = { tutorial: { guide: 'its markers\' gems and its network\'s nodes turn on the page\'s own clock (LC.t), paused too' } };
 // each set (SETS.<name> = function (K) { ... }): its name, its factory's range and its update's range (and the
 // functions of the factory the update calls, one call deep)
 function setsOf(b) {

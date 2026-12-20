@@ -9,11 +9,16 @@
 //   S.extra   the pages that are not stories (STORY_EXTRA: the studio; the design room until v217, parked), the same shape
 //   S.all     both; S.get(key) one of them (or a package of anyone's, by its folder), or null
 //   S.keys    S.list's keys; S.order: that order's keys (empty when there is none)
-//   S.listed  every story on a set of cards (the second modularity review, row 5): S.list, then each package of the
-//             Experiments set or the Stories screen that has no order (a story new.mjs made, the starters, the examples),
-//             by key; never a hidden one (list: "hidden", on no set of cards). S.listedKeys its keys. The tests that take
-//             every story (the smoke test's per-story steps, the room test's per-story part) read these, so a new story
-//             is in them without a word in any test
+//   S.listed  every story on a set of cards (the second modularity review, row 5), as the page's own HOST.stories() gives
+//             them, in its order, less those it refuses: HOST.list (stories/list.js's entries and the packages of the
+//             Stories screen, list "stories" or none), then the Experiments set's (list "experiments"), each sorted by the
+//             index's order, a key it does not name after those it names; never a hidden one (list: "hidden", on no set of
+//             cards: new.mjs writes that) nor one the page refuses (a newer Story API or a newer shell than this tree's
+//             page). Read from packages/index.json, the page's own list (an old tree without one: the folders, as the scan
+//             would list them). S.listedKeys its keys. The tests that take every story (the smoke test's per-story
+//             steps, the room test's per-story part) and the bench's plans (others) read these, so a new story is in
+//             them once it is on a set of cards, without a word in any test; tools/bench/test.mjs holds them equal to
+//             the bench page's own list on a real page
 // file: the story's file (stories/<key>.js or packages/<key>/main.js: built from src/, every story since December 2026), relative to root;
 // src: its sources' folder (tools/<key> or packages/<key>/src; null for a story without sources (none since December 2026; before, a hand-written one), whose src/ held only its
 // miniatures' sources); build: its build script or
@@ -61,10 +66,29 @@ export function stories(root = HERE) {
   for (const m of L) if (m && m.key) add(m.key, m, false);
   const extra = X.filter(m => m && m.key).map(m => one(m.key, m, false));
   const all = list.concat(extra);
-  // (every package on a set of cards that the order leaves out, by key: its story.json read, a hidden one left out)
-  const rest = (has('packages') ? fs.readdirSync(at('packages')).sort() : []).filter(k => !seen.has(k) && !X.some(m => m && m.key === k))
-    .map(k => [k, pkgMeta(k)]).filter(([, m]) => m && m.list !== 'hidden').map(([k, m]) => one(k, m, true));
-  const listed = list.concat(rest);
+  // (every story on a set of cards, by the page's rule: tools/shell/index/10-story-packages.js (entry, listed, sort, merge,
+  // experiments) and 14-starting-and-swapping-stories.js (HOST.stories); the smoke test's STORY_KEYS and the bench page's
+  // storyKeys() are that list less the refused. The packages as the page reads them: the index's entries in its order,
+  // each one the page would take (its key, not a key of stories/list.js, its Story API a whole number, a title, main.js);
+  // refused as the page refuses: a newer Story API than the page's, a newer shell than its (needs), an engine not a
+  // whole number from 1)
+  const KEY = /^[a-z][a-z0-9-]{1,30}$/, page = (() => { try { return fs.readFileSync(at('index.html'), 'utf8'); } catch (e) { return ''; } })();
+  const api = +((page.match(/HOST\.storyApi = (\d+)/) || [])[1] || 1), shell = page.match(/\bshell: \{ n: (\d+), id: '([0-9a-f]+)'/);
+  const ix = json(at('packages', 'index.json'));
+  const pks = ix && Array.isArray(ix.packages) ? ix.packages
+    : (has('packages') ? fs.readdirSync(at('packages')).sort() : []).filter(k => has('packages', k, 'main.js')).map(k => pkgMeta(k)).filter(m => m && typeof m === 'object')
+      .sort((a, b) => (order.includes(a.key) ? order.indexOf(a.key) : order.length) - (order.includes(b.key) ? order.indexOf(b.key) : order.length) || (a.key < b.key ? -1 : 1));
+  const ixOrder = ix && Array.isArray(ix.order) ? ix.order.filter(k => typeof k === 'string' && KEY.test(k)) : ix ? [] : order;
+  const takes = o => o && typeof o === 'object' && KEY.test(o.key) && !L.concat(X).some(m => m && m.key === o.key) && Number.isInteger(o.api) && typeof o.title === 'string' && !!o.title.trim()
+    && (!ix || (o.files && typeof o.files === 'object' && /^[0-9a-f]{16}$/.test(o.files['main.js'] || '') && /^[0-9a-f]{16}$/.test(o.fp || '')));
+  const refused = o => o.api > api || (Number.isInteger(o.needs) && !!shell && o.needs > +shell[1]) || (o.engine !== undefined && !(Number.isInteger(o.engine) && o.engine >= 1));
+  const P = [];
+  for (const o of pks) if (takes(o) && !P.some(m => m.key === o.key)) P.push(o);
+  const sortP = arr => (ixOrder.length ? arr.map((m, i) => [ixOrder.includes(m.key) ? ixOrder.indexOf(m.key) : ixOrder.length + i, m]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : arr);
+  const kind = o => (o.list === 'hidden' || o.list === 'experiments' ? o.list : 'stories');
+  const shown = sortP(L.filter(m => m && m.key).map(m => ({ key: m.key, own: m })).concat(P.filter(o => kind(o) === 'stories')));
+  const exps = sortP(P.filter(o => kind(o) === 'experiments')).filter(o => !shown.some(m => m.key === o.key));
+  const listed = shown.concat(exps).filter(o => o.own || !refused(o)).map(o => (o.own ? one(o.key, o.own, false) : one(o.key, pkgMeta(o.key) || o, true)));
   return {
     list, extra, all, order, keys: list.map(s => s.key), listed, listedKeys: listed.map(s => s.key),
     get: key => all.find(s => s.key === key) || (has('packages', key, 'story.json') ? one(key, pkgMeta(key), true) : null),
