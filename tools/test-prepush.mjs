@@ -53,7 +53,7 @@ try {
   // ---- the clone, this checkout's changes in it, the remote, the hook
   const H = out(['rev-parse', 'HEAD'], { cwd: ROOT }), OBJ = path.resolve(ROOT, out(['rev-parse', '--git-path', 'objects'], { cwd: ROOT }));
   out(['clone', '-q', '--shared', '--no-checkout', ROOT, C], { cwd: T });
-  out(['checkout', '-q', '--detach', H]); out(['switch', '-q', '-c', 'dev']);
+  out(['checkout', '-q', '-B', 'dev', H]);   // (-B: a clone of a checkout on dev has its dev already)
   const changed = [...out(['diff', '--name-only', 'HEAD'], { cwd: ROOT }).split('\n'), ...out(['ls-files', '--others', '--exclude-standard'], { cwd: ROOT }).split('\n')].filter(Boolean);
   for (const f of new Set(changed)) {
     if (fs.existsSync(path.join(ROOT, f))) { fs.mkdirSync(path.dirname(file(f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), file(f)); fs.chmodSync(file(f), fs.statSync(path.join(ROOT, f)).mode); }
