@@ -82,7 +82,8 @@ change to the shell, `tools/lowpoly/` or the design room.
   the global `LOWPOLY_MODELS` (`var LOWPOLY_MODELS = LOWPOLY_MODELS || {};`, then everything inside one function) and
   does nothing else when it runs. Each entry is `LOWPOLY_MODELS['<key>.<set>'] = { story: '<key>', set, name, shows, tris,
   build(THREE), card, icon }`: `build` returns a `THREE.Group` centred on x and z, standing on y = 0 and fitting a 1 x 1 x
-  1 box (the caller scales it), with three.js r128 only; `tris` is its triangle count, exact; `card` (optional) is what
+  1 box (the caller scales it), with three.js r128 only, which r187 runs too (`tools/lowpoly/build.mjs` builds and
+  counts it with r128); `tris` is its triangle count, exact; `card` (optional) is what
   the design room's card shows (its `tools/design/SPEC.md`, deleted with the room on 7 December 2026: `{ story, set, name, tris, id, shows, size, frame, params, views,
   reusedBy, reuses, file, manifest, note }`; without one the miniature is not on the table); `icon: true` on the one
   `story.json`'s `icon` names (a device without the package's entry in its index finds the icon by it). Every name
@@ -372,7 +373,7 @@ already has (with `--root` too: the app's own keys stay taken), and a set's name
 timeline, the data or JavaScript keeps (`constructor` among them), copies the template (or `template-globe`, `template-net`: a network on the shared viewer, made from a seed, `template-cell`: the shared cell with proteins placed where each is documented, `template-protein`: proteins from their structure files, copied with their built files from `packages/ppicell/models/`, or `template-body`: the LBI tour's figure with the organs placed by anatomy inside it) to `packages/<key>/src/` with its set and data renamed for the key
 (`<KEY>_DATA` in `sets/data.js`, a test of it in `src/test-data.mjs`), writes `story.json` (hidden, `engine` 1, the
 lowest `needs` the template's parts allow, the fields it cannot know as `FILL IN`, which `check.mjs` warns about) and a
-`README.md`, and with `--build` builds and scans (`AUTHORING.md`, "Quick start"; its test `test-new.mjs`).
+`README.md`, and with `--build` builds and scans (`AUTHORING.md`, "Start here"; its test `test-new.mjs`).
 
 ### Put together when it opens (`engine`, v276)
 

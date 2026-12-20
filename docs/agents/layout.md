@@ -363,7 +363,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   README, digest, proposal and run plan stay in `docs/audit-2026-11/`), `dive-look/` (the dive's three look reviews; the
   rest stays in `docs/dive-look/`), `stories-screen/` (design A, the landing package's design; the other plans stay in
   `docs/stories-screen/`), `review-2026-12-17/` (the modularity and code review's print-out of 17 December 2026, an area a file: shell, rooms, engine, stories, modules, studio, relay, tools; the ranked list is in `docs/plan.md`), `review-2026-12-20/` (the second modularity review's print-out of 20 December 2026: its own `README.md`, then the findings file cut at its headings, a part a file: the twelve areas, the claims run a second time, the two hands-on parts and the timed checks; the ranked list is in `docs/plan.md`), `multiview-2026-12.md` (the multiview experiment's Quest numbers, three.js r128 against r187),
-  `releases.md`, `decided.md`, `shared-spaces-test-log.md`, `setup-and-release-old.md`, `readme-files-table.md`, `agents-map-2026-12.md` (`AGENTS.md`'s map until 14 December 2026, word for word), `steps-<YYYY-MM>.md`
+  `releases.md`, `decided.md`, `shared-spaces-test-log.md`, `setup-and-release-old.md`, `readme-files-table.md`, `agents-map-2026-12.md` (`AGENTS.md`'s map until 14 December 2026, word for word), `authoring-guide-2026-12.md` (the author's guide's old opening, its section 12 and its dated asides, until 20 December 2026), `steps-<YYYY-MM>.md`
   (the running record's step lines once more than 24 hours old, a month a file, written by `tools/docs/now.mjs`). `docs/history.md`
   is the index of the owner's words behind the rules.
 - `relay/README.md` (running a relay) and `relay/docs/` - `operations.md` (hosting, R2, Coolify, the logs), `protocol.md` (the
@@ -748,8 +748,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   header says what each reads), `test-check.mjs` (its test: a case that warns and one that does not for each, a run of
   `check.mjs` on a made-up package and of `--engine`; no browser, under a second),
   `publish.mjs` (v193: a package's author's one command, built, checked, committed and pushed to `dev`;
-  `docs/agents/packages.md`, "Publishing"), `AUTHORING.md` (the author's guide, from nothing to a published story, with
-  hello's examples; what is planned marked with its step of `docs/plan-2026-12-06.md`), `DRAWING.md` (the drawing rules:
+  `docs/agents/packages.md`, "Publishing"), `AUTHORING.md` (the author's guide: "Start here", a glossary, a first story in five
+  commands and a first change, then the reference by section, with hello's examples; its older notes in
+  `docs/history/authoring-guide-2026-12.md`), `DRAWING.md` (the drawing rules:
   how much a story can draw on a Quest 3 at 120 Hz, every number with its source and a tag, measured, derived or guess;
   advice, nothing refuses a count) and `template/` (a package's `src/`: `build.mjs`, `engine/e3_story.js` and
   `e4_explore.js` on the shared engine parts, the other five engine files the defaults of `tools/engine/defaults/` since 7

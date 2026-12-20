@@ -58,10 +58,10 @@ cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, 
 
 ## Making it yours
 
-- `sets/`: one file per set (`SETS.<name> = function (K) { ... }`, the contract in `packages/lbi/src/SPEC.md`, "What a set
-  exports"), listed once, in `build.mjs`'s `SETS`, in the order the story shows them: the build writes the story's
-  `SET_ORDER` from that list, and `SCENES` may name only those sets (8 December 2026, F3: `tools/engine/SPEC.md`, "One list
-  of sets"); a file of helpers the sets share (the example's `net.js`) goes first.
+- `sets/`: one file per set (`SETS.<name> = function (K) { ... }`, the contract in `tools/packages/AUTHORING.md`, section 3,
+  "What a set gives"), listed once, in `build.mjs`'s `SETS`, in the order the story shows them: the build writes the story's
+  `SET_ORDER` from that list, and `SCENES` may name only those sets (`tools/engine/SPEC.md`, "One list of sets"); the
+  data first, and any file of helpers the sets share before the sets that read it (hello: `['data', 'ring', 'path']`).
   `sets/data.js` is such a file: the story's data and the numbers its words quote (`YOURKEY_DATA`, `<KEY>_DATA` once
   `new.mjs` has named it; one constant, its last line `if (typeof module !== 'undefined') module.exports = ...;`, which the
   build drops, so a test in Node can read it), read by the set (`YOURKEY_DATA.N`) and by `e3_story.js` as `FACTS`
