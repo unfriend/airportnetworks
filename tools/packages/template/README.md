@@ -9,7 +9,7 @@ says how much a story can draw in a headset.
 
 ## Starting
 
-The quick way (8 December 2026, `tools/packages/AUTHORING.md`, "Quick start"): one command does steps 1 to 4 below, with
+The quick way (`tools/packages/AUTHORING.md`, "Start here"): one command does steps 1 to 4 below, with
 the key and the set's name put in everywhere:
 
 ```
