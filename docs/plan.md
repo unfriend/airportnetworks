@@ -2945,7 +2945,8 @@ What building them showed (the hands-on parts of the print-out; each agent's fri
 Two phases, each builder an Opus agent in a worktree of its own under `.claude/worktrees/`, each followed by one Sonnet
 review and one Opus fix round with every finding; a row is pushed to `dev` once its review and fix are in.
 
-- **Phase 1, three builders at once** (they touch different files): row 1, *the honest load check* (`tools/packages/`,
+- **Phase 1, two builders at once, then the third** (the machine has 4 CPUs, so at most two agents run browsers at once; row 3
+  starts once row 1 is merged, so that its push gate runs the honest check): row 1, *the honest load check* (`tools/packages/`,
   `tools/engine/story.mjs`, tools only, no release); row 2, *the shell surviving a story that fails to start* (the shell's
   parts, a smoke case, release networks-v396, the only builder to touch `sw.js`, `version.json`, `whatsnew.json` and
   `index.html`); row 3, *the story rules on every push* (a push script of about five minutes and `docs/agents/testing.md`;
