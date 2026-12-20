@@ -415,10 +415,12 @@ What the pass does not see (the review of row 7):
   and has no state record: its records are the room's and change only with `FORMAT` (`docs/agents/shared-rooms.md`).
 - A value read only as `null` (nothing chosen yet as the story opens or in explore mode) matches any kind, and an
   array is only `array`, with no element kind. Write such a value's kinds beside it by hand (`"null|string"`,
-  `"array|null"`): the check then fails any other kind, and a record at the same version is never written again, so
-  the note stays until a new version's record is written (write it again then). Since 20 December 2026 airports'
-  `pathEnds`, lbi's `route`, micro's `domain` and `organ`, nmd's `walk`, ovary's `kind`, pet's `organ`, proteins'
-  `path` and `sel`, qubits' `brick` and spatial's `path` carry their kinds, read from each story's `collabState`.
+  `"array|null"`): the check then fails any other kind it reads there, and a record at the same version is never
+  written again, so the note stays until a new version's record is written (write it again then). Since 20 December
+  2026 airports' `pathEnds`, lbi's `route`, micro's `domain` and `organ`, nmd's `walk`, ovary's `kind`, pet's
+  `organ`, proteins' `path` and `sel`, qubits' `brick` and spatial's `path` carry their kinds, read from each
+  story's `collabState`. The pass reads them as `null` today, so the note catches a default that becomes another kind;
+  a change of what is written there once something is chosen still needs a person (the next point).
 - A key that appears only once something is chosen is not seen at all: the shape is read only in the default state.
 - The stories the shell's seam serves (`legacyInfo`, `info.v` 0: `INFO_TODO` in `tools/packages/check.mjs`) have
   their `info` and `openStories` from the shell, so those rows are held to the seam there; a story outside
