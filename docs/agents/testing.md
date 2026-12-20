@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (14.3 KB)
-- 164: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 218: Which suite after which change (26.4 KB)
-- 296: The contract test (three.js stage 1) (4.0 KB)
-- 330: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 381: Cross-checks with pinned libraries (2.4 KB)
-- 401: Listing the tests and the docs' tools (8.5 KB)
-- 489: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 545: The smoke test (`tools/smoke.mjs`) (99.2 KB)
-  - 625: Smoke blocks (54.1 KB)
-  - 711: `--only <words>` and `--block <id>` (2.5 KB)
-  - 737: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 747: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1051: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.2 KB)
-- 1176: Other tools (64.1 KB)
-- 1252: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1264: Known red results on this machine (33.3 KB)
-- 1329: Traps for a test writer (12.2 KB)
-- 1442: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (14.6 KB)
+- 167: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 221: Which suite after which change (26.4 KB)
+- 299: The contract test (three.js stage 1) (4.0 KB)
+- 333: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 384: Cross-checks with pinned libraries (2.4 KB)
+- 404: Listing the tests and the docs' tools (8.5 KB)
+- 492: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
+- 548: The smoke test (`tools/smoke.mjs`) (99.2 KB)
+  - 628: Smoke blocks (54.1 KB)
+  - 714: `--only <words>` and `--block <id>` (2.5 KB)
+  - 740: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 750: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1054: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.2 KB)
+- 1179: Other tools (64.1 KB)
+- 1255: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1267: Known red results on this machine (33.3 KB)
+- 1332: Traps for a test writer (12.2 KB)
+- 1445: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -119,7 +119,10 @@ on nodejs.org; both actions pinned by commit, their version in a comment), Playw
 tools/vendor/playwright.mjs --install`, `tools/vendor/playwright-lock.json`: `npm ci` checks each package's sha512; the
 third tier, `tools/vendor/README.md`) into the runner's temporary folder (no `package.json` in the repository),
 Chromium's headless shell with its system libraries (`playwright install --with-deps --only-shell chromium`),
-`PLAYWRIGHT_MODULE` pointing there, then `node tools/prepush.mjs --deadline 900`, whose exit code is the check's: a
+`PLAYWRIGHT_MODULE` pointing there, a probe (`node tools/vendor/playwright.mjs --probe`: the browser as the tests launch
+it, a page and WebGL, in seconds; on a failure its own log lines and whether the soft profile's arguments are the cause;
+the first run on GitHub, 20 December, failed the contract with *Target.createTarget: Not supported* that no machine here
+shows), then `node tools/prepush.mjs --deadline 900`, whose exit code is the check's: a
 runner has no 590 s cut and may be slower, so 15 minutes, inside the job's 20, and a tier cut there still ends with its
 own line. A push never cancels a run (each run its own concurrency group): every pushed commit gets its own check, so
 `main` can move to any of them, though a push of several commits checks only its newest; a pull request's newer push

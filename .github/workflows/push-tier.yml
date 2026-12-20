@@ -60,6 +60,11 @@ jobs:
           echo "PLAYWRIGHT_MODULE=$module" >> "$GITHUB_ENV"
           echo "node $(node --version), playwright $(node -p "require(process.argv[1]).version" "$pw/node_modules/playwright/package.json")"
 
+      # (the browser as every test opens it, a page and WebGL: a runner that cannot open a page fails here in seconds,
+      # with the browser's own log lines, not after the contract's 300 s; its first run on GitHub failed so, 20 December)
+      - name: The browser opens a page
+        run: node tools/vendor/playwright.mjs --probe
+
       # (--deadline 900: the hook's 540 s is under a session's 590 s cut; a runner has no such cut and may be slower, so
       # the tier gets 15 minutes and still ends with its own line, saying what it stopped, inside the job's 20)
       - name: The push tier (node tools/prepush.mjs)
