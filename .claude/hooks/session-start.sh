@@ -14,6 +14,10 @@ set -u
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+# (the second modularity review, row 3, 20 December 2026) the repository's own git hooks, tools/githooks/: its pre-push
+# stops a push the push tier (node tools/prepush.mjs) has not passed (docs/agents/testing.md, "When the suites run").
+# Set quietly, before anything is said, so the line below stays the only one; the clone's worktrees share it
+[ "$(git config --get core.hooksPath 2>/dev/null)" = tools/githooks ] || git config core.hooksPath tools/githooks >/dev/null 2>&1 || true
 export LC_ALL=C GIT_TERMINAL_PROMPT=0   # (git's messages in English, matched below; never a password prompt)
 say() { echo "Checkout (session-start hook): $*"; }
 line() { printf '%s' "$1" | tr '\n' ' ' | cut -c1-200; }
