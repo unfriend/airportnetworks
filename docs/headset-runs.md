@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 117**.
+**the next part is 118**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 117 reads v396's short run on q3x and q3u (20 December, 13:28 to 13:36 UTC, networks-v396, AR, 120 Hz): a story that fails to start no longer locks the shell (the second modularity review's row 2, plan row MR2). Both headsets took the release by themselves about three minutes after the push and posted their six-part short run; every job done, every story opened, `errs` 0. Like for like it holds: q3x's 21 stories 8.357 ms against 8.360 at v393 (its last short run), q3u's 22 stories 8.355 against 8.340 at v395; the missed frames single stalls that move between stories. No story was ended by the new watch for a story that fails while it is built.
 
 Part 116 measures the two review examples, `exring` (A ring of neighbours) and `exhubs` (Hubs), on q3x and q3u (20 December, 08:37 to 08:46 UTC, networks-v395, AR, 120 Hz): the headsets' own four after-an-update jobs after the two packages-only pushes (`c462386`, `bc82240`), and each story played whole on each headset (`bench.mjs whole`, four jobs, all ending in explore mode). Both hold the frame rate on both devices: a mean of 8.36 to 8.38 ms against the 8.33 ms period, 0.46 to 0.79 missed frames a second, longest frames 26 and 27 ms on q3x (one each, just after the story opened) and 19 and 18 ms on q3u, GPU 41 and 42 % for `exring`, 53 and 54 % for `exhubs`; in explore 8.33 to 8.38 ms with 0 to 6 missed frames in 10 s. No baseline exists for either story, so the numbers say what they are, not that anything improved. Untested: anything worn and a shared room; unheard: both voices.
 
@@ -84,6 +86,41 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 117. v396's short run: a story that fails to start no longer locks the shell (networks-v396, q3x and q3u, plan row MR2, row 2)
+
+**Why.** networks-v396 (pushed 20 December 2026, 13:25 UTC, merge `998538a`) is the second modularity review's row 2:
+`HOST.run` runs a story's factory in a try, a story that fails to start or while it is built is taken down and the Stories
+screen (the home in a headset) says why, and a story hook's fault is said once (`docs/plan.md`, "Building rows 1 to 5").
+Nothing in a frame should cost more: the new catches do work only when a hook throws, and the watch for a story failing while
+it is built listens only while that story loads. So the headsets' own short run is the measure: does every story still open
+and hold its frame time, and does the new watch end none of them.
+
+**When and what ran.** Both Quest 3s (q3x page `zxtw6v8v`, q3u page `qt3r5nuh`), bench mode on, AR at 120 Hz in the jobs,
+three.js r187 with 0 repairs. Both showed `| networks-v396 |` at 13:28 UTC, about three minutes after the push, and posted
+the short run by themselves (*after a release: every story opened, explore measured 5 s*, why *update: shell 396*): q3x
+`20261220-132818-mfpu`, `-99qs`, `-132819-f1ln`, `-132820-e2jb`, `-132821-6km2`, `-132821-tkz8`; q3u `20261220-132818-v834`,
+`-132819-0dmp`, `-132819-4ejt`, `-132820-2nu6`, `-132821-9v6q`, `-132822-53ji`. All twelve done and ok, every open step ok,
+no step error, `errs` 0 in every measured row; both idle again at 13:36 UTC. The long run follows by itself later (*not begun*
+at 13:36).
+
+**The numbers** (explore measured 5 s a story; each headset against its own last short run):
+
+| | stories | mean of the means (ms) | same stories before | change | largest one-story change | missed frames | errors |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| q3x, v396 against v393 (19 December, 09:11 UTC) | 21 | 8.357 | 8.360 | -0.002 | +0.09 | 40 against 56 | 0 |
+| q3u, v396 against v395 (20 December, 07:13 UTC) | 22 | 8.355 | 8.340 | +0.016 | +0.09 | 37 against 13 | 0 |
+
+The larger moves are single stalls in one 5-second window, and they change stories between runs: on q3x *dive* (worst 33 ms,
+6 missed), *mutation* (42 ms, 7) and *spatial* (22 ms, 4) rose while *airports* (27 to 11 ms, 7 to 0 missed) and *pass* (40
+to 10 ms, 7 to 0) fell; on q3u *nmd* (50 ms, 8 missed), *qubits* (23 ms, 5) and *tutorial* (19 ms, 3) rose while *mutation*
+(38 to 10 ms, 6 to 0) fell. The p95s stay between 8.9 and 9.7 ms. q3u's short run at v395 was unusually quiet (13 missed); the
+v396 count is in the range of q3x's.
+
+**What it found.** v396 holds on both Quest 3s: no frame-time change beyond the spread, no page error, and every story opened
+and measured, so the watch for a story failing while it is built ended none of them. **Untested**: a story that really fails,
+picked from a worn headset's Stories screen (the reason on the cards, the next story taking over); only headless and in a
+pretend headset (the smoke block *story fails to start*).
 
 ## 116. The two review examples played whole on q3x and q3u, with the headsets' own after-an-update jobs (networks-v395, q3x and q3u, AR, 120 Hz)
 
