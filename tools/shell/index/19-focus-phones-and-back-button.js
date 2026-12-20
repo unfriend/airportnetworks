@@ -27,11 +27,11 @@ HOST.focus = (function () {
   const inXR = () => !!HOST.session || !!(HOST.renderer && HOST.renderer.xr && HOST.renderer.xr.isPresenting);
   const value = () => F.on && !inXR() && !!HOST.curKey && !HOST.picking && !(exploring() ? F.drawer : F.text);
   const app = () => { const c = HOST.cur && HOST.cur.collab; return (c && c.APP) || null; };
-  const built = () => { try { return !!(HOST.cur && HOST.cur.collab.scene()) && el('loading').classList.contains('gone'); } catch (e) { return false; } };
+  const built = () => { try { return !!(HOST.cur && HOST.cur.collab.scene()) && el('loading').classList.contains('gone'); } catch (e) { HOST.storyFault('collab.scene', e); return false; } };
   const pressed = (b, on) => { const v = on ? 'true' : 'false'; if (b && b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); };
   // the story's chapters (its CH: key, name, and na and nb on the clock; the pass story's names in the device's language)
   function chapters() {
-    if (F.cur !== HOST.cur) { F.cur = HOST.cur; F.ch = null; try { const c = HOST.cur && HOST.cur.info.chapters(); if (Array.isArray(c) && c.length) F.ch = c; } catch (e) { /* none */ } }
+    if (F.cur !== HOST.cur) { F.cur = HOST.cur; F.ch = null; try { const c = HOST.cur && HOST.cur.info.chapters(); if (Array.isArray(c) && c.length) F.ch = c; } catch (e) { HOST.storyFault('info.chapters', e); } }
     return F.ch;
   }
   const chAt = (ch, t) => { let i = 0; for (let k = 1; k < ch.length; k++) if (t >= ch[k].na) i = k; return i; };
@@ -42,7 +42,7 @@ HOST.focus = (function () {
     if (!A || !ch || A.mode !== 'story') return;
     const t = +A.t || 0, i = chAt(ch, t);
     let end = Infinity;
-    try { end = +HOST.cur.info.end(); } catch (e) { /* none */ }
+    try { end = +HOST.cur.info.end(); } catch (e) { HOST.storyFault('info.end', e); }
     if (dir < 0) A.seek(t > ch[i].na + 2 || i === 0 ? ch[i].na : ch[i - 1].na);
     else A.seek(i < ch.length - 1 ? ch[i + 1].na : Math.max(ch[i].na, end - 0.01));
   }
@@ -302,7 +302,7 @@ HOST.handheld = (function () {
   }
   function cardHide() { if (!H.card) return false; H.card = ''; el('hhCard').hidden = true; return true; }
   const due = () => (hand && H.ar && !get('arInvite') ? 'ar' : iphone && !standalone() && !fsOK() && !get('homeTip') ? 'home' : '');
-  const built = () => { try { return !!(HOST.cur && HOST.cur.collab.scene()) && el('loading').classList.contains('gone'); } catch (e) { return false; } };
+  const built = () => { try { return !!(HOST.cur && HOST.cur.collab.scene()) && el('loading').classList.contains('gone'); } catch (e) { HOST.storyFault('collab.scene', e); return false; } };
   function step() {
     if (H.card) { if (xrBusy() || HOST.picking) cardHide(); return true; }
     const k = due();

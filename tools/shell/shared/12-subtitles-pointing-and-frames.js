@@ -125,7 +125,7 @@
   // through HOST.collab.caption) show the same words at the same moment
   function captionNow(t) {
     let c = null;
-    if (HOST.cur && typeof HOST.cur.caption === 'function') { try { c = HOST.cur.caption(); } catch (e) { c = null; } }
+    if (HOST.cur && typeof HOST.cur.caption === 'function') { try { c = HOST.cur.caption(); } catch (e) { c = null; if (HOST.storyFault) HOST.storyFault('caption', e); } }
     if (c && c.els && c.narrT) { try { return subNow(c, t); } catch (e) { /* none */ } }
     SUB.res[0] = SUB.res[1] = '';
     return SUB.res;
@@ -756,7 +756,7 @@
       const S = HL.on && i < 4 ? HL.slots[i] : null;
       if (C.frameN - h.n > 2) { if (S) S.stale++; continue; }   // a controller the story no longer points with (counted in frames: a slow frame is no reason)
       let len = 0;
-      try { len = C.hook && C.hook.hover ? +C.hook.hover(i) || 0 : 0; } catch (e) { /* story not ready */ }
+      try { len = C.hook && C.hook.hover ? +C.hook.hover(i) || 0 : 0; } catch (e) { if (HOST.storyFault) HOST.storyFault('collab.hover', e); }
       _v.copy(h.o).applyMatrix4(R.mi); _v2.copy(h.d).transformDirection(R.mi);
       hands.push([r3(_v.x), r3(_v.y), r3(_v.z), r3(_v2.x), r3(_v2.y), r3(_v2.z), r3(len)]);
       if (S) { S.n++; S.inLast = 1; S.aim = len; }

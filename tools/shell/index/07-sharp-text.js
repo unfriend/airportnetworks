@@ -153,7 +153,7 @@ Object.assign(HOST.xr, (function () {
     // one drawn as ever again a frame later; none while the next story builds)
     let sp = null, mn = null;
     const want0 = SH.v !== 'off' && now >= SH.pause;
-    if (!none && HOST.cur && typeof HOST.cur.panels === 'function') { try { sp = HOST.cur.panels(); } catch (e) { sp = null; } }
+    if (!none && HOST.cur && typeof HOST.cur.panels === 'function') { try { sp = HOST.cur.panels(); } catch (e) { sp = null; HOST.storyFault('panels', e); } }
     if (!none && HOST.collab && typeof HOST.collab.sharpMenu === 'function') { try { mn = HOST.collab.sharpMenu(); } catch (e) { mn = null; } }   // (the shell's menu, v177)
     const space = HOST.xr.poseSpace ? HOST.xr.poseSpace() : null, front = SH.v === 'front', want = new Map();
     // (writes further apart while they are slow: 100 ms, or 20 times a write's mean time)

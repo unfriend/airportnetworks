@@ -146,7 +146,7 @@ HOST.loading = (() => {
       L.ran = true;
       if (!L.on) return fn;
       L.on = false;
-      try { L.scam = HOST.cur && HOST.cur.info.camera(); } catch (e) { L.scam = null; }
+      try { L.scam = HOST.cur && HOST.cur.info.camera(); } catch (e) { L.scam = null; HOST.storyFault('info.camera', e); }
       if (L.a <= 0 || !L.scam) return fn;
       L.fade = true;
       return (t, f) => { fn(t, f); over(f); };

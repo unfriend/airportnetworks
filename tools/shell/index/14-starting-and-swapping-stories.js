@@ -6,8 +6,8 @@ HOST.teardown = function () {
   if (this.cur) {
     // (a story still building never took the headset: the controllers and the place from the story before stay)
     if (this.loading.ran) {
-      try { this.inputs = this.cur.inputs(); } catch (e) { this.inputs = []; }
-      try { this.xrPose = this.cur.xrPose(); } catch (e) { this.xrPose = null; }
+      try { this.inputs = this.cur.inputs(); } catch (e) { this.inputs = []; this.storyFault('inputs', e); }
+      try { this.xrPose = this.cur.xrPose(); } catch (e) { this.xrPose = null; this.storyFault('xrPose', e); }
     }
     if (this.collab) this.collab.detach(); // the shared room's overlay leaves the old scene before it is disposed
     if (this.occlusion && this.occlusion.detach) this.occlusion.detach();   // (so does real-world occlusion's, and the story's own choice of it goes)
@@ -43,7 +43,7 @@ HOST.stories = function () { const L = this.list; return L.concat(this.packages 
 // story. The menu's overlay (shared.js), the extras (HOST.extras: the spaceships) and the Update question (HOST.live) follow it. Never throws
 HOST.stage = function () {
   const c = this.cur && this.cur.collab;
-  if (c && typeof c.scene === 'function') { try { const s = c.scene(); if (s) return s; } catch (e) { /* not built */ } }
+  if (c && typeof c.scene === 'function') { try { const s = c.scene(); if (s) return s; } catch (e) { this.storyFault('collab.scene', e); } }
   return !this.cur && this.home && this.home.mode === 'bare' ? this.home.scene || null : null;
 };
 HOST.meta = function (key) { return this.list.find(s => s.key === key) || (self.STORY_EXTRA || []).find(s => s && s.key === key) || (this.packages && this.packages.get(key)); };
@@ -112,7 +112,7 @@ HOST.start = async function (key, keepHash, place) {
     return;
   }
   if (typeof keepHash === 'string') this.hist.replace(keepHash);
-  this.run(meta, keepHash, place);
+  if (!this.run(meta, keepHash, place)) return;   // (its factory threw: the Stories screen stays open, startFailed)
   this.closePicker();
   this.next();
 };
@@ -140,7 +140,77 @@ function legacyInfo(cur) {
   cur.openStories = inStory => !!pk('{ const k = typeof xrHomeOK !== \'function\' || xrHomeOK(); XR.stories = k; XR.inStory = !k || ' + !!inStory + '; } XR.stories');
   return cur;
 }
-// the story's factory runs (the old story torn down first); a place given goes back once the story is built
+// (the second modularity review's row 2, plan row MR2) A story's hook that threw where the shell or shared.js calls it
+// (state(), apply(), view(), place(), panels(), caption(), info's reads ...): the catch keeps its own fallback, and this says
+// it once for each story and hook, a warning on the console with the error and a line in the room's log (window.__collabLog,
+// 'story hook failed', through shared.js's link), so a hook that throws every frame is neither a flood nor nothing. The
+// record starts again as a story runs (HOST.run); at most 64 a story. A throw with no story on show is not a story's (a read
+// of HOST.cur while it is null). Never throws
+const HOST_FAULTS = new Set();
+const faultLine = e => String((e && e.message) || e || 'an error').split('\n')[0].slice(0, 200);
+const shellLog = (ev, o) => { const L = HOST.shellLink; if (L && typeof L.log === 'function') try { L.log(ev, o); } catch (e) { /* never in the way */ } };
+HOST.storyFault = function (hook, e) {
+  try {
+    if (!HOST.cur) return;
+    const key = HOST.curKey || '', k = key + ' ' + hook;
+    if (HOST_FAULTS.has(k) || HOST_FAULTS.size >= 64) return;
+    HOST_FAULTS.add(k);
+    console.warn(`The ${key} story's ${hook} threw (said once while it runs):`, e);
+    shellLog('story hook failed', { key, hook, e: faultLine(e) });
+  } catch (e2) { /* never in the way */ }
+};
+// (MR2 row 2) A story's factory, run with the timers it sets meanwhile noted (setTimeout and setInterval, the window's own
+// put back as it returns), so one that throws leaves none running behind it: every factory sets one, the engine's
+// setTimeout(init, 40), before its last lines (an animation frame is not noted: three.js keeps the renderer's). { cur }, or
+// { err } for a throw or a factory that made no object
+function factoryRun(fn, T) {
+  const W = self, own = { setTimeout: W.setTimeout, setInterval: W.setInterval };
+  for (const k of Object.keys(own)) W[k] = function () { const id = own[k].apply(W, arguments); T.push(id); return id; };
+  try {
+    const cur = fn();
+    return cur && typeof cur === 'object' ? { cur } : { err: new Error(`its factory made no story (it returned ${cur === null ? 'null' : typeof cur})`) };
+  } catch (e) { return { err: e || new Error('it threw ' + String(e)) }; } finally { Object.assign(W, own); }
+}
+// (MR2 row 2) A story whose factory threw as it started, or made no story (HOST.run): never the loading card left on with
+// busy set (every later start refused until a reload, as until v395). What it set going goes as at a change of story: the
+// timers its factory set, the listeners it added (HOST_REC), its page parts; no object of it becomes HOST.cur. No story is
+// on show then, and the Stories screen opens: on the page the start page's (HOST.bare.leave), the reason on the bar
+// (HOST.live.note); in a headset the shell's own (HOST.home, bare) with the reason on its cards, or where that cannot open
+// the session ends and the start page says why (HOST.bare.failed). The story's entry keeps the reason (meta.failed, the
+// package's in HOST.packages too, until it starts), the room's log a line ('story failed to start'), the console the
+// error with its stack. A story a shared room asked for meanwhile follows (HOST.queued); the next story starts as usual,
+// and this one is fetched and run again when asked for
+function startFailed(H, meta, e, T) {
+  for (const id of T) clearTimeout(id);   // (clearTimeout clears an interval's id too)
+  const line = faultLine(e), why0 = `The ${meta.title || meta.key} story could not start: ${line.replace(/\.$/, '')}`, why = why0 + '.';
+  console.error(`The ${meta.key} story's factory threw as it started:`, e);
+  shellLog('story failed to start', { key: meta.key, e: line });
+  meta.failed = line;
+  const pk = meta.pkg && H.packages && H.packages.get(meta.key);
+  if (pk && pk !== meta) pk.failed = line;
+  H.cur = null;
+  H.teardown();   // (its listeners, its page parts, the loading scene in a headset; cur is null, so no hook of it is called)
+  delete H.factories[meta.key]; delete H.loaded[meta.key];
+  H.busy = false;
+  if (H.queued === meta.key) H.queued = '';   // (the same story asked for again meanwhile: not tried twice in a row)
+  if (H.bare && H.bare.took) H.bare.took('');
+  H.live.note(why);
+  const s = H.session;
+  let home = false;
+  if (s && H.bare.useHome()) {
+    H.curKey = '';
+    if (!H.picking) H.openPicker();   // (no story: the page's Stories screen too, as at the start: HOST.home.toBare)
+    home = H.home.enterBare(s, why);
+    if (!home) H.curKey = meta.key;
+  }
+  if (!home) {
+    if (s) H.bare.failed(meta, why0);   // (the session ends, the start page says why: its own full stop after it)
+    if (!H.session) H.bare.leave(meta.key);   // (the start page with no story, its Stories screen open)
+  }
+  H.next();   // (a story a shared room asked for meanwhile follows, as after any start: HOST.queued)
+}
+// the story's factory runs (the old story torn down first); a place given goes back once the story is built. True when
+// the story runs; false when its factory threw (startFailed)
 HOST.run = function (meta, keepHash, place) {
   // (v268: from the shell's own Stories screen with no story, HOST.home: it hands the session over first, the place and the
   // controllers, as a story change hands them; every way into a story passes here: a card, a room's station, the bench...)
@@ -162,7 +232,11 @@ HOST.run = function (meta, keepHash, place) {
   this.chrome(this.picking);
   if (this.focus && this.focus.check) this.focus.check();   // (a story to show: focus mode's frames, if it is on)
   this.built = place ? () => this.putPlace(place) : null;
-  this.cur = this.factories[meta.key](this);
+  HOST_FAULTS.clear();   // (its hooks' faults said once again: HOST.storyFault)
+  const T = [], made = factoryRun(() => this.factories[meta.key](this), T);
+  if (made.err) { startFailed(this, meta, made.err, T); return false; }
+  this.cur = made.cur;
+  for (const m of [meta, meta.pkg && this.packages && this.packages.get(meta.key)]) if (m && m.failed) delete m.failed;   // (it starts now)
   // (the declared hook, the modularity review's row 7) the one seam: a story whose object carries no info of its own (the
   // twelve older stories with their own copy, INFO_TODO in tools/packages/check.mjs, and only them: the studio declares its
   // own since MR row 13) is given it here, read through its peek. It goes, with legacyInfo, once INFO_TODO is empty. From
@@ -177,6 +251,7 @@ HOST.run = function (meta, keepHash, place) {
   // (the first story Enter VR or AR asked for with no home, whose session ended while it loaded: it goes, the start page;
   // HOST.bare.took)
   if (this.bare && this.bare.took && this.bare.took(meta.key)) setTimeout(() => this.bare.leave(meta.key), 0);
+  return true;
 };
 // a story asked for while another was loading
 HOST.next = function () {
@@ -188,7 +263,8 @@ HOST.next = function () {
 // place stays (HOST.place: mode, clock, explore state and view, the slideshow; the headset's placement as for any
 // story change, and its Stories screen). At a station in a shared room the room's clock, state and view apply as the
 // new story attaches, as for any story there; the swap writes nothing to the room (the shell publishes a person's
-// play, pause, jumps and mode changes, and none happens here). A file that does not run keeps the story before it.
+// play, pause, jumps and mode changes, and none happens here). A file that does not run keeps the story before it; one
+// that runs but whose factory throws leaves no story on show and the Stories screen open (startFailed, MR2 row 2).
 // Resolves true once swapped.
 HOST.swap = async function (key) {
   if (this.busy || !this.cur || this.curKey !== key) return false;
@@ -201,7 +277,7 @@ HOST.swap = async function (key) {
   const place = this.place();
   // (the address as it is, without a deep link's &t= or &explore, which the story would take at its start)
   this.hist.replace((this.collab && this.collab.hash()) || (this.picking || place.landing ? '#stories' : '#' + key + (this.arrange ? this.arrange.tail(key) : '')));
-  this.run(meta, true, place);
+  if (!this.run(meta, true, place)) return false;
   this.swaps = (this.swaps || 0) + 1;
   console.info('Swapped in place: ' + (meta.pkg ? meta.base + 'main.js' : 'stories/' + key + '.js'));
   this.next();
@@ -225,8 +301,7 @@ HOST.rerun = async function (meta, hash) {
     this.next();
   }
   if (hash) this.hist.replace(hash);
-  this.run(meta, true);
-  return true;
+  return this.run(meta, true);   // (false: its factory threw, startFailed)
 };
 // where this device is in the story on show: its mode, clock (playing or not), explore state and view (the story's
 // shared-room hooks: state() and apply() give the same state back), whether its headset Stories screen is open, the
@@ -237,9 +312,9 @@ HOST.place = function () {
   const P = { key: this.curKey, mode: A.mode, t: +A.t || 0, playing: !!A.playing, state: null, view: null, picking: this.picking,
     landing: false, inStory: true, follow: (this.collab && this.collab.following && this.collab.following()) || '',
     who: (this.collab && this.collab.followingWho && this.collab.followingWho()) || '' };
-  try { P.state = c.state ? JSON.parse(JSON.stringify(c.state())) : null; } catch (e) { /* not ready */ }
-  try { P.view = c.view ? JSON.parse(JSON.stringify(c.view())) : null; } catch (e) { /* not ready */ }
-  try { const i = this.cur.info; P.landing = !!(i.inXR() && i.stories()); P.inStory = !!i.inStory(); } catch (e) { /* no headset code */ }
+  try { P.state = c.state ? JSON.parse(JSON.stringify(c.state())) : null; } catch (e) { this.storyFault('collab.state', e); }
+  try { P.view = c.view ? JSON.parse(JSON.stringify(c.view())) : null; } catch (e) { this.storyFault('collab.view', e); }
+  try { const i = this.cur.info; P.landing = !!(i.inXR() && i.stories()); P.inStory = !!i.inStory(); } catch (e) { this.storyFault('info.inXR/stories/inStory', e); }
   return P;
 };
 // put a place back (HOST.place) once the story is built: its mode and clock, then its explore state and view; at a
@@ -250,13 +325,13 @@ HOST.putPlace = function (P) {
   // (v270: a story of this release opens its Stories screen only with the shell's own, HOST.home api 2 (xrHomeOK); with a
   // broken home it opens on the story, playing, D6; a story of an older release has its own cards)
   let land = !!P.landing;
-  if (land && this.session) try { land = !!this.cur.openStories(P.inStory); } catch (e) { /* no headset code */ }
+  if (land && this.session) try { land = !!this.cur.openStories(P.inStory); } catch (e) { this.storyFault('openStories', e); }
   const st = this.collab && this.collab.live && this.collab.live();
   if (st && st.story === this.curKey) return;
   if (P.mode === 'explore') { A.t = P.t; if (A.mode !== 'explore') A.enterExplore(); } else A.enterStory(P.t);
   A.playing = P.mode === 'story' && P.playing && !this.picking && !land;
   if (P.state != null && c.apply) try { c.apply(P.state); } catch (e) { console.warn('The story did not take its explore state back:', e); }
-  if (P.view != null && c.setView) try { c.setView(P.view); } catch (e) { /* no view to take */ }
+  if (P.view != null && c.setView) try { c.setView(P.view); } catch (e) { this.storyFault('collab.setView', e); }
 };
 // from the headset menu: change story after the click that asked for it has finished
 HOST.go = key => setTimeout(() => (HOST.menu.link(key) ? HOST.menu.go(key) : HOST.menu.is(key) ? HOST.menu.open(key) : HOST.start(key)), 0);   // (a card of HOST.menu: its screen, or the address it opens)
