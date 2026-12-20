@@ -1,0 +1,28 @@
+{
+  "about": "How the synthetic voice says this story's own words (tools/voice/narrate.mjs, tools/voice/README.md \"How it is said\"): the same shape as tools/voice/say.json's global table (units, words, symbols, patterns), English at the top, another language in its own section (de); read before say.json's global rules, the longest first. Out of the package's fingerprint (src/): a change here changes no device until the narration is made again.",
+  "words": {
+    "ACGTTAGC": "A, C, G, T, T, A, G, C",
+    "ACGTCGGC": "A, C, G, T, C, G, G, C",
+    "ACATTAGT": "A, C, A, T, T, A, G, T"
+  },
+  "symbols": {
+    "|00⟩": "zero zero: ",
+    "|01⟩": "zero one: ",
+    "|10⟩": "one zero: ",
+    "|11⟩": "one one: "
+  },
+  "patterns": {
+    "\\bA to ([ACGTU])\\b": "Eigh to $1",
+    "\\b([ACGTU]) to A\\b": "$1 to Eigh",
+    "^A is\\b": "Eigh is",
+    "\\bare A (\\d)": "are Eigh $1",
+    "\\b(\\d+) A,": "$1 Eigh,",
+    "\\ban A after\\b": "an Eigh after",
+    "\\bA and G\\b": "Eigh and G",
+    "\\band A is\\b": "and Eigh is",
+    "\\bat A,": "at Eigh,",
+    "\\bA with T\\b": "Eigh with T",
+    "\\bA→([ACGTU])": "Eigh to $1",
+    "([ACGTU])→A\\b": "$1 to Eigh"
+  }
+}

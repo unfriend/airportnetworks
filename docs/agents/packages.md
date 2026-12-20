@@ -1,22 +1,23 @@
 # Story packages
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 31: The folder (1.9 KB)
-- 53: The index: `tools/packages/scan.mjs` (1.8 KB)
-- 74: The shell (`index.html`, `HOST.packages`) (7.7 KB)
-- 139: The service worker (`sw.js`) (8.0 KB)
-- 215: The relay (`relay/watch.mjs`, `relay/api/files.mjs`) (0.8 KB)
-- 226: Shared rooms (1.2 KB)
-- 240: Miniatures (v190) (1.3 KB)
-- 254: The rules a package keeps (0.5 KB)
-- 262: The app's own stories as packages (v185) (3.9 KB)
-- 300: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.9 KB)
-- 385: Writing one (28.2 KB)
-  - 397: The template (`tools/packages/template/`) (7.9 KB)
-  - 455: The example (`packages/hello/`) (3.5 KB)
-  - 493: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 516: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 546: Checking one (`tools/packages/check.mjs`) (10.3 KB)
+- 32: The folder (1.9 KB)
+- 54: The index: `tools/packages/scan.mjs` (1.8 KB)
+- 75: The shell (`index.html`, `HOST.packages`) (7.7 KB)
+- 140: The service worker (`sw.js`) (8.0 KB)
+- 216: The relay (`relay/watch.mjs`, `relay/api/files.mjs`) (0.8 KB)
+- 227: Shared rooms (1.2 KB)
+- 241: Miniatures (v190) (1.3 KB)
+- 255: The rules a package keeps (0.5 KB)
+- 263: The app's own stories as packages (v185) (3.9 KB)
+- 301: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.9 KB)
+- 386: Writing one (31.7 KB)
+  - 398: The template (`tools/packages/template/`) (7.9 KB)
+  - 456: The example (`packages/hello/`) (3.5 KB)
+  - 494: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 517: Back into the cell (`packages/ppicell/`) (2.9 KB)
+  - 547: Checking one (`tools/packages/check.mjs`) (10.3 KB)
+  - 645: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -640,3 +641,41 @@ and zoom hold their own copies of it), `storyState` (an object) and `placeLabels
 panel where the story has `FACTS` is not checked: tried, six of seven hits were no fact (a size, a code, a quote); the
 seventh, soil's network threshold ("at least 0.6", which `FACTS.thresholds` holds), is a setting of the method its text
 names.
+
+### What a new story gets by itself (the second modularity review, row 5)
+
+Since 20 December 2026 a story put on a set of cards (`list: "stories"` or `"experiments"` in its `story.json`, an
+`order` or not; `new.mjs` writes one `"hidden"`) is taken into the tests and the bench plans with nothing written outside
+its folder (`tools/stories.mjs`'s `listedKeys`: the page's own `HOST.stories()`, the Stories screen's then the Experiments
+set's, each in the index's order, less the refused, read from `packages/index.json` as the page reads it):
+
+- smoke: a block of its own (`--blocks <key>`: load, scrub, seeking, slideshow, cues, explore, draw hooks, its load in
+  steps, its anchored placement; `docs/agents/testing.md`, "Smoke blocks"); only a story with no sound cue at all
+  (`NO_CUES`), one that never waits at a chapter's end (`NO_SLIDES_FOR`), a set that moves on the page's own clock
+  (`SEEK_MOVING`) or a live simulation (`LIVE`; both in `tools/packages/lint.mjs`, one place for the exceptions to the
+  seeking rule, and AGENTS.md's rule names them) needs a line there;
+- the room test: a station in the main run's per-story part, its round made from its shared state when
+  `tools/collab/stories.mjs` has no entry for it (`autoEntry`; `testing.md`, "Shared rooms"); an entry written by hand
+  says more (an effect, its sound);
+- the bench: `bench/plans/after.json` and `dev.json` open every story they do not name, with their `others` steps, unless
+  their `skip` names it (the page's `withOthers` in `extras/bench/bench.js`, the cloud's in `tools/bench/cmd/lib.mjs`;
+  `tools/bench/SPEC.md` 49);
+- the cheap checks stay green the day it is added: `tools/engine/takenby.mjs --check` and `tools/docs/arch.mjs --check`
+  pass with a note while the new story alone is missing from their tables and the architecture page (both written at the
+  next release; each knows a new story from the list it records of those it covers, a comment in `tools/engine/SPEC.md`'s
+  `uses` table and one above the page's footer), and the maps (`docs/maps/`) count no packages;
+- its own words said: pronunciations in its `src/say.json` (`tools/voice/README.md`), no longer in `tools/voice/say.json`.
+
+What still names stories outside their folders, and what a new story needs there:
+
+| List | A new story needs |
+| --- | --- |
+| `stories/list.js` `STORY_EXTRA` | nothing: pages only (the studio) |
+| `sfx.js` backgrounds | nothing: only the flock and the pass story have one (the owner's rule) |
+| `bench/plans/*.json` `skip`, `near.json`, `picking.json`, `quick.json` | nothing: hand plans for their own runs |
+| `tools/smoke/02-start-page-and-headset.mjs` `NO_CUES`, `NO_SLIDES_FOR`, `SFX_PICK`; `tools/packages/lint.mjs` `LIVE`, `SEEK_MOVING` | only when one says so (above) |
+| `tools/collab/stories.mjs` `STORIES` | nothing; an entry where the made one says too little |
+| `tools/packages/check.mjs` `INFO_TODO`, `tools/engine/story.mjs` `HELPER_COPIES` | never: both only shrink |
+| `tools/engine/xrsame.mjs` and `panelsame.mjs` `ALL` (25 stories, by hand) | to be compared by them: add it (`--keys <key>` runs one) |
+| `tools/narration.mjs`, `tools/sfx-cues.mjs` | an `order`: both take only the index's ordered stories, so `docs/narration.md` and the cue check leave out the Experiments without one |
+| the story table in `AGENTS.md`, `README.txt`, `docs/narration-timings.txt`, `docs/data-and-permissions.md`, the takenby tables, `architecture.html` | written at the next release (`docs/agents/releases.md`), never in a story's branch |

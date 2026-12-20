@@ -13,8 +13,9 @@ check under its round.
 - `kit.mjs`: the pretend room and the pretend headset: poses (`rot`, `apply`, `ROOM` and `setRoom`, `SHARED`, `FLOOR`,
   `LOCAL`, `TIP`), `xrInstall` and its seat counter (kept private here, so each pretend device in a run takes the next
   seat of `tools/lib/seats.mjs`, whatever round it is in), frames, walks, views, and following a person.
-- `stories.mjs`: `STORIES`, the per-story part's table (how to add a story: the comment at its top), the stories a
-  pretend headset walks between, and `applyKeys` for `--quick` and `--keys`.
+- `stories.mjs`: `STORIES`, the per-story part's table (how to add a story: the comment at its top; a story on a set of
+  cards with no entry gets one made from its shared state, `autoEntry`), the stories a pretend headset walks between,
+  and `applyKeys` for `--quick` and `--keys`.
 - `NN-words.mjs`: one round each, in the main run's order (`00-main` the main part: rooms, every story, three pages,
   the pretend headset; `01-headset` to `35-output` the named rounds; `36-p2p`, `37-near`, `38-names`), then the rounds
   run only by their flag (`40-follow` to `46-calib`).
@@ -47,7 +48,9 @@ drop, since the runner calls `applyKeys` only once every file has loaded.
 
 ## Running
 
-- No flag: the main run, every round marked `main` in the order of the files (about 50 minutes).
+- No flag: the main run, every round marked `main` in the order of the files (about 70 minutes, estimated, not yet measured
+  whole: about 50 before row 5 of the second modularity review took some 15 more stories into the per-story part, each
+  story a minute or more there; `--round main --keys <key>`, one story and the pretend headset's, took 7 to 9 minutes).
 - A round's flag, or `--round <id,...>` (an id, a flag without its dashes, or a file's words): those rounds alone, each
   in the order of the files, under the name `flagId` or `id`. Several flags run each one (before 18 December 2026 only
   the first given ran).

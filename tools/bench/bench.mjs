@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, planJobs, refusal, scriptSteps, onMain, QUEUED, gunzipTo, SYSRAW_TEXT_MAX, SYSNAMES_TEXT_MAX } from './cmd/lib.mjs';
+import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, planJobs, refusal, scriptSteps, withOthers, onMain, QUEUED, gunzipTo, SYSRAW_TEXT_MAX, SYSNAMES_TEXT_MAX } from './cmd/lib.mjs';
 import { abJob, abMd, recordOf } from './cmd/ab.mjs';
 import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE, sizeOf } from './cmd/budget.mjs';
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
@@ -825,6 +825,13 @@ const recOf = async ref => {
   return a && a.status === 200 ? a.j : null;
 };
 function stateRead(f) { try { return JSON.parse(readFileSync(f, 'utf8')); } catch (e) { die(f + ' is not a three-ab state file: ' + e.message); } }
+// (a plan with others: how many stories they added, from this checkout's tools/stories.mjs, on stderr)
+function sayOthers(plan, was, steps) {
+  if (!Array.isArray(plan.others) || !plan.others.length) return;
+  const had = new Set((was || []).filter(x => x && x.cmd === 'open' && x.story).map(x => x.story));
+  const add = [...new Set(steps.filter(x => x && x.cmd === 'open' && x.story && !had.has(x.story)).map(x => x.story))];
+  console.error(`Its others: ${add.length} ${add.length === 1 ? 'story' : 'stories'} added from this checkout's own (tools/stories.mjs)${add.length ? ': ' + add.join(', ') : ''}; the headset's site may list others.`);
+}
 function stateWrite(f, st) { writeFileSync(f, JSON.stringify(st, null, 1) + '\n'); }
 // a plan's jobs for one arm, as run cuts it; a plan cut at a reload (its later part held) cannot be posted at once: refused
 function planArm(file) {
@@ -835,6 +842,7 @@ function planArm(file) {
   if (plan.group) die('three-ab: a plan with a group runs on several headsets; not here');
   const page = plan.page;
   delete plan.page;
+  sayOthers(plan, plan.steps, plan.steps = withOthers(plan)); delete plan.others; delete plan.skip;   // (its others: every story it does not name, row 5)
   scriptSteps(plan.steps, dirname(resolve(f)));
   scriptSteps(page, dirname(resolve(f)));
   plan.hs = O.hs;
@@ -1128,6 +1136,10 @@ if (cmd === 'status') {
   if (plan.group || O.group) process.exit(await runGroup(plan, f));
   const page = plan.page;
   delete plan.page;
+  // (its others put in first, so expect names their stories too: every story on a set of cards it does not name or skip,
+  // the second modularity review, row 5; cmd/lib.mjs withOthers, as the bench page does. From this checkout's stories, not
+  // the headset's site's: how many it added is said, so a checkout ahead of or behind the site shows, SPEC 49)
+  sayOthers(plan, plan.steps, plan.steps = withOthers(plan)); delete plan.others; delete plan.skip;
   // (a label over 80 characters, which the relay refuses, is cut by planJobs below: drawlab 7 December 2026)
   scriptSteps(plan.steps, dirname(resolve(f)));
   scriptSteps(page, dirname(resolve(f)));

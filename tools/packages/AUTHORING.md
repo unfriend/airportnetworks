@@ -1343,7 +1343,7 @@ change. The order airports took:
    # in <scratch>/app: sw.js's VERSION to 'networks-vN' and whatsnew.json's "version" to the same (both, or a room's
    # round fails: docs/agents/testing.md, "Traps for a test writer"), then:
    cd <scratch>/app && node tools/release.mjs
-   node tools/smoke-all.mjs --blocks <key> -j 1 --logs <scratch>/logs
+   node tools/smoke-all.mjs --blocks <key> -j 1 --logs <scratch>/logs   # its block: a story on a set of cards (a hidden one has none: check.mjs --load alone)
    node tools/packages/check.mjs packages/<key> --load
    ```
 
@@ -1462,8 +1462,11 @@ their own `e2_scene.js`; airports keeps its `GLOBE` and `AM` in `sets/globe.js`,
 and shows: keep such a name in a set file or use the story's own harness. Only dive, flock, pass, tutorial and zoom keep
 one of their own (`packages/<key>/src/harness.html`); a new story needs none.
 
-**The smoke test** is the maintainers'. It runs before `main` moves; a package has no block of its own (a few blocks open hello
-as the example story; yours is covered by `check.mjs --load`: `docs/agents/testing.md`).
+**The smoke test** is the maintainers'. It runs before `main` moves. Every story on a set of cards (`list: "stories"` or
+`"experiments"`, with an `order` or not) has a block of its own, `--blocks <key>`: load, scrub, seeking, slideshow, cues,
+explore, draw hooks, load in steps, anchored placement. A hidden one (`list: "hidden"`, as `new.mjs` writes it) has none
+and is covered by `check.mjs --load` (`docs/agents/testing.md`, "Smoke blocks"; what a new story gets by itself:
+`docs/agents/packages.md`).
 
 **On the headset: the bench** (maintainers, with the bench password; `tools/bench/SPEC.md`). A headset left in bench
 mode runs jobs sent from a computer:

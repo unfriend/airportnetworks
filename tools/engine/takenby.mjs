@@ -21,7 +21,9 @@
 //             //#extend, F2, with its -drops), whose own file reads the same (it may go) and whose differs only in
 //             comment and blank lines.
 //   uses      a table written whole: each story file another story's build takes, and who takes it (uses.mjs --json),
-//             with the line of counts uses.mjs prints.
+//             with the line of counts uses.mjs prints, and a comment line naming every story the file's tables cover
+//             (COVERS). --check reads that line back: a story not on it is new (a story's branch touches only its folder
+//             and the index), and the file is current but for it when the tables, written without it, are as they stand.
 // The takers: every packages/<key>/src/engine (the built stories on the shared engine, drawlab among them) and the two
 // templates, tools/packages/template ("the template"), template-globe ("the globe template"), template-net ("the network
 // template"), template-cell ("the cell template", S1, 9 December 2026) and template-protein ("the protein template",
@@ -205,14 +207,20 @@ const KINDS = {
   async uses(lines, args, ctx) {
     const { table: U, errors } = await usesTable(ROOT);
     if (errors.length) throw new Error(`a build's --uses failed: ${errors.map(e => e.key + ': ' + e.error).join('; ')}`);
+    // (ctx.skip: the new stories a --check leaves out, below)
+    for (const k of ctx.skip || []) delete U[k];
     const by = new Map();
     for (const [k, L] of Object.entries(U)) for (const u of L) { if (!by.has(u.rel)) by.set(u.rel, []); const s = by.get(u.rel); if (!s.includes(k)) s.push(k); }
     const takersN = Object.values(U).filter(L => L.length).length, owners = new Set([...by.keys()].map(f => f.split('/')[1]));
+    // (and the stories these tables cover, recorded: --check knows a new story from it, below)
     return ['', `${takersN} of ${Object.keys(U).length} built stories take ${by.size} files of ${owners.size} others (each build's \`--uses\`, \`node tools/engine/uses.mjs\`):`, '',
-      row(['File taken', 'Taken by (besides its own story)']), row(['---', '---']), ...[...by.keys()].sort().map(f => row([code(f), by.get(f).sort().join(', ')])), ''];
+      row(['File taken', 'Taken by (besides its own story)']), row(['---', '---']), ...[...by.keys()].sort().map(f => row([code(f), by.get(f).sort().join(', ')])), '',
+      `${COVERS}${ctx.T.filter(t => t.story).map(t => t.name).join(' ')} -->`, ''];
   },
 };
 
+// (the line the uses table ends with: every story the file's tables cover, as they were last written)
+const COVERS = '<!-- the stories these tables cover (tools/engine/takenby.mjs; a story not named here is new): ';
 // ---- a file: its regions found, each made afresh
 export async function current(text, ctx) {
   const L = text.split('\n'), out = [], bad = [];
@@ -242,6 +250,18 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     for (const b of r.bad) console.log(`${f}: ${b}`);
     if (r.bad.length) { stale++; continue; }
     if (r.text === text) { console.log(`${f}: current (${r.n} tables of who takes what)`); continue; }
+    // (the second modularity review, row 5) a new story is named in these tables at the next release, as the other files
+    // brought up to date then (AGENTS.md: a story's branch touches only its folder and the index): a story not in the list
+    // of those the tables cover (COVERS, recorded when they were last written), left out, and the tables then current, is
+    // a note, not a failure. A file without that line has no allowance
+    if (check) {
+      const L = text.split('\n').find(l => l.startsWith(COVERS)), had = L ? L.slice(COVERS.length).replace(/ -->$/, '').trim().split(/\s+/).filter(Boolean) : null;
+      const fresh = had ? ctx.T.filter(t => t.story && !had.includes(t.name)).map(t => t.name) : [];
+      if (fresh.length) {
+        const T2 = ctx.T.filter(t => !fresh.includes(t.name)), r2 = await current(text, { T: T2, S: survey(T2), skip: fresh });
+        if (!r2.bad.length && r2.text === text) { console.log(`${f}: current but for the new ${fresh.length > 1 ? 'stories' : 'story'} ${fresh.join(', ')}, named in its tables at the next release (node tools/engine/takenby.mjs)`); continue; }
+      }
+    }
     if (check) {
       const a = text.split('\n'), b = r.text.split('\n'), at = a.findIndex((l, k) => l !== b[k]);
       console.log(`${f}: out of date from line ${at + 1}: run node tools/engine/takenby.mjs${files.length ? ' ' + f : ''}`); stale++; continue;

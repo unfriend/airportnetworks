@@ -1,5 +1,6 @@
 import { EXTRA, STORY_KEYS, base, block, browser, code, errors, group, inGroup, page, runs, startReqs, startSW, step } from './head.mjs';
 import { FPS_FAKE } from '../lib/fakexr.mjs';
+import { LIVE, SEEK_MOVING } from '../packages/lint.mjs';
 group('start page', async () => {
 await step('start screen is the landing page', async () => {
   if (!await page.evaluate(() => HOST.picking)) errors.push('start screen not shown on load');
@@ -36,6 +37,144 @@ await step('start page: the cards only, no story fetched or built', async () => 
 // sound effects (phase 2): one explore action per story and the sound it asks for (code run inside the story, the name);
 // a built story with more than one scene and no entry here is checked with another scene opened (a whoosh), and every
 // story with a scene in its state with that scene applied as from the room (silent)
+// seeking (the second modularity review, row 5): a set's update depends only on its params and the time (AGENTS.md), so
+// each set on show at a time shows the same there whether the story was sought there from a later time or an earlier one.
+// Numbers, not pictures: every object on show, its place, its materials' opacity, colour and uniforms (numbers, colours,
+// vectors, arrays of them; uTime left out: the shared clock K.U.uTime, one value for every set, e2_scene.js, which runs on
+// with the page whatever a set does; a texture is no number), its instances' matrices and colours, its buffers as drawn
+// (the draw range, through the index where there is one, the instances counted: a buffer filled anew for fewer keeps old
+// values past them, undrawn; an interleaved one, the engine's ball cloud and Line2's ends, read through its buffer's
+// stride and offset), each vertex's values summed in any order (a pool of labels hands out its slots in the order they
+// come, the picture the same), each read once the page has settled (three frames alike, no build pending: pageBusy). The
+// exceptions to the rule (tools/packages/lint.mjs, one place for both: LIVE, the live simulations, and SEEK_MOVING, sets
+// on the page's own clock) are left out, and the batched labels' pages (e2_scene.js, a mesh <name>:page<n>: their words
+// painted into pages over frames, within a budget, each label fading by the frame); a set still moving with the time
+// standing still fails
+const SEEK_SAME = async ([live, moving]) => {
+  const peek = s => HOST.cur.peek(s), frame = () => new Promise(r => requestAnimationFrame(() => r()));
+  const T = peek('T_END'), sets = peek('GL.sets') || {}, r4 = x => Math.round(x * 1e4) / 1e4, back = peek('APP.t');
+  // (a buffer: items i0 to i1 of z values each, w apart from off on (an interleaved buffer's stride and offset; else w = z),
+  // or those the index's entries ix[i0..i1] name, as ['#', count, sum, sum of sizes, hash]: each item's values hashed in
+  // order, the items summed in any order; at most about 2 million items read, evenly. deep (the reads the times are
+  // compared by): and each value's column of at most SAMPLE items, evenly, sorted, for a count of the items that differ)
+  const SAMPLE = 4096, q3 = v => (Number.isFinite(v) ? Math.round(v * 1000) : 2147483647);
+  const sum = (a, z, i0, i1, ix, deep, w = z, off = 0) => {
+    i1 = Math.min(i1, ix ? ix.length : Math.floor((a.length - off + w - z) / w)); const st = Math.max(1, Math.floor((i1 - i0) / 2e6)); let s = 0, q = 0, h = 0, n = 0;
+    for (let i = i0; i < i1; i += st) { const k = (ix ? ix[i] : i) * w + off; let e = 0; for (let c = 0; c < z; c++) { const v = Math.round(a[k + c] * 1000); s += v; q += Math.abs(v); e = (e * 31 + v) | 0; } h = (h + e) | 0; n++; }
+    if (!deep) return ['#', n, s, q, h];
+    const cols = Array.from({ length: z }, () => []), ds = Math.max(1, Math.ceil((i1 - i0) / SAMPLE));
+    for (let i = i0; i < i1; i += ds) { const k = (ix ? ix[i] : i) * w + off; for (let c = 0; c < z; c++) cols[c].push(q3(a[k + c])); }
+    return ['#', n, s, q, h, cols.map(c => c.sort((x, y) => x - y))];
+  };
+  // (a uniform's value as numbers: a number, a boolean, a colour, a vector or matrix, an array or typed array of those (a
+  // long one as a buffer's sums); null for what is no number, a texture, an object)
+  const nums = v => (typeof v === 'number' ? [r4(v)] : typeof v === 'boolean' ? [+v] : v && (v.isColor || (typeof v.toArray === 'function' && !v.isTexture)) ? v.toArray().map(r4) : null);
+  const uni = u => {
+    const v = u && u.value;
+    if (ArrayBuffer.isView(v)) return v.length > 256 ? sum(v, 1, 0, v.length) : Array.from(v, r4);
+    if (Array.isArray(v)) { const L = v.map(nums); if (L.some(x => x === null)) return null; const f = L.flat(); return f.length > 256 ? sum(f, 1, 0, f.length) : f; }
+    return nums(v);
+  };
+  // (an object on show as [what, value] pairs: a value a word, numbers, or a buffer's sums)
+  const one = (o, deep) => {
+    const L = [['object', o.type + ' ' + o.name], ['place', [o.position, o.quaternion, o.scale].flatMap(v => v.toArray().map(r4))]];
+    if (!o.matrixAutoUpdate) L.push(['matrix', o.matrix.elements.map(r4)]);
+    if (o.isInstancedMesh) {
+      L.push(['instances', o.count + ''], ['instance matrices', sum(o.instanceMatrix.array, 16, 0, o.count, null, deep)]);
+      if (o.instanceColor) L.push(['instance colours', sum(o.instanceColor.array, 3, 0, o.count, null, deep)]);
+    }
+    for (const m of [].concat(o.material || [])) {
+      L.push(['material', m.type + (m.visible ? '' : ' hidden')], ['opacity', [r4(m.opacity)]]);
+      if (m.color) L.push(['colour', m.color.toArray().map(r4)]);
+      // (uTime: the shared clock, above)
+      if (m.uniforms) for (const n of Object.keys(m.uniforms).sort()) { const v = n === 'uTime' ? null : uni(m.uniforms[n]); if (v !== null) L.push([n, v]); }
+    }
+    const g = o.geometry;
+    if (g) {
+      const dr = g.drawRange, ic = g.instanceCount;
+      L.push(['draw range', dr.start + ',' + dr.count + (ic !== undefined && ic !== Infinity ? ',' + ic : '')]);
+      for (const n of Object.keys(g.attributes).sort()) {
+        const A = g.attributes[n], z = A.itemSize || 1, il = !!A.isInterleavedBufferAttribute, arr = il ? A.data && A.data.array : A.array;
+        if (!arr) continue;
+        const inst = A.isInstancedBufferAttribute || (il && !!A.data.isInstancedInterleavedBuffer);
+        const [a, b] = inst ? [0, Number.isFinite(ic) ? ic : Infinity] : [dr.start, Number.isFinite(dr.count) ? dr.start + dr.count : Infinity];
+        L.push([n, sum(arr, z, a, b, !inst && g.index ? g.index.array : null, deep, il ? A.data.stride : z, il ? A.offset : 0)]);
+      }
+    }
+    return L;
+  };
+  // (the same within what a frame's easing leaves: numbers within 0.1 %, at least 0.001; a buffer of as many items, its
+  // hash the same, or its sum within 0.1 % of its sum of sizes and, of its items read (deep: the columns sorted, so the
+  // order of a pool's slots does not count), at most SHARE of them (0.1 %: none of fewer than 1,000) differing by more than
+  // 0.005 and 0.1 % in a value, the most a frame's easing was seen to leave being none (every listed story swept, 20
+  // December 2026): a few stale items among many, which a sum loses, fail. Fewer, and more than none, are said in a note)
+  const SHARE = 0.001, notes = [];
+  const differ = (x, y) => {
+    if (!x[5] || !y[5] || x[5].length !== y[5].length || x[5][0].length !== y[5][0].length) return null;
+    let k = 0;
+    for (let i = 0; i < x[5][0].length; i++) if (x[5].some((c, j) => Math.abs(c[i] - y[5][j][i]) > 5 + 1e-3 * Math.max(Math.abs(c[i]), Math.abs(y[5][j][i])))) k++;
+    return [k, x[5][0].length];
+  };
+  const many = d => !!d && d[0] > Math.floor(SHARE * d[1]);
+  const close = (x, y) => (typeof x === 'string' ? x === y : x[0] === '#' ? y[0] === '#' && x[1] === y[1] && (x[4] === y[4] || (Math.abs(x[2] - y[2]) <= 5 + 1e-3 * Math.max(x[3], y[3]) && !many(differ(x, y))))
+    : Array.isArray(y) && x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) <= 1e-3 * Math.max(1, Math.abs(v), Math.abs(y[i]))));
+  const word = v => (typeof v === 'string' ? v : v[0] === '#' ? `${v[1]} items, sum ${v[2]}` : v.join(','));
+  const judged = n => !live.includes('*') && !live.includes(n) && !moving.includes(n);
+  const snap = deep => { const out = {}; for (const [n, s] of Object.entries(sets)) { if (!s || !s.group || !s.group.visible || !judged(n)) continue; const L = []; s.group.traverseVisible(o => { if (!/:page\d+$/.test(o.name)) L.push(one(o, deep)); }); out[n] = L; } return out; };
+  const busy = () => !!peek('typeof pageBusy === "function" && pageBusy()');
+  // (after a seek, frames until three in a row show exactly the same and nothing builds: at least 120 frames and 8 s
+  // before it gives up, so a slow machine's frames get their 8 s and a fast one its 120 frames, and 30 s at most; then the
+  // sets still changing are named, with the frames, the seconds and the last frame's time)
+  const settle = async t => {
+    peek(`APP.seek(${t})`);
+    let a = null, b = snap(), n = 0, same = 0, last = 0, tf = performance.now();
+    const t0 = tf, J = x => JSON.stringify(x);
+    while ((n < 120 || performance.now() - t0 < 8000) && performance.now() - t0 < 30000) {
+      await frame(); n++; const now = performance.now(); last = now - tf; tf = now;
+      a = b; b = snap(); same = J(a) === J(b) ? same + 1 : 0;
+      if (same >= 2 && !busy()) return { t, s: snap(true), restless: [] };
+    }
+    return { t, s: snap(true), restless: Object.keys(b).filter(k => J(a[k]) !== J(b[k])), frames: n, secs: (performance.now() - t0) / 1000, last };
+  };
+  if (peek('APP.mode') !== 'story') peek('APP.enterStory(0)');
+  if (peek('APP.playing')) peek('APP.togglePlay()');
+  const t1 = r4(T * 0.45), t2 = r4(T * 0.85), t0 = r4(T * 0.1), bad = [];
+  const A = await settle(t1), B2 = await settle(t2), B = await settle(t1), C0 = await settle(t0), C = await settle(t1);
+  const restless = [...new Set([A, B2, B, C0, C].flatMap(x => x.restless))];
+  for (const n of restless) {
+    const R = [A, B2, B, C0, C].find(x => x.restless.includes(n));
+    bad.push(`${n}: still moving with the time standing still at ${R.t} s: it did not settle in ${R.frames} frames, ${R.secs.toFixed(1)} s (the last frame ${R.last.toFixed(0)} ms; paused, a set's look depends only on its params and the time)`);
+  }
+  for (const [n, L] of Object.entries(A.s)) {
+    if (restless.includes(n)) continue;
+    for (const [how, X] of [['after a later time', B], ['after an earlier time', C]]) {
+      const M = X.s[n];
+      if (!M) { bad.push(`${n}: on show at ${t1} s, hidden there ${how}`); continue; }
+      let d = '';
+      for (let i = 0; i < Math.max(L.length, M.length) && !d; i++) {
+        const a = L[i] || [], b = M[i] || [];
+        if (a.length !== b.length || a[0][1] !== b[0][1]) { d = `part ${i}: ${a.length ? a[0][1] : 'none'}, then ${b.length ? b[0][1] : 'none'}`; break; }
+        const k = a.findIndex((x, j) => x[0] !== b[j][0] || !close(x[1], b[j][1]));
+        if (k >= 0) { const f = a[k][1][0] === '#' ? differ(a[k][1], b[k][1]) : null; d = `part ${i}, a ${a[0][1]}: its ${a[k][0]} ${word(a[k][1])}, then ${word(b[k][1])}${f ? `; ${f[0]} of ${f[1]} items read differ` : ''}`.slice(0, 400); }
+        // (a buffer within the sum's tolerance with a few items differing, under SHARE: said, not failed)
+        if (!d) a.forEach((x, j) => { if (x[1][0] !== '#' || x[1][4] === b[j][1][4]) return; const f = differ(x[1], b[j][1]); if (f && f[0]) notes.push(`${n}: at ${t1} s ${how}, part ${i}, a ${a[0][1]}: its ${x[0]}: ${f[0]} of ${f[1]} items read differ (at most ${Math.floor(SHARE * f[1])} taken as easing)`); });
+      }
+      if (d) bad.push(`${n}: at ${t1} s ${how} differs (${d})`);
+    }
+  }
+  for (const [how, X] of [['after a later time', B], ['after an earlier time', C]]) for (const n of Object.keys(X.s)) if (!A.s[n] && !restless.includes(n)) bad.push(`${n}: hidden at ${t1} s, on show there ${how}`);
+  peek(`APP.seek(${back})`);
+  return { sets: Object.keys(A.s), bad, notes };
+};
+// (what the slideshow step returns for a story with no slideshow: NONE in the page)
+const NO_SLIDES = 'no slideshow in this story';
+// the stories that never wait at a chapter's end, their own slidesOn false whatever the switch, and why: any other story
+// whose slidesOn is false fails the slideshow step, and one named here that gains a slideshow too (the second modularity
+// review, row 5, which took every listed story into these steps)
+const NO_SLIDES_FOR = { dive: 'one shot of four minutes (its src/SPEC.md, section 11)' };
+// the stories with no sound cue at all, and why (the second modularity review, row 5, which took every listed story into
+// these steps: the two test benches and the dive have none; any other story without a cue fails the step)
+const NO_CUES = { cellstress: 'a measuring bench, a story of 16 s', drawlab: 'a test bench for judging, a story of 8 s', dive: 'none in its timeline: one shot of four minutes' };
 const SFX_PICK = {
   airports: ['selectAirport(A("SYD"))', 'pick'],
   cdk5: ['openScene("calpain")', 'whoosh'],   // (its scenes are the authors' arrangements, not sets)
@@ -88,15 +227,28 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
     const T = HOST.cur.peek('T_END');
     for (let t = 0; t < T; t += 3) { HOST.cur.peek(`APP.seek(${t})`); await sleep(15); }
   }));
+  await step(`${key}: seeking: each set shows the same at a time sought from a later one and from an earlier one`, async () => {
+    const r = await page.evaluate(SEEK_SAME, [LIVE[key] || [], Object.keys(SEEK_MOVING[key] || {})]);
+    for (const [n, why] of Object.entries(SEEK_MOVING[key] || {})) console.log(`     (${key}: its set ${n} not judged: ${why})`);
+    if (LIVE[key]) console.log(`     (${key}: ${LIVE[key].includes('*') ? 'every set' : 'its set ' + LIVE[key].join(', ')} left out: a live simulation)`);
+    for (const n of r.notes) console.log(`     (${key}: seeking: ${n})`);
+    errors.push(...r.bad.map(b => `${key}: seeking: ${b}`));
+  });
   // Slideshow: the story waits at the end of a chapter (exactly at its stop, Next shown on the page and the
   // headset panel), Next goes on; the last chapter waits too before the end opens explore mode
   await step(`${key}: slideshow stops at the end of a chapter, Next goes on`, async () => {
-    const bad = await page.evaluate(async k => {
+    const bad = await page.evaluate(async ([k, NONE, none]) => {
       const sleep = ms => new Promise(r => setTimeout(r, ms)), peek = src => HOST.cur.peek(src), out = [];
       const until = async (f, ms) => { for (let n = 0; n < ms / 50 && !f(); n++) await sleep(50); return f(); };
       const foot = () => peek(`(() => { XR.on = true; for (const P of XR.panels) { P.last = ''; P.t = -1e9; panelTick(P, performance.now() + 1e6); } XR.on = false; return XR.foot.regions.map(r => r.id); })()`);
       const back = peek('APP.t');   // where the story was: the steps after this one start from there, as before
       HOST.slides.set(k, true);
+      // (a story that never waits at a chapter's end says so with its own slidesOn, false whatever the switch: only those
+      // NO_SLIDES_FOR names, the dive; taken into these steps by the second modularity review, row 5. One it names that has
+      // a slideshow, and any other without one, fail)
+      const has = !!peek('typeof slidesOn !== "function" || slidesOn()');
+      if (none && has) { HOST.slides.set(k, false); return [`NO_SLIDES_FOR names this story (${none}), but its slidesOn is true: take it out of the table`]; }
+      if (!has) { HOST.slides.set(k, false); return none ? [NONE] : ['its slidesOn is false with the Slideshow on: it never waits at a chapter\'s end (a story that means it is named in NO_SLIDES_FOR, with why)']; }
       if (!HOST.slides.on(k) || HOST.slides.on(k === 'airports' ? 'proteins' : 'airports')) out.push('the story\'s own switch is not its own');
       const last = peek('CH.length - 1'), frames = n => until(((f0) => () => window.__frames >= f0 + n)(window.__frames), 30000);
       // (headless frames can be slow: the clock is put a frame before each stop, and the checks wait for frames)
@@ -112,7 +264,8 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
         // (from where the sound is: a slow page's clock can lag it, even past the words' end)
         const tail = v > s, T = peek('SLIDE.tail');
         if (tail && !(T && T.v === Math.max(v, T.t) && (T.t > v - 0.1 || peek('slideSound()[0]')))) out.push(`chapter ${i + 1}: the voice does not finish its chapter at the stop (${JSON.stringify(T)}, ${peek('slideSound()')})`);
-        if (!tail && !peek('AUD.pos()') && (T || peek('slideSound()[0]'))) out.push(`chapter ${i + 1}: the narration plays on at a stop with no voice to finish`);
+        // (a story with no recording yet, a starter or one new.mjs made, has no AUD: the second modularity review, row 5)
+        if (!tail && !peek('AUD && AUD.pos()') && (T || peek('slideSound()[0]'))) out.push(`chapter ${i + 1}: the narration plays on at a stop with no voice to finish`);
         await frames(2);
         const nb = document.getElementById('btnNext'), bar = document.getElementById('btnNextBar');
         if (!nb || nb.hidden || !nb.offsetParent) out.push(`chapter ${i + 1}: no Next on the page`);
@@ -143,15 +296,16 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
       HOST.slides.setGlobal(false);
       peek(`APP.enterStory(${back})`);
       return out;
-    }, key);
-    if (bad.length) errors.push(...bad.map(b => `${key}: ${b}`));
+    }, [key, NO_SLIDES, NO_SLIDES_FOR[key] || '']);
+    if (bad[0] === NO_SLIDES) console.log(`     (${key}: no slideshow, as NO_SLIDES_FOR says: ${NO_SLIDES_FOR[key]})`);
+    else if (bad.length) errors.push(...bad.map(b => `${key}: ${b}`));
   });
   // Sound effects (phase 2): the story's cue table (names the shell knows, places that resolve, times within the story;
   // a background only for the flock and the pass story),
   // none over a scrub, exactly the cues the clock crosses while it plays, an explore action's sound (SFX_PICK) and a
   // pretend headset's press on a story panel button clicking (the log of what was asked for: SFXQ.log)
   await step(`${key}: sound effects: its cues, a scrub, a stretch played, a pick, a panel press`, async () => {
-    const bad = await page.evaluate(async ([k, pick]) => {
+    const bad = await page.evaluate(async ([k, pick, noCues]) => {
       const sleep = ms => new Promise(r => setTimeout(r, ms)), peek = src => HOST.cur.peek(src), out = [];
       const until = async (f, ms) => { for (let n = 0; n < ms / 50 && !f(); n++) await sleep(50); return f(); };
       const frames = n => until(((f0) => () => window.__frames >= f0 + n)(window.__frames), 30000);
@@ -163,24 +317,28 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
       if (peek('SFXQ.spans.some(s => !SFX_LIB.DRONES[s.name])')) out.push('a span of an unknown continuous sound');
       // a background only for the flock and the pass story (the owner, 30 October 2026: the others went)
       if (!!window.SFX_LIB.bedOf(k) !== (k === 'flock' || k === 'pass')) out.push(`a background where none belongs, or none for the flock or pass: '${window.SFX_LIB.bedOf(k)}'`);
-      if (!cues.length) return out.concat(['no cues']);
+      // (a story with no cue at all fails, but the explore action and the panel press below still run; those NO_CUES names,
+      // taken in by the second modularity review's row 5, are said in a note)
+      if (!cues.length && !noCues) out.push('no cues');
       const back = peek('APP.t'), n0 = () => peek('SFXQ.n');
-      // a scrub across cues while paused adds none
-      peek('(APP.mode === "story" || APP.enterStory(0), APP.playing = false)'); await frames(2);
-      let k0 = n0();
-      for (const c of cues.slice(0, 6)) { peek(`APP.seek(${c[1]} + 0.05)`); await frames(1); }
-      const live = peek('typeof sfxLive === "function"');
-      if (!live && n0() !== k0) out.push(`a scrub played ${n0() - k0} sounds: ${JSON.stringify(peek('SFXQ.log.slice(-3)'))}`);
-      // a stretch played: exactly the cues it crosses (a live story's own sounds aside)
-      const c = cues.find(c => c[1] >= 1.5) || cues[0], a = Math.max(0, c[1] - 0.5);
-      peek(`(APP.seek(${a}), APP.playing = true)`);
-      k0 = n0();
-      if (!await until(() => peek('APP.t') >= c[1] + 0.4 || !peek('APP.playing'), 30000)) out.push('the story did not play on');
-      peek('APP.playing = false');
-      const t1 = peek('APP.t'), got = peek(`SFXQ.log.slice(-${Math.min(64, Math.max(1, n0() - k0))})`).filter(e => e[2] === 'story');
-      const want = cues.filter(q => q[1] > a && q[1] <= t1 + 1e-6), match = (e, q) => e[0] === q[0] && e[1] >= q[1] - 0.006 && e[1] - q[1] < 1.6;   // (the log keeps APP.t to the hundredth)
-      const cueLike = got.filter(e => cues.some(q => match(e, q)));
-      if (n0() === k0 || cueLike.length !== want.length || want.some(q => !cueLike.some(e => match(e, q)))) out.push(`played ${a.toFixed(2)} to ${t1.toFixed(2)} s: logged ${JSON.stringify(cueLike)}, expected ${JSON.stringify(want.map(q => [q[0], q[1]]))}`);
+      if (cues.length) {
+        // a scrub across cues while paused adds none
+        peek('(APP.mode === "story" || APP.enterStory(0), APP.playing = false)'); await frames(2);
+        let k0 = n0();
+        for (const c of cues.slice(0, 6)) { peek(`APP.seek(${c[1]} + 0.05)`); await frames(1); }
+        const live = peek('typeof sfxLive === "function"');
+        if (!live && n0() !== k0) out.push(`a scrub played ${n0() - k0} sounds: ${JSON.stringify(peek('SFXQ.log.slice(-3)'))}`);
+        // a stretch played: exactly the cues it crosses (a live story's own sounds aside)
+        const c = cues.find(c => c[1] >= 1.5) || cues[0], a = Math.max(0, c[1] - 0.5);
+        peek(`(APP.seek(${a}), APP.playing = true)`);
+        k0 = n0();
+        if (!await until(() => peek('APP.t') >= c[1] + 0.4 || !peek('APP.playing'), 30000)) out.push('the story did not play on');
+        peek('APP.playing = false');
+        const t1 = peek('APP.t'), got = peek(`SFXQ.log.slice(-${Math.min(64, Math.max(1, n0() - k0))})`).filter(e => e[2] === 'story');
+        const want = cues.filter(q => q[1] > a && q[1] <= t1 + 1e-6), match = (e, q) => e[0] === q[0] && e[1] >= q[1] - 0.006 && e[1] - q[1] < 1.6;   // (the log keeps APP.t to the hundredth)
+        const cueLike = got.filter(e => cues.some(q => match(e, q)));
+        if (n0() === k0 || cueLike.length !== want.length || want.some(q => !cueLike.some(e => match(e, q)))) out.push(`played ${a.toFixed(2)} to ${t1.toFixed(2)} s: logged ${JSON.stringify(cueLike)}, expected ${JSON.stringify(want.map(q => [q[0], q[1]]))}`);
+      }
       // an explore action's sound (the table's, else another scene), and a room's state applied in silence
       if (!pick && peek('typeof openScene === "function" && typeof GL !== "undefined" && !!GL.sets && (typeof SCENES !== "undefined" ? SCENES.length : Object.keys(GL.sets).length) > 1'))   // (a story of one scene, as Back into the cell: no other to open) pick = ['openScene((typeof SCENES !== "undefined" ? SCENES.map(s => s[0]) : Object.keys(GL.sets)).find(k => GL.sets[k] && k !== X.scene))', 'whoosh'];
       if (pick) {
@@ -211,7 +369,8 @@ code(async () => { for (const key of STORY_KEYS.filter(k => runs(k) || runs('loa
       if (r !== 'click') out.push(`a press on the story panel's button: ${r}`);
       peek(`(APP.enterStory(${back}), APP.playing = false)`);
       return out;
-    }, [key, SFX_PICK[key]]);
+    }, [key, SFX_PICK[key], NO_CUES[key] || '']);
+    if (NO_CUES[key]) console.log(`     (${key}: no cues, as NO_CUES says: ${NO_CUES[key]})`);
     if (bad.length) errors.push(...bad.map(b => `${key}: sound effects: ${b}`));
   });
   await step(`${key}: explore mode and headset panels`, () => page.evaluate(L => HOST.cur.peek(`(() => {

@@ -19,7 +19,8 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { appFiles } from '../lib/app-files.mjs';
-import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS, gunzipTo, SYSRAW_TEXT_MAX, SYSNAMES_TEXT_MAX } from './cmd/lib.mjs';
+import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS, gunzipTo, SYSRAW_TEXT_MAX, SYSNAMES_TEXT_MAX, withOthers } from './cmd/lib.mjs';
+import { stories as storiesOf } from '../stories.mjs';
 import { lineId } from './cmd/checks.mjs';
 import { groupBody, groupRefusal, pickScenes, sceneNote } from './cmd/group.mjs';
 import { systraceReducer, parsePs, parsePolicies } from './adb/systrace.mjs';
@@ -730,20 +731,26 @@ try {
     const fnSrc = name => (new RegExp('\\n  function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}\\n').exec(BJ) || [''])[0];
     const AO = +((/AUTO_OPENS = (\d+)/.exec(BJ) || [])[1]);
     let PG = null;
-    try { PG = new Function('PICS', fnSrc('splitPics') + fnSrc('shortSteps') + 'return { splitPics, shortSteps };')(20); } catch (e) { /* below */ }
-    ok(PG && AO > 0, 'bench.js: the page\'s splitPics, shortSteps and AUTO_OPENS read out of extras/bench/bench.js');
+    try { PG = new Function('PICS', fnSrc('splitPics') + fnSrc('shortSteps') + fnSrc('withOthers') + 'return { splitPics, shortSteps, withOthers };')(20); } catch (e) { /* below */ }
+    ok(PG && AO > 0, 'bench.js: the page\'s splitPics, shortSteps, withOthers and AUTO_OPENS read out of extras/bench/bench.js');
     if (PG && AO > 0) {
       const auto = { from: 'auto', why: 'update: shell 999', hs: 'pagel001' }, no = [];
+      // (the plans' others, the second modularity review, row 5: put in for every story on a set of cards and a new one
+      // besides, as the page and the cloud put them in, the same either way)
+      const KEYS = storiesOf(REPO).listedKeys.concat(['newstory']);
       for (const name of ['after', 'dev']) {
         const plan = JSON.parse(fs.readFileSync(path.join(dir, name + '.json'), 'utf8')), base = Object.assign({}, plan, auto);
-        delete base.page;
+        delete base.page; delete base.others; delete base.skip;
+        const steps = PG.withOthers(plan, KEYS);
+        if (JSON.stringify(steps) !== JSON.stringify(withOthers(plan, KEYS))) no.push(name + ': the page and the cloud put its others in differently');
+        if (!steps.some(x => x && x.cmd === 'open' && x.story === 'newstory')) no.push(name + ': a new story is not in it');
         const label = String(plan.label || name), bodies = [];
         if (Array.isArray(plan.page) && plan.page.length) bodies.push(Object.assign({}, base, { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: plan.page }));
-        const parts = PG.splitPics(plan.steps, AO);
+        const parts = PG.splitPics(steps, AO);
         parts.forEach((p, k) => bodies.push(Object.assign({}, base, { label: parts.length > 1 ? label.slice(0, 64) + ' (' + (k + 1) + ' of ' + parts.length + ')' : label.slice(0, 80), steps: p })));
-        const keys = [...new Set(plan.steps.filter(x => x && x.cmd === 'open' && x.story).map(x => x.story))];
+        const keys = [...new Set(steps.filter(x => x && x.cmd === 'open' && x.story).map(x => x.story))];
         for (const ks of [...keys.map(k => [k]), keys]) {
-          const sp = PG.splitPics(PG.shortSteps(plan.steps, ks), AO), sl = ('after an update: ' + ks.join(', ')).slice(0, 64);
+          const sp = PG.splitPics(PG.shortSteps(steps, ks), AO), sl = ('after an update: ' + ks.join(', ')).slice(0, 64);
           sp.forEach((p, k) => bodies.push(Object.assign({}, base, { label: sp.length > 1 ? sl.slice(0, 64) + ' (' + (k + 1) + ' of ' + sp.length + ')' : sl.slice(0, 80), steps: p })));
         }
         for (const b of bodies) { const e = refusal(b); if (e) no.push(name + ' ' + b.label + ': ' + e); }

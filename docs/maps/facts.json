@@ -22,34 +22,6 @@
   },
   {
    "map": "overview",
-   "says": "34 packages, a folder each",
-   "value": 34,
-   "probe": {
-    "count": "packages",
-    "dirs": true
-   }
-  },
-  {
-   "map": "overview",
-   "says": "22 say what they are themselves",
-   "value": 22,
-   "probe": {
-    "minus": [
-     {
-      "count": "packages",
-      "dirs": true
-     },
-     {
-      "read": "tools/packages/check.mjs",
-      "re": "const INFO_TODO = \\[([^\\]]*)\\]",
-      "get": "items",
-      "items": "'[^']+'"
-     }
-    ]
-   }
-  },
-  {
-   "map": "overview",
    "says": "12 older: read through a seam",
    "value": 12,
    "probe": {
@@ -435,35 +407,7 @@
   },
   {
    "map": "story",
-   "says": "22 of the 34 packages declare their hooks; the other 12",
-   "value": 22,
-   "probe": {
-    "minus": [
-     {
-      "count": "packages",
-      "dirs": true
-     },
-     {
-      "read": "tools/packages/check.mjs",
-      "re": "const INFO_TODO = \\[([^\\]]*)\\]",
-      "get": "items",
-      "items": "'[^']+'"
-     }
-    ]
-   }
-  },
-  {
-   "map": "story",
-   "says": "22 of the 34 packages declare their hooks; the other 12",
-   "value": 34,
-   "probe": {
-    "count": "packages",
-    "dirs": true
-   }
-  },
-  {
-   "map": "story",
-   "says": "22 of the 34 packages declare their hooks; the other 12",
+   "says": "Every package declares its hooks but 12 older ones,",
    "value": 12,
    "probe": {
     "read": "tools/packages/check.mjs",

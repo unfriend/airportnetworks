@@ -97,7 +97,7 @@ A story package (`packages/<key>/`, `tools/packages/SPEC.md`) is narrated the sa
 tools/voice/narrate.mjs ppicell`): its table is in `packages/<key>/src/engine/e3_story.js` (the template's one-line
 `NARRATION_SYNC` is taken too), its recording goes to `packages/<key>/audio/narration.mp3`, and the script builds the
 package and runs `node tools/packages/scan.mjs` afterwards, so the index lists the recording (the package plays it only
-then). Its own pronunciations go in `say.json`'s `stories.<key>` as a story's. No `len` in `stories/list.js`: the
+then). Its own pronunciations go in its folder, `packages/<key>/src/say.json`, as every story's (below). No `len` in `stories/list.js`: the
 package's `story.json` has its own; no `VERSION` bump (a package changes without a release).
 
 A story whose `src/timeline.json` holds a `narration` (the narration as data, the airports pilot of 7 December 2026;
@@ -168,7 +168,10 @@ what is spoken. `units` after a number (`511 keV` -> *511 kilo electron volts*: 
 words (abbreviations that read badly: `ATP` -> `A-T-P`, since *A T P* came out as *uh T P*; `PET` -> *pet*; names
 respelt: `Menche` -> *Mensha*), `symbols` anywhere (`%`, `×`, `≈`, `±`, `<`, `>`, `=`, Greek letters) and `patterns`
 (regular expressions: `5–10` -> *5 to 10*, `In 2021` -> *In twenty 21*, so years read the American way). A story's own
-entries (`stories.<key>`) come first. Kokoro reads most numbers with thousands separators, `%` and most words well, but
+entries come first: since 20 December 2026 (the second modularity review, row 5) in its own folder,
+`packages/<key>/src/say.json` (the same kinds, its German in a `de` section of its own; out of the package's fingerprint,
+so a change there reaches no device until the narration is made again), so a new story's words need no line in `tools/`;
+an entry left in `say.json`'s `stories.<key>` is still read, after the folder's. Kokoro reads most numbers with thousands separators, `%` and most words well, but
 not all (`3,214 airports,` came out as *three, two hundred fourteen*: the pass story's English entries drop the
 separator); check every line with `--phonemes` for capitals, digits, symbols and units, since nobody may be able to
 listen where this runs. espeak-ng's phonemes are IPA: `ˈeɪtˈiːpˈiː` is *A-T-P*, `ɐ` an unstressed *a* (the article).

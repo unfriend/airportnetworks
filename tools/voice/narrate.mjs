@@ -178,14 +178,17 @@ const outOf = (f, l) => (l === langs[0] ? f : f.replace(/(\.mp3)?$/i, `-${l}$1`)
 
 // ------------------------------------------------------------------ what is read, and how it is said
 const SAY = JSON.parse(fs.readFileSync(path.join(HERE, 'say.json'), 'utf8'));
+// the story's own rules, in its folder (packages/<key>/src/say.json: say.json's shape for one story, another language's in
+// its own section, de; the second modularity review, row 5): a new story's words need no line in tools/
+const OWN = (f => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}))(path.join(ROOT, 'packages', key, 'src', 'say.json'));
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // say.json's English rules are at its top (global, then stories.<key>), another language's in its own section (de:
-// { global, stories }), so one language's rules never touch another's text
+// { global, stories }), so one language's rules never touch another's text; the story's own folder's (OWN) come first
 const tableOf = l => (l === 'en' ? SAY : SAY[l] || {});
 // the table's rules, the story's own first, the longest first: units after a number, words as whole words, symbols anywhere
 function rulesOf(l) {
   const rules = [], T = tableOf(l);
-  for (const t of [(T.stories || {})[key] || {}, T.global || {}]) {
+  for (const t of [(l === 'en' ? OWN : OWN[l]) || {}, (T.stories || {})[key] || {}, T.global || {}]) {
     const add = (kind, o, re) => Object.keys(o || {}).sort((a, b) => b.length - a.length).forEach(k => rules.push({ kind, k, re: re(k), to: o[k] }));
     add('units', t.units, k => new RegExp(`(\\d)\\s*${esc(k)}(?![\\p{L}\\p{N}])`, 'gu'));
     add('words', t.words, k => new RegExp(`${/^[\p{L}\p{N}]/u.test(k) ? '(?<![\\p{L}\\p{N}])' : ''}${esc(k)}${/[\p{L}\p{N}]$/u.test(k) ? '(?![\\p{L}\\p{N}])' : ''}`, 'gu'));

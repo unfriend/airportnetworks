@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (9.5 KB)
-- 119: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 173: Which suite after which change (26.3 KB)
-- 251: The contract test (three.js stage 1) (2.9 KB)
-- 276: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 327: Cross-checks with pinned libraries (2.4 KB)
-- 347: Listing the tests and the docs' tools (8.1 KB)
-- 432: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 488: The smoke test (`tools/smoke.mjs`) (96.8 KB)
-  - 551: Smoke blocks (54.1 KB)
-  - 637: `--only <words>` and `--block <id>` (2.1 KB)
-  - 659: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 669: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 973: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (34.1 KB)
-- 1084: Other tools (63.9 KB)
-- 1160: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1172: Known red results on this machine (32.5 KB)
-- 1236: Traps for a test writer (12.2 KB)
-- 1349: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (10.0 KB)
+- 124: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 178: Which suite after which change (26.3 KB)
+- 256: The contract test (three.js stage 1) (2.9 KB)
+- 281: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 332: Cross-checks with pinned libraries (2.4 KB)
+- 352: Listing the tests and the docs' tools (8.5 KB)
+- 440: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
+- 496: The smoke test (`tools/smoke.mjs`) (99.2 KB)
+  - 576: Smoke blocks (54.1 KB)
+  - 662: `--only <words>` and `--block <id>` (2.5 KB)
+  - 688: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 698: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1002: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (35.8 KB)
+- 1127: Other tools (63.9 KB)
+- 1203: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1215: Known red results on this machine (32.5 KB)
+- 1279: Traps for a test writer (12.2 KB)
+- 1392: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -112,8 +112,13 @@ holds them (`TEST_PAGE` in `tools/lib/browser.mjs`, next section): a new tool or
 
 Every test and tool finds a story through `tools/stories.mjs` (v185: its file, sources, build and narrations, moved into
 a story package or not) or, in a page, `HOST.list` and `HOST.meta(k)` (`m.pkg ? m.base + 'main.js' : 'stories/<k>.js'`):
-smoke's `STORY_KEYS` are `HOST.list`'s stories (the app's own packages included, others' left out), collab's `STORIES`
-are checked against `tools/stories.mjs`, so a story that moves stays in every check. `tools/engine/all.mjs --check`
+smoke's `STORY_KEYS` are every story on a set of cards the shell does not refuse (`HOST.stories()`: the Experiments
+set's and the stories without an `order` too, since the second modularity review, row 5, 20 December 2026; before,
+`HOST.list`'s alone), its `--blocks` ids `tools/stories.mjs`'s `listedKeys` (the page's own rule and order, read from
+`packages/index.json`: the Stories screen's, then the Experiments; the setup fails when a story the page lists has no
+block, or a story's block is asked for whose story the page does not list); collab's `STORIES` are checked against
+`tools/stories.mjs` and given an entry made from its shared state for a listed story they lack (below, "Shared rooms"),
+so a story that moves or is new stays in every check. `tools/engine/all.mjs --check`
 covers the app's packages too.
 
 ## The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`)
@@ -423,7 +428,10 @@ The docs' tools (`tools/docs/`, Node, no packages):
   `tools/engine/SPEC.md` that say who takes a group, a part, a default or another story's file, between `<!-- takenby:
   <kind> [args] (tools/engine/takenby.mjs) -->` and `<!-- /takenby -->`, from the builds' own sources (each story's and
   template's engine files as its build reads them, every build's `--uses`); `--check` exits 1 when one is out of date
-  or a marker is wrong, naming the line. `node tools/engine/all.mjs --check` runs it (about two seconds), so a change to
+  or a marker is wrong, naming the line. A story the tables do not cover yet (a new one: not on the comment line
+  `<!-- the stories these tables cover ... -->` the `uses` table ends with, recorded when the tables were last written)
+  is a note, not a failure, while the tables written without it stand as they are; it is named at the next release.
+  `node tools/engine/all.mjs --check` runs it (about two seconds), so a change to
   who takes what (a group, a default, a story's `//#use` lines, a build's `use()`) fails the cheap checks until it is run
   and `SPEC.md` committed with the change; a plain `node tools/engine/all.mjs` (with or without files) writes the tables
   after the builds. The kinds and the words: `tools/engine/SPEC.md`, "Who takes what, written
@@ -537,6 +545,23 @@ placement; the headset's settings; the sound-effect cues; focus mode and the top
 v226, 27 November 2026) every story's draw hooks (`onBeforeRender`) given a headset's eye camera and leaving it where
 it is (an eye camera of the test's own, not locked: it checks the story, whatever the shell's lock).
 
+Seeking (the second modularity review, row 5, 20 December 2026; `SEEK_SAME` in `tools/smoke/02-start-page-and-headset.mjs`):
+each story's block, right after its scrub, seeks to 45% of the story, then 85%, back to 45%, then 10% and back to 45%,
+and each set on show must show the same at 45% whichever way it came (AGENTS.md: a set's `update` depends only on its
+params and the time). Numbers, not pictures, read once the page has settled (three frames alike and nothing built
+between frames, `pageBusy()`): every visible object's place, its materials' opacity, colour and numeric uniforms (arrays and typed arrays too; not
+`uTime`, the engine's shared clock `K.U.uTime`), its draw range and instance count, and a digest of each buffer as drawn
+(through the index, up to the instance count; interleaved buffers by their stride and offset, the instance matrices and
+colours too; the vertices summed in any order), equal within 1e-3 of the value. A digest that differs only by easing's
+rest (the sums within that) is read item by item: more than one in a thousand items apart fails, naming how many, and
+fewer are a note. A page not settled yet is watched for at least 120 frames and 8 s (at most 30 s) before a set counts
+as still moving; that failure says for how many frames and seconds it was watched and how long its last frame took. 0.3 to 7 s a story (`starter-protein`
+the longest), no picture taken. Left out: the live simulations (`LIVE` in `tools/packages/lint.mjs`: the flock, the
+robots, the pass story's fish), the batched labels' pages (a mesh `<name>:page<n>`, `tools/engine/e2_scene.js`: their words
+painted over frames) and a set `SEEK_MOVING` names with its reason (beside `LIVE` in `lint.mjs`, one place for the
+exceptions to AGENTS.md's rule: the tutorial's `guide`, which turns on the page's own clock, paused too); a set still moving with the time standing still fails. A new story needs no entry: only a set that
+moves on its own clock or a live simulation does.
+
 `eye lock` (v228, own page, about 30 s): the shell's lock on a headset's eyes (`docs/agents/shell.md`, "The headset's
 eyes are the shell's"). Under the occlusion block's pretend headset (`OCCL_FAKE`, two views) three.js r128's own
 `WebXRManager` poses the cameras; three probes in the story's scene, drawn for each eye, note each eye's
@@ -553,7 +578,7 @@ and expects both put back after one frame (`settle`). With the lock taken out ev
 One row a block. Run one with `--block '<id>'` (exactly that block; `--only` below matches by prefix). Times are what a
 block took on a quiet machine; "own page" means it opens a page (or two) of its own. Besides these rows, `--blocks`
 names the groups of the main page's steps: `start page` (the landing page, no story fetched), each story by its key
-(load, scrub, slideshow, cues, explore, draw hooks, its own steps, its load in steps and its anchored placement),
+(load, scrub, seeking, slideshow, cues, explore, draw hooks, its own steps, its load in steps and its anchored placement),
 `switch while loading`, `parked` (the design room), `repeat` (Repeat one and Repeat all), `headset settings` (its own
 page: labels, cards, free moving, subtitles, panels, the frame-rate read-out, the keypad, the limited menu's language
 buttons: pass's two, eleven stood in on pass shown as nine three a row, none for airports or the flock, plan row PL; the settings' table, `HOST.settings`: every def moved off its default leaves airports' and the studio's `collab.state()` as it was, only a room-scope def moves the look, and the room's reset brings all back but anchors and three.js), `focus mode` (with phones,
@@ -650,9 +675,13 @@ the release run is the whole test (`smoke-all.mjs`).
 `--block <id>` belongs to `tools/smoke.mjs <url>`; `tools/smoke-all.mjs` takes `--blocks <id,id>` (given `--block`
 it reads the id as the address and fails every block in 0 s), and a bare `--blocks` there starts the whole suite.
 
-Not in any block: `hello`, `cellstress` and `crowds` are Experiments that are no app story (their `story.json` has no `order`, so the index's order does not name
-them, so `STORY_KEYS` leaves them out): `node tools/packages/check.mjs packages/<key> --load` covers them (and their
-builds' `--check`). The notebook (`extras/notebook/notes.js`) has no block of its own: the `sharp text` block's step *a
+Every story on a set of cards has a block of its own, the Experiments without an `order` too (`hello`, `cellstress`,
+`crowds`, the starters, `exring` and `exhubs` among them; until the second modularity review, row 5, 20 December 2026,
+none of these was in a block). A story with no slideshow (its `slidesOn` false whatever the switch) passes the slideshow step only when `NO_SLIDES_FOR`
+names it with its reason (the dive: one shot of four minutes), and one it names that shows one fails; one with no
+sound cue only when `NO_CUES` names it with its reason (the two test benches and the dive). A hidden story (`list:
+"hidden"`, as `new.mjs` writes one) is in no block: `node tools/packages/check.mjs packages/<key> --load` covers it (and
+its build's `--check`). The notebook (`extras/notebook/notes.js`) has no block of its own: the `sharp text` block's step *a
 notebook picture pauses the layers* and the `developer tools` block's offline step (its file kept once fetched) reach it;
 the rest is `tools/notes/test.mjs`'s (below), the voice lost without a word among it since M1.
 
@@ -1012,7 +1041,21 @@ per-story loop to those stories (the last, the pretend headset's, stays; the mai
 still ten minutes or more). The runner makes the `--shots` folder once. The main
 run is the per-story part (three pages in a room follow each story's station: play, pause, jumps, mode changes, Replay,
 the relay's clock, the explore state, the story's effect, its sound cues), then the rounds marked *main* below, then
-peer to peer, rooms on this network and room names. `--stories` (v362) runs the main run's own part, then peer to peer,
+peer to peer, rooms on this network and room names. Every story on a set of cards has a station there: one
+without an entry in `tools/collab/stories.mjs`'s `STORIES` gets one made from its shared state (`autoEntry`, the second
+modularity review, row 5, 20 December 2026): in the page it tries, one at a time until `collab.state()` changes, each
+scene's controls (`ctl.<scene>.<name>`, the open scene's first, another of its options), each field by its kind
+(`src/shape.json`'s, or the value's: another of an `in` list, a flag flipped, a number moved), another tab and another
+scene, and puts the state back with `collab.apply()`; its notes say what it changed (`ctl.ring.spread = "0"` for
+`exring`). A story with no `collab.state` and `apply` fails (hooks every story keeps); one whose `state()` gives nothing (`undefined`
+or `null`: no shared state) passes the two state checks with a note, and the round's end names how many did; one whose
+state none of these change fails, saying so (with what `apply()` threw, if it did). A made entry's `back` must give the
+state from before exactly (`apply()` again, an error said): write it an entry (`change`, `back`, the effect) in `STORIES`, as the
+hand-written ones, which stay where they say more. The jump goes to 20 s, or 60% of a story shorter than about 33 s, or to 20% or 90% when that is within 1 s of where the
+clock stands (its check names from where to where), and the sound check counts only the cue log's entries new since its
+window opened (a short story's cue before it no longer counts). The station's icon must be the miniature `story.json`
+names (`icon`); the fallback shape only where it names none. A full main run grows by a station for each new story (not timed whole; `--keys exring` took 7 min 15 s, most of it
+the main part's tail). `--stories` (v362) runs the main run's own part, then peer to peer,
 nearby and room names, without the named rounds between (about 14 min; the way to rerun the per-story part alone). `--quick` runs only the last story of the per-story part; `--port
 <n>` fixes the relay's port; `--shots <dir>` saves pictures; `--three 128` serves the r128 copy (above, "The two copies
 of three.js"). Every round uses its own room. Since 436195f the rounds wait
