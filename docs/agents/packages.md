@@ -11,12 +11,12 @@
 - 254: The rules a package keeps (0.5 KB)
 - 262: The app's own stories as packages (v185) (3.9 KB)
 - 300: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 382: Writing one (27.7 KB)
-  - 393: The template (`tools/packages/template/`) (7.9 KB)
-  - 451: The example (`packages/hello/`) (3.1 KB)
-  - 484: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 507: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 537: Checking one (`tools/packages/check.mjs`) (10.3 KB)
+- 382: Writing one (28.2 KB)
+  - 394: The template (`tools/packages/template/`) (7.9 KB)
+  - 452: The example (`packages/hello/`) (3.5 KB)
+  - 490: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 513: Back into the cell (`packages/ppicell/`) (2.9 KB)
+  - 543: Checking one (`tools/packages/check.mjs`) (10.3 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -382,7 +382,8 @@ watch natively. In a headset on the same network: `--lan` (HTTPS, `docs/agents/s
 ## Writing one
 
 `SPEC.md`, "Writing one": `tools/packages/template/` is a package's `src/`, built into `main.js` from the app's kit and
-engine parts as the built stories are; `packages/hello/` is the example (hidden: developer mode, or `#hello`).
+engine parts as the built stories are; `packages/hello/` is the example (on the Experiments set, or `#hello`), made in the shape
+`new.mjs` gives (`tools/packages/AUTHORING.md`, "Start here": a glossary, a first story in five commands, then the reference).
 
 Protein models (`tools/mol/`, `README.md` there): a package's `src/models.json`, built by
 `~/molenv/bin/python tools/mol/build.py packages/<key>/src/models.json packages/<key>/models` into `models/` (`.mol`
@@ -450,34 +451,39 @@ but for `SET_ORDER`'s place).
 
 ### The example (`packages/hello/`)
 
-*Six handshakes* (kick *Small worlds*, `list: "experiments"` since v188 (was `"hidden"`), `needs` the shell release in `index.html`'s `HOST.shell.n`
-whose `engine.js` has every part it takes, 309 since step 13; 166 when it was made): 60 people on a ring, each knowing their four nearest; a few links rewired at random (seeded)
-make everyone close while the ring still looks local (Watts and Strogatz, Nature 1998). About a minute and a half in
-four chapters (*Ring*, *Far*, *Shortcuts*, *Small world*), captions only, then explore mode with one tab (*Network*).
-`src/` is the template with (made when the template held all seven engine files, it keeps its own `e1_head.js`,
-`e2_scene.js`, `e6_panels.js` and `e7_app.js`; its `e5_xr.js` reads as the default and may go):
+*Six handshakes* (kick *Small worlds*, `list: "experiments"`, `needs` 350, the plain template's floor): 60 people on a
+ring, each knowing their four nearest; a few links rewired at random (seeded) make everyone close while the ring still
+looks local (Watts and Strogatz, Nature 1998). About a minute and a half in four chapters (*Ring*, *Far*, *Shortcuts*,
+*Small world*), captions only, then explore mode with one tab (*Network*). The author's guide's running example
+(`tools/packages/AUTHORING.md`, "Start here"): since 20 December 2026 (the second modularity review's row 4, plan row
+MR2; version 2.0.0) it has the shape `new.mjs` gives a story, its `src/README.md` saying file by file what each holds:
 
-- `sets/net.js`: `HELLO`, the network and its numbers: the links in Watts and Strogatz's order, each with its own seeded
-  draw `u` and new far end `t`, rewired when `u < p`, so raising `p` only adds shortcuts; the rewiring level (0 to 1,
-  what the story keys and eases) gives `p = (1000^level - 1) / 999`; `stats(p)` (average handshakes over linked pairs,
-  the most, pairs apart, the clustering coefficient, shortcuts), `path(p, a, b)` (breadth first, friends in order, the
-  same on every device), `pos(i)` and `arc(i, j, n)` (a ring link a chord, a shortcut an arch over the ring). Testable
-  with `node` (`require('./packages/hello/src/sets/net.js')`).
+- `sets/data.js`: `HELLO_DATA`, the network and every number the story quotes (`facts`, `FACTS` in the text): the links
+  in Watts and Strogatz's order, each with its own seeded draw `u` and new far end `t`, rewired when `u < p`, so raising
+  `p` only adds shortcuts; the rewiring level (0 to 1, what the story keys and eases) gives `p = (1000^level - 1) / 999`
+  (`pOf`, `levelOf`); `stats(p)` (average handshakes over linked pairs, the most, pairs apart, the clustering
+  coefficient, shortcuts), `path(p, a, b)` (breadth first, friends in order, the same on every device), `pos(i)` and
+  `arc(i, j, n)`; `P1`, `A0`, `B0` (the few shortcuts the story shows, people 1 and 31). Its test `src/test-data.mjs`
+  (17 checks, in `tools/test-own.mjs`).
 - `sets/ring.js`: the people (instanced balls with a glow), every link's ring chord and shortcut arch drawn at once (each
-  link's alpha follows how far the level has passed its own, the chord fading as the arch grows: the network on show
-  flips at the half), and the counter (a stack of discs as high as the average handshakes, a label over it). Params
-  `ring_people`, `ring_links`, `ring_rw`, `ring_count`; controls `rw` (None, 1 %, 5 %, 10 %, 30 %, All) and `view`;
-  `api().pick(rc)` (the person nearest a ray).
+  link's alpha follows how far the level has passed its own, the chord fading as the arch grows), and the counter (a
+  stack of discs as high as the average handshakes, a label over it); no allocation a frame (what the frame shows kept in
+  one object, `cur`). Params `ring_people`, `ring_links`, `ring_rw`, `ring_count`; controls `rw` (None, 1 %, 5 %, 10 %,
+  30 %, All) and `view`; `api()` gives `pick(rc)`, `pos(i)` and `now()`.
 - `sets/path.js`: the chain from A to B on the network the ring shows (it reads `ring_rw`), hop by hop as `path_show`
-  grows, A and B ringed and labelled; drawn in the ring's frame (`FRAME = { path: 'ring' }`).
-- The story's numbers (`FACTS`: none, a few shortcuts at `p = 0.05`, all) and explore mode's are computed from `HELLO`
-  as the page runs ("in this example"). Explore mode: the rewiring chips, two people picked on the ring (click, or point
-  and press in a headset: the first is A, the next B, a third starts again; *Across the ring*, *Clear*), the numbers,
-  the view. Since step 13 the tab is described once, `PANES.network` (seven rows; the page's and the headset's words
-  differ in two), from which the parts `renderPane` and `drawPane` draw both twins (its own `renderNetwork` and
-  `drawNetworkPane` are gone), and its state once, `XDEF` (`'a b'`, set through `setPair`): `{ v: 1, tab, scene, ctl, a,
-  b }` from the parts `collabState` and `collabApply`, its shape recorded in `src/shape.json`. Its address:
-  `#hello&explore&rw=0.1&a=1&b=31&view=top`.
+  grows, A and B ringed and labelled.
+- `timeline.json` (the chapters, the start values, every placed change and the narration's timing, the story's own clock
+  `[[0, 0], [94, 94]]`) and `text.json` (57 keys, English): the template's data files.
+- `engine/e3_story.js` and `engine/e4_explore.js`: the content alone on the standard groups (`@story-std`, `@story-end`,
+  `@explore-std` less `STEP`, `ctlSound` and the four picking parts, which it writes: two people picked on the ring, the
+  first A, the next B, a third starting again). Two `//#extend` files: `engine/e2_scene.js` (`-FRAME`, then `FRAME = {
+  path: 'ring' }`, the frame's three hooks, and the bench's example switch `hello.many`, up to 200 more cubes) and
+  `engine/e7_app.js` (`-frameLife`, the default's line that declared the hooks empty). No `e1_head.js`, `e5_xr.js` or
+  `e6_panels.js`: the defaults.
+- Explore mode: the rewiring chips, two people (click, or point and press in a headset; *Across the ring*, *Clear*), the
+  numbers computed as you choose ("in this example"), the view. `PANES.network` (seven rows, their words `T()`), `XDEF`
+  (`'a b'`, set through `setPair`): `{ v: 1, tab, scene, ctl, a, b }`, its shape in `src/shape.json`. Its address:
+  `#hello&explore&scene=ring&rw=0.1&view=top`.
 - `icon.png`: the ring from above with two shortcuts and the chain, rendered headless (the page's canvas only, 256 px,
   about 40 KB).
 

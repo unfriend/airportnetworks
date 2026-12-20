@@ -34,8 +34,8 @@
 //   end, the voice's end taken through its pairs) and none on the template's own clock (no ends); the globe template's
 //   helper-written lines (legendHTML, step()) read by their names (tlSay, tlArgs); a panel line dragged and saved; bake.mjs
 //   bakes it from the relay into the made-up app, the narration in the file kept byte for byte, built there, --check holding.
-// --app: the app to serve (default this checkout); hello needs release 312 and airports 321, so before that release a
-// scratch copy whose sw.js VERSION says networks-v321 (node tools/release.mjs run there). Playwright with Chromium
+// --app: the app to serve (default this checkout); hello needs release 350 and airports 321, so before that release a
+// scratch copy whose sw.js VERSION says networks-v350 (node tools/release.mjs run there). Playwright with Chromium
 // (PLAYWRIGHT_MODULE names it).
 import fs from 'fs';
 import os from 'os';
@@ -95,7 +95,7 @@ const sample = async p => JSON.parse(await p.evaluate(s => HOST.cur.peek(s), SAM
 try {
   // ---- a copy, as the shell makes one
   const H = await open('#hello', { tag: 'hello' });
-  ok(await built(H), 'hello built (the app serves release 312 or later)');
+  ok(await built(H), 'hello built (the app serves release 350 or later)');
   const name = await H.evaluate(() => HOST.arrange.copy('hello').catch(e => 'ERR ' + e.message));
   ok(name === 'hello-copy', 'a copy made on the relay (HOST.arrange.copy)', name);
   const aname = await H.evaluate(() => HOST.arrange.copy('airports').catch(e => 'ERR ' + e.message));

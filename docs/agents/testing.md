@@ -380,7 +380,7 @@ then one table (test, result, seconds, last line) and the failures again; exit 1
 `--no-browser`, test-bake and spatial's `layout.mjs --check` left out, said in the table), `--only a,b` (tests whose
 path holds a word: `--only packages/hello/`), `-j k` (k at a time, default 1), `--timeout s` (in place of each test's
 own: 300 s, 590 for the long ones), `--logs <dir>` (each test's whole output there), `--app <dir>` (test-bake's app:
-this checkout by default; hello needs release 312), `--list` (what runs and what is left out, and why; nothing runs),
+this checkout by default; hello needs release 350), `--list` (what runs and what is left out, and why; nothing runs),
 `--help`.
 
 - What runs, found afresh each time (a new `test-*.mjs` in these folders is in without a word): `packages/<key>/src/test-*.mjs`
