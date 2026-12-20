@@ -48,10 +48,10 @@ const STAMP = 'prepush.json', KEEP = 50, ZERO = /^0+$/;
 // ---- the parts, cheapest first: check is [file, ...args] run with node from the root, or 'story-rules' (below); s about
 // how many seconds on the cloud machine (20 December 2026, 4 cores); timeout in seconds (a session's command is cut at 590)
 export const PARTS = [
-  { name: 'checks', what: 'the cheap checks: the builds\', the release\'s and the docs\' --check, node --check of the changed scripts (node tools/checks.mjs)', check: ['tools/checks.mjs'], s: 30, timeout: 300 },
+  { name: 'checks', what: 'the cheap checks: the builds\', the release\'s and the docs\' --check, node --check of the changed scripts (node tools/checks.mjs)', check: ['tools/checks.mjs'], s: 32, timeout: 300 },
   { name: 'story-rules', what: 'every package against the story rules (node tools/packages/check.mjs packages/<key>, without --load or --build)', check: 'story-rules', s: 15, timeout: 300 },
-  { name: 'contract', what: 'the names the stories and tools rely on, on the page as served (node tools/spec/contract.mjs, headless Chromium)', check: ['tools/spec/contract.mjs'], s: 15, timeout: 300 },
-  { name: 'own', what: 'every story\'s and tool\'s own tests without a browser, two at a time (node tools/test-own.mjs --no-browser -j 2)', check: ['tools/test-own.mjs', '--no-browser', '-j', '2'], s: 160, timeout: 590 },
+  { name: 'contract', what: 'the names the stories and tools rely on, on the page as served (node tools/spec/contract.mjs, headless Chromium)', check: ['tools/spec/contract.mjs'], s: 8, timeout: 300 },
+  { name: 'own', what: 'every story\'s and tool\'s own tests without a browser, two at a time (node tools/test-own.mjs --no-browser -j 2)', check: ['tools/test-own.mjs', '--no-browser', '-j', '2'], s: 175, timeout: 590 },
 ];
 // a path a docs-only push may change: under docs/, a .md file at the top (AGENTS.md, CLAUDE.md, HANDOVER.md, README.md,
 // NOTICE.md), or architecture.html (the public page written from the docs and the maps; the docs check arch holds it).
