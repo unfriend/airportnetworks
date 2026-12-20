@@ -22,7 +22,7 @@ so they can decide.
 still asks before deletions, force pushes and similar risky commands, whatever `.claude/settings.json` allows. So this
 session and every agent and workflow it starts avoid them, and every agent prompt says so:
 
-- No `rm`, `rm -rf`, `unlink`, `git clean`, `git reset --hard`, `git push --force`, `git branch -D`, `git worktree
+- No `rm`, `rm -rf`, `unlink`, `git clean`, `git reset --hard`, `git push --force` or `--no-verify`, `git branch -D`, `git worktree
   remove --force` or `git checkout -- <file>` that throws work away. Leave clean-up for the person, or say what is left.
 - Temporary files go in the scratchpad (or another git-ignored place), never in the tree, so nothing has to be deleted
   before a commit. `node_modules` (folder or symlink) and `.claude/worktrees/` are git-ignored for this: a worktree's

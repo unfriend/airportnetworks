@@ -18,6 +18,8 @@
 //   tools/vendor/vendor.mjs --check                                          every vendored file against its record (plan row VL)
 //   tools/test-paste.mjs, tools/test-checks.mjs, tools/test-args.mjs         paste.mjs's rules, the one check command, the
 //                                                                           tools' declared flags (plan row MR)
+//   tools/test-prepush.mjs                                                   the push tier and its pre-push hook, in a clone
+//                                                                           of their own (the second modularity review, row 3)
 // These and the lists below are in tools/lib/manifest.mjs, with the generators' checks (one table, plan row MR): the
 // extra tests (EXTRA_TESTS), those left out (LEFT_TESTS) and those known by name (knownTests): tools/engine/test-bake.mjs is given --app (this
 // checkout, or --app <dir>: hello needs release 312) and a relay of its own for a minute or two; test-draw, nets' test and
@@ -39,8 +41,9 @@
 // (relay/test.mjs, tools/collab.mjs, tools/smoke.mjs and smoke-all.mjs, tools/audio.mjs, tools/live.mjs, tools/update.mjs,
 // tools/room-test.mjs, tools/output/test-page.mjs, tools/notes/test.mjs and the bench's tests: docs/agents/testing.md,
 // "Which suite after which change"), the checks that need an argument this run cannot give (tools/voice/check.mjs <key>,
-// tools/logbook/check.mjs <folder>, tools/packages/check.mjs <package> --load), and the builds' and docs' checks (node
-// tools/checks.mjs: the cheap checks of a push to dev, run by themselves).
+// tools/logbook/check.mjs <folder>, tools/packages/check.mjs <package> --load), the builds' and docs' checks (node
+// tools/checks.mjs, run by themselves and as the push tier's first part) and the push tier itself (node tools/prepush.mjs,
+// which runs this run).
 // --only: tests whose path holds one of these words (comma-separated). -j k: k at a time (default 1: the browser parts and
 // the builds the engine tests run share the machine's cores). --timeout: seconds a test may take, in place of its own
 // (300 by default, more for a few: KNOWN). --logs: each test's whole output written there (default: none; a failed test's

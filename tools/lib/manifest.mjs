@@ -24,6 +24,8 @@ import { shellStamp } from './shell.mjs';
 //   warn     a red result is a warning, never a failure (docs/now.md's old step lines: the main conversation's to move)
 //   s        about how many seconds on the cloud machine (17 December 2026)
 //   test     tools/test-own.mjs runs it too (its own tests' run)
+//   readsDocs it reads a doc (a file under docs/ or a .md file at the top): one of the docs checks, which alone run for a
+//            push that changes only docs (node tools/checks.mjs --docs; tools/prepush.mjs, the push tier and its hook)
 //   doc      its row of the "Built files" table: [built file, source, build]; part: the row whose doc names it too
 export const CHECKS = [
   { name: 'paste', what: 'shared.js and index.html pasted from their parts', writes: ['shared.js', 'index.html'], reads: ['tools/shell/shared/', 'tools/shell/index/'],
@@ -56,10 +58,10 @@ export const CHECKS = [
     build: 'node tools/packages/scan.mjs', check: ['tools/packages/scan.mjs', '--check'], after: ['stories', 'lowpoly'], by: 'stories', s: 0.3,
     doc: ['`packages/index.json`; `extras/index.json` (v373)', '`packages/*/` (the order: each `story.json`\'s `order`); `extras/*/extra.json` and each extra\'s files', '`node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it; `--check` names an extra whose folder is gone)'] },
   { name: 'release', what: 'the release\'s files (also runs scan, home, pack and paste)', writes: ['version.json', 'whatsnew/', 'index.html (its stamps: the release, HOST.mods FILES, HOW and MODS_FP)', 'sw.js (SHELL)', 'relay/api/files.mjs (APP_FILES, APP_DIRS, APP_DEEP, SHELL_FILES)', 'tools/engine/kept-names.json'], reads: ['sw.js VERSION', 'whatsnew.json', 'tools/app-files.mjs', 'stories/list.js', 'the shell\'s files'],
-    build: 'node tools/release.mjs', check: ['tools/release.mjs', '--check'], after: ['paste', 'pack', 'home', 'scan'], s: 0.8,
+    build: 'node tools/release.mjs', check: ['tools/release.mjs', '--check'], after: ['paste', 'pack', 'home', 'scan'], s: 0.8, readsDocs: true,
     doc: ['`version.json`, `whatsnew/`, `index.html`\'s stamps, `tools/engine/kept-names.json`; the lists stamped from the app\'s files (text in files edited by hand): `sw.js` `SHELL`, `index.html`\'s `HOST.mods` `FILES`, `HOW` and `MODS_FP`, `relay/api/files.mjs`\'s `APP_FILES`, `APP_DIRS`, `APP_DEEP` and `SHELL_FILES`', '`sw.js` `VERSION`, `whatsnew.json`, the shell\'s files; `tools/app-files.mjs` (and `stories/list.js` for `SHELL`\'s story files)', '`node tools/release.mjs` (`--check`)'] },
   { name: 'arch', what: 'the public architecture page and its figures', writes: ['architecture.html', 'docs/architecture/*.svg'], reads: ['src/program.json', 'engine.js', 'tools/app-files.mjs', 'packages/index.json', 'docs/maps/'],
-    build: 'node tools/docs/arch.mjs', check: ['tools/docs/arch.mjs', '--check'], after: ['release'], s: 0.7,
+    build: 'node tools/docs/arch.mjs', check: ['tools/docs/arch.mjs', '--check'], after: ['release'], s: 0.7, readsDocs: true,
     doc: ['`architecture.html`, `docs/architecture/*.svg`', 'the builds (`src/program.json`, `engine.js`, `tools/app-files.mjs`, `packages/index.json`); the maps (`docs/maps/`: each svg, `kit.css`, the captions in `README.md`, `seams.json`)', '`node tools/docs/arch.mjs` (`--check`), after each release'] },
   { name: 'vendor', what: 'every vendored file against its record', writes: ['three.min.js', 'three-r187.min.js', 'tools/studio/vendor-r187/*.js'], reads: ['tools/vendor/manifest.json'],
     build: 'node tools/vendor/three.mjs core 0.187.0', check: ['tools/vendor/vendor.mjs', '--check'], s: 0.2, test: true, timeout: 120,
@@ -106,36 +108,36 @@ export const CHECKS = [
   // (the modularity and code review, plan row MR, row 8) HOST's groups: no page, so one of the cheap checks
   { name: 'groups', what: 'HOST\'s groups (tools/spec/surface.json): each file uses only what its audience may, each name in a group', build: null, check: ['tools/spec/contract.mjs', '--only', 'groups'], s: 0.5 },
   { name: 'surface', what: 'HOST\'s groups as tables: the story group in tools/packages/SPEC.md, HOST.collab\'s in docs/agents/shared-rooms.md', writes: ['tools/packages/SPEC.md (its story group table)', 'docs/agents/shared-rooms.md (its HOST.collab table)'],
-    reads: ['tools/spec/surface.json'], build: 'node tools/spec/surface.mjs', check: ['tools/spec/surface.mjs', '--check'], s: 0.1,
+    reads: ['tools/spec/surface.json'], build: 'node tools/spec/surface.mjs', check: ['tools/spec/surface.mjs', '--check'], s: 0.1, readsDocs: true,
     doc: ['the tables of HOST\'s groups in `tools/packages/SPEC.md` ("What a story may use of HOST") and `docs/agents/shared-rooms.md` ("Which `HOST.collab` members a story may use")', '`tools/spec/surface.json` (edited by hand)', '`node tools/spec/surface.mjs` (`--check`), then `node tools/docs/toc.mjs`'] },
   // (the modularity and code review, plan row MR, row 11, step 0) the units of shared.js: their surfaces held, in Node, a
   // quarter of a second
   { name: 'units', what: 'the units of shared.js: no crossing of their written surfaces (tools/shell/units.json), and their table', writes: ['docs/agents/shared-rooms.md (its units table)'],
-    reads: ['tools/shell/shared/', 'tools/shell/units.json'], build: 'node tools/shell/units.mjs --write-doc', check: ['tools/shell/units.mjs', '--check'], after: ['paste'], s: 0.3,
+    reads: ['tools/shell/shared/', 'tools/shell/units.json'], build: 'node tools/shell/units.mjs --write-doc', check: ['tools/shell/units.mjs', '--check'], after: ['paste'], s: 0.3, readsDocs: true,
     doc: ['the table "The units of shared.js" in `docs/agents/shared-rooms.md`', '`tools/shell/units.json` (each unit\'s anchors and why by hand; its lines and names by `--fit`) and `tools/shell/shared/`', '`node tools/shell/units.mjs --write-doc` (`--check` refuses a crossing; `--fit` after a merge moved a unit\'s lines)'] },
   { name: 'records-doc', what: 'the studio\'s records table in docs/agents/studio.md, from tools/studio/engine/records.js', writes: ['docs/agents/studio.md (its records table)'],
-    reads: ['tools/studio/engine/records.js'], build: 'node tools/studio/test-records.mjs --doc', check: ['tools/studio/test-records.mjs', '--doc', '--check'], after: ['studio'], s: 0.5,
+    reads: ['tools/studio/engine/records.js'], build: 'node tools/studio/test-records.mjs --doc', check: ['tools/studio/test-records.mjs', '--doc', '--check'], after: ['studio'], s: 0.5, readsDocs: true,
     doc: ['the records table in `docs/agents/studio.md` ("`layout.json`")', '`tools/studio/engine/records.js` (and the built studio\'s `NETK` for the data networks\' limit)', '`node tools/studio/test-records.mjs --doc` (`--doc --check`)'] },
   // (the modularity and code review, plan row MR, row 12, step 3a) the studio's registry of kinds: every kind's entry and
   // hooks, kindOn only at a kind's file's top level, it.K set in makeItem alone, the letter tests left; in Node, about a second
   // (the built file's own --check is the check studio's, before it)
   { name: 'studio-kinds', what: 'the studio\'s registry of kinds (tools/studio/engine/kinds.js): each kind\'s hooks, filled only at a file\'s top level, it.K from makeItem alone, the item card and makeItem against the builds before, the letter tests left for all thirteen kinds (a shrink-only list)', build: null, check: ['tools/studio/test-kinds.mjs', '--no-build'], after: ['studio'], s: 3 },
   { name: 'toc', what: 'the docs/agents files\' tables of contents', writes: ['docs/agents/*.md (their tables)'], reads: ['docs/agents/*.md'],
-    build: 'node tools/docs/toc.mjs', check: ['tools/docs/toc.mjs', '--check'], s: 0.1,
+    build: 'node tools/docs/toc.mjs', check: ['tools/docs/toc.mjs', '--check'], s: 0.1, readsDocs: true,
     doc: ['the tables of contents of `docs/agents/*.md`', 'their headings', '`node tools/docs/toc.mjs` (`--check`), after editing one'] },
-  { name: 'rules', what: 'the docs\' rules a script can check (warnings)', build: null, check: ['tools/docs/rules.mjs'], s: 0.2 },
+  { name: 'rules', what: 'the docs\' rules a script can check (warnings)', build: null, check: ['tools/docs/rules.mjs'], s: 0.2, readsDocs: true },
   // (19 December 2026) the hand-drawn maps in docs/maps/: in Node the lint and the facts (every number and name on a map
   // against the tree, docs/maps/facts.json); in a browser the measure, and the pictures written only from a clean measure
-  { name: 'maps', what: 'the hand-drawn maps in docs/maps/: only the kit\'s style, and every number and name on them against the tree (docs/maps/facts.json)', build: null, check: ['tools/docs/maps.mjs', '--check'], s: 0.2 },
+  { name: 'maps', what: 'the hand-drawn maps in docs/maps/: only the kit\'s style, and every number and name on them against the tree (docs/maps/facts.json)', build: null, check: ['tools/docs/maps.mjs', '--check'], s: 0.2, readsDocs: true },
   { name: 'maps-measure', what: 'the maps measured in a browser: every text inside its box, no arrow through a panel', writes: ['docs/maps/*.png'], reads: ['docs/maps/*.svg', 'docs/maps/kit.css', 'fonts/'],
     build: 'node tools/docs/maps.mjs --render', check: ['tools/docs/maps.mjs', '--measure'], browser: true, s: 4,
     doc: ['`docs/maps/*.png`', '`docs/maps/<name>.svg` (by hand), `kit.css`, `fonts/`', '`node tools/docs/maps.mjs --render` (a browser; measures first and refuses a map that breaks a rule; `--measure`; `--check` for the facts)'] },
   { name: 'maps-page', what: 'the maps inline on architecture.html measured in a browser, light and dark: every text inside its box, each element as on its own page, no sideways scroll of the page at 420 px', build: null,
     check: ['tools/docs/maps.mjs', '--measure', '--page', 'architecture.html'], browser: true, s: 5 },
-  { name: 'collab-flags', what: 'the room test\'s rounds: every flag a round registers has its row in docs/agents/testing.md, every flag of the runner\'s own its mention', build: null, check: ['tools/collab.mjs', '--check-docs'], s: 0.3 },
-  { name: 'now', what: 'docs/now.md\'s step lines under 24 hours', build: 'node tools/docs/now.mjs', check: ['tools/docs/now.mjs', '--check'], warn: true, s: 0.1 },
+  { name: 'collab-flags', what: 'the room test\'s rounds: every flag a round registers has its row in docs/agents/testing.md, every flag of the runner\'s own its mention', build: null, check: ['tools/collab.mjs', '--check-docs'], s: 0.3, readsDocs: true },
+  { name: 'now', what: 'docs/now.md\'s step lines under 24 hours', build: 'node tools/docs/now.mjs', check: ['tools/docs/now.mjs', '--check'], warn: true, s: 0.1, readsDocs: true },
   { name: 'syntax', what: 'node --check on the scripts changed since dev on GitHub (origin/dev) and not committed', build: null, check: 'syntax', s: 1 },
-  { name: 'built-files', what: 'docs/agents/releases.md\'s "Built files" table as this table prints it', build: 'node tools/checks.mjs --write-doc', check: 'built-files', s: 0.1 },
+  { name: 'built-files', what: 'docs/agents/releases.md\'s "Built files" table as this table prints it', build: 'node tools/checks.mjs --write-doc', check: 'built-files', s: 0.1, readsDocs: true },
 ];
 
 // the generators with a --check that have no row above, and why (the built-files check cannot see them: keep this list
@@ -176,7 +178,7 @@ export function knownTests(app) {
 }
 // the tests outside the folders test-own reads (packages/<key>/src, tools/engine, tools/studio, tools/packages, tools/spec)
 export const EXTRA_TESTS = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/docs/test-maps.mjs', 'tools/three/test-compat.mjs',
-  'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/shell/test-units.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
+  'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/test-prepush.mjs', 'tools/shell/test-units.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
 export const LEFT_TESTS = [
   ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],
   ['tools/collab.mjs', 'shared rooms: about 50 minutes, relays and pages of its own'],
@@ -189,6 +191,7 @@ export const LEFT_TESTS = [
   ['tools/voice/check.mjs', 'needs a story key and a browser (after a narration is rendered)'],
   ['tools/logbook/check.mjs', 'needs the logbook\'s folder, pulled from the relay'],
   ['tools/packages/check.mjs', 'needs a package and opens it in a browser (--load)'],
-  ['node tools/checks.mjs', 'the builds\' and docs\' checks (tools/lib/manifest.mjs): the cheap checks of a push to dev, run by themselves'],
+  ['node tools/checks.mjs', 'the builds\' and docs\' checks (tools/lib/manifest.mjs): the cheap checks, run by themselves and in the push tier'],
+  ['node tools/prepush.mjs', 'the push tier: it runs this run itself, after checks.mjs, check.mjs over every package and contract.mjs (its own test, tools/test-prepush.mjs, is in)'],
   ['tools/vendor/cross.mjs, tools/vendor/vendor.mjs --outdated and --sources', 'the network: pinned libraries fetched (an offline run says skipped, exit 3, never a pass)'],
 ];
