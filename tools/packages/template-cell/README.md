@@ -47,7 +47,7 @@ timeline as data); this folder differs in these files:
   the story does in Node (`tools/engine/cellk.mjs`) and each of `facts`' and `madeFacts`' numbers checked.
 
 Start one with `node tools/packages/new.mjs <key> --cell --build` (`--set <name>` names the cell's set, `cell` when unsaid;
-`tools/packages/AUTHORING.md`, "Quick start"), then `node tools/packages/check.mjs packages/<key> --load`. By hand: copy it
+`tools/packages/AUTHORING.md`, "Start here"), then `node tools/packages/check.mjs packages/<key> --load`. By hand: copy it
 as the template (`tools/packages/AUTHORING.md`, section 2, with `template-cell` for `template`), give `story.json`
 `"needs"` the build's floor (the cell parts' release: the build prints the lowest), build, scan and check.
 `tools/packages/AUTHORING.md`, section 16, "A cell story", says what to change first: your proteins and their places, a

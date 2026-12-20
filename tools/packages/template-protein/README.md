@@ -53,7 +53,7 @@ folder differs in these files:
   molecule it wants fitting.
 
 Start one with `node tools/packages/new.mjs <key> --protein --build` (`--set <name>` names the set, `prot` when unsaid;
-`tools/packages/AUTHORING.md`, "Quick start"), then `node tools/packages/check.mjs packages/<key> --load`. By hand: copy it
+`tools/packages/AUTHORING.md`, "Start here"), then `node tools/packages/check.mjs packages/<key> --load`. By hand: copy it
 as the template (`tools/packages/AUTHORING.md`, section 2, with `template-protein` for `template`), copy the four
 structure files and their `index.json` entries from `packages/ppicell/models/` into the package's `models/`, give
 `story.json` `"needs"` the build's floor (the protein parts' release: the build prints the lowest), build, scan and check.

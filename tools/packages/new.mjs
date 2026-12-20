@@ -1,5 +1,5 @@
 // A new story package from the template (F5, 8 December 2026: the trial of that day copied the template by hand, renamed
-// its example set in five places of four files and could delete nothing; tools/packages/AUTHORING.md, "Quick start").
+// its example set in five places of four files and could delete nothing; tools/packages/AUTHORING.md, "Start here").
 // usage (from anywhere): node tools/packages/new.mjs <key> [--globe | --net | --cell | --protein | --body | --zoom | --data] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
 // It writes packages/<key>/ in the app's folder (the folder this tool is in, or --root's: a copy elsewhere, a test's):
 //   story.json   the key, the title (--title, else FILL IN), "list": "hidden", "engine": 1, needs the lowest the

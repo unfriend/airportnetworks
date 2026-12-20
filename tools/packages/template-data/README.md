@@ -41,7 +41,7 @@ timeline as data); this folder differs in these files:
   with its source, the generator's facts agreeing with the numbers looked up.
 
 Start one with `node tools/packages/new.mjs <key> --data --build` (`--set <name>` names the set, `island` when unsaid;
-`tools/packages/AUTHORING.md`, "Quick start"), then `node tools/packages/check.mjs packages/<key> --load`. By hand: copy it
+`tools/packages/AUTHORING.md`, "Start here"), then `node tools/packages/check.mjs packages/<key> --load`. By hand: copy it
 as the template (`tools/packages/AUTHORING.md`, section 2, with `template-data` for `template`, its `data/` as `src/data/`),
 give `story.json` `"needs"` the build's floor (the data parts' release: the build prints the lowest), build, scan and
 check. `tools/packages/AUTHORING.md`, section 20, "A data story", says what to change first: the generator's reading and

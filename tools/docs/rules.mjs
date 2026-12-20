@@ -29,10 +29,11 @@
 //              (a line meaning the older copy names both); "the engine's N parts", "N parts in tools/engine" or "N
 //              `//#part` lines" against the //#part lines of tools/engine/e1_head.js to e7_app.js; "as it is at
 //              networks-vN" against sw.js's VERSION
-//   pointers   in the package docs, a pointer that leads nowhere: `<file>.md`, "<heading>" (the file from the root, else
-//              beside the doc) or section N, "<heading>" (in the doc itself, or in the file named just before) whose
-//              heading or bold lead is not found (its words in order among a heading's: "The cell" finds "The cell (S1,
-//              9 December 2026)"); `<file>:N` (or N-M) past the file's end or naming no file
+//   pointers   in the package docs and the templates' READMEs (tools/packages/template*/README.md, 20 December 2026: six
+//              still named the guide's old "Quick start"), a pointer that leads nowhere: `<file>.md`, "<heading>" (the
+//              file from the root, else beside the doc) or section N, "<heading>" (in the doc itself, or in the file named
+//              just before) whose heading or bold lead is not found (its words in order among a heading's: "The cell"
+//              finds "The cell (S1, 9 December 2026)"); `<file>:N` (or N-M) past the file's end or naming no file
 // It cannot check (left to people and the review): whether a rule belongs in AGENTS.md or a detail file; whether a moved
 // sentence kept its meaning (tools/docs/kept.mjs proves only that its words are somewhere); whether an owner's quote is
 // word for word; whether a status line in docs/now.md is still true; the guard hook's own judgement of a command (its
@@ -71,6 +72,8 @@ const read = f => { try { return fs.readFileSync(P(f), 'utf8'); } catch { return
 const agentFiles = () => { try { return fs.readdirSync(P('docs/agents')).filter(f => f.endsWith('.md')).sort().map(f => `docs/agents/${f}`); } catch { return []; } };
 // the package docs a story's author reads: the guide, the contract, the drawing rules
 const pkgDocs = () => { try { return fs.readdirSync(P('tools/packages')).filter(f => f.endsWith('.md')).sort().map(f => `tools/packages/${f}`); } catch { return []; } };
+// the templates' READMEs (tools/packages/template*/README.md): read by pointers alone (each new story's author meets one)
+const tplDocs = () => { try { return fs.readdirSync(P('tools/packages')).filter(d => /^template(-|$)/.test(d) && read(`tools/packages/${d}/README.md`) !== null).sort().map(d => `tools/packages/${d}/README.md`); } catch { return []; } };
 // a heading's words, lower case; and whether a quoted heading q stands in h: its words a run of h's, or, where q leaves
 // words out with "...", each piece a run, in order ("The cell (S1)" in "The cell (S1, 9 December 2026)")
 const words = t => t.toLowerCase().replace(/[`*_]/g, '').split(/[^a-z0-9@#~'’]+/).map(w => w.replace(/^['’]+|['’]+$/g, '')).filter(Boolean);
@@ -244,7 +247,7 @@ const checks = {
       const near = path.posix.join(path.posix.dirname(doc), name);
       return read(near) !== null ? near : read(name) !== null ? name : null;
     };
-    for (const doc of pkgDocs()) {
+    for (const doc of [...pkgDocs(), ...tplDocs()]) {
       const t = read(doc) || '', flat = t.replace(/\n/g, ' ');
       const lineOf = k => t.slice(0, k).split('\n').length;
       // `<file>.md`, "<heading>" and `<file>.md`, section N, "<heading>"; section N, "<heading>" in the doc itself (each

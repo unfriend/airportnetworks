@@ -48,7 +48,7 @@ says holds here (starting, the defaults, the rules, the timeline as data); this 
   chapters show found, the quoted numbers agreeing, the triangles within the starter's bound.
 
 Start one with `node tools/packages/new.mjs <key> --body --build` (`--set <name>` names the set, `body` when unsaid;
-`tools/packages/AUTHORING.md`, "Quick start"), then `node tools/packages/check.mjs packages/<key> --load`. By hand: copy it
+`tools/packages/AUTHORING.md`, "Start here"), then `node tools/packages/check.mjs packages/<key> --load`. By hand: copy it
 as the template (`tools/packages/AUTHORING.md`, section 2, with `template-body` for `template`), give `story.json`
 `"needs"` the build's floor (the body parts' release: the build prints the lowest), build, scan and check.
 `tools/packages/AUTHORING.md`, section 18, "A body story", says what to change first: your organs, the system and the
