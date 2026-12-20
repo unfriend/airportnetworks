@@ -8,7 +8,8 @@ Plan row VL (the owner, 16 December 2026, *Three tiers*; why: `docs/history.md`,
 - **Build tools**: pinned npm packages installed outside the tree against a committed lock (`esbuild-lock.json`:
   esbuild 0.25.12 and its platform packages, each with its sha512 integrity, `npm ci --ignore-scripts` into the run's
   temporary folder), never a dependency.
-- **Tests**: pinned libraries fetched into the system's temporary folder against `cross-lock.json` (`cross.mjs`).
+- **Tests**: pinned libraries fetched into the system's temporary folder against `cross-lock.json` (`cross.mjs`), and
+  since 20 December 2026 Playwright for the push tier on GitHub against `playwright-lock.json` (`playwright.mjs`).
 
 ## The files
 
@@ -20,14 +21,16 @@ Plan row VL (the owner, 16 December 2026, *Three tiers*; why: `docs/history.md`,
 | `three.mjs` | three.js r187's builds and checks (`core <version>`, `addons <version>`, `--check`), moved here from `tools/three/vendor.mjs`, which still runs it (`tools/three/README.md`). Its values are the manifest's. `--esbuild-lock` writes `esbuild-lock.json` again after `ESBUILD` changes. |
 | `esbuild-lock.json` | npm's lock of `ESBUILD` (27 packages: esbuild and its platform packages, every sha512); a build installs it into its own temporary folder and runs `esbuild/bin/esbuild` from there. 17 December 2026: `core 0.187.0` from it gave `three-r187.min.js` byte for byte, and `addons 0.187.0 --out <tmp>` the 14 add-ons (apart from the tool's path in their header line, `tools/three/vendor.mjs` in the committed copies). |
 | `cross.mjs`, `cross-lock.json` | the cross-checks of our science maths with pinned libraries (`docs/agents/testing.md`, "Cross-checks with pinned libraries"). The lock is npm's own, written by `cross.mjs --lock` from `PINS`; it is named so no tool takes the repository for an npm project. |
+| `playwright.mjs`, `playwright-lock.json` | Playwright for the push tier on GitHub (20 December 2026; `.github/workflows/push-tier.yml`, `docs/agents/testing.md`, "When the suites run"): `--install <dir>` runs `npm ci` on the lock (2 packages, playwright and playwright-core, each with its sha512) in a folder outside the tree; `--lock` writes it from `PLAYWRIGHT`. The cloud machine's tools use its own copy of the same version. |
 
 ## The commands
 
 - `node tools/vendor/vendor.mjs --check` - offline, under a second, in `tools/test-own.mjs`: every recorded file there
   with its sha256; a README that lists a file's sha256 on its line says the same; every file under the manifest's
   `roots` (the vendored folders, their subfolders too; a `README.md` excepted) recorded, and each root holding a
-  recorded file, so a removed record or a folder no record names is noticed; each licence file there; both npm locks
-  (every package with a version, an address and a sha512 integrity; esbuild's the version `three.mjs` names); the plain
+  recorded file, so a removed record or a folder no record names is noticed; each licence file there; the three npm locks
+  (every package with a version, an address and a sha512 integrity; esbuild's the version `three.mjs` names, Playwright's
+  the one `playwright.mjs` names); the plain
   scripts run in a Node `vm` (`load.how: 'script'`: `load.after` first, `load.globals` set, `load.strip` taken out once,
   then `load.expect` must be true); `three.mjs --check` for `load.how: 'three'` (r187's core and add-ons). Exit 1 on a
   failure.
@@ -46,6 +49,10 @@ Plan row VL (the owner, 16 December 2026, *Three tiers*; why: `docs/history.md`,
   record, with `from` and the library's version, source and licence, is added by hand first).
 - `node tools/vendor/vendor.mjs --list` - one line a library.
 - `node tools/vendor/cross.mjs [--only airports,mutation,qubits] [--cache <dir>]`, `--lock` - the cross-checks.
+- `node tools/vendor/playwright.mjs --install <dir>`, `--lock` - Playwright for the push tier on GitHub
+  (`.github/workflows/push-tier.yml`): the lock installed by `npm ci` into a folder outside the tree, the one line it
+  prints the path `PLAYWRIGHT_MODULE` takes; `--lock` writes the lock again from `PLAYWRIGHT` (keep it the cloud
+  machine's own copy's version, `node -p "require('playwright/package.json').version"`).
 
 ## What is recorded (16 December 2026)
 

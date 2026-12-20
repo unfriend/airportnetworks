@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (13.2 KB)
-- 154: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
-- 208: Which suite after which change (26.3 KB)
-- 286: The contract test (three.js stage 1) (2.9 KB)
-- 311: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 362: Cross-checks with pinned libraries (2.4 KB)
-- 382: Listing the tests and the docs' tools (8.5 KB)
-- 470: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 526: The smoke test (`tools/smoke.mjs`) (99.2 KB)
-  - 606: Smoke blocks (54.1 KB)
-  - 692: `--only <words>` and `--block <id>` (2.5 KB)
-  - 718: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 728: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1032: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (35.8 KB)
-- 1157: Other tools (64.1 KB)
-- 1233: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1245: Known red results on this machine (33.3 KB)
-- 1310: Traps for a test writer (12.2 KB)
-- 1423: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (13.9 KB)
+- 161: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (4.9 KB)
+- 215: Which suite after which change (26.3 KB)
+- 293: The contract test (three.js stage 1) (2.9 KB)
+- 318: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 369: Cross-checks with pinned libraries (2.4 KB)
+- 389: Listing the tests and the docs' tools (8.5 KB)
+- 477: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
+- 533: The smoke test (`tools/smoke.mjs`) (99.2 KB)
+  - 613: Smoke blocks (54.1 KB)
+  - 699: `--only <words>` and `--block <id>` (2.5 KB)
+  - 725: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 735: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1039: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (35.8 KB)
+- 1164: Other tools (64.1 KB)
+- 1240: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1252: Known red results on this machine (33.3 KB)
+- 1317: Traps for a test writer (12.2 KB)
+- 1430: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -108,24 +108,31 @@ tools/test-prepush.mjs` (in `tools/test-own.mjs`; below, "Every own test in one 
 tier on GitHub's runners on every push to `dev` and `main`, every pull request to them and by hand (*Run workflow* on
 the Actions tab), so a branch rule on `main` can require it: `main` then moves only to a commit whose check passed
 (`docs/agents/releases.md`, "Git steps"). The workflow and its one job are both named `push tier`, the check's name the
-rule requires: renaming the job breaks the rule. On `ubuntu-latest` (4 cores; the repository is public, so the minutes
-cost nothing), with a read-only token and no secrets: the commit checked out with the whole history (`actions/checkout`,
-`fetch-depth: 0`, about 220 MB: `tools/studio/test-records.mjs` finds the studio's build before its step 1b with `git
-log`, so a shallow clone fails it), no credentials kept, Node 22.23.5 (`actions/setup-node`; both actions pinned by
-commit, their version in a comment), Playwright 1.63.0 installed with npm into the runner's temporary folder (no
-`package.json` in the repository), Chromium's headless shell with its system libraries (`playwright install --with-deps
---only-shell chromium`), `PLAYWRIGHT_MODULE` pointing there, then `node tools/prepush.mjs --deadline 900`, whose exit
-code is the check's: a runner has no 590 s cut and may be slower, so 15 minutes, inside the job's 20, and a tier cut
-there still ends with its own line. A newer push to the same branch cancels the run before it (that commit's check reads
-*cancelled*). What it does not do: its stamp stays on the runner (the hook reads only this clone's `.git/prepush.json`,
-so a session still runs the tier before a push), and the cheap checks' `syntax` row compares with `origin/dev`, which on
-a push is the pushed commit or ahead of it, so it parses no file there (the other parts load every script; on a pull
-request to `dev` it parses what the request changes). A change to the workflow is code to the hook, not docs. Proved on
-20 December 2026 in a clean clone on the cloud machine (fetched as the action fetches), the workflow's own scripts run
-in order with nothing of the cloud machine's (no `node_modules` link, no `/opt/pw-browsers`, no `NODE_OPTIONS`, an empty
-home): green, the tier in 280 s (the clone 17 s, Playwright and its browser 10 s; its first try, a shallow clone, found
-`test-records.mjs`'s need of the history, its second `test-uses.mjs`'s cut program, below in "Known red results"); only
-GitHub proves the two actions and `--with-deps`' `apt-get`.
+rule requires: renaming the job breaks the rule. On `ubuntu-24.04`, the cloud machine's Ubuntu, not `ubuntu-latest`
+(26.04 by December 2026: `--with-deps` installs the libraries of whichever Ubuntu runs, and the tier was proved with
+24.04's; 4 cores; the repository is public, so the minutes cost nothing), with a read-only token and no secrets: the
+commit checked out with the whole history (`actions/checkout`, `fetch-depth: 0`, about 220 MB:
+`tools/studio/test-records.mjs` finds the studio's build before its step 1b with `git log`, so a shallow clone fails
+it), no credentials kept, Node 22.23.5 (`actions/setup-node`, which finds it in `actions/node-versions`' manifest, else
+on nodejs.org; both actions pinned by commit, their version in a comment), Playwright 1.63.0 from its lock (`node
+tools/vendor/playwright.mjs --install`, `tools/vendor/playwright-lock.json`: `npm ci` checks each package's sha512; the
+third tier, `tools/vendor/README.md`) into the runner's temporary folder (no `package.json` in the repository),
+Chromium's headless shell with its system libraries (`playwright install --with-deps --only-shell chromium`),
+`PLAYWRIGHT_MODULE` pointing there, then `node tools/prepush.mjs --deadline 900`, whose exit code is the check's: a
+runner has no 590 s cut and may be slower, so 15 minutes, inside the job's 20, and a tier cut there still ends with its
+own line. A push never cancels a run (each run its own concurrency group): every pushed commit gets its own check, so
+`main` can move to any of them, though a push of several commits checks only its newest; a pull request's newer push
+cancels its run before. A red run that was the runner's, not the code's, the owner re-runs from its page (*Re-run
+jobs*); *Run workflow* checks the newest commit of the branch chosen. What it does not do: its stamp stays on the runner
+(the hook reads only this clone's `.git/prepush.json`, so a session still runs the tier before a push), and the cheap
+checks' `syntax` row compares with `origin/dev`, which on a push is the pushed commit or ahead of it, so it parses no
+file there (the other parts load every script; on a pull request to `dev` it parses what the request changes). A change
+to the workflow is code to the hook, not docs. Proved on 20 December 2026 in a clean clone on the cloud machine (fetched
+as the action fetches), the workflow's own scripts run in order with nothing of the cloud machine's (no `node_modules`
+link, no `/opt/pw-browsers`, no `NODE_OPTIONS`, an empty home): green, the tier in 280 s (the clone 17 s, Playwright and
+its browser 10 s; its first try, a shallow clone, found `test-records.mjs`'s need of the history, its second
+`test-uses.mjs`'s cut program, below in "Known red results"); only GitHub proves the two actions and `--with-deps`'
+`apt-get`.
 
 Reading a commit's result from a session: `gh api repos/unfriend/airportnetworks/commits/<sha>/check-runs --jq
 '.check_runs[] | select(.name == "push tier") | [.status, .conclusion, .id, .html_url] | @tsv'` (`status` queued,
