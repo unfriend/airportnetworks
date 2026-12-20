@@ -78,6 +78,8 @@ const INTERNAL = f => /^logbook\./.test(f) || f === PAGE;   // (the relay's own 
 
 // (--keys a,b,...: the page as it would be with only those packages, the check's second look below)
 const KEYS = (i => (i > 0 && process.argv[i + 1] ? new Set(process.argv[i + 1].split(',')) : null))(process.argv.indexOf('--keys'));
+// (only with --check: a write would put a page of some stories in the place of the whole one)
+if (process.argv.includes('--keys') && !check) { console.error('arch.mjs: --keys works only with --check (a page of some stories is never written)'); process.exit(2); }
 const IX = (x => (KEYS ? Object.assign({}, x, { packages: x.packages.filter(p => KEYS.has(p.key)) }) : x))(JSON.parse(read('packages/index.json')));
 const PK = IX.packages.map(p => {
   const sj = JSON.parse(read(`packages/${p.key}/story.json`));

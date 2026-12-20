@@ -1388,6 +1388,8 @@ airports, proteins and pass (`all.mjs packages/airports/src/sets/graph.js`).
 | `packages/topo/src/sets/look.js` | cdk5, soil |
 | `packages/zoom/src/sets/nucleus.js` | dive |
 
+<!-- the stories these tables cover (tools/engine/takenby.mjs; a story not named here is new): airports cdk5 cellstress crowds dive drawlab endo exhubs exposome exring flock hello lbi micro mutation nmd ovary pass pet ppicell proteins qubits robots soil spatial starter-body starter-cell starter-data starter-net starter-protein starter-zoom topo tutorial zoom -->
+
 <!-- /takenby -->
 
 ### The proof (7 December 2026)
