@@ -1,0 +1,18 @@
+{
+  "version": "networks-v397",
+  "date": "2026-12-20",
+  "new": [
+    "A crowd of proteins shows the same detail every time you jump to the same moment: which proteins are drawn near, middle or far no longer depends on how fast the frames came after the jump.",
+    "A crowd of proteins standing still no longer swaps some proteins between their near and middle look for a second after it settles: fewer fades while the view rests or moves slowly.",
+    "A crowd seen so close that its detailed proteins fill the drawing budget now settles just as calmly: no protein drops to a plainer look just after a jump, and the middle level no longer empties itself while the view rests."
+  ],
+  "test": [
+    "The protein starter's story, sought to the same moment from five others, four times over, shows the same crowd every time and keeps it while paused (before, the first seek of a run could leave a different one).",
+    "A new check in the drawing parts' test: a crowd settled with a level full stays exactly as it is over 60 frames of a still view, and still never goes past its budgets while the view moves through it.",
+    "The same test settles three crowds cut short by the triangle budget: 120 still frames change nothing (before, one protein dropped a level, and in the other two the middle level's limit grew without end)."
+  ],
+  "untested": [
+    "In a headset: the protein starter's and the zoom starter's crowds as you walk round and into them (the near level should change only when a larger protein wants in), and drawlab's mixed crowd.",
+    "On the real headsets: frame time on this release against v396. A crowd at rest now keeps its near level full (up to its budget of 100 near proteins), where v396 let it fall back to 80 or 90 after a jump: a little more to draw at rest, within the budgets, and fewer fades."
+  ]
+}

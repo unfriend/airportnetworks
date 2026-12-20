@@ -23,7 +23,8 @@
 // - MOLC: a crowd at drawlab's middle rungs, its levels, draws and triangles as the renderer counts them, within its
 //   budget, the nearest kept where a level is full; the level switch at a boundary (the margin each way, no flip under a
 //   jitter, the cross-fade drawing both looks for its time, then one); a seek (settle) giving the same buffers as a crowd
-//   made there; the headless times of a settle and of a frame's slice;
+//   made there; the headless times of a settle and of a frame's slice; a settled crowd, its levels full or cut by molTris,
+//   changing nothing while the eye is still (its thresholds bounded moving in);
 // - the fix round of step 10: MOLC with a forced level (no sweep, the thresholds untouched), with a kind that has no surface
 //   and with a px of 0 (no 0 / 0), a fade turned round from where it stands, moved() a slice a frame (the same balls and
 //   copies as a crowd made there); BALLD's colour spans sent a window a frame; LABELD's page made in a slice of its own,
@@ -405,10 +406,32 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
         const s = m.stats(), e = cam.position, size = i => { const R = reach[C.kind[i]], d = Math.hypot(C.pos[3 * i] - e.x, C.pos[3 * i + 1] - e.y, C.pos[3 * i + 2] - e.z); return R / Math.max(d - R * 0.5, R * 0.2); };
         const lo = [Infinity, Infinity, Infinity], hi = [0, 0, 0];
         for (let i = 0; i < 400; i++) { const L = m.level(i), k = size(i); lo[L] = Math.min(lo[L], k); hi[L] = Math.max(hi[L], k); }
+        // a second of frames with the eye still: settled with both levels full, nothing changes (20 December 2026: a full
+        // level's threshold rose though none was turned away, and the fades it set off, timed by the clock, left the
+        // levels where the frames' pace put them)
+        const lv0 = Array.from({ length: 400 }, (_, i) => m.level(i)).join(''), q0 = JSON.stringify(s);
+        for (let f = 1; f <= 60; f++) m.update(f / 60, cam);
+        const rest = { same: Array.from({ length: 400 }, (_, i) => m.level(i)).join('') === lv0, stats: JSON.stringify(m.stats()) === q0, s: m.stats() };
         // four seconds of frames moving through the crowd: never past the budget, its slots fading out counted
         let most = [0, 0];
-        for (let f = 0; f < 240; f++) { look(0.001, 0, 0.4 - f * 0.003); m.update(f / 60, cam); const q = m.stats(); most = [Math.max(most[0], q.slotsNear), Math.max(most[1], q.slotsMid)]; }
-        out.budget = { s, lo, hi, most, kN: m.stats().kN };
+        for (let f = 0; f < 240; f++) { look(0.001, 0, 0.4 - f * 0.003); m.update(1 + f / 60, cam); const q = m.stats(); most = [Math.max(most[0], q.slotsNear), Math.max(most[1], q.slotsMid)]; }
+        out.budget = { s, lo, hi, most, kN: m.stats().kN, rest };
+        m.dispose();
+      }
+      // crowds cut by molTris, settled, the eye still for 120 frames, then moving in (20 December 2026, the review of
+      // networks-v397: a smaller copy the settle kept past the cut, under the line the sweep keeps its level above, went
+      // down at the first sweep; and with the near copies filling molTris, the middle's threshold rose 15 % a sweep without
+      // end, a near molecule turned away that no rise could let in)
+      out.trisCut = [];
+      for (const [n, seed, eye, budget] of [[3000, 4100, [0.09, 0.0675, 0.45], { molTris: 60000 }], [3000, 4100, [0.09, 0.0675, 0.45], { molTris: 30000 }], [400, 78, [0, 0, 0.1], { molNear: 30, molTris: 20000 }]]) {
+        const C = crowd(n, seed), m = MOLC.make(null, Object.assign({ kinds, renderer: r, budget }, C));
+        look(...eye); m.update(0, cam);
+        const lvs = () => Array.from({ length: n }, (_, i) => m.level(i)).join(''), lv0 = lvs(), s0 = m.stats(), q0 = JSON.stringify(s0);
+        for (let f = 1; f <= 120; f++) m.update(f / 60, cam);
+        const same = lvs() === lv0, stats = JSON.stringify(m.stats()) === q0;
+        let most = 0, kMost = 0;
+        for (let f = 0; f < 120; f++) { look(eye[0], eye[1], eye[2] * (1 - f / 150)); m.update(3 + f / 60, cam); const q = m.stats(); most = Math.max(most, q.tris); kMost = Math.max(kMost, q.kN, q.kM); }
+        out.trisCut.push({ n, budget, s0: [s0.mid, s0.near, s0.tris, +s0.kN.toFixed(3), +s0.kM.toFixed(3)], same, stats, most, kMost: +kMost.toFixed(3) });
         m.dispose();
       }
       // the boundary: one ubiquitin on the z axis; the eye where its reach is the middle threshold (14 px), then a little
@@ -487,6 +510,13 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
     ok(inRung && inRung.s.near > 0 && inRung.s.mid > 0 && inRung.s.far > 0, 'MOLC 3,000 from inside: all three levels in use', JSON.stringify(inRung && inRung.s));
     const B = mc.budget;
     ok(B.s.near === 3 && B.s.mid === 60 && B.lo[2] >= B.hi[1] && B.lo[1] >= B.hi[0] && B.most[0] <= 3 && B.most[1] <= 60, 'MOLC: full levels hold their budgets (3 near, 60 middle), the largest on screen in each; never past them over 4 s of frames through the crowd (slots fading out counted)', JSON.stringify(B));
+    ok(B.rest && B.rest.same && B.rest.stats, 'MOLC settled with full levels, the eye still: 60 frames change no level, threshold or fade (a full level that turns none away keeps its threshold)', JSON.stringify(B.rest));
+    const TC = mc.trisCut;
+    ok(TC.length === 3 && TC.every(c => c.s0[2] > 0.9 * c.budget.molTris && c.s0[2] <= c.budget.molTris && c.s0[1] > 0), 'MOLC crowds cut by molTris (60,000 and 30,000 triangles for 3,000; 20,000 for 400): settled to within 10 % of it, some near', JSON.stringify(TC));
+    ok(TC.every(c => c.same && c.stats), 'MOLC settled where molTris cuts a level, the eye still: 120 frames change no level, threshold or fade (a copy kept past the cut under the sweep\'s line goes down at the settle; the middle\'s threshold does not rise for a near molecule its triangles could never let in)', JSON.stringify(TC));
+    // (the triangles are not checked here: a molecule fading a level down holds both slots, its new one taken with no look
+    // at molTris, so a crowd moving in goes a little past it for a fade's time, 3 % here; as it was before)
+    ok(TC.every(c => c.kMost < 1000), 'MOLC moving into crowds cut by molTris: the thresholds stay bounded (the middle\'s rose to 12 million and past before)', JSON.stringify(TC));
     const E = mc.edge;
     ok(JSON.stringify(E.lv) === '[0,0,1,1,1,0,2]', 'MOLC at a boundary: far under it, far just past it (the margin), middle past the margin, still middle just under, far past the margin down, near when large', JSON.stringify(E.lv));
     ok(E.flips === 0, 'MOLC at a boundary: no flip in 120 frames of the eye swaying 8 % either side of it', E.flips);
