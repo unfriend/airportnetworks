@@ -10,7 +10,8 @@ import { homeContext } from './02-start-page-and-headset.mjs';
 // fire, the listener it added is gone, its page parts too. A factory that returns nothing fails the same way; the broken
 // one asked for again is fetched and run again and fails again; then hello starts and plays.
 // (b) A story's hook that throws on every call (collab.state through HOST.place, collab.scene through HOST.stage, 40 calls
-// each) says it once on the console and once in the room's log ('story hook failed'); the story run again says it once more.
+// each) says it once on the console and once in the room's log ('story hook failed'); another story (exring) says its own
+// once, and hello started again says it once more.
 // (c) In a pretend headset on the shell's own Stories screen (HOST.home, bare): the story fails, the session and the cards
 // stay, the reason on their header; then hello starts in the same session.
 const BROKEN = {
@@ -100,13 +101,13 @@ block('story fails to start', async () => {
     const built = k => lp.waitForFunction(k => HOST.curKey === k && HOST.cur && !HOST.busy && HOST.cur.peek('LOAD.done'), k, { timeout: 120000 });
     const count = re => warns.filter(s => re.test(s)).length;
     // 40 calls through the shell's own readers, each hook made to throw
-    const hammer = () => lp.evaluate(() => {
+    const hammer = k => lp.evaluate(k => {
       const C = HOST.cur.collab;
       C.state = () => { throw new Error('boom in state'); };
       C.scene = () => { throw new Error('boom in scene'); };
       for (let i = 0; i < 40; i++) { HOST.place(); HOST.stage(); }
-      return (window.__collabLog || []).filter(e => e.ev === 'story hook failed' && e.key === 'hello').map(e => e.hook + ': ' + e.e);
-    });
+      return (window.__collabLog || []).filter(e => e.ev === 'story hook failed' && e.key === k).map(e => e.hook + ': ' + e.e);
+    }, k || 'hello');
     try {
       await lp.goto(base + 'index.html#hello');
       await built('hello');
@@ -114,13 +115,16 @@ block('story fails to start', async () => {
       const s1 = count(/The hello story's collab\.state threw/), c1 = count(/The hello story's collab\.scene threw/);
       if (s1 !== 1 || c1 !== 1) out.push(`(b) console lines for 40 throws each: collab.state ${s1}, collab.scene ${c1}, not 1 and 1`);
       if (log1.join() !== 'collab.state: boom in state,collab.scene: boom in scene') out.push(`(b) the room's log: ${JSON.stringify(log1)}`);
-      // the story run again: said once more
-      await lp.evaluate(() => HOST.rerun(HOST.meta('hello')));
+      // another story, then hello again: each said once (the record starts again as a story runs)
+      await lp.evaluate(() => HOST.start('exring'));
+      await built('exring');
+      const logX = await hammer('exring');
+      await lp.evaluate(() => HOST.start('hello'));
       await built('hello');
       const log2 = await hammer();
-      const s2 = count(/The hello story's collab\.state threw/);
-      if (s2 !== 2 || log2.length !== 4) out.push(`(b) after the story ran again: ${s2} console lines for collab.state, ${log2.length} log lines, not 2 and 4`);
-      console.log(`  story fails to start: hook faults said ${s1} + ${c1}, then ${s2 - s1} more after a run again; the log: ${log1.join('; ')}`);
+      const s2 = count(/The hello story's collab\.state threw/), sX = count(/The exring story's collab\.state threw/);
+      if (s2 !== 2 || log2.length !== 4 || sX !== 1 || logX.length !== 2) out.push(`(b) after exring and hello again: ${s2} console lines for hello's collab.state, ${log2.length} of its log lines, ${sX} and ${logX.length} for exring, not 2, 4, 1 and 2`);
+      console.log(`  story fails to start: hook faults said ${s1} + ${c1}, exring's ${sX}, then hello's ${s2 - s1} more once it ran again; the log: ${log1.join('; ')}`);
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'story fails to start: ' + o));
   });
