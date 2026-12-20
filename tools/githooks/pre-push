@@ -1,0 +1,13 @@
+#!/bin/sh
+# The repository's pre-push hook (the second modularity review, row 3; docs/agents/testing.md, "When the suites run"): a
+# push goes through when the push tier (node tools/prepush.mjs) passed on the tree pushed, when every commit is already on
+# a remote, or when only docs changed and the docs checks pass; else it is refused with a line saying what to run. The
+# judgement is tools/prepush.mjs --hook's (git's lines on stdin, passed on). Enabled per clone with
+#   git config core.hooksPath tools/githooks
+# (a cloud session's .claude/hooks/session-start.sh sets it). git push --no-verify skips it: the owner's call, never a
+# session's. A plain sh script, so it runs on Linux, macOS and Git for Windows; keep it LF and executable.
+command -v node >/dev/null 2>&1 || {
+  echo "pre-push: refused: node is not on the PATH, so the push tier's stamp cannot be read (install Node.js 22 or later)" >&2
+  exit 1
+}
+exec node "$(dirname "$0")/../prepush.mjs" --hook "$@"
