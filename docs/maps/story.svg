@@ -7,7 +7,7 @@
   <rect x="0" y="0" width="1280" height="800" fill="url(#dots)"/>
   <text class="h" x="40" y="62">How a story is put together</text>
   <text class="sub" x="40" y="88">From an author's folder to a narrated story with explore mode, on a desktop, a phone or in a headset</text>
-  <text class="tag" x="1240" y="62" text-anchor="end">drawn at v395 · 19 Dec 2026</text>
+  <text class="tag" x="1240" y="62" text-anchor="end">drawn at v395 · 20 Dec 2026</text>
 
   <!-- 1 the author's folder -->
   <rect class="panel" x="40" y="136" width="216" height="352" rx="10"/>
@@ -123,7 +123,7 @@
   <rect class="chip open" x="584" y="654" width="160" height="52" rx="6"/>
   <text class="t" x="596" y="676">12 read the old way</text>
   <text class="s" x="596" y="694">the list only shrinks</text>
-  <text class="s" x="290" y="728">20 of the 32 packages declare their hooks; the other 12</text>
+  <text class="s" x="290" y="728">22 of the 34 packages declare their hooks; the other 12</text>
   <text class="s" x="290" y="746">are still read by a fallback in the shell.</text>
 
   <!-- headset -->

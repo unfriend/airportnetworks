@@ -69,7 +69,7 @@ stories there by a fallback.
 A map is redrawn when `--check` says a fact is stale, or when a seam it shows changes: edit the svg (and the fact's
 words and value in `facts.json`), run `--check`, then `--render`, then `node tools/docs/arch.mjs` (the page holds the maps), and commit the svg, the png,
 `facts.json` and `architecture.html` together.
-The tag at the top right says the release and day the map was drawn (`drawn at v395 · 19 Dec 2026`); it is not checked
+The tag at the top right says the release and day the map was drawn (`drawn at v395 · 20 Dec 2026`); it is not checked
 against `sw.js`, since a map is redrawn when a fact changes, not at every release.
 
 ### A fact
