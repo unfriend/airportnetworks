@@ -1283,6 +1283,11 @@ xrOn('end', () => { XRF.y = null; });
 // at most and its colour on the headset's panel (XR_STEP_LINES 4, XR_STEP_COL amber), each chip in its own font
 // (FLOW_BOLD); a story with its own value writes that const here and takes the name off this line
 //#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
+// under the story: what the trigger and the grip do here, the picnic's own hint (as the tutorial's): the picnic lies on
+// your floor, life size, and is never carried; the grip moves only the panel (tools/packages/AUTHORING.md, "Life size").
+// A whole copy of tools/engine/defaults/e6_panels.js with this one line changed, not an //#extend file:
+// tools/engine/test-extend.mjs holds the stories that extend a default to its own list
+const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons. Grip: carry ' + (XR.free ? 'and turn ' : '') + 'this panel; the sticks push and spin it.');   // (carry, v270)
 //#use drawMain
 // under the story the line and the hint, and with more than one language the language switch (T1)
 //#use drawMainFoot
@@ -1294,9 +1299,6 @@ xrOn('end', () => { XRF.y = null; });
 //#use drawTabPane drawPane flow head~2 vSlider stats
 
 //#use sigFoot drawFoot drawFootX
-// under the story: what the trigger and the grip do here. The picnic lies on your floor, life size, and is never carried
-// (the grip moves only the panel, as the tutorial's; tools/packages/AUTHORING.md: a life-size story never moves GL.rig)
-const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons. Grip: carry ' + (XR.free ? 'and turn ' : '') + 'this panel; the sticks push and spin it.');   // (carry, v270)
 //#from e7_app
 //#use AUD
 // ------------------------------------------------------------- narration --

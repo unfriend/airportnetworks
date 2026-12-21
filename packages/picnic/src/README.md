@@ -2,10 +2,11 @@
 
 This folder is the `src/` of the story package `packages/picnic/` (the Cloud Forest study's test scene, plan row CF),
 begun with `node tools/packages/new.mjs` from the plain template and then given its own scene and headset files
-(`engine/e2_scene.js`, `engine/e5_xr.js`) and no field rows, so it is not held to the template's shape (the own test
-`tools/engine/test-extend.mjs` holds only the stories still made from one). One person asleep on a picnic
-blanket in a park in the evening sun, life size at your feet: a test of how real a scene can look in a headset. The look
-follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our own code: no code of theirs is copied.
+(`engine/e2_scene.js`, `engine/e5_xr.js`, `engine/e6_panels.js`) and no field rows, so it is not held to the template's
+shape (the own test `tools/engine/test-extend.mjs` holds only the stories still made from one). One person asleep on a
+picnic blanket in a park in the evening sun, life size at your feet: a test of how real a scene can look in a headset.
+The look follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our own code: no code of theirs is
+copied.
 
 | File | What is there |
 | --- | --- |
@@ -19,7 +20,7 @@ follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our ow
 | `engine/e2_scene.js` | the scene (no lights used by the sets, the stars hidden, a wide camera), the page's life-size camera |
 | `engine/e3_story.js`, `engine/e4_explore.js` | the story's panel text, and explore mode: the Scene tab (the page's views, what is in it, the credit) and the Look tab (this device's look, `PLOOK.X`: never in `collab.state()`) |
 | `engine/e5_xr.js` | the headset: life size on the floor (the floor plane where the session gives one, else 1.6 m below the head) |
-| `engine/e6_panels.js` | the default panel parts (`//#extend`) with the picnic's own hint under the story: the grip carries the panel, never the scene |
+| `engine/e6_panels.js` | a whole copy of the default panel parts (`tools/engine/defaults/e6_panels.js`) with the picnic's own hint under the story: the grip carries the panel, never the scene |
 | `minis.js` | the miniature `picnic.blanket` (the stations' icon), built into `../minis.js` by `node tools/lowpoly/build.mjs --only picnic` |
 | `test-data.mjs` | the data's own test (Node) |
 | `test-picnic.mjs` | the scene's own test: scene.bin's hash and its bakes in range (Node), then in a headless page the shaders compiled, two updates at one t giving the same uniforms, the caps (triangles, draws, programs) and every vertex at least 0.35 m from the seat's head with the floor 1.6 m and 1.0 m below it |
