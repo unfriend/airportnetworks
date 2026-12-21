@@ -39,7 +39,7 @@ rebuilds anything. The defaults are the shipped explore values (this device's Lo
 | `picnic.detail` | 1, 0 | 1 | the skin's pore lookup, the park's leaf and bark noise |
 | `picnic.sss` | 1, 0 | 1 | the skin's wrap and light through thin parts (ears, fingers), the blades' back light, the park's light wrapped through and coming through the leaves and its rim |
 | `picnic.grass` | 0 to 2 | 1 | the tufts drawn, as a share of 2,400 (stored shuffled, so thinning is even; 2: 4,800) |
-| `picnic.far` | 0 to 4 | 1 | 0: no trees, no sky, the ground's near rings alone; 1: the trees, the ground beyond the near rings and the sky, as they were; 2: the same picture from the room with fewer triangles; 3: the same triangles, the park and the lawn past 12 m lit and toned at their vertices; 4: both (`src/README.md`, "The far park's variants") |
+| `picnic.far` | 1, 0 | 1 | the trees, the ground beyond the near rings and the sky |
 | `picnic.order` | 1, 0 | 1 | the person's draw order: 1 the clothes and the hair before the skin (the skin then fails the depth test under them), 0 the skin first (as at stage B); the picture the same |
 
 Outside a bench job that set it (and so always outside developer and bench mode) `HOST.bench.ab('picnic.<k>', X)` gives
@@ -55,13 +55,8 @@ this device's value. Example: `node tools/bench/bench.mjs ab picnic picnic.look 
 | Blended layers | 0 | 1 | 0 (see-through only while a set fades in) |
 | Texture memory (with mips) | about 2 MB | 8 MB | 7 textures, about 2.8 MB |
 | `data/scene.bin` | 3 to 3.8 MB | 4 MB | 3.57 MB |
-| Build | about 15 steps, each at most 60 ms | whole build at most 1.0 s on a Quest 3 | 0.33 to 0.45 s of load steps over 55 to 59 steps (21 December, with the far park's second layouts), the longest a scene build (14 to 43 ms), the shell's panels (15 to 40 ms) and setting up the scene (21 to 31 ms); every call of our own jobs (PLOOK.jobMs: the near trees three calls each, the tree line at most 1,500 vertices a call, the ground three, the park's second layout and its geometry one each, the noise and pore tiles 10 ms slices) at most about 15 ms on a laptop (11 to 16 over four loads; test C holds 18), so under 60 ms at a headset's three to four times; untested on a headset |
+| Build | about 15 steps, each at most 60 ms | whole build at most 1.0 s on a Quest 3 | 0.29 to 0.42 s of load steps over 53 to 59 steps, the longest a scene build (14 to 43 ms), the shell's panels (15 to 40 ms) and setting up the scene (21 to 31 ms); every call of our own jobs (PLOOK.jobMs: the near trees three calls each, the tree line at most 1,500 vertices a call, the ground two, the noise and pore tiles 10 ms slices) at most about 15 ms on a laptop (11 to 16 over four loads; test C holds 18), so under 60 ms at a headset's three to four times; untested on a headset |
 | Frame, the story's own part | about 2 ms standing, 3 ms near | 7.5 ms at 90 Hz, 10.3 ms at 72 Hz | untested on a headset |
-
-With `picnic.far` 2 or 4 the triangles are 145,567 an eye (9,391 fewer, all of them the far park's: 8,660 of the park's
-32,957 and 731 of the ground's 3,456 far ones), the draws, programs and textures the same; 3 draws what 1 draws. 2 and 4
-are the seat's and the room's (a head walked more than 4 m from the seat sees a near crown's far side open), the bench's
-values only; every value is measured against this build's 1, not part 122's (`src/README.md`).
 
 `src/test-picnic.mjs` holds the caps (triangles, draws, programs, each load job's call at most 18 ms) and the free head:
 every vertex at least 0.35 m from the seat's head, standing (1.6 m) and seated (1.0 m), less what moves it (the park's

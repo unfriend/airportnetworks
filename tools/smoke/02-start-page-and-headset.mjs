@@ -173,8 +173,9 @@ const NO_SLIDES = 'no slideshow in this story';
 // review, row 5, which took every listed story into these steps)
 const NO_SLIDES_FOR = { dive: 'one shot of four minutes (its src/SPEC.md, section 11)' };
 // the stories with no sound cue at all, and why (the second modularity review, row 5, which took every listed story into
-// these steps: the two test benches and the dive have none; any other story without a cue fails the step)
-const NO_CUES = { cellstress: 'a measuring bench, a story of 16 s', drawlab: 'a test bench for judging, a story of 8 s', dive: 'none in its timeline: one shot of four minutes' };
+// these steps: the two test benches, the dive and the picnic have none; any other story without a cue fails the step)
+const NO_CUES = { cellstress: 'a measuring bench, a story of 16 s', drawlab: 'a test bench for judging, a story of 8 s', dive: 'none in its timeline: one shot of four minutes',
+  picnic: 'a quiet test of the look, no narration and no sound by design (its README): one held moment of 48 s' };
 const SFX_PICK = {
   airports: ['selectAirport(A("SYD"))', 'pick'],
   cdk5: ['openScene("calpain")', 'whoosh'],   // (its scenes are the authors' arrangements, not sets)
