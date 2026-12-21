@@ -520,7 +520,7 @@
   "__collabLog": "array"
  },
  "format": "networks-80",
- "shellFloor": 365,
+ "shellFloor": 398,
  "three": "187",
  "entryFields": [
   "api",
