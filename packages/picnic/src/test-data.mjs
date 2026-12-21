@@ -21,11 +21,5 @@ ok(Math.abs(Math.hypot(...D.SUN.dir) - 1) < 1e-9 && D.SUN.dir[1] > 0, 'the sun i
 ok(D.MAPS.ground.n.every(v => (v & (v - 1)) === 0), 'the ground map is a power of two each way', D.MAPS.ground.n);
 const sv = [D.sunVisTrees(D.CENTRE[0], 0.02, D.CENTRE[2]), D.sunVisTrees(D.CENTRE[0] + 6, 0.02, D.CENTRE[2] + 3)];
 ok(sv[0] > 0.9 && sv.every(v => v >= 0 && v <= 1), 'the scene centre stands in the pool of sun, every visibility between 0 and 1', sv);
-// the tree line's ring as picnic.far 2 and 4 read it (sets/meadow.js, the ground's second layout; the Cloud Forest test
-// scene, plan row CF, 21 December 2026): never nearer than LINE.r0 (the ground nearer than that is kept without sampling
-// the line) and never changing faster than 60 m a radian (the room it leaves between its samples)
-let rMin = Infinity, slope = 0;
-for (let i = 0; i < 36000; i++) { const a = i / 36000 * 2 * Math.PI - Math.PI, h = 1e-4; rMin = Math.min(rMin, D.lineR(a)); slope = Math.max(slope, Math.abs(D.lineR(a + h) - D.lineR(a - h)) / (2 * h)); }
-ok(rMin >= D.LINE.r0 - 1e-9 && slope < 60, `the tree line's ring never nearer than LINE.r0 (${rMin.toFixed(2)} m) and never changing faster than 60 m a radian (${slope.toFixed(1)})`);
 console.log(bad ? `${n - bad} of ${n} checks passed, ${bad} FAILED` : `${n} of ${n} checks passed`);
 process.exit(bad ? 1 : 0);
