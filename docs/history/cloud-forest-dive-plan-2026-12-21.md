@@ -457,3 +457,11 @@ The voice stays unheard until someone listens to it.
 - **Three angles:** faithful (every scale at the new look, in story order); budget first (measure first, then build in order of risk); a slice first (two neighbouring scenes worn first, then batches).
 - **The judge's scores, out of 40:** faithful 26 (feasibility 6, cost 7, value 8, risk 5); budget first 31 (8, 7, 7, 9); a slice first 27 (6, 6, 8, 7).
 - **Base and grafts:** budget first is the base. From a slice first: full length from the start, your worn slice at Stop B, the tone faded by Z at the seams, and the four kinds of transition. From faithful: the question on the person's face and shirt, the list of hand-overs, the run with the automatic quality in charge, and the optional engine stage. The judge's gaps are closed: the size sweep, data and loading, the frame stated, explore's marks, the room and skip entries, the per-hero seek test, the main conversation's tokens, and the "change the look first" branch. The misread liver and VR numbers are corrected.
+
+## The owner's answers (21 December 2026, about 19:45 UTC, by dialog)
+
+1. When the build starts: *Measure and test now* (recommended): stage 1 (dive measured afresh) and stage 2 (the copy with the noise-texture test and the fill probe; the glass and size tests in the picnic) run now, up to **Stop A**; the scenes are built only after the owner has worn the picnic.
+2. The person: *Picnic's as it is* (not the recommended option): the picnic's person with sunglasses, shirt and hands as they are; **the shirt turns to glass with the skin**, a second see-through layer whose cost stage 2b's glass test measures (skin alone and skin with the shirt).
+3. The scales: *Park inwards* (recommended): from the park inwards modelled; the Earth, the river and the city get only the tone curve, glints and the noise texture.
+4. A scene below 90 Hz after one round of simplification: *Settle at 72 Hz* (recommended): its marks are read at 72 Hz, and a run with the automatic quality on shows how often the story steps down.
+5. VR at the tissue scales: *A dark medium* (recommended): VR and AR show the same tissue, 90 Hz the target in both.
