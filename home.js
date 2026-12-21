@@ -429,7 +429,7 @@ function panelLook(P, now, force) {
   }
   // (engine.split) painted now, sent at the next frame's look (panelUp); the layer held this frame (P.stf)
   // (the switch read last, after the cheap tests: at every whole paint it could put off, so an ab step needs no reopening)
-  if (!st && !force && XR.xf && (P === XR.main || P === XR.foot) && GL.renderer.xr && GL.renderer.xr.isPresenting && THREE.COMPAT && THREE.COMPAT.rev >= 150 && (HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.split', 1) : 1) && panelSent(P)) {
+  if (!st && !force && XR.xf && (P === XR.main || P === XR.foot) && GL.renderer.xr && GL.renderer.xr.isPresenting && THREE.COMPAT && THREE.COMPAT.rev >= 150 && (HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.split', 0) : 0) && panelSent(P)) {   // (default 0 since networks-v402: the q3x A/B of 21 December 2026 across real chapter changes lost by the missed-frame rule, headset-runs part 126)
     P.upw = P.stf = XR.xf; P.splitsPut = (P.splitsPut || 0) + 1;
     if (pc) pc('panel: whole sends put off a frame');
     return;
@@ -439,7 +439,7 @@ function panelLook(P, now, force) {
   P.full = (P.full || 0) + 1;
   if (pc) { pc('panel: whole uploads'); pc('panel: whole upload px', P.w * P.h); }
 }
-// (the bench's switch engine.split, read at each whole paint it could put off, SPEC 23.2, default 1; the Cloud Forest
+// (the bench's switch engine.split, read at each whole paint it could put off, SPEC 23.2, default 0 since v402; the Cloud Forest
 // test scene, plan row CF, 21 December 2026) A canvas painted and uploaded in one frame costs a frame on the Quest:
 // Chrome rasters a 2D canvas later, in its GPU process, and the first thing that reads it (three.js's upload inside the
 // eye render, then Sharp text's layer copy) waits for that raster in the middle of the frame. The q3x control of 21

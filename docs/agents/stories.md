@@ -29,8 +29,8 @@
   - 1815: The review's two examples (`exring`, `exhubs`) (2.0 KB)
 - 1836: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1889: A free head (v280 to v282) (6.7 KB)
-- 1954: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.2 KB)
-- 2228: From CLAUDE.md (6.4 KB)
+- 1954: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
+- 2232: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1975,11 +1975,14 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   The cost is the fresh pixels repainted and sent, not the call. Repaint and send only the band that changed: text fades
   (`panelFade`, clipped bands), a small patch (`panelPatch`), the foot's clock (`XR.foot.tick`, a `texSubImage2D` of its
   band), the crowds' `readPatch` and the robots' `livePatch`. The engine does the first three for you.
-- A canvas drawn and uploaded in one frame costs a frame: Chrome rasters it later, in its GPU process, and the upload
-  (or Sharp text's layer copy) waits for that raster mid-frame. Draw in one frame, upload in a later one. The engine does
-  it for the main card and the foot (`engine.split`, v401; `docs/agents/shell.md`, "A card painted in one frame, sent the
+- In a paused control a canvas drawn and uploaded in one frame cost a frame: Chrome rasters it later, in its GPU process,
+  and the upload (or Sharp text's layer copy) waits for that raster mid-frame. The engine can draw the main card and the
+  foot in one frame and upload them in the next (`engine.split`, v401, off by default since v402; `docs/agents/shell.md`, "A card painted in one frame, sent the
   next"): on q3x a chapter's card drawn and uploaded together was 8.1 ms over six frames in airports and a missed frame
-  in 7 rounds of 8, split 1.4 ms and none; uploading before the render in the same frame did not help.
+  in 7 rounds of 8, split 1.4 ms and none; uploading before the render in the same frame did not help. But across real
+  chapter changes (the q3x A/B of 21 December 2026, `docs/headset-runs.md` part 126) the split lost by the missed-frame
+  rule in all four rounds (0.15 missed a second pooled against 0.014, a few single frames of 40 ms and more only with it
+  on), so its default is 0 since v402 and the rule is not established for a playing story; the switch stays for trials.
 - Put what changes every frame or second in the part of a panel's signature after `\u0001` (`sigMain`, `sigFoot`: the
   foot's second sits there), never in its first part: the first part means "repaint the whole card". Live numbers (frame
   rate, counts, a clock) go to a patch at most once a second. The crowds' read-out was in the first part and sent a full
@@ -2222,8 +2225,9 @@ or more) they lose, so the default is 0 (the whole upload) since v400. The uploa
 22.0 MB a run against 39.7 MB), so the long frames are not the upload's bytes; the whole paint, which the strips do not
 shorten, is the suspect. The switch and its code stay for later trials. Only chapter changes: a press or a pointer stays
 one whole send, as the patches' result says. The control after it (21 December 2026, v401) placed the long frame: not the paint
-alone but the paint and its upload in one frame; the strips sent their first strip in the paint's frame. The answer is
-the split (`engine.split`, the bullet above under Panels).
+alone but the paint and its upload in one frame; the strips sent their first strip in the paint's frame. The answer tried
+was the split (`engine.split`, the bullet above under Panels), which lost its own A/B across real chapter changes
+(part 126 of `docs/headset-runs.md`) and is off by default since v402.
 
 ## From CLAUDE.md
 

@@ -1673,8 +1673,9 @@ through the last strip's and comes the frame after at the earliest, the foot's w
 number from 2 to 8: that many strips; 0: as before v399, byte for byte; read at every `panelTick`, so an `ab` step needs no
 reopening; the Stories screen and the studio never meet it), described in `docs/agents/shell.md`. `engine.split` (the
 shared `panelTick`'s whole paint of a story's main card or foot in a headset session, `tools/engine/e6_panels.js`, v401,
-the Cloud Forest test scene, plan row CF; default 1, from the q3x control of 21 December 2026: painted and uploaded in
-one frame cost a missed frame, painted now and uploaded the next frame did not): the card painted whole is not sent in
+the Cloud Forest test scene, plan row CF; default 1 in v401, from the q3x control of 21 December 2026: painted and uploaded in
+one frame cost a missed frame, painted now and uploaded the next frame did not; default 0 since v402: its q3x A/B across
+real chapter changes lost by the missed-frame rule in all four rounds, `docs/headset-runs.md` part 126; 1 turns it on): the card painted whole is not sent in
 that frame's render but at the next frame's look, before the render (`renderer.initTexture`), and Sharp text's layer
 write waits through both frames (`P.stf`), the foot's with the main card's; acts only with `engine.strips` at 0, on
 three.js r187, on a texture already on the card, never for a forced paint, the Stories screen or the studio; 0: as

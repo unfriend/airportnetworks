@@ -31286,7 +31286,7 @@ function panelLook(P, now, force) {
     P.stq = { R: S, i: 0 }; panelStrip(P);
     return;
   }
-  if (!st && !force && XR.xf && (P === XR.main || P === XR.foot) && GL.renderer.xr && GL.renderer.xr.isPresenting && THREE.COMPAT && THREE.COMPAT.rev >= 150 && (HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.split', 1) : 1) && panelSent(P)) {
+  if (!st && !force && XR.xf && (P === XR.main || P === XR.foot) && GL.renderer.xr && GL.renderer.xr.isPresenting && THREE.COMPAT && THREE.COMPAT.rev >= 150 && (HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.split', 0) : 0) && panelSent(P)) {
     P.upw = P.stf = XR.xf; P.splitsPut = (P.splitsPut || 0) + 1;
     if (pc) pc('panel: whole sends put off a frame');
     return;
@@ -32218,7 +32218,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'a9da3e97998ac6bd';
+const STUDIO_BUILD = '904e9abcb377ce9d';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
