@@ -1,32 +1,52 @@
 // ================================================================ EXPLORE ==
-// Explore mode: each scene (a set) with its own controls (the set's controls, as buttons), in one tab. A story adds tabs
-// of its own: an entry in TABS and its pane described once in PANES (the page's pane and the headset's both come from it),
-// and what it picks as a field of XDEF, which X, the shared state and the panel's signature then take by themselves
-// (tools/packages/AUTHORING.md, section 5). The rest is shared: the group @explore-std, last (tools/engine/SPEC.md, "The
-// standard story and explore mode"); a story adds to it with functions of its own, exploreMore(tg, c) (what a field's
-// param cannot say) and tabPicked(k), and drops a part it writes itself on the group's line (-name: a story with things to
-// pick, -pickWith -pickPos -pickText -choosePick; packages/hello)
+// Explore mode: the picnic as one scene, in two tabs: Scene (the page's views, what is in it, the credit) and Look (this
+// device's own look: full or plain, the grass, the skin's pores, the far park). The rest is shared: the group
+// @explore-std, last (tools/engine/SPEC.md, "The standard story and explore mode"; tools/packages/AUTHORING.md, section 5)
 // the scenes: [set, name, words]; each a set of build.mjs's list. Their words, as the tabs' names, are the story's (text.json:
 // scene.<set> and scene.<set>.about, tab.<tab>), named again by the language switch (setLang)
 const SCENES = [
   ['meadow', T('scene.meadow'), T('scene.meadow.about')],
 ];
-const TABS = [['scenes', T('tab.scenes')]];
-// the shared state beyond the tab, the scene and the sets' controls, each field once: { <name>: { first, kind, in, ok, set,
-// num, toggle, param } } (kind 'int', 'num', 'str' or 'bool', with '|null' where null is allowed; in: the values allowed;
-// ok(x): a test; set(x, ui): its setter, ui true when changed here by hand (unstated: the value put into X)). A field may
-// carry its control, said once: num, a slider (its ends also check a room's value), or toggle, a switch ('<its words>: on'
-// or 'off'); and param, the set's param it drives in explore mode (a true or false as 1 or 0; or a function of the value,
-// v => ({ <set>_<param>: ... })). PANES places each with a row { field: '<name>' } (tools/engine/SPEC.md, "Each control
-// described once"). A pick would be a field too, as hello's two people: pick: { first: null, kind: 'int|null', ok: i => i <
-// 60, set: i => selectPick(i, false) }
+// two tabs: the scene (its page views, what is in it, the credit) and the look, this device's own (never in the state)
+const TABS = [['scenes', T('tab.scenes')], ['look', T('tab.look')]];
+// the shared state beyond the tab, the scene and the sets' controls: nothing (the picnic has no outcome of its own to
+// share: the template's state as it is; tools/engine/SPEC.md, "XDEF")
 const XDEF = {};
 // the shape of the shared state (FORMAT is the app's: a package that changes its state's shape raises it, and a room's
 // state of another v is ignored; the build records the shape in src/shape.json and refuses a changed shape under the same v)
 const COLLAB_V = 1;
+// The Look tab: this device's look (PLOOK.X, sets/look.js: the whole look full or plain, the grass, the skin's pores, the
+// far park), read every frame through the bench's A/B switch (a bench job overrides it for its run). Never in
+// collab.state(), XDEF or a room key: each person judges the look on their own device. [field, words, [value, words]]
+const LOOK_ROWS = [
+  ['look', 'x.look', [['full', 'x.look.full'], ['plain', 'x.look.plain']]],
+  ['grass', 'x.grass', [[1, 'x.grass.full'], [0.5, 'x.grass.half'], [0, 'x.grass.none']]],
+  ['detail', 'x.detail', [[1, 'x.on'], [0, 'x.off']]],
+  ['far', 'x.far', [[1, 'x.on'], [0, 'x.off']]],
+];
+function setLook(k, v) {
+  if (PLOOK.X[k] === v) return;
+  PLOOK.X[k] = v; PLOOK.last = -1;   // (the switches read again at the next frame)
+  renderAll();
+}
+// what the headset panel's signature adds: this device's look, so the panel is drawn again when it changes
+const sigMainXS = () => LOOK_ROWS.map(([k]) => PLOOK.X[k]);
 // each tab's pane described once, a list of rows (or a function giving one, so its words follow the state), from which the
 // page's pane and the headset's are both drawn (tools/packages/AUTHORING.md, section 5). The Scene tab: the shared rows
-// (sceneRows: the scenes when there are several, the scene's words and each of its controls), then XDEF's two controls, and
-// the language switch where the story has more than one language (langRows: none with one)
-const PANES = { scenes: () => [...sceneRows(), ...langRows()] };
+// (sceneRows: the scene's words and its views, the views on the page only: in a headset you stand where you stand), what
+// is in it (its numbers from the data) and the credit, then the language switch where the story has more than one
+// language (langRows: none with one). The Look tab: one row of chips a switch, this device's own
+const PANES = {
+  scenes: () => [
+    ...sceneRows().map(r => (r.ctl ? Object.assign({}, r, { only: 'page' }) : r)),
+    { note: T('x.in', num(FACTS.tufts), num(PICNIC_DATA.PLANTS.daisies), num(PICNIC_DATA.PLANTS.clover)), room: 60, lines: 5 },
+    { note: T('x.credit'), room: 60, lines: 3 },
+    ...langRows(),
+  ],
+  look: () => [
+    { sub: T('x.look.sub'), px: 23, lines: 2, gap: 12 },
+    ...LOOK_ROWS.map(([k, w, opts]) => ({ head: T(w), chips: () => opts.map(([v, n]) => ({ id: `look:${k}:${v}`, label: T(n), on: PLOOK.X[k] === v, act: () => setLook(k, v) })), px: 22, h: 52, gap: 12 })),
+    { note: T('x.look.note'), room: 60, lines: 3 },
+  ],
+};
 //#use @explore-std

@@ -823,7 +823,9 @@ void main() {
       // (no sky in AR: the room shows above the trees; decision 2a)
       sky.visible = !!sw.far && !(typeof XR !== 'undefined' && XR.on && XR.mode === 'immersive-ar');
     },
-    anchors: { edge: [D.BLANKET.c[0] + 0.35, 0.02, D.BLANKET.c[1] + D.BLANKET.d / 2 + 0.03] },
+    // (the label's point: the middle of the blanket's near edge, where the tufts lie pressed flat, seen from the seat and
+    // from the page's view in the grass)
+    anchors: { edge: [D.BLANKET.c[0], 0.02, D.BLANKET.c[1] + D.BLANKET.d / 2 + 0.03] },
     labels: [],
     // the page's views: standing at the seat (eye 1.6 m), kneeling beside the face (0.55 m from it), in the grass (0.25 m
     // up, across the blanket's edge); never turned (no spin: the sets keep the scene's frame)
@@ -1018,11 +1020,11 @@ void main() {
 
 // ============================================================= TIMELINE ==
 // the timeline as data: src/timeline.json, pasted by the build with its fingerprint (tools/engine/SPEC.md, "The timeline as data")
-const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"Hello","a":0,"b":20},{"key":"grow","name":"Grow","a":20,"b":40}],"start":{},"ev":[{"t":0,"on":"camera","what":"cam","set":"meadow","view":"default"},{"t":0.2,"on":"meadow","what":"show","dur":1.5},{"t":0.2,"on":"rug","what":"show","dur":1.5},{"t":0.2,"on":"person","what":"show","dur":1.5},{"t":0.6,"on":"panel","what":"line","line":"title.title"},{"t":1.6,"on":"panel","what":"line","line":"title.lede"},{"t":3,"on":"panel","what":"line","line":"title.points","dur":8.5},{"t":6,"on":"panel","what":"line","line":"title.set","dur":5.5},{"t":12,"on":"panel","what":"line","line":"title.copy"},{"t":15,"on":"panel","what":"line","line":"title.credits"},{"t":19,"on":"camera","what":"cam","set":"meadow","view":"default"},{"t":20.6,"on":"panel","what":"line","line":"grow.title"},{"t":21.5,"on":"panel","what":"line","line":"grow.spread"},{"t":22,"on":"camera","what":"cam","set":"meadow","view":"kneel"},{"t":28,"on":"panel","what":"line","line":"grow.explore"},{"t":32,"on":"panel","what":"line","line":"grow.go"},{"t":40,"on":"camera","what":"cam","set":"meadow","view":"kneel"}],"fp":"4431fea9","narration":{"sync":[[0,0],[40,40]],"ends":{}}};
+const TIMELINE = {"v":1,"chapters":[{"key":"here","name":"In the park","a":0,"b":16},{"key":"close","name":"Come closer","a":16,"b":32},{"key":"made","name":"How it is made","a":32,"b":48}],"start":{},"ev":[{"t":0,"on":"camera","what":"cam","set":"meadow","view":"default"},{"t":0.2,"on":"meadow","what":"show","dur":1.5},{"t":0.2,"on":"rug","what":"show","dur":1.5},{"t":0.2,"on":"person","what":"show","dur":1.5},{"t":0.6,"on":"panel","what":"line","line":"here.title"},{"t":1.6,"on":"panel","what":"line","line":"here.lede"},{"t":8,"on":"panel","what":"line","line":"here.scale"},{"t":16,"on":"camera","what":"cam","set":"meadow","view":"default"},{"t":16.6,"on":"panel","what":"line","line":"close.title"},{"t":17.5,"on":"panel","what":"line","line":"close.step"},{"t":18,"on":"labels","what":"label","set":"person","at":"lenses","html":"{lbl.lenses}","dur":6,"cls":"cyn","note":"the sunglasses on the face"},{"t":19.5,"on":"camera","what":"cam","set":"meadow","view":"kneel"},{"t":21,"on":"labels","what":"label","set":"person","at":"ear","html":"{lbl.ear}","dur":6,"cls":"amb"},{"t":24,"on":"camera","what":"cam","set":"meadow","view":"kneel"},{"t":25,"on":"labels","what":"label","set":"meadow","at":"edge","html":"{lbl.edge}","dur":6,"cls":"cyn"},{"t":26,"on":"labels","what":"label","set":"rug","at":"bottle","html":"{lbl.bottle}","dur":6,"cls":"amb"},{"t":27,"on":"camera","what":"cam","set":"meadow","view":"grass"},{"t":32,"on":"camera","what":"cam","set":"meadow","view":"grass"},{"t":32.6,"on":"panel","what":"line","line":"made.title"},{"t":33.5,"on":"panel","what":"line","line":"made.sun"},{"t":36,"on":"camera","what":"cam","set":"meadow","view":"default"},{"t":39,"on":"panel","what":"line","line":"made.credit"},{"t":43,"on":"panel","what":"line","line":"made.go"},{"t":48,"on":"camera","what":"cam","set":"meadow","view":"default"}],"fp":"c644280f","narration":{"sync":[[0,0],[48,48]],"ends":{}}};
 
 // ================================================================= TEXT ==
 // the story's words by key and language: src/text.json, pasted by the build (tools/engine/SPEC.md, "Translations as data (T1)")
-const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"Hello"},"ch.grow":{"en":"Grow"},"title.lede":{"en":"A story package, made from the template"},"title.points":{"en":"{0} tufts of grass round one blanket."},"title.set.name":{"en":"A set"},"title.set":{"en":"one 3D scene, faded in and out by the story"},"title.copy":{"en":"Its sources are packages/picnic/src: make them yours."},"title.credits":{"en":"Made with the app's kit and engine."},"grow.title":{"en":"It grows"},"grow.spread":{"en":"The ball spreads out as a param of its set is keyed on the timeline."},"grow.explore":{"en":"Explore mode follows: the set's controls as buttons."},"grow.go":{"en":"Explore"},"tab.scenes":{"en":"Scene"},"scene.meadow":{"en":"The picnic"},"scene.meadow.about":{"en":"One person asleep on a blanket in a park, life size."}}};
+const TEXT = {"langs":["en"],"strings":{"ch.here":{"en":"In the park"},"ch.close":{"en":"Come closer"},"ch.made":{"en":"How it is made"},"here.lede":{"en":"A park in the evening. One person, asleep on a blanket, in the last of the sun."},"here.scale":{"en":"This is the scale you live at."},"close.title":{"en":"Come closer"},"close.step":{"en":"Step closer, or kneel beside them. Nothing moves away."},"lbl.lenses":{"en":"<b>The sky</b> in the lenses"},"lbl.ear":{"en":"<b>Sunlight</b> through the ear"},"lbl.edge":{"en":"<b>Grass</b> pressed flat"},"lbl.bottle":{"en":"<b>The tree line</b> in the glass"},"made.title":{"en":"How it is made"},"made.sun":{"en":"One low sun; every shadow was worked out before you arrived."},"made.credit":{"en":"The look follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our own code."},"made.go":{"en":"Explore"},"tab.scenes":{"en":"Scene"},"tab.look":{"en":"Look"},"scene.meadow":{"en":"The picnic"},"scene.meadow.about":{"en":"One person asleep on a blanket in a park, life size, in the evening sun."},"x.in":{"en":"In it: a person in a linen shirt and shorts, sunglasses on, head on a rolled jumper; a tartan blanket, a basket, a bottle, apples, a mug and a book; {0} tufts of grass, {1} daisies and {2} clumps of clover; trees round the park."},"x.credit":{"en":"The look follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our own code: no code of theirs is copied."},"x.look.sub":{"en":"This device only: nothing here is shared with a room."},"x.look":{"en":"Look"},"x.look.full":{"en":"Full"},"x.look.plain":{"en":"Plain"},"x.grass":{"en":"Grass"},"x.grass.full":{"en":"Full"},"x.grass.half":{"en":"Half"},"x.grass.none":{"en":"None"},"x.detail":{"en":"Skin detail"},"x.far":{"en":"Far park"},"x.on":{"en":"On"},"x.off":{"en":"Off"},"x.look.note":{"en":"Plain turns off the glints, the tone curve, the baked shadows, the light through skin and the pores, all at once. Far park off leaves out the trees, the far ground and the sky."}}};
 
 // the sets, in the order the build names them (src/build.mjs), written by the build (tools/engine/SPEC.md, "One list of sets")
 const SET_ORDER = ['meadow', 'rug', 'person'];
@@ -1097,27 +1099,24 @@ const NARROW = {};
 // A globe story (the Earth as a set, labels pinned to places and faded behind it, a legend; needs 320): start from the
 // globe template instead, tools/packages/template-globe (tools/packages/AUTHORING.md, section 13, "A globe story")
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
-// the numbers the story quotes, computed once from the data (sets/data.js), never typed into the text
+// the numbers the story quotes, computed once from the data (sets/data.js), never typed into the text (the Scene pane's)
 const FACTS = PICNIC_DATA.facts;
 
 // Each chapter's text, a function of the language on show (written again when it changes: the switch, setLang). A line
 // carries a name, data-line="<chapter>.<name>": its line event in timeline.json says when it comes in (and, with a dur,
-// when it goes; else at its chapter's end, and in the last chapter never). The headset's panel cannot scroll, so no
-// chapter shows more than fits at once: parts that take turns in one place (turns), each fading out as the next comes.
+// when it goes; else at its chapter's end, and in the last chapter never). Panel lines only (no narration, no sound): the
+// park, coming closer (its four labels are timeline events), how it is made with the credit, then explore.
 function storyHTML() {
-  const step = (line, col, b, text) => `<li data-line="${line}" data-col="${col}" style="border-left-color:${swCol(col)}"><b style="color:${inkCol(col)}">${esc(b)}</b>${text}</li>`;
-  const turns = (...parts) => `<div style="display:grid">${parts.map(p => `<div style="grid-area:1/1">${p}</div>`).join('')}</div>`;
   return {
-    title: `<h1 data-line="title.title">${esc(XR_TITLE)}</h1>
-      <p class="lede" data-line="title.lede">${T('title.lede')}</p>
-      ${turns(`<p data-line="title.points">${T('title.points', num(FACTS.tufts))}</p>
-        <ul class="steps">${step('title.set', CYAN, T('title.set.name'), T('title.set'))}</ul>`,
-      `<p data-line="title.copy">${T('title.copy')}</p>
-        <p class="credits" data-line="title.credits">${T('title.credits')}</p>`)}`,
-    grow: `<h2 data-line="grow.title">${T('grow.title')}</h2>
-      <p data-line="grow.spread">${T('grow.spread')}</p>
-      <p data-line="grow.explore" class="amber">${T('grow.explore')}</p>
-      <p data-line="grow.go"><button class="btn primary" id="btnGoExplore" type="button">${T('grow.go')}</button></p>`,
+    here: `<h1 data-line="here.title">${esc(XR_TITLE)}</h1>
+      <p class="lede" data-line="here.lede">${T('here.lede')}</p>
+      <p data-line="here.scale" class="amber">${T('here.scale')}</p>`,
+    close: `<h2 data-line="close.title">${T('close.title')}</h2>
+      <p data-line="close.step">${T('close.step')}</p>`,
+    made: `<h2 data-line="made.title">${T('made.title')}</h2>
+      <p data-line="made.sun">${T('made.sun')}</p>
+      <p class="credits" data-line="made.credit">${T('made.credit')}</p>
+      <p data-line="made.go"><button class="btn primary" id="btnGoExplore" type="button">${T('made.go')}</button></p>`,
   };
 }
 // the story panel's sections from storyHTML() with the language switch (when the story has more than one language), then
@@ -1130,36 +1129,56 @@ function buildStory() {
 }
 //#from e4_explore
 // ================================================================ EXPLORE ==
-// Explore mode: each scene (a set) with its own controls (the set's controls, as buttons), in one tab. A story adds tabs
-// of its own: an entry in TABS and its pane described once in PANES (the page's pane and the headset's both come from it),
-// and what it picks as a field of XDEF, which X, the shared state and the panel's signature then take by themselves
-// (tools/packages/AUTHORING.md, section 5). The rest is shared: the group @explore-std, last (tools/engine/SPEC.md, "The
-// standard story and explore mode"); a story adds to it with functions of its own, exploreMore(tg, c) (what a field's
-// param cannot say) and tabPicked(k), and drops a part it writes itself on the group's line (-name: a story with things to
-// pick, -pickWith -pickPos -pickText -choosePick; packages/hello)
+// Explore mode: the picnic as one scene, in two tabs: Scene (the page's views, what is in it, the credit) and Look (this
+// device's own look: full or plain, the grass, the skin's pores, the far park). The rest is shared: the group
+// @explore-std, last (tools/engine/SPEC.md, "The standard story and explore mode"; tools/packages/AUTHORING.md, section 5)
 // the scenes: [set, name, words]; each a set of build.mjs's list. Their words, as the tabs' names, are the story's (text.json:
 // scene.<set> and scene.<set>.about, tab.<tab>), named again by the language switch (setLang)
 const SCENES = [
   ['meadow', T('scene.meadow'), T('scene.meadow.about')],
 ];
-const TABS = [['scenes', T('tab.scenes')]];
-// the shared state beyond the tab, the scene and the sets' controls, each field once: { <name>: { first, kind, in, ok, set,
-// num, toggle, param } } (kind 'int', 'num', 'str' or 'bool', with '|null' where null is allowed; in: the values allowed;
-// ok(x): a test; set(x, ui): its setter, ui true when changed here by hand (unstated: the value put into X)). A field may
-// carry its control, said once: num, a slider (its ends also check a room's value), or toggle, a switch ('<its words>: on'
-// or 'off'); and param, the set's param it drives in explore mode (a true or false as 1 or 0; or a function of the value,
-// v => ({ <set>_<param>: ... })). PANES places each with a row { field: '<name>' } (tools/engine/SPEC.md, "Each control
-// described once"). A pick would be a field too, as hello's two people: pick: { first: null, kind: 'int|null', ok: i => i <
-// 60, set: i => selectPick(i, false) }
+// two tabs: the scene (its page views, what is in it, the credit) and the look, this device's own (never in the state)
+const TABS = [['scenes', T('tab.scenes')], ['look', T('tab.look')]];
+// the shared state beyond the tab, the scene and the sets' controls: nothing (the picnic has no outcome of its own to
+// share: the template's state as it is; tools/engine/SPEC.md, "XDEF")
 const XDEF = {};
 // the shape of the shared state (FORMAT is the app's: a package that changes its state's shape raises it, and a room's
 // state of another v is ignored; the build records the shape in src/shape.json and refuses a changed shape under the same v)
 const COLLAB_V = 1;
+// The Look tab: this device's look (PLOOK.X, sets/look.js: the whole look full or plain, the grass, the skin's pores, the
+// far park), read every frame through the bench's A/B switch (a bench job overrides it for its run). Never in
+// collab.state(), XDEF or a room key: each person judges the look on their own device. [field, words, [value, words]]
+const LOOK_ROWS = [
+  ['look', 'x.look', [['full', 'x.look.full'], ['plain', 'x.look.plain']]],
+  ['grass', 'x.grass', [[1, 'x.grass.full'], [0.5, 'x.grass.half'], [0, 'x.grass.none']]],
+  ['detail', 'x.detail', [[1, 'x.on'], [0, 'x.off']]],
+  ['far', 'x.far', [[1, 'x.on'], [0, 'x.off']]],
+];
+function setLook(k, v) {
+  if (PLOOK.X[k] === v) return;
+  PLOOK.X[k] = v; PLOOK.last = -1;   // (the switches read again at the next frame)
+  renderAll();
+}
+// what the headset panel's signature adds: this device's look, so the panel is drawn again when it changes
+const sigMainXS = () => LOOK_ROWS.map(([k]) => PLOOK.X[k]);
 // each tab's pane described once, a list of rows (or a function giving one, so its words follow the state), from which the
 // page's pane and the headset's are both drawn (tools/packages/AUTHORING.md, section 5). The Scene tab: the shared rows
-// (sceneRows: the scenes when there are several, the scene's words and each of its controls), then XDEF's two controls, and
-// the language switch where the story has more than one language (langRows: none with one)
-const PANES = { scenes: () => [...sceneRows(), ...langRows()] };
+// (sceneRows: the scene's words and its views, the views on the page only: in a headset you stand where you stand), what
+// is in it (its numbers from the data) and the credit, then the language switch where the story has more than one
+// language (langRows: none with one). The Look tab: one row of chips a switch, this device's own
+const PANES = {
+  scenes: () => [
+    ...sceneRows().map(r => (r.ctl ? Object.assign({}, r, { only: 'page' }) : r)),
+    { note: T('x.in', num(FACTS.tufts), num(PICNIC_DATA.PLANTS.daisies), num(PICNIC_DATA.PLANTS.clover)), room: 60, lines: 5 },
+    { note: T('x.credit'), room: 60, lines: 3 },
+    ...langRows(),
+  ],
+  look: () => [
+    { sub: T('x.look.sub'), px: 23, lines: 2, gap: 12 },
+    ...LOOK_ROWS.map(([k, w, opts]) => ({ head: T(w), chips: () => opts.map(([v, n]) => ({ id: `look:${k}:${v}`, label: T(n), on: PLOOK.X[k] === v, act: () => setLook(k, v) })), px: 22, h: 52, gap: 12 })),
+    { note: T('x.look.note'), room: 60, lines: 3 },
+  ],
+};
 //#use SCENE_SHORT ctlsOf ctlShown~2 XKEYS xFirst X XS STEP orbit ctlValue ctlOf CAM_ALIAS camFor viewCam viewIs~2 api NEXT
 // each control described once (F4): a field's slider, switch and param, from XDEF
 //#use xOf xCtl NUM TOGGLE sOf vOf numOf xSet setNum syncNums xToggle xParams
@@ -1264,7 +1283,7 @@ xrOn('end', () => { XRF.y = null; });
 // at most and its colour on the headset's panel (XR_STEP_LINES 4, XR_STEP_COL amber), each chip in its own font
 // (FLOW_BOLD); a story with its own value writes that const here and takes the name off this line
 //#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
-//#use xrHint drawMain
+//#use drawMain
 // under the story the line and the hint, and with more than one language the language switch (T1)
 //#use drawMainFoot
 
@@ -1275,6 +1294,9 @@ xrOn('end', () => { XRF.y = null; });
 //#use drawTabPane drawPane flow head~2 vSlider stats
 
 //#use sigFoot drawFoot drawFootX
+// under the story: what the trigger and the grip do here. The picnic lies on your floor, life size, and is never carried
+// (the grip moves only the panel, as the tutorial's; tools/packages/AUTHORING.md: a life-size story never moves GL.rig)
+const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons. Grip: carry ' + (XR.free ? 'and turn ' : '') + 'this panel; the sticks push and spin it.');   // (carry, v270)
 //#from e7_app
 //#use AUD
 // ------------------------------------------------------------- narration --

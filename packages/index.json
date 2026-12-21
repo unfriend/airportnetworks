@@ -855,14 +855,17 @@
       "authors": "The app's authors",
       "life": true,
       "list": "experiments",
-      "needs": 350,
+      "minis": "minis.js",
+      "icon": "picnic.blanket",
+      "needs": 398,
       "engine": 1,
-      "fp": "135091964b453d13",
-      "bytes": 3494937,
+      "fp": "3168f10999aaa64a",
+      "bytes": 3518072,
       "files": {
         "data/scene.bin": "3049bb085aa6f471",
-        "main.js": "f66f937a0fdb71f7",
-        "story.json": "ed4714610dac9538"
+        "main.js": "215c6a095a793551",
+        "minis.js": "74fbb0c0bb00df09",
+        "story.json": "76d1e32a0d04ce85"
       }
     },
     {

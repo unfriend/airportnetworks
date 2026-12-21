@@ -13,11 +13,14 @@ follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our ow
 | `sets/rug.js` | `SETS.rug`: the blanket and the picnic things (blanket, gloss and craft programs) |
 | `sets/person.js` | `SETS.person`: skin, hair and cloth (three programs) |
 | `data/*.mjs` | the generator of `data/scene.bin` (Node, our own code): signed distance fields (`sdf.mjs`), the person, hair, clothes and props (`person.mjs`, `hair.mjs`, `cloth.mjs`, `props.mjs`), sparse surface nets (`nets.mjs`), quadric decimation with region weights (`qem.mjs`), a BVH and the bakes (`bvh.mjs`, `bake.mjs`), the file's layout (`pack.mjs`) and the driver (`gen_scene.mjs`) |
-| `timeline.json`, `text.json` | the chapters, the timed changes and the words |
+| `timeline.json`, `text.json` | the chapters (here 0 to 16 s, close 16 to 32 s, made 32 to 48 s), the timed changes (the sets shown, the panel lines, four labels, the page's camera) and the words |
 | `engine/e2_scene.js` | the scene (no lights used by the sets, the stars hidden, a wide camera), the page's life-size camera |
-| `engine/e3_story.js`, `engine/e4_explore.js` | the story's text and explore mode |
+| `engine/e3_story.js`, `engine/e4_explore.js` | the story's panel text, and explore mode: the Scene tab (the page's views, what is in it, the credit) and the Look tab (this device's look, `PLOOK.X`: never in `collab.state()`) |
 | `engine/e5_xr.js` | the headset: life size on the floor (the floor plane where the session gives one, else 1.6 m below the head) |
-| `test-data.mjs` | the data's own test |
+| `engine/e6_panels.js` | the default panel parts (`//#extend`) with the picnic's own hint under the story: the grip carries the panel, never the scene |
+| `minis.js` | the miniature `picnic.blanket` (the stations' icon), built into `../minis.js` by `node tools/lowpoly/build.mjs --only picnic` |
+| `test-data.mjs` | the data's own test (Node) |
+| `test-picnic.mjs` | the scene's own test: scene.bin's hash and its bakes in range (Node), then in a headless page the shaders compiled, two updates at one t giving the same uniforms, the caps (triangles, draws, programs) and every vertex at least 0.35 m from the seat's head with the floor 1.6 m and 1.0 m below it |
 
 From the repository's root:
 
@@ -26,6 +29,18 @@ node packages/picnic/src/data/gen_scene.mjs           # writes data/scene.bin (a
                                                       # cached in --cache <dir>, the system's temporary folder by default)
 node packages/picnic/src/data/gen_scene.mjs --check   # whether data/scene.bin is the one the sources make (by their hash)
 node packages/picnic/src/build.mjs && node tools/packages/scan.mjs
+node tools/lowpoly/build.mjs --only picnic            # after a change to src/minis.js
 node packages/picnic/src/test-data.mjs
+node packages/picnic/src/test-picnic.mjs              # about 20 s (a headless page)
 node tools/packages/check.mjs packages/picnic --load
 ```
+
+The generator: `gen_scene.mjs` runs its parts in order (`skin`, `hair`, `cloth`, `rug`, `things`, then `bake` over a BVH
+of them all and `maps`, the two shade maps), then packs them; each part is cached under the hash of the generator's
+sources, `sets/data.js` and its parameters (`--part <name>` runs one, from the cache what it needs), so a run that
+finds its parts cached is quick, and a change to any of those files makes every part again: about a minute here, 2 to 4
+on a slower machine (each part well under the 590 s a command may take). `data/scene.bin` is a JSON header (the hash, each mesh's
+arrays, boxes and counts, the two shade maps) and its aligned typed arrays (`data/pack.mjs`); `--check` compares the
+hash, not the bytes, since floating point may differ between Node versions. Commit `data/scene.bin` with its sources.
+
+The switches the bench may set, their defaults and the budgets: `../README.md`.

@@ -313,7 +313,9 @@ void main() {
       // (no sky in AR: the room shows above the trees; decision 2a)
       sky.visible = !!sw.far && !(typeof XR !== 'undefined' && XR.on && XR.mode === 'immersive-ar');
     },
-    anchors: { edge: [D.BLANKET.c[0] + 0.35, 0.02, D.BLANKET.c[1] + D.BLANKET.d / 2 + 0.03] },
+    // (the label's point: the middle of the blanket's near edge, where the tufts lie pressed flat, seen from the seat and
+    // from the page's view in the grass)
+    anchors: { edge: [D.BLANKET.c[0], 0.02, D.BLANKET.c[1] + D.BLANKET.d / 2 + 0.03] },
     labels: [],
     // the page's views: standing at the seat (eye 1.6 m), kneeling beside the face (0.55 m from it), in the grass (0.25 m
     // up, across the blanket's edge); never turned (no spin: the sets keep the scene's frame)

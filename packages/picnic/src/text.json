@@ -4,50 +4,107 @@
     "en"
   ],
   "strings": {
-    "ch.title": {
-      "en": "Hello"
+    "ch.here": {
+      "en": "In the park"
     },
-    "ch.grow": {
-      "en": "Grow"
+    "ch.close": {
+      "en": "Come closer"
     },
-    "title.lede": {
-      "en": "A story package, made from the template"
+    "ch.made": {
+      "en": "How it is made"
     },
-    "title.points": {
-      "en": "{0} tufts of grass round one blanket."
+    "here.lede": {
+      "en": "A park in the evening. One person, asleep on a blanket, in the last of the sun."
     },
-    "title.set.name": {
-      "en": "A set"
+    "here.scale": {
+      "en": "This is the scale you live at."
     },
-    "title.set": {
-      "en": "one 3D scene, faded in and out by the story"
+    "close.title": {
+      "en": "Come closer"
     },
-    "title.copy": {
-      "en": "Its sources are packages/picnic/src: make them yours."
+    "close.step": {
+      "en": "Step closer, or kneel beside them. Nothing moves away."
     },
-    "title.credits": {
-      "en": "Made with the app's kit and engine."
+    "lbl.lenses": {
+      "en": "<b>The sky</b> in the lenses"
     },
-    "grow.title": {
-      "en": "It grows"
+    "lbl.ear": {
+      "en": "<b>Sunlight</b> through the ear"
     },
-    "grow.spread": {
-      "en": "The ball spreads out as a param of its set is keyed on the timeline."
+    "lbl.edge": {
+      "en": "<b>Grass</b> pressed flat"
     },
-    "grow.explore": {
-      "en": "Explore mode follows: the set's controls as buttons."
+    "lbl.bottle": {
+      "en": "<b>The tree line</b> in the glass"
     },
-    "grow.go": {
+    "made.title": {
+      "en": "How it is made"
+    },
+    "made.sun": {
+      "en": "One low sun; every shadow was worked out before you arrived."
+    },
+    "made.credit": {
+      "en": "The look follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our own code."
+    },
+    "made.go": {
       "en": "Explore"
     },
     "tab.scenes": {
       "en": "Scene"
     },
+    "tab.look": {
+      "en": "Look"
+    },
     "scene.meadow": {
       "en": "The picnic"
     },
     "scene.meadow.about": {
-      "en": "One person asleep on a blanket in a park, life size."
+      "en": "One person asleep on a blanket in a park, life size, in the evening sun."
+    },
+    "x.in": {
+      "en": "In it: a person in a linen shirt and shorts, sunglasses on, head on a rolled jumper; a tartan blanket, a basket, a bottle, apples, a mug and a book; {0} tufts of grass, {1} daisies and {2} clumps of clover; trees round the park."
+    },
+    "x.credit": {
+      "en": "The look follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our own code: no code of theirs is copied."
+    },
+    "x.look.sub": {
+      "en": "This device only: nothing here is shared with a room."
+    },
+    "x.look": {
+      "en": "Look"
+    },
+    "x.look.full": {
+      "en": "Full"
+    },
+    "x.look.plain": {
+      "en": "Plain"
+    },
+    "x.grass": {
+      "en": "Grass"
+    },
+    "x.grass.full": {
+      "en": "Full"
+    },
+    "x.grass.half": {
+      "en": "Half"
+    },
+    "x.grass.none": {
+      "en": "None"
+    },
+    "x.detail": {
+      "en": "Skin detail"
+    },
+    "x.far": {
+      "en": "Far park"
+    },
+    "x.on": {
+      "en": "On"
+    },
+    "x.off": {
+      "en": "Off"
+    },
+    "x.look.note": {
+      "en": "Plain turns off the glints, the tone curve, the baked shadows, the light through skin and the pores, all at once. Far park off leaves out the trees, the far ground and the sky."
     }
   }
 }

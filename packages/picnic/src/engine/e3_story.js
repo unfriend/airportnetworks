@@ -19,27 +19,24 @@ const NARROW = {};
 // A globe story (the Earth as a set, labels pinned to places and faded behind it, a legend; needs 320): start from the
 // globe template instead, tools/packages/template-globe (tools/packages/AUTHORING.md, section 13, "A globe story")
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
-// the numbers the story quotes, computed once from the data (sets/data.js), never typed into the text
+// the numbers the story quotes, computed once from the data (sets/data.js), never typed into the text (the Scene pane's)
 const FACTS = PICNIC_DATA.facts;
 
 // Each chapter's text, a function of the language on show (written again when it changes: the switch, setLang). A line
 // carries a name, data-line="<chapter>.<name>": its line event in timeline.json says when it comes in (and, with a dur,
-// when it goes; else at its chapter's end, and in the last chapter never). The headset's panel cannot scroll, so no
-// chapter shows more than fits at once: parts that take turns in one place (turns), each fading out as the next comes.
+// when it goes; else at its chapter's end, and in the last chapter never). Panel lines only (no narration, no sound): the
+// park, coming closer (its four labels are timeline events), how it is made with the credit, then explore.
 function storyHTML() {
-  const step = (line, col, b, text) => `<li data-line="${line}" data-col="${col}" style="border-left-color:${swCol(col)}"><b style="color:${inkCol(col)}">${esc(b)}</b>${text}</li>`;
-  const turns = (...parts) => `<div style="display:grid">${parts.map(p => `<div style="grid-area:1/1">${p}</div>`).join('')}</div>`;
   return {
-    title: `<h1 data-line="title.title">${esc(XR_TITLE)}</h1>
-      <p class="lede" data-line="title.lede">${T('title.lede')}</p>
-      ${turns(`<p data-line="title.points">${T('title.points', num(FACTS.tufts))}</p>
-        <ul class="steps">${step('title.set', CYAN, T('title.set.name'), T('title.set'))}</ul>`,
-      `<p data-line="title.copy">${T('title.copy')}</p>
-        <p class="credits" data-line="title.credits">${T('title.credits')}</p>`)}`,
-    grow: `<h2 data-line="grow.title">${T('grow.title')}</h2>
-      <p data-line="grow.spread">${T('grow.spread')}</p>
-      <p data-line="grow.explore" class="amber">${T('grow.explore')}</p>
-      <p data-line="grow.go"><button class="btn primary" id="btnGoExplore" type="button">${T('grow.go')}</button></p>`,
+    here: `<h1 data-line="here.title">${esc(XR_TITLE)}</h1>
+      <p class="lede" data-line="here.lede">${T('here.lede')}</p>
+      <p data-line="here.scale" class="amber">${T('here.scale')}</p>`,
+    close: `<h2 data-line="close.title">${T('close.title')}</h2>
+      <p data-line="close.step">${T('close.step')}</p>`,
+    made: `<h2 data-line="made.title">${T('made.title')}</h2>
+      <p data-line="made.sun">${T('made.sun')}</p>
+      <p class="credits" data-line="made.credit">${T('made.credit')}</p>
+      <p data-line="made.go"><button class="btn primary" id="btnGoExplore" type="button">${T('made.go')}</button></p>`,
   };
 }
 // the story panel's sections from storyHTML() with the language switch (when the story has more than one language), then
