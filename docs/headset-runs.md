@@ -9,12 +9,16 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 125**.
+**the next part is 127**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 126 measures networks-v401's chapter card painted in one frame and sent the next (`engine.split` 1 against 0; the Cloud Forest test scene, plan row CF) on q3x (21 December, 14:13 to 14:38 UTC, AR, Sharp text on, picnic at 90 Hz and airports at 120 Hz): four A/B rounds across real chapter changes, each within its spread by the bench's lines, but the split missed more frames in three rounds and tied in one (pooled 0.15 a second against 0.0125), p95 and mean unchanged, and the only frames over 30 ms (three, 40 to 47 ms in the 11 s picnic round) were in the split-on arm, so by the rule set before the run the split loses; the whole runs with it on pass the picnic's 90 Hz marks and are no worse than part 123's airports run; it disagrees with the paused control of part 125; putting the default back to 0 is put to the owner.
+
+Part 125 measures the chapter card in a paused story on q3x (networks-v400, AR, Sharp text on, picnic at 90 Hz and airports at 120 Hz; 21 December, 13:04 to 13:09 UTC; the Cloud Forest test scene, plan row CF; the owner's *Control, then build*): ten conditions in eight rounds each; only drawing and uploading in one frame costs (airports 8.1 ms of excess over six frames with 7 of 8 rounds missing a frame, against 1.4 ms and none when the card is sent the next frame; the upload before the render 9.2; the mipmaps off 8.6), the paint, the upload, Sharp text's copy and the mesh alone are cheap; the rule set before the run gave fix1, built as networks-v401; the paused picnic showed the lump in one round of eight, so airports carries the decision.
 
 Part 124 measures the chapter card's paint on q3x (networks-v400, three.js r187, AR, Sharp text on, picnic at 90 Hz and airports at 120 Hz; 21 December, about 12:10 to 12:25 UTC; the Cloud Forest test scene, plan row CF; the owner's *Time the panel draw*; one Sonnet measuring agent, 0.20M tokens): the paint's JS is 0.3 to 2.4 ms and a whole chapter change about 3 to 5 ms of JS, so the paint is not the long frame; the excess is outside the page's JS, about 10 to 13 ms over two frames at the change in the picnic (13.2, 13.0 and 10.6 in three of four changes; 2.1 in the fourth) and 8.4 to 10.1 ms in airports (four of four), which the data do not split between the panel's GPU work and the scene (in the picnic the invalid runs with no scene drawn show no excess, in airports three of four changes keep 6 to 8 ms); the 36 to 44 ms frame did not reproduce (whether it belongs to the seek is open, leaning against for the whole runs); four of the agent's jobs, a trace and one step were invalid (its restore removed `renderer.render`), redone as two valid jobs; untested: everything worn, and the GPU side of every job (the Quest has no GPU timer); a fix is put to the owner (paint now and send the next frame, no mesh upload under Sharp text's layer), with a control measurement first.
 
@@ -100,6 +104,134 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 126. networks-v401's card sent a frame after its paint (`engine.split` 1 against 0) on q3x: the split loses by the missed-frame rule (the Cloud Forest test scene, plan row CF)
+
+**Why.** Part 125's control pointed at drawing and uploading the chapter card in one frame; networks-v401 paints it in the
+change frame and sends it to the GPU in the next (`engine.split`, default 1; 0 is the old way; merge `43f0bad6`, pushed 14:06
+UTC). The control was a paused story, so the owner's order (*Control, then build*) put an A/B across real chapter changes
+last. The rule for the verdict, stated before the run (the same as part 123's): worse means missed frames up by more than a
+quarter, or p95 up by 0.5 ms or more; the default stays 1 if it wins or shows no harm.
+
+**When and what ran.** q3x, networks-v401 (already on it at 14:12 UTC, no reload), three.js r187, AR, Sharp text on (the layer),
+21 December 14:13 to about 14:38 UTC; one Sonnet measuring agent; no routine plan of its own held q3x; no cancel, nothing
+failed or rerun. Each A/B round is 24 stretches of 6 s (12 an arm), settle 3 s, A = split 1, B = split 0. The readouts are in
+the measuring agent's scratchpad, `ab-<id>.txt` and `whole-<id>.txt`.
+
+| job | what it measured |
+|---|---|
+| `20261221-141334-x599` | A/B `engine.split` 1 / 0, picnic from t 11 playing across the chapter change at 16 s, 90 Hz |
+| `20261221-141336-q3f8` | the same from t 27 across the change at 32 s, 90 Hz |
+| `20261221-141338-7a0p` | the same in airports from t 12 across the change at 16.8 s, 120 Hz |
+| `20261221-141339-uaha` | the same in airports from t 34 across the change at 38.8 s, 120 Hz |
+| `20261221-141341-rewo`, `20261221-141343-t6p9` | picnic whole at 90 Hz, split on |
+| `20261221-141345-ky7o` | airports whole at 120 Hz, split on |
+
+**The A/B rounds.**
+
+| round | arm | missed a second | mean ms | p95 ms | longest ms | GPU % |
+|---|---|---:|---:|---:|---:|---:|
+| picnic 90 Hz, 11 s (`x599`) | A | 0.18 | 11.13 | 11.72 | 46.7 | 64.9 |
+| | B | 0.01 | 11.11 | 11.69 | 19.7 | 64.7 |
+| picnic 90 Hz, 27 s (`q3f8`) | A | 0.04 | 11.11 | 11.91 | 20.9 | 65 |
+| | B | 0.03 | 11.11 | 11.88 | 21.5 | 65 |
+| airports 120 Hz, 12 s (`7a0p`) | A | 0.21 | 8.35 | 9.02 | 26.3 | 47.1 |
+| | B | 0.01 | 8.34 | 9.00 | 16.6 | 47.2 |
+| airports 120 Hz, 34 s (`uaha`) | A | 0.17 | 8.34 | 9.02 | 19.4 | 48.6 |
+| | B | 0.00 | 8.33 | 9.01 | 11.1 | 48.8 |
+
+The bench's own lines read, in all four rounds, missed frames *within the spread* (A and B: 0.83 and 0.17, 0.49 and 0.17, 0.67
+and 0.17, 0.67 and 0), *no difference shown*; GPU busy, script time and mean frame time the same. The p95 gaps are 0.03 ms or
+less. By the set rule (missed a second more than a quarter higher, p95 not lower) the split comes out worse in three rounds
+(picnic 11 s, airports 12 s and 34 s); picnic 27 s is a tie. Pooled over the four rounds (48 stretches an arm, equal weights):
+A missed 0.15 a second, B 0.0125 (picnic alone 0.11 against 0.02, airports alone 0.19 against 0.005); p95 and mean unchanged.
+Stretches over 30 ms: A 3 of 48 (stretches 4, 16 and 20 of `x599`: 40.3, 40.7 and 46.7 ms), B none; over 20 ms: A 5, B 1 to
+2 (the 21.5 ms of `q3f8`; the 19.7 of `x599` is under the line). Frames of 40 ms and more came only with the split on.
+
+**Whole runs, split on** (5 s slices).
+
+| run | job | measured | mean ms | missed a second | longest ms | GPU % | over 25 ms |
+|---|---|---|---:|---:|---:|---:|---:|
+| picnic 90 Hz, run 1 | `rewo` | 40 s | 11.11 | 0.05 | 18 | 65 | 0 |
+| picnic 90 Hz, run 2 | `t6p9` | 40 s | 11.12 | 0.08 | 19 | 65 | 0 |
+| airports 120 Hz | `ky7o` | 190 s | 8.36 | 0.46 | 19 | 77 | 0 |
+
+Picnic against the 90 Hz pass marks: 2 to 3 frames missed in 40 s (within the 4 in 900 frames), GPU 65 % (under 90 %), none
+over 25 ms; the whole-run readout has no p95 (the A/B's 11.7 to 11.9 ms is under 12.1). The weakest picnic slice: run 2's
+chapter 1 (4 s on), 0.2 a second, its worst 5 s 3 missed; run 1's chapter 3 (34 s on), 0.13. Airports against part 123's whole
+run (strips on, `ybs5`): mean 8.36 against 8.38 ms, missed 0.46 against 0.67 a second, longest 19 against 39 ms, over 25 ms none
+against two, GPU 77 % both; the weakest chapter is chapter 8 (169 s on) in both, 1.3 a second, GPU 82 %, its worst 5 s 8
+missed.
+
+**Reading.**
+- Across real chapter changes the split gives no gain on missed frames or p95 and the rule's worse case is met on missed frames:
+  it shows as an occasional single long frame, only in the split-on arm. By the rule stated before the run the split loses.
+- This disagrees with the control (part 125), where sending the card the next frame was cheaper (airports 1.4 against 8.1 ms
+  over six frames). The control forced the work in a paused story; in a playing one the frame after the change also carries the
+  new chapter's scene, so the send may land on a frame already full. That is a guess, not measured.
+- The whole runs are better than part 123's, but they sample 5 s slices and may not have landed on a chapter change; they do
+  not contradict the A/B.
+- For the default: the split does not earn `engine.split` 1. Putting it back to 0 (as v400 did for the strips) is the
+  builder's step and is put to the owner; the switch and its code would stay for trials.
+- Not shown: why the control and the real changes differ; the whole-run readout has no p95 and not the moment of its longest
+  frame.
+
+**Untested.** Everything worn (how the card looks and feels, with Sharp text off); the GPU side (no GPU timer on the Quest);
+nothing heard.
+
+## 125. The chapter card's control on q3x (networks-v400, paused picnic and airports, AR): only drawing and uploading in one frame costs (the Cloud Forest test scene, plan row CF)
+
+**Why.** Part 124 found the paint's JS cheap and the excess at a chapter change outside the page's JS, and put three fixes to
+the owner with a control first. The owner, 21 December about 13:02 UTC by dialog, *Control, then build*: a control
+measurement on q3x, then the fix it points to built behind a bench switch (networks-v401), without asking again unless the
+control cleared the card or was unclear. The rule for the decision, set before the run: cleared (no condition costs more
+than the no-work round), fix3 (no mesh upload under Sharp text's layer), fix1 (paint now, send the next frame), fix1 plus
+fix2, or unclear.
+
+**When and what ran.** q3x, networks-v400, three.js r187, AR, Sharp text on, 21 December about 13:04 to 13:09 UTC
+(workflow `wf_3603dd53-253`, one Sonnet control agent); script `C2.js` (the first, `C.js`, changed: the gl wraps and the frame
+callback's start now inside the try, each card's mipmap flag restored to its saved value). In a paused story (picnic at t 12,
+airports at t 24; no fades, no set built) it forces today's card work, and parts of it, in the story's own frame, eight rounds
+a condition, and records every frame's gap (six frames from the change; excess = the sum of the gaps minus six times the
+median).
+
+| job | what it did |
+|---|---|
+| `20261221-130440-r5kh` | the picnic, 90 Hz, median gap 11 ms |
+| `20261221-130652-gg55` | airports, 120 Hz, median gap 8.4 ms |
+
+**The ten conditions** (excess over six frames, median ms; in brackets the rounds that missed a frame, of 8).
+
+| condition | what it forced | picnic | airports |
+|---|---|---:|---:|
+| none | nothing | 2.2 (0) | 0.9 (0) |
+| change | paint, whole-card upload, mipmaps in one frame (today) | 3.3 (1) | 8.1 (7) |
+| early | the upload before the render | 2.9 (0) | 9.2 (4) |
+| split1 | paint now, sent the next frame | 2.6 (0) | 1.4 (0) |
+| split1noMesh | the same, no mesh upload | 2.9 (0) | 2.3 (0) |
+| split3 | sent in three frames | 2.1 (0) | 1.6 (0) |
+| raster | the paint alone | 2.5 (0) | 2.5 (0) |
+| layer | Sharp text's copy alone | 1.8 (0) | 1.1 (0) |
+| mesh | the mesh upload alone | 1.4 (0) | 0.7 (0) |
+| noMip | the mipmaps off | 3.5 (0) | 8.6 (6) |
+
+Sharp text's layer was live in both. The lump of *change* sits in the frame after the change (the sum of that frame's gap, 5.7
+ms mean in airports; in the picnic round 1 alone, 12.1 ms). The *noMip* toggle re-ran `texStorage2D`: it reallocated the
+texture, so it is not a clean test of the mipmaps.
+
+**Decision.** By the rule set before the run: fix1, paint now and send the next frame (airports 1.4 ms and no missed round
+against 8.1 and 7 of 8; the early upload does no better than today, 9.2). Mesh upload alone, the layer alone, the paint alone
+and the mipmaps are all cheap, so fix3 is not needed. Built as networks-v401 (part 126 measures it).
+
+**Reading.**
+- Only drawing and uploading in one frame is costly, and in airports (120 Hz) it is the whole of the lump.
+- Caveat: the paused picnic did not reproduce the lump: *change* missed one round in eight (12.1 ms), the other seven near the
+  no-work round. The control therefore supports the fix by airports alone; the picnic neither shows nor rules it out.
+- The real changes (part 124: airports +8.4 to 10.1 over two frames, picnic +10.6 to 13.2) are larger than the paused ones for
+  the picnic: a playing story holds more at the change than the control forces.
+
+**Untested.** Everything worn; the GPU side (no GPU timer on the Quest); how the card looks sent a frame late; chapter changes
+of a playing story (part 126).
 
 ## 124. The chapter card's paint timed on q3x (networks-v400, picnic and airports, AR): the paint is not the long frame (the Cloud Forest test scene, plan row CF)
 
