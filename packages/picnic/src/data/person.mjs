@@ -1,11 +1,13 @@
-// The person's field (stage A: a coarse sculpt of every region, sized so the mesh comes out at its full triangle
-// budget): one 1.70 m person on their back on the blanket, the head on a rolled jumper and turned 15 degrees to their
-// right, the right knee raised with the foot flat, the left hand on the belly, the right arm along the side with the
-// fingertips on the wool. Proportions are our own (as dive's body in spirit). Built in the body's own frame (a along the
+// The person's field (stage A's body, stage B's head from head.mjs, hands and feet: the hands with three bones a finger,
+// knuckles and nails, a relaxed curl; the feet with heel, arch, instep, ball, ankle bones and five toes with nails; and
+// the paint of the skin away from the head, with the decimation's weights): one 1.70 m person on their back on the
+// blanket, the head on a rolled jumper and turned 15 degrees to their right, the right knee raised with the foot flat,
+// the left hand on the belly, the right arm along the side with the fingertips on the wool. Proportions are our own (as dive's body in spirit). Built in the body's own frame (a along the
 // body from the chest, r to the person's right, n up), placed by PICNIC_DATA.toWorld; the head in a head frame (s up the
 // head, rr to its right, f out of the face). The back, buttocks, calves, heels and the hand on the wool are flattened by a
 // smooth blend with the blanket's plane. Every primitive carries a tag, the region its skin belongs to.
 import { sphere, capsule, roundCone, ellipsoid, roundBox, plane, union, inter, diff, custom, offset, displace, prims, noise3, norm, cross, add, mul, sub, dot } from './sdf.mjs';
+import { headField } from './head.mjs';
 
 export function personFields(D) {
   const W = (a, r, n) => D.toWorld(a, r, n);
@@ -21,44 +23,9 @@ export function personFields(D) {
   const HC = W(0.355, 0.0, 0.208);   // the head's centre
   const H = (s, r, f) => add(HC, add(mul(hs, s), add(mul(hr, r), mul(hf, f))));
   const HAX = [hs, hr, hf];
-  const head = [];
-  // the skull and the face's masses
-  head.push(ellipsoid(H(0.022, 0, -0.016), HAX, [0.100, 0.076, 0.098], 'face'));
-  head.push(ellipsoid(H(-0.052, 0, 0.026), HAX, [0.072, 0.060, 0.072], 'face'));
-  for (const sd of [-1, 1]) {
-    head.push(roundCone(H(-0.025, sd * 0.060, -0.008), H(-0.100, sd * 0.012, 0.058), 0.022, 0.016, 'face'));   // the jaw
-    head.push(ellipsoid(H(-0.008, sd * 0.050, 0.064), HAX, [0.018, 0.026, 0.020], 'face'));   // the cheekbones
-  }
-  head.push(sphere(H(-0.103, 0, 0.068), 0.021, 'face'));   // the chin
-  head.push(capsule(H(0.036, -0.040, 0.086), H(0.036, 0.040, 0.086), 0.015, 'face'));   // the brow
-  // the nose: bridge, tip, wings
-  head.push(roundCone(H(0.014, 0, 0.100), H(-0.034, 0, 0.126), 0.0085, 0.0105, 'nose'));
-  for (const sd of [-1, 1]) head.push(sphere(H(-0.036, sd * 0.0145, 0.110), 0.0085, 'nose'));
-  // the lips: the upper as two arcs meeting at the bow, the lower fuller
-  for (const sd of [-1, 1]) head.push(capsule(H(-0.057, sd * 0.003, 0.111), H(-0.061, sd * 0.023, 0.101), 0.0068, 'lip'));
-  head.push(capsule(H(-0.071, -0.017, 0.103), H(-0.071, 0.017, 0.103), 0.0085, 'lip'));
-  // the ears: a flat shell, the lobe, the rim
-  for (const sd of [-1, 1]) {
-    head.push(ellipsoid(H(0.002, sd * 0.077, -0.012), [hs, hr, hf], [0.031, 0.009, 0.019], 'ear'));
-    head.push(sphere(H(-0.026, sd * 0.079, -0.006), 0.0075, 'ear'));
-    head.push(capsule(H(0.028, sd * 0.082, -0.022), H(0.010, sd * 0.084, 0.002), 0.004, 'ear'));
-  }
-  let headF = union(0.012, head);
-  // the eye sockets, then the closed lids in them (the sunglasses hide them; they stay sculpted for a look from the side)
-  const sockets = [], lids = [];
-  for (const sd of [-1, 1]) {
-    sockets.push(sphere(H(0.012, sd * 0.032, 0.103), 0.019, 'face'));
-    lids.push(ellipsoid(H(0.011, sd * 0.032, 0.088), HAX, [0.0135, 0.0175, 0.0125], 'face'));
-  }
-  headF = union(0.004, diff(0.012, headF, union(0, sockets)), lids);
-  // the nostrils, the ears' hollows and the line of the mouth, carved
-  const carve = [];
-  for (const sd of [-1, 1]) {
-    carve.push(ellipsoid(H(-0.044, sd * 0.009, 0.116), HAX, [0.0035, 0.0045, 0.004], 'nose'));
-    carve.push(ellipsoid(H(-0.002, sd * 0.086, -0.010), [hs, hr, hf], [0.012, 0.005, 0.008], 'ear'));
-  }
-  carve.push(capsule(H(-0.065, -0.020, 0.112), H(-0.065, 0.020, 0.112), 0.0016, 'lip'));
-  headF = diff(0.002, headF, union(0, carve));
+  // the head: its own frame and sculpt (head.mjs)
+  const HD = headField({ HC, hs, hr, hf, W });
+  const headF = HD.head;
   // the neck, from the upper back up behind the jaw
   const neck = roundCone(W(0.15, 0, 0.115), W(0.30, 0, 0.168), 0.060, 0.050, 'body');
 
@@ -82,28 +49,57 @@ export function personFields(D) {
     ellipsoid(add(mul(elL, 0.6), mul(wrL, 0.4)), [norm(sub(wrL, elL)), Rv, UP], [0.07, 0.034, 0.03], 'body'),
     ellipsoid(add(mul(elR, 0.6), mul(wrR, 0.4)), [norm(sub(wrR, elR)), Rv, UP], [0.07, 0.034, 0.03], 'body'),
   ];
-  // a hand: wrist w, along x (to the fingertips), the back of the hand y, the thumb's side z; curl bends the fingers
-  function hand(w, x, y, z, curl) {
+  // a hand (stage B): wrist w, along x (to the fingertips), the back of the hand y, the thumb's side z. The wrist and a
+  // palm thicker at its heel, the ball of the thumb and the little finger's edge; four fingers of three bones each (our
+  // own lengths for an adult hand), spread a little and bent at each joint by flex (a relaxed curl), knuckles standing on
+  // the back, each fingertip's pad and nail (the nails their own region: paler, glossier); the thumb turned towards the
+  // palm. side: 1 for the right hand, -1 for the left (only the spread's sense)
+  const JOINTS = [];   // (the knuckles and the fingers' middle joints, on the back: warmer skin there)
+  const nailAt = (e, c, d, l, y, w) => Object.assign(e, { nc: c, nd: d, nl: l, ny: y, nw: w });   // (a nail's middle, direction, half length, normal and half width: the paint's)
+  function hand(w, x, y, z, flex, spread) {
     const out = [], P = (a, b, c) => add(w, add(mul(x, a), add(mul(y, b), mul(z, c))));
-    out.push(roundBox(P(0.050, 0, 0.002), [x, y, z], [0.046, 0.0125, 0.040], 0.011, 'hand'));
+    const turn = (d, toward, ang) => norm(add(mul(d, Math.cos(ang)), mul(toward, Math.sin(ang))));
+    out.push(ellipsoid(P(0.010, 0.000, 0.001), [x, y, z], [0.022, 0.0155, 0.0255], 'hand'));   // (the wrist)
+    out.push(ellipsoid(P(0.052, 0.0015, 0.001), [x, y, z], [0.047, 0.0110, 0.0360], 'hand'));   // (the palm)
+    out.push(ellipsoid(P(0.036, -0.0055, 0.022), [turn(x, z, 0.5), y, turn(z, x, -0.5)], [0.027, 0.0115, 0.015], 'hand'));   // (the thumb's ball)
+    out.push(ellipsoid(P(0.044, -0.0040, -0.0245), [x, y, z], [0.034, 0.0092, 0.0110], 'hand'));   // (the little finger's edge)
+    const XB = [0.0905, 0.0945, 0.0915, 0.0840], ZB = [0.0235, 0.0075, -0.0085, -0.0235], SP = [0.10, 0.02, -0.07, -0.15];
+    const LEN = [[0.041, 0.025, 0.0195], [0.045, 0.028, 0.0205], [0.042, 0.027, 0.020], [0.033, 0.019, 0.0180]], R0 = [0.0093, 0.0096, 0.0089, 0.0078];
+    const BEND = [[0.22, 0.42, 0.22], [0.26, 0.50, 0.26], [0.30, 0.56, 0.28], [0.34, 0.60, 0.30]];
     for (let k = 0; k < 4; k++) {
-      const off = -0.030 + k * 0.020, L = [0.046, 0.029, 0.023].map(v => v * [0.95, 1.05, 1, 0.82][k]), rr = [0.0098, 0.0085, 0.0075].map(v => v * [1, 1, 0.96, 0.88][k]);
-      let p = P(0.094 - (k === 3 ? 0.006 : 0) + (k === 1 ? 0.004 : 0), 0.002, off * 0.95), dir = x;
+      let d = norm(add(x, mul(z, SP[k] * spread))), dy = norm(sub(y, mul(d, dot(y, d)))), p = P(XB[k], 0.0015, ZB[k]);
+      const r0 = R0[k], rs = [[1, 0.92], [0.90, 0.84], [0.82, 0.70]];
+      out.push(sphere(add(p, mul(dy, 0.0030)), r0 * 0.80, 'hand'));   // (the knuckle)
+      JOINTS.push({ c: add(p, mul(dy, r0 * 0.9)), r: 0.010 });
       for (let j = 0; j < 3; j++) {
-        const a = curl * (j + 1) * 0.28; dir = norm(add(mul(x, Math.cos(a)), mul(y, -Math.sin(a))));
-        const q = add(p, mul(dir, L[j]));
-        out.push(roundCone(p, q, rr[j], j === 2 ? rr[j] * 0.92 : rr[j + 1], 'hand'));
+        const a = BEND[k][j] * flex, nd = turn(d, mul(dy, -1), a);
+        dy = norm(sub(add(mul(dy, Math.cos(a)), mul(d, Math.sin(a))), mul(nd, 0))); d = nd;
+        const q = add(p, mul(d, LEN[k][j]));
+        out.push(roundCone(p, q, r0 * rs[j][0], r0 * rs[j][1], 'hand'));
+        if (j === 1) { out.push(sphere(add(p, mul(dy, 0.0010)), r0 * 0.86, 'hand')); JOINTS.push({ c: add(p, mul(dy, r0 * 0.9)), r: 0.007 }); }   // (the middle joint)
+        if (j === 2) {   // the nail: a thin plate on the back of the last bone, its free edge at the tip
+          const zt = norm(cross(d, dy)), c = add(add(p, mul(d, LEN[k][j] * 0.62)), mul(dy, r0 * 0.746 - 0.0012));
+          out.push(nailAt(ellipsoid(c, [d, dy, zt], [LEN[k][j] * 0.36, 0.0016, r0 * 0.60], 'nail'), c, d, LEN[k][j] * 0.36, dy, r0 * 0.60));
+        }
         p = q;
       }
     }
-    // the thumb, from the heel of the hand outwards
-    let p = P(0.020, -0.004, 0.034), dir = norm(add(mul(x, 0.7), mul(z, 0.62)));
-    for (let j = 0; j < 3; j++) { const q = add(p, mul(dir, [0.036, 0.030, 0.024][j])); out.push(roundCone(p, q, [0.0135, 0.0105, 0.009][j], [0.0105, 0.009, 0.0085][j], 'hand')); p = q; dir = norm(add(dir, mul(y, -0.12 * curl))); }
+    // the thumb: from its root at the wrist, turned towards the palm, its two bones bent towards the fingers
+    let td = norm(add(add(mul(x, 0.78), mul(z, 0.52)), mul(y, -0.34))), p = P(0.016, -0.005, 0.019);
+    let tdy = norm(sub(add(mul(y, 0.55), mul(z, -0.45)), mul(td, dot(add(mul(y, 0.55), mul(z, -0.45)), td))));
+    const TL = [0.040, 0.031, 0.0265], TR = [[0.0135, 0.0118], [0.0112, 0.0102], [0.0100, 0.0086]], TB = [0.0, 0.28, 0.22];
+    for (let j = 0; j < 3; j++) {
+      const a = TB[j] * flex, nd = turn(td, mul(tdy, -1), a); tdy = norm(add(mul(tdy, Math.cos(a)), mul(td, Math.sin(a)))); td = nd;
+      const q = add(p, mul(td, TL[j]));
+      out.push(roundCone(p, q, TR[j][0], TR[j][1], 'hand'));
+      if (j === 2) { const zt = norm(cross(td, tdy)), c = add(add(p, mul(td, TL[j] * 0.60)), mul(tdy, 0.0093 - 0.0012)); out.push(nailAt(ellipsoid(c, [td, tdy, zt], [TL[j] * 0.36, 0.0016, 0.0068], 'nail'), c, td, TL[j] * 0.36, tdy, 0.0068)); }
+      p = q;
+    }
     return out;
   }
   const xL = dirL(-0.12, 1, -0.10), yL = norm(add(dirL(0, 0, 1), mul(xL, 0.1))), zL = norm(cross(xL, yL));
   const xR = dirL(-1, 0.03, -0.06), yR = dirL(0, 0, 1), zR = norm(cross(yR, xR));
-  const hands = [...hand(wrL, xL, yL, zL, 0.55), ...hand(wrR, xR, yR, zR, 0.35)];
+  const hands = [...hand(wrL, xL, yL, zL, 0.40, 1), ...hand(wrR, xR, yR, zR, 0.75, 1)];
 
   // ---- the legs: the left straight, the right knee raised with the foot flat
   const hipL = W(-0.370, -0.095, 0.100), knL = W(-0.790, -0.110, 0.076), anL = W(-1.180, -0.115, 0.070);
@@ -115,27 +111,44 @@ export function personFields(D) {
     sphere(add(knR, mul(norm(cross(sub(anR, knR), Rv)), -0.028)), 0.03, 'body'),
     ellipsoid(add(mul(knR, 0.65), mul(anR, 0.35)), [norm(sub(anR, knR)), Rv, norm(cross(norm(sub(anR, knR)), Rv))], [0.10, 0.05, 0.048], 'body'),
   ];
-  // a foot: heel h, along x (to the toes), up y (from the sole), z across (to the big toe)
-  function foot(h, x, y, z) {
-    const out = [], P = (a, b, c) => add(h, add(mul(x, a), add(mul(y, b), mul(z, c))));
-    out.push(sphere(P(0, 0.030, 0), 0.032, 'foot'));
-    out.push(roundBox(P(0.090, 0.030, 0.004), [x, y, z], [0.075, 0.024, 0.038], 0.020, 'foot'));
-    out.push(roundCone(P(0.02, 0.06, 0), P(0.12, 0.04, 0.008), 0.030, 0.024, 'foot'));   // the instep
+  // a foot (stage B): the ankle an, along x (to the toes), up y (the top of the foot), z across (to the big toe). The heel
+  // and the heel cord, the ankle's two bones, the arch's body and the instep, the ball of the foot, five toes (the big toe
+  // of two bones, the others of three, a little curled), each with its pad and nail; our own measures (about 25 cm long)
+  function foot(an, x, y, z) {
+    const out = [], h = sub(an, add(mul(x, 0.046), mul(y, 0.072))), P = (a, b, c) => add(h, add(mul(x, a), add(mul(y, b), mul(z, c))));
+    const E3 = (c, r) => ellipsoid(P(...c), [x, y, z], r, 'foot');
+    out.push(E3([0.031, 0.031, 0.000], [0.032, 0.030, 0.025]));   // (the heel)
+    out.push(roundCone(P(0.024, 0.044, 0), P(0.034, 0.105, 0), 0.025, 0.021, 'foot'));   // (the heel cord to the shin)
+    out.push(E3([0.105, 0.027, 0.004], [0.074, 0.021, 0.034]));   // (the arch's body)
+    out.push(roundCone(P(0.052, 0.060, 0.002), P(0.150, 0.033, 0.010), 0.027, 0.018, 'foot'));   // (the instep)
+    out.push(E3([0.174, 0.019, 0.006], [0.025, 0.0175, 0.044]));   // (the ball)
+    out.push(sphere(P(0.046, 0.083, 0.022), 0.0105, 'foot'), sphere(P(0.052, 0.072, -0.025), 0.0105, 'foot'));   // (the ankle's bones)
+    const TX = [0.190, 0.198, 0.193, 0.185, 0.175], TZ = [0.029, 0.007, -0.009, -0.023, -0.035], TLn = [[0.030, 0.025], [0.016, 0.011, 0.010], [0.014, 0.010, 0.0095], [0.013, 0.009, 0.009], [0.011, 0.008, 0.008]];
+    const TRr = [0.0130, 0.0084, 0.0080, 0.0076, 0.0071], TA = [-0.10, -0.02, -0.06, -0.12, -0.20];
     for (let k = 0; k < 5; k++) {
-      const c = 0.030 - k * 0.0145, a0 = 0.170 - k * k * 0.0028, L = [0.042, 0.030, 0.027, 0.024, 0.021][k], r = [0.0125, 0.0085, 0.008, 0.0075, 0.007][k];
-      out.push(roundCone(P(a0, 0.020, c), P(a0 + L, 0.016, c * 1.05), r, r * 0.9, 'foot'));
+      let d = norm(add(x, mul(z, TA[k] * (k === 0 ? 0.6 : 1)))), dy = norm(sub(y, mul(d, dot(y, d)))), p = P(TX[k], 0.021, TZ[k]);
+      const L = TLn[k], bend = k === 0 ? [0.05, -0.08] : [0.12, -0.22, -0.18];
+      for (let j = 0; j < L.length; j++) {
+        const a = bend[j], nd = norm(add(mul(d, Math.cos(a)), mul(dy, Math.sin(a)))); dy = norm(sub(mul(dy, Math.cos(a)), mul(d, Math.sin(a)))); d = nd;
+        const r = TRr[k] * (1 - 0.07 * j), q = add(p, mul(d, L[j]));
+        out.push(roundCone(p, q, r, r * 0.93, 'foot'));
+        if (j === L.length - 1) { const zt = norm(cross(d, dy)), c = add(add(p, mul(d, L[j] * 0.55)), mul(dy, r * 0.965 - 0.0012)); out.push(nailAt(ellipsoid(c, [d, dy, zt], [L[j] * 0.40 + 0.001, 0.0016, r * 0.64], 'nail'), c, d, L[j] * 0.40 + 0.001, dy, r * 0.64)); }
+        p = q;
+      }
     }
     return out;
   }
-  // (the left foot points up and falls outwards: its top faces the head, its big toe the body's middle)
-  const fxL = dirL(-0.12, -0.42, 0.90), toHead = dirL(1, 0, 0), fyL = norm(sub(toHead, mul(fxL, dot(toHead, fxL))));
+  // (the left foot on the straight leg: toes up and towards the end, falling outwards; its top faces the head, its big toe
+  // the body's middle; the right foot flat on the blanket, toes towards the end)
+  const fxL = dirL(-0.55, -0.40, 0.73), toHead = dirL(1, 0, 0), fyL = norm(sub(toHead, mul(fxL, dot(toHead, fxL))));
   let fzL = norm(cross(fxL, fyL)); if (dot(fzL, Rv) < 0) fzL = mul(fzL, -1);
-  const feet = [...foot(W(-1.215, -0.115, 0.036), fxL, fyL, fzL), ...foot(W(-0.825, 0.122, 0.002), dirL(-1, 0.04, 0), UP, dirL(0, -1, 0))];
+  const fxR = dirL(-1, 0.04, 0), fyR = UP, fzR = dirL(0, -1, 0);
+  const feet = [...foot(anL, fxL, fyL, fzL), ...foot(anR, fxR, fyR, fzR)];
 
   const bodyParts = [neck, ...torso, ...arms, ...legs];
   // the skin: every part joined, flattened on the blanket's plane (the back, the calves, the heels, the hand on the wool)
   const bodyU = union(0.028, bodyParts);
-  const all = union(0.010, bodyU, headF, union(0.006, hands), union(0.008, feet));
+  const all = union(0.014, bodyU, headF, union(0.006, hands), union(0.008, feet));
   const skin = inter(0.016, all, plane([0, back, 0], [0, -1, 0], 'body'));
   // the core the clothes are inflated from: the torso, the upper arms and the thighs, smoothly joined
   const core = inter(0.02, union(0.04, [neck, ...torso, arms[0], arms[3], arms[2], arms[5], legs[0], legs[4]]), plane([0, back, 0], [0, -1, 0], 'body'));
@@ -145,6 +158,51 @@ export function personFields(D) {
     thighL: [hipL, knL, 0.075], shinL: [knL, anL, 0.045], thighR: [hipR, knR, 0.075], shinR: [knR, anR, 0.045],
     trunk: [W(-0.40, 0, 0.10), W(0.18, 0, 0.11), 0.13], neck: [W(0.15, 0, 0.115), W(0.30, 0, 0.168), 0.055],
   };
-  return { skin, core, head: headF, hands, feet, axes, HC, HAX, hs, hr, hf, H, W, U, Rv, back,
-    frames: { handL: [wrL, xL, yL, zL], handR: [wrR, xR, yR, zR] }, knees: { knL, knR, anL, anR, hipL, hipR, shL, shR, elL, elR, wrL, wrR } };
+  // ---- the paint of the skin away from the head (the head's is HD.paint): region, tint (linear albedo), roughness,
+  // wetness and the decimation's weight. Warmer knuckles, fingertips, knees, heels and toes; paler palms and soles; the
+  // nails pink over their bed, paler at the moon and the free edge, glossier than skin
+  const NAILS = [...hands, ...feet].filter(q => q.tag === 'nail');
+  const SK = [0.595, 0.413, 0.322], WARM = [0.635, 0.375, 0.300], PALE = [0.640, 0.470, 0.380];
+  const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, gs = (v, w) => Math.exp(-((v / w) ** 2));
+  const KEEP = { body: 0.12, hand: 9, foot: 0.25 };
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  function paint(p, tag) {
+    if (tag === 'face' || tag === 'nose' || tag === 'lip' || tag === 'ear') { const o = HD.paint(p, tag); o.keep *= 10; return o; }   // (the face: where the eye looks most)
+    let reg = tag === 'nail' ? 'hand' : tag, tint = SK.slice(), rough = 0.46, wet = 0, keep = KEEP[reg] || 0.35;
+    if (reg === 'hand' || reg === 'foot') {
+      // the nails: whichever nail plate this point is on (its field near zero)
+      // (the surface stands about a millimetre over the plate, the smooth union's swell: the nail is its outline seen
+      // from above, on its top side)
+      let nb = null, nv = 1;
+      for (const q of NAILS) { const o = sub(p, q.nc), h = dot(o, q.ny), al = dot(o, q.nd) / q.nl, aw = Math.hypot(...sub(o, add(mul(q.nd, dot(o, q.nd)), mul(q.ny, h)))) / q.nw, e = al * al + aw * aw; if (h > -0.0008 && h < 0.004 && e < Math.min(nv, 1)) { nv = e; nb = q; } }
+      if (nb) {
+        const al = dot(sub(p, nb.nc), nb.nd) / nb.nl;
+        tint = mix3([0.665, 0.455, 0.415], [0.80, 0.72, 0.64], Math.max(ss(0.55, 0.85, al), 0.6 * ss(-0.55, -0.85, al)));
+        return { reg: 'nail', tint, rough: 0.24, wet: 0, keep: reg === 'hand' ? 14 : 1 };
+      }
+    }
+    if (reg === 'hand') {
+      const fr = dist(p, frames.handL[0]) < dist(p, frames.handR[0]) ? frames.handL : frames.handR, q = sub(p, fr[0]), a = dot(q, fr[1]), b = dot(q, fr[2]);
+      let kn = 0; for (const j of JOINTS) kn = Math.max(kn, gs(Math.max(0, dist(p, j.c) - 0.002), j.r));
+      tint = mix3(tint, WARM, 0.55 * kn + 0.35 * ss(0.13, 0.17, a));   // (the knuckles, the fingertips' pads)
+      tint = mix3(tint, PALE, 0.7 * ss(-0.004, -0.010, b) * (1 - ss(0.10, 0.13, a)));   // (the palm)
+      rough = 0.48 - 0.06 * kn; keep = 9 + 4 * kn + 3 * ss(0.08, 0.10, a);
+    } else if (reg === 'foot') {
+      const fr = dist(p, frames.footL[0]) < dist(p, frames.footR[0]) ? frames.footL : frames.footR;
+      const h = sub(fr[0], add(mul(fr[1], 0.046), mul(fr[2], 0.072))), q = sub(p, h), a = dot(q, fr[1]), b = dot(q, fr[2]);
+      tint = mix3(tint, PALE, 0.75 * ss(0.014, 0.004, b));   // (the sole)
+      tint = mix3(tint, WARM, 0.45 * gs(a - 0.02, 0.03) * ss(0.03, 0.01, b) + 0.45 * ss(0.19, 0.23, a));   // (the heel, the toes)
+      rough = 0.50; keep = 0.25 + 0.6 * ss(0.165, 0.19, a);
+    } else {
+      // the knees and the elbows a little warmer; the shins' fronts
+      const kn = Math.max(gs(dist(p, knR) - 0.035, 0.03), gs(dist(p, knL) - 0.04, 0.03), 0.6 * gs(dist(p, elL) - 0.03, 0.03), 0.6 * gs(dist(p, elR) - 0.03, 0.03));
+      tint = mix3(tint, WARM, 0.45 * kn); rough = 0.46 - 0.04 * kn;
+      keep = 0.12 + 0.18 * kn;
+    }
+    return { reg, tint, rough, wet, keep };
+  }
+  const frames = { handL: [wrL, xL, yL, zL], handR: [wrR, xR, yR, zR], footL: [anL, fxL, fyL, fzL], footR: [anR, fxR, fyR, fzR] };
+  return { skin, core, head: headF, HD, hands, feet, axes, paint, HC, HAX, hs, hr, hf, H, W, U, Rv, back,
+    frames, knees: { knL, knR, anL, anR, hipL, hipR, shL, shR, elL, elR, wrL, wrR } };
 }

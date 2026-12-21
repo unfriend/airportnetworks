@@ -1,7 +1,8 @@
-// The picnic's generator (stage A of the build spec: docs/history/cloud-forest-picnic-design-2026-12-20.md, "Build spec"):
+// The picnic's generator (stages A and B of the build spec: docs/history/cloud-forest-picnic-design-2026-12-20.md, "Build spec"):
 // the person (skin, hair, clothes and the jumper), the blanket with its fringe and the picnic things, meshed from fields
-// by sparse surface nets (nets.mjs), cut to their triangle budgets by quadric decimation with region weights (qem.mjs),
-// their normals from the fine field's gradient (never from the cut faces), uv and tangents per region, then baked over a
+// by sparse surface nets (nets.mjs), cut to their triangle budgets by quadric decimation weighted where the eye looks
+// (qem.mjs; the skin's weights and paint from person.mjs and head.mjs), their normals from the fine field's gradient
+// (never from the cut faces), uv and tangents per region, then baked over a
 // BVH (bake.mjs: occlusion, sun, thickness, curvature, the discs between body parts, both shade maps) and packed into
 // packages/picnic/data/scene.bin (pack.mjs). Our own code throughout; the look's techniques follow Cloud Forest by Robin
 // Witzner (MIT), none of its code.
@@ -39,8 +40,8 @@ const OUT = path.join(PKG, 'data', 'scene.bin');
 // the generator's numbers: cell sizes (metres), triangle budgets, region weights for the decimation
 export const PARAMS = {
   h: { skin: 0.002, hair: 0.002, cloth: 0.003, jumper: 0.003 },
-  tris: { skin: 30000, hair: 5000, cloth: 9000, jumper: 3000, blanket: 8000 },
-  weight: { face: 16, nose: 16, lip: 16, ear: 4, hand: 7.5, foot: 1.1, body: 0.35 },
+  tris: { skin: 42000, hair: 6000, cloth: 13000, jumper: 3000, blanket: 8000 },
+  keep: 1,   // (the decimation's weights are the paint's: person.mjs and head.mjs, where the eye looks)
 };
 const A = process.argv.slice(2), arg = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : null; };
 const CACHE = path.resolve(arg('--cache') || path.join(os.tmpdir(), 'picnic-gen-cache'));
@@ -111,23 +112,14 @@ function finish(m, f, kind) {
     let reg = 'body', uvT, rough = 0.45, tint = [0.60, 0.42, 0.33], wet = 0, up = 0, w = 0;
     const hl = sub(p, P.HC), hs = dot(hl, P.hs), hr = dot(hl, P.hr), hf = dot(hl, P.hf);
     if (kind === 'skin') {
-      reg = skinTag(...p);
-      if (reg === 'face' || reg === 'nose' || reg === 'lip' || reg === 'ear') {
-        uvT = cylUV(p, add(P.HC, mul(P.hs, -0.12)), add(P.HC, mul(P.hs, 0.12)), P.hf, 0.09);
-        rough = reg === 'lip' ? 0.28 : reg === 'nose' || (hs > 0.03 && hf > 0.04) || hs < -0.09 ? 0.32 : 0.42;
-        tint = reg === 'lip' ? [0.50, 0.22, 0.21] : reg === 'ear' ? [0.60, 0.37, 0.30] : [0.58, 0.40, 0.31];
-        if (reg === 'lip') wet = 0.55;
-        // the cheeks' and the nose's flush, cooler under the eyes, the brows painted
-        const ck = Math.exp(-(((hs + 0.012) / 0.03) ** 2) - (((Math.abs(hr) - 0.045) / 0.022) ** 2)) * (hf > 0.04 ? 1 : 0);
-        tint = [tint[0] + 0.05 * ck, tint[1] - 0.04 * ck, tint[2] - 0.02 * ck];
-        if (reg === 'nose' && hs < -0.02) tint = [tint[0] + 0.03, tint[1] - 0.04, tint[2] - 0.02];
-        if (Math.abs(hs + 0.004) < 0.008 && Math.abs(Math.abs(hr) - 0.033) < 0.016 && hf > 0.08) tint = [tint[0] - 0.05, tint[1] - 0.03, tint[2] + 0.01];
-        if (Math.abs(hs - 0.041) < 0.006 && Math.abs(hr) > 0.012 && Math.abs(hr) < 0.05 && hf > 0.075) tint = [0.10, 0.07, 0.045];
-      } else {
-        const ax = reg === 'hand' ? null : nearestAxis(p);
-        if (reg === 'hand') { const fr = Math.hypot(...sub(p, P.frames.handL[0])) < Math.hypot(...sub(p, P.frames.handR[0])) ? P.frames.handL : P.frames.handR; const q = sub(p, fr[0]); uvT = { u: dot(q, fr[1]), v: dot(q, fr[3]), tan: fr[1] }; rough = 0.5; tint = [0.60, 0.41, 0.33]; up = 1; }
-        else { uvT = cylUV(p, ax[0], ax[1], [0, 1, 0], ax[2]); rough = reg === 'foot' ? 0.5 : 0.45; tint = reg === 'foot' ? [0.62, 0.43, 0.34] : [0.60, 0.42, 0.33]; }
-      }
+      // the paint (person.mjs, head.mjs): region, tint, roughness, wetness; the uv and tangent on the part's cylinder
+      const pt = P.paint(p, skinTag(...p));
+      reg = pt.reg; tint = pt.tint; rough = pt.rough; wet = pt.wet;
+      if (reg === 'face' || reg === 'nose' || reg === 'lip' || reg === 'ear') uvT = cylUV(p, add(P.HC, mul(P.hs, -0.12)), add(P.HC, mul(P.hs, 0.12)), P.hf, 0.09);
+      else if (reg === 'hand' || (reg === 'nail' && Math.min(Math.hypot(...sub(p, P.frames.handL[0])), Math.hypot(...sub(p, P.frames.handR[0]))) < 0.25)) {
+        const left = Math.hypot(...sub(p, P.frames.handL[0])) < Math.hypot(...sub(p, P.frames.handR[0])), fr = left ? P.frames.handL : P.frames.handR, q = sub(p, fr[0]);
+        uvT = { u: dot(q, fr[1]), v: dot(q, fr[3]), tan: fr[1] }; up = left ? 1 : 0;   // (the hand on the belly rises with it, straight up)
+      } else { const ax = nearestAxis(p); uvT = cylUV(p, ax[0], ax[1], [0, 1, 0], ax[2]); if (ax === P.axes.lowerL) up = 1; }
       w = breathW(p);
     } else if (kind === 'hair') {
       reg = 'hair'; uvT = cylUV(p, add(P.HC, mul(P.hs, -0.12)), add(P.HC, mul(P.hs, 0.12)), P.hf, 0.09); uvT.tan = HAIR.flow(p);
@@ -136,7 +128,7 @@ function finish(m, f, kind) {
       const ds = F.shirt(...p), dh = F.shorts(...p), dj = F.jumper(...p), db = Math.min(...CL.buttons.map(b => b.f(...p)));
       reg = dj < Math.min(ds, dh) - 0.001 ? 'jumper' : db < 0.0015 ? 'button' : ds <= dh ? 'shirt' : 'shorts';
       if (reg === 'jumper') { uvT = cylUV(p, add(CL.jc, mul(P.Rv, -0.25)), add(CL.jc, mul(P.Rv, 0.25)), [0, 1, 0], 0.056); rough = 0.95; tint = [0.62, 0.40, 0.06]; }
-      else { const ax = nearestAxis(p); uvT = cylUV(p, ax[0], ax[1], [0, 1, 0], ax[2] + 0.01); rough = reg === 'button' ? 0.2 : reg === 'shirt' ? 0.8 : 0.7; tint = reg === 'button' ? [0.80, 0.76, 0.66] : reg === 'shirt' ? [0.42, 0.52, 0.66] : [0.45, 0.37, 0.24]; w = breathW(p); }
+      else { const ax = nearestAxis(p); uvT = cylUV(p, ax[0], ax[1], [0, 1, 0], ax[2] + 0.01); rough = reg === 'button' ? 0.3 : reg === 'shirt' ? 0.8 : 0.7; tint = reg === 'button' ? [0.66, 0.68, 0.70] : reg === 'shirt' ? [0.42, 0.52, 0.66] : [0.45, 0.37, 0.24]; w = breathW(p); }
     }
     // the tangent upright to the normal
     let t = uvT.tan; t = norm(sub(t, mul(nn, dot(t, nn)))); if (!isFinite(t[0])) t = norm(cross(nn, [0, 1, 0.01]));
@@ -175,7 +167,7 @@ const PARTS = {
     const cv = new Float64Array(m.pos.length / 3); for (let i = 0; i < cv.length; i++) cv[i] = cover(...vAt(m, i));
     m = dropTris(m, (a, b, c) => !(cv[a] < -0.0025 && cv[b] < -0.0025 && cv[c] < -0.0025));
     log('skin under cloth gone:', m.tri.length / 3, 'triangles');
-    const wt = new Float64Array(m.pos.length / 3); for (let i = 0; i < wt.length; i++) wt[i] = PARAMS.weight[skinTag(...vAt(m, i))] || 1;
+    const wt = new Float64Array(m.pos.length / 3); for (let i = 0; i < wt.length; i++) { const p = vAt(m, i); wt[i] = P.paint(p, skinTag(...p)).keep * PARAMS.keep; }
     const d = decimate(m, PARAMS.tris.skin, i => wt[i]);
     log('skin decimated', d.tri.length / 3);
     return finish(d, F.skin, 'skin');
@@ -191,10 +183,12 @@ const PARTS = {
   },
   cloth: () => {
     const body = union(0, shirtB, CL.shorts);
-    let m = nets(body, boxOf(clothPrims.concat(skinPrims.filter(p => p.tag === 'body')), 0.04), PARAMS.h.cloth, { levels: 3 });
+    let m = nets(body, boxOf(clothPrims.concat(skinPrims.filter(p => p.tag === 'body')), 0.04), PARAMS.h.cloth, { levels: 3, lip: 2 });   // (the folds: a little steeper than a distance)
     m = dropTris(m, (a, b, c) => { const p = vAt(m, a).map((v, k) => (v + m.pos[3 * b + k] + m.pos[3 * c + k]) / 3); return F.skin(...p) > -0.002; });
     log('cloth nets', m.tri.length / 3);
-    const d = decimate(m, PARAMS.tris.cloth);
+    // (the buttons kept round, the placket's and the collar's edges kept: more weight near them)
+    const bw = new Float64Array(m.pos.length / 3); for (let i = 0; i < bw.length; i++) { const p = vAt(m, i), db = Math.min(...CL.buttons.map(b => b.f(...p))), [a, r] = local(...p); bw[i] = db < 0.004 ? 10 : Math.abs(r - 0.004) < 0.024 && a > -0.36 && a < 0.21 ? 2.5 : Math.hypot((a - 0.2) * 1.2, r) < 0.10 ? 2 : 1; }
+    const d = decimate(m, PARAMS.tris.cloth, i => bw[i]);
     const fb = compile(body), a = finish(d, fb, 'cloth');
     let j = nets(CL.jumper, boxOf(prims(CL.jumper), 0.02), PARAMS.h.jumper, { levels: 3, lip: 4 });   // (the knit: steeper too)
     const dj = decimate(j, PARAMS.tris.jumper);

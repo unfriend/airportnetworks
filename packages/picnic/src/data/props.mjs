@@ -187,37 +187,72 @@ export function makeThings(D, P, hb) {
     const hx = g.at[0] + R, hz = g.at[1];
     const hd = tube(s => { const a = (s - 0.5) * Math.PI * 1.25; return [hx + 0.022 * Math.cos(a) - 0.004, y0 + H * 0.55 + 0.028 * Math.sin(a), hz]; }, 0.0045, 12, 10, { reg: REG.enamel });
     hd.rough = 0.12; hd.tint = [0.88, 0.88, 0.84, 0]; gloss.push(hd); }
-  // the sunglasses on the face: each lens a rounded oblong, slightly wrapped; the rims, the bridge, the temples
+  // the sunglasses on the face (stage B): acetate frames of an even, rounded section (4.4 x 3.6 mm round each lens, 5 x
+  // 2.4 mm in the temples: thick enough that no edge is thinner than about 2 pixels at 1.5 m), the bridge resting on the
+  // nose, the temples along the head (2.5 mm off it) and over the roots of the ears, then down behind them; each part a
+  // smooth sweep (normals from the shape), the lenses in the rims 13 mm in front of the closed lids
   { const { H: Hh, hs, hr, hf } = P, headF = compile(P.head);
-    // a point moved out along the face's normal until it is d off the head's surface
-    const onHead = (p, d) => { let q = p; for (let i = 0; i < 12; i++) { const v = headF(...q), g = gradient(headF, ...q); q = add(q, mul(g, d - v)); } return q; };
+    // a point moved along the head's normal until it is d off its surface
+    const onHead = (p, d) => { let q = p; for (let i = 0; i < 16; i++) { const v = headF(...q), g = gradient(headF, ...q); q = add(q, mul(g, d - v)); } return q; };
+    // a sweep of an elliptic section along a path: at(t) -> [point, first section axis, second section axis] (units),
+    // a and b the section's half sizes; nv steps along, nu round; closed paths repeat their first ring
+    const sweep = (at, a, b, nu, nv, o) => {
+      const m = grid((u, v) => { const [p, e1, e2] = at(v), th = u * Math.PI * 2, aa = typeof a === 'function' ? a(v) : a, bb = typeof b === 'function' ? b(v) : b; return add(p, add(mul(e1, aa * Math.cos(th)), mul(e2, bb * Math.sin(th)))); }, nu, nv, Object.assign({ closedU: true }, o));
+      // (wound so the normals face out: test one vertex against its section's middle)
+      const [p0] = at(0), q0 = m.pos.slice(0, 3), n0 = m.nrm.slice(0, 3);
+      if (dot(sub(q0, p0), n0) < 0) { for (let i = 0; i < m.nrm.length; i++) m.nrm[i] = -m.nrm[i]; for (let q = 0; q < m.tri.length; q += 3) { const t = m.tri[q + 1]; m.tri[q + 1] = m.tri[q + 2]; m.tri[q + 2] = t; } }
+      return m;
+    };
+    // a smooth path through points (Catmull-Rom), t from 0 to 1
+    const spline = pts => t => {
+      const n = pts.length - 1, f = Math.min(n - 1e-9, Math.max(0, t * n)), i = Math.floor(f), u = f - i;
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
+      return [0, 1, 2].map(k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u * u + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u * u * u));
+    };
+    const FR = { rough: 0.22, tint: [0.035, 0.030, 0.028, 0] };
     const lensPts = [];
     for (const sd of [-1, 1]) {
-      const c0 = Hh(0.010, sd * 0.033, 0.112), wrap = sd * 0.16;
-      const ax = norm(add(mul(hr, Math.cos(wrap)), mul(hf, -Math.sin(wrap)))), nn = norm(cross(ax, hs)), up = hs;
+      const c0 = Hh(0.0095, sd * 0.0325, 0.0985), wrap = sd * 0.14;
+      const ax = norm(add(mul(hr, Math.cos(wrap)), mul(hf, -Math.sin(wrap)))), up = norm(sub(hs, mul(ax, dot(hs, ax)))), nn = norm(cross(ax, up));
       const nOut = dot(nn, hf) > 0 ? nn : mul(nn, -1);
-      const rim = a => { const ca = Math.cos(a), sa = Math.sin(a), k = 4, e = Math.pow(Math.pow(Math.abs(ca), k) + Math.pow(Math.abs(sa), k), -1 / k); return [0.026 * ca * e * (1 + 0.08 * sa), 0.020 * sa * e * (1 - 0.1 * ca * sd)]; };
-      // the lens: a front and a back face, 32 round x 3 rings, bulging 1.5 mm
+      // the lens's outline: a rounded oblong (a superellipse), a little narrower towards the nose below
+      const rim = a => { const ca = Math.cos(a), sa = Math.sin(a), k = 3.6, e = Math.pow(Math.pow(Math.abs(ca), k) + Math.pow(Math.abs(sa), k), -1 / k); return [0.0255 * ca * e * (1 + 0.06 * sa), 0.0190 * sa * e * (1 - 0.08 * ca * sd * (sa < 0 ? 1 : 0.3))]; };
+      const rimP = (a, grow) => { const [x, y] = rim(a), l = Math.hypot(x, y), g = 1 + grow / l; return add(c0, add(mul(ax, x * g), mul(up, y * g))); };
+      // the lens: a front and a back face, 40 round x 3 rings, bulging 1.2 mm, its edge in the rim
       for (const face of [1, -1]) {
-        const m = grid((u, v) => { const [x, y] = rim(u * Math.PI * 2), r = v; const bulge = 0.0015 * (1 - r * r) * face + face * 0.001; return add(c0, add(mul(ax, x * r), add(mul(up, y * r), mul(nOut, bulge)))); }, 32, 3, { closedU: true, flip: face < 0, reg: REG.lens, lu: 0.05, lv: 0.02 });
+        const m = grid((u, v) => { const [x, y] = rim(u * Math.PI * 2), r = v; const bulge = 0.0012 * (1 - r * r) * face + face * 0.0007; return add(c0, add(mul(ax, x * r), add(mul(up, y * r), mul(nOut, bulge)))); }, 40, 3, { closedU: true, flip: face < 0, reg: REG.lens, lu: 0.05, lv: 0.02 });
         m.rough = 0.05; m.tint = [0.04, 0.05, 0.05, 0]; gloss.push(m);
       }
-      // the rim
-      const r = tube(t => { const [x, y] = rim(t * Math.PI * 2); return add(c0, add(mul(ax, x), mul(up, y))); }, 0.0016, 6, 32, { reg: REG.frame });
-      r.rough = 0.25; r.tint = [0.05, 0.04, 0.035, 0]; gloss.push(r);
-      lensPts.push({ c0, ax, up, outer: add(c0, mul(ax, 0.026 * sd > 0 ? 0.026 : -0.026)), inner: add(c0, mul(ax, sd > 0 ? -0.026 : 0.026)) });
-      // the temple: from the lens's outer edge back along the head (2 mm off its surface) to over the ear, then down
-      const hinge = add(c0, add(mul(ax, sd * 0.027), mul(up, 0.006)));
-      const ctrl = [hinge, Hh(0.026, sd * 0.070, 0.070), Hh(0.030, sd * 0.078, 0.030), Hh(0.033, sd * 0.080, -0.005), Hh(0.018, sd * 0.080, -0.028), Hh(-0.002, sd * 0.076, -0.036)];
-      const pts = ctrl.map((p, i) => (i === 0 ? p : onHead(p, 0.0021)));
-      const path = t => { const f = t * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), w = f - i; return add(mul(pts[i], 1 - w), mul(pts[i + 1], w)); };
-      const tm = tube(path, 0.0019, 6, 24, { reg: REG.frame });
-      tm.rough = 0.25; tm.tint = [0.05, 0.04, 0.035, 0]; gloss.push(tm);
+      // the rim: an elliptic section 4.4 mm across the outline, 3.6 mm deep, its middle 1 mm out from the lens's edge
+      const rimAt = t => {
+        const a = t * Math.PI * 2, p = rimP(a, 0.0010), q = rimP(a + 0.002, 0.0010), tg = norm(sub(q, p)), rad = norm(cross(tg, nOut));
+        const radOut = dot(rad, sub(p, c0)) > 0 ? rad : mul(rad, -1);
+        return [p, radOut, nOut];
+      };
+      const rm = sweep(rimAt, 0.0022, 0.0018, 8, 56, { reg: REG.frame, lu: 0.012, lv: 0.18 });
+      Object.assign(rm, FR); gloss.push(rm);
+      const outerA = sd > 0 ? 0.12 : Math.PI - 0.12, innerA = sd > 0 ? Math.PI - 0.30 : 0.30;
+      lensPts.push({ c0, ax, up, nOut, outer: rimP(outerA, 0.0026), inner: rimP(innerA, 0.0020), sd });
+      // the temple: from the hinge at the rim's outer top corner back along the head, over the ear's root, down behind it
+      const L = lensPts[lensPts.length - 1], E = P.HD.earFrames.find(F => F.sd === sd);
+      const hinge = add(L.outer, mul(nOut, -0.0020)), root = add(E.o, add(mul(E.eu, 0.0285), mul(E.eb, 0.0040)));
+      const ctrl = [hinge, onHead(Hh(0.022, sd * 0.066, 0.060), 0.0042), onHead(Hh(0.026, sd * 0.072, 0.030), 0.0034), onHead(add(root, mul(E.eb, -0.006)), 0.0026),
+        onHead(add(root, mul(E.eb, 0.004)), 0.0024), onHead(add(add(root, mul(E.eb, 0.013)), mul(E.eu, -0.008)), 0.0022), onHead(add(add(root, mul(E.eb, 0.017)), mul(E.eu, -0.020)), 0.0022)];
+      const path = spline(ctrl);
+      const tAt = t => {
+        const p = path(t), q = path(Math.min(1, t + 0.01)), q0 = path(Math.max(0, t - 0.01)), tg = norm(sub(q, q0));
+        const out = norm(sub(p, onHead(p, 0))), e2 = norm(sub(out, mul(tg, dot(out, tg)))), e1 = norm(cross(tg, e2));
+        return [p, e1, e2];
+      };
+      const tm = sweep(tAt, t => 0.0025 * (1 - 0.25 * t), 0.0012, 8, 36, { reg: REG.frame, lu: 0.012, lv: 0.12 });
+      Object.assign(tm, FR); gloss.push(tm);
     }
-    // the bridge: across the nose, resting on it (2 mm off the nose's surface at its middle)
-    const mid = onHead(Hh(0.017, 0, 0.115), 0.0018), a = lensPts[0].inner, b = lensPts[1].inner;
-    const br = tube(t => { const q = t < 0.5 ? add(mul(a, 1 - 2 * t), mul(mid, 2 * t)) : add(mul(mid, 2 - 2 * t), mul(b, 2 * t - 1)); return q; }, 0.0017, 6, 12, { reg: REG.frame });
-    br.rough = 0.25; br.tint = [0.05, 0.04, 0.035, 0]; gloss.push(br);
+    // the bridge: across the nose from rim to rim, resting on it (1.5 mm off its surface at its middle), arched
+    const a = lensPts[0].inner, b = lensPts[1].inner, mid = onHead(Hh(0.0145, 0, 0.100), 0.0030);
+    const bpath = spline([a, add(add(mul(a, 0.55), mul(mid, 0.45)), mul(hs, 0.0018)), mid, add(add(mul(b, 0.55), mul(mid, 0.45)), mul(hs, 0.0018)), b]);
+    const bAt = t => { const p = bpath(t), tg = norm(sub(bpath(Math.min(1, t + 0.01)), bpath(Math.max(0, t - 0.01)))), e2 = norm(sub(hf, mul(tg, dot(hf, tg)))); return [p, norm(cross(tg, e2)), e2]; };
+    const br = sweep(bAt, 0.0021, 0.0017, 8, 14, { reg: REG.frame, lu: 0.012, lv: 0.04 });
+    Object.assign(br, FR); gloss.push(br);
   }
   // the basket: a rounded oblong of wicker, open, its walls with thickness, a handle arched across
   { const k = T.basket, yaw = k.yaw * Math.PI / 180, [w, h, d] = k.size, y0 = top(k.at[0], k.at[1]) - 0.003, t = 0.006;

@@ -139,7 +139,7 @@ varying float vFoot;
 void main() {
   vec3 n = plOct(aNrm), p = position;
 #ifdef PL_BREATH
-  p = plBreath(p, n, aMisc.b);
+  p = plBreath(p, normalize(mix(n, vec3(0.0, 1.0, 0.0), aMisc.a)), aMisc.b);   // (up-flagged: the hand on the belly rises straight up)
 #endif
 #ifdef PL_FRINGE
   if (aMisc.r > 21.5 / 255.0) p += plSway(p, aMisc.b, dot(p.xz, vec2(9.1, 7.3)));
