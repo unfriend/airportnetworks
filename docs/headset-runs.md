@@ -16,7 +16,7 @@ baseline), the release (`networks-vN`) and the overlay or branch if any, the job
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
-Part 124 measures the chapter card's paint on q3x (networks-v400, three.js r187, AR, Sharp text on, picnic at 90 Hz and airports at 120 Hz; 21 December, about 12:10 to 12:25 UTC; the Cloud Forest test scene, plan row CF; the owner's *Time the panel draw*; one Sonnet measuring agent, 0.20M tokens): the paint's JS is 0.3 to 2.4 ms and a whole chapter change about 3 to 5 ms of JS, so the paint is not the long frame; the excess is outside the page's JS, about 10 to 13 ms over two frames at the change in the picnic (two of four changes; the others 10.6 and 2.1) and 8.4 to 10.1 ms in airports (four of four), which the data do not split between the panel's GPU work and the scene (in the picnic the invalid runs with no scene drawn show no excess, in airports they keep 6 to 8 ms); the 36 to 44 ms frame did not reproduce, so it may belong to the seek (open, not shown); five of the agent's jobs were invalid (its restore removed `renderer.render`), redone as two valid jobs; untested: everything worn, and the GPU side of every job (the Quest has no GPU timer); a fix is put to the owner (paint now and send the next frame, no mesh upload under Sharp text's layer), with a control measurement first.
+Part 124 measures the chapter card's paint on q3x (networks-v400, three.js r187, AR, Sharp text on, picnic at 90 Hz and airports at 120 Hz; 21 December, about 12:10 to 12:25 UTC; the Cloud Forest test scene, plan row CF; the owner's *Time the panel draw*; one Sonnet measuring agent, 0.20M tokens): the paint's JS is 0.3 to 2.4 ms and a whole chapter change about 3 to 5 ms of JS, so the paint is not the long frame; the excess is outside the page's JS, about 10 to 13 ms over two frames at the change in the picnic (13.2, 13.0 and 10.6 in three of four changes; 2.1 in the fourth) and 8.4 to 10.1 ms in airports (four of four), which the data do not split between the panel's GPU work and the scene (in the picnic the invalid runs with no scene drawn show no excess, in airports three of four changes keep 6 to 8 ms); the 36 to 44 ms frame did not reproduce (whether it belongs to the seek is open, leaning against for the whole runs); four of the agent's jobs, a trace and one step were invalid (its restore removed `renderer.render`), redone as two valid jobs; untested: everything worn, and the GPU side of every job (the Quest has no GPU timer); a fix is put to the owner (paint now and send the next frame, no mesh upload under Sharp text's layer), with a control measurement first.
 
 Part 123 measures networks-v399's chapter card in strips (`engine.strips` 1 against 0; the Cloud Forest test scene, plan row CF) on q3x (21 December, 11:24 to 11:41 UTC, AR, Sharp text on): four A/B rounds across chapter changes in the picnic and airports, each within its spread, but pooled the strips missed about 57 % more frames and had the longest frame in three of four, so by the rule set before the run they lose; they halve the bytes uploaded (22.0 MB a picnic run against 39.7), so the chapter's long frame is the whole paint, not the upload; networks-v400 puts the default back to the old way.
 
@@ -135,8 +135,8 @@ in the picnic and is not in the column).
 | airports | title to nodes (16.8 s) | 1.8 / 0.8 | 0.2 / 0.2 | 0.3 / 0.1 | 12.2 + 14.7, and 10.8 + 15.6 (8.4) |
 | airports | nodes to edges (38.8 s) | 2.3 / 0.9 | 0.3 / 0.2 | 0.1 / 0.3 | 12.2 + 13.0, and 11.4 + 14.7 (8.4) |
 
-Excess over two frames (the pair of gaps minus twice the median): picnic +13.2, +13.0, +10.6, +2.1 (the four changes in the table's order); airports +10.1, +8.4, +9.6, +9.1. Over three
-frames, because a late frame is followed by a short one: picnic +9.9, +12.4, +9.5, +0.5; airports +7.2, +6.7, +7.4, +7.5.
+Excess over two frames (the pair of gaps minus twice the median): picnic +13.2, +10.6, +13.0, +2.1 (in the table's order: each change's first run, then its repeat); airports +10.1, +9.6, +8.4, +9.1. Over three
+frames, because a late frame is followed by a short one: picnic +9.9, +9.5, +12.4, +0.5; airports +7.2, +7.4, +6.7, +7.5.
 The render's JS at the change frame is 1.6 to 2.3 ms in the picnic (median 0.8) and 1.2 to 1.5 in airports (median 0.6). The
 two Sharp-text copies cost 0 to 0.1 ms of JS each. Whole change in JS: about 3 to 5 ms in the picnic, 2.5 to 4.5 in airports.
 
@@ -159,8 +159,8 @@ Airports' forced paints were not run.
 and rasterises them later in its GPU process, and the copy and the mipmaps of 1.2 megapixels run on the GPU asynchronously: none
 of that is in them. The frame gaps come from a second `requestAnimationFrame` callback on the XR session, which runs after the
 story's own work, so the gap that ends at the paint frame includes that frame's own JS (about 3 to 5 ms in the picnic, 2.3 to 4
-in airports) and the excess outside the JS sits mostly in the gap after it (gap-after-only excess: picnic +8.4, +8.7, +7.9,
--0.6; airports +6.3, +4.6, +7.2, +6.3). So about 60 to 70 % of the excess is outside the page's JS, not all of it. The wrappers
+in airports) and the excess outside the JS sits mostly in the gap after it (gap-after-only excess, in the table's order: picnic +8.4, +7.9, +8.7,
+-0.6; airports +6.3, +7.2, +4.6, +6.3). So about 60 to 70 % of the excess is outside the page's JS, not all of it. The wrappers
 may add a little to the frames.
 
 **The measuring agent's slip.** Its first frame recorder put the renderer's `render` back with `delete`; in r187 `render` is an
@@ -172,9 +172,9 @@ restored with `rr.render = original` and redid the measurements as `olr3` and `v
 original recorder was overwritten, so the `delete` is the agent's account, consistent with the evidence.)
 
 **The invalid runs as a by-product (no scene drawn, the panel still painted and uploaded; from the checks).** Excess over two
-frames at the same four changes: picnic (`vsuw`, median 11.2) +1.1, -2.5, -1.4, -0.6, so none; airports (`q7yv`, median 8.4)
+frames at the same four changes (in time order): picnic (`vsuw`, median 11.2) +1.1, -2.5, -1.4, -0.6, so none; airports (`q7yv`, median 8.4)
 +6.4, +6.7, +7.7, +2.1, against +8.4 to +10.1 with the scene. So the scene adds about 10 to 13 ms in the picnic and about 2 to 3
-in airports: in the picnic the panel's work alone gives nothing, in airports it gives most of the excess. Not a clean control:
+in airports: in the picnic the panel's work alone gives nothing, in airports three of four changes keep 6 to 8 ms of it. Not a clean control:
 the render threw inside the story's frame (so anything after it was skipped) and the frame is much cheaper on the GPU; and the
 valid changes did two whole-card uploads about 1 ms apart where the invalid ones did one. Also in `vsuw` (step 3, no chapter
 change): four frames of 19.0 to 20.2 ms after a card upload (two after a foot-only 1024 x 176 upload, two after a whole-card
@@ -186,7 +186,7 @@ trace without a change was run). The page's main thread 50.1 % busy, script 2.3 
 `ScopedBlockingCallWithBaseSyncPrimitives` 1966 ms (of it 1614 ms the GPU fence handle and 351 ms `SubmitLayers` waiting on the
 GPU, so about 82 % is waiting on the GPU fence), `FunctionCall` 1809 ms, `UpdatePresentationFrameState` 126 ms, `OnFrame` 121 ms,
 `SubmitLayers` 85 ms. The GPU process's main thread 12.8 % busy: 45 canvas rasters in 10 s (`DoEndRasterCHROMIUM::Flush` 9.1 ms,
-`DoBeginRaster` 5.2, deserialising 3.9; about 0.4 ms each) and `DoCopySubTextureCHROMIUM` 3.9 ms over 42 runs. That is the
+`DoBeginRaster` 5.2, deserialising 3.9; about 0.4 ms each) and `DoCopySubTextureCHROMIUM` 3.9 ms over about 42 runs (the count partly cut off in the readout). That is the
 command thread's CPU, not the GPU's own time. The headset's VrApi GPU busy was 65 %, little room to absorb a lump.
 
 **Reading.**
@@ -194,10 +194,10 @@ command thread's CPU, not the GPU's own time. The headset's VrApi GPU busy was 6
 - The excess at a change is real in the valid runs and mostly outside the page's JS; the likely place is GPU or compositor
   work in the change frame and the next (the canvas raster, the whole-card copy with its mipmaps, the Sharp layer's copy). Which
   of them is largest is not measured: the Quest has no GPU timer.
-- Reading A (the excess is the panel's GPU work, not the chapter's scene change): **open**. For: in airports roughly half to all of the excess stays without the scene; an upload frame alone gave 19 ms frames
+- Reading A (the excess is the panel's GPU work, not the chapter's scene change): **open**. For: in airports three of four changes keep 6 to 8 ms of the excess without the scene; an upload frame alone gave 19 ms frames
   in `vsuw`. Against: in the picnic the no-scene runs show no excess at the same changes, the panel work was not identical, ordinary
-  whole-card uploads away from a change (about 8 to 10 in 5 s) gave no excess in the valid runs, and a 34.1 ms frame in
-  `v7qt` (step 5) came with no panel event in the 80 ms before it. A fair reading: the panel upload can cost a frame, in the
+  whole-card uploads away from a change (about 8 to 10 in 5 s) mostly gave no excess in the valid runs (19 ms frames after
+  3 of about 25 in one stretch of `olr3`), and a 34.1 ms frame in `v7qt` (step 5) came with no panel event in the 40 ms before it. A fair reading: the panel upload can cost a frame, in the
   picnic scene and panel together cost more, and the data cannot say whose share is whose.
 - Reading B (the 36 to 44 ms frames of parts 120 to 123 belong to the seek and settle moment, not the chapter change):
   **open, leaning against for the whole runs**. The agent's 26.4 and 34.1 ms frames were not 0.4 to 0.7 s after a seek: they
