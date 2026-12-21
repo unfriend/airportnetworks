@@ -9,7 +9,7 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 128**.
+**the next part is 129**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
@@ -104,6 +104,40 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 128. The picnic after the far park's tidy-up on q3x (picnic e796d03b on networks-v402, AR, 120 Hz): today's park costs what it did (the Cloud Forest test scene, plan row CF)
+
+**Why.** After part 127 the owner chose *Accept it, tidy up*: `picnic.far` 2 to 4 were taken back out (merge `872d4248`,
+pushed 18:48 UTC; the picnic's files and fingerprint `e796d03b` as before the far park work, as in part 122). This run checks
+that today's park (far 1) costs what it did before the variants. The rule, set before the run: far 1 against far 0 within
+1 % of part 122's 9.0 % at the fixed view holds; more than 1 % above it is a regression to look into.
+
+**When and what ran.** q3x, networks-v402 with picnic `e796d03b`, three.js r187, AR, 120 Hz, 21 December 18:52 to about
+18:56 UTC, read by the main conversation; nothing failed, no cancel. Two A/B rounds, ABBAABBA, 10 s a stretch, settle 2 s,
+A = far 1, B = far 0; every stretch settled. The readouts: `ab-<id>.txt` in the session's scratchpad (`picnic-tidy/m/`).
+
+| job | view | GPU A / B % | B - A % | ms | spread A / B % | missed a second A / B | p95 A / B ms | longest A / B ms | tris k A / B | calls A / B |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `20261221-185212-luhp` | fixed, t 8 | 83.2 / 74 | -9.2 | 0.76 | 0.3 / 0.2 | 0 / 0.18 | 9.16 / 9.2 | 11.7 / 17.3 | 154.4 / 118 | 13 / 12 |
+| `20261221-185214-jjnx` | near, t 22 | 82.9 / 74.9 | -8 | 0.66 | 0.4 / 0.4 | 0.1 / 0 | 9.23 / 9.19 | 19.1 / 12.1 | 154.4 / 118 | 13 / 12 |
+
+The bench's verdicts: GPU busy lower with far 0 by more than either arm's spread in both rounds; missed frames and mean
+frame time within the spread in both; script 0.09 ms less with far 0 at the fixed view (more than the spread), within it
+at the near view. No frame over 20 ms.
+
+**Verdict.** It holds: today's park costs 9.2 % (0.76 ms) at the fixed view against part 122's 9.0 % (0.75 ms), within the
+1 % the rule set, and 8.0 % (0.66 ms) at the near view. It is still over its 0.55 ms mark, as the owner accepted.
+
+**Reading** (across jobs about 45 minutes apart on the same device, so a hint, not a verdict). With the variants' build,
+far 1 measured 84.7 % fixed and 84 % near, and far 0 75 % (part 127); now 83.2 % and 82.9 %, and far 0 74 to 74.9 %. Far 1
+against far 0 was 9.7 % fixed and about 9.0 % near then, 9.2 % and 8.0 % now. So the variants' extra shader paths may have
+cost far 1 itself about 0.5 to 1 % (0.04 to 0.08 ms; review finding RF2), and against today's clean far 1 the light at the
+vertices (7.9 % fixed, 7.5 % near in part 127) would have saved only about 1.3 % and 0.5 % (0.11 and 0.04 ms).
+
+**Untested.** The panel's grip in the picnic worn (the smoke step now grips the panel in a life-size story; the grip
+itself unchanged).
+
+**Cost.** Read by the main conversation, no agent; the tidy-up and the smoke reds' workflow (`wf_da578612-6a8`) 0.48M tokens.
 
 ## 127. The picnic's far park in four values on q3x (picnic 7f3850c5 on networks-v402, AR, 120 Hz): fewer triangles save nothing, the light at the vertices 0.12 to 0.16 ms, no value meets the mark (the Cloud Forest test scene, plan row CF)
 
