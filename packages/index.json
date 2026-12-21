@@ -884,11 +884,12 @@
       "icon": "picnic.blanket",
       "needs": 398,
       "engine": 1,
-      "fp": "e796d03b8dbf2018",
-      "bytes": 3887641,
+      "fp": "6ab7ad52a3ec2735",
+      "bytes": 4353090,
       "files": {
+        "data/glass.bin": "e64e4194fc0f0101",
         "data/scene.bin": "4f303d21c469e31a",
-        "main.js": "76649d72c4e67ec2",
+        "main.js": "a296eef0d8992dad",
         "minis.js": "74fbb0c0bb00df09",
         "story.json": "76d1e32a0d04ce85"
       }

@@ -118,18 +118,22 @@ const PICNIC_DATA = (() => {
 // the shade maps and the hero meshes from data/scene.bin, plMat and the switches. No three.js lights, no tone mapping by
 // three.js (the shell's renderer writes linear output: plTone writes sRGB itself), no blending at full fade, no
 // derivatives, no discard. The techniques follow Cloud Forest by Robin Witzner (MIT), rewritten in our own code: no code
-// of theirs is copied. The switches (picnic.glint, tone, ao, detail, sss, grass, far, look, order) are read every frame
-// through the bench's A/B switch (HOST.bench.ab), their defaults this device's own choice (PLOOK.X): never in the shared
-// state.
+// of theirs is copied. The switches (picnic.glint, tone, ao, detail, sss, grass, far, look, order, glass, size) are read
+// every frame through the bench's A/B switch (HOST.bench.ab), their defaults this device's own choice (PLOOK.X): never in
+// the shared state. picnic.glass (sets/glass.js) and picnic.size (here, tick) are the glass and size tests of stage 2b of
+// the plan for All the way in at the Cloud Forest fidelity (the Cloud Forest test scene, plan row CF): off by default, and
+// off they change nothing.
 const PLOOK = (() => {
   const D = PICNIC_DATA, SUN = D.SUN;
   // this device's look (explore mode's Look tab may write these; the bench's A/B rounds override them for a job)
-  // (order: the person's draw order, 1 the cloth and hair before the skin, 0 the skin first: a bench switch only)
-  const X = { glint: 1, tone: 1, ao: 1, detail: 1, sss: 1, grass: 1, far: 1, look: 'full', order: 1 };
+  // (order: the person's draw order, 1 the cloth and hair before the skin, 0 the skin first: a bench switch only; glass:
+  // 0 none, 1 the skin as glass with the organs inside, 2 the shirt glass too, 3 the skin alone (the shirt left out); size:
+  // the whole scene's scale about a point ahead of the seat, 1 life size: bench switches only)
+  const X = { glint: 1, tone: 1, ao: 1, detail: 1, sss: 1, grass: 1, far: 1, look: 'full', order: 1, glass: 0, size: 1 };
   const NAME = {};
   for (const k in X) NAME[k] = 'picnic.' + k;
   const plSwitch = k => (HOST.bench && HOST.bench.ab ? HOST.bench.ab(NAME[k], X[k]) : X[k]);
-  const L = { X, plSwitch, U: null, geo: {}, maps: {}, tex: {}, mats: [], err: null, buf: null, fetching: false, job: 0, jobMs: [], last: -1, sw: { grass: 1, far: 1, plain: false, order: 1 } };
+  const L = { X, plSwitch, U: null, geo: {}, maps: {}, tex: {}, mats: [], err: null, buf: null, fetching: false, job: 0, jobMs: [], last: -1, sw: { grass: 1, far: 1, plain: false, order: 1, glass: 0, arm: false, size: 1, eye: 1.6 }, groups: [], Ms: null };
 
   // ---- the GLSL (our own text)
   // the vertex stage: octahedral normals, the camera in the scene's frame (the sets are never turned: the timeline has no
@@ -428,8 +432,10 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     return { header, base };
   }
   const TYPES = { pos: Int16Array, nrm: Int16Array, tan: Int16Array, uv: Uint16Array, bake: Uint8Array, misc: Uint8Array, tint: Uint8Array, idx: Uint16Array };
-  function geoOf(name) {
-    const m = L.head.header.meshes[name], buf = L.buf, base = L.head.base, A = k => new TYPES[k](buf, base + m.a[k][0], m.a[k][1]);
+  function geoOf(name) { L.geo[name] = geoFrom(L.buf, L.head, name); }
+  // a mesh of a file in scene.bin's layout as a geometry (scene.bin's here; glass.bin's in sets/glass.js)
+  function geoFrom(buf, head, name) {
+    const m = head.header.meshes[name], base = head.base, A = k => new TYPES[k](buf, base + m.a[k][0], m.a[k][1]);
     const n = m.n, q = A('pos'), P = new Float32Array(3 * n), lo = m.box[0], hi = m.box[1];
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) P[3 * i + k] = lo[k] + (q[3 * i + k] + 32768) / 65535 * (hi[k] - lo[k]);
     const g = new THREE.BufferGeometry();
@@ -440,7 +446,7 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     g.setIndex(new THREE.BufferAttribute(A('idx'), 1));
     g.computeBoundingSphere();
     g.userData.uvBox = m.uvBox;
-    L.geo[name] = g;
+    return g;
   }
   function shadeOf(name) {
     const m = L.head.header.maps[name], data = new Uint8Array(L.buf, L.head.base + m.a[0], m.a[1]);
@@ -507,6 +513,7 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     m.name = 'picnic.' + name;
     K.solid(m);
     set.mats.push(m); L.mats.push(m);
+    if (L.groups.indexOf(set.group) < 0) L.groups.push(set.group);   // (the sets the size test scales)
     return m;
   }
   // a hero mesh from scene.bin with its program (an empty one when the file could not be had)
@@ -544,10 +551,169 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     const g = Math.max(0, Math.min(2, +plSwitch('grass') || 0)), far = +plSwitch('far') ? 1 : 0;
     L.U.uSw2.value.set(on('detail'), g, far, 0);
     L.sw.grass = g; L.sw.far = far; L.sw.plain = plain; L.sw.order = +plSwitch('order') ? 1 : 0;
-    if (typeof GL !== 'undefined' && GL.world) { GL.world.updateWorldMatrix(true, false); L.U.uWorldInv.value.copy(GL.world.matrixWorld).invert(); }
+    const gl = Math.round(+plSwitch('glass') || 0), sz = +plSwitch('size');
+    L.sw.glass = Math.max(0, Math.min(3, gl)); L.sw.size = sz > 0 && sz < 1 ? Math.max(0.05, sz) : 1;
+    // (arm: a bench job has set picnic.glass, to any value: the glass made and sent to the card hidden, sets/glass.js)
+    L.sw.arm = !!(HOST.bench && HOST.bench.ab && HOST.bench.ab(NAME.glass, -1) !== -1);
+    if (typeof GL !== 'undefined' && GL.world) {
+      GL.world.updateWorldMatrix(true, false);
+      if (L.sw.size !== 1 || L.Ms) sizeTo(L.sw.size);
+      if (L.Ms) L.U.uWorldInv.value.copy(GL.world.matrixWorld).multiply(L.Ms).invert();
+      else L.U.uWorldInv.value.copy(GL.world.matrixWorld).invert();
+    }
     return L.sw;
   }
-  return Object.assign(L, { VS, FS, HERO_VS, HERO_IN, prep, plMat, hero, groundAt, tick, breath, dataTex });
+  // the size test (picnic.size k under 1): every set's group scaled by k about Q, 1.2 m ahead of the seat's eyes and 0.7 m
+  // below them (in a headset the eyes' height the placement's, -GL.world.position.y; on the page 1.6 m), so the person lies
+  // 0.2 m long at 0.1, 0.6 m at 0.35; GL.world and GL.rig never moved (the placement and the grip stay the shell's and the
+  // panel's). The shaders' camera is then the camera in the groups' frame (uWorldInv with the scale). At 1 the groups are
+  // put back exactly (scale 1, at the origin) and nothing more is done. The near trees that would come within the free
+  // head's 0.35 m of the seat's head at k are left out by the meadow (sets/meadow.js)
+  function sizeTo(k) {
+    const eye = typeof XR !== 'undefined' && XR.on && GL.world.position.y < -0.5 ? -GL.world.position.y : 1.6;
+    if (k === 1) {
+      for (const g of L.groups) { g.scale.set(1, 1, 1); g.position.set(0, 0, 0); g.updateMatrixWorld(true); }
+      L.Ms = null; L.sw.eye = eye; return;
+    }
+    const M = L.Ms || (L.Ms = new THREE.Matrix4());
+    if (L.sw.eye === eye && M.elements[0] === k) return;
+    const qy = (eye - 0.7) * (1 - k), qz = -1.2 * (1 - k);   // (Q = (0, eye - 0.7, -1.2) kept where it is)
+    M.makeScale(k, k, k).setPosition(0, qy, qz);
+    for (const g of L.groups) { g.scale.set(k, k, k); g.position.set(0, qy, qz); g.updateMatrixWorld(true); }
+    L.sw.eye = eye;
+  }
+  return Object.assign(L, { VS, FS, HERO_VS, HERO_IN, prep, plMat, hero, groundAt, tick, breath, dataTex, parse, geoFrom });
+})();
+
+// The glass test (bench switch picnic.glass, read in look.js's tick; stage 2b of the plan for All the way in at the Cloud
+// Forest fidelity, the Cloud Forest test scene, plan row CF): a helpers file, not a set (after the look in build.mjs's
+// list); the person's update calls PGLASS.frame each frame. Until the switch is first on nothing here is made, fetched or
+// drawn: the picnic is as it was. 1: the skin as glass with a rim, and inside it the organs of data/glass.bin
+// (src/glass/gen_glass.mjs: the liver under the right ribs, the ribs with their cartilages, the breastbone and the spine,
+// and the carved slab of wall round the window just below the right costal margin, its cut faces the skin, the fat's
+// lobules, a fascia, the muscle's fascicles and the peritoneum, the liver at its floor); the shirt stays as it is (over
+// the window and most of the organs), the skin under it (glass.bin's second mesh, which scene.bin never meshes) a glass
+// layer of its own, seen there only at the sleeves' and the collar's openings (under the left hand neither file has
+// cloth or skin: no view saw it, so glass 1 shows into the body there and is no picture to judge). 2: the same, and
+// the shirt (with its buttons) turned to glass with the skin; the shorts and the jumper as they are. 3: the skin alone,
+// the shirt left out (the shorts and the jumper as they are): one see-through layer everywhere, the organs in view (2
+// against 3 is the shirt's layer, 0 against 3 the skin's; the owner's "skin alone and skin with the shirt", 21 December
+// 2026). Back to 0: everything put back as it was. A bench job that sets picnic.glass, to any value (0 too: sw.arm,
+// look.js), has it all made, fetched and sent to the card hidden, so a job's first glass stretch only turns it on; the
+// layers change only once glass.bin has come (all of the glass at once, never the skin without its organs).
+// One program for all of it (picnic.glass): the hero meshes' vertex stage as it is (breathing, PL_BREATH) and a fragment
+// stage of its own, a glass layer or (uGMode 1) the organs, solid. Every material of it is see-through to three.js
+// (transparent, premultiplied: one, one minus the source's alpha), so they share one program; the organs write depth and
+// cover what is behind them (alpha 1 at full fade). Drawn after everything opaque, in this order (renderOrder): the organs
+// (19), the skin under the shirt (20), the shirt (21), the skin (22): each layer over what lies under it, the layers
+// writing no depth, each one's own triangles unsorted (one see-through layer where the skin is bare; under the shirt at
+// glass 2 the shirt's and the skin's, the owner's choice, 21 December 2026; at glass 3 the skin's alone). Each layer:
+// its own colour (the skin's paint, the shirt's linen) as a thin veil face on, thicker to the rim (alpha 0.10 to 0.45 for
+// the skin), the world's glint on top, added; the window's column cut out of every layer, so the carved slab shows as it
+// is. No fade by a head's nearness.
+const PGLASS = (() => {
+  const G = { made: false, on: 0, err: null, fetching: false, buf: null, head: null, vis: null, mats: [], U: null, skin: null, shirt: null, rest: null, under: null, organs: null };
+  const GFS = `
+uniform float uGMode;
+uniform vec2 uGVeil;
+uniform vec3 uWinC, uWinU, uWinR;
+uniform vec2 uWinH;
+void main() {
+  vec3 N = normalize(vN), V = normalize(vV);
+  float rough = max(vMisc.g, 0.05), nl = dot(N, uSunDir), nv = clamp(dot(N, V), 0.0, 1.0);
+  vec3 alb = vTint.rgb * vTint.rgb;
+  float ao = mix(1.0, vBake.r, uSw.z), sun = mix(1.0, vBake.g, uSw.z);
+  vec3 gl = plGlint(N, V, rough, 0.04, ao, sun);
+  if (uGMode > 0.5) {
+    // the organs: solid and wet, the sun wrapped a little round the terminator (flesh), the hemisphere, the glint
+    vec3 col = alb * (uSunCol * plWrap(nl, vec3(0.30, 0.12, 0.08)) * sun + plHemi(N, ao)) + gl;
+    gl_FragColor = vec4(plTone(col) * uA, uA);
+  } else {
+    // a glass layer: the window's column cut out (above its floor), a veil of the layer's colour thickening to the rim
+    // (its occlusion halved: glass is not dark where the skin was), the glint (the sky and the sun, brightest at the rim)
+    // added over it
+    vec3 d = vP - uWinC;
+    vec2 w = abs(vec2(dot(d, uWinU), dot(d, uWinR))) - uWinH;
+    float cut = max(smoothstep(-0.0004, 0.0004, max(w.x, w.y)), step(d.y, -0.05)) * uA;
+    float a = (uGVeil.x + uGVeil.y * pow(1.0 - nv, 3.0)) * cut;
+    vec3 lit = alb * (uSunCol * max(nl, 0.0) * sun + plHemi(N, mix(1.0, ao, 0.5))), base = plTone(lit);
+    gl_FragColor = vec4(base * a + max(plTone(lit + gl) - base, vec3(0.0)) * cut, a);
+  }
+}`;
+  // a material of the glass program: the look's shared uniforms (by reference), the set's fade, the window's, its own
+  function mat(set, o) {
+    const P = PLOOK, m = new THREE.ShaderMaterial({
+      uniforms: Object.assign({}, P.U, { uA: set.uA, uUvBox: { value: new THREE.Vector4(0, 0, 1, 1) } }, G.U, { uGMode: { value: o.mode || 0 }, uGVeil: { value: new THREE.Vector2(o.veil[0], o.veil[1]) } }),
+      defines: { PL_BREATH: 1 },
+      vertexShader: P.VS + P.HERO_VS,
+      fragmentShader: P.FS + P.HERO_IN + GFS,
+      transparent: true, depthWrite: !!o.mode,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    });
+    m.name = 'picnic.glass';
+    set.mats.push(m); G.mats.push(m);
+    return m;
+  }
+  const mesh = (set, g, m, order) => { const o = new THREE.Mesh(g, m); o.name = 'glass.' + order; o.renderOrder = order; o.visible = false; set.group.add(o); return o; };
+  // the cloth's triangles in two: the shirt and its buttons (each triangle's region its last vertex's, as the program reads
+  // it), the shorts and the jumper; each a geometry of its own over the cloth's own attributes (sent to the card once)
+  function split(g) {
+    const idx = g.index.array, misc = g.attributes.aMisc.array, a = [], b = [];
+    for (let q = 0; q < idx.length; q += 3) { const r = misc[4 * idx[q + 2]]; (r === 10 || r === 13 ? a : b).push(idx[q], idx[q + 1], idx[q + 2]); }
+    const part = list => {
+      const s = new THREE.BufferGeometry();
+      for (const k in g.attributes) s.setAttribute(k, g.attributes[k]);
+      s.setIndex(new THREE.BufferAttribute(Uint16Array.from(list), 1)); s.boundingSphere = g.boundingSphere; s.userData = g.userData;
+      return s;
+    };
+    return { shirt: part(a), rest: part(b) };
+  }
+  // first on: the skin's and the shirt's glass over scene.bin's own geometries, the shorts and jumper with the cloth's own
+  // material; glass.bin asked for (its meshes added when it comes)
+  function make(set, M) {
+    G.made = true;
+    if (!M.skin.geometry.index || !M.cloth.geometry.index) { G.err = new Error('no scene'); return; }
+    G.vis = { skin: M.skin.visible, cloth: M.cloth.visible };
+    G.U = { uWinC: { value: new THREE.Vector3(0, -9, 0) }, uWinU: { value: new THREE.Vector3(1, 0, 0) }, uWinR: { value: new THREE.Vector3(0, 0, 1) }, uWinH: { value: new THREE.Vector2(-1, -1) } };   // (no window until glass.bin comes)
+    const parts = split(M.cloth.geometry);
+    G.skin = mesh(set, M.skin.geometry, mat(set, { veil: [0.10, 0.35] }), 22);
+    G.shirt = mesh(set, parts.shirt, mat(set, { veil: [0.14, 0.35] }), 21);
+    G.rest = mesh(set, parts.rest, M.cloth.material, M.cloth.renderOrder);
+    G.fetching = true;
+    fetch(pkgUrl('data/glass.bin')).then(r => { if (!r.ok) throw new Error('glass.bin: ' + r.status); return r.arrayBuffer(); })
+      .then(b => { G.buf = b; }, e => { G.err = e; console.warn('picnic: no glass', e); });
+  }
+  // glass.bin come: the organs (solid) and the skin under the shirt, and the window
+  function add(set) {
+    const P = PLOOK, head = P.parse(G.buf), w = head.header.window;
+    G.head = head.header;
+    G.U.uWinC.value.fromArray(w.c); G.U.uWinU.value.fromArray(w.u); G.U.uWinR.value.fromArray(w.r); G.U.uWinH.value.fromArray(w.h);
+    G.organs = mesh(set, P.geoFrom(G.buf, head, 'organs'), mat(set, { mode: 1, veil: [1, 0] }), 19);
+    G.under = mesh(set, P.geoFrom(G.buf, head, 'under'), mat(set, { veil: [0.08, 0.30] }), 20);
+    G.buf = null;
+    // the one program linked now, with the scene's lights (compileLate), not in the frame that first shows it; the new
+    // meshes sent to the card one a frame (PRIME's queue, which the bench's build wait reads) while they are still hidden
+    // when a job armed the glass at 0
+    if (typeof compileLate === 'function') for (const o of [G.skin, G.shirt, G.rest, G.organs, G.under]) compileLate(o);
+    if (typeof PRIME !== 'undefined' && !PRIME.off) PRIME.q.push(G.shirt, G.rest, G.organs, G.under);
+  }
+  // each frame (the person's update): which layers show; nothing at all until picnic.glass is first on or a job arms it
+  // (sw.arm); the layers as at 0 until glass.bin has come (or failed: then the skin's and the shirt's glass alone)
+  function frame(set, sw, M) {
+    const g = sw.glass;
+    if (!G.made) { if (!g && !sw.arm) return; make(set, M); }
+    if (!G.vis) return;
+    if (G.buf) add(set);
+    const one = g >= 1 && !!(G.organs || G.err), cloth = one && g >= 2;
+    M.skin.visible = one ? false : G.vis.skin;
+    M.cloth.visible = cloth ? false : G.vis.cloth;
+    G.skin.visible = one; G.shirt.visible = cloth && g === 2; G.rest.visible = cloth;
+    G.rest.renderOrder = M.cloth.renderOrder;
+    if (G.organs) G.organs.visible = G.under.visible = one;
+    G.on = g;
+  }
+  return { G, frame };
 })();
 
 // The meadow: the ground (a disc of 60 m about the scene's centre, the ground map inside 4 m, the trees' shade written
@@ -845,7 +1011,7 @@ function parkGeometry() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3)); g.setAttribute('aN', new THREE.BufferAttribute(N, 4, true));
   g.setAttribute('aCol', new THREE.BufferAttribute(Cc, 4, true)); g.setAttribute('aLeaf', new THREE.BufferAttribute(Lf, 4, true));
   g.setAttribute('aSway', new THREE.BufferAttribute(Sw, 2, true)); g.setIndex(A.idx); g.computeBoundingSphere();
-  g.userData.trees = A.trees;
+  g.userData.trees = A.trees; g.userData.ends = A.ends || [];
   for (const k of ['pos', 'nrm', 'col', 'leaf', 'sway', 'idx']) A[k] = [];   // (the arrays are the geometry's now)
   return g;
 }
@@ -995,6 +1161,7 @@ const MEADOW_JOBS = [
     if (PARK.half) { PARK.tree.crown(1); PARK.half = 0; return false; }
     PARK.tree.wood(); PARK.tree = null;
     PARK.trees = PARK.idx.length / 3;
+    (PARK.ends || (PARK.ends = [])).push(PARK.idx.length);   // (where each tree's indices end: the size test's cut)
     return ++PARK.k >= trees.length;
   },
   // the tree line: three rows of crowns round the ring (parkRow), the front row's tops the data's line, the two behind it
@@ -1180,10 +1347,30 @@ void main() {
   gl_FragColor = vec4(plTone(mix(uGndCol * 0.6, plSky(R, 0.014), smoothstep(-0.02, 0.01, R.y))), uA);
 }` }), 11, false);
   const nearN = G.ground.userData.near, allN = G.ground.index.count, nG = D.GRASS.n;
+  // the size test (picnic.size, look.js): at a size k under 1 the near trees, scaled about Q (1.2 m ahead of the seat's
+  // eyes, 0.7 m below them), may come within the free head's 0.35 m of the seat's head (a crown 3 m round at 0.1 reaches
+  // over the seat): the nearest trees up to the last that would (its crown's ball 1.3 times its radius, its trunk, both
+  // scaled) are left out of the park's draw, fitted to the seat once a size, never to the live head; at 1 nothing is done
+  const NEAR = D.TREES.map(t => t).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  const treeCut = (k, eye) => {
+    const q = [0, eye - 0.7, -1.2], at = p => p.map((v, i) => q[i] + (v - q[i]) * k), far = (c, r) => Math.hypot(c[0], c[1] - eye, c[2]) > r + 0.35;
+    let n = 0;
+    NEAR.forEach((t, i) => {
+      const c = at([t.x, t.h, t.z]), b = at([t.x, 0, t.z]), y = Math.max(b[1], Math.min(c[1], eye));
+      if (!far(c, 1.3 * t.r * k) || !far([b[0], y, b[2]], 2 * t.tr * k)) n = i + 1;
+    });
+    const ends = G.park.userData.ends || [];
+    return n ? (ends[n - 1] || G.park.userData.trees * 3) : 0;
+  };
+  const cut = { k: 1, eye: 0 };
   return Object.assign(set, {
     params: { meadow_a: 1 },
     update(S, t) {
       const sw = PLOOK.tick(t);
+      if ((sw.size !== 1 || cut.k !== 1) && (sw.size !== cut.k || sw.eye !== cut.eye)) {
+        cut.k = sw.size; cut.eye = sw.eye; cut.n = sw.size === 1 ? 0 : treeCut(sw.size, sw.eye);
+        G.park.setDrawRange(cut.n, Infinity);
+      }
       G.grass.instanceCount = Math.round(nG * sw.grass);
       grass.visible = sw.grass > 0;
       G.ground.setDrawRange(0, sw.far ? allN : nearN);
@@ -1309,7 +1496,8 @@ void main() {
 // chest, the belly and the shirt over them along the normal, the hand and forearm on the belly straight up, by a baked
 // weight: a function of the time alone. Drawn after the cloth and the hair (bench switch picnic.order 1, the default): the skin, the costliest
 // program, then fails the depth test under them instead of being shaded and painted over (picnic.order 0: the skin
-// first, as before, for the bench's A/B); the blanket and the things after all three.
+// first, as before, for the bench's A/B); the blanket and the things after all three. The glass test (bench switch
+// picnic.glass, sets/glass.js) swaps the skin, and at 2 the shirt, for glass with the organs inside.
 SETS.person = function (K) {
   const { THREE } = K, D = PICNIC_DATA, P = PLOOK, set = K.newSet('person');
   // (the pore tile read whatever the region, outside any branch on it: its mip level from the quad's own derivatives; the
@@ -1405,11 +1593,13 @@ void main() {
   };
   const lens = centroid(P.geo.gloss, r => r === 33) || [-0.55, 0.31, -1.31];
   const earZ = centroid(P.geo.skin, r => r === 3), ear = (earZ && centroid(P.geo.skin, (r, x, y, z) => r === 3 && z > earZ[2])) || [-0.52, 0.21, -1.25];
+  const glassOf = { skin, cloth };
   return Object.assign(set, {
     params: { person_a: 1 },
     update(S, t) {
-      const o = PLOOK.tick(t).order;
+      const sw = PLOOK.tick(t), o = sw.order;
       skin.renderOrder = o ? 3 : 1; cloth.renderOrder = o ? 1 : 3;   // (hair 2 either way)
+      PGLASS.frame(set, sw, glassOf);   // (the glass test, picnic.glass: nothing at all until it is first on or a bench job sets it)
     },
     anchors: { lenses: lens, ear },
     labels: [],

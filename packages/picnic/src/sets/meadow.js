@@ -293,7 +293,7 @@ function parkGeometry() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3)); g.setAttribute('aN', new THREE.BufferAttribute(N, 4, true));
   g.setAttribute('aCol', new THREE.BufferAttribute(Cc, 4, true)); g.setAttribute('aLeaf', new THREE.BufferAttribute(Lf, 4, true));
   g.setAttribute('aSway', new THREE.BufferAttribute(Sw, 2, true)); g.setIndex(A.idx); g.computeBoundingSphere();
-  g.userData.trees = A.trees;
+  g.userData.trees = A.trees; g.userData.ends = A.ends || [];
   for (const k of ['pos', 'nrm', 'col', 'leaf', 'sway', 'idx']) A[k] = [];   // (the arrays are the geometry's now)
   return g;
 }
@@ -443,6 +443,7 @@ const MEADOW_JOBS = [
     if (PARK.half) { PARK.tree.crown(1); PARK.half = 0; return false; }
     PARK.tree.wood(); PARK.tree = null;
     PARK.trees = PARK.idx.length / 3;
+    (PARK.ends || (PARK.ends = [])).push(PARK.idx.length);   // (where each tree's indices end: the size test's cut)
     return ++PARK.k >= trees.length;
   },
   // the tree line: three rows of crowns round the ring (parkRow), the front row's tops the data's line, the two behind it
@@ -628,10 +629,30 @@ void main() {
   gl_FragColor = vec4(plTone(mix(uGndCol * 0.6, plSky(R, 0.014), smoothstep(-0.02, 0.01, R.y))), uA);
 }` }), 11, false);
   const nearN = G.ground.userData.near, allN = G.ground.index.count, nG = D.GRASS.n;
+  // the size test (picnic.size, look.js): at a size k under 1 the near trees, scaled about Q (1.2 m ahead of the seat's
+  // eyes, 0.7 m below them), may come within the free head's 0.35 m of the seat's head (a crown 3 m round at 0.1 reaches
+  // over the seat): the nearest trees up to the last that would (its crown's ball 1.3 times its radius, its trunk, both
+  // scaled) are left out of the park's draw, fitted to the seat once a size, never to the live head; at 1 nothing is done
+  const NEAR = D.TREES.map(t => t).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  const treeCut = (k, eye) => {
+    const q = [0, eye - 0.7, -1.2], at = p => p.map((v, i) => q[i] + (v - q[i]) * k), far = (c, r) => Math.hypot(c[0], c[1] - eye, c[2]) > r + 0.35;
+    let n = 0;
+    NEAR.forEach((t, i) => {
+      const c = at([t.x, t.h, t.z]), b = at([t.x, 0, t.z]), y = Math.max(b[1], Math.min(c[1], eye));
+      if (!far(c, 1.3 * t.r * k) || !far([b[0], y, b[2]], 2 * t.tr * k)) n = i + 1;
+    });
+    const ends = G.park.userData.ends || [];
+    return n ? (ends[n - 1] || G.park.userData.trees * 3) : 0;
+  };
+  const cut = { k: 1, eye: 0 };
   return Object.assign(set, {
     params: { meadow_a: 1 },
     update(S, t) {
       const sw = PLOOK.tick(t);
+      if ((sw.size !== 1 || cut.k !== 1) && (sw.size !== cut.k || sw.eye !== cut.eye)) {
+        cut.k = sw.size; cut.eye = sw.eye; cut.n = sw.size === 1 ? 0 : treeCut(sw.size, sw.eye);
+        G.park.setDrawRange(cut.n, Infinity);
+      }
       G.grass.instanceCount = Math.round(nG * sw.grass);
       grass.visible = sw.grass > 0;
       G.ground.setDrawRange(0, sw.far ? allN : nearN);
