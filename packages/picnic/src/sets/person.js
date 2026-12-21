@@ -113,7 +113,7 @@ void main() {
     update(S, t) {
       const sw = PLOOK.tick(t), o = sw.order;
       skin.renderOrder = o ? 3 : 1; cloth.renderOrder = o ? 1 : 3;   // (hair 2 either way)
-      PGLASS.frame(set, sw, glassOf);   // (the glass test, picnic.glass: nothing at all until it is first on)
+      PGLASS.frame(set, sw, glassOf);   // (the glass test, picnic.glass: nothing at all until it is first on or a bench job sets it)
     },
     anchors: { lenses: lens, ear },
     labels: [],

@@ -5,18 +5,25 @@
 // (src/glass/gen_glass.mjs: the liver under the right ribs, the ribs with their cartilages, the breastbone and the spine,
 // and the carved slab of wall round the window just below the right costal margin, its cut faces the skin, the fat's
 // lobules, a fascia, the muscle's fascicles and the peritoneum, the liver at its floor); the shirt stays as it is (over
-// the window and most of the organs). 2: the same, and the shirt (with its buttons) turned to glass with the skin, the
-// skin under it (glass.bin's second mesh, which scene.bin never meshes) a glass layer of its own; the shorts and the
-// jumper as they are. Back to 0: everything put back as it was.
+// the window and most of the organs), the skin under it (glass.bin's second mesh, which scene.bin never meshes) a glass
+// layer of its own, seen there only at the sleeves' and the collar's openings (under the left hand neither file has
+// cloth or skin: no view saw it, so glass 1 shows into the body there and is no picture to judge). 2: the same, and
+// the shirt (with its buttons) turned to glass with the skin; the shorts and the jumper as they are. 3: the skin alone,
+// the shirt left out (the shorts and the jumper as they are): one see-through layer everywhere, the organs in view (2
+// against 3 is the shirt's layer, 0 against 3 the skin's; the owner's "skin alone and skin with the shirt", 21 December
+// 2026). Back to 0: everything put back as it was. A bench job that sets picnic.glass, to any value (0 too: sw.arm,
+// look.js), has it all made, fetched and sent to the card hidden, so a job's first glass stretch only turns it on; the
+// layers change only once glass.bin has come (all of the glass at once, never the skin without its organs).
 // One program for all of it (picnic.glass): the hero meshes' vertex stage as it is (breathing, PL_BREATH) and a fragment
 // stage of its own, a glass layer or (uGMode 1) the organs, solid. Every material of it is see-through to three.js
 // (transparent, premultiplied: one, one minus the source's alpha), so they share one program; the organs write depth and
 // cover what is behind them (alpha 1 at full fade). Drawn after everything opaque, in this order (renderOrder): the organs
 // (19), the skin under the shirt (20), the shirt (21), the skin (22): each layer over what lies under it, the layers
-// writing no depth, each one's own triangles unsorted (one see-through layer where the skin is bare; under the shirt the
-// shirt's and the skin's, the owner's choice, 21 December 2026). Each layer: its own colour (the skin's paint, the
-// shirt's linen) as a thin veil face on, thicker to the rim (alpha 0.10 to 0.45 for the skin), the world's glint on top,
-// added; the window's column cut out of every layer, so the carved slab shows as it is. No fade by a head's nearness.
+// writing no depth, each one's own triangles unsorted (one see-through layer where the skin is bare; under the shirt at
+// glass 2 the shirt's and the skin's, the owner's choice, 21 December 2026; at glass 3 the skin's alone). Each layer:
+// its own colour (the skin's paint, the shirt's linen) as a thin veil face on, thicker to the rim (alpha 0.10 to 0.45 for
+// the skin), the world's glint on top, added; the window's column cut out of every layer, so the carved slab shows as it
+// is. No fade by a head's nearness.
 const PGLASS = (() => {
   const G = { made: false, on: 0, err: null, fetching: false, buf: null, head: null, vis: null, mats: [], U: null, skin: null, shirt: null, rest: null, under: null, organs: null };
   const GFS = `
@@ -98,19 +105,25 @@ void main() {
     G.organs = mesh(set, P.geoFrom(G.buf, head, 'organs'), mat(set, { mode: 1, veil: [1, 0] }), 19);
     G.under = mesh(set, P.geoFrom(G.buf, head, 'under'), mat(set, { veil: [0.08, 0.30] }), 20);
     G.buf = null;
+    // the one program linked now, with the scene's lights (compileLate), not in the frame that first shows it; the new
+    // meshes sent to the card one a frame (PRIME's queue, which the bench's build wait reads) while they are still hidden
+    // when a job armed the glass at 0
+    if (typeof compileLate === 'function') for (const o of [G.skin, G.shirt, G.rest, G.organs, G.under]) compileLate(o);
+    if (typeof PRIME !== 'undefined' && !PRIME.off) PRIME.q.push(G.shirt, G.rest, G.organs, G.under);
   }
-  // each frame (the person's update): which layers show; nothing at all until picnic.glass is first on
+  // each frame (the person's update): which layers show; nothing at all until picnic.glass is first on or a job arms it
+  // (sw.arm); the layers as at 0 until glass.bin has come (or failed: then the skin's and the shirt's glass alone)
   function frame(set, sw, M) {
     const g = sw.glass;
-    if (!G.made) { if (!g) return; make(set, M); }
+    if (!G.made) { if (!g && !sw.arm) return; make(set, M); }
     if (!G.vis) return;
     if (G.buf) add(set);
-    const one = g >= 1, two = g === 2;
+    const one = g >= 1 && !!(G.organs || G.err), cloth = one && g >= 2;
     M.skin.visible = one ? false : G.vis.skin;
-    M.cloth.visible = two ? false : G.vis.cloth;
-    G.skin.visible = one; G.shirt.visible = G.rest.visible = two;
+    M.cloth.visible = cloth ? false : G.vis.cloth;
+    G.skin.visible = one; G.shirt.visible = cloth && g === 2; G.rest.visible = cloth;
     G.rest.renderOrder = M.cloth.renderOrder;
-    if (G.organs) { G.organs.visible = one; G.under.visible = two; }
+    if (G.organs) G.organs.visible = G.under.visible = one;
     G.on = g;
   }
   return { G, frame };

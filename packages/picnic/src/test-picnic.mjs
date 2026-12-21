@@ -26,9 +26,11 @@
 //     H  the Look tab is this device's: plain and no grass change the switches and the drawing, and collab.state() not;
 //        the draw order (picnic.order 1, the default: the cloth and the hair before the skin; 0 the skin first) the same
 //     J  the glass and size tests (picnic.glass, picnic.size) off change nothing: nothing of the glass made or fetched at
-//        the load; after both are tried (K) and put back, every mesh's arrays, draw range, visibility, order and place,
-//        every uniform and the picture (a render of the scene's camera, its pixels hashed) as before them
-//     K  glass 1 and 2 and size 0.35 and 0.1 compile and draw: one program more (picnic.glass), none failing, the
+//        the load; armed at 0 (a bench job's 0, through a stand-in HOST.bench.ab) the glass made, fetched and compiled
+//        but nothing drawn differently; after both are tried (K) and put back, every mesh's arrays, draw range,
+//        visibility, order and place, every uniform and the picture (a render of the scene's camera, its pixels hashed)
+//        as before them
+//     K  glass 1, 2 and 3 and size 0.35 and 0.1 compile and draw: one program more (picnic.glass), none failing, the
 //        triangles and draws they add, the layers shown and hidden as they say, the pictures changed; each size scales the
 //        sets about the point 1.2 m ahead of and 0.7 m below the seat's eyes and never moves GL.world or GL.rig, and keeps
 //        the free head (as F, at 1.6 m and 1.0 m, the allowances scaled; the near trees left out at 0.1)
@@ -97,7 +99,10 @@ if (want('I')) {
     if (reg === 50) M.liver.pos.push(...p); else if (reg === 51 || reg === 52) M.bones.pos.push(...p);
   }
   const c = O.glassChecks(D, compile(P.skin), G.liver, M);
-  check('I', c.ok, `the organs where they lie: the liver ${(c.liverDepth * 1000).toFixed(1)} mm or more under the skin, the bones ${(c.boneDepth * 1000).toFixed(1)} mm, ${(c.boneWin * 1000).toFixed(1)} mm or more outside the window's column, the window's floor the liver (${c.floor} of ${c.floorN}), nothing over it (${c.clear} of ${c.clearN})`, c);
+  // (the floors glassChecks holds, the generator's and this test's alike: the liver the wall's depth less 5 mm under the skin,
+  // the bones 3 mm, the front's bones the carved frame's width and 3 mm outside the window's column)
+  const mm = v => (v * 1000).toFixed(1), fl = [O.WALL.deep - 0.005, 0.003, O.WINDOW.M + 0.003].map(mm);
+  check('I', c.ok, `the organs where they lie: the liver ${mm(c.liverDepth)} mm or more under the skin (floor ${fl[0]}), the bones ${mm(c.boneDepth)} mm (floor ${fl[1]}), ${mm(c.boneWin)} mm or more outside the window's column (floor ${fl[2]}), the window's floor the liver (${c.floor} of ${c.floorN}), nothing over it (${c.clear} of ${c.clearN})`, c);
 }
 
 // ------------------------------------------------------------------------------------------- the page --
@@ -235,6 +240,19 @@ if (['C', 'D', 'E', 'F', 'G', 'H', 'J', 'K'].some(want)) {
       })()`;
       const before = await peek(SNAP), made0 = await peek('PGLASS.G.made');
       const errs0 = errs.length, shader0 = shaderErr.length, res = {};
+      // armed at 0: a bench job that set picnic.glass to 0 (a stand-in HOST.bench.ab for the moment, then put back as it was)
+      let armed = null, armInfo = null;
+      await pg.evaluate(() => { window.__benchWas = [('bench' in HOST), HOST.bench]; HOST.bench = { ab: (n, d) => (n === 'picnic.glass' ? 0 : d) }; });
+      try {
+        await peek('(PLOOK.last = -1, 1)');
+        await pg.waitForFunction(() => HOST.cur.peek('!!(PGLASS.G.organs || PGLASS.G.err)'), null, { timeout: 30000 });
+        await pg.waitForTimeout(400);
+        armed = await peek(SNAP);
+        armInfo = await peek(`({ arm: PLOOK.sw.arm, glass: PLOOK.sw.glass, err: PGLASS.G.err ? String(PGLASS.G.err) : null, shown: ['skin', 'shirt', 'rest', 'organs', 'under'].filter(k => PGLASS.G[k] && PGLASS.G[k].visible) })`);
+      } finally {
+        await pg.evaluate(() => { const [had, was] = window.__benchWas; if (had) HOST.bench = was; else delete HOST.bench; delete window.__benchWas; });
+        await peek('(PLOOK.last = -1, 1)');
+      }
       const glassOn = async (g, k) => {
         await peek(`(PLOOK.X.glass = ${g}, PLOOK.X.size = ${k}, PLOOK.last = -1, 1)`);
         if (g) await pg.waitForFunction(() => HOST.cur.peek('!!(PGLASS.G.organs || PGLASS.G.err)'), null, { timeout: 30000 });
@@ -243,7 +261,8 @@ if (['C', 'D', 'E', 'F', 'G', 'H', 'J', 'K'].some(want)) {
           const gs = SET_ORDER.map(k => GL.sets[k].group), Ms = PLOOK.Ms ? Array.from(PLOOK.Ms.elements) : null, inv = new THREE.Matrix4().copy(GL.world.matrixWorld);
           if (PLOOK.Ms) inv.multiply(PLOOK.Ms); inv.invert();
           return { vis: o, scale: gs.map(g => g.scale.x), pos: gs.map(g => g.position.toArray()), Ms, invOk: inv.elements.every((e, i) => Math.abs(e - PLOOK.U.uWorldInv.value.elements[i]) < 1e-9),
-            cut: MEADOW.geo.park.drawRange.start, err: PGLASS.G.err ? String(PGLASS.G.err) : null, head: PGLASS.G.head ? PGLASS.G.head.stats : null }; })()`);
+            cut: MEADOW.geo.park.drawRange.start, err: PGLASS.G.err ? String(PGLASS.G.err) : null, head: PGLASS.G.head ? PGLASS.G.head.stats : null,
+            shirtTris: PGLASS.G.shirt ? PGLASS.G.shirt.geometry.index.count / 3 : 0, rest: !!(PGLASS.G.rest && PGLASS.G.rest.visible) }; })()`);
         res[`g${g}s${k}`] = Object.assign(r, v);
         return res[`g${g}s${k}`];
       };
@@ -276,7 +295,7 @@ if (['C', 'D', 'E', 'F', 'G', 'H', 'J', 'K'].some(want)) {
         } finally { XR.on = was.on; GL.world.position.y = was.y; GL.world.updateMatrixWorld(true); for (const s of SET_ORDER) { PLOOK.last = -1; GL.sets[s].update(S, 8, 0); } }
         return out;
       })()`;
-      const g1 = await glassOn(1, 1), g2 = await glassOn(2, 1), s35 = await glassOn(2, 0.35), s10 = await glassOn(2, 0.1), z35 = await glassOn(0, 0.35), z10 = await glassOn(0, 0.1);
+      const g1 = await glassOn(1, 1), g2 = await glassOn(2, 1), g3 = await glassOn(3, 1), s35 = await glassOn(2, 0.35), s10 = await glassOn(2, 0.1), z35 = await glassOn(0, 0.35), z10 = await glassOn(0, 0.1);
       const free = {};
       for (const k of [0.35, 0.1]) for (const h of [1.6, 1.0]) { await peek(`(PLOOK.X.glass = 2, 1)`); free[`${k}@${h}`] = await peek(FREE(k, h)); }
       await peek(`(PLOOK.X.glass = 0, PLOOK.X.size = 1, PLOOK.last = -1, 1)`);
@@ -286,12 +305,15 @@ if (['C', 'D', 'E', 'F', 'G', 'H', 'J', 'K'].some(want)) {
         const st = g1.head || {}, org = (st.tris || {}).liver + (st.tris || {}).bones + (st.tris || {}).slab, und = (st.tris || {}).under;
         check('K', !g1.err && !g1.bad.length && !s10.bad.length && shaderErr.length === shader0 && errs.length === errs0 && g1.names.includes('picnic.glass') && g1.progs === before.progs + 1 && s10.progs === g1.progs && g1.progs <= CAP.programs,
           `glass and size compile: one program more (picnic.glass; ${g1.progs} of the picnic's in all, cap ${CAP.programs}), none failing, no error on the page`, { err: g1.err, bad: g1.bad.concat(s10.bad), progs: [before.progs, g1.progs, s10.progs], console: shaderErr.slice(shader0, shader0 + 3), page: errs.slice(errs0, errs0 + 3) });
-        check('K', g1.tris - before.tris === org && g1.calls === before.calls + 1 && g2.tris - before.tris === org + und && g2.calls === before.calls + 3 && g2.calls <= CAP.calls,
-          `glass 1 draws the organs (${org} triangles, one draw more: ${g1.tris}, ${g1.calls} draws), glass 2 the skin under the shirt too, the shirt in two (${org + und} more: ${g2.tris}, ${g2.calls} draws, cap ${CAP.calls})`, { before: [before.tris, before.calls], g1: [g1.tris, g1.calls], g2: [g2.tris, g2.calls], org, und });
-        const v1 = g1.vis, v2 = g2.vis, on = o => Object.entries(o).filter(([, x]) => x).map(([n]) => n).sort().join(' ');
-        check('K', !v1.skin && v1.cloth && v1['glass.22'] && v1['glass.19'] && !v1['glass.21'] && !v1['glass.20'] && !v2.skin && !v2.cloth && v2['glass.22'] && v2['glass.21'] && v2['glass.20'] && v2['glass.19'] && v2.hair,
-          'glass 1 the skin as glass (22) with the organs (19), the cloth as it is; glass 2 the shirt as glass (21) over the skin under it (20), the shorts and jumper as they were', { g1: on(v1), g2: on(v2) });
-        check('K', new Set([before.pic, g1.pic, g2.pic, s35.pic, s10.pic, z35.pic, z10.pic]).size === 7, 'every picture of glass 1 and 2, size 0.35 and 0.1 (with glass 2 and without) differs from the others and from the picnic as it is');
+        const sh = g3.shirtTris;
+        check('K', g1.tris - before.tris === org + und && g1.calls === before.calls + 2 && g2.tris - before.tris === org + und && g2.calls === before.calls + 3 && g2.calls <= CAP.calls
+          && sh > 0 && g3.tris - before.tris === org + und - sh && g3.calls === before.calls + 2,
+          `glass 1 draws the organs and the skin under the shirt (${org} and ${und} triangles, two draws more: ${g1.tris}, ${g1.calls} draws), glass 2 the shirt in two too (${g2.tris}, ${g2.calls} draws, cap ${CAP.calls}), glass 3 the shirt left out (${sh} fewer: ${g3.tris}, ${g3.calls} draws)`, { before: [before.tris, before.calls], g1: [g1.tris, g1.calls], g2: [g2.tris, g2.calls], g3: [g3.tris, g3.calls], org, und, sh });
+        const v1 = g1.vis, v2 = g2.vis, v3 = g3.vis, on = o => Object.entries(o).filter(([, x]) => x).map(([n]) => n).sort().join(' ');
+        check('K', !v1.skin && v1.cloth && v1['glass.22'] && v1['glass.19'] && v1['glass.20'] && !v1['glass.21'] && !g1.rest && !v2.skin && !v2.cloth && v2['glass.22'] && v2['glass.21'] && v2['glass.20'] && v2['glass.19'] && g2.rest && v2.hair
+          && !v3.skin && !v3.cloth && v3['glass.22'] && !v3['glass.21'] && v3['glass.20'] && v3['glass.19'] && g3.rest && v3.hair,
+          'glass 1 the skin as glass (22) with the organs (19) and the skin under the shirt (20), the cloth as it is; glass 2 the shirt as glass (21) over it, the shorts and jumper as they were; glass 3 the same without the shirt', { g1: on(v1), g2: on(v2), g3: on(v3) });
+        check('K', new Set([before.pic, g1.pic, g2.pic, g3.pic, s35.pic, s10.pic, z35.pic, z10.pic]).size === 8, 'every picture of glass 1, 2 and 3, size 0.35 and 0.1 (with glass 2 and without) differs from the others and from the picnic as it is');
         const q = (k, eye) => [0, eye - 0.7, -1.2].map(x => x * (1 - k));
         const placed = (r, k) => r.scale.every(x => x === k) && r.pos.every(p => p.every((x, i) => Math.abs(x - q(k, 1.6)[i]) < 1e-9)) && r.invOk;
         check('K', placed(s35, 0.35) && placed(s10, 0.1) && placed(z10, 0.1) && s35.rig.join() === before.rig.join() && s10.rig.join() === before.rig.join(),
@@ -305,6 +327,8 @@ if (['C', 'D', 'E', 'F', 'G', 'H', 'J', 'K'].some(want)) {
       }
       if (want('J')) {
         check('J', made0 === false, 'nothing of the glass test made or fetched at the load (picnic.glass 0)');
+        check('J', armed && armInfo && armInfo.arm && armInfo.glass === 0 && !armInfo.err && !armInfo.shown.length && armed.names.includes('picnic.glass') && armed.snap === before.snap && armed.pic === before.pic && armed.tris === before.tris && armed.calls === before.calls,
+          `armed at 0 (a bench job's 0): the glass made, glass.bin come and its program linked (${armed && armed.progs} of the picnic's), nothing of it shown, the picture, triangles and draws as before`, { armInfo, progs: armed && armed.progs, pic: armed && [before.pic, armed.pic], tris: armed && [before.tris, armed.tris] });
         const a = JSON.parse(before.snap), b = JSON.parse(after.snap), diff = Object.keys(a).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).concat(Object.keys(b).filter(k => !(k in a)));
         check('J', !diff.length && before.pic === after.pic && before.tris === after.tris && before.calls === after.calls && before.rig.join() === after.rig.join(),
           `both off again after them: every mesh's arrays, draw range, visibility, order and place, every uniform (${Object.keys(a).length} values) and the picture (${before.tris} triangles, ${before.calls} draws) as before`, { diff: diff.slice(0, 6), pic: [before.pic, after.pic], tris: [before.tris, after.tris] });

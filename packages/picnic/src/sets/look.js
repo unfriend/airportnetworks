@@ -13,13 +13,13 @@ const PLOOK = (() => {
   const D = PICNIC_DATA, SUN = D.SUN;
   // this device's look (explore mode's Look tab may write these; the bench's A/B rounds override them for a job)
   // (order: the person's draw order, 1 the cloth and hair before the skin, 0 the skin first: a bench switch only; glass:
-  // 0 none, 1 the skin as glass with the organs inside, 2 the shirt glass too; size: the whole scene's scale about a point
-  // ahead of the seat, 1 life size: bench switches only)
+  // 0 none, 1 the skin as glass with the organs inside, 2 the shirt glass too, 3 the skin alone (the shirt left out); size:
+  // the whole scene's scale about a point ahead of the seat, 1 life size: bench switches only)
   const X = { glint: 1, tone: 1, ao: 1, detail: 1, sss: 1, grass: 1, far: 1, look: 'full', order: 1, glass: 0, size: 1 };
   const NAME = {};
   for (const k in X) NAME[k] = 'picnic.' + k;
   const plSwitch = k => (HOST.bench && HOST.bench.ab ? HOST.bench.ab(NAME[k], X[k]) : X[k]);
-  const L = { X, plSwitch, U: null, geo: {}, maps: {}, tex: {}, mats: [], err: null, buf: null, fetching: false, job: 0, jobMs: [], last: -1, sw: { grass: 1, far: 1, plain: false, order: 1, glass: 0, size: 1, eye: 1.6 }, groups: [], Ms: null };
+  const L = { X, plSwitch, U: null, geo: {}, maps: {}, tex: {}, mats: [], err: null, buf: null, fetching: false, job: 0, jobMs: [], last: -1, sw: { grass: 1, far: 1, plain: false, order: 1, glass: 0, arm: false, size: 1, eye: 1.6 }, groups: [], Ms: null };
 
   // ---- the GLSL (our own text)
   // the vertex stage: octahedral normals, the camera in the scene's frame (the sets are never turned: the timeline has no
@@ -438,7 +438,9 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     L.U.uSw2.value.set(on('detail'), g, far, 0);
     L.sw.grass = g; L.sw.far = far; L.sw.plain = plain; L.sw.order = +plSwitch('order') ? 1 : 0;
     const gl = Math.round(+plSwitch('glass') || 0), sz = +plSwitch('size');
-    L.sw.glass = gl >= 2 ? 2 : gl >= 1 ? 1 : 0; L.sw.size = sz > 0 && sz < 1 ? Math.max(0.05, sz) : 1;
+    L.sw.glass = Math.max(0, Math.min(3, gl)); L.sw.size = sz > 0 && sz < 1 ? Math.max(0.05, sz) : 1;
+    // (arm: a bench job has set picnic.glass, to any value: the glass made and sent to the card hidden, sets/glass.js)
+    L.sw.arm = !!(HOST.bench && HOST.bench.ab && HOST.bench.ab(NAME.glass, -1) !== -1);
     if (typeof GL !== 'undefined' && GL.world) {
       GL.world.updateWorldMatrix(true, false);
       if (L.sw.size !== 1 || L.Ms) sizeTo(L.sw.size);
