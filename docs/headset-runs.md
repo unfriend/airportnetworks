@@ -9,7 +9,7 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 127**.
+**the next part is 128**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
@@ -104,6 +104,123 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 127. The picnic's far park in four values on q3x (picnic 7f3850c5 on networks-v402, AR, 120 Hz): fewer triangles save nothing, the light at the vertices 0.12 to 0.16 ms, no value meets the mark (the Cloud Forest test scene, plan row CF)
+
+**Why.** The far park (the near trees, the tree line and the ground past 8 m) cost about 0.75 ms on q3x in part 122
+(9.0 % GPU at 120 Hz, about 6.6 % GPU being its mark of 0.55 ms). The owner's *Cheaper far park* was built as three new
+values of the bench switch `picnic.far` and pushed at 17:57 UTC (package only, picnic `7f3850c5`; the picnic's README,
+"The far park's variants"). 1 is today's park and stays the default until this run says otherwise; 0 draws no park.
+- **2**: fewer triangles: the 8,660 park triangles that face away from every head within 4 m of the seat and the 731 lawn
+  triangles behind the tree line are left out (145.6k against 155.0k triangles an eye, headless).
+- **3**: the light at the vertices: the park's and lawn's light is worked out in the vertex stage and the pixel stage
+  blends four toned levels (about 170 operations a pixel down to about 30 by the builder's count); the same triangles as 1.
+- **4**: 2 and 3 together.
+
+2 and 4 are the seat's and the room's values only: walked more than 4 m from the seat, a near tree's crown shows open from
+its far side, so they are never the default without an answer for walking. Only 1 or 3 may be the default.
+
+The rule, written at 18:02 UTC before any result was read (`rule.md` in the measuring agent's scratchpad):
+- Feature cost is GPU busy of far v minus GPU busy of far 0 at 120 Hz, 1 % being about 0.083 ms; the mark is at most 6.6 %
+  (0.55 ms).
+- A value saves against far 1 when its GPU busy is lower by more than either arm's stretch-to-stretch spread (the tool's
+  verdict line) and it is not worse by the frame rule: missed frames a second up by more than a quarter, or p95 up by 0.5 ms
+  or more.
+- Far 1's own cost with this build is compared with part 122's 9.0 % (0.75 ms): more than 1 % above it would say far 3's
+  extra shader paths cost far 1 itself (review finding RF2).
+- 3 becomes the default when it saves against 1 in both views and its headset pictures show no banding or visible change
+  in the crowns and the tree line; whether it meets the mark is said either way.
+
+**When and what ran.** q3x (Quest 3, OculusBrowser 158), networks-v402, picnic `7f3850c5`, three.js r187, AR, 21 December,
+the jobs from 18:01 to about 18:20 UTC (the first, the budget job, taken at 18:01:11; the last, the pictures, ended at about
+18:20); one Sonnet reading agent; nothing failed or rerun, no cancel. Each A/B round is ABBAABBA, 10 s a stretch, settle 2 s
+(8 stretches, 4 an arm) at 120 Hz. The readouts are in the measuring agent's scratchpad, `ab-<id>.txt` and `show-<id>.txt`.
+
+| job | what it measured |
+|---|---|
+| `20261221-180111-w9sa` | the budget job (`budget picnic`, far 1 by default) |
+| `20261221-180113-j7qf` | A/B far 1 / 0, fixed view, t 8 |
+| `20261221-180115-v8ep` | A/B far 1 / 2, fixed view, t 8 |
+| `20261221-180117-qef1` | A/B far 1 / 3, fixed view, t 8 |
+| `20261221-180119-0wda` | A/B far 1 / 4, fixed view, t 8 |
+| `20261221-180120-oixy` | A/B far 3 / 0, fixed view, t 8 |
+| `20261221-180122-2uef` | A/B far 4 / 0, fixed view, t 8 |
+| `20261221-180124-y6al` | A/B far 1 / 3, near view, t 22 |
+| `20261221-180126-2voo` | A/B far 3 / 0, near view, t 22 |
+| `20261221-180127-kqyc` | ten pictures (far 0 to 4, fixed t 8 and near t 22), 1024 px |
+
+**The A/B rounds.** B - A in ms is the percent times 0.083. Spread is the largest minus the smallest of the four stretches
+of an arm. Every stretch settled; mean frame time was 8.33 to 8.38 ms in every stretch of every job.
+
+| job | A against B | view | GPU % A | GPU % B | B - A % | B - A ms | spread A / B (%) | missed a second A / B | p95 ms A / B | longest ms A / B | tris k A / B | calls A / B |
+|---|---|---|---:|---:|---:|---:|---|---|---|---|---|---|
+| `j7qf` | 1 / 0 | fixed t 8 | 84.7 | 75 | -9.7 | -0.81 | 0.8 / 0.1 | 0.13 / 0.15 | 9.3 / 9.22 | 19.7 / 33.8 | 154.4 / 118 | 13 / 12 |
+| `v8ep` | 1 / 2 | fixed t 8 | 84.7 | 84.6 | -0.1 | -0.008 | 0.6 / 0.7 | 0.43 / 0.05 | 9.28 / 9.24 | 45.9 / 13.5 | 154.4 / 145 | 13 / 13 |
+| `qef1` | 1 / 3 | fixed t 8 | 84.9 | 83 | -1.9 | -0.16 | 0.3 / 0.1 | 0 / 0.13 | 9.23 / 9.2 | 12.1 / 21.1 | 154.4 / 154.4 | 13 / 13 |
+| `0wda` | 1 / 4 | fixed t 8 | 84.7 | 83 | -1.7 | -0.14 | 0.5 / 0 | 0.03 / 0.08 | 9.21 / 9.18 | 15.9 / 18.7 | 154.4 / 145 | 13 / 13 |
+| `oixy` | 3 / 0 | fixed t 8 | 82.9 | 75 | -7.9 | -0.66 | 0.3 / 0 | 0.25 / 0 | 9.25 / 9.22 | 20.9 / 10.9 | 154.4 / 118 | 13 / 12 |
+| `2uef` | 4 / 0 | fixed t 8 | 83 | 75 | -8 | -0.66 | 0 / 0 | 0.1 / 0.05 | 9.23 / 9.17 | 24.2 / 13.2 | 145 / 118 | 13 / 12 |
+| `y6al` | 1 / 3 | near t 22 | 84 | 82.4 | -1.5 | -0.12 | 0.2 / 0.7 | 0.13 / 0.03 | 9.23 / 9.18 | 16.4 / 20.5 | 154.4 / 154.4 | 13 / 13 |
+| `2voo` | 3 / 0 | near t 22 | 82.5 | 75 | -7.5 | -0.62 | 0.2 / 0.1 | 0 / 0.08 | 9.21 / 9.2 | 10.9 / 18.7 | 154.4 / 118 | 13 / 12 |
+
+The bench's lines: GPU busy is lower in B by more than either arm's spread in `j7qf`, `qef1`, `0wda`, `oixy`, `2uef`,
+`y6al` and `2voo`; within the spread in `v8ep`. Missed frames and mean frame time are within the spread, no difference
+shown, in all eight (the tool has no p95 line; p95 differs by 0.09 ms at most); script time is within the spread except in
+the three rounds of far 3 or far 4 against far 0 (`oixy`, `2uef`, `2voo`; in `j7qf`, far 1 against 0, it is within), where B
+takes 0.05 to 0.06 ms less. Per-stretch GPU: far 0 about 75 %, far 1 about 84 to 85 %, far 2 about 84.2 to 85 %,
+far 3 about 82.1 to 83 %, far 4 about 83 %.
+
+**The pictures.** Job `20261221-180127-kqyc`, 120 Hz, left eye, 1024 x 1073: ten pictures, far 0 to 4 each at the fixed view
+(t 8) and the near view (t 22), in pairs in that order (pictures 1 and 2 far 0, 3 and 4 far 1, 5 and 6 far 2, 7 and 8 far 3,
+9 and 10 far 4). They are in the measuring agent's scratchpad, `pics/bench-20261221-180127-kqyc-pic-1.jpg` to `pic-10.jpg`,
+with a contact sheet (`sheet-q3x.jpg`) and full-resolution crops of far 1 against far 3, `crop13-fixed.jpg` and
+`crop13-near.jpg`. All ten show the park (lawn, blanket, person, basket, bottle, panel and subtitles); none is a loading card.
+The sky is black because the capture leaves out the passthrough. The agent looked at the sheet and the crops, not each
+picture full size.
+- Far 0 has no park at all: black above the lawn, no trees, no tree line. Far 1 adds the big trees, the tree line and a lit
+  hillside.
+- Far 3 against far 1 (the crops): close, but far 3 dims the backlit crown rims and the crowns look flatter and a little
+  darker; the soft bright-to-dark gradient on the right crown and the near hillside is more even and the yellow-green
+  highlight on the left crown less intense. A visible change, though no banding and no colour shift beyond that.
+- Far 2 and far 4 show nothing missing (no gap in the park, lawn or tree line) at the contact sheet's scale; not checked
+  in crops.
+
+**Long frames.** Three single frames over 25 ms: 33.8 ms in the far 0 arm of `j7qf` (stretch 2), and 40.7 and 45.9 ms in the
+far 1 arm of `v8ep` (stretches 1 and 4). Each came in a still stretch with the mean and p95 unaffected, as part 122's 47.1 ms;
+the cause is unknown. Every other stretch's longest was 10 to 24.2 ms.
+
+**The budget job.** `20261221-180111-w9sa` (far 1): 13 calls and 154.4k triangles an eye in chapters 2, 3 and explore
+(chapter 1: 3 calls, none); build 888 ms against part 122's 835 ms. The open said *already open*, so the first open's load is
+not caught. Uploads 44 MB (11 MB a chapter, the cards' canvas 1024 x 1200 the top one); no programs built. It ran at 90 Hz
+(the setting before; the budget job does not set 120 Hz): fps 119.6 in VrApi, GPU 74 %, 42 C.
+
+**Verdict, by the rule.**
+- Far 1 with this build costs 9.7 % (0.81 ms) against part 122's 9.0 %. That is up 0.7 %, under the 1 % the rule set, so it
+  is not shown that far 3's shader paths cost far 1; it is also within far 1's own spread of 0.8 % in that job.
+- 2 saves nothing (-0.1 %, within the spread) for 9.4k fewer triangles an eye.
+- 3 saves 1.9 % fixed and 1.5 % near (0.16 and 0.12 ms), more than either arm's spread. It is not worse by the frame rule:
+  pooled over its two rounds against 1 it missed 0.075 frames a second against far 1's 0.0625 (from the stretches: 0.6 and 0.5
+  missed a second summed over 8 stretches each), up 20 %, under a quarter (from the rounded table values, 0.08 against 0.065,
+  23 %); p95 not up.
+- 4 saves 1.7 % (0.14 ms), the same as 3 within the spreads.
+- Against 0, 3 costs 7.9 % fixed and 7.5 % near (0.66 and 0.62 ms), and 4 costs 8.0 % (0.66 ms). Both are over the 6.6 %
+  mark, so no value meets the mark.
+- The default stays 1: the rule asked of 3 no visible change, and the headset pictures show its rims dimmer.
+
+**Reading.**
+- Cutting 9.4k triangles an eye saved nothing measurable, and the shader's length is about a fifth of the far park's cost.
+- A straight line through the two points (about 170 and about 30 operations a pixel by the builder's count; 9.7 % and
+  7.9 %) puts a park with no shader work at about 7.5 %, about 0.62 ms. That is an inference from two points, not a
+  measurement.
+- So most of the cost seems to come with covering about 40 % of each eye at all (rasterising, depth tests, and four samples
+  a pixel written into tile memory), and the 0.55 ms mark looks out of reach without covering less of the view.
+- The design reading's split (about 0.45 to 0.5 ms of fragment shading, 0.2 to 0.25 ms of triangles) did not hold.
+
+**Untested.** The look worn (the dimmer crown rims of 3 and 4 are seen only in the capture); 2 and 4 walked; the first open's
+load; 90 Hz was not run, since the feature marks are read at 120 Hz.
+
+**Cost.** The design, build, review and fix workflow (`wf_c354c4c8-f23`) 1.15M tokens, seven agents; this reading 0.11M; the
+write-up: see the plan row.
 
 ## 126. networks-v401's card sent a frame after its paint (`engine.split` 1 against 0) on q3x: the split loses by the missed-frame rule (the Cloud Forest test scene, plan row CF)
 
