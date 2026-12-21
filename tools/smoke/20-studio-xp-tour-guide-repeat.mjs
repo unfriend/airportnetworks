@@ -504,7 +504,7 @@ code(async () => { for (const key of STORY_KEYS) if (inGroup(key)) await step(`$
   await page.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.collab.scene() && HOST.cur.peek('typeof ST !== "undefined" && ST.items.length > 0'), key, { timeout: 30000 });
   const bad = await page.evaluate(async () => {
     const sleep = ms => new Promise(r => setTimeout(r, ms)), out = [];
-    const grip = ['flock', 'robots', 'tutorial'].includes(HOST.curKey) ? 'panel' : 'globe';   // in the flock, the robot gang and the tutorial the grip moves only the panel
+    const grip = (HOST.meta(HOST.curKey) || {}).life === true ? 'panel' : 'globe';   // in a life-size story (story.json life: the flock, the robot gang, the tutorial, the picnic) the grip moves only the panel
     // (the head at its seat, window.__xrSeat: off the origin and turned, 1.6 m up; the steps below move it along x from
     // there, H0, and the places expected are the first placement's, x0, moved by as much)
     const S = window.__xrSeat, H0 = { x: S.x, y: 1.6, z: S.z };
