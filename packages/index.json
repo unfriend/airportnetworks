@@ -841,6 +841,31 @@
       }
     },
     {
+      "key": "picnic",
+      "api": 1,
+      "version": "1.0.0",
+      "title": "On the blanket",
+      "kick": "One person, life size",
+      "col": "#d9b38c",
+      "desc": "An evening in the park: one person asleep on a picnic blanket, life size at your feet. A test of how real a scene can look in a headset.",
+      "len": "Story 0:48 · then explore",
+      "aria": "Life-size 3D scene: a person asleep on a picnic blanket in a park, a test of visual fidelity",
+      "thing": "blanket",
+      "loading": "Spreading the blanket",
+      "authors": "The app's authors",
+      "life": true,
+      "list": "experiments",
+      "needs": 350,
+      "engine": 1,
+      "fp": "254b027943239371",
+      "bytes": 3537676,
+      "files": {
+        "data/scene.bin": "fa3d4854f1d7e182",
+        "main.js": "79e5247a6e71a007",
+        "story.json": "ed4714610dac9538"
+      }
+    },
+    {
       "key": "starter-body",
       "api": 1,
       "version": "0.1.0",

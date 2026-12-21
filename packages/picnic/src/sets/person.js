@@ -1,0 +1,94 @@
+// The person, asleep on their back on the blanket, life size: skin (the body, the face with closed lids under the
+// sunglasses, the ears, hands and feet), hair (a short crop) and cloth (a linen shirt, chino shorts, the knit jumper as a
+// pillow), three meshes from data/scene.bin (src/data/gen_scene.mjs) with three programs. The skin: painted variation from
+// the noise, the pore tile through the baked uv and tangent, light wrapped per channel and widened by curvature, light
+// through the ears and fingers, the sun's lobe and an oil lobe on the T-zone, the world reflected; the hair: two shifted
+// highlights along the strand and a coloured rim; the cloth: a tile per fabric, wrapped, a grazing sheen, glossy buttons.
+// Breathing (4.6 s, in for 40 %) moves the chest, the belly, the shirt over them and the hand on the belly, along the
+// normal by a baked weight: a function of the time alone.
+SETS.person = function (K) {
+  const { THREE } = K, D = PICNIC_DATA, P = PLOOK, set = K.newSet('person');
+  const skin = P.hero(set, 'skin', { defines: { PL_BREATH: 1 }, uniforms: { uPore: { value: P.tex.pore || null } }, fs: `
+uniform sampler2D uPore;
+void main() {
+  vec3 N = normalize(vN), V = normalize(vV), L = uSunDir, T = normalize(vT - N * dot(vT, N));
+  float reg = plReg(), rough = vMisc.g;
+  vec3 alb = vTint.rgb * vTint.rgb;
+  vec4 nz = plN(vUv * 6.0);
+  alb *= 0.93 + 0.14 * mix(nz.r, nz.g, 0.5);
+  // a flush on the ears and the nose, redder lips; wet parts a little darker and redder
+  alb *= reg > 1.5 && reg < 2.5 ? vec3(1.10, 0.82, 0.82) : (reg > 2.5 && reg < 3.5) || (reg > 6.5 && reg < 7.5) ? vec3(1.05, 0.95, 0.93) : vec3(1.0);
+  alb *= mix(vec3(1.0), vec3(0.94, 0.86, 0.86), vTint.a);
+  if (uSw2.x > 0.5) {
+    vec4 pr = texture2D(uPore, vUv * 40.0);
+    N = plBump(N, T, (pr.rg - 0.5) * 2.0, 0.22);
+    alb *= 0.94 + 0.12 * pr.b;
+  }
+  float ao = mix(1.0, vBake.r, uSw.z), sun = mix(1.0, vBake.g, uSw.z), thick = vBake.b * 0.03, curv = vBake.a * 2.0 - 1.0, nl = dot(N, L);
+  vec3 diff = vec3(max(nl, 0.0)) * sun, trans = vec3(0.0);
+  if (uSw.w > 0.5) {
+    diff = plWrap(nl, vec3(0.35, 0.15, 0.10) * (1.0 + 1.5 * clamp(curv * 4.0, 0.0, 1.0))) * sun;
+    trans = plTrans(N, L, V, thick, vec3(1.0, 0.32, 0.16)) * (0.35 + 0.65 * sun);
+  }
+  vec3 col = alb * (uSunCol * (diff + trans) + plHemi(N, ao));
+  float r = max(rough, 0.25), tz = (reg > 6.5 && reg < 7.5) || (reg > 0.5 && reg < 1.5 && rough < 0.36) ? 1.0 : 0.0;
+  col += uSunCol * sun * (plSpec(N, V, L, r) * plFres(0.028, dot(V, normalize(V + L))) + tz * 0.15 * plSpec(N, V, L, max(r * 0.5, 0.12)));
+  if (uSw.x > 0.5) col += plEnv(reflect(-V, N), r) * plFres(0.028, dot(N, V)) * ao * (rough < 0.35 ? 1.0 : 0.5);
+  gl_FragColor = vec4(plTone(col), uA);
+}` }, 1);
+  const hair = P.hero(set, 'hair', { fs: `
+void main() {
+  vec3 N = normalize(vN), V = normalize(vV), L = uSunDir, Tn = normalize(vT - N * dot(vT, N));
+  float ao = mix(1.0, vBake.r, uSw.z), sun = mix(1.0, vBake.g, uSw.z);
+  vec4 nz = plN(vec2(vUv.x * 60.0, vUv.y * 1.5));
+  float sh = (nz.g - 0.5) * 0.3;
+  vec3 H = normalize(L + V), T1 = normalize(Tn + N * (sh + 0.08)), T2 = normalize(Tn + N * (sh - 0.06));
+  float h1 = dot(T1, H), h2 = dot(T2, H);
+  float s1 = pow(sqrt(max(1.0 - h1 * h1, 0.0)), 180.0), s2 = pow(sqrt(max(1.0 - h2 * h2, 0.0)), 30.0);
+  vec3 alb = vTint.rgb * vTint.rgb * (0.7 + 0.6 * nz.b) * mix(0.6, 1.0, ao);
+  vec3 col = alb * (uSunCol * plWrap(dot(N, L), vec3(0.25)) * sun + plHemi(N, ao));
+  col += uSunCol * sun * (0.12 * s1 + 0.25 * s2 * alb * 4.0) * smoothstep(-0.1, 0.3, dot(N, L)) * uSw.x;
+  col += alb * uSunCol * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0) * max(dot(-V, L) + 0.3, 0.0) * 0.8 * ao;
+  gl_FragColor = vec4(plTone(col), uA);
+}` }, 2);
+  const cloth = P.hero(set, 'cloth', { defines: { PL_BREATH: 1 }, uniforms: { uLinen: { value: P.tex.linen || null }, uTwill: { value: P.tex.twill || null }, uKnit: { value: P.tex.knit || null } }, fs: `
+uniform sampler2D uLinen, uTwill, uKnit;
+void main() {
+  vec3 N = normalize(vN), V = normalize(vV), T = normalize(vT - N * dot(vT, N));
+  float reg = plReg(), rough = vMisc.g, nv = clamp(dot(N, V), 0.0, 1.0);
+  vec3 alb = vTint.rgb * vTint.rgb;
+  float ao = mix(1.0, vBake.r, uSw.z), sun = mix(1.0, vBake.g, uSw.z);
+  vec4 tl;
+  if (reg < 10.5) tl = textureLod(uLinen, vUv / 0.02, plLod(0.02, nv));
+  else if (reg < 11.5) tl = textureLod(uTwill, vUv / 0.03, plLod(0.03, nv));
+  else tl = textureLod(uKnit, vUv / 0.06, plLod(0.06, nv));
+  float btn = step(12.5, reg);
+  N = plBump(N, T, (tl.rg - 0.5) * 2.0, 0.5 * (1.0 - btn));
+  alb *= mix(0.78 + 0.4 * tl.b, 1.0, btn);
+  float nl = dot(N, uSunDir);
+  vec3 col = alb * (uSunCol * plWrap(nl, vec3(0.25)) * sun + plHemi(N, ao));
+  col += alb * uSunCol * sun * pow(1.0 - nv, 3.0) * 0.3 * smoothstep(-0.2, 0.3, nl);
+  if (uSw.x > 0.5 && btn > 0.5) col += plGlint(N, V, rough, 0.045, ao, sun);
+  gl_FragColor = vec4(plTone(col), uA);
+}` }, 3);
+  // where the labels point: the lenses' middle and the ear towards the seat, from the meshes themselves
+  const centroid = (g, test) => {
+    if (!g || !g.attributes.aMisc) return null;
+    const m = g.attributes.aMisc.array, p = g.attributes.position.array, s = [0, 0, 0];
+    let n = 0;
+    for (let i = 0; i < m.length / 4; i++) if (test(m[4 * i], p[3 * i], p[3 * i + 1], p[3 * i + 2])) { s[0] += p[3 * i]; s[1] += p[3 * i + 1]; s[2] += p[3 * i + 2]; n++; }
+    return n ? s.map(v => v / n) : null;
+  };
+  const lens = centroid(P.geo.gloss, r => r === 33) || [-0.55, 0.31, -1.31];
+  const earZ = centroid(P.geo.skin, r => r === 3), ear = (earZ && centroid(P.geo.skin, (r, x, y, z) => r === 3 && z > earZ[2])) || [-0.52, 0.21, -1.25];
+  return Object.assign(set, {
+    params: { person_a: 1 },
+    update(S, t) { PLOOK.tick(t); },
+    anchors: { lenses: lens, ear },
+    labels: [],
+    cam: { default: [9.5, 43.6, 2.10, -0.25, 0.15, -1.5] },
+    controls: [],
+    explore() { return {}; },
+    meshes: { skin, hair, cloth },
+  });
+};

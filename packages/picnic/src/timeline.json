@@ -1,0 +1,36 @@
+{
+  "v": 1,
+  "about": "The story's chapters and timed changes, its timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs picnic). (Stage A of the Cloud Forest test scene, plan row CF: still the template's two chapters, with the picnic's sets; its own chapters come with the panel lines.)",
+  "chapters": [
+    { "key": "title", "name": "Hello", "a": 0, "b": 20 },
+    { "key": "grow", "name": "Grow", "a": 20, "b": 40 }
+  ],
+  "start": {},
+  "narration": {
+    "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs picnic writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
+    "sync": [
+      [0, 0],
+      [40, 40]
+    ],
+    "ends": {}
+  },
+  "ev": [
+    { "t": 0, "on": "camera", "what": "cam", "set": "meadow", "view": "default" },
+    { "t": 0.2, "on": "meadow", "what": "show", "dur": 1.5 },
+    { "t": 0.2, "on": "rug", "what": "show", "dur": 1.5 },
+    { "t": 0.2, "on": "person", "what": "show", "dur": 1.5 },
+    { "t": 0.6, "on": "panel", "what": "line", "line": "title.title" },
+    { "t": 1.6, "on": "panel", "what": "line", "line": "title.lede" },
+    { "t": 3, "on": "panel", "what": "line", "line": "title.points", "dur": 8.5 },
+    { "t": 6, "on": "panel", "what": "line", "line": "title.set", "dur": 5.5 },
+    { "t": 12, "on": "panel", "what": "line", "line": "title.copy" },
+    { "t": 15, "on": "panel", "what": "line", "line": "title.credits" },
+    { "t": 19, "on": "camera", "what": "cam", "set": "meadow", "view": "default" },
+    { "t": 20.6, "on": "panel", "what": "line", "line": "grow.title" },
+    { "t": 21.5, "on": "panel", "what": "line", "line": "grow.spread" },
+    { "t": 22, "on": "camera", "what": "cam", "set": "meadow", "view": "kneel" },
+    { "t": 28, "on": "panel", "what": "line", "line": "grow.explore" },
+    { "t": 32, "on": "panel", "what": "line", "line": "grow.go" },
+    { "t": 40, "on": "camera", "what": "cam", "set": "meadow", "view": "kneel" }
+  ]
+}
