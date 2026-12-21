@@ -3,15 +3,15 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 30: When the suites run (15.0 KB)
 - 171: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.7 KB)
-- 232: Which suite after which change (28.0 KB)
+- 232: Which suite after which change (27.9 KB)
 - 311: The contract test (three.js stage 1) (4.4 KB)
 - 349: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
 - 400: Cross-checks with pinned libraries (2.4 KB)
 - 420: Listing the tests and the docs' tools (8.5 KB)
 - 508: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 564: The smoke test (`tools/smoke.mjs`) (100.6 KB)
+- 564: The smoke test (`tools/smoke.mjs`) (100.9 KB)
   - 644: Smoke blocks (55.5 KB)
-  - 730: `--only <words>` and `--block <id>` (2.5 KB)
+  - 730: `--only <words>` and `--block <id>` (2.8 KB)
   - 756: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 766: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
 - 1070: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.2 KB)
@@ -271,7 +271,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `output.js` | `node tools/output/test-page.mjs` |
 | the headset overview (`headsets.html`, `.js`, `.css`; the relay's overview jobs, `renew` and `benchoff`, the helper's new care readings; networks-v361) | `node tools/bench/test-overview.mjs`, `node relay/test.mjs --bench`, `node tools/bench/test.mjs --only overview`, `node tools/bench/adb/test.mjs --only open,care,fleet` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs` |
-| the picnic test scene (`packages/picnic/`, plan row CF) | `node packages/picnic/src/test-picnic.mjs` (42 checks, about 5 s with its headless page: scene.bin's hash and bakes, the shaders compiled, two updates at one t the same, the caps, the 0.35 m free head; since 21 December the far park's values: its layouts hashed, the dropped triangles checked, pictures of 2 against 1 and 3 against 1 compared; `--no-browser` runs scene.bin's checks alone, which is what the push tier's own-test run does), and `node packages/picnic/src/test-data.mjs` (7 checks) |
+| the picnic test scene (`packages/picnic/`, plan row CF) | `node packages/picnic/src/test-picnic.mjs` (25 checks, about 5 s with its headless page: scene.bin's hash and bakes, the shaders compiled, two updates at one t the same, the caps, the 0.35 m free head; `--no-browser` runs scene.bin's checks alone, which is what the push tier's own-test run does), and `node packages/picnic/src/test-data.mjs` (6 checks) |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
 | `tools/packages/check.mjs` or `lint.mjs` (the story rules' warnings) | `node tools/packages/test-check.mjs` (under a second, a case that warns and one that does not for each kind; `node tools/test-own.mjs` runs it too), then `check.mjs` over every package (`for d in packages/*/; do node tools/packages/check.mjs $d; done`, about 30 s) and `node tools/packages/check.mjs --engine` (the engine's parts, under a second): each still `ok`, and a new or vanished `warn` line explained |
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
@@ -747,7 +747,7 @@ Every story on a set of cards has a block of its own, the Experiments without an
 `crowds`, the starters, `exring` and `exhubs` among them; until the second modularity review, row 5, 20 December 2026,
 none of these was in a block). A story with no slideshow (its `slidesOn` false whatever the switch) passes the slideshow step only when `NO_SLIDES_FOR`
 names it with its reason (the dive: one shot of four minutes), and one it names that shows one fails; one with no
-sound cue only when `NO_CUES` names it with its reason (the two test benches and the dive). A hidden story (`list:
+sound cue only when `NO_CUES` names it with its reason (the two test benches, the dive and the picnic, a quiet test of the look). The anchored placement step grips the panel in a life-size story (`story.json` `life: true`, read through `HOST.meta`: the flock, the robot gang, the tutorial and the picnic), where the grip moves only the panel, and the globe in every other. A hidden story (`list:
 "hidden"`, as `new.mjs` writes one) is in no block: `node tools/packages/check.mjs packages/<key> --load` covers it (and
 its build's `--check`). The notebook (`extras/notebook/notes.js`) has no block of its own: the `sharp text` block's step *a
 notebook picture pauses the layers* and the `developer tools` block's offline step (its file kept once fetched) reach it;
