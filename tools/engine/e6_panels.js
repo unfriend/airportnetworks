@@ -398,6 +398,7 @@ function panelLook(P, now, force) {
   TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;   // (the bench's switch for the text memo, v289: read each tick, SPEC 23.2)
   const st = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.strips', 0) : 0, sw = P.stw;   // (default 0 since networks-v400: the q3x A/B of 21 December 2026 lost by the missed-frame rule; the paint, not the upload, is the suspect)   // (the strips' switch, read each tick; sw: put off at the last tick)
   if (sw) P.stw = 0;
+  if (P.upw && P.upw !== XR.xf) panelUp(P);   // (engine.split: a card painted whole in an earlier frame sent first, before this look's bands and outside the render)
   if (P.stq && !st) { P.stq = null; P.tex.needsUpdate = true; P.full = (P.full || 0) + 1; if (typeof pC === 'function') pC('panel: whole uploads'); }   // (switched off with strips to go: the card whole now)
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) { P.stc = null; return; }
   const first = (typeof PANEL_SIG_FIRST !== 'undefined' && !!PANEL_SIG_FIRST) || !!(P.bars && P.bars.length) || !!(P.pickers && P.pickers.length);
@@ -483,9 +484,49 @@ function panelLook(P, now, force) {
     P.stq = { R: S, i: 0 }; panelStrip(P);
     return;
   }
+  // (engine.split) painted now, sent at the next frame's look (panelUp); the layer held this frame (P.stf)
+  // (the switch read last, after the cheap tests: at every whole paint it could put off, so an ab step needs no reopening)
+  if (!st && !force && XR.xf && (P === XR.main || P === XR.foot) && GL.renderer.xr && GL.renderer.xr.isPresenting && THREE.COMPAT && THREE.COMPAT.rev >= 150 && (HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.split', 1) : 1) && panelSent(P)) {
+    P.upw = P.stf = XR.xf; P.splitsPut = (P.splitsPut || 0) + 1;
+    if (pc) pc('panel: whole sends put off a frame');
+    return;
+  }
+  if (P.upw) P.upw = null;   // (engine.split: a whole send now, in this frame's render, carries the newest canvas: nothing left pending)
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
   if (pc) { pc('panel: whole uploads'); pc('panel: whole upload px', P.w * P.h); }
+}
+// (the bench's switch engine.split, read at each whole paint it could put off, SPEC 23.2, default 1; the Cloud Forest
+// test scene, plan row CF, 21 December 2026) A canvas painted and uploaded in one frame costs a frame on the Quest:
+// Chrome rasters a 2D canvas later, in its GPU process, and the first thing that reads it (three.js's upload inside the
+// eye render, then Sharp text's layer copy) waits for that raster in the middle of the frame. The q3x control of 21
+// December 2026 (jobs 20261221-130440-r5kh, the picnic at 90 Hz, and -130652-gg55, airports at 120 Hz; the card's work
+// forced in a paused story, the excess over six frames): painted alone, uploaded alone or copied to the layer alone, no
+// missed frame; painted and uploaded in one frame, airports 8.1 ms against 0.9 with nothing done and a missed frame in
+// 7 rounds of 8; uploaded before the render in the same frame, no better (9.2 ms); painted now and uploaded from the
+// next frame, 1.4 ms (the picnic 2.6 against 2.2) and no missed frame. So a whole paint of the story's main card or
+// foot (XR.main, XR.foot) in a headset session's frame (XR.xf, three.js presenting) is not sent in that frame's render:
+// it is pending (P.upw, that frame's XRFrame), and the first look of a later frame sends it here, at its top, before
+// the render and before any band that look sends (initTexture, as compileLate sends a late texture; panelPatch then
+// finds the texture current). Both frames are stamped (P.stf), so Sharp text's whole write of the layer
+// (07-sharp-text.js, held) waits through the paint's frame and the send's and comes the frame after at the earliest,
+// the foot's held with the main card's: the eye buffer shows the new card a frame later, the layer two (8 to 22 ms; a
+// band waits 60 ms anyway). A second whole paint while one is pending leaves the pending send to carry the newest
+// canvas; one sent the old way (a forced paint) drops it. A panel not looked at in the next frame (the headset away:
+// xrIdle looks at none) keeps it until its next look: nobody wears the headset then, and with Sharp text on the layer
+// is what is seen (P.stf names one frame, so it holds the layer in that frame alone: a later frame without a look
+// writes the layer as ever). A session's end forgets its last frame (XR.xf null, xrEnded), so a send still pending goes
+// at the next look, whenever that is. Only with engine.strips at 0; as ever, whole and at once: a forced paint
+// (panelTick(P, now, true)), a first paint or a texture not on the card as last sent (panelSent: WebGL1 too), three.js
+// r128 (a developer's choice, kept as it was), outside a session, the Stories screen's cards and the studio (no XR.xf).
+// An initTexture that throws leaves needsUpdate set: three.js sends the card inside this frame's render, as before.
+// Counted on the panel (P.splitsPut; the sends in P.full) and in a taker's profile (pC: 'panel: whole sends put off a
+// frame'). 0: today's way, byte for byte
+function panelUp(P) {
+  P.upw = null; P.stf = XR.xf || null; P.tex.needsUpdate = true;
+  try { GL.renderer.initTexture(P.tex); } catch (e) { /* sent inside this frame's render instead, as before */ }
+  P.full = (P.full || 0) + 1;
+  if (typeof pC === 'function') { pC('panel: whole uploads'); pC('panel: whole upload px', P.w * P.h); }
 }
 // (engine.strips) the next strip of a card painted whole (P.stq), copied from its canvas and sent (panelSend:
 // texSubImage2D), its mipmaps only after the last. A texture not on the card as last sent (a whole upload to come, a

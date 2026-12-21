@@ -31210,6 +31210,7 @@ function panelLook(P, now, force) {
   TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;
   const st = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.strips', 0) : 0, sw = P.stw;
   if (sw) P.stw = 0;
+  if (P.upw && P.upw !== XR.xf) panelUp(P);
   if (P.stq && !st) { P.stq = null; P.tex.needsUpdate = true; P.full = (P.full || 0) + 1; if (typeof pC === 'function') pC('panel: whole uploads'); }
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) { P.stc = null; return; }
   const first = (typeof PANEL_SIG_FIRST !== 'undefined' && !!PANEL_SIG_FIRST) || !!(P.bars && P.bars.length) || !!(P.pickers && P.pickers.length);
@@ -31285,9 +31286,21 @@ function panelLook(P, now, force) {
     P.stq = { R: S, i: 0 }; panelStrip(P);
     return;
   }
+  if (!st && !force && XR.xf && (P === XR.main || P === XR.foot) && GL.renderer.xr && GL.renderer.xr.isPresenting && THREE.COMPAT && THREE.COMPAT.rev >= 150 && (HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.split', 1) : 1) && panelSent(P)) {
+    P.upw = P.stf = XR.xf; P.splitsPut = (P.splitsPut || 0) + 1;
+    if (pc) pc('panel: whole sends put off a frame');
+    return;
+  }
+  if (P.upw) P.upw = null;
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
   if (pc) { pc('panel: whole uploads'); pc('panel: whole upload px', P.w * P.h); }
+}
+function panelUp(P) {
+  P.upw = null; P.stf = XR.xf || null; P.tex.needsUpdate = true;
+  try { GL.renderer.initTexture(P.tex); } catch (e) {   }
+  P.full = (P.full || 0) + 1;
+  if (typeof pC === 'function') { pC('panel: whole uploads'); pC('panel: whole upload px', P.w * P.h); }
 }
 function panelStrip(P) {
   const Q = P.stq, r = Q.R[Q.i++], last = Q.i >= Q.R.length, ok = panelSent(P);
@@ -32205,7 +32218,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '0cee72a1a42a0f69';
+const STUDIO_BUILD = 'a9da3e97998ac6bd';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

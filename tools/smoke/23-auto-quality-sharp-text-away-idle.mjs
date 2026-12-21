@@ -871,6 +871,200 @@ block('sharp text', async () => {
     await end();
     if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
   });
+  // (v401, the bench's switch engine.split, the Cloud Forest test scene, plan row CF, 21 December 2026) a chapter's change
+  // in the session, the story paused and both layers written long ago (their gap passed), engine.strips at 0: with the
+  // switch at 1 each card's whole paint sends nothing in its own frame (its texture's version unchanged and the texture
+  // current, so the render had nothing to upload; P.upw pending; the frame stamped, P.stf) and is sent at the next frame's
+  // look, before the render (initTexture on it, the version one on, the texture current, that frame stamped); neither layer
+  // is written in either frame: the main's the frame after its send, the foot's the first frame after its own send that the
+  // main card does not hold, the main layer then holding the new card. Then another chapter with the switch at 0 (a
+  // stand-in HOST.bench.ab, read each tick): each card sent in its paint's own frame and its layer written there, as before
+  // v401. A send in the paint's frame, a send never made, one made inside the render or a gate never let go turns this red
+  await step('sharp text: a chapter\'s card painted in one frame and sent the next (engine.split, v401): no upload in the paint\'s frame, initTexture at the next look, neither layer written until the frame after the send; the switch at 0 sends and writes in the paint\'s frame, as before', async () => {
+    const bad = [];
+    await open('airports&sharp=layer');
+    await start();
+    const r = await fp.evaluate(async () => {
+      const F = window.__fp, S = window.__sh, pk = x => HOST.cur.peek(x), B0 = HOST.bench, AB = { 'engine.split': 1, 'engine.strips': 0 }, t00 = performance.now();
+      HOST.bench = Object.assign(Object.create(B0 || null), { ab: (n, d) => (n in AB ? AB[n] : B0 && B0.ab ? B0.ab(n, d) : d) });
+      const R = HOST.renderer, it0 = R.initTexture, its = new Map();
+      try {
+        const sp = HOST.cur.panels(), M = sp.main, Ft = sp.foot, LM = S.layers.find(L => L.init.h === 1200), LF = S.layers.find(L => L.init.h === 176);
+        if (!M || !Ft || !LM || !LF) return { err: 'no panels or layers' };
+        // (initTexture on either card counted, then passed on; put back by assignment after: never delete, r187's is the renderer's own)
+        R.initTexture = function (t) { if (t === M.tex || t === Ft.tex) its.set(t, (its.get(t) || 0) + 1); return it0.apply(this, arguments); };
+        pk("(APP.mode === 'story' || APP.enterStory(0), APP.playing = false, 1)");
+        // frames until nothing is painted, sent or written for longer than the layers' gap (100 ms, or 20 times a write's mean)
+        const quiet = async () => {
+          const g = Math.max(100, HOST.xr.sharpState().ms * 20) + 300; let w = '', t = performance.now();
+          while (performance.now() - t < g && performance.now() - t00 < 60000) {
+            const k = [LM.writes, LF.writes, M.nd || 0, Ft.nd || 0, M.tex.version, Ft.tex.version].join();
+            if (k !== w) { w = k; t = performance.now(); }
+            F.step(1); await new Promise(res => setTimeout(res, 4));
+          }
+        };
+        const cur = T => { const q = R.properties.get(T); return !!(q && q.__webglTexture && q.__version === T.version); };
+        const one = (P, xf) => ({ nd: P.nd || 0, v: P.tex.version, up: !!P.upw, cur: cur(P.tex), stf: !!P.stf && P.stf === xf, it: its.get(P.tex) || 0 });
+        const snap = () => { const xf = pk('XR.xf'); return { wm: LM.writes, wf: LF.writes, m: one(M, xf), f: one(Ft, xf) }; };
+        const next = () => { const i = +pk('CH.indexOf(curCh)'), n = +pk('CH.length'); return i + 1 < n ? i + 1 : i - 1; };
+        // (frames a few ms apart, as the panels' 60 ms throttle counts real time, until both layers are written and 4 frames
+        // more, 150 at most)
+        const run = async (X, x0) => { for (let k = 0, end = -1; k < 150 && (end < 0 || k <= end + 4); k++) { F.step(1); X.push(snap()); if (end < 0 && X[k].wm > x0.wm && X[k].wf > x0.wf) end = k; await new Promise(res => setTimeout(res, 4)); } };
+        // 1: the switch at 1, a chapter's change
+        await quiet();
+        const j = next(), a0 = snap(), A = [];
+        pk('APP.seek(CH[' + j + '].na + 2)');
+        await run(A, a0);
+        const d1 = S.layerDiff(S.layers.indexOf(LM));
+        // 2: another chapter, the switch at 0
+        AB['engine.split'] = 0;
+        await quiet();
+        const j2 = next(), b0 = snap(), B = [];
+        pk('APP.seek(CH[' + j2 + '].na + 2)');
+        await run(B, b0);
+        return { a0, A, d1, b0, B, ch: [j, j2] };
+      } finally { R.initTexture = it0; if (B0 === undefined) delete HOST.bench; else HOST.bench = B0; }
+    });
+    if (r.err) bad.push(r.err);
+    else {
+      const line = (X, x0) => X.map((x, k) => k + ':' + ['m', 'f'].map(c => [x[c].nd - x0[c].nd, x[c].v - x0[c].v, x[c].up ? 'u' : '', x[c].cur ? '' : 'x', x[c].stf ? 's' : '', x[c].it - x0[c].it].join('/')).join(',') + ',' + (x.wm - x0.wm) + '/' + (x.wf - x0.wf)).join(' ');
+      // (1) the switch at 1
+      const A = r.A, a0 = r.a0, lA = line(A, a0), ws = { m: A.findIndex(x => x.wm > a0.wm), f: A.findIndex(x => x.wf > a0.wf) }, at = {};
+      for (const c of ['m', 'f']) {
+        const p = at[c] = A.findIndex(x => x[c].nd > a0[c].nd), x = A[p], y = A[p + 1], z = A[p + 2], n = c === 'm' ? 'the main card' : 'the foot';
+        if (p < 0 || !y) { bad.push(n + ' not painted at the chapter\'s change (chapter ' + r.ch[0] + '): ' + lA); continue; }
+        if (x[c].v !== a0[c].v || !x[c].cur || !x[c].up || !x[c].stf) bad.push(n + ': sent in its paint\'s frame ' + p + ', or not pending and stamped: ' + lA);
+        if (y[c].v !== a0[c].v + 1 || !y[c].cur || y[c].up || !y[c].stf || y[c].it <= x[c].it) bad.push(n + ': not sent by initTexture at the next frame\'s look (' + (p + 1) + ') and stamped: ' + lA);
+        if (z && z[c].stf) bad.push(n + ': still stamped two frames after its paint: ' + lA);
+      }
+      if (at.m >= 0 && ws.m !== at.m + 2) bad.push('the main layer written in frame ' + ws.m + ', not the frame after its send (' + (at.m + 2) + '; painted in ' + at.m + '): ' + lA);
+      if (at.m >= 0 && at.f >= 0) {
+        let k = at.f + 2;
+        while (A[k] && A[k].m.stf) k++;   // (the foot's layer held while the main card's is: its frames stamped)
+        if (ws.f !== k) bad.push('the foot\'s layer written in frame ' + ws.f + ', not ' + k + ' (the foot painted in ' + at.f + ', the main card in ' + at.m + '): ' + lA);
+      }
+      if (!(r.d1.mean <= 2)) bad.push('the main layer after the send: ' + JSON.stringify(r.d1));
+      // (2) the switch at 0: as before v401
+      const B = r.B, b0 = r.b0, lB = line(B, b0), wb = { m: B.findIndex(x => x.wm > b0.wm), f: B.findIndex(x => x.wf > b0.wf) };
+      for (const c of ['m', 'f']) {
+        const p = B.findIndex(x => x[c].nd > b0[c].nd), x = B[p], n = c === 'm' ? 'the main card' : 'the foot';
+        if (p < 0) { bad.push('the switch at 0: ' + n + ' not painted at the chapter\'s change (chapter ' + r.ch[1] + '): ' + lB); continue; }
+        if (x[c].v !== b0[c].v + 1 || !x[c].cur || x[c].up || x[c].it !== b0[c].it) bad.push('the switch at 0: ' + n + ' not sent in its paint\'s frame ' + p + ' inside the render: ' + lB);
+        if (wb[c] !== p) bad.push('the switch at 0: ' + n + '\'s layer written in frame ' + wb[c] + ', not its paint\'s (' + p + '): ' + lB);
+      }
+    }
+    await end();
+    if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
+  });
+  // (the review of v401, the Cloud Forest test scene, plan row CF, 21 December 2026: a send left pending at the odd
+  // moments; engine.split) each case starts from a send made pending by hand in the frame just drawn (P.upw and P.stf that
+  // frame's XRFrame, as a whole paint of the card in a session leaves them), the story paused and quiet: (1) the switch
+  // put to 0 and (2) engine.strips put to 1 before the next frame: the send still goes at that frame's look, by
+  // initTexture, that frame stamped; (3) a forced paint while pending (panelTick(P, now, true), P.last emptied) sends the
+  // card the old way at once (needsUpdate, nothing left pending), and the next frame calls no initTexture on it; (4) a
+  // second whole paint in the send's frame is pending again and sent at the frame after; (5) an initTexture that throws
+  // leaves the card to three.js's render in that frame (current after it, nothing pending, no page error); (6) the
+  // session ending with a send pending forgets its last frame (XR.xf null, xrEnded), so a look outside the session sends
+  // it. A pending send lost, never made, or moved below one of panelLook's early returns turns this red
+  await step('sharp text: a card\'s send left pending at the odd moments (engine.split, v401): the switch put to 0, the strips put on, a forced paint, a second whole paint in the send\'s frame, an initTexture that throws, the session\'s end', async () => {
+    const bad = [];
+    await open('airports&sharp=layer');
+    await start();
+    const r = await fp.evaluate(async () => {
+      const F = window.__fp, pk = x => HOST.cur.peek(x), B0 = HOST.bench, AB = { 'engine.split': 1, 'engine.strips': 0 }, t00 = performance.now(), out = {};
+      HOST.bench = Object.assign(Object.create(B0 || null), { ab: (n, d) => (n in AB ? AB[n] : B0 && B0.ab ? B0.ab(n, d) : d) });
+      const R = HOST.renderer, it0 = R.initTexture, its = new Map();
+      let boom = null;
+      try {
+        const sp = HOST.cur.panels(), M = sp.main, Ft = sp.foot;
+        if (!M || !Ft || M !== pk('XR.main') || Ft !== pk('XR.foot')) return { err: 'no panels' };
+        // (initTexture on either card counted, then passed on, or thrown once for the card in boom; put back by assignment
+        // after: never delete, r187's is the renderer's own)
+        R.initTexture = function (t) {
+          if (t === M.tex || t === Ft.tex) its.set(t, (its.get(t) || 0) + 1);
+          if (boom && t === boom) { boom = null; throw new Error('a test\'s initTexture throw'); }
+          return it0.apply(this, arguments);
+        };
+        pk("(APP.mode === 'story' || APP.enterStory(0), APP.playing = false, 1)");
+        const tick = async () => { F.step(1); await new Promise(res => setTimeout(res, 4)); };
+        // (frames until neither card is painted, sent or pending for 400 ms)
+        const quiet = async () => {
+          let w = '', t = performance.now();
+          while (performance.now() - t < 400 && performance.now() - t00 < 60000) {
+            const k = [M.nd || 0, Ft.nd || 0, M.tex.version, Ft.tex.version, !!M.upw, !!Ft.upw].join();
+            if (k !== w) { w = k; t = performance.now(); }
+            await tick();
+          }
+        };
+        const cur = T => { const q = R.properties.get(T); return !!(q && q.__webglTexture && q.__version === T.version); };
+        const one = P => { const xf = pk('XR.xf'); return { nd: P.nd || 0, v: P.tex.version, up: !!P.upw, cur: cur(P.tex), stf: !!P.stf && P.stf === xf, it: its.get(P.tex) || 0 }; };
+        const pend = Ps => { const xf = pk('XR.xf'); for (const P of Ps) P.upw = P.stf = xf; return !!xf; };
+        // (1), (2): a switch changed before the send's frame
+        for (const [k, n, v] of [['c1', 'engine.split', 0], ['c2', 'engine.strips', 1]]) {
+          await quiet();
+          const ok = pend([M, Ft]), a = [one(M), one(Ft)], was = AB[n];
+          AB[n] = v;
+          try { await tick(); } finally { AB[n] = was; }
+          out[k] = { ok, a, b: [one(M), one(Ft)] };
+        }
+        // (3) a forced paint while pending
+        await quiet();
+        { const ok = pend([M]), a = one(M);
+          pk('(XR.main.last = null, panelTick(XR.main, performance.now(), true), 1)');
+          const b = one(M);
+          await tick();
+          out.c3 = { ok, a, b, c: one(M) }; }
+        // (4) a second whole paint in the send's frame
+        await quiet();
+        { const ok = pend([M]), a = one(M);
+          await tick();
+          const b = one(M);
+          pk('(XR.main.last = null, XR.main.t = 0, panelTick(XR.main, performance.now()), 1)');
+          const c = one(M);
+          await tick();
+          out.c4 = { ok, a, b, c, d: one(M) }; }
+        // (5) an initTexture that throws
+        await quiet();
+        { const ok = pend([M]), a = one(M);
+          boom = M.tex;
+          await tick();
+          out.c5 = { ok, a, b: one(M), thrown: boom === null }; boom = null; }
+        // (6) the session's end with a send pending, then a look outside the session
+        await quiet();
+        { const ok = pend([M, Ft]), a = [one(M), one(Ft)];
+          await HOST.session.end(); await F.runUntil(() => !HOST.session, 2000).catch(() => 0);
+          const xf = pk('XR.xf'), ended = !HOST.session;
+          pk('(panelTick(XR.main, performance.now()), panelTick(XR.foot, performance.now()), 1)');
+          out.c6 = { ok, a, xf: xf === null ? null : typeof xf, ended, b: [one(M), one(Ft)] }; }
+        return out;
+      } finally { R.initTexture = it0; if (B0 === undefined) delete HOST.bench; else HOST.bench = B0; }
+    });
+    if (r.err) bad.push(r.err);
+    else {
+      const S = x => JSON.stringify(x);
+      // (the send at the next frame's look: the version one on, current, nothing pending, that frame stamped, one initTexture)
+      const sent = (a, b) => b.v === a.v + 1 && b.cur && !b.up && b.stf && b.it === a.it + 1;
+      for (const [k, n] of [['c1', 'the switch put to 0'], ['c2', 'engine.strips put to 1']]) {
+        const c = r[k];
+        if (!c.ok) bad.push(n + ': no frame to make the send pending in');
+        ['the main card', 'the foot'].forEach((w, i) => { if (!sent(c.a[i], c.b[i])) bad.push(n + ' while ' + w + '\'s send was pending: not sent at the next frame\'s look: ' + S([c.a[i], c.b[i]])); });
+      }
+      { const { ok, a, b, c } = r.c3;
+        if (!ok || b.up || b.v !== a.v + 1 || b.nd !== a.nd + 1 || b.it !== a.it) bad.push('a forced paint while pending: not sent the old way at once (needsUpdate, nothing pending): ' + S([a, b]));
+        if (c.up || c.v !== b.v || !c.cur || c.it !== a.it) bad.push('a forced paint while pending: the next frame sent it again or did not upload it in its render: ' + S([a, b, c])); }
+      { const { ok, a, b, c, d } = r.c4;
+        if (!ok || !sent(a, b)) bad.push('a second whole paint in the send\'s frame: the first send not made: ' + S([a, b]));
+        if (!c.up || !c.stf || c.v !== b.v || c.nd !== b.nd + 1) bad.push('a second whole paint in the send\'s frame: not pending again: ' + S([b, c]));
+        if (!sent(c, d)) bad.push('a second whole paint in the send\'s frame: not sent at the frame after: ' + S([c, d])); }
+      { const { ok, a, b, thrown } = r.c5;
+        if (!ok || !thrown || b.up || b.v !== a.v + 1 || !b.cur) bad.push('an initTexture that throws: the card not sent in that frame\'s render instead: ' + S({ thrown, a, b })); }
+      { const { ok, a, xf, ended, b } = r.c6;
+        if (!ok || !ended || xf !== null) bad.push('the session\'s end with a send pending: its last frame not forgotten (XR.xf ' + xf + ', ended ' + ended + ')');
+        ['the main card', 'the foot'].forEach((w, i) => { if (b[i].up || b[i].v < a[i].v + 1 || b[i].it < a[i].it + 1) bad.push('the session\'s end with ' + w + '\'s send pending: a look outside the session did not send it: ' + S([a[i], b[i]])); }); }
+    }
+    await end();
+    if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
+  });
   await ctx.close();
 });
 // Away from every station (v136): a headset in a shared room that has walked into no circle (HOST.room.away) has its

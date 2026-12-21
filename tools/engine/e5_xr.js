@@ -1178,6 +1178,7 @@ function xrEnded() {
   if (!XR.on) return;
   const away = xrAway();   // (asked while the session is still the shell's)
   XR.on = false; XR.session = null; XR.mode = null; XR.hiddenAt = 0;
+  XR.xf = null;   // (the session's last XRFrame forgotten: a card's send still pending, P.upw, goes at its next look; engine.split)
   HOST.session = null;
   document.body.classList.remove('xr');
   GL.rig.position.set(0, 0, 0); GL.rig.quaternion.identity();
