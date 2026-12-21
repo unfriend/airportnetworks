@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 120**.
+**the next part is 121**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 120 measures the picnic test scene's stage A (*On the blanket*, key `picnic`, plan row CF) on q3x (20 December, 23:16 UTC to 21 December, 01:19 UTC, networks-v398, AR) against the old story's picnic moment: the scene draws 128k triangles an eye against 47k and costs less GPU (78 % against 83.5 % at 120 Hz, which it holds; 59 to 61 % at 90 Hz; 47 % at 72 Hz); the look's extras cost 5 to 7 %, the far park most (6 %); the build is 676 ms cold; one frame of about 40 ms in each 90 Hz whole run fails the "no frame over 25 ms" mark by one frame (suspect: the panel card's repaint); the person reads as a mannequin (stage B's work). Untested until worn: stereo, glints, shimmer, the trees against the room, comfort.
 
 Part 119 measures networks-v397 on q3x (20 December, 19:57 to 20:08 UTC, AR, 120 Hz): the protein template's crowd no longer keeps the detail of the moment it jumped from (MOLC's thresholds rise only when a molecule was turned away; found by row 5's seeking step, plan row MR2). The three stories it reaches, played whole: starter-protein 8.37 ms, 0.52 missed a second; starter-zoom 8.38 ms, 0.70; drawlab 9.69 ms, 11.6 (its own 9.67 to 9.76 ms and 10.8 to 12.0 in part 85): it holds. Bench mode had switched itself off on both headsets at about 19:45 UTC (twelve hours on) and was put on again through the cable helpers.
 
@@ -90,6 +92,119 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 120. The picnic test scene, stage A, against the old story's picnic moment on q3x (networks-v398, picnic 13509196 and 164bc425, AR, the Cloud Forest test scene, plan row CF)
+
+**Why.** Plan row CF asked whether one scene of ours can reach the Cloud Forest vivarium's fidelity in a headset. The test
+scene is *On the blanket* (key `picnic`, Experiments; design `docs/history/cloud-forest-picnic-design-2026-12-20.md`), and
+stage A is the person roughly sculpted at full triangle count, measured on q3x against `dive`'s picnic moment before the fine
+face (design, section 5, "Measurement plan on q3x"). Two builders made it: package fingerprint `13509196` (commit `750030a8`,
+the scene with the starter's placeholder timeline) and `164bc425` (commit `a4e2eb88`, the finished 48 s timeline). No new
+`VERSION`: the page was networks-v398 throughout. The routine bench plans skip `picnic`.
+
+**When and what ran.** q3x only (the page the bench had open), networks-v398, three.js r187, AR, the headset lying on a table.
+Baseline (`dive`'s picnic moment): 20 December 23:16 to 21 December 00:40 UTC; `picnic` at `13509196`: 00:36 to 01:10 UTC;
+`picnic` at `164bc425`: 01:14 to 01:19 UTC. Job ids below are the four-character tails of the bench ids. Details of the dive
+baseline: the first run's notes (the dive's 90 Hz round `v3yf` was queued late, with `ar5u`, the second round).
+
+| job | what it measured |
+|---|---|
+| `j24n` | dive whole (the baseline) |
+| `2mch`, `7y89`, `5188`, `v3yf`, `ar5u`, `jt1h` | dive null A/B at t 69.5 and 71.7 (the noise floor and the old moment's cost) |
+| `uwba` | picnic budget (`budget picnic`) |
+| `38ze`, `l6z1`, `grh6` | picnic whole, fixed view, 120, 90 and 72 Hz (`13509196`) |
+| `xczp`, `qj55`, `8ngm`, `fp5w` | picnic whole, near at 120, 90, 72 Hz, and inside at 72 Hz |
+| `7ik7`, `t1l2`, `b75w`, `lu5o`, `kecj`, `1o7r`, `ibz0`, `0jcp` | A/B at t 8, fixed, 120 Hz: look, glint, tone, ao, sss, grass 1/0.5, grass 1/0, far |
+| `7ywb`, `re5k` | A/B near, 120 Hz: look, detail |
+| `y3hf` | picnic null A/B at 90 Hz (the pass marks' two runs) |
+| `e48j` | the headsets' own after-an-update job (`164bc425`) |
+| `txuq`, `d1u0` | picnic whole at `164bc425`: 120 Hz fixed, 90 Hz near |
+| `9xpq` | ten pictures, 1024 px, left eye |
+
+**The baseline: dive at its picnic moment** (networks-v398).
+
+| run | mean ms | p95 ms | missed a second | GPU % | draws and triangles an eye |
+|---|---:|---:|---:|---:|---|
+| whole dive `j24n` (109 s measured) | 9.41 | | 6.1 | 91 | weakest chapter 6 (107 s on): 12.24 ms, 29.8 missed a second, GPU 96 %; 1 frame over 25 ms |
+| t 69.5 fixed, 120 Hz `2mch` | 8.36 | 9.48 / 9.22 | 0.3 / 0.05 | 83.8 / 83.3 | 19 calls, 47.2k |
+| t 69.5 near, 120 Hz `7y89` | | 9.42 / 9.3 | 0.28 / 0.2 | 82.5 | 17 calls, 45.3k |
+| t 71.7 fixed, 120 Hz `5188` | | 9.42 / 9.19 | 0.1 / 0.25 | 85.0 | 19 calls, 47k |
+| t 69.5 fixed, 90 Hz `v3yf`, `ar5u` | 11.11 | 11.75 / 11.7 | 0.03 / 0.08 | 85.3 / 85.1 | |
+| t 69.5 fixed, 72 Hz `jt1h` | 13.9 | 14.37 | 0.07 / 0 | 69.4 | 19 calls, 47.2k |
+
+Dive opens on q3x with load 3421 ms and build 2894 ms. In dive's moment the person is a speck in a wide park (Ferris wheel,
+striped lawn); picnic's person fills the view life size.
+
+**Picnic, whole runs** (`13509196` unless said; fixed view unless said).
+
+| run | mean ms | missed a second | longest ms | GPU % | over 25 ms |
+|---|---:|---:|---:|---:|---:|
+| 120 Hz `38ze` | 8.38 | 0.67 | 17 | 78 | 0 |
+| 90 Hz `l6z1` | 11.13 | 0.27 | 38 | 59 to 60 | 1 (38 ms) |
+| 72 Hz `grh6` | 13.89 | 0 | | 47 | 0 |
+| near 120 Hz `xczp` | 8.35 | 0.43 | | 79 | |
+| near 90 Hz `qj55` | 11.11 | 0 | | 59 | |
+| near 72 Hz `8ngm` | 13.89 | 0 | | 47 | |
+| inside 72 Hz `fp5w` | 13.89 | 0 | | 45 | |
+| `164bc425`, 120 Hz fixed `txuq` (47 s, 3 chapters) | 8.38 | 0.73 | 17 | 78 | 0 |
+| `164bc425`, 90 Hz near `d1u0` | 11.13 | 0.27 | 40 | 61 | 1 |
+
+In `txuq` the weakest chapter was chapter 1 (4 s on, the sets' fade-in), 0.83 missed a second; in `d1u0` chapter 3 (32 s on),
+0.6 missed a second, 4 missed at t 32 s. The null A/B at 90 Hz (`y3hf`): GPU 59.2 / 59.3 %, mean 11.11 ms, p95 11.8 / 11.86 ms,
+missed 0.03 / 0.08 a second.
+
+**Budget and build.** `uwba`: chapter 2 and explore draw 13 calls and 128.3k triangles an eye (the old moment: 17 to 19 calls,
+45.3k to 47.2k); uploads 28.7 MB (the panel canvases), against hello 134 MB and dive 139 MB. The first open on q3x was cold:
+load 1993 ms, build 676 ms; later opens build in 220 ms. The headsets' own after-an-update job `e48j` (`164bc425`): load 691 ms,
+build 258 ms, explore 1203 frames, mean 8.33 ms, p95 9.26 ms, 0 missed.
+
+**The A/B switch rounds** (t 8, 120 Hz, fixed unless said; GPU busy saved by switching the feature off; 1 % is about 0.083 ms at
+120 Hz and about 0.11 ms at 90 Hz).
+
+| switch | job | GPU busy difference | rough ms | triangles |
+|---|---|---:|---:|---|
+| look full / plain | `7ik7` | 5 % | 0.42 | |
+| glint 1 / 0 | `t1l2` | 2 % | 0.17 | |
+| tone 1 / 0 | `b75w` | 2.1 % | 0.17 | |
+| ao 1 / 0 | `lu5o` | none | 0 | |
+| sss 1 / 0 | `kecj` | none | 0 | |
+| grass 1 / 0.5 | `1o7r` | 2 % | 0.17 | 104.3k |
+| grass 1 / 0 | `ibz0` | 4 % | 0.33 | 80.3k |
+| far 1 / 0 | `0jcp` | 6 % | 0.5 | 121.5k |
+| near: look full / plain | `7ywb` | 6.8 % | 0.57 | |
+| near: detail 1 / 0 | `re5k` | none | 0 | |
+
+**The pass marks** (design, section 5).
+
+| test | result | met |
+|---|---|---|
+| 90 Hz, fixed view, two runs: at most 4 missed in 900, p95 at most 12.1 ms, GPU at most 90 % | `y3hf`: 0.03 and 0.08 a second (under 1 in 900), p95 11.8 and 11.86 ms, GPU 59 % | met |
+| 90 Hz, near view: at most 10 missed in 900 | `qj55` 0 missed a second, `d1u0` 0.27 a second | met |
+| Inside view holds 72 Hz (noted, not a gate) | `fp5w` 0 missed, GPU 45 % | met |
+| Whole run at 90 Hz: no frame over 25 ms after the first 2 s | `l6z1` (38 ms) and `d1u0` (40 ms) each had one frame over 25 ms | **not met, by one frame in each run** |
+| Build on q3x at most 1.0 s | 676 ms cold, 258 ms and 220 ms later | met |
+| Full look minus plain at most 1.0 ms fixed, 1.5 ms near | about 0.42 ms fixed, about 0.57 ms near | met |
+| Each feature at most 5 % GPU at 90 Hz (about 0.55 ms); full grass at most 1.2 ms | at 120 Hz: far 6 %, grass 1/0 4 %, the rest 2 % or less; at 90 Hz the same percentages are about 0.11 ms each | far is 6 % at 120 Hz, which is above 5 %, but the 5 % mark is read at 90 Hz and was not measured there: open; grass met |
+| Look and worn checks | the owner's, from the sheet and then worn | untested |
+
+The slice rule is about one frame in each of two 90 Hz runs, both of about 40 ms (38 and 40 ms), each at a chapter's start; none at
+120 Hz or 72 Hz. The suspect is the panel card's repaint at the chapter change (the budget's uploads: a 1024 x 1200 canvas,
+five times); not tested.
+
+**The pictures** (`9xpq`; picnic t 8, 22 and 41 fixed, t 8 and 22 near, explore's Look tab near, t 8 inside; dive t 69.5 and 71.7
+fixed, 69.5 near). The blanket, the basket, the bottle, the grass and the sun's pool read well. The person reads as a
+mannequin (stage A's rough sculpt: lips and nose too big, the sunglasses' rim jagged). In AR the park's tree line and the hills
+are flat grey shapes against the room (black in the pictures), the near trees likewise.
+
+**What they found.**
+- The scene costs less GPU than the old story's moment while drawing more: 128k triangles an eye against 47k, GPU 78 % against 83.5 % at 120 Hz, 59 to 61 % against 85 % at 90 Hz, 47 % against 69 % at 72 Hz.
+- It holds 120 Hz on q3x (8.38 ms, 0.67 missed a second), so the owner's choice of 72 Hz in heavy scenes is not needed for this scene.
+- The look's extras cost about 5 to 7 % GPU at 120 Hz (0.42 ms fixed, 0.57 ms near); ao, sss and the near detail cost nothing the bench sees.
+- The far park is the costliest single switch (6 %, about 0.5 ms) and looks weakest in AR: flat grey shapes against the room.
+- The person reads as a mannequin; the fine face, hands and clothes are stage B's work.
+- The build on q3x is 676 ms cold: it passes.
+- At 90 Hz one hitch of about 40 ms in a run, at a chapter's start, fails the "no frame over 25 ms" mark by one frame (suspect above).
+- Untested until worn: stereo, glints, the grass's shimmer, the trees against the real room, comfort.
 
 ## 119. The protein crowd after a jump, networks-v397, the three stories it reaches played whole on q3x (plan row MR2, after row 5)
 
