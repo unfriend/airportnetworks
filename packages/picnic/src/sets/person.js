@@ -10,7 +10,8 @@
 // chest, the belly and the shirt over them along the normal, the hand and forearm on the belly straight up, by a baked
 // weight: a function of the time alone. Drawn after the cloth and the hair (bench switch picnic.order 1, the default): the skin, the costliest
 // program, then fails the depth test under them instead of being shaded and painted over (picnic.order 0: the skin
-// first, as before, for the bench's A/B); the blanket and the things after all three.
+// first, as before, for the bench's A/B); the blanket and the things after all three. The glass test (bench switch
+// picnic.glass, sets/glass.js) swaps the skin, and at 2 the shirt, for glass with the organs inside.
 SETS.person = function (K) {
   const { THREE } = K, D = PICNIC_DATA, P = PLOOK, set = K.newSet('person');
   // (the pore tile read whatever the region, outside any branch on it: its mip level from the quad's own derivatives; the
@@ -106,11 +107,13 @@ void main() {
   };
   const lens = centroid(P.geo.gloss, r => r === 33) || [-0.55, 0.31, -1.31];
   const earZ = centroid(P.geo.skin, r => r === 3), ear = (earZ && centroid(P.geo.skin, (r, x, y, z) => r === 3 && z > earZ[2])) || [-0.52, 0.21, -1.25];
+  const glassOf = { skin, cloth };
   return Object.assign(set, {
     params: { person_a: 1 },
     update(S, t) {
-      const o = PLOOK.tick(t).order;
+      const sw = PLOOK.tick(t), o = sw.order;
       skin.renderOrder = o ? 3 : 1; cloth.renderOrder = o ? 1 : 3;   // (hair 2 either way)
+      PGLASS.frame(set, sw, glassOf);   // (the glass test, picnic.glass: nothing at all until it is first on)
     },
     anchors: { lenses: lens, ear },
     labels: [],

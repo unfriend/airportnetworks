@@ -4,18 +4,22 @@
 // the shade maps and the hero meshes from data/scene.bin, plMat and the switches. No three.js lights, no tone mapping by
 // three.js (the shell's renderer writes linear output: plTone writes sRGB itself), no blending at full fade, no
 // derivatives, no discard. The techniques follow Cloud Forest by Robin Witzner (MIT), rewritten in our own code: no code
-// of theirs is copied. The switches (picnic.glint, tone, ao, detail, sss, grass, far, look, order) are read every frame
-// through the bench's A/B switch (HOST.bench.ab), their defaults this device's own choice (PLOOK.X): never in the shared
-// state.
+// of theirs is copied. The switches (picnic.glint, tone, ao, detail, sss, grass, far, look, order, glass, size) are read
+// every frame through the bench's A/B switch (HOST.bench.ab), their defaults this device's own choice (PLOOK.X): never in
+// the shared state. picnic.glass (sets/glass.js) and picnic.size (here, tick) are the glass and size tests of stage 2b of
+// the plan for All the way in at the Cloud Forest fidelity (the Cloud Forest test scene, plan row CF): off by default, and
+// off they change nothing.
 const PLOOK = (() => {
   const D = PICNIC_DATA, SUN = D.SUN;
   // this device's look (explore mode's Look tab may write these; the bench's A/B rounds override them for a job)
-  // (order: the person's draw order, 1 the cloth and hair before the skin, 0 the skin first: a bench switch only)
-  const X = { glint: 1, tone: 1, ao: 1, detail: 1, sss: 1, grass: 1, far: 1, look: 'full', order: 1 };
+  // (order: the person's draw order, 1 the cloth and hair before the skin, 0 the skin first: a bench switch only; glass:
+  // 0 none, 1 the skin as glass with the organs inside, 2 the shirt glass too; size: the whole scene's scale about a point
+  // ahead of the seat, 1 life size: bench switches only)
+  const X = { glint: 1, tone: 1, ao: 1, detail: 1, sss: 1, grass: 1, far: 1, look: 'full', order: 1, glass: 0, size: 1 };
   const NAME = {};
   for (const k in X) NAME[k] = 'picnic.' + k;
   const plSwitch = k => (HOST.bench && HOST.bench.ab ? HOST.bench.ab(NAME[k], X[k]) : X[k]);
-  const L = { X, plSwitch, U: null, geo: {}, maps: {}, tex: {}, mats: [], err: null, buf: null, fetching: false, job: 0, jobMs: [], last: -1, sw: { grass: 1, far: 1, plain: false, order: 1 } };
+  const L = { X, plSwitch, U: null, geo: {}, maps: {}, tex: {}, mats: [], err: null, buf: null, fetching: false, job: 0, jobMs: [], last: -1, sw: { grass: 1, far: 1, plain: false, order: 1, glass: 0, size: 1, eye: 1.6 }, groups: [], Ms: null };
 
   // ---- the GLSL (our own text)
   // the vertex stage: octahedral normals, the camera in the scene's frame (the sets are never turned: the timeline has no
@@ -314,8 +318,10 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     return { header, base };
   }
   const TYPES = { pos: Int16Array, nrm: Int16Array, tan: Int16Array, uv: Uint16Array, bake: Uint8Array, misc: Uint8Array, tint: Uint8Array, idx: Uint16Array };
-  function geoOf(name) {
-    const m = L.head.header.meshes[name], buf = L.buf, base = L.head.base, A = k => new TYPES[k](buf, base + m.a[k][0], m.a[k][1]);
+  function geoOf(name) { L.geo[name] = geoFrom(L.buf, L.head, name); }
+  // a mesh of a file in scene.bin's layout as a geometry (scene.bin's here; glass.bin's in sets/glass.js)
+  function geoFrom(buf, head, name) {
+    const m = head.header.meshes[name], base = head.base, A = k => new TYPES[k](buf, base + m.a[k][0], m.a[k][1]);
     const n = m.n, q = A('pos'), P = new Float32Array(3 * n), lo = m.box[0], hi = m.box[1];
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) P[3 * i + k] = lo[k] + (q[3 * i + k] + 32768) / 65535 * (hi[k] - lo[k]);
     const g = new THREE.BufferGeometry();
@@ -326,7 +332,7 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     g.setIndex(new THREE.BufferAttribute(A('idx'), 1));
     g.computeBoundingSphere();
     g.userData.uvBox = m.uvBox;
-    L.geo[name] = g;
+    return g;
   }
   function shadeOf(name) {
     const m = L.head.header.maps[name], data = new Uint8Array(L.buf, L.head.base + m.a[0], m.a[1]);
@@ -393,6 +399,7 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     m.name = 'picnic.' + name;
     K.solid(m);
     set.mats.push(m); L.mats.push(m);
+    if (L.groups.indexOf(set.group) < 0) L.groups.push(set.group);   // (the sets the size test scales)
     return m;
   }
   // a hero mesh from scene.bin with its program (an empty one when the file could not be had)
@@ -430,9 +437,35 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     const g = Math.max(0, Math.min(2, +plSwitch('grass') || 0)), far = +plSwitch('far') ? 1 : 0;
     L.U.uSw2.value.set(on('detail'), g, far, 0);
     L.sw.grass = g; L.sw.far = far; L.sw.plain = plain; L.sw.order = +plSwitch('order') ? 1 : 0;
-    if (typeof GL !== 'undefined' && GL.world) { GL.world.updateWorldMatrix(true, false); L.U.uWorldInv.value.copy(GL.world.matrixWorld).invert(); }
+    const gl = Math.round(+plSwitch('glass') || 0), sz = +plSwitch('size');
+    L.sw.glass = gl >= 2 ? 2 : gl >= 1 ? 1 : 0; L.sw.size = sz > 0 && sz < 1 ? Math.max(0.05, sz) : 1;
+    if (typeof GL !== 'undefined' && GL.world) {
+      GL.world.updateWorldMatrix(true, false);
+      if (L.sw.size !== 1 || L.Ms) sizeTo(L.sw.size);
+      if (L.Ms) L.U.uWorldInv.value.copy(GL.world.matrixWorld).multiply(L.Ms).invert();
+      else L.U.uWorldInv.value.copy(GL.world.matrixWorld).invert();
+    }
     return L.sw;
   }
-  return Object.assign(L, { VS, FS, HERO_VS, HERO_IN, prep, plMat, hero, groundAt, tick, breath, dataTex });
+  // the size test (picnic.size k under 1): every set's group scaled by k about Q, 1.2 m ahead of the seat's eyes and 0.7 m
+  // below them (in a headset the eyes' height the placement's, -GL.world.position.y; on the page 1.6 m), so the person lies
+  // 0.2 m long at 0.1, 0.6 m at 0.35; GL.world and GL.rig never moved (the placement and the grip stay the shell's and the
+  // panel's). The shaders' camera is then the camera in the groups' frame (uWorldInv with the scale). At 1 the groups are
+  // put back exactly (scale 1, at the origin) and nothing more is done. The near trees that would come within the free
+  // head's 0.35 m of the seat's head at k are left out by the meadow (sets/meadow.js)
+  function sizeTo(k) {
+    const eye = typeof XR !== 'undefined' && XR.on && GL.world.position.y < -0.5 ? -GL.world.position.y : 1.6;
+    if (k === 1) {
+      for (const g of L.groups) { g.scale.set(1, 1, 1); g.position.set(0, 0, 0); g.updateMatrixWorld(true); }
+      L.Ms = null; L.sw.eye = eye; return;
+    }
+    const M = L.Ms || (L.Ms = new THREE.Matrix4());
+    if (L.sw.eye === eye && M.elements[0] === k) return;
+    const qy = (eye - 0.7) * (1 - k), qz = -1.2 * (1 - k);   // (Q = (0, eye - 0.7, -1.2) kept where it is)
+    M.makeScale(k, k, k).setPosition(0, qy, qz);
+    for (const g of L.groups) { g.scale.set(k, k, k); g.position.set(0, qy, qz); g.updateMatrixWorld(true); }
+    L.sw.eye = eye;
+  }
+  return Object.assign(L, { VS, FS, HERO_VS, HERO_IN, prep, plMat, hero, groundAt, tick, breath, dataTex, parse, geoFrom });
 })();
 if (typeof module !== 'undefined') module.exports = PLOOK;
