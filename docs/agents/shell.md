@@ -8,56 +8,56 @@
   - 294: The headset's eyes are the shell's (v228) (4.7 KB)
 - 340: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
 - 436: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 451: Stories put together when they open (the engine in the shell, v276) (46.7 KB)
-  - 601: What a story states and what it hears (v277) (30.5 KB)
-- 892: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 937: Loading, and taking over a headset session (3.1 KB)
-- 969: The start screen and the address (26.5 KB)
-- 1202: Repeat and the slideshow (3.6 KB)
-- 1240: Placement in the headset (8.1 KB)
-- 1315: Settings (`HOST.settings`) (5.6 KB)
-- 1369: Labels, cards, free moving and subtitles (3.9 KB)
-- 1406: The frame rate and the refresh rate (4.6 KB)
-- 1448: Automatic quality (11.1 KB)
-- 1550: Sharp text: the modes (4.0 KB)
-- 1590: Sharp text: the session, each frame, the menu and the panel (7.0 KB)
-- 1654: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1680: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1735: Moving with the sticks (5.4 KB)
-- 1785: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1832: The sticks while carrying (v270) (6.8 KB)
-- 1894: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1981: Focus mode (3.4 KB)
-- 2013: Phones and tablets (`HOST.handheld`) (7.1 KB)
-- 2081: Panels per story (4.2 KB)
-- 2127: Developer mode (`HOST.dev`) (9.3 KB)
-- 2211: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2292: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2407: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2456: The two sound switches and the narration switch (4.4 KB)
-- 2509: What plays when, and the background (2.3 KB)
-- 2542: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2575: Sounds inside the stories (phase 2) (4.5 KB)
-- 2616: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2675: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2739: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2798: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2863: Run logs (*Record a run*) (16.1 KB)
-  - 3012: Reading notes in a headset (v148) (2.4 KB)
-- 3038: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3174: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3477: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3552: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3643: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3664: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3753: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3819: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3937: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3982: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3992: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 4013: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4130: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4223: From CLAUDE.md (6.1 KB)
+- 451: Stories put together when they open (the engine in the shell, v276) (47.4 KB)
+  - 601: What a story states and what it hears (v277) (31.2 KB)
+- 898: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 943: Loading, and taking over a headset session (3.1 KB)
+- 975: The start screen and the address (26.5 KB)
+- 1208: Repeat and the slideshow (3.6 KB)
+- 1246: Placement in the headset (8.1 KB)
+- 1321: Settings (`HOST.settings`) (5.6 KB)
+- 1375: Labels, cards, free moving and subtitles (3.9 KB)
+- 1412: The frame rate and the refresh rate (4.6 KB)
+- 1454: Automatic quality (11.1 KB)
+- 1556: Sharp text: the modes (4.0 KB)
+- 1596: Sharp text: the session, each frame, the menu and the panel (7.2 KB)
+- 1661: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1687: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1742: Moving with the sticks (5.4 KB)
+- 1792: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1839: The sticks while carrying (v270) (6.8 KB)
+- 1901: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1988: Focus mode (3.4 KB)
+- 2020: Phones and tablets (`HOST.handheld`) (7.1 KB)
+- 2088: Panels per story (4.2 KB)
+- 2134: Developer mode (`HOST.dev`) (9.3 KB)
+- 2218: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2299: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2414: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2463: The two sound switches and the narration switch (4.4 KB)
+- 2516: What plays when, and the background (2.3 KB)
+- 2549: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2582: Sounds inside the stories (phase 2) (4.5 KB)
+- 2623: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2682: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2746: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2805: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2870: Run logs (*Record a run*) (16.1 KB)
+  - 3019: Reading notes in a headset (v148) (2.4 KB)
+- 3045: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3181: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3484: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3559: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3650: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3671: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3760: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3826: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3944: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3989: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3999: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 4020: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4137: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4230: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -865,7 +865,7 @@ changes 8.9 to 10.7); uploaded before the render in the same frame (`initTexture
 better; painted now and uploaded from the next frame, 1.4 ms (the picnic 2.6 against 2.2) and no missed frame in either
 story. The rule is the home's (v271, "Warming" in "The start screen and the address" below: drawn and uploaded in
 different frames) and explains why the strips lost (they painted whole and sent the first strip in the same frame). With
-the switch on (`HOST.bench.ab('engine.split', 1)`, read every tick; `tools/bench/SPEC.md` 23.2) and `engine.strips` at
+the switch on (`HOST.bench.ab('engine.split', 1)`, read at each whole paint it could put off; `tools/bench/SPEC.md` 23.2) and `engine.strips` at
 0: a whole paint of `XR.main` or `XR.foot` in a headset session's frame (`XR.xf`, three.js presenting, r187, a texture
 on the card as last sent: `panelSent`) sets no `needsUpdate`; it is pending (`P.upw`, that frame's XRFrame) and its
 frame is stamped (`P.stf`). The first look of a later frame (`panelLook`'s top, before any early return or band) sends
@@ -879,13 +879,19 @@ once: a forced paint (`panelTick(P, now, true)`), a first paint or a texture not
 keeps no `XR.xf`), and with `engine.strips` on (its A/B as it was). A second whole paint while one is pending leaves the
 pending send to carry the newest canvas; one sent the old way drops it. A panel not looked at in the next frame (the
 headset away: `xrIdle` looks at none) keeps it until its next look, unseen (nobody wears the headset; with Sharp text on
-the layer is what is seen). An `initTexture` that throws leaves `needsUpdate` set: three.js sends the card inside that
+the layer is what is seen, and `P.stf` names one frame, so a later frame without a look writes the layer as ever). A
+session's end forgets its last frame (`XR.xf` null in `xrEnded`), so a send still pending goes at the next look, whenever
+that is. An `initTexture` that throws leaves `needsUpdate` set: three.js sends the card inside that
 frame's render, as before. On a shell before v399 (no `held`) the layer copies in the paint's frame. Unlike the strips,
 it is every whole paint of the two cards, not only a chapter's: a press or a new language is answered a frame later,
 which nobody sees. Counted on the panel (`P.splitsPut`; the sends in `P.full`) and in a taker's profile (`pC`: 'panel:
-whole sends put off a frame'). At 0: as before v401, byte for byte. Its gate is the smoke block *sharp text*'s last case
-(a chapter's change in the session: no upload in each card's paint frame, `initTexture` at the next look, neither layer
-written until the frame after the send; at 0, the send and the write in the paint's frame). With Sharp text's layer on,
+whole sends put off a frame'). At 0: as before v401, byte for byte. Its gates are the smoke block *sharp text*'s last two
+cases (a chapter's change in the session: no upload in each card's paint frame, `initTexture` at the next look, neither
+layer written until the frame after the send; at 0, the send and the write in the paint's frame; then a send left pending
+at the odd moments: the switch put to 0 or `engine.strips` to 1 before the send's frame, a forced paint, a second whole
+paint in the send's frame, an `initTexture` that throws, the session's end). Sharp text's write is never held for a layer
+with nothing or one the compositor asks for (`needsRedraw`, its contents lost): that meeting with a paint's frame is rare
+and costs a frame once, where a lost layer held would show through the hole (the review of v401). With Sharp text's layer on,
 the mesh only cuts the layer's hole (its alpha, a constant rounded-rect mask): skipping its uploads while covered is the
 design's fix 2, not built.
 
@@ -1622,7 +1628,8 @@ design's fix 2, not built.
     after the last strip at the earliest, never with the paint, a strip or the mipmaps; the foot's layer is held with the
     main card's (`held(P, f)`; "A chapter's card in strips"); (v401, the bench switch `engine.split`, on by default) the
     same stamp holds it through a whole paint's frame and the next frame's send, so the write comes the frame after
-    the send ("A card painted in one frame, sent the next"); `getSubImage` throws until the updateRenderState took effect, so a failing layer puts its panel back at once and is tried again (see
+    the send ("A card painted in one frame, sent the next"); never held: a layer with nothing yet and one the compositor
+    asks for (a lost layer would show through the hole; the menu's whole drawing, `P.nv`, is its own); `getSubImage` throws until the updateRenderState took effect, so a failing layer puts its panel back at once and is tried again (see
     "When things go wrong").
   - The menu (v177): a third layer, 720 x 1920, behind the scene only (*layer*, *for text*): last of the three in the
     session's list, so the compositor draws it over the panels' layers (its `renderOrder` 53 orders only its hole in the

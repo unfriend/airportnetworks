@@ -31209,7 +31209,6 @@ function panelTick(P, now, force) {
 function panelLook(P, now, force) {
   TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;
   const st = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.strips', 0) : 0, sw = P.stw;
-  const sx = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.split', 1) : 1;
   if (sw) P.stw = 0;
   if (P.upw && P.upw !== XR.xf) panelUp(P);
   if (P.stq && !st) { P.stq = null; P.tex.needsUpdate = true; P.full = (P.full || 0) + 1; if (typeof pC === 'function') pC('panel: whole uploads'); }
@@ -31287,7 +31286,7 @@ function panelLook(P, now, force) {
     P.stq = { R: S, i: 0 }; panelStrip(P);
     return;
   }
-  if (sx && !st && !force && XR.xf && (P === XR.main || P === XR.foot) && GL.renderer.xr && GL.renderer.xr.isPresenting && THREE.COMPAT && THREE.COMPAT.rev >= 150 && panelSent(P)) {
+  if (!st && !force && XR.xf && (P === XR.main || P === XR.foot) && GL.renderer.xr && GL.renderer.xr.isPresenting && THREE.COMPAT && THREE.COMPAT.rev >= 150 && (HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.split', 1) : 1) && panelSent(P)) {
     P.upw = P.stf = XR.xf; P.splitsPut = (P.splitsPut || 0) + 1;
     if (pc) pc('panel: whole sends put off a frame');
     return;
@@ -32219,7 +32218,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'ab69e84bf7a08e34';
+const STUDIO_BUILD = 'a9da3e97998ac6bd';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

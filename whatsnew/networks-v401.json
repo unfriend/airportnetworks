@@ -8,6 +8,7 @@
   ],
   "test": [
     "A new Sharp text test: at a chapter change in a session the card is drawn in one frame and sent in the next, and neither sharp copy is written until the frame after that; with the switch off, the card is sent in its own frame and the sharp copy follows at once, as before.",
+    "A second new Sharp text test: a card left waiting to be sent still goes the next frame when the switch is turned off first, after a forced redraw, after a second redraw, when its upload fails, and after the headset session ends.",
     "The Sharp text test as a whole, the engine and shell checks, and the contract test."
   ],
   "untested": [

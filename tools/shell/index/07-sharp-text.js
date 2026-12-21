@@ -193,10 +193,14 @@ Object.assign(HOST.xr, (function () {
       } catch (e) { fail(L, 'place', e); continue; }
       // (written when it has nothing, when the compositor asks, at once when the menu was drawn again whole (its texture's
       // version: a tab, a page), else when its canvas changed and the gap has passed: 50 ms for the menu's patches, its
-      // buttons' light as you point, 100 ms for the panels; longer while writes are slow; and (the bench's switch
-      // engine.strips) not while a story panel's card is held, from a chapter's paint put off through its strips to the frame
-      // of its last strip (held), so the layer's whole write never shares a frame with the paint, a strip or the mipmaps but
-      // comes the frame after the last strip at the earliest; the foot's held with the main card's, so the two change together)
+      // buttons' light as you point, 100 ms for the panels; longer while writes are slow; and (the bench's switches
+      // engine.strips and engine.split) not while a story panel's card is held, from a chapter's paint put off through its
+      // strips to the frame of its last strip, or a whole paint's frame and its send's (P.stf: held), so the layer's whole
+      // write never shares a frame with the paint, a strip, the send or the mipmaps but comes the frame after at the
+      // earliest; the foot's held with the main card's, so the two change together. Never held: a layer with nothing, and
+      // one the compositor asks for (its contents lost): a lost layer seen through the hole for a frame or two would show,
+      // a frame's cost on that rare meeting would not (the review of v401, the Cloud Forest test scene, plan row CF). The
+      // menu's whole (P.nv) is its own texture's version, never a story card's)
       const nd = P.nd || 0, redraw = !!ly.needsRedraw, whole = P.nv !== undefined && P.nv !== L.nv;
       const g2 = L.which === 'menu' ? Math.max(50, SH.ms * 10) : gap;
       if (!L.has || redraw || whole || (L.nd !== nd && now - L.at >= g2 && !held(P, f) && !(L.which === 'foot' && held(sp && sp.main, f)))) write(L, P, f, nd, now);

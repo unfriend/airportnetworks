@@ -1678,7 +1678,7 @@ one frame cost a missed frame, painted now and uploaded the next frame did not):
 that frame's render but at the next frame's look, before the render (`renderer.initTexture`), and Sharp text's layer
 write waits through both frames (`P.stf`), the foot's with the main card's; acts only with `engine.strips` at 0, on
 three.js r187, on a texture already on the card, never for a forced paint, the Stories screen or the studio; 0: as
-before v401, byte for byte; read at every `panelTick`, so an `ab` step needs no reopening), described in
+before v401, byte for byte; read at every whole paint it could put off, so an `ab` step needs no reopening), described in
 `docs/agents/shell.md`, "A card painted in one frame, sent the next". `sharp.read` (Sharp text's write of a panel into its layer, `index.html`, plan row M2b,
 single-frame hitches, December 2026; default 0: `UNPACK_ROW_LENGTH` put back to 0, not read; 1: read back first, as
 before, a wait for the GPU process each write; read at each write), described in `docs/agents/shell.md`, "Sharp text".

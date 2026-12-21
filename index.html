@@ -951,7 +951,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 401, id: 'a105ad47e5cee5fd', format: 'networks-80' },
+  shell: { n: 401, id: '183a9563b214ba0a', format: 'networks-80' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3167,10 +3167,14 @@ Object.assign(HOST.xr, (function () {
       } catch (e) { fail(L, 'place', e); continue; }
       // (written when it has nothing, when the compositor asks, at once when the menu was drawn again whole (its texture's
       // version: a tab, a page), else when its canvas changed and the gap has passed: 50 ms for the menu's patches, its
-      // buttons' light as you point, 100 ms for the panels; longer while writes are slow; and (the bench's switch
-      // engine.strips) not while a story panel's card is held, from a chapter's paint put off through its strips to the frame
-      // of its last strip (held), so the layer's whole write never shares a frame with the paint, a strip or the mipmaps but
-      // comes the frame after the last strip at the earliest; the foot's held with the main card's, so the two change together)
+      // buttons' light as you point, 100 ms for the panels; longer while writes are slow; and (the bench's switches
+      // engine.strips and engine.split) not while a story panel's card is held, from a chapter's paint put off through its
+      // strips to the frame of its last strip, or a whole paint's frame and its send's (P.stf: held), so the layer's whole
+      // write never shares a frame with the paint, a strip, the send or the mipmaps but comes the frame after at the
+      // earliest; the foot's held with the main card's, so the two change together. Never held: a layer with nothing, and
+      // one the compositor asks for (its contents lost): a lost layer seen through the hole for a frame or two would show,
+      // a frame's cost on that rare meeting would not (the review of v401, the Cloud Forest test scene, plan row CF). The
+      // menu's whole (P.nv) is its own texture's version, never a story card's)
       const nd = P.nd || 0, redraw = !!ly.needsRedraw, whole = P.nv !== undefined && P.nv !== L.nv;
       const g2 = L.which === 'menu' ? Math.max(50, SH.ms * 10) : gap;
       if (!L.has || redraw || whole || (L.nd !== nd && now - L.at >= g2 && !held(P, f) && !(L.which === 'foot' && held(sp && sp.main, f)))) write(L, P, f, nd, now);
@@ -3784,7 +3788,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"8b30b24282ef934a","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"02c3387eb1abf0a0","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   // (a module handed a link, HOW's link: the takes HOST.shellLink; the notebook, HOST.notesLink, is handed its link by the
   // extras' slot, devLink)
   function linked(name) {
@@ -6719,7 +6723,7 @@ HOST.unknown = (function () {
 </script>
 <script src="sfx.js"></script>
 <script src="shared.js"></script>
-<script src="home.js?v=1bf9a380cc1f899e"></script>
+<script src="home.js?v=dda68c00203b3f27"></script>
 <script>
 'use strict';
 // the Stories screen's cards, one per story (again when the list changes while the app runs: HOST.live). A story
