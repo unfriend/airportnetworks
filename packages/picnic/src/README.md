@@ -23,7 +23,7 @@ copied.
 | `engine/e6_panels.js` | a whole copy of the default panel parts (`tools/engine/defaults/e6_panels.js`) with the picnic's own hint under the story: the grip carries the panel, never the scene |
 | `minis.js` | the miniature `picnic.blanket` (the stations' icon), built into `../minis.js` by `node tools/lowpoly/build.mjs --only picnic` |
 | `test-data.mjs` | the data's own test (Node) |
-| `test-picnic.mjs` | the scene's own test: scene.bin's hash and its bakes in range (Node), then in a headless page the shaders compiled, two updates at one t giving the same uniforms, the caps (triangles, draws, programs) and every vertex at least 0.35 m from the seat's head with the floor 1.6 m and 1.0 m below it |
+| `test-picnic.mjs` | the scene's own test: scene.bin's hash and its bakes in range (Node), then in a headless page the shaders compiled and no load job's call over 18 ms, two updates at one t giving the same uniforms and draw order, the park's sway reading the time alone, the caps (triangles, draws, programs), every vertex at least 0.35 m from the seat's head with the floor 1.6 m and 1.0 m below it, and the Look tab and the draw order switch leaving `collab.state()` alone |
 
 From the repository's root:
 

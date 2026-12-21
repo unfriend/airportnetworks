@@ -6,14 +6,20 @@
 //        between 0 and 1 (bytes), the skin with contact shade and sunlit parts both, the shade maps the size they say and
 //        not flat
 //   In a headless page (the app served from this checkout, the test kit's browser and settings), the story at t 8:
-//     C  the eleven programs compiled with no shader error, every one of them in the renderer
+//     C  the eleven programs compiled with no shader error, every one of them in the renderer; no call of a load job
+//        over 18 ms (PLOOK.jobMs: the aim is about 15 ms on a laptop, a headset's three to four times under the 60 ms a
+//        step; 18 leaves room for a busy machine's pauses)
 //     D  the caps at the standing view (the package README's): triangles <= 160,000, draws <= 14, programs <= 12, no
 //        blended layer at full fade
-//     E  two updates at one t give the same uniforms, draw ranges, instance counts and visibility (another t between)
-//     F  the free head: every vertex (the grass's and the flowers' with their sway, the person's with its breath) at
-//        least 0.35 m from the seat's head, the floor 1.6 m and 1.0 m below it
+//     E  two updates at one t give the same uniforms, draw ranges, instance counts, visibility and draw order (another t
+//        between, which moves the time the sway reads); the park's sway: its weights between 0 and 1, its function
+//        reading no uniform but the time (so its trees move with the time alone)
+//     F  the free head: every vertex at least 0.35 m from the seat's head, the floor 1.6 m and 1.0 m below it, less an
+//        allowance for what moves it in the vertex stage: the grass's blades their reach and 6 cm, the flowers' sway and
+//        the person's breath 6 cm, the park's trees 25 cm (their sway at most about 22 cm)
 //     G  AR shows the whole park but the sky (the owner's decision 2a); VR the sky too
-//     H  the Look tab is this device's: plain and no grass change the switches and the drawing, and collab.state() not
+//     H  the Look tab is this device's: plain and no grass change the switches and the drawing, and collab.state() not;
+//        the draw order (picnic.order 1, the default: the cloth and the hair before the skin; 0 the skin first) the same
 // usage: node packages/picnic/src/test-picnic.mjs [--only A,B,...] [--no-browser]   (about 5 s; the page's half with
 //   Playwright and Chromium, as check.mjs; --no-browser runs A and B alone, as the push tier's own tests want:
 //   tools/test-own.mjs --no-browser passes it once tools/lib/manifest.mjs knownTests names it)
@@ -27,7 +33,7 @@ const args = process.argv.slice(2), oi = args.indexOf('--only'), only = oi >= 0 
 const want = k => (!only || only.has(k)) && !(noPage && k >= 'C');
 let fails = 0, oks = 0;
 const check = (id, cond, m, more) => { if (cond) { oks++; console.log(`ok   ${id}: ${m}`); } else { fails++; console.log(`FAIL ${id}: ${m}${more !== undefined ? ': ' + (typeof more === 'string' ? more : JSON.stringify(more)) : ''}`); } };
-const CAP = { tris: 160000, calls: 14, programs: 12 }, CLEAR = 0.35, PROGS = ['grass', 'plants', 'ground', 'park', 'sky', 'blanket', 'gloss', 'craft', 'skin', 'hair', 'cloth'];
+const CAP = { tris: 160000, calls: 14, programs: 12, jobMs: 18 }, CLEAR = 0.35, PROGS = ['grass', 'plants', 'ground', 'park', 'sky', 'blanket', 'gloss', 'craft', 'skin', 'hair', 'cloth'];
 
 // ------------------------------------------------------------------------------------------------ Node --
 if (want('A')) {
@@ -76,11 +82,13 @@ if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
     const peek = src => pg.evaluate(s => JSON.stringify(HOST.cur.peek(s)), src).then(s => (s === undefined ? undefined : JSON.parse(s)));
     if (want('C')) {
       const r = await peek(`(() => { const I = GL.renderer.info, names = (I.programs || []).map(p => p.name);
-        return { names, bad: (I.programs || []).filter(p => p.diagnostics && p.diagnostics.runnable === false).map(p => p.name), mats: PLOOK.mats.map(m => m.name), err: PLOOK.err ? String(PLOOK.err) : null }; })()`);
+        return { names, bad: (I.programs || []).filter(p => p.diagnostics && p.diagnostics.runnable === false).map(p => p.name), mats: PLOOK.mats.map(m => m.name), err: PLOOK.err ? String(PLOOK.err) : null, jobs: PLOOK.jobMs }; })()`);
       const want11 = PROGS.map(k => 'picnic.' + k), missing = want11.filter(n => !r.names.includes(n));
       check('C', !missing.length && r.mats.length === 11, 'the eleven programs are in the renderer (each material compiled)', { missing, mats: r.mats.length });
       check('C', !r.bad.length && !shaderErr.length && !r.err, 'no shader error, and scene.bin was had', { bad: r.bad, console: shaderErr.slice(0, 3), err: r.err });
       check('C', !errs.length, 'no error on the page', errs.slice(0, 3));
+      const slow = r.jobs.slice().sort((p, q) => q[1] - p[1]).slice(0, 3).map(([j, ms]) => `job ${j} ${ms} ms`).join(', ');
+      check('C', r.jobs.length > 20 && r.jobs.every(([, ms]) => ms <= CAP.jobMs), `no call of a load job over ${CAP.jobMs} ms (${r.jobs.length} calls; slowest: ${slow})`);
     }
     if (want('D')) {
       const r = await peek(`(() => { const I = GL.renderer.info.render, progs = (GL.renderer.info.programs || []).filter(p => /^picnic\\./.test(p.name)).length;
@@ -96,15 +104,22 @@ if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
           : v.isTexture ? 'tex:' + v.uuid : v.elements ? Array.from(v.elements) : v.toArray ? v.toArray() : String(v);
         const snap = () => { const o = {};
           for (const m of PLOOK.mats) for (const k in m.uniforms) o[m.name + '.' + k] = val(m.uniforms[k].value);
-          for (const k of SET_ORDER) GL.sets[k].group.traverse(x => { if (x.isMesh) o['vis.' + k + '.' + (x.name || x.material.name)] = [x.visible, x.geometry.drawRange.start, x.geometry.drawRange.count, x.geometry.instanceCount === undefined ? null : x.geometry.instanceCount]; });
+          for (const k of SET_ORDER) GL.sets[k].group.traverse(x => { if (x.isMesh) o['vis.' + k + '.' + (x.name || x.material.name)] = [x.visible, x.geometry.drawRange.start, x.geometry.drawRange.count, x.geometry.instanceCount === undefined ? null : x.geometry.instanceCount, x.renderOrder]; });
           return JSON.stringify(o); };
         const up = t => { for (const k of SET_ORDER) { PLOOK.last = -1; GL.sets[k].update(S, t, 0); } };
         up(8); up(8); const a = snap(); up(8); const a2 = snap(); up(23.3); const mid = snap(); up(8); const b = snap();
         const diff = Object.keys(JSON.parse(a)).filter(k => JSON.stringify(JSON.parse(a)[k]) !== JSON.stringify(JSON.parse(b)[k]));
-        return { same: a === a2 && a === b, moved: mid !== a, diff, n: Object.keys(JSON.parse(a)).length };
+        // (the park's sway: its weights, Int16 normalised, between 0 and 1; its function in the vertex stage reading no
+        // uniform but uTime, and main moving the position by it)
+        const pm = PLOOK.mats.find(m => m.name === 'picnic.park'), vs = pm.vertexShader, body = (vs.match(/vec3 parkSway\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\}/) || [])[1] || '';
+        const reads = [...new Set(body.match(/\\bu[A-Z]\\w*/g) || [])], sw = MEADOW.geo.park.attributes.aSway, w = sw.array, sc = sw.normalized ? 32767 : 1;
+        let lo = Infinity, hi = -Infinity; for (let i = 0; i < w.length; i += 2) { lo = Math.min(lo, w[i] / sc); hi = Math.max(hi, w[i] / sc); }
+        return { same: a === a2 && a === b, moved: mid !== a, timeMoved: JSON.parse(mid)['picnic.park.uTime'] !== JSON.parse(a)['picnic.park.uTime'], diff, n: Object.keys(JSON.parse(a)).length,
+          sway: { reads, lo, hi, used: /position \\+ parkSway\\(position, n, aSway\\.x, ph\\)/.test(vs) } };
       })()`);
-      check('E', r.same, `two updates at one t give the same uniforms, draw ranges, instance counts and visibility (${r.n} values; another t between)`, r.diff.slice(0, 6));
-      check('E', r.moved, 'and another t moves something (the breath, the sway: the test sees the time)');
+      check('E', r.same, `two updates at one t give the same uniforms, draw ranges, instance counts, visibility and draw order (${r.n} values; another t between)`, r.diff.slice(0, 6));
+      check('E', r.moved && r.timeMoved, 'and another t moves something, the time the park\'s sway reads among it (the test sees the time)');
+      check('E', r.sway.lo >= 0 && r.sway.hi <= 1 && r.sway.hi > 0.5 && r.sway.used && r.sway.reads.length === 1 && r.sway.reads[0] === 'uTime', 'the park\'s sway: its weights between 0 and 1, reading no uniform but uTime, the position moved by it', r.sway);
     }
     if (want('F')) {
       const r = await peek(`(() => {
@@ -118,13 +133,14 @@ if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
             let reach = 0; for (let i = 0; i < P.count; i++) reach = Math.max(reach, Math.hypot(P.getX(i), P.getY(i), P.getZ(i)));
             const I = g.attributes.iP, n = Math.min(I.count, Math.max(g.instanceCount || 0, I.count));
             for (let i = 0; i < n; i++) { v.set(I.getX(i), 0, I.getY(i)).applyMatrix4(M); best = Math.min(best, Math.hypot(v.x, v.y - h, v.z) - reach * I.getW(i) - 0.06); }
-          } else for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); best = Math.min(best, Math.hypot(v.x, v.y - h, v.z) - 0.06); }
+          } else { const sway = o.material.name === 'picnic.park' ? 0.25 : 0.06;   // (the park's trees: their sway at most about 22 cm)
+            for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); best = Math.min(best, Math.hypot(v.x, v.y - h, v.z) - sway); } }
           out[name + '@' + h] = Math.round(best * 1000) / 1000;
         });
         return out;
       })()`);
       const low = Object.entries(r).filter(([, d]) => !(d >= CLEAR)), near = Object.entries(r).sort((p, q) => p[1] - q[1]).slice(0, 3);
-      check('F', Object.keys(r).length >= 22 && !low.length, `every vertex at least ${CLEAR} m from the seat's head, standing (1.6 m) and seated (1.0 m), with a 6 cm allowance for sway and breath (nearest: ${near.map(([k, d]) => `${k} ${d.toFixed(2)} m`).join(', ')})`, low);
+      check('F', Object.keys(r).length >= 22 && !low.length, `every vertex at least ${CLEAR} m from the seat's head, standing (1.6 m) and seated (1.0 m), with an allowance for sway and breath (6 cm, the park's 25 cm; nearest: ${near.map(([k, d]) => `${k} ${d.toFixed(2)} m`).join(', ')})`, low);
     }
     if (want('G')) {
       const r = await peek(`(() => {
@@ -146,11 +162,17 @@ if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
         const plain = PLOOK.U.uSw.value.toArray().concat([PLOOK.U.uSw2.value.x]), grass = grassOn(), s1 = st(), x1 = Object.assign({}, PLOOK.X);
         setLook('look', 'full'); setLook('grass', 1); g.update(S, 8, 0);
         const full = PLOOK.U.uSw.value.toArray().concat([PLOOK.U.uSw2.value.x]), grass2 = grassOn(), s2 = st();
-        return { plain, full, grass, grass2, same: s0 === s1 && s0 === s2, x1, state: s0 };
+        // (the draw order: picnic.order 0 the skin first, 1 the cloth and the hair before it; collab.state() the same)
+        const P = GL.sets.person, ord = () => { const o = {}; P.group.traverse(x => { if (x.isMesh && /^(skin|hair|cloth)$/.test(x.name)) o[x.name] = x.renderOrder; }); return o; };
+        setLook('order', 0); P.update({ person_a: 1 }, 8, 0); const o0 = ord(), s3 = st();
+        setLook('order', 1); P.update({ person_a: 1 }, 8, 0); const o1 = ord(), s4 = st();
+        return { plain, full, grass, grass2, same: s0 === s1 && s0 === s2, x1, state: s0, o0, o1, sameOrd: s0 === s3 && s0 === s4 };
       })()`);
       check('H', r.plain.every(v => v === 0) && r.full.every(v => v === 1), 'Look plain turns glint, tone, ao, sss and detail off together, full back on', { plain: r.plain, full: r.full });
       check('H', r.grass === false && r.grass2 === true, 'Grass none hides the grass, full shows it again');
       check('H', r.same && !/look|grass|detail|far/.test(r.state), 'collab.state() is the same through it all, with nothing of the look in it', r.state);
+      check('H', r.o1.cloth < r.o1.hair && r.o1.hair < r.o1.skin && r.o0.skin < r.o0.hair && r.o0.hair < r.o0.cloth && r.sameOrd && !/order/.test(r.state),
+        'picnic.order 1 (the default) draws the cloth and the hair before the skin, 0 the skin first; collab.state() the same', { o0: r.o0, o1: r.o1 });
     }
     await ctx.close();
   } finally {
