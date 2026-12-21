@@ -1086,10 +1086,12 @@ void main() {
   vec4 sh = vec4(1.0);
   if (wm > 0.0) sh = textureLod(uShadeG, clamp(st, 0.0, 1.0), 0.0);   // (the map has no mips: no derivatives wanted in the branch)
   float sun = mix(1.0, mix(vShade.x, sh.r, wm), uSw.z), ao = mix(1.0, mix(1.0, sh.g, wm), uSw.z), press = mix(1.0, sh.b, wm);
-  // (the second lookup's coordinates worked out before the branch, so its mip level is the quad's own at the 12 m edge)
+  // (the second lookup's coordinates worked out before the branch, so its mip level is the quad's own at its edge; it
+  // fades out between 10 and 12 m, no ring where it stops)
   vec4 n = texture2D(uNoise, vNz);
   vec2 q = mat2(0.799, 0.602, -0.602, 0.799) * vNz * 1.7 + (n.rg - 0.5) * 0.35;
-  if (vD < 12.0) n = 0.5 * (n + texture2D(uNoise, q));
+  float k2 = 0.5 - 0.5 * smoothstep(10.0, 12.0, vD);
+  if (k2 > 0.0) n = mix(n, texture2D(uNoise, q), k2);
   float d = vD;
   vec3 thatch = mix(vec3(0.050, 0.045, 0.022), vec3(0.075, 0.090, 0.030), n.g);
   vec3 lawn = mix(vec3(0.050, 0.10, 0.026), vec3(0.085, 0.14, 0.040), n.g) * (1.0 + 0.06 * sin(vP.x * 1.9 + vP.z * 0.8));
