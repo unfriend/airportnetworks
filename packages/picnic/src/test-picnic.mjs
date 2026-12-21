@@ -14,14 +14,17 @@
 //        least 0.35 m from the seat's head, the floor 1.6 m and 1.0 m below it
 //     G  AR shows the whole park but the sky (the owner's decision 2a); VR the sky too
 //     H  the Look tab is this device's: plain and no grass change the switches and the drawing, and collab.state() not
-// usage: node packages/picnic/src/test-picnic.mjs [--only A,B,...]   (about 20 s; Playwright with Chromium, as check.mjs)
+// usage: node packages/picnic/src/test-picnic.mjs [--only A,B,...] [--no-browser]   (about 5 s; the page's half with
+//   Playwright and Chromium, as check.mjs; --no-browser runs A and B alone, as the push tier's own tests want:
+//   tools/test-own.mjs --no-browser passes it once tools/lib/manifest.mjs knownTests names it)
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { readScene } from './data/pack.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), PKG = path.join(here, '..'), root = path.join(PKG, '..', '..');
-const args = process.argv.slice(2), oi = args.indexOf('--only'), only = oi >= 0 ? new Set(args[oi + 1].split(',')) : null, want = k => !only || only.has(k);
+const args = process.argv.slice(2), oi = args.indexOf('--only'), only = oi >= 0 ? new Set(args[oi + 1].split(',')) : null, noPage = args.includes('--no-browser');
+const want = k => (!only || only.has(k)) && !(noPage && k >= 'C');
 let fails = 0, oks = 0;
 const check = (id, cond, m, more) => { if (cond) { oks++; console.log(`ok   ${id}: ${m}`); } else { fails++; console.log(`FAIL ${id}: ${m}${more !== undefined ? ': ' + (typeof more === 'string' ? more : JSON.stringify(more)) : ''}`); } };
 const CAP = { tris: 150000, calls: 14, programs: 12 }, CLEAR = 0.35, PROGS = ['grass', 'plants', 'ground', 'park', 'sky', 'blanket', 'gloss', 'craft', 'skin', 'hair', 'cloth'];
@@ -155,5 +158,6 @@ if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
     if (srv.close) srv.close();
   }
 }
+if (noPage) console.log('(the page\'s checks, C to H, left out: --no-browser)');
 console.log(fails ? `${oks} of ${oks + fails} checks passed, ${fails} FAILED` : `${oks} of ${oks} checks passed`);
 process.exit(fails ? 1 : 0);

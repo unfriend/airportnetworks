@@ -34,7 +34,7 @@ node packages/picnic/src/data/gen_scene.mjs --check   # whether data/scene.bin i
 node packages/picnic/src/build.mjs && node tools/packages/scan.mjs
 node tools/lowpoly/build.mjs --only picnic            # after a change to src/minis.js
 node packages/picnic/src/test-data.mjs
-node packages/picnic/src/test-picnic.mjs              # about 20 s (a headless page)
+node packages/picnic/src/test-picnic.mjs              # about 5 s (a headless page; --no-browser: scene.bin's checks alone)
 node tools/packages/check.mjs packages/picnic --load
 ```
 
