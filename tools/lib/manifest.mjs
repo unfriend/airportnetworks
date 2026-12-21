@@ -166,6 +166,8 @@ export function knownTests(app) {
     // when they are missing, and only when the build's --check says main.js is current, so no committed file changes)
     'packages/pass/src/test-sets.mjs': { before: { missing: 'packages/pass/src/gen/airports.js', build: 'packages/pass/src/build.mjs' } },
     'packages/crowds/src/test-cull.mjs': { timeout: 590 },
+    // (the picnic test scene, plan row CF: scene.bin's checks in Node; its page part, a few seconds, in headless Chromium)
+    'packages/picnic/src/test-picnic.mjs': { timeout: 300, browser: '--no-browser' },
     // (F1, 8 December 2026: check.mjs --load on a made-up package, a minute or two)
     'tools/packages/test-check.mjs': { timeout: 590, browser: '--no-browser' },
     'tools/packages/test-new.mjs': { timeout: 590, browser: '--no-browser' },
