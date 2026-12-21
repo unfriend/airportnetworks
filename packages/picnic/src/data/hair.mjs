@@ -3,7 +3,7 @@
 // the flow from the crown (forwards over the top, down the sides and the back), with grooves between them: the strand
 // direction (the flow) is given per point for the tangents the shader's two highlights run along, and the grooves give
 // those highlights their breaks.
-import { ellipsoid, union, inter, diff, custom, offset, displace, noise3, norm, sub, dot, add, mul, cross } from './sdf.mjs';
+import { ellipsoid, roundCone, union, inter, diff, custom, offset, displace, noise3, compile, norm, sub, dot, add, mul, cross } from './sdf.mjs';
 
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -32,7 +32,7 @@ export function hairField(P) {
   };
   // the hairline by the angle round the head (phi: 0 at the face, +-pi/2 at the sides, pi at the back): over the
   // forehead, the temples' corners, the sideburns down in front of the ears, the arc over each ear, the nape; ragged
-  const rag = noise3(53);
+  const rag = noise3(53), rag2 = noise3(57);
   const lineAt = phi => {
     const a = Math.abs(phi);
     const k = [[0, 0.077], [0.42, 0.074], [0.62, 0.060], [0.86, 0.040], [1.06, 0.010], [1.20, -0.004], [1.30, 0.020], [1.42, 0.034], [1.70, 0.036], [1.92, 0.018], [2.15, -0.030], [2.60, -0.068], [Math.PI, -0.074]];
@@ -42,7 +42,7 @@ export function hairField(P) {
   const line = custom((x, y, z) => {
     const [s, r, f] = toL(x, y, z), phi = Math.atan2(r, f), rho = Math.max(0.03, Math.hypot(r, f));
     // (divided by its slope: where the line falls fast round the temples the field would be far steeper than a distance)
-    const g = (lineAt(phi + 0.01) - lineAt(phi - 0.01)) / 0.02 / rho, v = (lineAt(phi) + 0.0025 * rag(x * 180, y * 180, z * 180) - s) / Math.sqrt(1.4 + g * g);
+    const g = (lineAt(phi + 0.01) - lineAt(phi - 0.01)) / 0.02 / rho, v = (lineAt(phi) + 0.0025 * rag(x * 180, y * 180, z * 180) + 0.0035 * rag2(x * 55, y * 55, z * 55) - s) / Math.sqrt(1.4 + g * g);
     // (near the head's long axis, deep inside it, the angle is undefined: there it is simply inside)
     const w = ss(0.02, 0.04, Math.hypot(r, f));   // (rho is at least 3 cm)
     return -0.05 + (v + 0.05) * w;
@@ -55,6 +55,18 @@ export function hairField(P) {
   const shell = displace(offset(P.HD.cranium, thick), (x, y, z) => -clump(x, y, z) * (0.35 + 0.65 * ss(0.0, 0.014, above(x, y, z))), 0.0040);
   // (the ears stay out of it)
   const ears = P.HD.earFrames.map(F => ellipsoid(add(F.o, add(mul(F.eu, 0.004), mul(F.eb, 0.014))), [F.eu, F.eb, F.en], [0.040, 0.026, 0.030], 'hair'));
-  const hair = diff(0.006, inter(0.004, shell, line), union(0, ears));
+  // loose locks over the hairline (stage B fixes: the edge was one clean crease): 17 short clumps, 3.4 mm thick at the root
+  // and 13 to 19 mm long, lying with the flow from 7 mm above the line at the temples, over the ears, at the sideburns and
+  // the nape, so each reaches 6 to 12 mm past it
+  const cr = compile(P.HD.cranium), locks = [], PH = [0.50, 0.72, 0.95, 1.18, 1.62, 1.88, 2.15, 2.55];
+  const lockAt = (phi, k) => {
+    const s0 = lineAt(phi) + 0.007, sp = Math.sin(phi), cp = Math.cos(phi);
+    let lo = 0.02, hi = 0.14; for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; if (cr(...H(s0, m * sp, m * cp)) < 0) lo = m; else hi = m; }
+    const b = H(s0, (lo + 0.0025) * sp, (lo + 0.0025) * cp), len = 0.013 + 0.0015 * (k % 5);
+    locks.push(roundCone(b, add(b, mul(flow(b), len)), 0.0034, 0.0022, 'hair'));
+  };
+  PH.forEach((ph, k) => { lockAt(-ph, k); lockAt(ph, k + 2); });
+  lockAt(Math.PI, 3);
+  const hair = diff(0.006, union(0.003, inter(0.004, shell, line), locks), union(0, ears));
   return { hair, flow };
 }

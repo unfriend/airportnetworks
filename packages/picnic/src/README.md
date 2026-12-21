@@ -41,9 +41,17 @@ node tools/packages/check.mjs packages/picnic --load
 The generator: `gen_scene.mjs` runs its parts in order (`skin`, `hair`, `cloth`, `rug`, `things`, then `bake` over a BVH
 of them all and `maps`, the two shade maps), then packs them; each part is cached under the hash of the generator's
 sources, `sets/data.js` and its parameters (`--part <name>` runs one, from the cache what it needs), so a run that
-finds its parts cached is quick, and a change to any of those files makes every part again: about a minute here, 2 to 4
+finds its parts cached is quick, and a change to any of those files makes every part again: about two minutes here, 3 to 5
 on a slower machine (each part well under the 590 s a command may take). `data/scene.bin` is a JSON header (the hash, each mesh's
 arrays, boxes and counts, the two shade maps) and its aligned typed arrays (`data/pack.mjs`); `--check` compares the
 hash, not the bytes, since floating point may differ between Node versions. Commit `data/scene.bin` with its sources.
+
+Where the person meets the rest (stage B fixes): the blanket's wool is pressed up to the body's underside, not by a
+fixed depth (`props.mjs`, `blanketPress`: on a 1 cm grid, the body's lowest point traced from below, the wool 2 mm into
+the skin there and smoothed over 4.5 cm; the blanket's grid 160 x 128), so the hands, heels and toes rest in it; skin
+corners more than 1.5 mm under the wool or 2.5 mm under the clothes and hair are dropped before the decimation. The
+left forearm and hand are joined to the body with no blend (a blend swelled them into the shirt), and the shirt and the
+shorts are kept 0.6 mm off them (`P.restL`). The header's `buttons` (`r`, the axes `u` and `v`, the centres `c`) is
+for the cloth shader's holes and rim; nothing reads it yet.
 
 The switches the bench may set, their defaults and the budgets: `../README.md`.

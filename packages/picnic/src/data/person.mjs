@@ -41,7 +41,7 @@ export function personFields(D) {
   }
 
   // ---- the arms: the left hand on the belly, the right arm along the side
-  const shL = W(0.140, -0.185, 0.100), elL = W(-0.110, -0.300, 0.056), wrL = W(-0.170, -0.090, 0.192);
+  const shL = W(0.140, -0.185, 0.100), elL = W(-0.110, -0.300, 0.058), wrL = W(-0.170, -0.090, 0.195);   // (stage B fixes: the hand 3 mm higher, onto the shirt)
   const shR = W(0.140, 0.185, 0.100), elR = W(-0.140, 0.256, 0.050), wrR = W(-0.380, 0.270, 0.036);
   const arms = [
     roundCone(shL, elL, 0.047, 0.036, 'body'), roundCone(elL, wrL, 0.037, 0.025, 'body'), ellipsoid(add(mul(shL, 0.6), mul(elL, 0.4)), [norm(sub(elL, shL)), Rv, UP], [0.08, 0.05, 0.045], 'body'),
@@ -99,7 +99,7 @@ export function personFields(D) {
   }
   const xL = dirL(-0.12, 1, -0.10), yL = norm(add(dirL(0, 0, 1), mul(xL, 0.1))), zL = norm(cross(xL, yL));
   const xR = dirL(-1, 0.03, -0.06), yR = dirL(0, 0, 1), zR = norm(cross(yR, xR));
-  const hands = [...hand(wrL, xL, yL, zL, 0.40, 1), ...hand(wrR, xR, yR, zR, 0.75, 1)];
+  const handsL = hand(wrL, xL, yL, zL, 0.40, 1), hands = [...handsL, ...hand(wrR, xR, yR, zR, 0.75, 1)];
 
   // ---- the legs: the left straight, the right knee raised with the foot flat
   const hipL = W(-0.370, -0.095, 0.100), knL = W(-0.790, -0.110, 0.076), anL = W(-1.180, -0.115, 0.070);
@@ -122,17 +122,18 @@ export function personFields(D) {
     out.push(E3([0.105, 0.027, 0.004], [0.074, 0.021, 0.034]));   // (the arch's body)
     out.push(roundCone(P(0.052, 0.060, 0.002), P(0.150, 0.033, 0.010), 0.027, 0.018, 'foot'));   // (the instep)
     out.push(E3([0.174, 0.019, 0.006], [0.025, 0.0175, 0.044]));   // (the ball)
+    out.push(E3([0.204, 0.0165, -0.003], [0.015, 0.0115, 0.037]));   // (the web: the toes' roots in one pad, so only their ends are free: stage B fixes)
     out.push(sphere(P(0.046, 0.083, 0.022), 0.0105, 'foot'), sphere(P(0.052, 0.072, -0.025), 0.0105, 'foot'));   // (the ankle's bones)
-    const TX = [0.190, 0.198, 0.193, 0.185, 0.175], TZ = [0.029, 0.007, -0.009, -0.023, -0.035], TLn = [[0.030, 0.025], [0.016, 0.011, 0.010], [0.014, 0.010, 0.0095], [0.013, 0.009, 0.009], [0.011, 0.008, 0.008]];
-    const TRr = [0.0130, 0.0084, 0.0080, 0.0076, 0.0071], TA = [-0.10, -0.02, -0.06, -0.12, -0.20];
+    const TX = [0.190, 0.198, 0.193, 0.185, 0.175], TZ = [0.0295, 0.0070, -0.0095, -0.0240, -0.0370], TLn = [[0.027, 0.022], [0.014, 0.0095, 0.009], [0.012, 0.0088, 0.0085], [0.011, 0.008, 0.008], [0.0095, 0.007, 0.007]];
+    const TRr = [0.0128, 0.0082, 0.0078, 0.0073, 0.0068], TA = [-0.10, -0.02, -0.06, -0.12, -0.20];
     for (let k = 0; k < 5; k++) {
       let d = norm(add(x, mul(z, TA[k] * (k === 0 ? 0.6 : 1)))), dy = norm(sub(y, mul(d, dot(y, d)))), p = P(TX[k], 0.021, TZ[k]);
-      const L = TLn[k], bend = k === 0 ? [0.05, -0.08] : [0.12, -0.22, -0.18];
+      const L = TLn[k], bend = k === 0 ? [0.05, -0.08] : [0.10, -0.14, -0.12];
       for (let j = 0; j < L.length; j++) {
         const a = bend[j], nd = norm(add(mul(d, Math.cos(a)), mul(dy, Math.sin(a)))); dy = norm(sub(mul(dy, Math.cos(a)), mul(d, Math.sin(a)))); d = nd;
         const r = TRr[k] * (1 - 0.07 * j), q = add(p, mul(d, L[j]));
-        out.push(roundCone(p, q, r, r * 0.93, 'foot'));
-        if (j === L.length - 1) { const zt = norm(cross(d, dy)), c = add(add(p, mul(d, L[j] * 0.55)), mul(dy, r * 0.965 - 0.0012)); out.push(nailAt(ellipsoid(c, [d, dy, zt], [L[j] * 0.40 + 0.001, 0.0016, r * 0.64], 'nail'), c, d, L[j] * 0.40 + 0.001, dy, r * 0.64)); }
+        out.push(Object.assign(roundCone(p, q, r, r * 0.93, 'foot'), { toe: 1 }));
+        if (j === L.length - 1) { const zt = norm(cross(d, dy)), c = add(add(p, mul(d, L[j] * 0.55)), mul(dy, r * 0.965 - 0.0012)); out.push(Object.assign(nailAt(ellipsoid(c, [d, dy, zt], [L[j] * 0.40 + 0.001, 0.0016, r * 0.64], 'nail'), c, d, L[j] * 0.40 + 0.001, dy, r * 0.64), { toe: 1 })); }
         p = q;
       }
     }
@@ -145,10 +146,36 @@ export function personFields(D) {
   const fxR = dirL(-1, 0.04, 0), fyR = UP, fzR = dirL(0, -1, 0);
   const feet = [...foot(anL, fxL, fyL, fzL), ...foot(anR, fxR, fyR, fzR)];
 
+  // the knees and the shins (stage B fixes: form, not a smooth tube): the kneecap standing on the knee's front, its
+  // tendon down to the bump of the shin bone and the shin's crest along its front; behind the raised knee the hamstrings'
+  // two tendons either side of its hollow. Joined with a small blend, so they keep their edges
+  const kneeBits = [];
+  for (const [hip, kn, an, sd] of [[hipL, knL, anL, -1], [hipR, knR, anR, 1]]) {
+    const up = norm(sub(hip, kn)), dn = norm(sub(an, kn)), bis = add(up, dn);
+    const fr = Math.hypot(...bis) < 0.3 ? norm(sub(UP, mul(dn, dot(UP, dn)))) : norm(mul(bis, -1));   // (the knee's front: away from both bones; the straight leg's, up)
+    const side = norm(cross(dn, fr)), along = norm(sub(mul(up, -1), mul(fr, dot(mul(up, -1), fr)))), Ls = Math.hypot(...sub(an, kn));
+    const R = t => 0.050 + (0.031 - 0.050) * t / Ls;   // (the shin's radius t down from the knee)
+    const at = (a, f, b = 0) => add(kn, add(mul(dn, a), add(mul(fr, f), mul(side, b))));
+    const pc = add(kn, mul(fr, 0.044));
+    kneeBits.push(ellipsoid(pc, [along, side, fr], [0.020, 0.021, 0.009], 'body'));   // (the kneecap)
+    const pole = add(pc, mul(norm(sub(dn, mul(fr, dot(dn, fr)))), 0.017));
+    kneeBits.push(roundCone(pole, at(0.060, R(0.060) - 0.005), 0.0075, 0.0065, 'body'));   // (its tendon)
+    kneeBits.push(sphere(at(0.064, R(0.064) - 0.0055), 0.0080, 'body'));   // (the shin bone's bump)
+    kneeBits.push(roundCone(at(0.075, R(0.075) - 0.0050), at(0.30, R(0.30) - 0.0050), 0.0063, 0.0055, 'body'));   // (the shin's crest)
+    if (sd > 0) for (const b of [-1, 1]) {   // (the raised knee's hamstrings: the left leg's lie on the blanket, unseen)
+      const thR = 0.052 + (0.086 - 0.052) * 0.10 / Math.hypot(...sub(hip, kn));
+      kneeBits.push(roundCone(add(kn, add(mul(up, 0.10), add(mul(fr, -(thR - 0.006)), mul(side, b * 0.030)))), add(kn, add(mul(dn, 0.035), add(mul(fr, -(R(0.035) - 0.0055)), mul(side, b * 0.026)))), 0.0065, 0.0055, 'body'));
+    }
+  }
   const bodyParts = [neck, ...torso, ...arms, ...legs];
   // the skin: every part joined, flattened on the blanket's plane (the back, the calves, the heels, the hand on the wool)
-  const bodyU = union(0.028, bodyParts);
-  const all = union(0.014, bodyU, headF, union(0.006, hands), union(0.008, feet));
+  // (the left forearm and hand lie on the belly: joined to the rest without a blend, so they do not melt down into the
+  // torso through the shirt (a smooth join swelled them 3 to 7 mm down into it); the upper arm in both, for a smooth elbow
+  // and shoulder: stage B fixes)
+  const foreL = [arms[1], arms[6]], bodyU = union(0.028, bodyParts.filter(q => !foreL.includes(q)));
+  const armL = union(0.014, union(0.028, arms[0], arms[2], ...foreL), union(0.006, handsL));
+  // (the toes joined to each other with a small blend, so the grooves between them stay: stage B fixes)
+  const all = union(0, union(0.014, union(0.008, bodyU, kneeBits), headF, union(0.006, hands.filter(q => !handsL.includes(q))), union(0.008, feet.filter(q => !q.toe), union(0.0022, feet.filter(q => q.toe)))), armL);
   const skin = inter(0.016, all, plane([0, back, 0], [0, -1, 0], 'body'));
   // the core the clothes are inflated from: the torso, the upper arms and the thighs, smoothly joined
   const core = inter(0.02, union(0.04, [neck, ...torso, arms[0], arms[3], arms[2], arms[5], legs[0], legs[4]]), plane([0, back, 0], [0, -1, 0], 'body'));
@@ -187,22 +214,28 @@ export function personFields(D) {
       let kn = 0; for (const j of JOINTS) kn = Math.max(kn, gs(Math.max(0, dist(p, j.c) - 0.002), j.r));
       tint = mix3(tint, WARM, 0.55 * kn + 0.35 * ss(0.13, 0.17, a));   // (the knuckles, the fingertips' pads)
       tint = mix3(tint, PALE, 0.7 * ss(-0.004, -0.010, b) * (1 - ss(0.10, 0.13, a)));   // (the palm)
-      rough = 0.48 - 0.06 * kn; keep = 9 + 4 * kn + 3 * ss(0.08, 0.10, a);
+      rough = 0.48 - 0.06 * kn; keep = 7 + 4 * kn + 3 * ss(0.08, 0.10, a);   // (stage B fixes: 9 to 7, its share to the toes and knees)
     } else if (reg === 'foot') {
       const fr = dist(p, frames.footL[0]) < dist(p, frames.footR[0]) ? frames.footL : frames.footR;
       const h = sub(fr[0], add(mul(fr[1], 0.046), mul(fr[2], 0.072))), q = sub(p, h), a = dot(q, fr[1]), b = dot(q, fr[2]);
       tint = mix3(tint, PALE, 0.75 * ss(0.014, 0.004, b));   // (the sole)
       tint = mix3(tint, WARM, 0.45 * gs(a - 0.02, 0.03) * ss(0.03, 0.01, b) + 0.45 * ss(0.19, 0.23, a));   // (the heel, the toes)
-      rough = 0.50; keep = 0.25 + 0.6 * ss(0.165, 0.19, a);
+      // (the toes kept far more, so the grooves and the nails' beds survive the decimation; the heel and the ankle's bones
+      // a little: stage B fixes)
+      const bone = Math.max(gs(Math.hypot(a - 0.03, b - 0.02), 0.035), gs(Math.hypot(a - 0.05, b - 0.08), 0.025));
+      rough = 0.50; keep = 0.30 + 0.6 * bone + 1.8 * ss(0.165, 0.19, a);
     } else {
       // the knees and the elbows a little warmer; the shins' fronts
       const kn = Math.max(gs(dist(p, knR) - 0.035, 0.03), gs(dist(p, knL) - 0.04, 0.03), 0.6 * gs(dist(p, elL) - 0.03, 0.03), 0.6 * gs(dist(p, elR) - 0.03, 0.03));
       tint = mix3(tint, WARM, 0.45 * kn); rough = 0.46 - 0.04 * kn;
-      keep = 0.12 + 0.18 * kn;
+      const kk = Math.max(gs(dist(p, knR) - 0.035, 0.035), gs(dist(p, knL) - 0.04, 0.035));   // (the knees' form kept: stage B fixes)
+      keep = 0.12 + 0.18 * kn + 0.9 * kk;
     }
     return { reg, tint, rough, wet, keep };
   }
   const frames = { handL: [wrL, xL, yL, zL], handR: [wrR, xR, yR, zR], footL: [anL, fxL, fyL, fzL], footR: [anR, fxR, fyR, fzR] };
-  return { skin, core, head: headF, HD, hands, feet, axes, paint, HC, HAX, hs, hr, hf, H, W, U, Rv, back,
+  // (the left forearm and hand alone, for the dent they press in the shirt: cloth.mjs)
+  const restL = union(0.014, union(0.028, ...foreL), union(0.006, handsL));
+  return { skin, core, head: headF, HD, hands, feet, axes, paint, HC, HAX, hs, hr, hf, H, W, U, Rv, back, restL,
     frames, knees: { knL, knR, anL, anR, hipL, hipR, shL, shR, elL, elR, wrL, wrR } };
 }

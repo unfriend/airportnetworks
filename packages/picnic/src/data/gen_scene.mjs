@@ -40,7 +40,7 @@ const OUT = path.join(PKG, 'data', 'scene.bin');
 // the generator's numbers: cell sizes (metres), triangle budgets, region weights for the decimation
 export const PARAMS = {
   h: { skin: 0.002, hair: 0.002, cloth: 0.003, jumper: 0.003 },
-  tris: { skin: 40000, hair: 6000, cloth: 12000, jumper: 3000, blanket: 6500 },   // (the whole scene under 160k with the trees: stage B)
+  tris: { skin: 40300, hair: 6400, cloth: 13000, jumper: 2750, blanket: 7300 },   // (the person and things under 83k, the whole scene under 160k: stage B fixes)
   keep: 1,   // (the decimation's weights are the paint's: person.mjs and head.mjs, where the eye looks)
 };
 const A = process.argv.slice(2), arg = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : null; };
@@ -165,8 +165,12 @@ const PARTS = {
     let m = nets(P.skin, box, PARAMS.h.skin, { levels: 3, skip });
     log('skin nets', m.pos.length / 3, 'vertices', m.tri.length / 3, 'triangles');
     const cv = new Float64Array(m.pos.length / 3); for (let i = 0; i < cv.length; i++) cv[i] = cover(...vAt(m, i));
-    m = dropTris(m, (a, b, c) => !(cv[a] < -0.0025 && cv[b] < -0.0025 && cv[c] < -0.0025));
-    log('skin under cloth gone:', m.tri.length / 3, 'triangles');
+    // (and the skin pressed into the wool: every corner more than 1.5 mm under its top, never seen: stage B fixes)
+    const bl = makeBlanket(D, P, rng(77)), wy = new Float64Array(cv.length);
+    for (let i = 0; i < wy.length; i++) { const p = vAt(m, i); wy[i] = p[1] > 0.06 ? 1 : p[1] - bl.place(p[0], p[2]).p[1]; }
+    const n0 = m.tri.length / 3;
+    m = dropTris(m, (a, b, c) => !(cv[a] < -0.0025 && cv[b] < -0.0025 && cv[c] < -0.0025) && !(wy[a] < -0.0015 && wy[b] < -0.0015 && wy[c] < -0.0015));
+    log('skin under cloth and in the wool gone:', m.tri.length / 3, 'triangles of', n0);
     const wt = new Float64Array(m.pos.length / 3); for (let i = 0; i < wt.length; i++) { const p = vAt(m, i); wt[i] = P.paint(p, skinTag(...p)).keep * PARAMS.keep; }
     const d = decimate(m, PARAMS.tris.skin, i => wt[i]);
     log('skin decimated', d.tri.length / 3);
@@ -182,12 +186,12 @@ const PARTS = {
     return finish(d, F.hair, 'hair');
   },
   cloth: () => {
-    const body = union(0, shirtB, CL.shorts);
+    const body = union(0.0015, shirtB, CL.shorts);   // (a soft fold where the shirt's hem meets the shorts, not a crease: stage B fixes)
     let m = nets(body, boxOf(clothPrims.concat(skinPrims.filter(p => p.tag === 'body')), 0.04), PARAMS.h.cloth, { levels: 3, lip: 2 });   // (the folds: a little steeper than a distance)
     m = dropTris(m, (a, b, c) => { const p = vAt(m, a).map((v, k) => (v + m.pos[3 * b + k] + m.pos[3 * c + k]) / 3); return F.skin(...p) > -0.002; });
     log('cloth nets', m.tri.length / 3);
     // (the buttons kept round, the placket's and the collar's edges kept: more weight near them)
-    const bw = new Float64Array(m.pos.length / 3); for (let i = 0; i < bw.length; i++) { const p = vAt(m, i), db = Math.min(...CL.buttons.map(b => b.f(...p))), [a, r] = local(...p); bw[i] = db < 0.004 ? 10 : Math.abs(r - 0.004) < 0.024 && a > -0.36 && a < 0.21 ? 2.5 : Math.hypot((a - 0.2) * 1.2, r) < 0.10 ? 2 : 1; }
+    const bw = new Float64Array(m.pos.length / 3); for (let i = 0; i < bw.length; i++) { const p = vAt(m, i), db = Math.min(...CL.buttons.map(b => b.f(...p))), [a, r] = local(...p); bw[i] = db < 0.004 ? 10 : Math.abs(r - 0.004) < 0.024 && a > -0.36 && a < 0.21 ? 2.5 : Math.hypot((a - 0.2) * 1.2, r) < 0.10 ? 2 : 1; bw[i] = Math.max(bw[i], 1 + 3 * CL.hemW(...p)); }   // (the hems kept straight: stage B fixes)
     const d = decimate(m, PARAMS.tris.cloth, i => bw[i]);
     const fb = compile(body), a = finish(d, fb, 'cloth');
     let j = nets(CL.jumper, boxOf(prims(CL.jumper), 0.02), PARAMS.h.jumper, { levels: 3, lip: 4 });   // (the knit: steeper too)
@@ -300,10 +304,12 @@ const packed = {}, stats = { tris: {}, regions: {} };
 for (const k of Object.keys(M)) { packed[k] = Object.assign({}, M[k], { bake: BK[k] }); stats.tris[k] = M[k].tri.length / 3; if (M[k].triRegions) stats.regions[k] = M[k].triRegions; }
 stats.total = Object.values(stats.tris).reduce((a, b) => a + b, 0);
 const G = D.MAPS.ground, B = D.MAPS.blanket;
+// (the buttons' middles and their axes, for a shader that draws their holes and rim: stage B fixes, the header only)
+const buttons = { r: 0.0055, u: P.U, v: P.Rv, c: CL.buttons.map(b => b.c.map(v => Math.round(v * 1e5) / 1e5)) };
 const buf = writeScene(HASH, packed, {
   ground: { w: G.n[0], h: G.n[1], box: [G.x0, G.z0, G.w, G.d], data: MP.ground },
   blanket: { w: B.n[0], h: B.n[1], box: [B.x0, B.z0, B.w, B.d], data: MP.blanket },
-}, stats);
+}, stats, { buttons });
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, buf);
 log('wrote', path.relative(process.cwd(), OUT), (buf.length / 1048576).toFixed(2), 'MB;', JSON.stringify(stats));

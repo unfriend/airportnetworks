@@ -1,10 +1,12 @@
 // The blanket and the picnic things (stage A): meshes made directly from their shapes (lathes, grids, tubes), with
-// normals and tangents from the shape and uv in metres. The blanket is a 100 x 80 grid over its rest rectangle, lying on a
-// 1.6 cm grass layer, its edges rolled down a little (the hem), pressed under the body, one corner turned over (a roll,
+// normals and tangents from the shape and uv in metres. The blanket is a 160 x 128 grid over its rest rectangle, lying on a
+// 1.6 cm grass layer, its edges rolled down a little (the hem), pressed under the body down to its underside (every part
+// that lies on it touches it: blanketPress), one corner turned over (a roll,
 // then the flap's underside up, two layers there); a fringe of 2.5 mm strands on its short sides. The sunglasses sit on
 // the face: the bridge on the nose, the temples along the head to over the ears, each placed on the head's own surface
 // (in contact: no gap, no crossing). Regions (misc.r) and roughness per part, as the materials read them.
-import { norm, sub, add, mul, cross, dot, compile, gradient } from './sdf.mjs';
+import { norm, sub, add, mul, cross, dot, compile, gradient, prune, union } from './sdf.mjs';
+import { clothFields } from './cloth.mjs';
 
 export const REG = { body: 0, face: 1, lip: 2, ear: 3, hand: 4, nail: 5, foot: 6, nose: 7, hair: 8,
   shirt: 10, shorts: 11, jumper: 12, button: 13, wool: 20, flap: 21, fringe: 22,
@@ -71,24 +73,67 @@ export function box(c, ax, h, o = {}) {
   return out;
 }
 
-// ---- the blanket's surface height at (x, z) where it lies flat (no fold): the grass layer, the hem's roll, pressed under
-// the body (foot(x, z): 1 under the body's contact, from the skin field), a few soft waves
-export function blanketHeight(D, foot, wave) {
+// ---- the blanket's surface height at (x, z) where it lies flat (no fold): the grass layer, the hem's roll, a few soft
+// waves, less the press (press(x, z): metres, 0 to 1.3 cm: where the body lies, the wool down to its underside)
+const PRESS_MAX = 0.013, PRESS_SINK = 0.002, PRESS_R = 0.045, PRESS_G = 0.01;
+export function blanketRest(D, wave) {
   const B = D.BLANKET, x0 = B.c[0] - B.w / 2, z0 = B.c[1] - B.d / 2;
   return (x, z) => {
     const ex = Math.min(x - x0, x0 + B.w - x), ez = Math.min(z - z0, z0 + B.d - z), e = Math.min(ex, ez);
     const lift = 0.004 * Math.exp(-Math.max(0, e) / 0.05);           // the edges lifted a little over the grass's spring
     const hem = e < 0.012 ? -0.010 * (1 - Math.max(0, e) / 0.012) ** 2 : 0;   // the hem's roll down to the grass
-    const f = foot(x, z), w = wave(x, z);
-    return B.y + lift + hem - 0.013 * f + 0.003 * w * (1 - f);
+    return B.y + lift + hem + 0.003 * wave(x, z);
   };
+}
+export function blanketHeight(D, press, wave) { const rest = blanketRest(D, wave); return (x, z) => rest(x, z) - press(x, z); }
+// the press (stage B fixes: the wool meets the body): on a 1 cm grid over the blanket, the lowest point of the body (the
+// skin and the clothes) above each place, the wool taken down to 2 mm over it, so the body sinks 2 mm into the wool (at
+// most 1.3 cm: the grass beneath), then
+// spread by the largest of its neighbours' presses times a soft fall of 4.5 cm ((1 - r^2)^2), so the wool dips round
+// whatever lies on it and every hand, heel and calf touches it (no gap, no crossing). Returns press(x, z) and under(x, z)
+// (the body's underside there, 1 where nothing lies above)
+const PRESS_MEMO = new Map();
+export function blanketPress(D, P, wave) {
+  if (PRESS_MEMO.has(P)) return PRESS_MEMO.get(P);
+  const B = D.BLANKET, x0 = B.c[0] - B.w / 2, z0 = B.c[1] - B.d / 2, g = PRESS_G, NX = Math.round(B.w / g) + 1, NZ = Math.round(B.d / g) + 1;
+  const CL = clothFields(P, D), env = union(0, P.skin, CL.shirt, CL.shorts, CL.jumper), rest = blanketRest(D, wave);
+  const U = new Float64Array(NX * NZ).fill(1), T = 8;   // (tiles of 8 cells: the field pruned to each, from 2 cm under the wool to 10 cm over)
+  for (let tj = 0; tj < NZ; tj += T) for (let ti = 0; ti < NX; ti += T) {
+    const cx = x0 + (ti + T / 2) * g, cz = z0 + (tj + T / 2) * g, cy = 0.04, hd = Math.hypot(T * g / 2 + g, 0.06, T * g / 2 + g);
+    const pr = prune(env, [cx, cy, cz], hd);
+    if (pr.lo > 0) continue;
+    const f = compile(pr.n);
+    for (let j = tj; j < Math.min(NZ, tj + T); j++) for (let i = ti; i < Math.min(NX, ti + T); i++) {
+      const x = x0 + i * g, z = z0 + j * g;
+      let y = -0.012, k = 0;
+      for (; k < 400 && y < 0.10; k++) { const d = f(x, y, z); if (d < 0.0002) break; y += Math.max(d / 1.4, 0.0003); }
+      if (y < 0.10 && k < 400) U[j * NX + i] = y;
+    }
+  }
+  const Dp = new Float64Array(NX * NZ);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const u = U[j * NX + i]; if (u < 1) Dp[j * NX + i] = Math.min(PRESS_MAX, Math.max(0, rest(x0 + i * g, z0 + j * g) - (u + PRESS_SINK))); }
+  const S = new Float64Array(NX * NZ), K = Math.ceil(PRESS_R / g);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    let m = 0;
+    for (let b = -K; b <= K; b++) { const jj = j + b; if (jj < 0 || jj >= NZ) continue; for (let a = -K; a <= K; a++) { const ii = i + a; if (ii < 0 || ii >= NX) continue; const v = Dp[jj * NX + ii]; if (v <= m) continue; const r2 = ((a * a + b * b) * g * g) / (PRESS_R * PRESS_R); if (r2 >= 1) continue; const w = (1 - r2) * (1 - r2); if (v * w > m) m = v * w; } }
+    S[j * NX + i] = m;
+  }
+  const bil = (A, x, z) => {
+    const fx = Math.min(NX - 1.000001, Math.max(0, (x - x0) / g)), fz = Math.min(NZ - 1.000001, Math.max(0, (z - z0) / g)), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+    return (A[j * NX + i] * (1 - u) + A[j * NX + i + 1] * u) * (1 - v) + (A[(j + 1) * NX + i] * (1 - u) + A[(j + 1) * NX + i + 1] * u) * v;
+  };
+  const out = { press: (x, z) => bil(S, x, z), under: (x, z) => bil(U, x, z), max: PRESS_MAX, sink: PRESS_SINK };
+  PRESS_MEMO.set(P, out);
+  return out;
 }
 
 export function makeBlanket(D, P, rng) {
-  const B = D.BLANKET, x0 = B.c[0] - B.w / 2, z0 = B.c[1] - B.d / 2, [NX, NZ] = [100, 80];
-  const skinF = compile(P.skin), wv = (x, z) => Math.sin(x * 7.1 + 0.4) * Math.sin(z * 5.3 + 1.1) * 0.6 + Math.sin(x * 13 + z * 9) * 0.4;
-  const foot = (x, z) => { const d = skinF(x, 0.03, z); return Math.min(1, Math.max(0, (0.05 - d) / 0.05)) ** 2; };
-  const hb = blanketHeight(D, foot, wv);
+  const B = D.BLANKET, x0 = B.c[0] - B.w / 2, z0 = B.c[1] - B.d / 2, [NX, NZ] = [160, 128];
+  const wv = (x, z) => Math.sin(x * 7.1 + 0.4) * Math.sin(z * 5.3 + 1.1) * 0.6 + Math.sin(x * 13 + z * 9) * 0.4;
+  const PR = blanketPress(D, P, wv), hb0 = blanketHeight(D, PR.press, wv);
+  const foot = (x, z) => Math.min(1, PR.press(x, z) / PR.max);
+  // (never more than the sink over the body's underside: the folds below cannot lift the wool into a hand or a heel)
+  const hb = (x, z) => Math.min(hb0(x, z), PR.under(x, z) + PRESS_SINK);
   // radial folds round the body's contact: ridges across the slope of the press
   const fold = (x, z) => { const f = foot(x, z); return 0.0035 * Math.sin(Math.atan2(z - D.CENTRE[2], x - D.CENTRE[0]) * 14) * f * (1 - f) * 4; };
   // the turned-over corner: the near-right one, folded along a line 0.24 m in, rolled over a 1.5 cm radius
@@ -96,7 +141,7 @@ export function makeBlanket(D, P, rng) {
   const place = (x, z) => {
     // s: how far the rest point is inside the fold line (negative: on the flap)
     const s = ((cx - x) + (cz - z)) * s2 - cL * s2;
-    const y = hb(x, z) + fold(x, z);
+    const y = Math.min(hb0(x, z) + fold(x, z), PR.under(x, z) + PRESS_SINK);
     if (s >= 0) return { p: [x, y, z], flap: 0 };
     const arc = -s, ang = Math.min(Math.PI, arc / rho), lx = x - arc * s2, lz = z - arc * s2, yl = hb(lx, lz);   // (lx, lz: the point's foot on the fold line)
     if (ang < Math.PI) {
@@ -147,7 +192,7 @@ export function makeFringe(D, hb, rng) {
 export function makeThings(D, P, hb) {
   const T = D.THINGS, gloss = [], craft = [];
   const top = (x, z) => hb(x, z);
-  // the bottle: green glass, a lathe 32 x 24, drawn opaque
+  // the bottle: green glass, a lathe 28 x 20, drawn opaque (stage B fixes: 32 x 24 to 28 x 20, its triangles to the person)
   { const b = T.bottle, y0 = top(b.at[0], b.at[1]) - 0.002, R = b.r;
     const prof = v => {
       const h = v * b.h;
@@ -157,17 +202,17 @@ export function makeThings(D, P, hb) {
       if (h < 0.29) return [0.0125, h];
       return [0.0125 + 0.0025 * Math.sin((h - 0.29) / 0.01 * Math.PI), h];
     };
-    const m = lathe([b.at[0], y0, b.at[1]], prof, 32, 24, { reg: REG.glass, lu: 2 * Math.PI * R, lv: b.h });
+    const m = lathe([b.at[0], y0, b.at[1]], prof, 28, 20, { reg: REG.glass, lu: 2 * Math.PI * R, lv: b.h });
     // (the top closed by its last ring: a small cap)
     Object.assign(m, { rough: 0.05, tint: [0.10, 0.28, 0.12, 0] }); gloss.push(m); }
-  // two apples: dimpled balls 24 x 16, a short stem
+  // two apples: dimpled balls 22 x 14, a short stem
   for (const a of T.apples) {
     const y0 = top(a.at[0], a.at[1]) + a.r * 0.86, c = [a.at[0], y0, a.at[1]];
     const m = grid((u, v) => {
       const th = v * Math.PI, ph = u * Math.PI * 2;
       const r = a.r * (1 - 0.22 * Math.exp(-((th / 0.38) ** 2)) - 0.14 * Math.exp(-(((Math.PI - th) / 0.34) ** 2)) + 0.025 * Math.sin(5 * ph) * Math.sin(th) ** 2) * (1 + 0.05 * Math.cos(th));
       return [c[0] + r * Math.sin(th) * Math.sin(ph), c[1] + r * Math.cos(th) * 0.92, c[2] + r * Math.sin(th) * Math.cos(ph)];
-    }, 24, 16, { closedU: true, flip: true, reg: REG.apple, lu: 0.25, lv: 0.12 });
+    }, 22, 14, { closedU: true, flip: true, reg: REG.apple, lu: 0.25, lv: 0.12 });
     m.rough = 0.32; m.tint = [0.62, 0.08, 0.05, 0]; gloss.push(m);
     const st = tube(t => [c[0] + 0.004 * t, c[1] + a.r * 0.7 + 0.016 * t, c[2]], 0.0018, 6, 3, { reg: REG.apple });
     st.rough = 0.6; st.tint = [0.25, 0.16, 0.08, 0]; gloss.push(st);
@@ -182,7 +227,7 @@ export function makeThings(D, P, hb) {
       if (v < 0.9) return [R - t, H - (H - t) * (v - 0.6) / 0.3];
       return [(R - t) * (1 - (v - 0.9) / 0.1), t];
     };
-    const m = lathe([g.at[0], y0, g.at[1]], prof, 32, 24, { reg: REG.enamel, lu: 2 * Math.PI * R, lv: 2 * H });
+    const m = lathe([g.at[0], y0, g.at[1]], prof, 28, 24, { reg: REG.enamel, lu: 2 * Math.PI * R, lv: 2 * H });
     m.rough = 0.12; m.tint = [0.88, 0.88, 0.84, 0]; gloss.push(m);
     const hx = g.at[0] + R, hz = g.at[1];
     const hd = tube(s => { const a = (s - 0.5) * Math.PI * 1.25; return [hx + 0.022 * Math.cos(a) - 0.004, y0 + H * 0.55 + 0.028 * Math.sin(a), hz]; }, 0.0045, 12, 10, { reg: REG.enamel });

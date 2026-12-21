@@ -48,12 +48,12 @@ this device's value. Example: `node tools/bench/bench.mjs ab picnic picnic.look 
 
 | Item | Planned | Cap | Measured headless (software graphics, standing view) |
 | --- | --- | --- | --- |
-| Triangles a frame (an eye) | about 150k (stage B) | 160k at 90 Hz, the whole scene | 158,415 (person and things 81,081: the skin 40,000, of it the head 14,200, the hands 9,100, the feet 4,600; the hair 6,000; the clothes 15,000; the blanket 8,500; grass 48,000; the park 18,550: near trees 10,590, tree line 7,960) |
+| Triangles a frame (an eye) | about 150k (stage B) | 160k at 90 Hz, the whole scene | 159,751 (person and things 82,417: the skin 40,300, of it the head 12,650, the hands 9,350, the feet 5,300; the hair 6,400; the clothes 15,750, of it the jumper 2,750; the blanket 9,300; the picnic things 10,700; grass 48,000; the park 18,550: near trees 10,590, tree line 7,960) |
 | Draws | 11 | 14 | 11 |
 | Programs | 11, all warmed at load | 12 | 11 |
 | Blended layers | 0 | 1 | 0 (see-through only while a set fades in) |
 | Texture memory (with mips) | about 2 MB | 8 MB | 7 textures, about 2.8 MB |
-| `data/scene.bin` | 3 to 3.8 MB | 4 MB | 3.54 MB |
+| `data/scene.bin` | 3 to 3.8 MB | 4 MB | 3.56 MB |
 | Build | about 15 steps, each at most 60 ms | whole build at most 1.0 s on a Quest 3 | 0.35 to 0.40 s of load steps over 45 steps, the longest the first scene build (up to 45 ms) and the shell's panels (37 to 40 ms), our park's and look's jobs at most 13 ms; untested on a headset |
 | Frame, the story's own part | about 2 ms standing, 3 ms near | 7.5 ms at 90 Hz, 10.3 ms at 72 Hz | untested on a headset |
 
