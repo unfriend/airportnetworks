@@ -1,7 +1,9 @@
 # On the blanket: its sources
 
 This folder is the `src/` of the story package `packages/picnic/` (the Cloud Forest study's test scene, plan row CF),
-made by `node tools/packages/new.mjs` from the template, `tools/packages/template/`. One person asleep on a picnic
+begun with `node tools/packages/new.mjs` from the plain template and then given its own scene and headset files
+(`engine/e2_scene.js`, `engine/e5_xr.js`) and no field rows, so it is not held to the template's shape (the own test
+`tools/engine/test-extend.mjs` holds only the stories still made from one). One person asleep on a picnic
 blanket in a park in the evening sun, life size at your feet: a test of how real a scene can look in a headset. The look
 follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our own code: no code of theirs is copied.
 
