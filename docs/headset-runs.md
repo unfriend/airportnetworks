@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 121**.
+**the next part is 122**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 121 measures the picnic test scene's stage B (the fine person and the trees, *On the blanket*, plan row CF) on q3x (21 December, 07:10 to 07:45 UTC, networks-v398, picnic `e855f0d8`, AR): it passes the 90 Hz marks the owner allowed (GPU 66 to 67 %, 0.05 to 0.09 missed a second, p95 under 11.9 ms, no frame over 25 ms; stage A's 40 ms chapter-start frame did not come); it costs about 7 % more GPU than stage A (157.9k triangles an eye), so 120 Hz misses about one frame a second; the far park is over its feature mark (10.3 % at 120 Hz, about 0.86 ms); in AR the trees now read as trees. The panel's whole-card upload at each chapter change is the engine's, every story's. Untested until worn: stereo, glints, shimmer, the trees against the room, comfort.
 
 Part 120 measures the picnic test scene's stage A (*On the blanket*, key `picnic`, plan row CF) on q3x (20 December, 23:16 UTC to 21 December, 01:19 UTC, networks-v398, AR) against the old story's picnic moment: the scene draws 128k triangles an eye against 47k and costs less GPU (78 % against 83.5 % at 120 Hz, which it holds; 59 to 61 % at 90 Hz; 47 % at 72 Hz); the look's extras cost 5 to 7 %, the far park most (6 %); the build is 676 ms cold; one frame of about 40 ms in each 90 Hz whole run fails the "no frame over 25 ms" mark by one frame (suspect: the panel card's repaint); the person reads as a mannequin (stage B's work). Untested until worn: stereo, glints, shimmer, the trees against the room, comfort.
 
@@ -92,6 +94,93 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 121. The picnic test scene, stage B (the fine person and the trees), on q3x at 90 Hz (networks-v398, picnic e855f0d8, AR, the Cloud Forest test scene, plan row CF)
+
+**Why.** The owner chose stage B on 21 December (about 05:50 UTC, by dialog): build it now; it may spend the headroom and settle
+at 90 Hz; and give the near and far trees real shape and light, keeping the whole park in AR. Two builders made it in
+parallel (the person sculpted by the offline generator: face, ears, hands with nails, feet with toes, clothes' folds, placket and
+buttons, the hair's flow, painted tint and roughness; the trees: near trunks with root flare and limbs, crowns of lumpy leaf
+clumps, a three-row tree line, sway), and an integrator merged them, trimming the generator's skin, cloth and blanket budgets
+to stay under 160k triangles (commit `09be8d05`, package fingerprint `e855f0d8`). No new `VERSION`: the page was
+networks-v398 throughout. The pass marks are design section 5's at 90 Hz.
+
+**When and what ran.** q3x only, networks-v398, three.js r187, AR, the headset lying on a table, 21 December 07:10 to 07:45 UTC.
+Job ids are the bench ids (`bench.mjs show <id>`).
+
+| job | what it measured |
+|---|---|
+| `20261221-070918-786h`, `20261221-070922-rbkn` | the headsets' own after-an-update jobs on q3x and q3u (`e855f0d8`) |
+| `20261221-071008-nyv4` | picnic budget (`budget picnic`) |
+| `20261221-071010-way7`, `20261221-071011-asf8` | picnic whole at 90 Hz, fixed and near |
+| `20261221-071013-974f`, `20261221-071015-dc42` | picnic whole at 120 Hz, fixed and near |
+| `20261221-071017-o1i6` | picnic whole at 72 Hz, fixed |
+| `20261221-071019-22c9`, `20261221-071021-dnph` | picnic null A/B at 90 Hz: t 8 fixed, t 22 near (the pass marks' runs) |
+| `20261221-071022-p62i`, `20261221-071024-tzxo`, `20261221-071026-0yct` | A/B at t 8, fixed, 120 Hz: look, far, grass 1/0 |
+| `20261221-071028-i4xe` | A/B at t 22, near, 120 Hz: look |
+| `20261221-071029-rx0k` | seven pictures, 1024 px, left eye (stage A's moments) |
+
+**Whole runs** (stage A's run of part 120 in brackets).
+
+| run | mean ms | missed a second | longest ms | GPU % | over 25 ms |
+|---|---:|---:|---:|---:|---:|
+| 90 Hz fixed `20261221-071010-way7` | 11.12 | 0.05 (0.27) | 23 (38) | 66 (59 to 60) | 0 (1) |
+| 90 Hz near `20261221-071011-asf8` | 11.12 | 0.09 (0 and 0.27) | 20 (40) | 67 (59 to 61) | 0 (1) |
+| 120 Hz fixed `20261221-071013-974f` | 8.40 | 1.05 (0.67 to 0.73) | 17 | 84 (78) | 0 |
+| 120 Hz near `20261221-071015-dc42` | 8.39 | 0.82 (0.43) | 17 | 83 (79) | 0 |
+| 72 Hz fixed `20261221-071017-o1i6` | 13.89 | 0 (0) | 18 | 52 (47) | 0 |
+
+At 120 Hz the weakest chapter is chapter 1 (4 s on, the sets' fade-in): 1.33 to 1.5 missed a second, 7 missed at t 4 s.
+At 90 Hz the weakest are chapter 1 (0.17 a second) and chapter 2 near (18 s on, 0.33 a second).
+
+**Null rounds at 90 Hz.** `20261221-071019-22c9` (t 8 fixed): GPU 66 / 66 %, mean 11.11 / 11.12 ms, p95 11.89 / 11.84 ms, missed
+0 / 0.03 a second. `20261221-071021-dnph` (t 22 near): GPU 67 / 67 %, p95 11.59 / 11.55 ms, missed 0 / 0.03 a second.
+
+**Budget.** `20261221-071008-nyv4`: chapters 2, 3 and explore draw 13 calls and 157.9k triangles an eye (stage A 128.3k).
+Uploads 44.0 MB (stage A 28.7 MB), all panel canvases: 1024 x 1200 eight times (38.4 MB) and 1024 x 176 eight times (5.6 MB),
+11 MB in each chapter. The cause, found headless by the trees builder in picnic and in `hello` alike: the engine's
+`tools/engine/e6_panels.js` puts the chapter's key in the whole-repaint part of the panel's signature (`sigMain`, `sigFoot`),
+so every chapter change in every story repaints and uploads the whole card and its foot in one frame.
+
+**The A/B switch rounds** (120 Hz; GPU busy saved by switching the feature off; 1 % is about 0.083 ms at 120 Hz).
+
+| switch | job | GPU busy difference | rough ms | triangles | stage A |
+|---|---|---:|---:|---|---:|
+| look full / plain, t 8 fixed | `20261221-071022-p62i` | 7 % | 0.58 | | 5 % |
+| far 1 / 0, t 8 fixed | `20261221-071024-tzxo` | 10.3 % | 0.86 | 135.9k, 1 call fewer | 6 % |
+| grass 1 / 0, t 8 fixed | `20261221-071026-0yct` | 4 % | 0.33 | 109.9k | 4 % |
+| look full / plain, t 22 near | `20261221-071028-i4xe` | 6.5 % | 0.54 | | 6.8 % |
+
+The headsets' own after-an-update jobs: q3x (`20261221-070918-786h`) load 1916 ms, build 449 ms, explore 1203 frames, mean 8.33 ms, p95 9.15 ms, 0 missed; q3u (`20261221-070922-rbkn`) load 1053 ms, build 425 ms, explore 1200 frames, mean 8.36 ms, p95 9.24 ms, 3 missed, worst 22 ms.
+
+Two single long frames in the 120 Hz rounds: 56 ms in the grass round's arm with grass on, 54 ms in the near look round's
+plain arm; cause unknown, none in the 90 Hz runs.
+
+**The pass marks** (design, section 5).
+
+| test | result | met |
+|---|---|---|
+| 90 Hz, fixed view, two runs: at most 4 missed in 900, p95 at most 12.1 ms, GPU at most 90 % | `20261221-071019-22c9`: 0 and 0.03 a second, p95 11.89 and 11.84 ms, GPU 66 % | met |
+| 90 Hz, near view: at most 10 missed in 900 | `20261221-071021-dnph` 0 and 0.03 a second; `20261221-071011-asf8` 0.09 a second | met |
+| Whole run at 90 Hz: no frame over 25 ms after the first 2 s | `20261221-071010-way7` longest 23 ms, `20261221-071011-asf8` 20 ms | met (stage A's 40 ms frame did not come) |
+| Full look minus plain at most 1.0 ms fixed, 1.5 ms near | about 0.58 ms fixed, 0.54 ms near | met |
+| Each feature at most 5 % GPU at 90 Hz (about 0.55 ms) | far park 10.3 % at 120 Hz, about 0.86 ms; grass 0.33 ms | **far park not met** (by about 0.3 ms); grass met |
+| Build on q3x at most 1.0 s | `20261221-070918-786h` (the headset's own after-an-update job, the first open of `e855f0d8`): load 1916 ms, build 449 ms | met |
+| Look and worn checks | the owner's, from the sheet and then worn | untested |
+
+**The pictures** (`20261221-071029-rx0k`; t 8, 22 and 41 fixed, t 8 and 22 near, explore's Look tab near, t 8 inside). In AR
+the near trees now read as trees: trunks, lit lumpy crowns with dark cores, against the room; the tree line is green and
+shaped, no longer flat grey. The face reads with its sunglasses, nose and lips; the hands lie on the belly and the wool. The
+"inside" view puts the camera in the basket and the legs (the bench's view, not a fault).
+
+**What they found.**
+- Stage B passes the 90 Hz marks the owner allowed: GPU 66 to 67 %, 0.05 to 0.09 missed a second, p95 under 11.9 ms, no frame over 25 ms.
+- It costs about 7 % more GPU than stage A at every rate (157.9k triangles against 128.3k, heavier skin and park shaders); 120 Hz now misses about one frame a second, so the scene settles at 90 Hz, as allowed.
+- The far park is the one feature over its mark: 10.3 % at 120 Hz (about 0.86 ms) against 6 % in stage A; the fix round's shader work is aimed at it.
+- The look's extras stay about where they were (7 % fixed, 6.5 % near); the grass is unchanged (4 %).
+- The panel's whole-card upload at each chapter change is the engine's, every story's; it waits for the owner.
+- A review of stage B (three reviewers, each checked by a verifier) found 32 things, none refuted; one fix round takes them all with these numbers.
+- Untested until worn: stereo, glints, shimmer on the fine forms (nails, the glasses' rims, the hairline, the tartan, the clump edges), the trees against the real room, the sway's comfort, whether the face reads as a person life size.
 
 ## 120. The picnic test scene, stage A, against the old story's picnic moment on q3x (networks-v398, picnic 13509196 and 164bc425, AR, the Cloud Forest test scene, plan row CF)
 
