@@ -859,10 +859,10 @@
       "icon": "picnic.blanket",
       "needs": 398,
       "engine": 1,
-      "fp": "c4bdb17113063424",
-      "bytes": 3936262,
+      "fp": "e855f0d8d8b927a3",
+      "bytes": 3840534,
       "files": {
-        "data/scene.bin": "8544b59cc93a9e97",
+        "data/scene.bin": "dbafb34b32a8670c",
         "main.js": "cb96a6c7057f1be8",
         "minis.js": "74fbb0c0bb00df09",
         "story.json": "76d1e32a0d04ce85"

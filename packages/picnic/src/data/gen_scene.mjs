@@ -40,7 +40,7 @@ const OUT = path.join(PKG, 'data', 'scene.bin');
 // the generator's numbers: cell sizes (metres), triangle budgets, region weights for the decimation
 export const PARAMS = {
   h: { skin: 0.002, hair: 0.002, cloth: 0.003, jumper: 0.003 },
-  tris: { skin: 42000, hair: 6000, cloth: 13000, jumper: 3000, blanket: 8000 },
+  tris: { skin: 40000, hair: 6000, cloth: 12000, jumper: 3000, blanket: 6500 },   // (the whole scene under 160k with the trees: stage B)
   keep: 1,   // (the decimation's weights are the paint's: person.mjs and head.mjs, where the eye looks)
 };
 const A = process.argv.slice(2), arg = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : null; };
