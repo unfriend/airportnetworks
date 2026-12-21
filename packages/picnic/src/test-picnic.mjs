@@ -7,7 +7,7 @@
 //        not flat
 //   In a headless page (the app served from this checkout, the test kit's browser and settings), the story at t 8:
 //     C  the eleven programs compiled with no shader error, every one of them in the renderer
-//     D  the caps at the standing view (the package README's): triangles <= 150,000, draws <= 14, programs <= 12, no
+//     D  the caps at the standing view (the package README's): triangles <= 160,000, draws <= 14, programs <= 12, no
 //        blended layer at full fade
 //     E  two updates at one t give the same uniforms, draw ranges, instance counts and visibility (another t between)
 //     F  the free head: every vertex (the grass's and the flowers' with their sway, the person's with its breath) at
@@ -27,7 +27,7 @@ const args = process.argv.slice(2), oi = args.indexOf('--only'), only = oi >= 0 
 const want = k => (!only || only.has(k)) && !(noPage && k >= 'C');
 let fails = 0, oks = 0;
 const check = (id, cond, m, more) => { if (cond) { oks++; console.log(`ok   ${id}: ${m}`); } else { fails++; console.log(`FAIL ${id}: ${m}${more !== undefined ? ': ' + (typeof more === 'string' ? more : JSON.stringify(more)) : ''}`); } };
-const CAP = { tris: 150000, calls: 14, programs: 12 }, CLEAR = 0.35, PROGS = ['grass', 'plants', 'ground', 'park', 'sky', 'blanket', 'gloss', 'craft', 'skin', 'hair', 'cloth'];
+const CAP = { tris: 160000, calls: 14, programs: 12 }, CLEAR = 0.35, PROGS = ['grass', 'plants', 'ground', 'park', 'sky', 'blanket', 'gloss', 'craft', 'skin', 'hair', 'cloth'];
 
 // ------------------------------------------------------------------------------------------------ Node --
 if (want('A')) {

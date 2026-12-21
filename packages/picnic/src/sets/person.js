@@ -1,11 +1,14 @@
-// The person, asleep on their back on the blanket, life size: skin (the body, the face with closed lids under the
-// sunglasses, the ears, hands and feet), hair (a short crop) and cloth (a linen shirt, chino shorts, the knit jumper as a
-// pillow), three meshes from data/scene.bin (src/data/gen_scene.mjs) with three programs. The skin: painted variation from
-// the noise, the pore tile through the baked uv and tangent, light wrapped per channel and widened by curvature, light
-// through the ears and fingers, the sun's lobe and an oil lobe on the T-zone, the world reflected; the hair: two shifted
-// highlights along the strand and a coloured rim; the cloth: a tile per fabric, wrapped, a grazing sheen, glossy buttons.
-// Breathing (4.6 s, in for 40 %) moves the chest, the belly, the shirt over them and the hand on the belly, along the
-// normal by a baked weight: a function of the time alone.
+// The person, asleep on their back on the blanket, life size: skin (the body, the face sculpted with closed lids under
+// the sunglasses, the ears, the hands with their knuckles and nails, the feet with their toes), hair (a short crop with
+// its flow) and cloth (a linen shirt with its placket, collar, seams and hems, chino shorts, the knit jumper as a pillow),
+// three meshes from data/scene.bin (src/data/gen_scene.mjs) with three programs. The skin: the generator's paint (warmer
+// nose, cheeks, ears, knuckles and knees, paler palms and soles, the lips' vermilion, the brows; the T-zone's lower
+// roughness), varied by the noise, the pore tile through the baked uv and tangent, light wrapped per channel and widened by
+// curvature, light through the ears and fingers, the sun's lobe and an oil lobe on the T-zone, the world reflected, the
+// nails smooth and glossy; the hair: two shifted highlights along the strand and a coloured rim; the cloth: a tile per
+// fabric, wrapped, a grazing sheen, glossy buttons. Breathing (4.6 s, in for 40 %) moves the chest, the belly and the
+// shirt over them along the normal, the hand and forearm on the belly straight up, by a baked weight: a function of the
+// time alone.
 SETS.person = function (K) {
   const { THREE } = K, D = PICNIC_DATA, P = PLOOK, set = K.newSet('person');
   const skin = P.hero(set, 'skin', { defines: { PL_BREATH: 1 }, uniforms: { uPore: { value: P.tex.pore || null } }, fs: `
@@ -16,10 +19,9 @@ void main() {
   vec3 alb = vTint.rgb * vTint.rgb;
   vec4 nz = plN(vUv * 6.0);
   alb *= 0.93 + 0.14 * mix(nz.r, nz.g, 0.5);
-  // a flush on the ears and the nose, redder lips; wet parts a little darker and redder
-  alb *= reg > 1.5 && reg < 2.5 ? vec3(1.10, 0.82, 0.82) : (reg > 2.5 && reg < 3.5) || (reg > 6.5 && reg < 7.5) ? vec3(1.05, 0.95, 0.93) : vec3(1.0);
+  // (the flush, the lips and the brows are in the paint) wet parts a little darker and redder; the nails no pores
   alb *= mix(vec3(1.0), vec3(0.94, 0.86, 0.86), vTint.a);
-  if (uSw2.x > 0.5) {
+  if (uSw2.x > 0.5 && abs(reg - 5.0) > 0.5) {
     vec4 pr = texture2D(uPore, vUv * 40.0);
     N = plBump(N, T, (pr.rg - 0.5) * 2.0, 0.22);
     alb *= 0.94 + 0.12 * pr.b;
@@ -31,7 +33,7 @@ void main() {
     trans = plTrans(N, L, V, thick, vec3(1.0, 0.32, 0.16)) * (0.35 + 0.65 * sun);
   }
   vec3 col = alb * (uSunCol * (diff + trans) + plHemi(N, ao));
-  float r = max(rough, 0.25), tz = (reg > 6.5 && reg < 7.5) || (reg > 0.5 && reg < 1.5 && rough < 0.36) ? 1.0 : 0.0;
+  float r = max(rough, 0.25), tz = (reg > 0.5 && reg < 1.5) || (reg > 6.5 && reg < 7.5) ? smoothstep(0.40, 0.32, rough) : 0.0;
   col += uSunCol * sun * (plSpec(N, V, L, r) * plFres(0.028, dot(V, normalize(V + L))) + tz * 0.15 * plSpec(N, V, L, max(r * 0.5, 0.12)));
   if (uSw.x > 0.5) col += plEnv(reflect(-V, N), r) * plFres(0.028, dot(N, V)) * ao * (rough < 0.35 ? 1.0 : 0.5);
   gl_FragColor = vec4(plTone(col), uA);

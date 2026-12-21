@@ -48,13 +48,13 @@ this device's value. Example: `node tools/bench/bench.mjs ab picnic picnic.look 
 
 | Item | Planned | Cap | Measured headless (software graphics, standing view) |
 | --- | --- | --- | --- |
-| Triangles a frame (an eye) | about 125k | 150k at 90 Hz | 128,869 (person and things 66,709; grass 48,000) |
+| Triangles a frame (an eye) | about 150k (stage B) | 160k, the whole scene | 147,741 (person and things 85,580: the skin 42,000, of it the head 14,800, the hands 9,600, the feet 4,800; the hair 6,000; the clothes 16,000; grass 48,000) |
 | Draws | 11 | 14 | 11 |
 | Programs | 11, all warmed at load | 12 | 11 |
 | Blended layers | 0 | 1 | 0 (see-through only while a set fades in) |
 | Texture memory (with mips) | about 2 MB | 8 MB | 7 textures, about 2.8 MB |
-| `data/scene.bin` | 2.5 to 3 MB | 4 MB | 3.25 MB |
-| Build | about 15 steps, each at most 60 ms | whole build at most 1.0 s on a Quest 3 | 0.24 to 0.45 s of load steps over 35 to 37 steps, the longest the shell's panels (26 to 74 ms), ours at most 45 ms; untested on a headset |
+| `data/scene.bin` | 3 to 3.8 MB | 4 MB | 3.63 MB |
+| Build | about 15 steps, each at most 60 ms | whole build at most 1.0 s on a Quest 3 | 0.32 to 0.35 s of load steps over 38 to 43 steps, the longest the shell's panels (38 to 48 ms), ours at most 38 ms; untested on a headset |
 | Frame, the story's own part | about 2 ms standing, 3 ms near | 7.5 ms at 90 Hz, 10.3 ms at 72 Hz | untested on a headset |
 
 `src/test-picnic.mjs` holds the caps (triangles, draws, programs) and the free head: every vertex at least 0.35 m from

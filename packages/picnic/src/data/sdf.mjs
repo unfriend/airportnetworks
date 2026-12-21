@@ -16,9 +16,10 @@ export const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]
 export const smin = (a, b, k) => { if (k <= 0) return a < b ? a : b; const h = max(k - abs(a - b), 0) / k; return (a < b ? a : b) - h * h * k * 0.25; };
 export const smax = (a, b, k) => -smin(-a, -b, k);
 
-// ---- primitives: each { k: 'p', f(x, y, z), c, rad, tag } (c, rad: a ball holding the shape; tag: what it is, for
-// regions). Lipschitz about 1 (the ellipsoid's bound is the usual approximation)
-const P = (f, c, rad, tag) => ({ k: 'p', f, c, rad, tag });
+// ---- primitives: each { k: 'p', f(x, y, z), c, rad, tag, lip } (c, rad: a ball holding the shape; tag: what it is, for
+// regions; lip: how much steeper than a distance it may be, when more than prune's 1.25: a long ellipsoid's bound, a
+// shape written by hand). Lipschitz about 1 (the ellipsoid's bound is the usual approximation)
+const P = (f, c, rad, tag, lip) => ({ k: 'p', f, c, rad, tag, lip });
 export function sphere(c, r, tag) { const [cx, cy, cz] = c; return P((x, y, z) => sqrt((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) - r, c, r, tag); }
 export function capsule(a, b, r, tag) { return roundCone(a, b, r, r, tag); }
 // a cone with round ends (radius ra at a, rb at b): the exact distance, written out from the cone's tangent geometry
@@ -37,13 +38,15 @@ export function roundCone(a, b, ra, rb, tag) {
 }
 // an ellipsoid with its own axes (three unit vectors) and radii
 export function ellipsoid(c, ax, r, tag) {
-  const [cx, cy, cz] = c, [e0, e1, e2] = ax, [r0, r1, r2] = r;
+  const [cx, cy, cz] = c, [e0, e1, e2] = ax, [r0, r1, r2] = r, rm = min(r0, r1, r2);
   return P((x, y, z) => {
     const px = x - cx, py = y - cy, pz = z - cz;
     const u = (px * e0[0] + py * e0[1] + pz * e0[2]) / r0, v = (px * e1[0] + py * e1[1] + pz * e1[2]) / r1, w = (px * e2[0] + py * e2[1] + pz * e2[2]) / r2;
     const k0 = sqrt(u * u + v * v + w * w), k1 = sqrt(u * u / (r0 * r0) + v * v / (r1 * r1) + w * w / (r2 * r2));
-    return k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -min(r0, r1, r2);
-  }, c, max(r0, r1, r2), tag);
+    // (inside, the usual bound grows very steep towards the centre of a long ellipsoid: never deeper than the scaled
+    // ellipsoid's margin, (k0 - 1) times the least radius, which is a true bound and no steeper than 1)
+    return k1 > 1e-9 ? (k0 < 1 ? max(k0 * (k0 - 1) / k1, (k0 - 1) * rm) : k0 * (k0 - 1) / k1) : -rm;
+  }, c, max(r0, r1, r2), tag, min(2, 1 + 0.4 * (max(r0, r1, r2) / rm - 1)));
 }
 // a box with rounded edges, its own axes, half sizes h and rounding rr
 export function roundBox(c, ax, h, rr, tag) {
@@ -57,7 +60,7 @@ export function roundBox(c, ax, h, rr, tag) {
 // a half-space: the side of the plane through o against its normal n is inside (bounded by a big ball: never pruned)
 export function plane(o, n, tag) { const [ox, oy, oz] = o, [nx, ny, nz] = norm(n); return P((x, y, z) => (x - ox) * nx + (y - oy) * ny + (z - oz) * nz, o, 1e9, tag); }
 // any shape given as a function with its ball (the hair's clumps, the cloth's slack)
-export const custom = (f, c, rad, tag) => P(f, c, rad, tag);
+export const custom = (f, c, rad, tag, lip) => P(f, c, rad, tag, lip);
 
 // ---- the tree's joins
 export const union = (k, ...ch) => ({ k: 'u', s: k, ch: ch.flat().filter(Boolean) });
@@ -104,7 +107,7 @@ export function prune(n, c, hd) {
   switch (n.k) {
     case 'p': {
       if (n.rad < 1e8) { const dc = sqrt((x - n.c[0]) ** 2 + (y - n.c[1]) ** 2 + (z - n.c[2]) ** 2) - n.rad; if (dc > hd * 2 + 0.05) return { n, lo: dc - hd, hi: 1e9 }; }
-      const v = n.f(x, y, z); return { n, lo: v - LIP * hd, hi: v + LIP * hd };
+      const v = n.f(x, y, z), L = n.lip > LIP ? n.lip : LIP; return { n, lo: v - L * hd, hi: v + L * hd };
     }
     case 'u': case 'x': {
       const r = n.ch.map(ch => prune(ch, c, hd)), U = n.k === 'u';
