@@ -73,8 +73,9 @@ const cached = (name, fn) => {
 
 // ---- the fields (cheap to make: every run)
 const P = personFields(D), HAIR = hairField(P), CL = clothFields(P, D);
-// the buttons on the shirt's top: each moved down its place until it meets the shirt
-{ const sf = compile(CL.shirt); CL.buttons = CL.buttons.map(b => { const c = b.c; let y = 0.45; while (y > 0 && sf(c[0], y, c[2]) > 0) y -= 0.0005; return ellipsoid([c[0], y + 0.0012, c[2]], [P.U, P.Rv, [0, 1, 0]], [0.0055, 0.0055, 0.0025], 'button'); }); }
+// the buttons on the shirt's top: each moved down its place until it meets the shirt (the top one, in the collar's
+// opening, meets none: left off, an open collar's button undone; it once fell to the floor under the blanket)
+{ const sf = compile(CL.shirt); CL.buttons = CL.buttons.map(b => { const c = b.c; let y = 0.45; while (y > 0 && sf(c[0], y, c[2]) > 0) y -= 0.0005; return y > 0.05 ? ellipsoid([c[0], y + 0.0012, c[2]], [P.U, P.Rv, [0, 1, 0]], [0.0055, 0.0055, 0.0025], 'button') : null; }).filter(Boolean); }
 const shirtB = union(0.0015, CL.shirt, CL.buttons);
 const F = { skin: compile(P.skin), hair: compile(HAIR.hair), shirt: compile(shirtB), shorts: compile(CL.shorts), jumper: compile(CL.jumper), core: compile(P.core) };
 const cover = (x, y, z) => Math.min(F.shirt(x, y, z), F.shorts(x, y, z), F.hair(x, y, z) + 0.001, F.jumper(x, y, z));
