@@ -16,7 +16,7 @@ baseline), the release (`networks-vN`) and the overlay or branch if any, the job
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
-Part 126 measures networks-v401's chapter card painted in one frame and sent the next (`engine.split` 1 against 0; the Cloud Forest test scene, plan row CF) on q3x (21 December, 14:13 to 14:38 UTC, AR, Sharp text on, picnic at 90 Hz and airports at 120 Hz): four A/B rounds across real chapter changes, each within its spread by the bench's lines, but the split missed more frames in three rounds and tied in one (pooled 0.15 a second against 0.0125), p95 and mean unchanged, and the only frames over 30 ms (three, 40 to 47 ms in the 11 s picnic round) were in the split-on arm, so by the rule set before the run the split loses; the whole runs with it on pass the picnic's 90 Hz marks and are no worse than part 123's airports run; it disagrees with the paused control of part 125; putting the default back to 0 is put to the owner.
+Part 126 measures networks-v401's chapter card painted in one frame and sent the next (`engine.split` 1 against 0; the Cloud Forest test scene, plan row CF) on q3x (21 December, 14:13 to 14:38 UTC, AR, Sharp text on, picnic at 90 Hz and airports at 120 Hz): four A/B rounds across real chapter changes, each within its spread by the bench's lines, but the split missed more frames in all four rounds, worse by the rule in each (pooled 0.15 a second against 0.014; the fourth round's rates tiny, 0.04 against 0.03), p95 and mean unchanged, and the only frames over 30 ms (three, 40 to 47 ms in the 11 s picnic round) were in the split-on arm, so by the rule set before the run the split loses; the whole runs with it on pass the picnic's 90 Hz marks and are no worse than part 123's airports run; it disagrees with the paused control of part 125; putting the default back to 0 is put to the owner.
 
 Part 125 measures the chapter card in a paused story on q3x (networks-v400, AR, Sharp text on, picnic at 90 Hz and airports at 120 Hz; 21 December, 13:04 to 13:09 UTC; the Cloud Forest test scene, plan row CF; the owner's *Control, then build*): ten conditions in eight rounds each; only drawing and uploading in one frame costs (airports 8.1 ms of excess over six frames with 7 of 8 rounds missing a frame, against 1.4 ms and none when the card is sent the next frame; the upload before the render 9.2; the mipmaps off 8.6), the paint, the upload, Sharp text's copy and the mesh alone are cheap; the rule set before the run gave fix1, built as networks-v401; the paused picnic showed the lump in one round of eight, so airports carries the decision.
 
@@ -142,11 +142,11 @@ the measuring agent's scratchpad, `ab-<id>.txt` and `whole-<id>.txt`.
 
 The bench's own lines read, in all four rounds, missed frames *within the spread* (A and B: 0.83 and 0.17, 0.49 and 0.17, 0.67
 and 0.17, 0.67 and 0), *no difference shown*; GPU busy, script time and mean frame time the same. The p95 gaps are 0.03 ms or
-less. By the set rule (missed a second more than a quarter higher, p95 not lower) the split comes out worse in three rounds
-(picnic 11 s, airports 12 s and 34 s); picnic 27 s is a tie. Pooled over the four rounds (48 stretches an arm, equal weights):
-A missed 0.15 a second, B 0.0125 (picnic alone 0.11 against 0.02, airports alone 0.19 against 0.005); p95 and mean unchanged.
-Stretches over 30 ms: A 3 of 48 (stretches 4, 16 and 20 of `x599`: 40.3, 40.7 and 46.7 ms), B none; over 20 ms: A 5, B 1 to
-2 (the 21.5 ms of `q3f8`; the 19.7 of `x599` is under the line). Frames of 40 ms and more came only with the split on.
+less. By the rule set before the run (missed frames a second up by more than a quarter, or p95 up by 0.5 ms or more) the split comes out worse
+in all four rounds: clearly in the picnic at 11 s and airports at 12 s and 34 s; in the picnic at 27 s only by tiny rates (0.041 against 0.028). Pooled over the four rounds (48 stretches an arm, equal weights):
+A missed 0.15 a second, B 0.014 (picnic alone 0.11 against 0.02, airports alone 0.19 against 0.007; from the per-stretch rows); p95 and mean unchanged.
+Stretches over 30 ms: A 3 of 48 (stretches 4, 16 and 20 of `x599`: 40.3, 40.7 and 46.7 ms), B none; over 20 ms: A 5, B 1
+(the 21.5 ms of `q3f8`; the 19.7 of `x599` is under the line). Frames of 40 ms and more came only with the split on.
 
 **Whole runs, split on** (5 s slices).
 
