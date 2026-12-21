@@ -552,8 +552,9 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     const lk = plSwitch('look'), plain = lk === 'plain' || lk === 0 || lk === '0';
     const on = k => (plain ? 0 : +plSwitch(k) ? 1 : 0);
     L.U.uSw.value.set(on('glint'), on('tone'), on('ao'), on('sss'));
-    // (far: 0 off, 1 the park as it was, 2 to 4 its cheaper variants, meadow.js; a whole number, in uSw2.z for the shaders)
-    const g = Math.max(0, Math.min(2, +plSwitch('grass') || 0)), far = Math.max(0, Math.min(4, Math.round(+plSwitch('far') || 0)));
+    // (far: 0 off, 1 the park as it was, 2 to 4 its cheaper variants, meadow.js; a whole number, in uSw2.z for the shaders.
+    // Any other value reads as it always did, 0 and not a number off, the rest 1: a typo in a bench job is never a variant)
+    const fr = +plSwitch('far'), g = Math.max(0, Math.min(2, +plSwitch('grass') || 0)), far = fr >= 1 && fr <= 4 && fr % 1 === 0 ? fr : fr ? 1 : 0;
     L.U.uSw2.value.set(on('detail'), g, far, 0);
     L.sw.grass = g; L.sw.far = far; L.sw.plain = plain; L.sw.order = +plSwitch('order') ? 1 : 0;
     if (typeof GL !== 'undefined' && GL.world) { GL.world.updateWorldMatrix(true, false); L.U.uWorldInv.value.copy(GL.world.matrixWorld).invert(); }
@@ -856,7 +857,10 @@ const PARK_CK = 6, PARK_PH = 32;
 // picnic.far 2 and 4: the park's triangles again in their order (written after them in the index; the draw range picks
 // one), less those whose plane has the seat's head (PARK_SEAT, between seated and standing) more than PARK_EYE behind it:
 // they face away from every eye within 4 m of it, so the GPU would cull them for each eye, but only after fetching and
-// placing them (in the room nothing is missing; walking further with the sticks in VR may show a crown's far side open).
+// placing them. So 2 and 4 are for the seat and the room: in the room nothing is missing, but a head further out
+// (walking with the sticks in VR, the page's camera taken far out) sees a near crown's far side open (test J's walked
+// views, 7 and 10 m out, count it); never the default without an answer for walking (a margin of 8 m would leave out
+// only 4,621 of the 8,660).
 // Each near tree's core goes before its trunk and limbs, whose parts inside it then fail the depth test unshaded
 const PARK_EYE = 4, PARK_SEAT = [0, 1.2, 0];
 function parkFew(A) {
@@ -1138,7 +1142,8 @@ void main() {
   // and 4 (the Cloud Forest test scene, plan row CF, 21 December 2026): the lawn past 12 m (one noise lookup there, no
   // map, the light the trees' shade alone) lit and toned at the vertices at four levels of each channel's albedo, from
   // the darkest to the lightest its two colours, its stripes and its light and dark make (GLAWN, GLO, GHI); the fragment
-  // stage there only works out the albedo and blends the four (a cubic through them)
+  // stage there only works out the albedo and evaluates the cubic through the four (handed on in its Newton form, the
+  // first level and its differences: three multiply-adds a channel)
   const GLAWN = [[0.050, 0.10, 0.026], [0.085, 0.14, 0.040]], glv = a => `vec3(${a.map(x => x.toFixed(5)).join(', ')})`;
   const GLO = GLAWN[0].map(c => c * 0.94 * 0.8), GHI = GLAWN[1].map(c => c * 1.06 * 1.2), gnode = k => glv(GLO.map((lo, i) => lo + (GHI[i] - lo) * k / 3));
   const ground = mesh(G.ground, P.plMat(set, 'ground', { vs: P.VLIT + `
@@ -1152,7 +1157,8 @@ void main() {
   vD = length(position.xz - vec2(${D.CENTRE[0].toFixed(3)}, ${D.CENTRE[2].toFixed(3)}));   // (along a ring's chord, as near as matters)
   if (uSw2.z > 2.5) {
     vec3 lit = uSunCol * uSunDir.y * mix(1.0, aShade.x, uSw.z) + plHemi(vec3(0.0, 1.0, 0.0), 1.0);
-    vT0 = plTone(${gnode(0)} * lit); vT1 = plTone(${gnode(1)} * lit); vT2 = plTone(${gnode(2)} * lit); vT3 = plTone(${gnode(3)} * lit);
+    vec3 t0 = plTone(${gnode(0)} * lit), t1 = plTone(${gnode(1)} * lit), t2 = plTone(${gnode(2)} * lit), t3 = plTone(${gnode(3)} * lit);
+    vT0 = t0; vT1 = t1 - t0; vT2 = 0.5 * (t2 - 2.0 * t1 + t0); vT3 = (t3 - 3.0 * t2 + 3.0 * t1 - t0) * ${(1 / 6).toFixed(6)};
   }
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }`, fs: `
@@ -1165,8 +1171,8 @@ void main() {
   vec4 n = texture2D(uNoise, vNz);
   if (uSw2.z > 2.5 && vD > 12.0) {
     vec3 alb = mix(${glv(GLAWN[0])}, ${glv(GLAWN[1])}, n.g) * ((1.0 + 0.06 * sin(vP.x * 1.9 + vP.z * 0.8)) * (0.8 + 0.4 * n.b));
-    vec3 s = clamp((alb - ${glv(GLO)}) * ${glv(GLO.map((lo, i) => 3 / (GHI[i] - lo)))}, 0.0, 3.0), a = s - 1.0, b = s - 2.0, c = s - 3.0;
-    gl_FragColor = vec4((-a * b * c * vT0 + 3.0 * s * b * c * vT1 - 3.0 * s * a * c * vT2 + s * a * b * vT3) * ${(1 / 6).toFixed(6)}, uA);
+    vec3 s = clamp((alb - ${glv(GLO)}) * ${glv(GLO.map((lo, i) => 3 / (GHI[i] - lo)))}, 0.0, 3.0);
+    gl_FragColor = vec4(vT0 + s * (vT1 + (s - 1.0) * (vT2 + (s - 2.0) * vT3)), uA);
     return;
   }
   vec2 st = (vP.xz - uShadeGBox.xy) * uShadeGBox.zw, e2 = min(st, 1.0 - st);
@@ -1198,10 +1204,13 @@ void main() {
   // light and the rim with sss, the occlusion and the trees' shade with ao. Drawn before the ground (renderOrder 9).
   // picnic.far 3 and 4 (the Cloud Forest test scene, plan row CF, 21 December 2026): that light worked out in the vertex
   // stage instead, as the fragment stage does it for far 1, and toned there at four levels of the noise's factor on the
-  // albedo (0.45 to 1.56, the bark's span and the leaves'): the fragment stage reads the noise and blends the four (a cubic
-  // through them, within one level of 255 of toning each pixel; the light at the vertices is the real change, judged by
-  // test J and on the headset). The same varyings carry them: red in vC, green in vL, blue in vV and vH.x, the leaf share
-  // in vH.y
+  // albedo (0.45 to 1.56, the bark's span and the leaves'): the fragment stage reads the noise and evaluates the cubic
+  // through the four (within one level of 255 of toning each pixel; the light at the vertices is the real change, judged
+  // by test J and on the headset). The cubic goes on in its Newton form, the first level and its differences made at full
+  // precision here, so the half-precision fragment stage has no large weights that cancel (under 0.36 levels of 255 in an
+  // fp16 simulation of each operation, against 0.57 for the four weights it replaced; untested on the headset). The same
+  // varyings carry them: red in vC, green in vL, blue in vV and vH.x (each the level and its three differences), the leaf
+  // share in vH.y
   const park = mesh(G.park, P.plMat(set, 'park', { defines: { PL_MEDIUMP: 1 }, vs: P.VLIT + `
 attribute vec4 aN, aCol, aLeaf;
 attribute vec2 aSway;
@@ -1237,7 +1246,8 @@ void main() {
     vec3 lit = uSunCol * plWrap(nl, vec3(0.35, 0.28, 0.2) * (lf * ss)) * vC.a + plHemi(N, vL.x) * (1.0 + 0.5 * lf * ss);
     if (ss > 0.5) lit += uSunCol * (vec3(1.6, 1.8, 0.6) * vL.y * (0.5 + edge) + (edge * edge * edge) * max(nl + 0.4, 0.0) * 0.9 * vC.a);
     vec3 A = vC.rgb * lit, t0 = plTone(mix(0.45 * A, vH, vL.w)), t1 = plTone(mix(0.82 * A, vH, vL.w)), t2 = plTone(mix(1.19 * A, vH, vL.w)), t3 = plTone(mix(1.56 * A, vH, vL.w));
-    vC = vec4(t0.r, t1.r, t2.r, t3.r); vL = vec4(t0.g, t1.g, t2.g, t3.g); vV = vec3(t0.b, t1.b, t2.b); vH = vec3(t3.b, lf, 0.0);
+    vec3 d1 = t1 - t0, d2 = 0.5 * (t2 - 2.0 * t1 + t0), d3 = (t3 - 3.0 * t2 + 3.0 * t1 - t0) * ${(1 / 6).toFixed(6)};
+    vC = vec4(t0.r, d1.r, d2.r, d3.r); vL = vec4(t0.g, d1.g, d2.g, d3.g); vV = vec3(t0.b, d1.b, d2.b); vH = vec3(d3.b, lf, 0.0);
   }
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
 }`, fs: `
@@ -1248,8 +1258,8 @@ void main() {
   if (uSw2.z > 2.5) {
     vec4 n = plN(vU);
     float f = mix(1.0, mix(0.45 + 1.1 * smoothstep(0.3, 0.7, n.g), (0.7 + 0.6 * n.b) * (0.8 + 0.4 * n.g), vH.y), uSw2.x);
-    float s = clamp((f - 0.45) * ${(3 / 1.11).toFixed(5)}, 0.0, 3.0), a = s - 1.0, b = s - 2.0, c = s - 3.0;
-    vec4 w = vec4(-a * b * c, 3.0 * s * b * c, -3.0 * s * a * c, s * a * b) * ${(1 / 6).toFixed(6)};
+    float s = clamp((f - 0.45) * ${(3 / 1.11).toFixed(5)}, 0.0, 3.0), sa = s * (s - 1.0);
+    vec4 w = vec4(1.0, s, sa, sa * (s - 2.0));
     gl_FragColor = vec4(dot(w, vC), dot(w, vL), dot(w, vec4(vV, vH.x)), uA);
     return;
   }

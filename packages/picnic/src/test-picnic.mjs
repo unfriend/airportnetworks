@@ -26,9 +26,12 @@
 //     G  AR shows the whole park but the sky (the owner's decision 2a); VR the sky too; at every far value from 1 to 4
 //     H  the Look tab is this device's: plain and no grass change the switches and the drawing, and collab.state() not;
 //        the draw order (picnic.order 1, the default: the cloth and the hair before the skin; 0 the skin first) the same
-//     J  the far park's pictures, drawn here from the seat's head (level, facing ahead and turned round) at t 8: far 2 the
-//        same as far 1 (a few pixels at most, where a core and a trunk meet at one depth), far 3 within a small mean and
-//        99th percentile of far 1 over the far's pixels (its light at the vertices), far 4 the same as far 3
+//     J  the far park's pictures, drawn here at t 8 from the seat's head (level, facing ahead and turned round): far 2 the
+//        same as far 1 (at most 0.05 % of the pixels, where a core and a trunk meet at one depth), far 3 within a small
+//        mean and 99th percentile of far 1 over the far's pixels (its light at the vertices), far 4 the same as far 3; far
+//        2 the same as far 1 at the seat's six headings between too, and low (0.4 m up) at the tree line's foot where the
+//        far ground was trimmed (the sun's gap, its slope's and its sector's edges, the widest spacing between the near
+//        trees); and a note of what far 2 loses walked out 7 and 10 m (a near crown's far side open: 2 and 4 are the seat's)
 // usage: node packages/picnic/src/test-picnic.mjs [--only A,B,...] [--no-browser]   (about 5 s; the page's half with
 //   Playwright and Chromium, as check.mjs; --no-browser runs A and B alone, as the push tier's own tests want:
 //   tools/test-own.mjs --no-browser passes it once tools/lib/manifest.mjs knownTests names it)
@@ -253,21 +256,28 @@ if (['C', 'D', 'E', 'F', 'G', 'H', 'J'].some(want)) {
         'picnic.order 1 (the default) draws the cloth and the hair before the skin, 0 the skin first; collab.state() the same', { o0: r.o0, o1: r.o1 });
     }
     if (want('J')) {
-      // (the seat's head, level, fov 90, facing ahead and turned round, at t 8; each value drawn once and read back)
+      // (at t 8, each value drawn once a view and read back. The seat's head, level, fov 90, facing ahead and turned round:
+      // all five values. The seat's head at the six headings between (every 45 degrees): far 1 and 2. Low (0.4 m up at the
+      // seat, fov 40) at the tree line's foot where the far ground was trimmed: the sun's gap, its slope's edges, its
+      // sector's edges (where lineR changes fastest) and the widest spacing between the near trees: far 0, 1 and 2. Walked
+      // (1.6 m up, 7 and 10 m from the seat, looking at the nearest tree's crown from its side): far 1 and 2, a note only)
       const r = await peek(`(() => {
         const S = { meadow_a: 1, rug_a: 1, person_a: 1 }, cam = GL.camera, was = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov };
-        const R = GL.renderer, gl = R.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, out = [];
-        const draw = (far, yaw) => {
+        const R = GL.renderer, gl = R.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, D = PICNIC_DATA, out = { seat: [], more: [], low: [], walk: [] };
+        const draw = (far, v) => {
           setLook('far', far);
           for (const k of SET_ORDER) { PLOOK.last = -1; GL.sets[k].update(S, 8, 0); }
-          cam.position.copy(GL.world.localToWorld(new THREE.Vector3(0, 1.6, 0))); cam.fov = 90; cam.updateProjectionMatrix();
-          cam.lookAt(GL.world.localToWorld(new THREE.Vector3(-10 * Math.sin(yaw), 1.6, -10 * Math.cos(yaw)))); cam.updateMatrixWorld(true);
+          cam.position.copy(GL.world.localToWorld(new THREE.Vector3(v.eye[0], v.eye[1], v.eye[2]))); cam.fov = v.fov; cam.updateProjectionMatrix();
+          cam.lookAt(GL.world.localToWorld(new THREE.Vector3(v.at[0], v.at[1], v.at[2]))); cam.updateMatrixWorld(true);
           R.render(GL.scene, cam);
           const a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); return a;
         };
+        const seat = yaw => ({ eye: [0, 1.6, 0], at: [-10 * Math.sin(yaw), 1.6, -10 * Math.cos(yaw)], fov: 90 });
+        const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; return n; };
+        const deg = x => Math.round(x * 573) / 10;
         try {
           for (const yaw of [0, Math.PI]) {
-            const p = [0, 1, 2, 3, 4].map(v => draw(v, yaw)), hist = new Uint32Array(256);
+            const v = seat(yaw), p = [0, 1, 2, 3, 4].map(f => draw(f, v)), hist = new Uint32Array(256);
             let nFar = 0, n2 = 0, n4 = 0, sum3 = 0, max3 = 0;
             for (let i = 0; i < w * h; i++) {
               let far = false, m2 = 0, m3 = 0, m4 = 0, s3 = 0;
@@ -276,16 +286,31 @@ if (['C', 'D', 'E', 'F', 'G', 'H', 'J'].some(want)) {
               if (far) { nFar++; sum3 += s3 / 3; hist[m3]++; max3 = Math.max(max3, m3); }
             }
             let k = 0, acc = 0; while (k < 255 && acc + hist[k] < 0.99 * nFar) acc += hist[k++];
-            out.push({ yaw: Math.round(yaw * 57.3), px: w * h, nFar, n2, n4, mean3: Math.round(1000 * sum3 / Math.max(1, nFar)) / 1000, p99: k, max3 });
+            out.seat.push({ yaw: deg(yaw), px: w * h, nFar, n2, n4, mean3: Math.round(1000 * sum3 / Math.max(1, nFar)) / 1000, p99: k, max3 });
           }
+          for (let k = 1; k < 8; k++) if (k !== 4) { const v = seat(k * Math.PI / 4); out.more.push({ yaw: k * 45, n2: differ(draw(2, v), draw(1, v)) }); }
+          // (the widest spacing between the near trees, as seen from the seat: the middle of the largest step in their azimuths)
+          const az = D.TREES.map(t => Math.atan2(t.x, t.z)).sort((a, b) => a - b);
+          let wide = 0, mid = 0;
+          az.forEach((a, i) => { const b = i + 1 < az.length ? az[i + 1] : az[0] + 2 * Math.PI; if (b - a > wide) { wide = b - a; mid = (a + b) / 2; } });
+          const gs = 4 * D.LINE.gapW / 2 / D.LINE.gapR;
+          for (const [name, a] of [['gap', D.GAP], ['gap-slope-', D.GAP - gs], ['gap-slope+', D.GAP + gs], ['sector-', D.GAP - D.LINE.sector], ['sector+', D.GAP + D.LINE.sector], ['trees', mid]]) {
+            const R0 = D.lineR(a) - 1, v = { eye: [0, 0.4, 0], at: [R0 * Math.sin(a), 0, R0 * Math.cos(a)], fov: 40 }, p = [0, 1, 2].map(f => draw(f, v));
+            out.low.push({ name, az: deg(a), px: w * h, nFar: differ(p[0], p[1]), n2: differ(p[2], p[1]) });
+          }
+          const tr = D.TREES.slice().sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], ta = Math.atan2(tr.x, tr.z) + 1;
+          for (const d of [7, 10]) { const v = { eye: [d * Math.sin(ta), 1.6, d * Math.cos(ta)], at: [tr.x, tr.h, tr.z], fov: 60 }; out.walk.push({ d, n2: differ(draw(2, v), draw(1, v)) }); }
         } finally { cam.position.copy(was.p); cam.quaternion.copy(was.q); cam.fov = was.fov; cam.updateProjectionMatrix(); setLook('far', 1); for (const k of SET_ORDER) { PLOOK.last = -1; GL.sets[k].update(S, APP.t, 0); } }
         return out;
       })()`);
-      const say = x => `${x.yaw} degrees: ${x.nFar} far pixels`;
-      check('J', r.every(x => x.nFar > 0.1 * x.px), `the far park in sight from the seat's head (${r.map(say).join(', ')})`, r);
-      check('J', r.every(x => x.n2 <= 0.0005 * x.px), `far 2 draws far 1's picture (${r.map(x => x.n2).join(' and ')} pixels differ, at most 0.05 %)`, r);
-      check('J', r.every(x => x.mean3 <= 1 && x.p99 <= 16), `far 3 within a mean of 1 and a 99th percentile of 16 levels of far 1 over the far's pixels (${r.map(x => `mean ${x.mean3}, 99th ${x.p99}, most ${x.max3}`).join('; ')})`, r);
-      check('J', r.every(x => x.n4 <= 0.0005 * x.px), `far 4 draws far 3's picture (${r.map(x => x.n4).join(' and ')} pixels differ)`, r);
+      const say = x => `${x.yaw} degrees: ${x.nFar} far pixels`, px = r.seat[0].px, lim = 0.0005 * px;
+      check('J', r.seat.every(x => x.nFar > 0.1 * x.px), `the far park in sight from the seat's head (${r.seat.map(say).join(', ')})`, r.seat);
+      check('J', r.seat.every(x => x.n2 <= lim), `far 2 draws far 1's picture (${r.seat.map(x => x.n2).join(' and ')} pixels differ, at most 0.05 %)`, r.seat);
+      check('J', r.seat.every(x => x.mean3 <= 1 && x.p99 <= 16), `far 3 within a mean of 1 and a 99th percentile of 16 levels of far 1 over the far's pixels (${r.seat.map(x => `mean ${x.mean3}, 99th ${x.p99}, most ${x.max3}`).join('; ')})`, r.seat);
+      check('J', r.seat.every(x => x.n4 <= lim), `far 4 draws far 3's picture (${r.seat.map(x => x.n4).join(' and ')} pixels differ)`, r.seat);
+      check('J', r.more.every(x => x.n2 <= lim), `and far 2 far 1's at the seat's six headings between (${r.more.map(x => `${x.yaw}: ${x.n2}`).join(', ')} pixels differ)`, r.more);
+      check('J', r.low.every(x => x.nFar > 0.02 * x.px && x.n2 <= lim), `and low at the tree line's foot, where the far ground was trimmed (0.4 m up: ${r.low.map(x => `${x.name} ${x.az} degrees, ${x.n2} of ${x.nFar} far pixels differ`).join('; ')})`, r.low);
+      console.log(`note J: far 2 and 4 are for the seat and the room: walked out, looking at the nearest tree's crown from its side, ${r.walk.map(x => `${x.d} m from the seat ${x.n2}`).join(', ')} pixels differ from far 1 (its far side open)`);
     }
     await ctx.close();
   } finally {

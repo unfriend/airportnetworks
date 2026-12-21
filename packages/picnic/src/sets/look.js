@@ -438,8 +438,9 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     const lk = plSwitch('look'), plain = lk === 'plain' || lk === 0 || lk === '0';
     const on = k => (plain ? 0 : +plSwitch(k) ? 1 : 0);
     L.U.uSw.value.set(on('glint'), on('tone'), on('ao'), on('sss'));
-    // (far: 0 off, 1 the park as it was, 2 to 4 its cheaper variants, meadow.js; a whole number, in uSw2.z for the shaders)
-    const g = Math.max(0, Math.min(2, +plSwitch('grass') || 0)), far = Math.max(0, Math.min(4, Math.round(+plSwitch('far') || 0)));
+    // (far: 0 off, 1 the park as it was, 2 to 4 its cheaper variants, meadow.js; a whole number, in uSw2.z for the shaders.
+    // Any other value reads as it always did, 0 and not a number off, the rest 1: a typo in a bench job is never a variant)
+    const fr = +plSwitch('far'), g = Math.max(0, Math.min(2, +plSwitch('grass') || 0)), far = fr >= 1 && fr <= 4 && fr % 1 === 0 ? fr : fr ? 1 : 0;
     L.U.uSw2.value.set(on('detail'), g, far, 0);
     L.sw.grass = g; L.sw.far = far; L.sw.plain = plain; L.sw.order = +plSwitch('order') ? 1 : 0;
     if (typeof GL !== 'undefined' && GL.world) { GL.world.updateWorldMatrix(true, false); L.U.uWorldInv.value.copy(GL.world.matrixWorld).invert(); }

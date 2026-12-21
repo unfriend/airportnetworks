@@ -59,7 +59,9 @@ this device's value. Example: `node tools/bench/bench.mjs ab picnic picnic.look 
 | Frame, the story's own part | about 2 ms standing, 3 ms near | 7.5 ms at 90 Hz, 10.3 ms at 72 Hz | untested on a headset |
 
 With `picnic.far` 2 or 4 the triangles are 145,567 an eye (9,391 fewer, all of them the far park's: 8,660 of the park's
-32,957 and 731 of the ground's 3,456 far ones), the draws, programs and textures the same; 3 draws what 1 draws.
+32,957 and 731 of the ground's 3,456 far ones), the draws, programs and textures the same; 3 draws what 1 draws. 2 and 4
+are the seat's and the room's (a head walked more than 4 m from the seat sees a near crown's far side open), the bench's
+values only; every value is measured against this build's 1, not part 122's (`src/README.md`).
 
 `src/test-picnic.mjs` holds the caps (triangles, draws, programs, each load job's call at most 18 ms) and the free head:
 every vertex at least 0.35 m from the seat's head, standing (1.6 m) and seated (1.0 m), less what moves it (the park's
