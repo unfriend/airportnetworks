@@ -1,0 +1,17 @@
+{
+  "version": "networks-v401",
+  "date": "2026-12-21",
+  "new": [
+    "In a headset, when the story's panel changes to a new chapter, the new card is drawn in one frame and sent to the graphics card in the next, not in the same frame. On the Quest 3, drawing and sending a card in one frame cost a missed frame; split over two frames it did not, so a chapter change should keep its frame time.",
+    "The same holds for every other whole redraw of the panel and the bar under it (a press, a new language). The panel shows the new card one frame later (about 10 ms), and the sharp copy, with Sharp text on, two frames later: too short to see.",
+    "A bench switch, engine.split, turns this off (0) for a comparison on the headset: then everything is as before."
+  ],
+  "test": [
+    "A new Sharp text test: at a chapter change in a session the card is drawn in one frame and sent in the next, and neither sharp copy is written until the frame after that; with the switch off, the card is sent in its own frame and the sharp copy follows at once, as before.",
+    "The Sharp text test as a whole, the engine and shell checks, and the contract test."
+  ],
+  "untested": [
+    "On the headset: whether chapter changes now keep their frame time in real use (the longest frame and missed frames at a change, picnic and network theory). An A/B round on q3x with the switch decides whether it stays on.",
+    "How it looks when worn: the new card a frame later."
+  ]
+}
