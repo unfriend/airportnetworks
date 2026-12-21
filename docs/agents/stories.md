@@ -29,8 +29,8 @@
   - 1815: The review's two examples (`exring`, `exhubs`) (2.0 KB)
 - 1836: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1889: A free head (v280 to v282) (6.7 KB)
-- 1954: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
-- 2205: From CLAUDE.md (6.4 KB)
+- 1954: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (28.6 KB)
+- 2214: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -2201,6 +2201,15 @@ patches, the 95th percentile of the frame time 11.5 against 14.2 ms; lbi 338 aga
 busy the same (81 against 80 per cent, 68 against 67), script 0.1 ms more. Every stretch agrees. So the stories keep the
 whole-card upload and the switch stays off; do not switch it on without a new measurement that says otherwise.
 The rule the verdict was read by (the session's own, stated before the run, 6 December 2026): the patches go on in the stories unless the headset shows them worse, worse meaning missed frames up by more than a quarter, or the 95th percentile of the frame time up by 0.5 ms or more, or GPU busy up by 8 points or more. Missed frames (402 to 516 and 338 to 527) and the 95th percentile (11.5 to 14.2 ms and 11.1 to 13.4 ms) were far over it.
+
+**A chapter's card in strips (networks-v399, the Cloud Forest test scene, plan row CF).** At a chapter change the main card
+and the foot were painted and sent whole in one frame, every story. Behind the bench switch `engine.strips` (default 1,
+to be decided by an A/B on q3x) such a paint is put off one tick and the main card goes to its texture in 4 strips, one a
+tick, its mipmaps after the last; the foot is put off and sent whole; Sharp text's layer write waits for the last strip
+(`docs/agents/shell.md`, "A chapter's card in strips"). By the rule above it stays on unless the headset shows it worse
+across chapter changes (missed frames up by more than a quarter, or the 95th percentile up 0.5 ms or more); what it is
+for is the longest frame and the frames over 25 ms at a chapter change. Only chapter changes: a press or a pointer stays
+one whole send, as the patches' result says.
 
 ## From CLAUDE.md
 

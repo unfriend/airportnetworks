@@ -366,9 +366,35 @@ function panelBackTick(g, Ps) {
 // header (P.head, stated by the studio's main card: v254, only the pane painted and sent, a frame later, P.dfr); the
 // foot's clock band (P.tick); a whole paint. pC and PRF are the studio's profile, read where it has them (its clock
 // pT not called by name: the ovary story's pT is a number's text)
+// (the bench's switch engine.strips, read each tick, SPEC 23.2; the Cloud Forest test scene, plan row CF, 21 December 2026)
+// A whole paint a chapter change asks for (the story's main card or foot, XR.main and XR.foot, whose signatures hold the
+// chapter's key: the chapter on show in story mode differs from the one at the panel's last paint) no longer lands in the
+// frame that first sees the change, where the chapter's sets change and build: it is put off one tick (P.stw), then the
+// card is painted whole as ever and sent to its texture in strips of rows, one a tick, through panelSend's texSubImage2D
+// (P.stq; the main card's 1,200 rows in 4 strips of 300; a value of 2 to 8 from a bench job, that many), its mipmaps
+// made once, after the last strip: until then the card's smaller copies, which a panel seen from a little way off mostly
+// samples, still hold the card before, so for those three ticks the old card shows with the new one coming through
+// strip by strip, and the whole new card stands sharp from the fourth. The foot (176 rows, under 400) is put off one tick
+// and then sent whole as ever, one send. Only a chapter change within story mode, a panel painted before and a texture on
+// the card as last sent (WebGL2; panelSent): a first paint, entering or leaving explore mode, a press, a pointer, the
+// sound's label, a panel shown again after being kept hidden (P.stc forgotten) and a forced paint go whole and at once,
+// as ever. While strips are pending: the next one goes after each tick's look (panelTick, around panelLook), whether the
+// panel is shown or not; a newer whole paint drops them and starts its own (put off a tick again when it is a chapter's,
+// else sent whole); a fade, the clock, a hover's rectangles or a pane wait for the last strip (as the 60 ms throttle
+// mostly makes them wait anyway); the switch set to 0 sends the card whole at once. The Stories screen's cards and the
+// studio (one chapter) never meet it. Counted on the panel (P.stripsPut, P.stripSends, P.stripsCut) and in a taker's
+// profile (pC: 'panel: whole paints put off a frame', 'panel: strip sends', 'panel: strip px', 'panel: strip cards',
+// 'panel: strips cut short'). 0: today's way, byte for byte
 function panelTick(P, now, force) {
+  const q = P.stq;
+  try { panelLook(P, now, force); } finally { if (q && P.stq === q) panelStrip(P); }
+}
+function panelLook(P, now, force) {
   TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;   // (the bench's switch for the text memo, v289: read each tick, SPEC 23.2)
-  if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
+  const st = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.strips', 1) : 1, sw = P.stw;   // (the strips' switch, read each tick; sw: put off at the last tick)
+  if (sw) P.stw = 0;
+  if (P.stq && !st) { P.stq = null; P.tex.needsUpdate = true; P.full = (P.full || 0) + 1; if (typeof pC === 'function') pC('panel: whole uploads'); }   // (switched off with strips to go: the card whole now)
+  if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) { P.stc = null; return; }
   const first = (typeof PANEL_SIG_FIRST !== 'undefined' && !!PANEL_SIG_FIRST) || !!(P.bars && P.bars.length) || !!(P.pickers && P.pickers.length);
   if (!first && !force && now - P.t < 60) return;   // (the throttle before the signature: P.sig() builds a string each call)
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + XR.fontOK, s = base + (k < 0 ? '' : sg.slice(k)) + '|' + P.hover;
@@ -404,10 +430,20 @@ function panelTick(P, now, force) {
   // upload with its mipmaps on the Quest (17 to 37 ms frames). Such a paint waits one frame (P.dfr): the press's own frame
   // and the paint's are then two frames, the card a frame (8 ms) later, which nobody sees beside the 60 ms a card may lag
   const hd = !R && P.head ? P.head(P) : null, pane = hd !== null && hd === P.hd && !!P.last && P.nd > 0 && P.paneEnd > 0;   // (P.last emptied: the whole card asked for)
+  if (P.stq && !force && (R || pane)) return;   // (engine.strips: a fade, the clock, a hover's rectangles or a pane wait for the last strip)
   if (pane && !P.dfr && !force) { P.dfr = 1; if (pc) pc('panel: pane paints put off a frame'); return; }
   if (P.head) P.dfr = 0;
+  // (engine.strips) the chapter on show, where this panel's signature holds it; ns: the strips this whole paint is sent in
+  // (0: whole, now, as ever; 1: put off a tick, then whole)
+  const ck = (P === XR.main || P === XR.foot) && typeof curCh !== 'undefined' && curCh && typeof APP !== 'undefined' && APP.mode === 'story' ? curCh.key : null;
+  let ns = 0;
+  if (!R && !pane) {
+    if (P.stq) { P.stq = null; P.stripsCut = (P.stripsCut || 0) + 1; if (pc) pc('panel: strips cut short'); }   // (a newer whole card: the strips to go dropped)
+    if (st && !force && ck !== null && P.stc != null && ck !== P.stc && panelSent(P)) ns = P.h < 400 ? 1 : st >= 2 ? Math.min(8, Math.floor(st)) : 4;
+    if (ns && !sw) { P.stw = 1; P.stripsPut = (P.stripsPut || 0) + 1; if (pc) pc('panel: whole paints put off a frame'); return; }
+  }
   P.t = now;
-  P.last = s; P.base = base; P.fb = null; P.sg = sg; P.fo = XR.fontOK; P.hv = P.hover;
+  P.last = s; P.base = base; P.fb = null; P.sg = sg; P.fo = XR.fontOK; P.hv = P.hover; P.stc = ck;
   const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = typeof PRF === 'object' && PRF.on ? performance.now() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // (v236) a fade alone is painted only inside its bands too (clipped; the drawing calls all run, so P.regions and P.fb
@@ -435,9 +471,31 @@ function panelTick(P, now, force) {
     if (pc) { pc('panel: pane patches'); pc('panel: pane patch px', P.w * Math.max(0, y1 - y0)); }
     return;
   }
+  if (ns > 1) {   // (engine.strips: the card a strip of rows a tick, the first now; panelStrip)
+    const h = Math.ceil(P.h / ns), S = [];
+    for (let y = 0; y < P.h; y += h) S.push([0, y, P.w, Math.min(h, P.h - y)]);
+    P.stq = { R: S, i: 0 }; panelStrip(P);
+    return;
+  }
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
   if (pc) { pc('panel: whole uploads'); pc('panel: whole upload px', P.w * P.h); }
+}
+// (engine.strips) the next strip of a card painted whole (P.stq), copied from its canvas and sent (panelSend:
+// texSubImage2D), its mipmaps only after the last. A texture not on the card as last sent (a whole upload to come, a
+// context lost) takes the canvas whole as it goes: the strips to go are dropped
+function panelStrip(P) {
+  const Q = P.stq, r = Q.R[Q.i++], last = Q.i >= Q.R.length, ok = panelSent(P);
+  if (last || !ok) P.stq = null;
+  if (!ok) return;
+  panelSend(P, [r], true, !last);
+  P.stripSends = (P.stripSends || 0) + 1;
+  if (typeof pC === 'function') { pC('panel: strip sends'); pC('panel: strip px', r[2] * r[3]); if (last) pC('panel: strip cards'); }
+}
+// (engine.strips) the panel's texture on the card as the canvas was last sent (no whole upload to come), on WebGL2,
+// where a part of a mipmapped card can be sent alone (panelPatch): else a whole paint goes whole, as ever
+function panelSent(P) {
+  try { const R = GL.renderer, pr = R.properties.get(P.tex); return !!(R.capabilities.isWebGL2 && pr && pr.__webglTexture && pr.__version === P.tex.version); } catch (e) { return false; }
 }
 // (T3: the studio's, v136; in panelTick's text, which every taker has, so a story's text that names only panelTick has it)
 // the button pointed at changed, nothing else (the same signature): the rectangles of what is drawn lit by it (its
@@ -526,15 +584,16 @@ function panelFade(P) {
   return R.reduce((n, r) => n + r[3], 0) > FADE.most * P.h ? null : R;
 }
 //#part panelSend
-// the rows panelFade found (or the studio's pane, pane true: not counted as a fade's), copied from the card's canvas to a
-// small one and sent as they are
-function panelSend(P, R, pane) {
+// the rows panelFade found (or the studio's pane, or a strip, pane true: not counted as a fade's), copied from the card's
+// canvas to a small one and sent as they are; noMip: none of them followed by the mipmaps (engine.strips: a card's strips
+// but the last)
+function panelSend(P, R, pane, noMip) {
   const cv = FADECV = FADECV || document.createElement('canvas');
   R.forEach((r, k) => {
     if (cv.width !== r[2] || cv.height !== r[3]) { cv.width = r[2]; cv.height = r[3]; }
     const c = cv.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, r[2], r[3]); c.drawImage(P.cv, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
-    panelPatch(P, cv, r[0], r[1], k < R.length - 1);   // (its mipmaps made once, after the last)
+    panelPatch(P, cv, r[0], r[1], noMip || k < R.length - 1);   // (its mipmaps made once, after the last)
   });
   if (!pane) P.faded = (P.faded || 0) + 1;
 }

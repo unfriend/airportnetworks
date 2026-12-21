@@ -1665,7 +1665,12 @@ shared `panelTick`'s button patches, `tools/engine/e6_panels.js`, v291; default 
 stories and the Stories screen, 1 for the studio; 1: a change of what is pointed at repaints the pane whole and sends only
 the lit rectangles, not the whole card; the studio's own small-canvas patches are its own way behind `HOVER_OWN`; read at
 every `panelTick`, never only at load; a taker opts a pane out with a stated `panelHoverOK(P)`, which none does), described
-in `docs/agents/shell.md`. `sharp.read` (Sharp text's write of a panel into its layer, `index.html`, plan row M2b,
+in `docs/agents/shell.md`. `engine.strips` (the shared `panelTick`'s whole paint at a chapter change, `tools/engine/e6_panels.js`,
+v399, the Cloud Forest test scene, plan row CF; default 1: a whole paint of a story's main card or foot that a chapter
+change in story mode asks for is put off one tick, then the main card goes to its texture in 4 strips of 300 rows, one a
+tick, its mipmaps after the last, and the foot whole; Sharp text's layer write of the panel waits for the last strip; a
+number from 2 to 8: that many strips; 0: as before v399, byte for byte; read at every `panelTick`, so an `ab` step needs no
+reopening; the Stories screen and the studio never meet it), described in `docs/agents/shell.md`. `sharp.read` (Sharp text's write of a panel into its layer, `index.html`, plan row M2b,
 single-frame hitches, December 2026; default 0: `UNPACK_ROW_LENGTH` put back to 0, not read; 1: read back first, as
 before, a wait for the GPU process each write; read at each write), described in `docs/agents/shell.md`, "Sharp text".
 `net.sel2` (the shared network viewer's neighbours' links, NETD in `tools/engine/e2_scene.js`, plan row V5, December 2026;
