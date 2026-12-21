@@ -842,6 +842,7 @@ function xrHome() { if (xrHomeOK()) try { HOST.home.hosted(XR_HOME); } catch (e)
 const _xUp = new THREE.Vector3(0, 1, 0);
 //#part xrBegin
 function xrBegin(frame, dt) {
+  XR.xf = frame;   // (this frame's XRFrame: a card's last strip stamps it, P.stf, so Sharp text's layer write waits for the next frame; engine.strips)
   xrSettings();
   const ref = GL.renderer.xr.getReferenceSpace();
   const pose = frame && ref ? frame.getViewerPose(ref) : null;

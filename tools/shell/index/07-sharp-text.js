@@ -142,6 +142,10 @@ Object.assign(HOST.xr, (function () {
     if (L.fail === 90) { SH.err = what + ': ' + msg(e); log('sharp text', { err: SH.err, which: L.which, order: L.order }); }
   }
   const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _u = new THREE.Vector3();
+  // (the bench's switch engine.strips, the Cloud Forest test scene, plan row CF) a story panel whose card is kept from its
+  // layer in frame f: its whole paint put off a frame after a chapter's change (P.stw), its strips still going to its
+  // texture (P.stq), or f the frame its last strip and the card's mipmaps went in (P.stf, that frame's XRFrame)
+  const held = (P, f) => !!(P && (P.stw || P.stq || (P.stf && P.stf === f)));
   // shown: it and every parent up to a scene visible
   const shown = o => { for (let n = 0; o && n < 64; o = o.parent, n++) { if (!o.visible) return false; if (o.isScene) return true; } return false; };
   // each frame after the story's (none: nothing on show, as while the next story builds)
@@ -190,12 +194,12 @@ Object.assign(HOST.xr, (function () {
       // (written when it has nothing, when the compositor asks, at once when the menu was drawn again whole (its texture's
       // version: a tab, a page), else when its canvas changed and the gap has passed: 50 ms for the menu's patches, its
       // buttons' light as you point, 100 ms for the panels; longer while writes are slow; and (the bench's switch
-      // engine.strips, the Cloud Forest test scene, plan row CF) not while a story panel's card still goes to its texture in
-      // strips, P.stq, a strip a frame after a chapter's paint: so the layer's whole write never lands in the paint's frame,
-      // but with the last strip at the earliest)
+      // engine.strips) not while a story panel's card is held, from a chapter's paint put off through its strips to the frame
+      // of its last strip (held), so the layer's whole write never shares a frame with the paint, a strip or the mipmaps but
+      // comes the frame after the last strip at the earliest; the foot's held with the main card's, so the two change together)
       const nd = P.nd || 0, redraw = !!ly.needsRedraw, whole = P.nv !== undefined && P.nv !== L.nv;
       const g2 = L.which === 'menu' ? Math.max(50, SH.ms * 10) : gap;
-      if (!L.has || redraw || whole || (L.nd !== nd && now - L.at >= g2 && !P.stq)) write(L, P, f, nd, now);
+      if (!L.has || redraw || whole || (L.nd !== nd && now - L.at >= g2 && !held(P, f) && !(L.which === 'foot' && held(sp && sp.main, f)))) write(L, P, f, nd, now);
       if (L.has) { want.set(m, L.order === 'front' ? 'none' : 'hole'); n++; }   // (the hole only once the layer has the panel)
     }
     for (const m of [...SH.mats]) if (!want.has(m)) blend(m, null);

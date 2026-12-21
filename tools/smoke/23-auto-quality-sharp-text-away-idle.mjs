@@ -799,6 +799,78 @@ block('sharp text', async () => {
     await end();
     if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
   });
+  // (v399, the bench's switch engine.strips, the Cloud Forest test scene, plan row CF) a chapter's change in the session,
+  // the story paused and both layers written long ago (their gap passed): the main card's whole paint is put off a frame
+  // (P.stw), then sent in 4 strips, one a frame (P.stq), the last stamping its frame (P.stf); neither layer is written from
+  // the put-off frame through the last strip's (the foot's held with the main card's), both the frame after, the main
+  // layer holding the new card. Then another chapter, and the switch set to 0 (a stand-in HOST.bench.ab, read each tick)
+  // after the second strip: the card goes whole at once (its texture's version) and the layer is written in that frame or
+  // the next. A gate dropped, reversed or never let go turns this red
+  await step('sharp text: a chapter\'s card in strips (engine.strips, v399): no layer write from the put-off frame through the last strip\'s, the main\'s and the foot\'s both the frame after; the switch at 0 mid-strips lets the write go at once', async () => {
+    const bad = [];
+    await open('airports&sharp=layer');
+    await start();
+    const r = await fp.evaluate(async () => {
+      const F = window.__fp, S = window.__sh, pk = x => HOST.cur.peek(x), B0 = HOST.bench, AB = { 'engine.strips': 1 }, t00 = performance.now();
+      HOST.bench = Object.assign(Object.create(B0 || null), { ab: (n, d) => (n in AB ? AB[n] : B0 && B0.ab ? B0.ab(n, d) : d) });
+      try {
+        const sp = HOST.cur.panels(), M = sp.main, Ft = sp.foot, LM = S.layers.find(L => L.init.h === 1200), LF = S.layers.find(L => L.init.h === 176);
+        if (!M || !Ft || !LM || !LF) return { err: 'no panels or layers' };
+        pk("(APP.mode === 'story' || APP.enterStory(0), APP.playing = false, 1)");
+        // frames until nothing is painted or written for longer than the layers' gap (100 ms, or 20 times a write's mean)
+        const quiet = async () => {
+          const g = Math.max(100, HOST.xr.sharpState().ms * 20) + 300; let w = '', t = performance.now();
+          while (performance.now() - t < g && performance.now() - t00 < 60000) {
+            const k = [LM.writes, LF.writes, M.nd || 0, Ft.nd || 0].join();
+            if (k !== w) { w = k; t = performance.now(); }
+            F.step(1); await new Promise(res => setTimeout(res, 4));
+          }
+        };
+        const snap = () => ({ wm: LM.writes, wf: LF.writes, stw: !!M.stw, fstw: !!Ft.stw, stq: M.stq ? M.stq.i : -1, ss: M.stripSends || 0, sp: M.stripsPut || 0, nd: M.nd || 0, fnd: Ft.nd || 0, ver: M.tex.version });
+        const next = () => { const i = +pk('CH.indexOf(curCh)'), n = +pk('CH.length'); return i + 1 < n ? i + 1 : i - 1; };
+        // (frames a few ms apart, as the panels' 60 ms throttle counts real time, until the card's strips are done or stopped
+        // and 4 frames more, 150 at most)
+        const run = async (X, x0, fn) => { for (let k = 0, end = -1; k < 150 && (end < 0 || k <= end + 4); k++) { F.step(1); X.push(snap()); if (end < 0 && fn(k, X[k], x0)) end = k; await new Promise(res => setTimeout(res, 4)); } };
+        // 1: the switch at 1, a chapter's change
+        await quiet();
+        const j = next(), a0 = snap(), A = [];
+        pk('APP.seek(CH[' + j + '].na + 2)');
+        await run(A, a0, (k, x) => x.ss > a0.ss && x.stq < 0);
+        const d1 = S.layerDiff(0);
+        // 2: another chapter, the switch set to 0 after the second strip
+        await quiet();
+        const j2 = next(), b0 = snap(), B = []; let at = -1;
+        pk('APP.seek(CH[' + j2 + '].na + 2)');
+        await run(B, b0, (k, x) => { if (at < 0 && x.stq === 2) { at = k; AB['engine.strips'] = 0; } return at >= 0 && k > at; });
+        return { a0, A, d1, b0, B, at, ch: [j, j2] };
+      } finally { if (B0 === undefined) delete HOST.bench; else HOST.bench = B0; }
+    });
+    if (r.err) bad.push(r.err);
+    else {
+      const A = r.A, a0 = r.a0, p = A.findIndex(x => x.sp > a0.sp), e = A.findIndex((x, k) => k > p && x.stq < 0 && x.ss > a0.ss);
+      const wm = A.findIndex(x => x.wm > a0.wm), wf = A.findIndex(x => x.wf > a0.wf), fp = A.findIndex(x => x.fnd > a0.fnd);
+      const line = A.map((x, k) => k + ':' + [x.stw ? 'w' : '', x.stq >= 0 ? 'q' + x.stq : '', x.ss - a0.ss, x.wm - a0.wm, x.wf - a0.wf].join('/')).join(' ');
+      if (p < 0 || !A[p].stw) bad.push('no whole paint put off at the chapter\'s change (chapter ' + r.ch[0] + '): ' + line);
+      else if (e < 0 || A[e].ss - a0.ss !== 4 || e - p !== 4) bad.push('not 4 strips, one a frame, from the frame after the put-off: ' + line);
+      else {
+        if (wm !== e + 1) bad.push('the main layer written in frame ' + wm + ', not the frame after the last strip (' + (e + 1) + '; put off in ' + p + '): ' + line);
+        // (the foot's own throttle may bring its paint after the main card's last strip: then its write follows its own paint)
+        if (fp < 0) bad.push('the foot not painted at the chapter\'s change: ' + line);
+        else if (fp <= e ? wf !== e + 1 : wf < fp) bad.push('the foot\'s layer written in frame ' + wf + ' (painted in ' + fp + '), not with the main\'s (' + (e + 1) + '): ' + line);
+        if (!(r.d1.mean <= 2)) bad.push('the main layer after the strips: ' + JSON.stringify(r.d1));
+      }
+      const B = r.B, b0 = r.b0, at = r.at, wb = B.findIndex(x => x.wm > b0.wm);
+      const lineB = B.map((x, k) => k + ':' + [x.stw ? 'w' : '', x.stq >= 0 ? 'q' + x.stq : '', x.ss - b0.ss, x.wm - b0.wm, x.ver - b0.ver].join('/')).join(' ');
+      if (at < 0) bad.push('no strips to stop (chapter ' + r.ch[1] + '): ' + lineB);
+      else {
+        if (wb >= 0 && wb <= at) bad.push('the main layer written mid-strips, frame ' + wb + ': ' + lineB);
+        if (B[at + 1].stq >= 0 || B[at + 1].ver === B[at].ver) bad.push('the switch at 0 did not send the card whole at once: ' + lineB);
+        if (wb < 0 || wb > at + 2) bad.push('the switch at 0: the layer not written within two frames (' + wb + ', switched after ' + at + '): ' + lineB);
+      }
+    }
+    await end();
+    if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
+  });
   await ctx.close();
 });
 // Away from every station (v136): a headset in a shared room that has walked into no circle (HOST.room.away) has its

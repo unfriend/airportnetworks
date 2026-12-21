@@ -29,8 +29,8 @@
   - 1815: The review's two examples (`exring`, `exhubs`) (2.0 KB)
 - 1836: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1889: A free head (v280 to v282) (6.7 KB)
-- 1954: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (28.6 KB)
-- 2214: From CLAUDE.md (6.4 KB)
+- 1954: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (28.7 KB)
+- 2215: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -2205,8 +2205,9 @@ The rule the verdict was read by (the session's own, stated before the run, 6 De
 **A chapter's card in strips (networks-v399, the Cloud Forest test scene, plan row CF).** At a chapter change the main card
 and the foot were painted and sent whole in one frame, every story. Behind the bench switch `engine.strips` (default 1,
 to be decided by an A/B on q3x) such a paint is put off one tick and the main card goes to its texture in 4 strips, one a
-tick, its mipmaps after the last; the foot is put off and sent whole; Sharp text's layer write waits for the last strip
-(`docs/agents/shell.md`, "A chapter's card in strips"). By the rule above it stays on unless the headset shows it worse
+tick, its mipmaps after the last; the foot is put off and sent whole; Sharp text's layer write waits from the put-off
+frame through the last strip's and comes the frame after, the foot's with the main card's (`docs/agents/shell.md`, "A
+chapter's card in strips"). By the rule above it stays on unless the headset shows it worse
 across chapter changes (missed frames up by more than a quarter, or the 95th percentile up 0.5 ms or more); what it is
 for is the longest frame and the frames over 25 ms at a chapter change. Only chapter changes: a press or a pointer stays
 one whole send, as the patches' result says.
