@@ -624,6 +624,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `test-lab.mjs`; `README.md`, `SPEC.md`); its plans `bench/plans/drawlab.json` and, since step 10, `drawlab-ab.json`
   (the shared drawing parts against its own drawing on the switch `drawlab.parts`; both by hand only);
   `docs/agents/stories.md`, "Draw lab".
+- `packages/picnic/` - *On the blanket* (the Cloud Forest test scene, plan row CF, on the Experiments set, no `order`): `story.json`,
+  `main.js` (built), `minis.js` (built), `README.md`, `data/scene.bin` (the generated meshes and bakes), `src/` (`build.mjs`;
+  `data/*.mjs`, the generator of `scene.bin`, `gen_scene.mjs` its driver; `sets/` (`data.js`, `look.js`, `meadow.js`, `rug.js`,
+  `person.js`); `engine/` (`e2_scene.js`, `e3_story.js`, `e4_explore.js`, `e5_xr.js`, `e6_panels.js`); `minis.js`;
+  `test-data.mjs`, `test-picnic.mjs`; `README.md`); `docs/agents/stories.md`, "On the blanket".
 - `packages/starter-net/`, `starter-cell/`, `starter-protein/`, `starter-body/`, `starter-zoom/`, `starter-data/` - the starters' six
   examples (on the Experiments set, 10 December 2026, no `order`), each written by `node tools/packages/new.mjs <key>
   --<kind> --build` from `tools/packages/template-<kind>/`: `story.json` and `README.md` by hand, `main.js` (built), `src/`

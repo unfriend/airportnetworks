@@ -1,35 +1,36 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 41: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (20.5 KB)
-- 224: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (37.4 KB)
-- 555: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 595: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 667: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 689: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 737: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 760: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 807: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 837: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 885: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 949: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 1028: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 1132: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1218: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1301: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1370: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1420: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1474: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1548: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1602: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1629: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1702: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
-- 1754: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
-  - 1789: The review's two examples (`exring`, `exhubs`) (2.0 KB)
-- 1810: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1863: A free head (v280 to v282) (6.7 KB)
-- 1928: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
-- 2179: From CLAUDE.md (6.4 KB)
+- 42: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (20.5 KB)
+- 225: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (37.4 KB)
+- 556: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 596: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 668: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 690: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 738: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 761: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 808: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 838: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 886: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 950: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 1029: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 1133: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1219: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1302: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1371: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1421: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1475: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1549: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1603: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1630: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1703: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
+- 1755: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
+- 1780: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
+  - 1815: The review's two examples (`exring`, `exhubs`) (2.0 KB)
+- 1836: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1889: A free head (v280 to v282) (6.7 KB)
+- 1954: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.7 KB)
+- 2205: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1750,6 +1751,31 @@ bench/plans/drawlab.json`; written from the ladders by `src/plan.mjs`, `--check`
   With one it would be one of the app's own (`app: true`), whose smoke block (by its key) asks what a narrated story has:
   tried on 10 December 2026 with `order` 210, the block `drawlab` failed *slideshow* (`AUD.pos()` of a null `AUD`: no
   recording) and *sound effects* (no cues), its six other steps passing.
+
+## On the blanket (`packages/picnic/`, a test scene on the Experiments set)
+
+*On the blanket* (kick *One person, life size*, `list: "experiments"`, no `order`; the Cloud Forest test scene, plan row CF,
+stage A; design: `docs/history/cloud-forest-picnic-design-2026-12-20.md`): a test of how real a scene can look in a headset.
+One person asleep on a tartan blanket in a park in the evening sun, life size at your feet. A held moment of 48 s with
+panel lines only (no narration, no sound): the park (0 to 16 s), coming closer with four labels (16 to 32 s), how it is
+made (32 to 48 s), then explore mode. Details: `packages/picnic/README.md`, `src/README.md`.
+
+- **Sets**: `meadow` (ground, grass, flowers, park, sky), `rug` (the blanket and the picnic things), `person` (skin, hair,
+  cloth). `src/sets/look.js`'s `PLOOK` holds the shared uniforms and the GLSL chunks: tone writes sRGB itself (never
+  `renderer.toneMapping`), the glint is made in world space, the shade and sun-visibility bakes are read from
+  `data/scene.bin`, made offline by the generator `src/data/gen_scene.mjs` (`--check` compares its hash). Rebuild: `node
+  packages/picnic/src/build.mjs && node tools/packages/scan.mjs`.
+- **Life size**: its own `e5_xr.js` after the tutorial's floor (the floor plane where the session gives one, else 1.6 m
+  below the head); the grip carries the panel, never the scene. In AR everything but the sky shows. Its own `e2`, `e5`
+  and `e6` files, `e6` a whole copy of the default panel parts with the picnic's own hint.
+- **Look tab** (explore mode): this device's own `PLOOK.X`, never in `collab.state()`.
+- **Bench**: the switches `picnic.glint`, `tone`, `ao`, `detail`, `sss`, `grass`, `far` and `look`, read every frame
+  through `HOST.bench.ab`; the routine plans skip it (`bench/plans/after.json`, `dev.json`, their `skip`).
+- **Budgets** (measured headless): about 129k triangles, 11 draws, 11 programs, no blended layer, `scene.bin` 3.4 MB;
+  untested on a headset.
+- **Credit**: the techniques are from Cloud Forest by Robin Witzner (MIT), rewritten in our own code: no code, images or
+  sound of theirs. The credit is on the last panel and in the Scene tab.
+- **Test**: `packages/picnic/src/test-picnic.mjs` (`docs/agents/testing.md`), and `test-data.mjs`.
 
 ## The starters' examples (`packages/starter-*`, on the Experiments set)
 

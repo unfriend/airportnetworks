@@ -105,6 +105,11 @@ main set; #experiments opens it too. In it:
      drawing; press Explore and pick the scene Hidden balls to judge the cuts
      that leave out the balls nobody sees, and give each a verdict
      (packages/drawlab/main.js; was hidden until 10 December 2026, #drawlab)
+  - On the blanket: one person asleep on a picnic blanket in a park in the
+     evening sun, life size at your feet; a test of how real a scene can look
+     in a headset, with no voice. The look follows techniques from Cloud
+     Forest by Robin Witzner (MIT), rewritten in our own code
+     (packages/picnic/main.js)
   - Six story starters, each an example made from one of the templates a new
      story starts from (tools/packages/new.mjs), with made-up or the app's own
      example data and no voice: a network, a cell, proteins, the body, a zoom
