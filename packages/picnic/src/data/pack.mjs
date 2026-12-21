@@ -26,8 +26,8 @@ export function packMesh(m) {
   if (n > 65535) throw new Error('pack: a mesh over 65535 vertices');
   return { n, box: [lo, hi], uvBox: [u0, v0, um, vm], arrays: { pos, nrm, tan, uv, bake: m.bake, misc: m.misc, tint: m.tint, idx: Uint16Array.from(m.tri) } };
 }
-export function writeScene(hash, meshes, maps, stats) {
-  const parts = [], header = { v: 1, hash, meshes: {}, maps: {}, stats };
+export function writeScene(hash, meshes, maps, stats, extra = {}) {
+  const parts = [], header = Object.assign({ v: 1, hash, meshes: {}, maps: {}, stats }, extra);   // (extra: more keys for the header, e.g. the buttons)
   let off = 0;
   const put = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), o = off; parts.push(b); off += b.length; const pad = (4 - (off % 4)) % 4; if (pad) { parts.push(Buffer.alloc(pad)); off += pad; } return [o, a.length]; };
   for (const [name, m] of Object.entries(meshes)) {

@@ -7,7 +7,7 @@
 // buttons and a collar band rolled round the neck, the seams (the armholes, the shorts' outer seams) as soft ridges and
 // the hems as turned bands with their stitch line: every fold a millimetre or more across several millimetres, so the
 // 3 mm cells and the field's normals carry it.
-import { roundCone, capsule, sphere, ellipsoid, union, inter, diff, custom, offset, displace, noise3, norm, sub, dot, add, mul, cross } from './sdf.mjs';
+import { roundCone, capsule, sphere, ellipsoid, union, inter, diff, custom, offset, displace, noise3, compile, norm, sub, dot, add, mul, cross } from './sdf.mjs';
 
 export function clothFields(P, D) {
   const { W, U, Rv, axes, knees: K } = P, UP = [0, 1, 0], nS = noise3(61), nF = noise3(67);
@@ -30,7 +30,9 @@ export function clothFields(P, D) {
     const da = a - a0, dr = r - r0, d = Math.hypot(da, dr) + 1e-9, ang = Math.atan2(dr, da), fan = Math.max(0, (da * ta + dr * tr) / d);
     return amp * Math.sin(ang * count + ph + 2 * nF(da * 9, dr * 9, ph)) * ss(0.015, 0.045, d) * gs(d, reach) * fan * fan;
   };
-  const pitL = radial(0.075, -0.165, -0.6, 0.8, 9, 0.08, 0.0018, 0.4), pitR = radial(0.075, 0.165, -0.6, -0.8, 9, 0.08, 0.0018, 2.1);
+  const pitL = radial(0.075, -0.165, -0.6, 0.8, 9, 0.08, 0.0032, 0.4), pitR = radial(0.075, 0.165, -0.6, -0.8, 9, 0.08, 0.0032, 2.1);
+  // (the shirt's drag folds from the sides of the waist up towards the middle of the chest: stage B fixes)
+  const dragL = radial(-0.30, -0.175, 0.75, 0.66, 11, 0.13, 0.0026, 0.9), dragR = radial(-0.30, 0.175, 0.75, -0.66, 11, 0.13, 0.0026, 2.6);
   const crotch = radial(-0.455, 0.0, 0.8, 0, 9, 0.08, 0.0016, 1.3);
   const pos = v => (v + Math.sqrt(v * v + 1e-7)) * 0.5;   // (a fold that only stands out: over the shorts, so they never show through)
   // the shirt: the torso from the waist to the collar, the sleeves to half the upper arm
@@ -48,10 +50,11 @@ export function clothFields(P, D) {
     const [a, r, n] = local(x, y, z), side = Math.min(1, Math.max(0, (0.13 - n) / 0.09)), top = 1 - side;
     let d = baseS(x, y, z), fo = 0;
     // folds: soft wrinkles all over, from the armpits, bunched over the waist, long drapes where the sides lie on the blanket
-    fo += 0.0021 * (0.6 * nS(a * 28, r * 28, n * 10) + 0.4 * nF(a * 9 + r * 4, r * 60, n * 30));
-    fo += (pitL(a, r) + pitR(a, r)) * top;
-    fo += 0.0016 * Math.sin(a * TAU / 0.034 + 2.5 * nS(r * 7, a * 3, 1.7)) * ss(-0.24, -0.32, a) * gs(r, 0.16);
-    fo += 0.0024 * Math.sin(a * TAU / 0.065 + 3 * nF(a * 5, r * 2, 4.2)) * side * ss(0.06, 0.13, Math.abs(r)) * (1 - ss(0.17, 0.205, a));
+    // (stage B fixes: every fold about half as deep again, 3 to 4 mm: at 2 mm the shirt read as an inflated shell)
+    fo += 0.0036 * (0.6 * nS(a * 28, r * 28, n * 10) + 0.4 * nF(a * 9 + r * 4, r * 60, n * 30));
+    fo += (pitL(a, r) + pitR(a, r) + dragL(a, r) + dragR(a, r)) * top;
+    fo += 0.0024 * Math.sin(a * TAU / 0.034 + 2.5 * nS(r * 7, a * 3, 1.7)) * ss(-0.24, -0.32, a) * gs(r, 0.16);
+    fo += 0.0034 * Math.sin(a * TAU / 0.065 + 3 * nF(a * 5, r * 2, 4.2)) * side * ss(0.06, 0.13, Math.abs(r)) * (1 - ss(0.17, 0.205, a));
     const over = ss(-0.18, -0.22, a); d += fo * (1 - over) + pos(fo) * over;
     // the placket: a strip 3.2 cm wide down the front standing 1.2 mm proud, its overlap's edge (the wearer's left) a step
     const e = r - 0.004, onFront = ss(0.11, 0.15, n) * (1 - ss(0.16, 0.19, a));
@@ -62,16 +65,24 @@ export function clothFields(P, D) {
     for (const [t, dd, L] of [upL(x, y, z), upR(x, y, z)]) if (dd < 0.11) {
       d += 0.0012 * ss(0.46 * L - 0.024, 0.46 * L - 0.020, t) - 0.0006 * gs(t - (0.46 * L - 0.017), 0.0022);   // (the hem)
       d -= 0.0008 * gs(t - 0.022, 0.0028) * ss(0.11, 0.08, dd);   // (the armhole's seam)
-      d += 0.0014 * Math.sin(t * TAU / 0.032 + 2 * nS(t * 9, dd * 9, 2.2)) * ss(0.20, 0.05, t) * 0.6;   // (gathered under the arm)
+      d += 0.0026 * Math.sin(t * TAU / 0.032 + 2 * nS(t * 9, dd * 9, 2.2)) * ss(0.20, 0.05, t) * 0.6;   // (gathered under the arm)
     }
-    d += 0.0010 * ss(-0.345, -0.352, a) - 0.0005 * gs(a + 0.348, 0.0025);
+    // the hem (stage B fixes): over its last 1.5 cm the shirt comes down onto the shorts (2.1 mm over them at the edge),
+    // the turned band of its last centimetre 0.8 mm proud with its stitch line: a step at the cut of about 3 mm, not 6
+    const tap = ss(-0.352, -0.367, a);
+    if (tap > 0) d = d * (1 - tap) + (shortsSlack(x, y, z) + 0.0021) * tap;
+    d += 0.0008 * ss(-0.3575, -0.3605, a) - 0.0004 * gs(a + 0.3590, 0.0016);
     return d;
   };
   const shirtBase = offset(P.core, shirtSlack);
   const buttons = [];
   for (let k = 0; k < 6; k++) { const a = 0.17 - k * 0.088; buttons.push(ellipsoid(W(a, 0.004, 0.0), [U, Rv, UP], [0.0055, 0.0055, 0.0025], 'button')); }
   // (each button lifted onto the shirt's top: found by marching down to the surface at its place, below)
-  const shirt = inter(0.003, shirtBase, shirtMask);
+  // the left forearm and hand on the belly press the shirt in a little (stage B fixes): the shirt kept 0.6 mm off their
+  // skin, so no finger is ever inside it (the cloth's triangles inside the skin are dropped: that made holes under them)
+  const hF = compile(P.restL), hc = add(mul(K.wrL, 0.6), mul(K.elL, 0.4)), hR = 0.30;   // (the forearm and the hand within hR of hc)
+  const handPad = custom((x, y, z) => { const e = Math.hypot(x - hc[0], y - hc[1], z - hc[2]) - hR; return e > 0.01 ? e : hF(x, y, z) - 0.0006; }, hc, hR, 'shirt', 2);
+  const shirt = diff(0.003, inter(0.003, shirtBase, shirtMask), handPad);
   // the shorts: the pelvis from the waist, the legs to mid-thigh
   const shortsMask = custom((x, y, z) => {
     const [a, r] = local(x, y, z);
@@ -89,13 +100,24 @@ export function clothFields(P, D) {
     d += 0.0016 * Math.sin(tr * TAU / (0.040 + 0.012 * nF(tr * 4, dr * 4, 5.5)) + 4 * nS(tr * 5, dr * 12, 3.1)) * ss(0.20, 0.05, tr) * ss(0.15, 0.10, dr);
     // the legs' hems, turned up 3 cm with a step, and the outer seams along the thighs
     for (const [t, dd, L, sd, hip, ax] of [[tl, dl, Ll, -1, K.hipL, dL], [tr, dr, Lr, 1, K.hipR, dR]]) if (dd < 0.15) {
-      d += 0.0018 * ss(0.52 * L - 0.034, 0.52 * L - 0.030, t) - 0.0006 * gs(t - (0.52 * L - 0.027), 0.0022);
+      // (stage B fixes: the leg widens over its last 10 cm to stand 1 cm further off the thigh at the hem, and the turn-up
+      // stands 2.5 mm proud with a 0.8 mm groove at its fold; the opening is carved below)
+      d += 0.009 * ss(0.52 * L - 0.10, 0.52 * L, t);
+      d += 0.0025 * ss(0.52 * L - 0.034, 0.52 * L - 0.030, t) - 0.0008 * gs(t - (0.52 * L - 0.027), 0.0022);
       const q0 = sub([x, y, z], hip), q = sub(q0, mul(ax, dot(q0, ax))), out = dot(q, mul(Rv, sd)) / Math.max(1e-6, Math.hypot(...q));
       d += 0.0007 * gs(out - 1, 0.035) * ss(0.02, 0.06, t);
     }
     return d;
   };
-  const shorts = inter(0.003, offset(P.core, shortsSlack), shortsMask);
+  // the legs' openings (stage B fixes: not a cut tube): inside each hem a hollow 1.6 cm deep, 1.2 cm off the thigh, so the
+  // cloth's inner wall and a shaded gap show round the thigh
+  const opening = [[K.hipL, K.knL, thL], [K.hipR, K.knR, thR]].map(([hip, kn, fl]) => { const L = Math.hypot(...sub(kn, hip)), c = add(hip, mul(sub(kn, hip), 0.52)); return custom((x, y, z) => {
+    const [t, dd] = fl(x, y, z), rt = 0.086 + (0.052 - 0.086) * Math.max(0, Math.min(1, t / L));
+    return Math.max(dd - (rt + 0.012), 0.52 * L - 0.016 - t, t - (0.52 * L + 0.04));
+  }, c, 0.15, 'shorts'); });
+  // (the fingertips reach the waistband under the shirt: the shorts kept off them too)
+  const handPadS = custom(handPad.f, hc, hR, 'shorts', 2);
+  const shorts = diff(0.002, diff(0.003, inter(0.003, offset(P.core, shortsSlack), shortsMask), handPadS), union(0, opening));
   // the jumper: a knit roll across the body under the head, its turns as a shallow spiral, its knit as bumps
   const jc = W(0.36, 0, 0.058), jL = 0.21, jR = 0.056, nK = noise3(71);
   const roll = custom((x, y, z) => {
@@ -107,5 +129,14 @@ export function clothFields(P, D) {
     return cyl;
   }, jc, jL + jR + 0.02, 'jumper');
   const jumper = inter(0.01, roll, custom((x, y, z) => P.back - 0.004 - y, jc, 1e9, 'jumper'));
-  return { shirt, shorts, jumper, buttons, shirtMask, shortsMask, local, jc };
+  // how near a hem a point is (0 to 1): the shirt's lower edge, the sleeves' ends, the shorts' legs (the decimation keeps
+  // more there, so the edges stay straight: stage B fixes)
+  const hemW = (x, y, z) => {
+    const [a, r] = local(x, y, z);
+    let w = Math.abs(r) < 0.235 ? gs(a + 0.367, 0.011) : 0;
+    for (const [t, dd, L] of [upL(x, y, z), upR(x, y, z)]) if (dd < 0.12) w = Math.max(w, gs(t - 0.46 * L, 0.011));
+    for (const [t, dd, L] of [thL(x, y, z), thR(x, y, z)]) if (dd < 0.16) w = Math.max(w, 0.6 * gs(t - 0.52 * L, 0.012));
+    return w;
+  };
+  return { shirt, shorts, jumper, buttons, shirtMask, shortsMask, local, jc, hemW };
 }

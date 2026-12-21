@@ -70,19 +70,22 @@ export function headField(P0) {
   nose.push(RC([-0.030, 0, 0.1075], [-0.0368, 0, 0.0990], 0.0034, 0.0037, 'nose'));
   head = union(0.009, head, union(0.0055, nose));
   const nostrils = [];
-  for (const sd of [-1, 1]) nostrils.push(E([-0.0381, sd * 0.0064, 0.0992], [0.0048, 0.0024, 0.0021], 'nose', frame([0.22, sd * 0.20, 1], [1, 0, 0])));
-  head = diff(0.0018, head, union(0, nostrils));
+  // (stage B fixes: smaller and with a rounder rim, so from the feet they read as two shaded openings, not two deep wells)
+  for (const sd of [-1, 1]) nostrils.push(E([-0.0378, sd * 0.0064, 0.0992], [0.0038, 0.0019, 0.0016], 'nose', frame([0.10, sd * 0.22, 1], [1, 0, 0])));
+  head = diff(0.0030, head, union(0, nostrils));
   // ---- the lips: the vermilion as two rolls along the teeth's arch (the upper with its bow, the lower fuller), meeting
   // in the mouth's line; the corners tucked in
   const lipRoll = (s0, f0, sBend, fBend, r0, r1, half, bow) => (s, r, f) => {
     const t = Math.max(-1, Math.min(1, r / half)), cs = s0 + sBend * t * t + bow * 0.0012 * gs(Math.abs(t) - 0.24, 0.14);
-    const cf = f0 - fBend * t * t - 0.0045 * Math.max(0, Math.abs(t) - 0.72) ** 2 / 0.0784 + bow * 0.0007 * gs(t, 0.22), rad = (r0 + (r1 - r0) * Math.abs(t) ** 1.6) * (1 + bow * 0.06 * gs(Math.abs(t) - 0.24, 0.16));
+    const cf = f0 - fBend * t * t - 0.0045 * Math.max(0, Math.abs(t) - 0.72) ** 2 / 0.0784 + bow * 0.0007 * gs(t, 0.22), rad = (r0 + (r1 - r0) * Math.abs(t) ** 2.0) * (1 + bow * 0.06 * gs(Math.abs(t) - 0.24, 0.16));
     const dfdr = 2 * fBend * t / half, k = 1 / Math.sqrt(1 + dfdr * dfdr);   // (across the arch: the f offset seen square to its tangent)
     const ex = Math.abs(r) > half ? Math.abs(r) - half : 0;
     return Math.hypot(s - cs, (f - cf) * k, ex) - rad;
   };
-  const upper = local(lipRoll(-0.0527, 0.0978, -0.0044, 0.0095, 0.0058, 0.0028, 0.0250, 0.6), [-0.053, 0, 0.096], 0.03, 'lip');
-  const lower = local(lipRoll(-0.0638, 0.0966, 0.0056, 0.0092, 0.0064, 0.0027, 0.0240, 0), [-0.063, 0, 0.094], 0.03, 'lip');
+  // (stage B fixes: a little further back, slimmer in the middle and fuller towards the corners, so the mouth rests closed
+  // along its width instead of puckering into a round pout)
+  const upper = local(lipRoll(-0.0527, 0.0973, -0.0044, 0.0084, 0.0055, 0.0034, 0.0250, 0.6), [-0.053, 0, 0.096], 0.03, 'lip');
+  const lower = local(lipRoll(-0.0638, 0.0961, 0.0056, 0.0081, 0.0061, 0.0033, 0.0240, 0), [-0.063, 0, 0.094], 0.03, 'lip');
   head = union(0.0045, head, union(0.0022, upper, lower));
   // ---- the neck: the throat and the larynx; the tendons from behind the ears to the breastbone
   const neck = [E([-0.140, 0, 0.012], [0.012, 0.010, 0.008], 'face', frame([-0.4, 0, -0.9], [0, 1, 0]))];   // (the larynx)
@@ -228,7 +231,7 @@ export function headField(P0) {
     const front = ss(0.03, 0.07, f);
     let keep = 1.5 + 6 * front * gs(s + 0.035, 0.050) * gs(r, 0.045);
     keep += 10 * vm + (reg === 'nose' ? 6 : 0) + 4 * gs(Math.hypot(s + 0.058, Math.max(0, ar - 0.020)), 0.006);
-    if (reg === 'ear') keep = 4.5;
+    if (reg === 'ear') keep = 2.5;   // (stage B fixes: 4.5 to 2.5; the ears are mostly behind the head and the jumper)
     if (s > 0.06 || f < -0.03) keep = 0.6;
     return { reg, tint, rough, wet, keep };
   }
