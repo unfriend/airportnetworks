@@ -29,8 +29,8 @@
   - 1815: The review's two examples (`exring`, `exhubs`) (2.0 KB)
 - 1836: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1889: A free head (v280 to v282) (6.7 KB)
-- 1954: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (28.7 KB)
-- 2215: From CLAUDE.md (6.4 KB)
+- 1954: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (29.4 KB)
+- 2221: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -2203,13 +2203,19 @@ whole-card upload and the switch stays off; do not switch it on without a new me
 The rule the verdict was read by (the session's own, stated before the run, 6 December 2026): the patches go on in the stories unless the headset shows them worse, worse meaning missed frames up by more than a quarter, or the 95th percentile of the frame time up by 0.5 ms or more, or GPU busy up by 8 points or more. Missed frames (402 to 516 and 338 to 527) and the 95th percentile (11.5 to 14.2 ms and 11.1 to 13.4 ms) were far over it.
 
 **A chapter's card in strips (networks-v399, the Cloud Forest test scene, plan row CF).** At a chapter change the main card
-and the foot were painted and sent whole in one frame, every story. Behind the bench switch `engine.strips` (default 1,
-to be decided by an A/B on q3x) such a paint is put off one tick and the main card goes to its texture in 4 strips, one a
+and the foot were painted and sent whole in one frame, every story. Behind the bench switch `engine.strips` (default 1 in
+v399, **0 since networks-v400**) such a paint is put off one tick and the main card goes to its texture in 4 strips, one a
 tick, its mipmaps after the last; the foot is put off and sent whole; Sharp text's layer write waits from the put-off
 frame through the last strip's and comes the frame after, the foot's with the main card's (`docs/agents/shell.md`, "A
-chapter's card in strips"). By the rule above it stays on unless the headset shows it worse
-across chapter changes (missed frames up by more than a quarter, or the 95th percentile up 0.5 ms or more); what it is
-for is the longest frame and the frames over 25 ms at a chapter change. Only chapter changes: a press or a pointer stays
+chapter's card in strips"). **On the Quest the strips lost** (q3x, four A/B rounds, 21 December 2026 about 11:25 to
+11:40 UTC: jobs 20261221-112430-6dkt picnic t 13 at 90 Hz, -112432-p48e picnic t 29 at 90 Hz, -112433-r1s8 airports t 36
+at 120 Hz, -112435-q1vr picnic t 13 at 120 Hz): each round alone within the spread, but pooled the strips missed about
+57 % more frames (missed a second, strips against whole: 0.19 / 0.02, 0 / 0.04, 0.75 / 0.25, 1.08 / 0.98) and had the
+longest frame in three rounds of four (43.8 / 21.4, 13.1 / 21.1, 38.8 / 17.1, 22.6 / 17.9 ms); p95 the same within
+0.06 ms. By the rule stated before the run (the hover A/B's: missed frames up by more than a quarter, or p95 up 0.5 ms
+or more) they lose, so the default is 0 (the whole upload) since v400. The uploads halved (budget job 20261221-112437-flr0:
+22.0 MB a run against 39.7 MB), so the long frames are not the upload's bytes; the whole paint, which the strips do not
+shorten, is the suspect. The switch and its code stay for later trials. Only chapter changes: a press or a pointer stays
 one whole send, as the patches' result says.
 
 ## From CLAUDE.md

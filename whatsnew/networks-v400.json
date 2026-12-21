@@ -1,0 +1,15 @@
+{
+  "version": "networks-v400",
+  "date": "2026-12-21",
+  "new": [
+    "In a headset, the story's panel goes back to changing to a new chapter in one whole upload, as before the last release.",
+    "The four-strip way stays as a switch for the developers' bench trials, but it is off by default: on the Quest 3 it missed slightly more frames than the whole upload, so it lost the comparison."
+  ],
+  "test": [
+    "The Sharp text and uploads tests, with the switch off by default; the Sharp text test still turns it on to check the strips.",
+    "The panel proofs match the release before the strips, as they did with the switch off."
+  ],
+  "untested": [
+    "On the headset: nothing new beyond the comparison already measured on the Quest 3."
+  ]
+}
