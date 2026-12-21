@@ -104,33 +104,33 @@ the scene with the starter's placeholder timeline) and `164bc425` (commit `a4e2e
 
 **When and what ran.** q3x only (the page the bench had open), networks-v398, three.js r187, AR, the headset lying on a table.
 Baseline (`dive`'s picnic moment): 20 December 23:16 to 21 December 00:40 UTC; `picnic` at `13509196`: 00:36 to 01:10 UTC;
-`picnic` at `164bc425`: 01:14 to 01:19 UTC. Job ids below are the four-character tails of the bench ids. Details of the dive
-baseline: the first run's notes (the dive's 90 Hz round `v3yf` was queued late, with `ar5u`, the second round).
+`picnic` at `164bc425`: 01:14 to 01:19 UTC. Job ids are the bench ids (`bench.mjs show <id>`). Details of the dive
+baseline: the first run's notes (the dive's 90 Hz round `20261220-231643-v3yf` was queued late, with `20261221-003654-ar5u`, the second round).
 
 | job | what it measured |
 |---|---|
-| `j24n` | dive whole (the baseline) |
-| `2mch`, `7y89`, `5188`, `v3yf`, `ar5u`, `jt1h` | dive null A/B at t 69.5 and 71.7 (the noise floor and the old moment's cost) |
-| `uwba` | picnic budget (`budget picnic`) |
-| `38ze`, `l6z1`, `grh6` | picnic whole, fixed view, 120, 90 and 72 Hz (`13509196`) |
-| `xczp`, `qj55`, `8ngm`, `fp5w` | picnic whole, near at 120, 90, 72 Hz, and inside at 72 Hz |
-| `7ik7`, `t1l2`, `b75w`, `lu5o`, `kecj`, `1o7r`, `ibz0`, `0jcp` | A/B at t 8, fixed, 120 Hz: look, glint, tone, ao, sss, grass 1/0.5, grass 1/0, far |
-| `7ywb`, `re5k` | A/B near, 120 Hz: look, detail |
-| `y3hf` | picnic null A/B at 90 Hz (the pass marks' two runs) |
-| `e48j` | the headsets' own after-an-update job (`164bc425`) |
-| `txuq`, `d1u0` | picnic whole at `164bc425`: 120 Hz fixed, 90 Hz near |
-| `9xpq` | ten pictures, 1024 px, left eye |
+| `20261220-231630-j24n` | dive whole (the baseline) |
+| `20261220-231640-2mch`, `20261220-231642-7y89`, `20261220-231759-5188`, `20261220-231643-v3yf`, `20261221-003654-ar5u`, `20261220-231758-jt1h` | dive null A/B at t 69.5 and 71.7 (the noise floor and the old moment's cost) |
+| `20261221-003641-uwba` | picnic budget (`budget picnic`) |
+| `20261221-003642-38ze`, `20261221-003644-l6z1`, `20261221-003646-grh6` | picnic whole, fixed view, 120, 90 and 72 Hz (`13509196`) |
+| `20261221-003647-xczp`, `20261221-003649-qj55`, `20261221-003650-8ngm`, `20261221-003652-fp5w` | picnic whole, near at 120, 90, 72 Hz, and inside at 72 Hz |
+| `20261221-003655-7ik7`, `20261221-003657-t1l2`, `20261221-003659-b75w`, `20261221-003700-lu5o`, `20261221-003702-kecj`, `20261221-003703-1o7r`, `20261221-003705-ibz0`, `20261221-003707-0jcp` | A/B at t 8, fixed, 120 Hz: look, glint, tone, ao, sss, grass 1/0.5, grass 1/0, far |
+| `20261221-003710-7ywb`, `20261221-003711-re5k` | A/B near, 120 Hz: look, detail |
+| `20261221-003708-y3hf` | picnic null A/B at 90 Hz (the pass marks' two runs) |
+| `20261221-011337-e48j` | the headsets' own after-an-update job (`164bc425`) |
+| `20261221-011420-txuq`, `20261221-011422-d1u0` | picnic whole at `164bc425`: 120 Hz fixed, 90 Hz near |
+| `20261221-011423-9xpq` | ten pictures, 1024 px, left eye |
 
 **The baseline: dive at its picnic moment** (networks-v398).
 
 | run | mean ms | p95 ms | missed a second | GPU % | draws and triangles an eye |
 |---|---:|---:|---:|---:|---|
-| whole dive `j24n` (109 s measured) | 9.41 | | 6.1 | 91 | weakest chapter 6 (107 s on): 12.24 ms, 29.8 missed a second, GPU 96 %; 1 frame over 25 ms |
-| t 69.5 fixed, 120 Hz `2mch` | 8.36 | 9.48 / 9.22 | 0.3 / 0.05 | 83.8 / 83.3 | 19 calls, 47.2k |
-| t 69.5 near, 120 Hz `7y89` | | 9.42 / 9.3 | 0.28 / 0.2 | 82.5 | 17 calls, 45.3k |
-| t 71.7 fixed, 120 Hz `5188` | | 9.42 / 9.19 | 0.1 / 0.25 | 85.0 | 19 calls, 47k |
-| t 69.5 fixed, 90 Hz `v3yf`, `ar5u` | 11.11 | 11.75 / 11.7 | 0.03 / 0.08 | 85.3 / 85.1 | |
-| t 69.5 fixed, 72 Hz `jt1h` | 13.9 | 14.37 | 0.07 / 0 | 69.4 | 19 calls, 47.2k |
+| whole dive `20261220-231630-j24n` (109 s measured) | 9.41 | | 6.1 | 91 | weakest chapter 6 (107 s on): 12.24 ms, 29.8 missed a second, GPU 96 %; 1 frame over 25 ms |
+| t 69.5 fixed, 120 Hz `20261220-231640-2mch` | 8.36 | 9.48 / 9.22 | 0.3 / 0.05 | 83.8 / 83.3 | 19 calls, 47.2k |
+| t 69.5 near, 120 Hz `20261220-231642-7y89` | | 9.42 / 9.3 | 0.28 / 0.2 | 82.5 | 17 calls, 45.3k |
+| t 71.7 fixed, 120 Hz `20261220-231759-5188` | | 9.42 / 9.19 | 0.1 / 0.25 | 85.0 | 19 calls, 47k |
+| t 69.5 fixed, 90 Hz `20261220-231643-v3yf`, `20261221-003654-ar5u` | 11.11 | 11.75 / 11.7 | 0.03 / 0.08 | 85.3 / 85.1 | |
+| t 69.5 fixed, 72 Hz `20261220-231758-jt1h` | 13.9 | 14.37 | 0.07 / 0 | 69.4 | 19 calls, 47.2k |
 
 Dive opens on q3x with load 3421 ms and build 2894 ms. In dive's moment the person is a speck in a wide park (Ferris wheel,
 striped lawn); picnic's person fills the view life size.
@@ -139,23 +139,23 @@ striped lawn); picnic's person fills the view life size.
 
 | run | mean ms | missed a second | longest ms | GPU % | over 25 ms |
 |---|---:|---:|---:|---:|---:|
-| 120 Hz `38ze` | 8.38 | 0.67 | 17 | 78 | 0 |
-| 90 Hz `l6z1` | 11.13 | 0.27 | 38 | 59 to 60 | 1 (38 ms) |
-| 72 Hz `grh6` | 13.89 | 0 | | 47 | 0 |
-| near 120 Hz `xczp` | 8.35 | 0.43 | | 79 | |
-| near 90 Hz `qj55` | 11.11 | 0 | | 59 | |
-| near 72 Hz `8ngm` | 13.89 | 0 | | 47 | |
-| inside 72 Hz `fp5w` | 13.89 | 0 | | 45 | |
-| `164bc425`, 120 Hz fixed `txuq` (47 s, 3 chapters) | 8.38 | 0.73 | 17 | 78 | 0 |
-| `164bc425`, 90 Hz near `d1u0` | 11.13 | 0.27 | 40 | 61 | 1 |
+| 120 Hz `20261221-003642-38ze` | 8.38 | 0.67 | 17 | 78 | 0 |
+| 90 Hz `20261221-003644-l6z1` | 11.13 | 0.27 | 38 | 59 to 60 | 1 (38 ms) |
+| 72 Hz `20261221-003646-grh6` | 13.89 | 0 | | 47 | 0 |
+| near 120 Hz `20261221-003647-xczp` | 8.35 | 0.43 | | 79 | |
+| near 90 Hz `20261221-003649-qj55` | 11.11 | 0 | | 59 | |
+| near 72 Hz `20261221-003650-8ngm` | 13.89 | 0 | | 47 | |
+| inside 72 Hz `20261221-003652-fp5w` | 13.89 | 0 | | 45 | |
+| `164bc425`, 120 Hz fixed `20261221-011420-txuq` (47 s, 3 chapters) | 8.38 | 0.73 | 17 | 78 | 0 |
+| `164bc425`, 90 Hz near `20261221-011422-d1u0` | 11.13 | 0.27 | 40 | 61 | 1 |
 
-In `txuq` the weakest chapter was chapter 1 (4 s on, the sets' fade-in), 0.83 missed a second; in `d1u0` chapter 3 (32 s on),
-0.6 missed a second, 4 missed at t 32 s. The null A/B at 90 Hz (`y3hf`): GPU 59.2 / 59.3 %, mean 11.11 ms, p95 11.8 / 11.86 ms,
+In `20261221-011420-txuq` the weakest chapter was chapter 1 (4 s on, the sets' fade-in), 0.83 missed a second; in `20261221-011422-d1u0` chapter 3 (32 s on),
+0.6 missed a second, 4 missed at t 32 s. The null A/B at 90 Hz (`20261221-003708-y3hf`): GPU 59.2 / 59.3 %, mean 11.11 ms, p95 11.8 / 11.86 ms,
 missed 0.03 / 0.08 a second.
 
-**Budget and build.** `uwba`: chapter 2 and explore draw 13 calls and 128.3k triangles an eye (the old moment: 17 to 19 calls,
+**Budget and build.** `20261221-003641-uwba`: chapter 2 and explore draw 13 calls and 128.3k triangles an eye (the old moment: 17 to 19 calls,
 45.3k to 47.2k); uploads 28.7 MB (the panel canvases), against hello 134 MB and dive 139 MB. The first open on q3x was cold:
-load 1993 ms, build 676 ms; later opens build in 220 ms. The headsets' own after-an-update job `e48j` (`164bc425`): load 691 ms,
+load 1993 ms, build 676 ms; later opens build in 220 ms. The headsets' own after-an-update job `20261221-011337-e48j` (`164bc425`): load 691 ms,
 build 258 ms, explore 1203 frames, mean 8.33 ms, p95 9.26 ms, 0 missed.
 
 **The A/B switch rounds** (t 8, 120 Hz, fixed unless said; GPU busy saved by switching the feature off; 1 % is about 0.083 ms at
@@ -163,25 +163,25 @@ build 258 ms, explore 1203 frames, mean 8.33 ms, p95 9.26 ms, 0 missed.
 
 | switch | job | GPU busy difference | rough ms | triangles |
 |---|---|---:|---:|---|
-| look full / plain | `7ik7` | 5 % | 0.42 | |
-| glint 1 / 0 | `t1l2` | 2 % | 0.17 | |
-| tone 1 / 0 | `b75w` | 2.1 % | 0.17 | |
-| ao 1 / 0 | `lu5o` | none | 0 | |
-| sss 1 / 0 | `kecj` | none | 0 | |
-| grass 1 / 0.5 | `1o7r` | 2 % | 0.17 | 104.3k |
-| grass 1 / 0 | `ibz0` | 4 % | 0.33 | 80.3k |
-| far 1 / 0 | `0jcp` | 6 % | 0.5 | 121.5k |
-| near: look full / plain | `7ywb` | 6.8 % | 0.57 | |
-| near: detail 1 / 0 | `re5k` | none | 0 | |
+| look full / plain | `20261221-003655-7ik7` | 5 % | 0.42 | |
+| glint 1 / 0 | `20261221-003657-t1l2` | 2 % | 0.17 | |
+| tone 1 / 0 | `20261221-003659-b75w` | 2.1 % | 0.17 | |
+| ao 1 / 0 | `20261221-003700-lu5o` | none | 0 | |
+| sss 1 / 0 | `20261221-003702-kecj` | none | 0 | |
+| grass 1 / 0.5 | `20261221-003703-1o7r` | 2 % | 0.17 | 104.3k |
+| grass 1 / 0 | `20261221-003705-ibz0` | 4 % | 0.33 | 80.3k |
+| far 1 / 0 | `20261221-003707-0jcp` | 6 % | 0.5 | 121.5k |
+| near: look full / plain | `20261221-003710-7ywb` | 6.8 % | 0.57 | |
+| near: detail 1 / 0 | `20261221-003711-re5k` | none | 0 | |
 
 **The pass marks** (design, section 5).
 
 | test | result | met |
 |---|---|---|
-| 90 Hz, fixed view, two runs: at most 4 missed in 900, p95 at most 12.1 ms, GPU at most 90 % | `y3hf`: 0.03 and 0.08 a second (under 1 in 900), p95 11.8 and 11.86 ms, GPU 59 % | met |
-| 90 Hz, near view: at most 10 missed in 900 | `qj55` 0 missed a second, `d1u0` 0.27 a second | met |
-| Inside view holds 72 Hz (noted, not a gate) | `fp5w` 0 missed, GPU 45 % | met |
-| Whole run at 90 Hz: no frame over 25 ms after the first 2 s | `l6z1` (38 ms) and `d1u0` (40 ms) each had one frame over 25 ms | **not met, by one frame in each run** |
+| 90 Hz, fixed view, two runs: at most 4 missed in 900, p95 at most 12.1 ms, GPU at most 90 % | `20261221-003708-y3hf`: 0.03 and 0.08 a second (under 1 in 900), p95 11.8 and 11.86 ms, GPU 59 % | met |
+| 90 Hz, near view: at most 10 missed in 900 | `20261221-003649-qj55` 0 missed a second, `20261221-011422-d1u0` 0.27 a second | met |
+| Inside view holds 72 Hz (noted, not a gate) | `20261221-003652-fp5w` 0 missed, GPU 45 % | met |
+| Whole run at 90 Hz: no frame over 25 ms after the first 2 s | `20261221-003644-l6z1` (38 ms) and `20261221-011422-d1u0` (40 ms) each had one frame over 25 ms | **not met, by one frame in each run** |
 | Build on q3x at most 1.0 s | 676 ms cold, 258 ms and 220 ms later | met |
 | Full look minus plain at most 1.0 ms fixed, 1.5 ms near | about 0.42 ms fixed, about 0.57 ms near | met |
 | Each feature at most 5 % GPU at 90 Hz (about 0.55 ms); full grass at most 1.2 ms | at 120 Hz: far 6 %, grass 1/0 4 %, the rest 2 % or less; at 90 Hz the same percentages are about 0.11 ms each | far is 6 % at 120 Hz, which is above 5 %, but the 5 % mark is read at 90 Hz and was not measured there: open; grass met |
@@ -191,7 +191,7 @@ The slice rule is about one frame in each of two 90 Hz runs, both of about 40 ms
 120 Hz or 72 Hz. The suspect is the panel card's repaint at the chapter change (the budget's uploads: a 1024 x 1200 canvas,
 five times); not tested.
 
-**The pictures** (`9xpq`; picnic t 8, 22 and 41 fixed, t 8 and 22 near, explore's Look tab near, t 8 inside; dive t 69.5 and 71.7
+**The pictures** (`20261221-011423-9xpq`; picnic t 8, 22 and 41 fixed, t 8 and 22 near, explore's Look tab near, t 8 inside; dive t 69.5 and 71.7
 fixed, 69.5 near). The blanket, the basket, the bottle, the grass and the sun's pool read well. The person reads as a
 mannequin (stage A's rough sculpt: lips and nose too big, the sunglasses' rim jagged). In AR the park's tree line and the hills
 are flat grey shapes against the room (black in the pictures), the near trees likewise.
