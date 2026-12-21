@@ -380,8 +380,13 @@ function panelBackTick(g, Ps) {
 // sound's label, a panel shown again after being kept hidden (P.stc forgotten) and a forced paint go whole and at once,
 // as ever. While strips are pending: the next one goes after each tick's look (panelTick, around panelLook), whether the
 // panel is shown or not; a newer whole paint drops them and starts its own (put off a tick again when it is a chapter's,
-// else sent whole); a fade, the clock, a hover's rectangles or a pane wait for the last strip (as the 60 ms throttle
-// mostly makes them wait anyway); the switch set to 0 sends the card whole at once. The Stories screen's cards and the
+// else sent whole; put off, the card is asked for whole at the next look, P.last emptied, so the half-sent card never
+// stands as the last painted); a change of what is pointed at alone waits for the last strip before any of its work (its
+// rectangles, or the whole paint it asks for where the hover patches are off), and a fade, the clock or a pane wait for
+// it too (as the 60 ms throttle mostly makes them wait anyway); the switch set to 0 sends the card whole at once. The
+// last strip stamps its frame (P.stf, the XRFrame xrBegin keeps in XR.xf), so Sharp text's whole write of the panel's
+// layer (index.html, 07-sharp-text.js) waits from the put-off frame (P.stw) through the strips (P.stq) and that frame,
+// and comes the frame after at the earliest, the foot's layer held with the main card's. The Stories screen's cards and the
 // studio (one chapter) never meet it. Counted on the panel (P.stripsPut, P.stripSends, P.stripsCut) and in a taker's
 // profile (pC: 'panel: whole paints put off a frame', 'panel: strip sends', 'panel: strip px', 'panel: strip cards',
 // 'panel: strips cut short'). 0: today's way, byte for byte
@@ -408,6 +413,7 @@ function panelLook(P, now, force) {
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   const hp = typeof HOVER_PATCH !== 'undefined' ? HOVER_PATCH : 0, hov = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.hover', hp) : hp;
   const pc = typeof pC === 'function' ? pC : null, lone = !!(P.nd && P.last && sg === P.sg && XR.fontOK === P.fo && P.hover !== P.hv);   // (what is pointed at alone changed)
+  if (P.stq && !force && lone) return;   // (engine.strips: what is pointed at alone waits for the last strip, before any of its work)
   let H = null;   // (the hover patch's rectangles, where the card is painted whole and only they are sent)
   if (lone && !P.hb && hov && P.drawn && (typeof panelHoverOK === 'function' ? panelHoverOK(P) : true)) {
     if (typeof HOVER_OWN !== 'undefined' && HOVER_OWN) {   // (the studio's: each rectangle painted on a canvas of its own)
@@ -430,7 +436,7 @@ function panelLook(P, now, force) {
   // upload with its mipmaps on the Quest (17 to 37 ms frames). Such a paint waits one frame (P.dfr): the press's own frame
   // and the paint's are then two frames, the card a frame (8 ms) later, which nobody sees beside the 60 ms a card may lag
   const hd = !R && P.head ? P.head(P) : null, pane = hd !== null && hd === P.hd && !!P.last && P.nd > 0 && P.paneEnd > 0;   // (P.last emptied: the whole card asked for)
-  if (P.stq && !force && (R || pane)) return;   // (engine.strips: a fade, the clock, a hover's rectangles or a pane wait for the last strip)
+  if (P.stq && !force && (R || pane)) return;   // (engine.strips: a fade, the clock or a pane wait for the last strip)
   if (pane && !P.dfr && !force) { P.dfr = 1; if (pc) pc('panel: pane paints put off a frame'); return; }
   if (P.head) P.dfr = 0;
   // (engine.strips) the chapter on show, where this panel's signature holds it; ns: the strips this whole paint is sent in
@@ -438,7 +444,7 @@ function panelLook(P, now, force) {
   const ck = (P === XR.main || P === XR.foot) && typeof curCh !== 'undefined' && curCh && typeof APP !== 'undefined' && APP.mode === 'story' ? curCh.key : null;
   let ns = 0;
   if (!R && !pane) {
-    if (P.stq) { P.stq = null; P.stripsCut = (P.stripsCut || 0) + 1; if (pc) pc('panel: strips cut short'); }   // (a newer whole card: the strips to go dropped)
+    if (P.stq) { P.stq = null; P.last = null; P.stripsCut = (P.stripsCut || 0) + 1; if (pc) pc('panel: strips cut short'); }   // (a newer whole card: the strips to go dropped; and, if it is put off below, the card asked for whole at the next look, whatever its signature then)
     if (st && !force && ck !== null && P.stc != null && ck !== P.stc && panelSent(P)) ns = P.h < 400 ? 1 : st >= 2 ? Math.min(8, Math.floor(st)) : 4;
     if (ns && !sw) { P.stw = 1; P.stripsPut = (P.stripsPut || 0) + 1; if (pc) pc('panel: whole paints put off a frame'); return; }
   }
@@ -483,12 +489,14 @@ function panelLook(P, now, force) {
 }
 // (engine.strips) the next strip of a card painted whole (P.stq), copied from its canvas and sent (panelSend:
 // texSubImage2D), its mipmaps only after the last. A texture not on the card as last sent (a whole upload to come, a
-// context lost) takes the canvas whole as it goes: the strips to go are dropped
+// context lost) takes the canvas whole as it goes: the strips to go are dropped. The last stamps its frame (P.stf: the
+// XRFrame, XR.xf), which Sharp text's layer write waits past, so the last strip and that write never share a frame
 function panelStrip(P) {
   const Q = P.stq, r = Q.R[Q.i++], last = Q.i >= Q.R.length, ok = panelSent(P);
   if (last || !ok) P.stq = null;
   if (!ok) return;
   panelSend(P, [r], true, !last);
+  if (last) P.stf = XR.xf || null;
   P.stripSends = (P.stripSends || 0) + 1;
   if (typeof pC === 'function') { pC('panel: strip sends'); pC('panel: strip px', r[2] * r[3]); if (last) pC('panel: strip cards'); }
 }

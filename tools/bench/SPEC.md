@@ -1668,7 +1668,8 @@ every `panelTick`, never only at load; a taker opts a pane out with a stated `pa
 in `docs/agents/shell.md`. `engine.strips` (the shared `panelTick`'s whole paint at a chapter change, `tools/engine/e6_panels.js`,
 v399, the Cloud Forest test scene, plan row CF; default 1: a whole paint of a story's main card or foot that a chapter
 change in story mode asks for is put off one tick, then the main card goes to its texture in 4 strips of 300 rows, one a
-tick, its mipmaps after the last, and the foot whole; Sharp text's layer write of the panel waits for the last strip; a
+tick, its mipmaps after the last, and the foot whole; Sharp text's layer write of the panel waits from the put-off frame
+through the last strip's and comes the frame after at the earliest, the foot's with the main card's; a
 number from 2 to 8: that many strips; 0: as before v399, byte for byte; read at every `panelTick`, so an `ab` step needs no
 reopening; the Stories screen and the studio never meet it), described in `docs/agents/shell.md`. `sharp.read` (Sharp text's write of a panel into its layer, `index.html`, plan row M2b,
 single-frame hitches, December 2026; default 0: `UNPACK_ROW_LENGTH` put back to 0, not read; 1: read back first, as

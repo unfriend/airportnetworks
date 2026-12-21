@@ -8,56 +8,56 @@
   - 294: The headset's eyes are the shell's (v228) (4.7 KB)
 - 340: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
 - 436: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 451: Stories put together when they open (the engine in the shell, v276) (41.0 KB)
-  - 601: What a story states and what it hears (v277) (24.9 KB)
-- 843: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 888: Loading, and taking over a headset session (3.1 KB)
-- 920: The start screen and the address (26.5 KB)
-- 1153: Repeat and the slideshow (3.6 KB)
-- 1191: Placement in the headset (8.1 KB)
-- 1266: Settings (`HOST.settings`) (5.6 KB)
-- 1320: Labels, cards, free moving and subtitles (3.9 KB)
-- 1357: The frame rate and the refresh rate (4.6 KB)
-- 1399: Automatic quality (11.1 KB)
-- 1501: Sharp text: the modes (4.0 KB)
-- 1541: Sharp text: the session, each frame, the menu and the panel (6.6 KB)
-- 1602: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1628: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1683: Moving with the sticks (5.4 KB)
-- 1733: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1780: The sticks while carrying (v270) (6.8 KB)
-- 1842: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1929: Focus mode (3.4 KB)
-- 1961: Phones and tablets (`HOST.handheld`) (7.1 KB)
-- 2029: Panels per story (4.2 KB)
-- 2075: Developer mode (`HOST.dev`) (9.3 KB)
-- 2159: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2240: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2355: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2404: The two sound switches and the narration switch (4.4 KB)
-- 2457: What plays when, and the background (2.3 KB)
-- 2490: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2523: Sounds inside the stories (phase 2) (4.5 KB)
-- 2564: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2623: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2687: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2746: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2811: Run logs (*Record a run*) (16.1 KB)
-  - 2960: Reading notes in a headset (v148) (2.4 KB)
-- 2986: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3122: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3425: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3500: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3591: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3612: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3701: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3767: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3885: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3930: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 3940: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 3961: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4078: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4171: From CLAUDE.md (6.1 KB)
+- 451: Stories put together when they open (the engine in the shell, v276) (42.6 KB)
+  - 601: What a story states and what it hears (v277) (26.4 KB)
+- 856: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 901: Loading, and taking over a headset session (3.1 KB)
+- 933: The start screen and the address (26.5 KB)
+- 1166: Repeat and the slideshow (3.6 KB)
+- 1204: Placement in the headset (8.1 KB)
+- 1279: Settings (`HOST.settings`) (5.6 KB)
+- 1333: Labels, cards, free moving and subtitles (3.9 KB)
+- 1370: The frame rate and the refresh rate (4.6 KB)
+- 1412: Automatic quality (11.1 KB)
+- 1514: Sharp text: the modes (4.0 KB)
+- 1554: Sharp text: the session, each frame, the menu and the panel (6.8 KB)
+- 1616: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1642: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1697: Moving with the sticks (5.4 KB)
+- 1747: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1794: The sticks while carrying (v270) (6.8 KB)
+- 1856: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1943: Focus mode (3.4 KB)
+- 1975: Phones and tablets (`HOST.handheld`) (7.1 KB)
+- 2043: Panels per story (4.2 KB)
+- 2089: Developer mode (`HOST.dev`) (9.3 KB)
+- 2173: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2254: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2369: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2418: The two sound switches and the narration switch (4.4 KB)
+- 2471: What plays when, and the background (2.3 KB)
+- 2504: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2537: Sounds inside the stories (phase 2) (4.5 KB)
+- 2578: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2637: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2701: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2760: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2825: Run logs (*Record a run*) (16.1 KB)
+  - 2974: Reading notes in a headset (v148) (2.4 KB)
+- 3000: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3136: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3439: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3514: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3605: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3626: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3715: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3781: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3899: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3944: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 3954: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 3975: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4092: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4185: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -819,12 +819,22 @@ one a tick after, through `panelSend`'s texSubImage2D, and its mipmaps are made 
 400 rows) is sent whole, one send. Until the last strip the card's smaller copies, which a panel seen from a little way
 off mostly samples, still hold the card before: for three ticks the old card shows with the new one coming through strip
 by strip, then the whole new card stands sharp. While Sharp text shows the panels (the Quest's default) the layer is
-what is seen and the texture gives only its outline, so nothing of that shows; the layer's own whole write of the
-canvas (`07-sharp-text.js`) waits while the panel's `P.stq` is set, so it never lands in the paint's frame but with the
-last strip at the earliest. While strips are pending: a newer whole paint drops them and starts its own (put off again
-when it is a chapter's, else sent whole); a fade, the foot's clock, a hover's rectangles or a pane wait for the last strip;
-they go on while the panel is kept hidden; the switch set to 0 sends the card whole at once; a forced tick paints whole as
-ever. Not strips, as ever whole and at once: a first paint, a texture not on the card yet, entering or leaving explore
+what is seen and the texture gives only its outline, so nothing of that shows. When the layer is written (the fix round,
+networks-v399): the layer's own whole write of the canvas (`07-sharp-text.js`, `held(P, f)`) waits from the frame the
+paint is put off (`P.stw`) through the strips (`P.stq`) and the frame of the last strip, which stamps it (`P.stf`, that
+frame's XRFrame, which `xrBegin` keeps in `XR.xf`); it comes the frame after the last strip at the earliest (then, when
+the 100 ms gap since the layer's last write has passed, as it mostly has at a chapter's start), so the whole-layer write
+never shares a frame with the paint, a strip or the card's mipmaps. The foot's layer is held while the main card is, so
+the bar's sharp copy and the card's change in the same frame: the foot is painted a frame after the change but its layer
+waits for the main card's (when the foot's own 60 ms throttle brings its paint after the main card's last strip, its
+layer follows its own paint, as before; the two layers could always differ by up to the gap and the throttle). While
+strips are pending: a newer whole paint drops them and starts its own (put off again when it is a chapter's, else sent
+whole; put off, `P.last` is emptied, so the next look paints the card whole whatever its signature then, and the
+half-sent card never stands as the last painted); a change of what is pointed at alone waits for the last strip before
+any of its work (no rectangles computed, and no whole paint where the hover patches are off, the stories' default, which
+before this fix cut the strips short and sent the card whole); a fade, the foot's clock or a pane wait for it too; they
+go on while the panel is kept hidden; the switch set to 0 sends the card whole at once (and lets the layer's write go
+that frame); a forced tick paints whole as ever. Not strips, as ever whole and at once: a first paint, a texture not on the card yet, entering or leaving explore
 mode, a press, a pointer, the sound's label, a panel shown again after being kept hidden (it forgets its chapter), a
 forced paint (`panelTick(P, now, true)`, check.mjs's paint). Why only a chapter change and not every whole paint in a
 headset session: the A/B measures that one change; a press's or a pointer's paint is answered in the frame the wearer
@@ -838,7 +848,10 @@ profile (`pC`: 'panel: whole paints put off a frame', 'panel: strip sends', 'pan
 the release before's, and `panelsame` and `xrsame --exact` are 0 differ for all 25 keys (they never put a texture on the
 card, so they never meet the strips at 1 either); at 1, a jump into another chapter in airports and the picnic gives one
 tick put off, one whole paint, 4 sends of 1,024 x 300 and one mipmap pass, and the texture after the last strip, levels
-0 to 2, is byte for byte a whole send of the same canvas.
+0 to 2, is byte for byte a whole send of the same canvas. The layer's gate is the smoke block *sharp text*'s last case
+(a chapter's change in the session with faked layers: neither layer written from the put-off frame through the last
+strip's, both the frame after; the switch set to 0 after the second strip lets the write go that frame); a page whose
+gate holds only while strips are pending (the first v399), or never lets go, turns it red.
 
 ## Controllers after standby (`HOST.inputsGuard`)
 
@@ -1568,9 +1581,10 @@ tick put off, one whole paint, 4 sends of 1,024 x 300 and one mipmap pass, and t
     the other values it reads are answered in the page; the bench switch `sharp.read`, 1, reads it as before, for an A/B
     job; never read it again) when it has nothing yet, when the compositor asks (`needsRedraw`) or when the panel was drawn
     again (`P.nd`), at most every 100 ms (or 20 times a write's mean time while writes are slow), and (v399, the bench
-    switch `engine.strips`) not while the panel's card still goes to its texture in strips after a chapter's paint
-    (`P.stq`: the write comes with the last strip at the earliest, never in the paint's frame; "A chapter's card in
-    strips"); `getSubImage` throws until the updateRenderState took effect, so a failing layer puts its panel back at once and is tried again (see
+    switch `engine.strips`) not while the panel's card is held after a chapter's change: from the frame its paint is put
+    off (`P.stw`) through its strips (`P.stq`) and the frame of its last strip (`P.stf`), so the write comes the frame
+    after the last strip at the earliest, never with the paint, a strip or the mipmaps; the foot's layer is held with the
+    main card's (`held(P, f)`; "A chapter's card in strips"); `getSubImage` throws until the updateRenderState took effect, so a failing layer puts its panel back at once and is tried again (see
     "When things go wrong").
   - The menu (v177): a third layer, 720 x 1920, behind the scene only (*layer*, *for text*): last of the three in the
     session's list, so the compositor draws it over the panels' layers (its `renderOrder` 53 orders only its hole in the

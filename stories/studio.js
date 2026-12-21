@@ -31225,6 +31225,7 @@ function panelLook(P, now, force) {
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   const hp = typeof HOVER_PATCH !== 'undefined' ? HOVER_PATCH : 0, hov = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.hover', hp) : hp;
   const pc = typeof pC === 'function' ? pC : null, lone = !!(P.nd && P.last && sg === P.sg && XR.fontOK === P.fo && P.hover !== P.hv);
+  if (P.stq && !force && lone) return;
   let H = null;
   if (lone && !P.hb && hov && P.drawn && (typeof panelHoverOK === 'function' ? panelHoverOK(P) : true)) {
     if (typeof HOVER_OWN !== 'undefined' && HOVER_OWN) {
@@ -31248,7 +31249,7 @@ function panelLook(P, now, force) {
   const ck = (P === XR.main || P === XR.foot) && typeof curCh !== 'undefined' && curCh && typeof APP !== 'undefined' && APP.mode === 'story' ? curCh.key : null;
   let ns = 0;
   if (!R && !pane) {
-    if (P.stq) { P.stq = null; P.stripsCut = (P.stripsCut || 0) + 1; if (pc) pc('panel: strips cut short'); }
+    if (P.stq) { P.stq = null; P.last = null; P.stripsCut = (P.stripsCut || 0) + 1; if (pc) pc('panel: strips cut short'); }
     if (st && !force && ck !== null && P.stc != null && ck !== P.stc && panelSent(P)) ns = P.h < 400 ? 1 : st >= 2 ? Math.min(8, Math.floor(st)) : 4;
     if (ns && !sw) { P.stw = 1; P.stripsPut = (P.stripsPut || 0) + 1; if (pc) pc('panel: whole paints put off a frame'); return; }
   }
@@ -31293,6 +31294,7 @@ function panelStrip(P) {
   if (last || !ok) P.stq = null;
   if (!ok) return;
   panelSend(P, [r], true, !last);
+  if (last) P.stf = XR.xf || null;
   P.stripSends = (P.stripSends || 0) + 1;
   if (typeof pC === 'function') { pC('panel: strip sends'); pC('panel: strip px', r[2] * r[3]); if (last) pC('panel: strip cards'); }
 }
@@ -32203,7 +32205,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '09d085e1d8e6333c';
+const STUDIO_BUILD = '532486c88ac698ce';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
