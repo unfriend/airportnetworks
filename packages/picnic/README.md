@@ -54,7 +54,7 @@ this device's value. Example: `node tools/bench/bench.mjs ab picnic picnic.look 
 | Programs | 11, all warmed at load | 12 | 11 |
 | Blended layers | 0 | 1 | 0 (see-through only while a set fades in) |
 | Texture memory (with mips) | about 2 MB | 8 MB | 7 textures, about 2.8 MB |
-| `data/scene.bin` | 3 to 3.8 MB | 4 MB | 3.56 MB |
+| `data/scene.bin` | 3 to 3.8 MB | 4 MB | 3.57 MB |
 | Build | about 15 steps, each at most 60 ms | whole build at most 1.0 s on a Quest 3 | 0.29 to 0.42 s of load steps over 53 to 59 steps, the longest a scene build (14 to 43 ms), the shell's panels (15 to 40 ms) and setting up the scene (21 to 31 ms); every call of our own jobs (PLOOK.jobMs: the near trees three calls each, the tree line at most 1,500 vertices a call, the ground two, the noise and pore tiles 10 ms slices) at most about 15 ms on a laptop (11 to 16 over four loads; test C holds 18), so under 60 ms at a headset's three to four times; untested on a headset |
 | Frame, the story's own part | about 2 ms standing, 3 ms near | 7.5 ms at 90 Hz, 10.3 ms at 72 Hz | untested on a headset |
 

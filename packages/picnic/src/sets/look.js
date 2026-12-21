@@ -143,7 +143,8 @@ vec3 plBump(vec3 N, vec3 T, vec2 s, float k) {
   // (aMisc.r) goes on flat, the triangle's last vertex's for the whole triangle: interpolated, a triangle from linen (10)
   // to a button (13) passed through twill and knit, one from skin (0) to the lips (2) through the T-zone (1). PL_UVS (the
   // skin): the noise's and the pores' coordinates straight from the vertex stage, so the GPU can fetch them before the
-  // fragment stage starts
+  // fragment stage starts. PL_BTN (the cloth): the rest position too, before the breath, so the buttons' holes stay on
+  // the buttons
   const HERO_VS = `
 attribute vec2 aNrm, aTan, aUv;
 attribute vec4 aBake, aMisc, aTint;
@@ -155,6 +156,9 @@ varying float vFoot;
 flat varying float vReg;
 #ifdef PL_UVS
 varying vec2 vUvN, vUvP;
+#endif
+#ifdef PL_BTN
+varying vec3 vP0;
 #endif
 void main() {
   vec3 n = plOct(aNrm), p = position;
@@ -171,6 +175,9 @@ void main() {
 #ifdef PL_UVS
   vUvN = vUv * 6.0; vUvP = vUv * 40.0;
 #endif
+#ifdef PL_BTN
+  vP0 = position;
+#endif
   vFoot = length(vV) * 0.0016;   // (about a pixel's width there: the tartan's lines are smoothed over it, no derivatives)
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
 }
@@ -186,6 +193,9 @@ varying float vFoot;
 flat varying float vReg;
 #ifdef PL_UVS
 varying vec2 vUvN, vUvP;
+#endif
+#ifdef PL_BTN
+varying vec3 vP0;
 #endif
 float plReg() { return floor(vReg * 255.0 + 0.5); }
 vec3 plTan(vec3 N) { vec3 t = vT - N * dot(vT, N); return t * inversesqrt(max(dot(t, t), 1e-8)); }

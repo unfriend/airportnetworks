@@ -257,7 +257,8 @@ vec3 plBump(vec3 N, vec3 T, vec2 s, float k) {
   // (aMisc.r) goes on flat, the triangle's last vertex's for the whole triangle: interpolated, a triangle from linen (10)
   // to a button (13) passed through twill and knit, one from skin (0) to the lips (2) through the T-zone (1). PL_UVS (the
   // skin): the noise's and the pores' coordinates straight from the vertex stage, so the GPU can fetch them before the
-  // fragment stage starts
+  // fragment stage starts. PL_BTN (the cloth): the rest position too, before the breath, so the buttons' holes stay on
+  // the buttons
   const HERO_VS = `
 attribute vec2 aNrm, aTan, aUv;
 attribute vec4 aBake, aMisc, aTint;
@@ -269,6 +270,9 @@ varying float vFoot;
 flat varying float vReg;
 #ifdef PL_UVS
 varying vec2 vUvN, vUvP;
+#endif
+#ifdef PL_BTN
+varying vec3 vP0;
 #endif
 void main() {
   vec3 n = plOct(aNrm), p = position;
@@ -285,6 +289,9 @@ void main() {
 #ifdef PL_UVS
   vUvN = vUv * 6.0; vUvP = vUv * 40.0;
 #endif
+#ifdef PL_BTN
+  vP0 = position;
+#endif
   vFoot = length(vV) * 0.0016;   // (about a pixel's width there: the tartan's lines are smoothed over it, no derivatives)
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
 }
@@ -300,6 +307,9 @@ varying float vFoot;
 flat varying float vReg;
 #ifdef PL_UVS
 varying vec2 vUvN, vUvP;
+#endif
+#ifdef PL_BTN
+varying vec3 vP0;
 #endif
 float plReg() { return floor(vReg * 255.0 + 0.5); }
 vec3 plTan(vec3 N) { vec3 t = vT - N * dot(vT, N); return t * inversesqrt(max(dot(t, t), 1e-8)); }
@@ -1295,9 +1305,9 @@ void main() {
 // roughness), varied by the noise, the pore tile through the baked uv and tangent, light wrapped per channel and widened by
 // curvature, light through the ears and fingers, the sun's lobe and an oil lobe on the T-zone, the world reflected, the
 // nails smooth and glossy; the hair: two shifted highlights along the strand and a coloured rim; the cloth: a tile per
-// fabric, wrapped, a grazing sheen, glossy buttons. Breathing (4.6 s, in for 40 %) moves the chest, the belly and the
-// shirt over them along the normal, the hand and forearm on the belly straight up, by a baked weight: a function of the
-// time alone. Drawn after the cloth and the hair (bench switch picnic.order 1, the default): the skin, the costliest
+// fabric, wrapped, a grazing sheen, glossy buttons with four holes and a rim. Breathing (4.6 s, in for 40 %) moves the
+// chest, the belly and the shirt over them along the normal, the hand and forearm on the belly straight up, by a baked
+// weight: a function of the time alone. Drawn after the cloth and the hair (bench switch picnic.order 1, the default): the skin, the costliest
 // program, then fails the depth test under them instead of being shaded and painted over (picnic.order 0: the skin
 // first, as before, for the bench's A/B); the blanket and the things after all three.
 SETS.person = function (K) {
@@ -1347,8 +1357,13 @@ void main() {
   col += alb * uSunCol * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0) * max(dot(-V, L) + 0.3, 0.0) * 0.8 * ao;
   gl_FragColor = vec4(plTone(col), uA);
 }` }, 2);
-  const cloth = P.hero(set, 'cloth', { defines: { PL_BREATH: 1 }, uniforms: { uLinen: { value: P.tex.linen || null }, uTwill: { value: P.tex.twill || null }, uKnit: { value: P.tex.knit || null } }, fs: `
+  // the buttons' four holes and rim, drawn on the button's own pixels from the header's middles and axes (scene.bin's
+  // buttons, at rest: vP0 before the breath); none when the file could not be had
+  const BT = (P.head && P.head.header.buttons) || { c: [], u: [1, 0, 0], v: [0, 0, 1] }, V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
+  const btnC = [0, 1, 2, 3, 4].map(i => V3(BT.c[i] || [1e3, 1e3, 1e3]));
+  const cloth = P.hero(set, 'cloth', { defines: { PL_BREATH: 1, PL_BTN: 1 }, uniforms: { uLinen: { value: P.tex.linen || null }, uTwill: { value: P.tex.twill || null }, uKnit: { value: P.tex.knit || null }, uBtnC: { value: btnC }, uBtnU: { value: V3(BT.u) }, uBtnV: { value: V3(BT.v) } }, fs: `
 uniform sampler2D uLinen, uTwill, uKnit;
+uniform vec3 uBtnC[5], uBtnU, uBtnV;
 void main() {
   vec3 N = normalize(vN), V = normalize(vV), T = plTan(N);
   float reg = plReg(), rough = vMisc.g, nv = clamp(dot(N, V), 0.0, 1.0);
@@ -1361,10 +1376,23 @@ void main() {
   float btn = step(12.5, reg);
   N = plBump(N, T, (tl.rg - 0.5) * 2.0, 0.5 * (1.0 - btn));
   alb *= mix(0.78 + 0.4 * tl.b, 1.0, btn);
+  // (a button's four holes, 1.2 mm off its middle, and the rim's groove, smoothed over the pixel's footprint: no
+  // derivatives, only on the buttons' pixels)
+  float hole = 0.0;
+  if (btn > 0.5) {
+    vec3 d = vP0 - uBtnC[0];
+    for (int i = 1; i < 5; i++) { vec3 e = vP0 - uBtnC[i]; if (dot(e, e) < dot(d, d)) d = e; }
+    vec2 b = vec2(dot(d, uBtnU), dot(d, uBtnV));
+    float w = max(vFoot, 0.0002), q = length(abs(b) - vec2(0.0012)), rr = length(b);
+    hole = 1.0 - smoothstep(0.00065 - w, 0.00065 + w, q);
+    float rim = smoothstep(0.0040 - w, 0.0040 + w, rr) * (1.0 - smoothstep(0.0047 - w, 0.0047 + w, rr));
+    alb *= (1.0 - 0.6 * hole) * (1.0 - 0.15 * rim);
+    ao *= 1.0 - 0.35 * hole;
+  }
   float nl = dot(N, uSunDir);
   vec3 col = alb * (uSunCol * plWrap(nl, vec3(0.25)) * sun + plHemi(N, ao));
   col += alb * uSunCol * sun * pow(1.0 - nv, 3.0) * 0.3 * smoothstep(-0.2, 0.3, nl);
-  if (uSw.x > 0.5 && btn > 0.5) col += plGlint(N, V, rough, 0.045, ao, sun);
+  if (uSw.x > 0.5 && btn > 0.5) col += plGlint(N, V, rough, 0.045, ao, sun) * (1.0 - hole);
   gl_FragColor = vec4(plTone(col), uA);
 }` }, 1);
   // where the labels point: the lenses' middle and the ear towards the seat, from the meshes themselves

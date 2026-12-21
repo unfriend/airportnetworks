@@ -51,7 +51,10 @@ fixed depth (`props.mjs`, `blanketPress`: on a 1 cm grid, the body's lowest poin
 the skin there and smoothed over 4.5 cm; the blanket's grid 160 x 128), so the hands, heels and toes rest in it; skin
 corners more than 1.5 mm under the wool or 2.5 mm under the clothes and hair are dropped before the decimation. The
 left forearm and hand are joined to the body with no blend (a blend swelled them into the shirt), and the shirt and the
-shorts are kept 0.6 mm off them (`P.restL`). The header's `buttons` (`r`, the axes `u` and `v`, the centres `c`) is
-for the cloth shader's holes and rim; nothing reads it yet.
+shorts are kept 0.6 mm off them (`P.restL`). The shorts' legs end in a hollow 1.6 cm deep round the thigh (`cloth.mjs`,
+`opening`), never nearer than 5 mm to the outer cloth and never inside the pelvis's band, where the raised thigh's
+shorts go on past the leg's hem (a hollow there left a skin thinner than the 3 mm cells, holed, the unlit thigh black
+through it). The header's `buttons` (`r`, the axes `u` and `v`, the centres `c`) gives the cloth shader its holes and
+rim (`sets/person.js`, `PL_BTN`: the rest position `vP0`, so the breath does not slide them).
 
 The switches the bench may set, their defaults and the budgets: `../README.md`.

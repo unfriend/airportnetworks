@@ -110,14 +110,19 @@ export function clothFields(P, D) {
     return d;
   };
   // the legs' openings (stage B fixes: not a cut tube): inside each hem a hollow 1.6 cm deep, 1.2 cm off the thigh, so the
-  // cloth's inner wall and a shaded gap show round the thigh
+  // cloth's inner wall and a shaded gap show round the thigh. Only outside the pelvis's band: the raised thigh runs up
+  // through it, where the shorts go on past the leg's hem, and a hollow there left a skin thinner than the 3 mm cells,
+  // holed, the unlit thigh showing black through it; and never nearer than 5 mm to the outer cloth (where the thigh is
+  // slimmer than rt)
+  const shortsShell = inter(0.003, offset(P.core, shortsSlack), shortsMask), fShell = compile(shortsShell);
+  const pelvisAt = (x, y, z) => { const [a, r] = local(x, y, z); return Math.max(a + 0.215, -0.47 - a, Math.abs(r) - 0.20); };
   const opening = [[K.hipL, K.knL, thL], [K.hipR, K.knR, thR]].map(([hip, kn, fl]) => { const L = Math.hypot(...sub(kn, hip)), c = add(hip, mul(sub(kn, hip), 0.52)); return custom((x, y, z) => {
     const [t, dd] = fl(x, y, z), rt = 0.086 + (0.052 - 0.086) * Math.max(0, Math.min(1, t / L));
-    return Math.max(dd - (rt + 0.012), 0.52 * L - 0.016 - t, t - (0.52 * L + 0.04));
+    return Math.max(dd - (rt + 0.012), 0.52 * L - 0.016 - t, t - (0.52 * L + 0.04), 0.006 - pelvisAt(x, y, z), fShell(x, y, z) + 0.005);
   }, c, 0.15, 'shorts'); });
   // (the fingertips reach the waistband under the shirt: the shorts kept off them too)
   const handPadS = custom(handPad.f, hc, hR, 'shorts', 2);
-  const shorts = diff(0.002, diff(0.003, inter(0.003, offset(P.core, shortsSlack), shortsMask), handPadS), union(0, opening));
+  const shorts = diff(0.002, diff(0.003, shortsShell, handPadS), union(0, opening));
   // the jumper: a knit roll across the body under the head, its turns as a shallow spiral, its knit as bumps
   const jc = W(0.36, 0, 0.058), jL = 0.21, jR = 0.056, nK = noise3(71);
   const roll = custom((x, y, z) => {
