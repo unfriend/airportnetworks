@@ -511,12 +511,50 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
 // The meadow: the ground (a disc of 60 m about the scene's centre, the ground map inside 4 m, the trees' shade written
 // into its vertices beyond), the grass (2,400 tufts of four blades within 3.5 m of the centre, none under the blanket,
 // instanced, twice as many stored for the bench's picnic.grass 2), the flowers (daisies and clover, one mesh), the park
-// (the near trees and the tree line, one mesh) and the sky (drawn last; never in AR, where the room shows above the
+// (one mesh: the four near trees, each a tapered trunk with a root flare, bark ridges and four limbs under a crown of
+// lumpy leaf clumps, and the tree line's three rows of crowns, paler and hazier with depth; it sways in the grass's
+// wind) and the sky (drawn last; never in AR, where the room shows above the
 // trees). Five programs, five draws, all opaque, drawn front to back by hand (renderOrder). Everything moving is a
 // function of the time alone (the sway, the gusts). The heavy work is done in the load's steps before the set is made
 // (MEADOW_JOBS, after PLOOK's), each a slice under 60 ms.
 const MEADOW = { geo: {} };
 const meadowY = (x, z) => { const r = Math.hypot(x - PICNIC_DATA.CENTRE[0], z - PICNIC_DATA.CENTRE[2]), k = r < 7 ? 0 : r > 14 ? 1 : ((r - 7) / 7) ** 2 * (3 - 2 * (r - 7) / 7); return k * (0.22 * Math.sin(0.21 * x + 0.6) * Math.sin(0.17 * z + 1.9) + 0.12 * Math.sin(0.43 * x - 0.31 * z)); };
+// The park, one mesh made by two of the load's jobs (the near trees, then the tree line), drawn in the order its triangles
+// are written: the trees nearest the seat first, each crown's clumps nearest first, then the tree line's rows from the
+// front: what is hidden behind them fails the depth test before it is shaded. Each vertex: its colour and its sun past
+// the trees (aCol: sunVisTrees for the near trees, the crowns' tops for the line), aLeaf (occlusion by the depth into the
+// crown, how thin it is there for the light through it, 1 for leaves and 0 for bark, a haze of its own for the farther
+// rows) and aSway (its reach in the wind, its phase). D.TREES and sunVisTrees as they are: the pool of sun, the bakes in
+// scene.bin and the ground's shade are theirs. No cards and no see-through: every clump is a lumpy closed shape
+const PARK = { pos: [], nrm: [], col: [], leaf: [], sway: [], idx: [] };
+const parkV = (p, n, c, sun, lf, sw) => { const A = PARK; A.pos.push(p[0], p[1], p[2]); A.nrm.push(n[0], n[1], n[2]); A.col.push(c[0], c[1], c[2], sun); A.leaf.push(lf[0], lf[1], lf[2], lf[3]); A.sway.push(sw[0], sw[1]); return A.pos.length / 3 - 1; };
+const parkN = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const parkS = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// a ball of 80 triangles (an icosahedron cut once): its 42 unit vertices and its faces, counter-clockwise from outside
+const PARK_BALL = (() => {
+  const t = (1 + Math.sqrt(5)) / 2, v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(parkN);
+  const f0 = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
+  const mid = new Map(), m = (a, b) => { const k = Math.min(a, b) * 64 + Math.max(a, b); if (!mid.has(k)) { v.push(parkN([v[a][0] + v[b][0], v[a][1] + v[b][1], v[a][2] + v[b][2]])); mid.set(k, v.length - 1); } return mid.get(k); };
+  const f = [];
+  for (let i = 0; i < f0.length; i += 3) { const a = f0[i], b = f0[i + 1], c = f0[i + 2], ab = m(a, b), bc = m(b, c), ca = m(c, a); f.push(a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca); }
+  return { v, f };
+})();
+// a tube along a path of rings (each [centre, radius]) round an axis: its rings of n and the quads between them; rad(q, k) a
+// radius of its own for a ring's vertex (the trunk's roots and bark), col, sun and the leaf and sway values by ring
+function parkTube(rings, n, vert) {
+  const ids = [];
+  for (let k = 0; k < rings.length; k++) {
+    const [c, a] = rings[k], b = rings[Math.min(k + 1, rings.length - 1)][0], p0 = rings[Math.max(k - 1, 0)][0];
+    const ax = parkN([b[0] - p0[0], b[1] - p0[1], b[2] - p0[2]]), u = parkN(Math.abs(ax[1]) < 0.9 ? [ax[2], 0, -ax[0]] : [1, 0, 0]);
+    const w = [ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0]], row = [];
+    for (let q = 0; q < n; q++) {
+      const th = q / n * 2 * Math.PI, ct = Math.cos(th), st = Math.sin(th), d = [u[0] * ct + w[0] * st, u[1] * ct + w[1] * st, u[2] * ct + w[2] * st];
+      row.push(vert(k, q, th, c, d, a));
+    }
+    ids.push(row);
+  }
+  for (let k = 0; k + 1 < ids.length; k++) for (let q = 0; q < n; q++) { const q1 = (q + 1) % n, a0 = ids[k], a1 = ids[k + 1]; PARK.idx.push(a0[q], a0[q1], a1[q1], a0[q], a1[q1], a1[q]); }
+}
 const MEADOW_JOBS = [
   // the ground: rings from the centre outwards (the inner 8 m first: picnic.far 0 draws only those), its far vertices
   // shaded by the trees (sunVisTrees), a weight for the ground map's reach
@@ -650,50 +688,192 @@ const MEADOW_JOBS = [
     MEADOW.geo.plants = g;
     return true;
   },
-  // the park: the four near trees (a tapering trunk, a crown of three lumpy balls) and the tree line (a ring at 34 to 56 m,
-  // its top the data's line of crowns), one mesh; each vertex its colour and its sun past the trees
+  // the near trees (D.TREES: where each stands, its crown's height and size, its trunk), nearest the seat first: a crown of
+  // lumpy leaf clumps round an egg (its silhouette broken up by their sizes and reach, its underside open on the limbs),
+  // a dark core inside it, a trunk with its taper, root flare and bark ridges, four main limbs up into the crown. One tree
+  // a call (a step of the load), each from a seed of its own
   () => {
-    const D = PICNIC_DATA, r = K.rng(61), pos = [], nrm = [], col = [], idx = [];
-    const add = (p, n, c) => { pos.push(...p); nrm.push(...n); col.push(...c); return pos.length / 3 - 1; };
-    const ico = new THREE.IcosahedronGeometry(1, 2), ip = ico.attributes.position.array, ni = ip.length / 3;
-    for (const t of D.TREES) {
-      const y0 = meadowY(t.x, t.z), top = t.h - t.r * 0.3, bark = [0.06, 0.045, 0.03];
-      for (let k = 0; k < 3; k++) {   // the trunk: three rings of eight
-        const ringAt = (y, rad) => [0, 1, 2, 3, 4, 5, 6, 7].map(q => { const a = q / 8 * 6.283; return add([t.x + rad * Math.cos(a), y, t.z + rad * Math.sin(a)], [Math.cos(a), 0, Math.sin(a)], [...bark, D.sunVisTrees(t.x + rad * Math.cos(a), y, t.z + rad * Math.sin(a))]); });
-        const ya = y0 - 0.2 + (top - y0) * k / 3, yb = y0 - 0.2 + (top - y0) * (k + 1) / 3, a0 = ringAt(ya, t.tr * (1.15 - 0.15 * k)), a1 = ringAt(yb, t.tr * (1.0 - 0.15 * k));
-        for (let q = 0; q < 8; q++) { const q1 = (q + 1) % 8; idx.push(a0[q], a1[q], a1[q1], a0[q], a1[q1], a0[q1]); }
+    const D = PICNIC_DATA, B = PARK_BALL, seat = [0, 1.6, 0];
+    const trees = D.TREES.map((t, i) => Object.assign({ i }, t)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+    // each tree its own leaves (a lime's fresh green, an oak's darker olive, a cooler green, a yellower one) and bark
+    const LEAF = [[0.060, 0.105, 0.026], [0.046, 0.082, 0.030], [0.052, 0.096, 0.040], [0.072, 0.100, 0.024]];
+    const BARK = [[0.085, 0.072, 0.058], [0.070, 0.060, 0.050], [0.090, 0.082, 0.070], [0.078, 0.064, 0.050]];
+    {
+      const t = trees[PARK.k = PARK.k || 0], r = K.rng(61 + 7 * t.i);
+      // (the egg: the crown's ball, a little deeper below its middle than above, as a park tree's crown hangs)
+      const y0 = meadowY(t.x, t.z), C = [t.x, t.h, t.z], hb = t.h - 0.8 * t.r, leaf = LEAF[t.i % 4], bark = BARK[t.i % 4];
+      const Ey = y => (y < C[1] ? 0.95 : 0.84) * t.r;
+      const lean = [0.04 * (r() - 0.5), 0.04 * (r() - 0.5)], axis = y => [t.x + lean[0] * (y - y0), t.z + lean[1] * (y - y0)];
+      // (the bark's furrows are read along one way across the trunk, square to the way from the seat: no seam where it is seen)
+      const across = Math.atan2(t.x, -t.z);
+      // the crown's own measures at p: how far out in the egg (1 its surface), its normal there
+      const eggR = p => Math.hypot((p[0] - C[0]) / t.r, (p[1] - C[1]) / Ey(p[1]), (p[2] - C[2]) / t.r);
+      const eggN = p => parkN([(p[0] - C[0]) / (t.r * t.r), (p[1] - C[1]) / (Ey(p[1]) ** 2), (p[2] - C[2]) / (t.r * t.r)]);
+      const sunAt = (p, n, o) => D.sunVisTrees(p[0] + n[0] * o, p[1] + n[1] * o, p[2] + n[2] * o);
+      // the clumps: places on the egg from a spiral (none on its lowest part), each pushed out a share of the way, sized
+      // and lumped by the seed; sorted nearest the seat first
+      const N = 46, cl = [];
+      for (let k = 0; k < N; k++) {
+        const y = 1 - 2 * (k + 0.5) / N;
+        if (y < -0.8) continue;
+        const a = k * 2.39996 + 0.6 * r(), s = Math.sqrt(1 - y * y), d = parkN([s * Math.cos(a) + 0.2 * (r() - 0.5), y + 0.12 * (r() - 0.5), s * Math.sin(a) + 0.2 * (r() - 0.5)]);
+        const reach = 0.62 + 0.22 * r() + (y > 0.3 ? 0.05 : 0), rc = t.r * (0.21 + 0.13 * r()) * (y < -0.3 ? 0.85 : 1);
+        const c = [C[0] + d[0] * t.r * reach, C[1] + d[1] * Ey(C[1] + d[1]) * reach, C[2] + d[2] * t.r * reach];
+        cl.push({ c, d, rc, ph: r() * 6.283, w: [0.15 * r(), 0.15 * r(), 0.12 * r(), r() * 6.283, r() * 6.283, r() * 6.283], tint: 0.85 + 0.3 * r(), yel: r() * 0.35 });
       }
-      for (let b = 0; b < 3; b++) {   // the crown: three lumpy balls
-        const cr = t.r * (0.62 + 0.15 * r()), cx = t.x + t.r * 0.45 * (r() - 0.5), cy = t.h + t.r * 0.35 * (r() - 0.4), cz = t.z + t.r * 0.45 * (r() - 0.5), base = pos.length / 3;
-        const leaf = [0.035 + 0.015 * r(), 0.07 + 0.02 * r(), 0.03];
-        for (let i = 0; i < ni; i++) {
-          const ux = ip[3 * i], uy = ip[3 * i + 1], uz = ip[3 * i + 2], lump = 1 + 0.16 * Math.sin(5.1 * ux + 3 * b) * Math.sin(4.3 * uy + 1.7) + 0.1 * Math.sin(7.7 * uz + b);
-          const p = [cx + ux * cr * lump, cy + uy * cr * 0.85 * lump, cz + uz * cr * lump];
-          add(p, [ux, uy, uz], [...leaf, D.sunVisTrees(p[0] + ux * 0.3, p[1] + uy * 0.3, p[2] + uz * 0.3)]);
+      cl.sort((a, b) => Math.hypot(a.c[0] - seat[0], a.c[1] - seat[1], a.c[2] - seat[2]) - Math.hypot(b.c[0] - seat[0], b.c[1] - seat[1], b.c[2] - seat[2]));
+      const sway = p => Math.min(1, Math.max(0, (p[1] - hb) / (2 * t.r))) * 0.85 + 0.15;
+      const ball = (c0, rc, out, lump, col, core, ph) => {
+        const keep = [], ids = new Map();
+        for (let i = 0; i < B.f.length; i += 3) {
+          const a = B.v[B.f[i]], b = B.v[B.f[i + 1]], cc = B.v[B.f[i + 2]], m = [a[0] + b[0] + cc[0], a[1] + b[1] + cc[1], a[2] + b[2] + cc[2]];
+          if (out && (m[0] * out[0] + m[1] * out[1] + m[2] * out[2]) / 3 < -0.2) continue;   // (its inner side, hidden in the crown)
+          keep.push(B.f[i], B.f[i + 1], B.f[i + 2]);
         }
-        const ix = ico.index ? ico.index.array : null;
-        for (let i = 0; i < (ix ? ix.length : ni); i++) idx.push(base + (ix ? ix[i] : i));
+        for (const v of keep) {
+          if (ids.has(v)) continue;
+          const u = B.v[v], L = 1 + lump[0] * Math.sin(3.1 * u[0] + lump[3]) * Math.sin(2.7 * u[2] + lump[4]) + lump[1] * Math.sin(4.3 * u[1] + lump[5]) + lump[2] * Math.sin(5.9 * u[0] - 4.7 * u[2] + lump[3]);
+          const p = [c0[0] + u[0] * rc * L, c0[1] + u[1] * rc * L * (u[1] < 0 ? 0.7 : 0.92), c0[2] + u[2] * rc * L];
+          const ne = eggN(p), n = parkN([0.38 * u[0] + 0.62 * ne[0], 0.38 * u[1] + 0.62 * ne[1], 0.38 * u[2] + 0.62 * ne[2]]), e = eggR(p);
+          // occlusion: deeper in the egg darker, a clump's underside and the crown's lower part darker; thin at its rim
+          const occ = core ? 0.22 : (0.22 + 0.78 * parkS(0.55, 1.1, e)) * (0.78 + 0.22 * (0.5 + 0.5 * u[1])) * (0.72 + 0.28 * parkS(-0.9, 0.5, (p[1] - C[1]) / Ey(p[1])));
+          ids.set(v, parkV(p, n, col, sunAt(p, ne, 0.3), [occ, core ? 0 : parkS(0.86, 1.14, e), 1, 0], [sway(p), ph + 0.8 * (u[0] + u[2])]));
+        }
+        for (const v of keep) PARK.idx.push(ids.get(v));
+      };
+      for (const k of cl) {
+        const c = [leaf[0] * k.tint * (1 + k.yel), leaf[1] * k.tint * (1 + 0.4 * k.yel), leaf[2] * k.tint];
+        ball(k.c, k.rc, k.d, k.w, c, false, k.ph);
       }
+      // the trunk: rings from below the ground to the crown's middle, tapering; buttress roots at the foot (five lobes),
+      // bark ridges round it, a lean of its own
+      const th0 = r() * 6.283, rings = [];
+      for (const f of [-0.3, 0, 0.1, 0.22, 0.38, 0.6, 0.95, 1.5, 2.2, 3.0]) if (y0 + f < hb) rings.push(y0 + f);
+      rings.push(hb, hb + 0.35 * (t.h - hb), t.h - 0.1 * t.r);
+      const radAt = y => t.tr * (y < hb ? 1.2 - 0.4 * (y - y0) / (hb - y0) : 0.8 - 0.5 * (y - hb) / (t.h - hb));
+      parkTube(rings.map(y => { const a = axis(y); return [[a[0], y, a[1]], radAt(y)]; }), 16, (k, q, th, c, d) => {
+        const y = c[1], fl = Math.exp(-Math.max(0, y - y0) / 0.3), lobe = Math.pow(0.5 + 0.5 * Math.cos(5 * (th - th0)), 3);
+        const ridge = 1 + 0.06 * Math.sin(11 * th + 1.4 * Math.sin(1.3 * y)) * (1 - 0.6 * fl);
+        const rad = radAt(y) * (1 + fl * (0.3 + 1.3 * lobe)) * ridge, rad2 = radAt(y + 0.08) * (1 + Math.exp(-Math.max(0, y + 0.08 - y0) / 0.3) * (0.3 + 1.3 * lobe)) * ridge;
+        const p = [c[0] + d[0] * rad, y, c[2] + d[2] * rad], n = parkN([d[0], (rad - rad2) / 0.08, d[2]]);
+        const occ = Math.min(0.55 + 0.45 * parkS(-0.15, 1.6, y - y0), y > hb ? 0.5 : 1);
+        return parkV(p, n, bark, sunAt(p, n, 0.1), [occ, 0, 0, 0], [y > hb ? 0.25 * sway(p) : 0, across]);
+      });
+      // the main limbs: from the trunk up and out into the crown, bending upwards, thinning
+      for (let l = 0; l < 4; l++) {
+        const yb = hb - 0.1 * t.r + 0.35 * t.r * r(), az = th0 + l * 1.57 + 0.5 * (r() - 0.5), el = 0.55 + 0.4 * r(), len = t.r * (0.55 + 0.2 * r()), a = axis(yb), R = [];
+        for (let s = 0; s <= 4; s++) {
+          const f = s / 4, e = el + 0.35 * f, h = Math.cos(e) * len * f, p = [a[0] + Math.cos(az) * h, yb + Math.sin(el) * len * f + 0.15 * len * f * f, a[1] + Math.sin(az) * h];
+          R.push([p, t.tr * (0.5 - 0.38 * f)]);
+        }
+        parkTube(R, 6, (k, q, th, c, d, rad) => { const p = [c[0] + d[0] * rad, c[1] + d[1] * rad, c[2] + d[2] * rad]; return parkV(p, d, bark, sunAt(p, d, 0.1), [0.45 + 0.25 * k / 4, 0, 0, 0], [sway(p) * 0.6, across]); });
+      }
+      // the core: a dark ball in the crown's middle, what the gaps between the clumps show
+      ball([C[0], C[1] - 0.05 * t.r, C[2]], 0.7 * t.r, null, [0.12, 0.1, 0.08, 1.1, 2.3, 0.7], [leaf[0] * 0.8, leaf[1] * 0.8, leaf[2] * 0.8], true, r() * 6.283);
     }
-    // the tree line: 256 columns round the ring; rows at the ground, two thirds up (bulging towards the centre) and the top
-    const NA = 256, C = D.CENTRE, rows = [];
-    for (let a = 0; a < NA; a++) {
-      const az = a / NA * 2 * Math.PI - Math.PI, R0 = D.lineR(az), H = D.lineH(az), ca = Math.sin(az), sa = Math.cos(az), n = [-ca, 0, -sa];
-      const leaf = [0.028 + 0.01 * r(), 0.05 + 0.02 * r(), 0.028];
-      rows.push([
-        add([R0 * ca, meadowY(R0 * ca, R0 * sa) - 0.5, R0 * sa], n, [...leaf, 1]),
-        add([(R0 - 2.5) * ca, H * 0.6, (R0 - 2.5) * sa], [n[0] * 0.8, 0.4, n[2] * 0.8], [...leaf, 1]),
-        add([(R0 - 0.5) * ca, H, (R0 - 0.5) * sa], [n[0] * 0.3, 0.95, n[2] * 0.3], [...leaf, 1]),
-      ]);
+    PARK.trees = PARK.idx.length / 3;
+    return ++PARK.k >= trees.length;
+  },
+  // the tree line: three rows of crowns round the ring at the data's distance (lineR), the front row's tops the data's line
+  // (lineH: the tall stand in the sun's sector and the gap the sun comes through), the two behind it taller, paler and
+  // hazier; each row a band of columns whose top is its crowns' domes, its faces bulging towards the centre as each
+  // dome does, its normals the domes', its occlusion deeper low down and between crowns; the gap kept clear in every row
+  // (below the sun's way through it, so the pool of sun stays where the bakes put it). One row a call; the mesh after the last
+  () => {
+    const D = PICNIC_DATA, ri = PARK.row = PARK.row || 0, r = K.rng(67 + 13 * ri), TAN = D.SUN.dir[1] / Math.hypot(D.SUN.dir[0], D.SUN.dir[2]), gw = D.LINE.gapW / 2 / D.LINE.gapR;
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), TAU = 2 * Math.PI;
+    const ROWS = [
+      { dR: -1.5, hk: [0.9, 1.08], w: [6, 11], n: 500, lv: [0, 0.35, 0.6, 0.8, 0.93, 1], haze: 0, pale: 0 },
+      { dR: 6, hk: [1.0, 1.22], w: [7, 13], n: 330, lv: [-1, 0.84, 1], haze: 0.06, pale: 0.12 },
+      { dR: 15, hk: [1.05, 1.32], w: [9, 16], n: 250, lv: [-1, 0.86, 1], haze: 0.13, pale: 0.25 },
+    ];
+    const HUE = [[0.040, 0.070, 0.026], [0.050, 0.075, 0.024], [0.036, 0.062, 0.034], [0.056, 0.072, 0.023], [0.045, 0.060, 0.030], [0.054, 0.064, 0.028]];
+    const row = ROWS[ri], front = PARK.front;   // (the front row's top by column: the rows behind start below it)
+    {
+      // the crowns along the ring
+      const cr = [];
+      for (let az = -Math.PI; az < Math.PI;) {
+        // (a taller crown is a wider one: the tall stand's old trees, not small domes on a wall)
+        // (behind the tall stand, no more than a little taller than it)
+        const H0 = D.lineH(az), T = H0 * Math.min(row.hk[0] + (row.hk[1] - row.hk[0]) * r(), H0 > 14 ? 1.1 : 2), R = D.lineR(az) + row.dR;
+        const hw = (row.w[0] + (row.w[1] - row.w[0]) * r()) / 2 * Math.max(1, T / 11), rc = Math.min(hw * (0.65 + 0.3 * r()), 0.42 * T);
+        const h = HUE[Math.floor(r() * HUE.length)], k = 0.85 + 0.3 * r();
+        cr.push({ az, hw, T, rc, col: [h[0] * k, h[1] * k, h[2] * k], ph: [r() * 6.283, r() * 6.283] });
+        az += hw / R * (1.05 + 0.5 * r());
+      }
+      const top = (az, R) => {   // the highest dome over az, and which
+        let best = -1, bi = 0;
+        for (let i = 0; i < cr.length; i++) {
+          const c = cr[i], u = wrap(az - c.az) * R / c.hw;
+          if (u <= -1 || u >= 1) continue;
+          // (the dome's top lumpy: the clusters of leaves along its outline)
+          const y = c.T - c.rc + c.rc * Math.sqrt(1 - u * u) * (1 + 0.06 * Math.sin(7 * u + c.ph[0]) + 0.03 * Math.sin(13 * u + c.ph[1]));
+          if (y > best) { best = y; bi = i; }
+        }
+        return [best, bi];
+      };
+      const cols = [], tops = [];
+      for (let a = 0; a < row.n; a++) {
+        const az = a / row.n * TAU - Math.PI, R0 = D.lineR(az) + row.dR, sx = Math.sin(az), cz = Math.cos(az);
+        let [T, bi] = top(az, R0);
+        const c = cr[bi], g0 = meadowY(R0 * sx, R0 * cz) - 0.5;
+        if (T < 0) T = D.lineH(az) * row.hk[0];
+        // the gap: the front row no higher than the data's line there, the rows behind below the sun's way at their distance
+        const gd = Math.abs(wrap(az - D.GAP)), gk = 1 - parkS(1.0 * gw, 2.2 * gw, gd);
+        if (gk > 0) T = Math.min(T, T + ((ri ? R0 * TAN - 1.2 : D.lineH(az) + 0.3) - T) * gk);
+        tops.push(T);
+        // the band's levels: from the ground (the front row) or from below the front row's top (the rows behind)
+        const y0 = ri ? Math.min(0.55 * T, 0.8 * front(az) * R0 / (D.lineR(az) + ROWS[0].dR)) : g0;
+        const col = [];
+        for (let j = 0; j < row.lv.length; j++) {
+          const f = row.lv[j] < 0 ? 0 : row.lv[j], y = j === 0 ? y0 : y0 + (T - y0) * f;
+          // the dome's frame here: across (u) and up (v) in its own measures, its depth towards the centre (nz)
+          const u = Math.max(-1, Math.min(1, wrap(az - c.az) * R0 / c.hw)), v = (y - (c.T - c.rc)) / c.rc, inD = [-sx, 0, -cz], tg = [cz, 0, -sx];
+          // (below the dome, the wood's edge under the crowns: facing the centre, a little down, bulging as the dome's foot)
+          const low = parkS(-0.2, -0.75, v), nz = Math.sqrt(Math.max(0.05, 1 - u * u - Math.max(v, -0.4) ** 2));
+          const nd = parkN([0.5 * u, 0.7 * v + 0.15, nz + 0.5]), nl = parkN([nd[0] * (1 - low), nd[1] * (1 - low) - 0.08 * low, nd[2] * (1 - low) + low]);
+          const n = parkN([nl[0] * tg[0] + nl[2] * inD[0], nl[1], nl[0] * tg[2] + nl[2] * inD[2]]);
+          const bulge = (nz * (1 - low) + 0.5 * low) * c.hw * 0.4, R = R0 - bulge;
+          const p = [R * sx, y, R * cz];
+          const occ = (0.4 + 0.6 * parkS(-1.1, 0.7, v)) * (1 - 0.3 * (1 - low) * parkS(0.8, 1, Math.abs(u)));
+          const thin = 0.8 * parkS(0.55, 0.95, v) * (1 - low);
+          const sun = 0.3 + 0.7 * parkS(-0.7, 0.55, v);
+          // (each crown its own hue; low down, under the crowns, one dark green of the wood's edge)
+          const cc = [c.col[0] + (0.034 - c.col[0]) * low, c.col[1] + (0.052 - c.col[1]) * low, c.col[2] + (0.030 - c.col[2]) * low];
+          const pc = [cc[0] + (0.08 - cc[0]) * row.pale, cc[1] + (0.10 - cc[1]) * row.pale, cc[2] + (0.09 - cc[2]) * row.pale];
+          col.push(parkV(p, n, pc, sun, [occ, thin, 2, row.haze], [0.8 * parkS(0.5, 1, f), c.az * 7.1 + 2.3 * ri]));
+        }
+        cols.push(col);
+      }
+      for (let a = 0; a < row.n; a++) {
+        const p = cols[a], q = cols[(a + 1) % row.n];
+        for (let k = 0; k + 1 < p.length; k++) PARK.idx.push(p[k], q[k + 1], q[k], p[k], p[k + 1], q[k + 1]);
+      }
+      // (the gap's two sides, a sheer cut in the data's line, broken by leaf clumps hanging over them; above the sun's way)
+      if (!ri) for (const sd of [-1, 1]) {
+        const ea = D.GAP + sd * 1.17 * gw, H = D.lineH(ea + sd * 0.4 * gw);
+        for (let y = 18 + 1.2 * r(); y < H - 0.8;) {
+          const rc = 1.1 + 0.5 * r(), az = ea + sd * (0.4 + 0.3 * r()) / 40, R = D.lineR(az) + row.dR - 0.5, sx = Math.sin(az), cz = Math.cos(az);
+          const c0 = [R * sx, y, R * cz], inD = [-sx, 0, -cz], h = HUE[Math.floor(r() * HUE.length)], ph = r() * 6.283, ids = [];
+          for (const u of PARK_BALL.v) {
+            const L = 1 + 0.14 * Math.sin(3.1 * u[0] + ph) * Math.sin(2.7 * u[2] + 1.3 * ph) + 0.1 * Math.sin(4.3 * u[1] + ph);
+            const q = [c0[0] + u[0] * rc * L, c0[1] + u[1] * rc * L * (u[1] < 0 ? 0.7 : 0.92), c0[2] + u[2] * rc * L];
+            const n = parkN([0.6 * u[0] + 0.4 * inD[0], 0.6 * u[1], 0.6 * u[2] + 0.4 * inD[2]]), up = 0.5 + 0.5 * u[1];
+            ids.push(parkV(q, n, h, 0.4 + 0.5 * up, [0.55 + 0.4 * up, 0.5 * up, 2, 0], [0.5, ph + 0.8 * (u[0] + u[2])]));
+          }
+          for (let i = 0; i < PARK_BALL.f.length; i++) PARK.idx.push(ids[PARK_BALL.f[i]]);
+          y += 1.6 + 1.2 * r();
+        }
+      }
+      if (!ri) PARK.front = az => { const f = ((az + Math.PI) / TAU * row.n % row.n + row.n) % row.n, i = Math.floor(f), j = (i + 1) % row.n, s = f - i; return tops[i] * (1 - s) + tops[j] * s; };
     }
-    for (let a = 0; a < NA; a++) {
-      const p = rows[a], q = rows[(a + 1) % NA];
-      for (let k = 0; k < 2; k++) idx.push(p[k], q[k + 1], q[k], p[k], p[k + 1], q[k + 1]);
-    }
-    ico.dispose();
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-    g.setAttribute('aCol', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx); g.computeBoundingSphere();
+    if (++PARK.row < ROWS.length) return false;
+    const A = PARK, g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.nrm, 3));
+    g.setAttribute('aCol', new THREE.Float32BufferAttribute(A.col, 4)); g.setAttribute('aLeaf', new THREE.Float32BufferAttribute(A.leaf, 4));
+    g.setAttribute('aSway', new THREE.Float32BufferAttribute(A.sway, 2)); g.setIndex(A.idx); g.computeBoundingSphere();
+    g.userData.trees = A.trees;
+    for (const k of ['pos', 'nrm', 'col', 'leaf', 'sway', 'idx']) A[k] = [];   // (the arrays are the geometry's now)
     MEADOW.geo.park = g;
     MEADOW.geo.sky = new THREE.SphereGeometry(300, 24, 12);
     return true;
@@ -780,23 +960,49 @@ void main() {
   vec3 col = alb * (uSunCol * uSunDir.y * sun + plHemi(vec3(0.0, 1.0, 0.0), ao));
   gl_FragColor = vec4(plTone(col), uA);
 }` }), 9);
-  // the park: dark cool green, a warm rim on the sun's side, haze towards the sky with distance
+  // the park: the crowns swaying in the grass's wind (its direction, its gusts' front and speed: a gust crosses the meadow
+  // and then the trees), a slow swing and a quick flutter by each vertex's reach; one noise lookup (the bark's furrows
+  // along the trunk, the leaves' light and dark); the low sun wrapped round the crowns where it reaches them (sunVisTrees),
+  // the sky on the shade side (cool) by the occlusion into the crown, the light through the leaves where the sun is behind
+  // them (strongest at a crown's thin rim), the warm rim on its side, then the evening haze by the distance (warm towards
+  // the sun, cooler across), more for the farther rows. Plain (the bench's look plain) keeps only the sun and the sky
   const park = mesh(G.park, P.plMat(set, 'park', { vs: `
-attribute vec4 aCol;
+attribute vec4 aCol, aLeaf;
+attribute vec2 aSway;
 varying vec3 vV, vN;
-varying vec4 vC;
+varying vec4 vC, vL;
+varying vec2 vU;
+vec3 parkSway(vec3 p, float w, float ph) {
+  vec2 wd = normalize(vec2(${D.MOTION.wind.dir[0].toFixed(3)}, ${D.MOTION.wind.dir[2].toFixed(3)}));
+  float gust = pow(0.5 + 0.5 * sin(1.3 * (dot(p.xz, wd) - ${D.MOTION.wind.speed.toFixed(3)} * uTime)), 6.0);
+  float s = 0.05 * sin(0.9 * uTime + 0.13 * ph) + 0.03 * sin(1.6 * uTime + 0.29 * ph) + 0.12 * gust;
+  return (vec3(wd.x, 0.0, wd.y) * s + normal * (0.012 * sin(4.3 * uTime + ph) * (0.4 + gust))) * w;
+}
 void main() {
-  vV = plCam() - position; vN = normal; vC = aCol;
-  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+  vec3 p = position + parkSway(position, aSway.x, aSway.y);
+  vV = plCam() - p; vN = normal; vC = aCol; vL = aLeaf;
+  vU = mix(vec2(dot(position.xz, vec2(cos(aSway.y), sin(aSway.y))) * 1.1, position.y * 0.05), vec2(position.x + 0.4 * position.y, position.z - 0.4 * position.y) * 0.13, min(aLeaf.z, 1.0));
+  if (aLeaf.z > 1.5) vU = vec2(position.x + position.z, position.y + 0.3 * (position.x - position.z)) * 0.02;   // (the tree line: masses of crowns at 40 m)
+  vL.z = min(aLeaf.z, 1.0);
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
 }`, fs: `
 varying vec3 vV, vN;
-varying vec4 vC;
+varying vec4 vC, vL;
+varying vec2 vU;
 void main() {
   vec3 N = normalize(vN), V = normalize(vV);
-  float nl = dot(N, uSunDir), sun = mix(1.0, vC.a, uSw.z);
-  vec3 col = vC.rgb * (uSunCol * plWrap(nl, vec3(0.2)) * sun * 0.8 + plHemi(N, 1.0) * 0.8);
-  col += vC.rgb * uSunCol * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0) * max(nl + 0.3, 0.0) * 0.6 * sun;
-  col = mix(col, uHorCool * 0.75, (1.0 - exp(-length(vV) / 140.0)) * 0.6);
+  float lf = vL.z, nl = dot(N, uSunDir), ao = mix(1.0, vL.x, uSw.z), sun = mix(1.0, vC.a, uSw.z);
+  vec4 n = plN(vU);
+  vec3 alb = vC.rgb * mix(0.45 + 1.1 * smoothstep(0.3, 0.7, n.g), (0.7 + 0.6 * n.b) * (0.8 + 0.4 * n.g), lf);
+  vec3 col = alb * (uSunCol * plWrap(nl, vec3(0.35, 0.28, 0.2) * lf) * sun + plHemi(N, ao) * (1.0 + 0.5 * lf));
+  if (uSw.w > 0.5) {
+    float edge = 1.0 - abs(dot(N, V)), back = pow(clamp(dot(-V, uSunDir), 0.0, 1.0), 3.0);
+    col += alb * vec3(1.6, 1.8, 0.6) * uSunCol * back * vL.y * (0.85 * sun + 0.06) * (0.5 + edge) * lf;
+    col += alb * uSunCol * pow(edge, 3.0) * max(nl + 0.4, 0.0) * 0.9 * sun;
+  }
+  vec2 h = normalize(-vV.xz + vec2(1e-5)), hs = normalize(uSunDir.xz);
+  float side = 0.5 + 0.5 * dot(h, hs);
+  col = mix(col, mix(uHorCool, uHorWarm, side * side * 0.7) * 0.25, clamp((1.0 - exp(-length(vV) / 400.0)) * 0.6 + vL.w, 0.0, 0.6));
   gl_FragColor = vec4(plTone(col), uA);
 }` }), 10);
   // the sky: the same function the reflections read (plSky), the sun's disc and glow; last, behind everything
