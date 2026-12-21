@@ -48,7 +48,7 @@ this device's value. Example: `node tools/bench/bench.mjs ab picnic picnic.look 
 
 | Item | Planned | Cap | Measured headless (software graphics, standing view) |
 | --- | --- | --- | --- |
-| Triangles a frame (an eye) | about 150k (stage B) | 160k, the whole scene | 147,741 (person and things 85,580: the skin 42,000, of it the head 14,800, the hands 9,600, the feet 4,800; the hair 6,000; the clothes 16,000; grass 48,000) |
+| Triangles a frame (an eye) | about 150k (stage B) | 160k at 90 Hz, the whole scene | 162,914 (person and things 85,580: the skin 42,000, of it the head 14,800, the hands 9,600, the feet 4,800; the hair 6,000; the clothes 16,000; grass 48,000; the park 18,550: near trees 10,590, tree line 7,960) |
 | Draws | 11 | 14 | 11 |
 | Programs | 11, all warmed at load | 12 | 11 |
 | Blended layers | 0 | 1 | 0 (see-through only while a set fades in) |
