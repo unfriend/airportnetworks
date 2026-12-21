@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 122**.
+**the next part is 123**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 122 measures the picnic test scene after stage B's fix round (*On the blanket*, plan row CF) on q3u, since q3x was out of reach (21 December, 08:52 to 09:35 UTC, networks-v398, picnic `e796d03b`, AR): it passes the 90 Hz marks (GPU 66 %, 0 to 0.03 missed a second, p95 under 11.95 ms, longest 14 ms); the far park costs 7.8 % at 120 Hz (about 0.65 ms, still a little over its 0.55 ms mark), the grass 2.2 %, the look's extras 4.4 % fixed and 6 % near; the skin's new draw order saves nothing measurable; the total GPU busy equals q3x's stage B, another device, so q3x's runs must say whether the total fell. Untested until worn: stereo, glints, shimmer, banding, comfort.
 
 Part 121 measures the picnic test scene's stage B (the fine person and the trees, *On the blanket*, plan row CF) on q3x (21 December, 07:10 to 07:45 UTC, networks-v398, picnic `e855f0d8`, AR): it passes the 90 Hz marks the owner allowed (GPU 66 to 67 %, 0.05 to 0.09 missed a second, p95 under 11.9 ms, no frame over 25 ms; stage A's 40 ms chapter-start frame did not come); it costs about 7 % more GPU than stage A (157.9k triangles an eye), so 120 Hz misses about one frame a second; the far park is over its feature mark (10.3 % at 120 Hz, about 0.86 ms); in AR the trees now read as trees. The panel's whole-card upload at each chapter change is the engine's, every story's. Untested until worn: stereo, glints, shimmer, the trees against the room, comfort.
 
@@ -94,6 +96,110 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 122. The picnic test scene after stage B's fix round, on q3u at 90 Hz; q3x out of reach (networks-v398, picnic e796d03b, AR, the Cloud Forest test scene, plan row CF)
+
+**Why.** Stage B's review (part 121) found 32 things, none refuted; one fix round took them all with part 121's numbers
+(`wf_5cce47af-fa4`: two Opus builders, the person and generator, the shaders, trees and tests, then an integrator; 0.67M
+tokens). It drew the skin after the cloth and hair behind a new switch `picnic.order` (1 new, 0 old), dropped skin hidden in
+the wool, moved the park's smooth terms to the vertex stage and ran the park and grass at half precision, cut each grass
+blade from five triangles to three (48,000 to 28,800), packed the park's vertices from 64 to 28 bytes, drew the park before
+the ground, gave the crowns rounder outlines and finer clumps where they face the seat, sloped the sun gap's cliff, calmed
+the tartan's moire, and sculpted the hip's hem, the hand on the shirt, the wool pressed under the body, toes, knees, folds,
+hair locks, the shorts' cuffs and the buttons' holes. Merged as `6a12734a`, pushed to `dev` at 08:52 UTC (package
+fingerprint `e796d03b`; no new `VERSION`). Headless: 154,958 triangles, 11 draws, 11 programs, 7 textures, `scene.bin`
+3.57 MB, load 384 ms in 58 steps, the longest 43 ms.
+
+**q3x out of reach.** Bench mode had switched itself off on both Quest 3s after its twelve hours (about 07:45 UTC).
+`send open --to adb` brought q3u back at once. On q3x the adb helper answered `device offline` on and off (09:01 an open
+failed with it; its looks went 4 to 7 minutes stale); its page came back at phase *enter* with no session, the helper's look
+said *NOT in front: only the system shell*, an `enter` press *did not reach the page*, and two `devshot` jobs sent no
+picture (09:05 and 09:26 UTC). It needs a person at the headset (the browser in front, the cable or adb). So q3u, a Quest 3
+too, measured the fix round; its only stage B number of its own is its after-an-update explore job, and the switch rounds
+are compared with q3x's stage B only loosely, as a different device. The verdicts by the rule are q3x's: they wait for it.
+
+**When and what ran.** q3u only, networks-v398, three.js r187, AR, 21 December 08:52 to 09:35 UTC. Job ids are the bench
+ids (`bench.mjs show <id>`).
+
+| job | what it measured |
+|---|---|
+| `20261221-085225-gbdw` | q3u's own after-an-update job (`e796d03b`) |
+| `20261221-091125-ieln` | picnic budget (`budget picnic`) |
+| `20261221-091127-i4l2`, `20261221-091128-xrm2` | picnic whole at 90 Hz, fixed and near |
+| `20261221-091130-7d19`, `20261221-091132-bwkx` | picnic whole at 120 Hz, fixed and near |
+| `20261221-091133-db73` | picnic whole at 72 Hz, fixed |
+| `20261221-091135-h6e6`, `20261221-091137-1l6r` | picnic null A/B at 90 Hz: t 8 fixed, t 22 near (the pass marks' runs) |
+| `20261221-091139-0su2`, `20261221-091140-t0g5`, `20261221-091142-5r0q` | A/B at t 8, fixed, 120 Hz: look, far, grass 1/0 |
+| `20261221-091144-rioy` | A/B at t 22, near, 120 Hz: look |
+| `20261221-091145-fekt`, `20261221-091147-icb3` | A/B on the new `picnic.order` 1/0 at 120 Hz: t 22 near, t 8 fixed |
+| `20261221-091149-bx5h` | seven pictures, 1024 px, left eye (stage A's moments) |
+
+**Whole runs** (q3x's stage B of part 121 in brackets: another device).
+
+| run | mean ms | missed a second | longest ms | GPU % | over 25 ms |
+|---|---:|---:|---:|---:|---:|
+| 90 Hz fixed `20261221-091127-i4l2` | 11.11 | 0 (0.05) | 14 (23) | 66 (66) | 0 (0) |
+| 90 Hz near `20261221-091128-xrm2` | 11.11 | 0 (0.09) | 13 (20) | 66 (67) | 0 (0) |
+| 120 Hz fixed `20261221-091130-7d19` | 8.37 | 0.55 (1.05) | 17 (17) | 83 (84) | 0 |
+| 120 Hz near `20261221-091132-bwkx` | 8.34 | 0.14 (0.82) | 18 (17) | 84 (83) | 0 |
+| 72 Hz fixed `20261221-091133-db73` | 13.89 | 0 (0) | 17 (18) | 52 (52) | 0 |
+
+The weakest chapter is chapter 1 (4 s on, the sets' fade-in) in every run: at 120 Hz 1 and 0.33 missed a second.
+
+**Null rounds at 90 Hz.** `20261221-091135-h6e6` (t 8 fixed): GPU 66.2 / 66 %, mean 11.11 / 11.11 ms, p95 11.75 / 11.91 ms,
+missed 0 / 0 a second, longest 13.5 / 16.3 ms. `20261221-091137-1l6r` (t 22 near): GPU 66 / 66 %, p95 11.75 / 11.73 ms,
+missed 0.03 / 0 a second, longest 19.6 / 13.4 ms.
+
+**Budget.** `20261221-091125-ieln`: chapters 2, 3 and explore draw 13 calls and 154.4k triangles an eye (stage B 157.9k on
+q3x). Uploads 39.7 MB, all panel canvases: 1024 x 1200 seven times (33.6 MB), 1024 x 176 eight times (5.6 MB), 1024 x 128
+once; 11 MB in each of chapters 2, 3 and explore. The engine's whole-card upload at a chapter change (part 121) is being
+built away as the owner chose, behind the switch `engine.strips`.
+
+**The A/B switch rounds** (120 Hz; GPU busy saved by switching the feature off; 1 % is about 0.083 ms at 120 Hz; q3x's stage B
+in brackets, another device).
+
+| switch | job | GPU busy difference | rough ms | triangles off | stage B (q3x) |
+|---|---|---:|---:|---|---:|
+| look full / plain, t 8 fixed | `20261221-091139-0su2` | 4.4 % | 0.37 | | 7 % |
+| far 1 / 0, t 8 fixed | `20261221-091140-t0g5` | 7.8 % | 0.65 | 118.0k, 1 call fewer | 10.3 % |
+| grass 1 / 0, t 8 fixed | `20261221-091142-5r0q` | 2.2 % | 0.18 | 125.6k | 4 % |
+| look full / plain, t 22 near | `20261221-091144-rioy` | 6.0 % | 0.50 | | 6.5 % |
+| order 1 / 0, t 22 near | `20261221-091145-fekt` | -0.6 % (the old order a little less busy) | about 0 | | new |
+| order 1 / 0, t 8 fixed | `20261221-091147-icb3` | +0.5 % (the new order a little less busy) | about 0 | | new |
+
+The skin drawn after the cloth and hair saves nothing that this headset can see (the review had guessed 0.3 to 0.6 ms):
+the two rounds disagree in sign within the noise. It is harmless and stays on.
+
+The headsets' own after-an-update jobs on q3u: stage B (`20261221-070922-rbkn`) explore 1200 frames, mean 8.36 ms, p95 9.24
+ms, 3 missed, worst 22 ms; now (`20261221-085225-gbdw`) 1203 frames, mean 8.33 ms, p95 9.36 ms, 0 missed, worst 10.1 ms;
+its first open of `e796d03b` (cold) load 1453 ms, build 833 ms; the whole runs' opens load 843 ms, build 408 ms.
+
+One single long frame: 32.6 ms in the near look round's plain arm at 120 Hz (stretch 3); none over 20 ms at 90 Hz.
+
+**The pass marks** (design, section 5; on q3u).
+
+| test | result | met |
+|---|---|---|
+| 90 Hz, fixed view, two runs: at most 4 missed in 900, p95 at most 12.1 ms, GPU at most 90 % | `20261221-091135-h6e6`: 0 and 0 a second, p95 11.75 and 11.91 ms, GPU 66 % | met |
+| 90 Hz, near view: at most 10 missed in 900 | `20261221-091137-1l6r` 0.03 and 0 a second; `20261221-091128-xrm2` 0 | met |
+| Whole run at 90 Hz: no frame over 25 ms after the first 2 s | longest 14 and 13 ms | met |
+| Full look minus plain at most 1.0 ms fixed, 1.5 ms near | about 0.37 ms fixed, 0.50 ms near | met |
+| Each feature at most 5 % GPU at 90 Hz (about 0.55 ms) | far park 7.8 % at 120 Hz, about 0.65 ms; grass 0.18 ms | **far park not met** (by about 0.1 ms, on q3u); grass met |
+| Build at most 1.0 s | 408 ms warm, 833 ms on the first open after the update | met |
+| Look and worn checks | the owner's, from the sheets and then worn | untested |
+
+**The pictures** (`20261221-091149-bx5h`; t 8, 22 and 41 fixed, t 8 and 22 near, explore's Look tab near, t 8 inside). In AR
+the left hand rests on the shirt, the shirt's folds read, the trees and the tree line stand against the room as at stage B;
+the "inside" view puts the camera in a leg (the bench's view, not a fault).
+
+**What they found.**
+- On q3u the fix round passes the 90 Hz marks: GPU 66 %, 0 to 0.03 missed a second, p95 11.73 to 11.91 ms, longest frame 14 ms in the whole runs.
+- The features cost less than q3x measured at stage B: the far park 7.8 % (about 0.65 ms, against 0.86), the grass 2.2 % (half, with 40 % fewer blade triangles), the look's extras 4.4 % fixed and 6 % near. The far park is still a little over its 0.55 ms mark on q3u.
+- The scene's total GPU busy on q3u equals q3x's stage B at every rate (66 % at 90 Hz, 83 to 84 % at 120, 52 % at 72), so whether the fix round lowered the total cannot be told across two devices: q3x's runs will say.
+- The new draw order of the skin saves nothing measurable; it stays.
+- Missed frames at 120 Hz are fewer on q3u (0.14 to 0.55 a second against q3x's 0.82 to 1.05 at stage B), another device again.
+- q3x needs a person at the headset before it can measure again.
+- Untested until worn: stereo, glints, shimmer (the hair's locks, the button holes, the tartan's far edge, the finer tree line), mediump banding in the grass and park, the wool under the hand and heels, the trees against the real room, comfort.
 
 ## 121. The picnic test scene, stage B (the fine person and the trees), on q3x at 90 Hz (networks-v398, picnic e855f0d8, AR, the Cloud Forest test scene, plan row CF)
 
