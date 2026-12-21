@@ -1666,7 +1666,7 @@ stories and the Stories screen, 1 for the studio; 1: a change of what is pointed
 the lit rectangles, not the whole card; the studio's own small-canvas patches are its own way behind `HOVER_OWN`; read at
 every `panelTick`, never only at load; a taker opts a pane out with a stated `panelHoverOK(P)`, which none does), described
 in `docs/agents/shell.md`. `engine.strips` (the shared `panelTick`'s whole paint at a chapter change, `tools/engine/e6_panels.js`,
-v399, the Cloud Forest test scene, plan row CF; default 1: a whole paint of a story's main card or foot that a chapter
+v399, the Cloud Forest test scene, plan row CF; default 0 since v400 (the q3x A/B of 21 December 2026 lost by the missed-frame rule, `docs/agents/stories.md`), 1 turns it on: a whole paint of a story's main card or foot that a chapter
 change in story mode asks for is put off one tick, then the main card goes to its texture in 4 strips of 300 rows, one a
 tick, its mipmaps after the last, and the foot whole; Sharp text's layer write of the panel waits from the put-off frame
 through the last strip's and comes the frame after at the earliest, the foot's with the main card's; a

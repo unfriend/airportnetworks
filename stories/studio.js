@@ -31208,7 +31208,7 @@ function panelTick(P, now, force) {
 }
 function panelLook(P, now, force) {
   TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;
-  const st = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.strips', 1) : 1, sw = P.stw;
+  const st = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.strips', 0) : 0, sw = P.stw;
   if (sw) P.stw = 0;
   if (P.stq && !st) { P.stq = null; P.tex.needsUpdate = true; P.full = (P.full || 0) + 1; if (typeof pC === 'function') pC('panel: whole uploads'); }
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) { P.stc = null; return; }
@@ -32205,7 +32205,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '532486c88ac698ce';
+const STUDIO_BUILD = '0cee72a1a42a0f69';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

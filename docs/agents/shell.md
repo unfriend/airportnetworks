@@ -8,8 +8,8 @@
   - 294: The headset's eyes are the shell's (v228) (4.7 KB)
 - 340: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
 - 436: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 451: Stories put together when they open (the engine in the shell, v276) (42.6 KB)
-  - 601: What a story states and what it hears (v277) (26.4 KB)
+- 451: Stories put together when they open (the engine in the shell, v276) (42.7 KB)
+  - 601: What a story states and what it hears (v277) (26.6 KB)
 - 856: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 901: Loading, and taking over a headset session (3.1 KB)
 - 933: The start screen and the address (26.5 KB)
@@ -801,7 +801,7 @@ a lit rectangle touches it. `panelTick` reads the studio's profile clock as `PRF
 has its own `pT` and failed to open. The studio's `xrWarm` and its footer words (`footHint`, through `drawFootX` and
 `sigFootX`) stay its own.
 
-**A chapter's card in strips (networks-v399, the Cloud Forest test scene, plan row CF, 21 December 2026).** At every
+**A chapter's card in strips (networks-v399, the Cloud Forest test scene, plan row CF, 21 December 2026; off by default since networks-v400: the q3x A/B lost by the missed-frame rule, `docs/agents/stories.md`).** At every
 chapter change every story painted its main card (1,024 x 1,200) and its foot (1,024 x 176) whole and sent both whole, with
 their mipmaps, in one frame: `sigMain` and `sigFoot` hold the chapter's key in the part of the signature that means a whole
 paint (the picnic's budget job: 8 whole sends of each a run, 11 MB a chapter; a 38 to 40 ms frame at a chapter's start in
@@ -809,7 +809,7 @@ the picnic's stage A, `docs/headset-runs.md` parts 120 and 121). The owner's way
 frame later, send in 3 to 4 strips, behind a bench switch, decided by an A/B on q3x. `panelTick` is now a wrapper round the
 old body, `panelLook`, so a pending strip goes after each tick's look; `panelStrip` sends the next strip, `panelSent(P)` says
 whether the texture is on the card as last sent (WebGL2, no whole upload to come); `panelSend` takes `noMip` (none of its
-rows followed by the mipmaps). With the switch `engine.strips` on (`HOST.bench.ab('engine.strips', 1)`, read every tick;
+rows followed by the mipmaps). With the switch `engine.strips` on (`HOST.bench.ab('engine.strips', 1)`, default 0 since v400, read every tick;
 tools/bench/SPEC.md 23.2): a whole paint of `XR.main` or `XR.foot` whose chapter on show (`curCh.key` in story mode) differs
 from the one at the panel's last paint (`P.stc`), on a panel painted before whose texture is on the card, is put off one
 tick (`P.stw`; it never lands in the frame that first sees the change, where the chapter's sets change and build: the

@@ -396,7 +396,7 @@ function panelTick(P, now, force) {
 }
 function panelLook(P, now, force) {
   TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;   // (the bench's switch for the text memo, v289: read each tick, SPEC 23.2)
-  const st = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.strips', 1) : 1, sw = P.stw;   // (the strips' switch, read each tick; sw: put off at the last tick)
+  const st = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.strips', 0) : 0, sw = P.stw;   // (default 0 since networks-v400: the q3x A/B of 21 December 2026 lost by the missed-frame rule; the paint, not the upload, is the suspect)   // (the strips' switch, read each tick; sw: put off at the last tick)
   if (sw) P.stw = 0;
   if (P.stq && !st) { P.stq = null; P.tex.needsUpdate = true; P.full = (P.full || 0) + 1; if (typeof pC === 'function') pC('panel: whole uploads'); }   // (switched off with strips to go: the card whole now)
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) { P.stc = null; return; }
