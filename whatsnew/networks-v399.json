@@ -1,0 +1,19 @@
+{
+  "version": "networks-v399",
+  "date": "2026-12-21",
+  "new": [
+    "In a headset, the story's panel now changes to a new chapter a frame after the chapter starts, not in the same frame as the new scene's first build.",
+    "The new card then reaches the headset in four strips, one a frame, rather than all at once. The bar under the panel changes a frame later too, in one go.",
+    "With Sharp text off, the panel shows the old card with the new one coming through for about three frames, then the whole new card stands sharp. With Sharp text on, as on a Quest, the sharp copy changes whole, a few frames after the paint rather than in its frame.",
+    "A bench switch, engine.strips, turns all this off (0) for a comparison on the headset: then everything is as before."
+  ],
+  "test": [
+    "Headless, a jump into another chapter in the picnic and the network theory story: with the switch on, one frame put off, one paint, four strips and one set of smaller copies after the last; the card on the graphics card then matches sending it whole, byte for byte.",
+    "With the switch off, every frame's paints, uploads and the card itself match the release before, in both stories; the panel proofs match it for every story too.",
+    "The Sharp text, Stories screen, panel back and uploads tests, and the picnic's and network theory's own tests (the picnic's two known failures as before)."
+  ],
+  "untested": [
+    "On the headset: whether the strips beat the whole card at chapter changes (the longest frame, frames over 25 ms, missed frames). An A/B round on q3x decides whether the switch stays on.",
+    "How the three frames of the card coming in look when worn, with Sharp text off."
+  ]
+}

@@ -189,10 +189,13 @@ Object.assign(HOST.xr, (function () {
       } catch (e) { fail(L, 'place', e); continue; }
       // (written when it has nothing, when the compositor asks, at once when the menu was drawn again whole (its texture's
       // version: a tab, a page), else when its canvas changed and the gap has passed: 50 ms for the menu's patches, its
-      // buttons' light as you point, 100 ms for the panels; longer while writes are slow)
+      // buttons' light as you point, 100 ms for the panels; longer while writes are slow; and (the bench's switch
+      // engine.strips, the Cloud Forest test scene, plan row CF) not while a story panel's card still goes to its texture in
+      // strips, P.stq, a strip a frame after a chapter's paint: so the layer's whole write never lands in the paint's frame,
+      // but with the last strip at the earliest)
       const nd = P.nd || 0, redraw = !!ly.needsRedraw, whole = P.nv !== undefined && P.nv !== L.nv;
       const g2 = L.which === 'menu' ? Math.max(50, SH.ms * 10) : gap;
-      if (!L.has || redraw || whole || (L.nd !== nd && now - L.at >= g2)) write(L, P, f, nd, now);
+      if (!L.has || redraw || whole || (L.nd !== nd && now - L.at >= g2 && !P.stq)) write(L, P, f, nd, now);
       if (L.has) { want.set(m, L.order === 'front' ? 'none' : 'hole'); n++; }   // (the hole only once the layer has the panel)
     }
     for (const m of [...SH.mats]) if (!want.has(m)) blend(m, null);

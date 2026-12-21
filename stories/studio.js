@@ -31203,8 +31203,15 @@ function panelBackTick(g, Ps) {
 }
 const PANEL_SIG_FIRST = 1, HOVER_PATCH = 1, HOVER_OWN = 1;
 function panelTick(P, now, force) {
+  const q = P.stq;
+  try { panelLook(P, now, force); } finally { if (q && P.stq === q) panelStrip(P); }
+}
+function panelLook(P, now, force) {
   TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;
-  if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
+  const st = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.strips', 1) : 1, sw = P.stw;
+  if (sw) P.stw = 0;
+  if (P.stq && !st) { P.stq = null; P.tex.needsUpdate = true; P.full = (P.full || 0) + 1; if (typeof pC === 'function') pC('panel: whole uploads'); }
+  if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) { P.stc = null; return; }
   const first = (typeof PANEL_SIG_FIRST !== 'undefined' && !!PANEL_SIG_FIRST) || !!(P.bars && P.bars.length) || !!(P.pickers && P.pickers.length);
   if (!first && !force && now - P.t < 60) return;
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + XR.fontOK, s = base + (k < 0 ? '' : sg.slice(k)) + '|' + P.hover;
@@ -31235,10 +31242,18 @@ function panelTick(P, now, force) {
   const R = lit ? P.hb : H ? H : P.last && base === P.base && P.hover === P.hv ? (P.fb ? panelFade(P) : P.tick ? [P.tick] : null) : null;
   const clip = R && !H && P.fb && !(typeof FADE_WHOLE !== 'undefined' && FADE_WHOLE);
   const hd = !R && P.head ? P.head(P) : null, pane = hd !== null && hd === P.hd && !!P.last && P.nd > 0 && P.paneEnd > 0;
+  if (P.stq && !force && (R || pane)) return;
   if (pane && !P.dfr && !force) { P.dfr = 1; if (pc) pc('panel: pane paints put off a frame'); return; }
   if (P.head) P.dfr = 0;
+  const ck = (P === XR.main || P === XR.foot) && typeof curCh !== 'undefined' && curCh && typeof APP !== 'undefined' && APP.mode === 'story' ? curCh.key : null;
+  let ns = 0;
+  if (!R && !pane) {
+    if (P.stq) { P.stq = null; P.stripsCut = (P.stripsCut || 0) + 1; if (pc) pc('panel: strips cut short'); }
+    if (st && !force && ck !== null && P.stc != null && ck !== P.stc && panelSent(P)) ns = P.h < 400 ? 1 : st >= 2 ? Math.min(8, Math.floor(st)) : 4;
+    if (ns && !sw) { P.stw = 1; P.stripsPut = (P.stripsPut || 0) + 1; if (pc) pc('panel: whole paints put off a frame'); return; }
+  }
   P.t = now;
-  P.last = s; P.base = base; P.fb = null; P.sg = sg; P.fo = XR.fontOK; P.hv = P.hover;
+  P.last = s; P.base = base; P.fb = null; P.sg = sg; P.fo = XR.fontOK; P.hv = P.hover; P.stc = ck;
   const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = typeof PRF === 'object' && PRF.on ? performance.now() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (clip) { ctx.save(); ctx.beginPath(); for (const r of R) ctx.rect(r[0], r[1], r[2], r[3]); ctx.clip(); }
@@ -31263,9 +31278,26 @@ function panelTick(P, now, force) {
     if (pc) { pc('panel: pane patches'); pc('panel: pane patch px', P.w * Math.max(0, y1 - y0)); }
     return;
   }
+  if (ns > 1) {
+    const h = Math.ceil(P.h / ns), S = [];
+    for (let y = 0; y < P.h; y += h) S.push([0, y, P.w, Math.min(h, P.h - y)]);
+    P.stq = { R: S, i: 0 }; panelStrip(P);
+    return;
+  }
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
   if (pc) { pc('panel: whole uploads'); pc('panel: whole upload px', P.w * P.h); }
+}
+function panelStrip(P) {
+  const Q = P.stq, r = Q.R[Q.i++], last = Q.i >= Q.R.length, ok = panelSent(P);
+  if (last || !ok) P.stq = null;
+  if (!ok) return;
+  panelSend(P, [r], true, !last);
+  P.stripSends = (P.stripSends || 0) + 1;
+  if (typeof pC === 'function') { pC('panel: strip sends'); pC('panel: strip px', r[2] * r[3]); if (last) pC('panel: strip cards'); }
+}
+function panelSent(P) {
+  try { const R = GL.renderer, pr = R.properties.get(P.tex); return !!(R.capabilities.isWebGL2 && pr && pr.__webglTexture && pr.__version === P.tex.version); } catch (e) { return false; }
 }
 const HOV = { pad: 8, most: 0.35 };
 let HOVCV = null;
@@ -31324,13 +31356,13 @@ function panelFade(P) {
   }
   return R.reduce((n, r) => n + r[3], 0) > FADE.most * P.h ? null : R;
 }
-function panelSend(P, R, pane) {
+function panelSend(P, R, pane, noMip) {
   const cv = FADECV = FADECV || document.createElement('canvas');
   R.forEach((r, k) => {
     if (cv.width !== r[2] || cv.height !== r[3]) { cv.width = r[2]; cv.height = r[3]; }
     const c = cv.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, r[2], r[3]); c.drawImage(P.cv, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
-    panelPatch(P, cv, r[0], r[1], k < R.length - 1);
+    panelPatch(P, cv, r[0], r[1], noMip || k < R.length - 1);
   });
   if (!pane) P.faded = (P.faded || 0) + 1;
 }
@@ -32171,7 +32203,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '8738d5a6d60ad5bb';
+const STUDIO_BUILD = '09d085e1d8e6333c';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
