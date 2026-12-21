@@ -283,7 +283,7 @@
   "notes": {"g":"tools"},
   "notesOpen": {"g":"tools"},
   "notice": {"g":"shell"},
-  "now": {"g":"story","only":["dive","flock","pass","studio"],"does":"now(): the relay's clock in ms (this device's clock plus the offset the relay gave)."},
+  "now": {"g":"story","only":["dive","dive2","flock","pass","studio"],"does":"now(): the relay's clock in ms (this device's clock plus the offset the relay gave)."},
   "offer": {"g":"tools"},
   "osc": {"g":"tools"},
   "outOffered": {"g":"tools"},

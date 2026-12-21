@@ -119,8 +119,8 @@ block('stated', async () => {
 // free head (v282; the owner, 4 December 2026: "i do not want visual changes, just in some cases the story model moved
 // away when ones head got close"; docs/agents/stories.md, "A free head"): a close view is fitted to where the
 // wearer's head was when the scene was placed (the rig's origin), as before v280, and a head that then comes close
-// changes nothing. The five stories with a fit (endo, nmd and the exposome by the sampled keep-clear, xrCap~2 and
-// xrClear; dive and zoom by caps of their own), and cdk5, whose own cap went in v287 (the owner, 5 December 2026: "make
+// changes nothing. The six stories with a fit (endo, nmd and the exposome by the sampled keep-clear, xrCap~2 and
+// xrClear; dive, its copy dive2 and zoom by caps of their own), and cdk5, whose own cap went in v287 (the owner, 5 December 2026: "make
 // it 1.2m, remove the keeping it 0.35 from head as we already removed in the other stories"), each in explore mode in a
 // pretend session placed at this context's seat (off the origin, turned), at its scene's closest view: (a) at the seat
 // the scale is the fitted one, below nine tenths of what the view alone asks (the engine's XR.baseR (3.6 / d)^0.85):
@@ -130,7 +130,7 @@ block('stated', async () => {
 // as at the seat, within 1e-5: fails on v279 for all but cdk5, whose cap never read the head; (c) the size the hands give (XR.size 2)
 // doubles the fitted scale (the fit never takes it back; cdk5's unfitted scale too)
 block('free head', async () => {
-  await step('free head: a close view fitted to where the scene was placed, and a head coming in changes nothing (endo, nmd, exposome, dive, zoom; cdk5 unfitted)', async () => {
+  await step('free head: a close view fitted to where the scene was placed, and a head coming in changes nothing (endo, nmd, exposome, dive, dive2, zoom; cdk5 unfitted)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [], said = [];
     lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
     lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
@@ -139,7 +139,7 @@ block('free head', async () => {
       const built = k => lp.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
       await built('tutorial');
       const SCENE = { endo: 'syn', nmd: 'motor', exposome: 'cell' };
-      for (const k of ['endo', 'nmd', 'exposome', 'dive', 'zoom', 'cdk5']) {
+      for (const k of ['endo', 'nmd', 'exposome', 'dive', 'dive2', 'zoom', 'cdk5']) {
         await lp.evaluate(k => HOST.start(k), k); await built(k);
         await lp.evaluate(s => HOST.cur.peek(`(APP.mode === 'explore' || APP.enterExplore(), ${s ? `typeof openScene === 'function' && openScene('${s}', false)` : '1'})`), SCENE[k] || '');
         await lp.waitForTimeout(2500);

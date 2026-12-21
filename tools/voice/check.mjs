@@ -5,7 +5,10 @@
 //     where NARRATION_ENDS says, before its slideshow stop;
 //   - the story's clock follows the sound while it plays;
 //   - a jump to a line lands the sound there, in step with the clock;
-//   - the slideshow stops at each chapter's end with the voice finished, and Next goes on with the sound;
+//   - the slideshow stops at each chapter's end with the voice finished, and Next goes on with the sound; a story without
+//     stops (its slidesOn false with the Slideshow on: the dive, one shot of four minutes, and its copy dive2) has this
+//     part left out, said in a line, and its chapters' words are not held to end before a stop (the Cloud Forest test
+//     scene, plan row CF, stage 2a: on the dive this check failed twelve times for stops the story never makes);
 //   - in a story in two languages (LANGS, setLang: the pass story), the language given (--lang de; else the page's
 //     own) is checked with its own recording, and switching to the other language while it plays changes the
 //     recording in place, the sound going on from where the story is, and back again.
@@ -70,7 +73,10 @@ async function switchTo(l) {
 }
 if (LANG && LANG !== await page.evaluate(() => HOST.cur.peek('LANG'))) await switchTo(LANG);
 const CUR = langs ? await page.evaluate(() => HOST.cur.peek('LANG')) : '';
-console.log(`checking ${key}${CUR ? ` in ${CUR}` : ''}: ${(await probe()).url}`);
+// a story without stops: its own slidesOn false with the Slideshow switched on (as smoke's slideshow step asks it), the
+// switch then put back as it was
+const noStops = await page.evaluate(k => { const was = HOST.slides.on(k); HOST.slides.set(k, true); const has = !!HOST.cur.peek('typeof slidesOn !== "function" || slidesOn()'); HOST.slides.set(k, was); return !has; }, key);
+console.log(`checking ${key}${CUR ? ` in ${CUR}` : ''}: ${(await probe()).url}${noStops ? ' (a story without stops: no slideshow part)' : ''}`);
 // the longest time between two frames since the last reset (a loaded machine draws software WebGL slowly)
 await page.evaluate(() => { let last = performance.now(); window.__gap = 0; const f = () => { const n = performance.now(); window.__gap = Math.max(window.__gap, (n - last) / 1000); last = n; requestAnimationFrame(f); }; requestAnimationFrame(f); });
 
@@ -130,8 +136,8 @@ for (const [i, c] of R.CH.entries()) {
   const e = R.ends[c.key];
   // (in two languages NARRATION_ENDS is the later of the two: this language's words may end before it)
   const early = langs && langs.length > 1 && last !== null && last <= e - 0.3;
-  ok(mine.length && first && near(mine[0][0], first.rec + 0.3, 0.15) && e !== undefined && last <= e + 0.05 && (last > e - 0.3 || early) && e <= c.stop,
-    `${c.name}: starts with "${first ? first.text : '?'}" at ${mine.length ? mine[0][0].toFixed(2) : '-'} s (chapter at ${c.na.toFixed(2)}); words end at ${last === null ? '-' : last.toFixed(2)} (NARRATION_ENDS ${e}${early ? ', the other language\'s' : ''}), stop at ${c.stop.toFixed(2)}`);
+  ok(mine.length && first && near(mine[0][0], first.rec + 0.3, 0.15) && e !== undefined && last <= e + 0.05 && (last > e - 0.3 || early) && (noStops || e <= c.stop),
+    `${c.name}: starts with "${first ? first.text : '?'}" at ${mine.length ? mine[0][0].toFixed(2) : '-'} s (chapter at ${c.na.toFixed(2)}); words end at ${last === null ? '-' : last.toFixed(2)} (NARRATION_ENDS ${e}${early ? ', the other language\'s' : ''}), ${noStops ? 'no stop' : `stop at ${c.stop.toFixed(2)}`}`);
 }
 
 // ------------------------------------------------------------------ the clock follows the sound
@@ -203,8 +209,10 @@ if (langs && langs.length > 1) {
 }
 
 // ------------------------------------------------------------------ the slideshow
-await page.evaluate(k => HOST.slides.set(k, true), key);
-const which = args.includes('--quick') ? [0, Math.floor(R.CH.length / 2), R.CH.length - 1] : R.CH.map((c, i) => i);
+// (a story without stops: none to wait at, so none checked; said, not passed in silence)
+if (noStops) console.log(`no stops: ${key} never waits at a chapter's end (its slidesOn is false with the Slideshow on), so the slideshow part is left out`);
+else await page.evaluate(k => HOST.slides.set(k, true), key);
+const which = noStops ? [] : args.includes('--quick') ? [0, Math.floor(R.CH.length / 2), R.CH.length - 1] : R.CH.map((c, i) => i);
 for (const i of which) {
   const c = R.CH[i], e = R.ends[c.key];
   await page.evaluate(t => HOST.cur.peek(`(APP.seek(${t}), APP.playing || APP.togglePlay())`), Math.max(c.na, c.stop - 2.5));
