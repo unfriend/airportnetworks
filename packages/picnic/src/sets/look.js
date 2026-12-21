@@ -4,16 +4,18 @@
 // the shade maps and the hero meshes from data/scene.bin, plMat and the switches. No three.js lights, no tone mapping by
 // three.js (the shell's renderer writes linear output: plTone writes sRGB itself), no blending at full fade, no
 // derivatives, no discard. The techniques follow Cloud Forest by Robin Witzner (MIT), rewritten in our own code: no code
-// of theirs is copied. The switches (picnic.glint, tone, ao, detail, sss, grass, far, look) are read every frame through
-// the bench's A/B switch (HOST.bench.ab), their defaults this device's own choice (PLOOK.X): never in the shared state.
+// of theirs is copied. The switches (picnic.glint, tone, ao, detail, sss, grass, far, look, order) are read every frame
+// through the bench's A/B switch (HOST.bench.ab), their defaults this device's own choice (PLOOK.X): never in the shared
+// state.
 const PLOOK = (() => {
   const D = PICNIC_DATA, SUN = D.SUN;
   // this device's look (explore mode's Look tab may write these; the bench's A/B rounds override them for a job)
-  const X = { glint: 1, tone: 1, ao: 1, detail: 1, sss: 1, grass: 1, far: 1, look: 'full' };
+  // (order: the person's draw order, 1 the cloth and hair before the skin, 0 the skin first: a bench switch only)
+  const X = { glint: 1, tone: 1, ao: 1, detail: 1, sss: 1, grass: 1, far: 1, look: 'full', order: 1 };
   const NAME = {};
   for (const k in X) NAME[k] = 'picnic.' + k;
   const plSwitch = k => (HOST.bench && HOST.bench.ab ? HOST.bench.ab(NAME[k], X[k]) : X[k]);
-  const L = { X, plSwitch, U: null, geo: {}, maps: {}, tex: {}, mats: [], err: null, buf: null, fetching: false, job: 0, jobMs: [], last: -1, sw: { grass: 1, far: 1, plain: false } };
+  const L = { X, plSwitch, U: null, geo: {}, maps: {}, tex: {}, mats: [], err: null, buf: null, fetching: false, job: 0, jobMs: [], last: -1, sw: { grass: 1, far: 1, plain: false, order: 1 } };
 
   // ---- the GLSL (our own text)
   // the vertex stage: octahedral normals, the camera in the scene's frame (the sets are never turned: the timeline has no
@@ -41,13 +43,20 @@ vec3 plSway(vec3 p, float h, float phase) {
   // the fragment stage: tone (exposure, a filmic shoulder, the grade, sRGB written here), the sky (plSky) and the world
   // seen in a reflection (plEnv: the sky band above the tree line, the dark tree line, the ground), a GGX-type lobe
   // (plSpec), the glint (plGlint: the reflected ray in the scene's frame, per eye), the per-channel wrap, transmission,
-  // the hemisphere (occlusion on the ambient only), the noise lookups and the tiles' bump
+  // the hemisphere (occlusion on the ambient only), the noise lookups and the tiles' bump. PL_MEDIUMP (the park and the
+// grass): everything after the shared uniforms at half precision (the Quest's GPU runs it at twice the rate), the shared
+// uniforms before it kept high (a uniform in both stages must have one precision), the noise's coordinates high (plN's
+// highp argument; at 12 m a half-precision coordinate is two texels of the noise); never for a program that shows the
+// sun's disc, the specular or the sky (their thin lobes and gradients need high)
   const FS = `
 #define PL_PI 3.14159265
 uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol, uZenith, uHorWarm, uHorCool, uTreeCol, uGradeMul, uGradeAdd, uLineP, uGap;
 uniform vec4 uLine, uSw, uSw2;
 uniform float uExpo, uTime, uA;
 uniform sampler2D uNoise;
+#ifdef PL_MEDIUMP
+precision mediump float;
+#endif
 vec3 plSrgb(vec3 c) {
   c = clamp(c, 0.0, 1.0);
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
@@ -64,10 +73,11 @@ vec3 plTone(vec3 lin) {
   return plSrgb(x);
 }
 // the tree line's top (as the sine of the angle up) by azimuth (atan(x, z), as the data's): a mean and three harmonics
-// fitted to the data's line at the load, its crowns, and the gap the sun comes through
-float plLine(float a) {
+// fitted to the data's line at the load, its crowns, and the gap the sun comes through; the crowns' fine sines only for a
+// smooth surface (rough: the band's blur is 0.3 x rough wide, past 0.06 at 0.2, well over their 0.005 to 0.01)
+float plLine(float a, float rough) {
   float h = uLine.x + uLine.y * sin(a + uLineP.x) + uLine.z * sin(2.0 * a + uLineP.y) + uLine.w * sin(3.0 * a + uLineP.z);
-  h += 0.010 * sin(11.0 * a + 0.4) + 0.007 * sin(23.0 * a + 2.9) + 0.005 * sin(41.0 * a);
+  if (rough < 0.2) h += 0.010 * sin(11.0 * a + 0.4) + 0.007 * sin(23.0 * a + 2.9) + 0.005 * sin(41.0 * a);
   return h - uGap.x * exp((cos(a - uGap.y) - 1.0) / uGap.z);
 }
 // the sky in direction R: zenith to a horizon warm on the sun's side and cool across, the sun's glow and its disc (ew:
@@ -78,15 +88,16 @@ vec3 plSky(vec3 R, float ew) {
   float side = 0.5 + 0.5 * dot(h, hs);
   vec3 hor = mix(uHorCool, uHorWarm, side * side);
   vec3 c = mix(hor, uZenith, smoothstep(-0.02, 0.65, R.y));
-  float s = max(sd, 0.0);
-  c += uSunCol * (0.06 * pow(s, 6.0) + 0.12 * pow(s, 48.0));
+  float s = max(sd, 0.0), s2 = s * s, s6 = s2 * s2 * s2, s48 = s6 * s6;   // (the powers by multiplying: exact, no pow)
+  s48 *= s48; s48 *= s48;
+  c += uSunCol * (0.06 * s6 + 0.12 * s48);
   c += uSunCol * 12.0 * smoothstep(0.99985 - ew * ew, 0.99997, sd);
   return c;
 }
 // the world in a reflection: the ground below, the dark tree line, the sky above; band edges 0.014 + 0.3 x roughness wide
 // (rough surfaces see blurred bands, smooth ones crisp; the floor stops sparkle)
 vec3 plEnv(vec3 R, float rough) {
-  float ew = 0.014 + 0.3 * rough, tl = plLine(atan(R.x, R.z));
+  float ew = 0.014 + 0.3 * rough, tl = plLine(atan(R.x, R.z), rough);
   vec3 c = mix(uTreeCol * (0.7 + 0.6 * smoothstep(0.0, tl, R.y)), plSky(R, ew), smoothstep(tl - ew, tl + ew, R.y));
   return mix(uGndCol * 0.6, c, smoothstep(-ew, ew, R.y));
 }
@@ -115,9 +126,10 @@ vec3 plTrans(vec3 N, vec3 L, vec3 V, float thick, vec3 tint) {
 }
 // the sky and the ground's bounce: occlusion on the ambient only, never on the sun
 vec3 plHemi(vec3 N, float ao) { return mix(uGndCol, uSkyCol, 0.5 + 0.5 * N.y) * ao; }
-// the noise: one lookup; plN2 a second, turned about 37 degrees and warped by the first
-vec4 plN(vec2 p) { return texture2D(uNoise, p); }
-vec4 plN2(vec2 p) {
+// the noise: one lookup; plN2 a second, turned about 37 degrees and warped by the first (the coordinates high whatever
+// the program's precision)
+vec4 plN(highp vec2 p) { return texture2D(uNoise, p); }
+vec4 plN2(highp vec2 p) {
   vec4 a = texture2D(uNoise, p);
   return 0.5 * (a + texture2D(uNoise, mat2(0.799, 0.602, -0.602, 0.799) * p * 1.7 + (a.rg - 0.5) * 0.35));
 }
@@ -127,7 +139,11 @@ vec3 plBump(vec3 N, vec3 T, vec2 s, float k) {
   return normalize(N - k * (s.x * T + s.y * B));
 }
 `;
-  // the hero meshes' vertex stage (skin, hair, cloth, blanket, gloss, craft): scene.bin's packed attributes
+  // the hero meshes' vertex stage (skin, hair, cloth, blanket, gloss, craft): scene.bin's packed attributes. The region
+  // (aMisc.r) goes on flat, the triangle's last vertex's for the whole triangle: interpolated, a triangle from linen (10)
+  // to a button (13) passed through twill and knit, one from skin (0) to the lips (2) through the T-zone (1). PL_UVS (the
+  // skin): the noise's and the pores' coordinates straight from the vertex stage, so the GPU can fetch them before the
+  // fragment stage starts
   const HERO_VS = `
 attribute vec2 aNrm, aTan, aUv;
 attribute vec4 aBake, aMisc, aTint;
@@ -136,6 +152,10 @@ varying vec3 vP, vV, vN, vT;
 varying vec2 vUv;
 varying vec4 vBake, vMisc, vTint;
 varying float vFoot;
+flat varying float vReg;
+#ifdef PL_UVS
+varying vec2 vUvN, vUvP;
+#endif
 void main() {
   vec3 n = plOct(aNrm), p = position;
 #ifdef PL_BREATH
@@ -147,19 +167,28 @@ void main() {
   vec3 cam = plCam();
   vP = p; vV = cam - p; vN = n; vT = plOct(aTan);
   vUv = uUvBox.xy + aUv * uUvBox.zw;
-  vBake = aBake; vMisc = aMisc; vTint = aTint;
+  vBake = aBake; vMisc = aMisc; vTint = aTint; vReg = aMisc.r;
+#ifdef PL_UVS
+  vUvN = vUv * 6.0; vUvP = vUv * 40.0;
+#endif
   vFoot = length(vV) * 0.0016;   // (about a pixel's width there: the tartan's lines are smoothed over it, no derivatives)
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
 }
 `;
 
-  // what the hero meshes' fragment stage receives (pasted before each one's own text by hero)
+  // what the hero meshes' fragment stage receives (pasted before each one's own text by hero); plTan the tangent upright
+  // to N, zero (no bump) where the baked one is along N, never a NaN
   const HERO_IN = `
 varying vec3 vP, vV, vN, vT;
 varying vec2 vUv;
 varying vec4 vBake, vMisc, vTint;
 varying float vFoot;
-float plReg() { return floor(vMisc.r * 255.0 + 0.5); }
+flat varying float vReg;
+#ifdef PL_UVS
+varying vec2 vUvN, vUvP;
+#endif
+float plReg() { return floor(vReg * 255.0 + 0.5); }
+vec3 plTan(vec3 N) { vec3 t = vT - N * dot(vT, N); return t * inversesqrt(max(dot(t, t), 1e-8)); }
 // a tile's mip level from the footprint (vFoot, about a pixel's width there) and the angle: for a tile read inside a branch
 // on the region (no derivatives there)
 float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(nv, 0.25), 1e-3)) + 0.5; }
@@ -323,15 +352,18 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     ms => rows(NR, NZ, noiseRow, ms) && (L.U.uNoise.value = L.tex.noise = dataTex(nzData, NZ, NZ, true), true),
     ms => rows(PO, 256, pore.row, ms),
     ms => rows(PS, 256, pore.slope, ms) && (L.tex.pore = dataTex(pore.out, 256, 256, true), true),
+    // (the twill with some anisotropy: the blanket's far edge is seen at a grazing angle; three keeps it to the device's
+    // most, and ignores it where there is none)
     ms => rows(TW, 3 * 128 * 2, i => { const t = [linen, twill, knit][Math.floor(i / 256)], j = i % 256; if (j < 128) t.row(j); else t.slope(j - 128); }, ms) &&
-      (L.tex.linen = dataTex(linen.out, 128, 128, true), L.tex.twill = dataTex(twill.out, 128, 128, true), L.tex.knit = dataTex(knit.out, 128, 128, true), true),
+      (L.tex.linen = dataTex(linen.out, 128, 128, true), L.tex.twill = dataTex(twill.out, 128, 128, true), L.tex.knit = dataTex(knit.out, 128, 128, true), L.tex.twill.anisotropy = 4, true),
   ];
-  // the load's prep: one job (or a slice of one) a call, true when all are done; more jobs (a set's own) after these. A
-  // whole job runs well under 20 ms on a laptop (the load's rule: each step under about 60 ms in a headset)
+  // the load's prep: one job (or a slice of one) a call, true when all are done; more jobs (a set's own) after these. Each
+  // call at most about 15 ms on a laptop (the load's rule: each step under about 60 ms in a headset, three or four times
+  // slower; test-picnic.mjs C holds it): the long jobs in slices of 10 ms, the meadow's in shares (MEADOW_JOBS)
   function prep(ms, more) {
     const all = more ? JOBS.concat(more) : JOBS;
     if (L.job >= all.length) return true;
-    const t0 = performance.now(), done = all[L.job](Math.min(ms || 12, 12));   // (slices of 12 ms here: three or four times that in a headset)
+    const t0 = performance.now(), done = all[L.job](Math.min(ms || 10, 10));
     L.jobMs.push([L.job, Math.round(performance.now() - t0)]);   // (each call's time, for the test and the bench's notes)
     if (done) L.job++;
     return L.job >= all.length;
@@ -387,7 +419,7 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     L.U.uSw.value.set(on('glint'), on('tone'), on('ao'), on('sss'));
     const g = Math.max(0, Math.min(2, +plSwitch('grass') || 0)), far = +plSwitch('far') ? 1 : 0;
     L.U.uSw2.value.set(on('detail'), g, far, 0);
-    L.sw.grass = g; L.sw.far = far; L.sw.plain = plain;
+    L.sw.grass = g; L.sw.far = far; L.sw.plain = plain; L.sw.order = +plSwitch('order') ? 1 : 0;
     if (typeof GL !== 'undefined' && GL.world) { GL.world.updateWorldMatrix(true, false); L.U.uWorldInv.value.copy(GL.world.matrixWorld).invert(); }
     return L.sw;
   }

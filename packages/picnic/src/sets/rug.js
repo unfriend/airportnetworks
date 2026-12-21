@@ -6,9 +6,11 @@
 SETS.rug = function (K) {
   const { THREE } = K, D = PICNIC_DATA, P = PLOOK, set = K.newSet('rug');
   // the blanket: our own sett (in the dive picnic's family of red, cream and green) both ways, the twill's mask saying
-  // which thread is on top; its lines smoothed over a pixel's width there (vFoot, no derivatives); the wool's sheen at
-  // grazing angles; the shade map's sun and contact (the turned corner and the fringe: their own baked terms); the
-  // bottle's green caustic in its shadow
+  // which thread is on top; its lines smoothed over a pixel's footprint there (vFoot, no derivatives), which a grazing
+  // view stretches along the way it looks (by 1 / cos of the angle, at most 8 times), each way of the sett its own width
+  // (the lines running away from the eye stay sharp); the twill's mask and bump fading to their mean as the footprint
+  // passes its threads (no moire at the far edge); the wool's sheen at grazing angles; the shade map's sun and contact
+  // (the turned corner and the fringe: their own baked terms); the bottle's green caustic in its shadow
   const blanket = P.hero(set, 'blanket', { side: THREE.DoubleSide, defines: { PL_FRINGE: 1 }, uniforms: { uTwill: { value: P.tex.twill || null } }, fs: `
 uniform sampler2D uShadeB, uTwill;
 uniform vec4 uShadeBBox;
@@ -24,13 +26,17 @@ vec3 plSett(float x, float w) {
 void main() {
   vec3 N = normalize(vN);
   N = gl_FrontFacing ? N : -N;
-  vec3 V = normalize(vV), T = normalize(vT - N * dot(vT, N));
+  vec3 V = normalize(vV), T = plTan(N);
   float reg = plReg(), wool = step(reg, 20.5);
   vec4 tw = texture2D(uTwill, vUv * 42.0), sh = texture2D(uShadeB, vUv * uShadeBBox.zw);
   float sun = mix(1.0, mix(vBake.g, sh.r, wool), uSw.z), ao = mix(1.0, mix(vBake.r, sh.g, wool), uSw.z);
-  N = plBump(N, T, (tw.rg - 0.5) * 2.0, 0.3);
-  float w = max(vFoot, 0.0006);
-  vec3 alb = reg > 21.5 ? vTint.rgb * vTint.rgb : mix(plSett(vUv.y, w), plSett(vUv.x, w), tw.a);
+  // (the footprint along the sett's two ways, u along T and v along N x T: vFoot / nv stretched by how much of the view
+  // lies along each, from the surface's own normal before the bump)
+  float ng = max(abs(dot(N, V)), 0.12), tu = dot(T, V), tv = dot(cross(N, T), V);
+  float wu = max(vFoot * sqrt(ng * ng + tu * tu) / ng, 0.0006), wv = max(vFoot * sqrt(ng * ng + tv * tv) / ng, 0.0006);
+  float fade = smoothstep(0.002, 0.006, max(wu, wv));
+  N = plBump(N, T, (tw.rg - 0.5) * 2.0, 0.3 * (1.0 - fade));
+  vec3 alb = reg > 21.5 ? vTint.rgb * vTint.rgb : mix(plSett(vUv.y, wv), plSett(vUv.x, wu), mix(tw.a, 0.5, fade));
   alb *= 0.8 + 0.4 * tw.b;
   float nl = dot(N, uSunDir), nv = clamp(dot(N, V), 0.0, 1.0);
   vec3 col = alb * (uSunCol * plWrap(nl, vec3(0.25)) * sun + plHemi(N, ao));
@@ -55,7 +61,7 @@ void main() {
   // book (its pages' edges striped, to their mean where a stripe is smaller than a pixel)
   const craft = P.hero(set, 'craft', { fs: `
 void main() {
-  vec3 N = normalize(vN), V = normalize(vV), T = normalize(vT - N * dot(vT, N));
+  vec3 N = normalize(vN), V = normalize(vV), T = plTan(N);
   float reg = plReg(), rough = vMisc.g;
   vec3 alb = vTint.rgb * vTint.rgb;
   float ao = mix(1.0, vBake.r, uSw.z), sun = mix(1.0, vBake.g, uSw.z);
