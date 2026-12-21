@@ -9,12 +9,22 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 129**.
+**the next part is 132**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 131 measures the picnic's glass and size switches on q3x (networks-v402, picnic `6ab7ad52`, AR, 90 Hz; 21 December, 22:28 to 22:44 UTC; stage 2b of the plan for *All the way in* at the Cloud Forest fidelity; the Cloud Forest test scene, plan row CF): three glass rounds at the near view (skin alone, `picnic.glass` 3, against none: +5.8 % GPU, 0.64 ms; skin and shirt, 2, against 3: +4.3 %, 0.48 ms; 2 against none: +9.8 %, 1.09 ms) and two size rounds at the fixed view (0.35 saves 5.1 %, 0.57 ms; 0.1 saves 15.8 %, 1.76 ms, with the near tree left out). The plan's marks are met: the glass adds at most 1.5 ms, GPU stays at 74.3 % or less against 90 %, no glass-on frame is over 25 ms (the longest is 24.6 ms, narrowly) and the worst stretch misses 0.3 a second. Whether the glass shows faceting or blobbing is not judged; the pictures show a few small sorting faults and some haze at glass 2, and nothing was worn.
+
+Part 130 measures `dive2`, the copy of *All the way in* with a noise texture and a fill probe, on q3x (networks-v402, `dive2` `b7251b07`, AR unless said, 90 Hz and 72 Hz; 21 December, 22:05 to 22:29 UTC; stage 2a of the same plan; plan row CF): the copy equals `dive` within the noise in 11 of 12 chapters of a whole run (only the city, chapter 3, reads worse: p95 15.33 against 14.56 to 14.76 ms, one run, a flag). The noise texture saves at least 1.66 ms in the city at t 40 (a floor, the old arm sat at 98 %; about 2.9 ms by busy time) and meets its 0.8 ms mark, but only 0.20 ms at t 100 (mark 0.5 ms, not met) and costs 0.53 ms more in the VR picture at t 126 (mark 1.0 ms saved, not met, wrong sign). The fill probe is outside the cover model's 30 % at all three values (0.26 ms against 1.5; 5.03 against 2.9; at least 10.1 against 6.9): the layer is cheaper than modelled and the shading dearer, 1.8 to 3.5 times.
+
+Part 129 measures *All the way in* (`dive`) afresh on q3x (networks-v402, dive `d854925a`, 21 December, 19:51 to 20:47 UTC; stage 1 of the plan for the Cloud Forest fidelity; the Cloud Forest test scene, plan row CF): at 90 Hz in AR it holds (two whole runs: 11.17 and 11.19 ms, 0.19 and 0.36 missed a second, GPU 82 %), as does the VR picture (11.21 ms, 0.29 a second, 84 %), with the city and skin to liver at 90 % GPU and the worst 5 s slices at 98 % and 93 to 96 %; it does not hold 120 Hz (5.44 missed a second, GPU 91 %) and holds 72 Hz with room (74.5 %). The automatic quality stepped down to 72 Hz four times (the start, the city, skin to liver into the lobules, the helix); the first job of that kind slipped and ran at 120 Hz (`g4d7`, a repeated `--with` replaces) and was sent again. At 120 Hz the city costs about 6.3 ms of GPU (estimated, the arm saturated), the body 1.0, 3.3 and 4.0 ms at t 93, 100 and 107, the rooms' floors 0, 1.7 and 2.4 ms, the nucleus 0.47 ms, the liver and chromatin about 0.5 ms or less; what is not the story's is 3.4 ms (the plan had 3.6). The budget has one OVER (chapter 2's triangles, +2.4k), and the cold open took 6.5 s to load and 5.8 s to build against the plan's 3.0 s mark; checked afterwards, this is no regression: part 120's own whole run opened in 6.0 s and part 130's `dive2` in 2.6 s, so a cold open varies between about 2.6 and 6.0 s. Stage 1's exit test is met; nothing was looked at by a person.
+
+Part 128 measures the picnic after the far park's tidy-up on q3x (networks-v402, picnic `e796d03b`, AR, 120 Hz; 21 December, 18:52 to 18:56 UTC; the Cloud Forest test scene, plan row CF): after the owner's *Accept it, tidy up* took `picnic.far` 2 to 4 out again, two A/B rounds of far 1 against far 0 give the park 9.2 % GPU (0.76 ms) at the fixed view and 8.0 % (0.66 ms) near, against part 122's 9.0 % (0.75 ms), within the 1 % the rule set before the run, so today's park costs what it did before the variants. It is still over its 0.55 ms mark, as accepted. Compared across jobs 45 minutes apart (a hint only), the variants' extra shader paths may have cost far 1 itself about 0.5 to 1 %. Untested: the panel's grip in the picnic worn.
+
+Part 127 measures the picnic's far park in four values on q3x (networks-v402, picnic `7f3850c5`, AR, 120 Hz; 21 December, 18:01 to about 18:20 UTC; the Cloud Forest test scene, plan row CF): of the owner's three new values of `picnic.far` (2 fewer triangles, 3 the light at the vertices, 4 both), 2 saves nothing for 9.4k fewer triangles an eye (-0.1 %, within the spread), 3 saves 1.9 % at the fixed view and 1.5 % near (0.16 and 0.12 ms) and 4 1.7 % (0.14 ms), none worse by the frame rule, and no value meets the 0.55 ms mark (3 costs 7.9 % and 4 8.0 % against far 0, over 6.6 %). The headset pictures show 3's backlit crown rims dimmer and the crowns flatter, so the default stays 1; far 1 with this build costs 9.7 %, 0.7 % above part 122's 9.0 %. Most of the park's cost seems to come with covering about 40 % of each eye at all, so the mark looks out of reach without covering less of the view (an inference from two points). Untested: the look worn, and 2 and 4 walked.
 
 Part 126 measures networks-v401's chapter card painted in one frame and sent the next (`engine.split` 1 against 0; the Cloud Forest test scene, plan row CF) on q3x (21 December, 14:13 to 14:38 UTC, AR, Sharp text on, picnic at 90 Hz and airports at 120 Hz): four A/B rounds across real chapter changes, each within its spread by the bench's lines, but the split missed more frames in all four rounds, worse by the rule in each (pooled 0.15 a second against 0.014; the fourth round's rates tiny, 0.04 against 0.03), p95 and mean unchanged, and the only frames over 30 ms (three, 40 to 47 ms in the 11 s picnic round) were in the split-on arm, so by the rule set before the run the split loses; the whole runs with it on pass the picnic's 90 Hz marks and are no worse than part 123's airports run; it disagrees with the paused control of part 125; putting the default back to 0 is put to the owner.
 
@@ -104,6 +114,636 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 131. The picnic's glass and size on q3x (picnic 6ab7ad52 on networks-v402, AR, 90 Hz): the glass adds 0.64 ms (skin alone) to 1.09 ms (skin and shirt) at the near view and meets every mark; the size saves 0.57 ms at 0.35 and 1.76 ms at 0.1 (stage 2b of the plan for All the way in; the Cloud Forest test scene, plan row CF)
+
+**Why.** This is stage 2b of the plan for *All the way in* at the Cloud Forest fidelity
+(`docs/history/cloud-forest-dive-plan-2026-12-21.md`, section 6, row 2b). The picnic stands in for the skin-to-liver band: its
+person's skin (and shirt) turn to glass with a rim, a baked liver and ribs show inside, and a carved window sits under the
+right ribs. The builder added two bench switches, both off by default (`picnic.glass` 0 to 3, `picnic.size` 1, 0.35, 0.1; the
+picnic's fingerprint `6ab7ad52`; merged to `dev` as `e3adc737`, after the `dive2` merge `a1917313`, and pushed at 21:58 UTC). Glass 0 is today's
+opaque person; glass 1 (not measured here) keeps an opaque shirt over the organs; glass 2 makes the skin and the shirt glass;
+glass 3 makes the skin alone glass and leaves the shirt out. The owner's question 2 asks for the skin alone and the skin with
+the shirt, so the three rounds are 0 against 3, 3 against 2 and 0 against 2. The size switch scales the scene about a point
+1.2 m ahead of and 0.7 m below the eyes (the person 1.7 m at 1, 0.6 m at 0.35, 0.2 m at 0.1). The marks are the plan's: the
+glass adds at most 1.5 ms at the near view, GPU at most 90 % at 90 Hz with the glass on, no frame over 25 ms, the picnic's
+near-view mark of at most 10 missed frames in 900, and no faceting or blobbing at either end of the sweep. The size has no
+mark of its own; the sweep is read for what it saves.
+
+**When and what ran.** q3x (Quest 3, OculusBrowser 158), networks-v402, picnic `6ab7ad52`, three.js r187, AR, 90 Hz
+(`hz=90,auto=false`); 21 December, 22:28 to about 22:44 UTC. One Sonnet measuring agent; all jobs done, none failed, no
+cancel. Every A/B round: `--t 8`, ABBAABBA, 10 s a stretch; settle 4 s for the glass (the glass is fetched, linked and
+uploaded in the settle) and 2 s for the size; every stretch settled. The glass rounds at the near view, the size rounds at the
+fixed view. Readouts: the measuring agent's scratchpad (`m2b/<id>.txt`), checked against the agent's report line by line.
+
+| job | what it was | when (UTC) |
+|---|---|---|
+| `20261221-222833-cy07` | the pictures plan: glass 0, 3 and 2 near, then size 1, 0.35 and 0.1 fixed (six pictures) | 22:28 |
+| `20261221-223228-njb7` | A/B `picnic.glass` 0 against 3, near | 22:32 |
+| `20261221-223507-wvl7` | A/B `picnic.glass` 3 against 2, near | 22:35 |
+| `20261221-223743-9z9g` | A/B `picnic.glass` 0 against 2, near | 22:37 |
+| `20261221-224015-ixn3` | A/B `picnic.size` 1 against 0.35, fixed | 22:40 |
+| `20261221-224239-eezw` | A/B `picnic.size` 1 against 0.1, fixed | 22:42 |
+
+### The glass at the near view
+
+GPU ms is the GPU % difference times 11.11 ms (a refresh at 90 Hz). No arm is saturated, so these are true readings.
+
+| job | A | B | missed a second A / B | GPU A / B % | B - A % | GPU ms | spread A / B % | mean A / B ms | p95 A / B ms | longest A / B ms | tris k A / B | calls an eye A / B |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `njb7` | glass 0 | glass 3 | 0.03 / 0.03 | 64.6 / 70.4 | +5.8 | +0.64 | 0.5 / 0.3 | 11.11 / 11.11 | 11.73 / 11.65 | 18.8 / 17.6 | 154.4 / 166.2 | 11 / 13 |
+| `wvl7` | glass 3 | glass 2 | 0 / 0.03 | 69.7 / 74.0 | +4.3 | +0.48 | 1 / 0.1 | 11.11 / 11.11 | 11.64 / 11.89 | 12.8 / 24.6 | 166.2 / 175.1 | 13 / 14 |
+| `9z9g` | glass 0 | glass 2 | 0.08 / 0 | 64.6 / 74.3 | +9.8 | +1.09 | 0.7 / 0.7 | 11.12 / 11.11 | 11.59 / 11.64 | 39.2 / 12.5 | 154.4 / 175.1 | 11 / 14 |
+
+The bench's verdicts: GPU busy higher with the glass by more than either arm's spread in all three rounds; missed frames,
+script and mean frame time within the spread in all three. The two steps add up: 0.64 ms (0 to 3) plus 0.48 ms (3 to 2) is
+1.12 ms, against 1.09 ms measured directly (0 to 2). So the skin's glass costs 0.64 ms and the shirt's layer on top of it a
+further 0.48 ms; the glass adds triangles (12k for the skin alone, 21k with the shirt) and two or three more draw calls an eye.
+
+### The size at the fixed view
+
+| job | A | B | missed a second A / B | GPU A / B % | B - A % | GPU ms saved | spread A / B % | mean A / B ms | p95 A / B ms | longest A / B ms | tris k A / B |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `ixn3` | size 1 | size 0.35 | 0 / 0.1 | 64.9 / 59.7 | -5.1 | 0.57 | 0.5 / 0.5 | 11.11 / 11.12 | 11.92 / 11.84 | 16.1 / 32.0 | 154.4 / 154.4 |
+| `eezw` | size 1 | size 0.1 | 0.1 / 0.05 | 64.8 / 49.0 | -15.8 | 1.76 | 0.5 / 0 | 11.12 / 11.12 | 11.84 / 11.79 | 43.6 / 18.8 | 154.4 / 148.2 |
+
+GPU busy is lower with the smaller scene by more than either arm's spread in both rounds; script, mean frame time and p95 are
+unchanged and missed frames are within the spread. At 0.1 the near tree is left out of the draw (its crown would come
+within 0.35 m of the seat's head), which is the 6.2k triangles' difference. The saving is the GPU's alone: the scene covers
+fewer pixels, the frame rate does not change. The near view at 0.1 was not taken.
+
+### The marks
+
+- **The glass adds at most 1.5 ms at the near view: met.** 0.64 ms (skin alone), 1.09 ms (skin and shirt), 0.48 ms for the
+  shirt's layer over the skin's.
+- **GPU at most 90 % at 90 Hz with the glass on: met.** 70.4 % with glass 3 and 74.0 to 74.3 % with glass 2; no arm is near 90 %.
+- **No frame over 25 ms with the glass on: met, narrowly.** The longest glass-on frames per arm were 17.6, 24.6 (glass 2, one
+  stretch of `wvl7`) and 12.5 ms. The glass-off arms had stray long frames of 39.2 (`9z9g`, stretch 4), 43.6 (size 1, `eezw`) and
+  32 ms (size 0.35, `ixn3`), so a lone frame of 30 to 45 ms turned up in three of the five jobs, always in an arm without the
+  glass (none in a glass-on arm); 24.6 ms is inside the mark by 0.4 ms and no more than that.
+- **The picnic's near-view mark, at most 10 missed in 900: met.** The worst stretch missed 0.3 a second (about 3 in 900, glass 0 in
+  `9z9g`); the glass arms 0 to 0.1 a second.
+- **Whether the first stretch was long: no.** The first glass-0 stretch's longest frame was 12.2, 12.8 and 14.7 ms in the three glass
+  jobs; the first glass-on stretch's, 12.4, 12.5 and 12.4 ms, with no missed frames. The fetch, link and upload landed in the
+  4 s settle.
+- **No faceting or blobbing at either end of the sweep: not judged.** Only a person in the headset can say; the measuring agent's
+  reading of the pictures is below.
+- **Size: no marks.** It saves 0.57 ms at 0.35 and 1.76 ms at 0.1.
+
+### The pictures
+
+Six bench pictures were taken in AR (1024 x 1073) by the pictures job `cy07`: glass 0, 3 and 2 at the near view and size 1, 0.35
+and 0.1 at the fixed view, each three seconds after its switch; with a contact sheet of the six and crops of the window and of
+the miniature at 2 times. The pictures are posted to the logbook; the paths in the scratch folder are not kept. What the
+measuring agent saw, with its own eyes, not as a verdict:
+
+- Glass 0: the person in a pale shirt, opaque, nothing inside.
+- Glass 3 (skin alone): white-lilac ribs as tubes with cartilage ends, the breastbone and a reddish-brown baked liver under
+  the right ribs; the skin a faint milky shell with a lighter rim round the arms and head; the shorts and jumper opaque, dark
+  grey-blue. The organs read clearly, the ribs as a cage. The ribs look rounded at this size; at 2 times there is slight angular
+  shading on the curved top ribs, but the sides cannot be counted.
+- Glass 2 (skin and shirt): the same with a second faint layer over the chest and arms; the ribs and liver a little hazier and
+  greyer, the shirt's rim a pale outline over the shoulder and a light band over the ribs. The organs still read, less crisply
+  than at 3. The shirt layer gives soft grey lumps over the left arm and lap.
+- The window: a small rectangular carved slab under the right ribs, about a finger wide, with pale cream cut walls and a dark
+  textured floor; sharp at glass 3, a little softer at glass 2; no gap or shimmer round it.
+- Sorting faults inside one layer: a few small places where the glass looks stacked in the wrong order (a darker patch near the
+  left elbow at glass 2, torn-looking light patches on the right thigh and along the right arm edge, smaller at glass 3). Not
+  obvious at a glance.
+- Size 0.35: the whole scene reads as a toy, with the blanket check, basket and person intact and the grass thinner (the whole
+  blanket about 480 pixels wide in the 1024 picture). Size 0.1: the blanket is about 80 pixels wide and the person a few
+  blurred pixels, a blue-white shape with dark hair.
+
+The brown label strip in the pictures is the bench's own tag, not the scene.
+
+### What it means for stop A
+
+- **The glass fits the near view.** The skin alone costs 0.64 ms and the skin with the shirt 1.09 ms, inside the plan's 1.5 ms,
+  with GPU at 74.3 % at most. The plan's share for the skin-to-liver band was 6.4 ms with glass at most 1.5 ms: the picnic's
+  figures say the glass itself can be afforded here, but the picnic is a lighter scene than the band (64.6 % GPU without the
+  glass, against 90 % as the chapter average for skin to liver in part 129); the glass is not proved on top of `dive`'s body, only on top of the
+  picnic's.
+- **Skin alone is the cheaper way and the clearer one**: 0.45 ms less than skin with the shirt, and in the agent's reading the
+  organs read more crisply. The shirt's layer is the part to cut first if the band runs short.
+- **The size sweep's saving is real but small**: 0.57 ms at 0.35, 1.76 ms at 0.1, GPU only. At 0.1 the person is a few pixels,
+  so the saving is mostly the pixels that are no longer covered, and it says nothing about the shape or the look.
+- **A lone long frame turns up in this scene**: 32 to 44 ms in three of the five jobs, in arms without the glass; no
+  glass-on arm had one over 25 ms (the longest 24.6 ms), so the mark is read with that in mind (part 129 saw one-off
+  hitches in its whole runs too).
+- `glass.bin` (0.43 MB) is still in the picnic's file list (the builder's finding F5); take it out of the list or load it only in
+  developer or bench mode before any release.
+
+**Untested.** Nothing here was worn. Whether the glass shows faceting, blobbing or wrong sorting, how the haze at glass 2 and
+the rim read, how the miniature at 0.35 and 0.1 looks in a headset (the person's size, the stereo depth, the comfort) and the
+near view at size 0.1 can only be judged by a person in the headset. The pictures were looked at by the measuring agent only.
+The GPU % is the headset's own VrApi reading (no GPU timer), so each saving is a GPU-percentage difference times the refresh.
+
+**Cost.** One of five Sonnet agents in `wf_44b5f6a4-cbd` (the measuring of parts 130 and 131, the writing of parts 129 to 131 and their proofread): 0.82M tokens together.
+
+---
+
+## 130. `dive2`, the copy of All the way in with a noise texture and a fill probe, on q3x (networks-v402, dive2 b7251b07, AR): the copy equals dive in 11 of 12 chapters; the noise saves at least 1.66 ms in the city, 0.20 ms in the skin and costs 0.53 ms in VR; the fill probe lands outside the cover model's 30 % at all three values (stage 2a of the plan for All the way in; the Cloud Forest test scene, plan row CF)
+
+**Why.** This is stage 2a of the plan for *All the way in* at the Cloud Forest fidelity
+(`docs/history/cloud-forest-dive-plan-2026-12-21.md`, section 6, row 2a, and section 5, the cover model). The builder made
+`dive2`, a copy of `dive` under its own key (fingerprint `b7251b07`), with two bench switches: `dive2.noise` (a noise texture
+in place of the hashed noise in 27 shaders) and `dive2.fill` (an opaque layer over each whole eye at 0, 500 and 2,000
+operations a pixel, to test the cover model); merged to `dev` as `a1917313` (with the picnic's glass merge `e3adc737` after it), pushed at 21:58 UTC. The plan's
+marks: the copy equals `dive` within the noise on q3x; the noise texture saves at least 0.8 ms at t 40 (the city), at least
+0.5 ms at t 100 (the body) and at least 1.0 ms at t 126 in the VR picture, with the pictures equal; the fill probe lands
+within 30 % of the cover model (the layer 1.5 ms, 500 operations 2.9 ms, 2,000 operations 6.9 ms, from 0.0027 ms an operation
+over a whole eye). If the noise saves under 0.5 ms, the plan lets cut faces over the whole view give way to a dark medium
+plus carved geometry.
+
+**When and what ran.** q3x (Quest 3, OculusBrowser 158), networks-v402, `dive2` `b7251b07`, three.js r187, AR unless said;
+21 December, 22:05 to about 22:29 UTC (about 22 minutes of bench). One Sonnet measuring agent; all eight jobs done, none
+failed, no resend, no cancel. The whole run at 90 Hz; the noise rounds at 90 Hz; the fill rounds at 72 Hz (13.89 ms a
+refresh), so the layer's cost reads clear of the 90 Hz floor. Every A/B round: ABBAABBA, 10 s a stretch, settle 3 s (the noise
+switch makes its texture and relinks 27 programs in the settle, which is not recorded); every stretch settled. The fill
+rounds used `dive2.off` set to the 80-character everything string (matched by substring) so only the probe and the scale
+ring are drawn. Readouts: the measuring agent's scratchpad (`m2a/j/<id>.txt`, the whole run's record `i9xg.json`, the
+chapter comparison `cmp.txt`), checked against the agent's report.
+
+| job | what it was | when (UTC) |
+|---|---|---|
+| `20261221-220557-i9xg` | whole `dive2`, 90 Hz, AR | 22:05 |
+| `20261221-221050-8ud5` | A/B `dive2.noise` 0 against 1, t 40 (the city), AR | 22:10 |
+| `20261221-221320-83l0` | A/B `dive2.noise` 0 against 1, t 100 (skin to liver), AR | 22:13 |
+| `20261221-221548-5m1k` | A/B `dive2.noise` 0 against 1, t 126, the VR picture (`dive2.asvr 1`, a run plan) | 22:15 |
+| `20261221-221813-5xu4` | A/B `dive2.fill` 0 against 1 (the layer, 0 operations), t 100, 72 Hz | 22:18 |
+| `20261221-222038-c2zv` | A/B `dive2.fill` 0 against 2 (500 operations), t 100, 72 Hz | 22:20 |
+| `20261221-222303-m6b6` | A/B `dive2.fill` 0 against 3 (2,000 operations), t 100, 72 Hz | 22:23 |
+| `20261221-222529-sec2` | the pictures: t 40 and t 100, noise 0 and 1 (four pictures) | 22:25 |
+
+### The copy against dive: the whole run
+
+Chapter figures as in part 129 (the engine's twelve chapters, the highest p95 of a chapter's 5 s slices, the headset's own GPU
+reading), `dive2` run `i9xg` against `dive`'s two runs `x9p3` / `3t7d`; "in" means inside the range of `dive`'s two runs (GPU
+within 1 % counts).
+
+| chapter | mean ms dive2 / dive | p95 ms dive2 / dive | missed a second dive2 / dive | GPU % dive2 / dive | against dive's range |
+|---|---:|---:|---:|---:|---|
+| 1 | 11.12 / 11.14, 11.11 | 12.02 / 12.07, 11.95 | 0.07 / 0.33, 0 | 52 / 51, 52 | in |
+| 2 | 11.36 / 11.31, 11.35 | 14.31 / 14.38, 14.76 | 0.40 / 0.40, 0.47 | 81 / 81, 81 | mean 0.01 over, p95 below (better) |
+| 3 | 11.48 / 11.44, 11.43 | 15.33 / 14.56, 14.76 | 0.80 / 0.47, 0.53 | 90 / 90, 90 | **worse**: mean 0.04, p95 0.57 over the range's top, missed 0.80 against 0.47 to 0.53 |
+| 4 | 11.12 / 11.12, 11.12 | 11.99 / 11.89, 11.90 | 0.10 / 0.15, 0.05 | 83 / 82, 83 | p95 0.09 over, the rest in |
+| 5 | 11.11 / 11.12, 11.12 | 11.80 / 11.84, 11.84 | 0.00 / 0.07, 0.07 | 84 / 83, 83 | just below (better) |
+| 6 | 11.20 / 11.41, 11.18 | 12.18 / 12.37, 12.13 | 0.80 / 2.20, 0.60 | 90 / 90, 90 | in |
+| 7 | 11.13 / 11.13, 11.12 | 11.82 / 11.82, 11.91 | 0.10 / 0.15, 0.10 | 84 / 83, 84 | in |
+| 8 | 11.13 / 11.13, 11.11 | 11.81 / 11.97, 11.94 | 0.13 / 0.13, 0 | 83 / 82, 82 | p95 below (better) |
+| 9 | 11.12 / 11.12, 11.12 | 11.70 / 11.93, 11.98 | 0.07 / 0.07, 0.07 | 83 / 83, 83 | p95 below (better) |
+| 10 | 11.13 / 11.13, 11.13 | 11.74 / 12.04, 12.06 | 0.15 / 0.15, 0.25 | 88 / 88, 88 | p95 below (better) |
+| 11 | 11.15 / 11.17, 11.14 | 11.95 / 12.46, 11.98 | 0.30 / 0.35, 0.10 | 87 / 87, 87 | p95 below (better) |
+| 12 | 11.12 / 11.13, 11.13 | 12.02 / 12.03, 11.84 | 0.05 / 0.15, 0.10 | 77 / 77, 77 | just below (better) |
+
+Whole run: mean 11.17 ms, 0.23 missed a second, GPU 82 %, longest 44 ms (43.9 ms at story s 114.8, chapter 6, the same place
+as `dive` run 1's 333 ms frame; `dive` run 2 had none), one frame over 25 ms. `dive`: 11.19 / 0.36 / 82 % / 333 ms / 2 and
+11.17 / 0.19 / 82 % / 22.4 ms / 0. (The 0.23 is the run's own figure; the chapter table's missed frames, weighted by each
+chapter's seconds, give 0.23 too, and their plain average 0.25.) The slices with
+5 or more missed frames: story s 40.8 (8), 108.7 (7) and 114.8 (5), the same places as `dive`'s.
+
+So the copy equals `dive` within the noise in 11 of 12 chapters, and every GPU % is inside. **Chapter 3 (the city) alone is worse
+by the rule**: p95 15.33 against 14.56 to 14.76 ms and 0.80 missed a second against 0.47 to 0.53. `dive`'s own two runs differ
+by 0.2 ms in p95 there and `dive2` has one run, so this is a flag, not proof; a second `dive2` run would settle it (not run).
+
+### The noise texture, 0 against 1
+
+GPU ms is the GPU % difference times 11.11 ms. At t 40 arm A is saturated at 98 %, so its saving is a floor.
+
+| job | view | missed a second A / B | GPU A / B % | B - A % | GPU ms saved | spread A / B % | mean A / B ms | p95 A / B ms | longest A / B ms | calls, tris k |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `8ud5` | t 40, city, AR | 0.13 / 0.03 | 98 / 83.1 | -14.9 | at least 1.66 (floor) | 0.2 / 0.1 | 12.42 / 11.11 | 14.77 / 11.87 | 18.7 / 21.3 | 14 and 15.5, equal |
+| `83l0` | t 100, skin, AR | 0.08 / 0.05 | 88 / 86.1 | -1.8 | 0.20 | 0.1 / 0.9 | 11.12 / 11.11 | 11.88 / 11.90 | 34.8 / 17 | 16 and 43.4, equal |
+| `5m1k` | t 126, VR picture | 0 / 0 | 81 / 85.8 | +4.8 | -0.53 (noise 1 costs more) | 0 / 1.8 | 11.11 / 11.11 | 11.60 / 11.52 | 13.2 / 12.7 | 19 and 34.6, equal |
+
+The bench's verdicts: at t 40, GPU busy 14.9 % less with noise 1 and mean frame time 1.31 ms faster, both more than the
+spreads (script 0.09 ms more, missed frames within the spread); by busy time (GPU % times the mean frame) arm A is 12.17 ms
+and B 9.23 ms, a saving of about 2.9 ms, which is the better estimate where A is saturated. At t 100, GPU busy 1.8 % less
+with noise 1, more than the spreads; script, mean and missed frames within them; this arm A is not saturated, so 0.20 ms is a
+true reading. At t 126 in VR, GPU busy 4.8 % *more* with noise 1, more than the spreads; the calls and triangles are equal in
+both arms; the cause was not looked into. One frame over 25 ms in all three rounds: 34.8 ms in an arm-A stretch at t 100 (the
+arm with no relink pending). The relink falls in the settle, which is not recorded, so a hitch at the switch cannot be told
+from these; inside a measured stretch none showed.
+
+### The fill probe against the cover model, at 72 Hz
+
+Arm A is fill 0 every time: GPU 26 % (spread 0), mean 13.89 ms, p95 about 14.5 ms, which is 3.6 ms of GPU that is not the story's
+(26 % of 13.89 ms; stage 1's figure at 120 Hz was 3.4 ms, part 129). The cost is the GPU % difference times 13.89 ms.
+
+| job | fill | GPU B % | B - A % | cost ms | model ms | measured against model | mean B ms | p95 B ms | longest A / B ms |
+|---|---|---:|---:|---:|---:|---|---:|---:|---:|
+| `5xu4` | 1 (the layer, 0 operations) | 27.9 | +1.9 | 0.26 | 1.5 | 0.17 times: far outside 30 % | 13.89 | 14.47 | 15.7 / 18.6 |
+| `c2zv` | 2 (500 operations) | 62.2 | +36.2 | 5.03 | 2.9 | +73 %: outside | 13.90 | 14.53 | 43.1 / 37.6 |
+| `m6b6` | 3 (2,000 operations) | 98.9, saturated | +72.9 | at least 10.1 (floor); about 13.8 by busy time | 6.9 | at least +47 %: outside | 17.63 | 19.47 | 16.5 / 37.5 |
+
+At fill 3 the headset cannot hold 72 Hz: 568 frames a stretch against 724, mean 17.63 ms (3.74 ms a frame slower than A), so
+the GPU % is capped and 10.1 ms is a floor; the busy-time figure is 0.989 x 17.63 - 3.6 = about 13.8 ms. At fill 1 and 2 the
+mean frame time is within the spread; the bench's script line shows 0.12 ms more with fill 2 and 0.04 ms with fill 3. Single
+frames over 25 ms: fill 2 stretches 2 (B, 36.4), 5 (A, 43.1) and 7 (B, 37.6) and fill 3 stretch 7 (B, 37.5); none in fill 1.
+
+The shading alone, from the differences between modes (the layer's own cost taken out):
+
+| step | extra operations | extra ms | ms an operation | the model's 0.0027 |
+|---|---:|---:|---:|---|
+| fill 2 less fill 1 | 500 | 4.77 | 0.0095 | 3.5 times |
+| fill 3 less fill 1 | 2,000 | at least 9.87 (about 13.5 by busy time) | 0.0049 (0.0068) | 1.8 to 2.5 times |
+| fill 3 less fill 2 | 1,500 | at least 5.1 (about 8.8) | 0.0034 (0.0059) | 1.3 to 2.2 times |
+
+So the cost an operation is not constant: it is higher at 500 operations than across the next 1,500 (and the 2,000 figure is a
+floor). The model's 0.0027 ms an operation is low by 1.8 to 3.5 times, and its 1.5 ms for the layer is high by about 5.8 times
+(0.26 ms measured).
+
+### The marks
+
+- **The copy equals `dive` within noise: met except chapter 3.** 11 of 12 chapters and every GPU %; the city's p95 and missed
+  frames are worse than `dive`'s two runs (flag, one run).
+- **The noise saves at least 0.8 ms at t 40: met.** At least 1.66 ms (a floor), about 2.9 ms by busy time.
+- **The noise saves at least 0.5 ms at t 100: not met.** 0.20 ms (a true reading).
+- **The noise saves at least 1.0 ms at t 126 in VR: not met, and the sign is wrong.** Noise 1 costs 0.53 ms more.
+- **The pictures equal: not judged.** The agent finds no difference in brightness and the shapes the same (below); whether the
+  speckle and the skin's grain are good enough is for a person in the headset.
+- **The fill probe within 30 % of the cover model: not met at any value.** The layer 0.26 ms against 1.5 ms; 500 operations 5.03
+  ms against 2.9 ms (+73 %); 2,000 operations at least 10.1 ms against 6.9 ms (at least +47 %).
+
+### The pictures
+
+Four bench pictures in AR (job `sec2`, fixed view, three seconds after each switch, 1024 x 1073): t 40 noise 0, t 40 noise 1, t
+100 noise 0, t 100 noise 1; a 2 by 2 contact sheet and 2 times enlarged crops of the city's lights and of the skin's cut face
+with the red cell. The pictures are posted to the logbook; the paths in the scratch folder are not kept. What the measuring
+agent saw, with its own eyes, not as a verdict:
+
+- t 40: the same patch shapes in the same places. With noise 1 the speckle inside the lit city has a different pattern, fewer
+  sharp bright pinpoints, a little softer and more even. No banding and no visible tiling repeat. The brightness is the same
+  (the crop's mean grey 14.42 against 14.44 %, the whole picture 7.56 against 7.58 %).
+- t 100: very close. Only the fine edge detail of the fat-cell outlines and the skin's grain differs, the outlines slightly
+  softer with noise 1; no banding; the brightness the same (34.22 against 34.19 %).
+- The whole-picture difference is 1.6 % (t 40) and 1.5 % (t 100) by root-mean-square error.
+
+### What it means for stop A
+
+- **The noise texture pays where the city is saturated and nowhere else.** At the city (t 40) it saves 1.66 ms or more, enough
+  to take the busiest band off the 98 % ceiling; at the skin (t 100) 0.20 ms, under the plan's 0.5 ms; in VR at t 126 it costs
+  0.53 ms. By the plan's own rule, a saving under 0.5 ms at t 100 means cut faces over the whole view give way to a dark
+  medium plus carved geometry; the mark that triggers it is the 0.20 ms there. Whether to offer the noise texture to `dive` is
+  the stop's question; the figures say it helps the city only, and the VR reading goes the wrong way for a cause not found.
+- **The cover model is wrong in both terms.** A full-eye layer costs about 0.26 ms, not 1.5 ms; shading costs 1.8 to 3.5 times
+  more an operation than the model's 0.0027 ms, and not evenly (more at 500 operations than over the next 1,500). The plan's
+  rule of at most about 400 operations a pixel over 30 % of an eye, its 1.5 ms for a whole-eye layer and its 7.4 ms
+  cross-check were set on the model and are to be recalculated from these figures before they are used.
+- **The 3.6 ms that is not the story's** is 3.6 ms at 72 Hz here (3.4 ms at 120 Hz in part 129): it stands at about 3.5 ms.
+- **The copy can stand in for `dive`**, with the city's p95 flagged; a second `dive2` run before any city judgement would
+  settle whether the flag is real.
+
+**Untested.** Nothing here was worn. The pictures were looked at by the measuring agent only: whether the noise texture's
+speckle, grain, banding or tiling are good enough in a headset, and how the fill layer looks, can only be judged by a person in
+the headset. The GPU % is the headset's own VrApi reading (no GPU timer), so each saving is a GPU-percentage difference times the
+refresh; saturated arms give floors. The VR picture is the same story with `dive2.asvr 1` in AR, not a worn VR session.
+
+**Cost.** One of five Sonnet agents in `wf_44b5f6a4-cbd` (the measuring of parts 130 and 131, the writing of parts 129 to 131 and their proofread): 0.82M tokens together.
+
+---
+
+## 129. All the way in (`dive`) measured afresh on q3x (networks-v402, dive `d854925a`, AR and the VR picture): 90 Hz holds with about 82 % GPU, the city and skin to liver sit at 90 %, 3.4 ms is not the story's, the build takes 5.8 s (the Cloud Forest test scene, plan row CF)
+
+**Why.** This is stage 1 of the plan for *All the way in* at the Cloud Forest fidelity (`docs/history/cloud-forest-dive-plan-2026-12-21.md`,
+section 6, row 1; the study's experiment 0). Nothing is built. Every later stage is judged against what `dive` costs today,
+so `dive` is measured again on q3x, in the picnic's way: whole runs by chapter, the levels one at a time with `dive.off`,
+everything off to read what is not the story's, a null round for the noise, and a budget for every chapter. The plan's exit
+test: a table of every band at 90 Hz in AR and VR with each heavy band split by level, and the 3.6 ms (a VR figure from
+before r187) measured again. The owner's answers of 21 December settle the rest: VR and AR show the same tissue, 90 Hz the
+target in both, and a scene that misses 90 Hz may settle at 72 Hz, so a run with the automatic quality on shows how often
+the story steps down.
+
+**When and what ran.** q3x (Quest 3, OculusBrowser 158), networks-v402, `dive` `d854925a`, three.js r187, AR, fixed view, Sharp
+text on (the layer); 21 December, the whole runs from 19:51 to 20:47 UTC (the A/B and budget jobs were queued at 20:00:54 to
+20:01:30; the whole runs of 19:51 to 20:17 ran first and `2rce` started at 20:42, so the A/B and budget jobs fall between
+20:17 and 20:42, which is inferred, not recorded). One Sonnet measuring agent; no cancel; no job failed. One slip: the first `--with hz=90 --with auto=true` job
+(`g4d7`) ran at 120 Hz with the automatic quality on, because a repeated `--with` replaces the earlier one (the form is
+`--with hz=90,auto=true`). It was sent again once, correctly (`2rce`), and `g4d7` is kept as a bonus (below). Every A/B round used
+`dive.off`, AR, 120 Hz, the fixed view, a settle of 2 s and 10 s stretches; the rounds at t 93, 100 and 107 were ABBA (4
+stretches, 2 an arm), the others ABBAABBA (8 stretches, 4 an arm). Readouts: the measuring agent's scratchpad
+(`measure/<id>.txt`, and the whole runs' records as `<key>.json`); the by-chapter tables below were read from the records
+(`table.mjs`) and checked against the agent's report.
+
+| job | what it was | when (UTC) |
+|---|---|---|
+| `20261221-195111-x9p3` | whole story, 90 Hz, AR, run 1 (a cold open: load 6517 ms, build 5785 ms) | 19:51 to 19:55 |
+| `20261221-195113-3t7d` | whole story, 90 Hz, AR, run 2 | 19:55 to 20:00 |
+| `20261221-195115-di8m` | whole story, 120 Hz, AR | 20:00 to 20:04 |
+| `20261221-195117-btmp` | whole story, 72 Hz, AR | 20:04 to 20:09 |
+| `20261221-195119-g4d7` | whole story, the slip: automatic quality on, started at 120 Hz | 20:09 to 20:13 |
+| `20261221-195121-xr31` | whole story, 90 Hz, the VR picture (`dive.asvr 1`, a run plan) | 20:13 to 20:17 |
+| `20261221-201828-2rce` | whole story, `hz=90,auto=true` (queued 20:18:28; the bench took it at 20:42) | 20:42 to 20:47 |
+| `20261221-200056-13jc` | A/B `dive.off`, city off, t 40 | queued 20:00:56 |
+| `20261221-200102-mrp6`, `20261221-200103-0wdk`, `20261221-200105-g5qn` | A/B body, liver, rooms' floors (`faces`) off, t 93 | queued 20:01:02 to 20:01:05 |
+| `20261221-200107-0ep8`, `20261221-200109-pqbo`, `20261221-200111-nhau` | A/B body, liver, `faces` off, t 100 | queued 20:01:07 to 20:01:11 |
+| `20261221-200112-z3sp`, `20261221-200114-cdsv`, `20261221-200116-hjo9` | A/B body, liver, `faces` off, t 107 | queued 20:01:12 to 20:01:16 |
+| `20261221-200058-s79o` | A/B nucleus off, t 175 | queued 20:00:58 |
+| `20261221-200100-wkqu` | A/B chromatin off, t 205 | queued 20:01:00 |
+| `20261221-200054-8dai` | A/B `rooms` off, t 126, the VR picture | queued 20:00:54 |
+| `20261221-200118-29ez` | null A/B (nothing against nothing), t 100 | queued 20:01:18 |
+| `20261221-200130-im72` | everything off, AR, t 100 | queued 20:01:30 |
+| `20261221-200129-356b` | everything off, the VR picture, t 126 | queued 20:01:29 |
+| `20261221-200120-surg` | the budget job (`budget dive`, against `quest-3.json`, baseline networks-v313) | queued 20:01:20 |
+
+A first try of the VR rooms and everything-off in one run plan was refused by the relay (a switch value may be at most 80
+characters), and nothing was posted. The VR A/B rounds are run plans that open the story, set `dive.asvr 1` and run the
+`ab` step (`measure/abvr-rooms.json`, `abvr-all.json`). The "everything off" string is the 80 characters that fit
+(`dive.off` matches by substring): `globeregioncityparkpicnicbodyliverlobulecellnucleuschromatinhelixroomsfacesbg`. The
+set `scale` (the plain ring, the stars, the labels and the panel) is not switchable and stays drawn.
+
+### The whole story by chapter
+
+The chapters are the engine's twelve, counted from 1; the measured slices are 5 s of every 6.2 s of story time, so the
+story seconds are the first slice's start to the last slice's end. "p95" is the highest p95 of that chapter's slices;
+"longest" is the longest frame; "GPU %" is the headset's own VrApi reading over the chapter's slices. Missed frames are
+refreshes with no new frame, a second.
+
+**90 Hz in AR, two runs** (`x9p3` / `3t7d`; the cell is run 1 / run 2):
+
+| chapter | story s | mean ms | p95 ms | missed a second | longest ms | GPU % |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | 3.6 to 22 | 11.14 / 11.11 | 12.07 / 11.95 | 0.33 / 0.00 | 41.6 / 13.3 | 51 / 52 |
+| 2 | 22 to 41 | 11.31 / 11.35 | 14.38 / 14.76 | 0.40 / 0.47 | 22.1 / 21.6 | 81 / 81 |
+| 3 | 41 to 59 | 11.44 / 11.43 | 14.56 / 14.76 | 0.47 / 0.53 | 22.2 / 22.0 | 90 / 90 |
+| 4 | 59 to 84 | 11.12 / 11.12 | 11.89 / 11.90 | 0.15 / 0.05 | 22.6 / 21.9 | 82 / 83 |
+| 5 | 84 to 102 | 11.12 / 11.12 | 11.84 / 11.84 | 0.07 / 0.07 | 22.9 / 21.5 | 83 / 83 |
+| 6 | 102 to 121 | 11.41 / 11.18 | 12.37 / 12.13 | 2.20 / 0.60 | 333.0 / 20.0 | 90 / 90 |
+| 7 | 121 to 145 | 11.13 / 11.12 | 11.82 / 11.91 | 0.15 / 0.10 | 22.3 / 22.4 | 83 / 84 |
+| 8 | 145 to 164 | 11.13 / 11.11 | 11.97 / 11.94 | 0.13 / 0.00 | 22.4 / 12.7 | 82 / 82 |
+| 9 | 164 to 183 | 11.12 / 11.12 | 11.93 / 11.98 | 0.07 / 0.07 | 22.0 / 21.8 | 83 / 83 |
+| 10 | 183 to 207 | 11.13 / 11.13 | 12.04 / 12.06 | 0.15 / 0.25 | 21.6 / 22.3 | 88 / 88 |
+| 11 | 207 to 232 | 11.17 / 11.14 | 12.46 / 11.98 | 0.35 / 0.10 | 22.3 / 19.4 | 87 / 87 |
+| 12 | 232 to 255 | 11.13 / 11.13 | 12.03 / 11.84 | 0.15 / 0.10 | 22.1 / 22.4 | 77 / 77 |
+
+Whole run: mean 11.19 / 11.17 ms, 0.36 / 0.19 missed a second, GPU 82 % both (81.7 and 82.0 read from the records),
+longest 333 / 22.4 ms, frames over 25 ms 2 / 0. Run 1's two long frames: 41.6 ms at story s 9.8 and a 333 ms frame at
+s 114.7 (the slice of 29 missed frames); run 2 has neither, so they are one-off hitches, not the story's. The chapters
+that stand out are 3 (the city, s 41 to 59) and 6 (skin to liver, s 102 to 121), both at 90 % GPU with chapter 3's p95 at
+14.6 to 14.8 ms and chapter 2's at 14.4 to 14.8 ms (the approach to the city). The slices with 4 or more missed frames
+(1 % of the 450 frames is 4.5) are mostly the same in both runs: the city's start (s 34.5 and 40.7: 6 and 4 in run 1; 7 and 6 in
+run 2) and s 108.5 (4 and 5); run 1 adds s 9.8 (4), s 114.7 (29, the 333 ms frame) and s 213.2 (5). Chapters 1 and 12 have most room (51 to 52 % and 77 %).
+
+**120 Hz in AR** (`di8m`):
+
+| chapter | story s | mean ms | p95 ms | missed a second | longest ms | GPU % |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | 3.6 to 22 | 8.36 | 9.20 | 0.47 | 16.9 | 69 |
+| 2 | 22 to 41 | 9.38 | 14.94 | 13.20 | 18.0 | 87 |
+| 3 | 41 to 59 | 10.18 | 15.36 | 19.20 | 18.4 | 97 |
+| 4 | 59 to 84 | 8.45 | 9.74 | 1.40 | 17.8 | 87 |
+| 5 | 84 to 102 | 9.06 | 12.50 | 2.80 | 17.6 | 95 |
+| 6 | 102 to 121 | 10.20 | 13.68 | 10.80 | 17.9 | 97 |
+| 7 | 121 to 145 | 9.31 | 13.12 | 4.75 | 19.5 | 93 |
+| 8 | 145 to 164 | 8.65 | 10.95 | 1.60 | 17.7 | 96 |
+| 9 | 164 to 183 | 8.46 | 10.54 | 0.93 | 17.0 | 89 |
+| 10 | 183 to 207 | 10.31 | 13.36 | 5.60 | 17.6 | 98 |
+| 11 | 207 to 232 | 9.82 | 13.48 | 6.25 | 17.1 | 97 |
+| 12 | 232 to 255 | 8.40 | 9.40 | 1.00 | 18.3 | 84 |
+
+Whole run: mean 9.16 ms, 5.44 missed a second, GPU 91 %, longest 19.5 ms, none over 25 ms. `dive` does not hold 120 Hz:
+the worst slices are the city's start (211 missed in s 40.9 to 46.9, 191 before it; chapter 3 at 97 % GPU), skin to liver
+(chapter 6: 10.8 a second) and chapters 10 and 11 (98 and 97 %). The Earth (chapter 1) nearly holds it (0.47 a second, 69 %).
+This is information only; 120 Hz is where the levels' costs are read below.
+
+**72 Hz in AR** (`btmp`):
+
+| chapter | story s | mean ms | p95 ms | missed a second | longest ms | GPU % |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | 3.6 to 22 | 13.88 | 14.83 | 0.00 | 16.5 | 42 |
+| 2 | 22 to 41 | 13.90 | 15.02 | 0.07 | 21.0 | 69 |
+| 3 | 41 to 59 | 13.89 | 14.85 | 0.00 | 16.3 | 84 |
+| 4 | 59 to 84 | 13.89 | 14.75 | 0.00 | 19.3 | 72 |
+| 5 | 84 to 102 | 13.89 | 14.77 | 0.07 | 23.8 | 81 |
+| 6 | 102 to 121 | 13.90 | 14.81 | 0.07 | 22.9 | 82 |
+| 7 | 121 to 145 | 13.90 | 14.91 | 0.00 | 20.4 | 77 |
+| 8 | 145 to 164 | 13.89 | 14.74 | 0.00 | 16.0 | 82 |
+| 9 | 164 to 183 | 13.90 | 15.08 | 0.07 | 21.2 | 74 |
+| 10 | 183 to 207 | 13.90 | 14.84 | 0.00 | 19.5 | 83 |
+| 11 | 207 to 232 | 13.89 | 14.74 | 0.00 | 16.7 | 82 |
+| 12 | 232 to 255 | 13.90 | 14.83 | 0.05 | 27.5 | 64 |
+
+Whole run: mean 13.89 ms, 0.02 missed a second, GPU 74.5 %, longest 27.5 ms (one frame over 25 ms, at story s 250.4, in
+chapter 12). It holds 72 Hz with room: the busiest chapter is 84 % GPU.
+
+**The VR picture at 90 Hz** (`xr31`, `dive.asvr 1`):
+
+| chapter | story s | mean ms | p95 ms | missed a second | longest ms | GPU % |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | 3.6 to 22 | 11.11 | 11.91 | 0.00 | 13.5 | 51 |
+| 2 | 22 to 41 | 11.33 | 14.24 | 0.27 | 19.1 | 81 |
+| 3 | 41 to 59 | 11.40 | 14.70 | 0.27 | 21.2 | 90 |
+| 4 | 59 to 84 | 11.12 | 11.89 | 0.10 | 21.3 | 83 |
+| 5 | 84 to 102 | 11.16 | 12.07 | 0.47 | 51.0 | 84 |
+| 6 | 102 to 121 | 11.13 | 11.89 | 0.13 | 20.0 | 90 |
+| 7 | 121 to 145 | 11.52 | 14.98 | 0.90 | 20.3 | 90 |
+| 8 | 145 to 164 | 11.16 | 12.17 | 0.47 | 20.8 | 92 |
+| 9 | 164 to 183 | 11.12 | 12.09 | 0.00 | 14.0 | 85 |
+| 10 | 183 to 207 | 11.15 | 12.00 | 0.25 | 21.9 | 92 |
+| 11 | 207 to 232 | 11.17 | 12.37 | 0.30 | 19.9 | 88 |
+| 12 | 232 to 255 | 11.14 | 12.23 | 0.20 | 23.6 | 82 |
+
+Whole run: mean 11.21 ms, 0.29 missed a second, GPU 84.4 %, longest 51.1 ms (at s 96.5, chapter 5, the only frame over
+25 ms). The worst slice is at s 139.5 (13 missed, chapter 7). Both pictures hold 90 Hz. The VR picture needs about 2 points
+more GPU over the whole run, and chapters 7 to 10 read 2 to 10 points higher than AR's (chapter 8: 92 against 82 %; chapter 7:
+90 against 83 to 84; chapter 10: 92 against 88; chapter 9: 85 against 83).
+
+### The automatic quality
+
+The users' defaults are 90 Hz with the automatic quality on (`tools/bench/SPEC.md` 6.4). Two runs:
+
+**`2rce`, correct form (`hz=90,auto=true`).** Mean 11.52 ms, 0.13 missed a second, GPU 81.5 %, longest 22.6 ms, none over 25 ms.
+It stepped down to 72 Hz and back four times; the slices' means tell it (11.11 ms is 90 Hz, 13.89 ms is 72 Hz):
+1. at the start: the first slice (s 3.6) is at 72 Hz (13.89), the s 9.8 slice is 12.07 ms (the step back), and it is at 90 Hz
+   from s 15.9;
+2. in the city: s 34.6 11.82 ms, s 40.8 13.42 ms, s 46.9 11.42 ms, back at 90 Hz from s 53;
+3. skin to liver and the lobules: s 108.7 12.14 ms, s 114.8 and 121.0 at 13.89 ms, back at 90 Hz at s 127.2;
+4. the helix: s 213.6 13.0 ms, s 219.8 13.89 ms, s 226.0 11.91 ms, back at 90 Hz at s 232.1.
+Everything else sat at 90 Hz. Chapter means: ch1 12.24, ch3 11.91, ch6 12.29, ch7 11.72, ch11 12.38 ms; the others
+11.11 to 11.13 ms, except chapter 2 at 11.33 ms (the same 11.31 to 11.35 as in the fixed 90 Hz runs). The missed frames stay low (the most in a slice is 5, at s 34.6). So with the defaults the story gives up 90 Hz at the
+city, at the skin to liver and into the lobules, and at the helix, the places the fixed 90 Hz runs call heaviest (GPU 87 to
+90 %). One caution: this job found the story already open (`was` true) and began after a seek to s 2.1, so its first step
+down is not shown to follow the build. The plan's note (a story that builds for over 1.2 s may begin chapter 2 at 72 Hz) is
+not tested by it. Only the first job (`x9p3`) saw a cold open.
+
+**`g4d7`, the slip (automatic quality on, started at 120 Hz).** It ran at 120 Hz (8.4 ms) to s 28, at 72 Hz from s 34 to
+s 108 and from s 195 to the end, and bounced between 120 and 72 Hz from s 115 to s 190. Each step up to 120 Hz cost many
+missed frames in a 5 s slice: 152 at s 46.6, 300 at s 126.9, 276 at s 163.8 and 238 at s 188.5. Whole: mean 11.53 ms, 5.14
+missed a second, GPU 80.9 %, none over 25 ms. Starting the automatic quality from 120 Hz is far rougher than from 90 Hz.
+This is not how a user's headset starts (its default is 90 Hz), so it is a side finding only.
+
+### The levels' costs
+
+A/B rounds of `dive.off`, AR, 120 Hz, the fixed view; A has everything drawn, B has the level off. "Level cost" is B's
+GPU busy taken from A's. Where the percentages alone read it (A below about 97 %), it is the percent times 0.083 ms
+(1 % of 8.33 ms); where A is saturated (97 to 99 % at 120 Hz) the percentage understates the cost, and the cost in GPU
+ms is the agent's own estimate from the mean frame time and the percent (GPU % times mean ms of A, minus the same of B), so
+read those as estimates (est.), not measurements. The tool has no GPU timer.
+
+| level, t | job | A mean ms / GPU % | B mean ms / GPU % | level cost, GPU ms | the tool's line on GPU busy |
+|---|---|---:|---:|---:|---|
+| city, t 40 | `13jc` | 13.21 / 98.8 | 8.36 / 80.7 | about 6.3 (est.) | B 18.1 % less busy, more than either spread (0.4 %, 0.6 %) |
+| body, t 93 | `mrp6` | 8.38 / 95.9 | 8.34 / 84.0 | 1.0 | B 11.9 % less busy, more than either spread (0.6 %, 0 %) |
+| liver, t 93 | `0wdk` | 8.34 / 96.2 | 8.34 / 96.0 | 0 | within the spread (0.4 %, 0 %): no difference shown |
+| `faces`, t 93 | `g5qn` | 8.35 / 96.4 | 8.39 / 95.7 | 0 | within the spread (0.6 %, 0.8 %): no difference shown |
+| body, t 100 | `0ep8` | 10.45 / 98.0 | 8.37 / 83.3 | about 3.3 (est.) | B 14.8 % less busy, more than either spread (0 %, 0.5 %) |
+| liver, t 100 | `pqbo` | 10.42 / 98.1 | 10.27 / 98.0 | about 0.15 (est.) | B 0.1 % less busy, more than either spread (0 %, 0 %) |
+| `faces`, t 100 | `nhau` | 10.49 / 98.0 | 8.84 / 96.9 | about 1.7 (est.) | B 1.2 % less busy, more than either spread (0 %, 0.5 %) |
+| body, t 107 | `z3sp` | 11.24 / 98.3 | 8.34 / 84.7 | about 4.0 (est.) | B 13.6 % less busy, more than either spread (0.4 %, 0.4 %) |
+| liver, t 107 | `cdsv` | 11.23 / 98.7 | 10.82 / 98.1 | about 0.4 to 0.5 (est.) | B 0.6 % less busy, more than either spread (0.5 %, 0.2 %) |
+| `faces`, t 107 | `hjo9` | 11.24 / 98.6 | 8.88 / 97.2 | about 2.4 (est.) | B 1.4 % less busy, more than either spread (0.7 %, 0.6 %) |
+| nucleus, t 175 | `s79o` | 8.35 / 85.7 | 8.36 / 80.1 | 0.47 | B 5.6 % less busy, more than either spread (0.4 %, 0.2 %) |
+| chromatin, t 205 | `wkqu` | 9.55 / 98.0 | 9.06 / 97.6 | about 0.5 (est., from the mean frame) | within the spread (0.2 %, 1 %): no difference shown |
+| `rooms`, t 126, VR picture | `8dai` | 8.80 / 96.8 | 8.58 / 97.1 | about 0.2 (floor; both arms saturated) | within the spread (0.4 %, 0.5 %): no difference shown |
+
+Other lines of the tool:
+- City: missed frames, B misses 59.18 fewer a second (A 59.53, B 0.35), more than either spread (2.48, 0.7); mean frame
+  time 4.85 ms faster with the city off. A at 13.21 ms is a frame every 1.6 refreshes, so A does not hold 120 Hz there.
+- Body: at t 100 B misses 3.23 fewer a second (3.48 against 0.25), at t 107 10.35 fewer (10.5 against 0.15), both more than
+  either spread (1.36, 0.1 and 2.77, 0.1); at t 93 0.3 fewer (more than the spread of 0.2, 0.2). Mean frame time 0.04, 2.08
+  and 2.9 ms faster at t 93, 100 and 107.
+- `faces`: at t 107 B misses 5.33 fewer a second, more than either spread (2.18, 0.37); mean frame time 1.64 ms (t 100) and
+  2.36 ms (t 107) faster, and B takes 0.12 and 0.1 ms more script a frame (more than the spread). At t 100 the missed
+  frames are within the spread (1.5, 0.94).
+- Liver: mean frame time 0.14 and 0.41 ms faster at t 100 and 107; missed frames within the spread.
+- Nucleus: B takes 0.13 ms less script a frame; missed frames and mean frame time within the spread.
+- Chromatin: mean frame time 0.5 ms faster with it off (more than the spreads 0.02, 0.12), but "B misses 2.45 more frames a
+  second, more than either arm's spread (0.8, 1.72)" (A 0.6, B 3.04). Odd: B is faster on the mean yet misses more. Not
+  explained; the GPU line shows no difference, so the chromatin's cost is small and this round does not pin it.
+- `rooms` (VR): B misses 1.4 fewer a second (4.56 against 3.17), more than either spread (1.1, 0.33); mean frame time 0.22
+  ms faster; calls 19 against 16, triangles 34.6k against 25.4k an eye. Both arms are at 97 %, so 0.2 ms is a floor.
+
+Triangles an eye with everything drawn: 65.1k at t 93, 43.4k at t 100, 48.2k at t 107; `body` takes 20.5k, 16.7k and 16.7k of
+them away.
+
+**Reading.**
+- The city is the biggest single level (about 6.3 ms of GPU by the estimate, 59.5 missed frames a second with it on at
+  120 Hz); the body (skin) next, and it grows with the descent: 1.0, 3.3, 4.0 ms at t 93, 100, 107.
+- The rooms' floors (`faces`) are nothing at t 93 and then 1.7 and 2.4 ms at t 100 and 107, where the floors come into
+  view. The liver set is cheap in these views (0, 0.15, 0.4 to 0.5 ms).
+- The nucleus costs 0.47 ms and the chromatin about 0.5 ms; the VR rooms at least 0.2 ms.
+- A saturated A arm cannot show a cost above its frame budget in percent, which is why the largest levels are estimates.
+  A sanity check on the city: 6.3 ms plus the 3.4 ms below is 9.7 ms, and at 90 Hz the chapter's 90 % of 11.11 ms is 10.0 ms.
+
+**The noise floor** (`29ez`, nothing against nothing, t 100, ABBAABBA): missed frames 4.40 against 4.17 a second (spreads 1.14
+and 1.09), GPU 98.2 against 98.3 % (0.6, 0.4), script 1.70 against 1.70 ms, mean frame time 10.52 against 10.51 ms (0.04,
+0.04); all four of the tool's lines say within the spread, no difference shown. So at this view the noise is about 0.5 %
+GPU (0.04 ms), 0.04 ms on the mean frame and about 1 missed frame a second. The B stretches of several rounds had single long
+frames: 42.8 ms (city, stretch 6), 46 ms (`rooms`, stretch 6), 46.3 ms (`faces` at t 93, stretch 2); the nucleus round's 52.9 ms
+frame was in an A stretch. None moved a mean or a verdict.
+
+### What is not the story's
+
+With every set, `rooms`, `faces` and the background off:
+
+| view | job | A mean ms / GPU % | B mean ms / GPU % | B script ms | the tool's line on GPU busy |
+|---|---|---:|---:|---:|---|
+| AR, t 100 | `im72` | 10.52 / 98.2 | 8.34 / 41 | 1.38 (A 1.70) | B 57.2 % less busy, more than either spread (0.2 %, 0) |
+| VR picture, t 126 | `356b` | 8.84 / 97.2 | 8.34 / 41 | 1.38 (A 1.94) | B 56.1 % less busy, more than either spread (0.9 %, 0.1 %) |
+
+41 % of an 8.34 ms frame is **3.4 ms** of GPU, the same in AR and VR, with a script of 1.38 ms a frame. The plan carried 3.6
+ms (a VR figure from before r187); it is now 3.4 ms. It is only what `dive.off` can switch: the plain ring, the stars, the
+labels, the panel and the shell stay, so the 3.4 ms includes them. The story's own share at 90 Hz is then about 90 % of 11.11
+ms (10.0 ms) minus 3.4, about **6.6 ms** (the plan's 6.4 ms with the old 3.6; my arithmetic). At t 100 in AR the story's
+share is about 10.3 minus 3.4, 6.9 ms, with A saturated (est.). In VR at t 126 it is at least 8.6 minus 3.4, 5.2 ms (saturated).
+
+### The budget
+
+`20261221-200120-surg`, read against `tools/bench/budgets/quest-3.json` (baseline networks-v313, fingerprint `2db9d662`; the
+fingerprint has changed since, now `d854925a`):
+
+| chapter | calls an eye | baseline | tris k | baseline | flag |
+|---|---:|---:|---:|---:|---|
+| 1 | 12 | 12 | 23.5 | 23.5 | ok |
+| 2 | 13 | 13 | 18.7 | 16.3 | OVER (triangles, +2.4k) |
+| 3 | 14 | 13 | 16.4 | 15.7 | ok |
+| 4 | 16 | 15 | 30.4 | 30.2 | ok |
+| 5 | 19 | 18 | 65.8 | 65.6 | ok |
+| 6 | 16 | 16 | 43.3 | 46.3 | ok |
+| 7 | 15 | 18 | 23.9 | 34.1 | ok |
+| 8 | 10 | 11 | 0.2 | 4.2 | ok |
+| 9 | 12 | 13 | 3.2 | 7.2 | ok |
+| 10 | 20 | 21 | 35.8 | 39.8 | ok |
+| 11 | 21 | 21 | 20.3 | 21.2 | ok |
+| 12 | 18 | 18 | 37.6 | 38.6 | ok |
+| explore | 18 | 17 | 37.6 | 37.6 | ok |
+
+- The only OVER flag is chapter 2's triangles. The points: about 8.7k in chapters 2 to 5, 37.5k in chapter 10, 32.3k in chapter 11.
+- Uploads for the run: 143,104 KB against the baseline's 139,400 (+3,704 KB, within the 25 % rule); 11,008 KB a chapter in
+  every chapter. Two kinds, both from the panel's canvas through `texSubImage2D`: 1024 x 1200, 26 calls, 124,800 KB, and 1024 x
+  176, 26 calls, 18,304 KB. 46 textures and 101 geometries alive at the end; the job reads 0 programs (the baseline 1).
+- Load 6517 ms and build 5785 ms, from the open step of `x9p3` (`was` false: a cold open; the later jobs found the story
+  open, and the budget job did too). The plan's build mark is 3.0 s on q3x, with "dive builds in 2.9 s and loads in 3.4 s
+  (HR120)". Part 120 did measure load 3421 ms and build 2894 ms (networks-v398, 20 December). Today's cold open is
+  about twice that, 2.8 s over the mark. **This is a finding to check, not explained here:** it is one cold open, not a
+  repeat; the release differs (networks-v402 against v398); nothing was run to say whether it is the headset's state, the
+  page, the build or a change in `dive`. The plan's build mark of 3.0 s is exceeded by `dive` itself.
+  **Checked afterwards (the main conversation, 21 December, about 22:50 UTC, from the job records alone): no regression.**
+  Part 120's own whole run of `dive` (`20261220-231630-j24n`, networks-v398) opened with load 6828 ms and build 6024 ms,
+  and part 130's whole run of `dive2` (`20261221-220557-i9xg`, networks-v402, the same sets) with load 3132 ms and build
+  2602 ms. A cold open of this story on q3x varies between about 2.6 and 6.0 s, on either release; the 2.9 s the plan's
+  mark was set on is one of the short ones. Why it varies (the files' cache, the programs' cache, the page's age) is not
+  known; the build mark is to be read over several cold opens.
+
+### What it means for the plan
+
+Stage 1's exit test asks for a table of every band at 90 Hz in AR and VR, each heavy band split by level, and the 3.6 ms
+measured again. All three are in this part. The band table is read from the 5 s slices of the whole runs, with a band's
+span as the plan's hand-over seconds give it (Earth and river 3.6 to 34, city 34 to 57, park and person 57 to 80, skin to
+liver 80 to 110, lobules to cells 110 to 145.5, inside one cell 145.5 to 185, nucleus to chromatin 185 to 208, helix and
+explore 208 to 255); it is my reading of the slices, not a bench figure. Each cell is missed frames a second over the band's
+slices, the highest GPU % of one slice (the mean in brackets), and the longest frame.
+
+| band | AR run 1 (`x9p3`) | AR run 2 (`3t7d`) | VR picture (`xr31`) |
+|---|---|---|---|
+| Earth and river | 0.20; 79 (61) %; 41.6 ms | 0.00; 80 (61) %; 13.3 ms | 0.00; 79 (61) %; 13.5 ms |
+| City | 0.65; 98 (89) %; 22.2 ms | 0.75; 98 (90) %; 22.0 ms | 0.40; 98 (90) %; 21.2 ms |
+| Park and person | 0.15; 83 (83) %; 22.6 ms | 0.05; 83 (83) %; 21.9 ms | 0.10; 83 (83) %; 21.3 ms |
+| Skin to liver | 0.20; 95 (87) %; 23.0 ms | 0.28; 96 (87) %; 21.5 ms | 0.36; 93 (87) %; 51.1 ms |
+| Lobules to cells | 1.07; 92 (83) %; 333 ms | 0.20; 93 (84) %; 22.4 ms | 0.72; 94 (88) %; 20.3 ms |
+| Inside one cell | 0.10; 84 (83) %; 22.4 ms | 0.03; 85 (83) %; 21.8 ms | 0.23; 97 (89) %; 21.6 ms |
+| Nucleus to chromatin | 0.15; 94 (89) %; 21.6 ms | 0.25; 94 (89) %; 22.3 ms | 0.25; 96 (92) %; 21.9 ms |
+| Helix and explore | 0.29; 93 (82) %; 22.3 ms | 0.11; 94 (81) %; 22.4 ms | 0.26; 95 (84) %; 23.6 ms |
+
+The heavy bands split by level, in GPU ms at 120 Hz (the table above; est. where A was saturated):
+
+| band | levels and their cost |
+|---|---|
+| City | city set about 6.3 ms (est.) |
+| Skin to liver | body 1.0 (t 93), 3.3 (t 100), 4.0 (t 107); liver 0, 0.15, 0.4 to 0.5; `faces` 0, 1.7, 2.4 (est. from t 100) |
+| Lobules to cells (VR) | `rooms` about 0.2 floor; cells and lobules not split (not asked) |
+| Nucleus to chromatin | nucleus 0.47; chromatin about 0.5 (the round's missed frames disagree) |
+
+**Verdict.** The exit test is met: every band is in the table in AR (two runs) and the VR picture, the heavy bands are split
+by level, and the 3.6 ms is measured again as 3.4 ms.
+
+**The bands over the marks at 90 Hz.** The plan's marks for a whole story: every 5 s slice at most 1 % missed (4.5 of 450
+frames), GPU busy at most 90 %, and no frame over 25 ms after the first 2 s. Read as a whole, `dive` holds 90 Hz in both
+pictures today: AR 11.17 to 11.19 ms with 0.19 to 0.36 missed a second and about 82 % GPU on average, the VR picture 11.21
+ms, 0.29 a second and 84 %. The bands over the marks are the **city and skin to liver, at 90 % GPU** (chapters 3 and 6, at the 90 %
+mark as chapter averages; their worst slices read 98 % and 93 to 96 %), and in the VR picture chapters 7, 8 and 10 also read 90 to
+92 %. At slice level some are over the 1 % line (4.5 frames): the city's start (6 and 7 missed, s 34.5 to 40.7), s 108.5
+(5 missed in run 2), s 96.5, 127 and 139.5 in the VR picture (7, 5 and 13) and s 213 (5 in run 1 and in the VR picture). Frames over 25 ms: run 1 had two (41.6 ms at s 9.8, 333 ms at s 114.7), the
+VR picture one (51 ms at s 96.5), run 2 none; a hitch in one run is not the story's, but by the mark as written those runs
+are not clean. At 72 Hz it holds with room (84 % at most, 0.02 missed a second); at 120 Hz it does not (5.44 a second).
+
+**What it gives stage 2 and the later stages:**
+- The city (about 6.3 ms) and the body (3.3 to 4.0 ms) are the two levels where the noise texture and the glass must be
+  judged; stage 2a's noise test reads at t 40 and t 100, the two views measured here.
+- `dive` itself is over the budget's chapter 2 triangles (+2.4k), and this cold open (5.8 s) is over the build mark of
+  3.0 s; but its cold open varies between about 2.6 and 6.0 s on q3x (checked afterwards, above), so the mark is to be
+  read over several cold opens, not one.
+- With the 3.4 ms not the story's, a scene's own share at 90 Hz is about 6.6 ms at the busiest bands; the plan's table of
+  shares (up to 6.4 ms) is set a little under it.
+- The automatic quality gives up 90 Hz at four places in the whole story, and the step-ups from 120 Hz are rough: where
+  the default is 90 Hz that does not arise.
+
+**Untested.** Nothing here was looked at by a person: each whole run took one bench picture and nobody looked at them, and
+nothing was worn. Everything is a frame-time reading in a headset with no GPU timer (the GPU % is the headset's
+own VrApi), the A/B GPU ms of saturated arms are estimates, and how any of it looks or feels is untested; the VR picture is
+the same story with `dive.asvr 1` in AR, not a worn VR session.
+
+**Cost.** The measuring was one of seven agents in `wf_00d4ee2f-97b` (1.29M tokens together, with stage 2's two builders, two reviews and two fix rounds); this write-up one of five Sonnet agents in `wf_44b5f6a4-cbd` (0.82M together).
 
 ## 128. The picnic after the far park's tidy-up on q3x (picnic e796d03b on networks-v402, AR, 120 Hz): today's park costs what it did (the Cloud Forest test scene, plan row CF)
 
