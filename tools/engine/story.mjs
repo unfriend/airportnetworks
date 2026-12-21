@@ -142,8 +142,10 @@ export const ROW_FLOOR = 320;
 // story's engine/e1_head.js. The copies the stories held on 7 December 2026 stay, as many as each held, since moving them
 // changes each program and breaks dive's and zoom's own bundles (SPEC.md, "Found repeated"); a new copy fails the build
 // (the owner, 7 December 2026: "ok for the smin smax etc things as long as we use them from now on"). A different
-// function that happens to be called perp takes another name.)
-export const HELPER_COPIES = { cellstress: { perp: 1 }, dive: { smin: 2, smax: 1 }, endo: { smin: 1, smax: 1, perp: 1 }, exposome: { perp: 2 },
+// function that happens to be called perp takes another name. dive2, 21 December 2026, is a copy of dive's sources, the
+// Cloud Forest test scene, plan row CF: dive's copies, no more: its body.js's smin, which the harness's bundle needs, and
+// micro's organs.js pasted unchanged.)
+export const HELPER_COPIES = { cellstress: { perp: 1 }, dive: { smin: 2, smax: 1 }, dive2: { smin: 2, smax: 1 }, endo: { smin: 1, smax: 1, perp: 1 }, exposome: { perp: 2 },
   lbi: { smin: 1, perp: 2 }, micro: { smin: 2, smax: 1 }, nmd: { smin: 1, smax: 1 }, ovary: { smin: 2, smax: 1 }, pass: { perp: 1 },
   pet: { smin: 5, smax: 3 }, ppicell: { perp: 1 }, spatial: { perp: 1 }, topo: { smin: 2, smax: 1 }, zoom: { smin: 2, smax: 1, perp: 3 } };
 export function helperCopies(key, own) {
