@@ -47,16 +47,9 @@ vec3 plSway(vec3 p, float h, float phase) {
 // grass): everything after the shared uniforms at half precision (the Quest's GPU runs it at twice the rate), the shared
 // uniforms before it kept high (a uniform in both stages must have one precision), the noise's coordinates high (plN's
 // highp argument; at 12 m a half-precision coordinate is two texels of the noise); never for a program that shows the
-// sun's disc, the specular or the sky (their thin lobes and gradients need high)
-  const FS = `
-#define PL_PI 3.14159265
-uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol, uZenith, uHorWarm, uHorCool, uTreeCol, uGradeMul, uGradeAdd, uLineP, uGap;
-uniform vec4 uLine, uSw, uSw2;
-uniform float uExpo, uTime, uA;
-uniform sampler2D uNoise;
-#ifdef PL_MEDIUMP
-precision mediump float;
-#endif
+// sun's disc, the specular or the sky (their thin lobes and gradients need high). TONE, WRAP and HEMI are written once and
+// pasted into the vertex stage's copy too (VLIT below)
+  const TONE = `
 vec3 plSrgb(vec3 c) {
   c = clamp(c, 0.0, 1.0);
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
@@ -72,7 +65,22 @@ vec3 plTone(vec3 lin) {
   }
   return plSrgb(x);
 }
-// the tree line's top (as the sine of the angle up) by azimuth (atan(x, z), as the data's): a mean and three harmonics
+`;
+  const WRAP = `// diffuse wrapped per channel (w: how far each channel's light reaches round the terminator)
+vec3 plWrap(float nl, vec3 w) { return clamp((vec3(nl) + w) / (1.0 + w), 0.0, 1.0); }
+`;
+  const HEMI = `// the sky and the ground's bounce: occlusion on the ambient only, never on the sun
+vec3 plHemi(vec3 N, float ao) { return mix(uGndCol, uSkyCol, 0.5 + 0.5 * N.y) * ao; }
+`;
+  const FS = `
+#define PL_PI 3.14159265
+uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol, uZenith, uHorWarm, uHorCool, uTreeCol, uGradeMul, uGradeAdd, uLineP, uGap;
+uniform vec4 uLine, uSw, uSw2;
+uniform float uExpo, uTime, uA;
+uniform sampler2D uNoise;
+#ifdef PL_MEDIUMP
+precision mediump float;
+#endif` + TONE + `// the tree line's top (as the sine of the angle up) by azimuth (atan(x, z), as the data's): a mean and three harmonics
 // fitted to the data's line at the load, its crowns, and the gap the sun comes through; the crowns' fine sines only for a
 // smooth surface (rough: the band's blur is 0.3 x rough wide, past 0.06 at 0.2, well over their 0.005 to 0.01)
 float plLine(float a, float rough) {
@@ -117,16 +125,12 @@ vec3 plGlint(vec3 N, vec3 V, float rough, float f0, float ao, float sunVis) {
   vec3 sun = uSunCol * plSpec(N, V, uSunDir, max(rough, 0.05)) * plFres(f0, dot(V, normalize(V + uSunDir))) * sunVis;
   return (env + sun) * uSw.x;
 }
-// diffuse wrapped per channel (w: how far each channel's light reaches round the terminator)
-vec3 plWrap(float nl, vec3 w) { return clamp((vec3(nl) + w) / (1.0 + w), 0.0, 1.0); }
-// light through a thin part (an ear, fingers, a blade) from behind
+` + WRAP + `// light through a thin part (an ear, fingers, a blade) from behind
 vec3 plTrans(vec3 N, vec3 L, vec3 V, float thick, vec3 tint) {
   float b = pow(clamp(dot(V, -normalize(L + N * 0.35)), 0.0, 1.0), 3.0);
   return tint * b * exp(-thick / 0.006);
 }
-// the sky and the ground's bounce: occlusion on the ambient only, never on the sun
-vec3 plHemi(vec3 N, float ao) { return mix(uGndCol, uSkyCol, 0.5 + 0.5 * N.y) * ao; }
-// the noise: one lookup; plN2 a second, turned about 37 degrees and warped by the first (the coordinates high whatever
+` + HEMI + `// the noise: one lookup; plN2 a second, turned about 37 degrees and warped by the first (the coordinates high whatever
 // the program's precision)
 vec4 plN(highp vec2 p) { return texture2D(uNoise, p); }
 vec4 plN2(highp vec2 p) {
@@ -139,6 +143,13 @@ vec3 plBump(vec3 N, vec3 T, vec2 s, float k) {
   return normalize(N - k * (s.x * T + s.y * B));
 }
 `;
+  // the vertex stage's light and tone (picnic.far 3 and 4: the far park lit and toned at its vertices, the fragment stage
+  // only blending; the Cloud Forest test scene, plan row CF, 21 December 2026): the uniforms they read declared as in the
+  // fragment stage, at high precision there too (a uniform in both stages has one precision), then the same text
+  const VLIT = `
+uniform vec3 uSunCol, uSkyCol, uGndCol, uGradeMul, uGradeAdd;
+uniform vec4 uSw, uSw2;
+uniform float uExpo;` + TONE + WRAP + HEMI;
   // the hero meshes' vertex stage (skin, hair, cloth, blanket, gloss, craft): scene.bin's packed attributes. The region
   // (aMisc.r) goes on flat, the triangle's last vertex's for the whole triangle: interpolated, a triangle from linen (10)
   // to a button (13) passed through twill and knit, one from skin (0) to the lips (2) through the T-zone (1). PL_UVS (the
@@ -427,12 +438,13 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     const lk = plSwitch('look'), plain = lk === 'plain' || lk === 0 || lk === '0';
     const on = k => (plain ? 0 : +plSwitch(k) ? 1 : 0);
     L.U.uSw.value.set(on('glint'), on('tone'), on('ao'), on('sss'));
-    const g = Math.max(0, Math.min(2, +plSwitch('grass') || 0)), far = +plSwitch('far') ? 1 : 0;
+    // (far: 0 off, 1 the park as it was, 2 to 4 its cheaper variants, meadow.js; a whole number, in uSw2.z for the shaders)
+    const g = Math.max(0, Math.min(2, +plSwitch('grass') || 0)), far = Math.max(0, Math.min(4, Math.round(+plSwitch('far') || 0)));
     L.U.uSw2.value.set(on('detail'), g, far, 0);
     L.sw.grass = g; L.sw.far = far; L.sw.plain = plain; L.sw.order = +plSwitch('order') ? 1 : 0;
     if (typeof GL !== 'undefined' && GL.world) { GL.world.updateWorldMatrix(true, false); L.U.uWorldInv.value.copy(GL.world.matrixWorld).invert(); }
     return L.sw;
   }
-  return Object.assign(L, { VS, FS, HERO_VS, HERO_IN, prep, plMat, hero, groundAt, tick, breath, dataTex });
+  return Object.assign(L, { VS, FS, VLIT, HERO_VS, HERO_IN, prep, plMat, hero, groundAt, tick, breath, dataTex });
 })();
 if (typeof module !== 'undefined') module.exports = PLOOK;

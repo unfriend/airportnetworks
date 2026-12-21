@@ -5,34 +5,48 @@
 //     B  every mesh whole (indices inside, boxes finite) and its bakes in range and alive: occlusion and sun visibility
 //        between 0 and 1 (bytes), the skin with contact shade and sunlit parts both, the shade maps the size they say and
 //        not flat
+//     I  the far park's layouts (picnic.far, the Cloud Forest test scene, plan row CF, 21 December 2026), made in Node by
+//        the load's own jobs (sets/meadow.js, the kit's rng): far 1 and 3 draw the park and the ground as they were before
+//        the variants (their vertices to 0.1 mm, packed attributes and first layout, by a hash); far 2 and 4's second
+//        layouts hold only triangles of the first, each once, the park's left out each facing away from every eye within
+//        4 m of the seat's head, the ground's near rings whole and its far triangles left out each past the tree line's foot
 //   In a headless page (the app served from this checkout, the test kit's browser and settings), the story at t 8:
 //     C  the eleven programs compiled with no shader error, every one of them in the renderer; no call of a load job
 //        over 18 ms (PLOOK.jobMs: the aim is about 15 ms on a laptop, a headset's three to four times under the 60 ms a
 //        step; 18 leaves room for a busy machine's pauses)
 //     D  the caps at the standing view (the package README's): triangles <= 160,000, draws <= 14, programs <= 12, no
-//        blended layer at full fade
+//        blended layer at full fade; picnic.far 0 to 4 drawn there: 1 and 3 the same triangles and draws, 2 and 4 the
+//        same, fewer by what I's layouts leave out, 0 neither park nor sky, and the draw ranges each value picks
 //     E  two updates at one t give the same uniforms, draw ranges, instance counts, visibility and draw order (another t
-//        between, which moves the time the sway reads); the park's sway: its weights between 0 and 1, its function
-//        reading no uniform but the time (so its trees move with the time alone)
+//        between, which moves the time the sway reads), at picnic.far 1, 2 and 4; the park's sway: its weights between 0
+//        and 1, its function reading no uniform but the time (so its trees move with the time alone)
 //     F  the free head: every vertex at least 0.35 m from the seat's head, the floor 1.6 m and 1.0 m below it, less an
 //        allowance for what moves it in the vertex stage: the grass's blades their reach and 6 cm, the flowers' sway and
 //        the person's breath 6 cm, the park's trees 25 cm (their sway at most about 22 cm)
-//     G  AR shows the whole park but the sky (the owner's decision 2a); VR the sky too
+//     G  AR shows the whole park but the sky (the owner's decision 2a); VR the sky too; at every far value from 1 to 4
 //     H  the Look tab is this device's: plain and no grass change the switches and the drawing, and collab.state() not;
 //        the draw order (picnic.order 1, the default: the cloth and the hair before the skin; 0 the skin first) the same
+//     J  the far park's pictures, drawn here from the seat's head (level, facing ahead and turned round) at t 8: far 2 the
+//        same as far 1 (a few pixels at most, where a core and a trunk meet at one depth), far 3 within a small mean and
+//        99th percentile of far 1 over the far's pixels (its light at the vertices), far 4 the same as far 3
 // usage: node packages/picnic/src/test-picnic.mjs [--only A,B,...] [--no-browser]   (about 5 s; the page's half with
 //   Playwright and Chromium, as check.mjs; --no-browser runs A and B alone, as the push tier's own tests want:
 //   tools/test-own.mjs --no-browser passes it once tools/lib/manifest.mjs knownTests names it)
 import fs from 'fs';
 import path from 'path';
+import vm from 'vm';
+import crypto from 'crypto';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { readScene } from './data/pack.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), PKG = path.join(here, '..'), root = path.join(PKG, '..', '..');
 const args = process.argv.slice(2), oi = args.indexOf('--only'), only = oi >= 0 ? new Set(args[oi + 1].split(',')) : null, noPage = args.includes('--no-browser');
-const want = k => (!only || only.has(k)) && !(noPage && k >= 'C');
+const want = k => (!only || only.has(k)) && !(noPage && k >= 'C' && k !== 'I');
 let fails = 0, oks = 0;
 const check = (id, cond, m, more) => { if (cond) { oks++; console.log(`ok   ${id}: ${m}`); } else { fails++; console.log(`FAIL ${id}: ${m}${more !== undefined ? ': ' + (typeof more === 'string' ? more : JSON.stringify(more)) : ''}`); } };
+// far 1's park and ground as they were before picnic.far 2 to 4 (I: the hash of their vertices to 0.1 mm, packed attributes
+// and first layout; a change to the park or the ground on purpose writes the new ones here)
+const FAR1 = { park: 'ddd82f4ca06fd843', ground: '0d1816f30998fc83' };
 const CAP = { tris: 160000, calls: 14, programs: 12, jobMs: 18 }, CLEAR = 0.35, PROGS = ['grass', 'plants', 'ground', 'park', 'sky', 'blanket', 'gloss', 'craft', 'skin', 'hair', 'cloth'];
 
 // ------------------------------------------------------------------------------------------------ Node --
@@ -64,8 +78,47 @@ if (want('B')) {
   }
 }
 
+// the park and the ground made in Node by the load's own jobs (sets/data.js and sets/meadow.js in a context of their own,
+// three.js's geometry stood in for, the kit's rng from tools/engine/kit.js)
+function meadowInNode() {
+  const kit = fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'), rngSrc = kit.match(/function rng\(seed\) \{[\s\S]*?\n  \}/)[0];
+  class Geo { constructor() { this.attributes = {}; this.userData = {}; } setAttribute(k, a) { this.attributes[k] = a; } setIndex(i) { this.index = { array: i, count: i.length }; } computeBoundingSphere() {} }
+  class Attr { constructor(a, n) { this.array = a; this.itemSize = n; } }
+  const THREE = { BufferGeometry: Geo, InstancedBufferGeometry: Geo, Float32BufferAttribute: Attr, BufferAttribute: Attr, InstancedBufferAttribute: Attr, SphereGeometry: Geo };
+  const ctx = vm.createContext({ THREE, SETS: {}, PLOOK: {} });
+  vm.runInContext(rngSrc + '\nvar K = { rng };', ctx);
+  for (const f of ['data.js', 'meadow.js']) vm.runInContext(fs.readFileSync(path.join(here, 'sets', f), 'utf8'), ctx, { filename: 'sets/' + f });
+  vm.runInContext('this.out = (() => { const J = MEADOW_JOBS; while (!J[0]()); while (!J[3]()); while (!J[4]()); while (!J[5]()); return { geo: MEADOW.geo, D: PICNIC_DATA }; })();', ctx);
+  return ctx.out;
+}
+const hashOf = arrays => { const h = crypto.createHash('sha256'); for (const a of arrays) h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); return h.digest('hex').slice(0, 16); };
+if (want('I')) {
+  const { geo: G, D } = meadowInNode(), P = G.park, Gd = G.ground, pi = P.index.array, gi = Gd.index.array, pf = P.userData.few, gf = Gd.userData.few;
+  const mm = a => Int32Array.from(a, x => Math.round(x * 1e4)), A = P.attributes;
+  const hp = hashOf([mm(A.position.array), A.aN.array, A.aCol.array, A.aLeaf.array, A.aSway.array, Uint32Array.from(pi.slice(0, pf[0]))]);
+  const hg = hashOf([mm(Gd.attributes.position.array), mm(Gd.attributes.aShade.array), Uint32Array.from(gi.slice(0, Gd.userData.all))]);
+  check('I', hp === FAR1.park && pf[0] + pf[1] === pi.length, `far 1 and 3: the park's vertices and its first layout as they were (${pf[0] / 3} triangles; hash ${hp})`, { want: FAR1.park });
+  check('I', hg === FAR1.ground && gf[0] === Gd.userData.all && gf[0] + gf[1] === gi.length, `far 1 and 3: the ground's vertices and its first layout as they were (${Gd.userData.all / 3} triangles, the near rings ${Gd.userData.near / 3}; hash ${hg})`, { want: FAR1.ground });
+  // a triangle by its indices turned to start at the smallest (the same triangle and winding wherever it is written)
+  const key = (I, t) => { const a = I[3 * t], b = I[3 * t + 1], c = I[3 * t + 2]; return a <= b && a <= c ? `${a},${b},${c}` : b <= c ? `${b},${c},${a}` : `${c},${a},${b}`; };
+  const left = (I, n0, s1, n1) => { const m = new Map(); let foreign = 0;
+    for (let t = 0; t < n0 / 3; t++) { const k = key(I, t); m.set(k, (m.get(k) || 0) + 1); }
+    for (let t = s1 / 3; t < (s1 + n1) / 3; t++) { const k = key(I, t), c = m.get(k); if (c) m.set(k, c - 1); else foreign++; }
+    const out = []; for (const [k, c] of m) for (let i = 0; i < c; i++) out.push(k.split(',').map(Number)); return { foreign, out }; };
+  const pl = left(pi, pf[0], pf[0], pf[1]), pos = A.position.array, S = [0, 1.2, 0];
+  const behind = pl.out.filter(([a, b, c]) => { const p = k => [pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]], [x, y, z] = [p(a), p(b), p(c)];
+    const u = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], v = [z[0] - x[0], z[1] - x[1], z[2] - x[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    return ((S[0] - x[0]) * n[0] + (S[1] - x[1]) * n[1] + (S[2] - x[2]) * n[2]) / Math.hypot(...n) < -4; }).length;
+  check('I', !pl.foreign && pl.out.length === (pf[0] - pf[1]) / 3 && pf[1] < 0.85 * pf[0], `far 2 and 4: the park's second layout ${pf[1] / 3} triangles, each one of the first's (${pl.out.length} left out)`, { foreign: pl.foreign });
+  check('I', pl.out.length && behind === pl.out.length, 'every park triangle left out faces away from every eye within 4 m of the seat\'s head (0, 1.2, 0)', { behind, left: pl.out.length });
+  const near = Gd.userData.near, gl = left(gi, Gd.userData.all, gf[0], gf[1]), gp = Gd.attributes.position.array;
+  const nearSame = Array.from(gi.slice(gf[0], gf[0] + near)).every((v, i) => v === gi[i]);
+  const pastFoot = gl.out.filter(tr => tr.every(k => { const x = gp[3 * k], z = gp[3 * k + 2]; return Math.hypot(x, z) > D.lineR(Math.atan2(x, z)) - 1; })).length;
+  check('I', !gl.foreign && nearSame && gl.out.length && pastFoot === gl.out.length, `far 2 and 4: the ground's second layout its near rings whole, then ${(gf[1] - near) / 3} of its ${(Gd.userData.all - near) / 3} far triangles; the ${gl.out.length} left out wholly past the tree line's foot (lineR less 1 m)`, { foreign: gl.foreign, nearSame, pastFoot });
+}
+
 // ------------------------------------------------------------------------------------------- the page --
-if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
+if (['C', 'D', 'E', 'F', 'G', 'H', 'J'].some(want)) {
   const { serve } = await import(path.join(root, 'tools', 'lib', 'serve.mjs'));
   const { launch, setTestPage } = await import(path.join(root, 'tools', 'lib', 'browser.mjs'));
   const srv = await serve(root, { port: 0 }), port = srv.port || (srv.address && srv.address().port);
@@ -97,6 +150,23 @@ if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
       check('D', r.calls <= CAP.calls, `draws <= ${CAP.calls}`, r.calls);
       check('D', r.progs <= CAP.programs, `the picnic's programs <= ${CAP.programs}`, r.progs);
       check('D', !r.blended.length, 'no blended layer at full fade', r.blended);
+      // (picnic.far 0 to 4 drawn at this view, one frame each, then back to 1)
+      const f = await peek(`(() => {
+        const S = { meadow_a: 1, rug_a: 1, person_a: 1 }, out = {}, rng = name => { let x = null; GL.sets.meadow.group.traverse(o => { if (o.isMesh && o.material.name === name) x = [o.visible, o.geometry.drawRange.start, o.geometry.drawRange.count]; }); return x; };
+        const at = v => { setLook('far', v); for (const k of SET_ORDER) { PLOOK.last = -1; GL.sets[k].update(S, APP.t, 0); } };
+        for (const v of [0, 1, 2, 3, 4]) { at(v); GL.renderer.render(GL.scene, GL.camera); const I = GL.renderer.info.render;
+          out[v] = { tris: I.triangles, calls: I.calls, park: rng('picnic.park'), ground: rng('picnic.ground'), sky: rng('picnic.sky')[0], u: PLOOK.U.uSw2.value.z }; }
+        at(1);
+        const g = MEADOW.geo; return { out, pf: g.park.userData.few, gf: g.ground.userData.few, all: g.ground.userData.all, near: g.ground.userData.near }; })()`);
+      const F = f.out, cut = (f.pf[0] - f.pf[1]) / 3 + (f.all - f.gf[1]) / 3, rs = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+      check('D', F[1].tris === r.tris && F[3].tris === F[1].tris && F[3].calls === F[1].calls && F[1].u === 1 && F[3].u === 3,
+        `picnic.far 1 and 3 draw the same ${F[1].tris} triangles in ${F[1].calls} draws`, { 1: F[1], 3: F[3] });
+      check('D', F[2].tris === F[1].tris - cut && F[4].tris === F[2].tris && F[2].calls === F[1].calls && F[4].calls === F[1].calls && F[4].u === 4,
+        `far 2 and 4: ${F[2].tris} triangles (${cut} fewer: the layouts I checks), the same draws`, { 2: F[2], 4: F[4], cut });
+      check('D', !F[0].park[0] && !F[0].sky && rs(F[0].ground.slice(1), [0, f.near]) && F[0].calls === F[1].calls - 2 && F[0].u === 0,
+        `far 0: no park and no sky, the ground's near rings (${F[0].tris} triangles, ${F[0].calls} draws)`, F[0]);
+      check('D', [1, 3].every(v => rs(F[v].park, [true, 0, f.pf[0]]) && rs(F[v].ground, [true, 0, f.all])) && [2, 4].every(v => rs(F[v].park, [true, ...f.pf]) && rs(F[v].ground, [true, ...f.gf])),
+        'the draw ranges: 1 and 3 the first layouts, 2 and 4 the second', { 1: [F[1].park, F[1].ground], 2: [F[2].park, F[2].ground], pf: f.pf, gf: f.gf });
     }
     if (want('E')) {
       const r = await peek(`(() => {
@@ -107,6 +177,10 @@ if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
           for (const k of SET_ORDER) GL.sets[k].group.traverse(x => { if (x.isMesh) o['vis.' + k + '.' + (x.name || x.material.name)] = [x.visible, x.geometry.drawRange.start, x.geometry.drawRange.count, x.geometry.instanceCount === undefined ? null : x.geometry.instanceCount, x.renderOrder]; });
           return JSON.stringify(o); };
         const up = t => { for (const k of SET_ORDER) { PLOOK.last = -1; GL.sets[k].update(S, t, 0); } };
+        // (at picnic.far 2 and 4, then 1, the default, whose values the rest reads)
+        const farSame = {};
+        for (const v of [2, 4]) { setLook('far', v); up(8); const x = snap(); up(23.3); up(8); farSame[v] = x === snap() && JSON.parse(x)['picnic.park.uSw2'][2] === v; }
+        setLook('far', 1);
         up(8); up(8); const a = snap(); up(8); const a2 = snap(); up(23.3); const mid = snap(); up(8); const b = snap();
         const diff = Object.keys(JSON.parse(a)).filter(k => JSON.stringify(JSON.parse(a)[k]) !== JSON.stringify(JSON.parse(b)[k]));
         // (the park's sway: its weights, Int16 normalised, between 0 and 1; its function in the vertex stage reading no
@@ -114,10 +188,11 @@ if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
         const pm = PLOOK.mats.find(m => m.name === 'picnic.park'), vs = pm.vertexShader, body = (vs.match(/vec3 parkSway\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\}/) || [])[1] || '';
         const reads = [...new Set(body.match(/\\bu[A-Z]\\w*/g) || [])], sw = MEADOW.geo.park.attributes.aSway, w = sw.array, sc = sw.normalized ? 32767 : 1;
         let lo = Infinity, hi = -Infinity; for (let i = 0; i < w.length; i += 2) { lo = Math.min(lo, w[i] / sc); hi = Math.max(hi, w[i] / sc); }
-        return { same: a === a2 && a === b, moved: mid !== a, timeMoved: JSON.parse(mid)['picnic.park.uTime'] !== JSON.parse(a)['picnic.park.uTime'], diff, n: Object.keys(JSON.parse(a)).length,
+        return { farSame, same: a === a2 && a === b, moved: mid !== a, timeMoved: JSON.parse(mid)['picnic.park.uTime'] !== JSON.parse(a)['picnic.park.uTime'], diff, n: Object.keys(JSON.parse(a)).length,
           sway: { reads, lo, hi, used: /position \\+ parkSway\\(position, n, aSway\\.x, ph\\)/.test(vs) } };
       })()`);
       check('E', r.same, `two updates at one t give the same uniforms, draw ranges, instance counts, visibility and draw order (${r.n} values; another t between)`, r.diff.slice(0, 6));
+      check('E', r.farSame[2] && r.farSame[4], 'and so at picnic.far 2 and 4 (their draw ranges and switch the same at one t)', r.farSame);
       check('E', r.moved && r.timeMoved, 'and another t moves something, the time the park\'s sway reads among it (the test sees the time)');
       check('E', r.sway.lo >= 0 && r.sway.hi <= 1 && r.sway.hi > 0.5 && r.sway.used && r.sway.reads.length === 1 && r.sway.reads[0] === 'uTime', 'the park\'s sway: its weights between 0 and 1, reading no uniform but uTime, the position moved by it', r.sway);
     }
@@ -146,13 +221,16 @@ if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
       const r = await peek(`(() => {
         const S = { meadow_a: 1 }, was = { on: XR.on, mode: XR.mode }, s = GL.sets.meadow, vis = () => { const o = {}; s.group.traverse(x => { if (x.isMesh) o[x.material.name] = x.visible; }); return o; };
         let ar, vr;
-        try { XR.on = true; XR.mode = 'immersive-ar'; PLOOK.last = -1; s.update(S, 8, 0); ar = vis(); XR.mode = 'immersive-vr'; PLOOK.last = -1; s.update(S, 8, 0); vr = vis(); }
-        finally { XR.on = was.on; XR.mode = was.mode; PLOOK.last = -1; s.update(S, 8, 0); }
-        return { ar, vr };
+        const far = {};
+        try { XR.on = true; XR.mode = 'immersive-ar'; PLOOK.last = -1; s.update(S, 8, 0); ar = vis(); XR.mode = 'immersive-vr'; PLOOK.last = -1; s.update(S, 8, 0); vr = vis();
+          for (const v of [2, 3, 4]) { setLook('far', v); XR.mode = 'immersive-ar'; PLOOK.last = -1; s.update(S, 8, 0); const a = vis(); XR.mode = 'immersive-vr'; PLOOK.last = -1; s.update(S, 8, 0); far[v] = { ar: a, vr: vis() }; } }
+        finally { setLook('far', 1); XR.on = was.on; XR.mode = was.mode; PLOOK.last = -1; s.update(S, 8, 0); }
+        return { ar, vr, far };
       })()`);
-      const hidden = Object.entries(r.ar).filter(([, on]) => !on).map(([k]) => k);
+      const hid = o => Object.entries(o).filter(([, on]) => !on).map(([k]) => k), hidden = hid(r.ar);
       check('G', hidden.length === 1 && hidden[0] === 'picnic.sky', 'AR draws the whole park but the sky (grass, flowers, ground, trees)', r.ar);
       check('G', Object.values(r.vr).every(Boolean), 'VR draws the sky too', r.vr);
+      check('G', Object.values(r.far).every(x => hid(x.ar).join() === 'picnic.sky' && !hid(x.vr).length), 'and so at picnic.far 2, 3 and 4', r.far);
     }
     if (want('H')) {
       const r = await peek(`(() => {
@@ -173,6 +251,41 @@ if (['C', 'D', 'E', 'F', 'G', 'H'].some(want)) {
       check('H', r.same && !/look|grass|detail|far/.test(r.state), 'collab.state() is the same through it all, with nothing of the look in it', r.state);
       check('H', r.o1.cloth < r.o1.hair && r.o1.hair < r.o1.skin && r.o0.skin < r.o0.hair && r.o0.hair < r.o0.cloth && r.sameOrd && !/order/.test(r.state),
         'picnic.order 1 (the default) draws the cloth and the hair before the skin, 0 the skin first; collab.state() the same', { o0: r.o0, o1: r.o1 });
+    }
+    if (want('J')) {
+      // (the seat's head, level, fov 90, facing ahead and turned round, at t 8; each value drawn once and read back)
+      const r = await peek(`(() => {
+        const S = { meadow_a: 1, rug_a: 1, person_a: 1 }, cam = GL.camera, was = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov };
+        const R = GL.renderer, gl = R.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, out = [];
+        const draw = (far, yaw) => {
+          setLook('far', far);
+          for (const k of SET_ORDER) { PLOOK.last = -1; GL.sets[k].update(S, 8, 0); }
+          cam.position.copy(GL.world.localToWorld(new THREE.Vector3(0, 1.6, 0))); cam.fov = 90; cam.updateProjectionMatrix();
+          cam.lookAt(GL.world.localToWorld(new THREE.Vector3(-10 * Math.sin(yaw), 1.6, -10 * Math.cos(yaw)))); cam.updateMatrixWorld(true);
+          R.render(GL.scene, cam);
+          const a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); return a;
+        };
+        try {
+          for (const yaw of [0, Math.PI]) {
+            const p = [0, 1, 2, 3, 4].map(v => draw(v, yaw)), hist = new Uint32Array(256);
+            let nFar = 0, n2 = 0, n4 = 0, sum3 = 0, max3 = 0;
+            for (let i = 0; i < w * h; i++) {
+              let far = false, m2 = 0, m3 = 0, m4 = 0, s3 = 0;
+              for (let c = 0; c < 3; c++) { const j = 4 * i + c, e = Math.abs(p[3][j] - p[1][j]); far = far || p[1][j] !== p[0][j]; m2 = Math.max(m2, Math.abs(p[2][j] - p[1][j])); m3 = Math.max(m3, e); s3 += e; m4 = Math.max(m4, Math.abs(p[4][j] - p[3][j])); }
+              if (m2) n2++; if (m4) n4++;
+              if (far) { nFar++; sum3 += s3 / 3; hist[m3]++; max3 = Math.max(max3, m3); }
+            }
+            let k = 0, acc = 0; while (k < 255 && acc + hist[k] < 0.99 * nFar) acc += hist[k++];
+            out.push({ yaw: Math.round(yaw * 57.3), px: w * h, nFar, n2, n4, mean3: Math.round(1000 * sum3 / Math.max(1, nFar)) / 1000, p99: k, max3 });
+          }
+        } finally { cam.position.copy(was.p); cam.quaternion.copy(was.q); cam.fov = was.fov; cam.updateProjectionMatrix(); setLook('far', 1); for (const k of SET_ORDER) { PLOOK.last = -1; GL.sets[k].update(S, APP.t, 0); } }
+        return out;
+      })()`);
+      const say = x => `${x.yaw} degrees: ${x.nFar} far pixels`;
+      check('J', r.every(x => x.nFar > 0.1 * x.px), `the far park in sight from the seat's head (${r.map(say).join(', ')})`, r);
+      check('J', r.every(x => x.n2 <= 0.0005 * x.px), `far 2 draws far 1's picture (${r.map(x => x.n2).join(' and ')} pixels differ, at most 0.05 %)`, r);
+      check('J', r.every(x => x.mean3 <= 1 && x.p99 <= 16), `far 3 within a mean of 1 and a 99th percentile of 16 levels of far 1 over the far's pixels (${r.map(x => `mean ${x.mean3}, 99th ${x.p99}, most ${x.max3}`).join('; ')})`, r);
+      check('J', r.every(x => x.n4 <= 0.0005 * x.px), `far 4 draws far 3's picture (${r.map(x => x.n4).join(' and ')} pixels differ)`, r);
     }
     await ctx.close();
   } finally {
