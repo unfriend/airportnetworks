@@ -8,6 +8,13 @@
 // park, then the ground, whose far ring the trees hide, and the sky last). Everything moving is a
 // function of the time alone (the sway, the gusts). The heavy work is done in the load's steps before the set is made
 // (MEADOW_JOBS, after PLOOK's), each a slice under 60 ms.
+// The far park's switch, picnic.far (PLOOK.tick; the Cloud Forest test scene, plan row CF, 21 December 2026): 0 no park, no
+// sky and the ground's inner 8 m; 1 the park as it was; 2 the same picture from the room with fewer triangles (the park's
+// triangles that face away from every eye within 4 m of the seat left out, each near tree's core before its wood, the
+// ground hidden behind the tree line's foot left out: a second layout in each index, chosen by the draw range); 3 the
+// same triangles as 1, the park and the lawn past 12 m lit and toned at their vertices (the fragment stage reads the
+// noise and blends four toned colours: far less work a pixel); 4 both. Two to four are the bench's, to measure; the Look
+// tab writes 1 and 0
 const MEADOW = { geo: {} };
 const meadowY = (x, z) => { const r = Math.hypot(x - PICNIC_DATA.CENTRE[0], z - PICNIC_DATA.CENTRE[2]), k = r < 7 ? 0 : r > 14 ? 1 : ((r - 7) / 7) ** 2 * (3 - 2 * (r - 7) / 7); return k * (0.22 * Math.sin(0.21 * x + 0.6) * Math.sin(0.17 * z + 1.9) + 0.12 * Math.sin(0.43 * x - 0.31 * z)); };
 // The park, one mesh made by two of the load's jobs (the near trees, then the tree line), drawn in the order its triangles
@@ -133,7 +140,7 @@ function parkTree(t) {
     // ridges round it; a lean of its own), the four main limbs (up and out into the crown, bending upwards, thinning) and
     // the core (a dark ball in the crown's middle, what the gaps between the clumps show)
     wood() {
-      const th0 = r() * 6.283, rings = [];
+      const th0 = r() * 6.283, rings = [], w0 = PARK.idx.length;   // (w0, wc: where the wood and its core begin, for parkFew)
       for (const f of [-0.3, 0, 0.1, 0.22, 0.38, 0.6, 0.95, 1.5, 2.2, 3.0]) if (y0 + f < hb) rings.push(y0 + f);
       rings.push(hb, hb + 0.35 * (t.h - hb), t.h - 0.1 * t.r);
       const radAt = y => t.tr * (y < hb ? 1.2 - 0.4 * (y - y0) / (hb - y0) : 0.8 - 0.5 * (y - hb) / (t.h - hb));
@@ -153,7 +160,9 @@ function parkTree(t) {
         }
         parkTube(R, 6, (k, q, th, c, d, rad) => { const p = [c[0] + d[0] * rad, c[1] + d[1] * rad, c[2] + d[2] * rad]; return parkV(p, d, bark, sunAt(p, d, 0.1), [0.45 + 0.25 * k / 4, 0, 0, 0], [sway(p) * 0.6, across]); });
       }
+      const wc = PARK.idx.length;
       ball([C[0], C[1] - 0.05 * t.r, C[2]], 0.7 * t.r, null, [0.12, 0.1, 0.08, 1.1, 2.3, 0.7], [leaf[0] * 0.8, leaf[1] * 0.8, leaf[2] * 0.8], true, r() * 6.283);
+      (PARK.wood = PARK.wood || []).push([w0 / 3, wc / 3, PARK.idx.length / 3]);
     },
   };
 }
@@ -280,6 +289,29 @@ function parkRow(ri) {
 // in bytes (the kind 0 bark, 1 leaf, 2 the tree line as 0, 0.5, 1); the sway's reach and phase in 16 bits (the phase over
 // PARK_PH); the position stays float (its box, the bench's near ball and the test's free head read it)
 const PARK_CK = 6, PARK_PH = 32;
+// picnic.far 2 and 4: the park's triangles again in their order (written after them in the index; the draw range picks
+// one), less those whose plane has the seat's head (PARK_SEAT, between seated and standing) more than PARK_EYE behind it:
+// they face away from every eye within 4 m of it, so the GPU would cull them for each eye, but only after fetching and
+// placing them. So 2 and 4 are for the seat and the room: in the room nothing is missing, but a head further out
+// (walking with the sticks in VR, the page's camera taken far out) sees a near crown's far side open (test J's walked
+// views, 7 and 10 m out, count it); never the default without an answer for walking (a margin of 8 m would leave out
+// only 4,621 of the 8,660).
+// Each near tree's core goes before its trunk and limbs, whose parts inside it then fail the depth test unshaded
+const PARK_EYE = 4, PARK_SEAT = [0, 1.2, 0];
+function parkFew(A) {
+  const P = A.pos, I = A.idx, S = PARK_SEAT, out = [], runs = [];
+  let at = 0;
+  for (const [w0, wc, we] of A.wood || []) { runs.push([at, w0], [wc, we], [w0, wc]); at = we; }
+  runs.push([at, I.length / 3]);
+  for (const [t0, t1] of runs) for (let t = t0; t < t1; t++) {
+    const a = 3 * I[3 * t], b = 3 * I[3 * t + 1], c = 3 * I[3 * t + 2];
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz);
+    if (l > 0 && ((S[0] - P[a]) * nx + (S[1] - P[a + 1]) * ny + (S[2] - P[a + 2]) * nz) / l < -PARK_EYE) continue;
+    out.push(I[3 * t], I[3 * t + 1], I[3 * t + 2]);
+  }
+  return out;
+}
 function parkGeometry() {
   const A = PARK, n = A.pos.length / 3, N = new Int8Array(4 * n), Cc = new Uint8Array(4 * n), Lf = new Uint8Array(4 * n), Sw = new Int16Array(2 * n);
   const u8 = v => Math.max(0, Math.min(255, Math.round(v * 255))), s8 = v => Math.max(-127, Math.min(127, Math.round(v * 127)));
@@ -292,17 +324,19 @@ function parkGeometry() {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3)); g.setAttribute('aN', new THREE.BufferAttribute(N, 4, true));
   g.setAttribute('aCol', new THREE.BufferAttribute(Cc, 4, true)); g.setAttribute('aLeaf', new THREE.BufferAttribute(Lf, 4, true));
-  g.setAttribute('aSway', new THREE.BufferAttribute(Sw, 2, true)); g.setIndex(A.idx); g.computeBoundingSphere();
-  g.userData.trees = A.trees;
-  for (const k of ['pos', 'nrm', 'col', 'leaf', 'sway', 'idx']) A[k] = [];   // (the arrays are the geometry's now)
+  const few = A.few;
+  g.setAttribute('aSway', new THREE.BufferAttribute(Sw, 2, true)); g.setIndex(A.idx.concat(few)); g.computeBoundingSphere();
+  g.userData.trees = A.trees; g.userData.few = [A.idx.length, few.length];   // (far 2 and 4's draw range)
+  for (const k of ['pos', 'nrm', 'col', 'leaf', 'sway', 'idx', 'wood']) A[k] = [];   // (the arrays are the geometry's now)
+  A.few = null;
   return g;
 }
 const MEADOW_JOBS = [
   // the ground: rings from the centre outwards (the inner 8 m first: picnic.far 0 draws only those), its far vertices
-  // shaded by the trees (sunVisTrees), a weight for the ground map's reach. Half the rings a call, the mesh after
+  // shaded by the trees (sunVisTrees), a weight for the ground map's reach. Half the rings a call, the mesh in a call after
   () => {
     const D = PICNIC_DATA, C = D.CENTRE, NS = 48, NR = 64;
-    const W = MEADOW.gnd = MEADOW.gnd || { i: 1, pos: [C[0], 0, C[2]], sh: [D.sunVisTrees(C[0], 0.02, C[2]), 0] }, pos = W.pos, sh = W.sh;
+    const W = MEADOW.gnd = MEADOW.gnd || { i: 1, pos: [C[0], 0, C[2]], sh: [D.sunVisTrees(C[0], 0.02, C[2]), 0] }, pos = W.pos, sh = W.sh, i0 = W.i;
     for (const end = Math.min(NR, W.i + NR / 2 - 1); W.i <= end; W.i++) {
       const i = W.i, r = 60 * Math.pow(i / NR, 2.4);
       for (let s = 0; s < NS; s++) {
@@ -310,7 +344,7 @@ const MEADOW_JOBS = [
         pos.push(x, meadowY(x, z), z); sh.push(D.sunVisTrees(x, 0.02, z), r);
       }
     }
-    if (W.i <= NR) return false;
+    if (W.i > i0) return false;
     const idx = [];
     let near = 0;
     for (let s = 0; s < NS; s++) idx.push(0, 1 + s, 1 + (s + 1) % NS);
@@ -323,10 +357,25 @@ const MEADOW_JOBS = [
       }
       if (60 * Math.pow(i / NR, 2.4) < 8) near = idx.length;
     }
+    // picnic.far 2 and 4: the near rings again, then the far rings less the triangles wholly past the tree line's foot:
+    // its front row stands at least 1.15 m inside lineR (1.5 m, less its relief) and reaches below the ground, so from
+    // inside the ring they only fail the depth test. A triangle goes when its nearest point (the chord's sag off) is past
+    // lineR less 1 m all along its azimuths (lineR sampled 16 times across them, with room for how fast it can change)
+    const all = idx.length, past = (a, b, c) => {
+      let lo = 0, hi = 0, r = Math.min(Math.hypot(pos[3 * a], pos[3 * a + 2]), Math.hypot(pos[3 * b], pos[3 * b + 2]), Math.hypot(pos[3 * c], pos[3 * c + 2]));
+      if (r < D.LINE.r0 - 1) return false;   // (lineR is never under LINE.r0: most of the far rings are kept at once)
+      const az0 = Math.atan2(pos[3 * a], pos[3 * a + 2]);
+      for (const v of [b, c]) { const d = Math.atan2(pos[3 * v], pos[3 * v + 2]) - az0, w = Math.atan2(Math.sin(d), Math.cos(d)); lo = Math.min(lo, w); hi = Math.max(hi, w); }
+      r *= Math.cos((hi - lo) / 2);
+      for (let k = 0; k <= 16; k++) if (r <= D.lineR(az0 + lo + (hi - lo) * k / 16) - 1 + 60 * (hi - lo) / 32) return false;
+      return true;
+    };
+    for (let i = 0; i < near; i++) idx.push(idx[i]);
+    for (let i = near; i < all; i += 3) if (!past(idx[i], idx[i + 1], idx[i + 2])) idx.push(idx[i], idx[i + 1], idx[i + 2]);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aShade', new THREE.Float32BufferAttribute(sh, 2));
     g.setIndex(idx); g.computeBoundingSphere();
-    g.userData.near = near;
+    g.userData.near = near; g.userData.all = all; g.userData.few = [all, idx.length - all];   // (far 0, 1 and 3, 2 and 4)
     MEADOW.geo.ground = g; MEADOW.gnd = null;
     return true;
   },
@@ -457,8 +506,10 @@ const MEADOW_JOBS = [
     L.finish(); PARK.line = null;
     return ++PARK.row >= PARK_ROWS.length;
   },
-  // the park's mesh from its arrays, packed (parkGeometry), and the sky's dome
+  // far 2 and 4's layout of the park (parkFew, a call of its own), then its mesh from its arrays, packed (parkGeometry), and
+  // the sky's dome
   () => {
+    if (!PARK.few) { PARK.few = parkFew(PARK); return false; }
     MEADOW.geo.park = parkGeometry();
     MEADOW.geo.sky = new THREE.SphereGeometry(300, 24, 12);
     return true;
@@ -522,37 +573,56 @@ void main() {
   // the ground: the noise twice (the second turned and warped by the first; one lookup past 12 m, where the second is
   // minified to its mean), soil and thatch under the blades near the centre, a mown lawn with faint stripes further out,
   // the ground map inside 4 m (read only there: beyond, its weight is nothing) and the trees' shade beyond. Drawn after
-  // the park: its far ring under the tree line and the trunks' feet fail the depth test, not shaded twice
-  const ground = mesh(G.ground, P.plMat(set, 'ground', { vs: `
+  // the park: its far ring under the tree line and the trunks' feet fail the depth test, not shaded twice. picnic.far 3
+  // and 4 (the Cloud Forest test scene, plan row CF, 21 December 2026): the lawn past 12 m (one noise lookup there, no
+  // map, the light the trees' shade alone) lit and toned at the vertices at four levels of each channel's albedo, from
+  // the darkest to the lightest its two colours, its stripes and its light and dark make (GLAWN, GLO, GHI); the fragment
+  // stage there only works out the albedo and evaluates the cubic through the four (handed on in its Newton form, the
+  // first level and its differences: three multiply-adds a channel)
+  const GLAWN = [[0.050, 0.10, 0.026], [0.085, 0.14, 0.040]], glv = a => `vec3(${a.map(x => x.toFixed(5)).join(', ')})`;
+  const GLO = GLAWN[0].map(c => c * 0.94 * 0.8), GHI = GLAWN[1].map(c => c * 1.06 * 1.2), gnode = k => glv(GLO.map((lo, i) => lo + (GHI[i] - lo) * k / 3));
+  const ground = mesh(G.ground, P.plMat(set, 'ground', { vs: P.VLIT + `
+uniform vec3 uSunDir;
 attribute vec2 aShade;
-varying vec3 vP;
+varying vec3 vP, vT0, vT1, vT2, vT3;
 varying vec2 vShade, vNz;
 varying float vD;
 void main() {
   vP = position; vShade = aShade; vNz = position.xz * 0.21;
   vD = length(position.xz - vec2(${D.CENTRE[0].toFixed(3)}, ${D.CENTRE[2].toFixed(3)}));   // (along a ring's chord, as near as matters)
+  if (uSw2.z > 2.5) {
+    vec3 lit = uSunCol * uSunDir.y * mix(1.0, aShade.x, uSw.z) + plHemi(vec3(0.0, 1.0, 0.0), 1.0);
+    vec3 t0 = plTone(${gnode(0)} * lit), t1 = plTone(${gnode(1)} * lit), t2 = plTone(${gnode(2)} * lit), t3 = plTone(${gnode(3)} * lit);
+    vT0 = t0; vT1 = t1 - t0; vT2 = 0.5 * (t2 - 2.0 * t1 + t0); vT3 = (t3 - 3.0 * t2 + 3.0 * t1 - t0) * ${(1 / 6).toFixed(6)};
+  }
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }`, fs: `
 uniform sampler2D uShadeG;
 uniform vec4 uShadeGBox;
-varying vec3 vP;
+varying vec3 vP, vT0, vT1, vT2, vT3;
 varying vec2 vShade, vNz;
 varying float vD;
 void main() {
+  vec4 n = texture2D(uNoise, vNz);
+  if (uSw2.z > 2.5 && vD > 12.0) {
+    vec3 alb = mix(${glv(GLAWN[0])}, ${glv(GLAWN[1])}, n.g) * ((1.0 + 0.06 * sin(vP.x * 1.9 + vP.z * 0.8)) * (0.8 + 0.4 * n.b));
+    vec3 s = clamp((alb - ${glv(GLO)}) * ${glv(GLO.map((lo, i) => 3 / (GHI[i] - lo)))}, 0.0, 3.0);
+    gl_FragColor = vec4(vT0 + s * (vT1 + (s - 1.0) * (vT2 + (s - 2.0) * vT3)), uA);
+    return;
+  }
   vec2 st = (vP.xz - uShadeGBox.xy) * uShadeGBox.zw, e2 = min(st, 1.0 - st);
   float wm = smoothstep(0.0, 0.08, min(e2.x, e2.y));
   vec4 sh = vec4(1.0);
   if (wm > 0.0) sh = textureLod(uShadeG, clamp(st, 0.0, 1.0), 0.0);   // (the map has no mips: no derivatives wanted in the branch)
   float sun = mix(1.0, mix(vShade.x, sh.r, wm), uSw.z), ao = mix(1.0, mix(1.0, sh.g, wm), uSw.z), press = mix(1.0, sh.b, wm);
   // (the second lookup's coordinates worked out before the branch, so its mip level is the quad's own at its edge; it
-  // fades out between 10 and 12 m, no ring where it stops)
-  vec4 n = texture2D(uNoise, vNz);
+  // fades out between 10 and 12 m, no ring where it stops; the first lookup is at the top)
   vec2 q = mat2(0.799, 0.602, -0.602, 0.799) * vNz * 1.7 + (n.rg - 0.5) * 0.35;
   float k2 = 0.5 - 0.5 * smoothstep(10.0, 12.0, vD);
   if (k2 > 0.0) n = mix(n, texture2D(uNoise, q), k2);
   float d = vD;
   vec3 thatch = mix(vec3(0.050, 0.045, 0.022), vec3(0.075, 0.090, 0.030), n.g);
-  vec3 lawn = mix(vec3(0.050, 0.10, 0.026), vec3(0.085, 0.14, 0.040), n.g) * (1.0 + 0.06 * sin(vP.x * 1.9 + vP.z * 0.8));
+  vec3 lawn = mix(${glv(GLAWN[0])}, ${glv(GLAWN[1])}, n.g) * (1.0 + 0.06 * sin(vP.x * 1.9 + vP.z * 0.8));
   vec3 alb = mix(thatch, lawn, smoothstep(2.4, 3.6, d)) * (0.8 + 0.4 * n.b) * mix(0.7, 1.0, press);
   vec3 col = alb * (uSunCol * uSunDir.y * sun + plHemi(vec3(0.0, 1.0, 0.0), ao));
   gl_FragColor = vec4(plTone(col), uA);
@@ -566,12 +636,20 @@ void main() {
   // (the haze's colour and amount, the back light's strength, the switches on the baked terms); the fragment stage at half
   // precision but for the noise's coordinates (PL_MEDIUMP). Plain (the bench's look plain) keeps the sun, the sky and the
   // haze: the leaves' and the bark's noise go with the detail switch, the light wrapped through the leaves, their back
-  // light and the rim with sss, the occlusion and the trees' shade with ao. Drawn before the ground (renderOrder 9)
-  const park = mesh(G.park, P.plMat(set, 'park', { defines: { PL_MEDIUMP: 1 }, vs: `
+  // light and the rim with sss, the occlusion and the trees' shade with ao. Drawn before the ground (renderOrder 9).
+  // picnic.far 3 and 4 (the Cloud Forest test scene, plan row CF, 21 December 2026): that light worked out in the vertex
+  // stage instead, as the fragment stage does it for far 1, and toned there at four levels of the noise's factor on the
+  // albedo (0.45 to 1.56, the bark's span and the leaves'): the fragment stage reads the noise and evaluates the cubic
+  // through the four (within one level of 255 of toning each pixel; the light at the vertices is the real change, judged
+  // by test J and on the headset). The cubic goes on in its Newton form, the first level and its differences made at full
+  // precision here, so the half-precision fragment stage has no large weights that cancel (under 0.36 levels of 255 in an
+  // fp16 simulation of each operation, against 0.57 for the four weights it replaced; untested on the headset). The same
+  // varyings carry them: red in vC, green in vL, blue in vV and vH.x (each the level and its three differences), the leaf
+  // share in vH.y
+  const park = mesh(G.park, P.plMat(set, 'park', { defines: { PL_MEDIUMP: 1 }, vs: P.VLIT + `
 attribute vec4 aN, aCol, aLeaf;
 attribute vec2 aSway;
 uniform vec3 uSunDir, uHorWarm, uHorCool;
-uniform vec4 uSw;
 varying vec3 vV, vN, vH;
 varying vec4 vC, vL;
 varying vec2 vU;
@@ -597,12 +675,29 @@ void main() {
   vL.w = clamp((1.0 - exp(-dist / 400.0)) * 0.6 + aLeaf.w, 0.0, 0.6);
   vU = mix(vec2(dot(position.xz, vec2(cos(ph), sin(ph))) * 1.1, position.y * 0.05), vec2(position.x + 0.4 * position.y, position.z - 0.4 * position.y) * 0.13, lf);
   if (kind > 1.5) vU = vec2(position.x + position.z, position.y + 0.3 * (position.x - position.z)) * 0.05;   // (the tree line: masses of leaves a metre or two across at 40 m)
+  if (uSw2.z > 2.5) {
+    vec3 N = normalize(n), V = v / dist;
+    float nl = dot(N, uSunDir), edge = 1.0 - abs(dot(N, V)), ss = uSw.w;
+    vec3 lit = uSunCol * plWrap(nl, vec3(0.35, 0.28, 0.2) * (lf * ss)) * vC.a + plHemi(N, vL.x) * (1.0 + 0.5 * lf * ss);
+    if (ss > 0.5) lit += uSunCol * (vec3(1.6, 1.8, 0.6) * vL.y * (0.5 + edge) + (edge * edge * edge) * max(nl + 0.4, 0.0) * 0.9 * vC.a);
+    vec3 A = vC.rgb * lit, t0 = plTone(mix(0.45 * A, vH, vL.w)), t1 = plTone(mix(0.82 * A, vH, vL.w)), t2 = plTone(mix(1.19 * A, vH, vL.w)), t3 = plTone(mix(1.56 * A, vH, vL.w));
+    vec3 d1 = t1 - t0, d2 = 0.5 * (t2 - 2.0 * t1 + t0), d3 = (t3 - 3.0 * t2 + 3.0 * t1 - t0) * ${(1 / 6).toFixed(6)};
+    vC = vec4(t0.r, d1.r, d2.r, d3.r); vL = vec4(t0.g, d1.g, d2.g, d3.g); vV = vec3(t0.b, d1.b, d2.b); vH = vec3(d3.b, lf, 0.0);
+  }
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
 }`, fs: `
 varying vec3 vV, vN, vH;
 varying vec4 vC, vL;
 varying highp vec2 vU;
 void main() {
+  if (uSw2.z > 2.5) {
+    vec4 n = plN(vU);
+    float f = mix(1.0, mix(0.45 + 1.1 * smoothstep(0.3, 0.7, n.g), (0.7 + 0.6 * n.b) * (0.8 + 0.4 * n.g), vH.y), uSw2.x);
+    float s = clamp((f - 0.45) * ${(3 / 1.11).toFixed(5)}, 0.0, 3.0), sa = s * (s - 1.0);
+    vec4 w = vec4(1.0, s, sa, sa * (s - 2.0));
+    gl_FragColor = vec4(dot(w, vC), dot(w, vL), dot(w, vec4(vV, vH.x)), uA);
+    return;
+  }
   vec3 N = normalize(vN), V = normalize(vV);
   float lf = vL.z, nl = dot(N, uSunDir), edge = 1.0 - abs(dot(N, V)), ss = uSw.w;
   vec4 n = plN(vU);
@@ -627,17 +722,20 @@ void main() {
   vec3 R = normalize(vV);
   gl_FragColor = vec4(plTone(mix(uGndCol * 0.6, plSky(R, 0.014), smoothstep(-0.02, 0.01, R.y))), uA);
 }` }), 11, false);
-  const nearN = G.ground.userData.near, allN = G.ground.index.count, nG = D.GRASS.n;
+  const nearN = G.ground.userData.near, allN = G.ground.userData.all, gFew = G.ground.userData.few, pFew = G.park.userData.few, nG = D.GRASS.n;
   return Object.assign(set, {
     params: { meadow_a: 1 },
     update(S, t) {
       const sw = PLOOK.tick(t);
       G.grass.instanceCount = Math.round(nG * sw.grass);
       grass.visible = sw.grass > 0;
-      G.ground.setDrawRange(0, sw.far ? allN : nearN);
-      park.visible = !!sw.far;
+      // (picnic.far: 0 the ground's near rings, 1 and 3 the park and the ground as they were, 2 and 4 their second layouts)
+      const far = sw.far, few = far === 2 || far === 4;
+      G.ground.setDrawRange(few ? gFew[0] : 0, !far ? nearN : few ? gFew[1] : allN);
+      G.park.setDrawRange(few ? pFew[0] : 0, few ? pFew[1] : pFew[0]);   // (1 and 3: the first layout alone, as it was)
+      park.visible = far > 0;
       // (no sky in AR: the room shows above the trees; decision 2a)
-      sky.visible = !!sw.far && !(typeof XR !== 'undefined' && XR.on && XR.mode === 'immersive-ar');
+      sky.visible = far > 0 && !(typeof XR !== 'undefined' && XR.on && XR.mode === 'immersive-ar');
     },
     // (the label's point: the middle of the blanket's near edge, where the tufts lie pressed flat, seen from the seat and
     // from the page's view in the grass)
