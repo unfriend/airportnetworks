@@ -145,6 +145,16 @@ function finish(m, f, kind) {
     out.tint.set([...g2(tint).map(v => Math.round(Math.min(1, v) * 255)), Math.round(wet * 255)], 4 * i);
     out.regions[reg] = (out.regions[reg] || 0) + 1;
   }
+  // a triangle the decimation or the projection left facing against the field's normals (folds in the hair's clumps and
+  // the knit) is turned over: it is shaded by those normals either way, and back faces are culled when drawn
+  const T = Uint32Array.from(out.tri);
+  for (let q = 0; q < T.length; q += 3) {
+    const a = vAt(out, T[q]), e1 = sub(vAt(out, T[q + 1]), a), e2 = sub(vAt(out, T[q + 2]), a), fn = cross(e1, e2);
+    let d = 0;
+    for (let k = 0; k < 3; k++) d += dot(fn, [out.nrm[3 * T[q + k]], out.nrm[3 * T[q + k] + 1], out.nrm[3 * T[q + k] + 2]]);
+    if (d < 0) { const t = T[q + 1]; T[q + 1] = T[q + 2]; T[q + 2] = t; }
+  }
+  out.tri = T;
   // triangles a region (each counted by its first vertex)
   out.triRegions = {};
   const names = Object.fromEntries(Object.entries(REG).map(([k, v]) => [v, k]));
@@ -172,7 +182,7 @@ const PARTS = {
   },
   hair: () => {
     const hp = prims(HAIR.hair).filter(p => p.rad < 1e8), box = boxOf(hp, 0.02);
-    let m = nets(HAIR.hair, box, PARAMS.h.hair, { levels: 3 });
+    let m = nets(HAIR.hair, box, PARAMS.h.hair, { levels: 3, lip: 4 });   // (displaced: steeper than a distance)
     // (inside the head: never seen)
     m = dropTris(m, (a, b, c) => { const p = vAt(m, a).map((v, k) => (v + m.pos[3 * b + k] + m.pos[3 * c + k]) / 3); return F.skin(...p) > -0.002; });
     log('hair nets', m.tri.length / 3);
@@ -186,7 +196,7 @@ const PARTS = {
     log('cloth nets', m.tri.length / 3);
     const d = decimate(m, PARAMS.tris.cloth);
     const fb = compile(body), a = finish(d, fb, 'cloth');
-    let j = nets(CL.jumper, boxOf(prims(CL.jumper), 0.02), PARAMS.h.jumper, { levels: 3 });
+    let j = nets(CL.jumper, boxOf(prims(CL.jumper), 0.02), PARAMS.h.jumper, { levels: 3, lip: 4 });   // (the knit: steeper too)
     const dj = decimate(j, PARAMS.tris.jumper);
     const b = finish(dj, F.jumper, 'cloth');
     return merge([a, b]);

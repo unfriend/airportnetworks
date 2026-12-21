@@ -10,9 +10,11 @@ export function hairField(P) {
   const flow = p => { const d = sub(p, crown), n = norm(sub(p, H(0.0, 0, -0.01))); const t = sub(d, mul(n, dot(d, n))); return norm(add(t, mul(hf, 0.004))); };
   // the clumps: noise stretched along the flow (40:1 in the shader's highlights; 6:1 here in the shape)
   const clump = (x, y, z) => {
-    const p = [x, y, z], f = flow(p), side = norm(cross(f, norm(sub(p, H(0, 0, -0.01)))));
-    const a = dot(p, f) * 60, b = dot(p, side) * 380, c = dot(p, hs) * 120;
-    return 0.0028 * n1(a, b, c) + 0.0012 * n2(a * 2.3, b * 1.7, c * 2);
+    const p = [x, y, z], f = flow(p), side = norm(cross(f, norm(sub(p, H(0, 0, -0.01))))), q = sub(p, crown);
+    // (measured from the crown, where the flow turns fastest: from the scene's origin a turning flow swept the noise
+    // through metres, ridges thinner than a cell)
+    const a = dot(q, f) * 60, b = dot(q, side) * 200, c = dot(q, hs) * 120;   // (clumps about 5 mm across: finer ones made ridges thinner than a cell)
+    return 0.0024 * n1(a, b, c) + 0.0010 * n2(a * 2.3, b * 1.7, c * 2);
   };
   const skull = ellipsoid(H(0.024, 0, -0.018), [hs, hr, hf], [0.100, 0.076, 0.098], 'hair');
   const shell = displace(offset(skull, 0.0085), (x, y, z) => -clump(x, y, z), 0.004);

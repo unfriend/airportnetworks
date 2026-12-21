@@ -13,7 +13,7 @@ const PLOOK = (() => {
   const NAME = {};
   for (const k in X) NAME[k] = 'picnic.' + k;
   const plSwitch = k => (HOST.bench && HOST.bench.ab ? HOST.bench.ab(NAME[k], X[k]) : X[k]);
-  const L = { X, plSwitch, U: null, geo: {}, maps: {}, tex: {}, mats: [], err: null, buf: null, fetching: false, job: 0, last: -1, sw: { grass: 1, far: 1, plain: false } };
+  const L = { X, plSwitch, U: null, geo: {}, maps: {}, tex: {}, mats: [], err: null, buf: null, fetching: false, job: 0, jobMs: [], last: -1, sw: { grass: 1, far: 1, plain: false } };
 
   // ---- the GLSL (our own text)
   // the vertex stage: octahedral normals, the camera in the scene's frame (the sets are never turned: the timeline has no
@@ -266,8 +266,6 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
       uShadeB: { value: null }, uShadeBBox: { value: new THREE.Vector4() },
       uWorldInv: { value: new THREE.Matrix4() },
     };
-    const r = K.rng(1931);
-    for (let i = 0; i < TAB.length; i++) TAB[i] = r();
   }
   // scene.bin: 'PICN', the header's length, the header (JSON), the arrays (src/data/pack.mjs)
   function parse(buf) {
@@ -310,6 +308,7 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
       return !!(L.buf || L.err);
     },
     () => { makeU(); return true; },
+    () => { const r = K.rng(1931); for (let i = 0; i < TAB.length; i++) TAB[i] = r(); return true; },   // (the noise's table)
     () => { if (L.buf) { L.head = parse(L.buf); for (const k of ['skin', 'hair', 'cloth']) geoOf(k); } return true; },
     () => {
       if (L.buf) {
@@ -327,11 +326,14 @@ float plLod(float tile, float nv) { return log2(max(vFoot * 128.0 / tile / max(n
     ms => rows(TW, 3 * 128 * 2, i => { const t = [linen, twill, knit][Math.floor(i / 256)], j = i % 256; if (j < 128) t.row(j); else t.slope(j - 128); }, ms) &&
       (L.tex.linen = dataTex(linen.out, 128, 128, true), L.tex.twill = dataTex(twill.out, 128, 128, true), L.tex.knit = dataTex(knit.out, 128, 128, true), true),
   ];
-  // the load's prep: one job (or a slice of one) a call, true when all are done; more jobs (a set's own) after these
+  // the load's prep: one job (or a slice of one) a call, true when all are done; more jobs (a set's own) after these. A
+  // whole job runs well under 20 ms on a laptop (the load's rule: each step under about 60 ms in a headset)
   function prep(ms, more) {
     const all = more ? JOBS.concat(more) : JOBS;
     if (L.job >= all.length) return true;
-    if (all[L.job](Math.min(ms || 25, 25))) L.job++;
+    const t0 = performance.now(), done = all[L.job](Math.min(ms || 12, 12));   // (slices of 12 ms here: three or four times that in a headset)
+    L.jobMs.push([L.job, Math.round(performance.now() - t0)]);   // (each call's time, for the test and the bench's notes)
+    if (done) L.job++;
     return L.job >= all.length;
   }
 

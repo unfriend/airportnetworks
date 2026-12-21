@@ -857,11 +857,11 @@
       "list": "experiments",
       "needs": 350,
       "engine": 1,
-      "fp": "254b027943239371",
-      "bytes": 3537676,
+      "fp": "135091964b453d13",
+      "bytes": 3494937,
       "files": {
-        "data/scene.bin": "fa3d4854f1d7e182",
-        "main.js": "79e5247a6e71a007",
+        "data/scene.bin": "3049bb085aa6f471",
+        "main.js": "f66f937a0fdb71f7",
         "story.json": "ed4714610dac9538"
       }
     },

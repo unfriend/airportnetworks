@@ -3,11 +3,12 @@
 // halved again and again, keeping only the halves the surface can pass through, down to the fine cells. Each fine cell the
 // surface crosses gets one vertex (the mean of its edges' crossings, then moved onto the surface along the gradient); each
 // fine edge the surface crosses gives a quad of the four cells round it, wound so it faces outwards, split along its
-// shorter diagonal. skip(c, hd) may leave out whole cells (skin wholly under cloth).
+// shorter diagonal. skip(c, hd) may leave out whole cells (skin wholly under cloth). A cell is kept while its centre's
+// value is within lip x its half diagonal of zero: a field steeper than lip would lose cells the surface crosses (holes).
 import { prune, compile, gradient } from './sdf.mjs';
 
 export function nets(root, box, h, opts = {}) {
-  const levels = opts.levels || 3, H = h * (1 << levels), skip = opts.skip || null, LIP = 1.3;
+  const levels = opts.levels || 3, H = h * (1 << levels), skip = opts.skip || null, LIP = opts.lip || 1.3;   // (lip: how steep the field may be; a displaced one, hair or knit, is steeper than a distance)
   const o = box[0].map((v, i) => Math.floor(v / H) * H), N = box[1].map((v, i) => Math.ceil((v - o[i]) / H));
   const NF = N.map(n => n << levels);   // fine cells a side
   if (NF[0] >= 4096 || NF[1] >= 4096 || NF[2] >= 4096) throw new Error('nets: box too large for the key');
