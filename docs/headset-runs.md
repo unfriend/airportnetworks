@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 123**.
+**the next part is 124**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 123 measures networks-v399's chapter card in strips (`engine.strips` 1 against 0; the Cloud Forest test scene, plan row CF) on q3x (21 December, 11:24 to 11:41 UTC, AR, Sharp text on): four A/B rounds across chapter changes in the picnic and airports, each within its spread, but pooled the strips missed about 57 % more frames and had the longest frame in three of four, so by the rule set before the run they lose; they halve the bytes uploaded (22.0 MB a picnic run against 39.7), so the chapter's long frame is the whole paint, not the upload; networks-v400 puts the default back to the old way.
 
 Part 122 measures the picnic test scene after stage B's fix round (*On the blanket*, plan row CF) on q3u while q3x was out of reach, then on q3x (21 December, 08:52 to 10:55 UTC, networks-v398, picnic `e796d03b`, AR): on q3x the whole GPU load falls a little (65 % against 66 to 67 % at 90 Hz), each feature costs less (the far park 9 % at 120 Hz, about 0.75 ms, still over its 0.55 ms mark; the grass 3 %; the look 5.2 and 6.2 %), the 90 Hz marks hold but for one 36 ms frame at a chapter's start (the engine's panel upload, networks-v399's subject); the skin's new draw order saves nothing measurable; q3u reads the same. Untested until worn: stereo, glints, shimmer, banding, comfort.
 
@@ -96,6 +98,61 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 123. The chapter card in strips (networks-v399, `engine.strips` 1 against 0) on q3x: the strips lose by the missed-frame rule (the Cloud Forest test scene, plan row CF)
+
+**Why.** Part 121 traced a long frame at a chapter's start to the engine: at every chapter change every story repaints its
+main panel card whole and uploads it (1024 x 1200, with its mipmaps) in one frame. The owner, 21 December about 07:45 UTC by
+dialog, *After the fix round*: put the repaint off a frame and send the card in three or four strips, behind a bench switch,
+A/B on q3x with the picnic and one other story. Built as networks-v399 (one Opus builder, 0.11M tokens; reviewed by two
+Sonnet reviewers and a verifier, 0.33M, five low findings; all five fixed, 0.26M; merge `7b98ea5e`, pushed 11:12 UTC, shell
+399, `FORMAT` unchanged): `engine.strips` 1 (the default in v399) puts the chapter's whole paint off a frame, sends the
+card in four 1024 x 300 strips a frame apart and makes the mipmaps once after the last; Sharp text's layer copy waits until
+the frame after the last strip, the foot's with it; 0 is the old way, byte for byte. The rule for the verdict, stated
+before the run (the hover A/B's of 6 December): worse means missed frames up by more than a quarter, or p95 up by
+0.5 ms or more.
+
+**When and what ran.** q3x, networks-v399 (it did not reload by itself; one `send reload` at 11:21 UTC brought it), three.js
+r187, AR, Sharp text on (the layer), 21 December 11:24 to 11:41 UTC. q3u took v399 by itself and ran its own short run
+after it (`20261221-111521-rc3q` to `-111524-cjr7`, six jobs, all done).
+
+| job | what it measured |
+|---|---|
+| `20261221-112430-6dkt` | A/B `engine.strips` 1 / 0, picnic from t 13 playing across the chapter change at 16 s, 90 Hz, 6 s stretches, no settle, sixteen stretches |
+| `20261221-112432-p48e` | the same from t 29 across the change at 32 s, 90 Hz |
+| `20261221-112433-r1s8` | the same in airports from t 36 across *edges*, 120 Hz |
+| `20261221-112435-q1vr` | the picnic from t 13 again, at 120 Hz |
+| `20261221-112437-flr0` | picnic budget with the strips on |
+| `20261221-112439-zneq`, `20261221-112441-lzfb` | picnic whole at 90 Hz, strips on |
+| `20261221-112442-ybs5` | airports whole at 120 Hz, strips on |
+
+**The A/B rounds** (A strips on, B the old way; each a mean of eight stretches an arm).
+
+| round | missed a second A / B | p95 ms A / B | longest ms A / B | GPU % A / B | the bench's verdict |
+|---|---:|---:|---:|---:|---|
+| picnic t 13, 90 Hz | 0.19 / 0.02 | 12.05 / 12.06 | 43.8 / 21.4 | 64.9 / 65 | within the spread |
+| picnic t 29, 90 Hz | 0 / 0.04 | 11.80 / 11.81 | 13.1 / 21.1 | 65 / 65 | within the spread |
+| airports t 36, 120 Hz | 0.75 / 0.25 | 9.17 / 9.12 | 38.8 / 17.1 | 48.6 / 48.5 | within the spread |
+| picnic t 13, 120 Hz | 1.08 / 0.98 | 9.57 / 9.51 | 22.6 / 17.9 | 83.4 / 83.6 | within the spread |
+
+Pooled over the four rounds the strips missed 2.02 frames a second against 1.29 (about 57 % more) and had the longest frame
+in three of the four; p95 within 0.06 ms; GPU busy the same. No round's difference is outside its arms' spread, but by the
+rule stated before the run the strips are worse.
+
+**Budget with the strips on** (`20261221-112437-flr0`): uploads 22.0 MB a run against 39.7 MB at v398 (part 122): 1024 x 300
+twelve times (four a chapter), one whole 1024 x 1200 (the first paint), the foot 1024 x 176 four times; 5.5 MB a chapter
+against 11 MB. The strips did what they were built to do to the bytes.
+
+**Whole runs with the strips on.** Picnic at 90 Hz: mean 11.12 and 11.11 ms, 0.08 and 0 missed a second, longest 25 and 14 ms,
+GPU 65 %, one frame of 25 ms in the first run (chapter 3, t 41 s, 2 missed); at v398 the same runs had one 36 ms frame at
+chapter 2's start (part 122). Airports at 120 Hz: mean 8.38 ms, 0.67 missed a second, GPU 77 %, longest 39 ms, 2 over 25 ms;
+part 91's baseline on q3x (v374) 8.39 and 8.38 ms, 0.78 and 0.63 missed a second, GPU 76 %.
+
+**What they found.**
+- The strips halve the bytes uploaded at a chapter change but do not take the long frames away: frames of 39 and 44 ms came with them on, in airports and the picnic, and missed frames were higher in three rounds of four. By the rule set before the run they lose.
+- So the long frame at a chapter's start is not the upload's size. What is left in that frame is the whole paint of the 1024 x 1200 card on the canvas (text, its fonts and measures; 6 to 14 ms headless in the builder's harness), which the strips only move a frame later. It is the next suspect; nobody has timed the paint on the headset yet.
+- networks-v400 puts the default back to the old way (`engine.strips` 0); the switch, its code and the smoke case stay for later trials. Its push and the headset's taking it are a step of their own.
+- Untested until worn: how a card coming in by strips looks with Sharp text off; comfort.
 
 ## 122. The picnic test scene after stage B's fix round, on q3u and then q3x (networks-v398, picnic e796d03b, AR, the Cloud Forest test scene, plan row CF)
 
