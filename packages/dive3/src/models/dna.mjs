@@ -23,31 +23,24 @@ const cyl = (p, w) => { const c = Math.cos(w), s = Math.sin(w); return [p[0] * c
 // the reader: 5FLM laid on the thread that goes through it, about its place (PL.dna.reader.at). Its two pieces of double helix, the
 // one behind it (N 1 to 13) and the one before it (N 27 to 39), lie along the thread; between them the strands part. ROLL: how
 // it is turned about the thread, so that you look into its cleft
-const RD = SHAPES.reader, RAT = D.reader.at, RDIR = norm([-0.25, 0.2, -0.95]), ROLL = 8;
+const RD = SHAPES.reader, RAT = D.reader.at, RDIR = norm(D.reader.dir), ROLL = 318;
 const rdPair = n => { const a = RD.N.find(q => q[0] === n), b = RD.T.find(q => q[0] === 40 - n); return mul(add(a.slice(1), b.slice(1)), 0.5); };
 const LIE = (() => {
   const u = rdPair(1), v = rdPair(39), ax = norm(sub(v, u)), m = mul(add(u, v), 0.5), [a, b] = onb(ax), [c, d] = onb(RDIR);
   return (roll = ROLL) => { const q = quatMul(quatAxis(RDIR, roll * D2R), quatMul(quatBasis(c, d, RDIR), quatInv(quatBasis(a, b, ax)))), o = sub(RAT, quatRot(q, m)); return { q, p: o, to: p => add(o, quatRot(q, p)) }; };
 })();
-// the gene's own way: PL.dna.path from the left spool over the bare stretch and round the right one; from letter OWN on this
-// file's: it leaves the spool, goes down under the bare stretch and back (nowhere nearer the focus than 15 nm once it is off
-// the spool, no bend tighter than 9.5) and comes up into the reader from the front, then straight on. A curve of the fifth
-// order, place, way and bend given at both ends, found by trying (the longest side of it lies out of the last picture)
-const OWN = 189, FIRST = -262;
+// the gene's own way: PL.dna.path from the left spool over the bare stretch, round the right one, back over it to the reader and
+// straight through that; from its far side (letter OWN) on this file's: down behind everything into the tangle
+const FIRST = -262, MID = D.reader.middle, OWN = MID + 26;
 const WAY = (() => {
-  const E = D.path(OWN), Q = mad(RAT, RDIR, -7.5), v0 = mul(E.T, 104.5), v1 = mul(RDIR, 92.9), a0 = [740.9, -922.8, 112.4], a1 = [-670.9, -335, -580], C = [];
-  for (let k = 0; k <= 600; k++) { const t = k / 600, t2 = t * t, t3 = t2 * t, t4 = t3 * t, t5 = t4 * t, h = [1 - 10 * t3 + 15 * t4 - 6 * t5, t - 6 * t3 + 8 * t4 - 3 * t5, (t2 - 3 * t3 + 3 * t4 - t5) / 2, 10 * t3 - 15 * t4 + 6 * t5, -4 * t3 + 7 * t4 - 3 * t5, (t3 - 2 * t4 + t5) / 2]; C.push([0, 1, 2].map(i => h[0] * E.p[i] + h[1] * v0[i] + h[2] * a0[i] + h[3] * Q[i] + h[4] * v1[i] + h[5] * a1[i])); }
-  const even = (C, n) => { const L = [0]; for (let i = 1; i < C.length; i++) L.push(L[i - 1] + dist(C[i], C[i - 1])); const all = L[L.length - 1], N = n || Math.round(all / RISE), o = []; let i = 1; for (let k = 0; k <= N; k++) { const x = all * k / N; while (i < C.length - 1 && L[i] < x) i++; o.push(mix3(C[i - 1], C[i], clamp((x - L[i - 1]) / (L[i] - L[i - 1])))); } return o; };
-  const P = even(C), IN = OWN + P.length - 1, { to } = LIE(), far = mad(RAT, RDIR, 7.5);
-  // through the reader by the structure's own pairs, evened
-  const pts = [mad(Q, RDIR, -2), mad(Q, RDIR, -1), Q, to(rdPair(2)), to(rdPair(6)), to(rdPair(11)), to(mul(add(rdPair(13), rdPair(28)), 0.5)), to(rdPair(30)), to(rdPair(34)), to(rdPair(38)), far, mad(far, RDIR, 1), mad(far, RDIR, 2)];
-  let H = []; for (let i = 0; i + 1 < pts.length; i++) for (let k = 0; k < 8; k++) H.push(mix3(pts[i], pts[i + 1], k / 8)); H.push(pts[pts.length - 1]); for (let n = 0; n < 40; n++) H = H.map((p, i) => (i > 1 && i < H.length - 2 ? mul(add(add(H[i - 1], mul(p, 2)), H[i + 1]), 0.25) : p));
-  const near = q => H.reduce((b, p, i) => (dist(p, q) < dist(H[b], q) ? i : b), 0), S = H.slice(near(Q), near(far) + 1); S[0] = Q; S[S.length - 1] = far; P.push(...even(S, 44).slice(1));
-  for (let k = 1; k <= 22; k++) P.push(mad(far, RDIR, k * RISE));
+  const E = D.path(OWN), to = [-47, -47, -40], v0 = mul(E.T, 62), v1 = [-8, -72, -20], C = [];
+  for (let k = 0; k <= 600; k++) { const t = k / 600, t2 = t * t, t3 = t2 * t; C.push([0, 1, 2].map(i => (2 * t3 - 3 * t2 + 1) * E.p[i] + (t3 - 2 * t2 + t) * v0[i] + (3 * t2 - 2 * t3) * to[i] + (t3 - t2) * v1[i])); }
+  const L = [0]; for (let i = 1; i < C.length; i++) L.push(L[i - 1] + dist(C[i], C[i - 1])); const all = L[L.length - 1], n = Math.round(all / RISE), P = []; let i = 1;
+  for (let k = 0; k <= n; k++) { const x = all * k / n; while (i < C.length - 1 && L[i] < x) i++; P.push(mix3(C[i - 1], C[i], clamp((x - L[i - 1]) / (L[i] - L[i - 1])))); }
   const T = P.map((p, i) => (i ? norm(sub(P[Math.min(P.length - 1, i + 1)], P[i - 1])) : E.T)), N = [E.N]; for (let i = 1; i < P.length; i++) N.push(norm(mad(N[i - 1], T[i], -dot(N[i - 1], T[i]))));
-  return { P, T, N, IN, OUT: IN + 44, END: OWN + P.length - 1 };
+  return { P, T, N, IN: MID - 22, OUT: MID + 22, END: OWN + P.length - 1 };
 })();
-const SEND = WAY.END, OPEN = [WAY.IN + 16, WAY.IN + 28];   // (OPEN: the letters that stand apart in the reader)
+const SEND = WAY.END, OPEN = [MID - 7, MID + 7];   // (OPEN: the letters that stand apart in the reader)
 export const thread = s => {
   if (s <= OWN) return D.path(s); const { P, T, N } = WAY, n = P.length - 1, x = s - OWN; if (x >= n) { const t = T[n], q = N[n]; return { p: mad(P[n], t, (x - n) * RISE), T: t, N: q, B: cross(t, q) }; }
   const i = Math.floor(x), t = x - i, d = norm(mix3(T[i], T[i + 1], t)), m = mix3(N[i], N[i + 1], t), q = norm(mad(m, d, -dot(m, d))); return { p: mix3(P[i], P[i + 1], t), T: d, N: q, B: cross(d, q) };
@@ -120,13 +113,13 @@ function slab(F, { c, ax }, P, rings, o) {
   band(mid[0], mid[1]); const m = F.mesh(Float64Array.from(pos), Uint32Array.from(idx), { nrm: Float32Array.from(nrm) }); m.tone = col; return m;
 }
 const LV = [   // the three levels of a letter: slab, side groups, bonds, link (sides, places along it), sugar
-  { base: { h: 0.095, out: 0.058, bev: 0.03, cham: 0.026, steps: 2, tray: 0.028, inset: 0.045 }, sugar: { h: 0.075, out: 0.07, bev: 0.034, cham: 0.03, steps: 2, tray: 0.024, inset: 0.05 }, peg: 7, bond: 7, link: [14, 12] },
+  { base: { h: 0.095, out: 0.058, bev: 0.03, cham: 0.026, steps: 2, tray: 0.028, inset: 0.045 }, sugar: { h: 0.075, out: 0.07, bev: 0.034, cham: 0.03, steps: 2, tray: 0.024, inset: 0.05 }, peg: 7, bond: 7, link: [12, 9] },
   { base: { h: 0.095, out: 0.056, bev: 0.034, steps: 1 }, sugar: { h: 0.075, out: 0.066, bev: 0.036, steps: 1 }, peg: 4, bond: 4, link: [8, 6] },
   { base: { h: 0.09, out: 0.05, bev: 0, steps: 0 }, link: [5, 3] },
 ];
 // a round peg with a round end, from a (open, inside another part) to b; r at both
-function peg(F, a, b, r0, r1, sides, shut = true) {
-  const d = norm(sub(b, a)), [u, v] = onb(d), l = dist(a, b), S = shut ? [[0, r0], [l, r1], ...(sides > 5 ? [[l + 0.5 * r1, 0.87 * r1], [l + 0.87 * r1, 0.5 * r1]] : []), [l + r1, 0]] : [[0, r0], [l, r1]], m = F.loft({ rows: S.length - 1, sides, at: (t, w) => { const [z, r] = S[Math.round(t * (S.length - 1))]; return mad(mad(mad(a, d, z), u, r * Math.cos(w)), v, r * Math.sin(w)); } });
+function peg(F, a, b, r0, r1, sides, shut = true, blunt = false) {
+  const d = norm(sub(b, a)), [u, v] = onb(d), l = dist(a, b), S = shut ? [[0, r0], [l, r1], ...(blunt ? [[l + 0.018, r1 - 0.018], [l + 0.018, 0]] : [...(sides > 5 ? [[l + 0.5 * r1, 0.87 * r1], [l + 0.87 * r1, 0.5 * r1]] : []), [l + r1, 0]])] : [[0, r0], [l, r1]], m = F.loft({ rows: S.length - 1, sides, at: (t, w) => { const [z, r] = S[Math.round(t * (S.length - 1))]; return mad(mad(mad(a, d, z), u, r * Math.cos(w)), v, r * Math.sin(w)); } });
   return m;
 }
 // one letter: its slab with a ring or two, its side groups as short pegs, the peg that holds it to the sugar. One even colour
@@ -134,7 +127,7 @@ function baseParts(F, L, lv) {
   const A = SHAPES.base[L], P = RINGS[L].map(k => A[k]), f = flat(P), to = p => [dot(sub(p, f.c), f.ax[0]), dot(sub(p, f.c), f.ax[2])], Q = P.map(to), two = P.length > 6, at = l => l.map(k => RINGS[L].indexOf(k)), rings = two ? [at(['C5', 'C6', 'N1', 'C2', 'N3', 'C4']), at(['N9', 'C8', 'N7', 'C5', 'C4'])] : [at(RINGS[L])];
   const V = LV[lv], tint = lin(LETTER[L]), low = mul(tint, 0.86), root = A[two ? 'N9' : 'N1'], o = [], plain = (m, tone) => F.paint(m, (p, n, i) => ({ col: mix3(tint, low, tone ? tone[i] : 0), rough: 0.26, wet: 1, part: 2, grain: 7, strength: 0 }));
   { const m = slab(F, f, Q, rings, { ...V.base, mid: two ? mul(add([...Q[3], 0], [...Q[8], 0]), 0.5).slice(0, 2) : null }); plain(m, m.tone); delete m.tone; o.push(m); }
-  if (V.peg) for (const [a, b, r] of KNOBS[L]) { const d = norm(sub(A[b], A[a])); o.push(plain(peg(F, mad(A[a], d, 0.03), mad(A[b], d, -0.02), 0.052, r + 0.004, V.peg))); }
+  if (V.peg) for (const [a, b, r] of KNOBS[L]) { const d = norm(sub(A[b], A[a])); o.push(plain(peg(F, mad(A[a], d, 0.03), mad(A[b], d, -0.055), 0.052, r - 0.002, V.peg, true, true))); }
   const reach = [...Array(21)].map((_, i) => line(i / 5, 0, STEP)).sort((a, b) => dist(a, BB["C1'"]) - dist(b, BB["C1'"]))[0], foot = V.peg ? BB["C1'"] : reach;   // (the coarsest has no sugar yet: its peg reaches the strand itself)
   const g = peg(F, root, foot, 0.055, 0.052, V.peg || 3, false); if (lv === 1) g.from = peg(F, root, reach, 0.055, 0.052, V.peg, false).pos; o.push(F.paint(g, p => ({ col: mix3(tint, WARM, smooth(0.13, 0.05, dist(p, BB["C1'"]))), rough: 0.26, wet: 1, part: 2, grain: 7, strength: 0 }))); return o;
 }
@@ -147,35 +140,37 @@ const post = (q, i, ph) => { const l = Math.floor(q / 4), s = i ? -l : l, p = st
 const bond = (x, i, ph) => { const q = Math.floor(x), t = x - q, P = [q - 1, q, q + 1, q + 2].map(k => post(k, i, ph)), w = [(1 - t) ** 3, 3 * t ** 3 - 6 * t * t + 4, -3 * t ** 3 + 3 * t * t + 3 * t + 1, t ** 3].map(v => v / 6); return P.reduce((o, p, k) => mad(o, p, w[k]), [0, 0, 0]); };   // (a smooth curve that rounds their corners)
 const CORE = (() => { const n = 64, o = [0, 0, 0]; for (let k = 0; k < n; k++) { const x = 4 * k / n, p = cyl(bond(x, 0, s => W * s), -W * x / 4); for (let e = 0; e < 3; e++) o[e] += (p[e] - (e === 2 ? RISE * x / 4 : 0)) / n; } return o; })();
 const line = (x, i, ph) => { const s = (i ? -x : x) / 4, a = bond(x, i, ph), b = strandAt(CORE, i, ph(s)); b[2] += s * RISE; return mix3(a, b, 0.42); };   // (and carved calmer: nearer an even turn)
-const STEP = s => W * s, swell = x => (0.5 + 0.5 * Math.cos(TAU * x / 4)) ** 1.6, WIDE = x => 0.122 + 0.044 * swell(x), DEEP = x => 0.098 + 0.044 * swell(x);
+const STEP = s => W * s, swell = x => (0.5 + 0.5 * Math.cos(TAU * x / 4)) ** 1.6, WIDE = x => 0.146 + 0.016 * swell(x), DEEP = x => 0.098 + 0.018 * swell(x);
 // the ring of a strand's skin at x (posts), w round it: at(x) its middle, home(x) the axis beside it
-function skin(at, home, x, w, k = 1) { const p = at(x), d = norm(sub(at(x + 0.05), at(x - 0.05))), o0 = sub(p, home(x)), o = norm(mad(o0, d, -dot(o0, d))), c = cross(d, o); return mad(mad(p, o, (DEEP(x) * Math.cos(w) + 0.012 * swell(x)) * k), c, WIDE(x) * Math.sin(w) * k); }
+function skin(at, home, x, w, k = 1) { const p = at(x), d = norm(sub(at(x + 0.05), at(x - 0.05))), o0 = sub(p, home(x)), o = norm(mad(o0, d, -dot(o0, d))), c = cross(d, o); return mad(mad(p, o, DEEP(x) * Math.cos(w) * k), c, WIDE(x) * Math.sin(w) * k); }
 // one letter's share of the first strand, in the frame of its pair: from its phosphate up to the next one's. Its two end rings are
 // the same ring, a letter on, so copies meet without a seam; how far along each corner stands is kept (uv): helix.js bends
 // the far end onto the neighbour's true place
 const alongBy = (m, fn) => { const n = m.pos.length / 3; m.uv = new Float32Array(2 * n); for (let i = 0; i < n; i++) m.uv[2 * i] = fn(i); return m; };
-const linkRing = (at, on, t, w) => { const x = 4 * t, e = t < 1e-6 ? -0.007 : t > 1 - 1e-6 ? 0.007 : 0, p = skin(at, on, x, w); return e ? mad(p, norm(sub(at(x + 0.05), at(x - 0.05))), e) : p; };   // (its ends a hair further on)
+const FAT = [1, 1.12, 1.75];   // (further off the strands stay as heavy as the rope was that they open out of)
+const linkRing = (at, on, t, w, k = 1) => { const x = 4 * t, e = t < 1e-6 ? -0.007 : t > 1 - 1e-6 ? 0.007 : 0, p = skin(at, on, x, w, k); return e ? mad(p, norm(sub(at(x + 0.05), at(x - 0.05))), e) : p; };   // (its ends a hair further on)
 function link(F, lv) {
   const [sides, rows] = LV[lv].link, on = x => [0, 0, x / 4 * RISE], at = x => line(x, 0, STEP), T = Array.from({ length: rows + 3 }, (_, j) => (j - 1) / rows);   // (a ring more at each end for its normals, then cut off; the ends reach a hair, 0.01 nm, into the neighbour: no crack between them)
-  const all = F.loft({ rows: T, sides, at: (t, w) => linkRing(at, on, t, w) }), m = F.picked(all, all.idx.filter((v, i) => { const f = i - i % 3; return [0, 1, 2].every(k => { const r = Math.floor(all.idx[f + k] / sides); return r > 0 && r < rows + 2; }); }));
+  const all = F.loft({ rows: T, sides, at: (t, w) => linkRing(at, on, t, w, FAT[lv]) }), m = F.picked(all, all.idx.filter((v, i) => { const f = i - i % 3; return [0, 1, 2].every(k => { const r = Math.floor(all.idx[f + k] / sides); return r > 0 && r < rows + 2; }); }));
   const N = m.pos.length / 3, far = new Float32Array(N); for (let i = 0; i < N; i++) { const p = [m.pos[3 * i], m.pos[3 * i + 1], m.pos[3 * i + 2]]; let b = 1e9; for (let j = 0; j <= rows; j++) { const e = dist(p, at(4 * j / rows)); if (e < b) { b = e; far[i] = j / rows; } } }
   alongBy(m, i => 0.5 + 0.5 * far[i]); F.paint(m, (p, n, i) => ({ col: mix3(mul(CREAM, 0.97), PALE, swell(4 * far[i])), rough: 0.27, wet: 1, part: 0, grain: 7, strength: 1 }));
   if (lv) return [m];
   return [m, ...[0, 4].map((x, e) => { const n = norm(sub(at(x + 0.05), at(x - 0.05))), R = Array.from({ length: sides }, (_, k) => skin(at, on, x, k / sides * TAU, 0.92)), pos = R.flat(), idx = []; for (let k = 1; k < sides - 1; k++) idx.push(...(e ? [0, k, k + 1] : [0, k + 1, k])); const c = F.mesh(Float64Array.from(pos), Uint32Array.from(idx), { nrm: Float32Array.from(R.flatMap(p => norm(mad(mul(norm(sub(p, at(x))), 1), n, e ? 0.35 : -0.35)))) }), f = cross(sub(R[4], R[0]), sub(R[8], R[0])); if (dot(f, n) < 0) for (let i = 0; i < c.idx.length; i += 3) { const t = c.idx[i + 1]; c.idx[i + 1] = c.idx[i + 2]; c.idx[i + 2] = t; } alongBy(c, () => 0.5 + 0.5 * e); return F.paint(c, () => ({ col: mix3(mul(CREAM, 0.97), PALE, swell(x)), rough: 0.27, wet: 1, part: 0, grain: 7, strength: 0 })); })];   // (and a lid at each end, for where a strand really ends)
 }
 function sugar(F, lv) {
-  const P = ["C1'", "C2'", "C3'", "C4'", "O4'"].map(k => BB[k]), f = flat(P), m = slab(F, f, P.map(p => [dot(sub(p, f.c), f.ax[0]), dot(sub(p, f.c), f.ax[2])]), [[0, 1, 2, 3, 4]], LV[lv].sugar), low = mul(WARM, 0.88);
+  const P = ["C1'", "C2'", "C3'", "C4'", "O4'"].map(k => BB[k]), f = flat(P), f1 = { c: mad(f.c, norm([f.c[0], f.c[1], 0]), 0.012), ax: f.ax }, m = slab(F, f1, P.map(p => [dot(sub(p, f.c), f.ax[0]), dot(sub(p, f.c), f.ax[2])]), [[0, 1, 2, 3, 4]], LV[lv].sugar), low = mul(WARM, 0.88);
   F.paint(m, (p, n, i) => ({ col: mix3(WARM, low, m.tone[i]), rough: 0.27, wet: 1, part: 0, grain: 7, strength: 0 })); delete m.tone; return m;
 }
 const other = (F, m) => { const o = F.moved(m, turned); if (o.uv) for (let i = 0; i < o.uv.length; i += 2) o.uv[i] = 1 - o.uv[i]; return o; };   // a thing of the first strand on the second: half a turn about the line to the wide groove
 // the bonds from L on the first strand to its partner on the second, two or three: a small pill each, free in the gap
 const pills = (F, L, sides) => {
   const a = SHAPES.base[L], b = SHAPES.base[PAIR[L]], ring = k => RINGS[L].includes(k) || k === 'N1' || k === 'N3';
-  return BONDS[L === 'A' ? 'AT' : 'GC'].map(([x, y]) => { const p = a[x], q = turned(b[y]), d = norm(sub(q, p)), l = dist(p, q), m = mad(p, d, 0.5 * l + 0.5 * ((ring(x) ? 0.06 : 0.05) - (ring(y) ? 0.06 : 0.05))), r = 0.04, S = sides > 5 ? [[-0.062, 0], [-0.055, 0.55], [-0.034, 0.9], [-0.012, 1], [0.012, 1], [0.034, 0.9], [0.055, 0.55], [0.062, 0]] : [[-0.06, 0], [-0.026, 1], [0.026, 1], [0.06, 0]], [u, v] = onb(d);
-    return F.paint(F.loft({ rows: S.length - 1, sides, at: (t, w) => { const [z, k] = S[Math.round(t * (S.length - 1))]; return mad(mad(mad(m, d, z), u, r * k * Math.cos(w)), v, r * k * Math.sin(w)); } }), () => ({ col: mul(PALE, 0.66), rough: 0.25, wet: 1, part: 3, grain: 7, strength: 0 })); });
+  return BONDS[L === 'A' ? 'AT' : 'GC'].map(([x, y]) => { const p = a[x], q = turned(b[y]), d = norm(sub(q, p)), l = dist(p, q), m = mad(p, d, 0.5 * l + 0.5 * ((ring(x) ? 0.06 : 0.05) - (ring(y) ? 0.06 : 0.05))), r = 0.036, S = sides > 5 ? [[-0.082, 0], [-0.074, 0.6], [-0.05, 1], [0.05, 1], [0.074, 0.6], [0.082, 0]] : [[-0.08, 0], [-0.04, 1], [0.04, 1], [0.08, 0]], [u, v] = onb(d);
+    return F.paint(F.loft({ rows: S.length - 1, sides, at: (t, w) => { const [z, k] = S[Math.round(t * (S.length - 1))]; return mad(mad(mad(m, d, z), u, r * k * Math.cos(w)), v, r * k * Math.sin(w)); } }), () => ({ col: mul(PALE, 0.95), rough: 0.3, wet: 1, part: 3, grain: 7, strength: 0 })); });
 };
 // ---- the double helix: one rung, copied along the thread ---------------------------------------------------------------------
 // a rung is one pair of letters with each strand's share; two of them (A with T, G with C), each also turned over, spell the gene
+const ridge = d => lerpAt([[0, 1.12], [20, 1.08], [40, 0.94]], d), lerpAt = (T, x) => { let i = 1; while (i < T.length - 1 && T[i][0] < x) i++; const [a, b] = [T[i - 1], T[i]]; return mix(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]))); };   // (the rope's own ridges, chromatin.js's G: how far out so many degrees from a strand's middle)
 const ROPE = 0.98;   // the thread as a rope: how thick its half is
 const stacked = (F, m, k) => F.moved(m, p => { const q = cyl(p, W * k); q[2] += RISE * k; return q; });
 function rungParts(F, L, lv) {   // (each part under its own name, for the levels to grow out of each other part by part)
@@ -186,10 +181,10 @@ const listed = o => [o.up, o.down, o.sugar, o.sugar2, ...o.a, ...o.b, ...o.pills
 // where a strand's corners lie on the next coarser level of it: the same place along it and round it (so that no crack opens while
 // one grows out of the other), and a letter's foot on that level's strand
 function strandLow(m, lv) {
-  const [S, R] = LV[lv].link, [s, r] = LV[lv + 1].link, on = x => [0, 0, x / 4 * RISE], at = x => line(x, 0, STEP), ring = (j, n, k, q) => linkRing(at, on, j / n, TAU * k / q), out = new Float64Array(m.pos.length);
+  const [S, R] = LV[lv].link, [s, r] = LV[lv + 1].link, on = x => [0, 0, x / 4 * RISE], at = x => line(x, 0, STEP), ring = (j, n, k, q, f) => linkRing(at, on, j / n, TAU * k / q, FAT[f]), out = new Float64Array(m.pos.length);
   for (let i = 0; i < m.pos.length / 3; i++) {
-    const p = [m.pos[3 * i], m.pos[3 * i + 1], m.pos[3 * i + 2]], t = 2 * m.uv[2 * i] - 1, j = Math.round(t * R); let w = 0, b = 1e9; for (let k = 0; k < S; k++) { const e = dist(p, ring(j, R, k, S)); if (e < b) { b = e; w = k / S; } }
-    const a = Math.min(r - 1, Math.floor(t * r)), u = t * r - a, k = Math.floor(w * s), v = w * s - k; out.set(mix3(mix3(ring(a, r, k, s), ring(a, r, k + 1, s), v), mix3(ring(a + 1, r, k, s), ring(a + 1, r, k + 1, s), v), u), 3 * i);
+    const p = [m.pos[3 * i], m.pos[3 * i + 1], m.pos[3 * i + 2]], t = 2 * m.uv[2 * i] - 1, j = Math.round(t * R); let w = 0, b = 1e9; for (let k = 0; k < S; k++) { const e = dist(p, ring(j, R, k, S, lv)); if (e < b) { b = e; w = k / S; } }
+    const a = Math.min(r - 1, Math.floor(t * r)), u = t * r - a, k = Math.floor(w * s), v = w * s - k; out.set(mix3(mix3(ring(a, r, k, s, lv + 1), ring(a, r, k + 1, s, lv + 1), v), mix3(ring(a + 1, r, k, s, lv + 1), ring(a + 1, r, k + 1, s, lv + 1), v), u), 3 * i);
   }
   return out;
 }
@@ -201,9 +196,18 @@ function rungModel(F, L) {
     for (const k of ['a', 'b']) { const n = f[k].length - 1, same = c[k].length === n + 1; f[k].forEach((m, j) => (i && j === n ? (k === 'b' && (m.from = over(m.from)), m.fromN = Float32Array.from(m.nrm)) : F.onto(m, c[k][same || !j ? j : j === n ? c[k].length - 1 : 0], null, same || !j || j === n ? undefined : inside))); }
     f.pills.forEach((m, j) => { if (c.pills[j]) F.onto(m, c.pills[j]); else { const n = m.pos.length / 3, o = [0, 1, 2].map(k => { let s = 0; for (let v = 0; v < n; v++) s += m.pos[3 * v + k]; return s / n; }); m.from = Float64Array.from(m.pos, (v, e) => o[e % 3] + 0.05 * (v - o[e % 3])); m.fromN = Float32Array.from(m.nrm); } });
   }
-  // the coarsest grows out of the rope that the thread is before it: its strands lie on the rope's skin, its letters on the
-  // rope's axis, out of sight until the rope has opened
-  for (const m of [R[2].up, R[2].down, ...R[2].a, ...R[2].b]) { const strand = m === R[2].up || m === R[2].down, n = m.pos.length / 3; m.from = Float64Array.from(m.pos); m.fromN = Float32Array.from(m.nrm); for (let i = 0; i < n; i++) { const r = Math.hypot(m.pos[3 * i], m.pos[3 * i + 1]) || 1, k = strand ? (ROPE - 0.02) / r : Math.min(1, 0.22 / r); m.from[3 * i] *= k; m.from[3 * i + 1] *= k; if (strand) { m.fromN[3 * i] = m.pos[3 * i] / r; m.fromN[3 * i + 1] = m.pos[3 * i + 1] / r; m.fromN[3 * i + 2] = 0; } } }
+  // the coarsest grows out of the rope that the thread is before it: each strand begins as a broad shell over its own ridge of the rope
+  // (RIDGE) and narrows while the rope between the two goes in (chromatin.js, DNA_MOVE); its letters begin on the rope's axis
+  const at = x => line(x, 0, STEP);
+  for (const m of [R[2].up, R[2].down, ...R[2].a, ...R[2].b]) {
+    const strand = m === R[2].up || m === R[2].down, n = m.pos.length / 3; m.from = Float64Array.from(m.pos); m.fromN = Float32Array.from(m.nrm);
+    for (let i = 0; i < n; i++) {
+      let p = [m.pos[3 * i], m.pos[3 * i + 1], m.pos[3 * i + 2]]; if (!strand) { const k = Math.min(1, 0.22 / (Math.hypot(p[0], p[1]) || 1)); m.from[3 * i] *= k; m.from[3 * i + 1] *= k; continue; }
+      const low = m === R[2].down; if (low) p = turned(p); const X = 4 * (low ? 1 - 2 * m.uv[2 * i] : 2 * m.uv[2 * i] - 1);
+      const c = at(X), d = norm(sub(at(X + 0.05), at(X - 0.05))), o0 = [c[0], c[1], 0], o = norm(mad(o0, d, -dot(o0, d))), g = cross(d, o), e = sub(p, c), cw = dot(e, o) / (DEEP(X) * FAT[2]), sw = clamp(dot(e, g) / (WIDE(X) * FAT[2]), -1, 1), w = Math.atan2(c[1], c[0]) + 37 * D2R * sw, r = ridge(37 * Math.abs(sw)) + (cw > 0 ? 0.03 : -0.2);
+      let f = [r * Math.cos(w), r * Math.sin(w), c[2]], N = [Math.cos(w), Math.sin(w), 0]; if (low) { f = turned(f); N = turned(N); } for (let k = 0; k < 3; k++) { m.from[3 * i + k] = f[k]; m.fromN[3 * i + k] = N[k]; }
+    }
+  }
   const O = R.map(o => { const m = F.merge(listed(o)), near = [...Array(13)].map((_, i) => stacked(F, m, i - 6)); return F.light(m, { bvh: F.bvh(near), reach: 0.9, rays: 160, thick: 0.3, skin: 0.012 }); });
   // shade: strands and letters keep their own colour (a letter's flat face at least .75), and a link's two ends the same
   O.forEach(m => { const n = m.ao.length, link_ = m.uv; for (let i = 0; i < n; i++) { const k = m.kind[4 * i]; m.ao[i] = k === 3 ? Math.max(0.85, m.ao[i]) : k === 2 ? 0.72 + 0.28 * m.ao[i] : 0.5 + 0.5 * m.ao[i]; }
@@ -297,8 +301,8 @@ function spoolModel(F) {
   const hubBody = () => F.paint(turnedBody(F, [[0, -2.75], [2.7, -2.45], [3.75, -1.1], [3.75, 1.1], [2.7, 2.45], [0, 2.75]], 9), p => ({ col: mauve(p), rough: 0.34, wet: 0.35, part: 0, grain: 7, strength: 2 }));
   const a = F.merge([...A.lobe, ...A.tail, ...A.strand, A.letters]), l1 = F.merge([...B.lobe, ...B.tail, B.rope]), b = F.merge([C.core, C.rope]), c = F.merge([hubBody(), woundRope(F, 24, 6, true)]);
   // far off one round body: a soft drum of the proteins, and round it the thread's two rounds, raised, a slit between
-  const FACE = 3.35, outside = (m, slit = 0.45) => F.paint(m, p => { const q = sub(p, HUB), h = dot(q, AX), R = len(mad(q, AX, -h)), k = smooth(FACE, FACE + 0.7, R); return { col: mul(mix3(mul(mauve(p), 0.74), mul(CREAM, 0.72), k), 1 - slit * Math.exp(-h * h / 0.25) * smooth(4, 4.4, R)), rough: 0.34, wet: 0.35 + 0.65 * k, part: 0, grain: 7, strength: 2 }; });
-  const d = outside(turnedBody(F, [[0, -2.8], [3.7, -2.62], [5.25, -1.3], [4.65, 0], [5.25, 1.3], [3.7, 2.62], [0, 2.8]], 10)), e = outside(turnedBody(F, [[0, -2.85], [4.7, -2.0], [4.7, 2.0], [0, 2.85]], 10), 0.1);
+  const FACE = 3.35, outside = (m, slit = 0.6) => F.paint(m, p => { const q = sub(p, HUB), h = dot(q, AX), R = len(mad(q, AX, -h)), k = smooth(FACE, FACE + 0.7, R); return { col: mul(mix3(mul(mauve(p), 0.5), mul(CREAM, 0.92), k), 1 - slit * Math.exp(-h * h / 0.25) * smooth(4, 4.4, R)), rough: 0.34, wet: 0.35 + 0.65 * k, part: 0, grain: 7, strength: 2 }; });
+  const d = outside(turnedBody(F, [[0, -2.8], [3.7, -2.62], [5.25, -1.3], [4.65, 0], [5.25, 1.3], [3.7, 2.62], [0, 2.8]], 12)), e = outside(turnedBody(F, [[0, -2.85], [4.7, -2.0], [4.7, 2.0], [0, 2.85]], 10), 0.1);
   const all = [a, l1, b, c, d, e].map(m => spoolLit(F, m)); for (const m of all) for (let i = 0; i < m.ao.length; i++) m.ao[i] = m.kind[4 * i] === 2 ? 0.55 + 0.45 * m.ao[i] : 0.42 + 0.58 * m.ao[i]; spoolModel.last = F.clone(all[4]); return { mesh: all };
 }
 
@@ -364,30 +368,43 @@ function weave() {
   return { S, L, log };
 }
 // ---- the reader, 5FLM: twelve proteins as one body in three close greens, the strands it holds apart, and the copy it makes ----------
-const GREEN = [lin('#93c9b4'), lin('#c9e2c6'), lin('#6ea7a6')], CORAL = lin('#f29b80');
-function rnaWay() {   // the copy: the structure's fourteen letters, then some 25 nm of slack, out of the side it leaves by
-  const { to } = LIE(), P = RD.P.map(q => to(q.slice(1))).reverse(), out = norm(sub(P[P.length - 1], RAT)), d = norm(add(out, [-0.7, -0.35, 0.5])), [a, b] = onb(d), r = noise3(31); let p = P[P.length - 1];
-  for (let i = 1; i <= 34; i++) { const u = i * 0.72, k = Math.min(1, i / 8); p = add(p, mul(norm(add(mad(d, [0, -1, 0], 0.02 * i), add(mul(a, k * 1.5 * r(0.21 * u, 3, 1)), mul(b, k * 1.5 * r(0.21 * u, 9, 5))))), 0.72)); P.push(p); }
-  return evened(P, 4);
+const GREEN = [lin('#93c9b4'), lin('#c9e2c6'), lin('#6ea7a6')], CORAL = lin('#ff8a68');
+// what the reader does, laid out so that it can be seen from the seat: the thread goes straight through its cleft; in the middle its two
+// strands stand apart, in a plane that faces you; on the one the copy is spelt, nine letters of it still paired, the newest at
+// the front end; the rest of it comes out towards you and trails back beside the thread. In the crystal's own axes the copy leaves by
+// another side: this is a picture of what happens, not of where each atom is
+const EYE = norm([0, 1.944, 3.333]), HOLD = (() => { const o = norm(mad(EYE, RDIR, -dot(EYE, RDIR))), up = cross(RDIR, o), s = up[1] < 0 ? -1 : 1; return { o, up: mul(up, s), at: (b, u, z) => add(RAT, mad(mad(mul(RDIR, b), mul(up, s), u), o, z)) }; })();   // (along the thread, up on your picture, towards you)
+const EYELET = b => { const x = clamp(1 - (b / 2.5) ** 2); return 0.5 + 0.95 * x ** 0.7; };   // (how far each strand stands off the middle)
+function rnaWay() {
+  const P = [[1.75, -0.62, 0.35], [1.1, -0.6, 0.62], [0.3, -0.52, 0.74], [-0.5, -0.5, 0.86], [-1.2, -0.62, 1.1], [-1.9, -1.0, 1.7], [-2.5, -1.7, 2.8], [-2.8, -2.7, 4.0], [-3.6, -3.5, 5.0], [-5.0, -3.6, 5.5], [-6.4, -2.9, 5.6], [-7.9, -2.6, 5.7], [-9.3, -3.3, 5.9], [-10.4, -4.5, 6.1], [-11.8, -5.2, 6.4], [-13.4, -4.9, 6.7], [-14.8, -4.2, 7.0]].map(q => HOLD.at(...q));
+  const n = [...Array(12)].reduce(Q => evened(Q.flatMap((p, j) => (j ? [mix3(Q[j - 1], p, 0.5), p] : [p])), 1).filter((_, i, a) => a.length < 400 || i % 2 === 0), P), L = [0]; for (let i = 1; i < n.length; i++) L.push(L[i - 1] + dist(n[i], n[i - 1])); const N = Math.round(L[L.length - 1] / 0.5), o = []; let i = 1;
+  for (let k = 0; k <= N; k++) { const x = L[L.length - 1] * k / N; while (i < n.length - 1 && L[i] < x) i++; o.push(mix3(n[i - 1], n[i], clamp((x - L[i - 1]) / (L[i] - L[i - 1])))); } return o;
 }
 // its proteins, 5FLM's chains A to L, in five bodies: the two great halves of the clamp, the small ones that hold them, the stalk
 const BODIES = [[[0], 2500, 0], [[1], 2200, 1], [[2, 9, 10, 11], 900, 2], [[3, 6], 600, 1], [[4, 5, 7, 8], 1100, 2]];
 function readerModel(F) {
   const { to } = LIE(), A = []; let i = 0; RD.who.forEach(([c, n]) => { for (let k = 0; k < n; k++, i++) A.push({ p: to(mul([RD.p[3 * i], RD.p[3 * i + 1], RD.p[3 * i + 2]], 0.01)), c }); });
   // the cleft as you look into it: what lies between the thread and your eyes, near the thread, is left out
-  const T = [...Array(45)].map((_, k) => thread(WAY.IN + k).p), seat = norm([0, 1.944, 3.333]), shut = p => { let b = T[0]; for (const t of T) if (dist(t, p) < dist(b, p)) b = t; const d = sub(p, b), z = dot(d, seat), w = len(mad(d, seat, -z)); return len(d) < 1.55 || (z > -0.3 && w < 1.75 + 0.32 * Math.max(0, z)); };
+  const T = [...Array(45)].map((_, k) => thread(WAY.IN + k).p), R = rnaWay(), shut = p => {
+    let b = T[0]; for (const t of T) if (dist(t, p) < dist(b, p)) b = t; const d = sub(p, b), z = dot(d, EYE), w = len(mad(d, EYE, -z)), e = 2.6 * smooth(4.2, 1.5, Math.abs(dot(sub(p, RAT), RDIR)));   // (wider before the strands that stand apart)
+    return len(d) < 1.6 || (z > -0.3 && w < Math.max(1.75, e) + 0.3 * Math.max(0, z)) || R.some(q => dist(p, q) < 1.35); };
   const K = A.filter(a => !shut(a.p));
   const body = (share, sigma, cell, iso) => BODIES.map(([cs, tris, g], j) => F.paint(carved(F, F.atoms(K.filter(a => cs.includes(a.c)).map(a => ({ p: a.p, r: 0.4 })), { sigma, iso }), cell, Math.round(tris * share), { lip: 4, even: 0.3 }), p => ({ col: mottled(GREEN[g], p, 0.9), rough: 0.36, wet: 0.35, part: j % 2, grain: 7, strength: 4 })));
-  // the two strands where they are apart, as thick outside as the thread's own two: from the last pair behind to the first before
-  const end = (s, k) => { const f = thread(s), w = phase(s), p = strandAt(BB.P, k, w); return mad(mad(mad(f.p, f.N, p[0]), f.B, p[1]), f.T, p[2]); }, Q = RD.T.filter(q => q[0] >= 13 && q[0] <= 25).reverse().map(q => to(q.slice(1))), c0 = thread(WAY.IN + 22).p, mid = add(c0, mul(norm(sub(c0, RAT)), 0.7)), a = WAY.IN + 3, b = WAY.IN + 41;
-  const turns = (s0, s1, k) => { const o = []; for (let s = s0; s <= s1; s += 1) o.push(end(s, k)); return o; }, apart = [evened([...turns(a, OPEN[0], 0), mid, ...turns(OPEN[1], b, 0)], 1), evened([...turns(a, OPEN[0] - 1, 1), ...Q, ...turns(OPEN[1] + 1, b, 1)], 1)];
-  const strands = (sides, rows, r) => apart.map((P, k) => F.paint(F.sweep(P, { sides, rows, section: () => r, taper: 0.1 }), () => ({ col: mix3(CREAM, PALE, 0.35), rough: 0.27, wet: 1, part: k, grain: 7, strength: 1 })));
-  const W = rnaWay(), copy = (sides, rows, tabs) => {
-    const m = F.sweep(W, { sides, rows, section: () => 0.36, taper: 0.25 }), o = [F.paint(m, () => ({ col: CORAL, rough: 0.28, wet: 1, part: 0, grain: 7, strength: 1 }))]; let u = onb(norm(sub(W[1], W[0])))[0];
-    for (let j = 1; j < W.length - 1; j++) { const p = W[j], t = norm(sub(W[j + 1], W[j - 1])); u = norm(mad(u, t, -dot(u, t))); if (!tabs || j < 3 || j % 2) continue; const w = 0.35 * Math.sin(1.7 * j), d = add(mul(u, Math.cos(w)), mul(cross(t, u), Math.sin(w))), c = cross(t, d), q = (x, y, z) => mad(mad(mad(p, d, x), c, y), t, z); o.push(boxOf(F, [[0.2, 0.24], [0.62, 0.2]].flatMap(([x, y]) => [[-y, -0.1], [y, -0.1], [y, 0.1], [-y, 0.1]].map(([b, e]) => q(x, b, e))), mix3(CORAL, WARM, 0.3))); }
-    return o;
+  // the two strands where they stand apart, from the end of one half of the rope to the next, heavy as the rope's own two; at each
+  // end of the rope a round close; between the lower one and the copy their letters
+  const skinOf = () => ({ col: mix3(CREAM, PALE, 0.5), rough: 0.27, wet: 1, part: 0, grain: 7, strength: 1 }), half = 0.34 * 7, turnsOf = [-3.1, -2.6, -2.1, -1.4, -0.7, 0, 0.7, 1.4, 2.1, 2.6, 3.1];
+  const strands = (sides, rows, r) => [1, -1].map(k => F.paint(F.sweep(evened(turnsOf.map(b => HOLD.at(b, k * EYELET(b), 0)), 1), { sides, rows, section: () => r, taper: 0 }), skinOf)).concat([-1, 1].map(k => F.paint(peg(F, HOLD.at(k * (half + 0.5), 0, 0), HOLD.at(k * (half - 0.05), 0, 0), 0.9, 0.62, Math.max(6, sides), true), skinOf)));
+  const W = R, copy = (sides, rows, tabs) => {
+    const m = F.sweep(W, { sides, rows, section: () => 0.5, taper: 0.25 }), o = [F.paint(m, () => ({ col: CORAL, rough: 0.28, wet: 1, part: 0, grain: 7, strength: 1 }))]; if (!tabs) return o;
+    const slabOf = (a, b, t, w, col) => { const d = norm(sub(b, a)), c = norm(cross(t, d)), n = cross(d, c); return boxOf(F, [a, b].flatMap(q => [[-w, -0.1], [w, -0.1], [w, 0.1], [-w, 0.1]].map(([x, y]) => mad(mad(q, c, x), n, y))), col); };
+    const RNA = [LETTER.G, LETTER.A, LETTER.C, '#e8a05f'].map(c => lin(c)); let u = HOLD.up;
+    for (let j = 1; j < W.length - 1; j++) {
+      const p = W[j], t = norm(sub(W[j + 1], W[j - 1])), b = dot(sub(p, RAT), RDIR); u = norm(mad(u, t, -dot(u, t)));
+      if (j < 7) { const g = HOLD.at(b, -EYELET(b), 0), m2 = mix3(p, g, 0.52); o.push(slabOf(mad(p, sub(g, p), 0.1), mix3(p, m2, 0.92), t, 0.17, RNA[j % 4]), slabOf(mad(g, sub(p, g), 0.1), mix3(g, m2, 0.92), t, 0.17, RNA[[2, 3, 0, 1][j % 4]])); continue; }
+      const w = 0.5 * Math.sin(1.1 * j), d = add(mul(u, Math.cos(w)), mul(cross(t, u), Math.sin(w))); o.push(slabOf(mad(p, d, 0.3), mad(p, d, 0.98), t, 0.19, mix3(CORAL, PALE, 0.45)));
+    } return o;
   };
-  const M = [F.merge([...body(0.78, 0.55, 0.26, 1.7), ...strands(8, 120, 0.3), ...copy(8, 70, 1)]), F.merge([...body(0.2, 0.62, 0.36, 1.9), ...strands(4, 40, 0.34), ...copy(4, 34, 1)]), F.merge([...body(0.032, 0.8, 0.5, 2.6), ...copy(3, 9, 0)])];
+  const M = [F.merge([...body(0.78, 0.55, 0.26, 1.7), ...strands(9, 34, 0.36), ...copy(9, 90, 1)]), F.merge([...body(0.2, 0.62, 0.36, 1.9), ...strands(5, 16, 0.38), ...copy(5, 44, 1)]), F.merge([...body(0.032, 0.8, 0.5, 2.6), ...copy(3, 9, 0)])];
   return { mesh: M.map(m => { F.light(m, { reach: 5, rays: 96, thick: 3, skin: 0.04 }); for (let i = 0; i < m.ao.length; i++) m.ao[i] = 0.3 + 0.7 * m.ao[i]; return F.moved(m, p => sub(p, RAT)); }), crowds: { 'dna.readers': F.crowd([{ p: RAT, q: [0, 0, 0, 1] }], { of: 'dna.reader' }) } };
 }
 
@@ -397,21 +414,20 @@ function readerModel(F) {
 // between spools, 1 the bare stretch, 2 the rest of the gene's own way, 3 between spools but close by
 const cutOf = (P, a, b) => { const m = (p, q, t) => add(mul(p, 1 - t), mul(q, t)), f = (P, t) => { const A = m(P[0], P[1], t), B = m(P[1], P[2], t), C = m(P[2], P[3], t), D = m(A, B, t), E = m(B, C, t), M = m(D, E, t); return [[P[0], A, D, M], [M, E, C, P[3]]]; }; return f(f(P, b)[0], b ? a / b : 0)[1]; };   // (a stretch of a bent line, as a bent line)
 function threads() {
-  const T = tangle(), out = [], more = [], piece = (P, v0, v1, letters, where, part) => {
+  const T = tangle(), out = [], piece = (P, v0, v1, letters, where, part) => {
     const tan = t => norm(sub(bez(P, Math.min(1, t + 0.01)), bez(P, Math.max(0, t - 0.01)))), ts = [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map(tan);
     let ref = null, best = -1; for (const c of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.7, 0.7, 0], [0.7, 0, 0.7], [0, 0.7, 0.7], [0.7, -0.7, 0], [0.7, 0, -0.7], [0, 0.7, -0.7]].map(norm)) { const m = Math.min(...ts.map(t => len(cross(c, t)))); if (m > best) { best = m; ref = c; } }
     const ang = (v, t) => { const n = norm(mad(ref, t, -dot(ref, t))), b = cross(t, n); return Math.atan2(dot(v, b), dot(v, n)) / TAU; }, w0 = ang(v0, ts[0]), want = letters / TURN, w1 = v1 ? ang(v1, ts[6]) : w0 + want, turns = w1 - w0 + Math.round(want - (w1 - w0));
-    if (where > 2 && !part) {   // (close by: in shorter pieces, so that its grooves are drawn well, and its rungs too; what they spell is borrowed from the gene)
-      const n = Math.round(letters), N = Math.max(1, Math.round(letters / 19)), at = t => { const f = tan(t), N = norm(mad(ref, f, -dot(ref, f))), w = (w0 + turns * t) * TAU; return { f, x: add(mul(N, Math.cos(w)), mul(cross(f, N), Math.sin(w))) }; };
+    if (where > 2 && !part) {   // (close by: in shorter pieces, so that its grooves are drawn well)
+      const N = Math.max(1, Math.round(letters / 19)), at = t => { const f = tan(t), N = norm(mad(ref, f, -dot(ref, f))), w = (w0 + turns * t) * TAU; return { f, x: add(mul(N, Math.cos(w)), mul(cross(f, N), Math.sin(w))) }; };
       for (let i = 0; i < N; i++) piece(cutOf(P, i / N, (i + 1) / N), at(i / N).x, at((i + 1) / N).x, letters / N, where, true);
-      for (let i = 1; i < n; i++) { const { f, x } = at(i / n); more.push(rungOf(bez(P, i / n), f, x, SEQ[(37 * out.length + i) % SEQ.length])); }
       return;
     }
     out.push(...P[0].map(v => Math.round(100 * v)), ...[1, 2, 3].flatMap(i => sub(P[i], P[0]).map(v => Math.round(100 * v))), ...ref.map(v => Math.round(100 * v)), Math.round(1000 * w0), where ? Math.round(100 * turns) : 0, where);
   };
-  for (let [a, b, w] of [[D.bare[0], D.bare[1], 1], [S0 + ON, WAY.IN + 4, 2], [WAY.IN + 40, SEND, 2]]) { const n = Math.round((b - a) / 19); for (let i = 0; i < n; i++) { const s = mix(a, b, i / n), e = mix(a, b, (i + 1) / n), f = thread(s), g = thread(e), h = dist(f.p, g.p) / 3; piece([f.p, mad(f.p, f.T, h), mad(g.p, g.T, -h), g.p], wide(s), wide(e), e - s, w); } }
+  for (let [a, b, w] of [[D.bare[0], D.bare[1], 1], [S0 + ON, OPEN[0], 2], [OPEN[1], SEND, 2]]) { const n = Math.round((b - a) / 19); for (let i = 0; i < n; i++) { const s = mix(a, b, i / n), e = mix(a, b, (i + 1) / n), f = thread(s), g = thread(e), h = dist(f.p, g.p) / 3; piece([f.p, mad(f.p, f.T, h), mad(g.p, g.T, -h), g.p], wide(s), wide(e), e - s, w); } }
   for (const l of T.L) { const A = T.S[l.a], v0 = A ? quatRot(A.q, VOUT) : l.a === -1 ? wide(SEND) : [0, 1, 0.1]; piece(l.P, v0, quatRot(T.S[l.b].q, VIN), bent(l.P).l / RISE, Math.min(...[0, 0.5, 1].map(t => len(bez(l.P, t)))) < 40 ? 3 : 0); }
-  return { out, more };
+  return { out };
 }
 
 // what the nucleus shows of all this before it is there: the tangle from straight above, as wide as the chromatin's own ball
@@ -444,16 +460,16 @@ const RUNG = [{ tris: 2000, px: 285 }, { tris: 560, px: 178 }, { tris: 150, px: 
 const SEEN = ['a wide and a narrow groove at once', 'two backbones of linked units, one skin from joint to joint', 'letters as slabs with one or two rings, dark air between neighbours', 'two bonds between A and T, three between G and C', 'it turns to the right: lying across, the strands in front fall to the right'];
 export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun: null, models: {
   'dna.helix': {   // the rung with A and T, and every rung's place on the thread
-    mat: LACQUER, close: { px: 440, seat: 1.39, Z: -8.3 }, levels: RUNG, seen: SEEN,
+    mat: LACQUER, close: { px: 440, seat: 1.39, Z: -8.3 }, facets: 40, levels: RUNG, seen: SEEN,
     build(F) {
-      const r = rng(7), S = []; for (let s = D.bare[0]; s <= D.bare[1]; s++) S.push(s); for (let s = S0 + ON; s <= SEND; s++) if (s < WAY.IN + 4 || s > WAY.IN + 40) S.push(s);
-      const all = [...S.map(s => ({ ...rungAt(s), s })), ...threads().more].map(({ s = 999, ...g }) => { const v = 0.97 + 0.03 * r(); return { ...g, win: [s >= D.bare[0] && s <= D.bare[1] ? 99 : 98, -99], tint: [v, v * (0.99 + 0.01 * r()), v * (0.98 + 0.02 * r())] }; }), of = k => F.crowd(all.filter(g => g.of === k), { of: k === 'AT' ? 'dna.helix' : 'dna.helix.gc' });
+      const r = rng(7), S = []; for (let s = D.bare[0]; s <= D.bare[1]; s++) S.push(s); 
+      const all = S.map(s => ({ ...rungAt(s), s })).map(({ s = 999, ...g }) => { const v = 0.97 + 0.03 * r(); return { ...g, win: [s >= D.bare[0] && s <= D.bare[1] ? 99 : 98, -99], tint: [v, v * (0.99 + 0.01 * r()), v * (0.98 + 0.02 * r())] }; }), of = k => F.crowd(all.filter(g => g.of === k), { of: k === 'AT' ? 'dna.helix' : 'dna.helix.gc' });
       return { ...rungModel(F, 'A'), checks: proofs(), crowds: { 'dna.rungs.at': of('AT'), 'dna.rungs.gc': of('GC') } };
     },
   },
   'dna.spool': {
-    mat: { family: 'lacquer', crowd: false, grain: 7, uniforms: { uGrainA: { value: 0.08 } } }, close: { px: 900, seat: 1.39, Z: -7.9 },
-    levels: [{ tris: 18400, px: 520 }, { tris: 4400, px: 330 }, { tris: 1300, px: 200 }, { tris: 400, px: 138 }, { tris: 120, px: 60 }, { tris: 50, px: 8 }],
+    mat: { family: 'lacquer', crowd: false, grain: 7, uniforms: { uGrainA: { value: 0.08 } } }, close: { px: 900, seat: 1.39, Z: -7.9 }, facets: 72,
+    levels: [{ tris: 18400, px: 520 }, { tris: 4400, px: 330 }, { tris: 1300, px: 200 }, { tris: 400, px: 138 }, { tris: 120, px: 68 }, { tris: 50, px: 8 }],
     seen: ['eight proteins in four tones, each a lobe of its own', 'nearly two turns of the thread, a slit between them', 'both grooves on the thread', 'its two ends apart', 'tails that reach out past the thread'],
     build(F) {
       const T = tangle(), r = rng(21), g = new Map(), k = p => p.map(v => Math.floor(v / 30)).join(); for (const s of T.S) g.set(k(s.at), (g.get(k(s.at)) || 0) + 1);
@@ -461,12 +477,12 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
     },
   },
   'dna.reader': {
-    mat: { family: 'lacquer', grain: 7, uniforms: { uGrainA: { value: 0.08 } } }, close: { px: 500, seat: 1.39, Z: -7.7 },
-    levels: [{ tris: 11200, px: 385 }, { tris: 2700, px: 80 }, { tris: 320, px: 12 }],
+    mat: { family: 'lacquer', grain: 7, uniforms: { uGrainA: { value: 0.08 } } }, close: { px: 500, seat: 1.39, Z: -7.7 }, facets: 30,
+    levels: [{ tris: 11200, px: 280 }, { tris: 2900, px: 80 }, { tris: 340, px: 12 }],
     seen: ['a deep cleft between two jaws', 'the thread in at one end and out at the other', 'its copy, trailing'],
     build: F => readerModel(F),
   },
-  'dna.helix.gc': { mat: LACQUER, close: { px: 440, seat: 1.39, Z: -8.3 }, levels: RUNG, seen: SEEN, build: F => rungModel(F, 'G') },
+  'dna.helix.gc': { mat: LACQUER, close: { px: 440, seat: 1.39, Z: -8.3 }, facets: 38, levels: RUNG, seen: SEEN, build: F => rungModel(F, 'G') },
 } };
 
 // ---- the shapes out of the three files: node packages/dive3/src/models/dna.mjs --pdb <folder> writes dna-shapes.mjs ------------

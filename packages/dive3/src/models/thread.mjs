@@ -56,7 +56,7 @@ function pose(x, s0, sg, deg) {
 // smooth letter-by-letter places between places that are held: the least sum of |p - raw|^2 + LAMBDA |third difference|^2,
 // so a bend stays a bend (the big turn loses less than a thousandth) and the jitter from letter to letter goes. held(s)
 // says which places stand; run from s0 to s1 (three held ones at an end give the same place, way and bend there)
-const LAMBDA = 1500, LEAN = nrm([-0.93, -0.09, 0.37]);
+const LAMBDA = 1500, LEAN = nrm([-0.95, 0.02, -0.38]);
 function calm(F, s0, s1, held) {
   const n = s1 - s0 + 1, A = [...Array(n)].map(() => new Float64Array(8)), B = [...Array(n)].map(() => [0, 0, 0]), c = [-1, 3, -3, 1];   // A[i][k]: row i, column i + k
   for (let i = 0; i < n; i++) { A[i][0] = 1; B[i] = F.get(s0 + i).slice(); }
@@ -73,7 +73,7 @@ function calm(F, s0, s1, held) {
 // the letters' places from A to B: the bare arc exactly; on a spool the crystal's middles, calmed; past the right one the
 // way back to the reader
 export function thread(Q) {
-  const ax = axis(Q), x = Q.map(p => sub(p, ax.centre).map(v => v / 10)), right = pose(x, 50, 1, -75), left = pose(x, -120, -1, 45);
+  const ax = axis(Q), x = Q.map(p => sub(p, ax.centre).map(v => v / 10)), right = pose(x, 50, 1, 145), left = pose(x, -120, -1, 78);   // (so turned that both spools show you their side: two rounds of thread, a slit between)
   const F = new Map(); for (let s = BARE[0]; s <= BARE[1]; s++) F.set(s, bare(s).p);
   for (let k = 1; k < NBP; k++) { F.set(50 + k, right.p(k)); F.set(-120 - k, left.p(k)); }
   const straight = (a, b, n) => { const d = nrm(sub(F.get(a), F.get(b))); for (let k = 1; k <= n; k++) F.set(a + Math.sign(a - b) * k, add(F.get(a), d, k * RISE)); };   // (the last letters leave straight)
@@ -81,12 +81,12 @@ export function thread(Q) {
   // towards where they go (LEAN: the way the crystal's own last six middles point): so the way to the reader need not bend tighter
   for (let k = 1; k <= 12; k++) F.set(196 + k, add(F.get(196), LEAN, k * RISE));
   calm(F, 47, 208, s => s <= 50 || s > 198); calm(F, -266, -117, s => s >= -120);
-  // the way to the reader: 108 letters from letter 197 to its wall, 6.5 nm before its middle. A curve of the fifth order
-  // whose place, way and bend are given at both ends; of many, the one that keeps widest of 17 nm (its tightest bend) and
-  // of 9 nm (the gap to the focus), and clear of the bare thread and of the spool it left
-  const E = F.get(196), d0 = nrm(sub(F.get(197), F.get(195))), R0 = [-12, -9, -30], r = rng(83), M = 160;
+  // the way to the reader: LONG letters from letter 197 to its wall, 6.5 nm before its middle. It stands above the bare stretch
+  // and a little behind it, the thread goes through it across your view. A curve of the fifth order whose place, way and bend are
+  // given at both ends; of many, the one that keeps widest of 17 nm (its tightest bend) and of 6.5 nm (the gap to the bare thread)
+  const LONG = 86, E = F.get(196), d0 = nrm(sub(F.get(197), F.get(195))), R0 = [-15, 6.5, -9], r = rng(83), M = 160;
   const way = v => {
-    const d1 = nrm([v[0], v[1], -1]), W = add(R0, d1, -6.5), v0 = d0.map(x => x * v[2]), v1 = d1.map(x => x * v[3]), a0 = [v[4], v[5], v[6]], a1 = [v[7], v[8], v[9]], A = [], S = [0];
+    const d1 = nrm([-1, v[0], v[1]]), W = add(R0, d1, -6.5), v0 = d0.map(x => x * v[2]), v1 = d1.map(x => x * v[3]), a0 = [v[4], v[5], v[6]], a1 = [v[7], v[8], v[9]], A = [], S = [0];
     for (let k = 0; k <= M; k++) {
       const t = k / M, t3 = t ** 3, t4 = t3 * t, t5 = t4 * t, h = [1 - 10 * t3 + 15 * t4 - 6 * t5, t - 6 * t3 + 8 * t4 - 3 * t5, (t * t - 3 * t3 + 3 * t4 - t5) / 2, 10 * t3 - 15 * t4 + 6 * t5, -4 * t3 + 7 * t4 - 3 * t5, (t3 - 2 * t4 + t5) / 2];
       A.push([0, 1, 2].map(i => h[0] * E[i] + h[1] * v0[i] + h[2] * a0[i] + h[3] * W[i] + h[4] * v1[i] + h[5] * a1[i]));
@@ -96,20 +96,19 @@ export function thread(Q) {
     for (let k = 1; k < M; k++) { const u = sub(A[k], A[k - 1]), w = sub(A[k + 1], A[k]); bend = Math.min(bend, len(u) * len(w) * len(sub(A[k + 1], A[k - 1])) / (2 * len(cross(u, w)) || 1e-12)); }
     for (let k = 0; k <= M; k += 4) { focus = Math.min(focus, len(A[k])); if (S[k] > 6) { spool = Math.min(spool, len(sub(A[k], right.at))); for (let s = -60; s <= 50; s += 10) arc = Math.min(arc, len(sub(A[k], bare(s).p))); } }
     const l = S[M] / RISE;
-    return { A, S, d1, bend, focus, arc, spool, l, cost: Math.max(0, 1 - bend / 17.4) * 9 + Math.max(0, 1 - focus / 9.2) * 9 + Math.max(0, 1 - arc / 8) / 4 + Math.max(0, 1 - spool / 9) + Math.abs(l - 109) / 5 };
+    return { A, S, d1, bend, focus, arc, spool, l, cost: Math.max(0, 1 - bend / 17.4) * 9 + Math.max(0, 1 - focus / 9.2) * 9 + Math.max(0, 1 - arc / 6.5) * 4 + Math.max(0, 1 - spool / 7) + Math.abs(l - LONG - 1) / 5 };
   };
-  let v = [-0.2, 0, 34, 34, 0, 0, 0, 0, 0, 0], best = way(v);
+  let v = [0, 0, 30, 30, 0, 0, 0, 0, 0, 0], best = way(v);
   for (let round = 0, size = 1; round < 9000; round++) {
     if (round % 1500 === 1499) size *= 0.45;
     const w = v.map((x, i) => x + size * (r() + r() + r() - 1.5) * [0.25, 0.25, 8, 8, 30, 30, 30, 30, 30, 30][i]), c = way(w);
     if (c.cost < best.cost) { best = c; v = w; }
   }
-  const { d1 } = best, at = q => { let k = 0; while (k < M - 1 && best.S[k + 1] < q) k++; const t = (q - best.S[k]) / (best.S[k + 1] - best.S[k]); return add(best.A[k], sub(best.A[k + 1], best.A[k]), t); }, step = best.S[M] / 109;
-  for (let k = 1; k <= 109; k++) F.set(196 + k, at(step * k));
-  const wall = F.get(305);
-  for (let k = 1; k <= 98; k++) F.set(305 + k, add(wall, d1, k * RISE));
+  const { d1 } = best, at = q => { let k = 0; while (k < M - 1 && best.S[k + 1] < q) k++; const t = (q - best.S[k]) / (best.S[k + 1] - best.S[k]); return add(best.A[k], sub(best.A[k + 1], best.A[k]), t); }, step = best.S[M] / (LONG + 1);
+  const W0 = 197 + LONG, wall = (F.set(W0, at(best.S[M])), F.get(W0)); for (let k = 1; k <= LONG; k++) F.set(196 + k, at(step * k));
+  for (let k = 1; k <= 98; k++) F.set(W0 + k, add(wall, d1, k * RISE));
   straight(-266, -263, 61);
-  const s0 = -327, s1 = 403, out = []; for (let s = s0; s <= s1; s++) out.push(F.get(s));
+  const s0 = -327, s1 = W0 + 98, out = []; for (let s = s0; s <= s1; s++) out.push(F.get(s));
   return { axis: ax, s0, s1, pts: out, spools: [{ at: right.at, q: right.q, s0: 50, s1: 197 }, { at: left.at, q: left.q, s0: -267, s1: -120 }],
-    reader: { at: R0, dir: d1, from: 197, letters: 108, minBend: 17, s: [305, 343], middle: 324 }, found: { bend: best.bend, focus: best.focus, arc: best.arc, spool: best.spool, step, stray: Math.sqrt([...Array(146)].reduce((s, _, k) => s + len(sub(F.get(51 + k), right.p(k + 1))) ** 2 + len(sub(F.get(-121 - k), left.p(k + 1))) ** 2, 0) / 292) } };
+    reader: { at: R0, dir: d1, from: 197, letters: LONG, minBend: 17, s: [W0, W0 + 38], middle: W0 + 19 }, found: { bend: best.bend, focus: best.focus, arc: best.arc, spool: best.spool, step, stray: Math.sqrt([...Array(146)].reduce((s, _, k) => s + len(sub(F.get(51 + k), right.p(k + 1))) ** 2 + len(sub(F.get(-121 - k), left.p(k + 1))) ** 2, 0) / 292) } };
 }

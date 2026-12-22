@@ -60,7 +60,8 @@ function updateSets(S, t, dt, story) {
   o.near = GL.camera.near; o.far = GL.camera.far;  // (a session's eyes take the camera's)
   diveApply(Z, t, S, o);
   // (the bench's switches, only in a bench job: what not to draw, and the fill probe: src/sets/dive.js)
-  if (ab) { diveOff(dive3Ab('off', '')); diveFill(dive3Ab('fill', 0), GL.scene); }
+  if (ab || DIVE_WAS.off) diveOff(ab ? dive3Ab('off', '') : '');
+  if (ab) { diveFill(dive3Ab('fill', 0), GL.scene); }
   const sc = GL.sets.scale;
   sc.group.rotation.set(0, xr ? DIVE.face * D2R : 0, 0);
   sc.group.visible = true; S.scale_a = 1;
@@ -116,7 +117,7 @@ function diveFacing() {
   DIVE.face = Math.atan2(_zv.x, _zv.z) / D2R;
 }
 // the scale's HTML twin (src/SPEC.md, section 6): a sticky strip at the panel's top, above the story and explore mode
-// (the headset's: the panel's foot, xrHint): the band's name and the view's width on a 1-2-5 ladder (scaleReadout), and
+// (the headset's: the panel's foot, xrHint): the view's width on a 1-2-5 ladder (scaleReadout), and
 // a small CSS ruler bar
 // (not in a headset, where it is not shown; on a page at most every 100 ms: the view's size changes every frame)
 const ZPANEL = { el: null, s: '', at: 0 };
@@ -145,7 +146,7 @@ function divePanel() {
   const top = -parseFloat(getComputedStyle(ZPANEL.el.parentNode).paddingTop) + 'px';
   if (ZPANEL.el.style.top !== top) ZPANEL.el.style.top = top;
   const r = scaleReadout(DIVE.z), lg = DIVE.z + Math.log10(SCALE.win), bar = Math.pow(10, Math.floor(lg) - lg);   // (the largest power of ten the ruler's window holds, as a share of it)
-  const s = `<b style="color:var(--ink)">${esc(r[0])}</b> · <span style="opacity:0.8">${esc(r[1])}</span>`;
+  const s = `<span style="opacity:0.8">${esc(r[1])}</span>`;
   if (ZPANEL.bar) ZPANEL.bar.style.transform = `scaleX(${bar.toFixed(3)})`;
   if (s !== ZPANEL.s) {
     const h0 = ZPANEL.el.offsetHeight;

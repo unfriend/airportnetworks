@@ -32,7 +32,7 @@ async function dive3Gate(api, args) {
     const seq = ['empty', ...names, 'empty', ...names.slice().reverse(), 'empty'];
     for (let k = 0; k < seq.length; k++) {
       const n = seq[k]; await set(n, settle * 1000);
-      if (!out.says[n]) { out.says[n] = api.peek('JSON.parse(JSON.stringify(diveProbeSay()))'); const f = /^fill\.(\d+)$/.exec(n); if (f) out.says[n] = { name: n, ops: +f[1], over: 1, tris: 0, draws: 1, ms: Math.round(26 + .95 * f[1]) / 100 }; }
+      if (!out.says[n]) { out.says[n] = api.peek('JSON.parse(JSON.stringify(diveProbeSay()))'); const f = /^fill\.(\d+)$/.exec(n); if (f) out.says[n] = { name: n, ops: +f[1], over: 1, tris: 0, draws: 1, ms: Math.round(.6 * f[1]) / 100 }; }
       const w0 = Date.now(), s = await api.measure(sec), w1 = Date.now();
       out.segs.push({ k, name: n, w0, w1, n: s.n, mean: s.mean, p95: s.p95, max: s.max, miss: s.miss, calls: s.calls, tri: s.tri, js: s.js, gl: (s.three && s.three.glErr) || 0 });
     }

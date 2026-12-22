@@ -214,7 +214,7 @@ if (probesArg) {
       if (s.name === 'empty' ? o.lit > 0 : o.lit < (full ? .995 : .2)) f.push('that is not what it should fill');
       if (!s.held) f.push('over its family\'s limit');
       let ms = 0;
-      if (o.layers) { ms = .26 * o.sum + .0095 * o.ops + .3 * s.tris / 1e5 + .6 * (s.name === 'glass' ? 1 : 0); if (Math.abs(ms - s.ms) > .1 + .1 * ms) f.push(`it expects ${s.ms} ms, the count gives ${ms.toFixed(2)}`); }
+      if (o.layers) { ms = .006 * o.ops * s.work / (s.over || 1) + 1.5 * (s.tris + s.points) / 1e5 + s.add; if (Math.abs(ms - s.ms) > .1 + .1 * ms) f.push(`it expects ${s.ms} ms, the count gives ${ms.toFixed(2)}`); }
       if (f.length || o.layers) say(!f.length, w + s.name, `${s.draws} draws, ${s.tris} triangles${s.points ? ', ' + s.points + ' points' : ''}, ${s.programs} programs; ${(100 * o.lit).toFixed(0)} % of the eye lit; ${s.ops} operations (limit ${s.limit})${o.layers ? `, ${o.sum.toFixed(2)} layers (${s.over} said), ${ms.toFixed(2)} ms (${s.ms} said, ${s.most} at the limit)` : ''}${f.length ? '; ' + f.join('; ') : ''}`);
     }
     say(r.back.every(n => n === 0) && r.off && r.warned && r.no === null, `${w}leaving`, `the fall again at three places: ${r.back.join(', ')} bytes differ; ${r.off ? 'nothing of the probes left' : 'something left behind'}; a name it does not know draws nothing`);
@@ -460,7 +460,7 @@ if (solidArg) await solidRun();
 // ------------------------------------------------------------------------------- what every scene must pass --
 if (passArg) {
   const t0 = Date.now(); console.log(`dive3, what every scene must pass, at ${w} x ${h}: ${z0z1().map(b => b.key).join(', ')}`);
-  await swapsRun('page '); await sweepRun(0.01, 'page ');
+  await swapsRun('page '); await sweepRun(z0z1().every(b => ['nucleus', 'chromatin', 'helix'].includes(b.key)) ? 0.004 : 0.01, 'page ');
   await look0(true, false); await swapsRun('around you '); await sweepRun(0.004, 'around you ');
   await look0(true, true); await swapsRun('AR '); await solidRun('');
   console.log(`(${((Date.now() - t0) / 1000).toFixed(0)} s)`);

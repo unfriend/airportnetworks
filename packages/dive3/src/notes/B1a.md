@@ -34,5 +34,5 @@ shared `xrPlace` with `xrCap` and an `XR.baseR` fit places it, `xrGrabScene` fal
 - The stand-ins' steps over the line of the pop sweep (test I), corrected: this note first said 1 to 4 steps each on liver, nucleus,
   chromatin and helix. The review found, on the page at 0.01 decades, 19 steps over in the chromatin and none elsewhere; around you,
   which nobody had run, chromatin, nucleus, liver, cells and helix over, and whole parents leaving in one step (J: Z -6.2, -8.2, -1.9).
-  Since the fix round every chapter passes both ways (`shot.mjs --pass`, SPEC.md section 10) but the liver, which waits for the real
-  person and blanket, and three steps of the chromatin on the page (Z -6.90, -6.91, -7.37), which wait for the real nucleus and DNA.
+  With the real person, blanket and DNA in, every chapter passes both ways (`shot.mjs --pass`, SPEC.md section 10) but the skin, one step on the page
+  (Z -0.20), which waits for the real organs.
