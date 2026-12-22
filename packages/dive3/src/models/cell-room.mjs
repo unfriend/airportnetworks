@@ -142,7 +142,7 @@ export function rounds(F) {
 }
 
 // ---- microtubules: long quiet lines from beside the nucleus outwards, and small bubbles that slide along them ----
-export const TRACKS = [[[1.2, -2.6], [3.6, -3.9], [6.4, -7.0], [8.0, -11.0]], [[1.6, 2.2], [3.2, 4.8], [5.9, 7.4], [7.8, 11.6]], [[-1.0, 4.0], [-0.9, 7.6], [-3.0, 11.6]], [[-6.6, -2.4], [-10.0, -4.4], [-13.4, -8.4]], [[-3.2, -4.4], [-1.9, -8.2], [-3.9, -12.6]], [[1.9, -0.6], [4.9, 0.7], [8.4, 3.0]], [[-6.9, 1.8], [-10.2, 1.2], [-14.2, 3.6]]];
+export const TRACKS = [[[1.2, -2.6], [3.6, -3.9], [6.4, -7.0], [8.0, -11.0]], [[1.6, 2.2], [3.2, 4.8], [5.7, 7.2], [6.9, 10.2]], [[-1.0, 4.0], [-0.9, 7.6], [-3.0, 11.6]], [[-6.6, -2.4], [-10.0, -4.4], [-13.4, -8.4]], [[-3.2, -4.4], [-1.9, -8.2], [-3.9, -12.6]], [[1.9, -0.6], [4.9, 0.7], [8.4, 3.0]], [[-6.9, 1.8], [-10.2, 1.2], [-14.2, 3.6]]];
 // (each finds its way between the bodies: pushed off what it would run through, then drawn straight again, many times)
 const PATHS = new Map();
 function path(T) {

@@ -38,6 +38,12 @@ export function seen(F, m) {
   }
   return pick(F, m, keep);
 }
+// a body of which only a scrap looks out of the dark is left out whole: it would stand there as a loose shard. (share: how many of
+// its corners someone above the cut can see)
+export function scraps(F, L, share = 0.2) {
+  const B = F.bvh(F.merge(L)), free = (p, N) => EYES.some((d, i) => i < 16 && dot(d, N) > 0.02 && B.ray(p[0] + 0.01 * N[0], p[1] + 0.01 * N[1], p[2] + 0.01 * N[2], d[0], d[1], d[2], 30, true) >= 30);
+  return L.filter(m => { if (!m.body) return true; const n = F.count(m); let on = 0; for (let i = 0; i < n; i++) on += free(F.at(m.pos, i), F.at(m.nrm, i)); m.share = on / n; return m.share >= share; });
+}
 // written small: places on a grid of `step` of the file's own steps, tones on 64 levels, and one corner where two are the same
 export function small(F, m, step, turn) {
   const n = m.pos.length / 3, b = F.bounds(m), G = [0, 1, 2].map(k => (b.hi[k] - b.lo[k]) / 65535 * step), q = (a, k) => { for (let i = 0; i < a.length; i++) a[i] = Math.round(a[i] * k) / k; };
@@ -68,14 +74,14 @@ export function room(F, say) {
   const L = [], at = b => P.nearness(b.line[b.line.length >> 1][0], b.line[b.line.length >> 1][2]), note = (n, m) => { const k = (Array.isArray(m) ? m : [m]).filter(Boolean); if (say) say.push(n + ' ' + k.reduce((s, q) => s + F.tris(q), 0)); L.push(...k); };
   // (the nearest size is fine about the focus alone, and coarser the further off a thing lies)
   const Q = [2.6, 4.4, 6.6], of = q => { const i = Q.findIndex(v => q < v); return i < 0 ? 3 : i; };
-  note('whole', P.mito().filter(b => b.kind === 'whole').map(b => bodyMesh(F, b, of(at(b) - 0.4 * b.H))));
+  note('whole', P.mito().filter(b => b.kind === 'whole').map(b => Object.assign(bodyMesh(F, b, of(at(b) - 0.4 * b.H)), { body: true })));
   note('open', P.mito().filter(b => b.kind === 'open').map(b => openMesh(F, b, [0, 1, 1, 2][of(at(b) - 0.4 * b.H)])));
-  note('deep', P.deep().filter(b => at(b) > 3.4).map(b => bodyMesh(F, b, 3)));
+  note('deep', P.deep().filter(b => at(b) > 3.4 && b.balls.every(q => P.inside(q[0], q[2]) > q[3])).map(b => Object.assign(bodyMesh(F, b, 3), { body: true })));
   note('er', clear(F, R.er(F)));
   note('ground', R.ground(F, 0.4, 4.5, 0, 0.1)); note('ground2', R.ground(F, 0.85, 99, 4.5, 0.1));
   note('sugar', R.sugar(F)); note('net', R.net(F)); note('golgi', R.golgi(F)); note('crumbs', R.crumbs(F, 5.6)); note('rounds', R.rounds(F)); note('tracks', R.tracks(F)); note('skin', R.skin(F)); note('dome', dome(F));
   for (const m of L) { if (!m.uv) m.uv = new Float32Array(2 * F.count(m)); delete m.cut; delete m.tan; delete m.ring; delete m.map; delete m.pig; }
-  const m = F.merge(L); m.thick.fill(1); m.thickMax = 1; F.light(m, { reach: 0.75, rays: 48, even: 1, add: true }); return small(F, dim(seen(F, m)), 4, 2);
+  const m = F.merge(scraps(F, L)); m.thick.fill(1); m.thickMax = 1; F.light(m, { reach: 0.75, rays: 48, even: 1, add: true }); return small(F, dim(seen(F, m)), 4, 2);
 }
 
 // ---- the lid: the cell's skin while it is shut (y from the cut up) ----
