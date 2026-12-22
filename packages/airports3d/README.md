@@ -19,7 +19,7 @@ by night until a last dawn finds the network whole again.
   lakes Natural Earth.
 - **Permission**: open data (OpenFlights under the Open Database License, the rest public or free to use with its source
   named); the story's last panel names them all.
-- **Not to scale**, and the Globe tab says so: heights are drawn about 20 times and planes about 100 times larger than
+- **Not to scale**, and the Globe tab says so: heights are drawn about 20 times and planes some thousand times larger than
   life, and the planes keep to no timetable. The sun is right for the time and day shown.
 
 Its sources are `src/` (`src/README.md` says what each file is for).

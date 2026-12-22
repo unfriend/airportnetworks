@@ -28,6 +28,7 @@ const XDEF = {
   hubsBy: { first: 'deg', kind: 'str', in: ['deg', 'btw'] },
   color: { first: 'plain', kind: 'str', in: COLORS.map(c => c[0]), set: v => setView('color', v), param: v => ({ world_wdeg: +(v === 'deg'), world_wbtw: +(v === 'btw'), world_wcomm: +(v === 'comm') }) },
   pillars: { first: 'off', kind: 'str', in: TOWERS.map(c => c[0]), set: v => setView('pillars', v), param: v => ({ world_degh: +(v === 'deg'), world_btwh: +(v === 'btw') }) },
+  tabLook: { first: false, kind: 'bool' },      // (the towers and the colour are the Hubs tab's own doing, and go with it; after the two: setting either takes it back)
   routes: { first: 0.8, kind: 'num', num: { label: () => T('bar.routes'), min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
   iso: { first: -1, kind: 'int', ok: k => k >= -1 && k < COMM_NAMES.length, set: k => { X.iso = k; updateExtraLabels(); }, param: 'world_iso' },
   hour: { first: 14.25, kind: 'num', num: { label: () => T('g.hour'), min: 0, max: 24, step: 0.25, col: '#ffb43b', text: clockName } },
@@ -38,7 +39,7 @@ const XDEF = {
   focus: { first: false, kind: 'bool', toggle: () => T('g.focus') },
 };
 // the shape of the shared state (the build records it in src/shape.json and refuses a changed shape under the same v)
-const COLLAB_V = 2;
+const COLLAB_V = 3;
 //#use @explore-std -X -STEP -orbit -flyTo -orbitStep -exploreStep -flyNear -showView -collabView -collabSetView -renderAll -pickWith -pickPos -pickText -choosePick -updateExtraLabels -bindCanvas
 // the explore camera: a view [az, el, dist, 0, 0, 0] with the globe view's tilt and heading in cur[6] and cur[7]; explore
 // mode opened from the story's camera, its view in a shared room (how the hands move it: "the globe in hand", below)
@@ -49,7 +50,7 @@ const COLLAB_V = 2;
 // each person's own beside the shared state: the path found (path, its count of equally short routes, or why none: pathErr),
 // when it and the picked airport's routes began to draw (pathT, selT; pathW: the seconds each leg takes, null 0.7 each), a query that matched no airport (qMiss), whether
 // the towers up are the Hubs tab's own doing (tabLook); the Paths tab's ends being picked are XR.pf, XR.pt and XR.pick (engine/e5_xr.js)
-const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null, tabLook: false, pathW: null, pathLon: null };
+const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null, pathW: null, pathLon: null };
 const PERM = permutation(7);
 let removed = new Uint8Array(NET.N);
 const commColor = k => 'rgb(' + COMM_COLORS[k].map(v => Math.round(v * 255)).join(',') + ')';
@@ -370,7 +371,7 @@ const PANES = {
         [T('a.comm'), COMM_NAMES[comm[i]], '', commColor(comm[i])],
         closed ? [T('a.reach'), T('a.closed')] : info.n > 1 ? [T('a.reach'), T('a.reach.avg', (info.sum / (info.n - 1)).toFixed(2), num(info.n - 1)), T('a.reach.far', info.farD, code[info.far], city[info.far])] : [T('a.reach'), T('a.reach.none')]] },
       { chips: [{ id: 'apath', label: T('a.findPath'), act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
-        { id: 'aclose', label: closed && X.closed.includes(i) ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }], ...B },
+        ...(closed && !X.closed.includes(i) ? [] : [{ id: 'aclose', label: closed ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }])], ...B },      // (one that the Closures tab's count has closed opens there)
       { head: T(deg[i] === 1 ? 'a.direct.one' : 'a.direct', deg[i]) },
       { chips: nb.slice(0, 48).map(j => ({ id: 'nb:' + j, label: code[j], act: () => selectAirport(j) })), only: 'page' },
       { note: T('n.more', nb.length - 48), when: () => nb.length > 48, only: 'page' },

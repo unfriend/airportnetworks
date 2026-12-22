@@ -4,7 +4,7 @@ The story shows the world's airline network on a globe that is alive: real relie
 that really fly the network's routes. One set, `SETS.world` (`sets/world.js`), joined from parts, each a plain function in a
 file of its own in `sets/`, pasted in the order of `build.mjs`'s `SETS`. The network is the airports story's (`AIRNET`,
 pasted by the build, unchanged). The look: a photograph from orbit that you can lean into, with a few things drawn larger
-than life (heights about 20 times, planes about 100 times) and never a cartoon: muted real colours, one sun, soft haze.
+than life (heights about 20 times, planes hundreds to thousands of times) and never a cartoon: muted real colours, one sun, soft haze.
 
 ## The frame
 

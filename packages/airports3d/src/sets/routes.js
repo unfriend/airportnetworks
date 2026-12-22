@@ -17,7 +17,7 @@ const NETGL = (() => {
     if (W.netU) return W.netU;
     const u = W.netU = {};
     for (const k of NAMES) u[k] = { value: 0 };
-    return Object.assign(u, { uIso: { value: -1 }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uPx: { value: new THREE.Vector3(1e-3, 1e-3, 0) },
+    return Object.assign(u, { uIso: { value: -1 }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uPx: { value: new THREE.Vector3(1e-3, 1e-3, 0) }, uLean: { value: 2 },
       uPal: { value: COMM_COLORS.concat([INTER_COLOR]).map(c => new THREE.Vector3(...c)) }, uShut: { value: 0 }, uLost: { value: 0 }, uLoud: { value: 1 }, uXt: { value: new THREE.Vector2(1, 1) }, tState: { value: stateOf(W) } });
   }
 
@@ -119,16 +119,18 @@ const NETGL = (() => {
     u.uDegH.value = S.world_degh; u.uBtwH.value = S.world_btwh; u.uIso.value = x ? S.world_iso : -1;
   }
   // the eye in the globe's frame, and how large a pixel is there: the angle of one of the screen's (x) and the unit the
-  // sizes are in (y: a page's own pixel, which a dense screen draws with several); z: 1 in a headset's view
+  // sizes are in (y: a page's own pixel, which a dense screen draws with several); z: 1 in a headset's view. uLean: how far
+  // a page's view is from the ground, by which the lines thin out and go as it comes down; far in a headset, always: there
+  // nothing goes because a head comes near
   const _s = new THREE.Vector2();
   function look(W, r, cam) {
     const u = W.netU, e = W.set.group.matrixWorld.elements;
     const half = W.xr ? W.K.U.uPx.value / Math.max(Math.hypot(e[0], e[1], e[2]), 1e-6) : r.getDrawingBufferSize(_s).y / 2;
     const px = 1 / (cam.projectionMatrix.elements[5] * Math.max(half, 1));
-    u.uEye.value.copy(W.eye); u.uPx.value.set(px, W.xr ? 0.00085 : Math.min(px * r.getPixelRatio(), 0.0014), W.xr ? 1 : 0);
+    u.uEye.value.copy(W.eye); u.uPx.value.set(px, W.xr ? 0.00085 : Math.min(px * r.getPixelRatio(), 0.0014), W.xr ? 1 : 0); u.uLean.value = W.xr ? 2 : W.dist - 1;
   }
   const GLSL = LG.CLOUDY + `
-uniform vec3 uPal[11], uEye, uPx; uniform float uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso;
+uniform vec3 uPal[11], uEye, uPx; uniform float uLean, uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso;
 uniform highp sampler2D tState; uniform vec2 uXt; uniform float uShut, uLost, uLoud;
 uniform vec3 uSun; uniform float uTime, uDim; uniform samplerCube tSky, tFlow, tCol, tDat;
 vec3 degRamp(float x) {
@@ -207,7 +209,7 @@ void main() {
   // the busier ones first; which stay is each route's own number against how crowded it is as seen from here, so they come and
   // go one by one, softly, as the globe comes nearer
   vec3 mid = normalize(aA + aB + 1e-4), mv = uEye - mid; float md = length(mv);
-  float mn = exp2(4.0 * (aN.x + aN.y + aN.z + aN.w)) * uPx.y * md / max(dot(mid, mv) / md, 0.30), keep = min(glow(aR.y, aI.z, mn) / THIN, 1.0) * mix(0.45, 1.0, smoothstep(0.35, 1.7, length(uEye) - 1.0));
+  float mn = exp2(4.0 * (aN.x + aN.y + aN.z + aN.w)) * uPx.y * md / max(dot(mid, mv) / md, 0.30), keep = min(glow(aR.y, aI.z, mn) / THIN, 1.0) * mix(0.45, 1.0, smoothstep(0.35, 1.7, uLean));
   float lot = fract(sin(dot(aA.xz + aB.yx, vec2(127.1, 311.7))) * 4375.85), on = smoothstep(lot * 0.88, lot * 1.12 + 1e-4, keep);
   // (by day only the trunk routes show at all: see few, below)
   float mday = smoothstep(0.05, 0.20, min(dot(aA, uSun), dot(aB, uSun))), mfew = clamp(0.34 * log2(1.0 + 4.0 * mn), 0.0, 0.91);
@@ -217,7 +219,7 @@ void main() {
   // (close to the ground only the climbs out of the airports stay, see near below: a part with nothing of them is left out whole)
   float all0 = mod(aR.w, 64.0), t0 = floor(aR.w / 64.0) / all0, t1_ = min(t0 + 3.0 / all0, 1.0), ev = max(0.05, 0.7 - 0.3 * max(floor(aG.w / 16.0), mod(floor(aG.w), 16.0)));
   float me = min(mix(0.5 - 0.5 * cos(3.14159265 * t0), t0, ev), 1.0 - mix(0.5 - 0.5 * cos(3.14159265 * t1_), t1_, ev)) * aG.z;
-  if (s1 - s0 > 0.999 && (1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0)) * (1.0 - 0.45 * exp(-me * me * 1100.0)) > 0.93) return;
+  if (s1 - s0 > 0.999 && (1.0 - smoothstep(0.18, 0.68, uLean)) * (1.0 - 0.45 * exp(-me * me * 1100.0)) > 0.93) return;
   // (and far from land most of the web ends, what is left of it that much clearer)
   float ends = step(0.42, fract(lot * 57.31)) * (1.0 - aI.z) * (1.0 - smoothstep(0.0, 0.10, r)); if (ends > 0.99 && me > 0.42) return;
 #endif
@@ -236,13 +238,13 @@ void main() {
   // (and a hub's own fan where it comes together)
   n = max(n, 25.0 * unit * max(fract(aI.x) / (s * aG.z + 0.002), fract(aI.y) / ((1.0 - s) * aG.z + 0.002)));
   // full near its airports, thinner the further out it is, so that the sea between stays the sea
-  float trunk = aI.z * (1.0 - 0.7 * (1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0))), end = min(s, 1.0 - s) * aG.z, out_ = mix(1.0, mix(0.20, 0.55, trunk), smoothstep(0.07, 0.42, end));
+  float trunk = aI.z * (1.0 - 0.7 * (1.0 - smoothstep(0.18, 0.68, uLean))), end = min(s, 1.0 - s) * aG.z, out_ = mix(1.0, mix(0.20, 0.55, trunk), smoothstep(0.07, 0.42, end));
 #ifndef PAGE
   out_ = mix(mix(1.0, mix(0.42, 0.55, trunk), smoothstep(0.07, 0.42, end)), 1.0 - smoothstep(0.10, 0.42, end), ends);
 #endif
   float dark = glow(w, trunk, n) * out_;
   // as you lean in, what flies overhead fades and only the climbs out of the airports near by stay
-  float near = 1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0);
+  float near = 1.0 - smoothstep(0.18, 0.68, uLean);
   a *= 1.0 - near * (1.0 - 0.45 * exp(-end * end * 1100.0) * (1.0 - smoothstep(0.35, 1.1, d)));
   // by day a thread is a fine wire of copper in the sun: where many lie together only the trunk routes stay; its body light
   // over the dark sea and dark over cloud and sand; and where it lies square to the sun and the eye, it glints
