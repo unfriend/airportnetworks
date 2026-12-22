@@ -277,8 +277,24 @@ function diveGround() {
   const m = DIVE.bg = new THREE.Mesh(g, D3.mat('haze', { geo: g }));
   m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; DIVE.root.add(m);
 }
-// one level's geometry (a load step: each under 100 ms; a set may build in parts: build returns true while it has more)
-function diveBuild(K, k) { const s = DIVE.sets[k]; return s.build ? s.build(K, DIVE.F[k]) === true : false; }
+// The load's turns (e7_app.js, loadStep): in a headset about 4 ms after each displayed frame, 40 ms a task on a page. Whatever
+// builds at the load stops as soon as diveLate() says the turn is over and goes on in the next one (src/SPEC.md, "How a scene builds").
+// Outside the load (the tests, the harness) a turn never ends.
+const DIVE_TURN = { end: Infinity }, diveLate = () => performance.now() >= DIVE_TURN.end;
+// a generator's work for this turn: its last result once it is done, null while there is more
+function diveGo(run) { let r; do { r = run.next(); if (r.done) return r; } while (!diveLate()); return null; }
+// inside a generator: const x = yield* diveOf(f(..)), whether f is a generator or gives its value at once
+function* diveOf(v) { return v && typeof v.next === 'function' ? yield* v : v; }
+// a model's materials, a step each: FORMS.figure(name, yield* diveMats(name, l => D3.mat(..)))
+function* diveMats(name, make) { const M = []; for (let l = 0; l < FORMS.levels(name); l++) { M.push(make(l)); yield; } return l => M[l]; }
+// one level's geometry, this turn's part of it: true while it has more. build() is best a generator, `*build(K, F) { .. yield; .. }`,
+// with a yield after every 1 ms of work or less; one that returns true while it has more still does, a call a turn
+function diveBuild(K, k) {
+  const s = DIVE.sets[k]; if (!s.build) return false;
+  if (!s.run) { const b = s.build(K, DIVE.F[k]); if (!b || typeof b.next !== 'function') return b === true; s.run = b; }
+  if (!diveGo(s.run)) return true;
+  s.run = null; return false;
+}
 // a set's point sizes follow its scale: a material that shares the kit's uPx gets the set's own, uPx times s
 function divePx(set, s) {
   const px = D3.u.uPx;

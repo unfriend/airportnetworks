@@ -21,6 +21,8 @@ function stTan(n, t) {
   const a = Math.atan2(stDot(t, [m, s + n[1] * n[1] * k, -n[1]]), stDot(t, [1 + s * n[0] * n[0] * k, s * m, -s * n[0]]));
   return Math.round(((a / (2 * Math.PI)) % 1 + 1) % 1 * 256) & 255;
 }
+// a generator run to its end at once
+const stAll = g => { let r; do r = g.next(); while (!r.done); return r.value; };
 // a mesh in the making. o of each shape: { col (linear rgb), ao, rough, cut ([this surface's signed radius, the solid's
 // other], model units), thick (model units), part }
 class StMesh {
@@ -38,16 +40,19 @@ class StMesh {
     if (d < 0) this.i.push(a, c, b); else this.i.push(a, b, c);
   }
   // rows of a ring each, joined: at(j, i) gives [p, n, o]; closed round
-  rings(rows, sides, at, open = false) {
+  rings(rows, sides, at, open = false) { return stAll(this.ringing(rows, sides, at, open)); }
+  // (the same a few rows at a time, for a load step: yield* m.ringing(..); geoing() is geo's)
+  *ringing(rows, sides, at, open = false) {
     const id = [], w = open ? sides + 1 : sides;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < w; i++) id.push(this.v(...at(j, i)));
-    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < sides; i++) { const a = j * w + i, b = j * w + (i + 1) % w, c = a + w, d = b + w; this.t(id[a], id[b], id[d]); this.t(id[a], id[d], id[c]); }
+    for (let j = 0; j < rows; j++) { if (j % 2) yield; for (let i = 0; i < w; i++) id.push(this.v(...at(j, i))); }
+    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < sides; i++) { if (!i && j % 4 === 3) yield; const a = j * w + i, b = j * w + (i + 1) % w, c = a + w, d = b + w; this.t(id[a], id[b], id[d]); this.t(id[a], id[d], id[c]); }
     return this;
   }
   // an ellipsoid, r a number or [x, y, z]; turn: v => v (a rotation)
-  ball(c, r, rows, sides, o = {}, turn = v => v) {
+  ball(...a) { return stAll(this.balling(...a)); }
+  *balling(c, r, rows, sides, o = {}, turn = v => v) {
     const R = Array.isArray(r) ? r : [r, r, r], u = Array.isArray(r) ? null : r, s = o.inside ? -1 : 1;
-    return this.rings(rows + 1, sides, (j, i) => {
+    return yield* this.ringing(rows + 1, sides, (j, i) => {
       const a = Math.PI * j / rows, b = 2 * Math.PI * i / sides, d = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
       const q = turn([d[0] * R[0], d[1] * R[1], d[2] * R[2]]), n = turn(stUnit([d[0] / R[0], d[1] / R[1], d[2] / R[2]]));
       return [[c[0] + q[0], c[1] + q[1], c[2] + q[2]], n.map(x => x * s), Object.assign({ cut: u ? [u * s, 0] : undefined }, o, typeof o.col === 'function' ? { col: o.col(d) } : null)];
@@ -82,14 +87,16 @@ class StMesh {
     return this;
   }
   // the file format's arrays, the places as f32 (a box of 0 and 1), as FORMS.geo gives them
-  geo() {
+  geo() { return stAll(this.geoing()); }
+  *geoing() {
     const n = this.p.length / 3, g = new THREE.BufferGeometry(), A = (name, a, k, norm) => g.setAttribute(name, new THREE.BufferAttribute(a, k, norm));
-    let tm = 0; for (let i = 0; i < n; i++) tm = Math.max(tm, this.b[4 * i + 2]); tm = tm || 1;
+    let tm = 0; for (let i = 0; i < n; i++) tm = Math.max(tm, this.b[4 * i + 2]); tm = tm || 1; yield;
     // (aCut is a share of the box's longest side, and the box here is 1: a cut radius over 1 does not fit, so the box grows)
-    let mx = 1; for (const x of this.k) mx = Math.max(mx, Math.abs(x) * 1.001);
+    let mx = 1; for (let i = 0; i < 2 * n; i++) mx = Math.max(mx, Math.abs(this.k[i]) * 1.001); yield;
     const pos = new Float32Array(3 * n), nrm = new Int16Array(2 * n), col = new Uint8Array(4 * n), bake = new Uint8Array(4 * n), kind = new Uint8Array(4 * n), uv = new Uint16Array(2 * n), cut = new Int16Array(2 * n);
     const by = x => Math.max(0, Math.min(255, Math.round(x * 255)));
     for (let i = 0; i < n; i++) {
+      if (i % 256 === 255) yield;
       for (let k = 0; k < 3; k++) { pos[3 * i + k] = this.p[3 * i + k] / mx; col[4 * i + k] = by(Math.sqrt(Math.max(0, this.c[4 * i + k]))); }
       col[4 * i + 3] = by(this.c[4 * i + 3]);
       nrm.set(stOct([this.n[3 * i], this.n[3 * i + 1], this.n[3 * i + 2]]), 2 * i);
@@ -103,13 +110,15 @@ class StMesh {
   }
 }
 // copies of a mesh: list of { p, s, q ([x, y, z, w]), tint (0..1 rgb as painted), win ([Z in, Z out]) }, in leaving order
-function stCrowd(g, list) {
+const stCrowd = (g, list) => stAll(stCrowding(g, list));
+function* stCrowding(g, list) {
   const L = list.slice().sort((a, b) => (a.win ? a.win[1] : -99) - (b.win ? b.win[1] : -99)), n = L.length, i = new THREE.InstancedBufferGeometry();
   const pos = new Float32Array(4 * n), quat = new Int16Array(4 * n), tint = new Uint8Array(4 * n), win = new Float32Array(2 * n);
-  L.forEach((c, j) => {
+  yield; for (let j = 0; j < n; j++) {
+    const c = L[j]; if (j % 128 === 127) yield;
     pos.set([c.p[0], c.p[1], c.p[2], c.s === undefined ? 1 : c.s], 4 * j); quat.set((c.q || [0, 0, 0, 1]).map(stS16), 4 * j);
     tint.set((c.tint || [1, 1, 1]).map(x => Math.round(Math.max(0, Math.min(1, x)) * 255)).concat(255), 4 * j); win.set(c.win || [99, -99], 2 * j);
-  });
+  }
   i.index = g.index; for (const k in g.attributes) i.setAttribute(k, g.attributes[k]);
   i.setAttribute('iPos', new THREE.InstancedBufferAttribute(pos, 4)); i.setAttribute('iQuat', new THREE.InstancedBufferAttribute(quat, 4, true));
   i.setAttribute('iTint', new THREE.InstancedBufferAttribute(tint, 4, true)); i.setAttribute('iWin', new THREE.InstancedBufferAttribute(win, 2));
@@ -136,7 +145,7 @@ function stParts(set, L, parts, name = null) {
   if (name) { G.name = 'd3:' + name; set.group.add(G); }
   for (const p of parts) {
     p.meshes = p.levels.map((l, i) => {
-      const o = new THREE.Mesh(l.geo, p.mat(i, l.geo));
+      const o = new THREE.Mesh(l.geo, l.mat || p.mat(i, l.geo));   // (l.mat: made in a step before, stStand)
       o.name = p.name; o.frustumCulled = false; o.visible = false; o.renderOrder = p.order || 0;
       G.add(o); set.mats.push(o.material);
       return o;
@@ -203,22 +212,19 @@ const stAdd = (...L) => ({
   counts: Z => L.map(l => l.counts(Z)).reduce((a, b) => ({ draws: a.draws + b.draws, tris: a.tris + b.tris, points: a.points + b.points, segs: a.segs + b.segs, glass: a.glass + b.glass, models: (a.models || []).concat(b.models || []) })),
 });
 // a whole stand-in set in the contract's shape: o { files, far, sdf, cover, parts(F, L) -> [the parts, or what stParts or a
-// D3_* call gave], labels, drawn, rings() -> [k0, k1] (the land's rings it needs, made over several steps) }
+// D3_* call gave] (a generator or not: `yield* stLanding(..)`, `yield* m.geoing()`), labels, drawn, rings() -> [k0, k1] (the land's rings it needs) }
 function stStand(K, key, o) {
   const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey);
-  let P = null, run = null;
+  let P = null;
   const F0 = () => set.F || [0, 0, 0];
   return Object.assign(set, {
     L, Lkey, child: diveChild(key), files: o.files || [], far: o.far || null, prime: [], labels: o.labels || [], stand: true,
-    build(K2, F) {
-      const t1 = performance.now(); if (o.rings && (stRowsReady(...o.rings()) || performance.now() - t1 > 5)) return true;   // (the last rows are a step of their own)
-      // (parts may be a generator: it yields where it can stop, and goes on in the next step once 20 ms are gone)
-      let parts = run || o.parts(F, L, set);
-      if (typeof parts.next === 'function') { run = parts; let r; const t0 = performance.now(); do r = run.next(); while (!r.done && performance.now() - t0 < 20); if (!r.done) return true; parts = r.value; run = null; }
-      const own = parts.filter(p => p.levels), more = parts.filter(p => p.update);
+    *build(K2, F) {
+      if (o.rings) yield* stRowsMade(...o.rings());
+      const parts = yield* diveOf(o.parts(F, L, set)), own = parts.filter(p => p.levels), more = parts.filter(p => p.update);
+      for (const p of own) for (let i = 0; i < p.levels.length; i++) { p.levels[i].mat = p.mat(i, p.levels[i].geo); yield; }
       P = stAdd(...(own.length ? [stParts(set, L, own)] : []), ...more);
       set.group.traverse(o => { if (o.geometry) set.prime.push(o.geometry); });
-      return false;
     },
     update(S, t) { P.update(S, t); },
     // (test H's: what lies behind another is not shaded, so a level is at most 1.1 of the view, less what its child covers)
@@ -253,11 +259,11 @@ function stLandAt(e, n) {   // land 1, sea 0 at metres east and north of the spo
   let s = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) s += ST_MASK.land[(v + b) * M.w + ((u + a + M.w) % M.w)] ? 1 : 0;
   return s / 9;
 }
-function stRiver(e, n) {   // metres from the river's middle line
-  if (!ST_RIVER) ST_RIVER = PL.danube().filter(p => Math.hypot(p[0], p[1]) < 9e5);
-  let d = 1e9; const R = ST_RIVER;
-  for (let i = 0; i < R.length - 1; i++) { const a = R[i], b = R[i + 1], x = b[0] - a[0], y = b[1] - a[1], f = Math.max(0, Math.min(1, ((e - a[0]) * x + (n - a[1]) * y) / (x * x + y * y || 1))); d = Math.min(d, Math.hypot(e - a[0] - f * x, n - a[1] - f * y)); }
-  return d;
+function stRiver(e, n) {   // metres from the river's middle line (squares first, the root once: 180 pieces a corner of the land)
+  if (!ST_RIVER) { const R = PL.danube().filter(p => Math.hypot(p[0], p[1]) < 9e5); ST_RIVER = new Float64Array(5 * Math.max(0, R.length - 1)); for (let i = 0; i < R.length - 1; i++) { const a = R[i], b = R[i + 1], x = b[0] - a[0], y = b[1] - a[1]; ST_RIVER.set([a[0], a[1], x, y, x * x + y * y || 1], 5 * i); } }
+  let d = 1e18; const R = ST_RIVER;
+  for (let i = 0; i < R.length; i += 5) { const u = e - R[i], v = n - R[i + 1], x = R[i + 2], y = R[i + 3]; let f = (u * x + v * y) / R[i + 4]; f = f < 0 ? 0 : f > 1 ? 1 : f; const p = u - f * x, q = v - f * y, k = p * p + q * q; if (k < d) d = k; }
+  return Math.sqrt(d);
 }
 const ST_C = { sea: [.02, .06, .14], land: [.13, .17, .06], dry: [.26, .22, .11], town: [.26, .22, .19], grass: [.10, .19, .045], water: [.05, .10, .15], snow: [.7, .72, .76] };
 function stLandCol(e, n) {
@@ -274,11 +280,13 @@ function stLandCol(e, n) {
 const stHigh = (e, n) => { const d = Math.hypot(e, n); return d < 4500 ? 0 : (PL.ground(e, n) - PL.ground(0, 0)) * PL.exag(d) * stSm(4500, 9000, d); };
 // one ring of it, made once and kept: places (m, content's axes, from the focus), normals, colours. k null: the foot.
 const ST_ROW = new Map();
-function stRow(k) {
+const stRow = k => stAll(stRowing(k));
+function* stRowing(k) {
   if (ST_ROW.has(k)) return ST_ROW.get(k);
   const R = ST_RE(), y0 = stFoot(), F = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]), r = k === null ? 0 : Math.min(Math.PI * R * .9999, Math.pow(ST_Q, k)), P = new Float64Array(3 * ST_N), N = new Float64Array(3 * ST_N), C = [];
   const at = (q, a) => { const e = q * Math.sin(a), n = q * Math.cos(a), th = q / R, h = R + stHigh(e, n), s = Math.sin(th) * h; return [s * Math.sin(a) - F[0], y0 + h * Math.cos(th) - R, -s * Math.cos(a) - F[2]]; };
   for (let i = 0; i < ST_N; i++) {
+    if (i % 4 === 3) yield;
     const a = 2 * Math.PI * i / ST_N, p = at(r, a), up = stUnit([p[0] + F[0], p[1] - y0 + R, p[2] + F[2]]); let nn = up;
     if (r > 4500 && r < 9e4) { const t = at(r * 1.04, a), u = at(r, a + .04); nn = stUnit(stCross([t[0] - p[0], t[1] - p[1], t[2] - p[2]], [u[0] - p[0], u[1] - p[1], u[2] - p[2]])); if (stDot(nn, up) < 0) nn = nn.map(x => -x); }
     P.set(p, 3 * i); N.set(nn, 3 * i); C.push(stLandCol(r * Math.sin(a), r * Math.cos(a)));
@@ -287,14 +295,14 @@ function stRow(k) {
   return o;
 }
 // the rows of rings k0 (null: down to the foot itself) to k1, from the rim inwards, so a draw range drops what a child has
-// taken over; stRowsReady makes them for at most about 25 ms a call (a Quest 3 takes twice what a laptop takes over them) (true: there is more to do)
+// taken over; stRowsMade makes them, a few corners at a time
 const stRows = (k0, k1) => { const rows = []; for (let k = k1; k >= (k0 === null ? 0 : k0); k--) rows.push(k); if (k0 === null) rows.push(null); return rows; };
-function stRowsReady(k0, k1) { if (stMasks()) return true; const t0 = performance.now(); for (const k of stRows(k0, k1)) if (!ST_ROW.has(k)) { if (performance.now() - t0 > 25) return true; stRow(k); } return false; }
+function* stRowsMade(k0, k1) { stMasks(); yield; for (const k of stRows(k0, k1)) if (!ST_ROW.has(k)) yield* stRowing(k); }
 // the part of the land from ring k0 to k1, for a level: its unit in metres, its turn undone
-function stGround(key, k0, k1) {
+function* stGround(key, k0, k1) {
   const m = new StMesh(), U = ZF(DIVE_LKEY[key]) / 2, qi = dqInv(DIVE.Q[key]), rows = stRows(k0, k1).map(stRow), v = (A, i) => dqRot(qi, [A[3 * i], A[3 * i + 1], A[3 * i + 2]]);
-  m.rings(rows.length, ST_N, (j, i) => [v(rows[j].P, i).map(x => x / U), v(rows[j].N, i), { col: rows[j].C[i], rough: .8 }]);
-  return m.geo();
+  yield* m.ringing(rows.length, ST_N, (j, i) => [v(rows[j].P, i).map(x => x / U), v(rows[j].N, i), { col: rows[j].C[i], rough: .8 }]);
+  return yield* m.geoing();
 }
 // No triangle of a ground is smaller than a pixel: inside 36 px of the focus (ST_PIN units) every corner goes to the foot itself, so what is
 // left there is one fan. Rings of a pixel and less, thousands of them on a few pixels, were the ragged black hole a Quest 3 showed at the
@@ -303,8 +311,9 @@ function stGround(key, k0, k1) {
 const ST_PIN = 36 / DIVE_PX, stHand = (key, k) => Math.min(stOnAt(key), Math.log10(2 * DIVE_PX * Math.pow(ST_Q, k) / 40));
 const ST_PINNED = 'uniform highp vec4 uPin; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d, d) < uPin.w) p = uPin.xyz; }';
 // a ground's part: whole while the child is not drawn yet (Z over `hand`), then without what lies inside ring k0
-function stLand(key, k0, k1, hand, share, o = {}) {
-  const g = stGround(key, hand === null ? k0 : hand === 99 ? k0 : null, k1), full = g.index.count, cut = 6 * ST_N * (k1 - k0), P = g.attributes.position, mx = g.userData.box[1][0], e = P.count - 1, uPin = { value: new THREE.Vector4(P.getX(e) * mx, P.getY(e) * mx, P.getZ(e) * mx, 0) }, L = ZL(DIVE_LKEY[key]), foot = hand !== 99 && (hand !== null || k0 === null);
+const stLand = (...a) => stAll(stLanding(...a));
+function* stLanding(key, k0, k1, hand, share, o = {}) {
+  const g = yield* stGround(key, hand === null ? k0 : hand === 99 ? k0 : null, k1), full = g.index.count, cut = 6 * ST_N * (k1 - k0), P = g.attributes.position, mx = g.userData.box[1][0], e = P.count - 1, uPin = { value: new THREE.Vector4(P.getX(e) * mx, P.getY(e) * mx, P.getZ(e) * mx, 0) }, L = ZL(DIVE_LKEY[key]), foot = hand !== 99 && (hand !== null || k0 === null);
   const n = Z => (hand !== null && Z <= hand ? cut : full);
   return Object.assign({ name: 'ground', levels: [{ px: 0, geo: g }], mat: (l, geo) => D3.mat('dry', { geo, pull: o.pull, move: ST_PINNED, uniforms: { uPin } }), share, tris: Z => n(Z) / 3, set(Z, U, mesh) { mesh.geometry.setDrawRange(0, n(Z)); uPin.value.w = foot ? Math.pow(ST_PIN * Math.pow(10, Z - L), 2) : 0; } }, o);
 }

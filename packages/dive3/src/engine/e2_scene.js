@@ -15,31 +15,33 @@ const FRAME = Object.fromEntries(SET_ORDER.map(k => [k, 'scale']));
 // (diveFetch); the land's heights to PL and the backdrop (diveGround); then each level builds its geometry about its F as a
 // load step of its own (buildSet), its shaders compiled (warm). The levels hang in DIVE.root (turned about the focus each
 // frame), the scale in GL.world. Page camera: fov 32, the focus 3.5 units away, near 0.05, far 50 (src/SPEC.md).
-function diveMake() {
+function* diveMake() {
   diveKit(K);
-  for (const k of SET_ORDER) { const s = SETS[k](K); GL.sets[k] = s; s.uA.value = 1; s.group.visible = false; }
+  for (const k of SET_ORDER) { yield; const s = SETS[k](K); GL.sets[k] = s; s.uA.value = 1; s.group.visible = false; }
   DIVE.root = new THREE.Group(); DIVE.root.name = 'dive';
   GL.world.add(DIVE.root, GL.sets.scale.group);
   for (const k of DIVE_CHAIN) DIVE.root.add(GL.sets[k].group);
-  diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, GL.sets[k]])), DIVE.root);
+  yield; diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, GL.sets[k]])), DIVE.root);
+  diveIn = FORMS.load(diveFiles(DIVE.sets)); if (D3.prep) D3.prep(0, true);   // (both begun here: they go on in Workers while the page does the rest)
   GL.camera.near = 0.05; GL.camera.far = 50; GL.camera.updateProjectionMatrix();
   GL.stars.visible = false;   // (the shell's stars stay out: they know nothing of the lens's linear picture; a scene brings its own)
 }
-// a load step that runs again until the files are in: FORMS unpacks a slice a call; then the grain and the noise
+// a load step that runs again until the files are in: FORMS unpacks a slice a call; and the grain and the noise with them. Both
+// are made in Workers (forms.js, look.js) where there are any: then there is little to do here but wait
 let diveIn = null;
 function diveFetch() {
-  if (!diveIn) diveIn = FORMS.load(diveFiles(DIVE.sets));
-  if (!diveIn()) return true;
-  return D3.prep ? !D3.prep() : false;
+  const left = () => Math.max(1, Math.min(10, DIVE_TURN.end - performance.now())), a = diveIn(left()), b = !D3.prep || D3.prep(left(), true);
+  return a && b ? false : LOAD_REST;
 }
 // one level's geometry, a load step (true: it has more to build, the step runs again)
 function buildSet(k) { return k === 'scale' ? false : diveBuild(K, k); }
-// once every set is built: the clock's comfort band checked (a console warning if not: diveCheck)
-function sceneJoin() { DIVE.check = diveCheck(); LENS.after = [GL.sets.scale.group]; }   // (the ruler is drawn after the lens)
+// once every set is built: the clock's comfort band checked (a console warning if not: diveCheck, twenty times a second of the story;
+// the test looks a thousand times)
+function sceneJoin() { DIVE.check = diveCheck(DIVE_CLOCK, .05); LENS.after = [GL.sets.scale.group]; }   // (the ruler is drawn after the lens)
 
 // Each frame: Z (the story's diveZ of story time, or explore's walk, X.z) places every level (diveApply: the root turned by
-// the tilt about the focus, the light and the haze, the slab, each level's scale 10^(L - Z)); the scale follows Z. Hidden
-// sets go to the graphics card meanwhile (PRIME). GL.rig is never moved: in a headset the world is placed round you
+// the tilt about the focus, the light and the haze, the slab, each level's scale 10^(L - Z)); the scale follows Z. All a
+// set draws with is on the graphics card since the load (diveSend, e7_app.js). GL.rig is never moved: in a headset the world is placed round you
 // (xrPlaceLife) and the fall scales the levels inside it, about the focus. There is one way to see it in a headset, Around
 // you (a ball in front of you, dive's other one, waits: src/notes/B1a.md).
 const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, ar: false, eye: null, az: 0, dE: 0, linear: false, near: .05, far: 50 }, _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dBlack = new THREE.Color(0, 0, 0);
@@ -72,8 +74,7 @@ function updateSets(S, t, dt, story) {
   GL.stars.visible = false;
   if (ar) GL.renderer.setClearColor(_dBlack, 0);
   else if (xr) { const m = D3.u.uMed.value; GL.renderer.setClearColor(_dSky.setRGB(m.x, m.y, m.z), 1); }
-  for (const k of SET_ORDER) { const s = GL.sets[k]; if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }
-  primeStep(dt);
+  primeStep(dt);   // (nothing waits there but what a set adds later: all of it went to the card in the load, e7_app.js, diveSend)
   divePanel();
 }
 // explore in a headset: the right stick's up and down moves the target at up to 0.5 decades a second (up: in), held
@@ -94,19 +95,6 @@ function diveSticks(dt) {
   }
   if (DSTK.on && !on) diveTarget(X.ze, 1);   // (let go: no longer held)
   DSTK.on = on;
-}
-// the rest of a set to the card too, one thing a frame (primeStep): primeCheck sends only its big buffers, the small ones
-// go here (zoom's primeSmall: a first showing never uploads)
-function primeSmall(s) {
-  if (PRIME.off) return;
-  const q = new Set(PRIME.q);
-  s.group.traverse(o => {
-    if (q.has(o) || !o.material || !o.geometry || !(o.isMesh || o.isPoints || o.isLine)) return;
-    const ms = [].concat(o.material);
-    for (const m of ms) { if (m.map && m.map.isTexture && m.map.image && !q.has(m.map)) { q.add(m.map); PRIME.q.push(m.map); } }
-    if (ms.some(m => m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial)) return;   // (as primeCheck)
-    q.add(o); PRIME.q.push(o);
-  });
 }
 // the scale's turn about up (DIVE.face, degrees: it faces you): from the camera on a page (GL.world is not moved there),
 // from your head in a headset (taken into GL.world's frame; the camera's own pose is never asked for)

@@ -6,11 +6,13 @@
 // how each rung's two neighbours stand against where a straight helix would have them, in the rung's own frame: a small turn and
 // a step for the next one and for the one before (12 numbers). The far end of each link is bent by just that much, so it
 // meets the neighbour's own first ring exactly, whatever the thread's bend and twist do
-function dnaNear(crowds) {
+function* dnaNear(crowds) {
   const A = [], cell = new Map(), key = p => p.map(v => Math.round(v)).join(), V = (q, v) => dqRot(q, v), inv = q => [-q[0], -q[1], -q[2], q[3]];
-  crowds.forEach((c, k) => { for (let i = 0; i < c.n; i++) { const q = [0, 1, 2, 3].map(e => { const v = c.quat[4 * i + e]; return c.quat instanceof Int16Array ? v / 32767 : v; }), e = { k, i, p: [0, 1, 2].map(e => c.pos[4 * i + e]), q }; A.push(e); const s = key(e.p), l = cell.get(s); if (l) l.push(e); else cell.set(s, [e]); } });
+  for (const [k, c] of crowds.entries()) for (let i = 0; i < c.n; i++) { if (i % 64 === 63) yield; const q = [0, 1, 2, 3].map(e => { const v = c.quat[4 * i + e]; return c.quat instanceof Int16Array ? v / 32767 : v; }), e = { k, i, p: [0, 1, 2].map(e => c.pos[4 * i + e]), q }; A.push(e); const s = key(e.p), l = cell.get(s); if (l) l.push(e); else cell.set(s, [e]); }
   const out = crowds.map(c => new Float32Array(12 * c.n)), W = 2 * Math.PI / 10.5, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  let m = 0;
   for (const e of A) for (const [sg, o] of [[1, 0], [-1, 6]]) {
+    if (++m % 16 === 0) yield;
     const z = V(e.q, [0, 0, 1]), t = e.p.map((v, k) => v + sg * .34 * z[k]), c = t.map(v => Math.round(v)); let best = null, d = .15;
     for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (const g of cell.get([c[0] + i, c[1] + j, c[2] + k].join()) || []) { const l = Math.hypot(g.p[0] - t[0], g.p[1] - t[1], g.p[2] - t[2]); if (g !== e && l < d) { d = l; best = g; } }
     if (!best) continue;
@@ -27,7 +29,7 @@ SETS.helix = function (K) {
   return dnaSet(K, 'helix', {
     parts() {
       const N = ['dna.rungs.at', 'dna.rungs.gc']; let near = null;
-      return N.map((n, k) => () => dnaCrowd(n, { size: 2.2, r: 1.1, grown: true, near: [4.5, 11.5], order: 0, goes: DNA_TIPS, more: () => (near = near || dnaNear(N.map(n => FORMS.crowd(n))))[k], first: () => 50, mat: (l, geo, last) => dnaMat(geo, { spelt: l === last ? 0 : 1, gone: DNA_ENDS }, ['DNA_RUNG']) }));
+      return N.map((n, k) => () => dnaCrowd(n, { size: 2.2, r: 1.1, grown: true, near: [4.5, 11.5], order: 0, goes: DNA_TIPS, *more() { near = near || (yield* dnaNear(N.map(n => FORMS.crowd(n)))); return near[k]; }, first: () => 50, mat: (l, geo, last) => dnaMat(geo, { spelt: l === last ? 0 : 1, gone: DNA_ENDS }, ['DNA_RUNG']) }));
     },
     models: (Z, P) => P.map(p => { const px = dnaPx([0, 0, 0], 2.2, Z); return { name: p.of, px, level: dnaLevel(px, p.P, p.P[2]), levels: p.P.map((q, l) => ({ px: q, tris: FORMS.geo(p.of, l).userData.tris })), here: true }; }),
     load: (Z, P) => [{ family: 'lacquer', share: Math.min(.32, .035 * Math.pow(10, -7.5 - Z)), over: 1.3, ops: D3.ops(P[0].meshes[0].material).f }],

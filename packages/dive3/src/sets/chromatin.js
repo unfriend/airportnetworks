@@ -67,14 +67,14 @@ const DNA_FAR = 13.1, dnaTill = (p, r, how = DNA_OUT) => {
 // numbers, type] }. The card is given only the run from the first one that is there to the last: they lie in the order they come, and
 // the run may start at any sixteenth of them (the same arrays read from another place, so nothing is sent again)
 const DNA_STEPS = 16;
-function dnaRun(name, src, items, at, mat, order) {
+function* dnaRun(name, src, items, at, mat, order) {
   const I = items.slice().sort((p, q) => q[1] - p[1] || q[2] - p[2] || p[0] - q[0]), n = I.length; if (!n) return null;
-  const A = {}; for (const k in at) { const [w, fn, T = Float32Array, norm = false] = at[k], a = new T(w * n); I.forEach((e, j) => a.set(fn(e[0], e), w * j)); A[k] = [new THREE.InstancedInterleavedBuffer(a, w, 1), w, norm]; }
+  const A = {}; for (const k in at) { const [w, fn, T = Float32Array, norm = false] = at[k], a = new T(w * n); for (let j = 0; j < n; j++) { if (j % 256 === 255) yield; a.set(fn(I[j][0], I[j]), w * j); } A[k] = [new THREE.InstancedInterleavedBuffer(a, w, 1), w, norm]; }
   const G = [], from = []; for (let s = 0; s < Math.min(DNA_STEPS, n); s++) {
-    const o = Math.floor(s * n / DNA_STEPS), g = new THREE.InstancedBufferGeometry(); if (s && o === from[from.length - 1]) continue; from.push(o); g.name = `${name} ${s}`; g.index = src.index; for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);
+    const o = Math.floor(s * n / DNA_STEPS), g = new THREE.InstancedBufferGeometry(); if (s && o === from[from.length - 1]) continue; if (s % 4 === 3) yield; from.push(o); g.name = `${name} ${s}`; g.index = src.index; for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);
     for (const k in A) g.setAttribute(k, new THREE.InterleavedBufferAttribute(A[k][0], A[k][1], o * A[k][1], A[k][2])); g.userData = Object.assign({}, src.userData, { leave: null }); g.boundingSphere = src.boundingSphere; g.instanceCount = 0; G.push(g);
   }
-  const q = new THREE.Mesh(G[0], mat(G[0])), tris = src.userData.tris; q.name = name; q.frustumCulled = false; q.visible = false; q.renderOrder = order || 0;
+  yield; const q = new THREE.Mesh(G[0], mat(G[0])), tris = src.userData.tris; q.name = name; q.frustumCulled = false; q.visible = false; q.renderOrder = order || 0;
   return { q, G, n, tris, at(Z) {
     let a = 0, b = n; while (b > 0 && I[b - 1][1] < Z) b--; while (a < b && I[a][2] >= Z) a++; q.visible = b > a; if (b <= a) return;
     let s = from.length - 1; while (from[s] > a) s--; q.geometry = G[s]; G[s].instanceCount = b - from[s];
@@ -84,26 +84,24 @@ const dnaSum = L => { let draws = 0, tris = 0; for (const l of L) if (l.q.visibl
 // a crowd whose every copy takes the level its own size on the screen asks for. crowd: its name; o { size (nm), r (nm, its half
 // height), mat(level, geo, last), first(copy, its first Z in the file) -> px of its birth, instead of the last level's, near [nm] (how far from the focus the finest levels go at most), grown (true: the last
 // level grows out of its aFrom too), more(crowd) -> more arrays a copy, as dnaRun has them, order, goes (how it is let go, instead of DNA_OUT), sooner(p, l) (what a copy's px for level l is taken times) }
-function dnaCrowd(name, o) {
-  const c = FORMS.crowd(name), L = [], P = FORMS.stats(c.of).px, last = P.length - 1, W = [], more = o.more ? o.more(c) : {}, four = (a, i) => a.subarray(4 * i, 4 * i + 4);
-  for (let i = 0; i < c.n; i++) { const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]], k = c.pos[4 * i + 3]; W.push({ s: P.map((px, l) => (o.near && Math.hypot(...p) > (o.near[l] || 1e9) ? -99 : dnaFrom(p, o.size * k, (l === last && o.first ? o.first(i, c.win[2 * i]) : px) * (o.sooner ? o.sooner(p, l) : 1)))), out: Math.max(dnaTill(p, o.r * k, o.goes), c.win[2 * i + 1]) }); }
+function* dnaCrowd(name, o) {
+  const c = FORMS.crowd(name), L = [], P = FORMS.stats(c.of).px, last = P.length - 1, W = [], more = o.more ? yield* diveOf(o.more(c)) : {}, four = (a, i) => a.subarray(4 * i, 4 * i + 4);
+  for (let i = 0; i < c.n; i++) { if (i % 8 === 7) yield; const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]], k = c.pos[4 * i + 3]; W.push({ s: P.map((px, l) => (o.near && Math.hypot(...p) > (o.near[l] || 1e9) ? -99 : dnaFrom(p, o.size * k, (l === last && o.first ? o.first(i, c.win[2 * i]) : px) * (o.sooner ? o.sooner(p, l) : 1)))), out: Math.max(dnaTill(p, o.r * k, o.goes), c.win[2 * i + 1]) }); }
   for (let l = 0; l <= last; l++) {
-    const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
-    I.sort((p, q) => q[1] - p[1] || p[0] - q[0]); const half = l && l < last && I.length > 60 ? I.length >> 1 : I.length;   // (the crowded levels in two runs)
-    for (const J of [I.slice(0, half), I.slice(half)]) { const r = dnaRun(`${name} ${l}`, FORMS.geo(c.of, l), J, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]], ...more }, g => { const m = o.mat(l, g, last); if (l < last || o.grown) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, o.order); if (r) L.push(r); }
+    yield; const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
+    yield; I.sort((p, q) => q[1] - p[1] || p[0] - q[0]); const half = l && l < last && I.length > 60 ? I.length >> 1 : I.length;   // (the crowded levels in two runs)
+    for (const J of [I.slice(0, half), I.slice(half)]) { yield; const r = yield* dnaRun(`${name} ${l}`, FORMS.geo(c.of, l), J, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]], ...more }, g => { const m = o.mat(l, g, last); if (l < last || o.grown) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, o.order); if (r) L.push(r); }
   }
   return { meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), of: c.of, P, at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L) };
 }
 // the bones of a set of the DNA: its frame, its parts, what the tests ask. parts(): makers of { meshes, at(Z), counts() }, models(Z), load(Z)
 function dnaSet(K, key, o) {
-  const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey), nm = 2e-9 / Math.pow(10, L); let P = [], todo = null;
+  const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey), nm = 2e-9 / Math.pow(10, L); let P = [];
   return Object.assign(set, {
     L, Lkey, child: diveChild(key), files: ['dna'], far: o.far || null, prime: [], labels: [], mats: [], nm,
-    // (a part a load step: parts() gives a maker of each)
-    build() {
-      if (!todo) { P = []; todo = o.parts(set, nm); }
-      const p = todo.shift()(); P.push(p); for (const m of p.meshes) { m.scale.setScalar(nm); set.group.add(m); set.mats.push(m.material); } set.prime.push(...p.geos);
-      if (todo.length) return true; todo = null; return false;
+    // (parts() gives a maker of each, a generator or not)
+    *build() {
+      P = []; for (const make of o.parts(set, nm)) { const p = yield* diveOf(make()); P.push(p); for (const m of p.meshes) { m.scale.setScalar(nm); set.group.add(m); set.mats.push(m.material); } set.prime.push(...p.geos); yield; }
     },
     update(S) {
       const Z = S.dz, ease = (a, b) => { const x = Math.min(1, Math.max(0, (a - Z) / (a - b))); return x * x * (3 - 2 * x); }, k = ease(-7.45, -8.3);
@@ -144,10 +142,11 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 #endif
   q = vec4(0.0, 0.0, 0.0, 1.0); dnaShade(at.xyz + p, iC.w);
 }`;
-function dnaThread() {
+function* dnaThread() {
   // three crowds of it: [rows, sides, px it comes at]: the bare stretch's rope, the others', the ribbon all begin as. aside: how far in the shade
   const A = FORMS.anchor('dna.threads'), n = A.length / 18, P = [39, 3], BARE = 11, I = [[], [], [], []], W = [], ASIDE = [.86, 0, .78, .86];
   for (let i = 0; i < n; i++) {
+    if (i % 8 === 7) yield;
     const a = A.slice(18 * i, 18 * i + 18).map((v, k) => (k === 15 ? v / 1000 : k === 17 ? v : v / 100)), mid = [0, 1, 2].map(k => a[k] + (3 * a[3 + k] + 3 * a[6 + k] + a[9 + k]) / 8), bare = a[17] === 1, s = [bare ? BARE : P[0], P[1]].map(px => dnaFrom(mid, 2.2, px));
     let out = bare ? -8.45 : dnaTill(mid, 9, a[17] === 2 ? DNA_SHUT : DNA_OUT); if (bare) out = Math.max(out, Math.min(...[0, .5, 1].map(t => { const u = 1 - t; return dnaFrom([0, 1, 2].map(k => a[k] + 3 * u * u * t * a[3 + k] + 3 * u * t * t * a[6 + k] + t * t * t * a[9 + k]), 2.2, 82); })));
     W.push(a); if (s[1] > out) { I[2].push([i, s[1], Math.max(out, s[0])]); if (s[0] > out) I[bare ? 0 : a[17] === 2 ? 3 : 1].push([i, s[0], out]); }
@@ -156,7 +155,8 @@ function dnaThread() {
   // (round the rope: degrees from the middle of the wide groove, how far out, how much of the strands' cream. The first is the bare stretch's: dna.mjs's
   // `ridge` holds its two ridges too)
   const half = [[0, .60, 0], [38, .62, 0], [68, .94, .75], [88, 1.08, 1], [108.7, 1.12, 1], [129, 1.08, 1], [149, .94, .75], [166, .74, .1]], GS = [[...half, [180, .70, 0], ...half.slice().reverse().map(([a, r, c]) => [360 - a, r, c])], [[0, .88, 0], [68, .95, .4], [108.7, 1.05, 1], [180, .93, .2], [251.3, 1.05, 1], [292, .95, .4], [360, .88, 0]]];
-  const L = [[18, 16], [12, 6], [4, 1], [12, 6]].map(([rows, sides], l) => {
+  const L = []; for (const [l, [rows, sides]] of [[18, 16], [12, 6], [4, 1], [12, 6]].entries()) {
+    yield;
     const G = GS[Math.min(l, 1)], dark = l ? .7 : .16;   // (the last: the piece the reader holds, a crowd of its own, since it goes with the reader)
     const pos = [], idx = [], uv = [], wrap = sides > 1; for (let j = 0; j <= rows; j++) for (let k = 0; k <= sides; k++) if (wrap) { const [a, r, c] = G[k], o = G[k % sides + 1], p = k ? G[k - 1] : [G[sides - 1][0] - 360, G[sides - 1][1]], dr = (o[1] - p[1]) / ((o[0] + (k === sides ? 360 : 0) - p[0]) * Math.PI / 180); pos.push(j ? (j === rows ? 1.008 : j / rows) : -.008, a / 360, r); uv.push(65535 * Math.min(1, Math.max(0, (dr / r + 2) / 4)), 65535 * (dark + (1 - dark) * c)); } else { pos.push(j / rows, 2 * k - 1, 1); uv.push(0, 65535); }
     const w = sides + 1; for (let j = 0; j < rows; j++) for (let k = 0; k < sides; k++) { const o = j * w + k; if (wrap) idx.push(o, o + 1, o + w, o + 1, o + w + 1, o + w); else idx.push(o, o + w, o + w + 1, o, o + w + 1, o + 1); }
@@ -164,9 +164,9 @@ function dnaThread() {
     put('position', 3, Float32Array.from(pos)); put('aN', 2, new Int16Array(2 * v), true); put('aUv', 2, Uint16Array.from(uv), true); put('aCol', 4, fill([...col.map(c => 255 * Math.sqrt(c)), 77]), true); put('aBake', 4, fill([235, 255, 255, 0]), true); put('aCut', 2, new Int16Array(2 * v), true); put('aKind', 4, fill([9, 0, 32 + 7, 0]), true);
     g.setIndex(idx); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 2, tris: idx.length / 3 }; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 400);
     const w4 = f => [4, i => f(W[i])];
-    return dnaRun(`dna.chain ${['bare', 0, 1, 'held'][l]}`, g, I[l], { iPos: w4(a => [a[0], a[1], a[2], 1]), iA: w4(a => [a[3], a[4], a[5], a[15]]), iB: w4(a => [a[6], a[7], a[8], a[16]]), iC: w4(a => [a[9], a[10], a[11], ASIDE[a[17]]]), iQuat: w4(a => [a[12], a[13], a[14], a[17] === 1 ? 50 : 0]), iTint: w4(a => (a[17] === 1 ? [1.08, 1.08, 1.08, 1] : [.9, .9, .9, 1])), iWin: [2, (i, e) => [e[1], e[2]]] },
-      q => dnaMat(q, { gone: l === 3 ? DNA_READ : DNA_GONE, move: DNA_MOVE.replace('DNA_DEEP', l ? '0.3' : '0.12') }, l === 2 ? ['D3_GROWN', 'DNA_RIBBON'] : ['D3_GROWN']), 0);
-  }).filter(Boolean);
+    yield; const r = yield* dnaRun(`dna.chain ${['bare', 0, 1, 'held'][l]}`, g, I[l], { iPos: w4(a => [a[0], a[1], a[2], 1]), iA: w4(a => [a[3], a[4], a[5], a[15]]), iB: w4(a => [a[6], a[7], a[8], a[16]]), iC: w4(a => [a[9], a[10], a[11], ASIDE[a[17]]]), iQuat: w4(a => [a[12], a[13], a[14], a[17] === 1 ? 50 : 0]), iTint: w4(a => (a[17] === 1 ? [1.08, 1.08, 1.08, 1] : [.9, .9, .9, 1])), iWin: [2, (i, e) => [e[1], e[2]]] },
+      q => dnaMat(q, { gone: l === 3 ? DNA_READ : DNA_GONE, move: DNA_MOVE.replace('DNA_DEEP', l ? '0.3' : '0.12') }, l === 2 ? ['D3_GROWN', 'DNA_RIBBON'] : ['D3_GROWN']), 0); if (r) L.push(r);
+  }
   return { meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), P, of: 'dna.chain', at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L) };
 }
 

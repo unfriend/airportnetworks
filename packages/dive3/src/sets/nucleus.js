@@ -2,15 +2,15 @@
 // file takes its place at this path. A hollow ball for the envelope with rings for its pores, and 46 balls for the chromosomes, number 4 warm.
 SETS.nucleus = function (K) {
   return stStand(K, 'nucleus', { files: ['nucleus'], far: 'nuc.far', *parts(F, L) {   // (a generator: it yields where a load step may end)
-    const c = F.map(x => -x), shell = new StMesh(), T = PL.nuc.terr.CH, lilac = [.26, .20, .42], Fl = Math.hypot(...F); yield;   // (the territories' places are about 40 ms of work of their own)
+    const c = F.map(x => -x), shell = new StMesh(), T = (yield* PL.nuc.terrs()).CH, lilac = [.26, .20, .42], Fl = Math.hypot(...F); yield;   // (the territories' places are about 40 ms of work of their own)
     // (the ball's pole towards the focus, so the grid is finest where we go in)
     const e2 = stUnit(F), e1 = stUnit(stCross(e2, [0, 0, 1])), e3 = stCross(e1, e2), turn = v => [0, 1, 2].map(k => e1[k] * v[0] + e2[k] * v[1] + e3[k] * v[2]);
-    shell.ball(c, 1, 44, 60, { col: [.34, .28, .50], rough: .3, cut: [1, .955] }, turn); yield;
-    shell.ball(c, .955, 30, 44, { col: lilac, rough: .4, cut: [-.955, 1], inside: true }, turn);
-    yield; const shellG = shell.geo(); yield;
+    yield* shell.balling(c, 1, 44, 60, { col: [.34, .28, .50], rough: .3, cut: [1, .955] }, turn); yield;
+    yield* shell.balling(c, .955, 30, 44, { col: lilac, rough: .4, cut: [-.955, 1], inside: true }, turn);
+    yield; const shellG = yield* shell.geoing(); yield;
     // the pores: rings lying on the envelope, the 220 nearest the focus of an even spread
     const NP = 2200, rp = 6e-8 / (Math.pow(10, L) / 2), ring = new StMesh().tube(Array.from({ length: 11 }, (_, i) => [rp * Math.cos(i / 10 * 2 * Math.PI), 0, rp * Math.sin(i / 10 * 2 * Math.PI)]), rp * .34, 5, { col: [.62, .50, .72], rough: .3 }), pores = [];
-    for (let i = 0; i < NP; i++) { const y = 1 - (2 * i + 1) / NP, q = Math.sqrt(1 - y * y), a = i * Math.PI * (3 - Math.sqrt(5)), n = [q * Math.cos(a), y, q * Math.sin(a)], w = Math.sqrt((1 + n[1]) / 2); pores.push({ d: Math.hypot(n[0] - F[0], n[1] - F[1], n[2] - F[2]), p: n.map((v, k) => v * 1.004 + c[k]), q: w < 1e-3 ? [1, 0, 0, 0] : [n[2] / (2 * w), 0, -n[0] / (2 * w), w] }); }
+    for (let i = 0; i < NP; i++) { if (i % 256 === 255) yield; const y = 1 - (2 * i + 1) / NP, q = Math.sqrt(1 - y * y), a = i * Math.PI * (3 - Math.sqrt(5)), n = [q * Math.cos(a), y, q * Math.sin(a)], w = Math.sqrt((1 + n[1]) / 2); pores.push({ d: Math.hypot(n[0] - F[0], n[1] - F[1], n[2] - F[2]), p: n.map((v, k) => v * 1.004 + c[k]), q: w < 1e-3 ? [1, 0, 0, 0] : [n[2] / (2 * w), 0, -n[0] / (2 * w), w] }); }
     pores.sort((a, b) => a.d - b.d); yield;
     const blob = new StMesh().ball([0, 0, 0], 1, 10, 16, { col: [1, 1, 1], rough: .6 }).geo(), rest = T.filter(x => !x.lit), lit = T.find(x => x.lit), at = x => x.p.map((v, k) => v + c[k]);
     const near = Math.min(...rest.map(x => Math.hypot(...at(x)) - x.r * .9)), U = Math.pow(10, L) / 2;

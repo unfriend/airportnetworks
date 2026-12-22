@@ -35,7 +35,7 @@ SETS.cell = function (K) {                 // K: makeKit's { THREE, newSet, rng,
   return Object.assign(set, {
     L: ZL('size_hepatocyte'), Lkey: 'size_hepatocyte', child: diveChild('cell'),   // the child's { at, q, r } from PL
     files: ['cell', 'nucleus'], far: 'cell.lid',           // data/<name>.bin it needs; the picture its parent shows of it
-    build(K, F) {},                        // F: the focus in its units. Returns true to be called again (a step of the load, 50 ms at most; the headset takes about twice what a laptop does)
+    *build(K, F) {},                       // F: the focus in its units. A generator: `yield` after each millisecond of work (below, "How a build is written")
     update(S, t) {},                       // S.dz is Z; t for idle motion only
     drawn(Z) {},                           // optional: whether it draws at Z, where diveOn's rule (8 px to the child's ground at the far sphere) does not do
     cover(Z, view) {}, contains(p, r) {}, sdf(p) {}, prime: [], labels: [], mats: [],
@@ -44,9 +44,26 @@ SETS.cell = function (K) {                 // K: makeKit's { THREE, newSet, rng,
     counts(Z) { return { draws, tris, points, segs, glass, models }; },
   });
 };
-D3_BLANKET(set, K, F), D3_INNER(set, K, F)  // called once by body.js;  D3_CELLS(set, K, F) by lobule.js
+yield* diveOf(D3_BLANKET(set, K, F)), D3_INNER  // called once by body.js;  D3_CELLS(set, K, F) by lobule.js: generators too
                                             // each adds its meshes to set.group and returns { update(S, t), load(Z), counts(Z) }
 ```
+
+**How a build is written.** In a headset the load has 4 ms of each frame, since you move your head while the loading card stands
+before you, and a frame late there is felt. So `build` is a generator and the load runs it until those are over:
+
+- `yield` after at most about 1 ms of work on a laptop: in every loop over vertices, copies or rows, every 256 or so of them. A yield costs nothing
+  while there is time left. Test O fails for a piece over 8 ms. (An old `build` that returns `true` to be called again still runs.)
+- `yield* diveMats(name, make)` for a crowd's materials, one level's a piece; `yield` after any other `D3.mat`.
+- `yield* FORMS.sort(name, px0)` before `FORMS.swarm(name, mat, px0)` for more than 500 copies, the same function to both.
+- `const part = yield* diveOf(D3_CELLS(set, K, F))` for a part of a level made in another file; it takes a part that is no generator as well.
+- **Everything the set will ever draw hangs in `set.group` when the build ends**, hidden or not, since the load sends it to the card from there: its arrays,
+  its programs, its pictures. What does not hang there is told: a mesh's other materials in `mesh.userData.alt = [..]`, geometries
+  kept for later in `set.prime`. A picture is found through its material's uniforms (or `map`). What is not told goes up in the frame that first shows it.
+- An array over about 1 MB goes to the card in one frame all the same: split it, or make it an instanced crowd.
+- Fill typed arrays made once at their full size; no array or object a vertex: the garbage of a build is what makes its longest pauses.
+- Work that needs no three.js and takes long belongs in a Worker: `FORMS.away(work, arg, got, lost)`, `work` a function that stands by itself (it is sent as text),
+  its arrays given back by transfer; `lost` does it by hand, in slices, where there is no Worker.
+- Nothing is made, sorted or filled in an `update`, the first one included.
 
 - `models` in `counts(Z)` is what test C reads: `[{ name, px, level, levels: [{ px, tris }], here }]`, `px` from `D3.px(at, size)`
   now, `level` -1 while nothing is drawn, `here: false` where a thing is left out for another reason than its size. `name` is the
@@ -102,8 +119,17 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
 - One way to see it: **around you** (the focus 1.2 m ahead of the seat and 0.7 m under your eyes, a unit 0.36 m), in VR and AR.
   `story.json` says `life: true`: the grip carries the panel only. dive's *In a ball* is not here (`notes/B1a.md` says what bringing
   it back would take).
-- The load's steps: the sets and frames; the data files (`FORMS.load`, `diveFetch`); the light (`D3.prep`) and the backdrop; each
-  level's `build`; the first drawing; on a page `LENS.warm`.
+- The load's steps (`init`, `e7_app.js`): the scene and the frames; the data files (`FORMS.load`, `diveFetch`) and the grain (`D3.prep`), both
+  made in Workers; the backdrop; each level's `build` and then all it draws with to the card (`diveSend`); on a page `LENS.warm`; the story, explore
+  mode, the panels; each thing drawn once, unseen, with each of its materials (`diveFirst`); in a session the panels painted and sent (`divePanels`).
+- **The pace.** With a session a turn of the load is 4 ms (`LOAD_MS`) after a frame of the session's own has been handed over, and the next waits for
+  the next frame; without one, or when no frame comes for 200 ms, 40 ms at a time. A step or a build gives `LOAD_REST` when it has
+  done enough for one frame (a program asked for, 1 MB sent) or waits for something.
+- **Programs** are asked for one a frame and never waited for: the shell's `compile` would (`three-compat.js`, `link`), so `sendAsk` keeps a program's uniforms
+  from it. When one is ready (`isReady`) a frame asks its uniforms and the next draws with it once, into a target of one pixel.
+- **The program's own start.** `e1_head.js` puts the story's function in brackets, so the browser compiles it off the main thread; nothing in its
+  body may set a timer or make an `Error` (finding the line in 900 KB took a Quest 3 23 ms), so the load begins in a microtask.
+- `LOAD.ms` holds each turn's part of a step, ms: the first place to look when an opening is late.
 - The frame is the engine's part `frame`, pasted into `e7_app.js` with one line changed: `LENS.draw` first, on a page, with the sets' time
   `tSet` (the story's in the story, the wall clock in explore, where the grain and the haze so go on). Test L holds the paste to the engine's.
 - `dispose` lets the scene go, then the models' pictures and files (`FORMS.dispose`): a picture a set holds outside the scene needs nothing of its own.

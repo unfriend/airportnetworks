@@ -29,13 +29,13 @@ const blanketMat = (geo, l) => {
   return D3.mat('dry', { geo, leave: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uGone: BLANKET_GONE, uWool: { value: wool }, uLie: { value: lie }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
 };
 const blanketThings = (geo, l) => l > 1 ? blanketFar(geo) : D3.mat('gloss', { geo, grain: true, leave: true, uniforms: { uGone: BLANKET_GONE, uGrainK: { value: 46 }, uGrainA: { value: .45 }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
-function D3_BLANKET(set, K, F) {
+function* D3_BLANKET(set, K, F) {
   const G = new THREE.Group(), LET = -1.46, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
   if (!FORMS.has('mesh', 'blanket.cloth')) { console.warn('dive3: data/blanket.bin is not loaded (body.js names it in `files`)'); return none; }
-  const parts = [['blanket.cloth', blanketMat, Z => Math.min(.5, .2 * Math.pow(10, .3 - Z))], ['blanket.things', blanketThings, Z => Math.min(.08, .02 * Math.pow(10, .3 - Z))]].map(([name, mat, share]) => {
-    const f = FORMS.figure(name, l => mat(FORMS.geo(name, l), l)), b = FORMS.geo(name, 0).userData.box, size = Math.max(...b[1]); G.add(f);
-    f.children.forEach(o => set.mats.push(o.material)); return { name, f, size, mid: b[0].map((v, i) => v + b[1][i] / 2), share, k: -1, stats: FORMS.stats(name) };
-  });
+  const parts = []; for (const [name, mat, share] of [['blanket.cloth', blanketMat, Z => Math.min(.5, .2 * Math.pow(10, .3 - Z))], ['blanket.things', blanketThings, Z => Math.min(.08, .02 * Math.pow(10, .3 - Z))]]) {
+    const f = FORMS.figure(name, yield* diveMats(name, l => mat(FORMS.geo(name, l), l))), b = FORMS.geo(name, 0).userData.box, size = Math.max(...b[1]); G.add(f);
+    f.children.forEach(o => set.mats.push(o.material)); parts.push({ name, f, size, mid: b[0].map((v, i) => v + b[1][i] / 2), share, k: -1, stats: FORMS.stats(name) }); yield;
+  }
   // how wide one is now, seen from the seat
   const px = (p, Z) => { const s = Math.pow(10, set.L - Z); for (let i = 0; i < 3; i++) at[i] = p.mid[i] * s; return D3.px(at, p.size * s); };
   const level = (p, w) => { const P = p.stats.px; if (w < P[P.length - 1] * 2 / 3) return -1; const i = P.findIndex(v => w >= v); return i < 0 ? P.length - 1 : i; };

@@ -1,7 +1,7 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): own is a fingerprint of the story's own text, comments and spaces left out, and parts the names it takes. A change to a part's text alone changes no record: node tools/engine/reach.mjs names the stories it reaches. Not part of the package's fingerprint.",
-  "own": "e47b4e0767d2a1c9",
-  "defaults": ["e1_head"],
+  "own": "b3c13f52a6932d3a",
+  "defaults": [],
   "takes": ["lbi/web","zoom/nucleus","dive/facts","dive/geodata"],
   "parts": {
     "e1_head": ["D2R","$","fmt","esc","css","K","d_smooth_clamp"],
@@ -10,6 +10,6 @@
     "e4_explore": ["SCENE_SHORT","ctlsOf","ctlShown~2","XS","orbit","ctlValue","ctlOf","CAM_ALIAS","camFor","viewCam","viewIs~2","api","NEXT","exploreStep","pushState","setCtl","showView","flyTo","orbitStep","flyNear","sceneCtl","collabView","collabSetView","chip","cap","setTurn","showTab","updateExtraLabels","_rc","pickAt"],
     "e5_xr": ["WEBXR","XR","_xd","_xq2","_xa","_xX","xrPlace","xrRecenterAsk","xrRecenter","xrLifeHome","xrLabelMode","xrCardMode","xrFreeOn","xrSig","xrWalking","xrPanels","xrRoomOnly","xrAway","_xrNoWalk","xrIdle","compileLate","xrWarm","xrCards","xrAllHere","xrCaption","_fq","yawOf","xrQ","xrSceneRot","xrPanelPose","xrRigTurn","xrFace","xrSettings","LBL_STYLE","labelWords","labelPaint","labelTex","labelRedraw","labelSprite","labelSign","dropSprite","hideLabelXR","placeLabelXR","xrLabelH","xrTip","_prc","pickMemo","pickRay","xrController","xrLetGo","buzz","rayAngles","startDrag","dragGlobe","xrPress","xrPressScene","xrRelease","xrReleaseScene","xrGrab","_gq","carry","xrCarryScene","xrResize","xrPoint","xrBallHit","xrDrag","_xUp","xrBegin","xrPosed","xrPointed","xrUpdate","xrExtraAlpha","xrClickPick","xrMinD","xrZoom","xrMsg","xrStart","xrOnReset","xrEnterScene","xrOnEnter","xrStars","XR_AWAY_MS","xrVisibility","xrFreshStart","xrAdopt","xrEnded","xrOnEnd","xrSetup","xrCap","XR_HOME","xrHomeOK","xrHome","steers","stkCarry","trigOnly","trigFree","holdStick","HS","holdSticks","HOLD","holdDz","holdTrig","holdInit","OWN_ORDER","ownNear","ownUp","ownFacing","ownTurn","ownIdx"],
     "e6_panels": ["head","VC","vfont","cssColor","rr","wrapLines","textBlock","fitText","fitTitle","vButton","swatch","makePanel","panelDepth","panelTick","panelPaint","FADE","FADECV","panelFade","panelSend","panelPatch","sigMain","XR_HERE","XR_TITLE","XR_STEP_LINES","FLOW_BOLD","xrLandingClose","drawStoriesPane","drawMain","STY","storyOpacity","FADEB","drawStoryPane","drawStoryEl","drawExplorePane","flow","head~2","vSlider","stats","sigFoot","drawFoot","drawFootX"],
-    "e7_app": ["AUD","narrationFile","hasNarration","audioSync","audioLabel","audioToggle","SLIDE","slideStop","slideVoice","slideStep","slideTail","slideSound","slideNext","slideSig","SFXQ","sfxCue","sfxHold","sfxN","_sfv","sfxWhere","sfxPlay","sfxHidden","sfxAct","sfxStep","sfxPos","lastNow","EXV","frameLife","pageIdle","applyTheme","LOAD","loadStep","warm","initStart","initKeys","initPlay","initGo","ARR"]
+    "e7_app": ["AUD","narrationFile","hasNarration","audioSync","audioLabel","audioToggle","SLIDE","slideStop","slideVoice","slideStep","slideTail","slideSound","slideNext","slideSig","SFXQ","sfxCue","sfxHold","sfxN","_sfv","sfxWhere","sfxPlay","sfxHidden","sfxAct","sfxStep","sfxPos","lastNow","EXV","frameLife","pageIdle","applyTheme","LOAD","initStart","initKeys","initPlay","initGo","ARR"]
   }
 }

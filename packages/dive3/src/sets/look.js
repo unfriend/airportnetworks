@@ -633,7 +633,9 @@ void main() {
   // ==================================================== the grain and the noise ==
   // drawn at the load, nothing to fetch. uGrain: eight tiles of 256 x 256 that repeat (0 pores, 1 weave, 2 bark and stone, 3 leaf,
   // 4 ripple, 5 wet tissue, 6 membrane, 7 protein): the slope in RG, the height in B, the gloss in A (0.5: none). uNoise: two
-  // soft clouds, a finer one, and plain chance. D3.prep() makes them a slice at a time: call it each load step until true.
+  // soft clouds, a finer one, and plain chance. D3.prep(ms) makes them a slice at a time: call it each load step until true.
+  // GRAIN's own text can also run in a Worker (D3.prep(ms, true): FORMS.away), so it names nothing outside itself; make() gives { out, no }.
+  const GRAIN = () => {
   const N = 256;
   const hash = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 16, 1911520717); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
   // soft noise of p cells across that repeats; the nearest two of p x p strewn points (W: their distances, the nearer's own number)
@@ -680,8 +682,7 @@ void main() {
       if (i % 80 === 79) yield 0;
     }
   }
-  let made = null;
-  function* make() {
+  return function* make() {
     const out = new Uint8Array(N * N * 4 * TILES.length), h = new Float32Array(N * N), gl = new Float32Array(N * N);
     for (let k = 0; k < TILES.length; k++) {
       const f = TILES[k];
@@ -698,16 +699,24 @@ void main() {
       for (let x = 0; x < N; x++, i += 4) { const a = x / N, b = y / N; no[i] = 255 * soft(.5 + 1.5 * (fbm(a, b, 4, 111, 4) - .5)); no[i + 1] = 255 * soft(.5 + 1.5 * (fbm(a, b, 5, 131, 4) - .5)); no[i + 2] = 255 * soft(.5 + 1.4 * (fbm(a, b, 16, 151, 3) - .5)); no[i + 3] = 255 * hash(x, y, 171); }
       if (y % 8 === 7) yield 0;
     }
-    const set = (t, c) => { t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.name = c; return t; };
+    return { out, no };
+  };
+  };
+  function keep({ out, no }) {
+    const N = 256, set = (t, c) => { t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.name = c; return t; };
     u.uNoise.value = set(new THREE.DataTexture(no, N, N), 'd3 noise');
-    u.uGrain.value = old() ? u.uNoise.value : set(new THREE.DataArrayTexture(out, N, N, TILES.length), 'd3 grain');
+    u.uGrain.value = old() ? u.uNoise.value : set(new THREE.DataArrayTexture(out, N, N, out.length / (N * N * 4)), 'd3 grain');
   }
-  // (a call works about 8 ms; true when both pictures are made)
-  function prep() {
+  // (a call works about ms; true when both pictures are made. wait: a Worker makes them if there is one, and until it has the answer is
+  // false at once; without `wait` they are made here and now, whatever is on its way)
+  let made = null, far = 0;
+  function prep(ms = 8, wait = false) {
     if (u.uGrain.value) return true;
-    made = made || make();
-    const t0 = performance.now(); let r; do r = made.next(); while (!r.done && performance.now() - t0 < 8);
-    if (r.done) made = null;
+    if (wait && !far) far = typeof FORMS !== 'undefined' && FORMS.away && FORMS.away(`(arg, give) => { const g = (${GRAIN})()(); let r; do r = g.next(); while (!r.done); give(r.value, [r.value.out.buffer, r.value.no.buffer]); }`, null, v => { if (!u.uGrain.value) keep(v); }, () => { far = -1; }) ? 1 : -1;
+    if (wait && far > 0) return false;
+    made = made || GRAIN()();
+    const t0 = performance.now(); let r; do r = made.next(); while (!r.done && performance.now() - t0 < ms);
+    if (r.done) { made = null; keep(r.value); }
     return r.done;
   }
 

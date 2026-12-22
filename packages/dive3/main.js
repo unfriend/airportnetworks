@@ -4,7 +4,10 @@
 // Runs inside index.html, which owns the page, the renderer and the headset session.
 // Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
 // engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
-HOST.register('dive3', function (HOST) {
+// (The function stands in brackets for a reason: the browser then compiles all of it with the script, off the main thread, where the
+// default head's bare function is only looked over there and compiled when the shell calls it: 40 ms in one go on a Quest 3 for this
+// long a program, in front of the loading card. The rest of this file is the default's, tools/engine/defaults/e1_head.js)
+HOST.register('dive3', (function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp
 // the package's key (its folder's name, from story.json) and its files' addresses: everything it loads goes through
@@ -1478,8 +1481,24 @@ function diveGround() {
   const m = DIVE.bg = new THREE.Mesh(g, D3.mat('haze', { geo: g }));
   m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; DIVE.root.add(m);
 }
-// one level's geometry (a load step: each under 100 ms; a set may build in parts: build returns true while it has more)
-function diveBuild(K, k) { const s = DIVE.sets[k]; return s.build ? s.build(K, DIVE.F[k]) === true : false; }
+// The load's turns (e7_app.js, loadStep): in a headset about 4 ms after each displayed frame, 40 ms a task on a page. Whatever
+// builds at the load stops as soon as diveLate() says the turn is over and goes on in the next one (src/SPEC.md, "How a scene builds").
+// Outside the load (the tests, the harness) a turn never ends.
+const DIVE_TURN = { end: Infinity }, diveLate = () => performance.now() >= DIVE_TURN.end;
+// a generator's work for this turn: its last result once it is done, null while there is more
+function diveGo(run) { let r; do { r = run.next(); if (r.done) return r; } while (!diveLate()); return null; }
+// inside a generator: const x = yield* diveOf(f(..)), whether f is a generator or gives its value at once
+function* diveOf(v) { return v && typeof v.next === 'function' ? yield* v : v; }
+// a model's materials, a step each: FORMS.figure(name, yield* diveMats(name, l => D3.mat(..)))
+function* diveMats(name, make) { const M = []; for (let l = 0; l < FORMS.levels(name); l++) { M.push(make(l)); yield; } return l => M[l]; }
+// one level's geometry, this turn's part of it: true while it has more. build() is best a generator, `*build(K, F) { .. yield; .. }`,
+// with a yield after every 1 ms of work or less; one that returns true while it has more still does, a call a turn
+function diveBuild(K, k) {
+  const s = DIVE.sets[k]; if (!s.build) return false;
+  if (!s.run) { const b = s.build(K, DIVE.F[k]); if (!b || typeof b.next !== 'function') return b === true; s.run = b; }
+  if (!diveGo(s.run)) return true;
+  s.run = null; return false;
+}
 // a set's point sizes follow its scale: a material that shares the kit's uPx gets the set's own, uPx times s
 function divePx(set, s) {
   const px = D3.u.uPx;
@@ -2460,13 +2479,18 @@ const PL = (() => {
   const RADIAL = { 1: 1, 16: 1, 17: 1, 19: 1, 22: 1, 20: 0.5, 4: -1, 5: -0.5, 13: -1, 18: -1, X: -0.5, Y: -0.5 }, NOR = ['13', '14', '15', '21', '22'];
   const rng = seed => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const some = r => { const z = r() * 2 - 1, t = r() * PI * 2, s = sqrt(1 - z * z); return [s * cos(t), z, s * sin(t)]; };
-  const terr = once(() => {
+  // (40 ms of work: `yield* PL.nuc.terrs()` makes it a little at a time at the load, PL.nuc.terr what is left at once)
+  let terrIs = null, terrOn = null;
+  const terrNext = () => { terrOn = terrOn || terrMake(); const r = terrOn.next(); if (r.done) terrIs = r.value; return terrIs; }, terr = () => { while (!terrIs) terrNext(); return terrIs; };
+  function* terrs() { while (!terrNext()) yield; return terrIs; }
+  function* terrMake() {
     const R = rng(4004), NUCL = [{ c: [-0.36, 0.6, 0.12], r: 0.2 }, { c: [-0.2, -0.42, -0.3], r: 0.12 }], CH = [], F = DNUC.Fn;
     MB.forEach((mb, i) => { for (let copy = 0; copy < (i < 22 ? 2 : 1); copy++) CH.push({ i, name: i < 22 ? String(i + 1) : i === 22 ? 'X' : 'Y', mb, copy }); });
     const all = CH.reduce((s, c) => s + c.mb, 0);
     for (const c of CH) { c.r = Math.cbrt(0.5 * c.mb / all) * 0.97; c.tr = clamp(0.47 - 0.24 * (RADIAL[c.name] || 0), 0.15, 0.95 - c.r); c.nor = NOR.includes(c.name); const u = some(R); c.p = mul(u, 0.3 + 0.4 * R()); }
     const lit = CH.find(c => c.name === '4' && c.copy === 0); lit.p = mul(norm(F), len(F) - 0.17); lit.fixed = true; lit.lit = true;   // chromosome 4 at the edge, its surface at the focus
     for (let it = 0; it < 260; it++) {
+      if (it % 4 === 3) yield;
       for (let a = 0; a < CH.length; a++) for (let b = a + 1; b < CH.length; b++) {
         const A = CH[a], B = CH[b], d = sub(B.p, A.p), l = len(d) || 1e-6, m = 0.92 * (A.r + B.r); if (l >= m) continue;
         const push = (m - l) * 0.5, wa = A.fixed ? 0 : B.fixed ? 1 : 0.5, wb = 1 - wa;
@@ -2482,7 +2506,7 @@ const PL = (() => {
     // each a walk kept in a tilted ball; number 4's starts at the focus and goes both ways from it
     const walks = []; let w4 = null, j4 = 0;
     for (const c of CH) {
-      const n = round(c.mb * DNUC.ppm), e1 = some(R), e2 = norm(cross(e1, some(R))), e3 = cross(e1, e2), sa = 0.75 + 0.55 * R(), sb = 0.75 + 0.55 * R(), sc = 1 / (sa * sb);
+      yield; const n = round(c.mb * DNUC.ppm), e1 = some(R), e2 = norm(cross(e1, some(R))), e3 = cross(e1, e2), sa = 0.75 + 0.55 * R(), sb = 0.75 + 0.55 * R(), sc = 1 / (sa * sb);
       const ax = [[e1, sa * c.r], [e2, sb * c.r], [e3, max(0.7, min(1.4, sc)) * c.r]], step = c.r * 0.085 * sqrt(10 / DNUC.ppm) * 0.85;
       const walk = (p, d, m) => { const out = []; for (let k = 0; k < m; k++) {
         const u = some(R), q = sub(p, c.p); let e = 0; for (const [ev, s] of ax) { const x = dot(q, ev) / s; e += x * x; } e = sqrt(e);
@@ -2495,9 +2519,9 @@ const PL = (() => {
       walks.push({ c, pts });
     }
     return { CH, NUCL, walks, w4, j4 };
-  });
+  }
   const NR = 4e-6, walk4 = once(() => terr().w4.map(p => mul(sub(p, DNUC.Fn), NR)));   // number 4's walk in metres from the focus; walk4[PL.nuc.at4] is the focus
-  const nuc = { DNUC, r: NR, get terr() { return terr(); }, get walk4() { return walk4(); }, get at4() { return terr().j4; }, heroPore: [0.22e-6, 0.045e-6, -0.04e-6], fromFocus: p => mul(sub(p, DNUC.Fn), NR) };
+  const nuc = { DNUC, r: NR, get terr() { return terr(); }, terrs, get walk4() { return walk4(); }, get at4() { return terr().j4; }, heroPore: [0.22e-6, 0.045e-6, -0.04e-6], fromFocus: p => mul(sub(p, DNUC.Fn), NR) };
 
   // ---- the slab ------------------------------------------------------------------------------------------------------------------
   // view units over the focus: the cut, the cell's lid (S6's lids in the plane till they sink to the cut), the tide's floor. One
@@ -2556,13 +2580,19 @@ return PL;
 const FORMS = (function () {
 // The story's models (FORMS): reads data/<file>.bin (written by tools/forms/run.mjs, the format in tools/forms/pack.mjs) and
 // hands out geometries, crowds, pictures and numbers. A helpers file, not a set.
-//   FORMS.load(files) -> done()      fetch them all at once; call done() each load step until it says true (10 ms a call)
+//   FORMS.load(files) -> done(ms)    fetch them all at once; call done(ms) each load step until it says true (10 ms a call)
+//   FORMS.sort(name, px0)            for a crowd of over 500 copies, before swarm(name, mat, px0): `yield* FORMS.sort(..)` puts its copies
+//                                    in order a level a piece (the same px0 function to both), so swarm itself is quick
+//   FORMS.away(work, arg, got, lost) work's own text run in a Worker (it may name nothing outside itself): work(arg, give); each
+//                                    give(value, buffers to hand over) comes to got(value). false: no Worker here; lost(why): it failed
 //   FORMS.geo(name, level = 0)       a mesh's geometry, finest first (a crowd's name: its copies on it); userData: box, thickMax, tris, leave
 //   FORMS.crowd(name)  FORMS.tex(name) (its slopes: name + '.nrm')  FORMS.anchor(name)  FORMS.stats(name)
 //   FORMS.figure(name, level => material) -> Group     all levels of one model; g.at(Z, px) shows the one its size asks for
 //   FORMS.swarm(name, level => material, px0) -> Group a crowd, each copy at the level its own size asks for; g.at(Z)
 //   FORMS.trim(mesh, Z)              draws only the clusters that have not left yet (a mesh stored in leaving order)
 //   FORMS.dispose()                  lets every picture and the files go, those still on their way too (the story's dispose, last)
+// The files are fetched, inflated and read, and their pictures decoded, in a Worker made from this file's own text (unpack); what comes
+// back is handed over, not copied, and only wrapped here. Without a Worker, or when it fails, the same is done here in slices.
 // After load nothing is made, uploaded or sorted: at() sets visible, draw ranges, copy counts and uniforms alone.
 const FORMS = (() => {
   const BORN = 0.3, MORPH = 0.2, SMALL = 8 / 12;   // decades to be born and to grow finer; first seen at 2/3 of the coarsest level's px
@@ -2575,15 +2605,63 @@ const FORMS = (() => {
   const clamp = x => (x < 0 ? 0 : x > 1 ? 1 : x), ease = x => { const t = clamp(x); return t * t * (3 - 2 * t); }, decades = (px, from) => Math.log10((px > 1e-9 ? px : 1e-9) / from);
   const get = (kind, all, name) => { const v = all[name]; if (!v) throw new Error(`FORMS: no ${kind} '${name}' (files: ${Object.keys(files).join(', ') || 'none'})`); return v; };
 
+  // ---- away from the frames ----
+  const crew = new Set();   // (what ends each Worker still at work)
+  function away(work, arg, got, lost) {
+    if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return false;
+    let w = null, url = '', t = 0;
+    const end = () => { clearTimeout(t); crew.delete(end); if (w) w.terminate(); w = null; if (url) URL.revokeObjectURL(url); url = ''; }, fail = why => { if (crew.has(end)) { end(); lost(why); } };
+    try {
+      url = URL.createObjectURL(new Blob([`postMessage(0);\nPromise.resolve().then(() => (${work})(${JSON.stringify(arg)}, (v, own) => postMessage([v], own || []))).then(() => postMessage(1), e => postMessage(String(e && e.message || e)));`], { type: 'text/javascript' }));
+      w = new Worker(url);
+    } catch (e) { if (url) URL.revokeObjectURL(url); return false; }
+    crew.add(end); t = setTimeout(() => fail('it never began'), 5000);
+    w.onmessage = e => { const m = e.data; clearTimeout(t); if (!crew.has(end)) return; if (Array.isArray(m)) got(m[0]); else if (m === 1) end(); else if (m !== 0) fail(m); };
+    w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fail(e && e.message || 'an error'); }; w.onmessageerror = () => fail('a message it could not read');
+    return true;
+  }
+  // (in the Worker, so it names nothing of this file's) one file after the other in the order asked for, all fetched at once: { name, buf, head, pics }, or
+  // { name, err }. pics: each map's bytes, colour and alpha joined, as picture() below joins them
+  async function unpack(list, give) {
+    const got = list.map(async f => { const r = await fetch(f[1]); if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }); for (const g of got) g.catch(() => {});
+    const flat = async (part, w, h) => {
+      const b = await createImageBitmap(new Blob([part], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), x = new OffscreenCanvas(b.width, b.height).getContext('2d', { willReadFrequently: true });
+      x.drawImage(b, 0, 0); const d = x.getImageData(0, 0, b.width, b.height); b.close(); return d;
+    };
+    for (let i = 0; i < list.length; i++) {
+      const name = list[i][0];
+      try {
+        let buf = await got[i]; const z = new Uint8Array(buf, 0, 2);
+        if (z[0] === 0x1f && z[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        const dv = new DataView(buf), n = dv.getUint32(4, true); if (dv.getUint32(0, true) !== 0x31463344) throw new Error('is not a D3F1 file');
+        const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), base = Math.ceil((8 + n) / 4) * 4, pics = {}, own = [buf];
+        for (const k in head.maps) {
+          const m = head.maps[k], p = pics[k] = {}, part = a => flat(new Uint8Array(buf, base + a[0], a[1])), keep = (d, to) => { p[to] = { w: d.width, h: d.height, buf: d.data.buffer }; own.push(d.data.buffer); };
+          if (m.nrm) keep(await part(m.nrm), 'nrm');
+          if (m.col) { const c = await part(m.col), o = c.data; if (m.alpha) { const a = (await part(m.alpha)).data; for (let j = 0; j < o.length; j += 4) o[j + 3] = a[j]; } keep(c, 'col'); }
+        }
+        give({ name, buf, head, pics }, own);
+      } catch (e) { give({ name, err: String(e && e.message || e) }); }
+    }
+  }
+
   // ---- reading ----
   const unzip = b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
   function load(names) {
-    for (const f of names) {
-      if (files[f]) continue; const e = files[f] = { name: f, buf: null }, mine = turn; waiting++;
-      fetch(pkgUrl('data/' + f + '.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(unzip)
-        .then(b => { if (mine !== turn) return; e.buf = b; jobs.push(() => open(e)); waiting--; }).catch(x => { if (mine !== turn) return; failed = failed || new Error(`data/${f}.bin: ${x.message}`); waiting--; });
-    }
+    const mine = turn, want = names.filter(f => !files[f]); for (const f of want) { files[f] = { name: f, buf: null }; waiting++; }
+    const left = new Set(want), here = () => { for (const f of left) byHand(files[f]); left.clear(); };
+    // (whole addresses: a Worker made from text has no folder of its own)
+    if (want.length && !away(unpack, want.map(f => { const u = pkgUrl('data/' + f + '.bin'); return [f, typeof location === 'undefined' ? u : new URL(u, location.href).href]; }), v => {
+      if (mine !== turn || !left.delete(v.name)) return; const e = files[v.name]; if (v.err) { byHand(e); return; }   // (a file it could not read is asked for once more here, and says why)
+      e.buf = v.buf; e.head = v.head; e.pics = v.pics; jobs.push(() => open(e)); waiting--;
+    }, () => { if (mine === turn) here(); })) here();
     return done;
+  }
+  // the old way, on the page itself: where there is no Worker, or its work failed
+  function byHand(e) {
+    const mine = turn, f = e.name;
+    fetch(pkgUrl('data/' + f + '.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(unzip)
+      .then(b => { if (mine !== turn) return; e.buf = b; jobs.push(() => open(e)); waiting--; }).catch(x => { if (mine !== turn) return; failed = failed || new Error(`data/${f}.bin: ${x.message}`); waiting--; });
   }
   // one slice: at most about `ms`; true when everything is in
   function done(ms = 10) {
@@ -2593,12 +2671,14 @@ const FORMS = (() => {
   }
   function open(e) {
     const dv = new DataView(e.buf); if (dv.getUint32(0, true) !== 0x31463344) throw new Error(`data/${e.name}.bin is not a D3F1 file`);
-    const n = dv.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(e.buf, 8, n))), base = Math.ceil((8 + n) / 4) * 4; e.head = h;
+    const n = dv.getUint32(4, true), h = e.head || JSON.parse(new TextDecoder().decode(new Uint8Array(e.buf, 8, n))), base = Math.ceil((8 + n) / 4) * 4; e.head = h;
     const view = a => new TYPE[a[2]](e.buf, base + a[0], a[1]), once = (all, k, v) => { if (all[k]) throw new Error(`FORMS: '${k}' is in two files (${e.name} is one)`); all[k] = v; };
     for (const k in h.anchors) once(anchors, k, { v: h.anchors[k] });
     stats[e.name] = h.stats || {}; for (const k in h.stats) if (h.stats[k] && h.stats[k].px) stats[k] = h.stats[k];
     for (const k in h.meshes) { const L = []; once(meshes, k, L); h.meshes[k].forEach((l, i) => jobs.push(() => { L[i] = geoOf(k + ' ' + i, l, view); })); }
     for (const k in h.crowds) { const c = h.crowds[k], A = c.arrays; once(crowds, k, { of: c.of, n: c.n, pos: view(A.iPos), quat: view(A.iQuat), tint: view(A.iTint), win: view(A.iWin), geos: [] }); }
+    // (the Worker's pictures are plain bytes by now)
+    if (e.pics) { for (const k in e.pics) { const p = e.pics[k], put = (q, name, colour) => jobs.push(() => { texs[name] = texOf(new THREE.DataTexture(new Uint8Array(q.buf), q.w, q.h, THREE.RGBAFormat), name, colour, h.maps[k]); }); if (p.nrm) put(p.nrm, k + '.nrm', false); if (p.col) put(p.col, k, true); } e.pics = null; return; }
     for (const k in h.maps) { const m = h.maps[k], part = a => createImageBitmap(new Blob([new Uint8Array(e.buf, base + a[0], a[1])], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); picture(k, m, part); }
   }
   function geoOf(name, l, view) {
@@ -2666,18 +2746,21 @@ const FORMS = (() => {
   // a crowd's copies on each level: a copy is there from its Zin, on the coarsest level; the next takes over where it has
   // grown to that level's px (it is `from` px wide at its Zin; or px0(i) is given: its px at Z 0), up to its own Zout.
   // Every level keeps only the copies that ever reach it, in leaving order
-  function copies(name, c, px0) {
+  const copies = (name, c, px0) => { const g = sorted(name, c, px0); let r; do r = g.next(); while (!r.done); return r.value; };
+  function* sorted(name, c, px0) {
+    if (px0 && c.own && c.own.px0 === px0) return c.own.out;
     if (c.geos.length && !px0) return c.geos;
     const L = get('mesh', meshes, c.of), P = pxOf(c.of, L.length), last = L.length - 1, from = P[last] * SMALL, W = c.win, start = (i, l) => (l === last ? W[2 * i] : px0 ? Math.min(W[2 * i], Math.log10(px0(i) / P[l])) : W[2 * i] - Math.log10(P[l] / from)), out = [];
     for (let l = 0; l <= last; l++) {
-      const I = []; for (let i = 0; i < c.n; i++) { const a = start(i, l), b = Math.max(W[2 * i + 1], l ? start(i, l - 1) : -Infinity); if (a > b) I.push([i, a, b]); }
-      I.sort((p, q) => p[2] - q[2] || p[0] - q[0]);
+      const I = []; for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; const a = start(i, l), b = Math.max(W[2 * i + 1], l ? start(i, l - 1) : -Infinity); if (a > b) I.push([i, a, b]); }
+      yield; I.sort((p, q) => p[2] - q[2] || p[0] - q[0]); yield;
       const n = I.length, pick = (a, k) => { const o = new a.constructor(k * n); for (let j = 0; j < n; j++) for (let e = 0; e < k; e++) o[k * j + e] = a[k * I[j][0] + e]; return o; }, win = new Float32Array(2 * n); let top = -Infinity; I.forEach((e, j) => { win[2 * j] = e[1]; win[2 * j + 1] = e[2]; top = Math.max(top, e[1]); });
-      const g = new THREE.InstancedBufferGeometry(), s = L[l]; g.name = `${name} ${l}`; g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
+      yield; const g = new THREE.InstancedBufferGeometry(), s = L[l]; g.name = `${name} ${l}`; g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
       for (const [k, a] of [['iPos', pick(c.pos, 4)], ['iQuat', pick(c.quat, 4)], ['iTint', pick(c.tint, 4)], ['iWin', win]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, ATTR[k][0], !!ATTR[k][1]));
       g.userData = Object.assign({}, s.userData, { leave: null, win, n, top }); g.boundingSphere = s.boundingSphere; g.instanceCount = 0; out.push(g);
     }
-    if (!px0) c.geos = out; return out;
+    if (!px0) c.geos = out; else c.own = { px0, out };
+    return out;
   }
   // on every level but the coarsest a copy is not born again: it starts on the coarser level's surface and grows out of it,
   // each at its own time: sets/look.js does so where D3_GROWN is defined
@@ -2696,9 +2779,9 @@ const FORMS = (() => {
     return G;
   }
   // (geometries are let go with the scene that shows them; the pictures and the files' memory here)
-  function dispose() { turn++; waiting = 0; failed = null; jobs.length = 0; for (const k in texs) { texs[k].dispose(); delete texs[k]; } for (const b of [...open_]) shut(b); for (const all of [files, meshes, crowds, anchors, stats]) for (const k in all) delete all[k]; }
+  function dispose() { for (const end of [...crew]) end(); turn++; waiting = 0; failed = null; jobs.length = 0; for (const k in texs) { texs[k].dispose(); delete texs[k]; } for (const b of [...open_]) shut(b); for (const all of [files, meshes, crowds, anchors, stats]) for (const k in all) delete all[k]; }
   return {
-    load, geo, figure, swarm, trim, dispose, crowd: name => get('crowd', crowds, name), tex: name => get('picture', texs, name), anchor: name => (anchors[name] ? anchors[name].v : null), stats: name => stats[name] || {},
+    load, geo, levels: name => (crowds[name] ? get('mesh', meshes, crowds[name].of) : get('mesh', meshes, name)).length, figure, swarm, trim, dispose, away, sort: (name, px0) => sorted(name, get('crowd', crowds, name), px0), crowd: name => get('crowd', crowds, name), tex: name => get('picture', texs, name), anchor: name => (anchors[name] ? anchors[name].v : null), stats: name => stats[name] || {},
     has: (kind, name) => !!({ mesh: meshes, crowd: crowds, tex: texs, anchor: anchors })[kind][name],
   };
 })();
@@ -3342,7 +3425,9 @@ void main() {
   // ==================================================== the grain and the noise ==
   // drawn at the load, nothing to fetch. uGrain: eight tiles of 256 x 256 that repeat (0 pores, 1 weave, 2 bark and stone, 3 leaf,
   // 4 ripple, 5 wet tissue, 6 membrane, 7 protein): the slope in RG, the height in B, the gloss in A (0.5: none). uNoise: two
-  // soft clouds, a finer one, and plain chance. D3.prep() makes them a slice at a time: call it each load step until true.
+  // soft clouds, a finer one, and plain chance. D3.prep(ms) makes them a slice at a time: call it each load step until true.
+  // GRAIN's own text can also run in a Worker (D3.prep(ms, true): FORMS.away), so it names nothing outside itself; make() gives { out, no }.
+  const GRAIN = () => {
   const N = 256;
   const hash = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 16, 1911520717); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
   // soft noise of p cells across that repeats; the nearest two of p x p strewn points (W: their distances, the nearer's own number)
@@ -3389,8 +3474,7 @@ void main() {
       if (i % 80 === 79) yield 0;
     }
   }
-  let made = null;
-  function* make() {
+  return function* make() {
     const out = new Uint8Array(N * N * 4 * TILES.length), h = new Float32Array(N * N), gl = new Float32Array(N * N);
     for (let k = 0; k < TILES.length; k++) {
       const f = TILES[k];
@@ -3407,16 +3491,24 @@ void main() {
       for (let x = 0; x < N; x++, i += 4) { const a = x / N, b = y / N; no[i] = 255 * soft(.5 + 1.5 * (fbm(a, b, 4, 111, 4) - .5)); no[i + 1] = 255 * soft(.5 + 1.5 * (fbm(a, b, 5, 131, 4) - .5)); no[i + 2] = 255 * soft(.5 + 1.4 * (fbm(a, b, 16, 151, 3) - .5)); no[i + 3] = 255 * hash(x, y, 171); }
       if (y % 8 === 7) yield 0;
     }
-    const set = (t, c) => { t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.name = c; return t; };
+    return { out, no };
+  };
+  };
+  function keep({ out, no }) {
+    const N = 256, set = (t, c) => { t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.name = c; return t; };
     u.uNoise.value = set(new THREE.DataTexture(no, N, N), 'd3 noise');
-    u.uGrain.value = old() ? u.uNoise.value : set(new THREE.DataArrayTexture(out, N, N, TILES.length), 'd3 grain');
+    u.uGrain.value = old() ? u.uNoise.value : set(new THREE.DataArrayTexture(out, N, N, out.length / (N * N * 4)), 'd3 grain');
   }
-  // (a call works about 8 ms; true when both pictures are made)
-  function prep() {
+  // (a call works about ms; true when both pictures are made. wait: a Worker makes them if there is one, and until it has the answer is
+  // false at once; without `wait` they are made here and now, whatever is on its way)
+  let made = null, far = 0;
+  function prep(ms = 8, wait = false) {
     if (u.uGrain.value) return true;
-    made = made || make();
-    const t0 = performance.now(); let r; do r = made.next(); while (!r.done && performance.now() - t0 < 8);
-    if (r.done) made = null;
+    if (wait && !far) far = typeof FORMS !== 'undefined' && FORMS.away && FORMS.away(`(arg, give) => { const g = (${GRAIN})()(); let r; do r = g.next(); while (!r.done); give(r.value, [r.value.out.buffer, r.value.no.buffer]); }`, null, v => { if (!u.uGrain.value) keep(v); }, () => { far = -1; }) ? 1 : -1;
+    if (wait && far > 0) return false;
+    made = made || GRAIN()();
+    const t0 = performance.now(); let r; do r = made.next(); while (!r.done && performance.now() - t0 < ms);
+    if (r.done) { made = null; keep(r.value); }
     return r.done;
   }
 
@@ -3998,6 +4090,8 @@ function stTan(n, t) {
   const a = Math.atan2(stDot(t, [m, s + n[1] * n[1] * k, -n[1]]), stDot(t, [1 + s * n[0] * n[0] * k, s * m, -s * n[0]]));
   return Math.round(((a / (2 * Math.PI)) % 1 + 1) % 1 * 256) & 255;
 }
+// a generator run to its end at once
+const stAll = g => { let r; do r = g.next(); while (!r.done); return r.value; };
 // a mesh in the making. o of each shape: { col (linear rgb), ao, rough, cut ([this surface's signed radius, the solid's
 // other], model units), thick (model units), part }
 class StMesh {
@@ -4015,16 +4109,19 @@ class StMesh {
     if (d < 0) this.i.push(a, c, b); else this.i.push(a, b, c);
   }
   // rows of a ring each, joined: at(j, i) gives [p, n, o]; closed round
-  rings(rows, sides, at, open = false) {
+  rings(rows, sides, at, open = false) { return stAll(this.ringing(rows, sides, at, open)); }
+  // (the same a few rows at a time, for a load step: yield* m.ringing(..); geoing() is geo's)
+  *ringing(rows, sides, at, open = false) {
     const id = [], w = open ? sides + 1 : sides;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < w; i++) id.push(this.v(...at(j, i)));
-    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < sides; i++) { const a = j * w + i, b = j * w + (i + 1) % w, c = a + w, d = b + w; this.t(id[a], id[b], id[d]); this.t(id[a], id[d], id[c]); }
+    for (let j = 0; j < rows; j++) { if (j % 2) yield; for (let i = 0; i < w; i++) id.push(this.v(...at(j, i))); }
+    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < sides; i++) { if (!i && j % 4 === 3) yield; const a = j * w + i, b = j * w + (i + 1) % w, c = a + w, d = b + w; this.t(id[a], id[b], id[d]); this.t(id[a], id[d], id[c]); }
     return this;
   }
   // an ellipsoid, r a number or [x, y, z]; turn: v => v (a rotation)
-  ball(c, r, rows, sides, o = {}, turn = v => v) {
+  ball(...a) { return stAll(this.balling(...a)); }
+  *balling(c, r, rows, sides, o = {}, turn = v => v) {
     const R = Array.isArray(r) ? r : [r, r, r], u = Array.isArray(r) ? null : r, s = o.inside ? -1 : 1;
-    return this.rings(rows + 1, sides, (j, i) => {
+    return yield* this.ringing(rows + 1, sides, (j, i) => {
       const a = Math.PI * j / rows, b = 2 * Math.PI * i / sides, d = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
       const q = turn([d[0] * R[0], d[1] * R[1], d[2] * R[2]]), n = turn(stUnit([d[0] / R[0], d[1] / R[1], d[2] / R[2]]));
       return [[c[0] + q[0], c[1] + q[1], c[2] + q[2]], n.map(x => x * s), Object.assign({ cut: u ? [u * s, 0] : undefined }, o, typeof o.col === 'function' ? { col: o.col(d) } : null)];
@@ -4059,14 +4156,16 @@ class StMesh {
     return this;
   }
   // the file format's arrays, the places as f32 (a box of 0 and 1), as FORMS.geo gives them
-  geo() {
+  geo() { return stAll(this.geoing()); }
+  *geoing() {
     const n = this.p.length / 3, g = new THREE.BufferGeometry(), A = (name, a, k, norm) => g.setAttribute(name, new THREE.BufferAttribute(a, k, norm));
-    let tm = 0; for (let i = 0; i < n; i++) tm = Math.max(tm, this.b[4 * i + 2]); tm = tm || 1;
+    let tm = 0; for (let i = 0; i < n; i++) tm = Math.max(tm, this.b[4 * i + 2]); tm = tm || 1; yield;
     // (aCut is a share of the box's longest side, and the box here is 1: a cut radius over 1 does not fit, so the box grows)
-    let mx = 1; for (const x of this.k) mx = Math.max(mx, Math.abs(x) * 1.001);
+    let mx = 1; for (let i = 0; i < 2 * n; i++) mx = Math.max(mx, Math.abs(this.k[i]) * 1.001); yield;
     const pos = new Float32Array(3 * n), nrm = new Int16Array(2 * n), col = new Uint8Array(4 * n), bake = new Uint8Array(4 * n), kind = new Uint8Array(4 * n), uv = new Uint16Array(2 * n), cut = new Int16Array(2 * n);
     const by = x => Math.max(0, Math.min(255, Math.round(x * 255)));
     for (let i = 0; i < n; i++) {
+      if (i % 256 === 255) yield;
       for (let k = 0; k < 3; k++) { pos[3 * i + k] = this.p[3 * i + k] / mx; col[4 * i + k] = by(Math.sqrt(Math.max(0, this.c[4 * i + k]))); }
       col[4 * i + 3] = by(this.c[4 * i + 3]);
       nrm.set(stOct([this.n[3 * i], this.n[3 * i + 1], this.n[3 * i + 2]]), 2 * i);
@@ -4080,13 +4179,15 @@ class StMesh {
   }
 }
 // copies of a mesh: list of { p, s, q ([x, y, z, w]), tint (0..1 rgb as painted), win ([Z in, Z out]) }, in leaving order
-function stCrowd(g, list) {
+const stCrowd = (g, list) => stAll(stCrowding(g, list));
+function* stCrowding(g, list) {
   const L = list.slice().sort((a, b) => (a.win ? a.win[1] : -99) - (b.win ? b.win[1] : -99)), n = L.length, i = new THREE.InstancedBufferGeometry();
   const pos = new Float32Array(4 * n), quat = new Int16Array(4 * n), tint = new Uint8Array(4 * n), win = new Float32Array(2 * n);
-  L.forEach((c, j) => {
+  yield; for (let j = 0; j < n; j++) {
+    const c = L[j]; if (j % 128 === 127) yield;
     pos.set([c.p[0], c.p[1], c.p[2], c.s === undefined ? 1 : c.s], 4 * j); quat.set((c.q || [0, 0, 0, 1]).map(stS16), 4 * j);
     tint.set((c.tint || [1, 1, 1]).map(x => Math.round(Math.max(0, Math.min(1, x)) * 255)).concat(255), 4 * j); win.set(c.win || [99, -99], 2 * j);
-  });
+  }
   i.index = g.index; for (const k in g.attributes) i.setAttribute(k, g.attributes[k]);
   i.setAttribute('iPos', new THREE.InstancedBufferAttribute(pos, 4)); i.setAttribute('iQuat', new THREE.InstancedBufferAttribute(quat, 4, true));
   i.setAttribute('iTint', new THREE.InstancedBufferAttribute(tint, 4, true)); i.setAttribute('iWin', new THREE.InstancedBufferAttribute(win, 2));
@@ -4113,7 +4214,7 @@ function stParts(set, L, parts, name = null) {
   if (name) { G.name = 'd3:' + name; set.group.add(G); }
   for (const p of parts) {
     p.meshes = p.levels.map((l, i) => {
-      const o = new THREE.Mesh(l.geo, p.mat(i, l.geo));
+      const o = new THREE.Mesh(l.geo, l.mat || p.mat(i, l.geo));   // (l.mat: made in a step before, stStand)
       o.name = p.name; o.frustumCulled = false; o.visible = false; o.renderOrder = p.order || 0;
       G.add(o); set.mats.push(o.material);
       return o;
@@ -4180,22 +4281,19 @@ const stAdd = (...L) => ({
   counts: Z => L.map(l => l.counts(Z)).reduce((a, b) => ({ draws: a.draws + b.draws, tris: a.tris + b.tris, points: a.points + b.points, segs: a.segs + b.segs, glass: a.glass + b.glass, models: (a.models || []).concat(b.models || []) })),
 });
 // a whole stand-in set in the contract's shape: o { files, far, sdf, cover, parts(F, L) -> [the parts, or what stParts or a
-// D3_* call gave], labels, drawn, rings() -> [k0, k1] (the land's rings it needs, made over several steps) }
+// D3_* call gave] (a generator or not: `yield* stLanding(..)`, `yield* m.geoing()`), labels, drawn, rings() -> [k0, k1] (the land's rings it needs) }
 function stStand(K, key, o) {
   const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey);
-  let P = null, run = null;
+  let P = null;
   const F0 = () => set.F || [0, 0, 0];
   return Object.assign(set, {
     L, Lkey, child: diveChild(key), files: o.files || [], far: o.far || null, prime: [], labels: o.labels || [], stand: true,
-    build(K2, F) {
-      const t1 = performance.now(); if (o.rings && (stRowsReady(...o.rings()) || performance.now() - t1 > 5)) return true;   // (the last rows are a step of their own)
-      // (parts may be a generator: it yields where it can stop, and goes on in the next step once 20 ms are gone)
-      let parts = run || o.parts(F, L, set);
-      if (typeof parts.next === 'function') { run = parts; let r; const t0 = performance.now(); do r = run.next(); while (!r.done && performance.now() - t0 < 20); if (!r.done) return true; parts = r.value; run = null; }
-      const own = parts.filter(p => p.levels), more = parts.filter(p => p.update);
+    *build(K2, F) {
+      if (o.rings) yield* stRowsMade(...o.rings());
+      const parts = yield* diveOf(o.parts(F, L, set)), own = parts.filter(p => p.levels), more = parts.filter(p => p.update);
+      for (const p of own) for (let i = 0; i < p.levels.length; i++) { p.levels[i].mat = p.mat(i, p.levels[i].geo); yield; }
       P = stAdd(...(own.length ? [stParts(set, L, own)] : []), ...more);
       set.group.traverse(o => { if (o.geometry) set.prime.push(o.geometry); });
-      return false;
     },
     update(S, t) { P.update(S, t); },
     // (test H's: what lies behind another is not shaded, so a level is at most 1.1 of the view, less what its child covers)
@@ -4230,11 +4328,11 @@ function stLandAt(e, n) {   // land 1, sea 0 at metres east and north of the spo
   let s = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) s += ST_MASK.land[(v + b) * M.w + ((u + a + M.w) % M.w)] ? 1 : 0;
   return s / 9;
 }
-function stRiver(e, n) {   // metres from the river's middle line
-  if (!ST_RIVER) ST_RIVER = PL.danube().filter(p => Math.hypot(p[0], p[1]) < 9e5);
-  let d = 1e9; const R = ST_RIVER;
-  for (let i = 0; i < R.length - 1; i++) { const a = R[i], b = R[i + 1], x = b[0] - a[0], y = b[1] - a[1], f = Math.max(0, Math.min(1, ((e - a[0]) * x + (n - a[1]) * y) / (x * x + y * y || 1))); d = Math.min(d, Math.hypot(e - a[0] - f * x, n - a[1] - f * y)); }
-  return d;
+function stRiver(e, n) {   // metres from the river's middle line (squares first, the root once: 180 pieces a corner of the land)
+  if (!ST_RIVER) { const R = PL.danube().filter(p => Math.hypot(p[0], p[1]) < 9e5); ST_RIVER = new Float64Array(5 * Math.max(0, R.length - 1)); for (let i = 0; i < R.length - 1; i++) { const a = R[i], b = R[i + 1], x = b[0] - a[0], y = b[1] - a[1]; ST_RIVER.set([a[0], a[1], x, y, x * x + y * y || 1], 5 * i); } }
+  let d = 1e18; const R = ST_RIVER;
+  for (let i = 0; i < R.length; i += 5) { const u = e - R[i], v = n - R[i + 1], x = R[i + 2], y = R[i + 3]; let f = (u * x + v * y) / R[i + 4]; f = f < 0 ? 0 : f > 1 ? 1 : f; const p = u - f * x, q = v - f * y, k = p * p + q * q; if (k < d) d = k; }
+  return Math.sqrt(d);
 }
 const ST_C = { sea: [.02, .06, .14], land: [.13, .17, .06], dry: [.26, .22, .11], town: [.26, .22, .19], grass: [.10, .19, .045], water: [.05, .10, .15], snow: [.7, .72, .76] };
 function stLandCol(e, n) {
@@ -4251,11 +4349,13 @@ function stLandCol(e, n) {
 const stHigh = (e, n) => { const d = Math.hypot(e, n); return d < 4500 ? 0 : (PL.ground(e, n) - PL.ground(0, 0)) * PL.exag(d) * stSm(4500, 9000, d); };
 // one ring of it, made once and kept: places (m, content's axes, from the focus), normals, colours. k null: the foot.
 const ST_ROW = new Map();
-function stRow(k) {
+const stRow = k => stAll(stRowing(k));
+function* stRowing(k) {
   if (ST_ROW.has(k)) return ST_ROW.get(k);
   const R = ST_RE(), y0 = stFoot(), F = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]), r = k === null ? 0 : Math.min(Math.PI * R * .9999, Math.pow(ST_Q, k)), P = new Float64Array(3 * ST_N), N = new Float64Array(3 * ST_N), C = [];
   const at = (q, a) => { const e = q * Math.sin(a), n = q * Math.cos(a), th = q / R, h = R + stHigh(e, n), s = Math.sin(th) * h; return [s * Math.sin(a) - F[0], y0 + h * Math.cos(th) - R, -s * Math.cos(a) - F[2]]; };
   for (let i = 0; i < ST_N; i++) {
+    if (i % 4 === 3) yield;
     const a = 2 * Math.PI * i / ST_N, p = at(r, a), up = stUnit([p[0] + F[0], p[1] - y0 + R, p[2] + F[2]]); let nn = up;
     if (r > 4500 && r < 9e4) { const t = at(r * 1.04, a), u = at(r, a + .04); nn = stUnit(stCross([t[0] - p[0], t[1] - p[1], t[2] - p[2]], [u[0] - p[0], u[1] - p[1], u[2] - p[2]])); if (stDot(nn, up) < 0) nn = nn.map(x => -x); }
     P.set(p, 3 * i); N.set(nn, 3 * i); C.push(stLandCol(r * Math.sin(a), r * Math.cos(a)));
@@ -4264,14 +4364,14 @@ function stRow(k) {
   return o;
 }
 // the rows of rings k0 (null: down to the foot itself) to k1, from the rim inwards, so a draw range drops what a child has
-// taken over; stRowsReady makes them for at most about 25 ms a call (a Quest 3 takes twice what a laptop takes over them) (true: there is more to do)
+// taken over; stRowsMade makes them, a few corners at a time
 const stRows = (k0, k1) => { const rows = []; for (let k = k1; k >= (k0 === null ? 0 : k0); k--) rows.push(k); if (k0 === null) rows.push(null); return rows; };
-function stRowsReady(k0, k1) { if (stMasks()) return true; const t0 = performance.now(); for (const k of stRows(k0, k1)) if (!ST_ROW.has(k)) { if (performance.now() - t0 > 25) return true; stRow(k); } return false; }
+function* stRowsMade(k0, k1) { stMasks(); yield; for (const k of stRows(k0, k1)) if (!ST_ROW.has(k)) yield* stRowing(k); }
 // the part of the land from ring k0 to k1, for a level: its unit in metres, its turn undone
-function stGround(key, k0, k1) {
+function* stGround(key, k0, k1) {
   const m = new StMesh(), U = ZF(DIVE_LKEY[key]) / 2, qi = dqInv(DIVE.Q[key]), rows = stRows(k0, k1).map(stRow), v = (A, i) => dqRot(qi, [A[3 * i], A[3 * i + 1], A[3 * i + 2]]);
-  m.rings(rows.length, ST_N, (j, i) => [v(rows[j].P, i).map(x => x / U), v(rows[j].N, i), { col: rows[j].C[i], rough: .8 }]);
-  return m.geo();
+  yield* m.ringing(rows.length, ST_N, (j, i) => [v(rows[j].P, i).map(x => x / U), v(rows[j].N, i), { col: rows[j].C[i], rough: .8 }]);
+  return yield* m.geoing();
 }
 // No triangle of a ground is smaller than a pixel: inside 36 px of the focus (ST_PIN units) every corner goes to the foot itself, so what is
 // left there is one fan. Rings of a pixel and less, thousands of them on a few pixels, were the ragged black hole a Quest 3 showed at the
@@ -4280,8 +4380,9 @@ function stGround(key, k0, k1) {
 const ST_PIN = 36 / DIVE_PX, stHand = (key, k) => Math.min(stOnAt(key), Math.log10(2 * DIVE_PX * Math.pow(ST_Q, k) / 40));
 const ST_PINNED = 'uniform highp vec4 uPin; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d, d) < uPin.w) p = uPin.xyz; }';
 // a ground's part: whole while the child is not drawn yet (Z over `hand`), then without what lies inside ring k0
-function stLand(key, k0, k1, hand, share, o = {}) {
-  const g = stGround(key, hand === null ? k0 : hand === 99 ? k0 : null, k1), full = g.index.count, cut = 6 * ST_N * (k1 - k0), P = g.attributes.position, mx = g.userData.box[1][0], e = P.count - 1, uPin = { value: new THREE.Vector4(P.getX(e) * mx, P.getY(e) * mx, P.getZ(e) * mx, 0) }, L = ZL(DIVE_LKEY[key]), foot = hand !== 99 && (hand !== null || k0 === null);
+const stLand = (...a) => stAll(stLanding(...a));
+function* stLanding(key, k0, k1, hand, share, o = {}) {
+  const g = yield* stGround(key, hand === null ? k0 : hand === 99 ? k0 : null, k1), full = g.index.count, cut = 6 * ST_N * (k1 - k0), P = g.attributes.position, mx = g.userData.box[1][0], e = P.count - 1, uPin = { value: new THREE.Vector4(P.getX(e) * mx, P.getY(e) * mx, P.getZ(e) * mx, 0) }, L = ZL(DIVE_LKEY[key]), foot = hand !== 99 && (hand !== null || k0 === null);
   const n = Z => (hand !== null && Z <= hand ? cut : full);
   return Object.assign({ name: 'ground', levels: [{ px: 0, geo: g }], mat: (l, geo) => D3.mat('dry', { geo, pull: o.pull, move: ST_PINNED, uniforms: { uPin } }), share, tris: Z => n(Z) / 3, set(Z, U, mesh) { mesh.geometry.setDrawRange(0, n(Z)); uPin.value.w = foot ? Math.pow(ST_PIN * Math.pow(10, Z - L), 2) : 0; } }, o);
 }
@@ -4644,11 +4745,11 @@ void main() { vec2 q = clamp(min(vQ, 1.0 - vQ) * vS, 0.0, 1.0); q = q * q * (3.0
 // file takes its place at this path. The Earth as a grid about Vienna, land and sea from geodata.js, with a thin air round it.
 SETS.globe = function (K) {
   const kr = stRing(2.5e6), kPole = stRing(Math.PI * ST_RE()) + 1;
-  return stStand(K, 'globe', { files: ['earth'], reach: 1.025, rings: () => [kr, kPole], parts(F) {
-    const air = new StMesh().ball([-F[0], -F[1], -F[2]], 1.02, 24, 48, { col: D3.lin('#9cc8ff'), thick: .02 });
+  return stStand(K, 'globe', { files: ['earth'], reach: 1.025, rings: () => [kr, kPole], *parts(F) {
+    const air = yield* new StMesh().balling([-F[0], -F[1], -F[2]], 1.02, 24, 48, { col: D3.lin('#9cc8ff'), thick: .02 }); yield; const airG = yield* air.geoing(), land = yield* stLanding('globe', kr, kPole, 99, Z => Math.min(.7, .35 * Math.pow(10, 7.1 - Z) ** 2), { pull: true });
     return [
-      stLand('globe', kr, kPole, 99, Z => Math.min(.7, .35 * Math.pow(10, 7.1 - Z) ** 2), { pull: true }),
-      { name: 'air', size: 2, at: [-F[0], -F[1], -F[2]], levels: [{ px: 8, geo: air.geo() }], mat: (l, geo) => D3.mat('glass', { geo, pull: true }), to: 5.9, share: .15, order: 20, born: false,
+      land,
+      { name: 'air', size: 2, at: [-F[0], -F[1], -F[2]], levels: [{ px: 8, geo: airG }], mat: (l, geo) => D3.mat('glass', { geo, pull: true }), to: 5.9, share: .15, order: 20, born: false,
         // (it sinks under the ground as we come near, so it never goes at once)
         set(Z, u, o) { const k = .03 * stSm(6.9, 5.95, Z); o.scale.setScalar(1 - k); o.position.set(-F[0] * k, -F[1] * k, -F[2] * k); } },
     ];
@@ -4658,7 +4759,7 @@ SETS.globe = function (K) {
 // All the way in 3, region: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S1's own
 // file takes its place at this path. The ground from 60 km to 2,500 km about Vienna, flat colour, with PL.ground's heights.
 SETS.region = function (K) {
-  return stStand(K, 'region', { files: ['earth'], far: 'E1', rings: () => [null, stRing(2.5e6)], parts: () => [stLand('region', stRing(6e4), stRing(2.5e6), stHand('city', stRing(6e4)), .7, { pull: true })] });
+  return stStand(K, 'region', { files: ['earth'], far: 'E1', rings: () => [null, stRing(2.5e6)], *parts() { return [yield* stLanding('region', stRing(6e4), stRing(2.5e6), stHand('city', stRing(6e4)), .7, { pull: true })]; } });
 };
 
 // All the way in 3, city: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S2's own
@@ -4668,8 +4769,8 @@ SETS.city = function (K) {
     const U = Math.pow(10, L) / 2, eF = F[0] - PL.geo.city(...PL.geo.spot)[0], nF = -(F[2] - PL.geo.city(...PL.geo.spot)[2]), y0 = stFoot() / U;
     const at = (e, n, h = 0) => [e / U - eF, y0 + (h - (e * e + n * n) / (2 * ST_RE())) / U, -n / U + nF];
     // the blocks: 110 m apart over the town, none in the park or on the river
-    const box = new StMesh().prism([[-42, -34], [42, -34], [42, 34], [-42, 34]].map(p => p.map(v => v / U)), 0, 21 / U, { col: [.55, .42, .33], side: { col: [.5, .42, .36] } }).geo(), list = [];
-    for (let j = -42; j <= 42; j++) { if (j % 4 === 0) yield; for (let i = -42; i <= 42; i++) {
+    const box = new StMesh().prism([[-42, -34], [42, -34], [42, 34], [-42, 34]].map(p => p.map(v => v / U)), 0, 21 / U, { col: [.55, .42, .33], side: { col: [.5, .42, .36] } }).geo(), list = []; yield;
+    for (let j = -42; j <= 42; j++) { yield; for (let i = -42; i <= 42; i++) {
       const e = i * 118 - 2400, n = j * 104 - 700, r = Math.hypot(e, n), town = Math.hypot(i * 118, j * 104), h = stHash(i, j);
       if (town > 4300 || r < 1750 || r > 6500 || stRiver(e, n) < 320 || h < .12) continue;
       list.push({ p: at(e, n), s: .8 + .35 * h, q: stYaw(.3 + .02 * j), tint: [.9 + .1 * h, .86 + .1 * h, .8 + .16 * h], win: [99, Math.log10(2 * r / DIVE.air)] });
@@ -4680,11 +4781,11 @@ SETS.city = function (K) {
     R.forEach((p, i) => { const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)], t = stUnit([b[0] - a[0], b[1] - a[1], 0]); for (const s of [-1, 1]) id.push(W.v(at(p[0] - t[1] * s * p[2], p[1] + t[0] * s * p[2], 12), [0, 1, 0], { col: ST_C.water.map(x => x * 1.3), rough: .3 })); });
     for (let i = 0; i < R.length - 1; i++) { W.t(id[2 * i], id[2 * i + 1], id[2 * i + 3]); W.t(id[2 * i], id[2 * i + 3], id[2 * i + 2]); }
     const water = W.geo(); yield;
-    const land = stLand('city', stRing(4e3), stRing(6e4), stHand('park', stRing(4e3)), .7, { pull: true, from: stHand('city', stRing(6e4)) }); yield;
+    const blocks = yield* stCrowding(box, list), land = yield* stLanding('city', stRing(4e3), stRing(6e4), stHand('park', stRing(4e3)), .7, { pull: true, from: stHand('city', stRing(6e4)) }); yield;
     return [
       land,
       { name: 'river', size: 350 / U, levels: [{ px: 8, geo: water }], mat: (l, geo) => D3.mat('dry', { geo, pull: true, gloss: true, side: THREE.DoubleSide }), share: .05 },
-      { name: 'blocks', size: 84 / U, levels: [{ px: 8, geo: stCrowd(box, list) }], mat: (l, geo) => D3.mat('dry', { geo, crowd: true, pull: true }), share: .25, over: 1.4 },
+      { name: 'blocks', size: 84 / U, levels: [{ px: 8, geo: blocks }], mat: (l, geo) => D3.mat('dry', { geo, crowd: true, pull: true }), share: .25, over: 1.4 },
     ];
   } });
 };
@@ -4692,12 +4793,13 @@ SETS.city = function (K) {
 // All the way in 3, park: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S3's own
 // file takes its place at this path. The ground from 400 m to 4 km, trees as balls on posts with the lane kept empty, the wheel as a ring on four legs.
 SETS.park = function (K) {
-  return stStand(K, 'park', { files: ['park'], far: 'P1', rings: () => [null, stRing(4e3)], parts(F, L) {
+  return stStand(K, 'park', { files: ['park'], far: 'P1', rings: () => [null, stRing(4e3)], *parts(F, L) {
     const U = Math.pow(10, L) / 2, y0 = stFoot() / U, f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]), at = (e, n, h = 0) => [(e - f[0]) / U, y0 + h / U, (-n - f[2]) / U];
     const tree = new StMesh().ball([0, 7.2 / U, 0], [5 / U, 5.4 / U, 5 / U], 4, 7, { col: d => stLerp([.03, .075, .02], [.10, .20, .05], .5 + .5 * d[1]), rough: .9 }).prism([[-.4, -.4], [.4, -.4], [.4, .4], [-.4, .4]].map(q => q.map(v => v / U)), 0, 4 / U, { col: [.10, .07, .05] }).geo(), list = [];
     const M = PL.meadow, put = (e, n, s) => { const d = Math.hypot(e, n), h = stHash(e, n); if (PL.lane(e, n) < 12 * s || d < 14) return; list.push({ p: at(e, n), s, q: stYaw(6.28 * h), tint: [.85 + .15 * h, .9 + .1 * stHash(n, e), .8], win: [99, Math.log10(2 * d / DIVE.air)] }); };
     put(PL.solitary[0], PL.solitary[1], 1.1);
-    for (let j = -22; j <= 22; j++) for (let i = -22; i <= 22; i++) {
+    yield; for (let j = -22; j <= 22; j++) for (let i = -22; i <= 22; i++) {
+      if (i === -22 && j % 4 === 0) yield;
       const e = i * 44 + 22 * (stHash(i, j) - .5), n = j * 44 + 22 * (stHash(j, i + 9) - .5), r = Math.hypot(e, n);
       if (r > 960 || Math.hypot(e - M.at[0], n - M.at[1]) < M.r || Math.hypot(e - 86, n - 122) < 45 || stHash(i + 3, j) < .45) continue;
       put(e, n, .75 + .6 * stHash(i, j + 5));
@@ -4706,17 +4808,18 @@ SETS.park = function (K) {
     const H = ZF('wheel_h'), R = .47 * H, w = geoLocal(...PL.geo.wheel), s = geoLocal(...PL.geo.spot), we = (w[0] - s[0]) * 1e3, wn = (w[1] - s[1]) * 1e3, b = PL.geo.wheelAxle * Math.PI / 180, ax = [Math.sin(b), Math.cos(b)], al = [ax[1], -ax[0]], red = [.45, .07, .05], grey = [.30, .30, .32];
     const on = (a, r, d) => at(we + al[0] * r * Math.cos(a) + ax[0] * d, wn + al[1] * r * Math.cos(a) + ax[1] * d, H - R + r * Math.sin(a));
     // three of it, so that no tube is thinner than two pixels: thinner ones showed as a ring of dots on the Quest 3 (rim: its radius in metres)
-    const wheel = (rim, near) => {
+    const wheel = function* (rim, near) {
       const W = new StMesh(), leg = Math.max(.9, .8 * rim), turn = k => k * 2 * Math.PI;
-      for (const d of near ? [-2.6, 2.6] : [0]) W.tube(Array.from({ length: near ? 49 : 25 }, (_, i) => on(turn(i / (near ? 48 : 24)), R, d)), rim / U, 5, { col: grey });
-      if (near) for (let i = 0; i < 15; i++) { W.ball(on(turn(i / 15), R, 0), 2.4 / U, 4, 6, { col: red }); W.tube([on(0, 0, 0), on(turn(i / 15), R, 0)], .4 / U, 3, { col: grey }); }
+      for (const d of near ? [-2.6, 2.6] : [0]) { yield; W.tube(Array.from({ length: near ? 49 : 25 }, (_, i) => on(turn(i / (near ? 48 : 24)), R, d)), rim / U, 5, { col: grey }); }
+      if (near) for (let i = 0; i < 15; i++) { yield; W.ball(on(turn(i / 15), R, 0), 2.4 / U, 4, 6, { col: red }); W.tube([on(0, 0, 0), on(turn(i / 15), R, 0)], .4 / U, 3, { col: grey }); }
       for (const d of near ? [-1, 1] : [0]) for (const e of [-1, 1]) W.tube([on(0, 0, 0), at(we + al[0] * 17 * e + ax[0] * 9 * d, wn + al[1] * 17 * e + ax[1] * 9 * d)], leg / U, 5, { col: grey });
-      return W.geo();
+      yield; return yield* W.geoing();
     };
+    yield; const wheels = [yield* wheel(.8, true), yield* wheel(2.4), yield* wheel(5)], trees = yield* stCrowding(tree, list); yield;
     return [
-      stLand('park', stRing(400), stRing(4e3), stHand('picnic', stRing(400)), .7, { pull: true, from: stHand('park', stRing(4e3)), to: .3 }),
-      { name: 'wheel', size: H / U, at: at(we, wn, H / 2), levels: [{ px: 80, geo: wheel(.8, true) }, { px: 26, geo: wheel(2.4) }, { px: 8, geo: wheel(5) }], mat: (l, geo) => D3.mat('dry', { geo, pull: true }), share: .02, to: -.7 },
-      { name: 'trees', size: 11 / U, levels: [{ px: 8, geo: stCrowd(tree, list) }], mat: (l, geo) => D3.mat('leaf', { geo, crowd: true, pull: true }), share: .3, over: 1.3, to: -.7 },
+      yield* stLanding('park', stRing(400), stRing(4e3), stHand('picnic', stRing(400)), .7, { pull: true, from: stHand('park', stRing(4e3)), to: .3 }),
+      { name: 'wheel', size: H / U, at: at(we, wn, H / 2), levels: [{ px: 80, geo: wheels[0] }, { px: 26, geo: wheels[1] }, { px: 8, geo: wheels[2] }], mat: (l, geo) => D3.mat('dry', { geo, pull: true }), share: .02, to: -.7 },
+      { name: 'trees', size: 11 / U, levels: [{ px: 8, geo: trees }], mat: (l, geo) => D3.mat('leaf', { geo, crowd: true, pull: true }), share: .3, over: 1.3, to: -.7 },
     ];
   } });
 };
@@ -4724,7 +4827,7 @@ SETS.park = function (K) {
 // All the way in 3, picnic: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S3's own
 // file takes its place at this path. The meadow from the spot out to 400 m, nothing on it (the blanket and the person are the body's).
 SETS.picnic = function (K) {
-  return stStand(K, 'picnic', { files: ['park'], far: 'P2', rings: () => [null, stRing(400)], parts: () => [stLand('picnic', null, stRing(400), null, .7, { pull: true, from: stHand('picnic', stRing(400)), to: -1.2 })] });
+  return stStand(K, 'picnic', { files: ['park'], far: 'P2', rings: () => [null, stRing(400)], *parts() { return [yield* stLanding('picnic', null, stRing(400), null, .7, { pull: true, from: stHand('picnic', stRing(400)), to: -1.2 })]; } });
 };
 
 // All the way in 3, the blanket and its things (D3_BLANKET, called once by body.js): the woollen blanket with its turned
@@ -4758,13 +4861,13 @@ const blanketMat = (geo, l) => {
   return D3.mat('dry', { geo, leave: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uGone: BLANKET_GONE, uWool: { value: wool }, uLie: { value: lie }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
 };
 const blanketThings = (geo, l) => l > 1 ? blanketFar(geo) : D3.mat('gloss', { geo, grain: true, leave: true, uniforms: { uGone: BLANKET_GONE, uGrainK: { value: 46 }, uGrainA: { value: .45 }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
-function D3_BLANKET(set, K, F) {
+function* D3_BLANKET(set, K, F) {
   const G = new THREE.Group(), LET = -1.46, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
   if (!FORMS.has('mesh', 'blanket.cloth')) { console.warn('dive3: data/blanket.bin is not loaded (body.js names it in `files`)'); return none; }
-  const parts = [['blanket.cloth', blanketMat, Z => Math.min(.5, .2 * Math.pow(10, .3 - Z))], ['blanket.things', blanketThings, Z => Math.min(.08, .02 * Math.pow(10, .3 - Z))]].map(([name, mat, share]) => {
-    const f = FORMS.figure(name, l => mat(FORMS.geo(name, l), l)), b = FORMS.geo(name, 0).userData.box, size = Math.max(...b[1]); G.add(f);
-    f.children.forEach(o => set.mats.push(o.material)); return { name, f, size, mid: b[0].map((v, i) => v + b[1][i] / 2), share, k: -1, stats: FORMS.stats(name) };
-  });
+  const parts = []; for (const [name, mat, share] of [['blanket.cloth', blanketMat, Z => Math.min(.5, .2 * Math.pow(10, .3 - Z))], ['blanket.things', blanketThings, Z => Math.min(.08, .02 * Math.pow(10, .3 - Z))]]) {
+    const f = FORMS.figure(name, yield* diveMats(name, l => mat(FORMS.geo(name, l), l))), b = FORMS.geo(name, 0).userData.box, size = Math.max(...b[1]); G.add(f);
+    f.children.forEach(o => set.mats.push(o.material)); parts.push({ name, f, size, mid: b[0].map((v, i) => v + b[1][i] / 2), share, k: -1, stats: FORMS.stats(name) }); yield;
+  }
   // how wide one is now, seen from the seat
   const px = (p, Z) => { const s = Math.pow(10, set.L - Z); for (let i = 0; i < 3; i++) at[i] = p.mid[i] * s; return D3.px(at, p.size * s); };
   const level = (p, w) => { const P = p.stats.px; if (w < P[P.length - 1] * 2 / 3) return -1; const i = P.findIndex(v => w >= v); return i < 0 ? P.length - 1 : i; };
@@ -4788,7 +4891,7 @@ function D3_BLANKET(set, K, F) {
 const INNER_IN = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float k = length(uCI[0].xyz) * length(modelMatrix[0].xyz), r = length(p) * k, m = 0.96 * (uEdge.y > 0.0 ? min(uClose.x, sqrt((uEdge.x - 1.0) / uEdge.y)) : uClose.x), a = 0.6 * m; if (r > a && vCol.a > 0.9) p *= (a + (m - a) * (1.0 - exp((a - r) / (m - a)))) / r;
 }`;
-function D3_INNER(set, K, F) {
+function* D3_INNER(set, K, F) {
   const U = ZF('size_person') / 2, m = new StMesh(), p = (x, y, z) => stP([x, y, z], U), e = (x, y, z, r, col) => m.ball(p(x, y, z), r.map(v => v / U), 10, 16, { col, rough: .35 }, v => diveRotP(v));
   const red = [.42, .06, .05], pink = [.55, .20, .16], tan = [.50, .26, .18];
   { const T = PL.body.stations, y0 = -.045, y1 = .485, n = 20, k = 28, IN = .007, at = (j, a) => {
@@ -4796,9 +4899,10 @@ function D3_INNER(set, K, F) {
       const g = stSm(T[i][0], T[i + 1][0], h), [w, b, d] = [1, 2, 3].map(q => T[i][q] + (T[i + 1][q] - T[i][q]) * g), e = 2 / PL.body.exponent(h), c = Math.cos(a), s = Math.sin(a);
       return [.030 + (w - IN) * end * Math.sign(c) * Math.pow(Math.abs(c), e), y, (b + d) / 2 + ((b - d) / 2 - IN) * end * Math.sign(s) * Math.pow(Math.abs(s), e)];
     }, P = (j, i) => p(...at(j, 2 * Math.PI * (i + .5) / k)), sub = (a, b) => a.map((v, q) => v - b[q]);
-    m.rings(n + 1, k, (j, i) => { const J = Math.min(n - 1, Math.max(1, j)), o = p(.03, y0 + (y1 - y0) * j / n, 0), q = P(j, i); let N = stUnit(stCross(sub(P(J, i + 1), P(J, i - 1)), sub(P(J + 1, i), P(J - 1, i)))); if (stDot(N, sub(P(J, i), o)) > 0) N = N.map(v => -v); return [q, N, { col: [.23, .045, .04], rough: 1, wet: 0, ao: .6 }]; }); }
-  e(.078, .205, .03, [.05, .075, .04], pink); e(.03, .335, .03, [.05, .055, .045], red); e(-.03, .06, .02, [.09, .05, .035], tan); e(.05, .03, .02, [.06, .06, .04], tan); e(-.05, .13, -.05, [.03, .05, .025], red);
-  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, leave: true, move: INNER_IN }), share: .3, over: 1.2, from: .03, to: -1.9, leave: [-1.2, -1.88, 36, 1.2], born: false }], 'inner');
+    yield* m.ringing(n + 1, k, (j, i) => { const J = Math.min(n - 1, Math.max(1, j)), o = p(.03, y0 + (y1 - y0) * j / n, 0), q = P(j, i); let N = stUnit(stCross(sub(P(J, i + 1), P(J, i - 1)), sub(P(J + 1, i), P(J - 1, i)))); if (stDot(N, sub(P(J, i), o)) > 0) N = N.map(v => -v); return [q, N, { col: [.23, .045, .04], rough: 1, wet: 0, ao: .6 }]; }); }
+  e(.078, .205, .03, [.05, .075, .04], pink); yield; e(.03, .335, .03, [.05, .055, .045], red); yield; e(-.03, .06, .02, [.09, .05, .035], tan); yield; e(.05, .03, .02, [.06, .06, .04], tan); yield; e(-.05, .13, -.05, [.03, .05, .025], red);
+  yield; const g = yield* m.geoing(); yield;
+  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: g }], mat: (l, geo) => D3.mat('wet', { geo, leave: true, move: INNER_IN }), share: .3, over: 1.2, from: .03, to: -1.9, leave: [-1.2, -1.88, 36, 1.2], born: false }], 'inner');
 }
 
 // All the way in 3, body: the person on the blanket (data/person.bin; src/models/person.mjs, src/notes/S4-person.md), with the
@@ -4886,17 +4990,16 @@ SETS.body = function (K) {
   };
   return Object.assign(set, {
     L, Lkey: 'size_person', child: diveChild(key), files: ['person', 'organs', 'blanket'], far: 'person.far', prime: [], labels: [],
-    build(K2, F) {
+    *build(K2, F) {
       const G = set.group, g0 = FORMS.geo('person.trunk', 0), gl = FORMS.geo('person.lid', 0);
       // (a direction of P as the content has it; times U: metres from the focus along it)
       N.uAx.value.copy(V(diveRotP([U, 0, 0]))); N.uAy.value.copy(V(diveRotP([0, U, 0]))); N.uAz.value.copy(V(diveRotP([0, 0, 1])));
-      body = FORMS.figure('person.body', l => skin(FORMS.geo('person.body', l))); trunk = FORMS.figure('person.trunk', l => skin(FORMS.geo('person.trunk', l)));
+      body = FORMS.figure('person.body', yield* diveMats('person.body', l => skin(FORMS.geo('person.body', l)))); yield; trunk = FORMS.figure('person.trunk', yield* diveMats('person.trunk', l => skin(FORMS.geo('person.trunk', l)))); yield;
       const veil = () => ({ uVeil: { value: new THREE.Vector2(0, 1) } }), mesh = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; o.matrixAutoUpdate = false; G.add(o); return o; };
-      G.add(body, trunk); glass = mesh(g0, thin(g0, veil()), 'person.glass'); lid = mesh(gl, skin(gl), 'person.lid'); lid.userData = { skin: lid.material, thin: thin(gl, veil()) };
+      G.add(body, trunk); glass = mesh(g0, thin(g0, veil()), 'person.glass'); yield; lid = mesh(gl, skin(gl), 'person.lid'); yield; lid.userData = { skin: lid.material, thin: thin(gl, veil()) }; lid.userData.alt = [lid.userData.thin]; yield;   // (alt: what it is drawn with too, sent to the card with it)
       trio = [glass.material, lid.userData.thin, lid.userData.skin]; glass.renderOrder = lid.renderOrder = 4;   // over what lies in the body
       own = [body, trunk].flatMap(g => g.children).concat(glass, lid); for (const o of own) set.mats.push(o.material); set.mats.push(lid.userData.thin);
-      more = [person, D3_BLANKET(set, K2, F), D3_INNER(set, K2, F)]; G.traverse(o => { if (o.geometry && !set.prime.includes(o.geometry)) set.prime.push(o.geometry); });
-      return false;
+      more = [person]; more.push(yield* diveOf(D3_BLANKET(set, K2, F))); yield; more.push(yield* diveOf(D3_INNER(set, K2, F))); G.traverse(o => { if (o.geometry && !set.prime.includes(o.geometry)) set.prime.push(o.geometry); });
     },
     update(S, t) { for (const p of more) p.update(S, t); },
     // (what lies behind another is not shaded: at most 1.1 of the view, less what the liver covers)
@@ -4920,22 +5023,24 @@ SETS.body = function (K) {
 // file takes its place at this path. Its dome, a ball cut by the plane; what shows on the cut is the lobules' ground.
 SETS.liver = function (K) {
   const Rd = PL.body.Rd, Ul = ZF('size_liver') / 2;
-  return stStand(K, 'liver', { files: ['organs'], reach: Rd / Ul, parts(F, L) {
+  return stStand(K, 'liver', { files: ['organs'], reach: Rd / Ul, *parts(F, L) {
     const U = Math.pow(10, L) / 2, dy = PL.body.C[2] - PL.body.Fo[2], m = new StMesh();   // (its middle, straight under the focus)
-    m.rings(56, 64, (j, i) => { const f = j / 55, a = Math.max(1e-4, Math.PI * Math.pow(f, 2.2)), b = 2 * Math.PI * i / 64, d = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)]; return [[d[0] * Rd / U, (dy + d[1] * Rd) / U, d[2] * Rd / U], d, { col: [.30, .055, .045], rough: .3 }]; });
-    return [{ name: 'dome', size: 2 * Rd / U, at: [0, dy / U, 0], levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'plane' }), from: -.2, to: -3.1, born: false, share: Z => (1 - .8 * stSm(1.2, 1.7, -Z)) * Math.min(.6, .12 * Math.pow(10, -.4 - Z)) }];
+    yield* m.ringing(56, 64, (j, i) => { const f = j / 55, a = Math.max(1e-4, Math.PI * Math.pow(f, 2.2)), b = 2 * Math.PI * i / 64, d = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)]; return [[d[0] * Rd / U, (dy + d[1] * Rd) / U, d[2] * Rd / U], d, { col: [.30, .055, .045], rough: .3 }]; });
+    const g = yield* m.geoing();
+    return [{ name: 'dome', size: 2 * Rd / U, at: [0, dy / U, 0], levels: [{ px: 8, geo: g }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'plane' }), from: -.2, to: -3.1, born: false, share: Z => (1 - .8 * stSm(1.2, 1.7, -Z)) * Math.min(.6, .12 * Math.pow(10, -.4 - Z)) }];
   } });
 };
 
 // All the way in 3, the liver's cells (D3_CELLS): a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S6's own
 // file takes its place at this path. Our lobule from Z -2.72 in: plates of box-shaped cells riding in the plane, a floor between, red cells as flat balls.
-function D3_CELLS(set, K, F) {
+function* D3_CELLS(set, K, F) {
   const U = Math.pow(10, set.L) / 2, HAND = -2.72, C = PL.cell, wide = 2 * C.box[2], apart = 2 * Math.abs(C.channels[0].z), pitch = 2 * C.box[0], S0 = PL.lob.seeds[0], R = 1e-3 / Math.sqrt(3);
   const hexIn = (x, z, r) => { const a = Math.abs(x), b = Math.abs(z); return a < r * .8660 && b < r - a * .57735; };
-  const geoRide = m => { for (let i = 1; i < m.p.length; i += 3) m.p[i] = -m.p[i]; return m.geo(); }, top = [.40, .11, .085];
+  const geoRide = function* (m) { for (let i = 1; i < m.p.length; i += 3) m.p[i] = -m.p[i]; return yield* m.geoing(); }, top = [.40, .11, .085];
   const cell = new StMesh().prism([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(p => [p[0] * (C.box[0] - 3e-7) / U, p[1] * (C.box[2] - 3e-7) / U]), -2.4e-5 / U, 0, { col: top, rough: .45, side: { col: [.36, .10, .08] } });
   const list = [], red = [];
   for (let j = -14; j <= 14; j++) for (let i = -24; i <= 24; i++) {
+    if (i === -24 && j % 4 === 0) yield;
     const x = C.at[0] + i * pitch, z = j * apart, h = stHash(i + 31, j + 7);
     if (hexIn(x - S0[0], z - S0[1], R - 2.2e-5) && Math.hypot(x - S0[0], z - S0[1]) > 1.15e-4 && (i || j)) list.push({ p: [x / U, 0, z / U], tint: [.9 + .1 * h, .88 + .12 * stHash(j, i), .9] });
     if (Math.abs(i) < 9 && Math.abs(j) < 4) for (const k of [.2, .7]) red.push({ p: [(x + pitch * (k + .2 * h)) / U, 6e-6 / U, (z + apart / 2) / U], s: 1, q: stYaw(3 * h) });
@@ -4948,11 +5053,12 @@ function D3_CELLS(set, K, F) {
   const uSink = { value: 0 }, down = 'uniform float uSink; void d3Move(inout vec3 p, inout vec3 n, vec4 at, vec4 q) { p.y += uSink; }', deep = Z => stSm(HAND, HAND - .35, Z);
   // (one program for the three: only the floor's two numbers ever move)
   const ride = (geo, d = none, y = none) => D3.mat('wet', { geo, cut: 'ride', side: THREE.DoubleSide, crowd: true, body: sink, move: down, uniforms: { uDeep: d, uSink: y } });
+  const floorG = yield* stCrowding(yield* geoRide(floor), [{ p: [0, 0, 0] }]), plates = yield* stCrowding(yield* geoRide(cell), list), reds = yield* stCrowding(yield* geoRide(disc), red); yield;
   return stParts(set, set.L, [
-    { name: 'floor', levels: [{ px: 0, geo: stCrowd(geoRide(floor), [{ p: [0, 0, 0] }]) }], mat: (l, geo) => ride(geo, uDeep, uSink), from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)),
+    { name: 'floor', levels: [{ px: 0, geo: floorG }], mat: (l, geo) => ride(geo, uDeep, uSink), from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)),
       set(Z, u) { at(Z, u); uDeep.value = deep(Z); uSink.value = (2.3e-5 * deep(Z) + 2e-7) / U; } },
-    { name: 'plates', size: pitch / U, levels: [{ px: 7, geo: stCrowd(geoRide(cell), list) }], mat: (l, geo) => ride(geo), set: at, from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), over: 1.3, born: false },
-    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: stCrowd(geoRide(disc), red) }], mat: (l, geo) => ride(geo), set: at, to: -5.4, share: .06 },
+    { name: 'plates', size: pitch / U, levels: [{ px: 7, geo: plates }], mat: (l, geo) => ride(geo), set: at, from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), over: 1.3, born: false },
+    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: reds }], mat: (l, geo) => ride(geo), set: at, to: -5.4, share: .06 },
   ], 'cells');
 }
 
@@ -4963,21 +5069,22 @@ SETS.lobule = function (K) {
   // the radius (m) of the cut the plane makes in the liver's dome at Z: 0 until it reaches the dome's top
   const cutR = Z => { const h = dc + D3.u.uPlane.value * Math.pow(10, Z) / 2; return h < Rd ? Math.sqrt(Rd * Rd - h * h) : 0; };
   const HAND = -2.72;   // (Z: our own block gives way to its cells: cells.js)
-  return stStand(K, 'lobule', { files: ['tissue', 'cells'], far: 'lob.far3', parts(F, L, set) {
+  return stStand(K, 'lobule', { files: ['tissue', 'cells'], far: 'lob.far3', *parts(F, L, set) {
     const U = Math.pow(10, L) / 2, top = [.40, .11, .085], floor = [.16, .02, .02], S = PL.lob.seeds, R = 1e-3 / Math.sqrt(3), hex = r => Array.from({ length: 6 }, (_, k) => [r * Math.sin(k * Math.PI / 3), r * Math.cos(k * Math.PI / 3)]);
     // (a ride mesh keeps its depth under the plane in y, downwards: a prism's top is depth 0)
-    const down = m => { for (let i = 0; i < m.p.length; i += 3) { m.p[i + 1] = -m.p[i + 1]; } return m.geo(); };
+    const down = m => { for (let i = 0; i < m.p.length; i += 3) { m.p[i + 1] = -m.p[i + 1]; } return m; };
     const block = () => new StMesh().prism(hex((R - 1.6e-5) / U), -3.5e-4 / U, 0, { col: top, rough: .5, side: { col: [.30, .07, .06] } }, hex(1.1e-4 / U));
-    const g = new StMesh().rings(40, 72, (j, i) => { const r = j === 0 ? 0 : j < 12 ? FIELD * j / 11 : FIELD * (j === 12 ? 1.0002 : Math.pow(.031 / FIELD, (j - 12) / 27)), a = 2 * Math.PI * i / 72; return [[r * Math.cos(a) / U, j < 12 ? 3.5e-4 / U : 0, r * Math.sin(a) / U], [0, 1, 0], { col: j < 12 ? floor : stLerp(top, floor, .16), rough: .5 }]; });
+    const g = yield* new StMesh().ringing(40, 72, (j, i) => { const r = j === 0 ? 0 : j < 12 ? FIELD * j / 11 : FIELD * (j === 12 ? 1.0002 : Math.pow(.031 / FIELD, (j - 12) / 27)), a = 2 * Math.PI * i / 72; return [[r * Math.cos(a) / U, j < 12 ? 3.5e-4 / U : 0, r * Math.sin(a) / U], [0, 1, 0], { col: j < 12 ? floor : stLerp(top, floor, .16), rough: .5 }]; });
     const uCutR = { value: 0 }, body = 'uniform float uCutR; void d3Body(inout Surf s, vec3 L) { if (dot(vP.xz, vP.xz) > uCutR * uCutR) discard; }';
     const ride = (geo, o) => D3.mat('wet', Object.assign({ geo, cut: 'ride', body, uniforms: { uCutR }, side: THREE.DoubleSide }, o));
     const scale = (Z, Um) => { const s = Math.pow(10, L - Z); Um.uScale.value = s; Um.uField.value = 1e6; uCutR.value = cutR(Z) / U * s; };
     const from = Math.log10(2 * (Rd - dc) / .4), blocks = S.map((p, i) => ({ p: [p[0] / U, 0, p[1] / U], tint: [.93 + .07 * stHash(i, 1), .9 + .1 * stHash(i, 2), .9 + .1 * stHash(i, 3)], i }));
+    const ground = yield* g.geoing(), rest = yield* stCrowding(yield* down(block()).geoing(), blocks.filter(b => b.i)), ours = yield* stCrowding(yield* down(block()).geoing(), blocks.filter(b => !b.i)); yield;
     return [
-      { name: 'ground', levels: [{ px: 0, geo: g.geo() }], mat: (l, geo) => ride(geo, { leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
-      { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => b.i)) }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .45 * (1 - .75 * stSm(3.4, 3.9, -Z)), over: 1.3, born: false },
-      { name: 'ours', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => !b.i)) }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: HAND, share: .1, born: false },
-      D3_CELLS(set, K, F),
+      { name: 'ground', levels: [{ px: 0, geo: ground }], mat: (l, geo) => ride(geo, { leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
+      { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: rest }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .45 * (1 - .75 * stSm(3.4, 3.9, -Z)), over: 1.3, born: false },
+      { name: 'ours', size: 1e-3 / U, levels: [{ px: 8, geo: ours }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: HAND, share: .1, born: false },
+      yield* D3_CELLS(set, K, F),
     ];
   } });
 };
@@ -4988,7 +5095,7 @@ SETS.cell = function (K) {
   const C = PL.cell, HX = p => [C.box[0], C.box[1], C.box[2]];
   return stStand(K, 'cell', { files: ['cell'], far: 'cell.lid', reach: 1.13,
     sdf: p => { const U = ZF('size_hepatocyte') / 2; return Math.max(Math.abs(p[0]) - C.box[0] / U, Math.abs(p[1]) - C.box[1] / U, Math.abs(p[2]) - C.box[2] / U); },
-    parts(F, L) {
+    *parts(F, L) {
       const U = Math.pow(10, L) / 2, c = C.at.map(v => v / U), [a, b, d] = HX().map(v => v / U), t = C.walls.thick / U, wall = [.42, .13, .10], in1 = [.36, .17, .11];
       const rect = (x, z) => [[c[0] - x, c[2] - z], [c[0] + x, c[2] - z], [c[0] + x, c[2] + z], [c[0] - x, c[2] + z]];
       const shell = new StMesh(), side = (x, z, s) => { const q = rect(x, z); for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], n = [[0, 0, -s], [s, 0, 0], [0, 0, s], [-s, 0, 0]][i], id = [[p, c[1] - b], [r, c[1] - b], [r, c[1] + b], [p, c[1] + b]].map(([v, y]) => shell.v([v[0], y, v[1]], n, { col: wall, thick: t, rough: .4 })); shell.t(id[0], id[1], id[2]); shell.t(id[0], id[2], id[3]); } };
@@ -4997,22 +5104,24 @@ SETS.cell = function (K) {
       const hx = a - 5e-8 / U - t * .5, hz = d - 5e-8 / U - t * .5, ang = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(q => Math.atan2(c[2] + q[1] * hz - F[2], c[0] + q[0] * hx - F[0]));
       for (let i = 0; i < 44; i++) ang.push(-Math.PI + 2 * Math.PI * (i + .5) / 44);
       ang.sort((p, q) => p - q);
-      const lid = new StMesh().rings(40, 48, (j, i) => { const u = Math.cos(ang[i]), v = Math.sin(ang[i]), far = Math.min((c[0] + Math.sign(u) * hx - F[0]) / u, (c[2] + Math.sign(v) * hz - F[2]) / v), r = j ? far * Math.pow(.86, 39 - j) : 0; return [[F[0] + u * r, 0, F[2] + v * r], [0, 1, 0], { col: [1, 1, 1], rough: .4 }]; });
+      yield; const lid = yield* new StMesh().ringing(40, 48, (j, i) => { const u = Math.cos(ang[i]), v = Math.sin(ang[i]), far = Math.min((c[0] + Math.sign(u) * hx - F[0]) / u, (c[2] + Math.sign(v) * hz - F[2]) / v), r = j ? far * Math.pow(.86, 39 - j) : 0; return [[F[0] + u * r, 0, F[2] + v * r], [0, 1, 0], { col: [1, 1, 1], rough: .4 }]; });
       // (the rods: at heights the floor uncovers, none in the nucleus or through the wall)
       const list = [], N = C.nucleus, rod = new StMesh().tube([[-.6e-6 / U, 0, 0], [0, .05e-6 / U, 0], [.6e-6 / U, 0, 0]], .38e-6 / U, 8, { col: [.60, .20, .06], rough: .3 });
       for (let i = 0; i < 900 && list.length < 330; i++) {
+        if (i % 16 === 15) yield;
         const p = [(stHash(i, 1) * 2 - 1) * 11, 0, (stHash(i, 2) * 2 - 1) * 12.6].map(v => v * 1e-6), y = (3.1 - 5.2 * stHash(i, 3)) * 1e-6, q = [C.at[0] + p[0], y, C.at[2] + p[2]];
         if (Math.hypot(q[0] - N.at[0], q[1] - N.at[1], q[2] - N.at[2]) < N.r + .9e-6 || list.some(o => Math.hypot(o.m[0] - q[0], o.m[1] - q[1], o.m[2] - q[2]) < 1.0e-6)) continue;
         const h = stHash(i, 4), e = stHash(i, 5) * .5 - .25, y1 = stYaw(6.28 * h); list.push({ m: q, p: q.map(v => v / U), s: .85 + .4 * h, q: dqMul(y1, [0, 0, Math.sin(e / 2), Math.cos(e / 2)]), tint: [.9 + .1 * h, .85 + .15 * stHash(i, 6), .8] });
       }
       const uTone = { value: new THREE.Vector3() }, A = [.40, .11, .085], tone = 'uniform vec3 uTone; void d3Body(inout Surf s, vec3 L) { s.alb = uTone; }';
       const less = Z => 1 - .8 * stSm(5.4, 6.1, -Z);   // (of the view, as it leaves: at -5.8 the floor is a sixth of it)
+      const lidG = yield* lid.geoing(), rods = yield* stCrowding(rod.geo(), list); yield;
       return [
         { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab' }), from: -4.05, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.5, born: false, to: -5.9, order: 2 },
-        { name: 'lid', size: 2 * a, levels: [{ px: 7, geo: lid.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body: tone, leave: true, uniforms: { uTone } }), born: false, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.6, .15 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z),
+        { name: 'lid', size: 2 * a, levels: [{ px: 7, geo: lidG }], mat: (l, geo) => D3.mat('wet', { geo, body: tone, leave: true, uniforms: { uTone } }), born: false, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.6, .15 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z),
           set(Z, u, o) { const v = D3.u, k = stSm(-4.1, -4.5, Z), s = Math.pow(10, L - Z); o.position.y = (v.uLid.value - (v.uCut.value - v.uTide.value)) / s;
             uTone.value.set(A[0] + (in1[0] - A[0]) * k, A[1] + (in1[1] - A[1]) * k, A[2] + (in1[2] - A[2]) * k); } },
-        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: stCrowd(rod.geo(), list) }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true, leave: true }), from: -4.3, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.6, born: false, order: 3 },
+        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: rods }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true, leave: true }), from: -4.3, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.6, born: false, order: 3 },
       ];
     } });
 };
@@ -5021,15 +5130,15 @@ SETS.cell = function (K) {
 // file takes its place at this path. A hollow ball for the envelope with rings for its pores, and 46 balls for the chromosomes, number 4 warm.
 SETS.nucleus = function (K) {
   return stStand(K, 'nucleus', { files: ['nucleus'], far: 'nuc.far', *parts(F, L) {   // (a generator: it yields where a load step may end)
-    const c = F.map(x => -x), shell = new StMesh(), T = PL.nuc.terr.CH, lilac = [.26, .20, .42], Fl = Math.hypot(...F); yield;   // (the territories' places are about 40 ms of work of their own)
+    const c = F.map(x => -x), shell = new StMesh(), T = (yield* PL.nuc.terrs()).CH, lilac = [.26, .20, .42], Fl = Math.hypot(...F); yield;   // (the territories' places are about 40 ms of work of their own)
     // (the ball's pole towards the focus, so the grid is finest where we go in)
     const e2 = stUnit(F), e1 = stUnit(stCross(e2, [0, 0, 1])), e3 = stCross(e1, e2), turn = v => [0, 1, 2].map(k => e1[k] * v[0] + e2[k] * v[1] + e3[k] * v[2]);
-    shell.ball(c, 1, 44, 60, { col: [.34, .28, .50], rough: .3, cut: [1, .955] }, turn); yield;
-    shell.ball(c, .955, 30, 44, { col: lilac, rough: .4, cut: [-.955, 1], inside: true }, turn);
-    yield; const shellG = shell.geo(); yield;
+    yield* shell.balling(c, 1, 44, 60, { col: [.34, .28, .50], rough: .3, cut: [1, .955] }, turn); yield;
+    yield* shell.balling(c, .955, 30, 44, { col: lilac, rough: .4, cut: [-.955, 1], inside: true }, turn);
+    yield; const shellG = yield* shell.geoing(); yield;
     // the pores: rings lying on the envelope, the 220 nearest the focus of an even spread
     const NP = 2200, rp = 6e-8 / (Math.pow(10, L) / 2), ring = new StMesh().tube(Array.from({ length: 11 }, (_, i) => [rp * Math.cos(i / 10 * 2 * Math.PI), 0, rp * Math.sin(i / 10 * 2 * Math.PI)]), rp * .34, 5, { col: [.62, .50, .72], rough: .3 }), pores = [];
-    for (let i = 0; i < NP; i++) { const y = 1 - (2 * i + 1) / NP, q = Math.sqrt(1 - y * y), a = i * Math.PI * (3 - Math.sqrt(5)), n = [q * Math.cos(a), y, q * Math.sin(a)], w = Math.sqrt((1 + n[1]) / 2); pores.push({ d: Math.hypot(n[0] - F[0], n[1] - F[1], n[2] - F[2]), p: n.map((v, k) => v * 1.004 + c[k]), q: w < 1e-3 ? [1, 0, 0, 0] : [n[2] / (2 * w), 0, -n[0] / (2 * w), w] }); }
+    for (let i = 0; i < NP; i++) { if (i % 256 === 255) yield; const y = 1 - (2 * i + 1) / NP, q = Math.sqrt(1 - y * y), a = i * Math.PI * (3 - Math.sqrt(5)), n = [q * Math.cos(a), y, q * Math.sin(a)], w = Math.sqrt((1 + n[1]) / 2); pores.push({ d: Math.hypot(n[0] - F[0], n[1] - F[1], n[2] - F[2]), p: n.map((v, k) => v * 1.004 + c[k]), q: w < 1e-3 ? [1, 0, 0, 0] : [n[2] / (2 * w), 0, -n[0] / (2 * w), w] }); }
     pores.sort((a, b) => a.d - b.d); yield;
     const blob = new StMesh().ball([0, 0, 0], 1, 10, 16, { col: [1, 1, 1], rough: .6 }).geo(), rest = T.filter(x => !x.lit), lit = T.find(x => x.lit), at = x => x.p.map((v, k) => v + c[k]);
     const near = Math.min(...rest.map(x => Math.hypot(...at(x)) - x.r * .9)), U = Math.pow(10, L) / 2;
@@ -5115,14 +5224,14 @@ const DNA_FAR = 13.1, dnaTill = (p, r, how = DNA_OUT) => {
 // numbers, type] }. The card is given only the run from the first one that is there to the last: they lie in the order they come, and
 // the run may start at any sixteenth of them (the same arrays read from another place, so nothing is sent again)
 const DNA_STEPS = 16;
-function dnaRun(name, src, items, at, mat, order) {
+function* dnaRun(name, src, items, at, mat, order) {
   const I = items.slice().sort((p, q) => q[1] - p[1] || q[2] - p[2] || p[0] - q[0]), n = I.length; if (!n) return null;
-  const A = {}; for (const k in at) { const [w, fn, T = Float32Array, norm = false] = at[k], a = new T(w * n); I.forEach((e, j) => a.set(fn(e[0], e), w * j)); A[k] = [new THREE.InstancedInterleavedBuffer(a, w, 1), w, norm]; }
+  const A = {}; for (const k in at) { const [w, fn, T = Float32Array, norm = false] = at[k], a = new T(w * n); for (let j = 0; j < n; j++) { if (j % 256 === 255) yield; a.set(fn(I[j][0], I[j]), w * j); } A[k] = [new THREE.InstancedInterleavedBuffer(a, w, 1), w, norm]; }
   const G = [], from = []; for (let s = 0; s < Math.min(DNA_STEPS, n); s++) {
-    const o = Math.floor(s * n / DNA_STEPS), g = new THREE.InstancedBufferGeometry(); if (s && o === from[from.length - 1]) continue; from.push(o); g.name = `${name} ${s}`; g.index = src.index; for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);
+    const o = Math.floor(s * n / DNA_STEPS), g = new THREE.InstancedBufferGeometry(); if (s && o === from[from.length - 1]) continue; if (s % 4 === 3) yield; from.push(o); g.name = `${name} ${s}`; g.index = src.index; for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);
     for (const k in A) g.setAttribute(k, new THREE.InterleavedBufferAttribute(A[k][0], A[k][1], o * A[k][1], A[k][2])); g.userData = Object.assign({}, src.userData, { leave: null }); g.boundingSphere = src.boundingSphere; g.instanceCount = 0; G.push(g);
   }
-  const q = new THREE.Mesh(G[0], mat(G[0])), tris = src.userData.tris; q.name = name; q.frustumCulled = false; q.visible = false; q.renderOrder = order || 0;
+  yield; const q = new THREE.Mesh(G[0], mat(G[0])), tris = src.userData.tris; q.name = name; q.frustumCulled = false; q.visible = false; q.renderOrder = order || 0;
   return { q, G, n, tris, at(Z) {
     let a = 0, b = n; while (b > 0 && I[b - 1][1] < Z) b--; while (a < b && I[a][2] >= Z) a++; q.visible = b > a; if (b <= a) return;
     let s = from.length - 1; while (from[s] > a) s--; q.geometry = G[s]; G[s].instanceCount = b - from[s];
@@ -5132,26 +5241,24 @@ const dnaSum = L => { let draws = 0, tris = 0; for (const l of L) if (l.q.visibl
 // a crowd whose every copy takes the level its own size on the screen asks for. crowd: its name; o { size (nm), r (nm, its half
 // height), mat(level, geo, last), first(copy, its first Z in the file) -> px of its birth, instead of the last level's, near [nm] (how far from the focus the finest levels go at most), grown (true: the last
 // level grows out of its aFrom too), more(crowd) -> more arrays a copy, as dnaRun has them, order, goes (how it is let go, instead of DNA_OUT), sooner(p, l) (what a copy's px for level l is taken times) }
-function dnaCrowd(name, o) {
-  const c = FORMS.crowd(name), L = [], P = FORMS.stats(c.of).px, last = P.length - 1, W = [], more = o.more ? o.more(c) : {}, four = (a, i) => a.subarray(4 * i, 4 * i + 4);
-  for (let i = 0; i < c.n; i++) { const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]], k = c.pos[4 * i + 3]; W.push({ s: P.map((px, l) => (o.near && Math.hypot(...p) > (o.near[l] || 1e9) ? -99 : dnaFrom(p, o.size * k, (l === last && o.first ? o.first(i, c.win[2 * i]) : px) * (o.sooner ? o.sooner(p, l) : 1)))), out: Math.max(dnaTill(p, o.r * k, o.goes), c.win[2 * i + 1]) }); }
+function* dnaCrowd(name, o) {
+  const c = FORMS.crowd(name), L = [], P = FORMS.stats(c.of).px, last = P.length - 1, W = [], more = o.more ? yield* diveOf(o.more(c)) : {}, four = (a, i) => a.subarray(4 * i, 4 * i + 4);
+  for (let i = 0; i < c.n; i++) { if (i % 8 === 7) yield; const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]], k = c.pos[4 * i + 3]; W.push({ s: P.map((px, l) => (o.near && Math.hypot(...p) > (o.near[l] || 1e9) ? -99 : dnaFrom(p, o.size * k, (l === last && o.first ? o.first(i, c.win[2 * i]) : px) * (o.sooner ? o.sooner(p, l) : 1)))), out: Math.max(dnaTill(p, o.r * k, o.goes), c.win[2 * i + 1]) }); }
   for (let l = 0; l <= last; l++) {
-    const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
-    I.sort((p, q) => q[1] - p[1] || p[0] - q[0]); const half = l && l < last && I.length > 60 ? I.length >> 1 : I.length;   // (the crowded levels in two runs)
-    for (const J of [I.slice(0, half), I.slice(half)]) { const r = dnaRun(`${name} ${l}`, FORMS.geo(c.of, l), J, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]], ...more }, g => { const m = o.mat(l, g, last); if (l < last || o.grown) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, o.order); if (r) L.push(r); }
+    yield; const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
+    yield; I.sort((p, q) => q[1] - p[1] || p[0] - q[0]); const half = l && l < last && I.length > 60 ? I.length >> 1 : I.length;   // (the crowded levels in two runs)
+    for (const J of [I.slice(0, half), I.slice(half)]) { yield; const r = yield* dnaRun(`${name} ${l}`, FORMS.geo(c.of, l), J, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]], ...more }, g => { const m = o.mat(l, g, last); if (l < last || o.grown) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, o.order); if (r) L.push(r); }
   }
   return { meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), of: c.of, P, at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L) };
 }
 // the bones of a set of the DNA: its frame, its parts, what the tests ask. parts(): makers of { meshes, at(Z), counts() }, models(Z), load(Z)
 function dnaSet(K, key, o) {
-  const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey), nm = 2e-9 / Math.pow(10, L); let P = [], todo = null;
+  const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey), nm = 2e-9 / Math.pow(10, L); let P = [];
   return Object.assign(set, {
     L, Lkey, child: diveChild(key), files: ['dna'], far: o.far || null, prime: [], labels: [], mats: [], nm,
-    // (a part a load step: parts() gives a maker of each)
-    build() {
-      if (!todo) { P = []; todo = o.parts(set, nm); }
-      const p = todo.shift()(); P.push(p); for (const m of p.meshes) { m.scale.setScalar(nm); set.group.add(m); set.mats.push(m.material); } set.prime.push(...p.geos);
-      if (todo.length) return true; todo = null; return false;
+    // (parts() gives a maker of each, a generator or not)
+    *build() {
+      P = []; for (const make of o.parts(set, nm)) { const p = yield* diveOf(make()); P.push(p); for (const m of p.meshes) { m.scale.setScalar(nm); set.group.add(m); set.mats.push(m.material); } set.prime.push(...p.geos); yield; }
     },
     update(S) {
       const Z = S.dz, ease = (a, b) => { const x = Math.min(1, Math.max(0, (a - Z) / (a - b))); return x * x * (3 - 2 * x); }, k = ease(-7.45, -8.3);
@@ -5192,10 +5299,11 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 #endif
   q = vec4(0.0, 0.0, 0.0, 1.0); dnaShade(at.xyz + p, iC.w);
 }`;
-function dnaThread() {
+function* dnaThread() {
   // three crowds of it: [rows, sides, px it comes at]: the bare stretch's rope, the others', the ribbon all begin as. aside: how far in the shade
   const A = FORMS.anchor('dna.threads'), n = A.length / 18, P = [39, 3], BARE = 11, I = [[], [], [], []], W = [], ASIDE = [.86, 0, .78, .86];
   for (let i = 0; i < n; i++) {
+    if (i % 8 === 7) yield;
     const a = A.slice(18 * i, 18 * i + 18).map((v, k) => (k === 15 ? v / 1000 : k === 17 ? v : v / 100)), mid = [0, 1, 2].map(k => a[k] + (3 * a[3 + k] + 3 * a[6 + k] + a[9 + k]) / 8), bare = a[17] === 1, s = [bare ? BARE : P[0], P[1]].map(px => dnaFrom(mid, 2.2, px));
     let out = bare ? -8.45 : dnaTill(mid, 9, a[17] === 2 ? DNA_SHUT : DNA_OUT); if (bare) out = Math.max(out, Math.min(...[0, .5, 1].map(t => { const u = 1 - t; return dnaFrom([0, 1, 2].map(k => a[k] + 3 * u * u * t * a[3 + k] + 3 * u * t * t * a[6 + k] + t * t * t * a[9 + k]), 2.2, 82); })));
     W.push(a); if (s[1] > out) { I[2].push([i, s[1], Math.max(out, s[0])]); if (s[0] > out) I[bare ? 0 : a[17] === 2 ? 3 : 1].push([i, s[0], out]); }
@@ -5204,7 +5312,8 @@ function dnaThread() {
   // (round the rope: degrees from the middle of the wide groove, how far out, how much of the strands' cream. The first is the bare stretch's: dna.mjs's
   // `ridge` holds its two ridges too)
   const half = [[0, .60, 0], [38, .62, 0], [68, .94, .75], [88, 1.08, 1], [108.7, 1.12, 1], [129, 1.08, 1], [149, .94, .75], [166, .74, .1]], GS = [[...half, [180, .70, 0], ...half.slice().reverse().map(([a, r, c]) => [360 - a, r, c])], [[0, .88, 0], [68, .95, .4], [108.7, 1.05, 1], [180, .93, .2], [251.3, 1.05, 1], [292, .95, .4], [360, .88, 0]]];
-  const L = [[18, 16], [12, 6], [4, 1], [12, 6]].map(([rows, sides], l) => {
+  const L = []; for (const [l, [rows, sides]] of [[18, 16], [12, 6], [4, 1], [12, 6]].entries()) {
+    yield;
     const G = GS[Math.min(l, 1)], dark = l ? .7 : .16;   // (the last: the piece the reader holds, a crowd of its own, since it goes with the reader)
     const pos = [], idx = [], uv = [], wrap = sides > 1; for (let j = 0; j <= rows; j++) for (let k = 0; k <= sides; k++) if (wrap) { const [a, r, c] = G[k], o = G[k % sides + 1], p = k ? G[k - 1] : [G[sides - 1][0] - 360, G[sides - 1][1]], dr = (o[1] - p[1]) / ((o[0] + (k === sides ? 360 : 0) - p[0]) * Math.PI / 180); pos.push(j ? (j === rows ? 1.008 : j / rows) : -.008, a / 360, r); uv.push(65535 * Math.min(1, Math.max(0, (dr / r + 2) / 4)), 65535 * (dark + (1 - dark) * c)); } else { pos.push(j / rows, 2 * k - 1, 1); uv.push(0, 65535); }
     const w = sides + 1; for (let j = 0; j < rows; j++) for (let k = 0; k < sides; k++) { const o = j * w + k; if (wrap) idx.push(o, o + 1, o + w, o + 1, o + w + 1, o + w); else idx.push(o, o + w, o + w + 1, o, o + w + 1, o + 1); }
@@ -5212,9 +5321,9 @@ function dnaThread() {
     put('position', 3, Float32Array.from(pos)); put('aN', 2, new Int16Array(2 * v), true); put('aUv', 2, Uint16Array.from(uv), true); put('aCol', 4, fill([...col.map(c => 255 * Math.sqrt(c)), 77]), true); put('aBake', 4, fill([235, 255, 255, 0]), true); put('aCut', 2, new Int16Array(2 * v), true); put('aKind', 4, fill([9, 0, 32 + 7, 0]), true);
     g.setIndex(idx); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 2, tris: idx.length / 3 }; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 400);
     const w4 = f => [4, i => f(W[i])];
-    return dnaRun(`dna.chain ${['bare', 0, 1, 'held'][l]}`, g, I[l], { iPos: w4(a => [a[0], a[1], a[2], 1]), iA: w4(a => [a[3], a[4], a[5], a[15]]), iB: w4(a => [a[6], a[7], a[8], a[16]]), iC: w4(a => [a[9], a[10], a[11], ASIDE[a[17]]]), iQuat: w4(a => [a[12], a[13], a[14], a[17] === 1 ? 50 : 0]), iTint: w4(a => (a[17] === 1 ? [1.08, 1.08, 1.08, 1] : [.9, .9, .9, 1])), iWin: [2, (i, e) => [e[1], e[2]]] },
-      q => dnaMat(q, { gone: l === 3 ? DNA_READ : DNA_GONE, move: DNA_MOVE.replace('DNA_DEEP', l ? '0.3' : '0.12') }, l === 2 ? ['D3_GROWN', 'DNA_RIBBON'] : ['D3_GROWN']), 0);
-  }).filter(Boolean);
+    yield; const r = yield* dnaRun(`dna.chain ${['bare', 0, 1, 'held'][l]}`, g, I[l], { iPos: w4(a => [a[0], a[1], a[2], 1]), iA: w4(a => [a[3], a[4], a[5], a[15]]), iB: w4(a => [a[6], a[7], a[8], a[16]]), iC: w4(a => [a[9], a[10], a[11], ASIDE[a[17]]]), iQuat: w4(a => [a[12], a[13], a[14], a[17] === 1 ? 50 : 0]), iTint: w4(a => (a[17] === 1 ? [1.08, 1.08, 1.08, 1] : [.9, .9, .9, 1])), iWin: [2, (i, e) => [e[1], e[2]]] },
+      q => dnaMat(q, { gone: l === 3 ? DNA_READ : DNA_GONE, move: DNA_MOVE.replace('DNA_DEEP', l ? '0.3' : '0.12') }, l === 2 ? ['D3_GROWN', 'DNA_RIBBON'] : ['D3_GROWN']), 0); if (r) L.push(r);
+  }
   return { meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), P, of: 'dna.chain', at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L) };
 }
 
@@ -5249,11 +5358,13 @@ SETS.chromatin = function (K) {
 // how each rung's two neighbours stand against where a straight helix would have them, in the rung's own frame: a small turn and
 // a step for the next one and for the one before (12 numbers). The far end of each link is bent by just that much, so it
 // meets the neighbour's own first ring exactly, whatever the thread's bend and twist do
-function dnaNear(crowds) {
+function* dnaNear(crowds) {
   const A = [], cell = new Map(), key = p => p.map(v => Math.round(v)).join(), V = (q, v) => dqRot(q, v), inv = q => [-q[0], -q[1], -q[2], q[3]];
-  crowds.forEach((c, k) => { for (let i = 0; i < c.n; i++) { const q = [0, 1, 2, 3].map(e => { const v = c.quat[4 * i + e]; return c.quat instanceof Int16Array ? v / 32767 : v; }), e = { k, i, p: [0, 1, 2].map(e => c.pos[4 * i + e]), q }; A.push(e); const s = key(e.p), l = cell.get(s); if (l) l.push(e); else cell.set(s, [e]); } });
+  for (const [k, c] of crowds.entries()) for (let i = 0; i < c.n; i++) { if (i % 64 === 63) yield; const q = [0, 1, 2, 3].map(e => { const v = c.quat[4 * i + e]; return c.quat instanceof Int16Array ? v / 32767 : v; }), e = { k, i, p: [0, 1, 2].map(e => c.pos[4 * i + e]), q }; A.push(e); const s = key(e.p), l = cell.get(s); if (l) l.push(e); else cell.set(s, [e]); }
   const out = crowds.map(c => new Float32Array(12 * c.n)), W = 2 * Math.PI / 10.5, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  let m = 0;
   for (const e of A) for (const [sg, o] of [[1, 0], [-1, 6]]) {
+    if (++m % 16 === 0) yield;
     const z = V(e.q, [0, 0, 1]), t = e.p.map((v, k) => v + sg * .34 * z[k]), c = t.map(v => Math.round(v)); let best = null, d = .15;
     for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (const g of cell.get([c[0] + i, c[1] + j, c[2] + k].join()) || []) { const l = Math.hypot(g.p[0] - t[0], g.p[1] - t[1], g.p[2] - t[2]); if (g !== e && l < d) { d = l; best = g; } }
     if (!best) continue;
@@ -5270,7 +5381,7 @@ SETS.helix = function (K) {
   return dnaSet(K, 'helix', {
     parts() {
       const N = ['dna.rungs.at', 'dna.rungs.gc']; let near = null;
-      return N.map((n, k) => () => dnaCrowd(n, { size: 2.2, r: 1.1, grown: true, near: [4.5, 11.5], order: 0, goes: DNA_TIPS, more: () => (near = near || dnaNear(N.map(n => FORMS.crowd(n))))[k], first: () => 50, mat: (l, geo, last) => dnaMat(geo, { spelt: l === last ? 0 : 1, gone: DNA_ENDS }, ['DNA_RUNG']) }));
+      return N.map((n, k) => () => dnaCrowd(n, { size: 2.2, r: 1.1, grown: true, near: [4.5, 11.5], order: 0, goes: DNA_TIPS, *more() { near = near || (yield* dnaNear(N.map(n => FORMS.crowd(n)))); return near[k]; }, first: () => 50, mat: (l, geo, last) => dnaMat(geo, { spelt: l === last ? 0 : 1, gone: DNA_ENDS }, ['DNA_RUNG']) }));
     },
     models: (Z, P) => P.map(p => { const px = dnaPx([0, 0, 0], 2.2, Z); return { name: p.of, px, level: dnaLevel(px, p.P, p.P[2]), levels: p.P.map((q, l) => ({ px: q, tris: FORMS.geo(p.of, l).userData.tris })), here: true }; }),
     load: (Z, P) => [{ family: 'lacquer', share: Math.min(.32, .035 * Math.pow(10, -7.5 - Z)), over: 1.3, ops: D3.ops(P[0].meshes[0].material).f }],
@@ -5488,31 +5599,33 @@ const FRAME = Object.fromEntries(SET_ORDER.map(k => [k, 'scale']));
 // (diveFetch); the land's heights to PL and the backdrop (diveGround); then each level builds its geometry about its F as a
 // load step of its own (buildSet), its shaders compiled (warm). The levels hang in DIVE.root (turned about the focus each
 // frame), the scale in GL.world. Page camera: fov 32, the focus 3.5 units away, near 0.05, far 50 (src/SPEC.md).
-function diveMake() {
+function* diveMake() {
   diveKit(K);
-  for (const k of SET_ORDER) { const s = SETS[k](K); GL.sets[k] = s; s.uA.value = 1; s.group.visible = false; }
+  for (const k of SET_ORDER) { yield; const s = SETS[k](K); GL.sets[k] = s; s.uA.value = 1; s.group.visible = false; }
   DIVE.root = new THREE.Group(); DIVE.root.name = 'dive';
   GL.world.add(DIVE.root, GL.sets.scale.group);
   for (const k of DIVE_CHAIN) DIVE.root.add(GL.sets[k].group);
-  diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, GL.sets[k]])), DIVE.root);
+  yield; diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, GL.sets[k]])), DIVE.root);
+  diveIn = FORMS.load(diveFiles(DIVE.sets)); if (D3.prep) D3.prep(0, true);   // (both begun here: they go on in Workers while the page does the rest)
   GL.camera.near = 0.05; GL.camera.far = 50; GL.camera.updateProjectionMatrix();
   GL.stars.visible = false;   // (the shell's stars stay out: they know nothing of the lens's linear picture; a scene brings its own)
 }
-// a load step that runs again until the files are in: FORMS unpacks a slice a call; then the grain and the noise
+// a load step that runs again until the files are in: FORMS unpacks a slice a call; and the grain and the noise with them. Both
+// are made in Workers (forms.js, look.js) where there are any: then there is little to do here but wait
 let diveIn = null;
 function diveFetch() {
-  if (!diveIn) diveIn = FORMS.load(diveFiles(DIVE.sets));
-  if (!diveIn()) return true;
-  return D3.prep ? !D3.prep() : false;
+  const left = () => Math.max(1, Math.min(10, DIVE_TURN.end - performance.now())), a = diveIn(left()), b = !D3.prep || D3.prep(left(), true);
+  return a && b ? false : LOAD_REST;
 }
 // one level's geometry, a load step (true: it has more to build, the step runs again)
 function buildSet(k) { return k === 'scale' ? false : diveBuild(K, k); }
-// once every set is built: the clock's comfort band checked (a console warning if not: diveCheck)
-function sceneJoin() { DIVE.check = diveCheck(); LENS.after = [GL.sets.scale.group]; }   // (the ruler is drawn after the lens)
+// once every set is built: the clock's comfort band checked (a console warning if not: diveCheck, twenty times a second of the story;
+// the test looks a thousand times)
+function sceneJoin() { DIVE.check = diveCheck(DIVE_CLOCK, .05); LENS.after = [GL.sets.scale.group]; }   // (the ruler is drawn after the lens)
 
 // Each frame: Z (the story's diveZ of story time, or explore's walk, X.z) places every level (diveApply: the root turned by
-// the tilt about the focus, the light and the haze, the slab, each level's scale 10^(L - Z)); the scale follows Z. Hidden
-// sets go to the graphics card meanwhile (PRIME). GL.rig is never moved: in a headset the world is placed round you
+// the tilt about the focus, the light and the haze, the slab, each level's scale 10^(L - Z)); the scale follows Z. All a
+// set draws with is on the graphics card since the load (diveSend, e7_app.js). GL.rig is never moved: in a headset the world is placed round you
 // (xrPlaceLife) and the fall scales the levels inside it, about the focus. There is one way to see it in a headset, Around
 // you (a ball in front of you, dive's other one, waits: src/notes/B1a.md).
 const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, ar: false, eye: null, az: 0, dE: 0, linear: false, near: .05, far: 50 }, _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dBlack = new THREE.Color(0, 0, 0);
@@ -5545,8 +5658,7 @@ function updateSets(S, t, dt, story) {
   GL.stars.visible = false;
   if (ar) GL.renderer.setClearColor(_dBlack, 0);
   else if (xr) { const m = D3.u.uMed.value; GL.renderer.setClearColor(_dSky.setRGB(m.x, m.y, m.z), 1); }
-  for (const k of SET_ORDER) { const s = GL.sets[k]; if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }
-  primeStep(dt);
+  primeStep(dt);   // (nothing waits there but what a set adds later: all of it went to the card in the load, e7_app.js, diveSend)
   divePanel();
 }
 // explore in a headset: the right stick's up and down moves the target at up to 0.5 decades a second (up: in), held
@@ -5567,19 +5679,6 @@ function diveSticks(dt) {
   }
   if (DSTK.on && !on) diveTarget(X.ze, 1);   // (let go: no longer held)
   DSTK.on = on;
-}
-// the rest of a set to the card too, one thing a frame (primeStep): primeCheck sends only its big buffers, the small ones
-// go here (zoom's primeSmall: a first showing never uploads)
-function primeSmall(s) {
-  if (PRIME.off) return;
-  const q = new Set(PRIME.q);
-  s.group.traverse(o => {
-    if (q.has(o) || !o.material || !o.geometry || !(o.isMesh || o.isPoints || o.isLine)) return;
-    const ms = [].concat(o.material);
-    for (const m of ms) { if (m.map && m.map.isTexture && m.map.image && !q.has(m.map)) { q.add(m.map); PRIME.q.push(m.map); } }
-    if (ms.some(m => m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial)) return;   // (as primeCheck)
-    q.add(o); PRIME.q.push(o);
-  });
 }
 // the scale's turn about up (DIVE.face, degrees: it faces you): from the camera on a page (GL.world is not moved there),
 // from your head in a headset (taken into GL.world's frame; the camera's own pose is never asked for)
@@ -6340,30 +6439,196 @@ function frame(now, xrFrame) {
   }
   window.__frames = (window.__frames || 0) + 1;
 }
-//#use applyTheme LOAD loadStep warm
-// The load (as the engine's init, src/SPEC.md section 7): the scene; every set made and the frames composed (diveMake);
-// the data files fetched and unpacked (diveFetch, a slice a step), the land's heights and the backdrop (diveGround);
-// each level's geometry a step of its own (each under 100 ms; a level that builds in parts runs its step again), its
-// shaders compiled (warm); then the story, explore mode and the panels. Seeking never builds.
+//#use applyTheme LOAD
+// ------------------------------------------------------------- the load --
+// (src/SPEC.md, section 7) The steps of LOAD run in turns. In a headset you move your head while the loading card stands there, so
+// a turn is LOAD_MS after a frame of the session's own, begun once that frame has been handed over, and the next waits for the next frame; a
+// page without a session, or whose session shows no frames (put away, or a test's), works 40 ms at a time as every story does.
+// A step gives: false, it is done; true, more to do in this turn or the next; LOAD_REST, nothing more this turn (it waits for a file,
+// or has sent the card enough for one frame); or a generator, which gives the same (nothing: true) at each yield and stops where the turn ends (diveLate, dive.js).
+const LOAD_REST = 'rest', LOAD_MS = 4, PACE = { ses: null, at: -1e9, due: false, said: 0, lab: '', n: 0 };
+const loadPaced = () => !!HOST.session && performance.now() - PACE.at < 150;
+function loadBeat(s) {
+  s.requestAnimationFrame(() => {
+    if (LOAD.gone || LOAD.done || PACE.ses !== s) return;
+    PACE.at = performance.now(); PACE.n++; loadBeat(s);
+    if (PACE.due) { PACE.due = false; clearTimeout(LOAD.t); LOAD.t = setTimeout(loadStep, 0); }
+  });
+}
+function loadNext() {
+  const s = HOST.session || null;
+  if (s !== PACE.ses) { PACE.ses = s; if (s) { PACE.at = performance.now(); loadBeat(s); } }
+  // (200 ms without a frame: on by the clock, until one comes)
+  PACE.due = loadPaced(); LOAD.t = setTimeout(PACE.due ? () => { PACE.due = false; loadStep(); } : loadStep, PACE.due ? 200 : 0);
+}
+let loadRun = null;   // (the generator a step gave, until it is done)
+function loadStep() {
+  LOAD.t = 0; const t0 = performance.now(); DIVE_TURN.end = t0 + (loadPaced() ? LOAD_MS : 40);
+  let rest = false;
+  while (!LOAD.gone && LOAD.i < LOAD.steps.length && !rest && !diveLate()) {
+    const [label, fn, scene] = LOAD.steps[LOAD.i], t1 = performance.now(); let more = false;
+    try {
+      do {
+        const r = loadRun ? loadRun.next() : fn(), v = loadRun ? r.value : r;
+        if (loadRun) { more = !r.done; if (!more) loadRun = null; } else if (r && typeof r.next === 'function') { loadRun = r; more = true; } else more = r === true || r === LOAD_REST;
+        rest = more && v === LOAD_REST;
+      } while (more && !rest && !diveLate() && loadRun);
+    } catch (err) {
+      DIVE_TURN.end = Infinity;
+      if (!scene) throw err;
+      console.error(err);
+      $('#nogl').style.display = 'grid';
+      $('#loading').classList.add('gone');
+      return;
+    }
+    LOAD.ms.push([label, Math.round(10 * (performance.now() - t1)) / 10]);
+    if (!more) { LOAD.i++; LOAD.part = 0; }
+    loadSay();
+  }
+  DIVE_TURN.end = Infinity;
+  if (!LOAD.gone && LOAD.i < LOAD.steps.length) loadNext();
+}
+// how far it is: a step counts as long as it takes (its fourth number, measured on a Quest 3), and what is done of it by itself (LOAD.part, 0 to
+// 1). In a headset at most four times a second, since the shell draws its card and sends it whole for each new word or number
+function loadSay() {
+  if (!HOST.progress) return;
+  const S = LOAD.steps, now = performance.now(), next = S[LOAD.i], lab = next ? next[0] : '', w = s => s[3] || 1;
+  if (next && loadPaced() && now - PACE.said < 250) return;
+  PACE.said = now; let all = 0, on = 0; S.forEach((s, i) => { all += w(s); if (i < LOAD.i) on += w(s); });
+  HOST.progress(next ? on + w(next) * Math.min(1, LOAD.part || 0) : all, all, lab);
+}
+// ---- to the card, before anything shows ----
+// All a set draws with goes to the card in the load, so its first frame has only drawing to do: its programs asked for (linked side
+// by side by the driver, one a frame, never waited for), its numbers (at most SEND_MB a frame) and its pictures, a strip at a time; and at
+// the end each thing drawn once with each of its materials (userData.alt: the others it may take), unseen, into a target of one pixel,
+// when its program is ready: the first use of a program costs a frame's time too, and at most one is first used in a frame.
+const SEND_MB = 1e6, SEND = { seen: new Set(), draw: [], sent: 0, sc: null, cam: null, put: null };
+const sendDone = n => { SEND.sent += n; if (SEND.sent < SEND_MB) return false; SEND.sent = 0; return true; };
+function sendFind(s) {
+  const L = { pairs: [], arrays: [], tex: [] }, one = (v, to) => { if (v && !SEND.seen.has(v)) { SEND.seen.add(v); to.push(v); } }, geo = g => { for (const k in g.attributes) { const a = g.attributes[k]; if (!SEND.seen.has(a.data || a)) { SEND.seen.add(a.data || a); L.arrays.push(a); } } };
+  s.group.traverse(o => {
+    if (!o.geometry || !o.material) return; geo(o.geometry);
+    for (const m of [].concat(o.material, o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [])) {
+      if (!m || !m.isMaterial) continue; L.pairs.push({ o, m }); one(m.map, L.tex);
+      for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (v && v.isTexture) one(v, L.tex); }
+    }
+  });
+  for (const g of s.prime || []) if (g && g.attributes) geo(g);
+  L.tex = L.tex.filter(t => t.version > 0 && t.image && !t.isRenderTargetTexture); return L;
+}
+// a stand-in for the scene with its lights, holding one thing under one material. The shell's compile asks each program for its uniforms at once,
+// as r128 did (three-compat.js, link), and that waits until the driver has linked it, 5 to 10 ms on a Quest 3: so while it runs
+// the program has none to give (link looks first), and it is asked in diveFirst, when it is ready
+function sendAsk({ o, m }) {
+  const r = GL.renderer, hid = [], sc = SEND.sc = SEND.sc || new THREE.Scene();
+  sc.children = GL.scene.children.filter(x => x.isLight).concat({ traverse: f => {
+    const m0 = o.material; o.material = m; try { f(o); } finally { o.material = m0; }
+    const q = r.properties.get(m).currentProgram; if (q && q.getUniforms) { hid.push([q, q.getUniforms]); q.getUniforms = null; }
+  }, traverseVisible() {} });
+  try { r.compile(sc, GL.camera); } catch (e) { /* made at its first use instead */ } finally { sc.children = []; for (const [q, f] of hid) q.getUniforms = f; }
+}
+function* diveSend(s) {
+  const r = GL.renderer, L = sendFind(s), n = L.pairs.length + L.arrays.length + L.tex.length; let k = 0; const on = () => { LOAD.part = ++k / n; };
+  // (asking for one takes the page 4 to 5 ms on a Quest 3: a turn of its own)
+  for (const p of L.pairs) {
+    if (loadPaced() && DIVE_TURN.end - performance.now() < LOAD_MS - 1) yield LOAD_REST;
+    const q = r.info.programs ? r.info.programs.length : 0; sendAsk(p); SEND.draw.push(p); on();
+    yield r.info.programs && r.info.programs.length > q ? LOAD_REST : true;
+  }
+  // (a thing nobody sees, of nothing but arrays: three.js sends what a mesh holds before it finds there is nothing to draw)
+  const h = SEND.put = SEND.put || Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ visible: false })), { frustumCulled: false }), g = h.geometry;
+  let b = 0; const go = () => { sendDraw(h); for (const x of Object.keys(g.attributes)) g.deleteAttribute(x); b = 0; };
+  for (const a of L.arrays) { const z = (a.data || a).array.byteLength; if (b && b + z > SEND_MB) { go(); yield LOAD_REST; } g.setAttribute(b ? 'a' + k : 'position', a); b += z; on(); }
+  if (b) { const z = b; go(); yield sendDone(z) ? LOAD_REST : true; }
+  for (const t of L.tex) { yield* sendPicture(t); on(); }
+  s.primed = true;
+}
+function sendDraw(o) {
+  const r = GL.renderer, sc = SEND.sc = SEND.sc || new THREE.Scene(), rt = r.primeRT || (r.primeRT = new THREE.WebGLRenderTarget(1, 1)), was = r.getRenderTarget(), xr = r.xr.enabled, ar = r.autoClear;   // (primeRT and the camera that looks away: as primeStep's)
+  if (!SEND.cam) { const c = SEND.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 10); c.position.set(0, 1e5, 0); c.lookAt(0, 2e5, 0); c.updateMatrixWorld(); }
+  sc.children = GL.scene.children.filter(x => x.isLight).concat(o); r.xr.enabled = false; r.autoClear = false;
+  try { r.setRenderTarget(rt); r.render(sc, SEND.cam); } finally { r.setRenderTarget(was); r.xr.enabled = xr; r.autoClear = ar; sc.children = []; }
+}
+// a picture in strips of at most a quarter of SEND_MB's bytes a call to the card, its smaller copies made after the last
+function* sendPicture(t) {
+  const r = GL.renderer, im = t.image, d = im.data, deep = t.isDataArrayTexture ? im.depth : 1, bytes = im.width * im.height * 4;
+  if (!d || !t.source || !r.capabilities.isWebGL2 || !r.state.pixelStorei || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || t.flipY || t.premultiplyAlpha) { r.initTexture(t); yield sendDone(bytes * deep) ? LOAD_REST : true; return; }
+  const gl = r.getContext(), S = r.state, T = deep > 1 || t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, rows = Math.max(1, Math.min(im.height, Math.floor(SEND_MB / 4 / (im.width * 4))));
+  t.source.dataReady = false; try { r.initTexture(t); } finally { t.source.dataReady = true; }   // (its room on the card alone)
+  const x = r.properties.get(t).__webglTexture; yield LOAD_REST;
+  for (let z = 0; z < deep; z++) for (let y = 0; y < im.height; y += rows) {
+    const n = Math.min(rows, im.height - y), part = d.subarray(4 * im.width * (y + im.height * z), 4 * im.width * (y + n + im.height * z));
+    S.bindTexture(T, x); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4); S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    if (T === gl.TEXTURE_2D) gl.texSubImage2D(T, 0, 0, y, im.width, n, gl.RGBA, gl.UNSIGNED_BYTE, part); else gl.texSubImage3D(T, 0, 0, y, z, im.width, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, part);
+    yield sendDone(part.byteLength) ? LOAD_REST : true;
+  }
+  if (t.generateMipmaps) { S.bindTexture(T, x); gl.generateMipmap(T); yield LOAD_REST; }
+}
+// everything drawn once: whatever is ready first, a new program a frame
+function* diveFirst() {
+  const r = GL.renderer, seen = new Set(), all = SEND.draw.length, t0 = performance.now();
+  while (SEND.draw.length) {
+    const ready = p => { const q = r.properties.get(p.m).currentProgram; return !q || !q.isReady || q.isReady(); };
+    let i = SEND.draw.findIndex(ready); if (i < 0) { if (performance.now() - t0 < 8000) { yield LOAD_REST; continue; } i = 0; }
+    const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = r.properties.get(m).currentProgram, fresh = !!q && !seen.has(q); if (q) seen.add(q);
+    if (fresh && q.getUniforms) { try { q.getUniforms(); } catch (e) { /* asked again as it is drawn */ } yield LOAD_REST; }   // (its uniforms and its driver's words, 3 to 5 ms of asking and answering: a frame of their own, before its first draw)
+    const K = o.isPoints ? THREE.Points : o.isLineSegments ? THREE.LineSegments : o.isLine ? THREE.Line : o.isSprite ? THREE.Sprite : THREE.Mesh, st = K === THREE.Sprite ? new K(m) : new K(g, m), a = g.drawRange.start, b = g.drawRange.count, c = g.instanceCount;
+    st.frustumCulled = false; if (g.isInstancedBufferGeometry) g.instanceCount = 1; g.setDrawRange(0, 96);
+    try { sendDraw(st); } catch (e) { console.warn('dive3: not drawn ahead', e); } finally { g.setDrawRange(a, b); if (g.isInstancedBufferGeometry) g.instanceCount = c; }
+    LOAD.part = 1 - SEND.draw.length / all; yield fresh ? LOAD_REST : true;
+  }
+}
+// the engine's and the shell's own things in this story's scene (its panels, signs and tips, the controllers' dots, the shell's cards and notes): xrWarm
+// has compiled their kinds on a bare triangle, but three.js r187 keys a program by its geometry's normals too, and these are planes and
+// balls that have them; so each kind once more as it is drawn, and drawn once with the rest. Kept, as xrWarm's are
+function diveKinds() {
+  const G = new THREE.Group(), t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), g = new THREE.PlaneGeometry(1, 1), flat = { transparent: true, depthTest: false, depthWrite: false }; t.needsUpdate = true;
+  for (const o of [{ map: t, ...flat }, { map: t, ...flat, side: THREE.DoubleSide }, { map: t, transparent: true, alphaTest: 0.1 }, { color: 0xffffff, ...flat }]) G.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial(o)));
+  if (XR.warmed) XR.warmed.traverse(o => { if (o.material) SEND.draw.push({ o, m: o.material }); });
+  XR.warmed2 = G; return { group: G };
+}
+// the headset's two panels painted and sent before the story's first frame, which would otherwise do both at once (in a session only: a page
+// that never enters a headset makes no canvas). They are painted as that frame will want them, in the font it will have, and kept
+// if it agrees (XR.last, initEnd); a paint and its sending never share a frame, since the browser draws a canvas only when it is asked for it
+function* divePanels() {
+  if (!HOST.session) return;
+  if (document.fonts && !XR.fontOK) { let in_ = false; Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { XR.fontOK = 1; TXW.clear(); }).catch(() => {}).then(() => { in_ = true; }); const t0 = performance.now(); while (!in_ && performance.now() - t0 < 1500) yield LOAD_REST; }
+  if (APP.mode === 'story') updateStoryDOM(storyT(APP.t)); XR.last = [];
+  for (const P of [XR.main, XR.foot]) {
+    yield LOAD_REST; panelLook(P, performance.now(), true); yield LOAD_REST; yield LOAD_REST; GL.renderer.initTexture(P.tex); XR.last.push(P.last);
+    yield LOAD_REST; if (P.back && P.back.t === undefined) panelBackDraw(P.back, true);
+  }
+}
+// The load (src/SPEC.md, section 7): the scene; every set made and the frames composed (diveMake), the data files on their way; they and
+// the grain in (diveFetch), the land's heights and the backdrop (diveGround); each level's geometry (buildSet) and it to the card
+// (diveSend); then the story, explore mode and the panels, and each thing drawn once (diveFirst). Seeking never builds.
 function init() {
   const S = LOAD.steps, n = SET_ORDER.length;
   S.push(['Setting up the scene', () => buildScene($('#gl')), true], ['Setting up the scene', diveMake, true],
-    ['Fetching the models', diveFetch, true], ['Fetching the models', diveGround, true]);
-  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true], [l, () => warm(GL.sets[k].group)]); });
-  S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => warm(GL.scene)],
+    ['Fetching the models', diveFetch, true, 40], ['Fetching the models', diveGround, true]);
+  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true, 6], [l, () => diveSend(GL.sets[k]), true, 4]); });
+  S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => diveSend({ group: DIVE.bg }), true],
     ['Setting up the camera', () => !!(LENS.warm && !GL.renderer.xr.isPresenting && LENS.warm(GL.renderer)), true],
     ['Writing the story', () => {
       resize();
       window.addEventListener('resize', resize);
       buildDefaults(); Object.assign(XS, DEF);
-      buildStory(); buildSetLabels(); buildTimeline();
+    }],
+    ['Writing the story', () => { buildStory(); }],
+    ['Writing the story', () => {
+      buildSetLabels(); buildTimeline();
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
     ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],
-    ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); LOAD.done = true; initEnd(); }]);
-  if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
-  loadStep();
+    ['Making the headset panels', () => { audioInit(); xrSetup(); }],
+    ['Making the headset panels', () => xrWarm()],
+    ['Making the headset panels', () => diveSend(diveKinds()), true],
+    ['Sending the scenes to the card', diveFirst, true, 20],
+    ['Making the headset panels', divePanels, true, 2],
+    ['Making the headset panels', () => { LOAD.done = true; initEnd(); }]);
+  loadSay();
+  if (HOST.session) loadNext(); else loadStep();   // (in a headset the first turn too waits for a frame)
 }
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
@@ -6376,8 +6641,11 @@ function initEnd() {
     renderAll();
   }
 //#use initGo
+  if (XR.last && XR.on) [XR.main, XR.foot].forEach((P, i) => { P.last = XR.last[i]; });   // (divePanels: a panel that shows something else by now is painted again)
 }
-LOAD.t = setTimeout(init, 40);
+// (asked for in a job of its own, once this whole program has returned: a browser with someone listening in notes for each timer where it
+// was set, and to find the line in a function of 900 KB took it 23 ms on a Quest 3)
+Promise.resolve().then(() => { if (!LOAD.gone) LOAD.t = setTimeout(init, 40); });
 
 //#use ARR
 
@@ -6424,7 +6692,7 @@ return {
   peek: src => eval(src),
   dispose() {
     // timers left running must not write into the next story's panes (they share ids) or build this one after all
-    LOAD.gone = true; clearTimeout(LOAD.t); clearTimeout(xrMsg.t);
+    LOAD.gone = true; clearTimeout(LOAD.t); SEND.draw.length = 0; SEND.seen.clear(); clearTimeout(xrMsg.t);
     if (GL.mo) GL.mo.disconnect();
     LENS.dispose();
     if (ZPANEL.el) ZPANEL.el.remove();   // (the read-out added to the shell's panel)
@@ -6436,4 +6704,4 @@ return {
     if (FORMS.dispose) FORMS.dispose();   // (last: the pictures and the data files, those still on their way too)
   },
 };
-});
+}));
