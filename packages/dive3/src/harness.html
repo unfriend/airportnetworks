@@ -16,8 +16,8 @@ canvas { display: block; }
 //   &off=trees,cells  do not draw these levels, parts (blanket, inner, cells, back) or meshes (by their name)
 //   &noscale          no ruler or ladder (the picture tests leave them out)
 //   &sur              around you (a headset's one way): the camera at your eyes (0.7 m over and 1.2 m behind the focus),
-//                     fov 90; &look=fwd (at the focus, default), up (60 degrees, ahead), down (under your chin) or back
-//                     (behind you, 20 degrees down)
+//                     fov 90 (&fov=96); &look=fwd (at the focus, default), up (60 degrees, ahead), down (under your chin),
+//                     back (behind you, 20 degrees down) or level (straight ahead: the bench's fixed view)
 //   &ar               with &sur, a pretend AR: a clear, transparent picture over a drawn room (a grey grid, the page's own
 //                     background), no backdrop, far things fade to the room
 //   &lens=0..3        the laptop's camera effects at this step, held there (default 0, none; a page only, not with &sur)
@@ -27,6 +27,7 @@ canvas { display: block; }
 //                     (its model file's `close`; src/shot.mjs --turn hands the description over); &side=0..7 of the sheet
 //   &bundle=<url>     another bundle (src/shot.mjs --bundle <file> routes it here)
 //   &nofocus          no cross at the focus
+//   &probe=<name>     one of the bench's still tests in place of the fall (src/sets/probe.js: dry, wet, loaf.near, tris ..), with &sur
 // The page's camera is the story's: fov 32, 3.5 units from the focus, near 0.05, far 50. window.__stats: the draw counts;
 // window.__ready once a frame is drawn; window.__errors.
 var GL = { sets: {} }, XR = { on: false, head: new THREE.Vector3(), R: 0.36, viewH: 1600 };
@@ -49,7 +50,7 @@ renderer.setClearColor(0x040912, AR ? 0 : 1);
 // (the pretend room behind a pretend AR: a light grey grid, so what lets the room through reads at a glance)
 if (AR) document.body.style.background = 'repeating-linear-gradient(0deg, #9a9890 0 2px, transparent 2px 40px), repeating-linear-gradient(90deg, #9a9890 0 2px, transparent 2px 40px), linear-gradient(#d8d4c8, #b9b4a6)';
 const K = diveKit(makeKit(THREE));
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(SUR ? 90 : 32, W / H, 0.05, SUR ? 80 : 50);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(SUR ? +(Q.get('fov') || 90) : 32, W / H, 0.05, SUR ? 80 : 50);
 camera.position.set(0, 0, 3.5); camera.lookAt(0, 0, 0);
 if (SUR) {
   const m = DIVE.seat.m, hy = DIVE.seat.below / m, hz = DIVE.seat.ahead / m, lk = Q.get('look') || 'fwd';
@@ -57,7 +58,8 @@ if (SUR) {
   if (lk === 'up') camera.lookAt(0, hy + Math.sin(1.05), hz - Math.cos(1.05));
   else if (lk === 'down') camera.lookAt(0, hy - Math.sin(1.2), hz - Math.cos(1.2));
   else if (lk === 'back') camera.lookAt(0, hy - Math.sin(0.35), hz + Math.cos(0.35));
-  else camera.lookAt(0, 0, 0);
+  else if (lk !== 'level') camera.lookAt(0, 0, 0);
+  else camera.rotation.set(0, 0, 0);
 }
 scene.add(camera);
 const world = new THREE.Group(); scene.add(world);
@@ -74,7 +76,7 @@ if (!Q.has('nofocus')) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.02, 0, 0, 0.02, 0, 0, 0, -0.02, 0, 0, 0.02, 0]), 3));
   const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff3df0, depthTest: false })); m.renderOrder = 2001; world.add(m); LENS.after.push(m);   // (three.js's own material: a finished colour, so after the lens)
 }
-const list = n => (Q.get(n) ? Q.get(n).split(',') : null), only = list('only'), off = Q.get('off') || '';
+const list = n => (Q.get(n) ? Q.get(n).split(',') : null), only = list('only'), off = Q.get('off') || ''; let probe = Q.get('probe') || '';
 const S = {};
 let t = Q.has('t') ? +Q.get('t') : Q.has('rec') ? +Q.get('rec') / 1.1 : diveTAt(+(Q.get('z') || '7.3')), last = 0, frames = 0, ms = 0, buildMs = 0;
 const fixedZ = Q.has('z') && !Q.get('anim') ? +Q.get('z') : null;
@@ -90,6 +92,7 @@ function put(Z, t, o = {}) {
     if (parts.length) root.traverse(o => { if (/^d3:/.test(o.name) && !parts.includes(o.name.slice(3))) o.visible = false; });
   }
   if (off) { diveOff(off); const l = off.split(','); root.traverse(o => { if (o.isMesh && l.includes(o.name)) o.visible = false; }); }
+  diveProbe(probe, GL.sets.scale.group);
 }
 function draw(Z, t, dt) { if (!LENS.draw(renderer, scene, camera, Z, t, dt)) renderer.render(scene, camera); }
 function frame(now) {
@@ -98,7 +101,7 @@ function frame(now) {
   const Z = fixedZ !== null ? fixedZ : diveZ(t), a0 = performance.now();
   put(Z, t);
   const sc = GL.sets.scale;
-  sc.group.visible = !Q.has('noscale');
+  sc.group.visible = !Q.has('noscale') && !probe;
   sc.update(S, t, dt);
   draw(Z, t, dt);
   ms += performance.now() - a0; frames++;

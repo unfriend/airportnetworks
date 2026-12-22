@@ -65,6 +65,7 @@ function updateSets(S, t, dt, story) {
   sc.group.rotation.set(0, xr ? DIVE.face * D2R : 0, 0);
   sc.group.visible = true; S.scale_a = 1;
   sc.update(S, t, dt);
+  if (ab || DPROBE.on) diveProbe(dive3Ab('probe', ''), sc.group);   // (one still test in place of the fall: src/sets/probe.js)
   // in AR the clear lets the room through wherever nothing is drawn, and what is far fades to it (D3); in VR and on the page
   // the backdrop covers all, and the clear is the same colour for the frame it is not there yet
   GL.stars.visible = false;

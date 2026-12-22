@@ -1,0 +1,15 @@
+{ "v": 1,
+ "label": "All the way in 3, the gate: the bare fall, the VR picture",
+ "need": "ar",
+ "limit": 700,
+ "ttl": 3600,
+ "adb": true,
+ "with": {"occl": "off", "auto": false, "hz": 90, "fps": false, "fov": "story"},
+ "steps": [
+  {"cmd": "open", "story": "dive3"},
+  {"cmd": "script", "code": "api.ab('dive3.asvr', '1'); return { asvr: 1 };"},
+  {"cmd": "seek", "t": 0, "play": true},
+  {"cmd": "script", "file": "../../tools/bench/whole-step.js", "call": "wholeStep", "args": {"cap": 420, "pics": 6}, "limit": 560},
+  {"cmd": "pic", "w": 640, "soft": true}
+ ]
+}

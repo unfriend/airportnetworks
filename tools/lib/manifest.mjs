@@ -171,8 +171,9 @@ export function knownTests(app) {
     'packages/dive/src/test-dive.mjs': { timeout: 590 },
     // (the Cloud Forest test scene, plan row CF: dive's test copied with dive2's key, the same bundle build and checks)
     'packages/dive2/src/test-dive2.mjs': { timeout: 590 },
-    // (All the way in 3, plan row A3: its own test, the same bundle build)
-    'packages/dive3/src/test-dive3.mjs': { timeout: 590 },
+    // (All the way in 3, plan row A3: its own test, the same bundle build; its last part draws the bench's still tests in
+    // headless Chromium, half a minute)
+    'packages/dive3/src/test-dive3.mjs': { timeout: 590, browser: '--no-browser' },
     // (its light and its laptop lens, each a page of its own in headless Chromium; test-places.mjs runs in Node, unnamed)
     'packages/dive3/src/test-look.mjs': { timeout: 590, browser: 'only' },
     'packages/dive3/src/test-lens.mjs': { timeout: 590, browser: 'only' },
