@@ -7,8 +7,9 @@
 //   does, and the next finer ones come in between them once they stand 5 px apart, so it never thins to a hatch. The largest power of
 //   ten it holds is drawn as a bar, its value over it at zero.
 //   The ladder: a power of ten a tick, 10^7 m at the top to 10^-9 m, every third one named in plain units; the bead stands at the
-//   width of the view, the way fallen so far is bright. The landmarks are dots at their true sizes; of their names at most two
-//   show, never on each other: the one the words are at (SCALE_SAID) and, faint, the one that comes next.
+//   width of the view, the way fallen so far is bright: it is the only marker. The landmarks are short ticks on the other side, at their
+//   true sizes; of their names at most two show, never on each other: the one the words are at (SCALE_SAID) and, paler, the one
+//   that comes next. A name lights up only while the bead stands at it.
 //   Where: on a page the ladder stands at the right edge and the ruler under the view, clear of the story's panel (layout); in a
 //   headset both are one block 30 degrees to the right of the focus, over the slab, turned to face you where it stands.
 //
@@ -21,13 +22,13 @@
 //   scaleLadY(L), scaleLadZ(y): the ladder's height of a log10 size, and back. scaleHit(x, y, loose): what a point of the
 //   group's plane lies on (engine/e4_explore.js). scaleReadout(Z): the words of the HTML and canvas twins.
 const SCALE = {
-  win: 0.6, y: -0.76, nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus)
+  win: 0.6, y: -0.76, low: 76, nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus; low: on a wide page, its place over the window's foot, CSS px: just over the timeline, out of the middle)
   // a headset: the block's middle (view units from the focus: 30 degrees to the right of you, 1.32 m off, 9 degrees under your eyes),
   // then in its own plane the ruler's half length and height, the spine, the ladder's top and foot, a letter's cell and the ruler's
-  xr: { at: [1.8, 1.4, 0.2], win: 0.6, ry: -0.86, lx: -0.2, top: 0.9, bot: -0.5, cell: 0.125, value: 0.15 },
+  xr: { at: [1.8, 1.42, 0.2], win: 0.6, ry: -0.98, lx: -0.2, top: 0.95, bot: -0.42, cell: 0.125, value: 0.15 },
   cell: 22, value: 25,       // (a page's: a line's cell, the ruler's, CSS px; the letters are 0.7 of it)
   line: [1.6, 2.6], fine: [5, 14],  // (px: a line's least width on a page, in an eye; the least distance of two divisions, and where the finest are in full)
-  shade: { page: 0.6, vr: 0.5, ar: 0.95 },   // (how dark the shade under lines and letters is)
+  shade: { page: 0.8, vr: 0.72, ar: 0.95 },   // (how dark the shade under lines and letters is)
   eye: [0.863, 3.75],        // (an eye's picture: 1 / tan of half its height, and the block's distance in units: only for which divisions show)
   lay: { len: 1.2, rx: -0.6, ry: -0.76, lx: 1.05, top: 0.82, per: 0.0987, phone: 0, cell: 0.055, value: 0.0625, u: 0.0025, side: 1 },
 };
@@ -62,26 +63,26 @@ const scaleLadZ = y => SCALE.nTop - (SCALE.lay.top - y) / SCALE.lay.per;
 // the read-out: [the band's name, 'This view: about 3 km across'] (at most 10 Hz on a page: the engine asks)
 const scaleReadout = Z => [diveBandAtZ(Z).name, diveView(Math.pow(10, Z))];
 // The names at Z: SCALE_NAMES[i] = [height, strength, brightness] of landmark i. One hands over to the next in the 1.4 s before the words
-// reach it: the old one goes out, then the next slides from where it waited, clear of the old one, to its own dot and lights
-// up, then the one after it comes in, faint. By Z alone, so a jump and the walk of explore give the same.
+// reach it: the old one goes out, then the next slides from where it waited, clear of the old one, to its own place, then the one after it comes in, faint. By Z alone, so a jump and the walk of explore give the same.
 const SCALE_NAMES = SCALE_MARKS.map(() => new Float64Array(3));
-const SCALE_WAIT = 0.7;     // (the coming one's strength)
+const SCALE_WAIT = 0.82;     // (the coming one's strength)
 const SCALE_TURN = (() => {
   const T = []; for (const [key, t] of SCALE_SAID) { const i = SCALE_MARKS.findIndex(m => m.key === key); if (i >= 0) T.push({ i, a: t ? diveZ(t - 1.4) : 99, b: t ? diveZ(t) : 98 }); }
   return T;
 })();
 const scaleSs = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+const scaleLit = (Z, i) => 1 - scaleSs(Math.abs(Z - SCALE_MARKS[i].L), 0.3, 0.7);   // (how near the bead is to landmark i)
 function scaleNames(Z) {
   for (const n of SCALE_NAMES) n[1] = 0;
   let c = 0; while (c + 1 < SCALE_TURN.length && Z < SCALE_TURN[c + 1].a) c++;
   const G = SCALE.lay, gap = 1.95 * G.cell, T = SCALE_TURN[c], u = Math.max(0, Math.min(1, (T.a - Z) / (T.a - T.b)));
   const clear = (y, y0) => (Math.abs(y - y0) >= gap ? y : y0 + (y > y0 ? gap : -gap));   // (y, or as near it as leaves y0's name free)
   const me = SCALE_NAMES[T.i], y = scaleLadY(SCALE_MARKS[T.i].L), old = c ? SCALE_TURN[c - 1] : null, nx = SCALE_TURN[c + 1];
-  me[0] = y; me[1] = 1; me[2] = 1;
+  me[0] = y; me[1] = 1; me[2] = scaleLit(Z, T.i);
   if (old && u < 1) {
     const y0 = scaleLadY(SCALE_MARKS[old.i].L), o = SCALE_NAMES[old.i], on = scaleSs(u, 0.35, 0.9);
-    o[0] = y0; o[1] = 1 - scaleSs(u, 0, 0.45); o[2] = 1;
-    me[0] = y + (clear(y, y0) - y) * (1 - scaleSs(u, 0.45, 0.85)); me[1] = SCALE_WAIT + (1 - SCALE_WAIT) * on; me[2] = on;
+    o[0] = y0; o[1] = 1 - scaleSs(u, 0, 0.45); o[2] = scaleLit(Z, old.i);
+    me[0] = y + (clear(y, y0) - y) * (1 - scaleSs(u, 0.45, 0.85)); me[1] = SCALE_WAIT + (1 - SCALE_WAIT) * on; me[2] *= on;
   }
   if (nx) { const n = SCALE_NAMES[nx.i]; n[0] = clear(scaleLadY(SCALE_MARKS[nx.i].L), y); n[1] = SCALE_WAIT * (c ? scaleSs(u, 0.75, 1) : 1); n[2] = 0; }
 }
@@ -101,7 +102,7 @@ SETS.scale = function (K) {
   const NT = SCALE.nTop, ND = 18, NP = SCALE.nTop - SCALE.nBot + 1, MK = SCALE_MARKS, NM = Math.max(1, MK.length), NG = 121;
   const v3 = c => new THREE.Color(c[0], c[1], c[2]);
   // (uR: the ruler's left end, height, length, log10 of the metres it spans; uL: the ladder's spine, top, a decade, the foot's;
-  // uL.w: how strong the dots with no name are; uG: the finest divisions' distance as a share of the ruler, in px, a px of the layout in units, the names' strength;
+  // uL.w: how strong the landmarks' ticks with no name are; uG: the finest divisions' distance as a share of the ruler, in px, a px of the layout in units, the names' strength;
   // uT: a line's cell, the ruler's, the shade, a phone; uN: the names; uSharp: the letters' mip bias, a line's least width and half its soft edge, px)
   const U = {
     uZ: DIVE.u.uZ, uR: { value: new THREE.Vector4() }, uL: { value: new THREE.Vector4() }, uG: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector4() },
@@ -109,7 +110,7 @@ SETS.scale = function (K) {
   };
   // ---- the parts, each a quad: aK (kind, a, b, under: 1 the shade), aC (the corner, -1 to 1), aW (a text's shape, its cells high), uv
   //   0 a division: a = its number;  1 the ruler's edge;  2 the bar to 10^a m;  3 the ladder's spine: a = 0 fallen, 1 to come;
-  //   4 its tick at 10^a m;  5 a landmark's dot: a = its log10, b = its number;  6 the bead;  7 a name's hairline: b;
+  //   4 its tick at 10^a m;  5 a landmark's tick: a = its log10, b = its number;  6 the bead;  7 a name's hairline: b;
   //   8 the bar's value: a;  9 a tick's value: a;  10 a landmark's name: b
   const P = [];
   for (const under of [1, 0]) {
@@ -135,7 +136,7 @@ SETS.scale = function (K) {
   for (const v of vals) text(8, v.n, 0, v.r);
   for (const v of vals) if (v.n >= SCALE.nBot && v.n <= NT && v.n % 3 === 0) text(9, v.n, 0, v.r);
   names.forEach((r, i) => text(10, MK[i].L, i, r));
-  const NQ = P.length, aC = new Float32Array(NQ * 12), aK = new Float32Array(NQ * 16), aW = new Float32Array(NQ * 8), uv = new Float32Array(NQ * 8), ix = [];
+  const WIDE = Math.max(4, ...names.map(r => r[2] / 40)), NQ = P.length, aC = new Float32Array(NQ * 12), aK = new Float32Array(NQ * 16), aW = new Float32Array(NQ * 8), uv = new Float32Array(NQ * 8), ix = [];
   P.forEach((q, i) => {
     aC.set([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 12 * i); const t = q.uv || [0, 0, 0, 0]; uv.set([t[0], t[1], t[2], t[1], t[2], t[3], t[0], t[3]], 8 * i);
     for (let j = 0; j < 4; j++) { aK.set([q.k, q.a, q.b, q.under], 16 * i + 4 * j); aW.set([q.asp || 0, q.h || 0], 8 * i + 2 * j); }
@@ -154,8 +155,8 @@ void main() {
   float k = aK.x, px = uG.z, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol; vT = vec3(uv, 0.0); vS = vec4(0.0);
   if (k > 7.5) {                                      // the texts
     float h = uT.x, w; vec2 p;
-    if (k < 8.5) {                                    // (over the bar's own end, at zero, where it stands still: letters that slide with a division crawl. One goes, then the next comes)
-      float s = pow(10.0, aK.y - uR.w); a = ss(0.087, 0.1, s) * (1.0 - ss(0.76, 0.87, s)); h = uT.y; w = h * aW.x;
+    if (k < 8.5) {                                    // (over the bar's own end, at zero, where it stands still: letters that slide with a division crawl. One value turns into the next in its place, in a sixth of a second or less: the ruler never stands there without a number)
+      float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); h = uT.y; w = h * aW.x;
       p = vec2(uR.x - 0.25 * h + 0.5 * (position.x + 1.0) * w, uR.y + 15.0 * px + 0.5 * (position.y + 1.0) * h);
     } else if (k < 9.5) {
       a = 0.8 * (1.0 - uT.w); h *= 0.86; w = h * aW.x; p = vec2(uL.x - 13.0 * px - 0.5 * (1.0 - position.x) * w + 0.25 * h, ladY(aK.y) + 0.5 * position.y * h);
@@ -175,7 +176,7 @@ void main() {
     A = vec2(uR.x + uR.z * s, uR.y); B = A + vec2(0.0, h * px);
   } else if (k < 1.5) { A = uR.xy; B = A + vec2(uR.z, 0.0); a = 0.75; }
   else if (k < 2.5) {
-    float s = pow(10.0, aK.y - uR.w); a = ss(0.08, 0.1, s) * (1.0 - ss(0.8, 1.0, s)); A = uR.xy;   // (the next, ten times shorter, comes in as it goes)
+    float s = pow(10.0, aK.y - uR.w); a = ss(0.086, 0.094, s) * (1.0 - ss(0.88, 0.97, s)); A = uR.xy;   // (the next, ten times shorter, comes in as it goes)
     B = A + vec2(uR.z * min(s, 1.0), 0.0); wide = 3.2;
   } else if (k < 3.5) {
     float b = ladY(clamp(uZ, ${SCALE.nBot.toFixed(1)}, ${(NT + 0.3).toFixed(1)}));
@@ -183,7 +184,7 @@ void main() {
   } else if (k < 4.5) {
     float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y)); B = A - vec2((big > 0.5 ? 9.0 : 5.0) * px, 0.0); a = (aK.y > uZ ? 0.9 : 0.6) * (big > 0.5 ? 1.0 : 0.7);
   } else if (k < 5.5) {
-    vec3 n = uN[int(aK.z + 0.5)]; A = B = vec2(uL.x, ladY(aK.y)); c = mix(uCol, uLit, n.z * n.y); round = mix(4.0, 6.5, n.y); a = max((aK.y > uZ ? 0.9 : 0.6) * uL.w, n.y);
+    vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(6.0 * px, 0.0); c = mix(uCol, uLit, n.z * n.y); a = max((aK.y > uZ ? 0.8 : 0.5) * uL.w, 0.9 * n.y);
   } else if (k < 6.5) { A = B = vec2(uL.x, ladY(uZ)); c = uLit; round = 12.0; }
   else {                                              // from the dot to its name, wherever that waits
     vec3 n = uN[int(aK.z + 0.5)]; a = 0.8 * n.y * uG.w; A = vec2(uL.x + 5.0 * px, ladY(aK.y)); B = vec2(uL.x + 18.0 * px, n.x); c = mix(uCol, uLit, n.z);
@@ -193,7 +194,7 @@ void main() {
   // as the layout asks and never under uSharp.y of them
   vec4 q = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B), 0.0, 1.0);
   float u = q.w / (uPx * projectionMatrix[1][1]), hw = 0.5 * (round > 0.0 ? max(round * px / u, 3.5) : max(max(wide, 1.3) * px / u, uSharp.y));
-  vec2 d = B - A; float l = length(d), hl = 0.5 * l / u, e = aK.w > 0.5 ? 1.0 + 5.0 * px / u : uSharp.z + 0.25;
+  vec2 d = B - A; float l = length(d), hl = 0.5 * l / u, e = aK.w > 0.5 ? 1.0 + 7.0 * px / u : uSharp.z + 0.25;
   d = l > 1e-9 ? d / l : vec2(1.0, 0.0); vec2 o = vec2((hw + e) * position.y, (hl + (round > 0.0 ? hw : 0.0) + e) * position.x);
   vS = vec4(o, hw, round > 0.0 ? -e : hl); vC = vec4(aK.w > 0.5 ? vec3(-e) : c, a);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B) + u * (d * o.y + vec2(-d.y, d.x) * o.x), 0.0, 1.0);
@@ -246,14 +247,14 @@ void main() {
     // (a phone's chapter title stands in the middle down to 104 px: upright, the ladder starts below it; on its side, where there is
     // width and no height, it stands right of the title, from under the top bar to over the subtitles)
     const phone = w < 640 || h < 500 ? 1 : 0, lying = phone && w > h, xR = (1 - _s0.x) / bx, xL = (-1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
-    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = 6.1 * cell;   // (the longest name's width)
-    G.cell = cell; G.value = SCALE.value * u; G.u = u; G.phone = phone; G.ry = SCALE.y;
+    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = WIDE * cell;   // (the longest name's width)
+    G.cell = cell; G.value = SCALE.value * u; G.u = u; G.phone = phone; G.ry = phone ? SCALE.y : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
     G.lx = lying ? Math.min(330 * u, right - names) : right - names - 16 * u;
     // the ruler: under the focus, as long as leaves the panel and the ladder's units free
     const from = Math.max(xL + 24 * u, phone ? -9 : panelX(w, h) * 2 / (bx * w) + xL + 28 * u), to = phone ? xR - 24 * u : G.lx - 4.6 * cell;
     G.len = Math.min(2 * SCALE.win, Math.max(0.5, to - from)); G.rx = Math.max(from, Math.min(to - G.len, -0.5 * G.len));
     G.top = lying ? yT - 72 * u : phone ? yT - 128 * u : Math.min(SCALE.top, yT - 84 * u);
-    G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 150) * u : phone ? SCALE.y + 60 * u : SCALE.y)) / (NT - SCALE.nBot));
+    G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 150) * u : phone ? SCALE.y + 60 * u : G.ry)) / (NT - SCALE.nBot));
     return G.len / u;
   }
   return Object.assign(set, {

@@ -8,7 +8,7 @@ SETS.city = function (K) {
     const box = new StMesh().prism([[-42, -34], [42, -34], [42, 34], [-42, 34]].map(p => p.map(v => v / U)), 0, 21 / U, { col: [.55, .42, .33], side: { col: [.5, .42, .36] } }).geo(), list = [];
     for (let j = -42; j <= 42; j++) { if (j % 4 === 0) yield; for (let i = -42; i <= 42; i++) {
       const e = i * 118 - 2400, n = j * 104 - 700, r = Math.hypot(e, n), town = Math.hypot(i * 118, j * 104), h = stHash(i, j);
-      if (town > 4300 || r < 1750 || r > 6500 || stRiver(e, n) < 320 || h < .12) continue;
+      if (r < 1750 || r > 6500 || stRiver(e, n) < 320 || h < .12 + .88 * Math.max(stSm(2900, 5200, town), .8 * stSm(2500, 1750, r))) continue;   // (they thin out towards both rims)
       list.push({ p: at(e, n), s: .8 + .35 * h, q: stYaw(.3 + .02 * j), tint: [.9 + .1 * h, .86 + .1 * h, .8 + .16 * h], win: [99, Math.log10(2 * r / DIVE.air)] });
     } }
     yield;
@@ -21,7 +21,7 @@ SETS.city = function (K) {
     return [
       land,
       { name: 'river', size: 350 / U, levels: [{ px: 8, geo: water }], mat: (l, geo) => D3.mat('dry', { geo, pull: true, gloss: true, side: THREE.DoubleSide }), share: .05 },
-      { name: 'blocks', size: 84 / U, levels: [{ px: 8, geo: stCrowd(box, list) }], mat: (l, geo) => D3.mat('dry', { geo, crowd: true, pull: true }), share: .25, over: 1.4 },
+      { name: 'blocks', size: 84 / U, levels: [{ px: 8, geo: stCrowd(box, list) }], mat: (l, geo) => D3.mat('dry', { geo, crowd: true, pull: true, uniforms: { uGround: { value: new THREE.Vector4(...ST_C.town, 1) } } }), share: .25, over: 1.4 },
     ];
   } });
 };

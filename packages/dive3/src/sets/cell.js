@@ -15,7 +15,7 @@ SETS.cell = function (K) {
       ang.sort((p, q) => p - q);
       const lid = new StMesh().rings(40, 48, (j, i) => { const u = Math.cos(ang[i]), v = Math.sin(ang[i]), far = Math.min((c[0] + Math.sign(u) * hx - F[0]) / u, (c[2] + Math.sign(v) * hz - F[2]) / v), r = j ? far * Math.pow(.86, 39 - j) : 0; return [[F[0] + u * r, 0, F[2] + v * r], [0, 1, 0], { col: [1, 1, 1], rough: .4 }]; });
       // (the rods: at heights the floor uncovers, none in the nucleus or through the wall)
-      const list = [], N = C.nucleus, rod = new StMesh().tube([[-.6e-6 / U, 0, 0], [0, .05e-6 / U, 0], [.6e-6 / U, 0, 0]], .38e-6 / U, 8, { col: [.60, .20, .06], rough: .3 });
+      const list = [], N = C.nucleus, rh = .6e-6 / U, rr = .38e-6 / U, rod = new StMesh().tube([[-rh, 0, 0], [rh, 0, 0]], rr, 10, { col: [.60, .20, .06], rough: .3, cut: [rr, 0] });
       for (let i = 0; i < 900 && list.length < 330; i++) {
         const p = [(stHash(i, 1) * 2 - 1) * 11, 0, (stHash(i, 2) * 2 - 1) * 12.6].map(v => v * 1e-6), y = (3.1 - 5.2 * stHash(i, 3)) * 1e-6, q = [C.at[0] + p[0], y, C.at[2] + p[2]];
         if (Math.hypot(q[0] - N.at[0], q[1] - N.at[1], q[2] - N.at[2]) < N.r + .9e-6 || list.some(o => Math.hypot(o.m[0] - q[0], o.m[1] - q[1], o.m[2] - q[2]) < 1.0e-6)) continue;
@@ -24,11 +24,11 @@ SETS.cell = function (K) {
       const uTone = { value: new THREE.Vector3() }, A = [.40, .11, .085], tone = 'uniform vec3 uTone; void d3Body(inout Surf s, vec3 L) { s.alb = uTone; }';
       const less = Z => 1 - .8 * stSm(5.4, 6.1, -Z);   // (of the view, as it leaves: at -5.8 the floor is a sixth of it)
       return [
-        { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab' }), from: -4.05, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.5, born: false, to: -5.9, order: 2 },
+        { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab', leave: true }), leave: [-5.2, -5.88, 19, 1.5], from: -4.05, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.5, born: false, to: -5.9, order: 2 },
         { name: 'lid', size: 2 * a, levels: [{ px: 7, geo: lid.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body: tone, leave: true, uniforms: { uTone } }), born: false, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.6, .15 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z),
           set(Z, u, o) { const v = D3.u, k = stSm(-4.1, -4.5, Z), s = Math.pow(10, L - Z); o.position.y = (v.uLid.value - (v.uCut.value - v.uTide.value)) / s;
             uTone.value.set(A[0] + (in1[0] - A[0]) * k, A[1] + (in1[1] - A[1]) * k, A[2] + (in1[2] - A[2]) * k); } },
-        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: stCrowd(rod.geo(), list) }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true, leave: true }), from: -4.3, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.6, born: false, order: 3 },
+        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: stCrowd(rod.geo(), list) }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'rod', crowd: true, leave: true, uniforms: { uRod: { value: new THREE.Vector3(rh, 0, rr) } } }), from: -4.3, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.6, born: false, order: 3 },
       ];
     } });
 };

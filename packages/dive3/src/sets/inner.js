@@ -17,5 +17,5 @@ function D3_INNER(set, K, F) {
     }, P = (j, i) => p(...at(j, 2 * Math.PI * (i + .5) / k)), sub = (a, b) => a.map((v, q) => v - b[q]);
     m.rings(n + 1, k, (j, i) => { const J = Math.min(n - 1, Math.max(1, j)), o = p(.03, y0 + (y1 - y0) * j / n, 0), q = P(j, i); let N = stUnit(stCross(sub(P(J, i + 1), P(J, i - 1)), sub(P(J + 1, i), P(J - 1, i)))); if (stDot(N, sub(P(J, i), o)) > 0) N = N.map(v => -v); return [q, N, { col: [.23, .045, .04], rough: .55, ao: .75 }]; }); }
   e(.078, .205, .03, [.05, .075, .04], pink); e(.03, .335, .03, [.05, .055, .045], red); e(-.03, .06, .02, [.09, .05, .035], tan); e(.05, .03, .02, [.06, .06, .04], tan); e(-.05, .13, -.05, [.03, .05, .025], red);
-  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, leave: true, move: INNER_AR }), share: .3, over: 1.2, from: .03, to: -1.9, leave: [-1.2, -1.88, 36, 1.2], born: false }], 'inner');
+  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, leave: true, move: INNER_AR }), share: .3, over: 1.2, from: .03, to: -1.46, leave: [-1.02, -1.45, 9, 2], born: false }], 'inner');
 }
