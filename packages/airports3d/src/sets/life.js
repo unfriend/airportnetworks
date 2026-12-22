@@ -237,7 +237,7 @@ const LIFE = (() => {
   // ================= what is where =================
   // smoking mountains: [latitude, longitude, size, brightness of the smoke, the wind blows towards (degrees from north), glow]
   const SMOKE = [[37.751, 14.994, 1, 0.62, 118, 0.5], [38.79, 15.21, 0.5, 0.52, 110, 1], [31.593, 130.657, 0.95, 0.34, 70, 0.4], [19.10, -98.62, 1.05, 0.46, 60, 0.4], [19.421, -155.287, 0.7, 0.70, 235, 1], [-77.53, 167.05, 0.8, 0.80, 320, 0.8], [-7.54, 110.446, 0.8, 0.44, 285, 0.5], [-39.42, -71.93, 0.75, 0.62, 105, 0.7]];
-  const BERGS = [[51.6, -50.6, 0.0042], [50.3, -49.2, 0.0031], [49.1, -50.9, 0.0052], [48.2, -48.4, 0.0036], [47.1, -47.1, 0.0026], [53.1, -51.8, 0.0047], [46.2, -48.2, 0.0022], [50.9, -52.6, 0.0027], [-60.6, -47.5, 0.0088, 1], [-58.4, -41.2, 0.0066, 1], [-62.6, -52.6, 0.0072, 1], [-57.2, -37.0, 0.0045, 1]];
+  const BERGS = [[51.6, -50.6, 0.0030], [50.3, -49.2, 0.0021], [49.1, -50.9, 0.0036], [48.2, -48.4, 0.0024], [47.1, -47.1, 0.0018], [53.1, -51.8, 0.0032], [46.2, -48.2, 0.0016], [50.9, -52.6, 0.0019], [-60.6, -47.5, 0.0080, 1], [-58.4, -41.2, 0.0056, 1], [-62.6, -52.6, 0.0064, 1], [-57.2, -37.0, 0.0038, 1]];
   const WHALES = [[37.35, -28.9, 40], [37.16, -28.55, 48], [38.95, -30.6, 200]];
   // the squid fleets: lamps so bright they are seen from orbit; [middle latitude, longitude, spread north, spread east, share, green]
   const SQUID = [[39.3, 133.4, 1.2, 1.7, 0.3, 0], [9.6, 101.3, 1.1, 0.8, 0.3, 1], [-46.4, -60.5, 2.2, 0.35, 0.4, 0.15]];
@@ -268,11 +268,11 @@ const LIFE = (() => {
   // whale: direction, heading (degrees from north, in radians); 5 a spacecraft: inclination, node, start, turns a second
   const PLACE = `
 precision highp sampler2D; precision highp samplerCube;
-attribute vec4 iA, iB, iC; uniform sampler2D tLane; uniform samplerCube tSky; uniform float uTime, uLife; uniform vec2 uCl;
+attribute vec4 iA, iB, iC; uniform sampler2D tLane; uniform samplerCube tSky; uniform float uTime, uLife, uSmall;
 const float TAU = 6.2831853;
-vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x + uCl.x * p.z); }
+${LG.CLOUDY}
 // how much cloud hangs over a place: what is under it shows no lights and no smoke
-float under(vec3 p, float h) { return h > 0.013 ? 0.0 : smoothstep(0.06, 0.42, textureLod(tSky, cloudAt(p), 2.0).b); }
+float under(vec3 p, float h) { if (h > 0.013) return 0.0; vec3 q = cloudAt(p); return smoothstep(0.06, 0.42, cloudy(textureLod(tSky, q, 2.0).b, q)); }
 // a lane's place at s (0 to 1), smooth through its samples; f: the way along it; room: how far aside one may keep there
 vec3 onLane(float lane, float s, out vec3 f, out float room) {
   float x = clamp(s, 0.0, 1.0) * float(LN - 1), k = min(floor(x), float(LN - 2)); x -= k; int i = int(k), j = int(lane + 0.5);
@@ -281,6 +281,13 @@ vec3 onLane(float lane, float s, out vec3 f, out float room) {
   vec3 q2 = 3.0 * d - 2.0 * m - n, q3 = m + n - 2.0 * d;
   f = m + x * (2.0 * q2 + 3.0 * x * q3); return b.xyz + x * (m + x * (q2 + x * q3));
 }
+// a ship's length L as drawn: smaller as a page's eye leans in (uSmall), and no longer than the water beside its lane has room for
+float fits(float L, float room) { return min(L * uSmall, 0.0005 + 4.2 * room); }
+#ifdef LAMP
+#define LONG (iB.y / 0.13)
+#else
+#define LONG iB.y
+#endif
 float away(float s) { return smoothstep(0.0, 0.016, s) * (1.0 - smoothstep(0.984, 1.0, s)); }     // (a ship comes up at one end and goes at the other)
 float shown() { return smoothstep(0.0, 1.0, uLife * 1.7 - 0.7 * iB.z); }                           // (not all at once)
 // its place o, the way it heads f, its up n, its length k
@@ -288,12 +295,12 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
   float w = iB.x, t = uTime, h = iC.w; k = iB.y * shown();
   if (w < 0.5) {
     float s = fract(iA.y + t * iA.z), room; n = normalize(onLane(iA.x, s, f, room)); f = normalize(f - n * dot(f, n)) * sign(iA.z);
-    n = normalize(n + cross(f, n) * min(iA.w, room)); f = normalize(f - n * dot(f, n)); k *= away(s);
+    n = normalize(n + cross(f, n) * min(iA.w, room)); f = normalize(f - n * dot(f, n)); k *= away(s) * fits(LONG, room) / LONG;
   } else if (w > 4.5) {
     float u = TAU * fract(iA.z + t * iA.w), q = iA.y - t * iA.w * TAU / 15.5; vec3 a = vec3(cos(q), 0.0, -sin(q)), b = vec3(-sin(q) * cos(iA.x), sin(iA.x), -cos(q) * cos(iA.x));
     n = a * cos(u) + b * sin(u); f = b * cos(u) - a * sin(u);
   } else {
-    n = iA.xyz; float a = iA.w; if (w > 1.5 && w < 2.5) a += t * 0.004 * (iB.z - 0.5);
+    n = iA.xyz; float a = iA.w; k *= pow(uSmall, w > 2.5 ? 0.25 : 0.55); if (w > 1.5 && w < 2.5) a += t * 0.004 * (iB.z - 0.5);
     vec3 e = normalize(vec3(n.z, 0.0, -n.x)); f = cross(n, e) * cos(a) + e * sin(a);
     if (w > 1.5 && w < 2.5) n = normalize(n + (e * sin(t * 0.0021 + iB.z * 40.0) - cross(n, e) * cos(t * 0.0017 + iB.z * 70.0)) * 0.0030);
     if (w > 2.5 && w < 3.5) {   // up from its field, along with the wind, down again
@@ -315,7 +322,7 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
     const group = new THREE.Group(), small = new THREE.Group(), sky = SKY(W), { mat, net } = W, r = net.mulberry(77), dir = LG.dir;
     group.add(sky.group); group.add(small); small.name = 'life';
     const pic = (a, w, h) => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
-    const X = { uLife: { value: 1 }, tLane: { value: pic(D.lanes.T, LN, D.lanes.N) }, tMesh: { value: pic(D.mesh, MW * 2, D.meshH) }, uPx: W.K.U.uPx }, defs = { LN, MW, CH3: CH * 3 };
+    const X = { uLife: { value: 1 }, uSmall: { value: 1 }, tLane: { value: pic(D.lanes.T, LN, D.lanes.N) }, tMesh: { value: pic(D.mesh, MW * 2, D.meshH) }, uPx: W.K.U.uPx }, defs = { LN, MW, CH3: CH * 3 };
     // a draw of many copies: g's own position, and a list of [iA, iB, iC] rows of twelve numbers
     const many = (name, pos, index, rows, m, order) => {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (index) g.setIndex(index);
@@ -327,13 +334,16 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
     // ================= what there is, and where =================
     const things = [], marks = [], lights = [], puffs = [];     // rows: the solid things' pieces, marks on the water, lights, puffs
     const solid = (k, A, B, C) => { for (let i = 0; i < D.n[k]; i++) things.push([...A, B[0], B[1], B[2], D.at[k] + i, ...C]); };
+    // ---- first the spacecraft (from far off nothing else is drawn): the station, 51.6 degrees; the Hubble telescope, 28.5
+    const ISS = [51.64 * D2, 2.35, 0.02, 1 / 240], HST = [28.47 * D2, 5.2, 0.55, 1 / 265];
+    solid('s', ISS, [5, 0.021, 0], [1, 1, 1, 0.10]); solid('u', HST, [5, 0.0062, 0.02], [1, 1, 1, 0.132]); const craft = things.length;
     // ---- the ships. Hulls as they are painted: blue greys, dark greens, black, the big lines' sky blue; tankers black and rust
     const PAINT = { c: [[0.045, 0.075, 0.13], [0.10, 0.20, 0.27], [0.030, 0.10, 0.065], [0.035, 0.036, 0.040], [0.045, 0.075, 0.13], [0.26, 0.10, 0.045], [0.10, 0.12, 0.14]], t: [[0.035, 0.036, 0.040], [0.20, 0.050, 0.035], [0.045, 0.060, 0.10], [0.035, 0.036, 0.040]], o: [[0.035, 0.036, 0.040], [0.21, 0.065, 0.045], [0.05, 0.085, 0.075]], p: [[0.52, 0.52, 0.51], [0.52, 0.52, 0.51], [0.035, 0.055, 0.11]] };
     const MAST = { c: [0.166, 0.140], t: [-0.36, 0.090], o: [-0.37, 0.098], p: [0.12, 0.165] };     // where its lamp hangs, along it and up, in its own length
     for (const [lane, s, v, aside, kind, size, dice] of D.fleet) {
       const A = [lane, s, v, aside], paint = tone(PAINT[kind][Math.floor(dice * 97) % PAINT[kind].length]);
       solid(kind, A, [0, size, dice], [...paint, -0.00018]); marks.push([...A, 0, size, dice, 0, 1 / D.lanes.len[lane], kind === 'p' ? 1.15 : 1, 0, 0]);
-      lights.push([...A, 0, 0.0011, dice, MAST[kind][0] * size * 100, ...(kind === 'p' ? [1.5, 1.15, 0.66] : [1, 0.74, 0.42]), MAST[kind][1] * size]);
+      lights.push([...A, 0, 0.13 * size, dice, MAST[kind][0] * size * 100, ...(kind === 'p' ? [1.5, 1.15, 0.66] : [1, 0.74, 0.42]), MAST[kind][1] * size]);
     }
     // ---- the Dogger Bank: a wind farm in rows, its red lamps blinking together
     const NW = PAGE ? [5, 4] : [3, 3];
@@ -352,9 +362,6 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
       const A = [...dir(la, lo), hd * D2], B = [4, 0.0023, 0.1 + 0.31 * i]; solid('h', A, B, [1, 1, 1, 0]); marks.push([...A, ...B, 0, 0, 0, 0, 0]);
       for (let k = 0; k < (PAGE ? 7 : 4); k++) puffs.push([...A, 4, 0.0023, B[2], k / 7, 0, 0, 0, 0]);
     });
-    // ---- the station, 51.6 degrees; the Hubble telescope, 28.5
-    const ISS = [51.64 * D2, 2.35, 0.02, 1 / 240], HST = [28.47 * D2, 5.2, 0.55, 1 / 265];
-    solid('s', ISS, [5, 0.021, 0], [1, 1, 1, 0.10]); solid('u', HST, [5, 0.0062, 0.02], [1, 1, 1, 0.132]);
     lights.push([...ISS, 5, 0.0032, 0, 3, 1, 0.93, 0.80, 0.10]); lights.push([...HST, 5, 0.0020, 0.02, 3, 0.9, 0.95, 1, 0.132]);
     // ---- the volcanoes' smoke, and the glow of the ones with open lava
     SMOKE.forEach(([la, lo, size, grey, wind, glow], i) => {
@@ -383,7 +390,7 @@ void main() {
     float g = uTime * (0.95 + 0.12 * iB.z) + iB.z * TAU, cs = cos(g), sn = sin(g); l.yz = vec2((l.y - 1.0) * cs - l.z * sn + 1.0, (l.y - 1.0) * sn + l.z * cs); q.yz = vec2(q.y * cs - q.z * sn, q.y * sn + q.z * cs);
   }
   // from far off the small things are not there: they come up as one leans in (the spacecraft always)
-  if (iB.x < 4.5) s *= 1.0 - smoothstep(2.3, 3.3, length(toEye((modelMatrix * vec4(o, 1.0)).xyz)));
+  if (iB.x < 4.5) s *= 1.0 - smoothstep(1.7, 2.5, length(toEye((modelMatrix * vec4(o, 1.0)).xyz)));
   vec3 p = o + (f * l.x + n * l.y + z * l.z) * s; vec4 w = modelMatrix * vec4(p, 1.0);
   vP = p; vV = toEye(w.xyz); vN = f * q.x + n * q.y + z * q.z; vL = a.xyz; vM = vec3(m, iB.z, dot(uSun, z));
   vC = m > 6.5 && m < 8.5 ? iC.rgb : vec3(mod(a.w, 256.0), mod(floor(a.w / 256.0), 256.0), floor(a.w / 65536.0)) / 255.0;
@@ -415,9 +422,9 @@ void main() {
     float w = texture(tVol, vL * 1.9 + vM.y).a; c = mix(vec3(0.17, 0.33, 0.42), vec3(0.60, 0.65, 0.68), clamp(0.25 + 0.55 * up + vL.y * 2.6 + (w - 0.5) * 1.3, 0.0, 1.0)); gloss = 0.10; nl = nl * 0.85 + 0.15 * max(mu, 0.0);
   } else if (m == 6.0) { c *= 0.80 + 0.35 * texture(tVol, vL * 7.0).a; gloss = 0.45; shine = 24.0; }
   else if (m == 7.0) {       // a balloon's gores, two colours in turn, a band round it; the light comes through the cloth
-    float a = atan(vL.x, vL.z) / 6.2831853 * 10.0 + 10.0, o = step(0.5, fract(a * 0.5)), b = smoothstep(0.02, 0.0, abs(vL.y - 0.60) - 0.055); c = mix(c, vec3(0.40, 0.345, 0.25), max(o * step(vM.y, 0.62), b) * step(vL.y, 0.94)); c *= 1.0 - 0.25 * smoothstep(0.42, 0.5, abs(fract(a) - 0.5)); nl = nl * 0.7 + 0.22 * max(mu + 0.1, 0.0); gloss = 0.05;
+    float a = atan(vL.x, vL.z) / 6.2831853 * 10.0 + 10.0, o = step(0.5, fract(a * 0.5)), b = 1.0 - smoothstep(0.0, 0.02, abs(vL.y - 0.60) - 0.055); c = mix(c, vec3(0.40, 0.345, 0.25), max(o * step(vM.y, 0.62), b) * step(vL.y, 0.94)); c *= 1.0 - 0.25 * smoothstep(0.42, 0.5, abs(fract(a) - 0.5)); nl = nl * 0.7 + 0.22 * max(mu + 0.1, 0.0); gloss = 0.05;
   } else if (m == 8.0) {     // a hull: red below the water's line, a pale line, then its own paint
-    float y = vL.y, a = fw.y + 1e-4; c = mix(c, vec3(0.20, 0.035, 0.028), 1.0 - smoothstep(0.012 - a, 0.012 + a, y)); c = mix(c, vec3(0.5), 0.6 * smoothstep(0.0030 + a, 0.0, abs(y - 0.0135)) * clamp(1.0 - a * 90.0, 0.0, 1.0)); gloss = 0.10;
+    float y = vL.y, a = fw.y + 1e-4; c = mix(c, vec3(0.20, 0.035, 0.028), 1.0 - smoothstep(0.012 - a, 0.012 + a, y)); c = mix(c, vec3(0.5), 0.6 * (1.0 - smoothstep(0.0, 0.0030 + a, abs(y - 0.0135))) * clamp(1.0 - a * 90.0, 0.0, 1.0)); gloss = 0.10;
   } else if (m == 10.0) { float g = vL.x / 0.028; if (abs(fract(g) - 0.5) > 0.36 && fw.x < 0.012) c = vec3(0.05); }   // lifeboats in a row
   else if (m == 9.0) { gloss = 0.22; shine = 40.0; }
   // the sun over a spacecraft sets later: it sees over the edge
@@ -438,8 +445,8 @@ uniform vec3 uSun; varying vec3 vP, vV; varying vec2 vQ; varying vec4 vK; varyin
 void main() {
   vec3 o, f, n, p; float k, a = position.x, L = iB.y, up = shown(); vQ = vec2(0.0); vK = vec4(iB.x, 1.0, iB.z, iC.y);
   if (iB.x < 0.5) {          // the wake follows the way the ship has come
-    float s = fract(iA.y + uTime * iA.z), x = mix(-0.75, 7.5, a * a), room, g = sign(iA.z), s1 = s - g * x * L * iC.x; n = normalize(onLane(iA.x, s1, f, room)); f = normalize(f - n * dot(f, n)) * g;
-    vQ = vec2(x, position.y * mix(0.42, 1.9, clamp((x + 0.75) / 8.25, 0.0, 1.0))); p = normalize(n + cross(f, n) * (min(iA.w, room) + vQ.y * L)); vK.y = away(s) * step(0.0, s1) * step(s1, 1.0);
+    float s = fract(iA.y + uTime * iA.z), x = mix(-0.75, 9.0, a * a), room, g = sign(iA.z), s1; onLane(iA.x, s, f, room); L = fits(L, room); s1 = s - g * x * L * iC.x; n = normalize(onLane(iA.x, s1, f, room)); f = normalize(f - n * dot(f, n)) * g;
+    vQ = vec2(x, position.y * mix(0.30, 1.35, clamp((x + 0.75) / 9.75, 0.0, 1.0))); p = normalize(n + cross(f, n) * (min(iA.w, room) + vQ.y * L)); vK.y = away(s) * step(0.0, s1) * step(s1, 1.0) * smoothstep(0.0004, 0.0012, room);
   } else {
     place(o, f, n, k); vec3 z = cross(n, iA.xyz); n = normalize(o); f = normalize(f - n * dot(f, n)); vQ = vec2(2.0 * a - 1.0, position.y) * 1.6; p = normalize(n + (f * vQ.x + cross(f, n) * vQ.y) * L);
     if (iB.x > 3.0) vK.y = fract(uTime / 46.0 + iB.z);
@@ -453,21 +460,25 @@ varying vec3 vP, vV; varying vec2 vQ; varying vec4 vK; varying vec2 vS;
 void main() {
   vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), x = vQ.x, y = abs(vQ.y), dark = 0.0, a = 0.0, teal = 0.0, day = smoothstep(-0.12, 0.10, mu);
   // the foam lies still in the water while the ship goes on
-  float n1 = texture(tVol, p * 61.0).a, n2 = texture(tVol, p * 173.0).a;
+  float n1 = texture(tVol, p * 157.0).a, n2 = texture(tVol, p * 433.0).a;
   if (vK.x < 0.5) {
-    float b = x + 0.47, arm = 0.045 + 0.205 * b, wd = 0.030 + 0.050 * b, q = (y - arm) / wd, far = 1.0 - smoothstep(4.0, 7.3, x);
-    float side = exp(-q * q) * smoothstep(0.0, 0.10, b) * exp(-b * 0.55) * (0.45 + 1.1 * n2), m = y / (0.060 + 0.028 * max(x, 0.0)), mid = exp(-m * m) * smoothstep(0.42, 0.62, x) * (0.75 * exp(-(x - 0.5) * 0.95) + 0.30 * exp(-x * 0.24)) * (0.35 + 1.25 * n1);
-    float wash = (1.0 - smoothstep(0.075, 0.125, y)) * smoothstep(-0.55, -0.40, x) * (1.0 - smoothstep(0.45, 0.60, x)) * (0.3 + 0.7 * n2);
-    a = (side * 0.62 + mid * 0.95 + wash * 0.55) * far * vK.w;
+    // behind the stern a track of churned water, foam at first, then only paler and smoother than the sea; from the bow two
+    // faint arms, each a row of short slanting waves; both come apart in the noise
+    float b = x + 0.47, e = 0.034 + 0.017 * max(x, 0.0), m = y / e, tr = exp(-m * m) * smoothstep(0.40, 0.62, x), age = clamp((x - 0.5) / 7.5, 0.0, 1.0);
+    float foam = tr * exp(-(x - 0.5) * 1.1) * (0.45 + 1.1 * n2) + tr * 0.30 * exp(-(x - 0.5) * 0.42) * smoothstep(0.35, 0.65, n1 * 0.6 + n2 * 0.4);
+    float arm = 0.052 + 0.150 * b, wd = 0.016 + 0.040 * b, q = (y - arm) / wd, k = (x * 0.55 + y * 0.83) * 17.0, fk = fwidth(k), crest = mix(0.5 + 0.5 * sin(k * 6.2831853), 0.5, smoothstep(0.25, 0.7, fk));
+    float side = exp(-q * q) * smoothstep(0.0, 0.10, b) * exp(-b * 0.62) * (0.25 + 0.95 * crest) * (0.35 + 1.1 * n2);
+    float wash = (1.0 - smoothstep(0.070, 0.105, y)) * smoothstep(-0.53, -0.42, x) * (1.0 - smoothstep(0.42, 0.60, x)) * (0.3 + 0.7 * n2);
+    a = (side * 0.34 + foam * 0.80 + wash * 0.45) * vK.w; teal = tr * 0.34 * (1.0 - age) * (0.55 + 0.9 * n1) * vK.w;
     // its shadow, away from the sun
     vec2 sh = -vS / max(mu, 0.22) * 0.055, z = vec2(max(abs(x - sh.x) - 0.40, 0.0), vQ.y - sh.y); dark = 0.5 * exp(-dot(z, z) * 130.0) * smoothstep(0.02, 0.25, mu);
   } else if (vK.x < 3.0) {   // the ice goes on under the water, pale green; a line of foam round it
-    float r = length(vQ), e = r + (n1 - 0.5) * 0.35; teal = (1.0 - smoothstep(0.42, 0.95, e)) * 0.55; a = smoothstep(0.40, 0.50, e) * (1.0 - smoothstep(0.50, 0.62, e)) * 0.45 * n2 * 1.6; a *= vK.y; teal *= vK.y * vK.w;
+    float r = length(vQ), e = r + (n1 - 0.5) * 0.20; teal = (1.0 - smoothstep(0.30, 0.95, e)) * 0.42; a = smoothstep(0.32, 0.46, e) * (1.0 - smoothstep(0.46, 0.62, e)) * 0.16 * n2 * 1.6; a *= vK.y; teal *= vK.y * vK.w;
   } else {                   // rings where a whale lies, a slick where it has gone
     float c = vK.y, r = length(vQ * vec2(0.8, 1.5)), g = smoothstep(0.62, 0.72, c); r += (n1 - 0.5) * 0.25; a = exp(-pow((r - 0.42) / 0.14, 2.0)) * 0.34 * smoothstep(0.42, 0.66, n2) * smoothstep(0.02, 0.10, c) * (1.0 - g) + exp(-pow((r - 0.22 - 2.2 * max(c - 0.70, 0.0)) / 0.20, 2.0)) * 0.42 * g * (1.0 - smoothstep(0.76, 0.96, c)) * smoothstep(0.36, 0.66, n2);
   }
   float f = uA * (1.0 - 0.6 * uDim); a = min(a, 0.85) * (0.30 + 0.70 * day); if (a + dark + teal < 0.004) discard;
-  vec3 light = sunLight(mu) * max(mu, 0.0) + skyLight(mu), c = finish(haze(vec3(0.62, 0.68, 0.72) * light, p, v, mu, 0.0)), t = finish(haze(vec3(0.030, 0.22, 0.26) * light, p, v, mu, 0.0)), s = finish(haze(vec3(0.004, 0.009, 0.018) * light, p, v, mu, 0.0));
+  vec3 light = sunLight(mu) * max(mu, 0.0) + skyLight(mu), c = finish(haze(vec3(0.62, 0.68, 0.72) * light, p, v, mu, 0.0)), t = finish(haze((vK.x < 0.5 ? vec3(0.055, 0.185, 0.235) : vec3(0.030, 0.17, 0.21)) * light, p, v, mu, 0.0)), s = finish(haze(vec3(0.004, 0.009, 0.018) * light, p, v, mu, 0.0));
   float A = 1.0 - (1.0 - a) * (1.0 - dark) * (1.0 - teal); vec3 C = mix(mix(s * dark, t, teal), c, a);
   gl_FragColor = vec4(C, A) * f;
 }` });
@@ -523,7 +534,7 @@ vec3 M, E, N; float T;
 vec3 foot(float x, float out_, float fine) {
   float a = (x - 0.5) * 3.9, d = iA.w * 6.2831853, w = a + 0.22 * sin(2.3 * a + T * 0.011 + d), k = iA.y + out_ + 0.026 * sin(2.6 * w + T * 0.017 + d) + 0.017 * sin(5.3 * w - T * 0.023 + 2.0 * d);
   float p1 = 11.0 * w + T * 0.041 + 3.0 * d, p2 = 23.0 * w - T * 0.067 + 5.0 * d, m = fine * (0.55 + 0.45 * sin(3.1 * a + d - T * 0.02));
-  k += m * (0.0125 * sin(p1) + 0.0050 * FINE * sin(p2)); a += m * (0.056 * cos(p1 - 0.5) + 0.024 * FINE * cos(p2 - 0.6));
+  k += m * (0.0115 * sin(p1) + 0.0036 * FINE * sin(p2)); a += m * (0.024 * cos(p1 - 0.5) + 0.008 * FINE * cos(p2 - 0.6));
   return normalize(M * cos(k) + (N * cos(a) + E * sin(a)) * sin(k));
 }
 void main() {
@@ -537,19 +548,20 @@ void main() {
 varying vec3 vP, vV, vN; varying vec4 vK; varying float vD;
 float soft(float x) { float i = floor(x), f = x - i; return mix(hash1(i), hash1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
 void main() {
-  vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), dark = 1.0 - smoothstep(-0.20, -0.02, mu); if (dark * vK.w < 0.004) discard;
+  vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), dark = 1.0 - smoothstep(-0.34, -0.12, mu); dark *= dark; if (dark * vK.w < 0.004) discard;
   float x = vK.x * 60.0 + vD * 9.0, y = vK.y, a; vec3 c;
   float part = smoothstep(0.36, 0.66, texture(tVol, vec3(vK.x * 1.6, uTime * 0.008, vD)).a);                  // it brightens and dims along its length
   if (vK.z > 0.5) { float e = (y - 0.5) * 2.0; a = 1.0 - e * e; a *= a * 0.060 * (0.35 + part) * (0.4 + 1.2 * texture(tVol, p * 5.0).a); c = vec3(0.34, 1.0, 0.52); }
   else {
     // the rays: noise along the curtain, wandering slowly along it, the fine ones faster
-    float r1 = soft(x + uTime * 0.13), r2 = soft(x * 3.3 - uTime * 0.31 + 7.0), r3 = soft(x * 9.0 + uTime * 0.5), ray = 0.30 + 0.62 * r1 * r1 + 0.45 * r2 * (0.4 + r1) + 0.22 * r3 * r2;
+    float px = fwidth(x), r1 = mix(soft(x + uTime * 0.13), 0.5, smoothstep(0.4, 1.2, px)), r2 = mix(soft(x * 3.3 - uTime * 0.31 + 7.0), 0.5, smoothstep(0.12, 0.40, px)), r3 = mix(soft(x * 9.0 + uTime * 0.5), 0.5, smoothstep(0.045, 0.14, px)), ray = 0.30 + 0.62 * r1 * r1 + 0.45 * r2 * (0.4 + r1) + 0.22 * r3 * r2;
     float u = y / (0.38 + 0.50 * r1 + 0.22 * r2);                                                              // tall rays and short ones
     a = smoothstep(0.0, 0.07, y) * (exp(-u * 3.4) + 0.13 * exp(-u * 1.1)) * (1.0 - smoothstep(0.70, 1.0, y)) * ray * (0.13 + 0.95 * part);
     c = mix(vec3(0.36, 1.0, 0.50), vec3(0.50, 0.28, 0.86), smoothstep(0.30, 0.95, u * 0.75));
-    // seen along itself it is thicker, and where a fold turns away from the eye it thins out instead of ending in an edge
-    vec3 q = normalize(vN), h = v - p * dot(v, p); float l = length(h);
-    a *= 0.36 / max(abs(dot(q, v)), 0.28) * mix(1.0, smoothstep(0.0, 0.22, abs(dot(q, h)) / max(l, 0.001)), smoothstep(0.25, 0.55, l));
+    // from above it is brighter the more edge-on it stands; from the side a fold that turns away from the eye goes out softly
+    // before it ends, so no fold is ever cut off along a line
+    vec3 q = normalize(vN), h = v - p * dot(v, p); float l = length(h), s = abs(dot(q, h)) / max(l, 0.001);
+    a *= mix(0.36 / max(abs(dot(q, v)), 0.28), 1.15 * smoothstep(0.05, 0.85, s), smoothstep(0.22, 0.60, l));
   }
   gl_FragColor = vec4(c * a * vK.w * dark * 0.95 * uA * (1.0 - 0.75 * uDim), 0.0);
 }` });
@@ -557,7 +569,7 @@ void main() {
 
     // ================= lights: a ship's, a crater's, a storm's; all only add =================
     const lamp = mat('lights', {
-      uniforms: X, defines: defs, side: THREE.DoubleSide, more: BLEND, vs: PLACE + `
+      uniforms: X, defines: Object.assign({ LAMP: 1 }, defs), side: THREE.DoubleSide, more: BLEND, vs: PLACE + `
 uniform vec3 uSun; uniform float uPx; varying vec2 vQ; varying vec3 vC, vP; varying float vK;
 float h1(float n) { return fract(sin(n) * 43758.5453); }
 void main() {
@@ -565,11 +577,11 @@ void main() {
   if (w > 5.5) {             // lightning: a cell of cloud that flickers now and then, on the night side, where there is cloud
     vec3 q = iA.xyz; n = vec3(uCl.x * q.x + uCl.y * q.z, q.y, uCl.x * q.z - uCl.y * q.x); float x = t / (3.1 + 2.3 * d2) + d2 * 31.0, c = fract(x) * (3.1 + 2.3 * d2), i = floor(x), g = h1(i * 1.37 + d2 * 77.0);
     float a = h1(i + d2 * 13.0) * 0.18 + 0.05, b = a + 0.10 + 0.12 * h1(i * 2.3 + d2), z = exp(-c * 16.0) + step(a, c) * exp(-(c - a) * 13.0) * 1.2 + step(b, c) * exp(-(c - b) * 9.0) * 0.8;
-    on = step(g, 0.40) * z * smoothstep(0.34, 0.62, textureLod(tSky, q, 3.0).b) * (1.0 - smoothstep(-0.22, -0.04, dot(n, uSun))) * step(0.02, uLife);
+    on = step(g, 0.40) * z * smoothstep(0.34, 0.62, cloudy(textureLod(tSky, q, 3.0).b, q)) * (1.0 - smoothstep(-0.22, -0.04, dot(n, uSun))) * step(0.02, uLife);
     vec3 e = normalize(vec3(n.z, 0.0, -n.x)); vx = e; vy = cross(n, e); o = normalize(n + (vx * (h1(i * 5.1) - 0.5) + vy * (h1(i * 9.7) - 0.5)) * 0.02) * (1.0 + iC.w); r *= 0.8 + 1.8 * g;
   } else {
     place(o, f, n, k); n = normalize(o); float mu = dot(n, uSun), night = 1.0 - smoothstep(-0.12, 0.04, mu);
-    if (w < 0.5) { on = night * k / max(iB.y, 1e-6); o = n * (1.0 + iC.w) + f * iB.w * 0.01; }
+    if (w < 0.5) { float z = k / max(iB.y * shown(), 1e-6); on = night * shown() * min(z * 4.0, 1.0); r *= z; o = n * (1.0 + iC.w * z) + f * iB.w * 0.01 * z; }
     else if (w > 4.5) { on = smoothstep(-0.445, -0.40, mu) * (0.30 + 0.70 * pow(max(dot(normalize(f + n * 0.4), normalize(uSun)), 0.0), 6.0)); }
     else on = night * shown();
     if (vK > 0.5 && vK < 1.5) on *= smoothstep(0.55, 0.75, sin(t * 2.1)) * 0.9;                                 // the wind farm's lamps, all together
@@ -578,6 +590,7 @@ void main() {
   }
   vec4 c = projectionMatrix * viewMatrix * modelMatrix * vec4(o, 1.0); float px = projectionMatrix[1][1] * uPx / c.w * length(modelMatrix[0].xyz);
   if (w < 5.5) { float s = max(r, 1.6 / px); on *= mix(1.0, r / s, 0.55); r = s; o += normalize(toEye((modelMatrix * vec4(o, 1.0)).xyz)) * r * 0.5; }   // (never under a pixel or two: dimmer instead)
+  if (w > 0.5 && w < 1.5 && vK > 0.5 && vK < 1.5) { float z = pow(uSmall, 0.55); o = n * (1.0 + iC.w * z); r *= z; }
   vC = iC.rgb * on; vP = o + (vx * vQ.x + vy * vQ.y) * r;
   gl_Position = on > 0.004 ? projectionMatrix * viewMatrix * modelMatrix * vec4(vP, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -585,7 +598,7 @@ void main() {
 uniform samplerCube tSky; varying vec2 vQ; varying vec3 vC, vP; varying float vK;
 void main() {
   float r2 = dot(vQ, vQ); if (r2 >= 1.0) discard; float r = sqrt(r2), a;
-  if (vK > 3.5) { vec3 p = normalize(vP), q = cloudAt(p); float d = textureCube(tSky, q).b, n = texture(tVol, q * 24.0).a; a = pow(1.0 - r, 2.0) * smoothstep(0.10, 0.75, d + (n - 0.5) * 0.7) * 0.62 + exp(-r2 * 60.0) * 0.30 * d; }
+  if (vK > 3.5) { vec3 p = normalize(vP), q = cloudAt(p); float d = cloudy(textureCube(tSky, q).b, q), n = texture(tVol, q * 24.0).a; a = pow(1.0 - r, 2.0) * smoothstep(0.10, 0.75, d + (n - 0.5) * 0.7) * 0.62 + exp(-r2 * 60.0) * 0.30 * d; }
   else if (vK > 2.5) a = exp(-r2 * 30.0) * 0.9 + 0.10 * pow(1.0 - r, 3.0);
   else a = exp(-r2 * mix(70.0, 14.0, smoothstep(0.06, 0.30, fwidth(vQ.x)))) + 0.14 * pow(1.0 - r, 2.5);                   // (close to, a small lamp; far off, a soft point)
   vec3 c = vC * a; c += max(max(c.r, c.g) - 0.85, 0.0) * 0.6;
@@ -596,7 +609,12 @@ void main() {
     function update(S, t) {
       sky.update(S, t); X.uLife.value = S.world_life; small.visible = S.world_life > 0.004;
     }
-    return { group, update, look: () => sky.look(), sky, small, parts: { mSolid, mMarks, mSmoke, mAur, mLamp } };
+    // from far off only the spacecraft; a page's ships are smaller to whoever leans in, as its planes are
+    const all = things.length;
+    function look() {
+      const near = W.dist - 1; mSolid.geometry.instanceCount = near < 2.5 ? all : craft; mMarks.visible = near < 2.3; X.uSmall.value = W.xr ? 0.75 : Math.min(1, Math.max(0.24, Math.pow(Math.max(near, 0.02) / 1.7, 0.6))); sky.look();
+    }
+    return { group, update, look, sky, small, parts: { mSolid, mMarks, mSmoke, mAur, mLamp } };
   };
-  make.prep = prep; make.lanes = lanes; make.fleet = fleet; return make;
+  make.prep = prep; make.lanes = lanes; make.fleet = fleet; make.D = D; return make;
 })();

@@ -55,7 +55,8 @@ highlights 7 to 8, sky behind all (-10). Solid things write depth and are drawn 
 | `life` | ships, smoke, aurora ..., 0 to 1 | life |
 | `nodes` | the airports light up, 0 to 1 (in a wave, big ones first or from the west: as `airports` did) | ports |
 | `routes`, `route_a` | the route lines weave in, 0 to 1; their brightness | routes |
-| `ex`, `ex_a` | London to New York: drawn so far, brightness | routes; planes: one large plane flies it, its nose at the line's tip while it draws, then to and fro |
+| `ex`, `ex_a` | London to New York: drawn so far, brightness | routes; planes: one large plane flies it, its nose at the line's tip while it draws (the line comes out of its tail), then to and fro |
+| `ex_t` | the `t` (the clock the set is given: the recording's, in the story) at which `ex` reaches 1, so the plane that has landed is the one that turns and flies back; 0: not known, one plane goes as the other comes | planes |
 | `ams`, `ams_a` | Amsterdam's routes fan out | routes; planes: one plane leaves along each |
 | `anc`, `anc_a` | Anchorage's | the same |
 | `path`, `path_a` | the shortest path, flight by flight (2.4: two flown, 0.4 of the third) | routes; planes: the large plane at its tip |
@@ -79,8 +80,8 @@ The explore panel and the story read of the set: `pick(ray)` an airport's index 
 Known costs there: 1.5 ms per 100,000 triangles, 0.006 ms per shader operation over a whole eye layer, about 50 us of script
 per drawn object, `discard` in a heavy program is dear, whole buffers sent each frame are dear. For all parts together, when
 not `PAGE`: at most 150,000 triangles, 30 draws, 1.5 ms of script a frame. Shares: earth 100,000 triangles and 3 draws;
-planes 25,000 and 3; ports 12,000 and 3; routes 90,000 line segments at most when all show, 5 draws; life 8,000 and 6. On a
-page four times the triangles.
+planes 18,000 and 5; ports 12,000 and 3; routes 90,000 line segments at most when all show, 5 draws; life 8,000 and 5 (planes and life together
+never over 26,000; most seen in the story's views 16,200). On a page four times the triangles.
 
 ## Trying a part
 
