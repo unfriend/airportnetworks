@@ -12,14 +12,19 @@ SETS.park = function (K) {
       put(e, n, .75 + .6 * stHash(i, j + 5));
     }
     // the wheel: the rim's middle 34.4 m up, its radius 30.4 (both from the height in FACTS), its axle at bearing 215
-    const H = ZF('wheel_h'), R = .47 * H, w = geoLocal(...PL.geo.wheel), s = geoLocal(...PL.geo.spot), we = (w[0] - s[0]) * 1e3, wn = (w[1] - s[1]) * 1e3, b = PL.geo.wheelAxle * Math.PI / 180, ax = [Math.sin(b), Math.cos(b)], al = [ax[1], -ax[0]], W = new StMesh(), red = [.45, .07, .05], grey = [.30, .30, .32];
+    const H = ZF('wheel_h'), R = .47 * H, w = geoLocal(...PL.geo.wheel), s = geoLocal(...PL.geo.spot), we = (w[0] - s[0]) * 1e3, wn = (w[1] - s[1]) * 1e3, b = PL.geo.wheelAxle * Math.PI / 180, ax = [Math.sin(b), Math.cos(b)], al = [ax[1], -ax[0]], red = [.45, .07, .05], grey = [.30, .30, .32];
     const on = (a, r, d) => at(we + al[0] * r * Math.cos(a) + ax[0] * d, wn + al[1] * r * Math.cos(a) + ax[1] * d, H - R + r * Math.sin(a));
-    for (const d of [-2.6, 2.6]) W.tube(Array.from({ length: 49 }, (_, i) => on(i / 48 * 2 * Math.PI, R, d)), .8 / U, 5, { col: grey });
-    for (let i = 0; i < 15; i++) { W.ball(on(i / 15 * 2 * Math.PI, R, 0), 2.4 / U, 4, 6, { col: red }); W.tube([on(0, 0, 0), on(i / 15 * 2 * Math.PI, R, 0)], .25 / U, 3, { col: grey }); }
-    for (const d of [-1, 1]) for (const e of [-1, 1]) W.tube([on(0, 0, 0), at(we + al[0] * 17 * e + ax[0] * 9 * d, wn + al[1] * 17 * e + ax[1] * 9 * d)], .9 / U, 5, { col: grey });
+    // three of it, so that no tube is thinner than two pixels: thinner ones showed as a ring of dots on the Quest 3 (rim: its radius in metres)
+    const wheel = (rim, near) => {
+      const W = new StMesh(), leg = Math.max(.9, .8 * rim), turn = k => k * 2 * Math.PI;
+      for (const d of near ? [-2.6, 2.6] : [0]) W.tube(Array.from({ length: near ? 49 : 25 }, (_, i) => on(turn(i / (near ? 48 : 24)), R, d)), rim / U, 5, { col: grey });
+      if (near) for (let i = 0; i < 15; i++) { W.ball(on(turn(i / 15), R, 0), 2.4 / U, 4, 6, { col: red }); W.tube([on(0, 0, 0), on(turn(i / 15), R, 0)], .4 / U, 3, { col: grey }); }
+      for (const d of near ? [-1, 1] : [0]) for (const e of [-1, 1]) W.tube([on(0, 0, 0), at(we + al[0] * 17 * e + ax[0] * 9 * d, wn + al[1] * 17 * e + ax[1] * 9 * d)], leg / U, 5, { col: grey });
+      return W.geo();
+    };
     return [
       stLand('park', stRing(400), stRing(4e3), stHand('picnic', stRing(400)), .7, { pull: true, from: stHand('park', stRing(4e3)), to: .3 }),
-      { name: 'wheel', size: H / U, at: at(we, wn, H / 2), levels: [{ px: 8, geo: W.geo() }], mat: (l, geo) => D3.mat('dry', { geo, pull: true }), share: .02, min: 60, to: -.7 },   // (under 60 px its tubes are thinner than a pixel and show as a ring of dots)
+      { name: 'wheel', size: H / U, at: at(we, wn, H / 2), levels: [{ px: 80, geo: wheel(.8, true) }, { px: 26, geo: wheel(2.4) }, { px: 8, geo: wheel(5) }], mat: (l, geo) => D3.mat('dry', { geo, pull: true }), share: .02, to: -.7 },
       { name: 'trees', size: 11 / U, levels: [{ px: 8, geo: stCrowd(tree, list) }], mat: (l, geo) => D3.mat('leaf', { geo, crowd: true, pull: true }), share: .3, over: 1.3, to: -.7 },
     ];
   } });
