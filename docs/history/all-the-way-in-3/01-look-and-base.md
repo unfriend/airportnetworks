@@ -512,6 +512,8 @@ A hero named in a scene plan's table of levels may start sooner or carry more th
 
 ## 6. The headset's budget
 
+**Measured since, and in force instead of the line below** (q3x, 22 December 2026, headset runs part 133): `ms = 0.006 x (sum of share x overdraw x operations) + 1.5 x triangles / 100,000 + 1.3 for a near or far cut`; nothing for a layer itself or for glass. Shading is a third cheaper than planned, triangles are five times dearer: detail goes into the surface (grain, colour, baked light), and a chapter with a cut stays under about 80,000 triangles in view until its own run says more.
+
 What we know [M, q3x]: a refresh at 90 Hz is 11.11 ms, of which 3.4 to 3.6 are not the story's (parts 129, 130); an empty full-eye layer costs 0.26 ms; the first 500 operations over a whole eye 5.03 ms, so **0.0095 ms each** (part 130); 154,000 triangles ran at 65 % GPU at
 90 Hz (the picnic, part 122); one glass layer about 0.64 ms, two 1.09 (part 131); dive sits at 90 % in the city and in skin to liver (part 129).
 

@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 133**.
+**the next part is 134**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 133 measures what each material, cut and triangle of *All the way in 3* costs on q3x (`dive3` `410fe81c`, 90 Hz, 22 December, 08:50 to 09:14 UTC; plan row A3): shading about a third cheaper than planned (0.006 ms an operation and layer), triangles five times dearer (1.5 ms for 100,000), a cut 1.5 to 2.8 ms; the cell and the nucleus are what fills the two dear chapters.
 
 Part 132 measures the base of *All the way in 3* (`dive3`, stand-in shapes) for the first time on q3x (networks-v402, `e865f9c1`, 90 Hz, 22 December, 08:00 to 08:28 UTC; plan row A3): 90 Hz held in all twelve chapters, in AR and with the VR picture; GPU 35 to 65 %, but 80 to 82 % in *Inside one cell* and *The nucleus*; it opens in 4992 ms with one step of 189 ms; the cut face of the nucleus is speckled, the mitochondria's cuts are badly filled, a small black hole sits at the zoom's centre over land, city and park.
 
@@ -116,6 +118,46 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 133. All the way in 3, what each material, each cut and each triangle costs (networks-v402, q3x, plan row A3)
+
+One Sonnet agent ran the prepared test pictures (`bench/plans/dive3-gate.json`; what each shows: `packages/dive3/src/notes/G.md`) on q3x on 22 December 2026, 08:50 to 09:14 UTC, not worn, AR, 90 Hz asked, GPU clock level 2 throughout, dive3 `410fe81c`. Twice (jobs `20261222-085137-wlf1`, `-085929-mj0d`; they agree within 0.03 ms). Cost = the test's GPU share less the empty eye's, of 11.11 ms.
+
+| test | operations | layers | GPU % | measured ms | the plan's ms | verdict |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| empty eye (the panel alone) | 0 | 0 | 31.0 | 3.44 in all | 3.4 to 3.6 | floor |
+| dry | 102 | 1 | 38.0 | 0.78 | 1.24 | pass |
+| gloss | 165 | 1 | 40.9 | 1.10 | 1.84 | pass |
+| leaf | 102 | 1 | 36.5 | 0.62 | 1.24 | pass |
+| wet | 216 | 1 | 42.0 | 1.23 | 2.33 | pass |
+| lacquer | 183 | 1 | 40.4 | 1.05 | 2.01 | pass |
+| water | 158 | 1 | 38.9 | 0.88 | 1.78 | pass |
+| haze | 43 | 1 | 33.0 | 0.22 | 0.67 | pass |
+| glass | 105 | 1 | 35.0 | 0.44 | 1.87 | pass |
+| lamps (20,000) | 15 | 1.48 | 33.5 | 0.27 | 0.60 | pass |
+| cut loaves, near | 258 | 1.32 | 73.6 | 4.73 | 3.85 | pass |
+| the same uncut | 209 | 0.48 | 48.5 | 1.93 | 1.34 | **over, +44 %** |
+| cut loaves, far | 258 | 1.32 | 73.8 | 4.75 | 3.85 | pass |
+| the same uncut | 209 | 0.48 | 48.2 | 1.91 | 1.34 | **over, +42 %** |
+| cut loaves seen along | 258 | 2.13 | 54.7 | 2.62 | 5.88 | pass |
+| the same uncut | 209 | 0.70 | 41.4 | 1.15 | 1.68 | pass |
+| 150,040 triangles in 22 draws | 152 | 0.51 | 57.2 | 2.90 | 1.32 | **over, 2.2 times**; p95 11.8 ms, none missed |
+| a plain layer of 300 operations | 300 | 1 | 48.3 | 1.91 | 3.11 | pass |
+
+**The cost line to plan with from here** (it replaces 0.26 a layer, 0.0095 an operation, 0.3 for 100,000 triangles, 0.6 a see-through layer):
+- **0.006 ms an operation and layer**, nothing for the layer itself, nothing extra for see-through;
+- **1.5 ms for 100,000 triangles** (worked out by subtraction, 0.75 to 1.6: the largest single cost of a rich scene, five times the plan's);
+- a cut costs 2.8 ms near and far, 1.5 ms seen along (every pixel of a cut thing is drawn, also the hidden ones); add 1.3 ms of margin to the line above for near and far cuts.
+
+So detail belongs in the surface (grain, colour, baked light), not in more triangles, and the chapters with cuts have the least room.
+
+**What costs most in the two dear chapters** (`-091212-2a7p`, `-090608-d7pe`; one level off at a time, there and back): *Inside one cell* at t 170 stands at 82.0 %: the cell 2.14 ms, the lobule's cells round it 1.00, the nucleus 0.59, chromatin 0. *The nucleus* at t 195 at 84 %: the nucleus 3.1 ms, the cell 2.0, chromatin 0.55, lobule and helix 0. The t 195 base may lack the part `cells`: switching a part off by `dive3.off` never brings it back (a fault in `diveOff`, `packages/dive3/src/sets/dive.js`); not repeated, the owner packed the headsets.
+
+**Opening**, twice after `hello`: 2.70 to 2.96 s, building 1.91 to 2.13 s; one step of 182 and 179 ms (*Building the scenes: 4 of 13*; the rule is 100), the next 79 to 83.
+
+**The pictures, both eyes side by side**: the cut faces are filled and level in both eyes, no speckle or holes; a thin broken dark line inside the light rim of some; gloss hardly shines and lacquer reads as soft patches; lamps show a regular lattice. Judged by eye, no depth measured.
+
+**Not measured**: anything worn, a true first opening with full-size data, a clean t 195.
 
 ## 132. All the way in 3, its base with stand-in shapes, the first run on a headset (networks-v402, q3x, plan row A3)
 
