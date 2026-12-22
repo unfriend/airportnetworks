@@ -33,7 +33,7 @@ SETS.region = function (K) {
     },
     drawn: Z => Z > Math.log10(2 * REGION_CITY.edge / DIVE.air),
     update(S) {
-      const Z = S.dz, r = R[level(Z)], px = 1 / (DIVE_PX * 3.859), u = Math.pow(10, Z) / 2; EARTH.light(Z); { const l = LV[level(Z)]; l.setDrawRange(0, Z <= GONE ? r.hole : r.count); land[0].geometry = land[1].geometry = l; } land[0].visible = Z >= EARTH.TILE; land[1].visible = Z < EARTH.TILE; if ((ring.visible = here.ring(Z))) ring.material.polygonOffsetUnits = 7e4 * 250 / u;
+      const Z = S.dz, r = R[level(Z)], px = 1 / (DIVE_PX * 3.859), u = Math.pow(10, Z) / 2; EARTH.light(Z); { const l = LV[level(Z)]; l.setDrawRange(0, Z <= GONE ? r.hole : r.count); land[0].geometry = land[1].geometry = l; } land[0].visible = Z >= EARTH.TILE; land[1].visible = Z < EARTH.TILE; ring.visible = here.ring(Z); { const m = land[1].material; m.polygonOffset = Z <= REGION_CITY.hand && Z > GONE; m.polygonOffsetUnits = ring.material.polygonOffsetUnits = 7e4 * 250 / u; }   // (so does all the land while the city's ground comes in over it)
       // the river: 330 m wide, never under two pixels; it comes out of the land between Z 6.3 and 5.8
       if ((river.visible = here.river(Z))) { river.geometry.setDrawRange(0, run(Z)); river.material.uniforms.uWide.value.set(165 / UNIT, px, .02, EARTH.at(RIVER, Z)); river.material.uniforms.uLift.value = Z > STEP[2] ? 1 : 0; }
       // the clouds: from thin air by Z 5; they melt away when we are among them. (their size, how much, the haze a unit, a pixel)

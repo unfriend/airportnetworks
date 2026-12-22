@@ -57,7 +57,7 @@ const DATA = { earth: [4.3, 5.7], city: [2.4, 3.2], park: [1.5, 2.0], person: [1
 // TEX_ALL was 100 until 22 December 2026: SPEC.md section 9 says why it is 120. TEX_OWN: what is drawn at the load and in no file (the grain, the noise,
 // the nucleus's own grain, the city's heights, the cell's bodies). UNSENT: pictures of the files that no material names, so they never reach the card
 // (nuc.*: the nucleus's grain is made of them); test H files holds both to what the sets really name
-const DATA_ALL = [18, 24], TEX_ALL = 120, TEX_OWN = 14.5, UNSENT = ['cells.far', 'chrom.far', 'lob.far12', 'lob.far3', 'lob.far3n', 'nuc.chain', 'nuc.dot', 'nuc.felt', 'nuc.strand', 'person.far'];
+const DATA_ALL = [18, 24], TEX_ALL = 120, TEX_OWN = 11.7, UNSENT = ['cells.far', 'chrom.far', 'lob.far12', 'lob.far3', 'lob.far3n', 'nuc.chain', 'nuc.dot', 'nuc.felt', 'nuc.strand', 'person.far'];
 function sizes() {
   const dir = path.join(here, '..', 'data'), msgs = [], rows = [];
   let mb = 0, tex = TEX_OWN;

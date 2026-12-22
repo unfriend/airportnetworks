@@ -178,7 +178,7 @@ A headset at 90 Hz, each eye: 4.5 ms by the cost line below (6.0 while two scale
 download: 18 MB of data (24 at most), 120 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target).
 The pictures' limit was 100 MB until 22 December 2026. It was a guess from before the loading was paced: a Quest 3 has 8 GB, what hurt was many pictures sent in one frame, and `diveSend` now sends
 them one by one before their scene shows. The Earth's one picture without a seam (29.5 MB) and Vienna's painted ground (21 MB) are what it pays for. The sum counts what reaches the card: what the load
-makes itself too (the nucleus's grain, 11.2 MB), not the pictures of the files that no material names. The scale takes one of the
+makes itself too (the nucleus's grain, 8.4 MB), not the pictures of the files that no material names. The scale takes one of the
 programs and the backdrop one, so the levels share eight while settled and twelve at a hand-over: one text for many things, only its uniforms differing.
 
 **The cost line** (measured on a Quest 3 on 22 December 2026, `docs/headset-runs.md` parts 132 and 133), the story's own milliseconds an eye, over the

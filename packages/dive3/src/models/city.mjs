@@ -134,10 +134,10 @@ function crowned(land, at) { const M = new Map(), [L, R] = banks(land), BEND = [
   return (e, n) => { const i = round(e / 12), j = round(n / 12), k = (i + 2048) * 4096 + j; let v = M.get(k); if (v !== undefined) return v; e = i * 12; n = j * 12; const l = land(e, n); v = 0; if (l === 'f' || beyond(e, n) && !'wr'.includes(l || '-')) v = 1; else if (l === 'g') v = NOISE(e / 90, n / 90, 31) > -.28 ? 1 : 0; else if ('pa'.includes(l || '-')) { const c = at(e, n).map((x, q) => x * BAL[q]); v = c[1] > c[0] * 1.08 && c[1] < .12 || l === 'p' && NOISE(e / 170, n / 170, 33) > -.02 ? 1 : .05; } else if (l === 'w' && hypot(e, n) > 1000 && !edge.some(b => hypot(b[0] - e, b[1] - n) < 95) && off([e, n], BEND) > 95) { let k = 0; for (let a = 0; a < 8; a++) if ('fg'.includes(land(e + 75 * cos(a * PI / 4), n + 75 * sin(a * PI / 4)) || '-')) k++; if (k > 2) v = 1; }   // (a narrow water in the wood is under its crowns)
     M.set(k, v); return v; }; }
 // woods and parks from above, as one closed cloth over the crowns: lumps at every corner of a loose grid, its edge cut where the trees end and
-// rounded down to the ground. The grid is 42 m near the park, 100 m further out, 300 m in the hills
+// rounded down to the ground. The grid is 42 m near the park, 100 m further out; beyond 4.3 km the land's own picture has the woods
 function canopy(P, land, at, r) {
   const B = new Bag(), AV = PL.avenue.points, tree = crowned(land, at), wrap = x => ((x / 256) % 1 + 1) % 1; let soft;
-  for (const [S, from, to] of [[42, 0, 1400], [100, 1400, 4300], [300, 4300, 7700]]) {
+  for (const [S, from, to] of [[42, 0, 1400], [100, 1400, 4300]]) {
     const K = Math.ceil(to / S), nodes = new Map(), key = (i, j) => (i + 512) * 1024 + j + 512, w = S * .24;
     const node = (i, j) => { const k = key(i, j); let q = nodes.get(k); if (q) return q; const e = i * S + w * NOISE(i * .7, j * .7, 1), n = j * S + w * NOISE(i * .7, j * .7, 5), D = hypot(e, n), g = S * .3; let v = 0; if (D < to + 2 * S && (S < 200 || land(e, n) === 'f')) for (const [x, y] of [[0, 0], [g, g * .4], [-g * .4, g], [-g, -g * .4], [g * .4, -g]]) v += .2 * tree(e + x, n + y); if (inPark(e, n, S * .25) || off([e, n], AV) < 22 || off([e, n], OLD) < 26) v = 0; if (S < 200 && D > 4000) v *= smooth(4400, 4000, D); const c = 13 + 5 * NOISE(e / 70, n / 70, 8) + 5 * NOISE(e / 23, n / 23, 2) + (S > 200 ? 6 : 0);
       q = { e, n, v: v + .04 * NOISE(e / 19, n / 19, 6), y: c, id: -1, g: .78 + .5 * r() }; nodes.set(k, q); return q; };

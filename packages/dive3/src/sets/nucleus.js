@@ -15,6 +15,7 @@ const NUC_U = { uH: { value: 1 }, uDeep: { value: .07 }, uDusk: { value: 0 }, uF
 // strands have come up out of the bed (0 to 1); y: how far the DNA's own path (part 9) has grown thin round its spools
 const NUC_CHROM = `attribute vec3 aFrom; attribute vec2 aCut; uniform float uH, uDeep, uDusk, uFine; uniform vec3 uMid, uYarn;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  vKind.z -= 2.0;
   float W = max(uBox1.x, max(uBox1.y, uBox1.z)), w = vKind.x; vBake.zw = vec2(smoothstep(0.3, 0.75, floor(vKind.z / 32.0) / 7.0), 0.0);
   if (w > 8.5) {
     vec3 c = d3Place(aFrom); float m = clamp(1.7 * uYarn.y - 0.7 * length(c) / 0.085, 0.0, 1.0); p = m > 0.999 ? c : c + (p - c) * (1.0 - 0.93 * m);
@@ -32,6 +33,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 // the envelope's pores and ribosomes (parts 3 to 6); whole pieces of the wall come through here too
 const NUC_MOVE = `attribute vec3 aFrom; attribute vec2 aCut; uniform float uH, uDeep, uFine; uniform vec3 uMid;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  vKind.z -= 2.0;
   if (vKind.x > 3.5 && vKind.x < 4.5) at.w *= smoothstep(21.5, 32.0, ${(28 / 4000 * 370).toFixed(3)} * length(uSeat) / distance(at.xyz, uSeat * uFine * ${(370 / 1.2).toFixed(2)})) + 0.02;   // (a ribosome grows out of the wall)
   float W = max(uBox1.x, max(uBox1.y, uBox1.z)), R = aCut.x * W * at.w, w = vKind.x; vBake.w = -1.0;
   if (w > 2.5 && w < 4.5) {
@@ -60,6 +62,7 @@ const NUC_BODY = 'void d3Body(inout Surf s, vec3 L) { s.alb *= mix(1.0, 1.5 * d3
 // far out it stands here. Its edge is a pixel's share (d3Fill's rule, look.js): the width of a pixel comes from the place on the plane, d3Pw
 const NUC_CUTMOVE = `attribute vec3 aFrom; varying vec4 vQ, vW; uniform float uH, uDeep, uInv, uFine; uniform vec3 uMid;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  vKind.z -= 2.0;
   vec3 o = d3Place(aFrom), P = p + uMid; float y = uH - o.y, h = uH + uMid.y, w = length(P) + (vKind.x > 1.5 ? ${(23.5 / 4000).toFixed(6)} : ${(-23.5 / 4000).toFixed(6)}) * smoothstep(0.80, 1.0, abs(dot(n, P)) / length(P)); w = distance(p, o) < 0.021 ? 1.0 : w; w = 1.0 / (w * w); o += uMid;
   float f = 385.0 / (uFine * length(p / uInv - uSeat)); vQ = vec4(P.x, P.z, f, min(0.5, 1.2e-5 * f - 0.45) - 1.71e-5 * f); vW = vec4(-2.0 * o.x, -2.0 * o.z, o.x * o.x + o.z * o.z + y * y, 0.5 * w * h * h - 0.5 + 0.5 * (w - 1.0) * dot(P.xz, P.xz)); vBake.w = 4e-6 * p.y / uInv; vCol.rgb *= 1.5;
   if (vKind.x > 1.5) { float e = exp2(-max(uH - p.y, 0.0) / uDeep); vBake.xy *= mix(0.45, 1.0, e); vCol.rgb = mix(dot(vCol.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.55, 0.42, 1.0), vCol.rgb, max(0.25 + 0.75 * e, 0.62)); }
@@ -77,26 +80,26 @@ const NUC_CUTBODY = `void d3Body(inout Surf s, vec3 L) {
   else s.alb *= d3G.w;
 }`;
 // the grain of all things in here: the look's own tiles, but number 5 the beads of a chromosome's skin, 3 the felt inside the wall, 4 a pore
-// from above; w: how light a place is (2/3: as painted), z: how open
+// from above; w: how light a place is (2/3: as painted), z: how open. (Nothing in here wears tiles 0 and 1: they are left out, and d3Move counts two down.)
 function* nucGrain() {
   const G = D3.u.uGrain.value; if (!G.isDataArrayTexture) return G;
-  const M = G.image.width, N = 512, one = 4 * N * N, d = new Uint8Array(8 * one), g = G.image.data;
+  const M = G.image.width, N = 512, one = 4 * N * N, d = new Uint8Array(6 * one), g = G.image.data;
   // (a picture's bytes: the file's Worker has given them, or, where there is none, they are read back from it)
   const bytes = im => { if (im.data && im.width === N && im.height === N) return im.data; const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); if (im.data) { const e = document.createElement('canvas'); e.width = im.width; e.height = im.height; e.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.data), im.width, im.height), 0, 0); im = e; } x.drawImage(im, 0, 0, N, N); return x.getImageData(0, 0, N, N).data; };
   yield;   // (the look's own two, twice as fine; w and z as below)
   for (const k of [6, 7]) for (let y = 0; y < N; y++) {
     if (y % 8 === 7) yield; const b = (y + .5) * M / N - .5, j = Math.floor(b), v = b - j, J0 = 4 * M * (k * M + (j + M) % M), J1 = 4 * M * (k * M + (j + 1) % M);
     for (let x = 0; x < N; x++) {
-      const a = (x + .5) * M / N - .5, i = Math.floor(a), u = a - i, i0 = 4 * ((i + M) % M), i1 = 4 * ((i + 1) % M), o = 4 * ((k * N + y) * N + x), A = (1 - u) * (1 - v), B = u * (1 - v), C = (1 - u) * v, D = u * v;
+      const a = (x + .5) * M / N - .5, i = Math.floor(a), u = a - i, i0 = 4 * ((i + M) % M), i1 = 4 * ((i + 1) % M), o = 4 * (((k - 2) * N + y) * N + x), A = (1 - u) * (1 - v), B = u * (1 - v), C = (1 - u) * v, D = u * v;
       for (let e = 0; e < 3; e++) d[o + e] = g[J0 + i0 + e] * A + g[J0 + i1 + e] * B + g[J1 + i0 + e] * C + g[J1 + i1 + e] * D;
       d[o + 3] = Math.round((.8 * 255 + .4 * d[o + 2]) / 1.5); d[o + 2] = 255;
     }
   }
   for (const [k, name] of [[2, 'nuc.chain.nrm'], [4, 'nuc.dot.nrm'], [5, 'nuc.strand.nrm'], [3, 'nuc.felt.nrm']]) {
-    yield; const p = bytes(FORMS.tex(name).image), o = k * one; yield;
+    yield; const p = bytes(FORMS.tex(name).image), o = (k - 2) * one; yield;
     for (let i = 0; i < one; i += 4) { if (i % 32768 === 0) yield; d[o + i] = 255 - p[i]; d[o + i + 1] = p[i + 1]; const b = p[i + 2]; d[o + i + 2] = k === 4 ? 255 : b; d[o + i + 3] = k === 4 ? b : k === 2 || k === 5 ? Math.round(255 * (.30 + .95 * b / 255) / 1.5) : Math.round((.62 * 255 + .70 * b) / 1.5); }
   }
-  const t = new THREE.DataArrayTexture(d, N, N, 8); for (const k of ['format', 'type', 'wrapS', 'wrapT', 'minFilter', 'magFilter', 'generateMipmaps']) t[k] = G[k]; t.anisotropy = 4; t.name = 'nucleus grain'; t.needsUpdate = true; return t;
+  const t = new THREE.DataArrayTexture(d, N, N, 6); for (const k of ['format', 'type', 'wrapS', 'wrapT', 'minFilter', 'magFilter', 'generateMipmaps']) t[k] = G[k]; t.anisotropy = 4; t.name = 'nucleus grain'; t.needsUpdate = true; return t;
 }
 // where your eyes are, model units from the focus (u: a view unit): round you the seat, on a page the camera with its slow turn
 const nucEye = (xr, Z, u, out) => { const a = -diveAz(Z) * Math.PI / 180, c = 3.5 * Math.cos(55 * Math.PI / 180); out[0] = xr ? 0 : c * Math.sin(a) * u; out[1] = (xr ? DNA_SEAT[1] : 3.5 * Math.sin(55 * Math.PI / 180)) * u; out[2] = (xr ? DNA_SEAT[2] : c * Math.cos(a)) * u; return out; };

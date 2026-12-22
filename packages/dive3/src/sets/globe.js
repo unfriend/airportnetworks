@@ -116,12 +116,13 @@ void d3Body(inout Surf s, vec3 L) {
   }
   const at = (T, Z) => { for (let i = 1; i < T.length; i++) if (Z >= T[i][0]) { const a = T[i - 1], b = T[i], f = Math.min(1, Math.max(0, (a[0] - Z) / (a[0] - b[0]))); return a[1] + (b[1] - a[1]) * f * f * (3 - 2 * f); } return T[T.length - 1][1]; };
   const SHEEN = [[7.3, .55], [6.4, .5], [5.8, .30], [2, .28]], LAMPS = [[7.3, 2.0], [6.4, 1.9], [6.0, 1.2], [5.72, 0]], VEIL = [[7.3, 1], [5.5, 1], [4.4, .8], [3, .3]], LIT = [[7.3, 1.45], [6.4, 1.75], [5.7, 2.7], [4.6, 2.5], [3, 1.9]];
-  const FIELDS = [[5.7, 0], [5.0, .95], [4.0, 1.25]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], GLOW = [[6.15, 0], [5.75, .85], [5.3, .8], [4.8, .50], [4.2, 0]], BREAK = [[5.7, 0], [5.3, .75], [4.9, 1]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
+  // (FIELDS: the fields' tile is 24 km wide; at Z 4.25, where it has gone for a moment, it comes back three times as fine: the land beside you is 38 m a texel by then)
+  const FIELDS = [[5.7, 0], [5.0, .95], [4.55, 1.1], [4.29, 0], [4.21, 0], [3.9, 1.8]], FINER = 4.25, BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], GLOW = [[6.15, 0], [5.75, .85], [5.3, .8], [5.0, .50], [4.7, .16], [4.5, 0]], BREAK = [[5.7, 0], [5.3, .75], [4.9, 1]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
   // (the mood's light, nearer to white by so much: a land under a wholly orange sun is orange)
   const pale = (v, c, k, s) => { const g = .3 * c.x + .59 * c.y + .11 * c.z; return v.set((c.x + (g - c.x) * k) * s, (c.y + (g - c.y) * k) * s, (c.z + (g - c.z) * k) * s); };
   function light(Z) {
     if (Z === zU) return; zU = Z; const g = Z < TILE, D = D3.u, k = D.uKeyC.value, y = .3 * k.x + .59 * k.y + .11 * k.z; U.uEs.value.set(1 / (Math.max(D.uKey.value.y, 0) + .05), at(SHEEN, Z), at(LAMPS, Z) * D.uLamps.value, at(VEIL, Z));
-    U.uDusk.value = U.uDusk.pics[g ? 1 : 0]; U.uGr.value.set(g ? ZF('size_region') / 2 / 24000 : 0, g ? at(FIELDS, Z) : 0, at(LIT, Z), at(BAND, Z));
+    U.uDusk.value = U.uDusk.pics[g ? 1 : 0]; U.uGr.value.set(g ? ZF('size_region') / 2 / (Z < FINER ? 7700 : 24000) : 0, g ? at(FIELDS, Z) : 0, at(LIT, Z), at(BAND, Z));
     { const e = at(GLOW, Z) * D.uExp.value, k = g ? at(BREAK, Z) : 0, m = e * (1 - .88 * k); U.uGlow.value.set(1.3 * m, .52 * m, .12 * m, 3 * k / (1 - .88 * k)); }
     pale(U.uSun.value, k, .48, 1); { const f = at(TINT, Z), s = U.uSun.value; s.set(s.x * (1 - .12 * f), s.y * (1 + .06 * f), s.z * (1 - .12 * f)); } pale(U.uAmb.value, D.uFillA.value, .22, 1); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
   }
