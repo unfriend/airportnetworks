@@ -4782,10 +4782,11 @@ function D3_BLANKET(set, K, F) {
 // file takes its place at this path. The cavity's lining and a few organs as balls, seen through the opening in the wall. The lining is the
 // trunk's own outline, 7 mm inside the skin and closed at both ends, seen from its inner side alone: from wherever you look in through the glass or
 // the opening there is a wall behind (S5 keeps this). It stands there from the first moment the wall is glass.
-// In AR your room comes in past some 5 units (look.js, uEdge), and the far wall of the cavity lies past that before the opening has filled the view:
+// The haze closes past uClose units, and in AR your room comes in past some 5 (look.js, uEdge); the far wall of the cavity lies there before the opening has filled the view:
 // so what is farther is drawn in towards the focus, in the order it lies, and stays inside: a wall behind the opening until the body goes.
-const INNER_AR = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  if (uEdge.y > 0.0) { float k = length(uCI[0].xyz) * length(modelMatrix[0].xyz), r = length(p) * k, m = 0.96 * sqrt((uEdge.x - 1.0) / uEdge.y), a = 0.6 * m; if (r > a) p *= (a + (m - a) * (1.0 - exp((a - r) / (m - a)))) / r; }
+// (The wall alone, by its dullness: an organ out there goes into the haze as it did, behind the wall.)
+const INNER_IN = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  float k = length(uCI[0].xyz) * length(modelMatrix[0].xyz), r = length(p) * k, m = 0.96 * (uEdge.y > 0.0 ? min(uClose.x, sqrt((uEdge.x - 1.0) / uEdge.y)) : uClose.x), a = 0.6 * m; if (r > a && vBake.z < 0.1) p *= (a + (m - a) * (1.0 - exp((a - r) / (m - a)))) / r;
 }`;
 function D3_INNER(set, K, F) {
   const U = ZF('size_person') / 2, m = new StMesh(), p = (x, y, z) => stP([x, y, z], U), e = (x, y, z, r, col) => m.ball(p(x, y, z), r.map(v => v / U), 10, 16, { col, rough: .35 }, v => diveRotP(v));
@@ -4795,9 +4796,9 @@ function D3_INNER(set, K, F) {
       const g = stSm(T[i][0], T[i + 1][0], h), [w, b, d] = [1, 2, 3].map(q => T[i][q] + (T[i + 1][q] - T[i][q]) * g), e = 2 / PL.body.exponent(h), c = Math.cos(a), s = Math.sin(a);
       return [.030 + (w - IN) * end * Math.sign(c) * Math.pow(Math.abs(c), e), y, (b + d) / 2 + ((b - d) / 2 - IN) * end * Math.sign(s) * Math.pow(Math.abs(s), e)];
     }, P = (j, i) => p(...at(j, 2 * Math.PI * (i + .5) / k)), sub = (a, b) => a.map((v, q) => v - b[q]);
-    m.rings(n + 1, k, (j, i) => { const J = Math.min(n - 1, Math.max(1, j)), o = p(.03, y0 + (y1 - y0) * j / n, 0), q = P(j, i); let N = stUnit(stCross(sub(P(J, i + 1), P(J, i - 1)), sub(P(J + 1, i), P(J - 1, i)))); if (stDot(N, sub(P(J, i), o)) > 0) N = N.map(v => -v); return [q, N, { col: [.23, .045, .04], rough: .55, ao: .75 }]; }); }
+    m.rings(n + 1, k, (j, i) => { const J = Math.min(n - 1, Math.max(1, j)), o = p(.03, y0 + (y1 - y0) * j / n, 0), q = P(j, i); let N = stUnit(stCross(sub(P(J, i + 1), P(J, i - 1)), sub(P(J + 1, i), P(J - 1, i)))); if (stDot(N, sub(P(J, i), o)) > 0) N = N.map(v => -v); return [q, N, { col: [.23, .045, .04], rough: 1, wet: 0, ao: .6 }]; }); }
   e(.078, .205, .03, [.05, .075, .04], pink); e(.03, .335, .03, [.05, .055, .045], red); e(-.03, .06, .02, [.09, .05, .035], tan); e(.05, .03, .02, [.06, .06, .04], tan); e(-.05, .13, -.05, [.03, .05, .025], red);
-  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, leave: true, move: INNER_AR }), share: .3, over: 1.2, from: .03, to: -1.9, leave: [-1.2, -1.88, 36, 1.2], born: false }], 'inner');
+  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, leave: true, move: INNER_IN }), share: .3, over: 1.2, from: .03, to: -1.9, leave: [-1.2, -1.88, 36, 1.2], born: false }], 'inner');
 }
 
 // All the way in 3, body: the person on the blanket (data/person.bin; src/models/person.mjs, src/notes/S4-person.md), with the
@@ -4818,6 +4819,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = vec2(dot(p, uAx), dot(p, uAy)), c = (b - vec2(0.045, 0.110)) * vec2(6.2, 5.0);
   p += uAz * (uAir * exp(-dot(c, c)) * smoothstep(-0.10, 0.06, dot(p, uAz)));
   vBake.w = min(vKind.z / 340.0, 0.28) * min(uGrainA / 0.35, 1.0);
+  // (the wall's cut edge comes with the opening: while the lid is on, its rim would glint through the seam)
+  if (vKind.x + 1.0 - vKind.w < 0.1 && uZ > -0.3) p = vec3(0.0);
   // (skin in the shade is warm: the light has come through it and off the cloth beside it)
   if (vKind.x < 1.5) vCol.rgb *= mix(vec3(1.22, 1.03, 0.90), vec3(1.0), smoothstep(0.0, 0.7, vBake.y));
 }`;

@@ -42,8 +42,8 @@ so that no gap opens there from low down. Close up the grain fades (`uGrainA`, Z
 
 **What it needs of others.** What lies under the wall must be drawn from Z .02 or the blanket
 shows through the glass; and a cage or wall must close the back from wherever a head looks in, since the trunk's far side is not drawn (the stand-in
-`sets/inner.js` does both: the trunk's own outline 7 mm in, closed at both ends, seen from inside alone; the real organs have to keep it). In AR what lies past some 5 units gives way to your room, the far wall of the
-cavity among it: `INNER_AR` there draws it in towards the focus, so the opening never looks through into the room. The blanket
+`sets/inner.js` does both: the trunk's own outline 7 mm in, closed at both ends, seen from inside alone; the real organs have to keep it). What lies far from the focus goes into the haze (in AR into your room), the far wall
+of the cavity among it: `INNER_IN` there draws it in towards the focus, so there is a wall behind the opening until the body goes. The blanket
 and its things are in `data/blanket.bin`: build it again after `person.bin` (its dents follow the figure). The shade of the figure on
 the wool is the blanket's; the edge for the grass is its anchor `blanket.edge`.
 
