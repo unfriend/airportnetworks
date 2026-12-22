@@ -92,7 +92,8 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
   screen as a grid of dots). For so long, and no longer, `D3.melting` puts the material into the pass of see-through things, still writing its depth: no other program, but
   it is drawn after the backdrop. **The finer level is drawn after the coarser**: of a crowd give each level its `renderOrder`, .01 a level. `FORMS.figure`, `FORMS.swarm`, `dnaRun` and `stParts` do it. A set that picks levels itself
   shows both and calls `D3.melt(material, here, over, w)`: how long this level has been there and how long it is past its time, decades (`Infinity`,
-  `-Infinity`: does not apply), each level with a material (its own `uSwap`). Copies that swap by `iWin` do it in the shader: keep one drawn until its end + `D3.meltW(Z)`
+  `-Infinity`: does not apply), each level with a material (its own `uSwap`). A fifth number says how far behind the new level the old one steps before it leaves (.03 of its distance);
+  0 where another ground lies close under it, which would swallow it in two frames (the city's blocks and their courts). Copies that swap by `iWin` do it in the shader: keep one drawn until its end + `D3.meltW(Z)`
   and say so with `D3.melting(material, on)`. `counts(Z)` counts both: `G.count(Z, px)` gives a figure's. What makes room for a thing that comes in (a parent's ground, by its draw range)
   does so `D3.meltW(Z)` after it, never at the same Z, or a hole shows: what lies in an opening is whole *before* it opens
   (its `from` is one `D3.meltW` over that Z), its outer third going over into the colour, the normal and the roughness of what surrounds it. J looks for such holes. Two big crowds of one set should change at least 0.04 decades apart.

@@ -146,7 +146,7 @@ const FORMS = (() => {
   }
   // a material a level: each level has its own box (uBox0, uBox1). One given twice is copied, the shared uniforms still shared
   const each = (L, mat) => { const had = []; return i => {
-    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 }, uSwap: { value: new THREE.Vector2(1, 0) } }); }
+    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 }, uSwap: { value: new THREE.Vector3(1, 0, .03) } }); }
     had.push(m); return m;
   }; };
   function figure(name, mat) {

@@ -166,7 +166,7 @@ uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWra
 uniform highp vec4 uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
 uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW;
-uniform highp vec2 uSwap;
+uniform highp vec3 uSwap;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
 uniform highp sampler2DArray uGrain;
@@ -275,7 +275,7 @@ void main() {
 #endif
   vCol = vec4(aCol.rgb * aCol.rgb, aCol.a); vBake = vec4(aBake.xy, 1.0 - aBake.z, 1.0); vUv = aUv * D3_UVK;
   vKind = aKind * D3_KINDK * vec4(1.0, 1.0 / 255.0, 1.0, 1.0 / 255.0);
-  vec4 at = vec4(0.0, 0.0, 0.0, 1.0), q = vec4(0.0, 0.0, 0.0, 1.0); float b = uBorn, on = 1.0; vec2 melt = uSwap;
+  vec4 at = vec4(0.0, 0.0, 0.0, 1.0), q = vec4(0.0, 0.0, 0.0, 1.0); float b = uBorn, on = 1.0; vec2 melt = uSwap.xy;
 #ifdef D3_CROWD
   at = iPos; q = iQuat; vCol.rgb *= iTint.rgb * iTint.rgb; vBake.x *= iTint.a;
   on = step(uZ, iWin.x) * step(iWin.y - uSwapW, uZ);
@@ -349,7 +349,7 @@ void main() {
   gl_Position = on > 0.5 ? projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0))) : vec4(2.0, 2.0, 2.0, 1.0);
   // (the level that comes in stands a hair before the one it takes the place of until that has gone, and the going one steps back once
   // it is covered: so neither hides the other's half)
-  gl_Position.z += projectionMatrix[3][2] * (0.006 * (1.0 - step(1.0, melt.x)) - 0.03 * clamp(10.0 * melt.y - 4.0, 0.0, 1.0)) * on;
+  gl_Position.z += projectionMatrix[3][2] * (0.006 * (1.0 - step(1.0, melt.x)) - uSwap.z * clamp(10.0 * melt.y - 4.0, 0.0, 1.0)) * on;
 }
 `;
   // what lies behind everything (haze: any sphere about the focus, seen from inside): always at the far end of the depth, and
@@ -694,7 +694,7 @@ ${MELT.soft}
     const box = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], flat = [box[0].x !== undefined ? box[0].toArray() : box[0], box[1].x !== undefined ? box[1].toArray() : box[1]];
     const U = Object.assign({}, u, {
       uBox0: v3(...flat[0]), uBox1: v3(...flat[1]), uThickMax: v1((g && g.userData.thickMax) || 1), uFoot: v3(flat[0][0] + flat[1][0] / 2, flat[0][1], flat[0][2] + flat[1][2] / 2),
-      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uSwap: v2(1, 0), uShare: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
+      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uSwap: v3(1, 0, .03), uShare: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
       uCap: v4(.8, .7, .6, .22), uCapL: v4(.82, .73, .66, .006), uCapK: v1(cap ? grainOf(g) : 1), uRod: v3(1, 0, 1),
     }, fam === 'lamp' ? { uDot: v4(.01, 1.5, 24, 1) } : null, own);
     // the text
@@ -748,9 +748,9 @@ ${MELT.soft}
     if (on) { m.blending = THREE.CustomBlending; m.blendEquation = m.blendEquationAlpha = THREE.AddEquation; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; }
     else if (k.soft) cover(m); else m.blending = THREE.NormalBlending;
   }
-  function melt(m, here, over, w) {
+  function melt(m, here, over, w, back = .03) {   // (back: how far behind the new one the old one leaves, a share of its distance; 0 where another ground lies close under it)
     const U = m.uniforms && m.uniforms.uSwap; if (!U) return; const a = Math.min(1, here / w), b = Math.max(0, over / w);
-    U.value.set(a, b); melting(m, a < .5 || b > .5);
+    U.value.set(a, b, back); melting(m, a < .5 || b > .5);
   }
   // what a material may cost a pixel (section 4): { f, reads }
   function limit(m) {
