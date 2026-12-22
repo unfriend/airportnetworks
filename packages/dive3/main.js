@@ -4680,11 +4680,11 @@ SETS.city = function (K) {
     R.forEach((p, i) => { const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)], t = stUnit([b[0] - a[0], b[1] - a[1], 0]); for (const s of [-1, 1]) id.push(W.v(at(p[0] - t[1] * s * p[2], p[1] + t[0] * s * p[2], 12), [0, 1, 0], { col: ST_C.water.map(x => x * 1.3), rough: .3 })); });
     for (let i = 0; i < R.length - 1; i++) { W.t(id[2 * i], id[2 * i + 1], id[2 * i + 3]); W.t(id[2 * i], id[2 * i + 3], id[2 * i + 2]); }
     const water = W.geo(); yield;
-    const land = stLand('city', stRing(4e3), stRing(6e4), stHand('park', stRing(4e3)), .7, { pull: true, from: stHand('city', stRing(6e4)) }); yield;
+    const land = stLand('city', stRing(4e3), stRing(6e4), stHand('park', stRing(4e3)), .7, { pull: true, from: stHand('city', stRing(6e4)), to: 1.56 }); yield;   // (to: the wood hides the ground from there on, the river from 1.52, the blocks from 1.05)
     return [
       land,
-      { name: 'river', size: 350 / U, levels: [{ px: 8, geo: water }], mat: (l, geo) => D3.mat('dry', { geo, pull: true, gloss: true, side: THREE.DoubleSide }), share: .05 },
-      { name: 'blocks', size: 84 / U, levels: [{ px: 8, geo: stCrowd(box, list) }], mat: (l, geo) => D3.mat('dry', { geo, crowd: true, pull: true }), share: .25, over: 1.4 },
+      { name: 'river', size: 350 / U, levels: [{ px: 8, geo: water }], mat: (l, geo) => D3.mat('dry', { geo, pull: true, gloss: true, side: THREE.DoubleSide }), share: .05, to: 1.52 },
+      { name: 'blocks', size: 84 / U, levels: [{ px: 8, geo: stCrowd(box, list) }], mat: (l, geo) => D3.mat('dry', { geo, crowd: true, pull: true }), share: .25, over: 1.4, to: 1.05 },
     ];
   } });
 };
@@ -4772,8 +4772,10 @@ const parkGreen = (geo, wind, pic) => { const m = D3.mat('leaf', { geo, side: 'b
 const PARK_PIN = 'uniform highp vec4 uPin;\nvoid d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d.xz, d.xz) < uPin.w) p = uPin.xyz; }';
 const parkLawn = (geo, name, wide, turf, over = 'park.turf', each = 1.1) => { const f = FORMS.tex(over); f.wrapS = f.wrapT = THREE.RepeatWrapping; return D3.mat('dry', { geo, pull: true, move: PARK_PIN, body: PARK_LAWN, uniforms: { uPin: { value: new THREE.Vector4(0, 0, 0, 0) }, uLawn: { value: FORMS.tex(name) }, uTurf: { value: f }, uLie: { value: new THREE.Vector3(1 / wide, 1 / each, turf) } } }); };
 // a crowd as it lies in the file (in leaving order, each copy with its own window), on one level of its model
-function parkCopies(name, of, level) {
-  const s = FORMS.geo(of, level), c = FORMS.crowd(name), g = new THREE.InstancedBufferGeometry(); g.name = name; g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
+// (some: which copies, by their distance from the spot in metres, [from, to); part: how much of the model each is)
+function parkCopies(name, of, level, some, part = 1) {
+  const s0 = FORMS.geo(of, level), s = part === 1 ? s0 : Object.assign(s0.clone(), { index: new THREE.BufferAttribute(s0.index.array.slice(0, 3 * Math.round(part * s0.index.count / 3)), 1), userData: Object.assign({}, s0.userData, { tris: Math.round(part * s0.index.count / 3) }), boundingSphere: s0.boundingSphere });
+  const c = !some ? FORMS.crowd(name) : (o => { const I = []; for (let i = 0; i < o.n; i++) { const r = Math.hypot(o.pos[4 * i], o.pos[4 * i + 2]); if (r >= some[0] && r < some[1]) I.push(i); } const pick = (a, k) => { const q = new a.constructor(k * I.length); I.forEach((i, j) => { for (let e = 0; e < k; e++) q[k * j + e] = a[k * i + e]; }); return q; }; return { n: I.length, pos: pick(o.pos, 4), quat: pick(o.quat, 4), tint: pick(o.tint, 4), win: pick(o.win, 2) }; })(FORMS.crowd(name)), g = new THREE.InstancedBufferGeometry(); g.name = name; g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
   for (const [k, a, n, one] of [['iPos', c.pos, 4, false], ['iQuat', c.quat, 4, true], ['iTint', c.tint, 4, true], ['iWin', c.win, 2, false]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, n, one && !(a instanceof Float32Array)));
   g.userData = Object.assign({}, s.userData, { leave: null, win: c.win, n: c.n }); g.boundingSphere = s.boundingSphere; g.instanceCount = 0;
   // the same copies in the order they are born, for the way down to the lawn: only so many of a crowd are ever sent as the shorter list asks
@@ -4813,31 +4815,37 @@ function parkSet(K, key, o) {
   });
 }
 SETS.park = function (K) {
-  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, zAt = r => Math.log10(2 * r / DIVE.air), RIM = 85, FAR = stRing(4e3), HAND = 1.5, OUT = -.66, BORN = stHand('park', FAR);   // (it takes the city's middle over once its rim is 40 px wide)
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, zAt = r => Math.log10(2 * r / DIVE.air), RIM = 85, FAR = stRing(4e3), HAND = 1.5, OUT = -.5, WHEEL = -.1, BORN = stHand('park', FAR);   // (it takes the city's middle over once its rim is 40 px wide. OUT, WHEEL: from there on the air or the person hides it, whichever way you look)
   const wheelPx = Z => { const u = Math.pow(10, Z) / 2; return 65 * 1428 / Math.hypot(86, 122 + 3.333 * u, 34 - 1.944 * u); };
-  const set = parkSet(K, 'park', { far: 'P1', drawn: Z => Z <= BORN && Z > zAt(30), steps: (add, { U, at }) => [
+  const set = parkSet(K, 'park', { far: 'P1', drawn: Z => Z <= BORN && Z > OUT, steps: (add, { U, at }) => [
     () => stRowsReady(RIM, FAR),
     () => { const geo = stGround('park', RIM, FAR), b = geo.attributes.aBake; for (let i = 0; i < b.count; i++) b.array[4 * i + 2] = b.normalized ? 255 : 1; add({ name: 'ground', geo, laid: true, pin: true, mat: parkLawn(geo, 'P1', 512, 1), to: 1.2, share: Z => .5 * sm(1.6, 3, Z) + .05 }); },
     () => {   // the lawn's rim takes the land's own colours, corner by corner, so nothing shows where they meet
       const g = FORMS.geo('park.woods'), P = g.attributes.position, C = g.attributes.aCol, S = g.attributes.aKind, b = g.userData.box, one = P.array instanceof Float32Array, c8 = C.array, v = (i, k) => { const x = P.array[P.itemSize * i + k]; return b[0][k] + (one ? x : x / 65535) * b[1][k]; };
       for (let i = 0; i < P.count; i++) { const e = v(i, 0), n = -v(i, 2), d = Math.hypot(e, n), k = Math.max(sm(650, 1000, d), v(i, 1) > .25 ? 0 : sm(420, 640, d) * (1 - S.array[S.itemSize * i + 1] / 255)); if (!k) continue; const l = stLandCol(e, n); for (let q = 0; q < 3; q++) { const w = Math.pow(c8[4 * i + q] / 255, 2); c8[4 * i + q] = Math.round(255 * Math.sqrt(w + (l[q] - w) * k)); } }
-      const m = parkLawn(g, 'P1', 512, 1, 'park.canopy', 128); add({ name: 'ground', geo: g, mat: m, pin: true, to: zAt(206), share: Z => .5 * sm(1.6, 2.6, Z) + .05 }); const g1 = FORMS.geo('park.ground'); add({ name: 'ground', geo: g1, pin: true, mat: parkLawn(g1, 'P1', 512, 1, 'park.sward', 16), to: zAt(30), share: Z => .7 * sm(-.6, .8, Z) + .1 }); const g2 = FORMS.geo('park.middle'); add({ name: 'ground', geo: g2, pin: true, mat: parkLawn(g2, 'P1', 512, 1, 'park.sward', 16), from: 9, to: HAND, share: Z => .8 * sm(2.6, 1.2, Z) });
+      const m = parkLawn(g, 'P1', 512, 1, 'park.canopy', 128); add({ name: 'ground', geo: g, mat: m, pin: true, to: zAt(206), share: Z => .5 * sm(1.6, 2.6, Z) + .05 }); const g1 = FORMS.geo('park.ground'); add({ name: 'ground', geo: g1, pin: true, mat: parkLawn(g1, 'P1', 512, 1, 'park.sward', 16), to: OUT, share: Z => .7 * sm(-.6, .8, Z) + .1 }); const g2 = FORMS.geo('park.middle'); add({ name: 'ground', geo: g2, pin: true, mat: parkLawn(g2, 'P1', 512, 1, 'park.sward', 16), from: 9, to: HAND, share: Z => .8 * sm(2.6, 1.2, Z) });
     },
-    () => { const [w, s] = [geoLocal(...PL.geo.wheel), geoLocal(...PL.geo.spot)], e = (w[0] - s[0]) * 1e3, n = (w[1] - s[1]) * 1e3, px = FORMS.stats('park.wheel').px; px.forEach((p, i) => { const geo = FORMS.geo('park.wheel', i); add({ name: 'wheel ' + i, model: 'park.wheel', level: i, size: ZF('wheel_h'), mid: ZF('wheel_h') / 2, at: [e, n, 0], turn: Math.PI - PL.geo.wheelAxle * Math.PI / 180, geo, mat: D3.mat('dry', { geo, gloss: true, pull: true, move: PARK_WHEEL_MOVE, body: PARK_WHEEL, uniforms: { uPx: { get value() { return D3.u.uPx.value; } } } }), to: OUT, on: Z => { const v = wheelPx(Z); return v >= p && (i === 0 || v < px[i - 1]); }, share: Z => .02, born: Z => sm(3.12, 2.9, Z) }); }); },
-    () => { for (const [n, of] of [['solo0', 'solitary'], ['a0', 'tree.a'], ['b0', 'tree.b'], ['c0', 'tree.c'], ['cards', 'card']]) { const far = n === 'cards', geo = parkCopies('park.wood.' + n, 'park.' + of, 0), mat = parkGreen(geo, null, far ? 'park.trees' : null); add({ name: 'wood ' + n, geo, mat, order: far ? 0 : -1, share: far ? Z => .06 + .34 * sm(1.0, 2.3, Z) : n === 'solo0' ? .06 : .025, over: far ? 2.2 : 1.6, born: far ? Z => sm(3.12, 2.8, Z) : () => 1 }); } },
-    () => { const geo = FORMS.geo('park.people'), mat = parkLawn(geo, 'P1', 512, 1, 'park.sward', 16); mat.uniforms.uGround = { value: new THREE.Vector4(.108, .176, .042, 1) }; add({ name: 'folk', geo, mat, from: 2.55, to: OUT, share: .01, born: Z => sm(2.55, 2.15, Z) }); },
+    () => { const [w, s] = [geoLocal(...PL.geo.wheel), geoLocal(...PL.geo.spot)], e = (w[0] - s[0]) * 1e3, n = (w[1] - s[1]) * 1e3, px = FORMS.stats('park.wheel').px; px.forEach((p, i) => { const geo = FORMS.geo('park.wheel', i); add({ name: 'wheel ' + i, model: 'park.wheel', level: i, size: ZF('wheel_h'), mid: ZF('wheel_h') / 2, at: [e, n, 0], turn: Math.PI - PL.geo.wheelAxle * Math.PI / 180, geo, mat: D3.mat('dry', { geo, gloss: true, pull: true, move: PARK_WHEEL_MOVE, body: PARK_WHEEL, uniforms: { uPx: { get value() { return D3.u.uPx.value; } } } }), to: WHEEL, on: Z => { const v = wheelPx(Z); return v >= p && (i === 0 || v < px[i - 1]); }, share: Z => .02, born: Z => sm(3.12, 2.9, Z) }); }); },
+    () => { for (const [n, of] of [['solo0', 'solitary'], ['a0', 'tree.a'], ['b0', 'tree.b'], ['c0', 'tree.c'], ['cards', 'card']]) { const far = n === 'cards', geo = parkCopies('park.wood.' + n, 'park.' + of, 0), mat = parkGreen(geo, null, far ? 'park.trees' : null); add({ name: 'wood ' + n, geo, mat, order: far ? 0 : -1, to: OUT, share: far ? Z => .06 + .34 * sm(1.0, 2.3, Z) : n === 'solo0' ? .06 : .025, over: far ? 2.2 : 1.6, born: far ? Z => sm(3.12, 2.8, Z) : () => 1 }); } },
+    () => {   // those more than 60 m off are a few pixels in the haze by the time the wall of the belly turns to glass: they sink into the lawn just before
+      const all = FORMS.geo('park.people'), I = all.index.array, A = all.attributes.position, b = all.userData.box, v = (i, k) => b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k], L = [[], []];
+      for (let i = 0; i < I.length; i += 3) L[Math.hypot(v(I[i], 0), v(I[i], 2)) < 60 ? 0 : 1].push(I[i], I[i + 1], I[i + 2]);
+      L.forEach((l, far) => { const geo = new THREE.BufferGeometry(); for (const k in all.attributes) geo.setAttribute(k, all.attributes[k]); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(l), 1)); geo.userData = Object.assign({}, all.userData, { tris: l.length / 3 }); geo.boundingSphere = all.boundingSphere; geo.name = all.name;
+        const mat = parkLawn(geo, 'P1', 512, 1, 'park.sward', 16); mat.uniforms.uGround = { value: new THREE.Vector4(.108, .176, .042, 1) }; add({ name: 'folk', geo, mat, from: 2.55, to: far ? .02 : OUT, share: .01, born: Z => sm(2.55, 2.15, Z) * (far ? 1 - sm(.3, .03, Z) : 1) }); });
+    },
   ] });
   return set;
 };
 
 // All the way in 3, picnic (S3): the lawn round the blanket, out to 30 m, and what grows at the blanket's edge: tufts of blades, grass, clover, daisies.
-// From data/park.bin too, with sets/park.js's means (parkSet); the blanket and who lies on it are the body's. It goes when the air closes over
-// the wool: whatever stands here is behind the person by then.
+// From data/park.bin too, with sets/park.js's means (parkSet); the blanket and who lies on it are the body's. It goes at Z -.66: from there on the
+// blanket, the person or the air hides all of it, whichever way you look.
 SETS.picnic = function (K) {
-  const GONE = -1.2, HAND = 1.5, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const GONE = -.66, HAND = 1.5, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   return parkSet(K, 'picnic', { far: 'P2', drawn: Z => Z <= HAND && Z > GONE, files: ['park', 'blanket'], steps: add => [
     () => { const geo = FORMS.geo('park.lawn'); add({ name: 'ground', geo, mat: parkLawn(geo, 'P2', 64, 1), from: HAND, to: GONE, share: Z => .75 - .25 * sm(0, -1, Z) }); },
-    () => { for (const [n, sway, share] of [['tuft', .004, .03], ['grass', .006, .16], ['daisy', .004, .01]]) { const geo = parkCopies('park.grow.' + n, 'park.' + n, 0); add({ name: n, geo, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), to: GONE, share: Z => share * sm(1, 0, Z), over: 1.3 }); } },
+    () => {   // (a clump over 9 m off has half its cards: they stood in the far lawn as dark spots)
+      for (const [n, sway, share, some, part] of [['tuft', .004, .03], ['grass', .006, .12, [0, 9]], ['grass', .006, .04, [9, 99], .5], ['daisy', .004, .01]]) { const geo = parkCopies('park.grow.' + n, 'park.' + n, 0, some, part); add({ name: n, geo, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), to: GONE, share: Z => share * sm(1, 0, Z), over: 1.3 }); } },
   ] });
 };
 
@@ -4862,8 +4870,7 @@ void d3Body(inout Surf s, vec3 L) {
   s.alb += texture2D(uWool, vUv * 8.0 + vKind.x * 0.578125).rgb * vKind.y; s.glow = s.alb * vLit;
   s.N = mix(s.N, vMx * h.x + vMy * (1.0 - 0.55 * dot(h, h)) + vMz * h.y, vKind.w); s.ao = mix(s.ao, f.y, vKind.w); s.sun = mix(s.sun, f.w, vKind.w);
 }`;
-// Far off, among the park's own programs (ten at most), the plain dry material does for both: the wool under 60 px, where a tartan is
-// one colour, the things under 130.
+// Far off the plain dry material does for the wool: under 60 px, where a tartan is one colour.
 const BLANKET_GONE = { value: 1e4 };   // (how it is let go, with the person on it: D3.leave)
 const blanketFar = geo => D3.mat('dry', { geo, leave: true, uniforms: { uGone: BLANKET_GONE, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
 const blanketMat = (geo, l) => {
@@ -4871,22 +4878,27 @@ const blanketMat = (geo, l) => {
   const wool = FORMS.tex('blanket.wool'), lie = FORMS.tex('blanket.light'); wool.wrapS = wool.wrapT = THREE.RepeatWrapping;
   return D3.mat('dry', { geo, leave: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uGone: BLANKET_GONE, uWool: { value: wool }, uLie: { value: lie }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
 };
-const blanketThings = (geo, l) => l > 1 ? blanketFar(geo) : D3.mat('gloss', { geo, grain: true, leave: true, uniforms: { uGone: BLANKET_GONE, uGrainK: { value: 46 }, uGrainA: { value: .45 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
+// (the things have the person's material, one program for both: what skin has and wicker has not, light through it and the broad window's reflection, its uniforms take away)
+const blanketThings = geo => bodyWet(geo, { uHow: { value: new THREE.Vector3(1, 0, .28) }, uWrapA: { v: new THREE.Vector3(), get value() { return this.v.setScalar(D3.u.uWrap.value.x); } }, uWrapB: { v: new THREE.Vector3(), get value() { return this.v.setScalar(D3.u.uWrap.value.y); } }, uThruC: { value: new THREE.Vector3() }, uStrip: { value: new THREE.Vector4(0, 0, 0, 100) },
+  uGone: BLANKET_GONE, uGrainK: { value: 46 }, uGrainA: { value: .45 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } });
+// (LET: the wool and the things, from where the leaving or the air has taken the last of them, whichever way you look)
 function D3_BLANKET(set, K, F) {
-  const G = new THREE.Group(), LET = -1.46, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
+  const G = new THREE.Group(), LET = [-1.2, -.92], FROM = 1.1, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
   if (!FORMS.has('mesh', 'blanket.cloth')) { console.warn('dive3: data/blanket.bin is not loaded (body.js names it in `files`)'); return none; }
   const parts = [['blanket.cloth', blanketMat, Z => Math.min(.5, .2 * Math.pow(10, .3 - Z))], ['blanket.things', blanketThings, Z => Math.min(.08, .02 * Math.pow(10, .3 - Z))]].map(([name, mat, share]) => {
     const f = FORMS.figure(name, l => mat(FORMS.geo(name, l), l)), b = FORMS.geo(name, 0).userData.box, size = Math.max(...b[1]); G.add(f);
-    f.children.forEach(o => set.mats.push(o.material)); return { name, f, size, mid: b[0].map((v, i) => v + b[1][i] / 2), share, k: -1, stats: FORMS.stats(name) };
+    f.children.forEach(o => set.mats.push(o.material)); return { name, f, size, mid: b[0].map((v, i) => v + b[1][i] / 2), share, let: LET[name === 'blanket.things' ? 1 : 0], k: -1, stats: FORMS.stats(name) };
   });
+  // (the things from 1.1 on: before that all of them together are two pixels)
+  const on = (p, Z) => Z > p.let && (p.name !== 'blanket.things' || Z < FROM);
   // how wide one is now, seen from the seat
   const px = (p, Z) => { const s = Math.pow(10, set.L - Z); for (let i = 0; i < 3; i++) at[i] = p.mid[i] * s; return D3.px(at, p.size * s); };
   const level = (p, w) => { const P = p.stats.px; if (w < P[P.length - 1] * 2 / 3) return -1; const i = P.findIndex(v => w >= v); return i < 0 ? P.length - 1 : i; };
   return {
-    update(S) { const Z = S.dz; BLANKET_GONE.value = D3.leave(Z, -1.02, -1.45, 9, 2); for (const p of parts) p.f.at(Z, Z > LET ? px(p, Z) : 0); },
-    load(Z) { return Z > LET ? parts.filter(p => level(p, px(p, Z)) >= 0).map(p => { const m = p.f.children[0].material; return { family: m.userData.d3.family, share: p.share(Z), over: 1, ops: D3.ops(m).f, name: p.name }; }) : []; },
+    update(S) { const Z = S.dz; BLANKET_GONE.value = D3.leave(Z, -1.02, -1.45, 9, 2); for (const p of parts) p.f.at(Z, on(p, Z) ? px(p, Z) : 0); },
+    load(Z) { return Z > LET[0] ? parts.filter(p => on(p, Z) && level(p, px(p, Z)) >= 0).map(p => { const m = p.f.children[0].material; return { family: m.userData.d3.family, share: p.share(Z), over: 1, ops: D3.ops(m).f, name: p.name }; }) : []; },
     counts(Z) {
-      const c = none.counts(); for (const p of parts) { const w = px(p, Z), k = Z > LET ? level(p, w) : -1; c.models.push({ name: p.name, px: w, level: k, levels: p.stats.tris.map((tris, i) => ({ tris, px: p.stats.px[i] })), here: Z > LET }); if (k >= 0) { c.draws++; c.tris += p.stats.tris[k]; } }
+      const c = none.counts(); for (const p of parts) { const w = px(p, Z), k = on(p, Z) ? level(p, w) : -1; c.models.push({ name: p.name, px: w, level: k, levels: p.stats.tris.map((tris, i) => ({ tris, px: p.stats.px[i] })), here: on(p, Z) }); if (k >= 0) { c.draws++; c.tris += p.stats.tris[k]; } }
       return c;
     },
   };
@@ -4894,25 +4906,26 @@ function D3_BLANKET(set, K, F) {
 
 // All the way in 3, what lies under the wall of the belly (called by body.js, in the body level's group): the window's wall, the
 // cage with the trunk's far side, the organs but the liver (data/organs.bin; src/models/organs.mjs, src/notes/S5.md).
-//   Z .06 to -.56    cage and organs, seen through the glass; gone when the closing skin has covered them
+//   Z 0 to -.56      cage and organs, seen through the glass; gone when the closing skin has covered them
 //   -.39 to -.50     the wall grows down out of a line on the skin's edge while the lid over it lets go: before that it would stand
 //                    round the liver as a dark well, seen from outside through the glass
 //   -1.2 to -1.5     the baked sun fades (nothing inside the body is lit by it)
 //   -1.85 to -2.15   the wall lets go from outside in, after the skin round it (body.js); its nearest part is then 9.6 units away
-const D3_ORGAN_MOVE = `uniform vec2 uDusk;
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.w = min(vKind.z / 340.0, 0.28); vBake.y = mix(vBake.y, uDusk.y, uDusk.x); }`;
-const D3_ORGAN_SKIN = 'void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + vBake.w * (d3G.z - 0.5); s.rough += (d3G.w - 0.5) * vBake.w; }\n';
+// All of it takes the person's own material (bodyWet in body.js): one program.
 function D3_INNER(set, K, F) {
-  const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, IN = [.06, -.56], WALL = [-.39, -.50], AWAY = [-1.85, -2.15];
+  const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, IN = [0, -.56], WALL = [-.39, -.50], AWAY = [-1.85, -2.15];
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
-  const N = { uDusk: { value: new THREE.Vector2(0, .8) }, uGrainK: { value: 6 }, uGrainA: { value: .3 } };
-  const mat = n => l => D3.mat('wet', { geo: FORMS.geo(n, l), grain: true, leave: true, move: D3_ORGAN_MOVE, body: D3_ORGAN_SKIN, uniforms: Object.assign({}, N) });
+  const N = { uHow: { value: new THREE.Vector3(1, 0, -1) }, uGrainK: { value: 6 }, uGrainA: { value: .3 } };
+  const mat = n => l => bodyWet(FORMS.geo(n, l), N);
+  { // the lowest loop of the bowel shows through a crease between the shorts' belly and their leg: down there it has the shorts' colour (the glass is thick cloth there anyhow)
+    const g = FORMS.geo('organs.rest', 0), A = g.attributes.position, C = g.attributes.aCol, b = g.userData.box, navy = [46, 58, 92], q = [0, 0, 0];
+    for (let i = 0; i < A.count; i++) { for (let k = 0; k < 3; k++) q[k] = (b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k]) * UL / UP + set.F[k]; const y = diveFromBody(q)[1], w = sm(-.040, -.050, y); if (w > 0) for (let k = 0; k < 3; k++) C.array[4 * i + k] += (navy[k] - C.array[4 * i + k]) * w; } }
   const P = [{ name: 'organs.window', wide: .140, z: [WALL[0], AWAY[1]] }, { name: 'organs.cage', wide: .280, z: IN }, { name: 'organs.rest', wide: .250, z: IN }];
   for (const p of P) { p.g = FORMS.figure(p.name, mat(p.name)); p.g.scale.setScalar(UL / UP); p.g.visible = false; set.group.add(p.g); for (const m of p.g.children) { m.updateMatrix(); set.mats.push(m.material); } p.tris = p.g.children.map((m, i) => { const g = FORMS.geo(p.name, i); return g.index.count / 3; }); p.px = p.tris.map((t, i) => ({ px: FORM_PX(p.name, i), tris: t })); }
   const on = (p, Z) => Z < p.z[0] && Z > p.z[1], level = (p, Z) => { if (!on(p, Z)) return -1; const w = px(p.wide, Z); return Math.max(0, p.px.findIndex((l, i) => w >= l.px || i === p.px.length - 1)); };
   return {
     update(S) {
-      const Z = S.dz; N.uDusk.value.x = sm(-1.2, -1.5, Z); const gone = D3.leave(Z, AWAY[0], AWAY[1], 12, 8.8);
+      const Z = S.dz; N.uHow.value.y = sm(-1.2, -1.5, Z); const gone = D3.leave(Z, AWAY[0], AWAY[1], 12, 8.8);
       for (const p of P) { p.g.visible = on(p, Z); if (!p.g.visible) continue; p.g.at(Z, px(p.wide, Z)); for (const m of p.g.children) m.material.uniforms.uGone.value = gone; }
       const w = P[0].g; if (w.visible && w.children[1].visible) w.children[1].material.uniforms.uMorph.value = sm(WALL[0], WALL[1], Z);
     },
@@ -4936,14 +4949,21 @@ const FORM_PX = (name, i) => { const s = FORMS.stats(name); return s.px ? (Array
 //   .02 to -.20      the trunk turns to glass: its skin and cloth thin out to a veil that is thickest at the edges
 //   -.34 to -.50     the lid's veil goes
 //   -.42 to -.56     the glass closes from the ends towards the opening and is skin again
-//   -1.02 to -1.45   the whole figure is let go from outside in (D3.leave, uGone), the blanket with it: all of it is past the closing haze
+//   -1.02 to -1.22   the whole figure is let go from outside in (D3.leave, uGone), the blanket with it: all of it is past the closing haze. The skin round
+//                    the opening stays (or the wall's ring would hang in the air with the liver's ball under it) until the ring itself has grown past the edge, -1.62
 // Glass is drawn as ONE layer: the trunk still writes its depth, and its faces stand in the file in the order they hide each other (person.mjs, nearFirst),
 // so of two faces behind each other only the nearer shows. It is a mesh of its own over the same data, so nothing is made on the way.
-const BODY_AIR = `uniform vec3 uAx, uAy, uAz; uniform float uAir;
+//
+// One program for all that is wet or shiny in this picture: the person, the blanket's things (blanket.js) and what lies in the body (inner.js, and liver.js
+// while the liver is whole) take this very text, and only their uniforms differ (bodyWet). uHow: x 1 for all but the person, y how far the
+// baked sun has gone, z the strength of the grain's tone (under 0: each corner's own).
+const BODY_AIR = `uniform vec3 uAx, uAy, uAz, uHow; uniform float uAir;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = vec2(dot(p, uAx), dot(p, uAy)), c = (b - vec2(0.045, 0.110)) * vec2(6.2, 5.0);
   p += uAz * (uAir * exp(-dot(c, c)) * smoothstep(-0.10, 0.06, dot(p, uAz)));
-  vBake.w = min(vKind.z / 340.0, 0.28) * min(uGrainA / 0.35, 1.0);
+  vBake.w = min(vKind.z / 340.0, 0.28);
+  if (uHow.x > 0.5) { if (uHow.z >= 0.0) vBake.w = uHow.z; vBake.y = mix(vBake.y, 0.8, uHow.y); return; }
+  vBake.w *= min(uGrainA / 0.35, 1.0);
   // (the wall's cut edge comes with the opening: while the lid is on, its rim would glint through the seam)
   if (vKind.x + 1.0 - vKind.w < 0.1 && uZ > -0.3) p = vec3(0.0);
   // (skin in the shade is warm: the light has come through it and off the cloth beside it)
@@ -4968,19 +4988,21 @@ vec4 d3Thin(vec3 c) {
   return vec4(c, vGl.x) * (d3Hz.y * uVeil.y);
 }
 `;
+// (morph: the one text wants every level to have a coarser surface to come from; where the file has none, uMorph is held at 1)
+const bodyWet = (geo, uniforms) => D3.mat('wet', { geo, grain: true, leave: true, morph: true, move: BODY_AIR, body: BODY_SKIN, uniforms: Object.assign({ uAx: { value: new THREE.Vector3(1, 0, 0) }, uAy: { value: new THREE.Vector3(0, 1, 0) }, uAz: { value: new THREE.Vector3(0, 0, 1) }, uAir: { value: 0 }, uHow: { value: new THREE.Vector3(1, 0, -1) } }, geo.attributes.aFrom ? null : { uMorph: { get value() { return 1; }, set value(v) {} } }, uniforms) });
 SETS.body = function (K) {
   const { THREE } = K, set = K.newSet('body'), key = 'body', L = ZL('size_person'), U = ZF('size_person') / 2, PX = [354, 151, 30, 10], WIDE = 1.7 / U, FO = PL.body.Fo;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, f) => a + (b - a) * f;
   // the hand-overs' places on the fall
-  const GLASS = [.02, -.20], LID = [-.34, -.50], SHUT = [-.42, -.56], LEAVE = [-1.02, -1.45, 9, 2], GONE = -1.46;
+  const GLASS = [.02, -.20], LID = [-.34, -.50], SHUT = [-.42, -.56], LEAVE = [-1.02, -1.22, 9, 4], GONE = -1.62, LIMBS = -1.2;   // (GONE, LIMBS: the trunk, and head, arms and legs: past the edge by then, whichever way you look)
   // the trunk's outline at a height y of P: [centre x, half breadth, middle z, half depth, exponent] (test D's distance)
   const ring = y => { const T = PL.body.stations, h = y + .877; let i = 0; while (i < T.length - 2 && h < T[i + 1][0]) i++; const f = sm(T[i][0], T[i + 1][0], h), [w, a, b] = [1, 2, 3].map(k => T[i][k] + (T[i + 1][k] - T[i][k]) * f); return [.030, w, (a + b) / 2, (a - b) / 2, PL.body.exponent ? PL.body.exponent(h) : 2.4]; };
   const edge = (y, a) => { const [x, w, z, d, n] = ring(y), c = Math.cos(a), s = Math.sin(a); return [x + w * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), y, z + d * Math.sign(s) * Math.pow(Math.abs(s), 2 / n)]; };
   let own = null, trio, body, trunk, glass, lid, more = [];
   const V = v => new THREE.Vector3(...v), wide = Z => DIVE_PX * WIDE * Math.pow(10, L - Z), level = Z => { const w = wide(Z); if (w < PX[3] * 2 / 3) return -1; const i = PX.findIndex(p => w >= p); return i < 0 ? 3 : i; };
   // what they share: the body's axes (for the glass's edge and the breath), the light in skin, the grain
-  const N = { uAx: { value: V([1, 0, 0]) }, uAy: { value: V([0, 1, 0]) }, uAz: { value: V([0, 0, 1]) }, uGl: { value: new THREE.Vector4(0, 0, 1, 1) }, uAir: { value: 0 }, uGone: { value: 1e4 }, uWrapA: { value: V([.77, .88, .92]) }, uWrapB: { value: V([.23, .12, .08]) }, uGrainK: { value: 42.5 }, uGrainA: { value: .35 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } };
-  const skin = geo => D3.mat('wet', { geo, grain: true, leave: true, move: BODY_AIR, body: BODY_SKIN, uniforms: Object.assign({}, N) });
+  const N = { uAx: { value: V([1, 0, 0]) }, uAy: { value: V([0, 1, 0]) }, uAz: { value: V([0, 0, 1]) }, uGl: { value: new THREE.Vector4(0, 0, 1, 1) }, uAir: { value: 0 }, uHow: { value: V([0, 0, 0]) }, uGone: { value: 1e4 }, uWrapA: { value: V([.77, .88, .92]) }, uWrapB: { value: V([.23, .12, .08]) }, uGrainK: { value: 42.5 }, uGrainA: { value: .35 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } };
+  const skin = geo => bodyWet(geo, N);
   function thin(geo, uniforms) {
     const m = D3.mat('wet', { geo, grain: true, move: BODY_GLASS_AIR, body: BODY_GLASS, uniforms: Object.assign({}, N, uniforms) }), line = 'gl_FragColor = d3FinO(d3Light(s, V));';
     if (!m.fragmentShader.includes(line)) throw new Error('dive3 body: look.js ends its pixels another way now, and the glass with it');
@@ -4991,7 +5013,7 @@ SETS.body = function (K) {
   const person = {
     update(S, t) {
       const Z = S.dz, w = wide(Z), k = level(Z), see = glassy(Z), o1 = Math.min(1, Math.max(0, (Z - SHUT[0]) / (SHUT[1] - SHUT[0]))), out = .6 * o1 + .4 * sm(0, 1, o1), near = sm(GLASS[0], GLASS[1], Z);
-      body.visible = trunk.visible = Z > GONE; if (body.visible) { body.at(Z, w); trunk.at(Z, w); } N.uGone.value = D3.leave(Z, ...LEAVE);
+      body.visible = Z > LIMBS; trunk.visible = Z > GONE; if (body.visible) body.at(Z, w); if (trunk.visible) trunk.at(Z, w); N.uGone.value = D3.leave(Z, ...LEAVE);
       const M = trunk.children[0]; glass.visible = see && M.visible; if (see) M.visible = false; lid.visible = lidOn(Z); lid.renderOrder = near < 1 ? 3 : 4;   // (first while a lining behind it still fades)
       lid.material = lid.userData[see ? 'thin' : 'skin'];
       for (const m of trio) { m.uniforms.uMorph.value = M.material.uniforms.uMorph.value; m.uniforms.uBorn.value = 1; }
@@ -5004,8 +5026,8 @@ SETS.body = function (K) {
     },
     load(Z) { return Z > GONE && level(Z) >= 0 ? [{ family: 'wet', share: Math.min(.5, .1 * Math.pow(10, .3 - Z)), over: 1.2, ops: D3.ops(glassy(Z) ? glass.material : trunk.children[0].material).f, name: 'person' }] : []; },
     counts(Z) {
-      const k = level(Z), c = { draws: 0, tris: 0, points: 0, segs: 0, glass: glassy(Z) ? .2 : 0, models: [{ name: 'person.body', px: wide(Z), level: Z > GONE ? k : -1, levels: PX.map((px, l) => ({ px, tris: tris('person.body', l) })), here: Z > GONE }] };
-      if (k >= 0) for (const [n, on, l] of [['person.body', Z > GONE, k], ['person.trunk', Z > GONE, k], ['person.lid', lidOn(Z), 0]]) if (on) { c.draws++; c.tris += tris(n, l); }
+      const k = level(Z), c = { draws: 0, tris: 0, points: 0, segs: 0, glass: glassy(Z) ? .2 : 0, models: [{ name: 'person.body', px: wide(Z), level: Z > LIMBS ? k : -1, levels: PX.map((px, l) => ({ px, tris: tris('person.body', l) })), here: Z > LIMBS }] };
+      if (k >= 0) for (const [n, on, l] of [['person.body', Z > LIMBS, k], ['person.trunk', Z > GONE, k], ['person.lid', lidOn(Z), 0]]) if (on) { c.draws++; c.tris += tris(n, l); }
       return c;
     },
   };
@@ -5043,14 +5065,15 @@ SETS.body = function (K) {
 
 // All the way in 3, liver: the liver with its ligament and the gallbladder (data/organs.bin; src/models/organs.mjs,
 // src/notes/S5.md). Within 32 mm of the axis its front is the ball PL.body.dome, the ground the lobules stand in.
-//   Z .1             first shown, under the skin while that is still solid
+//   Z 0              first shown, while the skin over it only begins to turn to glass; to -.2 in the person's own material (bodyWet in body.js: a
+//                    program less; nothing that is the liver's alone shows yet)
 //   -.39 to -.50     the shade the window's wall throws on it, worked out from the way to the lining's edge
 //   -1.2 to -1.5     the lobules' plan comes up under the capsule, as faint as it is drawn (a healthy surface shows none), and the
 //                    baked sun goes
 //   -1.52            the plane reaches the dome's top: what is over it is not drawn, the cut's edge is the capsule, a pale line
-//   -3.1             gone: the ground has filled the view long since
+//   -2.4             gone: the ground has filled the view
 SETS.liver = function (K) {
-  const { THREE } = K, set = K.newSet('liver'), L = ZL('size_liver'), U = ZF('size_liver') / 2, Rd = PL.body.Rd / U, WIDE = .206, Z0 = .1, Z1 = -3.1, NAME = 'organs.liver', COMB = .56;
+  const { THREE } = K, set = K.newSet('liver'), L = ZL('size_liver'), U = ZF('size_liver') / 2, Rd = PL.body.Rd / U, WIDE = .206, Z0 = 0, WHOLE = -.2, Z1 = -2.4, NAME = 'organs.liver', COMB = .56;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = Z => DIVE_PX * WIDE / U * Math.pow(10, L - Z), on = Z => Z < Z0 && Z > Z1;
   const N = { uComb: { value: null }, uTone: { value: new THREE.Vector2(0, 0) }, uWet: { value: new THREE.Vector2(1, 1) }, uRing: { value: 0 }, uSkinW: { value: 1 }, uVes: { value: 0 }, uLip: { value: 0 }, uRound: { value: 0 }, uDusk: { value: new THREE.Vector2(0, .8) } };
   const MOVE = `uniform vec2 uDusk; uniform float uRing, uRound;
@@ -5063,16 +5086,17 @@ void d3Body(inout Surf s, vec3 L) {
   float e = clamp((uPlane - vP.y) * uSkinW, 0.0, 1.0); s.alb = mix(s.alb, vec3(0.62, 0.36, 0.28), (1.0 - e * e) * uLip);
 }
 `;
-  let fig = null, tris = [], lv = [];
+  let fig = null, whole = null, tris = [], lv = [];
   return Object.assign(set, {
     L, Lkey: 'size_liver', child: diveChild('liver'), files: ['organs'], far: null, prime: [], labels: [],
     build() {
       N.uComb.value = FORMS.tex('organs.comb'); fig = FORMS.figure(NAME, l => D3.mat('wet', { geo: FORMS.geo(NAME, l), cut: 'plane', move: MOVE, body: BODY, uniforms: Object.assign({}, N) })); set.group.add(fig);
+      whole = FORMS.figure(NAME, l => bodyWet(FORMS.geo(NAME, l), { uHow: { value: new THREE.Vector3(1, 0, 0) }, uGrainA: { value: 0 } })); set.group.add(whole); for (const m of whole.children) set.mats.push(m.material);
       tris = fig.children.map((m, i) => FORMS.geo(NAME, i).index.count / 3); lv = tris.map((t, i) => ({ px: FORM_PX(NAME, i), tris: t })); for (const m of fig.children) { set.mats.push(m.material); set.prime.push(m.geometry); }
-      return true;
+      return false;
     },
     update(S) {
-      const Z = S.dz; fig.visible = on(Z); if (!fig.visible) return; fig.at(Z, px(Z));
+      const Z = S.dz, w = Z >= WHOLE; whole.visible = on(Z) && w; if (whole.visible) whole.at(Z, px(Z)); fig.visible = on(Z) && !w; if (!fig.visible) return; fig.at(Z, px(Z));
       const c = sm(-.2, -.6, Z), a = .24 * sm(-1.15, -1.5, Z); N.uTone.value.set(1.1 * a, .35 * c); N.uWet.value.set(1 - .25 * c - .8 * a, 1 - .6 * c);   // (near, a small crisp light on it instead of a broad one, and a soft mottle)
       N.uRound.value = 1.1 * sm(-.2, -.6, Z) * (1 - sm(-1.15, -1.5, Z));   // (its light bent as on a rounder ball: the sky's reflection a narrow arc, not a broad band)
       N.uRing.value = sm(-.39, -.5, Z); N.uVes.value = .6 * sm(-.48, -.7, Z); N.uDusk.value.x = sm(-1.2, -1.5, Z);
@@ -5263,7 +5287,8 @@ SETS.cell = function (K) {
     uFloor.value = FORMS.tex('cell.lid'); FORMS.tex('cell.ribo').wrapS = FORMS.tex('cell.ribo').wrapT = THREE.RepeatWrapping;
     const X0 = (C.at[0] - C.box[0]) / U, Z0 = (C.at[2] - C.box[2]) / U;
     const tub = FORMS.figure('cell.tub', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.tub', l), grain: true, haze: 'pixel', move: TUB_MOVE, body: TUB_BODY, leave: true, uniforms: { uGone, uLow, uPic: uFloor, uMode, uNuc: { value: lin('#a898c0') }, uDisc, uWay: uWayF, uBoxC: V4(X0, Z0, U / (2 * C.box[0]), U / (2 * C.box[2])), uGrainK: { value: 37.5 } } })));
-    add({ name: 'cell.tub', g: tub, size: 25, at: (Z, w) => tub.at(Z, Z > FROM || Z <= TO ? 0 : w), share: Z => Math.min(.36, .15 * Math.pow(10, 2 * (-4.6 - Z))) * (Z < -5.75 ? .25 : Z < -5.5 ? .6 : 1), order: 0 });
+    add({ name: 'cell.tub', g: tub, size: 25, at: (Z, w) => tub.at(Z, Z > FROM || Z <= -5.86 ? 0 : w),   // (its floor has gone down by then)
+       share: Z => Math.min(.36, .15 * Math.pow(10, 2 * (-4.6 - Z))) * (Z < -5.75 ? .25 : Z < -5.5 ? .6 : 1), order: 0 });
     const opens = FORMS.swarm('cell.opens', l => every(D3.mat('wet', { geo: FORMS.geo('cell.open', l), crowd: true, grain: 6, move: OPEN_MOVE, body: OPEN_BODY, uniforms: { uDrop, uWay, uForm: tables[l], uCorners: { value: tables[l].value.image.width }, uPic: { value: FORMS.tex('cell.faces') }, uGrainA: { value: .35 } } })), px0('cell.opens', r => { const k = r * 8, v = Math.min(7, Math.floor(k)); return HALF[v] * (.90 + .22 * (k - v)); }));
     add({ name: 'cell.opens', g: opens, size: 2.0, crowd: 'cell.open', at: Z => opens.at(Z), share: Z => Math.min(.16, .06 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.3, order: 2 });
     const loaves = FORMS.swarm('cell.loaves', l => every(D3.mat('wet', { geo: FORMS.geo('cell.loaf', l), crowd: true, grain: 6, move: LOAF_MOVE, body: LOAF_BODY, uniforms: { uDrop, uWay, uKH: V4(...KH, KH[1]), uKR: V4(...KR, KR[1]), uSnake: V3(0, .10, -.55), uLess: V4(.86, .30, .34, 0), uGrainA: { value: .35 } } })), px0('cell.loaves', r => { const k = r * 3, i = Math.min(2, Math.floor(k)); return KH[i] * (.86 + .30 * (k - i)); }));
@@ -5307,7 +5332,7 @@ const nucH = Z => Math.min(.4 * Math.pow(10, Z) / 2, 2.27e-6) / NUC_R;   // (the
 // uH: that height; uMelt: how far number 4 has given way near the focus (0 to 1), the radii between which that ends (and w: how much its
 // colour holds in the dark); uDeep: how fast it gets dark under the plane; uDusk: how far the ropes have gone into
 // blue shade, once the beads are what you look at; uFine: how fine a pixel is
-const NUC_U = { uH: { value: 1 }, uDeep: { value: .07 }, uDusk: { value: 0 }, uFine: { value: 1e-3 }, uMid: { value: new THREE.Vector3() } };
+const NUC_U = { uH: { value: 1 }, uDeep: { value: .07 }, uDusk: { value: 0 }, uGone: { value: 1e4 }, uFine: { value: 1e-3 }, uMid: { value: new THREE.Vector3() } };
 const NUC_MOVE = `attribute vec3 aFrom; attribute vec2 aCut; uniform float uH, uDeep, uDusk; uniform vec4 uMelt; uniform vec3 uMid;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float W = max(uBox1.x, max(uBox1.y, uBox1.z)), R = aCut.x * W * at.w, w = vKind.x; vBake.zw = vec2(1.0, 0.0);
@@ -5413,7 +5438,7 @@ SETS.nucleus = function (K) {
   const outward = (g, H) => { const o = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(H.index); o.instanceCount = 1; o.userData = g.userData; o.boundingSphere = g.boundingSphere; return o; };
   const mesh = (name, geo, mat, order) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.frustumCulled = false; m.visible = false; m.renderOrder = order; set.group.add(m); set.mats.push(m.material); set.prime.push(geo); return m; };
   // the one plain material (its two uniforms by thing: how large its grain is, how deep)
-  let grain = null; const plain = (geo, k, deep, melt, sieve) => D3.mat('dry', { geo, gloss: true, crowd: true, morph: false, grain: true, grainUv: true, move: NUC_MOVE, body: sieve ? NUC_SIEVE : NUC_BODY, uniforms: { ...NUC_U, uMelt: melt || NONE, uGrain: { value: grain }, uGrainK: { value: k }, uGrainA: { value: deep } } });
+  let grain = null; const plain = (geo, k, deep, melt, sieve) => D3.mat('dry', { geo, gloss: true, crowd: true, morph: false, grain: true, grainUv: true, leave: true, move: NUC_MOVE, body: sieve ? NUC_SIEVE : NUC_BODY, uniforms: { ...NUC_U, uMelt: melt || NONE, uGrain: { value: grain }, uGrainK: { value: k }, uGrainA: { value: deep } } });
   const range = (m, a, b) => { m.visible = b > a; if (b > a) m.geometry.setDrawRange(a, b - a); };
   // what is drawn: between the plane and the dark (from the top down), or all this side of the haze (from the focus out),
   // whichever is less
@@ -5435,7 +5460,7 @@ SETS.nucleus = function (K) {
       nucEye(!!DIVE.xr, Z, Math.pow(10, Z) / 2 / NUC_R, E); best.fill(1e9); for (const v of HOLES) v.set(0, 0, 9);
       for (let i = 0; i < A.length; i += 3) if (Math.abs(A[i + 1] - h) < .019) { const d = (A[i] - E[0]) ** 2 + (A[i + 1] - E[1]) ** 2 + (A[i + 2] - E[2]) ** 2; for (let k = 0; k < 2; k++) if (d < best[k]) { for (let j = 1; j > k; j--) { best[j] = best[j - 1]; HOLES[j].copy(HOLES[j - 1]); } best[k] = d; const x = A[i] + F[0], z = A[i + 2] + F[2]; HOLES[k].set(-2 * x, -2 * z, x * x + z * z + (h - A[i + 1]) ** 2); break; } }
     };
-    cutM = D3.mat('dry', { geo: u, gloss: true, morph: false, crowd: true, grain: true, grainUv: true, cut: 'cap', inside: NUC_IN, move: NUC_CUTMOVE, body: NUC_CUTBODY, uniforms: { ...NUC_U, uInv: INV, uHoleA: { value: HOLES[0] }, uHoleB: { value: HOLES[1] }, uHollow: { value: new THREE.Vector2(1, 1) }, uGrain: { value: grain }, uGrainK: { value: 88 }, uGrainA: { value: .34 } } });
+    cutM = D3.mat('dry', { geo: u, gloss: true, morph: false, crowd: true, grain: true, grainUv: true, leave: true, cut: 'cap', inside: NUC_IN, move: NUC_CUTMOVE, body: NUC_CUTBODY, uniforms: { ...NUC_U, uInv: INV, uHoleA: { value: HOLES[0] }, uHoleB: { value: HOLES[1] }, uHollow: { value: new THREE.Vector2(1, 1) }, uGrain: { value: grain }, uGrainK: { value: 88 }, uGrainA: { value: .34 } } });
     const cut = mesh('nuc.shell cut', u, cutM, 4);
     return {
       at(Z, h) {
@@ -5486,17 +5511,19 @@ SETS.nucleus = function (K) {
     };
     return { at(Z) { for (const r of R) if (r.xr === !!DIVE.xr) r.at(Z); else r.q.visible = false; }, counts: () => Object.assign(dnaSum(R), { models }) , hide() { for (const r of R) r.q.visible = false; }, R };
   };
-  const OFF = -7.62, FROM = -4.2, ease = (Z, a, b) => { const x = Math.min(1, Math.max(0, (a - Z) / (a - b))); return x * x * (3 - 2 * x); };
+  const OFF = -6.75, FROM = -4.2, ease = (Z, a, b) => { const x = Math.min(1, Math.max(0, (a - Z) / (a - b))); return x * x * (3 - 2 * x); };
   return Object.assign(set, {
     L, Lkey, child: diveChild('nucleus'), files: ['nucleus'], far: null, prime: [], labels: [], mats: [],
-    build() {
-      grain = nucGrain(); NUC_U.uMid.value.set(...set.F);
-      P = [rope('nuc.four', Z => DIVE.xr && Z > OFF, MELT, 1), rope('nuc.four.page', Z => !DIVE.xr && Z > OFF, MELT, 1), rope('nuc.terr', () => true, null, 2), wall(), many('nuc.pores', 105, [520, 260, 62, 13, 1.5], true), many('nuc.ribos', 28, [23])];
-      return false;
+    build() {   // (a thing a step: the lists of copies take a moment each)
+      if (!grain) { grain = nucGrain(); NUC_U.uMid.value.set(...set.F); return true; }
+      const make = [// (none before the opening in the wall shows it; on a page the others are out of the picture from -5.95)
+        () => rope('nuc.four', Z => DIVE.xr && Z < -5.28 && Z > OFF, MELT, 1), () => rope('nuc.four.page', Z => !DIVE.xr && Z < -5.12 && Z > OFF, MELT, 1), () => rope('nuc.terr', Z => Z < -5.1 && (DIVE.xr || Z > -5.95), null, 2), wall, () => many('nuc.pores', 105, [520, 260, 62, 13, 1.5], true), () => many('nuc.ribos', 28, [23])];
+      P.push(make[P.length]()); return P.length < make.length;
     },
     update(S) {
       const Z = S.dz, h = nucH(Z), s = Math.pow(10, L - Z);
-      NUC_U.uH.value = h; NUC_U.uDusk.value = ease(Z, -6.32, -6.95); NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NUC_U.uFine.value = 1.2 / (370 * s);
+      NUC_U.uH.value = h; NUC_U.uDusk.value = ease(Z, -6.32, -6.95); NUC_U.uGone.value = D3.leave(Z, -6.16, OFF, 9, .5);   // (all of it is let go from outside in: nothing stands before the DNA)
+      NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NUC_U.uFine.value = 1.2 / (370 * s);
       MELT.value.set(Math.min(1, Math.max(0, (-6.02 - Z) / .64)), .055, .10, .5 * ease(Z, -4.6, -5.0));
       for (const p of P) if (Z > FROM || Z <= OFF) p.hide(); else p.at(Z, h);
     },

@@ -8,14 +8,21 @@
 //   .02 to -.20      the trunk turns to glass: its skin and cloth thin out to a veil that is thickest at the edges
 //   -.34 to -.50     the lid's veil goes
 //   -.42 to -.56     the glass closes from the ends towards the opening and is skin again
-//   -1.02 to -1.45   the whole figure is let go from outside in (D3.leave, uGone), the blanket with it: all of it is past the closing haze
+//   -1.02 to -1.22   the whole figure is let go from outside in (D3.leave, uGone), the blanket with it: all of it is past the closing haze. The skin round
+//                    the opening stays (or the wall's ring would hang in the air with the liver's ball under it) until the ring itself has grown past the edge, -1.62
 // Glass is drawn as ONE layer: the trunk still writes its depth, and its faces stand in the file in the order they hide each other (person.mjs, nearFirst),
 // so of two faces behind each other only the nearer shows. It is a mesh of its own over the same data, so nothing is made on the way.
-const BODY_AIR = `uniform vec3 uAx, uAy, uAz; uniform float uAir;
+//
+// One program for all that is wet or shiny in this picture: the person, the blanket's things (blanket.js) and what lies in the body (inner.js, and liver.js
+// while the liver is whole) take this very text, and only their uniforms differ (bodyWet). uHow: x 1 for all but the person, y how far the
+// baked sun has gone, z the strength of the grain's tone (under 0: each corner's own).
+const BODY_AIR = `uniform vec3 uAx, uAy, uAz, uHow; uniform float uAir;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = vec2(dot(p, uAx), dot(p, uAy)), c = (b - vec2(0.045, 0.110)) * vec2(6.2, 5.0);
   p += uAz * (uAir * exp(-dot(c, c)) * smoothstep(-0.10, 0.06, dot(p, uAz)));
-  vBake.w = min(vKind.z / 340.0, 0.28) * min(uGrainA / 0.35, 1.0);
+  vBake.w = min(vKind.z / 340.0, 0.28);
+  if (uHow.x > 0.5) { if (uHow.z >= 0.0) vBake.w = uHow.z; vBake.y = mix(vBake.y, 0.8, uHow.y); return; }
+  vBake.w *= min(uGrainA / 0.35, 1.0);
   // (the wall's cut edge comes with the opening: while the lid is on, its rim would glint through the seam)
   if (vKind.x + 1.0 - vKind.w < 0.1 && uZ > -0.3) p = vec3(0.0);
   // (skin in the shade is warm: the light has come through it and off the cloth beside it)
@@ -40,19 +47,21 @@ vec4 d3Thin(vec3 c) {
   return vec4(c, vGl.x) * (d3Hz.y * uVeil.y);
 }
 `;
+// (morph: the one text wants every level to have a coarser surface to come from; where the file has none, uMorph is held at 1)
+const bodyWet = (geo, uniforms) => D3.mat('wet', { geo, grain: true, leave: true, morph: true, move: BODY_AIR, body: BODY_SKIN, uniforms: Object.assign({ uAx: { value: new THREE.Vector3(1, 0, 0) }, uAy: { value: new THREE.Vector3(0, 1, 0) }, uAz: { value: new THREE.Vector3(0, 0, 1) }, uAir: { value: 0 }, uHow: { value: new THREE.Vector3(1, 0, -1) } }, geo.attributes.aFrom ? null : { uMorph: { get value() { return 1; }, set value(v) {} } }, uniforms) });
 SETS.body = function (K) {
   const { THREE } = K, set = K.newSet('body'), key = 'body', L = ZL('size_person'), U = ZF('size_person') / 2, PX = [354, 151, 30, 10], WIDE = 1.7 / U, FO = PL.body.Fo;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, f) => a + (b - a) * f;
   // the hand-overs' places on the fall
-  const GLASS = [.02, -.20], LID = [-.34, -.50], SHUT = [-.42, -.56], LEAVE = [-1.02, -1.45, 9, 2], GONE = -1.46;
+  const GLASS = [.02, -.20], LID = [-.34, -.50], SHUT = [-.42, -.56], LEAVE = [-1.02, -1.22, 9, 4], GONE = -1.62, LIMBS = -1.2;   // (GONE, LIMBS: the trunk, and head, arms and legs: past the edge by then, whichever way you look)
   // the trunk's outline at a height y of P: [centre x, half breadth, middle z, half depth, exponent] (test D's distance)
   const ring = y => { const T = PL.body.stations, h = y + .877; let i = 0; while (i < T.length - 2 && h < T[i + 1][0]) i++; const f = sm(T[i][0], T[i + 1][0], h), [w, a, b] = [1, 2, 3].map(k => T[i][k] + (T[i + 1][k] - T[i][k]) * f); return [.030, w, (a + b) / 2, (a - b) / 2, PL.body.exponent ? PL.body.exponent(h) : 2.4]; };
   const edge = (y, a) => { const [x, w, z, d, n] = ring(y), c = Math.cos(a), s = Math.sin(a); return [x + w * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), y, z + d * Math.sign(s) * Math.pow(Math.abs(s), 2 / n)]; };
   let own = null, trio, body, trunk, glass, lid, more = [];
   const V = v => new THREE.Vector3(...v), wide = Z => DIVE_PX * WIDE * Math.pow(10, L - Z), level = Z => { const w = wide(Z); if (w < PX[3] * 2 / 3) return -1; const i = PX.findIndex(p => w >= p); return i < 0 ? 3 : i; };
   // what they share: the body's axes (for the glass's edge and the breath), the light in skin, the grain
-  const N = { uAx: { value: V([1, 0, 0]) }, uAy: { value: V([0, 1, 0]) }, uAz: { value: V([0, 0, 1]) }, uGl: { value: new THREE.Vector4(0, 0, 1, 1) }, uAir: { value: 0 }, uGone: { value: 1e4 }, uWrapA: { value: V([.77, .88, .92]) }, uWrapB: { value: V([.23, .12, .08]) }, uGrainK: { value: 42.5 }, uGrainA: { value: .35 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } };
-  const skin = geo => D3.mat('wet', { geo, grain: true, leave: true, move: BODY_AIR, body: BODY_SKIN, uniforms: Object.assign({}, N) });
+  const N = { uAx: { value: V([1, 0, 0]) }, uAy: { value: V([0, 1, 0]) }, uAz: { value: V([0, 0, 1]) }, uGl: { value: new THREE.Vector4(0, 0, 1, 1) }, uAir: { value: 0 }, uHow: { value: V([0, 0, 0]) }, uGone: { value: 1e4 }, uWrapA: { value: V([.77, .88, .92]) }, uWrapB: { value: V([.23, .12, .08]) }, uGrainK: { value: 42.5 }, uGrainA: { value: .35 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } };
+  const skin = geo => bodyWet(geo, N);
   function thin(geo, uniforms) {
     const m = D3.mat('wet', { geo, grain: true, move: BODY_GLASS_AIR, body: BODY_GLASS, uniforms: Object.assign({}, N, uniforms) }), line = 'gl_FragColor = d3FinO(d3Light(s, V));';
     if (!m.fragmentShader.includes(line)) throw new Error('dive3 body: look.js ends its pixels another way now, and the glass with it');
@@ -63,7 +72,7 @@ SETS.body = function (K) {
   const person = {
     update(S, t) {
       const Z = S.dz, w = wide(Z), k = level(Z), see = glassy(Z), o1 = Math.min(1, Math.max(0, (Z - SHUT[0]) / (SHUT[1] - SHUT[0]))), out = .6 * o1 + .4 * sm(0, 1, o1), near = sm(GLASS[0], GLASS[1], Z);
-      body.visible = trunk.visible = Z > GONE; if (body.visible) { body.at(Z, w); trunk.at(Z, w); } N.uGone.value = D3.leave(Z, ...LEAVE);
+      body.visible = Z > LIMBS; trunk.visible = Z > GONE; if (body.visible) body.at(Z, w); if (trunk.visible) trunk.at(Z, w); N.uGone.value = D3.leave(Z, ...LEAVE);
       const M = trunk.children[0]; glass.visible = see && M.visible; if (see) M.visible = false; lid.visible = lidOn(Z); lid.renderOrder = near < 1 ? 3 : 4;   // (first while a lining behind it still fades)
       lid.material = lid.userData[see ? 'thin' : 'skin'];
       for (const m of trio) { m.uniforms.uMorph.value = M.material.uniforms.uMorph.value; m.uniforms.uBorn.value = 1; }
@@ -76,8 +85,8 @@ SETS.body = function (K) {
     },
     load(Z) { return Z > GONE && level(Z) >= 0 ? [{ family: 'wet', share: Math.min(.5, .1 * Math.pow(10, .3 - Z)), over: 1.2, ops: D3.ops(glassy(Z) ? glass.material : trunk.children[0].material).f, name: 'person' }] : []; },
     counts(Z) {
-      const k = level(Z), c = { draws: 0, tris: 0, points: 0, segs: 0, glass: glassy(Z) ? .2 : 0, models: [{ name: 'person.body', px: wide(Z), level: Z > GONE ? k : -1, levels: PX.map((px, l) => ({ px, tris: tris('person.body', l) })), here: Z > GONE }] };
-      if (k >= 0) for (const [n, on, l] of [['person.body', Z > GONE, k], ['person.trunk', Z > GONE, k], ['person.lid', lidOn(Z), 0]]) if (on) { c.draws++; c.tris += tris(n, l); }
+      const k = level(Z), c = { draws: 0, tris: 0, points: 0, segs: 0, glass: glassy(Z) ? .2 : 0, models: [{ name: 'person.body', px: wide(Z), level: Z > LIMBS ? k : -1, levels: PX.map((px, l) => ({ px, tris: tris('person.body', l) })), here: Z > LIMBS }] };
+      if (k >= 0) for (const [n, on, l] of [['person.body', Z > LIMBS, k], ['person.trunk', Z > GONE, k], ['person.lid', lidOn(Z), 0]]) if (on) { c.draws++; c.tris += tris(n, l); }
       return c;
     },
   };

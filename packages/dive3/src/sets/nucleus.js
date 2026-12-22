@@ -9,7 +9,7 @@ const nucH = Z => Math.min(.4 * Math.pow(10, Z) / 2, 2.27e-6) / NUC_R;   // (the
 // uH: that height; uMelt: how far number 4 has given way near the focus (0 to 1), the radii between which that ends (and w: how much its
 // colour holds in the dark); uDeep: how fast it gets dark under the plane; uDusk: how far the ropes have gone into
 // blue shade, once the beads are what you look at; uFine: how fine a pixel is
-const NUC_U = { uH: { value: 1 }, uDeep: { value: .07 }, uDusk: { value: 0 }, uFine: { value: 1e-3 }, uMid: { value: new THREE.Vector3() } };
+const NUC_U = { uH: { value: 1 }, uDeep: { value: .07 }, uDusk: { value: 0 }, uGone: { value: 1e4 }, uFine: { value: 1e-3 }, uMid: { value: new THREE.Vector3() } };
 const NUC_MOVE = `attribute vec3 aFrom; attribute vec2 aCut; uniform float uH, uDeep, uDusk; uniform vec4 uMelt; uniform vec3 uMid;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float W = max(uBox1.x, max(uBox1.y, uBox1.z)), R = aCut.x * W * at.w, w = vKind.x; vBake.zw = vec2(1.0, 0.0);
@@ -115,7 +115,7 @@ SETS.nucleus = function (K) {
   const outward = (g, H) => { const o = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(H.index); o.instanceCount = 1; o.userData = g.userData; o.boundingSphere = g.boundingSphere; return o; };
   const mesh = (name, geo, mat, order) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.frustumCulled = false; m.visible = false; m.renderOrder = order; set.group.add(m); set.mats.push(m.material); set.prime.push(geo); return m; };
   // the one plain material (its two uniforms by thing: how large its grain is, how deep)
-  let grain = null; const plain = (geo, k, deep, melt, sieve) => D3.mat('dry', { geo, gloss: true, crowd: true, morph: false, grain: true, grainUv: true, move: NUC_MOVE, body: sieve ? NUC_SIEVE : NUC_BODY, uniforms: { ...NUC_U, uMelt: melt || NONE, uGrain: { value: grain }, uGrainK: { value: k }, uGrainA: { value: deep } } });
+  let grain = null; const plain = (geo, k, deep, melt, sieve) => D3.mat('dry', { geo, gloss: true, crowd: true, morph: false, grain: true, grainUv: true, leave: true, move: NUC_MOVE, body: sieve ? NUC_SIEVE : NUC_BODY, uniforms: { ...NUC_U, uMelt: melt || NONE, uGrain: { value: grain }, uGrainK: { value: k }, uGrainA: { value: deep } } });
   const range = (m, a, b) => { m.visible = b > a; if (b > a) m.geometry.setDrawRange(a, b - a); };
   // what is drawn: between the plane and the dark (from the top down), or all this side of the haze (from the focus out),
   // whichever is less
@@ -137,7 +137,7 @@ SETS.nucleus = function (K) {
       nucEye(!!DIVE.xr, Z, Math.pow(10, Z) / 2 / NUC_R, E); best.fill(1e9); for (const v of HOLES) v.set(0, 0, 9);
       for (let i = 0; i < A.length; i += 3) if (Math.abs(A[i + 1] - h) < .019) { const d = (A[i] - E[0]) ** 2 + (A[i + 1] - E[1]) ** 2 + (A[i + 2] - E[2]) ** 2; for (let k = 0; k < 2; k++) if (d < best[k]) { for (let j = 1; j > k; j--) { best[j] = best[j - 1]; HOLES[j].copy(HOLES[j - 1]); } best[k] = d; const x = A[i] + F[0], z = A[i + 2] + F[2]; HOLES[k].set(-2 * x, -2 * z, x * x + z * z + (h - A[i + 1]) ** 2); break; } }
     };
-    cutM = D3.mat('dry', { geo: u, gloss: true, morph: false, crowd: true, grain: true, grainUv: true, cut: 'cap', inside: NUC_IN, move: NUC_CUTMOVE, body: NUC_CUTBODY, uniforms: { ...NUC_U, uInv: INV, uHoleA: { value: HOLES[0] }, uHoleB: { value: HOLES[1] }, uHollow: { value: new THREE.Vector2(1, 1) }, uGrain: { value: grain }, uGrainK: { value: 88 }, uGrainA: { value: .34 } } });
+    cutM = D3.mat('dry', { geo: u, gloss: true, morph: false, crowd: true, grain: true, grainUv: true, leave: true, cut: 'cap', inside: NUC_IN, move: NUC_CUTMOVE, body: NUC_CUTBODY, uniforms: { ...NUC_U, uInv: INV, uHoleA: { value: HOLES[0] }, uHoleB: { value: HOLES[1] }, uHollow: { value: new THREE.Vector2(1, 1) }, uGrain: { value: grain }, uGrainK: { value: 88 }, uGrainA: { value: .34 } } });
     const cut = mesh('nuc.shell cut', u, cutM, 4);
     return {
       at(Z, h) {
@@ -188,17 +188,19 @@ SETS.nucleus = function (K) {
     };
     return { at(Z) { for (const r of R) if (r.xr === !!DIVE.xr) r.at(Z); else r.q.visible = false; }, counts: () => Object.assign(dnaSum(R), { models }) , hide() { for (const r of R) r.q.visible = false; }, R };
   };
-  const OFF = -7.62, FROM = -4.2, ease = (Z, a, b) => { const x = Math.min(1, Math.max(0, (a - Z) / (a - b))); return x * x * (3 - 2 * x); };
+  const OFF = -6.75, FROM = -4.2, ease = (Z, a, b) => { const x = Math.min(1, Math.max(0, (a - Z) / (a - b))); return x * x * (3 - 2 * x); };
   return Object.assign(set, {
     L, Lkey, child: diveChild('nucleus'), files: ['nucleus'], far: null, prime: [], labels: [], mats: [],
-    build() {
-      grain = nucGrain(); NUC_U.uMid.value.set(...set.F);
-      P = [rope('nuc.four', Z => DIVE.xr && Z > OFF, MELT, 1), rope('nuc.four.page', Z => !DIVE.xr && Z > OFF, MELT, 1), rope('nuc.terr', () => true, null, 2), wall(), many('nuc.pores', 105, [520, 260, 62, 13, 1.5], true), many('nuc.ribos', 28, [23])];
-      return false;
+    build() {   // (a thing a step: the lists of copies take a moment each)
+      if (!grain) { grain = nucGrain(); NUC_U.uMid.value.set(...set.F); return true; }
+      const make = [// (none before the opening in the wall shows it; on a page the others are out of the picture from -5.95)
+        () => rope('nuc.four', Z => DIVE.xr && Z < -5.28 && Z > OFF, MELT, 1), () => rope('nuc.four.page', Z => !DIVE.xr && Z < -5.12 && Z > OFF, MELT, 1), () => rope('nuc.terr', Z => Z < -5.1 && (DIVE.xr || Z > -5.95), null, 2), wall, () => many('nuc.pores', 105, [520, 260, 62, 13, 1.5], true), () => many('nuc.ribos', 28, [23])];
+      P.push(make[P.length]()); return P.length < make.length;
     },
     update(S) {
       const Z = S.dz, h = nucH(Z), s = Math.pow(10, L - Z);
-      NUC_U.uH.value = h; NUC_U.uDusk.value = ease(Z, -6.32, -6.95); NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NUC_U.uFine.value = 1.2 / (370 * s);
+      NUC_U.uH.value = h; NUC_U.uDusk.value = ease(Z, -6.32, -6.95); NUC_U.uGone.value = D3.leave(Z, -6.16, OFF, 9, .5);   // (all of it is let go from outside in: nothing stands before the DNA)
+      NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NUC_U.uFine.value = 1.2 / (370 * s);
       MELT.value.set(Math.min(1, Math.max(0, (-6.02 - Z) / .64)), .055, .10, .5 * ease(Z, -4.6, -5.0));
       for (const p of P) if (Z > FROM || Z <= OFF) p.hide(); else p.at(Z, h);
     },
