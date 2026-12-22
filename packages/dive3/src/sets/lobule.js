@@ -14,8 +14,9 @@ SETS.lobule = function (K) {
     const uCutR = { value: 0 }, body = 'uniform float uCutR; void d3Body(inout Surf s, vec3 L) { float x = uCutR * uCutR - dot(vP.xz, vP.xz); d3Cov *= clamp(1.5 + x / max(fwidth(x), 1e-9), 0.0, 1.0); }';   // (a pixel past the cut's rim: the dome lies whole under it there)
     const ride = (geo, o) => D3.mat('wet', Object.assign({ geo, cut: 'ride', body, uniforms: { uCutR }, side: THREE.DoubleSide }, o));
     const scale = (Z, Um) => { const s = Math.pow(10, L - Z); Um.uScale.value = s; Um.uField.value = 1e6; uCutR.value = cutR(Z) / U * s; };
-    const from = Math.log10(2 * (Rd - dc) / .4), blocks = S.map((p, i) => ({ p: [p[0] / U, 0, p[1] / U], tint: [.93 + .07 * stHash(i, 1), .9 + .1 * stHash(i, 2), .9 + .1 * stHash(i, 3)], i }));
-    const ground = yield* g.geoing(), rest = yield* stCrowding(yield* down(block()).geoing(), blocks.filter(b => b.i)), ours = yield* stCrowding(yield* down(block()).geoing(), blocks.filter(b => !b.i)); yield;
+    // (from: a melt and a bit before the dome opens, .018 decades there by D3.meltW, whose table is not made in a build's turn: they are whole by then, no dark hole)
+    const open = Math.log10(2 * (Rd - dc) / .4), from = open + .022, blocks = S.map((p, i) => ({ p: [p[0] / U, 0, p[1] / U], tint: [.93 + .07 * stHash(i, 1), .9 + .1 * stHash(i, 2), .9 + .1 * stHash(i, 3)], i }));
+    yield; const ground = yield* g.geoing(); yield; const b0 = yield* down(block()).geoing(); yield; const rest = yield* stCrowding(b0, blocks.filter(b => b.i)); yield; const b1 = yield* down(block()).geoing(); yield; const ours = yield* stCrowding(b1, blocks.filter(b => !b.i)); yield;
     return [
       { name: 'ground', order: 9, levels: [{ px: 0, geo: ground }], mat: (l, geo) => ride(geo, { leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
       { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: rest }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .45 * (1 - .75 * stSm(3.4, 3.9, -Z)), over: 1.3, born: false },

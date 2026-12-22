@@ -54,7 +54,10 @@ const plain = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.expo
 // ---- the data and the textures -----------------------------------------------------------------------------------------------
 // The budget of src/SPEC.md, MB: target and limit a file; a third over a target is allowed only while the whole is under.
 const DATA = { earth: [4.3, 5.7], city: [2.4, 3.2], park: [1.5, 2.0], person: [1.6, 2.1], blanket: [.55, .75], organs: [1.2, 1.6], tissue: [2.4, 3.2], cells: [.7, .9], cell: [1.4, 1.9], nucleus: [1.4, 1.9], dna: [1.1, 1.5] };
-const DATA_ALL = [18, 24], TEX_ALL = 100, TEX_OWN = 3.1;   // (3.1: the grain and the noise, drawn at load)
+// TEX_ALL was 100 until 22 December 2026: SPEC.md section 9 says why it is 120. TEX_OWN: what is drawn at the load and in no file (the grain, the noise,
+// the nucleus's own grain, the city's heights, the cell's bodies). UNSENT: pictures of the files that no material names, so they never reach the card
+// (nuc.*: the nucleus's grain is made of them); test H files holds both to what the sets really name
+const DATA_ALL = [18, 24], TEX_ALL = 120, TEX_OWN = 14.5, UNSENT = ['cells.far', 'chrom.far', 'lob.far12', 'lob.far3', 'lob.far3n', 'nuc.chain', 'nuc.dot', 'nuc.felt', 'nuc.strand', 'person.far'];
 function sizes() {
   const dir = path.join(here, '..', 'data'), msgs = [], rows = [];
   let mb = 0, tex = TEX_OWN;
@@ -66,7 +69,7 @@ function sizes() {
       if (u.toString('latin1', 0, 4) !== 'D3F1') throw new Error('no D3F1 at its start');
       const h = JSON.parse(u.toString('utf8', 8, 8 + u.readUInt32LE(4)));
       st = +((h.stats || {}).standIn || 0);
-      for (const x of Object.values(h.maps || {})) t += x.w * x.h * 4 * 4 / 3 / 1e6 * ((x.col || x.alpha ? 1 : 0) + (x.nrm ? 1 : 0));
+      for (const [k, x] of Object.entries(h.maps || {})) if (!UNSENT.includes(k)) t += x.w * x.h * 4 * 4 / 3 / 1e6 * ((x.col || x.alpha ? 1 : 0) + (x.nrm ? 1 : 0));
     } catch (e) { msgs.push(`data/${f}: ${e.message}`); }
     // (a stand-in is committed small: it counts as the target its real file is held to, or the sum would say nothing)
     mb += st && DATA[name] ? DATA[name][0] : m;
@@ -78,7 +81,7 @@ function sizes() {
   return { mb, tex, rows, msgs };
 }
 const Z = sizes();
-if (args.includes('--sizes')) { console.log(Z.rows.join('\n') + `${Z.rows.length ? '\n' : ''}data ${Z.mb.toFixed(1)} of ${DATA_ALL[0]} MB (limit ${DATA_ALL[1]}), textures ${Z.tex.toFixed(1)} of ${TEX_ALL} MB`); if (Z.msgs.length) fail(Z.msgs.join('\n')); process.exit(0); }
+if (args.includes('--sizes')) { console.log(Z.rows.join('\n') + `${Z.rows.length ? '\n' : ''}data ${Z.mb.toFixed(1)} of ${DATA_ALL[0]} MB (limit ${DATA_ALL[1]}), textures ${Z.tex.toFixed(1)} of ${TEX_ALL} MB, ${TEX_OWN} of them made at the load; never sent: ${UNSENT.join(', ')}`); if (Z.msgs.length) fail(Z.msgs.join('\n')); process.exit(0); }
 
 // ---- the program -------------------------------------------------------------------------------------------------------------
 const stubs = [];

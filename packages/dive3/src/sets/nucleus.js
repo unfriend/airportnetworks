@@ -83,7 +83,7 @@ function* nucGrain() {
   const M = G.image.width, N = 512, one = 4 * N * N, d = new Uint8Array(8 * one), g = G.image.data;
   // (a picture's bytes: the file's Worker has given them, or, where there is none, they are read back from it)
   const bytes = im => { if (im.data && im.width === N && im.height === N) return im.data; const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); if (im.data) { const e = document.createElement('canvas'); e.width = im.width; e.height = im.height; e.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.data), im.width, im.height), 0, 0); im = e; } x.drawImage(im, 0, 0, N, N); return x.getImageData(0, 0, N, N).data; };
-  // (the look's own two, twice as fine; w and z as below)
+  yield;   // (the look's own two, twice as fine; w and z as below)
   for (const k of [6, 7]) for (let y = 0; y < N; y++) {
     if (y % 8 === 7) yield; const b = (y + .5) * M / N - .5, j = Math.floor(b), v = b - j, J0 = 4 * M * (k * M + (j + M) % M), J1 = 4 * M * (k * M + (j + 1) % M);
     for (let x = 0; x < N; x++) {

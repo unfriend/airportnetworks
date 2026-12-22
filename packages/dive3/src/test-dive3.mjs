@@ -47,6 +47,7 @@
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import zlib from 'zlib';
 import { execFileSync, spawnSync } from 'child_process';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { loadThree, threeRev } from '../../../tools/lib/three.mjs';
@@ -398,7 +399,12 @@ if (want('H')) {
     check('H cut', !real.length, real.length ? `too few layers for things with a cut (every triangle's pixels are counted, hidden or not: SPEC.md, section 9): ${real.map(x => x.say).join('; ')}` : `${[...eyes.values()].filter(e => e.caps.length).length - 1} Z with things cut open: every set's load() says the layers they shade${st.length ? '; but for stand-ins, counted here all the same: ' + st.map(x => x.say).join('; ') : ''}`);
   }
   const s = spawnSync(process.execPath, [path.join(here, 'build.mjs'), '--sizes'], { encoding: 'utf8' });
-  check('H files', s.status === 0, (s.stdout || s.stderr).trim().split('\n').join(' | '));
+  // (its sum leaves out what it says is never sent and counts what the load makes itself by a number: both held here to the pictures the sets' materials name)
+  const inFiles = () => fs.readdirSync(path.join(here, '..', 'data')).filter(f => f.endsWith('.bin')).flatMap(f => { const b = fs.readFileSync(path.join(here, '..', 'data', f)), u = b[0] === 0x1f ? zlib.gunzipSync(b) : b; return Object.keys(JSON.parse(u.toString('utf8', 8, 8 + u.readUInt32LE(4))).maps || {}); });
+  const out = (s.stdout || s.stderr).trim(), named = new Map(); for (const k of CHAIN) for (const m of sets[k].mats) for (const u in m.uniforms) for (const t of [m.uniforms[u].value, ...(m.uniforms[u].pics || [])]) if (t && t.isTexture) named.set(t, t.name);
+  const unsent = ((/never sent: (.*)$/m.exec(out) || [])[1] || '').split(', '), made = [...named].filter(([, n]) => !/^form /.test(n)).reduce((a, [t]) => a + t.image.width * t.image.height * (t.image.depth || 1) * 4 * (t.generateMipmaps ? 4 / 3 : 1) / 1e6, 0), own = +(/([\d.]+) of them made/.exec(out) || [0, 0])[1];
+  const sentToo = unsent.filter(n => [...named.values()].includes('form ' + n)), silent = inFiles().filter(n => !unsent.includes(n) && ![...named.values()].includes('form ' + n));
+  check('H files', s.status === 0 && !sentToo.length && !silent.length && made <= own + .05, out.split('\n').join(' | ') + (sentToo.length ? `; a material names ${sentToo.join(', ')}` : '') + (silent.length ? `; no material names ${silent.join(', ')}` : '') + `; made at the load ${made.toFixed(1)} MB`);
 }
 
 // ------------------------------------------------------------------------------------------------------ L AR --
