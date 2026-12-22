@@ -1,157 +1,34 @@
-// The nucleus (scene S8): its envelope of two membranes with the pores through it, and the 46 chromosomes in it, each a cloud
-// of its own, folded out of one lumpy fibre. node tools/forms/run.mjs packages/dive3/src/models/nucleus.mjs
+// The nucleus (scene S8): its envelope of two membranes with the pores through it, and the chromosomes that fill it.
+// node tools/forms/run.mjs packages/dive3/src/models/nucleus.mjs
 // A model unit is the nucleus's radius, 4 micrometres; the origin is the focus (PL.nuc: 0.95 of the radius out, at the skin).
 // Real: the envelope's two membranes, about 7 nm each, 40 nm apart, one skin that turns over at every pore; the pore of living
 // cells, 105 nm wide at the membrane with a channel of 57 nm, 37 nm tall outside and 29 inside (Schuller and others 2021), three
 // rings of eight (Mosalaganti and others 2022), eight threads outside and a basket of eight inside; some 3,000 pores, one every
-// 0.28 micrometres; domains 200 to 300 nm wide in chains, with channels between (Miron and others 2020). Whose territory
-// lies where: PL.nuc.terr (tendencies). Illustrative: a rope for a chromosome, every fold of it, which pore stands by the focus.
-// Nothing in here but the envelope is ever cut. Each vertex of a fibre, a pore or a bead knows the middle of the part it belongs
-// to (from) and how thick that is (cut[0]); as the plane comes down on it the set's shader draws it in and tucks it under
-// (sets/nucleus.js), so the clouds are always whole and round on top. The envelope's own `from` is the pore its cut belongs to.
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+// 0.28 micrometres. The chromosomes: models/nucleus-chrom.mjs (nanometres there; here they are put into model units).
+// Only the envelope is ever cut. Its own `from` is the pore its cut belongs to; a vertex of a pore or of a strand of the DNA's path knows
+// the middle of the part it belongs to (from) and how thick that is (cut[0]). A vertex of the bed keeps in cut[0] a tenth of how much of the
+// plane's height it goes along with, in cut[1] how far the wall stands from a true ball over there.
 import { PL } from '../sets/places.js';
-import { quatRandom, quatRot, TAU, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, bell, lin, rng, noise3, fbm, smin, onb, quatBasis } from '../../../../tools/forms/math.mjs';
-import { read } from '../../../../tools/forms/pack.mjs';
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+import { TAU, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, lin, rng, noise3, fbm, onb, quatBasis } from '../../../../tools/forms/math.mjs';
+import * as C from './nucleus-chrom.mjs';
 
-export const UM = 4, NM = 1 / 4000, FN = PL.nuc.DNUC.Fn, YAW = -121.6 * Math.PI / 180;   // (the page's fixed turn of the DNA, dnaYaw() in sets/chromatin.js)
+export const NM = 1 / 4000, FN = PL.nuc.DNUC.Fn, YAW = -121.6 * Math.PI / 180;   // (the page's fixed turn of the DNA, dnaYaw() in sets/chromatin.js)
 // how far out the wall stands in a direction (a unit vector from the nucleus's middle), 1 the ball: low soft waves of 1.5 to 2 %,
 // and none within a fifth of a turn of the way down, where the set's own sum of the wall takes it for a true ball
 export const wav = (() => { const n = noise3(151), pole = norm(FN); return d => 1 + 0.034 * (n(d[0] * 1.5 + 4, d[1] * 1.5, d[2] * 1.5) + 0.35 * n(d[0] * 3.4, d[1] * 3.4 + 2, d[2] * 3.4)) * smooth(0.30, 0.75, dist(d, pole)); })();
 const once = f => { let v; return () => (v === undefined ? (v = f()) : v); };
 const S16 = Math.SQRT1_2;
 // parts (kind.x)
-export const PART = { rope: 0, outer: 1, inner: 2, pore: 3, ribo: 4, dot: 5, lid: 6, lump: 7 };
+export const PART = { bed: 0, outer: 1, inner: 2, pore: 3, ribo: 4, dot: 5, lid: 6, lump: 7, yarn: 8, path: 9 };
 // the plane's height over the focus at Z (model units), and the Z it stands at h
 const planeAt = Z => Math.min(0.4 * 10 ** Z / 2, 2.27e-6) / 4e-6;
-
-// ================================================================ the chromosomes ==
-// the tangle of spools that is found inside number 4 (data/dna.bin, model units from the focus), as it stands round you or, on
-// a page, turned
-const spools = yaw => { const c = read(fs.readFileSync(path.join(HERE, '../../data/dna.bin'))).crowds['dna.spools'], P = c.pos || c.arrays.iPos, a = Math.cos(yaw), b = Math.sin(yaw), out = []; for (let i = 0; i < c.n; i++) { const x = P[4 * i], y = P[4 * i + 1], z = P[4 * i + 2]; out.push([(x * a + z * b) * NM, y * NM, (z * a - x * b) * NM]); } return out; };
-// number 4's own way through them: a string of beads drawn to the spools (each spool pulls the bead nearest it), stiff
-function way4(yaw, R, B) {
-  const Q = spools(yaw), r = rng(7), n = 17; let P = Array.from({ length: n }, (_, i) => { const t = i / (n - 1) * 2 - 1; return [0.055 * t, -0.022 + 0.012 * Math.sin(5 * t), 0.02 * Math.sin(7 * t + 1)]; });
-  for (let it = 0; it < 900; it++) {
-    const s = P.map(() => [0, 0, 0]), k = P.map(() => 0); for (const q of Q) { let b = 0, d = 9; P.forEach((p, i) => { const e = dist(p, q); if (e < d) { d = e; b = i; } }); const w = 1 + 6 * smooth(R * 0.7, R * 1.2, d); s[b] = mad(s[b], q, w); k[b] += w; }
-    P = P.map((p, i) => (k[i] ? add(p, mul(sub(mul(s[i], 1 / k[i]), p), 0.10)) : p));
-    for (let e = 0; e < 4; e++) {
-      for (let i = 0; i + 1 < n; i++) { const d = sub(P[i + 1], P[i]), l = len(d), f = (l - B) / l * 0.5 * 0.8; P[i] = mad(P[i], d, f); P[i + 1] = mad(P[i + 1], d, -f); }
-      for (let i = 0; i + 2 < n; i++) { const d = sub(P[i + 2], P[i]), l = len(d) || 1e-9; if (l < 1.8 * B) { const f = (l - 1.8 * B) / l * 0.4; P[i] = mad(P[i], d, f); P[i + 2] = mad(P[i + 2], d, -f); } }
-      for (let i = 0; i < n; i++) for (let j = i + 3; j < n; j++) { const d = sub(P[j], P[i]), l = len(d) || 1e-9, m = 1.75 * R; if (l < m) { const f = (l - m) / l * 0.4; P[i] = mad(P[i], d, f); P[j] = mad(P[j], d, -f); } }
-    }
-  }
-  return { P, Q };
-}
-// all 46 at once: beads on strings that keep their distance along and across, off each other's territories, inside the envelope
-// and off the two nucleoli; every third string is drawn out to the envelope and lies along it. own: the page's number 4 stands
-// among the others as they are
-const GAP = 0.020, FILL = 0.60;
-export const chains = once(() => {
-  const { CH, NUCL } = PL.nuc.terr, r = rng(46), C = CH.map((c, i) => {
-    const R = c.lit ? 0.0275 : c.r < 0.17 ? 0.029 : 0.031 + 0.004 * r(), B = 0.8 * R, a = 0.86 * c.r, N = Math.round(FILL * 4 / 3 * a ** 3 / (R * R * B)), p = sub(c.p, FN), L = len(c.p), wall = !c.lit && L > 0.5 && (i % 3 === 0 || L > 0.78);
-    // (its room: longer one way than another, never a ball; number 4's nearly one)
-    const q = quatRandom(r), e = c.lit ? [1.06, 0.97, 0.97] : [1.34, 0.94, 0.80].map(v => v * (0.93 + 0.14 * r())), X = [0, 1, 2].map(k => quatRot(q, [+(k === 0), +(k === 1), +(k === 2)]));
-    const room = x => Math.hypot(dot(x, X[0]) / e[0], dot(x, X[1]) / e[1], dot(x, X[2]) / e[2]);
-    return { room, i, name: c.name, copy: c.copy, lit: !!c.lit, four: c.name === '4', c: p, a, R, B, N, wall, P: [], hold: null };
-  });
-  const grow = (c, start, dir, n) => { const out = []; let p = start, d = dir; for (let k = 0; k < n; k++) { d = norm(add(mul(d, 0.7), [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1])); const o = sub(p, c.c); if (c.room(o) > c.a * 0.8) d = norm(mad(d, norm(o), -1.2)); p = mad(p, d, c.B); out.push(p); } return out; };
-  const seed4 = (c, yaw) => { const w = way4(yaw, c.R, c.B), a = w.P.slice().reverse(), n = Math.round((c.N - w.P.length) / 2), e0 = norm(sub(a[a.length - 1], a[a.length - 2])), e1 = norm(sub(w.P[w.P.length - 1], w.P[w.P.length - 2])); const back = grow(c, w.P[0], e0, n).reverse(), on = grow(c, w.P[w.P.length - 1], e1, n); c.P = [...back, ...w.P, ...on]; c.hold = [back.length, back.length + w.P.length]; c.spools = w.Q; };
-  for (const c of C) if (c.lit) seed4(c, 0); else { const u = norm([r() - 0.5, r() - 0.5, r() - 0.5]); c.P = grow(c, mad(c.c, u, 0.4 * c.a), norm([r() - 0.5, r() - 0.5, r() - 0.5]), c.N); }
-  const relax = (list, still, times) => {
-    const X = [], of = [], k0 = []; for (const c of [...list, ...still]) { k0.push(X.length); c.P.forEach((p, i) => { X.push(p.slice()); of.push([c, i]); }); }
-    const nm = list.reduce((s, c) => s + c.P.length, 0), cell = 0.125, key = (a, b, d) => a * 73856093 ^ b * 19349663 ^ d * 83492791;
-    for (let it = 0; it < times; it++) {
-      const hot = it < times * 0.6, H = new Map(); X.forEach((p, i) => { const k = key(Math.floor(p[0] / cell), Math.floor(p[1] / cell), Math.floor(p[2] / cell)), l = H.get(k); if (l) l.push(i); else H.set(k, [i]); });
-      for (let i = 0; i < nm; i++) {
-        const [c, ci] = of[i], p = X[i], g = p.map(v => Math.floor(v / cell));
-        for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let d = -1; d < 2; d++) for (const j of H.get(key(g[0] + a, g[1] + b, g[2] + d)) || []) {
-          if (j === i || (j < nm && j < i)) continue; const [e, ej] = of[j]; if (e === c && Math.abs(ci - ej) < 4) continue;
-          const q = X[j], x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2], m = e === c ? 2.0 * c.R : c.R + e.R + GAP * (hot ? 1.1 : 1), l2 = x * x + y * y + z * z; if (l2 >= m * m) continue;
-          const l = Math.sqrt(l2) || 1e-6, f = (l - m) / l * (j < nm ? 0.42 : 0.84); p[0] += x * f; p[1] += y * f; p[2] += z * f; if (j < nm) { q[0] -= x * f; q[1] -= y * f; q[2] -= z * f; }
-        }
-      }
-      list.forEach((c, q) => {
-        const o = k0[q], n = c.P.length, B = c.B; for (let i = 0; i < n; i++) {
-          const p = X[o + i], h = c.hold && i >= c.hold[0] && i < c.hold[1]; if (hot && !h) for (let k = 0; k < 3; k++) p[k] += (r() - 0.5) * 0.007;
-          if (h) { const w = c.P[i]; for (let k = 0; k < 3; k++) p[k] += (w[k] - p[k]) * 0.6; }
-          const x = sub(p, c.c), l = c.room(x); if (!h && l > c.a) for (let k = 0; k < 3; k++) p[k] -= x[k] * (1 - c.a / l) * 0.06;
-          const X0 = add(p, FN), L = len(X0), far = 0.990 * wav(norm(X0)) - 0.62 * c.R; if (c.wall && L > 0.5 && hot) { const f = 0.022 * smooth(0.45, 0.8, L); for (let k = 0; k < 3; k++) p[k] += X0[k] / L * f; } if (L > far) for (let k = 0; k < 3; k++) p[k] -= X0[k] * (1 - far / L);
-          for (const u of NUCL) { const y = sub(X0, u.c), e = len(y), m = u.r + c.R + 0.022; if (e < m) for (let k = 0; k < 3; k++) p[k] += y[k] * (m / e - 1); }
-        }
-        for (let e = 0; e < 3; e++) { for (let i = 0; i + 1 < n; i++) { const a = X[o + i], b = X[o + i + 1], d = sub(b, a), l = len(d) || 1e-6, f = (l - B) / l * 0.5; for (let k = 0; k < 3; k++) { a[k] += d[k] * f; b[k] -= d[k] * f; } } for (let i = 0; i + 2 < n; i++) { const a = X[o + i], b = X[o + i + 2], d = sub(b, a), l = len(d) || 1e-6, m = 1.84 * B; if (l < m) { const f = (l - m) / l * 0.45; for (let k = 0; k < 3; k++) { a[k] += d[k] * f; b[k] -= d[k] * f; } } } }
-      });
-    }
-    list.forEach((c, q) => { c.P = c.P.map((_, i) => X[k0[q] + i]); });
-  };
-  relax(C, [], 420);
-  const four = C.find(c => c.lit), page = { ...four, P: null, hold: null, page: true }; seed4(page, YAW); relax([page], C.filter(c => !c.lit), 320);
-  return { C, four, page };
-});
 
 // how wide (px, seen from round you) a thing of `size` at p (from the focus) is at its widest while it can be seen: before the
 // plane has passed it and before the haze shuts (8 to 14 units off)
 const SEAT = [0, 0.7 / 0.36, 1.2 / 0.36], SEATL = Math.hypot(...SEAT);
 export function widest(p, size, z0 = -4.6, z1 = -7.4) { let best = 0; for (let Z = z0; Z > z1; Z -= 0.05) { const u = 10 ** Z / 2 / 4e-6; if (p[1] - size / 2 > planeAt(Z) || len(p) / u > 11) continue; best = Math.max(best, (1 - 0.72 * smooth(0.08, 0.30, planeAt(Z) - p[1])) * size / u * 370 * SEATL / Math.max(0.6, dist(mul(p, 1 / u), SEAT))); } return best; }
 
-// ---- a fibre as a skin: rings along its string, each with as many corners as its size on the screen asks for ----
-const spline = P => { const n = P.length, at = i => P[clamp(i, 0, n - 1)]; return t => { const i = Math.min(n - 2, Math.floor(t)), u = t - i, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), w = [(1 - u) ** 3 / 6, (3 * u ** 3 - 6 * u * u + 4) / 6, (-3 * u ** 3 + 3 * u * u + 3 * u + 1) / 6, u ** 3 / 6]; return [0, 1, 2].map(k => a[k] * w[0] + b[k] * w[1] + c[k] * w[2] + d[k] * w[3]); }; };
-// two rings of n and m corners joined, both beginning at angle 0
-function zip(idx, a, n, b, m) { let i = 0, j = 0; while (i < n || j < m) { if (j >= m || (i < n && (i + 1) / n <= (j + 1) / m)) { idx.push(a + i, a + i + 1, b + j); i++; } else { idx.push(a + i, b + j + 1, b + j); j++; } } }
-// (its own way about: u along it, v round it, both in turns of the tile, ROUND long, over LAPS: a place is kept as 0 to 1)
-export const ROUND = 0.19, LAPS = 64;
-// a chain of domains: bellies of uneven size with necks between them, each puffed up out of softer heaps. The rings follow the domains (a
-// neck and a belly always have theirs). Normals from the form itself, so a coarse piece is shaded round too
-const PHASE = { 3: [0, 0.30, 0.70], 4: [0, 0.20, 0.5, 0.80], 5: [0, 0.16, 0.38, 0.62, 0.84], 6: [0, 0.12, 0.29, 0.5, 0.71, 0.88], 8: [0, 0.075, 0.18, 0.33, 0.5, 0.67, 0.82, 0.925], 11: [0, 0.05, 0.12, 0.21, 0.32, 0.44, 0.56, 0.68, 0.79, 0.88, 0.95] };
-export function fibre(c, seed, how = () => 1) {
-  const S = spline(c.P), N = c.P.length - 1, n3 = noise3(seed), R0 = c.R, pos = [], nrm = [], from = [], cut = [], pig = [], uv = [], tan = [], idx = [], ends = [], neck = [], F1 = 0.50 / R0, F2 = 1.25 / R0;
-  const L = N * c.B, r = rng(seed * 13 + 5), wave = []; { let s = 0; while (s < L + 0.3) { const w = (c.lit ? 1.8 + 1.5 * r() : 2.0 + 1.9 * r()) * R0; wave.push([s, w, 0.94 + 0.34 * r(), 0.50 + 0.22 * r()]); s += w; } }
-  // (its thickness: round in the neck too, no crease a coarse ring would miss)
-  const thick = s => { let i = 0; while (i < wave.length - 2 && wave[i + 1][0] <= s) i++; const [a, w, g, k] = wave[i], k1 = wave[i + 1][3], u = clamp((s - a) / w); return R0 * mix(mix(k, k1, u), g, (0.5 - 0.5 * Math.cos(TAU * u)) ** 0.55); };
-  const flat = p => { const X = add(p, FN), l = len(X); return c.wall ? 0.40 * smooth(0.90, 0.955, l / wav(norm(X))) : 0; };   // (a mat on the wall)
-  const line = t => { const e = 0.03, a = Math.max(0, t - e), b = Math.min(N, t + e); return [S(t), norm(sub(S(b), S(a)))]; };
-  const surf = (p, T, d, s, big) => {
-    let R = thick(s); const n = F1, q = mad(p, d, R), a = big > 0 ? Math.abs(n3(q[0] * F1 * 1.7 + 5, q[1] * F1 * 1.7, q[2] * F1 * 1.7)) : 0, b = big > 1 ? Math.abs(n3(q[0] * F2, q[1] * F2 + 3, q[2] * F2)) : 0;
-    R *= 1 + 0.24 * n3(q[0] * n, q[1] * n + 8, q[2] * n) + (big > 0 ? 0.28 * (Math.sqrt(a * a + 0.02) - 0.42) : 0) + (big > 1 ? 0.15 * (Math.sqrt(b * b + 0.02) - 0.4) : 0);
-    const w = c.wall ? flat(p) : 0; let o = mul(d, R); if (w > 0) { const X = norm(add(p, FN)), k = dot(o, X); o = add(mul(mad(o, X, -k), 1 + 0.55 * w), mul(X, k * (1 - w))); } return add(p, o);
-  };
-  let u0 = null; const cap = R0 / c.B, rowsAt = [0.015, 0.10, 0.28, 0.6].map(k => k * cap); for (const [a, w] of wave) { const m = widest(S(clamp((a + w / 2) / c.B, 0, N)), 2 * R0) * how(S(clamp((a + w / 2) / c.B, 0, N))) ** 2, k = m > 520 ? 11 : m > 250 ? 8 : m > 140 ? 6 : m > 80 ? 5 : m > 46 ? 4 : 3; for (const u of PHASE[k]) { const t = (a + u * w) / c.B; if (t > cap && t < N - cap) rowsAt.push(t); } } for (const k of [1, 0.6, 0.28, 0.10, 0.015]) rowsAt.push(N - k * cap);
-  const rows = rowsAt.map(t => {
-    const [p, T] = line(t); u0 = u0 || onb(T)[0]; u0 = norm(mad(u0, T, -dot(u0, T))); const v0 = cross(T, u0), s = t * c.B, end = Math.min(s, L - s), px = widest(p, 2 * R0), fine = how(p), close = Math.sqrt(1 - (1 - clamp(end / R0)) ** 2);
-    const n = clamp(Math.round(1.02 * Math.sqrt(px) * fine * (px > 120 ? 1.25 : 1) * Math.sqrt(thick(s) / R0)), px < 26 ? 5 : 6, 34), o = pos.length / 3, e = clamp(4 / n, 0.12, 0.5), es = 0.10 * R0, big = (px > 34) + (px > 110); let most = 0; const ring = [];
-    const [pa, Ta] = line(Math.max(0, t - es / c.B)), [pb, Tb] = line(Math.min(N, t + es / c.B)), dir = (T, a) => { const u = norm(mad(u0, T, -dot(u0, T))), v = cross(T, u); return add(mul(u, Math.cos(a)), mul(v, Math.sin(a))); };
-    for (let i = 0; i <= n; i++) {
-      const a = (i % n) / n * TAU, d = dir(T, a), q = surf(p, T, d, s, big), along = sub(surf(pb, Tb, dir(Tb, a), s + es, big), surf(pa, Ta, dir(Ta, a), s - es, big)), round = sub(surf(p, T, dir(T, a + e), s, big), surf(p, T, dir(T, a - e), s, big));
-      let m = norm(cross(round, along)); if (dot(m, d) < 0) m = mul(m, -1); if (close < 1) { const x = s < L / 2 ? -1 : 1; m = norm(add(mul(m, close), mul(T, x * Math.sqrt(1 - close * close)))); }
-      ring.push(mad(p, sub(q, p), close)); nrm.push(...m); most = Math.max(most, dist(q, p)); uv.push(s / ROUND / LAPS, i / n / LAPS); tan.push(...T); from.push(...p); pig.push(s); ends.push(clamp(end / R0)); neck.push(thick(s) / R0);
-    }
-    for (const q of ring) { pos.push(...q); cut.push(0, 0.4 * T[1] * T[1]); }   // (a ring knows how upright its rope stands)
-    return [o, n, s, most];
-  });
-  // (how thick it is to the plane: not ring by ring, which would draw a neck up into a point, but evened out along a belly's length)
-  const wide = rows.map(a => Math.max(...rows.filter(b => Math.abs(a[2] - b[2]) < 1.3 * R0).map(b => b[3]))), even = rows.map(a => { let w = 0, v = 0; rows.forEach((b, j) => { const k = Math.exp(-(((a[2] - b[2]) / R0) ** 2)); w += k; v += k * wide[j]; }); return v / w; });
-  rows.forEach((a, j) => { for (let i = 0; i <= a[1]; i++) cut[2 * (a[0] + i)] = even[j]; });
-  for (let j = 1; j < rows.length; j++) zip(idx, rows[j - 1][0], rows[j - 1][1], rows[j][0], rows[j][1]);
-  return { pos, nrm, from, cut, pig, uv, tan, idx, rows, ends, neck };
-}
-// meshes of the kit, with `from` and `cut` kept (fromN: nothing here asks for it, so it is one same direction and weighs nothing)
-export function solid(F, q, part) { const m = F.mesh(q.pos, q.idx, { from: q.from, fromN: q.nrm.map((_, i) => (i % 3 === 1 ? 1 : 0)), cut: q.cut, pig: q.pig, uv: q.uv, tan: q.tan }); m.ends = q.ends; m.neck = q.neck; m.nrm = Float32Array.from(q.nrm); for (let i = 0; i < F.count(m); i++) m.kind[4 * i] = part; return m; }
-// the triangles face out? (the first ring's corners run round the way on: turned over where not)
-const outward = (F, m) => { let s = 0; for (let f = 0; f < m.idx.length; f += 3) { const [a, b, c] = [0, 1, 2].map(k => F.at(m.pos, m.idx[f + k])), N = cross(sub(b, a), sub(c, a)), o = sub(mul(add(add(a, b), c), 1 / 3), F.at(m.from, m.idx[f])); s += dot(N, o); } if (s < 0) for (let f = 0; f < m.idx.length; f += 3) { const t = m.idx[f + 1]; m.idx[f + 1] = m.idx[f + 2]; m.idx[f + 2] = t; } return m; };
-
-// ---- how much sky a place sees when the plane has just come down to it: what stands over it by then is gone ----
-export function sky(F, m, bvh, { reach, rays = 48, over = 0.03, floor = 0 } = {}) {
-  const n = F.count(m), r = rng(3), G = TAU * 0.6180339887; for (let i = 0; i < n; i++) {
-    const p = F.at(m.pos, i), N = F.at(m.nrm, i), [a, b] = onb(N), w = r() * TAU; let occ = 0, top = Math.max(p[1], m.from ? m.from[3 * i + 1] : -9) + over;
-    for (let k = 0; k < rays; k++) { const q = Math.sqrt((k + 0.5) / rays), t = k * G + w, z = Math.sqrt(1 - q * q), x = q * Math.cos(t), y = q * Math.sin(t), d = [0, 1, 2].map(e => a[e] * x + b[e] * y + N[e] * z), h = bvh.ray(p[0] + N[0] * 4e-4, p[1] + N[1] * 4e-4, p[2] + N[2] * 4e-4, d[0], d[1], d[2], reach, false); if (h < reach && p[1] + d[1] * h < top) { const f = h / reach; occ += 1 - f * f; } }
-    m.ao[i] = Math.max(floor, 1 - occ / rays);
-  }
-  F.smoothed(m, [m.ao], 1); for (let i = 0; i < n; i++) m.sun[i] = 0.12 + 0.88 * smooth(0.18, 0.80, m.ao[i]);   // (the key light reaches down between two ropes no better than the sky does)
-  return m;
-}
+const LAPS = C.LAPS;
 // ---- what can ever be seen: every patch of 32 triangles looked at from your eyes as the fall goes by, round you (your head may
 // lean) and on a page (its camera turns: diveAz in sets/dive.js); what never shows is left out. bvh: what stands in the way (what the
 // plane is about to take away does not)
@@ -169,62 +46,7 @@ export function seen(F, m, bvh, { z0 = -4.7, z1 = -7.4, step = 0.09, back = fals
 // last that is not in the dark yet
 export const topDown = (F, m) => F.clusters(m, (p, n, i) => (m.cut && m.cut[2 * i] > 0 ? m.cut[2 * i] - m.from[3 * i + 1] : -p[1]));
 
-// ---- the colours: one lightness, muted, no two neighbours alike; number 4 gold, its other copy a dimmer gold ----
-const TONES = ['#7d92c4', '#9a7ab0', '#6b98b0', '#b57c90', '#9aa3bd', '#8577c0', '#a98cba', '#7ba49c', '#6f7fae', '#b092a6'], WARM = ['#b9a58c', '#a58474'];
-export const toneOf = once(() => { const { C, four } = chains(), t = new Map(), near4 = C.filter(c => !c.lit).sort((a, b) => dist(a.c, four.c) - dist(b.c, four.c)).slice(0, 12); for (const c of C) { if (c.four) { t.set(c.i, c.lit ? '#ffae48' : '#8a7656'); continue; } const by = C.filter(e => t.has(e.i)).map(e => [dist(e.c, c.c) - e.a - c.a, t.get(e.i)]).sort((a, b) => a[0] - b[0]).slice(0, 6).map(e => e[1]), r = rng(c.i * 7 + 3), all = near4.includes(c) ? TONES : [...TONES, ...WARM], k = Math.floor(r() * all.length), p = all.map((_, j) => all[(j + k) % all.length]); t.set(c.i, p.find(x => !by.includes(x)) || p[0]); } return t; });
-function dye(F, m, c, seed) {
-  const n = noise3(seed), base = lin(toneOf().get(c.i)), deep = c.lit ? [base[0] * 0.50, base[1] * 0.36, base[2] * 0.30] : [base[0] * 0.55, base[1] * 0.50, base[2] * 0.66], pale = mix3(base, c.lit ? [1.0, 0.80, 0.42] : [0.92, 0.90, 0.94], c.lit ? 0.45 : 0.32), { ends, neck } = m; delete m.ends; delete m.neck;
-  // (a neck is darker than the bellies it joins; the grain is let go at a rope's ends, where it would run together)
-  return F.paint(m, (p, N, i) => { const k = 0.5 + 0.7 * fbm(n, p[0] * 13, p[1] * 13, p[2] * 13, 2), g = smooth(0.42, 0.95, neck[i]); return { col: mix3(mix3(deep, base, smooth(0.05, 0.80, 0.50 * k + 0.55 * g)), pale, 0.65 * smooth(0.55, 1.0, k) * g), rough: 0.74, wet: 0.22, part: PART.rope, grain: 5, strength: 1 * smooth(0.15, 0.9, ends[i]), ao: 0.62 + 0.38 * g }; });
-}
-const rope = (F, c, seed) => dye(F, outward(F, solid(F, fibre(c, seed, c.lit ? p => 0.47 + 0.33 * smooth(0.20, 0.08, len(p)) : () => 0.46), PART.rope)), c, seed);
-// number 4 near the way down is no rope but the very cloud of spools that will be found in it, under one soft skin: so when the skin gives way
-// (the set) every bead already lies where the skin was. A field, for once: it is a heap of balls that flow together. Its grain is laid on from
-// three sides, each piece a chart of its own
-const heap = (Q, r, soft) => { const g = 0.018, H = new Map(), key = (a, b, c) => a * 73856093 ^ b * 19349663 ^ c * 83492791; for (const q of Q) { const c = q.map(v => Math.floor(v / g)); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const h = key(c[0] + i, c[1] + j, c[2] + k); if (H.has(h)) H.get(h).push(q); else H.set(h, [q]); } } return (x, y, z) => { let s = Math.exp(-(g - r) / soft); for (const q of H.get(key(Math.floor(x / g), Math.floor(y / g), Math.floor(z / g))) || []) s += Math.exp(-(Math.min(Math.hypot(x - q[0], y - q[1], z - q[2]), g) - r) / soft); return -soft * Math.log(s); }; };
-const cloud4 = (F, c) => {
-  const Q = c.spools.filter(q => len(q) < 0.098), f = heap(Q, 0.0050, 0.0017), raw = F.surface(F.custom(f, [0, 0, 0], 0.125, 0, 1.25), { cell: 0.0022 });
-  const m = F.decimate(raw, 5600, p => 1 + 2 * smooth(0.06, 0.02, len(p)), { endpoints: true }), pos = [], nrm = [], uv = [], tan = [], from = [], cut = [], pig = [], idx = [], M = new Map();
-  for (let i = 0; i < m.idx.length; i += 3) {
-    const v = [m.idx[i], m.idx[i + 1], m.idx[i + 2]], P = v.map(k => F.at(m.pos, k)), g = cross(sub(P[1], P[0]), sub(P[2], P[0])), a = [0, 1, 2].reduce((b, k) => (Math.abs(g[k]) > Math.abs(g[b]) ? k : b), 0), sg = g[a] < 0 ? 1 : 0;
-    idx.push(...v.map((k, j) => { const id = k * 6 + a * 2 + sg; if (!M.has(id)) { M.set(id, pos.length / 3); const p = P[j], N = F.gradient(f, p, 0.0012), x = p[(a + 1) % 3], y = p[(a + 2) % 3] * (sg ? -1 : 1), T = [0, 0, 0]; T[(a + 1) % 3] = 1; pos.push(...p); nrm.push(...N); uv.push((x / ROUND + 8.5) / LAPS, (y / ROUND + 8.5) / LAPS); tan.push(...norm(mad(T, N, -dot(T, N)))); from.push(...p); cut.push(1.5e-4, 0); pig.push(len(p)); } return M.get(id); }));
-  }
-  const o = F.mesh(pos, idx, { from, fromN: nrm.map((_, i) => (i % 3 === 1 ? 1 : 0)), cut, pig, uv, tan }); o.nrm = Float32Array.from(nrm); o.ends = pig.map(() => 1); o.neck = pig.map(() => 0.9); console.log('  the cloud:', F.tris(raw), 'to', F.tris(o)); return dye(F, o, c, 100 + c.i);
-};
-// (the rope itself ends in round noses where that cloud begins: what lies at the focus is not kept)
-const hollow = (F, m, R) => {
-  const n = F.count(m), S = new Float64Array(n), I = [], K = new Float32Array(n).fill(1), gone = []; for (let i = 1; i < n; i++) S[i] = S[i - 1] + dist(F.at(m.from, i), F.at(m.from, i - 1));
-  for (let i = 0; i < n; i++) if (len(F.at(m.from, i)) < 0.076) { const g = gone[gone.length - 1]; if (g && S[i] - g[1] < 1.2 * R) g[1] = S[i]; else gone.push([S[i], S[i]]); }
-  for (let i = 0; i < n; i++) {
-    const a = F.at(m.from, i), N = F.at(m.nrm, i); let d = R; for (const [u, v] of gone) d = Math.min(d, Math.max(u - S[i], S[i] - v, 0)); const k = K[i] = Math.sqrt(1 - (1 - d / R) ** 2);
-    if (k < 1) { m.pos.set(mad(a, sub(F.at(m.pos, i), a), k), 3 * i); m.nrm.set(norm(mad(mul(N, Math.max(k, 0.05)), norm(a), -Math.sqrt(1 - k * k))), 3 * i); m.kind[4 * i + 2] = 5 + 32 * Math.min(Math.floor(m.kind[4 * i + 2] / 32), Math.round(7 * smooth(0.15, 0.80, k))); }
-  }
-  for (let i = 0; i < m.idx.length; i += 3) { const v = [m.idx[i], m.idx[i + 1], m.idx[i + 2]]; if (v.some(k => K[k] > 0.02)) I.push(...v); } return F.picked(m, Uint32Array.from(I));
-};
-const ropes = (F, page) => { const { C, four, page: p } = chains(); return C.map(c => rope(F, c.lit ? (page ? p : four) : c, 100 + c.i)); };
-// the nucleoli: three heaps grown together, coarse with grains, a few paler places in the dusk of it. It is never cut: as the plane
-// comes down the whole of it sinks flatter (the set)
-function lump(F, u, seed, sides) {
-  const n = noise3(seed), c = sub(u.c, FN), hub = [[0.02, 0.10, -0.04, 0.60], [0.56, 0.20, 0.34, 0.50], [-0.56, 0.12, 0.36, 0.46], [0.04, 0.24, -0.62, 0.48], [0.10, -0.55, 0.05, 0.5]].map(h => h.map(v => v * u.r));
-  const at = d => { let r = 0.2 * u.r; for (const [x, yy, z, R] of hub) { const b = dot(d, [x, yy, z]), q = b * b - (x * x + yy * yy + z * z) + R * R; if (q > 0) r = -smin(-r, -(b + Math.sqrt(q)), 0.10 * u.r); } const g = 1 - Math.abs(fbm(n, d[0] * 5.2, d[1] * 5.2, d[2] * 5.2, 2)); return r * (1 + 0.05 * n(d[0] * 2.2, d[1] * 2.2, d[2] * 2.2) + 0.075 * (g - 0.75)); };
-  const m = F.loft({ rows: sides / 2, sides, at: (t, a) => { const y = Math.cos(Math.PI * t), s = Math.sin(Math.PI * t), d = [s * Math.cos(a), y, s * Math.sin(a)]; return mad(c, d, at(d)); } });
-  m.uv = Float32Array.from(m.uv, (v, i) => v * (i % 2 ? 1.7 : 3.4) / LAPS); m.from = new Float32Array(3 * F.count(m)); for (let i = 0; i < F.count(m); i++) m.from.set(c, 3 * i); m.cut = new Float32Array(2 * F.count(m)); let top = 0; for (let i = 0; i < F.count(m); i++) top = Math.max(top, m.pos[3 * i + 1] - c[1]); for (let i = 0; i < F.count(m); i++) m.cut[2 * i + 1] = top;
-  F.paint(m, (p, N) => { const d = norm(sub(p, c)), k = 0.5 + 0.7 * fbm(n, p[0] * 22, p[1] * 22, p[2] * 22, 3), h = smooth(0.62, 0.98, dist(p, c) / u.r), w = smooth(0.58, 0.72, 0.5 + 0.7 * n(p[0] * 26 + 3, p[1] * 26, p[2] * 26)); return { col: mix3(mix3(lin('#3f2547'), lin('#8b5479'), clamp(0.25 + 0.5 * k + 0.4 * h - 0.15)), lin('#b98aa4'), 0.5 * w), rough: 0.74, wet: 0.18, part: PART.lump, grain: 7, strength: 0.75, ao: 0.55 + 0.45 * h }; }); for (let i = 0; i < F.count(m); i++) m.pig[i] = -1; return m;
-}
-const lumps = F => PL.nuc.terr.NUCL.map((u, k) => lump(F, u, 60 + k, k ? 24 : 60));
-
-// ---- the skin of a chromosome: beads packed close (13 nm across as they lie on it), some sunk, some proud, in soft drifts. A tile of
-// slopes (r, g) and of how high a place lies (b): where number 4 gives way, the low places open first (the set)
-const TILE = 256, wrap = (x, n) => ((x % n) + n) % n;
-function beads(F) {
-  const M = 27, B = 6, r = rng(909), P = [], H = []; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) P.push([(i + 0.5 * (j % 2) + 0.5 + 0.6 * (r() - 0.5)) / M, (j + 0.5 + 0.6 * (r() - 0.5)) / M, r()]);
-  for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) H.push([(i + 0.5 * (j % 2) + 0.5 + 0.8 * (r() - 0.5)) / B, (j + 0.5 + 0.8 * (r() - 0.5)) / B, r()]);
-  const near = (L, n, x, y, w, fn) => { const gi = Math.floor(x * n), gj = Math.floor(y * n); for (let b = -w; b <= w; b++) for (let a = -w; a <= w; a++) { const q = L[wrap(gj + b, n) * n + wrap(gi + a, n)]; let dx = x - q[0], dy = y - q[1]; dx -= Math.round(dx); dy -= Math.round(dy); fn(q, dx * dx + dy * dy); } };
-  // (heaps some 60 nm wide, a crease between any two, and on them the beads)
-  const heap = (x, y) => { let h = 0; near(H, B, x, y, 2, (q, d) => { const R = (0.60 + 0.24 * q[2]) / B, e = d / (R * R); if (e < 1) h = Math.max(h, Math.sqrt(1 - e) * (0.8 + 0.2 * q[2])); }); return h; };
-  const hs = P.map(q => heap(wrap(q[0], 1), wrap(q[1], 1))); P.forEach((q, i) => q.push(hs[i]));
-  return F.relief(TILE, (x, y) => { let h = 0; near(P, M, x, y, 2, (q, d) => { const R = (0.52 + 0.14 * q[2]) / M, e = d / (R * R); if (e < 1) h = Math.max(h, 1.5 * q[3] + 0.52 * Math.sqrt(1 - e) + 0.12 * q[2]); }); return Math.max(h, 1.5 * heap(x, y) - 0.05); }, 7.0);
-}
+const TILE = 256;
 // the lamina, the felt that lines the inside of the wall: fine threads across each other, none quite straight, some missing. (Here
 // some 25 nm apart and 7 thick; in life a denser felt of 3.5 nm threads, 14 nm deep.)
 function felt(F) {
@@ -353,6 +175,34 @@ const poreAt = F => { const out = []; for (const q of pores()) { if (q.p[1] < -0
 function ribosome(F) { const G = tubes(); G.tube([[-8, 9, 0], [-3, 12, 1], [4, 12, 0], [9, 8, 0]], [6, 10.5, 10, 5], 7, '#6e58a0', { flat: 1.05 }); G.tube([[-9, 21, 2], [0, 24, 0], [9, 21, -1]], [4.5, 7, 4], 6, '#8d78bb'); const m = G.done(F, 0); for (let i = 0; i < F.count(m); i++) m.kind[4 * i] = PART.ribo; return m; }
 const riboAt = F => { const r = rng(28), Q = pores().filter(q => q.far < 0.3), pole = norm(FN), put = [], out = []; for (let i = 0; i < 9000 && put.length < 170; i++) { const [a, b] = onb(pole), t = r() * TAU, d = 0.20 * Math.sqrt(r()); if (r() < smooth(0.08, 0.20, d)) continue; let p = norm(add(pole, add(mul(a, d * Math.cos(t)), mul(b, d * Math.sin(t))))); if (put.length && r() < 0.55) { const o = put[Math.floor(r() * put.length)], [x, y] = onb(o); p = norm(add(o, add(mul(x, 30 * NM * Math.cos(t)), mul(y, 30 * NM * Math.sin(t))))); } if (Q.some(q => dist(q.p, p) < 86 * NM) || put.some(q => dist(q, p) < 28.5 * NM)) continue; put.push(p); const [x] = onb(p), w = r() * TAU, y = cross(p, x), X = add(mul(x, Math.cos(w)), mul(y, Math.sin(w))); out.push({ p: sub(mul(p, 1 + 23 * NM), FN), q: quatBasis(X, p, cross(X, p)), s: 0.94 + 0.12 * r(), tint: [1, 1, 1, 1] }); } return F.crowd(out, { of: 'nuc.ribo' }); };
 
+// ================================================================ the chromosomes: from nanometres to model units ==
+// how open a place is, all that stands over it counted (nanometres)
+function open_(F, m, bvh, reach, rays = 40, floor = 0) {
+  const n = F.count(m), r = rng(3); for (let i = 0; i < n; i++) { const p = F.at(m.pos, i), N = F.at(m.nrm, i), [a, b] = onb(N), w = r() * TAU; let occ = 0; for (let k = 0; k < rays; k++) { const q = Math.sqrt((k + .5) / rays), t = k * 2.399963 + w, z = Math.sqrt(1 - q * q), x = q * Math.cos(t), y = q * Math.sin(t), d = [0, 1, 2].map(e => a[e] * x + b[e] * y + N[e] * z), h = bvh.ray(p[0] + N[0] * 1.5, p[1] + N[1] * 1.5, p[2] + N[2] * 1.5, d[0], d[1], d[2], reach, false); if (h < reach) occ += 1 - (h / reach) ** 2; } m.ao[i] = Math.max(floor, 1 - occ / rays); }
+  F.smoothed(m, [m.ao], 1); for (let i = 0; i < n; i++) m.sun[i] = 0.10 + 0.90 * smooth(0.15, 0.75, m.ao[i]); return m;
+}
+const small = m => { for (const k of ['pos', 'from', 'thick']) if (m[k]) for (let i = 0; i < m[k].length; i++) m[k][i] *= NM; return m; };
+function dyeBed(F, m) {
+  open_(F, m, F.bvh(m), 420);
+  F.paint(m, (p, N, i) => { const c = C.colourAt(p[0], p[1], p[2]), in_ = c.q.u < 0; return { col: c.col, rough: 0.80, wet: 0.10, part: in_ ? PART.lump : PART.bed, grain: in_ ? 7 : 2, strength: 0.25 + 0.75 * c.up }; }); return m;
+}
+// (a strand is lit half as the ground it lies on: so the real ones and those of the tile are one stuff)
+const soft = (m, n, up, k) => { for (let i = 0; i < n; i++) m.nrm.set(norm(mix3(m.nrm.slice(3 * i, 3 * i + 3), up(i), k)), 3 * i); };
+const dress = (F, q, part) => { const m = F.mesh(q.pos, q.idx, { nrm: q.nrm, from: q.from, fromN: q.nrm.map((_, i) => (i % 3 === 1 ? 1 : 0)), uv: q.uv, tan: q.tan, pig: q.pig }); for (let i = 0; i < F.count(m); i++) m.kind[4 * i] = part; return m; };
+const yarnMesh = once2(F => {
+  const { L } = C.yarn(), all = dress(F, C.strands(L, { step: p => 1.5, sides: p => 6, rough: 0.30 }), PART.yarn);
+  const ground = C.bedMesh(F, wav, 30000), up = m => { for (let i = 0; i < F.count(m); i++) m.pos[3 * i + 1] += C.AT * C.ride(m.pos[3 * i], m.pos[3 * i + 2]) - 6; return m; }, B = F.bvh([all, up(ground)]), m = C.overGround(F, all, C.yarn().floor, -4); console.log('  strands:', F.tris(all), 'triangles, to be seen', F.tris(m));
+  open_(F, m, B, 95); const n = F.count(m); m.cut = new Float32Array(2 * n);
+  F.paint(m, (p, N, i) => { const c = F.at(m.from, i), y = c[1] - C.AT * C.ride(c[0], c[2]), k = C.colourAt(c[0], y, c[2], true), l = 0.94 + 0.12 * ((m.pig[i] * 0.618) % 1); return { col: k.col.map(v => v * l), rough: 0.78, wet: 0.12, part: PART.yarn, grain: 5, strength: 1 }; });
+  for (let i = 0; i < n; i++) { const c = F.at(m.from, i), w = C.ride(c[0], c[2]), X = [c[0] + C.MID[0], c[2]], l = Math.hypot(...X) || 1; m.pos[3 * i + 1] -= C.AT * w; m.cut.set([w * 0.1, wav([X[0] / l * 0.78, 0.626, X[1] / l * 0.78]) - 1], 2 * i); } const O = Array.from({ length: n }, (_, i) => { const c = F.at(m.from, i), [a, b] = C.slope(c[0], c[2], 9); return norm([-a, 1, -b]); }); soft(m, n, i => O[i], .42); delete m.from; delete m.fromN; return m;
+});
+function once2(f) { let v; return F => v || (v = f(F)); }
+function pathMesh(F) {
+  const L = C.dnaPath(), all = dress(F, C.strands(L, { step: () => 1.1, sides: () => 6, rough: 0.16 }), PART.path), B = F.bvh(all), m = C.topOnly(F, all, B, { low: 5 }); console.log('  the path:', F.tris(all), 'triangles, to be seen', F.tris(m)); open_(F, m, B, 70); const n = F.count(m); m.cut = new Float32Array(2 * n);
+  F.paint(m, (p, N, i) => { const k = 0.92 + 0.16 * ((m.pig[i] * 0.618 + 0.3) % 1), d = smooth(-250, -40, p[1]); return { col: mix3(lin('#a596b8'), lin(C.OURS), d).map(v => v * k), rough: 0.78, wet: 0.12, part: PART.path, grain: 5, strength: 1 }; }); soft(m, n, () => [0, 1, 0], .36);
+  for (let i = 0; i < n; i++) m.cut[2 * i] = dist(F.at(m.pos, i), F.at(m.from, i)) * NM; return m;
+}
+
 export default {
   file: 'nucleus', unit: 4e-6, uses: ['../../data/dna.bin'], sun: null,
   models: {
@@ -372,27 +222,18 @@ export default {
       mat: { family: 'lacquer', grain: true }, close: { px: 60, seat: 1.2, Z: -6.4 }, levels: [{ tris: 100, px: 23 }], closed: undefined, seen: ['two halves'],
       build(F) { return { mesh: [ribosome(F)], crowds: { 'nuc.ribos': riboAt(F) } }; },
     },
-    'nuc.terr': {   // the 45 others and the two nucleoli
-      mat: { family: 'lacquer', grain: true }, close: { px: 1000, seat: 1.2, Z: -5.6 }, levels: [{ tris: 42000, px: 8 }], closed: undefined,
-      seen: ['one fibre to follow for a whole turn', 'gaps to look down between the clouds', 'number 4 at once', 'some pressed to the envelope'],
-      build(F) {
-        const all = ropes(F), L = lumps(F), B = F.bvh([...all, ...L]), rest = F.merge([...all.filter((_, i) => !chains().C[i].lit), ...L]); sky(F, rest, B, { reach: 0.085 });
-        return { mesh: [topDown(F, seen(F, rest, B))], maps: { 'nuc.beads': { nrm: beads(F), q: 0.8 }, 'nuc.felt': { nrm: felt(F), q: 0.8 } } };
-      },
+    'nuc.bed': {   // the chromosomes: one relief that fills the nucleus from wall to wall
+      f32: true,
+      mat: { family: 'dry', grain: true }, close: { px: 1000, seat: 1.2, Z: -5.6 }, levels: [{ tris: 17000, px: 8 }], closed: undefined, seen: ['patches that fill it, narrow winding gaps between', 'one warmer than the others', 'a hollow by the way down'],
+      build(F) { const m = C.bedMesh(F, wav, 17000); dyeBed(F, m); return { mesh: [F.clusters(small(m))], maps: { 'nuc.chain': { nrm: C.wovenTile(512), q: 0.86 }, 'nuc.strand': { nrm: C.strandTile(512), q: 0.82 }, 'nuc.felt': { nrm: felt(F), q: 0.8 } } }; },
     },
-    'nuc.four': {   // number 4 as it lies round you
-      mat: { family: 'lacquer', grain: true }, close: { px: 1000, seat: 1.2, Z: -6.0 }, levels: [{ tris: 24000, px: 8 }], closed: undefined, seen: ['one gold cloud, its fibre easy to follow'],
-      build(F) { const all = ropes(F), k = chains().C.findIndex(c => c.lit), n4 = cloud4(F, chains().four), own = hollow(F, all[k], chains().four.R), rest = [...all.filter((_, i) => i !== k), own], B = F.bvh(rest); sky(F, own, B, { reach: 0.075 }); sky(F, n4, F.bvh([...rest, n4]), { reach: 0.075 }); const m = F.merge([own, n4]); return { mesh: [topDown(F, seen(F, m, B, { keep: p => len(p) < 0.06 && p[1] > -0.05 }))] }; },
+    'nuc.yarn': {   // the chain itself near the way down, strand by strand
+      mat: { family: 'dry', grain: true }, close: { px: 1000, seat: 1.2, Z: -6.3 }, levels: [{ tris: 40000, px: 8 }], closed: undefined, seen: ['a strand to follow for a whole turn', 'strands under strands'],
+      build(F) { return { mesh: [F.clusters(small(yarnMesh(F)))] }; },
     },
-    'nuc.four.page': {   // and as it lies on a page, where the DNA in it stands turned
-      mat: { family: 'lacquer', grain: true }, close: { px: 1000, seat: 1.2, Z: -6.0 }, levels: [{ tris: 24000, px: 8 }], closed: undefined, seen: ['one gold cloud, its fibre easy to follow'],
-      build(F) { const all = ropes(F, true), k = chains().C.findIndex(c => c.lit), n4 = cloud4(F, chains().page), own = hollow(F, all[k], chains().four.R), rest = [...all.filter((_, i) => i !== k), own], B = F.bvh(rest); sky(F, own, B, { reach: 0.075 }); sky(F, n4, F.bvh([...rest, n4]), { reach: 0.075 }); const m = F.merge([own, n4]); return { mesh: [topDown(F, seen(F, m, B, { keep: p => len(p) < 0.06 && p[1] > -0.05 }))] }; },
+    'nuc.path': {   // the DNA's own way through the hollow, a strand round every string of its spools
+      mat: { family: 'dry', grain: true }, close: { px: 700, seat: 1.2, Z: -6.4 }, levels: [{ tris: 14000, px: 8 }], closed: undefined, seen: ['loose loops'],
+      build(F) { return { mesh: [F.clusters(small(pathMesh(F)))] }; },
     },
   },
 };
-if (process.argv[2] === 'look') {
-  const t0 = Date.now(), { C, four, page } = chains(); console.log('sim', Date.now() - t0, 'ms beads', C.reduce((s, c) => s + c.P.length, 0));
-  for (const c of [four, page]) { const w = c.P.slice(c.hold[0], c.hold[1]), d = c.spools.map(q => { let b = 9; for (let i = 0; i + 1 < c.P.length; i++) { const a = c.P[i], u = sub(c.P[i + 1], a), t = clamp(dot(sub(q, a), u) / dot(u, u)); b = Math.min(b, dist(q, mad(a, u, t))); } return b / c.R; }).sort((a, b) => a - b); console.log(c.page ? 'page' : 'round you', 'spools: in R', d.filter(v => v < 1).length, 'in .85R', d.filter(v => v < 0.85).length, 'of', d.length, 'worst', d.slice(-5).map(v => v.toFixed(2)).join(), 'beads', c.P.length, 'top nm', Math.max(...w.map(p => p[1] + c.R)) / NM); }
-  let worst = 9, touch = 0, n = 0; C.forEach((a, i) => C.slice(i + 1).forEach(b => { let m = 9; for (const p of a.P) for (const q of b.P) { const d = dist(p, q) - a.R - b.R; if (d < m) m = d; } worst = Math.min(worst, m); n++; if (m < 0.02) touch++; })); console.log('nearest two territories, um', worst * UM, 'under .08um', touch);
-  let bend = 9, self = 0, tot = 0; for (const c of C) for (let i = 1; i + 1 < c.P.length; i++) { const l = dist(c.P[i - 1], c.P[i + 1]) / c.B; if (l < bend) bend = l; tot++; for (let j = i + 4; j < c.P.length; j++) if (dist(c.P[i], c.P[j]) < 1.7 * c.R) { self++; break; } } console.log('tightest', bend.toFixed(2), 'overlapping', self, 'of', tot);
-}
