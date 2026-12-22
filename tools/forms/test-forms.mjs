@@ -157,6 +157,9 @@ await part('runs', async () => {
   const g2 = run(good, '--check'), g3 = run(good), g4 = run(good, '--check'); ok(g0.code === 0 && g1.code === 0 && same.code === 0, 'a file just written is that of its sources'); ok(g2.code === 1 && /STALE/.test(g2.out), 'after a change to the packer it is stale'); ok(g3.code === 0 && !/^building/m.test(g3.out) && g4.code === 0, 'and written again without building a model');
 });
 await part('proofs', async () => {
-  for (const f of ['hand', 'mitochondrion', 'blanket']) { const def = (await import(`./proofs/${f}.mjs`)).default; for (const n in def.models) { const r = await buildOne(def, n), B = r.meshes[n]; ok(!r.bad.length && r.s < 90, `${n}: ${B.map(F.tris).join(', ')} triangles in ${r.s.toFixed(1)} s${r.bad.length ? ': ' + r.bad.join('; ') : ''}`); } }
+  for (const f of ['hand', 'mitochondrion', 'blanket']) { const def = (await import(`./proofs/${f}.mjs`)).default; for (const n in def.models) { const r = await buildOne(def, n), B = r.meshes[n], q = r.stats.facets; ok(!r.bad.length && r.s < 90 && !(q && q[0] > q[2]), `${n}: ${B.map(F.tris).join(', ')} triangles in ${r.s.toFixed(1)} s${q ? `, ${q[0]} % of its outline over 0.5 px` : ''}${r.bad.length ? ': ' + r.bad.join('; ') : ''}`); } }
+  // a rich model's outline is a figure and a warning, never a failure; the entry says from what percent on
+  const coarse = facets => buildOne({ file: 'x', unit: 1, models: { ball: { mat: { family: 'dry' }, close: { px: 600, seat: 1.4, Z: 0 }, levels: [{ tris: 1e4, px: 12 }], facets, build: () => ({ mesh: ball(12) }) } } }, 'ball'), [w, f] = [await coarse(undefined), await coarse(100)], warns = r => r.say.some(l => /^~ facets: .*a warning/.test(l));
+  ok(!w.bad.length && !f.bad.length && warns(w) && !warns(f) && w.stats.facets[0] > 1, `facets: a coarse ball warns (${w.stats.facets[0]} %) and is not refused; over a number of its own it says nothing`);
 });
 console.log(`${bad ? bad + ' BAD' : 'all ok'}, ${((Date.now() - t00) / 1000).toFixed(0)} s`); process.exitCode = bad ? 1 : 0;

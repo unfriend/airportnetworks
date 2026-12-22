@@ -51,9 +51,13 @@ ao`, and `win: [Z in, Z out]`; Z falls as the story goes), `maps: { name: F.imag
 `F.clusters(m, leaveOf)` stores a wide mesh so that what leaves the view first is drawn no more. Files read by a model:
 `src: ['name']` in its entry, `F.src('name')` in `build`, the folder by `--src`.
 
-**What `run` checks**: triangles a level; `facets` (at most 1 % of the outline over 0.5 px at the `close` size; `outline: [parts]`
-looks at those parts alone); `gaps: 0.02` with `parts` and `names` (what should be separate is); `closed: true`; your own
+**What `run` checks**: triangles a level; `gaps: 0.02` with `parts` and `names` (what should be separate is); `closed: true`; your own
 `checks: [F.ends(..), F.unique(crowd)]`. `node tools/forms/test-forms.mjs [part ..]` tests the kit itself and the loader (a minute).
+
+**What it only prints**: `facets`, how many of the outline's edges lie over half a pixel off the round form at the `close` size, and the
+worst (`outline: [parts]` looks at those parts alone). No rich model keeps 1 % of that within the triangles a Quest 3 allows, so it never
+fails a model: `facets: 40` in the entry says from what percent on `run` and `--check` warn (1 where nothing is said). Write
+the figure you accept once you have looked at the outline; a warning later says that an edit made it coarser.
 
 **What saves an evening.** Look from six sides in clay before you paint. A field needs a `cell` three times finer
 than its smallest fold; most of the time a loft is the answer. Give `light` the parts that stand near (`bvh: F.bvh([..])`).
