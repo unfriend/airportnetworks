@@ -465,3 +465,21 @@ The voice stays unheard until someone listens to it.
 3. The scales: *Park inwards* (recommended): from the park inwards modelled; the Earth, the river and the city get only the tone curve, glints and the noise texture.
 4. A scene below 90 Hz after one round of simplification: *Settle at 72 Hz* (recommended): its marks are read at 72 Hz, and a run with the automatic quality on shows how often the story steps down.
 5. VR at the tissue scales: *A dark medium* (recommended): VR and AR show the same tissue, 90 Hz the target in both.
+
+## Stop A: what the tests found and the owner's answers (22 December 2026, about 04:05 UTC, by dialog)
+
+What stop A found (`docs/headset-runs.md`, parts 129 to 131; q3x, networks-v402):
+- `dive` holds 90 Hz today in AR and the VR picture at about 82 % GPU; the city and skin to liver sit at 90 %. 3.4 ms is not the story's (the 3.6 ms above). Its cold open builds in 2.6 to 6.0 s: the 3.0 s build mark is read over several cold opens.
+- The copy `dive2` equals `dive` in 11 of 12 chapters (the city flagged on one run).
+- The noise texture saves at least 1.66 ms in the city, 0.20 ms at the skin (under this plan's 0.5 ms mark) and costs 0.53 ms in VR at t 126.
+- The fill probe: a layer over each whole eye costs 0.26 ms (not 1.5 ms), and shading 0.0095 ms an operation over a whole eye at 500 operations, 0.0049 to 0.0068 at 2,000 (1.8 to 3.5 times section 5's 0.0027).
+- The picnic's glass adds 0.64 ms (skin alone) and 1.09 ms (skin and shirt) at the near view, every mark met; the size sweep saves 0.57 ms at 0.35 and 1.76 ms at 0.1.
+
+The owner's answers:
+1. Stop A: *Go with cuts* (recommended). The scenes are built after the owner's worn check of the picnic (stage 0 still gates stage 3), with these cuts:
+   - **The noise texture only where it saves:** the city's ground. The Earth and the river take it only where an A/B on q3x shows a saving; the cut faces keep today's grain until they are replaced.
+   - **The cut faces at the tissue scales become the dark medium plus carved geometry**, in AR and VR alike (this plan's own fallback for a saving under 0.5 ms, and question 5's answer).
+   - **Section 5's rules recalculated from the probe** (est., from part 130's figures): covering is cheap and shading dear, so fidelity comes from geometry and baked light even more than section 5 says. Planning figure 0.0095 ms an operation over a whole eye. A surface over about 30 % of an eye then runs at most about 150 operations a pixel (about 0.43 ms; the per-feature mark is 0.55 ms), a surface over a whole eye at most about 50. A full-view layer is costed at 0.26 ms plus its shading.
+   - **The glass as chosen** (skin and shirt); the shirt's layer (0.48 ms near) is the first cut if a band runs short.
+   - `glass.bin` (0.43 MB) leaves the picnic's downloads, or loads only for measuring, before any release.
+2. The noise texture in today's story: *Not into dive* (not the recommended option, which was the city only in both). `dive` stays exactly as it is; the noise texture goes only into `dive2`'s city when its scenes are built.
