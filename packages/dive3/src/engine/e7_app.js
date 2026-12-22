@@ -213,7 +213,7 @@ function loadSay() {
 // ---- to the card, before anything shows ----
 // All a set draws with goes to the card in the load, so its first frame has only drawing to do: its programs asked for (linked side
 // by side by the driver, one a frame, never waited for), its numbers (at most SEND_MB a frame) and its pictures, a strip at a time; and at
-// the end each thing drawn once with each of its materials (userData.alt: the others it may take), unseen, into a target of one pixel,
+// the end each thing drawn once with each of its materials (userData.alt: the others it may take), unseen, into a target of its own,
 // when its program is ready: the first use of a program costs a frame's time too, and at most one is first used in a frame.
 const SEND_MB = 1e6, SEND = { seen: new Set(), draw: [], sent: 0, sc: null, cam: null, put: null };
 const sendDone = n => { SEND.sent += n; if (SEND.sent < SEND_MB) return false; SEND.sent = 0; return true; };
@@ -256,8 +256,10 @@ function* diveSend(s) {
   for (const t of L.tex) { yield* sendPicture(t); on(); }
   s.primed = true;
 }
+// (the target as the headset's own is, four samples a pixel and a depth: a driver makes some of a program for the kind of target, and with a plain
+// one the first jump to chapter 9 still had two frames of 25 ms)
 function sendDraw(o) {
-  const r = GL.renderer, sc = SEND.sc = SEND.sc || new THREE.Scene(), rt = r.primeRT || (r.primeRT = new THREE.WebGLRenderTarget(1, 1)), was = r.getRenderTarget(), xr = r.xr.enabled, ar = r.autoClear;   // (primeRT and the camera that looks away: as primeStep's)
+  const r = GL.renderer, sc = SEND.sc = SEND.sc || new THREE.Scene(), rt = SEND.rt = SEND.rt || new THREE.WebGLRenderTarget(4, 4, { samples: HOST.session ? 4 : 0 }), was = r.getRenderTarget(), xr = r.xr.enabled, ar = r.autoClear;   // (primeRT and the camera that looks away: as primeStep's)
   if (!SEND.cam) { const c = SEND.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 10); c.position.set(0, 1e5, 0); c.lookAt(0, 2e5, 0); c.updateMatrixWorld(); }
   sc.children = GL.scene.children.filter(x => x.isLight).concat(o); r.xr.enabled = false; r.autoClear = false;
   try { r.setRenderTarget(rt); r.render(sc, SEND.cam); } finally { r.setRenderTarget(was); r.xr.enabled = xr; r.autoClear = ar; sc.children = []; }
@@ -317,7 +319,8 @@ function* divePanels() {
 // (diveSend); then the story, explore mode and the panels, and each thing drawn once (diveFirst). Seeking never builds.
 function init() {
   const S = LOAD.steps, n = SET_ORDER.length;
-  S.push(['Setting up the scene', () => buildScene($('#gl')), true], ['Setting up the scene', diveMake, true],
+  S.push(['Setting up the scene', function* () { buildScene($('#gl')); yield LOAD_REST; }, true], ['Setting up the scene', diveMake, true],   // (a frame each: the shell's card draws its new words in the next)
+   
     ['Fetching the models', diveFetch, true, 40], ['Fetching the models', diveGround, true]);
   SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true, 6], [l, () => diveSend(GL.sets[k]), true, 4]); });
   S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => diveSend({ group: DIVE.bg }), true],
@@ -405,7 +408,7 @@ return {
   peek: src => eval(src),
   dispose() {
     // timers left running must not write into the next story's panes (they share ids) or build this one after all
-    LOAD.gone = true; clearTimeout(LOAD.t); SEND.draw.length = 0; SEND.seen.clear(); clearTimeout(xrMsg.t);
+    LOAD.gone = true; clearTimeout(LOAD.t); SEND.draw.length = 0; SEND.seen.clear(); if (SEND.rt) SEND.rt.dispose(); if (SEND.put) { SEND.put.geometry.dispose(); SEND.put.material.dispose(); } SEND.rt = SEND.put = null; clearTimeout(xrMsg.t);
     if (GL.mo) GL.mo.disconnect();
     LENS.dispose();
     if (ZPANEL.el) ZPANEL.el.remove();   // (the read-out added to the shell's panel)

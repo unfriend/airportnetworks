@@ -22,6 +22,7 @@ function* diveMake() {
   GL.world.add(DIVE.root, GL.sets.scale.group);
   for (const k of DIVE_CHAIN) DIVE.root.add(GL.sets[k].group);
   yield; diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, GL.sets[k]])), DIVE.root);
+  yield LOAD_REST;
   diveIn = FORMS.load(diveFiles(DIVE.sets)); if (D3.prep) D3.prep(0, true);   // (both begun here: they go on in Workers while the page does the rest)
   GL.camera.near = 0.05; GL.camera.far = 50; GL.camera.updateProjectionMatrix();
   GL.stars.visible = false;   // (the shell's stars stay out: they know nothing of the lens's linear picture; a scene brings its own)

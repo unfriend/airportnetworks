@@ -126,7 +126,8 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
   the next frame; without one, or when no frame comes for 200 ms, 40 ms at a time. A step or a build gives `LOAD_REST` when it has
   done enough for one frame (a program asked for, 1 MB sent) or waits for something.
 - **Programs** are asked for one a frame and never waited for: the shell's `compile` would (`three-compat.js`, `link`), so `sendAsk` keeps a program's uniforms
-  from it. When one is ready (`isReady`) a frame asks its uniforms and the next draws with it once, into a target of one pixel.
+  from it. When one is ready (`isReady`) a frame asks its uniforms and the next draws with it once, into a small target with four samples
+  a pixel as the headset's own (with a plain one the driver made the rest of it at the first jump).
 - **The program's own start.** `e1_head.js` puts the story's function in brackets, so the browser compiles it off the main thread; nothing in its
   body may set a timer or make an `Error` (finding the line in 900 KB took a Quest 3 23 ms), so the load begins in a microtask.
 - `LOAD.ms` holds each turn's part of a step, ms: the first place to look when an opening is late.
