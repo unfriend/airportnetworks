@@ -133,13 +133,14 @@ void main() {
   vec4 fw = textureLod(uFar, uv, 3.0); float rf = 0.0;
   if (fw.a > 0.001) {
     vec4 f0 = texelFetch(uFar, q, 0); rf = mix(textureLod(uCc, uv, 3.0).r / fw.a, texelFetch(uCc, q, 0).r / max(f0.a, 1e-3), smoothstep(0.0, 0.5, f0.a));
-    float foot = max(rf * ${Math.sqrt(Math.PI / FAR).toFixed(4)}, 1.0), lod = max(log2(foot * 0.5) + 0.25, 0.0); vec2 d = dir;
+    float foot = max(rf * ${Math.sqrt(Math.PI / FAR).toFixed(4)}, 1.0), lod = max(log2(foot * 0.5) + 0.25, 0.0), has = 0.0; vec2 d = dir;
     for (int i = 0; i < ${FAR}; i++) {
-      float r = rf * sqrt((float(i) + 0.5) / ${FAR}.0); vec2 u = uv + d * uSize.zw * r; vec4 s = textureLod(uFar, u, lod);
+      float r = rf * sqrt((float(i) + 0.5) / ${FAR}.0); vec2 u = uv + d * uSize.zw * r; vec4 s = textureLod(uFar, u, lod); has += s.a;
       if (s.a > 0.0) oFar += s * smoothstep(r - 0.6 * foot - 0.5, r + 0.4 * foot, textureLod(uCc, u, lod).r / s.a);
       d = GOLD * d;
     }
     oFar = oFar.a > 1e-3 ? vec4(oFar.rgb / oFar.a, 1.0) : vec4(fw.rgb / fw.a, 1.0);
+    oFar *= smoothstep(0.02, 0.15, has / ${FAR}.0);   // (behind a close comb of hairs there is next to nothing to go by: left sharp, not guessed)
   }
   if (uNearOn < 0.5) return;
   float rn = 0.0, top = 0.0;                          // the largest near disc that may reach here; top comes in softly, or its squares would show
@@ -148,7 +149,7 @@ void main() {
   rn = min(rn * 1.15 + 1.0, uCoc.w);
   // under: a place that is itself not of the nearest things keeps its own light, spread over its own disc, and goes over
   // to what lies round about as the edge covers it; one that is takes that alone. So both sides of an outline meet
-  vec4 n0 = texelFetch(uNear, q, 0), own = texelFetch(uBack, q, 0), un = vec4(0.0); own.rgb = mix(own.rgb, oFar.rgb * own.a, smoothstep(0.6, 2.8, rf));
+  vec4 n0 = texelFetch(uNear, q, 0), own = texelFetch(uBack, q, 0), un = vec4(0.0); own.rgb = mix(own.rgb, oFar.rgb / max(oFar.a, 1e-3) * own.a, smoothstep(0.6, 2.8, rf) * oFar.a);
   float c0 = texelFetch(uCc, q, 0).g / max(n0.a, 1e-3);
   if (n0.a > 0.01 && c0 < 0.65 * top) {
     float foot = max(c0 * 0.56, 1.0), lod = max(log2(foot * 0.5) + 0.5, 0.0); vec2 d = dir;
@@ -167,14 +168,19 @@ void main() {
     dir = GOLD * dir;
   }
   oNear *= 1.06; if (oNear.a > 1.0) oNear /= oNear.a;
-  float has = min(own.a * 2.0, 1.0), k = max(1.0 - has, smoothstep(0.12, 0.48, oNear.a)) * smoothstep(0.0, 0.6, un.a);
-  if (has + k > 0.0) oUnder = vec4(mix(own.rgb / max(own.a, 1e-3), un.rgb / max(un.a, 1e-3), k), 1.0) * max(has, k);
+  float mine = min(own.a * 2.0, 1.0), k = max(1.0 - mine, smoothstep(0.12, 0.48, oNear.a)) * smoothstep(0.0, 0.6, un.a);
+  if (mine + k > 0.0) oUnder = vec4(mix(own.rgb / max(own.a, 1e-3), un.rgb / max(un.a, 1e-3), k), 1.0) * max(mine, k);
 }`,
-    // the glow on its way down: thirteen places, so a small light never jumps from one square to the next; the first time
+    // the glow on its way down: thirteen places, so a small light never jumps from one square to the next. The first time only
+    // what is brighter than a lit surface goes in (a surface's own glow is a veil: the curve is steep near black), and
     // single bright pixels count less (no sparks)
     down: `layout(location = 0) out vec4 o; uniform sampler2D uSrc; uniform vec4 uStep;
-vec4 tap(vec2 e) { return vec4(clean(textureLod(uSrc, vUv + e * uStep.xy, 0.0).rgb), 1.0); }
-vec4 box(vec4 a, vec4 b, vec4 c, vec4 d, float w) { vec4 s = (a + b + c + d) * 0.25; return s * (w * (uStep.z > 0.5 ? 1.0 / (1.0 + luma(s.rgb)) : 1.0)); }
+vec4 tap(vec2 e) {
+  vec3 c = clean(textureLod(uSrc, vUv + e * uStep.xy, 0.0).rgb);
+  if (uStep.z > 0.5) { float l = max(c.r, max(c.g, c.b)); l *= l * l; c *= l / (l + 1.0); }
+  return vec4(c, 1.0);
+}
+vec4 box(vec4 a, vec4 b, vec4 c, vec4 d, float w) { vec4 s = (a + b + c + d) * 0.25; return s * (w * (uStep.z > 0.5 ? 1.0 / (1.0 + 0.3 * luma(s.rgb)) : 1.0)); }
 void main() {
   vec4 m = tap(vec2(0.0)), a = tap(vec2(-2.0, -2.0)), b = tap(vec2(0.0, -2.0)), c = tap(vec2(2.0, -2.0)), d = tap(vec2(-2.0, 0.0)), e = tap(vec2(2.0, 0.0)),
     f = tap(vec2(-2.0, 2.0)), g = tap(vec2(0.0, 2.0)), h = tap(vec2(2.0, 2.0)), i = tap(vec2(-1.0, -1.0)), j = tap(vec2(1.0, -1.0)), k = tap(vec2(-1.0, 1.0)), l = tap(vec2(1.0, 1.0));
@@ -196,7 +202,7 @@ void main() {
     vec4 n[4]; n[0] = texelFetch(uPic, clamp(p + ivec2(1, 0), ivec2(0), m), 0); n[1] = texelFetch(uPic, clamp(p - ivec2(1, 0), ivec2(0), m), 0);
     n[2] = texelFetch(uPic, clamp(p + ivec2(0, 1), ivec2(0), m), 0); n[3] = texelFetch(uPic, clamp(p - ivec2(0, 1), ivec2(0), m), 0);
     float hi = max(max(max(n[0].a, n[1].a), max(n[2].a, n[3].a)), c);
-    if (c < -0.6) { vec4 f = texture(uFarG, vUv); if (f.a > 0.05) B = mix(B, f.rgb / f.a, smoothstep(0.6, 2.8, w)); }
+    if (c < -0.6) { vec4 f = texture(uFarG, vUv); if (f.a > 0.01) B = mix(B, f.rgb / f.a, smoothstep(0.6, 2.8, w) * smoothstep(0.02, 0.3, f.a)); }
     float e = hi - c;
     if (c < -1.0 && e > 1.0 && hi > -2.5) {                      // an edge before a blurred ground: multisampling mixed the two; keep the edge's share
       vec4 F = vec4(0.0), S = vec4(0.0);              // F: the edge's colour; S: the ground's, on the side away from it
@@ -217,7 +223,7 @@ void main() {
     col = B;
   }
   vec3 g = texture(uGlowT, vUv).rgb;
-  col += (0.062 * g * g / (g + 0.09) + 0.016 * g) * uLook.x;
+  col += 0.1 * g * uLook.x;
   vec2 v = vUv - 0.5; col *= 1.0 + (0.03 - 0.72 * dot(v, v)) * uLook.y;
   col = d3Curve(col);
   col = mix(col, col * vec3(0.99, 0.993, 0.975) + vec3(0.008, 0.0115, 0.0165), uLook.z);
