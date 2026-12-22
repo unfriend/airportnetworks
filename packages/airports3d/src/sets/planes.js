@@ -2,8 +2,8 @@
 // each a pure function of the time. What never changes about a flight stands in one float texture (a row a plane), read by
 // the vertex shaders, which work out where it is (FLY below; at() is the same in JavaScript, for the choice of detail);
 // update() sets uniforms only. look() sorts the planes the eye can see, some frames apart, into near and far ones: a list
-// of row numbers in a small texture, near ones first. Four draws: the near models, the far ones, the marks (each plane's
-// soft shadow, its lamps, a turboprop's propellers) and the trails. The shapes: sets/jets.js.
+// of row numbers in a small texture, near ones first. Four draws: the near models, the far ones, the marks (each
+// plane's lamps, a near one's faint shadow, a turboprop's propellers) and the trails. The shapes: sets/jets.js.
 const PLANES = (() => {
   const { NET, mulberry } = AIRNET, sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
   // M: every flight's round trip is a whole share of this many seconds, so the clock may start again at 0 and stay exact
@@ -11,8 +11,10 @@ const PLANES = (() => {
   // the fans' planes (which leaves when: as the highlights' seeds and spread, SPEC.md) and the story's own large ones
   const FANS = [['AMS', 5], ['ANC', 6]], SPREAD = 0.5, BIG = { exA: 0, exB: 1, path: 2 };
   // made-up airlines: muted paints, as light reflects from them; two to a plane, and how they are laid on
-  const PAINT = [[0.014, 0.030, 0.085], [0.200, 0.020, 0.028], [0.018, 0.098, 0.110], [0.300, 0.100, 0.022], [0.022, 0.078, 0.044], [0.290, 0.185, 0.040], [0.070, 0.150, 0.250], [0.100, 0.014, 0.034], [0.055, 0.064, 0.078], [0.062, 0.040, 0.105], [0.022, 0.062, 0.170], [0.230, 0.066, 0.070]], OWN = [0.180, 0.019, 0.021];   // (OWN: the story's own large plane's)
-  const D = { step: 0, e: 0, n: 0, tries: 0, rows: null, data: null, jets: null, cell: null, long: 0, mid: 0, near: 0, at: {} };
+  const PAINT = [[0.014, 0.030, 0.085], [0.200, 0.020, 0.028], [0.018, 0.098, 0.110], [0.300, 0.100, 0.022], [0.022, 0.078, 0.044], [0.290, 0.185, 0.040], [0.070, 0.150, 0.250], [0.100, 0.014, 0.034], [0.055, 0.064, 0.078], [0.062, 0.040, 0.105], [0.022, 0.062, 0.170], [0.230, 0.066, 0.070]], OWN = [0.150, 0.013, 0.016];   // (OWN: the story's own large plane's)
+  // how far along its way a flight is, by its share of its time in the air (0 to 1): it gathers speed and slows down
+  const way = x => (x < RAMP ? x * x / (2 * RAMP * (1 - RAMP)) : x > 1 - RAMP ? 1 - (1 - x) * (1 - x) / (2 * RAMP * (1 - RAMP)) : (x - 0.5 * RAMP) / (1 - RAMP));
+  const D = { step: 0, e: 0, n: 0, k: 0, tries: 0, rows: null, data: null, jets: null, cell: null, long: 0, mid: 0, near: 0, at: {} };
 
   // ================= which flights: a fixed, seeded choice =================
   // The routes are gone through in a mixed order, busy airports' ones taken more readily, and each flight taken adds its
@@ -80,6 +82,34 @@ const PLANES = (() => {
       }
       return true;
     },
+    // who goes first when there are to be fewer: the flights through the busiest sky, so what is left is spread evenly
+    () => {
+      const d = D.data, n = D.n, load = new Float32Array(n), order = Array.from({ length: n }, (_, i) => i);
+      for (let i = 0; i < n; i++) { const a = 32 * i; for (let k = 1; k < 10; k += 2) { const s = k / 10; load[i] += D.cell[cellOf(d[a] * (1 - s) + d[a + 4] * s, d[a + 1] * (1 - s) + d[a + 5] * s, d[a + 2] * (1 - s) + d[a + 6] * s)] / 5; } load[i] = 0.7 * load[i] + 0.6 * d[a + 16]; }
+      order.sort((a, b) => load[a] - load[b]).forEach((i, k) => { d[32 * i + 16] = (k + 0.5) / n; }); return true;
+    },
+    // no two fly as one: a flight that would keep another company, the same way over the same ground, leaves at another time
+    // (the first four minutes, every three seconds: T knows who was in a cell of sky at a moment, W which way each one goes round)
+    ms => {
+      const t0 = performance.now(), d = D.data, T = D.slot || (D.slot = new Uint16Array(1 << 18)), W = D.ways || (D.ways = new Float32Array(3 * D.n)), S = 70, spot = w => Math.floor((w + 1) * 52);
+      for (; D.k < D.n; D.k++) {
+        if (performance.now() - t0 > ms) return false;
+        const i = D.k, a = 32 * i, o = 3 * i, th = d[a + 8], sn = Math.sin(th), wait = d[a + 22], r = mulberry(9000 + i);
+        W[o] = (d[a + 1] * d[a + 6] - d[a + 2] * d[a + 5]) / sn; W[o + 1] = (d[a + 2] * d[a + 4] - d[a] * d[a + 6]) / sn; W[o + 2] = (d[a] * d[a + 5] - d[a + 1] * d[a + 4]) / sn;
+        const meets = (p, put) => {
+          let bad = 0;
+          for (let j = 0; j < S; j++) {
+            const c = 2 * ((3.4 * j * d[a + 10] + p) % 1), x = (c % 1 - 0.5 * wait) / (1 - wait); if (x <= 0 || x >= 1) continue;
+            const s = c < 1 ? way(x) : 1 - way(x), w1 = Math.sin((1 - s) * th) / sn, w2 = Math.sin(s * th) / sn, h = ((spot(w1 * d[a] + w2 * d[a + 4]) * 11027 + spot(w1 * d[a + 1] + w2 * d[a + 5]) * 105 + spot(w1 * d[a + 2] + w2 * d[a + 6])) * 71 + j) & 262143;
+            if (put) T[h] = 2 * i + (c < 1 ? 2 : 3); else if (T[h]) { const q = 3 * ((T[h] >> 1) - 1); bad += (W[o] * W[q] + W[o + 1] * W[q + 1] + W[o + 2] * W[q + 2]) * (c < 1 === !(T[h] & 1) ? 1 : -1) > 0.75 ? 1 : 0.1; }
+          }
+          return bad;
+        };
+        let p = d[a + 11], best = meets(p); for (let k = 0; k < 4 && best > 0.5; k++) { const p1 = r(), b = meets(p1); if (b < best) { best = b; p = p1; } }
+        d[a + 11] = p; meets(p, true);
+      }
+      D.slot = null; return true;
+    },
     // the fans' planes after the everyday ones, a fan a turn, then the large ones
     ...FANS.map(([c, seed], f) => () => {
       let i = f ? D.big : D.every = D.n; const u = NET.index.get(c), order = mulberry(seed), r = mulberry(seed + 40); D.at['fan' + f] = [i, 0];
@@ -88,7 +118,7 @@ const PLANES = (() => {
     }),
     () => {   // (the two that fly London to New York are one plane to the viewer: the same draw of the seed)
       const L = NET.index.get('LHR'), J = NET.index.get('JFK'); let i = D.big;
-      for (const [mode, kind, paint] of [[3, 1, [0, 5, 1]], [4, 1, [0, 5, 1]], [5, 1, [0, 5, 1]]]) row(i++, L, J, 0.87, 0, mulberry(77), { mode, kind, paint, big: 5.8 });
+      for (const [mode, kind, paint] of [[3, 1, [0, 5, 1]], [4, 1, [0, 5, 1]], [5, 1, [0, 5, 1]]]) row(i++, L, J, 0.87, 0, mulberry(77), { mode, kind, paint, big: 3.9 });
       D.rows = i; return true;
     },
   ];
@@ -103,7 +133,10 @@ uniform vec2 uFan; uniform vec4 uBN[3], uBA[3], uBB[3], uBG[3]; uniform vec3 uBF
 vec3 gN, gF, gU, gR; float gL, gVis, gSel, gC0, gC1; int gMode; vec4 gQ, gK, gA, gB, gD, gE;
 float sm(float x) { x = clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
 vec4 fl(int i, int k) { return texelFetch(tFl, ivec2(k, i), 0); }
-int listed(int k) { k += uOff; return int(texelFetch(tLs, ivec2(k & 63, k >> 6), 0).r + 0.5); }
+// (gHush: 1, or less where another plane stands too near it on the screen and it steps aside: sort() below says since when)
+float gHush; int listed(int k) {
+  k += uOff; vec2 q = texelFetch(tLs, ivec2(k & 63, k >> 6), 0).rg; gHush = q.g > 0.0 ? 1.0 - sm((uNow - q.g) * 2.0) : q.g < 0.0 ? sm((uNow + q.g) * 2.0) : 1.0; return int(q.r + 0.5);
+}
 // how far along its way a flight is, by its time in the air: it gathers speed and slows down
 float way(float x) { x = clamp(x, 0.0, 1.0); const float r = ${RAMP}, v = 1.0 / (1.0 - r); return x < r ? v * x * x / (2.0 * r) : x > 1.0 - r ? 1.0 - v * (1.0 - x) * (1.0 - x) / (2.0 * r) : v * (x - 0.5 * r); }
 // from far off, past the globe's edge: planes stand high here, and against black space a rim of them would look like debris in orbit
@@ -125,7 +158,7 @@ void fly(int i) {
     } else { s = clamp((uFan[mode - 1] - fl(i, 7).w * ${SPREAD.toFixed(2)}) / ${(1 - SPREAD).toFixed(2)}, 0.0, 1.0); gQ = vec4(1.0, s, s, s); vis = 1.0; }
     float off = texelFetch(tOff, ivec2(i & 63, i >> 6), 0).r, xr = off > 0.0 ? sm((uNow - off) * 2.0) : off < 0.0 ? 1.0 - sm((uNow + off) * 2.0) : 0.0;
     vis *= 1.0 - max(max(r4.y * shut(uCut.x), r4.z > 0.5 ? shut(clamp(uCut.y - r4.z + 1.0, 0.0, 1.0)) : 0.0), xr * uCut.z);
-    vis *= mix(uIso.x < -0.5 ? 1.0 : is(uIso.x, gK.w), uIso.y < -0.5 ? 1.0 : is(uIso.y, gK.w), uIso.z); gVis = vis;
+    vis *= gHush * mix(uIso.x < -0.5 ? 1.0 : is(uIso.x, gK.w), uIso.y < -0.5 ? 1.0 : is(uIso.y, gK.w), uIso.z); gVis = vis;
     // it comes off the ground small and is gone when it has landed (sooner grown where a page's eye is near and all planes are small)
     float th = gD.x, out0 = min(s, 1.0 - s) * th; vis *= sm(out0 / min(0.055 * uK, 0.42 * th));
     gN = arcPos(gA.xyz, gB.xyz, s, vec4(gA.w, gB.w, gD.xy)); gU = normalize(gN);
@@ -148,8 +181,8 @@ const vec4 RAD = vec4(${JETS.KINDS.map(k => k.R.toFixed(4)).join(', ')});
   const make = W => {
     const { U, mat, K } = W, group = new THREE.Group(), J = D.jets, N = D.rows, { COMM_COLORS, INTER_COLOR } = AIRNET; group.name = 'planes';
     const tex = (data, w, h, f) => { const t = new THREE.DataTexture(data, w, h, f, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
-    const TW = 64, listH = Math.ceil(2 * N / TW), list = new Float32Array(TW * listH), off = new Float32Array(TW * Math.ceil(N / TW));
-    const tLs = tex(list, TW, listH, THREE.RedFormat), tOff = tex(off, TW, Math.ceil(N / TW), THREE.RedFormat), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+    const TW = 64, listH = Math.ceil(2 * N / TW), list = new Float32Array(2 * TW * listH), hush = new Float32Array(N), off = new Float32Array(TW * Math.ceil(N / TW));
+    const tLs = tex(list, TW, listH, THREE.RGFormat), tOff = tex(off, TW, Math.ceil(N / TW), THREE.RedFormat), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
     const F = { tFl: { value: tex(D.data.subarray(0, N * COLS * 4), COLS, N, THREE.RGBAFormat) }, tMod: { value: tex(J.data, J.w, J.h, THREE.RGBAFormat) }, tLs: { value: tLs }, tOff: { value: tOff },
       uT: { value: 0 }, uNow: { value: 0 }, uShare: { value: 1 }, uK: { value: 1 }, uMin: { value: 0 }, uRim: { value: 0 }, uWC: { value: 0 }, uEye: { value: V3(3.6, 0, 0) }, uCut: { value: V3() }, uIso: { value: V3(-1, -1, 1) }, uSel: { value: V3(-1, -1, 1) },
       uPal: { value: [...COMM_COLORS, INTER_COLOR].map(c => V3(...c)) }, uFan: { value: new THREE.Vector2() }, uBN: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBF: { value: [0, 1, 2].map(() => V3(1, 0, 0)) }, uBA: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBB: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBG: { value: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 1)) }, uPx: { value: 0.001 } };
@@ -181,10 +214,8 @@ void main() {
     // the body: a grey belly under a stripe of the airline's colour, which sweeps up over the tail; windows, doors, the cockpit's glass
     float rear = x + (kind == 3 ? 0.03 : 0.045) * y;
 #ifdef HERO
-    // (the story's own: its whole body in the airline's colour, to be seen over cloud and sea alike; a pale line under the
-    // windows that opens over the tail, a pale belly)
-    float rise = 1.25 * smoothstep(0.58, 0.99, x), wide = 0.085 + 0.16 * smoothstep(0.60, 0.95, x);
-    alb = mix(vC1.rgb, white, band(-0.10 - wide + rise, -0.10 + rise, y)); alb = mix(alb, white * vec3(0.72, 0.75, 0.80), 1.0 - edge(-0.62, y)); alb = mix(alb, white, 1.0 - edge(0.012 + 0.006 * y, x));
+    // (the story's own: warm white, a grey belly, between them a deep red line that opens over the tail)
+    alb = mix(vec3(0.430, 0.410, 0.375), vC1.rgb, 1.0 - edge(-0.10 + 2.5 * smoothstep(0.66, 0.93, x), y)); alb = mix(alb, vec3(0.170, 0.176, 0.190), 1.0 - edge(-0.34 - 0.9 * smoothstep(0.58, 0.80, x), y));
 #else
     alb = mix(alb, grey, 1.0 - edge(-0.46, y)); alb = mix(alb, vC1.rgb, band(-0.46, -0.24, y) * (pat == 4 ? 0.0 : 1.0));
     if (pat == 1) { alb = mix(alb, vC2.rgb, band(0.765, 0.79, rear)); alb = mix(alb, vC1.rgb, edge(0.79, rear)); }
@@ -217,13 +248,13 @@ void main() {
     float tip = kind == 0 ? 0.4535 : kind == 1 ? 0.462 : kind == 2 ? 0.4375 : 0.47, e = fwidth(vX) + 1e-6, l = max(line(vX - 0.74, e), line(fract(z * 9.0) / 9.0 - 0.05, px) * step(0.74, vX));
 #ifdef HERO
     l = max(l, 0.8 * max(line(vX - 0.62, e), line(fract(z * 17.0) / 17.0 - 0.03, px) * step(0.62, vX) * step(vX, 0.74)) * step(0.075, z) * step(z, 0.40)); l = max(l, 0.5 * line(vX - 0.17, e));
-    alb = mix(alb, alb * 0.86, smoothstep(0.075, 0.09, vX) * (1.0 - smoothstep(0.55, 0.62, vX)) * step(z, 0.40)); tip = 0.470;   // (the walkway's darker grey)
+    alb *= 0.82; alb = mix(alb, alb * 0.86, smoothstep(0.075, 0.09, vX) * (1.0 - smoothstep(0.55, 0.62, vX)) * step(z, 0.40)); tip = 0.470;   // (the walkway's darker grey)
 #endif
     alb *= 1.0 - 0.32 * l * step(z, tip) * (1.0 - smoothstep(0.03, 0.10, e)); alb = mix(alb, pat == 3 ? vC2.rgb : vC1.rgb, edge(tip, z) * (kind == 3 ? 0.0 : 1.0));
     occ = 0.72 + 0.28 * smoothstep(R * 0.8, R * 2.4, z);
   } else if (part == 2) { alb = kind == 3 ? white : vec3(0.150, 0.166, 0.196);
 #ifdef HERO
-    alb = mix(vec3(0.40), alb, edge(0.08, vX)); alb *= 1.0 - 0.30 * line(vX - 0.68, fwidth(vX) + 1e-6);
+    alb = mix(vec3(0.40), vC1.rgb, edge(0.08, vX)); alb *= 1.0 - 0.30 * line(vX - 0.68, fwidth(vX) + 1e-6);
 #endif
   } else if (part == 3) {
     // the fin: the airline's colour, on some with a slanted band of the second one
@@ -253,6 +284,9 @@ void main() {
   } else if (part == 7) { alb = mix(vec3(0.16, 0.145, 0.135), vec3(0.060, 0.056, 0.054), smoothstep(0.85, 1.1, vX)); shine = 0.7; }
   else if (part == 8) { alb = grey; occ = 0.8; }
   if (part < 3 || part == 8) alb = mix(alb, vTi.rgb, vTi.a);   // (the communities' colours wash over the whole plane a little)
+#ifdef HERO
+  alb *= 1.0 - 0.22 * vS.w;
+#endif
   alb *= 1.0 - 0.16 * vS.w;   // (white on white: a shade greyer over cloud, as the eye would have it)
   // ---- the light: the sun and the sky, the light the Earth throws up, the sun's own image on the paint
   float up = dot(n, p), nl = max(dot(n, uSun), 0.0), hi = mu + 0.05, nv = max(dot(n, v), 0.0); vec3 sun = sunLight(hi), sky = skyLight(hi) * vec3(0.92, 1.0, 1.12), low = upLight(sun, sky, hi, vS.w);
@@ -267,6 +301,8 @@ void main() {
   // (what the paint mirrors: the ground below, a bright line of haze, then the deep sky; at the rim, against white cloud, a little darker)
   vec3 r = reflect(-v, n); float rh = dot(r, p); c += (mix(low * 0.8, sky * 0.7, smoothstep(-0.08, 0.10, rh)) + sky * 1.0 * exp(-rh * rh * 60.0)) * fr * shine * 0.8;
   c *= 1.0 - 0.30 * smoothstep(0.55, 0.95, 1.0 - nv) * smoothstep(0.0, 0.2, mu);
+  // (by night no black cut-out: the moon on its back and its rim, its own lamps on the wings' roots, the engines and the tail)
+  c += night * (alb * (vec3(0.060, 0.078, 0.125) * (0.30 + 0.70 * max(up, 0.0)) + vec3(1.0, 0.84, 0.62) * (part == 1 || part == 4 ? 0.50 * exp(-max(z - R, 0.0) * 9.0) : part == 2 ? 0.40 : 0.0)) + vec3(0.070, 0.095, 0.160) * fr);
   c = c * (1.0 + 0.30 * vC2.w) + glow;
   gl_FragColor = vec4(finish(haze(c, p, v, mu, length(vP) - 1.0)), uA);
 }`;
@@ -302,7 +338,7 @@ void main() {
     // ================= the far ones: the same silhouette, lit at its corners =================
     const far = draw('planes far', J.far, ids(J.farAt, J.w - J.farAt), 7, { side: THREE.DoubleSide,
       vs: LG.GLSL + LIT + `
-uniform samplerCube tSky; varying vec3 vC;
+uniform samplerCube tSky; uniform float uPx; varying vec3 vC;
 void main() {
   int i = listed(gl_InstanceID); fly(i); if (gL <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   int k = int(gK.x + 0.5), id = int(position.x + 0.5); vec4 m = texelFetch(tMod, ivec2(id, 2 * k), 0), q = texelFetch(tMod, ivec2(id, 2 * k + 1), 0);
@@ -311,40 +347,47 @@ void main() {
   vec4 c1 = fl(i, 6); int part = int(m.w + 0.5), pat = int(c1.w + 0.5); vec3 livery = paint(c1.rgb);
   vec3 alb = part == 0 ? vec3(0.500, 0.510, 0.522) : part == 3 ? livery : part == 4 ? (pat == 0 || pat == 4 ? livery : vec3(0.36)) : vec3(0.128, 0.143, 0.174);
   if (part == 0) { if (q.y < -0.5) alb = mix(vec3(0.165, 0.182, 0.212), livery, 0.5); if (m.x < -0.9) alb = mix(alb, livery, 0.85); }
+  // (a few pixels of it are one glint: all as bright as its back, and no dark side to it)
+  float tiny = 1.0 - smoothstep(10.0, 24.0, gL / (uPx * distance(uEye, gN))); alb = mix(alb, vec3(0.62, 0.61, 0.58), 0.85 * tiny); n = normalize(mix(n, p, 0.75 * tiny));
   alb = mix(alb, livery * 1.5, (part < 3 ? 0.45 : 0.0) * uWC);
   vec3 cq = cloudAt(p); float mu = dot(p, uSun) + 0.05, up = dot(n, p); vec3 sun = sunLight(mu), sky = skyLight(mu) * vec3(0.92, 1.0, 1.12), low; float cov = smoothstep(0.1, 0.6, cloudy(textureLod(tSky, cq, 4.0).b, cq)); low = upLight(sun, sky, mu, cov);
-  alb *= 1.0 - 0.30 * cov;   // (white on white: a shade greyer over cloud, as the eye would have it)
+  alb *= 1.0 - 0.42 * cov;   // (white on white: a shade greyer over cloud, as the eye would have it)
   vec3 h = normalize(uSun + v); float nh = max(dot(n, h), 0.0);
   vec3 c = alb * (sun * max(dot(n, uSun), 0.0) * 0.88 + mix(low, sky * 1.25, 0.5 + 0.5 * up)) + sun * 0.35 * pow(nh, 60.0);
-  if (part == 0) c += vec3(1.0, 0.70, 0.38) * 0.10 * (1.0 - smoothstep(-0.08, 0.08, mu));
+  if (part == 0) c += vec3(1.0, 0.66, 0.34) * 0.08 * (1.0 - smoothstep(-0.08, 0.08, mu));
   vC = finish(haze(c * (1.0 + 0.30 * gSel), p, v, mu, length(P) - 1.0)); gl_Position = projectionMatrix * viewMatrix * w;
 }`,
       fs: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }' });
 
     // ================= the marks: each plane's soft shadow on the ground, the sea or the clouds, its lamps, its propellers =================
     const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
-    // the near ones and the story's own have all QN marks, the far ones their shadow and one lamp: corners numbered through, and
+    // the near ones and the story's own have all QN marks, the far ones one lamp: corners numbered through, and
     // which plane and which mark a corner is, worked out from its number (uNear: how many planes have them all)
-    const QN = 10, QF = 2, NEAR = PAGE ? 110 : 16, QM = (NEAR + 3) * QN + N * QF, qc = new Float32Array(QM * 12), qi = new Uint16Array(QM * 6), uNear = { value: 0 };
+    const QN = 10, NEAR = PAGE ? 110 : 16, QM = (NEAR + 3) * QN + N, qc = new Float32Array(QM * 12), qi = new Uint16Array(QM * 6), uNear = { value: 0 };
     for (let q = 0; q < QM; q++) for (let c = 0; c < 4; c++) { qc.set([c & 1 ? 1 : -1, c & 2 ? 1 : -1, q], 3 * (4 * q + c)); qi.set([4 * q, 4 * q + 1, 4 * q + 2, 4 * q + 1, 4 * q + 3, 4 * q + 2], 6 * q); }
     const marks = draw('planes marks', qi, qc, 6.5, { side: THREE.DoubleSide, more: over, uniforms: { uNear },
       vs: LG.GLSL + `
-uniform samplerCube tSky, tFlow; uniform float uPx; uniform int uNear; varying vec2 vQ; varying vec4 vC; varying vec3 vG; flat varying float vW;
+uniform samplerCube tSky, tFlow; uniform float uPx; uniform int uNear; varying vec2 vQ; varying vec4 vC; flat varying float vW;
 void none() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
 float pulse(float x, float a, float w) { return sm(1.0 - abs(x - a) / w); }
 void main() {
-  int id = int(position.z + 0.5), all = uNear * ${QN}, what = id < all ? id % ${QN} : (id - all) % ${QF}; bool lone = id >= all; int i = listed(id < all ? id / ${QN} : uNear + (id - all) / ${QF}); fly(i);
-  vQ = position.xy; vW = float(what); vC = vec4(0.0); vG = vec3(0.0); if (gL <= 0.0) { none(); return; }
+  int id = int(position.z + 0.5), all = uNear * ${QN}, what = id < all ? id % ${QN} : 1; bool lone = id >= all; int i = listed(id < all ? id / ${QN} : uNear + id - all); fly(i);
+  vQ = position.xy; vW = float(what); vC = vec4(0.0); if (gL <= 0.0) { none(); return; }
   int k = int(gK.x + 0.5); vec3 mid = gN - gF * gL * 0.5, p = normalize(mid); float mu = dot(p, uSun);
   if (what == 0) {
-    // where the sun's ray through the plane meets the ground, or the top of a cloud that lies between
-    float a = sm((mu - 0.06) / 0.25); if (a <= 0.0) { none(); return; }
-    vec3 along = (uSun - p * mu) / max(mu, 0.22); float h = length(mid) - 1.0, g = textureLod(tFlow, p, 0.0).b * 0.05; vec3 q = normalize(p - along * max(h - g, 0.0)), cq = cloudAt(q);
-    float d = cloudy(textureLod(tSky, cq, 1.0).b, cq), top = 0.0115 + 0.0125 * clamp((d - 0.16) / 0.62, 0.0, 1.0); bool cl = d > 0.30 && h > top + 0.004;
-    if (cl) q = normalize(p - along * (h - top));
-    vec3 f = normalize(gF - q * dot(gF, q)), s = cross(f, q), c = normalize(q + (f * vQ.y + s * vQ.x) * gL * 0.62);
-    float r = cl ? top + 0.001 : textureLod(tFlow, c, 0.0).b * 0.05 + 0.0016; a *= sm((h - r) / 0.004);
-    vG = c; if (gMode > 2) a *= 0.80; vC = vec4(lone ? 1.0 : 0.0, clamp(h * 0.020 / gL, 0.010, 0.036), 0.0, a); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(c * (1.0 + r), 1.0); if (a < 0.004) none(); return;
+    // faint and soft, as from so high up: a little way from the sun, further as it sinks but never more than about the plane's own
+    // length (it is there to tie the plane to the ground), and gone before the evening. On the ground or on the clouds below,
+    // out for a moment between the two; only what is large on the screen has one, and the story's own
+    vec4 seen = projectionMatrix * viewMatrix * modelMatrix * vec4(mid, 1.0); if (seen.w <= 0.0) { none(); return; }   // (and never without its plane)
+    float a = sm((mu - 0.10) / 0.35) * (1.0 - smoothstep(0.85, 1.05, max(abs(seen.x), abs(seen.y)) / seen.w)) * (gMode > 2 ? 1.0 : sm((gL / (uPx * distance(uEye, gN)) - 26.0) / 40.0)); if (a <= 0.0) { none(); return; }
+    vec3 cq = cloudAt(p); float cov = smoothstep(0.24, 0.42, cloudy(textureLod(tSky, cq, 4.0).b, cq)), h = length(mid) - 1.0 - mix(textureLod(tFlow, p, 1.0).b * 0.05, 0.0150, cov), sz = sqrt(max(1.0 - mu * mu, 1e-6)), far = 1.1 * gL * (1.0 - exp(-max(h, 0.0) * sz / (mu * 1.1 * gL)));
+    vec3 q = normalize(p - (uSun - p * mu) / sz * far), f = normalize(gF - q * dot(gF, q)), s = cross(f, q); float w = 0.060 + 0.070 * sm(h / (gL * 1.8)), k = 0.56 + 1.3 * w; vQ *= k; vec3 c = normalize(q + (f * vQ.y + s * vQ.x) * gL);
+    // (seen far from its plane, by a low eye, it would be a second plane: it goes as the two come apart in the view)
+    vec3 to = q * (length(mid) - max(h, 0.0)) - mid, e0 = normalize(uEye - mid); a *= 1.0 - smoothstep(1.4, 4.6, length(to - e0 * dot(to, e0)) / gL);
+    a *= sm(h / 0.006) * mix(0.42, 0.30, sm(h / (gL * 1.8))) * (1.0 - 4.0 * cov * (1.0 - cov)); if (a < 0.003) { none(); return; }
+    // (drawn as if it lay a little nearer the eye, so no hill cuts a piece out of it)
+    vec4 W0 = modelMatrix * vec4(c * (1.0 + mix(textureLod(tFlow, c, 0.0).b * 0.05 + 0.0012, 0.0160, cov)), 1.0), e = projectionMatrix * viewMatrix * vec4(mix(W0.xyz, cameraPosition, 0.007 / distance(uEye, c)), 1.0);
+    vC = vec4(0.0, w, 0.0, a); gl_Position = projectionMatrix * viewMatrix * W0; gl_Position.z = e.z / e.w * gl_Position.w; return;
   }
   float night = 1.0 - smoothstep(-0.06, 0.16, mu), t1 = fract(uTime / 1.35 + gK.z), flash = pulse(t1, 0.05, 0.035) + pulse(t1, 0.16, 0.035), beat = pow(0.5 + 0.5 * sin(6.2831853 * (uTime / 1.1 + gK.z * 3.7)), 5.0), big = 1.0;
   vec4 m = lone ? vec4(-0.45, 0.02, 0.0, 0.0) : texelFetch(tMod, ivec2(${J.spots - 1} + min(what, 7), 2 * k), 0); if (gMode > 2 && what < 3) m.y -= 0.0105;
@@ -361,9 +404,9 @@ void main() {
   vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z) * gL; dist = distance(uEye, P); vec3 e0 = (uEye - P) / dist;
   if (what > 7) { float b = max(dot(gF, e0), 0.0); c = vec3(1.0, 0.95, 0.86) * low * (0.25 * smoothstep(0.0, 0.5, b) + 1.4 * pow(b, 12.0)); big = 1.5; }
   else if (lone) {
-    // (far off: one soft white point that flashes, a breath of red between; brighter where it lands or takes off towards us)
+    // (far off: one small warm point that flashes, a breath of red between; brighter where it lands or takes off)
     float s = gQ.y, out0 = min(s, 1.0 - s) * gD.x; low = 1.0 - smoothstep(0.05, 0.13, out0);
-    c = mix(vec3(0.62, 0.64, 0.70), vec3(1.0, 0.92, 0.80), low) * (0.30 + 0.45 * low) + vec3(0.9, 0.93, 1.0) * flash * 0.9 + vec3(0.8, 0.10, 0.06) * beat * 0.35; c *= mix(0.0, 1.0, night); big += 0.5 * min(flash, 1.0);
+    c = mix(vec3(0.86, 0.60, 0.36), vec3(1.0, 0.88, 0.70), low) * (0.34 + 0.42 * low) + vec3(1.0, 0.94, 0.86) * flash * 0.45 + vec3(0.8, 0.10, 0.06) * beat * 0.22; c *= night; big += 0.3 * min(flash, 1.0);
   } else {
     // red left, green right, white at the tail, white flashes at the tips, a red beacon that swells and fades
     c = what == 1 ? vec3(1.0, 0.06, 0.03) : what == 2 ? vec3(0.05, 1.0, 0.28) : what == 3 ? vec3(0.85, 0.88, 1.0) * 0.7 : vec3(1.0, 0.05, 0.03) * beat * 1.4;
@@ -376,15 +419,14 @@ void main() {
   e.xy += vQ * r * length(modelMatrix[0].xyz); vC = vec4(c, 0.0); gl_Position = projectionMatrix * e;
 }`,
       fs: `
-uniform samplerCube tSky; varying vec2 vQ; varying vec4 vC; varying vec3 vG; flat varying float vW;
+varying vec2 vQ; varying vec4 vC; flat varying float vW;
 // how far from a limb that runs from a to b, r0 thick at a, r1 at b
 float limb(vec2 p, vec2 a, vec2 b, float r0, float r1) { vec2 q = p - a, d = b - a; float t = clamp(dot(q, d) / dot(d, d), 0.0, 1.0); return length(q - d * t) - mix(r0, r1, t); }
+float join(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
 void main() {
-  if (vW < 0.5) {   // the shadow: the plane's own outline, its edge as soft as it is high; a little lighter on cloud, which light goes through
-    vec2 q = vec2(abs(vQ.x), vQ.y) * 0.62; float w = vC.g, d = limb(q, vec2(0.0, 0.45), vec2(0.0, -0.47), 0.040, 0.026);
-    d = min(d, min(limb(q, vec2(0.03, 0.11), vec2(0.48, -0.145), 0.066, 0.012), limb(q, vec2(0.0, -0.385), vec2(0.150, -0.455), 0.036, 0.012))); if (vC.r < 0.5) d = min(d, limb(q, vec2(0.158, 0.18), vec2(0.158, 0.06), 0.024, 0.020));
-    vec3 p = normalize(vG), cq = cloudAt(p); float cov = smoothstep(0.12, 0.42, cloudy(textureCube(tSky, cq).b, cq));
-    float a = vC.a * uA * mix(0.42, 0.34, cov) * (1.0 - smoothstep(-w, w * 1.6, d)); gl_FragColor = vec4(vec3(0.008, 0.016, 0.034) * a, a); return;
+  if (vW < 0.5) {   // the shadow: the plane's outline, its limbs run into one another as they blur
+    vec2 q = vec2(abs(vQ.x), vQ.y); float w = vC.g, d0 = limb(q, vec2(0.0, 0.45), vec2(0.0, -0.47), 0.045, 0.030), d1 = limb(q, vec2(0.03, 0.11), vec2(0.48, -0.145), 0.070, 0.020), d2 = limb(q, vec2(0.0, -0.385), vec2(0.150, -0.455), 0.036, 0.016);
+    float d = join(join(d0, d1, w), d2, w), a = 1.0 - smoothstep(-w * 1.1, w * 1.1, d); a *= vC.a * uA; gl_FragColor = vec4(vec3(0.008, 0.016, 0.034) * a, a); return;
   }
   float r = dot(vQ, vQ);
   if (vW > 5.5 && vW < 7.5) {   // a propeller's disc: the blades' blur, brighter where they pass
@@ -400,9 +442,9 @@ void main() {
     for (let s = 0; s <= SEG; s++) { tc.set([s / SEG, -1, 0, s / SEG, 1, 0], 6 * s); if (s < SEG) ti.set([2 * s, 2 * s + 2, 2 * s + 1, 2 * s + 1, 2 * s + 2, 2 * s + 3], 6 * s); }
     const trails = draw('planes trails', ti, tc, 7.5, { side: THREE.DoubleSide, more: over,
       vs: LG.GLSL + `
-varying vec3 vQ, vP; varying vec4 vC;
+uniform float uPx; varying vec4 vQ; varying vec3 vP; varying vec4 vC;
 void main() {
-  int i = listed(gl_InstanceID); fly(i); vQ = vec3(position.xy, 1.0); vP = vec3(0.0); vC = vec4(0.0);
+  int i = listed(gl_InstanceID); fly(i); vQ = vec4(position.xy, 1.0, 9.0); vP = vec3(0.0); vC = vec4(0.0);
   float th, s, a, len, full = 0.70; vec3 A, B; vec4 g; vec3 tint;
   if (gMode > 2) {
     // the story's own plane: its trail as long as the way it has just come, clean behind its engines
@@ -418,19 +460,20 @@ void main() {
   s = clamp(s, 0.0, 1.0);
   vec3 P = arcPos(A, B, s, g), t = P - arcPos(A, B, s - 0.004 / th, g), p = normalize(P); P -= p * len * 0.06;
   float mu = dot(p, uSun) + 0.05; vec3 side = normalize(cross(t, uEye - P)); float w = len * (0.21 + 0.24 * pow(position.x, 1.25));
-  // (the ribbon faces the eye; its two streaks stand apart along the wings, so from the side they are one)
-  vQ.z = abs(dot(side, normalize(cross(t, p)))); P += side * position.y * w; vec4 W = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(W.xyz)); vec3 c = sunLight(mu) * 0.30 + skyLight(mu) * 0.55;
+  // (the ribbon faces the eye; its two streaks stand apart along the wings, so from the side they are one; vQ.w: its width in
+  // pixels, never drawn under a few: a streak thinner than a pixel is drawn wider and fainter, or it breaks into a comb)
+  float one = uPx * distance(uEye, P); vQ.w = w / one; vQ.z = abs(dot(side, normalize(cross(t, p)))); P += side * position.y * max(w, 2.4 * one); vec4 W = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(W.xyz)); vec3 c = sunLight(mu) * 0.30 + skyLight(mu) * 0.55;
   c = mix(c, tint * tint * (c * 1.6 + 0.42), 0.92 * uWC); vP = P; if (gMode == 0) a *= 1.0 - 0.8 * past(P);
-  vC = vec4(finish(haze(c, p, v, mu, length(P) - 1.0)), a * max(mix(0.10, full, smoothstep(-0.10, 0.12, mu)), 0.60 * uWC) * mix(0.38, 1.0, smoothstep(0.0, 0.40, dot(p, v))));
+  vC = vec4(finish(haze(c, p, v, mu, length(P) - 1.0)), a * max(mix(gMode > 2 ? 0.26 : 0.10, full, smoothstep(-0.10, 0.12, mu)), 0.60 * uWC) * mix(0.38, 1.0, smoothstep(0.0, 0.40, dot(p, v))));
   gl_Position = projectionMatrix * viewMatrix * W;
 }`,
       fs: `
-varying vec3 vQ, vP; varying vec4 vC;
+varying vec4 vQ; varying vec3 vP; varying vec4 vC;
 void main() {
   // two cords, thin and sharp behind the engines; they swell, sink into beads, run into one and come apart into wisps
   float q = vQ.x, k = smoothstep(0.05, 0.60, q), fp = length(fwidth(vP)), n1 = mix(texture(tVol, vP * 21.0).a, 0.5, smoothstep(0.0006, 0.0021, fp)), n2 = mix(texture(tVol, vP * 90.0).a, 0.5, smoothstep(0.0002, 0.0007, fp)), wob = (n1 - 0.5) * 0.5 * smoothstep(0.05, 0.5, q);   // (seen along itself it would break into a comb)
-  float sep = mix(0.66, 0.16, k) * vQ.z, w = mix(0.085, 0.40, smoothstep(0.0, 0.9, q)), a0 = (vQ.y - sep + wob) / w, a1 = (vQ.y + sep + wob) / w;
-  float c = min(exp(-a0 * a0) + exp(-a1 * a1), 1.0) * (1.0 - smoothstep(0.80, 1.0, abs(vQ.y)));
+  float slim = min(vQ.w / 2.4, 1.0), sep = mix(0.66, 0.16, k) * vQ.z * slim, w1 = mix(0.085, 0.40, smoothstep(0.0, 0.9, q)) * slim, w = length(vec2(w1, 0.75 / max(vQ.w, 2.4))), a0 = (vQ.y - sep + wob) / w, a1 = (vQ.y + sep + wob) / w;
+  float c = min((exp(-a0 * a0) + exp(-a1 * a1)) * w1 / w, 1.0) * (1.0 - smoothstep(0.80, 1.0, abs(vQ.y)));
   float a = vC.a * uA * c * smoothstep(0.0, 0.03, q) * pow(1.0 - q, 1.1);
   if (a < 0.003) discard;
   a *= mix(1.0, smoothstep(0.30, 0.66, n1 * 0.55 + n2 * 0.45) * 1.5, smoothstep(0.06, 0.55, q));
@@ -469,7 +512,7 @@ void main() {
       const w = known ? (e >= 1 ? 1 : 0) : sm((e - 0.92) / 0.08);
       if (a > 0 && w > 0) {
         const air = EX.th / 0.030 / (1 - RAMP), wait = 3, H = air + wait, c = (((t - (known ? S.world_ex_t : 0)) / H) % 2 + 2) % 2, home = c < 1, f = (c % 1) * H, x = Math.min(1, Math.max(0, (f - wait) / air));
-        const s = x < RAMP ? x * x / (2 * RAMP * (1 - RAMP)) : x > 1 - RAMP ? 1 - (1 - x) * (1 - x) / (2 * RAMP * (1 - RAMP)) : (x - 0.5 * RAMP) / (1 - RAMP), g = home ? 1 - s : s;
+        const s = way(x), g = home ? 1 - s : s;
         put(1, EX, g, home ? -1 : 1, BL[1] * a * w * ground(g, EX.th), f < wait ? Math.PI : 0, sm(f / wait), true);
       }
       const p = S.world_path, b = sm(S.world_path_a / 0.6) * near1;
@@ -486,9 +529,9 @@ void main() {
     // viewer's time, not the story's (taken back half way, it goes back from where it stands)
     const turn = since => now() - Math.max(0, 0.5 - (now() - since));
     const eased = (u, v) => { if (u.y !== v) { from.set(u, u.x === v ? turn(from.get(u) || 0) : now()); u.x = drawn ? u.y : v; u.y = v; } u.z = Math.min(1, (now() - (from.get(u) || 0)) * 2); };
-    const P = { t: 0, share: 1, fan: [0, 0], key: 0 };
+    const P = { t: 0, share: 1, seen: 1, fan: [0, 0], key: 0 };
     function update(S, t) {
-      clock = t; P.t = F.uT.value = ((t % M) + M) % M; F.uNow.value = now(); P.share = F.uShare.value = S.world_planes; F.uWC.value = S.world_wcomm;
+      clock = t; P.t = F.uT.value = ((t % M) + M) % M; F.uNow.value = now(); P.share = S.world_planes; F.uWC.value = S.world_wcomm;
       F.uCut.value.set(S.world_rnd, S.world_tgt, S.world_xrm); eased(F.uIso.value, S.world_iso); eased(F.uSel.value, S.world_sel);
       P.fan[0] = S.world_ams_a > 0 ? S.world_ams : 0; P.fan[1] = S.world_anc_a > 0 ? S.world_anc : 0; F.uFan.value.set(P.fan[0], P.fan[1]); big(S, t);
     }
@@ -501,51 +544,73 @@ void main() {
       if (mode > 2) { const b = F.uBN.value[mode - 3]; _c.set(b.x, b.y, b.z); return b.w; }
       let vis = 1, trail = d[a + 23];
       if (!mode) {
-        vis = sm((P.share * 1.08 - d[a + 16]) / 0.08); if (vis <= 0) return 0;
-        const c = 2 * ((P.t * d[a + 10] + d[a + 11]) % 1), f = c % 1, x = Math.min(1, Math.max(0, (f - 0.5 * d[a + 22]) / (1 - d[a + 22])));
-        s = x < RAMP ? x * x / (2 * RAMP * (1 - RAMP)) : x > 1 - RAMP ? 1 - (1 - x) * (1 - x) / (2 * RAMP * (1 - RAMP)) : (x - 0.5 * RAMP) / (1 - RAMP); if (c >= 1) s = 1 - s;
+        vis = sm((P.seen * 1.08 - d[a + 16]) / 0.08); if (vis <= 0) return 0;
+        const c = 2 * ((P.t * d[a + 10] + d[a + 11]) % 1), f = c % 1; sw[i] = c < 1 ? 1 : -1; const x = Math.min(1, Math.max(0, (f - 0.5 * d[a + 22]) / (1 - d[a + 22])));
+        s = way(x); if (c >= 1) s = 1 - s;
       } else { const f = P.fan[mode - 1]; if (f <= 0) return 0; s = Math.min(1, Math.max(0, (f - d[a + 31] * SPREAD) / (1 - SPREAD))); }
       const e = 6 * i, sn = calc[e], w1 = sn < 1e-6 ? 1 - s : Math.sin((1 - s) * th) / sn, w2 = sn < 1e-6 ? s : Math.sin(s * th) / sn, r = 1 + d[a + 3] + (d[a + 7] - d[a + 3]) * s + calc[e + 1] * (1 - Math.pow(Math.abs(2 * s - 1), calc[e + 2]));
       _c.set((w1 * d[a] + w2 * d[a + 4]) * r, (w1 * d[a + 1] + w2 * d[a + 5]) * r, (w1 * d[a + 2] + w2 * d[a + 6]) * r);
       vis *= sm(Math.min(s, 1 - s) * th / Math.min(0.055 * F.uK.value, 0.42 * th)); return vis > 0 ? vis * d[a + 13] : trail && s > 0 ? -1 : 0;
     }
     const seen = [], trailed = []; let geoN = [0, 0, 0, 0];   // near, the story's, far, trails
-    function sort(cam, view) {
+    // two planes on top of each other on the screen look like one gone wrong: the later in the list steps aside for as long
+    // as they are, in the viewer's own half second. Small ones keep a little sky round them, so a busy place is a scatter of
+    // glints and no swarm; large ones make way for one they would touch, the largest only for one beside them on the same way
+    const sx = new Float32Array(N), sy = new Float32Array(N), sw = new Int8Array(N), head = new Int16Array(4096), next = new Int16Array(N), ways = D.ways, CELL = 40;
+    function crowd(n, jump) {
+      head.fill(-1);
+      for (let k = 0; k < n; k++) {
+        const i = seen[k]; if (i >= D.every) break;
+        const big1 = size[i] > 18, was = hush[i] > 0, m = was ? 1.3 : 1, far1 = Math.min(3, Math.ceil(m * (big1 ? 1.1 * size[i] : 26) / CELL)), X = Math.floor(sx[i] / CELL), Y = Math.floor(sy[i] / CELL); let no = false;
+        for (let y = Y - far1; y <= Y + far1 && !no; y++) for (let x = X - far1; x <= X + far1 && !no; x++) for (let j = head[(y & 63) * 64 + (x & 63)]; j >= 0; j = next[j]) {
+          const both = size[i] + size[j], r = m * (big1 ? 0.55 * both : Math.max(24, 0.6 * both)), dx = sx[i] - sx[j], dy = sy[i] - sy[j], q = dx * dx + dy * dy; if (q > r * r) continue;
+          if (big1 && (size[i] > 45 || q > 0.17 * both * both * m * m) && (ways[3 * i] * ways[3 * j] + ways[3 * i + 1] * ways[3 * j + 1] + ways[3 * i + 2] * ways[3 * j + 2]) * sw[i] * sw[j] < 0.8) continue; no = true; break;
+        }
+        if (was !== no) hush[i] = (no ? 1 : -1) * (jump ? 1e-3 : turn(Math.abs(hush[i])));
+        if (!no) { const c = (Y & 63) * 64 + (X & 63); next[i] = head[c]; head[c] = i; }
+      }
+    }
+    const put1 = (k, i) => { list[2 * k] = i; list[2 * k + 1] = hush[i]; };
+    function sort(cam, view, jump) {
       const e = W.eye, De = e.length(), aH = Math.acos(Math.min(1, 1 / De)), k = F.uK.value, m0 = F.uMin.value, M4 = _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(W.set.group.matrixWorld).elements;
+      const fx = 1 / (cam.projectionMatrix.elements[0] * F.uPx.value), fy = 1 / (cam.projectionMatrix.elements[5] * F.uPx.value);   // (from the screen's -1 to 1 to pixels)
       let n = 0, nt = 0, top = 0; bins.fill(0);
       for (let i = 0; i < N; i++) {
         const v = at(i); size[i] = 0; if (v === 0) continue;
         // behind the globe: further round than where the line of sight touches the sphere and then rises to its height
         const r = _c.length(), co = _c.dot(e) / (r * De), ang = Math.acos(Math.max(-1, Math.min(1, co))), hid = ang - aH - Math.acos(1 / Math.max(1, r)); if (hid > 0.32) continue;
-        let out = 0; if (view) { const w = M4[3] * _c.x + M4[7] * _c.y + M4[11] * _c.z + M4[15], x = M4[0] * _c.x + M4[4] * _c.y + M4[8] * _c.z + M4[12], y = M4[1] * _c.x + M4[5] * _c.y + M4[9] * _c.z + M4[13]; out = Math.max(Math.abs(x), Math.abs(y)) / Math.max(w, 1e-6); if (w <= 0) out = 99; }
+        const w = M4[3] * _c.x + M4[7] * _c.y + M4[11] * _c.z + M4[15], x = M4[0] * _c.x + M4[4] * _c.y + M4[8] * _c.z + M4[12], y = M4[1] * _c.x + M4[5] * _c.y + M4[9] * _c.z + M4[13], out = !view ? 0 : w <= 0 ? 99 : Math.max(Math.abs(x), Math.abs(y)) / Math.max(w, 1e-6);
         if ((d[32 * i + 23] || i >= D.big) && out < 2.4) trailed[nt++] = i;
         if (v < 0 || hid > 0.04 || out > (i < D.big ? 1.25 : 1.7)) continue;
+        sx[i] = w > 0 ? x / w * fx : 1e5 + 200 * i; sy[i] = w > 0 ? y / w * fy : 0;
         const dist = _c.distanceTo(e), L = d[32 * i + 19] > 2 ? v : Math.max(v * k, m0 * v * dist), px = L / dist / F.uPx.value * (isNear[i] ? 1.18 : 1);
         size[i] = px; bins[Math.min(63, Math.floor(8 * Math.log2(Math.max(1, px))))]++; seen[n++] = i;
       }
+      crowd(n, jump);
       // near: those that are larger on the screen than some 19 pixels, and never more than nearMax of them (the largest)
       let b = 63, c = 0; while (b > 0 && c + bins[b] <= nearMax) c += bins[b--]; const cut = Math.max(PAGE ? 19 : 26, Math.pow(2, (b + 1) / 8));
       // (the list: the near ones, the story's own, the far ones, then whose trails show)
-      let nn = 0, nh = 0; for (let j = 0; j < n; j++) { const i = seen[j], on = i < D.big && size[i] >= cut; isNear[i] = on ? 1 : 0; if (on) list[top++] = i; } nn = top;
-      for (let j = 0; j < n; j++) if (seen[j] >= D.big) { list[top++] = seen[j]; nh++; }
-      for (let j = 0; j < n; j++) if (seen[j] < D.big && !isNear[seen[j]]) list[top++] = seen[j];
-      for (let j = 0; j < nt; j++) list[top++] = trailed[j];
+      let nn = 0, nh = 0; for (let j = 0; j < n; j++) { const i = seen[j], on = i < D.big && size[i] >= cut; isNear[i] = on ? 1 : 0; if (on) put1(top++, i); } nn = top;
+      for (let j = 0; j < n; j++) if (seen[j] >= D.big) { put1(top++, seen[j]); nh++; }
+      for (let j = 0; j < n; j++) if (seen[j] < D.big && !isNear[seen[j]]) put1(top++, seen[j]);
+      for (let j = 0; j < nt; j++) put1(top++, trailed[j]);
       tLs.needsUpdate = true; geoN = [nn, nh, n - nn - nh, nt];
       near.geometry.instanceCount = nn; hero.geometry.instanceCount = nh; hero.material.uniforms.uOff.value = nn; far.geometry.instanceCount = n - nn - nh; far.material.uniforms.uOff.value = nn + nh;
-      uNear.value = nn + nh; marks.geometry.setDrawRange(0, 6 * ((nn + nh) * QN + (n - nn - nh) * QF)); trails.geometry.instanceCount = nt; trails.material.uniforms.uOff.value = n;
+      uNear.value = nn + nh; marks.geometry.setDrawRange(0, 6 * ((nn + nh) * QN + n - nn - nh)); trails.geometry.instanceCount = nt; trails.material.uniforms.uOff.value = n;
       for (const m of [near, hero, far, trails]) m.visible = m.geometry.instanceCount > 0; marks.visible = n > 0;
     }
     const _s = new THREE.Vector2(), _d = V3();   // (the way the camera looks, read from its matrix: a headset's eye keeps its pose only there)
     function look(r, cam) {
       F.uEye.value.copy(W.eye); const fr = r.info.render.frame; if (W.xr && last.fr === fr) return; last.fr = fr; drawn = true;
-      // (a page: planes shrink as the eye comes nearer, but less than they come nearer, and to about a quarter at most: who leans in
+      // (a page: planes shrink as the eye comes nearer, but less than they come nearer, and to a tenth at most: who leans in
       // to one sees it grow; never below 7 pixels; in a headset a plane has one size, as a model in the room has)
       const px = 2 / (cam.projectionMatrix.elements[5] * Math.max(1, r.getSize(_s).y)); F.uPx.value = W.xr ? 0.0007 : px;
-      F.uK.value = W.xr ? 1 : Math.max(0.26, Math.pow(Math.max(0.04, W.dist - 1) / 2.6, 0.55)); F.uMin.value = W.xr ? 0 : 7 * px / 0.0202; F.uRim.value = W.xr ? 0 : sm((W.dist - 1.35) / 0.8);
+      F.uK.value = W.xr ? 1 : Math.max(0.10, Math.pow(Math.max(0.04, W.dist - 1) / 2.6, 0.55)); F.uMin.value = W.xr ? 0 : 7 * px / 0.0202; F.uRim.value = W.xr ? 0 : sm((W.dist - 1.35) / 0.8);
+      P.seen = F.uShare.value = P.share * (W.xr ? 1 : 1 - 0.40 * sm((W.dist - 1.5) / 1.8));   // (from far off fewer of them, or they would be a rash)
       const E = cam.matrixWorld.elements, h = Math.max(0.05, W.dist - 1); _d.set(-E[8], -E[9], -E[10]).normalize(); const moved = last.eye.distanceTo(W.eye) / h, turned = _d.distanceTo(last.dir), jump = Math.abs(clock - last.t) > 0.6 || moved > 0.2 || turned > 0.15; last.n++;
-      const sig = P.share * 7 + P.fan[0] * 31 + P.fan[1] * 57 + F.uBN.value[0].w * 101 + F.uBN.value[1].w * 211 + F.uBN.value[2].w * 307;
+      const sig = P.seen * 7 + P.fan[0] * 31 + P.fan[1] * 57 + F.uBN.value[0].w * 101 + F.uBN.value[1].w * 211 + F.uBN.value[2].w * 307;
       if (!jump && last.n < 3) return; if (!jump && last.n < 8 && moved < 0.02 && turned < 0.02 && sig === last.w) return;
-      last.n = 0; last.t = clock; last.w = sig; last.eye.copy(W.eye); last.dir.copy(_d); sort(cam, !W.xr);
+      last.n = 0; last.t = clock; last.w = sig; last.eye.copy(W.eye); last.dir.copy(_d); sort(cam, !W.xr, jump);
     }
 
     // explore's closures: a byte an airport; a flight to or from a closed one shrinks away in the viewer's next half second
