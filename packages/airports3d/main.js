@@ -937,13 +937,17 @@ void main() {
   // the busier ones first; which stay is each route's own number against how crowded it is as seen from here, so they come and
   // go one by one, softly, as the globe comes nearer
   vec3 mid = normalize(aA + aB + 1e-4), mv = uEye - mid; float md = length(mv);
-  float mn = exp2(4.0 * (aN.x + aN.y + aN.z + aN.w)) * uPx.y * md / max(dot(mid, mv) / md, 0.30), keep = min(mix(0.20, 0.62, aR.y) / pow(1.0 + 2.6 * mn, 0.82) / THIN, 1.0);
+  float mn = exp2(4.0 * (aN.x + aN.y + aN.z + aN.w)) * uPx.y * md / max(dot(mid, mv) / md, 0.30), keep = min(mix(0.20, 0.62, aR.y) / pow(1.0 + 2.6 * mn, 0.82) / THIN, 1.0) * mix(0.45, 1.0, smoothstep(0.35, 1.7, length(uEye) - 1.0));
   float lot = fract(sin(dot(aA.xz + aB.yx, vec2(127.1, 311.7))) * 4375.85), on = smoothstep(lot * 0.88, lot * 1.12 + 1e-4, keep);
   // (by day only the trunk routes show at all: see few, below)
   float mday = smoothstep(0.05, 0.20, min(dot(aA, uSun), dot(aB, uSun))), mfew = clamp(0.34 * log2(1.0 + 4.0 * mn), 0.0, 0.91);
   on *= 1.0 - mday * (1.0 - smoothstep(mfew - 0.30, mfew - 0.14, 0.75 * aR.y + 0.25 * aR.z));
   if (on < 0.004) return;
   a *= on * mix(1.0 / keep, 1.0, mday);
+  // (close to the ground only the climbs out of the airports stay, see near below: a part with nothing of them is left out whole)
+  float all0 = mod(aR.w, 64.0), t0 = floor(aR.w / 64.0) / all0, t1_ = min(t0 + 3.0 / all0, 1.0), ev = max(0.05, 0.7 - 0.3 * max(floor(aG.w / 16.0), mod(floor(aG.w), 16.0)));
+  float me = min(mix(0.5 - 0.5 * cos(3.14159265 * t0), t0, ev), 1.0 - mix(0.5 - 0.5 * cos(3.14159265 * t1_), t1_, ev)) * aG.z;
+  if (s1 - s0 > 0.999 && (1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0)) * (1.0 - 0.75 * exp(-me * me * 1100.0)) > 0.93) return;
 #endif
   float all_ = mod(aR.w, 64.0), t = min((floor(aR.w / 64.0) + position.x) / all_, 1.0), even = max(0.05, 0.7 - 0.3 * max(floor(aG.w / 16.0), mod(floor(aG.w), 16.0)));
   float s = mix(s0, s1, mix(0.5 - 0.5 * cos(3.14159265 * t), t, even));   // (its corners closer together at its ends, the more so where it climbs steeply)
