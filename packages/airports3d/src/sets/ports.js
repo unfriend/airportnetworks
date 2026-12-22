@@ -7,7 +7,7 @@
 // Every part is drawn by instances in one order, the busiest airport first (PORTS.D.ord), so a part for the hubs alone is
 // the same buffers with fewer instances.
 const PORTS = W => {
-  const TALL = 0.35;   // the tallest tower, radii
+  const TALL = 0.35, EDGE = [-0.025, 0.095], RING = { of: 50, n: AIRNET.NET.maxDeg / 50 };   // the tallest tower, radii; over which looks along the ground towers come up at the globe's edge; a tower's rings, one for so many routes
   const { NET } = AIRNET, { PAGE, mat } = W, D = PORTS.D, { N } = NET, NU = NETGL.make(W), group = new THREE.Group();
   const OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
   const inst = (a, w) => new THREE.InstancedBufferAttribute(a, w);
@@ -39,6 +39,9 @@ float towerH(float iso) { return uTall * (aV.z * grow(uDegH) + aV.w * grow(uBtwH
 float first() { return max(aC.z * uDegH, aC.w * uBtwH) / max(max(uDegH, uBtwH), 1e-3); }
 // (slimmer as you come near: from afar a tower must be some pixels wide to be seen)
 float towerW(float d, float k) { return (0.0008 + 0.0014 * k + 0.0032 * k * k * k * k) * mix(0.42, 1.0, smoothstep(0.10, 1.5, d)) * mix(0.22, 1.0, uTall / ${TALL.toFixed(2)}); }
+// (on a page a tower whose foot goes round the edge of the globe sinks and goes with it: left standing, they would bristle
+// from the horizon; in a headset the globe is a thing in the room, and what stands on it stays)
+float over(vec3 p) { vec3 B = uEye - p * (1.0 + aP.w); return max(uPx.z, smoothstep(${EDGE[0].toFixed(3)}, ${EDGE[1].toFixed(3)}, dot(p, B) / length(B))); }
 // a beacon: a soft flash every two seconds
 float beacon() { float x = fract(uTime * 0.45 + aS.y * 3.0); return smoothstep(0.0, 0.07, x) * exp(-x * 3.5); }
 // it lights up in its turn; and how wide its airfield is in the picture: it comes in on the ground below the bead, and the bead
@@ -64,13 +67,13 @@ void main() {
   float y = x - 1.0, pop = 1.0 + 2.9 * y * y * y + 1.9 * y * y, flash = smoothstep(0.0, 0.25, x) * (1.0 - smoothstep(0.25, 1.0, x));
   // as it closes it flares, glows while its routes burn back into it, and goes out under a red cross
   float flare = smoothstep(0.0, 0.08, o.r) * (1.0 - 0.45 * smoothstep(0.10, 0.45, o.r)) * (1.0 - smoothstep(0.80, 1.0, o.r)), gone = smoothstep(0.78, 1.0, o.r);
-  float rm = max(beadR(d, z) * (1.0 + told * (0.30 + 0.75 * z)) * pop * (1.0 + 0.5 * o.reached) * (1.0 + 0.25 * sel), 0.9 * uPx.x * d), open = smoothstep(11.0, 26.0, wide(d)) * x;
-  float cross_ = gone * (3.6 + 4.6 * z) * unit, rs = max(rm * 1.5 + 3.0 * unit, field(d) * 1.35 * open), glow = 3.2 * rm + 1.5 * unit;
+  float rm = max(beadR(d, z) * (1.0 + told * (0.30 + 0.75 * z)) * pop * (1.0 + 0.5 * o.reached) * (1.0 + 0.25 * sel) * (1.0 + 0.45 * o.off), (0.9 + 0.7 * o.off) * uPx.x * d), open = smoothstep(11.0, 26.0, wide(d)) * x;
+  float cross_ = gone * (4.8 + 6.2 * z) * unit, rs = max(rm * 1.5 + 3.0 * unit, field(d) * 1.35 * open), glow = 3.2 * rm + 1.5 * unit;
   float Q = max(max(glow * (1.0 + flash + 1.2 * flare), cross_ * 3.0), sel * (rs + 3.0 * unit));
   vec3 e, n; frame(p, e, n); vQ = position.xy * Q; P += e * vQ.x + n * vQ.y;
   // (a picked one, one on the path and one that is closed are seen through the clouds)
   float clear = max(max(sel, o.reached), step(0.01, o.r));
-  vC = vec4(o.col, smoothstep(-0.02, 0.16, f) * o.bright * mix(0.10, 1.0, o.iso) * min(x * 3.0, 1.0) * mix(through(P, v), 1.0, clear * 0.85) * (o.r > 0.0 ? 1.0 : mix(0.30, 1.0, o.left) * (1.0 - 0.45 * o.off)));   // (it shines with the routes it still has)
+  vC = vec4(o.col, smoothstep(-0.02, 0.16, f) * o.bright * mix(0.10, 1.0, o.iso) * min(x * 3.0, 1.0) * mix(through(P, v), 1.0, clear * 0.85) * (o.r > 0.0 ? 1.0 : mix(0.30, 1.0, o.left) * (1.0 - 0.10 * o.off)));   // (it shines with the routes it still has)
   vM = vec4(rm, uPx.x * d, (1.0 - open) * (1.0 - 0.55 * smoothstep(0.002, 0.02, up)), flash); vK = vec4(flare, gone, sel * rs, clamp(max(uWDeg, max(uWBtw, max(uWComm, o.reached))), 0.0, 1.0));
   vL = vec3(dot(uSun, e), dot(uSun, n), dot(p, uSun)); vX = vec2(cross_, o.off * step(o.r, 0.0));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * mix(0.0035, 0.0012, open), 1.0);
@@ -89,7 +92,7 @@ void main() {
   // by night: a light, whiter than the towns' and set off from their glow by a little dark round it
   vec4 nt = vec4(mix(amber, mix(vec3(1.0, 0.96, 0.88), tint, 0.55 * w), 1.0 - smoothstep(0.55 - 0.35 * w, 1.15, t)) * mix(disc, exp(-t * t * 1.3), 0.45) + amber * g * g * g * 0.42, max(disc * 0.95, 0.62 * exp(-t * t * 0.35) * (1.0 - g * g * 0.4)));
   vec4 o = mix(dy, nt, night) * (vM.z * (1.0 - vK.y));
-  o.rgb = mix(o.rgb, dot(o.rgb, vec3(0.3, 0.6, 0.1)) * vec3(0.42, 0.62, 0.86), 0.85 * vX.y);   // (cut off from the rest: cold)
+  o.rgb = mix(o.rgb, (0.15 * o.a + dot(o.rgb, vec3(0.3, 0.6, 0.1))) * ${NETGL.COLD} * 1.45, 0.95 * vX.y);   // (cut off from the rest: cold)
   // the flash as it lights up: a ring that runs out
   o.rgb += mix(vec3(1.0, 0.93, 0.80), tint, w) * vM.w * ((1.0 - smoothstep(0.0, 0.35, abs(r / (rm * 3.2) - 1.15 + vM.w))) * 0.55 + g * g * 0.8);
   // it closes: a flare of red, white at its heart
@@ -97,7 +100,7 @@ void main() {
   // closed: a red cross where its light was, an ember's glow round it, and the glow of its town gone
   if (vK.y > 0.0) {
     vec2 c = vec2(vQ.x + vQ.y, vQ.y - vQ.x) * 0.70711; float R = vX.x, w1 = max(R * 0.13, 0.65 * px), s = min(max(abs(c.x) - w1, abs(c.y) - R), max(abs(c.y) - w1, abs(c.x) - R));
-    float x = clamp(0.5 - s / px, 0.0, 1.0) * vK.y, u = (1.0 - smoothstep(0.3, 2.4, r / R)) * vK.y * mix(0.28, 0.80, night), l = max(1.0 - r / (R * 3.0), 0.0); o = mix(o, vec4(0.0, 0.0, 0.0, 1.0), u); o.rgb += vec3(0.62, 0.07, 0.03) * l * l * vK.y * mix(0.10, 0.34, night); o = mix(o, vec4(0.93, 0.20, 0.11, 1.0), x);
+    float x = clamp(0.5 - s / px, 0.0, 1.0) * vK.y, u = (1.0 - smoothstep(0.3, 2.4, r / R)) * vK.y * mix(0.42, 0.80, night), l = max(1.0 - r / (R * 3.0), 0.0); o = mix(o, vec4(0.0, 0.0, 0.0, 1.0), u); o.rgb += vec3(0.62, 0.07, 0.03) * l * l * vK.y * mix(0.10, 0.34, night); o = mix(o, vec4(0.93, 0.20, 0.11, 1.0), x);
   }
   // the picked one: a ring in three parts, turning slowly
   if (vK.z > 0.0) {
@@ -199,11 +202,15 @@ void main() {
   // ================= the towers: a needle of coloured glass, its edges cut (the hubs), a plain one (the others) =================
   const HUBS = PAGE ? 340 : 160, SMALL = PAGE ? N : D.ord.findIndex(i => Math.max(NET.deg[i] / NET.maxDeg, NET.btw[i] / NET.maxBtw) < 2.5 / NET.maxDeg);   // (a headset leaves out the stubs of one or two routes, a pixel high: their marks stand for them)
   const TFS = `
-varying vec3 vP, vV, vN; varying vec4 vC, vU; varying float vK;   // vK: its standing; vU: across the face (-1 to 1), how high over its foot, its height, how far it is closed
+varying vec3 vP, vV, vN; varying vec4 vC, vU, vK;   // vK: its standing, how far from its middle line the look passes (in half widths), how near the picture's near edge, its rings' places; vU: across the face (-1 to 1), how high over its foot, its height, how far it is closed
 void main() {
   vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = 1.0 - smoothstep(-0.10, 0.14, mu), y = clamp(vU.y / vU.z, 0.0, 1.0);
   vec3 tint = vC.rgb * vC.rgb; tint = mix(vec3(dot(tint, vec3(0.30, 0.55, 0.15))), tint, 0.80 + 0.20 * night);
   float alive = 1.0 - smoothstep(0.35, 0.9, vU.w), red = clamp(vU.w / 0.3, 0.0, 1.0) * alive;
+  // seen from near by it is a rod of glass: a clear body, its cut edges bright, a thread of light up its middle, a fine ring
+  // etched every ${RING.of} routes (or fifth of the most central one's height); from afar, a few pixels wide, all of that is one light
+  float w = fwidth(vU.x), wide = 1.0 - smoothstep(0.12, 0.60, w), edge = smoothstep(1.0 - max(1.5 * w, 0.10), 1.0, abs(vU.x)) * (1.0 - smoothstep(0.4, 1.0, w));
+  float core = exp(-vK.y * vK.y * 22.0) * wide, e1 = fwidth(vK.w) + 1e-4, ring = (1.0 - smoothstep(0.0035 + 0.5 * e1, 0.0035 + 1.5 * e1, abs(fract(vK.w + 0.5) - 0.5))) * step(0.5, vK.w) * wide * (1.0 - smoothstep(0.10, 0.30, e1));
   // by day: sunlight that comes in on the lit side and glows in the glass, less of it on the shaded one; what stands round
   // it mirrored (the ground, the pale horizon, the sky), more towards a glancing look; the sun's own glint
   vec3 sun = sunLight(mu + 0.25 * vU.y), sky = skyLight(mu + 0.10 * vU.y), R = reflect(-v, n);
@@ -211,13 +218,15 @@ void main() {
   vec3 env = mix(mix(sky * vec3(0.40, 0.46, 0.48) + sun * 0.06, sky * 1.3 + sun * 0.20, smoothstep(-0.55, 0.0, ry)), sky * vec3(0.55, 0.85, 1.25), smoothstep(0.02, 0.60, ry));
   // (light gathers along the glass: brighter up the lit side, a paler streak within each face)
   float streak = vU.x + 0.9 * dot(cross(p, n), v); streak = exp(-streak * streak * 9.0);
-  hd *= hd; vec3 c = tint * (sun * (0.035 + (0.24 + 0.34 * streak) * hd * mix(0.55, 1.25, y)) + sky * (0.25 + 0.35 * streak)) + env * (0.02 + 0.98 * fr) + sun * gl * 1.6;
-  float w = fwidth(vU.x), edge = smoothstep(1.0 - max(1.5 * w, 0.10), 1.0, abs(vU.x)) * (1.0 - smoothstep(0.4, 1.0, w)); c += (tint + 0.12) * edge * (sun * 0.10 + sky * 0.35);
+  hd *= hd; vec3 c = tint * (sun * (0.035 + (0.24 + 0.34 * streak) * hd * mix(0.55, 1.25, y)) + sky * (0.25 + 0.35 * streak)) * (1.0 - 0.45 * core) + env * (0.02 + 0.98 * fr) + sun * gl * 1.6;
+  c += (tint + 0.12) * edge * (sun * 0.10 + sky * 0.35) + (tint * 0.5 + 0.10) * ring * (sun * 0.12 + sky * 0.40);
   // by night: lit from within, faint at the foot and bright at the tip
-  float y2 = y * y; c += (tint * (0.10 + 0.80 * y2 + 0.9 * smoothstep(0.90, 1.0, y)) + vec3(1.0, 0.86, 0.62) * 0.35 * y2 * y2) * (0.75 + 0.25 * abs(vU.x)) * mix(0.10, 1.25, night) * vC.a * alive;
+  float y2 = y * y, body = 0.10 + 0.80 * y2; body = mix(body, 0.045 + 0.16 * y2 + (0.22 + 1.00 * y) * core * core + (0.16 + 0.75 * y) * edge + (0.10 + 0.50 * y) * ring + 0.10 * exp(-vU.y * 60.0), wide);
+  c += (tint * (body + 0.9 * smoothstep(0.90, 1.0, y)) + vec3(1.0, 0.86, 0.62) * 0.35 * y2 * mix(y2, core * core + 0.4 * edge, wide)) * (0.75 + 0.25 * abs(vU.x)) * mix(0.10, 1.25, night) * vC.a * alive;
   c = mix(c, c * 0.25 + vec3(0.60, 0.035, 0.02) * (0.3 + 0.7 * y), red * 0.85) * mix(0.18, 1.0, alive) * mix(0.45, 1.0, vC.a) * mix(0.35, 1.0, smoothstep(0.0, 0.014, vU.y));   // (and darker where it meets the ground)
-  // (one sees a little of the ground through it, most at the foot)
-  gl_FragColor = vec4(finish(haze(c, p, v, mu, vU.y * 0.5)), uA * mix(0.55, 1.0, vK) * mix(mix(0.30, 0.86, smoothstep(0.0, 0.45, y)), 1.0, max(min(fr * 2.0 + gl, 1.0), max(red, edge))));
+  // (one sees the ground through it, most at the foot; and where it comes up to the viewer's own eye it ends softly, not cut open)
+  float solid = mix(mix(0.30, 0.86, smoothstep(0.0, 0.45, y)), mix(0.22, 0.52, smoothstep(0.0, 0.6, y)), wide);
+  gl_FragColor = vec4(finish(haze(c, p, v, mu, vU.y * 0.5)), uA * vK.z * mix(0.55, 1.0, vK.x) * mix(solid, 1.0, max(max(min(fr * 2.0 + gl, 1.0), max(red, edge)), max(0.75 * core * core, 0.7 * ring))));
 }`;
   // cut: how much of each corner is cut off (0: four plain sides). position: the shaft's corner across it, how high (0 to 1);
   // aE: the face's normal's angle, across the face, its slope at the tip
@@ -230,16 +239,16 @@ void main() {
     }
     return { p, e, x };
   }
-  const HUB = needle(PAGE ? 0.22 : 0), PLAIN = PAGE ? needle(0) : { p: [-1.1, -0.05, 0, 1.1, -0.05, 0, -0.45, 1, 0, 0.45, 1, 0], e: [0, -1, 9, 0, 1, 9, 0, -1, 9, 0, 1, 9], x: [0, 1, 2, 2, 1, 3] };
+  const HUB = needle(0.22), PLAIN = PAGE ? needle(0) : { p: [-1.1, -0.05, 0, 1.1, -0.05, 0, -0.45, 1, 0, 0.45, 1, 0], e: [0, -1, 9, 0, 1, 9, 0, -1, 9, 0, 1, 9], x: [0, 1, 2, 2, 1, 3] };
   const tower = (from, hubs) => mat(hubs ? 'towers' : 'small towers', { uniforms: nu({}), defines: hubs ? {} : { FROM: from }, more: { transparent: true }, vs: HEAD + `
-attribute vec3 aE; varying vec3 vP, vV, vN; varying vec4 vC, vU; varying float vK;
+attribute vec3 aE; varying vec3 vP, vV, vN; varying vec4 vC, vU, vK;
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vC = vU = vec4(0.0); vK = 1.0;
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vC = vU = vK = vec4(0.0);
 #ifdef FROM
   if (gl_InstanceID < FROM) return;
 #endif
-  Port o = port(); float h = towerH(o.iso); if (h < 0.0006) return;
-  vec3 p = aP.xyz, e, n; frame(p, e, n); float a = aS.y * 6.2831853, cs = cos(a), sn = sin(a), w; vec3 x = e * cs + n * sn, z = n * cs - e * sn, B = p * (1.0 + aP.w); float k = first(), far = length(uEye - B); w = towerW(far, k) * smoothstep(0.0, 0.012, h);
+  vec3 p = aP.xyz, e, n; Port o = port(); float seen = over(p), h = towerH(o.iso) * seen; if (h < 0.0006) return;
+  frame(p, e, n); float a = aS.y * 6.2831853, cs = cos(a), sn = sin(a), w; vec3 x = e * cs + n * sn, z = n * cs - e * sn, B = p * (1.0 + aP.w); float k = first(), far = length(uEye - B); w = towerW(far, k) * smoothstep(0.0, 0.012, h);
   if (aE.z > 8.0) { vec3 v = normalize(uEye - B); x = normalize(cross(p, v)); z = v; }
   vec3 P = B + (x * position.x + z * position.z) * w + p * position.y * h;
   // its colour: from the ramp's low end at its foot to its own at its top
@@ -249,10 +258,12 @@ void main() {
   float plain = 1.0 - max(max(uWDeg, uWBtw), max(uWComm, o.reached)), byB = uBtwH / max(uDegH + uBtwH, 1e-3);
   c = mix(c, mix(degRamp(aV.x * low), btwRamp(aV.y * low), byB), 0.85 * plain);
   // (the lesser ones, and those whose foot is round the edge of the globe, step back)
-  k = mix(0.30, 1.0, smoothstep(0.0, 0.85, k)) * mix(0.45, 1.0, smoothstep(-0.10, 0.10, dot(p, uEye - B) / far)); vK = k;
+  k = mix(0.30, 1.0, smoothstep(0.0, 0.85, k)) * mix(0.35, 1.0, smoothstep(-0.10, 0.10, dot(p, uEye - B) / far)) * seen;
   vC = vec4(c, o.bright * k); vU = vec4(aE.y, y * h, h, o.r);
   vN = aE.z > 8.0 ? z * 0.8 + x * aE.y * 0.6 : x * cos(aE.x) + z * sin(aE.x) + p * aE.z;
   vP = P; vec4 q = modelMatrix * vec4(P, 1.0); vV = uEye - P; gl_Position = projectionMatrix * viewMatrix * q;
+  float nearest = projectionMatrix[3][2] / (projectionMatrix[2][2] - 1.0); vK = vec4(k, aE.z > 8.0 ? aE.y : dot(x * position.x + z * position.z, normalize(cross(p, uEye - B))) / (position.y > 0.9 ? 0.44 : 1.1), 0.0, position.y * h / uTall * ${RING.n.toFixed(4)});
+  vK.z = clamp((gl_Position.w / nearest - 1.0) * 1.1, 0.0, 1.0);
 }`, fs: TFS });
   const towerGeo = (s, n) => { const g = geo(s.p, s.x, n, ['aP', 'aV', 'aS', 'aC', 'aF']); g.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(s.e), 3)); return g; };
   const hubs = mesh('towers', towerGeo(HUB, HUBS), tower(0, true), 3), small = mesh('small towers', towerGeo(PLAIN, SMALL), tower(HUBS, false), 3);
@@ -262,10 +273,10 @@ void main() {
   for (let k = 0; k <= SN; k++) { sp.push(k / SN, -1, 0, k / SN, 1, 0); if (k < SN) sx.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 2, 2 * k + 1, 2 * k + 3); }
   { const b = sp.length / 3; sp.push(-1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1); sx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
   const shade = mat('tower shadows', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide, vs: HEAD + `
-varying vec4 vX;
+varying vec4 vX; varying float vF;
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vX = vec4(0.0);
-  Port o = port(); float h = towerH(o.iso); vec3 p = aP.xyz, P; if (h < 0.004) return;
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vX = vec4(0.0); vF = 0.0;
+  Port o = port(); vec3 p = aP.xyz, P; float h = towerH(o.iso) * over(p); if (h < 0.004) return;
   if (position.z < 0.5) {
     float mu = dot(p, uSun), day = smoothstep(0.03, 0.16, mu); if (day <= 0.0) return;
     vec3 s = normalize(p * mu - uSun); float w = towerW(length(uEye - p), first()), L = atan(h * sqrt(max(1.0 - mu * mu, 0.0)) / (mu + h)), t = position.x * min(L, 0.45);
@@ -275,13 +286,14 @@ void main() {
   } else {
     float k = smoothstep(0.25, 0.40, h / uTall); if (k <= 0.0) return;
     P = p * (1.0 + aP.w + h); vec3 v = uEye - P; float d = length(v); v /= d; vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), v)), b = cross(v, a);
-    P += (a * position.x + b * position.y) * max(4.0 * uPx.y * d, 0.0130 * uTall) + v * 0.004; vX = vec4(position.xy, k * (0.10 + 0.90 * beacon()) * (1.0 - 0.8 * smoothstep(-0.05, 0.15, dot(p, uSun))), 1.0);
+    P += (a * position.x + b * position.y) * max(4.0 * uPx.y * d, 0.0130 * uTall) + v * 0.004; float dim_ = 1.0 - 0.8 * smoothstep(-0.05, 0.15, dot(p, uSun)); vX = vec4(position.xy, k * (0.10 + 0.90 * beacon()) * dim_, 1.0);
+    vF = k * step(0.99, first()) * dim_ * (1.0 - smoothstep(0.1, 0.6, o.r));   // (and a steady light on the ten tallest, the ones that are named)
   }
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.0);
 }`, fs: `
-varying vec4 vX;
+varying vec4 vX; varying float vF;
 void main() {
-  if (vX.w > 0.5) { float g = max(1.0 - length(vX.xy), 0.0); gl_FragColor = vec4(vec3(1.0, 0.13, 0.08) * g * g * g * vX.z * uA, 0.0); return; }
+  if (vX.w > 0.5) { float g = max(1.0 - length(vX.xy), 0.0); g *= g * g; gl_FragColor = vec4((vec3(1.0, 0.13, 0.08) * vX.z + vec3(1.0, 0.80, 0.50) * (0.35 + 1.2 * g * g) * vF) * g * uA, 0.0); return; }
   float q = 1.0 - vX.x * vX.x, a = q * q * vX.z * (1.0 - smoothstep(0.30, 1.0, vX.y)) * 0.55 * uA; gl_FragColor = vec4(0.0, 0.004 * a, 0.012 * a, a);
 }` });
   const shadows = mesh('tower shadows', geo(sp, sx, HUBS, ['aP', 'aV', 'aS', 'aC', 'aF']), shade, 1.5);
@@ -322,8 +334,10 @@ void main() {
   const houses = mesh('terminals', hg, house, 2.2);
 
   // ================= what the story and the panel ask =================
+  const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   const grow = (x, h) => { const u = Math.min(1, Math.max(0, x * 1.3 - 0.3 * h)); return u * u * (3 - 2 * u); };
-  const tall = i => (NU.uIso.value > -0.5 && Math.abs(NET.comm[i] - NU.uIso.value) > 0.5 ? 0 : uTall.value * (NET.deg[i] / NET.maxDeg * grow(W.H.deg, D.h[i]) + NET.btw[i] / NET.maxBtw * grow(W.H.btw, D.h[i])));
+  const over = i => { if (W.xr) return 1; const p = NET.P, e = W.eye, r = 1 + W.gh[i], x = e.x - p[3 * i] * r, y = e.y - p[3 * i + 1] * r, z = e.z - p[3 * i + 2] * r; return smooth(EDGE[0], EDGE[1], (p[3 * i] * x + p[3 * i + 1] * y + p[3 * i + 2] * z) / Math.sqrt(x * x + y * y + z * z)); };   // (as over() above)
+  const tall = i => (NU.uIso.value > -0.5 && Math.abs(NET.comm[i] - NU.uIso.value) > 0.5 ? 0 : uTall.value * over(i) * (NET.deg[i] / NET.maxDeg * grow(W.H.deg, D.h[i]) + NET.btw[i] / NET.maxBtw * grow(W.H.btw, D.h[i])));
   function onPath(path) { const a = AT.aF.array; a.fill(0); if (path) path.forEach((i, k) => { a[D.rank[i]] = k + 1; }); AT.aF.needsUpdate = true; }
   // the airport nearest a ray (a THREE.Raycaster, world coordinates): the ray's angle to its place on the ground or to its
   // tower, whichever is nearer; big hubs win ties; none behind the globe
