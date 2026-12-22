@@ -838,7 +838,8 @@ void main() {
   gl_FragColor = vec4(finish(dimmed(L * 1.15)), al) * uA;
 }` });
   const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, PAGE ? 20 : 14), air); shell.name = 'air'; shell.renderOrder = 5; group.add(shell);
-  return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; clouds.visible = S.world_cloud > 0.003; } };
+  // (a head put inside the globe sees through it, not a painted sky)
+  return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; clouds.visible = S.world_cloud > 0.003; shell.visible = W.dist > 1.0; } };
 };
 
 // The routes: every one as a thin thread on the flights' own curve (ARCS), and the bright ones laid over them (the
