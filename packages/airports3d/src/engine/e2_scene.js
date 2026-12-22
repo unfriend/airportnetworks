@@ -5,7 +5,7 @@
 // The globe's options (tools/engine/SPEC.md, "The globe parts"): explore mode's first view, [lat, lon, height over the
 // surface in radii, tilt, heading], where the story ends (timeline.json's last camera event); the heights a page's wheel
 // and a pinch allow; how near and far the globe comes in a headset. The rest of its look is the set's own
-const GLOBE = globeOptions({ explore: [26, 318, 3.2, 0, 0], zoom: [0.05, 5] });
+const GLOBE = globeOptions({ explore: [27, 392, 3.2, 0, 0], zoom: [0.05, 5] });
 //#use globeOptions globeShows globeXYZ globeLL globeKm globePose
 // The world's clock (seconds), for what moves by itself: the planes, the clouds, the sea. In the story it is the
 // recording's, not the story's own, which is stretched to the voice (up to eight times faster in one place than in
@@ -23,7 +23,15 @@ function updateSets(S, t, dt, story) {
 // phone would never see a place from near by. Near the ground explore mode's view stands on the land it looks at and
 // leans no farther than the mountains allow (HAND: engine/e4_explore.js)
 const _acC = [0, 0, 0, 0, 0];
+// (on a wide page the globe stands in the middle of what the panel leaves free: the shared resize puts it a little left of that)
+function freeMiddle() {
+  const c = GL.camera, v = c.view, p = LRECT.pr;
+  if (!GL.wide || GL.bare || !v || !p || !p.width) return;
+  const x = -Math.round(clamp(p.right / 2, 0.14 * v.fullWidth, 0.22 * v.fullWidth));
+  if (v.offsetX !== x) c.setViewOffset(v.fullWidth, v.fullHeight, x, v.offsetY, v.width, v.height);
+}
 function applyCamera(v) {
+  freeMiddle();
   const c = _acC, x = v === EXV;
   if (v.length > 16 && !x) for (let k = 0; k < 5; k++) c[k] = v[12 + k];
   else { c[0] = v[1]; c[1] = v[0] - 90; c[2] = v[2] - 1; c[3] = x ? Math.min(orbit.cur[6] || 0, HAND.free) : 0; c[4] = x ? orbit.cur[7] || 0 : 0; }

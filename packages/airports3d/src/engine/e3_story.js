@@ -7,9 +7,9 @@
 // no engine param of its own beside the set's, none at an even pace or on a log scale (evalTrack)
 const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
 // what glides through its keys without stopping at each, on the recording's clock (glide, below): the sun and the long
-// flight; the camera does too (globeCamAt)
+// flight; the camera does too, more softly still (globeCamAt)
 const GLIDE = new Set(['world_sun', 'world_sunl', 'world_path']);
-//#use @story-std -DEF_MORE -storyState -buildCamera -setYaw -storyCam -updateStoryDOM -MORPH -smoothSeg -spinEase
+//#use @story-std -DEF_MORE -storyState -buildCamera -setYaw -storyCam -updateStoryDOM -placeLabels -MORPH -smoothSeg -spinEase
 //#use @globecam -globeCamAt
 //#use legendHTML
 // no view stands further back on a phone held upright than the camera itself does (applyCamera, engine/e2_scene.js)
@@ -25,12 +25,12 @@ const PATH_COL = [0.72, 0.52, 1];   // (the shortest path's violet: the panel's)
 // rows alike are a rest), and starts and ends at rest. Its pace is the recording's, as the story's own clock is stretched
 // to the voice; on a log scale where asked (a height: near the ground a step is a small one)
 const glideV = (r, k, log) => (log ? Math.log(r[k]) : r[k]);
-// the slope at row i: between its neighbours' (their weighted harmonic mean), none where the value turns round
+// the slope at row i: between those of the way to it and from it (meanSlope: their weighted harmonic mean), none where the value turns round
 function glideSlope(R, i, k, log) {
   const x0 = narrT(R[i - 1][0]), x1 = narrT(R[i][0]), x2 = narrT(R[i + 1][0]), v = glideV(R[i], k, log), h0 = x1 - x0, h1 = x2 - x1;
-  const d0 = (v - glideV(R[i - 1], k, log)) / h0, d1 = (glideV(R[i + 1], k, log) - v) / h1, w0 = 2 * h1 + h0, w1 = h1 + 2 * h0;
-  return d0 * d1 > 0 ? (w0 + w1) / (w0 / d0 + w1 / d1) : 0;
+  return meanSlope((v - glideV(R[i - 1], k, log)) / h0, (glideV(R[i + 1], k, log) - v) / h1, h0, h1);
 }
+function meanSlope(d0, d1, h0, h1) { const w0 = 2 * h1 + h0, w1 = h1 + 2 * h0; return d0 * d1 > 0 ? (w0 + w1) / (w0 / d0 + w1 / d1) : 0; }
 function glide(R, t, k, log) {
   const n = R.length - 1;
   if (!(t > R[0][0])) return R[0][k];
@@ -49,13 +49,95 @@ function storyState(t, out) {
   return s;
 }
 function storyOwn() { return storyState.own || (storyState.own = {}); }
-// the camera's globe view at story time t, [lat, lon, height, tilt, heading], gliding through its waypoints (ST.wp), into o
-// where given (storyCam's, kept) or a new array; with no waypoint at all explore mode's first view
+// The camera's globe view at story time t, [lat, lon, height, tilt, heading], into o where given (storyCam's, kept) or a
+// new array: its waypoints (ST.wp) glided through, and of that way the mean of the second or so about each moment (SOFT:
+// [seconds off, its share]), so that neither a waypoint nor a sentence at another pace is felt as a jerk: the turn's speed
+// itself changes smoothly. With no waypoint at all explore mode's first view
+const SOFT = [-1.35, -0.9, -0.45, 0, 0.45, 0.9, 1.35].map(d => [d, Math.exp(-d * d / 0.9)]), SOFT_SUM = SOFT.reduce((n, d) => n + d[1], 0);
 function globeCamAt(t, o) {
-  const wp = ST.wp, any = wp && wp.length;
+  const R = ST.wp, n = (R ? R.length : 0) - 1;
   o = o || [0, 0, 0, 0, 0];
-  for (let k = 0; k < 5; k++) o[k] = any ? glide(wp, t, k + 1, k === 2) : GLOBE.explore[k];
+  if (n < 0) { for (let k = 0; k < 5; k++) o[k] = GLOBE.explore[k]; return o; }
+  o[0] = o[1] = o[2] = o[3] = o[4] = 0;
+  const x = narrT(t);
+  for (let j = 0; j < SOFT.length; j++) camAdd(R, n, x + SOFT[j][0], SOFT[j][1] / SOFT_SUM, o);
+  o[2] = Math.exp(o[2]);
   return o;
+}
+// the way through the rows R (the last is n) at x seconds of the recording, w of it added into o; its height as a logarithm
+function camAdd(R, n, x, w, o) {
+  const t = storyT(x); let i = 1;
+  while (i < n && t > R[i][0]) i++;
+  const x0 = narrT(R[i - 1][0]), h = Math.max(1e-6, narrT(R[i][0]) - x0), s = clamp((x - x0) / h, 0, 1), q = 1 - s;
+  const hb = i > 1 ? x0 - narrT(R[i - 2][0]) : 0, ha = i < n ? narrT(R[i + 1][0]) - x0 - h : 0;
+  const w0 = w * q * q * (1 + 2 * s), w1 = w * s * s * (3 - 2 * s), m0 = w * h * s * q * q, m1 = -w * h * s * s * q;
+  for (let k = 1; k < 6; k++) {
+    const log = k === 3, a = glideV(R[i - 1], k, log), b = glideV(R[i], k, log), d = (b - a) / h;
+    o[k - 1] += a * w0 + b * w1 + (hb > 0 ? m0 * meanSlope((a - glideV(R[i - 2], k, log)) / hb, d, hb, h) : 0) + (ha > 0 ? m1 * meanSlope(d, (glideV(R[i + 1], k, log) - b) / ha, h, ha) : 0);
+  }
+}
+
+// ----------------------------------------------------------------- labels --
+// The labels on the page, as the shared placeLabels puts them (beside their point, nudged down where two would overlap,
+// clear of the bars), but one whose point lies behind the panel, a phone's caption or the edge of the page goes out
+// softly with it, never held at the edge as if its place were there. A stop of the long flight has its label under it
+// (under), clear of the plane that comes and goes. KEEP: the page's own boxes no label may lie on (the caption, read
+// now and then; explore mode's key and a phone's sheet, engine/e4_explore.js), as [left, top, width, height]
+const _lvis = [], _lrow = [], _lbox = [], _lvisBy = (p, q) => p[2] - q[2], KEEP = { sub: [0, 0, 0, 0], key: [0, 0, 0, 0], foot: 1e9, n: 0 };
+function keepRead() {
+  const el = $('#subs > div'), r = !GL.wide && APP.mode === 'story' && el && el.textContent ? el.getBoundingClientRect() : null, b = KEEP.sub;
+  b[0] = r ? r.left - 4 : 0; b[1] = r ? r.top - 4 : 0; b[2] = r ? r.width + 8 : 0; b[3] = r ? r.height + 8 : 0;
+}
+function placeLabels(list, alphaOf) {
+  _placed.length = 0; _lvis.length = 0;
+  const W = window.innerWidth, H = window.innerHeight, fc = labelFade(null);
+  if (LRECT.f !== (window.__frames || 0)) labelRead();
+  if (KEEP.n++ % 12 === 0) keepRead();
+  const pr = LRECT.pr, foot = Math.min(LRECT.bar, KEEP.foot), sub = KEEP.sub;
+  if (KEEP.key[2]) _placed.push(KEEP.key);
+  for (const L of list) {
+    let o = alphaOf(L), x = 0, y = 0;
+    if (o > 0.001) o *= labelFade(L, fc);
+    if (o > 0.004) {
+      labelPos(L, _v).applyMatrix4(GL.world.matrixWorld).project(GL.camera);
+      if (_v.z > 1 || Math.abs(_v.x) > 1 || Math.abs(_v.y) > 1) o = 0;
+    }
+    if (o > 0.004) {
+      // (on a narrow screen a label's long rest is left out: the panel says it, and the scene there is small)
+      if (L.nar !== !GL.wide) { L.nar = !GL.wide; const sx = L.el.querySelector('.sx'); if (sx) sx.style.display = L.nar ? 'none' : ''; L.w = 0; }
+      if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
+      const px = (_v.x * 0.5 + 0.5) * W, py = (-_v.y * 0.5 + 0.5) * H;
+      x = L.under ? px - L.w / 2 : px + 9; y = L.under ? py + 15 : py - 11;
+      // (room: how far its point and its own left edge are from what would hide them, faded over the last pixels)
+      let room = Math.min(px, W - px) / 40;
+      if (pr.width && y + L.h > pr.top && y < pr.bottom) room = Math.min(room, GL.wide ? (Math.min(px, x) - pr.right) / 40 : 0);
+      if (sub[2] && x < sub[0] + sub[2] && x + L.w > sub[0]) room = Math.min(room, (sub[1] - y - L.h + 10) / 20);
+      room = Math.min(room, (foot - 4 - y - L.h) / 30, (y - 48) / 10);
+      o *= clamp(room, 0, 1);
+      x = Math.max(6, Math.min(x, W - L.w - 6));
+    }
+    o = Math.round(o * 100) / 100;
+    if (o !== L.o) { L.el.style.opacity = o; L.o = o; }
+    if (o <= 0) continue;
+    const r = _lrow[_lvis.length] || (_lrow[_lvis.length] = [null, 0, 0]);
+    r[0] = L; r[1] = x; r[2] = y; _lvis.push(r);
+  }
+  _lvis.sort(_lvisBy);
+  for (const r of _lvis) {
+    const L = r[0], x = r[1];
+    let y = r[2];
+    for (let pass = 0; pass < 6; pass++) {
+      let hit = null;
+      for (const b of _placed) if (x < b[0] + b[2] && b[0] < x + L.w && y < b[1] + b[3] && b[1] < y + L.h) { hit = b; break; }
+      if (!hit) break;
+      y = hit[1] + hit[3] + 2;
+    }
+    r[0] = null;
+    if (y + L.h > foot - 4 && y > r[2]) { L.el.style.opacity = L.o = 0; continue; }   // (no room left over the bar)
+    const b = _lbox[_placed.length] || (_lbox[_placed.length] = [0, 0, 0, 0]);
+    b[0] = x; b[1] = y; b[2] = L.w; b[3] = L.h; _placed.push(b);
+    L.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
 }
 
 // ------------------------------------------------------------------ words --
@@ -131,14 +213,15 @@ function storyHTML() {
 function storyItems() { for (const it of ST.items) it.grow = Array.from(it.sec.querySelectorAll('[data-grow]')).map(el => ({ el, at: it.ch.a + parseFloat(el.dataset.grow), s: -1 })); }
 
 // ------------------------------------------------------ what is worked out --
-// The long flight, Ushuaia to Tiksi, on the recording's clock (seconds): it takes off as the voice names it and
-// lands while the voice draws the lesson from it; each leg as long as its arc asks, a short stop between two. The big
-// plane's camera flies with it: from behind (heading: this share of the way it flies), leaning back, higher over a longer
-// leg, looking past the plane (ahead: this share of its height, along the view), which so stands a third from the
-// picture's foot with the way before it in view
-const FLY = { from: 109.4, to: 130.4, stop: 0.3, heading: 0.3, tilt: [48, 40], height: [0.66, 0.75], ahead: 0.17 };
+// The long flight, Ushuaia to Tiksi, on the recording's clock (seconds): it takes off as the voice names it and lands while
+// the voice draws the lesson from it; the plane keeps much the same speed over all five legs (a leg's time: its angle and a
+// little, leg), with a short stop between two. The camera flies with it from behind and above on a way of its own, the
+// plane's own evened out (soft: over how many seconds), so it neither stops at an airport nor turns sharply there: the plane
+// stands a little below the middle of the picture (ahead: how far past it the view looks, a share of its height), the
+// view turned by a share of the way it flies (heading; back: how firmly it is held to that; end: where it ends, degrees), higher over a longer leg
+const FLY = { from: 109, to: 132.4, stop: 0.15, leg: 0.06, soft: 1.7, heading: 0.28, back: 0.006, end: 14, tilt: 44, height: [1.0, 0.38], ahead: 0.05 };
 // how far along a leg the plane is (0 to 1) at shares of its time
-const FLY_PACE = [[0, 0], [0.15, 0.07], [0.85, 0.93], [1, 1]];
+const FLY_PACE = [[0, 0], [0.12, 0.07], [0.88, 0.93], [1, 1]];
 // the way from a to b [lat, lon] at share s: the place, and the bearing there (degrees from north, eastward)
 function flyAt(i, j, s) {
   const P = NET.P, a = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], b = [P[3 * j], P[3 * j + 1], P[3 * j + 2]];
@@ -147,45 +230,76 @@ function flyAt(i, j, s) {
   return { lat: ll[0], lon: ll[1], to: Math.atan2(-(q[0] - p[0]) * n - (q[2] - p[2]) * c, (q[1] - p[1]) / Math.cos(ll[0] * D2R)) / D2R };
 }
 const legAngle = (i, j) => km(i, j) / 6371;
+// its legs: when each takes off (r, seconds of the recording), how long it takes (d) and how far round the globe it goes (a)
+function flyLegs(p) {
+  const L = p.length - 1, ang = p.slice(0, -1).map((i, k) => legAngle(i, p[k + 1])), all = ang.reduce((x, a) => x + FLY.leg + a, 0);
+  let r = FLY.from;
+  return ang.map(a => { const d = (FLY.to - FLY.from - FLY.stop * (L - 1)) * (FLY.leg + a) / all, o = { r, d, a }; r += d + FLY.stop; return o; });
+}
+// the long flight's camera, two waypoints a second: the mean place of the plane about each moment, looked past the way it is
+// going (that from the mean place before to the one after), from a height that follows the legs' lengths as softly
+function flyCam(p, legs) {
+  const R = TR.world_path, L = p.length - 1, v = [0, 0, 0];
+  // (the plane's place at r seconds, and the height the camera has over it, both weighed by w into v and sum)
+  let sum = 0;
+  const add = (r, w) => {
+    const x = clamp(glide(R, storyT(r), 1), 0, L - 1e-6), k = Math.floor(x), c = flyAt(p[k], p[k + 1], x - k), q = globeXYZ(c.lat, c.lon, 0);
+    for (let j = 0; j < 3; j++) v[j] += w * q[j];
+    sum += w * (FLY.height[0] + FLY.height[1] * legs[k].a * (0.55 + 0.45 * Math.sin(Math.PI * (x - k))));
+  };
+  const mean = (r, soft) => { v[0] = v[1] = v[2] = sum = 0; let n = 0; for (let j = -10; j <= 10; j++) { const d = j / 4, w = Math.exp(-d * d / 2); add(r + d * soft, w); n += w; } sum /= n; return globeLL(v); };
+  const V = [], near = d => ((d % 360) + 540) % 360 - 180;
+  for (let r = FLY.from; r <= FLY.to + 0.01; r += 0.5) {
+    const a = mean(r - 1.5, 1.8 * FLY.soft), b = mean(r + 1.5, 1.8 * FLY.soft), c = mean(r, FLY.soft);
+    V.push({ r, c, h: sum, to: FLY.heading * Math.atan2(near(b[1] - a[1]) * Math.cos(D2R * (a[0] + b[0]) / 2), b[0] - a[0]), y: 0, g: 0 });
+  }
+  // (north turns in the picture as the view goes east, the faster the further north: the heading goes with it, so that the
+  // globe passes below without wheeling, and is drawn gently back to its share of the plane's own)
+  V.forEach((v, i) => { v.y = v.to; if (i) v.g = near(v.c[1] - V[i - 1].c[1]) * D2R * Math.sin((v.c[0] + V[i - 1].c[0]) / 2 * D2R); });
+  for (let n = 0; n < 400; n++) V.forEach((v, i) => {
+    const p = V[i - 1], q = V[i + 1]; let x = FLY.back * v.to, w = FLY.back;
+    if (!q) { v.y = FLY.end * D2R; return; }
+    if (p) { x += p.y + v.g; w++; }
+    x += q.y - q.g; w++;
+    v.y = x / w;
+  });
+  for (const v of V) {
+    const z = FLY.ahead * v.h / D2R;
+    globeCam(TLX.wp, storyT(v.r), [Math.min(v.c[0] + z * Math.cos(v.y), 76), v.c[1] + z * Math.sin(v.y) / Math.cos(v.c[0] * D2R), v.h, FLY.tilt, v.y / D2R]);
+  }
+}
 // where the story's code adds to the timeline what the network decides (run again when a copy builds a timeline of its own)
 function storyTimed() {
   const W = GL.sets.world, { code, city, deg, btwRank } = NET, p = FACTS.path, L = p.length - 1;
   const tower = (c, words, a, b, cls) => label('world', W.at(A(c), true), `<b>${c}</b>${words}`, a, b, cls);
-  // the towers named as they grow: Europe's by their routes, then North America's; by their rank once they show betweenness
-  tower('AMS', deg[A('AMS')], C.degree.a + 4, C.hubs.a + 0.6, 'amb');
-  ['FRA', 'CDG', 'IST', 'LHR'].forEach((c, k) => tower(c, deg[A(c)], C.degree.a + 11 + 0.8 * k, C.hubs.a + 0.4, 'amb'));
-  ['ATL', 'ORD'].forEach((c, k) => tower(c, deg[A(c)], C.hubs.a + 2.4 + 0.4 * k, C.hubs.a + 8, 'amb'));
+  // the towers named as they grow, and for as long as they are in the picture: Europe's by their routes, then North
+  // America's; by their rank once they show betweenness
+  tower('AMS', deg[A('AMS')], C.degree.a + 4, C.hubs.a + 3.6, 'amb');
+  ['FRA', 'CDG', 'IST'].forEach((c, k) => tower(c, deg[A(c)], C.degree.a + 11 + 0.8 * k, C.hubs.a + 3.4, 'amb'));
+  ['ATL', 'ORD', 'DFW'].forEach((c, k) => tower(c, deg[A(c)], C.hubs.a + 3.2 + 0.4 * k, C.hubs.a + 9, 'amb'));
   // (Atlanta twice: its routes, then, as its tower sinks, its rank)
   tower('ATL', deg[A('ATL')], C.betweenness.a + 3.6, C.betweenness.a + 6.6, 'amb');
   tower('ATL', '#' + btwRank[A('ATL')], C.betweenness.a + 9.6, C.betweenness.a + 17.6, 'grn');
   label('world', W.at(A('ANC'), true), T('lbl.anc', btwRank[A('ANC')], deg[A('ANC')]), C.betweenness.a + 18.8, C.betweenness.b - 0.8, 'grn');
   // the long flight's legs: the path's param (GLIDE), a label and a tone as each airport is reached, the camera's way
-  const ang = p.slice(0, -1).map((i, k) => legAngle(i, p[k + 1])), w = ang.map(x => 0.25 + Math.pow(x, 0.8)), sw = w.reduce((x, y) => x + y, 0);
-  const secs = FLY.to - FLY.from - FLY.stop * (L - 1), out = C.paths.b - 1.2;
-  let r = FLY.from;
+  const legs = flyLegs(p), out = C.paths.b - 1.2;
   // (when London to New York is drawn, by the set's clock: its plane has landed then, and flies back)
   const ex = tlAt('world_ex', { from: 0, to: 1 }); if (ex && 'world_ex_t' in DEF) key('world_ex_t', 0, narrT(ex.t + ex.dur));
   ST.hopEnds = [];
-  label('world', W.at(p[0]), `<b>${code[p[0]]}</b>${esc(city[p[0]])}`, storyT(r) - 1.2, out, 'vio');
-  sfxCue(storyT(r) - 1, 'pick', 'world', code[p[0]]);
-  p.slice(0, -1).forEach((i, k) => {
-    const j = p[k + 1], d = secs * w[k] / sw, t1 = storyT(r + d), long = ang[k] > 0.7;
-    // (an even pace but for the first and last sixth of it, where it gathers and loses speed)
+  const stop = (i, t) => { const n = ST.labels.length; label('world', W.at(i), `<b>${code[i]}</b>${esc(city[i])}`, t, out, 'vio'); if (ST.labels[n]) ST.labels[n].under = true; };
+  stop(p[0], storyT(FLY.from) - 1.2);
+  sfxCue(storyT(FLY.from) - 1, 'pick', 'world', code[p[0]]);
+  legs.forEach(({ r, d }, k) => {
+    const j = p[k + 1], t1 = storyT(r + d);
+    // (an even pace but for the first and last eighth of it, where it gathers and loses speed)
     for (const [s, x] of FLY_PACE) key('world_path', storyT(r + d * s), k + x);
     ST.hopEnds.push(t1);
-    label('world', W.at(j), `<b>${code[j]}</b>${esc(city[j])}`, t1 - 0.2, out, 'vio');
+    stop(j, t1 - 0.2);
     sfxCue(t1, 'step', 'world', code[j], { pitch: Math.pow(2, 2 * k / 12), gain: 0.5, seq: true });
-    // (looking past the plane at place c, the view turned by to, e: how far up into the leg's own height)
-    const cam = (t, c, to, e) => {
-      const h = FLY.height[0] + FLY.height[1] * ang[k] * (0.4 + 0.6 * e), he = to * FLY.heading, a = FLY.ahead * h / D2R;
-      globeCam(TLX.wp, storyT(t), [Math.min(c.lat + a * Math.cos(he * D2R), 78), c.lon + a * Math.sin(he * D2R) / Math.cos(c.lat * D2R), h, FLY.tilt[0] + (FLY.tilt[1] - FLY.tilt[0]) * (long ? e : 0), he]);
-    };
-    for (const s of long ? [0.15, 0.32, 0.5, 0.68, 0.85] : [0.2, 0.5, 0.8]) { const c = flyAt(i, j, 0.07 + 0.86 * (s - 0.15) / 0.7); cam(r + d * s, c, c.to, long ? 1 - Math.abs(2 * s - 1) : 1); }
-    // (it lands: the view with it, turning towards the next leg)
-    if (k < L - 1) { const c = flyAt(i, j, 0.99); cam(r + d + FLY.stop / 2, c, (c.to + flyAt(j, p[k + 2], 0.05).to) / 2, long ? 0 : 0.4); }
-    r += d + FLY.stop;
   });
-  globeCam(TLX.wp, storyT(FLY.from - 1.4), [NET.lat[p[0]] + 5, NET.lon[p[0]] + 1, 0.55, 52, 12]);
+  // (the count of flights comes with the first of them)
+  const count = TLX.lines.get('paths.count'); if (count) count.e.at = ST.hopEnds[0] - 0.1;
+  flyCam(p, legs);
   // the share of pairs still connected as airports close (updateStoryDOM): what it was until the random closures' ramp
   // ends, then each ramp's end brings its number (a step whose ramp a copy took out is left out)
   const end = e => (e ? e.t + e.dur : null), pct = TLX.lines.get('robustness.pct'), R = FACTS.rob;
@@ -257,4 +371,22 @@ function updateStoryDOM(t) {
     const el = $('#robPct'), txt = Math.round(s[1] * 100) + '%';
     if (el.textContent !== txt) { el.textContent = txt; el.className = 'big ' + s[2]; }
   }
+  bigNumber(c.key);
+}
+// a phone shows the picture alone, without the panel: the number a chapter counts stands over it there (the flights, the
+// share still connected), as far as its line in the panel is in
+const BIG = { el: null, s: '', o: 0 };
+function bigNumber(k) {
+  const L = GL.bare ? TLX.lines.get(k === 'paths' ? 'paths.count' : k === 'robustness' ? 'robustness.pct' : '') : null, o = L ? L.e.o : 0;
+  if (!o && !BIG.o) return;
+  if (!BIG.el || !BIG.el.isConnected) {
+    BIG.el = document.createElement('div'); BIG.s = ''; BIG.o = -1;
+    BIG.el.style.cssText = 'position: absolute; left: 0; right: 0; top: calc(var(--fc-top) + 66px); text-align: center; color: #dfe9f6; font-size: 14px; line-height: 1.2; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9)';
+    $('#labels').appendChild(BIG.el);
+  }
+  if (L) {
+    const n = k === 'paths' ? $('#flights').textContent : $('#robPct').textContent, w = k === 'paths' ? $('#flightsWord').textContent : T('robustness.caption');
+    if (n + w !== BIG.s) { BIG.s = n + w; BIG.el.innerHTML = `<b style="display: block; font-size: 38px; line-height: 1">${esc(n)}</b>${esc(w)}`; }
+  }
+  if (o !== BIG.o) { BIG.o = o; BIG.el.style.opacity = o; }
 }

@@ -8,14 +8,17 @@
 //#use @audio
 // ================================================================== APP ==
 const APP = {
-  mode: 'story', t: 0, playing: true,
+  mode: 'story', t: 0, playing: true, left: 0,   // (left: where in the recording the story was left part way, 0 at its start or end)
   seek(t) { this.t = clamp(t, 0, T_END - 0.01); if (this.mode !== 'story') this.enterStory(this.t); },
   togglePlay() { if (this.mode !== 'story') return; if (this.t >= T_END - 0.05) this.t = 0; this.playing = !this.playing; },
   enterExplore() {
     if (this.mode === 'explore') return;
     this.mode = 'explore';
     document.body.classList.add('exploring');
-    $('#btnMode').textContent = 'Replay story';
+    // (left part way, the story waits where it was: Back to the story; from the start again: the bar's button)
+    this.left = this.t > 3 && this.t < T_END - 6 ? this.t : 0;
+    $('#btnMode').textContent = T(this.left ? 'back.story' : 'back.start');
+    renderPane('bar');
     // carry on from the story's camera (its tilt and heading too: globeOrbitFrom) and look: every airport and route shown,
     // the story's highlights gone, explore's closures and path on the globe
     globeOrbitFrom(storyT(this.t)); handStop(); HAND.g = 0; HAND.free = 90;
@@ -40,7 +43,7 @@ const APP = {
     GL.sets.world.onPath(ST.path);
     LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); }); LBL.extra = [];
     $('#tip').style.opacity = 0;
-    this.t = t || 0; this.playing = true; curCh = null;
+    this.t = t || 0; this.playing = true; curCh = null; keyDraw();
   },
 };
 
@@ -69,6 +72,14 @@ function initEnd() {
   // (SEARCH_KEY), playing or paused, and hp, the address's fields (&t read)
 //#use @init
   pageLook();
+  // Back to the story: where it was left (the shared button would begin it again)
+  $('#btnMode').addEventListener('click', ev => { if (APP.mode === 'explore' && APP.left) { ev.stopImmediatePropagation(); APP.enterStory(APP.left); } }, true);
+  // (a page turned, or its focus view on or off: the bar's and the Globe tab's controls change places)
+  const placed = () => {
+    renderPane('bar'); renderPane('globe'); keyDraw();
+    for (const b of $('#explore .tabs').children) b.style.fontSize = window.innerWidth < 480 ? '13.5px' : '';   // (all six in sight)
+  };
+  window.addEventListener('resize', placed); placed();
   // the story's path on the globe (explore mode puts its own there: enterExplore)
   GL.sets.world.onPath(ST.path);
   if (hp.has('explore')) {
@@ -76,8 +87,8 @@ function initEnd() {
     // &q=<an airport, or A to B>&hour=<0 to 24, UTC>&dim (the network brought forward)&at=<lat,lon,height,tilt,heading>,
     // &nofly (no flight to a pick, the light and the look there at once)
     APP.enterExplore();
-    // (a link opens on the whole globe, not on the story's first picture, low over the night)
-    if (!hp.has('t')) orbit.cur = globeToView(GLOBE.explore).concat(GLOBE.explore.slice(3));
+    // (a link opens on the whole globe in its own light, not on the story's first picture, low over the night)
+    if (!hp.has('t')) { orbit.cur = globeToView(GLOBE.explore).concat(GLOBE.explore.slice(3)); exploreStep(1e3, performance.now()); }
     // (the tab alone, as before: pickTab's side effects, the pillars and colour a tab puts on, are for a tab picked by hand;
     // a link says its colour and pillars itself)
     const tab = { airports: 'airport', paths: 'path', groups: 'communities' }[hp.get('tab')] || hp.get('tab');   // (as the tabs are written too)
