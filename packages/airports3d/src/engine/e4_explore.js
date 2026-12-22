@@ -28,28 +28,28 @@ const XDEF = {
   hubsBy: { first: 'deg', kind: 'str', in: ['deg', 'btw'] },
   color: { first: 'plain', kind: 'str', in: COLORS.map(c => c[0]), set: v => setView('color', v), param: v => ({ world_wdeg: +(v === 'deg'), world_wbtw: +(v === 'btw'), world_wcomm: +(v === 'comm') }) },
   pillars: { first: 'off', kind: 'str', in: TOWERS.map(c => c[0]), set: v => setView('pillars', v), param: v => ({ world_degh: +(v === 'deg'), world_btwh: +(v === 'btw') }) },
-  routes: { first: 0.65, kind: 'num', num: { label: () => T('bar.routes'), min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
+  routes: { first: 0.8, kind: 'num', num: { label: () => T('bar.routes'), min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
   iso: { first: -1, kind: 'int', ok: k => k >= -1 && k < COMM_NAMES.length, set: k => { X.iso = k; updateExtraLabels(); }, param: 'world_iso' },
-  hour: { first: 13.25, kind: 'num', num: { label: () => T('g.hour'), min: 0, max: 24, step: 0.25, col: '#ffb43b', text: clockName } },
+  hour: { first: 8.25, kind: 'num', num: { label: () => T('g.hour'), min: 0, max: 24, step: 0.25, col: '#ffb43b', text: clockName } },
   day: { first: 233, kind: 'int', ok: d => d >= 1 && d <= 366 },
-  clouds: { first: true, kind: 'bool', toggle: () => T('g.clouds'), param: 'world_cloud' },
+  clouds: { first: true, kind: 'bool', toggle: () => T('g.clouds'), param: v => ({ world_cloud: v ? 0.4 : 0 }) },
   planes: { first: true, kind: 'bool', toggle: () => T('g.planes'), param: 'world_planes' },
   small: { first: true, kind: 'bool', toggle: () => T('g.life'), param: 'world_life' },
-  focus: { first: false, kind: 'bool', toggle: () => T('g.focus'), param: v => ({ world_dim: v ? 0.75 : 0 }) },
+  focus: { first: false, kind: 'bool', toggle: () => T('g.focus') },
 };
 // the shape of the shared state (the build records it in src/shape.json and refuses a changed shape under the same v)
 const COLLAB_V = 2;
 //#use @explore-std -X -STEP -orbit -flyTo -orbitStep -exploreStep -flyNear -showView -collabView -collabSetView -renderAll -pickWith -pickPos -pickText -choosePick -updateExtraLabels -bindCanvas
-// the explore camera: a view [az, el, dist, 0, 0, 0] with the globe view's tilt and heading in cur[6] and cur[7]; the
-// page's zoom, explore mode opened from the story's camera, its view in a shared room
-//#use @globe-orbit -flyTo~2 -orbitDrag
+// the explore camera: a view [az, el, dist, 0, 0, 0] with the globe view's tilt and heading in cur[6] and cur[7]; explore
+// mode opened from the story's camera, its view in a shared room (how the hands move it: "the globe in hand", below)
+//#use @globe-orbit -flyTo~2 -orbitDrag -orbitStep~2 -orbitZoom
 //#use renderAll~2
 // what the panes' rows draw with: the search and its suggestions, numbers, lists, the bar, the curve, the path's two ends
 //#use searchBox attachSuggest statsHtml~2 itemAttrs listHtml segHtml plotHtml endsHtml
 // each person's own beside the shared state: the path found (path, its count of equally short routes, or why none: pathErr),
-// when it and the picked airport's routes began to draw (pathT, selT), a query that matched no airport (qMiss); the Paths
-// tab's ends being picked are XR.pf, XR.pt and XR.pick (engine/e5_xr.js)
-const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null };
+// when it and the picked airport's routes began to draw (pathT, selT), a query that matched no airport (qMiss), whether
+// the towers up are the Hubs tab's own doing (tabLook); the Paths tab's ends being picked are XR.pf, XR.pt and XR.pick (engine/e5_xr.js)
+const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null, tabLook: false };
 const PERM = permutation(7);
 let removed = new Uint8Array(NET.N);
 const commColor = k => 'rgb(' + COMM_COLORS[k].map(v => Math.round(v * 255)).join(',') + ')';
@@ -64,10 +64,12 @@ const SLOW = { world_sun: 1.6, world_sunl: 1.6, world_dim: 2.5, world_cloud: 2.5
 const PATH_OFF = new Set(['hubs', 'communities']);
 // what XDEF's fields cannot say as one param each: every airport and route there, the closures shown, the path and the
 // picked airport's routes drawing themselves from the moment they were found (the routes put out while the Paths tab shows
-// a path), the lines stepping back behind a path, and the sun where the clock puts it, reached the short way round
+// a path), the lines stepping back behind a path, the Earth stepping back a little behind what is chosen (not near the
+// ground, which one came down to see; further with Focus on the network), and the sun where the clock puts it, reached the
+// short way round
 function exploreMore(tg) {
   const now = performance.now(), path = X.path && X.tab === 'path', s = AIRPORTS3D_DATA.sun(X.day, X.hour);
-  Object.assign(tg, { world_nodes: 1, world_routes: 1, world_xrm: 1, world_x: 1, world_focus: path ? 1 : 0, world_route_a: X.routes * (path ? 0.3 : 1),
+  Object.assign(tg, { world_nodes: 1, world_routes: 1, world_xrm: 1, world_x: 1, world_focus: path ? 1 : 0, world_dim: X.focus ? 0.6 : (X.sel >= 0 || path || X.color !== 'plain' || X.pillars !== 'off' ? 0.28 : 0.1) * (XR.on ? 1 : smooth((orbit.cur[2] - 1.1) / 0.8)), world_route_a: X.routes * (path ? 0.3 : 1),
     world_path: X.path && !PATH_OFF.has(X.tab) ? clamp((now - X.pathT) / 700, 0, X.path.length - 1) : 0, world_selp: X.sel >= 0 && !path ? clamp((now - X.selT) / 1400, 0, 1) : 0,
     world_sun: XS.world_sun + (((s[0] - XS.world_sun) % 360) + 540) % 360 - 180, world_sunl: s[1] });
 }
@@ -106,12 +108,24 @@ function runQuery(q) {
 // Each setter with ui false (a shared room's state arriving) changes its own field and redraws, nothing more; picked by
 // hand (ui true) it also sounds, and flies the camera to what it picked
 function setView(name, v) {
-  X[name] = v;
+  X[name] = v; X.tabLook = false;
   renderPane('bar'); updateExtraLabels();
 }
 const setRoutes = v => { X.routes = clamp(Math.round(v * 20) / 20, NUM.routes.min, NUM.routes.max); renderPane('bar'); };
-function setHubsBy(b) { X.hubsBy = b; X.pillars = b; X.color = b; renderAll(); updateExtraLabels(); }
-function toggleIso(k) { X.iso = X.iso === k ? -1 : k; if (X.iso >= 0) sfxAct('grow', null, null, { dur: 1.5, pitch: 0.7 }); X.color = 'comm'; renderAll(); updateExtraLabels(); }
+function setHubsBy(b) { X.tabLook = X.tabLook || X.pillars === 'off'; X.hubsBy = b; X.pillars = b; X.color = b; renderAll(); updateExtraLabels(); }
+// (shown alone, a community is flown to: the middle of its airports, from as far as most of them lie apart; the small ones
+// together are everywhere, so the view stays)
+function toggleIso(k) {
+  X.iso = X.iso === k ? -1 : k; X.color = 'comm';
+  if (X.iso >= 0) {
+    sfxAct('grow', null, null, { dur: 1.5, pitch: 0.7 });
+    const c = [0, 0, 0], own = [];
+    for (let i = 0; i < NET.N; i++) if (NET.comm[i] === k) { own.push(i); for (let j = 0; j < 3; j++) c[j] += NET.P[3 * i + j] * NET.deg[i]; }
+    const m = globeLL(c), far = own.map(i => globeKm(m[0], m[1], NET.lat[i], NET.lon[i]) / 6371).sort((a, b) => a - b)[Math.floor(own.length * 0.85)];
+    if (k !== 9) flyTo(clamp(m[0], -60, 62), m[1], clamp(0.5 + 2.6 * Math.sin(Math.min(far, 1.2)), 0.7, 2.6), 14);
+  }
+  renderAll(); updateExtraLabels();
+}
 const neighbours = i => Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1]));
 // the airport picked, its routes lit (the ones the closures leave)
 function selLight(i) {
@@ -126,13 +140,16 @@ function selectAirport(i, ui = true, tab = true) {
   selLight(i);
   if (i >= 0 && ui) {
     sfxAct('pick', 'world', NET.code[i]);   // (sound effects: an airport picked)
-    flyTo(NET.lat[i], NET.lon[i], clamp(orbit.cur[2] - 1, 0.9, 1.9), 34);
+    // (from near the ground it stays near, a little higher for one far away; else from where most of its routes show)
+    const h = orbit.cur[2] - 1, far = globeKm(orbit.cur[1], orbit.cur[0] - 90, NET.lat[i], NET.lon[i]) / 6371;
+    flyTo(NET.lat[i], NET.lon[i], h < 0.5 ? Math.max(h, 0.07 + 0.43 * smooth(far / 0.8)) : clamp(h, 1, 1.5), 30);
     if (tab && X.tab !== 'airport' && X.tab !== 'path') pickTab('airport');
   }
   renderAll(); updateExtraLabels();   // (the picked airport's label, and the hubs' labels that skip it; a room's sel too)
 }
-// the shortest path from s to t (-1: an end not found), worked out with the closures; the Paths tab's ends follow it
-function runPath(s, t, ui = true, draw = true) {
+// the shortest path from s to t (-1: an end not found), worked out with the closures; the Paths tab's ends follow it; fly:
+// the view goes to it
+function runPath(s, t, ui = true, draw = true, fly = ui) {
   const before = X.path ? X.path.join() : '';
   X.pathErr = null;
   // (why none, as the key of its words: the Paths tab says it in the language on show)
@@ -152,14 +169,14 @@ function runPath(s, t, ui = true, draw = true) {
     for (let k = 0; k < L; k++) sfxAct('step', 'world', NET.code[X.path[k + 1]], { delay: 0.14 * k, force: true, pitch: Math.pow(2, 2 * k / 12), gain: 0.6 });
     sfxAct('ping', 'world', NET.code[X.path[L]], { delay: 0.14 * L + 0.05 });
   }
-  if (ui && X.path) {
+  if (fly && X.path) {
     // (the middle of its airports, from as far as they lie apart)
     const c = [0, 0, 0];
     X.path.forEach(i => { for (let k = 0; k < 3; k++) c[k] += NET.P[3 * i + k]; });
     const m = globeLL(c);
     let far = 0;
     X.path.forEach(i => { far = Math.max(far, globeKm(m[0], m[1], NET.lat[i], NET.lon[i]) / 6371); });
-    flyTo(m[0], m[1], clamp(0.5 + 3 * Math.sin(Math.min(far, 1.4)), 0.7, 3.4), 26 * (1 - smooth(far / 0.9)));
+    flyTo(m[0], m[1], clamp(0.35 + 3 * Math.sin(Math.min(far, 1.4)), 0.4, 3.3), 30 * (1 - smooth(far / 0.9)));
   }
   if (draw) { renderAll(); updateExtraLabels(); }
 }
@@ -189,7 +206,7 @@ function updateClosures(ui = true) {
   if (ui) { if (n1 > n0) sfxAct('knock'); else if (n1 < n0) sfxAct('rise', null, null, { dur: 1 }); }
   if (APP.mode === 'explore') GL.sets.world.closed(removed);   // (the story shows none: enterExplore sets these)
   if (X.sel >= 0) selLight(X.sel);
-  if (X.pathEnds) runPath(X.pathEnds[0], X.pathEnds[1], ui, false);
+  if (X.pathEnds) runPath(X.pathEnds[0], X.pathEnds[1], ui, false, false);   // (the view stays on what closes)
   renderAll(); updateExtraLabels();
 }
 // the clock and the day as they are this moment (UTC), so the sun stands where it does
@@ -352,7 +369,7 @@ const PANES = {
       { sub: T('cl.sub'), lines: 2 },
       { chips: MODES.map(([m, n]) => ({ id: 'cm:' + m, label: n(), on: X.closeMode === m, act: () => setClosures(m, X.closeK, X.closed) })), ...B },
       { num: 'closeK' },
-      { chips: [-10, -1, 1, 10].map(d => ({ id: 'k' + (d > 0 ? '+' : '') + d, label: (d > 0 ? '+' : '−') + Math.abs(d), act: () => setNum('closeK', X.closeK + d) })), only: 'xr', px: 22, h: 52 },
+      { chips: [-10, -1, 1, 10].map(d => ({ id: 'k' + (d > 0 ? '+' : '') + d, label: (d > 0 ? '+' : '−') + Math.abs(d), act: () => setNum('closeK', X.closeK + d) })), px: 22, h: 52 },
       { big: (r.pairs * 100).toFixed(1) + '%', col: r.pairs > 0.9 ? 'green' : r.pairs > 0.7 ? 'amber' : 'red', h: 72 },
       { sub: T('cl.pairs'), lines: 1 },
       { stats: [[T('cl.lcc'), `${(r.lcc * 100).toFixed(1)}%`, T('cl.lcc.note')], [T('cl.lost'), num(r.lost), T('cl.of', num(NET.E))]], only: 'page' },
@@ -383,11 +400,15 @@ const PANES = {
   ],
 };
 // a tab picked by hand, once shown (pickTab): the headset's keyboard closes, the look the tab talks about (the hubs'
-// towers and colour, the communities' colour, the closures' none), and no community isolated outside its tab (the Globe
-// tab changes nothing: it is about the same view's light); a shared room's tab arriving (collabApply) brings its look
+// towers and colour, taken down again by the next tab if they were not asked for in the bar; the communities' colour, the
+// closures' none), and no community isolated outside its tab (the Globe tab changes nothing: it is about the same view's
+// light); a shared room's tab arriving (collabApply) brings its look. A tab about every airport at once, picked on a page
+// from near the ground, goes back up to where the network shows
 function tabPicked(k) {
   XR.kbd.open = false;
-  if (k === 'hubs' && X.pillars === 'off') { X.pillars = X.hubsBy; X.color = X.hubsBy; }
+  if (X.tabLook && k !== 'hubs' && k !== 'globe') { X.tabLook = false; X.pillars = 'off'; if (X.color === X.hubsBy) X.color = 'plain'; }
+  if (k === 'hubs' && X.pillars === 'off') { X.pillars = X.hubsBy; X.color = X.hubsBy; X.tabLook = true; }
+  if (!XR.on && orbit.cur[2] < 2.1 && (k === 'closures' || PATH_OFF.has(k))) flyTo(orbit.to ? orbit.to[1] : orbit.cur[1], (orbit.to || orbit.cur)[0] - 90, k === 'hubs' ? 1.5 : 2.1, k === 'hubs' ? 34 : 14);
   if (k === 'communities') X.color = 'comm';
   if (k === 'closures' && X.color === 'comm') X.color = 'plain';
   if (k !== 'communities' && k !== 'globe') X.iso = -1;
@@ -399,7 +420,7 @@ function updateExtraLabels() {
   LBL.extra = [];
   const add = (i, html, cls) => {
     const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '', p = [0, 0, 0];   // (p: its place, kept)
-    LBL.extra.push({ kind: 'extra', el, set: 'world', i, h: true, at: () => GL.sets.world.top(i, true, 0.006, p), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
+    LBL.extra.push({ kind: 'extra', el, set: 'world', i, h: true, at: () => GL.sets.world.top(i, true, 0.006 * clamp((orbit.cur[2] - 1) / 0.9, 0.15, 1), p), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
   };
   const { code, city, deg } = NET;
   if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).filter(i => X.iso < 0 || NET.comm[i] === X.iso).slice(0, 8).forEach(i => {
@@ -410,53 +431,182 @@ function updateExtraLabels() {
 }
 
 // ------------------------------------------------------- the globe in hand --
-// fly the explore camera to look at [lat, lon] from height h over the surface, leaning back by tilt (none in a headset, where
-// the globe itself is turned to you)
+// The view in explore mode is orbit.cur: [lon + 90, lat, 1 + height, 0, 0, 0, tilt, heading]. On a page the pointer holds the
+// ground: a drag keeps the place that was gripped under it, whatever the height, the lean and the heading, and let go on
+// the move the globe turns on and comes to rest; the wheel and a pinch come down towards what is under the pointer, down to
+// GLOBE.zoom[0] over the ground; the arrow keys, + and - do the same. As the view comes down it leans back by itself
+// (leanAt), so that near the ground the horizon and the mountains show.
+// HAND: the ground held (on; the pointer's x, y; the place's lat, lon), the turn's speed (vo, vl: degrees a second in
+// longitude and latitude, measured while dragging, then dying away), the height the wheel asks for (z, its logarithm; null:
+// none), the keys down, eased (kx, ky, kz), what the land under the view asks of it (handGround: g, free, k) and the view a
+// frame ago
+const HAND = { on: false, x: 0, y: 0, lat: 0, lon: 0, drag: false, vo: 0, vl: 0, z: null, keys: {}, kx: 0, ky: 0, kz: 0, g: 0, free: 90, k: 1, at: 0, o0: 0, l0: 0 };
+const near180 = d => ((d % 360) + 540) % 360 - 180;
+// how far the view leans back by itself at height h: upright over the whole globe, near the horizon at the ground
+const leanAt = h => 70 * clamp(1 - Math.log(h / GLOBE.zoom[0]) / Math.log(2.8 / GLOBE.zoom[0]), 0, 1);
+const LEAN_MAX = 76;
+// everything the hands were doing stops (a flight begins, the story comes back)
+function handStop() { Object.assign(HAND, { on: false, vo: 0, vl: 0, z: null, kx: 0, ky: 0, kz: 0 }); }
+// fly the explore camera to look at [lat, lon] from height h over the surface, leaning back by tilt or as far as that height
+// does by itself (none in a headset, where the globe itself is turned to you). A far flight climbs on its way (hop), so that
+// the globe is seen to turn, and takes longer
 function flyTo(lat, lon, h, tilt) {
-  const c = orbit.cur, to = globeToView([lat, lon, h]).concat([XR.on ? 0 : tilt || 0, 0]);
-  to[0] += 360 * Math.round((c[0] - to[0]) / 360);
-  Object.assign(orbit, { from: c.slice(), to, t0: performance.now(), fast: false });
+  handStop();
+  const c = orbit.cur, xr = XR.on, to = globeToView([lat, lon, h]).concat([xr ? 0 : Math.max(tilt || 0, leanAt(h)), 0]);
+  c[7] = near180(c[7] || 0);
+  to[0] = c[0] + near180(to[0] - c[0]);
+  const h0 = Math.max(c[2] - 1, 1e-3), a = Math.hypot(to[1] - c[1], (to[0] - c[0]) * Math.cos((to[1] + c[1]) / 2 * D2R)) * D2R;
+  const hop = xr ? 0 : Math.max(0, Math.log(Math.min(3, 0.03 + 1.6 * a)) - Math.log(h0 * h) / 2);
+  Object.assign(orbit, { from: c.slice(), to, t0: performance.now(), fast: false, hop, dur: xr ? 1.4 : clamp(0.9 + 0.7 * a + 0.3 * Math.abs(Math.log(h / h0)) + 0.3 * hop, 1, 3.6) });
 }
-// a page's drag by dx, dy pixels turns the globe under the pointer, whichever way the view heads: slower near the ground,
-// a pixel as many degrees as it covers there
-function orbitDrag(dx, dy) {
-  const c = orbit.cur, k = 0.063 * (c[2] - 1) * 500 / Math.max(300, window.innerHeight), a = (c[7] || 0) * D2R, ca = Math.cos(a), sa = Math.sin(a);
-  orbit.to = null;
+// a flight's step (the height on a log scale, its climb on the way; written into orbit.cur, no new array a frame); with none,
+// on a page, what the hands left moving
+function orbitStep(now) {
+  const c = orbit.cur, dt = clamp((now - HAND.at) / 1000, 0, 0.1); HAND.at = now;
+  if (!XR.on) handGround(dt);
+  if (!orbit.to) { if (!XR.on) handStep(dt); return; }
+  const x = smooth((now - orbit.t0) / ((orbit.fast ? 0.25 : orbit.dur) * 1000)), f = orbit.from, t = orbit.to;   // fast: a view from the room
+  const up = XR.on || orbit.fast ? 0 : 4 * x * (1 - x), hop = up * (orbit.hop || 0);   // (up: how far into its climb, more upright the higher it goes)
+  for (let k = 0; k < f.length; k++) if (k !== 2) c[k] = (f[k] + ((t[k] || 0) - f[k]) * x) * (k === 6 ? 1 - 0.8 * up * Math.min(1, orbit.hop || 0) : 1);
+  const a = Math.log(Math.max(f[2] - 1, 1e-3)), b = Math.log(Math.max(t[2] - 1, 1e-3));
+  c[2] = 1 + Math.exp(a + (b - a) * x + hop);
+  if (x >= 1) { orbit.to = null; orbit.fast = false; orbit.hop = 0; }
+}
+// what the land asks of a view near it, each eased, none of it far out: how much higher the view stands (g: on the land it
+// looks at, higher still where the eye would come too near a mountain), how far it may lean before a mountain on the way
+// stands before the place looked at (free, degrees); applyCamera reads both. And the lit routes drawn thinner the nearer
+// one is (k), or they would fill the picture
+const _hgP = [0, 0, 0];
+function handGround(dt) {
+  const c = orbit.cur, h = c[2] - 1, w = 1 - smooth((h - 0.3) / 0.7), land = GL.sets.world.W.height, ez = 1 - Math.exp(-dt * 4); let g = 0, free = 90;
+  if (w > 0 && land) {
+    const la = c[1], lo = c[0] - 90, ti = Math.min(c[6] || 0, HAND.free) * D2R, he = (c[7] || 0) * D2R, far = h * Math.sin(ti), eo = Math.max(0.1, Math.cos(la * D2R)) * D2R;
+    // (the land x radians back from the place looked at, towards the eye)
+    const back = x => land(globeXYZ(clamp(la - x * Math.cos(he) / D2R, -89, 89), lo - x * Math.sin(he) / eo, 0, 1, _hgP));
+    const at = back(0); let rise = 0;
+    for (let x = 0.006; x < Math.min(far, 0.2); x *= 1.5) rise = Math.max(rise, (back(x) - x * x / 2 - at) / x);
+    free = Math.max(35, 84 - Math.atan(rise) / D2R);
+    g = w * Math.max(at, back(far) + 0.014 - h * Math.cos(ti) - far * far / 2);
+  }
+  HAND.g += (g - HAND.g) * ez; HAND.free += (free - HAND.free) * ez;
+  const k = clamp(Math.pow(h / 0.9, 0.85), 0.07, 1);
+  if (Math.abs(k - HAND.k) > 0.02 * k || (k === 1 && HAND.k !== 1)) { HAND.k = k; GL.sets.world.hlScale(k); }
+}
+// the ground under a point of the page: its [lat, lon] into _gu, and how steeply it is looked at (1: straight down; 0: the
+// globe's edge or past it)
+const _gu = [0, 0];
+function groundUnder(x, y) {
+  for (let k = 0; k < 3; k++) EXV[k] = orbit.cur[k];
+  applyCamera(EXV); GL.camera.updateMatrixWorld();
+  _m2.set(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1); _rc.setFromCamera(_m2, GL.camera);
+  const o = _rc.ray.origin, d = _rc.ray.direction, R = 1 + HAND.g, b = o.dot(d), q = b * b - o.dot(o) + R * R;
+  if (q <= 0 || b >= 0) return 0;
+  const s = -b - Math.sqrt(q), px = o.x + d.x * s, py = o.y + d.y * s, pz = o.z + d.z * s;
+  _gu[0] = Math.asin(clamp(py / R, -1, 1)) / D2R; _gu[1] = Math.atan2(-pz, px) / D2R;
+  return Math.sqrt(q) / R;
+}
+// the hand on the ground at x, y: it grips what is there (not near the globe's edge or a pole, where a small move would turn
+// the globe far) ...
+function grip(x, y) { HAND.x = x; HAND.y = y; HAND.on = groundUnder(x, y) > 0.3 && Math.abs(_gu[0]) < 78; if (HAND.on) { HAND.lat = _gu[0]; HAND.lon = _gu[1]; } return HAND.on; }
+// ... and the globe is turned until that place is under x, y again (false: it cannot be)
+function keepGrip(x, y) {
+  const c = orbit.cur, o0 = c[0], l0 = c[1];
+  for (let k = 0; k < 5; k++) {
+    if (groundUnder(x, y) < 0.22 || Math.abs(_gu[0]) > 80) { c[0] = o0; c[1] = l0; return false; }
+    const da = HAND.lat - _gu[0], dl = near180(HAND.lon - _gu[1]);
+    c[0] += dl; c[1] = clamp(c[1] + da, -84, 84);
+    if (Math.abs(da) + Math.abs(dl) < 1e-3) break;
+  }
+  return true;
+}
+// turn the globe by dx, dy pixels, whichever way the view heads: as many degrees a pixel as it covers at the view's middle
+function orbitTurn(dx, dy) {
+  const c = orbit.cur, k = 32.9 * (c[2] - 1) / Math.max(300, window.innerHeight), a = (c[7] || 0) * D2R, ca = Math.cos(a), sa = Math.sin(a);
   c[1] = clamp(c[1] + (dy * ca + dx * sa) * k, -84, 84);
   c[0] -= (dx * ca - dy * sa) * k / Math.max(0.2, Math.cos(c[1] * D2R));
 }
-// and with Shift, the right button or two fingers it leans the view back and turns its heading (up to 65 degrees, near the
-// horizon)
+// a drag by dx, dy pixels to x, y: the ground held goes with the pointer; past the globe's edge it turns as it would there
+function orbitDrag(dx, dy, x, y) {
+  orbit.to = null; HAND.z = null;
+  if (HAND.on && keepGrip(x, y)) return;
+  orbitTurn(dx, dy); grip(x, y);
+}
+// and with Shift, the right button or two fingers it leans the view back and turns its heading
 function orbitLean(dx, dy) {
   const c = orbit.cur;
   orbit.to = null;
-  c[6] = clamp((c[6] || 0) - dy * 0.2, 0, 65); c[7] = (c[7] || 0) + dx * 0.2;
+  c[6] = clamp((c[6] || 0) - dy * 0.2, 0, LEAN_MAX); c[7] = (c[7] || 0) + dx * 0.2;
 }
+// the height over the ground set to h, the lean following it (what the hands added to it stays, and fades on the way out,
+// as a heading does)
+function setHeight(h) {
+  const c = orbit.cur, h0 = c[2] - 1, out = h > h0 ? Math.pow(h0 / h, 0.8) : 1;
+  h = clamp(h, GLOBE.zoom[0], GLOBE.zoom[1]);
+  c[6] = clamp(leanAt(h) + ((c[6] || 0) - leanAt(h0)) * out, 0, LEAN_MAX); c[7] = near180(c[7] || 0) * out; c[2] = 1 + h;
+  // (and far out no pole faces you)
+  const over = Math.abs(c[1]) - 84 + 44 * smooth((h - 0.8) / 1.6);
+  if (out < 1 && over > 0) c[1] -= Math.sign(c[1]) * over * (1 - out);
+}
+// a frame of what the hands left moving: the wheel's height reached softly, the place under the pointer kept there; the
+// keys; the globe turning on after a throw
+function handStep(dt) {
+  const H = HAND, c = orbit.cur, K = H.keys;
+  if (H.z !== null) {
+    const l = Math.log(c[2] - 1), d = H.z - l, end = Math.abs(d) < 0.002;
+    setHeight(Math.exp(end ? H.z : l + d * (1 - Math.exp(-dt * 9))));
+    if (H.on && !H.drag) H.on = (d < 0 || c[2] < 1.9) && keepGrip(H.x, H.y);   // (on the way out only near the ground: farther, the globe comes back to the middle)
+    if (end) { H.z = null; if (!H.drag) H.on = false; }
+  }
+  const ez = 1 - Math.exp(-dt * 8), h = c[2] - 1;
+  H.kx += ((K.r || 0) - (K.l || 0) - H.kx) * ez; H.ky += ((K.u || 0) - (K.d || 0) - H.ky) * ez; H.kz += ((K.o || 0) - (K.i || 0) - H.kz) * ez;
+  if (Math.abs(H.kx) + Math.abs(H.ky) > 1e-3) { const v = dt * window.innerHeight * 0.45 * Math.min(1, 1.8 / h); if (K.s) orbitLean(H.kx * 200 * dt, -H.ky * 200 * dt); else orbitTurn(-H.kx * v, H.ky * v); }
+  if (Math.abs(H.kz) > 1e-3) setHeight(h * Math.exp(H.kz * 1.5 * dt));
+  if (dt <= 0) return;
+  if (H.drag) {
+    const e = 1 - Math.exp(-dt * 16);
+    H.vo += ((c[0] - H.o0) / dt - H.vo) * e; H.vl += ((c[1] - H.l0) / dt - H.vl) * e;
+  } else if (H.vo || H.vl) {
+    // (no faster than about a screen's height a second, whatever the height)
+    const most = 45 * Math.min(h, 2.2), v = Math.hypot(H.vo * Math.cos(c[1] * D2R), H.vl), f = v > most ? most / v : 1, e = Math.exp(-dt * 2.8);
+    c[0] += H.vo * f * dt; c[1] = clamp(c[1] + H.vl * f * dt, -84, 84); H.vo *= f * e; H.vl *= f * e;
+    if (v < 0.02 * h) H.vo = H.vl = 0;
+  }
+  H.o0 = c[0]; H.l0 = c[1];
+}
+const HAND_KEYS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', '+': 'i', '=': 'i', '-': 'o', _: 'o' };
 function bindCanvas() {
   const cv = GL.canvas, tip = $('#tip'), pts = new Map();
   let down = null, two = null;
-  // (two fingers: how far apart they are and how high their middle is)
-  const pair = () => { const [a, b] = [...pts.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  // (two fingers: how far apart they are, their middle, the way from one to the other, and how far they have twisted: a
+  // small twist is only a hand's way of pinching)
+  const pair = () => { const [a, b] = [...pts.values()]; return { d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, a: Math.atan2(b[1] - a[1], b[0] - a[0]) / D2R, tw: 0 }; };
   cv.addEventListener('pointerdown', ev => {
     orbit.held = true;
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
     cv.setPointerCapture(ev.pointerId);
-    down = { x: ev.clientX, y: ev.clientY, moved: pts.size > 1, lean: ev.shiftKey || ev.button === 2 };
-    if (pts.size === 2) two = pair();
+    down = { x: ev.clientX, y: ev.clientY, moved: pts.size > 1, lean: ev.shiftKey || ev.button === 2, slop: ev.pointerType === 'touch' ? 9 : 4 };
+    if (APP.mode !== 'explore') return;
+    HAND.vo = HAND.vl = 0; HAND.z = null; HAND.drag = pts.size < 2; HAND.o0 = orbit.cur[0]; HAND.l0 = orbit.cur[1];
+    if (pts.size === 2) { two = pair(); grip(two.x, two.y); } else grip(ev.clientX, ev.clientY);
   });
   cv.addEventListener('pointermove', ev => {
     const explore = APP.mode === 'explore';
     if (pts.has(ev.pointerId) && explore) {
       const p = pts.get(ev.pointerId), dx = ev.clientX - p[0], dy = ev.clientY - p[1];
-      p[0] = ev.clientX; p[1] = ev.clientY;
       if (pts.size === 2 && two) {
-        const q = pair();
-        orbit.to = null; orbitZoom(two[0] / Math.max(1, q[0])); orbitLean(0, q[2] - two[2]);
-        two = q; down.moved = true; return;
+        p[0] = ev.clientX; p[1] = ev.clientY;
+        const q = pair(), t = near180(q.a - two.a);
+        q.tw = two.tw + t; orbit.to = null; down.moved = true;
+        setHeight((orbit.cur[2] - 1) * two.d / q.d);
+        if (HAND.on) HAND.on = keepGrip(q.x, two.y);
+        if (Math.abs(q.tw) > 12) orbit.cur[7] -= t;
+        orbitLean(0, q.y - two.y); grip(q.x, q.y);
+        two = q; return;
       }
-      if (Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4) down.moved = true;
-      if (down.moved) (down.lean ? orbitLean : orbitDrag)(dx, dy);
-      tip.style.opacity = 0;
+      if (!down.moved && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) <= down.slop) return;   // (a click's own shake)
+      p[0] = ev.clientX; p[1] = ev.clientY; down.moved = true;
+      if (down.lean) orbitLean(dx, dy); else orbitDrag(dx, dy, ev.clientX, ev.clientY);
+      cv.style.cursor = 'grabbing'; tip.style.opacity = 0;
       return;
     }
     if (!explore || ev.pointerType === 'touch') { tip.style.opacity = 0; return; }
@@ -472,8 +622,15 @@ function bindCanvas() {
   const end = ev => {
     pts.delete(ev.pointerId);
     if (pts.size < 2) two = null;
-    if (APP.mode === 'explore' && down && !down.moved && !down.lean && ev.type === 'pointerup') choosePick(pickAt(ev.clientX, ev.clientY));
-    if (!pts.size) { down = null; orbit.held = false; }
+    HAND.drag = false;
+    if (APP.mode === 'explore' && down) {
+      if (!down.moved && !down.lean && ev.type === 'pointerup') { HAND.vo = HAND.vl = 0; const p = pickAt(ev.clientX, ev.clientY); if (p) choosePick(p); else if (X.tab === 'airport' && X.sel >= 0) { if ($('#q')) $('#q').value = ''; selectAirport(-1); } }
+      // (one finger of two lifted: the other holds the ground from here, without a throw)
+      if (pts.size === 1) { const [x, y] = [...pts.values()][0]; HAND.vo = HAND.vl = 0; HAND.drag = true; HAND.o0 = orbit.cur[0]; HAND.l0 = orbit.cur[1]; grip(x, y); }
+      if (down.lean || ev.type !== 'pointerup') HAND.vo = HAND.vl = 0;
+    }
+    cv.style.cursor = 'grab';
+    if (!pts.size) { down = null; orbit.held = HAND.on = false; }
   };
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
@@ -482,9 +639,27 @@ function bindCanvas() {
   cv.addEventListener('wheel', ev => {
     if (APP.mode !== 'explore') return;
     ev.preventDefault();
-    orbit.to = null;
-    orbitZoom(Math.exp(ev.deltaY * 0.0012));
+    orbit.to = null; HAND.vo = HAND.vl = 0;
+    // (a wheel that counts lines or pages; a trackpad's pinch, which comes as small steps with Ctrl)
+    const d = clamp(ev.deltaY * (ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1), -240, 240) * (ev.ctrlKey ? 0.009 : 0.0018);
+    if (HAND.z === null || !HAND.on || Math.hypot(ev.clientX - HAND.x, ev.clientY - HAND.y) > 3) grip(ev.clientX, ev.clientY);
+    HAND.z = clamp((HAND.z === null ? Math.log(orbit.cur[2] - 1) : HAND.z) + d, Math.log(GLOBE.zoom[0]), Math.log(GLOBE.zoom[1]));
+    tip.style.opacity = 0;
   }, { passive: false });
+  // a double click comes down on the place clicked
+  cv.addEventListener('dblclick', ev => {
+    if (APP.mode !== 'explore' || !groundUnder(ev.clientX, ev.clientY)) return;
+    const [la, lo] = _gu, h = clamp((orbit.cur[2] - 1) * 0.4, GLOBE.zoom[0], 1.2); flyTo(la, lo, h, leanAt(h));
+  });
+  // the keys: the arrows turn the globe (with Shift they lean and turn the view), + and - come closer and go back; not while
+  // typing, nor on a control that uses them itself
+  document.addEventListener('keydown', ev => {
+    const k = HAND_KEYS[ev.key]; HAND.keys.s = ev.shiftKey;
+    if (!k || APP.mode !== 'explore' || XR.on || HOST.picking || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest('input, textarea, select, dialog, [role="tab"], [role="slider"]')) return;
+    HAND.keys[k] = 1; orbit.to = null; HAND.z = null; HAND.vo = HAND.vl = 0; ev.preventDefault();
+  });
+  document.addEventListener('keyup', ev => { HAND.keys.s = ev.shiftKey; const k = HAND_KEYS[ev.key]; if (k) HAND.keys[k] = 0; });
+  window.addEventListener('blur', () => { HAND.keys = {}; });
 }
 // What a ray points at (a THREE.Raycaster in world coordinates; the mouse's and a controller's): an airport, as { i }, or
 // null; where it is in the set's frame, on top of its tower (pickPos); its tip (pickText); a press on it (choosePick: in the

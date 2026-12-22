@@ -2,9 +2,10 @@
 
 Network theory told with the world's airline network on a living globe: real relief, sea and clouds, day and night, and
 planes that fly its routes. The same eight ideas as Network theory: Airports (`#airports`): nodes, edges, degree, hubs,
-shortest paths, betweenness, communities and robustness; then the network is yours to explore. A day passes as the story is
-told: the sun comes up over the Atlantic, the airports light up in the dusk, a flight from Ushuaia to Tiksi outruns the
-evening, and the hubs go out one by one at night.
+shortest paths, betweenness, communities and robustness; then the network is yours to explore, from the whole globe down to
+a single runway. Days pass as the story is told: the sun comes up over the Atlantic, the airports light up in Europe's
+dusk, the routes and the towers of the hubs stand in its night, a trip from Ushuaia to Tiksi starts at dawn and ends in the
+dark, and the hubs are closed by night until a last dawn finds the network whole again.
 
 - **Made by**: the app's authors.
 - **Voice**: a human recording, the one of Network theory: Airports. `audio/narration.mp3` is a copy of

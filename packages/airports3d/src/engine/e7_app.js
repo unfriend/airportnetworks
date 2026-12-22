@@ -18,11 +18,13 @@ const APP = {
     $('#btnMode').textContent = 'Replay story';
     // carry on from the story's camera (its tilt and heading too: globeOrbitFrom) and look: every airport and route shown,
     // the story's highlights gone, explore's closures and path on the globe
-    globeOrbitFrom(storyT(this.t));
+    globeOrbitFrom(storyT(this.t)); handStop(); HAND.g = 0; HAND.free = 90;
     const S = storyState(storyT(this.t));
     for (const n in DEF) XS[n] = S[n];
     Object.assign(XS, { world_a: 1, world_nodes: 1, world_routes: 1, world_focus: 0 });
     for (const k of ['ex', 'ams', 'anc', 'path']) XS['world_' + k] = 0;
+    // (the airports the story has closed are open at once and the routes weave in again: opening would draw them all in red)
+    if (S.world_rnd + S.world_tgt > 0) XS.world_rnd = XS.world_tgt = XS.world_routes = 0;
     X.t0 = X.pathT = X.selT = performance.now();
     ST.labels.forEach(L => { L.el.style.opacity = 0; L.o = 0; });
     GL.sets.world.onPath(X.path);
@@ -31,7 +33,7 @@ const APP = {
     $('#panel').scrollTop = 0;
   },
   enterStory(t) {
-    this.mode = 'story';
+    this.mode = 'story'; handStop(); if (!XR.on) { HAND.k = 1; GL.sets.world.hlScale(1); }
     document.body.classList.remove('exploring');
     $('#btnMode').textContent = 'Explore now';
     GL.sets.world.closed(new Uint8Array(NET.N));
@@ -51,15 +53,26 @@ function applyTheme() {
   if (XR.on && !XR.clear) GL.renderer.setClearColor(0x000000, 0);
   else GL.renderer.setClearColor(0x02040a, 1);
 }
+// The page's own look: a soft shade along its foot and a lighter one along its top, over the picture and under the shell's
+// words, since here the bright Earth stands behind the bar (it goes with the story: the shell empties #labels); six tabs in
+// a row on a phone; and the Communities chapter's name in the middle of its tick, as the next one begins too soon after it
+function pageLook() {
+  const el = document.createElement('div');
+  el.style.cssText = 'position: absolute; inset: 0; background: linear-gradient(to top, rgba(2, 4, 10, 0.86), rgba(2, 4, 10, 0.74) 44px, rgba(2, 4, 10, 0.32) 92px, rgba(2, 4, 10, 0) 150px), linear-gradient(to bottom, rgba(2, 4, 10, 0.6), rgba(2, 4, 10, 0.34) 40px, rgba(2, 4, 10, 0) 90px)';
+  $('#labels').prepend(el);
+  for (const b of $('#explore .tabs').children) { b.style.paddingLeft = b.style.paddingRight = 'clamp(4px, 1.2vw, 10px)'; }
+  const name = $('#track .name[data-k="communities"]'); if (name) name.style.transform = 'translateX(-50%)';
+}
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   // the shared start (initStart, initKeys, initPlay): the theme, the buttons, the space bar and the '/' key to the search
   // (SEARCH_KEY), playing or paused, and hp, the address's fields (&t read)
 //#use @init
+  pageLook();
   // the story's path on the globe (explore mode puts its own there: enterExplore)
   GL.sets.world.onPath(ST.path);
   if (hp.has('explore')) {
-    // #airports3d&explore&tab=<tab>&color=<plain|deg|btw|comm>&pillars=<off|deg|btw>&k=<airports closed>&iso=<community>
+    // #airports3d&explore&tab=<airport|path|hubs|communities|closures|globe>&color=<plain|deg|btw|comm>&pillars=<off|deg|btw>&k=<airports closed>&iso=<community>
     // &q=<an airport, or A to B>&hour=<0 to 24, UTC>&dim (the network brought forward)&at=<lat,lon,height,tilt,heading>,
     // &nofly (no flight to a pick, the light and the look there at once)
     APP.enterExplore();
@@ -67,7 +80,8 @@ function initEnd() {
     if (!hp.has('t')) orbit.cur = globeToView(GLOBE.explore).concat(GLOBE.explore.slice(3));
     // (the tab alone, as before: pickTab's side effects, the pillars and colour a tab puts on, are for a tab picked by hand;
     // a link says its colour and pillars itself)
-    if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) { showTab(hp.get('tab')); renderAll(); updateExtraLabels(); }
+    const tab = { airports: 'airport', paths: 'path', groups: 'communities' }[hp.get('tab')] || hp.get('tab');   // (as the tabs are written too)
+    if (TABS.some(t => t[0] === tab)) { showTab(tab); renderAll(); updateExtraLabels(); }
     if (COLORS.some(c => c[0] === hp.get('color'))) setView('color', hp.get('color'));
     if (TOWERS.some(c => c[0] === hp.get('pillars'))) setView('pillars', hp.get('pillars'));
     if (hp.get('k')) setNum('closeK', +hp.get('k') || 0);

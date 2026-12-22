@@ -133,9 +133,10 @@ function storyItems() { for (const it of ST.items) it.grow = Array.from(it.sec.q
 // ------------------------------------------------------ what is worked out --
 // The long flight, Ushuaia to Tiksi, on the recording's clock (seconds): it takes off as the voice names it and
 // lands while the voice draws the lesson from it; each leg as long as its arc asks, a short stop between two. The big
-// plane's camera flies with it: over the place it has reached, behind it (heading: this share of the way it flies),
-// leaning back, higher over a longer leg
-const FLY = { from: 109.6, to: 126.6, stop: 0.3, heading: 0.42, tilt: [54, 42], height: [0.5, 0.68] };
+// plane's camera flies with it: from behind (heading: this share of the way it flies), leaning back, higher over a longer
+// leg, looking past the plane (ahead: this share of its height, along the view), which so stands a third from the
+// picture's foot with the way before it in view
+const FLY = { from: 109.4, to: 130.4, stop: 0.3, heading: 0.3, tilt: [48, 40], height: [0.66, 0.75], ahead: 0.17 };
 // how far along a leg the plane is (0 to 1) at shares of its time
 const FLY_PACE = [[0, 0], [0.15, 0.07], [0.85, 0.93], [1, 1]];
 // the way from a to b [lat, lon] at share s: the place, and the bearing there (degrees from north, eastward)
@@ -151,16 +152,19 @@ function storyTimed() {
   const W = GL.sets.world, { code, city, deg, btwRank } = NET, p = FACTS.path, L = p.length - 1;
   const tower = (c, words, a, b, cls) => label('world', W.at(A(c), true), `<b>${c}</b>${words}`, a, b, cls);
   // the towers named as they grow: Europe's by their routes, then North America's; by their rank once they show betweenness
-  tower('AMS', deg[A('AMS')], C.degree.a + 4.4, C.degree.a + 14.6, 'amb');
-  ['FRA', 'CDG', 'IST', 'LHR'].forEach((c, k) => tower(c, deg[A(c)], C.degree.a + 8 + 0.4 * k, C.degree.a + 14.2, 'amb'));
-  ['ATL', 'ORD'].forEach((c, k) => tower(c, deg[A(c)], C.hubs.a + 1.4 + 0.3 * k, C.hubs.a + 7.4, 'amb'));
-  ['CDG', 'FRA', 'ATL'].forEach((c, k) => tower(c, '#' + btwRank[A(c)], C.betweenness.a + 11.2 + 0.6 * k, C.betweenness.a + 15.8, 'grn'));
-  tower('LAX', '#' + btwRank[A('LAX')], C.betweenness.a + 14, C.betweenness.a + 19, 'grn');   // (as the camera comes west)
+  tower('AMS', deg[A('AMS')], C.degree.a + 4, C.hubs.a + 0.6, 'amb');
+  ['FRA', 'CDG', 'IST', 'LHR'].forEach((c, k) => tower(c, deg[A(c)], C.degree.a + 11 + 0.8 * k, C.hubs.a + 0.4, 'amb'));
+  ['ATL', 'ORD'].forEach((c, k) => tower(c, deg[A(c)], C.hubs.a + 2.4 + 0.4 * k, C.hubs.a + 8, 'amb'));
+  // (Atlanta twice: its routes, then, as its tower sinks, its rank)
+  tower('ATL', deg[A('ATL')], C.betweenness.a + 3.6, C.betweenness.a + 6.6, 'amb');
+  tower('ATL', '#' + btwRank[A('ATL')], C.betweenness.a + 9.6, C.betweenness.a + 17.6, 'grn');
   label('world', W.at(A('ANC'), true), T('lbl.anc', btwRank[A('ANC')], deg[A('ANC')]), C.betweenness.a + 18.8, C.betweenness.b - 0.8, 'grn');
   // the long flight's legs: the path's param (GLIDE), a label and a tone as each airport is reached, the camera's way
   const ang = p.slice(0, -1).map((i, k) => legAngle(i, p[k + 1])), w = ang.map(x => 0.25 + Math.pow(x, 0.8)), sw = w.reduce((x, y) => x + y, 0);
   const secs = FLY.to - FLY.from - FLY.stop * (L - 1), out = C.paths.b - 1.2;
   let r = FLY.from;
+  // (when London to New York is drawn, by the set's clock: its plane has landed then, and flies back)
+  const ex = tlAt('world_ex', { from: 0, to: 1 }); if (ex && 'world_ex_t' in DEF) key('world_ex_t', 0, narrT(ex.t + ex.dur));
   ST.hopEnds = [];
   label('world', W.at(p[0]), `<b>${code[p[0]]}</b>${esc(city[p[0]])}`, storyT(r) - 1.2, out, 'vio');
   sfxCue(storyT(r) - 1, 'pick', 'world', code[p[0]]);
@@ -171,14 +175,17 @@ function storyTimed() {
     ST.hopEnds.push(t1);
     label('world', W.at(j), `<b>${code[j]}</b>${esc(city[j])}`, t1 - 0.2, out, 'vio');
     sfxCue(t1, 'step', 'world', code[j], { pitch: Math.pow(2, 2 * k / 12), gain: 0.5, seq: true });
-    for (const s of long ? [0.15, 0.32, 0.5, 0.68, 0.85] : [0.2, 0.5, 0.8]) {
-      // (near its end the view already turns towards the next leg)
-      const c = flyAt(i, j, 0.07 + 0.86 * (s - 0.15) / 0.7), to = s > 0.7 && k < L - 1 ? (c.to + flyAt(j, p[k + 2], 0.05).to) / 2 : c.to, e = long ? 1 - Math.abs(2 * s - 1) : 1;   // (e: how far up into the leg's own height)
-      globeCam(TLX.wp, storyT(r + d * s), [c.lat, c.lon, FLY.height[0] + FLY.height[1] * ang[k] * (0.4 + 0.6 * e), FLY.tilt[0] + (FLY.tilt[1] - FLY.tilt[0]) * (long ? e : 0), to * FLY.heading]);
-    }
+    // (looking past the plane at place c, the view turned by to, e: how far up into the leg's own height)
+    const cam = (t, c, to, e) => {
+      const h = FLY.height[0] + FLY.height[1] * ang[k] * (0.4 + 0.6 * e), he = to * FLY.heading, a = FLY.ahead * h / D2R;
+      globeCam(TLX.wp, storyT(t), [Math.min(c.lat + a * Math.cos(he * D2R), 78), c.lon + a * Math.sin(he * D2R) / Math.cos(c.lat * D2R), h, FLY.tilt[0] + (FLY.tilt[1] - FLY.tilt[0]) * (long ? e : 0), he]);
+    };
+    for (const s of long ? [0.15, 0.32, 0.5, 0.68, 0.85] : [0.2, 0.5, 0.8]) { const c = flyAt(i, j, 0.07 + 0.86 * (s - 0.15) / 0.7); cam(r + d * s, c, c.to, long ? 1 - Math.abs(2 * s - 1) : 1); }
+    // (it lands: the view with it, turning towards the next leg)
+    if (k < L - 1) { const c = flyAt(i, j, 0.99); cam(r + d + FLY.stop / 2, c, (c.to + flyAt(j, p[k + 2], 0.05).to) / 2, long ? 0 : 0.4); }
     r += d + FLY.stop;
   });
-  globeCam(TLX.wp, storyT(FLY.from - 1.6), [NET.lat[p[0]] + 1, NET.lon[p[0]], 0.42, 52, 24]);
+  globeCam(TLX.wp, storyT(FLY.from - 1.4), [NET.lat[p[0]] + 5, NET.lon[p[0]] + 1, 0.55, 52, 12]);
   // the share of pairs still connected as airports close (updateStoryDOM): what it was until the random closures' ramp
   // ends, then each ramp's end brings its number (a step whose ramp a copy took out is left out)
   const end = e => (e ? e.t + e.dur : null), pct = TLX.lines.get('robustness.pct'), R = FACTS.rob;

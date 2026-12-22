@@ -55,7 +55,7 @@ ok(codes === 'USH EZE AMS PEK YKS IKS' && D.pathKm === 17970 && near(km(A('USH')
 ok(bestPath(A('USH'), A('IKS')).count === 41, 'and 41 routings are as short');
 const rank = c => NET.btwRank[A(c)];
 ok(deg[A('ATL')] === 217 && rank('ATL') === 19 && deg[A('ANC')] === 34 && rank('ANC') === 3, `Atlanta 217 routes and #19 by betweenness, Anchorage 34 and #3 (${rank('ATL')}, ${rank('ANC')})`);
-ok(rank('CDG') === 1 && rank('LAX') === 2 && rank('FRA') === 5, 'Paris, Los Angeles and Frankfurt #1, #2 and #5 (the towers\' labels)');
+ok(rank('CDG') === 1 && rank('LAX') === 2 && rank('FRA') === 5, 'Paris, Los Angeles and Frankfurt #1, #2 and #5');
 // every pair of airports that can reach each other, by the flights it needs (the panel's bars and its sentence)
 {
   const by = [], far = [];
@@ -111,9 +111,8 @@ const order = on => keys(on).every((e, k, l) => !k || e.t > l[k - 1].t);
 ok(order('camera') && order('world_sun') && order('world_sunl') && keys('camera')[0].t === 0 && keys('camera').at(-1).t === end, 'the camera\'s and the sun\'s keys in time order, the camera\'s from the story\'s start to its end');
 ok(keys('camera').every(e => { const [la, lo, h, tilt] = e.ll; return Math.abs(la) <= 80 && Number.isFinite(lo) && h >= 0.35 && h <= 3.2 && tilt >= 0 && tilt <= 60; }), 'every view 0.35 to 3.2 radii up, leaning back at most 60 degrees');
 const s0 = keys('world_sun');
-// (the one stretch where the sun goes east: with the long flight, which outruns the evening)
 const back = s0.filter((e, k) => k && e.v > s0[k - 1].v);
-ok(back.length <= 2 && back.every(e => e.t > 86 && e.t < 116), `the day passes one way, but for the long flight (${back.map(e => e.t).join(', ')} s)`);
+ok(!back.length, `the day passes one way${back.length ? ` (not at ${back.map(e => e.t).join(', ')} s)` : ''}`);
 const src = read(here, 'engine', 'e4_explore.js'), hour = +/\bhour: \{ first: ([\d.]+)/.exec(src)[1], day = +/\bday: \{ first: (\d+)/.exec(src)[1], first = sun(day, hour);
 const left = ((s0.at(-1).v - first[0]) % 360 + 540) % 360 - 180, leftN = keys('world_sunl').at(-1).v - first[1];
 ok(Math.abs(left) < 1.5 && Math.abs(leftN) < 1.5, `the story ends in the light explore mode's clock opens with (${left.toFixed(1)}, ${leftN.toFixed(1)} degrees apart)`);
