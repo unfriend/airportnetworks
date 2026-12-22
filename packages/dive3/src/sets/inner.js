@@ -26,7 +26,7 @@ function* D3_INNER(set, K, F) {
     load(Z) { const w = on(P[0], Z), o = on(P[1], Z), f = w && P[0].g.children[0].material, out = []; if (o) out.push({ family: 'wet', share: Math.min(.42, .16 * Math.pow(10, -Z)), over: 1.25, ops: D3.ops(P[1].g.children[0].material).f, name: 'organs' }); if (w) out.push({ family: 'wet', share: Math.min(.45, .07 * Math.pow(10, -2 * (Z + .3))) * (1 - .6 * sm(-1.3, -2, Z)), over: 1.2, ops: D3.ops(f).f, name: 'window' }); return out; },
     counts(Z) {
       const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] };
-      for (const p of P) { const k = level(p, Z); c.models.push({ name: p.name, px: px(p.wide, Z), level: k, levels: p.px, here: k >= 0 }); if (k >= 0) { c.draws++; c.tris += p.tris[k]; } }
+      for (const p of P) { const k = level(p, Z); c.models.push({ name: p.name, px: px(p.wide, Z), level: k, levels: p.px, here: k >= 0 }); if (k >= 0) { const q = p.g.count(Z, px(p.wide, Z)); c.draws += q.draws; c.tris += q.tris; } }
       return c;
     },
   };

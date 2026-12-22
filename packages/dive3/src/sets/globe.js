@@ -155,7 +155,7 @@ SETS.globe = function (K) {
       v.x = Math.max(.0157, .0157 * .55 * Math.pow(10, Z - 6.8)); v.z = EARTH.at(RIM, Z); v.w = EARTH.at(STARS, Z); air[0].visible = v.z > 0 && Z >= EARTH.TILE; air[1].visible = v.z > 0 && Z < EARTH.TILE; air[0].geometry.setDrawRange(0, v.w > 0 ? ring.count : ring.ring);
     },
     load(Z) { return [{ family: 'dry', share: Z > OFF ? share(Z) * Math.min(1, Math.pow(10, Z - 6.1)) : 0, over: 1, ops: ball ? D3.ops(ball.material).f : 130, name: 'ground' }, { family: 'dry', share: .06, over: 1, ops: air ? D3.ops(air[Z < EARTH.TILE ? 1 : 0].material).f : 60, name: 'air' }]; },
-    counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!ball || !set.drawn(Z)) return c; if (Z > OFF) { c.draws++; c.tris += ball.geometry.userData.tris; } c.draws++; c.tris += (EARTH.at(STARS, Z) > 0 ? ring.count : ring.ring) / 3; c.glass = .06; return c; },
+    counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!ball || !set.drawn(Z)) return c; if (Z > OFF) { c.draws++; c.tris += ball.geometry.userData.tris; } if (!(EARTH.at(RIM, Z) > 0)) return c; c.draws++; c.tris += (EARTH.at(STARS, Z) > 0 ? ring.count : ring.ring) / 3; c.glass = .06; return c; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1.025, contains: (p, r = 0) => set.sdf(p) + r <= 1e-12,
     cover(Z, view = 1) { const s = Math.pow(10, L - Z), F = dqRot(DIVE.Q.globe, set.F || [0, 0, 0]); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s, view); },
   });
