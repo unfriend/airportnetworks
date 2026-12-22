@@ -5,7 +5,7 @@ SETS.lobule = function (K) {
   // the radius (m) of the cut the plane makes in the liver's dome at Z: 0 until it reaches the dome's top
   const cutR = Z => { const h = dc + D3.u.uPlane.value * Math.pow(10, Z) / 2; return h < Rd ? Math.sqrt(Rd * Rd - h * h) : 0; };
   const HAND = -2.72;   // (Z: our own block gives way to its cells: cells.js)
-  return stStand(K, 'lobule', { files: ['tissue'], far: 'lob.far3', parts(F, L, set) {
+  return stStand(K, 'lobule', { files: ['tissue', 'cells'], far: 'lob.far3', parts(F, L, set) {
     const U = Math.pow(10, L) / 2, top = [.40, .11, .085], floor = [.16, .02, .02], S = PL.lob.seeds, R = 1e-3 / Math.sqrt(3), hex = r => Array.from({ length: 6 }, (_, k) => [r * Math.sin(k * Math.PI / 3), r * Math.cos(k * Math.PI / 3)]);
     // (a ride mesh keeps its depth under the plane in y, downwards: a prism's top is depth 0)
     const down = m => { for (let i = 0; i < m.p.length; i += 3) { m.p[i + 1] = -m.p[i + 1]; } return m.geo(); };
