@@ -63,11 +63,11 @@ void main() {
   float b = dot(q, POLE), l = dot(q, MID) / sqrt(max(1.0 - b * b, 1e-4));
   vec4 n1 = texture(tVol, q * 0.9 + 0.2), n2 = texture(tVol, q * 2.6 + 0.6), n3 = texture(tVol, q * 7.0);
   float core = smoothstep(0.35, 1.0, l), w = 0.10 + 0.09 * core, x = (b + (n1.a - 0.5) * 0.12) / w;
-  float band = 1.0 / (1.0 + x * x * (1.0 + 0.8 * x * x)) * (0.34 + 0.24 * smoothstep(-0.7, 0.4, l) + 0.62 * core) * (0.70 + 1.0 * (n2.a - 0.4) + 0.55 * (n3.a - 0.5));
+  float band = 1.0 / (1.0 + x * x * (1.0 + 0.8 * x * x)) * (0.34 + 0.24 * smoothstep(-0.7, 0.4, l) + 0.62 * core) * (0.80 + 0.70 * (n2.a - 0.4) + 0.25 * (n3.a - 0.5));
   // the dark clouds of dust along its middle, most of them towards the centre
   float y = (b - 0.008 + (n1.a - 0.5) * 0.10 + (n2.a - 0.5) * 0.13) / 0.042, dust = exp(-y * y) * smoothstep(-0.35, 0.65, l) * smoothstep(0.34, 0.60, n2.a * 0.35 + n3.a * 0.65);
-  band = max(band, 0.0) * (1.0 - 0.72 * dust);
-  vec3 c = mix(vec3(0.80, 0.88, 1.0), vec3(1.0, 0.88, 0.74), core * 0.85) * band * 0.125;
+  band = max(band, 0.0) * (1.0 - 0.45 * dust);
+  vec3 c = mix(vec3(0.80, 0.88, 1.0), vec3(1.0, 0.88, 0.74), core * 0.85) * band * 0.055;
   // the two Magellanic clouds, low in the south
   float m1 = distance(q, vec3(0.0549, -0.9382, -0.3416)), m2 = distance(q, vec3(0.2879, -0.9553, -0.0676));
   c += vec3(0.75, 0.82, 1.0) * (exp(-m1 * m1 / 0.0022) * 0.085 + exp(-m2 * m2 / 0.0007) * 0.055) * (0.4 + n3.a);
@@ -85,7 +85,7 @@ void main() {
   }
   // the sun: a small disc, brighter than the picture can hold
   float s = acos(clamp(dot(d, uSun), -1.0, 1.0)), sw = clamp(fwidth(s), 1e-5, 0.002);
-  c += vec3(1.0, 0.985, 0.95) * (1.0 - smoothstep(0.0052 - sw, 0.0052 + sw, s)) * 1.4;
+  c += vec3(1.0, 0.985, 0.95) * (1.0 - smoothstep(0.0044 - sw, 0.0066 + sw, s)) * 1.4;
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;   // (no steps in the dark)
   gl_FragColor = vec4(max(c, 0.0) * (1.0 - 0.4 * uDim) * uA, al * uA);
 }` });
@@ -113,7 +113,7 @@ void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float a = exp(-dot(q, q) * 3.0
 uniform vec3 uEye, uSun; varying vec2 vQ; varying vec4 vG;
 void main() {
   float al = dot(uEye, uSun), b = sqrt(max(dot(uEye, uEye) - al * al, 0.0)), t = -al;      // where the ray to the sun passes the globe nearest
-  float seen = t < 0.0 ? 1.0 : smoothstep(1.0 - 0.0052 * t, 1.0 + 0.0052 * t, b), low = t < 0.0 ? 0.0 : smoothstep(1.045, 1.0, b);
+  float seen = t < 0.0 ? 1.0 : smoothstep(1.0 - 0.0052 * t, 1.0 + 0.0052 * t, b), low = t < 0.0 ? 0.0 : 1.0 - smoothstep(1.0, 1.045, b);
   vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), uSun)), u = cross(uSun, r); vQ = position.xy;
   vG = vec4(mix(vec3(1.0, 0.95, 0.86), vec3(1.0, 0.56, 0.24), low), seen * mix(1.0, 0.75, low));
   gl_Position = seen > 0.0 ? far(normalize(uSun + (r * position.x + u * position.y) * 0.30)) : vec4(2.0, 2.0, 2.0, 1.0);
@@ -122,7 +122,9 @@ void main() {
 varying vec2 vQ; varying vec4 vG;
 void main() {
   float r = length(vQ), f = 1.0 - r; if (f <= 0.0) discard;
-  float g = 0.62 * exp(-r * 26.0) + 0.17 * exp(-r * 7.5) + 0.045 * f;
+  // (the lens: a blown-out middle, a wide veil, and the short star a closed iris makes of so bright a point)
+  float an = atan(vQ.y, vQ.x) + 0.21, star = pow(abs(cos(an * 3.0)), 90.0 * r + 4.0) * exp(-r * 13.0) * smoothstep(0.012, 0.05, r);
+  float g = 1.10 * exp(-r * r * 1500.0) + 0.50 * exp(-r * 26.0) + 0.15 * exp(-r * 7.5) + 0.040 * f + 0.26 * star;
   vec3 c = mix(vG.rgb, vec3(1.0), 0.5 * exp(-r * 40.0)) * g * f * vG.a;
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0 * f;
   gl_FragColor = vec4(max(c, 0.0) * (1.0 - 0.5 * uDim) * uA, 0.0);

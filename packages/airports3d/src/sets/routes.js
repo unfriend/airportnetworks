@@ -156,10 +156,12 @@ void main() {
   const HL = {}; let scale = 1;
   // in a headset the bands are coarser; a fan of many more so
   const pieces = m => (PAGE ? (m <= 14 ? 72 : 36) : m <= 14 ? 40 : 12);
-  const HU = { uEye: NU.uEye, uPx: NU.uPx };
+  const HU = { uEye: NU.uEye, uPx: NU.uPx, uHero: W.uHero = { value: 0 } };   // (uHero: how long the large plane at a line's tip is, planes.js: the line comes out of its tail)
   const HV = `
 attribute vec3 aA, aB; attribute vec4 aG, aQ;   // aQ: its turn in a fan or its number in a path, the size of the airport at A, at B, a number of its own
 uniform float uProg, uSpread, uStep, uR; varying vec4 vX, vF; varying vec3 vK; uniform float uFan;
+uniform float uHero;
+float tail(float togo, float g) { return mix(1.0, smoothstep(0.50, 0.95, togo / max(uHero, 1e-4)), step(1e-4, uHero) * (1.0 - uFan) * clamp((1.0 - g) * 30.0, 0.0, 1.0)); }
 float grown() { float g = uStep > 0.5 ? clamp(uProg - aQ.x + 1.0, 0.0, 1.0) : clamp((uProg - aQ.x * uSpread) / (1.0 - uSpread), 0.0, 1.0); return g; }
 `;
   function hlMats(key) {
@@ -176,13 +178,14 @@ void main() {
   // half the core's width and the glow's reach; near the ground at both ends it draws in
   float c = max(0.42 * uR * (1.0 - 0.5 * uFan), mix(0.95, 0.42, uFan) * unit), gl = c + max(2.4 * uR, 3.8 * unit) * (1.0 - 0.40 * uFan), W = gl + uPx.x * d;
   float head = step(g, 0.9999) * exp(-togo * 60.0) * (1.0 - 0.5 * uFan);
+  float cut = tail(togo, g); head *= cut;
   P += sd / max(length(sd), 1e-7) * position.y * W;
   vX = vec4(position.y * W, c * (1.0 + 0.25 * head), gl, uPx.x * d);
   vK = vec3(s * aG.z + aQ.w * 7.0 - uTime * 0.055, head, smoothstep(-0.14, 0.12, dot(normalize(P), uSun)) * (1.0 - 0.5 * uDim));
   // a fan's threads are fine and half clear, leave their hub thin, and come up where they land and where the sun or the eye
   // catches them; over a cloud or a desert by day a line is a deeper shade of its colour
   vec3 t1 = T / max(length(T), 1e-7); float tl = dot(t1, uSun), tv = dot(t1, v), sl = sqrt(max(1.0 - tl * tl, 0.0)), shine = pow(max(sl * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), 60.0) * vK.z;
-  vF = vec4((1.0 - uFan * 0.75 * exp(-s * aG.z * 9.0)) * mix(1.0, min(0.42 + 0.35 * shine + 0.50 * exp(-togo * 10.0) + head, 1.0), uFan), togo, shine, smoothstep(0.40, 0.85, behind(P, v)) * smoothstep(-0.05, 0.15, dot(normalize(P), uSun)));
+  vF = vec4(cut * (1.0 - uFan * 0.75 * exp(-s * aG.z * 9.0)) * mix(1.0, min(0.42 + 0.35 * shine + 0.50 * exp(-togo * 10.0) + head, 1.0), uFan), togo, shine, smoothstep(0.40, 0.85, behind(P, v)) * smoothstep(-0.05, 0.15, dot(normalize(P), uSun)));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * 0.001, 1.0);
 }`,
       fs: `

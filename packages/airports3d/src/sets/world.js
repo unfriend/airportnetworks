@@ -26,7 +26,7 @@ SETS.world = K => {
   };
   set.group.add(probe);
   const params = { world_sun: -40, world_sunl: 12, world_dim: 0, world_cloud: 1, world_planes: 1, world_life: 1,
-    world_nodes: 0, world_routes: 0, world_route_a: 1, world_ex: 0, world_ex_a: 1, world_ams: 0, world_ams_a: 1, world_anc: 0, world_anc_a: 1,
+    world_nodes: 0, world_routes: 0, world_route_a: 1, world_ex: 0, world_ex_a: 1, world_ex_t: 0, world_ams: 0, world_ams_a: 1, world_anc: 0, world_anc_a: 1,
     world_path: 0, world_path_a: 1, world_focus: 0, world_wdeg: 0, world_wbtw: 0, world_wcomm: 0, world_degh: 0, world_btwh: 0,
     world_rnd: 0, world_tgt: 0, world_xrm: 0, world_x: 0, world_iso: -1, world_sel: -1, world_selp: 0 };
   function update(S, t) {
