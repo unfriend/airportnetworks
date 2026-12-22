@@ -130,7 +130,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float t = p.x, u = 1.0 - t, shrink = 1.0; vec3 b = iA.xyz, c = iB.xyz, d = iC.xyz;
   vec3 m = 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d, T = normalize(u * u * b + 2.0 * u * t * (c - b) + t * t * (d - c)); m += dnaSway(at.xyz + m);
   if (iQuat.w > 0.5) {   // (its width on the screen, as dnaPx has it: from iQuat.w pixels on its rungs come, and grow in the 0.2 decades look.js gives a copy)
-    vec4 c4 = modelMatrix * vec4(at.xyz + m, 1.0); shrink = 1.0 - smoothstep(0.0, 0.2, 0.4343 * log(2.2 * length(mat3(uCI) * modelMatrix[0].xyz) * 1427.8 / (distance((uCI * c4).xyz, uSeat) * iQuat.w)));
+    vec4 c4 = modelMatrix * vec4(at.xyz + m, 1.0); shrink = 1.0 - smoothstep(0.0, 0.2, 0.30103 * log2(2.2 * length(mat3(uCI) * modelMatrix[0].xyz) * 1427.8 / (distance((uCI * c4).xyz, uSeat) * iQuat.w)));
   }
   float r = mix(0.98, 1.0, step(iC.w, 0.01)) * shrink;
 #ifdef DNA_RIBBON
@@ -185,7 +185,7 @@ SETS.chromatin = function (K) {
     ],
     models(Z, P) {
       const px = dnaPx(S.at, 11, Z), t = dnaPx([12, -1, -40], 2.2, Z), gone = Z < dnaTill(S.at, 5.6) || dnaOver(Z), R = PL.dna.reader.at, rd = dnaPx(R, 14, Z), past = Z < dnaTill(R, READ, DNA_SHUT) || dnaOver(Z);
-      return [{ name: 'dna.spool', px, level: gone ? -1 : dnaLevel(px, P[0].P.map((q, l) => q * DNA_HERO[l]), 8), levels: P[0].P.map((q, l) => ({ px: q * DNA_HERO[l], tris: FORMS.geo('dna.spool', l).userData.tris })), here: !gone, life: true },
+      return [{ name: 'dna.spool', px, level: gone ? -1 : dnaLevel(px, P[0].P.map((q, l) => q * DNA_HERO[l]), 8), levels: P[0].P.map((q, l) => ({ px: q * DNA_HERO[l], tris: FORMS.geo('dna.spool', l).userData.tris })), here: !gone, life: true, sooner: DNA_HERO },
         { name: 'dna.reader', px: rd, level: past ? -1 : dnaLevel(rd, P[1].P, 12), levels: P[1].P.map((q, l) => ({ px: q, tris: FORMS.geo('dna.reader', l).userData.tris })), here: !past, life: true },
         { name: 'dna.chain', px: t, level: dnaLevel(t, P[2].P, 3), levels: [{ px: 39, tris: 96 }, { px: 3, tris: 8 }], here: true, life: true }];
     },
