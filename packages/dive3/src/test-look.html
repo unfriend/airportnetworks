@@ -26,7 +26,7 @@ const root = new T3.Group(), scene = new T3.Scene(); scene.add(root);
 // ---------------------------------------------------------------------------------------------- shapes to arrays --
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-const hx = h => { const v = D3.lin(h); return [v.x, v.y, v.z]; }, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const hx = D3.lin, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 // a smooth chance in space (the test's own: only for colours and lumps)
 const wob = (p, f, s = 0) => (Math.sin(p[0] * f + s) * Math.sin(p[1] * f * 1.13 + s * 1.7 + 1) + Math.sin(p[1] * f * .9 + s * 2.1) * Math.sin(p[2] * f * 1.21 + s + 2) + Math.sin(p[2] * f * 1.07 + s * .6) * Math.sin(p[0] * f * .93 + s * 1.3 + 4)) / 3;
 // one mesh: at(u, v) -> place, tint(p, n, u, v) -> { col, rough, ao, sun, thick, wet, part, grain, move, cut }
@@ -55,7 +55,7 @@ function geo(V, o = {}) {
     const c = a.col || [.5, .5, .5], d = deoct(oct(V.n[i])), [t1, t2] = onb(d), an = Math.atan2(dot(V.t[i], t2), dot(V.t[i], t1)) / (2 * Math.PI), q = a.cut || [0, 0];
     col.set([b8(Math.sqrt(c[0])), b8(Math.sqrt(c[1])), b8(Math.sqrt(c[2])), b8(a.rough === undefined ? .5 : a.rough)], 4 * i);
     bake.set([b8(a.ao === undefined ? 1 : a.ao), b8(a.sun === undefined ? 1 : a.sun), b8((a.thick === undefined ? thickMax : a.thick) / thickMax), Math.round((an - Math.floor(an)) * 256) & 255], 4 * i);
-    kind.set([a.part || 0, b8(a.wet === undefined ? 1 : a.wet), (a.tile || 0) * 32 + Math.round((a.grain || 0) * 31), b8(a.move || 0)], 4 * i);
+    kind.set([a.part || 0, b8(a.wet === undefined ? 1 : a.wet), (a.tile || 0) + 32 * Math.round((a.grain || 0) * 7), b8(a.move || 0)], 4 * i);
     uv.set(V.uv[i].map(v => clamp(Math.round(v * 65535), 0, 65535)), 2 * i); cut.set(q.map(v => clamp(Math.round(v / W * 32767), -32767, 32767)), 2 * i);
   });
   g.setAttribute('position', place(V.p)); g.setAttribute('aN', nrm(V.n)); g.setAttribute('aCol', B(col, 4, true)); g.setAttribute('aBake', B(bake, 4, true)); g.setAttribute('aKind', B(kind, 4, true)); g.setAttribute('aUv', B(uv, 2, true)); g.setAttribute('aCut', B(cut, 2, true));
@@ -66,7 +66,7 @@ function geo(V, o = {}) {
 }
 const crowd = (g, L) => { const q = new T3.InstancedBufferGeometry(), n = L.length; q.index = g.index; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.userData = g.userData; q.instanceCount = n;
   const I = (A, k, nz) => new T3.InstancedBufferAttribute(A, k, nz), P = new Float32Array(4 * n), Q = new Int16Array(4 * n), C = new Uint8Array(4 * n), W = new Float32Array(2 * n);
-  L.forEach((c, i) => { P.set([...c.at, c.s === undefined ? 1 : c.s], 4 * i); Q.set((c.q || [0, 0, 0, 1]).map(v => Math.round(v * 32767)), 4 * i); C.set((c.tint || [1, 1, 1, 1]).map(v => Math.round(v * 255)), 4 * i); W.set(c.win || [99, -99], 2 * i); });
+  L.forEach((c, i) => { P.set([...c.at, c.s === undefined ? 1 : c.s], 4 * i); Q.set((c.q || [0, 0, 0, 1]).map(v => Math.round(v * 32767)), 4 * i); C.set((c.tint || [1, 1, 1, 1]).map((v, k) => Math.round((k < 3 ? Math.sqrt(v) : v) * 255)), 4 * i); W.set(c.win || [99, -99], 2 * i); });
   q.setAttribute('iPos', I(P, 4, false)); q.setAttribute('iQuat', I(Q, 4, true)); q.setAttribute('iTint', I(C, 4, true)); q.setAttribute('iWin', I(W, 2, false)); return q; };
 const mesh = (g, m, order = 0) => { const o = new T3.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; return o; };
 
@@ -104,13 +104,13 @@ const key = f => (f[1] ? 'gloss' : f[0]);
 const ballTint = (cols, k) => (p, n) => ({ col: mix(hx(cols[0]), hx(cols[1] || cols[0]), clamp(.5 + 1.1 * wob(p, 9), 0, 1)), rough: ROUGH[k] + .08 * wob(p, 6, 3), ao: clamp(.62 + .38 * n[1], .3, 1), sun: 1, thick: k === 'leaf' ? .35 : k === 'wet' ? .75 : 1, wet: 1 });
 const lampG = () => { const g = new T3.BufferGeometry(), n = 260, P = new Float32Array(3 * n), C = new Uint8Array(4 * n), K = new Uint8Array(4 * n); for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, a = i * 2.39996, r = Math.sqrt(1 - y * y); P.set([.5 * r * Math.cos(a), .5 * y, .5 * r * Math.sin(a)], 3 * i); C.set([255, 224, 178, 70 + (i * 97) % 186], 4 * i); K[4 * i + 3] = 255; } g.setAttribute('position', new T3.BufferAttribute(P, 3)); g.setAttribute('aCol', new T3.BufferAttribute(C, 4, true)); g.setAttribute('aKind', new T3.BufferAttribute(K, 4, true)); return g; };
 // the ground a ball stands on: soft, its colour the bounce's, a soft contact shade under the ball
-const ground = (Z, f = 'dry') => { const c = mix(hx(looksAt(Z).dry[1]), [.12, .1, .1], .35), at = (u, v) => { const r = 14 * v * v * v + .001, a = -2 * Math.PI * u; return [r * Math.cos(a), -.5, r * Math.sin(a)]; };
+const ground = (Z, f = 'dry') => { const m = D3_MOOD.reduce((a, b) => (Math.abs(b.Z - Z) < Math.abs(a.Z - Z) ? b : a)), c = mix(hx(m.bounce[0]), [.2, .19, .18], .35), at = (u, v) => { const r = 14 * v * v * v + .001, a = -2 * Math.PI * u; return [r * Math.cos(a), -.5, r * Math.sin(a)]; };
   return mesh(geo(surf(at, 64, 48, p => ({ col: c.map(x => x * (1 + .25 * wob(p, 3))), rough: .8, ao: 1 - .72 * Math.exp(-Math.pow(Math.hypot(p[0], p[2]) / .38, 2)), sun: 1 - .85 * smooth(.62, .3, Math.hypot(p[0] - .34, p[2] + .06)), wet: .3 }), { nrm: () => [0, 1, 0] }), { f32: true }), D3.mat(f, { geo: { attributes: {}, userData: {} }, grain: 2, haze: 'pixel' }), 20); };
 function things(f, Z) {
   const k = key(f), cols = looksAt(Z)[k] || ['#888888'], gr = GRAIN[k];
   if (k === 'lamp') return [new T3.Points(lampG(), D3.mat('lamp', { uniforms: { uDot: { value: new T3.Vector4(.05, 1.5, 24, 2.2) } } }))];
   if (k === 'glass') { const inner = geo(surf(ball(.3), 64, 40, ballTint(looksAt(Z).wet, 'wet'), { nrm: rad() }), {}); const g = geo(surf(ball(.5), 96, 60, p => ({ col: hx(cols[0]), thick: 0 }), { nrm: rad() })); return [mesh(inner, D3.mat('wet', { geo: inner, grain: 5 }), 10), mesh(g, D3.mat('glass', { geo: g }), 40)]; }
-  if (k === 'water') { const at = (u, v) => { const r = .62 * Math.sqrt(v), a = -2 * Math.PI * u; return [r * Math.cos(a), -.2, r * Math.sin(a)]; }; const g = geo(surf(at, 96, 30, () => ({ col: hx(cols[0]), ao: 1, wet: 1, rough: .1 }), { nrm: () => [0, 1, 0] })); const b = geo(surf(ball(.22, [0, .02, 0]), 64, 40, ballTint(looksAt(Z).gloss, 'gloss'), { nrm: rad() })); return [mesh(g, D3.mat('water', { geo: g, uniforms: { uGrainK: { value: 1.5 }, uGrainA: { value: .35 } } })), mesh(b, D3.mat('dry', { geo: b, gloss: true }))]; }
+  if (k === 'water') { const at = (u, v) => { const r = .62 * Math.sqrt(v), a = -2 * Math.PI * u; return [r * Math.cos(a), -.2, r * Math.sin(a)]; }; const g = geo(surf(at, 96, 30, () => ({ col: hx(cols[0]), ao: 1, wet: 1, rough: .1 }), { nrm: () => [0, 1, 0] })); const b = geo(surf(ball(.22, [0, .02, 0]), 64, 40, ballTint(looksAt(Z).gloss, 'gloss'), { nrm: rad() })); return [mesh(g, D3.mat('water', { geo: g, uniforms: { uGrainK: { value: 1.1 }, uGrainA: { value: .5 } } })), mesh(b, D3.mat('dry', { geo: b, gloss: true }))]; }
   const g = geo(surf(ball(.5), 96, 60, ballTint(cols, k), { nrm: rad() }));
   return [mesh(g, D3.mat(f[0], Object.assign({ geo: g, grain: gr, uniforms: { uGrainA: { value: k === 'lacquer' ? .08 : k === 'wet' ? .16 : k === 'gloss' ? .2 : .4 } } }, f[1])), 10)];
 }
@@ -130,22 +130,22 @@ function form(f, Z) {
     for (let i = 0; i < 900; i++) { const c = puff[i % 26], y = rnd() * 1.6 - .6, a = rnd() * 6.283, r = Math.sqrt(1 - Math.min(1, y * y)), d = unit([r * Math.cos(a), y, r * Math.sin(a)]), o = unit([c[0] + d[0] * .2, c[1] + d[1] * .2, c[2] + d[2] * .2]); if (dot(d, unit(c)) < .1) continue;
       const z = unit([d[0] + rnd() - .5, d[1] - .4 + .5 * rnd(), d[2] + rnd() - .5]), x = unit(cross([rnd() - .5, 1, rnd() - .5], z)), yv = cross(z, x), m = new T3.Matrix4().makeBasis(new T3.Vector3(...x), new T3.Vector3(...yv), new T3.Vector3(...z)), q = new T3.Quaternion().setFromRotationMatrix(m); B.push({ at: [0, 1, 2].map(i => c[i] + d[i] * c[3] * .96), s: .055 + .03 * rnd(), q: q.toArray(), tint: [.75 + .25 * rnd(), .8 + .2 * rnd(), .7 + .3 * rnd(), 1] }); }
     const cg = crowd(blade, B), trunk = geo(surf(spin(v => [.03 * Math.sin(v * 3), -.5 + .5 * v, 0], v => .045 - .015 * v + .03 * Math.pow(1 - v, 6)), 14, 12, (p, n) => ({ col: hx('#5a4634'), rough: .9, ao: .4 + .6 * smooth(-.5, -.2, p[1]) * smooth(0, -.2, p[1]), sun: .5 }), { flip: false }));
-    return [mesh(g, D3.mat('leaf', { geo: g, grain: 3, uniforms: { uGrainK: { value: 5 }, uGrainA: { value: .9 } } }), 10), mesh(cg, D3.mat('leaf', { geo: cg, side: T3.DoubleSide }), 11), mesh(trunk, D3.mat('dry', { geo: trunk, grain: 2 }), 12)];
+    return [mesh(g, D3.mat('leaf', { geo: g, grain: 3, uniforms: { uGrainK: { value: 4 }, uGrainA: { value: .55 } } }), 10), mesh(cg, D3.mat('leaf', { geo: cg, side: T3.DoubleSide }), 11), mesh(trunk, D3.mat('dry', { geo: trunk, grain: 2 }), 12)];
   }
   if (k === 'wet') {   // an organ: two lobes with a thin lower edge and hair-thin vessels, or (Z about -.3) an ear of skin
     const skin = Z > -1 && Z < 1, lob = p => 1 + .05 * wob(p, 7) + .02 * wob(p, 15, 2);
-    const at = skin ? (u, v) => { const a = -2 * Math.PI * u, b = Math.PI * v, x = Math.sin(b) * Math.cos(a), y = Math.cos(b), z = Math.sin(b) * Math.sin(a), rim = Math.hypot(x, y), q = Math.atan2(y, x), w = 1 - .22 * smooth(.2, -1, y), open = smooth(-1, .2, y) * smooth(-2.6, -1.2, q - .3), up = z > 0 ? 1 : .55;
+    const at = skin ? (u, v) => { const a = -2 * Math.PI * u, b = Math.PI * v, x = Math.sin(b) * Math.cos(a), y = Math.cos(b), z = Math.sin(b) * Math.sin(a), rim = Math.hypot(x, y) , w = 1 - .22 * smooth(.2, -1, y), open = smooth(-.6, .2, y), up = z > 0 ? 1 : .55;
           return [x * .33 * w + .05 * y, y * .47, z * .085 + up * (.105 * smooth(.6, .93, rim) - .085 * smooth(.62, .12, rim) * smooth(-.75, -.3, y) + .055 * Math.exp(-Math.pow((rim - .5) / .11, 2)) * open)]; }
       : (u, v) => { const p = ball(.5)(u, v), q = p.map(x => x * 2), l = lob(q), x = p[0] * l, w = 1 - .22 * Math.exp(-Math.pow((q[0] - .15) / .16, 2)); return [x * 1.12, p[1] * l * .72 * w * (q[1] < 0 ? .75 : 1), p[2] * l * .8 * w]; };
-    const g = geo(surf(at, 160, 100, (p, n, u, v) => { const ves = Math.pow(clamp(1 - Math.abs(wob(p, 9, 1.3)) * 14, 0, 1), 2) * (skin ? .25 : .5), thin = skin ? clamp(.12 + 1.2 * smooth(.36, .1, Math.hypot(p[0], p[1] * .8)), .1, 1) : clamp((p[1] + .42) / .35, .15, 1);
+    const g = geo(surf(at, 160, 100, (p, n, u, v) => { const ves = Math.pow(clamp(1 - Math.abs(wob(p, 9, 1.3)) * 14, 0, 1), 2) * (skin ? .25 : .5), thin = skin ? clamp(.12 + .6 * smooth(.36, .1, Math.hypot(p[0], p[1] * .8)), .1, 1) : clamp((p[1] + .42) / .35, .15, 1);
       return { col: mix(mix(hx(cols[0]), hx(cols[1]), clamp(.5 + .9 * wob(p, 8), 0, 1)), skin ? hx('#a8604a') : [.32, .02, .03], ves), rough: skin ? .5 + .06 * wob(p, 11) : .24 + .1 * wob(p, 5), ao: clamp((skin ? .75 + .25 * n[2] : .7 + .3 * n[1]) * (1 - .4 * smooth(.02, -.04, p[2] * (skin ? 1 : 0))), .25, 1), thick: thin, wet: skin ? .28 : 1 }; }));
     const m = mesh(g, D3.mat('wet', { geo: g, grain: skin ? 0 : 5, uniforms: { uGrainK: { value: skin ? 7 : 3 }, uGrainA: { value: skin ? .16 : .14 } } }), 10); if (skin) m.rotation.set(-.35, .5, 0); return [m];
   }
   if (k === 'lacquer') {   // a spool of eight lobes with a thread nearly twice round it
     const L = [], cs = ['#b7a8dc', '#a3b4e8', '#d6accf', '#8d83c6'], th = C === LOOKS[4][1] ? '#f2e6c8' : cols[1];
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2, c = [.17 * Math.cos(a), (i % 2 ? .075 : -.075), .17 * Math.sin(a)], col = C === LOOKS[4][1] ? cs[i % 4] : cols[0]; L.push(surf(ball(.15, c), 40, 26, (p, n) => ({ col: hx(col), rough: .34, ao: clamp((Math.hypot(p[0], p[2]) - .1) / .18, .25, 1) * (.65 + .35 * n[1]), tile: 7, grain: .4 }), { nrm: (u, v, p) => rad()(u, v) })); }
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2, c = [.17 * Math.cos(a), (i % 2 ? .075 : -.075), .17 * Math.sin(a)], col = C === LOOKS[4][1] ? cs[i % 4] : cols[0]; L.push(surf(ball(.15, c), 40, 26, (p, n) => ({ col: hx(col), rough: .24, ao: clamp((Math.hypot(p[0], p[2]) - .1) / .18, .25, 1) * (.65 + .35 * n[1]), tile: 7, grain: 1 / 7 }), { nrm: (u, v, p) => rad()(u, v) })); }
     const N = 1.65, path = v => { const e = (v - .5) * 1.5, a = e * N * 2 * Math.PI, over = Math.max(0, Math.abs(e) - .5), r = .40 + 1.2 * over * over; return [r * Math.cos(a) , -e * .28 , r * Math.sin(a)]; };
-    L.push(surf(spin(path, .062), 20, 260, (p, n) => ({ col: hx(th), rough: .3, ao: .55 + .45 * clamp(.5 + .5 * n[1] + .4 * dot(unit([p[0], 0, p[2]]), n), 0, 1), tile: 7, grain: .25 })));
+    L.push(surf(spin(path, .062), 20, 260, (p, n) => ({ col: hx(th), rough: .22, ao: .55 + .45 * clamp(.5 + .5 * n[1] + .4 * dot(unit([p[0], 0, p[2]]), n), 0, 1), tile: 7, grain: 1 / 7 })));
     const g = geo(join(L)), m = mesh(g, D3.mat('lacquer', { geo: g, grain: true, uniforms: { uGrainK: { value: 5 }, uGrainA: { value: .5 } } }), 10); m.rotation.set(.5, 0, .25); return [m];
   }
   if (k === 'dry') {   // a fold of wool with a rolled edge, or in the inner moods a matt cloud of rope

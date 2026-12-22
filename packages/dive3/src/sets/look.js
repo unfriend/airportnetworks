@@ -19,22 +19,22 @@
 // water's horizon); thru, the light that comes through thin things; strip, the cool strip's bearing, height over the horizon
 // (degrees, held as the key is) and its circle's offset; soft, how far light reaches round an edge.
 const D3_MOOD = [
-  { Z: 7.3, key: ['#ffe9d0', 3.4, 276, 27, 0], fill: ['#2a4a86', .80], bounce: ['#1a2440', .30], med: '#0b1020', haze: 0, exp: .60, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .40], thru: ['#ffd9a8', 1.0], strip: [60, 25, .55], soft: .06 },
-  { Z: 7.0, key: ['#ffe9d0', 3.4, 279, 24, 0], fill: ['#2a4a86', .80], bounce: ['#1a2440', .30], med: '#0b1020', haze: 0, exp: .60, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .40], thru: ['#ffd9a8', 1.0], strip: [60, 25, .55], soft: .06 },
-  { Z: 6.7, key: ['#ffd9b0', 3.3, 286, 17, 0], fill: ['#2f4a86', .80], bounce: ['#1f2640', .30], med: '#0e1428', haze: 0, exp: .62, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .36], thru: ['#ffd0a0', 1.2], strip: [60, 25, .55], soft: .06 },
-  { Z: 6.4, key: ['#ffc890', 3.1, 295, 10, 0], fill: ['#354c86', .85], bounce: ['#2b2a3a', .40], med: '#141a34', haze: .005, exp: .66, ap: .03, fh: 0, lamps: 1, sky: ['#8ca8ea', .8], rim: ['#6f9cf4', .30], thru: ['#ffc48c', 1.4], strip: [60, 25, .55], soft: .08 },
-  { Z: 6.0, key: ['#ffb27a', 3.0, 302, 4, 0], fill: ['#3b4f86', .90], bounce: ['#2b2a3a', .45], med: '#1b2140', haze: .01, exp: .70, ap: .05, fh: 0, lamps: 1, sky: ['#9aacea', .8], rim: ['#e0a890', .25], thru: ['#ffb070', 1.6], strip: [60, 25, .55], soft: .10 },
-  { Z: 4.6, key: ['#ff9a6a', 1.2, 305, 3, 0], fill: ['#46528c', .75], bounce: ['#3a2a24', .40], med: '#2c2c4c', haze: .02, exp: .95, ap: .15, fh: 0, lamps: 1, sky: ['#98a4e4', .7], rim: ['#f0a890', .24], thru: ['#ff9a5c', 1.0], strip: [60, 25, .55], soft: .15 },
-  { Z: 3.6, key: ['#ffb080', 1.9, 290, 10, 0], fill: ['#6a76a8', .60], bounce: ['#5a4030', .30], med: '#6a5f78', haze: .02, exp: .78, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
-  { Z: 2.6, key: ['#ffd3a0', 3.0, 270, 32, 0], fill: ['#7f9ccc', .50], bounce: ['#6b5f33', .32], med: '#b5afae', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#ffe46a', 2.4], strip: [60, 35, .50], soft: .18 },
-  { Z: -.6, key: ['#ffd3a0', 3.0, 270, 32, 0], fill: ['#7f9ccc', .50], bounce: ['#5c3a2c', .34], med: '#b5afae', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
-  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#7a7fa8', .42], bounce: ['#7a2c22', .45], med: '#3a1616', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.8], strip: [50, 35, .45], soft: .20 },
-  { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#8f7fa0', .40], bounce: ['#6a1c20', .55], med: '#3b141c', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.8], strip: [50, 35, .45], soft: .20 },
-  { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#8d8cb0', .40], bounce: ['#6a2c2c', .50], med: '#3a1a28', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.8], strip: [50, 35, .45], soft: .22 },
-  { Z: -5.0, key: ['#ffe0b8', 2.7, 300, 46, 1], fill: ['#7fa6a8', .42], bounce: ['#6a3a20', .50], med: '#22302e', haze: .08, exp: .60, ap: .75, fh: .4, lamps: 0, sky: ['#c8f0f0', 1.0], rim: ['#98dcd8', .14], thru: ['#ff9440', 1.7], strip: [50, 35, .45], soft: .25 },
-  { Z: -6.0, key: ['#ffe4c8', 2.8, 300, 46, 1], fill: ['#8a8ad0', .42], bounce: ['#3a2a58', .50], med: '#2a2240', haze: .07, exp: .60, ap: .85, fh: .3, lamps: 0, sky: ['#d4d0ff', 1.0], rim: ['#a89cff', .16], thru: ['#ffa070', 1.6], strip: [50, 35, .45], soft: .35 },
-  { Z: -7.3, key: ['#fff0d4', 3.0, 300, 46, 1], fill: ['#7fa0ff', .40], bounce: ['#241c44', .50], med: '#1d1d3a', haze: .05, exp: .60, ap: 1, fh: 0, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#90b0ff', .18], thru: ['#ffc890', 1.5], strip: [50, 35, .45], soft: .28 },
-  { Z: -8.4, key: ['#fff3dc', 3.2, 300, 46, 1], fill: ['#86b4ff', .42], bounce: ['#1d1a3c', .50], med: '#161b34', haze: .03, exp: .60, ap: 1, fh: 0, lamps: 0, sky: ['#cfe4ff', 1.2], rim: ['#88b4ff', .20], thru: ['#ffd8a8', 1.5], strip: [50, 35, .45], soft: .25 },
+  { Z: 7.3, key: ['#ffe9d0', 3.4, 276, 27, 0], fill: ['#3a5a9c', 1.70], bounce: ['#1a2440', 0.48], med: '#0b1020', haze: 0, exp: .60, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .40], thru: ['#ffd9a8', 1.0], strip: [60, 25, .55], soft: .06 },
+  { Z: 7.0, key: ['#ffe9d0', 3.4, 279, 24, 0], fill: ['#3a5a9c', 1.70], bounce: ['#1a2440', 0.48], med: '#0b1020', haze: 0, exp: .60, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .40], thru: ['#ffd9a8', 1.0], strip: [60, 25, .55], soft: .06 },
+  { Z: 6.7, key: ['#ffd9b0', 3.3, 286, 17, 0], fill: ['#3a5a9c', 1.76], bounce: ['#1f2640', 0.48], med: '#0e1428', haze: 0, exp: .62, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .36], thru: ['#ffd0a0', 1.2], strip: [60, 25, .55], soft: .06 },
+  { Z: 6.4, key: ['#ffc890', 3.1, 295, 10, 0], fill: ['#465fa0', 1.76], bounce: ['#443c4c', 0.91], med: '#141a34', haze: .005, exp: .66, ap: .03, fh: 0, lamps: 1, sky: ['#8ca8ea', .8], rim: ['#6f9cf4', .30], thru: ['#ffc48c', 1.4], strip: [60, 25, .55], soft: .08 },
+  { Z: 6.0, key: ['#ffb27a', 3.0, 302, 4, 0], fill: ['#5266a4', 1.72], bounce: ['#54444a', 0.88], med: '#1b2140', haze: .01, exp: .70, ap: .05, fh: 0, lamps: 1, sky: ['#9aacea', .8], rim: ['#e0a890', .25], thru: ['#ffb070', 1.6], strip: [60, 25, .55], soft: .10 },
+  { Z: 4.6, key: ['#ff9a6a', 1.2, 305, 3, 0], fill: ['#6470a8', 1.40], bounce: ['#5c4438', 0.76], med: '#2c2c4c', haze: .02, exp: .95, ap: .15, fh: 0, lamps: 1, sky: ['#98a4e4', .7], rim: ['#f0a890', .24], thru: ['#ff9a5c', 1.0], strip: [60, 25, .55], soft: .15 },
+  { Z: 3.6, key: ['#ffb080', 1.9, 290, 10, 0], fill: ['#7682b0', 1.30], bounce: ['#6a4a38', 0.78], med: '#6a5f78', haze: .02, exp: .78, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
+  { Z: 2.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#6b5f33', 0.61], med: '#b5afae', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
+  { Z: -.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#b5afae', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
+  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#3a1616', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
+  { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#9a88ac', 0.99], bounce: ['#6a1c20', 0.88], med: '#3b141c', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.3], strip: [50, 35, .45], soft: .20 },
+  { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#9894b8', 0.99], bounce: ['#6a2c2c', 0.85], med: '#3a1a28', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.3], strip: [50, 35, .45], soft: .22 },
+  { Z: -5.0, key: ['#ffe0b8', 2.7, 300, 46, 1], fill: ['#8cb0b0', 1.02], bounce: ['#7a4428', 1.04], med: '#22302e', haze: .08, exp: .60, ap: .75, fh: .4, lamps: 0, sky: ['#c8f0f0', 1.0], rim: ['#98dcd8', .14], thru: ['#ff9440', 1.3], strip: [50, 35, .45], soft: .25 },
+  { Z: -6.0, key: ['#ffe4c8', 2.8, 300, 46, 1], fill: ['#9494d4', 0.99], bounce: ['#3a2a58', 0.85], med: '#2a2240', haze: .07, exp: .60, ap: .85, fh: .3, lamps: 0, sky: ['#d4d0ff', 1.0], rim: ['#a89cff', .16], thru: ['#ffa070', 1.6], strip: [50, 35, .45], soft: .35 },
+  { Z: -7.3, key: ['#fff0d4', 3.0, 300, 46, 1], fill: ['#86a4ff', 0.94], bounce: ['#241c44', 0.85], med: '#1d1d3a', haze: .05, exp: .60, ap: 1, fh: 0, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#90b0ff', .18], thru: ['#ffc890', 1.5], strip: [50, 35, .45], soft: .28 },
+  { Z: -8.4, key: ['#fff3dc', 3.2, 300, 46, 1], fill: ['#8cb6ff', 0.94], bounce: ['#1d1a3c', 0.90], med: '#161b34', haze: .03, exp: .60, ap: 1, fh: 0, lamps: 0, sky: ['#cfe4ff', 1.2], rim: ['#88b4ff', .20], thru: ['#ffd8a8', 1.5], strip: [50, 35, .45], soft: .25 },
 ];
 
 const D3 = (() => {
@@ -42,7 +42,7 @@ const D3 = (() => {
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   const toLin = v => (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4));
   const lin3 = h => hex(h).map(toLin);
-  const lin = h => { const c = lin3(h); return new THREE.Vector3(c[0], c[1], c[2]); };
+  const lin = lin3;   // ([r, g, b], linear: a uniform takes it as it is, GLSL text takes it spread)
   // d3Curve in JavaScript, and the linear value that shows as v (the medium is given as it shows)
   const curve = c => { const q = 6.2 * c; return c * (q + .5) / (c * (q + 1.7) + .06); };
   const uncurve = v => { const a = 6.2 * (1 - v), b = .5 - 1.7 * v; return (-b + Math.sqrt(b * b + .24 * a * v)) / (2 * a); };
@@ -83,15 +83,15 @@ const D3 = (() => {
 
   // ============================================================= each frame ==
   // o: { az: how far a page has turned the content about its up, degrees (dive's DIVE.az); xr, ar; linear: the lens finishes the
-  // picture; eye: [x, y, z] towards the eye from the focus in the root's parent's frame }. Beside them, all optional: near, far,
-  // reversed (the camera's depth, for the cut); root: the group whose matrix uRootW and uCI are taken from (else DIVE.root, where
-  // there is one: its matrices must be up to date).
-  const M = new Float64Array(WIDE), M2 = new Float64Array(WIDE), NONE = {}, _e = [0, 0, 1];
+  // picture; eye: [x, y, z], the placed seat over the focus in the content's frame, units (else the headset's seat, or the page's
+  // 3.5 off) }. Beside them, all optional: near, far, reversed (the camera's depth, for the cut); root: the group to take uRootW
+  // and uCI from (its matrices up to date), for whoever does not write those two himself as DIVE does.
+  const M = new Float64Array(WIDE), M2 = new Float64Array(WIDE), NONE = {};
   let turned = 0, seatPx = 0;
   const mul = (v, r, c, k) => v.set(r[c] * k, r[c + 1] * k, r[c + 2] * k);
   function apply(Z, t, o) {
     o = o || NONE;
-    const r = row(Z, M), x = r[COL.exp], ar = !!(o.xr && o.ar), root = o.root || (typeof DIVE !== 'undefined' ? DIVE.root : null);
+    const r = row(Z, M), x = r[COL.exp], ar = !!(o.xr && o.ar), root = o.root;
     u.uZ.value = Z; u.uT.value = u.uTime.value = t;
     if (root) { u.uRootW.value.copy(root.matrixWorld); u.uCI.value.copy(root.matrixWorld).invert(); }
     // the light: colours times strength times exposure
@@ -107,8 +107,9 @@ const D3 = (() => {
     // the medium and the haze, measured from the placed seat
     u.uMed.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2], ar ? 1 : 0);
     if (o.xr) u.uSeat.value.set(SEAT[0], SEAT[1], SEAT[2]);
-    else { const e = o.eye || _e; u.uSeat.value.set(e[0], e[1], e[2]).transformDirection(u.uCI.value).multiplyScalar(PAGE); }
-    const off = o.xr ? Math.hypot(SEAT[1], SEAT[2]) : PAGE;
+    else u.uSeat.value.set(0, 0, 1).transformDirection(u.uCI.value).multiplyScalar(PAGE);
+    if (o.eye) u.uSeat.value.set(o.eye[0], o.eye[1], o.eye[2]);
+    const off = u.uSeat.value.length();
     seatPx = 370 * off;
     u.uHaze.value.set(r[COL.haze], off, FAR, step3((Z - .95) / .35));
     { let i = 0; while (i < CLOSE.length - 1 && Z < CLOSE[i + 1][0]) i++;
@@ -228,9 +229,11 @@ void main() {
   vKind = aKind * D3_KINDK * vec4(1.0, 1.0 / 255.0, 1.0, 1.0 / 255.0);
   vec4 at = vec4(0.0, 0.0, 0.0, 1.0), q = vec4(0.0, 0.0, 0.0, 1.0); float b = uBorn, on = 1.0;
 #ifdef D3_CROWD
-  at = iPos; q = iQuat; vCol.rgb *= iTint.rgb; vBake.x *= iTint.a;
+  at = iPos; q = iQuat; vCol.rgb *= iTint.rgb * iTint.rgb; vBake.x *= iTint.a;
   on = step(uZ, iWin.x) * step(iWin.y, uZ); b *= smoothstep(0.0, 0.3, iWin.x - uZ);
 #endif
+  // (what light does in a hollow: it goes from wall to wall and takes their colour, so no shade is ever grey or black)
+  { vec3 f = 1.0 / (1.0 - 0.9 * (1.0 - vBake.x) * min(vCol.rgb, vec3(0.9))); float g = dot(f, vec3(0.3, 0.5, 0.2)); vBake.x *= g; vCol.rgb *= f / g; }
 #ifdef D3_MOVE
   d3Move(p, n, at, q);
 #endif
@@ -270,7 +273,7 @@ void main() {
 #endif
 #ifdef D3_GRAIN
 #ifdef D3_KTILE
-  vGx.y = floor(vKind.z / 32.0); float ga = -2.0 * uGrainA * (vKind.z - 32.0 * vGx.y) / 31.0;
+  float gk = floor(vKind.z / 32.0 + 1e-3), ga = -2.0 * uGrainA * gk / 7.0; vGx.y = floor(vKind.z - 32.0 * gk + 0.5);
 #else
   vGx.y = D3_TILE; float ga = -2.0 * uGrainA;
 #endif
@@ -295,7 +298,7 @@ void main() {
   gl_Position = uMed.w > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : g;
 }
 `;
-  // lights and stars: points, finished here, added on. aCol: the colour (square root) and the size, a share of uDot.x (units);
+  // lights and stars: points, finished here (their edge then falls more slowly, as the curve would have it), added on. aCol: the colour (square root) and the size, a share of uDot.x (units);
   // never under uDot.y pixels, its light then kept true by its brightness, nor over uDot.z; movement (aKind.w): the shimmer
   const VLAMP = `
 attribute vec4 aCol, aKind;
@@ -320,7 +323,7 @@ void main() {
   float w = uDot.x * vCol.a * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01), k = clamp(w, uDot.y, uDot.z);
   float s = 1.0 + 0.3 * vKind.w * sin(uT * 1.7 + 61.0 * fract(p.x * 7.13 + p.z * 3.71));
   vec3 c = vCol.rgb * (uDot.w * uExp * uLamps * s * min(w * w / (k * k), 1.0) * (1.0 - vHz.x) * vHz.y);
-  vCol = vec4(uFin > 0.5 ? d3Curve(c) : c, 0.0);
+  vCol = vec4(uFin > 0.5 ? d3Curve(c + 0.02) - 0.1293 : c, 0.0);
   gl_PointSize = k; gl_Position = projectionMatrix * mv;
 }
 `;
@@ -334,7 +337,9 @@ vec4 d3FinO(vec3 c) {
 `;
   const FINA = `vec4 d3Fin(vec3 c, float a) {
   c = mix(c, uMed.rgb * a, vHz.x);
-  c = uFin > 0.5 ? d3Curve(c) : min(c, vec3(8.0));
+  // (finished here it is laid over what is finished already: right where that is of a middling tone, 0.12, near it elsewhere)
+  float b = 1.0 - a;
+  c = uFin > 0.5 ? d3Curve(c + 0.12 * b) - 0.4234 * b : min(c, vec3(8.0));
   return vec4(c, a) * vHz.y;
 }
 `;
@@ -357,11 +362,11 @@ vec4 d3FinO(vec3 c) {
   vec3 R = s.N * (2.0 * nv) - V;
   float x = abs(dot(R, uStrip.xyz) - uStrip.w);
 #ifdef D3_TWO
-  float w = clamp(1.0 - x * 4.0, 0.0, 1.0) + clamp(1.0 - x * 18.0, 0.0, 1.0);
+  float w = clamp(1.0 - x * 3.0, 0.0, 1.0) + clamp(1.0 - x * 9.0, 0.0, 1.0);
 #else
-  float w = clamp(1.0 - x / (0.10 + 0.4 * s.rough), 0.0, 1.0);
+  float w = 2.0 * clamp(1.0 - x / (0.10 + 0.4 * s.rough), 0.0, 1.0);
 #endif
-  sky *= 1.0 + 3.3 * w * clamp(R.y * 2.2 + 0.1, 0.0, 1.0);
+  sky *= 1.0 + 3.3 * w * clamp(R.y * 1.4, 0.0, 1.0);
 #endif
   return s.alb * dif + (uKeyC * (key * 0.25) + uSky * sky) * s.wet + uRim * (e * s.ao) + s.glow;
 }
@@ -381,8 +386,8 @@ vec4 d3FinO(vec3 c) {
   float e = 1.0 - nv; e = e * e; e = e * e;
   vec3 R = s.N * (2.0 * nv) - V, H = normalize(V + uKey);
   float g = max(dot(R, uKey), 0.0); g = g * g; g = g * g; g = g * g;
-  vec3 sky = mix(uSky, uRim, clamp(1.0 - R.y * 2.0, 0.0, 1.0)) * (0.06 + 0.8 * e) + uKeyC * (g * g * s.wet);
-  return s.alb * (uKeyC * max(nl, 0.0) + uFillA) * s.ao + sky + uKeyC * (g * 0.12) + s.glow;
+  vec3 sky = mix(uSky, uRim, clamp(1.0 - R.y * 2.0, 0.0, 1.0)) * (0.10 + 0.9 * e) + uKeyC * (g * g * s.wet);
+  return s.alb * (uKeyC * max(nl * 0.4, 0.0) + uFillA) * s.ao + sky + uKeyC * (g * 0.12) + s.glow;
 }
 `;
   const GLASS = `vec4 d3Glass(Surf s, vec3 V) {
@@ -473,14 +478,14 @@ void main() {
 }
 `;
   const FBACK = 'void main() { vec3 c = d3Back(vP); gl_FragColor = vec4(uFin > 0.5 ? d3Curve(c) : c, 1.0); }\n';
-  const FLAMP = 'void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float a = max(1.0 - dot(q, q), 0.0); gl_FragColor = vec4(vCol.rgb * (a * a), 0.0); }\n';
+  const FLAMP = 'void main() { vec2 q = gl_PointCoord - 0.5; float a = max(1.0 - 4.0 * dot(q, q), 0.0); gl_FragColor = vec4(vCol.rgb * (a * (a + (1.0 - a) * uFin)), 0.0); }\n';
 
   // the bodies a family has when the set gives none: the model's own colours, the grain's height as tone and gloss, on a cut
   // the face uCap (its w: how much of it over the model's own colour) and the line uCapL (w: its width, units)
   const B_CAP = 'if (d3Line()) s.alb = uCapL.rgb; else if (d3Cut > 0.5) s.alb = uCap.rgb;';
   const bodyOf = (fam, d) => {
     const b = [];
-    if (fam === 'water') b.push('vec2 w = L.xz * uGrainK, a = texture(uGrain, vec3(w + uT * vec2(0.013, 0.021), 4.0)).xy + texture(uGrain, vec3(w.yx * 1.63 - uT * vec2(0.017, 0.011), 4.0)).xy - 1.0; s.N = normalize(s.N - uGrainA * vec3(a.x, 0.0, a.y));');
+    if (fam === 'water' && d.D3_ARRAY !== undefined) b.push('vec2 w = L.xz * uGrainK, a = texture(uGrain, vec3(w + uT * vec2(0.013, 0.021), 4.0)).xy + texture(uGrain, vec3(w.yx * 1.63 - uT * vec2(0.017, 0.011), 4.0)).xy - 1.0; s.N = normalize(s.N - uGrainA * vec3(a.x, 0.0, a.y));');
     else if (d.D3_GRAIN !== undefined) b.push(fam === 'lacquer' ? '' : fam === 'leaf' ? 's.alb *= 0.62 + 0.76 * d3G.z;' : 's.alb *= 0.86 + 0.28 * d3G.z; s.rough += (d3G.w - 0.5) * 0.3;');
     if (d.D3_CAP !== undefined) b.push(B_CAP);
     return `void d3Body(inout Surf s, vec3 L) { ${b.join(' ')} }\n`;
@@ -521,7 +526,7 @@ void main() {
     d.D3_KINDK = byte(A.aKind); d.D3_UVK = A.aUv && A.aUv.normalized === false ? '1.0 / 65535.0' : '1.0';
     const both = cap || o.side === THREE.DoubleSide || o.side === 'both';
     if (both && !cap) is('D3_BOTH');
-    // the grain: a tile's number, or true for each vertex's own tile and strength (aKind.z: tile x 32 + strength of 31); a
+    // the grain: a tile's number, or true for each vertex's own tile and strength (aKind.z: tile + 32 x strength of 7); a
     // weave, a bark and any tile asked with grainUv run along the mesh's own aUv, the others are laid on from its three sides
     const gr = o.grain !== undefined && o.grain !== null && o.grain !== false && !old() && fam !== 'water' && fam !== 'glass' && F.text;
     if (gr) { d.D3_GRAIN = 1; if (o.grain === true) is('D3_KTILE'); else d.D3_TILE = (+o.grain).toFixed(1); if (A.aUv && (o.grainUv !== undefined ? o.grainUv : o.grain === 1 || o.grain === 2)) is('D3_GUV'); }
@@ -540,7 +545,7 @@ void main() {
     let vs = UNI + VARY, fs = head + VARY + (d.D3_HPX ? 'vec2 vHz;\n' : '') + CURVE;
     if (fam === 'haze') { vs += VBACK; fs += BACK + FBACK; }
     else {
-      vs += (o.pull ? PULL : '') + (d.D3_HAZEV ? HAZE : '') + (d.D3_HPX ? '' : '') + VERT;
+      vs += (o.pull ? PULL : '') + (d.D3_HAZEV ? HAZE : '') + VERT;
       if (fam === 'lamp') { vs += CURVE + moveText(VLAMP); fs += FLAMP; }
       else {
         vs += moveText(VMAIN);
@@ -599,7 +604,7 @@ void main() {
     (x, y) => { const m = fbm(x, y, 5, 91, 2); near(x * 30, y * 30, 30, 97, .8); const b = W[2] > .3 ? soft(1 - W[0] / .52) : 0; GL = -.12 * b; return .9 * m + .28 * b * (.6 + .6 * W[2]); },
     (x, y) => { near(x * 13, y * 13, 13, 101, .85); const r = .5 + .2 * W[2], k = W[0] / r, a = k < 1 ? Math.sqrt(1 - k * k) * r : 0; near(x * 24, y * 24, 24, 107, .9); const l = W[0] / .5, c = l < 1 ? Math.sqrt(1 - l * l) * .27 : 0; GL = a > c + .12 ? -.1 : .15; return Math.max(a, c + .12); },
   ];
-  function strew(h, gl) {   // the leaf tile: 520 small blades lying over each other, each a little folded along its middle
+  function* strew(h, gl) {   // the leaf tile: 520 small blades lying over each other, each a little folded along its middle
     h.fill(0); gl.fill(.2);
     for (let i = 0; i < 520; i++) {
       const cx = hash(i, 1, 9) * N, cy = hash(i, 2, 9) * N, a = hash(i, 3, 9) * 6.283, l = 13 + 12 * hash(i, 4, 9), w = l * (.34 + .16 * hash(i, 5, 9)), ca = Math.cos(a), sa = Math.sin(a), z = .15 + .75 * i / 520, r = Math.ceil(l), g = .3 * (hash(i, 6, 9) - .6);
@@ -609,6 +614,7 @@ void main() {
         const v = z + .16 * (1 - e) + .10 * Math.abs(t) + .1 * s, k = ((Math.floor(cy) + y + N) % N) * N + (Math.floor(cx) + x + N) % N;
         if (v > h[k]) { h[k] = v; gl[k] = g; }
       }
+      if (i % 80 === 79) yield 0;
     }
   }
   let made = null;
@@ -616,14 +622,13 @@ void main() {
     const out = new Uint8Array(N * N * 4 * TILES.length), h = new Float32Array(N * N), gl = new Float32Array(N * N);
     for (let k = 0; k < TILES.length; k++) {
       const f = TILES[k];
-      if (!f) { strew(h, gl); yield 0; } else for (let y = 0; y < N; y++) { for (let x = 0; x < N; x++) { h[y * N + x] = f(x / N, y / N); gl[y * N + x] = GL; } if (y % 8 === 7) yield 0; }
+      if (!f) yield* strew(h, gl); else for (let y = 0; y < N; y++) { for (let x = 0; x < N; x++) { h[y * N + x] = f(x / N, y / N); gl[y * N + x] = GL; } if (y % 8 === 7) yield 0; }
       // the slope's size made the same for every tile (its root mean square 0.36 of the full scale), the height 0 to 1 about 0.5
       let sum = 0, lo = 1e9, hi = -1e9, av = 0; const at = (x, y) => h[(y & 255) * N + (x & 255)];
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = at(x + 1, y) - at(x - 1, y), b = at(x, y + 1) - at(x, y - 1), v = h[y * N + x]; sum += a * a + b * b; av += v; if (v < lo) lo = v; if (v > hi) hi = v; }
       yield 0;
       const s = .36 / Math.sqrt(sum / (2 * N * N)), mean = av / (N * N), r = .5 / Math.max(hi - mean, mean - lo), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
-      for (let y = 0, i = k * N * N * 4; y < N; y++) for (let x = 0; x < N; x++, i += 4) { out[i] = b8(.5 + .5 * s * (at(x + 1, y) - at(x - 1, y))); out[i + 1] = b8(.5 + .5 * s * (at(x, y + 1) - at(x, y - 1))); out[i + 2] = b8(.5 + r * (h[y * N + x] - mean)); out[i + 3] = b8(.5 + gl[y * N + x]); }
-      yield 0;
+      for (let y = 0, i = k * N * N * 4; y < N; y++) for (let x = 0; x < N; x++, i += 4) { out[i] = b8(.5 + .5 * s * (at(x + 1, y) - at(x - 1, y))); out[i + 1] = b8(.5 + .5 * s * (at(x, y + 1) - at(x, y - 1))); out[i + 2] = b8(.5 + r * (h[y * N + x] - mean)); out[i + 3] = b8(.5 + gl[y * N + x]); if (x === 255 && y % 64 === 63) yield 0; }
     }
     const no = new Uint8Array(N * N * 4);
     for (let y = 0, i = 0; y < N; y++) {
@@ -634,7 +639,7 @@ void main() {
     u.uNoise.value = set(new THREE.DataTexture(no, N, N), 'd3 noise');
     u.uGrain.value = old() ? u.uNoise.value : set(new THREE.DataArrayTexture(out, N, N, TILES.length), 'd3 grain');
   }
-  // (8 ms a call at most, but for one stretch that may run a little over; true when both pictures are made)
+  // (a call works about 8 ms; true when both pictures are made)
   function prep() {
     if (u.uGrain.value) return true;
     made = made || make();
