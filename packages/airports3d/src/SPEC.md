@@ -72,7 +72,7 @@ step at its first airport + the step at its second, 0 to 15 each) how steeply it
 | `focus` | the path's airports stand out, the others step back | ports |
 | `wdeg`, `wbtw`, `wcomm` | colour by routes, betweenness, community | ports, routes (community), planes (community: tails and trails) |
 | `degh`, `btwh` | the towers' heights by routes, by betweenness | ports |
-| `rnd`, `tgt` | the 100 random airports closed, 0 to 1; the most central, 0 to 4 quarters of a hundred (`NET.rndFlag`, `NET.wave`) | ports (lights out, red cross-out), routes (gone), planes (flights of a closed airport no longer fly) |
+| `rnd`, `tgt` | the 100 random airports closed, 0 to 1; the most central, 0 to 4 quarters of a hundred (`NET.rndFlag`, `NET.wave`) | ports (a ring of light runs out, lights out, a red cross; those cut off from the largest piece turn cold and dim), routes (amber to red, burnt back into the airport; what stays has the light of the routes its ends still have), planes (flights of a closed airport no longer fly) |
 | `xrm` | explore's closures shown (`closed(bytes)`) | the same |
 | `x` | 1 in explore mode | all |
 | `iso` | the community shown alone, -1 none | ports, routes, planes |
@@ -82,7 +82,12 @@ The highlights: `ex`, `ams`, `anc`, `path` in the story, `sel`, `xpath` in explo
 [r, g, b], { radius, spread, seed, hops })` as in the airports story (`packages/airports/src/sets/model.js`, `setHighlight`).
 
 The explore panel and the story read of the set: `pick(ray)` an airport's index or -1; `top(i, onTower, lift, o)`; `at`,
-`point`, `shows`; `closed(bytes)`, `onPath(path)`; `W`. `ports.tall(i)`: a tower's height as drawn now, radii.
+`point`, `shows`; `closed(bytes)`, `onPath(path)`; `W`. `ports.tall(i)`: a tower's height as drawn now, radii (at most 0.35;
+in explore mode on a page lower the nearer the viewer is, a quarter of the picture or so; never in a headset).
+
+Closures: `NETGL` (`sets/routes.js`) keeps four texels an airport in `W.shut` (`tState`): its turn in the story's two rows, the
+turn that cuts it off, the share of its routes left after each quarter, and explore's from and to. `closed(bytes)` rewrites it
+once and the change then runs for 1.1 to 2.4 s of real time, the largest airports first.
 
 ## Budgets (a Quest 3 at 90 frames a second: 11.1 ms for both eyes; 72 is the floor)
 
@@ -90,7 +95,7 @@ Known costs there: 1.5 ms per 100,000 triangles, 0.006 ms per shader operation o
 per drawn object, `discard` in a heavy program is dear, whole buffers sent each frame are dear. For all parts together, when
 not `PAGE`: at most 150,000 triangles, 30 draws, 1.5 ms of script a frame. Shares: earth 100,000 triangles and 3 draws;
 planes 18,000 and 5; ports 10,200 and 4 with the towers up (19,000 and 3 close to the ground: airfields and buildings, which
-give way to the towers); routes 60,000 line segments when all show, 2 draws, and 9,500 triangles in 2 for Amsterdam's fan;
+give way to the towers; while closings run, their rings 16,000 and 1 more); routes 60,000 line segments when all show, 2 draws, and 9,500 triangles in 2 for Amsterdam's fan;
 life 8,000 and 5 (planes and life together never over 26,000; most seen in the story's views 16,200). On a page four times the triangles.
 
 ## Trying a part

@@ -5,7 +5,10 @@
 // How the threads keep from washing the globe out: each knows how crowded the network is along it (a count made once, in
 // prep) and how large a pixel is there, so a thread alone over an ocean is drawn full and a thousand over Europe share
 // their light. By night they add light; by day they are copper wire in the sun: fewer where hundreds lie together, each
-// with the glint a wire has where it turns to the light, pale over the sea and forests, dark over sand and cloud.
+// with the glint a wire has where it turns to the light, pale over the sea and forests, dark over sand and cloud. A few
+// hundred trunk routes are clear, the rest a faint web that says how many there are; far from land they thin out.
+// Who is closed, who that cuts off and how many routes each airport still has is worked out once when the closed set changes
+// and kept in a small picture (tState) that the vertex programs look up: nothing is counted in a frame.
 const NETGL = (() => {
   const { NET, COMM_COLORS, INTER_COLOR } = AIRNET, h1 = i => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
   const NAMES = ['uReveal', 'uWDeg', 'uWBtw', 'uWComm', 'uFocus', 'uPathProg', 'uRnd', 'uTgt', 'uXrm', 'uDegH', 'uBtwH'];
@@ -15,10 +18,87 @@ const NETGL = (() => {
     const u = W.netU = {};
     for (const k of NAMES) u[k] = { value: 0 };
     return Object.assign(u, { uIso: { value: -1 }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uPx: { value: new THREE.Vector3(1e-3, 1e-3, 0) },
-      uPal: { value: COMM_COLORS.concat([INTER_COLOR]).map(c => new THREE.Vector3(...c)) } });
+      uPal: { value: COMM_COLORS.concat([INTER_COLOR]).map(c => new THREE.Vector3(...c)) }, uShut: { value: 0 }, uLoud: { value: 1 }, uXt: { value: new THREE.Vector2(1, 1) }, tState: { value: stateOf(W) } });
   }
-  function update(u, S) {
-    const x = S.world_x > 0.5;
+
+  // ---- the closures: when each airport closes, and what that does to the rest, worked out once (prep) and again when
+  // explore's change; four texels an airport in one small picture, which the programs of the airports and the routes read:
+  //   0: its place in the random row (1 to 100, 0 none), in the most central's; the closing in each that cuts it off from the
+  //      largest connected piece (0: never, or it was never in it)
+  //   1: the share of its routes it still has after 25, 50, 75 and 100 of the most central
+  //   2, 3: explore's: closed, cut off, its share, before the last change (2; w: its turn in it) and after it (3); 3.w: its share
+  //      after the random ones
+  const WIDE = 64, ROW = { rnd: 0.36, tgt: 0.50 }, now = () => performance.now() / 1000;   // (ROW: how much of a row's time one closing takes)
+  let base = null;
+  // the largest connected piece (a byte an airport), shut ones left out
+  function largest(shut) {
+    const { N, adjS, adj } = NET, of = new Int32Array(N), q = new Int32Array(N), g = new Uint8Array(N); let best = 0, k = 0, n = 0;
+    for (let s = 0; s < N; s++) {
+      if (shut[s] || of[s]) continue;
+      let a = 0, b = 1; q[0] = s; of[s] = ++k;
+      while (a < b) { const u = q[a++]; for (let j = adjS[u]; j < adjS[u + 1]; j++) { const v = adj[j]; if (!shut[v] && !of[v]) { of[v] = k; q[b++] = v; } } }
+      if (b > n) { n = b; best = k; }
+    }
+    if (n) for (let i = 0; i < N; i++) g[i] = of[i] === best ? 1 : 0;
+    return g;
+  }
+  // the closing of a row (1 the first) that cuts each airport off: found backwards, opening them again one by one
+  function cuts(row) {
+    const { N, adjS, adj } = NET, shut = new Uint8Array(N), cut = new Uint8Array(N), q = new Int32Array(N); for (const i of row) shut[i] = 1;
+    const g = largest(shut);
+    for (let k = row.length; k > 0; k--) {
+      const x = row[k - 1]; let near = false, a = 0, b = 1; shut[x] = 0;
+      for (let j = adjS[x]; j < adjS[x + 1] && !near; j++) near = g[adj[j]] === 1;
+      if (!near) continue;
+      q[0] = x; g[x] = 1;
+      while (a < b) { const u = q[a++]; for (let j = adjS[u]; j < adjS[u + 1]; j++) { const v = adj[j]; if (!shut[v] && !g[v]) { g[v] = 1; cut[v] = k; q[b++] = v; } } }
+    }
+    return cut;
+  }
+  // the share of its routes each airport still has
+  function shares(shut, put) {
+    const { N, adjS, adj, deg } = NET;
+    for (let i = 0; i < N; i++) { let n = 0; for (let j = adjS[i]; j < adjS[i + 1]; j++) if (!shut[adj[j]]) n++; put(i, Math.round(255 * n / deg[i])); }
+  }
+  // the story's two rows of a hundred: the random ones in a turn of their own (the data's order begins with Paris), the most
+  // central in their order
+  const rows = () => ({ rnd: NET.rnd.slice().sort((a, b) => h1(a) - h1(b)), tgt: NET.btwOrd.slice(0, 100) });
+  function prep() {
+    const { N, rndFlag } = NET, rnd = rows().rnd, d = base = new Uint8Array(4 * 4 * WIDE * Math.ceil(N / WIDE)), tgt = rows().tgt, at = i => 16 * i, m = new Uint8Array(N);
+    rnd.forEach((i, k) => { d[at(i)] = k + 1; }); tgt.forEach((i, k) => { d[at(i) + 1] = k + 1; });
+    const a = cuts(rnd), b = cuts(tgt); for (let i = 0; i < N; i++) { d[at(i) + 2] = a[i]; d[at(i) + 3] = b[i]; d[at(i) + 10] = d[at(i) + 14] = 255; }
+    for (let q = 0; q < 4; q++) { for (let k = 25 * q; k < 25 * q + 25; k++) m[tgt[k]] = 1; shares(m, (i, v) => { d[at(i) + 4 + q] = v; }); }
+    shares(rndFlag, (i, v) => { d[at(i) + 15] = v; });
+  }
+  function stateOf(W) {
+    if (!base) prep();
+    const d = base.slice(), t = new THREE.DataTexture(d, 4 * WIDE, d.length / 16 / WIDE, THREE.RGBAFormat); t.needsUpdate = true;
+    W.shut = { d, t, on: new Uint8Array(NET.N), n: 0, t0: -99, dur: 1, rings: [] }; return t;
+  }
+  const turn = (x, m, d) => Math.min(1, Math.max(0, (x - m * (1 - d)) / d)), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  // explore's closures (a byte an airport): from what is seen now to what they come to, the largest first, each in about a
+  // second. rings: the airports that close now, for the light that runs out from each
+  function closed(W, r) {
+    const q = W.shut, { N, deg } = NET, { d, on } = q, hit = [];
+    for (let i = 0; i < N; i++) { const v = r[i] ? 1 : 0; if (v !== on[i]) { on[i] = v; hit.push(i); } }
+    if (!hit.length) return false;
+    const x = (now() - q.t0) / q.dur, part = Math.min(1, 1.1 / q.dur);
+    for (let i = 0; i < N; i++) {   // (what is seen at this moment is where it starts from)
+      const k = 16 * i + 8, to = k + 4, u = turn(x, d[k + 3] / 255, part), c = sm((x - 0.45) / 0.55), l = Math.min(1, x);
+      d[k] += (d[to] - d[k]) * u; d[k + 1] += (d[to + 1] - d[k + 1]) * c; d[k + 2] += (d[to + 2] - d[k + 2]) * l; d[k + 3] = 0;
+    }
+    const g = largest(on), was = largest(new Uint8Array(N)); hit.sort((a, b) => deg[b] - deg[a]);
+    for (let i = 0; i < N; i++) { const k = 16 * i + 12; d[k] = 255 * on[i]; d[k + 1] = !on[i] && !g[i] && was[i] ? 255 : 0 }
+    shares(on, (i, v) => { d[16 * i + 14] = v; });
+    const row = hit.filter(i => d[16 * i + 8] < 4 || !on[i]); q.dur = 1.1 + 1.3 * Math.min(1, (row.length - 1) / 25); row.forEach((i, k) => { d[16 * i + 11] = Math.round(255 * k / Math.max(1, row.length - 1)); });
+    q.rings = hit.filter(i => on[i]).slice(0, 64); q.n = on.reduce((n, v) => n + v, 0); q.t0 = now(); q.t.needsUpdate = true; return true;
+  }
+  function update(u, S, W) {
+    const x = S.world_x > 0.5, q = W.shut, t = Math.min(1, (now() - q.t0) / q.dur);
+    u.uXt.value.set(t, Math.min(1, 1.1 / q.dur)); u.uShut.value = S.world_rnd > 0 || S.world_tgt > 0 || (S.world_xrm > 0.5 && (q.n > 0 || t < 1)) ? 1 : 0;
+    // how loud a closing is: one alone the loudest, many at once and the story's first, the largest hubs, half as loud, or the
+    // picture burns out; the random ones, of which few matter, quieter still; none while the routes themselves are out
+    u.uLoud.value = Math.min(1, 1.3 * S.world_routes * S.world_route_a) * (S.world_rnd > 0 ? 0.42 : S.world_tgt > 0 ? 0.40 + 0.35 * Math.min(1, S.world_tgt) : 0.9 - 0.45 * Math.min(1, (q.dur - 1.1) / 1.3));
     u.uReveal.value = S.world_nodes; u.uWDeg.value = S.world_wdeg; u.uWBtw.value = S.world_wbtw; u.uWComm.value = S.world_wcomm;
     u.uFocus.value = S.world_focus; u.uPathProg.value = S.world_path; u.uRnd.value = S.world_rnd; u.uTgt.value = S.world_tgt; u.uXrm.value = S.world_xrm;
     u.uDegH.value = S.world_degh; u.uBtwH.value = S.world_btwh; u.uIso.value = x ? S.world_iso : -1;
@@ -32,9 +112,9 @@ const NETGL = (() => {
     const px = 1 / (cam.projectionMatrix.elements[5] * Math.max(half, 1));
     u.uEye.value.copy(W.eye); u.uPx.value.set(px, W.xr ? 0.00085 : Math.min(px * r.getPixelRatio(), 0.0014), W.xr ? 1 : 0);
   }
-  // h1(i): the airport's own number, 0 to 1: its turn when many close at once (the same in both parts)
   const GLSL = LG.CLOUDY + `
 uniform vec3 uPal[11], uEye, uPx; uniform float uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso;
+uniform highp sampler2D tState; uniform vec2 uXt; uniform float uShut, uLoud;
 uniform vec3 uSun; uniform float uTime, uDim; uniform samplerCube tSky, tFlow, tCol, tDat;
 vec3 degRamp(float x) {
   vec3 c0 = vec3(0.12, 0.34, 1.0), c1 = vec3(0.16, 0.86, 1.0), c2 = vec3(1.0, 0.72, 0.18), c3 = vec3(1.0, 0.42, 0.12);
@@ -44,10 +124,23 @@ vec3 btwRamp(float x) {
   vec3 c0 = vec3(0.10, 0.42, 0.38), c1 = vec3(0.22, 0.95, 0.52), c2 = vec3(0.92, 1.0, 0.95);
   return x < 0.45 ? mix(c0, c1, x / 0.45) : mix(c1, c2, (x - 0.45) / 0.55);
 }
-// how far an airport is closed: f its random flag, its quarter of the most central (0 none), closed by hand; h its turn
-float shut(vec3 f, float h) {
-  float q = f.y > 0.5 ? clamp((uTgt - f.y + 1.0) * 1.5 - 0.5 * h, 0.0, 1.0) : 0.0;
-  return max(max(f.x * clamp(uRnd * 1.5 - 0.5 * h, 0.0, 1.0), q), f.z * uXrm);
+vec4 state(int k, int c) { return texelFetch(tState, ivec2((k & 63) * 4 + c, k >> 6), 0); }
+// one closing in a row: x how far the row has come, m its place there (0 to 1), d how much of the row's time it takes
+float turn(float x, float m, float d) { return clamp((x - m * (1.0 - d)) / d, 0.0, 1.0); }
+float central(float n) { float q = floor((n - 0.5) / 25.0); return turn(clamp(uTgt - q, 0.0, 1.0), (n - 1.0 - 25.0 * q) / 24.0, ${ROW.tgt.toFixed(2)}); }
+// what the closures have done to an airport by now (i its index): x how far it is closed, y how far it is cut off from the
+// largest connected piece, z the share of its routes it still has
+vec3 net(float i) {
+  if (uShut < 0.5) return vec3(0.0, 0.0, 1.0);
+  int k = int(i + 0.5); vec4 b = state(k, 3);
+  if (uXrm > 0.5) { vec4 a = state(k, 2); return vec3(mix(a.x, b.x, turn(uXt.x, a.w, uXt.y)), mix(a.y, b.y, smoothstep(0.45, 1.0, uXt.x)), mix(a.z, b.z, uXt.x)); }
+  vec4 n = floor(state(k, 0) * 255.0 + 0.5); vec3 o = vec3(0.0, 0.0, mix(1.0, b.w, uRnd));
+  if (uRnd > 0.0) { if (n.x > 0.5) o.x = turn(uRnd, (n.x - 1.0) / 99.0, ${ROW.rnd.toFixed(2)}); if (n.z > 0.5) o.y = smoothstep(0.4, 1.0, turn(uRnd, (n.z - 1.0) / 99.0, ${ROW.rnd.toFixed(2)})); }
+  if (uTgt > 0.0) {
+    vec4 l = state(k, 1); if (n.y > 0.5) o.x = max(o.x, central(n.y)); if (n.w > 0.5) o.y = max(o.y, smoothstep(0.4, 1.0, central(n.w)));
+    o.z *= uTgt < 1.0 ? mix(1.0, l.x, uTgt) : uTgt < 2.0 ? mix(l.x, l.y, uTgt - 1.0) : uTgt < 3.0 ? mix(l.y, l.z, uTgt - 2.0) : mix(l.z, l.w, min(uTgt - 3.0, 1.0));
+  }
+  return o;
 }
 // an airport's mark: its half width, d from the eye, z the root of its share of the most routes: in the picture a pixel for the
 // smallest, five for the largest, and only a little more as you come near
@@ -64,7 +157,7 @@ float behind(vec3 p, vec3 v) {
   return mix(mix(l, 0.30, smoothstep(0.49, 0.53, textureLod(tDat, g, 2.0).b)), 0.95, smoothstep(0.08, 0.60, cloudy(textureLod(tSky, k, 2.0).b, k)));
 }
 `;
-  return { make, update, look, GLSL, h1 };
+  return { make, update, look, closed, prep, cuts, rows, ROW, GLSL, h1 };
 })();
 
 const ROUTES = W => {
@@ -77,14 +170,17 @@ const ROUTES = W => {
   const uA0 = { value: 0 }, uWeave = { value: 0 };
   const thread = mat('routes', { uniforms: Object.assign({ uWeave, uA0 }, NU), more: OVER, side: THREE.DoubleSide,
     vs: NETGL.GLSL + ARCS.GLSL + `
-attribute vec3 aA, aB; attribute vec4 aG, aR, aN, aF, aX;   // aR: community, weight, its turn, which part this is (64 x its first piece + the route's pieces); aN: how crowded at its thirds; aF, aX: who is closed at A and at B
+attribute vec3 aA, aB, aI; attribute vec4 aG, aR, aN;   // aR: community, weight, its turn, which part this is (64 x its first piece + the route's pieces); aN: how crowded at its thirds; aI: its airports' indices, each with its share of the most routes behind the point, and how much of a trunk route it is (0 to 1)
 uniform float uWeave, uA0; varying vec4 vC; varying vec2 vX;
+// a route's light by night: w its weight, k how much of a trunk route it is, n how many share the pixel. A few hundred trunk
+// routes are drawn clear and fine, the rest are a faint web, whose light says how many there are
+float glow(float w, float k, float n) { return mix(mix(0.19, 0.48, w), 0.64, k) / pow(1.0 + mix(2.5, 1.3, k) * n, 0.81); }
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); vX = vec2(0.0);
-  // it grows from the busier end (A) in its turn; a closed end burns back along it
+  // it grows from the busier end (A) in its turn; as an airport closes, it flares and burns back into that end
   float g = clamp((uWeave * 1.02 - aR.z * 0.72) / 0.28, 0.0, 1.0); g = g * (2.0 - g);
-  float ra = shut(vec3(aF.xz, aX.x), aX.z), rb = shut(vec3(aF.yw, aX.y), aX.w), r = max(ra, rb);
-  float s0 = smoothstep(0.25, 1.0, ra), s1 = min(g, 1.0 - smoothstep(0.25, 1.0, rb));
+  vec3 na = net(floor(aI.x)), nb = net(floor(aI.y)); float r = max(na.x, nb.x), burnt = clamp((r - 0.22) / 0.74, 0.0, 1.0); burnt *= mix(burnt, 1.0, 0.35);
+  float atA = step(nb.x, na.x), s0 = burnt * (1.0 - atA), s1 = min(g, 1.0 - burnt * atA);
   float inter = step(9.5, aR.x), iso = uIso < -0.5 ? 1.0 : abs(aR.x - uIso) < 0.5 ? 1.0 : 0.0;
   float a = uA0 * iso * mix(1.0, 0.30, inter * uWComm);
   if (a < 0.002 || s1 <= s0 + 1e-4) return;
@@ -94,7 +190,7 @@ void main() {
   // the busier ones first; which stay is each route's own number against how crowded it is as seen from here, so they come and
   // go one by one, softly, as the globe comes nearer
   vec3 mid = normalize(aA + aB + 1e-4), mv = uEye - mid; float md = length(mv);
-  float mn = exp2(4.0 * (aN.x + aN.y + aN.z + aN.w)) * uPx.y * md / max(dot(mid, mv) / md, 0.30), keep = min(mix(0.20, 0.62, aR.y) / pow(1.0 + 2.6 * mn, 0.82) / THIN, 1.0) * mix(0.45, 1.0, smoothstep(0.35, 1.7, length(uEye) - 1.0));
+  float mn = exp2(4.0 * (aN.x + aN.y + aN.z + aN.w)) * uPx.y * md / max(dot(mid, mv) / md, 0.30), keep = min(glow(aR.y, aI.z, mn) / THIN, 1.0) * mix(0.45, 1.0, smoothstep(0.35, 1.7, length(uEye) - 1.0));
   float lot = fract(sin(dot(aA.xz + aB.yx, vec2(127.1, 311.7))) * 4375.85), on = smoothstep(lot * 0.88, lot * 1.12 + 1e-4, keep);
   // (by day only the trunk routes show at all: see few, below)
   float mday = smoothstep(0.05, 0.20, min(dot(aA, uSun), dot(aB, uSun))), mfew = clamp(0.34 * log2(1.0 + 4.0 * mn), 0.0, 0.91);
@@ -104,38 +200,55 @@ void main() {
   // (close to the ground only the climbs out of the airports stay, see near below: a part with nothing of them is left out whole)
   float all0 = mod(aR.w, 64.0), t0 = floor(aR.w / 64.0) / all0, t1_ = min(t0 + 3.0 / all0, 1.0), ev = max(0.05, 0.7 - 0.3 * max(floor(aG.w / 16.0), mod(floor(aG.w), 16.0)));
   float me = min(mix(0.5 - 0.5 * cos(3.14159265 * t0), t0, ev), 1.0 - mix(0.5 - 0.5 * cos(3.14159265 * t1_), t1_, ev)) * aG.z;
-  if (s1 - s0 > 0.999 && (1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0)) * (1.0 - 0.75 * exp(-me * me * 1100.0)) > 0.93) return;
+  if (s1 - s0 > 0.999 && (1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0)) * (1.0 - 0.45 * exp(-me * me * 1100.0)) > 0.93) return;
+  // (and far from land most of the web ends, what is left of it that much clearer)
+  float ends = step(0.42, fract(lot * 57.31)) * (1.0 - aI.z) * (1.0 - smoothstep(0.0, 0.10, r)); if (ends > 0.99 && me > 0.42) return;
 #endif
   float all_ = mod(aR.w, 64.0), t = min((floor(aR.w / 64.0) + position.x) / all_, 1.0), even = max(0.05, 0.7 - 0.3 * max(floor(aG.w / 16.0), mod(floor(aG.w), 16.0)));
   float s = mix(s0, s1, mix(0.5 - 0.5 * cos(3.14159265 * t), t, even));   // (its corners closer together at its ends, the more so where it climbs steeply)
   vec3 P = arcPos(aA, aB, s, aG); float R = length(P); vec3 p = P / R, V = uEye - P; float d = length(V); vec3 v = V / d;
   float f = dot(p, v), up = R - 1.0;
-  // round the edge of the disc it fades; well behind the globe it is not drawn at all
-  a *= smoothstep(-0.34, 0.22, f);
+  // round the edge of the disc it fades, quickly where it stands out over the edge itself (no cage round the globe); well
+  // behind the globe it is not drawn at all
+  a *= smoothstep(-0.30, 0.24, f) * (1.0 - 0.88 * smoothstep(0.998, 1.020, length(cross(P, v))));
   if (a < 0.002) return;
   float w = aR.y, unit = uPx.y * d, mu = dot(p, uSun), sunny = smoothstep(-0.14, 0.12, mu), day = sunny * (1.0 - 0.25 * uDim);
   // how many threads share this pixel, seen as slanted as it is
   vec3 k = clamp(vec3(s * 3.0, s * 3.0 - 1.0, s * 3.0 - 2.0), 0.0, 1.0);
-  float n = exp2(16.0 * (aN.x + (aN.y - aN.x) * k.x + (aN.z - aN.y) * k.y + (aN.w - aN.z) * k.z)) * unit / max(f, 0.30);
-  float dark = mix(0.20, 0.62, w) / pow(1.0 + 2.6 * n, 0.82);
+  float n = exp2(16.0 * (aN.x + (aN.y - aN.x) * k.x + (aN.z - aN.y) * k.y + (aN.w - aN.z) * k.z)) * unit / max(f, 0.20);
+  // (and a hub's own fan where it comes together)
+  n = max(n, 25.0 * unit * max(fract(aI.x) / (s * aG.z + 0.002), fract(aI.y) / ((1.0 - s) * aG.z + 0.002)));
+  // full near its airports, thinner the further out it is, so that the sea between stays the sea
+  float trunk = aI.z * (1.0 - 0.7 * (1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0))), end = min(s, 1.0 - s) * aG.z, out_ = mix(1.0, mix(0.20, 0.55, trunk), smoothstep(0.07, 0.42, end));
+#ifndef PAGE
+  out_ = mix(mix(1.0, mix(0.42, 0.55, trunk), smoothstep(0.07, 0.42, end)), 1.0 - smoothstep(0.10, 0.42, end), ends);
+#endif
+  float dark = glow(w, trunk, n) * out_;
   // as you lean in, what flies overhead fades and only the climbs out of the airports near by stay
-  float near = 1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0), end = min(s, 1.0 - s) * aG.z;
-  a *= 1.0 - near * (1.0 - 0.75 * exp(-end * end * 1100.0) * (1.0 - smoothstep(0.35, 1.1, d)));
+  float near = 1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0);
+  a *= 1.0 - near * (1.0 - 0.45 * exp(-end * end * 1100.0) * (1.0 - smoothstep(0.35, 1.1, d)));
   // by day a thread is a fine wire of copper in the sun: where many lie together only the trunk routes stay; its body light
   // over the dark sea and dark over cloud and sand; and where it lies square to the sun and the eye, it glints
   vec3 T = arcPos(aA, aB, min(s + 0.01, 1.0), aG) - arcPos(aA, aB, max(s - 0.01, 0.0), aG), t1 = T / max(length(T), 1e-7);
   float tl = dot(t1, uSun), tv = dot(t1, v), sl = sqrt(max(1.0 - tl * tl, 0.0)), shine = pow(max(sl * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), 70.0) * sunny;
-  float bg = behind(P, v), rank = 0.75 * w + 0.25 * aR.z, few = clamp(0.34 * log2(1.0 + 4.0 * n), 0.0, 0.91);
-  float lit = mix(0.26, 0.74, w) / pow(1.0 + 1.6 * n, 0.55) * mix(0.02, 1.0, smoothstep(few - 0.14, few + 0.18, rank)) * (0.70 + 1.9 * shine);
+  float bg = behind(P, v), rank = max(0.75 * w + 0.25 * aR.z, trunk), few = clamp(0.34 * log2(1.0 + 4.0 * n), 0.0, 0.91);
+  float lit = mix(mix(0.13, 0.40, w), 0.66, trunk) * mix(out_, 1.0, 0.30) / pow(1.0 + mix(1.6, 0.6, trunk) * n, 0.55) * mix(0.02, 1.0, smoothstep(few - 0.14, few + 0.18, rank)) * (0.70 + 1.9 * shine);
+  float seen = a, left = na.z * nb.z, off = max(na.y, nb.y);
   a *= mix(dark, lit, day) * (1.0 - 1.4 * day * (1.0 - day));   // (fewer in the dusk, where both looks meet)
+  // what stays has the light of the routes its two airports still have; in a piece that is cut off, hardly any
+  a *= mix(1.0, left, 0.72) * (1.0 - 0.72 * off);
+  // closing: the airport's whole fan stands out, thin at the airport itself, where hundreds meet
+  float flare = smoothstep(0.0, 0.12, r) * (1.0 - smoothstep(0.90, 1.0, r)), from = (atA > 0.5 ? s : 1.0 - s) * aG.z;
+  a = max(a, seen * uLoud * flare * mix(0.24, 0.62, w) * mix(1.0, 0.25, exp(-from * 12.0)) / sqrt(1.0 + 0.30 * n));
   if (up < 0.022) a *= through(P, v);
-  a *= 1.0 - 0.55 * day * smoothstep(0.995, 1.03, length(cross(P, v)));   // (a thread by day stands out against black space: less there)
+  a *= mix(0.45, 1.0, sqrt(max(1.0 - tv * tv, 0.0)));   // (seen along its length it would gather light)
   vec3 wire = mix(vec3(1.0, 0.76, 0.42), vec3(0.58, 0.33, 0.06), smoothstep(0.35, 0.85, bg)) * mix(vec3(1.0, 0.62, 0.42), vec3(1.0), smoothstep(0.0, 0.30, mu)) * (0.70 + 0.30 * sl);
   wire = mix(wire, vec3(1.0, 0.95, 0.84), 0.85 * shine);
   vec3 c = mix(mix(vec3(0.34, 0.60, 1.0), wire, day), uPal[int(aR.x + 0.5)], uWComm);
-  c = mix(c, vec3(1.0, 0.24, 0.12), clamp(r / 0.2, 0.0, 1.0));
+  c = mix(c, vec3(0.34, 0.50, 0.66), 0.8 * off);
+  c = mix(c, mix(vec3(1.0, 0.62, 0.20), vec3(1.0, 0.17, 0.06), smoothstep(0.10, 0.75, r)), smoothstep(0.0, 0.10, r));
   // the tip that grows, and the end that burns back, glow
-  float len = (s1 - s0) * aG.z, back = exp(-t * len * 22.0), fore = exp(-(1.0 - t) * len * 22.0), tip = max(fore * step(g, 0.999), max(back * step(0.001, s0), fore * step(0.001, rb - 0.25)));
+  float len = (s1 - s0) * aG.z, back = exp(-t * len * 22.0), fore = exp(-(1.0 - t) * len * 22.0), tip = max(fore * step(g, 0.999), step(0.001, burnt) * mix(back, fore, atA));
   a = min(a * (1.0 + 1.6 * tip), 1.0); c += 0.35 * tip;
 #ifdef BAND
   // the band: half its width (at least half a pixel of the screen) and a pixel's soft edge
@@ -162,12 +275,12 @@ void main() {
     return { p: new THREE.BufferAttribute(new Float32Array(p), 3), x };
   };
   const all = new THREE.Group(); all.name = 'routes'; group.add(all);
-  const X = D.b.map((b, k) => {
-    const g = new THREE.InstancedBufferGeometry(), s = strip(b.n), at = (n, a, w, u8) => { const q = new THREE.InstancedBufferAttribute(a, w, u8 === 1); g.setAttribute(n, q); return q; };
+  D.b.forEach(b => {
+    const g = new THREE.InstancedBufferGeometry(), s = strip(b.n), at = (n, a, w, u8) => g.setAttribute(n, new THREE.InstancedBufferAttribute(a, w, u8 === 1));
     g.setAttribute('position', s.p); g.setIndex(s.x); g.instanceCount = b.m;
-    at('aA', b.A, 3); at('aB', b.B, 3); at('aG', b.G, 4); at('aR', b.R, 4); at('aN', b.N, 4, 1); at('aF', b.F, 4); const x = at('aX', b.X.slice(), 4, 1);
+    at('aA', b.A, 3); at('aB', b.B, 3); at('aG', b.G, 4); at('aR', b.R, 4); at('aN', b.N, 4, 1); at('aI', b.I, 3);
     const o = PAGE ? new THREE.Mesh(g, thread) : new THREE.LineSegments(g, thread);
-    o.name = 'routes ' + b.n; o.frustumCulled = false; o.renderOrder = 6.4; all.add(o); return x;
+    o.name = 'routes ' + b.n; o.frustumCulled = false; o.renderOrder = 6.4; all.add(o);
   });
 
   // ================= the bright ones =================
@@ -194,12 +307,12 @@ void main() {
   vec3 P = arcPos(aA, aB, s, aG), T = arcPos(aA, aB, min(s + 0.008, 1.0), aG) - arcPos(aA, aB, max(s - 0.008, 0.0), aG), V = uEye - P;
   float d = length(V); vec3 v = V / d, sd = cross(T, v); float unit = uPx.y * d;
   // half the core's width and the glow's reach; near the ground at both ends it draws in
-  float c = max(0.42 * uR * (1.0 - 0.5 * uFan), mix(0.95, 0.42, uFan) * unit), gl = c + max(2.4 * uR, 3.8 * unit) * (1.0 - 0.40 * uFan), W = gl + uPx.x * d;
+  float c = max(0.42 * uR * (1.0 - 0.5 * uFan), mix(0.95, 0.42, uFan) * unit) * (1.0 + 0.45 * uStep), gl = c + max(2.4 * uR, 3.8 * unit) * (1.0 - 0.40 * uFan), W = gl + uPx.x * d;
   float head = step(g, 0.9999) * exp(-togo * 60.0) * (1.0 - 0.5 * uFan);
   float cut = tail(togo, g); head *= cut;
   P += sd / max(length(sd), 1e-7) * position.y * W;
   vX = vec4(position.y * W, c * (1.0 + 0.25 * head), gl, uPx.x * d);
-  vK = vec3(s * aG.z + aQ.w * 7.0 - uTime * 0.055, head, smoothstep(-0.14, 0.12, dot(normalize(P), uSun)) * (1.0 - 0.5 * uDim));
+  vK = vec3(s * aG.z + aQ.w * 7.0 - uTime * mix(0.055, 0.095, uStep), head, smoothstep(-0.14, 0.12, dot(normalize(P), uSun)) * (1.0 - 0.5 * uDim));
   // a fan's threads are fine and half clear, leave their hub thin, and come up where they land and where the sun or the eye
   // catches them; over a cloud or a desert by day a line is a deeper shade of its colour
   vec3 t1 = T / max(length(T), 1e-7); float tl = dot(t1, uSun), tv = dot(t1, v), sl = sqrt(max(1.0 - tl * tl, 0.0)), shine = pow(max(sl * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), 60.0) * vK.z;
@@ -207,17 +320,19 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * 0.001, 1.0);
 }`,
       fs: `
-uniform float uHA, uFan; uniform vec3 uCol; varying vec4 vX, vF; varying vec3 vK;
+uniform float uHA, uFan, uStep; uniform vec3 uCol; varying vec4 vX, vF; varying vec3 vK;
 void main() {
   float x = length(vec2(vX.x, max(vX.y - vF.y, 0.0))), core = clamp((vX.y - x) / vX.w + 0.5, 0.0, 1.0), q = clamp((x - vX.y) / (vX.z - vX.y), 0.0, 1.0), glow = (1.0 - q) * (1.0 - q); glow *= glow;
-  // a pulse every 0.22 of a radian, its tail behind it
-  float u = fract(vK.x / 0.22), pulse = exp(-min((1.0 - u) * 20.0, u * 90.0));
+  // a pulse every 0.22 of a radian, its tail behind it; along a path fewer, larger and with a long tail: they say which way it goes
+  float u = fract(vK.x / mix(0.22, 0.50, uStep)), pulse = exp(-min((1.0 - u) * mix(20.0, 11.0, uStep), u * mix(90.0, 130.0, uStep)));
   float lit = 1.0 + (pulse * (1.0 - 0.5 * uFan) + 1.5 * vK.y) * 0.9, day = vK.z;
   // by night the glow is light; by day, when light alone would be lost on a cloud or a desert, a deeper shade of its own colour
   float m = 0.85 * min(uCol.r, min(uCol.g, uCol.b)); vec3 deep = (uCol - m) / (max(uCol.r, max(uCol.g, uCol.b)) - m) * 0.58;
   vec3 c = mix(mix(uCol, vec3(1.0), 0.40 * core * (1.0 - 0.6 * uFan)), deep, vF.w * mix(0.30, 1.0, uFan)), g = mix(uCol * min(lit, 1.8), uCol * uCol * 0.30 + uCol * 0.55 * (lit - 1.0), day * 0.85);
   c = mix(c, vec3(1.0, 0.98, 0.94), max(0.75 * vF.z, 0.40 * min(pulse + vK.y, 1.0)) * core); g = mix(g, deep, vF.w);
-  float ac = core * mix(0.86, 0.96, day), ag = glow * (1.0 - core) * (mix(0.42, 0.62, day) + 0.25 * vF.w) * (1.0 - 0.55 * uFan), k = uHA * uA * vF.x;
+  // (a path by day lies in a soft dark halo, so that it stands out from any ground)
+  g = mix(g, vec3(0.010, 0.014, 0.040) + deep * 0.10 + uCol * 0.5 * pulse, 0.85 * uStep * day);
+  float ac = core * mix(0.86, 0.96, day), ag = glow * (1.0 - core) * (mix(0.42, 0.62, day) + 0.25 * vF.w * (1.0 - uStep)) * (1.0 - 0.55 * uFan), k = uHA * uA * vF.x;
   gl_FragColor = vec4((c * ac * mix(lit, 1.0, 0.6) + g * ag) * k, (ac + ag * mix(0.25, 1.0, day)) * k);
 }` });
     // what lies on the ground below it: by day its shadow, cast a little way along the sun's rays, by night its glow; and
@@ -297,33 +412,22 @@ void main() {
   }
   function hlScale(k) { scale = k; for (const key in HL) if (HL[key].o) HL[key].m.u.uR.value = (HL[key].o.radius || 0.002) * k; }
 
-  // explore's closures: only the routes of the airports whose byte changed are written
-  const on = new Uint8Array(NET.N);
-  function closed(r) {
-    let hit = 0;
-    for (let i = 0; i < NET.N; i++) {
-      const v = r[i] ? 1 : 0; if (v === on[i]) continue;
-      on[i] = v;
-      for (let j = NET.adjS[i]; j < NET.adjS[i + 1]; j++) { const w = D.at[j], a = X[w & 1].array; for (let c = (w >> 1 & 31), q = w >>> 6; c >= 0; c--, q += 4) a[q] = 255 * v; hit |= 1 << (w & 1); }
-    }
-    X.forEach((x, b) => { if (hit >> b & 1) x.needsUpdate = true; });
-  }
   const show = (k, p, a) => { const h = HL[k]; if (!h || !h.pairs) return; h.m.u.uProg.value = p; h.m.u.uHA.value = a; h.low.visible = h.top.visible = a > 0.003 && p > 0.001; };
   let sent = false;
   function update(S) {
-    NETGL.update(NU, S); const x = S.world_x > 0.5;
-    uWeave.value = S.world_routes; uA0.value = S.world_route_a;
+    NETGL.update(NU, S, W); const x = S.world_x > 0.5;
+    uWeave.value = S.world_routes; uA0.value = S.world_route_a * (x ? 1 - 0.55 * Math.max(S.world_wdeg, S.world_wbtw) : 1);   // (explore's colours are the airports': the lines step back)
     all.visible = !sent || (S.world_routes > 0.0001 && S.world_route_a > 0.001); sent = true;   // (drawn once, showing nothing, so that its buffers are on the card before the chapter that needs them)
     show('ex', S.world_ex, x ? 0 : S.world_ex_a); show('ams', S.world_ams, x ? 0 : S.world_ams_a); show('anc', S.world_anc, x ? 0 : S.world_anc_a);
     show('path', S.world_path, x ? 0 : S.world_path_a * 0.8); show('sel', S.world_selp, x ? 0.9 : 0); show('xpath', S.world_path, x ? 0.8 : 0);
   }
-  return { group, update, look: (r, cam) => NETGL.look(W, r, cam), closed, highlight, hlScale, thread };
+  return { group, update, look: (r, cam) => NETGL.look(W, r, cam), highlight, hlScale, thread };
 };
 
 // the load's steps: how crowded the network is, everywhere; then every route put into its bucket
-ROUTES.D = { b: null, at: null };
+ROUTES.D = { b: null };
 ROUTES.prep = (() => {
-  const { NET } = AIRNET, G = 64, D = ROUTES.D; let e = 0, step = 0, den = null, soft = null, w = null, of = null;
+  const { NET } = AIRNET, G = 64, D = ROUTES.D; let e = 0, step = 0, den = null, soft = null, w = null, of = null, trunk = null;
   // the number of pieces that keep a drawn route near its curve: for its climb and for its way round the globe, more where it
   // climbs steeply. They come in parts of a few pieces, of the size that wastes fewer. Together 150,000 pieces on a page,
   // 60,000 in a headset
@@ -335,7 +439,7 @@ ROUTES.prep = (() => {
     return G * (G * f + q(v)) + q(u);
   };
   return ms => {
-    const t0 = performance.now(), { P, E, eu, ev, deg, maxDeg, comm, rndFlag, wave } = NET, { route: { th, lift }, gh } = ARCS.make({}), late = () => performance.now() - t0 > ms;
+    const t0 = performance.now(), { P, E, eu, ev, deg, maxDeg, comm } = NET, { route: { th, lift }, gh } = ARCS.make({}), late = () => performance.now() - t0 > ms;
     const at = (e, s) => { const u = 3 * eu[e], v = 3 * ev[e], t = th[e], sn = Math.sin(t) || 1e-6, a = Math.sin((1 - s) * t) / sn, b = Math.sin(s * t) / sn; return cell(a * P[u] + b * P[v], a * P[u + 1] + b * P[v + 1], a * P[u + 2] + b * P[v + 2]); };
     if (step === 0) {
       if (!den) den = new Float32Array(6 * G * G);
@@ -347,14 +451,16 @@ ROUTES.prep = (() => {
       }
       den = null; e = 0; step = 1; return false;
     }
-    if (step === 1) {   // its bucket and its place there
+    if (step === 1) {   // which are the trunk routes: long ones between busy airports, a few hundred; then each one's bucket and its place there
+      const of_ = e => Math.sqrt(deg[eu[e]] * deg[ev[e]]) * (0.30 + 0.70 * Math.min(1, th[e] / 0.8)), ord = Array.from({ length: E }, (_, i) => i), v = Float32Array.from(ord, of_);
+      ord.sort((a, b) => v[b] - v[a]); trunk = new Float32Array(E); ord.forEach((i, k) => { const x = Math.min(1, Math.max(0, (700 - k) / 500)); trunk[i] = x * x * (3 - 2 * x); });
       w = new Uint8Array(E); of = new Uint32Array(E); const m = NS.map(() => 0);
       for (let i = 0; i < E; i++) {
         const l = Math.floor(lift[i]), up = Math.max(l >> 4, l & 15), n = Math.min(60, Math.ceil(Math.sqrt(OFF[0] * (ARCS.cruise(th[i]) + lift[i] - l) * (1 + OFF[2] * up) + OFF[1] * th[i] * th[i])) + (up ? OFF[3] : 0)), k = many(n, 1) < many(n, 0) ? 1 : 0;
         w[i] = many(n, k) / NS[k]; of[i] = m[k] << 1 | k; m[k] += w[i];
       }
-      D.b = NS.map((n, k) => ({ n, m: m[k], A: new Float32Array(3 * m[k]), B: new Float32Array(3 * m[k]), G: new Float32Array(4 * m[k]), R: new Float32Array(4 * m[k]), N: new Uint8Array(4 * m[k]), F: new Uint8Array(4 * m[k]), X: new Uint8Array(4 * m[k]) }));
-      D.at = new Uint32Array(2 * E); D.fill = NET.adjS.slice(0, NET.N); D.rng = AIRNET.mulberry(3); step = 2; return false;
+      D.b = NS.map((n, k) => ({ n, m: m[k], A: new Float32Array(3 * m[k]), B: new Float32Array(3 * m[k]), G: new Float32Array(4 * m[k]), R: new Float32Array(4 * m[k]), N: new Uint8Array(4 * m[k]), I: new Float32Array(3 * m[k]) }));
+      D.rng = AIRNET.mulberry(3); step = 2; return false;
     }
     if (step === 2) {
       while (e < E) {
@@ -367,12 +473,11 @@ ROUTES.prep = (() => {
           // its weight: a trunk route between hubs 1, a hop between two small ones near 0; its turn: the busy ones a little sooner
           b.R[q] = comm[u] === comm[v] ? comm[u] : 10; b.R[q + 1] = Math.min(1, 0.55 * sm * (2 - sm) + 0.75 * Math.sqrt(d)); b.R[q + 2] = Math.min(1, r * (1.05 - 0.35 * Math.sqrt(deg[u] / maxDeg))); b.R[q + 3] = 64 * j * b.n + n * b.n;
           for (let c = 0; c < 4; c++) { const s = Math.min(0.97, Math.max(0.03, c / 3)); b.N[q + c] = Math.round(Math.log2(1 + soft[at(e, flip ? 1 - s : s)]) / 16 * 255); }
-          b.F[q] = rndFlag[u]; b.F[q + 1] = rndFlag[v]; b.F[q + 2] = wave[u]; b.F[q + 3] = wave[v]; b.X[q + 2] = Math.round(255 * NETGL.h1(u)); b.X[q + 3] = Math.round(255 * NETGL.h1(v));
+          b.I[3 * k] = u + 0.96 * deg[u] / maxDeg; b.I[3 * k + 1] = v + 0.96 * deg[v] / maxDeg; b.I[3 * k + 2] = trunk[e];
         }
-        D.at[D.fill[u]++] = 4 * k0 << 6 | n - 1 << 1 | kind; D.at[D.fill[v]++] = 4 * k0 + 1 << 6 | n - 1 << 1 | kind;   // (where closed() writes for each of an airport's routes)
         e++; if (!(e & 255) && late()) return false;
       }
-      soft = w = of = null; step = 3;
+      soft = w = of = trunk = null; step = 3;
     }
     return true;
   };
