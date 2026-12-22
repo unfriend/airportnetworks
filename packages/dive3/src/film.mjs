@@ -4,14 +4,15 @@
 // left: shimmer, pops, things that move strangely, flicker of the light. Software graphics, one eye: no headset's compositor,
 // no lens distortion, no frame rate. Everything it writes goes to --out (default src/shots/film, git-ignored).
 // usage (from anywhere): node packages/dive3/src/film.mjs <one of:>
-//   --strip <moment> [--n 24]     consecutive frames: <out>/strip-<moment>-<view>.png (a sheet) and .mp4 (four times slower), and
-//                                 their measures. <moment>: story seconds, rec:<seconds of the recording> or z:<Z>
+//   --strip <moment> [--n 24]     consecutive frames: <out>/strip-<moment>-<view>.png (a sheet), -close.png (the worst place,
+//                                 every frame x3) and .mp4 (four times slower), and their measures. <moment>: story seconds,
+//                                 rec:<seconds of the recording> or z:<Z>
 //   --scan <key|1..12|a,b|all>    a chapter's measures: short runs across every hand-over and change of level (found without
 //                                 drawing; the worst dozen), long ones spread evenly, one of the ruler and ladder alone; a table by moment, the
 //                                 worst as pictures (the frames before, at, after x3 | left over), <out>/scan-<..>.json.
 //                                 About a minute a chapter; all: two browsers side by side. [--pics 3] [--runs 4]
 //   --table <a.json,b.json>       the table again from such files, one for all
-//   --test                        the measures on a scene of their own: still under a swaying head they must stay silent, seven
+//   --test                        the measures on a scene of their own: still under a swaying head they must stay silent, eight
 //                                 planted faults must each be found; the known motion against the story itself. Under a minute
 //   --film <out.mp4> [--from s --to s, of the recording] [--size 640x360] [--fps 15|30|60] [--ss 1|1.5|2] [--lens 0..3] [--sound]
 //                                 [--parts n [--part k]] [--for s]   the fall as a film, h264, straight into ffmpeg. --ss 2: each
@@ -20,6 +21,9 @@
 //                                 the story's own fingerprint, so one that is there is not made again; --part k: only that one;
 //                                 --for s: start no new piece after so many seconds (run it again until it says it is joined).
 //                                 The preview: --size 640x360 --fps 15 --lens 0. The final: --size 1920x1080 --fps 60 --ss 2 --sound
+//   --jumps <film.mp4>            a finished film's every frame looked through in seconds, no browser: 40 x 24 cells, those that step in
+//                                 one frame by over 5 of 255 more than in the two frames before and after. It sees what the scans
+//                                 leave out (the page's camera effects, moments between the runs); then --strip rec:<s> there
 //   --time [the film's options]   how long such a film takes here: one frame a chapter, timed
 //   --board <reference picture> <query>   the reference and our frame (the harness's query) side by side at equal size; --out
 //                                 must lie outside the repository (a reference is for looking at only)
@@ -38,11 +42,11 @@ import crypto from 'crypto';
 import { spawn, execFileSync } from 'child_process';
 import { harness, makeBundle, here, root, SCAN } from './pic.mjs';
 const args = process.argv.slice(2), opt = (n, d = null) => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : d; }, flag = n => { const i = args.indexOf(n); if (i >= 0) args.splice(i, 1); return i >= 0; };
-const strip = opt('--strip'), scan = opt('--scan'), table = opt('--table'), film = opt('--film'), test = flag('--test'), time = flag('--time'), board = opt('--board');
+const strip = opt('--strip'), scan = opt('--scan'), table = opt('--table'), film = opt('--film'), test = flag('--test'), time = flag('--time'), board = opt('--board'), jumps = opt('--jumps');
 const kind = opt('--view', 'page'), n = +opt('--n', 24), rate = +opt('--rate', 72), sway = flag('--sway'), look = opt('--look'), sizeArg = opt('--size'), lensArg = opt('--lens'), pics = +opt('--pics', 3), runs = +opt('--runs', 4), ppd = opt('--ppd'), atArg = opt('--at');
 const out = path.resolve(opt('--out') || path.join(here, 'shots', 'film')), bundleArg = opt('--bundle'), pkg = opt('--pkg'), fps = +opt('--fps', film ? 15 : 60), ss = +opt('--ss', 1), from = +opt('--from', 0), to = +opt('--to', 255.75), sound = flag('--sound'), partsArg = opt('--parts'), partArg = opt('--part'), limit = +opt('--for', 1e9);
 const t00 = Date.now(), eye = kind !== 'page', secs = () => ((Date.now() - t00) / 1000).toFixed(0), fail = m => { console.log(m); process.exit(1); };
-if (!(strip || scan || table || film || test || time || board)) fail('usage: node packages/dive3/src/film.mjs --strip <moment> | --scan <chapter|all> | --test | --film <out.mp4> | --time | --board <picture> <query>\n(the head of this file says the rest)');
+if (!(strip || scan || table || film || test || time || board || jumps)) fail('usage: node packages/dive3/src/film.mjs --strip <moment> | --scan <chapter|all> | --test | --film <out.mp4> | --jumps <film.mp4> | --time | --board <picture> <query>\n(the head of this file says the rest)');
 if (!['page', 'sur', 'ar'].includes(kind)) fail('--view page, sur or ar');
 const [W, H] = (sizeArg || (film || time ? '640x360' : test ? '520x420' : eye ? (scan ? '720x640' : '640x480') : '960x600')).split('x').map(Number);
 const view = { kind, w: W, h: H, ppt: ppd ? +ppd * 180 / Math.PI : 760, sway: sway && eye, lens: lensArg !== null ? +lensArg : scan || test ? 0 : 3, at: atArg ? atArg.split(',').map(Number) : scan && eye ? [.5, .41] : [.5, .5] };
@@ -53,8 +57,8 @@ const DATA = path.join(pkg ? path.resolve(pkg) : path.join(here, '..'), 'data');
 // ------------------------------------------------------------------------------------------------------ the table --
 // which files say they are stand-ins: a fault of theirs goes with them
 const STAND = new Set(); for (const f of fs.readdirSync(path.join(here, 'sets'))) if (/^\/\/ All the way in 3,[^\n]*a stand-in/.test(fs.readFileSync(path.join(here, 'sets', f), 'utf8'))) STAND.add(f.slice(0, -3));
-const WHAT = { pop: 'a pop', edge: 'an edge steps, not smoothed', shimmer: 'shimmer', jump: 'its motion jumps', still: 'stands still while the rest grows', light: 'the light flickers', tint: 'the colour flickers', speed: 'the zoom changes speed' };
-const FLOORS = { pop: .02, edge: .02, shimmer: .047, jump: .35, still: .15, light: .004, tint: .004, speed: .0017 };   // (as film-page.js's FLOOR; how bad: times its floor)
+const WHAT = { pop: 'a pop', edge: 'an edge steps, not smoothed', shimmer: 'shimmer', jump: 'its motion jumps', spark: 'lone pixels blink, a frame', still: 'stands still while the rest grows', light: 'the light flickers', tint: 'the colour flickers', speed: 'the zoom changes speed' };
+const FLOORS = { pop: .02, edge: .02, shimmer: .047, jump: .35, spark: 1, still: .15, light: .004, tint: .004, speed: .0017 };   // (as film-page.js's FLOOR; how bad: times its floor; a lone pixel a frame weighs as one floor)
 const bad = f => f.value / FLOORS[f.kind] * Math.min(3, 1 + Math.log10(Math.max(1, f.tiles)));
 function print(R) {
   const all = R.flatMap(r => r.found.map(f => Object.assign({ view: r.view, chapter: r.chapter }, f))), G = new Map();
@@ -64,9 +68,24 @@ function print(R) {
   for (const g of ['the base, the person, the picnic, the DNA (these stay)', 'not named', 'stand-ins (these go)']) {
     const l = rows.filter(r => own(r.f) === g); if (!l.length) continue;
     console.log(`\n${g}: ${l.length}\n  ${'recording'.padEnd(10)}${'Z'.padEnd(9)}${'view'.padEnd(6)}${'bad'.padEnd(6)}${'what'.padEnd(36)}${'mesh'.padEnd(34)}size, place, how often`);
-    for (const { f, n, ch } of l) console.log(`  ${(f.t * 1.1).toFixed(2).padEnd(10)}${f.Z.toFixed(3).padEnd(9)}${f.view.padEnd(6)}${bad(f).toFixed(1).padEnd(6)}${(WHAT[f.kind] + ' ' + (f.kind === 'shimmer' ? (100 * f.value).toFixed(0) + ' %' : f.value)).padEnd(36)}${(f.mesh || '?').padEnd(34)}${/light|tint|speed/.test(f.kind) ? 'the whole picture' : `${f.tiles} tiles about ${f.where}`}${f.share ? `, ${(1000 * f.share).toFixed(1)} per thousand of the view` : ''}; ${n} time${n > 1 ? 's' : ''} in ${ch.join(', ')}${f.pic ? '  ' + f.pic : ''}`);
+    for (const { f, n, ch } of l) console.log(`  ${(f.t * 1.1).toFixed(2).padEnd(10)}${f.Z.toFixed(3).padEnd(9)}${f.view.padEnd(6)}${bad(f).toFixed(1).padEnd(6)}${(WHAT[f.kind] + ' ' + (f.kind === 'shimmer' ? (100 * f.value).toFixed(0) + ' %' : f.value)).padEnd(36)}${(f.mesh || '?').padEnd(34)}${/light|tint|speed/.test(f.kind) ? 'the whole picture' : `${f.tiles} tiles about ${f.where}`}${f.share ? `, ${(1000 * f.share).toFixed(1)} per thousand of the view` : ''}; ${n} time${n > 1 ? 's' : ''}${ch.join('') ? ' in ' + ch.join(', ') : ''}${f.pic ? '  ' + f.pic : ''}`);
   }
   if (!rows.length) console.log('\nnothing over the floors');
+}
+// a film's one-frame steps: cells of a small picture [n frames of w x h, 3 bytes], each step against the two before and after it
+function stepsOf(a, w, h) {
+  const m = 3 * w * h, n = a.length / m | 0, st = (i, o) => Math.max(...[0, 1, 2].map(c => Math.abs(a[(i + 1) * m + o + c] - a[i * m + o + c]))), l = [];
+  for (let i = 2; i < n - 3; i++) {
+    let k = 0, sum = 0, x = 0, y = 0; for (let j = 0; j < w * h; j++) { const v = st(i, 3 * j); if (v <= 5) continue; const e = v - Math.max(st(i - 2, 3 * j), st(i - 1, 3 * j), st(i + 1, 3 * j), st(i + 2, 3 * j)); if (e > 5) { k++; sum += e; x += j % w; y += j / w | 0; } }
+    if (k > 1) l.push({ i: i + 1, cells: k, by: sum / k, x: (x / k + .5) / w, y: (y / k + .5) / h });
+  }
+  return l.sort((p, q) => q.cells * q.by - p.cells * p.by);
+}
+if (jumps) {
+  const r = run1('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', jumps]).toString().split('/').map(Number), a = run1('ffmpeg', ['-v', 'error', '-i', jumps, '-vf', 'scale=40:24:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']), l = stepsOf(a, 40, 24);
+  console.log(`${a.length / 2880} frames, ${l.length} with a step of their own${from ? ` (the film starts at ${from} s: --from)` : ''}, the largest first (under a dozen cells it is mostly an edge passing)`);
+  for (const q of l.slice(0, 40)) console.log(`  ${(from + q.i * (r[1] || 1) / r[0]).toFixed(2).padEnd(9)}${String(q.cells).padStart(4)} of 960 cells, by ${q.by.toFixed(1)} of 255, about ${q.x.toFixed(2)}, ${q.y.toFixed(2)}`);
+  process.exit(0);
 }
 if (table) { print(table.split(',').flatMap(f => JSON.parse(fs.readFileSync(f, 'utf8')).runs)); process.exit(0); }
 
@@ -103,13 +122,16 @@ if (test) {
   Object.assign(view, { kind: 'sur', sway: true }); await T0();
   async function T0() { T = await harness({ w: W, h: H, bundle, pkg, out, stdio: 'ignore' }); await T.open('z=7.3&nofocus&noscale&sur'); await T.pg.addScriptTag({ content: fs.readFileSync(path.join(here, 'film-page.js'), 'utf8').replace('/*SCAN*/', () => SCAN) }); await T.pg.evaluate(v => __fm.view(v), view); }
   const go = (k, z, hold) => T.pg.evaluate(([k, z, dt, hold]) => { __fm.plant(k, z); const r = __fm.run({ t0: diveTAt(z), n: 24, dt, hold }), f = r.found; for (const x of f.slice(0, 2)) if (!x.who && x.tiles < 60) x.who = __fm.who(x).at.map(q => q.name); __fm.plant(null); return r; }, [k, z, STEP, hold]);
-  const tell = r => (r.found.length ? r.found.map(f => `${f.kind} ${f.value}${f.who && f.who.length ? ' (' + f.who[0] + ')' : ''}`).slice(0, 4).join(', ') : 'nothing') + `; shimmer at most ${r.worst} of 256 pixels in a tile (floor 12), steps at most ${r.near.toFixed(4)} (floor 0.02)`;
+  const tell = r => (r.found.length ? r.found.map(f => `${f.kind} ${f.value}${f.who && f.who.length ? ' (' + f.who[0] + ')' : ''}`).slice(0, 4).join(', ') : 'nothing') + `; shimmer at most ${r.worst} of 256 pixels in a tile (floor 12), steps at most ${r.near.toFixed(4)} (floor 0.02), ${r.blink} lone pixels (floor 5)`;
   for (const [k, z, hold, s] of [['still', -2, true, 'a still scene under a swaying head'], ['zoom', 2, false, 'the same scene falling as fast as the park does'], ['idle', -2, false, 'a thing that moves and one that brightens smoothly']]) { const r = await go(k, z, hold); say(!r.found.length, `${s}: silent (${tell(r)})`); }
   for (const [k, z, hold, want, mesh, s] of [['levels', -2, true, ['pop', 'shimmer'], /ball|rough/, 'a level switched back and forth every three frames'], ['line', -2, true, ['shimmer'], /line/, 'a line one pixel wide'], ['hop', -2, false, ['pop'], /box/, 'a mesh that jumps for one frame'],
-    ['flash', -2, true, ['light'], null, 'the light 5 % brighter for one frame'], ['comes', -2, false, ['pop'], /extra/, 'a small thing there at once'], ['stuck', -2, false, ['still'], /box/, 'a thing that stands still while all else grows'], ['turns', -2, true, ['jump'], /box/, 'a thing that turns back in one frame']]) {
+    ['flash', -2, true, ['light'], null, 'the light 5 % brighter for one frame'], ['comes', -2, false, ['pop'], /extra/, 'a small thing there at once'], ['blink', -2, true, ['spark'], /extra/, 'a thing a pixel or two large there every third frame'], ['stuck', -2, false, ['still'], /box/, 'a thing that stands still while all else grows'], ['turns', -2, true, ['jump'], /box/, 'a thing that turns back in one frame']]) {
     const r = await go(k, z, hold), got = r.found.map(f => f.kind), named = r.found.some(f => want.includes(f.kind) && (f.who || []).concat(f.change || []).some(x => mesh && mesh.test(x)));
     say(want.every(x => got.includes(x)) && (!mesh || named), `${s}: found${mesh ? ' and named' : ''} (${tell(r)})`);
   }
+  // a film's steps: a slope silent, one patch that steps found where it is
+  const film0 = hit => { const a = new Uint8Array(20 * 2880); for (let i = 0; i < 20; i++) for (let j = 0; j < 960; j++) for (let c = 0; c < 3; c++) a[i * 2880 + 3 * j + c] = 60 + 3 * i + 2 * (j % 40) + (hit && i >= 9 && j % 40 < 6 && j < 240 ? 12 : 0); return stepsOf(a, 40, 24); }, s0 = film0(false), s1 = film0(true);
+  say(!s0.length && s1.length === 1 && s1[0].i === 9 && s1[0].cells === 36, `a film's one-frame steps: silent on a slope (${s0.length}), a patch 12 of 255 brighter from frame 9 on found (frame ${s1[0] && s1[0].i}, ${s1[0] && s1[0].cells} cells)`);
   // the known motion on the story itself: twelve frames apart, what is left with it and without it
   const M = await T.pg.evaluate(dt => [5.2, 2.2, -.9, -3, -3.8, -5, -7.2].map(z => { const t = diveTAt(z), a = __fm.grab(t, 0, 0), b = __fm.grab(t + 12 * dt, 12 * dt * 1.1, 12), l = __fm.left(b, a).mean; let s = 0; for (let i = 0; i < a.C.length; i += 3) s += Math.max(...[0, 1, 2].map(j => Math.abs(a.C[i + j] - b.C[i + j]))); return [z, l, 3 * s / a.C.length]; }), STEP);
   say(M.every(m => m[1] < .5 * m[2] || m[1] < .004), `the known motion on the story, twelve frames apart, left over with it and without: ${M.map(m => `Z ${m[0]} ${m[1].toFixed(4)} / ${m[2].toFixed(4)}`).join(', ')}`);
@@ -127,7 +149,8 @@ if (strip) {
     tiles.push({ url, label: `${i}  ${((t0 + i * STEP) * 1.1).toFixed(3)} s`, w: tw, h: th, x: (i % 6) * (tw + 2), y: (i / 6 | 0) * (th + 2) });
   }
   await E.end(); S.close(); console.log(`${T.savePic(await T.sheet(6 * (tw + 2), Math.ceil(n / 6) * (th + 2), tiles), k + '.png')}\n${mp4} (four times slower)`);
-  await measure([{ t0, n, label: strip }], 'strip'); await finish();
+  const r = (await measure([{ t0, n, label: strip }], k))[0], f = r.found[0];
+  console.log(`${T.savePic(await T.pg.evaluate(p => __fm.close(...p), f ? [f.x, f.y] : [W / 2, H / 2]), k + '-close.png')} (${f ? 'the worst place' : 'the middle'}, every frame x3)`); await finish();
 }
 
 // ------------------------------------------------------------------------------------------------------ C the scan --
@@ -148,10 +171,11 @@ async function measure(L, tag) {
       const same = shots.find(s => s.f.kind === f.kind && s.f.mesh === f.mesh);
       if (pics && (same ? bad(f) > bad(same.f) : shots.length < pics || bad(f) > bad(shots[shots.length - 1].f))) { const url = await T.pg.evaluate(([f, l]) => { __fm.V.scale = !!l.scale; const u = __fm.pic(f); __fm.V.scale = false; return u; }, [f, l]); if (same) shots.splice(shots.indexOf(same), 1); shots.push({ f, url }); shots.sort((a, b) => bad(b.f) - bad(a.f)); shots = shots.slice(0, pics); }
     }
-    if (tag === 'strip') console.log(`left over a step ${r.left.toFixed(4)}; ${(1000 * r.share).toFixed(2)} per thousand of the pixels go up, down and up again, at most ${r.worst} of 256 in a tile (floor 12); brightness ${r.light.map(x => x.toFixed(3)).join(' to ')}`);
+    if (strip) console.log(`left over a step ${r.left.toFixed(4)}; ${(1000 * r.share).toFixed(2)} per thousand of the pixels go up, down and up again, at most ${r.worst} of 256 in a tile (floor 12); brightness ${r.light.map(x => x.toFixed(3)).join(' to ')}`);
   }
-  shots.forEach((s, i) => { s.f.pic = T.savePic(s.url, `${tag}-${kind}-worst-${i + 1}.png`); });
-  const file = path.join(out, `${tag}-${kind}.json`); fs.writeFileSync(file, JSON.stringify({ view, rate, runs: R }, null, 1));
+  if (!strip) tag += '-' + kind;
+  shots.forEach((s, i) => { s.f.pic = T.savePic(s.url, `${tag}-worst-${i + 1}.png`); });
+  const file = path.join(out, `${tag}.json`); fs.writeFileSync(file, JSON.stringify({ view, rate, runs: R }, null, 1));
   print(R); console.log(`\n${file}`); return R;
 }
 if (scan) {

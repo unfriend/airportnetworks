@@ -17,6 +17,7 @@ window.__fm = (() => {
     jump: .35,       // px a frame: a thing's own speed or direction changes by more from one frame to the next
     still: .15,      // px a frame of growth that a tile fails to follow
     light: .004, tint: .004,   // the whole picture's brightness, colour: off the line through its neighbours
+    spark: .25,      // lone pixels a frame, of the whole view, brighter or darker than all their neighbours by .12 and gone the frame before and after
     speed: .0017,    // decades a second: the zoom's own rate from one frame to the next (three times its own limit)
   };
   const T = 16, U = D3.u, sc = GL.sets.scale, base = { p: camera.position.clone(), q: camera.quaternion.clone() };
@@ -167,6 +168,18 @@ window.__fm = (() => {
     const x = -(c * d - b * e) / det, y = -(a * e - b * d) / det, got = -(x * d + y * e);
     return { x, y, fit: q[5] > 1e-9 ? got / q[5] : 0 };
   }
+  // ---- lone pixels that are there for one frame: beyond all eight neighbours by .12, and nothing within .08 of it in the 3 x 3
+  // where its point stood the frame before and stands the frame after (raw pixels: the softening would hide them)
+  function sparks(l) {
+    const w = l[0].w, h = l[0].h, tw = Math.ceil(w / T), tiles = new Float64Array(tw * Math.ceil(h / T)), by = l.map(() => new Map()), map = new Uint8Array(w * h); let all = 0;
+    const Y = l.map(f => { const y = new Float32Array(w * h); for (let o = 0, j = 0; j < y.length; j++, o += 4) y[j] = (LUM[0] * f.px[o] + LUM[1] * f.px[o + 1] + LUM[2] * f.px[o + 2]) / 255; return y; });
+    const gone = (i, j, o, x, y, s, v) => { flow(l[i], l[j], o, x, y); const a = Math.round(F[0]), b = Math.round(F[1]); if (!(F[2] > 0 && a > 0 && b > 0 && a < w - 1 && b < h - 1)) return false; for (let d = -1; d < 2; d++) for (let c = -1; c < 2; c++) if (s * Y[j][(b + d) * w + a + c] > s * v - .08) return false; return true; };
+    for (let i = 1; i < l.length - 1; i++) { const q = Y[i]; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const o = y * w + x, v = q[o], s = v > q[o - 1] ? 1 : -1; if (s * (v - q[o - 1]) < .12 || s * (v - q[o + 1]) < .12 || s * (v - q[o - w]) < .12 || s * (v - q[o + w]) < .12 || s * (v - q[o - w - 1]) < .12 || s * (v - q[o - w + 1]) < .12 || s * (v - q[o + w - 1]) < .12 || s * (v - q[o + w + 1]) < .12) continue;
+      if (!gone(i, i - 1, o, x, y, s, v) || !gone(i, i + 1, o, x, y, s, v)) continue;
+      const k = (y / T | 0) * tw + (x / T | 0); tiles[k]++; by[i].set(k, (by[i].get(k) || 0) + 1); map[o] = 255; all++; } }
+    return { all, tiles, by, map };
+  }
   // ---- up, down and up again: the middle frame's points followed through all the frames given, every swing over a visible step
   // counted. A run gives it its own frames (a third of a second: what flickers) and every third of a second round them (what
   // crawls: a thin line's dots walk along it slower than that)
@@ -202,6 +215,9 @@ window.__fm = (() => {
     let sh = null;
     if (wide) { const a = shimmer(fr), b = shimmer(wide); sh = R.sh = Math.max(...a.tiles) > Math.max(...b.tiles) ? a : b; R.of = (sh === a ? fr : wide).map(f => f.i); }
     if (sh) { const l = []; sh.tiles.forEach((v, k) => { if (v >= FLOOR.shimmer) l.push(k); }); l.sort((a, b) => sh.tiles[b] - sh.tiles[a]); if (l.length) find('shimmer', n >> 1, l, sh.tiles[l[0]] / (T * T), { share: sh.share, px: sh.px }); }
+    // lone pixels that blink (told of the tile that has the most, in the frame where it has them)
+    let blink = 0;
+    if (wide && !V.scale) { const p = R.sp = sparks(fr); blink = p.all; if (p.all > FLOOR.spark * (n - 2)) { const l = []; p.tiles.forEach((v, k) => { if (v) l.push(k); }); l.sort((a, b) => p.tiles[b] - p.tiles[a]); let i = 1; for (let j = 1; j < n - 1; j++) if ((p.by[j].get(l[0]) || 0) > (p.by[i].get(l[0]) || 0)) i = j; find('spark', i, l, p.all / (n - 2), {}); } }
     // pops: a step's left-over (either way round) over the tile's own median by the floor and by many times its scatter
     const st = []; for (let i = 1; i < n; i++) st[i] = back[i].tiles.map((v, k) => Math.max(v, fwd[i].tiles[k]));
     const M = new Float64Array(m), D = new Float64Array(m), popped = new Set(); let calm = 0;
@@ -240,7 +256,7 @@ window.__fm = (() => {
     const L = fr.map(f => LUM[0] * f.mean[0] + LUM[1] * f.mean[1] + LUM[2] * f.mean[2]), mid = [(th >> 1) * tw + (tw >> 1)];
     for (const k of kinks(L, FLOOR.light)) find('light', k.i, mid, Math.abs(k.v), {});
     for (const c of [0, 2]) for (const k of kinks(fr.map((f, i) => f.mean[c] - L[i]), FLOOR.tint)) find('tint', k.i, mid, Math.abs(k.v), {});
-    return { t0: o.t0, t1: fr[n - 1].t, Z: [fr[0].Z, fr[n - 1].Z], n, found: out, share: sh ? sh.share : null, worst: sh ? Math.max(...sh.tiles) : null, calm, near, left: wM, light: [L[0], L[n - 1]], ms: [Math.round(t2 - t1), Math.round(performance.now() - t2)] };
+    return { t0: o.t0, t1: fr[n - 1].t, Z: [fr[0].Z, fr[n - 1].Z], n, found: out, share: sh ? sh.share : null, worst: sh ? Math.max(...sh.tiles) : null, calm, near, blink, left: wM, light: [L[0], L[n - 1]], ms: [Math.round(t2 - t1), Math.round(performance.now() - t2)] };
   }
   // a change of what is drawn, alone: the worst tile's difference between just before it and just after
   const swap = (ta, tb) => { V.text = false; const a = grab(ta, 0, 0), b = grab(tb, 0, 1), p = left(a, b).tiles, q = left(b, a).tiles; return Math.max(...p, ...q); };
@@ -250,13 +266,13 @@ window.__fm = (() => {
   // ---- whose fault: a window of 96 px round the place drawn again without each mesh in turn; the ones without which it goes
   function who(f) {
     const o = R.o, w = V.w, h = V.h, x0 = V.x0, y0 = V.y0, W = Math.min(96, w), H = Math.min(96, h), keep = R, vx = Math.max(0, Math.min(w - W, Math.round(f.x - W / 2))), vy = Math.max(0, Math.min(h - H, Math.round(h - 1 - f.y - H / 2)));
-    const n = o.n || 24, fr = R.fr, is = /pop|jump|edge/.test(f.kind) ? [f.i - 1, f.i] : (f.kind === 'shimmer' ? R.of : fr.map(q => q.i)), all = new Set([n >> 1, ...is].flatMap(i => (fr[i] ? [...fr[i].sig.keys()] : [])));
-    const score = l => { if (/pop|jump|edge/.test(f.kind)) { const a = left(l[1], l[0]).tiles, b = left(l[0], l[1]).tiles; return Math.max(...a.map((v, k) => Math.max(v, b[k]))); } return f.kind === 'still' ? l.slice(1).reduce((s, q, i) => s + left(q, l[i]).mean, 0) : shimmer(l).px; };
+    const n = o.n || 24, fr = R.fr, is = /pop|jump|edge/.test(f.kind) ? [f.i - 1, f.i] : f.kind === 'spark' ? [f.i - 1, f.i, f.i + 1] : (f.kind === 'shimmer' ? R.of : fr.map(q => q.i)), all = new Set([n >> 1, ...is].flatMap(i => (fr[i] ? [...fr[i].sig.keys()] : [])));
+    const score = l => { if (/pop|jump|edge/.test(f.kind)) { const a = left(l[1], l[0]).tiles, b = left(l[0], l[1]).tiles; return Math.max(...a.map((v, k) => Math.max(v, b[k]))); } if (f.kind === 'spark') return sparks(l).all; return f.kind === 'still' ? l.slice(1).reduce((s, q, i) => s + left(q, l[i]).mean, 0) : shimmer(l).px; };
     const at = i => grab(o.hold ? o.t0 : o.t0 + i * o.dt, i * o.dt * 1.1, i), res = [];
     try {
       win(x0 + vx, y0 + vy, W, H); const b0 = is.map(at), s0 = score(b0), same = (p, q) => { let c = 0; for (let j = 0; j < p.px.length; j += 4) if (Math.abs(p.px[j] - q.px[j]) + Math.abs(p.px[j + 1] - q.px[j + 1]) + Math.abs(p.px[j + 2] - q.px[j + 2]) > 6) c++; return c < 5; };
       for (const m of all) {
-        V.hide = [m]; const a = at(is[0]), z = at(is[is.length - 1]); if (same(a, b0[0]) && same(z, b0[b0.length - 1])) continue;   // (nothing of it here)
+        V.hide = [m]; const a = at(is[0]), z = at(is[is.length - 1]); if (f.kind !== 'spark' && same(a, b0[0]) && same(z, b0[b0.length - 1])) continue;   // (nothing of it here)
         const s = score(is.map((i, j) => (j === 0 ? a : j === is.length - 1 ? z : at(i)))); res.push({ name: name(m), share: s0 > 0 ? 1 - s / s0 : 0 });
       }
     } finally { V.hide = null; win(x0, y0, w, h); R = keep; }
@@ -270,13 +286,13 @@ window.__fm = (() => {
     const cx = Math.max(0, Math.min(w - W, Math.round(f.x - W / 2))), cy = Math.max(0, Math.min(h - H, Math.round(f.y - H / 2))), hh = K * H, ww = Math.round(w * hh / h);
     const img = (put1) => { const a = document.createElement('canvas'); a.width = w; a.height = h; const g = a.getContext('2d'), m = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) { const s = (h - 1 - y) * w + q, d = 4 * (y * w + q); put1(s, m.data, d); m.data[d + 3] = 255; } g.putImageData(m, 0, 0); return a; };
     const F1 = q => img((s, d, j) => { d[j] = q.px[4 * s]; d[j + 1] = q.px[4 * s + 1]; d[j + 2] = q.px[4 * s + 2]; });
-    const sh = f.kind === 'shimmer' && R.sh, D = sh ? null : left(fr[f.i || 1], fr[(f.i || 1) - 1], true).D, D2 = sh ? null : left(fr[(f.i || 1) - 1], fr[f.i || 1], true).D;
+    const sh = f.kind === 'shimmer' ? R.sh : f.kind === 'spark' ? R.sp : null, D = sh ? null : left(fr[f.i || 1], fr[(f.i || 1) - 1], true).D, D2 = sh ? null : left(fr[(f.i || 1) - 1], fr[f.i || 1], true).D;
     const map = img((s, d, j) => { if (sh) { d[j] = sh.map[s]; d[j + 1] = sh.map[s] >> 1; d[j + 2] = 40; return; } const v = Math.max(D[s], D2[s]); d[j] = v < 0 ? 0 : Math.min(255, 1000 * v); d[j + 1] = v < 0 ? 30 : Math.min(255, 400 * v); d[j + 2] = v < 0 ? 60 : 0; });
     c.width = 2 * ww + 4 * K * W + 20; c.height = hh + 16; x.fillStyle = '#15171b'; x.fillRect(0, 0, c.width, c.height); x.font = '11px sans-serif'; x.textBaseline = 'bottom';
     let X = 0; const box = () => { x.strokeStyle = '#ff3df0'; x.lineWidth = 1.5; x.strokeRect(X + cx * hh / h, (h - cy - H) * hh / h, W * hh / h, H * hh / h); }, say = s => { x.fillStyle = '#e8ecf2'; x.fillText(s, X + 3, hh + 14); };
     x.drawImage(F1(fr[i]), X, 0, ww, hh); box(); say(`Z ${fr[i].Z.toFixed(3)}, ${(fr[i].t * 1.1).toFixed(2)} s of the recording, ${w} x ${h}`); X += ww + 4;
     x.imageSmoothingEnabled = false; const crop = (a, s) => { x.drawImage(a, cx, h - cy - H, W, H, X, 0, K * W, K * H); say(s); X += K * W + 4; };
-    crop(F1(fr[i - 1]), 'the frame before, x3'); crop(F1(fr[i]), `this frame (${f.kind})`); crop(F1(fr[i + 1]), 'the frame after'); crop(map, sh ? 'pixels that go up and down' : 'left over x4');
+    crop(F1(fr[i - 1]), 'the frame before, x3'); crop(F1(fr[i]), `this frame (${f.kind})`); crop(F1(fr[i + 1]), 'the frame after'); crop(map, sh ? (f.kind === 'spark' ? 'where pixels blinked' : 'pixels that go up and down') : 'left over x4');
     x.imageSmoothingEnabled = true; x.drawImage(map, X, 0, ww, hh); box(); say('the whole view');
     return c.toDataURL('image/png');
   }
@@ -307,14 +323,21 @@ window.__fm = (() => {
       if (kind === 'hop' && i === 12) O.box.position.x += .03;
       if (kind === 'flash' && i === 12) for (const k in O) O[k].material.uniforms.uL.value = 1.05;
       if (kind === 'comes') O.extra.visible = i >= 12;
+      if (kind === 'blink') { O.extra.visible = i % 3 === 1; O.extra.scale.setScalar(.1); }
       if (kind === 'stuck') { O.box.position.multiplyScalar(1 / g); O.box.scale.setScalar(1 / g); }
       if (kind === 'turns') O.box.position.x += .0025 * (i < 12 ? i : 24 - i);
       if (kind === 'idle') { O.box.position.x += .02 * Math.sin(i * .09); O.ball.material.uniforms.uL.value = 1 + .1 * Math.sin(i * .12); }   // (moves and changes smoothly: no fault)
     };
   }
-  // ---- pictures of whole frames, as raw rows from below: a kept one, or one drawn now (`sub`: so many camera places inside the
+  // ---- the last run's frames close up: 80 x 80 pixels round a place, x3, eight a row
+  function close(x, y) {
+    const w = V.w, h = V.h, S = 80, k = 3, c = document.createElement('canvas'), l = R.fr, g0 = document.createElement('canvas'); c.width = 8 * (S * k + 2); c.height = Math.ceil(l.length / 8) * (S * k + 2); g0.width = g0.height = S;
+    const X = Math.max(0, Math.min(w - S, Math.round(x - S / 2))), Y = Math.max(0, Math.min(h - S, Math.round(y - S / 2))), g = c.getContext('2d'), q = g0.getContext('2d'); g.imageSmoothingEnabled = false; g.font = '12px sans-serif';
+    l.forEach((f, i) => { const m = q.createImageData(S, S); for (let b = 0; b < S; b++) m.data.set(f.px.subarray(4 * ((Y + S - 1 - b) * w + X), 4 * ((Y + S - 1 - b) * w + X + S)), 4 * b * S); for (let j = 3; j < m.data.length; j += 4) m.data[j] = 255; q.putImageData(m, 0, 0); const a = (i % 8) * (S * k + 2), b = (i / 8 | 0) * (S * k + 2); g.drawImage(g0, a, b, S * k, S * k); g.fillStyle = '#fff'; g.fillText(i, a + 4, b + S * k - 5); });
+    return c.toDataURL('image/png');
+  }
+  // ---- pictures of whole frames, as raw rows from below, drawn now (`sub`: so many camera places inside the
   // pixel, their mean; four on a turned grid are a picture drawn at twice the size and brought down)
-  const kept = i => R.fr[i].px;
   function drawn(o) {
     const w = V.w, h = V.h, gl = renderer.getContext(), n = 4 * w * h, sub = o.sub || 1, px = new Uint8Array(n), sum = sub > 1 ? new Uint16Array(n) : null;
     for (let k = 0; k < sub; k++) {
@@ -331,5 +354,5 @@ window.__fm = (() => {
   const send = async (url, px) => { await fetch(url, { method: 'POST', mode: 'no-cors', body: px }); };
   const dvSet = z => { set(diveTAt(z), 0); sc.group.visible = false; };
   /*SCAN*/
-  return { FLOOR, V, plant, drawn, kept, send, view, set, still, run, swap, who, pic, scan: dvScan, left, flow, F, grab, get R() { return R; } };
+  return { FLOOR, V, plant, drawn, close, send, view, set, still, run, swap, who, pic, scan: dvScan, left, flow, F, grab, get R() { return R; } };
 })();

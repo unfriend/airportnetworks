@@ -157,14 +157,16 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
   the tangle's own parallax is more than the limit in a longer step.) With the stand-ins one chapter fails: the skin, on the page only, one step (Z -0.20):
   the stand-in organs and the liver's dome come in at once behind the glass belly; the real organs have to be there from Z .02.
 - **Frame after frame, as a viewer sees it: `node packages/dive3/src/film.mjs`** (the picture tests step in decades; its head lists every option):
-  `--strip <s|rec:s|z:Z> [--view page|sur|ar] [--sway]`: 24 consecutive frames at 1/72 s, a sheet and a film four times slower.
+  `--strip <s|rec:s|z:Z> [--view page|sur|ar] [--sway]`: 24 consecutive frames at 1/72 s, a sheet, the worst place close up and a film four times slower.
   `--scan <chapter|all> [--view ..] [--sway]`: a chapter's runs across every hand-over and spread evenly, a table of moments with the mesh at fault, the
   worst as pictures (about a minute and a half a chapter and view). Each frame is carried into the next by the known motion (its own depth, the growth, the turn,
   the head; what rides or is cut in the slab's plane grows in the plane alone) and what is left is measured, on display values:
-  *shimmer* (a tile of 16 x 16 pixels where over 12 go up, down and up again by 0.04, within a third of a second or, crawling, a second), *a pop* (a tile's left-over 0.02
+  *shimmer* (a tile of 16 x 16 pixels where over 12 go up, down and up again by 0.04, within a third of a second or, crawling, a second), *lone pixels* (brighter or darker than all their neighbours by 0.12 for one frame, over one every fourth frame),
+  *a pop* (a tile's left-over 0.02
   over its usual one in one step; an edge that only steps a pixel is told apart), *motion that jumps* (0.35 px a frame) or *stands still while the rest grows*, *the light* (the
-  whole picture 0.004 off the line of its neighbours). `--test` (under a minute) holds the floors: silent on a still, smoothed scene under a swaying head, and seven planted faults found.
+  whole picture 0.004 off the line of its neighbours). `--test` (under a minute) holds the floors: silent on a still, smoothed scene under a swaying head, and eight planted faults found.
   `--film <out.mp4> [--sound] [--size ..] [--fps ..] [--ss 2] [--parts n --part k]`: the fall as a film, in pieces that are kept and joined; `--time` says what it will take.
+  `--jumps <out.mp4>`: every frame of a film looked through for one-frame steps, in seconds; it sees the page's camera effects, which the scans leave out.
   `--board <reference> <query> --out <outside the repository>`: the real thing beside ours.
   In a headset's view the pixels are the Quest 3's eye picture's: 1680 x 1760, **13 a degree in the middle** (measured in its own pictures by the ruler: 364 px for 0.576 m at 1.2 m), about half
   of the 25 that `DIVE_PX` and every size in this file count with: what is said to be 2 px wide is 1 there, unless the eye picture is made larger.
