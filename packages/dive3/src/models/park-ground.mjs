@@ -4,7 +4,7 @@
 import { TAU, D3_SUN, clamp, mix, mix3, smooth, rng, noise3, fbm, mul } from '../../../../tools/forms/math.mjs';
 import { mesh } from '../../../../tools/forms/mesh.mjs';
 import { covers } from './park-leaf.mjs';
-import { outside, avenue, path, WHEEL, SOLO } from './park-place.mjs';
+import { outside, avenue, path, WHEEL, SOLO, woodTo } from './park-place.mjs';
 import { PL } from '../sets/places.js';
 
 const AV = PL.avenue;
@@ -20,11 +20,15 @@ function crowns(e, n, fine) {
 }
 export function ground(e, n, fine = 0.1) {
   const o = outside(e, n) + 7 * f(e, n, 16, 2, 5), a = avenue(e, n), r = Math.hypot(e, n), w = Math.hypot(e - WHEEL[0], n - WHEEL[1]), s = Math.hypot(e - SOLO[0], n - SOLO[1]);
-  const big = f(e, n, 46, 3, 1), mid = fine > 1 ? 0 : f(e, n, 9, 3, 2), low = fine < 1 ? f(e, n, 1.7, 3, 3) : 0, tiny = fine < 0.3 ? n3(e * 2.6, n * 2.6, 9) : 0, tuss = fine < 1 ? Math.max(-0.7, 1.6 * n3(e * 0.75, n * 0.75, 6) + 0.7 * n3(e * 1.7, n * 1.7, 16)) : 0;
-  let c = mix3(C.lush, C.dry, clamp(0.40 + 0.55 * big + 0.32 * mid + 0.20 * low + 0.10 * tiny + 0.10 * tuss)); c = mul(c, 1 + 0.13 * mid + 0.12 * low + 0.08 * tiny + 0.13 * tuss);
-  c = mix3(c, C.clover, 0.75 * smooth(0.10, 0.62, f(e, n, 5.5, 3, 21) + 0.30 * low));
-  // flowers as a light bloom in drifts, single specks near by
-  const bloom = smooth(0.12, 0.5, f(e, n, 13, 2, 31)) * smooth(-2, -14, o); c = mix3(c, [0.55, 0.55, 0.46], bloom * (fine < 0.3 ? 0.20 * smooth(0.38, 0.62, n3(e * 5.3, n * 5.3, 2)) : 0.025));
+  const big = f(e, n, 46, 3, 1), mid = fine > 1 ? 0 : f(e, n, 11, 3, 2), low = fine < 1 ? f(e, n, 3.1, 2, 3) : 0;
+  let c = mix3(C.lush, C.dry, clamp(0.36 + 0.50 * big + 0.26 * mid + 0.10 * low)); c = mul(c, 1 + 0.10 * mid + 0.06 * low);
+  // round the blanket the lawn is a little lusher and lighter, out to about eight metres: what is red there is found at once
+  c = mix3(c, mul(GRASS, 1.10), 0.72 * smooth(11, 4.5, r + 1.6 * f(e, n, 4, 2, 27)));
+  // flowers as a light bloom in drifts
+  const bloom = smooth(0.12, 0.5, f(e, n, 13, 2, 31)) * smooth(-2, -14, o); c = mix3(c, [0.55, 0.55, 0.46], bloom * 0.03);
+  // the rim: rough grass, unmown, darker and duller, eight to fourteen metres of it with a torn border
+  c = mix3(c, mul(mix3([0.090, 0.128, 0.040], [0.120, 0.122, 0.050], clamp(0.5 + 0.8 * mid)), 1 + 0.25 * low), 0.85 * smooth(-15, -8, o + 7 * f(e, n, 9, 3, 41)));
+
   // worn: the paths, the ring under the great tree, and where a hundred people sat down
   const p = path(e, n) + 0.9 * f(e, n, 3.2, 2, 11), worn = Math.max(0.92 * smooth(1.25, 0.35, p), 0.35 * smooth(2.6, 0.9, p)); c = mix3(c, C.dry, 0.55 * smooth(4.5, 1.2, p)); c = mix3(c, mul(C.worn, 1 + 0.25 * low), worn);
   c = mix3(c, mix3(C.litter, C.wood, 0.45 + 0.4 * low), 0.80 * smooth(6.8, 2.2, s + 2.2 * f(e, n, 2.6, 2, 12)));
@@ -35,16 +39,32 @@ export function ground(e, n, fine = 0.1) {
   return mix3(c, C.far, smooth(760, 1010, r + 90 * f(e, n, 150, 2, 17)));
 }
 
-// the wood's crowns alone, as shares of the wood's own colour: a picture that repeats every 128 m (15 crowns), for the wood past the first picture
+// the wood's crowns alone, as shares of the wood's own colour: a picture that repeats every 128 m, seen between the trees that stand there and far off.
+// Crowns as large as theirs, close together, the dark between them never black
 let TOPS = null;
 export function canopy() { return TOPS || (TOPS = tops(512, 128)); }
 function tops(size, wide) {
-  // (a crown is a heap of leafy clumps, each lit from the west, over the darkness between: strewn balls, the higher ones hiding the lower)
-  const H = new Float32Array(size * size).fill(-1), out = new Float32Array(3 * size * size).fill(0.05), mean = [0, 0, 0], r = rng(9), q = size / wide, w = v => ((v % size) + size) % size;
-  const ball = (x, y, h, R, tone, red) => { for (let j = Math.floor(y - R); j <= y + R; j++) for (let i = Math.floor(x - R); i <= x + R; i++) { const u = (i - x) / R, v = (j - y) / R, e = u * u + v * v; if (e >= 1) continue; const z = h + R * Math.sqrt(1 - e), o = w(j) * size + w(i); if (z <= H[o]) continue; H[o] = z; const l = tone * clamp(0.62 - 0.62 * u + 0.30 * Math.sqrt(1 - e) - 0.10 * v, 0.12, 1.5) * (0.80 + 0.40 * r()); out[3 * o] = l * red; out[3 * o + 1] = l; out[3 * o + 2] = l * (1.5 - 0.5 * red); } };
-  for (let t = 0; t < 330; t++) { const x = r() * size, y = r() * size, R = (3.0 + 2.6 * r()) * q, h = 26 * r(), tone = 0.62 + 0.62 * r(), red = 0.86 + 0.34 * r(); for (let k = 0; k < 26; k++) { const a = k * 2.39996 + r(), d = Math.sqrt((k + 0.4) / 26); ball(x + R * d * Math.cos(a), y + R * d * Math.sin(a), h + R * 0.9 * (1 - d * d), R * (0.22 + 0.13 * r()), tone * (0.78 + 0.30 * (1 - d * d) - 0.18 * d * Math.cos(a)), red); } }
+  const H = new Float32Array(size * size).fill(-1), out = new Float32Array(3 * size * size).fill(0.30), mean = [0, 0, 0], r = rng(9), q = size / wide, w = v => ((v % size) + size) % size;
+  const ball = (x, y, h, R, tone, red) => { for (let j = Math.floor(y - R); j <= y + R; j++) for (let i = Math.floor(x - R); i <= x + R; i++) { const u = (i - x) / R, v = (j - y) / R, e = u * u + v * v; if (e >= 1) continue; const z = h + R * Math.sqrt(1 - e), o = w(j) * size + w(i); if (z <= H[o]) continue; H[o] = z; const l = tone * clamp(0.62 - 0.42 * u + 0.24 * Math.sqrt(1 - e) - 0.08 * v, 0.30, 1.4) * (0.86 + 0.28 * r()); out[3 * o] = l * red; out[3 * o + 1] = l; out[3 * o + 2] = l * (1.5 - 0.5 * red); } };
+  for (let t = 0; t < 250; t++) { const x = r() * size, y = r() * size, R = (5.4 + 3.0 * r()) * q, h = 26 * r(), tone = 0.72 + 0.42 * r(), red = 0.88 + 0.30 * r(); for (let k = 0; k < 34; k++) { const a = k * 2.39996 + r(), d = Math.sqrt((k + 0.4) / 34); ball(x + R * d * Math.cos(a), y + R * d * Math.sin(a), h + R * 0.9 * (1 - d * d), R * (0.19 + 0.12 * r()), tone * (0.82 + 0.24 * (1 - d * d) - 0.12 * d * Math.cos(a)), red); } }
   for (let i = 0; i < out.length; i++) mean[i % 3] += out[i] / (size * size);
   for (let i = 0; i < out.length; i++) out[i] = Math.min(1, out[i] * 0.46 / mean[i % 3]); return out;
+}
+// a lawn as it is at the size of a step, as shares of its colour (a half: as it is): cushions of moss and fescue, rounds of clover, dry places with an edge, daisies in troops, every
+// one lit from the west. It repeats every 16 m, so nothing in it is large or loud enough to be known again; 512 texels, 3 cm each
+let SWARD = null; const SW = { n: 512, wide: 16 };
+export function sward(e, n) { const T = swards(), k = SW.n, w = v => ((Math.floor(v * k / SW.wide) % k) + k) % k, o = 3 * (w(-n) * k + w(e)); return [T[o], T[o + 1], T[o + 2]]; }
+export function swards() {
+  if (SWARD) return SWARD; const { n: N, wide } = SW, r = rng(414), H = new Float32Array(N * N), C = new Float32Array(3 * N * N).fill(1), px = N / wide, w = v => ((Math.round(v) % N) + N) % N;
+  const blob = (x, y, R, fn) => { const q = Math.ceil(R * 1.35); for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) { const a = Math.atan2(j, i), d = Math.hypot(i, j) / R; fn(w(y + j) * N + w(x + i), d, a); } };
+  // cushions: a soft bump each, thousands, the small on the large
+  for (const [n, a, b, h] of [[900, 0.16, 0.42, 1.0], [5200, 0.055, 0.15, 0.55], [15000, 0.03, 0.06, 0.32]]) for (let k = 0; k < n; k++) { const R = (a + (b - a) * r() ** 2) * px, s = h * (0.4 + 0.6 * r()), ph = r() * TAU, sx = 0.7 + 0.6 * r(); blob(r() * N, r() * N, Math.max(1, R), (o, d, g) => { const e = d * (1 + 0.18 * Math.cos(3 * g + ph)) * (Math.abs(Math.cos(g)) * (sx - 1) + 1); if (e < 1) H[o] += s * (1 - e * e) ** 2 * R / px * 2.6; }); }
+  // clover: rounds of a cooler, darker green with a soft torn rim; dry patches; small bare ones
+  const patch = (n, a, b, col, deep) => { for (let k = 0; k < n; k++) { const R = (a + (b - a) * r()) * px, p1 = r() * TAU, p2 = r() * TAU, m = col.map(v => v * (0.96 + 0.08 * r())); blob(r() * N, r() * N, R, (o, d, g) => { const e = d * (1 + 0.16 * Math.cos(2 * g + p1) + 0.12 * Math.cos(5 * g + p2)), f = deep * smooth(1.0, 0.72, e + 0.35 * (r() - 0.5)); for (let c = 0; c < 3; c++) C[3 * o + c] = mix(C[3 * o + c], m[c], f); }); } };
+  patch(34, 0.25, 0.85, [0.74, 0.92, 1.05], 0.60); patch(30, 0.2, 0.7, [1.32, 1.12, 1.18], 0.5); patch(60, 0.1, 0.28, [0.72, 0.82, 0.76], 0.6); patch(46, 0.1, 0.35, [1.05, 1.18, 0.85], 0.7);
+  for (let k = 0; k < 26; k++) { const x = r() * N, y = r() * N; for (let j = 0; j < 22; j++) { const a = r() * TAU, q = 0.7 * px * Math.sqrt(r()), o = w(y + q * Math.sin(a)) * N + w(x + q * Math.cos(a)); for (let c = 0; c < 3; c++) C[3 * o + c] = [2.6, 2.1, 3.4][c]; } }
+  const out = new Float32Array(3 * N * N), mean = [0, 0, 0]; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = y * N + x, g = H[y * N + w(x + 1)] - H[y * N + w(x - 1)], l = clamp(1 + 1.1 * g, 0.72, 1.3) * (0.90 + 0.20 * r()); for (let c = 0; c < 3; c++) { out[3 * o + c] = l * C[3 * o + c]; mean[c] += out[3 * o + c] / (N * N); } }
+  for (let i = 0; i < out.length; i++) out[i] = clamp(out[i] * 0.5 / mean[i % 3]); return (SWARD = out);
 }
 
 // ---- shadows ----
@@ -67,15 +87,20 @@ export class Shade {
   at(e, n) { const { half, k, T, A } = this, x = clamp((e + half) / (2 * half) * k - 0.5, 0, k - 1.001), y = clamp((half - n) / (2 * half) * k - 0.5, 0, k - 1.001), i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, g = Q => mix(mix(Q[j * k + i], Q[j * k + i + 1], u), mix(Q[(j + 1) * k + i], Q[(j + 1) * k + i + 1], u), v); return [g(T), g(A)]; }
 }
 
-// ---- turf from above: blades lying every way, painted from the dark up; it repeats, and holds nothing larger than a hand ----
-export function turf(size = 512, wide = 1.1) {
-  const SS = 2, W = size * SS, col = new Float32Array(3 * W * W), r = rng(808), k = W / wide; for (let i = 0; i < W * W; i++) { col[3 * i] = 0.17; col[3 * i + 1] = 0.16; col[3 * i + 2] = 0.13; }
-  const N = 9000; for (let q = 0; q < N; q++) {
-    const lift = q / N, x0 = r() * W, y0 = r() * W, a = r() * TAU, L = (0.035 + 0.055 * r()) * k * (0.5 + 0.5 * lift), w0 = (0.0016 + 0.0014 * r()) * k, bend = (r() - 0.5) * 1.6, b = (0.22 + 0.50 * lift) * (0.72 + 0.56 * r()), dry = r() < 0.09, t = dry ? [1.65, 1.12, 0.8] : [0.92 + 0.24 * r(), 1, 0.85 + 0.3 * r()], side = r() < 0.5 ? -1 : 1, n = Math.ceil(L * 1.3);
-    for (let i = 0; i < n; i++) { const u = i / n, g = a + bend * u, x = x0 + Math.cos(g) * u * L, y = y0 + Math.sin(g) * u * L, w = w0 * (1 - u ** 2.2) + 0.35, nx = -Math.sin(g), ny = Math.cos(g); for (let v = -Math.ceil(w); v <= Math.ceil(w); v++) { if (Math.abs(v) > w) continue; const X = ((Math.round(x + nx * v) % W) + W) % W, Y = ((Math.round(y + ny * v) % W) + W) % W, o = 3 * (Y * W + X), s = b * (0.45 + 0.75 * u) * (1 + 0.22 * side * v / w); for (let c = 0; c < 3; c++) col[o + c] = s * t[c]; } }
+// ---- turf from above: short close blades, their tips towards you, darker between; it repeats, and holds nothing larger than a hand ----
+export function turf(size = 512, wide = 1.3) {
+  const SS = 2, W = size * SS, col = new Float32Array(3 * W * W), r = rng(808), k = W / wide, n3 = noise3(23); for (let i = 0; i < W * W; i++) { col[3 * i] = 0.21; col[3 * i + 1] = 0.21; col[3 * i + 2] = 0.19; }
+  // (they lie mostly one way, turning slowly: a lawn and not hay; tighter whorls make knots that the eye finds again in every repeat)
+  const lay = (x, y) => { const a = x / W * TAU, b = y / W * TAU; return 2.2 * n3(1.6 * Math.cos(a), 1.6 * Math.sin(a), 1.6 * Math.cos(b)) + 2.2 * n3(1.6 * Math.sin(b), 1.6 * Math.cos(a), 5 + 1.6 * Math.sin(a)); };
+  const N = 30000; for (let q = 0; q < N; q++) {
+    const lift = q / N, x0 = r() * W, y0 = r() * W, a = 0.9 * lay(x0, y0) + 2.6 * (r() - 0.5), L = (0.012 + 0.022 * r()) * k, w0 = (0.0015 + 0.0011 * r()) * k, bend = (r() - 0.5) * 1.2, b = (0.34 + 0.24 * lift) * (0.84 + 0.32 * r()), dry = r() < 0.025, t = dry ? [1.35, 1.08, 0.85] : [0.94 + 0.16 * r(), 1, 0.88 + 0.2 * r()], side = r() < 0.5 ? -1 : 1, n = Math.ceil(L * 1.3);
+    for (let i = 0; i < n; i++) { const u = i / n, g = a + bend * u, x = x0 + Math.cos(g) * u * L, y = y0 + Math.sin(g) * u * L, w = w0 * (1 - u ** 2.2) + 0.3, nx = -Math.sin(g), ny = Math.cos(g); for (let v = -Math.ceil(w); v <= Math.ceil(w); v++) { if (Math.abs(v) > w) continue; const X = ((Math.round(x + nx * v) % W) + W) % W, Y = ((Math.round(y + ny * v) % W) + W) % W, o = 3 * (Y * W + X), s = b * (0.62 + 0.52 * u) * (1 + 0.14 * side * v / w); for (let c = 0; c < 3; c++) col[o + c] = s * t[c]; } }
   }
   const out = new Float32Array(3 * size * size), mean = [0, 0, 0]; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) for (let c = 0; c < 3; c++) { let s = 0; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) s += col[3 * ((y * SS + j) * W + x * SS + i) + c]; s /= SS * SS; out[3 * (y * size + x) + c] = s; mean[c] += s / (size * size); }
-  for (let i = 0; i < out.length; i++) out[i] *= 0.5 / mean[i % 3]; return out;
+  // nothing broader than a few centimetres may differ from place to place, or the repeat shows as a pattern: each texel against the mean round it
+  const q = Math.round(0.03 * size / wide), L = new Float32Array(size * size), T = new Float32Array(size * size), B = new Float32Array(size * size), at = v => ((v % size) + size) % size; for (let i = 0; i < L.length; i++) L[i] = (out[3 * i] + out[3 * i + 1] + out[3 * i + 2]) / (mean[0] + mean[1] + mean[2]);
+  for (const [A, D, dx] of [[L, T, 1], [T, B, 0]]) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { let s = 0; for (let k = -q; k <= q; k++) s += dx ? A[y * size + at(x + k)] : A[at(y + k) * size + x]; D[y * size + x] = s / (2 * q + 1); }
+  for (let i = 0; i < out.length; i++) out[i] = clamp(out[i] * 0.5 / mean[i % 3] / B[Math.floor(i / 3)]); return out;
 }
 
 // ---- the mesh: rings about the spot, wider as they go. from r0 (0: a middle point) to r1; the rims' numbers of sides given, so that
@@ -84,7 +109,7 @@ export function rings(radii, sides, wood) {
   const p = [], id = radii.map((r, j) => { const n = r ? sides[j] : 1, a = []; for (let i = 0; i < n; i++) { const w = i / n * TAU; a.push(p.length); p.push([r * Math.sin(w), 0, -r * Math.cos(w)]); } return a; }), idx = [];
   for (let j = 0; j + 1 < id.length; j++) { const a = id[j], b = id[j + 1], n = b.length, k = a.length, tri = (x, y, z) => { const [A, B, C2] = [p[x], p[y], p[z]], up = (B[2] - A[2]) * (C2[0] - A[0]) - (B[0] - A[0]) * (C2[2] - A[2]); up > 0 ? idx.push(x, y, z) : idx.push(x, z, y); }; if (k === 1) { for (let i = 0; i < n; i++) tri(a[0], b[i], b[(i + 1) % n]); continue; } if (n === k) { for (let i = 0; i < n; i++) { const m = (i + 1) % n; if ((i + j) % 2) { tri(a[i], b[i], b[m]); tri(a[i], b[m], a[m]); } else { tri(a[i], b[i], a[m]); tri(a[m], b[i], b[m]); } } } else for (let i = 0; i < k; i++) { const m = (i + 1) % k; tri(a[i], b[2 * i], b[2 * i + 1]); tri(a[i], b[2 * i + 1], a[m]); tri(a[m], b[2 * i + 1], b[(2 * i + 2) % n]); } }
   const n = p.length, m = mesh(p.flat(), idx, { nrm: p.flatMap(() => [0, 1, 0]) });
-  for (let i = 0; i < n; i++) { const e = p[i][0], q = -p[i][2], r = Math.hypot(e, q), c = ground(e, q, r > 180 ? 2 : 0.5); m.col.set(c, 3 * i); m.thick[i] = smooth(236, 254, r); m.kind[4 * i + 1] = Math.round(255 * (wood ? smooth(236, 254, r) * (1 - 0.6 * smooth(700, 1000, r)) : !radii[0] ? 1 - 0.75 * smooth(17, 30, r) : 0.25 + 0.75 * smooth(30, 46, r))); m.rough[i] = 1; m.sun[i] = 1; }
+  for (let i = 0; i < n; i++) { const e = p[i][0], q = -p[i][2], r = Math.hypot(e, q), c = ground(e, q, r > 180 ? 2 : 0.5); m.col.set(c, 3 * i); m.thick[i] = smooth(236, 254, r); m.kind[4 * i + 1] = Math.round(255 * (wood ? smooth(236, 254, r) * smooth(woodTo(e, q) + 10, woodTo(e, q) - 95, r) : !radii[0] ? 1 - 0.75 * smooth(17, 30, r) : 0.25 + 0.75 * smooth(30, 46, r))); m.rough[i] = 1; m.sun[i] = 1; }
   if (wood) avenueOn(m); m.thickMax = 1; return m;
 }
 // the avenue past the first picture: a strip of gravel, a hand over the ground

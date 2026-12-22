@@ -49,14 +49,15 @@ function small(seed, n, len, law, wide, white) {
   H.forEach(([x, y], k) => { const w = r() < white, a = mix(Math.atan2(y - 70, x - 128), Math.PI / 2, 0.5) + 1.5 * (r() - 0.5), L = len * (0.75 + 0.5 * r()), t = tone(r, 0.80 + 0.32 * k / n); g.leaf(x - L * 0.5 * Math.cos(a), y - L * 0.5 * Math.sin(a), a, L, L * wide, law, w ? [t[0] * 1.62, t[1] * 1.34, t[2] * 1.9] : t, { bend: 0.4 * (r() - 0.5) }); });
   return g;
 }
-// grass: blades from the lower rim, the far ones darker; dry straws and a few seed heads between them
-function grass(seed) {
-  const g = canvas(256, 256), r = rng(seed), n = 30;
+// grass: a wide, low, close clump, its blades fine, no two starting at one height (so it has no straight foot), dark between them at
+// the root, light at the tips; a dry one here and there
+function grass(seed, n = 84) {
+  const g = canvas(256, 256), r = rng(seed);
   for (let k = 0; k < n; k++) {
-    const x0 = 128 + 150 * (r() - 0.5) * (0.55 + 0.45 * k / n), h = 246 * (0.46 + 0.54 * r() ** 0.7) * (1 - 0.25 * Math.abs(x0 - 128) / 75), lean = 60 * (r() - 0.5) + (x0 - 128) * 0.55, arc = 64 * (r() - 0.5) + (x0 - 128) * 0.25, w0 = 3.6 + 2.4 * r(), dry = r() < 0.10, t = tone(r, 0.72 + 0.36 * k / n, 0.12), side = r() < 0.5 ? -1 : 1;
+    const q = k / n, side0 = 2 * (r() - 0.5), x0 = 128 + 96 * side0 * (0.4 + 0.6 * q), far = Math.abs(side0), y0 = 4 + 26 * r() * (1 - 0.6 * q) + 22 * far * far, h = 236 * (0.40 + 0.60 * r() ** 0.8) * (1 - 0.42 * far * far) * (1 - 0.18 * q), lean = 46 * (r() - 0.5) + 40 * side0, arc = 74 * (r() - 0.5) + 34 * side0, w0 = 2.0 + 1.9 * r(), dry = r() < 0.05, t = tone(r, 0.70 + 0.40 * q, 0.11), side = r() < 0.5 ? -1 : 1;
     for (let Y = 0; Y < h * SS; Y++) {
-      const v = Y / (h * SS), y = g.H - 1 - Y, c = (x0 + lean * v + arc * v * v) * SS, w = w0 * SS * (0.55 + 0.45 * smooth(0, 0.25, v)) * (1 - v ** 2.4) + 0.4 * SS * (1 - v); if (y < 0) break;
-      for (let X = Math.max(0, Math.floor(c - w)); X < Math.min(g.W, c + w); X++) { const e = (X - c) / w; if (Math.abs(e) > 1) continue; const i = y * g.W + X, s = (0.36 + 0.86 * v ** 0.75) * (1 + 0.20 * side * e) * (1 + 0.22 * smooth(0.22, 0.05, Math.abs(e))); const q = dry ? [1.75, 1.15, 0.75] : [1 + 0.35 * v ** 3, 1 + 0.10 * v ** 2, 1]; for (let j = 0; j < 3; j++) g.C[3 * i + j] = t[j] * s * q[j]; g.A[i] = 1; }
+      const v = Y / (h * SS), y = g.H - 1 - Y - Math.round(y0 * SS), c = (x0 + lean * v + arc * v * v) * SS, w = w0 * SS * (0.5 + 0.5 * smooth(0, 0.2, v)) * (1 - v ** 2.6) + 0.3 * SS * (1 - v); if (y < 0) break;
+      for (let X = Math.max(0, Math.floor(c - w)); X < Math.min(g.W, c + w); X++) { const e = (X - c) / w; if (Math.abs(e) > 1) continue; const i = y * g.W + X, s = (0.50 + 0.62 * v ** 0.7) * (1 + 0.17 * side * e) * (1 + 0.18 * smooth(0.25, 0.05, Math.abs(e))); const p = dry ? [1.5, 1.1, 0.8] : [1 + 0.26 * v ** 3, 1 + 0.08 * v ** 2, 1]; for (let j = 0; j < 3; j++) g.C[3 * i + j] = t[j] * s * p[j]; g.A[i] = 1; }
     }
   }
   return g;
@@ -67,7 +68,7 @@ function clover(seed) {
   P.forEach(([x, y], k) => { const a0 = r() * TAU, L = 21 * (0.72 + 0.5 * r()), t = tone(r, 0.74 + 0.34 * k / n); for (let q = 0; q < 3; q++) { const a = a0 + q * TAU / 3 + 0.2 * (r() - 0.5); g.leaf(x, y, a, L, L * 0.47, law, t, { shade: 0.35 }); g.each((x - L) * SS, (y - L) * SS, (x + L) * SS, (y + L) * SS, (X, Y, i) => { const dx = X / SS - x, dy = Y / SS - y, u = (dx * Math.cos(a) + dy * Math.sin(a)) / L, v = (-dx * Math.sin(a) + dy * Math.cos(a)) / (L * 0.47); if (u < 0.2 || u > 0.9 || Math.abs(v) > law(u) * 0.9) return; const e = Math.abs(u - (0.62 - 0.28 * Math.abs(v))); const s = 0.42 * smooth(0.10, 0.03, e); for (let j = 0; j < 3; j++) g.C[3 * i + j] *= 1 + s; }); } });
   return g;
 }
-const bark = () => { const n = noise3(71); return (u, v) => { const x = u * 9 + 0.7 * n(u * 3, v * 5, 0.3), y = v * 7, p = Math.abs(((x + 0.35 * n(1.7, y * 0.8, 2)) % 1 + 1) % 1 - 0.5) * 2, crack = smooth(0.82, 0.98, p + 0.22 * n(x * 1.3, y * 2.2, 4)), plate = 0.5 + 0.18 * n(Math.floor(x) * 3.1, y * 0.9, 7) + 0.16 * fbm(n, x * 3, y * 6, 9, 3), k = plate * (1 - 0.62 * crack); return [k * 1.03, k, k * 0.95]; }; };
+const bark = () => { const n = noise3(71); return (u, v) => { const x = u * 11 + 0.9 * n(u * 3, v * 4, 0.3), y = v * 8 + 0.6 * n(Math.floor(u * 11) * 1.7, v * 3, 5), p = Math.abs(((x % 1) + 1) % 1 - 0.5) * 2, long = smooth(0.62, 0.97, p + 0.30 * n(x * 1.1, y * 1.3, 4)), over = smooth(0.80, 0.98, Math.abs(((y + 0.37 * Math.floor(x)) % 1 + 1) % 1 - 0.5) * 2 + 0.25 * n(x * 2, y, 9)) * 0.55, crack = Math.max(long, over), plate = 0.55 + 0.22 * n(Math.floor(x) * 3.1, Math.floor(y) * 1.9, 7) + 0.20 * fbm(n, x * 3, y * 6, 9, 3), k = plate * (1 - 0.80 * crack) * (1 + 0.25 * smooth(0.4, 0.62, p) * (1 - crack)); return [k * 1.04, k, k * 0.94]; }; };
 function dense(seed) {   // leaves all over, repeating at its rims well enough
   const g = canvas(128, 128), r = rng(seed); g.C.fill(0.22); g.A.fill(1);
   for (let k = 0; k < 150; k++) { const x = r() * 128, y = r() * 128, a = r() * TAU, L = 22 * (0.7 + 0.5 * r()), t = tone(r, 0.62 + 0.45 * k / 150, 0.2); for (const dx of [-128, 0, 128]) for (const dy of [-128, 0, 128]) if (x + dx > -30 && x + dx < 158 && y + dy > -30 && y + dy < 158) g.leaf(x + dx, y + dy, a, L, L * 0.27, obov, t); }
@@ -81,7 +82,7 @@ export function leafPicture() {
   if (made) return made; const { w, h } = LEAF, C = new Float32Array(3 * w * h).fill(0.45), A = new Float32Array(w * h);
   const down = (g, x0, y0) => { const mean = [0, 0, 0]; let all = 0; for (let i = 0; i < g.A.length; i++) if (g.A[i]) { all++; for (let c = 0; c < 3; c++) mean[c] += g.C[3 * i + c]; } for (let c = 0; c < 3; c++) mean[c] /= all || 1;
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) { const s = [0, 0, 0]; let n = 0; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const k = (y * SS + j) * g.W + x * SS + i; if (g.A[k]) { n++; for (let c = 0; c < 3; c++) s[c] += g.C[3 * k + c]; } } const o = (y0 + y) * w + x0 + x; A[o] = n / (SS * SS); for (let c = 0; c < 3; c++) C[3 * o + c] = n ? s[c] / n : mean[c]; } };
-  down(chestnut(5), 0, 0); down(chestnut(19), 256, 0); down(small(7, 62, 40, heart, 0.42, 0), 512, 0); down(small(23, 92, 31, heart, 0.43, 0.30), 768, 0); down(grass(3), 0, 256); down(grass(31), 256, 256); down(clover(9), 512, 256);
+  down(chestnut(5), 0, 0); down(chestnut(19), 256, 0); down(small(7, 62, 40, heart, 0.42, 0), 512, 0); down(small(23, 92, 31, heart, 0.43, 0.30), 768, 0); down(grass(3), 0, 256); down(grass(31, 62), 256, 256); down(clover(9), 512, 256);
   const b = bark(); for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const o = (256 + y) * w + 768 + x; C.set(b((x + 0.5) / 128, (y + 0.5) / 256), 3 * o); A[o] = 1; }
   down(dense(13), 896, 256); for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const o = (384 + y) * w + 896 + x; C.fill(0.5, 3 * o, 3 * o + 3); A[o] = 1; }
   // each cell's colours brought to a mean of a half, so a colour given to a vertex is the colour seen
