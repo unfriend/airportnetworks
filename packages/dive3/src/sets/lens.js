@@ -15,8 +15,8 @@
 //
 // The passes, with their targets (sizes in the scene target's; every colour half float, linear):
 //   scene   full, 4 samples, depth     the story's own render, uFin 0
-//   air     a third                    12 steps through a soft noise volume                                        step 3
-//   join    full                       contact shade, the air laid over; alpha: the blur's radius in px, near plus   2, 3
+//   air     a third                    shade where things touch; at step 3 the air: 12 steps through a soft volume    2, 3
+//   join    full                       both laid over, by distance; alpha: the blur's radius in px, near plus         2, 3
 //   split   half, 4 textures, mips     what is far, what is near, what lies behind near things, each by its weight  2, 3
 //   gather  half, 3 textures           the far disc (22 places), the near disc (32) and what shows under its edge     2, 3
 //   glow    halves down to 1/64        down with a soft filter, up again                                            1 to 3
@@ -47,6 +47,20 @@ const mat2 GOLD = mat2(-0.73737, 0.67549, -0.67549, -0.73737);
   const FS = {
     // the air: ambient and beam apart, coloured in join; alpha: the distance it was worked out for, so that join keeps to edges
     air: `layout(location = 0) out vec4 o; uniform highp sampler3D uVol; uniform mat3 uRay; uniform vec3 uEye, uTo; uniform vec4 uZoom, uAirK;
+uniform float uShade;
+float touch(float z) {                                // pairs of depths either side: on a flat face, however it leans, the two cancel
+  if (z > 24.0 || uShade <= 0.0) return 1.0;
+  float sc = 0.5 * uSize.y * uProj.w, rad = clamp(0.15 * sc / z, 3.0, 0.045 * uSize.y), a = noi(vec2(37.0, 11.0)).g * 6.2831853, occ = 0.0;
+  vec2 dir = vec2(cos(a), sin(a));
+  for (int i = 0; i < 10; i++) {
+    float r = rad * (0.06 + 0.1 * float(i));
+    vec2 f = dir * uSize.zw * r;
+    float p = z - dist(texture(uDep, vUv + f).r), m = z - dist(texture(uDep, vUv - f).r), h = r * z / sc + 1e-4;
+    occ += max(clamp(p / h, -1.0, 1.0) + clamp(m / h, -1.0, 1.0) - 0.16, 0.0) * (1.0 - smoothstep(0.06, 0.36, max(abs(p), abs(m))));
+    dir = GOLD * dir;
+  }
+  return 1.0 - uShade * min(occ * 0.05, 0.45);
+}
 float wisp(vec3 p) {                                  // three sizes that follow the fall: each grows out as the next comes in
   float n = 0.0;
   for (int i = 0; i < 3; i++) { float x = float(i) - uZoom.x; n += texture(uVol, p * exp2(x) * 0.036 + uZoom.yzw + float(i) * 0.37).r * smoothstep(-1.0, 0.0, x) * (1.0 - 0.8 * smoothstep(0.0, 2.0, x)); }
@@ -57,8 +71,8 @@ void main() {
   vec2 nd = vUv * 2.0 - 1.0;
   vec3 d = uRay * vec3((nd.x + uOff.x) / uProj.z, (nd.y + uOff.y) / uProj.w, -1.0);
   float a = dot(d, d), b = dot(uEye, d), q = b * b - a * (dot(uEye, uEye) - 30.0);         // a ball of 5.5 units about the focus
-  o = vec4(0.0, 0.0, 0.0, z);
-  if (q <= 0.0) return;
+  o = vec4(0.0, 0.0, touch(z), z);
+  if (uAirK.x <= 0.0 || q <= 0.0) return;
   float s0 = max((-b - sqrt(q)) / a, 0.3), s1 = min((-b + sqrt(q)) / a, z);
   if (s1 <= s0) return;
   float ds = (s1 - s0) / 12.0, j = noi(vec2(0.0)).r;
@@ -75,34 +89,20 @@ void main() {
   }
   o.xy = sum * ds * sqrt(a) * vec2(1.0, ph);
 }`,
-    // contact shade: pairs of depths either side; on a flat face, however it leans, the two cancel
-    join: `layout(location = 0) out vec4 o; uniform sampler2D uAirT; uniform vec4 uAirK; uniform vec3 uAmb, uBeam; uniform float uShade;
-float touch(float z) {
-  if (z > 24.0 || uShade <= 0.0) return 1.0;
-  float sc = 0.5 * uSize.y * uProj.w, rad = clamp(0.15 * sc / z, 3.0, 0.045 * uSize.y), a = noi(vec2(37.0, 11.0)).g * 6.2831853, occ = 0.0;
-  vec2 dir = vec2(cos(a), sin(a));
-  for (int i = 0; i < 6; i++) {
-    float r = rad * (0.08 + 0.165 * float(i));
-    vec2 f = dir * uSize.zw * r;
-    float p = z - dist(texture(uDep, vUv + f).r), m = z - dist(texture(uDep, vUv - f).r), h = r * z / sc + 1e-4;
-    occ += max(clamp(p / h, -1.0, 1.0) + clamp(m / h, -1.0, 1.0) - 0.16, 0.0) * (1.0 - smoothstep(0.06, 0.36, max(abs(p), abs(m))));
-    dir = GOLD * dir;
-  }
-  return 1.0 - uShade * min(occ * 0.08, 0.45);
-}
+    // the small picture laid over the full one
+    join: `layout(location = 0) out vec4 o; uniform sampler2D uAirT; uniform vec4 uAirK; uniform vec3 uAmb, uBeam;
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec3 c = clean(texelFetch(uPic, p, 0).rgb);
   float z = dist(texelFetch(uDep, p, 0).r);
-  c *= touch(z);
-  if (uAirK.x > 0.0) {                                // nine places of the small picture, those at this distance only
-    vec2 s = vec2(textureSize(uAirT, 0)), q = gl_FragCoord.xy / 3.0; ivec2 m = ivec2(s) - 1; vec3 sum = vec3(0.0);
+  {                                                   // nine places of the small picture, those at this distance only
+    vec2 s = vec2(textureSize(uAirT, 0)), q = gl_FragCoord.xy / 3.0; ivec2 m = ivec2(s) - 1; vec3 sum = vec3(0.0); float all = 1e-6;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
       ivec2 i = ivec2(q) + ivec2(x, y); vec2 e = max(1.5 - abs(vec2(i) + 0.5 - q), 0.0); vec4 v = texelFetch(uAirT, clamp(i, ivec2(0), m), 0);
-      float w = e.x * e.y / (0.03 + abs(v.a - z) / z); sum += vec3(v.xy, 1.0) * w;
+      float w = e.x * e.y / (0.03 + abs(v.a - z) / z); sum += v.xyz * w; all += w;
     }
-    vec2 a = sum.xy / max(sum.z, 1e-6) * uAirK.x; float k = exp(-a.x * uAirK.y);
-    c = c * k + uAmb * (1.0 - k) + uBeam * (1.0 - exp(-a.y * uAirK.z));
+    vec3 a = sum / all; a.xy *= uAirK.x; float k = exp(-a.x * uAirK.y);
+    c = c * a.z * k + uAmb * (1.0 - k) + uBeam * (1.0 - exp(-a.y * uAirK.z));
   }
   o = vec4(c, coc(z));
 }`,
@@ -116,7 +116,7 @@ void main() {
   for (int k = 0; k < 4; k++) {
     int i = 5 + (k & 1) + 4 * (k >> 1); vec4 c = s[i];
     float hi = max(max(max(s[i - 5].a, s[i - 4].a), max(s[i - 3].a, s[i - 1].a)), max(max(s[i + 1].a, s[i + 3].a), max(s[i + 4].a, s[i + 5].a)));
-    float f = smoothstep(0.4, 1.6, -c.a) * (1.0 - smoothstep(1.0, 2.5, hi - c.a)), n = smoothstep(0.6, 1.8, c.a), a = 1.0 - smoothstep(1.5, 3.0, max(hi, c.a));
+    float f = smoothstep(0.4, 1.6, -c.a) * (1.0 - smoothstep(1.0, 2.5, hi - c.a)), n = smoothstep(0.6, 2.8, c.a), a = 1.0 - smoothstep(1.5, 3.0, max(hi, c.a));
     oFar += vec4(c.rgb, 1.0) * f; oNear += vec4(c.rgb, 1.0) * n; oCoc += vec4(-c.a * f, c.a * n, c.a * c.a * n, 0.0); oBack += vec4(c.rgb, 1.0) * a;
   }
   oFar *= 0.25; oNear *= 0.25; oCoc *= 0.25; oBack *= 0.25;
@@ -130,10 +130,10 @@ void main() {
   vec2 px = 2.0 * uSize.zw; ivec2 q = ivec2(gl_FragCoord.xy); vec2 uv = gl_FragCoord.xy * px;
   float turn = noi(vec2(71.0, 3.0)).r * 0.5; vec2 dir = vec2(cos(turn), sin(turn));
   oFar = oNear = oUnder = vec4(0.0);
-  vec4 fw = textureLod(uFar, uv, 3.0);
+  vec4 fw = textureLod(uFar, uv, 3.0); float rf = 0.0;
   if (fw.a > 0.001) {
-    vec4 f0 = texelFetch(uFar, q, 0); float rf = mix(textureLod(uCc, uv, 3.0).r / fw.a, texelFetch(uCc, q, 0).r / max(f0.a, 1e-3), smoothstep(0.0, 0.5, f0.a));
-    float foot = max(rf * ${Math.sqrt(Math.PI / FAR).toFixed(4)}, 1.0), lod = max(log2(foot * 0.5) - 0.1, 0.0); vec2 d = dir;
+    vec4 f0 = texelFetch(uFar, q, 0); rf = mix(textureLod(uCc, uv, 3.0).r / fw.a, texelFetch(uCc, q, 0).r / max(f0.a, 1e-3), smoothstep(0.0, 0.5, f0.a));
+    float foot = max(rf * ${Math.sqrt(Math.PI / FAR).toFixed(4)}, 1.0), lod = max(log2(foot * 0.5) + 0.25, 0.0); vec2 d = dir;
     for (int i = 0; i < ${FAR}; i++) {
       float r = rf * sqrt((float(i) + 0.5) / ${FAR}.0); vec2 u = uv + d * uSize.zw * r; vec4 s = textureLod(uFar, u, lod);
       if (s.a > 0.0) oFar += s * smoothstep(r - 0.6 * foot - 0.5, r + 0.4 * foot, textureLod(uCc, u, lod).r / s.a);
@@ -145,18 +145,30 @@ void main() {
   float rn = 0.0;                                     // the largest near disc that may reach here
   for (int i = 0; i < 5; i++) { vec2 e = i == 0 ? vec2(0.0) : vec2(i < 3 ? -16.0 : 16.0, (i & 1) == 0 ? -16.0 : 16.0); vec4 c = textureLod(uCc, uv + e * px, 4.0); if (c.g > 1e-4) rn = max(rn, c.b / c.g); }
   if (rn <= 0.0) return;
-  float top = rn; rn = min(rn * 1.15 + 1.0, uCoc.w); vec4 un = vec4(0.0);
+  float top = rn; rn = min(rn * 1.15 + 1.0, uCoc.w);
+  // under: a place that is itself not of the nearest things keeps its own light, spread over its own disc, and goes over
+  // to what lies round about as the edge covers it; one that is takes that alone. So both sides of an outline meet
+  vec4 n0 = texelFetch(uNear, q, 0), own = texelFetch(uBack, q, 0), un = vec4(0.0); own.rgb = mix(own.rgb, oFar.rgb * own.a, smoothstep(0.6, 2.8, rf));
+  float c0 = texelFetch(uCc, q, 0).g / max(n0.a, 1e-3);
+  if (n0.a > 0.01 && c0 < 0.65 * top) {
+    float foot = max(c0 * 0.56, 1.0), lod = max(log2(foot * 0.5) + 0.5, 0.0); vec2 d = dir;
+    for (int i = 0; i < 10; i++) {
+      float r = c0 * sqrt((float(i) + 0.5) / 10.0); vec2 u = uv + d * uSize.zw * r; vec4 s = textureLod(uNear, u, lod); d = GOLD * d;
+      if (s.a > 0.0) { float c = textureLod(uCc, u, lod).g / s.a; own += s * (smoothstep(r - 0.5 * foot, r + 0.5 * foot, c) * (1.0 - smoothstep(0.35 * top, 0.65 * top, c))); }
+    }
+  }
   for (int i = 0; i < ${NAR}; i++) {
-    float x = (float(i) + 0.5) / ${NAR}.0, r = rn * pow(x, 0.7), da = 1.4 * pow(x, 0.4) / ${NAR}.0, foot = max(rn * sqrt(3.14159 * da), 1.0), lod = max(log2(foot * 0.5), 0.0), by = 0.1 * (1.1 - r / rn);
+    float x = (float(i) + 0.5) / ${NAR}.0, r = rn * pow(x, 0.7), da = 1.4 * pow(x, 0.4) / ${NAR}.0, foot = max(rn * sqrt(3.14159 * da), 1.0), lod = max(log2(foot * 0.5) + 0.5, 0.0), by = 1.1 - r / rn;
     vec2 u = uv + dir * uSize.zw * r; vec4 s = textureLod(uNear, u, lod); un += textureLod(uBack, u, lod) * by;
     if (s.a > 0.0) {
       float c = max(textureLod(uCc, u, lod).g / s.a, 1.0), on = smoothstep(r - 0.5 * foot, r + 0.5 * foot, c), front = smoothstep(0.35 * top, 0.65 * top, c);
-      oNear += s * (front * on * da * rn * rn / (c * c)); un += s * ((1.0 - front) * (on + by));
+      oNear += s * (front * on * da * rn * rn / (c * c)); un += s * ((1.0 - front) * by);
     }
     dir = GOLD * dir;
   }
   oNear *= 1.06; if (oNear.a > 1.0) oNear /= oNear.a;
-  if (un.a > 1e-4) oUnder = vec4(un.rgb / un.a, 1.0) * smoothstep(0.0, 0.06, un.a);
+  float has = min(own.a * 2.0, 1.0), k = max(1.0 - has, smoothstep(0.12, 0.48, oNear.a)) * smoothstep(0.0, 0.6, un.a);
+  if (has + k > 0.0) oUnder = vec4(mix(own.rgb / max(own.a, 1e-3), un.rgb / max(un.a, 1e-3), k), 1.0) * max(has, k);
 }`,
     // the glow on its way down: thirteen places, so a small light never jumps from one square to the next; the first time
     // single bright pixels count less (no sparks)
@@ -184,7 +196,7 @@ void main() {
     vec4 n[4]; n[0] = texelFetch(uPic, clamp(p + ivec2(1, 0), ivec2(0), m), 0); n[1] = texelFetch(uPic, clamp(p - ivec2(1, 0), ivec2(0), m), 0);
     n[2] = texelFetch(uPic, clamp(p + ivec2(0, 1), ivec2(0), m), 0); n[3] = texelFetch(uPic, clamp(p - ivec2(0, 1), ivec2(0), m), 0);
     float hi = max(max(max(n[0].a, n[1].a), max(n[2].a, n[3].a)), c);
-    if (c < -0.6) { vec4 f = texture(uFarG, vUv); if (f.a > 0.05) B = mix(B, f.rgb / f.a, smoothstep(0.6, 1.8, w)); }
+    if (c < -0.6) { vec4 f = texture(uFarG, vUv); if (f.a > 0.05) B = mix(B, f.rgb / f.a, smoothstep(0.6, 2.8, w)); }
     float e = hi - c;
     if (c < -1.0 && e > 1.0 && hi > -2.5) {                      // an edge before a blurred ground: multisampling mixed the two; keep the edge's share
       vec4 F = vec4(0.0), S = vec4(0.0);              // F: the edge's colour; S: the ground's, on the side away from it
@@ -195,9 +207,10 @@ void main() {
       }
     }
     if (uHow.y > 0.5) {
-      vec2 h = uSize.zw * 1.0; vec4 N = 0.25 * (texture(uNearG, vUv + h) + texture(uNearG, vUv - h) + texture(uNearG, vUv + vec2(h.x, -h.y)) + texture(uNearG, vUv + vec2(-h.x, h.y)));
+      vec4 N = texture(uNearG, vUv);
       vec4 b = texture(uUnder, vUv);                  // under the edge both sides fade to the same, or the thing's own outline would show
-      if (N.a > 0.0) { float k = smoothstep(2.0, 4.0, hi); vec3 g = mix(N.rgb / N.a, b.rgb / max(b.a, 1e-3), b.a); B = mix(B, g, max(k, smoothstep(0.12, 0.48, N.a) * b.a)); }
+      vec4 g = b + vec4(N.rgb, N.a) * (1.0 - b.a);   // (deep inside, where nothing else reaches: its own colour)
+      if (g.a > 1e-3) B = mix(B, g.rgb / g.a, max(smoothstep(0.6, 2.8, hi) * min(g.a * 4.0, 1.0), smoothstep(0.12, 0.48, N.a) * b.a));
       B = N.rgb + (1.0 - min(N.a, 1.0)) * B;
     }
     col = B;
@@ -251,7 +264,7 @@ void main() {
     const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.needsUpdate = true; return t;
   }
   const PASS = {   // each pass's own uniforms beside HEAD's
-    air: ['uVol', 'uRay', 'uEye', 'uTo', 'uZoom', 'uAirK'], join: ['uAirT', 'uAirK', 'uAmb', 'uBeam', 'uShade'], split: [], gather: ['uFar', 'uNear', 'uCc', 'uBack', 'uNearOn'],
+    air: ['uVol', 'uRay', 'uEye', 'uTo', 'uZoom', 'uAirK', 'uShade'], join: ['uAirT', 'uAirK', 'uAmb', 'uBeam'], split: [], gather: ['uFar', 'uNear', 'uCc', 'uBack', 'uNearOn'],
     down: ['uSrc', 'uStep'], rise: ['uSrc', 'uStep'], finish: ['uFarG', 'uNearG', 'uUnder', 'uGlowT', 'uHow', 'uLook', 'uGrain'], up: ['uSrc', 'uGrain'],
   };
   function uniforms() {
@@ -300,7 +313,7 @@ void main() {
   function size(cw, ch, step) {
     const k = Math.min(1, Math.sqrt(MAXPX / (cw * ch))), w = Math.max(8, Math.round(cw * k)), h = Math.max(8, Math.round(ch * k)), hw = Math.ceil(w / 2), hh = Math.ceil(h / 2);
     T.w = w; T.h = h; T.cw = cw; T.ch = ch;
-    need('scene', true, w, h); need('join', step > 1, w, h); need('air', step > 2, Math.ceil(w / 3), Math.ceil(h / 3), { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    need('scene', true, w, h); need('join', step > 1, w, h); need('air', step > 1, Math.ceil(w / 3), Math.ceil(h / 3), { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     need('split', step > 1, hw, hh, Object.assign({ count: 4 }, MIP)); need('gather', step > 1, hw, hh, { count: 3 });
     need('out', w !== cw || h !== ch, w, h);
     const n = Math.max(3, Math.min(7, Math.round(Math.log2(h / 17)))); T.spread = Math.min(1.35, h / (17 << n));   // (the glow's widest ring: the same share of the picture at any size)
@@ -337,14 +350,11 @@ void main() {
     U.uDep.value = R.scene.depthTexture; U.uPic.value = R.scene.texture;
     const blur = step > 1 && ap > 0.004, air = step > 2 ? mood.air * tn.air : 0;
     if (step > 1) {
-      if (air > 0.002) {
-        _m4.multiplyMatrices(D.uCI.value, cam.matrixWorld); U.uRay.value.setFromMatrix4(_m4); U.uEye.value.setFromMatrixPosition(_m4); U.uTo.value.copy(mood.keyDir);
-        const k = -Z * 3.3219281; U.uZoom.value.set(frac(k), t * 0.004, -t * 0.0016, t * 0.0011);
-        cast(r, 'air', R.air); U.uAirT.value = R.air.texture;
-        const M = D.uMed.value, K = D.uKeyC.value, F = D.uFillA.value;
-        U.uAmb.value.set(M.x + 0.12 * F.x, M.y + 0.12 * F.y, M.z + 0.12 * F.z); U.uBeam.value.copy(K);
-      }
+      _m4.multiplyMatrices(D.uCI.value, cam.matrixWorld); U.uRay.value.setFromMatrix4(_m4); U.uEye.value.setFromMatrixPosition(_m4); U.uTo.value.copy(mood.keyDir);
+      const k = -Z * 3.3219281, M = D.uMed.value, F = D.uFillA.value; U.uZoom.value.set(frac(k), t * 0.004, -t * 0.0016, t * 0.0011);
+      U.uAmb.value.set(M.x + 0.12 * F.x, M.y + 0.12 * F.y, M.z + 0.12 * F.z); U.uBeam.value.copy(D.uKeyC.value);
       U.uAirK.value.set(air > 0.002 ? air : 0, 0.06, 0.010, 0); U.uShade.value = tn.shade;
+      cast(r, 'air', R.air); U.uAirT.value = R.air.texture;
       cast(r, 'join', R.join); U.uPic.value = R.join.texture;
       if (blur) {
         cast(r, 'split', R.split); const X = R.split.textures; U.uFar.value = X[0]; U.uNear.value = X[1]; U.uCc.value = X[2]; U.uBack.value = X[3];
