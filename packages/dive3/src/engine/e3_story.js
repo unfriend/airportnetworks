@@ -88,7 +88,7 @@ function buildStory() {
   const sy = s => ` data-say="${esc(s)}"`, mute = ' data-say=""';
   const P = {
     earth: [`<b>The Earth</b>: ${FT('size_earth')} across; ${FT('n_people')}.`,
-      'One zoom that never stops: the ruler under the view and the ladder of powers of ten beside it say how small we have become.'],
+      'One zoom that never stops: the ruler and, to its right, the ladder of powers of ten say how small we have become.'],
     river: [`<b>Europe at dusk</b>: the Alps\' arc, ${FT('alps_arc')}; the Danube, ${FT('danube_len')}, through ${FT('danube_countries')}.`,
       `Vienna\'s light, with Bratislava ${FT('vie_bts')} to the east.`],
     city: [`<b>Vienna</b>, or our drawing of it: ${FT('n_vienna')}, ${FT('size_city_area')}, ${FT('size_city')} across.`,

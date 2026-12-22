@@ -46,7 +46,7 @@ const mat2 GOLD = mat2(-0.73737, 0.67549, -0.67549, -0.73737);
 `;
   const FS = {
     // the air: ambient and beam apart, coloured in join; alpha: the distance it was worked out for, so that join keeps to edges
-    air: `layout(location = 0) out vec4 o; uniform highp sampler3D uVol; uniform mat3 uRay; uniform vec3 uEye, uTo; uniform vec4 uZoom, uAirK;
+    air: `layout(location = 0) out vec4 o; uniform highp sampler3D uVol; uniform mat3 uRay; uniform vec3 uEye, uTo, uOct; uniform vec4 uZoom, uAirK;
 uniform float uShade;
 float touch(float z) {                                // pairs of depths either side: on a flat face, however it leans, the two cancel
   if (z > 24.0 || uShade <= 0.0) return 1.0;
@@ -62,8 +62,8 @@ float touch(float z) {                                // pairs of depths either 
   return 1.0 - uShade * min(occ * 0.05, 0.45);
 }
 float wisp(vec3 p) {                                  // three sizes that follow the fall: each grows out as the next comes in
-  float n = 0.0;
-  for (int i = 0; i < 3; i++) { float x = float(i) - uZoom.x; n += texture(uVol, p * exp2(x) * 0.036 + uZoom.yzw + float(i) * 0.37).r * smoothstep(-1.0, 0.0, x) * (1.0 - 0.8 * smoothstep(0.0, 2.0, x)); }
+  float n = 0.0;                                      // (uOct: each size's own place in the noise, which goes with it when they move up; nothing at either end)
+  for (int i = 0; i < 3; i++) { float x = float(i) - uZoom.x; n += texture(uVol, p * exp2(x) * 0.036 + uZoom.yzw + uOct[i]).r * smoothstep(-1.0, 0.0, x) * (1.0 - smoothstep(0.0, 2.0, x)); }
   return n;
 }
 void main() {
@@ -82,10 +82,10 @@ void main() {
   for (int i = 0; i < 12; i++) {
     vec3 p = uEye + d * (s0 + ds * (float(i) + j));
     float n = wisp(p), low = exp(-0.75 * max(p.y + 0.4, 0.0)), rim = 1.0 - smoothstep(12.0, 30.0, dot(p, p));
-    float den = (0.1 + 2.1 * smoothstep(0.35, 1.1, n)) * low * rim;
+    float den = (0.35 + 0.8 * smoothstep(0.3, 1.1, n)) * low * rim;   // (air, thicker here and thinner there; never patches with clear dark between them, which read as smoke)
     vec3 k = p - uTo * dot(p, uTo);                   // the same all along the light: shafts
     float sh = smoothstep(0.38, 0.72, texture(uVol, k * exp2(-uZoom.x) * 0.05 + 0.61).r * (1.0 - uZoom.x) + texture(uVol, k * exp2(1.0 - uZoom.x) * 0.05 + 0.61).r * uZoom.x);
-    sum += vec2(den, den * (0.1 + 1.8 * sh));
+    sum += vec2(den, den * (0.3 + 0.9 * sh));
   }
   o.xy = sum * ds * sqrt(a) * vec2(1.0, ph);
 }`,
@@ -271,14 +271,14 @@ void main() {
     const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.needsUpdate = true; return t;
   }
   const PASS = {   // each pass's own uniforms beside HEAD's
-    air: ['uVol', 'uRay', 'uEye', 'uTo', 'uZoom', 'uAirK', 'uShade'], join: ['uAirT', 'uAirK', 'uAmb', 'uBeam'], split: [], gather: ['uFar', 'uNear', 'uCc', 'uBack', 'uNearOn'],
+    air: ['uVol', 'uRay', 'uEye', 'uTo', 'uOct', 'uZoom', 'uAirK', 'uShade'], join: ['uAirT', 'uAirK', 'uAmb', 'uBeam'], split: [], gather: ['uFar', 'uNear', 'uCc', 'uBack', 'uNearOn'],
     down: ['uSrc', 'uStep'], rise: ['uSrc', 'uStep'], finish: ['uFarG', 'uNearG', 'uUnder', 'uGlowT', 'uHow', 'uLook', 'uGrain'], up: ['uSrc', 'uGrain'],
   };
   function uniforms() {
     const v = (n, x) => { U[n] = { value: x }; };
     for (const n of ['uPic', 'uDep', 'uNoi', 'uVol', 'uAirT', 'uFar', 'uNear', 'uCc', 'uFarG', 'uNearG', 'uBack', 'uUnder', 'uGlowT', 'uSrc']) v(n, null);
     for (const n of ['uSize', 'uProj', 'uCoc', 'uZoom', 'uAirK', 'uStep', 'uHow', 'uLook']) v(n, new THREE.Vector4());
-    for (const n of ['uEye', 'uTo', 'uAmb', 'uBeam', 'uGrain']) v(n, new THREE.Vector3());
+    for (const n of ['uEye', 'uTo', 'uOct', 'uAmb', 'uBeam', 'uGrain']) v(n, new THREE.Vector3());
     v('uOff', new THREE.Vector2()); v('uRay', new THREE.Matrix3()); v('uShade', 0); v('uNearOn', 0);
   }
   function material(k) {
@@ -359,8 +359,10 @@ void main() {
     if (step > 1) {
       _m4.multiplyMatrices(D.uCI.value, cam.matrixWorld); U.uRay.value.setFromMatrix4(_m4); U.uEye.value.setFromMatrixPosition(_m4); U.uTo.value.copy(mood.keyDir);
       const k = -Z * 3.3219281, M = D.uMed.value, F = D.uFillA.value; U.uZoom.value.set(frac(k), t * 0.004, -t * 0.0016, t * 0.0011);
-      U.uAmb.value.set(M.x + 0.12 * F.x, M.y + 0.12 * F.y, M.z + 0.12 * F.z); U.uBeam.value.copy(D.uKeyC.value);
-      U.uAirK.value.set(air > 0.002 ? air : 0, 0.026, 0.0085, 0); U.uShade.value = tn.shade;
+      const q = Math.floor(k); U.uOct.value.set(frac(q * 0.37), frac((q + 1) * 0.37), frac((q + 2) * 0.37));   // (by the size's own number, never by its row: or the noise jumps at every doubling)
+      U.uAmb.value.set(M.x + 0.12 * F.x, M.y + 0.12 * F.y, M.z + 0.12 * F.z); 
+      const c = Math.max(M.x, M.y, M.z, 1e-4), b = (k, m) => k * (0.25 + 0.75 * m / c), K = D.uKeyC.value; U.uBeam.value.set(b(K.x, M.x), b(K.y, M.y), b(K.z, M.z));   // (lit air is mostly of the medium's own colour: the bare key's warm white lay on the navy as grey dirt)
+      U.uAirK.value.set(air > 0.002 ? air : 0, 0.026, 0.0075, 0); U.uShade.value = tn.shade;
       cast(r, 'air', R.air); U.uAirT.value = R.air.texture;
       cast(r, 'join', R.join); U.uPic.value = R.join.texture;
       if (blur) {
