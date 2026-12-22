@@ -10,13 +10,13 @@
 SETS.liver = function (K) {
   const { THREE } = K, set = K.newSet('liver'), L = ZL('size_liver'), U = ZF('size_liver') / 2, Rd = PL.body.Rd / U, WIDE = .206, Z0 = 0, WHOLE = -.2, Z1 = -2.4, NAME = 'organs.liver', COMB = .56;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = Z => DIVE_PX * WIDE / U * Math.pow(10, L - Z), on = Z => Z < Z0 && Z > Z1;
-  const N = { uComb: { value: null }, uTone: { value: new THREE.Vector2(0, 0) }, uWet: { value: new THREE.Vector2(1, 1) }, uRing: { value: 0 }, uSkinW: { value: 1 }, uVes: { value: 0 }, uLip: { value: 0 }, uRound: { value: 0 }, uDusk: { value: new THREE.Vector2(0, .8) } };
+  const N = { uComb: { value: null }, uTone: { value: new THREE.Vector3(0, 0, 1) }, uWet: { value: new THREE.Vector2(1, 1) }, uRing: { value: 0 }, uSkinW: { value: 1 }, uVes: { value: 0 }, uLip: { value: 0 }, uRound: { value: 0 }, uDusk: { value: new THREE.Vector2(0, .8) } };
   const MOVE = `uniform vec2 uDusk; uniform float uRing, uRound;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { float r = mix(1.0, vKind.w, uRing); vBake.x *= r; vBake.y = mix(vBake.y * mix(1.0, r, 0.6), uDusk.y, uDusk.x); n = normalize(n + uRound * vec3(p.x, 0.0, p.z)); }`;
-  const BODY = `uniform sampler2D uComb; uniform vec2 uTone; uniform float uSkinW, uVes, uLip; uniform vec2 uWet;
+  const BODY = `uniform sampler2D uComb; uniform vec3 uTone; uniform float uSkinW, uVes, uLip; uniform vec2 uWet;
 void d3Body(inout Surf s, vec3 L) {
   vec3 c = texture(uComb, L.xz * ${(1 / COMB).toFixed(4)} + 0.5).rgb;
-  s.alb *= 1.0 + dot(uTone, c.rb - 0.5); s.wet *= uWet.x; s.rough *= uWet.y;
+  s.alb *= uTone.z + dot(uTone.xy, c.rb); s.wet *= uWet.x; s.rough *= uWet.y;
   s.alb = mix(s.alb, vec3(0.09, 0.008, 0.014), c.g * uVes);
   float e = clamp((uPlane - vP.y) * uSkinW, 0.0, 1.0); s.alb = mix(s.alb, vec3(0.62, 0.36, 0.28), (1.0 - e * e) * uLip);
 }
@@ -31,7 +31,7 @@ void d3Body(inout Surf s, vec3 L) {
     },
     update(S) {
       const Z = S.dz, w = Z >= WHOLE; whole.visible = on(Z) && w; if (whole.visible) whole.at(Z, px(Z)); fig.visible = on(Z) && !w; if (!fig.visible) return; fig.at(Z, px(Z));
-      const c = sm(-.2, -.6, Z), a = .24 * sm(-1.15, -1.5, Z); N.uTone.value.set(1.1 * a, .35 * c); N.uWet.value.set(1 - .25 * c - .8 * a, 1 - .6 * c);   // (near, a small crisp light on it instead of a broad one, and a soft mottle)
+      const c = sm(-.2, -.6, Z), a = .24 * sm(-1.15, -1.5, Z); N.uTone.value.set(1.1 * a, .35 * c, 1 - .55 * a - .175 * c); N.uWet.value.set(1 - .25 * c - .8 * a, 1 - .6 * c);   // (near, a small crisp light on it instead of a broad one, and a soft mottle)
       N.uRound.value = 1.1 * sm(-.2, -.6, Z) * (1 - sm(-1.15, -1.5, Z));   // (its light bent as on a rounder ball: the sky's reflection a narrow arc, not a broad band)
       N.uRing.value = sm(-.39, -.5, Z); N.uVes.value = .6 * sm(-.48, -.7, Z); N.uDusk.value.x = sm(-1.2, -1.5, Z);
       N.uLip.value = sm(-1.53, -1.68, Z);   // (on the flat top so thin a skin is a wide disc: it pales as the cut opens, not at once)

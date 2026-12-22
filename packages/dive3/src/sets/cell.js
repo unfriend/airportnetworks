@@ -54,7 +54,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 e = p.xz - uWay.xy; float r = length(e); vUv = (p.xz - e * (uWay.z * clamp(2.4 - 2.5 * r, 0.0, 1.0) / max(r, 0.01)) - uBoxC.xy) * uBoxC.zw;   // (the picture makes way with the things)
   if (vKind.x < 0.5) {
     vBake.z = 0.3 + (r * r - uMode.y) * 11.0;   // (the dome's own shade round its foot)
-    float w = clamp(uDisc.x - r * r * uDisc.y, 0.0, 0.9); vCol.rgb = mix(vCol.rgb, uNuc, w); vBake.w = 1.0 - w;   // (the dome under the floor, seen through it until it is out)
+    float w = clamp(uDisc.x - r * r * uDisc.y, 0.0, 0.9); vCol.rgb = mix(vCol.rgb, uNuc, w); vBake.w = (1.0 - w) * uMode.x;   // (the dome under the floor, seen through it until it is out)
   }
 }`;
 const TUB_BODY = `
@@ -62,10 +62,10 @@ uniform sampler2D uPic; uniform highp vec4 uWay; uniform highp vec2 uMode;
 void d3Body(inout Surf s, vec3 L) {
   if (vKind.x < 0.5) {
     if (vBake.z < 0.1) discard;   // (within the dome there is no floor)
-    s.alb = mix(s.alb, texture(uPic, vUv).rgb, uMode.x * vBake.w);
+    s.alb = mix(s.alb, texture(uPic, vUv).rgb, vBake.w);
     s.ao = min(vBake.z, 1.0); s.sun = s.ao; s.thin = 1.0;
   } else s.alb *= 0.86 + 0.28 * d3G.z;
-  d3Hz.y *= 1.0 - uMed.w * clamp(dot(vP, vP) * uWay.w - 1.1, 0.0, 1.0);
+  d3Hz.y *= clamp(2.1 - dot(vP, vP) * uWay.w, 0.0, 1.0);
 }`;
 // what stands in the room, in the cell's own unit
 const ROOM_MOVE = CELL_SINK + `
@@ -140,7 +140,8 @@ SETS.cell = function (K) {
     update(S, t) {
       const Z = S.dz, s = Math.pow(10, L - Z) * UM, plane = u.uCut.value / s, cut = PLANE - Math.log(1 + Math.exp(1.5 * (PLANE - .4 / s))) / 1.5, tide = (u.uLid.value - (u.uCut.value - u.uTide.value)) / s + cut - plane, way = .5 * (domeR(cut - DEEP) - domeR(PLANE - DEEP));
       const low = tide - 2.5 * (1 - sm(-5.9, -5.66, Z)) / s;   // (once it is bare the floor itself goes down, or its edge would cut across the dome)
-      uGone.value = D3.leave(Z, ...GONE); { const g = uGone.value / s, h = cut - tide + 1.1; uDrop.value.set(1 / (g * g), h, tide * tide); uDropC.value.set(1 / (g * g * UM * UM), h * UM, tide * tide * UM * UM); uWayF.value.w = 2.2 / (uGone.value * uGone.value); } uLow.value.set(low, plane).multiplyScalar(UM);
+      uGone.value = D3.leave(Z, ...GONE); { const g = uGone.value / s, h = cut - tide + 1.1; uDrop.value.set(1 / (g * g), h, tide * tide); uDropC.value.set(1 / (g * g * UM * UM), h * UM, tide * tide * UM * UM); uWayF.value.w = u.uMed.value.w * 2.2 / (uGone.value * uGone.value); }   // (its edge thins out before your own room only)
+      uLow.value.set(low, plane).multiplyScalar(UM);
       uWay.value.z = way; uWay.value.w = cut - PLANE; uWayC.value.z = uWayF.value.z = way * UM; uWayC.value.w = uWay.value.w * UM;
       const d = cut - tide; uMode.value.set(d < .32 ? 1 - sm(0, .32, d) : sm(.32, 1.0, d) * .97, Math.sign(1.5 - tide) * Math.pow((tide > 1.5 ? 9 : domeR(low)) * UM, 2)); uFloor.value = FORMS.tex(d < .32 ? 'cell.lid' : 'cell.floor');
       { const m = uMode.value, k = .96 * Math.exp((DY + NR - Math.max(low, .67)) / .75) * (d < .32 ? 1 - m.x : 1); uDisc.value.set(k, k / R2); }   // (as the lid has it: the dimmer the deeper)
