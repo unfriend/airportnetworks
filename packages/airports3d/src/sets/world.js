@@ -31,7 +31,8 @@ SETS.world = K => {
     world_rnd: 0, world_tgt: 0, world_xrm: 0, world_x: 0, world_iso: -1, world_sel: -1, world_selp: 0 };
   function update(S, t) {
     const U = W.U; U.uTime.value = t; U.uCl.value.set(Math.cos(t * 0.0012), Math.sin(t * 0.0012)); U.uDim.value = S.world_dim;
-    { const c = clamp(S.world_cloud, 0, 1); U.uThin.value.set(1 + 1.6 * (1 - c), 0.35 + 0.65 * c); }
+    { const d = clamp(S.world_dim / 0.8, 0, 1), c = clamp(S.world_cloud, 0, 1) * (1 - 0.85 * d * d * (3 - 2 * d));   // (they go with the stepping back too)
+      U.uThin.value.set(1 + 1.6 * (1 - c), 0.35 + 0.65 * c); }
     U.uSun.value.fromArray(LG.dir(S.world_sunl, S.world_sun)); W.H.deg = S.world_degh; W.H.btw = S.world_btwh;
     for (const p of parts) p.update(S, t);
   }

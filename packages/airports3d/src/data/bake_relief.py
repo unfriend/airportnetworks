@@ -51,7 +51,6 @@ gy = np.zeros_like(fine); gy[1:-1] = (fine[:-2] - fine[2:]) / (2 * d)
 soft = lambda g: g / np.sqrt(1 + (g / 1.6) ** 2)
 gx, gy = soft(gx), soft(gy); say('slopes', np.percentile(np.abs(gx[h > 1500]), [50, 90, 99]))
 # the distance to the water's edge, from the edge's own crossings between pixels
-water = water * (1 - np.clip(np.load(f'{OUT}/ice.npy').astype('f4') * 1.6 - .3, 0, 1))      # (an ice floe is ground to the light and an edge to the surf)
 w = water - .5; xs, ys = [], []
 j, i = np.nonzero(np.signbit(w) != np.signbit(np.roll(w, -1, 1))); a = w[j, i]; b = np.roll(w, -1, 1)[j, i]; xs.append(i + .5 + a / (a - b)); ys.append(j + .5)
 j, i = np.nonzero(np.signbit(w[:-1]) != np.signbit(w[1:])); a = w[j, i]; b = w[j + 1, i]; xs.append(i + .5); ys.append(j + .5 + a / (a - b))

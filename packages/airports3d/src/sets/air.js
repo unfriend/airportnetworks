@@ -119,8 +119,8 @@ uniform vec3 uSun; uniform float uTime, uA, uDim; uniform sampler3D tVol;
 ${CLOUDY}
 // sunlight that has come through the air: white at noon, gold low, red at the edge of the day, then none
 vec3 sunLight(float mu) {
-  float m = 1.0 / (max(mu, 0.0) + 0.045);
-  return vec3(1.0, 0.97, 0.92) * 3.1 * exp(-vec3(0.045, 0.105, 0.235) * (m - 0.95)) * smoothstep(-0.05, 0.10, mu);
+  float m = 1.0 / (max(mu, 0.0) + 0.045) - 0.95; m *= m / (m + 2.2);      // (white till it is quite low: from above the gold is a narrow band)
+  return vec3(1.0, 0.97, 0.92) * 3.1 * exp(-vec3(0.045, 0.105, 0.235) * m) * smoothstep(-0.05, 0.10, mu);
 }
 // the sky's own light on the ground, blue, still there a while after the sun has gone
 vec3 skyLight(float mu) { return mix(vec3(0.010, 0.016, 0.034), vec3(0.20, 0.31, 0.50), smoothstep(-0.20, 0.45, mu)); }
@@ -133,8 +133,10 @@ vec3 haze(vec3 c, vec3 p, vec3 v, float mu, float h) {
 }
 // from light to screen: a film's shoulder, then the screen's curve
 vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }
-// the Earth steps back for the network: greyer, darker, a little blue
-vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, vec3(0.50, 0.62, 0.86) * l * 0.34 + c * 0.10, uDim); }
+// the Earth steps back for the network (world_dim): how far it has (0.3 a third of the way, 0.75 all of it), and what that
+// does to a colour: slate, a third as bright, its light and shade kept (the ground's own share: earth.js)
+float steps() { return smoothstep(0.0, 0.8, uDim); }
+vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, mix(vec3(0.60, 0.75, 1.02) * l, c, 0.20) * 0.50, steps()); }
 float hash1(float n) { return fract(sin(n) * 43758.5453); }
 `;
   // the vertex side: the way to the eye, in the globe's frame (vV), the same whether the globe is turned, scaled or held
