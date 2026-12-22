@@ -688,10 +688,12 @@
       "loading": "Building the globe and plotting its airports",
       "authors": "The app's authors; the voice is the recording of Network theory: Airports",
       "list": "hidden",
+      "minis": "minis.js",
+      "icon": "airports3d.world",
       "needs": 350,
       "engine": 1,
-      "fp": "24e046b372a265c8",
-      "bytes": 19063354,
+      "fp": "6ac3ed6e8c389a4c",
+      "bytes": 19082676,
       "files": {
         "audio/narration.mp3": "5f4b1b8b4f230902",
         "data/col1024-0.avif": "536b35e3642852fc",
@@ -746,7 +748,8 @@
         "data/sky2048-4.avif": "a459a9d1ef72a629",
         "data/sky2048-5.avif": "a4ae67332e20b3aa",
         "main.js": "8f7e4dc1ce851f34",
-        "story.json": "c4eca5ecf8fbba26"
+        "minis.js": "0e5cd1057e4e9a4c",
+        "story.json": "25b6913616c975b2"
       }
     },
     {
