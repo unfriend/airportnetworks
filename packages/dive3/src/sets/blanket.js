@@ -11,12 +11,12 @@
 const BLANKET_WORK = 'flat varying vec3 vMx, vMy, vMz, vLit;\n';
 const BLANKET_MOVE = BLANKET_WORK + `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   mat3 A = mat3(uCI) * mat3(modelMatrix); vMx = normalize(A[0]); vMy = normalize(A[1]); vMz = normalize(A[2]); vLit = uKeyC * 0.10;
-  float u = step(abs(vKind.x - 1.0), 0.5); vCol.rgb = vec3(0.093, 0.075, 0.054) * u; vKind.y *= (1.43 - 0.21 * u) * uBorn;
+  float u = step(abs(vKind.x - 1.0), 0.5); vCol.rgb = vec3(0.075, 0.055, 0.034) * u; vKind.y *= (1.43 + 0.85 * u) * uBorn;
 }`;
 const BLANKET_BODY = BLANKET_WORK + `uniform sampler2D uWool, uLie;
 void d3Body(inout Surf s, vec3 L) {
   vec4 f = texture2D(uLie, vUv); vec2 h = f.xz * 2.0 - 1.0;
-  s.alb += texture2D(uWool, vUv * 8.0).rgb * vKind.y; s.glow = s.alb * vLit;
+  s.alb += texture2D(uWool, vUv * 8.0 + vKind.x * 0.578125).rgb * vKind.y; s.glow = s.alb * vLit;
   s.N = mix(s.N, vMx * h.x + vMy * (1.0 - 0.55 * dot(h, h)) + vMz * h.y, vKind.w); s.ao = mix(s.ao, f.y, vKind.w); s.sun = mix(s.sun, f.w, vKind.w);
 }`;
 // Far off, among the park's own programs (ten at most), the plain dry material does for both: the wool under 60 px, where a tartan is

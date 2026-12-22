@@ -12,7 +12,7 @@ import { read } from '../../../../tools/forms/pack.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), { PL } = createRequire(import.meta.url)('../sets/places.js');
 export const B = PL.body, TOP = 1000 * B.blanketTop, GROUND = TOP - 12, UNIT = 850;   // the wool's top at rest, the grass's foot, mm a body unit
-export const CLOTH = { x: 1600, y: 2000, thick: 6, hem: 10, legs: 292, roll: 25, fringe: 60, tassels: 112, seed: 11 };
+export const CLOTH = { x: 1600, y: 2000, thick: 6, hem: 15, legs: 292, roll: 25, fringe: 60, tassels: 120, seed: 11 };
 // a place in P (mm) to the level's units about the focus, content axes (x east, y up, z south); a direction the same way
 const FO = B.Fo.map(v => v * 1000), Q = Math.SQRT1_2;
 export const turn = v => [Q * (v[0] - v[1]), v[2], -Q * (v[0] + v[1])], back = v => [Q * (v[0] - v[2]), -Q * (v[0] + v[2]), v[1]];
@@ -26,11 +26,11 @@ export function placed(m, f = toUnits, g = turn, s = 1 / UNIT) {
 
 // ---- the things: their middle on the wool, how they are turned (degrees, from P's x towards y), the wool they press flat ----
 export const AT = {
-  basket: { p: [585, -62], turn: -68, foot: [172, 122], soft: 34, sink: 0.5 },
-  book: { p: [-436, 318], turn: 24, foot: [104, 128], soft: 26, sink: 1.5 },
+  basket: { p: [574, -36], turn: -128, foot: [172, 122], soft: 34, sink: 0.5 },
+  book: { p: [-436, 318], turn: 24, foot: [122, 100], soft: 30, sink: 1.5 },
   shoe: { p: [-318, -724], turn: 172, foot: [42, 134], soft: 22, sink: 1 },
   shoeSide: { p: [-452, -560], turn: 118, foot: [46, 134], soft: 22, sink: 1 },
-  apple: { p: [384, -330], turn: 40, foot: [16, 16], soft: 34, sink: -3 },
+  apple: { p: [470, -372], turn: 150, foot: [16, 16], soft: 34, sink: -3 },
 };
 
 // ---- the person: the real one once data/person.bin holds it, else a figure of tubes on PL.body's stations and joints -------
@@ -60,15 +60,15 @@ export function person(F) {
 const C5 = 5, X0 = -940, Y0 = -1130, NX = 377, NY = 453;
 // folds: [places x, y ..], height, half widths left and right of the way, how high it still is at its start and end
 const FOLDS = [
-  [[-292, -96], [-430, -116], [-600, -222], [-815, -300], 26, 30, 46, 0.25, 0.8],
-  [[-262, 96], [-420, 92], [-590, 40], [-815, 66], 16, 32, 24, 0.2, 0.6],
+  [[-292, -96], [-430, -116], [-600, -222], [-815, -300], 40, 27, 40, 0.45, 0.8],
+  [[-262, 96], [-420, 92], [-590, 40], [-815, 66], 25, 28, 22, 0.3, 0.6],
   [[-140, -842], [-112, -910], [-128, -1015], 20, 20, 30, 0.5, 0.9],
   [[40, -780], [96, -850], [118, -930], [190, -1015], 19, 28, 20, 0.3, 0.8],
-  [[336, -420], [470, -452], [620, -560], [815, -590], 25, 42, 28, 0.3, 0.8],
-  [[262, -800], [400, -842], [560, -905], [690, -1015], 20, 22, 36, 0.35, 0.9],
+  [[336, -420], [470, -452], [620, -560], [815, -590], 38, 38, 25, 0.45, 0.8],
+  [[262, -800], [400, -842], [560, -905], [690, -1015], 30, 20, 32, 0.45, 0.9],
   [[24, -168], [60, -330], [70, -520], [38, -690], 17, 40, 34, 0.1, 0.1],
-  [[486, 742], [590, 790], [690, 890], [770, 1015], 24, 26, 40, 0.3, 0.9],
-  [[-196, 520], [-360, 590], [-560, 640], [-815, 742], 24, 42, 27, 0.2, 0.7],
+  [[486, 742], [590, 790], [690, 890], [770, 1015], 34, 24, 36, 0.4, 0.9],
+  [[-196, 520], [-360, 590], [-560, 640], [-815, 742], 36, 38, 24, 0.4, 0.7],
   [[-70, 872], [-120, 930], [-196, 1015], 16, 22, 30, 0.3, 0.8],
   [[230, 380], [380, 330], [560, 372], [815, 330], 17, 26, 38, 0.1, 0.7],
   [[-150, -420], [-300, -400], [-480, -440], [-640, -520], 13, 30, 22, 0.4, 0.05],
@@ -92,7 +92,7 @@ export function ground(F, body = person(F)) {
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
     const x = X0 + i * C5, y = Y0 + j * C5, k = j * NX + i, d = far[k], hx = CLOTH.x / 2, hy = CLOTH.y / 2, e = Math.min(hx - Math.abs(x), hy - Math.abs(y)), s = Math.abs(x) / hx > Math.abs(y) / hy ? y + 3000 * Math.sign(x) : x + 7000 * Math.sign(y);
     // the grass under it, and what the weight squeezes out beside the body
-    let h = 2.4 + 8.5 * fbm(n, x / 240, y / 240, 0.3, 2) + 3.4 * n(x / 105, y / 125, 2.1) + 7.5 * smooth(0, 26, d) * (1 - smooth(34, 150, d)) + 1.2 * smooth(0, 60, d);
+    let h = 2.4 + 8.5 * fbm(n, x / 240, y / 240, 0.3, 2) + 3.4 * n(x / 105, y / 125, 2.1) + 12 * smooth(0, 30, d) * (1 - smooth(38, 140, d)) + 1.2 * smooth(0, 60, d);
     // small rucks round the body, fading out
     h += 3.4 * smooth(8, 34, d) * (1 - smooth(50, 210, d)) * (1 - Math.abs(n(x / 62 + 0.4 * n(y / 90, 1, 2), y / 78, 4.4)) * 2.2);
     // the long folds
@@ -130,8 +130,8 @@ export function cloth(F, g = ground(F)) {
   const fold = (x, y) => D0 + 5 * n((x - y) * Q / 120, 0.4, 2.2);   // where the corner turns, along the diagonal
   const place = (x, y) => {
     const d = (x + y) * Q, m = (x - y) * Q, D = fold(x, y); let a = x, b = y, z = half, up = 0;
-    if (d < D) { const [e, h] = over(D - d, m); a = (D + e + m) * Q; b = (D + e - m) * Q; z = h; up = smooth(70, 150, D - d); }
-    const lift = up * (3.4 * Math.max(0, n(m / 46, d / 60, 5.5)) + 4 * smooth(70, 0, d)), X = a - c.x / 2, Y = b - c.y / 2, w = drift(X, Y);
+    if (d < D) { const [e, h] = over(D - d, m); a = (D + e + m) * Q; b = (D + e - m) * Q; z = h; up = smooth(60, 150, D - d); }
+    const lift = up * (3.4 * Math.max(0, n(m / 46, d / 60, 5.5)) + 4 * smooth(70, 0, d) + 17 * smooth(80, 4, Math.min(x, y))), X = a - c.x / 2, Y = b - c.y / 2, w = drift(X, Y);
     return [X + w[0], Y + w[1], TOP - c.thick + z + g.high(X + w[0], Y + w[1]) + lift];
   };
   // the way out of the wool's upper face (as it lay flat)

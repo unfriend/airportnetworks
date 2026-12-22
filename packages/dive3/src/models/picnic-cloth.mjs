@@ -3,10 +3,10 @@
 import { TAU, add, sub, mul, mad, cross, norm, dot, mix, mix3, smooth, clamp, bell, lin, noise3, fbm, rng } from '../../../../tools/forms/math.mjs';
 import { CLOTH, TOP, GROUND } from './picnic-place.mjs';
 
-export const MAP = 2048, REPEAT = 256;   // mm across the picture of the light; one repeat of the tartan (MAP / REPEAT is whole)
+export const MAP = 2048, REPEAT = 256, TURNED = 148 / 256;   // (TURNED: how far the tartan of the reverse is moved on, so that its lines never run on into those beside it: sets/blanket.js) // mm across the picture of the light; one repeat of the tartan (MAP / REPEAT is whole)
 const Q = Math.SQRT1_2, PALE = lin('#ecdcc0');
 // the tartan, mm from the middle of one repeat, the same both ways: wine in the middle, navy bars with a cream line, thin lines
-const RED = lin('#8c3029'), WINE = lin('#551a1f'), CREAM = lin('#efdfbd'), NAVY = lin('#1f2c4c');
+const RED = lin('#862c26'), WINE = lin('#551a1f'), CREAM = lin('#d8c6a2'), NAVY = lin('#1f2c4c');
 const band = x => { const d = Math.abs(((x / REPEAT + 0.25) % 1 + 1) % 1 - 0.5) * REPEAT, e = (a, b) => smooth(a - 0.7, a + 0.7, d) * (1 - smooth(b - 0.7, b + 0.7, d)); let c = RED; c = mix3(c, WINE, e(-9, 12)); c = mix3(c, NAVY, e(32, 62)); c = mix3(c, CREAM, e(44.5, 49.5)); c = mix3(c, CREAM, e(82, 86)); c = mix3(c, NAVY, e(97, 108)); return c; };
 // the wool's picture, one repeat: a twill of 104 yarns each way, two over and two under, every yarn round, twisted and hairy
 const YARN = REPEAT / 104;
@@ -24,15 +24,17 @@ export const MEAN = (() => { let s = [0, 0, 0]; const n = 128; for (let i = 0; i
 export function lightMap(F, c, bvh, size = 512) {
   const R = 260, half = size / 2, sky = Array.from({ length: 56 }, (_, i) => { const q = Math.sqrt((i + 0.5) / 56), a = i * F.GOLDEN; return [q * Math.cos(a), q * Math.sin(a), Math.sqrt(1 - q * q)]; }), S = [Math.cos(F.D2R * 32) * -Q, Math.cos(F.D2R * 32) * Q, Math.sin(F.D2R * 32)];   // (the park's sun, due west and 32 degrees up, in P)
   const [s1, s2] = F.onb(S), rays = Array.from({ length: 8 }, (_, i) => { const q = Math.sqrt((i + 0.5) / 8) * Math.tan(2.6 * F.D2R), a = i * F.GOLDEN; return norm(add(S, add(mul(s1, q * Math.cos(a)), mul(s2, q * Math.sin(a))))); });
-  const at = (i, j, s) => { const x = clamp((i + 0.5) / s * MAP - 24, 3, c.x - 3), y = clamp((j + 0.5) / s * MAP - 24, 3, c.y - 3), u = (x + y) * Q < c.fold(x, y) - 8 ? -1 : 1, e = Math.min(x, c.x - x), hem = 0.55 * bell((e - 27) / 4.5) - 0.25 * bell((e - 17) / 4), N = norm(add(mul(c.normal(x, y), u), mul(norm(sub(c.place(x + 2, y), c.place(x - 2, y))), hem * (x < c.x / 2 ? 1 : -1)))); return { seam: 1 - 0.38 * bell((e - 29) / 4) - 0.25 * bell((Math.min(y, c.y - y) - 13) / 4), p: mad(c.place(x, y), N, c.thick / 2 + 0.8), N }; };
+  // the shade a flap throws close round its free edges, finer than the rays find it
+  const lip = []; for (let q = 0; q < c.D0 / Q - 60; q += 9) lip.push(c.place(1, q), c.place(q, 1)); const shade = (x, y) => { if (x + y > 900) return 1; const p = c.place(x, y); let d = 1e9; for (const e of lip) d = Math.min(d, Math.hypot(p[0] - e[0], p[1] - e[1])); return 1 - 0.68 * (1 - smooth(5, 42, d)); };
+  const at = (i, j, s) => { const x = clamp((i + 0.5) / s * MAP - 24, 3, c.x - 3), y = clamp((j + 0.5) / s * MAP - 24, 3, c.y - 3), u = (x + y) * Q < c.fold(x, y) - 8 ? -1 : 1, e = Math.min(x, c.x - x), hem = 0.8 * bell((e - 27) / 4.5) - 0.4 * bell((e - 17) / 4), N = norm(add(mul(c.normal(x, y), u), mul(norm(sub(c.place(x + 2, y), c.place(x - 2, y))), hem * (x < c.x / 2 ? 1 : -1)))); const dim = u < 0 ? 1 : shade(x, y); return { dim, seam: (1 - 0.5 * bell((e - 29) / 4) - 0.25 * bell((Math.min(y, c.y - y) - 13) / 4)) * dim, p: mad(c.place(x, y), N, c.thick / 2 + 0.8), N }; };
   const ao = new Float32Array(half * half), out = new Float32Array(4 * size * size), r = rng(3);
   for (let j = 0; j < half; j++) for (let i = 0; i < half; i++) { if ((i - 1) / half * MAP > c.x + 24) { ao[j * half + i] = ao[j * half + i - 1]; continue; } const { p, N } = at(i, j, half), [a, b] = F.onb(N), w = r() * TAU, cw = Math.cos(w), sw = Math.sin(w); let o = 0; for (const h of sky) { const x = h[0] * cw - h[1] * sw, y = h[0] * sw + h[1] * cw, t = bvh.ray(p[0], p[1], p[2], a[0] * x + b[0] * y + N[0] * h[2], a[1] * x + b[1] * y + N[1] * h[2], a[2] * x + b[2] * y + N[2] * h[2], R, false); if (t < R) o += 1 - (t / R) ** 2; } ao[j * half + i] = 1 - o / sky.length; }
   const soft = Float32Array.from(ao); for (let j = 1; j < half - 1; j++) for (let i = 1; i < half - 1; i++) { let s = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) s += ao[(j + b) * half + i + a] * (2 - Math.abs(a)) * (2 - Math.abs(b)); soft[j * half + i] = s / 16; }
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
     const k = 4 * (j * size + i); if ((i - 2) / size * MAP > c.x + 24) { for (let q = 0; q < 4; q++) out[k + q] = out[k - 4 + q]; continue; }
-    const { p, N, seam } = at(i, j, size), u = clamp((i + 0.5) / 2 - 0.5, 0, half - 1.001), v = clamp((j + 0.5) / 2 - 0.5, 0, half - 1.001), a = Math.floor(u), b = Math.floor(v), g = (x, y) => soft[y * half + x]; let sun = 0; if (dot(N, S) > -0.1) for (const d of rays) if (!bvh.hit(p, d, 4000)) sun++;
+    const { p, N, seam, dim } = at(i, j, size), u = clamp((i + 0.5) / 2 - 0.5, 0, half - 1.001), v = clamp((j + 0.5) / 2 - 0.5, 0, half - 1.001), a = Math.floor(u), b = Math.floor(v), g = (x, y) => soft[y * half + x]; let sun = 0; if (dot(N, S) > -0.1) for (const d of rays) if (!bvh.hit(p, d, 4000)) sun++;
     // (N in the content's axes: x east, z south)
-    out[k] = Q * (N[0] - N[1]); out[k + 2] = -Q * (N[0] + N[1]); out[k + 1] = mix(mix(g(a, b), g(a + 1, b), u - a), mix(g(a, b + 1), g(a + 1, b + 1), u - a), v - b) * seam; out[k + 3] = sun / rays.length;
+    out[k] = Q * (N[0] - N[1]); out[k + 2] = -Q * (N[0] + N[1]); out[k + 1] = mix(mix(g(a, b), g(a + 1, b), u - a), mix(g(a, b + 1), g(a + 1, b + 1), u - a), v - b) * seam; out[k + 3] = sun / rays.length * (0.35 + 0.65 * dim);
   }
   // (the sun's edge evened over three places: a shadow on wool has no hard edge)
   const S1 = Float32Array.from({ length: size * size }, (_, k) => out[4 * k + 3]); for (let j = 1; j < size - 1; j++) for (let i = 1; i < size - 1; i++) { let s = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) s += S1[(j + b) * size + i + a] * (2 - Math.abs(a)) * (2 - Math.abs(b)); out[4 * (j * size + i) + 3] = s / 16; }
@@ -54,32 +56,33 @@ export function fineCloth(F, c, cell = 15) {
   m.pig = Float32Array.from({ length: n }, (_, i) => edge(i)); m.thick.fill(c.thick); return F.picked(m, idx);
 }
 // what costs more to lose: the rim, the roll, the folds; what lies under somebody costs nothing
-export const worth = c => (p, N, i, m) => { const e = m.pig[i], hid = c.g.under(p[0], p[1]) < 14 && m.kind[4 * i] === 0; return hid ? 0.02 : (e < 6 ? 4 : e < 20 ? 1.6 : 1) * (m.kind[4 * i] === 1 && e > 20 && p[2] < TOP ? 0.15 : 1); };
+export const worth = c => (p, N, i, m) => { const e = m.pig[i], hid = c.g.under(p[0], p[1]) < 14 && m.kind[4 * i] === 0; return hid ? 0.02 : (e < 3 ? 12 : e < 9 ? 6 : e < 26 ? 1.8 : 1) * (m.kind[4 * i] === 1 && e > 20 && p[2] < TOP ? 0.15 : 1); };
 
 // ---- the fringe: a tassel starts in the hem, goes on past the edge as the cloth does and falls until it lies on what is
-// under it; it leans as it likes. detail 0: twisted strands with a knot's shoulder; 1: flat strands; 2: teeth of several -----
+// under it; it leans as it likes, in pairs that find each other. detail 0: a knot, a twisted strand, a tip frayed in three; 1: flat strands; 2: teeth of several -----
 export function fringe(F, c, detail = 0) {
   let x0 = 0; const r = rng(c.seed + 5), n = c.n, parts = [], pos = [], nrm = [], col = [], tan = [], uv = [], own = [], tones = [], tone = [], idx = [], put = (p, N, k, t, u = 0, v = 0) => { own.push(x0); tone.push(tones[tones.length - 1]); pos.push(...p); nrm.push(...N); col.push(...k); tan.push(...t); uv.push(u, v); return pos.length / 3 - 1; };
   // what is under a place of P: the wool, on the turned corner or beside the edge, else the grass
   const floor = (p, x, y) => { const X = p[0] + c.x / 2, Y = p[1] + c.y / 2; return X > 6 && Y > 6 && X < c.x - 6 && Y < c.y - 6 ? c.top(p[0], p[1]) : GROUND + 7 + 0.35 * (c.g.high(p[0], p[1]) + 2); };
   for (const far of [0, 1]) for (let k = 0; k < c.tassels; k++) {
-    x0 = 6 + (k + 0.5 + 0.34 * (r() - 0.5)) * (c.x - 12) / c.tassels; const L = c.fringe * (0.86 + 0.30 * r()), lean = (r() - 0.5) * 0.34 + 0.42 * n(k / 11, far * 9, 2), bend = (r() - 0.5) * 0.7, W = [], phase = r() * TAU, shade = 0.80 + 0.34 * r(); tones.push(shade);
+    x0 = 6 + (k + 0.5 + 0.34 * (r() - 0.5)) * (c.x - 12) / c.tassels; const L = c.fringe * (0.86 + 0.30 * r()), lean = (r() - 0.5) * 0.30 + 0.60 * n(k / 11, far * 9, 2), bend = (r() - 0.5) * 0.8 + (k % 2 ? -1 : 1) * (0.05 + 0.38 * r()) * smooth(-0.1, 0.3, n(k / 5, 3 + far * 7, 6)), W = [], phase = r() * TAU, shade = 0.80 + 0.34 * r(); tones.push(shade);
     for (let i = 0; i <= 10; i++) { const s = i / 10 * L, a = lean * smooth(0, 14, s) + bend * s / L, x = x0 + s * Math.sin(a), out = -3 + s * Math.cos(a), p = c.place(x, far ? c.y + out : -out); if (i > 0) { const low = floor(p) + 2.6, fall = 0.012 * Math.max(0, s - 4) ** 1.8; p[2] = Math.max(low, p[2] - fall); } W.push(p); }
     const co = mix3(mix3(band(x0), RED, 0.25), CREAM, 0.05), way = u => { const q = clamp(u) * 10, i = Math.min(9, Math.floor(q)); return mix3(W[i], W[i + 1], q - i); }, T = u => norm(sub(way(u + 0.06), way(u - 0.06)));
     if (detail === 0) {
-      const U = [0.0, 0.40, 0.90], R = [4.0, 3.3, 3.9], ids = U.map((u, j) => { const p = way(u), t = T(u), a = norm(cross(t, [0, 0, 1])), b = cross(a, t); return [0, 1, 2, 3].map(s => { const w = phase + s / 3 * TAU, N = add(mul(a, Math.cos(w)), mul(b, Math.sin(w))); return put(mad(p, N, R[j]), N, mul(co, shade), t, u, s / 3); }); });
+      const U = [0.05, 0.22, 0.86], R = [4.7, 2.9, 3.7], ids = U.map((u, j) => { const p = way(u), t = T(u), a = norm(cross(t, [0, 0, 1])), b = cross(a, t); return [0, 1, 2, 3].map(s => { const w = phase + s / 3 * TAU, N = add(mul(a, Math.cos(w)), mul(b, Math.sin(w))); return put(mad(p, N, R[j]), N, mul(co, shade), t, u, s / 3); }); });
       for (let j = 0; j < 2; j++) for (let s = 0; s < 3; s++) { const a = ids[j][s], b = ids[j][s + 1], d = ids[j + 1][s], e = ids[j + 1][s + 1]; idx.push(a, b, e, a, e, d); }
-      const p = way(1); for (let s = 0; s < 3; s++) idx.push(ids[2][s], ids[2][s + 1], s ? pos.length / 3 - 1 : put(p, norm(add([0, 0, 0.8], T(1))), mul(co, shade), T(1), 1, 0.5));
+      const t = T(0.9), a = norm(cross(t, [0, 0, 1])), b = cross(a, t); for (let s = 0; s < 3; s++) { const w = phase + (s + 0.5) / 3 * TAU, N = add(mul(a, Math.cos(w)), mul(b, Math.sin(w))), e = put(add(mad(way(1 - 0.05 * r()), a, 4.2 * Math.cos(w)), [0, 0, Math.max(0, 2 * Math.sin(w))]), norm(add(N, [0, 0, 0.6])), mul(co, shade), t, 1, (s + 0.5) / 3); idx.push(ids[2][s], ids[2][s + 1], e); }
     } else if (detail === 1 || k % 4 === 1) {
-      const wide = detail === 1 ? 3.6 : 9, U = detail === 1 ? [0, 0.5] : [0], ids = U.map(u => { const p = way(u), t = T(u), a = norm(cross(t, [0, 0, 1])); return [-1, 1].map(s => put(add(mad(p, a, s * wide), [0, 0, 1]), norm(add([0, 0, 1], mul(a, s * 0.5))), mul(co, shade), t, u, 0.5 + s * 0.2)); }), e = put(way(1), [0, 0, 1], mul(co, shade), T(1));
+      const wide = detail === 1 ? 3.3 : 9, U = detail === 1 ? [0, 0.5] : [0], ids = U.map(u => { const p = way(u), t = T(u), a = norm(cross(t, [0, 0, 1])); return [-1, 1].map(s => put(add(mad(p, a, s * wide), [0, 0, 1]), norm(add([0, 0, 1], mul(a, s * 0.5))), mul(co, shade), t, u, 0.5 + s * 0.2)); }), e = put(way(1), [0, 0, 1], mul(co, shade), T(1));
       for (let j = 0; j + 1 < ids.length; j++) idx.push(ids[j][0], ids[j][1], ids[j + 1][1], ids[j][0], ids[j + 1][1], ids[j + 1][0]); const z = ids[ids.length - 1]; idx.push(z[0], z[1], e);
     }
   }
-  const m = F.mesh(pos, idx, { nrm, tan }); m.uv = Float32Array.from(uv, (v, i) => (i % 2 ? (REPEAT * (2.25 + 0.5) + 63 + 18 * uv[i - 1] + 24) / MAP : 0)); for (let i = 0; i < uv.length; i += 2) m.uv[i] = clamp((own[i / 2] + (uv[i + 1] - 0.5) * 4 * YARN + 24) / MAP);   // (the yarns of the cloth go on: their colour across, along them the weft's plain red)
+  const BACK = 1 - (3 * TURNED) % 1;   // (the picture is moved on by TURNED a kind, and a tassel is kind 3)
+  const m = F.mesh(pos, idx, { nrm, tan }); m.uv = Float32Array.from(uv, (v, i) => (i % 2 ? (REPEAT * (3 + BACK) + 66 + 24 * uv[i - 1]) / MAP : 0)); for (let i = 0; i < uv.length; i += 2) m.uv[i] = clamp((own[i / 2] + (uv[i + 1] - 0.5) * 4 * YARN + 24 + REPEAT * BACK) / MAP);   // (the yarns of the cloth go on: one twill's width goes round a tassel, so its own colour and the weft's wind about each other, wine at the knot and red further out)
   m.cut = new Float32Array(2 * pos.length / 3); m.col = Float32Array.from(col); m.pig = new Float32Array(pos.length / 3); m.thick.fill(5);
   // every triangle faces the way its corners do
   for (let f = 0; f < m.idx.length; f += 3) { const [a, b, d] = [0, 1, 2].map(k => m.idx[f + k]), P = i => [0, 1, 2].map(k => m.pos[3 * i + k]), N = cross(sub(P(b), P(a)), sub(P(d), P(a))), w = [0, 1, 2].reduce((s, k) => s + N[k] * (m.nrm[3 * a + k] + m.nrm[3 * b + k] + m.nrm[3 * d + k]), 0); if (w < 0) { m.idx[f + 1] = d; m.idx[f + 2] = b; } }
-  return F.paint(m, (p, N, i) => ({ rough: 0.95, part: 3, wet: clamp(0.72 * tone[i]), grain: 1, strength: 0.6, move: 0 }));
+  return F.paint(m, (p, N, i) => ({ rough: 0.95, part: 3, wet: clamp(0.86 * tone[i]), grain: 1, strength: 0.6, move: 0 }));
 }
 
 // ---- its edge on the grass, for whoever sets blades against it --------------------------------------------------------------
