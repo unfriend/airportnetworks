@@ -494,3 +494,26 @@ So the picnic gets a fix round for these four and a close sweep for faults of th
 
 The stops, by dialog: *Straight through* (not the recommended *Keep stop B only*): stops B and C are dropped; the story is
 built whole, measured on q3x throughout, and the owner wears it at the end (stage 6).
+
+## The fix round stopped (22 December 2026, about 04:23 UTC, the owner's word)
+
+The owner: "stop the fix round, note everything down for now". The fix round (workflow `wf_53d5c243-a46`, one Opus builder
+in the worktree `picnic-worn` from `decb96e9`, then a Sonnet review and an Opus fix round) was stopped about eight minutes
+after it began, while its builder was still taking the "before" pictures. Nothing was changed or committed: the worktree
+`.claude/worktrees/picnic-worn` (branch `picnic-worn`) is clean at `decb96e9`, and the review and fix round never ran.
+
+What it had found by then:
+- **The extra arm** (the builder's note, not yet checked by a review): `arms[6]` in the picnic's generator, the left
+  forearm's ellipsoid, is built on axes that are not at right angles (`[d, Rv, UP]`), so it grows a spike along the body's
+  axis; the spike is cut off at the ball of the joint and leaves a jagged stub. From the person's far side (the
+  `armL_far` view) it shows as a cross-shaped piece of arm beside the hand on the belly: the owner's "extra arm sticking out".
+- **The fingers and toes:** at 0.3 m they read as sausage-shaped and swollen at the tips, with no knuckles or nails worth
+  the name (the `handL_top`, `handR_top`, `footL_toes`, `footR_toes` views): the owner's *Blobby or too thick*.
+- **The blanket's corner seam:** not yet looked into.
+- 40 "before" pictures from the seat, the bench's near view, standing and kneeling on both sides and 0.3 m from each hand,
+  foot, the head, the shirt, the shorts, the props and the blanket's corners and edges, made with three scratch tools
+  (`shots.mjs`, `views.mjs`, `probe.mjs`). They are in the session's scratch folder (`worn/build/`), not in the
+  repository, and go with the machine.
+
+To take it up again: start the same fix round (the four faults and the close sweep, as the brief in the step line of
+`docs/now.md` of 04:15 UTC says) from the worktree `picnic-worn`; then stage 3 onwards straight through, the story worn at the end.
