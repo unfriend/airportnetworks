@@ -8,19 +8,16 @@
 // uNm: nanometres to a view unit. uStage: what the light rests on, the bare stretch: how much of its length (0..1), from how far off (nm)
 // the blue shade begins, where it is full, how deep it is. A material's own: uDim how much of that shade it takes, uSpelt 0 where
 // the letters' colours come with the copy
-const DNA_LOOK = { uNm: { value: 1 }, uStage: { value: new THREE.Vector4(1, 14, 44, 0) }, uGone: { value: 0 } };
-const DNA_HEAD = `uniform float uNm, uDim, uSpelt, uGone; uniform vec4 uStage;
+const DNA_LOOK = { uNm: { value: 1 }, uStage: { value: new THREE.Vector4(1, 14, 44, 0) }, uOver: { value: 0 } };
+const DNA_HEAD = `uniform float uNm, uDim, uSpelt, uOver; uniform vec4 uStage;
 float dnaOff(vec3 p, float l) { vec3 a = vec3(-38.0, -12.6, 0.0) * l, d = vec3(17.0, -2.5, 0.0) * l - a; return distance(p, a + d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
 // (the tangle breathes, under half a nanometre; the bare stretch and its two spools stand still)
 vec3 dnaSway(vec3 p) { return 0.27 * smoothstep(17.0, 46.0, dnaOff(p, 1.0)) * sin(uT * vec3(0.52, 0.43, 0.47) + vec3(p.y * 0.031 + p.z * 0.02, p.x * 0.028 + 1.0, p.x * 0.02 + p.y * 0.026 + 2.0)); }
-// P in nanometres. What lies off the stage goes into blue shade; what is far goes over into the very colour that stands behind it
-// (the backdrop is lighter up and towards the light than the haze's one colour), not into something darker
+// P in nanometres. What lies off the stage goes into blue shade; at the very end it goes over into what stands behind it (vBake.z, beside
+// the haze: none in AR, where that is your room), and one lit helix is left
 void dnaShade(vec3 P) {
   float o = smoothstep(uStage.y, uStage.z, dnaOff(P, uStage.x)), k = o * uStage.w * uDim; vCol.rgb = mix(vCol.rgb, 0.36 * vCol.rgb + dot(vCol.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.13, 0.20, 0.52), k); vBake.xy *= 1.0 - 0.45 * k;
-  vec3 c = (uCI * (modelMatrix * vec4(P, 1.0))).xyz, D = normalize(uSeat + normalize(c - uSeat) * uHaze.z); float w = clamp(dot(D, uKey) * 0.5 + 0.5, 0.0, 1.0);
-  float h = 1.0 - exp2(-uHaze.x * max(distance(c, uSeat) - uHaze.y, 0.0)); h = max(1.0 - (1.0 - h) * (1.0 - smoothstep(uClose.x, uClose.y, length(c))), uShare);
-  // how much of the backdrop, and its lightness there (at the very end the rest goes too, and one lit helix is left)
-  vBake.zw = vec2(uMed.w > 0.5 ? 0.0 : mix(h, 1.0, o * uGone), 0.75 + 0.6 * w * w + 0.25 * D.y);
+  vBake.z = uMed.w > 0.5 ? 0.0 : o * uOver;
 }
 `;
 const DNA_MOVES = `${DNA_HEAD}
@@ -36,8 +33,9 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   at.xyz += dnaSway(at.xyz); dnaShade(at.xyz + d3Turn(q, p) * at.w);
 }`;
 const dnaMat = (geo, own, defines) => { const m = D3.mat('lacquer', { geo, crowd: true, grain: true, move: own.move || DNA_MOVES, uniforms: { ...DNA_LOOK, uGrainK: { value: 1.1 }, uGrainA: { value: .08 }, uDim: { value: own.dim === undefined ? 1 : own.dim }, uSpelt: { value: own.spelt === undefined ? 1 : own.spelt } } }); for (const k of defines || []) m.defines[k] = 1;
-  // (the haze is the backdrop's own colour at that place, from dnaShade; nothing here glows)
-  m.fragmentShader = m.fragmentShader.replace('mix(c, uMed.rgb, vHz.x)', 'mix(c, uMed.rgb * vBake.w, vBake.z)').replace(' + uRim * (e * s.ao) + s.glow', ' + uRim * (e * s.ao)'); return m; };
+  // (a surface goes over into what stands behind it by the haze or by dnaShade, whichever is more; nothing here glows)
+  const put = (a, b) => { if (!m.fragmentShader.includes(a)) throw new Error('dive3 chromatin: look.js writes its pixels another way now: ' + a); m.fragmentShader = m.fragmentShader.replace(a, b); };
+  put('mix(c, vFar.rgb, d3Hz.x)', 'mix(c, vFar.rgb, max(d3Hz.x, vBake.z))'); put(' + uRim * (e * s.ao) + s.glow', ' + uRim * (e * s.ao)'); return m; };
 // On a page the view has turned by 111 to 126 degrees when the DNA comes: the bare stretch would lie end on. So on a page the whole
 // scene stands turned back by one fixed angle about the focus, and the stretch lies across the picture as it does round you
 // (turned so, the tangle still lies inside the nucleus). What shows it from afar, the tile chrom.far, takes the same angle there
@@ -84,15 +82,20 @@ function dnaCrowd(name, o) {
   }
   return { meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), of: c.of, P, at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L) };
 }
-// the bones of a set of the DNA: its frame, its parts, what the tests ask. parts(): [{ meshes, at(Z), counts() }], models(Z), load(Z)
+// the bones of a set of the DNA: its frame, its parts, what the tests ask. parts(): makers of { meshes, at(Z), counts() }, models(Z), load(Z)
 function dnaSet(K, key, o) {
-  const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey), nm = 2e-9 / Math.pow(10, L); let P = [];
+  const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey), nm = 2e-9 / Math.pow(10, L); let P = [], todo = null;
   return Object.assign(set, {
     L, Lkey, child: diveChild(key), files: ['dna'], far: o.far || null, prime: [], labels: [], mats: [], nm,
-    build() { P = o.parts(set, nm); for (const p of P) for (const m of p.meshes) { m.scale.setScalar(nm); set.group.add(m); set.mats.push(m.material); } for (const p of P) set.prime.push(...p.geos); return false; },
+    // (a part a load step: parts() gives a maker of each)
+    build() {
+      if (!todo) { P = []; todo = o.parts(set, nm); }
+      const p = todo.shift()(); P.push(p); for (const m of p.meshes) { m.scale.setScalar(nm); set.group.add(m); set.mats.push(m.material); } set.prime.push(...p.geos);
+      if (todo.length) return true; todo = null; return false;
+    },
     update(S) {
       const Z = S.dz, ease = (a, b) => { const x = Math.min(1, Math.max(0, (a - Z) / (a - b))); return x * x * (3 - 2 * x); }, k = ease(-7.45, -8.3);
-      DNA_LOOK.uNm.value = dnaUnit(Z); DNA_LOOK.uStage.value.set(1 - .5 * k, 15 - 12 * k, 46 - 34 * k, .8 * ease(-6.45, -7.15) + .1 * k); DNA_LOOK.uGone.value = ease(-7.96, -8.28);
+      DNA_LOOK.uNm.value = dnaUnit(Z); DNA_LOOK.uStage.value.set(1 - .5 * k, 15 - 12 * k, 46 - 34 * k, .8 * ease(-6.45, -7.15) + .1 * k); DNA_LOOK.uOver.value = ease(-7.96, -8.28);
       set.group.quaternion.set(...DIVE.Q[key]); if (!DIVE.xr) set.group.quaternion.premultiply(_dnaQ.setFromAxisAngle(_dnaUp, dnaYaw() * Math.PI / 180));
       for (const p of P) p.at(Z);
     },
@@ -150,16 +153,16 @@ function dnaThread() {
   return { meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), P, of: 'dna.chain', at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L) };
 }
 
-// at the end the reader has gone over into the backdrop altogether (uGone), and need not be drawn; in AR there is no backdrop
+// at the end the reader has gone over into the backdrop altogether (uOver), and need not be drawn; in AR there is no backdrop
 const dnaOver = Z => Z < -8.285 && !DIVE.ar;
 SETS.chromatin = function (K) {
   const S = PL.dna.spools[0];
   return dnaSet(K, 'chromatin', {
     far: 'chrom.far',
     parts: () => [
-      dnaCrowd('dna.spools', { size: 11, r: 5.6, order: 1, mat: (l, geo) => dnaMat(geo, { spelt: l ? 1 : 0 }) }),
-      (r => Object.assign(r, { at: (at => Z => { at(Z); if (dnaOver(Z)) for (const m of r.meshes) m.visible = false; })(r.at) }))(dnaCrowd('dna.readers', { size: 14, r: 7.5, order: 1, mat: (l, geo) => dnaMat(geo, { dim: .3 }) })),   // (pale behind the stretch: it takes little of the shade)
-      dnaThread(),
+      () => dnaCrowd('dna.spools', { size: 11, r: 5.6, order: 1, mat: (l, geo) => dnaMat(geo, { spelt: l ? 1 : 0 }) }),
+      () => (r => Object.assign(r, { at: (at => Z => { at(Z); if (dnaOver(Z)) for (const m of r.meshes) m.visible = false; })(r.at) }))(dnaCrowd('dna.readers', { size: 14, r: 7.5, order: 1, mat: (l, geo) => dnaMat(geo, { dim: .3 }) })),   // (pale behind the stretch: it takes little of the shade)
+      dnaThread,
     ],
     models(Z, P) {
       const px = dnaPx(S.at, 11, Z), t = dnaPx([12, -1, -40], 2.2, Z), gone = Z < dnaTill(S.at, 5.6), R = PL.dna.reader.at, rd = dnaPx(R, 14, Z), past = Z < dnaTill(R, 7.5) || dnaOver(Z);
@@ -167,6 +170,6 @@ SETS.chromatin = function (K) {
         { name: 'dna.reader', px: rd, level: past ? -1 : dnaLevel(rd, P[1].P, 12), levels: P[1].P.map((q, l) => ({ px: q, tris: FORMS.geo('dna.reader', l).userData.tris })), here: !past, life: true },
         { name: 'dna.chain', px: t, level: dnaLevel(t, P[2].P, 3), levels: [{ px: 39, tris: 96 }, { px: 3, tris: 8 }], here: true, life: true }];
     },
-    load: Z => [{ family: 'lacquer', share: Math.min(.4, .4 * Math.pow(10, -6.6 - Z)), over: 1.5, ops: 213 }],
+    load: (Z, P) => [{ family: 'lacquer', share: Math.min(.4, .4 * Math.pow(10, -6.6 - Z)), over: 1.5, ops: D3.ops(P[0].meshes[0].material).f }],
   });
 };

@@ -26,10 +26,10 @@ function dnaNear(crowds) {
 SETS.helix = function (K) {
   return dnaSet(K, 'helix', {
     parts() {
-      const N = ['dna.rungs.at', 'dna.rungs.gc'], near = dnaNear(N.map(n => FORMS.crowd(n)));
-      return N.map((n, k) => dnaCrowd(n, { size: 2.2, r: 1.1, grown: true, near: [4.5, 11.5], order: 0, more: () => near[k], first: (i, top) => (top > 98.5 ? 50 : 80), mat: (l, geo, last) => dnaMat(geo, { spelt: l === last ? 0 : 1 }, ['DNA_RUNG']) }));
+      const N = ['dna.rungs.at', 'dna.rungs.gc']; let near = null;
+      return N.map((n, k) => () => dnaCrowd(n, { size: 2.2, r: 1.1, grown: true, near: [4.5, 11.5], order: 0, more: () => (near = near || dnaNear(N.map(n => FORMS.crowd(n))))[k], first: (i, top) => (top > 98.5 ? 50 : 80), mat: (l, geo, last) => dnaMat(geo, { spelt: l === last ? 0 : 1 }, ['DNA_RUNG']) }));
     },
     models: (Z, P) => P.map(p => { const px = dnaPx([0, 0, 0], 2.2, Z); return { name: p.of, px, level: dnaLevel(px, p.P, p.P[2]), levels: p.P.map((q, l) => ({ px: q, tris: FORMS.geo(p.of, l).userData.tris })), here: true }; }),
-    load: Z => [{ family: 'lacquer', share: Math.min(.32, .035 * Math.pow(10, -7.5 - Z)), over: 1.3, ops: 185 }],
+    load: (Z, P) => [{ family: 'lacquer', share: Math.min(.32, .035 * Math.pow(10, -7.5 - Z)), over: 1.3, ops: D3.ops(P[0].meshes[0].material).f }],
   });
 };

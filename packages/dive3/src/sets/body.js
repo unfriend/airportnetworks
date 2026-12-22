@@ -8,7 +8,7 @@
 //   .02 to -.20      the trunk turns to glass: its skin and cloth thin out to a veil that is thickest at the edges
 //   -.34 to -.50     the lid's veil goes
 //   -.42 to -.56     the glass closes from the ends towards the opening and is skin again
-//   -1.20            head and limbs let go (the haze over what lies near, uClose, has them by then); -1.7 to -2.1 the trunk goes too
+//   -1.02 to -1.45   the whole figure is let go from outside in (D3.leave, uGone), the blanket with it: all of it is past the closing haze
 // Glass is drawn as ONE layer: the trunk still writes its depth, and its faces stand in the file in the order they hide each other (person.mjs, nearFirst),
 // so of two faces behind each other only the nearer shows. It is a mesh of its own over the same data, so nothing is made on the way.
 const BODY_AIR = `uniform vec3 uAx, uAy, uAz; uniform float uAir;
@@ -30,24 +30,24 @@ const BODY_GLASS_AIR = BODY_AIR.replace('void d3Move', 'varying vec2 vGl; unifor
 }`);
 const BODY_GLASS = BODY_SKIN + `varying vec2 vGl; uniform vec2 uVeil;
 vec4 d3Thin(vec3 c) {
-  c = mix(c, uMed.rgb * vGl.x, vHz.x);
+  c = mix(c, vFar.rgb * vGl.x, d3Hz.x);
   c = uFin > 0.5 ? d3Curve(c + 0.12 * vGl.y) - 0.4234 * vGl.y : min(c, vec3(8.0));
-  return vec4(c, vGl.x) * (vHz.y * uVeil.y);
+  return vec4(c, vGl.x) * (d3Hz.y * uVeil.y);
 }
 `;
 SETS.body = function (K) {
   const { THREE } = K, set = K.newSet('body'), key = 'body', L = ZL('size_person'), U = ZF('size_person') / 2, PX = [354, 151, 30, 10], WIDE = 1.7 / U, FO = PL.body.Fo;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, f) => a + (b - a) * f;
   // the hand-overs' places on the fall
-  const GLASS = [.02, -.20], LID = [-.34, -.50], SHUT = [-.42, -.56], LIMBS = -1.2, TRUNK = [-1.7, -2.1];
+  const GLASS = [.02, -.20], LID = [-.34, -.50], SHUT = [-.42, -.56], LEAVE = [-1.02, -1.45, 9, 2], GONE = -1.46;
   // the trunk's outline at a height y of P: [centre x, half breadth, middle z, half depth, exponent] (test D's distance)
   const ring = y => { const T = PL.body.stations, h = y + .877; let i = 0; while (i < T.length - 2 && h < T[i + 1][0]) i++; const f = sm(T[i][0], T[i + 1][0], h), [w, a, b] = [1, 2, 3].map(k => T[i][k] + (T[i + 1][k] - T[i][k]) * f); return [.030, w, (a + b) / 2, (a - b) / 2, PL.body.exponent ? PL.body.exponent(h) : 2.4]; };
   const edge = (y, a) => { const [x, w, z, d, n] = ring(y), c = Math.cos(a), s = Math.sin(a); return [x + w * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), y, z + d * Math.sign(s) * Math.pow(Math.abs(s), 2 / n)]; };
   let own = null, trio, body, trunk, glass, lid, more = [];
   const V = v => new THREE.Vector3(...v), wide = Z => DIVE_PX * WIDE * Math.pow(10, L - Z), level = Z => { const w = wide(Z); if (w < PX[3] * 2 / 3) return -1; const i = PX.findIndex(p => w >= p); return i < 0 ? 3 : i; };
   // what they share: the body's axes (for the glass's edge and the breath), the light in skin, the grain
-  const N = { uAx: { value: V([1, 0, 0]) }, uAy: { value: V([0, 1, 0]) }, uAz: { value: V([0, 0, 1]) }, uGl: { value: new THREE.Vector4(0, 0, 1, 1) }, uAir: { value: 0 }, uShare: { value: 0 }, uWrapA: { value: V([.77, .88, .92]) }, uWrapB: { value: V([.23, .12, .08]) }, uGrainK: { value: 42.5 }, uGrainA: { value: .35 }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } };
-  const skin = (geo, more) => D3.mat('wet', { geo, grain: true, move: BODY_AIR, body: BODY_SKIN, uniforms: Object.assign({}, N, more) });
+  const N = { uAx: { value: V([1, 0, 0]) }, uAy: { value: V([0, 1, 0]) }, uAz: { value: V([0, 0, 1]) }, uGl: { value: new THREE.Vector4(0, 0, 1, 1) }, uAir: { value: 0 }, uGone: { value: 1e4 }, uWrapA: { value: V([.77, .88, .92]) }, uWrapB: { value: V([.23, .12, .08]) }, uGrainK: { value: 42.5 }, uGrainA: { value: .35 }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } };
+  const skin = geo => D3.mat('wet', { geo, grain: true, leave: true, move: BODY_AIR, body: BODY_SKIN, uniforms: Object.assign({}, N) });
   function thin(geo, uniforms) {
     const m = D3.mat('wet', { geo, grain: true, move: BODY_GLASS_AIR, body: BODY_GLASS, uniforms: Object.assign({}, N, uniforms) }), line = 'gl_FragColor = d3FinO(d3Light(s, V));';
     if (!m.fragmentShader.includes(line)) throw new Error('dive3 body: look.js ends its pixels another way now, and the glass with it');
@@ -58,7 +58,7 @@ SETS.body = function (K) {
   const person = {
     update(S, t) {
       const Z = S.dz, w = wide(Z), k = level(Z), see = glassy(Z), o1 = Math.min(1, Math.max(0, (Z - SHUT[0]) / (SHUT[1] - SHUT[0]))), out = .6 * o1 + .4 * sm(0, 1, o1), near = sm(GLASS[0], GLASS[1], Z);
-      body.visible = Z > LIMBS; trunk.visible = Z > TRUNK[1]; if (body.visible) body.at(Z, w); if (trunk.visible) trunk.at(Z, w);
+      body.visible = trunk.visible = Z > GONE; if (body.visible) { body.at(Z, w); trunk.at(Z, w); } N.uGone.value = D3.leave(Z, ...LEAVE);
       const M = trunk.children[0]; glass.visible = see && M.visible; if (see) M.visible = false; lid.visible = lidOn(Z); lid.renderOrder = near < 1 ? 3 : 4;   // (first while a lining behind it still fades)
       lid.material = lid.userData[see ? 'thin' : 'skin'];
       for (const m of trio) { m.uniforms.uMorph.value = M.material.uniforms.uMorph.value; m.uniforms.uBorn.value = 1; }
@@ -66,22 +66,22 @@ SETS.body = function (K) {
       const o = N.uGl.value, a = mix(mix(.125, .165, near), .030, out), b = mix(mix(.15, .215, near), .030, out);
       o.set(mix(.030, FO[0], out) - FO[0], mix(.190, FO[1], out) - FO[1], 1 / a, 1 / b);
       glass.material.uniforms.uVeil.value.set(near * (1 - .45 * out), 1); lid.userData.thin.uniforms.uVeil.value.set(near, 1 - sm(LID[0], LID[1], Z));
-      N.uAir.value = .004 / U * sm(-.3, -.12, Z) * sm(1.0, .7, Z) * (.5 - .5 * Math.cos(t * 2 * Math.PI / 4.4)); N.uShare.value = sm(TRUNK[0], TRUNK[1], Z);
+      N.uAir.value = .004 / U * sm(-.3, -.12, Z) * sm(1.0, .7, Z) * (.5 - .5 * Math.cos(t * 2 * Math.PI / 4.4));
     },
-    load(Z) { return Z > TRUNK[1] && level(Z) >= 0 ? [{ family: 'wet', share: Math.min(.5, .1 * Math.pow(10, .3 - Z)), over: 1.2, ops: D3.ops(glassy(Z) ? glass.material : trunk.children[0].material).f, name: 'person' }] : []; },
+    load(Z) { return Z > GONE && level(Z) >= 0 ? [{ family: 'wet', share: Math.min(.5, .1 * Math.pow(10, .3 - Z)), over: 1.2, ops: D3.ops(glassy(Z) ? glass.material : trunk.children[0].material).f, name: 'person' }] : []; },
     counts(Z) {
-      const k = level(Z), c = { draws: 0, tris: 0, points: 0, segs: 0, glass: glassy(Z) ? .2 : 0, models: [{ name: 'person.body', px: wide(Z), level: Z > LIMBS ? k : -1, levels: PX.map((px, l) => ({ px, tris: tris('person.body', l) })), here: Z > LIMBS }] };
-      if (k >= 0) for (const [n, on, l] of [['person.body', Z > LIMBS, k], ['person.trunk', Z > TRUNK[1], k], ['person.lid', lidOn(Z), 0]]) if (on) { c.draws++; c.tris += tris(n, l); }
+      const k = level(Z), c = { draws: 0, tris: 0, points: 0, segs: 0, glass: glassy(Z) ? .2 : 0, models: [{ name: 'person.body', px: wide(Z), level: Z > GONE ? k : -1, levels: PX.map((px, l) => ({ px, tris: tris('person.body', l) })), here: Z > GONE }] };
+      if (k >= 0) for (const [n, on, l] of [['person.body', Z > GONE, k], ['person.trunk', Z > GONE, k], ['person.lid', lidOn(Z), 0]]) if (on) { c.draws++; c.tris += tris(n, l); }
       return c;
     },
   };
   return Object.assign(set, {
-    L, Lkey: 'size_person', child: diveChild(key), files: ['person', 'organs'], far: 'person.far', prime: [], labels: [],
+    L, Lkey: 'size_person', child: diveChild(key), files: ['person', 'organs', 'blanket'], far: 'person.far', prime: [], labels: [],
     build(K2, F) {
       const G = set.group, g0 = FORMS.geo('person.trunk', 0), gl = FORMS.geo('person.lid', 0);
       // (a direction of P as the content has it; times U: metres from the focus along it)
       N.uAx.value.copy(V(diveRotP([U, 0, 0]))); N.uAy.value.copy(V(diveRotP([0, U, 0]))); N.uAz.value.copy(V(diveRotP([0, 0, 1])));
-      body = FORMS.figure('person.body', l => skin(FORMS.geo('person.body', l), { uShare: { value: 0 } })); trunk = FORMS.figure('person.trunk', l => skin(FORMS.geo('person.trunk', l)));
+      body = FORMS.figure('person.body', l => skin(FORMS.geo('person.body', l))); trunk = FORMS.figure('person.trunk', l => skin(FORMS.geo('person.trunk', l)));
       const veil = () => ({ uVeil: { value: new THREE.Vector2(0, 1) } }), mesh = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; o.matrixAutoUpdate = false; G.add(o); return o; };
       G.add(body, trunk); glass = mesh(g0, thin(g0, veil()), 'person.glass'); lid = mesh(gl, skin(gl), 'person.lid'); lid.userData = { skin: lid.material, thin: thin(gl, veil()) };
       trio = [glass.material, lid.userData.thin, lid.userData.skin]; glass.renderOrder = lid.renderOrder = 4;   // over what lies in the body

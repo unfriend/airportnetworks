@@ -21,15 +21,16 @@ void d3Body(inout Surf s, vec3 L) {
 }`;
 // Far off, among the park's own programs (ten at most), the plain dry material does for both: the wool under 60 px, where a tartan is
 // one colour, the things under 130.
-const blanketFar = geo => D3.mat('dry', { geo, uniforms: { uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
+const BLANKET_GONE = { value: 1e4 };   // (how it is let go, with the person on it: D3.leave)
+const blanketFar = geo => D3.mat('dry', { geo, leave: true, uniforms: { uGone: BLANKET_GONE, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
 const blanketMat = (geo, l) => {
   if (l > 2) return blanketFar(geo);
   const wool = FORMS.tex('blanket.wool'), lie = FORMS.tex('blanket.light'); wool.wrapS = wool.wrapT = THREE.RepeatWrapping;
-  return D3.mat('dry', { geo, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uWool: { value: wool }, uLie: { value: lie }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
+  return D3.mat('dry', { geo, leave: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uGone: BLANKET_GONE, uWool: { value: wool }, uLie: { value: lie }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
 };
-const blanketThings = (geo, l) => l > 1 ? blanketFar(geo) : D3.mat('gloss', { geo, grain: true, uniforms: { uGrainK: { value: 46 }, uGrainA: { value: .45 }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
+const blanketThings = (geo, l) => l > 1 ? blanketFar(geo) : D3.mat('gloss', { geo, grain: true, leave: true, uniforms: { uGone: BLANKET_GONE, uGrainK: { value: 46 }, uGrainA: { value: .45 }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
 function D3_BLANKET(set, K, F) {
-  const G = new THREE.Group(), LET = -1.2, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
+  const G = new THREE.Group(), LET = -1.46, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
   if (!FORMS.has('mesh', 'blanket.cloth')) { console.warn('dive3: data/blanket.bin is not loaded (body.js names it in `files`)'); return none; }
   const parts = [['blanket.cloth', blanketMat, Z => Math.min(.5, .2 * Math.pow(10, .3 - Z))], ['blanket.things', blanketThings, Z => Math.min(.08, .02 * Math.pow(10, .3 - Z))]].map(([name, mat, share]) => {
     const f = FORMS.figure(name, l => mat(FORMS.geo(name, l), l)), b = FORMS.geo(name, 0).userData.box, size = Math.max(...b[1]); G.add(f);
@@ -39,7 +40,7 @@ function D3_BLANKET(set, K, F) {
   const px = (p, Z) => { const s = Math.pow(10, set.L - Z); for (let i = 0; i < 3; i++) at[i] = p.mid[i] * s; return D3.px(at, p.size * s); };
   const level = (p, w) => { const P = p.stats.px; if (w < P[P.length - 1] * 2 / 3) return -1; const i = P.findIndex(v => w >= v); return i < 0 ? P.length - 1 : i; };
   return {
-    update(S) { const Z = S.dz; for (const p of parts) p.f.at(Z, Z > LET ? px(p, Z) : 0); },
+    update(S) { const Z = S.dz; BLANKET_GONE.value = D3.leave(Z, -1.02, -1.45, 9, 2); for (const p of parts) p.f.at(Z, Z > LET ? px(p, Z) : 0); },
     load(Z) { return Z > LET ? parts.filter(p => level(p, px(p, Z)) >= 0).map(p => { const m = p.f.children[0].material; return { family: m.userData.d3.family, share: p.share(Z), over: 1, ops: D3.ops(m).f, name: p.name }; }) : []; },
     counts(Z) {
       const c = none.counts(); for (const p of parts) { const w = px(p, Z), k = Z > LET ? level(p, w) : -1; c.models.push({ name: p.name, px: w, level: k, levels: p.stats.tris.map((tris, i) => ({ tris, px: p.stats.px[i] })), here: Z > LET }); if (k >= 0) { c.draws++; c.tris += p.stats.tris[k]; } }
