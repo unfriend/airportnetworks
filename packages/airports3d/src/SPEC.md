@@ -35,11 +35,13 @@ last drawn), `eye`, `dist`, `xr`.
 
 `LG.GLSL` gives a fragment: `sunLight(mu)`, `skyLight(mu)` (mu = dot(place, uSun)), `haze(colour, place, toEye, mu, height)`,
 `finish(colour)` (light to screen: every lit thing ends in it), `cloudAt(p)` (a place in the clouds' drifting frame: cloud
-cover there is `textureCube(tSky, cloudAt(p)).b`), `tVol` (a tiling 3D noise: `.a` soft noise about 0.5, `.rgb - 0.5` its
-gradient). Pictures as cubes looked up by direction: `tCol` land colour; `tDat` slope east, slope north, signed way to the
-water (`(b * 255 - 128) / 127`, + over water, 1 = 1.6 degrees); `tSky` night lights, the sea's tone, clouds; `tFlow`
+cover there is `cloudy(textureCube(tSky, q).b, q)` with `q = cloudAt(p)`: thinned by `cloud` and `dim`, and thinned like weather
+over the place a near viewer looks at, by `uClear`; never in a headset), `tVol` (a tiling 3D noise: `.a` soft noise about 0.5, `.rgb - 0.5` its
+gradient). Pictures as cubes looked up by direction: `tCol` the land's colour, and the bottom's where the water is shallow, the ice's where it is frozen; `tDat` slope east, slope north, signed way to the
+water (`(b * 255 - 128) / 127`, + over water, 1 = 1.6 degrees); `tSky` the square root of the night lights, the sea's tone (1 deep, 0.25 the open surface, below it how much of
+`tCol`'s colour shows, 0 all), clouds (0 clear ground, 1 the whitest); `tFlow`
 currents east and north, ground height / 0.05; `tComm` the communities' colours over their airports' ground. `dimmed(colour)`
-(before `finish`) is what `world_dim` does to the Earth.
+(before `finish`) is what `world_dim` does to the Earth, `steps()` how far it has stepped back (0 to 1).
 
 Render order: ground 0, shadows and ground decals 1 to 2, airports and towers 3, route lines 4, air 5, clouds 6, planes and
 highlights 7 to 8, sky behind all (-10). Solid things write depth and are drawn front to back whatever the order.
@@ -49,7 +51,7 @@ highlights 7 to 8, sky behind all (-10). Solid things write depth and are drawn 
 | Param | What | Read by |
 | --- | --- | --- |
 | `sun`, `sunl` | the longitude and latitude the sun stands over | all, by `uSun` |
-| `dim` | 0 to 1: the Earth steps back (darker, greyer) so the network stands out | earth, life |
+| `dim` | 0 to 1: the Earth steps back (0.3 a little, 0.75 dark slate, the clouds nearly gone) so the network stands out | earth, life |
 | `cloud` | the clouds' share, 0 to 1 | earth |
 | `planes` | the share of the everyday flights in the air, 0 to 1 | planes |
 | `life` | ships, smoke, aurora ..., 0 to 1 | life |

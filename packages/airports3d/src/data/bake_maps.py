@@ -1,7 +1,7 @@
 """The living globe's maps, step 1: real measurements as six cube faces (see README.md in this folder for every source).
 usage: python3 bake_maps.py <raw folder> <work folder> [face size, 2048]
 Raw folder: etopo.nc (NOAA ETOPO 2022, 60 arc seconds), bm/ and night/ (NASA GIBS tiles, 8 x 4 of 2,048 px), cl/ (VIIRS true
-colour of one day from two satellites, 4 x 2 of 2,048 px), currents.nc (NOAA geostrophic currents). Writes numpy arrays the
+colour of two days from two satellites, 4 x 2 of 2,048 px), currents.nc (NOAA geostrophic currents), lakes/ and ocean/ (Natural Earth). Writes numpy arrays the
 other steps read. Nothing here is drawn by hand: a face's pixel is a direction, looked up in the measured maps.
 """
 import sys, os, time
@@ -48,6 +48,18 @@ sea = sea_full & ndi.binary_dilation(sea_keep, iterations=6)
 say('sea', sea.mean())
 box = lambda a: np.asarray(Image.fromarray(a.astype('f4')).resize((W, H), Image.BOX), 'f4')
 seaf = box(sea)                                          # the share of sea in a pixel of the 8k map
+# land that lies below the sea's level (the Caspian's plain, the Dutch polders) is no sea: there Natural Earth's coast counts
+import shapefile
+from PIL import ImageDraw
+im = Image.new('L', (W * 2, H * 2), 0); dr = ImageDraw.Draw(im)
+for s in shapefile.Reader(os.path.join(RAW, 'ocean', 'ne_10m_ocean')).iterShapes():
+    parts = list(s.parts) + [len(s.points)]; rings = [[((x + 180) / 360 * W * 2, (90 - y) / 180 * H * 2) for x, y in s.points[a:b]] for a, b in zip(parts, parts[1:])]
+    area = [sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(g, g[1:] + g[:1])) for g in rings]
+    for a, g in sorted(zip(area, rings), key=lambda t: -abs(t[0])): dr.polygon(g, fill=255 if a > 0 else 0)
+ocean = np.asarray(im.resize((W, H), Image.BOX), 'f4') / 255; low = ndi.binary_opening(seaf - ocean > .6, iterations=3); low[int((90 + 60) / 180 * H):] = False
+# (and the seas that hang on by a strait narrower than the grid, such as Marmara, are sea)
+ocean[int((90 + 60) / 180 * H):] = 0; seaf = np.maximum(seaf, np.minimum(ocean, box(sea_full)))
+seaf = np.where(ndi.binary_dilation(low, iterations=8), np.minimum(seaf, ocean), seaf); say('below the sea', low.mean())
 h = np.maximum(box(np.where(sea, 0, np.maximum(z, 0))), 0); depth = np.maximum(box(np.where(sea, -z, 0)), 0)
 del z
 np.save(f'{OUT}/seaf.npy', seaf.astype('f2')); np.save(f'{OUT}/h.npy', h); np.save(f'{OUT}/depth.npy', depth)

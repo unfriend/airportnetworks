@@ -55,3 +55,15 @@ def noise(shape_dirs, freq, seed, octaves=4):
         p = np.stack([v[..., i] * freq * 2 ** o + 17.3 * o for i in range(3)])
         out = out + amp * map_coordinates(g, p, order=1, mode='grid-wrap'); tot += amp; amp *= .5
     return out / tot
+
+def shallows(c, water, icecon):
+    """from Blue Marble (c, 0 to 1, 8k): how much of the water's colour is the bottom's, a reef's or a river's (0 to 1), and that
+    colour (linear): turquoise over white sand and coral, a muted brown-green where the water is thick with mud or algae"""
+    H, W = water.shape; lat = np.abs(90 - (np.arange(H) + .5) / H * 180)[:, None]; wet = (water > .97).astype('f4')
+    ice = np.repeat(np.repeat(icecon, 2, 0), 2, 1) < .02; ok = np.maximum(blur(wet, .06), .15)
+    c = np.stack([np.clip(blur(c[..., k] * wet, .06) / ok, 0, 1) for k in range(3)], -1) * (water > .3)[..., None]
+    q = np.clip((np.maximum(c[..., 1], c[..., 0]) - .075) / .27, 0, 1) * ice * np.clip((62 - lat) / 8, 0, 1); q = q * q * (3 - 2 * q)
+    lin = np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); L = (lin @ np.array([.2126, .7152, .0722], 'f4'))[..., None]
+    z = np.clip((lin[..., 2:] / (lin[..., 1:2] + 1e-4) - .62) / .5, 0, 1)
+    mud = (L + (lin - L) * .42) / (1 + 6 * L) * np.array([1.14, 1.0, 1.02], 'f4') * 1.05; reef = lin * np.array([1, .82, .78], 'f4') + np.array([.024, 0, 0], 'f4')
+    return q, mud + (reef - mud) * z

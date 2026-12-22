@@ -4,6 +4,7 @@ const EARTH = W => {
   const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 };
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
   const surf = mat('ground', {
+    defines: { MEAN: (Math.log2(LG.F) - 7).toFixed(1) },
     uniforms: { uComm: UM },
     vs: `
 attribute float aH; varying vec3 vP, vV; varying float vH;
@@ -13,39 +14,64 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fs: `
-uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; float cover(vec3 q) { return cloudy(textureCube(tSky, q).b, q); } varying vec3 vP, vV; varying float vH;
+uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; const mat3 TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6); float cover(vec3 q) { return cloudy(textureCube(tSky, q).b, q); } varying vec3 vP, vV; varying float vH;
 void main() {
   vec3 p = normalize(vP), v = normalize(vV);
   vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)), nn = cross(p, e);
   vec4 d = textureCube(tDat, p), s = textureCube(tSky, p);
   vec2 g = (d.rg * 255.0 - 128.0) / 127.0 * 1.6;
   float coast = (d.b * 255.0 - 128.0) / 127.0;                      // the way to the water's edge: + over water, 1 = 1.6 degrees
+  float mu = dot(p, uSun), vz = max(dot(p, v), 0.0), dist = length(vV), slope = min(length(g), 1.0);
+  vec4 n1 = texture(tVol, p * 9.0), n2 = texture(tVol, p * 31.0);
+  float near = 1.0 - smoothstep(0.25, 1.3, dist), stepped = steps();
+#ifdef PAGE
+  // near by the map's own detail runs out (a texel is 0.0008 wide): finer noise takes over, each octave gone before a pixel
+  // is as wide as it is (its mips say so)
+  vec4 n3 = texture(tVol, p * 113.0 + n1.rgb * 0.3), n4 = vec4(0.5), n5 = vec4(0.5); float close = 1.0 - smoothstep(0.15, 0.75, dist); vec3 px3 = dFdx(p), py3 = dFdy(p), off = vec3(0.0);
+  if (close > 0.0) {
+    // (each octave is turned and gently bent, or the noise's own tiles would show side by side; bent more, it looks like fur)
+    n4 = textureGrad(tVol, TURN * p * 419.0 + n1.rgb * 0.8, TURN * px3 * 419.0, TURN * py3 * 419.0); n5 = textureGrad(tVol, p * TURN * 1613.0 + n2.rgb * 0.5, px3 * TURN * 1613.0, py3 * TURN * 1613.0);
+    off = ((n3.rgb - 0.5) * 0.0026 + (n4.rgb - 0.5) * 0.0013) * close;                      // (ragged edges: shores, woods, snow)
+    coast += ((n3.a - 0.5) * 0.034 + (n4.a - 0.5) * 0.016) * close;
+  }
+  vec3 raw = textureGrad(tCol, p + off, px3, py3).rgb;
+#else
+  vec3 raw = textureCube(tCol, p).rgb;
+#endif
   float px = fwidth(coast) + 1e-4, sea = smoothstep(-0.7 * px, 0.7 * px, coast);
-  float mu = dot(p, uSun), vz = max(dot(p, v), 0.0);
-  float dist = length(vV);
 
   // the clouds' shadow, cast along the sun's rays from their height
   vec3 cs = normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16)));
-  float shade = cover(cloudAt(cs)); shade = 1.0 - 0.56 * smoothstep(0.10, 0.9, shade) * smoothstep(0.0, 0.12, mu);
+  float shade = cover(cloudAt(cs)); shade = 1.0 - 0.62 * smoothstep(0.08, 0.85, shade) * smoothstep(0.0, 0.12, mu);
 
   vec3 sun = sunLight(mu), sky = skyLight(mu), c;
   // ---- the land
-  vec3 alb = textureCube(tCol, p).rgb; alb *= alb;
-  vec4 n1 = texture(tVol, p * 9.0), n2 = texture(tVol, p * 31.0);
-  float near = smoothstep(1.3, 0.25, dist);
-  alb *= 1.0 + (n1.a - 0.5) * 0.18 + (n2.a - 0.5) * 0.55 * near;
-  vec3 dn = (n2.rgb - 0.5) * 0.5 * near * (0.15 + min(length(g), 1.0));
+  raw *= raw; vec3 alb = raw * (1.0 + (n1.a - 0.5) * 0.18 + (n2.a - 0.5) * 0.45 * near), dn = (n2.rgb - 0.5) * 0.5 * near * (0.15 + slope);
 #ifdef PAGE
-  vec4 n3 = texture(tVol, p * 113.0); float close = smoothstep(0.75, 0.15, dist);
-  alb *= 1.0 + (n3.a - 0.5) * 0.85 * close; dn += (n3.rgb - 0.5) * 0.6 * close * (0.12 + min(length(g), 1.0));
+  if (close > 0.0) {
+    float snow = smoothstep(0.28, 0.55, raw.b), green = smoothstep(-0.02, 0.22, (raw.g - raw.r) / (raw.g + 0.004)) * (1.0 - snow), lum = dot(raw, vec3(0.3, 0.6, 0.1)), flat1 = 1.0 - smoothstep(0.10, 0.45, slope);
+    // woods: dark, clumped; fields between them where the land is level and neither forest nor desert: a patch, a tone
+    float clump = smoothstep(0.38, 0.62, n4.a * 0.6 + n5.a * 0.4), farm = flat1 * smoothstep(0.025, 0.05, lum) * (1.0 - smoothstep(0.12, 0.20, lum)) * (1.0 - snow);
+    alb *= mix(1.0, mix(0.55, 1.30, clump), close * (0.25 + 0.75 * green) * (1.0 - 0.8 * snow));
+    vec3 cq = p * 620.0 + (n3.rgb - 0.5) * 1.8 + (n4.rgb - 0.5) * 0.5, id = floor(cq); float wide = 620.0 * max(length(px3), length(py3)), tone = hash1(dot(id, vec3(1.0, 57.0, 113.0)));
+    alb *= 1.0 + (mix(vec3(0.62, 0.70, 0.66), vec3(1.50, 1.38, 1.12), tone) - 1.0) * farm * close * 0.55 * (1.0 - smoothstep(0.15, 0.6, wide));
+    // deserts: gravel and rock, paler sand blown over them
+    float dry = smoothstep(0.10, 0.20, lum) * (1.0 - snow) * smoothstep(0.0, 0.25, (raw.r - raw.g) / (raw.r + 0.004)); alb *= mix(vec3(1.0), mix(vec3(0.80, 0.76, 0.73), vec3(1.05, 1.04, 1.03), smoothstep(0.32, 0.62, n3.a * 0.42 + n2.a * 0.30 + n4.a * 0.28)), dry * close);
+    // bare rock where it is steep, through the snow too
+    float rock = smoothstep(0.50, 0.95, slope + (n3.a - 0.5) * 0.9 + (n4.a - 0.5) * 0.7) * close;
+    alb = mix(alb, vec3(0.105, 0.096, 0.088) * (0.55 + 0.9 * n4.a), rock * mix(0.55, 0.72, snow));
+    dn += ((n3.rgb - 0.5) * 0.6 * (0.12 + slope) + (n4.rgb - 0.5) * 0.65 * (0.08 + slope) + (n5.rgb - 0.5) * 0.45 * (0.08 + slope)) * close;
+  }
 #endif
-  vec3 n = normalize(p - e * g.x * 1.25 - nn * g.y * 1.25 + dn);
+  // stepped back (world_dim): slate, its relief kept and drawn a little deeper, its colours nearly gone
+  alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
+  vec3 n = normalize(p - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + dn);
   float nl = max(dot(n, uSun), 0.0);
   // (a slope that looks away from a low sun is in its own shade, softly)
   vec3 land = alb * (sun * nl * shade + sky * (0.75 + 0.25 * dot(n, p)));
 
   // ---- the sea
-  float deep = smoothstep(0.25, 1.0, s.g), shoal = smoothstep(0.27, 0.05, s.g);      // (the sea's tone: src/data/bake_sky.py)
+  float deep = smoothstep(0.25, 1.0, s.g), shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);      // (the sea's tone: src/data/bake_sky.py; the shallows' own colour is in tCol)
   vec3 cur = textureCube(tFlow, p).rgb * 2.0 - 1.0; vec3 fl = (e * cur.x + nn * cur.y);
   // the currents: a pattern carried along by them, in two turns that hand over to each other
   float ph = uTime * 0.05, f0 = fract(ph), f1 = fract(ph + 0.5), k = abs(f0 * 2.0 - 1.0);
@@ -65,28 +91,48 @@ void main() {
   float rz = 1.0 - max(dot(reflect(-v, sn), p), 0.0);
   float glint = a2 / (3.14159 * q * q) * fs * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz));
   vec3 water = mix(vec3(0.0075, 0.040, 0.066), vec3(0.0036, 0.0150, 0.040), sqrt(deep));
-  water = mix(water, mix(vec3(0.018, 0.085, 0.088), vec3(0.036, 0.185, 0.205), shoal), smoothstep(0.02, 0.75, shoal));
-  water *= 0.80 + 0.42 * str;
-  vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4) + sky * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + sun * glint * shade * 2.2;
+  // (from far off the open sea is nearly black, its blue the air's; the sea's ice lies over the water like a shoal, white and dull)
+  float ice = shoal * smoothstep(0.22, 0.45, raw.g), wet = 1.0 - ice;
+  water *= (0.80 + 0.42 * str) * mix(1.0, 0.62, smoothstep(0.5, 1.6, dist)); water = mix(water, raw * (0.80 + 0.42 * mix(0.48, str, wet)), shoal * mix(0.90, 1.0, ice)); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
+  vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4) + (sky * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + sun * glint * shade * 2.2 * smoothstep(-0.02, 0.10, mu)) * wet * (1.0 - 0.72 * stepped);
   // (the sky in the water: deep blue overhead, pale near the horizon)
   // the surf: lines that run in to the shore and break up
   float sh = coast * 16.0, run = sin(sh * 6.2831 * 1.4 + uTime * 0.9 + (n1.a - 0.5) * 9.0);
-  float foam = smoothstep(0.9, 0.0, sh) * (0.20 + 0.80 * smoothstep(0.1, 0.95, run)) * smoothstep(0.42, 0.66, n2.a);
-  seaC = mix(seaC, vec3(0.62, 0.70, 0.74) * (sun * max(mu, 0.0) * shade + sky), foam * 0.42 * near);
+  float foam = (1.0 - smoothstep(0.0, 0.9, sh)) * (0.20 + 0.80 * smoothstep(0.1, 0.95, run)) * smoothstep(0.42, 0.66, n2.a);
+#ifdef PAGE
+  foam *= smoothstep(-0.16, -0.02, (textureLod(tDat, p, MEAN).b * 255.0 - 128.0) / 127.0);      // (no surf on a lake or up a river's mouth: much land round about)
+#endif
+  seaC = mix(seaC, vec3(0.62, 0.70, 0.74) * (sun * max(mu, 0.0) * shade + sky), foam * 0.42 * (1.0 - smoothstep(0.12, 0.55, dist)));
   c = mix(land, seaC, sea);
 
   // ---- the night: cities, seen through the clouds as a glow
-  float night = smoothstep(0.06, -0.10, mu), li = s.r * s.r * (0.55 + 0.9 * n2.a) * min(1.0, 0.35 + vz);
-  c += (vec3(1.0, 0.60, 0.25) * li * 1.35 + vec3(1.0, 0.84, 0.60) * li * li * 1.5) * night * (1.0 - 0.6 * smoothstep(0.1, 0.8, cover(cloudAt(p))));
-    c = dimmed(haze(c, p, v, mu, vH));
-  // the communities wash over the ground in their colours, more where it is dark
-  if (uComm > 0.003) { vec3 w = textureCube(tComm, p).rgb; w = mix(vec3(dot(w, vec3(0.33))), w, 0.82); c = c * (1.0 - 0.55 * uComm * max(w.r, max(w.g, w.b))) + w * w * uComm * (0.10 + 0.55 * dot(c, vec3(0.33))) * (1.0 - 0.55 * sea); }
+  float night = 1.0 - smoothstep(-0.10, 0.06, mu), li = s.r * s.r, under = cover(cloudAt(p));
+  if (night > 0.0 && li > 0.0004) {
+    // a town is a web of lit streets, brighter where the town is wide, with dark gaps between them: no blob is ever white
+    float web = 0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(n2.a - 0.5)));
+#ifdef PAGE
+    float mass = textureLod(tSky, p, 2.8).r, wide4 = 419.0 * 12.0 * max(length(px3), length(py3)), fine4 = 1.0 - smoothstep(0.70, 2.20, wide4);
+    float roads = 1.0 - smoothstep(0.0, 0.055, abs(n3.a - 0.5)), lanes = mix(0.28, 1.0 - smoothstep(0.0, 0.05, abs(n4.a - 0.5)), fine4), dots = mix(0.32, smoothstep(0.46, 0.68, n4.a * 0.45 + n5.a * 0.55), fine4);
+    web = mix(web, (0.04 + 0.30 * roads + 0.22 * lanes + (1.15 + 0.5 * roads) * dots) * (0.22 + 1.15 * mass * mass), close);
+#endif
+    li *= web * min(1.0, 0.35 + vz); li = li / (1.0 + 0.8 * li);
+    c += mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, li)) * li * 1.35 * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, under));
+  }
+  c = dimmed(haze(c, p, v, mu, vH));
+  // the communities (world_wcomm): the ground's own light and shade in their colours; by night a faint light of their own,
+  // laid over the relief from the north-west as on a printed map
+  if (uComm > 0.003) {
+    vec3 w = textureCube(tComm, p).rgb; float m = max(w.r, max(w.g, w.b)); w = mix(vec3(dot(w, vec3(0.33))), w, 0.80) / max(m, 0.03);
+    float l = dot(c, vec3(0.30, 0.55, 0.15)), rel = clamp(dot(n, p * 0.60 + nn * 0.52 - e * 0.60) * 1.6, 0.0, 1.8);
+    c = mix(c, w * (l * 1.35 + 0.075 * rel * rel * (0.35 + 1.6 * sqrt(dot(raw, vec3(0.3, 0.6, 0.1))))), smoothstep(0.02, 0.80, m) * uComm * 0.55 * (1.0 - 0.85 * sea));
+  }
   gl_FragColor = vec4(finish(c), uA);
 }` });
   const ground = new THREE.Mesh(L.mesh || new THREE.SphereGeometry(1, 128, 64), surf); ground.name = 'ground'; ground.renderOrder = 0; group.add(ground);
 
-  // ================= the clouds: one shell round their tops; a line of sight is followed down through them in short steps,
-  // so a cloud has a body, a lit side and a shaded one, and is seen from its side when we look along the ground =================
+  // ================= the clouds: one shell round their tops. From far off they are the satellite's own picture, every tone
+  // of it, with the light laid over its relief; near by a line of sight is followed down through them in short steps, so a
+  // cloud has a body, a lit side and a shaded one, and is seen from its side when we look along the ground =================
   const ST = PAGE ? (LG.SMALL ? 10 : 24) : 5, C0 = 1.0068, CT = 0.0092, sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);
   const cloud = mat('clouds', {
     defines: { FACE: LG.F.toFixed(1), FAR: (Math.log2(LG.F) - 5.6).toFixed(2), STEPS: ST, C0: C0.toFixed(6), CT: CT.toFixed(6) },
@@ -99,50 +145,61 @@ uniform samplerCube tSky; varying vec3 vP, vV;
 float cover(vec3 q, float l) { return cloudy(textureLod(tSky, q, l).b, q); }
 void main() {
   vec3 v = normalize(vV), p0 = normalize(vP); float dist = length(vV), b = dot(vP, v), q = b * b - ((C0 + CT) * (C0 + CT) - C0 * C0);
-  // the way through the layer: down to its floor, or out again past the Earth's edge
-  float way = q > 0.0 ? b - sqrt(q) : 2.0 * b, st = way / float(STEPS), mu = dot(p0, uSun);
-  // how wide a pixel is there, and a step: nothing finer is read (inside the branch below the card could not tell)
-  float px = max(length(dFdx(v)), length(dFdy(v))) * dist, fine = max(px, st * 0.4), lc = max(0.0, log2(fine * FACE * 0.64)), lv = max(0.0, log2(fine * 48.0 * 24.0));
-  vec3 cp = cloudAt(p0), cv = cloudAt(v), cs = cloudAt(uSun); vec4 n1 = texture(tVol, cp * 6.0 + uTime * 0.0012);
-  float a = 0.0, lit = 0.0, sees = max(max(textureLod(tSky, cp, FAR).b, textureLod(tSky, cp - cv * way * 0.5, FAR).b), textureLod(tSky, cp - cv * way, FAR).b);
-  if (sees > 0.012) {
+  // the way through the layer: down to its floor, or, past the Earth's edge, to where it comes lowest (what lies behind that is
+  // hidden or a pixel's worth: followed on, the steps would leap from pixel to pixel)
+  float gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr, st = way / float(STEPS), mu = dot(p0, uSun);
+  // how wide a pixel is there, and a step: nothing finer is read (inside the branch below the card could not tell); towards
+  // the Earth's edge a pixel covers a long strip of cloud, and is read as wide
+  float px = max(length(dFdx(v)), length(dFdy(v))) * dist, fine = max(px, st * 0.75), g1 = clamp(gr, 0.03, 1.0), lp = max(0.0, log2(px * FACE * 0.64 / (sqrt(g1) * min(1.0, g1 / 0.12)))), lc = max(0.0, log2(fine * FACE * 0.64)), lv = max(0.0, log2(max(px, st * 0.30) * 48.0 * 24.0));
+  vec3 cv = cloudAt(v), cs = cloudAt(uSun), x0 = cloudAt(vP); vec4 n1 = texture(tVol, x0 * 6.0 + uTime * 0.0012);
+  float far = smoothstep(0.42, 0.85, dist), day = smoothstep(-0.04, 0.55, mu);
+
+  // ---- the picture: how much cloud the satellite saw where the line of sight comes to mid height
+  vec3 xm = normalize(x0 - cv * way * 0.45), ts = cs - xm * dot(cs, xm); ts /= max(length(ts), 0.05);
+  // (past the Earth's edge it is seen from its side: as high as it is thick)
+  float side = q > 0.0 ? 0.0 : clamp((sqrt(max(dot(vP, vP) - b * b, 0.0)) - C0) / CT, 0.0, 1.0); lp += 2.0 * smoothstep(0.0, 0.3, side);
+  float c1 = cover(xm, lp), c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), t2 = c0 * c0, a2 = 1.0 - exp(-3.1 * t2 * clamp(way / CT * 0.7, 1.0, 4.0)), lit2 = 0.60 + 0.42 * smoothstep(0.35, 1.0, c0);
+  // its relief: what is thicker than its neighbour on the sun's side catches the light, what is thinner lies in its shade
+  float low = 1.0 - smoothstep(0.05, 0.75, mu), r1 = 0.0;
 #ifdef PAGE
-    float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.5;
+  if (c0 > 0.01) r1 = (c1 - cover(xm + ts * 0.0035, lp + 0.6)) * 0.65 + (c1 - cover(xm + ts * 0.0120, lp + 2.0)) * 0.55;
 #else
-    float jit = 0.0;
+  if (c0 > 0.01 && far > 0.0) r1 = c1 - cover(xm + ts * 0.0035, lp + 0.6);
 #endif
-    // from far off the clouds are what the satellite saw, thin where it saw them thin; near by they are bodies
-    float far = smoothstep(0.7, 2.4, dist), rough = 0.85 - 0.60 * far, thick = mix(2800.0, 640.0, far), was = -1.0, half1 = 0.12 - 0.08 * far - (n1.a - 0.5) * 0.55 * (1.0 - far), reach = 0.0042 + 0.010 * far;
-    vec3 x0 = cloudAt(vP);
+  lit2 *= clamp(1.0 + r1 * (0.55 + 1.25 * low) * smoothstep(0.02, 0.20, gr), 0.35, 1.35);
+  float a = 0.0, lit = 0.0;
+  float w0 = far < 1.0 ? textureLod(tSky, x0, FAR).b : 0.0, w1 = far < 1.0 ? textureLod(tSky, x0 - cv * way, FAR).b : 0.0;
+  if (max(w0, w1) > 0.012) {
+    float was = -1.0, low1 = 1.0 + 2.5 * (1.0 - smoothstep(0.0, 0.14, gr)) * (1.0 - smoothstep(0.25, 0.80, dist)), half1 = 0.13 - (n1.a - 0.5) * 0.25;
     for (int i = 0; i <= STEPS; i++) {
-      vec3 x = x0 - cv * st * (float(i) + jit); float r = length(x), hh = clamp((r - C0) / CT, 0.0, 1.0);
+      vec3 x = x0 - cv * st * float(i); float r = length(x), hh = clamp((r - C0) / CT, 0.0, 1.0);
+      float hk = low1 * mix(3.4, 0.85, smoothstep(0.10, 0.62, mix(w0, w1, float(i) / float(STEPS))));      // (a small cloud alone is a low one, not a post; and none stands up like a wall behind the horizon of a near viewer)
       vec4 n2 = textureLod(tVol, x * 24.0 - uTime * 0.0030, lv);
-      vec3 wp = (n2.rgb - 0.5) * 0.0045;
-      float cov = cover(x + wp, lc);
+      vec3 wp = (n2.rgb - 0.5) * 0.0020;
+      float cov = min(1.0, cover(x + wp, lc) * 1.25);
       // round at the top and at the floor; the billows eat into it, the finer the nearer
-      float body = cov * 1.05 + (n2.a - 0.5) * rough * smoothstep(0.0, 0.3, cov) - half1 - 0.85 * hh * hh - 0.30 * smoothstep(0.16, 0.0, hh);
+      float body = cov * 1.05 + (n2.a - 0.5) * 0.36 * smoothstep(0.0, 0.3, cov) - half1 - hk * hh * hh - 0.30 * (1.0 - smoothstep(0.0, 0.16, hh));
 #ifdef PAGE
-      if (body > -0.3 && cov > 0.02) { body += (textureLod(tVol, x * 83.0 + uTime * 0.0045, lv + 1.8).a - 0.55) * 0.60 * (1.0 - far); if (dist < 0.9) body += (textureLod(tVol, x * 231.0 - uTime * 0.0060, lv + 3.3).a - 0.5) * 0.32 * smoothstep(0.9, 0.3, dist); if (dist < 0.3) body += (textureLod(tVol, x * 617.0 + uTime * 0.0080, lv + 4.7).a - 0.5) * 0.26 * smoothstep(0.3, 0.1, dist); }
+      if (body > -0.3 && cov > 0.02) { body += (textureLod(tVol, x * 83.0 + uTime * 0.0045, lv + 1.8).a - 0.52) * 0.62; if (dist < 0.9) body += (textureLod(tVol, x * 231.0 - uTime * 0.0060, lv + 3.3).a - 0.5) * 0.32 * (1.0 - smoothstep(0.3, 0.9, dist)); if (dist < 0.3) body += (textureLod(tVol, x * 617.0 + uTime * 0.0080, lv + 4.7).a - 0.5) * 0.26 * (1.0 - smoothstep(0.1, 0.3, dist)); }
 #endif
       // the cloud between the last step and this one, its edge found on the line between the two
-      float hi = max(was, body), seg = min(was, body) > 0.0 ? 0.5 * (was + body) : hi > 0.0 ? 0.5 * hi * hi / max(hi - min(was, body), 1e-4) : 0.0; was = body;
+      float hi = max(was, body), lo = min(was, body), seg = lo > 0.0 ? 0.5 * (was + body) : hi > 0.0 ? 0.5 * hi * hi / max(hi - lo, 1e-4) : 0.0, len = st * (was < 0.0 && body > 0.0 ? body / (body - was) : 1.0); was = body;
       if (seg > 0.0005) {
-        float dens = min(seg, 0.36 + far);
+        // the light is asked for where the line of sight ends in it, not where the step happened to fall, or long steps would show as shelves
+        float dens = min(seg, 0.36); x += cv * (len - min(len, 0.0005 / max(dens, 0.02))); hh = clamp((length(x) - C0) / CT, 0.0, 1.0);
         // how much cloud stands between here and the sun
-        vec3 xs = x + cs * reach; float hs = clamp((length(xs) - C0) / CT, 0.0, 1.5);
-        float ds = max(0.0, cover(xs + wp, lc + 0.7) * 1.05 + (textureLod(tVol, xs * 24.0 - uTime * 0.0030, lv).a - 0.5) * rough - half1 - 0.85 * hs * hs);
-        ds = mix(ds, max(0.0, 0.17 + 1.5 * (ds - body) + (0.55 - n2.a) * 0.35), far);
-        float l = exp(-ds * 4.2) * (0.86 + 0.16 * far) + 0.14 * hh;
-        float k = (1.0 - exp(-dens * st * thick)) * (1.0 - a);
+        vec3 xs = x + cs * 0.0042; float hs = clamp((length(xs) - C0) / CT, 0.0, 1.5);
+        float ds = max(0.0, min(1.0, cover(xs + wp, lc + 0.7) * 1.25) * 1.05 + (textureLod(tVol, xs * 24.0 - uTime * 0.0030, lv).a - 0.5) * 0.36 - half1 - hk * hs * hs);
+        float l = exp(-ds * 4.2) * 0.86 + 0.14 * hh, k = (1.0 - exp(-dens * st * 2800.0)) * (1.0 - a);
         lit += (l * (0.55 + 0.45 * hh) + 0.05) * k; a += k; if (a > 0.985) break;
       }
     }
-    lit /= max(a, 1e-3); a = min(a * 1.015, 1.0);
+    lit = lit / max(a, 1e-3) * (0.30 + 0.72 * lit2); a = min(a * 1.015, 1.0);      // (the satellite's tones on the bodies too)
   }
-  // the thin veil round the thick clouds, drawn out in streaks
-  float ve = smoothstep(0.0, 0.9, cover(cp + (n1.rgb - 0.5) * 0.03, max(lc, 3.5)) * (0.4 + 1.2 * n1.a)) * 0.22; lit = mix(0.75, lit, a / max(a + ve * (1.0 - a), 1e-3)); a += ve * (1.0 - a);
-  a *= uA * smoothstep(0.0, 0.10 + 0.22 * smoothstep(0.7, 2.4, dist), b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu));
-  vec3 c = vec3(0.94, 0.96, 1.0) * (sunLight(mu) * (0.10 + 0.90 * smoothstep(-0.04, 0.55, mu)) * lit * 0.29 + skyLight(mu) * (0.22 + 0.20 * lit));
+  // near by the picture's thin sheets lie under the bodies; further off there is only the picture
+  float ve = a2 * mix(0.45, 1.0, far); a *= 1.0 - far; lit = mix(lit2, lit, a / max(a + ve * (1.0 - a), 1e-3)); a += ve * (1.0 - a);
+  a *= uA * smoothstep(0.0, 0.10 + 0.12 * far, b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu));
+  vec3 c = vec3(0.97, 0.98, 1.0) * (sunLight(mu) * (0.10 + 0.90 * day) * lit * mix(0.40, 0.56, far) + skyLight(mu) * (0.20 + 0.22 * lit));
   gl_FragColor = vec4(finish(dimmed(haze(c, p0, v, mu, 0.014))) * a, a);
 }` });
   const clouds = new THREE.Mesh(sg, cloud); clouds.name = 'clouds'; clouds.renderOrder = 6; clouds.frustumCulled = false; group.add(clouds);
@@ -166,6 +223,6 @@ void main() {
   float al = clamp(a * day * 0.55, 0.0, 1.0);
   gl_FragColor = vec4(finish(dimmed(L * 1.15)), al) * uA;
 }` });
-  const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24), air); shell.name = 'air'; shell.renderOrder = 5; group.add(shell);
+  const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, PAGE ? 20 : 14), air); shell.name = 'air'; shell.renderOrder = 5; group.add(shell);
   return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; clouds.visible = S.world_cloud > 0.003; } };
 };
