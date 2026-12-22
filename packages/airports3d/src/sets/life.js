@@ -247,7 +247,7 @@ const LIFE = (() => {
   const JOBS = [
     ms => SKY.prep(ms),
     () => { D.lanes = lanes(D.lanes, 4); return D.lanes.len.length === D.lanes.N; },
-    () => { D.fleet = fleet(D.lanes, PAGE ? 160 : 60, PAGE ? 107 : 8); return true; },
+    () => { D.fleet = fleet(D.lanes, PAGE ? 560 : 60, PAGE ? 107 : 8); return true; },
     () => {   // the models, one behind the other, each filled up to whole pieces: D.at[k] its first piece, D.n[k] how many
       const all = D.all = D.all || []; D.at = D.at || {}; D.n = D.n || {}; let c = D.c || 0;
       for (const k of Object.keys(MODELS).slice(all.length, all.length + 3)) { const m = model(); MODELS[k](m, PAGE); const t = m.V.length / 24, n = Math.ceil(t / CH); while (m.V.length < n * CH * 24) m.V.push(0, 0, 0, 0, 0, 1, 0, 0); all.push(m.V); D.at[k] = c; D.n[k] = n; c += n; }
@@ -268,7 +268,7 @@ const LIFE = (() => {
   // whale: direction, heading (degrees from north, in radians); 5 a spacecraft: inclination, node, start, turns a second
   const PLACE = `
 precision highp sampler2D; precision highp samplerCube;
-attribute vec4 iA, iB, iC; uniform sampler2D tLane; uniform samplerCube tSky; uniform float uTime, uLife, uSmall;
+attribute vec4 iA, iB, iC; uniform sampler2D tLane; uniform samplerCube tSky; uniform float uTime, uLife, uSmall, uMany;
 const float TAU = 6.2831853;
 ${LG.CLOUDY}
 // how much cloud hangs over a place: what is under it shows no lights and no smoke
@@ -288,7 +288,8 @@ float fits(float L, float room) { return min(L * uSmall, 0.0005 + 4.2 * room); }
 #else
 #define LONG iB.y
 #endif
-float away(float s) { return smoothstep(0.0, 0.016, s) * (1.0 - smoothstep(0.984, 1.0, s)); }     // (a ship comes up at one end and goes at the other)
+// (a ship comes up at one end and goes at the other; the more of them the nearer a page's eye is, uMany: from far off a few)
+float away(float s) { return smoothstep(0.0, 0.016, s) * (1.0 - smoothstep(0.984, 1.0, s)) * smoothstep(0.0, 0.08, uMany * 1.08 - fract(iB.z * 7.31)); }
 float shown() { return smoothstep(0.0, 1.0, uLife * 1.7 - 0.7 * iB.z); }                           // (not all at once)
 // its place o, the way it heads f, its up n, its length k
 void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
@@ -322,7 +323,7 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
     const group = new THREE.Group(), small = new THREE.Group(), sky = SKY(W), { mat, net } = W, r = net.mulberry(77), dir = LG.dir;
     group.add(sky.group); group.add(small); small.name = 'life';
     const pic = (a, w, h) => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
-    const X = { uLife: { value: 1 }, uSmall: { value: 1 }, tLane: { value: pic(D.lanes.T, LN, D.lanes.N) }, tMesh: { value: pic(D.mesh, MW * 2, D.meshH) }, uPx: W.K.U.uPx }, defs = { LN, MW, CH3: CH * 3 };
+    const X = { uLife: { value: 1 }, uSmall: { value: 1 }, uMany: { value: 1 }, tLane: { value: pic(D.lanes.T, LN, D.lanes.N) }, tMesh: { value: pic(D.mesh, MW * 2, D.meshH) }, uPx: W.K.U.uPx }, defs = { LN, MW, CH3: CH * 3 };
     // a draw of many copies: g's own position, and a list of [iA, iB, iC] rows of twelve numbers
     const many = (name, pos, index, rows, m, order) => {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (index) g.setIndex(index);
@@ -336,7 +337,7 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
     const solid = (k, A, B, C) => { for (let i = 0; i < D.n[k]; i++) things.push([...A, B[0], B[1], B[2], D.at[k] + i, ...C]); };
     // ---- first the spacecraft (from far off nothing else is drawn): the station, 51.6 degrees; the Hubble telescope, 28.5
     const ISS = [51.64 * D2, 2.35, 0.02, 1 / 240], HST = [28.47 * D2, 5.2, 0.55, 1 / 265];
-    solid('s', ISS, [5, 0.021, 0], [1, 1, 1, 0.10]); solid('u', HST, [5, 0.0062, 0.02], [1, 1, 1, 0.132]); const craft = things.length;
+    solid('s', ISS, [5, 0.0135, 0], [1, 1, 1, 0.10]); solid('u', HST, [5, 0.0046, 0.02], [1, 1, 1, 0.132]); const craft = things.length;
     // ---- the ships. Hulls as they are painted: blue greys, dark greens, black, the big lines' sky blue; tankers black and rust
     const PAINT = { c: [[0.045, 0.075, 0.13], [0.10, 0.20, 0.27], [0.030, 0.10, 0.065], [0.035, 0.036, 0.040], [0.045, 0.075, 0.13], [0.26, 0.10, 0.045], [0.10, 0.12, 0.14]], t: [[0.035, 0.036, 0.040], [0.20, 0.050, 0.035], [0.045, 0.060, 0.10], [0.035, 0.036, 0.040]], o: [[0.035, 0.036, 0.040], [0.21, 0.065, 0.045], [0.05, 0.085, 0.075]], p: [[0.52, 0.52, 0.51], [0.52, 0.52, 0.51], [0.035, 0.055, 0.11]] };
     const MAST = { c: [0.166, 0.140], t: [-0.36, 0.090], o: [-0.37, 0.098], p: [0.12, 0.165] };     // where its lamp hangs, along it and up, in its own length
@@ -362,7 +363,7 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
       const A = [...dir(la, lo), hd * D2], B = [4, 0.0023, 0.1 + 0.31 * i]; solid('h', A, B, [1, 1, 1, 0]); marks.push([...A, ...B, 0, 0, 0, 0, 0]);
       for (let k = 0; k < (PAGE ? 7 : 4); k++) puffs.push([...A, 4, 0.0023, B[2], k / 7, 0, 0, 0, 0]);
     });
-    lights.push([...ISS, 5, 0.0032, 0, 3, 1, 0.93, 0.80, 0.10]); lights.push([...HST, 5, 0.0020, 0.02, 3, 0.9, 0.95, 1, 0.132]);
+    lights.push([...ISS, 5, 0.0024, 0, 3, 1, 0.94, 0.84, 0.10]); lights.push([...HST, 5, 0.0015, 0.02, 3, 0.9, 0.95, 1, 0.132]);
     // ---- the volcanoes' smoke, and the glow of the ones with open lava
     SMOKE.forEach(([la, lo, size, grey, wind, glow], i) => {
       const d = dir(la, lo), h = D.high[i], n = PAGE ? 34 : 12; for (let k = 0; k < n; k++) puffs.push([...d, wind * D2, 0, size, r(), k / n, grey, grey * 0.97, grey * 0.93, h]);
@@ -414,9 +415,10 @@ void main() {
     float pane = (1.0 - smoothstep(0.20, 0.28, e.y)) * mix(0.88, 1.0 - 0.6 * smoothstep(0.34, 0.42, e.x), k2) * 0.85;
     c = mix(c * mix(1.0, 0.72, side * 0.6), mix(c, vec3(0.030, 0.042, 0.058), pane), k); gloss = 0.12 * side;
     glow = vec3(1.0, 0.70, 0.36) * night * side * mix(0.35, pane * mix(0.6, step(0.42, cell(i + floor(vM.y * 57.0))) * 1.1, k2), k) * 1.1;
-  } else if (m == 3.0) {     // solar cells in their frames, copper gold or blue
+  } else if (m == 3.0) {     // solar cells: towards the sun dark blue glass in copper frames, their backs the copper of the foil the light comes through
     vec2 g = vec2(vL.x, vL.z) / vec2(0.0195, 0.0128), e = abs(fract(g) - 0.5); float k = clamp(1.3 - 1.3 * max(fw.x / 0.0195, fw.z / 0.0128), 0.0, 1.0);
-    c *= 1.0 - 0.45 * k * smoothstep(0.40, 0.48, max(e.x, e.y)); gloss = 0.22; shine = 60.0; occ = 1.0;
+    float face = step(0.0, dot(n, uSun)), fr = pow(1.0 - max(dot(n, v), 0.0), 3.0); c = mix(vec3(0.120, 0.064, 0.030) * (1.0 - 0.4 * k * smoothstep(0.38, 0.47, max(e.x, e.y))), mix(vec3(0.014, 0.019, 0.044), vec3(0.150, 0.088, 0.042), 0.55 * k * smoothstep(0.38, 0.47, max(e.x, e.y)) + 0.5 * fr), face);
+    gloss = 0.05 + 0.55 * face; shine = 90.0; occ = 1.0; nl = max(nl, 0.22 * (1.0 - face));
   } else if (m == 4.0) { glow = c * night * 2.2; c *= 0.4; }
   else if (m == 5.0) {       // ice: white on top, blue in its hollows and where the sea has washed it
     float w = texture(tVol, vL * 1.9 + vM.y).a; c = mix(vec3(0.17, 0.33, 0.42), vec3(0.60, 0.65, 0.68), clamp(0.25 + 0.55 * up + vL.y * 2.6 + (w - 0.5) * 1.3, 0.0, 1.0)); gloss = 0.10; nl = nl * 0.85 + 0.15 * max(mu, 0.0);
@@ -464,12 +466,13 @@ void main() {
   if (vK.x < 0.5) {
     // behind the stern a track of churned water, foam at first, then only paler and smoother than the sea; from the bow two
     // faint arms, each a row of short slanting waves; both come apart in the noise
-    float b = x + 0.47, e = 0.034 + 0.017 * max(x, 0.0), m = y / e, tr = exp(-m * m) * smoothstep(0.40, 0.62, x), age = clamp((x - 0.5) / 7.5, 0.0, 1.0);
+    // (never drawn thinner than a pixel, only fainter: it would break up into dots)
+    float b = x + 0.47, e0 = 0.026 + 0.008 * max(x, 0.0), pw = fwidth(vQ.y), e = max(e0, 0.9 * pw), m = y / e, tr = e0 / e * exp(-m * m) * smoothstep(0.40, 0.62, x), age = clamp((x - 0.5) / 7.5, 0.0, 1.0);
     float foam = tr * exp(-(x - 0.5) * 1.1) * (0.45 + 1.1 * n2) + tr * 0.30 * exp(-(x - 0.5) * 0.42) * smoothstep(0.35, 0.65, n1 * 0.6 + n2 * 0.4);
-    float arm = 0.052 + 0.150 * b, wd = 0.016 + 0.040 * b, q = (y - arm) / wd, k = (x * 0.55 + y * 0.83) * 17.0, fk = fwidth(k), crest = mix(0.5 + 0.5 * sin(k * 6.2831853), 0.5, smoothstep(0.25, 0.7, fk));
-    float side = exp(-q * q) * smoothstep(0.0, 0.10, b) * exp(-b * 0.62) * (0.25 + 0.95 * crest) * (0.35 + 1.1 * n2);
+    float arm = 0.052 + 0.150 * b, w0 = 0.016 + 0.040 * b, wd = max(w0, 0.9 * pw), q = (y - arm) / wd, k = (x * 0.55 + y * 0.83) * 17.0, fk = fwidth(k), crest = mix(0.5 + 0.5 * sin(k * 6.2831853), 0.5, smoothstep(0.25, 0.7, fk));
+    float side = w0 / wd * exp(-q * q) * smoothstep(0.0, 0.10, b) * exp(-b * 0.62) * (0.25 + 0.95 * crest) * (0.35 + 1.1 * n2);
     float wash = (1.0 - smoothstep(0.070, 0.105, y)) * smoothstep(-0.53, -0.42, x) * (1.0 - smoothstep(0.42, 0.60, x)) * (0.3 + 0.7 * n2);
-    a = (side * 0.34 + foam * 0.80 + wash * 0.45) * vK.w; teal = tr * 0.34 * (1.0 - age) * (0.55 + 0.9 * n1) * vK.w;
+    a = (side * 0.26 + foam * 0.70 + wash * 0.45) * vK.w; teal = tr * 0.30 * (1.0 - age) * (1.0 - age) * (0.55 + 0.9 * n1) * vK.w;
     // its shadow, away from the sun
     vec2 sh = -vS / max(mu, 0.22) * 0.055, z = vec2(max(abs(x - sh.x) - 0.40, 0.0), vQ.y - sh.y); dark = 0.5 * exp(-dot(z, z) * 130.0) * smoothstep(0.02, 0.25, mu);
   } else if (vK.x < 3.0) {   // the ice goes on under the water, pale green; a line of foam round it
@@ -523,7 +526,7 @@ void main() {
 
     // ================= the aurora: curtains along the night half of an oval round each magnetic pole =================
     // rows: [which pole, how far out (radians), how strong, its dice; 0 a curtain or 1 the glow it stands in]
-    const NA = PAGE ? 240 : 88, ap = new Float32Array((NA + 1) * 6), ai = []; for (let i = 0; i <= NA; i++) { ap.set([i / NA, 0, 0, i / NA, 1, 0], 6 * i); if (i < NA) ai.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3); }
+    const NA = PAGE ? 360 : 112, ap = new Float32Array((NA + 1) * 6), ai = []; for (let i = 0; i <= NA; i++) { ap.set([i / NA, 0, 0, i / NA, 1, 0], 6 * i); if (i < NA) ai.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3); }
     const bands = []; for (const s of [1, -1]) { for (const [q, a] of PAGE ? [[0.345, 1], [0.375, 0.7], [0.318, 0.5]] : [[0.345, 1], [0.378, 0.65]]) bands.push([s, q, a, r(), 0, 0, 0, 0, 0, 0, 0, 0]); bands.push([s, 0.345, 0.5, r(), 1, 0, 0, 0, 0, 0, 0, 0]); }
     const aur = mat('aurora', {
       uniforms: X, defines: { FINE: PAGE ? '1.0' : '0.0' }, side: THREE.DoubleSide, more: BLEND, vs: `
@@ -533,8 +536,9 @@ vec3 M, E, N; float T;
 // the curtain's foot at x along it: big slow folds, smaller ones on them that curl back on themselves
 vec3 foot(float x, float out_, float fine) {
   float a = (x - 0.5) * 3.9, d = iA.w * 6.2831853, w = a + 0.22 * sin(2.3 * a + T * 0.011 + d), k = iA.y + out_ + 0.026 * sin(2.6 * w + T * 0.017 + d) + 0.017 * sin(5.3 * w - T * 0.023 + 2.0 * d);
-  float p1 = 11.0 * w + T * 0.041 + 3.0 * d, p2 = 23.0 * w - T * 0.067 + 5.0 * d, m = fine * (0.55 + 0.45 * sin(3.1 * a + d - T * 0.02));
-  k += m * (0.0115 * sin(p1) + 0.0036 * FINE * sin(p2)); a += m * (0.024 * cos(p1 - 0.5) + 0.008 * FINE * cos(p2 - 0.6));
+  // (a calm arc here, tight folds there: how much it folds wanders along it, and no fold is as wide as the next)
+  float p1 = 11.0 * w + 2.1 * sin(3.7 * a + 2.0 * d) + T * 0.031 + 3.0 * d, p2 = 25.0 * w + 1.7 * sin(7.9 * a - d) - T * 0.047 + 5.0 * d, m = fine * smoothstep(-0.7, 0.9, sin(2.3 * a + 1.7 * d - T * 0.014) + 0.5 * sin(6.1 * a + d));
+  k += m * (0.0135 * sin(p1) + 0.0036 * FINE * sin(p2)); a += m * (0.025 * cos(p1 - 0.5) + 0.0042 * FINE * cos(p2 - 0.6));   // (no more than this, or a fold comes to a point)
   return normalize(M * cos(k) + (N * cos(a) + E * sin(a)) * sin(k));
 }
 void main() {
@@ -549,15 +553,19 @@ varying vec3 vP, vV, vN; varying vec4 vK; varying float vD;
 float soft(float x) { float i = floor(x), f = x - i; return mix(hash1(i), hash1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
 void main() {
   vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), dark = 1.0 - smoothstep(-0.34, -0.12, mu); dark *= dark; if (dark * vK.w < 0.004) discard;
-  float x = vK.x * 60.0 + vD * 9.0, y = vK.y, a; vec3 c;
-  float part = smoothstep(0.36, 0.66, texture(tVol, vec3(vK.x * 1.6, uTime * 0.008, vD)).a);                  // it brightens and dims along its length
-  if (vK.z > 0.5) { float e = (y - 0.5) * 2.0; a = 1.0 - e * e; a *= a * 0.060 * (0.35 + part) * (0.4 + 1.2 * texture(tVol, p * 5.0).a); c = vec3(0.34, 1.0, 0.52); }
+  float x = vK.x * 60.0 + vD * 197.0, y = vK.y, a; vec3 c;
+  float part = smoothstep(0.40, 0.68, texture(tVol, vec3(vK.x * 1.6 + vD * 5.3, uTime * 0.005, vD)).a);                  // it brightens and dims along its length, and in places is not there
+  if (vK.z > 0.5) { float e = (y - 0.5) * 2.0; a = 1.0 - e * e; a *= a * 0.060 * (0.35 + part) * (0.4 + 1.2 * texture(tVol, p * 5.0).a); c = vec3(0.46, 0.92, 0.62); }
   else {
-    // the rays: noise along the curtain, wandering slowly along it, the fine ones faster
-    float px = fwidth(x), r1 = mix(soft(x + uTime * 0.13), 0.5, smoothstep(0.4, 1.2, px)), r2 = mix(soft(x * 3.3 - uTime * 0.31 + 7.0), 0.5, smoothstep(0.12, 0.40, px)), r3 = mix(soft(x * 9.0 + uTime * 0.5), 0.5, smoothstep(0.045, 0.14, px)), ray = 0.30 + 0.62 * r1 * r1 + 0.45 * r2 * (0.4 + r1) + 0.22 * r3 * r2;
-    float u = y / (0.38 + 0.50 * r1 + 0.22 * r2);                                                              // tall rays and short ones
-    a = smoothstep(0.0, 0.07, y) * (exp(-u * 3.4) + 0.13 * exp(-u * 1.1)) * (1.0 - smoothstep(0.70, 1.0, y)) * ray * (0.13 + 0.95 * part);
-    c = mix(vec3(0.36, 1.0, 0.50), vec3(0.50, 0.28, 0.86), smoothstep(0.30, 0.95, u * 0.75));
+    // the rays: noise along the curtain, stretched here and crowded there so no two gaps are alike, wandering slowly; where the
+    // curtain is calm (lively: 0) they run together into a low even band
+    float px = fwidth(x); x += 3.4 * soft(x * 0.23 + uTime * 0.011) + 1.1 * soft(x * 0.9 - uTime * 0.02);
+    float lively = smoothstep(0.30, 0.75, soft(x * 0.31 + 11.0 - uTime * 0.017)), r1 = mix(soft(x * 0.8 + uTime * 0.05), 0.5, smoothstep(0.5, 1.4, px)), r2 = mix(soft(x * 3.7 - uTime * 0.11 + 7.0), 0.5, smoothstep(0.10, 0.36, px)), r3 = mix(soft(x * 11.0 + uTime * 0.19), 0.5, smoothstep(0.035, 0.12, px));
+    float ray = mix(0.42, 0.10 + 1.55 * r2 * r2 * (0.45 + 0.9 * r3) + 0.35 * r1, 0.25 + 0.75 * lively);
+    float foot = 0.05 * r1 + 0.03 * r2 * lively, rise = max(y - foot, 0.0), tall = 0.055 + 0.075 * r1 + 0.20 * lively * r1 * r2 + 0.05 * r3 * lively, u = rise / tall;   // tall rays and short ones, on an uneven hem
+    a = smoothstep(0.0, 0.035, rise) * (exp(-u) + 0.24 * exp(-u * 0.34)) * (1.0 - smoothstep(0.55, 0.98, y)) * ray * part;
+    // (pale green, near white where it is brightest at the hem; what little is left high up is violet)
+    c = mix(mix(vec3(0.44, 0.84, 0.60), vec3(0.72, 0.96, 0.80), smoothstep(0.30, 0.95, a)), vec3(0.62, 0.42, 0.86), smoothstep(1.0, 3.6, u));
     // from above it is brighter the more edge-on it stands; from the side a fold that turns away from the eye goes out softly
     // before it ends, so no fold is ever cut off along a line
     vec3 q = normalize(vN), h = v - p * dot(v, p); float l = length(h), s = abs(dot(q, h)) / max(l, 0.001);
@@ -582,7 +590,7 @@ void main() {
   } else {
     place(o, f, n, k); n = normalize(o); float mu = dot(n, uSun), night = 1.0 - smoothstep(-0.12, 0.04, mu);
     if (w < 0.5) { float z = k / max(iB.y * shown(), 1e-6); on = night * shown() * min(z * 4.0, 1.0); r *= z; o = n * (1.0 + iC.w * z) + f * iB.w * 0.01 * z; }
-    else if (w > 4.5) { on = smoothstep(-0.445, -0.40, mu) * (0.30 + 0.70 * pow(max(dot(normalize(f + n * 0.4), normalize(uSun)), 0.0), 6.0)); }
+    else if (w > 4.5) { on = smoothstep(-0.445, -0.40, mu) * (0.16 + 0.84 * pow(max(dot(normalize(f + n * 0.4), normalize(uSun)), 0.0), 28.0)); }   // (a spark while it turns through the sun, else a faint point)
     else on = night * shown();
     if (vK > 0.5 && vK < 1.5) on *= smoothstep(0.55, 0.75, sin(t * 2.1)) * 0.9;                                 // the wind farm's lamps, all together
     if (vK > 1.5 && vK < 2.5) on *= 0.62 + 0.30 * sin(t * 1.7 + d2 * 60.0) * sin(t * 0.73 + d2 * 20.0) + 0.55 * exp(-fract(t / (7.0 + 5.0 * d2) + d2) * 9.0);    // lava breathes, and bursts
@@ -612,7 +620,7 @@ void main() {
     // from far off only the spacecraft; a page's ships are smaller to whoever leans in, as its planes are
     const all = things.length;
     function look() {
-      const near = W.dist - 1; mSolid.geometry.instanceCount = near < 2.5 ? all : craft; mMarks.visible = near < 2.3; X.uSmall.value = W.xr ? 0.75 : Math.min(1, Math.max(0.24, Math.pow(Math.max(near, 0.02) / 1.7, 0.6))); sky.look();
+      const near = W.dist - 1; mSolid.geometry.instanceCount = near < 2.5 ? all : craft; mMarks.visible = near < 2.3; X.uSmall.value = W.xr ? 0.75 : Math.min(1, Math.max(0.085, Math.pow(Math.max(near, 0.02) / 1.7, 0.6))); X.uMany.value = PAGE ? 1 - 0.80 * W.K.prog(near, 0.05, 0.40) : 1; sky.look();
     }
     return { group, update, look, sky, small, parts: { mSolid, mMarks, mSmoke, mAur, mLamp } };
   };

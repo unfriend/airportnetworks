@@ -60,8 +60,8 @@ step at its first airport + the step at its second, 0 to 15 each) how steeply it
 | `sun`, `sunl` | the longitude and latitude the sun stands over | all, by `uSun` |
 | `dim` | 0 to 1: the Earth steps back (0.3 a little, 0.75 dark slate, the clouds nearly gone) so the network stands out | earth, life |
 | `cloud` | the clouds' share, 0 to 1 | earth |
-| `planes` | the share of the everyday flights in the air, 0 to 1 | planes |
-| `life` | ships, smoke, aurora ..., 0 to 1 | life |
+| `planes` | the share of the everyday flights in the air, 0 to 1 (a page shows up to two fifths fewer from far off, those of the busiest skies kept longest; where planes would lie on one another some step aside, half a second's fade). Planes and trails shrink as a page's eye comes down, to a tenth, never under a few pixels; only a plane near by and in view has a shadow, soft and faint | planes |
+| `life` | ships, smoke, aurora ..., 0 to 1 (a page has 560 ships and shows a fifth of them from far off, all from close by, a headset 60) | life |
 | `nodes` | the airports light up, 0 to 1 (in a wave, big ones first or from the west: as `airports` did) | ports |
 | `routes`, `route_a` | the route lines weave in, 0 to 1; their brightness | routes |
 | `ex`, `ex_a` | London to New York: drawn so far, brightness | routes; planes: one large plane flies it, its nose at the line's tip while it draws (the line comes out of its tail), then to and fro |
@@ -91,7 +91,7 @@ per drawn object, `discard` in a heavy program is dear, whole buffers sent each 
 not `PAGE`: at most 150,000 triangles, 30 draws, 1.5 ms of script a frame. Shares: earth 100,000 triangles and 3 draws;
 planes 18,000 and 5; ports 10,200 and 4 with the towers up (19,000 and 3 close to the ground: airfields and buildings, which
 give way to the towers); routes 60,000 line segments when all show, 2 draws, and 9,500 triangles in 2 for Amsterdam's fan;
-life 8,000 and 5 (planes and life together never over 26,000; most seen in the story's views 16,200). On a page four times the triangles.
+life 8,000 and 5 (planes and life together never over 26,000; most seen in the story's views 16,200). On a page four times the triangles (the whole set 240,000 to 265,000, 13 to 17 draws).
 
 ## Trying a part
 
