@@ -18,7 +18,7 @@ const NETGL = (() => {
     const u = W.netU = {};
     for (const k of NAMES) u[k] = { value: 0 };
     return Object.assign(u, { uIso: { value: -1 }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uPx: { value: new THREE.Vector3(1e-3, 1e-3, 0) },
-      uPal: { value: COMM_COLORS.concat([INTER_COLOR]).map(c => new THREE.Vector3(...c)) }, uShut: { value: 0 }, uLoud: { value: 1 }, uXt: { value: new THREE.Vector2(1, 1) }, tState: { value: stateOf(W) } });
+      uPal: { value: COMM_COLORS.concat([INTER_COLOR]).map(c => new THREE.Vector3(...c)) }, uShut: { value: 0 }, uLost: { value: 0 }, uLoud: { value: 1 }, uXt: { value: new THREE.Vector2(1, 1) }, tState: { value: stateOf(W) } });
   }
 
   // ---- the closures: when each airport closes, and what that does to the rest, worked out once (prep) and again when
@@ -28,7 +28,8 @@ const NETGL = (() => {
   //   1: the share of its routes it still has after 25, 50, 75 and 100 of the most central
   //   2, 3: explore's: closed, cut off, its share, before the last change (2; w: its turn in it) and after it (3); 3.w: its share
   //      after the random ones
-  const WIDE = 64, ROW = { rnd: 0.36, tgt: 0.50 }, now = () => performance.now() / 1000;   // (ROW: how much of a row's time one closing takes)
+  const COLD = 'vec3(0.62, 0.40, 1.0)';   // (what is cut off from the largest connected piece: violet, as nothing else is then)
+  const WIDE = 64, ROW = { rnd: 0.36, tgt: 0.38 }, now = () => performance.now() / 1000;   // (ROW: how much of a row's time one closing takes)
   let base = null;
   // the largest connected piece (a byte an airport), shut ones left out
   function largest(shut) {
@@ -61,19 +62,30 @@ const NETGL = (() => {
     for (let i = 0; i < N; i++) { let n = 0; for (let j = adjS[i]; j < adjS[i + 1]; j++) if (!shut[adj[j]]) n++; put(i, Math.round(255 * n / deg[i])); }
   }
   // the story's two rows of a hundred: the random ones in a turn of their own (the data's order begins with Paris), the most
-  // central in their order
-  const rows = () => ({ rnd: NET.rnd.slice().sort((a, b) => h1(a) - h1(b)), tgt: NET.btwOrd.slice(0, 100) });
+  // central a quarter at a time, and within a quarter each far from the three before it: one after another round the globe,
+  // not Europe's all at once
+  const far = (i, j) => { const p = NET.P; return Math.hypot(p[3 * i] - p[3 * j], p[3 * i + 1] - p[3 * j + 1], p[3 * i + 2] - p[3 * j + 2]); };
+  function apart(l) {
+    const o = [], left = l.slice();
+    while (left.length) { let b = 0, bs = -1; left.forEach((i, k) => { let m = 9; for (let j = 1; j <= 3 && j <= o.length; j++) m = Math.min(m, far(i, o[o.length - j]) * j); if (o.length && m > bs) { bs = m; b = k; } }); o.push(left.splice(b, 1)[0]); }
+    return o;
+  }
+  let two = null;
+  const rows = () => two || (two = { rnd: NET.rnd.slice().sort((a, b) => h1(a) - h1(b)), tgt: [0, 25, 50, 75].reduce((o, q) => o.concat(apart(NET.btwOrd.slice(q, q + 25))), []) });
+  // the share of the routes that are lost with these airports shut
+  const lost = shut => { let n = 0; for (let e = 0; e < NET.E; e++) if (shut[NET.eu[e]] || shut[NET.ev[e]]) n++; return n / NET.E; };
+  const LOST = { rnd: 0, tgt: [0, 0, 0, 0, 0] };
   function prep() {
     const { N, rndFlag } = NET, rnd = rows().rnd, d = base = new Uint8Array(4 * 4 * WIDE * Math.ceil(N / WIDE)), tgt = rows().tgt, at = i => 16 * i, m = new Uint8Array(N);
     rnd.forEach((i, k) => { d[at(i)] = k + 1; }); tgt.forEach((i, k) => { d[at(i) + 1] = k + 1; });
     const a = cuts(rnd), b = cuts(tgt); for (let i = 0; i < N; i++) { d[at(i) + 2] = a[i]; d[at(i) + 3] = b[i]; d[at(i) + 10] = d[at(i) + 14] = 255; }
-    for (let q = 0; q < 4; q++) { for (let k = 25 * q; k < 25 * q + 25; k++) m[tgt[k]] = 1; shares(m, (i, v) => { d[at(i) + 4 + q] = v; }); }
-    shares(rndFlag, (i, v) => { d[at(i) + 15] = v; });
+    for (let q = 0; q < 4; q++) { for (let k = 25 * q; k < 25 * q + 25; k++) m[tgt[k]] = 1; shares(m, (i, v) => { d[at(i) + 4 + q] = v; }); LOST.tgt[q + 1] = lost(m); }
+    shares(rndFlag, (i, v) => { d[at(i) + 15] = v; }); LOST.rnd = lost(rndFlag);
   }
   function stateOf(W) {
     if (!base) prep();
     const d = base.slice(), t = new THREE.DataTexture(d, 4 * WIDE, d.length / 16 / WIDE, THREE.RGBAFormat); t.needsUpdate = true;
-    W.shut = { d, t, on: new Uint8Array(NET.N), n: 0, t0: -99, dur: 1, rings: [] }; return t;
+    W.shut = { d, t, on: new Uint8Array(NET.N), n: 0, t0: -99, dur: 1, rings: [], gone: [0, 0] }; return t;
   }
   const turn = (x, m, d) => Math.min(1, Math.max(0, (x - m * (1 - d)) / d)), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   // explore's closures (a byte an airport): from what is seen now to what they come to, the largest first, each in about a
@@ -87,6 +99,7 @@ const NETGL = (() => {
       const k = 16 * i + 8, to = k + 4, u = turn(x, d[k + 3] / 255, part), c = sm((x - 0.45) / 0.55), l = Math.min(1, x);
       d[k] += (d[to] - d[k]) * u; d[k + 1] += (d[to + 1] - d[k + 1]) * c; d[k + 2] += (d[to + 2] - d[k + 2]) * l; d[k + 3] = 0;
     }
+    q.gone[0] += (q.gone[1] - q.gone[0]) * Math.min(1, x); q.gone[1] = lost(on);
     const g = largest(on), was = largest(new Uint8Array(N)); hit.sort((a, b) => deg[b] - deg[a]);
     for (let i = 0; i < N; i++) { const k = 16 * i + 12; d[k] = 255 * on[i]; d[k + 1] = !on[i] && !g[i] && was[i] ? 255 : 0 }
     shares(on, (i, v) => { d[16 * i + 14] = v; });
@@ -98,7 +111,9 @@ const NETGL = (() => {
     u.uXt.value.set(t, Math.min(1, 1.1 / q.dur)); u.uShut.value = S.world_rnd > 0 || S.world_tgt > 0 || (S.world_xrm > 0.5 && (q.n > 0 || t < 1)) ? 1 : 0;
     // how loud a closing is: one alone the loudest, many at once and the story's first, the largest hubs, half as loud, or the
     // picture burns out; the random ones, of which few matter, quieter still; none while the routes themselves are out
-    u.uLoud.value = Math.min(1, 1.3 * S.world_routes * S.world_route_a) * (S.world_rnd > 0 ? 0.42 : S.world_tgt > 0 ? 0.40 + 0.35 * Math.min(1, S.world_tgt) : 0.9 - 0.45 * Math.min(1, (q.dur - 1.1) / 1.3));
+    u.uLoud.value = Math.min(1, 1.3 * S.world_routes * S.world_route_a) * (S.world_rnd > 0 ? 0.42 : S.world_tgt > 0 ? 0.50 + 0.25 * Math.min(1, S.world_tgt) : 0.9 - 0.45 * Math.min(1, (q.dur - 1.1) / 1.3));
+    // the share of the routes that is lost: what is left of the network dims with it
+    const g = Math.min(3.999, S.world_tgt), k = Math.floor(g); u.uLost.value = S.world_xrm > 0.5 ? q.gone[0] + (q.gone[1] - q.gone[0]) * t : Math.max(LOST.rnd * S.world_rnd, LOST.tgt[k] + (LOST.tgt[k + 1] - LOST.tgt[k]) * (g - k));
     u.uReveal.value = S.world_nodes; u.uWDeg.value = S.world_wdeg; u.uWBtw.value = S.world_wbtw; u.uWComm.value = S.world_wcomm;
     u.uFocus.value = S.world_focus; u.uPathProg.value = S.world_path; u.uRnd.value = S.world_rnd; u.uTgt.value = S.world_tgt; u.uXrm.value = S.world_xrm;
     u.uDegH.value = S.world_degh; u.uBtwH.value = S.world_btwh; u.uIso.value = x ? S.world_iso : -1;
@@ -114,7 +129,7 @@ const NETGL = (() => {
   }
   const GLSL = LG.CLOUDY + `
 uniform vec3 uPal[11], uEye, uPx; uniform float uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso;
-uniform highp sampler2D tState; uniform vec2 uXt; uniform float uShut, uLoud;
+uniform highp sampler2D tState; uniform vec2 uXt; uniform float uShut, uLost, uLoud;
 uniform vec3 uSun; uniform float uTime, uDim; uniform samplerCube tSky, tFlow, tCol, tDat;
 vec3 degRamp(float x) {
   vec3 c0 = vec3(0.12, 0.34, 1.0), c1 = vec3(0.16, 0.86, 1.0), c2 = vec3(1.0, 0.72, 0.18), c3 = vec3(1.0, 0.42, 0.12);
@@ -157,11 +172,11 @@ float behind(vec3 p, vec3 v) {
   return mix(mix(l, 0.30, smoothstep(0.49, 0.53, textureLod(tDat, g, 2.0).b)), 0.95, smoothstep(0.08, 0.60, cloudy(textureLod(tSky, k, 2.0).b, k)));
 }
 `;
-  return { make, update, look, closed, prep, cuts, rows, ROW, GLSL, h1 };
+  return { make, update, look, closed, prep, cuts, rows, ROW, COLD, GLSL, h1 };
 })();
 
 const ROUTES = W => {
-  const { NET } = AIRNET, { PAGE, mat } = W, D = ROUTES.D, NU = NETGL.make(W), group = new THREE.Group();
+  const { NET } = AIRNET, { COLD } = NETGL, { PAGE, mat } = W, D = ROUTES.D, NU = NETGL.make(W), group = new THREE.Group();
   const OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 
   // ================= every route: as many pieces as its curve needs, cut into parts of a few pieces each, in two draws (one
@@ -180,6 +195,8 @@ void main() {
   // it grows from the busier end (A) in its turn; as an airport closes, it flares and burns back into that end
   float g = clamp((uWeave * 1.02 - aR.z * 0.72) / 0.28, 0.0, 1.0); g = g * (2.0 - g);
   vec3 na = net(floor(aI.x)), nb = net(floor(aI.y)); float r = max(na.x, nb.x), burnt = clamp((r - 0.22) / 0.74, 0.0, 1.0); burnt *= mix(burnt, 1.0, 0.35);
+  // (a stump of it stays there, no two the same length: a closed airport stands in the burr of the routes it has lost)
+  float stump = min((0.012 + 0.032 * fract(sin(dot(aA.xz + aB.yx, vec2(269.5, 183.3))) * 4375.85)) / aG.z, 0.30); burnt *= 1.0 - stump;
   float atA = step(nb.x, na.x), s0 = burnt * (1.0 - atA), s1 = min(g, 1.0 - burnt * atA);
   float inter = step(9.5, aR.x), iso = uIso < -0.5 ? 1.0 : abs(aR.x - uIso) < 0.5 ? 1.0 : 0.0;
   float a = uA0 * iso * mix(1.0, 0.30, inter * uWComm);
@@ -236,19 +253,21 @@ void main() {
   float seen = a, left = na.z * nb.z, off = max(na.y, nb.y);
   a *= mix(dark, lit, day) * (1.0 - 1.4 * day * (1.0 - day));   // (fewer in the dusk, where both looks meet)
   // what stays has the light of the routes its two airports still have; in a piece that is cut off, hardly any
-  a *= mix(1.0, left, 0.72) * (1.0 - 0.72 * off);
+  a *= mix(1.0, left, 0.72) * (1.0 - 0.45 * off) * (1.0 - 0.80 * uLost);
   // closing: the airport's whole fan stands out, thin at the airport itself, where hundreds meet
   float flare = smoothstep(0.0, 0.12, r) * (1.0 - smoothstep(0.90, 1.0, r)), from = (atA > 0.5 ? s : 1.0 - s) * aG.z;
   a = max(a, seen * uLoud * flare * mix(0.24, 0.62, w) * mix(1.0, 0.25, exp(-from * 12.0)) / sqrt(1.0 + 0.30 * n));
+  // closed: the stumps, together never more than a veil however many they are, and none at the airport itself, where its cross is
+  float dead = smoothstep(0.86, 1.0, r), k1 = clamp(from / (stump * aG.z), 0.0, 1.0); a = mix(a, seen * mix(0.62, 0.80, day) * smoothstep(0.05, 0.40, k1) * (1.0 - k1) / (1.0 + 1.3 * n), dead);
   if (up < 0.022) a *= through(P, v);
   a *= mix(0.45, 1.0, sqrt(max(1.0 - tv * tv, 0.0)));   // (seen along its length it would gather light)
   vec3 wire = mix(vec3(1.0, 0.76, 0.42), vec3(0.58, 0.33, 0.06), smoothstep(0.35, 0.85, bg)) * mix(vec3(1.0, 0.62, 0.42), vec3(1.0), smoothstep(0.0, 0.30, mu)) * (0.70 + 0.30 * sl);
   wire = mix(wire, vec3(1.0, 0.95, 0.84), 0.85 * shine);
   vec3 c = mix(mix(vec3(0.34, 0.60, 1.0), wire, day), uPal[int(aR.x + 0.5)], uWComm);
-  c = mix(c, vec3(0.34, 0.50, 0.66), 0.8 * off);
-  c = mix(c, mix(vec3(1.0, 0.62, 0.20), vec3(1.0, 0.17, 0.06), smoothstep(0.10, 0.75, r)), smoothstep(0.0, 0.10, r));
+  c = mix(c, vec3(0.30, 0.42, 0.62), 0.7 * uLost * (1.0 - uWComm)); c = mix(c, ${COLD}, 0.85 * off);
+  c = mix(c, mix(vec3(1.0, 0.62, 0.20), vec3(1.0, 0.17, 0.06), smoothstep(0.10, 0.75, r)), smoothstep(0.0, 0.10, r)); c = mix(c, vec3(0.78, 0.10, 0.055), dead);
   // the tip that grows, and the end that burns back, glow
-  float len = (s1 - s0) * aG.z, back = exp(-t * len * 22.0), fore = exp(-(1.0 - t) * len * 22.0), tip = max(fore * step(g, 0.999), step(0.001, burnt) * mix(back, fore, atA));
+  float len = (s1 - s0) * aG.z, back = exp(-t * len * 22.0), fore = exp(-(1.0 - t) * len * 22.0), tip = max(fore * step(g, 0.999), step(0.001, burnt) * mix(back, fore, atA)) * (1.0 - dead);
   a = min(a * (1.0 + 1.6 * tip), 1.0); c += 0.35 * tip;
 #ifdef BAND
   // the band: half its width (at least half a pixel of the screen) and a pixel's soft edge
@@ -346,7 +365,9 @@ void main() {
   if (g <= 0.0) return;
   vec3 P;
   if (position.z < 0.5) {
-    float s = t * g; vec3 A = arcPos(aA, aB, s, aG), T = arcPos(aA, aB, min(s + 0.01, 1.0), aG) - arcPos(aA, aB, max(s - 0.01, 0.0), aG);
+    // (on its way it ends where the line does, at the plane's tail, and softly: neither runs ahead of its nose, nor stops short)
+    float s = t * g, togo = (1.0 - t) * aG.z * g; vF.x *= tail(togo, g) * mix(1.0, smoothstep(0.0, 0.07, togo - 0.6 * uHero * (1.0 - uFan)), clamp((1.0 - g) * 30.0, 0.0, 1.0));
+    vec3 A = arcPos(aA, aB, s, aG), T = arcPos(aA, aB, min(s + 0.01, 1.0), aG) - arcPos(aA, aB, max(s - 0.01, 0.0), aG);
     float R = length(A), mu = dot(A, uSun) / R, day = smoothstep(-0.02, 0.25, mu), h; vec3 p = A / R;
     h = max(R - 1.0 - land(p), 0.0);
     vec3 q = normalize(p - (uSun - p * mu) * h * day / max(mu, 0.45)); float gr = land(q);

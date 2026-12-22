@@ -128,7 +128,7 @@ const PLANES = (() => {
   // fly(row) fills: gN its nose, gF gU gR forward, up and to the right, gL its length now (0: not in the air), gQ (which way,
   // how far along 0 to 1, that as time, the time in its half of the round trip), gW its time in the air, and its row's facts
   const FLY = `
-uniform highp sampler2D tFl, tMod, tLs, tOff; uniform int uOff; uniform float uT, uNow, uShare, uK, uMin, uWC, uRim; uniform vec3 uEye, uCut, uIso, uSel, uPal[11];
+uniform highp sampler2D tFl, tMod, tLs, tOff; uniform int uOff; uniform float uT, uNow, uShare, uK, uMin, uWC, uRim, uDark; uniform vec3 uEye, uCut, uIso, uSel, uPal[11];
 uniform vec2 uFan; uniform vec4 uBN[3], uBA[3], uBB[3], uBG[3]; uniform vec3 uBF[3];
 vec3 gN, gF, gU, gR; float gL, gVis, gSel, gC0, gC1; int gMode; vec4 gQ, gK, gA, gB, gD, gE;
 float sm(float x) { x = clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
@@ -141,6 +141,8 @@ float gHush; int listed(int k) {
 float way(float x) { x = clamp(x, 0.0, 1.0); const float r = ${RAMP}, v = 1.0 / (1.0 - r); return x < r ? v * x * x / (2.0 * r) : x > 1.0 - r ? 1.0 - v * (1.0 - x) * (1.0 - x) / (2.0 * r) : v * (x - 0.5 * r); }
 // from far off, past the globe's edge: planes stand high here, and against black space a rim of them would look like debris in orbit
 float past(vec3 P) { vec3 d = P - uEye; float l2 = dot(d, d), k = -dot(uEye, d) / l2; return uRim * smoothstep(0.984, 1.010, length(uEye + d * k)); }
+// (what stays of them there steps back into the dark, the trails most: in a headset they all stay, things in the room)
+float rim(vec3 P) { vec3 d = P - uEye; float k = -dot(uEye, d) / dot(d, d); return 1.0 - uDark * smoothstep(0.990, 1.035, length(uEye + d * k)); }
 float is(float a, float b) { return abs(a - b) < 0.5 ? 1.0 : 0.0; }
 // a flight whose airport is closed goes: not all at one instant (its own moment within the closing)
 float shut(float c) { return sm((c - 0.20 - 0.50 * fract(gK.z * 7.13)) / 0.28); }
@@ -184,7 +186,7 @@ const vec4 RAD = vec4(${JETS.KINDS.map(k => k.R.toFixed(4)).join(', ')});
     const TW = 64, listH = Math.ceil(2 * N / TW), list = new Float32Array(2 * TW * listH), hush = new Float32Array(N), off = new Float32Array(TW * Math.ceil(N / TW));
     const tLs = tex(list, TW, listH, THREE.RGFormat), tOff = tex(off, TW, Math.ceil(N / TW), THREE.RedFormat), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
     const F = { tFl: { value: tex(D.data.subarray(0, N * COLS * 4), COLS, N, THREE.RGBAFormat) }, tMod: { value: tex(J.data, J.w, J.h, THREE.RGBAFormat) }, tLs: { value: tLs }, tOff: { value: tOff },
-      uT: { value: 0 }, uNow: { value: 0 }, uShare: { value: 1 }, uK: { value: 1 }, uMin: { value: 0 }, uRim: { value: 0 }, uWC: { value: 0 }, uEye: { value: V3(3.6, 0, 0) }, uCut: { value: V3() }, uIso: { value: V3(-1, -1, 1) }, uSel: { value: V3(-1, -1, 1) },
+      uT: { value: 0 }, uNow: { value: 0 }, uShare: { value: 1 }, uK: { value: 1 }, uMin: { value: 0 }, uRim: { value: 0 }, uDark: { value: 0 }, uWC: { value: 0 }, uEye: { value: V3(3.6, 0, 0) }, uCut: { value: V3() }, uIso: { value: V3(-1, -1, 1) }, uSel: { value: V3(-1, -1, 1) },
       uPal: { value: [...COMM_COLORS, INTER_COLOR].map(c => V3(...c)) }, uFan: { value: new THREE.Vector2() }, uBN: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBF: { value: [0, 1, 2].map(() => V3(1, 0, 0)) }, uBA: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBB: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBG: { value: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 1)) }, uPx: { value: 0.001 } };
     // a draw of some of the listed planes, from place uOff of the list on: the geometry's corners say only which they are
     function draw(name, idx, corners, order, o) {
@@ -200,7 +202,7 @@ const vec4 RAD = vec4(${JETS.KINDS.map(k => k.R.toFixed(4)).join(', ')});
 vec3 upLight(vec3 sun, vec3 sky, float mu, float cover) { return mix(vec3(0.055, 0.100, 0.155), vec3(0.52, 0.55, 0.60), cover) * sun * max(mu, 0.0) * 0.42 + sky * 0.24; }
 `;
     const SKIN = LIT + `
-varying vec3 vM, vN, vP, vV; varying float vX; flat varying vec4 vE; flat varying vec4 vC1; flat varying vec4 vC2; flat varying vec4 vTi; flat varying vec4 vS;
+varying vec3 vM, vN, vP, vV; varying float vX; flat varying vec4 vE; flat varying vec4 vC1; flat varying vec4 vC2; flat varying vec4 vTi; flat varying vec4 vS; flat varying float vS2;
 float edge(float a, float x) { float w = fwidth(x) * 0.75 + 1e-6; return smoothstep(a - w, a + w, x); }
 float band(float a, float b, float x) { return edge(a, x) * (1.0 - edge(b, x)); }
 float within(float a, float b, float x, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
@@ -283,7 +285,7 @@ void main() {
     shine = 0.3;
   } else if (part == 7) { alb = mix(vec3(0.16, 0.145, 0.135), vec3(0.060, 0.056, 0.054), smoothstep(0.85, 1.1, vX)); shine = 0.7; }
   else if (part == 8) { alb = grey; occ = 0.8; }
-  if (part < 3 || part == 8) alb = mix(alb, vTi.rgb, vTi.a);   // (the communities' colours wash over the whole plane a little)
+  if (part < 3) alb = mix(alb, vTi.rgb, vTi.a * (part == 0 ? 0.10 : 0.10 + 0.70 * smoothstep(0.12, 0.44, z)));   // (the communities' colours: out along the wings, a breath of them on the body; the tail and the engines have them whole)
 #ifdef HERO
   alb *= 1.0 - 0.22 * vS.w;
 #endif
@@ -304,16 +306,20 @@ void main() {
   // (by night no black cut-out: the moon on its back and its rim, its own lamps on the wings' roots, the engines and the tail)
   c += night * (alb * (vec3(0.060, 0.078, 0.125) * (0.30 + 0.70 * max(up, 0.0)) + vec3(1.0, 0.84, 0.62) * (part == 1 || part == 4 ? 0.50 * exp(-max(z - R, 0.0) * 9.0) : part == 2 ? 0.40 : 0.0)) + vec3(0.070, 0.095, 0.160) * fr);
   c = c * (1.0 + 0.30 * vC2.w) + glow;
-  gl_FragColor = vec4(finish(haze(c, p, v, mu, length(vP) - 1.0)), uA);
+  c = haze(c, p, v, mu, length(vP) - 1.0);
+#ifndef HERO
+  c = mix(dimmed(c), c, vTi.a * 0.6);
+#endif
+  gl_FragColor = vec4(finish(c) * vS2, uA);
 }`;
     // (the corner's own part of the vertex programs: vS the sun as the plane sees it, and how much cloud is under it)
     const WEAR = `
-varying vec3 vM, vN, vP, vV; varying float vX; flat varying vec4 vE; flat varying vec4 vC1; flat varying vec4 vC2; flat varying vec4 vTi; flat varying vec4 vS;
+varying vec3 vM, vN, vP, vV; varying float vX; flat varying vec4 vE; flat varying vec4 vC1; flat varying vec4 vC2; flat varying vec4 vTi; flat varying vec4 vS; flat varying float vS2;
 uniform vec3 uSun; uniform samplerCube tSky;
 void wear(int i, vec3 m, vec3 q, vec2 part, float R, float k) {
   vP = gN + (gF * m.x + gU * m.y + gR * m.z) * gL; vM = m; vN = gF * q.x + gU * q.y + gR * q.z; vX = part.y;
-  vE = vec4(part.x, k, R, gK.z); vC1 = fl(i, 6); vC2 = fl(i, 7); vC1.rgb = paint(vC1.rgb); vC2.rgb = mix(vC2.rgb, vec3(0.42), 0.75 * uWC); vC2.w = gSel; vTi = vec4(paint(vC1.rgb) * 1.5, 0.30 * uWC);
-  vec3 c = cloudAt(normalize(gN)); vS = vec4(dot(uSun, gF), dot(uSun, gU), dot(uSun, gR), smoothstep(0.1, 0.6, cloudy(textureLod(tSky, c, 4.0).b, c)));
+  vE = vec4(part.x, k, R, gK.z); vC1 = fl(i, 6); vC2 = fl(i, 7); vC1.rgb = paint(vC1.rgb); vC2.rgb = mix(vC2.rgb, vec3(0.42), 0.75 * uWC); vC2.w = gSel; vTi = vec4(paint(vC1.rgb) * 1.4, uWC);
+  vS2 = gMode > 2 ? 1.0 : rim(gN); vec3 c = cloudAt(normalize(gN)); vS = vec4(dot(uSun, gF), dot(uSun, gU), dot(uSun, gR), smoothstep(0.1, 0.6, cloudy(textureLod(tSky, c, 4.0).b, c)));
   vec4 w = modelMatrix * vec4(vP, 1.0); vV = toEye(w.xyz); gl_Position = projectionMatrix * viewMatrix * w;
 }
 `;
@@ -342,20 +348,24 @@ uniform samplerCube tSky; uniform float uPx; varying vec3 vC;
 void main() {
   int i = listed(gl_InstanceID); fly(i); if (gL <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   int k = int(gK.x + 0.5), id = int(position.x + 0.5); vec4 m = texelFetch(tMod, ivec2(id, 2 * k), 0), q = texelFetch(tMod, ivec2(id, 2 * k + 1), 0);
-  vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z) * gL, n = normalize(gF * q.x + gU * q.y + gR * q.z), p = normalize(P); vec4 w = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(w.xyz));
+  // (a few pixels of it are one glint: all as bright as its back, no dark side to it, and on a page its wings drawn in, so
+  // that it is a spark of sun and no little sign for a plane)
+  float tiny = 1.0 - smoothstep(9.0, 22.0, gL / (uPx * distance(uEye, gN)));
+  vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z * (1.0 - 0.48 * tiny * step(1e-9, uMin))) * gL, n = normalize(gF * q.x + gU * q.y + gR * q.z), p = normalize(P); vec4 w = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(w.xyz));
   if (q.w > 0.5 && dot(n, v) < 0.0) n = -n;
   vec4 c1 = fl(i, 6); int part = int(m.w + 0.5), pat = int(c1.w + 0.5); vec3 livery = paint(c1.rgb);
   vec3 alb = part == 0 ? vec3(0.500, 0.510, 0.522) : part == 3 ? livery : part == 4 ? (pat == 0 || pat == 4 ? livery : vec3(0.36)) : vec3(0.128, 0.143, 0.174);
   if (part == 0) { if (q.y < -0.5) alb = mix(vec3(0.165, 0.182, 0.212), livery, 0.5); if (m.x < -0.9) alb = mix(alb, livery, 0.85); }
-  // (a few pixels of it are one glint: all as bright as its back, and no dark side to it)
-  float tiny = 1.0 - smoothstep(10.0, 24.0, gL / (uPx * distance(uEye, gN))); alb = mix(alb, vec3(0.62, 0.61, 0.58), 0.85 * tiny); n = normalize(mix(n, p, 0.75 * tiny));
-  alb = mix(alb, livery * 1.5, (part < 3 ? 0.45 : 0.0) * uWC);
+  alb = mix(alb, vec3(0.44, 0.435, 0.42), 0.80 * tiny); n = normalize(mix(n, p, 0.60 * tiny));
+  // (the communities' colours: on the tail, the engines and out along the wings, a breath of them on the body)
+  alb = mix(alb, livery * 1.4, (part == 0 ? 0.12 : part < 3 ? 0.10 + 0.75 * smoothstep(0.12, 0.42, abs(m.z)) : 0.0) * uWC);
   vec3 cq = cloudAt(p); float mu = dot(p, uSun) + 0.05, up = dot(n, p); vec3 sun = sunLight(mu), sky = skyLight(mu) * vec3(0.92, 1.0, 1.12), low; float cov = smoothstep(0.1, 0.6, cloudy(textureLod(tSky, cq, 4.0).b, cq)); low = upLight(sun, sky, mu, cov);
   alb *= 1.0 - 0.42 * cov;   // (white on white: a shade greyer over cloud, as the eye would have it)
   vec3 h = normalize(uSun + v); float nh = max(dot(n, h), 0.0);
   vec3 c = alb * (sun * max(dot(n, uSun), 0.0) * 0.88 + mix(low, sky * 1.25, 0.5 + 0.5 * up)) + sun * 0.35 * pow(nh, 60.0);
-  if (part == 0) c += vec3(1.0, 0.66, 0.34) * 0.08 * (1.0 - smoothstep(-0.08, 0.08, mu));
-  vC = finish(haze(c * (1.0 + 0.30 * gSel), p, v, mu, length(P) - 1.0)); gl_Position = projectionMatrix * viewMatrix * w;
+  // (by night as the near ones are: the moon on its back, its own lamps on the wings' roots, a faint row of windows)
+  float night = 1.0 - smoothstep(-0.08, 0.08, mu); c += night * (alb * (vec3(0.060, 0.078, 0.125) * (0.25 + 0.75 * max(up, 0.0)) + vec3(1.0, 0.84, 0.62) * (part == 0 ? 0.030 : 0.34 * exp(-abs(m.z) * 12.0))) + vec3(0.010, 0.013, 0.022));
+  c = haze(c * (1.0 + 0.30 * gSel), p, v, mu, length(P) - 1.0); vC = finish(mix(dimmed(c), c, 0.6 * uWC)) * rim(P); gl_Position = projectionMatrix * viewMatrix * w;
 }`,
       fs: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }' });
 
@@ -404,14 +414,16 @@ void main() {
   vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z) * gL; dist = distance(uEye, P); vec3 e0 = (uEye - P) / dist;
   if (what > 7) { float b = max(dot(gF, e0), 0.0); c = vec3(1.0, 0.95, 0.86) * low * (0.25 * smoothstep(0.0, 0.5, b) + 1.4 * pow(b, 12.0)); big = 1.5; }
   else if (lone) {
-    // (far off: one small warm point that flashes, a breath of red between; brighter where it lands or takes off)
+    // (far off: one small warm point that flashes; brighter where it lands or takes off)
     float s = gQ.y, out0 = min(s, 1.0 - s) * gD.x; low = 1.0 - smoothstep(0.05, 0.13, out0);
-    c = mix(vec3(0.86, 0.60, 0.36), vec3(1.0, 0.88, 0.70), low) * (0.34 + 0.42 * low) + vec3(1.0, 0.94, 0.86) * flash * 0.45 + vec3(0.8, 0.10, 0.06) * beat * 0.22; c *= night; big += 0.3 * min(flash, 1.0);
+    c = mix(vec3(0.86, 0.60, 0.36), vec3(1.0, 0.88, 0.70), low) * (0.34 + 0.42 * low) + vec3(1.0, 0.94, 0.86) * flash * 0.45; c *= night; big += 0.3 * min(flash, 1.0);
   } else {
     // red left, green right, white at the tail, white flashes at the tips, a red beacon that swells and fades
     c = what == 1 ? vec3(1.0, 0.06, 0.03) : what == 2 ? vec3(0.05, 1.0, 0.28) : what == 3 ? vec3(0.85, 0.88, 1.0) * 0.7 : vec3(1.0, 0.05, 0.03) * beat * 1.4;
     c *= mix(0.10, 0.85, night); if (what < 3) { c += vec3(0.95, 0.97, 1.0) * flash * mix(0.35, 1.5, night); big += 0.7 * min(flash, 1.0); } if (what > 3) big += 0.6 * beat;
   }
+  // (a plane too small to be made out has no red and green points either, and from afar only a faint warm one)
+  float seen = gL / (uPx * dist); if (gMode < 3) c *= lone ? mix(0.30, 1.0, smoothstep(5.0, 16.0, seen)) : smoothstep(12.0, 34.0, seen);
   vec3 cc = comm(); c = mix(c, (cc * cc * 1.1 + 0.06) * (0.55 + 0.65 * max(c.r, max(c.g, c.b))) * mix(0.25, 1.0, night), uWC * (lone ? 0.92 : 0.35)); big += 0.45 * uWC; if (dot(c, c) < 1e-5) { none(); return; }
   // (never smaller than a point or two on the screen; less so at the globe's edge, where many stand close together)
   float edge = smoothstep(0.05, 0.5, dot(p, e0)); if (lone) c *= 0.35 + 0.65 * edge;
@@ -445,7 +457,7 @@ void main() {
 uniform float uPx; varying vec4 vQ; varying vec3 vP; varying vec4 vC;
 void main() {
   int i = listed(gl_InstanceID); fly(i); vQ = vec4(position.xy, 1.0, 9.0); vP = vec3(0.0); vC = vec4(0.0);
-  float th, s, a, len, full = 0.70; vec3 A, B; vec4 g; vec3 tint;
+  float th, s, a, len, far = uK < 0.999 ? sm((uK - 0.25) / 0.40) : 0.6, full = mix(0.62, 0.34, far); vec3 A, B; vec4 g; vec3 tint;   // (far: how much of the globe is in the picture: from far off a trail is short and faint)
   if (gMode > 2) {
     // the story's own plane: its trail as long as the way it has just come, clean behind its engines
     vec4 a4 = uBA[gMode - 3], b4 = uBB[gMode - 3], q4 = uBG[gMode - 3]; th = q4.x; len = gL; A = a4.xyz; B = b4.xyz; g = vec4(a4.w, b4.w, th, q4.y); tint = vec3(1.0);
@@ -453,7 +465,7 @@ void main() {
     float sh = 1.0 - pow(abs(2.0 * s - 1.0) + 1e-6, 2.0 + 2.0 * smoothstep(0.1, 0.8, th)); a = smoothstep(0.52, 0.86, sh) * step(0.0, s) * step(s, 1.0) * sm(x * th / 0.10); full = 0.92;
   } else {
     // (its age where this point stands: the trail stays where it was made, and goes on fading after its plane has landed)
-    th = gD.x; float half0 = 0.5 / gD.z, air = half0 * (1.0 - gE.z), life = ${PAGE ? '10.0' : '8.0'} * mix(0.55, 1.0, sm(uK)), age = pow(position.x, 1.35) * life, x = gQ.z - age / air; len = max(gK.y * uK, uMin * gK.y * distance(uEye, gN)); s = way(x) - 0.52 * len / th;
+    th = gD.x; float half0 = 0.5 / gD.z, air = half0 * (1.0 - gE.z), life = ${PAGE ? '7.5' : '6.5'} * mix(1.0, 0.72, far), age = pow(position.x, 1.35) * life, x = gQ.z - age / air; len = max(gK.y * uK, uMin * gK.y * distance(uEye, gN)); s = way(x) - 0.52 * len / th;
     float landed = 1.0 - sm((gQ.w - 1.0 + 0.5 * gE.z) / (0.5 * gE.z + 1e-4)), sh = 1.0 - pow(abs(2.0 * s - 1.0) + 1e-6, 2.0 + 2.0 * smoothstep(0.1, 0.8, th));
     a = gVis * landed * smoothstep(0.62, 0.86, sh) * step(0.0, x) * step(0.0, s); if (gQ.x < 0.0) s = 1.0 - s; A = gA.xyz; B = gB.xyz; g = vec4(gA.w, gB.w, gD.xy); tint = commOf(s);
   }
@@ -463,8 +475,9 @@ void main() {
   // (the ribbon faces the eye; its two streaks stand apart along the wings, so from the side they are one; vQ.w: its width in
   // pixels, never drawn under a few: a streak thinner than a pixel is drawn wider and fainter, or it breaks into a comb)
   float one = uPx * distance(uEye, P); vQ.w = w / one; vQ.z = abs(dot(side, normalize(cross(t, p)))); P += side * position.y * max(w, 2.4 * one); vec4 W = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(W.xyz)); vec3 c = sunLight(mu) * 0.30 + skyLight(mu) * 0.55;
-  c = mix(c, tint * tint * (c * 1.6 + 0.42), 0.92 * uWC); vP = P; if (gMode == 0) a *= 1.0 - 0.8 * past(P);
-  vC = vec4(finish(haze(c, p, v, mu, length(P) - 1.0)), a * max(mix(gMode > 2 ? 0.26 : 0.10, full, smoothstep(-0.10, 0.12, mu)), 0.60 * uWC) * mix(0.38, 1.0, smoothstep(0.0, 0.40, dot(p, v))));
+  c = mix(c, tint * tint * (c * 1.6 + 0.42), 0.92 * uWC); vP = P; if (gMode < 3) a *= (1.0 - 0.8 * past(P)) * rim(P) * rim(P);
+  c = haze(c, p, v, mu, length(P) - 1.0); if (gMode < 3) c = mix(dimmed(c), c, 0.6 * uWC);
+  vC = vec4(finish(c), a * max(mix(gMode > 2 ? 0.26 : 0.10, full, smoothstep(-0.10, 0.12, mu)), 0.60 * uWC) * mix(0.38, 1.0, smoothstep(0.0, 0.40, dot(p, v))));
   gl_Position = projectionMatrix * viewMatrix * W;
 }`,
       fs: `
@@ -531,7 +544,8 @@ void main() {
     const eased = (u, v) => { if (u.y !== v) { from.set(u, u.x === v ? turn(from.get(u) || 0) : now()); u.x = drawn ? u.y : v; u.y = v; } u.z = Math.min(1, (now() - (from.get(u) || 0)) * 2); };
     const P = { t: 0, share: 1, seen: 1, fan: [0, 0], key: 0 };
     function update(S, t) {
-      clock = t; P.t = F.uT.value = ((t % M) + M) % M; F.uNow.value = now(); P.share = S.world_planes; F.uWC.value = S.world_wcomm;
+      clock = t; P.t = F.uT.value = ((t % M) + M) % M; F.uNow.value = now(); P.share = S.world_planes * (1 - 0.45 * Math.min(1, S.world_degh + S.world_btwh));   // (fewer while the towers stand: they are what is looked at)
+      F.uWC.value = S.world_wcomm;
       F.uCut.value.set(S.world_rnd, S.world_tgt, S.world_xrm); eased(F.uIso.value, S.world_iso); eased(F.uSel.value, S.world_sel);
       P.fan[0] = S.world_ams_a > 0 ? S.world_ams : 0; P.fan[1] = S.world_anc_a > 0 ? S.world_anc : 0; F.uFan.value.set(P.fan[0], P.fan[1]); big(S, t);
     }
@@ -605,7 +619,7 @@ void main() {
       // (a page: planes shrink as the eye comes nearer, but less than they come nearer, and to a tenth at most: who leans in
       // to one sees it grow; never below 7 pixels; in a headset a plane has one size, as a model in the room has)
       const px = 2 / (cam.projectionMatrix.elements[5] * Math.max(1, r.getSize(_s).y)); F.uPx.value = W.xr ? 0.0007 : px;
-      F.uK.value = W.xr ? 1 : Math.max(0.10, Math.pow(Math.max(0.04, W.dist - 1) / 2.6, 0.55)); F.uMin.value = W.xr ? 0 : 7 * px / 0.0202; F.uRim.value = W.xr ? 0 : sm((W.dist - 1.35) / 0.8);
+      F.uK.value = W.xr ? 1 : Math.max(0.10, Math.pow(Math.max(0.04, W.dist - 1) / 2.6, 0.55)); F.uMin.value = W.xr ? 0 : 6.4 * px / 0.0202; F.uRim.value = W.xr ? 0 : sm((W.dist - 1.35) / 0.8); F.uDark.value = W.xr ? 0.55 : 0.50;
       P.seen = F.uShare.value = P.share * (W.xr ? 1 : 1 - 0.40 * sm((W.dist - 1.5) / 1.8));   // (from far off fewer of them, or they would be a rash)
       const E = cam.matrixWorld.elements, h = Math.max(0.05, W.dist - 1); _d.set(-E[8], -E[9], -E[10]).normalize(); const moved = last.eye.distanceTo(W.eye) / h, turned = _d.distanceTo(last.dir), jump = Math.abs(clock - last.t) > 0.6 || moved > 0.2 || turned > 0.15; last.n++;
       const sig = P.seen * 7 + P.fan[0] * 31 + P.fan[1] * 57 + F.uBN.value[0].w * 101 + F.uBN.value[1].w * 211 + F.uBN.value[2].w * 307;

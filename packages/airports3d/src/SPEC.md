@@ -62,8 +62,8 @@ step at its first airport + the step at its second, 0 to 15 each) how steeply it
 | `sun`, `sunl` | the longitude and latitude the sun stands over | all, by `uSun` |
 | `dim` | 0 to 1: the Earth steps back (0.3 a little, 0.75 dark slate, the clouds nearly gone) so the network stands out | earth, life |
 | `cloud` | the clouds' share, 0 to 1 | earth |
-| `planes` | the share of the everyday flights in the air, 0 to 1 (a page shows up to two fifths fewer from far off, those of the busiest skies kept longest; where planes would lie on one another some step aside, half a second's fade). Planes and trails shrink as a page's eye comes down, to a tenth, never under a few pixels; only a plane near by and in view has a shadow, soft and faint | planes |
-| `life` | ships, smoke, aurora ..., 0 to 1 (a page has 560 ships and shows a fifth of them from far off, all from close by, a headset 60) | life |
+| `planes` | the share of the everyday flights in the air, 0 to 1 (a page shows up to two fifths fewer from far off, those of the busiest skies kept longest; where planes would lie on one another some step aside, half a second's fade). Planes and trails shrink as a page's eye comes down, to a tenth, never under a few pixels; only a plane near by and in view has a shadow, soft and faint. While the towers stand up to 45 per cent fewer fly; a few pixels of plane are a glint with its wings drawn in on a page, without red and green lamps; from far off a trail is short and faint; what stands past the globe's edge is dimmed, in a headset too, where nothing is taken away | planes |
+| `life` | ships, smoke, aurora ..., 0 to 1 (a ship's lamp and the squid fleets' go out before they are only points; a page has 560 ships and shows a fifth of them from far off, all from close by, a headset 60) | life |
 | `nodes` | the airports light up, 0 to 1 (in a wave, big ones first or from the west: as `airports` did) | ports |
 | `routes`, `route_a` | the route lines weave in, 0 to 1; their brightness | routes |
 | `ex`, `ex_a` | London to New York: drawn so far, brightness | routes; planes: one large plane flies it, its nose at the line's tip while it draws (the line comes out of its tail), then to and fro |
@@ -73,8 +73,8 @@ step at its first airport + the step at its second, 0 to 15 each) how steeply it
 | `path`, `path_a` | the shortest path, flight by flight (2.4: two flown, 0.4 of the third) | routes; planes: the large plane at its tip |
 | `focus` | the path's airports stand out, the others step back | ports |
 | `wdeg`, `wbtw`, `wcomm` | colour by routes, betweenness, community | ports, routes (community), planes (community: tails and trails) |
-| `degh`, `btwh` | the towers' heights by routes, by betweenness | ports |
-| `rnd`, `tgt` | the 100 random airports closed, 0 to 1; the most central, 0 to 4 quarters of a hundred (`NET.rndFlag`, `NET.wave`) | ports (a ring of light runs out, lights out, a red cross; those cut off from the largest piece turn cold and dim), routes (amber to red, burnt back into the airport; what stays has the light of the routes its ends still have), planes (flights of a closed airport no longer fly) |
+| `degh`, `btwh` | the towers' heights by routes, by betweenness (from near a glass rod with a fine ring every 50 routes and a soft end where the near plane would cut it; on a page a tower whose foot goes round the globe's edge sinks, never in a headset; the ten tallest have a light at the tip) | ports |
+| `rnd`, `tgt` | the 100 random airports closed, 0 to 1; the most central, 0 to 4 quarters of a hundred (`NET.rndFlag`, `NET.wave`) | ports (a ring of light runs out, lights out, a red cross; those cut off from the largest piece turn violet, `NETGL.COLD`), routes (amber to red, burnt back to a short stump at the airport; what stays has the light of the routes its ends still have, and all of it dims with the share of all routes lost, `uLost`), planes (flights of a closed airport no longer fly) |
 | `xrm` | explore's closures shown (`closed(bytes)`) | the same |
 | `x` | 1 in explore mode | all |
 | `iso` | the community shown alone, -1 none | ports, routes, planes |
@@ -87,7 +87,7 @@ The explore panel and the story read of the set: `pick(ray)` an airport's index 
 `point`, `shows`; `closed(bytes)`, `onPath(path)`; `W`. `ports.tall(i)`: a tower's height as drawn now, radii (at most 0.35;
 in explore mode on a page lower the nearer the viewer is, a quarter of the picture or so; never in a headset).
 
-Closures: `NETGL` (`sets/routes.js`) keeps four texels an airport in `W.shut` (`tState`): its turn in the story's two rows, the
+Closures (within a quarter of the most central the order is by distance, each far from the three before it: `rows()`): `NETGL` (`sets/routes.js`) keeps four texels an airport in `W.shut` (`tState`): its turn in the story's two rows, the
 turn that cuts it off, the share of its routes left after each quarter, and explore's from and to. `closed(bytes)` rewrites it
 once and the change then runs for 1.1 to 2.4 s of real time, the largest airports first.
 
@@ -96,7 +96,7 @@ once and the change then runs for 1.1 to 2.4 s of real time, the largest airport
 Known costs there: 1.5 ms per 100,000 triangles, 0.006 ms per shader operation over a whole eye layer, about 50 us of script
 per drawn object, `discard` in a heavy program is dear, whole buffers sent each frame are dear. For all parts together, when
 not `PAGE`: at most 150,000 triangles, 30 draws, 1.5 ms of script a frame. Shares: earth 100,000 triangles and 3 draws;
-planes 18,000 and 5; ports 10,200 and 4 with the towers up (19,000 and 3 close to the ground: airfields and buildings, which
+planes 18,000 and 5; ports 12,100 and 4 with the towers up (19,000 and 3 close to the ground: airfields and buildings, which
 give way to the towers; while closings run, their rings 16,000 and 1 more); routes 60,000 line segments when all show, 2 draws, and 9,500 triangles in 2 for Amsterdam's fan;
 life 8,000 and 5 (planes and life together never over 26,000; most seen in the story's views 16,200). On a page four times the triangles (the whole set 240,000 to 590,000, 13 to 24 draws).
 

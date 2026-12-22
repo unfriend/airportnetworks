@@ -371,7 +371,7 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
     });
     // ---- the squid fleets
     const NS = PAGE ? 46 : 16;
-    for (const [la, lo, dy, dx, part, green] of SQUID) for (let i = 0; i < NS * part; i++) { const u = r() + r() - 1, v = r() + r() - 1; lights.push([...dir(la + dy * u, lo + dx * v - (green < 0.5 && green > 0 ? 0.12 * dy * u : 0)), 0, 2, 0.0011 + 0.0007 * r(), r(), 0, 0.62 - 0.45 * green, 0.95, 0.80 - 0.35 * green, 0.0003]); }
+    for (const [la, lo, dy, dx, part, green] of SQUID) for (let i = 0; i < NS * part; i++) { const u = r() + r() - 1, v = r() + r() - 1; lights.push([...dir(la + dy * u, lo + dx * v - (green < 0.5 && green > 0 ? 0.12 * dy * u : 0)), 0, 2, 0.0008 + 0.0028 * Math.pow(r(), 2.5), r(), 0, 0.62 - 0.45 * green, 0.95, 0.80 - 0.35 * green, 0.0003]); }
     // ---- where a storm may flash: places all round the tropics, in the clouds' own frame
     const NF = PAGE ? 84 : 26; for (let i = 0; i < NF; i++) { const z = Math.sin(27 * D2) * (2 * (i + 0.5) / NF - 1), a = i * 2.399963, c = Math.sqrt(1 - z * z); lights.push([c * Math.cos(a), z, c * Math.sin(a), 0, 6, 0.030 + 0.016 * r(), r(), 4, 0.70, 0.78, 1, 0.0205]); }
 
@@ -538,14 +538,14 @@ vec3 foot(float x, float out_, float fine) {
   float a = (x - 0.5) * 3.9, d = iA.w * 6.2831853, w = a + 0.22 * sin(2.3 * a + T * 0.011 + d), k = iA.y + out_ + 0.026 * sin(2.6 * w + T * 0.017 + d) + 0.017 * sin(5.3 * w - T * 0.023 + 2.0 * d);
   // (a calm arc here, tight folds there: how much it folds wanders along it, and no fold is as wide as the next)
   float p1 = 11.0 * w + 2.1 * sin(3.7 * a + 2.0 * d) + T * 0.031 + 3.0 * d, p2 = 25.0 * w + 1.7 * sin(7.9 * a - d) - T * 0.047 + 5.0 * d, m = fine * smoothstep(-0.7, 0.9, sin(2.3 * a + 1.7 * d - T * 0.014) + 0.5 * sin(6.1 * a + d));
-  k += m * (0.0135 * sin(p1) + 0.0036 * FINE * sin(p2)); a += m * (0.025 * cos(p1 - 0.5) + 0.0042 * FINE * cos(p2 - 0.6));   // (no more than this, or a fold comes to a point)
+  k += m * (0.0135 * sin(p1) + 0.0036 * FINE * sin(p2)); a += m * (0.021 * cos(p1 - 0.5) + 0.0036 * FINE * cos(p2 - 0.6));   // (no more than this, or a fold comes to a point)
   return normalize(M * cos(k) + (N * cos(a) + E * sin(a)) * sin(k));
 }
 void main() {
   T = uTime; vec3 P = POLE * iA.x, s = normalize(uSun - P * dot(uSun, P)); M = normalize(P - s * 0.075);      // the oval lies towards the night
   N = -normalize(uSun - M * dot(uSun, M)); E = cross(M, N); float x = position.x, y = position.y;
   float glow = step(0.5, iB.x); vec3 f = foot(x, glow * (y - 0.5) * 0.115, 1.0 - glow), g = normalize(foot(x + 0.0012, 0.0, 1.0) - f), p = f * (iB.x > 0.5 ? 1.0125 : 1.0125 + 0.040 * y);
-  vec4 w = modelMatrix * vec4(p, 1.0); vP = p; vV = toEye(w.xyz); vN = cross(g, f); vD = iA.w; vK = vec4(x, y, iB.x, iA.z * uLife * smoothstep(0.0, 0.16, x) * (1.0 - smoothstep(0.84, 1.0, x)));
+  vec4 w = modelMatrix * vec4(p, 1.0); vP = p; vV = toEye(w.xyz); vN = cross(g, f); vD = iA.w; vK = vec4(x, y, iB.x, iA.z * uLife * smoothstep(0.0, 0.26, x) * (1.0 - smoothstep(0.74, 1.0, x)));
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
       fs: `
@@ -555,21 +555,24 @@ void main() {
   vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), dark = 1.0 - smoothstep(-0.34, -0.12, mu); dark *= dark; if (dark * vK.w < 0.004) discard;
   float x = vK.x * 60.0 + vD * 197.0, y = vK.y, a; vec3 c;
   float part = smoothstep(0.40, 0.68, texture(tVol, vec3(vK.x * 1.6 + vD * 5.3, uTime * 0.005, vD)).a);                  // it brightens and dims along its length, and in places is not there
-  if (vK.z > 0.5) { float e = (y - 0.5) * 2.0; a = 1.0 - e * e; a *= a * 0.060 * (0.35 + part) * (0.4 + 1.2 * texture(tVol, p * 5.0).a); c = vec3(0.46, 0.92, 0.62); }
+  if (vK.z > 0.5) { float e = (y - 0.5) * 2.0; a = 1.0 - e * e; a *= a * 0.085 * (0.35 + part) * (0.4 + 1.2 * texture(tVol, p * 5.0).a); c = vec3(0.46, 0.92, 0.62); }
   else {
     // the rays: noise along the curtain, stretched here and crowded there so no two gaps are alike, wandering slowly; where the
     // curtain is calm (lively: 0) they run together into a low even band
     float px = fwidth(x); x += 3.4 * soft(x * 0.23 + uTime * 0.011) + 1.1 * soft(x * 0.9 - uTime * 0.02);
-    float lively = smoothstep(0.30, 0.75, soft(x * 0.31 + 11.0 - uTime * 0.017)), r1 = mix(soft(x * 0.8 + uTime * 0.05), 0.5, smoothstep(0.5, 1.4, px)), r2 = mix(soft(x * 3.7 - uTime * 0.11 + 7.0), 0.5, smoothstep(0.10, 0.36, px)), r3 = mix(soft(x * 11.0 + uTime * 0.19), 0.5, smoothstep(0.035, 0.12, px));
-    float ray = mix(0.42, 0.10 + 1.55 * r2 * r2 * (0.45 + 0.9 * r3) + 0.35 * r1, 0.25 + 0.75 * lively);
-    float foot = 0.05 * r1 + 0.03 * r2 * lively, rise = max(y - foot, 0.0), tall = 0.055 + 0.075 * r1 + 0.20 * lively * r1 * r2 + 0.05 * r3 * lively, u = rise / tall;   // tall rays and short ones, on an uneven hem
-    a = smoothstep(0.0, 0.035, rise) * (exp(-u) + 0.24 * exp(-u * 0.34)) * (1.0 - smoothstep(0.55, 0.98, y)) * ray * part;
+    float lively = smoothstep(0.12, 0.95, soft(x * 0.31 + 11.0 - uTime * 0.017)), r1 = mix(soft(x * 0.8 + uTime * 0.05), 0.5, smoothstep(0.5, 1.4, px)), r2 = mix(soft(x * 3.7 - uTime * 0.11 + 7.0), 0.5, smoothstep(0.10, 0.36, px)), r3 = mix(soft(x * 11.0 + uTime * 0.19), 0.5, smoothstep(0.035, 0.12, px));
+    // (light that is folded, no row of bars: the rays only stand out a little from the sheet they are in, each as bright as
+    // the folds round it allow, and high up they run into one another)
+    r2 = mix(r2, 0.5, 0.75 * smoothstep(0.10, 0.60, y)); r3 = mix(r3, 0.5, smoothstep(0.04, 0.30, y)); float sheet = 0.42 + 1.05 * r1 * r1;
+    float ray = mix(0.40, sheet * (0.38 + 1.05 * r2 * (0.60 + 0.80 * r3)), 0.25 + 0.75 * lively);
+    float foot = 0.10 * soft(x * 0.37 + 3.0 + uTime * 0.013) + 0.045 * r1 * lively + 0.030 * r2 * lively, rise = max(y - foot, 0.0), tall = 0.070 + 0.080 * r1 + 0.62 * lively * r1 * r1 * (0.40 + 0.60 * r2), u = rise / tall;   // tall rays and short ones, on an uneven hem
+    a = smoothstep(0.0, 0.020 + 0.050 * lively * r1, rise) * (0.85 * exp(-u) + 0.36 * exp(-u * 0.36)) * (1.0 - smoothstep(0.55, 0.98, y)) * ray * part;
     // (pale green, near white where it is brightest at the hem; what little is left high up is violet)
     c = mix(mix(vec3(0.44, 0.84, 0.60), vec3(0.72, 0.96, 0.80), smoothstep(0.30, 0.95, a)), vec3(0.62, 0.42, 0.86), smoothstep(1.0, 3.6, u));
     // from above it is brighter the more edge-on it stands; from the side a fold that turns away from the eye goes out softly
     // before it ends, so no fold is ever cut off along a line
     vec3 q = normalize(vN), h = v - p * dot(v, p); float l = length(h), s = abs(dot(q, h)) / max(l, 0.001);
-    a *= mix(0.36 / max(abs(dot(q, v)), 0.28), 1.15 * smoothstep(0.05, 0.85, s), smoothstep(0.22, 0.60, l));
+    a *= mix(0.20 / max(abs(dot(q, v)), 0.28), 1.15 * smoothstep(0.05, 0.85, s), smoothstep(0.22, 0.60, l)); a /= 1.0 + 0.9 * a;   // (never burnt out)
   }
   gl_FragColor = vec4(c * a * vK.w * dark * 0.95 * uA * (1.0 - 0.75 * uDim), 0.0);
 }` });
@@ -581,7 +584,7 @@ void main() {
 uniform vec3 uSun; uniform float uPx; varying vec2 vQ; varying vec3 vC, vP; varying float vK;
 float h1(float n) { return fract(sin(n) * 43758.5453); }
 void main() {
-  ${FACE} vec3 o, f, n; float k, w = iB.x, d2 = iB.z, r = iB.y, on = 1.0, t = uTime; vQ = position.xy; vK = iB.w;
+  ${FACE} vec3 o, f, n; float k, w = iB.x, d2 = iB.z, r = iB.y, on = 1.0, t = uTime, far = 0.0; vQ = position.xy; vK = iB.w;
   if (w > 5.5) {             // lightning: a cell of cloud that flickers now and then, on the night side, where there is cloud
     vec3 q = iA.xyz; n = vec3(uCl.x * q.x + uCl.y * q.z, q.y, uCl.x * q.z - uCl.y * q.x); float x = t / (3.1 + 2.3 * d2) + d2 * 31.0, c = fract(x) * (3.1 + 2.3 * d2), i = floor(x), g = h1(i * 1.37 + d2 * 77.0);
     float a = h1(i + d2 * 13.0) * 0.18 + 0.05, b = a + 0.10 + 0.12 * h1(i * 2.3 + d2), z = exp(-c * 16.0) + step(a, c) * exp(-(c - a) * 13.0) * 1.2 + step(b, c) * exp(-(c - b) * 9.0) * 0.8;
@@ -589,14 +592,17 @@ void main() {
     vec3 e = normalize(vec3(n.z, 0.0, -n.x)); vx = e; vy = cross(n, e); o = normalize(n + (vx * (h1(i * 5.1) - 0.5) + vy * (h1(i * 9.7) - 0.5)) * 0.02) * (1.0 + iC.w); r *= 0.8 + 1.8 * g;
   } else {
     place(o, f, n, k); n = normalize(o); float mu = dot(n, uSun), night = 1.0 - smoothstep(-0.12, 0.04, mu);
-    if (w < 0.5) { float z = k / max(iB.y * shown(), 1e-6); on = night * shown() * min(z * 4.0, 1.0); r *= z; o = n * (1.0 + iC.w * z) + f * iB.w * 0.01 * z; }
+    if (w < 0.5) { float z = k / max(iB.y * shown(), 1e-6); on = night * shown() * min(z * 4.0, 1.0); r *= z; far = 46.0; o = n * (1.0 + iC.w * z) + f * iB.w * 0.01 * z; }
     else if (w > 4.5) { on = smoothstep(-0.445, -0.40, mu) * (0.16 + 0.84 * pow(max(dot(normalize(f + n * 0.4), normalize(uSun)), 0.0), 28.0)); }   // (a spark while it turns through the sun, else a faint point)
-    else on = night * shown();
+    else { on = night * shown(); if (w > 1.5 && w < 2.5) { on *= 0.30 + 0.85 * d2 * d2; far = 4.0; } }
     if (vK > 0.5 && vK < 1.5) on *= smoothstep(0.55, 0.75, sin(t * 2.1)) * 0.9;                                 // the wind farm's lamps, all together
     if (vK > 1.5 && vK < 2.5) on *= 0.62 + 0.30 * sin(t * 1.7 + d2 * 60.0) * sin(t * 0.73 + d2 * 20.0) + 0.55 * exp(-fract(t / (7.0 + 5.0 * d2) + d2) * 9.0);    // lava breathes, and bursts
     on *= 1.0 - 0.92 * under(n, iC.w); o += n * 0.0004;
   }
   vec4 c = projectionMatrix * viewMatrix * modelMatrix * vec4(o, 1.0); float px = projectionMatrix[1][1] * uPx / c.w * length(modelMatrix[0].xyz);
+  // (a ship too small to be seen as one shows no lamp either, or it would be a stuck pixel on a black sea; the squid fleets
+  // are a patch of pale light with a few points in it, and go before they are only points)
+  if (far > 0.0) on *= smoothstep(3.0, 9.0, r * px * far / 6.0);
   if (w < 5.5) { float s = max(r, 1.6 / px); on *= mix(1.0, r / s, 0.55); r = s; o += normalize(toEye((modelMatrix * vec4(o, 1.0)).xyz)) * r * 0.5; }   // (never under a pixel or two: dimmer instead)
   if (w > 0.5 && w < 1.5 && vK > 0.5 && vK < 1.5) { float z = pow(uSmall, 0.55); o = n * (1.0 + iC.w * z); r *= z; }
   vC = iC.rgb * on; vP = o + (vx * vQ.x + vy * vQ.y) * r;
