@@ -247,7 +247,7 @@ void main() {
     // (a phone's chapter title stands in the middle down to 104 px: upright, the ladder starts below it; on its side, where there is
     // width and no height, it stands right of the title, from under the top bar to over the subtitles)
     const phone = w < 640 || h < 500 ? 1 : 0, lying = phone && w > h, xR = (1 - _s0.x) / bx, xL = (-1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
-    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = WIDE * cell;   // (the longest name's width)
+    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = (WIDE + 0.9) * cell;   // (the longest name's width, from the ladder on)
     G.cell = cell; G.value = SCALE.value * u; G.u = u; G.phone = phone; G.ry = phone ? SCALE.y : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
     G.lx = lying ? Math.min(330 * u, right - names) : right - names - 16 * u;
     // the ruler: under the focus, as long as leaves the panel and the ladder's units free

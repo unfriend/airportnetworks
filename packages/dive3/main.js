@@ -3296,7 +3296,7 @@ float d3Ball(vec3 d, vec3 N, float r, vec2 R) { vec3 a = d + N * r; d3Q = dot(a,
 void d3CapPost(float s, float isIn, vec3 P, inout vec3 L, inout Surf S) {
   // (a wall ends under every cut face, its own and one that yields (under: 1, 2). Seen steeply its last pixel reaches from well over the
   // cut to well under it, and by the depth of its middle it would stand before the face next to it: a dotted line. So never nearer than the cut)
-  float cutZ = uFarD - uNearD * gl_FragCoord.w / s; gl_FragDepth = max(gl_FragCoord.z, cutZ) + 2e-5 D3_YIELD;
+  float cutZ = uFarD - uNearD * gl_FragCoord.w / s; gl_FragDepth = max(gl_FragCoord.z, cutZ) + 2.6e-5 D3_YIELD;
   vec3 q = isIn > 0.0 ? P : vP; float r = dot(q, q);
 #ifdef D3_LEAVE
   float g = uGone * uGone, e = fwidth(dot(vP, vP)); if (isIn > 0.0) e = dot(abs(q.xz), d3Pw * 2.0);
@@ -3489,7 +3489,7 @@ ${MELT.soft}
     if (inside === 'own') is('D3_OWNIN');
     if (cap && (inside === 'tube' || inside === 'mixed')) is('D3_TAN');
     if (cap) d.D3_CUTK = inside === 'own' || inside === 'rod' || inside === 'ring' ? '1.0' : 'sc';   // (the set's own test and the rod's work in the model's units, the others in the view's)
-    if (cap) d.D3_YIELD = o.under ? `+ ${(3e-6 * o.under).toFixed(7)}` : '';   // (solids that run into each other are cut in the one plane: this one's face lies under)
+    if (cap) d.D3_YIELD = o.under ? `+ ${(1.2e-5 * o.under).toFixed(7)}` : '';   // (solids that run into each other are cut in the one plane: this one's face lies under)
     // the uniforms: D3.u's by reference, this material's own, then what the set gives over either
     const box = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], flat = [box[0].x !== undefined ? box[0].toArray() : box[0], box[1].x !== undefined ? box[1].toArray() : box[1]];
     const U = Object.assign({}, u, {
@@ -4784,7 +4784,7 @@ void main() {
     // (a phone's chapter title stands in the middle down to 104 px: upright, the ladder starts below it; on its side, where there is
     // width and no height, it stands right of the title, from under the top bar to over the subtitles)
     const phone = w < 640 || h < 500 ? 1 : 0, lying = phone && w > h, xR = (1 - _s0.x) / bx, xL = (-1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
-    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = WIDE * cell;   // (the longest name's width)
+    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = (WIDE + 0.9) * cell;   // (the longest name's width, from the ladder on)
     G.cell = cell; G.value = SCALE.value * u; G.u = u; G.phone = phone; G.ry = phone ? SCALE.y : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
     G.lx = lying ? Math.min(330 * u, right - names) : right - names - 16 * u;
     // the ruler: under the focus, as long as leaves the panel and the ladder's units free
