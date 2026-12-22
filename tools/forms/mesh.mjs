@@ -3,7 +3,7 @@
 //   pos, nrm  3n          place, unit normal                 tan  3n  a direction along the surface (fibres, hair, an axis)
 //   uv        2n          optional                           col  3n  colour, linear light, 0..1
 //   rough, ao, sun  n     0..1                               thick  n  model units, inwards (thickMax: the largest)
-//   kind      4n bytes    part; wetness (0..255); grain tile 0..7 x 32 + strength 0..31; movement (0..255)
+//   kind      4n bytes    part; wetness (0..255); grain tile 0..7 + 32 x its strength 0..7; movement (0..255)
 //   cut       2n          signed radius and the solid's other radius, model units (0: a sheet)
 //   pig, face n           a maker's own numbers for painting (pig 0..1; face, of a sheet: 0 top, 1 underside, 2 rim),
 //                         never written to a file
@@ -70,7 +70,7 @@ export function paint(m, fn) {
     const r = fn(at(m.pos, i), at(m.nrm, i), i, m.pig ? m.pig[i] : 0); if (!r) continue;
     if (r.col) put(m.col, i, r.col); if (r.rough !== undefined) m.rough[i] = r.rough; if (r.ao !== undefined) m.ao[i] *= r.ao;
     const k = 4 * i, K = m.kind; if (r.part !== undefined) K[k] = r.part; if (r.wet !== undefined) K[k + 1] = Math.round(255 * r.wet);
-    if (r.grain !== undefined || r.strength !== undefined) K[k + 2] = 32 * (r.grain === undefined ? K[k + 2] >> 5 : r.grain) + (r.strength === undefined ? K[k + 2] & 31 : Math.round(31 * clamp(r.strength)));
+    if (r.grain !== undefined || r.strength !== undefined) K[k + 2] = (r.grain === undefined ? K[k + 2] & 31 : r.grain) + 32 * (r.strength === undefined ? K[k + 2] >> 5 : Math.round(7 * clamp(r.strength)));
     if (r.move !== undefined) K[k + 3] = Math.round(255 * r.move);
   }
   return m;

@@ -1,8 +1,12 @@
 // A small picture of a mesh without a browser: to look at a model from every side while it is made, as grey clay and in
 // the story's light (the arithmetic of 01-look-and-base.md, section 4, d3Light, in plain JavaScript). Written to PNG or
 // JPEG through python3 and PIL. Not the acceptance picture: that is packages/dive3/src/shot.mjs --turn.
-//   node tools/forms/render.mjs <model file> [--only <name>] [--level 0] [--size 420] [--views six|<name,..>] [--clay]
-//        [--both] [--cut <y>] [--near <times nearer>] [--at x,y,z] [--cols 4] --out <file.jpg>
+//   node tools/forms/render.mjs <data file .bin, or a model file .mjs, built afresh> [--only <name>] [--level 0]
+//        [--views front,back,left,right,top,below,story,three] [--clay] [--mood park] [--size 360] [--cols 3] [--wide <share
+//        of its size>] [--at x,y,z] --out <file.jpg>       (without --only: every mesh, one side each)
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { norm, cross, add, sub, mul, dot, mad, clamp, lin, D2R } from './math.mjs';
 import { bounds } from './mesh.mjs';
@@ -54,7 +58,7 @@ export function render(meshes, o = {}) {
       const s = { alb: o.clay ? [0.42, 0.42, 0.42] : [0, 1, 2].map(c => A(m.col, 3, c)), rough: o.clay ? 0.5 : A(m.rough, 1, 0), wet: o.clay ? 0.5 : m.kind[4 * i0 + 1] / 255, N, ao: A(m.ao, 1, 0), thin: o.skin && !o.clay ? 1 - sm(0, 1, A(m.thick, 1, 0) / (o.skin === true ? m.thickMax || 1 : o.skin)) : 0, sun: 1 };
       if (o.flat) { N = s.N = norm(geo).map(v => (flip ? -v : v)); }
       if (o.body && !o.clay) o.body(s, P, m.uv ? [A(m.uv, 2, 0), A(m.uv, 2, 1)] : null, m.kind.subarray(4 * i0, 4 * i0 + 4), m, V, i0);
-      N = s.N; if (T && dot(N, key) > -0.4) s.sun = T.hit([P[0] + N[0] * eps * 3 + key[0] * eps, P[1] + N[1] * eps * 3 + key[1] * eps, P[2] + N[2] * eps * 3 + key[2] * eps], key, b.size * 4) ? 0 : 1;
+      N = s.N; if (T && dot(N, key) > -0.4) { const c = dot(N, key), d = c < 0.12 ? norm(mad(key, N, 0.12 - c)) : key; s.sun = T.hit([P[0] + N[0] * eps * 3, P[1] + N[1] * eps * 3, P[2] + N[2] * eps * 3], d, b.size * 4) ? 0 : 1; }
       const nl = dot(N, key), nv = Math.max(dot(N, V), 0), HH = norm([0, 1, 2].map(c => V[c] + key[c])), nh = dot(N, HH), a2 = s.rough ** 4, qq = nh * nh * (a2 - 1) + 1, kl = Math.min(a2 / (qq * qq * (2 * s.rough + 1)), 16) * Math.max(nl, 0) * s.sun, e4 = (1 - nv) ** 4, tt = Math.max(-0.8 * dot(V, key) - 0.28 * nv, 0) ** 3 * s.thin, R = N.map((v, c) => 2 * nv * v - V[c]), xx = Math.abs(dot(R, strip) - strip[3]), sk = (0.04 + 0.5 * e4) * s.ao * (1 + 3.3 * clamp(1 - xx / (0.1 + 0.4 * s.rough)) * clamp(R[1] * 2.2 + 0.1));
       c0 = [0, 1, 2].map(c => s.alb[c] * (KC[c] * clamp(nl * wa[c] + wb[c]) * s.sun + thru[c] * tt + (FA[c] + FB[c] * Math.max(-N[1], -0.6) * (N[1] < 0 ? 1 : 0) + FB[c] * 0.35) * s.ao) + (KC[c] * kl * 0.25 + sky[c] * sk) * s.wet + rim[c] * e4 * s.ao);
     }
@@ -71,4 +75,17 @@ export function sheetOf(list, cols = 4, gap = 4) {
 }
 export function save(p, file, quality = 88) {
   const n = p.data.length / (p.w * p.h); execFileSync('python3', ['-I', '-c', "import sys\nfrom PIL import Image\nw,h,n,f,q=sys.argv[1:]\nim=Image.frombytes('RGB' if n=='3' else 'RGBA',(int(w),int(h)),sys.stdin.buffer.read())\nim.convert('RGB').save(f,quality=int(q)) if f.endswith('.jpg') else im.save(f)", String(p.w), String(p.h), String(n), file, String(quality)], { input: Buffer.from(p.data), maxBuffer: 1 << 28 }); return file;
+}
+
+// ---- by hand ----
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a[i + 1]; }, file = a[0], only = arg('only'), out = arg('out'), lvl = +arg('level', 0);
+  if (!file || !out || file.startsWith('--')) { console.log('node tools/forms/render.mjs <.bin or model file> [--only <name>] [--level 0] [--views ..] [--clay] --out <file.jpg>'); process.exit(1); }
+  const M = file.endsWith('.bin') ? (await import('./pack.mjs')).read(fs.readFileSync(file)).meshes : {};
+  if (!file.endsWith('.bin')) { const def = (await import(pathToFileURL(path.resolve(file)))).default, { buildOne } = await import('./run.mjs'); for (const n in def.models) if (!only || n === only) Object.assign(M, (await buildOne(def, n)).meshes); }
+  const names = Object.keys(M).filter(n => !only || n === only); if (!names.length) { console.log(`no mesh '${only}'`); process.exit(1); }
+  const views = arg('views', only || names.length === 1 ? 'front,right,back,left,top,below' : 'three').split(','), size = +arg('size', 360), o = { size: [size, Math.round(size * 0.8)], clay: a.includes('--clay'), follow: a.includes('--clay'), mood: arg('mood', a.includes('--clay') ? 'clay' : 'park'), wide: 0.85 };
+  if (arg('wide')) o.wide = +arg('wide'); if (arg('at')) o.at = arg('at').split(',').map(Number); const pics = [];
+  for (const n of names) for (const v of views) pics.push(render([M[n][Math.min(lvl, M[n].length - 1)]], { ...o, dir: VIEWS[v] || v.split(':').map(Number) }));
+  save(sheetOf(pics, +arg('cols', 3)), out); console.log(`${out}: ${names.join(', ')} from ${views.join(', ')}`);
 }

@@ -4,7 +4,7 @@
 // hand(F, pose) works in millimetres: a right hand, palm down, x from the forefinger's knuckle to the little one's, y up,
 // -z the way the fingers point, the middle knuckle at z 0, the wrist's fold at 90; it ends round at `wrist`, or with an
 // open ring there for an arm to be sewn to (pose.open; F.rims finds it, F.sew joins it). The person's hands are made the same way.
-import { TAU, D2R, add, sub, mul, mad, dot, cross, norm, dist, smooth, clamp, mix, bell, profile, lin, noise3, fbm, mix3 } from '../math.mjs';
+import { TAU, D2R, add, sub, mul, mad, dot, cross, norm, dist, smooth, clamp, mix, bell, profile, lin, noise3, fbm, mix3, D3_SUN } from '../math.mjs';
 
 // a digit: knuckle's place across and up and along; bones from the knuckle; widths at the middle and end joint; bends in
 // degrees (knuckle null: laid on the ground); splay outwards; roll; where the ring stands that joins it to the palm
@@ -163,8 +163,15 @@ function digit(g, name, high) {
 import { custom } from '../field.mjs';
 const STUB = (s, name) => custom(s.f, s.c, s.rad, name, 1.5);
 
+// after the light: a palm is full of bone and lets no sun through, whatever the rays found in its folds; a finger's edge does.
+// unit: what a millimetre is in m now; max: the thickness light was asked to look for
+export function bones(m, unit, max, side = 1) {
+  for (let i = 0; i < m.thick.length; i++) { const x = side * m.pos[3 * i] / unit, z = m.pos[3 * i + 2] / unit; m.thick[i] = mix(m.thick[i], max, smooth(-14, 26, z) * smooth(-14, 10, x)); }
+  return m;
+}
+
 export default {
-  file: 'hand', unit: 0.1, uses: [], sun: null,
+  file: 'hand', unit: 0.1, uses: [], sun: D3_SUN,
   models: {
     hand: {
       mat: { family: 'wet', grain: 0 }, close: { px: 410, seat: 1.1, Z: 0 },
@@ -173,7 +180,7 @@ export default {
       gaps: 0.02,
       build(F) {
         const m = hand(F, { parts: true }), lofts = m.lofts; delete m.lofts;
-        const big = F.scaled(m, 0.01); F.light(big, { reach: 0.35, rays: 64, ground: 0, thick: 0.3 });
+        const big = F.scaled(m, 0.01); F.light(big, { reach: 0.35, rays: 64, ground: 0, sun: F.D3_SUN, spread: 4, thick: 0.24 }); bones(big, 0.01, 0.24);
         return { mesh: big, weight: (p, n) => (p[2] < -0.2 ? 2.4 : p[0] < -0.15 ? 1.8 : 1), parts: lofts.map(q => F.scaled(q, 0.01)), names: Object.keys(DIGITS) };
       },
     },

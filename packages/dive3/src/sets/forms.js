@@ -84,8 +84,13 @@ const FORMS = (() => {
     if (crowds[name]) return copies(name, crowds[name], null)[Math.min(level, crowds[name].geos.length - 1)];
     const L = get('mesh', meshes, name); return L[Math.max(0, Math.min(L.length - 1, level))];
   }
+  // a material a level: each level has its own box (uBox0, uBox1). One given twice is copied, the shared uniforms still shared
+  const each = (L, mat) => { const had = []; return i => {
+    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 } }); }
+    had.push(m); return m;
+  }; };
   function figure(name, mat) {
-    const L = get('mesh', meshes, name), P = pxOf(name, L.length), last = L.length - 1, G = new THREE.Group(), from = P[last] * SMALL, M = L.map((g, i) => { const o = solo(g, mat(i), `${name} ${i}`); G.add(o); return o; });
+    const L = get('mesh', meshes, name), P = pxOf(name, L.length), last = L.length - 1, G = new THREE.Group(), from = P[last] * SMALL, own = each(L, mat), M = L.map((g, i) => { const o = solo(g, own(i), `${name} ${i}`); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
     // px: how wide it is now, seen from the seat (D3.px). Gives the level shown, or -1
     G.at = (Z, px) => {
@@ -123,7 +128,7 @@ const FORMS = (() => {
     const s = m.vertexShader, a = s.lastIndexOf('void main()'); m.vertexShader = s.slice(0, a) + s.slice(a).replace(/b \*= smoothstep\(0\.0, 0\.3, iWin\.x - uZ\);/g, '').replace(/\buMorph\b/g, '(uMorph * smoothstep(0.0, 0.2, iWin.x - uZ))'); return m;
   }
   function swarm(name, mat, px0) {
-    const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), M = S.map((g, i) => { const m = mat(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); G.add(o); return o; });
+    const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
     // the prefix that has not left; the shader hides those not born yet. Gives how many copies are drawn
     G.at = Z => {

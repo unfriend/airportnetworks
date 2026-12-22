@@ -120,3 +120,7 @@ export const quatRandom = r => { const u = r(), a = r() * TAU, b = r() * TAU, p 
 export const toLin = c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export const toSrgb = c => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 export const lin = h => { const n = parseInt(h.slice(1), 16); return [toLin((n >> 16) / 255), toLin(((n >> 8) & 255) / 255), toLin((n & 255) / 255)]; };
+// the way to a light by its bearing (degrees from north, clockwise) and height, x east, y up, z south: as the story's light
+// (D3) has it. D3_SUN: the park's afternoon sun, which stands still from Z 2.6 to -1.2: the only sun baked into models
+export const sunAt = (bearing, up) => { const b = bearing * D2R, e = up * D2R; return [Math.cos(e) * Math.sin(b), Math.sin(e), -Math.cos(e) * Math.cos(b)]; };
+export const D3_SUN = sunAt(270, 32);

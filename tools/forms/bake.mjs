@@ -13,14 +13,16 @@ const disc = (n, up) => Array.from({ length: n }, (_, i) => { const r = Math.sqr
 //   bvh     what may stand in the way (build([..]); default: the mesh alone)
 //   reach   how far a neighbour still darkens (default: a quarter of the mesh's size)
 //   rays    a vertex, 96                      ground  the height of a floor under it, or none
-//   sun     the way to the sun, or none: ao only; spread: its half width in degrees, 1.5
-//   thick   the most thickness worth knowing: a ray inwards (0: leave m.thick as the maker gave it)
+//   sun     the way to the sun, or none: ao only; spread: its half width in degrees, 1.5. Only what other parts throw on it: that
+//           a face looks away from the sun is the shader's to say (its light reaches round an edge, so a cut here would show)
+//   thick   the most thickness worth knowing: rays inwards, up to 49 degrees off, evened out: one ray alone jumps from vertex to
+//           vertex, and light that comes through shows it (0: leave m.thick as the maker gave it)
 //   bounce  0..1: how much of its neighbours' colour a shaded place takes on
 //   even    how many times the result is evened out over the mesh, 1; add: true multiplies into the ao that is there
 //   skin    how far off the surface a ray starts (default: reach / 300)
 export function light(m, { bvh, reach, rays = 96, ground, sun, spread = 1.5, thick = 0, bounce = 0, even = 1, seed = 1, add = false, skin } = {}) {
   const B = bvh || build(m), n = count(m), R = reach || bounds(m).size / 4, e = skin || R / 300, r = rng(seed), H = disc(rays, (q, a) => [q * Math.cos(a), q * Math.sin(a), Math.sqrt(1 - q * q)]);
-  const S = sun ? norm(sun) : null, C = S ? disc(16, (q, a) => { const t = Math.tan(spread * Math.PI / 180) * q; return norm([t * Math.cos(a), t * Math.sin(a), 1]); }) : null, [s1, s2] = S ? onb(S) : [], ao = new Float32Array(n), sv = new Float32Array(n), tint = bounce ? new Float32Array(3 * n) : null, L = B.last, far = B.size * 20;
+  const S = sun ? norm(sun) : null, C = S ? disc(16, (q, a) => { const t = Math.tan(spread * Math.PI / 180) * q; return norm([t * Math.cos(a), t * Math.sin(a), 1]); }) : null, [s1, s2] = S ? onb(S) : [], ao = new Float32Array(n), sv = new Float32Array(n), tint = bounce ? new Float32Array(3 * n) : null, W = thick ? disc(14, (q, w) => [0.75 * q * Math.cos(w), 0.75 * q * Math.sin(w), Math.sqrt(1 - 0.5625 * q * q)]) : null, L = B.last, far = B.size * 20;
   for (let i = 0; i < n; i++) {
     const p = at(m.pos, i), N = at(m.nrm, i), [a, b] = onb(N), w = r() * TAU, cw = Math.cos(w), sw = Math.sin(w), ox = p[0] + N[0] * e, oy = p[1] + N[1] * e, oz = p[2] + N[2] * e; let occ = 0;
     for (const h of H) {
@@ -29,12 +31,12 @@ export function light(m, { bvh, reach, rays = 96, ground, sun, spread = 1.5, thi
       if (t < R) { const q = t / R, k = 1 - q * q; occ += k; if (tint && f >= 0) { const g = B.face(f); for (let c = 0; c < 3; c++) tint[3 * i + c] += k * (g.m.col[3 * g.v[0] + c] * (1 - L.u - L.v) + g.m.col[3 * g.v[1] + c] * L.u + g.m.col[3 * g.v[2] + c] * L.v); } }
     }
     ao[i] = 1 - occ / rays; if (tint) for (let c = 0; c < 3; c++) tint[3 * i + c] /= rays;
-    if (S) { let v = 0; if (dot(S, N) > -0.35) for (const h of C) if (!B.hit([p[0] + N[0] * e * 2, p[1] + N[1] * e * 2, p[2] + N[2] * e * 2], [0, 1, 2].map(k => s1[k] * h[0] + s2[k] * h[1] + S[k] * h[2]), far)) v++; sv[i] = v / C.length; }
-    if (thick) { const t = B.ray(p[0] - N[0] * e * 0.5, p[1] - N[1] * e * 0.5, p[2] - N[2] * e * 0.5, -N[0], -N[1], -N[2], thick, false); m.thick[i] = Math.min(t, thick); }
+    if (S) { let v = 0; const o = [p[0] + N[0] * e * 2, p[1] + N[1] * e * 2, p[2] + N[2] * e * 2]; for (const h of C) { let d = [0, 1, 2].map(k => s1[k] * h[0] + s2[k] * h[1] + S[k] * h[2]); const c = dot(d, N); if (c < 0.12) d = norm([0, 1, 2].map(k => d[k] + N[k] * (0.12 - c))); if (!B.hit(o, d, far)) v++; } sv[i] = v / C.length; }
+    if (thick) { let sum = 0, all = 0; for (const h of W) { const x = h[0] * cw - h[1] * sw, y = h[0] * sw + h[1] * cw, d = [0, 1, 2].map(c => a[c] * x + b[c] * y - N[c] * h[2]); sum += h[2] * Math.min(thick, h[2] * B.ray(p[0] - N[0] * e * 0.5, p[1] - N[1] * e * 0.5, p[2] - N[2] * e * 0.5, d[0], d[1], d[2], thick / h[2], false)); all += h[2]; } m.thick[i] = sum / all; }
   }
   smoothed(m, [ao, ...(S ? [sv] : [])], even); if (tint) smoothed(m, [tint], even, 3);
   for (let i = 0; i < n; i++) { m.ao[i] = add ? m.ao[i] * ao[i] : ao[i]; if (S) m.sun[i] = sv[i]; if (tint) for (let c = 0; c < 3; c++) m.col[3 * i + c] = clamp(m.col[3 * i + c] * (1 - 0.5 * bounce * (1 - ao[i])) + bounce * 0.5 * tint[3 * i + c] * m.col[3 * i + c] * 3); }
-  if (thick) smoothed(m, [m.thick], even);
+  if (thick) smoothed(m, [m.thick], even + 2);
   return m;
 }
 // arrays evened out along the edges (vertices at one place count as one): takes the speckle out of rays

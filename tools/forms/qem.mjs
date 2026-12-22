@@ -1,20 +1,21 @@
 // Fewer triangles by collapsing edges (quadric errors, after Garland and Heckbert), lifted from the picnic's qem.mjs. Every
 // vertex carries its faces' planes, times its weight (more where a mistake costs more); open edges carry a plane across
 // them, so a hem keeps its outline. With endpoints (always, for levels) a kept vertex is one of the input's, untouched,
-// so levels nest. A collapse that would fold a face over, pinch the mesh or leave a sliver is refused.
+// so levels nest. Paint counts too: losing a stripe, a vein or a spot costs like a dent. A collapse that would fold a face over, pinch the mesh or leave a sliver is refused.
 import { count, groups, at, picked, mesh as made, PER, tris } from './mesh.mjs';
 import { dot, cross, sub } from './math.mjs';
 
-// decimate(m, target, weightOf, { endpoints: true, minDot }) -> Mesh with at most `target` triangles where the shape
+// decimate(m, target, weightOf, { endpoints: true, minDot, paint: 0.004 }) -> Mesh with at most `target` triangles where the shape
 // allows (m.short says how many were left over). Vertices doubled for a sharp edge or a picture's seam are one place
 // here; each corner then takes back the double that lies nearest to its face. weightOf(p, n, i, m); map: the input's
-// vertex behind each kept one
+// vertex behind each kept one. paint: how deep a dent, as a share of the model's size, a change from black to white is worth
 export function decimate(m, target, weightOf, opts = {}) {
   if (tris(m) <= target) { const o = picked(m, m.idx); o.map = o.keep; delete o.keep; return o; }
   const g = groups(m, opts.eps), n = count(m), first = new Int32Array(n).fill(-1), rep = []; for (let i = 0; i < n; i++) if (g[i] === i) { first[i] = rep.length; rep.push(i); }
   const pos = new Float64Array(3 * rep.length); rep.forEach((v, i) => { for (let k = 0; k < 3; k++) pos[3 * i + k] = m.pos[3 * v + k]; });
   const T = []; for (let f = 0; f < m.idx.length; f += 3) { const a = first[g[m.idx[f]]], b = first[g[m.idx[f + 1]]], c = first[g[m.idx[f + 2]]]; if (a !== b && b !== c && a !== c) T.push(a, b, c); }
-  const r = collapse(pos, T, target, weightOf ? i => weightOf(at(m.pos, rep[i]), at(m.nrm, rep[i]), rep[i], m) : undefined, opts);
+  const paint = opts.paint === undefined ? 0.004 : opts.paint, tint = paint && m.col && opts.endpoints !== false ? new Float32Array(3 * rep.length) : null; if (tint) rep.forEach((v, i) => { for (let k = 0; k < 3; k++) tint[3 * i + k] = paint * Math.sqrt(Math.max(0, m.col[3 * v + k])); });
+  const r = collapse(pos, T, target, weightOf ? i => weightOf(at(m.pos, rep[i]), at(m.nrm, rep[i]), rep[i], m) : undefined, { ...opts, tint });
   const twins = new Map(); for (let i = 0; i < n; i++) { const l = twins.get(g[i]); if (l) l.push(i); else twins.set(g[i], [i]); }
   if (opts.endpoints === false) { const o = made(r.pos, r.tri); o.map = r.map.map(i => rep[i]); return o; }
   const idx = new Uint32Array(r.tri.length), P = i => [r.pos[3 * i], r.pos[3 * i + 1], r.pos[3 * i + 2]];
@@ -30,7 +31,7 @@ export function collapse(pos, tri, target, weightOf = () => 1, opts = {}) {
   let size = 0; for (const v of pos) if (Math.abs(v) > size) size = Math.abs(v);
   const S = 1 / (size || 1), P = Float64Array.from(pos, v => v * S), nv = P.length / 3, T = Uint32Array.from(tri), nt = T.length / 3;   // (worked out at size 1, so no length is hidden in it)
   if (nt <= target) return { pos: Float64Array.from(pos), tri: T, map: Int32Array.from({ length: nv }, (_, i) => i), left: nt };
-  const ends = opts.endpoints !== false, Q = new Float64Array(nv * 10), W = new Float64Array(nv);
+  const ends = opts.endpoints !== false, Q = new Float64Array(nv * 10), W = new Float64Array(nv), tint = opts.tint || null, A = new Float64Array(nv);
   for (let v = 0; v < nv; v++) W[v] = weightOf(v);
   const dead = new Uint8Array(nt), gone = new Uint8Array(nv), ver = new Uint32Array(nv), src = Int32Array.from({ length: nv }, (_, i) => i);
   // vertex -> faces
@@ -51,7 +52,7 @@ export function collapse(pos, tri, target, weightOf = () => 1, opts = {}) {
   for (let f = 0; f < nt; f++) {
     const l = faceN(f); if (l < 1e-20) continue;
     const a = fn[0] / l, b = fn[1] / l, c = fn[2] / l, v0 = T[3 * f], d = -(a * P[3 * v0] + b * P[3 * v0 + 1] + c * P[3 * v0 + 2]), area = l / 2;
-    for (let k = 0; k < 3; k++) { const v = T[3 * f + k]; addQ(v, a, b, c, d, area * W[v]); }
+    for (let k = 0; k < 3; k++) { const v = T[3 * f + k]; addQ(v, a, b, c, d, area * W[v]); A[v] += area * W[v] / 3; }
   }
   // open edges: a plane through the edge, upright to its face, heavily weighted
   const ekey = (a, b) => (a < b ? a * nv + b : b * nv + a);
@@ -77,8 +78,9 @@ export function collapse(pos, tri, target, weightOf = () => 1, opts = {}) {
     for (let i = 0; i < 10; i++) qs[i] = Q[10 * a + i] + Q[10 * b + i];
     const ax = P[3 * a], ay = P[3 * a + 1], az = P[3 * a + 2], bx = P[3 * b], by = P[3 * b + 1], bz = P[3 * b + 2];
     const mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz) / 2;
-    const ea = qerr(qs, ax, ay, az), eb = qerr(qs, bx, by, bz), em = qerr(qs, mx, my, mz);
+    let ea = qerr(qs, ax, ay, az), eb = qerr(qs, bx, by, bz); const em = qerr(qs, mx, my, mz);
     const len2 = (ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2, tiny = 1e-3 * len2 * Math.max(W[a], W[b]) * len2;   // (a little for length: short edges first among equals)
+    if (tint) { const x = src[a], y = src[b], t = (tint[3 * x] - tint[3 * y]) ** 2 + (tint[3 * x + 1] - tint[3 * y + 1]) ** 2 + (tint[3 * x + 2] - tint[3 * y + 2]) ** 2; ea += t * A[b]; eb += t * A[a]; }
     if (ends) { if (ea <= eb) { best[0] = ea + tiny; best[1] = ax; best[2] = ay; best[3] = az; return 0; } best[0] = eb + tiny; best[1] = bx; best[2] = by; best[3] = bz; return 1; }
     if (ea <= eb && ea <= em) { best[0] = ea + tiny; best[1] = ax; best[2] = ay; best[3] = az; return 0; }
     if (eb <= em) { best[0] = eb + tiny; best[1] = bx; best[2] = by; best[3] = bz; return 1; }
@@ -134,7 +136,7 @@ export function collapse(pos, tri, target, weightOf = () => 1, opts = {}) {
     P[3 * a] = nx; P[3 * a + 1] = ny; P[3 * a + 2] = nz;
     if (which === 1) src[a] = src[b];   // (where its place came from: the vertex whose other values it keeps)
     for (let k = 0; k < 10; k++) Q[10 * a + k] += Q[10 * b + k];
-    W[a] = Math.max(W[a], W[b]);
+    W[a] = Math.max(W[a], W[b]); A[a] += A[b];
     for (const f of vf[b]) {
       if (dead[f]) continue;
       let hasA = false;
