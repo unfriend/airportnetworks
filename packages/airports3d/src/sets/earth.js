@@ -3,17 +3,26 @@
 const EARTH = W => {
   const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 }, MOON = { value: new THREE.Vector3(0, 1, 0) };
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
-  const surfPage = () => mat('ground', {
-    defines: { MEAN: (Math.log2(LG.F) - 7).toFixed(1), SIZES: LG.SMALL ? 3 : 4 },      // (gullies and streets of so many sizes: a phone does without the finest)
-    uniforms: { uComm: UM, uMoon: MOON },
-    vs: `
+  // (the near ground, sets/near.js: the same program draws its mesh, disc 1, and cuts the coarse one out where that stands)
+  const near = PAGE && !LG.SMALL ? NEAR.make(W) : null;
+  const surfPage = disc => mat('ground', {
+    defines: Object.assign({ MEAN: (Math.log2(LG.F) - 7).toFixed(1), SIZES: LG.SMALL ? 3 : 4 }, near ? { NEAR: 1 } : {}),      // (gullies and streets of so many sizes: a phone does without the finest)
+    uniforms: Object.assign({ uComm: UM, uMoon: MOON, uDisc: { value: disc } }, near && near.u),
+    vs: (near ? NEAR.VERT : '') + `
 attribute float aH; varying vec3 vP, vV; varying float vH;
 void main() {
-  vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
-  vP = position; vH = aH; vV = toEye(w.xyz);
+  vec3 p = position; float h = aH;
+#ifdef NEAR
+  if (uDisc > 0.5) p = nearPoint(position.xy, h);
+#endif
+  vec4 w = modelMatrix * vec4(p * (1.0 + h), 1.0);
+  vP = p; vH = h; vV = toEye(w.xyz);
   gl_Position = projectionMatrix * viewMatrix * w;
+#ifdef NEAR
+  if (uDisc > 0.5 && uNear.z < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+#endif
 }`,
-    fs: `
+    fs: (near ? NEAR.FRAG : '') + `
 uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; uniform vec3 uMoon; varying vec3 vP, vV; varying float vH;
 const mat3 TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
 float cover(vec3 q) { return cloudy(textureCube(tSky, q).b, q); }
@@ -60,6 +69,9 @@ void main() {
   float mu = dot(p, uSun), vz = max(dot(p, v), 0.0), dist = length(vV), slope = min(length(g), 1.0);
   vec3 px3 = dFdx(p), py3 = dFdy(p), ux = dFdx(up), uy = dFdy(up); float wide = max(length(px3), length(py3));      // (a pixel's width there; at the rim of a mountain two neighbours lie far apart, and mean nothing)
   { float cap = min(1.0, 0.02 * dist / wide); px3 *= cap; py3 *= cap; ux *= cap; uy *= cap; wide *= cap; }
+#ifdef NEAR
+  if (uDisc < 0.5 && uNear.z > 0.5) { vec3 q = uN0 * p; if (q.z > 0.0 && dot(q.xy, q.xy) < NEAR_CUT) discard; }
+#endif
   // (the noise is asked at the raised ground, not at the sphere under it, or it would run down every steep face in streaks)
   vec4 n1 = texture(tVol, p * 9.0), n2 = texture(tVol, up * 31.0);
   float near = 1.0 - smoothstep(0.25, 1.3, dist), close = 1.0 - smoothstep(0.15, 0.75, dist), stepped = steps();
@@ -74,7 +86,17 @@ void main() {
     coast = mix(coast, (c4 * 255.0 - 128.0) / 127.0, close) + ((n3.a - 0.5) * 0.030 + ((n4.a - 0.5) * 0.020 + (n5.a - 0.5) * 0.008) * smoothstep(0.35, 0.62, n2.a + slope * 0.4)) * close;      // (some of it beaches, some rock)
   }
   vec3 raw = textureGrad(tCol, p + off, px3, py3).rgb, broad = textureLod(tCol, p + off, max(1.6, log2(wide / 0.0008))).rgb; raw = mix(raw, broad, close * 0.40); raw *= raw;
-  float px = fwidth(coast) + 1e-4, sea = smoothstep(-1.0 * px, 1.0 * px, coast);
+  // the land as finely as it was measured, where it is here (real: how much of it): its own colour, fall, shore and lights, the
+  // edges of its texels broken by the finest noise; what is made up below gives way to it
+  float real = 0.0, made = close, hot = 0.0; vec3 rawC = raw, tint = broad; vec2 lit = vec2(1.0);
+#ifdef NEAR
+  if (uNear.w > 0.0) {
+    vec3 nc; vec4 nd; real = nearAt(normalize(p + ((n4.rgb - 0.5) * 0.00022 + (n5.rgb - 0.5) * 0.00030) * close), nc, nd, lit) * uNear.w; made = close * (1.0 - real); lit = mix(vec2(1.0), vec2(0.26, 0.10) + lit * vec2(0.74, 0.90), real);
+    raw = mix(raw, nc * nc, real); broad = mix(broad, nc, real); g = mix(g, nd.rg, real); slope = min(length(g), 1.0); s.r = mix(s.r, min(nd.a / 0.7, 1.0), real); hot = clamp((nd.a - 0.7) / 0.3, 0.0, 1.0) * real;
+    float way = sign(nd.b) * max(sign(nd.b) * coast, 0.0735); coast = mix(coast, mix(nd.b * 0.0735 + (n5.a - 0.5) * 0.006 * close, way, smoothstep(0.75, 0.98, abs(nd.b))), real);
+  }
+#endif
+  float px = fwidth(clamp(coast, -0.06, 0.06)) + 1e-4, sea = smoothstep(-1.0 * px, 1.0 * px, coast);
 
   // the clouds' shadow, cast along the sun's rays from their height (where they have opened for a near viewer, none falls in from beside)
   vec3 cs = normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16)));
@@ -93,48 +115,63 @@ void main() {
   }
   vec3 sun = sunLight(mu), sky = skyLight(mu), c;
   // ---- the land
-  float lum = dot(raw, vec3(0.3, 0.6, 0.1)), white = smoothstep(0.48, 0.80, broad.b);
-  raw *= 1.0 - 0.34 * smoothstep(0.09, 0.24, lum) * smoothstep(0.10, 0.70, mu);                      // (a desert at noon keeps its shape, and so does snow)
+  float lum = dot(raw, vec3(0.3, 0.6, 0.1)), tone = mix(lum, dot(tint * tint, vec3(0.3, 0.6, 0.1)), real), white = smoothstep(0.48, 0.80, broad.b);
+  if (real > 0.0) { float chalk = white * real * (1.0 - smoothstep(0.50, 0.62, abs(p.y))) * (1.0 - smoothstep(0.0045, 0.0080, vH)); raw *= mix(vec3(1.0), vec3(0.80, 0.69, 0.53), chalk); white *= 1.0 - chalk; }      // (low in the hot lands what is that pale is chalk or salt, not snow)
+  { float k = 1.0 - (0.34 + 0.10 * real) * smoothstep(0.09, 0.24, tone) * smoothstep(0.10, 0.70, mu); raw *= k; rawC *= k; }                      // (a desert at noon keeps its shape, and so does snow)
   // the wind, over sea and snow: patches it works on and slicks it leaves alone, drawn out along it in streaks
   float wa = 0.6 + (texture(tVol, p * 1.7).a - 0.5) * 2.8, streak = 0.0; vec3 wd = e * cos(wa) + nn * sin(wa);
   if (near > 0.0) { float wl = log2(wide * 48.0) + 6.2; vec3 dw = wd * uTime * 0.004 * sea; for (int i = -3; i < 4; i++) streak += textureLod(tVol, p * 74.0 + wd * (float(i) * 0.034) - dw, wl).a; streak = (streak / 7.0 - 0.5) * 2.6 * near; }
-  vec3 alb = raw * (1.0 + (n1.a - 0.5) * 0.16 + (n2.a - 0.5) * (0.30 * near - 0.18 * close)), dn = (n2.rgb - 0.5) * 0.4 * near * (0.10 + slope);
-  if (close > 0.0 && sea < 1.0) {
+  vec3 alb = raw * (1.0 + ((n1.a - 0.5) * 0.16 + (n2.a - 0.5) * (0.30 * near - 0.18 * close)) * (1.0 - 0.8 * real)), dn = (n2.rgb - 0.5) * 0.4 * near * (0.10 + slope) * (1.0 - real);
+  if (made > 0.001 && sea < 1.0) {
     // gullies: three sizes, the smaller running down into the larger, as steep as the flank they cut
-    vec2 gs = (textureLod(tDat, p, 1.7).rg * 255.0 - 128.0) / 127.0 * 1.6, G = gs; g = mix(g, gs, close * 0.4); float rise = 0.0, wear = smoothstep(0.03, 0.40, length(gs)), f = 170.0, amp = 0.58;      // (the fall of the land as a whole says which way they run)
+    vec2 gs = (textureLod(tDat, p, 1.7).rg * 255.0 - 128.0) / 127.0 * 1.6, G = gs; g = mix(g, gs, made * 0.4); float rise = 0.0, wear = smoothstep(0.03, 0.40, length(gs)), f = 170.0, amp = 0.58;      // (the fall of the land as a whole says which way they run)
     for (int o = 0; o < SIZES; o++) {
       vec2 a = vec2(-G.y, G.x) / max(length(G), 1e-3), w = waves(up * f, (e * a.x + nn * a.y) * 7.0, 0.0); w /= length(w) + 0.12;      // (sharp crests, straight flanks)
       w *= 1.0 - smoothstep(0.14, 0.40, wide * f); G += a * w.y / sqrt(w.y * w.y + 0.06) * amp * wear * (0.30 + 0.9 * slope); rise += w.x * amp; f *= 2.2; amp *= 0.56;
     }
-    float steep = length(G); g += (G - gs) * close; alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.18 * close);
+    float steep = length(G); g += (G - gs) * made; alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.18 * made);
     // what grows and lies there, quietly: woods a soft dark grain, dry ground gravel and sand
     float fine1 = (n3.a - 0.5) * 0.28 + (n4.a - 0.5) * 0.36 + (n5.a - 0.5) * 0.40;
-    alb *= 1.0 + close * (fine1 * (0.40 - 0.15 * wear) + rise * wear * 0.16);
+    alb *= 1.0 + made * (fine1 * (0.40 - 0.15 * wear) + rise * wear * 0.16);
     // farmland is a mosaic, too fine and too pale to be more than a texture
-    vec3 q1 = TURN * up * 2300.0 + (n4.rgb - 0.5) * 0.9, q2 = up * TURN * 6100.0; float farm = smoothstep(0.03, 0.05, lum) * (1.0 - smoothstep(0.13, 0.22, lum)) * (1.0 - smoothstep(0.08, 0.35, slope)) * (1.0 - white) * close;
+    vec3 q1 = TURN * up * 2300.0 + (n4.rgb - 0.5) * 0.9, q2 = up * TURN * 6100.0; float farm = smoothstep(0.03, 0.05, lum) * (1.0 - smoothstep(0.13, 0.22, lum)) * (1.0 - smoothstep(0.08, 0.35, slope)) * (1.0 - white) * made;
     alb *= 1.0 + farm * vec3(0.17, 0.16, 0.13) * ((cell(ivec3(floor(q1))).x - 0.5) * (1.0 - smoothstep(0.15, 0.5, wide * 2300.0)) + (cell(ivec3(floor(q2))).x - 0.5) * 0.7 * (1.0 - smoothstep(0.15, 0.5, wide * 6100.0)));
     // bare rock where it is steep, and snow over it: on ledges and crests, never on a wall, its lower edge broken
     float frost = smoothstep(0.62, 0.85, broad.b / (broad.r + 0.01)) * smoothstep(0.34, 0.50, broad.b);      // (the map's own snow, thinned by its blur: ground again)
     vec3 rock = vec3(0.115, 0.102, 0.092) * (0.90 + 0.7 * fine1 + 0.14 * rise);
     float bare = smoothstep(0.75, 1.75, length(vec2(slope, steep * 0.75)) + fine1 * 0.8 + white * 0.5), lies = smoothstep(-0.16, 0.22, white - 0.42 + rise * 0.34 * wear + fine1 * 0.30 - 0.30 * smoothstep(0.8, 1.9, steep)) * smoothstep(0.02, 0.20, white);
-    alb = mix(alb, mix(alb, rock, max(bare * 0.7, max(frost, smoothstep(0.0, 0.25, white)))), close); alb = mix(alb, vec3(0.42, 0.455, 0.51) * mix(1.4, 1.0, smoothstep(0.10, 0.70, mu)) * (0.94 + 0.2 * fine1), lies * close);
+    alb = mix(alb, mix(alb, rock, max(bare * 0.7, max(frost, smoothstep(0.0, 0.25, white)))), made); alb = mix(alb, vec3(0.42, 0.455, 0.51) * mix(1.4, 1.0, smoothstep(0.10, 0.70, mu)) * (0.94 + 0.2 * fine1), lies * made);
     // an ice sheet is swept by one wind: long low drifts and hollows, and bare blue ice where it blows hardest
-    float sheet = white * lies * (1.0 - smoothstep(0.10, 0.40, slope)) * close; alb *= mix(vec3(1.0), mix(vec3(0.74, 0.85, 0.96), vec3(1.06), smoothstep(-0.55, 0.25, streak + (n1.a - 0.5) * 1.2)), sheet);
+    float sheet = white * lies * (1.0 - smoothstep(0.10, 0.40, slope)) * made; alb *= mix(vec3(1.0), mix(vec3(0.74, 0.85, 0.96), vec3(1.06), smoothstep(-0.55, 0.25, streak + (n1.a - 0.5) * 1.2)), sheet);
     dn += cross(p, wd) * (streak * 0.10 + (n4.a - 0.5) * 0.10) * sheet;
-    dn += ((n3.rgb - 0.5) * 0.22 * (0.14 + slope) + (n4.rgb - 0.5) * 0.18 * (0.14 + slope) + (n5.rgb - 0.5) * 0.14 * (0.14 + slope)) * close;
+    dn += ((n3.rgb - 0.5) * 0.22 * (0.14 + slope) + (n4.rgb - 0.5) * 0.18 * (0.14 + slope) + (n5.rgb - 0.5) * 0.14 * (0.14 + slope)) * made;
   }
   // a town by day: a pale stain without an edge, near by a broken grain of roofs and streets, parks left out
-  float town = smoothstep(0.32, 1.10, s.r + ((n3.a - 0.5) * 0.7 + (n4.a - 0.5) * 0.9 + (n5.a - 0.5) * 0.4) * close) * (1.0 - 0.7 * smoothstep(0.15, 0.6, slope));
+  if (real > 0.0) {
+    // the measured ground: snow as bright as the light allows and no brighter, bare rock where it is steep, and a faint grain
+    // finer than the finest texel: gravel, woods, the smallest gullies down a flank
+    float fine2 = (n4.a - 0.5) * 0.30 + (n5.a - 0.5) * 0.70, steep = smoothstep(0.55, 1.6, length(g) + fine2 * 0.9);
+    alb = mix(alb, vec3(lum), 0.34 * real * (1.0 - white) * smoothstep(0.35, 0.75, 1.0 - alb.b / (alb.r + 1e-3)) * (1.0 - smoothstep(0.07, 0.16, lum)));      // (dark heath and scree, in the light of snow beside them, would glow like rust)
+    vec3 r = alb * mix(1.0, 0.62 * mix(1.35, 1.0, smoothstep(0.10, 0.70, mu)), white); r = mix(r, vec3(0.115, 0.104, 0.096) * (0.9 + 0.8 * fine2), steep * mix(0.12, 0.70, white) * (1.0 - white * (1.0 - smoothstep(0.0010, 0.0030, vH))));      // (a shelf of ice breaks off white)
+    // (farmland is a mosaic finer than the map: felt, not seen)
+    vec3 q1 = TURN * up * 2300.0 + (n4.rgb - 0.5) * 0.9, q2 = up * TURN * 6100.0; float farm = smoothstep(0.03, 0.05, lum) * (1.0 - smoothstep(0.13, 0.22, lum)) * (1.0 - smoothstep(0.06, 0.28, slope)) * (1.0 - white) * close;
+    r *= 1.0 + farm * vec3(0.13, 0.12, 0.10) * ((cell(ivec3(floor(q1))).x - 0.5) * (1.0 - smoothstep(0.15, 0.5, wide * 2300.0)) + (cell(ivec3(floor(q2))).x - 0.5) * (1.0 - smoothstep(0.15, 0.5, wide * 6100.0)));
+    // (and the finest of all, from the nearest place there is: woods against fields, stones against sand)
+    float n6 = (texture(tVol, up * 4700.0).a - 0.5) * (1.0 - smoothstep(0.35, 0.9, wide * 4700.0));
+    alb = mix(alb, r * (1.0 + (fine2 * 0.55 + n6 * 0.62 * (1.0 - 0.6 * white)) * close), real); dn += ((n4.rgb - 0.5) * 0.20 + (n5.rgb - 0.5) * 0.34) * close * real * (0.06 + slope);
+  }
+  float town = (1.0 - 0.75 * real) * smoothstep(0.32, 1.10, s.r + ((n3.a - 0.5) * 0.7 + (n4.a - 0.5) * 0.9 + (n5.a - 0.5) * 0.4) * (close - 0.7 * real * close)) * (1.0 - 0.7 * smoothstep(0.15, 0.6, slope));
   vec3 q3 = TURN * up * 5200.0; float roofs = (cell(ivec3(floor(q3))).x - 0.5) * (1.0 - smoothstep(0.15, 0.5, wide * 5200.0)) + (n5.a - 0.5) * 0.6;
   alb = mix(alb, vec3(0.094, 0.091, 0.086) * (1.0 + 0.8 * roofs * close + min(road, 0.4) * 0.9 + min(lamp, 1.0) * 0.3), town * 0.60);
   // stepped back (world_dim): slate, its relief kept and drawn a little deeper, its colours nearly gone
   alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
-  vec3 n = normalize(p - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + dn);
+  vec3 n = normalize(p - (e * g.x + nn * g.y) * (1.25 - 0.15 * real + 1.3 * stepped) + dn);
   float nl = max(mix(dot(n, uSun), 0.08 + 0.92 * dot(n, uSun), close * smoothstep(0.0, 0.2, mu)), 0.0), night = 1.0 - smoothstep(-0.10, 0.06, mu);
   // the night is never quite black: a moon stands over the dark side
   vec3 ml = vec3(0.078, 0.128, 0.205) * night;
   // (a slope that looks away from a low sun is in its own shade, softly)
-  float lit0 = 0.5 + 0.5 * dot(n, uMoon); vec3 land = alb * (sun * nl * shade + sky * (0.75 + 0.25 * dot(n, p))) + mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.6) * ml * (0.10 + lit0 * lit0 * lit0);
+  float lit0 = 0.5 + 0.5 * dot(n, uMoon); vec3 land = alb * (sun * nl * shade * lit.x + sky * (0.75 + 0.25 * dot(n, p)) * lit.y) + mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.6) * ml * (0.10 + lit0 * lit0 * lit0);
+  raw = rawC;
 
   // ---- the sea
   float deep = smoothstep(0.25, 1.0, s.g), shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);      // (the sea's tone: src/data/bake_sky.py; the shallows' own colour is in tCol)
@@ -187,7 +224,11 @@ void main() {
     float web = 0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(n2.a - 0.5))), glow = li * web * min(1.0, 0.35 + vz), heart = mass * mass; glow = glow / (1.0 + 0.8 * glow);
     vec3 far1 = mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, glow)) * glow * 1.35, soft = vec3(1.0, 0.42, 0.13) * (li * 0.09 + heart * 0.06);
     vec3 lamps = (mix(vec3(1.0, 0.46, 0.15), vec3(1.0, 0.74, 0.44), heart) * road + mix(vec3(1.0, 0.54, 0.20), vec3(1.0, 0.88, 0.68), heart) * lamp) * (0.10 + li * (0.55 + 2.3 * heart));
-    c += (mix(far1, soft, v1) + lamps) * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, cloudy(textureLod(tSky, cloudAt(p), max(log2(wide / 0.0008), 0.0)).b, cloudAt(p))));
+    vec3 made1 = mix(far1, soft, v1) + lamps;
+    // (where the lights are measured finely they are the picture: rust in the villages, gold in the towns, white in a city's
+    // heart; the streets and lamps only break them up from close by)
+    if (real > 0.0) { vec3 m = mix(vec3(1.0, 0.40, 0.11), vec3(1.0, 0.60, 0.25), smoothstep(0.04, 0.70, li)); m = mix(m, vec3(1.0, 0.86, 0.64), hot) * (li * (0.16 + 0.44 * li) + 1.9 * hot * sqrt(hot)) * mix(1.0, 0.50 + 1.1 * min(road, 0.5) + 0.45 * min(lamp, 1.5) + (n5.a - 0.5) * 0.8, v1 * 0.8); made1 = mix(made1, m + soft * 0.5, real); }
+    c += made1 * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, cloudy(textureLod(tSky, cloudAt(p), max(log2(wide / 0.0008), 0.0)).b, cloudAt(p))));
   }
   c = dimmed(haze(c, p, v, mu, vH));
   // the communities (world_wcomm): the ground's own light and shade in their colours; by night a faint light of their own,
@@ -262,8 +303,9 @@ void main() {
   }
   gl_FragColor = vec4(finish(c), uA);
 }` });
-  const surf = PAGE ? surfPage() : surfLean();
+  const surf = PAGE ? surfPage(0) : surfLean();
   const ground = new THREE.Mesh(L.mesh || new THREE.SphereGeometry(1, 128, 64), surf); ground.name = 'ground'; ground.renderOrder = 0; group.add(ground);
+  if (near) { group.add(near.mesh(surfPage(1))); W.near = near; }
 
   // ================= the clouds: one shell round their tops. From far off they are the satellite's own picture, every tone
   // of it, with the light laid over its relief; near by a line of sight is followed down through them in short steps, so a
@@ -391,5 +433,5 @@ void main() {
   // (a head put inside the globe sees through it, not a painted sky)
   // (the moon: over the dark side, a little to one hand of its middle, so that a coast and a ridge still show there)
   const moon = () => { const s = U.uSun.value; MOON.value.set(-0.77 * s.x - 0.64 * s.z, 0.15 - 1.5 * s.y, 0.64 * s.x - 0.77 * s.z).normalize(); };
-  return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; moon(); clouds.visible = S.world_cloud > 0.003; shell.visible = W.dist > 1.0; } };
+  return { group, ground, clouds, shell, surf, near, look(r, cam) { if (near) near.look(r, cam); }, update(S) { UM.value = S.world_wcomm; moon(); clouds.visible = S.world_cloud > 0.003; shell.visible = W.dist > 1.0; } };
 };
