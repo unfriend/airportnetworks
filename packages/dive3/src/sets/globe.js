@@ -99,11 +99,12 @@ void d3Body(inout Surf s, vec3 L) {
   vec4 m = texture2D(uSkin, vUv); float a = m.a * smoothstep(-0.10, 0.42, vE.x) * vE.y, l = clamp(0.42 + dot(m.rg - 0.5, vK.xy) * 1.4 + 0.20 * vK.z, 0.0, 1.3);
   s.sun = 0.0; s.ao = 0.0; s.glow = vC * (l * (0.55 + 0.45 * m.b) + vE.z * (1.0 - m.a)) + vD * (0.42 + 0.34 * m.b + 0.35 * min(vE.x, 1.0)); d3Hz.y *= a;
 }`;
-  // the lamps near by, points: each lit as its own sun goes down, at its own moment; a little nearer to the eye than the ground
+  // the lamps near by, points: each lit as its own sun goes down, at its own moment; a little nearer to the eye than the ground.
+  // (within 40 km of Vienna they stand so close that each gives less, or the town is one white patch)
   const LAMP_MOVE = `uniform highp vec4 uOn; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   ${EYE}
   vec3 u = normalize(p + vec3(0.0, uOn.x, 0.0)); float mu = dot(u, uKey), far = length(p.xz);
-  vCol.rgb *= max(smoothstep(0.10, -0.03, mu + 0.09 * (vKind.y - 0.5)), uOn.y * step(vKind.y, 0.62)) * smoothstep(uOn.z, uOn.z * 1.6, far) * smoothstep(0.02, 0.20, dot(u, normalize(e - p))) * uOn.w; p = mix(p, e, 0.010);
+  vCol.rgb *= max(smoothstep(0.10, -0.03, mu + 0.09 * (vKind.y - 0.5)), uOn.y * step(vKind.y, 0.62)) * smoothstep(uOn.z, uOn.z * 1.6, far) * smoothstep(0.02, 0.20, dot(u, normalize(e - p))) * (uOn.w * clamp(far * 15.75, 0.20, 1.0)); p = mix(p, e, 0.010);
 }`;
   let U = null, zU = NaN;
   // the uniforms both sets share; made once the pictures are in
@@ -115,7 +116,7 @@ void d3Body(inout Surf s, vec3 L) {
   }
   const at = (T, Z) => { for (let i = 1; i < T.length; i++) if (Z >= T[i][0]) { const a = T[i - 1], b = T[i], f = Math.min(1, Math.max(0, (a[0] - Z) / (a[0] - b[0]))); return a[1] + (b[1] - a[1]) * f * f * (3 - 2 * f); } return T[T.length - 1][1]; };
   const SHEEN = [[7.3, .55], [6.4, .5], [5.8, .30], [2, .28]], LAMPS = [[7.3, 2.0], [6.4, 1.9], [6.0, 1.2], [5.72, 0]], VEIL = [[7.3, 1], [5.5, 1], [4.4, .8], [3, .3]], LIT = [[7.3, 1.45], [6.4, 1.75], [5.7, 2.7], [4.6, 2.5], [3, 1.9]];
-  const FIELDS = [[5.7, 0], [5.0, .95], [4.0, 1.25]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], GLOW = [[6.15, 0], [5.6, .5], [5.1, .62], [4.8, .50], [4.2, 0]], BREAK = [[5.7, 0], [5.3, .75], [4.9, 1]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
+  const FIELDS = [[5.7, 0], [5.0, .95], [4.0, 1.25]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], GLOW = [[6.15, 0], [5.75, .85], [5.3, .8], [4.8, .50], [4.2, 0]], BREAK = [[5.7, 0], [5.3, .75], [4.9, 1]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
   // (the mood's light, nearer to white by so much: a land under a wholly orange sun is orange)
   const pale = (v, c, k, s) => { const g = .3 * c.x + .59 * c.y + .11 * c.z; return v.set((c.x + (g - c.x) * k) * s, (c.y + (g - c.y) * k) * s, (c.z + (g - c.z) * k) * s); };
   function light(Z) {
