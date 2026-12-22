@@ -1,23 +1,27 @@
-// The mitochondrion of "Inside one cell" (S7) from outside, one unit a thousandth of a millimetre: a bean with a waist off its
-// middle, two shallow dents and round ends. The whole ones of the crowd are this bean, stretched, bent and turned a copy at a
-// time by the set (sets/cell.js, LOAF_MOVE); the opened ones (cell-open.mjs) are cut out of the same shape.
-import { TAU, sub, mul, cross, norm, mix3, smooth, clamp, bell, lin, noise3, fbm } from '../../../../tools/forms/math.mjs';
+// The mitochondria of "Inside one cell" (S7) from outside, in thousandths of a millimetre. Every one is a body of its own: a tube
+// about its own bent line, waisted, fuller at one end, dented where a neighbour leans on it, with round ends. The opened ones
+// (cell-open.mjs) are cut out of the same skin.
+import { TAU, sub, mul, mad, add, cross, dot, norm, mix, mix3, smooth, clamp, bell, lin, noise3, fbm } from '../../../../tools/forms/math.mjs';
 
-// half length, radius. Widths and lengths: 0.7 to 0.8 by 1.1 to 2.5 (04, section 3)
-export const KINDS = [{ key: 'a', H: 0.62, R: 0.345 }, { key: 'b', H: 0.92, R: 0.40 }, { key: 'c', H: 1.30, R: 0.35 }];
 const nz = noise3(3);
 // the round body's radius along it, t = x over the half length
 export const prof = t => { const q = clamp(Math.abs(t)); return (1 - q ** 3.2) ** (1 / 2.05) * (1 - 0.19 * bell((t - 0.20) / 0.30) - 0.05 * bell((t + 0.58) / 0.2)) * (1 + 0.06 * t); };
-const DENT = [[-0.36, 1.15, 0.10, 0.32], [0.56, 5.3, 0.10, 0.27]];
-const rho = (t, a) => { let r = prof(t); for (const [x, b, d, w] of DENT) { const e = Math.atan2(Math.sin(a - b), Math.cos(a - b)) * 0.6; r -= d * bell(Math.hypot((t - x) * 1.6, e) / w) * smooth(0, 0.4, r); } return r + 0.02 * fbm(nz, t * 2.6 + 3, Math.cos(a) * 1.2, Math.sin(a) * 1.2, 2) * Math.min(1, r * 1.6); };
-// upright is a = 0: y = r cos a, z = r sin a
-export const hullAt = (t, a) => { const r = rho(t, a); return [t, r * Math.cos(a), r * Math.sin(a)]; };
-
 export const COL = { sea: lin('#63a294'), deep: lin('#2f7472'), amber: lin('#e2953c'), honey: lin('#f3bd6a'), rust: lin('#a8521f') };
 // soft like satin: broad cloudy tones, darker towards both ends
 export const outside = (p, seed = 0) => { const k = 0.5 + 0.5 * fbm(nz, p[0] * 1.7 + seed, p[1] * 1.5, p[2] * 1.5, 3), s = 0.5 + 0.5 * fbm(nz, p[0] * 7, p[1] * 7 + seed, p[2] * 7, 2); return { col: mul(mix3(COL.sea, COL.deep, clamp(smooth(0.22, 0.78, k) * 0.8 + 0.35 * smooth(0.62, 1, Math.abs(p[0])))), 0.86 + 0.28 * s), rough: 0.50 + 0.10 * s, wet: 0.40 }; };
-// the bean with n rings and so many sides (its rings stand by an even angle from end to end), a little stout where few sides cut its corners
-export function bean(F, n, sides, out = 1) {
-  const K = KINDS[1], m = F.loft({ rows: n, sides, at: (t, a) => { const p = hullAt(-Math.cos(Math.PI * t), a); return [p[0] * K.H, p[1] * K.R * out, p[2] * K.R * out]; } });
-  return F.paint(m, (p, N) => ({ ...outside([p[0] / K.H, p[1] / K.R, p[2] / K.R]), part: 0, grain: 6, strength: 0.5, ao: 0.58 + 0.42 * F.smooth(-1, 0.3, N[1]) }));
+// one whole body (cell-place.mjs, mito) as n rings of so many sides. press(p): how far the nearest neighbour is; there the skin gives way
+const nr = noise3(71);
+export function whole(F, b, n, sides, press, out = 1) {
+  const L = b.line, m = L.length - 1, s = b.seed * 0.37, at = t => { const x = clamp((t + 1) / 2) * m, i = Math.min(m - 1, Math.floor(x)), f = x - i, q = j => L[clamp(j, 0, m)], h = k => { const a = q(i - 1)[k], c = q(i)[k], d = q(i + 1)[k], e = q(i + 2)[k]; return 0.5 * (2 * c + (d - a) * f + (2 * a - 5 * c + 4 * d - e) * f * f + (3 * c - a - 3 * d + e) * f ** 3); }; return [h(0), h(1), h(2)]; };
+  // (its line ends a third of its girth before it does: the ends are closed past it)
+  const axis = t => norm(sub(at(Math.min(1, t + 0.08)), at(Math.max(-1, t - 0.08)))), e0 = axis(-1), e1 = axis(1), long = b.H / (b.H - 0.35 * b.r), spine = t => { const q = t * long; return q > 1 ? mad(at(1), e1, (q - 1) * (b.H - 0.35 * b.r)) : q < -1 ? mad(at(-1), e0, (q + 1) * (b.H - 0.35 * b.r)) : at(q); };
+  const waist = 0.9 * nr(s, 3.3, 1), deepW = 0.10 + 0.24 * clamp(nr(s, 8.1, 2) + 0.35), full = 0.10 * nr(s, 1.1, 4), thin = Math.max(0, nr(s, 5.5, 9)) * 0.16;
+  const girth = t => { const q = Math.abs(t), p = b.H / b.r > 2.4 ? 5 : 3.2; return b.r * Math.max(0, 1 - q ** p) ** (1 / 2.05) * (1 - deepW * bell((t - waist) / (0.42 * b.r / b.H + 0.10))) * (1 + full * t) * (1 - thin * bell(t / 0.45)) * (1 + 0.05 * Math.sin(5 * t * b.H / b.r * 0.5 + s)); };
+  const M = F.loft({ rows: n, sides, at: (u, a) => {
+    const t = -Math.cos(Math.PI * u), c = spine(clamp(t, -1, 1)), T = axis(clamp(t * long, -1, 1)), up = norm(sub([0, 1, 0], mul(T, T[1]))), X = cross(T, up), g = girth(t) * out, d = add(mul(up, Math.cos(a) * 0.96), mul(X, Math.sin(a) * 1.04)); let r = g * (1 + 0.075 * nr(s + t * 1.6 * b.H, Math.cos(a) * 0.9, Math.sin(a) * 0.9 + s));
+    let p = mad(c, d, r); if (press && g > 0.2 * b.r) { const q = press(p, b); if (q < 0.055) p = mad(c, d, r - Math.min(0.30 * r, (0.055 - q) * 0.9)); } return p;
+  } });
+  return M;
 }
+// its colour: muted sea green, some bluer, some more olive, softly clouded, its underside dimmer (sat: 1 in the light)
+export const hue = seed => { const k = nr(seed * 0.61, 2.2, 7), q = 0.84 + 0.30 * (0.5 + 0.5 * nr(seed * 0.83, 6.1, 3)); return mul(k > 0 ? mix3([1, 1, 1], [1.26, 1.06, 0.80], k * 1.5) : mix3([1, 1, 1], [0.72, 0.90, 1.10], -k * 1.5), q); };
