@@ -9,7 +9,7 @@ SETS.city = function (K) {
     for (let j = -42; j <= 42; j++) for (let i = -42; i <= 42; i++) {
       const e = i * 118 - 2400, n = j * 104 - 700, r = Math.hypot(e, n), town = Math.hypot(i * 118, j * 104), h = stHash(i, j);
       if (town > 4300 || r < 1750 || r > 6500 || stRiver(e, n) < 320 || h < .12) continue;
-      list.push({ p: at(e, n), s: .8 + .35 * h, q: stYaw(.3 + .02 * j), tint: [.9 + .1 * h, .86 + .1 * h, .8 + .16 * h] });
+      list.push({ p: at(e, n), s: .8 + .35 * h, q: stYaw(.3 + .02 * j), tint: [.9 + .1 * h, .86 + .1 * h, .8 + .16 * h], win: [99, Math.log10(2 * r / DIVE.air)] });
     }
     // the river: a ribbon of its true width, 12 m over the ground
     const R = PL.danube().filter(p => Math.hypot(p[0], p[1]) < 2.2e4), W = new StMesh(), id = [];

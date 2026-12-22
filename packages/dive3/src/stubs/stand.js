@@ -141,7 +141,7 @@ function stParts(set, L, parts, name = null) {
       G.add(o); set.mats.push(o.material);
       return o;
     });
-    p.size = p.size || Infinity; p.at = p.at || at;
+    p.size = p.size || Infinity; p.at = p.at || [0, 0, 0];   // (never the scratch one: px() writes it)
   }
   const px = (p, Z) => { const s = Math.pow(10, L - Z); at[0] = p.at[0] * s; at[1] = p.at[1] * s; at[2] = p.at[2] * s; return p.size === Infinity ? 1e6 : D3.px(at, p.size * s); };
   const level = (p, Z, w) => (w < (p.min || 8) || (p.from !== undefined && Z > p.from) || (p.to !== undefined && Z <= p.to) ? -1 : p.levels.findIndex(l => w >= l.px));
@@ -159,6 +159,7 @@ function stParts(set, L, parts, name = null) {
           const U = o.material.uniforms;
           U.uBorn.value = p.born === false || p.size === Infinity ? 1 : cl(Math.log10(w / 8) / 0.3);
           if (o.geometry.userData.win) o.geometry.instanceCount = inWin(o.geometry, Z);
+          if (p.leave) U.uGone.value = D3.leave(Z, ...p.leave);   // (its material made with leave: true)
           if (p.set) p.set(Z, U, o, w);
         }
       }
