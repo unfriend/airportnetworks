@@ -32,10 +32,13 @@ Both are rows of `timeline.json`, by story time (0 to 216 s; the page's clock sh
   longitudes agree, sunset 90 degrees east of the sun.
 
 The camera and the sun do not stop at their keys: they glide through all of them, at the recording's pace, since the story's
-own clock runs up to eight times faster in one sentence than in another. The camera's way is then evened out over the second
+own clock runs up to eight times faster in one sentence than in another; the lines and labels come and go at that pace too
+(`fadeVal`). The camera's way is then evened out over the second
 or so about each moment (`SOFT` in `engine/e3_story.js`), so neither a key nor a change of pace is felt. Move a key and the
 way through its neighbours follows. `test-data.mjs` flies the whole way a tenth of a second at a time: at most 15 degrees a
 second of the recording, that speed never changing by more than one from a tenth to the next; it says where it is worst.
+Nor does the view ever come to a stop before the end (the test holds that too): where it turns back, one of its values
+(the latitude, the height, the heading) is still under way.
 
 Between 109 and 132.4 s of the recording the camera goes with the plane (`FLY`): the timeline has no camera key there, and
 `flyCam` works one out every half second from the plane's own way, evened out more than the plane's, so that it stops at no
@@ -43,19 +46,28 @@ airport and the globe passes below without wheeling. The keys before and after i
 begins (Ushuaia) and ends (Tiksi).
 
 The picture's middle is the middle of what the panel leaves free: a place looked at stands there on a page, and in the middle
-of the screen on a phone. A label whose place is behind the panel, a caption or the bar fades out; none is pushed to an edge.
+of the screen on a phone. A label whose place is behind the panel, a caption or the bar, or so near the globe's edge that its
+ground is seen edge on, fades out; none is pushed to an edge. A tower's label stands beside its top with a fine line to it;
+in a headset, which draws each label by itself, only towers well apart are named.
+
+The card beside the globe is dark glass whichever of the shell's looks a device has (`PAGE_CSS` in `engine/e7_app.js`), as
+what is behind it is space. It is as tall as what the chapter has said so far (`cardFit`) and not there before the first
+word; every line has its place from the start. A phone shows the picture alone, with the number a chapter counts and the
+communities' names over it (`bigNumber`, `keyDraw`).
 
 The last camera key is explore mode's first view (`GLOBE.explore`) and the last sun key the light its clock opens with
 (`hour`, `day` in `XDEF`); `test-data.mjs` holds both together.
 
 What the light is for: a network shows best against the night, a place by day. So the lit routes, the towers and the
 closures have the night or the evening under them, with the day's edge in the picture wherever it can be, and the Earth
-steps back (`world_dim`, at most 0.4) rather than going grey.
+steps back (`world_dim`, at most 0.4) rather than going grey. For the communities the view goes west from Alaska, once
+round to Europe, and the night with it, so every region is seen in its colour: `world_wcomm` lasts until Europe is there.
 
 ## The globe in explore mode
 
 On a page the hand holds the ground (`engine/e4_explore.js`, "the globe in hand"): what is under the pointer stays under it
-as one drags, scrolls or pinches, at every height.
+as one drags, scrolls or pinches, at every height. Only over the whole globe a hand going sideways spins it as one would a
+globe on a table, without tipping it towards a pole (`orbitDrag`).
 
 | Hand | What it does |
 | --- | --- |
@@ -69,6 +81,10 @@ as one drags, scrolls or pinches, at every height.
 The view leans back by itself as it comes down (`leanAt`: upright from 2.8 radii, 70 degrees at 0.05), so the way to a pick
 ends at the runway with the horizon in the picture. Near the ground the camera stands on the land (`handGround`): it never
 goes into a mountain, leans less where one would hide the place, and draws the lit routes thinner.
+
+A path in the Paths tab is lit by day: where the clock has night, the light is turned to the nearest day and goes along with
+the flight (`pathLon`; each person's own, never in the shared state, and not in a headset); the other tabs have the clock's
+light. A stop is named as its flight comes there, and an end that is round the back has its name beside the globe's edge.
 
 ## Addresses
 
