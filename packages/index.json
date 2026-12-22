@@ -690,8 +690,8 @@
       "list": "hidden",
       "needs": 350,
       "engine": 1,
-      "fp": "acd48a70ca840004",
-      "bytes": 19061806,
+      "fp": "24e046b372a265c8",
+      "bytes": 19063354,
       "files": {
         "audio/narration.mp3": "5f4b1b8b4f230902",
         "data/col1024-0.avif": "536b35e3642852fc",
@@ -745,7 +745,7 @@
         "data/sky2048-3.avif": "2ad40450e9e756f6",
         "data/sky2048-4.avif": "a459a9d1ef72a629",
         "data/sky2048-5.avif": "a4ae67332e20b3aa",
-        "main.js": "8bc31fd9726f70a4",
+        "main.js": "8f7e4dc1ce851f34",
         "story.json": "c4eca5ecf8fbba26"
       }
     },

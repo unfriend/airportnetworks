@@ -1,10 +1,10 @@
 // The living globe's Earth: the ground (its mesh finer where the mountains are, data/ground.bin), the sea, the clouds and
 // the air. LG.make's W in, { group, update(S, t) } out. The maps: src/data/README.md.
 const EARTH = W => {
-  const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 }, UC = { value: new THREE.Vector2(0, 1) };   // (the clouds' share: what is cut off their cover, what the rest is raised by)
+  const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 };
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
   const surf = mat('ground', {
-    uniforms: { uCloud: UC, uComm: UM },
+    uniforms: { uComm: UM },
     vs: `
 attribute float aH; varying vec3 vP, vV; varying float vH;
 void main() {
@@ -13,7 +13,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fs: `
-uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; uniform vec2 uCloud; float cover(vec3 q) { return clamp((textureCube(tSky, q).b - uCloud.x) * uCloud.y, 0.0, 1.0); } varying vec3 vP, vV; varying float vH;
+uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; float cover(vec3 q) { return cloudy(textureCube(tSky, q).b, q); } varying vec3 vP, vV; varying float vH;
 void main() {
   vec3 p = normalize(vP), v = normalize(vV);
   vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)), nn = cross(p, e);
@@ -89,15 +89,14 @@ void main() {
   // so a cloud has a body, a lit side and a shaded one, and is seen from its side when we look along the ground =================
   const ST = PAGE ? (LG.SMALL ? 10 : 24) : 5, C0 = 1.0068, CT = 0.0092, sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);
   const cloud = mat('clouds', {
-    uniforms: { uCloud: UC },
     defines: { FACE: LG.F.toFixed(1), FAR: (Math.log2(LG.F) - 5.6).toFixed(2), STEPS: ST, C0: C0.toFixed(6), CT: CT.toFixed(6) },
     more: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
     vs: `
 varying vec3 vP, vV;
 void main() { vP = position * (C0 + CT); vec4 w = modelMatrix * vec4(vP, 1.0); vV = toEye(w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fs: `
-uniform samplerCube tSky; uniform vec2 uCloud; varying vec3 vP, vV;
-float cover(vec3 q, float l) { return clamp((textureLod(tSky, q, l).b - uCloud.x) * uCloud.y, 0.0, 1.0); }
+uniform samplerCube tSky; varying vec3 vP, vV;
+float cover(vec3 q, float l) { return cloudy(textureLod(tSky, q, l).b, q); }
 void main() {
   vec3 v = normalize(vV), p0 = normalize(vP); float dist = length(vV), b = dot(vP, v), q = b * b - ((C0 + CT) * (C0 + CT) - C0 * C0);
   // the way through the layer: down to its floor, or out again past the Earth's edge
@@ -168,5 +167,5 @@ void main() {
   gl_FragColor = vec4(finish(dimmed(L * 1.15)), al) * uA;
 }` });
   const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24), air); shell.name = 'air'; shell.renderOrder = 5; group.add(shell);
-  return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; const c = Math.max(0, Math.min(1, S.world_cloud)), x = (1 - c) * 0.96; UC.value.set(x, 1 / (1 - 0.72 * x)); clouds.visible = c > 0.003; } };
+  return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; clouds.visible = S.world_cloud > 0.003; } };
 };

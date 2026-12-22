@@ -247,7 +247,9 @@ const AIRPORTS3D_DATA = (() => {
 // +x, 90 E towards -z, so the globe may be turned, scaled and held in the hand and its sun turns with it.
 //   LG.make(K, set)       -> W, the shared part of one globe: { K, set, q, U, tex, ground(la, lo) ... }
 //   LG.prep(ms)           -> the maps fetched and read, one step a call; true when all are in
-//   LG.GLSL               -> the light: sunLight, skyLight, haze, finish, the noise volume
+//   LG.GLSL               -> the light: sunLight, skyLight, haze, finish, the noise volume (in front of every part's
+//                            fragment program)
+//   LG.CLOUDY             -> the clouds a program may ask about, in it already; a vertex program that asks adds it
 // The quality is the device's, said once (LG.PAGE): a headset's own browser draws two eyes 90 times a second.
 const LG = (() => {
   const HEADSET = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent), Q = new URLSearchParams(location.search + '&' + location.hash.slice(1));
@@ -343,9 +345,22 @@ const LG = (() => {
   }
 
   // ---- the light, as GLSL. uSun: the sun's direction in the globe's frame. mu: how high the sun stands over a place
+  const CLOUDY = `
+uniform vec2 uCl, uThin; uniform vec4 uClear; uniform float uClearR;
+// the clouds' own frame: they drift slowly east over the ground
+vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x + uCl.x * p.z); }
+// how much cloud is drawn at a place of the clouds' frame (q, a direction there) where the satellite saw raw (tSky's blue):
+// thinned as world_cloud says (the thin cloud goes first), and opened over the spot a near viewer looks at (world.js).
+// Every part that asks whether a cloud is in the way asks here, so all of them see the same clouds
+float cloudy(float raw, vec3 q) {
+  vec3 d = q - uClear.xyz; float o = uClear.w * (1.0 - smoothstep(0.35, 1.0, dot(d, d) * uClearR));
+  return clamp(pow(raw, uThin.x) * uThin.y - o * 1.1, 0.0, 1.0);
+}
+`;
   const GLSL = `
 precision highp float; precision highp sampler3D;
-uniform vec3 uSun; uniform float uTime, uA, uDim; uniform vec2 uCl; uniform sampler3D tVol;
+uniform vec3 uSun; uniform float uTime, uA, uDim; uniform sampler3D tVol;
+${CLOUDY}
 // sunlight that has come through the air: white at noon, gold low, red at the edge of the day, then none
 vec3 sunLight(float mu) {
   float m = 1.0 / (max(mu, 0.0) + 0.045);
@@ -362,8 +377,6 @@ vec3 haze(vec3 c, vec3 p, vec3 v, float mu, float h) {
 }
 // from light to screen: a film's shoulder, then the screen's curve
 vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }
-// the clouds' own frame: they drift slowly east over the ground
-vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x + uCl.x * p.z); }
 // the Earth steps back for the network: greyer, darker, a little blue
 vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, vec3(0.50, 0.62, 0.86) * l * 0.34 + c * 0.10, uDim); }
 float hash1(float n) { return fract(sin(n) * 43758.5453); }
@@ -372,7 +385,7 @@ float hash1(float n) { return fract(sin(n) * 43758.5453); }
   const TOEYE = 'vec3 toEye(vec3 wp) { return (cameraPosition - wp) * mat3(modelMatrix); }\n';
 
   function make(K, set) {
-    const U = { uSun: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uA: set.uA, uDim: { value: 0 }, uCl: { value: new THREE.Vector2(1, 0) }, tVol: { value: L.vol },
+    const U = { uSun: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uA: set.uA, uDim: { value: 0 }, uCl: { value: new THREE.Vector2(1, 0) }, uThin: { value: new THREE.Vector2(1, 1) }, uClear: { value: new THREE.Vector4(1, 0, 0, 0) }, uClearR: { value: 1 }, tVol: { value: L.vol },
       tCol: { value: L.tex.col || null }, tDat: { value: L.tex.dat || null }, tSky: { value: L.tex.sky || null }, tFlow: { value: L.tex.flow || null }, tComm: { value: L.tex.comm || null } };
     // a program of the globe: the shared uniforms by reference, the light in front, solid at full fade
     function mat(name, o) {
@@ -384,7 +397,7 @@ float hash1(float n) { return fract(sin(n) * 43758.5453); }
   }
   // the sun over a place, as a direction in the globe's frame
   const dir = (la, lo, r = 1) => { const a = la * Math.PI / 180, b = lo * Math.PI / 180, c = Math.cos(a) * r; return [c * Math.cos(b), Math.sin(a) * r, -c * Math.sin(b)]; };
-  return { make, prep, GLSL, PAGE, SMALL, F, L, dir };
+  return { make, prep, GLSL, CLOUDY, PAGE, SMALL, F, L, dir };
 })();
 
 // Where a flight is (a file of helpers, not a set): one curve, the same in JavaScript and in GLSL, for the planes, the
@@ -454,10 +467,10 @@ vec3 arcPos(vec3 A, vec3 B, float s, vec4 g) {
 // The living globe's Earth: the ground (its mesh finer where the mountains are, data/ground.bin), the sea, the clouds and
 // the air. LG.make's W in, { group, update(S, t) } out. The maps: src/data/README.md.
 const EARTH = W => {
-  const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 }, UC = { value: new THREE.Vector2(0, 1) };   // (the clouds' share: what is cut off their cover, what the rest is raised by)
+  const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 };
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
   const surf = mat('ground', {
-    uniforms: { uCloud: UC, uComm: UM },
+    uniforms: { uComm: UM },
     vs: `
 attribute float aH; varying vec3 vP, vV; varying float vH;
 void main() {
@@ -466,7 +479,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fs: `
-uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; uniform vec2 uCloud; float cover(vec3 q) { return clamp((textureCube(tSky, q).b - uCloud.x) * uCloud.y, 0.0, 1.0); } varying vec3 vP, vV; varying float vH;
+uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; float cover(vec3 q) { return cloudy(textureCube(tSky, q).b, q); } varying vec3 vP, vV; varying float vH;
 void main() {
   vec3 p = normalize(vP), v = normalize(vV);
   vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)), nn = cross(p, e);
@@ -542,15 +555,14 @@ void main() {
   // so a cloud has a body, a lit side and a shaded one, and is seen from its side when we look along the ground =================
   const ST = PAGE ? (LG.SMALL ? 10 : 24) : 5, C0 = 1.0068, CT = 0.0092, sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);
   const cloud = mat('clouds', {
-    uniforms: { uCloud: UC },
     defines: { FACE: LG.F.toFixed(1), FAR: (Math.log2(LG.F) - 5.6).toFixed(2), STEPS: ST, C0: C0.toFixed(6), CT: CT.toFixed(6) },
     more: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
     vs: `
 varying vec3 vP, vV;
 void main() { vP = position * (C0 + CT); vec4 w = modelMatrix * vec4(vP, 1.0); vV = toEye(w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fs: `
-uniform samplerCube tSky; uniform vec2 uCloud; varying vec3 vP, vV;
-float cover(vec3 q, float l) { return clamp((textureLod(tSky, q, l).b - uCloud.x) * uCloud.y, 0.0, 1.0); }
+uniform samplerCube tSky; varying vec3 vP, vV;
+float cover(vec3 q, float l) { return cloudy(textureLod(tSky, q, l).b, q); }
 void main() {
   vec3 v = normalize(vV), p0 = normalize(vP); float dist = length(vV), b = dot(vP, v), q = b * b - ((C0 + CT) * (C0 + CT) - C0 * C0);
   // the way through the layer: down to its floor, or out again past the Earth's edge
@@ -621,7 +633,7 @@ void main() {
   gl_FragColor = vec4(finish(dimmed(L * 1.15)), al) * uA;
 }` });
   const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24), air); shell.name = 'air'; shell.renderOrder = 5; group.add(shell);
-  return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; const c = Math.max(0, Math.min(1, S.world_cloud)), x = (1 - c) * 0.96; UC.value.set(x, 1 / (1 - 0.72 * x)); clouds.visible = c > 0.003; } };
+  return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; clouds.visible = S.world_cloud > 0.003; } };
 };
 
 // The routes: every one as a thin thread on the flights' own curve (ARCS), and the bright ones laid over them (the
@@ -639,14 +651,14 @@ const NETGL = (() => {
     if (W.netU) return W.netU;
     const u = W.netU = {};
     for (const k of NAMES) u[k] = { value: 0 };
-    return Object.assign(u, { uIso: { value: -1 }, uCloud: { value: 1 }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uPx: { value: new THREE.Vector3(1e-3, 1e-3, 0) },
+    return Object.assign(u, { uIso: { value: -1 }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uPx: { value: new THREE.Vector3(1e-3, 1e-3, 0) },
       uPal: { value: COMM_COLORS.concat([INTER_COLOR]).map(c => new THREE.Vector3(...c)) } });
   }
   function update(u, S) {
     const x = S.world_x > 0.5;
     u.uReveal.value = S.world_nodes; u.uWDeg.value = S.world_wdeg; u.uWBtw.value = S.world_wbtw; u.uWComm.value = S.world_wcomm;
     u.uFocus.value = S.world_focus; u.uPathProg.value = S.world_path; u.uRnd.value = S.world_rnd; u.uTgt.value = S.world_tgt; u.uXrm.value = S.world_xrm;
-    u.uDegH.value = S.world_degh; u.uBtwH.value = S.world_btwh; u.uIso.value = x ? S.world_iso : -1; u.uCloud.value = S.world_cloud;
+    u.uDegH.value = S.world_degh; u.uBtwH.value = S.world_btwh; u.uIso.value = x ? S.world_iso : -1;
   }
   // the eye in the globe's frame, and how large a pixel is there: the angle of one of the screen's (x) and the unit the
   // sizes are in (y: a page's own pixel, which a dense screen draws with several); z: 1 in a headset's view
@@ -658,9 +670,9 @@ const NETGL = (() => {
     u.uEye.value.copy(W.eye); u.uPx.value.set(px, W.xr ? 0.00085 : Math.min(px * r.getPixelRatio(), 0.0014), W.xr ? 1 : 0);
   }
   // h1(i): the airport's own number, 0 to 1: its turn when many close at once (the same in both parts)
-  const GLSL = `
-uniform vec3 uPal[11], uEye, uPx; uniform float uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso, uCloud;
-uniform vec3 uSun; uniform float uTime, uDim; uniform vec2 uCl; uniform samplerCube tSky, tFlow;
+  const GLSL = LG.CLOUDY + `
+uniform vec3 uPal[11], uEye, uPx; uniform float uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso;
+uniform vec3 uSun; uniform float uTime, uDim; uniform samplerCube tSky, tFlow;
 vec3 degRamp(float x) {
   vec3 c0 = vec3(0.12, 0.34, 1.0), c1 = vec3(0.16, 0.86, 1.0), c2 = vec3(1.0, 0.72, 0.18), c3 = vec3(1.0, 0.42, 0.12);
   return x < 0.45 ? mix(c0, c1, x / 0.45) : x < 0.78 ? mix(c1, c2, (x - 0.45) / 0.33) : mix(c2, c3, (x - 0.78) / 0.22);
@@ -677,8 +689,7 @@ float shut(vec3 f, float h) {
 // how much of a point under the clouds shows through them to the eye (v towards it): read where the line of sight meets them
 float through(vec3 p, vec3 v) {
   float r = length(p); vec3 q = normalize(p + v * (max(1.018 - r, 0.0) / max(dot(p, v) / r, 0.2)));
-  float c = textureLod(tSky, vec3(uCl.x * q.x - uCl.y * q.z, q.y, uCl.y * q.x + uCl.x * q.z), 1.0).b;
-  return 1.0 - uCloud * smoothstep(0.10, 0.60, c) * smoothstep(1.026, 1.012, r);
+  q = cloudAt(q); return 1.0 - smoothstep(0.10, 0.60, cloudy(textureLod(tSky, q, 1.0).b, q)) * smoothstep(1.026, 1.012, r);
 }
 `;
   return { make, update, look, GLSL, h1 };
@@ -760,7 +771,7 @@ void main() {
   const HL = {}; let scale = 1;
   // in a headset the bands are coarser; a fan of many more so
   const pieces = m => (PAGE ? (m <= 14 ? 72 : 36) : m <= 14 ? 40 : 18);
-  const HU = { uEye: NU.uEye, uPx: NU.uPx, uCloud: NU.uCloud };
+  const HU = { uEye: NU.uEye, uPx: NU.uPx };
   const HV = `
 attribute vec3 aA, aB; attribute vec4 aG, aQ;   // aQ: its turn in a fan or its number in a path, the size of the airport at A, at B, a number of its own
 uniform float uProg, uSpread, uStep, uR; varying vec4 vX; varying vec3 vK; varying vec2 vF; uniform float uFan;
@@ -2660,11 +2671,20 @@ SETS.world = K => {
   for (const p of parts) set.group.add(p.group);
   // the viewer, once a drawn frame: the eye in the globe's frame (W.eye) and how far it is (W.dist), for sizes and detail
   W.eye = new THREE.Vector3(3, 0, 0); W.dist = 3; W.xr = false;
-  const _m = new THREE.Matrix4(), probe = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  const _m = new THREE.Matrix4(), _m3 = new THREE.Matrix3(), probe = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  // the clouds open over the place a near viewer looks at, so the ground, the airfields and the planes there can be seen:
+  // none from 0.75 radii away, all from 0.25; round the point in the picture's middle, as wide as that point is far. In a
+  // headset the globe is never that near, and the two eyes would not agree: never there
+  const _d = new THREE.Vector3(), opens = cam => {
+    const e = W.eye, U = W.U, E = cam.matrixWorld.elements; _d.set(-E[8], -E[9], -E[10]).applyMatrix3(_m3.setFromMatrix4(_m)).normalize();
+    const b = e.dot(_d), q = b * b - (e.lengthSq() - 1), far = q > 0 ? -b - Math.sqrt(q) : Math.max(-b, 0), n = Math.min(far, 2.2 * (W.dist - 1) + 0.05);
+    const o = W.xr ? 0 : clamp((0.75 - n) / 0.5, 0, 1); _d.multiplyScalar(n).add(e).normalize();
+    const x = _d.x, z = _d.z, c = U.uCl.value; U.uClear.value.set(c.x * x - c.y * z, _d.y, c.y * x + c.x * z, o * o * (3 - 2 * o)); U.uClearR.value = 1 / Math.pow(Math.max(n, 0.03) * 0.95, 2);
+  };
   probe.frustumCulled = false; probe.renderOrder = -100;
   probe.onBeforeRender = (r, sc, cam) => {
     W.xr = !!(r.xr && r.xr.isPresenting); W.eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(_m.copy(set.group.matrixWorld).invert()); W.dist = W.eye.length();
-    for (const p of parts) if (p.look) p.look(r, cam);
+    opens(cam); for (const p of parts) if (p.look) p.look(r, cam);
   };
   set.group.add(probe);
   const params = { world_sun: -40, world_sunl: 12, world_dim: 0, world_cloud: 1, world_planes: 1, world_life: 1,
@@ -2673,6 +2693,7 @@ SETS.world = K => {
     world_rnd: 0, world_tgt: 0, world_xrm: 0, world_x: 0, world_iso: -1, world_sel: -1, world_selp: 0 };
   function update(S, t) {
     const U = W.U; U.uTime.value = t; U.uCl.value.set(Math.cos(t * 0.0012), Math.sin(t * 0.0012)); U.uDim.value = S.world_dim;
+    { const c = clamp(S.world_cloud, 0, 1); U.uThin.value.set(1 + 1.6 * (1 - c), 0.35 + 0.65 * c); }
     U.uSun.value.fromArray(LG.dir(S.world_sunl, S.world_sun)); W.H.deg = S.world_degh; W.H.btw = S.world_btwh;
     for (const p of parts) p.update(S, t);
   }

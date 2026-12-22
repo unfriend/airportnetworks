@@ -3,7 +3,9 @@
 // +x, 90 E towards -z, so the globe may be turned, scaled and held in the hand and its sun turns with it.
 //   LG.make(K, set)       -> W, the shared part of one globe: { K, set, q, U, tex, ground(la, lo) ... }
 //   LG.prep(ms)           -> the maps fetched and read, one step a call; true when all are in
-//   LG.GLSL               -> the light: sunLight, skyLight, haze, finish, the noise volume
+//   LG.GLSL               -> the light: sunLight, skyLight, haze, finish, the noise volume (in front of every part's
+//                            fragment program)
+//   LG.CLOUDY             -> the clouds a program may ask about, in it already; a vertex program that asks adds it
 // The quality is the device's, said once (LG.PAGE): a headset's own browser draws two eyes 90 times a second.
 const LG = (() => {
   const HEADSET = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent), Q = new URLSearchParams(location.search + '&' + location.hash.slice(1));
@@ -99,9 +101,22 @@ const LG = (() => {
   }
 
   // ---- the light, as GLSL. uSun: the sun's direction in the globe's frame. mu: how high the sun stands over a place
+  const CLOUDY = `
+uniform vec2 uCl, uThin; uniform vec4 uClear; uniform float uClearR;
+// the clouds' own frame: they drift slowly east over the ground
+vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x + uCl.x * p.z); }
+// how much cloud is drawn at a place of the clouds' frame (q, a direction there) where the satellite saw raw (tSky's blue):
+// thinned as world_cloud says (the thin cloud goes first), and opened over the spot a near viewer looks at (world.js).
+// Every part that asks whether a cloud is in the way asks here, so all of them see the same clouds
+float cloudy(float raw, vec3 q) {
+  vec3 d = q - uClear.xyz; float o = uClear.w * (1.0 - smoothstep(0.35, 1.0, dot(d, d) * uClearR));
+  return clamp(pow(raw, uThin.x) * uThin.y - o * 1.1, 0.0, 1.0);
+}
+`;
   const GLSL = `
 precision highp float; precision highp sampler3D;
-uniform vec3 uSun; uniform float uTime, uA, uDim; uniform vec2 uCl; uniform sampler3D tVol;
+uniform vec3 uSun; uniform float uTime, uA, uDim; uniform sampler3D tVol;
+${CLOUDY}
 // sunlight that has come through the air: white at noon, gold low, red at the edge of the day, then none
 vec3 sunLight(float mu) {
   float m = 1.0 / (max(mu, 0.0) + 0.045);
@@ -118,8 +133,6 @@ vec3 haze(vec3 c, vec3 p, vec3 v, float mu, float h) {
 }
 // from light to screen: a film's shoulder, then the screen's curve
 vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }
-// the clouds' own frame: they drift slowly east over the ground
-vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x + uCl.x * p.z); }
 // the Earth steps back for the network: greyer, darker, a little blue
 vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, vec3(0.50, 0.62, 0.86) * l * 0.34 + c * 0.10, uDim); }
 float hash1(float n) { return fract(sin(n) * 43758.5453); }
@@ -128,7 +141,7 @@ float hash1(float n) { return fract(sin(n) * 43758.5453); }
   const TOEYE = 'vec3 toEye(vec3 wp) { return (cameraPosition - wp) * mat3(modelMatrix); }\n';
 
   function make(K, set) {
-    const U = { uSun: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uA: set.uA, uDim: { value: 0 }, uCl: { value: new THREE.Vector2(1, 0) }, tVol: { value: L.vol },
+    const U = { uSun: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uA: set.uA, uDim: { value: 0 }, uCl: { value: new THREE.Vector2(1, 0) }, uThin: { value: new THREE.Vector2(1, 1) }, uClear: { value: new THREE.Vector4(1, 0, 0, 0) }, uClearR: { value: 1 }, tVol: { value: L.vol },
       tCol: { value: L.tex.col || null }, tDat: { value: L.tex.dat || null }, tSky: { value: L.tex.sky || null }, tFlow: { value: L.tex.flow || null }, tComm: { value: L.tex.comm || null } };
     // a program of the globe: the shared uniforms by reference, the light in front, solid at full fade
     function mat(name, o) {
@@ -140,5 +153,5 @@ float hash1(float n) { return fract(sin(n) * 43758.5453); }
   }
   // the sun over a place, as a direction in the globe's frame
   const dir = (la, lo, r = 1) => { const a = la * Math.PI / 180, b = lo * Math.PI / 180, c = Math.cos(a) * r; return [c * Math.cos(b), Math.sin(a) * r, -c * Math.sin(b)]; };
-  return { make, prep, GLSL, PAGE, SMALL, F, L, dir };
+  return { make, prep, GLSL, CLOUDY, PAGE, SMALL, F, L, dir };
 })();

@@ -13,14 +13,14 @@ const NETGL = (() => {
     if (W.netU) return W.netU;
     const u = W.netU = {};
     for (const k of NAMES) u[k] = { value: 0 };
-    return Object.assign(u, { uIso: { value: -1 }, uCloud: { value: 1 }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uPx: { value: new THREE.Vector3(1e-3, 1e-3, 0) },
+    return Object.assign(u, { uIso: { value: -1 }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uPx: { value: new THREE.Vector3(1e-3, 1e-3, 0) },
       uPal: { value: COMM_COLORS.concat([INTER_COLOR]).map(c => new THREE.Vector3(...c)) } });
   }
   function update(u, S) {
     const x = S.world_x > 0.5;
     u.uReveal.value = S.world_nodes; u.uWDeg.value = S.world_wdeg; u.uWBtw.value = S.world_wbtw; u.uWComm.value = S.world_wcomm;
     u.uFocus.value = S.world_focus; u.uPathProg.value = S.world_path; u.uRnd.value = S.world_rnd; u.uTgt.value = S.world_tgt; u.uXrm.value = S.world_xrm;
-    u.uDegH.value = S.world_degh; u.uBtwH.value = S.world_btwh; u.uIso.value = x ? S.world_iso : -1; u.uCloud.value = S.world_cloud;
+    u.uDegH.value = S.world_degh; u.uBtwH.value = S.world_btwh; u.uIso.value = x ? S.world_iso : -1;
   }
   // the eye in the globe's frame, and how large a pixel is there: the angle of one of the screen's (x) and the unit the
   // sizes are in (y: a page's own pixel, which a dense screen draws with several); z: 1 in a headset's view
@@ -32,9 +32,9 @@ const NETGL = (() => {
     u.uEye.value.copy(W.eye); u.uPx.value.set(px, W.xr ? 0.00085 : Math.min(px * r.getPixelRatio(), 0.0014), W.xr ? 1 : 0);
   }
   // h1(i): the airport's own number, 0 to 1: its turn when many close at once (the same in both parts)
-  const GLSL = `
-uniform vec3 uPal[11], uEye, uPx; uniform float uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso, uCloud;
-uniform vec3 uSun; uniform float uTime, uDim; uniform vec2 uCl; uniform samplerCube tSky, tFlow;
+  const GLSL = LG.CLOUDY + `
+uniform vec3 uPal[11], uEye, uPx; uniform float uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso;
+uniform vec3 uSun; uniform float uTime, uDim; uniform samplerCube tSky, tFlow;
 vec3 degRamp(float x) {
   vec3 c0 = vec3(0.12, 0.34, 1.0), c1 = vec3(0.16, 0.86, 1.0), c2 = vec3(1.0, 0.72, 0.18), c3 = vec3(1.0, 0.42, 0.12);
   return x < 0.45 ? mix(c0, c1, x / 0.45) : x < 0.78 ? mix(c1, c2, (x - 0.45) / 0.33) : mix(c2, c3, (x - 0.78) / 0.22);
@@ -51,8 +51,7 @@ float shut(vec3 f, float h) {
 // how much of a point under the clouds shows through them to the eye (v towards it): read where the line of sight meets them
 float through(vec3 p, vec3 v) {
   float r = length(p); vec3 q = normalize(p + v * (max(1.018 - r, 0.0) / max(dot(p, v) / r, 0.2)));
-  float c = textureLod(tSky, vec3(uCl.x * q.x - uCl.y * q.z, q.y, uCl.y * q.x + uCl.x * q.z), 1.0).b;
-  return 1.0 - uCloud * smoothstep(0.10, 0.60, c) * smoothstep(1.026, 1.012, r);
+  q = cloudAt(q); return 1.0 - smoothstep(0.10, 0.60, cloudy(textureLod(tSky, q, 1.0).b, q)) * smoothstep(1.026, 1.012, r);
 }
 `;
   return { make, update, look, GLSL, h1 };
@@ -134,7 +133,7 @@ void main() {
   const HL = {}; let scale = 1;
   // in a headset the bands are coarser; a fan of many more so
   const pieces = m => (PAGE ? (m <= 14 ? 72 : 36) : m <= 14 ? 40 : 18);
-  const HU = { uEye: NU.uEye, uPx: NU.uPx, uCloud: NU.uCloud };
+  const HU = { uEye: NU.uEye, uPx: NU.uPx };
   const HV = `
 attribute vec3 aA, aB; attribute vec4 aG, aQ;   // aQ: its turn in a fan or its number in a path, the size of the airport at A, at B, a number of its own
 uniform float uProg, uSpread, uStep, uR; varying vec4 vX; varying vec3 vK; varying vec2 vF; uniform float uFan;
