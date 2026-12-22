@@ -483,3 +483,14 @@ The owner's answers:
    - **The glass as chosen** (skin and shirt); the shirt's layer (0.48 ms near) is the first cut if a band runs short.
    - `glass.bin` (0.43 MB) leaves the picnic's downloads, or loads only for measuring, before any release.
 2. The noise texture in today's story: *Not into dive* (not the recommended option, which was the city only in both). `dive` stays exactly as it is; the noise texture goes only into `dive2`'s city when its scenes are built.
+
+## The owner's worn check of the picnic and the stops (22 December 2026, about 04:10 to 04:20 UTC)
+
+Stage 0 is done: the owner wore the picnic ("quite impressive but there are some issues"). Four faults, in the owner's
+order: the left hand (by dialog: "there is some extra arm sticking out"), the fingers and the toes (by dialog: *Blobby or
+too thick*), and the corner of the blanket that is lifted while its seam is not. The owner's word: "go over it again and make
+sure it all looks good and then do the whole dive in this quality and also make sure it all looks great and is accurate".
+So the picnic gets a fix round for these four and a close sweep for faults of the same kinds; then stage 3 onwards.
+
+The stops, by dialog: *Straight through* (not the recommended *Keep stop B only*): stops B and C are dropped; the story is
+built whole, measured on q3x throughout, and the owner wears it at the end (stage 6).
