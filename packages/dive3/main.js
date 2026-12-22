@@ -1208,7 +1208,7 @@ function geoLatLon(e, n) {
 //   One fixed point: the focus, one base pair of the albumin gene, is the origin of every level's frame as drawn: each set
 //   stores x - F (F: the focus in its frame, diveFrames, float64) and its group sits at 0 with scale 10^(L - Z).
 //   The levels (DIVE_CHAIN) hang inside one group, DIVE.root, turned about the focus by the view's tilt (diveTilt) and,
-//   on a page, a slow turn about up (diveAz). The scale (packages/dive/src/sets/scale.js) hangs in GL.world beside it.
+//   on a page, a slow turn about up (diveAz). The scale (scale.js) hangs in GL.world beside it.
 // The bands, the clock, the tilt, the turn and the frames are dive's, line for line (packages/dive/src/sets/dive.js): test A
 // compares the two at 50 times, and dive never changes. What this file does not hold is everything drawn: the light, the
 // medium, the haze, the cut and the output are look.js's (D3), the places places.js's (PL).
@@ -1449,11 +1449,12 @@ function diveChild(key) {
 // objects), so a set reads and shares every number through K.U.
 function diveKit(K) { D3.u.uPx = K.U.uPx; D3.u.uTime = K.U.uTime; K.U = D3.u; return K; }
 // DIVE.seat (metres): around you, the headset's one way: the focus 1.2 m ahead and 0.7 m under your eyes, a unit 0.36 m
-// (XR.baseR); on a page the camera stands 3.5 units from the focus. DIVE.far: the far sphere, units.
+// (XR.baseR); on a page the camera stands 3.5 units from the focus. DIVE.far: the far sphere, units; DIVE.air: how
+// far off you see a ground outdoors, units (as D3.AIR: past it the haze has taken it).
 const DIVE = {
   get u() { return D3.u; },   // (the scale's: DIVE.u.uZ)
-  z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, xr: false, ar: false, sur: { on: false }, far: 12 / 0.36,
-  seat: { ahead: 1.2, below: 0.7, m: 0.36, page: 3.5 }, eye: [0, 0, 1], bg: null, light: { az: 0, xr: false, ar: false, linear: false, eye: null, near: .05, far: 50, reversed: false },
+  z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, xr: false, ar: false, sur: { on: false }, far: 12 / 0.36, air: 400,
+  seat: { ahead: 1.2, below: 0.7, m: 0.36, page: 3.5 }, eye: [0, 0, 1], bg: null, light: { az: 0, xr: false, ar: false, linear: false, eye: null, near: .05, far: 50 },
 };
 // (the seat in the content's frame, view units: an array that also answers to x, y, z)
 DIVE.light.eye = Object.assign([0, 0, 3.5], { x: 0, y: 0, z: 3.5 });
@@ -1488,20 +1489,22 @@ function divePx(set, s) {
   set.dpx.value = px.value * s;
 }
 // Whether a level draws at Z (outermost first; i its place in the chain): by its own drawn(Z), if it has one, else from
-// where it is 8 px across until its child's ball has passed the far sphere, with a third of a decade to spare. A set's own
+// where it is 8 px across until its child's ball has passed the far sphere, with a third of a decade to spare (half a one
+// outdoors, down to the park: what the child does not hold, its parent's ground, must be DIVE.air off, where the air has
+// taken it, D3's AIR). A set's own
 // counts(Z) must agree (draws 0 where it does not draw: test C).
 const DIVE_PX = 370;   // one view unit at the focus, pixels a headset's eye (25 a degree)
 function diveOn(i, Z) {
   const s = DIVE.sets[DIVE_CHAIN[i]], lf = s.L - Z;
   if (s.drawn) return !!s.drawn(Z);
   const n = DIVE.sets[DIVE_CHAIN[i + 1]];
-  return lf >= Math.log10(8 / (2 * DIVE_PX)) && (!n || lf <= Math.log10(DIVE.far) + s.L - n.L + 0.3);
+  return lf >= Math.log10(8 / (2 * DIVE_PX)) && (!n || lf <= Math.log10(DIVE.far) + s.L - n.L + (i < 4 ? 0.5 : 0.3));
 }
 const _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.Vector3(), _dvz = new THREE.Vector3(), _dvq = new THREE.Quaternion(), _dve = new THREE.Vector3(), _dva = new THREE.Vector3(0, 1, 0), _dvs = new THREE.Vector3();
 // Each frame: the zoom Z (and story time t, for idle motion), S the params (S.dz is written here); o: { xr (a headset: the
 // content stands level round you, no page turn), ar (its AR: no medium, what is far fades to your room), eye ([x, y, z]:
 // towards the eye from the focus, in the root's parent's frame; default [0, 0, 1]; a page's only), az (degrees more about
-// the content's up), dE (degrees more tilt), linear (the lens finishes the picture), near, far, reversed (the depth of the camera that draws: a
+// the content's up), dE (degrees more tilt), linear (the lens finishes the picture), near, far (the depth of the camera that draws: a
 // cut writes its own depth, uFarD) }. Turns the root about the focus,
 // calls D3.apply (light, haze, slab, output) and gives each level its scale 10^(L - Z), whether it draws and, when it
 // draws, its update. Pure in Z (and t for idle motion): seeking gives the same. No allocation.
@@ -1538,7 +1541,7 @@ function diveApply(Z, t, S, o = {}) {
   U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert();
   e[0] = e.x = _dvs.x; e[1] = e.y = _dvs.y; e[2] = e.z = _dvs.z;
   G.az = DIVE.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear;
-  G.near = o.near || .05; G.far = o.far || 50; G.reversed = !!o.reversed;
+  G.near = o.near || .05; G.far = o.far || 50;
   D3.apply(Z, t, G);
   if (DIVE.bg) DIVE.bg.visible = !DIVE.ar;
   for (let i = 0; i < DIVE_CHAIN.length; i++) {
@@ -2698,7 +2701,9 @@ const D3 = (function () {
 //   D3.u        the one shared uniform object (every material holds its entries by reference); only D3.apply writes it
 //   D3.apply(Z, t, { az, xr, ar, linear, eye })   light, medium, haze, slab, output: a function of Z and t alone
 //   D3.mood(Z)  { aperture, focusHeight, air, keyDir } for the laptop's lens
-//   D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, move, side, uniforms, body })
+//   D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, leave, under, move, side, uniforms, body })
+//               (leave: true, it goes outside in, by its uGone, D3.leave; under: 1, its cut yields to a solid it runs into)
+//   D3.leave(Z, z0, z1, r0, r1)  that radius   D3.edge(Z)  the radii between which AR lets things go into your room
 //   D3.px(at, size)  D3.lin(hex)  D3.first(z, order)  D3.ops(material)  D3.limit(material)  D3.prep()  D3.curve(x)
 // All light is worked out in the content's frame, linear, once a pixel, for each eye: no three.js lights, no tone mapping by
 // three.js, no derivatives, no hashed noise. The curve is after Hejl and Burgess-Dawson; the tangent frame Duff and others
@@ -2721,7 +2726,7 @@ const D3_MOOD = [
   { Z: 4.6, key: ['#ff9a6a', 1.2, 305, 3, 0], fill: ['#6470a8', 1.40], bounce: ['#5c4438', 0.76], med: '#2c2c4c', haze: .02, exp: .95, ap: .15, fh: 0, lamps: 1, sky: ['#98a4e4', .7], rim: ['#f0a890', .24], thru: ['#ff9a5c', 1.0], strip: [60, 25, .55], soft: .15 },
   { Z: 3.6, key: ['#ffb080', 1.9, 290, 10, 0], fill: ['#7682b0', 1.30], bounce: ['#6a4a38', 0.78], med: '#6a5f78', haze: .02, exp: .78, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
   { Z: 2.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#6b5f33', 0.61], med: '#b5afae', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
-  { Z: -.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#b5afae', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
+  { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#b5afae', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
   { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#3a1616', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
   { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#9a88ac', 0.99], bounce: ['#6a1c20', 0.88], med: '#3b141c', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.3], strip: [50, 35, .45], soft: .20 },
   { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#9894b8', 0.99], bounce: ['#6a2c2c', 0.85], med: '#3a1a28', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.3], strip: [50, 35, .45], soft: .22 },
@@ -2746,13 +2751,17 @@ const D3 = (() => {
   const UNIT = .36, SEAT = [0, .7 / UNIT, 1.2 / UNIT], PAGE = 3.5, FAR = 12 / UNIT, PLANE = .4, WRAP = [.36, .16, .10], D2R = Math.PI / 180;
   // where the haze closes: Z, from, to (units off the focus): open but over the opened body and from the cells inwards
   const CLOSE = [[-.35, .8 * FAR, FAR], [-.7, 3.5, 5.5], [-1.05, 3.3, 4.9], [-1.2, 3.3, 4.9], [-1.5, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 8, 14]];
+  // AR: up to where all that is drawn stands whole, and where it has gone over into your room (units off the focus): the far
+  // band, but over the opened body, where the island of it ends just past the haze's own edge. AIR: outdoors, how far off
+  // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it
+  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 5.5, 6], [-1.2, 4.9, 5.4], [-1.5, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400;
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {
     uKey: v3(-.85, .53, 0), uKeyC: v3(1, 1, 1), uFillA: v3(.2, .2, .2), uFillB: v3(0, 0, 0), uSky: v3(1, 1, 1), uRim: v3(0, 0, 0), uThruC: v3(1, 1, 1),
     uWrap: v2(1, 0), uWrapA: v3(...WRAP.map(w1)), uWrapB: v3(...WRAP.map(wn)), uStrip: v4(1, 0, 0, .5), uExp: v1(1), uLamps: v1(0),
-    uPlane: v1(PLANE), uCut: v1(PLANE), uLid: v1(PLANE), uTide: v1(PLANE), uZ: v1(7.3), uT: v1(0), uSeat: v3(...SEAT), uHaze: v4(0, 3.859, FAR, 1), uClose: v2(.8 * FAR, FAR),
-    uMed: v4(0, 0, 0, 0), uFin: v1(1), uFarD: v1(50 / 49.95), uGrain: v1(null), uNoise: v1(null), uCI: v1(null), uRootW: v1(null),
+    uPlane: v1(PLANE), uCut: v1(PLANE), uLid: v1(PLANE), uTide: v1(PLANE), uZ: v1(7.3), uT: v1(0), uSeat: v3(...SEAT), uHaze: v4(0, 3.859, FAR, 1), uClose: v2(.8 * FAR, FAR), uEdge: v4(1, 0, 0, AIR),
+    uMed: v4(0, 0, 0, 0), uFin: v1(1), uFarD: v1(50 / 49.95), uNearD: v1(2.5 / 49.95), uGrain: v1(null), uNoise: v1(null), uCI: v1(null), uRootW: v1(null),
     uPx: v1(400), uTime: v1(0),   // (the kit's own two, K.U's: half the picture's height in pixels, for points; seconds)
   };
   u.uCI.value = new THREE.Matrix4(); u.uRootW.value = new THREE.Matrix4();
@@ -2778,10 +2787,17 @@ const D3 = (() => {
   // ============================================================= each frame ==
   // o: { az: how far a page has turned the content about its up, degrees (dive's DIVE.az); xr, ar; linear: the lens finishes the
   // picture; eye: [x, y, z], the placed seat over the focus in the content's frame, units (else the headset's seat, or the page's
-  // 3.5 off) }. Beside them, all optional: near, far, reversed (the camera's depth, for the cut); root: the group to take uRootW
+  // 3.5 off) }. Beside them, all optional: near, far (the camera's depth, for the cut; never a reversed one: the shell makes none, and the cut and the backdrop would need their own sums for it); root: the group to take uRootW
   // and uCI from (its matrices up to date), for whoever does not write those two himself as DIVE does.
   const M = new Float64Array(WIDE), M2 = new Float64Array(WIDE), NONE = {};
   let turned = 0, seatPx = 0;
+  const BAND = new THREE.Vector2();
+  // a table's two distances at Z, eased as their logarithms
+  function zone(T, Z, v) {
+    let i = 0; while (i < T.length - 1 && Z < T[i + 1][0]) i++;
+    const a = T[i], c = T[Math.min(i + 1, T.length - 1)], k = a === c || Z >= a[0] ? 0 : step3((a[0] - Z) / (a[0] - c[0]));
+    return v.set(a[1] * Math.pow(c[1] / a[1], k), a[2] * Math.pow(c[2] / a[2], k));
+  }
   const mul = (v, r, c, k) => v.set(r[c] * k, r[c + 1] * k, r[c + 2] * k);
   function apply(Z, t, o) {
     o = o || NONE;
@@ -2806,14 +2822,16 @@ const D3 = (() => {
     const off = u.uSeat.value.length();
     seatPx = 370 * off;
     u.uHaze.value.set(r[COL.haze], off, FAR, step3((Z - .95) / .35));
-    { let i = 0; while (i < CLOSE.length - 1 && Z < CLOSE[i + 1][0]) i++;
-      const a = CLOSE[i], c = CLOSE[Math.min(i + 1, CLOSE.length - 1)], k = a === c || Z >= a[0] ? 0 : step3((a[0] - Z) / (a[0] - c[0]));
-      u.uClose.value.set(a[1] * Math.pow(c[1] / a[1], k), a[2] * Math.pow(c[2] / a[2], k)); }
+    if (ar) u.uClose.value.set(1e3, 2e3); else zone(CLOSE, Z, u.uClose.value);   // (in AR nothing closes: the far band lets go, and a colour closed to first is a dark rim before your room)
+    // (AR's far band as the two numbers of a line in the square of the distance; outdoors the haze's zone counts for what is
+    // pulled only from the window on)
+    zone(EDGE, Z, BAND);
+    { const d = 1 / (BAND.y * BAND.y - BAND.x * BAND.x); u.uEdge.value.set(ar ? BAND.y * BAND.y * d : 1, ar ? d : 0, step3((-.35 - Z) / .15), AIR); }
     // the slab (PL.slab), the output
     const s = PL.slab(Z);
     u.uPlane.value = PLANE; u.uCut.value = s.cut; u.uLid.value = s.lid; u.uTide.value = s.tide;
     u.uFin.value = o.linear ? 0 : 1;
-    { const n = o.near || .05, q = o.far || 50; u.uFarD.value = o.reversed ? 0 : q / (q - n); }
+    { const n = o.near || .05, q = o.far || 50; u.uFarD.value = q / (q - n); u.uNearD.value = n * u.uFarD.value; }
   }
   // the lens's numbers at Z (one object, refilled); keyDir in the content's frame, as last turned
   const MOOD = { aperture: 0, focusHeight: 0, air: 0, keyDir: new THREE.Vector3() };
@@ -2823,6 +2841,9 @@ const D3 = (() => {
     aim(MOOD.keyDir, r[COL.brg], r[COL.up], r[COL.view] * turned);
     return MOOD;
   }
+  // how a thing that still shows goes: the radius round the focus, for its uGone (D3.mat's leave: true), from r0 units at Z = z0
+  // to r1 at z1 (nearer than anything of it stands: then it may go). Outside in, so what is left of it is always whole
+  const leave = (Z, z0, z1, r0, r1) => (Z >= z0 ? 1e4 : r0 * Math.pow(r1 / r0, step3((z0 - Z) / (z0 - z1))));
   // a thing's width in pixels as seen from the seat (at: its place over the focus, size: its width, both in units): 370 a unit
   // at the focus, on a page too, so a model's levels change at the same Z everywhere
   const px = (at, size) => { const s = u.uSeat.value, x = at.x === undefined ? at[0] : at.x, y = at.y === undefined ? at[1] : at.y, z = at.z === undefined ? at[2] : at.z; return size * (seatPx || 370 * 3.859) / Math.max(1e-3, Math.hypot(x - s.x, y - s.y, z - s.z)); };
@@ -2835,9 +2856,9 @@ const D3 = (() => {
   const UNI = `
 uniform highp mat4 uCI, uRootW;
 uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot;
-uniform highp vec4 uMed, uStrip, uHaze, uGround, uCap, uCapL;
+uniform highp vec4 uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
-uniform highp float uFin, uFarD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uPx;
+uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uPx;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
 uniform highp sampler2DArray uGrain;
@@ -2848,10 +2869,10 @@ varying vec3 vP, vV, vL, vLV, vN;
 varying vec4 vCol, vBake, vKind;
 varying vec2 vUv;
 #ifndef D3_HPX
-varying vec2 vHz;
+varying vec2 vHz; varying vec4 vFar;
 #endif
 #ifdef D3_CAP
-varying vec4 vCut; varying vec2 vLine;
+varying vec4 vCut; varying vec3 vLine;
 #endif
 #ifdef D3_TAN
 varying vec3 vT;
@@ -2866,20 +2887,38 @@ flat varying vec2 vGx;
 #endif
 `;
   const CURVE = 'vec3 d3Curve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }\n';
-  // haze a vertex (or, with haze: 'pixel', a pixel), measured from the seat, never from your head; and the outdoor pull: what
-  // lies past the far sphere is drawn nearer along the same look, the same size
-  const HAZE = `
-void d3Haze(vec3 p) {
-  float h = 1.0 - exp2(-uHaze.x * max(distance(p, uSeat) - uHaze.y, 0.0));
-  h = max(1.0 - (1.0 - h) * (1.0 - smoothstep(uClose.x, uClose.y, length(p))), uShare);
-  vHz = uMed.w > 0.5 ? vec2(0.0, 1.0 - h) : vec2(h, 1.0);
+  // what lies behind everything, seen from the placed seat along e: the one text for the backdrop and for the colour every far
+  // or shut surface goes over into, so where a thing has gone nothing of it is left to see
+  const FARC = `
+vec3 d3Far(vec3 e) {
+  vec3 D = normalize(e); float k = clamp(dot(D, uKey) * 0.5 + 0.5, 0.0, 1.0);
+  return uMed.rgb * (0.75 + 0.6 * k * k + 0.25 * D.y);
 }
 `;
-  const PULL = `
+  // haze a vertex (or, with haze: 'pixel', a pixel), measured from the seat, never from your head: vHz.x how much of the colour
+  // behind has come over it, vHz.y (1 but in AR's far band) how much of it stands before your room. d3Shut: the closing zone,
+  // by the square of the distance from the focus
+  // (leave: true, a thing on its way out: past uGone units nothing of it is drawn, and the haze closes in on it by itself; not in AR, a dark rim before your room, nor on a cut face, whose cost it is)
+  const SHUTC = 'float d3Shut(float r) { return smoothstep(uClose.x * uClose.x, uClose.y * uClose.y, r); }\n', SHUT = `
+#ifdef D3_LEAVE
+float d3Shut(float r) { float g = uGone * uGone; return max(smoothstep(uClose.x * uClose.x, uClose.y * uClose.y, r), (1.0 - uMed.w) * smoothstep(0.36 * g, 0.8 * g, r)); }
+#else
+${SHUTC}#endif
+`;
+  const HAZE = SHUT + `
+void d3Haze(vec3 p) {
+  float r = dot(p, p), k = exp2(-uHaze.x * max(distance(p, uSeat) - uHaze.y, 0.0)) * (1.0 - d3Shut(r));
+  vHz = vec2(max(1.0 - k, uShare), clamp(uEdge.x - r * uEdge.y, 0.0, 1.0));
+}
+`;
+  // the outdoor pull: what lies past the far sphere is drawn nearer along the same look, the same size. The air takes at most
+  // 0.6 of a thing, and all of it at uEdge.w; in AR what is past the far band fades over Z 1.3 to .95
+  const PULL = SHUT + `
 vec3 d3Pull(vec3 p) {
-  vec3 e = p - uSeat; float d = length(e), k = 0.86 * uHaze.z, x = max(d - k, 0.0);
-  float h = min(1.0 - exp2(-uHaze.x * max(d - uHaze.y, 0.0)), 0.6);
-  vHz = uMed.w > 0.5 ? vec2(0.0, (1.0 - h) * uHaze.w) : vec2(h, 1.0);
+  vec3 e = p - uSeat; float d = length(e), k = 0.86 * uHaze.z, x = max(d - k, 0.0), r = dot(p, p);
+  float air = smoothstep(0.5 * uEdge.w, uEdge.w, d), h = min(1.0 - exp2(-uHaze.x * max(d - uHaze.y, 0.0)), 0.6);
+  h = 1.0 - (1.0 - h) * (1.0 - air) * (1.0 - uEdge.z * d3Shut(r));
+  vHz = vec2(max(h, uShare), mix(uHaze.w, 1.0, clamp(uEdge.x - r * uEdge.y, 0.0, 1.0)) * (1.0 - uMed.w * air));
   return uSeat + e * ((d - x + 0.12 * uHaze.z * x / (x + k)) / d);
 }
 `;
@@ -2963,6 +3002,9 @@ void main() {
 #ifdef D3_HAZEV
   d3Haze(vP);
 #endif
+#ifndef D3_HPX
+  { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
+#endif
   vV = eye - vP;
   vec4 qi = vec4(-q.xyz, q.w); vLV = d3Turn(qi, vV * A) / sc;
 #ifdef D3_TAN
@@ -2972,7 +3014,7 @@ void main() {
   { float w = max(uBox1.x, max(uBox1.y, uBox1.z)), r = aCut.x * w, R = abs(aCut.y) * w;
     vCut = vec4(r, r < 0.0 ? -r : R, r < 0.0 ? R : r, aBake.z * uThickMax) * D3_CUTK;
     float lw = uCapL.w * D3_CUTK / sc; vec2 lr = vec2(vCut.y + lw, vCut.z - lw);
-    vLine = r == 0.0 ? vec2(lw, vCut.w - lw) : vec2(vCut.y > 0.0 ? lr.x * lr.x : -1.0, lr.y * lr.y);
+    vLine = vec3(r == 0.0 ? vec2(lw, vCut.w - lw) : vec2(vCut.y > 0.0 ? lr.x * lr.x : -1.0, lr.y * lr.y), eye.y - uCut);
     if (r < 0.0) vBake.x = 1.0;
     vBake.x *= mix(uHollow.x, 1.0, exp2(-max(uCut - vP.y, 0.0) * uHollow.y)); }
 #endif
@@ -2997,9 +3039,9 @@ void main() {
   // nothing at all in AR, where that is your room
   const VBACK = `
 void main() {
-  vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vV = vP; vL = vP; vLV = vP; vN = vP; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
+  vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vFar = vec4(0.0); vV = vP - uSeat; vL = vP; vLV = vP; vN = vP; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
   vec4 g = projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0)));
-  g.z = uFarD > 0.5 ? g.w * 0.9999999 : -g.w + 2e-7 * g.w;
+  g.z = g.w * 0.9999999;
   gl_Position = uMed.w > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : g;
 }
 `;
@@ -3015,7 +3057,7 @@ void main() {
 #ifdef D3_MOVE
   d3Move(p, n, at, q);
 #endif
-  vL = p; vLV = n; vN = n; vBake = vec4(1.0); vUv = vec2(0.0);
+  vL = p; vLV = n; vN = n; vBake = vec4(1.0); vUv = vec2(0.0); vFar = vec4(0.0);
   vP = (uCI * (modelMatrix * vec4(p, 1.0))).xyz;
 #ifdef D3_PULL
   vP = d3Pull(vP);
@@ -3034,18 +3076,19 @@ void main() {
 `;
   // ---- the pixels
   const SURF = `struct Surf { vec3 alb; float rough; vec3 N; float ao; float thin; float sun; float wet; vec3 glow; };
+vec2 d3Hz;   // (vHz, or on a cut face the haze of the cut itself)
 vec4 d3FinO(vec3 c) {
-  c = mix(c, uMed.rgb, vHz.x);
+  c = mix(c, vFar.rgb, d3Hz.x);
   c = uFin > 0.5 ? d3Curve(c) : min(c, vec3(8.0));
-  return vec4(c * vHz.y, vHz.y);
+  return vec4(c * d3Hz.y, d3Hz.y);
 }
 `;
   const FINA = `vec4 d3Fin(vec3 c, float a) {
-  c = mix(c, uMed.rgb * a, vHz.x);
+  c = mix(c, vFar.rgb * a, d3Hz.x);
   // (finished here it is laid over what is finished already: right where that is of a middling tone, 0.12, near it elsewhere)
   float b = 1.0 - a;
   c = uFin > 0.5 ? d3Curve(c + 0.12 * b) - 0.4234 * b : min(c, vec3(8.0));
-  return vec4(c, a) * vHz.y;
+  return vec4(c, a) * d3Hz.y;
 }
 `;
   const LIGHT = `vec3 d3Light(Surf s, vec3 V) {
@@ -3103,11 +3146,6 @@ vec4 d3FinO(vec3 c) {
   return vec4(s.alb * uFillA * a + uSky * ((0.05 + 0.4 * e) * (1.0 + 3.0 * w) * s.thin), a);
 }
 `;
-  const BACK = `vec3 d3Back(vec3 p) {
-  vec3 D = normalize(p); float k = clamp(dot(D, uKey) * 0.5 + 0.5, 0.0, 1.0);
-  return uMed.rgb * (0.75 + 0.6 * k * k + 0.25 * D.y);
-}
-`;
   // the cut: over uCut nothing; a back face through which you look at the cut is drawn as the cut, at the cut's own depth, where
   // the inside test says the solid is there. d3Cut: 1 on the cut face; d3Q: how far into the solid it lies (slab: units under
   // its skin; tube and ball: the square of the distance from the axis or the middle)
@@ -3120,12 +3158,18 @@ float d3Tube(vec3 d, vec3 N, vec3 D, float r, vec2 R) {
 float d3Ball(vec3 d, vec3 N, float r, vec2 R) { vec3 a = d + N * r; float q = dot(a, a); d3Q = q; return step(R.x * R.x, q) * step(q, R.y * R.y); }
 void d3CapPre(out float s, out vec3 d) {
   if (vP.y > uCut) discard;
-  s = (vV.y + vP.y - uCut) / vV.y; d = vV * (1.0 - s);
+  s = vLine.z / vV.y; d = vV * (1.0 - s);
 }
-void d3CapPost(float s, float isIn, inout vec3 L, inout Surf S) {
+void d3CapPost(float s, float isIn, vec3 d, inout vec3 L, inout Surf S) {
   gl_FragDepth = gl_FragCoord.z;
+  vec3 q = isIn > 0.5 ? vP + d : vP; float r = dot(q, q);
+#ifdef D3_LEAVE
+  if (r > uGone * uGone) discard;
+#endif
   if (isIn > 0.5) {
-    gl_FragDepth = uFarD + (gl_FragCoord.z - uFarD) / s; S.N = vec3(0.0, 1.0, 0.0); S.ao = 1.0; S.sun = 1.0;
+    gl_FragDepth = uFarD - uNearD * gl_FragCoord.w / s D3_YIELD; S.N = vec3(0.0, 1.0, 0.0); S.ao = 1.0; S.sun = 1.0;
+    // (the haze of the cut, not of the back face it is drawn by: two back faces, one behind the other, draw the same cut)
+    d3Hz = vec2(max(1.0 - exp2(-uHaze.x * max(vFar.w * s - uHaze.y, 0.0)) * (1.0 - d3Shut(r)), uShare), clamp(uEdge.x - r * uEdge.y, 0.0, 1.0));
 #ifndef D3_NOL
     L = vL + vLV * (1.0 - s);
 #endif
@@ -3156,12 +3200,18 @@ void main() {
 #ifdef D3_PLANE
   if (vP.y > uPlane) discard;
 #endif
+#ifdef D3_LEAVE
+#ifndef D3_CAP
+  if (dot(vP, vP) > uGone * uGone) discard;
+#endif
+#endif
 #ifdef D3_CAP
   float k, isIn = 0.0; vec3 d; d3CapPre(k, d);
 #endif
 #ifdef D3_HPX
-  d3Haze(vP);
+  d3Haze(vP); { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
 #endif
+  d3Hz = vHz;
 #ifndef D3_NOV
   vec3 V = normalize(vV);
 #endif
@@ -3176,13 +3226,13 @@ void main() {
   Surf s; s.alb = vCol.rgb; s.rough = vCol.a; s.N = N; s.ao = vBake.x; s.sun = vBake.y; s.thin = vBake.z; s.wet = vKind.y; s.glow = vec3(0.0);
 #ifdef D3_CAP
   if (!gl_FrontFacing) isIn = D3_INSIDE;
-  d3CapPost(k, isIn, L, s); d3Cut = isIn;
+  d3CapPost(k, isIn, d, L, s); d3Cut = isIn;
 #endif
   d3Body(s, L);
   gl_FragColor = D3_OUT;
 }
 `;
-  const FBACK = 'void main() { vec3 c = d3Back(vP); gl_FragColor = vec4(uFin > 0.5 ? d3Curve(c) : c, 1.0); }\n';
+  const FBACK = 'void main() { vec3 c = d3Far(vV); gl_FragColor = vec4(uFin > 0.5 ? d3Curve(c) : c, 1.0); }\n';
   const FLAMP = 'void main() { vec2 q = gl_PointCoord - 0.5; float a = max(1.0 - 4.0 * dot(q, q), 0.0); gl_FragColor = vec4(vCol.rgb * (a * (a + (1.0 - a) * uFin)), 0.0); }\n';
 
   // the bodies a family has when the set gives none: the model's own colours, the grain's height as tone and gloss, on a cut
@@ -3210,7 +3260,7 @@ void main() {
     haze: { lim: [45, 0] },
     lamp: { lim: [15, 0] },
   };
-  const CUTLIM = { slab: 28, ball: 35, tube: 46, mixed: 46, own: 50 };
+  const CUTLIM = { slab: 58, ball: 65, tube: 76, mixed: 76, own: 80 };
   // a set's own text may name a shared uniform again (it stands in the head already): that name is dropped from its line
   const KNOWN = {}; for (const m of (UNI + VARY).matchAll(/(?:uniform|varying) (?:highp )?(\w+) ([^;]+);/g)) for (const n of m[2].split(',')) KNOWN[n.trim()] = m[1];
   const tidy = t => (t || '').replace(/\b(uniform|varying)\s+((?:(?:highp|mediump|lowp)\s+)?)(\w+)\s+([^;]+);/g, (all, q, p, type, names) => { const l = names.split(',').map(n => n.trim()).filter(n => KNOWN[n] !== type); return l.length ? `${q} ${p}${type} ${l.join(', ')};` : ''; });
@@ -3229,6 +3279,7 @@ void main() {
     if (o.move) is('D3_MOVE');
     if (cut === 'ride') is('D3_RIDE');
     if (cut === 'plane') is('D3_PLANE');
+    if (o.leave) is('D3_LEAVE');
     if (cap) is('D3_CAP');
     if (o.pull) is('D3_PULL'); else if (o.haze === 'pixel' && fam !== 'lamp') is('D3_HPX'); else is('D3_HAZEV');
     d.D3_KINDK = byte(A.aKind); d.D3_UVK = A.aUv && A.aUv.normalized === false ? '1.0 / 65535.0' : '1.0';
@@ -3240,24 +3291,25 @@ void main() {
     if (gr) { d.D3_GRAIN = 1; if (o.grain === true) is('D3_KTILE'); else d.D3_TILE = (+o.grain).toFixed(1); if (A.aUv && (o.grainUv !== undefined ? o.grainUv : o.grain === 1 || o.grain === 2)) is('D3_GUV'); }
     if (cap && (inside === 'tube' || inside === 'mixed')) is('D3_TAN');
     if (cap) d.D3_CUTK = inside === 'own' ? '1.0' : 'sc';   // (the set's own test works in the model's units, ours in the view's)
+    if (cap) d.D3_YIELD = o.under ? `+ ${(1.5e-5 * o.under).toFixed(7)}` : '';   // (solids that run into each other are cut in the one plane: this one's face lies under)
     if (cap && !o.body) is('D3_NOL');   // (no body of the set's: nobody asks for the place on the cut)
     // the uniforms: D3.u's by reference, this material's own, then what the set gives over either
     const box = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], flat = [box[0].x !== undefined ? box[0].toArray() : box[0], box[1].x !== undefined ? box[1].toArray() : box[1]];
     const U = Object.assign({}, u, {
       uBox0: v3(...flat[0]), uBox1: v3(...flat[1]), uThickMax: v1((g && g.userData.thickMax) || 1), uFoot: v3(flat[0][0] + flat[1][0] / 2, flat[0][1], flat[0][2] + flat[1][2] / 2),
-      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uShare: v1(0), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
+      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uShare: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
       uCap: v4(.8, .7, .6, 1), uCapL: v4(.95, .9, .85, .006),
     }, fam === 'lamp' ? { uDot: v4(.01, 1.5, 24, 1) } : null, own);
     // the text
     const head = UNI + (F.half ? 'precision mediump float;\n' : ''), moveText = t => t.replace('D3_MOVE_TEXT', () => tidy(o.move));
-    let vs = UNI + VARY, fs = head + VARY + (d.D3_HPX ? 'vec2 vHz;\n' : '') + CURVE;
-    if (fam === 'haze') { vs += VBACK; fs += BACK + FBACK; }
+    let vs = UNI + VARY, fs = head + VARY + (d.D3_HPX ? 'vec2 vHz; vec4 vFar;\n' : '') + CURVE;
+    if (fam === 'haze') { vs += VBACK; fs += FARC + FBACK; }
     else {
-      vs += (o.pull ? PULL : '') + (d.D3_HAZEV ? HAZE : '') + VERT;
+      vs += (o.pull ? PULL : '') + (d.D3_HAZEV ? HAZE : '') + FARC + VERT;
       if (fam === 'lamp') { vs += CURVE + moveText(VLAMP); fs += FLAMP; }
       else {
         vs += moveText(VMAIN);
-        fs += (d.D3_HPX ? HAZE : '') + SURF + F.text + (cap ? CAP + (inside === 'own' ? tidy(o.inside) + '\n' : '') : '')
+        fs += (d.D3_HPX ? HAZE + FARC : cap ? SHUTC : '') + SURF + F.text + (cap ? CAP + (inside === 'own' ? tidy(o.inside) + '\n' : '') : '')
           + FMAIN.replace('D3_LINE_TEXT', () => (cap ? LINE : '')).replace('D3_BODY_TEXT', () => tidy(o.body) || bodyOf(fam, d)).replace('D3_INSIDE', () => INSIDE[inside] || '').replace('D3_OUT', () => F.out);
       }
     }
@@ -3266,13 +3318,13 @@ void main() {
     if (fam === 'glass' || fam === 'lamp') { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = fam === 'lamp' ? THREE.AdditiveBlending : THREE.NormalBlending; }
     if (fam === 'haze') m.depthWrite = false;
     m.toneMapped = false;
-    m.userData.d3 = { family: fam, cut, inside, pixelHaze: !!d.D3_HPX };
+    m.userData.d3 = { family: fam, cut, inside, pixelHaze: !!d.D3_HPX, leave: !!o.leave };
     return m;
   }
   // what a material may cost a pixel (section 4): { f, reads }
   function limit(m) {
     const k = m.userData.d3, l = FAM[k.family].lim;
-    return { f: l[0] + (k.inside ? CUTLIM[k.inside] : 0) + (k.cut === 'plane' ? 1 : 0) + (k.pixelHaze ? 43 : 0), reads: l[1] };
+    return { f: l[0] + (k.inside ? CUTLIM[k.inside] : 0) + (k.cut === 'plane' ? 1 : 0) + (k.pixelHaze ? 74 : 0) + (k.leave ? (k.pixelHaze ? 21 : 7) : 0), reads: l[1] };
   }
 
   // ==================================================== the grain and the noise ==
@@ -3430,7 +3482,7 @@ void main() {
   }
   function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader, m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
 
-  return { u, apply, mood, mat, px, lin, ops, limit, first, prep, curve, uncurve, FAM };
+  return { u, apply, mood, mat, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, first, prep, curve, uncurve, FAM };
 })();
 return D3;
 })();
@@ -4054,7 +4106,7 @@ function stParts(set, L, parts, name = null) {
       G.add(o); set.mats.push(o.material);
       return o;
     });
-    p.size = p.size || Infinity; p.at = p.at || at;
+    p.size = p.size || Infinity; p.at = p.at || [0, 0, 0];   // (never the scratch one: px() writes it)
   }
   const px = (p, Z) => { const s = Math.pow(10, L - Z); at[0] = p.at[0] * s; at[1] = p.at[1] * s; at[2] = p.at[2] * s; return p.size === Infinity ? 1e6 : D3.px(at, p.size * s); };
   const level = (p, Z, w) => (w < (p.min || 8) || (p.from !== undefined && Z > p.from) || (p.to !== undefined && Z <= p.to) ? -1 : p.levels.findIndex(l => w >= l.px));
@@ -4072,6 +4124,7 @@ function stParts(set, L, parts, name = null) {
           const U = o.material.uniforms;
           U.uBorn.value = p.born === false || p.size === Infinity ? 1 : cl(Math.log10(w / 8) / 0.3);
           if (o.geometry.userData.win) o.geometry.instanceCount = inWin(o.geometry, Z);
+          if (p.leave) U.uGone.value = D3.leave(Z, ...p.leave);   // (its material made with leave: true)
           if (p.set) p.set(Z, U, o, w);
         }
       }
@@ -4211,10 +4264,15 @@ function stLand(key, k0, k1, hand, share, o = {}) {
   return Object.assign({ name: 'ground', levels: [{ px: 0, geo: g }], mat: (l, geo) => D3.mat('dry', { geo, pull: o.pull }), share, tris: Z => n(Z) / 3, set(Z, U, mesh) { mesh.geometry.setDrawRange(0, n(Z)); } }, o);
 }
 
-// ---- packages/dive/src/sets/scale.js, unchanged
+// All the way in 3's own scale: packages/dive/src/sets/scale.js (which stays as it is) with three things mended for this
+// story's light scenes. Every text carries a soft dark halo that fades slower than the text, and the spine, the ticks and
+// the ruler lie on a soft dark strip: on the page and in AR (there instead of the older story's opaque plate). A small screen
+// (phone: its shorter side under 500 px) starts the ladder below the chapter title, or beside it when it lies on its side,
+// keeps every letter's cell at 20 px and leaves the faint sizes out.
+//
 // The scale (src/SPEC.md, section 6), always on screen, in the scene: children of GL.world (not of DIVE.root: it never
 // tilts), in view units, facing you by yaw (the engine turns its group, diveFacing), over everything. Three draws (a
-// fourth, the dark plate, only in AR), no uploads after the load, nothing allocated a frame:
+// fourth, the soft strips, on a page and in AR), no uploads after the load, nothing allocated a frame:
 //   1. one LineSegments: the sliding tick ruler (18 decades x 9 ticks, 10^7 to 10^-10 m, placed in the shader from one
 //      number, uLogL = log10 of the metres the ruler's window spans), its base, the ladder's spine and its 17 ticks;
 //   2. one Points: the ladder's landmarks at their true log10 size and the bead at Z;
@@ -4242,8 +4300,9 @@ const SCALE = {
   // out from -6.5 to -6.8 (the dark nucleoplasm; the Earth above and the nucleus's violet below are dark already: none
   // there), in again from -8.1 to -8.25 (the helix behind the ladder); a page's peak alpha. Drawn in each label's own
   // quad (no draw more, no quad more); dark on the dark wine of the re-keyed cells it barely shows, as meant.
-  plate: { in: [3.6, 3.2], out: [-6.5, -6.8], end: [-8.1, -8.25], a: 0.3 },
-  lay: { len: 1.6, ry: -0.74, lx: 1.05, top: 0.82, per: 1.54 / 16, phone: 0, ts: 1, rs: 1 },
+  plate: { in: [3.6, 3.2], out: [-6.5, -6.8], end: [-8.1, -8.25], a: 0.3, ar: 0.45 },   // (ar: AR's, at every Z: the room may be light)
+  halo: 0.85, strip: { page: 0.28, ar: 0.4 },   // (the halo round every text; the strips behind the spine and the ruler)
+  lay: { len: 1.6, ry: -0.74, lx: 1.05, top: 0.82, per: 1.54 / 16, phone: 0, ts: 1, rs: 1, tk: 1 },
 };
 // the landmarks (section 6): name, FACTS key, grey (a mark off the path)
 const SCALE_MARK_KEYS = [['the Earth', 'size_earth'], ['the Alps’ arc', 'alps_arc'], ['Vienna', 'size_city'],
@@ -4295,7 +4354,7 @@ const scaleLadZ = y => SCALE.nTop - (SCALE.lay.top - y) / SCALE.lay.per;
 const scaleReadout = Z => [diveBandAtZ(Z).name, 'the view: ' + diveSize(Math.pow(10, Z)) + ' across'];
 
 // the soft shadow behind the labels on a page (on), and in a headset's VR ball (off until a bench A/B: more blended pixels
-// in the labels' draw; around you the ladder is hidden while the story plays, in AR the opaque plate stands, around you too).
+// in the labels' draw; around you the ladder is hidden while the story plays; in AR it always stands).
 // The switches are the shadow only: the calmer page ladder (calmPage) and the labels' draw order stay either way
 const DX_PLATE_PAGE = true, DX_PLATE_VR = false;
 SETS.scale = function (K) {
@@ -4304,17 +4363,16 @@ SETS.scale = function (K) {
   // the layout and Z: every shader reads these (written by update; nothing else changes a frame)
   const U = {
     uLogL: { value: 7.3 + Math.log10(0.8) }, uZ: DIVE.u.uZ, uLen: { value: 1.6 }, uRY: { value: SCALE.y }, uLX: { value: 1.05 },
-    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uRS: { value: 1 }, uOpq: { value: 0 }, uCalm: { value: new THREE.Vector2(SCALE.calm[0], SCALE.calm[1]) }, uPlA: { value: 0 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
+    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uRS: { value: 1 }, uTk: { value: 1 }, uEv: { value: 1 }, uHalo: { value: SCALE.halo }, uStrip: { value: 0 }, uCalm: { value: new THREE.Vector2(SCALE.calm[0], SCALE.calm[1]) }, uPlA: { value: 0 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
     uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uLit: { value: new THREE.Color(lit[0], lit[1], lit[2]) },
     uGrey: { value: new THREE.Color(faint[0], faint[1], faint[2]) }, uA: set.uA, uPx: K.U.uPx,
   };
-  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS, uRS, uOpq, uPlA; uniform vec2 uCalm;
+  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS, uRS, uTk, uEv, uPlA; uniform vec2 uCalm;
 uniform float uOff[${Math.max(1, MK.length)}];
 float ladY(float L) { return uTop - (${NT.toFixed(1)} - L) * uPer; }
 // (calm: 1 within uCalm.x decades of the bead, down to 0 past uCalm.y (SCALE.calm a headset's, calmPage a page's): by Z,
 // never by time)
 float calm(float L) { return 1.0 - smoothstep(uCalm.x, uCalm.y, abs(uZ - L)); }
-const vec3 PLATE = vec3(0.035, 0.045, 0.065);   // (the AR plate's colour, as its fragment shader's)
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 `;
   const mat = (vs, fs, extra) => new THREE.ShaderMaterial(Object.assign({ uniforms: U, vertexShader: LAD + vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false }, extra || {}));
@@ -4340,10 +4398,10 @@ void main() {
     float u = pow(10.0, aA.y - uLogL), x = aA.z * u;
     vA = aA.z > 1.5 ? 0.6 * smoothstep(0.015, 0.04, u) : smoothstep(0.003, 0.012, u);
     if (x > 1.0 || vA < 0.002) { gl_Position = OUT; return; }
-    p = vec3(-0.5 * uLen + uLen * x, uRY + position.y, 0.0);
+    p = vec3(-0.5 * uLen + uLen * x, uRY + position.y * uTk, 0.0);
   } else if (aA.x < 1.5) { p = vec3(-0.5 * uLen + uLen * aA.y, uRY, 0.0); vA = 0.9; }
   else if (aA.x < 2.5) { p = vec3(uLX, ladY(aA.y), 0.0); vA = 0.45; }
-  else { p = vec3(uLX + 0.024 * aA.z, ladY(aA.y), 0.0); vA = 0.7; }
+  else { p = vec3(uLX + 0.024 * uTk * aA.z, ladY(aA.y), 0.0); vA = 0.7; }
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`, `uniform vec3 uCol; uniform float uA; varying float vA; void main() { gl_FragColor = vec4(uCol, vA * uA); }`);
   const lines = new THREE.LineSegments(lg, lm);
@@ -4360,12 +4418,11 @@ void main() {
   float bead = aP.x, L = bead > 0.5 ? uZ : aP.y, d = abs(uZ - aP.y), near = bead > 0.5 ? 1.0 : exp(-d * d / 0.12);
   float a = aP.z > 0.5 ? 0.6 : (aP.y > uZ ? 0.9 : 0.45);   // (passed ones stay lit, coming ones dim; grey marks off the path)
   vec3 c = aP.z > 0.5 ? uGrey : mix(uCol, uLit, near);
-  // (far from the bead a landmark's dot is a faint tick: dimmed by colour on AR's opaque plate, by alpha elsewhere)
-  float f = mix(0.4, 1.0, calm(aP.y)); a = max(a, near);
-  if (uOpq > 0.5) c = mix(PLATE, c, f); else a *= f;
+  // (far from the bead a landmark's dot is a faint tick)
+  a = max(a, near) * mix(0.4, 1.0, calm(aP.y));
   vC = vec4(bead > 0.5 ? uLit : c, bead > 0.5 ? 1.0 : a);
   vec4 mv = modelViewMatrix * vec4(uLX, ladY(L), 0.0, 1.0); gl_Position = projectionMatrix * mv;
-  gl_PointSize = (bead > 0.5 ? 0.045 : 0.017 + 0.012 * near) * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01);
+  gl_PointSize = (bead > 0.5 ? 0.045 : 0.017 + 0.012 * near) * uTk * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01);
 }`, `uniform float uA; varying vec4 vC;
 void main() { vec2 c = gl_PointCoord - 0.5; float r = dot(c, c); if (r > 0.25) discard; gl_FragColor = vec4(r > 0.13 ? vC.rgb * 0.25 : vC.rgb, vC.a * uA); }`);
   const points = new THREE.Points(pg, pm);
@@ -4382,8 +4439,8 @@ void main() { vec2 c = gl_PointCoord - 0.5; float r = dot(c, c); if (r > 0.25) d
   if (doc) { cv = doc.createElement('canvas'); cv.width = TW; cv.height = TH; cx = cv.getContext('2d'); }
   const FONT = (px, w) => `${w || 600} ${px}px B612, system-ui, sans-serif`;
   const SUP = String.fromCharCode(8315), measure = (str, px) => (cx ? (cx.font = FONT(px), cx.measureText(str).width) : str.length * px * 0.55);
-  const ink = (str, x, y, px) => { cx.font = FONT(px); cx.strokeText(str, x, y); cx.fillText(str, x, y); };
-  if (cx) { cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,0.75)'; cx.fillStyle = '#ffffff'; }
+  const ink = (str, x, y, px) => { cx.font = FONT(px); cx.shadowBlur = 8; cx.strokeText(str, x, y); cx.shadowBlur = 0; cx.fillText(str, x, y); };   // (the halo soft outwards, the letters sharp)
+  if (cx) { cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,0.75)'; cx.fillStyle = '#ffffff'; cx.shadowColor = '#000'; }
   let x = 0, y = 0;
   for (const L of texts) {
     // (10^n m: the exponent drawn small and raised, a real minus)
@@ -4429,48 +4486,52 @@ void main() {
     h *= uRS; w *= uRS;   // (a headset's ruler values larger again)
     p = vec3(-0.5 * uLen + uLen * u + (position.x - 0.5) * w, uRY + 0.075 + 0.007 * uTS + position.y * h, 0.0);
   } else if (aL.x < 1.5) {
-    // (10^n m: full near the bead, faint far from it)
-    float f = mix(0.25, 1.0, calm(aL.y)); a = 0.6; c = uGrey;
-    if (uOpq > 0.5) c = mix(PLATE, c, f); else a *= f;
+    // (10^n m: full near the bead, faint far from it; a phone leaves the faint ones to their ticks)
+    a = 0.75 * mix(0.55 * (1.0 - uPhone), 1.0, calm(aL.y)); c = uGrey;
+    if (mod(aL.y + 20.0, uEv) > 0.5) a = 0.0;   // (a short ladder: every second or third only)
     p = vec3(uLX + 0.03 * uTS + position.x * w, ladY(aL.y) + (position.y - 0.5) * h, 0.0);
   } else {
     // (a landmark's name: the nearest brightest, passed ones lit, coming ones dim; full only near the bead, gone past
-    // calm[1] decades (the ladder calm: ticks and the bead only far off); on a phone the two nearest only. On AR's opaque
-    // plate the fade is by colour, into the plate's, and only the gone ones are left out)
+    // calm[1] decades (the ladder calm: ticks and the bead only far off); on a phone the two nearest only)
     float d = abs(uZ - aL.y), near = exp(-d * d / 0.12), f = calm(aL.y);
     a = max(aL.w > 0.5 ? 0.6 : (aL.y > uZ ? 0.85 : 0.42), near) * uNames;
     a *= mix(1.0, clamp((uD3 - d) / 0.15, 0.0, 1.0), uPhone);
     c = aL.w > 0.5 ? uGrey : mix(uCol, uLit, near);
-    if (uOpq > 0.5) { c = mix(PLATE, c, f); if (f < 0.002) a = 0.0; } else a *= f;
+    a *= f;
     p = vec3(uLX - 0.03 * uTS - w + position.x * w, ladY(aL.y + uOff[int(aL.z + 0.5)]) + (position.y - 0.5) * h, 0.0);
   }
   if (a < 0.002) { gl_Position = OUT; return; }
   vC = vec4(c, a);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-}`, `uniform sampler2D uMap; uniform float uA, uPlA; varying vec2 vUv, vQ; varying vec4 vC;
+}`, `uniform sampler2D uMap; uniform float uA, uPlA, uHalo; varying vec2 vUv, vQ; varying vec4 vC;
 const vec3 PLATE = vec3(0.035, 0.045, 0.065);
 void main() {
-  vec4 t = texture2D(uMap, vUv); float l = max(t.r, max(t.g, t.b)), ta = t.a * vC.a;
+  // (the texture: white letters in a soft black halo. The letters as strong as the label, the halo as its square root: a faint
+  // label keeps a dark edge on cream skin or a light room)
+  vec4 t = texture2D(uMap, vUv); float ink = max(t.r, max(t.g, t.b)) * t.a * vC.a, ed = t.a * uHalo * sqrt(vC.a);
   // (the soft shadow (SCALE.plate): a dark lozenge in the label's own cell, soft to nothing at its edges, as strong as the
   // label squared, so faint names and ticks carry next to none; the text over it)
   vec2 q = vQ; float hA = uPlA * vC.a * vC.a * smoothstep(0.0, 0.22, q.x) * smoothstep(1.0, 0.78, q.x) * smoothstep(0.0, 0.4, q.y) * smoothstep(1.0, 0.6, q.y);
-  if (t.a < 0.02 && hA < 0.004) discard;
-  float oa = ta + hA * (1.0 - ta);
-  gl_FragColor = vec4((vC.rgb * l * ta + PLATE * hA * (1.0 - ta)) / oa, oa * uA); }`);
+  float dk = 1.0 - (1.0 - ed) * (1.0 - hA), oa = ink + dk * (1.0 - ink);
+  if (oa < 0.004) discard;
+  gl_FragColor = vec4((vC.rgb * ink + PLATE * dk * (1.0 - ink)) / oa, oa * uA); }`);
   const labels = new THREE.Mesh(qg, qm);
 
-  // ---- the AR plate: two dark rectangles behind the ruler and the ladder (aR = (which, corner x, corner y)), only in AR
+  // ---- the soft strips: one behind the ruler's base and ticks, one behind the ladder's spine, ticks and dots (aR = (which,
+  // corner x, corner y)), dark along the line and soft to nothing at every edge; on a page and in AR
   const ra = new Float32Array([0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1]);
   const rg = new THREE.BufferGeometry();
   rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3));
   rg.setAttribute('aR', new THREE.BufferAttribute(ra, 3));
   rg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-  const rm = mat(`attribute vec3 aR;
+  const rm = mat(`attribute vec3 aR; varying vec2 vQ; varying vec2 vS;
 void main() {
-  vec2 lo = aR.x < 0.5 ? vec2(-0.5 * uLen - 0.06, uRY - 0.05) : vec2(uLX - 0.55 * uTS, ladY(${SCALE.nBot.toFixed(1)}) - 0.06);
-  vec2 hi = aR.x < 0.5 ? vec2(0.5 * uLen + 0.06, uRY + 0.1 + ${SCALE.rulerH.toFixed(3)} * uTS * uRS) : vec2(uLX + 0.18 * uTS, ladY(${(SCALE.nTop + 0.5).toFixed(1)}) + 0.04);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(lo, hi, aR.yz), 0.0, 1.0);
-}`, `uniform float uA; void main() { gl_FragColor = vec4(0.035, 0.045, 0.065, uA); }`, { transparent: false });
+  vec2 lo = aR.x < 0.5 ? vec2(-0.5 * uLen - 0.08, uRY - 0.045 * uTk) : vec2(uLX - 0.04 * uTk, ladY(${(SCALE.nBot - 0.2).toFixed(1)}) - 0.06);
+  vec2 hi = aR.x < 0.5 ? vec2(0.5 * uLen + 0.08, uRY + 0.09 * uTk) : vec2(uLX + 0.055 * uTk, ladY(${(SCALE.nTop + 0.5).toFixed(1)}) + 0.06);
+  vQ = aR.yz; vS = (hi - lo) / (aR.x < 0.5 ? vec2(0.08, 0.045 * uTk) : vec2(0.04 * uTk, 0.06));   // (the soft edges' widths)
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(lo, hi, vQ), 0.0, 1.0);
+}`, `uniform float uA, uStrip; varying vec2 vQ, vS;
+void main() { vec2 q = clamp(min(vQ, 1.0 - vQ) * vS, 0.0, 1.0); q = q * q * (3.0 - 2.0 * q); gl_FragColor = vec4(0.035, 0.045, 0.065, uStrip * q.x * q.y * uA); }`);
   const plate = new THREE.Mesh(rg, rm);
   plate.visible = false;
 
@@ -4488,7 +4549,7 @@ void main() {
     const Ly = SCALE.lay, c = typeof GL !== 'undefined' && GL.camera, xr = DIVE.xr;
     if (xr || !c || !c.projectionMatrix) {
       const X = SCALE.xr;
-      Ly.len = X.len; Ly.ry = X.ry; Ly.lx = xr ? X.lx : 1.05; Ly.top = xr ? X.top : SCALE.top; Ly.per = ((xr ? X.top - X.bot : SCALE.top - SCALE.bot)) / (NT - SCALE.nBot); Ly.phone = 0; Ly.ts = xr ? X.ts : 1; Ly.rs = xr ? X.rs : 1;
+      Ly.len = X.len; Ly.ry = X.ry; Ly.lx = xr ? X.lx : 1.05; Ly.top = xr ? X.top : SCALE.top; Ly.per = ((xr ? X.top - X.bot : SCALE.top - SCALE.bot)) / (NT - SCALE.nBot); Ly.phone = 0; Ly.ts = xr ? X.ts : 1; Ly.rs = xr ? X.rs : 1; Ly.tk = 1;
       return;
     }
     // (the view's edges at the focus's depth, in the scale's own units: the focus and a unit right and up projected, with
@@ -4500,14 +4561,16 @@ void main() {
     const bx = _s1.x - _s0.x, by = _s2.y - _s0.y;
     if (!(bx > 1e-6 && by > 1e-6)) return;
     const xR = (1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
-    // (a name's cell at least 20 px tall, its letters about half that: a phone's view units are few pixels; a phone shows only the two nearest names)
-    const hpx = typeof innerHeight === 'number' ? innerHeight : 800, pxu = by * hpx / 2;
-    const ts = Math.max(1, Math.min(2.4, 20 / (SCALE.nameH * pxu))), phone = typeof innerWidth === 'number' && innerWidth < 640 ? 1 : 0;
-    const lx = Math.min(1.05, xR - 0.2 * ts);
-    Ly.lx = lx; Ly.phone = phone; Ly.ry = SCALE.y; Ly.ts = ts; Ly.rs = 1;
+    // (a name's cell at least 20 px tall, its letters 14: a phone's view units are few pixels; a phone shows only the two
+    // nearest names. Its chapter title stands in the middle down to 104 px: upright, the ladder starts below it; on its side,
+    // where there is width and no height, the ladder stands right of the title, from under the top bar to over the subtitles)
+    const wpx = typeof innerWidth === 'number' ? innerWidth : 1280, hpx = typeof innerHeight === 'number' ? innerHeight : 800, pxu = by * hpx / 2;
+    const phone = wpx < 640 || hpx < 500 ? 1 : 0, side = phone && wpx > hpx, ts = Math.max(1, Math.min(6, 20 / (SCALE.nameH * pxu)));
+    const lx = side ? Math.min(300 / pxu, xR - 60 / pxu) : Math.min(1.05, xR - 0.2 * ts);
+    Ly.lx = lx; Ly.phone = phone; Ly.ry = SCALE.y; Ly.ts = ts; Ly.rs = 1; Ly.tk = phone ? Math.sqrt(ts) : 1;
     Ly.len = Math.max(0.6, Math.min(2 * SCALE.win, 2 * (lx - 0.12)));
-    Ly.top = phone ? yT - 72 / pxu : Math.min(SCALE.top, yT - 0.14);   // (a phone: the ladder as tall as the strip under the top bar lets it)
-    const bot = SCALE.y + 0.14 + (SCALE.rulerH + SCALE.nameH / 2) * ts;   // (the ladder's foot and its names above the ruler's values)
+    Ly.top = side ? yT - 66 / pxu : phone ? yT - 122 / pxu : Math.min(SCALE.top, yT - 0.14);
+    const bot = side ? yT - (hpx - 150) / pxu : SCALE.y + 0.14 + (SCALE.rulerH + SCALE.nameH / 2) * ts;   // (the ladder's foot and its names above the ruler's values)
     Ly.per = Math.max(0.02, (Ly.top - bot) / (NT - SCALE.nBot));
   }
   return Object.assign(set, {
@@ -4518,28 +4581,37 @@ void main() {
       const Z = S.dz, Ly = SCALE.lay;
       layout();
       U.uLen.value = Ly.len; U.uLogL.value = Z + Math.log10(Ly.len / 2);   // (2 view units are 10^Z m: the window spans len / 2 of that)
-      U.uRY.value = Ly.ry; U.uLX.value = Ly.lx; U.uTS.value = Ly.ts; U.uRS.value = Ly.rs;
+      U.uRY.value = Ly.ry; U.uLX.value = Ly.lx; U.uTS.value = Ly.ts; U.uRS.value = Ly.rs; U.uTk.value = Ly.tk;
       // (the names' least spacing: their letters' height in decades of the ladder drawn now, never under SCALE.gap)
-      const gap = Math.max(SCALE.gap, 0.62 * SCALE.nameH * Ly.ts / Ly.per);
-      if (Math.abs(gap - lastGap) > 0.005) { lastGap = gap; scaleSpread(MK, gap, U.uOff.value); }
+      const gap = Math.max(SCALE.gap, 0.62 * SCALE.nameH * Ly.ts / Ly.per), off = U.uOff.value;
+      if (!Ly.phone && Math.abs(gap - lastGap) > 0.005) { lastGap = gap; scaleSpread(MK, gap, off); }
+      U.uEv.value = Math.max(1, Math.ceil(0.7 * SCALE.powH * Ly.ts / Ly.per - 0.05));
       U.uTop.value = Ly.top; U.uPer.value = Ly.per; U.uPhone.value = Ly.phone;
       // (the third-nearest landmark's distance in decades: a phone shows the names nearer than it, fading as it passes)
       for (let i = 0; i < MK.length; i++) dist[i] = Math.abs(Z - MK[i].L);
-      let a = 1e9, b = 1e9, c3 = 1e9;
-      for (let i = 0; i < MK.length; i++) { const d = dist[i]; if (d < a) { c3 = b; b = a; a = d; } else if (d < b) { c3 = b; b = d; } else if (d < c3) c3 = d; }
+      let a = 1e9, b = 1e9, c3 = 1e9, ia = -1, ib = -1;
+      for (let i = 0; i < MK.length; i++) { const d = dist[i]; if (d < a) { c3 = b; b = a; ib = ia; a = d; ia = i; } else if (d < b) { c3 = b; b = d; ib = i; } else if (d < c3) c3 = d; }
+      // (a phone's two names stand at their true sizes, apart from each other only: as the second comes in or goes)
+      if (Ly.phone) {
+        lastGap = -1; for (let i = 0; i < off.length; i++) off[i] = 0;
+        scaleSpread.o = off;
+        if (ib >= 0) {
+          const up = MK[ia].L > MK[ib].L || (MK[ia].L === MK[ib].L && ia < ib) ? ia : ib, dn = up === ia ? ib : ia, d = 0.75 * SCALE.nameH * Ly.ts / Ly.per - (MK[up].L - MK[dn].L);
+          if (d > 0) { const w = 0.5 * d * Math.min(1, Math.max(0, (c3 - b) / 0.15)); off[up] = w; off[dn] = -w; }
+        }
+      }
       U.uD3.value = Math.min(c3, 9);
       const lm2 = typeof XR !== 'undefined' && XR && XR.lm;
       U.uNames.value = DIVE.xr && lm2 === 'hidden' ? 0 : 1;
-      // (AR, in a ball and, since the fix round of v329, around you too: the room shows behind the scale there now, no
-      // backdrop (DIVE.ar: a headset's AR, not drawn as VR by the bench's dive.asvr); until v329 around you sat on the
-      // opaque backdrop and had none)
-      plate.visible = !!(DIVE.xr && DIVE.ar);
-      U.uOpq.value = plate.visible ? 1 : 0;
+      // (AR: the room shows behind the scale, whatever its colour, so the strips and the shadows stand at every Z; DIVE.ar: a
+      // headset's AR, not drawn as VR by the bench's dive.asvr. VR: neither, its scenes' dark ground is the backdrop)
+      const ar = !!(DIVE.xr && DIVE.ar), P = SCALE.plate, ss = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
       // (the soft shadow: on a page; in a headset's VR ball only with DX_PLATE_VR (more blended area: bench A/B first))
-      const P = SCALE.plate, ss = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
       const pk = ss(Z, P.in[0], P.in[1]) * (1 - ss(Z, P.out[0], P.out[1])) + ss(Z, P.end[0], P.end[1]);
-      const pOn = DIVE.xr ? DX_PLATE_VR && !DIVE.sur.on && !plate.visible : DX_PLATE_PAGE;
-      U.uPlA.value = pOn ? P.a * pk : 0;
+      const pOn = DIVE.xr ? DX_PLATE_VR && !DIVE.sur.on : DX_PLATE_PAGE;
+      U.uPlA.value = ar ? P.ar : pOn ? P.a * pk : 0;
+      U.uStrip.value = ar ? SCALE.strip.ar : DIVE.xr ? 0 : SCALE.strip.page;
+      plate.visible = U.uStrip.value > 0;
       const cm = DIVE.xr ? SCALE.calm : SCALE.calmPage; U.uCalm.value.set(cm[0], cm[1]);
     },
     counts() { return { draws: plate.visible ? 4 : 3, tris: 2 * NQ + (plate.visible ? 4 : 0), points: NPt, segs: nSeg }; },
@@ -4578,7 +4650,7 @@ SETS.city = function (K) {
     for (let j = -42; j <= 42; j++) for (let i = -42; i <= 42; i++) {
       const e = i * 118 - 2400, n = j * 104 - 700, r = Math.hypot(e, n), town = Math.hypot(i * 118, j * 104), h = stHash(i, j);
       if (town > 4300 || r < 1750 || r > 6500 || stRiver(e, n) < 320 || h < .12) continue;
-      list.push({ p: at(e, n), s: .8 + .35 * h, q: stYaw(.3 + .02 * j), tint: [.9 + .1 * h, .86 + .1 * h, .8 + .16 * h] });
+      list.push({ p: at(e, n), s: .8 + .35 * h, q: stYaw(.3 + .02 * j), tint: [.9 + .1 * h, .86 + .1 * h, .8 + .16 * h], win: [99, Math.log10(2 * r / DIVE.air)] });
     }
     // the river: a ribbon of its true width, 12 m over the ground
     const R = PL.danube().filter(p => Math.hypot(p[0], p[1]) < 2.2e4), W = new StMesh(), id = [];
@@ -4598,7 +4670,7 @@ SETS.park = function (K) {
   return stStand(K, 'park', { files: ['park'], far: 'P1', rings: () => [null, stRing(4e3)], parts(F, L) {
     const U = Math.pow(10, L) / 2, y0 = stFoot() / U, f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]), at = (e, n, h = 0) => [(e - f[0]) / U, y0 + h / U, (-n - f[2]) / U];
     const tree = new StMesh().ball([0, 7.2 / U, 0], [5 / U, 5.4 / U, 5 / U], 4, 7, { col: d => stLerp([.03, .075, .02], [.10, .20, .05], .5 + .5 * d[1]), rough: .9 }).prism([[-.4, -.4], [.4, -.4], [.4, .4], [-.4, .4]].map(q => q.map(v => v / U)), 0, 4 / U, { col: [.10, .07, .05] }).geo(), list = [];
-    const M = PL.meadow, put = (e, n, s) => { const d = Math.hypot(e, n), h = stHash(e, n); if (PL.lane(e, n) < 12 * s || d < 14) return; list.push({ p: at(e, n), s, q: stYaw(6.28 * h), tint: [.85 + .15 * h, .9 + .1 * stHash(n, e), .8], win: [99, Math.log10(2 * d / 60)] }); };
+    const M = PL.meadow, put = (e, n, s) => { const d = Math.hypot(e, n), h = stHash(e, n); if (PL.lane(e, n) < 12 * s || d < 14) return; list.push({ p: at(e, n), s, q: stYaw(6.28 * h), tint: [.85 + .15 * h, .9 + .1 * stHash(n, e), .8], win: [99, Math.log10(2 * d / DIVE.air)] }); };
     put(PL.solitary[0], PL.solitary[1], 1.1);
     for (let j = -22; j <= 22; j++) for (let i = -22; i <= 22; i++) {
       const e = i * 44 + 22 * (stHash(i, j) - .5), n = j * 44 + 22 * (stHash(j, i + 9) - .5), r = Math.hypot(e, n);
@@ -4612,9 +4684,9 @@ SETS.park = function (K) {
     for (let i = 0; i < 15; i++) { W.ball(on(i / 15 * 2 * Math.PI, R, 0), 2.4 / U, 4, 6, { col: red }); W.tube([on(0, 0, 0), on(i / 15 * 2 * Math.PI, R, 0)], .25 / U, 3, { col: grey }); }
     for (const d of [-1, 1]) for (const e of [-1, 1]) W.tube([on(0, 0, 0), at(we + al[0] * 17 * e + ax[0] * 9 * d, wn + al[1] * 17 * e + ax[1] * 9 * d)], .9 / U, 5, { col: grey });
     return [
-      stLand('park', stRing(400), stRing(4e3), stOnAt('picnic'), .7, { pull: true, to: 1.3 }),
-      { name: 'wheel', size: H / U, at: at(we, wn, H / 2), levels: [{ px: 8, geo: W.geo() }], mat: (l, geo) => D3.mat('dry', { geo, pull: true }), share: .02, to: .3 },
-      { name: 'trees', size: 11 / U, levels: [{ px: 8, geo: stCrowd(tree, list) }], mat: (l, geo) => D3.mat('leaf', { geo, crowd: true, pull: true }), share: .3, over: 1.3, to: .3 },
+      stLand('park', stRing(400), stRing(4e3), stOnAt('picnic'), .7, { pull: true, to: .3 }),
+      { name: 'wheel', size: H / U, at: at(we, wn, H / 2), levels: [{ px: 8, geo: W.geo() }], mat: (l, geo) => D3.mat('dry', { geo, pull: true }), share: .02, to: -.7 },
+      { name: 'trees', size: 11 / U, levels: [{ px: 8, geo: stCrowd(tree, list) }], mat: (l, geo) => D3.mat('leaf', { geo, crowd: true, pull: true }), share: .3, over: 1.3, to: -.7 },
     ];
   } });
 };
@@ -4622,7 +4694,7 @@ SETS.park = function (K) {
 // All the way in 3, picnic: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S3's own
 // file takes its place at this path. The meadow from the spot out to 400 m, nothing on it (the blanket and the person are the body's).
 SETS.picnic = function (K) {
-  return stStand(K, 'picnic', { files: ['park'], far: 'P2', rings: () => [null, stRing(400)], parts: () => [stLand('picnic', null, stRing(400), null, .7, { to: -1.9 })] });
+  return stStand(K, 'picnic', { files: ['park'], far: 'P2', rings: () => [null, stRing(400)], parts: () => [stLand('picnic', null, stRing(400), null, .7, { pull: true, to: -1.2 })] });
 };
 
 // All the way in 3, the blanket and its things (D3_BLANKET): a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S4's own
@@ -4642,7 +4714,7 @@ function D3_INNER(set, K, F) {
   const red = [.42, .06, .05], pink = [.55, .20, .16], tan = [.50, .26, .18];
   m.ball(p(-.005, .20, -.005), [.118 / U, .20 / U, .085 / U], 16, 24, { col: [.20, .035, .03], inside: true, rough: .5 }, v => diveRotP(v));
   e(.078, .205, .03, [.05, .075, .04], pink); e(.03, .335, .03, [.05, .055, .045], red); e(-.03, .06, .02, [.09, .05, .035], tan); e(.05, .03, .02, [.06, .06, .04], tan); e(-.05, .13, -.05, [.03, .05, .025], red);
-  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo }), share: .3, over: 1.2, from: -.2, to: -1.9, born: false }], 'inner');
+  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, leave: true }), share: .3, over: 1.2, from: -.2, to: -1.9, leave: [-1.2, -1.88, 36, 1.2], born: false }], 'inner');
 }
 
 // All the way in 3, body: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S4's own
@@ -4732,9 +4804,9 @@ SETS.lobule = function (K) {
     const scale = (Z, Um) => { const s = Math.pow(10, L - Z); Um.uScale.value = s; Um.uField.value = 1e6; uCutR.value = cutR(Z) / U * s; };
     const from = Math.log10(2 * (Rd - dc) / .4), blocks = S.map((p, i) => ({ p: [p[0] / U, 0, p[1] / U], tint: [.93 + .07 * stHash(i, 1), .9 + .1 * stHash(i, 2), .9 + .1 * stHash(i, 3)], i }));
     return [
-      { name: 'ground', levels: [{ px: 0, geo: g.geo() }], mat: (l, geo) => ride(geo), set: scale, from, to: -4.25, share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
-      { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => b.i)) }], mat: (l, geo) => ride(geo, { crowd: true }), set: scale, from, to: -4.25, share: Z => .45 * (1 - .75 * stSm(3.4, 3.9, -Z)), over: 1.3, born: false },
-      { name: 'ours', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => !b.i)) }], mat: (l, geo) => ride(geo, { crowd: true }), set: scale, from, to: HAND, share: .1, born: false },
+      { name: 'ground', levels: [{ px: 0, geo: g.geo() }], mat: (l, geo) => ride(geo, { leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
+      { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => b.i)) }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .45 * (1 - .75 * stSm(3.4, 3.9, -Z)), over: 1.3, born: false },
+      { name: 'ours', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => !b.i)) }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: HAND, share: .1, born: false },
       D3_CELLS(set, K, F),
     ];
   } });
@@ -4751,7 +4823,11 @@ SETS.cell = function (K) {
       const rect = (x, z) => [[c[0] - x, c[2] - z], [c[0] + x, c[2] - z], [c[0] + x, c[2] + z], [c[0] - x, c[2] + z]];
       const shell = new StMesh(), side = (x, z, s) => { const q = rect(x, z); for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], n = [[0, 0, -s], [s, 0, 0], [0, 0, s], [-s, 0, 0]][i], id = [[p, c[1] - b], [r, c[1] - b], [r, c[1] + b], [p, c[1] + b]].map(([v, y]) => shell.v([v[0], y, v[1]], n, { col: wall, thick: t, rough: .4 })); shell.t(id[0], id[1], id[2]); shell.t(id[0], id[2], id[3]); } };
       side(a - 5e-8 / U, d - 5e-8 / U, 1); side(a - 5e-8 / U - t, d - 5e-8 / U - t, -1);
-      const lid = new StMesh().prism(rect(a - 5e-8 / U - t * .5, d - 5e-8 / U - t * .5), -.02, 0, { col: [1, 1, 1], rough: .4 });
+      // (the lid: rings out from under the focus to its four sides, each a sixth wider than the last, since it takes its haze a vertex)
+      const hx = a - 5e-8 / U - t * .5, hz = d - 5e-8 / U - t * .5, ang = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(q => Math.atan2(c[2] + q[1] * hz - F[2], c[0] + q[0] * hx - F[0]));
+      for (let i = 0; i < 44; i++) ang.push(-Math.PI + 2 * Math.PI * (i + .5) / 44);
+      ang.sort((p, q) => p - q);
+      const lid = new StMesh().rings(40, 48, (j, i) => { const u = Math.cos(ang[i]), v = Math.sin(ang[i]), far = Math.min((c[0] + Math.sign(u) * hx - F[0]) / u, (c[2] + Math.sign(v) * hz - F[2]) / v), r = j ? far * Math.pow(.86, 39 - j) : 0; return [[F[0] + u * r, 0, F[2] + v * r], [0, 1, 0], { col: [1, 1, 1], rough: .4 }]; });
       // (the rods: at heights the floor uncovers, none in the nucleus or through the wall)
       const list = [], N = C.nucleus, rod = new StMesh().tube([[-.6e-6 / U, 0, 0], [0, .05e-6 / U, 0], [.6e-6 / U, 0, 0]], .38e-6 / U, 8, { col: [.60, .20, .06], rough: .3 });
       for (let i = 0; i < 900 && list.length < 330; i++) {
@@ -4759,14 +4835,14 @@ SETS.cell = function (K) {
         if (Math.hypot(q[0] - N.at[0], q[1] - N.at[1], q[2] - N.at[2]) < N.r + .9e-6 || list.some(o => Math.hypot(o.m[0] - q[0], o.m[1] - q[1], o.m[2] - q[2]) < 1.0e-6)) continue;
         const h = stHash(i, 4), e = stHash(i, 5) * .5 - .25, y1 = stYaw(6.28 * h); list.push({ m: q, p: q.map(v => v / U), s: .85 + .4 * h, q: dqMul(y1, [0, 0, Math.sin(e / 2), Math.cos(e / 2)]), tint: [.9 + .1 * h, .85 + .15 * stHash(i, 6), .8] });
       }
-      const uTone = { value: new THREE.Vector3() }, uDark = { value: new THREE.Vector3() }, A = [.40, .11, .085], tone = 'uniform vec3 uTone, uDark; void d3Body(inout Surf s, vec3 L) { s.alb = uTone; s.glow = uDark; }';
+      const uTone = { value: new THREE.Vector3() }, A = [.40, .11, .085], tone = 'uniform vec3 uTone; void d3Body(inout Surf s, vec3 L) { s.alb = uTone; }';
+      const less = Z => 1 - .8 * stSm(5.4, 6.1, -Z);   // (of the view, as it leaves: at -5.8 the floor is a sixth of it)
       return [
-        { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab' }), from: -4.05, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.5, born: false, to: -5.9, order: 2 },
-        { name: 'lid', size: 2 * a, levels: [{ px: 7, geo: lid.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body: tone, uniforms: { uTone, uDark } }), born: false, to: -6.2, share: Z => Math.min(.6, .15 * Math.pow(10, 2 * (-4.6 - Z))),
-          set(Z, u, o) { const v = D3.u, k = stSm(-4.1, -4.5, Z), s = Math.pow(10, L - Z); o.position.y = (v.uLid.value - (v.uCut.value - v.uTide.value)) / s; 
-            const dk = stSm(-5.3, -6.1, Z), m = v.uMed.value;   // (it goes over into the nucleus's own dark before it leaves)
-            uTone.value.set(A[0] + (in1[0] - A[0]) * k, A[1] + (in1[1] - A[1]) * k, A[2] + (in1[2] - A[2]) * k).multiplyScalar(1 - dk); uDark.value.set(m.x, m.y, m.z).multiplyScalar(dk); } },
-        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: stCrowd(rod.geo(), list) }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true }), from: -4.3, to: -6.2, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.6, born: false, order: 3 },
+        { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab' }), from: -4.05, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.5, born: false, to: -5.9, order: 2 },
+        { name: 'lid', size: 2 * a, levels: [{ px: 7, geo: lid.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body: tone, leave: true, uniforms: { uTone } }), born: false, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.6, .15 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z),
+          set(Z, u, o) { const v = D3.u, k = stSm(-4.1, -4.5, Z), s = Math.pow(10, L - Z); o.position.y = (v.uLid.value - (v.uCut.value - v.uTide.value)) / s;
+            uTone.value.set(A[0] + (in1[0] - A[0]) * k, A[1] + (in1[1] - A[1]) * k, A[2] + (in1[2] - A[2]) * k); } },
+        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: stCrowd(rod.geo(), list) }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true, leave: true }), from: -4.3, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.6, born: false, order: 3 },
       ];
     } });
 };
@@ -4785,15 +4861,15 @@ SETS.nucleus = function (K) {
     pores.sort((a, b) => a.d - b.d);
     const blob = new StMesh().ball([0, 0, 0], 1, 10, 16, { col: [1, 1, 1], rough: .6 }).geo(), rest = T.filter(x => !x.lit), lit = T.find(x => x.lit), at = x => x.p.map((v, k) => v + c[k]);
     const near = Math.min(...rest.map(x => Math.hypot(...at(x)) - x.r * .9)), U = Math.pow(10, L) / 2;
-    const uOpen = { value: 0 }, uDark = { value: new THREE.Vector4(0, 0, 0, 0) }, melt = 'uniform float uOpen; uniform vec4 uDark; void d3Body(inout Surf s, vec3 L) { if (dot(vP, vP) < uOpen * uOpen) discard; s.alb *= 1.0 - uDark.w; s.glow = uDark.rgb * uDark.w; }';
+    const uOpen = { value: 0 }, uDark = { value: 0 }, melt = 'uniform float uOpen; void d3Body(inout Surf s, vec3 L) { if (dot(vP, vP) < uOpen) discard; }';
     // (one program for all 46: only number 4 opens, and goes over into the dark round it)
-    const cap = (geo, u, d) => D3.mat('dry', { geo, gloss: true, cut: 'cap', inside: 'ball', crowd: true, body: melt, uniforms: { uOpen: u, uDark: d } });
-    const seen = (a, b) => Z => Math.min(a, b * Math.pow(10, 2 * (-5.2 - Z)));   // (the share of the picture: by the nucleus's own size)
+    const cap = (geo, u, d) => D3.mat('dry', { geo, gloss: true, cut: 'cap', inside: 'ball', under: 1, crowd: true, body: melt, uniforms: { uOpen: u, uShare: d } });
+    const seen = (a, b) => Z => Math.min(a, b * Math.pow(10, 2 * (-5.2 - Z)), a * Math.max(.2, .2 + .65 * (-5.3 - Z)));   // (the share of the picture: by the nucleus's own size, then as counted around you, looking down: .15 of it at Z -5.3, .41 at -5.7, .60 at -6, .78 at -6.4)
     return [
-      { name: 'envelope', size: 2, at: c, levels: [{ px: 8, geo: stCrowd(shell.geo(), [{ p: [0, 0, 0] }]) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true }), share: seen(.4, .1), over: 1.4, to: -8.2, from: -4.2, born: false, order: 1 },
-      { name: 'pores', size: 2.7 * rp, at: at({ p: F.map(x => x / Fl) }), levels: [{ px: 8, geo: stCrowd(ring.geo(), pores.slice(0, 220)) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true }), share: .06, over: 1.4, to: -7.4, order: 2 },
-      { name: 'territories', size: .44, levels: [{ px: 8, geo: stCrowd(blob, rest.map(x => ({ p: at(x), s: x.r * .9, tint: [.62 + .3 * stHash(x.i, 1), .52 + .2 * stHash(x.i, 2), .80 + .2 * stHash(x.i, 3)] }))) }], mat: (l, geo) => cap(geo, { value: 0 }, { value: new THREE.Vector4(0, 0, 0, 0) }), share: seen(.35, .1), over: 1.3, from: -4.9, to: Math.min(-6.8, Math.log10(2 * near * U / 14)), born: false, order: 3 },
-      { name: 'chr4', size: 2 * lit.r, at: at(lit), levels: [{ px: 8, geo: stCrowd(blob, [{ p: at(lit), s: lit.r * .9, tint: [1, .72, .42] }]) }], mat: (l, geo) => cap(geo, uOpen, uDark), set(Z) { uOpen.value = Z > -6 ? 0 : .05 * Math.pow(10, 2.6 * (-6 - Z)); const m = D3.u.uMed.value; uDark.value.set(m.x, m.y, m.z, stSm(-6.1, -6.8, Z)); }, share: seen(.3, .05), from: -4.9, to: -7.15, born: false, order: 3 },
+      { name: 'envelope', size: 2, at: c, levels: [{ px: 8, geo: stCrowd(shell.geo(), [{ p: [0, 0, 0] }]) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true, leave: true }), share: seen(.4, .1), over: 1.4, to: -8.15, leave: [-7.4, -8.13, 19, 3], from: -4.2, born: false, order: 1 },
+      { name: 'pores', size: 2.7 * rp, at: at({ p: F.map(x => x / Fl) }), levels: [{ px: 8, geo: stCrowd(ring.geo(), pores.slice(0, 220)) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true, leave: true }), share: .06, over: 1.4, to: -7.4, order: 2 },
+      { name: 'territories', size: .44, levels: [{ px: 8, geo: stCrowd(blob, rest.map(x => ({ p: at(x), s: x.r * .9, tint: [.62 + .3 * stHash(x.i, 1), .52 + .2 * stHash(x.i, 2), .80 + .2 * stHash(x.i, 3)] }))) }], mat: (l, geo) => cap(geo, { value: 0 }, { value: 0 }), share: seen(.35, .1), over: 1.3, from: -4.9, to: Math.min(-6.8, Math.log10(2 * near * U / 14)), born: false, order: 3 },
+      { name: 'chr4', size: 2 * lit.r, at: at(lit), levels: [{ px: 8, geo: stCrowd(blob, [{ p: at(lit), s: lit.r * .9, tint: [1, .72, .42] }]) }], mat: (l, geo) => cap(geo, uOpen, uDark), set(Z) { uOpen.value = Z > -6 ? 0 : Math.pow(.05 * Math.pow(10, 2.7 * (-6 - Z)), 2); uDark.value = stSm(-6.1, -6.8, Z); }, share: seen(.3, .05), from: -4.9, to: -7.15, born: false, order: 3 },
     ];
   } });
 };
@@ -5079,7 +5155,7 @@ function sceneJoin() { DIVE.check = diveCheck(); LENS.after = [GL.sets.scale.gro
 // sets go to the graphics card meanwhile (PRIME). GL.rig is never moved: in a headset the world is placed round you
 // (xrPlaceLife) and the fall scales the levels inside it, about the focus. There is one way to see it in a headset, Around
 // you (a ball in front of you, dive's other one, waits: src/notes/B1a.md).
-const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, ar: false, eye: null, az: 0, dE: 0, linear: false, near: .05, far: 50, reversed: false }, _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dBlack = new THREE.Color(0, 0, 0);
+const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, ar: false, eye: null, az: 0, dE: 0, linear: false, near: .05, far: 50 }, _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dBlack = new THREE.Color(0, 0, 0);
 function updateSets(S, t, dt, story) {
   const xr = GL.renderer.xr.isPresenting;
   if (xr && !story) diveSticks(dt);
@@ -5094,7 +5170,7 @@ function updateSets(S, t, dt, story) {
   const ab = !!(HOST.bench && HOST.bench.ab), ar = xr && !XR.clear && !(ab && _dAsVR.test(String(dive3Ab('asvr', ''))));
   // (its options one object kept and refilled: no allocation a frame; linear: the lens finishes the picture, a page's only)
   const o = _dOpt; o.xr = xr; o.ar = ar; o.eye = xr ? null : _dEye; o.az = story ? 0 : X.az; o.dE = story ? 0 : X.dE; o.linear = !xr && LENS.step > 0;
-  o.near = GL.camera.near; o.far = GL.camera.far; o.reversed = !!GL.renderer.capabilities.reversedDepthBuffer;   // (a session's eyes take the camera's)
+  o.near = GL.camera.near; o.far = GL.camera.far;  // (a session's eyes take the camera's)
   diveApply(Z, t, S, o);
   // (the bench's switches, only in a bench job: what not to draw, and the fill probe: src/sets/dive.js)
   if (ab) { diveOff(dive3Ab('off', '')); diveFill(dive3Ab('fill', 0), GL.scene); }
