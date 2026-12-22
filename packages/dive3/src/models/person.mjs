@@ -5,7 +5,8 @@
 //   person.trunk  what does: the shirt, the bare belly, the shorts. Its finest level has the window's hole, the others are whole
 //   person.lid    the window's lid, the skin inside PL.body.rim('skin'): it has the very same edge as the hole
 //   person.far    the figure from above, 512; box: the anchor person.far
-//   person.blanket, person.things, wool, the anchor blanket: the place kept for the blanket's builder, below
+// The blanket under the figure and what stands on it are the picnic's (picnic-things.mjs, data/blanket.bin), pressed by this one: build
+// that file again after this.
 // The parts: person-head, -body, -pose, -parts, -cloth; the workshop: person-make; the threads: person-work.
 import { dot, mix, smooth } from '../../../../tools/forms/math.mjs';
 import { PL } from '../sets/places.js';
@@ -95,12 +96,6 @@ export default {
         return { mesh: [open, L[1], L[2], L[3]], meshes: { 'person.lid': lid }, maps: { 'person.far': { col: far.col } }, anchors: { 'person.far': { box: FAR } }, checks: [edge(F, open, lid)] };
       },
     },
-
-    // ---- THE PLACE OF THE BLANKET'S BUILDER -------------------------------------------------------------------------------
-    // src/models/picnic-things.mjs (worktree dive3-blanket) brings the real cloth, basket and things: the integrator
-    // takes its entries in here instead of the two below (`...things.models`), and its wool picture. The anchor stays.
-    'person.blanket': { mat: { family: 'dry' }, levels: [{ tris: 800, px: 10 }], closed: undefined, build: F => { const [l, w, t] = PL.geo.blanket.map(v => v * 1000), top = PL.body.blanketTop * 1000, m = F.sheet((u, v) => [(u - 0.5) * w, (0.5 - v) * l, top - t / 2], { nu: 18, nv: 20, thick: t, rimRows: 2 }); if (dot(F.at(m.nrm, 0), [0, 0, 1]) < 0) F.flipped(m); F.paint(m, () => ({ col: F.lin('#8a2f2a'), rough: 0.9, wet: 0 })); const o = place(F, m); return { mesh: o, anchors: { blanket: blanket() }, maps: { wool: { col: F.image(512, 512, (u, v) => { const k = 0.82 + 0.18 * Math.sin(u * 402.1) * Math.sin(v * 402.1); return [0.27 * k, 0.045 * k, 0.04 * k, 1]; }) } } }; } },
-    'person.things': { mat: { family: 'dry' }, levels: [{ tris: 60, px: 10 }], closed: undefined, build: F => { const m = F.loft({ rows: [0, 0.01, 0.99, 1], sides: 9, at: (t, a) => { const r = t === 0 || t === 1 ? 0 : 90 + 20 * t; return [r * Math.cos(a), 200 * t, r * Math.sin(a)]; } }), o = F.moved(m, p => [630 + p[0], 615 - p[2], PL.body.blanketTop * 1000 + p[1]]); F.paint(o, () => ({ col: F.lin('#a5763c'), rough: 0.8, wet: 0 })); return { mesh: place(F, o) }; } },
   },
 };
 export const FAR = [-1.25, -1.25, 1.25, 1.25];
@@ -113,11 +108,4 @@ function boned(F, m) {
 function edge(F, a, b) {
   const near = m => F.rims(m).map(l => l.map(i => F.at(m.pos, i))).sort((p, q) => Math.min(...p.map(v => Math.abs(inRim(v)))) - Math.min(...q.map(v => Math.abs(inRim(v)))))[0], A = near(a), B = near(b); const worst = Math.max(...B.map(p => Math.min(...A.map(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])))));
   return { ok: worst < 1e-6 && A.length === B.length, say: `the window's edge: ${A.length} and ${B.length} points, at most ${(worst * U).toFixed(4)} mm apart` };
-}
-// the blanket's edge on the grass, metres [east, north] of the spot: 2.0 along the person (head to 315) by 1.6, corners
-// rounded by .06 (the same line as models/standins.mjs)
-export function blanket() {
-  const c = Math.SQRT1_2, out = [], [a, b, r] = [1.0, 0.8, 0.06];
-  for (const [x, y, t0] of [[a - r, b - r, 0], [-(a - r), b - r, 1], [-(a - r), -(b - r), 2], [a - r, -(b - r), 3]]) for (let k = 0; k <= 6; k++) { const t = (t0 + k / 6) * Math.PI / 2, u = x + r * Math.cos(t), v = y + r * Math.sin(t); out.push([-u * c - v * c, u * c - v * c].map(q => Math.round(q * 1e4) / 1e4)); }
-  return { head: 315, size: [2.0, 1.6], outline: out };
 }

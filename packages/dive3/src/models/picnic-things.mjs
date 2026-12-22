@@ -29,7 +29,7 @@ export default {
   file: 'blanket', unit: UNIT / 1000, uses: ['../sets/places.js', '../../data/person.bin'],
   models: {
     'blanket.cloth': {
-      mat: { family: 'dry' }, close: { px: 1500, seat: 1.5, Z: 0 },
+      mat: { family: 'dry' }, close: { px: 1500, seat: 1.5, Z: 0 }, facets: 41,
       levels: [{ tris: 6745, px: 650 }, { tris: 2300, px: 270 }, { tris: 800, px: 60 }, { tris: 240, px: 12 }],
       seen: ['a thick edge with a rolled hem', 'the corner turned over on a round roll, its reverse lighter', 'a twisted fringe on both short sides that turns with the corner', 'long folds that start at the body and run to the rim', 'the wool pressed where somebody lies', 'a tartan that bends with the cloth'],
       build(F) {
@@ -40,7 +40,7 @@ export default {
       },
     },
     'blanket.things': {
-      mat: { family: 'gloss', grain: true, uniforms: { uGrainK: { value: 46 } } }, close: { px: 1000, seat: 1.5, Z: 0 },
+      mat: { family: 'gloss', grain: true, uniforms: { uGrainK: { value: 46 } } }, close: { px: 1000, seat: 1.5, Z: 0 }, facets: 56,
       levels: [{ tris: 7250, px: 260 }, { tris: 1800, px: 130 }, { tris: 300, px: 36 }],
       seen: ['uprights and weavers that go before and behind', 'a plaited rim, a wrapped hoop, two lids on a bar, one open', 'a cloth that lines it and hangs over with a corner', 'two canvas shoes, one on its side, with laces and an opening', 'an open paperback face down: a round back, pages under the cover', 'two apples with a hollow and a stalk'],
       build(F) {

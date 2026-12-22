@@ -444,7 +444,7 @@ const RUNG = [{ tris: 2000, px: 285 }, { tris: 560, px: 178 }, { tris: 150, px: 
 const SEEN = ['a wide and a narrow groove at once', 'two backbones of linked units, one skin from joint to joint', 'letters as slabs with one or two rings, dark air between neighbours', 'two bonds between A and T, three between G and C', 'it turns to the right: lying across, the strands in front fall to the right'];
 export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun: null, models: {
   'dna.helix': {   // the rung with A and T, and every rung's place on the thread
-    mat: LACQUER, close: { px: 440, seat: 1.39, Z: -8.3 }, levels: RUNG, seen: SEEN,
+    mat: LACQUER, close: { px: 440, seat: 1.39, Z: -8.3 }, facets: 40, levels: RUNG, seen: SEEN,
     build(F) {
       const r = rng(7), S = []; for (let s = D.bare[0]; s <= D.bare[1]; s++) S.push(s); for (let s = S0 + ON; s <= SEND; s++) if (s < WAY.IN + 4 || s > WAY.IN + 40) S.push(s);
       const all = [...S.map(s => ({ ...rungAt(s), s })), ...threads().more].map(({ s = 999, ...g }) => { const v = 0.97 + 0.03 * r(); return { ...g, win: [s >= D.bare[0] && s <= D.bare[1] ? 99 : 98, -99], tint: [v, v * (0.99 + 0.01 * r()), v * (0.98 + 0.02 * r())] }; }), of = k => F.crowd(all.filter(g => g.of === k), { of: k === 'AT' ? 'dna.helix' : 'dna.helix.gc' });
@@ -452,7 +452,7 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
     },
   },
   'dna.spool': {
-    mat: { family: 'lacquer', crowd: false, grain: 7, uniforms: { uGrainA: { value: 0.08 } } }, close: { px: 900, seat: 1.39, Z: -7.9 },
+    mat: { family: 'lacquer', crowd: false, grain: 7, uniforms: { uGrainA: { value: 0.08 } } }, close: { px: 900, seat: 1.39, Z: -7.9 }, facets: 72,
     levels: [{ tris: 18400, px: 520 }, { tris: 4400, px: 330 }, { tris: 1300, px: 200 }, { tris: 400, px: 138 }, { tris: 120, px: 60 }, { tris: 50, px: 8 }],
     seen: ['eight proteins in four tones, each a lobe of its own', 'nearly two turns of the thread, a slit between them', 'both grooves on the thread', 'its two ends apart', 'tails that reach out past the thread'],
     build(F) {
@@ -461,12 +461,12 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
     },
   },
   'dna.reader': {
-    mat: { family: 'lacquer', grain: 7, uniforms: { uGrainA: { value: 0.08 } } }, close: { px: 500, seat: 1.39, Z: -7.7 },
+    mat: { family: 'lacquer', grain: 7, uniforms: { uGrainA: { value: 0.08 } } }, close: { px: 500, seat: 1.39, Z: -7.7 }, facets: 30,
     levels: [{ tris: 11200, px: 385 }, { tris: 2700, px: 80 }, { tris: 320, px: 12 }],
     seen: ['a deep cleft between two jaws', 'the thread in at one end and out at the other', 'its copy, trailing'],
     build: F => readerModel(F),
   },
-  'dna.helix.gc': { mat: LACQUER, close: { px: 440, seat: 1.39, Z: -8.3 }, levels: RUNG, seen: SEEN, build: F => rungModel(F, 'G') },
+  'dna.helix.gc': { mat: LACQUER, close: { px: 440, seat: 1.39, Z: -8.3 }, facets: 38, levels: RUNG, seen: SEEN, build: F => rungModel(F, 'G') },
 } };
 
 // ---- the shapes out of the three files: node packages/dive3/src/models/dna.mjs --pdb <folder> writes dna-shapes.mjs ------------
