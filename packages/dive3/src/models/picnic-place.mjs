@@ -38,7 +38,7 @@ export function person(F) {
   const file = path.join(HERE, '../../data/person.bin');
   try {
     const q = read(fs.readFileSync(file)), L = q.meshes['person.body']; if (q.hash !== 'stand-in' && L) {
-      const m = L[Math.min(1, L.length - 1)], b = F.bounds(placed(m, fromUnits, back, UNIT)), [lo, hi] = [b.lo, b.hi];
+      const lev = l => l[Math.min(1, l.length - 1)], T = q.meshes['person.trunk'], m = T ? F.merge([lev(L), lev(T)].map(o => ({ pos: o.pos, nrm: o.nrm, col: o.col, idx: o.idx }))) : lev(L), b = F.bounds(placed(m, fromUnits, back, UNIT)), [lo, hi] = [b.lo, b.hi];
       // (only when it lies where PL.body says a person lies)
       if (hi[1] > 780 && hi[1] < 960 && lo[1] < -780 && lo[1] > -1000 && lo[2] > TOP - 30 && lo[2] < TOP + 12) return { ...placed(m, fromUnits, back, UNIT), real: true };
       console.log('  (data/person.bin does not lie where PL.body says: the figure of tubes presses the wool)');
@@ -110,6 +110,11 @@ export function ground(F, body = person(F)) {
     H[k] = Math.min(h, under[k] + 1.2);
   }
   for (let q = 0; q < 2; q++) { const o = Float32Array.from(H); for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i; H[k] = 0.4 * o[k] + 0.15 * (o[k - 1] + o[k + 1] + o[k - NX] + o[k + NX]); } }
+  // round the resting hand and forearm the wool lies calm: a soft hollow under them, no pleat between the fingers, no sharp ridge beside them
+  { const E = B.ah(...B.joints.right.elbow).map(v => 1000 * v), W = B.ah(...B.joints.right.wrist).map(v => 1000 * v), d = norm([W[0] - E[0], W[1] - E[1], 0]), P = [W[0] + 175 * d[0], W[1] + 175 * d[1]], l = Math.hypot(P[0] - E[0], P[1] - E[1]), w = new Float32Array(N), near = [];
+    for (let j = 6; j < NY - 6; j++) for (let i = 6; i < NX - 6; i++) { const x = X0 + i * C5 - E[0], y = Y0 + j * C5 - E[1], t = clamp((x * d[0] + y * d[1]) / l), q = Math.hypot(x - t * l * d[0], y - t * l * d[1]), k = j * NX + i; if (q < 135) { w[k] = smooth(135, 75, q) * smooth(0, 0.25, t); if (w[k] > 0) near.push(k); } }
+    { const o = Float32Array.from(H), R = [-2, -1, 0, 1, 2]; for (const k of near) { let low = 1e9; for (const a of R) for (const b of R) low = Math.min(low, o[k + a + b * NX]); H[k] = mix(o[k], low, w[k]); } }
+    for (let q = 0; q < 16; q++) { const o = Float32Array.from(H); for (const k of near) H[k] = mix(o[k], 0.2 * (o[k] + o[k - 1] + o[k + 1] + o[k - NX] + o[k + NX]), w[k]); } }
   // read between the net's places by a smooth spline, so no net shows in the light
   const at = (A, x, y) => { const u = clamp((x - X0) / C5, 1, NX - 2.001), v = clamp((y - Y0) / C5, 1, NY - 2.001), i = Math.floor(u), j = Math.floor(v), w = t => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6], wx = w(u - i), wy = w(v - j); let s = 0; for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) s += wx[a] * wy[b] * A[Math.min(NY - 1, j + b - 1) * NX + Math.min(NX - 1, i + a - 1)]; return s; };
   return { body, high: (x, y) => at(H, x, y), under: (x, y) => at(under, x, y), n };

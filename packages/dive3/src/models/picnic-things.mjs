@@ -34,14 +34,16 @@ export default {
       seen: ['a thick edge with a rolled hem', 'the corner turned over on a round roll, its reverse lighter', 'a twisted fringe on both short sides that turns with the corner', 'long folds that start at the body and run to the rim', 'the wool pressed where somebody lies', 'a tartan that bends with the cloth'],
       build(F) {
         const c = cloth(F), fine = fineCloth(F, c), w = worth(c), W = F.levels(fine, [{ tris: 3144, px: 4 }, { tris: 1580, px: 3 }, { tris: 740, px: 2 }, { tris: 240, px: 1 }], { weight: w, morph: false }), T = Object.values(things(F, c, 0));
-        const all = F.bvh([c.g.body, F.picked(fine, fine.idx), ...T]), L = W.map((m, i) => { const q = i < 3 ? F.merge([m, fringe(F, c, i)]) : F.paint(m, () => ({ col: MEAN })); F.light(q, { bvh: all, reach: 260, rays: 64, ground: GROUND, sun: SUN, even: 0 }); return placed(q); });
+        // (from far off: the folds nearly laid flat, and as bright as the tartan is from nearer: worked out from pictures of both levels)
+        const far = m => { for (let j = 2; j < m.pos.length; j += 3) m.pos[j] = TOP + 6 + 0.25 * (m.pos[j] - TOP - 6); for (let j = 0; j < m.nrm.length; j += 3) { const n = F.norm([0.25 * m.nrm[j], 0.25 * m.nrm[j + 1], Math.max(0.2, m.nrm[j + 2])]); m.nrm.set(n, j); } return F.paint(m, () => ({ col: MEAN.map(v => 1.1 * v) })); };
+        const all = F.bvh([c.g.body, F.picked(fine, fine.idx), ...T]), L = W.map((m, i) => { const q = i < 3 ? F.merge([m, fringe(F, c, i)]) : far(m); F.light(q, { bvh: all, reach: 260, rays: 64, ground: GROUND, sun: SUN, even: 0 }); if (i === 3) for (let j = 0; j < q.ao.length; j++) { q.ao[j] = Math.max(q.ao[j], 0.8); q.sun[j] = Math.max(q.sun[j], 0.72); } return placed(q); });
         const P = outline(c).map(p => { const q = toUnits(p).map(v => v * UNIT / 1000), f = toUnits([p[0], p[1], GROUND]).map(v => v * UNIT / 1000); return [q[0], -q[2], q[1] - f[1]].map(v => +v.toFixed(4)); });
         return { mesh: L, maps: { 'blanket.wool': F.image(512, 512, (u, v) => wool(u * REPEAT, v * REPEAT)), 'blanket.light': { col: lightMap(F, c, all), q: 0.9 } }, anchors: { 'blanket.edge': { head: 315, size: [2, 1.6], fringe: 0.06, from: 'focus', outline: P } } };
       },
     },
     'blanket.things': {
       mat: { family: 'gloss', grain: true, uniforms: { uGrainK: { value: 46 } } }, close: { px: 1000, seat: 1.5, Z: 0 }, facets: 56,
-      levels: [{ tris: 7250, px: 260 }, { tris: 1800, px: 130 }, { tris: 300, px: 36 }],
+      levels: [{ tris: 7900, px: 260 }, { tris: 1950, px: 130 }, { tris: 310, px: 17 }],
       seen: ['uprights and weavers that go before and behind', 'a plaited rim, a wrapped hoop, two lids on a bar, one open', 'a cloth that lines it and hangs over with a corner', 'two canvas shoes, one on its side, with laces and an opening', 'an open paperback face down: a round back, pages under the cover', 'two apples with a hollow and a stalk'],
       build(F) {
         const c = cloth(F), wo = fineCloth(F, c, 24), floor = [0.34, 0.5, 0.4, 0, 0, 0.3, 0.3, 0.85, 0.3], L = [0, 1, 2].map(k => { const T = Object.values(things(F, c, k)), m = F.merge(T), all = F.bvh([c.g.body, wo, m]); F.light(m, { bvh: all, reach: 150, rays: 72, sun: SUN, even: k ? 0 : 1, bounce: 0.3, skin: 0.6 }); for (let i = 0; i < m.ao.length; i++) m.ao[i] = Math.max(m.ao[i], floor[m.kind[4 * i]] || 0); return placed(m); });   // (floor: no hollow is black: between canes, pages, folds of cloth light goes to and fro)

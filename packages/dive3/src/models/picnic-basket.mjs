@@ -2,7 +2,7 @@
 // hooped handle wrapped in cane, two lids hinged on the bar under it (one lifted under the hoop, one shut) and a checked
 // cloth that lines the open half and hangs over its end with a corner. Its own frame: x along, y across, z up, mm; the open
 // half is +x, the long side the seat sees is -y. Only what can be seen is made: a rod is its outer half, a warm dark wall
-// stands behind the weave where one sees between, and on the sides away from the seat (BACK) a rod is one flat band.
+// stands behind the weave where one sees between.
 import { TAU, D2R, add, sub, mul, mad, cross, norm, dot, mix, mix3, smooth, clamp, bell, lin, noise3, rng } from '../../../../tools/forms/math.mjs';
 
 export const BASKET = { x: 190, y: 140, z: 192, round: 78, uprights: 26, rows: 11, flare: 27, hoop: 436, open: 56 };
@@ -39,8 +39,6 @@ const wall = (u, z, off = 0) => { const e = rect(u, inset(z)); return { p: mad([
 // where the cloth hangs outside (0: not, 1: all), round the open end; how low its hem comes there: a corner of it hangs down
 const turnOf = u => ((u + 0.5) % 1 + 1) % 1 - 0.5, hangs = u => smooth(0.205, 0.175, Math.abs(turnOf(u) - 0.012));
 const hem = u => BASKET.z + 4 - hangs(u) * (42 + 122 * clamp(1 - Math.abs(turnOf(u) - 0.012) / 0.185) ** 1.15 + 7 * n3(u * 9, 3, 3));
-// the sides the seat never sees
-const BACK = u => { const n = rect(u).n; return n[0] * 0.8 - n[1] * 0.6 < -0.15; };
 
 export function basket(F, detail = 0) {
   const M = new Maker(F), r = rng(7), { uprights: U, rows: R, z: Z } = BASKET, cane = (k, s = 1) => mul(mix3(mix3(CANE, DARK, clamp(0.35 + 0.8 * n3(k * 3.7, 1, 4))), PALE, 0.5 * clamp(0.2 + n3(k * 2.9, 8, 2))), s);
@@ -56,14 +54,13 @@ export function basket(F, detail = 0) {
         const u = (i + s) / U, o = (i + q) % 2 ? -1 : 1, wig = 0.9 * n3(i * 1.7 + s, q * 2.1, 6), co = cane(q * 5 + (((i + q) >> 1) % U) * 1.3, 0.9 + 0.12 * r()); at.push(u);
         [-1.12, 0, 1.12].forEach((a, k) => { const z = zc + wig + hh * Math.sin(a) / Math.sin(1.12), w = wall(u, z, amp * o + 5.2 * (Math.cos(a) - 0.12)), N = add(add(mul(w.n, Math.cos(a)), [0, 0, Math.sin(a)]), mul(w.t, -o * Math.sign(s) * -0.30)); rows[k].push(M.v(w.p, N, { ...W, col: mul(co, k === 1 ? 1.06 : 0.82) })); });
       }
-      const hid = i => under(at[i], zc) && under(at[(i + 1) % at.length], zc), back = i => BACK(at[i]) && BACK(at[(i + 1) % at.length]);
-      M.net(rows, { round: true, skip: (j, i) => hid(i) || back(i) }); M.net([rows[0], rows[2]], { round: true, skip: (j, i) => hid(i) || !back(i) });
+      const hid = i => under(at[i], zc) && under(at[(i + 1) % at.length], zc);
+      M.net(rows, { round: true, skip: (j, i) => hid(i) });
     }
   } else if (detail === 1) {
-    // from further off: the same weave as light and dark fields, one an upright, where the seat sees them
-    const z = q => (q === 0 ? 3 : q === R ? Z - 2 : z0 + (q - 0.5) * pitch), us = Array.from({ length: U + 1 }, (_, i) => (i - 0.5) / U), P = Array.from({ length: R + 1 }, (_, q) => us.map(u => wall(u, z(q), 6))), hid = (q, i) => under(us[i], z(q)) && under(us[i + 1], z(q)), back = i => BACK(us[i]) && BACK(us[i + 1]);
-    M.fields(P.map(e => e.map(w => w.p)), P.map(e => e.map(w => w.n)), { ...W, at: (q, i) => cane(q * 5 + (((i + q) >> 1) % U) * 1.3, (i + q) % 2 ? 0.60 : 0.98) }, (q, i) => hid(q, i) || back(i));
-    M.net([0, R].map(q => us.map((u, i) => M.v(P[q][i].p, P[q][i].n, { ...W, col: cane(3, 0.78) }))), { skip: (j, i) => !back(i) });
+    // from further off: the same weave as light and dark fields, one an upright
+    const z = q => (q === 0 ? 3 : q === R ? Z - 2 : z0 + (q - 0.5) * pitch), us = Array.from({ length: U + 1 }, (_, i) => (i - 0.5) / U), P = Array.from({ length: R + 1 }, (_, q) => us.map(u => wall(u, z(q), 6))), hid = (q, i) => under(us[i], z(q)) && under(us[i + 1], z(q));
+    M.fields(P.map(e => e.map(w => w.p)), P.map(e => e.map(w => w.n)), { ...W, at: (q, i) => cane(q * 5 + (((i + q) >> 1) % U) * 1.3, (i + q) % 2 ? 0.60 : 0.98) }, (q, i) => hid(q, i));
   } else M.net([4, Z].map((z, j) => Array.from({ length: 10 }, (_, i) => { const w = wall(i / 10, z, 4); return M.v(w.p, w.n, { ...W, col: cane(j + 3, 0.78) }); })), { round: true });
   // (the wall's own inner face round the open half, behind the cloth: nothing is seen through)
   if (detail < 2) { const w = Array.from({ length: 13 }, (_, i) => -0.27 + 0.54 * i / 12); M.net([100, Z + 4].map(z => w.map(u => { const e = wall(u, z, -5); return M.v(e.p, mul(e.n, -1), { ...DK, col: INSIDE }); }))); }
