@@ -83,7 +83,8 @@ varying vec3 vP, vV, vL, vLV;
 varying vec2 vHz;
 vec4 d3Fin(vec3 c, float a) {
   c = mix(c, uMed.rgb * a, vHz.x);
-  c = uFin > 0.5 ? d3Curve(c) : min(c, vec3(8.0));
+  float b = 1.0 - a;   // (glass is laid over what is finished already: right where that is of a middling tone)
+  c = uFin > 0.5 ? d3Curve(c + 0.12 * b) - 0.4234 * b : min(c, vec3(8.0));
   return vec4(c, a) * vHz.y;
 }
 vec4 d3FinO(vec3 c) {

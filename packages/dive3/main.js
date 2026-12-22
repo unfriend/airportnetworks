@@ -1943,7 +1943,8 @@ varying vec3 vP, vV, vL, vLV;
 varying vec2 vHz;
 vec4 d3Fin(vec3 c, float a) {
   c = mix(c, uMed.rgb * a, vHz.x);
-  c = uFin > 0.5 ? d3Curve(c) : min(c, vec3(8.0));
+  float b = 1.0 - a;   // (glass is laid over what is finished already: right where that is of a middling tone)
+  c = uFin > 0.5 ? d3Curve(c + 0.12 * b) - 0.4234 * b : min(c, vec3(8.0));
   return vec4(c, a) * vHz.y;
 }
 vec4 d3FinO(vec3 c) {
@@ -2342,13 +2343,22 @@ function stStand(K, key, o) {
       if (o.rings && stRowsReady(...o.rings())) return true;
       const parts = o.parts(F, L, set), own = parts.filter(p => p.levels), more = parts.filter(p => p.update);
       P = stAdd(...(own.length ? [stParts(set, L, own)] : []), ...more);
+      set.group.traverse(o => { if (o.geometry) set.prime.push(o.geometry); });
       return false;
     },
     update(S, t) { P.update(S, t); },
-    load: Z => (P ? P.load(Z) : []), counts: Z => (P ? P.counts(Z) : { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }),
+    // (test H's: what lies behind another is not shaded, so a level is at most 1.1 of the view, less what its child covers)
+    load(Z) {
+      if (!P) return [];
+      const l = P.load(Z), sum = l.reduce((a, b) => a + b.share * b.over, 0), c = DIVE.sets[DIVE_CHAIN[DIVE_CHAIN.indexOf(key) + 1]];
+      const most = 1.1 * (1 - (c && c.cover ? c.cover(Z, 2.5) : 0));
+      if (sum > most) for (const x of l) x.share *= most / sum;
+      return l;
+    },
+    counts: Z => (P ? P.counts(Z) : { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }),
     sdf: o.sdf || (p => Math.hypot(p[0], p[1], p[2]) - (o.reach || 1)), contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     // the share of the view's disc (radius `view`) the level covers: a ball's by default
-    cover(Z, view = 1) { if (o.cover) return o.cover(Z, view); const s = Math.pow(10, L - Z), F = F0(); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s * (o.reach || 1), view); },
+    cover(Z, view = 1) { if (o.cover) return o.cover(Z, view); const s = Math.pow(10, L - Z), F = dqRot(DIVE.Q[key], F0()); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s * (o.reach || 1), view); },
   }, o.drawn ? { drawn: o.drawn } : null);
 }
 
@@ -2761,7 +2771,9 @@ SETS.globe = function (K) {
     const air = new StMesh().ball([-F[0], -F[1], -F[2]], 1.02, 24, 48, { col: D3.lin('#9cc8ff'), thick: .02 });
     return [
       stLand('globe', kr, kPole, 99, Z => Math.min(.7, .35 * Math.pow(10, 7.1 - Z) ** 2), { pull: true }),
-      { name: 'air', size: 2, at: [-F[0], -F[1], -F[2]], levels: [{ px: 8, geo: air.geo() }], mat: (l, geo) => D3.mat('glass', { geo, pull: true }), to: 5.9, share: .15, order: 20, born: false },
+      { name: 'air', size: 2, at: [-F[0], -F[1], -F[2]], levels: [{ px: 8, geo: air.geo() }], mat: (l, geo) => D3.mat('glass', { geo, pull: true }), to: 5.9, share: .15, order: 20, born: false,
+        // (it sinks under the ground as we come near, so it never goes at once)
+        set(Z, u, o) { const k = .03 * stSm(6.9, 5.95, Z); o.scale.setScalar(1 - k); o.position.set(-F[0] * k, -F[1] * k, -F[2] * k); } },
     ];
   } });
 };
@@ -2827,7 +2839,7 @@ SETS.park = function (K) {
 // All the way in 3, picnic: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S3's own
 // file takes its place at this path. The meadow from the spot out to 400 m, nothing on it (the blanket and the person are the body's).
 SETS.picnic = function (K) {
-  return stStand(K, 'picnic', { files: ['park'], far: 'P2', rings: () => [null, stRing(400)], parts: () => [stLand('picnic', null, stRing(400), null, .7, { to: -1.2 })] });
+  return stStand(K, 'picnic', { files: ['park'], far: 'P2', rings: () => [null, stRing(400)], parts: () => [stLand('picnic', null, stRing(400), null, .7, { to: -1.9 })] });
 };
 
 // All the way in 3, the blanket and its things (D3_BLANKET): a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S4's own
@@ -2837,7 +2849,7 @@ function D3_BLANKET(set, K, F) {
   const box = (x0, x1, y0, y1, z0, z1, col) => { const o = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(q => { const v = p(q[0], q[1], 0); return [v[0], v[2]]; }); m.prism(o, p(0, 0, z0)[1], p(0, 0, z1)[1], { col }); };
   box(-bw / 2, bw / 2, -bl / 2, bl / 2, top - bt, top - .002, [.62, .55, .42]); box(-bw / 2 + .07, bw / 2 - .07, -bl / 2 + .07, bl / 2 - .07, top - bt, top, [.42, .07, .06]);
   box(.52, .74, .45, .78, top, top + .2, [.36, .22, .10]);
-  return stParts(set, set.L, [{ name: 'cloth', size: bl / U, at: p(0, 0, top), levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('dry', { geo }), share: Z => Math.min(.5, .2 * Math.pow(10, .3 - Z)), to: -1.2 }], 'blanket');
+  return stParts(set, set.L, [{ name: 'cloth', size: bl / U, at: p(0, 0, top), levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('dry', { geo }), share: Z => Math.min(.5, .2 * Math.pow(10, .3 - Z)), to: -1.9 }], 'blanket');
 }
 
 // All the way in 3, the organs under the wall (D3_INNER): a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S5's own
@@ -2847,7 +2859,7 @@ function D3_INNER(set, K, F) {
   const red = [.42, .06, .05], pink = [.55, .20, .16], tan = [.50, .26, .18];
   m.ball(p(-.005, .20, -.005), [.118 / U, .20 / U, .085 / U], 16, 24, { col: [.20, .035, .03], inside: true, rough: .5 }, v => diveRotP(v));
   e(.078, .205, .03, [.05, .075, .04], pink); e(.03, .335, .03, [.05, .055, .045], red); e(-.03, .06, .02, [.09, .05, .035], tan); e(.05, .03, .02, [.06, .06, .04], tan); e(-.05, .13, -.05, [.03, .05, .025], red);
-  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo }), share: .3, over: 1.2, from: -.2, to: -1.2, born: false }], 'inner');
+  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo }), share: .3, over: 1.2, from: -.2, to: -1.9, born: false }], 'inner');
 }
 
 // All the way in 3, body: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S4's own
@@ -2874,7 +2886,7 @@ SETS.body = function (K) {
       // (the hole: from 0 at Z -.25 to 60 mm at -.65, then out to where the haze has closed; only in the front half)
       const open = Z => (.060 * stSm(-.25, -.65, Z) + .115 * stSm(-.65, -1.2, Z)) / U, uOpen = { value: 0 };
       const body = `uniform float uOpen; void d3Body(inout Surf s, vec3 L) { if (L.y > ${(-.10 / U).toFixed(4)} && dot(L.xz, L.xz) < uOpen * uOpen) discard; if (!gl_FrontFacing) { s.alb = vec3(0.30, 0.05, 0.04); } }`;
-      return [{ name: 'person', size: 1.7 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body, side: THREE.DoubleSide, uniforms: { uOpen } }), set(Z) { uOpen.value = open(Z); }, share: Z => Math.min(.5, .1 * Math.pow(10, .3 - Z)), over: 1.2, to: -1.2 },
+      return [{ name: 'person', size: 1.7 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body, side: THREE.DoubleSide, uniforms: { uOpen } }), set(Z) { uOpen.value = open(Z); }, share: Z => Math.min(.5, .1 * Math.pow(10, .3 - Z)), over: 1.2, to: -1.9 },
         D3_BLANKET(set, K, F), D3_INNER(set, K, F)];
     } });
 };
@@ -2886,7 +2898,7 @@ SETS.liver = function (K) {
   return stStand(K, 'liver', { files: ['organs'], reach: Rd / Ul, parts(F, L) {
     const U = Math.pow(10, L) / 2, dy = PL.body.C[2] - PL.body.Fo[2], m = new StMesh();   // (its middle, straight under the focus)
     m.rings(56, 64, (j, i) => { const f = j / 55, a = Math.max(1e-4, Math.PI * Math.pow(f, 2.2)), b = 2 * Math.PI * i / 64, d = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)]; return [[d[0] * Rd / U, (dy + d[1] * Rd) / U, d[2] * Rd / U], d, { col: [.30, .055, .045], rough: .3 }]; });
-    return [{ name: 'dome', size: 2 * Rd / U, at: [0, dy / U, 0], levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'plane' }), from: -.2, to: -3.1, born: false, share: Z => Math.min(.6, .12 * Math.pow(10, -.4 - Z)) }];
+    return [{ name: 'dome', size: 2 * Rd / U, at: [0, dy / U, 0], levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'plane' }), from: -.2, to: -3.1, born: false, share: Z => (1 - .8 * stSm(1.2, 1.7, -Z)) * Math.min(.6, .12 * Math.pow(10, -.4 - Z)) }];
   } });
 };
 
@@ -2907,13 +2919,15 @@ function D3_CELLS(set, K, F) {
   const floor = new StMesh().prism(hex, -1e-6 / U, 0, { col: top, rough: .45, side: { col: [.30, .07, .06] } }), disc = new StMesh().ball([0, 0, 0], [3.9e-6 / U, 1.3e-6 / U, 3.9e-6 / U], 4, 8, { col: [.62, .05, .04], rough: .3 });
   // (the channels sink and darken as the cells are born: at the hand-over the floor is the block's own top)
   const uDeep = { value: 0 }, sink = 'uniform float uDeep; void d3Body(inout Surf s, vec3 L) { s.alb = mix(s.alb, vec3(0.24, 0.025, 0.02), uDeep); }';
-  const at = (Z, u) => { u.uScale.value = Math.pow(10, set.L - Z); u.uField.value = 1e6; }, ride = (geo, o) => D3.mat('wet', Object.assign({ geo, cut: 'ride', side: THREE.DoubleSide }, o));
+  const at = (Z, u) => { u.uScale.value = Math.pow(10, set.L - Z); u.uField.value = 1e6; }, none = { value: 0 };
   const uSink = { value: 0 }, down = 'uniform float uSink; void d3Move(inout vec3 p, inout vec3 n, vec4 at, vec4 q) { p.y += uSink; }', deep = Z => stSm(HAND, HAND - .35, Z);
+  // (one program for the three: only the floor's two numbers ever move)
+  const ride = (geo, d = none, y = none) => D3.mat('wet', { geo, cut: 'ride', side: THREE.DoubleSide, crowd: true, body: sink, move: down, uniforms: { uDeep: d, uSink: y } });
   return stParts(set, set.L, [
-    { name: 'floor', levels: [{ px: 0, geo: geoRide(floor) }], mat: (l, geo) => ride(geo, { body: sink, move: down, uniforms: { uDeep, uSink } }), from: HAND, to: -5.8, share: .4,
+    { name: 'floor', levels: [{ px: 0, geo: stCrowd(geoRide(floor), [{ p: [0, 0, 0] }]) }], mat: (l, geo) => ride(geo, uDeep, uSink), from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)),
       set(Z, u) { at(Z, u); uDeep.value = deep(Z); uSink.value = (2.3e-5 * deep(Z) + 2e-7) / U; } },
-    { name: 'plates', size: pitch / U, levels: [{ px: 7, geo: stCrowd(geoRide(cell), list) }], mat: (l, geo) => ride(geo, { crowd: true }), set: at, from: HAND, to: -5.8, share: .4, over: 1.3, born: false },
-    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: stCrowd(geoRide(disc), red) }], mat: (l, geo) => ride(geo, { crowd: true }), set: at, to: -5.4, share: .06 },
+    { name: 'plates', size: pitch / U, levels: [{ px: 7, geo: stCrowd(geoRide(cell), list) }], mat: (l, geo) => ride(geo), set: at, from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), over: 1.3, born: false },
+    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: stCrowd(geoRide(disc), red) }], mat: (l, geo) => ride(geo), set: at, to: -5.4, share: .06 },
   ], 'cells');
 }
 
@@ -2935,8 +2949,8 @@ SETS.lobule = function (K) {
     const scale = (Z, Um) => { const s = Math.pow(10, L - Z); Um.uScale.value = s; Um.uField.value = 1e6; uCutR.value = cutR(Z) / U * s; };
     const from = Math.log10(2 * (Rd - dc) / .4), blocks = S.map((p, i) => ({ p: [p[0] / U, 0, p[1] / U], tint: [.93 + .07 * stHash(i, 1), .9 + .1 * stHash(i, 2), .9 + .1 * stHash(i, 3)], i }));
     return [
-      { name: 'ground', levels: [{ px: 0, geo: g.geo() }], mat: (l, geo) => ride(geo), set: scale, from, to: -4.25, share: .5 },
-      { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => b.i)) }], mat: (l, geo) => ride(geo, { crowd: true }), set: scale, from, to: -4.25, share: .45, over: 1.3, born: false },
+      { name: 'ground', levels: [{ px: 0, geo: g.geo() }], mat: (l, geo) => ride(geo), set: scale, from, to: -4.25, share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
+      { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => b.i)) }], mat: (l, geo) => ride(geo, { crowd: true }), set: scale, from, to: -4.25, share: Z => .45 * (1 - .75 * stSm(3.4, 3.9, -Z)), over: 1.3, born: false },
       { name: 'ours', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => !b.i)) }], mat: (l, geo) => ride(geo, { crowd: true }), set: scale, from, to: HAND, share: .1, born: false },
       D3_CELLS(set, K, F),
     ];
@@ -2962,12 +2976,14 @@ SETS.cell = function (K) {
         if (Math.hypot(q[0] - N.at[0], q[1] - N.at[1], q[2] - N.at[2]) < N.r + .9e-6 || list.some(o => Math.hypot(o.m[0] - q[0], o.m[1] - q[1], o.m[2] - q[2]) < 1.0e-6)) continue;
         const h = stHash(i, 4), e = stHash(i, 5) * .5 - .25, y1 = stYaw(6.28 * h); list.push({ m: q, p: q.map(v => v / U), s: .85 + .4 * h, q: dqMul(y1, [0, 0, Math.sin(e / 2), Math.cos(e / 2)]), tint: [.9 + .1 * h, .85 + .15 * stHash(i, 6), .8] });
       }
-      const uTone = { value: new THREE.Vector3() }, A = [.40, .11, .085], tone = 'uniform vec3 uTone; void d3Body(inout Surf s, vec3 L) { s.alb = uTone; }';
+      const uTone = { value: new THREE.Vector3() }, uDark = { value: new THREE.Vector3() }, A = [.40, .11, .085], tone = 'uniform vec3 uTone, uDark; void d3Body(inout Surf s, vec3 L) { s.alb = uTone; s.glow = uDark; }';
       return [
-        { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab' }), from: -4.05, share: .15, over: 1.5, born: false, to: -5.9, order: 2 },
-        { name: 'lid', size: 2 * a, levels: [{ px: 7, geo: lid.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body: tone, uniforms: { uTone } }), born: false, to: -5.9, share: Z => Math.min(.6, .02 * Math.pow(10, 2 * (-3.2 - Z))),
-          set(Z, u, o) { const v = D3.u, k = stSm(-4.1, -4.5, Z), s = Math.pow(10, L - Z); o.position.y = (v.uLid.value - (v.uCut.value - v.uTide.value)) / s; uTone.value.set(A[0] + (in1[0] - A[0]) * k, A[1] + (in1[1] - A[1]) * k, A[2] + (in1[2] - A[2]) * k); } },
-        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: stCrowd(rod.geo(), list) }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true }), from: -4.3, to: -6.2, share: .15, over: 1.6, born: false, order: 3 },
+        { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab' }), from: -4.05, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.5, born: false, to: -5.9, order: 2 },
+        { name: 'lid', size: 2 * a, levels: [{ px: 7, geo: lid.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body: tone, uniforms: { uTone, uDark } }), born: false, to: -6.2, share: Z => Math.min(.6, .15 * Math.pow(10, 2 * (-4.6 - Z))),
+          set(Z, u, o) { const v = D3.u, k = stSm(-4.1, -4.5, Z), s = Math.pow(10, L - Z); o.position.y = (v.uLid.value - (v.uCut.value - v.uTide.value)) / s; 
+            const dk = stSm(-5.3, -6.1, Z), m = v.uMed.value;   // (it goes over into the nucleus's own dark before it leaves)
+            uTone.value.set(A[0] + (in1[0] - A[0]) * k, A[1] + (in1[1] - A[1]) * k, A[2] + (in1[2] - A[2]) * k).multiplyScalar(1 - dk); uDark.value.set(m.x, m.y, m.z).multiplyScalar(dk); } },
+        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: stCrowd(rod.geo(), list) }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true }), from: -4.3, to: -6.2, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.6, born: false, order: 3 },
       ];
     } });
 };
@@ -2986,13 +3002,15 @@ SETS.nucleus = function (K) {
     pores.sort((a, b) => a.d - b.d);
     const blob = new StMesh().ball([0, 0, 0], 1, 10, 16, { col: [1, 1, 1], rough: .6 }).geo(), rest = T.filter(x => !x.lit), lit = T.find(x => x.lit), at = x => x.p.map((v, k) => v + c[k]);
     const near = Math.min(...rest.map(x => Math.hypot(...at(x)) - x.r * .9)), U = Math.pow(10, L) / 2;
-    const uOpen = { value: 0 }, melt = 'uniform float uOpen; void d3Body(inout Surf s, vec3 L) { if (dot(vP, vP) < uOpen * uOpen) discard; }';
-    const cap = (geo, inside, o) => D3.mat('dry', Object.assign({ geo, gloss: true, cut: 'cap', inside }, o));
+    const uOpen = { value: 0 }, uDark = { value: new THREE.Vector4(0, 0, 0, 0) }, melt = 'uniform float uOpen; uniform vec4 uDark; void d3Body(inout Surf s, vec3 L) { if (dot(vP, vP) < uOpen * uOpen) discard; s.alb *= 1.0 - uDark.w; s.glow = uDark.rgb * uDark.w; }';
+    // (one program for all 46: only number 4 opens, and goes over into the dark round it)
+    const cap = (geo, u, d) => D3.mat('dry', { geo, gloss: true, cut: 'cap', inside: 'ball', crowd: true, body: melt, uniforms: { uOpen: u, uDark: d } });
+    const seen = (a, b) => Z => Math.min(a, b * Math.pow(10, 2 * (-5.2 - Z)));   // (the share of the picture: by the nucleus's own size)
     return [
-      { name: 'envelope', size: 2, at: c, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball' }), share: Z => Math.min(.5, .05 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.4, to: -7.5, from: -4.2, born: false, order: 1 },
-      { name: 'pores', size: 2.7 * rp, at: at({ p: F.map(x => x / Fl) }), levels: [{ px: 8, geo: stCrowd(ring.geo(), pores.slice(0, 220)) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'tube', crowd: true }), share: .08, over: 1.4, to: -7.4, order: 2 },
-      { name: 'territories', size: .44, levels: [{ px: 8, geo: stCrowd(blob, rest.map(x => ({ p: at(x), s: x.r * .9, tint: [.62 + .3 * stHash(x.i, 1), .52 + .2 * stHash(x.i, 2), .80 + .2 * stHash(x.i, 3)] }))) }], mat: (l, geo) => cap(geo, 'ball', { crowd: true }), share: .35, over: 1.3, from: -4.9, to: Math.min(-6.8, Math.log10(2 * near * U / 14)), born: false, order: 3 },
-      { name: 'chr4', size: 2 * lit.r, at: at(lit), levels: [{ px: 8, geo: stCrowd(blob, [{ p: at(lit), s: lit.r * .9, tint: [1, .72, .42] }]) }], mat: (l, geo) => cap(geo, 'ball', { crowd: true, body: melt, uniforms: { uOpen } }), set(Z) { uOpen.value = 15 * stSm(-6.1, -6.95, Z); }, share: .3, from: -4.9, to: -6.95, born: false, order: 3 },
+      { name: 'envelope', size: 2, at: c, levels: [{ px: 8, geo: stCrowd(shell.geo(), [{ p: [0, 0, 0] }]) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true }), share: seen(.4, .1), over: 1.4, to: -8.2, from: -4.2, born: false, order: 1 },
+      { name: 'pores', size: 2.7 * rp, at: at({ p: F.map(x => x / Fl) }), levels: [{ px: 8, geo: stCrowd(ring.geo(), pores.slice(0, 220)) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true }), share: .06, over: 1.4, to: -7.4, order: 2 },
+      { name: 'territories', size: .44, levels: [{ px: 8, geo: stCrowd(blob, rest.map(x => ({ p: at(x), s: x.r * .9, tint: [.62 + .3 * stHash(x.i, 1), .52 + .2 * stHash(x.i, 2), .80 + .2 * stHash(x.i, 3)] }))) }], mat: (l, geo) => cap(geo, { value: 0 }, { value: new THREE.Vector4(0, 0, 0, 0) }), share: seen(.35, .1), over: 1.3, from: -4.9, to: Math.min(-6.8, Math.log10(2 * near * U / 14)), born: false, order: 3 },
+      { name: 'chr4', size: 2 * lit.r, at: at(lit), levels: [{ px: 8, geo: stCrowd(blob, [{ p: at(lit), s: lit.r * .9, tint: [1, .72, .42] }]) }], mat: (l, geo) => cap(geo, uOpen, uDark), set(Z) { uOpen.value = Z > -6 ? 0 : .05 * Math.pow(10, 2.6 * (-6 - Z)); const m = D3.u.uMed.value; uDark.value.set(m.x, m.y, m.z, stSm(-6.1, -6.8, Z)); }, share: seen(.3, .05), from: -4.9, to: -7.15, born: false, order: 3 },
     ];
   } });
 };

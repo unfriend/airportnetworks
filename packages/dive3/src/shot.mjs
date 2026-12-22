@@ -8,7 +8,7 @@
 //   src/shots/ (git-ignored). --sheet n: also one contact sheet, n across (<prefix>-sheet.png); with --sheet the single
 //   pictures are left out. --bundle <file>: a bundle built elsewhere (build.mjs --harness --out <file>) in place of
 //   src/shots/bundle.js; none is built here then. Shortcuts: "along:8" for 8 pictures evenly along Z, "rec:6,16,24" for
-//   these seconds of the recording; both take --also "<more of the query>" (--also "sur&noscale").
+//   these seconds of the recording. Pictures take --also "<more of the query>" (--also "anim=0&noscale") too.
 //
 // A model alone: node packages/dive3/src/shot.mjs --turn <model> [--level 0] [--out <dir>]
 //   One sheet, 1600 x 1200: the model's six sides, how the story looks at it and its nearest moment at true size, in its own
@@ -54,9 +54,9 @@ const ar = flag('--ar'), sur = flag('--sur') || ar || !!clearArg, lookArg = opt(
 let [queries, prefix = 'shot'] = args;
 if (testing || turnArg) { prefix = args[0] || (turnArg ? `turn-${turnArg}` : swapsArg ? 'swaps' : 'sweep'); queries = null; }
 if (!queries && !testing && !turnArg) { console.log('usage: node packages/dive3/src/shot.mjs "<query>|<query>" <prefix> [--out <dir>] [--size 640x400] [--sheet <n>]\n       node packages/dive3/src/shot.mjs --turn <model> | --band <key|all> | --sweep z0:z1 | --swaps <key|all> | --clear [step] | --compile [step] | --linear [n]\n(the head of this file says the rest)'); process.exit(1); }
-const more = alsoArg ? '&' + alsoArg : '', al = queries && /^along:(\d+)$/.exec(queries), rc = queries && /^rec:([\d.,]+)$/.exec(queries);
-if (al) { const n = +al[1]; queries = Array.from({ length: n }, (_, i) => `z=${(7.3 - 15.7 * i / Math.max(1, n - 1)).toFixed(3)}${more}`).join('|'); }
-if (rc) queries = rc[1].split(',').map(s => `rec=${s}${more}`).join('|');
+const more = (alsoArg ? '&' + alsoArg : '') + (sur ? `&sur${ar ? '&ar' : ''}` : '') + (lookArg ? `&look=${lookArg}` : '') + (onlyArg ? `&only=${onlyArg}` : '') + (offArg ? `&off=${offArg}` : ''), al = queries && /^along:(\d+)$/.exec(queries), rc = queries && /^rec:([\d.,]+)$/.exec(queries);
+if (al) { const n = +al[1]; queries = Array.from({ length: n }, (_, i) => `z=${(7.3 - 15.7 * i / Math.max(1, n - 1)).toFixed(3)}`).join('|'); }
+if (rc) queries = rc[1].split(',').map(s => `rec=${s}`).join('|');
 if (bundle) { if (!fs.existsSync(bundle)) { console.log(`no bundle at ${bundle}`); process.exit(1); } }
 else execFileSync(process.execPath, [path.join(here, 'build.mjs'), '--harness'], { stdio: 'inherit' });
 const { serve } = await import(pathToFileURL(path.join(root, 'tools', 'lib', 'serve.mjs')).href);
@@ -117,7 +117,7 @@ if (turnArg) {
 if (!testing) {
   let k = 0; const tiles = [], n = +sheetArg || 0;
   for (const q of queries.split('|')) {
-    await open(q);
+    await open(q + more);
     await pg.waitForTimeout(200);
     const st = await pg.evaluate(() => window.__stats) || {}, f = path.join(out, `${prefix}-${k}.png`), png = await pg.screenshot(n ? {} : { path: f });
     if (n) tiles.push({ url: 'data:image/png;base64,' + png.toString('base64'), label: `${q.replace(/&?(noscale|nofocus)/g, '')}  Z ${st.Z}`, w, h, x: (k % n) * (w + 4), y: Math.floor(k / n) * (h + 4) });

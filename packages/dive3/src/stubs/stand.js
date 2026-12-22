@@ -213,13 +213,22 @@ function stStand(K, key, o) {
       if (o.rings && stRowsReady(...o.rings())) return true;
       const parts = o.parts(F, L, set), own = parts.filter(p => p.levels), more = parts.filter(p => p.update);
       P = stAdd(...(own.length ? [stParts(set, L, own)] : []), ...more);
+      set.group.traverse(o => { if (o.geometry) set.prime.push(o.geometry); });
       return false;
     },
     update(S, t) { P.update(S, t); },
-    load: Z => (P ? P.load(Z) : []), counts: Z => (P ? P.counts(Z) : { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }),
+    // (test H's: what lies behind another is not shaded, so a level is at most 1.1 of the view, less what its child covers)
+    load(Z) {
+      if (!P) return [];
+      const l = P.load(Z), sum = l.reduce((a, b) => a + b.share * b.over, 0), c = DIVE.sets[DIVE_CHAIN[DIVE_CHAIN.indexOf(key) + 1]];
+      const most = 1.1 * (1 - (c && c.cover ? c.cover(Z, 2.5) : 0));
+      if (sum > most) for (const x of l) x.share *= most / sum;
+      return l;
+    },
+    counts: Z => (P ? P.counts(Z) : { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }),
     sdf: o.sdf || (p => Math.hypot(p[0], p[1], p[2]) - (o.reach || 1)), contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     // the share of the view's disc (radius `view`) the level covers: a ball's by default
-    cover(Z, view = 1) { if (o.cover) return o.cover(Z, view); const s = Math.pow(10, L - Z), F = F0(); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s * (o.reach || 1), view); },
+    cover(Z, view = 1) { if (o.cover) return o.cover(Z, view); const s = Math.pow(10, L - Z), F = dqRot(DIVE.Q[key], F0()); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s * (o.reach || 1), view); },
   }, o.drawn ? { drawn: o.drawn } : null);
 }
 

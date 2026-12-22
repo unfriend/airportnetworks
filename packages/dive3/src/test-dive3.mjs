@@ -1,0 +1,352 @@
+// The test of All the way in 3 (src/SPEC.md, "Tests"): node, no browser. The harness's bundle (build.mjs --harness: the kit,
+// the pasted files and the sets) and three.js run in a vm; every set is made, the frames composed and the levels built as
+// the engine does it (diveKit, diveSetup, FORMS.load, diveGround, diveBuild), and nothing is drawn. One line a check, then a
+// summary; exits 1 on a failure. The checks that need a picture are src/shot.mjs's: I (--band), J (--swaps), K (--clear),
+// M (--compile), N (--linear).
+//   A clock       Z every 1 ms: strictly falling on (0, T]; its rate continuous; the comfort band; the anchors to 1e-9; and the
+//                 same as dive's: Z(t) at 50 times and every 10 ms, the tilt, the turn, the bands, the voice's words, cues
+//                 and table, the ruler, the recording's bytes
+//   B coverage    every 0.005 decades: the largest cover(Z) of the levels drawn is at least 0.95 (the page's view, 1 unit about
+//                 the focus; around you, the floor 6.7 units about it)
+//   C sizes       every 0.05 decades each model a set's counts(Z) names (models: [{ name, px, level, levels: [{ px, tris }],
+//                 here }]) is absent under its first size (8 px; the thread 3), there from 12, at the level its px asks for, and
+//                 under 300 triangles to 60 px, 3,000 to 250; a model file's own `levels` go before this table
+//   D containment in float64 down the chain: each child's drawn ball (child.r, else its unit ball) inside its parent (contains)
+//                 and at most 0.4 units over the focus when it fills the view (f = 1); each L from FACTS
+//   E purity      300 Z in order and shuffled give the same state (uniforms, visibility, draw ranges, instance counts); nothing
+//                 made, uploaded or drawn at random after the load
+//   F precision   s x |x'| x 6e-8 <= 1e-4 view units within 3 units of the focus (16-bit places: half a step <= 1e-3); every
+//                 group at 0
+//   G prewarm     everything a set draws is sent to the card (one thing a frame at 72 a second) at least 2 decades before its f
+//                 reaches 10^-3
+//   H budget      every 0.05 decades around you: ms = 0.26 x layers + 0.0095 x sum(share x over x operations) + 0.3 x triangles /
+//                 100,000 + 0.6 x glass, triangles, draws, programs, points, glass, against the plan's two columns (settled; two
+//                 scales show: within 0.3 decades of a hand-over); what counts(Z) says is what the group draws; and the
+//                 build's data and textures (build.mjs --sizes)
+//   L AR          a headset's AR: no backdrop, the medium's alpha on (uMed.w 1), the scale on its plate; VR the other way round;
+//                 only the levels that may be cut are (the liver by the plane, the lobule rides, cell to chromatin capped); the
+//                 slab's numbers in order; and the frame in e7_app.js is the engine's own but for its one line
+//   M costs       no material costs a pixel more than D3.limit allows
+//   N the curve   the output's line is word for word the same in look.js, lens.js and shot.mjs
+// usage: node packages/dive3/src/test-dive3.mjs [--bundle <file>] [--only A,D]
+//   --bundle: a bundle built elsewhere (build.mjs --harness --out <file>); otherwise src/shots/bundle.js is built first
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import { execFileSync, spawnSync } from 'child_process';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { loadThree, threeRev } from '../../../tools/lib/three.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
+const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+const only = opt('--only') ? new Set(opt('--only').split(',')) : null, want = k => !only || only.has(k);
+let bundle = opt('--bundle');
+if (!bundle) { execFileSync(process.execPath, [path.join(here, 'build.mjs'), '--harness'], { stdio: 'inherit' }); bundle = path.join(here, 'shots', 'bundle.js'); }
+let fails = 0, oks = 0;
+const ok = (id, m) => { oks++; console.log(`ok   ${id}: ${m}`); };
+const bad = (id, m) => { fails++; console.log(`FAIL ${id}: ${m}`); };
+const check = (id, cond, m) => (cond ? ok(id, m) : bad(id, m));
+const some = (l, n = 5) => l.slice(0, n).join('; ') + (l.length > n ? ` (+${l.length - n})` : '');
+
+// ------------------------------------------------------------------------------------------------- the vm --
+let randoms = 0, watchRandom = false;
+const M = Object.create(Math);
+M.random = () => { if (watchRandom) randoms++; return Math.random(); };
+// what the loader of the data files asks of a page: fetch and DecompressionStream over the package's folder, a canvas that
+// draws nothing (the pictures of a map are not looked at here)
+const pkg = path.join(here, '..');
+const fetch = async u => { const f = path.join(pkg, String(u).replace(/^pkg:/, '')), there = fs.existsSync(f), b = there ? fs.readFileSync(f) : Buffer.alloc(0); return new Response(b, { status: there ? 200 : 404 }); };
+const canvas = () => { const c = { width: 1, height: 1, getContext: () => new Proxy({}, { get: (t, k) => (k === 'canvas' ? c : k === 'getImageData' || k === 'createImageData' ? (a, b, w, h) => ({ width: w || a, height: h || b, data: new Uint8ClampedArray(4 * (w || a) * (h || b)) }) : k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } }) }; return c; };
+const ctx = vm.createContext({ console, Math: M, performance: { now: () => Date.now() }, setTimeout, clearTimeout, queueMicrotask, atob, TextDecoder, Blob, Response, DecompressionStream, URL, fetch, pkgUrl: f => 'pkg:' + f,
+  document: { createElement: canvas, createElementNS: canvas }, createImageBitmap: async () => ({ width: 4, height: 4, close() {} }), OffscreenCanvas: function (w, h) { return Object.assign(canvas(), { width: w, height: h }); } });
+loadThree(ctx, threeRev(), root);   // (three.js and three-compat.js: THREE_REV picks the copy)
+vm.runInContext(fs.readFileSync(bundle, 'utf8'), ctx, { filename: path.basename(bundle) });
+const run = src => vm.runInContext(src, ctx), G = run;
+// the head of a made-up headset for the scale (its own code asks for one), then the engine's load
+run('var GL = { sets: {}, camera: new THREE.PerspectiveCamera(32, 1.6, 0.05, 50) }, XR = { on: false, head: new THREE.Vector3(), R: 0.36, viewH: 1600 }; GL.camera.position.set(0, 0, 3.5);');
+const D = run(`(() => {
+  const K = diveKit(makeKit(THREE)), sets = GL.sets;
+  for (const k of ['scale'].concat(DIVE_CHAIN)) { const s = sets[k] = SETS[k](K); s.uA.value = 1; s.group.visible = false; }
+  const world = new THREE.Group(), root = new THREE.Group();
+  world.add(root, sets.scale.group);
+  for (const k of DIVE_CHAIN) root.add(sets[k].group);
+  diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, sets[k]])), root);
+  return { K, sets, world, root, done: FORMS.load(diveFiles(sets)) };
+})()`);
+{ const t0 = Date.now(); while (!D.done()) { if (Date.now() - t0 > 60000) { bad('load', 'the data files are not in after 60 s'); process.exit(1); } await new Promise(r => setTimeout(r, 1)); } }
+run('(K => { if (D3.prep) while (!D3.prep()); diveGround(); for (const k of DIVE_CHAIN) { let n = 0; while (diveBuild(K, k) && n++ < 100000); } })')(D.K);
+D.world.updateMatrixWorld(true);
+const CHAIN = G('DIVE_CHAIN'), C = G('DIVE_CLOCK'), T = C.T, sets = D.sets, stubs = G('D3_STUBS');
+const diveZ = G('diveZ'), diveRate = G('diveRate'), diveTAt = G('diveTAt'), FACTS = G('FACTS'), LKEY = G('DIVE_LKEY'), apply = G('diveApply'), drawnAt = G('diveDrawn'), Dv = G('DIVE');
+if (stubs.length) console.log(`--   stand-ins in this bundle: ${stubs.join(', ')}`);
+const S = {}, XRO = { xr: true, ar: false }, ARO = { xr: true, ar: true }, PGO = { eye: [0, 0, 1] };
+const walk = (o, f) => { if (!o.visible) return; f(o); for (const c of o.children) walk(c, f); };
+const isDraw = o => o.isMesh || o.isPoints || o.isLine;
+// how many of a geometry's things draw: its range, its copies
+const drawCount = o => { const g = o.geometry, all = g.index ? g.index.count : g.attributes.position.count, n = Math.min(Math.max(0, all - g.drawRange.start), g.drawRange.count); return { n, k: g.isInstancedBufferGeometry ? Math.min(g.instanceCount, 1e9) : o.isInstancedMesh ? o.count : 1 }; };
+
+// ------------------------------------------------------------------------------------------------ A clock --
+if (want('A')) {
+  const chk = G('diveCheck')(C, 0.001, false);
+  check('A comfort', chk.ok, chk.ok ? `r ${chk.rMin.toFixed(4)} to ${chk.rMax.toFixed(4)} decades/s on [3, T - 3]; |dr/dt| ${chk.aMax.toFixed(4)} (ends ${chk.aEnd.toFixed(4)})` : chk.msgs.join('; '));
+  let prev = diveZ(0), down = true, at = 0, jump = 0, rp = diveRate(0.0005), dmax = 0;
+  for (let i = 1; i <= T * 1000; i++) { const t = i / 1000, z = diveZ(t), r = diveRate(t); if (!(z < prev)) { down = false; at = t; } dmax = Math.max(dmax, Math.abs(r - rp)); rp = r; prev = z; }
+  check('A falling', down, down ? 'Z strictly falls every 1 ms on (0, T]' : `Z does not fall at ${at} s`);
+  for (let i = 1; i < C.P.length; i++) { const p = C.P[i - 1], q = C.P[i], a = G('diveR')(p, p.w), b = G('diveR')(q, 0); jump = Math.max(jump, Math.abs(a - b), Math.abs(p.t0 + p.w - q.t0)); }
+  check('A continuous', jump < 1e-9 && dmax <= 0.0401 * 0.001 + 1e-12, `largest jump of r at a joint ${jump.toExponential(1)}; largest change in 1 ms ${dmax.toExponential(2)}`);
+  let miss = 0;
+  for (const b of C.bands) miss = Math.max(miss, Math.abs(diveZ(b.t0) - b.z0), Math.abs(diveZ(b.t1) - b.z1));
+  check('A anchors', miss < 1e-9 && Math.abs(diveZ(0) - 7.3) < 1e-9 && Math.abs(diveZ(T) + 8.4) < 1e-9, `every band's (t, Z) hit to ${miss.toExponential(1)}; Z(0) = ${diveZ(0)}, Z(T) = ${diveZ(T).toFixed(12)}`);
+  // dive's own numbers, read from its sources (its numbers and its clock alone, in a vm of their own)
+  const src = k => path.join(root, 'packages', k, 'src'), plain = f => fs.readFileSync(f, 'utf8').replace(/^if \(typeof module !== 'undefined'\).*$/m, '');
+  const c2 = vm.createContext({ console, performance: { now: () => Date.now() } }); loadThree(c2, threeRev(), root);
+  vm.runInContext(['facts', 'geodata', 'dive'].map(f => plain(path.join(src('dive'), 'sets', f + '.js'))).join('\n'), c2);
+  const O = s => vm.runInContext(s, c2), zO = O('diveZ'), tiltO = O('diveTilt'), azO = O('diveAz'), tilt = G('diveTilt'), az = G('diveAz');
+  let d50 = 0, dAll = 0, dT = 0; const line = [];
+  for (let i = 0; i < 50; i++) { const t = T * i / 49, a = diveZ(t), b = zO(t); d50 = Math.max(d50, Math.abs(a - b)); if (i % 7 === 0) line.push(`${t.toFixed(1)} s ${a.toFixed(4)}`); }
+  for (let t = 0; t <= T; t += .01) dAll = Math.max(dAll, Math.abs(diveZ(t) - zO(t)));
+  for (let z = 7.3; z >= -8.4; z -= .01) dT = Math.max(dT, Math.abs(tilt(z) - tiltO(z)), Math.abs(az(z) - azO(z)));
+  check('A as dive', d50 === 0 && dAll === 0 && dT === 0, `Z(t) minus dive's: ${d50} at 50 times (${line.join(', ')}), ${dAll} at every 10 ms; the tilt's and the turn's ${dT}`);
+  const J = (n, f) => JSON.stringify(f(n)), same = [], other = [];
+  for (const n of ['DIVE_BANDS', 'DIVE_CHAIN', 'DIVE_LKEY', 'DIVE_RULER']) (J(n, G) === J(n, O) ? same : other).push(n);
+  // (the voice's part of e3_story.js: whole statements, as text)
+  const e3 = k => fs.readFileSync(path.join(src(k), 'engine', 'e3_story.js'), 'utf8'), stmt = (s, n) => { const i = s.search(new RegExp(`^const ${n} = `, 'm')); return i < 0 ? null : s.slice(i, s.indexOf(';\n', i)); };
+  for (const n of ['NARRATION_SYNC', 'NARRATION_ENDS', 'DIVE_SAY', 'DIVE_CUES', 'DIVE_SHORT']) { const a = stmt(e3('dive3'), n), b = stmt(e3('dive'), n); (a && a === b ? same : other).push(n); }
+  const mp3 = k => fs.readFileSync(path.join(root, 'packages', k, 'audio', 'narration.mp3')); (mp3('dive3').equals(mp3('dive')) ? same : other).push('narration.mp3');
+  // the panel: every line dive's but the four of the plan's list
+  const pts = k => { const s = e3(k), i = s.indexOf('  const P = {'), j = s.indexOf('  const SMALL = {'), e = s.indexOf('\n  };', j); return [s.slice(i, j).replace(/^ *\/\/.*\n/gm, ''), Object.fromEntries([...s.slice(j, e).matchAll(/^    (\w+): (.*),$/gm)].map(m => [m[1], m[2]]))]; };
+  const [pa, sa] = pts('dive3'), [pb, sb] = pts('dive'), ch = [...new Set([...Object.keys(sa), ...Object.keys(sb)])].filter(k => sa[k] !== sb[k]);
+  (pa === pb ? same : other).push('the panel\'s points'); (ch.sort().join() === 'chromatin,earth,park,river' ? same : other).push(`the small print but ${ch.join(', ')}`);
+  check('A words', !other.length, other.length ? `not dive's: ${other.join(', ')}` : `dive's to the digit: ${same.join(', ')}`);
+}
+
+// ----------------------------------------------------------------------------------------------- B coverage --
+if (want('B')) {
+  const none = new Set();
+  for (const [name, view, o] of [['page', 1, PGO], ['around', 2.4 / 0.36, XRO]]) {
+    const runs = []; let run0 = null, least = 1, leastAt = 0, by = '', n = 0, low = 1;
+    const close = z => { if (run0 !== null) runs.push(`${run0.toFixed(3)} to ${z.toFixed(3)} (least ${least.toFixed(2)} at ${leastAt.toFixed(3)}, ${by || 'nothing drawn'})`); run0 = null; };
+    for (let i = 0; i <= 3140; i++) {
+      const z = 7.3 - i * 0.005; if (i % 10 === 0) apply(z, diveTAt(z), S, o);
+      let best = 0, bk = '';
+      for (const k of drawnAt(z)) {
+        if (typeof sets[k].cover !== 'function') { none.add(k); continue; }
+        // (while the Earth's whole disc lies in the view, the space round it is the picture)
+        const c = k === 'globe' && Math.pow(10, sets.globe.L - z) <= view ? 1 : sets[k].cover(z, view);
+        if (c > best) { best = c; bk = k; }
+      }
+      low = Math.min(low, best);
+      if (best < 0.95) { n++; if (run0 === null) { run0 = z; least = 1; } if (best < least) { least = best; leastAt = z; by = bk; } } else close(z + 0.005);
+    }
+    close(-8.4);
+    check(`B cover ${name}`, !runs.length && !none.size, runs.length ? `${n} of 3141 Z under 0.95 (least ${low.toFixed(2)}): ${some(runs, 6)}` : `cover at least ${low.toFixed(2)} at every one of 3141 Z (${view.toFixed(1)} units about the focus)`);
+  }
+  if (none.size) bad('B cover()', `no cover(): ${[...none].join(', ')}`);
+}
+
+// -------------------------------------------------------------------------------------------------- C sizes --
+// the levels a model file states for its models, by name
+const FILES = {};
+for (const f of fs.existsSync(path.join(here, 'models')) ? fs.readdirSync(path.join(here, 'models')).filter(x => x.endsWith('.mjs')) : []) {
+  try { const m = (await import(pathToFileURL(path.join(here, 'models', f)).href)).default; if (m && m.models) for (const [n, o] of Object.entries(m.models)) FILES[n] = o.levels; } catch (e) { console.log(`--   C: src/models/${f} does not load: ${e.message}`); }
+}
+if (want('C')) {
+  const wrong = [], seen = new Map(), nolist = new Set();
+  for (let i = 0; i <= 314; i++) {
+    const z = 7.3 - i * 0.05; apply(z, diveTAt(z), S, XRO);
+    for (const k of drawnAt(z)) {
+      const c = sets[k].counts(z); if (!c.models) { nolist.add(k); continue; }
+      for (const m of c.models) {
+        const own = FILES[m.name] || FILES[m.name.split('.').pop()], L = own || m.levels || [], first = L.length ? Math.min(8, L[L.length - 1].px) : 8, id = `${m.name} at Z ${z.toFixed(2)} (${m.px.toFixed(0)} px)`;
+        const s = seen.get(m.name) || { min: 1e9, max: 0 }; seen.set(m.name, s); if (m.level >= 0) { s.min = Math.min(s.min, m.px); s.max = Math.max(s.max, m.px); }
+        if (m.level >= 0 && m.px < first - .01) wrong.push(`${id} drawn under ${first} px`);
+        if (m.level < 0 && m.here !== false && m.px >= Math.max(12, L.length ? L[L.length - 1].px : 0)) wrong.push(`${id} not drawn`);
+        if (m.level >= 0 && L.length) { const w = L.findIndex(l => m.px >= l.px); if (w >= 0 && w !== m.level) wrong.push(`${id} at level ${m.level}, its size asks for ${w}`); }
+        const tris = m.level >= 0 && L[m.level] ? L[m.level].tris : 0, most = m.px < 60 ? 300 : m.px < 250 ? 3000 : Infinity;
+        if (!own && !sets[k].stand && tris > most) wrong.push(`${id} draws ${tris} triangles, ${most} allowed`);
+      }
+    }
+  }
+  check('C sizes', !wrong.length && !nolist.size, `${seen.size} models at 315 Z${nolist.size ? `; no models list in counts(): ${[...nolist].join(', ')}` : ''}${wrong.length ? `; ${wrong.length} faults: ${some(wrong, 6)}` : ': none under its first size, each from 12 px on, at the level its size asks for'}`);
+}
+
+// ------------------------------------------------------------------------------------------- D containment --
+if (want('D')) {
+  const F = G('DIVE.F'), Q = G('DIVE.Q'), rot = G('dqRot'), size = [];
+  for (const k of CHAIN) { const s = sets[k], key = LKEY[k], L = FACTS[key] ? Math.log10(FACTS[key].n) : NaN; if (s.Lkey !== key || !(Math.abs(s.L - L) < 1e-9)) size.push(`${k}: L ${s.L} (${s.Lkey}) is not log10 FACTS.${key}.n = ${L}`); }
+  check('D size', !size.length, size.length ? size.join('; ') : 'every level\'s L is its FACTS');
+  const tops = [], out = [];
+  for (let i = 0; i < CHAIN.length - 1; i++) {
+    const p = sets[CHAIN[i]], c = sets[CHAIN[i + 1]], r = p.child.r || 1, rc = r * Math.pow(10, c.L - p.L);
+    if (typeof p.contains !== 'function') { out.push(`${CHAIN[i]} has no contains()`); continue; }
+    if (!p.contains(p.child.at, rc)) out.push(`${CHAIN[i + 1]}'s ball (radius ${rc.toExponential(2)} of ${CHAIN[i]}'s units) is not inside ${CHAIN[i]}${p.sdf ? ` (its middle ${(-p.sdf(p.child.at)).toExponential(2)} deep)` : ''}`);
+    // at f = 1 its top at most 0.4 units over the focus, the plane
+    const cen = rot(Q[CHAIN[i + 1]], F[CHAIN[i + 1]].map(x => -x)), top = cen[1] + r;
+    if (top > 0.4 + 1e-9) out.push(`${CHAIN[i + 1]} reaches ${top.toFixed(3)} units over the focus at f = 1 (the plane: 0.4)`);
+    tops.push(`${CHAIN[i + 1]} ${top.toFixed(2)}`);
+  }
+  check('D inside', !out.length, out.length ? out.join('; ') : `every child's ball inside its parent and under the plane at f = 1 (its top over the focus: ${tops.join(', ')})`);
+  const leafK = CHAIN[CHAIN.length - 1], f0 = F[leafK], leaf = sets[leafK].child.at;
+  check('D focus', Math.hypot(f0[0] - leaf[0], f0[1] - leaf[1], f0[2] - leaf[2]) < 1e-12 && CHAIN.every(k => String(sets[k].F) === String(F[k])), 'the leaf\'s focus is every level\'s F, composed in float64');
+}
+
+// ------------------------------------------------------------------------------------------------- E purity --
+const hashState = () => {
+  let h = 2166136261 >>> 0;
+  const mix = s => { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
+  const val = v => (v === null || v === undefined ? 'n' : typeof v === 'number' ? v.toPrecision(10) : typeof v === 'boolean' ? (v ? 't' : 'f') : v.elements ? Array.from(v.elements, x => x.toPrecision(9)).join(',') : v.isColor ? [v.r, v.g, v.b].join(',')
+    : v.toArray ? v.toArray().map(x => x.toPrecision(9)).join(',') : v.isTexture ? 'tex' + v.id : Array.isArray(v) ? v.map(val).join(',') : '?');
+  for (const k in Dv.u) mix(k + '=' + val(Dv.u[k].value));
+  mix(Dv.bg && Dv.bg.visible ? 'b1' : 'b0');
+  for (const k of ['scale'].concat(CHAIN)) {
+    mix(`${k}|${sets[k].group.visible ? 1 : 0}`);
+    walk(sets[k].group, o => {
+      mix(`|${o.scale.x.toPrecision(9)}|${o.quaternion.toArray().map(x => x.toFixed(9)).join(',')}`);
+      if (o.geometry) { const g = o.geometry; mix(`|${g.drawRange.start},${g.drawRange.count},${g.isInstancedBufferGeometry ? g.instanceCount : ''}`); }
+      if (o.isInstancedMesh) mix(`|i${o.count}`);
+      for (const m of [].concat(o.material || [])) { mix(`|m${m.visible ? 1 : 0}${m.opacity}`); for (const u in m.uniforms || {}) if (m.uniforms[u] !== Dv.u[u]) mix(u + '=' + val(m.uniforms[u].value)); }
+    });
+  }
+  return h;
+};
+if (want('E')) for (const [mode, o] of [['page', PGO], ['around', XRO]]) {
+  const Zs = Array.from({ length: 300 }, (_, i) => 7.3 - 15.7 * i / 299);
+  const frame = z => { const t = diveTAt(z); apply(z, t, S, o); sets.scale.update(S, t, 0); return hashState(); };
+  frame(0);   // (whatever a first frame makes once)
+  const vers = new Map();
+  for (const k of Object.keys(sets)) sets[k].group.traverse(o => { if (o.geometry) { for (const a of Object.values(o.geometry.attributes)) vers.set(a, a.version); if (o.geometry.index) vers.set(o.geometry.index, o.geometry.index.version); } if (o.isInstancedMesh) vers.set(o.instanceMatrix, o.instanceMatrix.version); for (const m of [].concat(o.material || [])) for (const u of Object.values(m.uniforms || {})) if (u.value && u.value.isTexture) vers.set(u.value, u.value.version); });
+  const T3 = ctx.THREE, made = {}, orig = {};
+  for (const n of Object.keys(T3)) { const f = T3[n]; if (typeof f !== 'function' || !/^[A-Z]/.test(n) || !/(Geometry|Material|Texture|Mesh|Points|Line|Group|Object3D|BufferAttribute|Sprite|Vector[234]|Matrix[34]|Quaternion|Color)$/.test(n)) continue; orig[n] = f; T3[n] = new Proxy(f, { construct(tg, a, nt) { made[n] = (made[n] || 0) + 1; return Reflect.construct(tg, a, nt); } }); }
+  watchRandom = true; randoms = 0;
+  const A = new Map(); for (const z of Zs) A.set(z, frame(z));
+  const sh = Zs.slice(); let x = 7; const r = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let i = sh.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [sh[i], sh[j]] = [sh[j], sh[i]]; }
+  let diff = 0, first = null;
+  for (const z of sh) if (frame(z) !== A.get(z)) { diff++; if (first === null) first = z; }
+  watchRandom = false;
+  for (const n in orig) T3[n] = orig[n];
+  const nm = Object.entries(made).map(([n, c]) => `${n} x${c}`).join(', '), up = [...vers].filter(([a, v]) => a.version !== v).length;
+  check(`E ${mode}`, !diff && !nm && !up && !randoms, `${diff ? `${diff} of 300 Z give another state when visited out of order (first at Z ${first.toFixed(3)})` : 'the same state at 300 Z in order and shuffled'}; ${nm ? `made after the load: ${nm}` : 'nothing made'}; ${up ? `${up} arrays or textures changed` : 'nothing uploaded'}; ${randoms ? `Math.random ${randoms} times` : 'nothing at random'}`);
+}
+if (want('E')) {
+  const src = fs.readdirSync(path.join(here, 'sets')).filter(f => f.endsWith('.js')).filter(f => /Math\.random\b/.test(fs.readFileSync(path.join(here, 'sets', f), 'utf8').replace(/\/\/.*$/gm, '')));
+  check('E no random', !src.length, src.length ? `Math.random in ${src.join(', ')}` : 'no Math.random in a set');
+}
+
+// ---------------------------------------------------------------------------------------------- F precision --
+if (want('F')) {
+  let worst = 0, where = '', worst16 = 0, where16 = ''; const moved = new Set(), near = new Map();
+  // (the place nearest the edge of the ball of 3 units, found once a geometry: the largest |x'| under every limit)
+  const radii = o => {
+    const g = o.geometry; if (near.has(g)) return near.get(g);
+    const p = g.attributes.position, a = p.array, n = p.itemSize, f16 = p.normalized, box = g.userData.box || [[0, 0, 0], [1, 1, 1]], q = f16 ? 65535 : 1, ip = g.attributes.iPos, R = [];
+    if (ip) for (let j = 0; j < ip.count; j++) R.push(Math.hypot(ip.array[4 * j], ip.array[4 * j + 1], ip.array[4 * j + 2]));
+    else { const step = Math.max(1, Math.floor(p.count / 20000)); for (let j = 0; j < p.count; j += step) R.push(Math.hypot(...[0, 1, 2].map(c => (f16 ? box[0][c] : 0) + (f16 ? box[1][c] : 1) * a[n * j + c] / q))); }
+    R.sort((x, y) => x - y); const e = { R, half: f16 && !ip ? Math.max(...box[1]) / 65535 / 2 : 0 }; near.set(g, e); return e;
+  };
+  for (let i = 0; i <= 157; i++) {
+    const z = 7.3 - i * 0.1; apply(z, diveTAt(z), S, PGO);
+    for (const k of CHAIN) {
+      const s = sets[k]; if (!s.group.visible) continue;
+      s.group.traverse(o => { if ((o === s.group || o.isGroup) && o.position.lengthSq() !== 0) moved.add(k); });
+      const sc = s.group.scale.x;
+      walk(s.group, o => {
+        if (!isDraw(o) || !o.geometry.attributes.position) return;
+        const e = radii(o), lim = 3 / sc; let lo = 0, hi = e.R.length; while (lo < hi) { const m = (lo + hi) >> 1; if (e.R[m] <= lim) lo = m + 1; else hi = m; }
+        if (lo) { const x = sc * e.R[lo - 1] * 6e-8; if (x > worst) { worst = x; where = `${k} ${o.name} at Z ${z.toFixed(1)}`; } if (sc * e.half > worst16) { worst16 = sc * e.half; where16 = `${k} ${o.name} at Z ${z.toFixed(1)}`; } }
+      });
+    }
+  }
+  check('F precision', worst <= 1e-4 && worst16 <= 1e-3 && !moved.size, `worst float32 error near the focus ${worst.toExponential(2)} view units (${where || 'none'})${worst16 ? `; half a 16-bit step ${worst16.toExponential(2)} (${where16})` : ''}; groups moved off 0: ${[...moved].join(', ') || 'none'}`);
+}
+
+// ------------------------------------------------------------------------------------------------ G prewarm --
+if (want('G')) {
+  let n = 0; const late = [];
+  for (const k of ['scale'].concat(CHAIN)) {
+    const q = new Set(sets[k].prime || []); sets[k].group.traverse(o => { if (isDraw(o)) { q.add(o.geometry); for (const m of [].concat(o.material)) for (const u of Object.values(m.uniforms || {})) if (u.value && u.value.isTexture) q.add(u.value); } });
+    n += Math.max(1, q.size); if (k === 'scale') continue;
+    const need = diveTAt(sets[k].L + 5), ready = n / 72;
+    if (need > 0 && ready > need) late.push(`${k} (ready ${ready.toFixed(2)} s, needed by ${need.toFixed(2)} s)`);
+  }
+  check('G prewarm', !late.length, `${n} things to send; late: ${late.join(', ') || 'none'}`);
+}
+
+// ------------------------------------------------------------------------------------------------- H budget --
+if (want('H')) {
+  const LIM = { settled: { ms: 4.5, ops: 300, tris: 150000, draws: 22, programs: 10, glass: 1, points: 20000 }, two: { ms: 6, ops: 420, tris: 170000, draws: 26, programs: 14, glass: 2, points: 20000 } };
+  // (where two scales show: the hand-overs of the plan's journey, recording seconds)
+  const seams = [56, 93, 121, 142, 163, 181, 208, 230].map(s => diveZ(s / 1.1)), two = z => seams.some(s => Math.abs(z - s) <= .3);
+  const over = [], lies = [], rows = [], bands = G('DIVE_BANDS'), noload = new Set();
+  for (const b of bands) {
+    const pk = { ms: 0, ops: 0, layers: 0, tris: 0, draws: 0, programs: 0, glass: 0, points: 0 };
+    for (let z = b.z0; z >= b.z1 - 1e-9; z -= 0.05) {
+      const t = diveTAt(z); apply(z, t, S, XRO); sets.scale.group.visible = true; sets.scale.update(S, t, 0);
+      const sum = { ms: 0, ops: 0, layers: 0, tris: 0, draws: 0, programs: 0, glass: 0, points: 0 }, progs = new Set(), sc = sets.scale.counts();
+      sum.tris = sc.tris || 0; sum.draws = sc.draws + 1; sum.points = sc.points || 0;   // (and the backdrop's one)
+      walk(sets.scale.group, o => { if (isDraw(o)) progs.add(o.material.uuid); }); progs.add('back');
+      for (const k of drawnAt(z)) {
+        const c = sets[k].counts(z), said = { draws: c.draws, tris: c.tris, points: c.points || 0 }, real = { draws: 0, tris: 0, points: 0 };
+        for (const f of ['draws', 'tris', 'points', 'glass']) sum[f] += c[f] || 0;
+        walk(sets[k].group, o => { if (!isDraw(o) || o.material.visible === false) return; const q = drawCount(o); if (!q.n || !q.k) return; real.draws++; if (o.isMesh) real.tris += q.n / 3 * q.k; if (o.isPoints) real.points += q.n * q.k; const m = o.material; progs.add(m.isShaderMaterial ? m.vertexShader + m.fragmentShader + JSON.stringify(m.defines || {}) + (m.side === 2) : m.uuid); });
+        for (const f in said) if (Math.abs(said[f] - real[f]) > .5 + .01 * real[f]) lies.push(`${k} at Z ${z.toFixed(2)}: counts() says ${Math.round(said[f])} ${f}, ${Math.round(real[f])} are drawn`);
+        if (typeof sets[k].load !== 'function') { noload.add(k); continue; }
+        for (const l of sets[k].load(z)) { sum.layers += l.share * l.over; sum.ops += l.share * l.over * l.ops; }
+      }
+      { const free = Math.max(0, 1 - sum.layers); sum.layers += free; sum.ops += 42 * free; }   // (the backdrop fills what nothing else does)
+      sum.programs = progs.size; sum.ms = .26 * sum.layers + .0095 * sum.ops + .3 * sum.tris / 1e5 + .6 * sum.glass;
+      const L = two(z) ? LIM.two : LIM.settled;
+      for (const f in L) if (sum[f] > L[f] * (1 + 1e-9)) over.push(`${b.key} Z ${z.toFixed(2)}: ${f} ${f === 'ms' ? sum[f].toFixed(1) : Math.round(sum[f])} > ${L[f]}`);
+      for (const f in pk) pk[f] = Math.max(pk[f], sum[f]);
+    }
+    rows.push(`${b.key} ${pk.ms.toFixed(1)} ms, ${Math.round(pk.ops)} ops, ${Math.round(pk.tris / 1000)}k, ${pk.draws} draws, ${pk.programs} programs`);
+  }
+  check('H budget', !over.length && !noload.size, `peaks: ${rows.join(' | ')}${over.length ? `; over at ${over.length}: ${some(over, 6)}` : ''}${noload.size ? `; no load(): ${[...noload].join(', ')}` : ''}`);
+  check('H counts', !lies.length, lies.length ? some(lies) : 'counts(Z) is what each level draws, at every 0.05 decades');
+  const s = spawnSync(process.execPath, [path.join(here, 'build.mjs'), '--sizes'], { encoding: 'utf8' });
+  check('H files', s.status === 0, (s.stdout || s.stderr).trim().split('\n').join(' | '));
+}
+
+// ------------------------------------------------------------------------------------------------------ L AR --
+if (want('L')) {
+  const U = Dv.u, sc = sets.scale, arBad = [], vrBad = [], slab = []; let n = 0; const plates = [0, 0];
+  for (let z = 7.3; z >= -8.4 - 1e-9; z -= 0.05, n++) {
+    const t = diveTAt(z);
+    apply(z, t, S, ARO); sc.update(S, t, 0);
+    if (Dv.bg.visible) arBad.push(`Z ${z.toFixed(2)} backdrop drawn`); if (U.uMed.value.w !== 1) arBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); if (sc.counts().draws === 4) plates[0]++;
+    apply(z, t, S, XRO); sc.update(S, t, 0);
+    if (!Dv.bg.visible) vrBad.push(`Z ${z.toFixed(2)} no backdrop`); if (U.uMed.value.w !== 0) vrBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); if (sc.counts().draws === 4) plates[1]++;
+    const p = U.uPlane.value, c = U.uCut.value, l = U.uLid.value, f = U.uTide.value;
+    if (!(Math.abs(p - .4) < 1e-9 && c <= p + 1e-9 && l <= p + 1e-9 && l >= c - 1e-9 && f <= c + 1e-9)) slab.push(`Z ${z.toFixed(2)}: plane ${p}, cut ${c.toFixed(3)}, lid ${l.toFixed(3)}, floor ${f.toFixed(3)}`);
+  }
+  check('L AR', !arBad.length && plates[0] === n, `${n} Z around you in AR: ${arBad.length ? some(arBad, 4) : 'no backdrop, the medium lets the room through'}; the scale's plate at ${plates[0]}`);
+  check('L VR', !vrBad.length && plates[1] === 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z'}, no plate (${plates[1]})`);
+  check('L slab', !slab.length, slab.length ? some(slab, 3) : 'floor <= cut <= lid <= plane at every Z, the plane 0.4 units over the focus');
+  // what is cut, and how
+  const MAY = { liver: ['plane'], lobule: ['ride', 'cap', 'plane'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
+  for (const k of CHAIN) sets[k].group.traverse(o => { const d = isDraw(o) && o.material.userData && o.material.userData.d3; if (!d) return; if (d.cut && d.cut !== 'none') { (used[k] = used[k] || new Set()).add(d.cut); if (!(MAY[k] || []).includes(d.cut)) cutBad.push(`${k} ${o.name}: ${d.cut}`); } });
+  check('L cuts', !cutBad.length, cutBad.length ? `cut where nothing may be: ${some(cutBad)}` : Object.entries(used).map(([k, s]) => `${k} ${[...s].join('+')}`).join(', '));
+  // the frame: the engine's part, but for the lens's line
+  const eng = fs.readFileSync(path.join(root, 'tools', 'engine', 'e7_app.js'), 'utf8'), ours = fs.readFileSync(path.join(here, 'engine', 'e7_app.js'), 'utf8');
+  const fn = s => { const i = s.search(/^function frame\(now, xrFrame\) \{$/m); return s.slice(i, s.indexOf('\n}\n', i) + 3).split('\n'); }, part = eng.slice(eng.indexOf('//#part frame\n')), a = fn(part), b = fn(ours);
+  const mine = b.filter(l => !a.includes(l)), gone = a.filter(l => !b.includes(l)), LINE = 'if (GL.renderer.xr.isPresenting || !LENS.draw(GL.renderer, GL.scene, GL.camera, DIVE.z, ts, dt)) GL.renderer.render(GL.scene, GL.camera);';
+  check('L frame', gone.length === 1 && gone[0].trim() === 'GL.renderer.render(GL.scene, GL.camera);' && mine.filter(l => !/^\s*\/\//.test(l)).length === 1 && mine.some(l => l.trim() === LINE), gone.length === 1 ? 'the engine\'s frame, its one render line replaced by the lens\'s' : `the engine's frame has changed: ${gone.length} lines are not in ours (${some(gone.map(l => l.trim().slice(0, 80)), 3)})`);
+}
+
+// ------------------------------------------------------------------------------------------------- M costs --
+if (want('M') && !G('D3').limit) console.log('--   M: the light is a stand-in, its costs are not held');
+else if (want('M')) {
+  const over = [], fams = {};
+  for (const k of CHAIN) for (const m of sets[k].mats) { const d = m.userData && m.userData.d3; if (!d) continue; const o = G('D3').ops(m), l = G('D3').limit(m); fams[d.family] = Math.max(fams[d.family] || 0, o.f); if (o.f > l.f || (l.reads !== undefined && o.reads > l.reads)) over.push(`${k}: ${d.family} ${d.cut || 'none'} ${o.f} operations, ${o.reads} reads (${l.f}, ${l.reads})`); }
+  check('M costs', !over.length, over.length ? some([...new Set(over)]) : `the dearest of each family, operations a pixel: ${Object.entries(fams).map(([f, n]) => `${f} ${n}`).join(', ')}`);
+}
+
+// ------------------------------------------------------------------------------------------------- N curve --
+if (want('N')) {
+  const CURVE = 'vec3 d3Curve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }', at = [];
+  for (const f of ['sets/look.js', 'sets/lens.js', 'stubs/look.js', 'shot.mjs']) if (fs.existsSync(path.join(here, f))) { const s = fs.readFileSync(path.join(here, f), 'utf8'); if (/vec3 d3Curve\(/.test(s)) at.push([f, s.includes(CURVE) && s.match(/vec3 d3Curve\(/g).length === 1]); }
+  const no = at.filter(x => !x[1]);
+  check('N curve', at.length > 1 && !no.length, no.length ? `another curve in ${no.map(x => x[0]).join(', ')}` : `word for word the same in ${at.map(x => x[0]).join(', ')}`);
+}
+
+console.log(`${fails ? 'FAIL' : 'ok'}: ${oks} passed, ${fails} failed`);
+process.exit(fails ? 1 : 0);

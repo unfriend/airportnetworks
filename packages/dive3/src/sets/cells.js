@@ -15,12 +15,14 @@ function D3_CELLS(set, K, F) {
   const floor = new StMesh().prism(hex, -1e-6 / U, 0, { col: top, rough: .45, side: { col: [.30, .07, .06] } }), disc = new StMesh().ball([0, 0, 0], [3.9e-6 / U, 1.3e-6 / U, 3.9e-6 / U], 4, 8, { col: [.62, .05, .04], rough: .3 });
   // (the channels sink and darken as the cells are born: at the hand-over the floor is the block's own top)
   const uDeep = { value: 0 }, sink = 'uniform float uDeep; void d3Body(inout Surf s, vec3 L) { s.alb = mix(s.alb, vec3(0.24, 0.025, 0.02), uDeep); }';
-  const at = (Z, u) => { u.uScale.value = Math.pow(10, set.L - Z); u.uField.value = 1e6; }, ride = (geo, o) => D3.mat('wet', Object.assign({ geo, cut: 'ride', side: THREE.DoubleSide }, o));
+  const at = (Z, u) => { u.uScale.value = Math.pow(10, set.L - Z); u.uField.value = 1e6; }, none = { value: 0 };
   const uSink = { value: 0 }, down = 'uniform float uSink; void d3Move(inout vec3 p, inout vec3 n, vec4 at, vec4 q) { p.y += uSink; }', deep = Z => stSm(HAND, HAND - .35, Z);
+  // (one program for the three: only the floor's two numbers ever move)
+  const ride = (geo, d = none, y = none) => D3.mat('wet', { geo, cut: 'ride', side: THREE.DoubleSide, crowd: true, body: sink, move: down, uniforms: { uDeep: d, uSink: y } });
   return stParts(set, set.L, [
-    { name: 'floor', levels: [{ px: 0, geo: geoRide(floor) }], mat: (l, geo) => ride(geo, { body: sink, move: down, uniforms: { uDeep, uSink } }), from: HAND, to: -5.8, share: .4,
+    { name: 'floor', levels: [{ px: 0, geo: stCrowd(geoRide(floor), [{ p: [0, 0, 0] }]) }], mat: (l, geo) => ride(geo, uDeep, uSink), from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)),
       set(Z, u) { at(Z, u); uDeep.value = deep(Z); uSink.value = (2.3e-5 * deep(Z) + 2e-7) / U; } },
-    { name: 'plates', size: pitch / U, levels: [{ px: 7, geo: stCrowd(geoRide(cell), list) }], mat: (l, geo) => ride(geo, { crowd: true }), set: at, from: HAND, to: -5.8, share: .4, over: 1.3, born: false },
-    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: stCrowd(geoRide(disc), red) }], mat: (l, geo) => ride(geo, { crowd: true }), set: at, to: -5.4, share: .06 },
+    { name: 'plates', size: pitch / U, levels: [{ px: 7, geo: stCrowd(geoRide(cell), list) }], mat: (l, geo) => ride(geo), set: at, from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), over: 1.3, born: false },
+    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: stCrowd(geoRide(disc), red) }], mat: (l, geo) => ride(geo), set: at, to: -5.4, share: .06 },
   ], 'cells');
 }

@@ -6,7 +6,9 @@ SETS.globe = function (K) {
     const air = new StMesh().ball([-F[0], -F[1], -F[2]], 1.02, 24, 48, { col: D3.lin('#9cc8ff'), thick: .02 });
     return [
       stLand('globe', kr, kPole, 99, Z => Math.min(.7, .35 * Math.pow(10, 7.1 - Z) ** 2), { pull: true }),
-      { name: 'air', size: 2, at: [-F[0], -F[1], -F[2]], levels: [{ px: 8, geo: air.geo() }], mat: (l, geo) => D3.mat('glass', { geo, pull: true }), to: 5.9, share: .15, order: 20, born: false },
+      { name: 'air', size: 2, at: [-F[0], -F[1], -F[2]], levels: [{ px: 8, geo: air.geo() }], mat: (l, geo) => D3.mat('glass', { geo, pull: true }), to: 5.9, share: .15, order: 20, born: false,
+        // (it sinks under the ground as we come near, so it never goes at once)
+        set(Z, u, o) { const k = .03 * stSm(6.9, 5.95, Z); o.scale.setScalar(1 - k); o.position.set(-F[0] * k, -F[1] * k, -F[2] * k); } },
     ];
   } });
 };

@@ -17,12 +17,14 @@ SETS.cell = function (K) {
         if (Math.hypot(q[0] - N.at[0], q[1] - N.at[1], q[2] - N.at[2]) < N.r + .9e-6 || list.some(o => Math.hypot(o.m[0] - q[0], o.m[1] - q[1], o.m[2] - q[2]) < 1.0e-6)) continue;
         const h = stHash(i, 4), e = stHash(i, 5) * .5 - .25, y1 = stYaw(6.28 * h); list.push({ m: q, p: q.map(v => v / U), s: .85 + .4 * h, q: dqMul(y1, [0, 0, Math.sin(e / 2), Math.cos(e / 2)]), tint: [.9 + .1 * h, .85 + .15 * stHash(i, 6), .8] });
       }
-      const uTone = { value: new THREE.Vector3() }, A = [.40, .11, .085], tone = 'uniform vec3 uTone; void d3Body(inout Surf s, vec3 L) { s.alb = uTone; }';
+      const uTone = { value: new THREE.Vector3() }, uDark = { value: new THREE.Vector3() }, A = [.40, .11, .085], tone = 'uniform vec3 uTone, uDark; void d3Body(inout Surf s, vec3 L) { s.alb = uTone; s.glow = uDark; }';
       return [
-        { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab' }), from: -4.05, share: .15, over: 1.5, born: false, to: -5.9, order: 2 },
-        { name: 'lid', size: 2 * a, levels: [{ px: 7, geo: lid.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body: tone, uniforms: { uTone } }), born: false, to: -5.9, share: Z => Math.min(.6, .02 * Math.pow(10, 2 * (-3.2 - Z))),
-          set(Z, u, o) { const v = D3.u, k = stSm(-4.1, -4.5, Z), s = Math.pow(10, L - Z); o.position.y = (v.uLid.value - (v.uCut.value - v.uTide.value)) / s; uTone.value.set(A[0] + (in1[0] - A[0]) * k, A[1] + (in1[1] - A[1]) * k, A[2] + (in1[2] - A[2]) * k); } },
-        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: stCrowd(rod.geo(), list) }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true }), from: -4.3, to: -6.2, share: .15, over: 1.6, born: false, order: 3 },
+        { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab' }), from: -4.05, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.5, born: false, to: -5.9, order: 2 },
+        { name: 'lid', size: 2 * a, levels: [{ px: 7, geo: lid.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body: tone, uniforms: { uTone, uDark } }), born: false, to: -6.2, share: Z => Math.min(.6, .15 * Math.pow(10, 2 * (-4.6 - Z))),
+          set(Z, u, o) { const v = D3.u, k = stSm(-4.1, -4.5, Z), s = Math.pow(10, L - Z); o.position.y = (v.uLid.value - (v.uCut.value - v.uTide.value)) / s; 
+            const dk = stSm(-5.3, -6.1, Z), m = v.uMed.value;   // (it goes over into the nucleus's own dark before it leaves)
+            uTone.value.set(A[0] + (in1[0] - A[0]) * k, A[1] + (in1[1] - A[1]) * k, A[2] + (in1[2] - A[2]) * k).multiplyScalar(1 - dk); uDark.value.set(m.x, m.y, m.z).multiplyScalar(dk); } },
+        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: stCrowd(rod.geo(), list) }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true }), from: -4.3, to: -6.2, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.6, born: false, order: 3 },
       ];
     } });
 };

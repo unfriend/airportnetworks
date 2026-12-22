@@ -5,6 +5,6 @@ SETS.liver = function (K) {
   return stStand(K, 'liver', { files: ['organs'], reach: Rd / Ul, parts(F, L) {
     const U = Math.pow(10, L) / 2, dy = PL.body.C[2] - PL.body.Fo[2], m = new StMesh();   // (its middle, straight under the focus)
     m.rings(56, 64, (j, i) => { const f = j / 55, a = Math.max(1e-4, Math.PI * Math.pow(f, 2.2)), b = 2 * Math.PI * i / 64, d = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)]; return [[d[0] * Rd / U, (dy + d[1] * Rd) / U, d[2] * Rd / U], d, { col: [.30, .055, .045], rough: .3 }]; });
-    return [{ name: 'dome', size: 2 * Rd / U, at: [0, dy / U, 0], levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'plane' }), from: -.2, to: -3.1, born: false, share: Z => Math.min(.6, .12 * Math.pow(10, -.4 - Z)) }];
+    return [{ name: 'dome', size: 2 * Rd / U, at: [0, dy / U, 0], levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'plane' }), from: -.2, to: -3.1, born: false, share: Z => (1 - .8 * stSm(1.2, 1.7, -Z)) * Math.min(.6, .12 * Math.pow(10, -.4 - Z)) }];
   } });
 };
