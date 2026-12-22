@@ -11,7 +11,7 @@
   "aria": "Interactive 3D story: one continuous zoom from the whole Earth down to the double helix, with a scale always on screen",
   "thing": "zoom",
   "authors": "The app's authors",
-  "life": false,
+  "life": true,
   "list": "experiments",
   "needs": 321,
   "engine": 1
