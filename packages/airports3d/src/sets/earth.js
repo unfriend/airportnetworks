@@ -3,7 +3,7 @@
 const EARTH = W => {
   const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 };
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
-  const surf = mat('ground', {
+  const surfPage = () => mat('ground', {
     defines: { MEAN: (Math.log2(LG.F) - 7).toFixed(1) },
     uniforms: { uComm: UM },
     vs: `
@@ -128,13 +128,76 @@ void main() {
   }
   gl_FragColor = vec4(finish(c), uA);
 }` });
+  // In a headset the graphics chip draws the globe twice, 90 times a second, and what it minds is work a pixel (measured on a
+  // Quest 3): the light and the air are worked out at the mesh's points, land and sea read only what they need, by night
+  // nothing of the day's, and no loop stands anywhere in a program, taken or not (the clouds' cost 14 ms a frame untaken)
+  const surfLean = () => mat('ground', {
+    uniforms: { uComm: UM },
+    vs: LG.LIGHT_AT + `
+attribute float aH; varying highp vec3 vP, vV; varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
+void main() {
+  vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
+  vP = position; vV = toEye(w.xyz); float mu = dot(position, uSun), d = length(vV);
+  vSu = sunLight(mu); vSk = skyLight(mu); vHz = air(position, vV / d, mu, aH); vN = 1.0 - smoothstep(0.25, 1.3, d);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+    fs: `
+uniform samplerCube tCol, tDat, tSky, tComm; uniform float uComm; varying highp vec3 vP, vV;
+precision mediump float;
+varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
+void main() {
+  highp vec3 p = vP, hv = normalize(vV); vec3 v = hv, P = p, S = uSun;
+  vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0)), nn = cross(P, e);
+  vec4 d = textureCube(tDat, p), s = textureCube(tSky, p); vec3 raw = textureCube(tCol, p).rgb;
+  vec2 g = (d.rg * 255.0 - 128.0) * (1.6 / 127.0); float coast = (d.b * 255.0 - 128.0) / 127.0;
+  highp float hmu = dot(p, uSun); float mu = hmu, slope = min(length(g), 1.0), px = fwidth(coast) + 1e-3, sea = smoothstep(-0.7 * px, 0.7 * px, coast), stepped = steps();
+  highp vec3 dp = fwidth(p); float lod = log2(max(max(dp.x, dp.y), dp.z) * 48.0), night = 1.0 - smoothstep(-0.10, 0.06, mu);
+  raw *= raw; vec4 n2 = textureLod(tVol, p * 31.0, lod + 4.95);
+  float shade = 1.0;
+  if (mu > 0.0) { highp vec3 cs = cloudAt(p + (uSun - p * hmu) * (0.0105 / max(hmu, 0.16))); shade = 1.0 - 0.62 * smoothstep(0.08, 0.85, cloudy(textureCubeLodEXT(tSky, cs, max(lod + 5.0, 0.0)).b, cs)) * smoothstep(0.0, 0.12, mu); }
+  vec3 land = vec3(0.0), seaC = vec3(0.0), n = P;
+  if (sea < 1.0) {
+    vec3 alb = raw * (1.0 + (n2.a - 0.5) * 0.45 * vN);
+    alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
+    n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (n2.rgb - 0.5) * 0.5 * vN * (0.15 + slope));
+    land = alb * (vSu * (max(dot(n, S), 0.0) * shade) + vSk * (0.75 + 0.25 * dot(n, P)));
+  }
+  if (sea > 0.0) {
+    // the same sea in three reads: a slow swirl for the tone, two swells through the noise for the light on it
+    highp float T = uTime * 0.026; float deep = smoothstep(0.25, 1.0, s.g), shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);
+    float str = textureLod(tVol, p * 5.0 + T * 0.35, lod + 2.3).a, eddy = smoothstep(0.40, 0.62, str);
+    vec3 w = (textureLod(tVol, p * 13.0 + vec3(T, T * 0.7, -T), lod + 3.7).rgb - 0.5) * 0.55 + (textureLod(tVol, p * 37.0 - vec3(T * 2.0, -T, T * 1.6), lod + 5.2).rgb - 0.5) * 0.75;
+    vec3 sn = normalize(P + (w - P * dot(w, P)) * ((0.15 + 0.16 * vN) * (0.55 + 0.9 * eddy) * smoothstep(0.0, 0.10, coast + 0.02)));
+    highp vec3 h = normalize(uSun + hv); highp float nh = max(dot(vec3(sn), h), 0.0), a = 0.17 + 0.09 * eddy, a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0;
+    float f1 = 1.0 - max(dot(sn, v), 0.0), f2 = 1.0 - max(dot(vec3(h), v), 0.0), f3 = f1 * f1, f4 = f2 * f2, fr = 0.02 + 0.98 * f3 * f3 * f1, fs = 0.02 + 0.98 * f4 * f4 * f2;
+    float rz = 1.0 - max(dot(reflect(-v, sn), P), 0.0), glint = min(a2 / (3.14159 * q * q) * 0.25, 60.0) * fs / max(0.25, 0.35 * (max(mu, 0.0) + max(dot(P, v), 0.0)));
+    float ice = shoal * smoothstep(0.22, 0.45, raw.g), wet = 1.0 - ice, tone = 0.80 + 0.42 * str;
+    vec3 water = mix(vec3(0.0075, 0.040, 0.066), vec3(0.0036, 0.0150, 0.040), sqrt(deep)) * tone * mix(0.62, 1.0, vN);
+    water = mix(water, raw * mix(1.0, tone, wet), shoal * mix(0.90, 1.0, ice)); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
+    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15) + vSk * 1.4) + (vSk * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + vSu * (glint * shade * 2.2 * smoothstep(-0.02, 0.10, mu))) * (wet * (1.0 - 0.72 * stepped));
+  }
+  vec3 c = mix(land, seaC, sea);
+  float li = s.r * s.r * night;
+  if (li > 0.0004) {
+    li *= (0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(n2.a - 0.5)))) * min(1.0, 0.35 + max(dot(P, v), 0.0)); li = li / (1.0 + 0.8 * li);
+    c += mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, li)) * (li * 1.35);
+  }
+  c = dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb);
+  if (uComm > 0.003) {
+    vec3 w = textureCubeLodEXT(tComm, p, max(lod + 3.0, 0.0)).rgb; float m = max(w.r, max(w.g, w.b)); w = mix(vec3(dot(w, vec3(0.33))), w, 0.80) / max(m, 0.03);
+    float l = dot(c, vec3(0.30, 0.55, 0.15)), rel = clamp(dot(n, P * 0.60 + nn * 0.52 - e * 0.60) * 1.6, 0.0, 1.8);
+    c = mix(c, w * (l * 1.35 + 0.075 * rel * rel * (0.35 + 1.6 * sqrt(dot(raw, vec3(0.3, 0.6, 0.1))))), smoothstep(0.02, 0.80, m) * uComm * 0.55 * (1.0 - 0.85 * sea));
+  }
+  gl_FragColor = vec4(finish(c), uA);
+}` });
+  const surf = PAGE ? surfPage() : surfLean();
   const ground = new THREE.Mesh(L.mesh || new THREE.SphereGeometry(1, 128, 64), surf); ground.name = 'ground'; ground.renderOrder = 0; group.add(ground);
 
   // ================= the clouds: one shell round their tops. From far off they are the satellite's own picture, every tone
   // of it, with the light laid over its relief; near by a line of sight is followed down through them in short steps, so a
   // cloud has a body, a lit side and a shaded one, and is seen from its side when we look along the ground =================
-  const ST = PAGE ? (LG.SMALL ? 10 : 24) : 5, C0 = 1.0068, CT = 0.0092, sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);
-  const cloud = mat('clouds', {
+  const ST = LG.SMALL ? 10 : 24, C0 = 1.0068, CT = 0.0092, sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);
+  const cloudPage = () => mat('clouds', {
     defines: { FACE: LG.F.toFixed(1), FAR: (Math.log2(LG.F) - 5.6).toFixed(2), STEPS: ST, C0: C0.toFixed(6), CT: CT.toFixed(6) },
     more: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
     vs: `
@@ -161,11 +224,7 @@ void main() {
   float c1 = cover(xm, lp), c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), t2 = c0 * c0, a2 = 1.0 - exp(-3.1 * t2 * clamp(way / CT * 0.7, 1.0, 4.0)), lit2 = 0.60 + 0.42 * smoothstep(0.35, 1.0, c0);
   // its relief: what is thicker than its neighbour on the sun's side catches the light, what is thinner lies in its shade
   float low = 1.0 - smoothstep(0.05, 0.75, mu), r1 = 0.0;
-#ifdef PAGE
   if (c0 > 0.01) r1 = (c1 - cover(xm + ts * 0.0035, lp + 0.6)) * 0.65 + (c1 - cover(xm + ts * 0.0120, lp + 2.0)) * 0.55;
-#else
-  if (c0 > 0.01 && far > 0.0) r1 = c1 - cover(xm + ts * 0.0035, lp + 0.6);
-#endif
   lit2 *= clamp(1.0 + r1 * (0.55 + 1.25 * low) * smoothstep(0.02, 0.20, gr), 0.35, 1.35);
   float a = 0.0, lit = 0.0;
   float w0 = far < 1.0 ? textureLod(tSky, x0, FAR).b : 0.0, w1 = far < 1.0 ? textureLod(tSky, x0 - cv * way, FAR).b : 0.0;
@@ -202,6 +261,37 @@ void main() {
   vec3 c = vec3(0.97, 0.98, 1.0) * (sunLight(mu) * (0.10 + 0.90 * day) * lit * mix(0.40, 0.56, far) + skyLight(mu) * (0.20 + 0.22 * lit));
   gl_FragColor = vec4(finish(dimmed(haze(c, p0, v, mu, 0.014))) * a, a);
 }` });
+  // the headset's clouds: the satellite's picture where the line of sight comes to mid height, so they stand over their
+  // shadows and shift against the ground as the head moves; the light over their relief; near by, billows from the noise
+  const cloudLean = () => mat('clouds', {
+    defines: { C0: C0.toFixed(6), CT: CT.toFixed(6) },
+    more: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
+    vs: LG.LIGHT_AT + LG.CLOUDY + `
+varying highp vec3 vX, vW, vT; varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
+void main() {
+  vec3 q = position * (C0 + CT); vec4 w = modelMatrix * vec4(q, 1.0); vec3 V = toEye(w.xyz); float d = length(V), mu = dot(position, uSun);
+  vX = cloudAt(q); vW = cloudAt(V); vec3 s = cloudAt(uSun), n = cloudAt(position), t = s - n * dot(s, n); vT = t * (0.0035 / max(length(t), 0.05));
+  vSu = sunLight(mu) * (0.10 + 0.90 * smoothstep(-0.04, 0.55, mu)) * 0.56; vSk = skyLight(mu); vHz = air(position, V / d, mu, 0.014);
+  vN = vec2(1.0 - smoothstep(0.35, 1.3, d), 1.0 - smoothstep(0.05, 0.75, mu)) ;
+  gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fs: `
+uniform samplerCube tSky; varying highp vec3 vX, vW, vT;
+precision mediump float;
+varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
+void main() {
+  highp vec3 v = normalize(vW); highp float b = dot(vX, v), q = b * b - ((C0 + CT) * (C0 + CT) - C0 * C0), gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr;
+  highp vec3 xm = vX - v * (way * 0.45);
+  float side = q > 0.0 ? 0.0 : clamp((sqrt(max(dot(vX, vX) - b * b, 0.0)) - C0) / CT, 0.0, 1.0), g = gr, thick = clamp(way * (0.7 / CT), 1.0, 4.0);
+  float c1 = cloudy(textureCube(tSky, xm, 2.0 * side).b, xm);
+  highp vec3 dp = fwidth(xm); float lod = log2(max(max(dp.x, dp.y), dp.z) * 48.0 * 24.0);
+  if (vN.x > 0.01) c1 = clamp(c1 + (textureLod(tVol, xm * 24.0 - uTime * 0.0030, lod).a - 0.5) * 0.85 * vN.x * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
+  float c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), r1 = c1 - cloudy(textureCube(tSky, xm + vT, 0.6 + 2.0 * side).b, xm);
+  float a = 1.0 - exp(-3.1 * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + 1.45 * vN.y) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
+  a *= uA * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0));
+  vec3 c = vec3(0.97, 0.98, 1.0) * (vSu * lit + vSk * (0.20 + 0.22 * lit));
+  gl_FragColor = vec4(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb)) * a, a);
+}` });
+  const cloud = PAGE ? cloudPage() : cloudLean();
   const clouds = new THREE.Mesh(sg, cloud); clouds.name = 'clouds'; clouds.renderOrder = 6; clouds.frustumCulled = false; group.add(clouds);
 
   // ================= the air: the thin bright line round the disc =================

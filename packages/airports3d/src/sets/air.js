@@ -117,10 +117,7 @@ float cloudy(float raw, vec3 q) {
   return clamp(pow(raw, uThin.x) * uThin.y - o * 1.02, 0.0, 1.0);
 }
 `;
-  const GLSL = `
-precision highp float; precision highp sampler3D;
-uniform vec3 uSun; uniform float uTime, uA, uDim; uniform sampler3D tVol;
-${CLOUDY}
+  const LIGHT = `
 // sunlight that has come through the air: white at noon, gold low, red at the edge of the day, then none
 vec3 sunLight(float mu) {
   float m = 1.0 / (max(mu, 0.0) + 0.045) - 0.95; m *= m / (m + 2.2);      // (white till it is quite low: from above the gold is a narrow band)
@@ -135,7 +132,19 @@ vec3 haze(vec3 c, vec3 p, vec3 v, float mu, float h) {
   vec3 lit = mix(vec3(0.46, 0.28, 0.16), vec3(0.27, 0.47, 0.82), smoothstep(-0.02, 0.30, mu)) * smoothstep(-0.16, 0.22, mu) * (0.85 + 0.6 * s * s * s);
   return c * (1.0 - a * vec3(0.62, 0.80, 1.0)) + lit * a * 1.05;
 }
-// from light to screen: a film's shoulder, then the screen's curve
+`;
+  // the same for a program's points (a headset's: light and air a point, not a pixel); air: what haze adds, and how much it takes
+  const LIGHT_AT = 'uniform vec3 uSun;\n' + LIGHT + `
+vec4 air(vec3 p, vec3 v, float mu, float h) {
+  float path = 1.0 / (max(dot(p, v), 0.0) + 0.06), a = 1.0 - exp(-0.036 * path * exp(-h * 45.0));
+  return vec4(haze(vec3(0.0), p, v, mu, h), a);
+}
+`;
+  const GLSL = `
+precision highp float; precision highp sampler3D;
+uniform vec3 uSun; uniform float uTime, uA, uDim; uniform sampler3D tVol;
+${CLOUDY}
+${LIGHT}// from light to screen: a film's shoulder, then the screen's curve
 vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }
 // the Earth steps back for the network (world_dim): how far it has (0.3 a third of the way, 0.75 all of it), and what that
 // does to a colour: slate, a third as bright, its light and shade kept (the ground's own share: earth.js)
@@ -159,5 +168,5 @@ float hash1(float n) { return fract(sin(n) * 43758.5453); }
   }
   // the sun over a place, as a direction in the globe's frame
   const dir = (la, lo, r = 1) => { const a = la * Math.PI / 180, b = lo * Math.PI / 180, c = Math.cos(a) * r; return [c * Math.cos(b), Math.sin(a) * r, -c * Math.sin(b)]; };
-  return { make, prep, GLSL, CLOUDY, PAGE, SMALL, F, L, dir };
+  return { make, prep, GLSL, LIGHT_AT, CLOUDY, PAGE, SMALL, F, L, dir };
 })();
