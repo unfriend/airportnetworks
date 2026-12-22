@@ -14,7 +14,7 @@
   "thing": "globe",
   "loading": "Building the globe and plotting its airports",
   "authors": "The app's authors; the voice is the recording of Network theory: Airports",
-  "list": "hidden",
+  "list": "experiments",
   "minis": "minis.js",
   "icon": "airports3d.world",
   "needs": 350,

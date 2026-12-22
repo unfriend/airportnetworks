@@ -12,7 +12,8 @@ Radius 1, centred on the origin, y up, longitude 0 towards +x, 90 E towards -z. 
 airport's direction: `NET.P[3 * i ...]`. East at p: `normalize(vec3(p.z, 0, -p.x))`, north: `cross(p, east)`. Everything is
 drawn in this frame, below `set.group`; the globe may be turned, scaled and held in the hand (its group's matrix), so
 nothing may use world directions: the eye comes as `toEye(worldPosition)` in GLSL (`LG`'s vertex head) or `W.eye` in
-JavaScript, the sun as `uSun`.
+JavaScript, the sun as `uSun`. Both are in radii, whatever size the globe has: a page's has the size 1, a headset's 0.5 to
+0.64, so a length that forgets the size looks right in every picture made here and wrong only in the headset.
 
 Heights over the sphere, in radii: ground 0 to about 0.024 (Everest), clouds 0.007 to 0.016, planes cruise 0.018 to
 0.08, the air's outer edge 0.09.
@@ -31,7 +32,8 @@ scrubbed). `look` runs just before the globe is drawn, once an eye: camera-depen
 defines, side, more })` (a ShaderMaterial with the shared uniforms, `LG.GLSL` in front of `fs` and `toEye` in front of
 `vs`; solid at full fade; see-through ones pass `more: { transparent: true, depthWrite: false, ... }`; write the set's fade
 `uA` into alpha), `net`, `gh`, `height(p)`, `route`, `lift(u, v)`, `arc(u, v)` (`sets/arcs.js`), `H` (the towers' heights as
-last drawn), `eye`, `dist`, `xr`.
+last drawn), `eye`, `dist`, `xr`, `lean` (how far the view is from the ground, for what thins out as it comes down: on a
+page the eye's own way, in a headset the seat's, `GL.rig`: there nothing thins out, goes or comes because a head moves).
 
 `LG.GLSL` gives a fragment: `sunLight(mu)`, `skyLight(mu)` (mu = dot(place, uSun)), `haze(colour, place, toEye, mu, height)`,
 `finish(colour)` (light to screen: every lit thing ends in it), `cloudAt(p)` (a place in the clouds' drifting frame: cloud
@@ -48,7 +50,8 @@ has a faint moon of its own (`uMoon`, over the dark side, worked out from `uSun`
 The sea (in `earth.js`'s two ground programs) has a dark, nearly flat colour of its own: depth, the banks' and rivers' own colours from
 `tCol`, near by a little milk along the shores. No wave is ever drawn into that colour. Wind, slicks and swell (`seaFace` on a page,
 three reads of `tVol` in a headset) only say how rough the water is and how it leans, so they show where the sun, or by night the
-moon, shines back from it (`shine`) and nowhere else. Ice is a white shoal poleward of about 50 degrees; elsewhere a white shoal is mud
+moon, shines back from it (`shine`) and nowhere else. Broad patches of wind and calm give that light its ragged edge: without them it is a
+round white ball, the first thing anyone sees. Ice is a white shoal poleward of about 50 degrees; elsewhere a white shoal is mud
 or coral.
 
 Render order: ground 0, shadows and ground decals 1 to 2 (the highlights' shade 2, airfields 2.1, their buildings 2.2),
