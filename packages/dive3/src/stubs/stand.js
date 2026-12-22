@@ -206,13 +206,16 @@ const stAdd = (...L) => ({
 // D3_* call gave], labels, drawn, rings() -> [k0, k1] (the land's rings it needs, made over several steps) }
 function stStand(K, key, o) {
   const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey);
-  let P = null;
+  let P = null, run = null;
   const F0 = () => set.F || [0, 0, 0];
   return Object.assign(set, {
     L, Lkey, child: diveChild(key), files: o.files || [], far: o.far || null, prime: [], labels: o.labels || [], stand: true,
     build(K2, F) {
       if (o.rings && stRowsReady(...o.rings())) return true;
-      const parts = o.parts(F, L, set), own = parts.filter(p => p.levels), more = parts.filter(p => p.update);
+      // (parts may be a generator: it yields where it can stop, and goes on in the next step once 25 ms are gone)
+      let parts = run || o.parts(F, L, set);
+      if (typeof parts.next === 'function') { run = parts; const t0 = performance.now(); let r; do r = run.next(); while (!r.done && performance.now() - t0 < 25); if (!r.done) return true; parts = r.value; run = null; }
+      const own = parts.filter(p => p.levels), more = parts.filter(p => p.update);
       P = stAdd(...(own.length ? [stParts(set, L, own)] : []), ...more);
       set.group.traverse(o => { if (o.geometry) set.prime.push(o.geometry); });
       return false;
@@ -241,8 +244,9 @@ const ST_RE = () => ZF('size_earth') / 2, ST_Q = 1.085, ST_N = 96;
 const stRing = r => Math.round(Math.log(r) / Math.log(ST_Q));               // (the ring at about r metres)
 const stFoot = () => PL.body.blanketTop - PL.body.Fo[2] - 0.012;            // (the ground under the focus, m)
 let ST_MASK = null, ST_RIVER = null, ST_REF = null;
+function stMasks() { if (ST_MASK) return false; ST_MASK = { land: geoMask(GEO.land), patch: geoMask(GEO.patch) }; ST_REF = geoLocal(PL.geo.spot[0], PL.geo.spot[1]); return true; }   // (true: made now, a load step of its own)
 function stLandAt(e, n) {   // land 1, sea 0 at metres east and north of the spot
-  if (!ST_MASK) { ST_MASK = { land: geoMask(GEO.land), patch: geoMask(GEO.patch) }; ST_REF = geoLocal(PL.geo.spot[0], PL.geo.spot[1]); }
+  stMasks();
   const x = e / 1000 + ST_REF[0], y = n / 1000 + ST_REF[1], P = GEO.patch, i = Math.round(x / P.km + P.w / 2), j = Math.round(P.h / 2 - y / P.km);
   if (i >= 1 && j >= 1 && i < P.w - 1 && j < P.h - 1) { let s = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) s += ST_MASK.patch[(j + b) * P.w + i + a] ? 1 : 0; return s / 9; }
   const g = geoLatLon(x, y), M = GEO.land, u = ((Math.round((g[1] + 180) / 360 * M.w) % M.w) + M.w) % M.w, v = Math.max(1, Math.min(M.h - 2, Math.round((90 - g[0]) / 180 * M.h)));
@@ -283,18 +287,24 @@ function stRow(k) {
   return o;
 }
 // the rows of rings k0 (null: down to the foot itself) to k1, from the rim inwards, so a draw range drops what a child has
-// taken over; stRowsReady makes them for at most about 40 ms a call (true: there is more to do)
+// taken over; stRowsReady makes them for at most about 25 ms a call (a Quest 3 takes twice what a laptop takes over them) (true: there is more to do)
 const stRows = (k0, k1) => { const rows = []; for (let k = k1; k >= (k0 === null ? 0 : k0); k--) rows.push(k); if (k0 === null) rows.push(null); return rows; };
-function stRowsReady(k0, k1) { const t0 = performance.now(); for (const k of stRows(k0, k1)) if (!ST_ROW.has(k)) { if (performance.now() - t0 > 40) return true; stRow(k); } return false; }
+function stRowsReady(k0, k1) { if (stMasks()) return true; const t0 = performance.now(); for (const k of stRows(k0, k1)) if (!ST_ROW.has(k)) { if (performance.now() - t0 > 25) return true; stRow(k); } return false; }
 // the part of the land from ring k0 to k1, for a level: its unit in metres, its turn undone
 function stGround(key, k0, k1) {
   const m = new StMesh(), U = ZF(DIVE_LKEY[key]) / 2, qi = dqInv(DIVE.Q[key]), rows = stRows(k0, k1).map(stRow), v = (A, i) => dqRot(qi, [A[3 * i], A[3 * i + 1], A[3 * i + 2]]);
   m.rings(rows.length, ST_N, (j, i) => [v(rows[j].P, i).map(x => x / U), v(rows[j].N, i), { col: rows[j].C[i], rough: .8 }]);
   return m.geo();
 }
+// No triangle of a ground is smaller than a pixel: inside 36 px of the focus (ST_PIN units) every corner goes to the foot itself, so what is
+// left there is one fan. Rings of a pixel and less, thousands of them on a few pixels, were the ragged black hole a Quest 3 showed at the
+// focus from the Earth to the park (22 December 2026). A child's ground takes over once its own rim is past that
+// and it is drawn at all (stHand: its key, the ring of its rim)
+const ST_PIN = 36 / DIVE_PX, stHand = (key, k) => Math.min(stOnAt(key), Math.log10(2 * DIVE_PX * Math.pow(ST_Q, k) / 40));
+const ST_PINNED = 'uniform highp vec4 uPin; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d, d) < uPin.w) p = uPin.xyz; }';
 // a ground's part: whole while the child is not drawn yet (Z over `hand`), then without what lies inside ring k0
 function stLand(key, k0, k1, hand, share, o = {}) {
-  const g = stGround(key, hand === null ? k0 : hand === 99 ? k0 : null, k1), full = g.index.count, cut = 6 * ST_N * (k1 - k0);
+  const g = stGround(key, hand === null ? k0 : hand === 99 ? k0 : null, k1), full = g.index.count, cut = 6 * ST_N * (k1 - k0), P = g.attributes.position, mx = g.userData.box[1][0], e = P.count - 1, uPin = { value: new THREE.Vector4(P.getX(e) * mx, P.getY(e) * mx, P.getZ(e) * mx, 0) }, L = ZL(DIVE_LKEY[key]), foot = hand !== 99 && (hand !== null || k0 === null);
   const n = Z => (hand !== null && Z <= hand ? cut : full);
-  return Object.assign({ name: 'ground', levels: [{ px: 0, geo: g }], mat: (l, geo) => D3.mat('dry', { geo, pull: o.pull }), share, tris: Z => n(Z) / 3, set(Z, U, mesh) { mesh.geometry.setDrawRange(0, n(Z)); } }, o);
+  return Object.assign({ name: 'ground', levels: [{ px: 0, geo: g }], mat: (l, geo) => D3.mat('dry', { geo, pull: o.pull, move: ST_PINNED, uniforms: { uPin } }), share, tris: Z => n(Z) / 3, set(Z, U, mesh) { mesh.geometry.setDrawRange(0, n(Z)); uPin.value.w = foot ? Math.pow(ST_PIN * Math.pow(10, Z - L), 2) : 0; } }, o);
 }

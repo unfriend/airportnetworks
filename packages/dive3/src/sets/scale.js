@@ -84,8 +84,8 @@ const SCALE_MARKS = (() => {
 // the ladder's height (view units) of a log10 size, and back, in the layout drawn now
 const scaleLadY = L => SCALE.lay.top - (SCALE.nTop - L) * SCALE.lay.per;
 const scaleLadZ = y => SCALE.nTop - (SCALE.lay.top - y) / SCALE.lay.per;
-// the read-out: [the band's name, 'the view: about 3 km across'] (at most 10 Hz on a page: the engine asks)
-const scaleReadout = Z => [diveBandAtZ(Z).name, 'the view: ' + diveSize(Math.pow(10, Z)) + ' across'];
+// the read-out: [the band's name, 'This view: about 3 km across'] (at most 10 Hz on a page: the engine asks)
+const scaleReadout = Z => [diveBandAtZ(Z).name, diveView(Math.pow(10, Z))];
 
 // the soft shadow behind the labels on a page (on), and in a headset's VR ball (off until a bench A/B: more blended pixels
 // in the labels' draw; around you the ladder is hidden while the story plays; in AR it always stands).

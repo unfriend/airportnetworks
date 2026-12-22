@@ -359,16 +359,23 @@ const diveDrawn = Z => DIVE_CHAIN.filter((k, i) => diveOn(i, Z));
 // --------------------------------------------------------------------------------------- the bench's switches --
 // Read through HOST.bench.ab, only in a bench job (a page without the bench gives the default): dive3.off (a comma list of
 // levels and of the parts blanket, inner, cells and back, the backdrop, not to draw), dive3.asvr (an AR session drawn as VR), dive3.fill
-// (a probe: one opaque layer over each eye at so many operations a pixel). look.js reads dive3.strip, .grain and .cap the
-// same way. This device's only, in memory; never in state().
+// (a probe: one opaque layer over each eye at so many operations a pixel); what one part of the light costs is measured by dive3.probe
+// (probe.js). This device's only, in memory; never in state().
 function dive3Ab(name, dflt) { return typeof HOST === 'undefined' || !HOST.bench || !HOST.bench.ab ? dflt : HOST.bench.ab('dive3.' + name, dflt); }
 const DIVE_PARTS = ['blanket', 'inner', 'cells', 'back'];
 // what not to draw, after diveApply: a level by its key, a part by its group's name ('d3:blanket' and so on)
+// (the levels and the backdrop are set again every frame by diveApply; the other parts are shown again here once they are let go)
+const DIVE_WAS = { off: '', parts: null };
 function diveOff(off) {
-  if (!off) return;
+  off = off || ''; if (!off && !DIVE_WAS.off) return;
   const l = ',' + off + ',';
+  if (off !== DIVE_WAS.off) {
+    if (!DIVE_WAS.parts) { DIVE_WAS.parts = []; DIVE.root.traverse(o => { if (o.name !== 'd3:back' && DIVE_PARTS.includes(o.name.slice(3)) && o.name.startsWith('d3:')) DIVE_WAS.parts.push(o); }); }
+    for (const o of DIVE_WAS.parts) o.visible = l.indexOf(',' + o.name.slice(3) + ',') < 0;
+    DIVE_WAS.off = off;
+  }
   for (const k of DIVE_CHAIN) if (l.indexOf(',' + k + ',') >= 0) DIVE.sets[k].group.visible = false;
-  for (const p of DIVE_PARTS) if (l.indexOf(',' + p + ',') >= 0) DIVE.root.traverse(o => { if (o.name === 'd3:' + p) o.visible = false; });
+  if (DIVE.bg && l.indexOf(',back,') >= 0) DIVE.bg.visible = false;
 }
 // the probe: a triangle over the whole view, drawn last, opaque, that spends n operations a pixel (multiply and add, four
 // channels a turn, so 8 a turn) and writes no depth; made the first time it is asked for
@@ -398,6 +405,9 @@ function diveSize(m) {
   const n = g * Math.pow(10, e);
   return `about ${n >= 1 ? Math.round(n).toLocaleString('en-GB') : String(+n.toPrecision(1))} ${u[1]}`;
 }
+
+// the one line both panels say of it (never the band's name before it: "The nucleus: about 1 µm across" read as the nucleus's own size)
+const diveView = m => `This view: ${diveSize(m)} across`;
 
 // the area of a disc of radius rho whose centre is c from the centre of a disc of radius v, inside it, as a fraction of
 // the second disc's area

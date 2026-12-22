@@ -18,8 +18,8 @@ SETS.park = function (K) {
     for (let i = 0; i < 15; i++) { W.ball(on(i / 15 * 2 * Math.PI, R, 0), 2.4 / U, 4, 6, { col: red }); W.tube([on(0, 0, 0), on(i / 15 * 2 * Math.PI, R, 0)], .25 / U, 3, { col: grey }); }
     for (const d of [-1, 1]) for (const e of [-1, 1]) W.tube([on(0, 0, 0), at(we + al[0] * 17 * e + ax[0] * 9 * d, wn + al[1] * 17 * e + ax[1] * 9 * d)], .9 / U, 5, { col: grey });
     return [
-      stLand('park', stRing(400), stRing(4e3), stOnAt('picnic'), .7, { pull: true, to: .3 }),
-      { name: 'wheel', size: H / U, at: at(we, wn, H / 2), levels: [{ px: 8, geo: W.geo() }], mat: (l, geo) => D3.mat('dry', { geo, pull: true }), share: .02, to: -.7 },
+      stLand('park', stRing(400), stRing(4e3), stHand('picnic', stRing(400)), .7, { pull: true, from: stHand('park', stRing(4e3)), to: .3 }),
+      { name: 'wheel', size: H / U, at: at(we, wn, H / 2), levels: [{ px: 8, geo: W.geo() }], mat: (l, geo) => D3.mat('dry', { geo, pull: true }), share: .02, min: 60, to: -.7 },   // (under 60 px its tubes are thinner than a pixel and show as a ring of dots)
       { name: 'trees', size: 11 / U, levels: [{ px: 8, geo: stCrowd(tree, list) }], mat: (l, geo) => D3.mat('leaf', { geo, crowd: true, pull: true }), share: .3, over: 1.3, to: -.7 },
     ];
   } });

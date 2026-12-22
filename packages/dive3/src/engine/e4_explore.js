@@ -59,7 +59,7 @@ function diveZoomSync(now) {
   const rd = $('#dzRead');
   if (!rd || !rd.firstChild) return;
   DZS.at = now; DZS.ze = X.ze;
-  const s = scaleReadout(X.ze).join(': ');
+  const s = scaleReadout(X.ze).join('. ');
   if (rd.firstChild.nodeValue !== s) rd.firstChild.nodeValue = s;
   const b = diveBandAtZ(X.ze);
   if (b === DZS.b) return;
@@ -132,7 +132,7 @@ function renderZoom() {
     <div class="chips">${DIVE_BANDS.map(c => chip(`data-act="z" data-b="${c.key}" data-v="${((c.z0 + c.z1) / 2).toFixed(3)}"`, esc(c.name), c === b)).join('')}</div>
     <p class="grp-h">Zoom: the Earth at the top, the helix at the foot</p>
     <div style="display:flex;gap:14px;align-items:stretch"><input id="dzSlider" type="range" min="${Z_BOT}" max="${Z_TOP}" step="0.01" value="${X.ze}" aria-label="Zoom: log10 of the view's width in metres" aria-orientation="vertical" style="writing-mode:vertical-lr;direction:rtl;height:200px;width:28px;margin:0">
-    <p class="sub" id="dzRead" style="margin:0">${esc(scaleReadout(X.ze).join(': '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;
+    <p class="sub" id="dzRead" style="margin:0">${esc(scaleReadout(X.ze).join('. '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;
   renderLens(pane);
 }
 // the camera's effects (LENS: air, blur, glow), this device's own choice. On the page only: a headset draws none, so the
