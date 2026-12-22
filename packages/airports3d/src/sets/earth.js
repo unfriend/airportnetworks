@@ -4,6 +4,7 @@ const EARTH = W => {
   const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 };
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
   const surf = mat('ground', {
+    defines: { MEAN: (Math.log2(LG.F) - 7).toFixed(1) },
     uniforms: { uComm: UM },
     vs: `
 attribute float aH; varying vec3 vP, vV; varying float vH;
@@ -52,8 +53,8 @@ void main() {
     // woods: dark, clumped; fields between them where the land is level and neither forest nor desert: a patch, a tone
     float clump = smoothstep(0.38, 0.62, n4.a * 0.6 + n5.a * 0.4), farm = flat1 * smoothstep(0.025, 0.05, lum) * (1.0 - smoothstep(0.12, 0.20, lum)) * (1.0 - snow);
     alb *= mix(1.0, mix(0.55, 1.30, clump), close * (0.25 + 0.75 * green) * (1.0 - 0.8 * snow));
-    vec3 cq = p * 620.0 + (n3.rgb - 0.5) * 5.0, id = floor(cq); float wide = 620.0 * max(length(px3), length(py3)), tone = hash1(dot(id, vec3(1.0, 57.0, 113.0)));
-    alb *= 1.0 + (mix(vec3(0.62, 0.70, 0.66), vec3(1.50, 1.38, 1.12), tone) - 1.0) * farm * close * 0.75 * (1.0 - smoothstep(0.15, 0.6, wide));
+    vec3 cq = p * 620.0 + (n3.rgb - 0.5) * 1.8 + (n4.rgb - 0.5) * 0.5, id = floor(cq); float wide = 620.0 * max(length(px3), length(py3)), tone = hash1(dot(id, vec3(1.0, 57.0, 113.0)));
+    alb *= 1.0 + (mix(vec3(0.62, 0.70, 0.66), vec3(1.50, 1.38, 1.12), tone) - 1.0) * farm * close * 0.55 * (1.0 - smoothstep(0.15, 0.6, wide));
     // deserts: gravel and rock, paler sand blown over them
     float dry = smoothstep(0.10, 0.20, lum) * (1.0 - snow) * smoothstep(0.0, 0.25, (raw.r - raw.g) / (raw.r + 0.004)); alb *= mix(vec3(1.0), mix(vec3(0.80, 0.76, 0.73), vec3(1.05, 1.04, 1.03), smoothstep(0.32, 0.62, n3.a * 0.42 + n2.a * 0.30 + n4.a * 0.28)), dry * close);
     // bare rock where it is steep, through the snow too
@@ -92,12 +93,15 @@ void main() {
   vec3 water = mix(vec3(0.0075, 0.040, 0.066), vec3(0.0036, 0.0150, 0.040), sqrt(deep));
   // (from far off the open sea is nearly black, its blue the air's; the sea's ice lies over the water like a shoal, white and dull)
   float ice = shoal * smoothstep(0.22, 0.45, raw.g), wet = 1.0 - ice;
-  water *= (0.80 + 0.42 * str) * mix(1.0, 0.62, smoothstep(0.5, 1.6, dist)); water = mix(water, raw * (0.80 + 0.42 * mix(0.48, str, wet)), shoal * mix(0.90, 1.0, ice)); water = mix(water, water * vec3(0.16, 0.20, 0.24) + vec3(0.0004, 0.0008, 0.0016), stepped);
-  vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4) + (sky * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + sun * glint * shade * 2.2) * wet * (1.0 - 0.72 * stepped);
+  water *= (0.80 + 0.42 * str) * mix(1.0, 0.62, smoothstep(0.5, 1.6, dist)); water = mix(water, raw * (0.80 + 0.42 * mix(0.48, str, wet)), shoal * mix(0.90, 1.0, ice)); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
+  vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4) + (sky * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + sun * glint * shade * 2.2 * smoothstep(-0.02, 0.10, mu)) * wet * (1.0 - 0.72 * stepped);
   // (the sky in the water: deep blue overhead, pale near the horizon)
   // the surf: lines that run in to the shore and break up
   float sh = coast * 16.0, run = sin(sh * 6.2831 * 1.4 + uTime * 0.9 + (n1.a - 0.5) * 9.0);
   float foam = (1.0 - smoothstep(0.0, 0.9, sh)) * (0.20 + 0.80 * smoothstep(0.1, 0.95, run)) * smoothstep(0.42, 0.66, n2.a);
+#ifdef PAGE
+  foam *= smoothstep(-0.16, -0.02, (textureLod(tDat, p, MEAN).b * 255.0 - 128.0) / 127.0);      // (no surf on a lake or up a river's mouth: much land round about)
+#endif
   seaC = mix(seaC, vec3(0.62, 0.70, 0.74) * (sun * max(mu, 0.0) * shade + sky), foam * 0.42 * (1.0 - smoothstep(0.12, 0.55, dist)));
   c = mix(land, seaC, sea);
 
@@ -107,9 +111,9 @@ void main() {
     // a town is a web of lit streets, brighter where the town is wide, with dark gaps between them: no blob is ever white
     float web = 0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(n2.a - 0.5)));
 #ifdef PAGE
-    float mass = textureLod(tSky, p, 2.8).r, wide4 = 419.0 * 12.0 * max(length(px3), length(py3)), fine4 = 1.0 - smoothstep(0.35, 1.0, wide4);
-    float roads = 1.0 - smoothstep(0.0, 0.055, abs(n3.a - 0.5)), lanes = mix(0.28, 1.0 - smoothstep(0.0, 0.05, abs(n4.a - 0.5)), fine4), dots = mix(0.4, smoothstep(0.50, 0.66, n5.a), fine4);
-    web = mix(web, (0.05 + 0.85 * roads + 0.55 * lanes + 0.55 * dots) * (0.22 + 1.15 * mass * mass), close);
+    float mass = textureLod(tSky, p, 2.8).r, wide4 = 419.0 * 12.0 * max(length(px3), length(py3)), fine4 = 1.0 - smoothstep(0.70, 2.20, wide4);
+    float roads = 1.0 - smoothstep(0.0, 0.055, abs(n3.a - 0.5)), lanes = mix(0.28, 1.0 - smoothstep(0.0, 0.05, abs(n4.a - 0.5)), fine4), dots = mix(0.32, smoothstep(0.46, 0.68, n4.a * 0.45 + n5.a * 0.55), fine4);
+    web = mix(web, (0.04 + 0.30 * roads + 0.22 * lanes + (1.15 + 0.5 * roads) * dots) * (0.22 + 1.15 * mass * mass), close);
 #endif
     li *= web * min(1.0, 0.35 + vz); li = li / (1.0 + 0.8 * li);
     c += mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, li)) * li * 1.35 * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, under));
@@ -120,7 +124,7 @@ void main() {
   if (uComm > 0.003) {
     vec3 w = textureCube(tComm, p).rgb; float m = max(w.r, max(w.g, w.b)); w = mix(vec3(dot(w, vec3(0.33))), w, 0.80) / max(m, 0.03);
     float l = dot(c, vec3(0.30, 0.55, 0.15)), rel = clamp(dot(n, p * 0.60 + nn * 0.52 - e * 0.60) * 1.6, 0.0, 1.8);
-    c = mix(c, w * (l * 1.35 + 0.050 * rel * rel * (0.35 + 1.6 * sqrt(dot(raw, vec3(0.3, 0.6, 0.1))))), smoothstep(0.02, 0.80, m) * uComm * 0.55 * (1.0 - 0.85 * sea));
+    c = mix(c, w * (l * 1.35 + 0.075 * rel * rel * (0.35 + 1.6 * sqrt(dot(raw, vec3(0.3, 0.6, 0.1))))), smoothstep(0.02, 0.80, m) * uComm * 0.55 * (1.0 - 0.85 * sea));
   }
   gl_FragColor = vec4(finish(c), uA);
 }` });
@@ -146,7 +150,7 @@ void main() {
   float gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr, st = way / float(STEPS), mu = dot(p0, uSun);
   // how wide a pixel is there, and a step: nothing finer is read (inside the branch below the card could not tell); towards
   // the Earth's edge a pixel covers a long strip of cloud, and is read as wide
-  float px = max(length(dFdx(v)), length(dFdy(v))) * dist, fine = max(px, st * 0.75), g1 = clamp(gr, 0.03, 1.0), lp = max(0.0, log2(px * FACE * 0.64 / (sqrt(g1) * min(1.0, g1 / 0.12)))), lc = max(0.0, log2(fine * FACE * 0.64)), lv = max(0.0, log2(fine * 48.0 * 24.0));
+  float px = max(length(dFdx(v)), length(dFdy(v))) * dist, fine = max(px, st * 0.75), g1 = clamp(gr, 0.03, 1.0), lp = max(0.0, log2(px * FACE * 0.64 / (sqrt(g1) * min(1.0, g1 / 0.12)))), lc = max(0.0, log2(fine * FACE * 0.64)), lv = max(0.0, log2(max(px, st * 0.30) * 48.0 * 24.0));
   vec3 cv = cloudAt(v), cs = cloudAt(uSun), x0 = cloudAt(vP); vec4 n1 = texture(tVol, x0 * 6.0 + uTime * 0.0012);
   float far = smoothstep(0.42, 0.85, dist), day = smoothstep(-0.04, 0.55, mu);
 
@@ -166,10 +170,10 @@ void main() {
   float a = 0.0, lit = 0.0;
   float w0 = far < 1.0 ? textureLod(tSky, x0, FAR).b : 0.0, w1 = far < 1.0 ? textureLod(tSky, x0 - cv * way, FAR).b : 0.0;
   if (max(w0, w1) > 0.012) {
-    float was = -1.0, half1 = 0.13 - (n1.a - 0.5) * 0.25;
+    float was = -1.0, low1 = 1.0 + 2.5 * (1.0 - smoothstep(0.0, 0.14, gr)) * (1.0 - smoothstep(0.25, 0.80, dist)), half1 = 0.13 - (n1.a - 0.5) * 0.25;
     for (int i = 0; i <= STEPS; i++) {
       vec3 x = x0 - cv * st * float(i); float r = length(x), hh = clamp((r - C0) / CT, 0.0, 1.0);
-      float hk = mix(3.4, 0.85, smoothstep(0.10, 0.62, mix(w0, w1, float(i) / float(STEPS))));      // (a small cloud alone is a low one, not a post)
+      float hk = low1 * mix(3.4, 0.85, smoothstep(0.10, 0.62, mix(w0, w1, float(i) / float(STEPS))));      // (a small cloud alone is a low one, not a post; and none stands up like a wall behind the horizon of a near viewer)
       vec4 n2 = textureLod(tVol, x * 24.0 - uTime * 0.0030, lv);
       vec3 wp = (n2.rgb - 0.5) * 0.0020;
       float cov = min(1.0, cover(x + wp, lc) * 1.25);

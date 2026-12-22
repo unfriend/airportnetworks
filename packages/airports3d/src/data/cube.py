@@ -65,5 +65,5 @@ def shallows(c, water, icecon):
     q = np.clip((np.maximum(c[..., 1], c[..., 0]) - .075) / .27, 0, 1) * ice * np.clip((62 - lat) / 8, 0, 1); q = q * q * (3 - 2 * q)
     lin = np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); L = (lin @ np.array([.2126, .7152, .0722], 'f4'))[..., None]
     z = np.clip((lin[..., 2:] / (lin[..., 1:2] + 1e-4) - .62) / .5, 0, 1)
-    mud = (L + (lin - L) * .60) / (1 + 5 * L) * np.array([1.05, 1.0, 1.08], 'f4') * 1.05; reef = lin * np.array([1, .82, .78], 'f4') + np.array([.024, 0, 0], 'f4')
+    mud = (L + (lin - L) * .42) / (1 + 6 * L) * np.array([1.14, 1.0, 1.02], 'f4') * 1.05; reef = lin * np.array([1, .82, .78], 'f4') + np.array([.024, 0, 0], 'f4')
     return q, mud + (reef - mud) * z
