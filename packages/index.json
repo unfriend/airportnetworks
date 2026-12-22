@@ -692,8 +692,8 @@
       "icon": "airports3d.world",
       "needs": 350,
       "engine": 1,
-      "fp": "92bd6c68226f5f41",
-      "bytes": 30641480,
+      "fp": "86463c5bebead08e",
+      "bytes": 30641642,
       "files": {
         "audio/narration.mp3": "5f4b1b8b4f230902",
         "data/col1024-0.avif": "2c8989f86d581536",
@@ -918,7 +918,7 @@
         "data/sky2048-4.avif": "36a197721aa9b915",
         "data/sky2048-5.avif": "f3ac3369d2d07831",
         "icon.png": "ebcc54d5f870c3c0",
-        "main.js": "c9bbdf1b318c18b6",
+        "main.js": "f77786870568ecfb",
         "minis.js": "0e5cd1057e4e9a4c",
         "story.json": "d44ca5adf36efce6"
       }

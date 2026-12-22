@@ -2960,14 +2960,14 @@ void main() {
     }
 
     // ================= each frame: uniforms only =================
-    const from = new Map(), T0 = performance.now() - 10000, now = () => (performance.now() - T0) / 1000; let drawn = false, clock = 0;
+    const from = new Map(), T0 = performance.now() - 10000, now = () => (performance.now() - T0) / 1000; let drawn = false, clock = 0, fresh = -9;
     // a choice made in explore mode (the community shown alone, the airport picked): the change takes half a second of the
     // viewer's time, not the story's (taken back half way, it goes back from where it stands)
-    const turn = since => now() - Math.max(0, 0.5 - (now() - since));
+    const turn = since => { fresh = now(); return fresh - Math.max(0, 0.5 - (fresh - since)); };
     const eased = (u, v) => { if (u.y !== v) { from.set(u, u.x === v ? turn(from.get(u) || 0) : now()); u.x = drawn ? u.y : v; u.y = v; } u.z = Math.min(1, (now() - (from.get(u) || 0)) * 2); };
     const P = { t: 0, share: 1, seen: 1, fan: [0, 0], key: 0 };
     function update(S, t) {
-      clock = t; P.t = F.uT.value = ((t % M) + M) % M; F.uNow.value = now(); P.share = S.world_planes * (1 - 0.45 * Math.min(1, S.world_degh + S.world_btwh));   // (fewer while the towers stand: they are what is looked at)
+      clock = t; P.t = F.uT.value = ((t % M) + M) % M; F.uNow.value = now() - fresh < 0.6 ? now() : 1e5; P.share = S.world_planes * (1 - 0.45 * Math.min(1, S.world_degh + S.world_btwh));   // (fewer while the towers stand: they are what is looked at. uNow: the viewer's clock while something turns, else at rest, so the same time shows the same)
       F.uWC.value = S.world_wcomm;
       F.uCut.value.set(S.world_rnd, S.world_tgt, S.world_xrm); eased(F.uIso.value, S.world_iso); eased(F.uSel.value, S.world_sel);
       P.fan[0] = S.world_ams_a > 0 ? S.world_ams : 0; P.fan[1] = S.world_anc_a > 0 ? S.world_anc : 0; F.uFan.value.set(P.fan[0], P.fan[1]); big(S, t);
