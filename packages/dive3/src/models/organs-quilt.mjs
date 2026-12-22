@@ -1,50 +1,69 @@
-// A skin of cushions laid on a strip: fat lobules, muscle bundles. Each is a mesh of its own making (its outline, a shoulder, its
-// top), many-sided, no two alike, sewn to its neighbours along the thread between them, so nothing is thinned out of a field.
-import { rng, clamp, mix, add, sub, mul, mad, cross, norm, dot, dist } from '../../../../tools/forms/math.mjs';
-import { mesh, normals } from '../../../../tools/forms/mesh.mjs';
-import { weld } from '../../../../tools/forms/join.mjs';
+// The cut face of the belly's wall as a picture (organs.wall, and its slopes organs.wall.nrm): skin, fat in lobules of many sizes, a
+// pale sheath, three sheets of muscle, the arch of rib cartilage bedded in them, and at the foot the diaphragm or the lining.
+// Across: once round the opening, even along the way (bearing(t)); down: the layers, each its share of the height (SHARE).
+// A picture and no cushions of triangles: it is evened out by the card itself when it is far, so no thin line ever sparkles.
+import { SHARE, LONG, bearing, layers, arch, COL, clamp, mix, smooth, bell, noise3, mix3, fbm, mul, over } from './organs-base.mjs';
 
-// a flat many-sided outline [[q, v], ..] kept where nx q + nv v <= c
-const clip = (Q, nx, nv, c) => { const o = [], n = Q.length; for (let k = 0; k < n; k++) { const a = Q[k], b = Q[(k + 1) % n], fa = a[0] * nx + a[1] * nv - c, fb = b[0] * nx + b[1] * nv - c; if (fa <= 0) o.push(a); if (fa * fb < 0) { const t = fa / (fa - fb); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return o; };
-const middle = Q => { let A = 0, x = 0, y = 0; for (let k = 0; k < Q.length; k++) { const a = Q[k], b = Q[(k + 1) % Q.length], w = a[0] * b[1] - b[0] * a[1]; A += w; x += (a[0] + b[0]) * w; y += (a[1] + b[1]) * w; } return Math.abs(A) < 1e-12 ? Q[0].slice() : [x / (3 * A), y / (3 * A)]; };
+const n1 = noise3(501), n2 = noise3(503), n3 = noise3(505), hash = (i, j, s) => { const x = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return x - Math.floor(x); };
+const mod = (a, n) => ((a % n) + n) % n;
+// strewn cells of w x h mm, `wide` of them round: [how near the seam with the next one, mm; the cell's own chance; one more; 1 in the middle; how far from
+// its middle, in cells].
+// some: how much their sizes differ (a cell's weight pushes its seams out)
+function cells(a, y, w, h, s, o = {}) {
+  const wide = Math.round(LONG / w), W = LONG / wide, u = a / W + (o.lean || 0) * y / W, v = y / h, i0 = Math.floor(u), j0 = Math.floor(v), jit = o.jit === undefined ? 0.9 : o.jit, some = o.some || 0; let d0 = 1e9, d1 = 1e9, c = null, e = null;
+  for (let j = j0 - 2; j <= j0 + 2; j++) for (let i = i0 - 2; i <= i0 + 2; i++) { const k = mod(i, wide), x = (i + 0.5 + jit * (hash(k, j, s) - 0.5) - u) * W, z = (j + 0.5 + jit * (hash(k, j, s + 3) - 0.5) + (k % 2) * 0.5 * (o.brick || 0) - v) * h, q = Math.hypot(x / w, z / h) - some * (hash(k, j, s + 5) - 0.5); if (q < d0) { d1 = d0; e = c; d0 = q; c = [k, j, x, z]; } else if (q < d1) { d1 = q; e = [k, j, x, z]; } }
+  const m = Math.min(w, h); return [(d1 - d0) * m * 0.5, hash(c[0], c[1], s + 7), hash(c[0], c[1], s + 9), clamp(1 - d0 * 1.2), d0];
+}
+// what a place shows: a mm round, layer k at t of its thickness T (y: mm down in it), its bearing b -> [colour, height mm, wetness, hollow 0..1]
+const vary = (c, v) => mul(c, 1 + v);
+export function cut(a, b, k, t, T) {
+  const y = t * T, ca = Math.cos(a / LONG * 2 * Math.PI), sa = Math.sin(a / LONG * 2 * Math.PI), N = (n, s, z) => n(ca * LONG / 6.2832 / s, sa * LONG / 6.2832 / s, z), slow = 0.5 + 0.5 * N(n1, 17, y / 17);
+  if (k === 0) { const d = smooth(0.25, 0.9, y), g = N(n2, 1.1, y / 0.9); return [vary(mix3(COL.cutSkin, COL.derm, d), 0.06 * g + 0.05 * (slow - 0.5)), 0.05 * g, 0.16, 1 - 0.16 * smooth(0.8, 1, t)]; }
+  if (k === 1) {   // fat: soft round lobules like packed drops, in lobes, no two of a size; the valleys between them only a little darker than they are
+    const wa = 1.5 * N(n1, 7, y / 7 + 9), wy = 1.3 * N(n2, 7, y / 7 + 3), sa = 0.42 * N(n3, 1.5, y / 1.5), sy = 0.42 * N(n1, 1.5, y / 1.5 + 5), L = cells(a + wa + sa, y + wy + sy, 9.6, 7.8, 11, { some: 0.45 }), l = cells(a + 0.5 * wa + 1.3 * sa, y + 0.5 * wy + 1.3 * sy, 3.3, 2.9, 23, { some: 0.5, jit: 0.86 });
+    const round = d => Math.max(0, 1 - Math.max(0, d + 0.12) ** 2 * 1.75), p = round(l[4]), P = round(L[4] * 0.92), low = 1 - Math.exp(-l[0] / 0.30), deep = 1 - Math.exp(-L[0] / 0.55);
+    const q = mix3(COL.fat, COL.fatPale, clamp(0.05 + 0.5 * l[1] + 0.35 * (L[1] - 0.5) + 0.40 * smooth(0.3, 0.8, slow)));
+    return [mix3(mix3(q, COL.fatDeep, 0.30 * (1 - low) + 0.12 * (1 - p)), COL.veil, 0.55 * (1 - deep)), 0.55 * p + 0.62 * P + 0.16 * low, 0.24, mix(0.88, 1, low) * mix(0.82, 1, deep)];
+  }
+  if (k === 2) { const f = N(n2, 0.8, y / 6); return [vary(mix3(COL.sheath, COL.sheet, 0.5 + 0.4 * f), -0.05 * Math.abs(t - 0.5)), 0.25 * Math.sin(Math.PI * t), 0.34, mix(0.8, 1, Math.sin(Math.PI * t))]; }
+  if (k < 6) {   // muscle: outer and inner sheets cut across (round bundles), the middle one along (long ones)
+    const along = k === 4, edge = smooth(0, 0.5, y) * smooth(0, 0.5, T - y), big = along ? cells(a + 2.5 * N(n1, 9, y / 4), y + 0.8 * N(n2, 12, 1.5), 34, 1.55, 40, { some: 0.35, brick: 1 }) : cells(a, y, 6.4, 3.4, 40 + k, { some: 0.35, lean: k === 3 ? 0.55 : -0.4 });
+    const l = along ? cells(a, y + 0.8 * N(n2, 12, 1.5), 9, 0.52, 60, { some: 0.3 }) : cells(a + 0.3 * N(n3, 1.3, y / 1.3), y, 1.75, 1.15, 50 + k, { some: 0.45, lean: k === 3 ? 0.55 : -0.4 });
+    const e = big[0], f = l[0], line = bell(e / (along ? 0.16 : 0.22)) * 0.26 + bell(f / 0.09) * 0.08, tone = [0, 0, 0, 0.0, 0.10, -0.14][k];
+    const c = vary(mix3(mix3(COL.muscleDeep, COL.muscle, 0.55 + 0.45 * big[1]), COL.muscleLight, 0.22 * l[1] + 0.20 * slow), tone + 0.05 * (l[2] - 0.5));
+    // (a thin pale sheet between two of them)
+    const thin = Math.min(0.34, 0.07 * T), sheet = Math.max(k > 3 ? bell(y / thin) : 0, k < 5 ? bell((T - y) / thin) : 0);
+    return [mix3(mix3(c, COL.perim, line), COL.sheet, 0.62 * sheet), 0.40 * (1 - Math.exp(-e / 0.5)) + 0.09 * (1 - Math.exp(-f / 0.16)) + 0.3 * edge - 0.1, 0.28, mix(0.82, 1, 1 - Math.exp(-e / 0.35)) * mix(0.86, 1, edge)];
+  }
+  // the foot: the diaphragm where the liver lies under it, its fibres running down to it; else a little fat under the smooth lining
+  const o = over(b), dia = smooth(-150, -132, o) * smooth(52, 30, o), v = cells(a + 1.6 * N(n1, 9, y / 9), y, 1.35, 9, 71, { some: 0.4 }), rim = smooth(0.66, 0.80, t + 0.05 * N(n2, 4, 2));
+  const D = [mix3(mix3(COL.diaDeep, COL.dia, 0.35 + 0.65 * v[1]), COL.perim, 0.35 * bell(v[0] / 0.12) + 0.10 * slow), 0.35 * (1 - Math.exp(-v[0] / 0.3)), 0.34, mix(0.75, 1, 1 - Math.exp(-v[0] / 0.25))], g = cells(a + 0.4 * N(n3, 1.5, y / 1.5), y, 3.0, 2.5, 81, { some: 0.4 }), G = [mix3(mix3(COL.fat, COL.fatPale, 0.2 + 0.6 * g[1]), COL.fatDeep, 0.30 * bell(g[0] / 0.25)), 0.6 * Math.max(0, 1 - Math.max(0, g[4] + 0.1) ** 2 * 1.75), 0.22, mix(0.82, 1, 1 - Math.exp(-g[0] / 0.4))];
+  const M = i => mix(G[i], D[i], dia), low = [vary(mix3(COL.lining, COL.diaDeep, 0.22 * dia), 0.05 * N(n2, 3, 7)), 0.42, 0.42, 1];
+  return [mix3(mix3(G[0], D[0], dia), low[0], rim), mix(M(1), low[1], rim), mix(M(2), low[2], rim), mix(M(3), low[3], rim) * smooth(-0.02, 0.10, t + 0.02)];
+}
+// the arch: over the outer and the middle sheet; how far in from its border, -1 outside to 1 in its middle
+export const ARCH = [0.06, 0.66];   // (from, to: shares of the muscle's three sheets)
+export const archAt = (b, d, D) => { const w = arch(b), m0 = D[3], M = D[6] - D[3], c = m0 + M * (ARCH[0] + ARCH[1]) / 2, h = M * (ARCH[1] - ARCH[0]) / 2 * w; return w < 0.03 ? -1 : 1 - Math.abs(d - c) / Math.max(0.2, h); };
+const starts = SHARE.reduce((a, s) => [...a, a[a.length - 1] + s], [0]);
+export const layerAt = v => { v = clamp(v, 0, 0.99999) * starts[7]; let k = 0; while (k < 6 && v >= starts[k + 1]) k++; return [k, (v - starts[k]) / SHARE[k]]; };
+export const vOf = (k, t) => (starts[k] + SHARE[k] * t) / starts[7];
 
-// quilt(o) -> Mesh. The strip lies in (q, v): q 0..Q along it (wrap: it closes), v 0..V across; at(q, v) gives the place on it.
-//   d        how wide a cushion is, in those units      even: how often their places are evened out (2)
-//   high(c)  how far it stands proud, mm; c = { q, v, i, r } (r: its own chance, 0..1)
-//   size(q, v): how much wider than its neighbours (1): a few large among small ones
-//   step     mm between two corners of an outline       rings [[share of the outline, share of the height], ..] from the edge in
-//   skip(q, v): leave one out                           out: a direction that says which side is outside, at(q, v)'s own
-//   paint(c, k, p) -> { col, rough, wet, ao, .. }       k: 0 on the thread, 1 on top; run(q, v): a direction for its fibres
-export function quilt({ Q, V, wrap = true, at, d, even = 2, high, step = 1, rings = [[0.93, 0.42], [0.76, 0.76], [0.46, 0.96]], size, skip, out, paint, seed = 1, jitter = 0 }) {
-  const r = rng(seed), N = Math.max(3, Math.round(Q * V / (d * d * 0.87))), gap = (a, b) => { let x = Math.abs(a[0] - b[0]); if (wrap) x = Math.min(x, Q - x); return Math.hypot(x, a[1] - b[1]); };
-  let P = []; while (P.length < N) { let best = null, far = -1; for (let k = 0; k < 14; k++) { const p = [r() * Q, r() * V]; let m = Math.min(1e9, ...P.map(q => gap(p, q))); m = Math.min(m, d * 0.5 + Math.min(p[1], V - p[1]) * 2, wrap ? 1e9 : d * 0.5 + 2 * Math.min(p[0], Q - p[0])); if (size) m /= size(p[0], p[1]); if (m > far) { far = m; best = p; } } P.push(best); }
-  const cell = i => {
-    const p = P[i]; let C = [[p[0] - 3 * d, 0], [p[0] + 3 * d, 0], [p[0] + 3 * d, V], [p[0] - 3 * d, V]]; if (!wrap) { C = clip(C, -1, 0, 0); C = clip(C, 1, 0, Q); }
-    for (let j = 0; j < P.length; j++) for (const s of wrap ? [-Q, 0, Q] : [0]) { if (j === i && !s) continue; const q = [P[j][0] + s, P[j][1]], x = q[0] - p[0], y = q[1] - p[1]; if (x * x + y * y > 30 * d * d) continue; C = clip(C, x, y, (q[0] * q[0] + q[1] * q[1] - p[0] * p[0] - p[1] * p[1]) / 2); }
-    return C;
-  };
-  for (let e = 0; e < even; e++) P = P.map((p, i) => { const m = middle(cell(i)); return [wrap ? (m[0] + Q) % Q : m[0], m[1]]; });
-  if (jitter) P = P.map(p => [p[0] + (r() - 0.5) * jitter * d, clamp(p[1] + (r() - 0.5) * jitter * d, 0.02 * V, 0.98 * V)]);
-  const nrmAt = (q, v) => { const e = d * 0.03, v0 = Math.max(0, v - e), v1 = Math.min(V, v + e), n = norm(cross(sub(at(q + e, v), at(q - e, v)), sub(at(q, v1), at(q, v0)))); return n; };
-  const side = (() => { const q = Q * 0.31, v = V * 0.5; return dot(nrmAt(q, v), out(q, v)) < 0 ? -1 : 1; })();
-  const pos = [], idx = [], info = [], put = (p, c, k) => { pos.push(...p); info.push([c, k]); return pos.length / 3 - 1; };
-  P.forEach((p, i) => {
-    const C = cell(i), m = middle(C), c = { q: wrap ? (m[0] + Q) % Q : m[0], v: m[1], i, r: r(), r2: r() }; if (skip && skip(c.q, c.v)) return;
-    // the outline: every side cut into steps of its true length, the same from both cushions that share it
-    const E = []; for (let k = 0; k < C.length; k++) { const a = C[k], b = C[(k + 1) % C.length], l = dist(at(...a), at(...b)); if (l < 0.02 * step) continue; const n = Math.max(1, Math.round(l / step)); for (let e = 0; e < n; e++) E.push([a[0] + (b[0] - a[0]) * e / n, a[1] + (b[1] - a[1]) * e / n]); }
-    const n = E.length; if (n < 3) return; const H = high(c), tilt = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
-    const evened = (L, t) => { for (let e = 0; e < t; e++) L = L.map((q, k) => { const a = L[(k + n - 1) % n], b = L[(k + 1) % n]; return [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4]; }); return L; };
-    let last = E.map(e => put(at(...e), c, 0)), L = E;
-    rings.forEach(([w, h], j) => {
-      L = evened(L, 1); const now = L.map(e => { const x = m[0] + (e[0] - m[0]) * w, y = m[1] + (e[1] - m[1]) * w, g = h * H * (1 + tilt[0] * (e[0] - m[0]) / d + tilt[1] * (e[1] - m[1]) / d); return put(mad(at(x, y), nrmAt(x, y), side * g), c, h); });
-      for (let k = 0; k < n; k++) { const a = last[k], b = last[(k + 1) % n], e = now[(k + 1) % n], f = now[k]; idx.push(a, b, e, a, e, f); } last = now;
-    });
-    // the top: a fan where it is round, a zigzag across where it is long (so it follows a bent strand)
-    const T = last.map((v, k) => [v, L[k]]), D = T.map(q => dist([pos[3 * q[0]], pos[3 * q[0] + 1], pos[3 * q[0] + 2]], at(...m))), long = Math.max(...D) / Math.max(1e-6, Math.min(...D)); if (long < 2) { const o = put(mad(at(...m), nrmAt(...m), side * H), c, 1); for (let k = 0; k < n; k++) idx.push(last[k], last[(k + 1) % n], o); return; }
-    let a = D.indexOf(Math.max(...D)), b = (a + 1) % n, e = (a + n - 1) % n; while (b !== e) { const pa = last[b], pb = last[e], nb = (b + 1) % n, ne = (e + n - 1) % n, l = (i, j) => Math.hypot(pos[3 * i] - pos[3 * j], pos[3 * i + 1] - pos[3 * j + 1], pos[3 * i + 2] - pos[3 * j + 2]); idx.push(last[a], pa, pb); if (nb === e || (ne !== b && l(last[ne], pa) < l(last[nb], pb))) { a = e; e = ne; } else { a = b; b = nb; } if (a === b || a === e) break; }
-  });
-  let o = mesh(pos, idx); normals(o);
-  { let s = 0; for (let i = 0; i < idx.length; i += 3) { const [c] = info[idx[i]], u = out(c.q, c.v); s += dot([o.nrm[3 * idx[i]], o.nrm[3 * idx[i] + 1], o.nrm[3 * idx[i] + 2]], u); } if (s < 0) { for (let i = 0; i < o.idx.length; i += 3) { const t = o.idx[i]; o.idx[i] = o.idx[i + 1]; o.idx[i + 1] = t; } normals(o); } }
-  info.forEach(([c, k], i) => { const q = paint(c, k, [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]]); o.col.set(q.col, 3 * i); o.rough[i] = q.rough; o.ao[i] = q.ao === undefined ? 1 : q.ao; o.kind.set([q.part || 0, Math.round(255 * q.wet), (q.grain || 0) + 32 * Math.round(7 * (q.strength || 0)), Math.round(255 * (q.move || 0))], 4 * i); });
-  o = weld(o, { eps: 2e-3, angle: 180 }); normals(o); return o;
+// the picture and its slopes: { col, nrm }. In the slopes' picture blue is the hollow (shade between lobules), in the colour's alpha the wetness
+export function picture(F, W = 2560, H = 384) {
+  const col = new Uint8Array(4 * W * H), nrm = new Uint8Array(4 * W * H), hgt = new Float32Array(W * H), hol = new Float32Array(W * H), mm = new Float32Array(W), sRGB = F.toSrgb;
+  for (let x = 0; x < W; x++) {
+    const t = (x + 0.5) / W, b = bearing(t), D = layers(b), a = t * LONG;
+    for (let y = 0; y < H; y++) {
+      const [k, s] = layerAt((y + 0.5) / H), T = D[k + 1] - D[k], d = D[k] + s * T; let [c, h, w, q] = cut(a, b, k, s, T);
+      if (k > 2 && k < 6) { const e = archAt(b, d, D); if (e > -0.6) { const M = (D[6] - D[3]) * 0.30 * arch(b), z = e * M, there = smooth(0.05, 0.35, arch(b)), on = smooth(-0.15, 0.25, z) * there, g = 0.5 + 0.5 * fbm(n1, a / 9, d / 5, 3, 2); c = mix3(vary(c, -0.22 * there * bell(z / 0.5)), mix3(mix3(COL.cartWarm, COL.sheet, 0.6 * bell((z - 0.3) / 0.6)), COL.cart, 0.25 + 0.4 * g), on); h = mix(h - 0.3 * there * bell(z / 0.5), 0.5 + 0.10 * g, on); w = mix(w, 0.34, on); q = mix(q * (1 - 0.2 * there * bell(z / 0.6)), 1, on); } }
+      const i = y * W + x; hgt[i] = h; hol[i] = q; for (let e = 0; e < 3; e++) col[4 * i + e] = Math.round(255 * clamp(sRGB(clamp(c[e])))); col[4 * i + 3] = Math.round(255 * clamp(w));
+    }
+    mm[x] = D[7] / H;   // (about: how many mm a pixel is down)
+  }
+  const dx = LONG / W;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, u = (hgt[y * W + (x + 1) % W] - hgt[y * W + (x + W - 1) % W]) / (2 * dx), v = (hgt[Math.min(H - 1, y + 1) * W + x] - hgt[Math.max(0, y - 1) * W + x]) / (2 * Math.max(0.05, mm[x]));
+    nrm[4 * i] = Math.round(127.5 + 127.5 * clamp(u / 1.6, -1, 1)); nrm[4 * i + 1] = Math.round(127.5 + 127.5 * clamp(v / 1.6, -1, 1)); nrm[4 * i + 2] = Math.round(255 * clamp(hol[i])); nrm[4 * i + 3] = 255;
+  }
+  return { col: { w: W, h: H, data: col, alpha: true }, nrm: { w: W, h: H, data: nrm } };
 }
