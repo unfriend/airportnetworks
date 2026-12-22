@@ -199,10 +199,11 @@ flat varying vec2 vGx;
   // what lies behind everything, seen from the placed seat along e: the one text for the backdrop and for the colour every far
   // or shut surface goes over into, so where a thing has gone nothing of it is left to see
   const FARC = `
-vec3 d3Far(vec3 e) {
-  vec3 D = normalize(e); float k = clamp(dot(D, uKey) * 0.5 + 0.5, 0.0, 1.0), h = clamp(1.0 - D.y, 0.0, 1.0);
+vec3 d3Look(vec3 D) {
+  float k = dot(D, uKey) * 0.5 + 0.5, h = min(1.0 - D.y, 1.0);
   return mix(uTop, uMed.rgb, h * h * h) * (0.75 + 0.6 * k * k + 0.25 * D.y);
 }
+vec3 d3Far(vec3 e) { return d3Look(normalize(e)); }
 `;
   // haze a vertex (or, with haze: 'pixel', a pixel), measured from the seat, never from your head: vHz.x how much of the colour
   // behind has come over it, vHz.y (1 but in AR's far band) how much of it stands before your room. d3Shut: the closing zone,
@@ -215,8 +216,8 @@ float d3Shut(float r) { float g = uGone * uGone; return max(smoothstep(uClose.x 
 ${SHUTC}#endif
 `;
   const HAZE = SHUT + `
-void d3Haze(vec3 p) {
-  float r = dot(p, p), k = exp2(-uHaze.x * max(distance(p, uSeat) - uHaze.y, 0.0)) * (1.0 - d3Shut(r));
+void d3Haze(vec3 p, float d) {   // (d: how far p is from the seat)
+  float r = dot(p, p), k = exp2(-uHaze.x * max(d - uHaze.y, 0.0)) * (1.0 - d3Shut(r));
   vHz = vec2(max(1.0 - k, uShare), clamp(uEdge.x - r * uEdge.y, 0.0, 1.0));
 }
 `;
@@ -313,7 +314,7 @@ void main() {
   vP = d3Pull(vP);
 #endif
 #ifdef D3_HAZEV
-  d3Haze(vP);
+  d3Haze(vP, distance(vP, uSeat));
 #endif
 #ifndef D3_HPX
   { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
@@ -379,7 +380,7 @@ void main() {
   vP = d3Pull(vP);
 #endif
 #ifdef D3_HAZEV
-  d3Haze(vP);
+  d3Haze(vP, distance(vP, uSeat));
 #endif
   vV = (uCI * vec4(cameraPosition, 1.0)).xyz - vP;
   vec4 mv = viewMatrix * (uRootW * vec4(vP, 1.0));
@@ -582,7 +583,7 @@ void main() {
   if (d3Cov <= 0.0) discard;
 #endif
 #ifdef D3_HPX
-  d3Haze(vP); { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
+  { vec3 e = vP - uSeat; float d = length(e); d3Haze(vP, d); vFar = vec4(d3Look(e / d), d); }
 #endif
   d3Hz = vHz;
 #ifndef D3_NOV

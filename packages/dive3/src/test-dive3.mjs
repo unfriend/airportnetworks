@@ -306,7 +306,8 @@ const isCap = m => !!(m.userData && m.userData.d3 && m.userData.d3.cut === 'cap'
 // drawn, without a cut and with one; free: what nothing covers; caps: [{ k: its set, name, family, ops, n, up }], each cut thing
 // drawn alone, every pixel of every triangle adding one (up: of it over the cut) }. Gives Map(Z to 3 places -> that), seen the
 // way (level, or at the focus) that costs more. A name in Zs: that probe of sets/probe.js instead, seen level
-const LINE = { op: .006, hidden: .65, tris: 1.5 }, lineMs = (e, tris) => LINE.op * e + LINE.tris * tris / 1e5, eyeOps = e => e.ops + e.capOps + LINE.hidden * Math.max(0, e.caps.reduce((a, c) => a + c.n * c.ops, 0) - e.capOps) + 54 * e.free;
+// (BACK: what a pixel of the backdrop costs, counted like all others. A material that melts goes among the see-through things and back: its double does the same)
+const BACK = G('D3').ops(G('D3').mat('haze', {})).f, LINE = { op: .006, hidden: .65, tris: 1.5 }, lineMs = (e, tris) => LINE.op * e + LINE.tris * tris / 1e5, eyeOps = e => e.ops + e.capOps + LINE.hidden * Math.max(0, e.caps.reduce((a, c) => a + c.n * c.ops, 0) - e.capOps) + BACK * e.free;
 async function eyeCount(Zs) {
   const { serve } = await import('../../../tools/lib/serve.mjs'), { launch } = await import('../../../tools/lib/browser.mjs'), srv = await serve(root), b = await launch('soft'), out = new Map();
   try {
@@ -317,7 +318,7 @@ async function eyeCount(Zs) {
     for (let i = 0; i < Zs.length; i += 8) for (const [z, l] of await pg.evaluate(zs => {
       const W = 150, H = 157, T = window.__cutT = window.__cutT || { rt: new THREE.WebGLRenderTarget(W, H), rf: new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }), mats: new Map(), px: new Uint8Array(4 * W * H), pf: new Uint16Array(4 * W * H), n: { value: new THREE.Vector4() } }, res = [], cap = m => m.userData.d3 && m.userData.d3.cut === 'cap';
       // how: 0 a cut thing's every pixel, 1 what passes the depth in the order of drawing: (layers, operations) of the uncut in r and g, of the cut in b and a
-      const one = (m, how) => { const key = m.uuid + how; let c = T.mats.get(key); if (c) return c; c = m.clone(); for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k]; T.mats.set(key, c); const o = (D3.ops(m).f / 256).toFixed(5);
+      const one = (m, how) => { const key = m.uuid + how; let c = T.mats.get(key); if (c) { c.transparent = how ? m.transparent : false; return c; } c = m.clone(); for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k]; T.mats.set(key, c); const o = (D3.ops(m).f / 256).toFixed(5);
         c.fragmentShader = m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + (how ? `\nvoid main() { d3Main0(); gl_FragColor = vec4(${cap(m) ? `0.0, 0.0, 1.0, ${o}` : `1.0, ${o}, 0.0, 0.0`}); }` : '\nvoid main() { gl_FragColor = vec4(1.0, step(uCut, vP.y), 0.0, 0.0) / 255.0; }');
         c.transparent = how ? m.transparent : false; c.alphaToCoverage = false; c.blending = THREE.CustomBlending; c.blendEquationAlpha = c.blendSrcAlpha = c.blendDstAlpha = null; c.blendSrc = c.blendDst = THREE.OneFactor; c.depthTest = c.depthWrite = !!how; if (how) { c.depthWrite = m.depthWrite; c.depthTest = m.depthTest; } return c; };
       renderer.setClearColor(0, 0);
@@ -374,7 +375,7 @@ if (want('H')) {
         if (n > .1 && n > 1.25 * cut[0]) { const s = short.get(k) || { by: 0 }; if (n - cut[0] > s.by) short.set(k, { by: n - cut[0], stand: !!sets[k].stand, say: `${k} at Z ${z.toFixed(2)}: load() says ${cut[0].toFixed(2)} layers for ${names.join(', ')}, their triangles shade ${n.toFixed(2)} (${seen.reduce((a, m) => a + m.up, 0).toFixed(2)} of it over the cut)` }); }
         by.push([lineMs(own, c.tris), `${k}${sets[k].stand ? ' (a stand-in)' : ''}`]);
       }
-      sum.ops = eye ? eyeOps(eye) : sum.ops + 54 * Math.max(0, 1 - shown);   // (the backdrop fills what nothing else does)
+      sum.ops = eye ? eyeOps(eye) : sum.ops + BACK * Math.max(0, 1 - shown);   // (the backdrop fills what nothing else does)
       sum.programs = progs.size; sum.ms = lineMs(sum.ops, sum.tris + sum.points);   // (a light costs what a triangle does)
       const L = two(z) ? LIM.two : LIM.settled;
       // (the worst of each limit in a chapter, and whose pixels cost most there)

@@ -2999,10 +2999,11 @@ flat varying vec2 vGx;
   // what lies behind everything, seen from the placed seat along e: the one text for the backdrop and for the colour every far
   // or shut surface goes over into, so where a thing has gone nothing of it is left to see
   const FARC = `
-vec3 d3Far(vec3 e) {
-  vec3 D = normalize(e); float k = clamp(dot(D, uKey) * 0.5 + 0.5, 0.0, 1.0), h = clamp(1.0 - D.y, 0.0, 1.0);
+vec3 d3Look(vec3 D) {
+  float k = dot(D, uKey) * 0.5 + 0.5, h = min(1.0 - D.y, 1.0);
   return mix(uTop, uMed.rgb, h * h * h) * (0.75 + 0.6 * k * k + 0.25 * D.y);
 }
+vec3 d3Far(vec3 e) { return d3Look(normalize(e)); }
 `;
   // haze a vertex (or, with haze: 'pixel', a pixel), measured from the seat, never from your head: vHz.x how much of the colour
   // behind has come over it, vHz.y (1 but in AR's far band) how much of it stands before your room. d3Shut: the closing zone,
@@ -3015,8 +3016,8 @@ float d3Shut(float r) { float g = uGone * uGone; return max(smoothstep(uClose.x 
 ${SHUTC}#endif
 `;
   const HAZE = SHUT + `
-void d3Haze(vec3 p) {
-  float r = dot(p, p), k = exp2(-uHaze.x * max(distance(p, uSeat) - uHaze.y, 0.0)) * (1.0 - d3Shut(r));
+void d3Haze(vec3 p, float d) {   // (d: how far p is from the seat)
+  float r = dot(p, p), k = exp2(-uHaze.x * max(d - uHaze.y, 0.0)) * (1.0 - d3Shut(r));
   vHz = vec2(max(1.0 - k, uShare), clamp(uEdge.x - r * uEdge.y, 0.0, 1.0));
 }
 `;
@@ -3113,7 +3114,7 @@ void main() {
   vP = d3Pull(vP);
 #endif
 #ifdef D3_HAZEV
-  d3Haze(vP);
+  d3Haze(vP, distance(vP, uSeat));
 #endif
 #ifndef D3_HPX
   { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
@@ -3179,7 +3180,7 @@ void main() {
   vP = d3Pull(vP);
 #endif
 #ifdef D3_HAZEV
-  d3Haze(vP);
+  d3Haze(vP, distance(vP, uSeat));
 #endif
   vV = (uCI * vec4(cameraPosition, 1.0)).xyz - vP;
   vec4 mv = viewMatrix * (uRootW * vec4(vP, 1.0));
@@ -3382,7 +3383,7 @@ void main() {
   if (d3Cov <= 0.0) discard;
 #endif
 #ifdef D3_HPX
-  d3Haze(vP); { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
+  { vec3 e = vP - uSeat; float d = length(e); d3Haze(vP, d); vFar = vec4(d3Look(e / d), d); }
 #endif
   d3Hz = vHz;
 #ifndef D3_NOV
@@ -5084,7 +5085,7 @@ void d3Body(inout Surf s, vec3 L) {
 const CITY_GMOVE = CITY_LIFT + `varying highp vec3 vAir, vWater; uniform highp vec3 uRim, uDusk, uSun, uAmb, uAir; uniform highp vec4 uEs, uOut; uniform float uFar;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = cityLift(p); vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) + 0.75) + 3.70; vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.8 * smoothstep(1.0, 3.0, w);
-  float r = max(vCol.r, uFar); vAir = mix(uDusk, uRim, r); vBake.x = 1.0 - r;
+  float r = max(vCol.r, uFar); vAir = mix(uDusk, uRim * mix(vec3(0.94, 0.78, 0.68), vec3(1.0), vCol.r), r); vBake.x = 1.0 - r;
   { float o = clamp(uOut.x - uOut.y * dot(p.xz, p.xz) + uOut.z * (sin(19.0 * p.x + 5.0 * p.z) + sin(23.0 * p.z - 7.0 * p.x)), 0.0, 1.0); vBake.w = o * o * (3.0 - 2.0 * o) * uOut.w; }
   // (the water is lit word for word as the region's river is, RIVER_MOVE in globe.js, its run through the town taken as one straight line: one river)
   mat3 B = mat3(uCI) * mat3(modelMatrix); vec3 e = ((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / dot(B[0], B[0]), V = normalize(e - p), S = normalize(vec3(uKey.x, 0.0, uKey.z)), H = vec3(-V.x, 0.0, -V.z);
@@ -5623,12 +5624,12 @@ function* D3_CELLS(set, K, F) {
   const hexIn = (x, z, r) => { const a = Math.abs(x), b = Math.abs(z); return a < r * .8660 && b < r - a * .57735; };
   const geoRide = function* (m) { for (let i = 1; i < m.p.length; i += 3) m.p[i] = -m.p[i]; return yield* m.geoing(); }, top = [.40, .11, .085];
   const cell = new StMesh().prism([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(p => [p[0] * (C.box[0] - 3e-7) / U, p[1] * (C.box[2] - 3e-7) / U]), -2.4e-5 / U, 0, { col: top, rough: .45, side: { col: [.36, .10, .08] } });
-  const list = [], red = [];
-  for (let j = -14; j <= 14; j++) for (let i = -24; i <= 24; i++) {
+  const list = [], red = [], redDeep = [];
+  for (let j = 14; j >= -14; j--) for (let i = -24; i <= 24; i++) {   // (from the seat's side on, so that a plate's pixels hide the ones behind it)
     if (i === -24 && j % 4 === 0) yield;
     const x = C.at[0] + i * pitch, z = j * apart, h = stHash(i + 31, j + 7);
     if (hexIn(x - S0[0], z - S0[1], R - 2.2e-5) && Math.hypot(x - S0[0], z - S0[1]) > 1.15e-4 && (i || j)) list.push({ p: [x / U, 0, z / U], tint: [.9 + .1 * h, .88 + .12 * stHash(j, i), .9] });
-    if (Math.abs(i) < 9 && Math.abs(j) < 4) for (const k of [.2, .7]) red.push({ p: [(x + pitch * (k + .2 * h)) / U, 6e-6 / U, (z + apart / 2) / U], s: 1, q: stYaw(3 * h) });
+    if (Math.abs(i) < 9 && Math.abs(j) < 4) for (const k of [.2, .7]) (j < -1 || j > 1 ? redDeep : red).push({ p: [(x + pitch * (k + .2 * h)) / U, 6e-6 / U, (z + apart / 2) / U], s: 1, q: stYaw(3 * h) });
   }
   const hex = Array.from({ length: 6 }, (_, k) => [(S0[0] + (R - 1.6e-5) * Math.sin(k * Math.PI / 3)) / U, (S0[1] + (R - 1.6e-5) * Math.cos(k * Math.PI / 3)) / U]);
   const floor = new StMesh().prism(hex, -1e-6 / U, 0, { col: top, rough: .45, side: { col: [.30, .07, .06] } }), disc = new StMesh().ball([0, 0, 0], [3.9e-6 / U, 1.3e-6 / U, 3.9e-6 / U], 4, 8, { col: [.62, .05, .04], rough: .3 });
@@ -5638,12 +5639,14 @@ function* D3_CELLS(set, K, F) {
   const uSink = { value: 0 }, down = 'uniform float uSink; void d3Move(inout vec3 p, inout vec3 n, vec4 at, vec4 q) { p.y += uSink; }', deep = Z => stSm(HAND, HAND - .35, Z);
   // (one program for the three: only the floor's two numbers ever move)
   const ride = (geo, d = none, y = none) => D3.mat('wet', { geo, cut: 'ride', side: THREE.DoubleSide, crowd: true, body: sink, move: down, uniforms: { uDeep: d, uSink: y } });
-  yield; const f0 = yield* geoRide(floor); yield; const floorG = yield* stCrowding(f0, [{ p: [0, 0, 0] }]); yield; const c0 = yield* geoRide(cell); yield; const plates = yield* stCrowding(c0, list); yield; const r0 = yield* geoRide(disc); yield; const reds = yield* stCrowding(r0, red); yield;
+  yield; const f0 = yield* geoRide(floor); yield; const floorG = yield* stCrowding(f0, [{ p: [0, 0, 0] }]); yield; const c0 = yield* geoRide(cell); yield; const plates = yield* stCrowding(c0, list); yield; const r0 = yield* geoRide(disc); yield; const reds = yield* stCrowding(r0, red); yield; const r1 = yield* geoRide(disc); yield; const redsFar = yield* stCrowding(r1, redDeep); yield;
   return stParts(set, set.L, [
     { name: 'floor', levels: [{ px: 0, geo: floorG }], mat: (l, geo) => ride(geo, uDeep, uSink), from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), order: 8,   // (order: what lies behind is drawn last, or its pixels are paid for twice)
       set(Z, u) { at(Z, u); uDeep.value = deep(Z); uSink.value = (2.3e-5 * deep(Z) + 2e-7) / U; } },
     { name: 'plates', size: pitch / U, levels: [{ px: 7, geo: plates }], mat: (l, geo) => ride(geo), set: at, from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), over: 1.3, born: false, order: 7 },
-    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: reds }], mat: (l, geo) => ride(geo), set: at, to: -5.4, share: .06, order: 6 },
+    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: reds }], mat: (l, geo) => ride(geo), set: at, to: -5.4, share: .05, order: 6 },
+    // (the far channels' red cells: from here on they lie too deep between the plates to be seen from the seat or on a page)
+    { name: 'red.far', size: 7.8e-6 / U, levels: [{ px: 8, geo: redsFar }], mat: (l, geo) => ride(geo), set: at, to: -4.76, share: .01, order: 6 },
   ], 'cells');
 }
 

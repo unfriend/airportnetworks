@@ -55,7 +55,7 @@ void d3Body(inout Surf s, vec3 L) {
 const CITY_GMOVE = CITY_LIFT + `varying highp vec3 vAir, vWater; uniform highp vec3 uRim, uDusk, uSun, uAmb, uAir; uniform highp vec4 uEs, uOut; uniform float uFar;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = cityLift(p); vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) + 0.75) + 3.70; vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.8 * smoothstep(1.0, 3.0, w);
-  float r = max(vCol.r, uFar); vAir = mix(uDusk, uRim, r); vBake.x = 1.0 - r;
+  float r = max(vCol.r, uFar); vAir = mix(uDusk, uRim * mix(vec3(0.94, 0.78, 0.68), vec3(1.0), vCol.r), r); vBake.x = 1.0 - r;
   { float o = clamp(uOut.x - uOut.y * dot(p.xz, p.xz) + uOut.z * (sin(19.0 * p.x + 5.0 * p.z) + sin(23.0 * p.z - 7.0 * p.x)), 0.0, 1.0); vBake.w = o * o * (3.0 - 2.0 * o) * uOut.w; }
   // (the water is lit word for word as the region's river is, RIVER_MOVE in globe.js, its run through the town taken as one straight line: one river)
   mat3 B = mat3(uCI) * mat3(modelMatrix); vec3 e = ((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / dot(B[0], B[0]), V = normalize(e - p), S = normalize(vec3(uKey.x, 0.0, uKey.z)), H = vec3(-V.x, 0.0, -V.z);
