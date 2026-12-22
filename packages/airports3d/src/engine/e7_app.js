@@ -87,8 +87,8 @@ function initEnd() {
     // &q=<an airport, or A to B>&hour=<0 to 24, UTC>&dim (the network brought forward)&at=<lat,lon,height,tilt,heading>,
     // &nofly (no flight to a pick, the light and the look there at once)
     APP.enterExplore();
-    // (a link opens on the whole globe, not on the story's first picture, low over the night)
-    if (!hp.has('t')) orbit.cur = globeToView(GLOBE.explore).concat(GLOBE.explore.slice(3));
+    // (a link opens on the whole globe in its own light, not on the story's first picture, low over the night)
+    if (!hp.has('t')) { orbit.cur = globeToView(GLOBE.explore).concat(GLOBE.explore.slice(3)); exploreStep(1e3, performance.now()); }
     // (the tab alone, as before: pickTab's side effects, the pillars and colour a tab puts on, are for a tab picked by hand;
     // a link says its colour and pillars itself)
     const tab = { airports: 'airport', paths: 'path', groups: 'communities' }[hp.get('tab')] || hp.get('tab');   // (as the tabs are written too)

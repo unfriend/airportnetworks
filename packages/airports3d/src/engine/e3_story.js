@@ -109,10 +109,10 @@ function placeLabels(list, alphaOf) {
       const px = (_v.x * 0.5 + 0.5) * W, py = (-_v.y * 0.5 + 0.5) * H;
       x = L.under ? px - L.w / 2 : px + 9; y = L.under ? py + 15 : py - 11;
       // (room: how far its point and its own left edge are from what would hide them, faded over the last pixels)
-      let room = Math.min(px, W - px) / 18;
-      if (pr.width && y + L.h > pr.top && y < pr.bottom) room = Math.min(room, GL.wide ? (Math.min(px, x) - pr.right) / 14 : 0);
-      if (sub[2] && x < sub[0] + sub[2] && x + L.w > sub[0]) room = Math.min(room, (sub[1] - y - L.h + 10) / 10);
-      room = Math.min(room, (foot - 4 - y - L.h) / 10, (y - 48) / 10);
+      let room = Math.min(px, W - px) / 40;
+      if (pr.width && y + L.h > pr.top && y < pr.bottom) room = Math.min(room, GL.wide ? (Math.min(px, x) - pr.right) / 40 : 0);
+      if (sub[2] && x < sub[0] + sub[2] && x + L.w > sub[0]) room = Math.min(room, (sub[1] - y - L.h + 10) / 20);
+      room = Math.min(room, (foot - 4 - y - L.h) / 30, (y - 48) / 10);
       o *= clamp(room, 0, 1);
       x = Math.max(6, Math.min(x, W - L.w - 6));
     }

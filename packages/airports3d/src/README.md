@@ -10,12 +10,12 @@ mode. The author's guide is `tools/packages/AUTHORING.md`.
 | `text.json` | every word, by its key |
 | `sets/data.js` | the numbers the story quotes, computed from the network (`AIRPORTS3D_DATA`), and where the sun stands at a day and hour |
 | `sets/*.js` | the globe (`SPEC.md`) |
-| `engine/e2_scene.js` | the globe's options (`GLOBE`), the clock the planes and clouds run on, the camera on a page |
-| `engine/e3_story.js` | each chapter's words (`storyHTML`), the glide through the camera's and the sun's keys, the long flight (`FLY`), and what is worked out rather than placed: the path's flights, the towers' labels, the closures' steps, the sound cues on them (`storyTimed`) |
-| `engine/e4_explore.js` | explore mode: the shared state (`XDEF`, `COLLAB_V`), the six tabs and the bar (`PANES`), picking, the globe in hand |
+| `engine/e2_scene.js` | the globe's options (`GLOBE`), the clock the planes and clouds run on, the camera on a page and the middle of the picture beside the panel (`freeMiddle`) |
+| `engine/e3_story.js` | each chapter's words (`storyHTML`), the glide through the camera's and the sun's keys, the long flight (`FLY`), where the labels go (`placeLabels`), and what is worked out rather than placed: the path's flights, the towers' labels, the closures' steps, the sound cues on them (`storyTimed`) |
+| `engine/e4_explore.js` | explore mode: the shared state (`XDEF`, `COLLAB_V`), the six tabs and the bar (`PANES`), picking, a path flown leg by leg (`TOUR`), the key of the colours and towers (`keyDraw`), the globe in hand |
 | `engine/e5_xr.js`, `engine/e6_panels.js` | the headset: the globe's size, a pick by the ray, the panel's rows, the keyboard |
-| `engine/e7_app.js` | story and explore mode, the address's options |
-| `test-data.mjs` | a check of every number the story quotes, the sun, a place's position, the timeline's keys, the recording's timing |
+| `engine/e7_app.js` | story and explore mode, the way back to where the story was left (`APP.left`), the address's options |
+| `test-data.mjs` | a check of every number the story quotes, the sun, a place's position, the timeline's keys, how fast the camera turns, the recording's timing |
 
 The network and its maths are cut from `packages/airports/src/sets/model.js` by `build.mjs` (`AIRNET`); that file is never
 changed for this story's sake.
@@ -31,11 +31,19 @@ Both are rows of `timeline.json`, by story time (0 to 216 s; the page's clock sh
   passes (360 a day, never back); `world_sunl` is its latitude. It is local noon where the two
   longitudes agree, sunset 90 degrees east of the sun.
 
-The camera and the sun do not stop at their keys: they glide through all of them (`glide`), at the recording's pace, since
-the story's own clock runs up to eight times faster in one sentence than in another. Move a key and the way through its
-neighbours follows. Between 109.4 and 130.4 s of the recording the camera is the plane's: it flies the path of five
-flights from behind and above (`FLY` in `engine/e3_story.js`: when, how long it slows at each airport, its tilt, height and
-heading, and how far ahead of the plane it looks), so the timeline has no camera key there. The first key after it, and the sun's, say where the light goes on.
+The camera and the sun do not stop at their keys: they glide through all of them, at the recording's pace, since the story's
+own clock runs up to eight times faster in one sentence than in another. The camera's way is then evened out over the second
+or so about each moment (`SOFT` in `engine/e3_story.js`), so neither a key nor a change of pace is felt. Move a key and the
+way through its neighbours follows. `test-data.mjs` flies the whole way a tenth of a second at a time: at most 15 degrees a
+second of the recording, that speed never changing by more than one from a tenth to the next; it says where it is worst.
+
+Between 109 and 132.4 s of the recording the camera goes with the plane (`FLY`): the timeline has no camera key there, and
+`flyCam` works one out every half second from the plane's own way, evened out more than the plane's, so that it stops at no
+airport and the globe passes below without wheeling. The keys before and after it have to be in reach of where that way
+begins (Ushuaia) and ends (Tiksi).
+
+The picture's middle is the middle of what the panel leaves free: a place looked at stands there on a page, and in the middle
+of the screen on a phone. A label whose place is behind the panel, a caption or the bar fades out; none is pushed to an edge.
 
 The last camera key is explore mode's first view (`GLOBE.explore`) and the last sun key the light its clock opens with
 (`hour`, `day` in `XDEF`); `test-data.mjs` holds both together.

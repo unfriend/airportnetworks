@@ -202,7 +202,6 @@ function flyPath(p) {
   if (XR.on || all < 1.1) return;
   const w = X.pathW = ang.map(a => 0.7 + 1.05 * a), D = w.reduce((x, y) => x + y, 0), lead = 2.2, tail = 2.6, n = Math.ceil((lead + D + tail) * 10) + 1, R = new Float32Array(n * 4);
   const f = orbit.cur.slice(), P = [];
-  X.pathT += lead * 1000;
   for (let i = 0; i < n; i++) { const x = Math.min(pathAt(i / 10 - lead), L - 1e-6), k = Math.floor(x), q = flyAt(p[k], p[k + 1], x - k); P.push([globeXYZ(q.lat, q.lon, 0), Math.log(0.8 + 0.75 * ang[k])]); }
   let lon = f[0];
   for (let i = 0; i < n; i++) {
@@ -214,7 +213,8 @@ function flyPath(p) {
     R[4 * i] = mix(o0, lon, o1); R[4 * i + 1] = mix(f[1], clamp(m[0], -62, 70), to[0]);
     R[4 * i + 2] = 1 + Math.exp(mix(Math.log(f[2] - 1), h / sum, Math.log(to[2])) + 1.2 * Math.min(1, far) * a * (1 - a)); R[4 * i + 3] = mix(f[6] || 0, 24, to[3]);
   }
-  Object.assign(TOUR, { rows: R, n, t0: performance.now() });
+  const now = performance.now();
+  Object.assign(TOUR, { rows: R, n, t0: now }); X.pathT = now + lead * 1000;   // (one clock for the camera and the plane)
 }
 // a frame of it, softly between its rows; false once it is over
 function tourStep(now) {
@@ -316,10 +316,10 @@ function degBarsHTML(hl) {
 }
 
 // the three curves, each named as its button is and in its colour; on the page with the words of its two axes round it
-const CURVE = () => ({ plot: () => { const cd = X.tab === 'closures' ? curveData() : X.curve; return cd && { xs: cd.ks, max: 300, base: 0.5, lines: [[cd.rnd, 'green'], [cd.deg, 'amber'], [cd.tgt, 'red']], mark: X.closeK }; },
-  label: T('cl.plot'), head: T('cl.plot.y.xr'), keys: [[T('cl.plot.btw'), 'red'], [T('cl.plot.deg'), 'amber'], [T('cl.plot.rnd'), 'green']], tail: '', h: 120 });
+const curvePlot = () => { const cd = X.tab === 'closures' ? curveData() : X.curve; return cd && { xs: cd.ks, max: 300, base: 0.5, lines: [[cd.rnd, 'green'], [cd.deg, 'amber'], [cd.tgt, 'red']], mark: X.closeK }; };
+const curveLook = () => ({ label: T('cl.plot'), head: T('cl.plot.y.xr'), keys: [[T('cl.plot.btw'), 'red'], [T('cl.plot.deg'), 'amber'], [T('cl.plot.rnd'), 'green']], tail: '', h: 120 });
 function curveHtml() {
-  const h = plotHtml(CURVE()), k = h.indexOf('</svg>') + 6, small = 'font-size: 12px; color: var(--muted)', at = (y, w) => `<span style="position: absolute; right: 2px; top: ${y}; ${small}; background: var(--panel-solid); padding: 0 3px; border-radius: 3px; opacity: 0.85">${w}</span>`;
+  const h = plotHtml({ plot: curvePlot, ...curveLook() }), k = h.indexOf('</svg>') + 6, small = 'font-size: 12px; color: var(--muted)', at = (y, w) => `<span style="position: absolute; right: 2px; top: ${y}; ${small}; background: var(--panel-solid); padding: 0 3px; border-radius: 3px; opacity: 0.85">${w}</span>`;
   if (k < 6) return '';
   return `<div style="position: relative">${h.slice(0, k)}${at('0', '100%')}${at('calc(50% - 5px)', '50%')}</div><div style="display: flex; justify-content: space-between; ${small}"><span>${T('cl.plot.y0')}</span><span>${T('cl.plot.y1')}</span></div>${h.slice(k)}`;
 }
@@ -430,7 +430,7 @@ const PANES = {
       { sub: T('cl.pairs'), lines: 1 },
       { stats: [[T('cl.lcc'), `${(r.lcc * 100).toFixed(1)}%`, T('cl.lcc.note')], [T('cl.lost'), num(r.lost), T('cl.of', num(NET.E))]], only: 'page' },
       { stats: [[T('cl.lcc'), T('cl.lcc.xr', (r.lcc * 100).toFixed(1))], [T('cl.lost'), T('cl.lost.xr', num(r.lost), num(NET.E))]], only: 'xr' },
-      { ...CURVE(), only: 'xr' }, { head: T('cl.plot.y'), html: () => curveHtml(), only: 'page' },
+      { plot: curvePlot, ...curveLook(), only: 'xr' }, { head: T('cl.plot.y'), html: () => curveHtml(), only: 'page' },
       man.length ? { head: T('cl.hand'), chips: man } : { head: T('cl.hand'), sub: T('cl.hand.none'), lines: 1 },
       { chips: [{ id: 'reopen', label: T('cl.reopen'), act: () => setClosures(X.closeMode, 0, []) }], ...B },
     ];
@@ -469,7 +469,7 @@ function tabPicked(k) {
   if (X.tabLook && k !== 'hubs' && k !== 'globe') { X.tabLook = false; X.pillars = 'off'; if (X.color === X.hubsBy) X.color = 'plain'; }
   if (k === 'hubs' && X.pillars === 'off') { X.pillars = X.hubsBy; X.color = X.hubsBy; X.tabLook = true; }
   // (the hubs' towers stand up where most of them are: over Europe, North America or East Asia, whichever is nearest)
-  if (!XR.on && k === 'hubs' && X.tabLook && !X.path) { const lo = near180(orbit.cur[0] - 90), at = [8, -90, 112].reduce((a, b) => (Math.abs(near180(b - lo)) < Math.abs(near180(a - lo)) ? b : a)); flyTo(38, at, 2, 30); }
+  if (!XR.on && k === 'hubs' && X.tabLook && !X.path) { const lo = near180(orbit.cur[0] - 90), at = [[51, 6], [41, -90], [36, 112]].reduce((a, b) => (Math.abs(near180(b[1] - lo)) < Math.abs(near180(a[1] - lo)) ? b : a)); flyTo(...at, 2.1, 34); }
   else if (!XR.on && orbit.cur[2] < 2.1 && (k === 'closures' || PATH_OFF.has(k))) flyTo(orbit.to ? orbit.to[1] : orbit.cur[1], (orbit.to || orbit.cur)[0] - 90, k === 'hubs' ? 1.5 : 2.1, k === 'hubs' ? 34 : 14);
   if (k === 'communities') X.color = 'comm';
   if (k === 'closures' && X.color === 'comm') X.color = 'plain';
