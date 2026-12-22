@@ -2,9 +2,66 @@
 // the air. LG.make's W in, { group, update(S, t) } out. The maps: src/data/README.md.
 const EARTH = W => {
   const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 }, MOON = { value: new THREE.Vector3(0, 1, 0) };
+  // ---- the sea's face, for a page. From up here no wave is a shape: what shows is how rough the wind has made it, and only
+  // where the sun (or by night the moon) shines back from it: there a slick is a mirror, and all round it is dark
+  const TURNS = `
+const highp mat3 SPIN = mat3(-0.23041, 0.83294, -0.50311, 0.30744, 0.55285, 0.77449, 0.92325, 0.02378, -0.38346), SPUN = mat3(0.41039, 0.70332, -0.58045, -0.87543, 0.48210, -0.03479, 0.25536, 0.52242, 0.81355);      // (turns that never bring two sizes of noise into step)
+`, SEA = `
+// soft noise about 0, worked out, not read: it has no tile, and no grid shows however near one looks
+float soft(vec3 x) {
+  vec3 i = floor(x), f = x - i, u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); float s = 0.0;
+  for (int n = 0; n < 8; n++) { ivec3 c = ivec3(n & 1, (n >> 1) & 1, n >> 2); vec3 d = vec3(c), w = mix(1.0 - u, u, d); s += w.x * w.y * w.z * dot(cell(ivec3(i) + c) * 2.0 - 1.0, f - d); }
+  return s * 1.6;
+}
+// which way the noise volume climbs at x (its coarse half, read smoothly: read as it is, a line bent by it would have corners)
+vec3 climb(vec3 x) { x = x * 12.0 + 0.5; vec3 i = floor(x), f = x - i; return textureLod(tVol, (i + f * f * f * (f * (f * 6.0 - 15.0) + 10.0) - 0.5) / 12.0, 2.0).rgb - 0.5; }
+// a line where x goes through 0: a hard edge below, a soft slope above; e: how much x changes in a pixel
+float drawn(float x, float e) { return (x > 0.0 ? exp(-x) : exp(x * 7.0 / (1.0 + 7.0 * e))) / (1.0 + 0.6 * e); }
+// glitter: a net of cells about a pixel and a half wide, each with a brightness of its own that comes and goes (about 1)
+float glitter(vec3 x, float t) {
+  vec3 i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f); float s = 0.0;
+  for (int n = 0; n < 8; n++) { ivec3 c = ivec3(n & 1, (n >> 1) & 1, n >> 2); vec3 w = mix(1.0 - f, f, vec3(c)), r = cell(ivec3(i) + c); float b = 0.5 + 0.5 * sin(r.x * 6.2832 + t * (0.7 + 1.3 * r.y)); s += w.x * w.y * w.z * b * b * b; }
+  return s * 3.2;
+}
+// a light's shine from water that leans to n and is r2 rough (the mean square of its slopes): how bright, and how far from the mirror's own place (0 in it)
+vec2 shine(vec3 n, vec3 to, vec3 v, float r2, float low) {
+  vec3 h = normalize(to + v); float c = max(dot(n, h), 0.05), c2 = c * c, t = (1.0 - c2) / c2, f = 1.0 - max(dot(h, v), 0.0), f2 = f * f;
+  return vec2(exp(-t / r2) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f2 * f2 * f) * 0.25 / max(0.25, 0.35 * low), t / r2);
+}
+// what the face is like at p. wd: the wind's way; to: the way to the shore, its length how near that is; fl: the current;
+// wide: a pixel's width; far: 1 from where the whole Earth is in view, and the patches run together. Out: how rough, and lean, which way the swell tilts it
+float seaFace(vec3 p, vec3 wd, vec3 to, vec3 fl, float wide, float far, out vec3 lean) {
+  // the eddies wind the water up: the place is carried back round a few large ones, then round small ones
+  vec3 q = p; for (int i = 0; i <= SIZES; i++) q += cross(p, climb(SPIN * q * 6.3 + uTime * 0.0006) * SPIN) * 0.0170;
+  vec3 q1 = q; for (int i = 0; i < SIZES; i++) q += cross(p, climb(SPUN * q * 23.7 - uTime * 0.0016) * SPUN) * 0.0030;
+  // carried along by the currents: two turns that hand over to each other
+  float ph = uTime * 0.05, f0 = fract(ph), f1 = fract(ph + 0.5), k = abs(f0 * 2.0 - 1.0); vec3 c0 = fl * f0 * 0.05, c1 = fl * f1 * 0.05;
+  float big = mix(soft((q1 - c0) * SPIN * 13.0), soft((q1 - c1) * SPIN * 13.0), k), mid = mix(soft(SPUN * (q - c0) * 41.0), soft(SPUN * (q - c1) * 41.0), k), fine = soft(SPIN * q * 119.0);
+  // the wind: broad patches of it, their edges frayed; none in the lee of the land
+  float wl = log2(wide * 48.0), silk = ((textureLod(tVol, SPIN * q * 61.0, wl + 5.9).a - 0.5) * 0.9 + (textureLod(tVol, SPUN * q * 197.0 + uTime * 0.02, wl + 7.6).a - 0.5) * 0.7) * (0.35 + 0.65 * smoothstep(-0.25, 0.35, fine + big * 0.6));
+  float along = dot(wd, to), lee = smoothstep(0.10, 0.55, -along), wind = smoothstep(-0.50, 0.55, big + mid * 0.45 + fine * 0.25 + silk * 0.35); wind = mix(wind, 0.36 + 0.46 * wind, far) * (1.0 - 0.60 * lee);
+  // slicks: long threads of still water, drawn out and wound up
+  float e1 = clamp(fwidth(mid) / 0.07, 0.0, 8.0), e2 = clamp(fwidth(fine) / 0.10, 0.0, 8.0);
+  float slick = max(drawn((mid - 0.05) / 0.09, e1) * (1.0 - smoothstep(-0.45, 0.05, big)) * 0.8, drawn((fine + 0.08) / 0.12, e2) * 0.6 * smoothstep(-0.05, 0.40, mid)) * smoothstep(-0.45, 0.25, silk + fine * 0.3) * (1.0 - 0.5 * far);
+  float r2 = mix(0.018, 0.046, wind) * (1.0 - 0.55 * slick) * (1.0 + 0.55 * silk * (1.0 - 0.4 * far));
+  // the swell: three trains, each in groups, turning towards a shore; gone before a pixel is as wide as a third of a wave
+  vec3 d0 = normalize(wd + to * 0.8), d1 = normalize(wd * 0.80 + cross(p, wd) * 0.60 + to * 0.8), d2 = normalize(wd * 0.92 - cross(p, wd) * 0.39 + to * 0.8);
+  float b0 = 1.0 - smoothstep(0.10, 0.30, wide * 290.0), b1 = 1.0 - smoothstep(0.10, 0.30, wide * 640.0), b2 = 1.0 - smoothstep(0.10, 0.30, wide * 1500.0); lean = vec3(0.0);
+  if (b0 > 0.0) {
+    float g0 = textureLod(tVol, SPUN * p * 7.1, 1.0).a, g1 = textureLod(tVol, SPIN * p * 11.3, 1.0).a;
+    lean += d0 * waves(SPIN * p * 41.0, SPIN * d0 * 44.0, -uTime * 1.1).y * 0.015 * b0 * smoothstep(0.50, 0.72, g0);
+    lean += d1 * waves(SPUN * p * 88.0, SPUN * d1 * 45.0, -uTime * 1.6).y * 0.015 * b1 * smoothstep(0.48, 0.70, g1);
+#if SIZES > 3
+    lean += d2 * waves(SPIN * p * 215.0, SPIN * d2 * 43.0, -uTime * 2.4).y * 0.014 * b2 * (1.0 - smoothstep(0.36, 0.56, g0));
+#endif
+    lean *= (1.0 - 0.8 * lee) * (0.40 + 0.60 * wind);
+  }
+  return r2;
+}
+`;
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
   const surfPage = () => mat('ground', {
-    defines: { MEAN: (Math.log2(LG.F) - 7).toFixed(1), SIZES: LG.SMALL ? 3 : 4 },      // (gullies and streets of so many sizes: a phone does without the finest)
+    defines: { MEAN: (Math.log2(LG.F) - 7).toFixed(1), SIZES: LG.SMALL ? 3 : 4 },      // (gullies, streets and swells of so many sizes: a phone does without the finest)
     uniforms: { uComm: UM, uMoon: MOON },
     vs: `
 attribute float aH; varying vec3 vP, vV; varying float vH;
@@ -29,7 +86,7 @@ vec2 waves(vec3 x, vec3 k, float run) {
   }
   return s;
 }
-// a place on one of six flat sides, -1 to 1 across it (the lights' streets and the ice's plates are laid out there)
+${TURNS}${SEA}// a place on one of six flat sides, -1 to 1 across it (the lights' streets and the ice's plates are laid out there)
 vec2 flat6(vec3 p, int f) { vec2 q = f < 2 ? p.zy / abs(p.x) : f < 4 ? p.xz / abs(p.y) : p.xy / abs(p.z); return atan(q) * 1.27324; }
 // one size of a country's lights: knots, a few of them bright, and the lit roads from knot to knot. x: the place in cells,
 // J: how it changes from pixel to pixel (so a lamp is a round point and a road a thin line from wherever they are seen),
@@ -137,47 +194,54 @@ void main() {
   float lit0 = 0.5 + 0.5 * dot(n, uMoon); vec3 land = alb * (sun * nl * shade + sky * (0.75 + 0.25 * dot(n, p))) + mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.6) * ml * (0.10 + lit0 * lit0 * lit0);
 
   // ---- the sea
-  float deep = smoothstep(0.25, 1.0, s.g), shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);      // (the sea's tone: src/data/bake_sky.py; the shallows' own colour is in tCol)
-  if (close * shoal > 0.0 && raw.g > 0.15) {
+  float shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);      // (the sea's tone: src/data/bake_sky.py; the shallows' own colour is in tCol)
+  float cold = smoothstep(0.74, 0.81, abs(p.y));      // (only there is a white shoal ice: elsewhere it is a coral bank, or a river's mud)
+  if (close * shoal * cold > 0.0 && raw.r > 0.12) {
     // near by the plates of the pack break into smaller ones, their edges hairs of thin grey ice, some of them open
     int sd = sideOf(p); vec2 x = flat6(p, sd) + (n3.rg - 0.5) * 0.0010; vec3 a = plates(x * 300.0, 31), b = plates(x * 930.0, 47); float wa = wide * 382.0, wb = wide * 1184.0, torn = smoothstep(0.40, 0.62, n2.a + (n1.a - 0.5) * 0.6);
-    float ka = (1.0 - smoothstep(0.0, 0.012 + 0.05 * pow(a.y, 6.0) + wa, a.x)) * smoothstep(0.30, 0.60, a.y) * (1.0 - smoothstep(0.10, 0.40, wa)), kb = (1.0 - smoothstep(0.0, 0.02 + wb, b.x)) * smoothstep(0.35, 0.80, b.y) * (1.0 - smoothstep(0.10, 0.40, wb));
+    float ka = (1.0 - smoothstep(0.0, 0.012 + 0.05 * pow(a.y, 6.0) + wa, a.x)) * mix(0.40, 1.0, smoothstep(0.30, 0.60, a.y)) * (1.0 - smoothstep(0.06, 0.22, wa)), kb = (1.0 - smoothstep(0.0, 0.02 + wb, b.x)) * mix(0.35, 1.0, smoothstep(0.35, 0.80, b.y)) * (1.0 - smoothstep(0.06, 0.22, wb));
     raw *= 1.0 + (((a.z - 0.5) * 0.22 + (b.z - 0.5) * 0.10 * (1.0 - smoothstep(0.10, 0.40, wb)) + (n4.a - 0.5) * 0.16 + streak * 0.08) - (ka * (0.16 + 0.40 * torn) + kb * 0.34 * torn)) * close;
   }
-  float ice = shoal * smoothstep(0.18, 0.36, raw.g), wet = 1.0 - ice;
-  vec3 cur = textureCube(tFlow, p).rgb * 2.0 - 1.0; vec3 fl = (e * cur.x + nn * cur.y);
-  // the currents: a pattern carried along by them, in two turns that hand over to each other
-  float ph = uTime * 0.05, f0 = fract(ph), f1 = fract(ph + 0.5), k = abs(f0 * 2.0 - 1.0);
-  vec4 s0 = texture(tVol, (p - fl * f0 * 0.10) * 5.0), s1 = texture(tVol, (p - fl * f1 * 0.10) * 5.0 + 0.37);
-  float str = mix(s0.a, s1.a, k), eddy = smoothstep(0.40, 0.62, str);
-  // where the wind has roughened it the sun's glint is wide and dull, a slick is a mirror: bright under the sun, dark everywhere else
-  float gust = mix(eddy, smoothstep(0.22, 0.78, 0.5 + (str - 0.5) * 1.7 + (n1.a - 0.5) * 0.9 + streak * 0.55), near);
-  // the waves: far off a broad swell through the noise; near by long waves before the wind, that go their own length in four
-  // seconds, and chop on them where it blows; each is gone before a pixel could not show it
-  float T = uTime * 0.026;
-  vec3 w1 = texture(tVol, p * 13.0 + vec3(T, T * 0.7, -T)).rgb - 0.5, w2 = texture(tVol, p * 37.0 - vec3(T * 2.0, -T, T * 1.6)).rgb - 0.5;
-  vec3 w = (w1 * 0.55 + w2 * 0.75) * (0.15 - 0.09 * near) * (0.55 + 0.9 * eddy); float crest = 0.0;
-  if (near > 0.0) {
-    vec3 wd2 = wd * 0.86 + cross(p, wd) * 0.51; float b1 = 1.0 - smoothstep(0.10, 0.34, wide * 150.0), b2 = 1.0 - smoothstep(0.10, 0.34, wide * 410.0);
-    vec2 a0 = waves(p * 66.0, wd * 6.5, -uTime * 1.3), a1 = waves(p * 150.0, wd * 7.0, -uTime * 1.9) * b1, a3 = waves(p * 410.0, wd2 * 7.0, -uTime * 2.7) * b2;
-    w += (wd * (a0.y * 0.030 + a1.y * 0.062) + wd2 * a3.y * 0.055) * (0.35 + 0.65 * gust) * near; crest = (a0.x * 0.36 + a1.x * 0.42 + a3.x * 0.28) * (0.35 + 0.65 * gust) * near;
-    float l0 = log2(wide * 48.0); w += ((textureLod(tVol, p * 97.0 + vec3(-T * 3.0, T * 2.0, T * 4.0), l0 + 6.6).rgb - 0.5) * 0.06 + (textureLod(tVol, p * 233.0 + vec3(T * 6.0, -T * 7.0, T * 5.0), l0 + 7.9).rgb - 0.5) * 0.09 * close) * gust * near;
+  float ice = shoal * cold * smoothstep(0.14, 0.32, raw.r), wet = 1.0 - ice;
+  // (a bank, or a river's mud, reaches to the shore itself: right at it the map is half land, so its colour is fetched from a little way out)
+  vec3 bed = raw; float edge = close * (1.0 - smoothstep(0.02, 0.09, coast)), silt = 0.5;
+  if (edge * wet > 0.0) {
+    vec4 at = vec4(raw, 1.0) * 0.004; float of = 0.0; for (int i = 0; i < 4; i++) { vec3 o = p + (e * float((i & 1) * 2 - 1) + nn * float((i & 2) - 1)) * 0.0013, k = textureLod(tCol, o, 1.0).rgb; float w = clamp(1.0 - textureLod(tSky, o, 0.0).g * 4.0, 0.0, 1.0); at += vec4(k * k, 1.0) * w; of += w * w; }
+    bed = mix(raw, at.rgb / at.w, edge); shoal = mix(shoal, max(shoal, of / at.w), edge * wet);
   }
-  vec3 sn = normalize(p + (w - p * dot(w, p)) * smoothstep(0.0, 0.10, coast + 0.02));
-  vec3 h = normalize(uSun + v); float nh = max(dot(sn, h), 0.0), a = mix(0.17 + 0.09 * eddy, 0.105 + 0.17 * gust, near), a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0;
-  float fr = 0.02 + 0.98 * pow(1.0 - max(dot(sn, v), 0.0), 5.0), fs = 0.02 + 0.98 * pow(1.0 - max(dot(h, v), 0.0), 5.0);
-  float rz = 1.0 - max(dot(reflect(-v, sn), p), 0.0);
-  float glint = a2 / (3.14159 * q * q) * fs * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz));
-  vec3 water = mix(vec3(0.0075, 0.040, 0.066), vec3(0.0036, 0.0150, 0.040), sqrt(deep));
-  // (from far off the open sea is nearly black, its blue the air's; the sea's ice lies over the water like a shoal, white and dull)
-  water *= (0.80 + 0.42 * str) * (1.0 + 0.16 * (gust - 0.5) * near + 0.22 * crest) * mix(0.80, 0.62, smoothstep(0.5, 1.6, dist)); water = mix(water, raw * (0.80 + 0.42 * mix(0.48, str, wet)), shoal * mix(0.90 - 0.45 * close - 0.40 * close * (1.0 - smoothstep(0.0, 0.05, coast)), 1.0, ice)); water = mix(water, vec3(dot(water, vec3(0.25, 0.60, 0.15))), 0.22 * near * wet); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
+  // its own colour: nearly black blue over the deep, a little greener and lighter over the shelves, the banks' own milk and
+  // turquoise; it changes slowly, over hundreds of miles, and shows no wave
+  float slow = texture(tVol, SPIN * p * 2.3).a + texture(tVol, SPUN * p * 5.9).a - 1.0, shelf = 1.0 - smoothstep(0.27, 0.52, mix(s.g, textureLod(tSky, p, 3.0).g, 0.5));
+  vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), shelf) * (1.0 + 0.30 * slow) * mix(0.72, 0.62, smoothstep(0.5, 1.6, dist));
+  if (near * max(shelf, shoal) > 0.0) {      // what the coast's waters carry: a little milk, drawn out along the shore in threads
+    vec3 q = p + cross(p, climb(SPIN * p * 17.0) * SPIN) * 0.0060; q += cross(p, climb(SPUN * q * 45.0) * SPUN) * 0.0022;
+    silt = mix(0.5, smoothstep(0.34, 0.72, textureLod(tVol, SPIN * q * 31.0 + uTime * 0.0010, log2(wide * 48.0) + 5.0).a), near); water += vec3(0.0085, 0.0170, 0.0125) * silt * exp(-max(coast, 0.0) * 7.0) * shelf * near;
+  }
+  water = mix(water, bed * (0.92 + 0.35 * slow * wet), shoal * mix((0.90 - 0.30 * close) * (0.85 + 0.30 * silt), 1.0, ice));
+  water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
   // (a lake is as dark as the deep sea: much land lies round about it)
-  float open = smoothstep(-0.16, -0.02, (textureLod(tDat, p, MEAN).b * 255.0 - 128.0) / 127.0); water = mix(vec3(0.0040, 0.0150, 0.0300) * (0.80 + 0.42 * str), water, max(open, ice));
-  vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4 + ml * 0.9) + (sky * fr * mix(vec3(0.28, 0.50, 1.0) + vec3(0.14, 0.08, -0.08) * near, vec3(0.95, 1.05, 1.10), rz * rz) * (0.62 + 0.30 * crest) + sun * glint * shade * 2.2 * smoothstep(-0.02, 0.10, mu)) * wet * (1.0 - 0.72 * stepped);
-  // (the sky in the water: deep blue overhead, pale near the horizon)
-  // the surf: on an open shore a thin line that comes and goes in pieces
-  float sh = coast * 60.0 + (n4.a - 0.5) * 0.8, foam = smoothstep(-0.2, 0.15, sh) * (1.0 - smoothstep(0.2, 1.1, sh)) * (0.45 + 0.55 * sin(uTime * 0.9 + n2.a * 40.0 - sh * 2.0)) * smoothstep(0.46, 0.66, n3.a * 0.6 + n4.a * 0.4) * open * wet * close;
-  seaC = mix(seaC, vec3(0.50, 0.57, 0.61) * (sun * max(mu, 0.0) * shade + sky), foam * 0.13);
+  float open = smoothstep(-0.16, -0.02, (textureLod(tDat, p, MEAN).b * 255.0 - 128.0) / 127.0); water = mix(vec3(0.0026, 0.0088, 0.0180) * (1.0 + 0.30 * slow), water, max(open, ice));
+  // the sky in it: deep blue overhead, pale near the horizon, dulled by the waves
+  float fz = max(1.0 - vz, 0.0), fr = 0.02 + 0.98 * pow(fz, 2.9) / 3.0; vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4 + ml * 0.9) + sky * fr * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 * wet * (1.0 - 0.72 * stepped);
+  // the lights that shine back from it: the sun, and by night faintly the moon
+  float low = max(mu, 0.0) + vz, some = max(shine(p, uSun, v, 0.09, low).x * smoothstep(-0.02, 0.10, mu), shine(p, uMoon, v, 0.12, low).x * night);
+  if (sea * wet > 0.0 && some > 0.0004) {
+    vec3 cur = textureCube(tFlow, p).rgb * 2.0 - 1.0, lean; float far0 = (textureLod(tDat, p + e * 0.004, 2.0).b - textureLod(tDat, p - e * 0.004, 2.0).b), far1 = (textureLod(tDat, p + nn * 0.004, 2.0).b - textureLod(tDat, p - nn * 0.004, 2.0).b);
+    vec3 to = -(e * far0 + nn * far1); to *= (1.0 - smoothstep(0.02, 0.40, coast)) / max(length(to), 0.02);
+    float r2 = seaFace(p, wd, to, e * cur.x + nn * cur.y, wide, smoothstep(0.3, 1.3, dist), lean); vec3 sn = normalize(p + lean);
+    vec2 a = shine(sn, uSun, v, r2, low), b = shine(sn, uMoon, v, r2 + 0.03, low);
+    float l = -log2(wide * 1.1), l0 = floor(l), gl = mix(glitter(SPIN * p * exp2(l0), uTime * 1.7), glitter(SPUN * p * exp2(l0 + 1.0), uTime * 1.7), l - l0); gl = mix(1.0, gl, clamp(0.04 + 0.04 * a.y, 0.0, 0.10 + 0.06 * near));
+    seaC += (sun * vec3(1.0, 0.95, 0.85) * a.x / (1.0 + 2.0 * a.x) * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0) * wet * (1.0 - 0.88 * stepped);
+  }
+  // a harbour town's light on the water before it
+  if (night * wet > 0.0) { float by = textureLod(tSky, p, 4.5).r; seaC += vec3(1.0, 0.50, 0.19) * by * by * 0.060 * night * close; }
+  // the surf: on an open shore a white hair along the water's edge, in pieces, and further out now and then a second one that comes in
+  if (close * open * wet > 0.0 && coast < 0.03) {
+    float x = coast / max(px * 1.1, 0.0025), y = fract(n3.a * 5.0 - uTime * 0.09), rough = smoothstep(0.42, 0.62, n3.a * 0.5 + n4.a * 0.5);      // (x: how many hairs' breadths out)
+    float foam = rough * (exp(-x * x * 0.8) * (0.6 + 0.4 * sin(uTime * 0.8 + n4.a * 30.0)) + 0.35 * exp(-(x - 3.0 * (1.0 - y)) * (x - 3.0 * (1.0 - y)) * 2.0) * y * (1.0 - y) * 4.0 * smoothstep(0.50, 0.60, n4.a));
+    seaC = mix(seaC, vec3(0.42, 0.46, 0.48) * (sun * max(mu, 0.0) * shade + sky), foam * 0.30 * close);
+  }
+  seaC *= 0.976 + 0.048 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));      // (so dark and so smooth, it would show the screen's own steps)
   c = mix(land, seaC, sea);
 
   // ---- the night: cities, seen through the clouds as a glow
@@ -216,7 +280,7 @@ void main() {
 uniform samplerCube tCol, tDat, tSky, tComm; uniform float uComm; uniform vec3 uMoon; varying highp vec3 vP, vV;
 precision mediump float;
 varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
-void main() {
+${TURNS}void main() {
   highp vec3 p = vP, hv = normalize(vV); vec3 v = hv, P = p, S = uSun;
   vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0)), nn = cross(P, e);
   vec4 d = textureCube(tDat, p), s = textureCube(tSky, p); vec3 raw = textureCube(tCol, p).rgb;
@@ -235,18 +299,20 @@ void main() {
     float lit0 = 0.5 + 0.5 * dot(n, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade) + vSk * (0.75 + 0.25 * dot(n, P)) + ml * (0.10 + lit0 * lit0 * lit0));
   }
   if (sea > 0.0) {
-    // the same sea in three reads: a slow swirl for the tone, two swells through the noise for the light on it
-    highp float T = uTime * 0.026; float deep = smoothstep(0.25, 1.0, s.g), shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);
-    float str = textureLod(tVol, p * 5.0 + T * 0.35, lod + 2.3).a, eddy = smoothstep(0.40, 0.62, str);
-    vec3 w = (textureLod(tVol, p * 13.0 + vec3(T, T * 0.7, -T), lod + 3.7).rgb - 0.5) * 0.55 + (textureLod(tVol, p * 37.0 - vec3(T * 2.0, -T, T * 1.6), lod + 5.2).rgb - 0.5) * 0.75;
-    vec3 sn = normalize(P + (w - P * dot(w, P)) * ((0.15 + 0.03 * vN) * (0.55 + 0.9 * eddy) * smoothstep(0.0, 0.10, coast + 0.02)));
-    highp vec3 h = normalize(uSun + hv); highp float nh = max(dot(vec3(sn), h), 0.0), a = mix(0.17, 0.12, vN) + mix(0.09, 0.17, vN) * eddy, a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0;
-    float f1 = 1.0 - max(dot(sn, v), 0.0), f2 = 1.0 - max(dot(vec3(h), v), 0.0), f3 = f1 * f1, f4 = f2 * f2, fr = 0.02 + 0.98 * f3 * f3 * f1, fs = 0.02 + 0.98 * f4 * f4 * f2;
-    float rz = 1.0 - max(dot(reflect(-v, sn), P), 0.0), glint = min(a2 / (3.14159 * q * q) * 0.25, 60.0) * fs / max(0.25, 0.35 * (max(mu, 0.0) + max(dot(P, v), 0.0)));
-    float ice = shoal * smoothstep(0.18, 0.36, raw.g), wet = 1.0 - ice, tone = 0.80 + 0.42 * str;
-    vec3 water = mix(vec3(0.0075, 0.040, 0.066), vec3(0.0036, 0.0150, 0.040), sqrt(deep)) * tone * mix(0.62, 1.0, vN);
-    water = mix(water, raw * mix(1.0, tone, wet), shoal * mix(0.90, 1.0, ice)); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
-    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15) + vSk * 1.4 + ml * 0.9) + (vSk * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + vSu * (glint * shade * 2.2 * smoothstep(-0.02, 0.10, mu))) * (wet * (1.0 - 0.72 * stepped));
+    // the page's sea in three reads: a slow swirl, which bends the place the next two are read at, so wind and slicks lie in
+    // drawn-out threads; how rough they make it shows in the light that shines back, and nowhere else
+    float shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0), ice = shoal * smoothstep(0.74, 0.81, abs(P.y)) * smoothstep(0.14, 0.32, raw.r), wet = 1.0 - ice;
+    highp float T = uTime * 0.0022; vec4 big = textureLod(tVol, SPIN * p * 2.7 + T, max(lod + 1.4, 0.9)); highp vec3 q = p + cross(P, big.rgb - 0.5) * 0.022;
+    vec4 mid = textureLod(tVol, SPUN * q * 6.7 - T * 2.0, lod + 2.75), fine = textureLod(tVol, q * SPIN * (57.0 + 1.1 * sin(uTime * 0.13)) + T * 8.0, lod + 5.8);      // (it goes through the volume as much as along it: the pattern changes where it is, it does not slide)
+    float wind = smoothstep(0.26, 0.70, big.a * 0.42 + mid.a * 0.43 + fine.a * 0.15), thread = 1.0 - smoothstep(0.0, 0.07, abs(mid.a - 0.42)), r2 = mix(0.025, 0.043, wind) * (1.0 - 0.20 * thread * big.a) * (0.73 + 0.54 * fine.a);
+    // the sun shines back from it, by night faintly the moon
+    bool day = mu > -0.02; highp vec3 to = day ? uSun : uMoon, h = normalize(to + hv); vec3 lean = (fine.rgb - 0.5) * 0.035; highp float nh = max(dot(normalize(P + lean - P * dot(lean, P)), h), 0.05), c2 = nh * nh;
+    float f2 = 1.0 - max(dot(vec3(h), v), 0.0), f4 = f2 * f2, vz = max(dot(P, v), 0.0), fz = 1.0 - vz;
+    float glint = exp((c2 - 1.0) / (c2 * r2)) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz));
+    // its own colour: nearly black blue over the deep, greener over the shelves, the banks' own milk and turquoise
+    vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), 1.0 - smoothstep(0.27, 0.52, s.g)) * (0.70 + 0.60 * big.a) * 0.66;
+    water = mix(water, raw * mix(vec3(0.92, 0.80, 0.74), vec3(1.0), ice), shoal); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
+    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15) + vSk * 1.4 + ml * 0.9) + (vSk * (0.02 + 0.33 * fz * fz * fz) * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 + (day ? vSu * vec3(1.0, 0.95, 0.85) * (shade * 1.9 * smoothstep(-0.02, 0.10, mu)) : ml * (2.0 * smoothstep(0.02, 0.12, -mu))) * (glint * (1.0 - 0.55 * stepped))) * (wet * (1.0 - 0.72 * stepped));
   }
   vec3 c = mix(land, seaC, sea);
   float li = s.r * s.r * night;

@@ -45,6 +45,12 @@ currents east and north, ground height / 0.05; `tComm` the communities' colours 
 (before `finish`) is what `world_dim` does to the Earth, `steps()` how far it has stepped back (0 to 1). The ground's night
 has a faint moon of its own (`uMoon`, over the dark side, worked out from `uSun` in `earth.js`), so relief and coast still show.
 
+The sea (in `earth.js`'s two ground programs) has a dark, nearly flat colour of its own: depth, the banks' and rivers' own colours from
+`tCol`, near by a little milk along the shores. No wave is ever drawn into that colour. Wind, slicks and swell (`seaFace` on a page,
+three reads of `tVol` in a headset) only say how rough the water is and how it leans, so they show where the sun, or by night the
+moon, shines back from it (`shine`) and nowhere else. Ice is a white shoal poleward of about 50 degrees; elsewhere a white shoal is mud
+or coral.
+
 Render order: ground 0, shadows and ground decals 1 to 2 (the highlights' shade 2, airfields 2.1, their buildings 2.2),
 towers 3, air 5, clouds 6, the airports' beads 6.2, route threads 6.4, planes and highlights 7 to 8, sky behind all (-10).
 What lies on the ground is under the clouds; beads and threads come after them and fade by the cloud over them
