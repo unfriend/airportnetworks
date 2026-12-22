@@ -374,18 +374,20 @@ function buildStory() {
 // the start, so nothing already on show ever moves. A window too low for a whole chapter has the shell's scrolling card.
 // Read and set only when a line comes or goes, the chapter, the window or the slideshow's row changes
 const CARD = { on: false, ch: null, n: -1, w: 0, h: 0, s: '' };
-function cardFit(it) {
+function cardFit(it, t) {
   const p = $('#panel'), on = APP.mode === 'story' && GL.wide && !GL.bare && !document.body.classList.contains('arr-ed'), C = CARD;
   if (!on) { if (C.on) { C.on = false; C.n = -1; delete p.dataset.card; p.style.height = p.style.opacity = ''; } return; }
+  // (the card is half a second ahead of the voice: it has made room by the time a line comes in)
+  const due = e => e.o > 0 || (t > e.at - 0.5 && t < e.at);
   let n = 0;
-  for (const e of it.els) if (e.o > 0) n++;
+  for (const e of it.els) if (due(e)) n++;
   const row = $('#slides'), s = (row && row.dataset.s) || '', w = window.innerWidth, h = window.innerHeight;
   if (C.on && C.ch === it && C.n === n && C.w === w && C.h === h && C.s === s) return;
   const first = !C.on; Object.assign(C, { on: true, ch: it, n, w, h, s });
   p.dataset.card = '';
   const cs = getComputedStyle(p), most = parseFloat(cs.maxHeight) || 1e9, foot = parseFloat(cs.paddingBottom) + (row && !row.hidden ? row.offsetHeight + 10 : 0), end = el => { const b = el.closest('ul') || el; return b.offsetTop + b.offsetHeight; };
   let to = 0, all = 0;
-  for (const e of it.els) { const y = end(e.el); all = Math.max(all, y); if (e.o > 0) to = Math.max(to, y); }
+  for (const e of it.els) { const y = end(e.el); all = Math.max(all, y); if (due(e)) to = Math.max(to, y); }
   if (all + foot > most + 1) delete p.dataset.card;   // (too low a window: it scrolls)
   if (first) p.style.transition = 'none';
   if (to) p.style.height = Math.round(Math.min(p.dataset.card === undefined ? all + foot + 40 : to + foot, most)) + 'px';
@@ -409,7 +411,7 @@ function updateStoryDOM(t) {
       e.el.style.opacity = o; e.o = o; e.el.style.visibility = o > 0 ? 'visible' : 'hidden';
     }
   }
-  cardFit(it);
+  cardFit(it, t);
   // on a phone's sheet (and a window too low for the card), scroll just far enough that a line that has just appeared is
   // not below the fold, the chapter's heading whole or out of sight, never cut in half
   if (fresh && $('#panel').dataset.card === undefined) {

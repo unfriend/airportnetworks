@@ -268,7 +268,9 @@ void main() {
     float r2 = seaFace(p, wd, to, e * cur.x + nn * cur.y, wide, smoothstep(0.3, 1.3, dist), lean); vec3 sn = normalize(p + lean);
     vec2 a = shine(sn, uSun, v, r2, low), b = shine(sn, uMoon, v, r2 + 0.03, low);
     float l = -log2(wide * 1.1), l0 = floor(l), gl = mix(glitter(SPIN * p * exp2(l0), uTime * 1.7), glitter(SPUN * p * exp2(l0 + 1.0), uTime * 1.7), l - l0); gl = mix(1.0, gl, clamp(0.04 + 0.04 * a.y, 0.0, 0.10 + 0.06 * near));
-    seaC += (sun * vec3(1.0, 0.95, 0.85) * a.x / (1.0 + 2.0 * a.x) * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0) * wet * (1.0 - 0.88 * stepped);
+    // (seen whole, the Earth's glint is a silver sheen with one small bright heart, not a lamp: weaker, and falling off all the way)
+    float afar = smoothstep(0.35, 1.4, dist), sheen = mix(0.88, 0.16 + 0.36 * exp(-1.6 * a.y), afar);
+    seaC += (sun * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * a.x / (1.0 + 2.0 * a.x) * sheen * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0 * mix(1.0, 0.6, afar)) * wet * (1.0 - 0.88 * stepped);
   }
   // a harbour town's light on the water before it
   if (night * wet > 0.0) { float by = textureLod(tSky, p, 4.5).r; seaC += vec3(1.0, 0.50, 0.19) * by * by * 0.060 * night * close; }
@@ -349,11 +351,12 @@ ${TURNS}void main() {
     // the sun shines back from it, by night faintly the moon
     bool day = mu > -0.02; highp vec3 to = day ? uSun : uMoon, h = normalize(to + hv); vec3 lean = (fine.rgb - 0.5) * 0.035; highp float nh = max(dot(normalize(P + lean - P * dot(lean, P)), h), 0.05), c2 = nh * nh;
     float f2 = 1.0 - max(dot(vec3(h), v), 0.0), f4 = f2 * f2, vz = max(dot(P, v), 0.0), fz = 1.0 - vz;
-    float glint = exp((c2 - 1.0) / (c2 * r2)) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz));
+    float off = (1.0 - c2) / (c2 * r2), afar = smoothstep(0.15, 0.95, length(vV));      // (seen whole: a silver sheen with a small bright heart, as on a page)
+    float glint = exp(-off) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz)) * mix(1.0, 0.20 + 0.38 * exp(-1.6 * off), afar);
     // its own colour: nearly black blue over the deep, greener over the shelves, the banks' own milk and turquoise
     vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), 1.0 - smoothstep(0.27, 0.52, s.g)) * (0.70 + 0.60 * big.a) * 0.66;
     water = mix(water, raw * mix(vec3(0.92, 0.80, 0.74), vec3(1.0), ice), shoal); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
-    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15) + vSk * 1.4 + ml * 0.9) + (vSk * (0.02 + 0.33 * fz * fz * fz) * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 + (day ? vSu * vec3(1.0, 0.95, 0.85) * (shade * 1.9 * smoothstep(-0.02, 0.10, mu)) : ml * (2.0 * smoothstep(0.02, 0.12, -mu))) * (glint * (1.0 - 0.55 * stepped))) * (wet * (1.0 - 0.72 * stepped));
+    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15) + vSk * 1.4 + ml * 0.9) + (vSk * (0.02 + 0.33 * fz * fz * fz) * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 + (day ? vSu * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * (shade * 1.9 * smoothstep(-0.02, 0.10, mu)) : ml * (2.0 * smoothstep(0.02, 0.12, -mu))) * (glint * (1.0 - 0.55 * stepped))) * (wet * (1.0 - 0.72 * stepped));
   }
   vec3 c = mix(land, seaC, sea);
   float li = s.r * s.r * night;
