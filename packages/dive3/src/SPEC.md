@@ -62,9 +62,13 @@ D3_BLANKET(set, K, F), D3_INNER(set, K, F)  // called once by body.js;  D3_CELLS
   nearer than any of it stands. The haze closes on it by itself (in AR its edge is
   clean cut), a vertex at a time: a floor of two big triangles goes dark whole (the cell's lid did), so give it rings about the focus. A stand-in's part takes it as `leave: [z0, z1, r0, r1]`, with `to` just after z1.
 - **What the closing hid may not come back.** The haze closes to 4.9 units by Z -1.2 and opens again to -1.5: whatever stands past it
-  (the person, the blanket) is let go in between: `D3.leave(Z, -1.02, -1.45, 9, 2)`,
-  gone at -1.46, is what the real person and blanket do (sets/body.js, sets/blanket.js). An earlier start or a smaller first radius shows as the picture
+  (the person, the blanket) is let go in between: `D3.leave(Z, -1.02, -1.22, 9, 4)`,
+  is what the real person and blanket do (sets/body.js, sets/blanket.js): head, arms and legs gone at -1.2, the blanket at -1.2, the skin round the opening kept to
+  -1.62, when the wall's ring has grown past the edge (gone sooner, the ring hung in the air with the liver's ball under it).
+  An earlier start or a smaller first radius shows as the picture
   going dark in steps around you. The organs open again after -1.46, not before.
+- **What lies behind is drawn last** (`renderOrder`: a floor, a far wall, whatever is dear and mostly covered). three.js sorts within one order by when a
+  material was made, not by how near a thing is, so without it a floor may be shaded first and covered after: the cell's chapter paid 7.5 ms so, 4.9 now.
 - **Every ground outdoors runs to the horizon**: `pull: true`, and it stays until its inner edge, where the next ground takes over, is `D3.AIR`
   (400) units off: `to` = log10(2 x that edge in metres / 400). What stands on it too (a crowd's `win`). Past 400 units the air has taken it.
 - **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.

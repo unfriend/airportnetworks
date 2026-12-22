@@ -5291,7 +5291,7 @@ SETS.cell = function (K) {
     uFloor.value = FORMS.tex('cell.lid'); FORMS.tex('cell.ribo').wrapS = FORMS.tex('cell.ribo').wrapT = THREE.RepeatWrapping;
     const X0 = (C.at[0] - C.box[0]) / U, Z0 = (C.at[2] - C.box[2]) / U;
     const tub = FORMS.figure('cell.tub', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.tub', l), grain: true, haze: 'pixel', move: TUB_MOVE, body: TUB_BODY, leave: true, uniforms: { uGone, uLow, uPic: uFloor, uMode, uNuc: { value: lin('#a898c0') }, uDisc, uWay: uWayF, uBoxC: V4(X0, Z0, U / (2 * C.box[0]), U / (2 * C.box[2])), uGrainK: { value: 37.5 } } })));
-    add({ name: 'cell.tub', g: tub, size: 25, at: (Z, w) => tub.at(Z, Z > FROM || Z <= -5.86 ? 0 : w),   // (its floor has gone down by then)
+    add({ name: 'cell.tub', g: tub, size: 25, at: (Z, w) => tub.at(Z, Z > (GL.sets.lobule && GL.sets.lobule.stand ? -3.3 : FROM) || Z <= -5.86 ? 0 : w),   // (its floor has gone down by then; the lobule's stand-in has no picture of this cell: it lies there from -3.3 itself)
        share: Z => Math.min(.36, .15 * Math.pow(10, 2 * (-4.6 - Z))) * (Z < -5.75 ? .25 : Z < -5.5 ? .6 : 1), order: 5 });   // (after all that stands in it: it is the dearest here)
     const opens = FORMS.swarm('cell.opens', l => every(D3.mat('wet', { geo: FORMS.geo('cell.open', l), crowd: true, grain: 6, move: OPEN_MOVE, body: OPEN_BODY, uniforms: { uDrop, uWay, uForm: tables[l], uCorners: { value: tables[l].value.image.width }, uPic: { value: FORMS.tex('cell.faces') }, uGrainA: { value: .35 } } })), px0('cell.opens', r => { const k = r * 8, v = Math.min(7, Math.floor(k)); return HALF[v] * (.90 + .22 * (k - v)); }));
     add({ name: 'cell.opens', g: opens, size: 2.0, crowd: 'cell.open', at: Z => opens.at(Z), share: Z => Math.min(.16, .06 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.3, order: 2 });
@@ -5528,7 +5528,7 @@ SETS.nucleus = function (K) {
     },
     update(S) {
       const Z = S.dz, h = nucH(Z), s = Math.pow(10, L - Z);
-      NUC_U.uH.value = h; NUC_U.uDusk.value = ease(Z, -6.32, -6.95); NUC_U.uGone.value = D3.leave(Z, -6.16, OFF, 9, .9);   // (all of it is let go from outside in: nothing stands before the DNA)
+      NUC_U.uH.value = h; NUC_U.uDusk.value = ease(Z, -6.32, -6.95); NUC_U.uGone.value = D3.leave(Z, -5.9, -6.35, 24, 4) * Math.pow(.2, Math.max(0, -6.35 - Z) / .4);   // (all of it is let go from outside in, at an even pace once it is near: nothing stands before the DNA)
       NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NUC_U.uFine.value = 1.2 / (370 * s);
       MELT.value.set(Math.min(1, Math.max(0, (-6.02 - Z) / .64)), .055, .10, .5 * ease(Z, -4.6, -5.0));
       for (const p of P) if (Z > FROM || Z <= OFF) p.hide(); else p.at(Z, h);

@@ -27,7 +27,11 @@ distance to the cloth, not from rays: rays gave spots there.
 | .02 to -.20 | the trunk turns to glass inside an oval (.165 x .215 m half axes); sleeves, chest and legs stay solid |
 | -.34 to -.50 | the lid's veil goes |
 | -.42 to -.56 | the glass closes towards the opening and is skin again |
-| -1.02 to -1.45 | the whole figure is let go outside in (`leave`, `D3.leave(Z, -1.02, -1.45, 9, 2)`), with the blanket and its things; gone at -1.46 |
+| -.98 to -1.16 | shirt and shorts sink into the skin (`uHow.z`): their edge hung there as a loose strip |
+| -1.02 to -1.22 | the whole figure is let go outside in (`leave`, `D3.leave(Z, -1.02, -1.22, 9, 4)`), with the blanket; head, arms, legs and blanket gone at -1.2, its things at -.92, the trunk at -1.62 |
+
+Seen at the joining, the model's own: a small hole in the shorts' crease (P .066, -.062, .042) shows what lies behind; the bowel's lowest loop is
+painted the shorts' blue there (`sets/inner.js`) until the cloth is closed.
 
 **The glass is one layer.** `person.glass` is the trunk's own data once more with a see-through material that still writes its depth.
 For that the faces stand in the file in the order they hide each other (`nearFirst` in person.mjs, `patched` so that the packer keeps

@@ -53,7 +53,7 @@ blades just outside may lean over it. Its corners, roughly (east, north):
 ## Wired
 
 `blanket` is among body.js's `files` and in the budgets of `tools/forms/run.mjs` and `build.mjs`; person.bin's stand-ins for it are gone; it was
-built on the real person; it leaves with the figure (Z -1.02 to -1.45). Still to come: the park reads `blanket.edge`, and `uGround` in
+built on the real person; it leaves with the figure (cloth gone at Z -1.2, things at -.92). Still to come: the park reads `blanket.edge`, and `uGround` in
 `sets/blanket.js` (three places) takes the real grass's colour.
 
 ## What is missing
