@@ -9,7 +9,7 @@ const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
 // what glides through its keys without stopping at each, on the recording's clock (glide, below): the sun and the long
 // flight; the camera does too, more softly still (globeCamAt)
 const GLIDE = new Set(['world_sun', 'world_sunl', 'world_path']);
-//#use @story-std -DEF_MORE -storyState -buildCamera -setYaw -storyCam -updateStoryDOM -placeLabels -MORPH -smoothSeg -spinEase
+//#use @story-std -DEF_MORE -storyState -buildCamera -setYaw -storyCam -updateStoryDOM -placeLabels -MORPH -smoothSeg -spinEase -fadeVal
 //#use @globecam -globeCamAt
 //#use legendHTML
 // no view stands further back on a phone held upright than the camera itself does (applyCamera, engine/e2_scene.js)
@@ -78,49 +78,85 @@ function camAdd(R, n, x, w, o) {
 }
 
 // ----------------------------------------------------------------- labels --
+// How far a label or a line is in at story time t that comes at a and goes at b: d seconds of the recording each way (the
+// story's own clock, stretched to the voice, runs up to eight times faster in one place than in another)
+const fadeVal = (t, a, b, d) => { if (t <= a || t >= b) return 0; const x = narrT(t); return Math.min(smooth((x - narrT(a)) / d), smooth((narrT(b) - x) / d)); };
 // The labels on the page, as the shared placeLabels puts them (beside their point, nudged down where two would overlap,
-// clear of the bars), but one whose point lies behind the panel, a phone's caption or the edge of the page goes out
-// softly with it, never held at the edge as if its place were there. A stop of the long flight has its label under it
-// (under), clear of the plane that comes and goes. KEEP: the page's own boxes no label may lie on (the caption, read
-// now and then; explore mode's key and a phone's sheet, engine/e4_explore.js), as [left, top, width, height]
+// clear of the bars), but one whose point lies behind the panel, a phone's caption or the edge of the page, or so near
+// the globe's own edge that its ground is seen almost edge on, goes out softly with it, never held as if its place were
+// there. A tower's label (L.lead) stands up and to the right of its top, a fine line from one to the other, as has any
+// label nudged well away. A stop of the long flight has its label under it (under), clear of the plane that comes and
+// goes. An end of a path that is round the back (L.end) has its label beside the globe's edge on that side, saying so; a
+// path's stop waits until its flight has come there (hopIn). KEEP: the page's own boxes no label may lie on (the caption,
+// read now and then; the key and a phone's sheet, engine/e4_explore.js), as [left, top, width, height]
 const _lvis = [], _lrow = [], _lbox = [], _lvisBy = (p, q) => p[2] - q[2], KEEP = { sub: [0, 0, 0, 0], key: [0, 0, 0, 0], foot: 1e9, n: 0 };
+const _plC = new THREE.Vector3(), _plD = new THREE.Vector3(), _plE = new THREE.Vector3();
+const hopIn = L => (L.hop === undefined ? 1 : smooth((XS.world_path - L.hop + 0.12) / 0.12));
 function keepRead() {
   const el = $('#subs > div'), r = !GL.wide && APP.mode === 'story' && el && el.textContent ? el.getBoundingClientRect() : null, b = KEEP.sub;
   b[0] = r ? r.left - 4 : 0; b[1] = r ? r.top - 4 : 0; b[2] = r ? r.width + 8 : 0; b[3] = r ? r.height + 8 : 0;
 }
+// the line from a label at x, y to its point, dx, dy from the middle of its left side
+function leader(L, dx, dy) {
+  const n = Math.hypot(dx, dy), s = n < 9 ? '' : `width:${n.toFixed(0)}px;transform:rotate(${(Math.atan2(dy, dx) / D2R).toFixed(1)}deg)`;
+  if (s === (L.ls || '')) return;
+  if (!L.ld || L.ld.parentNode !== L.el) { L.ld = document.createElement('i'); L.ld.className = 'ld'; L.el.appendChild(L.ld); }
+  L.ls = s; L.ld.style.cssText = s || 'display:none';
+}
 function placeLabels(list, alphaOf) {
   _placed.length = 0; _lvis.length = 0;
-  const W = window.innerWidth, H = window.innerHeight, fc = labelFade(null);
+  const W = window.innerWidth, H = window.innerHeight, fc = labelFade(null), eye = _plC.copy(fc);
   if (LRECT.f !== (window.__frames || 0)) labelRead();
   if (KEEP.n++ % 12 === 0) keepRead();
-  const pr = LRECT.pr, foot = Math.min(LRECT.bar, KEEP.foot), sub = KEEP.sub;
+  const pr = LRECT.pr, foot = Math.min(LRECT.bar, KEEP.foot), sub = KEEP.sub, left = GL.wide && pr.width ? pr.right : 0;
   if (KEEP.key[2]) _placed.push(KEEP.key);
   for (const L of list) {
-    let o = alphaOf(L), x = 0, y = 0;
-    if (o > 0.001) o *= labelFade(L, fc);
+    let o = alphaOf(L), x = 0, y = 0, px = 0, py = 0, back = false;
+    if (o > 0.004) o *= hopIn(L);
     if (o > 0.004) {
-      labelPos(L, _v).applyMatrix4(GL.world.matrixWorld).project(GL.camera);
-      if (_v.z > 1 || Math.abs(_v.x) > 1 || Math.abs(_v.y) > 1) o = 0;
+      labelPos(L, _v);
+      // (how steeply its ground is looked at: 1 straight down, 0 at the globe's edge, less behind it)
+      const e = _plD.copy(eye).sub(_v).normalize().dot(_plE.copy(_v).normalize());
+      back = !!L.end && e < 0.02;
+      if (back) {
+        // (beside the globe's edge, where the place went round it)
+        const d = eye.length(), u = _plD.copy(eye).divideScalar(d);
+        _v.addScaledVector(u, -_v.dot(u)).normalize().multiplyScalar(Math.sqrt(1 - 1 / (d * d))).addScaledVector(u, 1 / d);
+        o *= TOUR.rows ? 0 : clamp((0.02 - e) / 0.08, 0, 1);   // (not while the view flies along it)
+      } else {
+        o *= L.hop !== undefined ? clamp((e - 0.02) / 0.05, 0, 1) : clamp((e - 0.1) / 0.1, 0, 1);
+        if (o > 0.004) o *= L.hop !== undefined ? Math.min(1, 4 * labelFade(L, fc)) : labelFade(L, fc);
+      }
+    }
+    if (o > 0.004) {
+      _v.applyMatrix4(GL.world.matrixWorld).project(GL.camera);
+      if (_v.z > 1 || (!back && (Math.abs(_v.x) > 1 || Math.abs(_v.y) > 1))) o = 0;
     }
     if (o > 0.004) {
       // (on a narrow screen a label's long rest is left out: the panel says it, and the scene there is small)
       if (L.nar !== !GL.wide) { L.nar = !GL.wide; const sx = L.el.querySelector('.sx'); if (sx) sx.style.display = L.nar ? 'none' : ''; L.w = 0; }
+      if (L.end && L.back !== back) { L.back = back; L.el.classList.toggle('off', back); L.w = 0; }
       if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
-      const px = (_v.x * 0.5 + 0.5) * W, py = (-_v.y * 0.5 + 0.5) * H;
-      x = L.under ? px - L.w / 2 : px + 9; y = L.under ? py + 15 : py - 11;
-      // (room: how far its point and its own left edge are from what would hide them, faded over the last pixels)
-      let room = Math.min(px, W - px) / 40;
-      if (pr.width && y + L.h > pr.top && y < pr.bottom) room = Math.min(room, GL.wide ? (Math.min(px, x) - pr.right) / 40 : 0);
-      if (sub[2] && x < sub[0] + sub[2] && x + L.w > sub[0]) room = Math.min(room, (sub[1] - y - L.h + 10) / 20);
-      room = Math.min(room, (foot - 4 - y - L.h) / 30, (y - 48) / 10);
-      o *= clamp(room, 0, 1);
-      x = Math.max(6, Math.min(x, W - L.w - 6));
+      px = (_v.x * 0.5 + 0.5) * W; py = (-_v.y * 0.5 + 0.5) * H;
+      if (back) {
+        // (outward from the globe's middle, held on the page)
+        const m = _plD.set(0, 0, 0).applyMatrix4(GL.world.matrixWorld).project(GL.camera), ax = px - (m.x * 0.5 + 0.5) * W, ay = py - (-m.y * 0.5 + 0.5) * H, n = Math.hypot(ax, ay) || 1;
+        x = clamp(px + ax / n * (12 + L.w / 2) - L.w / 2, left + 10, W - L.w - 10); y = clamp(py + ay / n * (12 + L.h / 2) - L.h / 2, 62, foot - L.h - 12);
+        px = x; py = y + L.h / 2;
+      } else {
+        x = L.under ? px - L.w / 2 : px + (L.lead ? 15 : 9); y = L.under ? py + 15 : py - (L.lead ? L.h + 9 : 11);
+        // (room: how far its point and its own sides are from what would hide them, faded over the last pixels)
+        let room = Math.min(px / 60, (W - px) / 60, (W - 4 - x - L.w) / 60, (x + 20) / 24);
+        if (pr.width && y + L.h > pr.top && y < pr.bottom) room = Math.min(room, GL.wide ? (Math.min(px, x) - pr.right) / 40 : 0);
+        if (sub[2] && x < sub[0] + sub[2] && x + L.w > sub[0]) room = Math.min(room, (sub[1] - y - L.h + 10) / 20);
+        o *= clamp(Math.min(room, (foot - 4 - y - L.h) / 60, (y - 48) / 10), 0, 1);
+      }
     }
     o = Math.round(o * 100) / 100;
     if (o !== L.o) { L.el.style.opacity = o; L.o = o; }
-    if (o <= 0) continue;
-    const r = _lrow[_lvis.length] || (_lrow[_lvis.length] = [null, 0, 0]);
-    r[0] = L; r[1] = x; r[2] = y; _lvis.push(r);
+    if (o <= 0) { L.dy = undefined; continue; }
+    const r = _lrow[_lvis.length] || (_lrow[_lvis.length] = [null, 0, 0, 0, 0]);
+    r[0] = L; r[1] = x; r[2] = y; r[3] = px; r[4] = py; _lvis.push(r);
   }
   _lvis.sort(_lvisBy);
   for (const r of _lvis) {
@@ -133,10 +169,16 @@ function placeLabels(list, alphaOf) {
       y = hit[1] + hit[3] + 2;
     }
     r[0] = null;
-    if (y + L.h > foot - 4 && y > r[2]) { L.el.style.opacity = L.o = 0; continue; }   // (no room left over the bar)
+    if (y + L.h > foot - 4 && y > r[2]) { L.el.style.opacity = L.o = 0; L.dy = undefined; continue; }   // (no room left over the bar)
     const b = _lbox[_placed.length] || (_lbox[_placed.length] = [0, 0, 0, 0]);
     b[0] = x; b[1] = y; b[2] = L.w; b[3] = L.h; _placed.push(b);
+    // (it glides to a new place beside another, never jumps)
+    const dy = y - r[2], d = L.dy === undefined ? 0 : dy - L.dy;
+    L.dy = Math.abs(d) < 0.5 ? dy : L.dy + d * 0.22;
+    if (L.dy !== dy) PAGE.wake = 1;
+    y = r[2] + L.dy;
     L.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    if (L.lead || L.ls || Math.abs(L.dy) > 16) leader(L, L.lead || Math.abs(L.dy) > 16 ? r[3] - x : 0, r[4] - y - L.h / 2);
   }
 }
 
@@ -271,22 +313,24 @@ function flyCam(p, legs) {
 // where the story's code adds to the timeline what the network decides (run again when a copy builds a timeline of its own)
 function storyTimed() {
   const W = GL.sets.world, { code, city, deg, btwRank } = NET, p = FACTS.path, L = p.length - 1;
-  const tower = (c, words, a, b, cls) => label('world', W.at(A(c), true), `<b>${c}</b>${words}`, a, b, cls);
+  const tower = (c, words, a, b, cls) => { label('world', W.at(A(c), true), `<b>${c}</b>${words}`, a, b, cls); const L = ST.labels[ST.labels.length - 1]; L.lead = true; return L; };
   // the towers named as they grow, and for as long as they are in the picture: Europe's by their routes, then North
-  // America's; by their rank once they show betweenness
-  tower('AMS', deg[A('AMS')], C.degree.a + 4, C.hubs.a + 3.6, 'amb');
-  ['FRA', 'CDG', 'IST'].forEach((c, k) => tower(c, deg[A(c)], C.degree.a + 11 + 0.8 * k, C.hubs.a + 3.4, 'amb'));
-  ['ATL', 'ORD', 'DFW'].forEach((c, k) => tower(c, deg[A(c)], C.hubs.a + 3.2 + 0.4 * k, C.hubs.a + 9, 'amb'));
+  // America's; by their rank once they show betweenness. Amsterdam from its routes on; the first of each region says what
+  // the number is. (side: too near another for a headset, which draws each label by itself: named on the page alone, xrOn)
+  tower('AMS', routesN(deg[A('AMS')]), C.degree.a + 1.2, C.hubs.a + 3.4, 'amb');
+  ['FRA', 'CDG', 'IST'].forEach((c, k) => { tower(c, deg[A(c)], C.degree.a + 11 + 0.8 * k, C.hubs.a + 3.2, 'amb').side = k < 2; });
+  ['ATL', 'ORD', 'DFW'].forEach((c, k) => tower(c, k ? deg[A(c)] : routesN(deg[A(c)]), C.hubs.a + 3.6 + 0.3 * k, C.hubs.a + 9, 'amb'));
   // (Atlanta twice: its routes, then, as its tower sinks, its rank)
   tower('ATL', deg[A('ATL')], C.betweenness.a + 3.6, C.betweenness.a + 6.6, 'amb');
   tower('ATL', '#' + btwRank[A('ATL')], C.betweenness.a + 9.6, C.betweenness.a + 17.6, 'grn');
-  label('world', W.at(A('ANC'), true), T('lbl.anc', btwRank[A('ANC')], deg[A('ANC')]), C.betweenness.a + 18.8, C.betweenness.b - 0.8, 'grn');
+  tower('ANC', T('lbl.anc', btwRank[A('ANC')], deg[A('ANC')]), C.betweenness.a + 18.8, C.betweenness.b - 0.8, 'grn');
   // the long flight's legs: the path's param (GLIDE), a label and a tone as each airport is reached, the camera's way
   const legs = flyLegs(p), out = C.paths.b - 1.2;
   // (when London to New York is drawn, by the set's clock: its plane has landed then, and flies back)
   const ex = tlAt('world_ex', { from: 0, to: 1 }); if (ex && 'world_ex_t' in DEF) key('world_ex_t', 0, narrT(ex.t + ex.dur));
   ST.hopEnds = [];
   const stop = (i, t) => { const n = ST.labels.length; label('world', W.at(i), `<b>${code[i]}</b>${esc(city[i])}`, t, out, 'vio'); if (ST.labels[n]) ST.labels[n].under = true; };
+  const before = (t, s) => storyT(narrT(t) - s);   // (s seconds of the recording before story time t)
   stop(p[0], storyT(FLY.from) - 1.2);
   sfxCue(storyT(FLY.from) - 1, 'pick', 'world', code[p[0]]);
   legs.forEach(({ r, d }, k) => {
@@ -294,7 +338,7 @@ function storyTimed() {
     // (an even pace but for the first and last eighth of it, where it gathers and loses speed)
     for (const [s, x] of FLY_PACE) key('world_path', storyT(r + d * s), k + x);
     ST.hopEnds.push(t1);
-    stop(j, t1 - 0.2);
+    stop(j, before(t1, 0.9));   // (whole as the plane comes down)
     sfxCue(t1, 'step', 'world', code[j], { pitch: Math.pow(2, 2 * k / 12), gain: 0.5, seq: true });
   });
   // (the count of flights comes with the first of them)
@@ -325,12 +369,35 @@ function buildStory() {
   const wp = [];
   tlRun(wp, globeSetCam(wp), {}, storyTimed);
 }
+// The card beside the globe (a wide page's; a phone's sheet and the focus view keep the shell's): as tall as what its
+// chapter has said so far, growing as a line comes in, and not there before the first word. Every line has its place from
+// the start, so nothing already on show ever moves. A window too low for a whole chapter has the shell's scrolling card.
+// Read and set only when a line comes or goes, the chapter, the window or the slideshow's row changes
+const CARD = { on: false, ch: null, n: -1, w: 0, h: 0, s: '' };
+function cardFit(it) {
+  const p = $('#panel'), on = APP.mode === 'story' && GL.wide && !GL.bare && !document.body.classList.contains('arr-ed'), C = CARD;
+  if (!on) { if (C.on) { C.on = false; C.n = -1; delete p.dataset.card; p.style.height = p.style.opacity = ''; } return; }
+  let n = 0;
+  for (const e of it.els) if (e.o > 0) n++;
+  const row = $('#slides'), s = (row && row.dataset.s) || '', w = window.innerWidth, h = window.innerHeight;
+  if (C.on && C.ch === it && C.n === n && C.w === w && C.h === h && C.s === s) return;
+  const first = !C.on; Object.assign(C, { on: true, ch: it, n, w, h, s });
+  p.dataset.card = '';
+  const cs = getComputedStyle(p), most = parseFloat(cs.maxHeight) || 1e9, foot = parseFloat(cs.paddingBottom) + (row && !row.hidden ? row.offsetHeight + 10 : 0), end = el => { const b = el.closest('ul') || el; return b.offsetTop + b.offsetHeight; };
+  let to = 0, all = 0;
+  for (const e of it.els) { const y = end(e.el); all = Math.max(all, y); if (e.o > 0) to = Math.max(to, y); }
+  if (all + foot > most + 1) delete p.dataset.card;   // (too low a window: it scrolls)
+  if (first) p.style.transition = 'none';
+  if (to) p.style.height = Math.round(Math.min(p.dataset.card === undefined ? all + foot + 40 : to + foot, most)) + 'px';
+  p.style.opacity = to ? 1 : 0;
+  if (first) { void p.offsetHeight; p.style.transition = ''; }
+}
 // the chapter on show, its lines and bars, the flights counted, the share still connected
 function updateStoryDOM(t) {
   const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1];
   if (c !== curCh) {
     ST.items.forEach(it => it.sec.classList.toggle('on', it.ch === c));
-    curCh = c;
+    curCh = c; keyDraw();
     $('#panel').scrollTop = 0;
   }
   const it = ST.items.find(x => x.ch === c);
@@ -342,9 +409,10 @@ function updateStoryDOM(t) {
       e.el.style.opacity = o; e.o = o; e.el.style.visibility = o > 0 ? 'visible' : 'hidden';
     }
   }
-  // on a short (phone) panel, scroll just far enough that a line that has just appeared is not below the fold, the
-  // chapter's heading whole or out of sight, never cut in half
-  if (fresh) {
+  cardFit(it);
+  // on a phone's sheet (and a window too low for the card), scroll just far enough that a line that has just appeared is
+  // not below the fold, the chapter's heading whole or out of sight, never cut in half
+  if (fresh && $('#panel').dataset.card === undefined) {
     const p = $('#panel'), pr = p.getBoundingClientRect(), over = fresh.getBoundingClientRect().bottom - (pr.bottom - parseFloat(getComputedStyle(p).paddingBottom));
     if (over > 0) {
       const h = it.sec.querySelector('h1, h2'), hr = h && h.getBoundingClientRect(), edge = pr.top + p.clientTop + over;
@@ -357,7 +425,7 @@ function updateStoryDOM(t) {
   }
   if (c.key === 'title') {
     const arc = $('#titleArc');
-    if (arc) { arc.setAttribute('stroke-dashoffset', (1 - smooth((t - 0.5) / 2.2)).toFixed(3)); $('#titleDot').setAttribute('opacity', smooth((t - 2.5) / 0.4)); }
+    if (arc) { arc.setAttribute('stroke-dashoffset', (1 - smooth((t - 1.2) / 2)).toFixed(3)); $('#titleDot').setAttribute('opacity', smooth((t - 3) / 0.4)); }
   }
   if (c.key === 'paths') {
     let n = 0;
@@ -371,7 +439,7 @@ function updateStoryDOM(t) {
     const el = $('#robPct'), txt = Math.round(s[1] * 100) + '%';
     if (el.textContent !== txt) { el.textContent = txt; el.className = 'big ' + s[2]; }
   }
-  bigNumber(c.key);
+  bigNumber(c.key); namesFit();
 }
 // a phone shows the picture alone, without the panel: the number a chapter counts stands over it there (the flights, the
 // share still connected), as far as its line in the panel is in

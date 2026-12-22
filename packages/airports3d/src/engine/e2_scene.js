@@ -19,8 +19,8 @@ function updateSets(S, t, dt, story) {
 }
 // The camera on a page: the story's view carries its globe view whole (storyCam: v[12] to v[16]), explore mode's has the
 // tilt and the heading in orbit.cur[6] and [7]. Where the screen is narrow (GL.fit over 1) the camera stands back: from
-// the whole globe by the distance to its middle, so all of it still fits, but close to the ground only by the height, or a
-// phone would never see a place from near by. Near the ground explore mode's view stands on the land it looks at and
+// the whole globe a little more, so that it fills the width, but close to the ground only by the height, or a phone would
+// never see a place from near by. Near the ground explore mode's view stands on the land it looks at and
 // leans no farther than the mountains allow (HAND: engine/e4_explore.js)
 const _acC = [0, 0, 0, 0, 0];
 // (on a wide page the globe stands in the middle of what the panel leaves free: the shared resize puts it a little left of that)
@@ -35,7 +35,7 @@ function applyCamera(v) {
   const c = _acC, x = v === EXV;
   if (v.length > 16 && !x) for (let k = 0; k < 5; k++) c[k] = v[12 + k];
   else { c[0] = v[1]; c[1] = v[0] - 90; c[2] = v[2] - 1; c[3] = x ? Math.min(orbit.cur[6] || 0, HAND.free) : 0; c[4] = x ? orbit.cur[7] || 0 : 0; }
-  const f = GL.fit || 1, { C, T, up } = globePose(c[0], c[1], c[2] * f + (f - 1) * smooth((c[2] - 0.9) / 1.6), c[3], c[4]);
+  const f = GL.fit || 1, { C, T, up } = globePose(c[0], c[1], c[2] * f + 0.15 * (f - 1) * smooth((c[2] - 0.9) / 1.6), c[3], c[4]);
   if (x) { C.addScaledVector(T, HAND.g); T.multiplyScalar(1 + HAND.g); }
   GL.camera.position.copy(C); GL.camera.up.copy(up); GL.camera.lookAt(T);
 }

@@ -123,11 +123,13 @@ ok(same(view, keys('camera').at(-1).ll), 'and in the view it opens with');
 {
   const code = read(here, 'engine', 'e3_story.js'), cut = (a, b) => code.slice(code.indexOf(a), code.indexOf(b)), sync = TL.narration.sync;
   const along = (i, o) => x => { let k = 1; while (k < sync.length - 1 && x > sync[k][i]) k++; const p = sync[k - 1], q = sync[k]; return p[o] + (x - p[i]) / (q[i] - p[i]) * (q[o] - p[o]); };
+  // (each longitude at the turn nearest the one before, as buildCamera has them)
   const way = new Function('NET', 'km', 'globeXYZ', 'globeLL', 'narrT', 'storyT', 'rows', 'p', `const D2R = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), GLOBE = {}, ST = { wp: rows }, TLX = { wp: rows }, TR = { world_path: [] };
     const globeCam = (wp, t, v) => wp.push([t, ...v]);
     ${cut('const glideV =', '// the params at story time t')}${cut('const SOFT =', '// ----------------------------------------------------------------- labels --')}${cut('const FLY =', '// where the story')}
     const legs = flyLegs(p); legs.forEach(({ r, d }, k) => { for (const [s, x] of FLY_PACE) TR.world_path.push([storyT(r + d * s), k + x]); });
     flyCam(p, legs); rows.sort((a, b) => a[0] - b[0]);
+    rows.forEach((r, k) => { if (k) r[2] += 360 * Math.round((rows[k - 1][2] - r[2]) / 360); });
     return { at: r => globeCamAt(storyT(r)), rows, legs };`)(NET, km, G.globeXYZ, G.globeLL, along(1, 0), along(0, 1), keys('camera').map(e => [e.t, ...e.ll]), D.path);
   // (the way it looks: at the place from its height, leaning back, turned by its heading)
   const look = r => {
@@ -141,6 +143,20 @@ ok(same(view, keys('camera').at(-1).ll), 'and in the view it opens with');
   }
   ok(top < 15.5, `the camera turns at most 15 degrees a second of the recording (${top.toFixed(1)} at ${at} s)`);
   ok(jerk < 1, `and that speed changes by less than a degree a second from one tenth to the next (${jerk.toFixed(2)})`);
+  // (how far nine places about the picture's middle go over it from moment to moment, percent of its height a second)
+  const pose = r => {
+    const [la, lo, h, ti, he] = way.at(r), R = Math.PI / 180, a = la * R, b = lo * R, T = G.globeXYZ(la, lo, 0), N = [-Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)], E = [-Math.sin(b), 0, -Math.cos(b)];
+    const F = N.map((n, k) => n * Math.cos(he * R) + E[k] * Math.sin(he * R)), L = T.map((x, k) => F[k] * Math.sin(ti * R) - x * Math.cos(ti * R)), U = F.map((f, k) => f * Math.cos(ti * R) + T[k] * Math.sin(ti * R));
+    return { la, lo, L, U, X: [L[1] * U[2] - L[2] * U[1], L[2] * U[0] - L[0] * U[2], L[0] * U[1] - L[1] * U[0]], eye: T.map((x, k) => x - L[k] * h) };
+  };
+  const seen = (P, q) => { const v = q.map((x, k) => x - P.eye[k]), by = w => v[0] * w[0] + v[1] * w[1] + v[2] * w[2], z = by(P.L) * 2 * Math.tan(16 * Math.PI / 180); return [by(P.X) / z, by(P.U) / z]; };
+  let least = 1e9, still = 0;
+  for (let r = 2; r < sync.at(-1)[0] - 3; r += 0.5) {
+    const P = pose(r - 0.1), Q = pose(r + 0.1); let sum = 0;
+    for (const a of [-20, 0, 20]) for (const b of [-25, 0, 25]) { const g = G.globeXYZ(Math.max(-85, Math.min(85, P.la + a)), P.lo + b / Math.max(0.35, Math.cos((P.la + a) * Math.PI / 180)), 0), u = seen(P, g), v = seen(Q, g); sum += Math.hypot(u[0] - v[0], u[1] - v[1]); }
+    if (sum / 9 / 0.2 * 100 < least) { least = sum / 9 / 0.2 * 100; still = r; }
+  }
+  ok(least > 0.9, `and the view never comes to a stop before the end (its slowest, at ${still} s: ${least.toFixed(1)}% of the picture's height a second)`);
   ok(way.rows.every((r, k, l) => !k || r[0] > l[k - 1][0]), 'the long flight\'s way fits between the timeline\'s camera keys');
 }
 

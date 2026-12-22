@@ -49,7 +49,7 @@ const COLLAB_V = 2;
 // each person's own beside the shared state: the path found (path, its count of equally short routes, or why none: pathErr),
 // when it and the picked airport's routes began to draw (pathT, selT; pathW: the seconds each leg takes, null 0.7 each), a query that matched no airport (qMiss), whether
 // the towers up are the Hubs tab's own doing (tabLook); the Paths tab's ends being picked are XR.pf, XR.pt and XR.pick (engine/e5_xr.js)
-const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null, tabLook: false, pathW: null };
+const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null, tabLook: false, pathW: null, pathLon: null };
 const PERM = permutation(7);
 let removed = new Uint8Array(NET.N);
 const commColor = k => 'rgb(' + COMM_COLORS[k].map(v => Math.round(v * 255)).join(',') + ')';
@@ -66,19 +66,23 @@ const PATH_OFF = new Set(['hubs', 'communities']);
 // picked airport's routes drawing themselves from the moment they were found (the routes put out while the Paths tab shows
 // a path), the lines stepping back behind a path, the Earth stepping back a little behind what is chosen (not near the
 // ground, which one came down to see; further with Focus on the network), and the sun where the clock puts it, reached the
-// short way round
+// short way round. While the Paths tab shows a path on a page, the light is good enough to see it by: the clock's where
+// that is day, else turned to the nearest that is, and it goes along with a flight (pathLon: the longitude looked at; each
+// person's own, as the view is; the other tabs have the clock's light)
 const pathAt = s => { const w = X.pathW, L = X.path.length - 1; if (!w) return clamp(s / 0.7, 0, L); for (let k = 0; k < L; k++) { if (s < w[k]) return k + Math.max(0, s) / w[k]; s -= w[k]; } return L; };
 function exploreMore(tg) {
   const now = performance.now(), path = X.path && X.tab === 'path', s = AIRPORTS3D_DATA.sun(X.day, X.hour);
+  if (TOUR.rows) X.pathLon = orbit.cur[0] - 90;
+  const day = path && X.pathLon !== null && !XR.on ? near180(X.pathLon - s[0]) : 0, sun = s[0] + day - clamp(day, -40, 40);
   Object.assign(tg, { world_nodes: 1, world_routes: 1, world_xrm: 1, world_x: 1, world_focus: path ? 1 : 0, world_dim: X.focus ? 0.6 : (X.sel >= 0 || path || X.color !== 'plain' || X.pillars !== 'off' ? 0.28 : 0.1) * (XR.on ? 1 : smooth((orbit.cur[2] - 1.1) / 0.8)), world_route_a: X.routes * (path ? 0.3 : 1),
     world_path: X.path && !PATH_OFF.has(X.tab) ? pathAt((now - X.pathT) / 1000) : 0, world_selp: X.sel >= 0 && !path ? clamp((now - X.selT) / 1400, 0, 1) : 0,
-    world_sun: XS.world_sun + (((s[0] - XS.world_sun) % 360) + 540) % 360 - 180, world_sunl: s[1] });
+    world_sun: XS.world_sun + near180(sun - XS.world_sun), world_sunl: s[1] });
 }
 function exploreStep(dt, now) {
   const tg = exploreTargets(now);
   for (const n in DEF) {
     const d = tg[n] - XS[n];
-    XS[n] = STEP.has(n) || Math.abs(d) < 1e-6 ? tg[n] : XS[n] + d * (1 - Math.exp(-dt * (SLOW[n] || 5)));   // (snapped at the end: a value still shrinking would change the picks' key every frame)
+    XS[n] = STEP.has(n) || Math.abs(d) < 1e-6 ? tg[n] : XS[n] + d * (1 - Math.exp(-dt * (TOUR.rows ? 5 : SLOW[n] || 5)));   // (snapped at the end: a value still shrinking would change the picks' key every frame)
   }
   return XS;
 }
@@ -171,7 +175,7 @@ function runPath(s, t, ui = true, draw = true, fly = ui) {
     for (let k = 0; k < L; k++) sfxAct('step', 'world', NET.code[X.path[k + 1]], { delay: 0.14 * k, force: true, pitch: Math.pow(2, 2 * k / 12), gain: 0.6 });
     sfxAct('ping', 'world', NET.code[X.path[L]], { delay: 0.14 * L + 0.05 });
   }
-  X.pathW = null;
+  X.pathW = X.pathLon = null;
   if (fly && X.path) flyPath(X.path);
   if (draw) { renderAll(); updateExtraLabels(); }
 }
@@ -198,7 +202,7 @@ function pathView(p) {
 }
 function flyPath(p) {
   const to = pathView(p), L = p.length - 1, ang = p.slice(0, -1).map((i, k) => legAngle(i, p[k + 1])), all = ang.reduce((x, y) => x + y, 0);
-  flyTo(...to);
+  flyTo(...to); X.pathLon = to[1];
   if (XR.on || all < 1.1) return;
   const w = X.pathW = ang.map(a => 0.7 + 1.05 * a), D = w.reduce((x, y) => x + y, 0), lead = 2.2, tail = 2.6, n = Math.ceil((lead + D + tail) * 10) + 1, R = new Float32Array(n * 4);
   const f = orbit.cur.slice(), P = [];
@@ -321,7 +325,7 @@ const curveLook = () => ({ label: T('cl.plot'), head: T('cl.plot.y.xr'), keys: [
 function curveHtml() {
   const h = plotHtml({ plot: curvePlot, ...curveLook() }), k = h.indexOf('</svg>') + 6, small = 'font-size: 12px; color: var(--muted)', at = (y, w) => `<span style="position: absolute; right: 2px; top: ${y}; ${small}; background: var(--panel-solid); padding: 0 3px; border-radius: 3px; opacity: 0.85">${w}</span>`;
   if (k < 6) return '';
-  return `<div style="position: relative">${h.slice(0, k)}${at('0', '100%')}${at('calc(50% - 5px)', '50%')}</div><div style="display: flex; justify-content: space-between; ${small}"><span>${T('cl.plot.y0')}</span><span>${T('cl.plot.y1')}</span></div>${h.slice(k)}`;
+  return `${h.slice(k)}<div style="position: relative">${h.slice(0, k)}${at('0', '100%')}${at('calc(50% - 5px)', '50%')}</div><div style="display: flex; justify-content: space-between; ${small}"><span>${T('cl.plot.y0')}</span><span>${T('cl.plot.y1')}</span></div>`;
 }
 
 // ------------------------------------------------------------------ panes --
@@ -428,9 +432,9 @@ const PANES = {
       { chips: [-10, -1, 1, 10].map(d => ({ id: 'k' + (d > 0 ? '+' : '') + d, label: (d > 0 ? '+' : '−') + Math.abs(d), act: () => setNum('closeK', X.closeK + d) })), px: 22, h: 52 },
       { big: (r.pairs * 100).toFixed(1) + '%', col: r.pairs > 0.9 ? 'green' : r.pairs > 0.7 ? 'amber' : 'red', h: 72 },
       { sub: T('cl.pairs'), lines: 1 },
+      { plot: curvePlot, ...curveLook(), only: 'xr' }, { head: T('cl.plot.y'), html: () => curveHtml(), only: 'page' },
       { stats: [[T('cl.lcc'), `${(r.lcc * 100).toFixed(1)}%`, T('cl.lcc.note')], [T('cl.lost'), num(r.lost), T('cl.of', num(NET.E))]], only: 'page' },
       { stats: [[T('cl.lcc'), T('cl.lcc.xr', (r.lcc * 100).toFixed(1))], [T('cl.lost'), T('cl.lost.xr', num(r.lost), num(NET.E))]], only: 'xr' },
-      { plot: curvePlot, ...curveLook(), only: 'xr' }, { head: T('cl.plot.y'), html: () => curveHtml(), only: 'page' },
       man.length ? { head: T('cl.hand'), chips: man } : { head: T('cl.hand'), sub: T('cl.hand.none'), lines: 1 },
       { chips: [{ id: 'reopen', label: T('cl.reopen'), act: () => setClosures(X.closeMode, 0, []) }], ...B },
     ];
@@ -479,19 +483,20 @@ function tabPicked(k) {
 // the biggest hubs, each the biggest within 3,400 km
 const HUBS = NET.degOrd.slice(0, 100).reduce((a, i) => (a.every(j => km(i, j) > 3400) ? a.concat(i) : a), []);
 // The key: what the colours and the towers mean, whenever one is on, over the bar beside the panel (over the sheet on a
-// phone); a phone's sheet peeking in (PEEK: a tap opens the shell's drawer, at the search box where the tab has one). Both
+// phone), and the communities' names over a phone's globe while the story tells of them; a phone's sheet peeking in, with
+// the airport picked or the path found (a tap opens the shell's drawer, at the search box where nothing is picked). Both
 // are this story's own, in #labels, and go with it
 const KEYS = { el: null, peek: null, s: null, at: '' };
 const PHONE = () => GL.bare || !GL.wide;
 function keyDraw() {
   if (XR.on || !GL.renderer) return;
-  const ex = APP.mode === 'explore', bare = GL.bare, box = $('#labels');
+  const ex = APP.mode === 'explore', bare = GL.bare, box = $('#labels'), st = !ex && bare && curCh && curCh.key === 'communities';
   if (!KEYS.el || !KEYS.el.isConnected) {
     KEYS.el = document.createElement('div'); KEYS.peek = document.createElement('button'); KEYS.s = null;
     KEYS.el.style.cssText = 'position: absolute; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 12px; border-radius: 8px; background: rgba(3, 8, 16, 0.62); color: #dfe9f6; font-size: 13px; line-height: 1.35; max-width: min(34rem, calc(100vw - 24px)); box-sizing: border-box';
-    KEYS.peek.type = 'button'; KEYS.peek.innerHTML = `<i style="display: block; width: 44px; height: 5px; margin: 0 auto 9px; border-radius: 3px; background: var(--faint)"></i><span style="display: block; text-align: left; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--chip); color: var(--muted)">${esc(T('ph.search'))}</span>`;
-    KEYS.peek.style.cssText = 'position: absolute; left: 0; right: 0; bottom: var(--fc-bot); width: 100%; box-sizing: border-box; padding: 8px 16px 12px; border: 0; border-radius: 14px 14px 0 0; background: var(--panel-solid); font: inherit; font-size: 16px; pointer-events: auto; cursor: pointer';
-    KEYS.peek.addEventListener('click', () => { if (X.tab !== 'airport' && X.sel < 0) pickTab('airport'); $('#fcCtl').click(); const q = $('#q'); if (q && X.tab === 'airport') q.focus(); });
+    KEYS.peek.type = 'button'; KEYS.peek.innerHTML = '<i style="display: block; width: 44px; height: 5px; margin: 0 auto 9px; border-radius: 3px; background: var(--faint)"></i><span></span>'; KEYS.w = null;
+    KEYS.peek.style.cssText = 'position: absolute; left: 0; right: 0; bottom: var(--fc-bot); width: 100%; box-sizing: border-box; padding: 8px 16px 12px; border: 0; border-radius: 14px 14px 0 0; background: #0c1420; color: #e8eef7; --muted: #a4b3c7; --faint: #76869c; --line: rgba(160, 178, 202, 0.2); --chip: rgba(160, 178, 202, 0.12); font: inherit; font-size: 16px; pointer-events: auto; cursor: pointer';
+    KEYS.peek.addEventListener('click', () => { if (X.tab !== 'airport' && X.sel < 0) pickTab('airport'); $('#fcCtl').click(); const q = $('#q'); if (q && X.tab === 'airport' && X.sel < 0) q.focus(); });
     box.append(KEYS.el, KEYS.peek);
   }
   const ramp = (c, a) => `<i style="display: inline-block; width: 74px; height: 8px; border-radius: 4px; margin: 0 7px; vertical-align: 1px; background: linear-gradient(to right, ${c.map((x, k) => `rgb(${x.map(v => Math.round(255 * v)).join(',')}) ${100 * a[k]}%`).join(', ')})"></i>`;
@@ -499,34 +504,45 @@ function keyDraw() {
   if (by[col]) out.push(`<span>${esc(T('key.few'))}${by[col]()}${esc(T('key.many.' + col))}</span>`);
   if (col === 'comm' && !(X.tab === 'communities' && !bare)) COMM_NAMES.forEach((n, k) => { if (X.iso < 0 || X.iso === k) out.push(`<span><i style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; margin-right: 6px; background: ${commColor(k)}"></i>${k === 9 ? T('comm.more', STATS.nComm - 9) : esc(n)}</span>`); });
   if (tow !== 'off') out.push(`<span>${esc(T('key.tower.' + tow))}</span>`);
-  const h = ex ? out.join('') : '', at = [ex, bare, GL.wide, window.innerWidth, window.innerHeight].join();
+  // (a phone's sheet says what was tapped, or the path found, and opens on the rest of it)
+  if (ex && bare) {
+    const p = X.tab === 'path' && X.path, i = X.sel, two = (b, w, more) => `<b style="font-weight: 700; margin-right: 6px">${esc(b)}</b>${esc(w)}<br><small style="font-size: 14px; color: var(--muted)">${esc(more)}</small>`;
+    const w = p ? two(T('p.hop', NET.code[p[0]], NET.code[p[p.length - 1]]), '', T(p.length === 2 ? 'p.flights.one' : 'p.flights', p.length - 1)) : i >= 0 ? two(NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, rankText(i)) : esc(T('ph.search'));
+    if (w !== KEYS.w) { KEYS.w = w; const el = KEYS.peek.lastChild; el.innerHTML = w; el.style.cssText = 'display: block; text-align: left; box-sizing: border-box; min-height: 47px; line-height: 1.4; ' + (p || i >= 0 ? 'padding: 0 2px' : 'padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--chip); color: var(--muted)'); }
+  }
+  const h = ex ? out.join('') : st ? COMM_NAMES.map((n, k) => `<span style="width: calc(${k % 2 ? 56 : 44}% - 6px); white-space: nowrap"><i style="display: inline-block; width: 9px; height: 9px; border-radius: 5px; margin-right: 6px; background: ${commColor(k)}"></i>${k === 9 ? T('comm.more', STATS.nComm - 9) : esc(n)}</span>`).join('') : '';
+  const at = [ex, bare, GL.wide, window.innerWidth, window.innerHeight].join();
   if (h === KEYS.s && at === KEYS.at) return;
   KEYS.s = h; KEYS.at = at;
   KEYS.peek.style.display = ex && bare ? '' : 'none';
   const top = ex && bare ? KEYS.peek.getBoundingClientRect().top : $('#bar').getBoundingClientRect().top, pr = $('#panel').getBoundingClientRect();
   KEEP.foot = ex && bare ? top : 1e9;
   KEYS.el.style.display = h && (bare || GL.wide) ? 'flex' : 'none'; KEYS.el.innerHTML = h;
-  KEYS.el.style.left = (GL.wide && !bare ? pr.right + 14 : 12) + 'px'; KEYS.el.style.bottom = (window.innerHeight - top + 10) + 'px';
+  KEYS.el.style.left = (GL.wide && !bare ? pr.right + 14 : 12) + 'px'; KEYS.el.style.bottom = st ? '' : (window.innerHeight - top + 10) + 'px';
+  // (in the story, a phone's communities are named over the globe)
+  Object.assign(KEYS.el.style, st ? { top: 'calc(var(--fc-top) + 58px)', right: '12px', maxWidth: 'none', background: 'none', padding: '0 2px', gap: '3px 12px', fontSize: '12px' } : { top: '', right: '', maxWidth: 'min(34rem, calc(100vw - 24px))', background: 'rgba(3, 8, 16, 0.62)', padding: '6px 12px', gap: '4px 16px', fontSize: '13px' });
   const r = KEYS.el.getBoundingClientRect(), b = KEEP.key; b[0] = r.left - 4; b[1] = r.top - 4; b[2] = r.width ? r.width + 8 : 0; b[3] = r.height + 8;
 }
 // the labels explore mode adds: the eight tallest towers (of the community isolated, if one is), the path's airports, the airport picked, each on its tower's top
 function updateExtraLabels() {
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); });
   LBL.extra = [];
-  const add = (i, html, cls) => {
+  const add = (i, html, cls, more) => {
     const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '', p = [0, 0, 0];   // (p: its place, kept)
-    LBL.extra.push({ kind: 'extra', el, set: 'world', i, h: true, at: () => GL.sets.world.top(i, true, 0.006 * clamp((orbit.cur[2] - 1) / 0.9, 0.15, 1), p), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
+    LBL.extra.push({ kind: 'extra', el, set: 'world', i, ...more, at: () => GL.sets.world.top(i, true, 0.006 * clamp((orbit.cur[2] - 1) / 0.9, 0.15, 1), p), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
   };
   const { code, city, deg } = NET;
-  if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).filter(i => X.iso < 0 || NET.comm[i] === X.iso).slice(0, 8).forEach(i => {
-    if (i !== X.sel) add(i, `<b>${code[i]}</b>${X.pillars === 'deg' ? deg[i] : '#' + NET.btwRank[i]}`, X.pillars === 'deg' ? 'amb' : 'grn');
+  // (in a headset, which draws each label by itself, none too near a taller one's)
+  const far = (a, i) => (!XR.on || a.every(j => km(i, j) > 1500) ? a.concat(i) : a);
+  if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).filter(i => X.iso < 0 || NET.comm[i] === X.iso).slice(0, 8).reduce(far, []).forEach(i => {
+    if (i !== X.sel) add(i, `<b>${code[i]}</b>${X.pillars === 'deg' ? deg[i] : '#' + NET.btwRank[i]}`, X.pillars === 'deg' ? 'amb' : 'grn', { lead: true });
   });
-  if (X.path && X.tab === 'path') X.path.forEach((i, k) => add(i, (k ? `${k} · ` : '') + `<b>${code[i]}</b>${esc(city[i])}`, 'vio'));
+  if (X.path && X.tab === 'path') X.path.forEach((i, k, p) => add(i, (k ? `${k} · ` : '') + `<b>${code[i]}</b>${esc(city[i])}<span class="bk">, ${esc(T('lbl.back'))}</span>`, 'vio', { hop: k, end: !XR.on && (k === 0 || k === p.length - 1) }));
   // (nothing chosen: a few big hubs named, one a region, to find one's way by and to pick; on the page alone, a headset
   // draws each label by itself)
   else if (!XR.on && X.sel < 0 && X.pillars === 'off' && X.iso < 0) HUBS.forEach(i => add(i, `<b>${code[i]}</b>${esc(city[i])}`));
   keyDraw();
-  if (X.sel >= 0 && !(X.path && X.tab === 'path' && X.path.includes(X.sel))) add(X.sel, `<b>${code[X.sel]}</b>${esc(city[X.sel])}`, 'cyn');
+  if (X.sel >= 0 && !(X.path && X.tab === 'path' && X.path.includes(X.sel))) add(X.sel, `<b>${code[X.sel]}</b>${esc(city[X.sel])}`, 'cyn', { lead: X.pillars !== 'off' });
 }
 
 // ------------------------------------------------------- the globe in hand --
@@ -539,7 +555,7 @@ function updateExtraLabels() {
 // longitude and latitude, measured while dragging, then dying away), the height the wheel asks for (z, its logarithm; null:
 // none), the keys down, eased (kx, ky, kz), what the land under the view asks of it (handGround: g, free, k) and the view a
 // frame ago
-const HAND = { on: false, x: 0, y: 0, lat: 0, lon: 0, drag: false, vo: 0, vl: 0, z: null, keys: {}, kx: 0, ky: 0, kz: 0, g: 0, free: 90, k: 1, at: 0, o0: 0, l0: 0 };
+const HAND = { on: false, x: 0, y: 0, lat: 0, lon: 0, drag: false, vo: 0, vl: 0, z: null, keys: {}, kx: 0, ky: 0, kz: 0, g: 0, free: 90, k: 1, at: 0, o0: 0, l0: 0, mx: 0, my: 0 };
 const near180 = d => ((d % 360) + 540) % 360 - 180;
 // how far the view leans back by itself at height h: upright over the whole globe, near the horizon at the ground
 const leanAt = h => 70 * clamp(1 - Math.log(h / GLOBE.zoom[0]) / Math.log(2.8 / GLOBE.zoom[0]), 0, 1);
@@ -608,15 +624,22 @@ function groundUnder(x, y) {
 // the hand on the ground at x, y: it grips what is there (not near the globe's edge or a pole, where a small move would turn
 // the globe far) ...
 function grip(x, y) { HAND.x = x; HAND.y = y; HAND.on = groundUnder(x, y) > 0.3 && Math.abs(_gu[0]) < 78; if (HAND.on) { HAND.lat = _gu[0]; HAND.lon = _gu[1]; } return HAND.on; }
-// ... and the globe is turned until that place is under x, y again (false: it cannot be)
-function keepGrip(x, y) {
+// ... and the globe is turned until that place is under x, y again (false: it cannot be). up (1: all of it): the share of
+// the move north or south that is made: a hand going sideways over the whole globe spins it, as one would a globe on a
+// table, and does not tip it towards a pole, though the place held goes along a curve; the place now under the hand is
+// then the one held
+function keepGrip(x, y, up = 1) {
   const c = orbit.cur, o0 = c[0], l0 = c[1];
-  for (let k = 0; k < 5; k++) {
-    if (groundUnder(x, y) < 0.22 || Math.abs(_gu[0]) > 80) { c[0] = o0; c[1] = l0; return false; }
-    const da = HAND.lat - _gu[0], dl = near180(HAND.lon - _gu[1]);
-    c[0] += dl; c[1] = clamp(c[1] + da, -84, 84);
-    if (Math.abs(da) + Math.abs(dl) < 1e-3) break;
+  for (let pass = 0; pass < (up < 1 ? 2 : 1); pass++) {
+    if (pass) c[1] = l0 + (c[1] - l0) * up;
+    for (let k = 0; k < 5; k++) {
+      if (groundUnder(x, y) < 0.22 || Math.abs(_gu[0]) > 80) { c[0] = o0; c[1] = l0; return false; }
+      const da = pass ? 0 : HAND.lat - _gu[0], dl = near180(HAND.lon - _gu[1]);
+      c[0] += dl; c[1] = clamp(c[1] + da, -84, 84);
+      if (Math.abs(da) + Math.abs(dl) < 1e-3) break;
+    }
   }
+  if (up < 1) HAND.lat = _gu[0];
   return true;
 }
 // turn the globe by dx, dy pixels, whichever way the view heads: as many degrees a pixel as it covers at the view's middle
@@ -626,9 +649,13 @@ function orbitTurn(dx, dy) {
   c[0] -= (dx * ca - dy * sa) * k / Math.max(0.2, Math.cos(c[1] * D2R));
 }
 // a drag by dx, dy pixels to x, y: the ground held goes with the pointer; past the globe's edge it turns as it would there
+// (far out, how much it goes north or south is how much the hand itself does: mx, my, its last moves)
 function orbitDrag(dx, dy, x, y) {
-  orbit.to = null; HAND.z = null;
-  if (HAND.on && keepGrip(x, y)) return;
+  const H = HAND;
+  orbit.to = null; H.z = null;
+  H.mx = 0.8 * H.mx + Math.abs(dx); H.my = 0.8 * H.my + Math.abs(dy);
+  const up = 1 - (1 - smooth((H.my / Math.max(1, Math.hypot(H.mx, H.my)) - 0.25) / 0.45)) * smooth((orbit.cur[2] - 1.3) / 0.6);
+  if (HAND.on && keepGrip(x, y, up)) return;
   orbitTurn(dx, dy); grip(x, y);
 }
 // and with Shift, the right button or two fingers it leans the view back and turns its heading
@@ -686,7 +713,7 @@ function bindCanvas() {
     cv.setPointerCapture(ev.pointerId);
     down = { x: ev.clientX, y: ev.clientY, moved: pts.size > 1, lean: ev.shiftKey || ev.button === 2, slop: ev.pointerType === 'touch' ? 9 : 4 };
     if (APP.mode !== 'explore') return;
-    HAND.vo = HAND.vl = 0; HAND.z = null; HAND.drag = pts.size < 2; HAND.o0 = orbit.cur[0]; HAND.l0 = orbit.cur[1];
+    HAND.vo = HAND.vl = 0; HAND.z = null; HAND.drag = pts.size < 2; HAND.mx = HAND.my = 0; HAND.o0 = orbit.cur[0]; HAND.l0 = orbit.cur[1];
     if (pts.size === 2) { two = pair(); grip(two.x, two.y); } else grip(ev.clientX, ev.clientY);
   });
   cv.addEventListener('pointermove', ev => {
@@ -715,7 +742,7 @@ function bindCanvas() {
     if (p && p.i === X.sel) p = null;   // (the airport picked has its label)
     if (p) {
       const [b, more] = pickText(p);
-      tip.innerHTML = `<b>${esc(b)}</b>${esc(more)}`;
+      tip.innerHTML = LBL.extra.some(L => L.i === p.i && L.o > 0.5) ? esc(rankText(p.i)) : `<b>${esc(b)}</b>${esc(more)}`;
       tip.style.transform = `translate(${ev.clientX + 14}px, ${ev.clientY + 12}px)`;
     }
     tip.style.opacity = p ? 1 : 0;
@@ -770,6 +797,8 @@ function pickWith(rc) {
   const i = GL.sets.world.pick(rc);
   return i >= 0 ? { i } : null;
 }
+// (what a named hub's tip adds to its label, and a phone's sheet: its routes and its rank by them)
+const rankText = i => T('tip.rank', routesN(NET.deg[i]), num(NET.degRank[i]), num(NET.N));
 const _pickP = [0, 0, 0], pickPos = p => (p ? GL.sets.world.top(p.i, true, 0, _pickP) : null);   // (one kept array: read at once)
 const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${routesN(NET.deg[p.i])}`];
 function choosePick(p) {
