@@ -227,7 +227,7 @@ void main() {
   // the night is never quite black: a moon stands over the dark side
   vec3 ml = vec3(0.078, 0.128, 0.205) * night;
   // (a slope that looks away from a low sun is in its own shade, softly)
-  float lit0 = 0.5 + 0.5 * dot(n, uMoon); vec3 land = alb * (sun * nl * shade * lit.x + sky * (0.75 + 0.25 * dot(n, p)) * lit.y) + mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.6) * ml * (0.10 + lit0 * lit0 * lit0);
+  float lit0 = 0.5 + 0.5 * dot(n, uMoon); vec3 land = alb * (sun * nl * shade * lit.x + sky * (0.75 + 0.25 * dot(n, p)) * lit.y) + mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.6) * ml * (0.10 + lit0 * lit0 * lit0) * (1.0 + 5.5 * near * (1.0 - stepped));      // (near by the eye gets used to the dark: hills and coasts show)
   raw = rawC;
 
   // ---- the sea

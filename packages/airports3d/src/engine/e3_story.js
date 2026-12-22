@@ -202,7 +202,7 @@ function storyHTML() {
   const degBars = F.bins.map((b, k) => barHTML(num(b.n), 100 * b.n / mx, degColor(Math.log1p(Math.sqrt(b.lo * b.hi)) / lmax), binName(b, k === F.bins.length - 1), 3.2 + 0.24 * k)).join('');
   const hopBars = HOP_DIST.slice(0, 10).map((f, k) => barHTML(f >= 0.01 ? Math.round(f * 100) + '%' : f > 0 ? '<1%' : '', 100 * f / hm, 'var(--violet)', k + 1, 22.6 + 0.18 * k)).join('');
   // (the communities' legend, a line each, one after another)
-  const legend = legendHTML(COMM_NAMES.map((n, k) => [COMM_COLORS[k], k === 9 ? T('comm.more', STATS.nComm - 9) : n, 4.8 + 0.24 * k]));
+  const legend = legendHTML(COMM_NAMES.map((n, k) => [COMM_COLORS[k], k === 9 ? T('comm.more', STATS.nComm - 9) : n, 4.8 + 0.24 * k])).replace(/<li /g, '<li data-say="" ');      // (data-say empty: a key, a counter and the small print are no subtitles)
   return {
     title: `<svg class="route-mark" viewBox="0 0 360 44" aria-hidden="true"><path id="titleArc" d="M8 36 Q180 -16 352 36" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle cx="8" cy="36" r="4.5" fill="var(--amber)"/><circle cx="352" cy="36" r="4.5" fill="var(--amber)" id="titleDot" opacity="0"/></svg>
       <h1 data-line="title.h">${T('title.h')}</h1>
@@ -225,7 +225,7 @@ function storyHTML() {
       <p data-line="hubs.tail">${T('hubs.tail')}</p>`,
     paths: `<h2 data-line="paths.h">${T('paths.h')}</h2>
       <p data-line="paths.def">${T('paths.def')} ${T('paths.example', esc(city[p[0]]), esc(city[p[L]]), num(F.pathKm), L)}</p>
-      <div class="big violet" data-line="paths.count"><span id="flights">0</span><small id="flightsWord">${T('paths.flights')}</small></div>
+      <div class="big violet" data-say="" data-line="paths.count"><span id="flights">0</span><small id="flightsWord">${T('paths.flights')}</small></div>
       <p class="caption" data-line="paths.caption">${T('paths.caption')}</p>
       <div class="bars" data-line="paths.bars">${hopBars}</div>
       <p data-line="paths.small">${T('paths.small', STATS.avgHops, Math.round(STATS.within6 * 100), STATS.diamPair[0], STATS.diamPair[1], STATS.diameter)}</p>`,
@@ -237,8 +237,8 @@ function storyHTML() {
       ${legend}`,
     robustness: `<h2 data-line="robustness.h">${T('robustness.h')}</h2>
       <p data-line="robustness.q">${T('robustness.q')}</p>
-      <div class="big" data-line="robustness.pct" id="robPct">${Math.round(F.rob.base * 100)}%</div>
-      <p class="caption" data-line="robustness.caption">${T('robustness.caption')}</p>
+      <div class="big" data-say="" data-line="robustness.pct" id="robPct">${Math.round(F.rob.base * 100)}%</div>
+      <p class="caption" data-say="" data-line="robustness.caption">${T('robustness.caption')}</p>
       <div style="display:grid">
         <p data-line="robustness.random" style="grid-area:1/1">${T('robustness.random')}</p>
         <p data-line="robustness.central" style="grid-area:1/1">${T('robustness.central')}</p>
@@ -248,7 +248,7 @@ function storyHTML() {
       <ul class="concepts" data-line="outro.concepts">${CH.slice(1, 9).map(c => `<li>${c.name}</li>`).join('')}</ul>
       <p data-line="outro.turn">${T('outro.turn')}</p>
       <p data-line="outro.go"><button class="btn primary" id="btnGoExplore" type="button">${T('outro.go')}</button></p>
-      <p class="credits" data-line="outro.credits">${T('outro.credits')}</p>`,
+      <p class="credits" data-say="" data-line="outro.credits">${T('outro.credits')}</p>`,
   };
 }
 // the bars grow one after another (data-grow), each chapter's once its panel is written (storyPanel)
@@ -373,17 +373,18 @@ function buildStory() {
 // chapter has said so far, growing as a line comes in, and not there before the first word. Every line has its place from
 // the start, so nothing already on show ever moves. A window too low for a whole chapter has the shell's scrolling card.
 // Read and set only when a line comes or goes, the chapter, the window or the slideshow's row changes
-const CARD = { on: false, ch: null, n: -1, w: 0, h: 0, s: '' };
+const CARD = { on: false, ch: null, n: -1, w: 0, h: 0, s: '', t: 0 };
 function cardFit(it, t) {
   const p = $('#panel'), on = APP.mode === 'story' && GL.wide && !GL.bare && !document.body.classList.contains('arr-ed'), C = CARD;
   if (!on) { if (C.on) { C.on = false; C.n = -1; delete p.dataset.card; p.style.height = p.style.opacity = ''; } return; }
+  const leap = Math.abs(t - C.t) > 0.6; C.t = t;      // (a jump along the timeline: the new card stands at once)
   // (the card is half a second ahead of the voice: it has made room by the time a line comes in)
   const due = e => e.o > 0 || (t > e.at - 0.5 && t < e.at);
   let n = 0;
   for (const e of it.els) if (due(e)) n++;
   const row = $('#slides'), s = (row && row.dataset.s) || '', w = window.innerWidth, h = window.innerHeight;
   if (C.on && C.ch === it && C.n === n && C.w === w && C.h === h && C.s === s) return;
-  const first = !C.on; Object.assign(C, { on: true, ch: it, n, w, h, s });
+  const first = !C.on || leap; Object.assign(C, { on: true, ch: it, n, w, h, s });
   p.dataset.card = '';
   const cs = getComputedStyle(p), most = parseFloat(cs.maxHeight) || 1e9, foot = parseFloat(cs.paddingBottom) + (row && !row.hidden ? row.offsetHeight + 10 : 0), end = el => { const b = el.closest('ul') || el; return b.offsetTop + b.offsetHeight; };
   let to = 0, all = 0;
