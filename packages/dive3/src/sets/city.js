@@ -43,7 +43,7 @@ void d3Body(inout Surf s, vec3 L) {
     else {
       vec2 f = clamp(vBake.w - abs(fract(vUv) - 0.5) * vKind.w, 0.0, 1.0);
       float pane = mix(f.x * f.y, vBake.z, vBake.y), foot = max(1.0 - 0.36 * vUv.y, 0.0);
-      s.alb *= 1.0 - 0.72 * pane; s.glow = uLit * (mix(step(1.0 - s.wet, h.a), s.wet, vBake.y) * pane * h.b * 8.0 + foot * foot * (1.0 - s.ao));
+      s.alb *= 1.0 - 0.72 * pane; s.glow = uLit * mix(step(1.0 - s.wet, h.a) * pane * h.b * 8.0 + foot * foot * (1.0 - s.ao), s.wet * vBake.z * 4.0 + 0.19 - 0.19 * s.ao, vBake.y);   // (far off a wall's mean light: a wall of a pixel would blink)
     }
   }
   s.glow += s.alb * uDusk;

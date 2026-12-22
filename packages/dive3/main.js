@@ -4955,7 +4955,7 @@ SETS.region = function (K) {
   // by Z: how much of the river, of the clouds, of the few lamps lit by day, how bright the lamps
   const RIVER = [[6.35, 0], [5.8, 1]], CLOUD = [[5.45, 0], [5.0, 1], [3.65, 1], [3.05, 0]], STILL = [[5.9, 0], [5.3, .10], [4.9, .10], [4.66, 0]], LAMP = [[6.75, 0], [6.35, 1], [5.6, .42], [5.0, .24]];
   const GONE = REGION_CITY.hand - REGION_CITY.slow; let land = null, river = null, R = null, puffs = null, lamps = null, ring = null, runs = null; const LV = [];   // (LV: the ground's levels, one list of corners, each its own part of the index: 1.3 MB of it in one frame would be felt)
-  const here = { river: Z => Z < 6.35 && Z > 3, puffs: Z => Z < 5.45 && Z > 3.05, lamps: Z => Z < 6.75 && Z > 4.66, ring: Z => Z <= GONE && Z > 2.2 };
+  const here = { river: Z => Z < 6.35 && Z > 2.2, puffs: Z => Z < 5.45 && Z > 3.05, lamps: Z => Z < 6.75 && Z > 4.66, ring: Z => Z <= GONE && Z > 2.2 };
   const level = Z => { const i = STEP.findIndex(z => Z > z); return i < 0 ? STEP.length : i; };
   // the level's part of the index: [from, how many]; the two finest are made without their middle and are only drawn once it is the city's
   const part = Z => { const r = R[level(Z)]; return [r.start, Z <= GONE ? r.hole : r.count]; };
@@ -5039,7 +5039,7 @@ void d3Body(inout Surf s, vec3 L) {
     else {
       vec2 f = clamp(vBake.w - abs(fract(vUv) - 0.5) * vKind.w, 0.0, 1.0);
       float pane = mix(f.x * f.y, vBake.z, vBake.y), foot = max(1.0 - 0.36 * vUv.y, 0.0);
-      s.alb *= 1.0 - 0.72 * pane; s.glow = uLit * (mix(step(1.0 - s.wet, h.a), s.wet, vBake.y) * pane * h.b * 8.0 + foot * foot * (1.0 - s.ao));
+      s.alb *= 1.0 - 0.72 * pane; s.glow = uLit * mix(step(1.0 - s.wet, h.a) * pane * h.b * 8.0 + foot * foot * (1.0 - s.ao), s.wet * vBake.z * 4.0 + 0.19 - 0.19 * s.ao, vBake.y);   // (far off a wall's mean light: a wall of a pixel would blink)
     }
   }
   s.glow += s.alb * uDusk;
