@@ -43,7 +43,7 @@ function D3_BLANKET(set, K, F) {
     update(S) { const Z = S.dz; BLANKET_GONE.value = D3.leave(Z, -1.02, -1.45, 9, 2); for (const p of parts) p.f.at(Z, Z > LET ? px(p, Z) : 0); },
     load(Z) { return Z > LET ? parts.filter(p => level(p, px(p, Z)) >= 0).map(p => { const m = p.f.children[0].material; return { family: m.userData.d3.family, share: p.share(Z), over: 1, ops: D3.ops(m).f, name: p.name }; }) : []; },
     counts(Z) {
-      const c = none.counts(); for (const p of parts) { const w = px(p, Z), k = Z > LET ? level(p, w) : -1; c.models.push({ name: p.name, px: w, level: k, levels: p.stats.tris.map((tris, i) => ({ tris, px: p.stats.px[i] })), here: Z > LET }); if (k >= 0) { c.draws++; c.tris += p.stats.tris[k]; } }
+      const c = none.counts(); for (const p of parts) { const w = px(p, Z), k = Z > LET ? level(p, w) : -1; c.models.push({ name: p.name, px: w, level: k, levels: p.stats.tris.map((tris, i) => ({ tris, px: p.stats.px[i] })), here: Z > LET }); if (k >= 0) { const q = p.f.count(Z, w); c.draws += q.draws; c.tris += q.tris; } }
       return c;
     },
   };

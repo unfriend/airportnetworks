@@ -77,9 +77,8 @@ const FORMS = (() => {
   function pxOf(name, n) { const s = stats[name], p = s && s.px && s.px.length === n ? s.px : null; return p || [600, 250, 60, 12].slice(4 - Math.min(4, n)); }
   // how many of a rising list (every stride-th number, from first) lie under Z
   function under(a, n, Z, stride, first) { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (a[stride * m + first] < Z) lo = m + 1; else hi = m; } return lo; }
-  function trim(o, Z) {
-    const g = o.geometry, L = g.userData.leave; if (!L) return g.userData.tris; const c = under(L, L.length, Z, 1, 0), n = Math.min(g.index.count, 96 * c); g.setDrawRange(0, n); if (!c) o.visible = false; return n / 3;
-  }
+  const left = (g, Z) => { const L = g.userData.leave; return L ? Math.min(g.index.count, 96 * under(L, L.length, Z, 1, 0)) : 3 * g.userData.tris; };
+  function trim(o, Z) { const g = o.geometry, n = left(g, Z); if (g.userData.leave) { g.setDrawRange(0, n); if (!n) o.visible = false; } return n / 3; }
   const solo = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; return o; };
 
   function geo(name, level = 0) {
@@ -88,23 +87,28 @@ const FORMS = (() => {
   }
   // a material a level: each level has its own box (uBox0, uBox1). One given twice is copied, the shared uniforms still shared
   const each = (L, mat) => { const had = []; return i => {
-    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 } }); }
+    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 }, uMelt: { value: new THREE.Vector2(1, 0) } }); }
     had.push(m); return m;
   }; };
   function figure(name, mat) {
     const L = get('mesh', meshes, name), P = pxOf(name, L.length), last = L.length - 1, G = new THREE.Group(), from = P[last] * SMALL, own = each(L, mat), M = L.map((g, i) => { const o = solo(g, own(i), `${name} ${i}`); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
-    // px: how wide it is now, seen from the seat (D3.px). Gives the level shown, or -1
+    // px: how wide it is now, seen from the seat (D3.px). Gives the level shown, or -1. Just after a finer one has taken over the one
+    // before it is still drawn: they melt over (D3.melt)
+    const level = px => { if (px < from) return -1; for (let i = 0; i < last; i++) if (px >= P[i]) return i; return last; };
     G.at = (Z, px) => {
-      let k = -1; if (px >= from) { k = last; for (let i = 0; i < last; i++) if (px >= P[i]) { k = i; break; } }
+      const k = level(px), w = D3.meltW(Z), here = k >= 0 && k < last ? decades(px, P[k]) : Infinity;
       G.draws = G.tris = 0;
       for (let i = 0; i <= last; i++) {
-        const o = M[i], on = i === k; o.visible = on; if (!on) continue; const U = o.material.uniforms;
+        const o = M[i], old = i === k + 1 && here < w, on = i === k || old; o.visible = on; if (!on) continue; const U = o.material.uniforms;
         if (U && U.uBorn) U.uBorn.value = i === last ? ease(decades(px, from) / BORN) : 1; if (U && U.uMorph) U.uMorph.value = i === last ? 1 : ease(decades(px, P[i]) / MORPH);
-        G.tris = trim(o, Z); if (o.visible) G.draws = 1; else G.tris = 0;
+        D3.melt(o.material, old ? Infinity : here, old ? here : -Infinity, w);
+        const n = trim(o, Z); if (o.visible) { G.draws++; G.tris += n; }
       }
       return k;
     };
+    // what at(Z, px) draws, { draws, tris }, without a change (for a set's counts)
+    G.count = (Z, px) => { const c = { draws: 0, tris: 0 }, k = level(px), n = i => { const t = left(L[i], Z) / 3; if (t) { c.draws++; c.tris += t; } }; if (k >= 0) { n(k); if (k < last && decades(px, P[k]) < D3.meltW(Z)) n(k + 1); } return c; };
     return G;
   }
   // a crowd's copies on each level: a copy is there from its Zin, on the coarsest level; the next takes over where it has
@@ -119,7 +123,7 @@ const FORMS = (() => {
       const n = I.length, pick = (a, k) => { const o = new a.constructor(k * n); for (let j = 0; j < n; j++) for (let e = 0; e < k; e++) o[k * j + e] = a[k * I[j][0] + e]; return o; }, win = new Float32Array(2 * n); let top = -Infinity; I.forEach((e, j) => { win[2 * j] = e[1]; win[2 * j + 1] = e[2]; top = Math.max(top, e[1]); });
       const g = new THREE.InstancedBufferGeometry(), s = L[l]; g.name = `${name} ${l}`; g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
       for (const [k, a] of [['iPos', pick(c.pos, 4)], ['iQuat', pick(c.quat, 4)], ['iTint', pick(c.tint, 4)], ['iWin', win]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, ATTR[k][0], !!ATTR[k][1]));
-      g.userData = Object.assign({}, s.userData, { leave: null, win, n, top }); g.boundingSphere = s.boundingSphere; g.instanceCount = 0; out.push(g);
+      g.userData = Object.assign({}, s.userData, { leave: null, win, n, top, ins: Float32Array.from(I, e => e[1]).sort() }); g.boundingSphere = s.boundingSphere; g.instanceCount = 0; out.push(g);
     }
     if (!px0) c.geos = out; return out;
   }
@@ -131,10 +135,11 @@ const FORMS = (() => {
   function swarm(name, mat, px0) {
     const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
-    // the prefix that has not left; the shader hides those not born yet. Gives how many copies are drawn
+    // the prefix that has not left (one that gives way to the next level stays while the two melt over: D3.meltW); the shader hides
+    // those not born yet. Gives how many copies are drawn
     G.at = Z => {
-      let all = 0; G.draws = G.tris = 0;
-      for (let i = 0; i <= last; i++) { const g = S[i], u = g.userData, n = Z <= u.top ? under(u.win, u.n, Z, 2, 1) : 0; g.instanceCount = n; M[i].visible = n > 0; if (n) { G.draws++; G.tris += n * u.tris; all += n; } }
+      let all = 0; const w = D3.meltW(Z); G.draws = G.tris = 0;
+      for (let i = 0; i <= last; i++) { const g = S[i], u = g.userData, n = Z <= u.top ? under(u.win, u.n, Z + w, 2, 1) : 0; g.instanceCount = n; if (n) D3.melting(M[i].material, n > under(u.win, u.n, Z, 2, 1) || (i < last && under(u.ins, u.n, Z + w, 1, 0) > under(u.ins, u.n, Z, 1, 0))); M[i].visible = n > 0; if (n) { G.draws++; G.tris += n * u.tris; all += n; } }
       return all;
     };
     return G;

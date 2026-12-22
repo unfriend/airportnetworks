@@ -295,7 +295,7 @@ const isCap = m => !!(m.userData && m.userData.d3 && m.userData.d3.cut === 'cap'
 // drawn, without a cut and with one; free: what nothing covers; caps: [{ k: its set, name, family, ops, n, up }], each cut thing
 // drawn alone, every pixel of every triangle adding one (up: of it over the cut) }. Gives Map(Z to 3 places -> that), seen the
 // way (level, or at the focus) that costs more. A name in Zs: that probe of sets/probe.js instead, seen level
-const LINE = { op: .006, hidden: .65, tris: 1.5 }, lineMs = (e, tris) => LINE.op * e + LINE.tris * tris / 1e5, eyeOps = e => e.ops + e.capOps + LINE.hidden * Math.max(0, e.caps.reduce((a, c) => a + c.n * c.ops, 0) - e.capOps) + 42 * e.free;
+const LINE = { op: .006, hidden: .65, tris: 1.5 }, lineMs = (e, tris) => LINE.op * e + LINE.tris * tris / 1e5, eyeOps = e => e.ops + e.capOps + LINE.hidden * Math.max(0, e.caps.reduce((a, c) => a + c.n * c.ops, 0) - e.capOps) + 54 * e.free;
 async function eyeCount(Zs) {
   const { serve } = await import('../../../tools/lib/serve.mjs'), { launch } = await import('../../../tools/lib/browser.mjs'), srv = await serve(root), b = await launch('soft'), out = new Map();
   try {
@@ -308,7 +308,7 @@ async function eyeCount(Zs) {
       // how: 0 a cut thing's every pixel, 1 what passes the depth in the order of drawing: (layers, operations) of the uncut in r and g, of the cut in b and a
       const one = (m, how) => { const key = m.uuid + how; let c = T.mats.get(key); if (c) return c; c = m.clone(); for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k]; T.mats.set(key, c); const o = (D3.ops(m).f / 256).toFixed(5);
         c.fragmentShader = m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + (how ? `\nvoid main() { d3Main0(); gl_FragColor = vec4(${cap(m) ? `0.0, 0.0, 1.0, ${o}` : `1.0, ${o}, 0.0, 0.0`}); }` : '\nvoid main() { gl_FragColor = vec4(1.0, step(uCut, vP.y), 0.0, 0.0) / 255.0; }');
-        c.transparent = how ? m.transparent : false; c.blending = THREE.CustomBlending; c.blendSrc = c.blendDst = THREE.OneFactor; c.depthTest = c.depthWrite = !!how; if (how) { c.depthWrite = m.depthWrite; c.depthTest = m.depthTest; } return c; };
+        c.transparent = how ? m.transparent : false; c.alphaToCoverage = false; c.blending = THREE.CustomBlending; c.blendEquationAlpha = c.blendSrcAlpha = c.blendDstAlpha = null; c.blendSrc = c.blendDst = THREE.OneFactor; c.depthTest = c.depthWrite = !!how; if (how) { c.depthWrite = m.depthWrite; c.depthTest = m.depthTest; } return c; };
       renderer.setClearColor(0, 0);
       for (const z of zs) {
         const pb = typeof z === 'string'; probe = pb ? z : ''; put(pb ? -5 : z, diveTAt(pb ? -5 : z)); GL.sets.scale.group.visible = false; if (DIVE.bg) DIVE.bg.visible = false;
@@ -363,7 +363,7 @@ if (want('H')) {
         if (n > .1 && n > 1.25 * cut[0]) { const s = short.get(k) || { by: 0 }; if (n - cut[0] > s.by) short.set(k, { by: n - cut[0], stand: !!sets[k].stand, say: `${k} at Z ${z.toFixed(2)}: load() says ${cut[0].toFixed(2)} layers for ${names.join(', ')}, their triangles shade ${n.toFixed(2)} (${seen.reduce((a, m) => a + m.up, 0).toFixed(2)} of it over the cut)` }); }
         by.push([lineMs(own, c.tris), `${k}${sets[k].stand ? ' (a stand-in)' : ''}`]);
       }
-      sum.ops = eye ? eyeOps(eye) : sum.ops + 42 * Math.max(0, 1 - shown);   // (the backdrop fills what nothing else does)
+      sum.ops = eye ? eyeOps(eye) : sum.ops + 54 * Math.max(0, 1 - shown);   // (the backdrop fills what nothing else does)
       sum.programs = progs.size; sum.ms = lineMs(sum.ops, sum.tris + sum.points);   // (a light costs what a triangle does)
       const L = two(z) ? LIM.two : LIM.settled;
       // (the worst of each limit in a chapter, and whose pixels cost most there)
@@ -373,6 +373,14 @@ if (want('H')) {
     rows.push(`${b.key} ${pk.ms.toFixed(1)} ms, ${Math.round(pk.ops)} ops, ${Math.round(pk.tris / 1000)}k, ${pk.draws} draws, ${pk.programs} programs`);
   }
   check('H budget', !over.size && !noload.size, `peaks: ${rows.join(' | ')}${over.size ? `; OVER: ${[...over.values()].map(o => `${o.say} (${o.n} places)`).join('; ')}` : ''}${noload.size ? `; no load(): ${[...noload].join(', ')}` : ''}`);
+  // (and ten times as fine, draws and triangles alone: a change of level lasts 0.01 to 0.035 decades, two levels drawn at once)
+  { const most = { draws: [0, 0], tris: [0, 0] }, past = [];
+    for (let z = bands[0].z0; z >= bands[bands.length - 1].z1; z -= .005) {
+      apply(z, diveTAt(z), S, XRO); sets.scale.group.visible = true; sets.scale.update(S, diveTAt(z), 0); const sc = sets.scale.counts(), n = { draws: sc.draws + 1, tris: sc.tris || 0 }, L = two(z) ? LIM.two : LIM.settled;
+      for (const k of drawnAt(z)) { const c = sets[k].counts(z); let d = 0; n.draws += c.draws; n.tris += c.tris; walk(sets[k].group, o => { if (isDraw(o) && o.material.visible !== false) { const q = drawCount(o); if (q.n && q.k) d++; } }); if (d !== c.draws) lies.push(`${k} at Z ${z.toFixed(3)}: counts() says ${c.draws} draws, ${d} are drawn`); }
+      for (const f in most) { if (n[f] > most[f][0]) most[f] = [n[f], z]; if (n[f] > L[f]) past.push(`${f} ${Math.round(n[f])} > ${L[f]} at Z ${z.toFixed(3)}`); }
+    }
+    check('H changes', !past.length, `at every 0.005 decades, two levels at once in every change: at most ${most.draws[0]} draws (Z ${most.draws[1].toFixed(2)}), ${Math.round(most.tris[0] / 1000)}k triangles (Z ${most.tris[1].toFixed(2)})${past.length ? '; OVER: ' + some(past) : ''}`); }
   check('H counts', !lies.length, lies.length ? some(lies) : 'counts(Z) is what each level draws, at every 0.05 decades');
   if (eyes) {
     const lf = eyes.get('loaf.near').caps, ln = lf.reduce((a, m) => a + m.n, 0), lw = G('DIVE_PROBES')['loaf.near'].over; check('H counting', Math.abs(ln / lw - 1) < .08, `the loaves of the bench's still test: ${ln.toFixed(2)} layers counted here, ${lw} in sets/probe.js`);

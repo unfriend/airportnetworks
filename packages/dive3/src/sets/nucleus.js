@@ -14,7 +14,7 @@ SETS.nucleus = function (K) {
     pores.sort((a, b) => a.d - b.d); yield;
     const blob = new StMesh().ball([0, 0, 0], 1, 10, 16, { col: [1, 1, 1], rough: .6 }).geo(), rest = T.filter(x => !x.lit), lit = T.find(x => x.lit), at = x => x.p.map((v, k) => v + c[k]);
     const near = Math.min(...rest.map(x => Math.hypot(...at(x)) - x.r * .9)), U = Math.pow(10, L) / 2;
-    const uOpen = { value: 0 }, uDark = { value: 0 }, melt = 'uniform float uOpen; void d3Body(inout Surf s, vec3 L) { if (dot(vP, vP) < uOpen) discard; }';
+    const uOpen = { value: 0 }, uDark = { value: 0 }, melt = 'uniform float uOpen; void d3Body(inout Surf s, vec3 L) { d3Cov *= d3Edge(dot(vP, vP) - uOpen); }';
     // (one program for all 46: only number 4 opens, and goes over into the dark round it)
     const cap = (geo, u, d) => D3.mat('dry', { geo, gloss: true, cut: 'cap', inside: 'ball', under: 1, crowd: true, body: melt, uniforms: { uOpen: u, uShare: d } });
     const seen = (a, b) => Z => Math.min(a, b * Math.pow(10, 2 * (-5.2 - Z)), a * Math.max(.2, .2 + .65 * (-5.3 - Z)));   // (the share of the picture: by the nucleus's own size, then as counted around you, looking down: .15 of it at Z -5.3, .41 at -5.7, .60 at -6, .78 at -6.4)

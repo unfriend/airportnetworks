@@ -157,7 +157,7 @@ if (probesArg) {
           const made = own.map(m => {
             const c = m.clone(), cut = /gl_FragDepth/.test(m.fragmentShader) && m.userData.d3.cut === 'cap'; for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k];
             c.fragmentShader = cut ? 'void main() { gl_FragColor = vec4(1.0 / 255.0); }' : m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + '\nvoid main() { d3Main0(); gl_FragColor = vec4(1.0 / 255.0); }';
-            c.transparent = false; c.blending = THREE.CustomBlending; c.blendSrc = c.blendDst = THREE.OneFactor; if (cut) { c.depthTest = false; c.depthWrite = false; }
+            c.transparent = false; c.alphaToCoverage = false; c.blending = THREE.CustomBlending; c.blendEquationAlpha = c.blendSrcAlpha = c.blendDstAlpha = null; c.blendSrc = c.blendDst = THREE.OneFactor; if (cut) { c.depthTest = false; c.depthWrite = false; }
             return c;
           });
           P.forEach((p, i) => {

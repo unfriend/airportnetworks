@@ -65,6 +65,16 @@ D3_BLANKET(set, K, F), D3_INNER(set, K, F)  // called once by body.js;  D3_CELLS
   (the person, the blanket) is let go in between: `D3.leave(Z, -1.02, -1.45, 9, 2)`,
   gone at -1.46, is what the real person and blanket do (sets/body.js, sets/blanket.js). An earlier start or a smaller first radius shows as the picture
   going dark in steps around you. The organs open again after -1.46, not before.
+- **A change of level never pops.** For 0.3 s of the fall (`D3.meltW(Z)`, in decades) two levels are drawn: the finer comes in over the
+  whole of the one before, then that one goes, each as a share of the pixel's four samples (alpha to coverage, a pattern of four pixels), a
+  function of Z alone, nothing on the card while no change is on. `FORMS.figure`, `FORMS.swarm`, `dnaRun` and `stParts` do it. A set that picks levels itself
+  shows both and calls `D3.melt(material, here, over, w)`: how long this level has been there and how long it is past its time, decades (`Infinity`,
+  `-Infinity`: does not apply), each level with a material (its own `uMelt`). Copies that swap by `iWin` do it in the shader: keep one drawn until its end + `D3.meltW(Z)`
+  and say so with `D3.melting(material, on)`. `counts(Z)` counts both: `G.count(Z, px)` gives a figure's. What makes room for a thing that comes in (a parent's ground, by its draw range)
+  does so `D3.meltW(Z)` after it, never at the same Z, or a hole shows. Two big crowds of one set should change at least 0.04 decades apart.
+- **An edge is a share of the pixel, not a `discard`.** `D3.mat` smooths its own (plane, cap, cap's line, `uGone`). A set's own hole does it the same way: `d3Cov *= d3Edge(x)`
+  in its body, x > 0 where it stays (`d3Soft(x)`: whole at the edge and a pixel wider, for two edges that meet with nothing behind, and for what `d3In` returns); the material
+  needs a cut, `leave` or `soft: true`. In `d3In`, `d3Q` holds the value compared with `vCut.yz` squared; the cut's line follows from it.
 - **Every ground outdoors runs to the horizon**: `pull: true`, and it stays until its inner edge, where the next ground takes over, is `D3.AIR`
   (400) units off: `to` = log10(2 x that edge in metres / 400). What stands on it too (a crowd's `win`). Past 400 units the air has taken it.
 - **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.
@@ -127,7 +137,7 @@ programs and the backdrop one, so the levels share six while settled and ten at 
     ms = 0.006 x (operations of the pixels that show + 0.65 x operations of a cut thing's other pixels) + 1.5 x (triangles + lights) / 100,000
 
 Operations: `D3.ops(m).f` times the share of the eye; a pixel shows when it passes the depth in the order of drawing; nothing extra for a layer or for
-glass (every see-through layer shows); the backdrop's 42 where nothing covers it, not in AR. So detail belongs in the surface (grain, colour, baked
+glass (every see-through layer shows); the backdrop's 54 where nothing covers it, not in AR. So detail belongs in the surface (grain, colour, baked
 light): 10,000 triangles cost what 25 operations over the whole eye do. 0.65 is the factor that fits the twelve chapters of the stand-in fall best, AR and VR
 together, looking level: 0.38 ms off on average (root mean square), 0.79 at the worst (chapter 7, too low); the cell and the nucleus come out 0.02 to 0.43
 too low. The three loaves of the gate alone say otherwise: cut near and far cost 1.65 more than the line, seen along 0.8 less, so a cut

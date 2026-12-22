@@ -2633,9 +2633,8 @@ const FORMS = (() => {
   function pxOf(name, n) { const s = stats[name], p = s && s.px && s.px.length === n ? s.px : null; return p || [600, 250, 60, 12].slice(4 - Math.min(4, n)); }
   // how many of a rising list (every stride-th number, from first) lie under Z
   function under(a, n, Z, stride, first) { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (a[stride * m + first] < Z) lo = m + 1; else hi = m; } return lo; }
-  function trim(o, Z) {
-    const g = o.geometry, L = g.userData.leave; if (!L) return g.userData.tris; const c = under(L, L.length, Z, 1, 0), n = Math.min(g.index.count, 96 * c); g.setDrawRange(0, n); if (!c) o.visible = false; return n / 3;
-  }
+  const left = (g, Z) => { const L = g.userData.leave; return L ? Math.min(g.index.count, 96 * under(L, L.length, Z, 1, 0)) : 3 * g.userData.tris; };
+  function trim(o, Z) { const g = o.geometry, n = left(g, Z); if (g.userData.leave) { g.setDrawRange(0, n); if (!n) o.visible = false; } return n / 3; }
   const solo = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; return o; };
 
   function geo(name, level = 0) {
@@ -2644,23 +2643,28 @@ const FORMS = (() => {
   }
   // a material a level: each level has its own box (uBox0, uBox1). One given twice is copied, the shared uniforms still shared
   const each = (L, mat) => { const had = []; return i => {
-    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 } }); }
+    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 }, uMelt: { value: new THREE.Vector2(1, 0) } }); }
     had.push(m); return m;
   }; };
   function figure(name, mat) {
     const L = get('mesh', meshes, name), P = pxOf(name, L.length), last = L.length - 1, G = new THREE.Group(), from = P[last] * SMALL, own = each(L, mat), M = L.map((g, i) => { const o = solo(g, own(i), `${name} ${i}`); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
-    // px: how wide it is now, seen from the seat (D3.px). Gives the level shown, or -1
+    // px: how wide it is now, seen from the seat (D3.px). Gives the level shown, or -1. Just after a finer one has taken over the one
+    // before it is still drawn: they melt over (D3.melt)
+    const level = px => { if (px < from) return -1; for (let i = 0; i < last; i++) if (px >= P[i]) return i; return last; };
     G.at = (Z, px) => {
-      let k = -1; if (px >= from) { k = last; for (let i = 0; i < last; i++) if (px >= P[i]) { k = i; break; } }
+      const k = level(px), w = D3.meltW(Z), here = k >= 0 && k < last ? decades(px, P[k]) : Infinity;
       G.draws = G.tris = 0;
       for (let i = 0; i <= last; i++) {
-        const o = M[i], on = i === k; o.visible = on; if (!on) continue; const U = o.material.uniforms;
+        const o = M[i], old = i === k + 1 && here < w, on = i === k || old; o.visible = on; if (!on) continue; const U = o.material.uniforms;
         if (U && U.uBorn) U.uBorn.value = i === last ? ease(decades(px, from) / BORN) : 1; if (U && U.uMorph) U.uMorph.value = i === last ? 1 : ease(decades(px, P[i]) / MORPH);
-        G.tris = trim(o, Z); if (o.visible) G.draws = 1; else G.tris = 0;
+        D3.melt(o.material, old ? Infinity : here, old ? here : -Infinity, w);
+        const n = trim(o, Z); if (o.visible) { G.draws++; G.tris += n; }
       }
       return k;
     };
+    // what at(Z, px) draws, { draws, tris }, without a change (for a set's counts)
+    G.count = (Z, px) => { const c = { draws: 0, tris: 0 }, k = level(px), n = i => { const t = left(L[i], Z) / 3; if (t) { c.draws++; c.tris += t; } }; if (k >= 0) { n(k); if (k < last && decades(px, P[k]) < D3.meltW(Z)) n(k + 1); } return c; };
     return G;
   }
   // a crowd's copies on each level: a copy is there from its Zin, on the coarsest level; the next takes over where it has
@@ -2675,7 +2679,7 @@ const FORMS = (() => {
       const n = I.length, pick = (a, k) => { const o = new a.constructor(k * n); for (let j = 0; j < n; j++) for (let e = 0; e < k; e++) o[k * j + e] = a[k * I[j][0] + e]; return o; }, win = new Float32Array(2 * n); let top = -Infinity; I.forEach((e, j) => { win[2 * j] = e[1]; win[2 * j + 1] = e[2]; top = Math.max(top, e[1]); });
       const g = new THREE.InstancedBufferGeometry(), s = L[l]; g.name = `${name} ${l}`; g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
       for (const [k, a] of [['iPos', pick(c.pos, 4)], ['iQuat', pick(c.quat, 4)], ['iTint', pick(c.tint, 4)], ['iWin', win]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, ATTR[k][0], !!ATTR[k][1]));
-      g.userData = Object.assign({}, s.userData, { leave: null, win, n, top }); g.boundingSphere = s.boundingSphere; g.instanceCount = 0; out.push(g);
+      g.userData = Object.assign({}, s.userData, { leave: null, win, n, top, ins: Float32Array.from(I, e => e[1]).sort() }); g.boundingSphere = s.boundingSphere; g.instanceCount = 0; out.push(g);
     }
     if (!px0) c.geos = out; return out;
   }
@@ -2687,10 +2691,11 @@ const FORMS = (() => {
   function swarm(name, mat, px0) {
     const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
-    // the prefix that has not left; the shader hides those not born yet. Gives how many copies are drawn
+    // the prefix that has not left (one that gives way to the next level stays while the two melt over: D3.meltW); the shader hides
+    // those not born yet. Gives how many copies are drawn
     G.at = Z => {
-      let all = 0; G.draws = G.tris = 0;
-      for (let i = 0; i <= last; i++) { const g = S[i], u = g.userData, n = Z <= u.top ? under(u.win, u.n, Z, 2, 1) : 0; g.instanceCount = n; M[i].visible = n > 0; if (n) { G.draws++; G.tris += n * u.tris; all += n; } }
+      let all = 0; const w = D3.meltW(Z); G.draws = G.tris = 0;
+      for (let i = 0; i <= last; i++) { const g = S[i], u = g.userData, n = Z <= u.top ? under(u.win, u.n, Z + w, 2, 1) : 0; g.instanceCount = n; if (n) D3.melting(M[i].material, n > under(u.win, u.n, Z, 2, 1) || (i < last && under(u.ins, u.n, Z + w, 1, 0) > under(u.ins, u.n, Z, 1, 0))); M[i].visible = n > 0; if (n) { G.draws++; G.tris += n * u.tris; all += n; } }
       return all;
     };
     return G;
@@ -2713,12 +2718,14 @@ const D3 = (function () {
 //   D3.u        the one shared uniform object (every material holds its entries by reference); only D3.apply writes it
 //   D3.apply(Z, t, { az, xr, ar, linear, eye })   light, medium, haze, slab, output: a function of Z and t alone
 //   D3.mood(Z)  { aperture, focusHeight, air, keyDir } for the laptop's lens
-//   D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, leave, under, move, side, uniforms, body })
+//   D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, leave, under, move, side, soft, uniforms, body })
 //               (leave: true, it goes outside in, by its uGone, D3.leave; under: 1, its cut yields to a solid it runs into)
+//   D3.melt(m, here, over, w)  a change of level as a dissolve   D3.melting(m, on)  a crowd's   D3.meltW(Z)  how long it takes, decades
 //   D3.leave(Z, z0, z1, r0, r1)  that radius   D3.edge(Z)  the radii between which AR lets things go into your room
 //   D3.px(at, size)  D3.lin(hex)  D3.first(z, order)  D3.ops(material)  D3.limit(material)  D3.prep()  D3.curve(x)
 // All light is worked out in the content's frame, linear, once a pixel, for each eye: no three.js lights, no tone mapping by
-// three.js, no derivatives, no hashed noise. The curve is after Hejl and Burgess-Dawson; the tangent frame Duff and others
+// three.js, no hashed noise; derivatives only for the width of a pixel at an edge and at a highlight. Every edge a material cuts (the
+// plane, the cap and its line, uGone) is a share of the pixel, d3Cov, given to the card as coverage (cover() below). The curve is after Hejl and Burgess-Dawson; the tangent frame Duff and others
 // 2017. How wet things are drawn (low roughness, the key's lobe and a long cool strip that is not there) follows the
 // method of Cloud Forest by Robin Witzner (MIT), written anew here: no code of theirs is copied.
 
@@ -2774,6 +2781,7 @@ const D3 = (() => {
     uWrap: v2(1, 0), uWrapA: v3(...WRAP.map(w1)), uWrapB: v3(...WRAP.map(wn)), uStrip: v4(1, 0, 0, .5), uExp: v1(1), uLamps: v1(0),
     uPlane: v1(PLANE), uCut: v1(PLANE), uLid: v1(PLANE), uTide: v1(PLANE), uZ: v1(7.3), uT: v1(0), uSeat: v3(...SEAT), uHaze: v4(0, 3.859, FAR, 1), uClose: v2(.8 * FAR, FAR), uEdge: v4(1, 0, 0, AIR),
     uMed: v4(0, 0, 0, 0), uFin: v1(1), uFarD: v1(50 / 49.95), uNearD: v1(2.5 / 49.95), uGrain: v1(null), uNoise: v1(null), uCI: v1(null), uRootW: v1(null),
+    uMeltW: v1(.015),   // (how long a change of level takes, decades: meltW)
     uPx: v1(400), uTime: v1(0),   // (the kit's own two, K.U's: half the picture's height in pixels, for points; seconds)
   };
   u.uCI.value = new THREE.Matrix4(); u.uRootW.value = new THREE.Matrix4();
@@ -2814,7 +2822,7 @@ const D3 = (() => {
   function apply(Z, t, o) {
     o = o || NONE;
     const r = row(Z, M), x = r[COL.exp], ar = !!(o.xr && o.ar), root = o.root;
-    u.uZ.value = Z; u.uT.value = u.uTime.value = t;
+    u.uZ.value = Z; u.uMeltW.value = meltW(Z); u.uT.value = u.uTime.value = t;
     if (root) { u.uRootW.value.copy(root.matrixWorld); u.uCI.value.copy(root.matrixWorld).invert(); }
     // the light: colours times strength times exposure
     turned = o.xr ? 0 : (o.az || 0);
@@ -2870,7 +2878,8 @@ uniform highp mat4 uCI, uRootW;
 uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot;
 uniform highp vec4 uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
-uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uPx;
+uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uPx, uMeltW;
+uniform highp vec2 uMelt;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
 uniform highp sampler2DArray uGrain;
@@ -2880,11 +2889,12 @@ uniform highp sampler2DArray uGrain;
 varying vec3 vP, vV, vL, vLV, vN;
 varying vec4 vCol, vBake, vKind;
 varying vec2 vUv;
+varying float vMelt;
 #ifndef D3_HPX
 varying vec2 vHz; varying vec4 vFar;
 #endif
 #ifdef D3_CAP
-varying vec4 vCut; varying vec3 vLine;
+varying vec4 vCut, vLine;
 #endif
 #ifdef D3_TAN
 varying vec3 vT;
@@ -2977,14 +2987,18 @@ void main() {
 #endif
   vCol = vec4(aCol.rgb * aCol.rgb, aCol.a); vBake = vec4(aBake.xy, 1.0 - aBake.z, 1.0); vUv = aUv * D3_UVK;
   vKind = aKind * D3_KINDK * vec4(1.0, 1.0 / 255.0, 1.0, 1.0 / 255.0);
-  vec4 at = vec4(0.0, 0.0, 0.0, 1.0), q = vec4(0.0, 0.0, 0.0, 1.0); float b = uBorn, on = 1.0;
+  vec4 at = vec4(0.0, 0.0, 0.0, 1.0), q = vec4(0.0, 0.0, 0.0, 1.0); float b = uBorn, on = 1.0; vec2 melt = uMelt;
 #ifdef D3_CROWD
   at = iPos; q = iQuat; vCol.rgb *= iTint.rgb * iTint.rgb; vBake.x *= iTint.a;
-  on = step(uZ, iWin.x) * step(iWin.y, uZ);
-#ifndef D3_GROWN
+  on = step(uZ, iWin.x) * step(iWin.y - uMeltW, uZ);
+  melt.y = max(melt.y, (iWin.y - uZ) / uMeltW);
+#ifdef D3_GROWN
+  melt.x = min(melt.x, (iWin.x - uZ) / uMeltW);
+#else
   b *= smoothstep(0.0, 0.3, iWin.x - uZ);
 #endif
 #endif
+  vMelt = min(2.0 * melt.x, 2.0 - 2.0 * melt.y);
   // (what light does in a hollow: it goes from wall to wall and takes their colour, so no shade is ever grey or black)
   { vec3 f = 1.0 / (1.0 - 0.9 * (1.0 - vBake.x) * min(vCol.rgb, vec3(0.9))); float g = dot(f, vec3(0.3, 0.5, 0.2)); vBake.x *= g; vCol.rgb *= f / g; }
 #ifdef D3_MOVE
@@ -3026,7 +3040,7 @@ void main() {
   { float w = max(uBox1.x, max(uBox1.y, uBox1.z)), r = aCut.x * w, R = abs(aCut.y) * w;
     vCut = vec4(r, r < 0.0 ? -r : R, r < 0.0 ? R : r, aBake.z * uThickMax) * D3_CUTK;
     float lw = uCapL.w * D3_CUTK / sc; vec2 lr = vec2(vCut.y + lw, vCut.z - lw);
-    vLine = vec3(r == 0.0 ? vec2(lw, vCut.w - lw) : vec2(vCut.y > 0.0 ? lr.x * lr.x : -1.0, lr.y * lr.y), eye.y - uCut);
+    vLine = vec4(r == 0.0 ? vec2(lw, vCut.w - lw) : vec2(vCut.y > 0.0 ? lr.x * lr.x : -1.0, lr.y * lr.y), eye.y - uCut, r == 0.0 ? lw : vCut.z * vCut.z - lr.y * lr.y);
     if (r < 0.0) vBake.x = 1.0;
     vBake.x *= mix(uHollow.x, 1.0, exp2(-max(uCut - vP.y, 0.0) * uHollow.y)); }
 #endif
@@ -3045,6 +3059,8 @@ void main() {
 #endif
 #endif
   gl_Position = on > 0.5 ? projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0))) : vec4(2.0, 2.0, 2.0, 1.0);
+  // (the level that comes in stands a hair, 0.3 % of the way to you, before the one it takes the place of, so the two never fight for a pixel)
+  gl_Position.z += projectionMatrix[3][2] * 0.003 * clamp(2.0 - 2.0 * melt.x, 0.0, 1.0) * on;
 }
 `;
   // what lies behind everything (haze: any sphere about the focus, seen from inside): always at the far end of the depth, and
@@ -3089,6 +3105,9 @@ void main() {
   // ---- the pixels
   const SURF = `struct Surf { vec3 alb; float rough; vec3 N; float ao; float thin; float sun; float wet; vec3 glow; };
 vec2 d3Hz;   // (vHz, or on a cut face the haze of the cut itself)
+float d3Cov = 1.0;
+float d3Edge(highp float x) { return clamp(0.5 + x / max(fwidth(x), 1e-12), 0.0, 1.0); }
+float d3Soft(highp float x) { return clamp(1.0 + x / max(fwidth(x), 1e-12), 0.0, 1.0); }
 vec4 d3FinO(vec3 c) {
   c = mix(c, vFar.rgb, d3Hz.x);
   c = uFin > 0.5 ? d3Curve(c) : min(c, vec3(8.0));
@@ -3114,7 +3133,13 @@ vec4 d3FinO(vec3 c) {
   vec3 dif = uKeyC * k + (uFillA + uFillB * s.N.y) * s.ao;
 #endif
   vec3 H = normalize(V + uKey);
-  float nh = dot(s.N, H), r2 = s.rough * s.rough, a2 = r2 * r2, q = nh * nh * (a2 - 1.0) + 1.0;
+  float nh = dot(s.N, H), r2 = s.rough * s.rough, a2 = r2 * r2;
+#ifndef D3_CAP
+  // (where the surface turns within one pixel its gloss is as much wider: a highlight finer than a pixel would blink. A cut wall's
+  // normal jumps from its side to its cut face, and most of it is flat: left alone)
+  vec2 nw = fwidth(s.N.xz); a2 += min(0.22 * dot(nw, nw), 0.18);
+#endif
+  float q = nh * nh * (a2 - 1.0) + 1.0;
   float key = min(a2 / (q * q * (2.0 * s.rough + 1.0)), 16.0) * max(nl, 0.0) * s.sun;
   float e = 1.0 - nv; e = e * e; e = e * e;
   float sky = (0.04 + 0.5 * e) * s.ao;
@@ -3161,25 +3186,28 @@ vec4 d3FinO(vec3 c) {
   // the cut: over uCut nothing; a back face through which you look at the cut is drawn as the cut, at the cut's own depth, where
   // the inside test says the solid is there. d3Cut: 1 on the cut face; d3Q: how far into the solid it lies (slab: units under
   // its skin; tube and ball: the square of the distance from the axis or the middle)
-  const CAP = `float d3Q;
-float d3Slab(vec3 d, vec3 N, float T) { float k = -dot(d, N); d3Q = k; return step(0.0, k) * step(k, 1.25 * T); }
-float d3Tube(vec3 d, vec3 N, vec3 D, float r, vec2 R) {
-  vec3 a = d + N * r; a = a - D * dot(a, D); float q = dot(a, a); d3Q = q;
-  return step(R.x * R.x, q) * step(q, R.y * R.y);
-}
-float d3Ball(vec3 d, vec3 N, float r, vec2 R) { vec3 a = d + N * r; float q = dot(a, a); d3Q = q; return step(R.x * R.x, q) * step(q, R.y * R.y); }
-void d3CapPre(out float s, out vec3 d) {
-  if (vP.y > uCut) discard;
-  s = vLine.z / vV.y; d = vV * (1.0 - s);
-}
-void d3CapPost(float s, float isIn, vec3 d, inout vec3 L, inout Surf S) {
-  gl_FragDepth = gl_FragCoord.z;
-  vec3 q = isIn > 0.5 ? vP + d : vP; float r = dot(q, q);
+  // The inside test gives how much of the pixel the solid fills: 1 up to its edge, then down to 0 one pixel further out (d3Soft). Out
+  // there the solid's own wall lies right under the cut's plane, whole, and shows between: so the edge is as smooth as a triangle's and
+  // nothing is ever seen through it
+  // d3E: in pixels, how far inside the edge this place lies, and how wide the cut's line is: of the cut face, or of the wall under the
+  // cut. A pixel's size on the cut, d3Pw, is taken from the place on the plane, which runs evenly over the picture: what the back
+  // faces give jumps at every outline of theirs, and would leave bits of a cut face there
+  // (a tube reaches eight of its radii along itself and no more: a look along a short rod would find the cut far past the rod's end,
+  // a stray light dot in front of whatever stands there)
+  const CAP = `float d3Q; vec2 d3E = vec2(-9.0), d3Pw;
+float d3Fill(vec2 R, float w) { d3E = vec2(min(d3Q - R.x, R.y - d3Q), vLine.w) / max(w, 1e-12); return clamp(1.0 + d3E.x, 0.0, 1.0); }
+float d3Slab(vec3 d, vec3 N, float T) { d3Q = -dot(d, N); return d3Fill(vec2(0.0, 1.25 * T), dot(abs(N.xz), d3Pw)); }
+float d3Tube(vec3 d, vec3 N, vec3 D, float r, vec2 R) { vec3 a = d + N * r; float t = dot(a, D); a = a - D * t; d3Q = dot(a, a); return abs(t) > 8.0 * R.y ? 0.0 : d3Fill(R * R, dot(abs(a.xz), d3Pw * 2.0)); }
+float d3Ball(vec3 d, vec3 N, float r, vec2 R) { vec3 a = d + N * r; d3Q = dot(a, a); return d3Fill(R * R, dot(abs(a.xz), d3Pw * 2.0)); }
+void d3CapPost(float s, float isIn, vec3 P, inout vec3 L, inout Surf S) {
+  gl_FragDepth = gl_FragCoord.z + 2e-5 D3_YIELD;   // (a wall ends under its own cut face, never level with it: no dots along the rim)
+  vec3 q = isIn > 0.0 ? P : vP; float r = dot(q, q);
 #ifdef D3_LEAVE
-  if (r > uGone * uGone) discard;
+  float e = fwidth(dot(vP, vP)); if (isIn > 0.0) e = dot(abs(q.xz), d3Pw * 2.0);
+  e = clamp(0.5 + (uGone * uGone - r) / max(e, 1e-12), 0.0, 1.0); if (e <= 0.0) discard; d3Cov *= e;
 #endif
-  if (isIn > 0.5) {
-    gl_FragDepth = uFarD - uNearD * gl_FragCoord.w / s D3_YIELD; S.N = vec3(0.0, 1.0, 0.0); S.ao = 1.0; S.sun = 1.0;
+  if (isIn > 0.0) {
+    gl_FragDepth = uFarD - uNearD * gl_FragCoord.w / s D3_YIELD; S.N = vec3(0.0, 1.0, 0.0); S.ao = 1.0; S.sun = 1.0; d3Cov *= isIn;
     // (the haze of the cut, not of the back face it is drawn by: two back faces, one behind the other, draw the same cut)
     d3Hz = vec2(max(1.0 - exp2(-uHaze.x * max(vFar.w * s - uHaze.y, 0.0)) * (1.0 - d3Shut(r)), uShare), clamp(uEdge.x - r * uEdge.y, 0.0, 1.0));
 #ifndef D3_NOL
@@ -3188,11 +3216,21 @@ void d3CapPost(float s, float isIn, vec3 d, inout vec3 L, inout Surf S) {
   } else if (!gl_FrontFacing) { S.N = -S.N; S.sun = 0.0; }
 }
 `;
-  // d3Line(): whether this pixel is the cut's line, uCapL.w units wide: on the cut face its outline, on the wall the last of it
-  // under the cut (a set's own inside test sets d3Q, the square of its distance in the model's units, to have it)
-  const LINE = 'bool d3Line() { return d3Cut > 0.5 ? d3Q < vLine.x || d3Q > vLine.y : vP.y > uCut - uCapL.w; }\n';
+  // d3Rim(): how much of this pixel is the cut's line, uCapL.w units wide: on the cut face its outline, on the wall the last of it
+  // under the cut. A line finer than a pixel goes pale instead of into dots (a set's own inside test sets d3Q, the square of its
+  // distance in the model's units, to have it). d3Line(): the same as yes or no
+  const LINE = `float d3Rim() { return clamp(1.0 + d3E.y - d3E.x, 0.0, 1.0) * min(d3E.y, 1.0); }
+bool d3Line() { return d3Rim() > 0.5; }
+`;
   const INSIDE = { slab: 'd3Slab(d, vN, vCut.w)', ball: 'd3Ball(d, vN, vCut.x, vCut.yz)', tube: 'd3Tube(d, vN, vT, vCut.x, vCut.yz)', mixed: '(vCut.x == 0.0 ? d3Slab(d, vN, vCut.w) : d3Tube(d, vN, vT, vCut.x, vCut.yz))', own: 'd3In(d, vN)' };
 
+  // A change of level (D3.melt): the new one comes in over the old, then the old goes, each as a share of the pixel's samples (its alpha,
+  // which the card turns into coverage: soft). A small pattern of four pixels makes sixteen steps of four samples; it stands on the
+  // screen, and a pixel is never bare, since one of the two is always whole. Only while a change lasts, so D3.ops leaves it out
+  const MELT = {
+    soft: '  if (m < 1.0) { vec2 g = step(0.5, fract(gl_FragCoord.xy * 0.5)); gl_FragColor.a = clamp(1.25 * m - 0.22 + 0.0625 * (2.0 * g.x + 3.0 * g.y - 4.0 * g.x * g.y), 0.0, 1.0); }',
+    blend: '  if (vMelt < 1.0) gl_FragColor *= clamp(vMelt, 0.0, 1.0);',
+  };
   const FMAIN = `
 float d3Cut = 0.0;
 #ifdef D3_GRAIN
@@ -3210,15 +3248,31 @@ void main() {
 #endif
 #endif
 #ifdef D3_PLANE
-  if (vP.y > uPlane) discard;
+  d3Cov = d3Edge(uPlane - vP.y);
 #endif
 #ifdef D3_LEAVE
 #ifndef D3_CAP
-  if (dot(vP, vP) > uGone * uGone) discard;
+  d3Cov = min(d3Cov, d3Edge(uGone * uGone - dot(vP, vP)));
 #endif
 #endif
 #ifdef D3_CAP
-  float k, isIn = 0.0; vec3 d; d3CapPre(k, d);
+  // (a wall that faces you ends hard at the cut: the cut's own face, a pixel wider, lies over its end)
+  float k = vLine.z / vV.y, isIn = 0.0; vec3 d = vV * (1.0 - k);
+  vec3 P = vP + d; d3Pw = fwidth(P.xz);
+  d3E = vec2(uCut - vP.y, uCapL.w) / max(fwidth(vP.y), 1e-12);
+  if (gl_FrontFacing) d3Cov = step(0.0, d3E.x); else {
+    d3Cov = clamp(0.5 + d3E.x, 0.0, 1.0);
+#ifdef D3_OWNIN
+    d3Q = 0.0; vec2 e = d3E;
+#endif
+    isIn = D3_INSIDE;
+#ifdef D3_OWNIN
+    float w = fwidth(d3Q); if (isIn > 0.0 && d3E == e) d3Fill(vCut.yz * vCut.yz, w);
+#endif
+  }
+#endif
+#ifdef D3_CUTS
+  if (d3Cov <= 0.0) discard;
 #endif
 #ifdef D3_HPX
   d3Haze(vP); { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
@@ -3237,19 +3291,32 @@ void main() {
 #endif
   Surf s; s.alb = vCol.rgb; s.rough = vCol.a; s.N = N; s.ao = vBake.x; s.sun = vBake.y; s.thin = vBake.z; s.wet = vKind.y; s.glow = vec3(0.0);
 #ifdef D3_CAP
-  if (!gl_FrontFacing) isIn = D3_INSIDE;
-  d3CapPost(k, isIn, d, L, s); d3Cut = isIn;
+  d3CapPost(k, isIn, P, L, s); d3Cut = isIn > 0.0 ? 1.0 : 0.0;
 #endif
   d3Body(s, L);
   gl_FragColor = D3_OUT;
+#ifdef D3_BLEND
+${MELT.blend}
+#else
+#ifdef D3_SOFT
+  float m = vMelt * gl_FragColor.a;
+#else
+  float m = vMelt;
+#endif
+${MELT.soft}
+#ifdef D3_SOFT
+  gl_FragColor.a *= d3Cov;
+#endif
+#endif
 }
 `;
-  const FBACK = 'void main() { vec3 c = d3Far(vV); gl_FragColor = vec4(uFin > 0.5 ? d3Curve(c) : c, 1.0); }\n';
+  // (a wide dark slope of colour: half a step of the picture's 256 more or less from pixel to pixel, and it has no bands)
+  const FBACK = 'void main() { vec3 c = d3Far(vV); if (uFin > 0.5) c = d3Curve(c) + (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0); }\n';
   const FLAMP = 'void main() { vec2 q = gl_PointCoord - 0.5; float a = max(1.0 - 4.0 * dot(q, q), 0.0); gl_FragColor = vec4(vCol.rgb * (a * (a + (1.0 - a) * uFin)), 0.0); }\n';
 
   // the bodies a family has when the set gives none: the model's own colours, the grain's height as tone and gloss, on a cut
   // the face uCap (its w: how much of it over the model's own colour) and the line uCapL (w: its width, units)
-  const B_CAP = 'if (d3Line()) s.alb = uCapL.rgb; else if (d3Cut > 0.5) s.alb = uCap.rgb;';
+  const B_CAP = 'if (d3Cut > 0.5) s.alb = uCap.rgb; s.alb = mix(s.alb, uCapL.rgb, d3Rim());';
   const bodyOf = (fam, d) => {
     const b = [];
     if (fam === 'water' && d.D3_ARRAY !== undefined) b.push('vec2 w = L.xz * uGrainK, a = texture(uGrain, vec3(w + uT * vec2(0.013, 0.021), 4.0)).xy + texture(uGrain, vec3(w.yx * 1.63 - uT * vec2(0.017, 0.011), 4.0)).xy - 1.0; s.N = normalize(s.N - uGrainA * vec3(a.x, 0.0, a.y));');
@@ -3263,16 +3330,16 @@ void main() {
   // plan's table, section 4); cut: what a cap may add by its inside test
   const FAM = {
     dry: { text: DRY, out: 'd3FinO(d3Dry(s))', lim: [130, 2], def: ['D3_NOV'] },
-    gloss: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [165, 2] },
+    gloss: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [177, 2] },
     leaf: { text: LEAF, out: 'd3FinO(d3Leaf(s))', lim: [105, 1], half: true, def: ['D3_NOV'] },
-    wet: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [225, 2], def: ['D3_THIN', 'D3_STRIP'] },
-    lacquer: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [185, 1], def: ['D3_STRIP', 'D3_TWO'] },
+    wet: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [237, 2], def: ['D3_THIN', 'D3_STRIP'] },
+    lacquer: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [197, 1], def: ['D3_STRIP', 'D3_TWO'] },
     water: { text: WATER, out: 'd3FinO(d3Water(s, V))', lim: [160, 2] },
     glass: { text: FINA + GLASS + 'vec4 d3See(Surf s, vec3 V) { vec4 g = d3Glass(s, V); return d3Fin(g.rgb, g.a); }\n', out: 'd3See(s, V)', lim: [105, 1] },
-    haze: { lim: [45, 0] },
+    haze: { lim: [54, 0] },
     lamp: { lim: [15, 0] },
   };
-  const CUTLIM = { slab: 58, ball: 65, tube: 76, mixed: 76, own: 80 };
+  const CUTLIM = { slab: 114, ball: 122, tube: 133, mixed: 133, own: 129 };   // (about 50 of it for edges and a line as smooth as a triangle's)
   // a set's own text may name a shared uniform again (it stands in the head already): that name is dropped from its line
   const KNOWN = {}; for (const m of (UNI + VARY).matchAll(/(?:uniform|varying) (?:highp )?(\w+) ([^;]+);/g)) for (const n of m[2].split(',')) KNOWN[n.trim()] = m[1];
   const tidy = t => (t || '').replace(/\b(uniform|varying)\s+((?:(?:highp|mediump|lowp)\s+)?)(\w+)\s+([^;]+);/g, (all, q, p, type, names) => { const l = names.split(',').map(n => n.trim()).filter(n => KNOWN[n] !== type); return l.length ? `${q} ${p}${type} ${l.join(', ')};` : ''; });
@@ -3293,6 +3360,10 @@ void main() {
     if (cut === 'plane') is('D3_PLANE');
     if (o.leave) is('D3_LEAVE');
     if (cap) is('D3_CAP');
+    // (soft: its pixels are counted by their samples: what is cut, let go, or thins out in the set's own body by d3Cov, soft: true)
+    const blend = fam === 'glass' || fam === 'lamp', smooth = !blend && (cap || cut === 'plane' || !!o.leave || !!o.soft);
+    if (cap || cut === 'plane' || o.leave) is('D3_CUTS');
+    if (blend) is('D3_BLEND'); else if (smooth) is('D3_SOFT');
     if (o.pull) is('D3_PULL'); else if (o.haze === 'pixel' && fam !== 'lamp') is('D3_HPX'); else is('D3_HAZEV');
     d.D3_KINDK = byte(A.aKind); d.D3_UVK = A.aUv && A.aUv.normalized === false ? '1.0 / 65535.0' : '1.0';
     const both = cap || o.side === THREE.DoubleSide || o.side === 'both';
@@ -3301,6 +3372,7 @@ void main() {
     // weave, a bark and any tile asked with grainUv run along the mesh's own aUv, the others are laid on from its three sides
     const gr = o.grain !== undefined && o.grain !== null && o.grain !== false && !old() && fam !== 'water' && fam !== 'glass' && F.text;
     if (gr) { d.D3_GRAIN = 1; if (o.grain === true) is('D3_KTILE'); else d.D3_TILE = (+o.grain).toFixed(1); if (A.aUv && (o.grainUv !== undefined ? o.grainUv : o.grain === 1 || o.grain === 2)) is('D3_GUV'); }
+    if (inside === 'own') is('D3_OWNIN');
     if (cap && (inside === 'tube' || inside === 'mixed')) is('D3_TAN');
     if (cap) d.D3_CUTK = inside === 'own' ? '1.0' : 'sc';   // (the set's own test works in the model's units, ours in the view's)
     if (cap) d.D3_YIELD = o.under ? `+ ${(1.5e-5 * o.under).toFixed(7)}` : '';   // (solids that run into each other are cut in the one plane: this one's face lies under)
@@ -3309,7 +3381,7 @@ void main() {
     const box = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], flat = [box[0].x !== undefined ? box[0].toArray() : box[0], box[1].x !== undefined ? box[1].toArray() : box[1]];
     const U = Object.assign({}, u, {
       uBox0: v3(...flat[0]), uBox1: v3(...flat[1]), uThickMax: v1((g && g.userData.thickMax) || 1), uFoot: v3(flat[0][0] + flat[1][0] / 2, flat[0][1], flat[0][2] + flat[1][2] / 2),
-      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uShare: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
+      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uMelt: v2(1, 0), uShare: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
       uCap: v4(.8, .7, .6, 1), uCapL: v4(.95, .9, .85, .006),
     }, fam === 'lamp' ? { uDot: v4(.01, 1.5, 24, 1) } : null, own);
     // the text
@@ -3330,13 +3402,41 @@ void main() {
     if (fam === 'glass' || fam === 'lamp') { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = fam === 'lamp' ? THREE.AdditiveBlending : THREE.NormalBlending; }
     if (fam === 'haze') m.depthWrite = false;
     m.toneMapped = false;
-    m.userData.d3 = { family: fam, cut, inside, pixelHaze: !!d.D3_HPX, leave: !!o.leave };
+    m.userData.d3 = { family: fam, cut, inside, pixelHaze: !!d.D3_HPX, leave: !!o.leave, soft: smooth };
+    if (smooth) cover(m, true);
     return m;
+  }
+  // a surface's alpha as how many of a pixel's samples it takes (alpha to coverage, a state of the card: no other program). What is
+  // drawn keeps the larger alpha of the two, so a soft edge over something solid leaves no thin place in the picture's own alpha
+  function cover(m, on) {
+    if (m.alphaToCoverage === on) return;
+    m.alphaToCoverage = on; m.blending = on ? THREE.CustomBlending : THREE.NormalBlending;
+    if (on) { m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendEquationAlpha = THREE.MaxEquation; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor; }
+  }
+
+  // ======================================================= a change of level ==
+  // D3.melt: whatever shows a thing at one of several levels (FORMS.figure and swarm, dnaRun, the stand-ins) lets it melt over: for
+  // meltW(Z) decades (0.3 s of the fall) from the place where the finer one takes over both are drawn: in the first half the new one
+  // comes in over the whole old one, in the second the old one goes. Both ways the same: only Z counts, never the time.
+  //   a figure: D3.melt(material, how long it has been there, how long it is over its time), both in decades; Infinity: long ago, or
+  //     -Infinity: not over. A material that is not soft becomes so for as long as it lasts
+  //   a crowd: each copy by its own iWin (its last Z plus meltW: draw it until then), a grown one coming in the same way; the
+  //     material: D3.melting(material, whether any copy is changing)
+  const MELT_S = .3, WZ = new Float64Array(158);
+  function meltW(Z) {   // (a table of the clock's own rate, every tenth of a decade; without the clock, a middling one)
+    if (typeof diveRate !== 'function') return .015;
+    if (!WZ[0]) for (let i = 0; i < 158; i++) { const z = Math.max(-8.4, 7.3 - i * .1); WZ[i] = Math.min(.035, Math.max(.008, MELT_S * diveRate(diveTAt(z)))); }
+    const x = Math.min(156.999, Math.max(0, (7.3 - Z) * 10)), i = Math.floor(x); return WZ[i] + (WZ[i + 1] - WZ[i]) * (x - i);
+  }
+  const melting = (m, on) => { const k = m.userData.d3; if (k && !k.soft && !m.transparent) cover(m, on); };
+  function melt(m, here, over, w) {
+    const U = m.uniforms && m.uniforms.uMelt; if (!U) return; const a = Math.min(1, here / w), b = Math.max(0, over / w);
+    U.value.set(a, b); melting(m, a < .5 || b > .5);
   }
   // what a material may cost a pixel (section 4): { f, reads }
   function limit(m) {
     const k = m.userData.d3, l = FAM[k.family].lim;
-    return { f: l[0] + (k.inside ? CUTLIM[k.inside] : 0) + (k.cut === 'plane' ? 1 : 0) + (k.pixelHaze ? 74 : 0) + (k.leave ? (k.pixelHaze ? 21 : 7) : 0), reads: l[1] };
+    return { f: l[0] + (k.inside ? CUTLIM[k.inside] : 0) + (k.cut === 'plane' ? 10 : 0) + (k.pixelHaze ? 74 : 0) + (k.leave ? (k.pixelHaze ? 14 : 0) + (k.inside ? 7 : 16) : 0), reads: l[1] };
   }
 
   // ==================================================== the grain and the noise ==
@@ -3425,7 +3525,7 @@ void main() {
   // operation a component, 4 for a root, a normalize, an exp2, a sine, 8 for a pow, nothing for a read or a constant sum; of two
   // branches the dearer. Its own small reader of GLSL: declarations, if, for with whole numbers, calls; anything else throws.
   const WIDTH = { float: 1, bool: 1, int: 1, vec2: 2, vec3: 3, vec4: 4, bvec2: 2, bvec3: 3, mat3: 9, mat4: 16, void: 0, sampler2D: 0, sampler2DArray: 0 };
-  const EACH = { abs: 1, min: 1, max: 1, step: 1, floor: 1, fract: 1, sign: 1, mod: 2, sqrt: 4, inversesqrt: 4, exp: 4, exp2: 4, log2: 4, sin: 4, cos: 4, acos: 4, asin: 4, atan: 4, pow: 8 };
+  const EACH = { abs: 1, min: 1, max: 1, step: 1, floor: 1, fract: 1, sign: 1, mod: 2, sqrt: 4, inversesqrt: 4, exp: 4, exp2: 4, log2: 4, sin: 4, cos: 4, acos: 4, asin: 4, atan: 4, pow: 8, dFdx: 1, dFdy: 1, fwidth: 3 };
   const BUILT = { gl_FragDepth: 1, gl_FragCoord: 4, gl_FrontFacing: 1, gl_PointCoord: 2, gl_FragColor: 4, gl_Position: 4, gl_PointSize: 1, position: 3, normal: 3, uv: 2, modelMatrix: 16, viewMatrix: 16, modelViewMatrix: 16, projectionMatrix: 16, cameraPosition: 3, isOrthographic: 1 };
   function count(src, defs) {
     const on = [], mac = Object.assign({}, defs), out = [];
@@ -3492,9 +3592,9 @@ void main() {
     }
     return fns.main;
   }
-  function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader, m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
+  function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader.replace(MELT.soft, '').replace(MELT.blend, ''), m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
 
-  return { u, apply, mood, mat, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, first, prep, curve, uncurve, FAM };
+  return { u, apply, mood, mat, melt, melting, meltW, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, first, prep, curve, uncurve, FAM };
 })();
 return D3;
 })();
@@ -4123,17 +4223,26 @@ function stParts(set, L, parts, name = null) {
   const px = (p, Z) => { const s = Math.pow(10, L - Z); at[0] = p.at[0] * s; at[1] = p.at[1] * s; at[2] = p.at[2] * s; return p.size === Infinity ? 1e6 : D3.px(at, p.size * s); };
   const level = (p, Z, w) => (w < (p.min || 8) || (p.from !== undefined && Z > p.from) || (p.to !== undefined && Z <= p.to) ? -1 : p.levels.findIndex(l => w >= l.px));
   const cl = x => (x < 0 ? 0 : x > 1 ? 1 : x);
-  const inWin = (g, Z) => { const w = g.userData.win; if (!w) return 1; let n = g.userData.n; while (n > 0 && w[2 * n - 1] >= Z) n--; return n; };
+  // what of a part is drawn: [level, how long it has been there, how long it is over its time] (decades), as D3.melt wants them. A part
+  // that starts or ends at a Z of its own comes and goes the same way as a level does
+  const D8 = (w, px) => Math.log10(w / px), shown = (p, Z, w) => {
+    const k = level(p, Z, w), W = D3.meltW(Z), out = [], n = p.levels.length;
+    if (k < 0) { if (p.to !== undefined && Z <= p.to && p.to - Z < W && w >= (p.min || 8)) { const i = p.levels.findIndex(l => w >= l.px); if (i >= 0) out.push([i, Infinity, p.to - Z]); } return out; }
+    const by = p.size === Infinity ? Infinity : k < n - 1 ? D8(w, p.levels[k].px) : D8(w, p.min || 8), from = p.from === undefined ? Infinity : p.from - Z;
+    out.push([k, Math.min(by, from), -Infinity]); if (k < n - 1 && by < W) out.push([k + 1, from, by]);
+    return out;
+  };
+  const inWin = (g, Z) => { const w = g.userData.win; if (!w) return 1; const z = Z + D3.meltW(Z); let n = g.userData.n; while (n > 0 && w[2 * n - 1] >= z) n--; return n; };
   return {
     parts,
     update(S) {
       const Z = S.dz;
       for (const p of parts) {
-        const w = px(p, Z), k = level(p, Z, w);
+        const w = px(p, Z), on = shown(p, Z, w);
         for (let i = 0; i < p.meshes.length; i++) {
-          const o = p.meshes[i]; o.visible = i === k;
-          if (i !== k) continue;
-          const U = o.material.uniforms;
+          const o = p.meshes[i], q = on.find(x => x[0] === i); o.visible = !!q;
+          if (!q) continue;
+          const U = o.material.uniforms; D3.melt(o.material, q[1], q[2], D3.meltW(Z));
           U.uBorn.value = p.born === false || p.size === Infinity ? 1 : cl(Math.log10(w / 8) / 0.3);
           if (o.geometry.userData.win) o.geometry.instanceCount = inWin(o.geometry, Z);
           if (p.leave) U.uGone.value = D3.leave(Z, ...p.leave);   // (its material made with leave: true)
@@ -4158,11 +4267,12 @@ function stParts(set, L, parts, name = null) {
         const w = px(p, Z), k = level(p, Z, w);
         const inZ = !((p.from !== undefined && Z > p.from) || (p.to !== undefined && Z <= p.to));
         if (p.size !== Infinity) c.models.push({ name: (name || set.key) + '.' + p.name, px: w, level: k, levels: p.levels.map(l => ({ tris: l.geo.userData.tris, px: l.px })), here: inZ });
-        if (k < 0) continue;
-        const g = p.meshes[k].geometry, n = g.userData.win ? inWin(g, Z) : 1;
-        if (!n) continue;
-        c.draws++; c.tris += (p.tris ? p.tris(Z) : g.userData.tris) * n;
-        if (p.meshes[k].material.transparent) c.glass += typeof p.share === 'function' ? p.share(Z) : p.share || .5;
+        for (const [i] of shown(p, Z, w)) {
+          const g = p.meshes[i].geometry, n = g.userData.win ? inWin(g, Z) : 1;
+          if (!n) continue;
+          c.draws++; c.tris += (p.tris ? p.tris(Z) : g.userData.tris) * n;
+          if (p.meshes[i].material.transparent) c.glass += typeof p.share === 'function' ? p.share(Z) : p.share || .5;
+        }
       }
       return c;
     },
@@ -4282,7 +4392,7 @@ const ST_PINNED = 'uniform highp vec4 uPin; void d3Move(inout vec3 p, inout vec3
 // a ground's part: whole while the child is not drawn yet (Z over `hand`), then without what lies inside ring k0
 function stLand(key, k0, k1, hand, share, o = {}) {
   const g = stGround(key, hand === null ? k0 : hand === 99 ? k0 : null, k1), full = g.index.count, cut = 6 * ST_N * (k1 - k0), P = g.attributes.position, mx = g.userData.box[1][0], e = P.count - 1, uPin = { value: new THREE.Vector4(P.getX(e) * mx, P.getY(e) * mx, P.getZ(e) * mx, 0) }, L = ZL(DIVE_LKEY[key]), foot = hand !== 99 && (hand !== null || k0 === null);
-  const n = Z => (hand !== null && Z <= hand ? cut : full);
+  const n = Z => (hand !== null && Z <= hand - D3.meltW(Z) ? cut : full);   // (not before the child's ground has come in whole: under it there is nothing else)
   return Object.assign({ name: 'ground', levels: [{ px: 0, geo: g }], mat: (l, geo) => D3.mat('dry', { geo, pull: o.pull, move: ST_PINNED, uniforms: { uPin } }), share, tris: Z => n(Z) / 3, set(Z, U, mesh) { mesh.geometry.setDrawRange(0, n(Z)); uPin.value.w = foot ? Math.pow(ST_PIN * Math.pow(10, Z - L), 2) : 0; } }, o);
 }
 
@@ -4772,7 +4882,7 @@ function D3_BLANKET(set, K, F) {
     update(S) { const Z = S.dz; BLANKET_GONE.value = D3.leave(Z, -1.02, -1.45, 9, 2); for (const p of parts) p.f.at(Z, Z > LET ? px(p, Z) : 0); },
     load(Z) { return Z > LET ? parts.filter(p => level(p, px(p, Z)) >= 0).map(p => { const m = p.f.children[0].material; return { family: m.userData.d3.family, share: p.share(Z), over: 1, ops: D3.ops(m).f, name: p.name }; }) : []; },
     counts(Z) {
-      const c = none.counts(); for (const p of parts) { const w = px(p, Z), k = Z > LET ? level(p, w) : -1; c.models.push({ name: p.name, px: w, level: k, levels: p.stats.tris.map((tris, i) => ({ tris, px: p.stats.px[i] })), here: Z > LET }); if (k >= 0) { c.draws++; c.tris += p.stats.tris[k]; } }
+      const c = none.counts(); for (const p of parts) { const w = px(p, Z), k = Z > LET ? level(p, w) : -1; c.models.push({ name: p.name, px: w, level: k, levels: p.stats.tris.map((tris, i) => ({ tris, px: p.stats.px[i] })), here: Z > LET }); if (k >= 0) { const q = p.f.count(Z, w); c.draws += q.draws; c.tris += q.tris; } }
       return c;
     },
   };
@@ -4877,7 +4987,8 @@ SETS.body = function (K) {
     load(Z) { return Z > GONE && level(Z) >= 0 ? [{ family: 'wet', share: Math.min(.5, .1 * Math.pow(10, .3 - Z)), over: 1.2, ops: D3.ops(glassy(Z) ? glass.material : trunk.children[0].material).f, name: 'person' }] : []; },
     counts(Z) {
       const k = level(Z), c = { draws: 0, tris: 0, points: 0, segs: 0, glass: glassy(Z) ? .2 : 0, models: [{ name: 'person.body', px: wide(Z), level: Z > GONE ? k : -1, levels: PX.map((px, l) => ({ px, tris: tris('person.body', l) })), here: Z > GONE }] };
-      if (k >= 0) for (const [n, on, l] of [['person.body', Z > GONE, k], ['person.trunk', Z > GONE, k], ['person.lid', lidOn(Z), 0]]) if (on) { c.draws++; c.tris += tris(n, l); }
+      if (k >= 0 && Z > GONE) for (const q of [body.count(Z, wide(Z)), trunk.count(Z, wide(Z))]) { c.draws += q.draws; c.tris += q.tris; }
+      if (lidOn(Z)) { c.draws++; c.tris += tris('person.lid', 0); }
       return c;
     },
   };
@@ -4890,7 +5001,8 @@ SETS.body = function (K) {
       body = FORMS.figure('person.body', l => skin(FORMS.geo('person.body', l))); trunk = FORMS.figure('person.trunk', l => skin(FORMS.geo('person.trunk', l)));
       const veil = () => ({ uVeil: { value: new THREE.Vector2(0, 1) } }), mesh = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; o.matrixAutoUpdate = false; G.add(o); return o; };
       G.add(body, trunk); glass = mesh(g0, thin(g0, veil()), 'person.glass'); lid = mesh(gl, skin(gl), 'person.lid'); lid.userData = { skin: lid.material, thin: thin(gl, veil()) };
-      trio = [glass.material, lid.userData.thin, lid.userData.skin]; glass.renderOrder = lid.renderOrder = 4;   // over what lies in the body
+      trio = [glass.material, lid.userData.thin, lid.userData.skin]; for (const m of trio) m.uniforms.uMelt = trunk.children[0].material.uniforms.uMelt;   // (the lid comes in with the trunk it closes)
+      glass.renderOrder = lid.renderOrder = 4;   // over what lies in the body
       own = [body, trunk].flatMap(g => g.children).concat(glass, lid); for (const o of own) set.mats.push(o.material); set.mats.push(lid.userData.thin);
       more = [person, D3_BLANKET(set, K2, F), D3_INNER(set, K2, F)]; G.traverse(o => { if (o.geometry && !set.prime.includes(o.geometry)) set.prime.push(o.geometry); });
       return false;
@@ -4966,7 +5078,7 @@ SETS.lobule = function (K) {
     const down = m => { for (let i = 0; i < m.p.length; i += 3) { m.p[i + 1] = -m.p[i + 1]; } return m.geo(); };
     const block = () => new StMesh().prism(hex((R - 1.6e-5) / U), -3.5e-4 / U, 0, { col: top, rough: .5, side: { col: [.30, .07, .06] } }, hex(1.1e-4 / U));
     const g = new StMesh().rings(40, 72, (j, i) => { const r = j === 0 ? 0 : j < 12 ? FIELD * j / 11 : FIELD * (j === 12 ? 1.0002 : Math.pow(.031 / FIELD, (j - 12) / 27)), a = 2 * Math.PI * i / 72; return [[r * Math.cos(a) / U, j < 12 ? 3.5e-4 / U : 0, r * Math.sin(a) / U], [0, 1, 0], { col: j < 12 ? floor : stLerp(top, floor, .16), rough: .5 }]; });
-    const uCutR = { value: 0 }, body = 'uniform float uCutR; void d3Body(inout Surf s, vec3 L) { if (dot(vP.xz, vP.xz) > uCutR * uCutR) discard; }';
+    const uCutR = { value: 0 }, body = 'uniform float uCutR; void d3Body(inout Surf s, vec3 L) { float x = uCutR * uCutR - dot(vP.xz, vP.xz); d3Cov *= clamp(1.5 + x / max(fwidth(x), 1e-9), 0.0, 1.0); }';   // (a pixel past the cut's rim: the dome lies whole under it there)
     const ride = (geo, o) => D3.mat('wet', Object.assign({ geo, cut: 'ride', body, uniforms: { uCutR }, side: THREE.DoubleSide }, o));
     const scale = (Z, Um) => { const s = Math.pow(10, L - Z); Um.uScale.value = s; Um.uField.value = 1e6; uCutR.value = cutR(Z) / U * s; };
     const from = Math.log10(2 * (Rd - dc) / .4), blocks = S.map((p, i) => ({ p: [p[0] / U, 0, p[1] / U], tint: [.93 + .07 * stHash(i, 1), .9 + .1 * stHash(i, 2), .9 + .1 * stHash(i, 3)], i }));
@@ -5030,7 +5142,7 @@ SETS.nucleus = function (K) {
     pores.sort((a, b) => a.d - b.d); yield;
     const blob = new StMesh().ball([0, 0, 0], 1, 10, 16, { col: [1, 1, 1], rough: .6 }).geo(), rest = T.filter(x => !x.lit), lit = T.find(x => x.lit), at = x => x.p.map((v, k) => v + c[k]);
     const near = Math.min(...rest.map(x => Math.hypot(...at(x)) - x.r * .9)), U = Math.pow(10, L) / 2;
-    const uOpen = { value: 0 }, uDark = { value: 0 }, melt = 'uniform float uOpen; void d3Body(inout Surf s, vec3 L) { if (dot(vP, vP) < uOpen) discard; }';
+    const uOpen = { value: 0 }, uDark = { value: 0 }, melt = 'uniform float uOpen; void d3Body(inout Surf s, vec3 L) { d3Cov *= d3Edge(dot(vP, vP) - uOpen); }';
     // (one program for all 46: only number 4 opens, and goes over into the dark round it)
     const cap = (geo, u, d) => D3.mat('dry', { geo, gloss: true, cut: 'cap', inside: 'ball', under: 1, crowd: true, body: melt, uniforms: { uOpen: u, uShare: d } });
     const seen = (a, b) => Z => Math.min(a, b * Math.pow(10, 2 * (-5.2 - Z)), a * Math.max(.2, .2 + .65 * (-5.3 - Z)));   // (the share of the picture: by the nucleus's own size, then as counted around you, looking down: .15 of it at Z -5.3, .41 at -5.7, .60 at -6, .78 at -6.4)
@@ -5121,7 +5233,8 @@ function dnaRun(name, src, items, at, mat, order) {
   }
   const q = new THREE.Mesh(G[0], mat(G[0])), tris = src.userData.tris; q.name = name; q.frustumCulled = false; q.visible = false; q.renderOrder = order || 0;
   return { q, G, n, tris, at(Z) {
-    let a = 0, b = n; while (b > 0 && I[b - 1][1] < Z) b--; while (a < b && I[a][2] >= Z) a++; q.visible = b > a; if (b <= a) return;
+    const z = Z + D3.meltW(Z);   // (one whose time is over stays while the next level comes in over it: D3.melt)
+    let a = 0, b = n; while (b > 0 && I[b - 1][1] < Z) b--; while (a < b && I[a][2] >= z) a++; q.visible = b > a; if (b <= a) return;
     let s = from.length - 1; while (from[s] > a) s--; q.geometry = G[s]; G[s].instanceCount = b - from[s];
   } };
 }
@@ -5381,7 +5494,7 @@ float d3In(vec3 d, vec3 N) {
   q.y -= (uBend.x + uBend.y * q.x) * q.x * q.x;
   q.x = max(abs(q.x) - uBend.z, 0.0);
   float w = dot(q, q); d3Q = w;
-  return step(vCut.y * vCut.y, w) * step(w, vCut.z * vCut.z);
+  return d3Soft(min(w - vCut.y * vCut.y, vCut.z * vCut.z - w));
 }`;
 // (units: how far the cut lies under your eyes, how large the loaves are, how many times as large as the near ones, their rows)
 const PB_LIE = { near: { y: 1.1, s: 1.7, k: 1, rows: 5 }, far: { y: 3.3, s: 5.1, k: 3, rows: 5 }, low: { y: .38, s: 1.7, k: 1, rows: 2 } };
