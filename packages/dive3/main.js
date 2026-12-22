@@ -4778,28 +4778,39 @@ function D3_BLANKET(set, K, F) {
   };
 }
 
-// All the way in 3, the organs under the wall (D3_INNER): a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S5's own
-// file takes its place at this path. The cavity's lining and a few organs as balls, seen through the opening in the wall. The lining is the
-// trunk's own outline, 7 mm inside the skin and closed at both ends, seen from its inner side alone: from wherever you look in through the glass or
-// the opening there is a wall behind (S5 keeps this). It stands there from the first moment the wall is glass.
-// The haze closes past uClose units, and in AR your room comes in past some 5 (look.js, uEdge); the far wall of the cavity lies there before the opening has filled the view:
-// so what is farther is drawn in towards the focus, in the order it lies, and stays inside: a wall behind the opening until the body goes.
-// (The wall alone, by its dullness: an organ out there goes into the haze as it did, behind the wall.)
-const INNER_IN = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  float k = length(uCI[0].xyz) * length(modelMatrix[0].xyz), r = length(p) * k, m = 0.96 * (uEdge.y > 0.0 ? min(uClose.x, sqrt((uEdge.x - 1.0) / uEdge.y)) : uClose.x), a = 0.6 * m; if (r > a && vCol.a > 0.9) p *= (a + (m - a) * (1.0 - exp((a - r) / (m - a)))) / r;
-}`;
+// All the way in 3, what lies under the wall of the belly (called by body.js, in the body level's group): the window's wall, the
+// cage with the trunk's far side, the organs but the liver (data/organs.bin; src/models/organs.mjs, src/notes/S5.md).
+//   Z .06 to -.56    cage and organs, seen through the glass; gone when the closing skin has covered them
+//   -.39 to -.50     the wall grows down out of a line on the skin's edge while the lid over it lets go: before that it would stand
+//                    round the liver as a dark well, seen from outside through the glass
+//   -1.2 to -1.5     the baked sun fades (nothing inside the body is lit by it)
+//   -1.85 to -2.15   the wall lets go from outside in, after the skin round it (body.js); its nearest part is then 9.6 units away
+const D3_ORGAN_MOVE = `uniform vec2 uDusk;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.w = min(vKind.z / 340.0, 0.28); vBake.y = mix(vBake.y, uDusk.y, uDusk.x); }`;
+const D3_ORGAN_SKIN = 'void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + vBake.w * (d3G.z - 0.5); s.rough += (d3G.w - 0.5) * vBake.w; }\n';
 function D3_INNER(set, K, F) {
-  const U = ZF('size_person') / 2, m = new StMesh(), p = (x, y, z) => stP([x, y, z], U), e = (x, y, z, r, col) => m.ball(p(x, y, z), r.map(v => v / U), 10, 16, { col, rough: .35 }, v => diveRotP(v));
-  const red = [.42, .06, .05], pink = [.55, .20, .16], tan = [.50, .26, .18];
-  { const T = PL.body.stations, y0 = -.045, y1 = .485, n = 20, k = 28, IN = .007, at = (j, a) => {
-      const f = j / n, y = y0 + (y1 - y0) * f, h = y + .877, end = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * f - 1), 5)), .5); let i = 0; while (i < T.length - 2 && h < T[i + 1][0]) i++;
-      const g = stSm(T[i][0], T[i + 1][0], h), [w, b, d] = [1, 2, 3].map(q => T[i][q] + (T[i + 1][q] - T[i][q]) * g), e = 2 / PL.body.exponent(h), c = Math.cos(a), s = Math.sin(a);
-      return [.030 + (w - IN) * end * Math.sign(c) * Math.pow(Math.abs(c), e), y, (b + d) / 2 + ((b - d) / 2 - IN) * end * Math.sign(s) * Math.pow(Math.abs(s), e)];
-    }, P = (j, i) => p(...at(j, 2 * Math.PI * (i + .5) / k)), sub = (a, b) => a.map((v, q) => v - b[q]);
-    m.rings(n + 1, k, (j, i) => { const J = Math.min(n - 1, Math.max(1, j)), o = p(.03, y0 + (y1 - y0) * j / n, 0), q = P(j, i); let N = stUnit(stCross(sub(P(J, i + 1), P(J, i - 1)), sub(P(J + 1, i), P(J - 1, i)))); if (stDot(N, sub(P(J, i), o)) > 0) N = N.map(v => -v); return [q, N, { col: [.23, .045, .04], rough: 1, wet: 0, ao: .6 }]; }); }
-  e(.078, .205, .03, [.05, .075, .04], pink); e(.03, .335, .03, [.05, .055, .045], red); e(-.03, .06, .02, [.09, .05, .035], tan); e(.05, .03, .02, [.06, .06, .04], tan); e(-.05, .13, -.05, [.03, .05, .025], red);
-  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, leave: true, move: INNER_IN }), share: .3, over: 1.2, from: .03, to: -1.9, leave: [-1.2, -1.88, 36, 1.2], born: false }], 'inner');
+  const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, IN = [.06, -.56], WALL = [-.39, -.50], AWAY = [-1.85, -2.15];
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
+  const N = { uDusk: { value: new THREE.Vector2(0, .8) }, uGrainK: { value: 6 }, uGrainA: { value: .3 } };
+  const mat = n => l => D3.mat('wet', { geo: FORMS.geo(n, l), grain: true, leave: true, move: D3_ORGAN_MOVE, body: D3_ORGAN_SKIN, uniforms: Object.assign({}, N) });
+  const P = [{ name: 'organs.window', wide: .140, z: [WALL[0], AWAY[1]] }, { name: 'organs.cage', wide: .280, z: IN }, { name: 'organs.rest', wide: .250, z: IN }];
+  for (const p of P) { p.g = FORMS.figure(p.name, mat(p.name)); p.g.scale.setScalar(UL / UP); p.g.visible = false; set.group.add(p.g); for (const m of p.g.children) { m.updateMatrix(); set.mats.push(m.material); } p.tris = p.g.children.map((m, i) => { const g = FORMS.geo(p.name, i); return g.index.count / 3; }); p.px = p.tris.map((t, i) => ({ px: FORM_PX(p.name, i), tris: t })); }
+  const on = (p, Z) => Z < p.z[0] && Z > p.z[1], level = (p, Z) => { if (!on(p, Z)) return -1; const w = px(p.wide, Z); return Math.max(0, p.px.findIndex((l, i) => w >= l.px || i === p.px.length - 1)); };
+  return {
+    update(S) {
+      const Z = S.dz; N.uDusk.value.x = sm(-1.2, -1.5, Z); const gone = D3.leave(Z, AWAY[0], AWAY[1], 12, 8.8);
+      for (const p of P) { p.g.visible = on(p, Z); if (!p.g.visible) continue; p.g.at(Z, px(p.wide, Z)); for (const m of p.g.children) m.material.uniforms.uGone.value = gone; }
+      const w = P[0].g; if (w.visible && w.children[1].visible) w.children[1].material.uniforms.uMorph.value = sm(WALL[0], WALL[1], Z);
+    },
+    load(Z) { const w = on(P[0], Z), o = on(P[1], Z), f = w && P[0].g.children[0].material, out = []; if (o) out.push({ family: 'wet', share: Math.min(.42, .16 * Math.pow(10, -Z)), over: 1.25, ops: D3.ops(P[1].g.children[0].material).f, name: 'organs' }); if (w) out.push({ family: 'wet', share: Math.min(.45, .07 * Math.pow(10, -2 * (Z + .3))) * (1 - .6 * sm(-1.3, -2, Z)), over: 1.2, ops: D3.ops(f).f, name: 'window' }); return out; },
+    counts(Z) {
+      const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] };
+      for (const p of P) { const k = level(p, Z); c.models.push({ name: p.name, px: px(p.wide, Z), level: k, levels: p.px, here: k >= 0 }); if (k >= 0) { c.draws++; c.tris += p.tris[k]; } }
+      return c;
+    },
+  };
 }
+const FORM_PX = (name, i) => { const s = FORMS.stats(name); return s.px ? (Array.isArray(s.px) ? s.px[i] : s.px) : 0; };
 
 // All the way in 3, body: the person on the blanket (data/person.bin; src/models/person.mjs, src/notes/S4-person.md), with the
 // blanket and its things (D3_BLANKET) and what lies under the wall (D3_INNER).
@@ -4916,15 +4927,50 @@ SETS.body = function (K) {
   });
 };
 
-// All the way in 3, liver: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S5's own
-// file takes its place at this path. Its dome, a ball cut by the plane; what shows on the cut is the lobules' ground.
+// All the way in 3, liver: the liver with its ligament and the gallbladder (data/organs.bin; src/models/organs.mjs,
+// src/notes/S5.md). Within 32 mm of the axis its front is the ball PL.body.dome, the ground the lobules stand in.
+//   Z .1             first shown, under the skin while that is still solid
+//   -.39 to -.50     the shade the window's wall throws on it, worked out from the way to the lining's edge
+//   -1.2 to -1.5     the lobules' plan comes up under the capsule, as faint as it is drawn (a healthy surface shows none), and the
+//                    baked sun goes
+//   -1.52            the plane reaches the dome's top: what is over it is not drawn, the cut's edge is the capsule, a pale line
+//   -3.1             gone: the ground has filled the view long since
 SETS.liver = function (K) {
-  const Rd = PL.body.Rd, Ul = ZF('size_liver') / 2;
-  return stStand(K, 'liver', { files: ['organs'], reach: Rd / Ul, parts(F, L) {
-    const U = Math.pow(10, L) / 2, dy = PL.body.C[2] - PL.body.Fo[2], m = new StMesh();   // (its middle, straight under the focus)
-    m.rings(56, 64, (j, i) => { const f = j / 55, a = Math.max(1e-4, Math.PI * Math.pow(f, 2.2)), b = 2 * Math.PI * i / 64, d = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)]; return [[d[0] * Rd / U, (dy + d[1] * Rd) / U, d[2] * Rd / U], d, { col: [.30, .055, .045], rough: .3 }]; });
-    return [{ name: 'dome', size: 2 * Rd / U, at: [0, dy / U, 0], levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'plane' }), from: -.2, to: -3.1, born: false, share: Z => (1 - .8 * stSm(1.2, 1.7, -Z)) * Math.min(.6, .12 * Math.pow(10, -.4 - Z)) }];
-  } });
+  const { THREE } = K, set = K.newSet('liver'), L = ZL('size_liver'), U = ZF('size_liver') / 2, Rd = PL.body.Rd / U, WIDE = .206, Z0 = .1, Z1 = -3.1, NAME = 'organs.liver', COMB = .56;
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = Z => DIVE_PX * WIDE / U * Math.pow(10, L - Z), on = Z => Z < Z0 && Z > Z1;
+  const N = { uComb: { value: null }, uTone: { value: new THREE.Vector2(0, 0) }, uWet: { value: new THREE.Vector2(1, 1) }, uRing: { value: 0 }, uSkinW: { value: 1 }, uVes: { value: 0 }, uLip: { value: 0 }, uRound: { value: 0 }, uDusk: { value: new THREE.Vector2(0, .8) } };
+  const MOVE = `uniform vec2 uDusk; uniform float uRing, uRound;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { float r = mix(1.0, vKind.w, uRing); vBake.x *= r; vBake.y = mix(vBake.y * mix(1.0, r, 0.6), uDusk.y, uDusk.x); n = normalize(n + uRound * vec3(p.x, 0.0, p.z)); }`;
+  const BODY = `uniform sampler2D uComb; uniform vec2 uTone; uniform float uSkinW, uVes, uLip; uniform vec2 uWet;
+void d3Body(inout Surf s, vec3 L) {
+  vec3 c = texture(uComb, L.xz * ${(1 / COMB).toFixed(4)} + 0.5).rgb;
+  s.alb *= 1.0 + dot(uTone, c.rb - 0.5); s.wet *= uWet.x; s.rough *= uWet.y;
+  s.alb = mix(s.alb, vec3(0.09, 0.008, 0.014), c.g * uVes);
+  float e = clamp((uPlane - vP.y) * uSkinW, 0.0, 1.0); s.alb = mix(s.alb, vec3(0.62, 0.36, 0.28), (1.0 - e * e) * uLip);
+}
+`;
+  let fig = null, tris = [], lv = [];
+  return Object.assign(set, {
+    L, Lkey: 'size_liver', child: diveChild('liver'), files: ['organs'], far: null, prime: [], labels: [],
+    build() {
+      N.uComb.value = FORMS.tex('organs.comb'); fig = FORMS.figure(NAME, l => D3.mat('wet', { geo: FORMS.geo(NAME, l), cut: 'plane', move: MOVE, body: BODY, uniforms: Object.assign({}, N) })); set.group.add(fig);
+      tris = fig.children.map((m, i) => FORMS.geo(NAME, i).index.count / 3); lv = tris.map((t, i) => ({ px: FORM_PX(NAME, i), tris: t })); for (const m of fig.children) { set.mats.push(m.material); set.prime.push(m.geometry); }
+      return true;
+    },
+    update(S) {
+      const Z = S.dz; fig.visible = on(Z); if (!fig.visible) return; fig.at(Z, px(Z));
+      const c = sm(-.2, -.6, Z), a = .24 * sm(-1.15, -1.5, Z); N.uTone.value.set(1.1 * a, .35 * c); N.uWet.value.set(1 - .25 * c - .8 * a, 1 - .6 * c);   // (near, a small crisp light on it instead of a broad one, and a soft mottle)
+      N.uRound.value = 1.1 * sm(-.2, -.6, Z) * (1 - sm(-1.15, -1.5, Z));   // (its light bent as on a rounder ball: the sky's reflection a narrow arc, not a broad band)
+      N.uRing.value = sm(-.39, -.5, Z); N.uVes.value = .6 * sm(-.48, -.7, Z); N.uDusk.value.x = sm(-1.2, -1.5, Z);
+      N.uLip.value = sm(-1.53, -1.68, Z);   // (on the flat top so thin a skin is a wide disc: it pales as the cut opens, not at once)
+      N.uSkinW.value = 1 / Math.max(2.2 / 370, 7e-5 / U * Math.pow(10, L - Z));   // (the capsule, 70 um, never under two pixels; one over its width)
+    },
+    load(Z) { return on(Z) ? [{ family: 'wet', share: (1 - .8 * sm(-1.2, -1.7, Z)) * Math.min(.6, .12 * Math.pow(10, -.4 - Z)), over: 1.1, ops: D3.ops(fig.children[0].material).f, name: 'liver' }] : []; },
+    counts(Z) { const k = on(Z) ? 0 : -1; return { draws: k < 0 ? 0 : 1, tris: k < 0 ? 0 : tris[k], points: 0, segs: 0, glass: 0, models: [{ name: NAME, px: px(Z), level: k, levels: lv, here: k >= 0 }] }; },
+    // (places here are from the ball's middle, as every level's own)
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - Rd, contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    cover(Z, view = 1) { const s = Math.pow(10, L - Z), F = dqRot(DIVE.Q.liver, set.F || [0, 0, 0]); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s * Rd, view); },
+  });
 };
 
 // All the way in 3, the liver's cells (D3_CELLS): a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S6's own
