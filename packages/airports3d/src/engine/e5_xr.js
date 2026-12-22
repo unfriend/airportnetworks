@@ -1,0 +1,26 @@
+//#extend
+// The default headset parts (tools/engine/defaults/e5_xr.js, its later changes reaching this story) and what this story
+// states to them (docs/agents/shell.md, "What a story states and what it hears")
+// how near and far the globe comes, and a drag that keeps the ground under the ray (from GLOBE); what the story hears of
+// the headset (xrOn)
+//#use globeXR xrOn
+// how large the globe stands (its radius in metres) for a view from d radii off its middle: the shared law, levelling off
+// at three quarters of a metre, so the story's closest views never bring the ground or its planes to your face; with
+// explore mode's towers up (at most 0.4 of the radius) a little under, so none comes nearer than 0.35 m to where you stood
+// as the globe was placed (it hangs 1.25 m off)
+const xrSize = d => {
+  const up = APP.mode === 'explore' ? clamp(XS.world_degh + XS.world_btwh, 0, 1) : 0, most = 0.75 - 0.11 * up;
+  return Math.pow(Math.pow(XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(most, -6), -1 / 6);
+};
+// the ray ends on the ground: a ball as large as the globe, whatever the view
+const xrHitR = () => 1.02;
+// the Paths tab's two ends being picked, on the globe, from the keyboard or in the page's From and To (pf, pt; pick: the
+// one the next pick fills): each person's own, both sides alike
+Object.assign(XR, { pf: -1, pt: -1, pick: 'from' });
+// a headset session begins: the Paths tab's ends from the page's path, the lit routes drawn thicker; it is over: as thin
+// as the page has them
+xrOn('enter', () => {
+  if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; }
+  GL.sets.world.hlScale(1.4);
+});
+xrOn('end', () => GL.sets.world.hlScale(1));

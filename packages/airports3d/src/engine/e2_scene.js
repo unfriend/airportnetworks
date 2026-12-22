@@ -1,11 +1,31 @@
-//#extend
+//#extend -updateSets~2 -applyCamera
 // The default scene (tools/engine/defaults/e2_scene.js, its later changes reaching this story) and, after its last //#use
-// line, the globe: its options (globeOptions: the airports story's look, colours and limits unsaid; every option in
-// tools/engine/SPEC.md, "The globe parts"): explore mode's first view [lat, lon, height above the surface in radii, tilt,
-// heading], named views [lat, lon, height] (sets/world.js's View control, cam's views) and named places [lat, lon] (the
-// data's: sets/data.js)
-const GLOBE = globeOptions({ explore: [24, 10, 2.2, 0, 0], views: { europe: [44, 12, 0.9] }, places: AIRPORTS3D_DATA.places });
-// the globe's look (the sphere, its land, lakes, grid and glow, the light over your shoulder, places on it) and the Earth
-// as a set (globeSet, globePrep: sets/world.js)
-//#use @globe-look
-//#use globeSet globePrep globePose
+// line, what a globe needs: its options, its camera on a page and the clock its planes and clouds run on. The Earth, the
+// airports, the routes and the planes are the story's one set, world (src/SPEC.md).
+// The globe's options (tools/engine/SPEC.md, "The globe parts"): explore mode's first view, [lat, lon, height over the
+// surface in radii, tilt, heading], where the story ends (timeline.json's last camera event); the heights a page's wheel
+// and a pinch allow; how near and far the globe comes in a headset. The rest of its look is the set's own
+const GLOBE = globeOptions({ explore: [26, -55, 2.9, 0, 0], zoom: [0.3, 5] });
+//#use globeOptions globeShows globeXYZ globeLL globeKm globePose
+// The world's clock (seconds), for what moves by itself: the planes, the clouds, the sea. In the story it is the
+// recording's, not the story's own, which is stretched to the voice (up to eight times faster in one place than in
+// another), so a plane keeps its speed; explore mode goes on from where the story stopped
+const WORLD = { t: 0 };
+function updateSets(S, t, dt, story) {
+  const s = GL.sets.world;
+  WORLD.t = story ? narrT(t) : WORLD.t + dt;
+  s.setAlpha(S.world_a);
+  s.update(S, WORLD.t, dt);
+}
+// The camera on a page: the story's view carries its globe view whole (storyCam: v[12] to v[16]), explore mode's has the
+// tilt and the heading in orbit.cur[6] and [7]. Where the screen is narrow (GL.fit over 1) the camera stands back: from
+// the whole globe by the distance to its middle, so all of it still fits, but close to the ground only by the height, or a
+// phone would never see a place from near by
+const _acC = [0, 0, 0, 0, 0];
+function applyCamera(v) {
+  const c = _acC, x = v === EXV;
+  if (v.length > 16 && !x) for (let k = 0; k < 5; k++) c[k] = v[12 + k];
+  else { c[0] = v[1]; c[1] = v[0] - 90; c[2] = v[2] - 1; c[3] = x ? orbit.cur[6] || 0 : 0; c[4] = x ? orbit.cur[7] || 0 : 0; }
+  const f = GL.fit || 1, { C, T, up } = globePose(c[0], c[1], c[2] * f + (f - 1) * smooth((c[2] - 0.9) / 1.6), c[3], c[4]);
+  GL.camera.position.copy(C); GL.camera.up.copy(up); GL.camera.lookAt(T);
+}

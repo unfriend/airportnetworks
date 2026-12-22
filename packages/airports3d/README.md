@@ -1,12 +1,23 @@
-# The living globe
+# The living network (`#airports3d`)
 
-A preview of the new globe for the airline network: measured relief, a moving sea, one real day's clouds, and the cities'
-lights at night. The airports, routes, planes and the story told with them are still being built on the branch
-`airports-3d`.
+Network theory told with the world's airline network on a living globe: real relief, sea and clouds, day and night, and
+planes that fly its routes. The same eight ideas as Network theory: Airports (`#airports`): nodes, edges, degree, hubs,
+shortest paths, betweenness, communities and robustness; then the network is yours to explore. A day passes as the story is
+told: the sun comes up over the Atlantic, the airports light up in the dusk, a flight from Ushuaia to Tiksi outruns the
+evening, and the hubs go out one by one at night.
 
 - **Made by**: the app's authors.
-- **Data**: `src/data/README.md` names every source: NOAA (ETOPO 2022, currents), NASA (Blue Marble, Black Marble, VIIRS
-  clouds), JAXA and NASA (sea ice), Natural Earth (lakes), and the airports story's own network (OpenFlights.org, 2014).
-- **Permission**: public domain, or free to use with credit; the terms are in the same table.
+- **Voice**: a human recording, the one of Network theory: Airports. `audio/narration.mp3` is a copy of
+  `packages/airports/audio/narration.mp3`, byte for byte, with its timing (`src/timeline.json`, `narration`), so the
+  chapters, their times and what is said are that story's.
+- **Data**: the network is that story's too, taken from its `src/sets/model.js` by the build: OpenFlights as it was in 2014
+  (3,214 airports, 18,858 non-stop routes), its statistics computed with NetworkX on the full graph. Every number shown is
+  computed from it as the page runs (`src/sets/data.js`). The Earth: relief NOAA ETOPO 2022, land NASA Blue Marble, night
+  lights NASA Black Marble, clouds NASA VIIRS (22 September 2024), currents NOAA, sea ice JAXA AMSR2 through NASA GIBS,
+  lakes Natural Earth.
+- **Permission**: open data (OpenFlights under the Open Database License, the rest public or free to use with its source
+  named); the story's last panel names them all.
+- **Not to scale**, and the Globe tab says so: heights are drawn about 20 times and planes about 100 times larger than
+  life, and the planes keep to no timetable. The sun is right for the time and day shown.
 
-Its sources are `src/` (`src/SPEC.md` says how the parts fit).
+Its sources are `src/` (`src/README.md` says what each file is for).

@@ -206,18 +206,40 @@ const findAirport = s => { const m = matches(s, 1); return m.length ? m[0] : -1;
 return { NET, A, bfs, bestPath, connectivity, permutation, km, matches, findAirport, mulberry, STATS, HOP_DIST, COMM_NAMES, COMM_COLORS, INTER_COLOR };
 })();
 
-// The story's data and the numbers it quotes (tools/packages/AUTHORING.md, section 3, "A file of data or helpers"): a file of
-// sets/ that is not a set. It declares one constant, made by a function run once, and ends with its Node export line,
-// which the build drops (in the story it is a plain constant inside the story's closure, read by the sets, the scene and
-// the text); src/test-data.mjs reads the same file in Node. List it first in build.mjs's SETS, before the sets that read
-// it. Every number the story quotes is computed here, once, into AIRPORTS3D_DATA.facts, which engine/e3_story.js reads as
-// FACTS: never typed into the text.
+// The numbers the story quotes, computed once from the network (AIRNET: the airports story's, pasted by build.mjs before
+// this file) into AIRPORTS3D_DATA, never typed into the text; and where the sun stands (sun), which explore mode's clock
+// asks. A file of sets/ that is not a set (tools/packages/AUTHORING.md, section 3): in the story a plain constant, and in
+// Node src/test-data.mjs gives it AIRNET, cut from the airports story's model as the build cuts it.
 const AIRPORTS3D_DATA = (() => {
-  // the places the globe names, [latitude, longitude] (GLOBE.places in engine/e2_scene.js: a label's or a sound's at)
-  const places = { vienna: [48.2, 16.4] };
-  // what the text quotes, computed from the data above
-  const facts = { places: Object.keys(places).length };
-  return { places, facts };
+  const { NET, A, bestPath, connectivity, km } = AIRNET, { deg } = NET;
+  // the airports by their number of routes, in bins that double (the Hubs chapter's bars and the Hubs tab's)
+  const bins = [[1, 1], [2, 2], [3, 4], [5, 8], [9, 16], [17, 32], [33, 64], [65, 128], [129, 256]].map(([lo, hi]) => ({ lo, hi, n: 0 }));
+  let small = 0, big = 0, touch = 0;
+  for (let i = 0; i < NET.N; i++) {
+    const d = deg[i];
+    if (d <= 2) small++;
+    if (d >= 129) big++;
+    for (const b of bins) if (d >= b.lo && d <= b.hi) b.n++;
+  }
+  for (let e = 0; e < NET.E; e++) if (deg[NET.eu[e]] >= 129 || deg[NET.ev[e]] >= 129) touch++;
+  // the long flight, Ushuaia to Tiksi: its airports, and how far apart its ends are (km, to the nearest ten)
+  const path = bestPath(A('USH'), A('IKS')).path, pathKm = Math.round(km(path[0], path[path.length - 1]) / 10) * 10;
+  // the share of airport pairs still connected: with every airport open, with the 100 random ones closed, and with the 25,
+  // 50, 75 and 100 most central closed
+  const closed = list => { const m = new Uint8Array(NET.N); for (const i of list) m[i] = 1; return connectivity(m).pairs; };
+  const rob = { base: closed([]), rnd: connectivity(NET.rndFlag).pairs, tgt: [25, 50, 75, 100].map(k => closed(NET.btwOrd.slice(0, k))) };
+  // the 32 busiest airports' share of all the routes' ends (the Hubs tab)
+  const top = NET.degOrd.slice(0, 32).reduce((s, i) => s + deg[i], 0) / (2 * NET.E);
+  // where the sun stands over the Earth, [longitude, latitude] (degrees), on a day of the year (1 to 366) at an hour UTC (0
+  // to 24), to about a quarter of a degree: the declination and the equation of time as NOAA's solar calculator works them
+  // out (Spencer 1971)
+  const sun = (day, hour) => {
+    const g = 2 * Math.PI / 365 * (day - 1 + (hour - 12) / 24), c = Math.cos, s = Math.sin;
+    const dec = 0.006918 - 0.399912 * c(g) + 0.070257 * s(g) - 0.006758 * c(2 * g) + 0.000907 * s(2 * g) - 0.002697 * c(3 * g) + 0.00148 * s(3 * g);
+    const eot = 229.18 * (0.000075 + 0.001868 * c(g) - 0.032077 * s(g) - 0.014615 * c(2 * g) - 0.040849 * s(2 * g));   // (minutes)
+    return [-15 * (hour - 12) - eot / 4, dec * 180 / Math.PI];
+  };
+  return { bins, small, big, touch: touch / NET.E, path, pathKm, rob, top, sun };
 })();
 
 // What the living globe's parts share (a file of helpers, not a set): the place each uniform lives (W), the maps as they
@@ -602,33 +624,2030 @@ void main() {
   return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; const c = Math.max(0, Math.min(1, S.world_cloud)), x = (1 - c) * 0.96; UC.value.set(x, 1 / (1 - 0.72 * x)); clouds.visible = c > 0.003; } };
 };
 
-// The routes: every one as a thin line, and the bright ones (highlights) (src/SPEC.md).
+// The routes: every one as a thin thread on the flights' own curve (ARCS), and the bright ones laid over them (the
+// highlights: London to New York, a hub's fan, a path, a picked airport's), with what the airports' part shares with them
+// (NETGL: the network's uniforms, its colours and who is closed, as GLSL). src/SPEC.md.
+//   ROUTES(W)  -> { group, update, look, closed, highlight(key, pairs, [r, g, b], { radius, spread, seed, hops }), hlScale }
+// How the threads keep from washing the globe out: each knows how crowded the network is along it (a count made once, in
+// prep) and how large a pixel is there, so a thread alone over an ocean is drawn full and a thousand over Europe share
+// their light. By night they add light; by day they lie over the ground as pale threads.
+const NETGL = (() => {
+  const { NET, COMM_COLORS, INTER_COLOR } = AIRNET, h1 = i => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
+  const NAMES = ['uReveal', 'uWDeg', 'uWBtw', 'uWComm', 'uFocus', 'uPathProg', 'uRnd', 'uTgt', 'uXrm', 'uDegH', 'uBtwH'];
+  // the uniforms a globe's airports and routes share, made once a globe
+  function make(W) {
+    if (W.netU) return W.netU;
+    const u = W.netU = {};
+    for (const k of NAMES) u[k] = { value: 0 };
+    return Object.assign(u, { uIso: { value: -1 }, uCloud: { value: 1 }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uPx: { value: new THREE.Vector3(1e-3, 1e-3, 0) },
+      uPal: { value: COMM_COLORS.concat([INTER_COLOR]).map(c => new THREE.Vector3(...c)) } });
+  }
+  function update(u, S) {
+    const x = S.world_x > 0.5;
+    u.uReveal.value = S.world_nodes; u.uWDeg.value = S.world_wdeg; u.uWBtw.value = S.world_wbtw; u.uWComm.value = S.world_wcomm;
+    u.uFocus.value = S.world_focus; u.uPathProg.value = S.world_path; u.uRnd.value = S.world_rnd; u.uTgt.value = S.world_tgt; u.uXrm.value = S.world_xrm;
+    u.uDegH.value = S.world_degh; u.uBtwH.value = S.world_btwh; u.uIso.value = x ? S.world_iso : -1; u.uCloud.value = S.world_cloud;
+  }
+  // the eye in the globe's frame, and how large a pixel is there: the angle of one of the screen's (x) and the unit the
+  // sizes are in (y: a page's own pixel, which a dense screen draws with several); z: 1 in a headset's view
+  const _s = new THREE.Vector2();
+  function look(W, r, cam) {
+    const u = W.netU, e = W.set.group.matrixWorld.elements;
+    const half = W.xr ? W.K.U.uPx.value / Math.max(Math.hypot(e[0], e[1], e[2]), 1e-6) : r.getDrawingBufferSize(_s).y / 2;
+    const px = 1 / (cam.projectionMatrix.elements[5] * Math.max(half, 1));
+    u.uEye.value.copy(W.eye); u.uPx.value.set(px, W.xr ? 0.00085 : Math.min(px * r.getPixelRatio(), 0.0014), W.xr ? 1 : 0);
+  }
+  // h1(i): the airport's own number, 0 to 1: its turn when many close at once (the same in both parts)
+  const GLSL = `
+uniform vec3 uPal[11], uEye, uPx; uniform float uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso, uCloud;
+uniform vec3 uSun; uniform float uTime, uDim; uniform vec2 uCl; uniform samplerCube tSky, tFlow;
+vec3 degRamp(float x) {
+  vec3 c0 = vec3(0.12, 0.34, 1.0), c1 = vec3(0.16, 0.86, 1.0), c2 = vec3(1.0, 0.72, 0.18), c3 = vec3(1.0, 0.42, 0.12);
+  return x < 0.45 ? mix(c0, c1, x / 0.45) : x < 0.78 ? mix(c1, c2, (x - 0.45) / 0.33) : mix(c2, c3, (x - 0.78) / 0.22);
+}
+vec3 btwRamp(float x) {
+  vec3 c0 = vec3(0.10, 0.42, 0.38), c1 = vec3(0.22, 0.95, 0.52), c2 = vec3(0.92, 1.0, 0.95);
+  return x < 0.45 ? mix(c0, c1, x / 0.45) : mix(c1, c2, (x - 0.45) / 0.55);
+}
+// how far an airport is closed: f its random flag, its quarter of the most central (0 none), closed by hand; h its turn
+float shut(vec3 f, float h) {
+  float q = f.y > 0.5 ? clamp((uTgt - f.y + 1.0) * 1.5 - 0.5 * h, 0.0, 1.0) : 0.0;
+  return max(max(f.x * clamp(uRnd * 1.5 - 0.5 * h, 0.0, 1.0), q), f.z * uXrm);
+}
+// how much of a point under the clouds shows through them to the eye (v towards it): read where the line of sight meets them
+float through(vec3 p, vec3 v) {
+  float r = length(p); vec3 q = normalize(p + v * (max(1.018 - r, 0.0) / max(dot(p, v) / r, 0.2)));
+  float c = textureLod(tSky, vec3(uCl.x * q.x - uCl.y * q.z, q.y, uCl.y * q.x + uCl.x * q.z), 1.0).b;
+  return 1.0 - uCloud * smoothstep(0.10, 0.60, c) * smoothstep(1.026, 1.012, r);
+}
+`;
+  return { make, update, look, GLSL, h1 };
+})();
+
 const ROUTES = W => {
-  const group = new THREE.Group();
-  return { group, update(S, t) {} };
-};
-ROUTES.prep = ms => true;
+  const { NET } = AIRNET, { PAGE, mat } = W, D = ROUTES.D, NU = NETGL.make(W), group = new THREE.Group();
+  const OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 
-// The airports: markers, towers, picking (src/SPEC.md).
+  // ================= every route: a bucket for each number of pieces, each one draw =================
+  // On a page a thread is a band facing the eye with soft edges; in a headset a line one pixel wide.
+  const uA0 = { value: 0 }, uWeave = { value: 0 };
+  const thread = mat('routes', { uniforms: Object.assign({ uWeave, uA0 }, NU), more: OVER, side: THREE.DoubleSide,
+    vs: NETGL.GLSL + ARCS.GLSL + `
+attribute vec3 aA, aB; attribute vec4 aG, aR, aN, aF, aX;   // aR: community, weight, its turn, 0; aN: how crowded at its thirds; aF, aX: who is closed at A and at B
+uniform float uWeave, uA0; varying vec4 vC; varying vec2 vX;
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); vX = vec2(0.0);
+  // it grows from the busier end (A) in its turn; a closed end burns back along it
+  float g = clamp((uWeave * 1.02 - aR.z * 0.72) / 0.28, 0.0, 1.0); g = g * (2.0 - g);
+  float ra = shut(vec3(aF.xz, aX.x), aX.z), rb = shut(vec3(aF.yw, aX.y), aX.w), r = max(ra, rb);
+  float s0 = smoothstep(0.25, 1.0, ra), s1 = min(g, 1.0 - smoothstep(0.25, 1.0, rb));
+  float inter = step(9.5, aR.x), iso = uIso < -0.5 ? 1.0 : abs(aR.x - uIso) < 0.5 ? 1.0 : 0.0;
+  float a = uA0 * iso * mix(1.0, 0.30, inter * uWComm);
+  if (a < 0.002 || s1 <= s0 + 1e-4) return;
+  float t = position.x, s = mix(s0, s1, 0.7 * t + 0.15 - 0.15 * cos(3.14159265 * t));
+  vec3 P = arcPos(aA, aB, s, aG); float R = length(P); vec3 p = P / R, V = uEye - P; float d = length(V); vec3 v = V / d;
+  float f = dot(p, v), up = R - 1.0;
+  // round the edge of the disc it fades; well behind the globe it is not drawn at all
+  a *= smoothstep(-0.34, 0.22, f);
+  if (a < 0.002) return;
+  float w = aR.y, unit = uPx.y * d;
+  // how many threads share this pixel, seen as slanted as it is
+  vec3 k = clamp(vec3(s * 3.0, s * 3.0 - 1.0, s * 3.0 - 2.0), 0.0, 1.0);
+  float n = exp2(16.0 * (aN.x + (aN.y - aN.x) * k.x + (aN.z - aN.y) * k.y + (aN.w - aN.z) * k.z)) * unit / max(f, 0.30);
+  a *= mix(0.20, 0.62, w) / pow(1.0 + 2.6 * n, 0.82) * mix(0.42, 1.0, smoothstep(0.08, 1.1, d));   // (fainter as you lean in to the ground)
+  if (up < 0.026) a *= through(P, v);
+  float day = smoothstep(-0.14, 0.12, dot(p, uSun)) * (1.0 - 0.55 * uDim);
+  a *= 1.0 - 0.55 * day * smoothstep(0.995, 1.03, length(cross(P, v)));   // (pale threads by day stand out against black space: less there)
+  vec3 c = mix(mix(vec3(0.34, 0.60, 1.0), vec3(0.94, 0.975, 1.0), day), uPal[int(aR.x + 0.5)], uWComm);
+  c = mix(c, vec3(1.0, 0.24, 0.12), clamp(r / 0.2, 0.0, 1.0));
+  // the tip that grows, and the end that burns back, glow
+  float len = (s1 - s0) * aG.z, back = exp(-t * len * 22.0), fore = exp(-(1.0 - t) * len * 22.0), tip = max(fore * step(g, 0.999), max(back * step(0.001, s0), fore * step(0.001, rb - 0.25)));
+  a = min(a * (1.0 + 1.6 * tip), 1.0); c += 0.35 * tip;
+#ifdef BAND
+  // the band: half its width (at least half a pixel of the screen) and a pixel's soft edge
+  float hw = max(0.5 * unit * mix(0.70, 1.15, w) * (1.0 + 0.5 * tip) * pow(max(2.6 / d, 1.0), 0.20), 0.5 * uPx.x * d), e = uPx.x * d;
+  vec3 T = arcPos(aA, aB, min(s + 0.01, 1.0), aG) - arcPos(aA, aB, max(s - 0.01, 0.0), aG), sd = cross(T, v);
+  P += sd / max(length(sd), 1e-7) * position.y * (hw + e); vX = vec2(position.y * (hw + e) / e, hw / e);
+#endif
+  vC = vec4(c * a, a * mix(0.10, 0.92, day));
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * 0.0008, 1.0);
+}`,
+    fs: `
+varying vec4 vC; varying vec2 vX;
+void main() {
+#ifdef BAND
+  gl_FragColor = vC * (clamp(vX.y + 0.5 - abs(vX.x), 0.0, 1.0) * uA);
+#else
+  gl_FragColor = vC * uA;
+#endif
+}`, defines: PAGE ? { BAND: 1 } : {} });
+  // a strip of n pieces along x, y -1 and 1 its sides (or a line)
+  const strip = n => {
+    const p = [], x = [];
+    for (let k = 0; k <= n; k++) { if (PAGE) p.push(k / n, -1, 0, k / n, 1, 0); else p.push(k / n, 0, 0); if (k < n) { if (PAGE) x.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 2, 2 * k + 1, 2 * k + 3); else x.push(k, k + 1); } }
+    return { p: new THREE.BufferAttribute(new Float32Array(p), 3), x };
+  };
+  const all = new THREE.Group(); all.name = 'routes'; group.add(all);
+  const X = D.b.map((b, k) => {
+    const g = new THREE.InstancedBufferGeometry(), s = strip(b.n), at = (n, a, w, u8) => { const q = new THREE.InstancedBufferAttribute(a, w, u8 === 1); g.setAttribute(n, q); return q; };
+    g.setAttribute('position', s.p); g.setIndex(s.x); g.instanceCount = b.m;
+    at('aA', b.A, 3); at('aB', b.B, 3); at('aG', b.G, 4); at('aR', b.R, 4); at('aN', b.N, 4, 1); at('aF', b.F, 4); const x = at('aX', b.X.slice(), 4, 1);
+    const o = PAGE ? new THREE.Mesh(g, thread) : new THREE.LineSegments(g, thread);
+    o.name = 'routes ' + b.n; o.frustumCulled = false; o.renderOrder = 6.4; all.add(o); return x;
+  });
+
+  // ================= the bright ones =================
+  const HL = {}; let scale = 1;
+  // in a headset the bands are coarser; a fan of many more so
+  const pieces = m => (PAGE ? (m <= 14 ? 72 : 36) : m <= 14 ? 40 : 18);
+  const HU = { uEye: NU.uEye, uPx: NU.uPx, uCloud: NU.uCloud };
+  const HV = `
+attribute vec3 aA, aB; attribute vec4 aG, aQ;   // aQ: its turn in a fan or its number in a path, the size of the airport at A, at B, a number of its own
+uniform float uProg, uSpread, uStep, uR; varying vec4 vX; varying vec3 vK; varying vec2 vF; uniform float uFan;
+float grown() { float g = uStep > 0.5 ? clamp(uProg - aQ.x + 1.0, 0.0, 1.0) : clamp((uProg - aQ.x * uSpread) / (1.0 - uSpread), 0.0, 1.0); return g; }
+`;
+  function hlMats(key) {
+    const u = Object.assign({ uProg: { value: 0 }, uHA: { value: 0 }, uCol: { value: new THREE.Vector3(1, 1, 1) }, uSpread: { value: 0 }, uStep: { value: 0 }, uR: { value: 0.002 }, uFan: { value: 0 } }, HU);
+    // the band itself: a bright core, a soft glow round it, slow pulses of light running along it
+    const over = mat('highlight', { uniforms: Object.assign({}, NU, u), more: OVER, side: THREE.DoubleSide,
+      vs: NETGL.GLSL + ARCS.GLSL + HV + `
+void main() {
+  float g = grown(), t = position.x, s = t * g;
+  if (g <= 0.0 || position.z > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vX = vec4(0.0); vK = vec3(0.0); vF = vec2(0.0); return; }
+  float togo = (1.0 - t) * aG.z * g;
+  vF = vec2(1.0 - uFan * 0.72 * exp(-s * aG.z * 9.0), togo);   // (a fan's many threads leave their hub thin)
+  vec3 P = arcPos(aA, aB, s, aG), T = arcPos(aA, aB, min(s + 0.008, 1.0), aG) - arcPos(aA, aB, max(s - 0.008, 0.0), aG), V = uEye - P;
+  float d = length(V); vec3 v = V / d, sd = cross(T, v); float unit = uPx.y * d;
+  // half the core's width and the glow's reach; near the ground at both ends it draws in
+  float c = max(0.42 * uR, mix(0.95, 0.46, uFan) * unit), gl = c + max(2.4 * uR, 3.8 * unit) * (1.0 - 0.40 * uFan), W = gl + uPx.x * d;
+  float head = step(g, 0.9999) * exp(-togo * 60.0) * (1.0 - 0.5 * uFan);
+  P += sd / max(length(sd), 1e-7) * position.y * W;
+  vX = vec4(position.y * W, c * (1.0 + 0.25 * head), gl, uPx.x * d);
+  vK = vec3(s * aG.z + aQ.w * 7.0 - uTime * 0.055, head, smoothstep(-0.14, 0.12, dot(normalize(P), uSun)) * (1.0 - 0.5 * uDim));
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * 0.001, 1.0);
+}`,
+      fs: `
+uniform float uHA, uFan; uniform vec3 uCol; varying vec4 vX; varying vec3 vK; varying vec2 vF;
+void main() {
+  float x = length(vec2(vX.x, max(vX.y - vF.y, 0.0))), core = clamp((vX.y - x) / vX.w + 0.5, 0.0, 1.0), q = clamp((x - vX.y) / (vX.z - vX.y), 0.0, 1.0), glow = (1.0 - q) * (1.0 - q); glow *= glow;
+  // a pulse every 0.22 of a radian, its tail behind it
+  float u = fract(vK.x / 0.22), pulse = exp(-min((1.0 - u) * 20.0, u * 90.0));
+  float lit = 1.0 + (pulse * (1.0 - 0.5 * uFan) + 1.5 * vK.y) * 0.9, day = vK.z;
+  // by night the glow is light; by day, when light alone would be lost on a cloud or a desert, a deeper shade of its own colour
+  vec3 c = mix(uCol, vec3(1.0), 0.40 * core + 0.40 * min(pulse + vK.y, 1.0) * core), g = mix(uCol * min(lit, 1.8), uCol * uCol * 0.30 + uCol * 0.55 * (lit - 1.0), day * 0.85);
+  float ac = core * mix(0.86, 0.96, day), ag = glow * (1.0 - core) * mix(0.42, 0.62, day) * (1.0 - 0.45 * uFan), k = uHA * uA * vF.x;
+  gl_FragColor = vec4((c * ac * mix(lit, 1.0, 0.6) + g * ag) * k, (ac + ag * mix(0.25, 1.0, day)) * k);
+}` });
+    // what lies on the ground below it: by day its shadow, cast a little way along the sun's rays, by night its glow; and
+    // a ring where it lands
+    const under = mat('highlight ground', { uniforms: Object.assign({}, NU, u), more: OVER, side: THREE.DoubleSide,
+      vs: NETGL.GLSL + ARCS.GLSL + HV + `
+float land(vec3 q) { return textureLod(tFlow, q, 0.0).b * 0.05; }
+void main() {
+  float g = grown(), t = position.x;
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vX = vec4(0.0); vK = vec3(0.0); vF = vec2(1.0 - uFan * 0.7 * exp(-t * g * aG.z * 9.0), 0.0);
+  if (g <= 0.0) return;
+  vec3 P;
+  if (position.z < 0.5) {
+    float s = t * g; vec3 A = arcPos(aA, aB, s, aG), T = arcPos(aA, aB, min(s + 0.01, 1.0), aG) - arcPos(aA, aB, max(s - 0.01, 0.0), aG);
+    float R = length(A), mu = dot(A, uSun) / R, day = smoothstep(-0.02, 0.25, mu), h; vec3 p = A / R;
+    h = max(R - 1.0 - land(p), 0.0);
+    vec3 q = normalize(p - (uSun - p * mu) * h * day / max(mu, 0.45)); float gr = land(q);
+    vec3 sd = normalize(cross(T, q)); float d = length(uEye - q), w = 0.9 * uR + 0.10 * h + uPx.y * d;
+    P = q * (1.0 + gr + 0.0022) + sd * position.y * w;
+    vX = vec4(position.y, 0.0, smoothstep(0.0, 0.004, h) * uR / w, day); vK = vec3(0.0, 0.0, dot(q, normalize(uEye - q)));
+  } else {
+    // the ring at B (z 1), and at A too for the first flight of a path (z 2): lying on the ground
+    float a = position.z < 1.5 ? smoothstep(0.90, 1.0, g) : uStep * step(aQ.x, 1.5) * smoothstep(0.0, 0.08, g);
+    if (a <= 0.0) return;
+    vec3 q = position.z < 1.5 ? aB : aA; float gr = position.z < 1.5 ? aG.y : aG.x, d = length(uEye - q), z = position.z < 1.5 ? aQ.z : aQ.y;
+    vec3 e = normalize(vec3(q.z, 0.0, -q.x) + vec3(1e-5, 0.0, 0.0)), n = cross(q, e), v = normalize(uEye - q);
+    float R = uPx.y * pow(d, 0.62) * 1.55 * (3.2 + 4.6 * z) * mix(1.7, 1.25, uFan);
+    P = q * (1.0 + gr + 0.0012) + (e * position.x + n * position.y) * R + v * 0.004;
+    vX = vec4(position.xy, 1.0 + a, uPx.x * d / R); vK = vec3(a, fract(uTime * 0.28 + aQ.w), smoothstep(-0.14, 0.12, dot(q, uSun)));
+  }
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.0);
+}`,
+      fs: `
+uniform float uHA, uFan; uniform vec3 uCol; varying vec4 vX; varying vec3 vK; varying vec2 vF;
+void main() {
+  float a; vec3 c;
+  if (vX.z > 1.0) {
+    float r = length(vX.xy), e = vX.w * 1.2, k = vK.x, R = 0.56 * (0.4 + 0.6 * k), w = max(0.040 * (1.0 - 0.45 * uFan), e * 0.7);
+    float ring = smoothstep(w + e, w, abs(r - R)), rip = smoothstep(0.10, 0.0, abs(r - R - (0.95 - R) * vK.y)) * (1.0 - vK.y) * 0.45 * (1.0 - uFan);
+    a = (ring * (0.95 - 0.35 * uFan) + rip) * k * uHA * uA; c = mix(uCol, vec3(1.0), 0.45 * ring);
+    if (a < 0.004) discard;
+    gl_FragColor = vec4(c * a, a * mix(0.4, 1.0, vK.z)); return;
+  }
+  float q = 1.0 - vX.x * vX.x; a = q * q * vX.z * smoothstep(0.02, 0.25, vK.z) * uHA * uA * (1.0 - 0.62 * uFan) * vF.x;
+  gl_FragColor = vec4(uCol * a * 0.34 * (1.0 - vX.w), a * mix(0.0, 0.85, vX.w));
+}` });
+    return { u, over, under };
+  }
+  function geo(h) {
+    const { pairs, o } = h, m = pairs.length, n = pieces(m), nu = Math.ceil(n * 0.6), rng = AIRNET.mulberry(o.seed || 1);
+    const A = new Float32Array(3 * m), B = new Float32Array(3 * m), G = new Float32Array(4 * m), Q = new Float32Array(4 * m), size = i => Math.sqrt(NET.deg[i] / NET.maxDeg);
+    pairs.forEach(([a, b], k) => { const q = W.arc(a, b); A.set(q.a, 3 * k); B.set(q.b, 3 * k); G.set([q.ga, q.gb, q.th, q.lift], 4 * k); const r = rng(); Q.set([o.hops ? o.hops[k] : r, size(a), size(b), r], 4 * k); });
+    const make = (n, rings) => {
+      const p = [], x = [], g = new THREE.InstancedBufferGeometry();
+      for (let k = 0; k <= n; k++) { p.push(k / n, -1, 0, k / n, 1, 0); if (k < n) x.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 2, 2 * k + 1, 2 * k + 3); }
+      for (let z = 1; z <= rings; z++) { const b = p.length / 3; p.push(-1, -1, z, 1, -1, z, -1, 1, z, 1, 1, z); x.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setIndex(x); g.instanceCount = m;
+      for (const [k, a, w] of [['aA', A, 3], ['aB', B, 3], ['aG', G, 4], ['aQ', Q, 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, w));
+      return g;
+    };
+    return [make(nu, o.hops ? 2 : 1), make(n, 0)];
+  }
+  function highlight(key, pairs, color, o = {}) {
+    let h = HL[key];
+    if (!pairs || !pairs.length) { if (h) { h.pairs = null; h.low.visible = h.top.visible = false; } return null; }
+    if (!h) {
+      const m = hlMats(key); h = HL[key] = { m, low: new THREE.Mesh(new THREE.BufferGeometry(), m.under), top: new THREE.Mesh(new THREE.BufferGeometry(), m.over) };
+      h.low.name = key + ' ground'; h.top.name = key; h.low.renderOrder = 2; h.top.renderOrder = 7.5; h.low.frustumCulled = h.top.frustumCulled = false; h.low.visible = h.top.visible = false; group.add(h.low, h.top);
+    }
+    h.pairs = pairs; h.o = o; const [a, b] = geo(h), u = h.m.u;
+    h.low.geometry.dispose(); h.top.geometry.dispose(); h.low.geometry = a; h.top.geometry = b;
+    u.uCol.value.set(...color); u.uR.value = (o.radius || 0.002) * scale; u.uSpread.value = o.hops ? 0 : o.spread || 0; u.uStep.value = o.hops ? 1 : 0; u.uFan.value = pairs.length > 14 ? 1 : 0; u.uProg.value = 0;
+    return h.top;
+  }
+  function hlScale(k) { scale = k; for (const key in HL) if (HL[key].o) HL[key].m.u.uR.value = (HL[key].o.radius || 0.002) * k; }
+
+  // explore's closures: only the routes of the airports whose byte changed are written, and only the buckets they are in sent
+  // (75 kB if all are)
+  const on = new Uint8Array(NET.N);
+  function closed(r) {
+    let hit = 0;
+    for (let i = 0; i < NET.N; i++) {
+      const v = r[i] ? 1 : 0; if (v === on[i]) continue;
+      on[i] = v;
+      for (let j = NET.adjS[i]; j < NET.adjS[i + 1]; j++) { const w = D.at[j]; X[w & 7].array[w >>> 3] = 255 * v; hit |= 1 << (w & 7); }
+    }
+    X.forEach((x, b) => { if (hit >> b & 1) x.needsUpdate = true; });
+  }
+  const show = (k, p, a) => { const h = HL[k]; if (!h || !h.pairs) return; h.m.u.uProg.value = p; h.m.u.uHA.value = a; h.low.visible = h.top.visible = a > 0.003 && p > 0.001; };
+  let sent = false;
+  function update(S) {
+    NETGL.update(NU, S); const x = S.world_x > 0.5;
+    uWeave.value = S.world_routes; uA0.value = S.world_route_a;
+    all.visible = !sent || (S.world_routes > 0.0001 && S.world_route_a > 0.001); sent = true;   // (drawn once, showing nothing, so that its buffers are on the card before the chapter that needs them)
+    show('ex', S.world_ex, x ? 0 : S.world_ex_a); show('ams', S.world_ams, x ? 0 : S.world_ams_a); show('anc', S.world_anc, x ? 0 : S.world_anc_a);
+    show('path', S.world_path, x ? 0 : S.world_path_a * 0.8); show('sel', S.world_selp, x ? 0.9 : 0); show('xpath', S.world_path, x ? 0.8 : 0);
+  }
+  return { group, update, look: (r, cam) => NETGL.look(W, r, cam), closed, highlight, hlScale, thread };
+};
+
+// the load's steps: how crowded the network is, everywhere; then every route put into its bucket
+ROUTES.D = { b: null, at: null };
+ROUTES.prep = (() => {
+  const { NET } = AIRNET, G = 64, D = ROUTES.D; let e = 0, step = 0, den = null, soft = null, w = null, of = null;
+  // the number of pieces that keep a drawn route near its curve, rounded up to one of a few, each a draw: how far off it may
+  // be (radii) for its climb and for its way round the globe. Together 177,000 pieces on a page, 92,000 in a headset
+  const NS = LG.PAGE ? [5, 7, 10, 18, 38] : [3, 4, 6, 14], OFF = LG.PAGE ? [0.0018, 0.0009] : [0.0068, 0.0042];
+  const cell = (x, y, z) => {   // a direction's cell: a cube's face, its squares made nearly the same size
+    const a = Math.abs(x), b = Math.abs(y), c = Math.abs(z), m = Math.max(a, b, c); let f, u, v;
+    if (m === a) { f = x > 0 ? 0 : 1; u = y / m; v = z / m; } else if (m === b) { f = y > 0 ? 2 : 3; u = x / m; v = z / m; } else { f = z > 0 ? 4 : 5; u = x / m; v = y / m; }
+    const q = s => Math.min(G - 1, Math.max(0, Math.floor((Math.atan(s) * 4 / Math.PI + 1) / 2 * G)));
+    return G * (G * f + q(v)) + q(u);
+  };
+  return ms => {
+    const t0 = performance.now(), { P, E, eu, ev, deg, maxDeg, comm, rndFlag, wave } = NET, { route: { th, lift }, gh } = ARCS.make({}), late = () => performance.now() - t0 > ms;
+    const at = (e, s) => { const u = 3 * eu[e], v = 3 * ev[e], t = th[e], sn = Math.sin(t) || 1e-6, a = Math.sin((1 - s) * t) / sn, b = Math.sin(s * t) / sn; return cell(a * P[u] + b * P[v], a * P[u + 1] + b * P[v + 1], a * P[u + 2] + b * P[v + 2]); };
+    if (step === 0) {
+      if (!den) den = new Float32Array(6 * G * G);
+      while (e < E) { const n = Math.ceil(th[e] / 0.012); for (let k = 0; k < n; k++) den[at(e, (k + 0.5) / n)] += th[e] / n; e++; if (!(e & 255) && late()) return false; }
+      soft = new Float32Array(den.length); const area = 4 * Math.PI / den.length;
+      for (let f = 0; f < 6; f++) for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+        let s = 0, c = 0; for (let y = Math.max(0, j - 1); y <= Math.min(G - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(G - 1, i + 1); x++) { s += den[G * (G * f + y) + x]; c++; }
+        soft[G * (G * f + j) + i] = s / c / area;
+      }
+      den = null; e = 0; step = 1; return false;
+    }
+    if (step === 1) {   // its bucket and its place there
+      w = new Uint8Array(E); of = new Uint32Array(E); const m = NS.map(() => 0);
+      for (let i = 0; i < E; i++) { const n = 1.06 * Math.sqrt(1.6 * (ARCS.cruise(th[i]) + lift[i]) / OFF[0] + 0.167 * th[i] * th[i] / OFF[1]); let k = 0; while (k < NS.length - 1 && NS[k] < n) k++; w[i] = k; of[i] = m[k]++; }
+      D.b = NS.map((n, k) => ({ n, m: m[k], A: new Float32Array(3 * m[k]), B: new Float32Array(3 * m[k]), G: new Float32Array(4 * m[k]), R: new Float32Array(4 * m[k]), N: new Uint8Array(4 * m[k]), F: new Uint8Array(4 * m[k]), X: new Uint8Array(4 * m[k]) }));
+      D.at = new Uint32Array(2 * E); D.fill = NET.adjS.slice(0, NET.N); D.rng = AIRNET.mulberry(3); step = 2; return false;
+    }
+    if (step === 2) {
+      while (e < E) {
+        const b = D.b[w[e]], k = of[e], flip = deg[ev[e]] > deg[eu[e]], u = flip ? ev[e] : eu[e], v = flip ? eu[e] : ev[e], q = k * 4, d = Math.sqrt(deg[u] * deg[v]) / maxDeg, sm = Math.min(1, Math.max(0, (th[e] - 0.03) / 0.5));
+        for (let c = 0; c < 3; c++) { b.A[3 * k + c] = P[3 * u + c]; b.B[3 * k + c] = P[3 * v + c]; }
+        b.G[q] = gh[u]; b.G[q + 1] = gh[v]; b.G[q + 2] = th[e]; b.G[q + 3] = lift[e];
+        // its weight: a trunk route between hubs 1, a hop between two small ones near 0; its turn: the busy ones a little sooner
+        const r = D.rng(); b.R[q] = comm[u] === comm[v] ? comm[u] : 10; b.R[q + 1] = Math.min(1, 0.55 * sm * (2 - sm) + 0.75 * Math.sqrt(d)); b.R[q + 2] = Math.min(1, r * (1.05 - 0.35 * Math.sqrt(deg[u] / maxDeg)));
+        for (let c = 0; c < 4; c++) { const s = Math.min(0.97, Math.max(0.03, c / 3)); b.N[q + c] = Math.round(Math.log2(1 + soft[at(e, flip ? 1 - s : s)]) / 16 * 255); }
+        b.F[q] = rndFlag[u]; b.F[q + 1] = rndFlag[v]; b.F[q + 2] = wave[u]; b.F[q + 3] = wave[v]; b.X[q + 2] = Math.round(255 * NETGL.h1(u)); b.X[q + 3] = Math.round(255 * NETGL.h1(v));
+        D.at[D.fill[u]++] = (q << 3) | w[e]; D.at[D.fill[v]++] = ((q + 1) << 3) | w[e];   // (where closed() writes for each of an airport's routes)
+        e++; if (!(e & 255) && late()) return false;
+      }
+      soft = w = of = null; step = 3;
+    }
+    return true;
+  };
+})();
+
+// The airports (src/SPEC.md): on the ground a small disc with a bright rim, by night a warm light, that opens into a tiny
+// airfield as you lean in; over it a slender glass tower as high as the airport's routes, or its betweenness; the towers'
+// shadows and beacons; the ring round the picked one, the red cross on a closed one; and the picking. The colours, who is
+// closed and the sizes in pixels are the network's own (NETGL, sets/routes.js).
+//   PORTS(W) -> { group, update, look, closed, onPath, tall(i), pick(ray) }
+// Every part is drawn by instances in one order, the busiest airport first (PORTS.D.ord), so a part for the hubs alone is
+// the same buffers with fewer instances.
 const PORTS = W => {
-  const group = new THREE.Group();
-  return { group, update(S, t) {} };
-};
-PORTS.prep = ms => true;
+  const { NET } = AIRNET, { PAGE, mat } = W, D = PORTS.D, { N } = NET, NU = NETGL.make(W), group = new THREE.Group();
+  const OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+  const inst = (a, w) => new THREE.InstancedBufferAttribute(a, w);
+  const AT = { aP: inst(D.P, 4), aN: inst(D.N, 3), aV: inst(D.V, 4), aS: inst(D.S, 4), aC: inst(D.C, 2), aF: inst(D.F.slice(), 4) };
+  const uSel = { value: -1 }, nu = u => Object.assign({ uSel }, NU, u);
+  const geo = (pos, idx, n, names) => {
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); if (idx) g.setIndex(idx);
+    for (const k of names) g.setAttribute(k, AT[k]); g.instanceCount = n; return g;
+  };
+  const mesh = (name, g, m, order) => { const o = new THREE.Mesh(g, m); o.name = name; o.renderOrder = order; o.frustumCulled = false; group.add(o); return o; };
+  // what every airport's program reads: aP its place and its ground's height, aN the ground's slope there; aV how many
+  // routes (log), how central (root), both again as shares of the largest; aS its turn to light up, its own number, its
+  // airfield's size, its runways (1 to 4) and their direction (0 to 1); aC its community, its index; aF closed at random, its
+  // quarter of the most central, closed by hand, its place on the path (1 the first)
+  const HEAD = NETGL.GLSL + `
+attribute vec4 aP, aV, aS, aF; attribute vec3 aN; attribute vec2 aC; uniform float uSel; uniform samplerCube tCol;
+struct Port { vec3 col; float bright, r, iso, reached; };
+Port port() {
+  Port o; o.col = mix(vec3(0.80, 0.90, 1.0), degRamp(aV.x), uWDeg); o.col = mix(o.col, btwRamp(aV.y), uWBtw); o.col = mix(o.col, uPal[int(aC.x + 0.5)], uWComm);
+  o.reached = step(0.5, aF.w) * clamp((uPathProg - aF.w + 1.35) / 0.35, 0.0, 1.0) * uFocus;
+  o.col = mix(o.col, vec3(0.74, 0.68, 1.0), o.reached); o.bright = mix(1.0, 0.26 + 0.98 * o.reached, uFocus);
+  o.r = shut(aF.xyz, aS.y); o.iso = uIso < -0.5 ? 1.0 : abs(aC.x - uIso) < 0.5 ? 1.0 : 0.0; return o;
+}
+// a tower's height now: it grows in its own turn
+float grow(float x) { float u = clamp(x * 1.3 - 0.3 * aS.y, 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
+float towerH(float iso) { return (0.4 * aV.z * grow(uDegH) + 0.4 * aV.w * grow(uBtwH)) * iso; }
+// (slimmer as you come near: from afar a tower must be some pixels wide to be seen)
+float towerW(float d) { return (0.0011 + 0.0036 * sqrt(max(aV.z, aV.w))) * mix(0.42, 1.0, smoothstep(0.10, 1.5, d)); }
+// a beacon: a soft flash every two seconds
+float beacon() { float x = fract(uTime * 0.45 + aS.y * 3.0); return smoothstep(0.0, 0.07, x) * exp(-x * 3.5); }
+void frame(vec3 p, out vec3 e, out vec3 n) { e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)); n = cross(p, e); }
+`;
 
-// The planes in the air (src/SPEC.md).
-const PLANES = W => {
-  const group = new THREE.Group();
-  return { group, update(S, t) {} };
-};
-PLANES.prep = ms => true;
+  // ================= on the ground: the disc, the light, the airfield, the ring, the cross =================
+  const ground = mat('airports', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide,
+    vs: HEAD + `
+varying vec2 vQ; varying vec4 vC, vM, vK, vF; varying vec3 vL, vG;
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vG = vec3(0.0); vQ = vec2(0.0); vC = vM = vK = vF = vec4(0.0); vL = vec3(0.0);
+  float x = clamp((uReveal * 1.12 - aS.x) / 0.12, 0.0, 1.0);
+  vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004), V = uEye - P; float d = length(V); vec3 v = V / d; float f = dot(p, v);
+  if (x <= 0.0 || f < -0.02) return;
+  Port o = port(); float unit = uPx.y * d, sel = step(abs(aC.y - uSel), 0.5), z = sqrt(aV.z);
+  // it pops up a little too large, with a flash, and settles
+  float y = x - 1.0, pop = 1.0 + 2.9 * y * y * y + 1.9 * y * y, flash = smoothstep(0.0, 0.25, x) * (1.0 - smoothstep(0.25, 1.0, x));
+  float shutX = smoothstep(0.35, 0.85, o.r);
+  // the disc: its size in the picture grows only slowly as you come near, so on the globe it draws in
+  float rm = uPx.y * pow(d, 0.62) * 1.55 * (1.2 + 3.1 * z) * (1.0 - 0.10 * smoothstep(0.0, 0.15, dot(p, uSun))) * pop * (1.0 + 0.6 * o.reached) * (1.0 + 0.25 * sel);
+  rm = max(rm, 1.1 * uPx.x * d);
+  // the airfield opens when it is large enough in the picture to be read
+  float open = smoothstep(7.0, 16.0, aS.z / unit) * x, cross_ = shutX * max(rm * 0.9, 3.4 * unit), rs = max(rm * 1.5 + 3.0 * unit, aS.z * 1.35 * open);
+  float glow = 3.2 * rm + 1.5 * unit, Q = max(max(glow * (1.0 + flash), cross_ * 1.5), max(aS.z * 1.75 * step(0.001, open), sel * (rs + 3.0 * unit)));
+  vec3 up = normalize(mix(p, aN, step(0.001, open))), e, n; frame(up, e, n);
+  vQ = position.xy * Q; P += e * vQ.x + n * vQ.y;
+  float mu = dot(p, uSun);
+  vC = vec4(o.col, smoothstep(-0.02, 0.16, f) * o.bright * mix(0.10, 1.0, o.iso) * min(x * 3.0, 1.0) * mix(1.0, through(P, v), 1.0 - 0.6 * max(max(sel, o.reached), step(0.01, o.r))) * (1.0 - 0.45 * max(uDegH, uBtwH) * (1.0 - o.r) * (1.0 - sel)));
+  vM = vec4(rm, uPx.x * d, open, flash); vK = vec4(o.r, cross_, sel * rs, clamp(max(uWDeg, max(uWBtw, max(uWComm, o.reached))), 0.0, 1.0)); vF = vec4(aS.z, aS.w, aS.y, z);
+  vL = vec3(dot(uSun, e), dot(uSun, n), mu); vG = textureLod(tCol, p, 3.0).rgb; vG *= vG;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * mix(0.0035, 0.0012, open), 1.0);
+}`,
+    fs: `
+varying vec2 vQ; varying vec4 vC, vM, vK, vF; varying vec3 vL, vG;
+float box2(vec2 q, vec2 h) { vec2 d = abs(q) - h; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+// points of light in a row along x, every s: how near the next one is
+float row(float x, float s) { return abs(fract(x / s + 0.5) - 0.5) * s; }
+void main() {
+  float r = length(vQ), px = vM.y, night = smoothstep(0.10, -0.06, vL.z), day = 1.0 - night, rm = vM.x, open = vM.z;
+  vec4 o = vec4(0.0);                                    // (light times its cover, cover)
+  vec3 tint = vC.rgb, w = mix(vec3(1.0), tint, vK.w);
+  float red = clamp(vK.x / 0.35, 0.0, 1.0), gone = smoothstep(0.35, 0.85, vK.x);
+  // ---- the airfield
+  if (open > 0.003 && r < vF.x * 1.7) {
+    float F = vF.x, e = px / F, runs = floor(vF.y), ang = fract(vF.y) * 3.14159265, cs = cos(ang), sn = sin(ang); vec2 q = vec2(cs * vQ.x + sn * vQ.y, cs * vQ.y - sn * vQ.x) / F;
+    vec3 L = sunLight(vL.z) * max(vL.z, 0.0) + skyLight(vL.z) * 1.1, c = vec3(0.0), li = vec3(0.0); float a = 0.0, near = 9.0, h = vF.z, W = 0.050;
+    float par = runs > 2.5 || (runs > 1.5 && h < 0.55) ? 1.0 : 0.0;
+    float ap = box2(q, vec2(0.30 + 0.12 * vF.w, 0.10 + 0.03 * vF.w)); near = ap;
+    // the taxiways: one along the main runway, and its links
+    float side = -0.17, tx = box2(q - vec2(0.0, side), vec2(0.74, 0.014)); vec2 ql = vec2(abs(abs(q.x) - 0.40) - 0.30, q.y + 0.24); tx = min(tx, box2(ql, vec2(0.014, 0.08)));
+    if (par > 0.5) { tx = min(tx, box2(q - vec2(0.0, 0.17), vec2(0.70, 0.014))); tx = min(tx, box2(vec2(abs(abs(q.x) - 0.38) - 0.28, q.y - 0.24), vec2(0.014, 0.08))); }
+    near = min(near, tx);
+    float rw = 9.0; vec3 mark = vec3(0.0);
+    for (int k = 0; k < 4; k++) {
+      if (float(k) >= runs) break;
+      // the runways: the first beside the buildings, then its twin on their other side or one across it, and so on
+      vec2 u = q; float len = 0.92, off = -0.30;
+      if (k == 1) { if (par > 0.5) { off = 0.30; len = 0.82; } else { off = 0.46; len = 0.66; float b = 1.05 + 0.5 * h; u = vec2(cos(b) * q.x + sin(b) * q.y, cos(b) * q.y - sin(b) * q.x); } }
+      if (k > 1) { float b = k == 2 ? 0.95 + 0.4 * h : 2.20 - 0.3 * h; u = vec2(cos(b) * q.x + sin(b) * q.y, cos(b) * q.y - sin(b) * q.x); off = k == 2 ? 0.52 : -0.54; len = 0.72; u.x += 0.20; }
+      u.y -= off; float s = box2(u, vec2(len, W)); near = min(near, s);
+      if (s < rw) {
+        rw = s; float ax = abs(u.x), ay = abs(u.y), g = 1.0 - smoothstep(0.35, 1.2, e / 0.006);
+        float dash = smoothstep(e, 0.0, ay - 0.0045) * step(0.45, fract(u.x / 0.075)) * step(ax, len - 0.16);
+        float bars = step(len - 0.10, ax) * step(ax, len - 0.035) * step(0.42, fract(ay / 0.0125)) * step(ay, W - 0.008);
+        float rim = smoothstep(e, 0.0, abs(ay - W + 0.004) - 0.0018) * step(ax, len);
+        mark = vec3(max(max(dash, bars), rim * 0.8) * g, 0.0, 0.0);
+      }
+      // by night: its edges in white, its ends green, and the lights that run in to it
+      if (night > 0.01) {
+        float dot_ = 0.011, x2 = row(u.x, 0.092), y2 = abs(abs(u.y) - W - 0.006), l = length(vec2(x2, y2)), on = step(abs(u.x), len), z = max(dot_, e * 0.75);
+        li += vec3(1.0, 0.86, 0.62) * on * (exp(-l * l / (z * z)) * dot_ / z * 2.2 + 0.05 * exp(-y2 * 28.0));
+        float en = length(vec2(abs(abs(u.x) - len - 0.012), row(u.y, 0.025))); li += vec3(0.25, 1.0, 0.45) * step(abs(u.y), W + 0.01) * exp(-en * en / (z * z)) * dot_ / z * 1.6;
+        float far = u.x + len, run = -far; if (run > 0.02 && run < 0.40) {
+          float m = floor(run / 0.05 + 0.5), l2 = length(vec2(run - m * 0.05, u.y)), go = fract(uTime * 0.9 + m * 0.125);
+          li += vec3(0.85, 0.93, 1.0) * exp(-l2 * l2 / (z * z)) * dot_ / z * (0.5 + 3.5 * exp(-go * 9.0));
+        }
+      }
+    }
+    // the ground cleared round it, the paving, the runways, their paint
+    float field = smoothstep(0.17, 0.02, near) * mix(0.70, 0.40, night); c = mix(vG * 0.72, vec3(0.085, 0.095, 0.060), 0.35); a = field;
+    float t1 = smoothstep(e, -e, tx), t2 = smoothstep(e, -e, ap), t3 = smoothstep(e, -e, rw), t4 = smoothstep(e, -e, rw - 0.016);
+    c = mix(c, vec3(0.105, 0.105, 0.10), t1); c = mix(c, vec3(0.185, 0.18, 0.168), t2); c = mix(c, vec3(0.25, 0.245, 0.23), t4); c = mix(c, vec3(0.040, 0.042, 0.047), t3); c = mix(c, vec3(0.62), mark.x * t3); a = max(a, max(t1, max(t2, t4)));
+    if (night > 0.01) { li += vec3(1.0, 0.74, 0.42) * 0.30 * smoothstep(0.10, -0.06, ap); float tl = length(vec2(row(q.x, 0.06), abs(abs(q.y + 0.17) - 0.02))); li += vec3(0.10, 0.28, 1.0) * step(abs(q.x), 0.74) * exp(-tl * tl / (e * e + 0.00004)) * 0.7 * smoothstep(0.03, 0.012, e); }
+    a *= open; o = vec4(finish(c * L + li * night * (1.0 - gone)) * a, a);
+    float lum = clamp(dot(li, vec3(0.4)) * night, 0.0, 1.0) * open * (1.0 - gone); o.rgb += finish(li * night) * lum * 0.4;
+  }
+  // ---- the disc, seen from afar: white with a bright rim and a thin dark edge by day, a warm light by night
+  float k = 1.0 - open, big = smoothstep(2.0, 4.0, rm / px);
+  if (k > 0.003 || vM.w > 0.003) {
+    vec2 sh = vL.xy / max(length(vL.xy), 1e-3) * min(length(vL.xy), 0.7) * rm * 0.35;
+    float disc = clamp((rm - r) / px + 0.5, 0.0, 1.0), in_ = clamp((rm * 0.66 - r) / px + 0.5, 0.0, 1.0) * big;
+    float edge = smoothstep(rm + 1.9 * px, rm, r) * 0.50 + 0.30 * smoothstep(rm * 1.5 + px, rm * 0.7, length(vQ + sh));
+    vec3 dc = mix(vec3(0.985), mix(vec3(0.72, 0.77, 0.83), tint * 0.70, vK.w), in_); dc = mix(dc, w, vK.w * (1.0 - in_) * 0.92);
+    vec4 dy = vec4(dc * disc, max(disc, edge * (1.0 - disc)));
+    float g = max(1.0 - r / (rm * 3.2 + 1.5 * px), 0.0); vec3 warm = mix(vec3(1.0, 0.70, 0.36), tint, vK.w * 0.9);
+    vec4 nt = vec4(mix(warm, vec3(1.0, 0.93, 0.80), 0.80 * smoothstep(rm, rm * 0.15, r)) * mix(disc, exp(-r * r / (rm * rm) * 1.3), 0.6) + warm * g * g * g * 0.50, disc * 0.6);
+    vec4 m = mix(dy, nt, night); m = mix(m, vec4(vec3(1.0, 0.22, 0.12) * m.a, m.a), red * 0.9); m = mix(m, vec4(vec3(0.055, 0.05, 0.055) * disc, disc * 0.85), gone);
+    m *= max(k, 0.0); o = m + o * (1.0 - m.a);
+    // the flash as it lights up: a ring that runs out
+    float fl = vM.w * smoothstep(0.35, 0.0, abs(r / (rm * 3.2) - 1.15 + vM.w)) * 0.55 + vM.w * g * g * 0.8; o.rgb += mix(vec3(1.0, 0.93, 0.80), tint, vK.w) * fl;
+  }
+  // ---- closed: a small red cross
+  if (gone > 0.0) {
+    vec2 c = vec2(vQ.x + vQ.y, vQ.y - vQ.x) * 0.70711; float R = vK.y, w1 = max(R * 0.17, 0.75 * px), s = min(max(abs(c.x) - w1, abs(c.y) - R), max(abs(c.y) - w1, abs(c.x) - R));
+    float x = clamp(0.5 - s / px, 0.0, 1.0) * gone, u = clamp(1.6 - s / px, 0.0, 1.0) * gone * 0.45; o = mix(o, vec4(0.0, 0.0, 0.0, 1.0), u * (1.0 - x)); o = mix(o, vec4(0.96, 0.16, 0.10, 1.0), x);
+  }
+  // ---- the picked one: a ring in three parts, turning slowly
+  if (vK.z > 0.0) {
+    float R = vK.z, w1 = max(1.0 * px, R * 0.045), a = atan(vQ.y, vQ.x) + uTime * 0.35, arc = smoothstep(0.0, 0.06, 0.40 - abs(fract(a / 6.2831853 * 3.0) - 0.5));
+    float x = clamp((w1 - abs(r - R)) / px + 0.5, 0.0, 1.0) * arc, u = smoothstep(4.5 * px + w1, 0.0, abs(r - R)) * 0.35;
+    o = mix(o, vec4(0.55, 0.93, 1.0, 1.0), x); o.rgb += vec3(0.25, 0.75, 1.0) * u * (1.0 - x) * mix(1.0, 0.4, day);
+  }
+  gl_FragColor = o * (vC.a * uA);
+}` });
+  // its square: two triangles, or in a headset one larger round it
+  const square = PAGE ? [[-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], [0, 1, 2, 2, 1, 3]] : [[-1, -1, 0, 3, -1, 0, -1, 3, 0], [0, 1, 2]];
+  mesh('airports', geo(square[0], square[1], N, ['aP', 'aN', 'aV', 'aS', 'aC', 'aF']), ground, 6.2);
 
-// The small life of the globe and its sky (src/SPEC.md).
-const LIFE = W => {
-  const group = new THREE.Group();
-  return { group, update(S, t) {} };
+  // ================= the towers: a shaft in three steps with a crown and a mast (the hubs), a plain one (the others) =================
+  const HUBS = PAGE ? 340 : 160;
+  const TFS = `
+varying vec3 vP, vV, vN, vT; varying vec4 vC, vU;   // vU: across the face and up the tower in the globe's units, its half width, its height
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = smoothstep(0.12, -0.06, mu);
+  vec3 tint = vC.rgb * vC.rgb; tint = mix(vec3(dot(tint, vec3(0.30, 0.55, 0.15))), tint, 0.80 + 0.20 * night); float alive = 1.0 - smoothstep(0.35, 0.9, vT.x), red = clamp(vT.x / 0.3, 0.0, 1.0) * alive, up = clamp(vU.y / vU.w, 0.0, 1.0);
+  // floors and windows, each as fine as the picture can carry; every eighth floor a brighter band
+  float fh = 0.0008, fy = vU.y / fh, wy = fwidth(fy), few = 1.0 - smoothstep(0.30, 0.85, wy), fx = vU.x / vU.z * 4.5, wx = fwidth(fx), fine = few * (1.0 - smoothstep(0.30, 0.8, wx));
+  float slab = mix(0.80, smoothstep(0.5 + 0.8 * wy, 0.5 - 0.8 * wy, abs(fract(fy) - 0.5) + mix(0.08, 0.16, night)), few);
+  float pane = mix(0.80, smoothstep(0.5, 0.5 - 1.2 * wx, abs(fract(fx) - 0.5) + mix(0.04, 0.10, night)), fine);
+  float by = fy / 8.0, wb = fwidth(by), band = mix(0.16, smoothstep(mix(0.035, 0.07, night) + wb, mix(0.035, 0.07, night) - wb * 0.2, abs(fract(by) - 0.5)), 1.0 - smoothstep(0.05, 0.19, wb));
+  float lamp = hash1(floor(fy) * 7.31 + floor(fx) * 3.17 + vT.y * 91.0), on = mix(0.66, step(0.34, lamp) * (0.55 + 0.9 * lamp), fine);
+  float rib = smoothstep(0.86, 0.97, abs(vU.x / vU.z));
+  // glass: what lies round it mirrored (the ground, the pale horizon, the sky), brighter towards its edge, tinted; the sun
+  // on its frames and its glint; behind it the lit rooms
+  float nl = max(dot(n, uSun), 0.0), fr = 0.05 + 0.95 * pow(1.0 - max(dot(n, v), 0.0), 4.0), roof = step(vT.z, -0.5);
+  vec3 bend = (vec3(hash1(floor(fy * 0.5) + vT.y * 13.0), hash1(floor(fy * 0.5) + vT.y * 29.0), 0.5) - 0.5) * 0.10 * few, R = reflect(-v, normalize(n + bend + cross(p, n) * (vU.x / vU.z) * 0.22)), h = normalize(uSun + v);
+  vec3 sun = sunLight(mu + 0.25 * vU.y), sky = skyLight(mu); float ry = dot(R, p);
+  vec3 env = mix(mix(sky * vec3(0.55, 0.62, 0.66) + sun * 0.10, sky * 1.25 + sun * 0.17, smoothstep(-0.55, 0.0, ry)), sky * vec3(0.55, 0.85, 1.25), smoothstep(0.02, 0.60, ry)) * (0.80 + 1.0 * pow(max(dot(R, uSun) * 0.5 + 0.5, 0.0), 5.0));
+  float glassy = slab * pane * (1.0 - roof); vec3 frame_ = mix(vec3(0.12), tint * 0.6, mix(0.85, 0.40, few));
+  vec3 c = mix(frame_, tint * 0.10 + 0.004, glassy) * (sun * nl * 0.75 + sky * 0.95) + env * mix(mix(vec3(0.62), tint * 1.25 + 0.10, mix(0.80, 0.30, few)), vec3(1.0), fr) * (0.80 + 0.20 * fr) * glassy + tint * 0.02 * roof;
+  float gl = pow(max(dot(normalize(n + bend * 0.5), h), 0.0), 260.0); c += sun * gl * 2.2 * glassy;
+  c += tint * (0.02 + 0.70 * band + 0.55 * rib) * (1.0 - night) * (0.6 + 0.6 * up) * alive;
+  vec3 room = mix(tint, vec3(1.0, 0.80, 0.52), 0.16) * slab * pane * on * (0.55 + 0.65 * up) + tint * (band * 0.95 + rib * 0.40) * (0.5 + 0.7 * up);
+  c += room * (1.0 - roof) * alive * mix(0.10, 1.15, night) * vC.a; c = mix(c, c * 0.25 + vec3(0.55, 0.035, 0.02) * (0.3 + 0.7 * slab), red * 0.85); c *= mix(0.22, 1.0, alive) * mix(1.0, vC.a, 0.6);
+  // the crown's lit rim, the mast's red lamp
+  c += tint * max(vT.z, 0.0) * 1.3 * mix(0.35, 1.0, night) * alive; if (vN.x > 5.0) c = mix(vec3(0.16) * (sun * 0.35 + sky) + tint * 0.05, vec3(1.0, 0.05, 0.03) * (0.35 + 1.6 * vC.a), smoothstep(0.984, 0.988, up));
+  gl_FragColor = vec4(finish(haze(c, p, v, mu, vU.y)), uA);
+}`;
+  // a: the corner's angle in turns; y: how high (0 to 1); r: how wide. position: (x, y, z) about the shaft; aE: the face's
+  // normal's angle, across the face, a lid (1) or the crown's rim (2) or the mast (3)
+  function shaft(sides, steps, mast) {
+    const p = [], e = [], x = []; let n = 0; const T = Math.PI * 2 / sides, half = Math.cos(T / 2);
+    const quad = (y0, r0, y1, r1, k, kind) => { const a0 = (k - 0.5) * T, a1 = (k + 0.5) * T, w0 = r0 / half, w1 = r1 / half; for (const [a, y, r, s] of [[a0, y0, w0, -1], [a1, y0, w0, 1], [a0, y1, w1, -1], [a1, y1, w1, 1]]) { p.push(Math.cos(a) * r, y, Math.sin(a) * r); e.push(k * T, s, kind); } x.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4; };
+    for (let i = 0; i < steps.length; i++) {
+      const [y0, r0, y1, r1, kind] = steps[i]; for (let k = 0; k < sides; k++) quad(y0, r0, y1, r1, k, kind || 0);
+    }
+    const [, , yt, rt] = steps[steps.length - 1]; const b = n; p.push(0, yt, 0); e.push(0, 0, 1); n++; for (let k = 0; k < sides; k++) { const a = (k - 0.5) * T; p.push(Math.cos(a) * rt / half, yt, Math.sin(a) * rt / half); e.push(0, 0, 1); n++; } for (let k = 0; k < sides; k++) x.push(b, b + 1 + (k + 1) % sides, b + 1 + k);
+    if (mast) for (let k = 0; k < 3; k++) { const a0 = k * T * sides / 3, a1 = (k + 1) * T * sides / 3; for (const [a, y, r] of [[a0, yt, 0.075], [a1, yt, 0.075], [a0, 1, 0.022], [a1, 1, 0.022]]) { p.push(Math.cos(a) * r, y, Math.sin(a) * r); e.push((a0 + a1) / 2, 0, 3); } x.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4; }
+    return { p, e, x };
+  }
+  const HUB = PAGE ? shaft(6, [[-0.02, 1, 0.60, 0.92], [0.60, 0.92, 0.602, 0.78, 1], [0.602, 0.78, 0.84, 0.73], [0.84, 0.73, 0.842, 0.58, 1], [0.842, 0.58, 0.935, 0.55], [0.935, 0.62, 0.950, 0.62, 2]], true)
+    : shaft(4, [[-0.02, 1, 0.70, 0.90], [0.70, 0.90, 0.702, 0.70, 1], [0.702, 0.70, 0.94, 0.64]], true);
+  const PLAIN = PAGE ? shaft(4, [[-0.05, 1, 1, 0.82]], false) : { p: [-1, -0.05, 0, 1, -0.05, 0, -1, 1, 0, 1, 1, 0], e: [0, -1, 9, 0, 1, 9, 0, -1, 9, 0, 1, 9], x: [0, 1, 2, 2, 1, 3] };
+  const tower = (from, hubs) => mat(hubs ? 'towers' : 'small towers', { uniforms: nu({}), defines: hubs ? {} : { FROM: from }, side: THREE.DoubleSide, vs: HEAD + `
+attribute vec3 aE; varying vec3 vP, vV, vN, vT; varying vec4 vC, vU;
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vT = vec3(0.0); vC = vU = vec4(0.0);
+#ifdef FROM
+  if (gl_InstanceID < FROM) return;
+#endif
+  Port o = port(); float h = towerH(o.iso); if (h < 0.0006) return;
+  vec3 p = aP.xyz, e, n; frame(p, e, n); float a = aS.y * 6.2831853, cs = cos(a), sn = sin(a), w; vec3 x = e * cs + n * sn, z = n * cs - e * sn, B = p * (1.0 + aP.w); w = towerW(length(uEye - B)) * smoothstep(0.0, 0.012, h);
+  if (aE.z > 8.0) { vec3 v = normalize(uEye - B); x = normalize(cross(p, v)); z = v; }
+  vec3 P = B + (x * position.x + z * position.z) * w + p * position.y * h;
+  // its colour: from the ramp's low end at its foot to its own at its top
+  float y = clamp(position.y, 0.0, 1.0), low = mix(0.74, 1.0, y); vec3 c = o.col;
+  c = mix(c, degRamp(aV.x * low), uWDeg * (1.0 - o.reached)); c = mix(c, btwRamp(aV.y * low), uWBtw * (1.0 - o.reached)); c = mix(c, uPal[int(aC.x + 0.5)], uWComm);
+  vC = vec4(c, o.bright); vT = vec3(o.r, aS.y, aE.z > 1.5 && aE.z < 2.5 ? 1.0 : aE.z > 0.5 && aE.z < 1.5 ? -1.0 : 0.0); vU = vec4(aE.y * w * length(position.xz) * 0.866, y * h, w * 0.8, h);
+  vN = aE.z > 8.0 ? z * 0.8 + x * aE.y * 0.6 : aE.z > 0.5 && aE.z < 1.5 ? p : x * cos(aE.x) + z * sin(aE.x);
+  if (aE.z > 2.5 && aE.z < 8.0) { float k = smoothstep(0.10, 0.16, h); P = B + (x * position.x + z * position.z) * w * k + p * mix(0.94, position.y, k) * h; vN = vec3(9.0, 0.0, 0.0); vC.a = 0.25 + 0.75 * beacon(); }
+  vP = P; vec4 q = modelMatrix * vec4(P, 1.0); vV = uEye - P; gl_Position = projectionMatrix * viewMatrix * q;
+}`, fs: TFS });
+  const towerGeo = (s, n) => { const g = geo(s.p, s.x, n, ['aP', 'aV', 'aS', 'aC', 'aF']); g.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(s.e), 3)); return g; };
+  const hubs = mesh('towers', towerGeo(HUB, HUBS), tower(0, true), 3), small = mesh('small towers', towerGeo(PLAIN, N), tower(HUBS, false), 3);
+
+  // ================= the hubs' long shadows on the ground, and their beacons' red haloes =================
+  const SN = PAGE ? 10 : 4, sp = [], sx = [];
+  for (let k = 0; k <= SN; k++) { sp.push(k / SN, -1, 0, k / SN, 1, 0); if (k < SN) sx.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 2, 2 * k + 1, 2 * k + 3); }
+  { const b = sp.length / 3; sp.push(-1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1); sx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
+  const shade = mat('tower shadows', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide, vs: HEAD + `
+varying vec4 vX;
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vX = vec4(0.0);
+  Port o = port(); float h = towerH(o.iso); vec3 p = aP.xyz, P; if (h < 0.004) return;
+  if (position.z < 0.5) {
+    float mu = dot(p, uSun), day = smoothstep(0.03, 0.16, mu); if (day <= 0.0) return;
+    vec3 s = normalize(p * mu - uSun); float w = towerW(length(uEye - p)), L = atan(h * sqrt(max(1.0 - mu * mu, 0.0)) / (mu + h)), t = position.x * min(L, 0.45);
+    vec3 q = p * cos(t) + s * sin(t), sd = cross(q, s); float soft = w * 0.9 + t * 0.045;
+    P = q * (1.0 + max(textureLod(tFlow, q, 0.0).b * 0.05, aP.w * (1.0 - position.x)) + 0.0010) + sd * position.y * (w * mix(1.0, 0.6, position.x) + soft);
+    vX = vec4(position.y, position.x, day * o.iso * w / (w + 0.55 * soft), 0.0);
+  } else {
+    float k = smoothstep(0.10, 0.16, h); if (k <= 0.0) return;
+    P = p * (1.0 + aP.w + h); vec3 v = uEye - P; float d = length(v); v /= d; vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), v)), b = cross(v, a);
+    P += (a * position.x + b * position.y) * max(5.0 * uPx.y * d, 0.0045) + v * 0.004; vX = vec4(position.xy, k * (0.10 + 0.90 * beacon()), 1.0);
+  }
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.0);
+}`, fs: `
+varying vec4 vX;
+void main() {
+  if (vX.w > 0.5) { float g = max(1.0 - length(vX.xy), 0.0); gl_FragColor = vec4(vec3(1.0, 0.13, 0.08) * g * g * g * vX.z * uA, 0.0); return; }
+  float q = 1.0 - vX.x * vX.x, a = q * q * vX.z * smoothstep(1.0, 0.55, vX.y) * 0.85 * uA; gl_FragColor = vec4(0.0, 0.004 * a, 0.012 * a, a);
+}` });
+  const shadows = mesh('tower shadows', geo(sp, sx, HUBS, ['aP', 'aV', 'aS', 'aC', 'aF']), shade, 1.5);
+
+  // ================= the hubs' buildings, when you lean in: terminals with their piers, a control tower =================
+  const BOX = [   // [x, y, half length, half depth, height, how large the airport must be]: in the airfield's own size, along its main runway
+    [0, 0.012, 0.21, 0.022, 0.050, 0], [-0.12, -0.045, 0.012, 0.045, 0.030, 0.25], [0.02, -0.045, 0.012, 0.045, 0.030, 0.32], [0.16, -0.045, 0.012, 0.045, 0.030, 0.42],
+    [-0.05, 0.062, 0.012, 0.040, 0.030, 0.5], [0.09, 0.062, 0.012, 0.040, 0.030, 0.5], [0.27, 0.05, 0.032, 0.028, 0.034, 0.3], [0.245, -0.03, 0.0085, 0.0085, 0.150, 0], [0.245, -0.03, 0.017, 0.017, 0.030, 0]];
+  const bp = [], be = [], bx = []; BOX.forEach(([x, y, a, b, h, k], i) => {
+    const y0 = i === 8 ? 0.145 : 0; let n = bp.length / 3;   // (the last is the control tower's cab, on its shaft)
+    for (const [u, w, nx, ny] of [[[-1, -1], [1, -1], 0, -1], [[1, -1], [1, 1], 1, 0], [[1, 1], [-1, 1], 0, 1], [[-1, 1], [-1, -1], -1, 0]]) {
+      for (const [c, z] of [[u, 0], [w, 0], [u, 1], [w, 1]]) { bp.push(x + c[0] * a, y + c[1] * b, y0 + z * h); be.push(nx, ny, 0, k); } bx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3); n += 4;
+    }
+    for (const [u, w] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { bp.push(x + u * a, y + w * b, y0 + h); be.push(0, 0, 1, k); } bx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+  });
+  const house = mat('terminals', { uniforms: nu({}), side: THREE.DoubleSide, more: { transparent: true }, vs: HEAD + `
+attribute vec4 aE; varying vec3 vP, vV, vN; varying vec4 vX;
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vX = vec4(0.0);
+  vec3 p = aP.xyz, B = p * (1.0 + aP.w + 0.0004); float d = length(uEye - B), F = aS.z, z = sqrt(aV.z), open = smoothstep(8.0, 16.0, F / (uPx.y * d)) * step(0.999, uReveal * 1.12 / (aS.x + 0.12));
+  Port o = port(); open *= 1.0 - smoothstep(0.002, 0.015, towerH(o.iso)); if (open <= 0.0 || aE.w > z || o.iso < 0.5) return;
+  float ang = fract(aS.w) * 3.14159265, cs = cos(ang), sn = sin(ang); vec3 up = normalize(aN), e, n; frame(up, e, n);
+  vec3 x = e * cs + n * sn, y = n * cs - e * sn, P = B + (x * position.x + y * position.y) * F + p * (position.z * open * F - 0.0002);
+  vP = P; vV = uEye - P; vN = x * aE.x + y * aE.y + up * aE.z; vX = vec4(position.xyz, o.r); if (abs(aE.x) > 0.5) vX.x = position.y;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(P + normalize(vV) * 0.0013, 1.0);   // (the airfield's own step towards the eye)
+}`, fs: `
+varying vec3 vP, vV, vN; varying vec4 vX;
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = smoothstep(0.10, -0.06, mu), wall = 1.0 - smoothstep(0.3, 0.6, dot(n, p));
+  float cab = step(0.145, vX.z) * wall, fz = vX.z / 0.0125, w = fwidth(fz), glass = mix(0.5, smoothstep(0.30 + w, 0.30 - w, abs(fract(fz) - 0.5)), 1.0 - smoothstep(0.4, 1.0, w)) * wall; glass = max(glass, cab);
+  vec3 alb = mix(vec3(0.52, 0.53, 0.54), vec3(0.07, 0.10, 0.13), glass), sun = sunLight(mu), sky = skyLight(mu);
+  vec3 c = alb * (sun * max(dot(n, uSun), 0.0) + sky * (0.65 + 0.35 * dot(n, p))) + glass * sky * 0.35 * (0.2 + pow(1.0 - max(dot(n, v), 0.0), 3.0));
+  float lamp = 0.55 + 0.7 * hash1(floor(vX.x * 60.0) + floor(fz) * 9.0); c += night * (1.0 - smoothstep(0.35, 0.9, vX.w)) * (vec3(1.0, 0.76, 0.44) * glass * lamp * 1.7 + vec3(0.17, 0.125, 0.075) * (0.6 + 0.4 * dot(n, p)) + vec3(0.35, 0.8, 1.0) * cab * 0.6);
+  gl_FragColor = vec4(finish(haze(c, p, v, mu, 0.0)), uA);
+}` });
+  const hg = geo(bp, bx, PAGE ? 420 : 140, ['aP', 'aN', 'aV', 'aS', 'aC', 'aF']); hg.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(be), 4));
+  const houses = mesh('terminals', hg, house, 6.3);
+
+  // ================= what the story and the panel ask =================
+  const grow = (x, h) => { const u = Math.min(1, Math.max(0, x * 1.3 - 0.3 * h)); return u * u * (3 - 2 * u); };
+  const tall = i => (NU.uIso.value > -0.5 && Math.abs(NET.comm[i] - NU.uIso.value) > 0.5 ? 0 : 0.4 * (NET.deg[i] / NET.maxDeg * grow(W.H.deg, D.h[i]) + NET.btw[i] / NET.maxBtw * grow(W.H.btw, D.h[i])));
+  function closed(r) { let n = 0; const a = AT.aF.array; for (let k = 0; k < N; k++) { const v = r[D.ord[k]] ? 1 : 0; if (a[4 * k + 2] !== v) { a[4 * k + 2] = v; n++; } } if (n) AT.aF.needsUpdate = true; }
+  function onPath(path) { const a = AT.aF.array; for (let k = 0; k < N; k++) a[4 * k + 3] = 0; if (path) path.forEach((i, k) => { a[4 * D.rank[i] + 3] = k + 1; }); AT.aF.needsUpdate = true; }
+  // the airport nearest a ray (a THREE.Raycaster, world coordinates): the ray's angle to its place on the ground or to its
+  // tower, whichever is nearer; big hubs win ties; none behind the globe
+  const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Matrix4();
+  function pick(ray) {
+    _m.copy(W.set.group.matrixWorld).invert(); const o = _o.copy(ray.ray.origin).applyMatrix4(_m), d = _d.copy(ray.ray.direction).transformDirection(_m);
+    const { P, deg, maxDeg } = NET, up = W.H.deg + W.H.btw > 0.002, oo = o.x * o.x + o.y * o.y + o.z * o.z, reach = 0.026, bias = up ? 0.0015 : 0.005; let best = -1, bs = Infinity;
+    for (let i = 0; i < N; i++) {
+      const px = P[3 * i], py = P[3 * i + 1], pz = P[3 * i + 2], h = up ? tall(i) : 0;
+      if (px * o.x + py * o.y + pz * o.z < (h > 0.01 ? 1 - Math.sqrt(2 * h) * 0.9 : 1)) continue;
+      // the point of the tower (its foot to its top) nearest the ray
+      const r0 = 1 + W.gh[i] + 0.0015; let r = r0;
+      if (h > 0.004) { const pd = px * d.x + py * d.y + pz * d.z, po = px * o.x + py * o.y + pz * o.z, od = o.x * d.x + o.y * d.y + o.z * d.z, q = 1 - pd * pd; r = q > 1e-6 ? Math.min(r0 + h, Math.max(r0, (po - pd * od) / q)) : r0 + h; }
+      const vx = px * r - o.x, vy = py * r - o.y, vz = pz * r - o.z, t = vx * d.x + vy * d.y + vz * d.z; if (t <= 0) continue;
+      const vv = vx * vx + vy * vy + vz * vz, ang = Math.sqrt(Math.max(0, vv - t * t)) / t; if (ang > reach) continue;
+      const sc = ang - bias * Math.sqrt(deg[i] / maxDeg); if (sc >= bs) continue;
+      if (h > 0.01) { const ov = o.x * vx + o.y * vy + o.z * vz; if (-ov > 0 && -ov < vv && oo - ov * ov / vv < 0.999) continue; }   // (its foot over the horizon, and this point of it behind the globe)
+      bs = sc; best = i;
+    }
+    return best;
+  }
+  function update(S) {
+    NETGL.update(NU, S); uSel.value = S.world_x > 0.5 ? S.world_sel : -1;
+    group.visible = S.world_nodes > 0.0001 || S.world_degh + S.world_btwh > 0.002;
+    hubs.visible = small.visible = shadows.visible = S.world_degh + S.world_btwh > 0.002;
+  }
+  return { group, update, look: () => { houses.visible = W.dist < 1.7; }, closed, onPath, tall, pick };
 };
-LIFE.prep = ms => true;
+
+PORTS.D = {};
+PORTS.prep = (() => {
+  const { NET } = AIRNET, { N, P, deg, btw, maxDeg, maxBtw } = NET, D = PORTS.D; let step = 0, tri = 0, i0 = 0, cells = null, nrm = null, size = null;
+  const G = 48, key = (x, y, z) => ((x + 1) * G | 0) * 10000 + ((y + 1) * G | 0) * 100 + ((z + 1) * G | 0);
+  return ms => {
+    const t0 = performance.now(), late = () => performance.now() - t0 > ms;
+    if (step === 0) {   // their order, the busiest or most central first
+      const w = i => Math.max(deg[i] / maxDeg, btw[i] / maxBtw); D.ord = Array.from({ length: N }, (_, i) => i).sort((a, b) => w(b) - w(a) || a - b); D.rank = new Int32Array(N); D.ord.forEach((i, k) => { D.rank[i] = k; });
+      D.h = new Float32Array(N); for (let i = 0; i < N; i++) D.h[i] = NETGL.h1(i);
+      nrm = Float32Array.from(P); cells = new Map(); for (let i = 0; i < N; i++) { const k = key(P[3 * i], P[3 * i + 1], P[3 * i + 2]); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
+      step = 1; return false;
+    }
+    if (step === 1) {   // how the ground lies under each: the slope of the drawn ground's triangle it stands on
+      const g = LG.L.mesh; if (g) {
+        const p = g.getAttribute('position').array, h = g.getAttribute('aH').array, x = g.index.array, m = x.length / 3, e = 0.003;
+        const det = (px, py, pz, a, b) => px * (p[a + 1] * p[b + 2] - p[a + 2] * p[b + 1]) + py * (p[a + 2] * p[b] - p[a] * p[b + 2]) + pz * (p[a] * p[b + 1] - p[a + 1] * p[b]);
+        for (; tri < m; tri++) {
+          if (!(tri & 511) && late()) return false;
+          const a = 3 * x[3 * tri], b = 3 * x[3 * tri + 1], c = 3 * x[3 * tri + 2], f = (k, q) => ((q + 1) * G | 0);
+          const x0 = f(0, Math.min(p[a], p[b], p[c]) - e), x1 = f(0, Math.max(p[a], p[b], p[c]) + e), y0 = f(0, Math.min(p[a + 1], p[b + 1], p[c + 1]) - e), y1 = f(0, Math.max(p[a + 1], p[b + 1], p[c + 1]) + e), z0 = f(0, Math.min(p[a + 2], p[b + 2], p[c + 2]) - e), z1 = f(0, Math.max(p[a + 2], p[b + 2], p[c + 2]) + e);
+          for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) for (let k = z0; k <= z1; k++) {
+            const l = cells.get(i * 10000 + j * 100 + k); if (!l) continue;
+            for (const q of l) {
+              const px = P[3 * q], py = P[3 * q + 1], pz = P[3 * q + 2], u = det(px, py, pz, b, c), v = det(px, py, pz, c, a), w = det(px, py, pz, a, b);
+              if (u < 0 || v < 0 || w < 0 || u + v + w <= 0 || px * p[a] + py * p[a + 1] + pz * p[a + 2] < 0) continue;
+              const ra = 1 + h[a / 3], rb = 1 + h[b / 3], rc = 1 + h[c / 3], ex = p[b] * rb - p[a] * ra, ey = p[b + 1] * rb - p[a + 1] * ra, ez = p[b + 2] * rb - p[a + 2] * ra, gx = p[c] * rc - p[a] * ra, gy = p[c + 1] * rc - p[a + 1] * ra, gz = p[c + 2] * rc - p[a + 2] * ra;
+              const nx = ey * gz - ez * gy, ny = ez * gx - ex * gz, nz = ex * gy - ey * gx, s = (nx * px + ny * py + nz * pz < 0 ? -1 : 1) / (Math.hypot(nx, ny, nz) || 1); nrm[3 * q] = nx * s; nrm[3 * q + 1] = ny * s; nrm[3 * q + 2] = nz * s;
+            }
+          }
+        }
+      }
+      cells = null; size = new Float32Array(N); step = 2; return false;
+    }
+    if (step === 2) {   // each airfield's size: larger for the hubs, less where a busier one lies close by
+      for (; i0 < N; i0++) {
+        if (!(i0 & 31) && late()) return false;
+        const i = D.ord[i0], x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; let f = 0.0026 + 0.0024 * Math.sqrt(deg[i] / maxDeg);
+        for (let k = 0; k < i0; k++) { const j = D.ord[k], c = x * P[3 * j] + y * P[3 * j + 1] + z * P[3 * j + 2]; if (c < 0.9999) continue; const d = Math.sqrt(2 - 2 * c); if (d < 1.25 * size[j]) { f = 0; break; } f = Math.min(f, Math.max(0.42 * d, 0.95 * d - size[j])); }   // (one inside another's field stays a disc)
+        size[i] = f;
+      }
+      const lmax = Math.log1p(maxDeg), rng = AIRNET.mulberry(11), gh = ARCS.make({}).gh;
+      D.P = new Float32Array(4 * N); D.N = new Float32Array(3 * N); D.V = new Float32Array(4 * N); D.S = new Float32Array(4 * N); D.C = new Float32Array(2 * N); D.F = new Uint8Array(4 * N);
+      D.ord.forEach((i, k) => {
+        for (let c = 0; c < 3; c++) { D.P[4 * k + c] = P[3 * i + c]; D.N[3 * k + c] = nrm[3 * i + c]; } D.P[4 * k + 3] = gh[i];
+        D.V.set([Math.log1p(deg[i]) / lmax, Math.sqrt(btw[i] / maxBtw), deg[i] / maxDeg, btw[i] / maxBtw], 4 * k);
+        // the wave they light up in: round the globe from the Pacific eastwards, the large ones a little ahead of it
+        const w = (((NET.lon[i] + 170) % 360 + 360) % 360) / 360, turn = 0.86 * w + 0.14 * rng() - 0.10 * Math.sqrt(deg[i] / maxDeg), n = deg[i] < 9 ? 1 : deg[i] < 40 ? 2 : deg[i] < 110 ? 3 : 4;
+        D.S.set([Math.min(1, Math.max(0, turn)), D.h[i], size[i], n + 0.998 * rng()], 4 * k); D.C[2 * k] = NET.comm[i]; D.C[2 * k + 1] = i; D.F[4 * k] = NET.rndFlag[i]; D.F[4 * k + 1] = NET.wave[i];
+      });
+      nrm = size = null; step = 3;
+    }
+    return true;
+  };
+})();
+
+// The shapes of the planes (a file of helpers, not a set): four airliners made in code, of no real maker's or airline's: a
+// narrow-body, a long-haul wide-body, a four-engined jumbo with its upper deck, and a turboprop for the short hops. All
+// four are the same mesh, vertex for vertex, bent into different shapes (a twin's outer engines are folded to a point), so
+// one instanced draw shows any mix of them: the vertices' places live in one texture, a kind two rows (place and part;
+// normal and a coordinate of the part), and a plane's vertex shader reads the row of its kind. Units: the fuselage's
+// length is 1, the nose at x = 0, the tail at x = -1, y up, z to the right wing.
+//   JETS.make(page) -> { data, w, h, near, nNear, far, farAt, spots, tris: [near, far], K }
+//   data     Float32Array w x h x 4 for the texture (w: the near model's vertices, 8 spots, the far model's)
+//   near     the near model's triangles (Uint16Array); far: the far model's (its vertices start at farAt)
+//   spots    where in a row the lamps and propellers are: left tip, right tip, tail, top, belly, left and right propeller
+// Parts (the vertex's w): 0 fuselage, 1 wing, 2 tailplane, 3 fin, 4 engine cowl, 5 fan, 6 pylon, 7 exhaust.
+const JETS = (() => {
+  // a fuselage's sections, front to back: [x, middle's height, half its height, half its width], the last three in radii
+  const NOSE = [[0, -0.30, 0.02, 0.02], [0.008, -0.285, 0.24, 0.25], [0.028, -0.22, 0.48, 0.50], [0.060, -0.12, 0.72, 0.74], [0.104, -0.03, 0.925, 0.93], [0.165, 0, 1, 1]];
+  const TAIL = [[0.62, 0, 1, 1], [0.71, 0.05, 0.94, 0.955], [0.80, 0.20, 0.76, 0.80], [0.885, 0.40, 0.52, 0.57], [0.955, 0.56, 0.29, 0.33], [0.992, 0.63, 0.15, 0.17], [1, 0.64, 0.05, 0.06]];
+  // wings, tailplanes and fins by stations from the root out: [out, leading edge, chord, height, thickness / chord]; a fin's
+  // 'out' is its height. engines: [z, front, middle's height, radius, length]; prop: its disc's radius
+  const KINDS = [
+    { name: 'narrow', R: 0.0530, nose: 1, wing: [[0.030, 0.322, 0.205, -0.031, 0.13], [0.172, 0.398, 0.131, -0.017, 0.115], [0.452, 0.547, 0.047, 0.020, 0.10], [0.473, 0.592, 0.021, 0.080, 0]],
+      tail: [[0.014, 0.842, 0.108, 0.020, 0.10], [0.166, 0.926, 0.043, 0.034, 0]], fin: [[0.034, 0.765, 0.205, 0, 0.10], [0.208, 0.917, 0.068, 0, 0.05]],
+      eng: [[0.152, 0.312, -0.0585, 0.0315, 0.118], null] },
+    { name: 'wide', R: 0.0455, nose: 0.9, wing: [[0.026, 0.298, 0.222, -0.027, 0.125], [0.165, 0.402, 0.136, -0.013, 0.11], [0.446, 0.607, 0.044, 0.034, 0.09], [0.490, 0.668, 0.013, 0.058, 0]],
+      tail: [[0.012, 0.838, 0.112, 0.018, 0.10], [0.150, 0.922, 0.042, 0.030, 0]], fin: [[0.030, 0.772, 0.198, 0, 0.10], [0.186, 0.922, 0.066, 0, 0.05]],
+      eng: [[0.156, 0.306, -0.0535, 0.0290, 0.112], null] },
+    { name: 'jumbo', R: 0.0465, nose: 0.95, hump: [0, 0.02, 0.16, 0.42, 0.56, 0.58, 0.50, 0.0, 0, 0, 0, 0, 0], body: [0.29, 0.43], wing: [[0.026, 0.282, 0.240, -0.030, 0.125], [0.188, 0.414, 0.148, -0.012, 0.11], [0.436, 0.608, 0.053, 0.020, 0.09], [0.453, 0.650, 0.024, 0.052, 0]],
+      tail: [[0.012, 0.836, 0.114, 0.018, 0.10], [0.157, 0.925, 0.044, 0.032, 0]], fin: [[0.030, 0.764, 0.210, 0, 0.10], [0.189, 0.925, 0.070, 0, 0.05]],
+      eng: [[0.170, 0.342, -0.0460, 0.0222, 0.094], [0.298, 0.440, -0.0310, 0.0222, 0.094]] },
+    { name: 'prop', R: 0.0520, nose: 1.1, wing: [[0.010, 0.384, 0.098, 0.050, 0.15], [0.172, 0.386, 0.097, 0.050, 0.14], [0.466, 0.405, 0.060, 0.055, 0.12], [0.497, 0.420, 0.030, 0.057, 0]],
+      tail: [[0.004, 0.892, 0.080, 0.205, 0.11], [0.140, 0.912, 0.050, 0.205, 0]], fin: [[0.034, 0.770, 0.190, 0, 0.10], [0.206, 0.884, 0.088, 0, 0.07]],
+      eng: [[0.152, 0.322, 0.0330, 0.0215, 0.205], null], prop: 0.074 },
+  ];
+  const mix = (a, b, t) => a + (b - a) * t, D = 6.283185307179586;
+  // (skip: the sections a headset does without)
+  function bodyRings(k, skip) {
+    const h = k.hump || [], b = k.body || [0.32], r = [...NOSE.map(s => [s[0] * k.nose, s[1], s[2], s[3]]), ...b.map(x => [x, 0, 1, 1]), ...TAIL.slice(b.length - 1)];
+    return r.map((s, i) => [...s, h[i] || 0]).filter((s, i) => !skip.includes(i));
+  }
+  // one kind's mesh: V: x y z part nx ny nz extra a vertex, T: triangles (the same for every kind)
+  function mesh(k, q) {
+    const V = [], T = [], R = k.R;
+    // a grid of points, i along and j across, its normals smooth over it; wrap: the last column is the first's neighbour
+    const grid = (P, ni, nj, part, ex, wrap, flip) => {
+      const o = V.length / 8, at = (i, j) => P[Math.max(0, Math.min(ni - 1, i))][wrap ? (j + nj) % nj : Math.max(0, Math.min(nj - 1, j))];
+      for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) {
+        const a = at(i - 1, j), b = at(i + 1, j), c = at(i, j - 1), d = at(i, j + 1), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]];
+        let x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]; const l = (flip ? -1 : 1) / (Math.hypot(x, y, z) || 1), p = P[i][j];
+        x *= l; y *= l; z *= l; V.push(p[0], p[1], p[2], part, x, y, z, ex(i, j, p));
+      }
+      for (let i = 0; i < ni - 1; i++) for (let j = 0; j < (wrap ? nj : nj - 1); j++) {
+        const a = o + i * nj + j, b = o + i * nj + (j + 1) % nj, c = a + nj, d = b + nj;
+        if (flip) T.push(a, b, c, b, d, c); else T.push(a, c, b, b, c, d);
+      }
+      return o;
+    };
+    // ---- the fuselage
+    const rings = bodyRings(k, q.skip), S = q.body;
+    grid(rings.map(r => Array.from({ length: S }, (_, j) => {
+      const a = D * j / S, c = Math.cos(a), s = Math.sin(a);
+      return [-r[0], R * (r[1] + r[2] * c + r[4] * Math.pow(Math.max(c, 0), 1.4)), R * r[3] * s * (1 - 0.16 * r[4] * Math.max(c, 0))];
+    })), rings.length, S, 0, (i, j) => j / S, true, false);
+    // ---- wings, tailplanes and fin: an aerofoil's section round from the trailing edge over the top to it again, so that its
+    // nose is round and its tail sharp. side: 1 right, -1 left, 0 the fin
+    const foil = q.foil, foilY = c => 1.45 * Math.sqrt(c) * (1 - c) * (1 + 0.35 * c);
+    const wing = (st, side, part) => grid(st.map(([out, le, ch, y, th]) => foil.map(([c, up]) => {
+      const h = up * foilY(c) * th * ch * (up > 0 || !side ? 1 : 0.72);
+      return side ? [-(le + ch * c), y + h, side * out] : [-(le + ch * c), out, h];
+    })), st.length, foil.length, part, (i, j) => foil[j][0], false, side <= 0);
+    wing(k.wing, 1, 1); wing(k.wing, -1, 1); wing(k.tail, 1, 2); wing(k.tail, -1, 2); wing(k.fin, 0, 3);
+    // ---- the engines: the cowl from inside its lip to its end, the fan in it, the exhaust's cone, a pylon to the wing
+    const E = q.eng, prop = !!k.prop;
+    for (let e = 0; e < 4; e++) {
+      const g = k.eng[e >> 1] || [0, 0.4, 0, 0, 0], side = e & 1 ? -1 : 1, [gz, gx, gy, gr, gl] = g, off = !gr;
+      const ring = (x, r, dy = 0) => Array.from({ length: E }, (_, j) => { const a = D * j / E; return [-(gx + gl * x), gy + gr * (dy + r * Math.cos(a)), side * gz + gr * r * Math.sin(a) * 1]; });
+      const cowl = prop ? [ring(0.0, 0.30), ring(0.10, 0.86, 0.05), ring(0.45, 1.0, 0.04), ring(1.0, 0.16, 0.55)] : [ring(0.13, 0.80), ring(0, 0.90), ring(0.30, 1.0), ring(0.74, 0.80)];
+      grid(cowl, 4, E, 4, i => (prop ? [0.15, 0.3, 0.5, 1][i] : [-0.13, 0, 0.30, 0.74][i]), true, false);
+      // (the fan: a disc facing forward; its extra runs from 0 in the middle to 1 at the rim)
+      const o = V.length / 8, fr = prop ? ring(0.0, 0.30) : ring(0.13, 0.82), cx = -(gx + gl * (prop ? -0.05 : 0.10));
+      V.push(off ? -0.4 : cx, gy, side * gz, 5, 1, 0, 0, 0); for (const p of fr) V.push(p[0], p[1], p[2], 5, 1, 0, 0, 1);
+      for (let j = 0; j < E; j++) T.push(o, o + 1 + j, o + 1 + (j + 1) % E);
+      if (q.cone) grid(prop ? [ring(0.98, 0.1, 0.5), ring(1.0, 0.02, 0.5)] : [ring(0.70, 0.52), ring(1.0, 0.16)], 2, E, 7, i => i, true, false);
+      if (q.pylon) {
+        const w = k.wing, zz = gz, i = zz < w[1][0] ? 0 : 1, f = off ? 0 : (zz - w[i][0]) / (w[i + 1][0] - w[i][0]), le = mix(w[i][1], w[i + 1][1], f), ch = mix(w[i][2], w[i + 1][2], f), wy = mix(w[i][3], w[i + 1][3], f);
+        const a = off || prop ? null : [[-(gx + gl * 0.22), gy + gr * 0.90], [-(le + ch * 0.04), wy + 0.001], [-(gx + gl * 0.95), gy + gr * 0.45], [-(le + ch * 0.55), wy - 0.002]];
+        for (const s of [1, -1]) {
+          const m = V.length / 8; for (let j = 0; j < 4; j++) V.push(a ? a[j][0] : -0.4, a ? a[j][1] : 0, side * gz + (a ? s * gr * 0.10 : 0), 6, 0, 0.25, s * 0.97, 0);
+          if (s > 0) T.push(m, m + 1, m + 2, m + 1, m + 3, m + 2); else T.push(m, m + 2, m + 1, m + 1, m + 2, m + 3);
+        }
+      }
+    }
+    return { V, T };
+  }
+  // the far model: the same silhouette in a few triangles; its flat parts (wings, fins, engines) are turned to the eye by the
+  // shader (extra 1); its square body is a little stouter than the round one, so that both look as wide
+  function farMesh(k) {
+    const V = [], T = [], R = k.R * 1.12, v = (x, y, z, part, n, e) => (V.push(x, y, z, part, n[0], n[1], n[2], e), V.length / 8 - 1), h = k.hump ? 0.45 * R : 0;
+    const n0 = v(0, -0.28 * R, 0, 0, [1, 0, 0], 0), r1 = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([c, s]) => v(-0.085, R * 0.98 * c + (c > 0 ? h : 0), R * s, 0, [0.15, c, s], 0));
+    const r2 = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([c, s]) => v(-0.70, R * c, R * s, 0, [-0.05, c, s], 0)), n1 = v(-1, 0.62 * R, 0, 0, [-0.4, 0.6, 0], 0);
+    for (let j = 0; j < 4; j++) { const a = j, b = (j + 1) % 4; T.push(n0, r1[b], r1[a], r1[a], r1[b], r2[a], r1[b], r2[b], r2[a], r2[a], r2[b], n1); }
+    for (const s of [1, -1]) {
+      const w = k.wing, U = [0, 1, 0], p = (i, t) => v(-(w[i][1] + w[i][2] * t), w[i][3], s * w[i][0] * (i ? 1 : 0), 1, U, 1);
+      const a = p(0, 0), b = p(0, 1), c = p(1, 1), d = p(2, 0), e = p(2, 1); T.push(a, b, c, a, c, d, d, c, e);
+      T.push(d, e, v(-(w[3][1] + w[3][2]), w[3][3], s * w[3][0], 1, U, 1));
+      const t = k.tail, q = (i, f) => v(-(t[i][1] + t[i][2] * f), t[i][3], s * t[i][0], 2, U, 1), A = q(0, 0), B = q(0, 1), C = q(1, 0), E = q(1, 1); T.push(A, B, C, C, B, E);
+      for (let e2 = 0; e2 < 2; e2++) {
+        const g = k.eng[e2] || [0.1, 0.4, 0, 0, 0], [gz, gx, gy, gr, gl] = g, Z = s * gz;
+        const f = v(-gx, gy, Z - gr, 4, U, 1), o = v(-gx, gy, Z + gr, 4, U, 1), m = v(-(gx + gl * 0.95), gy, Z, 4, U, 1); T.push(f, m, o);
+        const S = [0, 0, 1], x = v(-gx, gy - gr, Z, 4, S, 1), y = v(-gx, gy + gr, Z, 4, S, 1), z = v(-(gx + gl * 0.95), gy, Z, 4, S, 1); T.push(x, z, y);
+      }
+    }
+    const f = k.fin, S = [0, 0, 1], a = v(-f[0][1], f[0][0], 0, 3, S, 1), b = v(-(f[0][1] + f[0][2]), f[0][0], 0, 3, S, 1), c = v(-f[1][1], f[1][0], 0, 3, S, 1), d = v(-(f[1][1] + f[1][2]), f[1][0], 0, 3, S, 1);
+    T.push(a, b, c, c, b, d);
+    return { V, T };
+  }
+  function make(page) {
+    const foil = page ? [[1, 1], [0.55, 1], [0.18, 1], [0, 0], [0.18, -1], [0.55, -1], [1, -1]] : [[1, 1], [0.28, 1], [0, 0], [0.35, -1], [1, -1]];
+    const q = page ? { body: 14, foil, eng: 10, cone: true, pylon: true, skip: [] } : { body: 8, foil, eng: 6, cone: false, pylon: false, skip: [2, 8, 10, 12] };
+    const N = KINDS.map(k => mesh(k, q)), F = KINDS.map(farMesh), n = N[0].V.length / 8, f = F[0].V.length / 8, w = n + 8 + f, h = 2 * KINDS.length, data = new Float32Array(w * h * 4);
+    KINDS.forEach((k, i) => {
+      const put = (V, at) => { for (let j = 0; j < V.length / 8; j++) { const a = 4 * (w * 2 * i + at + j), b = a + 4 * w; for (let c = 0; c < 4; c++) { data[a + c] = V[8 * j + c]; data[b + c] = V[8 * j + 4 + c]; } } };
+      put(N[i].V, 0); put(F[i].V, n + 8);
+      const t = k.wing[3], g = k.eng[0], tail = 0.64 * k.R, spot = [[-t[1] - t[2] * 0.4, t[3], -t[0]], [-t[1] - t[2] * 0.4, t[3], t[0]], [-1.004, tail, 0], [-0.42, k.R * 1.04 + (k.hump ? 0.004 : 0), 0], [-0.50, -k.R * 1.05, 0], [-g[1] + 0.004, g[2] + 0.001, -g[0]], [-g[1] + 0.004, g[2] + 0.001, g[0]]];
+      spot.forEach((p, j) => { const a = 4 * (w * 2 * i + n + j); data[a] = p[0]; data[a + 1] = p[1]; data[a + 2] = p[2]; data[a + 3] = j > 4 ? k.prop || 0 : 0; });
+    });
+    return { data, w, h, near: new Uint16Array(N[0].T), nNear: n, far: new Uint16Array(F[0].T), farAt: n + 8, spots: n, tris: [N[0].T.length / 3, F[0].T.length / 3], K: KINDS };
+  }
+  return { make, KINDS };
+})();
+
+// The planes in the air (src/SPEC.md): some hundreds of airliners that fly the network's own routes, out and back for ever,
+// each a pure function of the time. What never changes about a flight stands in one float texture (a row a plane), read by
+// the vertex shaders, which work out where it is (FLY below; at() is the same in JavaScript, for the choice of detail);
+// update() sets uniforms only. look() sorts the planes the eye can see, some frames apart, into near and far ones: a list
+// of row numbers in a small texture, near ones first. Four draws: the near models, the far ones, the marks (each plane's
+// soft shadow, its lamps, a turboprop's propellers) and the trails. The shapes: sets/jets.js.
+const PLANES = (() => {
+  const { NET, mulberry } = AIRNET, sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
+  // M: every flight's round trip is a whole share of this many seconds, so the clock may start again at 0 and stay exact
+  const COLS = 8, M = 3600, SPEED = 0.028, RAMP = 0.12, PAGE = LG.PAGE, COUNT = PAGE ? 1300 : 600;
+  // the fans' planes (which leaves when: as the highlights' seeds and spread, SPEC.md) and the story's own large ones
+  const FANS = [['AMS', 5], ['ANC', 6]], SPREAD = 0.5, BIG = { exA: 0, exB: 1, path: 2 };
+  // made-up airlines: muted paints, as light reflects from them; two to a plane, and how they are laid on
+  const PAINT = [[0.014, 0.030, 0.085], [0.200, 0.020, 0.028], [0.018, 0.098, 0.110], [0.300, 0.100, 0.022], [0.022, 0.078, 0.044], [0.290, 0.185, 0.040], [0.070, 0.150, 0.250], [0.100, 0.014, 0.034], [0.055, 0.064, 0.078], [0.062, 0.040, 0.105], [0.022, 0.062, 0.170], [0.230, 0.066, 0.070]];
+  const D = { step: 0, e: 0, n: 0, tries: 0, rows: null, data: null, jets: null, cell: null, long: 0, mid: 0, near: 0, at: {} };
+
+  // ================= which flights: a fixed, seeded choice =================
+  // The routes are gone through in a mixed order, busy airports' ones taken more readily, and each flight taken adds its
+  // share of time to the cells of sky it crosses: a cell that is full takes no more, so Europe and the eastern USA are
+  // busy but never a swarm. A little under half of the flights are long-haul, so the oceans have traffic
+  const G = 22, CAP = PAGE ? [0.80, 0.95, 1.10] : [0.40, 0.48, 0.55], SHARE = [0.24, 0.36, 0.40];
+  const cellOf = (x, y, z) => {
+    const X = Math.abs(x), Y = Math.abs(y), Z = Math.abs(z); let f, u, v;
+    if (X >= Y && X >= Z) { f = x > 0 ? 0 : 1; u = y / X; v = z / X; } else if (Y >= Z) { f = y > 0 ? 2 : 3; u = x / Y; v = z / Y; } else { f = z > 0 ? 4 : 5; u = x / Z; v = y / Z; }
+    const q = w => Math.min(G - 1, Math.floor((Math.atan(w) / 1.5707963 + 0.5) * G)); return (f * G + q(u)) * G + q(v);
+  };
+  const _q = { a: null, b: null, th: 0, ga: 0, gb: 0, lift: 0 }, _p = [0, 0, 0], RND = mulberry(2014);
+  function kindOf(u, v, th, r) {
+    const big = NET.deg[u] * NET.deg[v];
+    if (th < 0.11 || (th < 0.17 && big < 2500)) return r < 0.85 ? 3 : 0;
+    if (th > 0.60) return big > 9000 && r < 0.34 ? 2 : 1;
+    return th > 0.33 && big > 9000 && r < 0.2 ? 1 : 0;
+  }
+  // a plane's row: its airports, its flight, its kind and size, its airline
+  function row(i, u, v, th, lift, r, o) {
+    const d = D.data, a = 4 * COLS * i, P = NET.P, gh = D.air.gh, kind = o.kind === undefined ? kindOf(u, v, th, r()) : o.kind, seed = r();
+    const size = [0.0202, 0.0242, 0.0264, 0.0172][kind] * (0.96 + 0.08 * r()) * (o.big || 1);
+    const speed = SPEED * (kind === 3 ? 0.62 : 0.70 + 0.30 * sm((th - 0.10) / 0.5)), wait = 5 + 5 * r(), air = th / speed / (1 - RAMP), half = M / Math.max(1, Math.round(M / (2 * (wait + air)))) / 2;
+    d.set([P[3 * u], P[3 * u + 1], P[3 * u + 2], gh[u], P[3 * v], P[3 * v + 1], P[3 * v + 2], gh[v]], a);
+    // (a little higher or lower than its neighbours; the trails: the long flights and about a third of those that cruise high)
+    const cu = NET.comm[u], cv = NET.comm[v], trail = !o.mode && kind !== 3 && (th > 0.2 && r() < (th > 0.6 ? 0.78 : 0.32)) ? 1 : 0;
+    const p1 = PAINT[o.paint ? o.paint[0] : Math.floor(r() * PAINT.length)], p2 = PAINT[o.paint ? o.paint[1] : Math.floor(r() * PAINT.length)], pattern = o.paint ? o.paint[2] : Math.floor(r() * 5);
+    d.set([th, lift + (o.mode ? 0 : 0.0035 * r() * sm(th / 0.3)), 0.5 / half, r(), kind, size, seed, cu === cv ? cu : 10, o.rank || 0, NET.rndFlag[u] || NET.rndFlag[v] ? 1 : 0,
+      NET.wave[u] && NET.wave[v] ? Math.min(NET.wave[u], NET.wave[v]) : NET.wave[u] || NET.wave[v], o.mode || 0, u, v, wait / half, trail, ...p1, pattern, ...p2, o.rv || 0], a + 8);
+    // (a double, for JavaScript's own sums)
+    const c = D.calc; c[6 * i] = Math.sin(th); c[6 * i + 1] = ARCS.cruise(th) + d[a + 9]; c[6 * i + 2] = 2 + 2 * sm((th - 0.1) / 0.7);
+  }
+  // a route a plane may be seen on: once it has left an airport's own hills it stays well over the ground (the few that would
+  // cut a corner of the Andes or the Himalaya on their way down are left to the lines)
+  function clear() {
+    const { th } = _q, n = Math.ceil(th / 0.010);
+    for (let k = 1; k < n; k++) {
+      const s = k / n, out = Math.min(s, 1 - s) * th; if (out < 0.024) continue;
+      ARCS.pos(_q, s, _p); const l = Math.hypot(_p[0], _p[1], _p[2]); _p[0] /= l; _p[1] /= l; _p[2] /= l; if (l - 1 - D.air.height(_p) < (out < 0.04 ? 0.003 : 0.0055)) return false;
+    }
+    return true;
+  }
+  const STEPS = [
+    ms => { D.jets = JETS.make(PAGE); D.air = ARCS.make({}); return true; },
+    ms => {   // room for all: the everyday flights, the fans, the large ones
+      const fan = FANS.reduce((n, [c]) => n + NET.deg[NET.index.get(c)], 0); D.rows = COUNT + fan + 3;
+      D.data = new Float32Array(D.rows * COLS * 4); D.calc = new Float32Array(D.rows * 6); D.cell = new Float32Array(6 * G * G); D.took = new Uint8Array(NET.E); D.got = [0, 0, 0]; return true;
+    },
+    ms => {   // the everyday flights
+      const t0 = performance.now(), { E, eu, ev, deg } = NET, { th: TH, lift: LI } = D.air.route, hits = D.hits || (D.hits = new Int32Array(200));
+      while (D.n < COUNT && D.tries < 14 * E) {
+        // (the clock before the count: a try given up half way would make the choice depend on how fast the machine is)
+        if (!(D.tries & 31) && performance.now() - t0 > ms) return false;
+        D.tries++;
+        const e = (D.tries * 7919 + 13) % E, round = Math.floor(D.tries / E), th = TH[e]; if (D.took[e] || th < 0.072) continue;
+        const c = th < 0.2 ? 0 : th < 0.6 ? 1 : 2; if (D.got[c] >= SHARE[c] * COUNT * (1 + 0.5 * (round > 8))) continue;
+        if (RND() > Math.pow(deg[eu[e]] * deg[ev[e]] / 20000, c === 2 ? 0.35 : 0.6) * (0.35 + 0.2 * round)) continue;
+        // (its share of time in each cell it crosses; the ends count double: planes come together there)
+        const u = eu[e], v = ev[e], n = Math.min(199, Math.max(4, Math.ceil(th / 0.03))), cap = CAP[c] * (round > 8 ? 1.4 : 1); let full = false;
+        _q.a = ARCS.P3(u); _q.b = ARCS.P3(v); _q.th = th; _q.ga = D.air.gh[u]; _q.gb = D.air.gh[v]; _q.lift = LI[e];
+        for (let k = 0; k < n && !full; k++) { ARCS.pos(_q, (k + 0.5) / n, _p); hits[k] = cellOf(_p[0], _p[1], _p[2]); full = D.cell[hits[k]] + 0.5 / n > cap; }
+        if (full || !clear()) continue;
+        for (let k = 0; k < n; k++) D.cell[hits[k]] += 0.85 / n;
+        D.took[e] = 1; D.got[c]++; row(D.n++, u, v, th, LI[e], RND, { rank: RND() });
+      }
+      return true;
+    },
+    // the fans' planes after the everyday ones, a fan a turn, then the large ones
+    ...FANS.map(([c, seed], f) => () => {
+      let i = f ? D.big : D.every = D.n; const u = NET.index.get(c), order = mulberry(seed), r = mulberry(seed + 40); D.at['fan' + f] = [i, 0];
+      for (let k = NET.adjS[u]; k < NET.adjS[u + 1]; k++) { const v = NET.adj[k], a = ARCS.P3(u), b = ARCS.P3(v); row(i++, u, v, ARCS.angle(a, b), D.air.lift(u, v), r, { mode: 1 + f, rv: order() }); }
+      D.at['fan' + f][1] = D.big = i; return true;
+    }),
+    () => {   // (the two that fly London to New York are one plane to the viewer: the same draw of the seed)
+      const L = NET.index.get('LHR'), J = NET.index.get('JFK'); let i = D.big;
+      for (const [mode, kind, paint] of [[3, 2, [10, 3, 4]], [4, 2, [10, 3, 4]], [5, 1, [7, 5, 1]]]) row(i++, L, J, 0.87, 0, mulberry(77), { mode, kind, paint, big: 2.9 });
+      D.rows = i; return true;
+    },
+  ];
+  const prep = ms => { if (D.step < STEPS.length && STEPS[D.step](ms || 10)) D.step++; return D.step >= STEPS.length; };
+
+  // ================= where a plane is, in GLSL =================
+  // fly(row) fills: gN its nose, gF gU gR forward, up and to the right, gL its length now (0: not in the air), gQ (which way,
+  // how far along 0 to 1, that as time, the time in its half of the round trip), gW its time in the air, and its row's facts
+  const FLY = `
+uniform highp sampler2D tFl, tMod, tLs, tOff; uniform int uOff; uniform float uT, uNow, uShare, uK, uMin, uWC; uniform vec3 uEye, uCut, uIso, uSel, uPal[11];
+uniform vec2 uFan; uniform vec4 uBN[3]; uniform vec3 uBF[3];
+vec3 gN, gF, gU, gR; float gL, gVis, gSel; vec4 gQ, gK, gA, gB, gD, gE;
+float sm(float x) { x = clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+vec4 fl(int i, int k) { return texelFetch(tFl, ivec2(k, i), 0); }
+int listed(int k) { k += uOff; return int(texelFetch(tLs, ivec2(k & 63, k >> 6), 0).r + 0.5); }
+// how far along its way a flight is, by its time in the air: it gathers speed and slows down
+float way(float x) { x = clamp(x, 0.0, 1.0); const float r = ${RAMP}, v = 1.0 / (1.0 - r); return x < r ? v * x * x / (2.0 * r) : x > 1.0 - r ? 1.0 - v * (1.0 - x) * (1.0 - x) / (2.0 * r) : v * (x - 0.5 * r); }
+float is(float a, float b) { return abs(a - b) < 0.5 ? 1.0 : 0.0; }
+// a flight whose airport is closed goes: not all at one instant (its own moment within the closing)
+float shut(float c) { return sm((c - 0.20 - 0.50 * fract(gK.z * 7.13)) / 0.28); }
+void fly(int i) {
+  gD = fl(i, 2); gK = fl(i, 3); vec4 r4 = fl(i, 4); gE = fl(i, 5); int mode = int(r4.w + 0.5); gSel = 0.0;
+  if (mode > 2) {
+    vec4 b = uBN[mode - 3]; gN = b.xyz; gL = b.w; gF = uBF[mode - 3]; gU = normalize(gN - gF * 0.5 * gL); gQ = vec4(1.0, 0.5, 0.5, 0.5); gVis = 1.0;
+  } else {
+    float s, vis; gA = fl(i, 0); gB = fl(i, 1);
+    if (mode == 0) {
+      float c = 2.0 * fract(uT * gD.z + gD.w), f = fract(c), x = (f - 0.5 * gE.z) / (1.0 - gE.z); s = way(x);
+      gQ = vec4(c < 1.0 ? 1.0 : -1.0, s, x, f); if (c >= 1.0) s = 1.0 - s;
+      vis = sm((uShare * 1.08 - r4.x) / 0.08);
+    } else { s = clamp((uFan[mode - 1] - fl(i, 7).w * ${SPREAD.toFixed(2)}) / ${(1 - SPREAD).toFixed(2)}, 0.0, 1.0); gQ = vec4(1.0, s, s, s); vis = 1.0; }
+    float off = texelFetch(tOff, ivec2(i & 63, i >> 6), 0).r, xr = off > 0.0 ? sm((uNow - off) * 2.0) : off < 0.0 ? 1.0 - sm((uNow + off) * 2.0) : 0.0;
+    vis *= 1.0 - max(max(r4.y * shut(uCut.x), r4.z > 0.5 ? shut(clamp(uCut.y - r4.z + 1.0, 0.0, 1.0)) : 0.0), xr * uCut.z);
+    vis *= mix(uIso.x < -0.5 ? 1.0 : is(uIso.x, gK.w), uIso.y < -0.5 ? 1.0 : is(uIso.y, gK.w), uIso.z); gVis = vis;
+    // it comes off the ground small and is gone when it has landed
+    float th = gD.x, out0 = min(s, 1.0 - s) * th; vis *= sm(out0 / min(0.055, 0.42 * th));
+    gN = arcPos(gA.xyz, gB.xyz, s, vec4(gA.w, gB.w, gD.xy)); gU = normalize(gN);
+    gSel = mix(max(is(gE.x, uSel.x), is(gE.y, uSel.x)), max(is(gE.x, uSel.y), is(gE.y, uSel.y)), uSel.z);
+    gL = max(gK.y * uK, uMin * gK.y * distance(uEye, gN)) * vis * (1.0 + 0.4 * gSel);
+    // its nose follows the path, a steep climb made a little gentler, level where it leaves the ground and comes down
+    vec3 d = gN - arcPos(gA.xyz, gB.xyz, s - gQ.x * 0.006 / th, vec4(gA.w, gB.w, gD.xy)); float up = dot(d, gU); vec3 h = normalize(d - gU * up);
+    float sl = up / max(length(d - gU * up), 1e-6); sl = sl / sqrt(1.0 + sl * sl * 1.8) * sm(out0 / 0.02); gF = normalize(h + gU * sl);
+  }
+  gU = normalize(gU - gF * dot(gU, gF)); gR = cross(gF, gU);
+  float roll = 0.05 * sin(uT * 0.31416 + gK.z * 40.0) * (mode > 2 ? 0.0 : 1.0), cr = cos(roll), sr = sin(roll); vec3 u0 = gU; gU = gU * cr + gR * sr; gR = gR * cr - u0 * sr;
+}
+vec3 paint(vec3 c) { return mix(c, uPal[int(gK.w + 0.5)] * uPal[int(gK.w + 0.5)] * 0.75, uWC); }
+const vec4 RAD = vec4(${JETS.KINDS.map(k => k.R.toFixed(4)).join(', ')});
+`;
+
+  const make = W => {
+    const { U, mat, K } = W, group = new THREE.Group(), J = D.jets, N = D.rows, { COMM_COLORS, INTER_COLOR } = AIRNET; group.name = 'planes';
+    const tex = (data, w, h, f) => { const t = new THREE.DataTexture(data, w, h, f, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
+    const TW = 64, listH = Math.ceil(2 * N / TW), list = new Float32Array(TW * listH), off = new Float32Array(TW * Math.ceil(N / TW));
+    const tLs = tex(list, TW, listH, THREE.RedFormat), tOff = tex(off, TW, Math.ceil(N / TW), THREE.RedFormat), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+    const F = { tFl: { value: tex(D.data.subarray(0, N * COLS * 4), COLS, N, THREE.RGBAFormat) }, tMod: { value: tex(J.data, J.w, J.h, THREE.RGBAFormat) }, tLs: { value: tLs }, tOff: { value: tOff },
+      uT: { value: 0 }, uNow: { value: 0 }, uShare: { value: 1 }, uK: { value: 1 }, uMin: { value: 0 }, uWC: { value: 0 }, uEye: { value: V3(3.6, 0, 0) }, uCut: { value: V3() }, uIso: { value: V3(-1, -1, 1) }, uSel: { value: V3(-1, -1, 1) },
+      uPal: { value: [...COMM_COLORS, INTER_COLOR].map(c => V3(...c)) }, uFan: { value: new THREE.Vector2() }, uBN: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBF: { value: [0, 1, 2].map(() => V3(1, 0, 0)) }, uPx: { value: 0.001 } };
+    // a draw of some of the listed planes, from place uOff of the list on: the geometry's corners say only which they are
+    function draw(name, idx, corners, order, o) {
+      const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(corners, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.instanceCount = 0;
+      const m = new THREE.Mesh(g, mat(name, Object.assign(o, { vs: ARCS.GLSL + FLY + o.vs, uniforms: Object.assign({}, F, { uOff: { value: 0 } }, o.uniforms || {}) })));
+      m.name = name; m.renderOrder = order; m.frustumCulled = false; group.add(m); return m;
+    }
+    const ids = (a, n) => { const c = new Float32Array(3 * n); for (let i = 0; i < n; i++) c[3 * i] = a + i; return c; };
+
+    // ================= the near models =================
+    const near = draw('planes near', J.near, ids(0, J.nNear), 7, {
+      vs: `
+varying vec3 vM, vN, vP, vV; varying float vX; flat varying vec4 vE; flat varying vec4 vC1; flat varying vec4 vC2; flat varying vec4 vTi;
+void main() {
+  int i = listed(gl_InstanceID); fly(i); if (gL <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  int k = int(gK.x + 0.5), id = int(position.x + 0.5); vec4 m = texelFetch(tMod, ivec2(id, 2 * k), 0), q = texelFetch(tMod, ivec2(id, 2 * k + 1), 0);
+  vP = gN + (gF * m.x + gU * m.y + gR * m.z) * gL; vM = m.xyz; vN = gF * q.x + gU * q.y + gR * q.z; vX = q.w;
+  vE = vec4(m.w, float(k), RAD[k], gK.z); vC1 = fl(i, 6); vC2 = fl(i, 7); vC1.rgb = paint(vC1.rgb); vC2.rgb = paint(vC2.rgb); vC2.w = gSel; vTi = vec4(paint(vC1.rgb) * 1.1, 0.45 * uWC);
+  vec4 w = modelMatrix * vec4(vP, 1.0); vV = toEye(w.xyz); gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+      fs: `
+varying vec3 vM, vN, vP, vV; varying float vX; flat varying vec4 vE; flat varying vec4 vC1; flat varying vec4 vC2; flat varying vec4 vTi;
+float edge(float a, float x) { float w = fwidth(x) * 0.75 + 1e-6; return smoothstep(a - w, a + w, x); }
+float band(float a, float b, float x) { return edge(a, x) * (1.0 - edge(b, x)); }
+float within(float a, float b, float x, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
+void main() {
+  vec3 p = normalize(vP), v = normalize(vV), n = normalize(vN);
+  float mu = dot(p, uSun), x = -vM.x, R = vE.z, y = vM.y / R, z = abs(vM.z), seed = vE.w, night = smoothstep(0.08, -0.08, mu), px = fwidth(x) + 1e-6;
+  int part = int(vE.x + 0.5), kind = int(vE.y + 0.5), pat = int(vC1.w + 0.5);
+  vec3 white = vec3(0.440, 0.450, 0.462) * (0.94 + 0.10 * fract(seed * 5.7)), grey = vec3(0.200, 0.212, 0.232), alb = white, glow = vec3(0.0); float shine = 1.0, occ = 1.0;
+  if (part == 0) {
+    // the body: a grey belly, the airline's colour swept up over the tail, windows, doors, the cockpit's glass
+    float rear = x + (kind == 3 ? 0.03 : 0.045) * y;
+    alb = mix(alb, grey, (1.0 - edge(pat == 4 ? -0.18 : -0.42, y)) * (pat == 4 ? 0.0 : 1.0));
+    if (pat == 1) { alb = mix(alb, vC2.rgb, band(0.765, 0.79, rear)); alb = mix(alb, vC1.rgb, edge(0.79, rear)); }
+    if (pat == 2) alb = mix(alb, vC1.rgb, band(-0.17, -0.02, y - 0.6 * smoothstep(0.62, 0.95, x)) * edge(0.075, x));
+    if (pat == 3) alb = mix(alb, vC1.rgb, edge(0.86, rear));
+    if (pat == 4) alb = mix(alb, vC1.rgb, 1.0 - edge(-0.42 + 1.5 * smoothstep(0.55, 0.92, x), y));
+    // (windows: a row, a second one on the jumbo's upper deck; far off they run together into a faint line)
+    float gap = kind == 0 ? 0.0150 : kind == 3 ? 0.0300 : 0.0092, w0 = kind == 2 ? 0.12 : 0.30, wx = x / gap, far = smoothstep(0.30, 0.75, px / gap), at = mix((floor(wx) + 0.5) * gap, x, far);   // (each window whole or not at all: judged by its middle)
+    float up = kind == 2 ? band(0.80, 1.00, y) * within(0.085, 0.300, at, px) : 0.0;
+    float r1 = band(w0 - 0.085, w0 + 0.105, y) * within(kind == 3 ? 0.17 : 0.125, kind == 3 ? 0.76 : 0.80, at, px), cell = abs(fract(wx) - 0.5), wf = px / gap;
+    float win = max(r1, up) * mix(1.0 - smoothstep(0.19 - wf, 0.19 + wf, cell), 0.36, far);
+#ifdef PAGE
+    float door = 0.0; for (int i = 0; i < 4; i++) { float d0 = i == 0 ? 0.112 : i == 1 ? 0.300 : i == 2 ? 0.560 : 0.812, dx = abs(x - d0); door = max(door, (1.0 - smoothstep(0.0, px * 1.2, abs(dx - 0.0095))) * band(w0 - 0.62, w0 + 0.22, y)); win *= smoothstep(-px, px, abs(at - d0) - 0.0105 - 0.19 * gap); }
+    alb *= 1.0 - 0.30 * door * (1.0 - smoothstep(0.0025, 0.0065, px));
+#endif
+    alb = mix(alb, vec3(0.035, 0.042, 0.055), win * 0.88);
+    glow += vec3(1.0, 0.70, 0.38) * win * night * (far > 0.5 ? 0.42 : step(0.30, hash1(floor(wx) + seed * 91.0))) * 0.75;
+    float cx = kind == 2 ? 0.052 : kind == 3 ? 0.048 : 0.040, cy = kind == 2 ? 0.62 : 0.16, pane = band(cy, cy + 0.34, y - (x - cx) * 6.0) * band(cx - 0.018, cx + 0.021, x);
+    float post = max(smoothstep(px, 0.0, abs(z / R - 0.02) - 0.02), 1.0 - smoothstep(px * 0.5, px * 1.5, abs(x - cx - 0.35 * R * (y - cy) + 0.002))); pane *= 1.0 - 0.8 * post;
+    alb = mix(alb, vec3(0.012, 0.015, 0.020), pane); shine += 1.5 * pane; glow += vec3(1.0, 0.8, 0.5) * pane * night * 0.10;
+    occ = 1.0 - 0.35 * band(-0.75, 0.05, y) * smoothstep(0.30, 0.36, x) * smoothstep(0.58, 0.50, x) * smoothstep(0.4, 1.0, z / R);
+  } else if (part == 1) {
+    // a wing: bare metal at its leading edge, the flaps' and ailerons' lines, a winglet in the airline's colour
+    alb = vec3(0.215, 0.226, 0.242); alb = mix(vec3(0.38, 0.385, 0.395), alb, edge(0.075, vX));
+    float tip = kind == 0 ? 0.4535 : kind == 1 ? 0.462 : kind == 2 ? 0.4375 : 0.47, e = fwidth(vX) + 1e-6, l = max(1.0 - smoothstep(0.0, e, abs(vX - 0.74)), (1.0 - smoothstep(0.0, px, abs(fract(z * 9.0) / 9.0 - 0.05))) * step(0.74, vX));
+    alb *= 1.0 - 0.28 * l * step(z, tip) * (1.0 - smoothstep(0.03, 0.10, e)); alb = mix(alb, pat == 3 ? vC2.rgb : vC1.rgb, edge(tip, z) * (kind == 3 ? 0.0 : 1.0));
+    occ = 0.72 + 0.28 * smoothstep(R * 0.8, R * 2.4, z);
+  } else if (part == 2) { alb = kind == 3 ? white : vec3(0.230, 0.241, 0.257); }
+  else if (part == 3) {
+    // the fin: the airline's colour, on some with a slanted band of the second one
+    alb = vC1.rgb; float h = (vM.y - R) / 0.155, q = x - 0.86 - 0.62 * (vM.y - R);
+    if (pat == 0) alb = mix(alb, vC2.rgb, band(0.010, 0.034, q)); if (pat == 3) alb = mix(vC2.rgb, alb, edge(0.0, q)); if (pat == 2) alb = mix(alb, white, 1.0 - edge(0.30, h));
+    alb *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, fwidth(vX) + 1e-6, abs(vX - 0.70)));
+    if (fract(seed * 17.3) > 0.35) glow += alb * vec3(1.0, 0.86, 0.66) * night * 0.50 * (1.0 - 0.5 * h);   // (lamps on the tailplane light it at night)
+  } else if (part == 4) {
+    alb = mix(vec3(0.42, 0.425, 0.435), pat == 0 || pat == 4 ? vC1.rgb : pat == 1 ? vC2.rgb : white, edge(0.075, vX)); if (kind == 3) alb = white; if (vX < -0.01) { alb = vec3(0.10); shine = 0.2; }
+  } else if (part == 5) { float a = atan(vM.y, vM.z); alb = vec3(0.045) * (0.7 + 0.3 * sin(a * 18.0)); alb = mix(vec3(0.30), alb, edge(kind == 3 ? 0.7 : 0.28, vX)); shine = 0.3; }
+  else if (part == 7) { alb = vec3(0.13, 0.12, 0.115); shine = 0.6; }
+  if (part < 3) alb = mix(alb, vTi.rgb, vTi.a);   // (the communities' colours wash over the whole plane a little)
+  // ---- the light: the sun and the sky, the ground's light from below, the sun's own image on the paint
+  float up = dot(n, p), nl = max(dot(n, uSun), 0.0), hi = mu + 0.05, nv = max(dot(n, v), 0.0); vec3 sun = sunLight(hi), sky = skyLight(hi);
+  vec3 low = vec3(0.30, 0.34, 0.37) * sun * max(hi, 0.0) * 0.30 + sky * 0.22;
+  vec3 c = alb * (sun * nl * 0.88 + mix(low, sky * 1.15, 0.5 + 0.5 * up) * occ);
+  vec3 h = normalize(uSun + v); float nh = max(dot(n, h), 0.0), a2 = 0.030, q = nh * nh * (a2 - 1.0) + 1.0, fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+  c += sun * min(a2 / (3.14159 * q * q) * 0.075, 2.4) * smoothstep(0.0, 0.08, nl) * shine;
+  vec3 r = reflect(-v, n); float rh = dot(r, p); c += (mix(low * 0.9, sky * 0.8, smoothstep(-0.08, 0.10, rh)) + sky * 1.2 * exp(-rh * rh * 60.0)) * fr * shine * 0.8;
+  c = c * (1.0 + 0.30 * vC2.w) + glow;
+  gl_FragColor = vec4(finish(haze(c, p, v, mu, length(vP) - 1.0)), uA);
+}` });
+
+    // ================= the far ones: the same silhouette, lit at its corners =================
+    const far = draw('planes far', J.far, ids(J.farAt, J.w - J.farAt), 7, { side: THREE.DoubleSide,
+      vs: LG.GLSL + `
+varying vec3 vC;
+void main() {
+  int i = listed(gl_InstanceID); fly(i); if (gL <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  int k = int(gK.x + 0.5), id = int(position.x + 0.5); vec4 m = texelFetch(tMod, ivec2(id, 2 * k), 0), q = texelFetch(tMod, ivec2(id, 2 * k + 1), 0);
+  vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z) * gL, n = normalize(gF * q.x + gU * q.y + gR * q.z), p = normalize(P); vec4 w = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(w.xyz));
+  if (q.w > 0.5 && dot(n, v) < 0.0) n = -n;
+  vec4 c1 = fl(i, 6); int part = int(m.w + 0.5), pat = int(c1.w + 0.5); vec3 livery = paint(c1.rgb);
+  vec3 alb = part == 0 ? vec3(0.440, 0.450, 0.462) : part == 3 ? livery : part == 4 ? (pat == 0 || pat == 4 ? livery : vec3(0.36)) : vec3(0.225, 0.236, 0.252);
+  if (part == 0) { if (q.y < -0.5) alb = pat == 4 ? livery : vec3(0.22, 0.232, 0.252); if (m.x < -0.9 && (pat == 1 || pat == 4)) alb = mix(alb, livery, 0.8); }
+  alb = mix(alb, livery * 1.1, (part < 3 ? 0.62 : 0.0) * uWC);
+  float mu = dot(p, uSun) + 0.05, up = dot(n, p); vec3 sun = sunLight(mu), sky = skyLight(mu), low = vec3(0.30, 0.34, 0.37) * sun * max(mu, 0.0) * 0.30 + sky * 0.22;
+  vec3 h = normalize(uSun + v); float nh = max(dot(n, h), 0.0);
+  vec3 c = alb * (sun * max(dot(n, uSun), 0.0) * 0.88 + mix(low, sky * 1.15, 0.5 + 0.5 * up)) + sun * 0.35 * pow(nh, 60.0);
+  if (part == 0) c += vec3(1.0, 0.70, 0.38) * 0.10 * smoothstep(0.08, -0.08, mu);
+  vC = finish(haze(c * (1.0 + 0.30 * gSel), p, v, mu, length(P) - 1.0)); gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+      fs: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }' });
+
+    // ================= the marks: each plane's soft shadow on the ground, the sea or the clouds, its lamps, its propellers =================
+    const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+    const QN = 8, qc = new Float32Array(QN * 12), qi = new Uint16Array(QN * 6);
+    for (let q = 0; q < QN; q++) for (let c = 0; c < 4; c++) { qc.set([c & 1 ? 1 : -1, c & 2 ? 1 : -1, q], 3 * (4 * q + c)); qi.set([4 * q, 4 * q + 1, 4 * q + 2, 4 * q + 1, 4 * q + 3, 4 * q + 2], 6 * q); }
+    const marks = draw('planes marks', qi, qc, 6.5, { side: THREE.DoubleSide, more: over,
+      vs: LG.GLSL + `
+uniform samplerCube tSky, tFlow; uniform float uPx; varying vec2 vQ; varying vec4 vC; flat varying float vW;
+void none() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
+float pulse(float x, float a, float w) { return sm(1.0 - abs(x - a) / w); }
+void main() {
+  int i = listed(gl_InstanceID), what = int(position.z + 0.5); fly(i); vQ = position.xy; vW = position.z; vC = vec4(0.0); if (gL <= 0.0) { none(); return; }
+  int k = int(gK.x + 0.5); vec3 mid = gN - gF * gL * 0.5, p = normalize(mid); float mu = dot(p, uSun);
+  if (what == 0) {
+    // where the sun's ray through the plane meets the ground, or the top of a cloud that lies between
+    float a = sm((mu - 0.06) / 0.25); if (a <= 0.0) { none(); return; }
+    vec3 along = (uSun - p * mu) / max(mu, 0.22); float h = length(mid) - 1.0, g = textureLod(tFlow, p, 0.0).b * 0.05; vec3 q = normalize(p - along * max(h - g, 0.0));
+    float d = textureLod(tSky, cloudAt(q), 1.0).b, top = 0.0115 + 0.0125 * clamp((d - 0.16) / 0.62, 0.0, 1.0); bool cl = d > 0.36 && h > top + 0.004;
+    if (cl) q = normalize(p - along * (h - top));
+    a *= cl ? sm((d - 0.36) / 0.2) * 0.27 : (1.0 - sm((d - 0.12) / 0.24)) * 0.38;
+    vec3 f = normalize(gF - q * dot(gF, q)), s = cross(f, q), c = normalize(q + (f * vQ.y + s * vQ.x) * gL * 0.66);
+    float r = cl ? top + 0.001 : textureLod(tFlow, c, 0.0).b * 0.05 + 0.0016; a *= sm((h - r) / 0.004);
+    vC = vec4(0.0, 0.0, 0.0, a); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(c * (1.0 + r), 1.0); if (a < 0.004) none(); return;
+  }
+  vec4 m = texelFetch(tMod, ivec2(${J.spots - 1} + what, 2 * k), 0); vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z) * gL;
+  if (what > 5) {
+    if (m.w == 0.0) { none(); return; }
+    P += (gU * vQ.y + gR * vQ.x) * m.w * gL; vec3 sun = sunLight(mu + 0.05); vC = vec4(finish((sun * 0.10 + skyLight(mu) * 0.35)), 0.30 + 0.0 * uTime);
+    gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(P, 1.0); return;
+  }
+  // the lamps: red left, green right, white at the tail, white flashes at the tips, a red beacon that swells and fades
+  float night = smoothstep(0.16, -0.06, mu), t1 = fract(uTime / 1.35 + gK.z), flash = pulse(t1, 0.05, 0.035) + pulse(t1, 0.16, 0.035), beat = pow(0.5 + 0.5 * sin(6.2831853 * (uTime / 1.1 + gK.z * 3.7)), 5.0), big = 1.0;
+  vec3 c = what == 1 ? vec3(1.0, 0.06, 0.03) : what == 2 ? vec3(0.05, 1.0, 0.28) : what == 3 ? vec3(0.85, 0.88, 1.0) * 0.7 : vec3(1.0, 0.05, 0.03) * beat * 1.4;
+  c *= mix(0.10, 0.85, night); if (what < 3) { c += vec3(0.95, 0.97, 1.0) * flash * mix(0.35, 1.5, night); big += 0.7 * flash; } if (what > 3) big += 0.6 * beat;
+  // (never smaller than a point or two on the screen; less so at the globe's edge, where many stand close together)
+  float dist = distance(uEye, P), r = max(gL * 0.040, uPx * dist * mix(1.2, mix(1.3, 2.2, smoothstep(0.05, 0.5, dot(p, (uEye - P) / dist))), night)) * big; vec4 w = modelMatrix * vec4(P + (uEye - P) / dist * gL * 0.03, 1.0), e = viewMatrix * w; r *= min(1.0, gL / (gK.y * uK) * 1.5);
+  e.xy += vQ * r * length(modelMatrix[0].xyz); vC = vec4(c, 0.0); gl_Position = projectionMatrix * e;
+}`,
+      fs: `
+varying vec2 vQ; varying vec4 vC; flat varying float vW;
+float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }
+void main() {
+  if (vW < 0.5) {   // the shadow: the plane's own outline, soft
+    vec2 q = vec2(abs(vQ.x), vQ.y) * 0.66; float d = min(seg(q, vec2(0.0, 0.40), vec2(0.0, -0.40)) - 0.050, min(seg(q, vec2(0.02, 0.09), vec2(0.40, -0.08)) - 0.030, seg(q, vec2(0.0, -0.38), vec2(0.12, -0.44)) - 0.016));
+    gl_FragColor = vec4(0.0, 0.0, 0.0, vC.a * uA * (1.0 - smoothstep(-0.035, 0.085, d))); return;
+  }
+  float r = dot(vQ, vQ);
+  if (vW > 5.5) {   // a propeller's disc: the blades' blur, brighter where they pass
+    float a = atan(vQ.y, vQ.x), b = 0.5 + 0.5 * cos(a * 6.0 - uTime * 21.0), rr = sqrt(r), e = fwidth(rr);
+    a = (0.12 + 0.34 * b * b * b) * (1.0 - smoothstep(1.0 - e * 2.0, 1.0, rr)) * smoothstep(0.10, 0.25, rr) * uA; gl_FragColor = vec4(vC.rgb * a, a); return;
+  }
+  gl_FragColor = vec4(vC.rgb * (exp(-r * 9.0) + 0.22 * exp(-r * 3.0)) * max(1.0 - r, 0.0) * uA, 0.0);
+}` });
+
+    // ================= the trails: a ribbon along the way already flown, two streaks that spread into one and fade =================
+    const SEG = PAGE ? 22 : 9, tc = new Float32Array(6 * (SEG + 1)), ti = new Uint16Array(6 * SEG);
+    for (let s = 0; s <= SEG; s++) { tc.set([s / SEG, -1, 0, s / SEG, 1, 0], 6 * s); if (s < SEG) ti.set([2 * s, 2 * s + 2, 2 * s + 1, 2 * s + 1, 2 * s + 2, 2 * s + 3], 6 * s); }
+    const trails = draw('planes trails', ti, tc, 7.5, { side: THREE.DoubleSide, more: over,
+      vs: LG.GLSL + `
+varying vec3 vQ, vP; varying vec4 vC;
+void main() {
+  int i = listed(gl_InstanceID); fly(i); float th = gD.x, half0 = 0.5 / gD.z, air = half0 * (1.0 - gE.z); vQ = vec3(position.xy, 1.0); vP = vec3(0.0); vC = vec4(0.0);
+  // (its age where this point stands: the trail stays where it was made, and goes on fading after its plane has landed)
+  float life = ${PAGE ? '10.0' : '8.0'} * mix(0.55, 1.0, sm(uK)), age = pow(position.x, 1.35) * life, x = gQ.z - age / air, len = max(gK.y * uK, uMin * gK.y * distance(uEye, gN)), s = way(x) - 0.52 * len / th;
+  float landed = 1.0 - sm((gQ.w - 1.0 + 0.5 * gE.z) / (0.5 * gE.z + 1e-4)), sh = 1.0 - pow(abs(2.0 * s - 1.0) + 1e-6, 2.0 + 2.0 * smoothstep(0.1, 0.8, th));
+  float a = gVis * landed * smoothstep(0.62, 0.86, sh) * step(0.0, x) * step(0.0, s);
+  if (gQ.x < 0.0) s = 1.0 - s; s = clamp(s, 0.0, 1.0);
+  vec4 g = vec4(gA.w, gB.w, gD.xy); vec3 P = arcPos(gA.xyz, gB.xyz, s, g), t = P - arcPos(gA.xyz, gB.xyz, s - 0.004 / th, g), p = normalize(P); P -= p * len * 0.06;
+  float mu = dot(p, uSun) + 0.05; vec3 side = normalize(cross(t, uEye - P)); float w = len * (0.21 + 0.42 * pow(position.x, 1.25));
+  // (the ribbon faces the eye; its two streaks stand apart along the wings, so from the side they are one)
+  vQ.z = abs(dot(side, normalize(cross(t, p)))); P += side * position.y * w; vec4 W = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(W.xyz)); vec3 c = sunLight(mu) * 0.30 + skyLight(mu) * 0.55;
+  c = mix(c, c * uPal[int(gK.w + 0.5)] * 1.35, 0.85 * uWC); vP = P; vC = vec4(finish(haze(c, p, v, mu, length(P) - 1.0)), a * mix(0.10, 0.70, smoothstep(-0.10, 0.12, mu)) * mix(0.38, 1.0, smoothstep(0.0, 0.40, dot(p, v))));
+  gl_Position = projectionMatrix * viewMatrix * W;
+}`,
+      fs: `
+varying vec3 vQ, vP; varying vec4 vC;
+void main() {
+  float q = vQ.x, k = smoothstep(0.0, 0.34, q), sep = mix(0.66, 0.0, k) * vQ.z, w = mix(0.17, 0.46, smoothstep(0.0, 0.6, q)), a0 = (vQ.y - sep) / w, a1 = (vQ.y + sep) / w;
+  float c = min(exp(-a0 * a0) + exp(-a1 * a1), 1.0) * (1.0 - smoothstep(0.80, 1.0, abs(vQ.y)));
+  float a = vC.a * uA * c * smoothstep(0.0, 0.05, q) * pow(1.0 - q, 1.25);
+  if (a < 0.003) discard;
+  a *= mix(1.0, smoothstep(0.12, 0.80, texture(tVol, vP * 8.0).a) * 1.7, smoothstep(0.10, 0.80, q));   // (it breaks up as it ages)
+  gl_FragColor = vec4(vC.rgb * a, a);
+}` });
+
+    // ================= the story's large planes, worked out here each frame: nose exactly at a line's tip =================
+    // put(slot, q, s, dir, size, bend, k, out): the nose at s of the arc q; bend: the whole angle it turns by on the ground, k how
+    // much of it is done, out: whether this is the way out after the turn (else the way in before it)
+    const _n = [0, 0, 0], _b = [0, 0, 0], _f = V3(), _u = V3(), _r = V3(), _m1 = V3(), _x = V3(), swing = (v, a) => { _x.crossVectors(_u, v); v.multiplyScalar(Math.cos(a)).addScaledVector(_x, Math.sin(a)); }, BL = [0, 1, 2].map(k => D.data[4 * COLS * (D.big + k) + 13]);
+    const taxi = 0.30, ground = (s, th, turn = 0) => taxi + (1 - taxi) * sm(Math.min(Math.min(s, 1 - s) * th / 0.10, (Math.min(s, 1 - s) - turn) / 0.10));
+    function put(slot, q, s, dir, size, bend, k, out) {
+      const N4 = F.uBN.value[slot], th = q.th, d = 0.006 / th; ARCS.pos(q, s, _n); ARCS.pos(q, s - dir * d, _b);
+      _u.set(_n[0], _n[1], _n[2]).normalize(); _f.set(_n[0] - _b[0], _n[1] - _b[1], _n[2] - _b[2]); const up = _f.dot(_u); _f.addScaledVector(_u, -up); const sl0 = up / _f.length(); _f.normalize();
+      const sl = sl0 / Math.sqrt(1 + 1.8 * sl0 * sl0) * sm(Math.min(s, 1 - s) * th / 0.05);
+      _m1.copy(_f); if (bend) { swing(_f, bend * (out ? k - 1 : k)); swing(_r.copy(_m1), out ? -bend : bend); _m1.lerp(_r, out ? 1 - k : k); }
+      _f.addScaledVector(_u, sl).normalize(); F.uBF.value[slot].copy(_f);
+      // (off the ground by its own half height; on the ground it swings about its middle, not its nose)
+      const lift = 0.055 * size * (1 - sm(Math.min(s, 1 - s) * th / 0.05)), w = bend ? size * 0.5 : 0; _m1.sub(_f);
+      N4.set(_n[0] + _u.x * lift - _m1.x * w, _n[1] + _u.y * lift - _m1.y * w, _n[2] + _u.z * lift - _m1.z * w, size);
+    }
+    const EX = W.arc(NET.index.get('LHR'), NET.index.get('JFK')); let hops = null, bends = null;
+    // the turn between two hops: the signed angle about the airport's up from the way in to the way out
+    function onPath(path) {
+      hops = path && path.length > 1 ? path.slice(0, -1).map((u, k) => W.arc(u, path[k + 1])) : null; if (!hops) return;
+      const head = (q, s) => { const a = ARCS.pos(q, s, [0, 0, 0]), b = ARCS.pos(q, s - 0.01, [0, 0, 0]), u = V3(...a).normalize(), f = V3(...a).sub(V3(...b)); return [f.addScaledVector(u, -f.dot(u)).normalize(), u]; };
+      bends = hops.map((q, k) => { if (!k) return 0; const [a, u] = head(hops[k - 1], 1), [b] = head(q, 0); return Math.atan2(V3().crossVectors(a, b).dot(u), a.dot(b)); });
+    }
+    function big(S, t) {
+      const N4 = F.uBN.value, near1 = F.uK.value, a = sm(S.world_ex_a / 0.6) * near1, e = S.world_ex, known = S.world_ex_t !== undefined;
+      // London to New York: while the line draws, at its tip; then to and fro by the clock, from New York at world_ex_t (the story
+      // time at which the line arrives; not said: this one is gone as it lands, and the other comes up where the clock has it)
+      N4[0].w = N4[1].w = N4[2].w = 0;
+      if (a > 0 && e > 0 && e < 1) put(0, EX, e, 1, BL[0] * a * sm(e / 0.05) * (known || e < 0.5 ? ground(e, EX.th) : ground(e, EX.th) * sm((1 - e) / 0.05)), 0, 0, false);
+      const w = known ? (e >= 1 ? 1 : 0) : sm((e - 0.92) / 0.08);
+      if (a > 0 && w > 0) {
+        const air = EX.th / 0.030 / (1 - RAMP), wait = 3, H = air + wait, c = (((t - (known ? S.world_ex_t : 0)) / H) % 2 + 2) % 2, home = c < 1, f = (c % 1) * H, x = Math.min(1, Math.max(0, (f - wait) / air));
+        const s = x < RAMP ? x * x / (2 * RAMP * (1 - RAMP)) : x > 1 - RAMP ? 1 - (1 - x) * (1 - x) / (2 * RAMP * (1 - RAMP)) : (x - 0.5 * RAMP) / (1 - RAMP), g = home ? 1 - s : s;
+        put(1, EX, g, home ? -1 : 1, BL[1] * a * w * ground(g, EX.th), f < wait ? Math.PI : 0, sm(f / wait), true);
+      }
+      const p = S.world_path, b = sm(S.world_path_a / 0.6) * near1;
+      if (hops && p > 0 && b > 0) {
+        const k = Math.min(hops.length - 1, Math.floor(p)), f = Math.min(1, p - k), T = 0.03, q = hops[k];
+        const into = f > 1 - T && k + 1 < hops.length, out = f < T && k > 0;
+        put(2, q, f, 1, BL[2] * b * sm(p / 0.03) * ground(f, q.th, T), into ? bends[k + 1] : out ? bends[k] : 0, into ? sm((f - 1 + T) / (2 * T)) : sm(0.5 + f / (2 * T)), out);
+      }
+    }
+
+    // ================= each frame: uniforms only =================
+    const from = new Map(), T0 = performance.now() - 10000, now = () => (performance.now() - T0) / 1000; let drawn = false, clock = 0;
+    // a choice made in explore mode (the community shown alone, the airport picked): the change takes half a second of the
+    // viewer's time, not the story's (taken back half way, it goes back from where it stands)
+    const turn = since => now() - Math.max(0, 0.5 - (now() - since));
+    const eased = (u, v) => { if (u.y !== v) { from.set(u, u.x === v ? turn(from.get(u) || 0) : now()); u.x = drawn ? u.y : v; u.y = v; } u.z = Math.min(1, (now() - (from.get(u) || 0)) * 2); };
+    const P = { t: 0, share: 1, fan: [0, 0], key: 0 };
+    function update(S, t) {
+      clock = t; P.t = F.uT.value = ((t % M) + M) % M; F.uNow.value = now(); P.share = F.uShare.value = S.world_planes; F.uWC.value = S.world_wcomm;
+      F.uCut.value.set(S.world_rnd, S.world_tgt, S.world_xrm); eased(F.uIso.value, S.world_iso); eased(F.uSel.value, S.world_sel);
+      P.fan[0] = S.world_ams_a > 0 ? S.world_ams : 0; P.fan[1] = S.world_anc_a > 0 ? S.world_anc : 0; F.uFan.value.set(P.fan[0], P.fan[1]); big(S, t);
+    }
+
+    // ================= which planes the eye can see, and how fine: some frames apart =================
+    const isNear = new Uint8Array(N), size = new Float32Array(N), nearMax = PAGE ? 110 : 18, bins = new Int32Array(64), _c = V3(), _m = new THREE.Matrix4(), last = { n: 0, t: -1e9, eye: V3(), dir: V3(), fr: -1, w: 0 }, d = D.data, calc = D.calc, _o = { s: 0, vis: 0 };
+    // where plane i is (into _c) and its share of its size, as fly() above
+    function at(i) {
+      const a = 32 * i, mode = d[a + 19], th = d[a + 8]; let s;
+      if (mode > 2) { const b = F.uBN.value[mode - 3]; _c.set(b.x, b.y, b.z); return b.w; }
+      let vis = 1, trail = d[a + 23];
+      if (!mode) {
+        vis = sm((P.share * 1.08 - d[a + 16]) / 0.08); if (vis <= 0) return 0;
+        const c = 2 * ((P.t * d[a + 10] + d[a + 11]) % 1), f = c % 1, x = Math.min(1, Math.max(0, (f - 0.5 * d[a + 22]) / (1 - d[a + 22])));
+        s = x < RAMP ? x * x / (2 * RAMP * (1 - RAMP)) : x > 1 - RAMP ? 1 - (1 - x) * (1 - x) / (2 * RAMP * (1 - RAMP)) : (x - 0.5 * RAMP) / (1 - RAMP); if (c >= 1) s = 1 - s;
+      } else { const f = P.fan[mode - 1]; if (f <= 0) return 0; s = Math.min(1, Math.max(0, (f - d[a + 31] * SPREAD) / (1 - SPREAD))); }
+      const e = 6 * i, sn = calc[e], w1 = sn < 1e-6 ? 1 - s : Math.sin((1 - s) * th) / sn, w2 = sn < 1e-6 ? s : Math.sin(s * th) / sn, r = 1 + d[a + 3] + (d[a + 7] - d[a + 3]) * s + calc[e + 1] * (1 - Math.pow(Math.abs(2 * s - 1), calc[e + 2]));
+      _c.set((w1 * d[a] + w2 * d[a + 4]) * r, (w1 * d[a + 1] + w2 * d[a + 5]) * r, (w1 * d[a + 2] + w2 * d[a + 6]) * r);
+      vis *= sm(Math.min(s, 1 - s) * th / Math.min(0.055, 0.42 * th)); return vis > 0 ? vis * d[a + 13] : trail && s > 0 ? -1 : 0;
+    }
+    const seen = [], trailed = []; let geoN = [0, 0, 0, 0];
+    function sort(cam, view) {
+      const e = W.eye, De = e.length(), aH = Math.acos(Math.min(1, 1 / De)), k = F.uK.value, m0 = F.uMin.value, M4 = _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(W.set.group.matrixWorld).elements;
+      let n = 0, nt = 0, top = 0; bins.fill(0);
+      for (let i = 0; i < N; i++) {
+        const v = at(i); size[i] = 0; if (v === 0) continue;
+        // behind the globe: further round than where the line of sight touches the sphere and then rises to its height
+        const r = _c.length(), co = _c.dot(e) / (r * De), ang = Math.acos(Math.max(-1, Math.min(1, co))), hid = ang - aH - Math.acos(1 / Math.max(1, r)); if (hid > 0.32) continue;
+        let out = 0; if (view) { const w = M4[3] * _c.x + M4[7] * _c.y + M4[11] * _c.z + M4[15], x = M4[0] * _c.x + M4[4] * _c.y + M4[8] * _c.z + M4[12], y = M4[1] * _c.x + M4[5] * _c.y + M4[9] * _c.z + M4[13]; out = Math.max(Math.abs(x), Math.abs(y)) / Math.max(w, 1e-6); if (w <= 0) out = 99; }
+        if (d[32 * i + 23] && out < 2.4) trailed[nt++] = i;
+        if (v < 0 || hid > 0.04 || out > 1.25) continue;
+        const dist = _c.distanceTo(e), L = d[32 * i + 19] > 2 ? v : Math.max(v * k, m0 * v * dist), px = L / dist / F.uPx.value * (isNear[i] ? 1.18 : 1);
+        size[i] = px; bins[Math.min(63, Math.floor(8 * Math.log2(Math.max(1, px))))]++; seen[n++] = i;
+      }
+      // near: those that are larger on the screen than some 19 pixels, and never more than nearMax of them (the largest)
+      let b = 63, c = 0; while (b > 0 && c + bins[b] <= nearMax) c += bins[b--]; const cut = Math.max(PAGE ? 19 : 26, Math.pow(2, (b + 1) / 8));
+      for (let j = 0; j < n; j++) { const i = seen[j], on = size[i] >= cut; isNear[i] = on ? 1 : 0; if (on) list[top++] = i; } const nn = top;
+      for (let j = 0; j < n; j++) if (!isNear[seen[j]]) list[top++] = seen[j];
+      for (let j = 0; j < nt; j++) list[top++] = trailed[j];
+      tLs.needsUpdate = true; geoN = [nn, n - nn, n, nt];
+      near.geometry.instanceCount = nn; far.geometry.instanceCount = n - nn; far.material.uniforms.uOff.value = nn; marks.geometry.instanceCount = n; trails.geometry.instanceCount = nt; trails.material.uniforms.uOff.value = n;
+    }
+    const _s = new THREE.Vector2(), _d = V3();   // (the way the camera looks, read from its matrix: a headset's eye keeps its pose only there)
+    function look(r, cam) {
+      F.uEye.value.copy(W.eye); const fr = r.info.render.frame; if (W.xr && last.fr === fr) return; last.fr = fr; drawn = true;
+      // (a page: planes shrink as the eye comes nearer, but less than they come nearer, and to about a quarter at most: who leans in
+      // to one sees it grow; never below 7 pixels; in a headset a plane has one size, as a model in the room has)
+      const px = 2 / (cam.projectionMatrix.elements[5] * Math.max(1, r.getSize(_s).y)); F.uPx.value = W.xr ? 0.0007 : px;
+      F.uK.value = W.xr ? 1 : Math.max(0.26, Math.pow(Math.max(0.04, W.dist - 1) / 2.6, 0.55)); F.uMin.value = W.xr ? 0 : 7 * px / 0.0202;
+      const E = cam.matrixWorld.elements, h = Math.max(0.05, W.dist - 1); _d.set(-E[8], -E[9], -E[10]).normalize(); const moved = last.eye.distanceTo(W.eye) / h, turned = _d.distanceTo(last.dir), jump = Math.abs(clock - last.t) > 0.6 || moved > 0.2 || turned > 0.15; last.n++;
+      const sig = P.share * 7 + P.fan[0] * 31 + P.fan[1] * 57 + F.uBN.value[0].w * 101 + F.uBN.value[1].w * 211 + F.uBN.value[2].w * 307;
+      if (!jump && last.n < 3) return; if (!jump && last.n < 8 && moved < 0.02 && turned < 0.02 && sig === last.w) return;
+      last.n = 0; last.t = clock; last.w = sig; last.eye.copy(W.eye); last.dir.copy(_d); sort(cam, !W.xr);
+    }
+
+    // explore's closures: a byte an airport; a flight to or from a closed one shrinks away in the viewer's next half second
+    function closed(bytes) {
+      let ch = false; for (let i = 0; i < N; i++) { const on = !!(bytes && (bytes[d[32 * i + 20]] || bytes[d[32 * i + 21]])); if (on === off[i] > 0) continue; off[i] = (on ? 1 : -1) * (drawn ? turn(Math.abs(off[i])) : 1e-3); ch = true; }
+      if (ch) tOff.needsUpdate = true;
+    }
+    return { group, update, look, closed, onPath, counts: () => geoN, facts: D };
+  };
+  make.prep = prep; make.D = D; return make;
+})();
+
+// What is behind the globe on a page (a file of helpers, made by LIFE): the stars, the Milky Way, the sun and the moon. A
+// headset has its own room there, so nothing is drawn while W.xr. Everything is infinitely far: looked up by direction
+// round the eye, drawn first and at the very back. The bright stars are the real ones, so Orion is Orion; the globe's frame
+// is the Earth's, so the sky turns with the sun (world_sun), as it does over a day. The date is one in spring on which the
+// sun stands as high as world_sunl; sun and moon have their true size in the sky, half a degree.
+const SKY = (() => {
+  // the stars down to about magnitude 3.5, with the small ones that make a figure: right ascension (hours), declination
+  // (degrees), magnitude, colour index (0 white, 1.5 orange)
+  const BRIGHT = `5.919,7.41,.45,1.85 5.242,-8.2,.13,0 5.419,6.35,1.64,-.2 5.533,-.3,2.23,-.2 5.604,-1.2,1.69,-.2 5.679,-1.94,1.77,-.2 5.796,-9.67,2.07,-.2 5.585,9.93,3.39,-.2 5.591,-5.91,2.77,-.2
+6.752,-16.72,-1.46,0 6.977,-28.97,1.5,-.2 7.14,-26.39,1.83,.67 6.378,-17.96,1.98,-.2 7.402,-29.3,2.45,-.1 7.655,5.22,.34,.42 7.453,8.29,2.89,-.1 7.755,28.03,1.14,1 7.577,31.89,1.58,0 6.629,16.4,1.93,0 6.383,22.51,2.87,1.6 6.732,25.13,3.06,1.4
+4.599,16.51,.85,1.54 5.438,28.61,1.65,-.1 3.791,24.11,2.87,-.1 3.819,24.05,3.62,-.1 3.748,24.11,3.7,-.1 3.763,24.37,3.87,-.1 3.772,23.95,4.18,-.1 3.753,24.47,4.3,-.1 5.627,21.14,3,-.2 4.478,15.87,3.4,.18 4.33,15.63,3.65,1 4.477,19.18,3.53,1 4.382,17.54,3.76,1
+5.278,46,.08,.8 5.992,44.95,1.9,0 5.995,37.21,2.62,-.1 4.95,33.17,2.69,1.5 5.033,43.82,3,.54 3.405,49.86,1.79,.48 3.136,40.96,2.12,0 3.902,31.88,2.85,.1 3.964,40.01,2.89,-.2 3.08,53.51,2.93,.7 3.715,47.79,3.01,-.1
+.675,56.54,2.23,1.2 .153,59.15,2.27,.34 .945,60.72,2.47,-.1 1.43,60.24,2.68,.1 1.907,63.67,3.37,-.1 21.31,62.59,2.51,.2 23.656,77.63,3.21,1 21.478,70.56,3.23,-.2 .14,29.09,2.06,-.1 1.162,35.62,2.05,1.6 2.065,42.33,2.26,1.4 .656,30.86,3.27,1.3
+23.079,15.21,2.48,0 23.063,28.08,2.42,1.7 .22,15.18,2.83,-.2 21.736,9.88,2.39,1.5 2.12,23.46,2,1.15 1.911,20.81,2.64,.1 .726,-17.99,2.02,1 3.038,4.09,2.53,1.6 2.322,-2.98,3.5,1.5
+22.961,-29.62,1.16,.1 22.137,-46.96,1.74,-.1 22.711,-46.88,2.1,1.6 .438,-42.31,2.39,1.1 1.629,-57.24,.46,-.2 2.971,-40.3,2.9,.1 5.131,-5.09,2.79,.1 3.967,-13.51,2.95,1.6 20.427,-56.74,1.94,-.2 22.308,-60.26,2.86,1.4 .429,-77.25,2.8,.6 1.979,-61.57,2.86,.3
+11.062,61.75,1.79,1.1 11.031,56.38,2.37,0 11.897,53.69,2.44,0 12.257,57.03,3.31,.1 12.9,55.96,1.77,0 13.399,54.93,2.27,0 13.792,49.31,1.86,-.2 11.161,44.5,3,1.1 10.285,42.91,3.45,0 10.372,41.5,3.05,1.6 8.987,48.04,3.14,.2
+2.53,89.26,2.02,.6 14.845,74.16,2.08,1.5 15.345,71.83,3.05,.1 17.943,51.49,2.23,1.5 17.507,52.3,2.79,1 16.4,61.51,2.74,.9 10.14,11.97,1.35,-.1 11.818,14.57,2.14,.1 10.333,19.84,2,1.1 11.235,20.52,2.56,.1 9.764,23.77,2.98,.8 11.237,15.43,3.34,0 10.122,16.76,3.52,0 10.278,23.42,3.44,.3
+9.46,-8.66,1.98,1.4 13.315,-23.17,3,.9 14.261,19.18,-.05,1.23 14.75,27.07,2.37,1 13.911,18.4,2.68,.6 14.535,38.31,3.03,.2 15.258,33.31,3.47,1 15.032,40.39,3.5,1 14.531,30.37,3.58,1.3 15.578,26.71,2.23,0 15.464,29.11,3.68,.3 15.712,26.3,3.84,0
+13.42,-11.16,.97,-.2 12.694,-1.45,2.74,.4 13.036,10.96,2.83,.9 13.578,-.6,3.37,.1 12.927,3.4,3.38,1.6 12.263,-17.54,2.59,-.1 12.573,-23.4,2.65,.9 12.498,-16.52,2.95,0 12.169,-22.62,3,1.3 15.283,-9.38,2.61,-.1 14.848,-16.04,2.75,.15 15.068,-25.28,3.29,1.7
+16.49,-26.43,.96,1.83 17.56,-37.1,1.63,-.2 17.622,-43,1.87,.4 16.006,-22.62,2.32,-.1 16.836,-34.29,2.29,1.15 16.091,-19.81,2.62,-.1 17.708,-39.03,2.41,-.2 17.513,-37.3,2.69,-.2 16.598,-28.22,2.82,-.2 16.353,-25.59,2.89,.1 15.981,-26.11,2.89,-.2 16.865,-38.05,3.04,-.2 17.203,-43.24,3.33,.4 16.91,-42.36,3.62,1.4 17.793,-40.13,3.03,.5
+18.403,-34.38,1.85,0 18.921,-26.3,2.02,-.2 19.044,-29.88,2.59,.1 18.35,-29.83,2.7,1.4 18.466,-25.42,2.81,1 19.163,-21.02,2.89,.35 18.097,-30.42,2.99,1 18.761,-26.99,3.17,-.1 19.116,-27.67,3.32,1.2 17.582,12.56,2.07,.15 17.173,-15.72,2.43,.1 16.619,-10.57,2.56,0 16.239,-3.69,2.75,1.6 17.725,4.57,2.77,1.2 16.961,9.38,3.2,1.1
+15.738,6.43,2.63,1.2 16.504,21.49,2.77,.9 16.688,31.6,2.81,.65 17.251,36.81,3.16,1.4 17.251,24.84,3.14,.1 16.715,38.92,3.48,.9 17.005,30.93,3.92,0 18.616,38.78,.03,0 18.835,33.36,3.45,0 18.982,32.69,3.25,0 20.69,45.28,1.25,.1 20.37,40.26,2.23,.67 20.77,33.97,2.48,1 19.75,45.13,2.87,0 19.512,27.96,3.05,1.1 21.216,30.23,3.21,1
+19.846,8.87,.77,.22 19.771,10.61,2.72,1.5 19.922,6.41,3.71,.9 19.09,13.86,2.99,0 20.188,-.82,3.24,-.1 19.425,3.11,3.36,.3 19.104,-4.88,3.43,-.1 21.784,-16.13,2.85,.3 20.35,-14.78,3.08,.8 21.526,-5.57,2.9,.8 22.096,-.32,2.95,1
+14.66,-60.83,-.27,.71 14.064,-60.37,.61,-.2 14.111,-36.37,2.06,1 12.692,-48.96,2.17,0 13.665,-53.47,2.3,-.2 14.592,-42.16,2.31,-.2 13.926,-47.29,2.55,-.2 12.139,-50.72,2.58,-.1 13.343,-36.71,2.75,0 12.443,-63.1,.77,-.2 12.795,-59.69,1.25,-.2 12.519,-57.11,1.63,1.59 12.252,-58.75,2.8,-.2 12.356,-60.4,3.59,1.4
+6.399,-52.7,-.74,.15 9.22,-69.72,1.68,0 8.375,-59.51,1.86,1.28 9.285,-59.28,2.25,.2 10.716,-64.39,2.76,-.2 8.159,-47.34,1.78,-.2 9.133,-43.43,2.21,1.7 8.745,-54.71,1.96,0 9.369,-55.01,2.5,-.2 10.779,-49.42,2.69,.9 8.06,-40,2.25,-.2 7.286,-37.1,2.7,1.6 8.126,-24.3,2.81,.4 6.832,-50.61,2.93,1.2
+16.811,-69.03,1.92,1.4 15.919,-63.43,2.85,.3 15.315,-68.68,2.89,0 17.422,-55.53,2.85,1.5 17.531,-49.88,2.95,-.2 14.699,-47.39,2.3,-.2 14.975,-43.13,2.68,-.2 15.586,-41.17,2.78,-.2 5.661,-34.07,2.64,-.1 5.545,-17.82,2.58,.2 5.471,-20.76,2.84,.8 12.934,38.32,2.9,-.1 12.62,-69.14,2.69,-.2`;
+  const D2 = Math.PI / 180, EPS = 23.44 * D2, POLE = LG.dir(27.13, 192.86), MID = LG.dir(-28.94, 266.4);   // the Milky Way's pole and middle
+  const D = { P: null, C: null, n: 0, k: 0 };
+  // the stars' places and light: the bright ones as listed, then many faint ones, thicker towards the Milky Way
+  function prep() {
+    if (D.P) return true;
+    const list = BRIGHT.split(/\s+/).map(s => s.split(',').map(Number)), N = 3400, r = AIRNET.mulberry(41), P = D.P = new Float32Array(3 * N), C = D.C = new Float32Array(4 * N);
+    for (let i = 0; i < N; i++) {
+      let d, m, b;
+      if (i < list.length) { const [ra, de, mag, bv] = list[i]; d = LG.dir(de, ra * 15); m = mag; b = bv; }
+      else {
+        do { const z = 2 * r() - 1, a = 6.2831853 * r(), q = Math.sqrt(1 - z * z); d = [q * Math.cos(a), z, q * Math.sin(a)]; }
+        while (r() > 0.26 + 0.74 * Math.exp(-Math.abs(d[0] * POLE[0] + d[1] * POLE[1] + d[2] * POLE[2]) / 0.17));
+        m = 6.7 + Math.log10(0.02 + 0.98 * r()) * 1.9; b = 0.55 + 0.5 * (r() + r() + r() - 1.5) + (r() < 0.12 ? 0.6 : 0);
+      }
+      P.set(d, 3 * i);
+      // the light as an eye takes it, not as a meter: five magnitudes are a tenth, not a hundredth
+      const t = Math.max(-0.25, Math.min(1.6, b)), w = t < 0.4 ? [0.76 + 0.50 * t, 0.86 + 0.30 * t, 1] : [1, 0.98 - 0.22 * (t - 0.4), 0.96 - 0.46 * (t - 0.4)];
+      C.set([w[0], w[1], w[2], Math.pow(10, -0.19 * (m - 0.8))], 4 * i);
+    }
+    return true;
+  }
+  const make = W => {
+    const group = new THREE.Group(), { mat, U } = W;
+    const X = { uSid: { value: new THREE.Vector2(1, 0) }, uMoon: { value: new THREE.Vector3(0, 0, 1) }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uExp: { value: 1 }, uPx: W.K.U.uPx };
+    const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+    // a direction of the globe's frame, infinitely far: round the eye, at the very back of the picture
+    const FAR = 'vec4 far(vec3 d) { vec4 q = projectionMatrix * viewMatrix * vec4(cameraPosition + mat3(modelMatrix) * d * 60.0, 1.0); q.z = q.w * 0.999999; return q; }\n';
+    // ---- the Milky Way, the sun's disc and the moon: one picture over the whole sky
+    const dome = mat('sky', {
+      uniforms: X, side: THREE.BackSide, more: add, vs: FAR + 'varying vec3 vD; void main() { vD = position; gl_Position = far(position); }',
+      fs: `
+uniform vec2 uSid; uniform vec3 uMoon; uniform float uExp; varying vec3 vD;
+const vec3 POLE = vec3(${POLE.map(x => x.toFixed(5))}), MID = vec3(${MID.map(x => x.toFixed(5))});
+float blot(vec3 n, float x, float y, float r) { return exp(-dot(n.xy - vec2(x, y), n.xy - vec2(x, y)) / (r * r)); }
+void main() {
+  vec3 d = normalize(vD), q = vec3(uSid.x * d.x - uSid.y * d.z, d.y, uSid.y * d.x + uSid.x * d.z);   // (q: among the stars)
+  float b = dot(q, POLE), l = dot(q, MID) / sqrt(max(1.0 - b * b, 1e-4));
+  vec4 n1 = texture(tVol, q * 0.9 + 0.2), n2 = texture(tVol, q * 2.6 + 0.6), n3 = texture(tVol, q * 7.0);
+  float core = smoothstep(0.35, 1.0, l), w = 0.10 + 0.09 * core, x = (b + (n1.a - 0.5) * 0.12) / w;
+  float band = 1.0 / (1.0 + x * x * (1.0 + 0.8 * x * x)) * (0.34 + 0.24 * smoothstep(-0.7, 0.4, l) + 0.62 * core) * (0.70 + 1.0 * (n2.a - 0.4) + 0.55 * (n3.a - 0.5));
+  // the dark clouds of dust along its middle, most of them towards the centre
+  float y = (b - 0.008 + (n1.a - 0.5) * 0.10 + (n2.a - 0.5) * 0.13) / 0.042, dust = exp(-y * y) * smoothstep(-0.35, 0.65, l) * smoothstep(0.34, 0.60, n2.a * 0.35 + n3.a * 0.65);
+  band = max(band, 0.0) * (1.0 - 0.72 * dust);
+  vec3 c = mix(vec3(0.80, 0.88, 1.0), vec3(1.0, 0.88, 0.74), core * 0.85) * band * 0.125;
+  // the two Magellanic clouds, low in the south
+  float m1 = distance(q, vec3(0.0549, -0.9382, -0.3416)), m2 = distance(q, vec3(0.2879, -0.9553, -0.0676));
+  c += vec3(0.75, 0.82, 1.0) * (exp(-m1 * m1 / 0.0022) * 0.085 + exp(-m2 * m2 / 0.0007) * 0.055) * (0.4 + n3.a);
+  c *= uExp;
+  float al = 0.0;
+  // the moon: lit by the same sun, so its phase is right; the seas of its near side; the Earth's light on its dark part
+  vec3 mx = normalize(cross(vec3(0.0, 1.0, 0.0), uMoon)), my = cross(uMoon, mx); vec2 e = vec2(dot(d, -mx), dot(d, my)) / 0.00475; float r2 = dot(e, e);
+  float edge = fwidth(e.x) + fwidth(e.y);
+  if (dot(d, uMoon) > 0.9 && r2 < 1.3) {
+    vec3 n = vec3(e, sqrt(max(1.0 - r2, 0.0))), ng = -mx * n.x + my * n.y - uMoon * n.z;
+    float sea = blot(n, -0.42, 0.42, 0.30) + blot(n, 0.20, 0.47, 0.19) + blot(n, 0.40, 0.14, 0.23) + blot(n, 0.72, 0.29, 0.10) + blot(n, -0.68, 0.10, 0.32) + blot(n, -0.26, -0.30, 0.22) + blot(n, -0.58, -0.38, 0.12) + blot(n, 0.66, -0.08, 0.17) + blot(n, 0.50, -0.26, 0.11);
+    float ray = exp(-dot(n.xy - vec2(-0.14, -0.68), n.xy - vec2(-0.14, -0.68)) * 60.0), li = dot(ng, uSun);
+    vec3 m = vec3(1.0, 0.975, 0.93) * (0.60 - 0.30 * min(sea, 1.0) + 0.22 * ray + 0.16 * (texture(tVol, n * 1.7).a - 0.5)) * (pow(max(li, 0.0), 0.65) * 1.25) + vec3(0.010, 0.014, 0.022);
+    al = 1.0 - smoothstep(1.0 - edge * 0.5, 1.0 + edge * 0.5, sqrt(r2)); c = mix(c, finish(m), al);
+  }
+  // the sun: a small disc, brighter than the picture can hold
+  float s = acos(clamp(dot(d, uSun), -1.0, 1.0)), sw = clamp(fwidth(s), 1e-5, 0.002);
+  c += vec3(1.0, 0.985, 0.95) * (1.0 - smoothstep(0.0052 - sw, 0.0052 + sw, s)) * 1.4;
+  c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;   // (no steps in the dark)
+  gl_FragColor = vec4(max(c, 0.0) * (1.0 - 0.4 * uDim) * uA, al * uA);
+}` });
+    const sky = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), dome); sky.name = 'sky'; sky.renderOrder = -10;
+    // ---- the stars: points of a pixel or two, the brightest a little larger
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(D.P, 3)); sg.setAttribute('aC', new THREE.BufferAttribute(D.C, 4));
+    const smat = mat('stars', {
+      uniforms: X, more: add, vs: FAR + `
+attribute vec4 aC; uniform vec2 uSid; uniform vec3 uMoon, uEye, uSun; uniform float uPx; varying vec4 vC;
+void main() {
+  vec3 d = vec3(uSid.x * position.x + uSid.y * position.z, position.y, uSid.x * position.z - uSid.y * position.x);
+  float hr = clamp(uPx / 420.0, 1.0, 2.4), s = (2.3 + 1.7 * min(aC.a, 1.5)) * hr;      // (the same size on a fine screen)
+  vC = vec4(aC.rgb, min(0.06 + aC.a * 3.0, 1.8)); if (dot(d, uMoon) > 0.999988) vC.a = 0.0;   // (none shines through the moon)
+  // nor through lit air: where the way to it passes the globe nearest, how high that is and whether it is day there
+  vec3 q = uEye + d * max(-dot(uEye, d), 0.0); float h = length(q); vC.a *= 1.0 - exp(-max(h - 1.0, 0.0) * 32.0) * smoothstep(-0.22, 0.05, dot(q / h, uSun));
+  gl_PointSize = s + 1.0; gl_Position = far(d);
+}`,
+      fs: `
+uniform float uExp; varying vec4 vC;
+void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float a = exp(-dot(q, q) * 3.0) * vC.a; gl_FragColor = vec4(vC.rgb * a * uExp * (1.0 - 0.5 * uDim) * uA, 0.0); }` });
+    const stars = new THREE.Points(sg, smat); stars.name = 'stars'; stars.renderOrder = -9;
+    // ---- the glare round the sun, in the lens, so over everything: gone when the globe hides the disc, red as it goes
+    const gg = new THREE.PlaneGeometry(2, 2), gmat = mat('glare', {
+      uniforms: X, side: THREE.DoubleSide, more: Object.assign({ depthTest: false }, add), vs: FAR + `
+uniform vec3 uEye, uSun; varying vec2 vQ; varying vec4 vG;
+void main() {
+  float al = dot(uEye, uSun), b = sqrt(max(dot(uEye, uEye) - al * al, 0.0)), t = -al;      // where the ray to the sun passes the globe nearest
+  float seen = t < 0.0 ? 1.0 : smoothstep(1.0 - 0.0052 * t, 1.0 + 0.0052 * t, b), low = t < 0.0 ? 0.0 : smoothstep(1.045, 1.0, b);
+  vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), uSun)), u = cross(uSun, r); vQ = position.xy;
+  vG = vec4(mix(vec3(1.0, 0.95, 0.86), vec3(1.0, 0.56, 0.24), low), seen * mix(1.0, 0.75, low));
+  gl_Position = seen > 0.0 ? far(normalize(uSun + (r * position.x + u * position.y) * 0.30)) : vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fs: `
+varying vec2 vQ; varying vec4 vG;
+void main() {
+  float r = length(vQ), f = 1.0 - r; if (f <= 0.0) discard;
+  float g = 0.62 * exp(-r * 26.0) + 0.17 * exp(-r * 7.5) + 0.045 * f;
+  vec3 c = mix(vG.rgb, vec3(1.0), 0.5 * exp(-r * 40.0)) * g * f * vG.a;
+  c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0 * f;
+  gl_FragColor = vec4(max(c, 0.0) * (1.0 - 0.5 * uDim) * uA, 0.0);
+}` });
+    const glare = new THREE.Mesh(gg, gmat); glare.name = 'glare'; glare.renderOrder = 9;
+    for (const m of [sky, stars, glare]) { m.frustumCulled = false; group.add(m); }
+    function update(S) {
+      // the sun's place among the stars, from its height over the equator; the moon 136 degrees further along, a little north
+      const de = S.world_sunl * D2, ls = Math.asin(Math.max(-1, Math.min(1, Math.sin(de) / Math.sin(EPS)))), ra = Math.atan2(Math.sin(ls) * Math.cos(EPS), Math.cos(ls)), a = S.world_sun * D2 - ra;
+      X.uSid.value.set(Math.cos(a), Math.sin(a));
+      const lm = ls + 136 * D2, bm = 4 * D2, x = Math.cos(bm) * Math.cos(lm), y = Math.cos(bm) * Math.sin(lm), z = Math.sin(bm), Y = y * Math.cos(EPS) - z * Math.sin(EPS), Z = y * Math.sin(EPS) + z * Math.cos(EPS);
+      X.uMoon.value.set(x * Math.cos(a) - Y * Math.sin(a), Z, -(x * Math.sin(a) + Y * Math.cos(a)));
+      if (!W.xr && typeof GL !== 'undefined' && GL.stars) GL.stars.visible = false;   // (the app's own plain stars would double these)
+    }
+    // with the lit Earth filling the picture the stars are faint, as in every photograph; over the night side they come out
+    function look() {
+      group.visible = !W.xr; X.uEye.value.copy(W.eye); const d = Math.max(W.dist, 1), c = W.eye.dot(U.uSun.value) / d;
+      X.uExp.value = W.xr ? 0 : 1 - 0.52 * W.K.prog(c, -0.75, 0.55) * (1 - W.K.prog(d, 3, 9));
+    }
+    return { group, update, look };
+  };
+  make.prep = prep; return make;
+})();
+
+// The small life of the globe, what somebody finds who leans in (src/SPEC.md): ships on the great sea lanes with their
+// wakes, smoke over volcanoes, the aurora, lightning, two spacecraft, and a few things true to one place (wind turbines on
+// the Dogger Bank, balloons over Cappadocia, icebergs off Newfoundland, sperm whales off the Azores, the squid fleets'
+// lamps). LG.make's W in, { group, update(S, t), look() } out; the sky behind it all is SKY's (sets/sky.js).
+// Five draws: everything solid is one, its models kept as triangles in a small picture and drawn in pieces of CH triangles,
+// a piece an instance; the water's marks one; the smoke one; the aurora one; the lights one. Where a thing is, is worked
+// out on the graphics card from the time alone (place, below), so nothing is sent while the story runs.
+const LIFE = (() => {
+  const PAGE = LG.PAGE, D2 = Math.PI / 180, TAU = 2 * Math.PI, CH = 20, LN = 256, MW = 256;   // CH: triangles a piece; LN: a lane's samples; MW: the models' picture, vertices a row
+  // the great sea lanes, by hand: 'share of the ships | their kinds (c containers, t tanker, o ore, p passengers) | latitude,
+  // longitude[,room]': room: how far aside a ship may keep there, in thousandths of the radius (5 where nothing is said)
+  const LANES = [
+    '15|ccctp|51.95,3.35,1 51.42,2.35,1 50.98,1.5,.6 50.45,.1,1 50.1,-1.4,2 49.75,-3.6,2 49.2,-6.6 47.6,-20 43.2,-48 41.2,-60 40.25,-69.5 40.35,-73.2,1',   // the Channel to New York
+    '15|cccttp|48.75,-6.6 46.3,-8.2 43.6,-10.2,3 40,-10.3,3 37.1,-9.7,3 36.3,-8.2,3 35.95,-6.5,1 35.94,-5.55,.3 36,-4.4,1 36.25,-1.8,2 37.5,3 37.75,7.5,3 37.75,9.8,2 37.35,11.4,1 36.75,12.7,2 36.38,14.4,1.5 35.4,17 34.2,22,4 33.1,28 31.75,32.1,1',   // Finisterre, Gibraltar, Port Said
+    '20|ccctt|28.9,32.85,.4 28.2,33.35,.4 27.55,34.05,.6 26.4,35.1,1 23.8,36.9,3 20.2,38.5,3 17,40.35,1.5 15,41.75,1 13.6,42.75,.6 12.6,43.3,.4 12,44.2,1 12,47.5,2 13.2,51.3,3 13.1,54,3 11.7,58 8,72.4,3 5.55,80.2,2 5.75,86 6.15,94.6,2 5.6,97.6,2 4.1,99.55,1.5 2.75,101,.8 1.75,102.5,.5 1.17,103.35,.4 1.2,103.95,.4',   // Suez, Aden, Ceylon, Malacca
+    '15|ccctt|1.35,104.5,.6 3.2,105.1,1.5 6,107.4 9.5,109.9 14,112.4,3 18.5,116.8 20.7,119.6,3 21.5,121.5,2 24,126.2,3 26,129.2,2.5 29.5,132.6,2 32.4,135.5 34.2,138.7,1.5 34.75,139.7,.5',   // Singapore to Tokyo Bay
+    '9|cccto|14.5,113 18.6,114.7 21.4,115.8 22.6,117.7,2 24.3,119.4,1.2 26.2,121,2 28.8,123.2 31.1,123.2,3',   // the South China Sea to Shanghai
+    '12|cccc|34.6,140.9,2 36.8,146 43.5,165 46.7,180 46.2,-165 41.8,-142 36.2,-126 33.9,-121,2 33.55,-118.9,1',   // Yokohama to Los Angeles
+    '8|cco|34.9,129.6,1 37.3,132.4 40.3,137.6 41,139.7,1 41.36,140.3,.2 41.74,140.87,.2 41.55,141.6,1 41.6,143.4,2 42.6,146.5 47.6,162 50.6,178,2 51.6,-168 51,-150 49.3,-133 48.45,-125.4,1',   // Busan by Tsugaru to Vancouver
+    '9|tto|-6.6,104.4,1.5 -10,98 -20.5,72 -28.5,50 -34.6,30.5 -35.6,22,2 -34.9,17.6,3 -28,9 -5,-8.5 7,-15.5 14.8,-18.4,2 21.2,-18.6,2 28.6,-18.8,1 34,-13.9 38.7,-10.9,2 43.6,-10.9,2 48.4,-7.4',   // Sunda, the Cape, Dakar, the Channel
+    '13|ttttc|26.9,50.7,1 26.35,52.3,1 25.7,54.3,1 26.45,56,.4 26.74,56.5,.3 26.1,56.75,.4 25.4,57.3,1 24,59.6,1.5 21.5,61.8 13,56.5,2 3,48.6,3 -5,44.6,3 -10.2,42.2,2 -12.6,41.7,1.5 -17.5,41.3,2 -25,37.4,2 -31,31.8,2 -34.3,26.6,2 -35.3,21,2',   // the Gulf by Hormuz and the Mozambique Channel
+    '6|tttc|24.1,60.3,2 20,64.5 13.6,69.4,3 8.9,73.6,2 6.4,78,2 5.1,81.6',   // the Gulf to Ceylon
+    '8|cctp|40.1,-72.8,2 37.2,-74.2,2 30.5,-75.2 26,-73.9 24.3,-73.9,1 22.8,-74.75,.3 21.7,-74.45,1 20.1,-73.72,.6 18.7,-75.1,.8 15,-77.5 9.75,-79.95,1',   // New York by the Windward Passage to Panama
+    '6|ccct|8.35,-79.5,.8 7.1,-79.9,1 6.9,-81.6,2 8.7,-85.8,2 13.2,-92.5,2 15.7,-98,2 17.4,-102.7,2 19.4,-106.6,2 23.5,-111.8,2 27.6,-116.1,2 32.2,-118.4,1 33.35,-118.75,.6',   // Panama to Los Angeles
+    '8|cctt|9.75,-79.4,1 12.8,-74.8 16.9,-68.2,2 18.05,-67.52,.5 18.7,-67.75,1 19.5,-67.5,2 30,-50 43,-24 48.9,-8.4',   // Panama by the Mona Passage to the Channel
+    '7|ocot|-24.4,-46,1 -23.8,-42.4,2 -20.2,-38.6,2 -13,-37,3 -8,-33.9,2 -4.2,-34.2,2 4,-30.3 15.2,-27.4 27.5,-20.4,2 33,-14.6,2 36,-13 41,-11.6 45.5,-9.4 48.3,-6.9',   // Santos to Europe
+    '9|ooooc|-19.7,118.2,1 -16.5,117.3 -11,115.8 -8.7,115.75,.2 -7.6,116,1 -5,117.4,1.5 -2,118.2,1 .8,119,.6 3.2,120.8,1.5 5,121.75,1 6.3,121.5,.3 7.3,121.2,1 9,120.9,2 10.9,120.6,1 12.4,120.5,.4 13.5,119.9,1 14.8,119.3,1.5 18.5,119.5,1.5 21.5,120,1 23.6,119.05,.8 25.4,120.5,1 28.5,123.1 33,123.3 35.6,121.6,1.5',   // Port Hedland by Lombok and Makassar to Qingdao
+    '7|tttc|28.9,-94.3,1 27.2,-90.5 25,-85.4 24.05,-82.6,.8 23.95,-81,.5 24.9,-80.05,.3 26.8,-79.45,.3 28.8,-79.4,2 31.5,-77.3 36.5,-68 44.5,-42 48.6,-12',   // Houston, the Florida Straits, the Atlantic
+    '4|ctp|53.1,3.5,1.5 55,6,2 57.1,7.3,2 57.95,9.3,1 58.12,10.6,.8 57.85,11.05,.4 57.1,11.6,.4',   // the North Sea to Skagen
+    '4|ctp|54.75,13.8,.3 54.65,15,1 55.5,16.6,1.5 57,19.7,1 58.8,20.7,1 59.45,22.7,.5 59.85,25.3,.4 60,27.6,.4',   // the Baltic
+    '4|ppc|25.5,-79.95,.4 24.4,-79.2,.3 23.07,-78.1,.3 22.38,-76.95,.4 21.4,-75.7,.5 20.55,-73.5,.5 20.3,-70.5,1.5 19.2,-66.7,1 18.65,-65.2,.4',   // Miami to San Juan
+    '3|ppc|41.2,2.5,1 41.2,5 41.35,8,1 41.24,8.8,.4 41.3,9.2,.1 41.33,9.9,.6 41.2,11.3,1 40.55,13.4,.8',   // Barcelona, Bonifacio, Naples
+    '3|ppc|45.1,13,.6 44.2,13.6,1 43.2,14.9,.8 41.9,17.4,1 40.3,18.9,.4 38.7,19.8,1 36.9,20.9,1 35.95,22.6,.6 35.85,23.5,.6 36.25,25.05,.3',   // the Adriatic to Santorini
+    '3|pp|60.4,4.3,.6 62,4.05,1.5 64.5,8.3,1.5 67.2,11,1.5 68.4,12.2,1.5 69.9,16,1.5 71.35,24.5,1.5',   // Bergen to the North Cape
+    '5|cco|-37.2,150.7,1.5 -33.5,152.4,1.5 -28,154.4,1 -24.2,154,1 -19,150.2,1 -10.9,145.2,1',   // Sydney, inside the Barrier Reef's edge
+    '4|cc|-36.3,176.1,1.5 -33.5,-170 -26.6,-140 -20,-120 -5.2,-91 3,-85.2 6.6,-80.4,1',   // Auckland to Panama
+    '4|oct|-32.9,-72.1,1.5 -25,-71.4,2 -18.8,-71.5,2 -14.2,-77,2 -7.2,-81.3,1.5 -4.4,-82.2,1.5 1.5,-80.9,1.5 6.4,-79.4,1.5',   // Valparaiso to Panama
+  ];
+  // the lanes as sampled curves: LN places each, evenly spaced; x y z and the room; their lengths in radians
+  // (n more of them a call, onto what the last call gave)
+  function lanes(L = { T: new Float32Array(LN * LANES.length * 4), N: LANES.length, len: [], share: [], kinds: [] }, n = LANES.length) {
+    const { T, len, share, kinds } = L;
+    for (let k = len.length, end = Math.min(L.N, k + n); k < end; k++) {
+      const [w, ks, pts] = LANES[k].split('|'), q = pts.split(' ').map(s => { const [la, lo, r] = s.split(',').map(Number); return LG.dir(la, lo).concat((r || 5) / 1000); });
+      let P = [];
+      for (let i = 0; i + 1 < q.length; i++) {
+        const a = q[i], b = q[i + 1], th = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), n = Math.max(1, Math.ceil(th / 0.005));
+        for (let j = 0; j < n; j++) { const s = j / n, u = Math.sin((1 - s) * th) / Math.sin(th), v = Math.sin(s * th) / Math.sin(th); P.push([u * a[0] + v * b[0], u * a[1] + v * b[1], u * a[2] + v * b[2], a[3] + (b[3] - a[3]) * s]); }
+      }
+      P.push(q[q.length - 1]);
+      for (let it = 0; it < 7; it++) P = P.map((p, i) => (i && i < P.length - 1 ? p.map((x, c) => 0.25 * P[i - 1][c] + 0.5 * x + 0.25 * P[i + 1][c]) : p));   // the corners rounded
+      const s = [0]; for (let i = 1; i < P.length; i++) s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]));
+      const all = s[s.length - 1]; let j = 0;
+      for (let i = 0; i < LN; i++) {
+        const x = all * i / (LN - 1); while (j < s.length - 2 && s[j + 1] < x) j++;
+        const f = Math.min(1, (x - s[j]) / (s[j + 1] - s[j])), a = P[j], b = P[j + 1], o = 4 * (LN * k + i), c = a.map((v, m) => v + (b[m] - v) * f), l = Math.hypot(c[0], c[1], c[2]);
+        T[o] = c[0] / l; T[o + 1] = c[1] / l; T[o + 2] = c[2] / l; T[o + 3] = c[3];
+      }
+      len.push(all); share.push(+w); kinds.push(ks);
+    }
+    return L;
+  }
+  // the ships: each on its lane, one way or the other, keeping to starboard; [lane, start, laps a second, aside, kind, length, dice]
+  function fleet(L, n, seed) {
+    const r = AIRNET.mulberry(seed), sum = L.share.reduce((a, b) => a + b, 0), out = []; let acc = 0;
+    L.share.forEach((w, k) => {
+      const from = Math.round(acc / sum * n); acc += w; const m = Math.round(acc / sum * n) - from;
+      // all go at one speed, so two ships that go opposite ways on a lane always meet at the same two places: never in a
+      // strait too narrow for both, and where most of a lane is that narrow they all go one way
+      const room = u => L.T[4 * (LN * k + Math.round((u - Math.floor(u)) * (LN - 1))) + 3], met = [[], []];
+      let slim = 0; for (let i = 0; i < 64; i++) if (room(i / 64) < 0.0009) slim++;
+      const one = slim > 5, turn = i => (one ? k & 1 : i & 1), gap = 0.024 / L.len[k];
+      for (let i = 0; i < m; i++) {
+        let u = 0; for (let j = 0; j < 60; j++) {
+          u = (i + 0.5 + (0.7 + 0.02 * j) * (r() - 0.5)) / m;
+          if (!met[turn(i)].some(q => { const d = Math.abs(u - q) % 1; return Math.min(d, 1 - d) < gap; }) && !met[1 - turn(i)].some(q => room((u + q) / 2) < 0.0009 || room((u + q + 1) / 2) < 0.0009)) break;
+        }
+        met[turn(i)].push(u);
+        const kind = L.kinds[k][Math.floor(r() * L.kinds[k].length)], size = { c: 0.0088, t: 0.0079, o: 0.0076, p: 0.0068 }[kind] * (0.86 + 0.28 * r()), way = turn(i) ? -1 : 1;
+        out.push([k, u, way * 0.00042 / L.len[k], 0.0012 + 0.0026 * r(), kind, size, r()]);
+      }
+    });
+    return out;
+  }
+
+  // ================= the models: triangles with a colour, a kind of surface (M) and a part that moves (P) =================
+  // x forward, y up, z to starboard; a ship's length is 1, the waterline y 0
+  const M = { plain: 0, boxes: 1, decks: 2, solar: 3, lamp: 4, ice: 5, metal: 6, gore: 7, hull: 8, wet: 9, boats: 10 }, ROTOR = 1, WING = 2;
+  function model() {
+    const V = [], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    // a triangle, its corners anticlockwise from outside; ns: the corners' normals (flat when none)
+    const tri = (a, b, c, col, m, part, ns) => {
+      const n = unit(cross(sub(b, a), sub(c, a))), rgb = Math.round(col[0] * 255) + 256 * Math.round(col[1] * 255) + 65536 * Math.round(col[2] * 255);
+      [a, b, c].forEach((p, i) => { const q = ns ? ns[i] : n; V.push(p[0], p[1], p[2], rgb, q[0], q[1], q[2], (m || 0) + 16 * (part || 0)); });
+    };
+    const quad = (a, b, c, d, col, m, part, ns) => { tri(a, b, c, col, m, part, ns && [ns[0], ns[1], ns[2]]); tri(a, c, d, col, m, part, ns && [ns[0], ns[2], ns[3]]); };
+    // a box from one corner to the other; leave: the faces left out (of 'udfasp': up, down, fore, aft, starboard, port)
+    const box = (x0, x1, y0, y1, z0, z1, col, m, part, leave = 'd') => {
+      const f = (k, ...p) => { if (!leave.includes(k)) quad(...p, col, m, part); };
+      f('u', [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]); f('d', [x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1]);
+      f('f', [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]); f('a', [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
+      f('s', [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); f('p', [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]);
+    };
+    // a round body along an axis (0 x, 1 y, 2 z): rings [place, radius] in a row, n sides, round normals; lids: 0 none, 1 far, 2 near, 3 both
+    const turn = (axis, rings, n, at, col, m, part, lids = 3) => {
+      const put = (u, r, a) => { const c = r * Math.cos(a), s = r * Math.sin(a), p = axis === 0 ? [u, c, s] : axis === 1 ? [s, u, c] : [c, s, u]; return [p[0] + at[0], p[1] + at[1], p[2] + at[2]]; };
+      const nor = (i, a) => { const j = Math.min(i, rings.length - 2), dx = rings[j + 1][0] - rings[j][0], dr = rings[j + 1][1] - rings[j][1], l = Math.hypot(dx, dr) || 1, c = dx / l * Math.cos(a), s = dx / l * Math.sin(a), u = -dr / l; return axis === 0 ? [u, c, s] : axis === 1 ? [s, u, c] : [c, s, u]; };
+      const mean = (i, a) => { const p = nor(i, a), q = i ? nor(i - 1, a) : p; return unit([p[0] + q[0], p[1] + q[1], p[2] + q[2]]); };
+      for (let i = 0; i + 1 < rings.length; i++) for (let k = 0; k < n; k++) {
+        const a = TAU * k / n, b = TAU * (k + 1) / n, [u, r] = rings[i], [v, q] = rings[i + 1], N = [mean(i, a), mean(i, b), mean(i + 1, b), mean(i + 1, a)], A = put(u, r, a), B = put(u, r, b), C = put(v, q, b), E = put(v, q, a);
+        if (r > 1e-6) tri(A, B, C, col, m, part, [N[0], N[1], N[2]]); if (q > 1e-6) tri(A, C, E, col, m, part, [N[0], N[2], N[3]]);
+      }
+      const e = rings.length - 1;
+      for (let k = 1; k + 1 < n; k++) { const at3 = (u, r) => [put(u, r, 0), put(u, r, TAU * k / n), put(u, r, TAU * (k + 1) / n)]; if (lids & 1) tri(...at3(...rings[e]), col, m, part); if (lids & 2) { const [a, b, c] = at3(...rings[0]); tri(a, c, b, col, m, part); } }
+    };
+    return { V, tri, quad, box, turn };
+  }
+  // a ship's hull from its half breadths at stations from the stern on: [x, at the deck, at the waterline, deck height]
+  function hull(m, S, deck, keel = -0.055) {
+    const nor = (i, k) => { const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)], dx = b[0] - a[0], dz = b[k] - a[k], y = 0.6 * (S[i][2] - S[i][1]) / 0.05, l = Math.hypot(dx, dz, y * dx) || 1; return [-dz / l, y * dx / l, dx / l]; };
+    for (let i = 0; i + 1 < S.length; i++) {
+      const [x0, d0, w0, h0, r0 = 0] = S[i], [x1, d1, w1, h1, r1 = 0] = S[i + 1], n0 = nor(i, 1), n1 = nor(i + 1, 1), f = n => [n[0], n[1], -n[2]];
+      m.quad([x0 - r0, keel, w0], [x1 - r1, keel, w1], [x1, h1, d1], [x0, h0, d0], [1, 1, 1], M.hull, 0, [n0, n1, n1, n0]);
+      m.quad([x1 - r1, keel, -w1], [x0 - r0, keel, -w0], [x0, h0, -d0], [x1, h1, -d1], [1, 1, 1], M.hull, 0, [f(n1), f(n0), f(n0), f(n1)]);
+      if (d1 > 1e-4) m.quad([x0, h0, -d0], [x0, h0, d0], [x1, h1, d1], [x1, h1, -d1], deck); else m.tri([x0, h0, -d0], [x0, h0, d0], [x1, h1, 0], deck);
+    }
+    const [x, d, w, h] = S[0]; m.quad([x, keel, -w], [x, keel, w], [x, h, d], [x, h, -d], [1, 1, 1], M.hull);
+  }
+  const WHITE = [0.50, 0.50, 0.48], STEEL = [0.26, 0.26, 0.26], LAMP = [1, 0.86, 0.62], FRONT = 'udasp';
+  const MODELS = {
+    // a large container ship: the bridge forward, the funnel aft, boxes in stacks (their colours: the program's, a box a cell)
+    c(m, full) {
+      const S = full ? [[-0.5, 0.062, 0.040, 0.050], [-0.40, 0.071, 0.060, 0.050], [-0.2, 0.072, 0.071, 0.050], [0.22, 0.072, 0.070, 0.050], [0.36, 0.064, 0.046, 0.051], [0.45, 0.041, 0.018, 0.060, 0.012], [0.5, 0, 0, 0.066, 0.035]] : [[-0.5, 0.064, 0.045, 0.050], [0.24, 0.072, 0.070, 0.050], [0.42, 0.050, 0.030, 0.056], [0.5, 0, 0, 0.062, 0.03]];
+      hull(m, S, [0.10, 0.055, 0.045]);
+      const X = 0.0386, Y = 0.0172, Z = 0.0204, st = (a, b, tiers, rows, z = 0) => m.box((a + 0.04) * X, (b - 0.04) * X, 0.052, 3 * Y + (tiers + 0.92) * Y - 0.05 + 0.049, (z - rows + 0.04) * Z, (z + rows - 0.04) * Z, [1, 1, 1], M.boxes);
+      if (full) for (const [a, b, t, w, z] of [[-12, -10, 2, 3, 0], [-10, -9, 3, 3, 0], [-7, -4, 4, 3.5, 0], [-4, -2, 3, 3.5, 0], [-4, -3, 4, 2, 0.5], [-2, 1, 4, 3.5, 0], [1, 3, 3, 3.5, 0], [1, 2, 4, 2, -1.5], [5, 7, 3, 3.5, 0], [7, 9, 2, 3, 0]]) st(a, b, t, w, z);
+      else for (const [a, b, t, w] of [[-12, -9, 2, 3], [-7, -2, 4, 3.5], [-2, 3, 3, 3.5], [5, 9, 2, 3]]) st(a, b, t, w);
+      m.box(3.3 * X, 4.3 * X, 0.05, 0.165, -0.050, 0.050, WHITE, M.decks); if (full) m.box(3.5 * X, 4.4 * X, 0.150, 0.162, -0.073, 0.073, WHITE);
+      m.box(-8.6 * X, -7.5 * X, 0.05, full ? 0.118 : 0.14, -0.045, 0.045, WHITE, M.plain); if (!full) return;
+      m.box(-8.4 * X, -7.7 * X, 0.118, 0.150, -0.016, 0.016, [1, 1, 1], M.hull);
+      m.box(4.31 * X, 4.32 * X, 0.146, 0.152, -0.045, 0.045, LAMP, M.lamp, 0, FRONT);
+    },
+    // a tanker, low in the water: the pipes along its red deck, everything else aft
+    t(m, full) {
+      hull(m, full ? [[-0.5, 0.060, 0.038, 0.036], [-0.38, 0.082, 0.070, 0.036], [-0.2, 0.086, 0.085, 0.036], [0.30, 0.086, 0.085, 0.036], [0.42, 0.066, 0.060, 0.039], [0.48, 0.034, 0.030, 0.047], [0.5, 0, 0, 0.049]] : [[-0.5, 0.066, 0.05, 0.036], [0.32, 0.086, 0.085, 0.036], [0.45, 0.056, 0.05, 0.043], [0.5, 0, 0, 0.049]], [0.135, 0.044, 0.030]);
+      const P = [0.24, 0.215, 0.18];
+      m.box(-0.29, 0.38, 0.036, 0.046, -0.010, 0.010, P, M.plain, 0, 'dfa'); m.box(0.01, 0.045, 0.036, 0.049, -0.078, 0.078, P, M.plain);
+      if (full) { for (const z of [-0.026, 0.021]) m.box(-0.27, 0.30, 0.036, 0.042, z, z + 0.005, P, 0, 0, 'dfa'); for (const x of [-0.16, 0.19]) m.box(x, x + 0.008, 0.036, 0.045, -0.074, 0.074, P, 0, 0, 'dsp'); m.box(0.022, 0.028, 0.036, 0.085, 0.034, 0.040, P, 0, 0, 'du'); }
+      m.box(-0.415, -0.330, 0.036, 0.120, -0.052, 0.052, WHITE, M.decks); if (full) m.box(-0.385, -0.338, 0.106, 0.118, -0.082, 0.082, WHITE);
+      m.box(-0.475, -0.430, 0.036, 0.122, -0.020, 0.020, [1, 1, 1], M.hull); m.box(-0.329, -0.328, 0.104, 0.110, -0.048, 0.048, LAMP, M.lamp, 0, FRONT);
+    },
+    // an ore carrier: seven hatches in a row
+    o(m, full) {
+      hull(m, full ? [[-0.5, 0.058, 0.038, 0.044], [-0.38, 0.080, 0.070, 0.044], [0.32, 0.081, 0.080, 0.044], [0.43, 0.060, 0.052, 0.048], [0.5, 0, 0, 0.057]] : [[-0.5, 0.064, 0.05, 0.044], [0.34, 0.081, 0.08, 0.044], [0.5, 0, 0, 0.055]], [0.105, 0.052, 0.040]);
+      const n = full ? 7 : 5; for (let i = 0; i < n; i++) { const w = 0.70 / n, x = -0.31 + i * w; m.box(x, x + w * 0.76, 0.044, 0.056, -0.044, 0.044, [0.165, 0.072, 0.050], 0, 0, 'da'); }
+      m.box(-0.415, -0.345, 0.044, 0.128, -0.050, 0.050, WHITE, M.decks); if (full) m.box(-0.39, -0.35, 0.114, 0.126, -0.078, 0.078, WHITE);
+      m.box(-0.470, -0.428, 0.044, 0.124, -0.018, 0.018, [1, 1, 1], M.hull); m.box(-0.344, -0.343, 0.110, 0.117, -0.046, 0.046, LAMP, M.lamp, 0, FRONT);
+    },
+    // a liner: decks of balconies, the lifeboats along them, pools on the roof
+    p(m, full) {
+      hull(m, full ? [[-0.5, 0.054, 0.040, 0.052], [-0.36, 0.060, 0.058, 0.052], [0.20, 0.060, 0.058, 0.052], [0.36, 0.048, 0.034, 0.056], [0.45, 0.026, 0.012, 0.064, 0.02], [0.5, 0, 0, 0.068, 0.05]] : [[-0.5, 0.056, 0.045, 0.052], [0.22, 0.060, 0.058, 0.052], [0.40, 0.038, 0.022, 0.058], [0.5, 0, 0, 0.066, 0.04]], [0.28, 0.21, 0.15]);
+      const slope = (x0, x1, y0, y1, z, k, col, mt) => {   // a deckhouse with a raked front
+        m.quad([x0, y1, -z], [x0, y1, z], [x1 - k, y1, z], [x1 - k, y1, -z], [0.33, 0.30, 0.25]); m.quad([x1, y0, z], [x1, y0, -z], [x1 - k, y1, -z], [x1 - k, y1, z], col, mt); m.quad([x0, y0, -z], [x0, y0, z], [x0, y1, z], [x0, y1, -z], col, mt);
+        m.quad([x0, y0, z], [x1, y0, z], [x1 - k, y1, z], [x0, y1, z], col, mt); m.quad([x1, y0, -z], [x0, y0, -z], [x0, y1, -z], [x1 - k, y1, -z], col, mt);
+      };
+      slope(-0.47, 0.335, 0.052, 0.118, 0.0555, 0.035, WHITE, M.decks); slope(-0.43, 0.275, 0.118, 0.142, 0.046, 0.03, WHITE, M.decks);
+      m.quad([0.02, 0.1428, -0.018], [0.02, 0.1428, 0.018], [0.10, 0.1428, 0.018], [0.10, 0.1428, -0.018], [0.03, 0.20, 0.27]);
+      if (full) { m.quad([-0.40, 0.1428, -0.013], [-0.40, 0.1428, 0.013], [-0.355, 0.1428, 0.013], [-0.355, 0.1428, -0.013], [0.03, 0.20, 0.27]); m.box(0.17, 0.235, 0.142, 0.155, -0.040, 0.040, WHITE, M.decks); m.box(0.12, 0.128, 0.142, 0.190, -0.003, 0.003, WHITE, 0, 0, 'du'); for (const z of [-0.0585, 0.0585]) m.box(-0.30, 0.19, 0.0625, 0.0675, z - 0.0028, z + 0.0028, [0.42, 0.12, 0.022], M.boats, 0, z > 0 ? 'dfap' : 'dfas'); }
+      m.box(-0.31, -0.225, 0.142, 0.196, -0.017, 0.017, [1, 1, 1], M.hull);
+    },
+    // a wind turbine: the height of its hub is 1; the yellow foot every one at sea has; the rotor turns
+    w(m, full) {
+      const n = full ? 5 : 4; m.turn(1, [[-0.10, 0.036], [0.13, 0.036]], n, [0, 0, 0], [0.46, 0.27, 0.02], 0, 0, 1); m.turn(1, [[0.13, 0.026], [0.98, 0.016]], n, [0, 0, 0], [0.56, 0.57, 0.57], 0, 0, 0);
+      m.box(-0.09, 0.055, 0.965, 1.03, -0.028, 0.028, [0.56, 0.57, 0.57], 0, 0, '');
+      for (let k = 0; k < 3; k++) {
+        const a = TAU * k / 3, at = (r, z, x) => [0.075 + x, 1 + r * Math.cos(a) - z * Math.sin(a), r * Math.sin(a) + z * Math.cos(a)], c = [0.58, 0.59, 0.59];
+        const A = at(0.02, -0.018, 0), B = at(0.02, 0.018, 0), q = full ? 0.24 : 0.04, C = at(q, 0.036, 0.006), E = at(0.82, 0.006, -0.01), F = at(q, -0.022, -0.006);
+        if (!full) { m.tri(F, C, E, c, 0, ROTOR); m.tri(C, F, E, c, 0, ROTOR); continue; }
+        m.tri(A, B, C, c, 0, ROTOR); m.tri(A, C, F, c, 0, ROTOR); m.tri(F, C, E, c, 0, ROTOR); m.tri(B, A, C, c, 0, ROTOR); m.tri(C, A, F, c, 0, ROTOR); m.tri(C, F, E, c, 0, ROTOR);
+      }
+      if (full) m.turn(0, [[0.055, 0.026], [0.105, 0.0]], 5, [0, 1, 0], [0.55, 0.55, 0.55], 0, ROTOR, 0);
+    },
+    // a hot-air balloon, 1 high
+    b(m, full) {
+      const R = [[0.20, 0.045], [0.33, 0.16], [0.48, 0.275], [0.64, 0.335], [0.80, 0.30], [0.93, 0.175], [1, 0]]; m.turn(1, full ? R : [R[0], R[2], R[3], R[4], R[6]], full ? 10 : 7, [0, 0, 0], [1, 1, 1], M.gore, 0, 0);
+      m.box(-0.035, 0.035, 0, 0.06, -0.035, 0.035, [0.13, 0.066, 0.028]);
+    },
+    // an iceberg with pinnacles, and one from an ice shelf, flat as a table
+    i(m, full) { berg(m, full ? 11 : 8, 5, (a, u, r) => [0.5 * (1 - 0.72 * u) * (0.75 + 0.5 * r), 0.36 * u * (0.55 + 0.75 * Math.max(0, Math.cos(a - 0.6)) + 0.35 * r)]); },
+    j(m, full) { berg(m, full ? 14 : 8, 9, (a, u, r) => [0.5 * (1 - 0.05 * Math.min(1, 1.4 * u) - 0.97 * Math.max(0, 1.4 * u - 0.4) * (u > 0.99 ? 1 : 0)) * (0.82 + 0.3 * r) * (1 - 0.35 * Math.abs(Math.sin(a))), 0.115 * Math.min(1, u * 1.5)]); },
+    // Stromboli: the map's own island is too small to be drawn, and its smoke cannot rise from the sea
+    k(m, full) { berg(m, full ? 11 : 8, 3, (a, u, r) => [0.5 * (1 - 0.93 * u) * (0.86 + 0.28 * r * (1 - u)), 0.44 * Math.pow(u, 1.5)], u => (u < 0.2 ? [0.075, 0.092, 0.036] : u < 0.6 ? [0.105, 0.100, 0.055] : [0.105, 0.088, 0.072]), M.plain); },
+    // a sperm whale's back with its low hump, and the flukes that show as it goes down
+    h(m, full) {
+      const c = [0.022, 0.024, 0.028], n = full ? 9 : 6, R = [[-0.42, 0.014], [-0.30, 0.040], [-0.10, 0.076], [0.12, 0.096], [0.34, 0.090], [0.46, 0.052], [0.49, 0]]; m.turn(0, full ? R : [R[0], R[2], R[3], R[4], R[6]], n, [0, 0, 0], c, M.wet, 0, 2);
+      m.tri([-0.13, 0.066, 0.012], [-0.03, 0.082, 0], [-0.12, 0.098, 0], c, M.wet); m.tri([-0.03, 0.082, 0], [-0.13, 0.066, -0.012], [-0.12, 0.098, 0], c, M.wet);
+      for (const s of [1, -1]) for (const f of [1, -1]) { const A = [-0.40, 0, 0], B = [-0.49, 0.004, 0.155 * s], C = [-0.455, 0, 0.004 * s], E = [-0.43, 0.004, 0.10 * s]; if (s * f > 0) { m.tri(A, C, B, c, M.wet); m.tri(A, B, E, c, M.wet); } else { m.tri(A, B, C, c, M.wet); m.tri(A, E, B, c, M.wet); } }
+    },
+    // the International Space Station; 1 is its truss from end to end (109 m), x the way it flies, the truss across
+    s(m, full) {
+      const foil = [0.40, 0.395, 0.375], n = full ? 10 : 6, tube = (x0, x1, r, col = foil) => m.turn(0, [[x0, r * 0.62], [x0 + 0.008, r], [x1 - 0.008, r], [x1, r * 0.62]].slice(full ? 0 : 1, full ? 4 : 3), n, [0, -0.032, 0], col, M.metal);
+      tube(-0.345, -0.222, 0.0195, [0.36, 0.345, 0.305]); tube(-0.222, -0.112, 0.0190, [0.36, 0.31, 0.245]); if (full) m.turn(0, [[-0.112, 0.017], [-0.092, 0.010]], 8, [0, -0.032, 0], [0.2, 0.2, 0.2], 0, 0, 0); tube(-0.092, -0.040, 0.0215); tube(-0.040, 0.040, 0.0205); tube(0.040, 0.108, 0.0205);
+      m.turn(2, [[0.018, 0.0205], [0.086, 0.0205]], n, [0.075, -0.032, 0], foil, M.metal, 0, 1); m.turn(2, [[-0.122, 0.0205], [-0.018, 0.0205]], n, [0.075, -0.032, 0], [0.42, 0.41, 0.39], M.metal, 0, 2);
+      if (full) {
+        m.box(0.055, 0.095, -0.050, -0.032, -0.178, -0.122, [0.30, 0.28, 0.24], M.metal, 0, ''); m.turn(1, [[-0.012, 0.0195], [0.022, 0.0195]], 8, [0.075, 0, -0.095], foil, M.metal, 0, 1);
+        m.turn(0, [[0.108, 0.011], [0.122, 0.018], [0.152, 0.018], [0.166, 0.009]], 9, [0, -0.032, 0], WHITE, M.plain);                          // a Dragon at the front
+        m.turn(1, [[-0.112, 0.009], [-0.090, 0.013], [-0.052, 0.012]], 7, [-0.150, 0, 0], [0.26, 0.28, 0.25], 0, 0, 2);                         // a Soyuz below
+        for (const s of [1, -1]) m.box(-0.158, -0.144, -0.106, -0.105, s > 0 ? 0.012 : -0.060, s > 0 ? 0.060 : -0.012, [0.03, 0.04, 0.11], M.solar, 0, '');
+        m.turn(2, [[-0.062, 0.0205], [-0.018, 0.0205]], 9, [-0.066, -0.032, 0], foil, M.metal, 0, 2);
+        for (const s of [1, -1]) m.box(-0.296, -0.262, -0.0325, -0.0315, s > 0 ? 0.021 : -0.135, s > 0 ? 0.135 : -0.021, [0.035, 0.05, 0.13], M.solar, 0, '');
+      }
+      m.box(-0.012, 0.012, -0.010, 0.012, -0.5, 0.5, [0.29, 0.28, 0.26], M.metal, 0, '');
+      for (const s of [1, -1]) {
+        for (const z of full ? [0.062, 0.095, 0.128] : [0.095]) { const w = full ? 0.0145 : 0.045; m.box(-0.235, -0.030, 0.0005, 0.0030, s * z - w, s * z + w, [0.50, 0.50, 0.49], M.plain, 0, ''); }
+        for (const z of [0.285, 0.445]) for (const e of [1, -1]) {
+          const x0 = 0.024, x1 = 0.336, c = [0.25, 0.134, 0.044];
+          for (const k of full ? [1, -1] : [0]) { const zc = s * z + k * 0.0285, w = k ? 0.0255 : 0.054; m.box(e > 0 ? x0 : -x1, e > 0 ? x1 : -x0, -0.0009, 0.0009, zc - w, zc + w, c, M.solar, WING, 'fasp'); }
+          if (full) m.box(e > 0 ? 0.01 : -x1, e > 0 ? x1 : -0.01, -0.0022, 0.0022, s * z - 0.0022, s * z + 0.0022, [0.34, 0.34, 0.34], M.metal, WING, '');
+        }
+      }
+    },
+    // the Hubble telescope: a silver tube, its lid open, two wings
+    u(m, full) {
+      const n = full ? 12 : 5; m.turn(0, [[-0.30, 0.125], [-0.02, 0.125], [0.0, 0.092], [0.46, 0.092]], n, [0, 0, 0], [0.34, 0.345, 0.36], M.metal, 0, 2); m.turn(0, [[0.4601, 0.0], [0.46, 0.091]].reverse(), n, [0, 0, 0], [0.02, 0.02, 0.02], 0, 0, 0);
+      m.quad([0.46, -0.08, 0.09], [0.46, 0.08, 0.09], [0.57, 0.08, 0.20], [0.57, -0.08, 0.20], [0.32, 0.32, 0.33], M.metal); m.quad([0.46, 0.08, 0.09], [0.46, -0.08, 0.09], [0.57, -0.08, 0.20], [0.57, 0.08, 0.20], [0.32, 0.32, 0.33], M.metal);
+      for (const s of [1, -1]) m.box(-0.13, 0.13, -0.004, 0.004, s > 0 ? 0.17 : -0.45, s > 0 ? 0.45 : -0.17, [0.045, 0.055, 0.14], M.solar, WING, 'fasp'); if (full) m.box(-0.008, 0.008, -0.008, 0.008, -0.2, 0.2, STEEL, 0, 0, '');
+    },
+  };
+  // an iceberg's shell: n sides, rings from under the water to its top; f(angle, height 0..1, dice) -> [radius, height]
+  function berg(m, n, seed, f, tint = () => WHITE, kind = M.ice) {
+    const r = AIRNET.mulberry(seed), U = [0, 0.3, 0.66, 1], dice = U.map(() => Array.from({ length: n }, () => r())), at = (i, k) => { const a = TAU * k / n, [d, h] = f(a, U[i], dice[i][k % n]); return [d * Math.sin(a), h - (i ? 0 : 0.08), d * Math.cos(a)]; };
+    for (let i = 0; i + 1 < U.length; i++) for (let k = 0; k < n; k++) m.quad(at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k), tint(U[i]), kind);
+    let top = [0, 0, 0]; for (let k = 0; k < n; k++) at(3, k).forEach((v, c) => { top[c] += v / n; }); for (let k = 0; k < n; k++) m.tri(at(3, k), at(3, k + 1), top, tint(1), kind);
+  }
+
+  // ================= what is where =================
+  // smoking mountains: [latitude, longitude, size, brightness of the smoke, the wind blows towards (degrees from north), glow]
+  const SMOKE = [[37.751, 14.994, 1, 0.62, 118, 0.5], [38.79, 15.21, 0.5, 0.52, 110, 1], [31.593, 130.657, 0.95, 0.34, 70, 0.4], [19.10, -98.62, 1.05, 0.46, 60, 0.4], [19.421, -155.287, 0.7, 0.70, 235, 1], [-77.53, 167.05, 0.8, 0.80, 320, 0.8], [-7.54, 110.446, 0.8, 0.44, 285, 0.5], [-39.42, -71.93, 0.75, 0.62, 105, 0.7]];
+  const BERGS = [[51.6, -50.6, 0.0042], [50.3, -49.2, 0.0031], [49.1, -50.9, 0.0052], [48.2, -48.4, 0.0036], [47.1, -47.1, 0.0026], [53.1, -51.8, 0.0047], [46.2, -48.2, 0.0022], [50.9, -52.6, 0.0027], [-60.6, -47.5, 0.0088, 1], [-58.4, -41.2, 0.0066, 1], [-62.6, -52.6, 0.0072, 1], [-57.2, -37.0, 0.0045, 1]];
+  const WHALES = [[37.35, -28.9, 40], [37.16, -28.55, 48], [38.95, -30.6, 200]];
+  // the squid fleets: lamps so bright they are seen from orbit; [middle latitude, longitude, spread north, spread east, share, green]
+  const SQUID = [[39.3, 133.4, 1.2, 1.7, 0.3, 0], [9.6, 101.3, 1.1, 0.8, 0.3, 1], [-46.4, -60.5, 2.2, 0.35, 0.4, 0.15]];
+
+  const D = { step: 0 };
+  // the load's steps
+  const JOBS = [
+    ms => SKY.prep(ms),
+    () => { D.lanes = lanes(D.lanes, 4); return D.lanes.len.length === D.lanes.N; },
+    () => { D.fleet = fleet(D.lanes, PAGE ? 160 : 60, PAGE ? 107 : 8); return true; },
+    () => {   // the models, one behind the other, each filled up to whole pieces: D.at[k] its first piece, D.n[k] how many
+      const all = D.all = D.all || []; D.at = D.at || {}; D.n = D.n || {}; let c = D.c || 0;
+      for (const k of Object.keys(MODELS).slice(all.length, all.length + 3)) { const m = model(); MODELS[k](m, PAGE); const t = m.V.length / 24, n = Math.ceil(t / CH); while (m.V.length < n * CH * 24) m.V.push(0, 0, 0, 0, 0, 1, 0, 0); all.push(m.V); D.at[k] = c; D.n[k] = n; c += n; }
+      D.c = c; if (all.length < Object.keys(MODELS).length) return false;
+      const h = Math.ceil(c * CH * 3 / MW); D.mesh = new Float32Array(MW * 2 * h * 4); D.meshH = h; let o = 0; for (const V of all) { D.mesh.set(V, o); o += V.length; } D.all = null; return true;
+    },
+    () => {   // the drawn ground's height at the places that stand on it: its nearest corner
+      const g = LG.L.mesh, spots = SMOKE.concat([[38.65, 34.84]]).map(p => LG.dir(p[0], p[1])); D.high = spots.map(() => 0); if (!g) return true;
+      const P = g.getAttribute('position').array, H = g.getAttribute('aH').array, best = spots.map(() => 0.9999);
+      for (let i = 0; i < H.length; i++) for (let k = 0; k < spots.length; k++) { const s = spots[k], d = P[3 * i] * s[0] + P[3 * i + 1] * s[1] + P[3 * i + 2] * s[2]; if (d > best[k]) { best[k] = d; D.high[k] = H[i]; } }
+      return true;
+    },
+  ];
+  const prep = ms => { if (D.step < JOBS.length && JOBS[D.step](ms)) D.step++; return D.step >= JOBS.length; };
+  // ================= where a thing is, in GLSL =================
+  // iA, iB, iC: iB = (what it does, its length, a dice, ...), iC = (colour, height over the sphere); iA by what it does:
+  // 0 a ship: lane, start, laps a second (its sign: which way), how far to starboard; 1 stands, 2 drifts, 3 a balloon, 4 a
+  // whale: direction, heading (degrees from north, in radians); 5 a spacecraft: inclination, node, start, turns a second
+  const PLACE = `
+precision highp sampler2D; precision highp samplerCube;
+attribute vec4 iA, iB, iC; uniform sampler2D tLane; uniform samplerCube tSky; uniform float uTime, uLife; uniform vec2 uCl;
+const float TAU = 6.2831853;
+vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x + uCl.x * p.z); }
+// how much cloud hangs over a place: what is under it shows no lights and no smoke
+float under(vec3 p, float h) { return h > 0.013 ? 0.0 : smoothstep(0.06, 0.42, textureLod(tSky, cloudAt(p), 2.0).b); }
+// a lane's place at s (0 to 1), smooth through its samples; f: the way along it; room: how far aside one may keep there
+vec3 onLane(float lane, float s, out vec3 f, out float room) {
+  float x = clamp(s, 0.0, 1.0) * float(LN - 1), k = min(floor(x), float(LN - 2)); x -= k; int i = int(k), j = int(lane + 0.5);
+  vec4 b = texelFetch(tLane, ivec2(i, j), 0), c = texelFetch(tLane, ivec2(i + 1, j), 0); room = mix(b.w, c.w, x);
+  vec3 m = (c.xyz - texelFetch(tLane, ivec2(max(i - 1, 0), j), 0).xyz) * 0.5, n = (texelFetch(tLane, ivec2(min(i + 2, LN - 1), j), 0).xyz - b.xyz) * 0.5, d = c.xyz - b.xyz;
+  vec3 q2 = 3.0 * d - 2.0 * m - n, q3 = m + n - 2.0 * d;
+  f = m + x * (2.0 * q2 + 3.0 * x * q3); return b.xyz + x * (m + x * (q2 + x * q3));
+}
+float away(float s) { return smoothstep(0.0, 0.016, s) * (1.0 - smoothstep(0.984, 1.0, s)); }     // (a ship comes up at one end and goes at the other)
+float shown() { return smoothstep(0.0, 1.0, uLife * 1.7 - 0.7 * iB.z); }                           // (not all at once)
+// its place o, the way it heads f, its up n, its length k
+void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
+  float w = iB.x, t = uTime, h = iC.w; k = iB.y * shown();
+  if (w < 0.5) {
+    float s = fract(iA.y + t * iA.z), room; n = normalize(onLane(iA.x, s, f, room)); f = normalize(f - n * dot(f, n)) * sign(iA.z);
+    n = normalize(n + cross(f, n) * min(iA.w, room)); f = normalize(f - n * dot(f, n)); k *= away(s);
+  } else if (w > 4.5) {
+    float u = TAU * fract(iA.z + t * iA.w), q = iA.y - t * iA.w * TAU / 15.5; vec3 a = vec3(cos(q), 0.0, -sin(q)), b = vec3(-sin(q) * cos(iA.x), sin(iA.x), -cos(q) * cos(iA.x));
+    n = a * cos(u) + b * sin(u); f = b * cos(u) - a * sin(u);
+  } else {
+    n = iA.xyz; float a = iA.w; if (w > 1.5 && w < 2.5) a += t * 0.004 * (iB.z - 0.5);
+    vec3 e = normalize(vec3(n.z, 0.0, -n.x)); f = cross(n, e) * cos(a) + e * sin(a);
+    if (w > 1.5 && w < 2.5) n = normalize(n + (e * sin(t * 0.0021 + iB.z * 40.0) - cross(n, e) * cos(t * 0.0017 + iB.z * 70.0)) * 0.0030);
+    if (w > 2.5 && w < 3.5) {   // up from its field, along with the wind, down again
+      float c = fract(t / 170.0 + iB.z), go = (c - 0.5) * 0.013; h += (0.0012 + 0.0052 * fract(iB.z * 7.3)) * smoothstep(0.0, 0.25, c) * (1.0 - 0.75 * smoothstep(0.7, 1.0, c)) + 0.00012 * sin(t * 0.4 + iB.z * 50.0);
+      k *= smoothstep(0.0, 0.05, c) * (1.0 - smoothstep(0.95, 1.0, c)); n = normalize(n + f * go);
+    }
+    if (w > 3.5) {   // it lies at the surface and breathes, then goes down head first, its flukes the last of it
+      float c = fract(t / 46.0 + iB.z), dive = smoothstep(0.62, 0.72, c), a2 = 1.15 * dive, lie = 0.055 + 0.012 * sin(t * 1.3 + iB.z * 9.0);
+      vec3 up = n; n = normalize(n + f * (c - 0.4) * 1.6 * iB.y); h = -0.00018 + iB.y * (lie - 0.10 - 0.30 * (1.0 - smoothstep(0.0, 0.10, c)) - 0.13 * dive * dive - 0.75 * smoothstep(0.70, 0.80, c));
+      o = n * (1.0 + h); vec3 g = f; f = g * cos(a2) - up * sin(a2); n = up * cos(a2) + g * sin(a2); if (c > 0.81) k = 0.0; return;
+    }
+  }
+  o = n * (1.0 + h);
+}
+`;
+  const BLEND = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+
+  const make = W => {
+    const group = new THREE.Group(), small = new THREE.Group(), sky = SKY(W), { mat, net } = W, r = net.mulberry(77), dir = LG.dir;
+    group.add(sky.group); group.add(small); small.name = 'life';
+    const pic = (a, w, h) => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
+    const X = { uLife: { value: 1 }, tLane: { value: pic(D.lanes.T, LN, D.lanes.N) }, tMesh: { value: pic(D.mesh, MW * 2, D.meshH) }, uPx: W.K.U.uPx }, defs = { LN, MW, CH3: CH * 3 };
+    // a draw of many copies: g's own position, and a list of [iA, iB, iC] rows of twelve numbers
+    const many = (name, pos, index, rows, m, order) => {
+      const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (index) g.setIndex(index);
+      const n = rows.length, b = new THREE.InstancedInterleavedBuffer(new Float32Array([].concat(...rows)), 12); ['iA', 'iB', 'iC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, 4 * i)));
+      g.instanceCount = n; const o = new THREE.Mesh(g, m); o.name = name; o.renderOrder = order; o.frustumCulled = false; small.add(o); return o;
+    };
+    const tone = c => c.map(v => v * (0.88 + 0.24 * r()));
+
+    // ================= what there is, and where =================
+    const things = [], marks = [], lights = [], puffs = [];     // rows: the solid things' pieces, marks on the water, lights, puffs
+    const solid = (k, A, B, C) => { for (let i = 0; i < D.n[k]; i++) things.push([...A, B[0], B[1], B[2], D.at[k] + i, ...C]); };
+    // ---- the ships. Hulls as they are painted: blue greys, dark greens, black, the big lines' sky blue; tankers black and rust
+    const PAINT = { c: [[0.045, 0.075, 0.13], [0.10, 0.20, 0.27], [0.030, 0.10, 0.065], [0.035, 0.036, 0.040], [0.045, 0.075, 0.13], [0.26, 0.10, 0.045], [0.10, 0.12, 0.14]], t: [[0.035, 0.036, 0.040], [0.20, 0.050, 0.035], [0.045, 0.060, 0.10], [0.035, 0.036, 0.040]], o: [[0.035, 0.036, 0.040], [0.21, 0.065, 0.045], [0.05, 0.085, 0.075]], p: [[0.52, 0.52, 0.51], [0.52, 0.52, 0.51], [0.035, 0.055, 0.11]] };
+    const MAST = { c: [0.166, 0.140], t: [-0.36, 0.090], o: [-0.37, 0.098], p: [0.12, 0.165] };     // where its lamp hangs, along it and up, in its own length
+    for (const [lane, s, v, aside, kind, size, dice] of D.fleet) {
+      const A = [lane, s, v, aside], paint = tone(PAINT[kind][Math.floor(dice * 97) % PAINT[kind].length]);
+      solid(kind, A, [0, size, dice], [...paint, -0.00018]); marks.push([...A, 0, size, dice, 0, 1 / D.lanes.len[lane], kind === 'p' ? 1.15 : 1, 0, 0]);
+      lights.push([...A, 0, 0.0011, dice, MAST[kind][0] * size * 100, ...(kind === 'p' ? [1.5, 1.15, 0.66] : [1, 0.74, 0.42]), MAST[kind][1] * size]);
+    }
+    // ---- the Dogger Bank: a wind farm in rows, its red lamps blinking together
+    const NW = PAGE ? [5, 4] : [3, 3];
+    for (let i = 0; i < NW[0]; i++) for (let j = 0; j < NW[1]; j++) {
+      const x = (i - (NW[0] - 1) / 2) * 0.0056 + (j & 1) * 0.0014, y = (j - (NW[1] - 1) / 2) * 0.0050, d = dir(54.75 + y / D2, 2.3 + x / D2 / 0.577), dice = r(), size = 0.0027;
+      solid('w', [...d, (238 + 5 * r()) * D2], [1, size, dice], [0.8, 0.8, 0.8, -0.0001]); lights.push([...d, 0, 1, 0.00045, dice, 1, 1, 0.08, 0.04, size * 1.06]);
+    }
+    // ---- Cappadocia: balloons over the valleys
+    const RED = [[0.30, 0.026, 0.022], [0.36, 0.175, 0.020], [0.030, 0.072, 0.19], [0.32, 0.085, 0.018], [0.040, 0.13, 0.085], [0.20, 0.028, 0.060], [0.34, 0.27, 0.07]], high = D.high[SMOKE.length], NB = PAGE ? 14 : 5;
+    for (let i = 0; i < NB; i++) { const a = r() * TAU, q = 0.0088 * Math.sqrt((i + 0.6) / NB), d = dir(38.65 + q * Math.sin(a) / D2, 34.84 + q * Math.cos(a) / D2 / 0.78); solid('b', [...d, 1.9 + 0.5 * r()], [3, 0.00235, (i + 0.4 * r()) / NB], [...RED[i % RED.length], high + 0.0004]); }
+    // ---- icebergs off Newfoundland, and flat ones north of the Weddell Sea
+    BERGS.forEach(([la, lo, size, flat], i) => { if (!PAGE && i % 2) return; const A = [...dir(la, lo), r() * TAU], dice = r(); solid(flat ? 'j' : 'i', A, [2, size, dice], [1, 1, 1, -0.0003]); marks.push([...A, 2, size, dice, 0, 0, 1, 0, 0]); });
+    { const A = [...dir(38.79, 15.21), 0]; solid('k', A, [1, 0.0036, 0.5], [1, 1, 1, -0.0002]); marks.push([...A, 1, 0.0037, 0.5, 0, 0, 0.12, 0, 0]); }
+    // ---- whales: three off the Azores
+    WHALES.forEach(([la, lo, hd], i) => {
+      const A = [...dir(la, lo), hd * D2], B = [4, 0.0023, 0.1 + 0.31 * i]; solid('h', A, B, [1, 1, 1, 0]); marks.push([...A, ...B, 0, 0, 0, 0, 0]);
+      for (let k = 0; k < (PAGE ? 7 : 4); k++) puffs.push([...A, 4, 0.0023, B[2], k / 7, 0, 0, 0, 0]);
+    });
+    // ---- the station, 51.6 degrees; the Hubble telescope, 28.5
+    const ISS = [51.64 * D2, 2.35, 0.02, 1 / 240], HST = [28.47 * D2, 5.2, 0.55, 1 / 265];
+    solid('s', ISS, [5, 0.021, 0], [1, 1, 1, 0.10]); solid('u', HST, [5, 0.0062, 0.02], [1, 1, 1, 0.132]);
+    lights.push([...ISS, 5, 0.0032, 0, 3, 1, 0.93, 0.80, 0.10]); lights.push([...HST, 5, 0.0020, 0.02, 3, 0.9, 0.95, 1, 0.132]);
+    // ---- the volcanoes' smoke, and the glow of the ones with open lava
+    SMOKE.forEach(([la, lo, size, grey, wind, glow], i) => {
+      const d = dir(la, lo), h = D.high[i], n = PAGE ? 34 : 12; for (let k = 0; k < n; k++) puffs.push([...d, wind * D2, 0, size, r(), k / n, grey, grey * 0.97, grey * 0.93, h]);
+      lights.push([...d, 0, 1, 0.0013 * size, r(), 2, glow, 0.30 * glow, 0.07 * glow, h + 0.0004]);
+    });
+    // ---- the squid fleets
+    const NS = PAGE ? 46 : 16;
+    for (const [la, lo, dy, dx, part, green] of SQUID) for (let i = 0; i < NS * part; i++) { const u = r() + r() - 1, v = r() + r() - 1; lights.push([...dir(la + dy * u, lo + dx * v - (green < 0.5 && green > 0 ? 0.12 * dy * u : 0)), 0, 2, 0.0011 + 0.0007 * r(), r(), 0, 0.62 - 0.45 * green, 0.95, 0.80 - 0.35 * green, 0.0003]); }
+    // ---- where a storm may flash: places all round the tropics, in the clouds' own frame
+    const NF = PAGE ? 84 : 26; for (let i = 0; i < NF; i++) { const z = Math.sin(27 * D2) * (2 * (i + 0.5) / NF - 1), a = i * 2.399963, c = Math.sqrt(1 - z * z); lights.push([c * Math.cos(a), z, c * Math.sin(a), 0, 6, 0.030 + 0.016 * r(), r(), 4, 0.70, 0.78, 1, 0.0205]); }
+
+    // ================= the solid things =================
+    const solids = mat('life', {
+      uniforms: X, defines: defs, vs: PLACE + `
+uniform sampler2D tMesh; uniform vec3 uSun; varying vec3 vP, vV, vN, vC, vL; varying vec3 vM;
+void main() {
+  int k = int(iB.w + 0.5) * CH3 + int(position.x + 0.5); ivec2 c = ivec2((k % MW) * 2, k / MW);
+  vec4 a = texelFetch(tMesh, c, 0), b = texelFetch(tMesh, c + ivec2(1, 0), 0);
+  vec3 o, f, n; float s; place(o, f, n, s);
+  vec3 z = cross(f, n), l = a.xyz, q = b.xyz; float part = floor(b.w / 16.0 + 0.01), m = b.w - 16.0 * part;
+  if (part > 1.5) {          // the solar wings turn about the truss to face the sun
+    float x = dot(uSun, f), y = dot(uSun, n), d = max(length(vec2(x, y)), 1e-4), cs = y / d, sn = -x / d;
+    l.xy = vec2(l.x * cs - l.y * sn, l.x * sn + l.y * cs); q.xy = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+  } else if (part > 0.5) {   // a rotor turns about its hub
+    float g = uTime * (0.95 + 0.12 * iB.z) + iB.z * TAU, cs = cos(g), sn = sin(g); l.yz = vec2((l.y - 1.0) * cs - l.z * sn + 1.0, (l.y - 1.0) * sn + l.z * cs); q.yz = vec2(q.y * cs - q.z * sn, q.y * sn + q.z * cs);
+  }
+  // from far off the small things are not there: they come up as one leans in (the spacecraft always)
+  if (iB.x < 4.5) s *= 1.0 - smoothstep(2.3, 3.3, length(toEye((modelMatrix * vec4(o, 1.0)).xyz)));
+  vec3 p = o + (f * l.x + n * l.y + z * l.z) * s; vec4 w = modelMatrix * vec4(p, 1.0);
+  vP = p; vV = toEye(w.xyz); vN = f * q.x + n * q.y + z * q.z; vL = a.xyz; vM = vec3(m, iB.z, dot(uSun, z));
+  vC = m > 6.5 && m < 8.5 ? iC.rgb : vec3(mod(a.w, 256.0), mod(floor(a.w / 256.0), 256.0), floor(a.w / 65536.0)) / 255.0;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+      fs: `
+varying vec3 vP, vV, vN, vC, vL; varying vec3 vM;
+float cell(vec2 i) { return fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453); }
+void main() {
+  float r = length(vP), m = floor(vM.x + 0.5), h = r - 1.0; vec3 p = vP / r, v = normalize(vV), n = normalize(vN), c = vC;
+  if (!gl_FrontFacing) n = -n;
+  float mu = dot(p, uSun), nl = max(dot(n, uSun), 0.0), up = dot(n, p), gloss = 0.0, shine = 30.0, occ = 0.62 + 0.38 * up; vec3 glow = vec3(0.0), fw = fwidth(vL);
+  float night = 1.0 - smoothstep(-0.10, 0.10, mu);
+  if (m == 1.0) {            // containers: a colour a box, the gaps between them
+    vec3 g = vL / vec3(0.0386, 0.0172, 0.0204) + vec3(0.0, 0.0, 0.5), i = floor(g), e = abs(g - i - 0.5); vec3 w = fw / vec3(0.0386, 0.0172, 0.0204); float k = clamp(1.25 - 1.6 * max(w.x, max(w.y, w.z)), 0.0, 1.0);
+    float d = cell(i.xz + i.y * 17.0 + floor(vM.y * 91.0)) * 8.0; vec3 b = d < 1.4 ? vec3(0.150, 0.026, 0.020) : d < 2.6 ? vec3(0.022, 0.046, 0.105) : d < 3.7 ? vec3(0.225, 0.225, 0.215) : d < 4.5 ? vec3(0.026, 0.085, 0.058) : d < 5.4 ? vec3(0.255, 0.090, 0.022) : d < 6.3 ? vec3(0.075, 0.145, 0.195) : d < 7.2 ? vec3(0.170, 0.056, 0.038) : vec3(0.310, 0.285, 0.235);
+    b = mix(vec3(dot(b, vec3(0.3, 0.6, 0.1))), b, 0.82) * (0.80 + 0.35 * cell(i.zy + 3.0)); b *= 1.0 - 0.55 * smoothstep(0.40, 0.49, max(e.x, max(e.y, e.z)));
+    c = mix(vec3(0.115, 0.082, 0.066), b, k);
+  } else if (m == 2.0) {     // decks: a dark band of windows or balconies on each, lit at night
+    vec2 g = vec2(vL.x + vL.z, vL.y) / vec2(0.0125, 0.0112), i = floor(g), e = abs(g - i - 0.5); float side = 1.0 - smoothstep(0.4, 0.7, abs(up)), k = side * clamp(1.4 - 1.5 * fw.y / 0.0112, 0.0, 1.0), k2 = clamp(1.3 - 1.4 * (fw.x + fw.z) / 0.0125, 0.0, 1.0);
+    float pane = (1.0 - smoothstep(0.20, 0.28, e.y)) * mix(0.88, 1.0 - 0.6 * smoothstep(0.34, 0.42, e.x), k2) * 0.85;
+    c = mix(c * mix(1.0, 0.72, side * 0.6), mix(c, vec3(0.030, 0.042, 0.058), pane), k); gloss = 0.12 * side;
+    glow = vec3(1.0, 0.70, 0.36) * night * side * mix(0.35, pane * mix(0.6, step(0.42, cell(i + floor(vM.y * 57.0))) * 1.1, k2), k) * 1.1;
+  } else if (m == 3.0) {     // solar cells in their frames, copper gold or blue
+    vec2 g = vec2(vL.x, vL.z) / vec2(0.0195, 0.0128), e = abs(fract(g) - 0.5); float k = clamp(1.3 - 1.3 * max(fw.x / 0.0195, fw.z / 0.0128), 0.0, 1.0);
+    c *= 1.0 - 0.45 * k * smoothstep(0.40, 0.48, max(e.x, e.y)); gloss = 0.22; shine = 60.0; occ = 1.0;
+  } else if (m == 4.0) { glow = c * night * 2.2; c *= 0.4; }
+  else if (m == 5.0) {       // ice: white on top, blue in its hollows and where the sea has washed it
+    float w = texture(tVol, vL * 1.9 + vM.y).a; c = mix(vec3(0.17, 0.33, 0.42), vec3(0.60, 0.65, 0.68), clamp(0.25 + 0.55 * up + vL.y * 2.6 + (w - 0.5) * 1.3, 0.0, 1.0)); gloss = 0.10; nl = nl * 0.85 + 0.15 * max(mu, 0.0);
+  } else if (m == 6.0) { c *= 0.80 + 0.35 * texture(tVol, vL * 7.0).a; gloss = 0.45; shine = 24.0; }
+  else if (m == 7.0) {       // a balloon's gores, two colours in turn, a band round it; the light comes through the cloth
+    float a = atan(vL.x, vL.z) / 6.2831853 * 10.0 + 10.0, o = step(0.5, fract(a * 0.5)), b = smoothstep(0.02, 0.0, abs(vL.y - 0.60) - 0.055); c = mix(c, vec3(0.40, 0.345, 0.25), max(o * step(vM.y, 0.62), b) * step(vL.y, 0.94)); c *= 1.0 - 0.25 * smoothstep(0.42, 0.5, abs(fract(a) - 0.5)); nl = nl * 0.7 + 0.22 * max(mu + 0.1, 0.0); gloss = 0.05;
+  } else if (m == 8.0) {     // a hull: red below the water's line, a pale line, then its own paint
+    float y = vL.y, a = fw.y + 1e-4; c = mix(c, vec3(0.20, 0.035, 0.028), 1.0 - smoothstep(0.012 - a, 0.012 + a, y)); c = mix(c, vec3(0.5), 0.6 * smoothstep(0.0030 + a, 0.0, abs(y - 0.0135)) * clamp(1.0 - a * 90.0, 0.0, 1.0)); gloss = 0.10;
+  } else if (m == 10.0) { float g = vL.x / 0.028; if (abs(fract(g) - 0.5) > 0.36 && fw.x < 0.012) c = vec3(0.05); }   // lifeboats in a row
+  else if (m == 9.0) { gloss = 0.22; shine = 40.0; }
+  // the sun over a spacecraft sets later: it sees over the edge
+  float alt = smoothstep(0.05, 0.09, h); vec3 sun = mix(sunLight(mu), vec3(3.05, 2.98, 2.82) * smoothstep(-0.445, -0.40, mu), alt), sky = mix(skyLight(mu), vec3(0.16, 0.24, 0.36) * smoothstep(-0.25, 0.6, mu) * (0.35 - 0.65 * up) + 0.006, alt);
+  vec3 hv = normalize(uSun + v); float sp = pow(max(dot(n, hv), 0.0), shine) * gloss * step(0.0, dot(n, uSun));
+  c = c * (sun * nl + sky * occ) + sun * sp + sky * gloss * 0.25 + glow;
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * 0.45, uDim * 0.75);
+  gl_FragColor = vec4(finish(haze(c, p, v, mu, max(h, 0.0))), uA);
+}` });
+    const slots = new Float32Array(CH * 9); for (let i = 0; i < CH * 3; i++) slots[3 * i] = i;
+    const mSolid = many('things', slots, null, things, solids, 3);
+
+    // ================= marks on the water: a ship's wake and its shadow, the pale ring of an iceberg, a whale's =================
+    const NK = PAGE ? 10 : 5, wp = new Float32Array((NK + 1) * 6), wi = []; for (let i = 0; i <= NK; i++) { wp.set([i / NK, -1, 0, i / NK, 1, 0], 6 * i); if (i < NK) wi.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3); }
+    const wake = mat('wakes', {
+      uniforms: X, defines: defs, side: THREE.DoubleSide, more: Object.assign({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, BLEND), vs: PLACE + `
+uniform vec3 uSun; varying vec3 vP, vV; varying vec2 vQ; varying vec4 vK; varying vec2 vS;
+void main() {
+  vec3 o, f, n, p; float k, a = position.x, L = iB.y, up = shown(); vQ = vec2(0.0); vK = vec4(iB.x, 1.0, iB.z, iC.y);
+  if (iB.x < 0.5) {          // the wake follows the way the ship has come
+    float s = fract(iA.y + uTime * iA.z), x = mix(-0.75, 7.5, a * a), room, g = sign(iA.z), s1 = s - g * x * L * iC.x; n = normalize(onLane(iA.x, s1, f, room)); f = normalize(f - n * dot(f, n)) * g;
+    vQ = vec2(x, position.y * mix(0.42, 1.9, clamp((x + 0.75) / 8.25, 0.0, 1.0))); p = normalize(n + cross(f, n) * (min(iA.w, room) + vQ.y * L)); vK.y = away(s) * step(0.0, s1) * step(s1, 1.0);
+  } else {
+    place(o, f, n, k); vec3 z = cross(n, iA.xyz); n = normalize(o); f = normalize(f - n * dot(f, n)); vQ = vec2(2.0 * a - 1.0, position.y) * 1.6; p = normalize(n + (f * vQ.x + cross(f, n) * vQ.y) * L);
+    if (iB.x > 3.0) vK.y = fract(uTime / 46.0 + iB.z);
+  }
+  p *= 1.00006; vec4 w = modelMatrix * vec4(p, 1.0); vP = p; vV = toEye(w.xyz); vS = vec2(-dot(uSun, f), dot(uSun, cross(f, n)));
+  float d = length(vV); vK.y *= iB.x < 3.0 ? up * (1.0 - smoothstep(0.9, 2.3, d)) : 1.0;
+  gl_Position = up * (2.4 - d) > 0.0 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fs: `
+varying vec3 vP, vV; varying vec2 vQ; varying vec4 vK; varying vec2 vS;
+void main() {
+  vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), x = vQ.x, y = abs(vQ.y), dark = 0.0, a = 0.0, teal = 0.0, day = smoothstep(-0.12, 0.10, mu);
+  // the foam lies still in the water while the ship goes on
+  float n1 = texture(tVol, p * 61.0).a, n2 = texture(tVol, p * 173.0).a;
+  if (vK.x < 0.5) {
+    float b = x + 0.47, arm = 0.045 + 0.205 * b, wd = 0.030 + 0.050 * b, q = (y - arm) / wd, far = 1.0 - smoothstep(4.0, 7.3, x);
+    float side = exp(-q * q) * smoothstep(0.0, 0.10, b) * exp(-b * 0.55) * (0.45 + 1.1 * n2), m = y / (0.060 + 0.028 * max(x, 0.0)), mid = exp(-m * m) * smoothstep(0.42, 0.62, x) * (0.75 * exp(-(x - 0.5) * 0.95) + 0.30 * exp(-x * 0.24)) * (0.35 + 1.25 * n1);
+    float wash = (1.0 - smoothstep(0.075, 0.125, y)) * smoothstep(-0.55, -0.40, x) * (1.0 - smoothstep(0.45, 0.60, x)) * (0.3 + 0.7 * n2);
+    a = (side * 0.62 + mid * 0.95 + wash * 0.55) * far * vK.w;
+    // its shadow, away from the sun
+    vec2 sh = -vS / max(mu, 0.22) * 0.055, z = vec2(max(abs(x - sh.x) - 0.40, 0.0), vQ.y - sh.y); dark = 0.5 * exp(-dot(z, z) * 130.0) * smoothstep(0.02, 0.25, mu);
+  } else if (vK.x < 3.0) {   // the ice goes on under the water, pale green; a line of foam round it
+    float r = length(vQ), e = r + (n1 - 0.5) * 0.35; teal = (1.0 - smoothstep(0.42, 0.95, e)) * 0.55; a = smoothstep(0.40, 0.50, e) * (1.0 - smoothstep(0.50, 0.62, e)) * 0.45 * n2 * 1.6; a *= vK.y; teal *= vK.y * vK.w;
+  } else {                   // rings where a whale lies, a slick where it has gone
+    float c = vK.y, r = length(vQ * vec2(0.8, 1.5)), g = smoothstep(0.62, 0.72, c); r += (n1 - 0.5) * 0.25; a = exp(-pow((r - 0.42) / 0.14, 2.0)) * 0.34 * smoothstep(0.42, 0.66, n2) * smoothstep(0.02, 0.10, c) * (1.0 - g) + exp(-pow((r - 0.22 - 2.2 * max(c - 0.70, 0.0)) / 0.20, 2.0)) * 0.42 * g * (1.0 - smoothstep(0.76, 0.96, c)) * smoothstep(0.36, 0.66, n2);
+  }
+  float f = uA * (1.0 - 0.6 * uDim); a = min(a, 0.85) * (0.30 + 0.70 * day); if (a + dark + teal < 0.004) discard;
+  vec3 light = sunLight(mu) * max(mu, 0.0) + skyLight(mu), c = finish(haze(vec3(0.62, 0.68, 0.72) * light, p, v, mu, 0.0)), t = finish(haze(vec3(0.030, 0.22, 0.26) * light, p, v, mu, 0.0)), s = finish(haze(vec3(0.004, 0.009, 0.018) * light, p, v, mu, 0.0));
+  float A = 1.0 - (1.0 - a) * (1.0 - dark) * (1.0 - teal); vec3 C = mix(mix(s * dark, t, teal), c, a);
+  gl_FragColor = vec4(C, A) * f;
+}` });
+    const mMarks = many('wakes', wp, wi, marks, wake, 1);
+
+    // ================= smoke: soft round puffs that rise off a crater, lean over in the wind and come apart =================
+    const FACE = 'vec3 vx = normalize(vec3(modelViewMatrix[0].x, modelViewMatrix[1].x, modelViewMatrix[2].x)), vy = normalize(vec3(modelViewMatrix[0].y, modelViewMatrix[1].y, modelViewMatrix[2].y));';
+    const quadP = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), quadI = [0, 1, 2, 0, 2, 3];
+    const smoke = mat('smoke', {
+      uniforms: X, defines: Object.assign({ PUFF: PAGE ? 0.0052 : 0.0066 }, defs), side: THREE.DoubleSide, more: BLEND, vs: PLACE + `
+varying vec3 vP, vV, vO; varying vec2 vQ; varying vec4 vK; varying vec3 vR, vU;
+float h1(float n) { return fract(sin(n) * 43758.5453); }
+void main() {
+  ${FACE} vec3 n = iA.xyz, e = normalize(vec3(n.z, 0.0, -n.x)), o, f; float r, al, t = uTime;
+  if (iB.x < 0.5) {
+    float S = iB.y, x = t * 0.021 + iB.w, a = fract(x), d = h1(floor(x) * 7.13 + iB.z * 91.7), d2 = h1(floor(x) * 3.71 + iB.z * 47.3), w = iA.w + (d - 0.5) * 0.5 * a + 0.25 * sin(t * 0.013 + n.x * 9.0);
+    f = cross(n, e) * cos(w) + e * sin(w); vec3 z = cross(f, n); float go = a * a * (1.6 - 0.6 * a), up = 1.0 - exp(-a * 4.2);
+    o = n * (1.0 + iC.w - 0.0003 + S * (0.0100 * up + 0.0016 * a)) + f * S * (0.0012 * a + 0.0310 * go) + (z * (d2 - 0.5) * 0.0062 + n * (d - 0.5) * 0.0036) * S * a;
+    r = S * (0.00058 + PUFF * pow(a, 0.72)) * (0.80 + 0.45 * d); al = smoothstep(0.0, 0.03, a) * pow(1.0 - a, 1.35) * (0.80 - 0.35 * a) * shown() * (1.0 - under(n, iC.w)); vK = vec4(a, d * 9.0, iC.x, 0.0);
+  } else {                   // a sperm whale's breath: forward and to the left, as theirs is
+    vec3 q; float k; place(q, f, o, k); float c = fract(t / 46.0 + iB.z), b = c < 0.60 ? fract(t / 5.75 + iB.z * 8.0) * 5.75 : 9.0, a = clamp((b - iB.w * 0.5) / 2.2, 0.0, 1.0); vec3 z = cross(f, n);
+    o = q + (f * 0.44 + n * 0.09) * k + (f * 0.62 - z * 0.42 + n * (0.62 - 0.55 * a)) * k * (1.0 - 0.45 * iB.w) * (1.0 - exp(-a * 3.0)); r = k * (0.030 + 0.17 * sqrt(a)) * step(c, 0.60) * step(0.06, c); al = 0.60 * smoothstep(0.0, 0.05, a) * (1.0 - a); vK = vec4(a, iB.w * 9.0, 0.95, 1.0);
+  }
+  al *= 1.0 - smoothstep(2.6, 4.2, length(toEye((modelMatrix * vec4(o, 1.0)).xyz))) * 0.6;
+  vQ = position.xy; vec3 p = o + (vx * vQ.x + vy * vQ.y) * r; vec4 w = modelMatrix * vec4(p, 1.0); vP = p; vO = o; vV = toEye(w.xyz); vR = vx; vU = vy; vK.w = vK.w > 0.5 ? -al : al;
+  gl_Position = al > 0.002 && r > 0.0 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fs: `
+varying vec3 vP, vV, vO; varying vec2 vQ; varying vec4 vK; varying vec3 vR, vU;
+void main() {
+  float r2 = dot(vQ, vQ); if (r2 >= 1.0) discard;
+  vec3 p = normalize(vP), v = normalize(vV), n = normalize(vR * vQ.x + vU * vQ.y + v * sqrt(1.0 - r2)); float mu = dot(p, uSun), age = vK.x, al = abs(vK.w), z = 1.0 - r2;
+  vec4 n1 = texture(tVol, vec3(vQ * 0.17, 0.0) + vK.yxz * vec3(0.37, 0.35, 0.0) + vK.y), n2 = texture(tVol, vP * 95.0 + vK.y);
+  float a = smoothstep(0.18 + 0.30 * age, 0.95, z + (n1.a - 0.5) * 1.5 + (n2.a - 0.5) * 0.9 * smoothstep(0.0, 0.2, age)) * smoothstep(0.0, 0.35, z);
+  n = normalize(n + (n1.rgb - 0.5) * 1.1); float lit = 0.30 + 0.70 * smoothstep(-0.55, 0.95, dot(n, uSun));
+  vec3 g = vec3(1.0, 0.985, 0.965) * mix(vK.z * 0.82, min(vK.z * 1.25, 0.86), smoothstep(0.0, 0.5, age));
+  vec3 c = g * (sunLight(mu) * lit * 0.42 * smoothstep(-0.06, 0.25, mu) + skyLight(mu) * 0.85); a *= al * uA * (1.0 - 0.6 * uDim); if (a < 0.003) discard;
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * 0.6, uDim * 0.7);
+  gl_FragColor = vec4(finish(haze(c, p, v, mu, max(length(vP) - 1.0, 0.0))) * a, a);
+}` });
+    const mSmoke = many('smoke', quadP, quadI, puffs, smoke, 7);
+
+    // ================= the aurora: curtains along the night half of an oval round each magnetic pole =================
+    // rows: [which pole, how far out (radians), how strong, its dice; 0 a curtain or 1 the glow it stands in]
+    const NA = PAGE ? 240 : 88, ap = new Float32Array((NA + 1) * 6), ai = []; for (let i = 0; i <= NA; i++) { ap.set([i / NA, 0, 0, i / NA, 1, 0], 6 * i); if (i < NA) ai.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3); }
+    const bands = []; for (const s of [1, -1]) { for (const [q, a] of PAGE ? [[0.345, 1], [0.375, 0.7], [0.318, 0.5]] : [[0.345, 1], [0.378, 0.65]]) bands.push([s, q, a, r(), 0, 0, 0, 0, 0, 0, 0, 0]); bands.push([s, 0.345, 0.5, r(), 1, 0, 0, 0, 0, 0, 0, 0]); }
+    const aur = mat('aurora', {
+      uniforms: X, defines: { FINE: PAGE ? '1.0' : '0.0' }, side: THREE.DoubleSide, more: BLEND, vs: `
+attribute vec4 iA, iB, iC; uniform vec3 uSun; uniform float uTime, uLife; varying vec3 vP, vV, vN; varying vec4 vK; varying float vD;
+const vec3 POLE = vec3(${LG.dir(80.7, -72.7).map(v => v.toFixed(5))});
+vec3 M, E, N; float T;
+// the curtain's foot at x along it: big slow folds, smaller ones on them that curl back on themselves
+vec3 foot(float x, float out_, float fine) {
+  float a = (x - 0.5) * 3.9, d = iA.w * 6.2831853, w = a + 0.22 * sin(2.3 * a + T * 0.011 + d), k = iA.y + out_ + 0.026 * sin(2.6 * w + T * 0.017 + d) + 0.017 * sin(5.3 * w - T * 0.023 + 2.0 * d);
+  float p1 = 11.0 * w + T * 0.041 + 3.0 * d, p2 = 23.0 * w - T * 0.067 + 5.0 * d, m = fine * (0.55 + 0.45 * sin(3.1 * a + d - T * 0.02));
+  k += m * (0.0125 * sin(p1) + 0.0050 * FINE * sin(p2)); a += m * (0.056 * cos(p1 - 0.5) + 0.024 * FINE * cos(p2 - 0.6));
+  return normalize(M * cos(k) + (N * cos(a) + E * sin(a)) * sin(k));
+}
+void main() {
+  T = uTime; vec3 P = POLE * iA.x, s = normalize(uSun - P * dot(uSun, P)); M = normalize(P - s * 0.075);      // the oval lies towards the night
+  N = -normalize(uSun - M * dot(uSun, M)); E = cross(M, N); float x = position.x, y = position.y;
+  float glow = step(0.5, iB.x); vec3 f = foot(x, glow * (y - 0.5) * 0.115, 1.0 - glow), g = normalize(foot(x + 0.0012, 0.0, 1.0) - f), p = f * (iB.x > 0.5 ? 1.0125 : 1.0125 + 0.040 * y);
+  vec4 w = modelMatrix * vec4(p, 1.0); vP = p; vV = toEye(w.xyz); vN = cross(g, f); vD = iA.w; vK = vec4(x, y, iB.x, iA.z * uLife * smoothstep(0.0, 0.16, x) * (1.0 - smoothstep(0.84, 1.0, x)));
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+      fs: `
+varying vec3 vP, vV, vN; varying vec4 vK; varying float vD;
+float soft(float x) { float i = floor(x), f = x - i; return mix(hash1(i), hash1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+void main() {
+  vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), dark = 1.0 - smoothstep(-0.20, -0.02, mu); if (dark * vK.w < 0.004) discard;
+  float x = vK.x * 60.0 + vD * 9.0, y = vK.y, a; vec3 c;
+  float part = smoothstep(0.36, 0.66, texture(tVol, vec3(vK.x * 1.6, uTime * 0.008, vD)).a);                  // it brightens and dims along its length
+  if (vK.z > 0.5) { float e = (y - 0.5) * 2.0; a = 1.0 - e * e; a *= a * 0.060 * (0.35 + part) * (0.4 + 1.2 * texture(tVol, p * 5.0).a); c = vec3(0.34, 1.0, 0.52); }
+  else {
+    // the rays: noise along the curtain, wandering slowly along it, the fine ones faster
+    float r1 = soft(x + uTime * 0.13), r2 = soft(x * 3.3 - uTime * 0.31 + 7.0), r3 = soft(x * 9.0 + uTime * 0.5), ray = 0.30 + 0.62 * r1 * r1 + 0.45 * r2 * (0.4 + r1) + 0.22 * r3 * r2;
+    float u = y / (0.38 + 0.50 * r1 + 0.22 * r2);                                                              // tall rays and short ones
+    a = smoothstep(0.0, 0.07, y) * (exp(-u * 3.4) + 0.13 * exp(-u * 1.1)) * (1.0 - smoothstep(0.70, 1.0, y)) * ray * (0.13 + 0.95 * part);
+    c = mix(vec3(0.36, 1.0, 0.50), vec3(0.50, 0.28, 0.86), smoothstep(0.30, 0.95, u * 0.75));
+    // seen along itself it is thicker, and where a fold turns away from the eye it thins out instead of ending in an edge
+    vec3 q = normalize(vN), h = v - p * dot(v, p); float l = length(h);
+    a *= 0.36 / max(abs(dot(q, v)), 0.28) * mix(1.0, smoothstep(0.0, 0.22, abs(dot(q, h)) / max(l, 0.001)), smoothstep(0.25, 0.55, l));
+  }
+  gl_FragColor = vec4(c * a * vK.w * dark * 0.95 * uA * (1.0 - 0.75 * uDim), 0.0);
+}` });
+    const mAur = many('aurora', ap, ai, bands, aur, 7);
+
+    // ================= lights: a ship's, a crater's, a storm's; all only add =================
+    const lamp = mat('lights', {
+      uniforms: X, defines: defs, side: THREE.DoubleSide, more: BLEND, vs: PLACE + `
+uniform vec3 uSun; uniform float uPx; varying vec2 vQ; varying vec3 vC, vP; varying float vK;
+float h1(float n) { return fract(sin(n) * 43758.5453); }
+void main() {
+  ${FACE} vec3 o, f, n; float k, w = iB.x, d2 = iB.z, r = iB.y, on = 1.0, t = uTime; vQ = position.xy; vK = iB.w;
+  if (w > 5.5) {             // lightning: a cell of cloud that flickers now and then, on the night side, where there is cloud
+    vec3 q = iA.xyz; n = vec3(uCl.x * q.x + uCl.y * q.z, q.y, uCl.x * q.z - uCl.y * q.x); float x = t / (3.1 + 2.3 * d2) + d2 * 31.0, c = fract(x) * (3.1 + 2.3 * d2), i = floor(x), g = h1(i * 1.37 + d2 * 77.0);
+    float a = h1(i + d2 * 13.0) * 0.18 + 0.05, b = a + 0.10 + 0.12 * h1(i * 2.3 + d2), z = exp(-c * 16.0) + step(a, c) * exp(-(c - a) * 13.0) * 1.2 + step(b, c) * exp(-(c - b) * 9.0) * 0.8;
+    on = step(g, 0.40) * z * smoothstep(0.34, 0.62, textureLod(tSky, q, 3.0).b) * (1.0 - smoothstep(-0.22, -0.04, dot(n, uSun))) * step(0.02, uLife);
+    vec3 e = normalize(vec3(n.z, 0.0, -n.x)); vx = e; vy = cross(n, e); o = normalize(n + (vx * (h1(i * 5.1) - 0.5) + vy * (h1(i * 9.7) - 0.5)) * 0.02) * (1.0 + iC.w); r *= 0.8 + 1.8 * g;
+  } else {
+    place(o, f, n, k); n = normalize(o); float mu = dot(n, uSun), night = 1.0 - smoothstep(-0.12, 0.04, mu);
+    if (w < 0.5) { on = night * k / max(iB.y, 1e-6); o = n * (1.0 + iC.w) + f * iB.w * 0.01; }
+    else if (w > 4.5) { on = smoothstep(-0.445, -0.40, mu) * (0.30 + 0.70 * pow(max(dot(normalize(f + n * 0.4), normalize(uSun)), 0.0), 6.0)); }
+    else on = night * shown();
+    if (vK > 0.5 && vK < 1.5) on *= smoothstep(0.55, 0.75, sin(t * 2.1)) * 0.9;                                 // the wind farm's lamps, all together
+    if (vK > 1.5 && vK < 2.5) on *= 0.62 + 0.30 * sin(t * 1.7 + d2 * 60.0) * sin(t * 0.73 + d2 * 20.0) + 0.55 * exp(-fract(t / (7.0 + 5.0 * d2) + d2) * 9.0);    // lava breathes, and bursts
+    on *= 1.0 - 0.92 * under(n, iC.w); o += n * 0.0004;
+  }
+  vec4 c = projectionMatrix * viewMatrix * modelMatrix * vec4(o, 1.0); float px = projectionMatrix[1][1] * uPx / c.w * length(modelMatrix[0].xyz);
+  if (w < 5.5) { float s = max(r, 1.6 / px); on *= mix(1.0, r / s, 0.55); r = s; o += normalize(toEye((modelMatrix * vec4(o, 1.0)).xyz)) * r * 0.5; }   // (never under a pixel or two: dimmer instead)
+  vC = iC.rgb * on; vP = o + (vx * vQ.x + vy * vQ.y) * r;
+  gl_Position = on > 0.004 ? projectionMatrix * viewMatrix * modelMatrix * vec4(vP, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fs: `
+uniform samplerCube tSky; varying vec2 vQ; varying vec3 vC, vP; varying float vK;
+void main() {
+  float r2 = dot(vQ, vQ); if (r2 >= 1.0) discard; float r = sqrt(r2), a;
+  if (vK > 3.5) { vec3 p = normalize(vP), q = cloudAt(p); float d = textureCube(tSky, q).b, n = texture(tVol, q * 24.0).a; a = pow(1.0 - r, 2.0) * smoothstep(0.10, 0.75, d + (n - 0.5) * 0.7) * 0.62 + exp(-r2 * 60.0) * 0.30 * d; }
+  else if (vK > 2.5) a = exp(-r2 * 30.0) * 0.9 + 0.10 * pow(1.0 - r, 3.0);
+  else a = exp(-r2 * mix(70.0, 14.0, smoothstep(0.06, 0.30, fwidth(vQ.x)))) + 0.14 * pow(1.0 - r, 2.5);                   // (close to, a small lamp; far off, a soft point)
+  vec3 c = vC * a; c += max(max(c.r, c.g) - 0.85, 0.0) * 0.6;
+  gl_FragColor = vec4(c * uA * (1.0 - 0.6 * uDim), 0.0);
+}` });
+    const mLamp = many('lights', quadP, quadI, lights, lamp, 8);
+
+    function update(S, t) {
+      sky.update(S, t); X.uLife.value = S.world_life; small.visible = S.world_life > 0.004;
+    }
+    return { group, update, look: () => sky.look(), sky, small, parts: { mSolid, mMarks, mSmoke, mAur, mLamp } };
+  };
+  make.prep = prep; make.lanes = lanes; make.fleet = fleet; return make;
+})();
 
 // The living globe, the story's one set: its parts (air.js the light, arcs.js the flights' curve, earth.js the ground, sea,
 // clouds and air, ports.js the airports, routes.js the routes, planes.js the planes, life.js the rest) joined behind the
@@ -679,11 +2698,11 @@ SETS.world.prep = ms => LG.prep(ms) && ARCS.prep(Math.min(ms || 10, 12)) && [POR
 
 // ============================================================= TIMELINE ==
 // the timeline as data: src/timeline.json, pasted by the build with its fingerprint (tools/engine/SPEC.md, "The timeline as data")
-const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"The Earth","a":0,"b":14},{"key":"alps","name":"Mountains","a":14,"b":29},{"key":"night","name":"Night","a":29,"b":43},{"key":"dawn","name":"Morning","a":43,"b":60}],"start":{},"ev":[{"t":0,"on":"camera","what":"globe","ll":[14,-14,2.7,0,0]},{"t":0,"on":"world_sun","what":"ramp","dur":14,"from":-28,"to":-58},{"t":0.2,"on":"world","what":"show","dur":1.8},{"t":0.6,"on":"panel","what":"line","line":"title.title"},{"t":1.6,"on":"panel","what":"line","line":"title.lede"},{"t":3.5,"on":"panel","what":"line","line":"title.a"},{"t":7,"on":"camera","what":"globe","ll":[24,2,2.1,10,0]},{"t":7,"on":"world_cloud","what":"ramp","dur":8,"from":1,"to":0.55},{"t":8,"on":"panel","what":"line","line":"title.b"},{"t":14,"on":"camera","what":"globe","ll":[36,8,0.75,42,0]},{"t":14,"on":"world_sun","what":"ramp","dur":14,"from":-58,"to":-74},{"t":14.6,"on":"panel","what":"line","line":"alps.title"},{"t":15.6,"on":"panel","what":"line","line":"alps.a"},{"t":19,"on":"camera","what":"globe","ll":[38.5,9,0.42,54,4]},{"t":21,"on":"panel","what":"line","line":"alps.b"},{"t":28,"on":"camera","what":"globe","ll":[40,14,0.42,54,-14]},{"t":28,"on":"world_sun","what":"ramp","dur":9,"from":-74,"to":-150},{"t":29.6,"on":"panel","what":"line","line":"night.title"},{"t":30.6,"on":"panel","what":"line","line":"night.a"},{"t":34,"on":"camera","what":"globe","ll":[40,18,1.15,34,0]},{"t":37,"on":"world_sun","what":"ramp","dur":12,"from":-150,"to":-206},{"t":41,"on":"camera","what":"globe","ll":[38,34,1.2,34,8]},{"t":43.6,"on":"panel","what":"line","line":"dawn.title"},{"t":44,"on":"world_cloud","what":"ramp","dur":6,"from":0.55,"to":0.8},{"t":44.6,"on":"panel","what":"line","line":"dawn.a"},{"t":48,"on":"camera","what":"globe","ll":[24,76,0.62,48,6]},{"t":49,"on":"world_sun","what":"ramp","dur":11,"from":-206,"to":-222},{"t":50,"on":"panel","what":"line","line":"dawn.b"},{"t":52,"on":"panel","what":"line","line":"dawn.credits"},{"t":55,"on":"panel","what":"line","line":"dawn.go"},{"t":60,"on":"camera","what":"globe","ll":[23.5,88,0.5,54,-6]}],"fp":"66474aa9","narration":{"sync":[[0,0],[60,60]],"ends":{}}};
+const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":11},{"key":"nodes","name":"Nodes","a":11,"b":26},{"key":"edges","name":"Edges","a":26,"b":48},{"key":"degree","name":"Degree","a":48,"b":68},{"key":"hubs","name":"Hubs","a":68,"b":86},{"key":"paths","name":"Shortest paths","a":86,"b":116},{"key":"betweenness","name":"Betweenness","a":116,"b":142},{"key":"communities","name":"Communities","a":142,"b":166},{"key":"robustness","name":"Robustness","a":166,"b":202},{"key":"outro","name":"Recap","a":202,"b":216}],"start":{"world_a":1},"ev":[{"t":0,"on":"camera","what":"globe","ll":[37,-76,0.75,60,80],"note":"low over the dark East Coast, looking east along the Atlantic to the sunrise"},{"t":0,"on":"world_sun","what":"key","v":48,"note":"just under the Atlantic's edge"},{"t":0,"on":"world_sunl","what":"key","v":14},{"t":0.2,"on":"sound","what":"cue","name":"rise","opt":{"dur":2.5,"gain":0.5},"note":"the globe appears"},{"t":1.2,"on":"panel","what":"line","line":"title.h"},{"t":2.4,"on":"panel","what":"line","line":"title.lede"},{"t":3.6,"on":"world_sun","what":"key","v":32},{"t":3.6,"on":"world_planes","what":"ramp","dur":6,"from":0,"to":0.5,"note":"the first planes, with the day"},{"t":3.6,"on":"panel","what":"line","line":"title.count"},{"t":5,"on":"camera","what":"globe","ll":[35,-60,1.4,46,52]},{"t":11,"on":"camera","what":"globe","ll":[22,-30,2.8,8,0],"note":"the day globe"},{"t":11,"on":"world_sun","what":"key","v":-14},{"t":11,"on":"world_sunl","what":"key","v":12},{"t":11,"on":"world_cloud","what":"ramp","dur":8,"from":1,"to":0.55},{"t":11.6,"on":"world_planes","what":"ramp","dur":3,"from":0.5,"to":0.12,"note":"few while the airports light up"},{"t":11.6,"on":"panel","what":"line","line":"nodes.h"},{"t":12.2,"on":"panel","what":"line","line":"nodes.node"},{"t":12.2,"on":"sound","what":"cue","name":"grow","opt":{"dur":8,"gain":0.45},"note":"every airport lights up"},{"t":12.4,"on":"world_nodes","what":"ramp","dur":7.4,"from":0,"to":1,"note":"every airport lights up"},{"t":13,"on":"world_sun","what":"key","v":-34},{"t":16,"on":"world_sun","what":"key","v":-70,"note":"dusk"},{"t":17,"on":"camera","what":"globe","ll":[27,4,2.6,10,0],"note":"east, into the evening"},{"t":18.5,"on":"panel","what":"line","line":"nodes.rules"},{"t":22,"on":"camera","what":"globe","ll":[33,24,2.2,20,0],"note":"every airport alight, night over Europe, Africa and the Middle East"},{"t":22,"on":"world_sun","what":"key","v":-90,"note":"night"},{"t":22,"on":"world_sunl","what":"key","v":4},{"t":26,"on":"camera","what":"globe","ll":[42,0,2,24,-6]},{"t":26,"on":"world_sun","what":"key","v":-253,"note":"the night passes, out of sight"},{"t":26.4,"on":"world_planes","what":"ramp","dur":2,"from":0.12,"to":0,"note":"none but London to New York's"},{"t":26.6,"on":"panel","what":"line","line":"edges.h"},{"t":27,"on":"world_cloud","what":"ramp","dur":3,"from":0.55,"to":0.9},{"t":27.2,"on":"panel","what":"line","line":"edges.edge"},{"t":29.4,"on":"sound","what":"cue","name":"whoosh","set":"world","at":"LHR","opt":{"dur":3,"pitch":1.2},"note":"London to New York draws"},{"t":29.6,"on":"camera","what":"globe","ll":[50,-47,1.95,30,-4],"note":"close over the Atlantic, morning: London to New York"},{"t":29.6,"on":"world_sun","what":"key","v":-346,"note":"morning over the North Atlantic"},{"t":29.6,"on":"world_sunl","what":"key","v":8},{"t":29.6,"on":"world_ex","what":"ramp","dur":3,"from":0,"to":1,"note":"London to New York, the example edge"},{"t":29.8,"on":"labels","what":"label","set":"world","at":"LHR","html":"<b>LHR</b>London","dur":11.2,"note":"on the ground (a word of the set's point: an airport's code)"},{"t":32.2,"on":"labels","what":"label","set":"world","at":"JFK","html":"<b>JFK</b>New York","dur":8.8},{"t":32.6,"on":"sound","what":"cue","name":"link","set":"world","at":"JFK","note":"and lands"},{"t":34,"on":"camera","what":"globe","ll":[51,-49,1.9,32,0]},{"t":34,"on":"world_sun","what":"key","v":-358},{"t":34,"on":"world_dim","what":"ramp","dur":10,"from":0,"to":0.3,"note":"the Earth steps back as the routes weave in"},{"t":34,"on":"world_routes","what":"ramp","dur":11,"from":0,"to":1,"note":"all the routes weave in"},{"t":34,"on":"sound","what":"cue","name":"grow","opt":{"dur":11,"pitch":0.8,"gain":0.35},"note":"all the routes weave in"},{"t":35,"on":"world_planes","what":"ramp","dur":10,"from":0,"to":1,"note":"and one along every route's way as they weave in"},{"t":36,"on":"panel","what":"line","line":"edges.all"},{"t":40,"on":"world_cloud","what":"ramp","dur":7,"from":0.9,"to":0.45,"note":"thinner under the towers"},{"t":41,"on":"camera","what":"globe","ll":[44,-14,2.1,20,0]},{"t":41,"on":"world_sun","what":"key","v":-408},{"t":41,"on":"panel","what":"line","line":"edges.note"},{"t":43,"on":"world_ex_a","what":"ramp","dur":2,"from":1,"to":0},{"t":45,"on":"camera","what":"globe","ll":[40,10,2.2,18,0]},{"t":45,"on":"world_sun","what":"key","v":-420,"note":"evening"},{"t":45,"on":"world_sunl","what":"key","v":0},{"t":48,"on":"camera","what":"globe","ll":[41,23,1.8,28,0],"note":"all the routes, glowing in the dark"},{"t":48,"on":"world_sun","what":"key","v":-428,"note":"the routes glow in the dark"},{"t":48,"on":"world_sunl","what":"key","v":-3},{"t":48.6,"on":"panel","what":"line","line":"degree.h"},{"t":49,"on":"world_dim","what":"ramp","dur":3,"from":0.3,"to":0.1},{"t":49,"on":"world_planes","what":"ramp","dur":3,"from":1,"to":0.35},{"t":49,"on":"world_route_a","what":"ramp","dur":2,"from":1,"to":0.35},{"t":49.2,"on":"panel","what":"line","line":"degree.def"},{"t":51,"on":"world_ams","what":"ramp","dur":4.2,"from":0,"to":1,"note":"Amsterdam's routes fan out"},{"t":51,"on":"sound","what":"cue","name":"grow","set":"world","at":"AMS","opt":{"dur":4,"pitch":1.3,"gain":0.4},"note":"Amsterdam's routes fan out"},{"t":52,"on":"camera","what":"globe","ll":[48,9,1.15,46,8],"note":"tilted over Europe in the last light: Amsterdam's routes, then the towers"},{"t":52,"on":"world_sun","what":"key","v":-431,"note":"low light over Europe"},{"t":52,"on":"world_sunl","what":"key","v":5},{"t":54,"on":"world_degh","what":"ramp","dur":5,"from":0,"to":1,"note":"towers grow by degree"},{"t":54,"on":"world_wdeg","what":"ramp","dur":3,"from":0,"to":1},{"t":54,"on":"sound","what":"cue","name":"rise","opt":{"dur":5,"pitch":1.2},"note":"towers grow by degree"},{"t":57,"on":"world_ams_a","what":"ramp","dur":3,"from":1,"to":0,"note":"gone as the towers stand"},{"t":57.2,"on":"camera","what":"globe","ll":[48,12,1.75,42,16]},{"t":57.2,"on":"world_sun","what":"key","v":-436},{"t":57.2,"on":"panel","what":"line","line":"degree.pillars"},{"t":61,"on":"camera","what":"globe","ll":[48,2,1.75,41,10]},{"t":66,"on":"camera","what":"globe","ll":[47,-42,1.9,34,0],"note":"west after the evening"},{"t":68.6,"on":"panel","what":"line","line":"hubs.h"},{"t":69.2,"on":"panel","what":"line","line":"hubs.unequal"},{"t":70,"on":"camera","what":"globe","ll":[41,-80,1.6,44,-8]},{"t":70,"on":"world_planes","what":"ramp","dur":5,"from":0.35,"to":0.8},{"t":71,"on":"world_sun","what":"key","v":-522,"note":"the same evening over North America"},{"t":71,"on":"world_sunl","what":"key","v":8},{"t":71,"on":"panel","what":"line","line":"hubs.caption"},{"t":71,"on":"panel","what":"line","line":"hubs.bars"},{"t":74.4,"on":"camera","what":"globe","ll":[38,-92,1.45,48,-18],"note":"tilted over North America, the towers' long shadows"},{"t":74.4,"on":"world_sun","what":"key","v":-531},{"t":74.4,"on":"panel","what":"line","line":"hubs.tail"},{"t":76,"on":"world_dim","what":"ramp","dur":5,"from":0.1,"to":0},{"t":80,"on":"camera","what":"globe","ll":[14,-76,2,24,-4],"note":"south as night falls"},{"t":80,"on":"world_sun","what":"key","v":-584,"note":"night"},{"t":80,"on":"world_sunl","what":"key","v":0},{"t":84,"on":"world_degh","what":"key","v":1},{"t":86,"on":"camera","what":"globe","ll":[-30,-66,1.5,30,6]},{"t":86,"on":"world_sun","what":"key","v":-686},{"t":86,"on":"world_cloud","what":"ramp","dur":3,"from":0.45,"to":0.85},{"t":86,"on":"world_wdeg","what":"ramp","dur":2,"from":1,"to":0},{"t":86.4,"on":"world_planes","what":"ramp","dur":2,"from":0.8,"to":0.15,"note":"the long flight nearly alone"},{"t":86.6,"on":"panel","what":"line","line":"paths.h"},{"t":87,"on":"world_focus","what":"ramp","dur":2,"from":0,"to":1},{"t":87,"on":"world_route_a","what":"ramp","dur":2,"from":0.35,"to":0.12},{"t":87.2,"on":"panel","what":"line","line":"paths.def"},{"t":87.2,"on":"world_degh","what":"key","v":0},{"t":89.5,"on":"world_sun","what":"key","v":-746,"note":"morning at Ushuaia"},{"t":89.5,"on":"world_sunl","what":"key","v":4},{"t":90.2,"on":"panel","what":"line","line":"paths.count"},{"t":108.4,"on":"panel","what":"line","line":"paths.caption"},{"t":108.4,"on":"panel","what":"line","line":"paths.bars"},{"t":109.4,"on":"panel","what":"line","line":"paths.small"},{"t":111.3,"on":"world_sun","what":"key","v":-662,"note":"eastward with the plane, into its afternoon"},{"t":111.3,"on":"world_sunl","what":"key","v":14},{"t":112.4,"on":"camera","what":"globe","ll":[54,98,2.2,22,-8],"note":"up from Tiksi, back over the way flown"},{"t":114,"on":"world_sun","what":"key","v":-696},{"t":114,"on":"world_planes","what":"ramp","dur":4,"from":0.15,"to":0.6},{"t":114,"on":"world_focus","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"world_path_a","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"world_route_a","what":"ramp","dur":2,"from":0.12,"to":0.45},{"t":114.3,"on":"camera","what":"globe","ll":[38,74,3.1,8,0]},{"t":116,"on":"camera","what":"globe","ll":[33,42,3.1,8,0]},{"t":116,"on":"world_sun","what":"key","v":-738},{"t":116.6,"on":"panel","what":"line","line":"betweenness.h"},{"t":117,"on":"world_dim","what":"ramp","dur":4,"from":0,"to":0.2},{"t":117,"on":"world_cloud","what":"ramp","dur":4,"from":0.85,"to":0.45},{"t":117,"on":"world_degh","what":"ramp","dur":3,"from":0,"to":1},{"t":117,"on":"world_wdeg","what":"ramp","dur":2,"from":0,"to":1},{"t":117.2,"on":"panel","what":"line","line":"betweenness.def"},{"t":119,"on":"camera","what":"globe","ll":[36,-8,2.9,14,0]},{"t":122,"on":"camera","what":"globe","ll":[40,-44,2.6,24,0],"note":"betweenness: the North Atlantic at dusk"},{"t":122,"on":"world_sun","what":"key","v":-848,"note":"dusk over the North Atlantic"},{"t":122,"on":"world_sunl","what":"key","v":8},{"t":122,"on":"world_degh","what":"ramp","dur":5,"from":1,"to":0,"note":"the towers switch from degree to betweenness"},{"t":122,"on":"world_btwh","what":"ramp","dur":5,"from":0,"to":1},{"t":122,"on":"world_wdeg","what":"ramp","dur":4,"from":1,"to":0},{"t":122,"on":"world_wbtw","what":"ramp","dur":4,"from":0,"to":1},{"t":122,"on":"sound","what":"cue","name":"whoosh","opt":{"dur":4,"pitch":0.8},"note":"the towers switch to betweenness"},{"t":128.6,"on":"camera","what":"globe","ll":[39,-58,2.4,28,0]},{"t":128.6,"on":"world_sun","what":"key","v":-866},{"t":128.6,"on":"panel","what":"line","line":"betweenness.atl"},{"t":131,"on":"camera","what":"globe","ll":[42,-78,2,32,0]},{"t":131,"on":"world_sun","what":"key","v":-889},{"t":133.2,"on":"world_route_a","what":"ramp","dur":2,"from":0.45,"to":0.22},{"t":135.2,"on":"camera","what":"globe","ll":[56,-132,1.75,38,0]},{"t":135.2,"on":"world_sun","what":"key","v":-950},{"t":135.2,"on":"world_sunl","what":"key","v":4},{"t":135.2,"on":"world_anc","what":"ramp","dur":3.2,"from":0,"to":1,"note":"Anchorage, the bridge, lights up"},{"t":135.2,"on":"sound","what":"cue","name":"link","set":"world","at":"ANC","opt":{"pitch":0.8},"note":"Anchorage, the bridge, lights up"},{"t":138,"on":"camera","what":"globe","ll":[65,-148,1.6,44,8],"note":"Anchorage, the bridge"},{"t":138,"on":"world_sun","what":"key","v":-970},{"t":140.4,"on":"world_anc_a","what":"ramp","dur":1.6,"from":1,"to":0},{"t":140.8,"on":"world_btwh","what":"key","v":1},{"t":141,"on":"world_route_a","what":"ramp","dur":2.6,"from":0.22,"to":0.9},{"t":142,"on":"camera","what":"globe","ll":[60,-160,1.75,36,4]},{"t":142,"on":"world_sun","what":"key","v":-992,"note":"night"},{"t":142,"on":"world_dim","what":"ramp","dur":4,"from":0.2,"to":0.35},{"t":142,"on":"world_planes","what":"ramp","dur":3,"from":0.6,"to":1},{"t":142,"on":"world_wbtw","what":"ramp","dur":2,"from":1,"to":0},{"t":142.6,"on":"panel","what":"line","line":"communities.h"},{"t":143.2,"on":"panel","what":"line","line":"communities.def"},{"t":143.8,"on":"world_btwh","what":"key","v":0},{"t":144,"on":"world_wcomm","what":"ramp","dur":3,"from":0,"to":1,"note":"the regions wash into colour"},{"t":144,"on":"sound","what":"cue","name":"grow","opt":{"dur":3,"pitch":0.7},"note":"the regions wash into colour"},{"t":146,"on":"camera","what":"globe","ll":[42,-178,2.3,18,0]},{"t":146,"on":"world_sun","what":"key","v":-1018},{"t":150,"on":"camera","what":"globe","ll":[32,154,2.8,9,0]},{"t":153,"on":"world_sun","what":"key","v":-1068},{"t":155,"on":"camera","what":"globe","ll":[27,124,2.9,8,0],"note":"communities: westward round the night side"},{"t":160,"on":"camera","what":"globe","ll":[25,102,2.9,8,0]},{"t":160,"on":"world_sun","what":"key","v":-1124},{"t":166,"on":"camera","what":"globe","ll":[27,64,2.8,10,0]},{"t":166,"on":"world_sun","what":"key","v":-1172},{"t":166,"on":"world_sunl","what":"key","v":0},{"t":166,"on":"world_wcomm","what":"ramp","dur":2,"from":1,"to":0},{"t":166.6,"on":"panel","what":"line","line":"robustness.h"},{"t":167,"on":"world_route_a","what":"ramp","dur":2,"from":0.9,"to":0.8},{"t":167.2,"on":"panel","what":"line","line":"robustness.q"},{"t":169.2,"on":"panel","what":"line","line":"robustness.pct"},{"t":169.2,"on":"panel","what":"line","line":"robustness.caption"},{"t":172,"on":"camera","what":"globe","ll":[35,36,2.4,18,0],"note":"robustness: Europe, Africa and Asia by night"},{"t":172,"on":"world_sun","what":"key","v":-1224},{"t":172,"on":"panel","what":"line","line":"robustness.random","dur":11,"note":"the random closures, until the central ones take its place"},{"t":173.2,"on":"world_rnd","what":"ramp","dur":2.8,"from":0,"to":1,"note":"100 random airports close (the share shown follows its end)"},{"t":173.2,"on":"sound","what":"cue","name":"patter","opt":{"dur":2.8,"gain":0.35},"note":"100 random airports close"},{"t":180.8,"on":"world_rnd","what":"ramp","dur":2,"from":1,"to":0,"note":"and open again"},{"t":184,"on":"camera","what":"globe","ll":[44,10,1.7,34,0],"note":"closer: Europe's hubs go dark"},{"t":184,"on":"world_sun","what":"key","v":-1277},{"t":184,"on":"panel","what":"line","line":"robustness.central"},{"t":184.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":0,"to":1,"note":"the most central close, 25 at a time (the share shown follows each end)"},{"t":184.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":1},"note":"the most central, 25 at a time"},{"t":187.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":1,"to":2},{"t":187.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.94}},{"t":190.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":2,"to":3},{"t":190.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.89}},{"t":193.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":3,"to":4},{"t":193.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.84}},{"t":196,"on":"camera","what":"globe","ll":[42,-2,1.9,30,0]},{"t":196,"on":"world_sun","what":"key","v":-1307},{"t":197.2,"on":"panel","what":"line","line":"robustness.price"},{"t":202,"on":"camera","what":"globe","ll":[38,-15,2.4,20,0]},{"t":202,"on":"world_sun","what":"key","v":-1353,"note":"before dawn"},{"t":202,"on":"world_sunl","what":"key","v":8},{"t":202.4,"on":"world_dim","what":"ramp","dur":5,"from":0.35,"to":0},{"t":202.4,"on":"world_cloud","what":"ramp","dur":5,"from":0.45,"to":1},{"t":202.6,"on":"panel","what":"line","line":"outro.h","dur":13.35,"note":"out 0.05 s before the story ends, as every chapter's lines"},{"t":202.8,"on":"world_tgt","what":"ramp","dur":3.6,"from":4,"to":0,"note":"every airport opens again"},{"t":202.8,"on":"sound","what":"cue","name":"rise","opt":{"dur":3.6,"gain":0.5},"note":"every airport opens again"},{"t":203.4,"on":"panel","what":"line","line":"outro.concepts","dur":12.55},{"t":204.6,"on":"panel","what":"line","line":"outro.turn","dur":11.35},{"t":205.4,"on":"panel","what":"line","line":"outro.go","dur":10.55},{"t":206,"on":"camera","what":"globe","ll":[32,-28,2.8,10,0]},{"t":206,"on":"world_sun","what":"key","v":-1393,"note":"sunrise again"},{"t":206.2,"on":"panel","what":"line","line":"outro.credits","dur":9.75},{"t":216,"on":"camera","what":"globe","ll":[26,-55,2.9,0,0],"note":"the end: explore mode's first view"},{"t":216,"on":"world_sun","what":"key","v":-1458,"note":"explore mode's first light (engine/e4_explore.js: the clock's first value)"},{"t":216,"on":"world_sunl","what":"key","v":12}],"fp":"67f7202d","narration":{"sync":[[0,0],[4,3.6],[16.8,11],[18,12.2],[30,18.5],[38.8,26],[40,27.2],[46,29.6],[50,36],[56,41],[61.8,48],[63,49.2],[66,51],[74,57.2],[77.8,68],[79,69.2],[95,74.4],[104.8,86],[106,87.2],[111,90],[121,107.6],[122,109.4],[137.8,116],[139,117.2],[145,122],[150,128.6],[158,134.8],[166.8,142],[168,143.2],[179.8,166],[181,167.2],[189,172],[197,176],[203,184],[210,196],[213,197.2],[220,204.6],[231.4,216]],"ends":{"title":17.15,"nodes":39.3,"edges":62.25,"degree":77.7,"hubs":105.6,"paths":137.4,"communities":180.55,"robustness":219.3}}};
 
 // ================================================================= TEXT ==
 // the story's words by key and language: src/text.json, pasted by the build (tools/engine/SPEC.md, "Translations as data (T1)")
-const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"The Earth"},"ch.alps":{"en":"Mountains"},"ch.night":{"en":"Night"},"ch.dawn":{"en":"Morning"},"title.lede":{"en":"A preview: the globe on its own"},"title.a":{"en":"The clouds are one real day's weather, 22 September 2024."},"title.b":{"en":"Airports, routes and planes are still being built. They will fly here next."},"alps.title":{"en":"Real mountains"},"alps.a":{"en":"The relief is measured. It is drawn 15 to 25 times too tall, or you would hardly see it on a globe this size."},"alps.b":{"en":"The sun is setting, so the shadows are long."},"night.title":{"en":"Night"},"night.a":{"en":"The cities' lights, as satellites saw them in 2016."},"dawn.title":{"en":"Morning over the Himalaya"},"dawn.a":{"en":"The sun goes round once a day. In explore mode you can move it yourself."},"dawn.b":{"en":"Drag to turn the globe, scroll or pinch to come closer."},"dawn.credits":{"en":"Relief: NOAA ETOPO 2022. Land, night lights and clouds: NASA. Currents: NOAA. Sea ice: JAXA and NASA. Lakes: Natural Earth."},"dawn.go":{"en":"Explore"},"tab.scenes":{"en":"Globe"},"scene.world":{"en":"Earth"},"scene.world.about":{"en":"Drag to turn it, scroll or pinch to come closer."},"x.sun":{"en":"Sun"},"x.cloud":{"en":"Clouds"},"x.comm":{"en":"Airline communities"},"x.dim":{"en":"Dim the Earth"}}};
+const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.nodes":{"en":"Nodes"},"ch.edges":{"en":"Edges"},"ch.degree":{"en":"Degree"},"ch.hubs":{"en":"Hubs"},"ch.paths":{"en":"Shortest paths"},"ch.betweenness":{"en":"Betweenness"},"ch.communities":{"en":"Communities"},"ch.robustness":{"en":"Robustness"},"ch.outro":{"en":"Recap"},"title.h":{"en":"The living network"},"title.lede":{"en":"network theory, told with the world's airline network"},"title.count":{"en":"{0} airports and {1} non-stop routes, where they really are, on a globe that lives: real relief, sea and clouds, day and night. Eight ideas, one story, then the network is yours to explore."},"nodes.h":{"en":"Nodes"},"nodes.node":{"en":"Every airport is a node: a single point in the network. These are all {0} airports with scheduled non-stop flights, each at its true position."},"nodes.rules":{"en":"A network doesn't care what its nodes are. People, web pages, power stations and proteins all follow the same rules."},"edges.h":{"en":"Edges"},"edges.edge":{"en":"A non-stop route between two airports is an edge, also called a link. London Heathrow to New York JFK is one edge."},"edges.all":{"en":"All together, {0} routes tie the airports into one network."},"edges.note":{"en":"Each route counts once, whichever way you fly it, so this network is undirected."},"degree.h":{"en":"Degree"},"degree.def":{"en":"A node's degree is its number of edges. Amsterdam has {0}: direct flights to {0} airports."},"degree.pillars":{"en":"A tower's height shows its airport's degree. The tallest towers are the great hubs."},"hubs.h":{"en":"Hubs and heavy tails"},"hubs.unequal":{"en":"Degrees are wildly unequal. {0} airports have only one or two routes, while {1} hubs have more than 128 each and take part in {2}% of all routes."},"hubs.caption":{"en":"Airports by number of routes"},"hubs.tail":{"en":"Few hubs, many spokes: a heavy-tailed degree distribution, a signature shared by many real networks, from the web to protein interactions."},"paths.h":{"en":"Shortest paths"},"paths.def":{"en":"A shortest path uses the fewest edges between two nodes."},"paths.example":{"en":"{0} to {1}: {2} km apart, yet only {3} flights."},"paths.flight":{"en":"flight"},"paths.flights":{"en":"flights"},"paths.caption":{"en":"Share of all airport pairs, by flights needed"},"paths.small":{"en":"On average any two airports are {0} flights apart, and {1}% of pairs need 6 or fewer: a small world. Even the most remote pair, {2} to {3}, needs only {4}."},"betweenness.h":{"en":"Betweenness"},"betweenness.def":{"en":"Betweenness counts how many shortest paths pass through a node: who sits between everyone else. Watch the towers switch from degree to betweenness."},"betweenness.atl":{"en":"Atlanta has {0} routes but ranks only #{1}, because most of them stay inside the US. Anchorage has just {2}, yet ranks #{3}: it is the bridge between remote Alaska and the rest of the world."},"communities.h":{"en":"Communities"},"communities.def":{"en":"Communities are groups of nodes linked densely to each other and sparsely to the rest. The Louvain algorithm found these from the route list alone. It never saw a map, yet it traced the world's regions."},"comm.more":{"en":"{0} smaller clusters"},"robustness.h":{"en":"Robustness"},"robustness.q":{"en":"What happens when airports close? Track the share of airport pairs that can still reach each other."},"robustness.caption":{"en":"of airport pairs still connected"},"robustness.random":{"en":"First we close 100 random airports: barely a dent. Most airports are small, so random failures rarely hit a hub."},"robustness.central":{"en":"Now we close the 100 most central airports, the ones with the highest betweenness."},"robustness.price":{"en":"Robust to random failure, fragile under targeted attack: the price of relying on hubs."},"outro.h":{"en":"The living network"},"outro.turn":{"en":"Now it's your turn. Search any airport, trace shortest paths, isolate communities, or close airports and watch what breaks."},"outro.go":{"en":"Explore the network"},"outro.credits":{"en":"Routes: OpenFlights.org (Open Database License), 2014 snapshot. Relief: NOAA ETOPO 2022. Land: NASA Blue Marble. Night lights: NASA Black Marble. Clouds: NASA VIIRS, 22 September 2024. Currents: NOAA. Sea ice: JAXA AMSR2 through NASA GIBS. Lakes: Natural Earth."},"lbl.anc":{"en":"<b>ANC</b>#{0} with {1} routes"},"tab.airport":{"en":"Airport"},"tab.path":{"en":"Paths"},"tab.hubs":{"en":"Hubs"},"tab.communities":{"en":"Groups"},"tab.closures":{"en":"Closures"},"tab.globe":{"en":"Globe"},"scene.world":{"en":"Globe"},"scene.world.about":{"en":"The world's airports and their routes."},"color.plain":{"en":"Plain"},"color.deg":{"en":"Routes"},"color.btw":{"en":"Betweenness"},"color.comm":{"en":"Community"},"towers.off":{"en":"Off"},"towers.deg":{"en":"Routes"},"towers.btw":{"en":"Betweenness"},"mode.btw":{"en":"Most central first"},"mode.deg":{"en":"Most routes first"},"mode.rnd":{"en":"Random"},"bar.color":{"en":"Colour"},"bar.towers":{"en":"Towers"},"bar.lines":{"en":"Route lines"},"bar.lines.xr":{"en":"Lines"},"bar.zoom":{"en":"Zoom"},"bar.routes":{"en":"Route line brightness"},"n.routes":{"en":"{0} routes"},"n.airports":{"en":"{0} airports"},"n.more":{"en":"and {0} more"},"a.search":{"en":"Search an airport, or type AMS to SYD"},"a.search.xr":{"en":"Search an airport or city"},"a.search.label":{"en":"Search airports or a route"},"a.miss":{"en":"No airport matches “{0}”. Try a three-letter code like LHR, or a city name."},"a.none":{"en":"Search above, or pick any airport on the globe, to see its routes, rank and reach. Drag to turn the globe, scroll or pinch to come closer; with Shift, or two fingers, a drag leans the view back."},"a.none.xr":{"en":"Point at any airport on the globe and pull the trigger (or pinch) to see its routes, rank and reach. Drag the globe to turn it, push the thumbstick to spin and zoom, hold the grip to move it (both grips: resize it)."},"a.routes":{"en":"Routes"},"a.routes.note":{"en":"degree, rank {0} of {1}"},"a.btw":{"en":"Betweenness"},"a.btw.note":{"en":"of shortest paths between other airports pass through, rank {0}"},"a.comm":{"en":"Community"},"a.reach":{"en":"Reach"},"a.closed":{"en":"Closed"},"a.reach.avg":{"en":"{0} flights on average to {1} airports"},"a.reach.far":{"en":"farthest: {0} flights, to {1} {2}"},"a.reach.none":{"en":"No connections"},"a.findPath":{"en":"Find a path from here"},"a.reopen":{"en":"Reopen this airport"},"a.close":{"en":"Close this airport"},"a.direct":{"en":"Direct flights to {0} airports, biggest first"},"p.title":{"en":"Shortest paths"},"p.sub":{"en":"Fewest flights between any two airports. Closed airports are avoided."},"p.from":{"en":"From"},"p.to":{"en":"To"},"p.hint":{"en":"(pick on the globe)"},"p.search":{"en":"Search the airport for the end that is lit"},"p.go":{"en":"Find shortest path"},"p.ex.ushIks":{"en":"Ushuaia to Tiksi"},"p.ex.remote":{"en":"Most remote pair"},"p.ex.random":{"en":"Random pair"},"p.err.ends":{"en":"Pick two airports from the suggestions, for example AMS and SYD."},"p.err.same":{"en":"Pick two different airports."},"p.err.closed":{"en":"One of these airports is closed. Reopen it in Closures."},"p.err.none":{"en":"No route connects these airports."},"p.err.noneClosed":{"en":"No route connects these airports with the current closures."},"p.choose":{"en":"Choose two airports, or try one of the examples."},"p.choose.xr":{"en":"Point at two airports on the globe, or try one of the examples."},"p.flights.one":{"en":"{0} flight"},"p.flights":{"en":"{0} flights"},"p.km":{"en":"{0} and {1} are {2} km apart; this routing flies {3} km."},"p.count":{"en":"It is one of {0} equally short routes."},"p.only":{"en":"It is the only route this short."},"p.hop":{"en":"{0} to {1}"},"p.hop.km":{"en":"{0} km"},"p.more.one":{"en":"and {0} more flight"},"p.more":{"en":"and {0} more flights"},"h.title":{"en":"Hubs"},"h.sub":{"en":"The 32 biggest airports (1% of all) hold {0}% of all route ends."},"h.byDeg":{"en":"Most routes"},"h.byBtw":{"en":"Highest betweenness"},"h.marked":{"en":", with {0} marked"},"c.title":{"en":"Communities"},"c.sub":{"en":"Louvain found {0} communities (modularity {1}). Select one to isolate it on the globe."},"c.grouped":{"en":"Grouped together here"},"c.small":{"en":"Hubs {0}. {1}% of its routes stay inside."},"cl.title":{"en":"Closures"},"cl.sub":{"en":"Close airports and see how much of the network still hangs together."},"cl.closed":{"en":"Airports closed"},"cl.byHand":{"en":" plus {0} by hand"},"cl.pairs":{"en":"of airport pairs can still reach each other"},"cl.lcc":{"en":"Largest group"},"cl.lcc.note":{"en":"of airports in one connected piece"},"cl.lcc.xr":{"en":"{0}% of airports"},"cl.lost":{"en":"Routes lost"},"cl.of":{"en":"of {0}"},"cl.lost.xr":{"en":"{0} of {1}"},"cl.plot":{"en":"Connected pairs as airports close"},"cl.plot.btw":{"en":"Most central first"},"cl.plot.deg":{"en":"most routes first"},"cl.plot.rnd":{"en":"random"},"cl.plot.tail":{"en":", up to 300 closures."},"cl.hand":{"en":"Closed by hand"},"cl.hand.none":{"en":"None yet. Use Close this airport on any airport."},"cl.reopen":{"en":"Reopen all airports"},"g.title":{"en":"The living globe"},"g.sub":{"en":"The sun, the weather and what moves. None of it changes the network."},"g.hour":{"en":"Time of day"},"g.hour.at":{"en":"{0} UTC, {1}"},"g.now":{"en":"Now"},"g.clouds":{"en":"Clouds"},"g.planes":{"en":"Planes"},"g.life":{"en":"Ships and small life"},"g.focus":{"en":"Focus on the network"},"g.hint":{"en":"The time is the time at Greenwich. Now puts the sun where it stands this moment."},"g.note":{"en":"Drawn larger than life: heights about 20 times, planes about 100 times. The planes fly the real routes, but to no timetable. The clouds are those of 22 September 2024."},"kbd.hint":{"en":"Search an airport by code or city"},"kbd.end":{"en":"Search the {0} airport"},"kbd.noun":{"en":"airport"},"kbd.tip":{"en":"Tip: type two codes with TO between them, like AMS TO SYD, to find a route."},"kbd.pair":{"en":"Press Find route for the shortest path between these two airports."},"kbd.go":{"en":"Find route"}}};
 
 // the sets, in the order the build names them (src/build.mjs), written by the build (tools/engine/SPEC.md, "One list of sets")
 const SET_ORDER = ['world'];
@@ -693,128 +2712,817 @@ const SET_ORDER = ['world'];
 // (SET_ORDER, the sets in the order the story shows them: the build writes it from build.mjs's list, unless the story
 // declares its own; tools/engine/SPEC.md, "One list of sets")
 // on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-//#use STRIP_FIT FRAME frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT FRAME frameOf buildScene buildSet sceneJoin _vd viewDir narrowK lowK _yA keepCamera resize
 //#use LV updateLight
 // The default scene (tools/engine/defaults/e2_scene.js, its later changes reaching this story) and, after its last //#use
-// line, the globe: its options (globeOptions: the airports story's look, colours and limits unsaid; every option in
-// tools/engine/SPEC.md, "The globe parts"): explore mode's first view [lat, lon, height above the surface in radii, tilt,
-// heading], named views [lat, lon, height] (sets/world.js's View control, cam's views) and named places [lat, lon] (the
-// data's: sets/data.js)
-const GLOBE = globeOptions({ explore: [24, 10, 2.2, 0, 0], views: { europe: [44, 12, 0.9] }, places: AIRPORTS3D_DATA.places });
-// the globe's look (the sphere, its land, lakes, grid and glow, the light over your shoulder, places on it) and the Earth
-// as a set (globeSet, globePrep: sets/world.js)
-//#use GLOBE_LAND globeOptions globeBytes globeRings globeW globeMask globeTexture globeGLSL globeMaterial atmosphereMaterial
-//#use globeSphere globeAtmosphere globeLight globeShows globeXYZ globeLL globeKm
-//#use globeSet globePrep globePose
+// line, what a globe needs: its options, its camera on a page and the clock its planes and clouds run on. The Earth, the
+// airports, the routes and the planes are the story's one set, world (src/SPEC.md).
+// The globe's options (tools/engine/SPEC.md, "The globe parts"): explore mode's first view, [lat, lon, height over the
+// surface in radii, tilt, heading], where the story ends (timeline.json's last camera event); the heights a page's wheel
+// and a pinch allow; how near and far the globe comes in a headset. The rest of its look is the set's own
+const GLOBE = globeOptions({ explore: [26, -55, 2.9, 0, 0], zoom: [0.3, 5] });
+//#use globeOptions globeShows globeXYZ globeLL globeKm globePose
+// The world's clock (seconds), for what moves by itself: the planes, the clouds, the sea. In the story it is the
+// recording's, not the story's own, which is stretched to the voice (up to eight times faster in one place than in
+// another), so a plane keeps its speed; explore mode goes on from where the story stopped
+const WORLD = { t: 0 };
+function updateSets(S, t, dt, story) {
+  const s = GL.sets.world;
+  WORLD.t = story ? narrT(t) : WORLD.t + dt;
+  s.setAlpha(S.world_a);
+  s.update(S, WORLD.t, dt);
+}
+// The camera on a page: the story's view carries its globe view whole (storyCam: v[12] to v[16]), explore mode's has the
+// tilt and the heading in orbit.cur[6] and [7]. Where the screen is narrow (GL.fit over 1) the camera stands back: from
+// the whole globe by the distance to its middle, so all of it still fits, but close to the ground only by the height, or a
+// phone would never see a place from near by
+const _acC = [0, 0, 0, 0, 0];
+function applyCamera(v) {
+  const c = _acC, x = v === EXV;
+  if (v.length > 16 && !x) for (let k = 0; k < 5; k++) c[k] = v[12 + k];
+  else { c[0] = v[1]; c[1] = v[0] - 90; c[2] = v[2] - 1; c[3] = x ? orbit.cur[6] || 0 : 0; c[4] = x ? orbit.cur[7] || 0 : 0; }
+  const f = GL.fit || 1, { C, T, up } = globePose(c[0], c[1], c[2] * f + (f - 1) * smooth((c[2] - 0.9) / 1.6), c[3], c[4]);
+  GL.camera.position.copy(C); GL.camera.up.copy(up); GL.camera.lookAt(T);
+}
 //#from e3_story
 // ================================================================== STORY ==
-// The story's content: how far back a view stands on a phone, the numbers it quotes and each chapter's words. The rest is
-// shared (the group @story-std: tools/engine/SPEC.md, "The standard story and explore mode"); a part it brings that the
-// story writes itself is dropped on its line (//#use @story-std -FIT, then const FIT = { ... }). The sets are listed once,
-// in build.mjs, which writes SET_ORDER from that list. The chapters and the timed changes are data: timeline.json in this
-// folder (src/timeline.json in a package; tools/packages/AUTHORING.md, section 4): each chapter's key, the name on the
-// timeline, and where it begins and ends, on story time (seconds), and every event (a set shown, a param ramped, a camera
-// waypoint, a label, a panel line, a sound cue). Retime a copy in the studio's lane view and bake it back with
-// node tools/engine/bake.mjs <key>. The narration's timing is the timeline's too, its narration (tools/engine/SPEC.md, "The
-// narration as data"): the story's own clock until node tools/voice/narrate.mjs <key> writes a synthetic voice's there,
-// spoken from each line's data-say (else its words; data-say="" keeps a line silent: tools/voice/README.md, "The script").
-// The words are data too: text.json in this folder (src/text.json; tools/engine/SPEC.md, "Translations as data (T1)";
-// tools/packages/AUTHORING.md, section 15), each by its key in each of the story's languages ("langs": ["en"]: a language
-// more is a column more, every key in it, and the build refuses a key without it), read here by T('<key>', ...values)
-// ({0}, {1} ... filled in), a chapter's name by ch.<key>, a label's words by {<key>} in the timeline's label
+// The living network's content: the numbers it quotes, each chapter's words, what its timeline works out rather than
+// places, and its camera. The rest is shared (the group @story-std: tools/engine/SPEC.md, "The standard story and explore
+// mode"; the globe's camera: @globecam, "The globe parts"). The chapters, the camera, the light and the timed changes are
+// data, src/timeline.json; the words too, src/text.json, read here by T('<key>', ...values). The recording is the airports
+// story's (packages/airports), so the chapters, their times and what is said are too.
+// no engine param of its own beside the set's, none at an even pace or on a log scale (evalTrack)
+const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
+// what glides through its keys without stopping at each, on the recording's clock (glide, below): the sun and the long
+// flight; the camera does too (globeCamAt)
+const GLIDE = new Set(['world_sun', 'world_sunl', 'world_path']);
 //#use head
 // the story's words by key and language (T1: src/text.json), before the chapters, which are named in the language on show
 //#use LANGS langStart LANG T num chName langSwitch storyPanel langRows setLang
 // the chapters and the narration's timing, both the timeline's data (src/timeline.json: its chapters and its narration)
 //#use TL_KINDS tlNorm tlChapters~2 TLX CH tlNarration storyT narrT T_END chNarrT
-//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use C DEF buildDefaults TR key ramp evalTrack fadeVal ST view fitShift
 //#use FIT narrowOf anchorOf API f2 word listOf inkCol swCol
-//#use MORPH smoothSeg spinEase LBL labelEl label~2 sfxSpan buildSetLabels labelText
+//#use LBL labelEl label~2 sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
-//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
+//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
-// how much further back a view stands on a phone held upright: { set: { view: factor } }
-const NARROW = { world: { default: 1.15 } };
-// the globe (tools/packages/AUTHORING.md, section 13, "A globe story"): a label pinned to a place fades as it slips behind
-// the Earth (labelFade, which the shared placeLabels and the headset's placeLabelXR ask), and a legend for the panel
-// (legendHTML: a swatch and words a line, each at its time: a line of the timeline by its name); the globe's views as the
-// camera's (globeToView: cam's views, default GLOBE.explore, europe GLOBE.views'; spin turns the globe by degrees of longitude)
-//#use globeToView globeFromView globeCam globeSetCam buildCamera~4 globeCamAt storyCam~3 setYaw~2 labelFade
-const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
-// the numbers the story quotes, computed once from the data (sets/data.js), never typed into the text
-const FACTS = AIRPORTS3D_DATA.facts;
+//#use globeToView globeFromView globeCam globeSetCam buildCamera~4 storyCam~3 setYaw~2 labelFade
+//#use legendHTML
+// no view stands further back on a phone held upright than the camera itself does (applyCamera, engine/e2_scene.js)
+const NARROW = {};
+// the network and its maths (the airports story's, pasted by build.mjs), and the numbers the story quotes (sets/data.js)
+const { NET, A, bfs, bestPath, connectivity, permutation, km, matches, findAirport, STATS, HOP_DIST, COMM_NAMES, COMM_COLORS } = AIRNET;
+const FACTS = AIRPORTS3D_DATA;
+const PATH_COL = [0.72, 0.52, 1];   // (the shortest path's violet: the panel's)
 
-// Each chapter's text, a function of the language on show (written again when it changes: the switch, setLang). A line
-// carries a name, data-line="<chapter>.<name>": its line event in timeline.json says when it comes in (and, with a dur,
-// when it goes; else at its chapter's end, and in the last chapter never). The headset's panel cannot scroll, so no
-// chapter shows more than fits at once: parts that take turns in one place (turns), each fading out as the next comes.
+// ---------------------------------------------------------------- gliding --
+// Rows [story time, values ...] in time order as a smooth way through all of them: the k-th value at story time t. It
+// passes every row without stopping and never goes beyond the two rows it is between (a height never dips under both; two
+// rows alike are a rest), and starts and ends at rest. Its pace is the recording's, as the story's own clock is stretched
+// to the voice; on a log scale where asked (a height: near the ground a step is a small one)
+const glideV = (r, k, log) => (log ? Math.log(r[k]) : r[k]);
+// the slope at row i: between its neighbours' (their weighted harmonic mean), none where the value turns round
+function glideSlope(R, i, k, log) {
+  const x0 = narrT(R[i - 1][0]), x1 = narrT(R[i][0]), x2 = narrT(R[i + 1][0]), v = glideV(R[i], k, log), h0 = x1 - x0, h1 = x2 - x1;
+  const d0 = (v - glideV(R[i - 1], k, log)) / h0, d1 = (glideV(R[i + 1], k, log) - v) / h1, w0 = 2 * h1 + h0, w1 = h1 + 2 * h0;
+  return d0 * d1 > 0 ? (w0 + w1) / (w0 / d0 + w1 / d1) : 0;
+}
+function glide(R, t, k, log) {
+  const n = R.length - 1;
+  if (!(t > R[0][0])) return R[0][k];
+  if (t >= R[n][0]) return R[n][k];
+  let i = 1;
+  while (t > R[i][0]) i++;
+  const x0 = narrT(R[i - 1][0]), h = narrT(R[i][0]) - x0, s = (narrT(t) - x0) / h, v0 = glideV(R[i - 1], k, log), v1 = glideV(R[i], k, log);
+  const m0 = i > 1 ? h * glideSlope(R, i - 1, k, log) : 0, m1 = i < n ? h * glideSlope(R, i, k, log) : 0, q = 1 - s;
+  const v = v0 * q * q * (1 + 2 * s) + m0 * s * q * q + v1 * s * s * (3 - 2 * s) - m1 * s * s * q;
+  return log ? Math.exp(v) : v;
+}
+// the params at story time t, into out where given (the frame's own object, storyOwn: no new one a frame)
+function storyState(t, out) {
+  const s = out || {};
+  for (const n in DEF) s[n] = GLIDE.has(n) && TR[n] ? glide(TR[n], t, 1) : evalTrack(n, t);
+  return s;
+}
+function storyOwn() { return storyState.own || (storyState.own = {}); }
+// the camera's globe view at story time t, [lat, lon, height, tilt, heading], gliding through its waypoints (ST.wp), into o
+// where given (storyCam's, kept) or a new array; with no waypoint at all explore mode's first view
+function globeCamAt(t, o) {
+  const wp = ST.wp, any = wp && wp.length;
+  o = o || [0, 0, 0, 0, 0];
+  for (let k = 0; k < 5; k++) o[k] = any ? glide(wp, t, k + 1, k === 2) : GLOBE.explore[k];
+  return o;
+}
+
+// ------------------------------------------------------------------ words --
+// a colour from the scale of the towers' (few routes to many), for the bars of the Hubs chapter
+const DEG_COLS = [[0.12, 0.34, 1], [0.16, 0.86, 1], [1, 0.72, 0.18], [1, 0.42, 0.12]], DEG_AT = [0, 0.45, 0.78, 1];
+function degColor(x) {
+  const k = x < DEG_AT[1] ? 0 : x < DEG_AT[2] ? 1 : 2, s = clamp((x - DEG_AT[k]) / (DEG_AT[k + 1] - DEG_AT[k]), 0, 1);
+  return 'rgb(' + DEG_COLS[k].map((v, i) => Math.round(255 * (v + (DEG_COLS[k + 1][i] - v) * s))).join(',') + ')';
+}
+const binName = (b, last) => (b.lo === b.hi ? b.lo : last ? b.lo + '+' : b.lo + '–' + b.hi);
+// a bar of a chapter's bars: its number, its height (a percentage), its colour, its name, and when it grows (data-grow:
+// seconds into its chapter; updateStoryDOM)
+const barHTML = (v, h, col, name, at) => `<div class="bar"><span class="v">${v}</span>
+    <div class="fill" data-grow="${at}" style="height:${h.toFixed(1)}%;background:${col}"></div><span class="k">${name}</span></div>`;
+// Each chapter's text, a function of the language on show. A line carries a name, data-line="<chapter>.<name>": its line
+// event in timeline.json says when it comes in. The headset's panel cannot scroll, so no chapter shows more than fits
 function storyHTML() {
-  const p = k => `<p data-line="${k}">${T(k)}</p>`, h = k => `<h2 data-line="${k}">${T(k)}</h2>`;
+  const { deg, city, btwRank } = NET, F = FACTS, p = F.path, L = p.length - 1, atl = A('ATL'), anc = A('ANC');
+  const mx = Math.max(...F.bins.map(b => b.n)), lmax = Math.log1p(NET.maxDeg), hm = Math.max(...HOP_DIST);
+  const degBars = F.bins.map((b, k) => barHTML(num(b.n), 100 * b.n / mx, degColor(Math.log1p(Math.sqrt(b.lo * b.hi)) / lmax), binName(b, k === F.bins.length - 1), 3.2 + 0.24 * k)).join('');
+  const hopBars = HOP_DIST.slice(0, 10).map((f, k) => barHTML(f >= 0.01 ? Math.round(f * 100) + '%' : f > 0 ? '<1%' : '', 100 * f / hm, 'var(--violet)', k + 1, 22.6 + 0.18 * k)).join('');
+  // (the communities' legend, a line each, one after another)
+  const legend = legendHTML(COMM_NAMES.map((n, k) => [COMM_COLORS[k], k === 9 ? T('comm.more', STATS.nComm - 9) : n, 4.8 + 0.24 * k]));
   return {
-    title: `<h1 data-line="title.title">${esc(XR_TITLE)}</h1>
-      <p class="lede" data-line="title.lede">${T('title.lede')}</p>${p('title.a')}${p('title.b')}`,
-    alps: h('alps.title') + p('alps.a') + p('alps.b'),
-    night: h('night.title') + p('night.a'),
-    dawn: `${h('dawn.title')}${p('dawn.a')}${p('dawn.b')}<p class="credits" data-line="dawn.credits">${T('dawn.credits')}</p>
-      <p data-line="dawn.go"><button class="btn primary" id="btnGoExplore" type="button">${T('dawn.go')}</button></p>`,
+    title: `<svg class="route-mark" viewBox="0 0 360 44" aria-hidden="true"><path id="titleArc" d="M8 36 Q180 -16 352 36" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle cx="8" cy="36" r="4.5" fill="var(--amber)"/><circle cx="352" cy="36" r="4.5" fill="var(--amber)" id="titleDot" opacity="0"/></svg>
+      <h1 data-line="title.h">${T('title.h')}</h1>
+      <p class="lede" data-line="title.lede">${T('title.lede')}</p>
+      <p data-line="title.count">${T('title.count', num(NET.N), num(NET.E))}</p>`,
+    nodes: `<h2 data-line="nodes.h">${T('nodes.h')}</h2>
+      <p data-line="nodes.node">${T('nodes.node', num(NET.N))}</p>
+      <p data-line="nodes.rules">${T('nodes.rules')}</p>`,
+    edges: `<h2 data-line="edges.h">${T('edges.h')}</h2>
+      <p data-line="edges.edge">${T('edges.edge')}</p>
+      <p data-line="edges.all">${T('edges.all', num(NET.E))}</p>
+      <p class="note" data-line="edges.note">${T('edges.note')}</p>`,
+    degree: `<h2 data-line="degree.h">${T('degree.h')}</h2>
+      <p data-line="degree.def">${T('degree.def', deg[A('AMS')])}</p>
+      <p data-line="degree.pillars">${T('degree.pillars')}</p>`,
+    hubs: `<h2 data-line="hubs.h">${T('hubs.h')}</h2>
+      <p data-line="hubs.unequal">${T('hubs.unequal', num(F.small), F.big, Math.round(100 * F.touch))}</p>
+      <p class="caption" data-line="hubs.caption">${T('hubs.caption')}</p>
+      <div class="bars" data-line="hubs.bars">${degBars}</div>
+      <p data-line="hubs.tail">${T('hubs.tail')}</p>`,
+    paths: `<h2 data-line="paths.h">${T('paths.h')}</h2>
+      <p data-line="paths.def">${T('paths.def')} ${T('paths.example', esc(city[p[0]]), esc(city[p[L]]), num(F.pathKm), L)}</p>
+      <div class="big violet" data-line="paths.count"><span id="flights">0</span><small id="flightsWord">${T('paths.flights')}</small></div>
+      <p class="caption" data-line="paths.caption">${T('paths.caption')}</p>
+      <div class="bars" data-line="paths.bars">${hopBars}</div>
+      <p data-line="paths.small">${T('paths.small', STATS.avgHops, Math.round(STATS.within6 * 100), STATS.diamPair[0], STATS.diamPair[1], STATS.diameter)}</p>`,
+    betweenness: `<h2 data-line="betweenness.h">${T('betweenness.h')}</h2>
+      <p data-line="betweenness.def">${T('betweenness.def')}</p>
+      <p data-line="betweenness.atl">${T('betweenness.atl', deg[atl], btwRank[atl], deg[anc], btwRank[anc])}</p>`,
+    communities: `<h2 data-line="communities.h">${T('communities.h')}</h2>
+      <p data-line="communities.def">${T('communities.def')}</p>
+      ${legend}`,
+    robustness: `<h2 data-line="robustness.h">${T('robustness.h')}</h2>
+      <p data-line="robustness.q">${T('robustness.q')}</p>
+      <div class="big" data-line="robustness.pct" id="robPct">${Math.round(F.rob.base * 100)}%</div>
+      <p class="caption" data-line="robustness.caption">${T('robustness.caption')}</p>
+      <div style="display:grid">
+        <p data-line="robustness.random" style="grid-area:1/1">${T('robustness.random')}</p>
+        <p data-line="robustness.central" style="grid-area:1/1">${T('robustness.central')}</p>
+      </div>
+      <p data-line="robustness.price" class="amber">${T('robustness.price')}</p>`,
+    outro: `<h2 data-line="outro.h">${T('outro.h')}</h2>
+      <ul class="concepts" data-line="outro.concepts">${CH.slice(1, 9).map(c => `<li>${c.name}</li>`).join('')}</ul>
+      <p data-line="outro.turn">${T('outro.turn')}</p>
+      <p data-line="outro.go"><button class="btn primary" id="btnGoExplore" type="button">${T('outro.go')}</button></p>
+      <p class="credits" data-line="outro.credits">${T('outro.credits')}</p>`,
   };
 }
-// the story panel's sections from storyHTML() with the language switch (when the story has more than one language), then
-// everything timed, built from the data (@story-end). What is worked out from the data rather than placed goes in a function
-// storyTimed() of the story's own (hello's pulses along a path, timed from one of the data's ramps by tlAt), and the values
-// the data names as "$name" in storyVals(). A story label on a place by name or by number, and a sound cue from a place,
-// are the data's
+// the bars grow one after another (data-grow), each chapter's once its panel is written (storyPanel)
+function storyItems() { for (const it of ST.items) it.grow = Array.from(it.sec.querySelectorAll('[data-grow]')).map(el => ({ el, at: it.ch.a + parseFloat(el.dataset.grow), s: -1 })); }
+
+// ------------------------------------------------------ what is worked out --
+// The long flight, Ushuaia to Tiksi, on the recording's clock (seconds): it takes off as the voice names it and
+// lands while the voice draws the lesson from it; each leg as long as its arc asks, a short stop between two. The big
+// plane's camera flies with it: over the place it has reached, behind it (heading: this share of the way it flies),
+// leaning back, higher over a longer leg
+const FLY = { from: 109.6, to: 126.6, stop: 0.3, heading: 0.42, tilt: [54, 42], height: [0.5, 0.68] };
+// how far along a leg the plane is (0 to 1) at shares of its time
+const FLY_PACE = [[0, 0], [0.15, 0.07], [0.85, 0.93], [1, 1]];
+// the way from a to b [lat, lon] at share s: the place, and the bearing there (degrees from north, eastward)
+function flyAt(i, j, s) {
+  const P = NET.P, a = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], b = [P[3 * j], P[3 * j + 1], P[3 * j + 2]];
+  const th = legAngle(i, j), at = s => { const x = Math.sin((1 - s) * th), y = Math.sin(s * th); return a.map((v, k) => (x * v + y * b[k]) / Math.sin(th)); };
+  const p = at(s), q = at(s + 0.01), ll = globeLL(p), c = Math.cos(ll[1] * D2R), n = Math.sin(ll[1] * D2R);
+  return { lat: ll[0], lon: ll[1], to: Math.atan2(-(q[0] - p[0]) * n - (q[2] - p[2]) * c, (q[1] - p[1]) / Math.cos(ll[0] * D2R)) / D2R };
+}
+const legAngle = (i, j) => km(i, j) / 6371;
+// where the story's code adds to the timeline what the network decides (run again when a copy builds a timeline of its own)
+function storyTimed() {
+  const W = GL.sets.world, { code, city, deg, btwRank } = NET, p = FACTS.path, L = p.length - 1;
+  const tower = (c, words, a, b, cls) => label('world', W.at(A(c), true), `<b>${c}</b>${words}`, a, b, cls);
+  // the towers named as they grow: Europe's by their routes, then North America's; by their rank once they show betweenness
+  tower('AMS', deg[A('AMS')], C.degree.a + 4.4, C.degree.a + 14.6, 'amb');
+  ['FRA', 'CDG', 'IST', 'LHR'].forEach((c, k) => tower(c, deg[A(c)], C.degree.a + 8 + 0.4 * k, C.degree.a + 14.2, 'amb'));
+  ['ATL', 'ORD'].forEach((c, k) => tower(c, deg[A(c)], C.hubs.a + 1.4 + 0.3 * k, C.hubs.a + 7.4, 'amb'));
+  ['CDG', 'FRA', 'ATL'].forEach((c, k) => tower(c, '#' + btwRank[A(c)], C.betweenness.a + 11.2 + 0.6 * k, C.betweenness.a + 15.8, 'grn'));
+  tower('LAX', '#' + btwRank[A('LAX')], C.betweenness.a + 14, C.betweenness.a + 19, 'grn');   // (as the camera comes west)
+  label('world', W.at(A('ANC'), true), T('lbl.anc', btwRank[A('ANC')], deg[A('ANC')]), C.betweenness.a + 18.8, C.betweenness.b - 0.8, 'grn');
+  // the long flight's legs: the path's param (GLIDE), a label and a tone as each airport is reached, the camera's way
+  const ang = p.slice(0, -1).map((i, k) => legAngle(i, p[k + 1])), w = ang.map(x => 0.25 + Math.pow(x, 0.8)), sw = w.reduce((x, y) => x + y, 0);
+  const secs = FLY.to - FLY.from - FLY.stop * (L - 1), out = C.paths.b - 1.2;
+  let r = FLY.from;
+  ST.hopEnds = [];
+  label('world', W.at(p[0]), `<b>${code[p[0]]}</b>${esc(city[p[0]])}`, storyT(r) - 1.2, out, 'vio');
+  sfxCue(storyT(r) - 1, 'pick', 'world', code[p[0]]);
+  p.slice(0, -1).forEach((i, k) => {
+    const j = p[k + 1], d = secs * w[k] / sw, t1 = storyT(r + d), long = ang[k] > 0.7;
+    // (an even pace but for the first and last sixth of it, where it gathers and loses speed)
+    for (const [s, x] of FLY_PACE) key('world_path', storyT(r + d * s), k + x);
+    ST.hopEnds.push(t1);
+    label('world', W.at(j), `<b>${code[j]}</b>${esc(city[j])}`, t1 - 0.2, out, 'vio');
+    sfxCue(t1, 'step', 'world', code[j], { pitch: Math.pow(2, 2 * k / 12), gain: 0.5, seq: true });
+    for (const s of long ? [0.15, 0.32, 0.5, 0.68, 0.85] : [0.2, 0.5, 0.8]) {
+      // (near its end the view already turns towards the next leg)
+      const c = flyAt(i, j, 0.07 + 0.86 * (s - 0.15) / 0.7), to = s > 0.7 && k < L - 1 ? (c.to + flyAt(j, p[k + 2], 0.05).to) / 2 : c.to, e = long ? 1 - Math.abs(2 * s - 1) : 1;   // (e: how far up into the leg's own height)
+      globeCam(TLX.wp, storyT(r + d * s), [c.lat, c.lon, FLY.height[0] + FLY.height[1] * ang[k] * (0.4 + 0.6 * e), FLY.tilt[0] + (FLY.tilt[1] - FLY.tilt[0]) * (long ? e : 0), to * FLY.heading]);
+    }
+    r += d + FLY.stop;
+  });
+  globeCam(TLX.wp, storyT(FLY.from - 1.6), [NET.lat[p[0]] + 1, NET.lon[p[0]], 0.42, 52, 24]);
+  // the share of pairs still connected as airports close (updateStoryDOM): what it was until the random closures' ramp
+  // ends, then each ramp's end brings its number (a step whose ramp a copy took out is left out)
+  const end = e => (e ? e.t + e.dur : null), pct = TLX.lines.get('robustness.pct'), R = FACTS.rob;
+  ST.robSteps = [[pct ? pct.e.at : C.robustness.a, R.base, 'cyan'], [end(tlAt('world_rnd', { from: 0, to: 1 })), R.rnd, 'green'],
+    [end(tlAt('world_rnd', { from: 1, to: 0 })), R.base, 'cyan'],
+    ...R.tgt.map((v, k) => [end(tlAt('world_tgt', { from: k, to: k + 1 })), v, k < 2 ? 'amber' : 'red'])].filter(s => s[0] !== null);
+  SFXQ.cues.sort((x, y) => x.t - y.t);   // (all of them in time order, whoever made them)
+}
+// the story's lit routes: London to New York, every route of Amsterdam's and of Anchorage's, the long flight's legs
+function storyRoutes() {
+  const W = GL.sets.world, p = FACTS.path, fan = i => Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1]), j => [i, j]);
+  W.highlight('ex', [[A('LHR'), A('JFK')]], [0.85, 0.95, 1], { radius: 0.0034 });
+  W.highlight('ams', fan(A('AMS')), [1, 0.72, 0.22], { radius: 0.0016, spread: 0.5, seed: 5 });
+  W.highlight('anc', fan(A('ANC')), [0.30, 1, 0.58], { radius: 0.0020, spread: 0.5, seed: 6 });
+  W.highlight('path', p.slice(0, -1).map((i, k) => [i, p[k + 1]]), PATH_COL, { radius: 0.0030, hops: p.slice(0, -1).map((_, k) => k + 1) });
+  ST.path = p;
+}
+// the lit routes, then the panel's sections from storyHTML() and everything timed (@story-end: the data's events, then
+// storyTimed); a copy's camera event (a set's named view) is the globe's view seen so (globeSetCam)
 function buildStory() {
+  storyRoutes();
 //#use panelWrite
-//#use cam storyRun
+  const wp = [];
+  tlRun(wp, globeSetCam(wp), {}, storyTimed);
+}
+// the chapter on show, its lines and bars, the flights counted, the share still connected
+function updateStoryDOM(t) {
+  const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1];
+  if (c !== curCh) {
+    ST.items.forEach(it => it.sec.classList.toggle('on', it.ch === c));
+    curCh = c;
+    $('#panel').scrollTop = 0;
+  }
+  const it = ST.items.find(x => x.ch === c);
+  let fresh = null;
+  for (const e of it.els) {
+    const o = Math.round(fadeVal(t, e.at, e.out, 0.6) * 100) / 100;
+    if (o !== e.o) {
+      if (e.o <= 0 && o > 0 && !e.el.classList.contains('credits')) fresh = e.el;
+      e.el.style.opacity = o; e.o = o; e.el.style.visibility = o > 0 ? 'visible' : 'hidden';
+    }
+  }
+  // on a short (phone) panel, scroll just far enough that a line that has just appeared is not below the fold, the
+  // chapter's heading whole or out of sight, never cut in half
+  if (fresh) {
+    const p = $('#panel'), pr = p.getBoundingClientRect(), over = fresh.getBoundingClientRect().bottom - (pr.bottom - parseFloat(getComputedStyle(p).paddingBottom));
+    if (over > 0) {
+      const h = it.sec.querySelector('h1, h2'), hr = h && h.getBoundingClientRect(), edge = pr.top + p.clientTop + over;
+      p.scrollTo({ top: p.scrollTop + over + (hr && hr.top < edge && hr.bottom > edge ? hr.bottom - edge + 4 : 0), behavior: 'smooth' });
+    }
+  }
+  for (const g of it.grow) {
+    const s = Math.round(smooth((t - g.at) / 1.2) * 100) / 100;
+    if (s !== g.s) { g.el.style.transform = `scaleY(${s})`; g.s = s; }
+  }
+  if (c.key === 'title') {
+    const arc = $('#titleArc');
+    if (arc) { arc.setAttribute('stroke-dashoffset', (1 - smooth((t - 0.5) / 2.2)).toFixed(3)); $('#titleDot').setAttribute('opacity', smooth((t - 2.5) / 0.4)); }
+  }
+  if (c.key === 'paths') {
+    let n = 0;
+    for (const x of ST.hopEnds) if (t >= x) n++;
+    const el = $('#flights');
+    if (el.textContent !== String(n)) { el.textContent = n; $('#flightsWord').textContent = T(n === 1 ? 'paths.flight' : 'paths.flights'); }
+  }
+  if (c.key === 'robustness') {
+    let s = ST.robSteps[0];
+    for (const x of ST.robSteps) if (t >= x[0]) s = x;
+    const el = $('#robPct'), txt = Math.round(s[1] * 100) + '%';
+    if (el.textContent !== txt) { el.textContent = txt; el.className = 'big ' + s[2]; }
+  }
 }
 //#from e4_explore
 // ================================================================ EXPLORE ==
-// Explore mode: each scene (a set) with its own controls (the set's controls, as buttons), in one tab. A story adds tabs
-// of its own: an entry in TABS and its pane described once in PANES (the page's pane and the headset's both come from it),
-// and what it picks as a field of XDEF, which X, the shared state and the panel's signature then take by themselves
-// (tools/packages/AUTHORING.md, section 5). The rest is shared: the group @explore-std, last (tools/engine/SPEC.md, "The
-// standard story and explore mode"); a story adds to it with functions of its own, exploreMore(tg, c) (what a field's
-// param cannot say) and tabPicked(k), and drops a part it writes itself on the group's line (-name: a story with things to
-// pick, -pickWith -pickPos -pickText -choosePick; packages/hello)
-// the scenes: [set, name, words]; each a set of build.mjs's list. Their words, as the tabs' names, are the story's (text.json:
-// scene.<set> and scene.<set>.about, tab.<tab>), named again by the language switch (setLang)
-const SCENES = [
-  ['world', T('scene.world'), T('scene.world.about')],
-];
-const TABS = [['scenes', T('tab.scenes')]];
-// the shared state beyond the tab, the scene and the sets' controls, each field once: { <name>: { first, kind, in, ok, set,
-// num, toggle, param } } (kind 'int', 'num', 'str' or 'bool', with '|null' where null is allowed; in: the values allowed;
-// ok(x): a test; set(x, ui): its setter, ui true when changed here by hand (unstated: the value put into X)). A field may
-// carry its control, said once: num, a slider (its ends also check a room's value), or toggle, a switch ('<its words>: on'
-// or 'off'); and param, the set's param it drives in explore mode (a true or false as 1 or 0; or a function of the value,
-// v => ({ <set>_<param>: ... })). PANES places each with a row { field: '<name>' } (tools/engine/SPEC.md, "Each control
-// described once"). A pick would be a field too, as hello's two people: pick: { first: null, kind: 'int|null', ok: i => i <
-// 60, set: i => selectPick(i, false) }
+// Explore mode: the globe and six tabs (Airport, Paths, Hubs, Communities, Closures and Globe) and the bar's Colour, Towers
+// and Route lines, each described once (PANES: the page's panes and the headset's both drawn from it), and the shared state
+// described once (XDEF). What is chosen reaches the globe through its params (exploreMore) and its marks (the set's
+// highlight, closed and onPath). The rest is shared: the group @explore-std, less what a globe does its own way
+// (@globe-orbit, bindCanvas) and what this story picks. Its words are the story's (src/text.json), read where a pane is written.
+const SCENES = [['world', T('scene.world'), T('scene.world.about')]];
+const TABS = [['airport', T('tab.airport')], ['path', T('tab.path')], ['hubs', T('tab.hubs')], ['communities', T('tab.communities')], ['closures', T('tab.closures')], ['globe', T('tab.globe')]];
+const COLORS = ['plain', 'deg', 'btw', 'comm'].map(v => [v, () => T('color.' + v)]);
+const TOWERS = ['off', 'deg', 'btw'].map(v => [v, () => T('towers.' + v)]);
+const MODES = ['btw', 'deg', 'rnd'].map(v => [v, () => T('mode.' + v)]);
+const isAirport = i => Number.isInteger(i) && i >= 0 && i < NET.N;
+// the clock's time and day as words: 13:15 UTC, 20 August (hour: 0 to 24 at Greenwich; day: 1 to 366, in this leap year)
+const dayName = d => new Date(Date.UTC(2024, 0, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const clockName = h => { const m = Math.round(h * 60) % 1440; return T('g.hour.at', String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), dayName(X.day)); };
+// The shared state beyond the tab and the scene, each field once (its first value, its kind and check, its setter, which
+// with ui false changes its field and redraws, nothing more; num or toggle, its control; param, the set's param it drives):
+// the closures first (the pick and the path are worked out with them), the airport picked (-1 none), the path's two ends
+// (null none; -1 an end not found), the hubs' order, the globe's colour, towers and route lines, the community shown (-1
+// none); then the Globe tab's: the time of day and the day, which place the sun (exploreMore), the clouds, the planes, the
+// small life and the network brought forward. Airports go by their index in the network
 const XDEF = {
-  sun: { first: 60, kind: 'num', num: { label: () => T('x.sun'), min: -180, max: 180, step: 5, text: v => Math.abs(v) + '° ' + (v < 0 ? 'W' : 'E') }, param: 'world_sun' },
-  cloud: { first: 0.8, kind: 'num', num: { label: () => T('x.cloud'), min: 0, max: 1, step: 0.05, text: v => Math.round(v * 100) + '%' }, param: 'world_cloud' },
-  comm: { first: false, kind: 'bool', toggle: () => T('x.comm'), param: 'world_wcomm' },
-  dim: { first: false, kind: 'bool', toggle: () => T('x.dim'), param: v => ({ world_dim: v ? 0.7 : 0 }) },
+  'closeMode closeK closed': { first: ['btw', 0, []], kind: ['str', 'int', 'int[]'], set: (m, k, c, ui) => setClosures(m, k, c, !!ui),
+    num: [null, { label: () => T('cl.closed'), min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => v + (X.closed.length ? T('cl.byHand', X.closed.length) : '') }, null],
+    ok: (x, n) => (n === 'closeMode' ? MODES.some(m => m[0] === x) : n === 'closed' ? x.every(isAirport) && new Set(x).size === x.length : true) },
+  sel: { first: -1, kind: 'int', ok: i => i === -1 || isAirport(i), set: i => selectAirport(i, false), param: 'world_sel' },
+  pathEnds: { first: null, kind: 'int[]|null', ok: p => p.length === 2 && p.every(i => i === -1 || isAirport(i)), set: p => (p ? runPath(p[0], p[1], false) : xrClearPath()) },
+  hubsBy: { first: 'deg', kind: 'str', in: ['deg', 'btw'] },
+  color: { first: 'plain', kind: 'str', in: COLORS.map(c => c[0]), set: v => setView('color', v), param: v => ({ world_wdeg: +(v === 'deg'), world_wbtw: +(v === 'btw'), world_wcomm: +(v === 'comm') }) },
+  pillars: { first: 'off', kind: 'str', in: TOWERS.map(c => c[0]), set: v => setView('pillars', v), param: v => ({ world_degh: +(v === 'deg'), world_btwh: +(v === 'btw') }) },
+  routes: { first: 0.65, kind: 'num', num: { label: () => T('bar.routes'), min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
+  iso: { first: -1, kind: 'int', ok: k => k >= -1 && k < COMM_NAMES.length, set: k => { X.iso = k; updateExtraLabels(); }, param: 'world_iso' },
+  hour: { first: 13.25, kind: 'num', num: { label: () => T('g.hour'), min: 0, max: 24, step: 0.25, col: '#ffb43b', text: clockName } },
+  day: { first: 233, kind: 'int', ok: d => d >= 1 && d <= 366 },
+  clouds: { first: true, kind: 'bool', toggle: () => T('g.clouds'), param: 'world_cloud' },
+  planes: { first: true, kind: 'bool', toggle: () => T('g.planes'), param: 'world_planes' },
+  small: { first: true, kind: 'bool', toggle: () => T('g.life'), param: 'world_life' },
+  focus: { first: false, kind: 'bool', toggle: () => T('g.focus'), param: v => ({ world_dim: v ? 0.75 : 0 }) },
 };
-// the shape of the shared state (FORMAT is the app's: a package that changes its state's shape raises it, and a room's
-// state of another v is ignored; the build records the shape in src/shape.json and refuses a changed shape under the same v)
-const COLLAB_V = 1;
-// each tab's pane described once, a list of rows (or a function giving one, so its words follow the state), from which the
-// page's pane and the headset's are both drawn (tools/packages/AUTHORING.md, section 5). The Scene tab: the shared rows
-// (sceneRows: the scenes when there are several, the scene's words and each of its controls), then XDEF's two controls, and
-// the language switch where the story has more than one language (langRows: none with one)
-const PANES = { scenes: () => [...sceneRows(), { field: 'sun' }, { field: 'cloud' }, { field: 'comm' }, { field: 'dim' }, ...langRows()] };
-//#use SCENE_SHORT ctlsOf ctlShown~2 XKEYS xFirst X XS STEP orbit ctlValue ctlOf CAM_ALIAS camFor viewCam viewIs~2 api NEXT
+// the shape of the shared state (the build records it in src/shape.json and refuses a changed shape under the same v)
+const COLLAB_V = 2;
+//#use SCENE_SHORT ctlsOf ctlShown~2 XKEYS xFirst XS ctlValue ctlOf CAM_ALIAS camFor viewCam viewIs~2 api NEXT
 // each control described once (F4): a field's slider, switch and param, from XDEF
 //#use xOf xCtl NUM TOGGLE sOf vOf numOf xSet setNum syncNums xToggle xParams
-//#use exploreTargets~2 exploreStep pushState openScene setCtl ctlSound showView flyTo orbitStep flyNear sceneCtl
-//#use collabView collabSetView xOk~2 xApply collabState collabApply
-//#use chip cap buildExplore setTurn showTab pickTab renderAll sceneRows
-//#use PANE_ACT paneWords paneRows~2 ctlRow paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter updateExtraLabels
-// nothing to pick: a story with things to pick drops these four (-pickWith -pickPos -pickText -choosePick), writing its own
-//#use pickWith pickPos pickText choosePick
-//#use _rc pickAt bindCanvas
+//#use exploreTargets~2 pushState openScene setCtl ctlSound sceneCtl
+//#use xOk~2 xApply collabState collabApply
+//#use chip cap buildExplore setTurn showTab pickTab sceneRows
+//#use PANE_ACT paneWords paneRows~2 ctlRow paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter
+//#use _rc pickAt
+// the explore camera: a view [az, el, dist, 0, 0, 0] with the globe view's tilt and heading in cur[6] and cur[7]; the
+// page's zoom, explore mode opened from the story's camera, its view in a shared room
+//#use orbit~2 orbitStep~2 orbitZoom globeOrbitFrom collabView~3 collabSetView~3
+//#use renderAll~2
+// what the panes' rows draw with: the search and its suggestions, numbers, lists, the bar, the curve, the path's two ends
+//#use searchBox attachSuggest statsHtml~2 itemAttrs listHtml segHtml plotHtml endsHtml
+// each person's own beside the shared state: the path found (path, its count of equally short routes, or why none: pathErr),
+// when it and the picked airport's routes began to draw (pathT, selT), a query that matched no airport (qMiss); the Paths
+// tab's ends being picked are XR.pf, XR.pt and XR.pick (engine/e5_xr.js)
+const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null };
+const PERM = permutation(7);
+let removed = new Uint8Array(NET.N);
+const commColor = k => 'rgb(' + COMM_COLORS[k].map(v => Math.round(v * 255)).join(',') + ')';
+const anyRemoved = () => removed.some(x => x);
+
+// ------------------------------------------------------ what the globe shows --
+// params that jump to their value (what is picked, what draws itself on a clock of its own), the rest eased; the sun and
+// the Earth's dimming more slowly than the network's look, as a cloud's shadow passes
+const STEP = new Set(['world_sel', 'world_iso', 'world_path', 'world_selp', 'world_x', 'world_xrm']);
+const SLOW = { world_sun: 1.6, world_sunl: 1.6, world_dim: 2.5, world_cloud: 2.5, world_planes: 2.5 };
+// the tabs about every airport at once, where a path found earlier would only be in the way
+const PATH_OFF = new Set(['hubs', 'communities']);
+// what XDEF's fields cannot say as one param each: every airport and route there, the closures shown, the path and the
+// picked airport's routes drawing themselves from the moment they were found (the routes put out while the Paths tab shows
+// a path), the lines stepping back behind a path, and the sun where the clock puts it, reached the short way round
+function exploreMore(tg) {
+  const now = performance.now(), path = X.path && X.tab === 'path', s = AIRPORTS3D_DATA.sun(X.day, X.hour);
+  Object.assign(tg, { world_nodes: 1, world_routes: 1, world_xrm: 1, world_x: 1, world_focus: path ? 1 : 0, world_route_a: X.routes * (path ? 0.3 : 1),
+    world_path: X.path && !PATH_OFF.has(X.tab) ? clamp((now - X.pathT) / 700, 0, X.path.length - 1) : 0, world_selp: X.sel >= 0 && !path ? clamp((now - X.selT) / 1400, 0, 1) : 0,
+    world_sun: XS.world_sun + (((s[0] - XS.world_sun) % 360) + 540) % 360 - 180, world_sunl: s[1] });
+}
+function exploreStep(dt, now) {
+  const tg = exploreTargets(now);
+  for (const n in DEF) {
+    const d = tg[n] - XS[n];
+    XS[n] = STEP.has(n) || Math.abs(d) < 1e-6 ? tg[n] : XS[n] + d * (1 - Math.exp(-dt * (SLOW[n] || 5)));   // (snapped at the end: a value still shrinking would change the picks' key every frame)
+  }
+  return XS;
+}
+// ---------------------------------------------------------------- search --
+// the search (a PANES search row in the Airport tab: the shared searchBox and attachSuggest on the page, the keyboard in the
+// headset, whose Paths tab has a search row of its own there: a pick fills its From, then its To): the network's
+// matches(q, limit) (AIRNET), each airport as its code, its city and country, its routes; two codes with TO (or a
+// dash) between them are a route, which shows no suggestions (searchSkip) and is found by runQuery
+const searchItem = i => [NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, T('n.routes', NET.deg[i])];
+const searchSkip = /\s(to|-|–|>)\s/i;
+// (the '/' key brings up the search box: the shared initKeys)
+const SEARCH_KEY = '/';
+// a pick (on the page or the headset's keyboard; i null: the text as typed): in the Paths tab an end, else the airport
+function searchPick(i, text) {
+  if (i === null || i === undefined) runQuery(text);
+  else if (X.tab === 'path') xrSetPathEnd(i);
+  else { selectAirport(i); if (X.tab !== 'airport') pickTab('airport'); }
+}
+function runQuery(q) {
+  const parts = q.split(/\s+(?:to|->|-|–|—|>)\s+/i);
+  if (parts.length === 2) { pickTab('path'); runPath(findAirport(parts[0]), findAirport(parts[1])); return; }
+  const i = findAirport(q);
+  if (i >= 0) { selectAirport(i); if (X.tab !== 'airport') pickTab('airport'); return; }
+  selectAirport(-1, false); X.qMiss = q;
+  pickTab('airport');
+}
+// --------------------------------------------------------------- actions --
+// Each setter with ui false (a shared room's state arriving) changes its own field and redraws, nothing more; picked by
+// hand (ui true) it also sounds, and flies the camera to what it picked
+function setView(name, v) {
+  X[name] = v;
+  renderPane('bar'); updateExtraLabels();
+}
+const setRoutes = v => { X.routes = clamp(Math.round(v * 20) / 20, NUM.routes.min, NUM.routes.max); renderPane('bar'); };
+function setHubsBy(b) { X.hubsBy = b; X.pillars = b; X.color = b; renderAll(); updateExtraLabels(); }
+function toggleIso(k) { X.iso = X.iso === k ? -1 : k; if (X.iso >= 0) sfxAct('grow', null, null, { dur: 1.5, pitch: 0.7 }); X.color = 'comm'; renderAll(); updateExtraLabels(); }
+const neighbours = i => Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1]));
+// the airport picked, its routes lit (the ones the closures leave)
+function selLight(i) {
+  const nb = isAirport(i) ? neighbours(i).filter(j => !removed[j] && !removed[i]) : null;
+  GL.sets.world.highlight('sel', nb ? nb.map(j => [i, j]) : null, [0.30, 0.88, 1], { radius: 0.0015, spread: 0.5, seed: i + 1 });
+  X.selT = performance.now();
+}
+// tab: picked by hand from a tab that does not show an airport, the Airport tab comes up (a hub's list keeps its tab)
+function selectAirport(i, ui = true, tab = true) {
+  if (!isAirport(i)) i = -1;
+  X.sel = i; X.qMiss = null;
+  selLight(i);
+  if (i >= 0 && ui) {
+    sfxAct('pick', 'world', NET.code[i]);   // (sound effects: an airport picked)
+    flyTo(NET.lat[i], NET.lon[i], clamp(orbit.cur[2] - 1, 0.9, 1.9), 34);
+    if (tab && X.tab !== 'airport' && X.tab !== 'path') pickTab('airport');
+  }
+  renderAll(); updateExtraLabels();   // (the picked airport's label, and the hubs' labels that skip it; a room's sel too)
+}
+// the shortest path from s to t (-1: an end not found), worked out with the closures; the Paths tab's ends follow it
+function runPath(s, t, ui = true, draw = true) {
+  const before = X.path ? X.path.join() : '';
+  X.pathErr = null;
+  // (why none, as the key of its words: the Paths tab says it in the language on show)
+  if (s < 0 || t < 0) X.pathErr = 'p.err.ends';
+  else if (s === t) X.pathErr = 'p.err.same';
+  const res = X.pathErr ? null : bestPath(s, t, anyRemoved() ? removed : null);
+  if (!X.pathErr && !res) X.pathErr = removed[s] || removed[t] ? 'p.err.closed' : anyRemoved() ? 'p.err.noneClosed' : 'p.err.none';
+  X.path = res ? res.path : null; X.count = res ? res.count : 0; X.pathEnds = [s, t];
+  XR.pf = s; XR.pt = t; XR.pick = 'to';
+  X.pathT = performance.now();
+  if (APP.mode === 'explore') GL.sets.world.onPath(X.path);   // (the story shows its own: enterExplore sets this one)
+  GL.sets.world.highlight('xpath', X.path ? X.path.slice(0, -1).map((p, k) => [p, X.path[k + 1]]) : null, PATH_COL,
+    { radius: 0.0026, hops: X.path ? X.path.slice(0, -1).map((_, k) => k + 1) : null });
+  // (sound effects: a new route found: its flights one after another, a tone higher each, then a chime at its end)
+  if (ui && X.path && X.path.join() !== before) {
+    const L = X.path.length - 1;
+    for (let k = 0; k < L; k++) sfxAct('step', 'world', NET.code[X.path[k + 1]], { delay: 0.14 * k, force: true, pitch: Math.pow(2, 2 * k / 12), gain: 0.6 });
+    sfxAct('ping', 'world', NET.code[X.path[L]], { delay: 0.14 * L + 0.05 });
+  }
+  if (ui && X.path) {
+    // (the middle of its airports, from as far as they lie apart)
+    const c = [0, 0, 0];
+    X.path.forEach(i => { for (let k = 0; k < 3; k++) c[k] += NET.P[3 * i + k]; });
+    const m = globeLL(c);
+    let far = 0;
+    X.path.forEach(i => { far = Math.max(far, globeKm(m[0], m[1], NET.lat[i], NET.lon[i]) / 6371); });
+    flyTo(m[0], m[1], clamp(0.5 + 3 * Math.sin(Math.min(far, 1.4)), 0.7, 3.4), 26 * (1 - smooth(far / 0.9)));
+  }
+  if (draw) { renderAll(); updateExtraLabels(); }
+}
+function xrClearPath() {
+  X.path = null; X.pathErr = null; X.count = 0; X.pathEnds = null;
+  if (APP.mode === 'explore') GL.sets.world.onPath(null);
+  GL.sets.world.highlight('xpath', null);
+  renderAll();
+}
+// in the Paths tab a pick (on the globe, a suggestion) fills the end that is next (From, then To); both filled, the path
+function xrSetPathEnd(i) {
+  if (XR.pick === 'to') XR.pt = i;
+  else { XR.pf = i; XR.pick = 'to'; }
+  if (XR.pf >= 0 && XR.pt >= 0) runPath(XR.pf, XR.pt); else renderAll();
+}
+// the closures: the mode and how many close in its order, and those closed by hand (a list of airports)
+function setClosures(m, k, c, ui = true) { X.closeMode = m; X.closeK = clamp(Math.round(k), NUM.closeK.min, NUM.closeK.max); X.closed = c; updateClosures(ui); }
+const toggleClosed = i => setClosures(X.closeMode, X.closeK, X.closed.includes(i) ? X.closed.filter(j => j !== i) : X.closed.concat(i));
+function updateClosures(ui = true) {
+  const n0 = removed.reduce((n, x) => n + x, 0);
+  removed = new Uint8Array(NET.N);
+  const ord = X.closeMode === 'btw' ? NET.btwOrd : X.closeMode === 'deg' ? NET.degOrd : PERM;
+  for (let k = 0; k < X.closeK; k++) removed[ord[k]] = 1;
+  X.closed.forEach(i => { removed[i] = 1; });
+  // (sound effects: airports closing, or opening again)
+  const n1 = removed.reduce((n, x) => n + x, 0);
+  if (ui) { if (n1 > n0) sfxAct('knock'); else if (n1 < n0) sfxAct('rise', null, null, { dur: 1 }); }
+  if (APP.mode === 'explore') GL.sets.world.closed(removed);   // (the story shows none: enterExplore sets these)
+  if (X.sel >= 0) selLight(X.sel);
+  if (X.pathEnds) runPath(X.pathEnds[0], X.pathEnds[1], ui, false);
+  renderAll(); updateExtraLabels();
+}
+// the clock and the day as they are this moment (UTC), so the sun stands where it does
+function setNow() {
+  const d = new Date();
+  X.day = (Date.UTC(2024, d.getUTCMonth(), d.getUTCDate()) - Date.UTC(2023, 11, 31)) / 864e5;   // (as dayName counts them)
+  X.hour = d.getUTCHours() + d.getUTCMinutes() / 60;
+  sfxAct('whoosh', null, null, { dur: 1.2, pitch: 0.7 });
+  renderAll();
+}
+
+// ------------------------------------------------------------ worked out --
+// an airport's reach and the network's connectedness, worked out once while the closures stay as they are
+const INFO = { aiKey: '', ai: null, ccKey: '', cc: null };
+const closeKey = () => X.closeK + X.closeMode + X.closed.join(',');
+function airportInfo(i) {
+  const k = i + '|' + closeKey();
+  if (INFO.aiKey === k) return INFO.ai;
+  const { deg } = NET, { dist, order, n } = bfs(i, anyRemoved() ? removed : null);
+  let sum = 0, far = i;
+  for (let q = 1; q < n; q++) { const v = order[q]; sum += dist[v]; if (dist[v] > dist[far] || (dist[v] === dist[far] && deg[v] > deg[far])) far = v; }
+  const nb = neighbours(i).sort((a, b) => deg[b] - deg[a]);
+  INFO.aiKey = k; INFO.ai = { n, sum, far, farD: dist[far], nb };
+  return INFO.ai;
+}
+function closureInfo() {
+  const k = closeKey();
+  if (INFO.ccKey !== k) { INFO.ccKey = k; INFO.cc = connectivity(removed); }
+  return INFO.cc;
+}
+function commStats() {
+  if (X.commStats) return X.commStats;
+  const s = COMM_NAMES.map(() => ({ n: 0, inside: 0, touch: 0, hubs: [] }));
+  for (let i = 0; i < NET.N; i++) s[NET.comm[i]].n++;
+  for (let e = 0; e < NET.E; e++) {
+    const a = NET.comm[NET.eu[e]], b = NET.comm[NET.ev[e]];
+    s[a].touch++; if (a !== b) s[b].touch++; else s[a].inside++;
+  }
+  NET.degOrd.forEach(i => { const h = s[NET.comm[i]].hubs; if (h.length < 3) h.push(NET.code[i]); });
+  return (X.commStats = s);
+}
+// the connected pairs as airports close, three ways, up to 300 (worked out the first time the Closures tab shows)
+function curveData() {
+  if (X.curve) return X.curve;
+  const ks = [], tgt = [], deg = [], rnd = [];
+  const perms = [PERM, permutation(11), permutation(12), permutation(13)];
+  for (let k = 0; k <= 300; k += 10) {
+    const m = new Uint8Array(NET.N), m2 = new Uint8Array(NET.N);
+    for (let j = 0; j < k; j++) { m[NET.btwOrd[j]] = 1; m2[NET.degOrd[j]] = 1; }
+    let r = 0;
+    for (const p of perms) { const m3 = new Uint8Array(NET.N); for (let j = 0; j < k; j++) m3[p[j]] = 1; r += connectivity(m3).pairs; }
+    ks.push(k); tgt.push(connectivity(m).pairs); deg.push(connectivity(m2).pairs); rnd.push(r / perms.length);
+  }
+  return (X.curve = { ks, tgt, deg, rnd });
+}
+// the airports by number of routes, the bin of hl routes lit (-1: none)
+function degBarsHTML(hl) {
+  const B = FACTS.bins, mx = Math.max(...B.map(b => b.n));
+  return `<div class="bars">${B.map((b, k) => { const on = hl >= b.lo && hl <= b.hi; return `<div class="bar${on ? ' hl' : ''}"><span class="v">${num(b.n)}</span>
+    <div class="fill" style="height:${(100 * b.n / mx).toFixed(1)}%;background:${on ? 'var(--cyan)' : 'var(--amber)'};opacity:${on ? 1 : 0.75}"></div>
+    <span class="k">${binName(b, k === B.length - 1)}</span></div>`; }).join('')}</div>`;
+}
+
+// ------------------------------------------------------------------ panes --
+// each tab described once (PANES), each a function of the state: the page's pane (renderPane) and the headset's (drawPane)
+// both come from it, each row with its words for each side where they differ and the headset's sizes where they are not
+// the defaults; PANES.bar is the bar under the panel on the page and the footer in the headset
+const QUICK = ['AMS', 'ATL', 'ANC', 'DXB', 'SYD', 'USH'];
+// the headset's direct flights: as many chips as fit above the pane's foot, then how many are left (as before the panes
+// were described once: 72 for a big hub, then 'and 99 more'); the page shows 48 and its own note
+function nbChips(ctx, P, nb, x, y, W, bottom) {
+  const max = bottom - 34;
+  let cx = x, cy = y, n = 0;
+  setFont(ctx, vfont(23));
+  for (const j of nb) {
+    const w = Math.min(W, textW(ctx, NET.code[j]) + 26);
+    if (cx + w > x + W) { cx = x; cy += 52; }
+    if (cy + 44 > max) break;
+    cx += w + 8; n++;
+  }
+  const h = n ? flow(ctx, P, nb.slice(0, n).map(j => ({ id: 'nb:' + j, label: NET.code[j], fn: () => selectAirport(j) })), x, y, W, max, { px: 23, h: 44 }) : 0;
+  if (n >= nb.length) return h;
+  setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.fillText(T('n.more', nb.length - n), x, y + h + 8);
+  return h + 38;
+}
+const B = { px: 23, h: 56 };   // (the headset's buttons in the panes)
+const PANES = {
+  airport: () => {
+    const i = X.sel, { code, name, city, country, deg, btw, comm } = NET;
+    const rows = [{ search: { page: T('a.search'), xr: T('a.search.xr') }, label: T('a.search.label') }];
+    if (i < 0) return rows.concat([
+      { sub: { page: X.qMiss ? T('a.miss', X.qMiss) : T('a.none'),
+        xr: T('a.none.xr') }, px: 28, lh: 41, lines: 6, gap: 22 },
+      { chips: QUICK.map(c => ({ id: 'quick:' + c, label: `${c} ${NET.city[A(c)]}`, act: () => selectAirport(A(c)) })), px: 23, h: 44 },
+    ]);
+    const info = airportInfo(i), closed = removed[i], nb = info.nb;
+    return rows.concat([
+      { title: `${code[i]} ${name[i]}`, px: 34, lh: 42, lines: 2 },
+      { sub: `${city[i]}, ${country[i]}`, px: 25, lh: 34, lines: 1, gap: 18 },
+      { stats: [[T('a.routes'), `${deg[i]}`, T('a.routes.note', num(NET.degRank[i]), num(NET.N))],
+        [T('a.btw'), `${(btw[i] * 100).toFixed(2)}%`, T('a.btw.note', num(NET.btwRank[i]))],
+        [T('a.comm'), COMM_NAMES[comm[i]], '', commColor(comm[i])],
+        closed ? [T('a.reach'), T('a.closed')] : info.n > 1 ? [T('a.reach'), T('a.reach.avg', (info.sum / (info.n - 1)).toFixed(2), num(info.n - 1)), T('a.reach.far', info.farD, code[info.far], city[info.far])] : [T('a.reach'), T('a.reach.none')]] },
+      { chips: [{ id: 'apath', label: T('a.findPath'), act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
+        { id: 'aclose', label: closed && X.closed.includes(i) ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }], ...B },
+      { head: T('a.direct', deg[i]) },
+      { chips: nb.slice(0, 48).map(j => ({ id: 'nb:' + j, label: code[j], act: () => selectAirport(j) })), only: 'page' },
+      { note: T('n.more', nb.length - 48), when: () => nb.length > 48, only: 'page' },
+      { draw: (ctx, P, x, y, W, bottom) => nbChips(ctx, P, nb, x, y, W, bottom), only: 'xr', gap: 14 },
+    ]);
+  },
+  path: () => {
+    const { code, city } = NET, p = X.path, L = p ? p.length - 1 : 0, end = i => (i >= 0 ? code[i] : '');
+    const rows = [
+      { title: T('p.title'), px: 34, lh: 42 },
+      { sub: T('p.sub'), gap: 18 },
+      { ends: [['pf', T('p.from'), 'from'], ['pt', T('p.to'), 'to']].map(([id, label, k]) => ({ id, label, hint: T('p.hint'), value: () => end(XR[id]),
+        show: () => (XR[id] >= 0 ? `${code[XR[id]]}  ${city[XR[id]]}` : ''), on: () => XR.pick === k, act: () => { XR.pick = k; },
+        pick: (i, text) => { const v = i !== null && i !== undefined ? i : findAirport(text); if (v >= 0) { XR.pick = k; xrSetPathEnd(v); } } })) },
+      { search: T('p.search'), only: 'xr' },
+      { chips: [{ id: 'pgo', label: T('p.go'), act: () => runPath(findAirport($('#pf').value), findAirport($('#pt').value)) }], only: 'page' },
+      { chips: [{ id: 'pre:USH:IKS', label: T('p.ex.ushIks'), act: () => runPath(A('USH'), A('IKS')) }, { id: 'pre:YZG:YPO', label: T('p.ex.remote'), act: () => runPath(A('YZG'), A('YPO')) },
+        { id: 'prand', label: T('p.ex.random'), act: () => runPath(Math.floor(Math.random() * NET.N), Math.floor(Math.random() * NET.N)) }], ...B, gap: 24 },
+    ];
+    if (X.pathErr) rows.push({ sub: T(X.pathErr), px: 26, lh: 38 });
+    else if (!p) rows.push({ sub: { page: T('p.choose'), xr: T('p.choose.xr') }, px: 26, lh: 38 });
+    else {
+      const direct = km(p[0], p[L]), flown = p.slice(0, -1).reduce((s, a, k) => s + km(a, p[k + 1]), 0);
+      rows.push({ big: T(L === 1 ? 'p.flights.one' : 'p.flights', L), col: 'violet' },
+        { sub: `${T('p.km', city[p[0]], city[p[L]], num(direct), num(flown))} ${X.count > 1 ? T('p.count', num(X.count)) : T('p.only')}`, lines: 4 },
+        { list: p.slice(0, -1).map((a, k) => ({ n: k + 1, name: T('p.hop', code[a], code[p[k + 1]]), line: T('p.hop', city[a], city[p[k + 1]]), note: T('p.hop.km', num(km(a, p[k + 1]))) })),
+          look: 'hops', col: 'violet', more: n => T(n === 1 ? 'p.more.one' : 'p.more', n) });
+    }
+    return rows;
+  },
+  hubs: () => {
+    const by = X.hubsBy, ord = by === 'deg' ? NET.degOrd : NET.btwOrd, { code, city, deg, btw } = NET;
+    return [
+      { title: T('h.title'), px: 34, lh: 42 },
+      { sub: T('h.sub', Math.round(FACTS.top * 100)), gap: 16 },
+      { chips: [{ id: 'by:deg', label: T('h.byDeg'), on: by === 'deg', act: () => setHubsBy('deg') }, { id: 'by:btw', label: T('h.byBtw'), on: by === 'btw', act: () => setHubsBy('btw') }], ...B },
+      { list: ord.slice(0, 15).map((i, k) => ({ id: 'hub:' + i, n: k + 1, name: code[i], line: city[i], note: by === 'deg' ? String(deg[i]) : (btw[i] * 100).toFixed(2) + '%', on: X.sel === i,
+        act: () => { selectAirport(i, true, false); } })), max: { page: 15, xr: 12 } },
+      { html: () => `<p class="caption" style="margin-top:18px">${T('hubs.caption')}${X.sel >= 0 ? T('h.marked', esc(code[X.sel])) : ''}</p>${degBarsHTML(X.sel >= 0 ? deg[X.sel] : -1)}`, only: 'page' },
+    ];
+  },
+  communities: () => {
+    const s = commStats();
+    return [
+      { title: T('c.title'), px: 34, lh: 42 },
+      { sub: T('c.sub', STATS.nComm, STATS.q.toFixed(2)), gap: 14 },
+      { list: COMM_NAMES.map((n, k) => ({ id: 'comm:' + k, name: k === 9 ? T('comm.more', STATS.nComm - 9) : n, note: T('n.airports', num(s[k].n)), sw: commColor(k), on: X.iso === k,
+        small: k === 9 ? T('c.grouped') : T('c.small', s[k].hubs.join(', '), Math.round(100 * s[k].inside / s[k].touch)), act: () => toggleIso(k) })), look: 'legend' },
+    ];
+  },
+  closures: () => {
+    const r = closureInfo(), man = X.closed.map(i => ({ id: 'man:' + i, label: NET.code[i] + ' ✕', act: () => toggleClosed(i) }));
+    return [
+      { title: T('cl.title'), px: 34, lh: 42 },
+      { sub: T('cl.sub'), lines: 2 },
+      { chips: MODES.map(([m, n]) => ({ id: 'cm:' + m, label: n(), on: X.closeMode === m, act: () => setClosures(m, X.closeK, X.closed) })), ...B },
+      { num: 'closeK' },
+      { chips: [-10, -1, 1, 10].map(d => ({ id: 'k' + (d > 0 ? '+' : '') + d, label: (d > 0 ? '+' : '−') + Math.abs(d), act: () => setNum('closeK', X.closeK + d) })), only: 'xr', px: 22, h: 52 },
+      { big: (r.pairs * 100).toFixed(1) + '%', col: r.pairs > 0.9 ? 'green' : r.pairs > 0.7 ? 'amber' : 'red', h: 72 },
+      { sub: T('cl.pairs'), lines: 1 },
+      { stats: [[T('cl.lcc'), `${(r.lcc * 100).toFixed(1)}%`, T('cl.lcc.note')], [T('cl.lost'), num(r.lost), T('cl.of', num(NET.E))]], only: 'page' },
+      { stats: [[T('cl.lcc'), T('cl.lcc.xr', (r.lcc * 100).toFixed(1))], [T('cl.lost'), T('cl.lost.xr', num(r.lost), num(NET.E))]], only: 'xr' },
+      { plot: () => { const cd = X.tab === 'closures' ? curveData() : X.curve; return cd && { xs: cd.ks, max: 300, base: 0.5, lines: [[cd.rnd, 'green'], [cd.deg, 'amber'], [cd.tgt, 'red']], mark: X.closeK }; },
+        label: T('cl.plot'), keys: [[T('cl.plot.btw'), 'red'], [T('cl.plot.deg'), 'amber'], [T('cl.plot.rnd'), 'green']], tail: { page: T('cl.plot.tail'), xr: '' }, h: 120 },
+      man.length ? { head: T('cl.hand'), chips: man } : { head: T('cl.hand'), sub: T('cl.hand.none'), lines: 1 },
+      { chips: [{ id: 'reopen', label: T('cl.reopen'), act: () => setClosures(X.closeMode, 0, []) }], ...B },
+    ];
+  },
+  // the globe itself: the sun by the clock (its slider, or Now), then the switches, each XDEF's (ctlRow) on one line
+  globe: () => [
+    { title: T('g.title'), px: 34, lh: 42 },
+    { sub: T('g.sub'), gap: 18 },
+    { field: 'hour' },
+    { chips: [{ id: 'now', label: T('g.now'), act: setNow }], ...B },
+    { sub: T('g.hint'), gap: 22 },
+    { chips: ['clouds', 'planes', 'small', 'focus'].map(n => ctlRow({ toggle: n }).chips[0]), ...B, gap: 22 },
+    { note: T('g.note') },
+  ],
+  // (the bar's words as it is drawn: a function, as the tabs')
+  bar: () => [
+    { seg: T('bar.color'), items: () => COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n(), on: X.color === v, act: () => setView('color', v) })) },
+    { seg: T('bar.towers'), items: () => TOWERS.map(([v, n]) => ({ id: 'pillars:' + v, label: n(), on: X.pillars === v, act: () => setView('pillars', v) })) },
+    { seg: T('bar.lines'), num: 'routes', cls: 'opt', only: 'page' },
+    { seg: T('bar.lines.xr'), same: true, only: 'xr', items: [{ id: 'rt-', label: '−', w: 56, px: 28, act: () => setRoutes(X.routes - 0.15) }, { id: 'rt+', label: '+', w: 56, px: 28, act: () => setRoutes(X.routes + 0.15) }] },
+    { seg: T('bar.zoom'), same: true, only: 'xr', items: [{ id: 'z-', label: '−', w: 56, px: 28, act: () => xrZoom(1.3) }, { id: 'z+', label: '+', w: 56, px: 28, act: () => xrZoom(1 / 1.3) }] },
+  ],
+};
+// a tab picked by hand, once shown (pickTab): the headset's keyboard closes, the look the tab talks about (the hubs'
+// towers and colour, the communities' colour, the closures' none), and no community isolated outside its tab (the Globe
+// tab changes nothing: it is about the same view's light); a shared room's tab arriving (collabApply) brings its look
+function tabPicked(k) {
+  XR.kbd.open = false;
+  if (k === 'hubs' && X.pillars === 'off') { X.pillars = X.hubsBy; X.color = X.hubsBy; }
+  if (k === 'communities') X.color = 'comm';
+  if (k === 'closures' && X.color === 'comm') X.color = 'plain';
+  if (k !== 'communities' && k !== 'globe') X.iso = -1;
+  renderAll(); updateExtraLabels();
+}
+// the labels explore mode adds: the eight tallest towers (of the community isolated, if one is), the path's airports, the airport picked, each on its tower's top
+function updateExtraLabels() {
+  LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); });
+  LBL.extra = [];
+  const add = (i, html, cls) => {
+    const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '', p = [0, 0, 0];   // (p: its place, kept)
+    LBL.extra.push({ kind: 'extra', el, set: 'world', i, h: true, at: () => GL.sets.world.top(i, true, 0.006, p), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
+  };
+  const { code, city, deg } = NET;
+  if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).filter(i => X.iso < 0 || NET.comm[i] === X.iso).slice(0, 8).forEach(i => {
+    if (i !== X.sel) add(i, `<b>${code[i]}</b>${X.pillars === 'deg' ? deg[i] : '#' + NET.btwRank[i]}`, X.pillars === 'deg' ? 'amb' : 'grn');
+  });
+  if (X.path && X.tab === 'path') X.path.forEach(i => add(i, `<b>${code[i]}</b>${esc(city[i])}`, 'vio'));
+  if (X.sel >= 0 && !(X.path && X.tab === 'path' && X.path.includes(X.sel))) add(X.sel, `<b>${code[X.sel]}</b>${esc(city[X.sel])}`, 'cyn');
+}
+
+// ------------------------------------------------------- the globe in hand --
+// fly the explore camera to look at [lat, lon] from height h over the surface, leaning back by tilt (none in a headset, where
+// the globe itself is turned to you)
+function flyTo(lat, lon, h, tilt) {
+  const c = orbit.cur, to = globeToView([lat, lon, h]).concat([XR.on ? 0 : tilt || 0, 0]);
+  to[0] += 360 * Math.round((c[0] - to[0]) / 360);
+  Object.assign(orbit, { from: c.slice(), to, t0: performance.now(), fast: false });
+}
+// a page's drag by dx, dy pixels turns the globe under the pointer, whichever way the view heads: slower near the ground,
+// a pixel as many degrees as it covers there
+function orbitDrag(dx, dy) {
+  const c = orbit.cur, k = 0.063 * (c[2] - 1) * 500 / Math.max(300, window.innerHeight), a = (c[7] || 0) * D2R, ca = Math.cos(a), sa = Math.sin(a);
+  orbit.to = null;
+  c[1] = clamp(c[1] + (dy * ca + dx * sa) * k, -84, 84);
+  c[0] -= (dx * ca - dy * sa) * k / Math.max(0.2, Math.cos(c[1] * D2R));
+}
+// and with Shift, the right button or two fingers it leans the view back and turns its heading (up to 65 degrees, near the
+// horizon)
+function orbitLean(dx, dy) {
+  const c = orbit.cur;
+  orbit.to = null;
+  c[6] = clamp((c[6] || 0) - dy * 0.2, 0, 65); c[7] = (c[7] || 0) + dx * 0.2;
+}
+function bindCanvas() {
+  const cv = GL.canvas, tip = $('#tip'), pts = new Map();
+  let down = null, two = null;
+  // (two fingers: how far apart they are and how high their middle is)
+  const pair = () => { const [a, b] = [...pts.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  cv.addEventListener('pointerdown', ev => {
+    orbit.held = true;
+    pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    cv.setPointerCapture(ev.pointerId);
+    down = { x: ev.clientX, y: ev.clientY, moved: pts.size > 1, lean: ev.shiftKey || ev.button === 2 };
+    if (pts.size === 2) two = pair();
+  });
+  cv.addEventListener('pointermove', ev => {
+    const explore = APP.mode === 'explore';
+    if (pts.has(ev.pointerId) && explore) {
+      const p = pts.get(ev.pointerId), dx = ev.clientX - p[0], dy = ev.clientY - p[1];
+      p[0] = ev.clientX; p[1] = ev.clientY;
+      if (pts.size === 2 && two) {
+        const q = pair();
+        orbit.to = null; orbitZoom(two[0] / Math.max(1, q[0])); orbitLean(0, q[2] - two[2]);
+        two = q; down.moved = true; return;
+      }
+      if (Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4) down.moved = true;
+      if (down.moved) (down.lean ? orbitLean : orbitDrag)(dx, dy);
+      tip.style.opacity = 0;
+      return;
+    }
+    if (!explore || ev.pointerType === 'touch') { tip.style.opacity = 0; return; }
+    const p = pickAt(ev.clientX, ev.clientY);
+    cv.style.cursor = p ? 'pointer' : 'grab';
+    if (p) {
+      const [b, more] = pickText(p);
+      tip.innerHTML = `<b>${esc(b)}</b>${esc(more)}`;
+      tip.style.transform = `translate(${ev.clientX + 14}px, ${ev.clientY + 12}px)`;
+    }
+    tip.style.opacity = p ? 1 : 0;
+  });
+  const end = ev => {
+    pts.delete(ev.pointerId);
+    if (pts.size < 2) two = null;
+    if (APP.mode === 'explore' && down && !down.moved && !down.lean && ev.type === 'pointerup') choosePick(pickAt(ev.clientX, ev.clientY));
+    if (!pts.size) { down = null; orbit.held = false; }
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerleave', () => { tip.style.opacity = 0; });
+  cv.addEventListener('contextmenu', ev => { if (APP.mode === 'explore') ev.preventDefault(); });
+  cv.addEventListener('wheel', ev => {
+    if (APP.mode !== 'explore') return;
+    ev.preventDefault();
+    orbit.to = null;
+    orbitZoom(Math.exp(ev.deltaY * 0.0012));
+  }, { passive: false });
+}
+// What a ray points at (a THREE.Raycaster in world coordinates; the mouse's and a controller's): an airport, as { i }, or
+// null; where it is in the set's frame, on top of its tower (pickPos); its tip (pickText); a press on it (choosePick: in the
+// Paths tab it fills the end that is next, From then To; elsewhere it picks the airport)
+function pickWith(rc) {
+  if (APP.mode !== 'explore') return null;
+  const i = GL.sets.world.pick(rc);
+  return i >= 0 ? { i } : null;
+}
+const _pickP = [0, 0, 0], pickPos = p => (p ? GL.sets.world.top(p.i, true, 0, _pickP) : null);   // (one kept array: read at once)
+const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${T('n.routes', NET.deg[p.i])}`];
+function choosePick(p) {
+  if (!p || APP.mode !== 'explore') return;
+  XR.kbd.open = false;
+  if (X.tab === 'path') { xrSetPathEnd(p.i); return; }
+  if ($('#q')) $('#q').value = NET.code[p.i];
+  selectAirport(p.i);
+}
+// what a pick reads besides the ray: the towers' heights (pickMemo)
+function pickSig(out) { out.push(XS.world_degh, XS.world_btwh); }
 //#from e5_xr
 //#use WEBXR XR _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode
 //#use xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf
@@ -826,11 +3534,37 @@ const PANES = { scenes: () => [...sceneRows(), { field: 'sun' }, { field: 'cloud
 //#use xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx
+// The default headset parts (tools/engine/defaults/e5_xr.js, its later changes reaching this story) and what this story
+// states to them (docs/agents/shell.md, "What a story states and what it hears")
+// how near and far the globe comes, and a drag that keeps the ground under the ray (from GLOBE); what the story hears of
+// the headset (xrOn)
+//#use globeXR xrOn
+// (the parts the rows of PANES draw with, added by the build: tools/engine/SPEC.md, "The row parts the build adds")
+//#use xrPickSuggestion
+// how large the globe stands (its radius in metres) for a view from d radii off its middle: the shared law, levelling off
+// at three quarters of a metre, so the story's closest views never bring the ground or its planes to your face; with
+// explore mode's towers up (at most 0.4 of the radius) a little under, so none comes nearer than 0.35 m to where you stood
+// as the globe was placed (it hangs 1.25 m off)
+const xrSize = d => {
+  const up = APP.mode === 'explore' ? clamp(XS.world_degh + XS.world_btwh, 0, 1) : 0, most = 0.75 - 0.11 * up;
+  return Math.pow(Math.pow(XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(most, -6), -1 / 6);
+};
+// the ray ends on the ground: a ball as large as the globe, whatever the view
+const xrHitR = () => 1.02;
+// the Paths tab's two ends being picked, on the globe, from the keyboard or in the page's From and To (pf, pt; pick: the
+// one the next pick fills): each person's own, both sides alike
+Object.assign(XR, { pf: -1, pt: -1, pick: 'from' });
+// a headset session begins: the Paths tab's ends from the page's path, the lit routes drawn thicker; it is over: as thin
+// as the page has them
+xrOn('enter', () => {
+  if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; }
+  GL.sets.world.hlScale(1.4);
+});
+xrOn('end', () => GL.sets.world.hlScale(1));
 //#from e6_panels
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-//#use sigMainS
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes): the tab,
 // the scene, the controls and XDEF's fields, and sigMainXS()'s terms where the story declares it
 //#use sigMainX
@@ -846,20 +3580,43 @@ const PANES = { scenes: () => [...sceneRows(), { field: 'sun' }, { field: 'cloud
 //#use drawExplorePane
 // explore mode's pane for each tab (drawExplorePane): the panes described once (PANES, in e4_explore.js), drawn as the
 // page's (drawPane)
-//#use drawTabPane drawPane flow head~2 vSlider stats
+//#use drawTabPane drawPane flow head~2 vSlider
 
-//#use sigFoot drawFoot drawFootX
+//#use sigFoot drawFoot
+// The default panel (tools/engine/defaults/e6_panels.js, its later changes reaching this story) with the story's own:
+// three of its parts dropped above (the story's sigMainS below; stats~3 and drawFootX~2 in place of stats and drawFootX),
+// and these lines after its last //#use line. The parts the rows of PANES draw with are added by the build.
+// the story's own part of the main panel's signature (sigMain): the long flight's legs as they are counted, the share of
+// pairs still connected as airports close
+const sigMainS = () => (curCh && curCh.key === 'paths' ? $('#flights').textContent : curCh && curCh.key === 'robustness' ? $('#robPct').textContent + $('#robPct').className : '');
+// explore mode's signature beyond XDEF's fields (sigMainX), each person's own: the Paths tab's ends being picked, the
+// closures' curve once worked out, why no path, a query that matched nothing
+const sigMainXS = () => [XR.pf, XR.pt, XR.pick, X.curve ? 1 : 0, X.pathErr || '', X.qMiss || ''];
+// under the story: what the grip carries
+const XR_CARRY = 'the globe';
+// the on-panel keyboard for searching airports (the shared drawKeyboard, in place of the Airport and Paths panes while
+// open): its hint names the end the Paths tab fills; two codes with TO between them are a route (pair), found with Find
+// route; no digits, a Space key; each suggestion an airport's code, its city and country, its routes (searchItem)
+const KBD = {
+  hint: () => (X.tab === 'path' ? T('kbd.end', T(XR.pick === 'from' ? 'p.from' : 'p.to')) : T('kbd.hint')),
+  get noun() { return T('kbd.noun'); }, get tip() { return T('kbd.tip'); },
+  row: { x: 106, px: 23, cut: 300 }, digits: false, space: true,
+  pair: { test: /\s(to|-|>)\s/i, get say() { return T('kbd.pair'); }, get label() { return T('kbd.go'); },
+    go(q) { XR.kbd.open = false; XR.kbd.q = ''; runQuery(q); } },
+};
+// the airport's numbers wrapped, with the community's swatch (stats~3); explore mode's footer described once, PANES.bar:
+// its buttons and its signature from it
+//#use stats~3 drawFootX~2 sigFootX
 // (the parts the rows of PANES draw with, added by the build: tools/engine/SPEC.md, "The row parts the build adds")
-//#use numRow
+//#use numRow searchField KROWS drawKeyboard drawList drawSeg drawPlot drawEnds
 //#from e7_app
 //#use AUD
 // ------------------------------------------------------------- narration --
-// Captions only, unless the package has a recording, audio/narration.mp3 (the narration's timing matches the story to it:
-// src/timeline.json's narration since F6, which tools/voice/narrate.mjs writes with the recording; NARRATION_SYNC in
-// e3_story.js before): it plays once the index lists it, and without one no request for it is made. (T1) A recording a
-// language: audio/narration.mp3 for the first, audio/narration-<language>.mp3 for another (the first's where it has none),
-// changed with the language (audioLang)
+// The airports story's recording, audio/narration.mp3 (a human voice): the clock runs on the recording's time, and
+// NARRATION_SYNC, src/timeline.json's narration, maps it to story time, piecewise; played as soon as the index lists it
+// (node tools/packages/scan.mjs)
 //#use narrationName narrationFile~2 hasNarration~2 audioInit~2 audioLang
+// the sound effects' places: an airport by its code on the globe ('LHR': the set's point), none the globe's middle (sfxPos)
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
 //#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 //#use sfxPos
@@ -873,67 +3630,68 @@ const APP = {
     this.mode = 'explore';
     document.body.classList.add('exploring');
     $('#btnMode').textContent = 'Replay story';
-    // carry on from what the story shows: its look, its camera, its scene
-    const ts = storyT(this.t), S = storyState(ts);
+    // carry on from the story's camera (its tilt and heading too: globeOrbitFrom) and look: every airport and route shown,
+    // the story's highlights gone, explore's closures and path on the globe
+    globeOrbitFrom(storyT(this.t));
+    const S = storyState(storyT(this.t));
     for (const n in DEF) XS[n] = S[n];
-    // (the set on show, or the one about to come: a short fade between two of the same set's views shows none)
-    const S2 = storyState(Math.min(ts + 1.5, T_END));
-    let best = SET_ORDER[0], ba = 0;
-    for (const k of SET_ORDER) { const a = Math.max(S[k + '_a'], 0.9 * S2[k + '_a']); if (a > ba + 0.01 && SCENES.some(s => s[0] === k)) { ba = a; best = k; } }
-    // the story's view, taken back into the set's own frame (explore shows sets unturned)
-    const v = storyCam(ts).slice(0, 6), r = -setYaw(best, ts) * D2R, x = v[3], z = v[5];
-    v[0] += r / D2R; v[3] = x * Math.cos(r) + z * Math.sin(r); v[5] = -x * Math.sin(r) + z * Math.cos(r);
-    orbit.cur = v; orbit.to = null;
-    X.scene = best; X.t0 = performance.now();
-    // and pick the scene's controls that come closest to what the story was showing
-    const s = GL.sets[best];
-    X.ctl[best] = {};
-    for (const ct of ctlsOf(best)) {
-      let bo = ct.options[0][0], bd = Infinity;
-      for (const [v] of ct.options) {
-        const c = { t: 1e3 };
-        for (const c2 of s.controls || []) c[c2.key] = c2 === ct ? v : ctlValue(best, c2);
-        const tg = s.explore ? s.explore(c) : {};
-        let d = 0;
-        for (const n in tg) if (n in S && !n.endsWith('_a')) d += (tg[n] - S[n]) ** 2;
-        if (d < bd) { bd = d; bo = v; }
-      }
-      X.ctl[best][ct.key] = bo;
-    }
+    Object.assign(XS, { world_a: 1, world_nodes: 1, world_routes: 1, world_focus: 0 });
+    for (const k of ['ex', 'ams', 'anc', 'path']) XS['world_' + k] = 0;
+    X.t0 = X.pathT = X.selT = performance.now();
     ST.labels.forEach(L => { L.el.style.opacity = 0; L.o = 0; });
-    showTab(X.tab); pushState(); renderAll();
+    GL.sets.world.onPath(X.path);
+    GL.sets.world.closed(removed);
+    updateExtraLabels();
     $('#panel').scrollTop = 0;
   },
   enterStory(t) {
     this.mode = 'story';
     document.body.classList.remove('exploring');
     $('#btnMode').textContent = 'Explore now';
-    NEXT.length = 0; pushState();
+    GL.sets.world.closed(new Uint8Array(NET.N));
+    GL.sets.world.onPath(ST.path);
+    LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); }); LBL.extra = [];
     $('#tip').style.opacity = 0;
     this.t = t || 0; this.playing = true; curCh = null;
   },
 };
 
 //#use lastNow EXV
-//#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
+//#use frameLife pageIdle frame LOAD init loadStep warm
+// round the globe is space, nearly black in both of the page's looks, as in a photograph from orbit (passthrough AR shows
+// the room)
+function applyTheme() {
+  if (!GL.renderer) return;
+  if (XR.on && !XR.clear) GL.renderer.setClearColor(0x000000, 0);
+  else GL.renderer.setClearColor(0x02040a, 1);
+}
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
-  // the shared start (initStart, initKeys, initPlay): the theme, the buttons, the space bar, playing or paused, and hp, the
-  // address's fields (&t read)
+  // the shared start (initStart, initKeys, initPlay): the theme, the buttons, the space bar and the '/' key to the search
+  // (SEARCH_KEY), playing or paused, and hp, the address's fields (&t read)
 //#use initStart initKeys initPlay
+  // the story's path on the globe (explore mode puts its own there: enterExplore)
+  GL.sets.world.onPath(ST.path);
   if (hp.has('explore')) {
+    // #airports3d&explore&tab=<tab>&color=<plain|deg|btw|comm>&pillars=<off|deg|btw>&k=<airports closed>&iso=<community>
+    // &q=<an airport, or A to B>&hour=<0 to 24, UTC>&dim (the network brought forward)&at=<lat,lon,height,tilt,heading>,
+    // &nofly (no flight to a pick, the light and the look there at once)
     APP.enterExplore();
-    // #<key>&explore&scene=<set>&<control key>=<option> (an option by its key or its name), &tab=<tab>, &now (no easing)
-    const sc = hp.get('scene');
-    if (sc && GL.sets[sc]) openScene(sc, false);
-    orbit.cur = view(X.scene, viewCam(X.scene) || 'default'); orbit.to = null;
-    for (const c of ctlsOf(X.scene)) {
-      const q = String(hp.get(c.key) || '').toLowerCase(), o = q && c.options.find(([v, n]) => v.toLowerCase() === q || String(n).toLowerCase() === q);
-      if (o) setCtl(X.scene, c.key, o[0]);
-    }
-    if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) pickTab(hp.get('tab'));
-    if (hp.has('now')) { Object.assign(XS, exploreTargets()); orbit.cur = orbit.to || orbit.cur; orbit.to = null; }
-    renderAll();
+    // (a link opens on the whole globe, not on the story's first picture, low over the night)
+    if (!hp.has('t')) orbit.cur = globeToView(GLOBE.explore).concat(GLOBE.explore.slice(3));
+    // (the tab alone, as before: pickTab's side effects, the pillars and colour a tab puts on, are for a tab picked by hand;
+    // a link says its colour and pillars itself)
+    if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) { showTab(hp.get('tab')); renderAll(); updateExtraLabels(); }
+    if (COLORS.some(c => c[0] === hp.get('color'))) setView('color', hp.get('color'));
+    if (TOWERS.some(c => c[0] === hp.get('pillars'))) setView('pillars', hp.get('pillars'));
+    if (hp.get('k')) setNum('closeK', +hp.get('k') || 0);
+    if (hp.get('iso')) { X.iso = clamp(Math.round(+hp.get('iso')) || 0, -1, COMM_NAMES.length - 1); renderAll(); }
+    if (hp.get('q')) { if ($('#q')) $('#q').value = hp.get('q'); runQuery(hp.get('q')); }
+    if (hp.get('hour')) setNum('hour', +hp.get('hour') || 0);
+    if (hp.has('dim')) { X.focus = true; renderAll(); }
+    const at = (hp.get('at') || '').split(',').map(Number);
+    if (at.length === 5 && at.every(Number.isFinite)) { orbit.cur = globeToView(at).concat(at.slice(3)); orbit.to = null; }
+    if (hp.has('nofly')) { orbit.cur = orbit.to || orbit.cur; orbit.to = null; X.pathT = X.selT = -1e6; exploreStep(1e3, performance.now()); }
   }
   // the frame loop, a headset session taken over, the loading card gone
 //#use initGo

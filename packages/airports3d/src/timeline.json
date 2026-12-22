@@ -1,301 +1,253 @@
 {
- "v": 1,
- "about": "A preview of the globe alone, until the airports, routes and planes are in: a flight from the whole Earth to the Alps at sunset, Europe at night and the Himalaya at sunrise. The camera: [lat, lon, height in the globe's radii, tilt, heading]; world_sun is the longitude the sun stands over, falling 360 a day.",
- "chapters": [
-  {
-   "key": "title",
-   "name": "The Earth",
-   "a": 0,
-   "b": 14
-  },
-  {
-   "key": "alps",
-   "name": "Mountains",
-   "a": 14,
-   "b": 29
-  },
-  {
-   "key": "night",
-   "name": "Night",
-   "a": 29,
-   "b": 43
-  },
-  {
-   "key": "dawn",
-   "name": "Morning",
-   "a": 43,
-   "b": 60
-  }
- ],
- "start": {},
- "narration": {
-  "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs airports3d writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
-  "sync": [
-   [
-    0,
-    0
-   ],
-   [
-    60,
-    60
-   ]
+  "v": 1,
+  "about": "The living network's chapters and placed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"). Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs airports3d). Its chapters, words and cues are the airports story's; t is story time, which the narration's sync maps to the recording's clock. The camera: [lat, lon, height over the surface in the globe's radii, tilt, heading] (tilt 0 straight down, to 60 near the horizon; heading 0 looks north, 90 east), a smooth way through every one without a stop. The light: world_sun and world_sunl, the longitude and latitude the sun stands over: noon there, sunset about 90 degrees east of it. world_sun only falls, 360 a day, but on the long flight; put a key, never a ramp: it glides through them as the camera does, both on the recording's clock (engine/e3_story.js, glide). The events stand in blocks: the camera, the sun, the Earth's dimming, clouds and everyday planes, then everything else in time order. Worked out in code (engine/e3_story.js, storyTimed), from the network: the long flight's legs, their labels, sounds and camera, the towers' labels, and the share still connected (from the world_rnd and world_tgt ramps here).",
+  "chapters": [
+    { "key": "title", "name": "Intro", "a": 0, "b": 11 },
+    { "key": "nodes", "name": "Nodes", "a": 11, "b": 26 },
+    { "key": "edges", "name": "Edges", "a": 26, "b": 48 },
+    { "key": "degree", "name": "Degree", "a": 48, "b": 68 },
+    { "key": "hubs", "name": "Hubs", "a": 68, "b": 86 },
+    { "key": "paths", "name": "Shortest paths", "a": 86, "b": 116 },
+    { "key": "betweenness", "name": "Betweenness", "a": 116, "b": 142 },
+    { "key": "communities", "name": "Communities", "a": 142, "b": 166 },
+    { "key": "robustness", "name": "Robustness", "a": 166, "b": 202 },
+    { "key": "outro", "name": "Recap", "a": 202, "b": 216 }
   ],
-  "ends": {}
- },
- "ev": [
-  {
-   "t": 0,
-   "on": "camera",
-   "what": "globe",
-   "ll": [
-    14,
-    -14,
-    2.7,
-    0,
-    0
-   ]
+  "start": { "world_a": 1 },
+  "narration": {
+    "about": "The airports story's own human recording, copied from packages/airports/audio/narration.mp3 with its timing unchanged: sync, [time in the recording, story time] pairs, by which the story's animation is stretched or squeezed between them so each cue lands on the matching sentence (London Heathrow to New York JFK at 0:46, Amsterdam at 1:06, Ushuaia to Tiksi from 1:51, Anchorage at 2:38); ends, where each chapter's voice ends in the recording (seconds; measured with ffmpeg's silencedetect at -38 dB, plus 0.1 s: the end of the words, not of the chapter, which can come earlier), so a slideshow stop lets the voice finish before the story waits (slideVoice): betweenness's words end before its stop and the recap has none. Never written by tools/voice/narrate.mjs (the recording is a person's): measure again and edit here if you re-record. The shared part tlNarration makes them the story's NARRATION_SYNC and NARRATION_ENDS (tools/engine/SPEC.md, \"The narration as data\").",
+    "sync": [
+      [0, 0], [4, 3.6],
+      [16.8, 11], [18, 12.2], [30, 18.5],
+      [38.8, 26], [40, 27.2], [46, 29.6], [50, 36], [56, 41],
+      [61.8, 48], [63, 49.2], [66, 51], [74, 57.2],
+      [77.8, 68], [79, 69.2], [95, 74.4],
+      [104.8, 86], [106, 87.2], [111, 90], [121, 107.6], [122, 109.4],
+      [137.8, 116], [139, 117.2], [145, 122], [150, 128.6], [158, 134.8],
+      [166.8, 142], [168, 143.2],
+      [179.8, 166], [181, 167.2], [189, 172], [197, 176], [203, 184], [210, 196], [213, 197.2],
+      [220, 204.6], [231.4, 216]
+    ],
+    "ends": { "title": 17.15, "nodes": 39.3, "edges": 62.25, "degree": 77.7, "hubs": 105.6, "paths": 137.4, "communities": 180.55, "robustness": 219.3 }
   },
-  {
-   "t": 0,
-   "on": "world_sun",
-   "what": "ramp",
-   "dur": 14,
-   "from": -28,
-   "to": -58
-  },
-  {
-   "t": 0.2,
-   "on": "world",
-   "what": "show",
-   "dur": 1.8
-  },
-  {
-   "t": 0.6,
-   "on": "panel",
-   "what": "line",
-   "line": "title.title"
-  },
-  {
-   "t": 1.6,
-   "on": "panel",
-   "what": "line",
-   "line": "title.lede"
-  },
-  {
-   "t": 3.5,
-   "on": "panel",
-   "what": "line",
-   "line": "title.a"
-  },
-  {
-   "t": 7,
-   "on": "camera",
-   "what": "globe",
-   "ll": [
-    24,
-    2,
-    2.1,
-    10,
-    0
-   ]
-  },
-  {
-   "t": 7,
-   "on": "world_cloud",
-   "what": "ramp",
-   "dur": 8,
-   "from": 1,
-   "to": 0.55
-  },
-  {
-   "t": 8,
-   "on": "panel",
-   "what": "line",
-   "line": "title.b"
-  },
-  {
-   "t": 14,
-   "on": "camera",
-   "what": "globe",
-   "ll": [
-    36,
-    8,
-    0.75,
-    42,
-    0
-   ]
-  },
-  {
-   "t": 14,
-   "on": "world_sun",
-   "what": "ramp",
-   "dur": 14,
-   "from": -58,
-   "to": -74
-  },
-  {
-   "t": 14.6,
-   "on": "panel",
-   "what": "line",
-   "line": "alps.title"
-  },
-  {
-   "t": 15.6,
-   "on": "panel",
-   "what": "line",
-   "line": "alps.a"
-  },
-  {
-   "t": 19,
-   "on": "camera",
-   "what": "globe",
-   "ll": [
-    38.5,
-    9,
-    0.42,
-    54,
-    4
-   ]
-  },
-  {
-   "t": 21,
-   "on": "panel",
-   "what": "line",
-   "line": "alps.b"
-  },
-  {
-   "t": 28,
-   "on": "camera",
-   "what": "globe",
-   "ll": [
-    40,
-    14,
-    0.42,
-    54,
-    -14
-   ]
-  },
-  {
-   "t": 28,
-   "on": "world_sun",
-   "what": "ramp",
-   "dur": 9,
-   "from": -74,
-   "to": -150
-  },
-  {
-   "t": 29.6,
-   "on": "panel",
-   "what": "line",
-   "line": "night.title"
-  },
-  {
-   "t": 30.6,
-   "on": "panel",
-   "what": "line",
-   "line": "night.a"
-  },
-  {
-   "t": 34,
-   "on": "camera",
-   "what": "globe",
-   "ll": [
-    40,
-    18,
-    1.15,
-    34,
-    0
-   ]
-  },
-  {
-   "t": 37,
-   "on": "world_sun",
-   "what": "ramp",
-   "dur": 12,
-   "from": -150,
-   "to": -206
-  },
-  {
-   "t": 41,
-   "on": "camera",
-   "what": "globe",
-   "ll": [
-    38,
-    34,
-    1.2,
-    34,
-    8
-   ]
-  },
-  {
-   "t": 43.6,
-   "on": "panel",
-   "what": "line",
-   "line": "dawn.title"
-  },
-  {
-   "t": 44,
-   "on": "world_cloud",
-   "what": "ramp",
-   "dur": 6,
-   "from": 0.55,
-   "to": 0.8
-  },
-  {
-   "t": 44.6,
-   "on": "panel",
-   "what": "line",
-   "line": "dawn.a"
-  },
-  {
-   "t": 48,
-   "on": "camera",
-   "what": "globe",
-   "ll": [
-    24,
-    76,
-    0.62,
-    48,
-    6
-   ]
-  },
-  {
-   "t": 49,
-   "on": "world_sun",
-   "what": "ramp",
-   "dur": 11,
-   "from": -206,
-   "to": -222
-  },
-  {
-   "t": 50,
-   "on": "panel",
-   "what": "line",
-   "line": "dawn.b"
-  },
-  {
-   "t": 52,
-   "on": "panel",
-   "what": "line",
-   "line": "dawn.credits"
-  },
-  {
-   "t": 55,
-   "on": "panel",
-   "what": "line",
-   "line": "dawn.go"
-  },
-  {
-   "t": 60,
-   "on": "camera",
-   "what": "globe",
-   "ll": [
-    23.5,
-    88,
-    0.5,
-    54,
-    -6
-   ]
-  }
- ]
+  "ev": [
+    { "t": 0, "on": "camera", "what": "globe", "ll": [37, -76, 0.75, 60, 80], "note": "low over the dark East Coast, looking east along the Atlantic to the sunrise" },
+    { "t": 5, "on": "camera", "what": "globe", "ll": [35, -60, 1.4, 46, 52] },
+    { "t": 11, "on": "camera", "what": "globe", "ll": [22, -30, 2.8, 8, 0], "note": "the day globe" },
+    { "t": 17, "on": "camera", "what": "globe", "ll": [27, 4, 2.6, 10, 0], "note": "east, into the evening" },
+    { "t": 22, "on": "camera", "what": "globe", "ll": [33, 24, 2.2, 20, 0], "note": "every airport alight, night over Europe, Africa and the Middle East" },
+    { "t": 26, "on": "camera", "what": "globe", "ll": [42, 0, 2, 24, -6] },
+    { "t": 29.6, "on": "camera", "what": "globe", "ll": [50, -47, 1.95, 30, -4], "note": "close over the Atlantic, morning: London to New York" },
+    { "t": 34, "on": "camera", "what": "globe", "ll": [51, -49, 1.9, 32, 0] },
+    { "t": 41, "on": "camera", "what": "globe", "ll": [44, -14, 2.1, 20, 0] },
+    { "t": 45, "on": "camera", "what": "globe", "ll": [40, 10, 2.2, 18, 0] },
+    { "t": 48, "on": "camera", "what": "globe", "ll": [41, 23, 1.8, 28, 0], "note": "all the routes, glowing in the dark" },
+    { "t": 52, "on": "camera", "what": "globe", "ll": [48, 9, 1.15, 46, 8], "note": "tilted over Europe in the last light: Amsterdam's routes, then the towers" },
+    { "t": 57.2, "on": "camera", "what": "globe", "ll": [48, 12, 1.75, 42, 16] },
+    { "t": 61, "on": "camera", "what": "globe", "ll": [48, 2, 1.75, 41, 10] },
+    { "t": 66, "on": "camera", "what": "globe", "ll": [47, -42, 1.9, 34, 0], "note": "west after the evening" },
+    { "t": 70, "on": "camera", "what": "globe", "ll": [41, -80, 1.6, 44, -8] },
+    { "t": 74.4, "on": "camera", "what": "globe", "ll": [38, -92, 1.45, 48, -18], "note": "tilted over North America, the towers' long shadows" },
+    { "t": 80, "on": "camera", "what": "globe", "ll": [14, -76, 2, 24, -4], "note": "south as night falls" },
+    { "t": 86, "on": "camera", "what": "globe", "ll": [-30, -66, 1.5, 30, 6] },
+    { "t": 112.4, "on": "camera", "what": "globe", "ll": [54, 98, 2.2, 22, -8], "note": "up from Tiksi, back over the way flown" },
+    { "t": 114.3, "on": "camera", "what": "globe", "ll": [38, 74, 3.1, 8, 0] },
+    { "t": 116, "on": "camera", "what": "globe", "ll": [33, 42, 3.1, 8, 0] },
+    { "t": 119, "on": "camera", "what": "globe", "ll": [36, -8, 2.9, 14, 0] },
+    { "t": 122, "on": "camera", "what": "globe", "ll": [40, -44, 2.6, 24, 0], "note": "betweenness: the North Atlantic at dusk" },
+    { "t": 128.6, "on": "camera", "what": "globe", "ll": [39, -58, 2.4, 28, 0] },
+    { "t": 131, "on": "camera", "what": "globe", "ll": [42, -78, 2, 32, 0] },
+    { "t": 135.2, "on": "camera", "what": "globe", "ll": [56, -132, 1.75, 38, 0] },
+    { "t": 138, "on": "camera", "what": "globe", "ll": [65, -148, 1.6, 44, 8], "note": "Anchorage, the bridge" },
+    { "t": 142, "on": "camera", "what": "globe", "ll": [60, -160, 1.75, 36, 4] },
+    { "t": 146, "on": "camera", "what": "globe", "ll": [42, -178, 2.3, 18, 0] },
+    { "t": 150, "on": "camera", "what": "globe", "ll": [32, 154, 2.8, 9, 0] },
+    { "t": 155, "on": "camera", "what": "globe", "ll": [27, 124, 2.9, 8, 0], "note": "communities: westward round the night side" },
+    { "t": 160, "on": "camera", "what": "globe", "ll": [25, 102, 2.9, 8, 0] },
+    { "t": 166, "on": "camera", "what": "globe", "ll": [27, 64, 2.8, 10, 0] },
+    { "t": 172, "on": "camera", "what": "globe", "ll": [35, 36, 2.4, 18, 0], "note": "robustness: Europe, Africa and Asia by night" },
+    { "t": 184, "on": "camera", "what": "globe", "ll": [44, 10, 1.7, 34, 0], "note": "closer: Europe's hubs go dark" },
+    { "t": 196, "on": "camera", "what": "globe", "ll": [42, -2, 1.9, 30, 0] },
+    { "t": 202, "on": "camera", "what": "globe", "ll": [38, -15, 2.4, 20, 0] },
+    { "t": 206, "on": "camera", "what": "globe", "ll": [32, -28, 2.8, 10, 0] },
+    { "t": 216, "on": "camera", "what": "globe", "ll": [26, -55, 2.9, 0, 0], "note": "the end: explore mode's first view" },
+
+    { "t": 0, "on": "world_sun", "what": "key", "v": 48, "note": "just under the Atlantic's edge" },
+    { "t": 3.6, "on": "world_sun", "what": "key", "v": 32 },
+    { "t": 11, "on": "world_sun", "what": "key", "v": -14 },
+    { "t": 13, "on": "world_sun", "what": "key", "v": -34 },
+    { "t": 16, "on": "world_sun", "what": "key", "v": -70, "note": "dusk" },
+    { "t": 22, "on": "world_sun", "what": "key", "v": -90, "note": "night" },
+    { "t": 26, "on": "world_sun", "what": "key", "v": -253, "note": "the night passes, out of sight" },
+    { "t": 29.6, "on": "world_sun", "what": "key", "v": -346, "note": "morning over the North Atlantic" },
+    { "t": 34, "on": "world_sun", "what": "key", "v": -358 },
+    { "t": 41, "on": "world_sun", "what": "key", "v": -408 },
+    { "t": 45, "on": "world_sun", "what": "key", "v": -420, "note": "evening" },
+    { "t": 48, "on": "world_sun", "what": "key", "v": -428, "note": "the routes glow in the dark" },
+    { "t": 52, "on": "world_sun", "what": "key", "v": -431, "note": "low light over Europe" },
+    { "t": 57.2, "on": "world_sun", "what": "key", "v": -436 },
+    { "t": 71, "on": "world_sun", "what": "key", "v": -522, "note": "the same evening over North America" },
+    { "t": 74.4, "on": "world_sun", "what": "key", "v": -531 },
+    { "t": 80, "on": "world_sun", "what": "key", "v": -584, "note": "night" },
+    { "t": 86, "on": "world_sun", "what": "key", "v": -686 },
+    { "t": 89.5, "on": "world_sun", "what": "key", "v": -746, "note": "morning at Ushuaia" },
+    { "t": 111.3, "on": "world_sun", "what": "key", "v": -662, "note": "eastward with the plane, into its afternoon" },
+    { "t": 114, "on": "world_sun", "what": "key", "v": -696 },
+    { "t": 116, "on": "world_sun", "what": "key", "v": -738 },
+    { "t": 122, "on": "world_sun", "what": "key", "v": -848, "note": "dusk over the North Atlantic" },
+    { "t": 128.6, "on": "world_sun", "what": "key", "v": -866 },
+    { "t": 131, "on": "world_sun", "what": "key", "v": -889 },
+    { "t": 135.2, "on": "world_sun", "what": "key", "v": -950 },
+    { "t": 138, "on": "world_sun", "what": "key", "v": -970 },
+    { "t": 142, "on": "world_sun", "what": "key", "v": -992, "note": "night" },
+    { "t": 146, "on": "world_sun", "what": "key", "v": -1018 },
+    { "t": 153, "on": "world_sun", "what": "key", "v": -1068 },
+    { "t": 160, "on": "world_sun", "what": "key", "v": -1124 },
+    { "t": 166, "on": "world_sun", "what": "key", "v": -1172 },
+    { "t": 172, "on": "world_sun", "what": "key", "v": -1224 },
+    { "t": 184, "on": "world_sun", "what": "key", "v": -1277 },
+    { "t": 196, "on": "world_sun", "what": "key", "v": -1307 },
+    { "t": 202, "on": "world_sun", "what": "key", "v": -1353, "note": "before dawn" },
+    { "t": 206, "on": "world_sun", "what": "key", "v": -1393, "note": "sunrise again" },
+    { "t": 216, "on": "world_sun", "what": "key", "v": -1458, "note": "explore mode's first light (engine/e4_explore.js: the clock's first value)" },
+
+    { "t": 0, "on": "world_sunl", "what": "key", "v": 14 },
+    { "t": 11, "on": "world_sunl", "what": "key", "v": 12 },
+    { "t": 22, "on": "world_sunl", "what": "key", "v": 4 },
+    { "t": 29.6, "on": "world_sunl", "what": "key", "v": 8 },
+    { "t": 45, "on": "world_sunl", "what": "key", "v": 0 },
+    { "t": 48, "on": "world_sunl", "what": "key", "v": -3 },
+    { "t": 52, "on": "world_sunl", "what": "key", "v": 5 },
+    { "t": 71, "on": "world_sunl", "what": "key", "v": 8 },
+    { "t": 80, "on": "world_sunl", "what": "key", "v": 0 },
+    { "t": 89.5, "on": "world_sunl", "what": "key", "v": 4 },
+    { "t": 111.3, "on": "world_sunl", "what": "key", "v": 14 },
+    { "t": 122, "on": "world_sunl", "what": "key", "v": 8 },
+    { "t": 135.2, "on": "world_sunl", "what": "key", "v": 4 },
+    { "t": 166, "on": "world_sunl", "what": "key", "v": 0 },
+    { "t": 202, "on": "world_sunl", "what": "key", "v": 8 },
+    { "t": 216, "on": "world_sunl", "what": "key", "v": 12 },
+
+    { "t": 3.6, "on": "world_planes", "what": "ramp", "dur": 6, "from": 0, "to": 0.5, "note": "the first planes, with the day" },
+    { "t": 11, "on": "world_cloud", "what": "ramp", "dur": 8, "from": 1, "to": 0.55 },
+    { "t": 11.6, "on": "world_planes", "what": "ramp", "dur": 3, "from": 0.5, "to": 0.12, "note": "few while the airports light up" },
+    { "t": 26.4, "on": "world_planes", "what": "ramp", "dur": 2, "from": 0.12, "to": 0, "note": "none but London to New York's" },
+    { "t": 27, "on": "world_cloud", "what": "ramp", "dur": 3, "from": 0.55, "to": 0.9 },
+    { "t": 34, "on": "world_dim", "what": "ramp", "dur": 10, "from": 0, "to": 0.3, "note": "the Earth steps back as the routes weave in" },
+    { "t": 35, "on": "world_planes", "what": "ramp", "dur": 10, "from": 0, "to": 1, "note": "and one along every route's way as they weave in" },
+    { "t": 40, "on": "world_cloud", "what": "ramp", "dur": 7, "from": 0.9, "to": 0.45, "note": "thinner under the towers" },
+    { "t": 49, "on": "world_dim", "what": "ramp", "dur": 3, "from": 0.3, "to": 0.1 },
+    { "t": 49, "on": "world_planes", "what": "ramp", "dur": 3, "from": 1, "to": 0.35 },
+    { "t": 70, "on": "world_planes", "what": "ramp", "dur": 5, "from": 0.35, "to": 0.8 },
+    { "t": 76, "on": "world_dim", "what": "ramp", "dur": 5, "from": 0.1, "to": 0 },
+    { "t": 86, "on": "world_cloud", "what": "ramp", "dur": 3, "from": 0.45, "to": 0.85 },
+    { "t": 86.4, "on": "world_planes", "what": "ramp", "dur": 2, "from": 0.8, "to": 0.15, "note": "the long flight nearly alone" },
+    { "t": 114, "on": "world_planes", "what": "ramp", "dur": 4, "from": 0.15, "to": 0.6 },
+    { "t": 117, "on": "world_dim", "what": "ramp", "dur": 4, "from": 0, "to": 0.2 },
+    { "t": 117, "on": "world_cloud", "what": "ramp", "dur": 4, "from": 0.85, "to": 0.45 },
+    { "t": 142, "on": "world_dim", "what": "ramp", "dur": 4, "from": 0.2, "to": 0.35 },
+    { "t": 142, "on": "world_planes", "what": "ramp", "dur": 3, "from": 0.6, "to": 1 },
+    { "t": 202.4, "on": "world_dim", "what": "ramp", "dur": 5, "from": 0.35, "to": 0 },
+    { "t": 202.4, "on": "world_cloud", "what": "ramp", "dur": 5, "from": 0.45, "to": 1 },
+
+    { "t": 0.2, "on": "sound", "what": "cue", "name": "rise", "opt": { "dur": 2.5, "gain": 0.5 }, "note": "the globe appears" },
+    { "t": 1.2, "on": "panel", "what": "line", "line": "title.h" },
+    { "t": 2.4, "on": "panel", "what": "line", "line": "title.lede" },
+    { "t": 3.6, "on": "panel", "what": "line", "line": "title.count" },
+    { "t": 11.6, "on": "panel", "what": "line", "line": "nodes.h" },
+    { "t": 12.2, "on": "panel", "what": "line", "line": "nodes.node" },
+    { "t": 12.2, "on": "sound", "what": "cue", "name": "grow", "opt": { "dur": 8, "gain": 0.45 }, "note": "every airport lights up" },
+    { "t": 12.4, "on": "world_nodes", "what": "ramp", "dur": 7.4, "from": 0, "to": 1, "note": "every airport lights up" },
+    { "t": 18.5, "on": "panel", "what": "line", "line": "nodes.rules" },
+    { "t": 26.6, "on": "panel", "what": "line", "line": "edges.h" },
+    { "t": 27.2, "on": "panel", "what": "line", "line": "edges.edge" },
+    { "t": 29.4, "on": "sound", "what": "cue", "name": "whoosh", "set": "world", "at": "LHR", "opt": { "dur": 3, "pitch": 1.2 }, "note": "London to New York draws" },
+    { "t": 29.6, "on": "world_ex", "what": "ramp", "dur": 3, "from": 0, "to": 1, "note": "London to New York, the example edge" },
+    { "t": 29.8, "on": "labels", "what": "label", "set": "world", "at": "LHR", "html": "<b>LHR</b>London", "dur": 11.2, "note": "on the ground (a word of the set's point: an airport's code)" },
+    { "t": 32.2, "on": "labels", "what": "label", "set": "world", "at": "JFK", "html": "<b>JFK</b>New York", "dur": 8.8 },
+    { "t": 32.6, "on": "sound", "what": "cue", "name": "link", "set": "world", "at": "JFK", "note": "and lands" },
+    { "t": 34, "on": "world_routes", "what": "ramp", "dur": 11, "from": 0, "to": 1, "note": "all the routes weave in" },
+    { "t": 34, "on": "sound", "what": "cue", "name": "grow", "opt": { "dur": 11, "pitch": 0.8, "gain": 0.35 }, "note": "all the routes weave in" },
+    { "t": 36, "on": "panel", "what": "line", "line": "edges.all" },
+    { "t": 41, "on": "panel", "what": "line", "line": "edges.note" },
+    { "t": 43, "on": "world_ex_a", "what": "ramp", "dur": 2, "from": 1, "to": 0 },
+    { "t": 48.6, "on": "panel", "what": "line", "line": "degree.h" },
+    { "t": 49, "on": "world_route_a", "what": "ramp", "dur": 2, "from": 1, "to": 0.35 },
+    { "t": 49.2, "on": "panel", "what": "line", "line": "degree.def" },
+    { "t": 51, "on": "world_ams", "what": "ramp", "dur": 4.2, "from": 0, "to": 1, "note": "Amsterdam's routes fan out" },
+    { "t": 51, "on": "sound", "what": "cue", "name": "grow", "set": "world", "at": "AMS", "opt": { "dur": 4, "pitch": 1.3, "gain": 0.4 }, "note": "Amsterdam's routes fan out" },
+    { "t": 54, "on": "world_degh", "what": "ramp", "dur": 5, "from": 0, "to": 1, "note": "towers grow by degree" },
+    { "t": 54, "on": "world_wdeg", "what": "ramp", "dur": 3, "from": 0, "to": 1 },
+    { "t": 54, "on": "sound", "what": "cue", "name": "rise", "opt": { "dur": 5, "pitch": 1.2 }, "note": "towers grow by degree" },
+    { "t": 57, "on": "world_ams_a", "what": "ramp", "dur": 3, "from": 1, "to": 0, "note": "gone as the towers stand" },
+    { "t": 57.2, "on": "panel", "what": "line", "line": "degree.pillars" },
+    { "t": 68.6, "on": "panel", "what": "line", "line": "hubs.h" },
+    { "t": 69.2, "on": "panel", "what": "line", "line": "hubs.unequal" },
+    { "t": 71, "on": "panel", "what": "line", "line": "hubs.caption" },
+    { "t": 71, "on": "panel", "what": "line", "line": "hubs.bars" },
+    { "t": 74.4, "on": "panel", "what": "line", "line": "hubs.tail" },
+    { "t": 84, "on": "world_degh", "what": "key", "v": 1 },
+    { "t": 86, "on": "world_wdeg", "what": "ramp", "dur": 2, "from": 1, "to": 0 },
+    { "t": 86.6, "on": "panel", "what": "line", "line": "paths.h" },
+    { "t": 87, "on": "world_focus", "what": "ramp", "dur": 2, "from": 0, "to": 1 },
+    { "t": 87, "on": "world_route_a", "what": "ramp", "dur": 2, "from": 0.35, "to": 0.12 },
+    { "t": 87.2, "on": "panel", "what": "line", "line": "paths.def" },
+    { "t": 87.2, "on": "world_degh", "what": "key", "v": 0 },
+    { "t": 90.2, "on": "panel", "what": "line", "line": "paths.count" },
+    { "t": 108.4, "on": "panel", "what": "line", "line": "paths.caption" },
+    { "t": 108.4, "on": "panel", "what": "line", "line": "paths.bars" },
+    { "t": 109.4, "on": "panel", "what": "line", "line": "paths.small" },
+    { "t": 114, "on": "world_focus", "what": "ramp", "dur": 2, "from": 1, "to": 0 },
+    { "t": 114, "on": "world_path_a", "what": "ramp", "dur": 2, "from": 1, "to": 0 },
+    { "t": 114, "on": "world_route_a", "what": "ramp", "dur": 2, "from": 0.12, "to": 0.45 },
+    { "t": 116.6, "on": "panel", "what": "line", "line": "betweenness.h" },
+    { "t": 117, "on": "world_degh", "what": "ramp", "dur": 3, "from": 0, "to": 1 },
+    { "t": 117, "on": "world_wdeg", "what": "ramp", "dur": 2, "from": 0, "to": 1 },
+    { "t": 117.2, "on": "panel", "what": "line", "line": "betweenness.def" },
+    { "t": 122, "on": "world_degh", "what": "ramp", "dur": 5, "from": 1, "to": 0, "note": "the towers switch from degree to betweenness" },
+    { "t": 122, "on": "world_btwh", "what": "ramp", "dur": 5, "from": 0, "to": 1 },
+    { "t": 122, "on": "world_wdeg", "what": "ramp", "dur": 4, "from": 1, "to": 0 },
+    { "t": 122, "on": "world_wbtw", "what": "ramp", "dur": 4, "from": 0, "to": 1 },
+    { "t": 122, "on": "sound", "what": "cue", "name": "whoosh", "opt": { "dur": 4, "pitch": 0.8 }, "note": "the towers switch to betweenness" },
+    { "t": 128.6, "on": "panel", "what": "line", "line": "betweenness.atl" },
+    { "t": 133.2, "on": "world_route_a", "what": "ramp", "dur": 2, "from": 0.45, "to": 0.22 },
+    { "t": 135.2, "on": "world_anc", "what": "ramp", "dur": 3.2, "from": 0, "to": 1, "note": "Anchorage, the bridge, lights up" },
+    { "t": 135.2, "on": "sound", "what": "cue", "name": "link", "set": "world", "at": "ANC", "opt": { "pitch": 0.8 }, "note": "Anchorage, the bridge, lights up" },
+    { "t": 140.4, "on": "world_anc_a", "what": "ramp", "dur": 1.6, "from": 1, "to": 0 },
+    { "t": 140.8, "on": "world_btwh", "what": "key", "v": 1 },
+    { "t": 141, "on": "world_route_a", "what": "ramp", "dur": 2.6, "from": 0.22, "to": 0.9 },
+    { "t": 142, "on": "world_wbtw", "what": "ramp", "dur": 2, "from": 1, "to": 0 },
+    { "t": 142.6, "on": "panel", "what": "line", "line": "communities.h" },
+    { "t": 143.2, "on": "panel", "what": "line", "line": "communities.def" },
+    { "t": 143.8, "on": "world_btwh", "what": "key", "v": 0 },
+    { "t": 144, "on": "world_wcomm", "what": "ramp", "dur": 3, "from": 0, "to": 1, "note": "the regions wash into colour" },
+    { "t": 144, "on": "sound", "what": "cue", "name": "grow", "opt": { "dur": 3, "pitch": 0.7 }, "note": "the regions wash into colour" },
+    { "t": 166, "on": "world_wcomm", "what": "ramp", "dur": 2, "from": 1, "to": 0 },
+    { "t": 166.6, "on": "panel", "what": "line", "line": "robustness.h" },
+    { "t": 167, "on": "world_route_a", "what": "ramp", "dur": 2, "from": 0.9, "to": 0.8 },
+    { "t": 167.2, "on": "panel", "what": "line", "line": "robustness.q" },
+    { "t": 169.2, "on": "panel", "what": "line", "line": "robustness.pct" },
+    { "t": 169.2, "on": "panel", "what": "line", "line": "robustness.caption" },
+    { "t": 172, "on": "panel", "what": "line", "line": "robustness.random", "dur": 11, "note": "the random closures, until the central ones take its place" },
+    { "t": 173.2, "on": "world_rnd", "what": "ramp", "dur": 2.8, "from": 0, "to": 1, "note": "100 random airports close (the share shown follows its end)" },
+    { "t": 173.2, "on": "sound", "what": "cue", "name": "patter", "opt": { "dur": 2.8, "gain": 0.35 }, "note": "100 random airports close" },
+    { "t": 180.8, "on": "world_rnd", "what": "ramp", "dur": 2, "from": 1, "to": 0, "note": "and open again" },
+    { "t": 184, "on": "panel", "what": "line", "line": "robustness.central" },
+    { "t": 184.8, "on": "world_tgt", "what": "ramp", "dur": 2.2, "from": 0, "to": 1, "note": "the most central close, 25 at a time (the share shown follows each end)" },
+    { "t": 184.8, "on": "sound", "what": "cue", "name": "knock", "opt": { "pitch": 1 }, "note": "the most central, 25 at a time" },
+    { "t": 187.8, "on": "world_tgt", "what": "ramp", "dur": 2.2, "from": 1, "to": 2 },
+    { "t": 187.8, "on": "sound", "what": "cue", "name": "knock", "opt": { "pitch": 0.94 } },
+    { "t": 190.8, "on": "world_tgt", "what": "ramp", "dur": 2.2, "from": 2, "to": 3 },
+    { "t": 190.8, "on": "sound", "what": "cue", "name": "knock", "opt": { "pitch": 0.89 } },
+    { "t": 193.8, "on": "world_tgt", "what": "ramp", "dur": 2.2, "from": 3, "to": 4 },
+    { "t": 193.8, "on": "sound", "what": "cue", "name": "knock", "opt": { "pitch": 0.84 } },
+    { "t": 197.2, "on": "panel", "what": "line", "line": "robustness.price" },
+    { "t": 202.6, "on": "panel", "what": "line", "line": "outro.h", "dur": 13.35, "note": "out 0.05 s before the story ends, as every chapter's lines" },
+    { "t": 202.8, "on": "world_tgt", "what": "ramp", "dur": 3.6, "from": 4, "to": 0, "note": "every airport opens again" },
+    { "t": 202.8, "on": "sound", "what": "cue", "name": "rise", "opt": { "dur": 3.6, "gain": 0.5 }, "note": "every airport opens again" },
+    { "t": 203.4, "on": "panel", "what": "line", "line": "outro.concepts", "dur": 12.55 },
+    { "t": 204.6, "on": "panel", "what": "line", "line": "outro.turn", "dur": 11.35 },
+    { "t": 205.4, "on": "panel", "what": "line", "line": "outro.go", "dur": 10.55 },
+    { "t": 206.2, "on": "panel", "what": "line", "line": "outro.credits", "dur": 9.75 }
+  ]
 }

@@ -1,29 +1,55 @@
-# Airports: the living globe: its sources
+# The living network: its sources
 
-This folder is the `src/` of the story package `packages/airports3d/`, made by `node tools/packages/new.mjs` from the
-globe template, `tools/packages/template-globe/`. The author's guide is `tools/packages/AUTHORING.md`: start with its
-quick start. Rewrite this file as the story grows: what it shows, its sets and where its data comes from.
+This folder is the `src/` of the story package `packages/airports3d/`. What the globe draws (the set `world`, its parts and
+their contract: params, places, budgets) is in `SPEC.md`; this file is about the story, its light, its camera and explore
+mode. The author's guide is `tools/packages/AUTHORING.md`.
 
-| File | What you write there |
+| File | What is in it |
 | --- | --- |
-| `sets/data.js` | the story's data and every number it quotes, `AIRPORTS3D_DATA` (its `facts` are `FACTS` in the text): a file that is not a set, first in `build.mjs`'s `SETS` |
-| `sets/world.js` | the first set, `SETS.world`: what the story draws (its params start `world_`); more sets go beside it, each listed once, in `build.mjs`'s `SETS`, in the order the story shows them (the build writes `SET_ORDER` from it) |
-| `timeline.json` | the chapters and every timed change: sets shown and hidden, params eased, camera waypoints, labels, panel lines, sound cues; and the narration's timing (`narration`: the story's own clock until `node tools/voice/narrate.mjs airports3d` writes a synthetic voice's there, with `audio/narration.mp3`; its last pair is the last chapter's end, so it moves with that end: the build refuses the story until it does and prints the pair) |
-| `text.json` | the story's words, each by its key in each of its languages (`langs`: English only to start; a language more is its words for every key, and a switch shows on the panel): the panel's lines, the chapters' names (`ch.<chapter>`), the labels', the tabs', the scenes' and the controls' words (`tools/packages/AUTHORING.md`, section 15) |
-| `engine/e3_story.js` | `NARROW`, `FACTS`, each chapter's text as `storyHTML()` (its lines named for the timeline, its words `T('<key>')` from `text.json`); the rest is shared, `//#use @story-std` |
-| `engine/e4_explore.js` | explore mode: the scenes, tabs and panes (`PANES`), the shared state (`XDEF`, `COLLAB_V`); the rest is shared, `//#use @explore-std` (with `exploreMore`, `tabPicked` and picking of your own) |
-| `engine/e2_scene.js` | the globe's options, `GLOBE` (its views; its places are the data's), added to the default scene (`//#extend`) |
-| `test-data.mjs` | your own test of the data: a check for each number the story quotes |
+| `timeline.json` | the chapters, the recording's timing and every timed change, in blocks: the camera, the sun, the Earth's dimming, clouds and planes, then the rest in time order |
+| `text.json` | every word, by its key |
+| `sets/data.js` | the numbers the story quotes, computed from the network (`AIRPORTS3D_DATA`), and where the sun stands at a day and hour |
+| `sets/*.js` | the globe (`SPEC.md`) |
+| `engine/e2_scene.js` | the globe's options (`GLOBE`), the clock the planes and clouds run on, the camera on a page |
+| `engine/e3_story.js` | each chapter's words (`storyHTML`), the glide through the camera's and the sun's keys, the long flight (`FLY`), and what is worked out rather than placed: the path's flights, the towers' labels, the closures' steps, the sound cues on them (`storyTimed`) |
+| `engine/e4_explore.js` | explore mode: the shared state (`XDEF`, `COLLAB_V`), the six tabs and the bar (`PANES`), picking, the globe in hand |
+| `engine/e5_xr.js`, `engine/e6_panels.js` | the headset: the globe's size, a pick by the ray, the panel's rows, the keyboard |
+| `engine/e7_app.js` | story and explore mode, the address's options |
+| `test-data.mjs` | a check of every number the story quotes, the sun, a place's position, the timeline's keys, the recording's timing |
 
-The other engine files are the shared defaults (`tools/engine/defaults/`). To add to one, write a file of its name in
-`engine/` that begins with the line `//#extend`: your lines join the default's, whose later changes still reach you.
-The parts your pane rows draw with in the headset (a slider's `numRow` ...) the build adds itself (`AUTHORING.md`,
-section 2, "Your own engine file"). From the repository's root:
+The network and its maths are cut from `packages/airports/src/sets/model.js` by `build.mjs` (`AIRNET`); that file is never
+changed for this story's sake.
+
+## Tuning the camera and the light
+
+Both are rows of `timeline.json`, by story time (0 to 216 s; the page's clock shows the recording's, 0:00 to 3:51):
+
+- `{ "t": 52, "on": "camera", "what": "globe", "ll": [lat, lon, height, tilt, heading] }`: the place looked at, the height
+  over it in globe radii (0.35 to 3.2), how far the view leans back (0 to 60 degrees) and the way it looks (0 north, 90
+  east). A longitude may run on past 180, so the globe turns one way.
+- `{ "t": 52, "on": "world_sun", "what": "key", "v": -430 }`: the longitude the sun stands over, which falls as a day
+  passes (360 a day, never back but with the long flight); `world_sunl` is its latitude. It is local noon where the two
+  longitudes agree, sunset 90 degrees east of the sun.
+
+The camera and the sun do not stop at their keys: they glide through all of them (`glide`), at the recording's pace, since
+the story's own clock runs up to eight times faster in one sentence than in another. Move a key and the way through its
+neighbours follows. Between 109.6 and 126.6 s of the recording the camera is the plane's: it flies the path of five
+flights from behind and above (`FLY` in `engine/e3_story.js`: when, how long it slows at each airport, its tilt, height and
+heading), so the timeline has no camera key there. The first key after it, and the sun's, say where the light goes on.
+
+The last camera key is explore mode's first view (`GLOBE.explore`) and the last sun key the light its clock opens with
+(`hour`, `day` in `XDEF`); `test-data.mjs` holds both together.
+
+## Addresses
+
+`#airports3d&t=60` (seconds of the recording), and explore mode: `#airports3d&explore` with `&tab=<airport |
+path | hubs | communities | closures | globe>`, `&color=<plain | deg | btw | comm>`, `&pillars=<off | deg | btw>`, `&k=<airports
+closed>`, `&iso=<community>`, `&q=<an airport, or A to B>`, `&hour=<0 to 24, UTC>`, `&dim` (the network brought forward),
+`&at=<lat,lon,height,tilt,heading>` and `&nofly` (no flight to a pick, the light there at once).
 
 ```
 node packages/airports3d/src/build.mjs && node tools/packages/scan.mjs   # after every change in src/
-node packages/airports3d/src/test-data.mjs                               # the data's own test
+node packages/airports3d/src/test-data.mjs                               # the story's own test
 node tools/packages/check.mjs packages/airports3d --load                 # the rules, then the story in a page and the headset's panel
-node tools/engine/shot.mjs airports3d world --t 3                          # one set in a picture
-node tools/voice/narrate.mjs airports3d --lines                          # what a synthetic voice would read (the folder served first: tools/voice/README.md)
+node tools/engine/shot.mjs airports3d world --t 3                        # the globe alone in a picture
 ```
