@@ -62,7 +62,8 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
 - An array over about 1 MB goes to the card in one frame all the same: split it, or make it an instanced crowd.
 - Fill typed arrays made once at their full size; no array or object a vertex: the garbage of a build is what makes its longest pauses.
 - Work that needs no three.js and takes long belongs in a Worker: `FORMS.away(work, arg, got, lost)`, `work` a function that stands by itself (it is sent as text),
-  its arrays given back by transfer; `lost` does it by hand, in slices, where there is no Worker.
+  its arrays given back by transfer; `lost` does it by hand, in slices, where there is no Worker, where it fails, or where nothing is heard of it for about
+  20 s (it says every 2 s that it lives, so slow files are no failure; work that never pauses must end well inside that).
 - Nothing is made, sorted or filled in an `update`, the first one included.
 
 - `models` in `counts(Z)` is what test C reads: `[{ name, px, level, levels: [{ px, tris }], here }]`, `px` from `D3.px(at, size)`
@@ -114,6 +115,7 @@ the whole journey can be seen, driven and measured while the real sets are made.
 the same names. **`build.mjs` uses a stub only while the real file is absent** and says which are still in
 (`--stubs look,lens` forces some; `D3_STUBS` in the harness's bundle). When the last stand-in set is gone, `stand.js` goes too:
 it is built in only while a set or a stub calls it.
+(The stand-in cell and nucleus ended at their cut in the vertex shader; the real models have their own ways, src/notes/S7.md and S8.md. What a cut would drop still costs its shading, pixel by pixel.)
 
 ## 5. The backdrop, the sky
 
@@ -140,14 +142,23 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
   it back would take).
 - The load's steps (`init`, `e7_app.js`): the scene and the frames; the data files (`FORMS.load`, `diveFetch`) and the grain (`D3.prep`), both
   made in Workers; the backdrop; each level's `build` and then all it draws with to the card (`diveSend`); on a page `LENS.warm`; the story, explore
-  mode, the panels; each thing drawn once, unseen, with each of its materials (`diveFirst`); in a session the panels painted and sent (`divePanels`).
+  mode, the panels; each thing drawn once, unseen, with each of its materials (`diveFirst`); in a session the panels painted and sent (`divePanels`) and
+  the first frame gone through once, unseen (`diveOnce`).
 - **The pace.** With a session a turn of the load is 4 ms (`LOAD_MS`) after a frame of the session's own has been handed over, and the next waits for
   the next frame; without one, or when no frame comes for 200 ms, 40 ms at a time. A step or a build gives `LOAD_REST` when it has
-  done enough for one frame (a program asked for, 1 MB sent) or waits for something.
+  done enough for one frame (a program asked for, 1 MB sent): the turn ends only where there are frames to keep. It gives `LOAD_WAIT` when it waits
+  for a file or the driver: the turn ends anywhere. Without frames the turns follow each other by messages, since a tab in the background wakes its
+  timers once a second.
+- **Enter VR and Enter AR** do nothing, and stay unseen if they were, until the load's last step (`btnHold`): a session begun while the story is still
+  built would stand without a frame.
+- **What is left.** On a Quest 3 at 72 Hz (22 December 2026) the first opening since the page came is 2 to 7 late frames, the longest 40 to 63 ms, 67 to 70
+  frames in the worst second; one more opening on the same page 1 to 3, up to 32 ms, 71. The longest is the browser running the 900 KB program itself, before
+  the story is asked for anything: one, two or three frames' wait before the switch did not mend it. The shell's own card (its first picture, 0.4 s in) is another.
+  A bench job that opens the story again on the same page does not see the first: `delete HOST.loaded.dive3` before it.
 - **Programs** are asked for one a frame and never waited for: the shell's `compile` would (`three-compat.js`, `link`), so `sendAsk` keeps a program's uniforms
   from it. When one is ready (`isReady`) a frame asks its uniforms and the next draws with it once, into a small target with four samples
   a pixel as the headset's own (with a plain one the driver made the rest of it at the first jump).
-- **The program's own start.** `e1_head.js` puts the story's function in brackets, so the browser compiles it off the main thread; nothing in its
+- **The program's own start.** `e1_head.js` puts the story's function in brackets, so the browser compiles all of it at once, and its call is short; nothing in its
   body may set a timer or make an `Error` (finding the line in 900 KB took a Quest 3 23 ms), so the load begins in a microtask.
 - `LOAD.ms` holds each turn's part of a step, ms: the first place to look when an opening is late.
 - The frame is the engine's part `frame`, pasted into `e7_app.js` with one line changed: `LENS.draw` first, on a page, with the sets' time

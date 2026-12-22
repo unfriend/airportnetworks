@@ -2609,14 +2609,17 @@ const FORMS = (() => {
   const crew = new Set();   // (what ends each Worker still at work)
   function away(work, arg, got, lost) {
     if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return false;
-    let w = null, url = '', t = 0;
+    let w = null, url = '', t = 0, quiet = 0;
     const end = () => { clearTimeout(t); crew.delete(end); if (w) w.terminate(); w = null; if (url) URL.revokeObjectURL(url); url = ''; }, fail = why => { if (crew.has(end)) { end(); lost(why); } };
     try {
-      url = URL.createObjectURL(new Blob([`postMessage(0);\nPromise.resolve().then(() => (${work})(${JSON.stringify(arg)}, (v, own) => postMessage([v], own || []))).then(() => postMessage(1), e => postMessage(String(e && e.message || e)));`], { type: 'text/javascript' }));
+      url = URL.createObjectURL(new Blob([`postMessage(0); setInterval(() => postMessage(0), 2000);\nPromise.resolve().then(() => (${work})(${JSON.stringify(arg)}, (v, own) => postMessage([v], own || []))).then(() => postMessage(1), e => postMessage(String(e && e.message || e)));`], { type: 'text/javascript' }));
       w = new Worker(url);
     } catch (e) { if (url) URL.revokeObjectURL(url); return false; }
+    // (it says every 2 s that it lives, however slow its files: four looks 5 s apart without a word and it is taken for dead. Looks, not one long wait: a
+    // page put to sleep wakes with its timers due and the Worker's words still on their way)
+    const look = () => { if (++quiet > 3) fail('it went silent'); else t = setTimeout(look, 5000); };
     crew.add(end); t = setTimeout(() => fail('it never began'), 5000);
-    w.onmessage = e => { const m = e.data; clearTimeout(t); if (!crew.has(end)) return; if (Array.isArray(m)) got(m[0]); else if (m === 1) end(); else if (m !== 0) fail(m); };
+    w.onmessage = e => { const m = e.data; if (!crew.has(end)) return; quiet = 0; clearTimeout(t); t = setTimeout(look, 5000); if (Array.isArray(m)) got(m[0]); else if (m === 1) end(); else if (m !== 0) fail(m); };
     w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fail(e && e.message || 'an error'); }; w.onmessageerror = () => fail('a message it could not read');
     return true;
   }
@@ -6508,8 +6511,8 @@ function* diveMake() {
 // are made in Workers (forms.js, look.js) where there are any: then there is little to do here but wait
 let diveIn = null;
 function diveFetch() {
-  const left = () => Math.max(1, Math.min(10, DIVE_TURN.end - performance.now())), a = diveIn(left()), b = !D3.prep || D3.prep(left(), true);
-  return a && b ? false : LOAD_REST;
+  const t0 = performance.now(), left = () => Math.max(1, Math.min(10, DIVE_TURN.end - performance.now())), a = diveIn(left()), b = !D3.prep || D3.prep(left(), true);
+  return a && b ? false : performance.now() - t0 > 1 ? true : LOAD_WAIT;   // (it had work to do: on with it; else it waits)
 }
 // one level's geometry, a load step (true: it has more to build, the step runs again)
 function buildSet(k) { return k === 'scale' ? false : diveBuild(K, k); }
@@ -7332,9 +7335,11 @@ function frame(now, xrFrame) {
 // (src/SPEC.md, section 7) The steps of LOAD run in turns. In a headset you move your head while the loading card stands there, so
 // a turn is LOAD_MS after a frame of the session's own, begun once that frame has been handed over, and the next waits for the next frame; a
 // page without a session, or whose session shows no frames (put away, or a test's), works 40 ms at a time as every story does.
-// A step gives: false, it is done; true, more to do in this turn or the next; LOAD_REST, nothing more this turn (it waits for a file,
-// or has sent the card enough for one frame); or a generator, which gives the same (nothing: true) at each yield and stops where the turn ends (diveLate, dive.js).
-const LOAD_REST = 'rest', LOAD_MS = 4, PACE = { ses: null, at: -1e9, due: false, said: 0, lab: '', n: 0 };
+// A step gives: false, it is done; true, more to do in this turn or the next; LOAD_REST, enough for one frame (it has sent the card much): the turn is
+// over where there are frames to keep, else it goes on; LOAD_WAIT, it waits for a file or the driver: the turn is over; or a generator, which gives
+// the same (nothing: true) at each yield and stops where the turn ends (diveLate, dive.js).
+// Without frames to keep, a turn follows the last by a message, not a timer: a tab in the background wakes its timers once a second only.
+const LOAD_REST = 'rest', LOAD_WAIT = 'wait', LOAD_MS = 4, PACE = { ses: null, at: -1e9, due: false, said: 0, lab: '', n: 0, ch: null };
 const loadPaced = () => !!HOST.session && performance.now() - PACE.at < 150;
 function loadBeat(s) {
   s.requestAnimationFrame(() => {
@@ -7343,23 +7348,29 @@ function loadBeat(s) {
     if (PACE.due) { PACE.due = false; clearTimeout(LOAD.t); LOAD.t = setTimeout(loadStep, 0); }
   });
 }
-function loadNext() {
+// (wait: the last turn ended waiting for something)
+function loadNext(wait) {
   const s = HOST.session || null;
   if (s !== PACE.ses) { PACE.ses = s; if (s) { PACE.at = performance.now(); loadBeat(s); } }
   // (200 ms without a frame: on by the clock, until one comes)
-  PACE.due = loadPaced(); LOAD.t = setTimeout(PACE.due ? () => { PACE.due = false; loadStep(); } : loadStep, PACE.due ? 200 : 0);
+  PACE.due = loadPaced();
+  if (!PACE.due && !wait && typeof MessageChannel !== 'undefined') {
+    if (!PACE.ch) { PACE.ch = new MessageChannel(); PACE.ch.port1.onmessage = () => { if (!LOAD.gone) loadStep(); }; }
+    PACE.ch.port2.postMessage(0); return;
+  }
+  LOAD.t = setTimeout(PACE.due ? () => { PACE.due = false; loadStep(); } : loadStep, PACE.due ? 200 : 0);
 }
 let loadRun = null;   // (the generator a step gave, until it is done)
 function loadStep() {
-  LOAD.t = 0; const t0 = performance.now(); DIVE_TURN.end = t0 + (loadPaced() ? LOAD_MS : 40);
-  let rest = false;
+  LOAD.t = 0; const t0 = performance.now(), paced = loadPaced(); DIVE_TURN.end = t0 + (paced ? LOAD_MS : 40);
+  let rest = false, wait = false;
   while (!LOAD.gone && LOAD.i < LOAD.steps.length && !rest && !diveLate()) {
     const [label, fn, scene] = LOAD.steps[LOAD.i], t1 = performance.now(); let more = false;
     try {
       do {
         const r = loadRun ? loadRun.next() : fn(), v = loadRun ? r.value : r;
-        if (loadRun) { more = !r.done; if (!more) loadRun = null; } else if (r && typeof r.next === 'function') { loadRun = r; more = true; } else more = r === true || r === LOAD_REST;
-        rest = more && v === LOAD_REST;
+        if (loadRun) { more = !r.done; if (!more) loadRun = null; } else if (r && typeof r.next === 'function') { loadRun = r; more = true; } else more = r === true || r === LOAD_REST || r === LOAD_WAIT;
+        wait = more && v === LOAD_WAIT; rest = wait || (more && paced && v === LOAD_REST);
       } while (more && !rest && !diveLate() && loadRun);
     } catch (err) {
       DIVE_TURN.end = Infinity;
@@ -7374,7 +7385,7 @@ function loadStep() {
     loadSay();
   }
   DIVE_TURN.end = Infinity;
-  if (!LOAD.gone && LOAD.i < LOAD.steps.length) loadNext();
+  if (!LOAD.gone && LOAD.i < LOAD.steps.length) loadNext(wait);
 }
 // how far it is: a step counts as long as it takes (its fourth number, measured on a Quest 3), and what is done of it by itself (LOAD.part, 0 to
 // 1). In a headset at most four times a second, since the shell draws its card and sends it whole for each new word or number
@@ -7459,7 +7470,7 @@ function* diveFirst() {
   const r = GL.renderer, seen = new Set(), all = SEND.draw.length, t0 = performance.now();
   while (SEND.draw.length) {
     const ready = p => { const q = r.properties.get(p.m).currentProgram; return !q || !q.isReady || q.isReady(); };
-    let i = SEND.draw.findIndex(ready); if (i < 0) { if (performance.now() - t0 < 8000) { yield LOAD_REST; continue; } i = 0; }
+    let i = SEND.draw.findIndex(ready); if (i < 0) { if (performance.now() - t0 < 8000) { yield LOAD_WAIT; continue; } i = 0; }
     const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = r.properties.get(m).currentProgram, fresh = !!q && !seen.has(q); if (q) seen.add(q);
     if (fresh && q.getUniforms) { try { q.getUniforms(); } catch (e) { /* asked again as it is drawn */ } yield LOAD_REST; }   // (its uniforms and its driver's words, 3 to 5 ms of asking and answering: a frame of their own, before its first draw)
     const K = o.isPoints ? THREE.Points : o.isLineSegments ? THREE.LineSegments : o.isLine ? THREE.Line : o.isSprite ? THREE.Sprite : THREE.Mesh, st = K === THREE.Sprite ? new K(m) : new K(g, m), a = g.drawRange.start, b = g.drawRange.count, c = g.instanceCount;
@@ -7482,12 +7493,30 @@ function diveKinds() {
 // if it agrees (XR.last, initEnd); a paint and its sending never share a frame, since the browser draws a canvas only when it is asked for it
 function* divePanels() {
   if (!HOST.session) return;
-  if (document.fonts && !XR.fontOK) { let in_ = false; Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { XR.fontOK = 1; TXW.clear(); }).catch(() => {}).then(() => { in_ = true; }); const t0 = performance.now(); while (!in_ && performance.now() - t0 < 1500) yield LOAD_REST; }
+  if (document.fonts && !XR.fontOK) { let in_ = false; Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { XR.fontOK = 1; TXW.clear(); }).catch(() => {}).then(() => { in_ = true; }); const t0 = performance.now(); while (!in_ && performance.now() - t0 < 1500) yield LOAD_WAIT; }
   if (APP.mode === 'story') updateStoryDOM(storyT(APP.t)); XR.last = [];
   for (const P of [XR.main, XR.foot]) {
     yield LOAD_REST; panelLook(P, performance.now(), true); yield LOAD_REST; yield LOAD_REST; GL.renderer.initTexture(P.tex); XR.last.push(P.last);
     yield LOAD_REST; if (P.back && P.back.t === undefined) panelBackDraw(P.back, true);
   }
+}
+// the first frame gone through once, a part a turn and unseen (in a session): it took 12 ms on a Quest 3, most of them the browser compiling what had
+// never run and three.js meeting each thing for the first time. All it sets, the frame itself sets again
+function* diveOnce() {
+  if (!HOST.session || APP.mode !== 'story') return;
+  const r = GL.renderer, ts = storyT(APP.t), S = storyState(ts, storyOwn()); storyCam(ts); yield LOAD_REST;
+  // (the clear stays the loading card's: in AR your room, not the sky)
+  const c = r.getClearColor(new THREE.Color()), k = r.getClearAlpha(); try { updateSets(S, ts, 0, true); updateLight(true); } finally { r.setClearColor(c, k); } yield LOAD_REST;
+  sendDraw(GL.rig); yield LOAD_REST;
+}
+// Enter VR and Enter AR are the story's from its last step on, as in every story: xrSetup, which hangs them, runs some turns before it here (the panels
+// it makes are painted ahead), and a session begun in between stood without a frame until the story was built, with the Stories
+// screen it was asked from lost (xrEnterScene twice). So until then a press does nothing, and a button not yet shown stays unseen
+{ const go = xrStart; xrStart = mode => (LOAD.done ? go(mode) : undefined); }
+const BTN = [];
+function btnHold(over) {
+  for (const b of BTN.splice(0)) b.style.display = '';
+  if (!over) for (const b of [$('#btnVR'), $('#btnAR')]) if (b.hidden) { b.style.display = 'none'; BTN.push(b); }
 }
 // The load (src/SPEC.md, section 7): the scene; every set made and the frames composed (diveMake), the data files on their way; they and
 // the grain in (diveFetch), the land's heights and the backdrop (diveGround); each level's geometry (buildSet) and it to the card
@@ -7512,12 +7541,12 @@ function init() {
     }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
     ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],
-    ['Making the headset panels', () => { audioInit(); xrSetup(); }],
+    ['Making the headset panels', () => { audioInit(); xrSetup(); btnHold(); }],
     ['Making the headset panels', () => xrWarm()],
     ['Making the headset panels', () => diveSend(diveKinds()), true],
     ['Sending the scenes to the card', diveFirst, true, 20],
-    ['Making the headset panels', divePanels, true, 2],
-    ['Making the headset panels', () => { LOAD.done = true; initEnd(); }]);
+    ['Making the headset panels', divePanels, true, 2], ['Making the headset panels', diveOnce, true],
+    ['Making the headset panels', () => { LOAD.done = true; btnHold(true); initEnd(); }]);
   loadSay();
   if (HOST.session) loadNext(); else loadStep();   // (in a headset the first turn too waits for a frame)
 }
@@ -7584,6 +7613,9 @@ return {
   dispose() {
     // timers left running must not write into the next story's panes (they share ids) or build this one after all
     LOAD.gone = true; clearTimeout(LOAD.t); SEND.draw.length = 0; SEND.seen.clear(); if (SEND.rt) SEND.rt.dispose(); if (SEND.put) { SEND.put.geometry.dispose(); SEND.put.material.dispose(); } SEND.rt = SEND.put = null; clearTimeout(xrMsg.t);
+    if (PACE.ch) { PACE.ch.port1.onmessage = null; PACE.ch.port1.close(); PACE.ch = null; } btnHold(true);
+    // (drawn once in the load, so on the card: xrWarm's shapes, and diveKinds' whole; xrWarm's own materials stay, as in every story, for their programs)
+    for (const w of [XR.warmed, XR.warmed2]) if (w) w.traverse(o => { if (o.geometry) o.geometry.dispose(); if (w === XR.warmed2 && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
     if (GL.mo) GL.mo.disconnect();
     LENS.dispose();
     if (ZPANEL.el) ZPANEL.el.remove();   // (the read-out added to the shell's panel)
