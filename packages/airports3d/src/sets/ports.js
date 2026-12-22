@@ -21,7 +21,7 @@ const PORTS = W => {
   // airfield's size, its runways (1 to 4) and their direction (0 to 1); aC its community, its index; aF closed at random, its
   // quarter of the most central, closed by hand, its place on the path (1 the first)
   const HEAD = NETGL.GLSL + `
-attribute vec4 aP, aV, aS, aF; attribute vec3 aN; attribute vec2 aC; uniform float uSel; uniform samplerCube tCol;
+attribute vec4 aP, aV, aS, aF; attribute vec3 aN; attribute vec2 aC; uniform float uSel;
 struct Port { vec3 col; float bright, r, iso, reached; };
 Port port() {
   Port o; o.col = mix(vec3(0.80, 0.90, 1.0), degRamp(aV.x), uWDeg); o.col = mix(o.col, btwRamp(aV.y), uWBtw); o.col = mix(o.col, uPal[int(aC.x + 0.5)], uWComm);
@@ -33,174 +33,169 @@ Port port() {
 float grow(float x) { float u = clamp(x * 1.3 - 0.3 * aS.y, 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
 float towerH(float iso) { return (0.4 * aV.z * grow(uDegH) + 0.4 * aV.w * grow(uBtwH)) * iso; }
 // (slimmer as you come near: from afar a tower must be some pixels wide to be seen)
-float towerW(float d) { return (0.0011 + 0.0036 * sqrt(max(aV.z, aV.w))) * mix(0.42, 1.0, smoothstep(0.10, 1.5, d)); }
+float towerW(float d) { return (0.0010 + 0.0036 * sqrt(max(aV.z, aV.w))) * mix(0.42, 1.0, smoothstep(0.10, 1.5, d)); }
 // a beacon: a soft flash every two seconds
 float beacon() { float x = fract(uTime * 0.45 + aS.y * 3.0); return smoothstep(0.0, 0.07, x) * exp(-x * 3.5); }
+// it lights up in its turn; and how wide its airfield is in the picture: it comes in on the ground below the bead, and the bead
+// gives way once it can be read
+float lit() { return clamp((uReveal * 1.12 - aS.x) / 0.12, 0.0, 1.0); }
+float wide(float d) { return aS.z / (uPx.y * d); }
 void frame(vec3 p, out vec3 e, out vec3 n) { e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)); n = cross(p, e); }
 `;
 
-  // ================= on the ground: the disc, the light, the airfield, the ring, the cross =================
-  const ground = mat('airports', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide,
+  // ================= the marks: a bead, by night a warm light; the flash as it lights up; the picked one's ring; a closing =================
+  const square = PAGE ? [[-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], [0, 1, 2, 2, 1, 3]] : [[-1, -1, 0, 3, -1, 0, -1, 3, 0], [0, 1, 2]];   // (a headset's: one triangle round it)
+  const marks = mat('airports', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide,
     vs: HEAD + `
-varying vec2 vQ; varying vec4 vC, vM, vK, vF; varying vec3 vL, vG;
+varying vec2 vQ; varying vec4 vC, vM, vK; varying vec3 vL; varying float vX;
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vG = vec3(0.0); vQ = vec2(0.0); vC = vM = vK = vF = vec4(0.0); vL = vec3(0.0);
-  float x = clamp((uReveal * 1.12 - aS.x) / 0.12, 0.0, 1.0);
-  vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004), V = uEye - P; float d = length(V); vec3 v = V / d; float f = dot(p, v);
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vQ = vec2(0.0); vC = vM = vK = vec4(0.0); vL = vec3(0.0); vX = 0.0;
+  float x = lit(); vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004), V = uEye - P; float d = length(V); vec3 v = V / d; float f = dot(p, v);
   if (x <= 0.0 || f < -0.02) return;
-  Port o = port(); float unit = uPx.y * d, sel = step(abs(aC.y - uSel), 0.5), z = sqrt(aV.z);
+  Port o = port(); float unit = uPx.y * d, sel = step(abs(aC.y - uSel), 0.5), z = sqrt(aV.z), up = towerH(o.iso);
   // it pops up a little too large, with a flash, and settles
   float y = x - 1.0, pop = 1.0 + 2.9 * y * y * y + 1.9 * y * y, flash = smoothstep(0.0, 0.25, x) * (1.0 - smoothstep(0.25, 1.0, x));
-  float shutX = smoothstep(0.35, 0.85, o.r);
-  // the disc: its size in the picture grows only slowly as you come near, so on the globe it draws in
-  float rm = uPx.y * pow(d, 0.62) * 1.55 * (1.2 + 3.1 * z) * (1.0 - 0.10 * smoothstep(0.0, 0.15, dot(p, uSun))) * pop * (1.0 + 0.6 * o.reached) * (1.0 + 0.25 * sel);
-  rm = max(rm, 1.1 * uPx.x * d);
-  // the airfield opens when it is large enough in the picture to be read
-  float open = smoothstep(7.0, 16.0, aS.z / unit) * x, cross_ = shutX * max(rm * 0.9, 3.4 * unit), rs = max(rm * 1.5 + 3.0 * unit, aS.z * 1.35 * open);
-  float glow = 3.2 * rm + 1.5 * unit, Q = max(max(glow * (1.0 + flash), cross_ * 1.5), max(aS.z * 1.75 * step(0.001, open), sel * (rs + 3.0 * unit)));
-  vec3 up = normalize(mix(p, aN, step(0.001, open))), e, n; frame(up, e, n);
-  vQ = position.xy * Q; P += e * vQ.x + n * vQ.y;
-  float mu = dot(p, uSun);
-  vC = vec4(o.col, smoothstep(-0.02, 0.16, f) * o.bright * mix(0.10, 1.0, o.iso) * min(x * 3.0, 1.0) * mix(1.0, through(P, v), 1.0 - 0.6 * max(max(sel, o.reached), step(0.01, o.r))) * (1.0 - 0.45 * max(uDegH, uBtwH) * (1.0 - o.r) * (1.0 - sel)));
-  vM = vec4(rm, uPx.x * d, open, flash); vK = vec4(o.r, cross_, sel * rs, clamp(max(uWDeg, max(uWBtw, max(uWComm, o.reached))), 0.0, 1.0)); vF = vec4(aS.z, aS.w, aS.y, z);
-  vL = vec3(dot(uSun, e), dot(uSun, n), mu); vG = textureLod(tCol, p, 3.0).rgb; vG *= vG;
+  // as it closes it flares, then goes out under a red cross
+  float flare = smoothstep(0.0, 0.10, o.r) * (1.0 - smoothstep(0.14, 0.62, o.r)), gone = smoothstep(0.40, 0.75, o.r);
+  float rm = max(beadR(d, z) * pop * (1.0 + 0.5 * o.reached) * (1.0 + 0.25 * sel), 0.9 * uPx.x * d), open = smoothstep(11.0, 26.0, wide(d)) * x;
+  float cross_ = gone * max(1.25 * rm, 5.0 * unit), rs = max(rm * 1.5 + 3.0 * unit, aS.z * 1.35 * open), glow = 3.2 * rm + 1.5 * unit;
+  float Q = max(max(glow * (1.0 + flash + 1.2 * flare), cross_ * 2.4), sel * (rs + 3.0 * unit));
+  vec3 e, n; frame(p, e, n); vQ = position.xy * Q; P += e * vQ.x + n * vQ.y;
+  // (a picked one, one on the path and one that is closed are seen through the clouds)
+  float clear = max(max(sel, o.reached), step(0.01, o.r));
+  vC = vec4(o.col, smoothstep(-0.02, 0.16, f) * o.bright * mix(0.10, 1.0, o.iso) * min(x * 3.0, 1.0) * mix(through(P, v), 1.0, clear * 0.85));
+  vM = vec4(rm, uPx.x * d, (1.0 - open) * (1.0 - 0.55 * smoothstep(0.002, 0.02, up)), flash); vK = vec4(flare, gone, sel * rs, clamp(max(uWDeg, max(uWBtw, max(uWComm, o.reached))), 0.0, 1.0));
+  vL = vec3(dot(uSun, e), dot(uSun, n), dot(p, uSun)); vX = cross_;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * mix(0.0035, 0.0012, open), 1.0);
 }`,
     fs: `
-varying vec2 vQ; varying vec4 vC, vM, vK, vF; varying vec3 vL, vG;
+varying vec2 vQ; varying vec4 vC, vM, vK; varying vec3 vL; varying float vX;
+void main() {
+  float r = length(vQ), px = vM.y, rm = vM.x, t = r / rm, night = 1.0 - smoothstep(-0.10, 0.28, vL.z), w = vK.w, big = smoothstep(1.5, 4.0, rm / px);
+  vec3 tint = vC.rgb, amber = mix(vec3(1.0, 0.70, 0.36), tint, w * 0.9);
+  float edge = max(px, 0.30 * rm), disc = clamp((rm - r) / edge + 0.5, 0.0, 1.0), g = max(1.0 - r / (rm * 3.2 + 1.5 * px), 0.0);
+  // by day: a small round bead, warm white with an amber rim, lit from the sun's side, its soft shadow away from it
+  float lam = clamp(dot(vec3(vQ / rm, sqrt(max(1.0 - t * t, 0.0))), vL), 0.0, 1.0);
+  vec3 dc = mix(mix(vec3(1.0, 0.975, 0.92), tint, w * 0.80), mix(vec3(1.0, 0.74, 0.36), tint * 0.75, w), smoothstep(0.55, 1.10, t)) * mix(1.0, 0.80 + 0.28 * lam, big);
+  vec2 q = vQ + vL.xy * rm * 0.8; float sh = 0.55 * exp(-dot(q, q) / (rm * rm * 1.7 + px * px)) * (1.0 - disc);
+  vec4 dy = vec4(dc * disc + amber * g * g * g * 0.10, max(disc, sh));
+  // by night: a light, whiter than the towns' and set off from their glow by a little dark round it
+  vec4 nt = vec4(mix(amber, vec3(1.0, 0.96, 0.88), 1.0 - smoothstep(0.55, 1.15, t)) * mix(disc, exp(-t * t * 1.3), 0.45) + amber * g * g * g * 0.42, max(disc * 0.95, 0.62 * exp(-t * t * 0.35) * (1.0 - g * g * 0.4)));
+  vec4 o = mix(dy, nt, night) * (vM.z * (1.0 - vK.y));
+  // the flash as it lights up: a ring that runs out
+  o.rgb += mix(vec3(1.0, 0.93, 0.80), tint, w) * vM.w * ((1.0 - smoothstep(0.0, 0.35, abs(r / (rm * 3.2) - 1.15 + vM.w))) * 0.55 + g * g * 0.8);
+  // it closes: a flare of red, white at its heart
+  if (vK.x > 0.0) { float R = rm * 3.2 + 1.5 * px, l = max(1.0 - r / (R * (1.0 + 1.2 * vK.x)), 0.0); l *= l; o = mix(o, vec4(0.0), 0.7 * vK.x); o += vec4(mix(vec3(0.95, 0.09, 0.04), vec3(1.0, 0.66, 0.42), l * l) * l * 1.35, l * mix(0.8, 0.2, night)) * vK.x; }
+  // closed: a red cross where its light was, and the glow of its town gone
+  if (vK.y > 0.0) {
+    vec2 c = vec2(vQ.x + vQ.y, vQ.y - vQ.x) * 0.70711; float R = vX, w1 = max(R * 0.17, 0.75 * px), s = min(max(abs(c.x) - w1, abs(c.y) - R), max(abs(c.y) - w1, abs(c.x) - R));
+    float x = clamp(0.5 - s / px, 0.0, 1.0) * vK.y, u = (1.0 - smoothstep(0.3, 2.4, r / R)) * vK.y * mix(0.28, 0.80, night); o = mix(o, vec4(0.0, 0.0, 0.0, 1.0), u); o = mix(o, vec4(0.98, 0.17, 0.10, 1.0), x);
+  }
+  // the picked one: a ring in three parts, turning slowly
+  if (vK.z > 0.0) {
+    float R = vK.z, w1 = max(1.0 * px, R * 0.045), a = atan(vQ.y, vQ.x) + uTime * 0.35, arc = smoothstep(0.0, 0.06, 0.40 - abs(fract(a / 6.2831853 * 3.0) - 0.5));
+    float x = clamp((w1 - abs(r - R)) / px + 0.5, 0.0, 1.0) * arc, u = (1.0 - smoothstep(0.0, 4.5 * px + w1, abs(r - R))) * 0.35;
+    o = mix(o, vec4(0.55, 0.93, 1.0, 1.0), x); o.rgb += vec3(0.25, 0.75, 1.0) * u * (1.0 - x) * mix(0.4, 1.0, night);
+  }
+  gl_FragColor = o * (vC.a * uA);
+}` });
+  mesh('airports', geo(square[0], square[1], N, ['aP', 'aV', 'aS', 'aC', 'aF']), marks, 6.2);
+
+  // ================= the airfields, as you lean in: on the ground, under the air and the clouds =================
+  const field = mat('airfields', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide,
+    vs: HEAD + `
+varying vec2 vQ; varying vec4 vF, vM; varying vec3 vG, vP, vV; varying vec2 vS;
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vG = vP = vV = vec3(0.0); vQ = vS = vec2(0.0); vF = vM = vec4(0.0);
+  vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004); float d = length(uEye - P), open = smoothstep(4.0, 9.0, wide(d)) * step(0.999, lit()); if (open <= 0.0) return;
+  Port o = port(); vec3 e, n; frame(normalize(aN), e, n); vQ = position.xy * 1.45; P += (e * vQ.x + n * vQ.y) * aS.z; vP = P; vV = uEye - P;
+  float mu = dot(p, uSun); vec3 cs = cloudAt(normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16))));   // (the clouds' shadow falls on it as on the ground)
+  vF = vec4(aS.w, aS.y, sqrt(aV.z), uPx.x * d / aS.z); vM = vec4(open * mix(0.10, 1.0, o.iso), 1.0 - smoothstep(0.35, 0.75, o.r), 1.0 - 0.56 * smoothstep(0.10, 0.9, cloudy(textureLod(tSky, cs, 1.0).b, cs)) * smoothstep(0.0, 0.12, mu), mu);
+  vG = textureLod(tCol, p, 3.0).rgb; vG *= vG;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(P + normalize(vV) * 0.0012, 1.0);
+}`,
+    fs: `
+varying vec2 vQ; varying vec4 vF, vM; varying vec3 vG, vP, vV;
 float box2(vec2 q, vec2 h) { vec2 d = abs(q) - h; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
 // points of light in a row along x, every s: how near the next one is
 float row(float x, float s) { return abs(fract(x / s + 0.5) - 0.5) * s; }
 void main() {
-  float r = length(vQ), px = vM.y, night = smoothstep(0.10, -0.06, vL.z), day = 1.0 - night, rm = vM.x, open = vM.z;
-  vec4 o = vec4(0.0);                                    // (light times its cover, cover)
-  vec3 tint = vC.rgb, w = mix(vec3(1.0), tint, vK.w);
-  float red = clamp(vK.x / 0.35, 0.0, 1.0), gone = smoothstep(0.35, 0.85, vK.x);
-  // ---- the airfield
-  if (open > 0.003 && r < vF.x * 1.7) {
-    float F = vF.x, e = px / F, runs = floor(vF.y), ang = fract(vF.y) * 3.14159265, cs = cos(ang), sn = sin(ang); vec2 q = vec2(cs * vQ.x + sn * vQ.y, cs * vQ.y - sn * vQ.x) / F;
-    vec3 L = sunLight(vL.z) * max(vL.z, 0.0) + skyLight(vL.z) * 1.1, c = vec3(0.0), li = vec3(0.0); float a = 0.0, near = 9.0, h = vF.z, W = 0.050;
-    float par = runs > 2.5 || (runs > 1.5 && h < 0.55) ? 1.0 : 0.0;
-    float ap = box2(q, vec2(0.30 + 0.12 * vF.w, 0.10 + 0.03 * vF.w)); near = ap;
-    // the taxiways: one along the main runway, and its links
-    float side = -0.17, tx = box2(q - vec2(0.0, side), vec2(0.74, 0.014)); vec2 ql = vec2(abs(abs(q.x) - 0.40) - 0.30, q.y + 0.24); tx = min(tx, box2(ql, vec2(0.014, 0.08)));
-    if (par > 0.5) { tx = min(tx, box2(q - vec2(0.0, 0.17), vec2(0.70, 0.014))); tx = min(tx, box2(vec2(abs(abs(q.x) - 0.38) - 0.28, q.y - 0.24), vec2(0.014, 0.08))); }
-    near = min(near, tx);
-    float rw = 9.0; vec3 mark = vec3(0.0);
-    for (int k = 0; k < 4; k++) {
-      if (float(k) >= runs) break;
-      // the runways: the first beside the buildings, then its twin on their other side or one across it, and so on
-      vec2 u = q; float len = 0.92, off = -0.30;
-      if (k == 1) { if (par > 0.5) { off = 0.30; len = 0.82; } else { off = 0.46; len = 0.66; float b = 1.05 + 0.5 * h; u = vec2(cos(b) * q.x + sin(b) * q.y, cos(b) * q.y - sin(b) * q.x); } }
-      if (k > 1) { float b = k == 2 ? 0.95 + 0.4 * h : 2.20 - 0.3 * h; u = vec2(cos(b) * q.x + sin(b) * q.y, cos(b) * q.y - sin(b) * q.x); off = k == 2 ? 0.52 : -0.54; len = 0.72; u.x += 0.20; }
-      u.y -= off; float s = box2(u, vec2(len, W)); near = min(near, s);
-      if (s < rw) {
-        rw = s; float ax = abs(u.x), ay = abs(u.y), g = 1.0 - smoothstep(0.35, 1.2, e / 0.006);
-        float dash = smoothstep(e, 0.0, ay - 0.0045) * step(0.45, fract(u.x / 0.075)) * step(ax, len - 0.16);
-        float bars = step(len - 0.10, ax) * step(ax, len - 0.035) * step(0.42, fract(ay / 0.0125)) * step(ay, W - 0.008);
-        float rim = smoothstep(e, 0.0, abs(ay - W + 0.004) - 0.0018) * step(ax, len);
-        mark = vec3(max(max(dash, bars), rim * 0.8) * g, 0.0, 0.0);
-      }
-      // by night: its edges in white, its ends green, and the lights that run in to it
-      if (night > 0.01) {
-        float dot_ = 0.011, x2 = row(u.x, 0.092), y2 = abs(abs(u.y) - W - 0.006), l = length(vec2(x2, y2)), on = step(abs(u.x), len), z = max(dot_, e * 0.75);
-        li += vec3(1.0, 0.86, 0.62) * on * (exp(-l * l / (z * z)) * dot_ / z * 2.2 + 0.05 * exp(-y2 * 28.0));
-        float en = length(vec2(abs(abs(u.x) - len - 0.012), row(u.y, 0.025))); li += vec3(0.25, 1.0, 0.45) * step(abs(u.y), W + 0.01) * exp(-en * en / (z * z)) * dot_ / z * 1.6;
-        float far = u.x + len, run = -far; if (run > 0.02 && run < 0.40) {
-          float m = floor(run / 0.05 + 0.5), l2 = length(vec2(run - m * 0.05, u.y)), go = fract(uTime * 0.9 + m * 0.125);
-          li += vec3(0.85, 0.93, 1.0) * exp(-l2 * l2 / (z * z)) * dot_ / z * (0.5 + 3.5 * exp(-go * 9.0));
-        }
+  float mu = vM.w, night = 1.0 - smoothstep(-0.08, 0.12, mu), e = vF.w, runs = floor(vF.x), ang = fract(vF.x) * 3.14159265, cs = cos(ang), sn = sin(ang), h = vF.y;
+  vec2 q = vec2(cs * vQ.x + sn * vQ.y, cs * vQ.y - sn * vQ.x); vec3 li = vec3(0.0); float W = max(0.030, 0.55 * e);
+  float par = runs > 2.5 || (runs > 1.5 && h < 0.55) ? 1.0 : 0.0, ap = box2(q, vec2(0.26 + 0.12 * vF.z, 0.08 + 0.04 * vF.z)), near = ap;
+  // the taxiways: one along the main runway, and its links
+  float tx = min(box2(q - vec2(0.0, -0.17), vec2(0.70, 0.010)), box2(vec2(abs(abs(q.x) - 0.40) - 0.28, q.y + 0.24), vec2(0.010, 0.08)));
+  if (par > 0.5) tx = min(tx, min(box2(q - vec2(0.0, 0.17), vec2(0.66, 0.010)), box2(vec2(abs(abs(q.x) - 0.38) - 0.26, q.y - 0.24), vec2(0.010, 0.08))));
+  near = min(near, tx); float rw = 9.0;
+  for (int k = 0; k < 4; k++) {
+    if (float(k) >= runs) break;
+    // the runways: the first beside the buildings, then its twin on their other side or one across it, and so on
+    vec2 u = q; float len = 0.92, off = -0.30;
+    if (k == 1) { if (par > 0.5) { off = 0.30; len = 0.82; } else { off = 0.46; len = 0.66; float b = 1.05 + 0.5 * h; u = vec2(cos(b) * q.x + sin(b) * q.y, cos(b) * q.y - sin(b) * q.x); } }
+    if (k > 1) { float b = k == 2 ? 0.95 + 0.4 * h : 2.20 - 0.3 * h; u = vec2(cos(b) * q.x + sin(b) * q.y, cos(b) * q.y - sin(b) * q.x); off = k == 2 ? 0.52 : -0.54; len = 0.72; u.x += 0.20; }
+    u.y -= off; rw = min(rw, box2(u, vec2(len, W)));
+    // by night: its edges in white, its ends green, and the lights that run in to it
+    if (night > 0.01) {
+      float dot_ = 0.011, x2 = row(u.x, 0.092), y2 = abs(abs(u.y) - W - 0.006), l = length(vec2(x2, y2)), on = step(abs(u.x), len), z = max(dot_, e * 0.75);
+      li += vec3(1.0, 0.86, 0.62) * on * (exp(-l * l / (z * z)) * dot_ / z * 2.2 + 0.05 * exp(-y2 * 28.0));
+      float en = length(vec2(abs(abs(u.x) - len - 0.012), row(u.y, 0.025))); li += vec3(0.25, 1.0, 0.45) * step(abs(u.y), W + 0.01) * exp(-en * en / (z * z)) * dot_ / z * 1.6;
+      float run = -u.x - len; if (run > 0.02 && run < 0.40) {
+        float m = floor(run / 0.05 + 0.5), l2 = length(vec2(run - m * 0.05, u.y)), go = fract(uTime * 0.9 + m * 0.125);
+        li += vec3(0.85, 0.93, 1.0) * exp(-l2 * l2 / (z * z)) * dot_ / z * (0.5 + 3.5 * exp(-go * 9.0));
       }
     }
-    // the ground cleared round it, the paving, the runways, their paint
-    float field = smoothstep(0.17, 0.02, near) * mix(0.70, 0.40, night); c = mix(vG * 0.72, vec3(0.085, 0.095, 0.060), 0.35); a = field;
-    float t1 = smoothstep(e, -e, tx), t2 = smoothstep(e, -e, ap), t3 = smoothstep(e, -e, rw), t4 = smoothstep(e, -e, rw - 0.016);
-    c = mix(c, vec3(0.105, 0.105, 0.10), t1); c = mix(c, vec3(0.185, 0.18, 0.168), t2); c = mix(c, vec3(0.25, 0.245, 0.23), t4); c = mix(c, vec3(0.040, 0.042, 0.047), t3); c = mix(c, vec3(0.62), mark.x * t3); a = max(a, max(t1, max(t2, t4)));
-    if (night > 0.01) { li += vec3(1.0, 0.74, 0.42) * 0.30 * smoothstep(0.10, -0.06, ap); float tl = length(vec2(row(q.x, 0.06), abs(abs(q.y + 0.17) - 0.02))); li += vec3(0.10, 0.28, 1.0) * step(abs(q.x), 0.74) * exp(-tl * tl / (e * e + 0.00004)) * 0.7 * smoothstep(0.03, 0.012, e); }
-    a *= open; o = vec4(finish(c * L + li * night * (1.0 - gone)) * a, a);
-    float lum = clamp(dot(li, vec3(0.4)) * night, 0.0, 1.0) * open * (1.0 - gone); o.rgb += finish(li * night) * lum * 0.4;
   }
-  // ---- the disc, seen from afar: white with a bright rim and a thin dark edge by day, a warm light by night
-  float k = 1.0 - open, big = smoothstep(2.0, 4.0, rm / px);
-  if (k > 0.003 || vM.w > 0.003) {
-    vec2 sh = vL.xy / max(length(vL.xy), 1e-3) * min(length(vL.xy), 0.7) * rm * 0.35;
-    float disc = clamp((rm - r) / px + 0.5, 0.0, 1.0), in_ = clamp((rm * 0.66 - r) / px + 0.5, 0.0, 1.0) * big;
-    float edge = smoothstep(rm + 1.9 * px, rm, r) * 0.50 + 0.30 * smoothstep(rm * 1.5 + px, rm * 0.7, length(vQ + sh));
-    vec3 dc = mix(vec3(0.985), mix(vec3(0.72, 0.77, 0.83), tint * 0.70, vK.w), in_); dc = mix(dc, w, vK.w * (1.0 - in_) * 0.92);
-    vec4 dy = vec4(dc * disc, max(disc, edge * (1.0 - disc)));
-    float g = max(1.0 - r / (rm * 3.2 + 1.5 * px), 0.0); vec3 warm = mix(vec3(1.0, 0.70, 0.36), tint, vK.w * 0.9);
-    vec4 nt = vec4(mix(warm, vec3(1.0, 0.93, 0.80), 0.80 * smoothstep(rm, rm * 0.15, r)) * mix(disc, exp(-r * r / (rm * rm) * 1.3), 0.6) + warm * g * g * g * 0.50, disc * 0.6);
-    vec4 m = mix(dy, nt, night); m = mix(m, vec4(vec3(1.0, 0.22, 0.12) * m.a, m.a), red * 0.9); m = mix(m, vec4(vec3(0.055, 0.05, 0.055) * disc, disc * 0.85), gone);
-    m *= max(k, 0.0); o = m + o * (1.0 - m.a);
-    // the flash as it lights up: a ring that runs out
-    float fl = vM.w * smoothstep(0.35, 0.0, abs(r / (rm * 3.2) - 1.15 + vM.w)) * 0.55 + vM.w * g * g * 0.8; o.rgb += mix(vec3(1.0, 0.93, 0.80), tint, vK.w) * fl;
-  }
-  // ---- closed: a small red cross
-  if (gone > 0.0) {
-    vec2 c = vec2(vQ.x + vQ.y, vQ.y - vQ.x) * 0.70711; float R = vK.y, w1 = max(R * 0.17, 0.75 * px), s = min(max(abs(c.x) - w1, abs(c.y) - R), max(abs(c.y) - w1, abs(c.x) - R));
-    float x = clamp(0.5 - s / px, 0.0, 1.0) * gone, u = clamp(1.6 - s / px, 0.0, 1.0) * gone * 0.45; o = mix(o, vec4(0.0, 0.0, 0.0, 1.0), u * (1.0 - x)); o = mix(o, vec4(0.96, 0.16, 0.10, 1.0), x);
-  }
-  // ---- the picked one: a ring in three parts, turning slowly
-  if (vK.z > 0.0) {
-    float R = vK.z, w1 = max(1.0 * px, R * 0.045), a = atan(vQ.y, vQ.x) + uTime * 0.35, arc = smoothstep(0.0, 0.06, 0.40 - abs(fract(a / 6.2831853 * 3.0) - 0.5));
-    float x = clamp((w1 - abs(r - R)) / px + 0.5, 0.0, 1.0) * arc, u = smoothstep(4.5 * px + w1, 0.0, abs(r - R)) * 0.35;
-    o = mix(o, vec4(0.55, 0.93, 1.0, 1.0), x); o.rgb += vec3(0.25, 0.75, 1.0) * u * (1.0 - x) * mix(1.0, 0.4, day);
-  }
-  gl_FragColor = o * (vC.a * uA);
+  near = min(near, rw);
+  // mown grass round it, the paving, the runways worn grey: near the ground's own colour, as from orbit
+  float s = max(0.8 * e, 0.008), t1 = (1.0 - smoothstep(-s, s, tx)) * 0.55, t2 = (1.0 - smoothstep(-s, s, ap)) * 0.80, t3 = (1.0 - smoothstep(-s, s, rw)) * 0.90, a = (1.0 - smoothstep(0.0, 0.16, near)) * 0.45;
+  vec3 c = mix(vG * 1.12, vec3(0.105, 0.120, 0.060), 0.25), pave = mix(vec3(0.27, 0.265, 0.245), vG, 0.2);   // (concrete pale among green, asphalt dark on sand)
+  c = mix(c, pave * 0.80, t1); c = mix(c, pave * 1.1, t2); c = mix(c, mix(pave, vec3(0.085, 0.087, 0.092), smoothstep(0.10, 0.24, dot(vG, vec3(0.3, 0.6, 0.1)))), t3); a = max(a, max(t1, max(t2, t3)));
+  vec3 v = normalize(vV), p = normalize(vP), L = sunLight(mu) * max(mu, 0.0) * vM.z + skyLight(mu) * 1.05;
+  if (night > 0.01) { li += vec3(1.0, 0.74, 0.42) * 0.30 * (1.0 - smoothstep(-0.06, 0.10, ap)); float tl = length(vec2(row(q.x, 0.06), abs(abs(q.y + 0.17) - 0.02))); li += vec3(0.10, 0.28, 1.0) * step(abs(q.x), 0.70) * exp(-tl * tl / (e * e + 0.00004)) * 0.7 * (1.0 - smoothstep(0.012, 0.03, e)); li *= night * vM.y; }
+  float lum = clamp(dot(li, vec3(0.4)), 0.0, 1.0);
+  gl_FragColor = vec4(finish(dimmed(haze(c * L + li, p, v, mu, 0.0))) * a + finish(li) * lum * (0.4 + 0.6 * (1.0 - a)), a) * (vM.x * uA);
 }` });
-  // its square: two triangles, or in a headset one larger round it
-  const square = PAGE ? [[-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], [0, 1, 2, 2, 1, 3]] : [[-1, -1, 0, 3, -1, 0, -1, 3, 0], [0, 1, 2]];
-  mesh('airports', geo(square[0], square[1], N, ['aP', 'aN', 'aV', 'aS', 'aC', 'aF']), ground, 6.2);
+  const fields = mesh('airfields', geo(square[0], square[1], N, ['aP', 'aN', 'aV', 'aS', 'aC', 'aF']), field, 2.1);
 
-  // ================= the towers: a shaft in three steps with a crown and a mast (the hubs), a plain one (the others) =================
-  const HUBS = PAGE ? 340 : 160;
+  // ================= the towers: a needle of coloured glass, its edges cut (the hubs), a plain one (the others) =================
+  const HUBS = PAGE ? 340 : 160, SMALL = PAGE ? N : D.ord.findIndex(i => Math.max(NET.deg[i] / NET.maxDeg, NET.btw[i] / NET.maxBtw) < 2.5 / NET.maxDeg);   // (a headset leaves out the stubs of one or two routes, a pixel high: their marks stand for them)
   const TFS = `
-varying vec3 vP, vV, vN, vT; varying vec4 vC, vU;   // vU: across the face and up the tower in the globe's units, its half width, its height
+varying vec3 vP, vV, vN; varying vec4 vC, vU;   // vU: across the face (-1 to 1), how high over its foot, its height, how far it is closed
 void main() {
-  vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = smoothstep(0.12, -0.06, mu);
-  vec3 tint = vC.rgb * vC.rgb; tint = mix(vec3(dot(tint, vec3(0.30, 0.55, 0.15))), tint, 0.80 + 0.20 * night); float alive = 1.0 - smoothstep(0.35, 0.9, vT.x), red = clamp(vT.x / 0.3, 0.0, 1.0) * alive, up = clamp(vU.y / vU.w, 0.0, 1.0);
-  // floors and windows, each as fine as the picture can carry; every eighth floor a brighter band
-  float fh = 0.0008, fy = vU.y / fh, wy = fwidth(fy), few = 1.0 - smoothstep(0.30, 0.85, wy), fx = vU.x / vU.z * 4.5, wx = fwidth(fx), fine = few * (1.0 - smoothstep(0.30, 0.8, wx));
-  float slab = mix(0.80, smoothstep(0.5 + 0.8 * wy, 0.5 - 0.8 * wy, abs(fract(fy) - 0.5) + mix(0.08, 0.16, night)), few);
-  float pane = mix(0.80, smoothstep(0.5, 0.5 - 1.2 * wx, abs(fract(fx) - 0.5) + mix(0.04, 0.10, night)), fine);
-  float by = fy / 8.0, wb = fwidth(by), band = mix(0.16, smoothstep(mix(0.035, 0.07, night) + wb, mix(0.035, 0.07, night) - wb * 0.2, abs(fract(by) - 0.5)), 1.0 - smoothstep(0.05, 0.19, wb));
-  float lamp = hash1(floor(fy) * 7.31 + floor(fx) * 3.17 + vT.y * 91.0), on = mix(0.66, step(0.34, lamp) * (0.55 + 0.9 * lamp), fine);
-  float rib = smoothstep(0.86, 0.97, abs(vU.x / vU.z));
-  // glass: what lies round it mirrored (the ground, the pale horizon, the sky), brighter towards its edge, tinted; the sun
-  // on its frames and its glint; behind it the lit rooms
-  float nl = max(dot(n, uSun), 0.0), fr = 0.05 + 0.95 * pow(1.0 - max(dot(n, v), 0.0), 4.0), roof = step(vT.z, -0.5);
-  vec3 bend = (vec3(hash1(floor(fy * 0.5) + vT.y * 13.0), hash1(floor(fy * 0.5) + vT.y * 29.0), 0.5) - 0.5) * 0.10 * few, R = reflect(-v, normalize(n + bend + cross(p, n) * (vU.x / vU.z) * 0.22)), h = normalize(uSun + v);
-  vec3 sun = sunLight(mu + 0.25 * vU.y), sky = skyLight(mu); float ry = dot(R, p);
-  vec3 env = mix(mix(sky * vec3(0.55, 0.62, 0.66) + sun * 0.10, sky * 1.25 + sun * 0.17, smoothstep(-0.55, 0.0, ry)), sky * vec3(0.55, 0.85, 1.25), smoothstep(0.02, 0.60, ry)) * (0.80 + 1.0 * pow(max(dot(R, uSun) * 0.5 + 0.5, 0.0), 5.0));
-  float glassy = slab * pane * (1.0 - roof); vec3 frame_ = mix(vec3(0.12), tint * 0.6, mix(0.85, 0.40, few));
-  vec3 c = mix(frame_, tint * 0.10 + 0.004, glassy) * (sun * nl * 0.75 + sky * 0.95) + env * mix(mix(vec3(0.62), tint * 1.25 + 0.10, mix(0.80, 0.30, few)), vec3(1.0), fr) * (0.80 + 0.20 * fr) * glassy + tint * 0.02 * roof;
-  float gl = pow(max(dot(normalize(n + bend * 0.5), h), 0.0), 260.0); c += sun * gl * 2.2 * glassy;
-  c += tint * (0.02 + 0.70 * band + 0.55 * rib) * (1.0 - night) * (0.6 + 0.6 * up) * alive;
-  vec3 room = mix(tint, vec3(1.0, 0.80, 0.52), 0.16) * slab * pane * on * (0.55 + 0.65 * up) + tint * (band * 0.95 + rib * 0.40) * (0.5 + 0.7 * up);
-  c += room * (1.0 - roof) * alive * mix(0.10, 1.15, night) * vC.a; c = mix(c, c * 0.25 + vec3(0.55, 0.035, 0.02) * (0.3 + 0.7 * slab), red * 0.85); c *= mix(0.22, 1.0, alive) * mix(1.0, vC.a, 0.6);
-  // the crown's lit rim, the mast's red lamp
-  c += tint * max(vT.z, 0.0) * 1.3 * mix(0.35, 1.0, night) * alive; if (vN.x > 5.0) c = mix(vec3(0.16) * (sun * 0.35 + sky) + tint * 0.05, vec3(1.0, 0.05, 0.03) * (0.35 + 1.6 * vC.a), smoothstep(0.984, 0.988, up));
-  gl_FragColor = vec4(finish(haze(c, p, v, mu, vU.y)), uA);
+  vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = 1.0 - smoothstep(-0.10, 0.14, mu), y = clamp(vU.y / vU.z, 0.0, 1.0);
+  vec3 tint = vC.rgb * vC.rgb; tint = mix(vec3(dot(tint, vec3(0.30, 0.55, 0.15))), tint, 0.80 + 0.20 * night);
+  float alive = 1.0 - smoothstep(0.35, 0.9, vU.w), red = clamp(vU.w / 0.3, 0.0, 1.0) * alive;
+  // by day: sunlight that comes in on the lit side and glows in the glass, less of it on the shaded one; what stands round
+  // it mirrored (the ground, the pale horizon, the sky), more towards a glancing look; the sun's own glint
+  vec3 sun = sunLight(mu + 0.25 * vU.y), sky = skyLight(mu + 0.10 * vU.y), R = reflect(-v, n);
+  float hd = 0.5 + 0.5 * dot(n, normalize(uSun - p * mu + 1e-4)), fr = 0.05 + 0.95 * pow(1.0 - max(dot(n, v), 0.0), 5.0), ry = dot(R, p), gl = pow(max(dot(R, uSun), 0.0), 90.0);
+  vec3 env = mix(mix(sky * vec3(0.40, 0.46, 0.48) + sun * 0.06, sky * 1.3 + sun * 0.20, smoothstep(-0.55, 0.0, ry)), sky * vec3(0.55, 0.85, 1.25), smoothstep(0.02, 0.60, ry));
+  // (light gathers along the glass: brighter up the lit side, a paler streak within each face)
+  float streak = vU.x + 0.9 * dot(cross(p, n), v); streak = exp(-streak * streak * 9.0);
+  hd *= hd; vec3 c = tint * (sun * (0.035 + (0.24 + 0.34 * streak) * hd * mix(0.55, 1.25, y)) + sky * (0.25 + 0.35 * streak)) + env * (0.02 + 0.98 * fr) + sun * gl * 1.6;
+  float w = fwidth(vU.x), edge = smoothstep(1.0 - max(1.5 * w, 0.10), 1.0, abs(vU.x)) * (1.0 - smoothstep(0.4, 1.0, w)); c += (tint + 0.12) * edge * (sun * 0.10 + sky * 0.35);
+  // by night: lit from within, faint at the foot and bright at the tip
+  float y2 = y * y; c += (tint * (0.10 + 0.80 * y2 + 0.9 * smoothstep(0.90, 1.0, y)) + vec3(1.0, 0.86, 0.62) * 0.35 * y2 * y2) * (0.75 + 0.25 * abs(vU.x)) * mix(0.10, 1.25, night) * vC.a * alive;
+  c = mix(c, c * 0.25 + vec3(0.60, 0.035, 0.02) * (0.3 + 0.7 * y), red * 0.85) * mix(0.18, 1.0, alive) * mix(0.45, 1.0, vC.a) * mix(0.35, 1.0, smoothstep(0.0, 0.014, vU.y));   // (and darker where it meets the ground)
+  // (one sees a little of the ground through it, most at the foot)
+  gl_FragColor = vec4(finish(haze(c, p, v, mu, vU.y * 0.5)), uA * mix(mix(0.45, 0.86, smoothstep(0.0, 0.35, y)), 1.0, max(min(fr * 2.0 + gl, 1.0), max(red, edge))));
 }`;
-  // a: the corner's angle in turns; y: how high (0 to 1); r: how wide. position: (x, y, z) about the shaft; aE: the face's
-  // normal's angle, across the face, a lid (1) or the crown's rim (2) or the mast (3)
-  function shaft(sides, steps, mast) {
-    const p = [], e = [], x = []; let n = 0; const T = Math.PI * 2 / sides, half = Math.cos(T / 2);
-    const quad = (y0, r0, y1, r1, k, kind) => { const a0 = (k - 0.5) * T, a1 = (k + 0.5) * T, w0 = r0 / half, w1 = r1 / half; for (const [a, y, r, s] of [[a0, y0, w0, -1], [a1, y0, w0, 1], [a0, y1, w1, -1], [a1, y1, w1, 1]]) { p.push(Math.cos(a) * r, y, Math.sin(a) * r); e.push(k * T, s, kind); } x.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4; };
-    for (let i = 0; i < steps.length; i++) {
-      const [y0, r0, y1, r1, kind] = steps[i]; for (let k = 0; k < sides; k++) quad(y0, r0, y1, r1, k, kind || 0);
+  // cut: how much of each corner is cut off (0: four plain sides). position: the shaft's corner across it, how high (0 to 1);
+  // aE: the face's normal's angle, across the face, its slope at the tip
+  function needle(cut) {
+    const p = [], e = [], x = []; let n = 0; const H = Math.PI / 2, F = [], b = 1 - cut;
+    for (let k = 0; k < 4; k++) { const c = Math.round(Math.cos(k * H)), s = Math.round(Math.sin(k * H)), at = (u, w) => [u * c - w * s, u * s + w * c]; F.push([k * H, at(1, -b), at(1, b)]); if (cut) F.push([(k + 0.5) * H, at(1, b), at(b, 1)]); }
+    for (const [a, l, r] of F) {
+      for (const [y, w] of [[-0.02, 1.1], [0.945, 0.44]]) for (const [q, s] of [[l, -1], [r, 1]]) { p.push(q[0] * w, y, q[1] * w); e.push(a, s, 0); } x.push(n, n + 1, n + 2, n + 2, n + 1, n + 3); n += 4;
+      for (const [q, s, w, y] of [[l, -1, 0.44, 0.945], [r, 1, 0.44, 0.945], [l, 0, 0, 1]]) { p.push(q[0] * w, y, q[1] * w); e.push(a, s, 0.45); } x.push(n, n + 1, n + 2); n += 3;
     }
-    const [, , yt, rt] = steps[steps.length - 1]; const b = n; p.push(0, yt, 0); e.push(0, 0, 1); n++; for (let k = 0; k < sides; k++) { const a = (k - 0.5) * T; p.push(Math.cos(a) * rt / half, yt, Math.sin(a) * rt / half); e.push(0, 0, 1); n++; } for (let k = 0; k < sides; k++) x.push(b, b + 1 + (k + 1) % sides, b + 1 + k);
-    if (mast) for (let k = 0; k < 3; k++) { const a0 = k * T * sides / 3, a1 = (k + 1) * T * sides / 3; for (const [a, y, r] of [[a0, yt, 0.075], [a1, yt, 0.075], [a0, 1, 0.022], [a1, 1, 0.022]]) { p.push(Math.cos(a) * r, y, Math.sin(a) * r); e.push((a0 + a1) / 2, 0, 3); } x.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4; }
     return { p, e, x };
   }
-  const HUB = PAGE ? shaft(6, [[-0.02, 1, 0.60, 0.92], [0.60, 0.92, 0.602, 0.78, 1], [0.602, 0.78, 0.84, 0.73], [0.84, 0.73, 0.842, 0.58, 1], [0.842, 0.58, 0.935, 0.55], [0.935, 0.62, 0.950, 0.62, 2]], true)
-    : shaft(4, [[-0.02, 1, 0.70, 0.90], [0.70, 0.90, 0.702, 0.70, 1], [0.702, 0.70, 0.94, 0.64]], true);
-  const PLAIN = PAGE ? shaft(4, [[-0.05, 1, 1, 0.82]], false) : { p: [-1, -0.05, 0, 1, -0.05, 0, -1, 1, 0, 1, 1, 0], e: [0, -1, 9, 0, 1, 9, 0, -1, 9, 0, 1, 9], x: [0, 1, 2, 2, 1, 3] };
-  const tower = (from, hubs) => mat(hubs ? 'towers' : 'small towers', { uniforms: nu({}), defines: hubs ? {} : { FROM: from }, side: THREE.DoubleSide, vs: HEAD + `
-attribute vec3 aE; varying vec3 vP, vV, vN, vT; varying vec4 vC, vU;
+  const HUB = needle(PAGE ? 0.22 : 0), PLAIN = PAGE ? needle(0) : { p: [-1.1, -0.05, 0, 1.1, -0.05, 0, -0.45, 1, 0, 0.45, 1, 0], e: [0, -1, 9, 0, 1, 9, 0, -1, 9, 0, 1, 9], x: [0, 1, 2, 2, 1, 3] };
+  const tower = (from, hubs) => mat(hubs ? 'towers' : 'small towers', { uniforms: nu({}), defines: hubs ? {} : { FROM: from }, more: { transparent: true }, vs: HEAD + `
+attribute vec3 aE; varying vec3 vP, vV, vN; varying vec4 vC, vU;
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vT = vec3(0.0); vC = vU = vec4(0.0);
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vC = vU = vec4(0.0);
 #ifdef FROM
   if (gl_InstanceID < FROM) return;
 #endif
@@ -211,16 +206,15 @@ void main() {
   // its colour: from the ramp's low end at its foot to its own at its top
   float y = clamp(position.y, 0.0, 1.0), low = mix(0.74, 1.0, y); vec3 c = o.col;
   c = mix(c, degRamp(aV.x * low), uWDeg * (1.0 - o.reached)); c = mix(c, btwRamp(aV.y * low), uWBtw * (1.0 - o.reached)); c = mix(c, uPal[int(aC.x + 0.5)], uWComm);
-  vC = vec4(c, o.bright); vT = vec3(o.r, aS.y, aE.z > 1.5 && aE.z < 2.5 ? 1.0 : aE.z > 0.5 && aE.z < 1.5 ? -1.0 : 0.0); vU = vec4(aE.y * w * length(position.xz) * 0.866, y * h, w * 0.8, h);
-  vN = aE.z > 8.0 ? z * 0.8 + x * aE.y * 0.6 : aE.z > 0.5 && aE.z < 1.5 ? p : x * cos(aE.x) + z * sin(aE.x);
-  if (aE.z > 2.5 && aE.z < 8.0) { float k = smoothstep(0.10, 0.16, h); P = B + (x * position.x + z * position.z) * w * k + p * mix(0.94, position.y, k) * h; vN = vec3(9.0, 0.0, 0.0); vC.a = 0.25 + 0.75 * beacon(); }
+  vC = vec4(c, o.bright); vU = vec4(aE.y, y * h, h, o.r);
+  vN = aE.z > 8.0 ? z * 0.8 + x * aE.y * 0.6 : x * cos(aE.x) + z * sin(aE.x) + p * aE.z;
   vP = P; vec4 q = modelMatrix * vec4(P, 1.0); vV = uEye - P; gl_Position = projectionMatrix * viewMatrix * q;
 }`, fs: TFS });
   const towerGeo = (s, n) => { const g = geo(s.p, s.x, n, ['aP', 'aV', 'aS', 'aC', 'aF']); g.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(s.e), 3)); return g; };
-  const hubs = mesh('towers', towerGeo(HUB, HUBS), tower(0, true), 3), small = mesh('small towers', towerGeo(PLAIN, N), tower(HUBS, false), 3);
+  const hubs = mesh('towers', towerGeo(HUB, HUBS), tower(0, true), 3), small = mesh('small towers', towerGeo(PLAIN, SMALL), tower(HUBS, false), 3);
 
   // ================= the hubs' long shadows on the ground, and their beacons' red haloes =================
-  const SN = PAGE ? 10 : 4, sp = [], sx = [];
+  const SN = PAGE ? 10 : 3, sp = [], sx = [];
   for (let k = 0; k <= SN; k++) { sp.push(k / SN, -1, 0, k / SN, 1, 0); if (k < SN) sx.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 2, 2 * k + 1, 2 * k + 3); }
   { const b = sp.length / 3; sp.push(-1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1); sx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
   const shade = mat('tower shadows', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide, vs: HEAD + `
@@ -237,14 +231,14 @@ void main() {
   } else {
     float k = smoothstep(0.10, 0.16, h); if (k <= 0.0) return;
     P = p * (1.0 + aP.w + h); vec3 v = uEye - P; float d = length(v); v /= d; vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), v)), b = cross(v, a);
-    P += (a * position.x + b * position.y) * max(5.0 * uPx.y * d, 0.0045) + v * 0.004; vX = vec4(position.xy, k * (0.10 + 0.90 * beacon()), 1.0);
+    P += (a * position.x + b * position.y) * max(5.0 * uPx.y * d, 0.0045) + v * 0.004; vX = vec4(position.xy, k * (0.10 + 0.90 * beacon()) * (1.0 - 0.8 * smoothstep(-0.05, 0.15, dot(p, uSun))), 1.0);
   }
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.0);
 }`, fs: `
 varying vec4 vX;
 void main() {
   if (vX.w > 0.5) { float g = max(1.0 - length(vX.xy), 0.0); gl_FragColor = vec4(vec3(1.0, 0.13, 0.08) * g * g * g * vX.z * uA, 0.0); return; }
-  float q = 1.0 - vX.x * vX.x, a = q * q * vX.z * smoothstep(1.0, 0.55, vX.y) * 0.85 * uA; gl_FragColor = vec4(0.0, 0.004 * a, 0.012 * a, a);
+  float q = 1.0 - vX.x * vX.x, a = q * q * vX.z * (1.0 - smoothstep(0.55, 1.0, vX.y)) * 0.85 * uA; gl_FragColor = vec4(0.0, 0.004 * a, 0.012 * a, a);
 }` });
   const shadows = mesh('tower shadows', geo(sp, sx, HUBS, ['aP', 'aV', 'aS', 'aC', 'aF']), shade, 1.5);
 
@@ -263,7 +257,7 @@ void main() {
 attribute vec4 aE; varying vec3 vP, vV, vN; varying vec4 vX;
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vX = vec4(0.0);
-  vec3 p = aP.xyz, B = p * (1.0 + aP.w + 0.0004); float d = length(uEye - B), F = aS.z, z = sqrt(aV.z), open = smoothstep(8.0, 16.0, F / (uPx.y * d)) * step(0.999, uReveal * 1.12 / (aS.x + 0.12));
+  vec3 p = aP.xyz, B = p * (1.0 + aP.w + 0.0004); float d = length(uEye - B), F = aS.z, z = sqrt(aV.z), open = smoothstep(7.0, 15.0, wide(d)) * step(0.999, lit());
   Port o = port(); open *= 1.0 - smoothstep(0.002, 0.015, towerH(o.iso)); if (open <= 0.0 || aE.w > z || o.iso < 0.5) return;
   float ang = fract(aS.w) * 3.14159265, cs = cos(ang), sn = sin(ang); vec3 up = normalize(aN), e, n; frame(up, e, n);
   vec3 x = e * cs + n * sn, y = n * cs - e * sn, P = B + (x * position.x + y * position.y) * F + p * (position.z * open * F - 0.0002);
@@ -280,7 +274,7 @@ void main() {
   gl_FragColor = vec4(finish(haze(c, p, v, mu, 0.0)), uA);
 }` });
   const hg = geo(bp, bx, PAGE ? 420 : 140, ['aP', 'aN', 'aV', 'aS', 'aC', 'aF']); hg.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(be), 4));
-  const houses = mesh('terminals', hg, house, 6.3);
+  const houses = mesh('terminals', hg, house, 2.2);
 
   // ================= what the story and the panel ask =================
   const grow = (x, h) => { const u = Math.min(1, Math.max(0, x * 1.3 - 0.3 * h)); return u * u * (3 - 2 * u); };
@@ -312,7 +306,7 @@ void main() {
     group.visible = S.world_nodes > 0.0001 || S.world_degh + S.world_btwh > 0.002;
     hubs.visible = small.visible = shadows.visible = S.world_degh + S.world_btwh > 0.002;
   }
-  return { group, update, look: () => { houses.visible = W.dist < 1.7; }, closed, onPath, tall, pick };
+  return { group, update, look: () => { houses.visible = fields.visible = W.dist < 1.75 && (PAGE || !hubs.visible); }, closed, onPath, tall, pick };
 };
 
 PORTS.D = {};
@@ -351,7 +345,7 @@ PORTS.prep = (() => {
     if (step === 2) {   // each airfield's size: larger for the hubs, less where a busier one lies close by
       for (; i0 < N; i0++) {
         if (!(i0 & 31) && late()) return false;
-        const i = D.ord[i0], x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; let f = 0.0026 + 0.0024 * Math.sqrt(deg[i] / maxDeg);
+        const i = D.ord[i0], x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; let f = 0.0017 + 0.0017 * Math.sqrt(deg[i] / maxDeg);
         for (let k = 0; k < i0; k++) { const j = D.ord[k], c = x * P[3 * j] + y * P[3 * j + 1] + z * P[3 * j + 2]; if (c < 0.9999) continue; const d = Math.sqrt(2 - 2 * c); if (d < 1.25 * size[j]) { f = 0; break; } f = Math.min(f, Math.max(0.42 * d, 0.95 * d - size[j])); }   // (one inside another's field stays a disc)
         size[i] = f;
       }
