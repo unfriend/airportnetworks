@@ -83,6 +83,9 @@ const R187_ONLY = {
   'THREE.Source': ['tools/studio/engine/e7d_lite.js', /if \(R187\) c\.source = new THREE\.Source\(f\.canvas\)/, 'the studio\'s lighter textures\' r187 arm (R187 ? source : image), never reached on r128 (e7f_viewer.js the same)'],
   'HOST.renderer.state.pixelStorei': ['tools/engine/e6_panels.js', /if \(S\.pixelStorei\) \{/, 'asked for before it is used: on r128 the raw gl.pixelStorei branch runs (shared.js, home.js, e8_xr.js the same)'],
   'HOST.renderer.xr.hasDepthSensing': ['extras/bench/bench.js', /r\.xr\.hasDepthSensing \? !!r\.xr\.hasDepthSensing\(\) : null/, 'the bench\'s measured stretch reads it only where it is there (null on r128)'],
+  'THREE.Data3DTexture': ['packages/dive3/src/sets/lens.js', /const t = new THREE\.Data3DTexture\(d, n, n, n\)/, 'All the way in 3\'s laptop haze (the lens), which is off on r128, so its noise volume is never made there'],
+  'THREE.SRGBColorSpace': ['packages/dive3/src/sets/forms.js', /if \('colorSpace' in t\) t\.colorSpace = THREE\.SRGBColorSpace; else t\.encoding = THREE\.sRGBEncoding/, 'asked for before it is used: on r128 a texture has no colorSpace and the encoding arm runs'],
+  'HOST.renderer.capabilities.reversedDepthBuffer': ['packages/dive3/src/engine/e2_scene.js', /!!GL\.renderer\.capabilities\.reversedDepthBuffer/, 'read as yes or no: undefined on r128, which has no reversed depth, and that is the right answer'],
 };
 const CHECKS = [
   ['scan', false, 'the HOST names the stories, the engine, the studio and the tools use, the names the shell reads of a story, the roots peek reads (and where the ones no checked story has are declared), the three.js names the app uses, against host.json'],
