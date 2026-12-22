@@ -67,10 +67,10 @@ const PARK_WHEEL = 'void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x 
 // The ground: a picture of the lawn (its alpha: the sun that reaches it) times turf from above; past the picture (s.thin 0) the corners' own colour. The land and the
 // people take the same text (s.thin and s.wet 0: their own colours and shade), so all that is no leaf and no iron is one program. A person's shadow is a flat
 // shape a finger over the lawn that shows the lawn itself (s.thin 1) with little of its sun (s.rough), and more of it until the people are there (uBorn)
-const PARK_LAWN = `uniform sampler2D uLawn, uTurf; uniform vec3 uLie;
+const PARK_LAWN = `uniform sampler2D uLawn, uTurf; uniform vec3 uLie; uniform float uIn;
 void d3Body(inout Surf s, vec3 L) {
   vec4 c = texture2D(uLawn, L.xz * uLie.x + 0.5); vec3 f = texture2D(uTurf, L.xz * uLie.y).rgb;
-  s.alb = mix(s.alb, c.rgb, s.thin) * mix(vec3(1.0), f * 2.0, uLie.z * s.wet); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin); d3Hz.y *= 1.0 - vUv.x;
+  s.alb = mix(s.alb, c.rgb, s.thin) * mix(vec3(1.0), f * 2.0, uLie.z * s.wet); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin); d3Hz.y *= (1.0 - vUv.x) * uIn;
 }
 `;
 // the picture of leaves, for whatever has a body that asks for it (null until the files are in); the wind: how far a tree's top sways (m), its leaves, how lumpy
@@ -80,7 +80,7 @@ const parkGreen = (geo, wind, pic) => { const m = D3.mat('leaf', { geo, side: 'b
 // What lies within 36 px of the focus is one fan to the foot (uPin: the foot, the radius squared; SPEC.md section 3): thousands of triangles under a pixel
 // were a ragged black hole there on the Quest 3. parkSet writes the radius of a part that says `pin`.
 const PARK_PIN = 'uniform highp vec4 uPin;\nvoid d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d.xz, d.xz) < uPin.w) p = uPin.xyz; }';
-const parkLawn = (geo, name, wide, turf, over = 'park.turf', each = 1.1) => { const f = FORMS.tex(over); f.wrapS = f.wrapT = THREE.RepeatWrapping; return D3.mat('dry', { geo, pull: true, move: PARK_PIN, body: PARK_LAWN, uniforms: { uPin: { value: new THREE.Vector4(0, 0, 0, 0) }, uLawn: { value: FORMS.tex(name) }, uTurf: { value: f }, uLie: { value: new THREE.Vector3(1 / wide, 1 / each, turf) } } }); };
+const parkLawn = (geo, name, wide, turf, over = 'park.turf', each = 1.1) => { const f = FORMS.tex(over); f.wrapS = f.wrapT = THREE.RepeatWrapping; return D3.mat('dry', { geo, pull: true, move: PARK_PIN, body: PARK_LAWN, uniforms: { uPin: { value: new THREE.Vector4(0, 0, 0, 0) }, uLawn: { value: FORMS.tex(name) }, uTurf: { value: f }, uLie: { value: new THREE.Vector3(1 / wide, 1 / each, turf) }, uIn: { value: 1 } } }); };
 // a crowd as it lies in the file (in leaving order, each copy with its own window), on one level of its model
 // (some: which copies, by their distance from the spot in metres, [from, to), or a function of its number; part: how much of the model each is)
 function* parkCopies(name, of, level, some, part = 1) {
@@ -110,7 +110,7 @@ function parkSet(K, key, o) {
     L, Lkey, child: diveChild(key), files: o.files || ['park'], far: o.far, prime: [], labels: [], drawn: o.drawn,
     // (a part a step, a generator or not)
     *build() { for (const s of steps) { yield* diveOf(s()); yield; } },
-    update(S) { const Z = S.dz; for (const p of P) { const n = here(p, Z) && (!p.on || p.on(Z)) ? which(p.geo, Z) : 0; p.mesh.visible = n > 0; if (p.twin) p.twin.visible = n < 0; if (!n) continue; if (p.twin) (n > 0 ? p.geo : p.twin.geometry).instanceCount = Math.abs(n); if (p.pin) p.mat.uniforms.uPin.value.set(...(p.laid ? at(0, 0, 0) : [0, 0, 0]), Math.pow(ST_PIN * Math.pow(10, Z - L) * (p.laid ? 1 : U), 2)); if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.melt) D3.melt(p.mat, p.from - Z, -Infinity, .04); if (p.count) p.geo.setDrawRange(0, p.count(Z)); } },
+    update(S) { const Z = S.dz; for (const p of P) { const n = here(p, Z) && (!p.on || p.on(Z)) ? which(p.geo, Z) : 0; p.mesh.visible = n > 0; if (p.twin) p.twin.visible = n < 0; if (!n) continue; if (p.twin) (n > 0 ? p.geo : p.twin.geometry).instanceCount = Math.abs(n); if (p.pin) p.mat.uniforms.uPin.value.set(...(p.laid ? at(0, 0, 0) : [0, 0, 0]), Math.pow(ST_PIN * Math.pow(10, Z - L) * (p.laid ? 1 : U), 2)); if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.melt) p.mat.uniforms.uIn.value = Math.min(1, (p.from - Z) / .05); if (p.count) p.geo.setDrawRange(0, p.count(Z)); } },
     load(Z) { return P.filter(p => here(p, Z) && (!p.on || p.on(Z)) && inWin(p.geo, Z)).map(p => ({ family: p.mat.userData.d3.family, share: typeof p.share === 'function' ? p.share(Z) : p.share, over: p.over || 1, ops: D3.ops(p.mat).f, name: p.name })); },
     counts(Z) {
       const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }, models = {};
@@ -153,7 +153,7 @@ SETS.park = function (K) {
         if (r > 500) { for (let k = 0; k < 3; k++) C.array[4 * i + k] = sum[k] / sum[3]; S.array[S.itemSize * i + 1] = 255; }
       }
       g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.userData.box = [[0, 0, 0], [1, 1, 1]]; g.setAttribute('aUv', new THREE.BufferAttribute(thin, 2, true));
-      yield; const m = parkLawn(g, 'P1', 512, 1, 'park.canopy', 128); EARTH.over(m).depthWrite = true; add({ name: 'ground', geo: g, mat: m, pin: true, order: 9, from: BORN, melt: true, to: zAt(206), share: Z => .5 * sm(1.6, 2.6, Z) + .05 }); yield; const g1 = FORMS.geo('park.ground'); add({ name: 'ground', geo: g1, pin: true, mat: parkLawn(g1, 'P1', 512, 1, 'park.sward', 16), from: BORN, melt: true, to: OUT, share: Z => .7 * sm(-.6, .8, Z) + .1 }); yield; const g2 = FORMS.geo('park.middle'); add({ name: 'ground', geo: g2, pin: true, mat: parkLawn(g2, 'P1', 512, 1, 'park.sward', 16), from: BORN, melt: true, to: HAND, share: Z => .8 * sm(2.6, 1.2, Z) });
+      yield; const m = parkLawn(g, 'P1', 512, 1, 'park.canopy', 128); EARTH.over(m).depthWrite = true; add({ name: 'ground', geo: g, mat: m, pin: true, order: 9, from: BORN, melt: true, to: zAt(206), share: Z => .5 * sm(1.6, 2.6, Z) + .05 }); yield; const g1 = FORMS.geo('park.ground'); add({ name: 'ground', geo: g1, pin: true, mat: parkLawn(g1, 'P1', 512, 1, 'park.sward', 16), from: BORN - .04, to: OUT, share: Z => .7 * sm(-.6, .8, Z) + .1 }); yield; const g2 = FORMS.geo('park.middle'); add({ name: 'ground', geo: g2, pin: true, mat: parkLawn(g2, 'P1', 512, 1, 'park.sward', 16), from: BORN - .04, to: HAND, share: Z => .8 * sm(2.6, 1.2, Z) });
     },
     function* () { const [w, s] = [geoLocal(...PL.geo.wheel), geoLocal(...PL.geo.spot)], e = (w[0] - s[0]) * 1e3, n = (w[1] - s[1]) * 1e3, px = FORMS.stats('park.wheel').px; for (const [i, p] of px.entries()) { yield; const geo = FORMS.geo('park.wheel', i); add({ name: 'wheel ' + i, model: 'park.wheel', level: i, size: ZF('wheel_h'), mid: ZF('wheel_h') / 2, at: [e, n, 0], turn: Math.PI - PL.geo.wheelAxle * Math.PI / 180, geo, mat: D3.mat('dry', { geo, gloss: true, pull: true, move: PARK_WHEEL_MOVE, body: PARK_WHEEL, uniforms: { uPx: { get value() { return D3.u.uPx.value; } } } }), to: WHEEL, on: Z => { const v = wheelPx(Z); return v >= p && (i === 0 || v < px[i - 1]); }, share: Z => .02, born: Z => sm(3.12, 2.9, Z) }); } },
     function* () { for (const [n, of] of [['solo0', 'solitary'], ['a0', 'tree.a'], ['b0', 'tree.b'], ['c0', 'tree.c'], ['cards', 'card']]) { const far = n === 'cards'; const some = far ? yield* parkFill(FORMS.crowd('park.wood.' + n)) : null; const geo = yield* parkCopies('park.wood.' + n, 'park.' + of, 0, some), mat = parkGreen(geo, null, far ? 'park.trees' : null); add({ name: 'wood ' + n, geo, mat, order: far ? 0 : -1, to: OUT, share: far ? Z => .06 + .34 * sm(1.0, 2.3, Z) : n === 'solo0' ? .06 : .025, over: far ? 2.2 : 1.6, born: far ? Z => sm(3.12, 2.8, Z) : () => 1 }); yield; } },

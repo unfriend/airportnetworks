@@ -110,7 +110,7 @@ SETS.city = function (K) {
   const disc = (r, Z) => Math.min(1, .063 * Math.pow(2 * r / Math.pow(10, Z), 2));
   const solid = (geo, ground, dirt = [.20, .165, .135]) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uRim, uFar, uOut }, ground ? EARTH.some('uSun', 'uAmb', 'uAir', 'uEs') : null, { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }) });
   // (the ground goes over the land it lies on: a blend, its depth kept)
-  const laid = (geo, pic) => { const m = EARTH.over(solid(geo, pic)); m.depthWrite = true; return m; };
+  const laid = (geo, pic) => { const m = EARTH.over(solid(geo, pic)); m.depthWrite = true; lay.push(m); return m; }, lay = [];
   const born = Z => sm(UP[0], UP[1], Z), here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > p.to - (p.melt ? D3.meltW(Z) : 0), count = (p, Z) => (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count);
   // (UP: the houses rise out of the picture of their own roofs as you come; OUT, DOWN: those of the outer and then the middle districts, by then a few
   // pixels high at the skyline, sink into it again and leave)
@@ -124,13 +124,15 @@ SETS.city = function (K) {
     { const c = yield* cityFans(cityGeo('city.coarse')); add('coarse', c, solid(c), { from: UP[0], to: FINE, share: Z => .15 * disc(3000, Z), born, melt: true }); yield; }
     { const g = cityGeo('city.marks'); yield; add('marks', g, solid(g, null, [.055, .085, .04]), { from: UP[0], to: .9, share: Z => .085 * disc(4000, Z), born }); yield; }   // (landmarks, bridges, quays, the ring's bands, hedges and woods)
     const s = cityGeo('city.lamps'), g = new THREE.BufferGeometry(); for (const k in s.attributes) g.setAttribute(k, s.attributes[k]); g.userData = s.userData; g.boundingSphere = s.boundingSphere; yield;
-    add('lamps', g, D3.mat('lamp', { geo: g, pull: true, move: CITY_LAMPS, uniforms: { uHigh: high, uDot: { value: new THREE.Vector4(9 / U, 1.5, 6, 2.2) } } }), { points: true, up: .8, order: 20, from: HAND, to: 2.62, share: .01 });
+    add('lamps', g, D3.mat('lamp', { geo: g, pull: true, move: CITY_LAMPS, uniforms: { uHigh: high, uDot: { value: new THREE.Vector4(9 / U, 2.8, 6, 2.2) } } }), { points: true, up: .8, order: 20, from: HAND, to: 2.62, share: .01 });
   };
   return Object.assign(set, {
     L, Lkey, child: diveChild('city'), files: ['city'], far: 'C1', prime: [], labels: [],
     build() { P.length = 0; return built(); },
     drawn: Z => Z <= HAND && Z > zAt(480),
-    update(S) { const Z = S.dz; light(Z); for (const p of P) { const on = p.mesh.visible = here(p, Z); if (!on) continue; if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.melt) D3.melt(p.mat, p.from === FINE ? FINE - Z : Infinity, p.to === FINE ? FINE - Z : -Infinity, D3.meltW(Z)); } },
+    update(S) { const Z = S.dz; light(Z); for (const p of P) { const on = p.mesh.visible = here(p, Z); if (!on) continue; if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.melt || p.from === UP[0]) D3.melt(p.mat, p.from === FINE ? FINE - Z : p.from === UP[0] ? (UP[0] - Z) * D3.meltW(Z) / .06 : Infinity, p.to === FINE ? FINE - Z : -Infinity, D3.meltW(Z)); }
+      // (while the houses and woods are still flat the ground lies up to 12 m of depth under them, or it would flicker through them)
+      { const h = Z <= UP[0] ? 12 * (1 - born(Z)) : 0; for (const m of lay) { m.polygonOffset = h > 0; m.polygonOffsetUnits = 14e4 * h / Math.pow(10, Z); } } },
     load(Z) { return P.filter(p => here(p, Z)).map(p => ({ family: p.mat.userData.d3.family, share: typeof p.share === 'function' ? p.share(Z) : p.share, over: p.over || 1.05, ops: D3.ops(p.mat).f, name: p.name })); },
     counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!set.drawn(Z)) return c; for (const p of P) if (here(p, Z)) { c.draws++; if (p.points) c.points += count(p, Z); else c.tris += count(p, Z) / 3; } return c; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1, contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
