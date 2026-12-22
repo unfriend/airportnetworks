@@ -2726,7 +2726,7 @@ const FORMS = (() => {
   }
   // a material a level: each level has its own box (uBox0, uBox1). One given twice is copied, the shared uniforms still shared
   const each = (L, mat) => { const had = []; return i => {
-    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 }, uMelt: { value: new THREE.Vector2(1, 0) } }); }
+    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 }, uSwap: { value: new THREE.Vector2(1, 0) } }); }
     had.push(m); return m;
   }; };
   function figure(name, mat) {
@@ -2775,7 +2775,7 @@ const FORMS = (() => {
     m.defines = m.defines || {}; if (!m.defines.D3_GROWN) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m;
   }
   function swarm(name, mat, px0) {
-    const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); G.add(o); return o; });
+    const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); o.renderOrder = .01 * (last - i); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
     // the prefix that has not left (one that gives way to the next level stays while the two melt over: D3.meltW); the shader hides
     // those not born yet. Gives how many copies are drawn
@@ -2805,8 +2805,9 @@ const D3 = (function () {
 //   D3.apply(Z, t, { az, xr, ar, linear, eye })   light, medium, haze, slab, output: a function of Z and t alone
 //   D3.mood(Z)  { aperture, focusHeight, air, keyDir } for the laptop's lens
 //   D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, leave, under, move, side, soft, uniforms, body })
-//               (leave: true, it goes outside in, by its uGone, D3.leave; under: 1, its cut yields to a solid it runs into)
-//   D3.melt(m, here, over, w)  a change of level as a dissolve   D3.melting(m, on)  a crowd's   D3.meltW(Z)  how long it takes, decades
+//               (leave: true, it goes outside in, by its uGone, D3.leave; under: 1, its cut yields to a solid it runs into;
+//               inside: slab, ball, tube, mixed, own, or for a short rod or a ring, whose size uRod gives, rod and ring)
+//   D3.melt(m, here, over, w)  a change of level as a true blend   D3.melting(m, on)  a crowd's   D3.meltW(Z)  how long it takes, decades
 //   D3.leave(Z, z0, z1, r0, r1)  that radius   D3.edge(Z)  the radii between which AR lets things go into your room
 //   D3.px(at, size)  D3.lin(hex)  D3.first(z, order)  D3.ops(material)  D3.limit(material)  D3.prep()  D3.curve(x)
 // All light is worked out in the content's frame, linear, once a pixel, for each eye: no three.js lights, no tone mapping by
@@ -2818,27 +2819,27 @@ const D3 = (function () {
 // The mood (section 1): a row a zoom Z, eased between rows by smoothstep on Z. Colours as they look on a screen (sRGB), turned
 // linear in code, x their strength in linear light. key: colour, x, bearing (degrees from north, clockwise), up, view (1: the
 // bearing is held to the view, not to the ground: a page's slow turn is taken back). fill: the sky's light from above, bounce:
-// the ground's from below. med: the medium, given as it shows on the screen. haze a unit; exp exposure; ap, fh the lens's
+// the ground's from below. med: the medium and the horizon, given as it shows on the screen; top: the same overhead. haze a unit; exp exposure; ap, fh the lens's
 // aperture and focus height; lamps 0 to 1. Then the free colours: sky, what wet things mirror; rim, the thin cool edge (a
 // water's horizon); thru, the light that comes through thin things; strip, the cool strip's bearing, height over the horizon
 // (degrees, held as the key is) and its circle's offset; soft, how far light reaches round an edge.
 const D3_MOOD = [
-  { Z: 7.3, key: ['#ffe9d0', 3.4, 276, 27, 0], fill: ['#3a5a9c', 1.70], bounce: ['#1a2440', 0.48], med: '#0b1020', haze: 0, exp: .60, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .40], thru: ['#ffd9a8', 1.0], strip: [60, 25, .55], soft: .06 },
-  { Z: 7.0, key: ['#ffe9d0', 3.4, 279, 24, 0], fill: ['#3a5a9c', 1.70], bounce: ['#1a2440', 0.48], med: '#0b1020', haze: 0, exp: .60, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .40], thru: ['#ffd9a8', 1.0], strip: [60, 25, .55], soft: .06 },
-  { Z: 6.7, key: ['#ffd9b0', 3.3, 286, 17, 0], fill: ['#3a5a9c', 1.76], bounce: ['#1f2640', 0.48], med: '#0e1428', haze: 0, exp: .62, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .36], thru: ['#ffd0a0', 1.2], strip: [60, 25, .55], soft: .06 },
-  { Z: 6.4, key: ['#ffc890', 3.1, 295, 10, 0], fill: ['#465fa0', 1.76], bounce: ['#443c4c', 0.91], med: '#141a34', haze: .005, exp: .66, ap: .03, fh: 0, lamps: 1, sky: ['#8ca8ea', .8], rim: ['#6f9cf4', .30], thru: ['#ffc48c', 1.4], strip: [60, 25, .55], soft: .08 },
-  { Z: 6.0, key: ['#ffb27a', 3.0, 302, 4, 0], fill: ['#5266a4', 1.72], bounce: ['#54444a', 0.88], med: '#1b2140', haze: .01, exp: .70, ap: .05, fh: 0, lamps: 1, sky: ['#9aacea', .8], rim: ['#e0a890', .25], thru: ['#ffb070', 1.6], strip: [60, 25, .55], soft: .10 },
-  { Z: 4.6, key: ['#ffa876', 2.7, 303, 9, 0], fill: ['#6c7ab4', 1.55], bounce: ['#5c4a3c', 0.80], med: '#34365a', haze: .02, exp: 1.0, ap: .15, fh: 0, lamps: 1, sky: ['#98a4e4', .7], rim: ['#f0a890', .24], thru: ['#ff9a5c', 1.0], strip: [60, 25, .55], soft: .15 },
-  { Z: 3.6, key: ['#ffbd8c', 2.9, 288, 17, 0], fill: ['#7a8cbc', 1.36], bounce: ['#6a5238', 0.74], med: '#776c84', haze: .02, exp: .84, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
-  { Z: 2.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#6b5f33', 0.61], med: '#b5afae', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
-  { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#b5afae', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
-  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#3a1616', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
-  { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#9a88ac', 0.99], bounce: ['#6a1c20', 0.88], med: '#3b141c', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.3], strip: [50, 35, .45], soft: .20 },
-  { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#9894b8', 0.99], bounce: ['#6a2c2c', 0.85], med: '#3a1a28', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.3], strip: [50, 35, .45], soft: .22 },
-  { Z: -5.0, key: ['#ffe0b8', 2.7, 300, 46, 1], fill: ['#8cb0b0', 1.02], bounce: ['#7a4428', 1.04], med: '#22302e', haze: .08, exp: .60, ap: .75, fh: .4, lamps: 0, sky: ['#c8f0f0', 1.0], rim: ['#98dcd8', .14], thru: ['#ff9440', 1.3], strip: [50, 35, .45], soft: .25 },
-  { Z: -6.0, key: ['#ffe4c8', 2.8, 300, 46, 1], fill: ['#9494d4', 0.99], bounce: ['#3a2a58', 0.85], med: '#2a2240', haze: .07, exp: .60, ap: .85, fh: .3, lamps: 0, sky: ['#d4d0ff', 1.0], rim: ['#a89cff', .16], thru: ['#ffa070', 1.6], strip: [50, 35, .45], soft: .35 },
-  { Z: -7.3, key: ['#fff0d4', 3.0, 300, 46, 1], fill: ['#86a4ff', 0.94], bounce: ['#241c44', 0.85], med: '#1d1d3a', haze: .05, exp: .60, ap: 1, fh: 0, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#90b0ff', .18], thru: ['#ffc890', 1.5], strip: [50, 35, .45], soft: .28 },
-  { Z: -8.4, key: ['#fff3dc', 3.2, 300, 46, 1], fill: ['#8cb6ff', 0.94], bounce: ['#1d1a3c', 0.90], med: '#161b34', haze: .03, exp: .60, ap: 1, fh: 0, lamps: 0, sky: ['#cfe4ff', 1.2], rim: ['#88b4ff', .20], thru: ['#ffd8a8', 1.5], strip: [50, 35, .45], soft: .25 },
+  { Z: 7.3, key: ['#ffe9d0', 3.4, 276, 27, 0], fill: ['#3a5a9c', 1.70], bounce: ['#1a2440', 0.48], med: '#0b1020', top: '#070b18', haze: 0, exp: .60, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .40], thru: ['#ffd9a8', 1.0], strip: [60, 25, .55], soft: .06 },
+  { Z: 7.0, key: ['#ffe9d0', 3.4, 279, 24, 0], fill: ['#3a5a9c', 1.70], bounce: ['#1a2440', 0.48], med: '#0b1020', top: '#070b18', haze: 0, exp: .60, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .40], thru: ['#ffd9a8', 1.0], strip: [60, 25, .55], soft: .06 },
+  { Z: 6.7, key: ['#ffd9b0', 3.3, 286, 17, 0], fill: ['#3a5a9c', 1.76], bounce: ['#1f2640', 0.48], med: '#0e1428', top: '#090e20', haze: 0, exp: .62, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .36], thru: ['#ffd0a0', 1.2], strip: [60, 25, .55], soft: .06 },
+  { Z: 6.4, key: ['#ffc890', 3.1, 295, 10, 0], fill: ['#465fa0', 1.76], bounce: ['#443c4c', 0.91], med: '#141a34', top: '#0d1230', haze: .005, exp: .66, ap: .03, fh: 0, lamps: 1, sky: ['#8ca8ea', .8], rim: ['#6f9cf4', .30], thru: ['#ffc48c', 1.4], strip: [60, 25, .55], soft: .08 },
+  { Z: 6.0, key: ['#ffb27a', 3.0, 302, 4, 0], fill: ['#5266a4', 1.72], bounce: ['#54444a', 0.88], med: '#1b2140', top: '#121840', haze: .01, exp: .70, ap: .05, fh: 0, lamps: 1, sky: ['#9aacea', .8], rim: ['#e0a890', .25], thru: ['#ffb070', 1.6], strip: [60, 25, .55], soft: .10 },
+  { Z: 4.6, key: ['#ffa876', 2.7, 303, 9, 0], fill: ['#6c7ab4', 1.55], bounce: ['#5c4a3c', 0.80], med: '#34365a', top: '#28305e', haze: .02, exp: 1.0, ap: .15, fh: 0, lamps: 1, sky: ['#98a4e4', .7], rim: ['#f0a890', .24], thru: ['#ff9a5c', 1.0], strip: [60, 25, .55], soft: .15 },
+  { Z: 3.6, key: ['#ffbd8c', 2.9, 288, 17, 0], fill: ['#7a8cbc', 1.36], bounce: ['#6a5238', 0.74], med: '#776c84', top: '#55699c', haze: .02, exp: .84, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
+  { Z: 2.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#6b5f33', 0.61], med: '#bdb2a6', top: '#5b92d4', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
+  { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#bdb2a6', top: '#5b92d4', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
+  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#3a1616', top: '#2a0d12', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
+  { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#9a88ac', 0.99], bounce: ['#6a1c20', 0.88], med: '#3b141c', top: '#2a0d16', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.3], strip: [50, 35, .45], soft: .20 },
+  { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#9894b8', 0.99], bounce: ['#6a2c2c', 0.85], med: '#3a1a28', top: '#26101e', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.3], strip: [50, 35, .45], soft: .22 },
+  { Z: -5.0, key: ['#ffe0b8', 2.7, 300, 46, 1], fill: ['#8cb0b0', 1.02], bounce: ['#7a4428', 1.04], med: '#22302e', top: '#141f22', haze: .08, exp: .60, ap: .75, fh: .4, lamps: 0, sky: ['#c8f0f0', 1.0], rim: ['#98dcd8', .14], thru: ['#ff9440', 1.3], strip: [50, 35, .45], soft: .25 },
+  { Z: -6.0, key: ['#ffe4c8', 2.8, 300, 46, 1], fill: ['#9494d4', 0.99], bounce: ['#3a2a58', 0.85], med: '#2a2240', top: '#1a1634', haze: .07, exp: .60, ap: .85, fh: .3, lamps: 0, sky: ['#d4d0ff', 1.0], rim: ['#a89cff', .16], thru: ['#ffa070', 1.6], strip: [50, 35, .45], soft: .35 },
+  { Z: -7.3, key: ['#fff0d4', 3.0, 300, 46, 1], fill: ['#86a4ff', 0.94], bounce: ['#241c44', 0.85], med: '#1d1d3a', top: '#11122c', haze: .05, exp: .60, ap: 1, fh: 0, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#90b0ff', .18], thru: ['#ffc890', 1.5], strip: [50, 35, .45], soft: .28 },
+  { Z: -8.4, key: ['#fff3dc', 3.2, 300, 46, 1], fill: ['#8cb6ff', 0.94], bounce: ['#1d1a3c', 0.90], med: '#161b34', top: '#0e1228', haze: .03, exp: .60, ap: 1, fh: 0, lamps: 0, sky: ['#cfe4ff', 1.2], rim: ['#88b4ff', .20], thru: ['#ffd8a8', 1.5], strip: [50, 35, .45], soft: .25 },
 ];
 
 const D3 = (() => {
@@ -2866,18 +2867,18 @@ const D3 = (() => {
     uKey: v3(-.85, .53, 0), uKeyC: v3(1, 1, 1), uFillA: v3(.2, .2, .2), uFillB: v3(0, 0, 0), uSky: v3(1, 1, 1), uRim: v3(0, 0, 0), uThruC: v3(1, 1, 1),
     uWrap: v2(1, 0), uWrapA: v3(...WRAP.map(w1)), uWrapB: v3(...WRAP.map(wn)), uStrip: v4(1, 0, 0, .5), uExp: v1(1), uLamps: v1(0),
     uPlane: v1(PLANE), uCut: v1(PLANE), uLid: v1(PLANE), uTide: v1(PLANE), uZ: v1(7.3), uT: v1(0), uSeat: v3(...SEAT), uHaze: v4(0, 3.859, FAR, 1), uClose: v2(.8 * FAR, FAR), uEdge: v4(1, 0, 0, AIR),
-    uMed: v4(0, 0, 0, 0), uFin: v1(1), uFarD: v1(50 / 49.95), uNearD: v1(2.5 / 49.95), uGrain: v1(null), uNoise: v1(null), uCI: v1(null), uRootW: v1(null),
-    uMeltW: v1(.015),   // (how long a change of level takes, decades: meltW)
+    uMed: v4(0, 0, 0, 0), uTop: v3(0, 0, 0), uFin: v1(1), uFarD: v1(50 / 49.95), uNearD: v1(2.5 / 49.95), uGrain: v1(null), uNoise: v1(null), uCI: v1(null), uRootW: v1(null),
+    uSwapW: v1(.015),   // (how long a change of level takes, decades: meltW)
     uPx: v1(400), uTime: v1(0),   // (the kit's own two, K.U's: half the picture's height in pixels, for points; seconds)
   };
   u.uCI.value = new THREE.Matrix4(); u.uRootW.value = new THREE.Matrix4();
 
   // the mood's rows as numbers, colours linear with their strength in them (the medium: the value that shows as written)
-  const COL = { Z: 0, key: 1, brg: 4, up: 5, view: 6, fill: 7, bnc: 10, med: 13, haze: 16, exp: 17, ap: 18, fh: 19, lamps: 20, sky: 21, rim: 24, thru: 27, sb: 30, su: 31, sh: 32, soft: 33 }, WIDE = 34;
+  const COL = { Z: 0, key: 1, brg: 4, up: 5, view: 6, fill: 7, bnc: 10, med: 13, haze: 16, exp: 17, ap: 18, fh: 19, lamps: 20, sky: 21, rim: 24, thru: 27, sb: 30, su: 31, sh: 32, soft: 33, top: 34 }, WIDE = 37;
   const rows = D3_MOOD.map(m => {
     const c = a => lin3(a[0]).map(v => v * a[1]), r = new Float64Array(WIDE), put = (k, a) => a.forEach((v, i) => { r[COL[k] + i] = v; });
     put('Z', [m.Z]); put('key', c(m.key)); put('brg', m.key.slice(2)); put('fill', c(m.fill)); put('bnc', c(m.bounce)); put('med', hex(m.med).map(uncurve));
-    put('haze', [m.haze, m.exp, m.ap, m.fh, m.lamps]); put('sky', c(m.sky)); put('rim', c(m.rim)); put('thru', c(m.thru)); put('sb', m.strip); put('soft', [m.soft]);
+    put('haze', [m.haze, m.exp, m.ap, m.fh, m.lamps]); put('sky', c(m.sky)); put('rim', c(m.rim)); put('thru', c(m.thru)); put('sb', m.strip); put('soft', [m.soft]); put('top', hex(m.top).map(uncurve));
     return r;
   });
   const step3 = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -2908,7 +2909,7 @@ const D3 = (() => {
   function apply(Z, t, o) {
     o = o || NONE;
     const r = row(Z, M), x = r[COL.exp], ar = !!(o.xr && o.ar), root = o.root;
-    u.uZ.value = Z; u.uMeltW.value = meltW(Z); u.uT.value = u.uTime.value = t;
+    u.uZ.value = Z; u.uSwapW.value = meltW(Z); u.uT.value = u.uTime.value = t;
     if (root) { u.uRootW.value.copy(root.matrixWorld); u.uCI.value.copy(root.matrixWorld).invert(); }
     // the light: colours times strength times exposure
     turned = o.xr ? 0 : (o.az || 0);
@@ -2921,7 +2922,7 @@ const D3 = (() => {
     { const s = u.uStrip.value, bb = (r[COL.sb] + r[COL.view] * turned) * D2R, e = r[COL.su] * D2R; s.set(Math.cos(e) * Math.sin(bb), Math.sin(e), -Math.cos(e) * Math.cos(bb), r[COL.sh]); }
     u.uExp.value = x; u.uLamps.value = r[COL.lamps];
     // the medium and the haze, measured from the placed seat
-    u.uMed.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2], ar ? 1 : 0);
+    u.uMed.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2], ar ? 1 : 0); u.uTop.value.set(r[COL.top], r[COL.top + 1], r[COL.top + 2]);
     if (o.xr) u.uSeat.value.set(SEAT[0], SEAT[1], SEAT[2]);
     else u.uSeat.value.set(0, 0, 1).transformDirection(u.uCI.value).multiplyScalar(PAGE);
     if (o.eye) u.uSeat.value.set(o.eye[0], o.eye[1], o.eye[2]);
@@ -2961,11 +2962,11 @@ const D3 = (() => {
   // a set's own body, move and inside use them without declaring them again
   const UNI = `
 uniform highp mat4 uCI, uRootW;
-uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot;
+uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot, uTop, uRod;
 uniform highp vec4 uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
-uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uPx, uMeltW;
-uniform highp vec2 uMelt;
+uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW;
+uniform highp vec2 uSwap;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
 uniform highp sampler2DArray uGrain;
@@ -2999,14 +3000,14 @@ flat varying vec2 vGx;
   // or shut surface goes over into, so where a thing has gone nothing of it is left to see
   const FARC = `
 vec3 d3Far(vec3 e) {
-  vec3 D = normalize(e); float k = clamp(dot(D, uKey) * 0.5 + 0.5, 0.0, 1.0);
-  return uMed.rgb * (0.75 + 0.6 * k * k + 0.25 * D.y);
+  vec3 D = normalize(e); float k = clamp(dot(D, uKey) * 0.5 + 0.5, 0.0, 1.0), h = clamp(1.0 - D.y, 0.0, 1.0);
+  return mix(uTop, uMed.rgb, h * h * h) * (0.75 + 0.6 * k * k + 0.25 * D.y);
 }
 `;
   // haze a vertex (or, with haze: 'pixel', a pixel), measured from the seat, never from your head: vHz.x how much of the colour
   // behind has come over it, vHz.y (1 but in AR's far band) how much of it stands before your room. d3Shut: the closing zone,
   // by the square of the distance from the focus
-  // (leave: true, a thing on its way out: past uGone units nothing of it is drawn, and the haze closes in on it by itself; not in AR, a dark rim before your room, nor on a cut face, whose cost it is)
+  // (leave: true, a thing on its way out: past uGone units nothing of it is drawn, and the haze closes in on it by itself; not in AR, a dark rim before your room; a cut face does the same: d3CapPost)
   const SHUTC = 'float d3Shut(float r) { return smoothstep(uClose.x * uClose.x, uClose.y * uClose.y, r); }\n', SHUT = `
 #ifdef D3_LEAVE
 float d3Shut(float r) { float g = uGone * uGone; return max(smoothstep(uClose.x * uClose.x, uClose.y * uClose.y, r), (1.0 - uMed.w) * smoothstep(0.36 * g, 0.8 * g, r)); }
@@ -3073,13 +3074,13 @@ void main() {
 #endif
   vCol = vec4(aCol.rgb * aCol.rgb, aCol.a); vBake = vec4(aBake.xy, 1.0 - aBake.z, 1.0); vUv = aUv * D3_UVK;
   vKind = aKind * D3_KINDK * vec4(1.0, 1.0 / 255.0, 1.0, 1.0 / 255.0);
-  vec4 at = vec4(0.0, 0.0, 0.0, 1.0), q = vec4(0.0, 0.0, 0.0, 1.0); float b = uBorn, on = 1.0; vec2 melt = uMelt;
+  vec4 at = vec4(0.0, 0.0, 0.0, 1.0), q = vec4(0.0, 0.0, 0.0, 1.0); float b = uBorn, on = 1.0; vec2 melt = uSwap;
 #ifdef D3_CROWD
   at = iPos; q = iQuat; vCol.rgb *= iTint.rgb * iTint.rgb; vBake.x *= iTint.a;
-  on = step(uZ, iWin.x) * step(iWin.y - uMeltW, uZ);
-  melt.y = max(melt.y, (iWin.y - uZ) / uMeltW);
+  on = step(uZ, iWin.x) * step(iWin.y - uSwapW, uZ);
+  melt.y = max(melt.y, (iWin.y - uZ) / uSwapW);
 #ifdef D3_GROWN
-  melt.x = min(melt.x, (iWin.x - uZ) / uMeltW);
+  melt.x = min(melt.x, (iWin.x - uZ) / uSwapW);
 #else
   b *= smoothstep(0.0, 0.3, iWin.x - uZ);
 #endif
@@ -3125,7 +3126,7 @@ void main() {
 #ifdef D3_CAP
   { float w = max(uBox1.x, max(uBox1.y, uBox1.z)), r = aCut.x * w, R = abs(aCut.y) * w;
     vCut = vec4(r, r < 0.0 ? -r : R, r < 0.0 ? R : r, aBake.z * uThickMax) * D3_CUTK;
-    float lw = uCapL.w * D3_CUTK / sc; vec2 lr = vec2(vCut.y + lw, vCut.z - lw);
+    float lw = min(uCapL.w * D3_CUTK / sc, 0.1 * (r == 0.0 ? vCut.w : vCut.z - vCut.y)); vec2 lr = vec2(vCut.y + lw, vCut.z - lw);
     vLine = vec4(r == 0.0 ? vec2(lw, vCut.w - lw) : vec2(vCut.y > 0.0 ? lr.x * lr.x : -1.0, lr.y * lr.y), eye.y - uCut, r == 0.0 ? lw : vCut.z * vCut.z - lr.y * lr.y);
     if (r < 0.0) vBake.x = 1.0;
     vBake.x *= mix(uHollow.x, 1.0, exp2(-max(uCut - vP.y, 0.0) * uHollow.y)); }
@@ -3145,8 +3146,9 @@ void main() {
 #endif
 #endif
   gl_Position = on > 0.5 ? projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0))) : vec4(2.0, 2.0, 2.0, 1.0);
-  // (the level that comes in stands a hair, 0.3 % of the way to you, before the one it takes the place of, so the two never fight for a pixel)
-  gl_Position.z += projectionMatrix[3][2] * 0.003 * clamp(2.0 - 2.0 * melt.x, 0.0, 1.0) * on;
+  // (the level that comes in stands a hair before the one it takes the place of until that has gone, and the going one steps back once
+  // it is covered: so neither hides the other's half)
+  gl_Position.z += projectionMatrix[3][2] * (0.006 * (1.0 - step(1.0, melt.x)) - 0.03 * clamp(10.0 * melt.y - 4.0, 0.0, 1.0)) * on;
 }
 `;
   // what lies behind everything (haze: any sphere about the focus, seen from inside): always at the far end of the depth, and
@@ -3278,27 +3280,35 @@ vec4 d3FinO(vec3 c) {
   // d3E: in pixels, how far inside the edge this place lies, and how wide the cut's line is: of the cut face, or of the wall under the
   // cut. A pixel's size on the cut, d3Pw, is taken from the place on the plane, which runs evenly over the picture: what the back
   // faces give jumps at every outline of theirs, and would leave bits of a cut face there
-  // (a tube reaches eight of its radii along itself and no more: a look along a short rod would find the cut far past the rod's end,
+  // (d3Rod: a straight rod with round ends along its model's x, uRod: half the length between the ends' middles, the inner radius, the outer; it knows where it ends, so its
+  // cut is whole at the tips too: for short things. d3Ring: a ring about its model's y, uRod.x its own radius. A tube reaches eight of its radii along itself and no more: a look along a short rod would find the cut far past the rod's end,
   // a stray light dot in front of whatever stands there)
   const CAP = `float d3Q; vec2 d3E = vec2(-9.0), d3Pw;
 float d3Fill(vec2 R, float w) { d3E = vec2(min(d3Q - R.x, R.y - d3Q), vLine.w) / max(w, 1e-12); return clamp(1.0 + d3E.x, 0.0, 1.0); }
+vec2 d3Two(vec2 r) { return vec2(r.x > 0.0 ? r.x * r.x : -1e4, r.y * r.y); }   // (a solid one has no inner edge)
 float d3Slab(vec3 d, vec3 N, float T) { d3Q = -dot(d, N); return d3Fill(vec2(0.0, 1.25 * T), dot(abs(N.xz), d3Pw)); }
-float d3Tube(vec3 d, vec3 N, vec3 D, float r, vec2 R) { vec3 a = d + N * r; float t = dot(a, D); a = a - D * t; d3Q = dot(a, a); return abs(t) > 8.0 * R.y ? 0.0 : d3Fill(R * R, dot(abs(a.xz), d3Pw * 2.0)); }
-float d3Ball(vec3 d, vec3 N, float r, vec2 R) { vec3 a = d + N * r; d3Q = dot(a, a); return d3Fill(R * R, dot(abs(a.xz), d3Pw * 2.0)); }
+float d3Tube(vec3 d, vec3 N, vec3 D, float r, vec2 R) { vec3 a = d + N * r; float t = dot(a, D); a = a - D * t; d3Q = dot(a, a); return abs(t) > 8.0 * R.y ? 0.0 : d3Fill(d3Two(R), dot(abs(a.xz), d3Pw * 2.0)); }
+vec3 d3On() { return vL + vLV * (1.0 - vLine.z / vV.y); }   // (the place on the cut, model units)
+float d3Rod() { vec3 q = d3On(); q.x -= clamp(q.x, -uRod.x, uRod.x); d3Q = dot(q, q); return d3Fill(d3Two(uRod.yz), fwidth(d3Q)); }
+float d3Ring() { vec3 q = d3On(); q.x = length(q.xz) - uRod.x; d3Q = dot(q.xy, q.xy); return d3Fill(d3Two(uRod.yz), fwidth(d3Q)); }
+float d3Ball(vec3 d, vec3 N, float r, vec2 R) { vec3 a = d + N * r; d3Q = dot(a, a); return d3Fill(d3Two(R), dot(abs(a.xz), d3Pw * 2.0)); }
 void d3CapPost(float s, float isIn, vec3 P, inout vec3 L, inout Surf S) {
-  gl_FragDepth = gl_FragCoord.z + 2e-5 D3_YIELD;   // (a wall ends under its own cut face, never level with it: no dots along the rim)
+  // (a wall ends under every cut face, its own and one that yields (under: 1, 2). Seen steeply its last pixel reaches from well over the
+  // cut to well under it, and by the depth of its middle it would stand before the face next to it: a dotted line. So never nearer than the cut)
+  float cutZ = uFarD - uNearD * gl_FragCoord.w / s; gl_FragDepth = max(gl_FragCoord.z, cutZ) + 2e-5 D3_YIELD;
   vec3 q = isIn > 0.0 ? P : vP; float r = dot(q, q);
 #ifdef D3_LEAVE
-  float e = fwidth(dot(vP, vP)); if (isIn > 0.0) e = dot(abs(q.xz), d3Pw * 2.0);
-  e = clamp(0.5 + (uGone * uGone - r) / max(e, 1e-12), 0.0, 1.0); if (e <= 0.0) discard; d3Cov *= e;
+  float g = uGone * uGone, e = fwidth(dot(vP, vP)); if (isIn > 0.0) e = dot(abs(q.xz), d3Pw * 2.0);
+  e = clamp(0.5 + (g - r) / max(e, 1e-12), 0.0, 1.0); if (e <= 0.0) discard; d3Cov *= e;
 #endif
   if (isIn > 0.0) {
-    gl_FragDepth = uFarD - uNearD * gl_FragCoord.w / s D3_YIELD; S.N = vec3(0.0, 1.0, 0.0); S.ao = 1.0; S.sun = 1.0; d3Cov *= isIn;
+    gl_FragDepth = cutZ D3_YIELD; S.N = vec3(0.0, 1.0, 0.0); S.ao = 1.0; S.sun = 1.0; d3Cov *= isIn;
     // (the haze of the cut, not of the back face it is drawn by: two back faces, one behind the other, draw the same cut)
     d3Hz = vec2(max(1.0 - exp2(-uHaze.x * max(vFar.w * s - uHaze.y, 0.0)) * (1.0 - d3Shut(r)), uShare), clamp(uEdge.x - r * uEdge.y, 0.0, 1.0));
-#ifndef D3_NOL
-    L = vL + vLV * (1.0 - s);
+#ifdef D3_LEAVE
+    d3Hz.x = max(d3Hz.x, (1.0 - uMed.w) * smoothstep(0.36 * g, 0.8 * g, r));   // (as its walls: a face that kept its light to its last edge would hang there as a disc)
 #endif
+    L = vL + vLV * (1.0 - s);
   } else if (!gl_FrontFacing) { S.N = -S.N; S.sun = 0.0; }
 }
 `;
@@ -3307,14 +3317,25 @@ void d3CapPost(float s, float isIn, vec3 P, inout vec3 L, inout Surf S) {
   // distance in the model's units, to have it). d3Line(): the same as yes or no
   const LINE = `float d3Rim() { return clamp(1.0 + d3E.y - d3E.x, 0.0, 1.0) * min(d3E.y, 1.0); }
 bool d3Line() { return d3Rim() > 0.5; }
+// what a cut lays bare, unless the set's own body says: the thing's own colour, paler (uCap.w of uCap over it), a grain that grows with it, a
+// shade under the rim, and inside the pale line a dark gap and a second, fainter line: a skin of two leaves
+void d3Face(inout Surf s, vec3 L) {
+  vec3 g = vec3(0.5);
+#ifdef D3_ARRAY
+  g = texture(uGrain, vec3(vec2(L.x + 0.37 * L.y, L.z + 0.61 * L.y) * uCapK, 5.0)).xyz;
+#endif
+  float e = d3E.x / max(d3E.y, 1.5);
+  s.alb = mix(mix(s.alb, uCap.rgb, uCap.w) * ((0.8 + 0.6 * g.z) * clamp(0.55 + 0.08 * e, 0.0, 1.0)), uCapL.rgb, 0.5 * clamp(1.4 - abs(e - 2.8), 0.0, min(0.5 * d3E.y, 1.0)));
+}
 `;
-  const INSIDE = { slab: 'd3Slab(d, vN, vCut.w)', ball: 'd3Ball(d, vN, vCut.x, vCut.yz)', tube: 'd3Tube(d, vN, vT, vCut.x, vCut.yz)', mixed: '(vCut.x == 0.0 ? d3Slab(d, vN, vCut.w) : d3Tube(d, vN, vT, vCut.x, vCut.yz))', own: 'd3In(d, vN)' };
+  const INSIDE = { slab: 'd3Slab(d, vN, vCut.w)', ball: 'd3Ball(d, vN, vCut.x, vCut.yz)', rod: 'd3Rod()', ring: 'd3Ring()', tube: 'd3Tube(d, vN, vT, vCut.x, vCut.yz)', mixed: '(vCut.x == 0.0 ? d3Slab(d, vN, vCut.w) : d3Tube(d, vN, vT, vCut.x, vCut.yz))', own: 'd3In(d, vN)' };
 
-  // A change of level (D3.melt): the new one comes in over the old, then the old goes, each as a share of the pixel's samples (its alpha,
-  // which the card turns into coverage: soft). A small pattern of four pixels makes sixteen steps of four samples; it stands on the
-  // screen, and a pixel is never bare, since one of the two is always whole. Only while a change lasts, so D3.ops leaves it out
+  // A change of level (D3.melt): the new one comes in over the old, then the old goes, each laid over the other by its alpha as paint is
+  // (melting() puts the material into the pass of see-through things for as long as it lasts; it still writes its depth). One of the
+  // two is always whole, so nothing behind them shows. Shares of a pixel's samples, tried first, are a grid that stands on the eye like a dirty
+  // window. D3.ops leaves the line out
   const MELT = {
-    soft: '  if (m < 1.0) { vec2 g = step(0.5, fract(gl_FragCoord.xy * 0.5)); gl_FragColor.a = clamp(1.25 * m - 0.22 + 0.0625 * (2.0 * g.x + 3.0 * g.y - 4.0 * g.x * g.y), 0.0, 1.0); }',
+    soft: '  if (m < 1.0) gl_FragColor.a = clamp(m, 0.0, 1.0);',
     blend: '  if (vMelt < 1.0) gl_FragColor *= clamp(vMelt, 0.0, 1.0);',
   };
   const FMAIN = `
@@ -3401,8 +3422,8 @@ ${MELT.soft}
   const FLAMP = 'void main() { vec2 q = gl_PointCoord - 0.5; float a = max(1.0 - 4.0 * dot(q, q), 0.0); gl_FragColor = vec4(vCol.rgb * (a * (a + (1.0 - a) * uFin)), 0.0); }\n';
 
   // the bodies a family has when the set gives none: the model's own colours, the grain's height as tone and gloss, on a cut
-  // the face uCap (its w: how much of it over the model's own colour) and the line uCapL (w: its width, units)
-  const B_CAP = 'if (d3Cut > 0.5) s.alb = uCap.rgb; s.alb = mix(s.alb, uCapL.rgb, d3Rim());';
+  // the face (d3Face: uCap, its w how much of it over the model's own colour) and the line uCapL (w: its width, units)
+  const B_CAP = 'if (d3Cut > 0.5) d3Face(s, L); s.alb = mix(s.alb, uCapL.rgb, 0.8 * d3Rim());';
   const bodyOf = (fam, d) => {
     const b = [];
     if (fam === 'water' && d.D3_ARRAY !== undefined) b.push('vec2 w = L.xz * uGrainK, a = texture(uGrain, vec3(w + uT * vec2(0.013, 0.021), 4.0)).xy + texture(uGrain, vec3(w.yx * 1.63 - uT * vec2(0.017, 0.011), 4.0)).xy - 1.0; s.N = normalize(s.N - uGrainA * vec3(a.x, 0.0, a.y));');
@@ -3422,13 +3443,19 @@ ${MELT.soft}
     lacquer: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [197, 1], def: ['D3_STRIP', 'D3_TWO'] },
     water: { text: WATER, out: 'd3FinO(d3Water(s, V))', lim: [160, 2] },
     glass: { text: FINA + GLASS + 'vec4 d3See(Surf s, vec3 V) { vec4 g = d3Glass(s, V); return d3Fin(g.rgb, g.a); }\n', out: 'd3See(s, V)', lim: [105, 1] },
-    haze: { lim: [54, 0] },
+    haze: { lim: [68, 0] },
     lamp: { lim: [15, 0] },
   };
-  const CUTLIM = { slab: 114, ball: 122, tube: 133, mixed: 133, own: 129 };   // (about 50 of it for edges and a line as smooth as a triangle's)
+  const CUTLIM = { slab: 148, ball: 156, rod: 164, ring: 169, tube: 170, mixed: 170, own: 163 };   // (about 50 of it for edges and a line as smooth as a triangle's, 35 for what the cut lays bare: d3Face)
   // a set's own text may name a shared uniform again (it stands in the head already): that name is dropped from its line
   const KNOWN = {}; for (const m of (UNI + VARY).matchAll(/(?:uniform|varying) (?:highp )?(\w+) ([^;]+);/g)) for (const n of m[2].split(',')) KNOWN[n.trim()] = m[1];
   const tidy = t => (t || '').replace(/\b(uniform|varying)\s+((?:(?:highp|mediump|lowp)\s+)?)(\w+)\s+([^;]+);/g, (all, q, p, type, names) => { const l = names.split(',').map(n => n.trim()).filter(n => KNOWN[n] !== type); return l.length ? `${q} ${p}${type} ${l.join(', ')};` : ''; });
+  // how many of the grain's pictures lie along one unit of a model on its cut: by its thickest wall, or the radius of what is solid
+  function grainOf(g) {
+    if (!g || !g.attributes.aCut) return 1; const D = g.userData; if (D.capK) return D.capK;
+    const a = g.attributes.aCut, w = D.box ? Math.max(...(D.box[1].x !== undefined ? D.box[1].toArray() : D.box[1])) : 1; let m = 0; for (let i = 0; i < a.count; i += 5) m = Math.max(m, Math.abs(Math.abs(a.getX(i)) - Math.abs(a.getY(i))) * w);
+    return (D.capK = m > 0 ? 1.1 / m : .2 / (D.thickMax || .2));
+  }
   const old = () => !!(THREE.COMPAT && THREE.COMPAT.rev < 150);   // (three.js r128, a developer's choice: no grain)
   function mat(family, o = {}) {
     const fam = family === 'dry' && o.gloss ? 'gloss' : family, F = FAM[fam], g = o.geo, A = g ? g.attributes : {};
@@ -3460,15 +3487,14 @@ ${MELT.soft}
     if (gr) { d.D3_GRAIN = 1; if (o.grain === true) is('D3_KTILE'); else d.D3_TILE = (+o.grain).toFixed(1); if (A.aUv && (o.grainUv !== undefined ? o.grainUv : o.grain === 1 || o.grain === 2)) is('D3_GUV'); }
     if (inside === 'own') is('D3_OWNIN');
     if (cap && (inside === 'tube' || inside === 'mixed')) is('D3_TAN');
-    if (cap) d.D3_CUTK = inside === 'own' ? '1.0' : 'sc';   // (the set's own test works in the model's units, ours in the view's)
-    if (cap) d.D3_YIELD = o.under ? `+ ${(1.5e-5 * o.under).toFixed(7)}` : '';   // (solids that run into each other are cut in the one plane: this one's face lies under)
-    if (cap && !o.body) is('D3_NOL');   // (no body of the set's: nobody asks for the place on the cut)
+    if (cap) d.D3_CUTK = inside === 'own' || inside === 'rod' || inside === 'ring' ? '1.0' : 'sc';   // (the set's own test and the rod's work in the model's units, the others in the view's)
+    if (cap) d.D3_YIELD = o.under ? `+ ${(3e-6 * o.under).toFixed(7)}` : '';   // (solids that run into each other are cut in the one plane: this one's face lies under)
     // the uniforms: D3.u's by reference, this material's own, then what the set gives over either
     const box = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], flat = [box[0].x !== undefined ? box[0].toArray() : box[0], box[1].x !== undefined ? box[1].toArray() : box[1]];
     const U = Object.assign({}, u, {
       uBox0: v3(...flat[0]), uBox1: v3(...flat[1]), uThickMax: v1((g && g.userData.thickMax) || 1), uFoot: v3(flat[0][0] + flat[1][0] / 2, flat[0][1], flat[0][2] + flat[1][2] / 2),
-      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uMelt: v2(1, 0), uShare: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
-      uCap: v4(.8, .7, .6, 1), uCapL: v4(.95, .9, .85, .006),
+      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uSwap: v2(1, 0), uShare: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
+      uCap: v4(.8, .7, .6, .22), uCapL: v4(.82, .73, .66, .006), uCapK: v1(cap ? grainOf(g) : 1), uRod: v3(1, 0, 1),
     }, fam === 'lamp' ? { uDot: v4(.01, 1.5, 24, 1) } : null, own);
     // the text
     const head = UNI + (F.half ? 'precision mediump float;\n' : ''), moveText = t => t.replace('D3_MOVE_TEXT', () => tidy(o.move));
@@ -3488,16 +3514,15 @@ ${MELT.soft}
     if (fam === 'glass' || fam === 'lamp') { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = fam === 'lamp' ? THREE.AdditiveBlending : THREE.NormalBlending; }
     if (fam === 'haze') m.depthWrite = false;
     m.toneMapped = false;
-    m.userData.d3 = { family: fam, cut, inside, pixelHaze: !!d.D3_HPX, leave: !!o.leave, soft: smooth };
-    if (smooth) cover(m, true);
+    m.userData.d3 = { glass: m.transparent, family: fam, cut, inside, pixelHaze: !!d.D3_HPX, leave: !!o.leave, soft: smooth };
+    if (smooth) cover(m);
     return m;
   }
   // a surface's alpha as how many of a pixel's samples it takes (alpha to coverage, a state of the card: no other program). What is
   // drawn keeps the larger alpha of the two, so a soft edge over something solid leaves no thin place in the picture's own alpha
-  function cover(m, on) {
-    if (m.alphaToCoverage === on) return;
-    m.alphaToCoverage = on; m.blending = on ? THREE.CustomBlending : THREE.NormalBlending;
-    if (on) { m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendEquationAlpha = THREE.MaxEquation; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor; }
+  function cover(m) {
+    m.alphaToCoverage = true; m.blending = THREE.CustomBlending;
+    m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendEquationAlpha = THREE.MaxEquation; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor;
   }
 
   // ======================================================= a change of level ==
@@ -3507,22 +3532,29 @@ ${MELT.soft}
   //   a figure: D3.melt(material, how long it has been there, how long it is over its time), both in decades; Infinity: long ago, or
   //     -Infinity: not over. A material that is not soft becomes so for as long as it lasts
   //   a crowd: each copy by its own iWin (its last Z plus meltW: draw it until then), a grown one coming in the same way; the
-  //     material: D3.melting(material, whether any copy is changing)
+  //     material: D3.melting(material, whether any copy is changing). The finer level is drawn after the coarser (renderOrder, + .01 a
+  //     level) and lies a hair nearer until the old one has gone: so it comes in over it, and the old one leaves behind it
   const MELT_S = .3, WZ = new Float64Array(158);
   function meltW(Z) {   // (a table of the clock's own rate, every tenth of a decade; without the clock, a middling one)
     if (typeof diveRate !== 'function') return .015;
     if (!WZ[0]) for (let i = 0; i < 158; i++) { const z = Math.max(-8.4, 7.3 - i * .1); WZ[i] = Math.min(.035, Math.max(.008, MELT_S * diveRate(diveTAt(z)))); }
     const x = Math.min(156.999, Math.max(0, (7.3 - Z) * 10)), i = Math.floor(x); return WZ[i] + (WZ[i + 1] - WZ[i]) * (x - i);
   }
-  const melting = (m, on) => { const k = m.userData.d3; if (k && !k.soft && !m.transparent) cover(m, on); };
+  // (while a level changes its material blends, drawn after all that is whole; a state of the card, no other program. Then it is as it was)
+  function melting(m, on) {
+    const k = m.userData.d3; if (!k || k.glass || (m.transparent && !k.melts) || !!k.melts === !!on) return;
+    k.melts = !!on; m.transparent = !!on; m.alphaToCoverage = !on && k.soft;
+    if (on) { m.blending = THREE.CustomBlending; m.blendEquation = m.blendEquationAlpha = THREE.AddEquation; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; }
+    else if (k.soft) cover(m); else m.blending = THREE.NormalBlending;
+  }
   function melt(m, here, over, w) {
-    const U = m.uniforms && m.uniforms.uMelt; if (!U) return; const a = Math.min(1, here / w), b = Math.max(0, over / w);
+    const U = m.uniforms && m.uniforms.uSwap; if (!U) return; const a = Math.min(1, here / w), b = Math.max(0, over / w);
     U.value.set(a, b); melting(m, a < .5 || b > .5);
   }
   // what a material may cost a pixel (section 4): { f, reads }
   function limit(m) {
     const k = m.userData.d3, l = FAM[k.family].lim;
-    return { f: l[0] + (k.inside ? CUTLIM[k.inside] : 0) + (k.cut === 'plane' ? 10 : 0) + (k.pixelHaze ? 74 : 0) + (k.leave ? (k.pixelHaze ? 14 : 0) + (k.inside ? 7 : 16) : 0), reads: l[1] };
+    return { f: l[0] + (k.inside ? CUTLIM[k.inside] : 0) + (k.cut === 'plane' ? 10 : 0) + (k.pixelHaze ? 88 : 0) + (k.leave ? (k.pixelHaze ? 14 : 0) + (k.inside ? 17 : 16) : 0), reads: k.inside ? Math.max(2, l[1]) : l[1] };
   }
 
   // ==================================================== the grain and the noise ==
@@ -4511,8 +4543,9 @@ function* stLanding(key, k0, k1, hand, share, o = {}) {
 //   does, and the next finer ones come in between them once they stand 5 px apart, so it never thins to a hatch. The largest power of
 //   ten it holds is drawn as a bar, its value over it at zero.
 //   The ladder: a power of ten a tick, 10^7 m at the top to 10^-9 m, every third one named in plain units; the bead stands at the
-//   width of the view, the way fallen so far is bright. The landmarks are dots at their true sizes; of their names at most two
-//   show, never on each other: the one the words are at (SCALE_SAID) and, faint, the one that comes next.
+//   width of the view, the way fallen so far is bright: it is the only marker. The landmarks are short ticks on the other side, at their
+//   true sizes; of their names at most two show, never on each other: the one the words are at (SCALE_SAID) and, paler, the one
+//   that comes next. A name lights up only while the bead stands at it.
 //   Where: on a page the ladder stands at the right edge and the ruler under the view, clear of the story's panel (layout); in a
 //   headset both are one block 30 degrees to the right of the focus, over the slab, turned to face you where it stands.
 //
@@ -4525,13 +4558,13 @@ function* stLanding(key, k0, k1, hand, share, o = {}) {
 //   scaleLadY(L), scaleLadZ(y): the ladder's height of a log10 size, and back. scaleHit(x, y, loose): what a point of the
 //   group's plane lies on (engine/e4_explore.js). scaleReadout(Z): the words of the HTML and canvas twins.
 const SCALE = {
-  win: 0.6, y: -0.76, nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus)
+  win: 0.6, y: -0.76, low: 76, nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus; low: on a wide page, its place over the window's foot, CSS px: just over the timeline, out of the middle)
   // a headset: the block's middle (view units from the focus: 30 degrees to the right of you, 1.32 m off, 9 degrees under your eyes),
   // then in its own plane the ruler's half length and height, the spine, the ladder's top and foot, a letter's cell and the ruler's
-  xr: { at: [1.8, 1.4, 0.2], win: 0.6, ry: -0.86, lx: -0.2, top: 0.9, bot: -0.5, cell: 0.125, value: 0.15 },
+  xr: { at: [1.8, 1.42, 0.2], win: 0.6, ry: -0.98, lx: -0.2, top: 0.95, bot: -0.42, cell: 0.125, value: 0.15 },
   cell: 22, value: 25,       // (a page's: a line's cell, the ruler's, CSS px; the letters are 0.7 of it)
   line: [1.6, 2.6], fine: [5, 14],  // (px: a line's least width on a page, in an eye; the least distance of two divisions, and where the finest are in full)
-  shade: { page: 0.6, vr: 0.5, ar: 0.95 },   // (how dark the shade under lines and letters is)
+  shade: { page: 0.8, vr: 0.72, ar: 0.95 },   // (how dark the shade under lines and letters is)
   eye: [0.863, 3.75],        // (an eye's picture: 1 / tan of half its height, and the block's distance in units: only for which divisions show)
   lay: { len: 1.2, rx: -0.6, ry: -0.76, lx: 1.05, top: 0.82, per: 0.0987, phone: 0, cell: 0.055, value: 0.0625, u: 0.0025, side: 1 },
 };
@@ -4566,26 +4599,26 @@ const scaleLadZ = y => SCALE.nTop - (SCALE.lay.top - y) / SCALE.lay.per;
 // the read-out: [the band's name, 'This view: about 3 km across'] (at most 10 Hz on a page: the engine asks)
 const scaleReadout = Z => [diveBandAtZ(Z).name, diveView(Math.pow(10, Z))];
 // The names at Z: SCALE_NAMES[i] = [height, strength, brightness] of landmark i. One hands over to the next in the 1.4 s before the words
-// reach it: the old one goes out, then the next slides from where it waited, clear of the old one, to its own dot and lights
-// up, then the one after it comes in, faint. By Z alone, so a jump and the walk of explore give the same.
+// reach it: the old one goes out, then the next slides from where it waited, clear of the old one, to its own place, then the one after it comes in, faint. By Z alone, so a jump and the walk of explore give the same.
 const SCALE_NAMES = SCALE_MARKS.map(() => new Float64Array(3));
-const SCALE_WAIT = 0.7;     // (the coming one's strength)
+const SCALE_WAIT = 0.82;     // (the coming one's strength)
 const SCALE_TURN = (() => {
   const T = []; for (const [key, t] of SCALE_SAID) { const i = SCALE_MARKS.findIndex(m => m.key === key); if (i >= 0) T.push({ i, a: t ? diveZ(t - 1.4) : 99, b: t ? diveZ(t) : 98 }); }
   return T;
 })();
 const scaleSs = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+const scaleLit = (Z, i) => 1 - scaleSs(Math.abs(Z - SCALE_MARKS[i].L), 0.3, 0.7);   // (how near the bead is to landmark i)
 function scaleNames(Z) {
   for (const n of SCALE_NAMES) n[1] = 0;
   let c = 0; while (c + 1 < SCALE_TURN.length && Z < SCALE_TURN[c + 1].a) c++;
   const G = SCALE.lay, gap = 1.95 * G.cell, T = SCALE_TURN[c], u = Math.max(0, Math.min(1, (T.a - Z) / (T.a - T.b)));
   const clear = (y, y0) => (Math.abs(y - y0) >= gap ? y : y0 + (y > y0 ? gap : -gap));   // (y, or as near it as leaves y0's name free)
   const me = SCALE_NAMES[T.i], y = scaleLadY(SCALE_MARKS[T.i].L), old = c ? SCALE_TURN[c - 1] : null, nx = SCALE_TURN[c + 1];
-  me[0] = y; me[1] = 1; me[2] = 1;
+  me[0] = y; me[1] = 1; me[2] = scaleLit(Z, T.i);
   if (old && u < 1) {
     const y0 = scaleLadY(SCALE_MARKS[old.i].L), o = SCALE_NAMES[old.i], on = scaleSs(u, 0.35, 0.9);
-    o[0] = y0; o[1] = 1 - scaleSs(u, 0, 0.45); o[2] = 1;
-    me[0] = y + (clear(y, y0) - y) * (1 - scaleSs(u, 0.45, 0.85)); me[1] = SCALE_WAIT + (1 - SCALE_WAIT) * on; me[2] = on;
+    o[0] = y0; o[1] = 1 - scaleSs(u, 0, 0.45); o[2] = scaleLit(Z, old.i);
+    me[0] = y + (clear(y, y0) - y) * (1 - scaleSs(u, 0.45, 0.85)); me[1] = SCALE_WAIT + (1 - SCALE_WAIT) * on; me[2] *= on;
   }
   if (nx) { const n = SCALE_NAMES[nx.i]; n[0] = clear(scaleLadY(SCALE_MARKS[nx.i].L), y); n[1] = SCALE_WAIT * (c ? scaleSs(u, 0.75, 1) : 1); n[2] = 0; }
 }
@@ -4605,7 +4638,7 @@ SETS.scale = function (K) {
   const NT = SCALE.nTop, ND = 18, NP = SCALE.nTop - SCALE.nBot + 1, MK = SCALE_MARKS, NM = Math.max(1, MK.length), NG = 121;
   const v3 = c => new THREE.Color(c[0], c[1], c[2]);
   // (uR: the ruler's left end, height, length, log10 of the metres it spans; uL: the ladder's spine, top, a decade, the foot's;
-  // uL.w: how strong the dots with no name are; uG: the finest divisions' distance as a share of the ruler, in px, a px of the layout in units, the names' strength;
+  // uL.w: how strong the landmarks' ticks with no name are; uG: the finest divisions' distance as a share of the ruler, in px, a px of the layout in units, the names' strength;
   // uT: a line's cell, the ruler's, the shade, a phone; uN: the names; uSharp: the letters' mip bias, a line's least width and half its soft edge, px)
   const U = {
     uZ: DIVE.u.uZ, uR: { value: new THREE.Vector4() }, uL: { value: new THREE.Vector4() }, uG: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector4() },
@@ -4613,7 +4646,7 @@ SETS.scale = function (K) {
   };
   // ---- the parts, each a quad: aK (kind, a, b, under: 1 the shade), aC (the corner, -1 to 1), aW (a text's shape, its cells high), uv
   //   0 a division: a = its number;  1 the ruler's edge;  2 the bar to 10^a m;  3 the ladder's spine: a = 0 fallen, 1 to come;
-  //   4 its tick at 10^a m;  5 a landmark's dot: a = its log10, b = its number;  6 the bead;  7 a name's hairline: b;
+  //   4 its tick at 10^a m;  5 a landmark's tick: a = its log10, b = its number;  6 the bead;  7 a name's hairline: b;
   //   8 the bar's value: a;  9 a tick's value: a;  10 a landmark's name: b
   const P = [];
   for (const under of [1, 0]) {
@@ -4639,7 +4672,7 @@ SETS.scale = function (K) {
   for (const v of vals) text(8, v.n, 0, v.r);
   for (const v of vals) if (v.n >= SCALE.nBot && v.n <= NT && v.n % 3 === 0) text(9, v.n, 0, v.r);
   names.forEach((r, i) => text(10, MK[i].L, i, r));
-  const NQ = P.length, aC = new Float32Array(NQ * 12), aK = new Float32Array(NQ * 16), aW = new Float32Array(NQ * 8), uv = new Float32Array(NQ * 8), ix = [];
+  const WIDE = Math.max(4, ...names.map(r => r[2] / 40)), NQ = P.length, aC = new Float32Array(NQ * 12), aK = new Float32Array(NQ * 16), aW = new Float32Array(NQ * 8), uv = new Float32Array(NQ * 8), ix = [];
   P.forEach((q, i) => {
     aC.set([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 12 * i); const t = q.uv || [0, 0, 0, 0]; uv.set([t[0], t[1], t[2], t[1], t[2], t[3], t[0], t[3]], 8 * i);
     for (let j = 0; j < 4; j++) { aK.set([q.k, q.a, q.b, q.under], 16 * i + 4 * j); aW.set([q.asp || 0, q.h || 0], 8 * i + 2 * j); }
@@ -4658,8 +4691,8 @@ void main() {
   float k = aK.x, px = uG.z, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol; vT = vec3(uv, 0.0); vS = vec4(0.0);
   if (k > 7.5) {                                      // the texts
     float h = uT.x, w; vec2 p;
-    if (k < 8.5) {                                    // (over the bar's own end, at zero, where it stands still: letters that slide with a division crawl. One goes, then the next comes)
-      float s = pow(10.0, aK.y - uR.w); a = ss(0.087, 0.1, s) * (1.0 - ss(0.76, 0.87, s)); h = uT.y; w = h * aW.x;
+    if (k < 8.5) {                                    // (over the bar's own end, at zero, where it stands still: letters that slide with a division crawl. One value turns into the next in its place, in a sixth of a second or less: the ruler never stands there without a number)
+      float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); h = uT.y; w = h * aW.x;
       p = vec2(uR.x - 0.25 * h + 0.5 * (position.x + 1.0) * w, uR.y + 15.0 * px + 0.5 * (position.y + 1.0) * h);
     } else if (k < 9.5) {
       a = 0.8 * (1.0 - uT.w); h *= 0.86; w = h * aW.x; p = vec2(uL.x - 13.0 * px - 0.5 * (1.0 - position.x) * w + 0.25 * h, ladY(aK.y) + 0.5 * position.y * h);
@@ -4679,7 +4712,7 @@ void main() {
     A = vec2(uR.x + uR.z * s, uR.y); B = A + vec2(0.0, h * px);
   } else if (k < 1.5) { A = uR.xy; B = A + vec2(uR.z, 0.0); a = 0.75; }
   else if (k < 2.5) {
-    float s = pow(10.0, aK.y - uR.w); a = ss(0.08, 0.1, s) * (1.0 - ss(0.8, 1.0, s)); A = uR.xy;   // (the next, ten times shorter, comes in as it goes)
+    float s = pow(10.0, aK.y - uR.w); a = ss(0.086, 0.094, s) * (1.0 - ss(0.88, 0.97, s)); A = uR.xy;   // (the next, ten times shorter, comes in as it goes)
     B = A + vec2(uR.z * min(s, 1.0), 0.0); wide = 3.2;
   } else if (k < 3.5) {
     float b = ladY(clamp(uZ, ${SCALE.nBot.toFixed(1)}, ${(NT + 0.3).toFixed(1)}));
@@ -4687,7 +4720,7 @@ void main() {
   } else if (k < 4.5) {
     float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y)); B = A - vec2((big > 0.5 ? 9.0 : 5.0) * px, 0.0); a = (aK.y > uZ ? 0.9 : 0.6) * (big > 0.5 ? 1.0 : 0.7);
   } else if (k < 5.5) {
-    vec3 n = uN[int(aK.z + 0.5)]; A = B = vec2(uL.x, ladY(aK.y)); c = mix(uCol, uLit, n.z * n.y); round = mix(4.0, 6.5, n.y); a = max((aK.y > uZ ? 0.9 : 0.6) * uL.w, n.y);
+    vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(6.0 * px, 0.0); c = mix(uCol, uLit, n.z * n.y); a = max((aK.y > uZ ? 0.8 : 0.5) * uL.w, 0.9 * n.y);
   } else if (k < 6.5) { A = B = vec2(uL.x, ladY(uZ)); c = uLit; round = 12.0; }
   else {                                              // from the dot to its name, wherever that waits
     vec3 n = uN[int(aK.z + 0.5)]; a = 0.8 * n.y * uG.w; A = vec2(uL.x + 5.0 * px, ladY(aK.y)); B = vec2(uL.x + 18.0 * px, n.x); c = mix(uCol, uLit, n.z);
@@ -4697,7 +4730,7 @@ void main() {
   // as the layout asks and never under uSharp.y of them
   vec4 q = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B), 0.0, 1.0);
   float u = q.w / (uPx * projectionMatrix[1][1]), hw = 0.5 * (round > 0.0 ? max(round * px / u, 3.5) : max(max(wide, 1.3) * px / u, uSharp.y));
-  vec2 d = B - A; float l = length(d), hl = 0.5 * l / u, e = aK.w > 0.5 ? 1.0 + 5.0 * px / u : uSharp.z + 0.25;
+  vec2 d = B - A; float l = length(d), hl = 0.5 * l / u, e = aK.w > 0.5 ? 1.0 + 7.0 * px / u : uSharp.z + 0.25;
   d = l > 1e-9 ? d / l : vec2(1.0, 0.0); vec2 o = vec2((hw + e) * position.y, (hl + (round > 0.0 ? hw : 0.0) + e) * position.x);
   vS = vec4(o, hw, round > 0.0 ? -e : hl); vC = vec4(aK.w > 0.5 ? vec3(-e) : c, a);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B) + u * (d * o.y + vec2(-d.y, d.x) * o.x), 0.0, 1.0);
@@ -4750,14 +4783,14 @@ void main() {
     // (a phone's chapter title stands in the middle down to 104 px: upright, the ladder starts below it; on its side, where there is
     // width and no height, it stands right of the title, from under the top bar to over the subtitles)
     const phone = w < 640 || h < 500 ? 1 : 0, lying = phone && w > h, xR = (1 - _s0.x) / bx, xL = (-1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
-    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = 6.1 * cell;   // (the longest name's width)
-    G.cell = cell; G.value = SCALE.value * u; G.u = u; G.phone = phone; G.ry = SCALE.y;
+    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = WIDE * cell;   // (the longest name's width)
+    G.cell = cell; G.value = SCALE.value * u; G.u = u; G.phone = phone; G.ry = phone ? SCALE.y : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
     G.lx = lying ? Math.min(330 * u, right - names) : right - names - 16 * u;
     // the ruler: under the focus, as long as leaves the panel and the ladder's units free
     const from = Math.max(xL + 24 * u, phone ? -9 : panelX(w, h) * 2 / (bx * w) + xL + 28 * u), to = phone ? xR - 24 * u : G.lx - 4.6 * cell;
     G.len = Math.min(2 * SCALE.win, Math.max(0.5, to - from)); G.rx = Math.max(from, Math.min(to - G.len, -0.5 * G.len));
     G.top = lying ? yT - 72 * u : phone ? yT - 128 * u : Math.min(SCALE.top, yT - 84 * u);
-    G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 150) * u : phone ? SCALE.y + 60 * u : SCALE.y)) / (NT - SCALE.nBot));
+    G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 150) * u : phone ? SCALE.y + 60 * u : G.ry)) / (NT - SCALE.nBot));
     return G.len / u;
   }
   return Object.assign(set, {
@@ -5126,7 +5159,8 @@ SETS.city = function (K) {
     L, Lkey, child: diveChild('city'), files: ['city'], far: 'C1', prime: [], labels: [],
     build() { P.length = 0; return built(); },
     drawn: Z => Z <= HAND && Z > zAt(480),
-    update(S) { const Z = S.dz; light(Z); for (const p of P) { const on = p.mesh.visible = here(p, Z); if (!on) continue; if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.melt || p.from === UP[0]) D3.melt(p.mat, p.from === FINE ? FINE - Z : p.from === UP[0] ? (UP[0] - Z) * D3.meltW(Z) / .06 : Infinity, p.to === FINE ? FINE - Z : -Infinity, D3.meltW(Z)); }
+    update(S) { const Z = S.dz; light(Z); for (const p of P) { const on = p.mesh.visible = here(p, Z); if (!on) continue; if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.melt || p.from === UP[0]) D3.melt(p.mat, p.from === FINE ? FINE - Z : p.from === UP[0] ? (UP[0] - Z) * D3.meltW(Z) / .06 : Infinity, p.to === FINE ? FINE - Z : -Infinity, D3.meltW(Z));
+        p.mesh.renderOrder = p.mat.userData.d3.melts ? p.from === FINE ? 8.7 : 8.6 : p.order || 0; }   // (while it melts it is drawn over the painted ground, which blends too)
       // (while the houses and woods are still flat the ground lies up to 12 m of depth under them, or it would flicker through them)
       { const h = Z <= UP[0] ? 12 * (1 - born(Z)) : 0; for (const m of lay) { m.polygonOffset = h > 0; m.polygonOffsetUnits = 14e4 * h / Math.pow(10, Z); } } },
     load(Z) { return P.filter(p => here(p, Z)).map(p => ({ family: p.mat.userData.d3.family, share: typeof p.share === 'function' ? p.share(Z) : p.share, over: p.over || 1.05, ops: D3.ops(p.mat).f, name: p.name })); },
@@ -5512,7 +5546,7 @@ SETS.body = function (K) {
       body = FORMS.figure('person.body', yield* diveMats('person.body', l => skin(FORMS.geo('person.body', l)))); yield; trunk = FORMS.figure('person.trunk', yield* diveMats('person.trunk', l => skin(FORMS.geo('person.trunk', l)))); yield;
       const veil = () => ({ uVeil: { value: new THREE.Vector2(0, 1) } }), mesh = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; o.matrixAutoUpdate = false; G.add(o); return o; };
       G.add(body, trunk); glass = mesh(g0, thin(g0, veil()), 'person.glass'); yield; lid = mesh(gl, skin(gl), 'person.lid'); yield; lid.userData = { skin: lid.material, thin: thin(gl, veil()) }; lid.userData.alt = [lid.userData.thin]; yield;   // (alt: what it is drawn with too, sent to the card with it)
-      trio = [glass.material, lid.userData.thin, lid.userData.skin]; for (const m of trio) m.uniforms.uMelt = trunk.children[0].material.uniforms.uMelt;   // (the lid comes in with the trunk it closes)
+      trio = [glass.material, lid.userData.thin, lid.userData.skin]; for (const m of trio) m.uniforms.uSwap = trunk.children[0].material.uniforms.uSwap;   // (the lid comes in with the trunk it closes)
       glass.renderOrder = lid.renderOrder = 4;   // over what lies in the body
       own = [body, trunk].flatMap(g => g.children).concat(glass, lid); for (const o of own) set.mats.push(o.material); set.mats.push(lid.userData.thin);
       more = [person]; more.push(yield* diveOf(D3_BLANKET(set, K2, F))); yield; more.push(yield* diveOf(D3_INNER(set, K2, F))); G.traverse(o => { if (o.geometry && !set.prime.includes(o.geometry)) set.prime.push(o.geometry); });
@@ -5617,8 +5651,8 @@ function* D3_CELLS(set, K, F) {
 // file takes its place at this path. The liver's cut face: a dark floor and one hollow six-sided block a lobule, their tops riding in the plane.
 SETS.lobule = function (K) {
   const Rd = PL.body.Rd, dc = PL.body.Fo[2] - PL.body.C[2], FIELD = .0128;
-  // the radius (m) of the cut the plane makes in the liver's dome at Z: 0 until it reaches the dome's top
-  const cutR = Z => { const h = dc + D3.u.uPlane.value * Math.pow(10, Z) / 2; return h < Rd ? Math.sqrt(Rd * Rd - h * h) : 0; };
+  // the radius (m) of the cut the plane makes in the liver's dome at Z: -1 until it reaches the dome's top
+  const cutR = Z => { const h = dc + D3.u.uPlane.value * Math.pow(10, Z) / 2; return h < Rd ? Math.sqrt(Rd * Rd - h * h) : -1; };
   const HAND = -2.72;   // (Z: our own block gives way to its cells: cells.js)
   return stStand(K, 'lobule', { files: ['tissue', 'cells'], far: 'lob.far3', *parts(F, L, set) {
     const U = Math.pow(10, L) / 2, top = [.40, .11, .085], floor = [.16, .02, .02], S = PL.lob.seeds, R = 1e-3 / Math.sqrt(3), hex = r => Array.from({ length: 6 }, (_, k) => [r * Math.sin(k * Math.PI / 3), r * Math.cos(k * Math.PI / 3)]);
@@ -5626,10 +5660,11 @@ SETS.lobule = function (K) {
     const down = m => { for (let i = 0; i < m.p.length; i += 3) { m.p[i + 1] = -m.p[i + 1]; } return m; };
     const block = () => new StMesh().prism(hex((R - 1.6e-5) / U), -3.5e-4 / U, 0, { col: top, rough: .5, side: { col: [.30, .07, .06] } }, hex(1.1e-4 / U));
     const g = yield* new StMesh().ringing(40, 72, (j, i) => { const r = j === 0 ? 0 : j < 12 ? FIELD * j / 11 : FIELD * (j === 12 ? 1.0002 : Math.pow(.031 / FIELD, (j - 12) / 27)), a = 2 * Math.PI * i / 72; return [[r * Math.cos(a) / U, j < 12 ? 3.5e-4 / U : 0, r * Math.sin(a) / U], [0, 1, 0], { col: j < 12 ? floor : stLerp(top, floor, .16), rough: .5 }]; });
-    const uCutR = { value: 0 }, body = 'uniform float uCutR; void d3Body(inout Surf s, vec3 L) { float x = uCutR * uCutR - dot(vP.xz, vP.xz); d3Cov *= clamp(1.5 + x / max(fwidth(x), 1e-9), 0.0, 1.0); }';   // (a pixel past the cut's rim: the dome lies whole under it there)
-    const ride = (geo, o) => D3.mat('wet', Object.assign({ geo, cut: 'ride', body, uniforms: { uCutR }, side: THREE.DoubleSide }, o));
-    const scale = (Z, Um) => { const s = Math.pow(10, L - Z); Um.uScale.value = s; Um.uField.value = 1e6; uCutR.value = cutR(Z) / U * s; };
-    // (from: a melt and a bit before the dome opens, .018 decades there by D3.meltW, whose table is not made in a build's turn: they are whole by then, no dark hole)
+    const uCutR = { value: 0 }, body = 'uniform float uCutR; void d3Body(inout Surf s, vec3 L) { float r = dot(vP.xz, vP.xz), x = uCutR - r, k = smoothstep(0.3, 0.95, r / uCutR); d3Cov *= clamp(1.5 + x / max(fwidth(x), 1e-9), 0.0, 1.0); s.alb = mix(s.alb, vec3(0.30, 0.055, 0.045), k); s.N = mix(s.N, vec3(0.0, 1.0, 0.0), k); }';   // (a pixel past the cut's rim: the dome lies whole under it there; towards the rim they take the dome's own colour and slope, so no disc lies on it)
+    const move = 'uniform float uCutR; void d3Move(inout vec3 p, inout vec3 n, vec4 at, vec4 q) { vec2 c = (at.xz + p.xz) * uScale; p.y *= 1.0 - smoothstep(0.3, 0.8, dot(c, c) / max(uCutR, 1e-9)); }';   // (and lie ever flatter: at the rim there is no depth to look into)
+    const ride = (geo, o) => D3.mat('wet', Object.assign({ geo, cut: 'ride', body, uniforms: { uCutR }, move, side: THREE.DoubleSide }, o));
+    const scale = (Z, Um) => { const s = Math.pow(10, L - Z); Um.uScale.value = s; Um.uField.value = 1e6; const R = cutR(Z) / U * s; uCutR.value = R * Math.abs(R); };
+    // (from: a melt and a bit before the dome opens, .018 decades there by D3.meltW, whose table is not made in a build's turn: they are whole by then, no dark hole: what makes room never does so before what fills it has come in)
     const open = Math.log10(2 * (Rd - dc) / .4), from = open + .022, blocks = S.map((p, i) => ({ p: [p[0] / U, 0, p[1] / U], tint: [.93 + .07 * stHash(i, 1), .9 + .1 * stHash(i, 2), .9 + .1 * stHash(i, 3)], i }));
     yield; const ground = yield* g.geoing(); yield; const b0 = yield* down(block()).geoing(); yield; const rest = yield* stCrowding(b0, blocks.filter(b => b.i)); yield; const b1 = yield* down(block()).geoing(); yield; const ours = yield* stCrowding(b1, blocks.filter(b => !b.i)); yield;
     return [
@@ -6016,7 +6051,7 @@ SETS.nucleus = function (K) {
       const J = yield* runs(xr);
       for (const [l, w] of px.entries()) {
         const few = w >= 5; for (const [I, src, tag] of inner && l === 2 ? [[J[l].filter(e => e[0] < c.n), FORMS.geo(c.of, l), ''], [J[l].filter(e => e[0] >= c.n), FORMS.geo(c.of + '.in'), ' in']] : [[J[l], FORMS.geo(c.of, l), '']]) {
-          yield; const r = yield* (few ? nucRun : dnaRun)(`${name} ${l}${tag}${xr ? '' : ' page'}`, src, I, arrays, g => plain(g, w < 20 ? 1 : 128, w < 20 ? 1 : .3, w > 200), 1); if (r) { if (!few) D3.melting(r.q.material, true); r.xr = xr; r.l = l; r.tag = tag; R.push(r); set.group.add(r.q); set.mats.push(r.q.material); set.prime.push(...r.G); }
+          yield; const r = yield* (few ? nucRun : dnaRun)(`${name} ${l}${tag}${xr ? '' : ' page'}`, src, I, arrays, g => plain(g, w < 20 ? 1 : 128, w < 20 ? 1 : .3, w > 200), 1 + .01 * (px.length - l)); if (r) { r.xr = xr; r.l = l; r.tag = tag; R.push(r); set.group.add(r.q); set.mats.push(r.q.material); set.prime.push(...r.G); }
         }
       }
     }
@@ -6133,10 +6168,12 @@ function* dnaRun(name, src, items, at, mat, order) {
     for (const k in A) g.setAttribute(k, new THREE.InterleavedBufferAttribute(A[k][0], A[k][1], o * A[k][1], A[k][2])); g.userData = Object.assign({}, src.userData, { leave: null }); g.boundingSphere = src.boundingSphere; g.instanceCount = 0; G.push(g);
   }
   yield; const q = new THREE.Mesh(G[0], mat(G[0])), tris = src.userData.tris; q.name = name; q.frustumCulled = false; q.visible = false; q.renderOrder = order || 0;
+  const ends = Float64Array.from(I, e => e[2]).sort(), past = z => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (ends[m] < z) a = m + 1; else b = m; } return a; };   // (how many end before z)
   return { q, G, n, tris, at(Z) {
     const z = Z + D3.meltW(Z);   // (one whose time is over stays while the next level comes in over it: D3.melt)
     let a = 0, b = n; while (b > 0 && I[b - 1][1] < Z) b--; while (a < b && I[a][2] >= z) a++; q.visible = b > a; if (b <= a) return;
     let s = from.length - 1; while (from[s] > a) s--; q.geometry = G[s]; G[s].instanceCount = b - from[s];
+    D3.melting(q.material, I[b - 1][1] < z || past(z) > past(Z));
   } };
 }
 const dnaSum = L => { let draws = 0, tris = 0; for (const l of L) if (l.q.visible) { draws++; tris += l.q.geometry.instanceCount * l.tris; } return { draws, tris }; };
@@ -6149,7 +6186,7 @@ function* dnaCrowd(name, o) {
   for (let l = 0; l <= last; l++) {
     yield; const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
     yield; I.sort((p, q) => q[1] - p[1] || p[0] - q[0]); const half = l && l < last && I.length > 60 ? I.length >> 1 : I.length;   // (the crowded levels in two runs)
-    for (const J of [I.slice(0, half), I.slice(half)]) { yield; const r = yield* dnaRun(`${name} ${l}`, FORMS.geo(c.of, l), J, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]], ...more }, g => { const m = o.mat(l, g, last); if (l < last || o.grown) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, o.order); if (r) L.push(r); }
+    for (const J of [I.slice(0, half), I.slice(half)]) { yield; const r = yield* dnaRun(`${name} ${l}`, FORMS.geo(c.of, l), J, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]], ...more }, g => { const m = o.mat(l, g, last); if (l < last || o.grown) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, (o.order || 0) + .01 * (last - l)); if (r) L.push(r); }
   }
   return { meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), of: c.of, P, at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L) };
 }

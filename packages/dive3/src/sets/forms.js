@@ -146,7 +146,7 @@ const FORMS = (() => {
   }
   // a material a level: each level has its own box (uBox0, uBox1). One given twice is copied, the shared uniforms still shared
   const each = (L, mat) => { const had = []; return i => {
-    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 }, uMelt: { value: new THREE.Vector2(1, 0) } }); }
+    let m = mat(i); if (had.includes(m)) { const U = m.uniforms || {}, [a, b] = L[i].userData.box, v = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }); m = m.clone(); m.uniforms = Object.assign({}, U, { uBox0: v(...a), uBox1: v(...b), uFoot: v(a[0] + b[0] / 2, a[1], a[2] + b[2] / 2), uThickMax: { value: L[i].userData.thickMax }, uMorph: { value: 1 }, uBorn: { value: 1 }, uSwap: { value: new THREE.Vector2(1, 0) } }); }
     had.push(m); return m;
   }; };
   function figure(name, mat) {
@@ -195,7 +195,7 @@ const FORMS = (() => {
     m.defines = m.defines || {}; if (!m.defines.D3_GROWN) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m;
   }
   function swarm(name, mat, px0) {
-    const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); G.add(o); return o; });
+    const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); o.renderOrder = .01 * (last - i); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
     // the prefix that has not left (one that gives way to the next level stays while the two melt over: D3.meltW); the shader hides
     // those not born yet. Gives how many copies are drawn

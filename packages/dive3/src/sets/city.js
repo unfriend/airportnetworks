@@ -130,7 +130,8 @@ SETS.city = function (K) {
     L, Lkey, child: diveChild('city'), files: ['city'], far: 'C1', prime: [], labels: [],
     build() { P.length = 0; return built(); },
     drawn: Z => Z <= HAND && Z > zAt(480),
-    update(S) { const Z = S.dz; light(Z); for (const p of P) { const on = p.mesh.visible = here(p, Z); if (!on) continue; if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.melt || p.from === UP[0]) D3.melt(p.mat, p.from === FINE ? FINE - Z : p.from === UP[0] ? (UP[0] - Z) * D3.meltW(Z) / .06 : Infinity, p.to === FINE ? FINE - Z : -Infinity, D3.meltW(Z)); }
+    update(S) { const Z = S.dz; light(Z); for (const p of P) { const on = p.mesh.visible = here(p, Z); if (!on) continue; if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.melt || p.from === UP[0]) D3.melt(p.mat, p.from === FINE ? FINE - Z : p.from === UP[0] ? (UP[0] - Z) * D3.meltW(Z) / .06 : Infinity, p.to === FINE ? FINE - Z : -Infinity, D3.meltW(Z));
+        p.mesh.renderOrder = p.mat.userData.d3.melts ? p.from === FINE ? 8.7 : 8.6 : p.order || 0; }   // (while it melts it is drawn over the painted ground, which blends too)
       // (while the houses and woods are still flat the ground lies up to 12 m of depth under them, or it would flicker through them)
       { const h = Z <= UP[0] ? 12 * (1 - born(Z)) : 0; for (const m of lay) { m.polygonOffset = h > 0; m.polygonOffsetUnits = 14e4 * h / Math.pow(10, Z); } } },
     load(Z) { return P.filter(p => here(p, Z)).map(p => ({ family: p.mat.userData.d3.family, share: typeof p.share === 'function' ? p.share(Z) : p.share, over: p.over || 1.05, ops: D3.ops(p.mat).f, name: p.name })); },

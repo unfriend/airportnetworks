@@ -213,7 +213,7 @@ SETS.nucleus = function (K) {
       const J = yield* runs(xr);
       for (const [l, w] of px.entries()) {
         const few = w >= 5; for (const [I, src, tag] of inner && l === 2 ? [[J[l].filter(e => e[0] < c.n), FORMS.geo(c.of, l), ''], [J[l].filter(e => e[0] >= c.n), FORMS.geo(c.of + '.in'), ' in']] : [[J[l], FORMS.geo(c.of, l), '']]) {
-          yield; const r = yield* (few ? nucRun : dnaRun)(`${name} ${l}${tag}${xr ? '' : ' page'}`, src, I, arrays, g => plain(g, w < 20 ? 1 : 128, w < 20 ? 1 : .3, w > 200), 1); if (r) { if (!few) D3.melting(r.q.material, true); r.xr = xr; r.l = l; r.tag = tag; R.push(r); set.group.add(r.q); set.mats.push(r.q.material); set.prime.push(...r.G); }
+          yield; const r = yield* (few ? nucRun : dnaRun)(`${name} ${l}${tag}${xr ? '' : ' page'}`, src, I, arrays, g => plain(g, w < 20 ? 1 : 128, w < 20 ? 1 : .3, w > 200), 1 + .01 * (px.length - l)); if (r) { r.xr = xr; r.l = l; r.tag = tag; R.push(r); set.group.add(r.q); set.mats.push(r.q.material); set.prime.push(...r.G); }
         }
       }
     }

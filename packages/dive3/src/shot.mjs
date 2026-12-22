@@ -267,6 +267,15 @@ ${SCAN}
     }
     return { z, near: near / all, see: n / all, clear: clear / all, gaps: gaps / (W / 2), tall };
   };
+  // J's second question: while one level hands over to the next nothing opens between them. Pictures from before (zA) to after
+  // (zB); a tile of 20 x 20 pixels that is darker than it and its neighbours are both before and after is a hole: how much, where
+  const dip = (zA, zB, n) => {
+    const T = 20, tw = Math.floor(W / T), th = Math.floor(H / T), tile = z => { const f = shoot(z), o = new Float64Array(tw * th); for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) { const i = 4 * (y * W + x); o[Math.floor(y / T) * tw + Math.floor(x / T)] += (.2126 * f.px[i] + .7152 * f.px[i + 1] + .0722 * f.px[i + 2]) / (255 * T * T); } return o; };
+    const least = a => a.map((v, i) => { const x = i % tw, y = (i - x) / tw; let m = v; for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) if (x + k >= 0 && x + k < tw && y + j >= 0 && y + j < th) m = Math.min(m, a[(y + j) * tw + x + k]); return m; });
+    const a = least(tile(zA)), b = least(tile(zB)); let w = { d: 0, z: zA, x: 0, y: 0 };
+    for (let q = 1; q < n; q++) { const z = zA + (zB - zA) * q / n, c = tile(z); c.forEach((v, i) => { const d = Math.min(a[i], b[i]) - v; if (d > w.d) w = { d, z, x: (i % tw + .5) / tw, y: 1 - (Math.floor(i / tw) + .5) / th }; }); }
+    return w;
+  };
   const pair = (zA, zB, keep) => { const A = shoot(zA), B = shoot(zB); return cmp(A, B, Math.pow(10, zA - zB), keep); };
   // K: what is drawn nearer your seated eyes than near metres: six views, each pixel's depth turned into its true distance by
   // a second quad; returns the pixels, the level and the mesh drawing them, and the least distance
@@ -325,7 +334,7 @@ ${SCAN}
     D3.u.uFin.value = 1;
     return r;
   };
-  return { step, reset, scan: dvScan, pair, solid, clear, linear, W, H };
+  return { step, reset, scan: dvScan, pair, dip, solid, clear, linear, W, H };
 })();
 `;
 const z0z1 = () => {
@@ -379,12 +388,20 @@ async function sweepRun(step0, how = '') {
 if (sweepArg || bandArg) await sweepRun(0.01);
 
 // ------------------------------------------------------------------------------------------ J changes of level --
+// (one level opens on the next with nothing coming or going: from, to, what)
+const OPENS = [[-1.46, -1.54, 'the liver opens on its lobules'], [-1.54, -1.64, 'the liver opens on its lobules'], [-1.64, -1.78, 'the liver opens on its lobules']];
 async function swapsRun(how = '') {
-  const R = [];
+  const R = [], H = [];
   for (const band of z0z1()) {
     const ev = await pg.evaluate(([a, c]) => __dv.scan(a, c), [band.z0, band.z1]);
     for (let i = 0; i < ev.length; i += 10) { const part = ev.slice(i, i + 10); (await pg.evaluate(p => p.map(e => { const c = __dv.pair(e.za, e.zb, false); return { mean: c.mean, p99: c.p99 }; }), part)).forEach((r, j) => R.push(Object.assign({ z: part[j].zb }, part[j], r))); }
+    // the hand-overs: changes closer together than one takes (D3.meltW) are one; looked at in twelve steps from just before to just after
+    const mw = await pg.evaluate(p => p.map(e => D3.meltW(e.za)), ev), G = []; ev.forEach((e, i) => { if (!/[+<>-]/.test(e.what)) return; const g = G[G.length - 1]; if (g && g.b - e.zb < mw[i]) { g.b = e.zb; g.what.push(e.what); g.w = mw[i]; } else G.push({ a: e.za, b: e.zb, w: mw[i], what: [e.what] }); });
+    for (const [a, b, what] of OPENS) if (a <= band.z0 && b >= band.z1) G.push({ a, b, w: 0, what: [what] });
+    for (const g of G) H.push(Object.assign(await pg.evaluate(([a, b]) => __dv.dip(a, b, 12), [g.a + .1 * g.w, g.b - .1 * g.w]), { what: g.what.join(', ') }));
   }
+  H.sort((a, b) => b.d - a.d); const holes = H.filter(h => h.d > 0.05); if (holes.length) fails++;
+  console.log(`${holes.length ? 'FAIL' : 'ok  '} J ${how}nothing opens in ${H.length} hand-overs (a tile darker than before and after, at most 0.05): ${(holes.length ? holes : H.slice(0, 4)).map(h => `Z ${h.z.toFixed(4)} ${h.d.toFixed(3)} at ${h.x.toFixed(2)},${h.y.toFixed(2)} (${h.what.slice(0, 80)})`).join('; ') || 'none'}`);
   const bad = R.filter(r => r.mean > 0.02 || (r.p99 > 0.15 && !/[+<>]/.test(r.what))), top = R.slice().sort((a, c) => c.mean - a.mean);
   if (bad.length) fails++;
   console.log(`${bad.length ? 'FAIL' : 'ok  '} J ${how}(${R.length} changes): worst ${top.slice(0, 5).map(r => `Z ${r.z.toFixed(4)} ${r.mean.toFixed(4)} (${r.what})`).join(', ') || 'none'}`);

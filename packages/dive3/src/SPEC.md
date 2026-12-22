@@ -88,18 +88,25 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
 - **What lies behind is drawn last** (`renderOrder`: a floor, a far wall, whatever is dear and mostly covered). three.js sorts within one order by when a
   material was made, not by how near a thing is, so without it a floor may be shaded first and covered after: the cell's chapter paid 7.5 ms so, 4.9 now.
 - **A change of level never pops.** For 0.3 s of the fall (`D3.meltW(Z)`, in decades) two levels are drawn: the finer comes in over the
-  whole of the one before, then that one goes, each as a share of the pixel's four samples (alpha to coverage, a pattern of four pixels), a
-  function of Z alone, nothing on the card while no change is on. `FORMS.figure`, `FORMS.swarm`, `dnaRun` and `stParts` do it. A set that picks levels itself
+  whole of the one before, then that one goes, each laid over by its alpha, a function of Z alone (a share of the pixel's samples stood on the
+  screen as a grid of dots). For so long, and no longer, `D3.melting` puts the material into the pass of see-through things, still writing its depth: no other program, but
+  it is drawn after the backdrop. **The finer level is drawn after the coarser**: of a crowd give each level its `renderOrder`, .01 a level. `FORMS.figure`, `FORMS.swarm`, `dnaRun` and `stParts` do it. A set that picks levels itself
   shows both and calls `D3.melt(material, here, over, w)`: how long this level has been there and how long it is past its time, decades (`Infinity`,
-  `-Infinity`: does not apply), each level with a material (its own `uMelt`). Copies that swap by `iWin` do it in the shader: keep one drawn until its end + `D3.meltW(Z)`
+  `-Infinity`: does not apply), each level with a material (its own `uSwap`). Copies that swap by `iWin` do it in the shader: keep one drawn until its end + `D3.meltW(Z)`
   and say so with `D3.melting(material, on)`. `counts(Z)` counts both: `G.count(Z, px)` gives a figure's. What makes room for a thing that comes in (a parent's ground, by its draw range)
-  does so `D3.meltW(Z)` after it, never at the same Z, or a hole shows. Two big crowds of one set should change at least 0.04 decades apart.
+  does so `D3.meltW(Z)` after it, never at the same Z, or a hole shows: what lies in an opening is whole *before* it opens
+  (its `from` is one `D3.meltW` over that Z), its outer third going over into the colour, the normal and the roughness of what surrounds it. J looks for such holes. Two big crowds of one set should change at least 0.04 decades apart.
 - **An edge is a share of the pixel, not a `discard`.** `D3.mat` smooths its own (plane, cap, cap's line, `uGone`). A set's own hole does it the same way: `d3Cov *= d3Edge(x)`
   in its body, x > 0 where it stays (`d3Soft(x)`: whole at the edge and a pixel wider, for two edges that meet with nothing behind, and for what `d3In` returns); the material
   needs a cut, `leave` or `soft: true`. In `d3In`, `d3Q` holds the value compared with `vCut.yz` squared; the cut's line follows from it.
 - **Every ground outdoors runs to the horizon**: `pull: true`, and it stays until its inner edge, where the next ground takes over, is `D3.AIR`
   (400) units off: `to` = log10(2 x that edge in metres / 400). What stands on it too (a crowd's `win`). Past 400 units the air has taken it.
 - **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.
+- **A cut face is not flat paper.** Without a body of your own `d3Face` draws it: the thing's own colour, a quarter paler (`uCap.w` of `uCap` over it), a grain that
+  grows with it, darker under the rim, a pale line at the edge and a fainter one inside it. In your own body call `d3Face(s, L)` where `d3Cut > 0.5` and add to it. The inside test must
+  be the thing's own shape, or its face tears: `slab`, `ball`, `tube` (long), **`rod`** (a short one along its model's x, round ends) and **`ring`** (about its model's y), the last two with
+  `uRod` (half length or ring's radius, inner radius, outer radius, the model's units), else `own`. `uGone` closes a cut face as it closes its walls, but a wide
+  one goes by a melt (`to`) while it still reaches past every edge of the view: shrunk, it is a paper disc that hangs in front.
 - **Two solids cut in one plane that run into each other** (territories in the envelope) tear along the edge: keep them apart, or give the
   inner one `under: 1` (`2` for one inside both).
 - **Nothing finer than two pixels, least of all at the focus.** Thousands of triangles each smaller than a pixel drew a ragged black hole of about 20 px at the zoom's
@@ -120,15 +127,16 @@ it is built in only while a set or a stub calls it.
 ## 5. The backdrop, the sky
 
 The one far sphere (`d3:back`, 33.3 units, `D3.mat('haze')`, drawn last) is the spine's, `diveGround()`; in AR it is not drawn, and your
-room shows through. three.js' stars of the shell stay hidden: the globe's set brings its own.
+room shows through. Its colour, `d3Far`, is also what every far thing goes over into: `top` overhead to `med` at the horizon and below, lighter towards the key
+light (both in `D3_MOOD`, a row a Z). Whoever wants another sky changes those two, never a set. three.js' stars of the shell stay hidden: the globe's set brings its own.
 
 ## 6. The scale (always on screen), the panel
 
 The story's own (`src/sets/scale.js`; dive's stays as it is): **one instrument at the edge of the view, one draw, one program**. The
 ruler: zero at its left end, divisions that grow apart with the scene, the next finer ones coming in once they stand 5 px apart; the bright bar
 is its largest power of ten, the value over it at zero (letters that slide with a division crawl). The ladder: a power of ten a
-tick, every third named; a dot a landmark, the bead at the view's width. **At most two names show and never on each other**: the one the words
-are at, bright (`SCALE_SAID`: a changed script changes it), and the next, faint. On a page the ladder stands at the right edge, the ruler under the focus, clear of `#panel`; a small screen (under
+tick, every third named; a short tick on the names' side a landmark; **one marker only, the bead at the view's width**, and a name turns yellow only while the bead stands at it. **At most two names show and never on each other**: the one the words
+are at, bright (`SCALE_SAID`: a changed script changes it), and the next, paler. At a change of unit the ruler's value turns into the next in place, in a sixth of a second. On a page the ladder stands at the right edge, the ruler just over the timeline (`SCALE.low`, px), out of the picture's middle and clear of `#panel`; a small screen (under
 640 px wide or 500 high) starts the ladder below the chapter title, upright, or right of it, on its side. In a headset both are one
 block 30 degrees to the right of the focus, over the slab, which turns on its own middle to face you. No plate: a soft dark shade under lines and letters
 (`SCALE.shade`: page, VR, and darkest over a room). **Widths are real pixels** (`uPx` and the camera that draws, an eye's too): a line is at least 1.6 px on a page, 2.6 with a softer
@@ -187,7 +195,7 @@ programs and the backdrop one, so the levels share eight while settled and twelv
     ms = 0.006 x (operations of the pixels that show + 0.65 x operations of a cut thing's other pixels) + 1.5 x (triangles + lights) / 100,000
 
 Operations: `D3.ops(m).f` times the share of the eye; a pixel shows when it passes the depth in the order of drawing; nothing extra for a layer or for
-glass (every see-through layer shows); the backdrop's 54 where nothing covers it, not in AR. So detail belongs in the surface (grain, colour, baked
+glass (every see-through layer shows); the backdrop's 68 where nothing covers it, not in AR. So detail belongs in the surface (grain, colour, baked
 light): 10,000 triangles cost what 25 operations over the whole eye do. 0.65 is the factor that fits the twelve chapters of the stand-in fall best, AR and VR
 together, looking level: 0.38 ms off on average (root mean square), 0.79 at the worst (chapter 7, too low); the cell and the nucleus come out 0.02 to 0.43
 too low. The three loaves of the gate alone say otherwise: cut near and far cost 1.65 more than the line, seen along 0.8 less, so a cut
@@ -208,7 +216,8 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
   precision, G prewarm, H budget (a quarter of a minute: the layers of cut things in a browser), L AR and the slab, M costs, N the curve's one line, P the bench's
   still tests (half a minute, their pictures in a browser). `--no-browser` leaves the browser parts out.
 - `node packages/dive3/src/shot.mjs`: pictures (`"z=3.2|rec=96" name --sheet 4 [--sur] [--ar]`), `--turn <model>` (a model's sheet), and the tests
-  that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level), `--clear` (K, nothing within 0.35 m of the seated
+  that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level, and that no tile is darker during a hand-over than before and after it; an opening with nothing
+  coming or going goes into its list `OPENS`), `--clear` (K, nothing within 0.35 m of the seated
   eyes), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). `--solid all` (R, whole in AR). Its head lists every option.
 - **What every scene must pass, by chapter: `shot.mjs --pass <chapter key, 1 to 12, or all>`** (10 to 40 s a chapter): J and I on the page; J and I, every
   0.004 decades, *around you*; J in AR; R in AR (`--solid`: nothing see-through in the box round the focus within the clear radius, no clear
@@ -229,7 +238,8 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
   `--jumps <out.mp4>`: every frame of a film looked through for one-frame steps, in seconds; it sees the page's camera effects, which the scans leave out.
   `--board <reference> <query> --out <outside the repository>`: the real thing beside ours.
   In a headset's view the pixels are the Quest 3's eye picture's: 1680 x 1760, **13 a degree in the middle** (measured in its own pictures by the ruler: 364 px for 0.576 m at 1.2 m), about half
-  of the 25 that `DIVE_PX` and every size in this file count with: what is said to be 2 px wide is 1 there, unless the eye picture is made larger.
+  of the 25 that `DIVE_PX` and every size in this file count with: what is said to be 2 px wide is 1 there, unless the eye picture is made larger. So a rim, a gap or a grain that must hold
+  round you is made 4 px by this file's count, and judged with `--view sur --sway`.
 - `src/gate-read.mjs <record.json>`: the gate's table from a headset's record.
 - `src/harness.html`: the page those pictures are taken of; its head lists every query.
 

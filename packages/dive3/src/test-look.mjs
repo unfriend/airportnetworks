@@ -3,7 +3,9 @@
 //   pure    the same Z twice, in any order: the same uniforms; no jump between two near Zs; no shade black in any mood
 //   curve   the picture finished in the shader against the linear one finished by d3Curve: within 2 %
 //   cap     the cut drawn by back faces against rays worked out here, pixel by pixel, for two eyes: balls, a pipe, thin
-//           walls, a rope with both, the bent loaf with its set's own test, a turned and scaled one
+//           walls, a rope with both, the bent loaf with its set's own test, a turned and scaled one, a rod cut near its
+//           end, a ring the cut crosses, and the ring's wall, a hollow ball, cut under it; and that a cut face which fills
+//           a hollow ball to its inner edge (under: 1) meets it with no stitch of dots
 //   ground  'ride' and 'plane' against the height worked out by hand; crowds, their windows, the birth, the morph
 //   ar      AR: nothing behind, all alpha true, pulled things gone by Z .95; VR: no hole in the picture; what is far has the
 //           backdrop's own colour; the haze on a cut face is the cut's, whatever wall drew it
@@ -36,7 +38,7 @@ if (PARTS.some(p => ['ops', 'pure', 'speed'].includes(p))) {
   }
   if (PARTS.includes('ops')) {
     const geo = { attributes: { aUv: { normalized: true }, aKind: { normalized: true } }, userData: {} }, fam = [['dry'], ['dry', { gloss: true }], ['leaf'], ['wet'], ['lacquer'], ['water'], ['glass'], ['haze'], ['lamp']];
-    const kinds = [['plain', {}], ['grain', { grain: 5 }], ['grain each its own', { grain: true }], ['pulled, a crowd, morphed', { pull: true, crowd: true, morph: true, grain: 2 }], ['ride, haze a pixel', { cut: 'ride', haze: 'pixel', grain: 5 }], ['plane', { cut: 'plane', grain: 5 }]].concat(['slab', 'ball', 'tube', 'mixed'].map(c => [`cap ${c}`, { cut: 'cap', inside: c, grain: 5 }]));
+    const kinds = [['plain', {}], ['grain', { grain: 5 }], ['grain each its own', { grain: true }], ['pulled, a crowd, morphed', { pull: true, crowd: true, morph: true, grain: 2 }], ['ride, haze a pixel', { cut: 'ride', haze: 'pixel', grain: 5 }], ['plane', { cut: 'plane', grain: 5 }]].concat(['slab', 'ball', 'rod', 'ring', 'tube', 'mixed'].map(c => [`cap ${c}`, { cut: 'cap', inside: c, grain: 5 }]));
     let worst = [0, ''], n = 0, v = 0; const over = [], table = [];
     for (const [f, o] of fam) { const line = []; for (const [name, k] of kinds) { if ((f === 'haze' || f === 'lamp') && name !== 'plain') continue; if (k.cut === 'cap' && (f === 'water' || f === 'glass' || f === 'leaf')) continue;
       const m = D3.mat(f, { geo, ...o, ...k }), c = D3.ops(m), l = D3.limit(m), r = c.f / l.f; n++; v = Math.max(v, c.v); if (r > worst[0]) worst = [r, `${m.userData.d3.family} ${name} ${c.f} of ${l.f}`]; if (c.f > l.f || c.reads > l.reads) over.push(`${m.userData.d3.family} ${name}: ${c.f} of ${l.f}, reads ${c.reads} of ${l.reads}`); line.push(`${name} ${c.f}/${l.f}`); }
@@ -78,6 +80,9 @@ const PAGE = {
     const c = [0, cut - .12, 0], ta = [-.9, cut - .55, -.2], tb = [.9, cut + .45, .25];
     const loafT = (p => { const { h, r, w, k } = L.LOAF, y = p[1] - (k[0] + k[1] * p[0]) * p[0] * p[0], x = Math.max(Math.abs(p[0]) - h, 0), d = len(x, y, p[2]); return [d - r, d - (r - w)]; });
     const cap = (geo, inside, o = {}) => D3.mat('wet', { geo, cut: 'cap', inside, body, ...o }), one = (g, m) => { const o = L.mesh(g, m, 5); return o; };
+    // (tubes of the test's own: a capsule along x, a ring about y; the colour out: red)
+    const red = { col: [1, 0, 0] }, ang = u => -2 * Math.PI * u, rodP = (h, r) => (u, v) => { const b = Math.PI * v, x = Math.cos(b); return [Math.max(-1, Math.min(1, 12 * x)) * h + r * x, r * Math.sin(b) * Math.sin(ang(u)), r * Math.sin(b) * Math.cos(ang(u))]; }, ringP = (R, r) => (u, v) => { const b = 2 * Math.PI * v, w = R + r * Math.cos(b); return [w * Math.cos(ang(u)), -r * Math.sin(b), w * Math.sin(ang(u))]; };
+    const rodG = (h, r) => L.geo(L.surf(rodP(h, r), 96, 160, () => ({ ...red, cut: [r, 0] }), { nrm: (u, v, p) => L.unit([p[0] - Math.max(-h, Math.min(h, p[0])), p[1], p[2]]) })), ringG = (R, r) => L.geo(L.surf(ringP(R, r), 160, 96, () => ({ ...red, cut: [r, 0] }), { nrm: (u, v, p) => { const d = len(p[0], p[2]); return L.unit([p[0] * (1 - R / d), p[1], p[2] * (1 - R / d)]); } }));
     const cases = [
       ['a solid ball', () => { const g = L.shell(c, .25, 0, cols); return [one(g, cap(g, 'ball'))]; }, ballT(c, .25, 0)],
       ['a hollow ball', () => { const g = L.shell(c, .25, .17, cols); return [one(g, cap(g, 'ball'))]; }, ballT(c, .25, .17)],
@@ -85,6 +90,9 @@ const PAGE = {
       ['a hollow pipe', () => { const g = L.rope(ta, tb, .16, .10, cols); return [one(g, cap(g, 'tube'))]; }, tubeT(ta, tb, .16, .10)],
       ['mixed, a pipe', () => { const g = L.rope(ta, tb, .16, .10, cols); return [one(g, cap(g, 'mixed'))]; }, tubeT(ta, tb, .16, .10)],
       ['the bent loaf, its own test, turned, 1.3 times', () => { const g = L.loaf(cols), m = one(g, L.loafM(g, { body })); m.position.set(0, cut - .08, .05); m.rotation.set(.25, .6, .15); m.scale.setScalar(1.3); return [m]; }, loafT],
+      ['a rod, cut near its end', () => { const g = rodG(.3, .11), m = one(g, cap(g, 'rod', { uniforms: { uRod: { value: new T3.Vector3(.3, 0, .11) } } })); m.position.set(-.1, cut - .16, 0); m.rotation.set(0, .5, .5); return [m]; }, p => [len(p[0] - Math.max(-.3, Math.min(.3, p[0])), p[1], p[2]) - .11, 1]],
+      ['a ring the cut crosses', () => { const g = ringG(.3, .1), m = one(g, cap(g, 'ring', { uniforms: { uRod: { value: new T3.Vector3(.3, 0, .1) } } })); m.position.set(0, cut - .06, 0); m.rotation.set(.45, 0, .35); return [m]; }, p => [len(len(p[0], p[2]) - .3, p[1]) - .1, 1]],
+      ['a wall far wider than the view, filled to its inner side (under: 1), it meets', () => { const b = [0, cut - 1, -8.9], g = L.shell(b, 9, 8.8, cols, { nu: 420, nv: 210 }), f = L.shell(b, 8.803, 0, ['#ff0000', '#ff0000'], { nu: 420, nv: 210 }); return [one(g, cap(g, 'ball')), one(f, cap(f, 'ball', { under: 1 }))]; }, ballT([0, cut - 1, -8.9], 9, 0)],
       ['a hollow ball of a crowd, turned', () => { const g = L.shell([0, 0, 0], .5, .34, cols), q = L.crowd(g, [{ at: c, s: .5, q: [.3, .2, .1, .927] }]); return [one(q, cap(q, 'ball'))]; }, ballT(c, .25, .17)],
     ];
     for (const [name, make, truth] of cases) for (const side of [-1, 1]) {
@@ -164,7 +172,7 @@ if (run.length || PICS) {
   for (const p of run) {
     const t = Date.now(), r = await pg.evaluate(PAGE[p]);
     if (p === 'curve') for (const [k, w, o, Z] of r) say(k === 'lamp' || k === 'glass' ? w < .35 : w <= .02, `curve, ${k}`, `at most ${(100 * w).toFixed(2)} % apart (Z ${Z}), ${(100 * o).toFixed(2)} % of the picture over 2 %${k === 'lamp' || k === 'glass' ? ' (see-through: laid over before or after the curve, so not the same)' : ''}`);
-    else if (p === 'cap') for (const [k, e, w, m, of, n, rim, soft, hole] of r) say(w <= of * (/slab/.test(k) ? .006 : .0015) && hole <= rim * .005 && soft > rim * .2, `cap, ${k}, ${e} eye`, `${w} of ${of} pixels wrong${m ? ` (${m} of no kind)` : ''}; of ${rim} on an edge ${soft} between two tones, ${hole} a hole; the truth: ${Object.entries(n).map(([a, v]) => a + ' ' + v).join(', ')}`);
+    else if (p === 'cap') for (const [k, e, w, m, of, n, rim, soft, hole] of r) say(w <= (/meets/.test(k) ? 3 : of * (/slab/.test(k) ? .006 : .0015)) && hole <= rim * .005 && soft > rim * .2, `cap, ${k}, ${e} eye`, `${w} of ${of} pixels wrong${m ? ` (${m} of no kind)` : ''}; of ${rim} on an edge ${soft} between two tones, ${hole} a hole; the truth: ${Object.entries(n).map(([a, v]) => a + ' ' + v).join(', ')}`);
     else for (const [k, ok, text] of r) say(ok, k, text);
     console.log(`     (${p}: ${((Date.now() - t) / 1000).toFixed(1)} s)`);
   }
