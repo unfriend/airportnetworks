@@ -47,6 +47,8 @@ window.__fm = (() => {
       rd = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
     }
   }
+  // where the ruler and the ladder stand, shares of the eye
+  function scaleAt() { camera.position.copy(base.p); camera.quaternion.copy(base.q); camera.updateMatrixWorld(); camera.clearViewOffset(); sc.update({ dz: DIVE.z }, 0, 0); sc.group.updateMatrixWorld(true); _a.setFromMatrixPosition(sc.group.matrixWorld).project(camera); return [(_a.x + 1) / 2, (1 - _a.y) / 2]; }
   const off = () => { if (V.fw === V.w && V.fh === V.h) camera.clearViewOffset(); else camera.setViewOffset(V.fw, V.fh, V.x0, V.y0, V.w, V.h); camera.updateProjectionMatrix(); };
   // a seated head's small movement: a fixed path of slow waves, a few mm and tenths of a degree, the same every time
   const wave = (s, a) => a.reduce((x, [f, m, p]) => x + m * Math.sin(2 * Math.PI * f * s + p), 0);
@@ -109,7 +111,7 @@ window.__fm = (() => {
     f.O = [m[12], m[13], m[14]]; f.X = col(0, X); f.Y = col(1, Y); f.A = [0, 1, 2].map(j => m[j] * ax + m[4 + j] * ay - m[8 + j]);
     const vp = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (!V.scale) vp.multiply(U.uRootW.value); f.vp = vp.elements.slice();
     const st = U.uSeat.value; f.seat = [st.x, st.y, st.z]; f.far = U.uHaze.value.z; f.plane = U.uPlane.value; f.cut = U.uCut.value; f.grow = Math.pow(10, -Z);
-    f.ruler = SCALE.lay ? { x0: -.5 * SCALE.lay.len, y0: SCALE.lay.ry - .06, y1: SCALE.lay.ry + .2 } : null;
+{ const l = SCALE.lay; sc.group.updateMatrixWorld(true); f.ruler = { m: sc.group.matrixWorld.clone(), b: sc.group.matrixWorld.clone().invert(), x0: l.rx, x1: l.rx + l.len, y0: l.ry - .01, y1: l.ry + 15 * l.u }; }   // (the instrument's plane, and the ruler in it)
     let r = 0, g = 0, b = 0; for (let j = 0; j < px.length; j += 4) { r += px[j]; g += px[j + 1]; b += px[j + 2]; } f.mean = [r, g, b].map(v => v / n / 255);
     if (!V.scale) { f.sig = new Map(); root.traverseVisible(o => { if (o.isMesh || o.isPoints || o.isLine) f.sig.set(o, state(o)); }); f.q = root.quaternion.clone(); }
     return f;
@@ -124,9 +126,10 @@ window.__fm = (() => {
   function flow(A, B, o, x, y, near, grow = true) {
     let e = near ? A.en[o] : A.e[o], pz; const g = grow ? B.grow / A.grow : 1, M = B.vp;
     const dx = A.A[0] + x * A.X[0] + y * A.Y[0], dy = A.A[1] + x * A.X[1] + y * A.Y[1], dz = A.A[2] + x * A.X[2] + y * A.Y[2];
-    if (V.scale) {   // (the ruler and the ladder: in the plane of the focus; the ruler grows from its left end, the ladder stands)
-      e = -A.O[2] / dz; const r = A.ruler, qx = A.O[0] + e * dx, qy = A.O[1] + e * dy; pz = 0;
-      return proj(B, M, r && qy > r.y0 && qy < r.y1 && qx < -r.x0 + .1 ? r.x0 + (qx - r.x0) * g : qx, qy, 0);
+    if (V.scale) {   // (the ruler and the ladder: in their own plane; the ruler's divisions grow from its left end; its value and the ladder stand)
+      const r = A.ruler, o = _a.set(A.O[0], A.O[1], A.O[2]).applyMatrix4(r.b), d = _b.set(A.O[0] + dx, A.O[1] + dy, A.O[2] + dz).applyMatrix4(r.b).sub(o); e = -o.z / d.z; o.addScaledVector(d, e);
+      if (o.y > r.y0 && o.y < r.y1 && o.x > r.x0 - .05 && o.x < r.x1 + .1) o.x = r.x0 + (o.x - r.x0) * g;
+      o.z = 0; o.applyMatrix4(r.m); return proj(B, M, o.x, o.y, o.z);
     }
     if (e >= INF) { const W = M[3] * dx + M[7] * dy + M[11] * dz; F[0] = ((M[0] * dx + M[4] * dy + M[8] * dz) / W + 1) / 2 * B.w - .5; F[1] = ((M[1] * dx + M[5] * dy + M[9] * dz) / W + 1) / 2 * B.h - .5; F[2] = W > 0 ? INF : -1; return; }
     let px = A.O[0] + e * dx, py = A.O[1] + e * dy; pz = A.O[2] + e * dz;
@@ -354,5 +357,5 @@ window.__fm = (() => {
   const send = async (url, px) => { await fetch(url, { method: 'POST', mode: 'no-cors', body: px }); };
   const dvSet = z => { set(diveTAt(z), 0); sc.group.visible = false; };
   /*SCAN*/
-  return { FLOOR, V, plant, drawn, close, send, view, set, still, run, swap, who, pic, scan: dvScan, left, flow, F, grab, get R() { return R; } };
+  return { FLOOR, V, plant, drawn, close, send, view, scaleAt, set, still, run, swap, who, pic, scan: dvScan, left, flow, F, grab, get R() { return R; } };
 })();

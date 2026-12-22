@@ -28,7 +28,7 @@
 //                 looking level and at the focus, the dearer: what passes the depth in the order it is drawn; and, since a
 //                 thing with a cut ('cap') writes its own depth and nothing of it is hidden early, every triangle's pixels of
 //                 those, which load(Z) must say too. --no-browser: load(Z)'s word is taken for all of it
-//   L AR          a headset's AR: no backdrop, the medium's alpha on (uMed.w 1), the scale on its plate; VR the other way round;
+//   L AR          a headset's AR: no backdrop, the medium's alpha on (uMed.w 1), the scale's shade darker; VR the other way round;
 //                 only the levels that may be cut are (the liver by the plane, the lobule rides, cell to chromatin capped); the
 //                 slab's numbers in order; and the frame in e7_app.js is the engine's own but for its one line
 //   M costs       no material costs a pixel more than D3.limit allows
@@ -125,7 +125,9 @@ if (want('A')) {
   // the panel: every line dive's but the four of the plan's list
   const pts = k => { const s = e3(k), i = s.indexOf('  const P = {'), j = s.indexOf('  const SMALL = {'), e = s.indexOf('\n  };', j); return [s.slice(i, j).replace(/^ *\/\/.*\n/gm, ''), Object.fromEntries([...s.slice(j, e).matchAll(/^    (\w+): (.*),$/gm)].map(m => [m[1], m[2]]))]; };
   const [pa, sa] = pts('dive3'), [pb, sb] = pts('dive'), ch = [...new Set([...Object.keys(sa), ...Object.keys(sb)])].filter(k => sa[k] !== sb[k]);
-  (pa === pb ? same : other).push('the panel\'s points'); (ch.sort().join() === 'chromatin,earth,park,river' ? same : other).push(`the small print but ${ch.join(', ')}`);
+  // (one line of the points too: in a headset the ruler is not under the view any more)
+  const pr = pb.replace('the ruler under the view and the ladder of powers of ten beside it say how', 'the ruler and, to its right, the ladder of powers of ten say how');
+  (pr !== pb && pa === pr ? same : other).push('the panel\'s points but the line on the ruler'); (ch.sort().join() === 'chromatin,earth,park,river' ? same : other).push(`the small print but ${ch.join(', ')}`);
   check('A words', !other.length, other.length ? `not dive's: ${other.join(', ')}` : `dive's to the digit: ${same.join(', ')}`);
 }
 
@@ -393,18 +395,18 @@ if (want('H')) {
 
 // ------------------------------------------------------------------------------------------------------ L AR --
 if (want('L')) {
-  const U = Dv.u, sc = sets.scale, arBad = [], vrBad = [], slab = []; let n = 0; const plates = [0, 0];
+  const U = Dv.u, sc = sets.scale, arBad = [], vrBad = [], slab = []; let n = 0; const plates = [1, 0];   // (the shade under the scale's lines and letters: the least in AR, the most in VR)
   for (let z = 7.3; z >= -8.4 - 1e-9; z -= 0.05, n++) {
     const t = diveTAt(z);
     apply(z, t, S, ARO); sc.update(S, t, 0);
-    if (Dv.bg.visible) arBad.push(`Z ${z.toFixed(2)} backdrop drawn`); if (U.uMed.value.w !== 1) arBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); if (sc.counts().draws === 4) plates[0]++;
+    if (Dv.bg.visible) arBad.push(`Z ${z.toFixed(2)} backdrop drawn`); if (U.uMed.value.w !== 1) arBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[0] = Math.min(plates[0], sc.mats[0].uniforms.uT.value.z);
     apply(z, t, S, XRO); sc.update(S, t, 0);
-    if (!Dv.bg.visible) vrBad.push(`Z ${z.toFixed(2)} no backdrop`); if (U.uMed.value.w !== 0) vrBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); if (sc.counts().draws === 4) plates[1]++;
+    if (!Dv.bg.visible) vrBad.push(`Z ${z.toFixed(2)} no backdrop`); if (U.uMed.value.w !== 0) vrBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[1] = Math.max(plates[1], sc.mats[0].uniforms.uT.value.z);
     const p = U.uPlane.value, c = U.uCut.value, l = U.uLid.value, f = U.uTide.value;
     if (!(Math.abs(p - .4) < 1e-9 && c <= p + 1e-9 && l <= p + 1e-9 && l >= c - 1e-9 && f <= c + 1e-9)) slab.push(`Z ${z.toFixed(2)}: plane ${p}, cut ${c.toFixed(3)}, lid ${l.toFixed(3)}, floor ${f.toFixed(3)}`);
   }
-  check('L AR', !arBad.length && plates[0] === n, `${n} Z around you in AR: ${arBad.length ? some(arBad, 4) : 'no backdrop, the medium lets the room through'}; the scale's plate at ${plates[0]}`);
-  check('L VR', !vrBad.length && plates[1] === 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z'}, no plate (${plates[1]})`);
+  check('L AR', !arBad.length && plates[0] > plates[1], `${n} Z around you in AR: ${arBad.length ? some(arBad, 4) : 'no backdrop, the medium lets the room through'}; the scale's shade ${plates[0]}`);
+  check('L VR', !vrBad.length && plates[1] > 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z'}, the scale's shade ${plates[1]}`);
   check('L slab', !slab.length, slab.length ? some(slab, 3) : 'floor <= cut <= lid <= plane at every Z, the plane 0.4 units over the focus');
   // what is cut, and how
   const MAY = { liver: ['plane'], lobule: ['ride', 'cap', 'plane'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};

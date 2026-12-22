@@ -101,11 +101,16 @@ room shows through. three.js' stars of the shell stay hidden: the globe's set br
 
 ## 6. The scale (always on screen), the panel
 
-As dive's, in the story's own file (`src/sets/scale.js`, a copy of dive's, which stays as it is): every text has a soft dark halo,
-the spine and the ruler a soft dark strip (a page and AR; no plate). A small screen (its width under 640 px or its height under 500)
-starts the ladder below the chapter title, upright, or right of it, on its side; letters' cells stay 20 px, and only the two nearest
-names and the sizes near the bead are written. On a page it is drawn after the lens (`LENS.after`), so it is never blurred. The panel's words are dive's; the small
-print of the Earth, the river, the park and the chromatin is this story's own (`SMALL` in `e3_story.js`).
+The story's own (`src/sets/scale.js`; dive's stays as it is): **one instrument at the edge of the view, one draw, one program**. The
+ruler: zero at its left end, divisions that grow apart with the scene, the next finer ones coming in once they stand 5 px apart; the bright bar
+is its largest power of ten, the value over it at zero (letters that slide with a division crawl). The ladder: a power of ten a
+tick, every third named; a dot a landmark, the bead at the view's width. **At most two names show and never on each other**: the one the words
+are at, bright (`SCALE_SAID`: a changed script changes it), and the next, faint. On a page the ladder stands at the right edge, the ruler under the focus, clear of `#panel`; a small screen (under
+640 px wide or 500 high) starts the ladder below the chapter title, upright, or right of it, on its side. In a headset both are one
+block 30 degrees to the right of the focus, over the slab, which turns on its own middle to face you. No plate: a soft dark shade under lines and letters
+(`SCALE.shade`: page, VR, and darkest over a room). **Widths are real pixels** (`uPx` and the camera that draws, an eye's too): a line is at least 1.6 px on a page, 2.6 with a softer
+edge in an eye, where the head never rests; thinner things fade, never thin. On a page it is drawn after the lens (`LENS.after`), so it is never blurred. The panel's words are dive's; the small
+print of the Earth, the river, the park and the chromatin is this story's own (`SMALL` in `e3_story.js`), and so is the Earth's line on the ruler.
 
 ## 7. The headset, the load
 
@@ -128,8 +133,8 @@ As dive's: one state, the target Z, `{ v: 2, z }`. On a page explore mode has th
 ## 9. Budgets
 
 A headset at 90 Hz, each eye: 4.5 ms by the cost line below (6.0 while two scales show), 150,000 triangles (170,000), 22 draws with the ruler's (26), 10 programs (14), one see-through layer (2), 20,000 points. The
-download: 18 MB of data (24 at most), 100 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target). The ruler takes three of the
-programs and the backdrop one, so the levels share six while settled and ten at a hand-over: one text for many things, only its uniforms differing.
+download: 18 MB of data (24 at most), 100 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target). The scale takes one of the
+programs and the backdrop one, so the levels share eight while settled and twelve at a hand-over: one text for many things, only its uniforms differing.
 
 **The cost line** (measured on a Quest 3 on 22 December 2026, `docs/headset-runs.md` parts 132 and 133), the story's own milliseconds an eye, over the
 3.44 of an empty eye with the panel:

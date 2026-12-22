@@ -158,7 +158,10 @@ if (strip) {
 // pictured. The page view's camera effects stay as --lens says
 async function measure(L, tag) {
   const R = [], named = new Map(); let shots = [];
+  let was = false;
   for (const l of L) {
+    // (a headset's window goes where the ruler and the ladder stand, for their own run)
+    if (eye && !!l.scale !== was) { was = !!l.scale; await T.pg.evaluate(([v, s]) => { __fm.view(v); if (s) __fm.view(Object.assign({}, v, { at: __fm.scaleAt() })); }, [view, was]); }
     const r = await T.pg.evaluate(([l, dt]) => { __fm.V.scale = !!l.scale; const r = __fm.run({ t0: l.t0, n: l.n, dt, full: l.full }); __fm.V.scale = false; return r; }, [l, STEP]);
     r.view = kind; r.chapter = l.chapter || ''; r.scale = !!l.scale; R.push(r);
     // (at most two a kind in one run are told apart; a mesh once named for the same change is not looked for again)
