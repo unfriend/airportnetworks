@@ -30,8 +30,8 @@ const XDEF = {
   pillars: { first: 'off', kind: 'str', in: TOWERS.map(c => c[0]), set: v => setView('pillars', v), param: v => ({ world_degh: +(v === 'deg'), world_btwh: +(v === 'btw') }) },
   routes: { first: 0.8, kind: 'num', num: { label: () => T('bar.routes'), min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
   iso: { first: -1, kind: 'int', ok: k => k >= -1 && k < COMM_NAMES.length, set: k => { X.iso = k; updateExtraLabels(); }, param: 'world_iso' },
-  hour: { first: 8.25, kind: 'num', num: { label: () => T('g.hour'), min: 0, max: 24, step: 0.25, col: '#ffb43b', text: clockName } },
-  day: { first: 233, kind: 'int', ok: d => d >= 1 && d <= 366 },
+  hour: { first: 14.25, kind: 'num', num: { label: () => T('g.hour'), min: 0, max: 24, step: 0.25, col: '#ffb43b', text: clockName } },
+  day: { first: 266, kind: 'int', ok: d => d >= 1 && d <= 366 },
   clouds: { first: true, kind: 'bool', toggle: () => T('g.clouds'), param: v => ({ world_cloud: v ? 0.4 : 0 }) },
   planes: { first: true, kind: 'bool', toggle: () => T('g.planes'), param: 'world_planes' },
   small: { first: true, kind: 'bool', toggle: () => T('g.life'), param: 'world_life' },
@@ -47,9 +47,9 @@ const COLLAB_V = 2;
 // what the panes' rows draw with: the search and its suggestions, numbers, lists, the bar, the curve, the path's two ends
 //#use searchBox attachSuggest statsHtml~2 itemAttrs listHtml segHtml plotHtml endsHtml
 // each person's own beside the shared state: the path found (path, its count of equally short routes, or why none: pathErr),
-// when it and the picked airport's routes began to draw (pathT, selT), a query that matched no airport (qMiss), whether
+// when it and the picked airport's routes began to draw (pathT, selT; pathW: the seconds each leg takes, null 0.7 each), a query that matched no airport (qMiss), whether
 // the towers up are the Hubs tab's own doing (tabLook); the Paths tab's ends being picked are XR.pf, XR.pt and XR.pick (engine/e5_xr.js)
-const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null, tabLook: false };
+const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null, tabLook: false, pathW: null };
 const PERM = permutation(7);
 let removed = new Uint8Array(NET.N);
 const commColor = k => 'rgb(' + COMM_COLORS[k].map(v => Math.round(v * 255)).join(',') + ')';
@@ -67,10 +67,11 @@ const PATH_OFF = new Set(['hubs', 'communities']);
 // a path), the lines stepping back behind a path, the Earth stepping back a little behind what is chosen (not near the
 // ground, which one came down to see; further with Focus on the network), and the sun where the clock puts it, reached the
 // short way round
+const pathAt = s => { const w = X.pathW, L = X.path.length - 1; if (!w) return clamp(s / 0.7, 0, L); for (let k = 0; k < L; k++) { if (s < w[k]) return k + Math.max(0, s) / w[k]; s -= w[k]; } return L; };
 function exploreMore(tg) {
   const now = performance.now(), path = X.path && X.tab === 'path', s = AIRPORTS3D_DATA.sun(X.day, X.hour);
   Object.assign(tg, { world_nodes: 1, world_routes: 1, world_xrm: 1, world_x: 1, world_focus: path ? 1 : 0, world_dim: X.focus ? 0.6 : (X.sel >= 0 || path || X.color !== 'plain' || X.pillars !== 'off' ? 0.28 : 0.1) * (XR.on ? 1 : smooth((orbit.cur[2] - 1.1) / 0.8)), world_route_a: X.routes * (path ? 0.3 : 1),
-    world_path: X.path && !PATH_OFF.has(X.tab) ? clamp((now - X.pathT) / 700, 0, X.path.length - 1) : 0, world_selp: X.sel >= 0 && !path ? clamp((now - X.selT) / 1400, 0, 1) : 0,
+    world_path: X.path && !PATH_OFF.has(X.tab) ? pathAt((now - X.pathT) / 1000) : 0, world_selp: X.sel >= 0 && !path ? clamp((now - X.selT) / 1400, 0, 1) : 0,
     world_sun: XS.world_sun + (((s[0] - XS.world_sun) % 360) + 540) % 360 - 180, world_sunl: s[1] });
 }
 function exploreStep(dt, now) {
@@ -86,7 +87,8 @@ function exploreStep(dt, now) {
 // headset, whose Paths tab has a search row of its own there: a pick fills its From, then its To): the network's
 // matches(q, limit) (AIRNET), each airport as its code, its city and country, its routes; two codes with TO (or a
 // dash) between them are a route, which shows no suggestions (searchSkip) and is found by runQuery
-const searchItem = i => [NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, T('n.routes', NET.deg[i])];
+const routesN = n => T(n === 1 ? 'n.route' : 'n.routes', n);
+const searchItem = i => [NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, routesN(NET.deg[i])];
 const searchSkip = /\s(to|-|–|>)\s/i;
 // (the '/' key brings up the search box: the shared initKeys)
 const SEARCH_KEY = '/';
@@ -109,7 +111,7 @@ function runQuery(q) {
 // hand (ui true) it also sounds, and flies the camera to what it picked
 function setView(name, v) {
   X[name] = v; X.tabLook = false;
-  renderPane('bar'); updateExtraLabels();
+  renderPane('bar'); if (PHONE()) renderPane('globe'); updateExtraLabels();
 }
 const setRoutes = v => { X.routes = clamp(Math.round(v * 20) / 20, NUM.routes.min, NUM.routes.max); renderPane('bar'); };
 function setHubsBy(b) { X.tabLook = X.tabLook || X.pillars === 'off'; X.hubsBy = b; X.pillars = b; X.color = b; renderAll(); updateExtraLabels(); }
@@ -169,16 +171,59 @@ function runPath(s, t, ui = true, draw = true, fly = ui) {
     for (let k = 0; k < L; k++) sfxAct('step', 'world', NET.code[X.path[k + 1]], { delay: 0.14 * k, force: true, pitch: Math.pow(2, 2 * k / 12), gain: 0.6 });
     sfxAct('ping', 'world', NET.code[X.path[L]], { delay: 0.14 * L + 0.05 });
   }
-  if (fly && X.path) {
-    // (the middle of its airports, from as far as they lie apart)
-    const c = [0, 0, 0];
-    X.path.forEach(i => { for (let k = 0; k < 3; k++) c[k] += NET.P[3 * i + k]; });
-    const m = globeLL(c);
-    let far = 0;
-    X.path.forEach(i => { far = Math.max(far, globeKm(m[0], m[1], NET.lat[i], NET.lon[i]) / 6371); });
-    flyTo(m[0], m[1], clamp(0.35 + 3 * Math.sin(Math.min(far, 1.4)), 0.4, 3.3), 30 * (1 - smooth(far / 0.9)));
-  }
+  X.pathW = null;
+  if (fly && X.path) flyPath(X.path);
   if (draw) { renderAll(); updateExtraLabels(); }
+}
+// The view of a path: where the most of its way shows, its end above its start above the rest, from as far as that lies
+// apart. A long one on a page is flown first: from its start along its legs, one after another as they draw, then out to
+// that view (TOUR: ten rows a second, [lon + 90, lat, 1 + height, tilt], worked out as it begins; any hand on the globe
+// ends it, the legs draw on)
+const TOUR = { rows: null, n: 0, t0: 0 };
+function pathView(p) {
+  const L = p.length - 1, S = [], at = i => [NET.P[3 * i], NET.P[3 * i + 1], NET.P[3 * i + 2]];
+  for (let k = 0; k < L; k++) for (let j = 0; j < 8; j++) { const q = flyAt(p[k], p[k + 1], j / 8); S.push(globeXYZ(q.lat, q.lon, 0)); }
+  S.push(at(p[L]));
+  let best = null, top = -1e9;
+  const look = (la, lo) => {
+    const m = globeXYZ(la, lo, 0); let n = 0, far = 0;
+    S.forEach((q, j) => { const a = Math.acos(clamp(m[0] * q[0] + m[1] * q[1] + m[2] * q[2], -1, 1)); if (a > 1.2) return; far = Math.max(far, a); n += j === S.length - 1 ? 12 : j === 0 ? 10 : 1; });
+    const v = n - 3 * far - Math.abs(la) * 0.004; if (v > top) { top = v; best = [la, lo, far]; }
+  };
+  const c = [0, 0, 0]; for (const q of S) for (let j = 0; j < 3; j++) c[j] += q[j];
+  look(...globeLL(c));
+  for (let la = -60; la <= 64; la += 4) for (let lo = -180; lo < 180; lo += 5) look(la, lo);
+  const [la, lo, far] = best;
+  return [la, lo, clamp(0.35 + 3 * Math.sin(Math.min(far, 1.4)), 0.4, 3.3), 30 * (1 - smooth(far / 0.9))];
+}
+function flyPath(p) {
+  const to = pathView(p), L = p.length - 1, ang = p.slice(0, -1).map((i, k) => legAngle(i, p[k + 1])), all = ang.reduce((x, y) => x + y, 0);
+  flyTo(...to);
+  if (XR.on || all < 1.1) return;
+  const w = X.pathW = ang.map(a => 0.7 + 1.05 * a), D = w.reduce((x, y) => x + y, 0), lead = 2.2, tail = 2.6, n = Math.ceil((lead + D + tail) * 10) + 1, R = new Float32Array(n * 4);
+  const f = orbit.cur.slice(), P = [];
+  X.pathT += lead * 1000;
+  for (let i = 0; i < n; i++) { const x = Math.min(pathAt(i / 10 - lead), L - 1e-6), k = Math.floor(x), q = flyAt(p[k], p[k + 1], x - k); P.push([globeXYZ(q.lat, q.lon, 0), Math.log(0.8 + 0.75 * ang[k])]); }
+  let lon = f[0];
+  for (let i = 0; i < n; i++) {
+    const c = [0, 0, 0]; let h = 0, sum = 0;
+    for (let j = -12; j <= 12; j++) { const q = P[clamp(i + j, 0, n - 1)], g = Math.exp(-j * j / 45); for (let k = 0; k < 3; k++) c[k] += g * q[0][k]; h += g * q[1]; sum += g; }
+    const m = globeLL(c), a = smooth(i / 10 / lead), b = smooth((i / 10 - lead - D + 0.5) / tail);
+    lon += near180(m[1] + 90 - lon);
+    const mix = (x, y, z) => { const u = x + (y - x) * a; return u + (z - u) * b; }, o0 = lon + near180(f[0] - lon), o1 = lon + near180(to[1] + 90 - lon), far = Math.abs(lon - o0) * D2R;
+    R[4 * i] = mix(o0, lon, o1); R[4 * i + 1] = mix(f[1], clamp(m[0], -62, 70), to[0]);
+    R[4 * i + 2] = 1 + Math.exp(mix(Math.log(f[2] - 1), h / sum, Math.log(to[2])) + 1.2 * Math.min(1, far) * a * (1 - a)); R[4 * i + 3] = mix(f[6] || 0, 24, to[3]);
+  }
+  Object.assign(TOUR, { rows: R, n, t0: performance.now() });
+}
+// a frame of it, softly between its rows; false once it is over
+function tourStep(now) {
+  const c = orbit.cur, R = TOUR.rows, x = (now - TOUR.t0) / 100, i = Math.floor(x), u = x - i, w0 = 0.5 * (1 - u) * (1 - u), w2 = 0.5 * u * u, w1 = 1 - w0 - w2;
+  if (i >= TOUR.n - 1) return false;
+  const a = 4 * Math.max(0, i - 1), b = 4 * i, d = 4 * (i + 1);
+  for (let k = 0; k < 3; k++) c[k] = R[a + k] * w0 + R[b + k] * w1 + R[d + k] * w2;
+  c[6] = R[a + 3] * w0 + R[b + 3] * w1 + R[d + 3] * w2; c[7] = (c[7] || 0) * 0.94;
+  return true;
 }
 function xrClearPath() {
   X.path = null; X.pathErr = null; X.count = 0; X.pathEnds = null;
@@ -270,6 +315,15 @@ function degBarsHTML(hl) {
     <span class="k">${binName(b, k === B.length - 1)}</span></div>`; }).join('')}</div>`;
 }
 
+// the three curves, each named as its button is and in its colour; on the page with the words of its two axes round it
+const CURVE = () => ({ plot: () => { const cd = X.tab === 'closures' ? curveData() : X.curve; return cd && { xs: cd.ks, max: 300, base: 0.5, lines: [[cd.rnd, 'green'], [cd.deg, 'amber'], [cd.tgt, 'red']], mark: X.closeK }; },
+  label: T('cl.plot'), head: T('cl.plot.y.xr'), keys: [[T('cl.plot.btw'), 'red'], [T('cl.plot.deg'), 'amber'], [T('cl.plot.rnd'), 'green']], tail: '', h: 120 });
+function curveHtml() {
+  const h = plotHtml(CURVE()), k = h.indexOf('</svg>') + 6, small = 'font-size: 12px; color: var(--muted)', at = (y, w) => `<span style="position: absolute; right: 2px; top: ${y}; ${small}; background: var(--panel-solid); padding: 0 3px; border-radius: 3px; opacity: 0.85">${w}</span>`;
+  if (k < 6) return '';
+  return `<div style="position: relative">${h.slice(0, k)}${at('0', '100%')}${at('calc(50% - 5px)', '50%')}</div><div style="display: flex; justify-content: space-between; ${small}"><span>${T('cl.plot.y0')}</span><span>${T('cl.plot.y1')}</span></div>${h.slice(k)}`;
+}
+
 // ------------------------------------------------------------------ panes --
 // each tab described once (PANES), each a function of the state: the page's pane (renderPane) and the headset's (drawPane)
 // both come from it, each row with its words for each side where they differ and the headset's sizes where they are not
@@ -293,6 +347,7 @@ function nbChips(ctx, P, nb, x, y, W, bottom) {
   return h + 38;
 }
 const B = { px: 23, h: 56 };   // (the headset's buttons in the panes)
+const BAR = () => XR.on || !PHONE();   // (the bar's own controls: a phone has them in the Globe tab)
 const PANES = {
   airport: () => {
     const i = X.sel, { code, name, city, country, deg, btw, comm } = NET;
@@ -312,7 +367,7 @@ const PANES = {
         closed ? [T('a.reach'), T('a.closed')] : info.n > 1 ? [T('a.reach'), T('a.reach.avg', (info.sum / (info.n - 1)).toFixed(2), num(info.n - 1)), T('a.reach.far', info.farD, code[info.far], city[info.far])] : [T('a.reach'), T('a.reach.none')]] },
       { chips: [{ id: 'apath', label: T('a.findPath'), act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
         { id: 'aclose', label: closed && X.closed.includes(i) ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }], ...B },
-      { head: T('a.direct', deg[i]) },
+      { head: T(deg[i] === 1 ? 'a.direct.one' : 'a.direct', deg[i]) },
       { chips: nb.slice(0, 48).map(j => ({ id: 'nb:' + j, label: code[j], act: () => selectAirport(j) })), only: 'page' },
       { note: T('n.more', nb.length - 48), when: () => nb.length > 48, only: 'page' },
       { draw: (ctx, P, x, y, W, bottom) => nbChips(ctx, P, nb, x, y, W, bottom), only: 'xr', gap: 14 },
@@ -349,7 +404,7 @@ const PANES = {
       { sub: T('h.sub', Math.round(FACTS.top * 100)), gap: 16 },
       { chips: [{ id: 'by:deg', label: T('h.byDeg'), on: by === 'deg', act: () => setHubsBy('deg') }, { id: 'by:btw', label: T('h.byBtw'), on: by === 'btw', act: () => setHubsBy('btw') }], ...B },
       { list: ord.slice(0, 15).map((i, k) => ({ id: 'hub:' + i, n: k + 1, name: code[i], line: city[i], note: by === 'deg' ? String(deg[i]) : (btw[i] * 100).toFixed(2) + '%', on: X.sel === i,
-        act: () => { selectAirport(i, true, false); } })), max: { page: 15, xr: 12 } },
+        act: () => { selectAirport(i, true, false); } })), max: { page: 15, xr: 12 }, head: T('h.head.' + by) },
       { html: () => `<p class="caption" style="margin-top:18px">${T('hubs.caption')}${X.sel >= 0 ? T('h.marked', esc(code[X.sel])) : ''}</p>${degBarsHTML(X.sel >= 0 ? deg[X.sel] : -1)}`, only: 'page' },
     ];
   },
@@ -357,9 +412,10 @@ const PANES = {
     const s = commStats();
     return [
       { title: T('c.title'), px: 34, lh: 42 },
-      { sub: T('c.sub', STATS.nComm, STATS.q.toFixed(2)), gap: 14 },
+      { sub: T('c.sub', STATS.nComm), gap: 14 },
       { list: COMM_NAMES.map((n, k) => ({ id: 'comm:' + k, name: k === 9 ? T('comm.more', STATS.nComm - 9) : n, note: T('n.airports', num(s[k].n)), sw: commColor(k), on: X.iso === k,
         small: k === 9 ? T('c.grouped') : T('c.small', s[k].hubs.join(', '), Math.round(100 * s[k].inside / s[k].touch)), act: () => toggleIso(k) })), look: 'legend' },
+      { note: T('c.note', STATS.q.toFixed(2)), only: 'page' },
     ];
   },
   closures: () => {
@@ -374,8 +430,7 @@ const PANES = {
       { sub: T('cl.pairs'), lines: 1 },
       { stats: [[T('cl.lcc'), `${(r.lcc * 100).toFixed(1)}%`, T('cl.lcc.note')], [T('cl.lost'), num(r.lost), T('cl.of', num(NET.E))]], only: 'page' },
       { stats: [[T('cl.lcc'), T('cl.lcc.xr', (r.lcc * 100).toFixed(1))], [T('cl.lost'), T('cl.lost.xr', num(r.lost), num(NET.E))]], only: 'xr' },
-      { plot: () => { const cd = X.tab === 'closures' ? curveData() : X.curve; return cd && { xs: cd.ks, max: 300, base: 0.5, lines: [[cd.rnd, 'green'], [cd.deg, 'amber'], [cd.tgt, 'red']], mark: X.closeK }; },
-        label: T('cl.plot'), keys: [[T('cl.plot.btw'), 'red'], [T('cl.plot.deg'), 'amber'], [T('cl.plot.rnd'), 'green']], tail: { page: T('cl.plot.tail'), xr: '' }, h: 120 },
+      { ...CURVE(), only: 'xr' }, { head: T('cl.plot.y'), html: () => curveHtml(), only: 'page' },
       man.length ? { head: T('cl.hand'), chips: man } : { head: T('cl.hand'), sub: T('cl.hand.none'), lines: 1 },
       { chips: [{ id: 'reopen', label: T('cl.reopen'), act: () => setClosures(X.closeMode, 0, []) }], ...B },
     ];
@@ -388,13 +443,18 @@ const PANES = {
     { chips: [{ id: 'now', label: T('g.now'), act: setNow }], ...B },
     { sub: T('g.hint'), gap: 22 },
     { chips: ['clouds', 'planes', 'small', 'focus'].map(n => ctlRow({ toggle: n }).chips[0]), ...B, gap: 22 },
+    // (a phone's bar has no room for them: the colour and the towers, here)
+    { head: T('bar.color'), chips: COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n(), on: X.color === v, act: () => setView('color', v) })), only: 'page', when: PHONE },
+    { head: T('bar.towers'), chips: TOWERS.map(([v, n]) => ({ id: 'pillars:' + v, label: n(), on: X.pillars === v, act: () => setView('pillars', v) })), only: 'page', when: PHONE },
     { note: T('g.note') },
   ],
   // (the bar's words as it is drawn: a function, as the tabs')
   bar: () => [
-    { seg: T('bar.color'), items: () => COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n(), on: X.color === v, act: () => setView('color', v) })) },
-    { seg: T('bar.towers'), items: () => TOWERS.map(([v, n]) => ({ id: 'pillars:' + v, label: n(), on: X.pillars === v, act: () => setView('pillars', v) })) },
-    { seg: T('bar.lines'), num: 'routes', cls: 'opt', only: 'page' },
+    { html: () => `<span style="font-size: 14px; color: #dfe9f6">${esc(T('ph.hint'))}</span>`, only: 'page', when: PHONE },
+    { seg: T('bar.color'), when: BAR, items: () => COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n(), on: X.color === v, act: () => setView('color', v) })) },
+    { seg: T('bar.towers'), when: BAR, items: () => TOWERS.map(([v, n]) => ({ id: 'pillars:' + v, label: n(), on: X.pillars === v, act: () => { if (X.tab === 'hubs' && v !== 'off') X.hubsBy = v; setView('pillars', v); renderAll(); } })) },
+    { seg: T('bar.lines'), num: 'routes', cls: 'opt', only: 'page', when: BAR },
+    { html: () => `<div class="grp" style="margin-left: auto"><button class="btn" type="button" data-act="replay">${esc(T('back.start'))}</button></div>`, acts: { 'data-act="replay"': () => APP.enterStory(0) }, only: 'page', when: () => !PHONE() && APP.left > 0 },
     { seg: T('bar.lines.xr'), same: true, only: 'xr', items: [{ id: 'rt-', label: '−', w: 56, px: 28, act: () => setRoutes(X.routes - 0.15) }, { id: 'rt+', label: '+', w: 56, px: 28, act: () => setRoutes(X.routes + 0.15) }] },
     { seg: T('bar.zoom'), same: true, only: 'xr', items: [{ id: 'z-', label: '−', w: 56, px: 28, act: () => xrZoom(1.3) }, { id: 'z+', label: '+', w: 56, px: 28, act: () => xrZoom(1 / 1.3) }] },
   ],
@@ -408,11 +468,46 @@ function tabPicked(k) {
   XR.kbd.open = false;
   if (X.tabLook && k !== 'hubs' && k !== 'globe') { X.tabLook = false; X.pillars = 'off'; if (X.color === X.hubsBy) X.color = 'plain'; }
   if (k === 'hubs' && X.pillars === 'off') { X.pillars = X.hubsBy; X.color = X.hubsBy; X.tabLook = true; }
-  if (!XR.on && orbit.cur[2] < 2.1 && (k === 'closures' || PATH_OFF.has(k))) flyTo(orbit.to ? orbit.to[1] : orbit.cur[1], (orbit.to || orbit.cur)[0] - 90, k === 'hubs' ? 1.5 : 2.1, k === 'hubs' ? 34 : 14);
+  // (the hubs' towers stand up where most of them are: over Europe, North America or East Asia, whichever is nearest)
+  if (!XR.on && k === 'hubs' && X.tabLook && !X.path) { const lo = near180(orbit.cur[0] - 90), at = [8, -90, 112].reduce((a, b) => (Math.abs(near180(b - lo)) < Math.abs(near180(a - lo)) ? b : a)); flyTo(38, at, 2, 30); }
+  else if (!XR.on && orbit.cur[2] < 2.1 && (k === 'closures' || PATH_OFF.has(k))) flyTo(orbit.to ? orbit.to[1] : orbit.cur[1], (orbit.to || orbit.cur)[0] - 90, k === 'hubs' ? 1.5 : 2.1, k === 'hubs' ? 34 : 14);
   if (k === 'communities') X.color = 'comm';
   if (k === 'closures' && X.color === 'comm') X.color = 'plain';
   if (k !== 'communities' && k !== 'globe') X.iso = -1;
   renderAll(); updateExtraLabels();
+}
+// the biggest hubs, each the biggest within 3,400 km
+const HUBS = NET.degOrd.slice(0, 100).reduce((a, i) => (a.every(j => km(i, j) > 3400) ? a.concat(i) : a), []);
+// The key: what the colours and the towers mean, whenever one is on, over the bar beside the panel (over the sheet on a
+// phone); a phone's sheet peeking in (PEEK: a tap opens the shell's drawer, at the search box where the tab has one). Both
+// are this story's own, in #labels, and go with it
+const KEYS = { el: null, peek: null, s: null, at: '' };
+const PHONE = () => GL.bare || !GL.wide;
+function keyDraw() {
+  if (XR.on || !GL.renderer) return;
+  const ex = APP.mode === 'explore', bare = GL.bare, box = $('#labels');
+  if (!KEYS.el || !KEYS.el.isConnected) {
+    KEYS.el = document.createElement('div'); KEYS.peek = document.createElement('button'); KEYS.s = null;
+    KEYS.el.style.cssText = 'position: absolute; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 12px; border-radius: 8px; background: rgba(3, 8, 16, 0.62); color: #dfe9f6; font-size: 13px; line-height: 1.35; max-width: min(34rem, calc(100vw - 24px)); box-sizing: border-box';
+    KEYS.peek.type = 'button'; KEYS.peek.innerHTML = `<i style="display: block; width: 44px; height: 5px; margin: 0 auto 9px; border-radius: 3px; background: var(--faint)"></i><span style="display: block; text-align: left; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--chip); color: var(--muted)">${esc(T('ph.search'))}</span>`;
+    KEYS.peek.style.cssText = 'position: absolute; left: 0; right: 0; bottom: var(--fc-bot); width: 100%; box-sizing: border-box; padding: 8px 16px 12px; border: 0; border-radius: 14px 14px 0 0; background: var(--panel-solid); font: inherit; font-size: 16px; pointer-events: auto; cursor: pointer';
+    KEYS.peek.addEventListener('click', () => { if (X.tab !== 'airport' && X.sel < 0) pickTab('airport'); $('#fcCtl').click(); const q = $('#q'); if (q && X.tab === 'airport') q.focus(); });
+    box.append(KEYS.el, KEYS.peek);
+  }
+  const ramp = (c, a) => `<i style="display: inline-block; width: 74px; height: 8px; border-radius: 4px; margin: 0 7px; vertical-align: 1px; background: linear-gradient(to right, ${c.map((x, k) => `rgb(${x.map(v => Math.round(255 * v)).join(',')}) ${100 * a[k]}%`).join(', ')})"></i>`;
+  const by = { deg: () => ramp(DEG_COLS, DEG_AT), btw: () => ramp([[0.10, 0.42, 0.38], [0.22, 0.95, 0.52], [0.92, 1, 0.95]], [0, 0.45, 1]) }, col = X.color, tow = X.pillars, out = [];
+  if (by[col]) out.push(`<span>${esc(T('key.few'))}${by[col]()}${esc(T('key.many.' + col))}</span>`);
+  if (col === 'comm' && !(X.tab === 'communities' && !bare)) COMM_NAMES.forEach((n, k) => { if (X.iso < 0 || X.iso === k) out.push(`<span><i style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; margin-right: 6px; background: ${commColor(k)}"></i>${k === 9 ? T('comm.more', STATS.nComm - 9) : esc(n)}</span>`); });
+  if (tow !== 'off') out.push(`<span>${esc(T('key.tower.' + tow))}</span>`);
+  const h = ex ? out.join('') : '', at = [ex, bare, GL.wide, window.innerWidth, window.innerHeight].join();
+  if (h === KEYS.s && at === KEYS.at) return;
+  KEYS.s = h; KEYS.at = at;
+  KEYS.peek.style.display = ex && bare ? '' : 'none';
+  const top = ex && bare ? KEYS.peek.getBoundingClientRect().top : $('#bar').getBoundingClientRect().top, pr = $('#panel').getBoundingClientRect();
+  KEEP.foot = ex && bare ? top : 1e9;
+  KEYS.el.style.display = h && (bare || GL.wide) ? 'flex' : 'none'; KEYS.el.innerHTML = h;
+  KEYS.el.style.left = (GL.wide && !bare ? pr.right + 14 : 12) + 'px'; KEYS.el.style.bottom = (window.innerHeight - top + 10) + 'px';
+  const r = KEYS.el.getBoundingClientRect(), b = KEEP.key; b[0] = r.left - 4; b[1] = r.top - 4; b[2] = r.width ? r.width + 8 : 0; b[3] = r.height + 8;
 }
 // the labels explore mode adds: the eight tallest towers (of the community isolated, if one is), the path's airports, the airport picked, each on its tower's top
 function updateExtraLabels() {
@@ -426,7 +521,11 @@ function updateExtraLabels() {
   if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).filter(i => X.iso < 0 || NET.comm[i] === X.iso).slice(0, 8).forEach(i => {
     if (i !== X.sel) add(i, `<b>${code[i]}</b>${X.pillars === 'deg' ? deg[i] : '#' + NET.btwRank[i]}`, X.pillars === 'deg' ? 'amb' : 'grn');
   });
-  if (X.path && X.tab === 'path') X.path.forEach(i => add(i, `<b>${code[i]}</b>${esc(city[i])}`, 'vio'));
+  if (X.path && X.tab === 'path') X.path.forEach((i, k) => add(i, (k ? `${k} · ` : '') + `<b>${code[i]}</b>${esc(city[i])}`, 'vio'));
+  // (nothing chosen: a few big hubs named, one a region, to find one's way by and to pick; on the page alone, a headset
+  // draws each label by itself)
+  else if (!XR.on && X.sel < 0 && X.pillars === 'off' && X.iso < 0) HUBS.forEach(i => add(i, `<b>${code[i]}</b>${esc(city[i])}`));
+  keyDraw();
   if (X.sel >= 0 && !(X.path && X.tab === 'path' && X.path.includes(X.sel))) add(X.sel, `<b>${code[X.sel]}</b>${esc(city[X.sel])}`, 'cyn');
 }
 
@@ -446,7 +545,7 @@ const near180 = d => ((d % 360) + 540) % 360 - 180;
 const leanAt = h => 70 * clamp(1 - Math.log(h / GLOBE.zoom[0]) / Math.log(2.8 / GLOBE.zoom[0]), 0, 1);
 const LEAN_MAX = 76;
 // everything the hands were doing stops (a flight begins, the story comes back)
-function handStop() { Object.assign(HAND, { on: false, vo: 0, vl: 0, z: null, kx: 0, ky: 0, kz: 0 }); }
+function handStop() { TOUR.rows = null; Object.assign(HAND, { on: false, vo: 0, vl: 0, z: null, kx: 0, ky: 0, kz: 0 }); }
 // fly the explore camera to look at [lat, lon] from height h over the surface, leaning back by tilt or as far as that height
 // does by itself (none in a headset, where the globe itself is turned to you). A far flight climbs on its way (hop), so that
 // the globe is seen to turn, and takes longer
@@ -464,7 +563,8 @@ function flyTo(lat, lon, h, tilt) {
 function orbitStep(now) {
   const c = orbit.cur, dt = clamp((now - HAND.at) / 1000, 0, 0.1); HAND.at = now;
   if (!XR.on) handGround(dt);
-  if (!orbit.to) { if (!XR.on) handStep(dt); return; }
+  if (!orbit.to) { TOUR.rows = null; if (!XR.on) handStep(dt); return; }
+  if (TOUR.rows) { if (tourStep(now)) return; TOUR.rows = null; for (let k = 0; k < c.length; k++) c[k] = orbit.to[k] || 0; orbit.to = null; return; }
   const x = smooth((now - orbit.t0) / ((orbit.fast ? 0.25 : orbit.dur) * 1000)), f = orbit.from, t = orbit.to;   // fast: a view from the room
   const up = XR.on || orbit.fast ? 0 : 4 * x * (1 - x), hop = up * (orbit.hop || 0);   // (up: how far into its climb, more upright the higher it goes)
   for (let k = 0; k < f.length; k++) if (k !== 2) c[k] = (f[k] + ((t[k] || 0) - f[k]) * x) * (k === 6 ? 1 - 0.8 * up * Math.min(1, orbit.hop || 0) : 1);
@@ -610,8 +710,9 @@ function bindCanvas() {
       return;
     }
     if (!explore || ev.pointerType === 'touch') { tip.style.opacity = 0; return; }
-    const p = pickAt(ev.clientX, ev.clientY);
+    let p = pickAt(ev.clientX, ev.clientY);
     cv.style.cursor = p ? 'pointer' : 'grab';
+    if (p && p.i === X.sel) p = null;   // (the airport picked has its label)
     if (p) {
       const [b, more] = pickText(p);
       tip.innerHTML = `<b>${esc(b)}</b>${esc(more)}`;
@@ -624,7 +725,7 @@ function bindCanvas() {
     if (pts.size < 2) two = null;
     HAND.drag = false;
     if (APP.mode === 'explore' && down) {
-      if (!down.moved && !down.lean && ev.type === 'pointerup') { HAND.vo = HAND.vl = 0; const p = pickAt(ev.clientX, ev.clientY); if (p) choosePick(p); else if (X.tab === 'airport' && X.sel >= 0) { if ($('#q')) $('#q').value = ''; selectAirport(-1); } }
+      if (!down.moved && !down.lean && ev.type === 'pointerup') { HAND.vo = HAND.vl = 0; const p = pickAt(ev.clientX, ev.clientY); tip.style.opacity = 0; if (p) choosePick(p); else if (X.tab === 'airport' && X.sel >= 0) { if ($('#q')) $('#q').value = ''; selectAirport(-1); } }
       // (one finger of two lifted: the other holds the ground from here, without a throw)
       if (pts.size === 1) { const [x, y] = [...pts.values()][0]; HAND.vo = HAND.vl = 0; HAND.drag = true; HAND.o0 = orbit.cur[0]; HAND.l0 = orbit.cur[1]; grip(x, y); }
       if (down.lean || ev.type !== 'pointerup') HAND.vo = HAND.vl = 0;
@@ -670,7 +771,7 @@ function pickWith(rc) {
   return i >= 0 ? { i } : null;
 }
 const _pickP = [0, 0, 0], pickPos = p => (p ? GL.sets.world.top(p.i, true, 0, _pickP) : null);   // (one kept array: read at once)
-const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${T('n.routes', NET.deg[p.i])}`];
+const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${routesN(NET.deg[p.i])}`];
 function choosePick(p) {
   if (!p || APP.mode !== 'explore') return;
   XR.kbd.open = false;

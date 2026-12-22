@@ -23,5 +23,6 @@ Object.assign(XR, { pf: -1, pt: -1, pick: 'from' });
 xrOn('enter', () => {
   if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; }
   GL.sets.world.hlScale(1.4);
+  if (APP.mode === 'explore') updateExtraLabels();   // (the hubs named with nothing chosen are the page's alone)
 });
-xrOn('end', () => { GL.sets.world.hlScale(1); HAND.k = 1; });
+xrOn('end', () => { GL.sets.world.hlScale(1); HAND.k = 1; if (APP.mode === 'explore') updateExtraLabels(); });

@@ -119,5 +119,30 @@ ok(Math.abs(left) < 1.5 && Math.abs(leftN) < 1.5, `the story ends in the light e
 const view = /explore: \[([^\]]+)\]/.exec(read(here, 'engine', 'e2_scene.js'))[1].split(',').map(Number);
 ok(same(view, keys('camera').at(-1).ll), 'and in the view it opens with');
 
+// ---- the camera's way (engine/e3_story.js: the glide, the long flight), a tenth of a second at a time
+{
+  const code = read(here, 'engine', 'e3_story.js'), cut = (a, b) => code.slice(code.indexOf(a), code.indexOf(b)), sync = TL.narration.sync;
+  const along = (i, o) => x => { let k = 1; while (k < sync.length - 1 && x > sync[k][i]) k++; const p = sync[k - 1], q = sync[k]; return p[o] + (x - p[i]) / (q[i] - p[i]) * (q[o] - p[o]); };
+  const way = new Function('NET', 'km', 'globeXYZ', 'globeLL', 'narrT', 'storyT', 'rows', 'p', `const D2R = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), GLOBE = {}, ST = { wp: rows }, TLX = { wp: rows }, TR = { world_path: [] };
+    const globeCam = (wp, t, v) => wp.push([t, ...v]);
+    ${cut('const glideV =', '// the params at story time t')}${cut('const SOFT =', '// ----------------------------------------------------------------- labels --')}${cut('const FLY =', '// where the story')}
+    const legs = flyLegs(p); legs.forEach(({ r, d }, k) => { for (const [s, x] of FLY_PACE) TR.world_path.push([storyT(r + d * s), k + x]); });
+    flyCam(p, legs); rows.sort((a, b) => a[0] - b[0]);
+    return { at: r => globeCamAt(storyT(r)), rows, legs };`)(NET, km, G.globeXYZ, G.globeLL, along(1, 0), along(0, 1), keys('camera').map(e => [e.t, ...e.ll]), D.path);
+  // (the way it looks: at the place from its height, leaning back, turned by its heading)
+  const look = r => {
+    const [la, lo, h, ti, he] = way.at(r), R = Math.PI / 180, T = G.globeXYZ(la, lo, 0), a = la * R, b = lo * R, N = [-Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)], E = [-Math.sin(b), 0, -Math.cos(b)];
+    return T.map((x, k) => -(x * Math.cos(ti * R) - (N[k] * Math.cos(he * R) + E[k] * Math.sin(he * R)) * Math.sin(ti * R))).concat(h);
+  };
+  let top = 0, jerk = 0, at = 0, v0 = null, p = look(0);
+  for (let i = 1; i <= sync.at(-1)[0] * 10; i++) {
+    const q = look(i / 10), v = Math.acos(Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])) / Math.PI * 1800;
+    if (v > top) { top = v; at = i / 10; } if (v0 !== null) jerk = Math.max(jerk, Math.abs(v - v0)); v0 = v; p = q;
+  }
+  ok(top < 15.5, `the camera turns at most 15 degrees a second of the recording (${top.toFixed(1)} at ${at} s)`);
+  ok(jerk < 1, `and that speed changes by less than a degree a second from one tenth to the next (${jerk.toFixed(2)})`);
+  ok(way.rows.every((r, k, l) => !k || r[0] > l[k - 1][0]), 'the long flight\'s way fits between the timeline\'s camera keys');
+}
+
 console.log(bad ? `${n - bad} of ${n} checks passed, ${bad} FAILED` : `${n} of ${n} checks passed`);
 process.exit(bad ? 1 : 0);
