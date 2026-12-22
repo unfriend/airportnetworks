@@ -4786,7 +4786,7 @@ function D3_BLANKET(set, K, F) {
 // so what is farther is drawn in towards the focus, in the order it lies, and stays inside: a wall behind the opening until the body goes.
 // (The wall alone, by its dullness: an organ out there goes into the haze as it did, behind the wall.)
 const INNER_IN = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  float k = length(uCI[0].xyz) * length(modelMatrix[0].xyz), r = length(p) * k, m = 0.96 * (uEdge.y > 0.0 ? min(uClose.x, sqrt((uEdge.x - 1.0) / uEdge.y)) : uClose.x), a = 0.6 * m; if (r > a && vBake.z < 0.1) p *= (a + (m - a) * (1.0 - exp((a - r) / (m - a)))) / r;
+  float k = length(uCI[0].xyz) * length(modelMatrix[0].xyz), r = length(p) * k, m = 0.96 * (uEdge.y > 0.0 ? min(uClose.x, sqrt((uEdge.x - 1.0) / uEdge.y)) : uClose.x), a = 0.6 * m; if (r > a && vCol.a > 0.9) p *= (a + (m - a) * (1.0 - exp((a - r) / (m - a)))) / r;
 }`;
 function D3_INNER(set, K, F) {
   const U = ZF('size_person') / 2, m = new StMesh(), p = (x, y, z) => stP([x, y, z], U), e = (x, y, z, r, col) => m.ball(p(x, y, z), r.map(v => v / U), 10, 16, { col, rough: .35 }, v => diveRotP(v));
