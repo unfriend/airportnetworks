@@ -33,7 +33,7 @@ distance to the cloth, not from rays: rays gave spots there.
 **The glass is one layer.** `person.glass` is the trunk's own data once more with a see-through material that still writes its depth.
 For that the faces stand in the file in the order they hide each other (`nearFirst` in person.mjs, `patched` so that the packer keeps
 it), seen from the seat and from the page's camera. A cloth's lining is marked in `aKind.w` (`unlined`, `faceIn`): it comes last and is not there while
-its outer side is glass. The veil is worked out at the corners, so the material stays under a wet pixel's limit (227 of 230 or so).
+its outer side is glass. The veil is worked out at the corners, so the material stays inside the limit test-dive3.mjs holds a wet pixel to (its block M; 227 operations now).
 The glass replaces look.js's last line, `gl_FragColor = d3FinO(d3Light(s, V));`: when that line changes, body.js stops with an error
 that says so.
 
