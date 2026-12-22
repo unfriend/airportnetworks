@@ -19,13 +19,14 @@
 //                 group at 0
 //   G prewarm     everything a set draws is sent to the card (one thing a frame at 72 a second) at least 2 decades before its f
 //                 reaches 10^-3
-//   H budget      every 0.05 decades around you: ms = 0.26 x layers + 0.0095 x sum(share x over x operations) + 0.3 x triangles /
-//                 100,000 + 0.6 x glass, triangles, draws, programs, points, glass, against the plan's two columns (settled; two
-//                 scales show: within 0.3 decades of a hand-over); what counts(Z) says is what the group draws; and the
-//                 build's data and textures (build.mjs --sizes). A thing with a cut ('cap') writes its own depth, so nothing of
-//                 it is hidden early: its layers are every triangle's pixels, counted in headless Chromium as its own vertex
-//                 shader lays them (an eye 96 degrees high, looking level and at the focus: the dearer), and load(Z) must say
-//                 as much. --no-browser: load(Z)'s word is taken
+//   H budget      every 0.05 decades around you: ms = 0.006 x (operations of the pixels that show + 0.65 x those of a cut thing's
+//                 other pixels) + 1.5 x triangles / 100,000 (the line measured on a Quest 3, SPEC.md section 9), at most 4.5
+//                 settled and 6.0 while two scales show (within 0.3 decades of a hand-over); triangles, draws, programs,
+//                 points, glass against the plan's two columns; what counts(Z) says is what the group draws; and the build's
+//                 data and textures (build.mjs --sizes). The pixels are counted in headless Chromium, an eye 96 degrees high,
+//                 looking level and at the focus, the dearer: what passes the depth in the order it is drawn; and, since a
+//                 thing with a cut ('cap') writes its own depth and nothing of it is hidden early, every triangle's pixels of
+//                 those, which load(Z) must say too. --no-browser: load(Z)'s word is taken for all of it
 //   L AR          a headset's AR: no backdrop, the medium's alpha on (uMed.w 1), the scale on its plate; VR the other way round;
 //                 only the levels that may be cut are (the liver by the plane, the lobule rides, cell to chromatin capped); the
 //                 slab's numbers in order; and the frame in e7_app.js is the engine's own but for its one line
@@ -289,10 +290,12 @@ if (want('G')) {
 
 // ------------------------------------------------------------------------------------------------- H budget --
 const isCap = m => !!(m.userData && m.userData.d3 && m.userData.d3.cut === 'cap');
-// how many times over the eye the things with a cut are shaded at each Z: src/harness.html draws each alone, every pixel of every
-// triangle adding one. Gives Map(Z to 3 places -> [{ k: its set, name, family, ops, n, up: of it over the cut }]), seen
-// the way (level, or at the focus) that costs more. A name in Zs: that probe of sets/probe.js instead, seen level
-async function cutLayers(Zs) {
+// What an eye shades at each Z, in src/harness.html: { layers, ops, capLayers, capOps: what passes the depth in the order it is
+// drawn, without a cut and with one; free: what nothing covers; caps: [{ k: its set, name, family, ops, n, up }], each cut thing
+// drawn alone, every pixel of every triangle adding one (up: of it over the cut) }. Gives Map(Z to 3 places -> that), seen the
+// way (level, or at the focus) that costs more. A name in Zs: that probe of sets/probe.js instead, seen level
+const LINE = { op: .006, hidden: .65, tris: 1.5 }, lineMs = (e, tris) => LINE.op * e + LINE.tris * tris / 1e5, eyeOps = e => e.ops + e.capOps + LINE.hidden * Math.max(0, e.caps.reduce((a, c) => a + c.n * c.ops, 0) - e.capOps) + 42 * e.free;
+async function eyeCount(Zs) {
   const { serve } = await import('../../../tools/lib/serve.mjs'), { launch } = await import('../../../tools/lib/browser.mjs'), srv = await serve(root), b = await launch('soft'), out = new Map();
   try {
     const pg = await b.newPage({ viewport: { width: 300, height: 314 } }), errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errs.push(m.text().slice(0, 600)); });
@@ -300,62 +303,67 @@ async function cutLayers(Zs) {
     await pg.route(u => /\/packages\/dive3\/data\/[\w-]+\.bin$/.test(u.pathname), r => { const f = path.join(pkg, 'data', path.basename(new URL(r.request().url()).pathname)); return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
     await pg.goto(`${srv.url}packages/dive3/src/harness.html?z=-5&nofocus&noscale&sur&look=level&fov=96&bundle=/dive-private-bundle.js`); await pg.waitForFunction('window.__ready === true', null, { timeout: 100000 });
     for (let i = 0; i < Zs.length; i += 8) for (const [z, l] of await pg.evaluate(zs => {
-      const W = 150, H = 157, T = window.__cutT = window.__cutT || { rt: new THREE.WebGLRenderTarget(W, H), mats: new Map(), px: new Uint8Array(4 * W * H) }, res = [];
-      const one = m => { let c = T.mats.get(m); if (c) return c; c = m.clone(); for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k]; T.mats.set(m, c);
-        c.fragmentShader = m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + '\nvoid main() { gl_FragColor = vec4(1.0, step(uCut, vP.y), 0.0, 0.0) / 255.0; }';
-        c.transparent = false; c.blending = THREE.CustomBlending; c.blendSrc = c.blendDst = THREE.OneFactor; c.depthTest = c.depthWrite = false; return c; };
+      const W = 150, H = 157, T = window.__cutT = window.__cutT || { rt: new THREE.WebGLRenderTarget(W, H), rf: new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }), mats: new Map(), px: new Uint8Array(4 * W * H), pf: new Uint16Array(4 * W * H), n: { value: new THREE.Vector4() } }, res = [], cap = m => m.userData.d3 && m.userData.d3.cut === 'cap';
+      // how: 0 a cut thing's every pixel, 1 what passes the depth in the order of drawing: (layers, operations) of the uncut in r and g, of the cut in b and a
+      const one = (m, how) => { const key = m.uuid + how; let c = T.mats.get(key); if (c) return c; c = m.clone(); for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k]; T.mats.set(key, c); const o = (D3.ops(m).f / 256).toFixed(5);
+        c.fragmentShader = m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + (how ? `\nvoid main() { d3Main0(); gl_FragColor = vec4(${cap(m) ? `0.0, 0.0, 1.0, ${o}` : `1.0, ${o}, 0.0, 0.0`}); }` : '\nvoid main() { gl_FragColor = vec4(1.0, step(uCut, vP.y), 0.0, 0.0) / 255.0; }');
+        c.transparent = how ? m.transparent : false; c.blending = THREE.CustomBlending; c.blendSrc = c.blendDst = THREE.OneFactor; c.depthTest = c.depthWrite = !!how; if (how) { c.depthWrite = m.depthWrite; c.depthTest = m.depthTest; } return c; };
       renderer.setClearColor(0, 0);
       for (const z of zs) {
         const pb = typeof z === 'string'; probe = pb ? z : ''; put(pb ? -5 : z, diveTAt(pb ? -5 : z)); GL.sets.scale.group.visible = false; if (DIVE.bg) DIVE.bg.visible = false;
-        const all = [], caps = []; for (const k of pb ? ['probe'] : DIVE_CHAIN) (function walk(o) { if (!o.visible) return; if (o.isMesh || o.isPoints || o.isLine) { all.push(o); if (o.isMesh && o.material.userData.d3 && o.material.userData.d3.cut === 'cap') caps.push([k, o, o.material]); } o.children.forEach(walk); })(pb ? DPROBE.g : GL.sets[k].group);
-        const looks = [[], []]; for (const o of all) o.visible = false;
-        for (const [k, o, m] of caps) {
-          o.visible = true; o.material = one(m);
-          for (const i of [0, 1]) {
-            if (i) camera.lookAt(0, 0, 0); else camera.rotation.set(0, 0, 0); camera.updateMatrixWorld();
-            renderer.setRenderTarget(T.rt); renderer.clear(); renderer.render(scene, camera); renderer.readRenderTargetPixels(T.rt, 0, 0, W, H, T.px); let n = 0, up = 0; for (let j = 0; j < T.px.length; j += 4) { n += T.px[j]; up += T.px[j + 1]; }
-            looks[i].push({ k, name: o.name, family: m.userData.d3.family, ops: D3.ops(m).f, n: n / W / H, up: up / W / H });
+        const all = [], caps = []; let tris = 0; for (const k of pb ? ['probe'] : DIVE_CHAIN) (function walk(o) { if (!o.visible) return; if (o.isMesh || o.isPoints || o.isLine) { const g = o.geometry, d3 = o.isMesh && o.material.userData.d3; all.push([o, o.material, d3]); if (d3 && cap(o.material)) caps.push([k, o, o.material]); if (o.isMesh) tris += Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3 * (g.isInstancedBufferGeometry ? g.instanceCount : 1); } o.children.forEach(walk); })(pb ? DPROBE.g : GL.sets[k].group);
+        const looks = [];
+        for (const i of [0, 1]) {
+          if (i) camera.lookAt(0, 0, 0); else camera.rotation.set(0, 0, 0); camera.updateMatrixWorld();
+          for (const [o, m, d3] of all) { o.visible = !!d3; if (d3) o.material = one(m, 1); }
+          renderer.setRenderTarget(T.rf); renderer.clear(); renderer.render(scene, camera); renderer.readRenderTargetPixels(T.rf, 0, 0, W, H, T.pf); const s = [0, 0, 0, 0]; let free = 0; for (let j = 0; j < T.pf.length; j += 4) { for (let q = 0; q < 4; q++) s[q] += THREE.DataUtils.fromHalfFloat(T.pf[j + q]); if (!(T.pf[j] + T.pf[j + 2])) free++; }
+          const L = { layers: s[0] / W / H, ops: s[1] * 256 / W / H, capLayers: s[2] / W / H, capOps: s[3] * 256 / W / H, free: free / W / H, tris, caps: [] };
+          for (const [o, m] of all) { o.visible = false; o.material = m; }
+          for (const [k, o, m] of caps) {
+            o.visible = true; o.material = one(m, 0); renderer.setRenderTarget(T.rt); renderer.clear(); renderer.render(scene, camera); renderer.readRenderTargetPixels(T.rt, 0, 0, W, H, T.px); let n = 0, up = 0; for (let j = 0; j < T.px.length; j += 4) { n += T.px[j]; up += T.px[j + 1]; }
+            L.caps.push({ k, name: o.name, family: m.userData.d3.family, ops: D3.ops(m).f, n: n / W / H, up: up / W / H }); o.visible = false; o.material = m;
           }
-          o.visible = false; o.material = m;
+          for (const [o] of all) o.visible = true;
+          looks.push(L);
         }
-        renderer.setRenderTarget(null); for (const o of all) o.visible = true; const cost = l => l.reduce((a, x) => a + x.n * (27 + x.ops), 0); res.push([z, !pb && cost(looks[1]) > cost(looks[0]) ? looks[1] : looks[0]]);
+        renderer.setRenderTarget(null); res.push([z, looks]);
       }
       return res;
-    }, Zs.slice(i, i + 8))) out.set(typeof z === 'string' ? z : z.toFixed(3), l);
+    }, Zs.slice(i, i + 8))) out.set(typeof z === 'string' ? z : z.toFixed(3), typeof z !== 'string' && eyeOps(l[1]) > eyeOps(l[0]) ? l[1] : l[0]);
     if (errs.length) bad('H cut', `the count of the cut things' layers: ${some(errs, 3)}`);
   } finally { await b.close(); await srv.close(); }
   return out;
 }
 if (want('H')) {
-  const LIM = { settled: { ms: 4.5, ops: 300, tris: 150000, draws: 22, programs: 10, glass: 1, points: 20000 }, two: { ms: 6, ops: 420, tris: 170000, draws: 26, programs: 14, glass: 2, points: 20000 } };
+  const LIM = { settled: { ms: 4.5, tris: 150000, draws: 22, programs: 10, glass: 1, points: 20000 }, two: { ms: 6, tris: 170000, draws: 26, programs: 14, glass: 2, points: 20000 } };
   // (where two scales show: the hand-overs of the plan's journey, recording seconds)
   const seams = [56, 93, 121, 142, 163, 181, 208, 230].map(s => diveZ(s / 1.1)), two = z => seams.some(s => Math.abs(z - s) <= .3);
   const over = new Map(), lies = [], rows = [], bands = G('DIVE_BANDS'), noload = new Set(), short = new Map();
-  const cuts = args.includes('--no-browser') ? null : await cutLayers(['loaf.near'].concat(bands.flatMap(b => { const l = []; for (let z = b.z0; z >= b.z1 - 1e-9; z -= 0.05) l.push(z); return l; }).filter(z => { apply(z, diveTAt(z), S, XRO); return drawnAt(z).some(k => sets[k].mats.some(isCap)); })));
-  if (!cuts) console.log('--   H: the layers of things with a cut are load(Z)\'s word (--no-browser)');
+  const eyes = args.includes('--no-browser') ? null : await eyeCount(['loaf.near'].concat(bands.flatMap(b => { const l = []; for (let z = b.z0; z >= b.z1 - 1e-9; z -= 0.05) l.push(z); return l; })));
+  if (!eyes) console.log('--   H: what the eye shades is load(Z)\'s word (--no-browser)');
   for (const b of bands) {
-    const pk = { ms: 0, ops: 0, layers: 0, tris: 0, draws: 0, programs: 0, glass: 0, points: 0 };
+    const pk = { ms: 0, ops: 0, tris: 0, draws: 0, programs: 0, glass: 0, points: 0 };
     for (let z = b.z0; z >= b.z1 - 1e-9; z -= 0.05) {
       const t = diveTAt(z); apply(z, t, S, XRO); sets.scale.group.visible = true; sets.scale.update(S, t, 0);
-      const sum = { ms: 0, ops: 0, layers: 0, tris: 0, draws: 0, programs: 0, glass: 0, points: 0 }, progs = new Set(), sc = sets.scale.counts(), by = []; let shown = 0;   // (shown: how much of the eye they cover)
+      const sum = { ms: 0, ops: 0, tris: 0, draws: 0, programs: 0, glass: 0, points: 0 }, progs = new Set(), sc = sets.scale.counts(), by = [], eye = eyes && eyes.get(z.toFixed(3)); let shown = 0;   // (shown: how much of the eye load(Z) says they cover)
       sum.tris = sc.tris || 0; sum.draws = sc.draws + 1; sum.points = sc.points || 0;   // (and the backdrop's one)
       walk(sets.scale.group, o => { if (isDraw(o)) progs.add(o.material.uuid); }); progs.add('back');
       for (const k of drawnAt(z)) {
-        const was = .26 * sum.layers + .0095 * sum.ops, c = sets[k].counts(z), said = { draws: c.draws, tris: c.tris, points: c.points || 0 }, real = { draws: 0, tris: 0, points: 0 };
+        let own = 0; const c = sets[k].counts(z), said = { draws: c.draws, tris: c.tris, points: c.points || 0 }, real = { draws: 0, tris: 0, points: 0 };
         for (const f of ['draws', 'tris', 'points', 'glass']) sum[f] += c[f] || 0;
         walk(sets[k].group, o => { if (!isDraw(o) || o.material.visible === false) return; const q = drawCount(o); if (!q.n || !q.k) return; real.draws++; if (o.isMesh) real.tris += q.n / 3 * q.k; if (o.isPoints) real.points += q.n * q.k; const m = o.material; progs.add(m.isShaderMaterial ? m.vertexShader + m.fragmentShader + JSON.stringify(m.defines || {}) + (m.side === 2) : m.uuid); });
         for (const f in said) if (Math.abs(said[f] - real[f]) > .5 + .01 * real[f]) lies.push(`${k} at Z ${z.toFixed(2)}: counts() says ${Math.round(said[f])} ${f}, ${Math.round(real[f])} are drawn`);
         if (typeof sets[k].load !== 'function') { noload.add(k); continue; }
-        const seen = cuts ? (cuts.get(z.toFixed(3)) || []).filter(m => m.k === k) : [], names = seen.map(m => m.name), fams = seen.map(m => m.family), n = seen.reduce((a, m) => a + m.n, 0);
+        const seen = eye ? eye.caps.filter(m => m.k === k) : [], names = seen.map(m => m.name), fams = seen.map(m => m.family), n = seen.reduce((a, m) => a + m.n, 0);
         // (which of load(Z)'s rows are its cut things': cut: 'cap', a cut mesh's name, or, with neither, a cut mesh's family)
-        const mine = l => n > 0 && (l.cut === 'cap' || names.includes(l.name) || (!l.cut && !l.name && fams.includes(l.family))), cut = [0, 0], real2 = [n, seen.reduce((a, m) => a + m.n * m.ops, 0)];
-        for (const l of sets[k].load(z)) { const y = l.share * l.over; if (mine(l)) { cut[0] += y; cut[1] += y * l.ops; shown += l.share; } else { sum.layers += y; sum.ops += y * l.ops; shown += y; } }
-        sum.layers += Math.max(cut[0], real2[0]); sum.ops += Math.max(cut[1], real2[1]);
+        const mine = l => n > 0 && (l.cut === 'cap' || names.includes(l.name) || (!l.cut && !l.name && fams.includes(l.family))), cut = [0, 0];
+        for (const l of sets[k].load(z)) { const y = l.share * l.over, c = mine(l); if (c) { cut[0] += y; cut[1] += y * l.ops; } shown += l.share; own += l.ops * (l.cut === 'cap' || c ? l.share + LINE.hidden * Math.max(0, y - l.share) : y); }
+        sum.ops += own;
         if (n > .1 && n > 1.25 * cut[0]) { const s = short.get(k) || { by: 0 }; if (n - cut[0] > s.by) short.set(k, { by: n - cut[0], stand: !!sets[k].stand, say: `${k} at Z ${z.toFixed(2)}: load() says ${cut[0].toFixed(2)} layers for ${names.join(', ')}, their triangles shade ${n.toFixed(2)} (${seen.reduce((a, m) => a + m.up, 0).toFixed(2)} of it over the cut)` }); }
-        by.push([.26 * sum.layers + .0095 * sum.ops - was, `${k}${sets[k].stand ? ' (a stand-in)' : ''}`]);
+        by.push([lineMs(own, c.tris), `${k}${sets[k].stand ? ' (a stand-in)' : ''}`]);
       }
-      { const free = Math.max(0, 1 - shown); sum.layers += free; sum.ops += 42 * free; }   // (the backdrop fills what nothing else does)
-      sum.programs = progs.size; sum.ms = .26 * sum.layers + .0095 * sum.ops + .3 * sum.tris / 1e5 + .6 * sum.glass;
+      sum.ops = eye ? eyeOps(eye) : sum.ops + 42 * Math.max(0, 1 - shown);   // (the backdrop fills what nothing else does)
+      sum.programs = progs.size; sum.ms = lineMs(sum.ops, sum.tris + sum.points);   // (a light costs what a triangle does)
       const L = two(z) ? LIM.two : LIM.settled;
       // (the worst of each limit in a chapter, and whose pixels cost most there)
       for (const f in L) if (sum[f] > L[f] * (1 + 1e-9)) { const id = b.key + f, o = over.get(id) || { n: 0, r: 0 }; o.n++; if (sum[f] / L[f] > o.r) { by.sort((p, q) => q[0] - p[0]); o.r = sum[f] / L[f]; o.say = `${b.key}: ${f} ${f === 'ms' ? sum[f].toFixed(1) : Math.round(sum[f])} > ${L[f]} at Z ${z.toFixed(2)}, most of it ${by[0][1]} ${by[0][0].toFixed(1)} ms`; } over.set(id, o); }
@@ -365,10 +373,10 @@ if (want('H')) {
   }
   check('H budget', !over.size && !noload.size, `peaks: ${rows.join(' | ')}${over.size ? `; OVER: ${[...over.values()].map(o => `${o.say} (${o.n} places)`).join('; ')}` : ''}${noload.size ? `; no load(): ${[...noload].join(', ')}` : ''}`);
   check('H counts', !lies.length, lies.length ? some(lies) : 'counts(Z) is what each level draws, at every 0.05 decades');
-  if (cuts) {
-    const lf = cuts.get('loaf.near') || [], ln = lf.reduce((a, m) => a + m.n, 0), lw = G('DIVE_PROBES')['loaf.near'].over; check('H counting', Math.abs(ln / lw - 1) < .08, `the loaves of the bench's still test: ${ln.toFixed(2)} layers counted here, ${lw} in sets/probe.js`);
+  if (eyes) {
+    const lf = eyes.get('loaf.near').caps, ln = lf.reduce((a, m) => a + m.n, 0), lw = G('DIVE_PROBES')['loaf.near'].over; check('H counting', Math.abs(ln / lw - 1) < .08, `the loaves of the bench's still test: ${ln.toFixed(2)} layers counted here, ${lw} in sets/probe.js`);
     const l = [...short.values()], real = l.filter(x => !x.stand), st = l.filter(x => x.stand);
-    check('H cut', !real.length, real.length ? `too few layers for things with a cut (every triangle's pixels count, hidden or not: SPEC.md, section 9): ${real.map(x => x.say).join('; ')}` : `${cuts.size - 1} Z with things cut open: every set's load() says the layers they shade${st.length ? '; but for stand-ins, counted here all the same: ' + st.map(x => x.say).join('; ') : ''}`);
+    check('H cut', !real.length, real.length ? `too few layers for things with a cut (every triangle's pixels are counted, hidden or not: SPEC.md, section 9): ${real.map(x => x.say).join('; ')}` : `${[...eyes.values()].filter(e => e.caps.length).length - 1} Z with things cut open: every set's load() says the layers they shade${st.length ? '; but for stand-ins, counted here all the same: ' + st.map(x => x.say).join('; ') : ''}`);
   }
   const s = spawnSync(process.execPath, [path.join(here, 'build.mjs'), '--sizes'], { encoding: 'utf8' });
   check('H files', s.status === 0, (s.stdout || s.stderr).trim().split('\n').join(' | '));

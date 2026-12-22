@@ -35,7 +35,7 @@ SETS.cell = function (K) {                 // K: makeKit's { THREE, newSet, rng,
   return Object.assign(set, {
     L: ZL('size_hepatocyte'), Lkey: 'size_hepatocyte', child: diveChild('cell'),   // the child's { at, q, r } from PL
     files: ['cell', 'nucleus'], far: 'cell.lid',           // data/<name>.bin it needs; the picture its parent shows of it
-    build(K, F) {},                        // F: the focus in its units. Returns true to be called again (a step of the load, 50 ms at most)
+    build(K, F) {},                        // F: the focus in its units. Returns true to be called again (a step of the load, 50 ms at most; the headset takes about twice what a laptop does)
     update(S, t) {},                       // S.dz is Z; t for idle motion only
     drawn(Z) {},                           // optional: whether it draws at Z, where diveOn's rule (8 px to the child's ground at the far sphere) does not do
     cover(Z, view) {}, contains(p, r) {}, sdf(p) {}, prime: [], labels: [], mats: [],
@@ -62,12 +62,17 @@ D3_BLANKET(set, K, F), D3_INNER(set, K, F)  // called once by body.js;  D3_CELLS
   nearer than any of it stands. The haze closes on it by itself (in AR its edge is
   clean cut), a vertex at a time: a floor of two big triangles goes dark whole (the cell's lid did), so give it rings about the focus. A stand-in's part takes it as `leave: [z0, z1, r0, r1]`, with `to` just after z1.
 - **What the closing hid may not come back.** The haze closes to 4.9 units by Z -1.2 and opens again to -1.5: whatever stands past it
-  (the person, the blanket) is let go in between: `leave: [-1.15, -1.45, 7, 2]`, `to: -1.46` passes with the stand-ins.
+  (the person, the blanket) is let go in between: `D3.leave(Z, -1.02, -1.45, 9, 2)`,
+  gone at -1.46, is what the real person and blanket do (sets/body.js, sets/blanket.js). An earlier start or a smaller first radius shows as the picture
+  going dark in steps around you. The organs open again after -1.46, not before.
 - **Every ground outdoors runs to the horizon**: `pull: true`, and it stays until its inner edge, where the next ground takes over, is `D3.AIR`
   (400) units off: `to` = log10(2 x that edge in metres / 400). What stands on it too (a crowd's `win`). Past 400 units the air has taken it.
 - **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.
 - **Two solids cut in one plane that run into each other** (territories in the envelope) tear along the edge: keep them apart, or give the
   inner one `under: 1` (`2` for one inside both).
+- **Nothing finer than two pixels, least of all at the focus.** Thousands of triangles each smaller than a pixel drew a ragged black hole of about 20 px at the zoom's
+  focus on the Quest 3 (never in software), and tubes thinner than a pixel a ring of dots. So a ground takes over from its child's only where its inner
+  rim is at least 40 px wide, what of it lies within 36 px of the focus is one fan to the foot, and a thin thing ends or changes level before 2 px.
 - Sizes on screen: under 8 px a thing is not drawn (the DNA thread: 3), born from 8 to 12, at most 300 triangles to 60 px, 3,000 to 250.
 
 ## 4. The stand-ins
@@ -103,8 +108,8 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
   `tSet` (the story's in the story, the wall clock in explore, where the grain and the haze so go on). Test L holds the paste to the engine's.
 - `dispose` lets the scene go, then the models' pictures and files (`FORMS.dispose`): a picture a set holds outside the scene needs nothing of its own.
 - Bench switches (`HOST.bench.ab`): `dive3.off` (levels and the parts `blanket`, `inner`, `cells`, `back`), `dive3.fill` (a probe of
-  so many operations a pixel), `dive3.asvr` (an AR session drawn as VR), `dive3.probe` (one still test in place of the fall: `src/sets/probe.js`,
-  the names, `notes/G.md`, what each should cost and how the gate is run and read); `look.js` reads `dive3.strip`, `.grain` and `.cap`.
+  so many operations a pixel), `dive3.asvr` (an AR session drawn as VR), `dive3.probe` (what each part of the light costs: one still test in place of the fall: `src/sets/probe.js`,
+  the names, `notes/G.md`, what each should cost and how the gate is run and read). A part switched off comes back when the switch is let go.
 
 ## 8. Explore, the room
 
@@ -112,17 +117,29 @@ As dive's: one state, the target Z, `{ v: 2, z }`. On a page explore mode has th
 
 ## 9. Budgets
 
-A headset at 90 Hz, each eye: 4.5 ms by the cost line of test H (6.0 while two scales show), 300 operations over the whole eye
-(420), 150,000 triangles (170,000), 22 draws with the ruler's (26), 10 programs (14), one see-through layer (2), 20,000 points. The
+A headset at 90 Hz, each eye: 4.5 ms by the cost line below (6.0 while two scales show), 150,000 triangles (170,000), 22 draws with the ruler's (26), 10 programs (14), one see-through layer (2), 20,000 points. The
 download: 18 MB of data (24 at most), 100 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target). The ruler takes three of the
 programs and the backdrop one, so the levels share six while settled and ten at a hand-over: one text for many things, only its uniforms differing.
 
-**A thing with a cut** (`cut: 'cap'`) writes its own depth, so nothing of it is hidden early: the headset works on every pixel of every one of its
-triangles, those behind, inside and over the cut too (all at full price until the gate has measured less). A hollow loaf costs about 2.7 times what shows of it, a shell you stand in the whole eye several
+**The cost line** (measured on a Quest 3 on 22 December 2026, `docs/headset-runs.md` parts 132 and 133), the story's own milliseconds an eye, over the
+3.44 of an empty eye with the panel:
+
+    ms = 0.006 x (operations of the pixels that show + 0.65 x operations of a cut thing's other pixels) + 1.5 x (triangles + lights) / 100,000
+
+Operations: `D3.ops(m).f` times the share of the eye; a pixel shows when it passes the depth in the order of drawing; nothing extra for a layer or for
+glass (every see-through layer shows); the backdrop's 42 where nothing covers it, not in AR. So detail belongs in the surface (grain, colour, baked
+light): 10,000 triangles cost what 25 operations over the whole eye do. 0.65 is the factor that fits the twelve chapters of the stand-in fall best, AR and VR
+together, looking level: 0.38 ms off on average (root mean square), 0.79 at the worst (chapter 7, too low); the cell and the nucleus come out 0.02 to 0.43
+too low. The three loaves of the gate alone say otherwise: cut near and far cost 1.65 more than the line, seen along 0.8 less, so a cut
+that lies right across the view may cost up to 1.7 ms more than test H says. Looking down at the focus costs more than looking level (nucleus: 1.7 ms more); test H takes
+the dearer, the headset has measured only the level one.
+
+**A thing with a cut** (`cut: 'cap'`) writes its own depth, so little of it is hidden early: the headset works on the pixels of every one of its
+triangles, those behind, inside and over the cut too, at 0.65 of the price of one that shows. A hollow loaf costs about 2.7 times what shows of it, a shell you stand in the whole eye several
 times. Its row in `load(Z)` says so: `{ family, cut: 'cap', share, over, ops }`, `share` what shows, `share x over` all its triangles' pixels as a share of
 the eye (one row may stand for all the cut things of a set; a sum over the eye is never scaled down to fit it). Without `cut`, a row is taken by its `name`
 (the mesh's) or its family. Test H counts them itself in a browser, by the set's own vertex shaders (`move` too), takes the larger, and fails a set that is no
-stand-in and says under four fifths of it, with the number to write; with `--no-browser` it takes your word. To spend less: give the cut only to what
+stand-in and says under four fifths of it, with the number to write; what has no cut it counts too, but only the milliseconds use that. With `--no-browser` it takes your word. To spend less: give the cut only to what
 the plane crosses now (what lies wholly under it gets an uncut material, what lies wholly over it is not drawn), and nest fewer walls.
 
 ## 10. Tests and harness
@@ -136,9 +153,9 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
 - **What every scene must pass, by chapter: `shot.mjs --pass <chapter key, 1 to 12, or all>`** (10 to 40 s a chapter): J and I on the page; J and I, every
   0.004 decades, *around you*; J in AR; R in AR (`--solid`: nothing see-through in the box round the focus within the clear radius, no clear
   strip between two grounds). A scene is not finished on the page's I and J alone: a parent that is off the page's picture may
-  still stand beside you. With the stand-ins two chapters fail: the liver (the
-  stand-in person and blanket go at Z -1.9: above, what they must do) and, on the page only, three steps of the chromatin (Z -6.90, -6.91, where the
-  gold territory's end uncovers beads; -7.37, the DNA's change of drawing).
+  still stand beside you. (The page's I goes in steps of 0.01 decades; nucleus, chromatin and helix in 0.004, where
+  the tangle's own parallax is more than the limit in a longer step.) With the stand-ins one chapter fails: the skin, on the page only, one step (Z -0.20):
+  the stand-in organs and the liver's dome come in at once behind the glass belly; the real organs have to be there from Z .02.
 - `src/gate-read.mjs <record.json>`: the gate's table from a headset's record.
 - `src/harness.html`: the page those pictures are taken of; its head lists every query.
 

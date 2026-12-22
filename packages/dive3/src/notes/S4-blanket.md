@@ -42,25 +42,23 @@ the feet beside the shoes and the hand beside the book: the places were chosen a
 
 ## The edge, for the park's grass
 
-Anchor `blanket.edge` in `data/blanket.bin` (not `blanket`: person.bin has that name, and a name may be in one file only):
+Anchor `blanket.edge` in `data/blanket.bin` (a name of its own: the stand-in person has a `blanket`):
 `outline` is a closed line of 120 points `[east, north, height over the grass]` in metres from the focus, without the fringe; `fringe` 0.06 m
 goes on past the two short sides, `head` 315 degrees, `size` [2, 1.6]. The edge stands 11 to 61 mm over the grass. No blade may stand inside the line;
 blades just outside may lean over it. Its corners, roughly (east, north):
 
 `(1.47, -0.30)  (0.54, -1.21)  (0.13, -1.21)  (-1.08, -0.01)  (0.05, 1.12)`; between the second and third runs the turned corner's roll.
 
-## What the integrator wires
+## Wired
 
-1. `sets/body.js`: add `'blanket'` to `files: ['person', 'organs']`. Until then the set draws nothing and says so in the console.
-2. Drop the stand-ins for the blanket and its things (`person.blanket`, `person.things`, the wool map) from person.bin.
-3. `tools/forms/run.mjs`: a line for `blanket` in `BUDGET` (0.53 MB now, 0.11 of it pictures).
-4. The park reads `blanket.edge`; `uGround` in `sets/blanket.js` (three places) takes the park's own grass colour.
-5. Build blanket.bin again after person.bin.
+`blanket` is among body.js's `files` and in the budgets of `tools/forms/run.mjs` and `build.mjs`; person.bin's stand-ins for it are gone; it was
+built on the real person; it leaves with the figure (Z -1.02 to -1.45). Still to come: the park reads `blanket.edge`, and `uGround` in
+`sets/blanket.js` (three places) takes the real grass's colour.
 
 ## What is missing
 
-- `run.mjs --check` ends with 1: the kit's `facets` rule (at most 1 % of outline edges over half a pixel at the nearest size) is not kept, about 39 % on
-  the wool and 53 % on the things. 14,000 triangles over 240 tassels and a woven basket cannot keep it.
+- Outlines are coarser than half a pixel at the nearest size on 39 % of the wool's edges and 54 % of the things' (the kit's `facets` figure, a warning): 14,000
+  triangles over 240 tassels and a woven basket cannot do better.
 - The basket has no bottom and the standing shoe no tread: neither can be seen.
 - At the middle level (Z 0.9 to 0.61) the lining is one pink, its checks come in at Z 0.61.
 - The apples' streaks are one colour a meridian (18 of them); no pale dots.

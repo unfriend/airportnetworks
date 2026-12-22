@@ -27,8 +27,7 @@ distance to the cloth, not from rays: rays gave spots there.
 | .02 to -.20 | the trunk turns to glass inside an oval (.165 x .215 m half axes); sleeves, chest and legs stay solid |
 | -.34 to -.50 | the lid's veil goes |
 | -.42 to -.56 | the glass closes towards the opening and is skin again |
-| -1.20 | head and limbs let go (the haze, `uClose`, has them by then) |
-| -1.70 to -2.10 | the trunk goes (`uShare`) |
+| -1.02 to -1.45 | the whole figure is let go outside in (`leave`, `D3.leave(Z, -1.02, -1.45, 9, 2)`), with the blanket and its things; gone at -1.46 |
 
 **The glass is one layer.** `person.glass` is the trunk's own data once more with a see-through material that still writes its depth.
 For that the faces stand in the file in the order they hide each other (`nearFirst` in person.mjs, `patched` so that the packer keeps
@@ -38,10 +37,9 @@ The glass replaces look.js's last line, `gl_FragColor = d3FinO(d3Light(s, V));`:
 that says so.
 
 **What it needs of others.** What lies under the wall must be drawn from Z .02, not from -.20 as the stand-ins do, or the blanket
-shows through the glass for 3 s; and a cage or wall must close the back, since the trunk's far side is not drawn. With the real
-blanket: `'blanket'` into body.js `files`, `blanket.bin` built again after `person.bin` (its dents follow the figure). The shade of
-the figure on the wool is the blanket's. `person.blanket`, `person.things` and the picture `wool` are place holders for the blanket's
-builder (marked in `person.mjs`); the anchor `blanket` is final.
+shows through the glass for 3 s; and a cage or wall must close the back, since the trunk's far side is not drawn. The blanket
+and its things are in `data/blanket.bin`: build it again after `person.bin` (its dents follow the figure). The shade of the figure on
+the wool is the blanket's; the edge for the grass is its anchor `blanket.edge`.
 
 **Illustrative.** The skin's and the clothes' colours, the folds (drawn by hand from the raised arm and the hem, not computed), the
 hair (184 locks on a shell), the breath. The breast bone, ribs and hip bones show as gentle swellings, not as measured. That skin turns to
