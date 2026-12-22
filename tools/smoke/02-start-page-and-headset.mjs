@@ -171,11 +171,13 @@ const NO_SLIDES = 'no slideshow in this story';
 // the stories that never wait at a chapter's end, their own slidesOn false whatever the switch, and why: any other story
 // whose slidesOn is false fails the slideshow step, and one named here that gains a slideshow too (the second modularity
 // review, row 5, which took every listed story into these steps)
-const NO_SLIDES_FOR = { dive: 'one shot of four minutes (its src/SPEC.md, section 11)', dive2: 'dive\'s copy, one shot of four minutes (the Cloud Forest test scene, plan row CF)' };
+const NO_SLIDES_FOR = { dive: 'one shot of four minutes (its src/SPEC.md, section 11)', dive2: 'dive\'s copy, one shot of four minutes (the Cloud Forest test scene, plan row CF)',
+  dive3: 'dive told again, the same one shot of four minutes (its src/SPEC.md)' };
 // the stories with no sound cue at all, and why (the second modularity review, row 5, which took every listed story into
-// these steps: the two test benches, the dive, its copy dive2 and the picnic have none; any other story without a cue fails the step)
+// these steps: the two test benches, the dive, its copy dive2, dive3 and the picnic have none; any other story without a cue fails the step)
 const NO_CUES = { cellstress: 'a measuring bench, a story of 16 s', drawlab: 'a test bench for judging, a story of 8 s', dive: 'none in its timeline: one shot of four minutes',
   dive2: 'dive\'s copy (the Cloud Forest test scene, plan row CF): none in its timeline, one shot of four minutes',
+  dive3: 'dive told again: none in its timeline, one shot of four minutes',
   picnic: 'a quiet test of the look, no narration and no sound by design (its README): one held moment of 48 s' };
 const SFX_PICK = {
   airports: ['selectAirport(A("SYD"))', 'pick'],

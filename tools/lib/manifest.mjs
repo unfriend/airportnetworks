@@ -37,6 +37,13 @@ export const CHECKS = [
   { name: 'spatial-layout', what: 'the spatial cell\'s stored layout', writes: ['packages/spatial/src/sets/model.js (LAYOUT_DATA)'], reads: ['packages/spatial/src/sets/model.js'],
     build: 'node packages/spatial/src/layout.mjs', check: ['packages/spatial/src/layout.mjs', '--check'], browser: true, s: 30, test: true, timeout: 300,
     doc: ['`packages/spatial/src/sets/model.js`\'s `LAYOUT_DATA`', 'its lists, its cell and `solveLayout()`', '`node packages/spatial/src/layout.mjs` (`--check`; a browser), then spatial\'s build and the pass build'] },
+  // (All the way in 3, plan row A3) its shared places' tables, and the data files that stand in until the scenes' models are made
+  { name: 'dive3-layout', what: 'All the way in 3\'s tables of shared places', writes: ['packages/dive3/src/sets/places-data.js'], reads: ['packages/dive3/src/models/', 'packages/dive/src/sets/'],
+    build: 'node packages/dive3/src/models/layout.mjs', check: ['packages/dive3/src/models/layout.mjs', '--check'], s: 1.5,
+    doc: ['`packages/dive3/src/sets/places-data.js`', '`packages/dive3/src/models/layout.mjs` and its helpers beside it', '`node packages/dive3/src/models/layout.mjs` (`--check`), then the story\'s build'] },
+  { name: 'dive3-standins', what: 'All the way in 3\'s stand-in data files, each read back (a real model\'s file is left alone)', writes: ['packages/dive3/data/*.bin (the stand-ins)'], reads: ['packages/dive3/src/models/standins.mjs'],
+    build: 'node packages/dive3/src/models/standins.mjs --scale .12', check: ['packages/dive3/src/models/standins.mjs', '--check'], s: 1,
+    doc: ['`packages/dive3/data/*.bin` (the stand-ins)', '`packages/dive3/src/models/standins.mjs`', '`node packages/dive3/src/models/standins.mjs --scale .12` (a browser for the pictures; `--check` in Node); it never writes over a real model\'s file'] },
   { name: 'stories', what: 'every built story\'s main.js and src/program.json, then the rows by it', writes: ['packages/<key>/main.js', 'packages/<key>/src/program.json'], reads: ['packages/<key>/src/', 'tools/engine/'],
     build: 'node tools/engine/all.mjs', check: ['tools/engine/all.mjs', '--check'], after: ['pack', 'spatial-layout'], s: 17,
     doc: ['`packages/<key>/main.js` of a built story', '`packages/<key>/src/`', '`node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` (all of them, the shared parts\' dependants: `node tools/engine/all.mjs`)'] },
@@ -164,6 +171,13 @@ export function knownTests(app) {
     'packages/dive/src/test-dive.mjs': { timeout: 590 },
     // (the Cloud Forest test scene, plan row CF: dive's test copied with dive2's key, the same bundle build and checks)
     'packages/dive2/src/test-dive2.mjs': { timeout: 590 },
+    // (All the way in 3, plan row A3: its own test, the same bundle build)
+    'packages/dive3/src/test-dive3.mjs': { timeout: 590 },
+    // (its light and its laptop lens, each a page of its own in headless Chromium; test-places.mjs runs in Node, unnamed)
+    'packages/dive3/src/test-look.mjs': { timeout: 590, browser: 'only' },
+    'packages/dive3/src/test-lens.mjs': { timeout: 590, browser: 'only' },
+    // (the model kit: Node alone, about 40 s)
+    'tools/forms/test-forms.mjs': { timeout: 590 },
     // (reads the cut-out originals in packages/pass/src/gen/, not committed, which a plain build of pass writes: built first
     // when they are missing, and only when the build's --check says main.js is current, so no committed file changes)
     'packages/pass/src/test-sets.mjs': { before: { missing: 'packages/pass/src/gen/airports.js', build: 'packages/pass/src/build.mjs' } },
@@ -181,7 +195,7 @@ export function knownTests(app) {
   return K;
 }
 // the tests outside the folders test-own reads (packages/<key>/src, tools/engine, tools/studio, tools/packages, tools/spec)
-export const EXTRA_TESTS = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/docs/test-maps.mjs', 'tools/three/test-compat.mjs',
+export const EXTRA_TESTS = ['tools/forms/test-forms.mjs', 'relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/docs/test-maps.mjs', 'tools/three/test-compat.mjs',
   'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/test-prepush.mjs', 'tools/shell/test-units.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
 export const LEFT_TESTS = [
   ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],

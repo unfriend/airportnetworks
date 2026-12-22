@@ -1,0 +1,372 @@
+// Pictures of All the way in 3 in its harness (src/harness.html), and the tests that need a picture (I, J, K, M, N;
+// src/SPEC.md, "Tests"). Builds the harness's bundle and serves the app's folder on a free port itself.
+//
+// Pictures: for each query writes <out>/<prefix>-<k>.png, printing the draw counts and page errors.
+// usage (from anywhere): node packages/dive3/src/shot.mjs "<query>|<query>|..." <prefix> [--out <dir>] [--size 640x400]
+//                                                         [--sheet <n>] [--bundle <file>]
+//   each query is the harness's (z=3.2, t=100&noscale, rec=96&sur&ar, z=-5&only=cell,nucleus ...); <dir> defaults to
+//   src/shots/ (git-ignored). --sheet n: also one contact sheet, n across (<prefix>-sheet.png); with --sheet the single
+//   pictures are left out. --bundle <file>: a bundle built elsewhere (build.mjs --harness --out <file>) in place of
+//   src/shots/bundle.js; none is built here then. Shortcuts: "along:8" for 8 pictures evenly along Z, "rec:6,16,24" for
+//   these seconds of the recording. Pictures take --also "<more of the query>" (--also "anim=0&noscale") too.
+//
+// A model alone: node packages/dive3/src/shot.mjs --turn <model> [--level 0] [--out <dir>]
+//   One sheet, 1600 x 1200: the model's six sides, how the story looks at it and its nearest moment at true size, in its own
+//   material and the light of that moment; under them the same as plain grey clay, and its triangles. What it is, how big
+//   and how near it comes is read from its model file (src/models/*.mjs: mat, close); without one it is dry, 700 px wide.
+//
+// The picture tests (320 x 200 unless --size; the scale, the focus's cross and the camera effects off; one page a run).
+// All take --sur (around you, from your eyes) [--ar] [--look fwd|up|down|back], --only a,b, --off a,b, --bundle, --pkg <folder> (its data/*.bin); they exit 1
+// when a check fails. Each run stays under about two minutes: split a longer one by band.
+//   I  the pop sweep: --sweep z0:z1[:0.01] | --band <key|name|1..12|all> [--step 0.01] [--pics 2]
+//      Frame n, magnified by 10^(Z_n - Z_n+1) about the focus's point on screen, predicts frame n+1 (the zoom is pure growth
+//      about the focus, so whatever else differs is a pop, a cut or a blink). A step: mean difference (0..1, RGB) at most
+//      0.03, 99th percentile of the 16 x 16 pixel tiles' means at most 0.15; and the picture's mean luminance never falls
+//      over 30 % within 0.05 decades (a fade to black). Around you the prediction leaves out the growth's parallax: take
+//      small steps. The worst steps come as pictures (predicted | drawn | difference x 4).
+//   J  changes of level: --swaps <z0:z1|key|all>
+//      Z is scanned (0.005 decades, nothing drawn) for a change of what is drawn (a mesh comes or goes, or draws a tenth
+//      more or less of itself at once), each change bisected, and the pictures just before and just after compared: at most
+//      0.02. At a change of level the finer one stands at uMorph 0, on the coarser one's surface, so this holds the morph.
+//   K  your head's room: --clear <step>   (around you) every step decades nothing is drawn nearer your seated eyes than
+//      0.35 m, seen all ways (a cube of 48 x 48 pictures, each pixel's distance from its depth)
+//   M  the shaders in every mode: --compile [step, default 0.25]
+//      page, around you, around you in AR, each drawn from Z 7.3 to -8.4 with the scale on: any page error, console error or
+//      warning (three.js's shader errors among them) fails it; and no material costs more than D3.limit allows. In AR the
+//      share of the view your room shows through is printed a band.
+//   N  the lens's finishing: --linear [n=8]   n scenes along Z on the page, drawn linear into a half-float picture and
+//      finished with d3Curve, against the finished one: within 2 % (mean); with the real lens in, also LENS at step 1 with
+//      every part of it at 0
+import fs from 'fs';
+import path from 'path';
+import { execFileSync } from 'child_process';
+import { fileURLToPath, pathToFileURL } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
+const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : null; };
+const flag = n => { const i = args.indexOf(n); if (i >= 0) args.splice(i, 1); return i >= 0; };
+// (a flag with an optional number after it)
+const num = (n, d) => { const i = args.indexOf(n); if (i < 0) return null; const v = /^[\d.]+$/.test(args[i + 1] || '') ? +args[i + 1] : null; args.splice(i, v === null ? 1 : 2); return v === null ? d : v; };
+const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), clearArg = num('--clear', .1), compileArg = num('--compile', .25), linearArg = num('--linear', 8), turnArg = opt('--turn');
+const testing = !!(sweepArg || bandArg || swapsArg || clearArg || compileArg || linearArg);
+const out = path.resolve(opt('--out') || path.join(here, 'shots')), [w, h] = (opt('--size') || (turnArg ? '400x400' : testing ? '320x200' : '640x400')).split('x').map(Number);
+const bundle = opt('--bundle'), pkgArg = opt('--pkg'), stepArg = opt('--step'), onlyArg = opt('--only'), offArg = opt('--off'), picsArg = opt('--pics'), sheetArg = opt('--sheet'), alsoArg = opt('--also'), level = +(opt('--level') || 0);
+const ar = flag('--ar'), sur = flag('--sur') || ar || !!clearArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
+let [queries, prefix = 'shot'] = args;
+if (testing || turnArg) { prefix = args[0] || (turnArg ? `turn-${turnArg}` : swapsArg ? 'swaps' : 'sweep'); queries = null; }
+if (!queries && !testing && !turnArg) { console.log('usage: node packages/dive3/src/shot.mjs "<query>|<query>" <prefix> [--out <dir>] [--size 640x400] [--sheet <n>]\n       node packages/dive3/src/shot.mjs --turn <model> | --band <key|all> | --sweep z0:z1 | --swaps <key|all> | --clear [step] | --compile [step] | --linear [n]\n(the head of this file says the rest)'); process.exit(1); }
+const more = (alsoArg ? '&' + alsoArg : '') + (sur ? `&sur${ar ? '&ar' : ''}` : '') + (lookArg ? `&look=${lookArg}` : '') + (onlyArg ? `&only=${onlyArg}` : '') + (offArg ? `&off=${offArg}` : ''), al = queries && /^along:(\d+)$/.exec(queries), rc = queries && /^rec:([\d.,]+)$/.exec(queries);
+if (al) { const n = +al[1]; queries = Array.from({ length: n }, (_, i) => `z=${(7.3 - 15.7 * i / Math.max(1, n - 1)).toFixed(3)}`).join('|'); }
+if (rc) queries = rc[1].split(',').map(s => `rec=${s}`).join('|');
+if (bundle) { if (!fs.existsSync(bundle)) { console.log(`no bundle at ${bundle}`); process.exit(1); } }
+else execFileSync(process.execPath, [path.join(here, 'build.mjs'), '--harness'], { stdio: 'inherit' });
+const { serve } = await import(pathToFileURL(path.join(root, 'tools', 'lib', 'serve.mjs')).href);
+let chromium;
+try { ({ chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')); }
+catch (e) { console.log('Playwright not found: set PLAYWRIGHT_MODULE (or link node_modules, CLAUDE.md)'); process.exit(1); }
+fs.mkdirSync(out, { recursive: true });
+const srv = await serve(root);
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const pg = await b.newPage({ viewport: { width: w, height: h } });
+// a private bundle: the harness asks for /dive-private-bundle.js, answered from the file
+if (pkgArg) await pg.route(u => /\/packages\/dive3\/data\/[\w-]+\.bin$/.test(new URL(u).pathname), r => { const f = path.join(path.resolve(pkgArg), 'data', path.basename(new URL(r.request().url()).pathname)); return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
+if (bundle) await pg.route(u => new URL(u).pathname === '/dive-private-bundle.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.resolve(bundle), 'utf8') }));
+const errs = [];
+pg.on('pageerror', e => errs.push(e.stack || e.message));
+pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
+const real = () => errs.filter(e => !/favicon|GL Driver/.test(e));
+const harness = q => `${srv.url}packages/dive3/src/harness.html?${q}${bundle ? '&bundle=/dive-private-bundle.js' : ''}`;
+const open = async q => {
+  await pg.goto('about:blank'); await pg.goto(harness(q));
+  try { await pg.waitForFunction('window.__ready === true', null, { timeout: 100000 }); } catch (e) { errs.push('timeout waiting for the first frame: ' + q); return false; }
+  for (const e of await pg.evaluate(() => window.__errors)) errs.push(e);
+  return true;
+};
+const end = async code => { await b.close(); await srv.close(); process.exit(code); };
+const savePic = (url, name) => { const f = path.join(out, name); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); return f; };
+// pictures side by side with a line under each, one PNG: tiles [{ url, label, w, h, x, y }] in a sheet W x H
+const sheet = (W, H, tiles) => pg.evaluate(async ([W, H, tiles]) => {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#15171b'; x.fillRect(0, 0, W, H); x.font = '12px sans-serif'; x.textBaseline = 'bottom';
+  for (const t of tiles) { const im = new Image(); im.src = t.url; await im.decode(); x.drawImage(im, t.x, t.y, t.w, t.h); if (t.label) { x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(t.x, t.y + t.h - 16, x.measureText(t.label).width + 8, 16); x.fillStyle = '#e8ecf2'; x.fillText(t.label, t.x + 4, t.y + t.h - 2); } }
+  return c.toDataURL('image/png');
+}, [W, H, tiles]);
+
+// ------------------------------------------------------------------------------------------------ a model alone --
+if (turnArg) {
+  let info = null, from = null;
+  const dir = path.join(here, 'models');
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(x => x.endsWith('.mjs')).sort() : []) {
+    try { const m = (await import(pathToFileURL(path.join(dir, f)).href)).default, o = m && m.models && m.models[turnArg]; if (o) { info = { mat: o.mat, close: o.close, seen: o.seen || [], levels: o.levels }; from = f; } } catch (e) { if (new RegExp(`\\b${turnArg}\\b`).test(fs.readFileSync(path.join(dir, f), 'utf8'))) console.log(`src/models/${f} does not load: ${e.message}`); }
+  }
+  if (info) await pg.addInitScript(o => { window.__model = o; }, { mat: info.mat || { family: 'dry' }, close: info.close || { px: 700, seat: 1.4, Z: 0 } });
+  else console.log(`no model file names ${turnArg}: drawn dry, 700 px wide at the focus`);
+  if (!await open(`model=${encodeURIComponent(turnArg)}&nofocus`)) { console.log(real().join('\n')); await end(1); }
+  const tiles = [], names = ['front', 'right', 'back', 'left', 'below', 'above', 'from the seat', 'true size, nearest'];
+  let st = null;
+  const shot = async (side, look) => { st = await pg.evaluate(([s, l, v]) => window.__turn(s, l, v), [side, look, level]); return 'data:image/png;base64,' + (await pg.screenshot()).toString('base64'); };
+  for (let i = 0; i < 8; i++) tiles.push({ url: await shot(i, 'own'), label: names[i], w: 400, h: 400, x: 400 * (i % 4), y: 400 * (i >> 2) });
+  const own = st;
+  for (let i = 0; i < 8; i++) { tiles.push({ url: await shot(i, 'clay'), w: 200, h: 200, x: 200 * i, y: 800 }); tiles.push({ url: await shot(i, 'wire'), w: 200, h: 200, x: 200 * i, y: 1000 }); }
+  await pg.goto('about:blank');
+  const f = savePic(await sheet(1600, 1200, tiles), `${prefix}.png`);
+  console.log(`${f}: ${turnArg}${from ? ` (src/models/${from})` : ''}, level ${level}, ${own.tris} triangles, ${own.px} px wide at ${own.seat} m, the light of Z ${own.Z}; its material ${own.ops.f} operations a pixel`);
+  if (info && info.seen.length) console.log('must be seen, on the clay as well as in colour:\n' + info.seen.map(s => '  - ' + s).join('\n'));
+  const e = real(); if (e.length) console.log('errors:', e.slice(0, 6).join('\n'));
+  await end(e.length ? 1 : 0);
+}
+
+// ----------------------------------------------------------------------------------------------------- pictures --
+if (!testing) {
+  let k = 0; const tiles = [], n = +sheetArg || 0;
+  for (const q of queries.split('|')) {
+    await open(q + more);
+    await pg.waitForTimeout(200);
+    const st = await pg.evaluate(() => window.__stats) || {}, f = path.join(out, `${prefix}-${k}.png`), png = await pg.screenshot(n ? {} : { path: f });
+    if (n) tiles.push({ url: 'data:image/png;base64,' + png.toString('base64'), label: `${q.replace(/&?(noscale|nofocus)/g, '')}  Z ${st.Z}`, w, h, x: (k % n) * (w + 4), y: Math.floor(k / n) * (h + 4) });
+    k++; console.log(n ? '' : f, q, JSON.stringify(st));
+  }
+  if (n) { await pg.goto('about:blank'); console.log(savePic(await sheet(n * (w + 4) - 4, Math.ceil(k / n) * (h + 4) - 4, tiles), `${prefix}-sheet.png`)); }
+  const e = real(); console.log('errors:', JSON.stringify(e));
+  await end(e.length ? 1 : 0);
+}
+
+// ------------------------------------------------------------------------------------------------ M the shaders --
+if (compileArg) {
+  let failsM = 0;
+  for (const m of ['', 'sur', 'sur&ar']) {
+    errs.length = 0;
+    if (!await open(`z=7.3&nofocus${m ? '&' + m : ''}`)) { failsM++; console.log(real()); continue; }
+    const r = await pg.evaluate(st => {
+      const gl = renderer.getContext(), cv = renderer.domElement, W = cv.width, H = cv.height, sc = GL.sets.scale;
+      const step = z => { const t = diveTAt(z); put(z, t, { linear: false }); sc.group.visible = true; sc.update(S, t, 0); renderer.render(scene, camera); };
+      let n = 0, most = 0;
+      for (let z = 7.3; z >= -8.4 - 1e-9; z -= st) { step(z); n++; most = Math.max(most, renderer.info.render.calls); }
+      const bands = DIVE_BANDS.map((b, i) => { step((b.z0 + b.z1) / 2); const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); let c = 0; for (let j = 3; j < px.length; j += 4) if (px[j] < 8) c++; return { i: i + 1, room: c / (W * H) }; });
+      const over = [];
+      for (const k of DIVE_CHAIN) for (const x of GL.sets[k].mats) if (x.userData.d3) { const o = D3.ops(x), l = D3.limit ? D3.limit(x) : null; if (l && (o.f > l.f || (l.reads !== undefined && o.reads > l.reads))) over.push(`${k} ${x.userData.d3.family}/${x.userData.d3.cut} ${o.f} operations, ${o.reads} reads (${l.f}, ${l.reads})`); }
+      return { n, most, bands, over, programs: renderer.info.programs.length };
+    }, compileArg);
+    const e = real(), okm = !e.length && !r.over.length;
+    if (!okm) failsM++;
+    console.log(`${okm ? 'ok  ' : 'FAIL'} M ${m || 'page'} (${r.n} Z every ${compileArg} decades): ${e.length} errors${e.length ? ': ' + e.slice(0, 3).join(' | ').slice(0, 1200) : ''}; ${r.programs} programs, at most ${r.most} draws${r.over.length ? `; over the limit: ${r.over.slice(0, 4).join('; ')}` : ''}${/ar/.test(m) ? `; the room shows ${r.bands.map(x => `${x.i} ${(100 * x.room).toFixed(0)}`).join(', ')} %` : ''}`);
+  }
+  console.log(failsM ? `FAIL: ${failsM} failed` : 'ok');
+  await end(failsM ? 1 : 0);
+}
+
+// ------------------------------------------------------------------------------------------- the picture tests --
+// The page's side: drawn in the harness's own scene with its camera, read back at once (readPixels in the same task as the
+// draw), compared in the page; only numbers and the worst pictures come back.
+const PAGE = String.raw`
+window.__dv = (() => {
+  const gl = renderer.getContext(), cv = renderer.domElement, W = cv.width, H = cv.height, V = new THREE.Vector3();
+  const set = z => { put(z, diveTAt(z), { linear: false }); GL.sets.scale.group.visible = false; };
+  const read = () => { const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+  const shoot = z => {
+    set(z); renderer.render(scene, camera);
+    const px = read();
+    V.set(0, 0, 0).project(camera);   // (the focus on screen, GL's pixels, bottom-up: the world's origin)
+    let L = 0; for (let i = 0; i < px.length; i += 4) L += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+    return { px, cx: (V.x + 1) / 2 * W, cy: (V.y + 1) / 2 * H, lum: L / (W * H * 255) };
+  };
+  // B predicted from A magnified by k about the focus: mean |diff| over RGB (0..1), the 16 x 16 tiles' 99th percentile; keep:
+  // the three panels as a picture
+  const cmp = (A, B, k, keep) => {
+    const T = 16, tw = Math.ceil(W / T), th = Math.ceil(H / T), ts = new Float64Array(tw * th), tn = new Float64Array(tw * th);
+    const P = keep ? new Uint8ClampedArray(W * H * 4) : null, Dd = keep ? new Uint8ClampedArray(W * H * 4) : null;
+    let sum = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const qx = A.cx + (x + 0.5 - B.cx) / k - 0.5, qy = A.cy + (y + 0.5 - B.cy) / k - 0.5;
+      const x0 = Math.max(0, Math.min(W - 1, Math.floor(qx))), y0 = Math.max(0, Math.min(H - 1, Math.floor(qy)));
+      const x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1), fx = Math.max(0, Math.min(1, qx - x0)), fy = Math.max(0, Math.min(1, qy - y0)), o = 4 * (y * W + x);
+      let d = 0;
+      for (let c = 0; c < 3; c++) {
+        const a = A.px[4 * (y0 * W + x0) + c] * (1 - fx) * (1 - fy) + A.px[4 * (y0 * W + x1) + c] * fx * (1 - fy) + A.px[4 * (y1 * W + x0) + c] * (1 - fx) * fy + A.px[4 * (y1 * W + x1) + c] * fx * fy, e = Math.abs(a - B.px[o + c]);
+        d += e; if (keep) { P[o + c] = a; Dd[o + c] = e * 4; }
+      }
+      d /= 3 * 255; sum += d;
+      const ti = Math.floor(y / T) * tw + Math.floor(x / T); ts[ti] += d; tn[ti]++;
+    }
+    const tm = Array.from(ts, (s, i) => s / tn[i]).sort((a, b) => a - b), p99 = tm[Math.min(tm.length - 1, Math.floor(0.99 * tm.length))];
+    let pic = null;
+    if (keep) {
+      const c2 = document.createElement('canvas'); c2.width = 3 * W + 8; c2.height = H;
+      const x2 = c2.getContext('2d'); x2.fillStyle = '#fff'; x2.fillRect(0, 0, c2.width, H);
+      [P, B.px, Dd].forEach((buf, j) => { const im = x2.createImageData(W, H); for (let y = 0; y < H; y++) im.data.set(buf.subarray(4 * (H - 1 - y) * W, 4 * (H - y) * W), 4 * y * W); for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; x2.putImageData(im, j * (W + 4), 0); });
+      pic = c2.toDataURL('image/png');
+    }
+    return { mean: sum / (W * H), p99, pic };
+  };
+  let prev = null;
+  // I: one step of the sweep (the first only draws)
+  const step = (z, keepWorse) => {
+    const cur = shoot(z); let r = { z, lum: cur.lum, mean: 0, p99: 0 };
+    if (prev) { const k = Math.pow(10, prev.z - z), c = cmp(prev.f, cur, k, false); r = { z, lum: cur.lum, mean: c.mean, p99: c.p99 }; if (keepWorse !== null && c.mean > keepWorse) r.pic = cmp(prev.f, cur, k, true).pic; }
+    prev = { z, f: cur };
+    return r;
+  };
+  const reset = () => { prev = null; };
+  // J: what is drawn at z: how much each mesh draws (its range times its copies), by its place in the tree
+  const sig = z => {
+    set(z); const m = new Map();
+    for (const k of DIVE_CHAIN) {
+      const g = GL.sets[k].group; if (!g.visible) continue;
+      const walk = (o, p) => { if (!o.visible) return; if (o.isMesh || o.isPoints || o.isLine) { const G = o.geometry, all = G.index ? G.index.count : G.attributes.position.count, n = Math.min(G.drawRange.count, all) * (G.isInstancedBufferGeometry ? Math.min(G.instanceCount, 1e7) : 1) * (o.isInstancedMesh ? o.count : 1); if (n) m.set(p + (o.name ? ':' + o.name : ''), n); } o.children.forEach((c, j) => walk(c, p + '.' + j)); };
+      walk(g, k);
+    }
+    return m;
+  };
+  // which of them came, went or changed by over a tenth
+  const what = (a, b) => { const d = []; for (const [k, n] of a) { const q = b.get(k) || 0; if (!q) d.push('-' + k); else if (Math.abs(q - n) > .1 * n) d.push((q > n ? '>' : '<') + k); } for (const k of b.keys()) if (!a.has(k)) d.push('+' + k); return d; };
+  const scan = (z0, z1) => {
+    const n = Math.max(1, Math.round((z0 - z1) / 0.005)), out = []; let pz = z0, ps = sig(z0);
+    for (let i = 1; i <= n; i++) {
+      const z = z0 - (z0 - z1) * i / n, s = sig(z);
+      let a = pz, sa = ps, guard = 0;
+      while (what(sa, s).length && guard++ < 12) {   // (several changes in one step: each found in turn)
+        let lo = a, hi = z; for (let j = 0; j < 24; j++) { const m = (lo + hi) / 2; if (what(sa, sig(m)).length) hi = m; else lo = m; }
+        const sb = sig(hi); out.push({ za: lo, zb: hi, what: what(sa, sb).slice(0, 5).join(' ') }); a = hi; sa = sb;
+      }
+      pz = z; ps = s;
+    }
+    return out;
+  };
+  const pair = (zA, zB, keep) => { const A = shoot(zA), B = shoot(zB); return cmp(A, B, Math.pow(10, zA - zB), keep); };
+  // K: what is drawn nearer your seated eyes than near metres: six views, each pixel's depth turned into its true distance by
+  // a second quad; returns the pixels, the level and the mesh drawing them, and the least distance
+  const rt = new THREE.WebGLRenderTarget(48, 48), rt2 = new THREE.WebGLRenderTarget(48, 48), cc = new THREE.PerspectiveCamera(90, 1, 0.002, 1), buf = new Uint8Array(48 * 48 * 4);
+  rt.depthTexture = new THREE.DepthTexture(48, 48); rt.depthTexture.type = THREE.UnsignedIntType;
+  const qm = new THREE.ShaderMaterial({ uniforms: { tD: { value: rt.depthTexture }, uN: { value: 0.002 }, uF: { value: 1 }, uLim: { value: 1 } },
+    vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform highp sampler2D tD; uniform float uN, uF, uLim; varying vec2 vU; void main() { float d = texture2D(tD, vU).x; if (d >= 1.0 || d < 1e-4) { gl_FragColor = vec4(0.0); return; } float z = 2.0 * d - 1.0, e = 2.0 * uN * uF / (uF + uN - z * (uF - uN)); vec2 p = 2.0 * vU - 1.0; float r = e * sqrt(1.0 + dot(p, p)); gl_FragColor = r < uLim ? vec4(r / uLim, 0.0, 0.0, 1.0) : vec4(0.0); }',
+    depthTest: false, depthWrite: false });
+  const qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), qq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), qm); qq.frustumCulled = false; qs.add(qq);
+  let DMIN = 1;
+  const near1 = () => { renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cc); renderer.setRenderTarget(rt2); renderer.clear(); renderer.render(qs, qc); renderer.readRenderTargetPixels(rt2, 0, 0, 48, 48, buf); let k = 0; for (let i = 3; i < buf.length; i += 4) if (buf[i] > 100) { k++; DMIN = Math.min(DMIN, buf[i - 3] / 255); } return k; };
+  const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const clear = (z, near) => {
+    const m = DIVE.seat.m, E = new THREE.Vector3(0, DIVE.seat.below / m, DIVE.seat.ahead / m);
+    set(z);
+    cc.far = near / m * 1.75; cc.updateProjectionMatrix(); cc.position.copy(E); qm.uniforms.uF.value = cc.far; qm.uniforms.uLim.value = near / m;
+    D3.u.uFarD.value = cc.far / (cc.far - cc.near);   // (a cap writes its own depth, for the camera that looks)
+    const po = []; scene.traverse(o => { const x = o.material; if (x && x.polygonOffset) { po.push(x); x.polygonOffset = false; } });
+    if (DIVE.bg) DIVE.bg.visible = false;
+    const cl = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
+    let n = 0, who = ''; DMIN = 1;
+    for (const d of DIRS) {
+      cc.up.set(0, d[1] ? 0 : 1, d[1] ? -1 : 0); cc.lookAt(E.x + d[0], E.y + d[1], E.z + d[2]); cc.updateMatrixWorld(true);
+      const k = near1(); n += k;
+      if (k && !who) {   // which of its meshes: drawn alone, one at a time
+        const objs = []; root.traverseVisible(o => { if (o.isMesh || o.isPoints || o.isLine) objs.push(o); });
+        for (const o of objs) { for (const x of objs) x.visible = x === o; if (near1()) { let l = o; while (l.parent && l.parent !== root) l = l.parent; who = DIVE_CHAIN.find(q => GL.sets[q].group === l) + ':' + (o.name || o.type); break; } }
+        for (const x of objs) x.visible = true;
+      }
+    }
+    renderer.setRenderTarget(null); renderer.setClearColor(cl, ca); for (const x of po) x.polygonOffset = true;
+    return { z, n, who, d: +(DMIN * near).toFixed(3) };
+  };
+  // N: the same frame finished in the shaders, and drawn linear and finished with d3Curve afterwards; and by the lens itself
+  let half = null, fin = null;
+  const linear = (z, curve) => {
+    set(z); renderer.render(scene, camera); const a = read();
+    if (!half) {
+      half = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+      fin = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { tC: { value: half.texture } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D tC; varying vec2 vU; ' + curve + ' void main() { gl_FragColor = vec4(d3Curve(texture2D(tC, vU).rgb), 1.0); }', depthTest: false, depthWrite: false }));
+      fin.frustumCulled = false; fin.sc = new THREE.Scene(); fin.sc.add(fin);
+    }
+    put(z, diveTAt(z), { linear: true }); GL.sets.scale.group.visible = false;
+    renderer.setRenderTarget(half); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(fin.sc, qc);
+    const b = read(), diff = (p, q) => { let s = 0; for (let i = 0; i < p.length; i += 4) for (let c = 0; c < 3; c++) s += Math.abs(p[i + c] - q[i + c]); return s / (W * H * 3 * 255); };
+    // (what writes a finished colour of its own, three.js's materials say, would get the curve twice under the lens)
+    const stock = []; const look = o => { if (!o.visible || (LENS.after || []).includes(o)) return; if (o.material && !(o.material.userData && o.material.userData.d3)) stock.push(o.name || o.type); o.children.forEach(look); }; look(scene);
+    const r = { z, own: diff(a, b), lens: null, stock };
+    if (!LENS.stub) {
+      const tune = Object.assign({}, LENS.tune); for (const k in LENS.tune) LENS.tune[k] = 0;
+      LENS.set(1, false); put(z, diveTAt(z), { linear: true }); GL.sets.scale.group.visible = false;
+      r.lens = LENS.draw(renderer, scene, camera, z, 0, 0.011) ? diff(a, read()) : 'not drawn: ' + LENS.why;
+      Object.assign(LENS.tune, tune); LENS.set(0, false);
+    }
+    D3.u.uFin.value = 1;
+    return r;
+  };
+  return { step, reset, scan, pair, clear, linear, W, H };
+})();
+`;
+const z0z1 = () => {
+  const B = BANDS, a = swapsArg || bandArg;
+  if (sweepArg) { const [p, q, s] = sweepArg.split(':').map(Number); return [{ key: 'sweep', z0: Math.max(p, q), z1: Math.min(p, q), step: s || +stepArg || 0.01 }]; }
+  if (a === 'all') return B.map(x => Object.assign({}, x));
+  if (/^-?[\d.]+:-?[\d.]+$/.test(a)) { const [p, q] = a.split(':').map(Number); return [{ key: 'range', z0: Math.max(p, q), z1: Math.min(p, q) }]; }
+  const x = B.find((y, i) => y.key === a || y.name === a || String(i + 1) === a);
+  return x ? [Object.assign({}, x)] : null;
+};
+let BANDS = null, fails = 0;
+if (!await open(`z=7.3&noscale&nofocus${sur ? `&sur${ar ? '&ar' : ''}&look=${lookArg || 'fwd'}` : ''}${onlyArg ? `&only=${onlyArg}` : ''}${offArg ? `&off=${offArg}` : ''}`)) { console.log(real().join('\n')); await end(1); }
+await pg.addScriptTag({ content: PAGE });
+BANDS = await pg.evaluate(() => DIVE_BANDS.map(x => ({ key: x.key, name: x.name, z0: x.z0, z1: x.z1 })));
+if ((swapsArg || bandArg) && !z0z1()) { console.log(`no band ${swapsArg || bandArg}: ${BANDS.map(y => y.key).join(', ')}, all`); await end(1); }
+console.log(`dive3 picture tests at ${w} x ${h}${sur ? `, around you${ar ? ' in AR' : ''} (looking ${lookArg || 'fwd'})` : ''}${onlyArg ? `, only ${onlyArg}` : ''}${bundle ? `, bundle ${bundle}` : ''}`);
+
+// ---------------------------------------------------------------------------------------------- I the sweep --
+if (sweepArg || bandArg) {
+  const worst = [];   // the steps kept as pictures: [{ mean, z, pic }]
+  for (const band of z0z1()) {
+    const st = band.step || +stepArg || 0.01, n = Math.max(1, Math.round((band.z0 - band.z1) / st));
+    await pg.evaluate(() => __dv.reset());
+    const R = [];
+    for (let i = 0; i <= n; i += 20) {
+      const zs = []; for (let j = i; j <= Math.min(n, i + 19); j++) zs.push(band.z0 - (band.z0 - band.z1) * j / n);
+      // a step's three panels come back only when it is worse than the least of the worst kept so far
+      const keep = pics ? (worst.length < pics ? -1 : worst[worst.length - 1].mean) : null;
+      for (const r of await pg.evaluate(([zs, keep]) => zs.map(z => __dv.step(z, keep)), [zs, keep])) {
+        if (r.pic) { worst.push({ mean: r.mean, z: r.z, pic: r.pic, band: band.key }); worst.sort((a, c) => c.mean - a.mean); worst.length = Math.min(worst.length, pics); }
+        delete r.pic; R.push(r);
+      }
+    }
+    const S = R.slice(1), bad = [];
+    const wm = S.reduce((a, r) => (r.mean > a.mean ? r : a), { mean: 0, z: NaN }), wp = S.reduce((a, r) => (r.p99 > a.p99 ? r : a), { p99: 0, z: NaN });
+    for (const r of S) { if (r.mean > 0.03) bad.push(`Z ${r.z.toFixed(3)} mean ${r.mean.toFixed(3)}`); else if (r.p99 > 0.15) bad.push(`Z ${r.z.toFixed(3)} tiles ${r.p99.toFixed(3)}`); }
+    // luminance: never down over 30 % within 0.05 decades (frames darker than 2 % are counted from 2 %)
+    const falls = [];
+    for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length && R[i].z - R[j].z <= 0.05 + 1e-9; j++) if (R[j].lum < 0.7 * Math.max(R[i].lum, 0.02)) { falls.push(`Z ${R[i].z.toFixed(3)} to ${R[j].z.toFixed(3)}: ${R[i].lum.toFixed(3)} to ${R[j].lum.toFixed(3)}`); break; }
+    const lm = R.reduce((a, r) => Math.min(a, r.lum), 1), okb = !bad.length && !falls.length;
+    if (!okb) fails++;
+    console.log(`${okb ? 'ok  ' : 'FAIL'} I ${band.key} (Z ${band.z0} to ${band.z1}, ${S.length} steps): worst mean ${wm.mean.toFixed(4)} at ${wm.z.toFixed(3)}, worst tiles ${wp.p99.toFixed(3)} at ${wp.z.toFixed(3)}, darkest ${lm.toFixed(3)}`
+      + (bad.length ? `; ${bad.length} steps over: ${bad.slice(0, 6).join(', ')}${bad.length > 6 ? ' ...' : ''}` : '') + (falls.length ? `; luminance falls: ${falls.slice(0, 3).join(', ')}${falls.length > 3 ? ` (+${falls.length - 3})` : ''}` : ''));
+  }
+  worst.forEach((x, i) => console.log(`  picture ${savePic(x.pic, `${prefix}-worst-${i}.png`)}: ${x.band}, the step to Z ${x.z.toFixed(3)}, mean ${x.mean.toFixed(4)} (predicted | drawn | difference x4)`));
+}
+
+// ------------------------------------------------------------------------------------------ J changes of level --
+if (swapsArg) {
+  const R = [];
+  for (const band of z0z1()) {
+    const ev = await pg.evaluate(([a, c]) => __dv.scan(a, c), [band.z0, band.z1]);
+    for (let i = 0; i < ev.length; i += 10) { const part = ev.slice(i, i + 10); (await pg.evaluate(p => p.map(e => { const c = __dv.pair(e.za, e.zb, false); return { mean: c.mean, p99: c.p99 }; }), part)).forEach((r, j) => R.push(Object.assign({ z: part[j].zb }, part[j], r))); }
+  }
+  const bad = R.filter(r => r.mean > 0.02), top = R.slice().sort((a, c) => c.mean - a.mean);
+  if (bad.length) fails++;
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} J (${R.length} changes): worst ${top.slice(0, 5).map(r => `Z ${r.z.toFixed(4)} ${r.mean.toFixed(4)} (${r.what})`).join(', ') || 'none'}`);
+  for (const r of bad) console.log(`  over 0.02: Z ${r.z.toFixed(5)}: ${r.what}: mean ${r.mean.toFixed(4)}, tiles ${r.p99.toFixed(3)}`);
+  for (let i = 0; i < Math.min(pics, top.length); i++) { const r = top[i]; if (!r.mean) break; const pic = await pg.evaluate(e => __dv.pair(e.za, e.zb, true).pic, r); console.log(`  picture ${savePic(pic, `${prefix}-worst-${i}.png`)}: Z ${r.z.toFixed(4)} ${r.what}, mean ${r.mean.toFixed(4)} (before | after | difference x4)`); }
+}
+
+// ------------------------------------------------------------------------------------------ K your head's room --
+if (clearArg) {
+  const n = Math.round(15.7 / clearArg), hits = [];
+  for (let i = 0; i <= n; i += 25) { const zs = []; for (let j = i; j <= Math.min(n, i + 24); j++) zs.push(7.3 - 15.7 * j / n); for (const r of await pg.evaluate(zs => zs.map(z => __dv.clear(z, 0.35)), zs)) if (r.n) hits.push(r); }
+  if (hits.length) fails++;
+  console.log(`${hits.length ? 'FAIL' : 'ok  '} K (${n + 1} Z every ${clearArg} decades): ${hits.length ? `${hits.length} Z with something nearer your eyes than 0.35 m: ${hits.slice(0, 8).map(r => `Z ${r.z.toFixed(2)} ${r.who} ${r.d} m`).join(', ')}` : 'nothing nearer your seated eyes than 0.35 m'}`);
+}
+
+// ------------------------------------------------------------------------------------------ N the linear output --
+if (linearArg) {
+  const CURVE = 'vec3 d3Curve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }';   // (the plan's line, 01 section 4; test-dive3.mjs holds look.js and lens.js to it)
+  const zs = Array.from({ length: linearArg }, (_, i) => 6.9 - 15 * i / Math.max(1, linearArg - 1)), R = await pg.evaluate(([zs, c]) => zs.map(z => __dv.linear(z, c)), [zs, CURVE]);
+  const bad = R.filter(r => r.own > .02 || (r.lens !== null && !(r.lens <= .02)));
+  if (bad.length) fails++;
+  const stock = [...new Set(R.flatMap(r => r.stock))]; if (stock.length) { fails++; console.log(`FAIL N: drawn before the lens though no material of D3's (D3.mat, or into LENS.after): ${stock.join(', ')}`); }
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} N (${R.length} scenes): ${R.map(r => `Z ${r.z.toFixed(1)} ${(100 * r.own).toFixed(2)} %${r.lens === null ? '' : ` / lens ${typeof r.lens === 'number' ? (100 * r.lens).toFixed(2) + ' %' : r.lens}`}`).join(', ')}`);
+}
+const e = real(); if (e.length) { fails++; console.log('errors:', e.slice(0, 6).join('\n').slice(0, 2000)); }
+console.log(fails ? `FAIL: ${fails} failed` : 'ok');
+await end(fails ? 1 : 0);

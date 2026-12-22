@@ -12,6 +12,7 @@
 //                                                                           a page run: node tools/spec/contract.mjs)
 //   relay/test-r2.mjs, tools/nets/test.mjs, tools/nets/test-convert.mjs, tools/nets/memes/test.mjs,
 //   packages/spatial/src/layout.mjs --check                                 cheap ones of other folders
+//   tools/forms/test-forms.mjs                                              the model kit (tools/forms/)
 //   tools/logbook/test-chart.mjs, tools/docs/test-now.mjs                    the logbook's charts, the running record's steps
 //   tools/docs/test-rules.mjs                                                the docs' rules a script can check
 //   tools/three/test-compat.mjs                                              three-compat.js on both three.js copies (stage 1)
@@ -24,7 +25,7 @@
 // extra tests (EXTRA_TESTS), those left out (LEFT_TESTS) and those known by name (knownTests): tools/engine/test-bake.mjs is given --app (this
 // checkout, or --app <dir>: hello needs release 312) and a relay of its own for a minute or two; test-draw, nets' test and
 // test-convert have a browser part (Playwright, headless Chromium in software), which --no-browser skips with their own
-// switch; test-bake and spatial's layout.mjs --check are browser runs only, so --no-browser leaves them out (said in the
+// switch; test-bake, spatial's layout.mjs --check and dive3's test-look and test-lens are browser runs only, so --no-browser leaves them out (said in the
 // table); pass's test-sets.mjs reads the cut-out originals a plain build of pass writes into its src/gen/ (git-ignored):
 // built first when they are missing, only when the build's --check passes (main.js then comes out byte for byte the
 // same), the two within the test's own timeout (a build past it is stopped and the test reads TIME), and said in a line;

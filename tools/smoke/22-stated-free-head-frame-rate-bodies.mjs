@@ -121,16 +121,17 @@ block('stated', async () => {
 // wearer's head was when the scene was placed (the rig's origin), as before v280, and a head that then comes close
 // changes nothing. The six stories with a fit (endo, nmd and the exposome by the sampled keep-clear, xrCap~2 and
 // xrClear; dive, its copy dive2 and zoom by caps of their own), and cdk5, whose own cap went in v287 (the owner, 5 December 2026: "make
-// it 1.2m, remove the keeping it 0.35 from head as we already removed in the other stories"), each in explore mode in a
+// it 1.2m, remove the keeping it 0.35 from head as we already removed in the other stories"), and dive3, which stands
+// round you at one fixed size (a view unit XR.baseR metres, whatever the view or the hands: no fit at all), each in explore mode in a
 // pretend session placed at this context's seat (off the origin, turned), at its scene's closest view: (a) at the seat
 // the scale is the fitted one, below nine tenths of what the view alone asks (the engine's XR.baseR (3.6 / d)^0.85):
 // fails on v281, which had no fit; for cdk5 it is exactly what the view alone asks (its XR_UNIT (d0 / d)^0.6, no limit
 // near the head: fails on v286, whose cap held it at about 2 m across); (b) the head brought 0.3, 0.8 and 1.5 m from the seat towards the view's target and
 // past it (40 frames each, a quarter second apart, so the fit's own refresh runs too) leaves GL.world's scale and place
 // as at the seat, within 1e-5: fails on v279 for all but cdk5, whose cap never read the head; (c) the size the hands give (XR.size 2)
-// doubles the fitted scale (the fit never takes it back; cdk5's unfitted scale too)
+// doubles the fitted scale (the fit never takes it back; cdk5's unfitted scale too; dive3's stays XR.baseR)
 block('free head', async () => {
-  await step('free head: a close view fitted to where the scene was placed, and a head coming in changes nothing (endo, nmd, exposome, dive, dive2, zoom; cdk5 unfitted)', async () => {
+  await step('free head: a close view fitted to where the scene was placed, and a head coming in changes nothing (endo, nmd, exposome, dive, dive2, zoom; cdk5 unfitted, dive3 one size)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [], said = [];
     lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
     lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
@@ -139,7 +140,7 @@ block('free head', async () => {
       const built = k => lp.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
       await built('tutorial');
       const SCENE = { endo: 'syn', nmd: 'motor', exposome: 'cell' };
-      for (const k of ['endo', 'nmd', 'exposome', 'dive', 'dive2', 'zoom', 'cdk5']) {
+      for (const k of ['endo', 'nmd', 'exposome', 'dive', 'dive2', 'zoom', 'cdk5', 'dive3']) {
         await lp.evaluate(k => HOST.start(k), k); await built(k);
         await lp.evaluate(s => HOST.cur.peek(`(APP.mode === 'explore' || APP.enterExplore(), ${s ? `typeof openScene === 'function' && openScene('${s}', false)` : '1'})`), SCENE[k] || '');
         await lp.waitForTimeout(2500);
@@ -153,7 +154,7 @@ block('free head', async () => {
           let best = cams.sort((a, b) => a[1][2] - b[1][2])[0]; if (best && best[1][2] > 1) best = null;
           const v = best ? best[1].slice(0, 6) : (cams.length ? view(X.scene, 'default') : orbit.cur).slice(0, 6); if (!best) v[2] = xrMinD();
           orbit.cur = v.slice(); orbit.to = null;
-          const want = typeof XR_UNIT === 'number' ? XR_UNIT * XR.size * Math.min(6, Math.max(0.3, Math.pow((GL.sets.net.cam.default || [0, 0, 4.4])[2] / Math.max(v[2], 0.05), 0.6)))
+          const want = HOST.curKey === 'dive3' ? XR.baseR : typeof XR_UNIT === 'number' ? XR_UNIT * XR.size * Math.min(6, Math.max(0.3, Math.pow((GL.sets.net.cam.default || [0, 0, 4.4])[2] / Math.max(v[2], 0.05), 0.6)))
             : XR.baseR * Math.min(10, Math.max(0.12, Math.pow(3.6 / Math.max(v[2], 0.05), 0.85))) * XR.size;
           const wait = ms => new Promise(f => setTimeout(f, ms));
           // the head at a point of the rig's frame (the seat is its origin), then 40 frames of the headset's placing
@@ -168,9 +169,10 @@ block('free head', async () => {
         })()`)));
         const R = r.seat[0], moved = Object.entries(r.P).filter(([, a]) => a.some((x, i) => Math.abs(x - r.seat[i]) > 1e-5 * Math.max(1, Math.abs(r.seat[i]))));
         if (r.origin) out.push(`${k}: the pretend headset stands at the origin`);
-        if (k === 'cdk5' ? Math.abs(R - r.want) > 1e-9 * r.want || Math.abs(r.seat[1] - R) > 1e-9 : !(R < 0.9 * r.want) || Math.abs(r.seat[1] - R) > 1e-9) out.push(`${k} (${r.view}): at the seat the scale is ${+R.toFixed(4)}, ${k === 'cdk5' ? 'not what the view alone asks,' : 'not fitted below the view\'s'} ${+r.want.toFixed(4)}`);
+        if (k === 'cdk5' || k === 'dive3' ? Math.abs(R - r.want) > 1e-9 * r.want || Math.abs(r.seat[1] - R) > 1e-9 : !(R < 0.9 * r.want) || Math.abs(r.seat[1] - R) > 1e-9) out.push(`${k} (${r.view}): at the seat the scale is ${+R.toFixed(4)}, ${k === 'dive3' ? 'not its one size,' : k === 'cdk5' ? 'not what the view alone asks,' : 'not fitted below the view\'s'} ${+r.want.toFixed(4)}`);
         if (moved.length) out.push(`${k} (${r.view}): a head coming in moves or resizes the scene: seat ${JSON.stringify(r.seat.map(x => +x.toPrecision(9)))}, ${moved.map(([n, a]) => `${n} m ${JSON.stringify(a.map(x => +x.toPrecision(9)))}`).join(', ')}`);
-        if (Math.abs(r.big[0] - 2 * R) > 1e-5 * R) out.push(`${k} (${r.view}): the hands' size 2 gives ${+r.big[0].toFixed(4)}, not twice the fitted ${+R.toFixed(4)}`);
+        const by = k === 'dive3' ? 1 : 2;   // (dive3: the room is the scene, the hands never size it)
+        if (Math.abs(r.big[0] - by * R) > 1e-5 * R) out.push(`${k} (${r.view}): the hands' size 2 gives ${+r.big[0].toFixed(4)}, not ${by === 2 ? 'twice the fitted' : 'the same'} ${+R.toFixed(4)}`);
         said.push(`${k} ${r.view}: ${+R.toFixed(4)} at the seat and 0.3, 0.8, 1.5 m in (the view alone ${+r.want.toFixed(4)})`);
       }
       for (const s of said) console.log('  free head: ' + s);

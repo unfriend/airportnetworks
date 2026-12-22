@@ -1,0 +1,110 @@
+# All the way in 3 (`dive3`): the contract its files keep
+
+"All the way in" (`packages/dive`) told again: the same unbroken fall from the Earth to the double helix, the same clock,
+recording, words, ruler, panel and page camera, with new models, light and, on a page, a camera's lens. dive itself is never
+changed. Where a section says *as dive's*, `packages/dive/src/SPEC.md` holds the text under the same number.
+
+- Built by `node packages/dive3/src/build.mjs` from `src/engine/e2..e7`, `src/sets/`, `src/stubs/` and the parts it takes from
+  the engine (`//#use`) and two other stories (`REUSE`); then `node tools/packages/scan.mjs`. `main.js` is never edited.
+- One owner a file. A scene builder replaces its set's file in `src/sets/` and adds its models in `src/models/`; its sources,
+  licences, what is illustrative and what is missing go into `src/notes/<owner>.md`.
+
+## 1. The one number: Z(t)
+
+As dive's, to the digit: `diveZ`, `diveRate`, `diveTAt`, the bands, tilt and turn in `src/sets/dive.js` are its text. Story
+time 0 to 232.5 s; the recording (its bytes too) runs 1.1 times as long, and the shell's clock shows the recording's. Test A compares
+Z(t) with dive's own at 50 times and at every 10 ms.
+
+## 2. The frame and the slab
+
+The view unit is half the view's width: 370 px a unit at the focus on a page and in a headset. The root's origin is the focus, y up, x
+east, z south; `diveApply(Z, t, S, { xr, ar, eye, az, dE, linear, near, far, reversed })` turns the root (page only), calls `D3.apply` and gives
+each level its scale 10^(L - Z). It is a pure function of Z, t and the seat.
+
+`PL.slab(Z)` gives the heights over the focus, in units: `uPlane` 0.4 (nothing stands higher near the focus), `uCut` (where the opened
+things are cut), `uLid` (the cut face shown) and `uTide` (the floor of an opened thing): `uTide <= uCut <= uLid <= uPlane`.
+Which cut a level may use: the liver `plane`; the lobules and their cells `ride` (their ground lies in the plane); the cell,
+the nucleus and the chromatin `cap`. A `ride` mesh ignores its own place and scale: it is laid by `uScale`, so what moves it is the material's
+`move` text (the stand-in of `cells.js` sinks its floor so).
+
+## 3. The set contract
+
+```js
+SETS.cell = function (K) {                 // K: makeKit's { THREE, newSet, rng, .. } after diveKit(K); K.U is D3.u
+  const set = K.newSet('cell');
+  return Object.assign(set, {
+    L: ZL('size_hepatocyte'), Lkey: 'size_hepatocyte', child: diveChild('cell'),   // the child's { at, q, r } from PL
+    files: ['cell', 'nucleus'], far: 'cell.lid',           // data/<name>.bin it needs; the picture its parent shows of it
+    build(K, F) {},                        // F: the focus in its units. Returns true to be called again (a step of the load, 50 ms at most)
+    update(S, t) {},                       // S.dz is Z; t for idle motion only
+    drawn(Z) {},                           // optional: whether it draws at Z, where diveOn's rule (8 px to the child's ground at the far sphere) does not do
+    cover(Z, view) {}, contains(p, r) {}, sdf(p) {}, prime: [], labels: [], mats: [],
+    load(Z) { return [{ family, share, over, ops }]; },    // share of the whole eye, times drawn over, operations: D3.ops(m).f
+    counts(Z) { return { draws, tris, points, segs, glass, models }; },
+  });
+};
+D3_BLANKET(set, K, F), D3_INNER(set, K, F)  // called once by body.js;  D3_CELLS(set, K, F) by lobule.js
+                                            // each adds its meshes to set.group and returns { update(S, t), load(Z), counts(Z) }
+```
+
+- `models` in `counts(Z)` is what test C reads: `[{ name, px, level, levels: [{ px, tris }], here }]`, `px` from `D3.px(at, size)`
+  now, `level` -1 while nothing is drawn, `here: false` where a thing is left out for another reason than its size. `name` is the
+  model file's, or `<set>.<name>`: the model file's `levels` then go before the table of sizes.
+- Everything drawn is a child of `set.group`, whose place stays 0; focus at the origin (`F` taken off in float64 before the arrays are
+  made). Only `visible`, draw ranges, instance counts and uniforms change after the load.
+- Every shared number is `K.U.<name>` (= `D3.u`), written by `D3.apply`, and `uRootW` and `uCI` by `diveApply`. A material is `D3.mat`'s.
+- Sizes on screen: under 8 px a thing is not drawn (the DNA thread: 3), born from 8 to 12, at most 300 triangles to 60 px, 3,000 to 250.
+
+## 4. The stand-ins
+
+Each file in `src/sets/` that says *a stand-in* draws its level as plain lit bodies in this contract, at the shared places, so
+the whole journey can be seen, driven and measured while the real sets are made. They are written on `stStand` and `stParts`
+(`src/stubs/stand.js`) and are replaced file by file; `src/stubs/{look,forms,lens,places}.js` stand in for `src/sets/`'s files of
+the same names. **`build.mjs` uses a stub only while the real file is absent** and says which are still in
+(`--stubs look,lens` forces some; `D3_STUBS` in the harness's bundle). When the last stand-in set is gone, `stand.js` goes too:
+it is built in only while a set or a stub calls it.
+
+## 5. The backdrop, the sky
+
+The one far sphere (`d3:back`, 33.3 units, `D3.mat('haze')`, drawn last) is the spine's, `diveGround()`; in AR it is not drawn, and your
+room shows through. three.js' stars of the shell stay hidden: the globe's set brings its own.
+
+## 6. The scale (always on screen), the panel
+
+As dive's. On a page it is drawn after the lens (`LENS.after`), so it is never blurred. The panel's words are dive's; the small
+print of the Earth, the river, the park and the chromatin is this story's own (`SMALL` in `e3_story.js`).
+
+## 7. The headset, the load
+
+- One way to see it: **around you** (the focus 1.2 m ahead of the seat and 0.7 m under your eyes, a unit 0.36 m), in VR and AR.
+  `story.json` says `life: true`: the grip carries the panel only. dive's *In a ball* is not here (`notes/B1a.md` says what bringing
+  it back would take).
+- The load's steps: the sets and frames; the data files (`FORMS.load`, `diveFetch`); the light (`D3.prep`) and the backdrop; each
+  level's `build`; the first drawing; on a page `LENS.warm`.
+- The frame is the engine's part `frame`, pasted into `e7_app.js` with one line changed: `LENS.draw` first, on a page. Test L holds the paste to the engine's.
+- Bench switches (`HOST.bench.ab`): `dive3.off` (levels and the parts `blanket`, `inner`, `cells`, `back`), `dive3.fill` (a probe of
+  so many operations a pixel), `dive3.asvr` (an AR session drawn as VR); `look.js` reads `dive3.strip`, `.grain` and `.cap`.
+
+## 8. Explore, the room
+
+As dive's: one state, the target Z, `{ v: 2, z }`. On a page explore mode has the lens's switch (*Camera effects*), this device's own.
+
+## 9. Budgets
+
+A headset at 90 Hz, each eye: 4.5 ms by the cost line of test H (6.0 while two scales show), 300 operations over the whole eye
+(420), 150,000 triangles (170,000), 22 draws with the ruler's (26), 10 programs (14), one see-through layer (2), 20,000 points. The
+download: 18 MB of data (24 at most), 100 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target). The ruler takes three of the
+programs and the backdrop one, so the levels share six while settled and ten at a hand-over: one text for many things, only its uniforms differing.
+
+## 10. Tests and harness
+
+- `node packages/dive3/src/test-dive3.mjs [--only A,H] [--bundle f]`: A clock, B coverage, C sizes, D containment, E purity, F
+  precision, G prewarm, H budget, L AR and the slab, M costs, N the curve's one line. 3 s, no browser.
+- `node packages/dive3/src/shot.mjs`: pictures (`"z=3.2|rec=96" name --sheet 4 [--sur] [--ar]`), `--turn <model>` (a model's sheet), and the tests
+  that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level), `--clear` (K, nothing within 0.35 m of the seated
+  eyes), `--compile` (M, every program on a page, around you, in AR), `--linear` (N). Its head lists every option.
+- `src/harness.html`: the page those pictures are taken of; its head lists every query.
+
+## 11. What makes it one shot
+
+As dive's: no cut, no cross-fade of a whole picture, no slideshow stop, no sound cue.

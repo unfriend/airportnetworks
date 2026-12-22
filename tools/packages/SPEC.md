@@ -377,7 +377,7 @@ The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a
 | `HOST.collab.mine` | every story | mine(): the id of this headset's own station (the one it walked into), or ''. |
 | `HOST.collab.mirroring` | every story | mirroring(): true while the headset menu's Story tab shows copies of the story's panels (the story then keeps its own panels drawn). |
 | `HOST.collab.name` | only studio | name: this device's name in the room (a getter). |
-| `HOST.collab.now` | only dive, dive2, flock, pass, studio | now(): the relay's clock in ms (this device's clock plus the offset the relay gave). |
+| `HOST.collab.now` | only dive, dive2, dive3, flock, pass, studio | now(): the relay's clock in ms (this device's clock plus the offset the relay gave). |
 | `HOST.collab.outOn` | only studio | outOn(): true while this device runs the output page (the studio's items sent out as OSC). |
 | `HOST.collab.persons` | only studio | persons(): the people in a headset heard in the last 2 s, [{ id, name, color, kind, st, body }]. |
 | `HOST.collab.press` | every story | press(i): controller i's press, for the shell's own things it points at (menu, circles, cards); the story calls it when ray(i, ...) answered kind 'shell'. |

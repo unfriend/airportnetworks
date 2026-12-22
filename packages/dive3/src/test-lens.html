@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>The laptop's lens: its test page</title>
+<style>
+html, body { margin: 0; background: #0b1020; overflow: hidden; font: 13px sans-serif; color: #c9d3e6; }
+canvas { display: block; }
+#bar { position: absolute; left: 10px; top: 8px; display: flex; gap: 10px; align-items: center; background: #0b1020c0; padding: 6px 10px; border-radius: 6px; }
+#bar button { background: #26304a; color: inherit; border: 0; border-radius: 4px; padding: 5px 9px; } #bar button.on { background: #ffc784; color: #14182a; }
+</style>
+<script src="../../../tools/three/pick.js"></script>
+<script>
+// The lens's own test page (src/sets/lens.js; its checks: node packages/dive3/src/test-lens.mjs). It stands on its own: a D3
+// stand-in with the names of the base's section 4 (the final light and output text, the mood table) and a small scene of
+// what a lens shows: a ruled ground that runs through the focus, glossy balls and hair-thin wires at it, a branch, a ball
+// and lamps before it, balls, columns and lamps far behind it, in the dark medium of each scale. Buttons 0 to 3: the
+// steps, side by side by hand. In the address:
+//   ?z=-5.2       whose mood (log10 of the view's width)      &tilt=24  the content's tilt, degrees   &t=20  the story's time
+//   &step=3       the lens's step                             &auto     steps by the frame rate       &bar=0 no buttons
+//   &tune=blur:1,glow:0 ..   LENS.tune                         &nolens  lens.js left out              &anim=1  the fall goes on
+var GL = { sets: {} };
+var LQ = new URLSearchParams(location.search);
+if (!LQ.has('nolens')) document.write('<script src="sets/lens.js"><\/script>');
+</script>
+<script id="look" type="x-shader">
+vec3 d3Curve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
+struct Surf { vec3 alb; float rough; vec3 N; float ao; float thin; float sun; float wet; vec3 glow; };
+uniform vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim;
+uniform vec4 uMed, uStrip; uniform vec2 uWrap; uniform float uFin;
+varying vec3 vP, vV, vL, vN; varying vec2 vHz;
+vec4 d3FinO(vec3 c) {
+  c = mix(c, uMed.rgb, vHz.x);
+  c = uFin > 0.5 ? d3Curve(c) : min(c, vec3(8.0));
+  return vec4(c * vHz.y, vHz.y);
+}
+vec3 d3Light(Surf s, vec3 V) {
+  float nl = dot(s.N, uKey), nv = max(dot(s.N, V), 0.0);
+  float k = clamp(nl * uWrap.x + uWrap.y, 0.0, 1.0) * s.sun;
+  vec3 dif = uKeyC * k + (uFillA + uFillB * s.N.y) * s.ao;
+  vec3 H = normalize(V + uKey);
+  float nh = dot(s.N, H), r2 = s.rough * s.rough, a2 = r2 * r2, q = nh * nh * (a2 - 1.0) + 1.0;
+  float key = min(a2 / (q * q * (2.0 * s.rough + 1.0)), 16.0) * max(nl, 0.0) * s.sun;
+  float e = 1.0 - nv; e = e * e; e = e * e;
+  float sky = (0.04 + 0.5 * e) * s.ao;
+  vec3 R = s.N * (2.0 * nv) - V;
+  float x = abs(dot(R, uStrip.xyz) - uStrip.w), w = clamp(1.0 - x / (0.10 + 0.4 * s.rough), 0.0, 1.0);
+  sky *= 1.0 + 3.3 * w * clamp(R.y * 2.2 + 0.1, 0.0, 1.0);
+  return s.alb * dif + (uKeyC * (key * 0.25) + uSky * sky) * s.wet + uRim * (e * s.ao) + s.glow;
+}
+vec3 d3Dry(Surf s) {
+  vec3 dif = uKeyC * (clamp(dot(s.N, uKey) * uWrap.x + uWrap.y, 0.0, 1.0) * s.sun) + (uFillA + uFillB * s.N.y) * s.ao;
+  return s.alb * dif + s.glow;
+}
+vec3 d3Back(vec3 p) {
+  vec3 D = normalize(p); float k = clamp(dot(D, uKey) * 0.5 + 0.5, 0.0, 1.0);
+  return uMed.rgb * (0.75 + 0.6 * k * k + 0.25 * D.y);
+}
+</script>
+</head><body>
+<div id="bar"></div>
+<script>
+'use strict';
+window.__errors = []; window.addEventListener('error', e => window.__errors.push(String(e.message)));
+const DEG = Math.PI / 180, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// ---- the stand-in: D3's names, the mood table of the look (section 1), nothing drawn
+const D3 = (() => {
+  const lin = h => { const n = parseInt(h.slice(1), 16), f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return [f(n >> 16), f((n >> 8) & 255), f(n & 255)]; };
+  const row = (z, k, kx, b, u, s, sx, g, gx, m, h, e, a, f) => ({ z, key: lin(k).map(v => v * kx), b, u, sky: lin(s).map(v => v * sx), gr: lin(g).map(v => v * gx), med: lin(m), v: [h, e, a, f] });
+  const M = [
+    row(7.3, '#ffe9d0', 3.4, 276, 27, '#2a4a86', 0.35, '#000000', 0, '#0b1020', 0, 0.85, 0, 0), row(6.7, '#ffd9b0', 3.3, 286, 17, '#2f4a86', 0.35, '#000000', 0, '#0e1428', 0, 0.88, 0, 0),
+    row(6, '#ffb27a', 3, 302, 4, '#3b4f86', 0.35, '#2b2a3a', 0.15, '#1b2140', 0.01, 0.95, 0.05, 0), row(4.6, '#ff9a6a', 1.2, 305, 3, '#46528c', 0.42, '#3a2a24', 0.2, '#2c2c4c', 0.02, 1.1, 0.15, 0),
+    row(3.6, '#ffa76e', 1.8, 290, 10, '#6a76a8', 0.5, '#5a4030', 0.2, '#6a5f78', 0.02, 1, 0.25, 0), row(2.6, '#ffc784', 3, 270, 32, '#7f9ccc', 0.52, '#6b5f33', 0.3, '#b5afae', 0.02, 0.8, 0.3, 0),
+    row(-0.6, '#ffc784', 3, 270, 32, '#7f9ccc', 0.52, '#5c3a2c', 0.3, '#b5afae', 0.02, 0.8, 0.55, 0), row(-1.2, '#ffd9b0', 2.8, 270, 36, '#7a7fa8', 0.35, '#7a2c22', 0.35, '#3a1616', 0.05, 0.85, 0.6, 0.4),
+    row(-2.5, '#ffe2c4', 2.8, 300, 46, '#8f7fa0', 0.32, '#6a1c20', 0.4, '#3b141c', 0.07, 0.85, 0.55, 0.4), row(-4, '#ffe6cf', 2.7, 300, 46, '#8d8cb0', 0.32, '#6a2c2c', 0.35, '#3a1a28', 0.08, 0.85, 0.65, 0.4),
+    row(-5, '#ffe0b8', 2.7, 300, 46, '#7fa6a8', 0.34, '#6a3a20', 0.35, '#22302e', 0.08, 0.85, 0.75, 0.4), row(-6, '#ffe4c8', 2.8, 300, 46, '#8a8ad0', 0.38, '#3a2a58', 0.32, '#2a2240', 0.07, 0.85, 0.85, 0.3),
+    row(-7.3, '#fff0d4', 3, 300, 46, '#7fa0ff', 0.38, '#241c44', 0.28, '#1d1d3a', 0.05, 0.85, 1, 0), row(-8.4, '#fff3dc', 3.2, 300, 46, '#86b4ff', 0.4, '#1d1a3c', 0.25, '#161b34', 0.03, 0.85, 1, 0)];
+  const mix = (a, b, k) => a + (b - a) * k, at = Z => { let i = 0; while (i < M.length - 2 && Z < M[i + 1].z) i++; const a = M[i], b = M[i + 1], x = Math.min(1, Math.max(0, (a.z - Z) / (a.z - b.z))); return [a, b, x * x * (3 - 2 * x)]; };
+  const u = {}, vec = (n, k, x) => { u[n] = { value: k === 4 ? new THREE.Vector4(...(x || [])) : k === 2 ? new THREE.Vector2(...(x || [])) : new THREE.Vector3(...(x || [])) }; };
+  for (const n of ['uKey', 'uKeyC', 'uFillA', 'uFillB', 'uSky', 'uRim', 'uSeat']) vec(n, 3);
+  vec('uMed', 4); vec('uHaze', 4); vec('uStrip', 4, [-0.42, 0.30, 0.86, 0.62]); vec('uWrap', 2, [0.87, 0.13]); vec('uClose', 2, [26.6, 33.3]);
+  u.uFin = { value: 1 }; u.uCI = { value: new THREE.Matrix4() }; u.uRootW = { value: new THREE.Matrix4() }; u.uZ = { value: 0 }; u.uT = { value: 0 };
+  const calls = { apply: 0 }, _mood = { aperture: 0, focusHeight: 0, air: 0, keyDir: u.uKey.value };
+  return { u, lin, calls,
+    apply(Z, t, o) {
+      calls.apply++; const [a, b, k] = at(Z), x = mix(a.v[1], b.v[1], k), c = (n, f, g) => { const v = u[n].value; v.set(...[0, 1, 2].map(i => mix(a[f][i], b[f][i], k) * x * g)); return v; };
+      const az = mix(a.b, b.b, k) * DEG, up = mix(a.u, b.u, k) * DEG; u.uKey.value.set(Math.sin(az) * Math.cos(up), Math.sin(up), -Math.cos(az) * Math.cos(up) * 0.4 + 0.25).normalize();
+      c('uKeyC', 'key', 1); const s = c('uFillA', 'sky', 1).clone(); u.uSky.value.copy(s).multiplyScalar(2.6); u.uRim.value.copy(s).multiplyScalar(0.35);
+      const g = c('uFillB', 'gr', 1).clone(); u.uFillA.value.copy(s).add(g).multiplyScalar(0.5); u.uFillB.value.copy(s).sub(g).multiplyScalar(0.5);
+      c('uMed', 'med', 1); u.uMed.value.w = o.ar ? 1 : 0; u.uHaze.value.set(mix(a.v[0], b.v[0], k), 3.5, 33.3, 1);
+      u.uFin.value = o.linear ? 0 : 1; u.uZ.value = Z; u.uT.value = t;
+    },
+    mood(Z) { const [a, b, k] = at(Z); _mood.aperture = mix(a.v[2], b.v[2], k); _mood.focusHeight = mix(a.v[3], b.v[3], k); _mood.air = Math.min(1, 10 * mix(a.v[0], b.v[0], k)); return _mood; },
+    mat(family, o) {
+      const U = Object.assign({}, u, o.uniforms), look = document.getElementById('look').textContent;
+      const L = family === 'dry' ? 'd3Dry(s)' : family === 'haze' ? 'd3Back(vP)' : 'd3Light(s, normalize(vV))';
+      return new THREE.ShaderMaterial({ uniforms: U, side: family === 'haze' ? THREE.BackSide : THREE.FrontSide,
+        vertexShader: `uniform mat4 uCI; uniform vec4 uHaze, uMed; uniform vec3 uSeat; varying vec3 vP, vV, vL, vN; varying vec2 vHz;
+void main() { vec4 p = vec4(position, 1.0); vec3 n = normal;
+#ifdef USE_INSTANCING
+  p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+#endif
+  vec4 w = modelMatrix * p; vL = position; vP = (uCI * w).xyz; vN = mat3(uCI) * (mat3(modelMatrix) * n); vV = (uCI * vec4(cameraPosition, 1.0)).xyz - vP;
+  float h = 1.0 - exp2(-uHaze.x * max(distance(vP, uSeat) - uHaze.y, 0.0)); vHz = ${family === 'haze' ? 'vec2(0.0, 1.0)' : 'vec2(h, 1.0)'}; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        fragmentShader: `${look}\n${o.body}\nvoid main() { Surf s; s.alb = vec3(0.5); s.rough = 0.4; s.N = normalize(vN); s.ao = 1.0; s.thin = 0.0; s.sun = 1.0; s.wet = 1.0; s.glow = vec3(0.0); d3Body(s, vL); gl_FragColor = d3FinO(${L}); }` });
+    } };
+})();
+// ---- the scene, in the content's frame: the focus at 0, up is y; the camera stands 3.5 before it, the content tilted
+const nums = LQ.has('dpr') ? +LQ.get('dpr') : 1, renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: false });
+renderer.setPixelRatio(nums); renderer.setSize(innerWidth, innerHeight); document.body.prepend(renderer.domElement); renderer.setClearColor(0x0b1020, 1);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 50), root = new THREE.Group(); camera.position.set(0, 0, 3.5); scene.add(camera, root);
+if (LQ.has('off')) camera.setViewOffset(innerWidth, innerHeight, -0.14 * innerWidth, 0, innerWidth, innerHeight);
+const TILT = (LQ.has('tilt') ? +LQ.get('tilt') : 24) * DEG; root.rotation.x = TILT; root.updateMatrixWorld(true);
+D3.u.uRootW.value.copy(root.matrixWorld); D3.u.uCI.value.copy(root.matrixWorld).invert(); D3.u.uSeat.value.copy(camera.position).applyMatrix4(D3.u.uCI.value);
+const rng = (a => () => { a = (a * 16807) % 2147483647; return a / 2147483647; })(4711);
+const eye = (x, y, z) => V3(x, y, 3.5 - z).applyMatrix4(D3.u.uCI.value);    // a place given as the camera sees it: right, up, how far off
+const alb = c => `vec3(${D3.lin(c).map(v => v.toFixed(4)).join(', ')})`;
+const lac = (c, r = 0.22, x = '') => D3.mat('lacquer', { body: `void d3Body(inout Surf s, vec3 L) { s.alb = ${alb(c)}; s.rough = ${r.toFixed(2)}; ${x} }` });
+const add = (g, m, p) => { const o = new THREE.Mesh(g, m); if (p) o.position.copy(p); o.frustumCulled = false; root.add(o); return o; };
+const many = (g, m, list) => { const o = new THREE.InstancedMesh(g, m, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(); list.forEach((e, i) => o.setMatrixAt(i, M.compose(e[0], e[2] || q, V3(e[1], e[3] || e[1], e[1])))); o.frustumCulled = false; root.add(o); return o; };
+const tube = (pts, r, n = 60) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, 14);
+{
+  const ball = new THREE.SphereGeometry(1, 64, 40), low = new THREE.SphereGeometry(1, 28, 18), rod = new THREE.CylinderGeometry(1, 1, 1, 20, 1);
+  // the ground runs through the picture from near to far: fine rulings, sharp only where the lens stands
+  const gy = -0.36, G = new THREE.PlaneGeometry(70, 70, 60, 60); G.rotateX(-Math.PI / 2);
+  add(G, D3.mat('dry', { body: `float ln(float x, float w) { float d = abs(fract(x - 0.5) - 0.5), f = fwidth(x); return (1.0 - smoothstep(w, w + 1.2 * f, d)) * clamp(1.0 / (1.0 + 6.0 * f), 0.0, 1.0); }
+void d3Body(inout Surf s, vec3 L) { float a = max(ln(L.x * 10.0, 0.04), ln(L.z * 10.0, 0.04)) * 0.5 + max(ln(L.x * 2.0, 0.012), ln(L.z * 2.0, 0.012));
+  s.alb = mix(${alb('#8a5a44')}, ${alb('#e8cdb0')}, clamp(a, 0.0, 1.0)) * (0.8 + 0.2 * sin(L.x * 3.1) * sin(L.z * 2.7)); s.ao = 1.0 - 0.55 * exp(-7.0 * max(length(L.xz) - 0.26, 0.0)); }` }), V3(0, gy, 0));
+  // at the focus: balls in contact, two rings of wire, a comb of hairs
+  const S = [['#f2d6a6', 0.24, [0, -0.12, 0]], ['#c2452f', 0.17, [0.36, -0.19, 0.08]], ['#3d7fc4', 0.15, [-0.33, -0.21, 0.1]], ['#e9e4da', 0.11, [0.13, -0.25, 0.3]], ['#d99a2b', 0.13, [0.06, 0.2, 0.02]], ['#5b3a86', 0.1, [-0.14, -0.26, 0.33]]];
+  for (const [c, r, p] of S) add(ball, lac(c), V3(...p)).scale.setScalar(r);
+  const ring = add(new THREE.TorusGeometry(0.6, 0.006, 10, 160), lac('#f4efe2', 0.3)); ring.rotation.set(-0.3, 0.2, 0);
+  many(rod, lac('#e6eefc', 0.35), Array.from({ length: 13 }, (_, i) => [V3(0.62 + i * 0.022, -0.06, 0), 0.0035, null, 0.6]));
+  // before it: a branch across the corner, a ball and a leaf at the edge, three small lamps
+  add(tube([eye(-1.0, -0.75, 1.75), eye(-0.55, -0.3, 1.6), eye(-0.34, 0.02, 1.5), eye(-0.3, 0.6, 1.4)], 0.035), lac('#7fa04a', 0.45));
+  add(tube([eye(-0.55, -0.3, 1.6), eye(-0.28, -0.24, 1.55), eye(-0.12, -0.34, 1.5)], 0.014), lac('#a9b85a', 0.45));
+  add(ball, lac('#cf5a45', 0.3), eye(0.62, -0.36, 1.45)).scale.setScalar(0.17);
+  // behind it: balls and columns on the ground, a pale one just behind the subject, lamps in the dark
+  const col = ['#c9503a', '#d9a05a', '#5f8f74', '#7d6bb0', '#d8cbb4'];
+  const list = Array.from({ length: 70 }, () => { const z = -1.2 - 16 * Math.pow(rng(), 1.5), x = (rng() - 0.5) * (3 - z * 1.3), r = 0.12 + 0.3 * rng() * rng(); return [V3(x, gy + r * 0.9, z), r]; });
+  col.forEach((c, k) => many(low, lac(c, 0.35), list.filter((_, i) => i % 5 === k)));
+  many(rod, lac('#4c4a6a', 0.5), Array.from({ length: 26 }, () => { const z = -2.5 - 14 * rng(); return [V3((rng() - 0.5) * (3.4 - z * 1.3), gy + 0.7, z), 0.05 + 0.04 * rng(), null, 1.8]; }));
+  add(ball, lac('#f3ead8', 0.3), V3(0.55, gy + 0.3, -1.0)).scale.setScalar(0.3);
+  const lamp = (c, x) => D3.mat('dry', { body: `void d3Body(inout Surf s, vec3 L) { s.alb = vec3(0.0); s.glow = ${alb(c)} * ${x.toFixed(1)}; }` });
+  many(low, lamp('#ffc27a', 9), Array.from({ length: 34 }, () => { const z = -2 - 14 * rng(); return [V3((rng() - 0.5) * (3 - z * 1.2), gy + 0.15 + 1.8 * rng(), z), 0.012 + 0.012 * rng()]; }));
+  many(low, lamp('#bcd4ff', 7), [[eye(-0.62, 0.24, 1.9), 0.007], [eye(0.3, 0.44, 1.8), 0.006], [eye(0.68, 0.18, 1.7), 0.006]]);
+  if (!LQ.has('noback')) { const b = add(new THREE.SphereGeometry(33.3, 48, 32), D3.mat('haze', { body: 'void d3Body(inout Surf s, vec3 L) {}' })); b.renderOrder = 90; }
+}
+// ---- the ruler's stand-in, drawn after the lens (as GL.sets.scale's group: an unlit, finished colour, no depth test)
+GL.sets.scale = { group: new THREE.Group() };
+{ const p = []; for (let i = 0; i <= 10; i++) p.push(-0.5 + i * 0.1, -0.82, 0, -0.5 + i * 0.1, i % 5 ? -0.79 : -0.76, 0); p.push(-0.5, -0.82, 0, 0.5, -0.82, 0);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); GL.sets.scale.group.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false }))); scene.add(GL.sets.scale.group); }
+GL.sets.scale.group.visible = !LQ.has('noscale');
+const V = { Z: LQ.has('z') ? +LQ.get('z') : -5.2, t: LQ.has('t') ? +LQ.get('t') : 20, draws: 0, straight: 0, frames: 0 };
+const L = typeof LENS === 'undefined' ? null : LENS;
+if (L) { L.auto = LQ.has('auto'); L.set(LQ.has('step') ? +LQ.get('step') : 3, false); for (const e of (LQ.get('tune') || '').split(',')) { const [k, v] = e.split(':'); if (k) L.tune[k] = +v; } }
+// the frame, line for line as the story's (e7_app.js): D3 first, then the lens, else straight
+V.frame = (dt = 1 / 60) => {
+  scene.updateMatrixWorld();
+  D3.apply(V.Z, V.t, { az: 0, xr: false, ar: false, linear: !!L && !renderer.xr.isPresenting && L.step > 0 });
+  V.frames++;
+  if (renderer.xr.isPresenting || !L || !L.draw(renderer, scene, camera, V.Z, V.t, dt)) { renderer.render(scene, camera); V.straight++; return false; }
+  V.draws++; return true;
+};
+V.read = () => { const g = renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, b = new Uint8Array(4 * w * h); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b); return { w, h, b }; };
+// the truth to compare with: a lens of many small openings, each its own picture, added up (thin lens at the same focus; its
+// blur is the lens's formula without the two limits), then the film curve
+V.truth = (n = 160) => {
+  const Dn = D3.mood(V.Z), s = renderer.getDrawingBufferSize(new THREE.Vector2()), HF = { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
+  const a = new THREE.WebGLRenderTarget(s.x, s.y, { ...HF, type: THREE.HalfFloatType, samples: 4 }), sum = new THREE.WebGLRenderTarget(s.x, s.y, { ...HF, type: THREE.HalfFloatType, depthBuffer: false });
+  const up = V3(0, 1, 0).transformDirection(root.matrixWorld).z, f = 3.5 - Dn.focusHeight / Math.max(0.2, up), P = camera.projectionMatrix, p0 = P.clone(), R = 0.068 * Dn.aperture * (L ? L.tune.blur : 1) * f / p0.elements[5];
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { a: { value: a.texture }, k: { value: 1 / n }, fin: { value: 0 } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D a; uniform float k, fin; void main() { vec3 c = texelFetch(a, ivec2(gl_FragCoord.xy), 0).rgb; if (fin > 0.5) { vec3 q = 6.2 * c; c = c * (q + 0.5) / (c * (q + 1.7) + 0.06); } gl_FragColor = vec4(c * k, 1.0); }',
+    depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })), c2 = new THREE.Camera(); q.frustumCulled = false;
+  D3.apply(V.Z, V.t, { linear: true }); const sc = GL.sets.scale.group.visible; GL.sets.scale.group.visible = false;
+  renderer.setRenderTarget(sum); renderer.setClearColor(0, 0); renderer.clear();
+  for (let i = 0; i < n; i++) {
+    const r = R * Math.sqrt((i + 0.5) / n), g = i * 2.39996323, x = r * Math.cos(g), y = r * Math.sin(g);
+    camera.position.set(x, y, 3.5); camera.updateMatrixWorld(); P.copy(p0); P.elements[8] -= p0.elements[0] * x / f; P.elements[9] -= p0.elements[5] * y / f; camera.projectionMatrixInverse.copy(P).invert();
+    renderer.autoClear = true; renderer.setRenderTarget(a); renderer.render(scene, camera); renderer.autoClear = false; renderer.setRenderTarget(sum); renderer.render(q, c2);
+  }
+  camera.position.set(0, 0, 3.5); camera.updateMatrixWorld(); P.copy(p0); camera.projectionMatrixInverse.copy(P).invert();
+  q.material.uniforms.a.value = sum.texture; q.material.uniforms.k.value = 1; q.material.uniforms.fin.value = 1; q.material.blending = THREE.NoBlending;
+  renderer.setRenderTarget(null); renderer.render(q, c2); renderer.autoClear = true; renderer.setClearColor(0x0b1020, 1); GL.sets.scale.group.visible = sc; a.dispose(); sum.dispose(); q.material.dispose(); q.geometry.dispose();
+};
+if (LQ.get('bar') !== '0' && L) {
+  const bar = document.getElementById('bar'); bar.append('Lens');
+  for (const n of [0, 1, 2, 3]) { const b = document.createElement('button'); b.textContent = ['Off', '1', '2', '3 Full'][n]; b.onclick = () => L.set(n, false); b.dataset.n = n; bar.append(b); }
+  const z = document.createElement('input'); z.type = 'range'; z.min = -8.4; z.max = 7.3; z.step = 0.05; z.value = V.Z; z.oninput = () => { V.Z = +z.value; }; bar.append('Z', z); V.info = document.createElement('span'); bar.append(V.info);
+}
+let last = 0;
+const loop = now => {
+  const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; V.t += dt; if (LQ.get('anim')) V.Z = Math.max(-8.4, V.Z - 0.06 * dt);
+  V.frame(dt); if (V.info) { V.info.textContent = `Z ${V.Z.toFixed(2)}, step ${L.step}`; for (const b of document.querySelectorAll('#bar button')) b.className = +b.dataset.n === L.step ? 'on' : ''; }
+};
+if (LQ.get('bar') !== '0') renderer.setAnimationLoop(loop);
+window.addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+window.V = V; window.__ready = true;
+</script>
+</body></html>
