@@ -18,7 +18,7 @@ Z(t) with dive's own at 50 times and at every 10 ms.
 ## 2. The frame and the slab
 
 The view unit is half the view's width: 370 px a unit at the focus on a page and in a headset. The root's origin is the focus, y up, x
-east, z south; `diveApply(Z, t, S, { xr, ar, eye, az, dE, linear })` turns the root (page only), calls `D3.apply` and gives
+east, z south; `diveApply(Z, t, S, { xr, ar, eye, az, dE, linear, near, far, reversed })` turns the root (page only), calls `D3.apply` and gives
 each level its scale 10^(L - Z). It is a pure function of Z, t and the seat.
 
 `PL.slab(Z)` gives the heights over the focus, in units: `uPlane` 0.4 (nothing stands higher near the focus), `uCut` (where the opened
@@ -93,7 +93,8 @@ As dive's: one state, the target Z, `{ v: 2, z }`. On a page explore mode has th
 
 A headset at 90 Hz, each eye: 4.5 ms by the cost line of test H (6.0 while two scales show), 300 operations over the whole eye
 (420), 150,000 triangles (170,000), 22 draws with the ruler's (26), 10 programs (14), one see-through layer (2), 20,000 points. The
-download: 18 MB of data (24 at most), 100 MB of textures on the card (`build.mjs --sizes`).
+download: 18 MB of data (24 at most), 100 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target). The ruler takes three of the
+programs and the backdrop one, so the levels share six while settled and ten at a hand-over: one text for many things, only its uniforms differing.
 
 ## 10. Tests and harness
 

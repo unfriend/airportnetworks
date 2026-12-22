@@ -77,8 +77,8 @@
   },
   {
    "map": "overview",
-   "says": "One command runs 36 cheap checks before every push",
-   "value": 36,
+   "says": "One command runs 38 cheap checks before every push",
+   "value": 38,
    "probe": {
     "cheap": "tools/lib/manifest.mjs"
    }
