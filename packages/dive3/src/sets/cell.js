@@ -23,14 +23,17 @@ SETS.cell = function (K) {
         const h = stHash(i, 4), e = stHash(i, 5) * .5 - .25, y1 = stYaw(6.28 * h); list.push({ m: q, p: q.map(v => v / U), s: .85 + .4 * h, q: dqMul(y1, [0, 0, Math.sin(e / 2), Math.cos(e / 2)]), tint: [.9 + .1 * h, .85 + .15 * stHash(i, 6), .8] });
       }
       const uTone = { value: new THREE.Vector3() }, A = [.40, .11, .085], tone = 'uniform vec3 uTone; void d3Body(inout Surf s, vec3 L) { s.alb = uTone; }';
+      // (a thing with a cut is shaded wherever a triangle of it lies, seen or not: so the walls end at the cut, and a
+      // rod wholly over the cut or under the floor is not drawn. uSpan: the two heights, the floor's and the cut's, in the set's units)
+      const uSpan = { value: new THREE.Vector2(-1e6, 1e6) }, span = Z => { const v = D3.u, s = Math.pow(10, L - Z); uSpan.value.set((v.uLid.value - (v.uCut.value - v.uTide.value) - .02) / s, (v.uCut.value + .04) / s); }, move = b => `uniform vec2 uSpan; void d3Move(inout vec3 p, inout vec3 n, vec4 at, vec4 q) { ${b} }`;
       const less = Z => 1 - .8 * stSm(5.4, 6.1, -Z);   // (of the view, as it leaves: at -5.8 the floor is a sixth of it)
       const lidG = yield* lid.geoing(), rods = yield* stCrowding(rod.geo(), list); yield;
       return [
-        { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab' }), from: -4.05, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.5, born: false, to: -5.9, order: 2 },
+        { name: 'wall', size: 2 * a, levels: [{ px: 8, geo: shell.geo() }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'slab', move: move('p.y = min(p.y, uSpan.y);'), uniforms: { uSpan } }), set: span, from: -4.05, share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.5, born: false, to: -5.9, order: 2 },
         { name: 'lid', size: 2 * a, levels: [{ px: 7, geo: lidG }], mat: (l, geo) => D3.mat('wet', { geo, body: tone, leave: true, uniforms: { uTone } }), born: false, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.6, .15 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z),
           set(Z, u, o) { const v = D3.u, k = stSm(-4.1, -4.5, Z), s = Math.pow(10, L - Z); o.position.y = (v.uLid.value - (v.uCut.value - v.uTide.value)) / s;
             uTone.value.set(A[0] + (in1[0] - A[0]) * k, A[1] + (in1[1] - A[1]) * k, A[2] + (in1[2] - A[2]) * k); } },
-        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: rods }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true, leave: true }), from: -4.3, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.6, born: false, order: 3 },
+        { name: 'rods', size: 1.9e-6 / U, levels: [{ px: 8, geo: rods }], mat: (l, geo) => D3.mat('wet', { geo, cut: 'cap', inside: 'tube', crowd: true, leave: true, move: move(`float r = ${(.62e-6 / U).toFixed(6)} * at.w; if (at.y - r > uSpan.y || at.y + r < uSpan.x) p = vec3(0.0);`), uniforms: { uSpan } }), set: span, from: -4.3, to: -6.2, leave: [-5.2, -6.18, 19, 1.5], share: Z => Math.min(.15, .04 * Math.pow(10, 2 * (-4.6 - Z))) * less(Z), over: 1.6, born: false, order: 3 },
       ];
     } });
 };

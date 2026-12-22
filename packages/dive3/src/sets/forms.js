@@ -29,14 +29,17 @@ const FORMS = (() => {
   const crew = new Set();   // (what ends each Worker still at work)
   function away(work, arg, got, lost) {
     if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return false;
-    let w = null, url = '', t = 0;
+    let w = null, url = '', t = 0, quiet = 0;
     const end = () => { clearTimeout(t); crew.delete(end); if (w) w.terminate(); w = null; if (url) URL.revokeObjectURL(url); url = ''; }, fail = why => { if (crew.has(end)) { end(); lost(why); } };
     try {
-      url = URL.createObjectURL(new Blob([`postMessage(0);\nPromise.resolve().then(() => (${work})(${JSON.stringify(arg)}, (v, own) => postMessage([v], own || []))).then(() => postMessage(1), e => postMessage(String(e && e.message || e)));`], { type: 'text/javascript' }));
+      url = URL.createObjectURL(new Blob([`postMessage(0); setInterval(() => postMessage(0), 2000);\nPromise.resolve().then(() => (${work})(${JSON.stringify(arg)}, (v, own) => postMessage([v], own || []))).then(() => postMessage(1), e => postMessage(String(e && e.message || e)));`], { type: 'text/javascript' }));
       w = new Worker(url);
     } catch (e) { if (url) URL.revokeObjectURL(url); return false; }
+    // (it says every 2 s that it lives, however slow its files: four looks 5 s apart without a word and it is taken for dead. Looks, not one long wait: a
+    // page put to sleep wakes with its timers due and the Worker's words still on their way)
+    const look = () => { if (++quiet > 3) fail('it went silent'); else t = setTimeout(look, 5000); };
     crew.add(end); t = setTimeout(() => fail('it never began'), 5000);
-    w.onmessage = e => { const m = e.data; clearTimeout(t); if (!crew.has(end)) return; if (Array.isArray(m)) got(m[0]); else if (m === 1) end(); else if (m !== 0) fail(m); };
+    w.onmessage = e => { const m = e.data; if (!crew.has(end)) return; quiet = 0; clearTimeout(t); t = setTimeout(look, 5000); if (Array.isArray(m)) got(m[0]); else if (m === 1) end(); else if (m !== 0) fail(m); };
     w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fail(e && e.message || 'an error'); }; w.onmessageerror = () => fail('a message it could not read');
     return true;
   }

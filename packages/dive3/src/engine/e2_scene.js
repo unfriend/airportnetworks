@@ -31,8 +31,8 @@ function* diveMake() {
 // are made in Workers (forms.js, look.js) where there are any: then there is little to do here but wait
 let diveIn = null;
 function diveFetch() {
-  const left = () => Math.max(1, Math.min(10, DIVE_TURN.end - performance.now())), a = diveIn(left()), b = !D3.prep || D3.prep(left(), true);
-  return a && b ? false : LOAD_REST;
+  const t0 = performance.now(), left = () => Math.max(1, Math.min(10, DIVE_TURN.end - performance.now())), a = diveIn(left()), b = !D3.prep || D3.prep(left(), true);
+  return a && b ? false : performance.now() - t0 > 1 ? true : LOAD_WAIT;   // (it had work to do: on with it; else it waits)
 }
 // one level's geometry, a load step (true: it has more to build, the step runs again)
 function buildSet(k) { return k === 'scale' ? false : diveBuild(K, k); }
