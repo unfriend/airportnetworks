@@ -122,6 +122,18 @@ planes 18,000 and 5; ports 12,100 and 4 with the towers up (19,000 and 3 close t
 give way to the towers; while closings run, their rings 16,000 and 1 more); routes 60,000 line segments when all show, 2 draws, and 9,500 triangles in 2 for Amsterdam's fan;
 life 8,000 and 5 (planes and life together never over 26,000; most seen in the story's views 16,200). On a page four times the triangles (the whole set 240,000 to 590,000, 13 to 24 draws), and close to the ground 320,000 and 1 draw more for the near ground.
 
+Measured on a Quest 3 (22 December 2026, nobody wearing it, on the bench's page, passthrough on, occlusion off):
+
+| What | Frame time | Missed refreshes |
+| --- | --- | --- |
+| the whole story at 90 Hz, 134 s of it measured | 11.13 ms on average, the slowest five seconds 11.2 | 26, one at a time; three frames over 25 ms, the longest 37 |
+| eight close views, the head 0.1 to 0.6 radii from the ground, at 90 Hz | 11.10 to 11.12 ms | none; the longest frame 13.0 ms |
+| explore mode turned, zoomed and pointed at, about 6,500 frames at 90 Hz | 11.11 ms | one, of 22 ms |
+| 33 moments of the story at 120 Hz | 8.32 to 8.41 ms | - |
+
+12 to 26 draws, 115,000 to 153,000 triangles, 1.4 to 2.7 ms of script a frame, the graphics chip about 78% busy. Route lines are
+the dearest thing: seen closer than from the seat they may only be as many as from there (`uLean`), or a close view takes 14 ms.
+
 ## Trying a part
 
 `node tools/engine/shot.mjs airports3d world --t 3 --size 760x560 --cam az,el,dist,tx,ty,tz --p world_nodes:1,... --out <file>`
