@@ -164,6 +164,8 @@ export function knownTests(app) {
     'packages/dive/src/test-dive.mjs': { timeout: 590 },
     // (the Cloud Forest test scene, plan row CF: dive's test copied with dive2's key, the same bundle build and checks)
     'packages/dive2/src/test-dive2.mjs': { timeout: 590 },
+    // (All the way in 3, plan row A3: its own test, the same bundle build)
+    'packages/dive3/src/test-dive3.mjs': { timeout: 590 },
     // (reads the cut-out originals in packages/pass/src/gen/, not committed, which a plain build of pass writes: built first
     // when they are missing, and only when the build's --check says main.js is current, so no committed file changes)
     'packages/pass/src/test-sets.mjs': { before: { missing: 'packages/pass/src/gen/airports.js', build: 'packages/pass/src/build.mjs' } },
