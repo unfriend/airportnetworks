@@ -1,13 +1,13 @@
-// All the way in 3, helix: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S9's own
-// file takes its place at this path. The bare stretch along PL.dna.path: a tube, then two strands with a rung a letter, right-handed.
+// All the way in 3, the double helix (Z -7.5 to -8.4): one rung, a pair of letters with each strand's share, copied along the
+// thread's own way so that the two strands run on without a break: the start of the albumin gene, letter for letter, the first
+// copied one at the focus. Before a rung is there the thread is a rope (chromatin.js), and it grows out of that rope. The models and
+// the places: data/dna.bin (models/dna.mjs); what is shared with the chromatin (dnaCrowd, dnaSet, DNA_BODY) stands in its file.
 SETS.helix = function (K) {
-  return stStand(K, 'helix', { files: ['dna'], parts(F, L) {
-    const U = Math.pow(10, L) / 2, nm = 1e-9 / U, [s0, s1] = PL.dna.bare, a = s0 - 12, b = s1 + 12, at = s => { const q = PL.dna.path(s); return { p: q.p.map(v => v * nm), T: q.T, N: q.N, B: q.B || stCross(q.T, q.N) }; };
-    const turn = PL.dna.turn || 10.5, on = (s, r, off) => { const q = at(s), w = 2 * Math.PI * s / turn + off; return [0, 1, 2].map(k => q.p[k] + (q.N[k] * Math.cos(w) + q.B[k] * Math.sin(w)) * r * nm); };
-    const n = (b - a) * 2, tube = new StMesh().tube(Array.from({ length: 61 }, (_, i) => at(a + (b - a) * i / 60).p), nm, 9, { col: [.80, .62, .30], rough: .35 });
-    const two = new StMesh(), col = [[.90, .74, .42], [.74, .60, .40]], LET = [[.10, .42, .25], [.62, .10, .14], [.70, .42, .06], [.10, .22, .70]];
-    [0, 2.4].forEach((off, k) => two.tube(Array.from({ length: n + 1 }, (_, i) => on(a + i / 2, .92, off)), .17 * nm, 6, { col: col[k], rough: .3 }));
-    for (let s = Math.ceil(a); s <= b; s++) { const x = Math.floor(stHash(s, 3) * 4), p = on(s, .82, 0), q = on(s, .82, 2.4), m = stLerp(p, q, .5); two.tube([p, m], .13 * nm, 5, { col: LET[x], rough: .3 }); two.tube([m, q], .13 * nm, 5, { col: LET[x ^ 1], rough: .3 }); }
-    return [{ name: 'dna', size: 2 * nm, levels: [{ px: 34, geo: two.geo() }, { px: 3, geo: tube.geo() }], mat: (l, geo) => D3.mat('lacquer', { geo }), share: Z => Math.min(.35, .04 * Math.pow(10, -7.6 - Z)), born: false, min: 3 }];
-  } });
+  const mat = (l, geo) => D3.mat('lacquer', { geo, crowd: true, grain: 7, move: dnaMove(DNA_LETTER), uniforms: { ...DNA_LOOK, uGrainK: { value: 1.1 }, uGrainA: { value: .08 } } });
+  return dnaSet(K, 'helix', {
+    parts: () => ['dna.rungs.at', 'dna.rungs.gc'].map(n => dnaCrowd(n, { size: 2.2, r: 1.1, uncut: top => top > 98.5, grown: true, order: 3, first: (i, top) => (top > 98.5 ? 50 : 80), mat })),   // (the plane does not cut the bare stretch)
+    update(Z) { const x = Math.min(1, Math.max(0, (-7.45 - Z) / .3)); DNA_LOOK.uLet.value = x * x * (3 - 2 * x); },
+    models: (Z, P) => P.map(p => { const px = dnaPx([0, 0, 0], 2.2, Z); return { name: p.of, px, level: dnaLevel(px, p.P, p.P[2]), levels: p.P.map((q, l) => ({ px: q, tris: FORMS.geo(p.of, l).userData.tris })), here: true }; }),
+    load: Z => [{ family: 'lacquer', share: Math.min(.32, .035 * Math.pow(10, -7.5 - Z)), over: 1.3, ops: 185 }],
+  });
 };
