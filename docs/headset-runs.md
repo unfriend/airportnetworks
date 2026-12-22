@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 134**.
+**the next part is 135**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 134 measures *All the way in 3* with its first real scenes (the picnic, the person, the DNA; the rest still stand-in shapes) against the owner's floor of 72 frames a second at all times, on q3x (a trial of `dive3` `fb21bc18` on networks-v402, 90 and 72 Hz, 22 December, 15:33 to 15:47 UTC; plan row A3): the whole fall holds 90 Hz in all twelve chapters in AR and with the VR picture, explore mode and the chapter jumps hold the floor but for single late frames at the jumps into the cell and the nucleus; **opening the story does not** (29 frames in its worst second, one frame of 189 ms).
 
 Part 133 measures what each material, cut and triangle of *All the way in 3* costs on q3x (`dive3` `410fe81c`, 90 Hz, 22 December, 08:50 to 09:14 UTC; plan row A3): shading about a third cheaper than planned (0.006 ms an operation and layer), triangles five times dearer (1.5 ms for 100,000), a cut 1.5 to 2.8 ms; the cell and the nucleus are what fills the two dear chapters.
 
@@ -118,6 +120,52 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 134. All the way in 3 with its first real scenes, against 72 frames a second at all times (a trial on networks-v402, q3x, plan row A3)
+
+Measured by the main conversation on q3x (Quest 3, OculusBrowser 158, not worn, charging from 9 to 21 %, 45 C, GPU level 2 throughout) on 22 December 2026, 15:33 to 15:47 UTC. The package is branch `dive3-join` (`03b7390a1`, fingerprint `fb21bc18`), served as a trial overlay, not pushed: the mended base, the real picnic, person and DNA; Earth, city, park, organs, tissue, cell and nucleus are still stand-ins. `occl=off,auto=false,fps=false,fov=story`, eye 1680 x 1760. The *VR picture* is an AR session with an opaque backdrop (`dive3.asvr` 1).
+
+**The floor.** The owner, 22 December: at least 72 frames a second at all times. So besides the whole-story run there is a new count of every frame where that run does not look (`dive3-floor`: the story opening from another story, a jump into each chapter, explore mode out to the Earth and in to the helix, and back). A frame is *late* when more than 20.8 ms pass since the one before (one and a half frames at 72 Hz).
+
+**The whole fall holds 90 Hz.** AR (`20261222-152757-bfoh`): 11.11 ms, 0.03 missed a second, one frame of 41 ms in the first seconds. VR picture (`-152802-owup`): 11.12 ms, 0.05 missed a second, longest 34 ms at 69 s (chapter 4).
+
+| chapter | scenes | AR GPU % mean (most) | VR GPU % mean (most) | part 132, AR |
+| --- | --- | ---: | ---: | ---: |
+| 1 The Earth | stand-in | 35 (36) | 38 (38) | 35 |
+| 2 A river in Europe | stand-in | 37 (37) | 38 (39) | 36 |
+| 3 The city | stand-in | 40 (43) | 40 (43) | 39 |
+| 4 A park, one person | picnic real | 45 (53) | 45 (52) | 39 |
+| 5 Through the skin | person real | 53 (54) | 55 (57) | 42 |
+| 6 The liver | stand-in | 52 (55) | 50 (54) | 52 |
+| 7 Lobules | stand-in | 58 (61) | 58 (62) | 54 |
+| 8 Among the cells | stand-in | 61 (79) | 71 (84) | 59 |
+| 9 Inside one cell | stand-in | **82 (86)** | **86 (89)** | 80 |
+| 10 The nucleus | stand-in | **79 (88)** | **80 (89)** | 80 |
+| 11 Chromatin | real | 49 (69) | 47 (52) | 62 |
+| 12 The double helix | real | 46 (49) | 50 (53) | 43 |
+
+The real chromatin (up to 115,000 triangles an eye by the test's count) costs less than its stand-in did, and much less than the test's cost line says (6.5 ms over an empty eye; about 2 ms measured in the mean). The line is on the safe side for scenes of many small lit triangles; the cell and the nucleus stay the ones to watch.
+
+**Between the stretches** (`-152758-7lva` at 90 Hz, `-152800-acjn` at 72 Hz):
+
+| stretch | 90 Hz: late, longest ms, fewest frames in a second | 72 Hz: the same |
+| --- | --- | --- |
+| **the story opens (6.6 and 6.1 s)** | **52, 189, 29** | **56, 106, 34** |
+| the first 3 s after | 0, 12, 90 | 0, 15, 72 |
+| jump to chapter 9 | 2, 33, 88 | 1, 34, 71 |
+| jump to chapter 10 | 3, 22, 86 | 1, 32, 71 |
+| the other ten jumps | at most 1, 22, 89 | at most 1, 27, 71 |
+| explore mode opens | 1, 22, 90 | 1, 28, 71 |
+| explore, all sizes out and in (53 s) | 0, 20, 89 | 0, 17, 72 |
+| back into the story | 0, 20, 90 | 0, 15, 72 |
+
+**Why the opening is slow** (`-154652-ujxz`, `-154614-w19c`): the scenes are made in slices of 24 to 32 ms, one a shown frame, so about a second shows 33 frames; besides, single lumps of 147 ms while the models are fetched and 177 ms at the twelfth of thirteen scenes, and three frames of about 40 ms just after the last step. Being mended (short slices paced by the headset's frames, the unpacking off the main thread, shaders linked without waiting).
+
+**From the headset's own pictures** (13 AR, 7 VR): the picnic, the glass belly and the helix read well; the ladder of sizes at the right is too faint and small to read in a headset (known, being mended); the amber line near the middle is the bench's own.
+
+**Not measured or seen**: a real VR session, anything worn (comfort, stereo, shimmer, the cuts in both eyes, sound), occlusion, a truly cold opening (the browser had the shell cached), the scenes still to come.
+
+**A slip:** the first two runs were sent from the wrong checkout and refused by the page (`-152327-jjmf`, `-152328-jloq`, then `-152453-1osd`, `-152455-4prv`): a trial's jobs must be sent from the trial's own worktree.
 
 ## 133. All the way in 3, what each material, each cut and each triangle costs (networks-v402, q3x, plan row A3)
 
