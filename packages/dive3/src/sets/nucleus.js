@@ -194,12 +194,12 @@ SETS.nucleus = function (K) {
     build() {   // (a thing a step: the lists of copies take a moment each)
       if (!grain) { grain = nucGrain(); NUC_U.uMid.value.set(...set.F); return true; }
       const make = [// (none before the opening in the wall shows it; on a page the others are out of the picture from -5.95)
-        () => rope('nuc.four', Z => DIVE.xr && Z < -5.28 && Z > OFF, MELT, 1), () => rope('nuc.four.page', Z => !DIVE.xr && Z < -5.12 && Z > OFF, MELT, 1), () => rope('nuc.terr', Z => Z < -5.1 && (DIVE.xr || Z > -5.95), null, 2), wall, () => many('nuc.pores', 105, [520, 260, 62, 13, 1.5], true), () => many('nuc.ribos', 28, [23])];
+        () => rope('nuc.four', Z => DIVE.xr && Z < -5.38 && Z > OFF, MELT, 1), () => rope('nuc.four.page', Z => !DIVE.xr && Z < -5.12 && Z > OFF, MELT, 1), () => rope('nuc.terr', Z => Z < -5.1 && (DIVE.xr || Z > -5.95), null, 2), wall, () => many('nuc.pores', 105, [520, 260, 62, 13, 1.5], true), () => many('nuc.ribos', 28, [23])];
       P.push(make[P.length]()); return P.length < make.length;
     },
     update(S) {
       const Z = S.dz, h = nucH(Z), s = Math.pow(10, L - Z);
-      NUC_U.uH.value = h; NUC_U.uDusk.value = ease(Z, -6.32, -6.95); NUC_U.uGone.value = D3.leave(Z, -6.16, OFF, 9, .5);   // (all of it is let go from outside in: nothing stands before the DNA)
+      NUC_U.uH.value = h; NUC_U.uDusk.value = ease(Z, -6.32, -6.95); NUC_U.uGone.value = D3.leave(Z, -6.16, OFF, 9, .9);   // (all of it is let go from outside in: nothing stands before the DNA)
       NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NUC_U.uFine.value = 1.2 / (370 * s);
       MELT.value.set(Math.min(1, Math.max(0, (-6.02 - Z) / .64)), .055, .10, .5 * ease(Z, -4.6, -5.0));
       for (const p of P) if (Z > FROM || Z <= OFF) p.hide(); else p.at(Z, h);

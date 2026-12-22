@@ -15,7 +15,7 @@
 //
 // One program for all that is wet or shiny in this picture: the person, the blanket's things (blanket.js) and what lies in the body (inner.js, and liver.js
 // while the liver is whole) take this very text, and only their uniforms differ (bodyWet). uHow: x 1 for all but the person, y how far the
-// baked sun has gone, z the strength of the grain's tone (under 0: each corner's own).
+// baked sun has gone, z the strength of the grain's tone (under 0: each corner's own); of the person z is how far the clothes have sunk into the skin.
 const BODY_AIR = `uniform vec3 uAx, uAy, uAz, uHow; uniform float uAir;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = vec2(dot(p, uAx), dot(p, uAy)), c = (b - vec2(0.045, 0.110)) * vec2(6.2, 5.0);
@@ -23,6 +23,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vBake.w = min(vKind.z / 340.0, 0.28);
   if (uHow.x > 0.5) { if (uHow.z >= 0.0) vBake.w = uHow.z; vBake.y = mix(vBake.y, 0.8, uHow.y); return; }
   vBake.w *= min(uGrainA / 0.35, 1.0);
+  // (shirt and shorts sink into the skin before their edges are let go: the shirt's hem hung there as a loose strip, in your room above all)
+  if (vKind.x > 4.5) p -= uAz * (0.05 * uHow.z);
   // (the wall's cut edge comes with the opening: while the lid is on, its rim would glint through the seam)
   if (vKind.x + 1.0 - vKind.w < 0.1 && uZ > -0.3) p = vec3(0.0);
   // (skin in the shade is warm: the light has come through it and off the cloth beside it)
@@ -72,7 +74,7 @@ SETS.body = function (K) {
   const person = {
     update(S, t) {
       const Z = S.dz, w = wide(Z), k = level(Z), see = glassy(Z), o1 = Math.min(1, Math.max(0, (Z - SHUT[0]) / (SHUT[1] - SHUT[0]))), out = .6 * o1 + .4 * sm(0, 1, o1), near = sm(GLASS[0], GLASS[1], Z);
-      body.visible = Z > LIMBS; trunk.visible = Z > GONE; if (body.visible) body.at(Z, w); if (trunk.visible) trunk.at(Z, w); N.uGone.value = D3.leave(Z, ...LEAVE);
+      body.visible = Z > LIMBS; trunk.visible = Z > GONE; if (body.visible) body.at(Z, w); if (trunk.visible) trunk.at(Z, w); N.uGone.value = D3.leave(Z, ...LEAVE); N.uHow.value.z = sm(-.98, -1.16, Z);
       const M = trunk.children[0]; glass.visible = see && M.visible; if (see) M.visible = false; lid.visible = lidOn(Z); lid.renderOrder = near < 1 ? 3 : 4;   // (first while a lining behind it still fades)
       lid.material = lid.userData[see ? 'thin' : 'skin'];
       for (const m of trio) { m.uniforms.uMorph.value = M.material.uniforms.uMorph.value; m.uniforms.uBorn.value = 1; }

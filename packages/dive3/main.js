@@ -4668,13 +4668,15 @@ SETS.city = function (K) {
     const U = Math.pow(10, L) / 2, eF = F[0] - PL.geo.city(...PL.geo.spot)[0], nF = -(F[2] - PL.geo.city(...PL.geo.spot)[2]), y0 = stFoot() / U;
     const at = (e, n, h = 0) => [e / U - eF, y0 + (h - (e * e + n * n) / (2 * ST_RE())) / U, -n / U + nF];
     // the blocks: 110 m apart over the town, none in the park or on the river
-    const box = new StMesh().prism([[-42, -34], [42, -34], [42, 34], [-42, 34]].map(p => p.map(v => v / U)), 0, 21 / U, { col: [.55, .42, .33], side: { col: [.5, .42, .36] } }).geo(), list = [];
+    // (one mesh, not a crowd: ground, river and blocks are one program then)
+    const town_ = new StMesh();
     for (let j = -42; j <= 42; j++) { if (j % 4 === 0) yield; for (let i = -42; i <= 42; i++) {
       const e = i * 118 - 2400, n = j * 104 - 700, r = Math.hypot(e, n), town = Math.hypot(i * 118, j * 104), h = stHash(i, j);
       if (town > 4300 || r < 1750 || r > 6500 || stRiver(e, n) < 320 || h < .12) continue;
-      list.push({ p: at(e, n), s: .8 + .35 * h, q: stYaw(.3 + .02 * j), tint: [.9 + .1 * h, .86 + .1 * h, .8 + .16 * h], win: [99, Math.log10(2 * r / DIVE.air)] });
+      const p = at(e, n), k = (.8 + .35 * h) / U, a = .3 + .02 * j, c = Math.cos(a), q = Math.sin(a), tint = [.9 + .1 * h, .86 + .1 * h, .8 + .16 * h].map(x => x * x), dye = v => v.map((x, m) => x * tint[m]);
+      town_.prism([[-42, -34], [42, -34], [42, 34], [-42, 34]].map(v => [p[0] + (v[0] * c + v[1] * q) * k, p[2] + (v[1] * c - v[0] * q) * k]), p[1], p[1] + 21 * k, { col: dye([.55, .42, .33]), side: { col: dye([.5, .42, .36]) } });
     } }
-    yield;
+    const blocks = town_.geo(), mat = (l, geo) => D3.mat('dry', { geo, pull: true, move: ST_PINNED, uniforms: { uPin: { value: new THREE.Vector4(0, 0, 0, 0) } } }); yield;
     // the river: a ribbon of its true width, 12 m over the ground
     const R = PL.danube().filter(p => Math.hypot(p[0], p[1]) < 2.2e4), W = new StMesh(), id = [];
     R.forEach((p, i) => { const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)], t = stUnit([b[0] - a[0], b[1] - a[1], 0]); for (const s of [-1, 1]) id.push(W.v(at(p[0] - t[1] * s * p[2], p[1] + t[0] * s * p[2], 12), [0, 1, 0], { col: ST_C.water.map(x => x * 1.3), rough: .3 })); });
@@ -4683,8 +4685,8 @@ SETS.city = function (K) {
     const land = stLand('city', stRing(4e3), stRing(6e4), stHand('park', stRing(4e3)), .7, { pull: true, from: stHand('city', stRing(6e4)), to: 1.56 }); yield;   // (to: the wood hides the ground from there on, the river from 1.52, the blocks from 1.05)
     return [
       land,
-      { name: 'river', size: 350 / U, levels: [{ px: 8, geo: water }], mat: (l, geo) => D3.mat('dry', { geo, pull: true, gloss: true, side: THREE.DoubleSide }), share: .05, to: 1.52 },
-      { name: 'blocks', size: 84 / U, levels: [{ px: 8, geo: stCrowd(box, list) }], mat: (l, geo) => D3.mat('dry', { geo, crowd: true, pull: true }), share: .25, over: 1.4, to: 1.05 },
+      { name: 'river', size: 350 / U, levels: [{ px: 8, geo: water }], mat, share: .05, to: 1.52 },
+      { name: 'blocks', size: 84 / U, levels: [{ px: 8, geo: blocks }], mat, share: .25, over: 1.4, to: 1.05 },
     ];
   } });
 };
@@ -4838,14 +4840,14 @@ SETS.park = function (K) {
 };
 
 // All the way in 3, picnic (S3): the lawn round the blanket, out to 30 m, and what grows at the blanket's edge: tufts of blades, grass, clover, daisies.
-// From data/park.bin too, with sets/park.js's means (parkSet); the blanket and who lies on it are the body's. It goes at Z -.66: from there on the
+// From data/park.bin too, with sets/park.js's means (parkSet); the blanket and who lies on it are the body's. It goes at Z -.7: from there on the
 // blanket, the person or the air hides all of it, whichever way you look.
 SETS.picnic = function (K) {
-  const GONE = -.66, HAND = 1.5, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const GONE = -.7, HAND = 1.5, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   return parkSet(K, 'picnic', { far: 'P2', drawn: Z => Z <= HAND && Z > GONE, files: ['park', 'blanket'], steps: add => [
     () => { const geo = FORMS.geo('park.lawn'); add({ name: 'ground', geo, mat: parkLawn(geo, 'P2', 64, 1), from: HAND, to: GONE, share: Z => .75 - .25 * sm(0, -1, Z) }); },
-    () => {   // (a clump over 9 m off has half its cards: they stood in the far lawn as dark spots)
-      for (const [n, sway, share, some, part] of [['tuft', .004, .03], ['grass', .006, .12, [0, 9]], ['grass', .006, .04, [9, 99], .5], ['daisy', .004, .01]]) { const geo = parkCopies('park.grow.' + n, 'park.' + n, 0, some, part); add({ name: n, geo, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), to: GONE, share: Z => share * sm(1, 0, Z), over: 1.3 }); } },
+    () => {   // (a clump over 9 m off has half its cards: they stood in the far lawn as dark spots; no daisy beyond 4.5 m)
+      for (const [n, sway, share, some, part] of [['tuft', .004, .03], ['grass', .006, .12, [0, 9]], ['grass', .006, .04, [9, 99], .5], ['daisy', .004, .01, [0, 4.5]]]) { const geo = parkCopies('park.grow.' + n, 'park.' + n, 0, some, part); add({ name: n, geo, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), from: n === 'daisy' ? .95 : undefined, to: GONE, share: Z => share * sm(1, 0, Z), over: 1.3 }); } },
   ] });
 };
 
@@ -4883,13 +4885,13 @@ const blanketThings = geo => bodyWet(geo, { uHow: { value: new THREE.Vector3(1, 
   uGone: BLANKET_GONE, uGrainK: { value: 46 }, uGrainA: { value: .45 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } });
 // (LET: the wool and the things, from where the leaving or the air has taken the last of them, whichever way you look)
 function D3_BLANKET(set, K, F) {
-  const G = new THREE.Group(), LET = [-1.2, -.92], FROM = 1.1, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
+  const G = new THREE.Group(), LET = [-1.2, -.92], FROM = .95, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
   if (!FORMS.has('mesh', 'blanket.cloth')) { console.warn('dive3: data/blanket.bin is not loaded (body.js names it in `files`)'); return none; }
   const parts = [['blanket.cloth', blanketMat, Z => Math.min(.5, .2 * Math.pow(10, .3 - Z))], ['blanket.things', blanketThings, Z => Math.min(.08, .02 * Math.pow(10, .3 - Z))]].map(([name, mat, share]) => {
     const f = FORMS.figure(name, l => mat(FORMS.geo(name, l), l)), b = FORMS.geo(name, 0).userData.box, size = Math.max(...b[1]); G.add(f);
     f.children.forEach(o => set.mats.push(o.material)); return { name, f, size, mid: b[0].map((v, i) => v + b[1][i] / 2), share, let: LET[name === 'blanket.things' ? 1 : 0], k: -1, stats: FORMS.stats(name) };
   });
-  // (the things from 1.1 on: before that all of them together are two pixels)
+  // (the things from .95 on: before that all of them together are three pixels)
   const on = (p, Z) => Z > p.let && (p.name !== 'blanket.things' || Z < FROM);
   // how wide one is now, seen from the seat
   const px = (p, Z) => { const s = Math.pow(10, set.L - Z); for (let i = 0; i < 3; i++) at[i] = p.mid[i] * s; return D3.px(at, p.size * s); };
@@ -4956,7 +4958,7 @@ const FORM_PX = (name, i) => { const s = FORMS.stats(name); return s.px ? (Array
 //
 // One program for all that is wet or shiny in this picture: the person, the blanket's things (blanket.js) and what lies in the body (inner.js, and liver.js
 // while the liver is whole) take this very text, and only their uniforms differ (bodyWet). uHow: x 1 for all but the person, y how far the
-// baked sun has gone, z the strength of the grain's tone (under 0: each corner's own).
+// baked sun has gone, z the strength of the grain's tone (under 0: each corner's own); of the person z is how far the clothes have sunk into the skin.
 const BODY_AIR = `uniform vec3 uAx, uAy, uAz, uHow; uniform float uAir;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = vec2(dot(p, uAx), dot(p, uAy)), c = (b - vec2(0.045, 0.110)) * vec2(6.2, 5.0);
@@ -4964,6 +4966,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vBake.w = min(vKind.z / 340.0, 0.28);
   if (uHow.x > 0.5) { if (uHow.z >= 0.0) vBake.w = uHow.z; vBake.y = mix(vBake.y, 0.8, uHow.y); return; }
   vBake.w *= min(uGrainA / 0.35, 1.0);
+  // (shirt and shorts sink into the skin before their edges are let go: the shirt's hem hung there as a loose strip, in your room above all)
+  if (vKind.x > 4.5) p -= uAz * (0.05 * uHow.z);
   // (the wall's cut edge comes with the opening: while the lid is on, its rim would glint through the seam)
   if (vKind.x + 1.0 - vKind.w < 0.1 && uZ > -0.3) p = vec3(0.0);
   // (skin in the shade is warm: the light has come through it and off the cloth beside it)
@@ -5013,7 +5017,7 @@ SETS.body = function (K) {
   const person = {
     update(S, t) {
       const Z = S.dz, w = wide(Z), k = level(Z), see = glassy(Z), o1 = Math.min(1, Math.max(0, (Z - SHUT[0]) / (SHUT[1] - SHUT[0]))), out = .6 * o1 + .4 * sm(0, 1, o1), near = sm(GLASS[0], GLASS[1], Z);
-      body.visible = Z > LIMBS; trunk.visible = Z > GONE; if (body.visible) body.at(Z, w); if (trunk.visible) trunk.at(Z, w); N.uGone.value = D3.leave(Z, ...LEAVE);
+      body.visible = Z > LIMBS; trunk.visible = Z > GONE; if (body.visible) body.at(Z, w); if (trunk.visible) trunk.at(Z, w); N.uGone.value = D3.leave(Z, ...LEAVE); N.uHow.value.z = sm(-.98, -1.16, Z);
       const M = trunk.children[0]; glass.visible = see && M.visible; if (see) M.visible = false; lid.visible = lidOn(Z); lid.renderOrder = near < 1 ? 3 : 4;   // (first while a lining behind it still fades)
       lid.material = lid.userData[see ? 'thin' : 'skin'];
       for (const m of trio) { m.uniforms.uMorph.value = M.material.uniforms.uMorph.value; m.uniforms.uBorn.value = 1; }
@@ -5133,10 +5137,10 @@ function D3_CELLS(set, K, F) {
   // (one program for the three: only the floor's two numbers ever move)
   const ride = (geo, d = none, y = none) => D3.mat('wet', { geo, cut: 'ride', side: THREE.DoubleSide, crowd: true, body: sink, move: down, uniforms: { uDeep: d, uSink: y } });
   return stParts(set, set.L, [
-    { name: 'floor', levels: [{ px: 0, geo: stCrowd(geoRide(floor), [{ p: [0, 0, 0] }]) }], mat: (l, geo) => ride(geo, uDeep, uSink), from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)),
+    { name: 'floor', levels: [{ px: 0, geo: stCrowd(geoRide(floor), [{ p: [0, 0, 0] }]) }], mat: (l, geo) => ride(geo, uDeep, uSink), from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), order: 8,   // (order: what lies behind is drawn last, or its pixels are paid for twice)
       set(Z, u) { at(Z, u); uDeep.value = deep(Z); uSink.value = (2.3e-5 * deep(Z) + 2e-7) / U; } },
-    { name: 'plates', size: pitch / U, levels: [{ px: 7, geo: stCrowd(geoRide(cell), list) }], mat: (l, geo) => ride(geo), set: at, from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), over: 1.3, born: false },
-    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: stCrowd(geoRide(disc), red) }], mat: (l, geo) => ride(geo), set: at, to: -5.4, share: .06 },
+    { name: 'plates', size: pitch / U, levels: [{ px: 7, geo: stCrowd(geoRide(cell), list) }], mat: (l, geo) => ride(geo), set: at, from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), over: 1.3, born: false, order: 7 },
+    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: stCrowd(geoRide(disc), red) }], mat: (l, geo) => ride(geo), set: at, to: -5.4, share: .06, order: 6 },
   ], 'cells');
 }
 
@@ -5158,7 +5162,7 @@ SETS.lobule = function (K) {
     const scale = (Z, Um) => { const s = Math.pow(10, L - Z); Um.uScale.value = s; Um.uField.value = 1e6; uCutR.value = cutR(Z) / U * s; };
     const from = Math.log10(2 * (Rd - dc) / .4), blocks = S.map((p, i) => ({ p: [p[0] / U, 0, p[1] / U], tint: [.93 + .07 * stHash(i, 1), .9 + .1 * stHash(i, 2), .9 + .1 * stHash(i, 3)], i }));
     return [
-      { name: 'ground', levels: [{ px: 0, geo: g.geo() }], mat: (l, geo) => ride(geo, { leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
+      { name: 'ground', order: 9, levels: [{ px: 0, geo: g.geo() }], mat: (l, geo) => ride(geo, { leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
       { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => b.i)) }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .45 * (1 - .75 * stSm(3.4, 3.9, -Z)), over: 1.3, born: false },
       { name: 'ours', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => !b.i)) }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: HAND, share: .1, born: false },
       D3_CELLS(set, K, F),
@@ -5288,9 +5292,11 @@ SETS.cell = function (K) {
     const X0 = (C.at[0] - C.box[0]) / U, Z0 = (C.at[2] - C.box[2]) / U;
     const tub = FORMS.figure('cell.tub', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.tub', l), grain: true, haze: 'pixel', move: TUB_MOVE, body: TUB_BODY, leave: true, uniforms: { uGone, uLow, uPic: uFloor, uMode, uNuc: { value: lin('#a898c0') }, uDisc, uWay: uWayF, uBoxC: V4(X0, Z0, U / (2 * C.box[0]), U / (2 * C.box[2])), uGrainK: { value: 37.5 } } })));
     add({ name: 'cell.tub', g: tub, size: 25, at: (Z, w) => tub.at(Z, Z > FROM || Z <= -5.86 ? 0 : w),   // (its floor has gone down by then)
-       share: Z => Math.min(.36, .15 * Math.pow(10, 2 * (-4.6 - Z))) * (Z < -5.75 ? .25 : Z < -5.5 ? .6 : 1), order: 0 });
+       share: Z => Math.min(.36, .15 * Math.pow(10, 2 * (-4.6 - Z))) * (Z < -5.75 ? .25 : Z < -5.5 ? .6 : 1), order: 5 });   // (after all that stands in it: it is the dearest here)
     const opens = FORMS.swarm('cell.opens', l => every(D3.mat('wet', { geo: FORMS.geo('cell.open', l), crowd: true, grain: 6, move: OPEN_MOVE, body: OPEN_BODY, uniforms: { uDrop, uWay, uForm: tables[l], uCorners: { value: tables[l].value.image.width }, uPic: { value: FORMS.tex('cell.faces') }, uGrainA: { value: .35 } } })), px0('cell.opens', r => { const k = r * 8, v = Math.min(7, Math.floor(k)); return HALF[v] * (.90 + .22 * (k - v)); }));
     add({ name: 'cell.opens', g: opens, size: 2.0, crowd: 'cell.open', at: Z => opens.at(Z), share: Z => Math.min(.16, .06 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.3, order: 2 });
+    // (the coarsest level is given itself to grow from: one program for all three)
+    const far = FORMS.geo('cell.loaf', 2); if (!far.attributes.aFrom) { far.setAttribute('aFrom', far.attributes.position); far.setAttribute('aFromN', far.attributes.aN); }
     const loaves = FORMS.swarm('cell.loaves', l => every(D3.mat('wet', { geo: FORMS.geo('cell.loaf', l), crowd: true, grain: 6, move: LOAF_MOVE, body: LOAF_BODY, uniforms: { uDrop, uWay, uKH: V4(...KH, KH[1]), uKR: V4(...KR, KR[1]), uSnake: V3(0, .10, -.55), uLess: V4(.86, .30, .34, 0), uGrainA: { value: .35 } } })), px0('cell.loaves', r => { const k = r * 3, i = Math.min(2, Math.floor(k)); return KH[i] * (.86 + .30 * (k - i)); }));
     add({ name: 'cell.loaves', g: loaves, size: 1.8, crowd: 'cell.loaf', at: Z => loaves.at(Z), share: Z => Math.min(.12, .05 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.2, order: 1 });
     const ribo = lin('#4a3f86'), room = FORMS.figure('cell.er', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.er', l), grain: true, move: ROOM_MOVE, body: ROOM_BODY, uniforms: { uDrop: uDropC, uWay: uWayC, uPic: { value: FORMS.tex('cell.ribo') }, uGrainK: { value: 18 }, uGrainA: { value: .4 }, uRibo: V3(...ribo.map(v => v * 1.75)) } })));
@@ -5517,12 +5523,12 @@ SETS.nucleus = function (K) {
     build() {   // (a thing a step: the lists of copies take a moment each)
       if (!grain) { grain = nucGrain(); NUC_U.uMid.value.set(...set.F); return true; }
       const make = [// (none before the opening in the wall shows it; on a page the others are out of the picture from -5.95)
-        () => rope('nuc.four', Z => DIVE.xr && Z < -5.28 && Z > OFF, MELT, 1), () => rope('nuc.four.page', Z => !DIVE.xr && Z < -5.12 && Z > OFF, MELT, 1), () => rope('nuc.terr', Z => Z < -5.1 && (DIVE.xr || Z > -5.95), null, 2), wall, () => many('nuc.pores', 105, [520, 260, 62, 13, 1.5], true), () => many('nuc.ribos', 28, [23])];
+        () => rope('nuc.four', Z => DIVE.xr && Z < -5.38 && Z > OFF, MELT, 1), () => rope('nuc.four.page', Z => !DIVE.xr && Z < -5.12 && Z > OFF, MELT, 1), () => rope('nuc.terr', Z => Z < -5.1 && (DIVE.xr || Z > -5.95), null, 2), wall, () => many('nuc.pores', 105, [520, 260, 62, 13, 1.5], true), () => many('nuc.ribos', 28, [23])];
       P.push(make[P.length]()); return P.length < make.length;
     },
     update(S) {
       const Z = S.dz, h = nucH(Z), s = Math.pow(10, L - Z);
-      NUC_U.uH.value = h; NUC_U.uDusk.value = ease(Z, -6.32, -6.95); NUC_U.uGone.value = D3.leave(Z, -6.16, OFF, 9, .5);   // (all of it is let go from outside in: nothing stands before the DNA)
+      NUC_U.uH.value = h; NUC_U.uDusk.value = ease(Z, -6.32, -6.95); NUC_U.uGone.value = D3.leave(Z, -6.16, OFF, 9, .9);   // (all of it is let go from outside in: nothing stands before the DNA)
       NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NUC_U.uFine.value = 1.2 / (370 * s);
       MELT.value.set(Math.min(1, Math.max(0, (-6.02 - Z) / .64)), .055, .10, .5 * ease(Z, -4.6, -5.0));
       for (const p of P) if (Z > FROM || Z <= OFF) p.hide(); else p.at(Z, h);

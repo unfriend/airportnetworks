@@ -32,7 +32,7 @@ export default {
     'cell.tub': {   // the floor (rings about the focus, for the haze) and the wall round it: y 0 the floor's height, 1 the cut's
       mat: { family: 'wet', grain: 7 }, close: { px: 1400, seat: 1.4, Z: -4.7 }, closed: undefined, levels: [{ tris: 2700, px: 12 }],
       seen: ['a wall with thickness and two pale lines on its cut'],
-      build(F) { return { mesh: [F.scaled(R.tub(F), UM)], maps: { 'cell.lid': picture(F, R.lidPicture(F, 1024), 1024, 1024), 'cell.floor': picture(F, R.floorPicture(768), 768, 768) } }; },
+      build(F) { return { mesh: [F.scaled(R.tub(F), UM)], maps: { 'cell.lid': picture(F, R.lidPicture(F, 768), 768, 768), 'cell.floor': picture(F, R.floorPicture(768), 768, 768) } }; },
     },
     'cell.er': {   // what stands in the room: the ER's sheets and tubes, the Golgi stack, the microtubules, sugar and fat
       mat: { family: 'wet', grain: true }, close: { px: 1500, seat: 1.4, Z: -5.0 }, levels: [{ tris: 18300, px: 960 }, { tris: 7700, px: 12 }],

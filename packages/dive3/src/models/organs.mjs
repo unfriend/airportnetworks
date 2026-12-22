@@ -36,7 +36,7 @@ function bare(F, m, others = [], low = 9) {
 
 // the lobules' own plan, drawn out over the whole dome: ours where PL.lob has them, the same sort of lattice beyond
 function comb(F) {
-  const N = 1024, mm = COMB * 100, P = PL.lob.seeds.map(p => [p[0] * 1000, p[1] * 1000]), r = rng(77), g = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()), h = Math.sqrt(3) / 2;
+  const N = 768, mm = COMB * 100, P = PL.lob.seeds.map(p => [p[0] * 1000, p[1] * 1000]), r = rng(77), g = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()), h = Math.sqrt(3) / 2;
   for (let j = -36; j <= 36; j++) for (let i = -36; i <= 36; i++) { const x = i + (j & 1) / 2, y = j * h, d = Math.hypot(x, y); if (d < 13.0 || Math.max(Math.abs(x), Math.abs(y)) > mm / 2 + 2) continue; P.push([x + 0.28 * g(), y + 0.28 * g()]); }
   const cell = new Map(), key = (a, b) => a * 1000 + b; P.forEach((p, i) => { const k = key(Math.floor(p[0]), Math.floor(p[1])); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(i); });
   const n = noise3(5), n2 = noise3(6), tone = P.map(() => r());
