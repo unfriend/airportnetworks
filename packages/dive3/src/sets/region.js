@@ -4,8 +4,11 @@
 // ground is there. The light, the pictures and the words: EARTH, globe.js.
 const REGION_CITY = { hand: 4.7, edge: 8000 };   // the Z the city's ground takes over the middle, and how far that reaches (m)
 SETS.region = function (K) {
-  const set = K.newSet('region'), L = ZL('size_region'), UNIT = ZF('size_region') / 2, STEP = [6.55, 6.0, 5.5, 5.0, 4.4, 3.0]; let land = null, river = null, R = null, puffs = null, lamps = null;
-  const here = { river: Z => Z < 6.35 && Z > 3, puffs: Z => Z < 5.45 && Z > 3.05, lamps: Z => Z < 6.75 && Z > 4.35 };
+  const set = K.newSet('region'), L = ZL('size_region'), UNIT = ZF('size_region') / 2, STEP = [6.55, 6.0, 5.5, 5.0, 4.4, 3.0];
+  // by Z: how much of the river, of the clouds, of the few lamps lit by day, how bright the lamps
+  const RIVER = [[6.35, 0], [5.8, 1]], CLOUD = [[5.45, 0], [5.0, 1], [3.65, 1], [3.05, 0]], STILL = [[5.9, 0], [5.3, .10], [4.9, .10], [4.66, 0]], LAMP = [[6.75, 0], [6.35, 1], [5.6, .42], [5.0, .24]];
+  let land = null, river = null, R = null, puffs = null, lamps = null;
+  const here = { river: Z => Z < 6.35 && Z > 3, puffs: Z => Z < 5.45 && Z > 3.05, lamps: Z => Z < 6.75 && Z > 4.66 };
   const level = Z => { const i = STEP.findIndex(z => Z > z); return i < 0 ? STEP.length : i; };
   // the level's part of the index: [from, how many]; the two finest are made without their middle and are only drawn once it is the city's
   const part = Z => { const r = R[level(Z)]; return [r.start, Z <= REGION_CITY.hand ? r.hole : r.count]; };
@@ -21,14 +24,14 @@ SETS.region = function (K) {
     },
     drawn: Z => Z > Math.log10(2 * REGION_CITY.edge / DIVE.air),
     update(S) {
-      const Z = S.dz, [a, n] = part(Z), px = 1 / (DIVE_PX * 3.859), u = Math.pow(10, Z) / 2; EARTH.light(Z); land[0].geometry.setDrawRange(a, n); land[0].visible = Z >= EARTH.TILE; land[1].visible = Z < EARTH.TILE;
+      const Z = S.dz, r = R[level(Z)], px = 1 / (DIVE_PX * 3.859), u = Math.pow(10, Z) / 2; EARTH.light(Z); land[0].geometry.setDrawRange(r.start, Z <= REGION_CITY.hand ? r.hole : r.count); land[0].visible = Z >= EARTH.TILE; land[1].visible = Z < EARTH.TILE;
       // the river: 330 m wide, never under two pixels; it comes out of the land between Z 6.3 and 5.8
-      if ((river.visible = here.river(Z))) { river.geometry.setDrawRange(0, run(Z)); river.material.uniforms.uWide.value.set(165 / UNIT, px, .02, EARTH.at([[6.35, 0], [5.8, 1]], Z)); river.material.uniforms.uLift.value = Z > STEP[2] ? 1 : 0; }
+      if ((river.visible = here.river(Z))) { river.geometry.setDrawRange(0, run(Z)); river.material.uniforms.uWide.value.set(165 / UNIT, px, .02, EARTH.at(RIVER, Z)); river.material.uniforms.uLift.value = Z > STEP[2] ? 1 : 0; }
       // the clouds: from thin air by Z 5; they melt away when we are among them. (their size, how much, the haze a unit, a pixel)
-      if ((puffs.visible = here.puffs(Z))) puffs.material.uniforms.uPuff.value.set(1.35 * FORMS.anchor('earth.clouds').size, EARTH.at([[5.45, 0], [5.0, 1], [3.65, 1], [3.05, 0]], Z), UNIT / 4.2e5, px);
+      if ((puffs.visible = here.puffs(Z))) puffs.material.uniforms.uPuff.value.set(1.35 * FORMS.anchor('earth.clouds').size, EARTH.at(CLOUD, Z), UNIT / 4.2e5, px);
       // the lamps of the towns: as wide as a town's middle, never under a pixel and a half; by day's light only a few far ones stay lit, and none
       // where the city lights its own
-      if ((lamps.visible = here.lamps(Z))) { const m = lamps.material.uniforms; m.uOn.value.y = EARTH.at([[5.9, 0], [5.3, .10], [4.9, .10], [4.35, 0]], Z); m.uOn.value.z = Z > 5.4 ? 1e-6 : 9000 / UNIT; m.uOn.value.w = EARTH.at([[6.75, 0], [6.35, 1], [5.6, .42], [5.0, .24]], Z); m.uDot.value.set(Math.max(2.4 * px * 3.859, 210 / u), 1.3, 4, .8); }
+      if ((lamps.visible = here.lamps(Z))) { const m = lamps.material.uniforms; m.uOn.value.y = EARTH.at(STILL, Z); m.uOn.value.z = Z > 5.4 ? 1e-6 : 9000 / UNIT; m.uOn.value.w = EARTH.at(LAMP, Z); m.uDot.value.set(Math.max(2.4 * px * 3.859, 210 / u), 1.3, 4, .8); }
     },
     load(Z) { const f = m => D3.ops(m.material).f; return !land ? [{ family: 'dry', share: share(Z), over: 1.1, ops: 130, name: 'ground' }] : [{ family: 'dry', share: share(Z), over: 1.1, ops: f(land[Z < EARTH.TILE ? 1 : 0]), name: 'ground' }, { family: 'dry', share: here.river(Z) ? .012 : 0, over: 1, ops: f(river), name: 'river' }, { family: 'dry', share: here.puffs(Z) ? .05 : 0, over: 4, ops: f(puffs), name: 'cloud' }, { family: 'lamp', share: here.lamps(Z) ? .02 : 0, over: 1, ops: f(lamps), name: 'lamps' }]; },
     counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!land || !set.drawn(Z)) return c; c.draws = 1; c.tris = part(Z)[1] / 3; if (here.river(Z)) { c.draws++; c.tris += run(Z) / 3; } if (here.puffs(Z)) { c.glass = .05; c.draws++; c.tris += puffs.geometry.userData.tris; } if (here.lamps(Z)) { c.draws++; c.points = lamps.geometry.attributes.position.count; } return c; },

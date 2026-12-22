@@ -44,7 +44,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     vec3 T = exp2(X * low) * day;
     vOver = vec4(uAir * T * air + band * uSun * (0.006 + 0.07 * air) + vec3(0.0016, 0.0036, 0.0105) * ((1.0 - day) * (0.55 + 2.0 * air)), 1.0);
     vec3 sky = uAmb * ((0.03 + day) * o); vSun = uSun * T * (4.0 * o * uGr.z * (up + 0.04) / (up + 0.30)) + sky * vec3(0.52, 0.30, 0.0); vAmb = sky * vec3(0.80, 0.94, 1.16) + (band * uSun * 0.17 + vec3(0.030, 0.060, 0.150) * (1.0 - day)) * o;
-    vHalf = normalize(V + uKey); vLs = vec2(uEs.y * day * o, (1.0 - smoothstep(-0.10, 0.10, mu)) * uEs.z * o); if (uGr.x > 0.0) { vG = p.xz * uGr.x; vLs.y = min(1.0, 1.05 - 4.6 * vUv.y); }
+    vHalf = normalize(V + uKey); vLs = vec2(uEs.y * day * o, (1.0 - smoothstep(-0.10, 0.10, mu)) * uEs.z * o); if (uGr.x > 0.0) { vG = p.xz * uGr.x; vLs.y = clamp(1.05 - 4.6 * vUv.y, 0.0, 1.0); }
   }
 }`;
   // a: the ground (its alpha: the light on the relief, 1/4 on the flat). w: open water, by its colour. The sun's patch on it: a
@@ -57,18 +57,18 @@ void d3Body(inout Surf s, vec3 L) {
   float w = clamp(a.b / (a.r + 0.004) - 1.1, 0.0, 1.0), q = 1.0 + 100.0 * dot(d, d); s.sun = 0.0; s.ao = 0.0;
 `, FAR_BODY = HEAD + `  float g = max(1.05 - 4.6 * vUv.y, 0.0);
   s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb) + uSun * (vLs.x * w / (q * q)) + b * vLs.y + uGlow.rgb * (g * g) + vOver.rgb; d3Hz.x *= vOver.a;
-}`, NEAR_BODY = HEAD + `  vec2 k = (b.rg - 0.5) * (uGr.y - uGr.y * w); float g = max(vLs.y, 0.0);
+}`, NEAR_BODY = HEAD + `  vec2 k = (b.rg - 0.5) * (uGr.y - uGr.y * w); float g = vLs.y;
   a.rgb *= 1.0 + k.x; a.r += a.r * k.y;
-  s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb) + uSun * (vLs.x * w / (q * q)) + uGlow.rgb * (g * g * (uGlow.w * b.b + 1.0)) + vOver.rgb;
+  s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb) + uSun * (vLs.x * w / (q * q)) + uGlow.rgb * (g * g * (uGlow.w * b.b + 1.0)) + vOver.rgb; d3Hz.x *= vOver.a;
 }`;
-  // the river: a ribbon with both edges on its middle line, drawn apart: the water (never under two pixels, uWide.y a pixel at
-  // distance 1) between two dark fringes; laid a little nearer to each eye than the ground. It mirrors the evening sky: gold where a look
+  // the river: a ribbon with both edges on its middle line, drawn apart: the water (never under two pixels: uWide.y a pixel of the headset's
+  // at distance 1; uPx goes with the set's scale) between two dark fringes; laid a little nearer to each eye than the ground. It mirrors the evening sky: gold where a look
   // is thrown on towards the sun, deep blue away from it. vKind.w: how wide it is here; vBake.z: how much higher the
   // coarser ground stands. uWide: the true half width, a pixel, how far towards the eye, how much of it is there; uLift
   const RIVER_MOVE = `varying highp vec4 vRiv; varying highp vec3 vWat, vRim; varying highp vec2 vIn; uniform highp vec4 uWide, uEs; uniform highp vec3 uSun, uAmb, uAir; uniform highp float uLift;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   ${EYE}
-  vec3 t = d3Tan(n, aBake.w); p += n * (aBake.z * uThickMax * uLift); float d = distance(p, e), side = dot(cross(n, t), (e - p) / d), px = max(uWide.y, 1.0 / (uPx * projectionMatrix[1][1])) * d / max(sqrt(1.0 - side * side), 0.10), own = uWide.x * (0.62 + 0.76 * vKind.w), w = max(own, px), W = w + max(px, 0.6 * own);
+  vec3 t = d3Tan(n, aBake.w); p += n * (aBake.z * uThickMax * uLift); float d = distance(p, e), side = dot(cross(n, t), (e - p) / d), px = max(uWide.y, sqrt(m2) / (uPx * projectionMatrix[1][1])) * d / max(sqrt(1.0 - side * side), 0.10), own = uWide.x * (0.62 + 0.76 * vKind.w), w = max(own, px), W = w + max(px, 0.6 * own);
   vec3 V = normalize(e - p), R = reflect(-V, n), S = normalize(vec3(uKey.x, 0.0, uKey.z)); float nv = max(dot(n, V), 0.0), f = 1.0 - nv, air = (1.0 - exp2(-0.10 / (nv + 0.055))) * uEs.w;
   float far = length(p.xz), west = dot(p.xz, S.xz) / (far + 0.4 * length(e)), look = dot(normalize(vec3(R.x, 0.0, R.z)), S), bend = abs(dot(t, S));
   float k = clamp(0.36 + 0.60 * west + 0.36 * look + 0.40 * (bend - 0.7), 0.0, 1.0); k *= k * mix(1.0, 0.50, min(1.0, 0.7 * own / px)); f *= f * f;
@@ -115,14 +115,14 @@ void d3Body(inout Surf s, vec3 L) {
   }
   const at = (T, Z) => { for (let i = 1; i < T.length; i++) if (Z >= T[i][0]) { const a = T[i - 1], b = T[i], f = Math.min(1, Math.max(0, (a[0] - Z) / (a[0] - b[0]))); return a[1] + (b[1] - a[1]) * f * f * (3 - 2 * f); } return T[T.length - 1][1]; };
   const SHEEN = [[7.3, .55], [6.4, .5], [5.8, .30], [2, .28]], LAMPS = [[7.3, 2.0], [6.4, 1.9], [6.0, 1.2], [5.72, 0]], VEIL = [[7.3, 1], [5.5, 1], [4.4, .8], [3, .3]], LIT = [[7.3, 1.45], [6.4, 1.75], [5.7, 2.7], [4.6, 2.5], [3, 1.9]];
-  const FIELDS = [[5.7, 0], [5.0, .95], [4.0, 1.25]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], GLOW = [[6.15, 0], [5.6, .5], [5.1, .62], [4.8, .50], [4.2, 0]], BREAK = [[5.7, 0], [5.3, .75], [4.9, 1]], TILE = 5.7;
+  const FIELDS = [[5.7, 0], [5.0, .95], [4.0, 1.25]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], GLOW = [[6.15, 0], [5.6, .5], [5.1, .62], [4.8, .50], [4.2, 0]], BREAK = [[5.7, 0], [5.3, .75], [4.9, 1]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
   // (the mood's light, nearer to white by so much: a land under a wholly orange sun is orange)
   const pale = (v, c, k, s) => { const g = .3 * c.x + .59 * c.y + .11 * c.z; return v.set((c.x + (g - c.x) * k) * s, (c.y + (g - c.y) * k) * s, (c.z + (g - c.z) * k) * s); };
   function light(Z) {
     if (Z === zU) return; zU = Z; const g = Z < TILE, D = D3.u, k = D.uKeyC.value, y = .3 * k.x + .59 * k.y + .11 * k.z; U.uEs.value.set(1 / (Math.max(D.uKey.value.y, 0) + .05), at(SHEEN, Z), at(LAMPS, Z) * D.uLamps.value, at(VEIL, Z));
     U.uDusk.value = U.uDusk.pics[g ? 1 : 0]; U.uGr.value.set(g ? ZF('size_region') / 2 / 24000 : 0, g ? at(FIELDS, Z) : 0, at(LIT, Z), at(BAND, Z));
     { const e = at(GLOW, Z) * D.uExp.value, k = g ? at(BREAK, Z) : 0, m = e * (1 - .88 * k); U.uGlow.value.set(1.3 * m, .52 * m, .12 * m, 3 * k / (1 - .88 * k)); }
-    pale(U.uSun.value, k, .48, 1); { const f = at([[6.2, 0], [5.4, 1]], Z), s = U.uSun.value; s.set(s.x * (1 - .12 * f), s.y * (1 + .06 * f), s.z * (1 - .12 * f)); } pale(U.uAmb.value, D.uFillA.value, .22, 1); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
+    pale(U.uSun.value, k, .48, 1); { const f = at(TINT, Z), s = U.uSun.value; s.set(s.x * (1 - .12 * f), s.y * (1 + .06 * f), s.z * (1 - .12 * f)); } pale(U.uAmb.value, D.uFillA.value, .22, 1); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
   }
   // (what is laid over the ground keeps the ground's own share of the picture whole: in AR nothing of the land lets your room through)
   const over = (m, whole) => { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; if (whole) { m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; } return m; };
@@ -132,29 +132,30 @@ void d3Body(inout Surf s, vec3 L) {
   const puff = (geo, own) => over(D3.mat('dry', { geo, pull: true, side: 'both', move: PUFF_MOVE, body: PUFF_BODY, uniforms: Object.assign(some('uSun', 'uAmb', 'uAir'), { uSkin: { value: FORMS.tex('earth.puff') } }, own) }));
   const lamps = (geo, own) => D3.mat('lamp', { geo, pull: true, move: LAMP_MOVE, uniforms: own });
   // (light added to what lies behind, in AR to your room; it hides nothing)
-  const air = (geo, own) => { const m = over(ground(geo, own), true); m.blendDst = THREE.OneFactor; return m; };
+  const air = (geo, own, near) => { const m = over(ground(geo, own, near), true); m.blendDst = THREE.OneFactor; return m; };
   // a mesh of the set: at the foot of the focus, the set's own turn undone (the models lie as the content does: x east, y up)
   function mesh(set, geo, mat, name, order = 0, points) { const o = new (points ? THREE.Points : THREE.Mesh)(geo, mat), u = ZF(DIVE_LKEY[set.key]) / 2; o.name = name; o.frustumCulled = false; o.renderOrder = order; const q = dqInv(DIVE.Q[set.key]); o.quaternion.set(q[0], q[1], q[2], q[3]); o.position.set(...dqRot(q, [0, (PL.body.blanketTop - PL.body.Fo[2] - .012) / u, 0])); set.group.add(o); set.mats.push(mat); set.prime.push(geo); return o; }
   return { ground, air, puff, river, lamps, light, mesh, shared, at, TILE, forget() { U = null; zU = NaN; } };
 })();
 
 SETS.globe = function (K) {
-  const set = K.newSet('globe'), L = ZL('size_earth'), OFF = 5.7, STARS = [[6.9, .9], [6.4, .5], [5.85, 0]];   // (the region reaches past the horizon from OFF on)
+  const set = K.newSet('globe'), L = ZL('size_earth'), OFF = 5.7, STARS = [[6.9, .9], [6.4, .5], [5.85, 0]], RIM = [[7.3, 1.1], [6.4, .8], [5.4, .36], [4.4, .24], [3.3, 0]];   // (the region reaches past the horizon from OFF on)
   const share = Z => Math.min(.75, .35 * Math.pow(10, 7.1 - Z) ** 2); let ball = null, air = null, ring = null;
   return Object.assign(set, {
     L, Lkey: 'size_earth', child: diveChild('globe'), files: ['earth'], far: null, prime: [], labels: [],
     build() {
       EARTH.forget(); const g = FORMS.geo('earth.globe'), a = FORMS.geo('earth.air'); ring = FORMS.anchor('earth.air'); ball = EARTH.mesh(set, g, EARTH.ground(g), 'ground');
-      air = EARTH.mesh(set, a, EARTH.air(a, { uAirR: { value: new THREE.Vector4(.016, 1, 1, 0) } }), 'air', 20); const u = EARTH.shared(); set.prime.push(u.uDay.value, ...u.uDusk.pics); return false;
+      const v = { uAirR: { value: new THREE.Vector4(.016, 1, 1, 0) } }; air = [false, true].map(near => EARTH.mesh(set, a, EARTH.air(a, v, near), 'air', 20));   // (each with the ground's own program of its Z)
+      const u = EARTH.shared(); set.prime.push(u.uDay.value, ...u.uDusk.pics); return false;
     },
     drawn: Z => Z > 3.3,
     update(S) {
-      const Z = S.dz; EARTH.light(Z); ball.visible = Z > OFF; const v = air.material.uniforms.uAirR.value;
+      const Z = S.dz; EARTH.light(Z); ball.visible = Z > OFF; const v = air[0].material.uniforms.uAirR.value;
       // the air's true height, 100 km where nothing of it is left, but never so thin that its glow is under a pixel or so
-      v.x = Math.max(.0157, .0157 * .55 * Math.pow(10, Z - 6.8)); v.z = EARTH.at([[7.3, 1.1], [6.4, .8], [5.4, .36], [4.4, .24], [3.3, 0]], Z); v.w = EARTH.at(STARS, Z); air.visible = v.z > 0; air.geometry.setDrawRange(0, v.w > 0 ? ring.count : ring.ring);
+      v.x = Math.max(.0157, .0157 * .55 * Math.pow(10, Z - 6.8)); v.z = EARTH.at(RIM, Z); v.w = EARTH.at(STARS, Z); air[0].visible = v.z > 0 && Z >= EARTH.TILE; air[1].visible = v.z > 0 && Z < EARTH.TILE; air[0].geometry.setDrawRange(0, v.w > 0 ? ring.count : ring.ring);
     },
-    load(Z) { return [{ family: 'dry', share: Z > OFF ? share(Z) * Math.min(1, Math.pow(10, Z - 6.1)) : 0, over: 1, ops: ball ? D3.ops(ball.material).f : 130, name: 'ground' }, { family: 'dry', share: .06, over: 1, ops: air ? D3.ops(air.material).f : 60, name: 'air' }]; },
-    counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!ball || !set.drawn(Z)) return c; if (Z > OFF) { c.draws++; c.tris += ball.geometry.userData.tris; } c.draws++; c.tris += (Z > 5.85 ? ring.count : ring.ring) / 3; c.glass = .06; return c; },
+    load(Z) { return [{ family: 'dry', share: Z > OFF ? share(Z) * Math.min(1, Math.pow(10, Z - 6.1)) : 0, over: 1, ops: ball ? D3.ops(ball.material).f : 130, name: 'ground' }, { family: 'dry', share: .06, over: 1, ops: air ? D3.ops(air[Z < EARTH.TILE ? 1 : 0].material).f : 60, name: 'air' }]; },
+    counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!ball || !set.drawn(Z)) return c; if (Z > OFF) { c.draws++; c.tris += ball.geometry.userData.tris; } c.draws++; c.tris += (EARTH.at(STARS, Z) > 0 ? ring.count : ring.ring) / 3; c.glass = .06; return c; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1.025, contains: (p, r = 0) => set.sdf(p) + r <= 1e-12,
     cover(Z, view = 1) { const s = Math.pow(10, L - Z), F = dqRot(DIVE.Q.globe, set.F || [0, 0, 0]); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s, view); },
   });
