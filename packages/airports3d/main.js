@@ -352,14 +352,14 @@ vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x +
 // how much cloud is drawn at a place of the clouds' frame (q, a direction there) where the satellite saw raw (tSky's blue):
 // thinned as world_cloud says (the thin cloud goes first), and opened over the spot a near viewer looks at (world.js).
 // Every part that asks whether a cloud is in the way asks here, so all of them see the same clouds
-float cloudy(float raw, vec3 q) {
+float opened(vec3 q) {      // how far they have opened there, 0 to 1
   vec3 d = q - uClear.xyz; float w = dot(d, d) * uClearR;
 #ifdef PAGE
   w *= 1.0 + 0.45 * sin(dot(q, vec3(19.0, 31.0, -13.0)) + 2.2 * sin(dot(q, vec3(-27.0, 11.0, 37.0))));      // (no round hole: its edge wanders)
 #endif
-  float o = uClear.w * (1.0 - smoothstep(0.10, 1.70, w));
-  return clamp(pow(raw, uThin.x) * uThin.y - o * 1.02, 0.0, 1.0);
+  return uClear.w * (1.0 - smoothstep(0.10, 1.70, w));
 }
+float cloudy(float raw, vec3 q) { return clamp(pow(raw, uThin.x) * uThin.y - opened(q) * 1.02, 0.0, 1.0); }
 `;
   const LIGHT = `
 // sunlight that has come through the air: white at noon, gold low, red at the edge of the day, then none
@@ -525,11 +525,11 @@ vec3 arcPos(vec3 A, vec3 B, float s, vec4 g) {
 // The living globe's Earth: the ground (its mesh finer where the mountains are, data/ground.bin), the sea, the clouds and
 // the air. LG.make's W in, { group, update(S, t) } out. The maps: src/data/README.md.
 const EARTH = W => {
-  const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 };
+  const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 }, MOON = { value: new THREE.Vector3(0, 1, 0) };
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
   const surfPage = () => mat('ground', {
-    defines: { MEAN: (Math.log2(LG.F) - 7).toFixed(1) },
-    uniforms: { uComm: UM },
+    defines: { MEAN: (Math.log2(LG.F) - 7).toFixed(1), SIZES: LG.SMALL ? 3 : 4 },      // (gullies and streets of so many sizes: a phone does without the finest)
+    uniforms: { uComm: UM, uMoon: MOON },
     vs: `
 attribute float aH; varying vec3 vP, vV; varying float vH;
 void main() {
@@ -538,109 +538,180 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fs: `
-uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; const mat3 TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6); float cover(vec3 q) { return cloudy(textureCube(tSky, q).b, q); } varying vec3 vP, vV; varying float vH;
+uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; uniform vec3 uMoon; varying vec3 vP, vV; varying float vH;
+const mat3 TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
+float cover(vec3 q) { return cloudy(textureCube(tSky, q).b, q); }
+// three numbers of a cell's own, 0 to 1
+vec3 cell(ivec3 c) { uvec3 v = uvec3(c) * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return vec3(v >> 16u) / 65535.0; }
+// waves across a direction (k, its length how close they stand), each cell's with a start of its own: their crests run on,
+// fork and end, as gullies down a flank do, and swells on the sea. Their height and how it changes along k, 1 at most
+vec2 waves(vec3 x, vec3 k, float run) {
+  vec3 i = floor(x), f = x - i, u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); vec2 s = vec2(0.0);
+  for (int n = 0; n < 8; n++) {
+    ivec3 c = ivec3(n & 1, (n >> 1) & 1, n >> 2); vec3 d = vec3(c), w = mix(1.0 - u, u, d);
+    float a = dot(f - d, k) + cell(ivec3(i) + c).x * 6.2832 + run; s += w.x * w.y * w.z * vec2(cos(a), -sin(a));
+  }
+  return s;
+}
+// a place on one of six flat sides, -1 to 1 across it (the lights' streets and the ice's plates are laid out there)
+vec2 flat6(vec3 p, int f) { vec2 q = f < 2 ? p.zy / abs(p.x) : f < 4 ? p.xz / abs(p.y) : p.xy / abs(p.z); return atan(q) * 1.27324; }
+// one size of a country's lights: knots, a few of them bright, and the lit roads from knot to knot. x: the place in cells,
+// J: how it changes from pixel to pixel (so a lamp is a round point and a road a thin line from wherever they are seen),
+// share: how many are lit. The roads' light and the lamps'
+vec2 streets(vec2 x, mat2 J, int seed, float share) {
+  ivec2 i = ivec2(floor(x)); vec2 f = fract(x), P[9]; float h[9]; vec2 l = vec2(0.0); mat2 K = inverse(J);
+  for (int n = 0; n < 9; n++) { ivec2 c = ivec2(n % 3 - 1, n / 3 - 1); vec3 r = cell(ivec3(i + c, seed)); P[n] = K * (vec2(c) + 0.12 + 0.76 * r.xy - f); h[n] = r.z; float d = dot(P[n], P[n]); l.y += step(r.z, share) * (0.10 + 2.2 * pow(fract(r.z * 57.0), 5.0)) * (exp(-d * 0.9) + 0.10 * exp(-d * 0.10)); }
+  for (int n = 0; n < 8; n++) {
+    int a = n < 4 ? 4 : n < 6 ? 1 : 7, b = n < 4 ? n * 2 + 1 : (n & 1) == 0 ? 3 : 5; float r = fract((h[a] + h[b]) * 41.0);
+    vec2 q = P[b] - P[a]; float d = length(P[a] - q * clamp(dot(P[a], q) / dot(q, q), 0.0, 1.0));
+    l.x += step(r, share * 0.8) * step(max(h[a], h[b]), share * 1.3) * exp(-d * d * 0.8) * (0.4 + 0.6 * fract(r * 77.0));
+  }
+  return l;
+}
+// the ice's plates, the cells round points strewn over a flat side: how far to a plate's edge, the edge's own number, the plate's
+vec3 plates(vec2 x, int seed) {
+  ivec2 i = ivec2(floor(x)); vec2 f = fract(x), A = vec2(0.0), B = vec2(0.0); float a = 9.0, b = 9.0, ha = 0.0, hb = 0.0;
+  for (int n = 0; n < 9; n++) { ivec2 c = ivec2(n % 3 - 1, n / 3 - 1); vec3 r = cell(ivec3(i + c, seed)); vec2 q = vec2(c) + 0.08 + 0.84 * r.xy - f; float d = dot(q, q); if (d < a) { b = a; B = A; hb = ha; a = d; A = q; ha = r.z; } else if (d < b) { b = d; B = q; hb = r.z; } }
+  return vec3((b - a) / (2.0 * max(length(A - B), 1e-3)), fract((ha + hb) * 57.0), ha);
+}
+int sideOf(vec3 p) { vec3 a = abs(p); return a.x > a.y && a.x > a.z ? (p.x < 0.0 ? 1 : 0) : a.y > a.z ? (p.y < 0.0 ? 3 : 2) : p.z < 0.0 ? 5 : 4; }
 void main() {
-  vec3 p = normalize(vP), v = normalize(vV);
+  vec3 p = normalize(vP), v = normalize(vV), up = p * (1.0 + vH);
   vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)), nn = cross(p, e);
   vec4 d = textureCube(tDat, p), s = textureCube(tSky, p);
   vec2 g = (d.rg * 255.0 - 128.0) / 127.0 * 1.6;
   float coast = (d.b * 255.0 - 128.0) / 127.0;                      // the way to the water's edge: + over water, 1 = 1.6 degrees
   float mu = dot(p, uSun), vz = max(dot(p, v), 0.0), dist = length(vV), slope = min(length(g), 1.0);
-  vec4 n1 = texture(tVol, p * 9.0), n2 = texture(tVol, p * 31.0);
-  float near = 1.0 - smoothstep(0.25, 1.3, dist), stepped = steps();
-#ifdef PAGE
+  vec3 px3 = dFdx(p), py3 = dFdy(p), ux = dFdx(up), uy = dFdy(up); float wide = max(length(px3), length(py3));      // (a pixel's width there; at the rim of a mountain two neighbours lie far apart, and mean nothing)
+  { float cap = min(1.0, 0.02 * dist / wide); px3 *= cap; py3 *= cap; ux *= cap; uy *= cap; wide *= cap; }
+  // (the noise is asked at the raised ground, not at the sphere under it, or it would run down every steep face in streaks)
+  vec4 n1 = texture(tVol, p * 9.0), n2 = texture(tVol, up * 31.0);
+  float near = 1.0 - smoothstep(0.25, 1.3, dist), close = 1.0 - smoothstep(0.15, 0.75, dist), stepped = steps();
   // near by the map's own detail runs out (a texel is 0.0008 wide): finer noise takes over, each octave gone before a pixel
-  // is as wide as it is (its mips say so)
-  vec4 n3 = texture(tVol, p * 113.0 + n1.rgb * 0.3), n4 = vec4(0.5), n5 = vec4(0.5); float close = 1.0 - smoothstep(0.15, 0.75, dist); vec3 px3 = dFdx(p), py3 = dFdy(p), off = vec3(0.0);
+  // is as wide as it is (its mips say so); each is turned and gently bent, or the noise's own tiles would show side by side
+  vec4 n3 = texture(tVol, up * 113.0 + n1.rgb * 0.3), n4 = vec4(0.5), n5 = vec4(0.5); vec3 off = vec3(0.0);
   if (close > 0.0) {
-    // (each octave is turned and gently bent, or the noise's own tiles would show side by side; bent more, it looks like fur)
-    n4 = textureGrad(tVol, TURN * p * 419.0 + n1.rgb * 0.8, TURN * px3 * 419.0, TURN * py3 * 419.0); n5 = textureGrad(tVol, p * TURN * 1613.0 + n2.rgb * 0.5, px3 * TURN * 1613.0, py3 * TURN * 1613.0);
-    off = ((n3.rgb - 0.5) * 0.0026 + (n4.rgb - 0.5) * 0.0013) * close;                      // (ragged edges: shores, woods, snow)
-    coast += ((n3.a - 0.5) * 0.034 + (n4.a - 0.5) * 0.016) * close;
+    n4 = textureGrad(tVol, TURN * up * 419.0 + n1.rgb * 0.8, TURN * ux * 419.0, TURN * uy * 419.0); n5 = textureGrad(tVol, up * TURN * 1613.0 + n2.rgb * 0.5, ux * TURN * 1613.0, uy * TURN * 1613.0);
+    off = ((n3.rgb - 0.5) * 0.0020 + (n4.rgb - 0.5) * 0.0008) * close;                      // (ragged edges: woods, snow)
+    // the shore: the map's straight pieces rounded off, then ragged, finer and finer
+    vec3 ex = e * 0.0007, ny = nn * 0.0007; float c4 = (textureLod(tDat, p + ex + ny, 0.0).b + textureLod(tDat, p + ex - ny, 0.0).b + textureLod(tDat, p - ex + ny, 0.0).b + textureLod(tDat, p - ex - ny, 0.0).b) * 0.25;
+    coast = mix(coast, (c4 * 255.0 - 128.0) / 127.0, close) + ((n3.a - 0.5) * 0.030 + ((n4.a - 0.5) * 0.020 + (n5.a - 0.5) * 0.008) * smoothstep(0.35, 0.62, n2.a + slope * 0.4)) * close;      // (some of it beaches, some rock)
   }
-  vec3 raw = textureGrad(tCol, p + off, px3, py3).rgb;
-#else
-  vec3 raw = textureCube(tCol, p).rgb;
-#endif
-  float px = fwidth(coast) + 1e-4, sea = smoothstep(-0.7 * px, 0.7 * px, coast);
+  vec3 raw = textureGrad(tCol, p + off, px3, py3).rgb, broad = textureLod(tCol, p + off, max(1.6, log2(wide / 0.0008))).rgb; raw = mix(raw, broad, close * 0.40); raw *= raw;
+  float px = fwidth(coast) + 1e-4, sea = smoothstep(-1.0 * px, 1.0 * px, coast);
 
-  // the clouds' shadow, cast along the sun's rays from their height
+  // the clouds' shadow, cast along the sun's rays from their height (where they have opened for a near viewer, none falls in from beside)
   vec3 cs = normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16)));
-  float shade = cover(cloudAt(cs)); shade = 1.0 - 0.62 * smoothstep(0.08, 0.85, shade) * smoothstep(0.0, 0.12, mu);
+  float shade = cover(cloudAt(cs)); shade = 1.0 - 0.62 * smoothstep(0.08, 0.85, shade) * smoothstep(0.0, 0.12, mu) * (1.0 - opened(cloudAt(p)));
 
+  // the towns: roads and lamps as the measured light of the night says how much of them there is; near by they come out one
+  // size after another, the great roads between towns first, a town's own streets last. By day the same net is the town
+  float li = s.r * s.r, mass = textureLod(tSky, p, 3.0).r, v1 = 1.0 - smoothstep(0.10, 0.26, wide * 255.0), ashore = 1.0 - smoothstep(0.0, 0.02, coast), road = 0.0, lamp = 0.0;
+  if (v1 * ashore > 0.0 && s.r + mass > 0.015) {
+    int sd = sideOf(p); vec2 x = flat6(p, sd); mat2 J = mat2(flat6(p + px3, sd) - x, flat6(p + py3, sd) - x); x += sin(x.yx * 610.0) * 0.0004; float N = 200.0;
+    for (int o = 0; o < SIZES; o++) {
+      float see = 1.0 - smoothstep(0.16, 0.40, wide * N * 1.27); if (see <= 0.0) break;
+      vec2 l = streets(x * N, J * N, sd + 7 * o, o == 0 ? smoothstep(0.0, 0.20, s.r + mass * 0.4) * 0.8 : o == 1 ? smoothstep(0.03, 0.50, s.r + mass * 0.15) : smoothstep(0.08, 0.75, s.r)) * see * ashore;
+      road += l.x * (o == 0 ? 0.30 : o == 1 ? 0.16 : 0.06); lamp += l.y; N *= 2.9;
+    }
+  }
   vec3 sun = sunLight(mu), sky = skyLight(mu), c;
   // ---- the land
-  raw *= raw; vec3 alb = raw * (1.0 + (n1.a - 0.5) * 0.18 + (n2.a - 0.5) * 0.45 * near), dn = (n2.rgb - 0.5) * 0.5 * near * (0.15 + slope);
-#ifdef PAGE
-  if (close > 0.0) {
-    float snow = smoothstep(0.28, 0.55, raw.b), green = smoothstep(-0.02, 0.22, (raw.g - raw.r) / (raw.g + 0.004)) * (1.0 - snow), lum = dot(raw, vec3(0.3, 0.6, 0.1)), flat1 = 1.0 - smoothstep(0.10, 0.45, slope);
-    // woods: dark, clumped; fields between them where the land is level and neither forest nor desert: a patch, a tone
-    float clump = smoothstep(0.38, 0.62, n4.a * 0.6 + n5.a * 0.4), farm = flat1 * smoothstep(0.025, 0.05, lum) * (1.0 - smoothstep(0.12, 0.20, lum)) * (1.0 - snow);
-    alb *= mix(1.0, mix(0.55, 1.30, clump), close * (0.25 + 0.75 * green) * (1.0 - 0.8 * snow));
-    vec3 cq = p * 620.0 + (n3.rgb - 0.5) * 1.8 + (n4.rgb - 0.5) * 0.5, id = floor(cq); float wide = 620.0 * max(length(px3), length(py3)), tone = hash1(dot(id, vec3(1.0, 57.0, 113.0)));
-    alb *= 1.0 + (mix(vec3(0.62, 0.70, 0.66), vec3(1.50, 1.38, 1.12), tone) - 1.0) * farm * close * 0.55 * (1.0 - smoothstep(0.15, 0.6, wide));
-    // deserts: gravel and rock, paler sand blown over them
-    float dry = smoothstep(0.10, 0.20, lum) * (1.0 - snow) * smoothstep(0.0, 0.25, (raw.r - raw.g) / (raw.r + 0.004)); alb *= mix(vec3(1.0), mix(vec3(0.80, 0.76, 0.73), vec3(1.05, 1.04, 1.03), smoothstep(0.32, 0.62, n3.a * 0.42 + n2.a * 0.30 + n4.a * 0.28)), dry * close);
-    // bare rock where it is steep, through the snow too
-    float rock = smoothstep(0.50, 0.95, slope + (n3.a - 0.5) * 0.9 + (n4.a - 0.5) * 0.7) * close;
-    alb = mix(alb, vec3(0.105, 0.096, 0.088) * (0.55 + 0.9 * n4.a), rock * mix(0.55, 0.72, snow));
-    dn += ((n3.rgb - 0.5) * 0.6 * (0.12 + slope) + (n4.rgb - 0.5) * 0.65 * (0.08 + slope) + (n5.rgb - 0.5) * 0.45 * (0.08 + slope)) * close;
+  float lum = dot(raw, vec3(0.3, 0.6, 0.1)), white = smoothstep(0.48, 0.80, broad.b);
+  raw *= 1.0 - 0.34 * smoothstep(0.09, 0.24, lum) * smoothstep(0.10, 0.70, mu);                      // (a desert at noon keeps its shape, and so does snow)
+  // the wind, over sea and snow: patches it works on and slicks it leaves alone, drawn out along it in streaks
+  float wa = 0.6 + (texture(tVol, p * 1.7).a - 0.5) * 2.8, streak = 0.0; vec3 wd = e * cos(wa) + nn * sin(wa);
+  if (near > 0.0) { float wl = log2(wide * 48.0) + 6.2; vec3 dw = wd * uTime * 0.004 * sea; for (int i = -3; i < 4; i++) streak += textureLod(tVol, p * 74.0 + wd * (float(i) * 0.034) - dw, wl).a; streak = (streak / 7.0 - 0.5) * 2.6 * near; }
+  vec3 alb = raw * (1.0 + (n1.a - 0.5) * 0.16 + (n2.a - 0.5) * (0.30 * near - 0.18 * close)), dn = (n2.rgb - 0.5) * 0.4 * near * (0.10 + slope);
+  if (close > 0.0 && sea < 1.0) {
+    // gullies: three sizes, the smaller running down into the larger, as steep as the flank they cut
+    vec2 gs = (textureLod(tDat, p, 1.7).rg * 255.0 - 128.0) / 127.0 * 1.6, G = gs; g = mix(g, gs, close * 0.4); float rise = 0.0, wear = smoothstep(0.03, 0.40, length(gs)), f = 170.0, amp = 0.58;      // (the fall of the land as a whole says which way they run)
+    for (int o = 0; o < SIZES; o++) {
+      vec2 a = vec2(-G.y, G.x) / max(length(G), 1e-3), w = waves(up * f, (e * a.x + nn * a.y) * 7.0, 0.0); w /= length(w) + 0.12;      // (sharp crests, straight flanks)
+      w *= 1.0 - smoothstep(0.14, 0.40, wide * f); G += a * w.y / sqrt(w.y * w.y + 0.06) * amp * wear * (0.30 + 0.9 * slope); rise += w.x * amp; f *= 2.2; amp *= 0.56;
+    }
+    float steep = length(G); g += (G - gs) * close; alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.18 * close);
+    // what grows and lies there, quietly: woods a soft dark grain, dry ground gravel and sand
+    float fine1 = (n3.a - 0.5) * 0.28 + (n4.a - 0.5) * 0.36 + (n5.a - 0.5) * 0.40;
+    alb *= 1.0 + close * (fine1 * (0.40 - 0.15 * wear) + rise * wear * 0.16);
+    // farmland is a mosaic, too fine and too pale to be more than a texture
+    vec3 q1 = TURN * up * 2300.0 + (n4.rgb - 0.5) * 0.9, q2 = up * TURN * 6100.0; float farm = smoothstep(0.03, 0.05, lum) * (1.0 - smoothstep(0.13, 0.22, lum)) * (1.0 - smoothstep(0.08, 0.35, slope)) * (1.0 - white) * close;
+    alb *= 1.0 + farm * vec3(0.17, 0.16, 0.13) * ((cell(ivec3(floor(q1))).x - 0.5) * (1.0 - smoothstep(0.15, 0.5, wide * 2300.0)) + (cell(ivec3(floor(q2))).x - 0.5) * 0.7 * (1.0 - smoothstep(0.15, 0.5, wide * 6100.0)));
+    // bare rock where it is steep, and snow over it: on ledges and crests, never on a wall, its lower edge broken
+    float frost = smoothstep(0.62, 0.85, broad.b / (broad.r + 0.01)) * smoothstep(0.34, 0.50, broad.b);      // (the map's own snow, thinned by its blur: ground again)
+    vec3 rock = vec3(0.115, 0.102, 0.092) * (0.90 + 0.7 * fine1 + 0.14 * rise);
+    float bare = smoothstep(0.75, 1.75, length(vec2(slope, steep * 0.75)) + fine1 * 0.8 + white * 0.5), lies = smoothstep(-0.16, 0.22, white - 0.42 + rise * 0.34 * wear + fine1 * 0.30 - 0.30 * smoothstep(0.8, 1.9, steep)) * smoothstep(0.02, 0.20, white);
+    alb = mix(alb, mix(alb, rock, max(bare * 0.7, max(frost, smoothstep(0.0, 0.25, white)))), close); alb = mix(alb, vec3(0.42, 0.455, 0.51) * mix(1.4, 1.0, smoothstep(0.10, 0.70, mu)) * (0.94 + 0.2 * fine1), lies * close);
+    // an ice sheet is swept by one wind: long low drifts and hollows, and bare blue ice where it blows hardest
+    float sheet = white * lies * (1.0 - smoothstep(0.10, 0.40, slope)) * close; alb *= mix(vec3(1.0), mix(vec3(0.74, 0.85, 0.96), vec3(1.06), smoothstep(-0.55, 0.25, streak + (n1.a - 0.5) * 1.2)), sheet);
+    dn += cross(p, wd) * (streak * 0.10 + (n4.a - 0.5) * 0.10) * sheet;
+    dn += ((n3.rgb - 0.5) * 0.22 * (0.14 + slope) + (n4.rgb - 0.5) * 0.18 * (0.14 + slope) + (n5.rgb - 0.5) * 0.14 * (0.14 + slope)) * close;
   }
-#endif
+  // a town by day: a pale stain without an edge, near by a broken grain of roofs and streets, parks left out
+  float town = smoothstep(0.32, 1.10, s.r + ((n3.a - 0.5) * 0.7 + (n4.a - 0.5) * 0.9 + (n5.a - 0.5) * 0.4) * close) * (1.0 - 0.7 * smoothstep(0.15, 0.6, slope));
+  vec3 q3 = TURN * up * 5200.0; float roofs = (cell(ivec3(floor(q3))).x - 0.5) * (1.0 - smoothstep(0.15, 0.5, wide * 5200.0)) + (n5.a - 0.5) * 0.6;
+  alb = mix(alb, vec3(0.094, 0.091, 0.086) * (1.0 + 0.8 * roofs * close + min(road, 0.4) * 0.9 + min(lamp, 1.0) * 0.3), town * 0.60);
   // stepped back (world_dim): slate, its relief kept and drawn a little deeper, its colours nearly gone
   alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
   vec3 n = normalize(p - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + dn);
-  float nl = max(dot(n, uSun), 0.0);
+  float nl = max(mix(dot(n, uSun), 0.08 + 0.92 * dot(n, uSun), close * smoothstep(0.0, 0.2, mu)), 0.0), night = 1.0 - smoothstep(-0.10, 0.06, mu);
+  // the night is never quite black: a moon stands over the dark side
+  vec3 ml = vec3(0.078, 0.128, 0.205) * night;
   // (a slope that looks away from a low sun is in its own shade, softly)
-  vec3 land = alb * (sun * nl * shade + sky * (0.75 + 0.25 * dot(n, p)));
+  float lit0 = 0.5 + 0.5 * dot(n, uMoon); vec3 land = alb * (sun * nl * shade + sky * (0.75 + 0.25 * dot(n, p))) + mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.6) * ml * (0.10 + lit0 * lit0 * lit0);
 
   // ---- the sea
   float deep = smoothstep(0.25, 1.0, s.g), shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);      // (the sea's tone: src/data/bake_sky.py; the shallows' own colour is in tCol)
+  if (close * shoal > 0.0 && raw.g > 0.15) {
+    // near by the plates of the pack break into smaller ones, their edges hairs of thin grey ice, some of them open
+    int sd = sideOf(p); vec2 x = flat6(p, sd) + (n3.rg - 0.5) * 0.0010; vec3 a = plates(x * 300.0, 31), b = plates(x * 930.0, 47); float wa = wide * 382.0, wb = wide * 1184.0, torn = smoothstep(0.40, 0.62, n2.a + (n1.a - 0.5) * 0.6);
+    float ka = (1.0 - smoothstep(0.0, 0.012 + 0.05 * pow(a.y, 6.0) + wa, a.x)) * smoothstep(0.30, 0.60, a.y) * (1.0 - smoothstep(0.10, 0.40, wa)), kb = (1.0 - smoothstep(0.0, 0.02 + wb, b.x)) * smoothstep(0.35, 0.80, b.y) * (1.0 - smoothstep(0.10, 0.40, wb));
+    raw *= 1.0 + (((a.z - 0.5) * 0.22 + (b.z - 0.5) * 0.10 * (1.0 - smoothstep(0.10, 0.40, wb)) + (n4.a - 0.5) * 0.16 + streak * 0.08) - (ka * (0.16 + 0.40 * torn) + kb * 0.34 * torn)) * close;
+  }
+  float ice = shoal * smoothstep(0.18, 0.36, raw.g), wet = 1.0 - ice;
   vec3 cur = textureCube(tFlow, p).rgb * 2.0 - 1.0; vec3 fl = (e * cur.x + nn * cur.y);
   // the currents: a pattern carried along by them, in two turns that hand over to each other
   float ph = uTime * 0.05, f0 = fract(ph), f1 = fract(ph + 0.5), k = abs(f0 * 2.0 - 1.0);
   vec4 s0 = texture(tVol, (p - fl * f0 * 0.10) * 5.0), s1 = texture(tVol, (p - fl * f1 * 0.10) * 5.0 + 0.37);
   float str = mix(s0.a, s1.a, k), eddy = smoothstep(0.40, 0.62, str);
-  // the waves: two swells through the noise, chop on top when near; they never slide, they rise and fall as they go
+  // where the wind has roughened it the sun's glint is wide and dull, a slick is a mirror: bright under the sun, dark everywhere else
+  float gust = mix(eddy, smoothstep(0.22, 0.78, 0.5 + (str - 0.5) * 1.7 + (n1.a - 0.5) * 0.9 + streak * 0.55), near);
+  // the waves: far off a broad swell through the noise; near by long waves before the wind, that go their own length in four
+  // seconds, and chop on them where it blows; each is gone before a pixel could not show it
   float T = uTime * 0.026;
   vec3 w1 = texture(tVol, p * 13.0 + vec3(T, T * 0.7, -T)).rgb - 0.5, w2 = texture(tVol, p * 37.0 - vec3(T * 2.0, -T, T * 1.6)).rgb - 0.5;
-  vec3 w = w1 * 0.55 + w2 * 0.75;
-  float amp = (0.15 + 0.16 * near) * (0.55 + 0.9 * eddy) * smoothstep(0.0, 0.10, coast + 0.02);
-#ifdef PAGE
-  vec4 w3 = texture(tVol, p * 97.0 + vec3(-T * 3.0, T * 2.0, T * 4.0)); w += (w3.rgb - 0.5) * 1.1 * near + (texture(tVol, p * 233.0 + vec3(T * 6.0, -T * 7.0, T * 5.0)).rgb - 0.5) * 1.1 * close;
-#endif
-  vec3 sn = normalize(p + (w - p * dot(w, p)) * amp);
-  vec3 h = normalize(uSun + v); float nh = max(dot(sn, h), 0.0), a = 0.17 + 0.09 * eddy, a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0;
+  vec3 w = (w1 * 0.55 + w2 * 0.75) * (0.15 - 0.09 * near) * (0.55 + 0.9 * eddy); float crest = 0.0;
+  if (near > 0.0) {
+    vec3 wd2 = wd * 0.86 + cross(p, wd) * 0.51; float b1 = 1.0 - smoothstep(0.10, 0.34, wide * 150.0), b2 = 1.0 - smoothstep(0.10, 0.34, wide * 410.0);
+    vec2 a0 = waves(p * 66.0, wd * 6.5, -uTime * 1.3), a1 = waves(p * 150.0, wd * 7.0, -uTime * 1.9) * b1, a3 = waves(p * 410.0, wd2 * 7.0, -uTime * 2.7) * b2;
+    w += (wd * (a0.y * 0.030 + a1.y * 0.062) + wd2 * a3.y * 0.055) * (0.35 + 0.65 * gust) * near; crest = (a0.x * 0.36 + a1.x * 0.42 + a3.x * 0.28) * (0.35 + 0.65 * gust) * near;
+    float l0 = log2(wide * 48.0); w += ((textureLod(tVol, p * 97.0 + vec3(-T * 3.0, T * 2.0, T * 4.0), l0 + 6.6).rgb - 0.5) * 0.06 + (textureLod(tVol, p * 233.0 + vec3(T * 6.0, -T * 7.0, T * 5.0), l0 + 7.9).rgb - 0.5) * 0.09 * close) * gust * near;
+  }
+  vec3 sn = normalize(p + (w - p * dot(w, p)) * smoothstep(0.0, 0.10, coast + 0.02));
+  vec3 h = normalize(uSun + v); float nh = max(dot(sn, h), 0.0), a = mix(0.17 + 0.09 * eddy, 0.105 + 0.17 * gust, near), a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0;
   float fr = 0.02 + 0.98 * pow(1.0 - max(dot(sn, v), 0.0), 5.0), fs = 0.02 + 0.98 * pow(1.0 - max(dot(h, v), 0.0), 5.0);
   float rz = 1.0 - max(dot(reflect(-v, sn), p), 0.0);
   float glint = a2 / (3.14159 * q * q) * fs * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz));
   vec3 water = mix(vec3(0.0075, 0.040, 0.066), vec3(0.0036, 0.0150, 0.040), sqrt(deep));
   // (from far off the open sea is nearly black, its blue the air's; the sea's ice lies over the water like a shoal, white and dull)
-  float ice = shoal * smoothstep(0.22, 0.45, raw.g), wet = 1.0 - ice;
-  water *= (0.80 + 0.42 * str) * mix(1.0, 0.62, smoothstep(0.5, 1.6, dist)); water = mix(water, raw * (0.80 + 0.42 * mix(0.48, str, wet)), shoal * mix(0.90, 1.0, ice)); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
-  vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4) + (sky * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + sun * glint * shade * 2.2 * smoothstep(-0.02, 0.10, mu)) * wet * (1.0 - 0.72 * stepped);
+  water *= (0.80 + 0.42 * str) * (1.0 + 0.16 * (gust - 0.5) * near + 0.22 * crest) * mix(0.80, 0.62, smoothstep(0.5, 1.6, dist)); water = mix(water, raw * (0.80 + 0.42 * mix(0.48, str, wet)), shoal * mix(0.90 - 0.45 * close - 0.40 * close * (1.0 - smoothstep(0.0, 0.05, coast)), 1.0, ice)); water = mix(water, vec3(dot(water, vec3(0.25, 0.60, 0.15))), 0.22 * near * wet); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
+  // (a lake is as dark as the deep sea: much land lies round about it)
+  float open = smoothstep(-0.16, -0.02, (textureLod(tDat, p, MEAN).b * 255.0 - 128.0) / 127.0); water = mix(vec3(0.0040, 0.0150, 0.0300) * (0.80 + 0.42 * str), water, max(open, ice));
+  vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4 + ml * 0.9) + (sky * fr * mix(vec3(0.28, 0.50, 1.0) + vec3(0.14, 0.08, -0.08) * near, vec3(0.95, 1.05, 1.10), rz * rz) * (0.62 + 0.30 * crest) + sun * glint * shade * 2.2 * smoothstep(-0.02, 0.10, mu)) * wet * (1.0 - 0.72 * stepped);
   // (the sky in the water: deep blue overhead, pale near the horizon)
-  // the surf: lines that run in to the shore and break up
-  float sh = coast * 16.0, run = sin(sh * 6.2831 * 1.4 + uTime * 0.9 + (n1.a - 0.5) * 9.0);
-  float foam = (1.0 - smoothstep(0.0, 0.9, sh)) * (0.20 + 0.80 * smoothstep(0.1, 0.95, run)) * smoothstep(0.42, 0.66, n2.a);
-#ifdef PAGE
-  foam *= smoothstep(-0.16, -0.02, (textureLod(tDat, p, MEAN).b * 255.0 - 128.0) / 127.0);      // (no surf on a lake or up a river's mouth: much land round about)
-#endif
-  seaC = mix(seaC, vec3(0.62, 0.70, 0.74) * (sun * max(mu, 0.0) * shade + sky), foam * 0.42 * (1.0 - smoothstep(0.12, 0.55, dist)));
+  // the surf: on an open shore a thin line that comes and goes in pieces
+  float sh = coast * 60.0 + (n4.a - 0.5) * 0.8, foam = smoothstep(-0.2, 0.15, sh) * (1.0 - smoothstep(0.2, 1.1, sh)) * (0.45 + 0.55 * sin(uTime * 0.9 + n2.a * 40.0 - sh * 2.0)) * smoothstep(0.46, 0.66, n3.a * 0.6 + n4.a * 0.4) * open * wet * close;
+  seaC = mix(seaC, vec3(0.50, 0.57, 0.61) * (sun * max(mu, 0.0) * shade + sky), foam * 0.13);
   c = mix(land, seaC, sea);
 
   // ---- the night: cities, seen through the clouds as a glow
-  float night = 1.0 - smoothstep(-0.10, 0.06, mu), li = s.r * s.r, under = cover(cloudAt(p));
-  if (night > 0.0 && li > 0.0004) {
-    // a town is a web of lit streets, brighter where the town is wide, with dark gaps between them: no blob is ever white
-    float web = 0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(n2.a - 0.5)));
-#ifdef PAGE
-    float mass = textureLod(tSky, p, 2.8).r, wide4 = 419.0 * 12.0 * max(length(px3), length(py3)), fine4 = 1.0 - smoothstep(0.70, 2.20, wide4);
-    float roads = 1.0 - smoothstep(0.0, 0.055, abs(n3.a - 0.5)), lanes = mix(0.28, 1.0 - smoothstep(0.0, 0.05, abs(n4.a - 0.5)), fine4), dots = mix(0.32, smoothstep(0.46, 0.68, n4.a * 0.45 + n5.a * 0.55), fine4);
-    web = mix(web, (0.04 + 0.30 * roads + 0.22 * lanes + (1.15 + 0.5 * roads) * dots) * (0.22 + 1.15 * mass * mass), close);
-#endif
-    li *= web * min(1.0, 0.35 + vz); li = li / (1.0 + 0.8 * li);
-    c += mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, li)) * li * 1.35 * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, under));
+  if (night > 0.0 && s.r + mass > 0.01) {
+    // from far off a town is a web of light with dark gaps; nearer, the glow over it sinks and its roads and lamps come out,
+    // white-gold in the heart of a large one, rust in its outskirts
+    float web = 0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(n2.a - 0.5))), glow = li * web * min(1.0, 0.35 + vz), heart = mass * mass; glow = glow / (1.0 + 0.8 * glow);
+    vec3 far1 = mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, glow)) * glow * 1.35, soft = vec3(1.0, 0.42, 0.13) * (li * 0.09 + heart * 0.06);
+    vec3 lamps = (mix(vec3(1.0, 0.46, 0.15), vec3(1.0, 0.74, 0.44), heart) * road + mix(vec3(1.0, 0.54, 0.20), vec3(1.0, 0.88, 0.68), heart) * lamp) * (0.10 + li * (0.55 + 2.3 * heart));
+    c += (mix(far1, soft, v1) + lamps) * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, cloudy(textureLod(tSky, cloudAt(p), max(log2(wide / 0.0008), 0.0)).b, cloudAt(p))));
   }
   c = dimmed(haze(c, p, v, mu, vH));
   // the communities (world_wcomm): the ground's own light and shade in their colours; by night a faint light of their own,
@@ -656,17 +727,17 @@ void main() {
   // Quest 3): the light and the air are worked out at the mesh's points, land and sea read only what they need, by night
   // nothing of the day's, and no loop stands anywhere in a program, taken or not (the clouds' cost 14 ms a frame untaken)
   const surfLean = () => mat('ground', {
-    uniforms: { uComm: UM },
+    uniforms: { uComm: UM, uMoon: MOON },
     vs: LG.LIGHT_AT + `
 attribute float aH; varying highp vec3 vP, vV; varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
 void main() {
   vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
-  vP = position; vV = toEye(w.xyz); float mu = dot(position, uSun), d = length(vV);
+  vP = position * (1.0 + aH); vV = toEye(w.xyz); float mu = dot(position, uSun), d = length(vV);      // (the raised place: the noise asked there does not run down the slopes)
   vSu = sunLight(mu); vSk = skyLight(mu); vHz = air(position, vV / d, mu, aH); vN = 1.0 - smoothstep(0.25, 1.3, d);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fs: `
-uniform samplerCube tCol, tDat, tSky, tComm; uniform float uComm; varying highp vec3 vP, vV;
+uniform samplerCube tCol, tDat, tSky, tComm; uniform float uComm; uniform vec3 uMoon; varying highp vec3 vP, vV;
 precision mediump float;
 varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
 void main() {
@@ -674,31 +745,32 @@ void main() {
   vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0)), nn = cross(P, e);
   vec4 d = textureCube(tDat, p), s = textureCube(tSky, p); vec3 raw = textureCube(tCol, p).rgb;
   vec2 g = (d.rg * 255.0 - 128.0) * (1.6 / 127.0); float coast = (d.b * 255.0 - 128.0) / 127.0;
-  highp float hmu = dot(p, uSun); float mu = hmu, slope = min(length(g), 1.0), px = fwidth(coast) + 1e-3, sea = smoothstep(-0.7 * px, 0.7 * px, coast), stepped = steps();
+  highp float hmu = dot(p, uSun); float mu = hmu, slope = min(length(g), 1.0), px = fwidth(coast) + 1e-3, sea = smoothstep(-px, px, coast), stepped = steps();
   highp vec3 dp = fwidth(p); float lod = log2(max(max(dp.x, dp.y), dp.z) * 48.0), night = 1.0 - smoothstep(-0.10, 0.06, mu);
-  raw *= raw; vec4 n2 = textureLod(tVol, p * 31.0, lod + 4.95);
+  raw *= raw; raw *= 1.0 - 0.34 * clamp(dot(raw, vec3(2.0, 4.0, 0.7)) - 0.6, 0.0, 1.0) * clamp(mu * 1.7 - 0.15, 0.0, 1.0);      // (a desert at noon keeps its shape)
+  vec4 n2 = textureLod(tVol, p * 31.0, lod + 4.95); vec3 ml = vec3(0.078, 0.128, 0.205) * night;      // (the moon over the dark side)
   float shade = 1.0;
   if (mu > 0.0) { highp vec3 cs = cloudAt(p + (uSun - p * hmu) * (0.0105 / max(hmu, 0.16))); shade = 1.0 - 0.62 * smoothstep(0.08, 0.85, cloudy(textureCubeLodEXT(tSky, cs, max(lod + 5.0, 0.0)).b, cs)) * smoothstep(0.0, 0.12, mu); }
   vec3 land = vec3(0.0), seaC = vec3(0.0), n = P;
   if (sea < 1.0) {
-    vec3 alb = raw * (1.0 + (n2.a - 0.5) * 0.45 * vN);
+    vec3 alb = mix(raw * (1.0 + (n2.a - 0.5) * 0.35 * vN), vec3(0.094, 0.091, 0.086), clamp(s.r * 0.75 - 0.24, 0.0, 0.5));      // (a town by day: a pale stain)
     alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
     n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (n2.rgb - 0.5) * 0.5 * vN * (0.15 + slope));
-    land = alb * (vSu * (max(dot(n, S), 0.0) * shade) + vSk * (0.75 + 0.25 * dot(n, P)));
+    float lit0 = 0.5 + 0.5 * dot(n, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade) + vSk * (0.75 + 0.25 * dot(n, P)) + ml * (0.10 + lit0 * lit0 * lit0));
   }
   if (sea > 0.0) {
     // the same sea in three reads: a slow swirl for the tone, two swells through the noise for the light on it
     highp float T = uTime * 0.026; float deep = smoothstep(0.25, 1.0, s.g), shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);
     float str = textureLod(tVol, p * 5.0 + T * 0.35, lod + 2.3).a, eddy = smoothstep(0.40, 0.62, str);
     vec3 w = (textureLod(tVol, p * 13.0 + vec3(T, T * 0.7, -T), lod + 3.7).rgb - 0.5) * 0.55 + (textureLod(tVol, p * 37.0 - vec3(T * 2.0, -T, T * 1.6), lod + 5.2).rgb - 0.5) * 0.75;
-    vec3 sn = normalize(P + (w - P * dot(w, P)) * ((0.15 + 0.16 * vN) * (0.55 + 0.9 * eddy) * smoothstep(0.0, 0.10, coast + 0.02)));
-    highp vec3 h = normalize(uSun + hv); highp float nh = max(dot(vec3(sn), h), 0.0), a = 0.17 + 0.09 * eddy, a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0;
+    vec3 sn = normalize(P + (w - P * dot(w, P)) * ((0.15 + 0.03 * vN) * (0.55 + 0.9 * eddy) * smoothstep(0.0, 0.10, coast + 0.02)));
+    highp vec3 h = normalize(uSun + hv); highp float nh = max(dot(vec3(sn), h), 0.0), a = mix(0.17, 0.12, vN) + mix(0.09, 0.17, vN) * eddy, a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0;
     float f1 = 1.0 - max(dot(sn, v), 0.0), f2 = 1.0 - max(dot(vec3(h), v), 0.0), f3 = f1 * f1, f4 = f2 * f2, fr = 0.02 + 0.98 * f3 * f3 * f1, fs = 0.02 + 0.98 * f4 * f4 * f2;
     float rz = 1.0 - max(dot(reflect(-v, sn), P), 0.0), glint = min(a2 / (3.14159 * q * q) * 0.25, 60.0) * fs / max(0.25, 0.35 * (max(mu, 0.0) + max(dot(P, v), 0.0)));
-    float ice = shoal * smoothstep(0.22, 0.45, raw.g), wet = 1.0 - ice, tone = 0.80 + 0.42 * str;
+    float ice = shoal * smoothstep(0.18, 0.36, raw.g), wet = 1.0 - ice, tone = 0.80 + 0.42 * str;
     vec3 water = mix(vec3(0.0075, 0.040, 0.066), vec3(0.0036, 0.0150, 0.040), sqrt(deep)) * tone * mix(0.62, 1.0, vN);
     water = mix(water, raw * mix(1.0, tone, wet), shoal * mix(0.90, 1.0, ice)); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
-    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15) + vSk * 1.4) + (vSk * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + vSu * (glint * shade * 2.2 * smoothstep(-0.02, 0.10, mu))) * (wet * (1.0 - 0.72 * stepped));
+    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15) + vSk * 1.4 + ml * 0.9) + (vSk * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + vSu * (glint * shade * 2.2 * smoothstep(-0.02, 0.10, mu))) * (wet * (1.0 - 0.72 * stepped));
   }
   vec3 c = mix(land, seaC, sea);
   float li = s.r * s.r * night;
@@ -744,7 +816,9 @@ void main() {
   // ---- the picture: how much cloud the satellite saw where the line of sight comes to mid height
   vec3 xm = normalize(x0 - cv * way * 0.45), ts = cs - xm * dot(cs, xm); ts /= max(length(ts), 0.05);
   // (past the Earth's edge it is seen from its side: as high as it is thick)
-  float side = q > 0.0 ? 0.0 : clamp((sqrt(max(dot(vP, vP) - b * b, 0.0)) - C0) / CT, 0.0, 1.0); lp += 2.0 * smoothstep(0.0, 0.3, side);
+  float low0 = sqrt(max(dot(vP, vP) - b * b, 0.0)), side = clamp((low0 - C0) / CT, 0.0, 1.0); lp += 2.0 * smoothstep(0.0, 0.3, side);
+  // (and for a near viewer the clouds behind the horizon sink into the haze there: standing over it, they would float in the sky)
+  float sunk = smoothstep(0.9900, 1.0015, low0) * (1.0 - smoothstep(0.8, 1.7, dist)); lp += 2.0 * sunk;
   float c1 = cover(xm, lp), c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), t2 = c0 * c0, a2 = 1.0 - exp(-3.1 * t2 * clamp(way / CT * 0.7, 1.0, 4.0)), lit2 = 0.60 + 0.42 * smoothstep(0.35, 1.0, c0);
   // its relief: what is thicker than its neighbour on the sun's side catches the light, what is thinner lies in its shade
   float low = 1.0 - smoothstep(0.05, 0.75, mu), r1 = 0.0;
@@ -781,7 +855,7 @@ void main() {
   }
   // near by the picture's thin sheets lie under the bodies; further off there is only the picture
   float ve = a2 * mix(0.45, 1.0, far); a *= 1.0 - far; lit = mix(lit2, lit, a / max(a + ve * (1.0 - a), 1e-3)); a += ve * (1.0 - a);
-  a *= uA * smoothstep(0.0, 0.10 + 0.12 * far, b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu));
+  a *= uA * smoothstep(0.0, 0.10 + 0.12 * far, b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu)) * (1.0 - 0.93 * sunk);
   vec3 c = vec3(0.97, 0.98, 1.0) * (sunLight(mu) * (0.10 + 0.90 * day) * lit * mix(0.40, 0.56, far) + skyLight(mu) * (0.20 + 0.22 * lit));
   gl_FragColor = vec4(finish(dimmed(haze(c, p0, v, mu, 0.014))) * a, a);
 }` });
@@ -805,13 +879,13 @@ varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
 void main() {
   highp vec3 v = normalize(vW); highp float b = dot(vX, v), q = b * b - ((C0 + CT) * (C0 + CT) - C0 * C0), gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr;
   highp vec3 xm = vX - v * (way * 0.45);
-  float side = q > 0.0 ? 0.0 : clamp((sqrt(max(dot(vX, vX) - b * b, 0.0)) - C0) / CT, 0.0, 1.0), g = gr, thick = clamp(way * (0.7 / CT), 1.0, 4.0);
+  highp float low0 = sqrt(max(dot(vX, vX) - b * b, 0.0)); float side = clamp((low0 - C0) / CT, 0.0, 1.0), sunk = smoothstep(0.9900, 1.0015, low0) * vN.x, g = gr, thick = clamp(way * (0.7 / CT), 1.0, 4.0);
   float c1 = cloudy(textureCube(tSky, xm, 2.0 * side).b, xm);
   highp vec3 dp = fwidth(xm); float lod = log2(max(max(dp.x, dp.y), dp.z) * 48.0 * 24.0);
   if (vN.x > 0.01) c1 = clamp(c1 + (textureLod(tVol, xm * 24.0 - uTime * 0.0030, lod).a - 0.5) * 0.85 * vN.x * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
   float c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), r1 = c1 - cloudy(textureCube(tSky, xm + vT, 0.6 + 2.0 * side).b, xm);
   float a = 1.0 - exp(-3.1 * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + 1.45 * vN.y) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
-  a *= uA * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0));
+  a *= uA * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0)) * (1.0 - 0.93 * sunk);
   vec3 c = vec3(0.97, 0.98, 1.0) * (vSu * lit + vSk * (0.20 + 0.22 * lit));
   gl_FragColor = vec4(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb)) * a, a);
 }` });
@@ -839,7 +913,9 @@ void main() {
 }` });
   const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, PAGE ? 20 : 14), air); shell.name = 'air'; shell.renderOrder = 5; group.add(shell);
   // (a head put inside the globe sees through it, not a painted sky)
-  return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; clouds.visible = S.world_cloud > 0.003; shell.visible = W.dist > 1.0; } };
+  // (the moon: over the dark side, a little to one hand of its middle, so that a coast and a ridge still show there)
+  const moon = () => { const s = U.uSun.value; MOON.value.set(-0.77 * s.x - 0.64 * s.z, 0.15 - 1.5 * s.y, 0.64 * s.x - 0.77 * s.z).normalize(); };
+  return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; moon(); clouds.visible = S.world_cloud > 0.003; shell.visible = W.dist > 1.0; } };
 };
 
 // The routes: every one as a thin thread on the flights' own curve (ARCS), and the bright ones laid over them (the
@@ -849,7 +925,10 @@ void main() {
 // How the threads keep from washing the globe out: each knows how crowded the network is along it (a count made once, in
 // prep) and how large a pixel is there, so a thread alone over an ocean is drawn full and a thousand over Europe share
 // their light. By night they add light; by day they are copper wire in the sun: fewer where hundreds lie together, each
-// with the glint a wire has where it turns to the light, pale over the sea and forests, dark over sand and cloud.
+// with the glint a wire has where it turns to the light, pale over the sea and forests, dark over sand and cloud. A few
+// hundred trunk routes are clear, the rest a faint web that says how many there are; far from land they thin out.
+// Who is closed, who that cuts off and how many routes each airport still has is worked out once when the closed set changes
+// and kept in a small picture (tState) that the vertex programs look up: nothing is counted in a frame.
 const NETGL = (() => {
   const { NET, COMM_COLORS, INTER_COLOR } = AIRNET, h1 = i => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
   const NAMES = ['uReveal', 'uWDeg', 'uWBtw', 'uWComm', 'uFocus', 'uPathProg', 'uRnd', 'uTgt', 'uXrm', 'uDegH', 'uBtwH'];
@@ -859,10 +938,87 @@ const NETGL = (() => {
     const u = W.netU = {};
     for (const k of NAMES) u[k] = { value: 0 };
     return Object.assign(u, { uIso: { value: -1 }, uEye: { value: new THREE.Vector3(3, 0, 0) }, uPx: { value: new THREE.Vector3(1e-3, 1e-3, 0) },
-      uPal: { value: COMM_COLORS.concat([INTER_COLOR]).map(c => new THREE.Vector3(...c)) } });
+      uPal: { value: COMM_COLORS.concat([INTER_COLOR]).map(c => new THREE.Vector3(...c)) }, uShut: { value: 0 }, uLoud: { value: 1 }, uXt: { value: new THREE.Vector2(1, 1) }, tState: { value: stateOf(W) } });
   }
-  function update(u, S) {
-    const x = S.world_x > 0.5;
+
+  // ---- the closures: when each airport closes, and what that does to the rest, worked out once (prep) and again when
+  // explore's change; four texels an airport in one small picture, which the programs of the airports and the routes read:
+  //   0: its place in the random row (1 to 100, 0 none), in the most central's; the closing in each that cuts it off from the
+  //      largest connected piece (0: never, or it was never in it)
+  //   1: the share of its routes it still has after 25, 50, 75 and 100 of the most central
+  //   2, 3: explore's: closed, cut off, its share, before the last change (2; w: its turn in it) and after it (3); 3.w: its share
+  //      after the random ones
+  const WIDE = 64, ROW = { rnd: 0.36, tgt: 0.50 }, now = () => performance.now() / 1000;   // (ROW: how much of a row's time one closing takes)
+  let base = null;
+  // the largest connected piece (a byte an airport), shut ones left out
+  function largest(shut) {
+    const { N, adjS, adj } = NET, of = new Int32Array(N), q = new Int32Array(N), g = new Uint8Array(N); let best = 0, k = 0, n = 0;
+    for (let s = 0; s < N; s++) {
+      if (shut[s] || of[s]) continue;
+      let a = 0, b = 1; q[0] = s; of[s] = ++k;
+      while (a < b) { const u = q[a++]; for (let j = adjS[u]; j < adjS[u + 1]; j++) { const v = adj[j]; if (!shut[v] && !of[v]) { of[v] = k; q[b++] = v; } } }
+      if (b > n) { n = b; best = k; }
+    }
+    if (n) for (let i = 0; i < N; i++) g[i] = of[i] === best ? 1 : 0;
+    return g;
+  }
+  // the closing of a row (1 the first) that cuts each airport off: found backwards, opening them again one by one
+  function cuts(row) {
+    const { N, adjS, adj } = NET, shut = new Uint8Array(N), cut = new Uint8Array(N), q = new Int32Array(N); for (const i of row) shut[i] = 1;
+    const g = largest(shut);
+    for (let k = row.length; k > 0; k--) {
+      const x = row[k - 1]; let near = false, a = 0, b = 1; shut[x] = 0;
+      for (let j = adjS[x]; j < adjS[x + 1] && !near; j++) near = g[adj[j]] === 1;
+      if (!near) continue;
+      q[0] = x; g[x] = 1;
+      while (a < b) { const u = q[a++]; for (let j = adjS[u]; j < adjS[u + 1]; j++) { const v = adj[j]; if (!shut[v] && !g[v]) { g[v] = 1; cut[v] = k; q[b++] = v; } } }
+    }
+    return cut;
+  }
+  // the share of its routes each airport still has
+  function shares(shut, put) {
+    const { N, adjS, adj, deg } = NET;
+    for (let i = 0; i < N; i++) { let n = 0; for (let j = adjS[i]; j < adjS[i + 1]; j++) if (!shut[adj[j]]) n++; put(i, Math.round(255 * n / deg[i])); }
+  }
+  // the story's two rows of a hundred: the random ones in a turn of their own (the data's order begins with Paris), the most
+  // central in their order
+  const rows = () => ({ rnd: NET.rnd.slice().sort((a, b) => h1(a) - h1(b)), tgt: NET.btwOrd.slice(0, 100) });
+  function prep() {
+    const { N, rndFlag } = NET, rnd = rows().rnd, d = base = new Uint8Array(4 * 4 * WIDE * Math.ceil(N / WIDE)), tgt = rows().tgt, at = i => 16 * i, m = new Uint8Array(N);
+    rnd.forEach((i, k) => { d[at(i)] = k + 1; }); tgt.forEach((i, k) => { d[at(i) + 1] = k + 1; });
+    const a = cuts(rnd), b = cuts(tgt); for (let i = 0; i < N; i++) { d[at(i) + 2] = a[i]; d[at(i) + 3] = b[i]; d[at(i) + 10] = d[at(i) + 14] = 255; }
+    for (let q = 0; q < 4; q++) { for (let k = 25 * q; k < 25 * q + 25; k++) m[tgt[k]] = 1; shares(m, (i, v) => { d[at(i) + 4 + q] = v; }); }
+    shares(rndFlag, (i, v) => { d[at(i) + 15] = v; });
+  }
+  function stateOf(W) {
+    if (!base) prep();
+    const d = base.slice(), t = new THREE.DataTexture(d, 4 * WIDE, d.length / 16 / WIDE, THREE.RGBAFormat); t.needsUpdate = true;
+    W.shut = { d, t, on: new Uint8Array(NET.N), n: 0, t0: -99, dur: 1, rings: [] }; return t;
+  }
+  const turn = (x, m, d) => Math.min(1, Math.max(0, (x - m * (1 - d)) / d)), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  // explore's closures (a byte an airport): from what is seen now to what they come to, the largest first, each in about a
+  // second. rings: the airports that close now, for the light that runs out from each
+  function closed(W, r) {
+    const q = W.shut, { N, deg } = NET, { d, on } = q, hit = [];
+    for (let i = 0; i < N; i++) { const v = r[i] ? 1 : 0; if (v !== on[i]) { on[i] = v; hit.push(i); } }
+    if (!hit.length) return false;
+    const x = (now() - q.t0) / q.dur, part = Math.min(1, 1.1 / q.dur);
+    for (let i = 0; i < N; i++) {   // (what is seen at this moment is where it starts from)
+      const k = 16 * i + 8, to = k + 4, u = turn(x, d[k + 3] / 255, part), c = sm((x - 0.45) / 0.55), l = Math.min(1, x);
+      d[k] += (d[to] - d[k]) * u; d[k + 1] += (d[to + 1] - d[k + 1]) * c; d[k + 2] += (d[to + 2] - d[k + 2]) * l; d[k + 3] = 0;
+    }
+    const g = largest(on), was = largest(new Uint8Array(N)); hit.sort((a, b) => deg[b] - deg[a]);
+    for (let i = 0; i < N; i++) { const k = 16 * i + 12; d[k] = 255 * on[i]; d[k + 1] = !on[i] && !g[i] && was[i] ? 255 : 0 }
+    shares(on, (i, v) => { d[16 * i + 14] = v; });
+    const row = hit.filter(i => d[16 * i + 8] < 4 || !on[i]); q.dur = 1.1 + 1.3 * Math.min(1, (row.length - 1) / 25); row.forEach((i, k) => { d[16 * i + 11] = Math.round(255 * k / Math.max(1, row.length - 1)); });
+    q.rings = hit.filter(i => on[i]).slice(0, 64); q.n = on.reduce((n, v) => n + v, 0); q.t0 = now(); q.t.needsUpdate = true; return true;
+  }
+  function update(u, S, W) {
+    const x = S.world_x > 0.5, q = W.shut, t = Math.min(1, (now() - q.t0) / q.dur);
+    u.uXt.value.set(t, Math.min(1, 1.1 / q.dur)); u.uShut.value = S.world_rnd > 0 || S.world_tgt > 0 || (S.world_xrm > 0.5 && (q.n > 0 || t < 1)) ? 1 : 0;
+    // how loud a closing is: one alone the loudest, many at once and the story's first, the largest hubs, half as loud, or the
+    // picture burns out; the random ones, of which few matter, quieter still; none while the routes themselves are out
+    u.uLoud.value = Math.min(1, 1.3 * S.world_routes * S.world_route_a) * (S.world_rnd > 0 ? 0.42 : S.world_tgt > 0 ? 0.40 + 0.35 * Math.min(1, S.world_tgt) : 0.9 - 0.45 * Math.min(1, (q.dur - 1.1) / 1.3));
     u.uReveal.value = S.world_nodes; u.uWDeg.value = S.world_wdeg; u.uWBtw.value = S.world_wbtw; u.uWComm.value = S.world_wcomm;
     u.uFocus.value = S.world_focus; u.uPathProg.value = S.world_path; u.uRnd.value = S.world_rnd; u.uTgt.value = S.world_tgt; u.uXrm.value = S.world_xrm;
     u.uDegH.value = S.world_degh; u.uBtwH.value = S.world_btwh; u.uIso.value = x ? S.world_iso : -1;
@@ -876,9 +1032,9 @@ const NETGL = (() => {
     const px = 1 / (cam.projectionMatrix.elements[5] * Math.max(half, 1));
     u.uEye.value.copy(W.eye); u.uPx.value.set(px, W.xr ? 0.00085 : Math.min(px * r.getPixelRatio(), 0.0014), W.xr ? 1 : 0);
   }
-  // h1(i): the airport's own number, 0 to 1: its turn when many close at once (the same in both parts)
   const GLSL = LG.CLOUDY + `
 uniform vec3 uPal[11], uEye, uPx; uniform float uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso;
+uniform highp sampler2D tState; uniform vec2 uXt; uniform float uShut, uLoud;
 uniform vec3 uSun; uniform float uTime, uDim; uniform samplerCube tSky, tFlow, tCol, tDat;
 vec3 degRamp(float x) {
   vec3 c0 = vec3(0.12, 0.34, 1.0), c1 = vec3(0.16, 0.86, 1.0), c2 = vec3(1.0, 0.72, 0.18), c3 = vec3(1.0, 0.42, 0.12);
@@ -888,10 +1044,23 @@ vec3 btwRamp(float x) {
   vec3 c0 = vec3(0.10, 0.42, 0.38), c1 = vec3(0.22, 0.95, 0.52), c2 = vec3(0.92, 1.0, 0.95);
   return x < 0.45 ? mix(c0, c1, x / 0.45) : mix(c1, c2, (x - 0.45) / 0.55);
 }
-// how far an airport is closed: f its random flag, its quarter of the most central (0 none), closed by hand; h its turn
-float shut(vec3 f, float h) {
-  float q = f.y > 0.5 ? clamp((uTgt - f.y + 1.0) * 1.5 - 0.5 * h, 0.0, 1.0) : 0.0;
-  return max(max(f.x * clamp(uRnd * 1.5 - 0.5 * h, 0.0, 1.0), q), f.z * uXrm);
+vec4 state(int k, int c) { return texelFetch(tState, ivec2((k & 63) * 4 + c, k >> 6), 0); }
+// one closing in a row: x how far the row has come, m its place there (0 to 1), d how much of the row's time it takes
+float turn(float x, float m, float d) { return clamp((x - m * (1.0 - d)) / d, 0.0, 1.0); }
+float central(float n) { float q = floor((n - 0.5) / 25.0); return turn(clamp(uTgt - q, 0.0, 1.0), (n - 1.0 - 25.0 * q) / 24.0, ${ROW.tgt.toFixed(2)}); }
+// what the closures have done to an airport by now (i its index): x how far it is closed, y how far it is cut off from the
+// largest connected piece, z the share of its routes it still has
+vec3 net(float i) {
+  if (uShut < 0.5) return vec3(0.0, 0.0, 1.0);
+  int k = int(i + 0.5); vec4 b = state(k, 3);
+  if (uXrm > 0.5) { vec4 a = state(k, 2); return vec3(mix(a.x, b.x, turn(uXt.x, a.w, uXt.y)), mix(a.y, b.y, smoothstep(0.45, 1.0, uXt.x)), mix(a.z, b.z, uXt.x)); }
+  vec4 n = floor(state(k, 0) * 255.0 + 0.5); vec3 o = vec3(0.0, 0.0, mix(1.0, b.w, uRnd));
+  if (uRnd > 0.0) { if (n.x > 0.5) o.x = turn(uRnd, (n.x - 1.0) / 99.0, ${ROW.rnd.toFixed(2)}); if (n.z > 0.5) o.y = smoothstep(0.4, 1.0, turn(uRnd, (n.z - 1.0) / 99.0, ${ROW.rnd.toFixed(2)})); }
+  if (uTgt > 0.0) {
+    vec4 l = state(k, 1); if (n.y > 0.5) o.x = max(o.x, central(n.y)); if (n.w > 0.5) o.y = max(o.y, smoothstep(0.4, 1.0, central(n.w)));
+    o.z *= uTgt < 1.0 ? mix(1.0, l.x, uTgt) : uTgt < 2.0 ? mix(l.x, l.y, uTgt - 1.0) : uTgt < 3.0 ? mix(l.y, l.z, uTgt - 2.0) : mix(l.z, l.w, min(uTgt - 3.0, 1.0));
+  }
+  return o;
 }
 // an airport's mark: its half width, d from the eye, z the root of its share of the most routes: in the picture a pixel for the
 // smallest, five for the largest, and only a little more as you come near
@@ -908,7 +1077,7 @@ float behind(vec3 p, vec3 v) {
   return mix(mix(l, 0.30, smoothstep(0.49, 0.53, textureLod(tDat, g, 2.0).b)), 0.95, smoothstep(0.08, 0.60, cloudy(textureLod(tSky, k, 2.0).b, k)));
 }
 `;
-  return { make, update, look, GLSL, h1 };
+  return { make, update, look, closed, prep, cuts, rows, ROW, GLSL, h1 };
 })();
 
 const ROUTES = W => {
@@ -921,14 +1090,17 @@ const ROUTES = W => {
   const uA0 = { value: 0 }, uWeave = { value: 0 };
   const thread = mat('routes', { uniforms: Object.assign({ uWeave, uA0 }, NU), more: OVER, side: THREE.DoubleSide,
     vs: NETGL.GLSL + ARCS.GLSL + `
-attribute vec3 aA, aB; attribute vec4 aG, aR, aN, aF, aX;   // aR: community, weight, its turn, which part this is (64 x its first piece + the route's pieces); aN: how crowded at its thirds; aF, aX: who is closed at A and at B
+attribute vec3 aA, aB, aI; attribute vec4 aG, aR, aN;   // aR: community, weight, its turn, which part this is (64 x its first piece + the route's pieces); aN: how crowded at its thirds; aI: its airports' indices, each with its share of the most routes behind the point, and how much of a trunk route it is (0 to 1)
 uniform float uWeave, uA0; varying vec4 vC; varying vec2 vX;
+// a route's light by night: w its weight, k how much of a trunk route it is, n how many share the pixel. A few hundred trunk
+// routes are drawn clear and fine, the rest are a faint web, whose light says how many there are
+float glow(float w, float k, float n) { return mix(mix(0.19, 0.48, w), 0.64, k) / pow(1.0 + mix(2.5, 1.3, k) * n, 0.81); }
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); vX = vec2(0.0);
-  // it grows from the busier end (A) in its turn; a closed end burns back along it
+  // it grows from the busier end (A) in its turn; as an airport closes, it flares and burns back into that end
   float g = clamp((uWeave * 1.02 - aR.z * 0.72) / 0.28, 0.0, 1.0); g = g * (2.0 - g);
-  float ra = shut(vec3(aF.xz, aX.x), aX.z), rb = shut(vec3(aF.yw, aX.y), aX.w), r = max(ra, rb);
-  float s0 = smoothstep(0.25, 1.0, ra), s1 = min(g, 1.0 - smoothstep(0.25, 1.0, rb));
+  vec3 na = net(floor(aI.x)), nb = net(floor(aI.y)); float r = max(na.x, nb.x), burnt = clamp((r - 0.22) / 0.74, 0.0, 1.0); burnt *= mix(burnt, 1.0, 0.35);
+  float atA = step(nb.x, na.x), s0 = burnt * (1.0 - atA), s1 = min(g, 1.0 - burnt * atA);
   float inter = step(9.5, aR.x), iso = uIso < -0.5 ? 1.0 : abs(aR.x - uIso) < 0.5 ? 1.0 : 0.0;
   float a = uA0 * iso * mix(1.0, 0.30, inter * uWComm);
   if (a < 0.002 || s1 <= s0 + 1e-4) return;
@@ -938,7 +1110,7 @@ void main() {
   // the busier ones first; which stay is each route's own number against how crowded it is as seen from here, so they come and
   // go one by one, softly, as the globe comes nearer
   vec3 mid = normalize(aA + aB + 1e-4), mv = uEye - mid; float md = length(mv);
-  float mn = exp2(4.0 * (aN.x + aN.y + aN.z + aN.w)) * uPx.y * md / max(dot(mid, mv) / md, 0.30), keep = min(mix(0.20, 0.62, aR.y) / pow(1.0 + 2.6 * mn, 0.82) / THIN, 1.0) * mix(0.45, 1.0, smoothstep(0.35, 1.7, length(uEye) - 1.0));
+  float mn = exp2(4.0 * (aN.x + aN.y + aN.z + aN.w)) * uPx.y * md / max(dot(mid, mv) / md, 0.30), keep = min(glow(aR.y, aI.z, mn) / THIN, 1.0) * mix(0.45, 1.0, smoothstep(0.35, 1.7, length(uEye) - 1.0));
   float lot = fract(sin(dot(aA.xz + aB.yx, vec2(127.1, 311.7))) * 4375.85), on = smoothstep(lot * 0.88, lot * 1.12 + 1e-4, keep);
   // (by day only the trunk routes show at all: see few, below)
   float mday = smoothstep(0.05, 0.20, min(dot(aA, uSun), dot(aB, uSun))), mfew = clamp(0.34 * log2(1.0 + 4.0 * mn), 0.0, 0.91);
@@ -948,38 +1120,55 @@ void main() {
   // (close to the ground only the climbs out of the airports stay, see near below: a part with nothing of them is left out whole)
   float all0 = mod(aR.w, 64.0), t0 = floor(aR.w / 64.0) / all0, t1_ = min(t0 + 3.0 / all0, 1.0), ev = max(0.05, 0.7 - 0.3 * max(floor(aG.w / 16.0), mod(floor(aG.w), 16.0)));
   float me = min(mix(0.5 - 0.5 * cos(3.14159265 * t0), t0, ev), 1.0 - mix(0.5 - 0.5 * cos(3.14159265 * t1_), t1_, ev)) * aG.z;
-  if (s1 - s0 > 0.999 && (1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0)) * (1.0 - 0.75 * exp(-me * me * 1100.0)) > 0.93) return;
+  if (s1 - s0 > 0.999 && (1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0)) * (1.0 - 0.45 * exp(-me * me * 1100.0)) > 0.93) return;
+  // (and far from land most of the web ends, what is left of it that much clearer)
+  float ends = step(0.42, fract(lot * 57.31)) * (1.0 - aI.z) * (1.0 - smoothstep(0.0, 0.10, r)); if (ends > 0.99 && me > 0.42) return;
 #endif
   float all_ = mod(aR.w, 64.0), t = min((floor(aR.w / 64.0) + position.x) / all_, 1.0), even = max(0.05, 0.7 - 0.3 * max(floor(aG.w / 16.0), mod(floor(aG.w), 16.0)));
   float s = mix(s0, s1, mix(0.5 - 0.5 * cos(3.14159265 * t), t, even));   // (its corners closer together at its ends, the more so where it climbs steeply)
   vec3 P = arcPos(aA, aB, s, aG); float R = length(P); vec3 p = P / R, V = uEye - P; float d = length(V); vec3 v = V / d;
   float f = dot(p, v), up = R - 1.0;
-  // round the edge of the disc it fades; well behind the globe it is not drawn at all
-  a *= smoothstep(-0.34, 0.22, f);
+  // round the edge of the disc it fades, quickly where it stands out over the edge itself (no cage round the globe); well
+  // behind the globe it is not drawn at all
+  a *= smoothstep(-0.30, 0.24, f) * (1.0 - 0.88 * smoothstep(0.998, 1.020, length(cross(P, v))));
   if (a < 0.002) return;
   float w = aR.y, unit = uPx.y * d, mu = dot(p, uSun), sunny = smoothstep(-0.14, 0.12, mu), day = sunny * (1.0 - 0.25 * uDim);
   // how many threads share this pixel, seen as slanted as it is
   vec3 k = clamp(vec3(s * 3.0, s * 3.0 - 1.0, s * 3.0 - 2.0), 0.0, 1.0);
-  float n = exp2(16.0 * (aN.x + (aN.y - aN.x) * k.x + (aN.z - aN.y) * k.y + (aN.w - aN.z) * k.z)) * unit / max(f, 0.30);
-  float dark = mix(0.20, 0.62, w) / pow(1.0 + 2.6 * n, 0.82);
+  float n = exp2(16.0 * (aN.x + (aN.y - aN.x) * k.x + (aN.z - aN.y) * k.y + (aN.w - aN.z) * k.z)) * unit / max(f, 0.20);
+  // (and a hub's own fan where it comes together)
+  n = max(n, 25.0 * unit * max(fract(aI.x) / (s * aG.z + 0.002), fract(aI.y) / ((1.0 - s) * aG.z + 0.002)));
+  // full near its airports, thinner the further out it is, so that the sea between stays the sea
+  float trunk = aI.z * (1.0 - 0.7 * (1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0))), end = min(s, 1.0 - s) * aG.z, out_ = mix(1.0, mix(0.20, 0.55, trunk), smoothstep(0.07, 0.42, end));
+#ifndef PAGE
+  out_ = mix(mix(1.0, mix(0.42, 0.55, trunk), smoothstep(0.07, 0.42, end)), 1.0 - smoothstep(0.10, 0.42, end), ends);
+#endif
+  float dark = glow(w, trunk, n) * out_;
   // as you lean in, what flies overhead fades and only the climbs out of the airports near by stay
-  float near = 1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0), end = min(s, 1.0 - s) * aG.z;
-  a *= 1.0 - near * (1.0 - 0.75 * exp(-end * end * 1100.0) * (1.0 - smoothstep(0.35, 1.1, d)));
+  float near = 1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0);
+  a *= 1.0 - near * (1.0 - 0.45 * exp(-end * end * 1100.0) * (1.0 - smoothstep(0.35, 1.1, d)));
   // by day a thread is a fine wire of copper in the sun: where many lie together only the trunk routes stay; its body light
   // over the dark sea and dark over cloud and sand; and where it lies square to the sun and the eye, it glints
   vec3 T = arcPos(aA, aB, min(s + 0.01, 1.0), aG) - arcPos(aA, aB, max(s - 0.01, 0.0), aG), t1 = T / max(length(T), 1e-7);
   float tl = dot(t1, uSun), tv = dot(t1, v), sl = sqrt(max(1.0 - tl * tl, 0.0)), shine = pow(max(sl * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), 70.0) * sunny;
-  float bg = behind(P, v), rank = 0.75 * w + 0.25 * aR.z, few = clamp(0.34 * log2(1.0 + 4.0 * n), 0.0, 0.91);
-  float lit = mix(0.26, 0.74, w) / pow(1.0 + 1.6 * n, 0.55) * mix(0.02, 1.0, smoothstep(few - 0.14, few + 0.18, rank)) * (0.70 + 1.9 * shine);
+  float bg = behind(P, v), rank = max(0.75 * w + 0.25 * aR.z, trunk), few = clamp(0.34 * log2(1.0 + 4.0 * n), 0.0, 0.91);
+  float lit = mix(mix(0.13, 0.40, w), 0.66, trunk) * mix(out_, 1.0, 0.30) / pow(1.0 + mix(1.6, 0.6, trunk) * n, 0.55) * mix(0.02, 1.0, smoothstep(few - 0.14, few + 0.18, rank)) * (0.70 + 1.9 * shine);
+  float seen = a, left = na.z * nb.z, off = max(na.y, nb.y);
   a *= mix(dark, lit, day) * (1.0 - 1.4 * day * (1.0 - day));   // (fewer in the dusk, where both looks meet)
+  // what stays has the light of the routes its two airports still have; in a piece that is cut off, hardly any
+  a *= mix(1.0, left, 0.72) * (1.0 - 0.72 * off);
+  // closing: the airport's whole fan stands out, thin at the airport itself, where hundreds meet
+  float flare = smoothstep(0.0, 0.12, r) * (1.0 - smoothstep(0.90, 1.0, r)), from = (atA > 0.5 ? s : 1.0 - s) * aG.z;
+  a = max(a, seen * uLoud * flare * mix(0.24, 0.62, w) * mix(1.0, 0.25, exp(-from * 12.0)) / sqrt(1.0 + 0.30 * n));
   if (up < 0.022) a *= through(P, v);
-  a *= 1.0 - 0.55 * day * smoothstep(0.995, 1.03, length(cross(P, v)));   // (a thread by day stands out against black space: less there)
+  a *= mix(0.45, 1.0, sqrt(max(1.0 - tv * tv, 0.0)));   // (seen along its length it would gather light)
   vec3 wire = mix(vec3(1.0, 0.76, 0.42), vec3(0.58, 0.33, 0.06), smoothstep(0.35, 0.85, bg)) * mix(vec3(1.0, 0.62, 0.42), vec3(1.0), smoothstep(0.0, 0.30, mu)) * (0.70 + 0.30 * sl);
   wire = mix(wire, vec3(1.0, 0.95, 0.84), 0.85 * shine);
   vec3 c = mix(mix(vec3(0.34, 0.60, 1.0), wire, day), uPal[int(aR.x + 0.5)], uWComm);
-  c = mix(c, vec3(1.0, 0.24, 0.12), clamp(r / 0.2, 0.0, 1.0));
+  c = mix(c, vec3(0.34, 0.50, 0.66), 0.8 * off);
+  c = mix(c, mix(vec3(1.0, 0.62, 0.20), vec3(1.0, 0.17, 0.06), smoothstep(0.10, 0.75, r)), smoothstep(0.0, 0.10, r));
   // the tip that grows, and the end that burns back, glow
-  float len = (s1 - s0) * aG.z, back = exp(-t * len * 22.0), fore = exp(-(1.0 - t) * len * 22.0), tip = max(fore * step(g, 0.999), max(back * step(0.001, s0), fore * step(0.001, rb - 0.25)));
+  float len = (s1 - s0) * aG.z, back = exp(-t * len * 22.0), fore = exp(-(1.0 - t) * len * 22.0), tip = max(fore * step(g, 0.999), step(0.001, burnt) * mix(back, fore, atA));
   a = min(a * (1.0 + 1.6 * tip), 1.0); c += 0.35 * tip;
 #ifdef BAND
   // the band: half its width (at least half a pixel of the screen) and a pixel's soft edge
@@ -1006,12 +1195,12 @@ void main() {
     return { p: new THREE.BufferAttribute(new Float32Array(p), 3), x };
   };
   const all = new THREE.Group(); all.name = 'routes'; group.add(all);
-  const X = D.b.map((b, k) => {
-    const g = new THREE.InstancedBufferGeometry(), s = strip(b.n), at = (n, a, w, u8) => { const q = new THREE.InstancedBufferAttribute(a, w, u8 === 1); g.setAttribute(n, q); return q; };
+  D.b.forEach(b => {
+    const g = new THREE.InstancedBufferGeometry(), s = strip(b.n), at = (n, a, w, u8) => g.setAttribute(n, new THREE.InstancedBufferAttribute(a, w, u8 === 1));
     g.setAttribute('position', s.p); g.setIndex(s.x); g.instanceCount = b.m;
-    at('aA', b.A, 3); at('aB', b.B, 3); at('aG', b.G, 4); at('aR', b.R, 4); at('aN', b.N, 4, 1); at('aF', b.F, 4); const x = at('aX', b.X.slice(), 4, 1);
+    at('aA', b.A, 3); at('aB', b.B, 3); at('aG', b.G, 4); at('aR', b.R, 4); at('aN', b.N, 4, 1); at('aI', b.I, 3);
     const o = PAGE ? new THREE.Mesh(g, thread) : new THREE.LineSegments(g, thread);
-    o.name = 'routes ' + b.n; o.frustumCulled = false; o.renderOrder = 6.4; all.add(o); return x;
+    o.name = 'routes ' + b.n; o.frustumCulled = false; o.renderOrder = 6.4; all.add(o);
   });
 
   // ================= the bright ones =================
@@ -1038,12 +1227,12 @@ void main() {
   vec3 P = arcPos(aA, aB, s, aG), T = arcPos(aA, aB, min(s + 0.008, 1.0), aG) - arcPos(aA, aB, max(s - 0.008, 0.0), aG), V = uEye - P;
   float d = length(V); vec3 v = V / d, sd = cross(T, v); float unit = uPx.y * d;
   // half the core's width and the glow's reach; near the ground at both ends it draws in
-  float c = max(0.42 * uR * (1.0 - 0.5 * uFan), mix(0.95, 0.42, uFan) * unit), gl = c + max(2.4 * uR, 3.8 * unit) * (1.0 - 0.40 * uFan), W = gl + uPx.x * d;
+  float c = max(0.42 * uR * (1.0 - 0.5 * uFan), mix(0.95, 0.42, uFan) * unit) * (1.0 + 0.45 * uStep), gl = c + max(2.4 * uR, 3.8 * unit) * (1.0 - 0.40 * uFan), W = gl + uPx.x * d;
   float head = step(g, 0.9999) * exp(-togo * 60.0) * (1.0 - 0.5 * uFan);
   float cut = tail(togo, g); head *= cut;
   P += sd / max(length(sd), 1e-7) * position.y * W;
   vX = vec4(position.y * W, c * (1.0 + 0.25 * head), gl, uPx.x * d);
-  vK = vec3(s * aG.z + aQ.w * 7.0 - uTime * 0.055, head, smoothstep(-0.14, 0.12, dot(normalize(P), uSun)) * (1.0 - 0.5 * uDim));
+  vK = vec3(s * aG.z + aQ.w * 7.0 - uTime * mix(0.055, 0.095, uStep), head, smoothstep(-0.14, 0.12, dot(normalize(P), uSun)) * (1.0 - 0.5 * uDim));
   // a fan's threads are fine and half clear, leave their hub thin, and come up where they land and where the sun or the eye
   // catches them; over a cloud or a desert by day a line is a deeper shade of its colour
   vec3 t1 = T / max(length(T), 1e-7); float tl = dot(t1, uSun), tv = dot(t1, v), sl = sqrt(max(1.0 - tl * tl, 0.0)), shine = pow(max(sl * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), 60.0) * vK.z;
@@ -1051,17 +1240,19 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * 0.001, 1.0);
 }`,
       fs: `
-uniform float uHA, uFan; uniform vec3 uCol; varying vec4 vX, vF; varying vec3 vK;
+uniform float uHA, uFan, uStep; uniform vec3 uCol; varying vec4 vX, vF; varying vec3 vK;
 void main() {
   float x = length(vec2(vX.x, max(vX.y - vF.y, 0.0))), core = clamp((vX.y - x) / vX.w + 0.5, 0.0, 1.0), q = clamp((x - vX.y) / (vX.z - vX.y), 0.0, 1.0), glow = (1.0 - q) * (1.0 - q); glow *= glow;
-  // a pulse every 0.22 of a radian, its tail behind it
-  float u = fract(vK.x / 0.22), pulse = exp(-min((1.0 - u) * 20.0, u * 90.0));
+  // a pulse every 0.22 of a radian, its tail behind it; along a path fewer, larger and with a long tail: they say which way it goes
+  float u = fract(vK.x / mix(0.22, 0.50, uStep)), pulse = exp(-min((1.0 - u) * mix(20.0, 11.0, uStep), u * mix(90.0, 130.0, uStep)));
   float lit = 1.0 + (pulse * (1.0 - 0.5 * uFan) + 1.5 * vK.y) * 0.9, day = vK.z;
   // by night the glow is light; by day, when light alone would be lost on a cloud or a desert, a deeper shade of its own colour
   float m = 0.85 * min(uCol.r, min(uCol.g, uCol.b)); vec3 deep = (uCol - m) / (max(uCol.r, max(uCol.g, uCol.b)) - m) * 0.58;
   vec3 c = mix(mix(uCol, vec3(1.0), 0.40 * core * (1.0 - 0.6 * uFan)), deep, vF.w * mix(0.30, 1.0, uFan)), g = mix(uCol * min(lit, 1.8), uCol * uCol * 0.30 + uCol * 0.55 * (lit - 1.0), day * 0.85);
   c = mix(c, vec3(1.0, 0.98, 0.94), max(0.75 * vF.z, 0.40 * min(pulse + vK.y, 1.0)) * core); g = mix(g, deep, vF.w);
-  float ac = core * mix(0.86, 0.96, day), ag = glow * (1.0 - core) * (mix(0.42, 0.62, day) + 0.25 * vF.w) * (1.0 - 0.55 * uFan), k = uHA * uA * vF.x;
+  // (a path by day lies in a soft dark halo, so that it stands out from any ground)
+  g = mix(g, vec3(0.010, 0.014, 0.040) + deep * 0.10 + uCol * 0.5 * pulse, 0.85 * uStep * day);
+  float ac = core * mix(0.86, 0.96, day), ag = glow * (1.0 - core) * (mix(0.42, 0.62, day) + 0.25 * vF.w * (1.0 - uStep)) * (1.0 - 0.55 * uFan), k = uHA * uA * vF.x;
   gl_FragColor = vec4((c * ac * mix(lit, 1.0, 0.6) + g * ag) * k, (ac + ag * mix(0.25, 1.0, day)) * k);
 }` });
     // what lies on the ground below it: by day its shadow, cast a little way along the sun's rays, by night its glow; and
@@ -1141,33 +1332,22 @@ void main() {
   }
   function hlScale(k) { scale = k; for (const key in HL) if (HL[key].o) HL[key].m.u.uR.value = (HL[key].o.radius || 0.002) * k; }
 
-  // explore's closures: only the routes of the airports whose byte changed are written
-  const on = new Uint8Array(NET.N);
-  function closed(r) {
-    let hit = 0;
-    for (let i = 0; i < NET.N; i++) {
-      const v = r[i] ? 1 : 0; if (v === on[i]) continue;
-      on[i] = v;
-      for (let j = NET.adjS[i]; j < NET.adjS[i + 1]; j++) { const w = D.at[j], a = X[w & 1].array; for (let c = (w >> 1 & 31), q = w >>> 6; c >= 0; c--, q += 4) a[q] = 255 * v; hit |= 1 << (w & 1); }
-    }
-    X.forEach((x, b) => { if (hit >> b & 1) x.needsUpdate = true; });
-  }
   const show = (k, p, a) => { const h = HL[k]; if (!h || !h.pairs) return; h.m.u.uProg.value = p; h.m.u.uHA.value = a; h.low.visible = h.top.visible = a > 0.003 && p > 0.001; };
   let sent = false;
   function update(S) {
-    NETGL.update(NU, S); const x = S.world_x > 0.5;
-    uWeave.value = S.world_routes; uA0.value = S.world_route_a;
+    NETGL.update(NU, S, W); const x = S.world_x > 0.5;
+    uWeave.value = S.world_routes; uA0.value = S.world_route_a * (x ? 1 - 0.55 * Math.max(S.world_wdeg, S.world_wbtw) : 1);   // (explore's colours are the airports': the lines step back)
     all.visible = !sent || (S.world_routes > 0.0001 && S.world_route_a > 0.001); sent = true;   // (drawn once, showing nothing, so that its buffers are on the card before the chapter that needs them)
     show('ex', S.world_ex, x ? 0 : S.world_ex_a); show('ams', S.world_ams, x ? 0 : S.world_ams_a); show('anc', S.world_anc, x ? 0 : S.world_anc_a);
     show('path', S.world_path, x ? 0 : S.world_path_a * 0.8); show('sel', S.world_selp, x ? 0.9 : 0); show('xpath', S.world_path, x ? 0.8 : 0);
   }
-  return { group, update, look: (r, cam) => NETGL.look(W, r, cam), closed, highlight, hlScale, thread };
+  return { group, update, look: (r, cam) => NETGL.look(W, r, cam), highlight, hlScale, thread };
 };
 
 // the load's steps: how crowded the network is, everywhere; then every route put into its bucket
-ROUTES.D = { b: null, at: null };
+ROUTES.D = { b: null };
 ROUTES.prep = (() => {
-  const { NET } = AIRNET, G = 64, D = ROUTES.D; let e = 0, step = 0, den = null, soft = null, w = null, of = null;
+  const { NET } = AIRNET, G = 64, D = ROUTES.D; let e = 0, step = 0, den = null, soft = null, w = null, of = null, trunk = null;
   // the number of pieces that keep a drawn route near its curve: for its climb and for its way round the globe, more where it
   // climbs steeply. They come in parts of a few pieces, of the size that wastes fewer. Together 150,000 pieces on a page,
   // 60,000 in a headset
@@ -1179,7 +1359,7 @@ ROUTES.prep = (() => {
     return G * (G * f + q(v)) + q(u);
   };
   return ms => {
-    const t0 = performance.now(), { P, E, eu, ev, deg, maxDeg, comm, rndFlag, wave } = NET, { route: { th, lift }, gh } = ARCS.make({}), late = () => performance.now() - t0 > ms;
+    const t0 = performance.now(), { P, E, eu, ev, deg, maxDeg, comm } = NET, { route: { th, lift }, gh } = ARCS.make({}), late = () => performance.now() - t0 > ms;
     const at = (e, s) => { const u = 3 * eu[e], v = 3 * ev[e], t = th[e], sn = Math.sin(t) || 1e-6, a = Math.sin((1 - s) * t) / sn, b = Math.sin(s * t) / sn; return cell(a * P[u] + b * P[v], a * P[u + 1] + b * P[v + 1], a * P[u + 2] + b * P[v + 2]); };
     if (step === 0) {
       if (!den) den = new Float32Array(6 * G * G);
@@ -1191,14 +1371,16 @@ ROUTES.prep = (() => {
       }
       den = null; e = 0; step = 1; return false;
     }
-    if (step === 1) {   // its bucket and its place there
+    if (step === 1) {   // which are the trunk routes: long ones between busy airports, a few hundred; then each one's bucket and its place there
+      const of_ = e => Math.sqrt(deg[eu[e]] * deg[ev[e]]) * (0.30 + 0.70 * Math.min(1, th[e] / 0.8)), ord = Array.from({ length: E }, (_, i) => i), v = Float32Array.from(ord, of_);
+      ord.sort((a, b) => v[b] - v[a]); trunk = new Float32Array(E); ord.forEach((i, k) => { const x = Math.min(1, Math.max(0, (700 - k) / 500)); trunk[i] = x * x * (3 - 2 * x); });
       w = new Uint8Array(E); of = new Uint32Array(E); const m = NS.map(() => 0);
       for (let i = 0; i < E; i++) {
         const l = Math.floor(lift[i]), up = Math.max(l >> 4, l & 15), n = Math.min(60, Math.ceil(Math.sqrt(OFF[0] * (ARCS.cruise(th[i]) + lift[i] - l) * (1 + OFF[2] * up) + OFF[1] * th[i] * th[i])) + (up ? OFF[3] : 0)), k = many(n, 1) < many(n, 0) ? 1 : 0;
         w[i] = many(n, k) / NS[k]; of[i] = m[k] << 1 | k; m[k] += w[i];
       }
-      D.b = NS.map((n, k) => ({ n, m: m[k], A: new Float32Array(3 * m[k]), B: new Float32Array(3 * m[k]), G: new Float32Array(4 * m[k]), R: new Float32Array(4 * m[k]), N: new Uint8Array(4 * m[k]), F: new Uint8Array(4 * m[k]), X: new Uint8Array(4 * m[k]) }));
-      D.at = new Uint32Array(2 * E); D.fill = NET.adjS.slice(0, NET.N); D.rng = AIRNET.mulberry(3); step = 2; return false;
+      D.b = NS.map((n, k) => ({ n, m: m[k], A: new Float32Array(3 * m[k]), B: new Float32Array(3 * m[k]), G: new Float32Array(4 * m[k]), R: new Float32Array(4 * m[k]), N: new Uint8Array(4 * m[k]), I: new Float32Array(3 * m[k]) }));
+      D.rng = AIRNET.mulberry(3); step = 2; return false;
     }
     if (step === 2) {
       while (e < E) {
@@ -1211,12 +1393,11 @@ ROUTES.prep = (() => {
           // its weight: a trunk route between hubs 1, a hop between two small ones near 0; its turn: the busy ones a little sooner
           b.R[q] = comm[u] === comm[v] ? comm[u] : 10; b.R[q + 1] = Math.min(1, 0.55 * sm * (2 - sm) + 0.75 * Math.sqrt(d)); b.R[q + 2] = Math.min(1, r * (1.05 - 0.35 * Math.sqrt(deg[u] / maxDeg))); b.R[q + 3] = 64 * j * b.n + n * b.n;
           for (let c = 0; c < 4; c++) { const s = Math.min(0.97, Math.max(0.03, c / 3)); b.N[q + c] = Math.round(Math.log2(1 + soft[at(e, flip ? 1 - s : s)]) / 16 * 255); }
-          b.F[q] = rndFlag[u]; b.F[q + 1] = rndFlag[v]; b.F[q + 2] = wave[u]; b.F[q + 3] = wave[v]; b.X[q + 2] = Math.round(255 * NETGL.h1(u)); b.X[q + 3] = Math.round(255 * NETGL.h1(v));
+          b.I[3 * k] = u + 0.96 * deg[u] / maxDeg; b.I[3 * k + 1] = v + 0.96 * deg[v] / maxDeg; b.I[3 * k + 2] = trunk[e];
         }
-        D.at[D.fill[u]++] = 4 * k0 << 6 | n - 1 << 1 | kind; D.at[D.fill[v]++] = 4 * k0 + 1 << 6 | n - 1 << 1 | kind;   // (where closed() writes for each of an airport's routes)
         e++; if (!(e & 255) && late()) return false;
       }
-      soft = w = of = null; step = 3;
+      soft = w = of = trunk = null; step = 3;
     }
     return true;
   };
@@ -1224,18 +1405,19 @@ ROUTES.prep = (() => {
 
 // The airports (src/SPEC.md): each a small bead of light, a pearl by day and warm white by night, that gives way to a tiny
 // airfield as you lean in; over it a slender needle of glass as high as the airport's routes, or its betweenness; the
-// needles' shadows and beacons; the ring round the picked one, the flare and the red cross of a closing one; and the
-// picking. The airfields and their buildings lie on the ground, under the clouds; the beads shine through thin ones. The
+// needles' shadows and beacons; the ring round the picked one; the flare, the ring of light over the ground and the red cross
+// of a closing one; and the picking. The ten first needles are broad and bright, the next hundred slimmer, the rest faint. The airfields and their buildings lie on the ground, under the clouds; the beads shine through thin ones. The
 // colours, who is closed and the sizes in pixels are the network's own (NETGL, sets/routes.js).
 //   PORTS(W) -> { group, update, look, closed, onPath, tall(i), pick(ray) }
 // Every part is drawn by instances in one order, the busiest airport first (PORTS.D.ord), so a part for the hubs alone is
 // the same buffers with fewer instances.
 const PORTS = W => {
+  const TALL = 0.35;   // the tallest tower, radii
   const { NET } = AIRNET, { PAGE, mat } = W, D = PORTS.D, { N } = NET, NU = NETGL.make(W), group = new THREE.Group();
   const OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
   const inst = (a, w) => new THREE.InstancedBufferAttribute(a, w);
-  const AT = { aP: inst(D.P, 4), aN: inst(D.N, 3), aV: inst(D.V, 4), aS: inst(D.S, 4), aC: inst(D.C, 2), aF: inst(D.F.slice(), 4) };
-  const uSel = { value: -1 }, nu = u => Object.assign({ uSel }, NU, u);
+  const AT = { aP: inst(D.P, 4), aN: inst(D.N, 3), aV: inst(D.V, 4), aS: inst(D.S, 4), aC: inst(D.C, 4), aF: inst(D.F.slice(), 1) };
+  const uSel = { value: -1 }, uTall = { value: TALL }, nu = u => Object.assign({ uSel, uTall }, NU, u);
   const geo = (pos, idx, n, names) => {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); if (idx) g.setIndex(idx);
     for (const k of names) g.setAttribute(k, AT[k]); g.instanceCount = n; return g;
@@ -1243,28 +1425,33 @@ const PORTS = W => {
   const mesh = (name, g, m, order) => { const o = new THREE.Mesh(g, m); o.name = name; o.renderOrder = order; o.frustumCulled = false; group.add(o); return o; };
   // what every airport's program reads: aP its place and its ground's height, aN the ground's slope there; aV how many
   // routes (log), how central (root), both again as shares of the largest; aS its turn to light up, its own number, its
-  // airfield's size, its runways (1 to 4) and their direction (0 to 1); aC its community, its index; aF closed at random, its
-  // quarter of the most central, closed by hand, its place on the path (1 the first)
+  // airfield's size, its runways (1 to 4) and their direction (0 to 1); aC its community, its index, its standing
+  // among the towers by routes and by betweenness (1 the ten first, 0 from the five hundredth on); aF its place on
+  // the path (1 the first, 0 none)
   const HEAD = NETGL.GLSL + `
-attribute vec4 aP, aV, aS, aF; attribute vec3 aN; attribute vec2 aC; uniform float uSel;
-struct Port { vec3 col; float bright, r, iso, reached; };
+attribute vec4 aP, aV, aS; attribute float aF; attribute vec3 aN; attribute vec4 aC; uniform float uSel, uTall;
+struct Port { vec3 col; float bright, r, off, left, iso, reached; };
 Port port() {
   Port o; o.col = mix(vec3(0.80, 0.90, 1.0), degRamp(aV.x), uWDeg); o.col = mix(o.col, btwRamp(aV.y), uWBtw); o.col = mix(o.col, uPal[int(aC.x + 0.5)], uWComm);
-  o.reached = step(0.5, aF.w) * clamp((uPathProg - aF.w + 1.35) / 0.35, 0.0, 1.0) * uFocus;
+  o.reached = step(0.5, aF) * clamp((uPathProg - aF + 1.35) / 0.35, 0.0, 1.0) * uFocus;
   o.col = mix(o.col, vec3(0.74, 0.68, 1.0), o.reached); o.bright = mix(1.0, 0.26 + 0.98 * o.reached, uFocus);
-  o.r = shut(aF.xyz, aS.y); o.iso = uIso < -0.5 ? 1.0 : abs(aC.x - uIso) < 0.5 ? 1.0 : 0.0; return o;
+  vec3 q = net(aC.y); o.r = q.x; o.off = q.y; o.left = q.z; o.iso = uIso < -0.5 ? 1.0 : abs(aC.x - uIso) < 0.5 ? 1.0 : 0.0; return o;
 }
 // a tower's height now: it grows in its own turn
 float grow(float x) { float u = clamp(x * 1.3 - 0.3 * aS.y, 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
-float towerH(float iso) { return (0.4 * aV.z * grow(uDegH) + 0.4 * aV.w * grow(uBtwH)) * iso; }
+float towerH(float iso) { return uTall * (aV.z * grow(uDegH) + aV.w * grow(uBtwH)) * iso; }
+// its standing among them now: the ten tallest broad and bright, the next hundred slim and quieter, the rest thin and faint
+float first() { return max(aC.z * uDegH, aC.w * uBtwH) / max(max(uDegH, uBtwH), 1e-3); }
 // (slimmer as you come near: from afar a tower must be some pixels wide to be seen)
-float towerW(float d) { return (0.0010 + 0.0036 * sqrt(max(aV.z, aV.w))) * mix(0.42, 1.0, smoothstep(0.10, 1.5, d)); }
+float towerW(float d, float k) { return (0.0008 + 0.0014 * k + 0.0032 * k * k * k * k) * mix(0.42, 1.0, smoothstep(0.10, 1.5, d)) * mix(0.22, 1.0, uTall / ${TALL.toFixed(2)}); }
 // a beacon: a soft flash every two seconds
 float beacon() { float x = fract(uTime * 0.45 + aS.y * 3.0); return smoothstep(0.0, 0.07, x) * exp(-x * 3.5); }
 // it lights up in its turn; and how wide its airfield is in the picture: it comes in on the ground below the bead, and the bead
 // gives way once it can be read
 float lit() { return clamp((uReveal * 1.12 - aS.x) / 0.12, 0.0, 1.0); }
-float wide(float d) { return aS.z / (uPx.y * d); }
+// (many times life size from afar, or none would be seen; the nearer the viewer, the nearer to its true size)
+float field(float d) { return aS.z * mix(0.40, 1.0, smoothstep(0.03, 0.34, d)); }
+float wide(float d) { return field(d) / (uPx.y * d); }
 void frame(vec3 p, out vec3 e, out vec3 n) { e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)); n = cross(p, e); }
 `;
 
@@ -1272,49 +1459,50 @@ void frame(vec3 p, out vec3 e, out vec3 n) { e = normalize(vec3(p.z, 0.0, -p.x) 
   const square = PAGE ? [[-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], [0, 1, 2, 2, 1, 3]] : [[-1, -1, 0, 3, -1, 0, -1, 3, 0], [0, 1, 2]];   // (a headset's: one triangle round it)
   const marks = mat('airports', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide,
     vs: HEAD + `
-varying vec2 vQ; varying vec4 vC, vM, vK; varying vec3 vL; varying float vX;
+varying vec2 vQ, vX; varying vec4 vC, vM, vK; varying vec3 vL;
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vQ = vec2(0.0); vC = vM = vK = vec4(0.0); vL = vec3(0.0); vX = 0.0;
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vQ = vX = vec2(0.0); vC = vM = vK = vec4(0.0); vL = vec3(0.0);
   float x = lit(); vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004), V = uEye - P; float d = length(V); vec3 v = V / d; float f = dot(p, v);
   if (x <= 0.0 || f < -0.02) return;
-  Port o = port(); float unit = uPx.y * d, sel = step(abs(aC.y - uSel), 0.5), z = sqrt(aV.z), up = towerH(o.iso);
+  Port o = port(); float unit = uPx.y * d, sel = step(abs(aC.y - uSel), 0.5), z = mix(sqrt(aV.z), aV.y, uWBtw), told = max(uWDeg, uWBtw) * uXrm, up = towerH(o.iso);   // (coloured by betweenness, they are as large as that; explore's colours make them larger)
   // it pops up a little too large, with a flash, and settles
   float y = x - 1.0, pop = 1.0 + 2.9 * y * y * y + 1.9 * y * y, flash = smoothstep(0.0, 0.25, x) * (1.0 - smoothstep(0.25, 1.0, x));
-  // as it closes it flares, then goes out under a red cross
-  float flare = smoothstep(0.0, 0.10, o.r) * (1.0 - smoothstep(0.14, 0.62, o.r)), gone = smoothstep(0.40, 0.75, o.r);
-  float rm = max(beadR(d, z) * pop * (1.0 + 0.5 * o.reached) * (1.0 + 0.25 * sel), 0.9 * uPx.x * d), open = smoothstep(11.0, 26.0, wide(d)) * x;
-  float cross_ = gone * max(1.25 * rm, 5.0 * unit), rs = max(rm * 1.5 + 3.0 * unit, aS.z * 1.35 * open), glow = 3.2 * rm + 1.5 * unit;
-  float Q = max(max(glow * (1.0 + flash + 1.2 * flare), cross_ * 2.4), sel * (rs + 3.0 * unit));
+  // as it closes it flares, glows while its routes burn back into it, and goes out under a red cross
+  float flare = smoothstep(0.0, 0.08, o.r) * (1.0 - 0.45 * smoothstep(0.10, 0.45, o.r)) * (1.0 - smoothstep(0.80, 1.0, o.r)), gone = smoothstep(0.78, 1.0, o.r);
+  float rm = max(beadR(d, z) * (1.0 + told * (0.30 + 0.75 * z)) * pop * (1.0 + 0.5 * o.reached) * (1.0 + 0.25 * sel), 0.9 * uPx.x * d), open = smoothstep(11.0, 26.0, wide(d)) * x;
+  float cross_ = gone * (3.6 + 4.6 * z) * unit, rs = max(rm * 1.5 + 3.0 * unit, field(d) * 1.35 * open), glow = 3.2 * rm + 1.5 * unit;
+  float Q = max(max(glow * (1.0 + flash + 1.2 * flare), cross_ * 3.0), sel * (rs + 3.0 * unit));
   vec3 e, n; frame(p, e, n); vQ = position.xy * Q; P += e * vQ.x + n * vQ.y;
   // (a picked one, one on the path and one that is closed are seen through the clouds)
   float clear = max(max(sel, o.reached), step(0.01, o.r));
-  vC = vec4(o.col, smoothstep(-0.02, 0.16, f) * o.bright * mix(0.10, 1.0, o.iso) * min(x * 3.0, 1.0) * mix(through(P, v), 1.0, clear * 0.85));
+  vC = vec4(o.col, smoothstep(-0.02, 0.16, f) * o.bright * mix(0.10, 1.0, o.iso) * min(x * 3.0, 1.0) * mix(through(P, v), 1.0, clear * 0.85) * (o.r > 0.0 ? 1.0 : mix(0.30, 1.0, o.left) * (1.0 - 0.45 * o.off)));   // (it shines with the routes it still has)
   vM = vec4(rm, uPx.x * d, (1.0 - open) * (1.0 - 0.55 * smoothstep(0.002, 0.02, up)), flash); vK = vec4(flare, gone, sel * rs, clamp(max(uWDeg, max(uWBtw, max(uWComm, o.reached))), 0.0, 1.0));
-  vL = vec3(dot(uSun, e), dot(uSun, n), dot(p, uSun)); vX = cross_;
+  vL = vec3(dot(uSun, e), dot(uSun, n), dot(p, uSun)); vX = vec2(cross_, o.off * step(o.r, 0.0));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * mix(0.0035, 0.0012, open), 1.0);
 }`,
     fs: `
-varying vec2 vQ; varying vec4 vC, vM, vK; varying vec3 vL; varying float vX;
+varying vec2 vQ, vX; varying vec4 vC, vM, vK; varying vec3 vL;
 void main() {
   float r = length(vQ), px = vM.y, rm = vM.x, t = r / rm, night = 1.0 - smoothstep(-0.10, 0.28, vL.z), w = vK.w, big = smoothstep(1.5, 4.0, rm / px);
   vec3 tint = vC.rgb, amber = mix(vec3(1.0, 0.70, 0.36), tint, w * 0.9);
   float edge = max(px, 0.30 * rm), disc = clamp((rm - r) / edge + 0.5, 0.0, 1.0), g = max(1.0 - r / (rm * 3.2 + 1.5 * px), 0.0);
   // by day: a small round bead, warm white with an amber rim, lit from the sun's side, its soft shadow away from it
   float lam = clamp(dot(vec3(vQ / rm, sqrt(max(1.0 - t * t, 0.0))), vL), 0.0, 1.0);
-  vec3 dc = mix(mix(vec3(1.0, 0.975, 0.92), tint, w * 0.80), mix(vec3(1.0, 0.74, 0.36), tint * 0.75, w), smoothstep(0.55, 1.10, t)) * mix(1.0, 0.80 + 0.28 * lam, big);
+  vec3 dc = mix(mix(vec3(1.0, 0.975, 0.92), tint, w * 0.92), mix(vec3(1.0, 0.74, 0.36), tint * 0.60, w), smoothstep(0.55, 1.10, t)) * mix(1.0, 0.80 + 0.28 * lam, big);
   vec2 q = vQ + vL.xy * rm * 0.8; float sh = 0.55 * exp(-dot(q, q) / (rm * rm * 1.7 + px * px)) * (1.0 - disc);
   vec4 dy = vec4(dc * disc + amber * g * g * g * 0.10, max(disc, sh));
   // by night: a light, whiter than the towns' and set off from their glow by a little dark round it
-  vec4 nt = vec4(mix(amber, vec3(1.0, 0.96, 0.88), 1.0 - smoothstep(0.55, 1.15, t)) * mix(disc, exp(-t * t * 1.3), 0.45) + amber * g * g * g * 0.42, max(disc * 0.95, 0.62 * exp(-t * t * 0.35) * (1.0 - g * g * 0.4)));
+  vec4 nt = vec4(mix(amber, mix(vec3(1.0, 0.96, 0.88), tint, 0.55 * w), 1.0 - smoothstep(0.55 - 0.35 * w, 1.15, t)) * mix(disc, exp(-t * t * 1.3), 0.45) + amber * g * g * g * 0.42, max(disc * 0.95, 0.62 * exp(-t * t * 0.35) * (1.0 - g * g * 0.4)));
   vec4 o = mix(dy, nt, night) * (vM.z * (1.0 - vK.y));
+  o.rgb = mix(o.rgb, dot(o.rgb, vec3(0.3, 0.6, 0.1)) * vec3(0.42, 0.62, 0.86), 0.85 * vX.y);   // (cut off from the rest: cold)
   // the flash as it lights up: a ring that runs out
   o.rgb += mix(vec3(1.0, 0.93, 0.80), tint, w) * vM.w * ((1.0 - smoothstep(0.0, 0.35, abs(r / (rm * 3.2) - 1.15 + vM.w))) * 0.55 + g * g * 0.8);
   // it closes: a flare of red, white at its heart
   if (vK.x > 0.0) { float R = rm * 3.2 + 1.5 * px, l = max(1.0 - r / (R * (1.0 + 1.2 * vK.x)), 0.0); l *= l; o = mix(o, vec4(0.0), 0.7 * vK.x); o += vec4(mix(vec3(0.95, 0.09, 0.04), vec3(1.0, 0.66, 0.42), l * l) * l * 1.35, l * mix(0.8, 0.2, night)) * vK.x; }
-  // closed: a red cross where its light was, and the glow of its town gone
+  // closed: a red cross where its light was, an ember's glow round it, and the glow of its town gone
   if (vK.y > 0.0) {
-    vec2 c = vec2(vQ.x + vQ.y, vQ.y - vQ.x) * 0.70711; float R = vX, w1 = max(R * 0.17, 0.75 * px), s = min(max(abs(c.x) - w1, abs(c.y) - R), max(abs(c.y) - w1, abs(c.x) - R));
-    float x = clamp(0.5 - s / px, 0.0, 1.0) * vK.y, u = (1.0 - smoothstep(0.3, 2.4, r / R)) * vK.y * mix(0.28, 0.80, night); o = mix(o, vec4(0.0, 0.0, 0.0, 1.0), u); o = mix(o, vec4(0.98, 0.17, 0.10, 1.0), x);
+    vec2 c = vec2(vQ.x + vQ.y, vQ.y - vQ.x) * 0.70711; float R = vX.x, w1 = max(R * 0.13, 0.65 * px), s = min(max(abs(c.x) - w1, abs(c.y) - R), max(abs(c.y) - w1, abs(c.x) - R));
+    float x = clamp(0.5 - s / px, 0.0, 1.0) * vK.y, u = (1.0 - smoothstep(0.3, 2.4, r / R)) * vK.y * mix(0.28, 0.80, night), l = max(1.0 - r / (R * 3.0), 0.0); o = mix(o, vec4(0.0, 0.0, 0.0, 1.0), u); o.rgb += vec3(0.62, 0.07, 0.03) * l * l * vK.y * mix(0.10, 0.34, night); o = mix(o, vec4(0.93, 0.20, 0.11, 1.0), x);
   }
   // the picked one: a ring in three parts, turning slowly
   if (vK.z > 0.0) {
@@ -1326,6 +1514,37 @@ void main() {
 }` });
   mesh('airports', geo(square[0], square[1], N, ['aP', 'aV', 'aS', 'aC', 'aF']), marks, 6.2);
 
+  // ================= an airport closes: a ring of light runs out from it over the ground, the wider the busier it was =================
+  // its instances: the story's two rows of a hundred, then up to 64 that explore closes at once; drawn only while one runs
+  const RS = PAGE ? 72 : 40, RN = 264, rp = [], rx = [], rP = new Float32Array(4 * RN), rK = new Float32Array(3 * RN), ringAt = (k, i, kind) => { for (let c = 0; c < 4; c++) rP[4 * k + c] = D.P[4 * D.rank[i] + c]; rK[3 * k] = i; rK[3 * k + 1] = Math.sqrt(NET.deg[i] / NET.maxDeg); rK[3 * k + 2] = kind; };
+  for (let k = 0; k <= RS; k++) { const a = 2 * Math.PI * k / RS; rp.push(Math.cos(a), Math.sin(a), 0, Math.cos(a), Math.sin(a), 1); if (k < RS) rx.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 2, 2 * k + 1, 2 * k + 3); }
+  { const { rnd, tgt } = NETGL.rows(); rnd.forEach((i, k) => ringAt(k, i, 0)); tgt.forEach((i, k) => ringAt(100 + k, i, 1)); }
+  const ringG = new THREE.InstancedBufferGeometry(); ringG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rp), 3)); ringG.setIndex(rx); ringG.setAttribute('aP', inst(rP, 4)); ringG.setAttribute('aK', inst(rK, 3)); ringG.instanceCount = 200;
+  const ringM = mat('closing rings', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide, vs: NETGL.GLSL + `
+attribute vec4 aP; attribute vec3 aK; varying vec3 vX;   // aK: the airport's index, the root of its share of the most routes, which row (0 random, 1 the most central, 2 explore's)
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vX = vec3(0.0);
+  int k = int(aK.x + 0.5); vec4 n = state(k, 0) * 255.0, a = state(k, 2);
+  float r = aK.z < 0.5 ? turn(uRnd, (n.x - 1.0) / 99.0, ${NETGL.ROW.rnd.toFixed(2)}) : aK.z < 1.5 ? central(n.y) : uXrm * mix(a.x, 1.0, turn(uXt.x, a.w, uXt.y)), x = r / 0.86;
+  if (x <= 0.0 || x >= 1.0) return;
+  vec3 p = aP.xyz, e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)), m = cross(p, e);
+  float R = (0.022 + 0.150 * aK.y) * (1.0 - (1.0 - x) * (1.0 - x)), W = R * mix(0.60, 0.20, x), t = R - W * (1.0 - position.z);
+  vec3 q = p * cos(t) + (e * position.x + m * position.y) * sin(t), P = q * (1.0 + max(textureLod(tFlow, q, 0.0).b * 0.05, 0.0) + 0.0035), v = uEye - P; float d = length(v), f = dot(q, v) / d;
+  vX = vec3(position.z, (1.0 - x) * smoothstep(0.0, 0.10, x) * (0.40 + 0.60 * aK.y) * smoothstep(0.0, 0.20, f) * uLoud, smoothstep(-0.14, 0.12, dot(q, uSun)));
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.0);
+}`, fs: `
+varying vec3 vX;
+void main() {
+  // a sharp front, amber, and red dying away behind it
+  float y = vX.x, a = y * y * y * (1.0 - smoothstep(0.88, 1.0, y)) * vX.y * uA;
+  gl_FragColor = vec4(mix(vec3(0.95, 0.12, 0.04), vec3(1.0, 0.72, 0.38), y * y * y * y) * a, a * mix(0.0, 0.75, vX.z));
+}` });
+  const rings = mesh('closing rings', ringG, ringM, 6.3); let sent = false;
+  function closed(r) {
+    if (!NETGL.closed(W, r)) return;
+    W.shut.rings.forEach((i, k) => ringAt(200 + k, i, 2)); ringG.instanceCount = 200 + W.shut.rings.length; ringG.attributes.aP.needsUpdate = ringG.attributes.aK.needsUpdate = true;
+  }
+
   // ================= the airfields, as you lean in: on the ground, under the air and the clouds =================
   const field = mat('airfields', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide,
     vs: HEAD + `
@@ -1333,9 +1552,9 @@ varying vec2 vQ; varying vec4 vF, vM; varying vec3 vG, vP, vV; varying vec2 vS;
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vG = vP = vV = vec3(0.0); vQ = vS = vec2(0.0); vF = vM = vec4(0.0);
   vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004); float d = length(uEye - P), open = smoothstep(4.0, 9.0, wide(d)) * step(0.999, lit())${PAGE ? '' : ' * (1.0 - smoothstep(0.02, 0.25, uDegH + uBtwH))'}; if (open <= 0.0) return;
-  Port o = port(); vec3 e, n; frame(normalize(aN), e, n); vQ = position.xy * 1.45; P += (e * vQ.x + n * vQ.y) * aS.z; vP = P; vV = uEye - P;
+  Port o = port(); vec3 e, n; frame(normalize(aN), e, n); vQ = position.xy * 1.45; P += (e * vQ.x + n * vQ.y) * field(d); vP = P; vV = uEye - P;
   float mu = dot(p, uSun); vec3 cs = cloudAt(normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16))));   // (the clouds' shadow falls on it as on the ground)
-  vF = vec4(aS.w, aS.y, sqrt(aV.z), uPx.x * d / aS.z); vM = vec4(open * mix(0.10, 1.0, o.iso), 1.0 - smoothstep(0.35, 0.75, o.r), 1.0 - 0.56 * smoothstep(0.10, 0.9, cloudy(textureLod(tSky, cs, 1.0).b, cs)) * smoothstep(0.0, 0.12, mu), mu);
+  vF = vec4(aS.w, aS.y, sqrt(aV.z), uPx.x * d / field(d)); vM = vec4(open * mix(0.10, 1.0, o.iso), 1.0 - smoothstep(0.35, 0.75, o.r), 1.0 - 0.56 * smoothstep(0.10, 0.9, cloudy(textureLod(tSky, cs, 1.0).b, cs)) * smoothstep(0.0, 0.12, mu), mu);
   vG = textureLod(tCol, p, 3.0).rgb; vG *= vG;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + normalize(vV) * 0.0012, 1.0);
 }`,
@@ -1346,7 +1565,7 @@ float box2(vec2 q, vec2 h) { vec2 d = abs(q) - h; return length(max(d, 0.0)) + m
 float row(float x, float s) { return abs(fract(x / s + 0.5) - 0.5) * s; }
 void main() {
   float mu = vM.w, night = 1.0 - smoothstep(-0.08, 0.12, mu), e = vF.w, runs = floor(vF.x), ang = fract(vF.x) * 3.14159265, cs = cos(ang), sn = sin(ang), h = vF.y;
-  vec2 q = vec2(cs * vQ.x + sn * vQ.y, cs * vQ.y - sn * vQ.x); vec3 li = vec3(0.0); float W = max(0.030, 0.55 * e);
+  vec2 q = vec2(cs * vQ.x + sn * vQ.y, cs * vQ.y - sn * vQ.x); vec3 li = vec3(0.0); float W = max(0.022, 0.50 * e);
   float par = runs > 2.5 || (runs > 1.5 && h < 0.55) ? 1.0 : 0.0, ap = box2(q, vec2(0.26 + 0.12 * vF.z, 0.08 + 0.04 * vF.z)), near = ap;
   // the taxiways: one along the main runway, and its links
   float tx = min(box2(q - vec2(0.0, -0.17), vec2(0.70, 0.010)), box2(vec2(abs(abs(q.x) - 0.40) - 0.28, q.y + 0.24), vec2(0.010, 0.08)));
@@ -1361,12 +1580,12 @@ void main() {
     u.y -= off; rw = min(rw, box2(u, vec2(len, W)));
     // by night: its edges in white, its ends green, and the lights that run in to it
     if (night > 0.01) {
-      float dot_ = 0.011, x2 = row(u.x, 0.092), y2 = abs(abs(u.y) - W - 0.006), l = length(vec2(x2, y2)), on = step(abs(u.x), len), z = max(dot_, e * 0.75);
-      li += vec3(1.0, 0.86, 0.62) * on * (exp(-l * l / (z * z)) * dot_ / z * 2.2 + 0.05 * exp(-y2 * 28.0));
+      float dot_ = 0.009, x2 = row(u.x, 0.092), y2 = abs(abs(u.y) - W - 0.006), l = length(vec2(x2, y2)), on = step(abs(u.x), len), z = max(dot_, e * 0.75);
+      li += vec3(1.0, 0.82, 0.55) * on * (exp(-l * l / (z * z)) * dot_ / z * 1.1 + 0.035 * exp(-y2 * 28.0));
       float en = length(vec2(abs(abs(u.x) - len - 0.012), row(u.y, 0.025))); li += vec3(0.25, 1.0, 0.45) * step(abs(u.y), W + 0.01) * exp(-en * en / (z * z)) * dot_ / z * 1.6;
       float run = -u.x - len; if (run > 0.02 && run < 0.40) {
         float m = floor(run / 0.05 + 0.5), l2 = length(vec2(run - m * 0.05, u.y)), go = fract(uTime * 0.9 + m * 0.125);
-        li += vec3(0.85, 0.93, 1.0) * exp(-l2 * l2 / (z * z)) * dot_ / z * (0.5 + 3.5 * exp(-go * 9.0));
+        li += vec3(0.85, 0.93, 1.0) * exp(-l2 * l2 / (z * z)) * dot_ / z * (0.3 + 2.0 * exp(-go * 9.0));
       }
     }
   }
@@ -1385,7 +1604,7 @@ void main() {
   // ================= the towers: a needle of coloured glass, its edges cut (the hubs), a plain one (the others) =================
   const HUBS = PAGE ? 340 : 160, SMALL = PAGE ? N : D.ord.findIndex(i => Math.max(NET.deg[i] / NET.maxDeg, NET.btw[i] / NET.maxBtw) < 2.5 / NET.maxDeg);   // (a headset leaves out the stubs of one or two routes, a pixel high: their marks stand for them)
   const TFS = `
-varying vec3 vP, vV, vN; varying vec4 vC, vU;   // vU: across the face (-1 to 1), how high over its foot, its height, how far it is closed
+varying vec3 vP, vV, vN; varying vec4 vC, vU; varying float vK;   // vK: its standing; vU: across the face (-1 to 1), how high over its foot, its height, how far it is closed
 void main() {
   vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = 1.0 - smoothstep(-0.10, 0.14, mu), y = clamp(vU.y / vU.z, 0.0, 1.0);
   vec3 tint = vC.rgb * vC.rgb; tint = mix(vec3(dot(tint, vec3(0.30, 0.55, 0.15))), tint, 0.80 + 0.20 * night);
@@ -1403,7 +1622,7 @@ void main() {
   float y2 = y * y; c += (tint * (0.10 + 0.80 * y2 + 0.9 * smoothstep(0.90, 1.0, y)) + vec3(1.0, 0.86, 0.62) * 0.35 * y2 * y2) * (0.75 + 0.25 * abs(vU.x)) * mix(0.10, 1.25, night) * vC.a * alive;
   c = mix(c, c * 0.25 + vec3(0.60, 0.035, 0.02) * (0.3 + 0.7 * y), red * 0.85) * mix(0.18, 1.0, alive) * mix(0.45, 1.0, vC.a) * mix(0.35, 1.0, smoothstep(0.0, 0.014, vU.y));   // (and darker where it meets the ground)
   // (one sees a little of the ground through it, most at the foot)
-  gl_FragColor = vec4(finish(haze(c, p, v, mu, vU.y * 0.5)), uA * mix(mix(0.45, 0.86, smoothstep(0.0, 0.35, y)), 1.0, max(min(fr * 2.0 + gl, 1.0), max(red, edge))));
+  gl_FragColor = vec4(finish(haze(c, p, v, mu, vU.y * 0.5)), uA * mix(0.55, 1.0, vK) * mix(mix(0.30, 0.86, smoothstep(0.0, 0.45, y)), 1.0, max(min(fr * 2.0 + gl, 1.0), max(red, edge))));
 }`;
   // cut: how much of each corner is cut off (0: four plain sides). position: the shaft's corner across it, how high (0 to 1);
   // aE: the face's normal's angle, across the face, its slope at the tip
@@ -1418,20 +1637,25 @@ void main() {
   }
   const HUB = needle(PAGE ? 0.22 : 0), PLAIN = PAGE ? needle(0) : { p: [-1.1, -0.05, 0, 1.1, -0.05, 0, -0.45, 1, 0, 0.45, 1, 0], e: [0, -1, 9, 0, 1, 9, 0, -1, 9, 0, 1, 9], x: [0, 1, 2, 2, 1, 3] };
   const tower = (from, hubs) => mat(hubs ? 'towers' : 'small towers', { uniforms: nu({}), defines: hubs ? {} : { FROM: from }, more: { transparent: true }, vs: HEAD + `
-attribute vec3 aE; varying vec3 vP, vV, vN; varying vec4 vC, vU;
+attribute vec3 aE; varying vec3 vP, vV, vN; varying vec4 vC, vU; varying float vK;
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vC = vU = vec4(0.0);
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vC = vU = vec4(0.0); vK = 1.0;
 #ifdef FROM
   if (gl_InstanceID < FROM) return;
 #endif
   Port o = port(); float h = towerH(o.iso); if (h < 0.0006) return;
-  vec3 p = aP.xyz, e, n; frame(p, e, n); float a = aS.y * 6.2831853, cs = cos(a), sn = sin(a), w; vec3 x = e * cs + n * sn, z = n * cs - e * sn, B = p * (1.0 + aP.w); w = towerW(length(uEye - B)) * smoothstep(0.0, 0.012, h);
+  vec3 p = aP.xyz, e, n; frame(p, e, n); float a = aS.y * 6.2831853, cs = cos(a), sn = sin(a), w; vec3 x = e * cs + n * sn, z = n * cs - e * sn, B = p * (1.0 + aP.w); float k = first(), far = length(uEye - B); w = towerW(far, k) * smoothstep(0.0, 0.012, h);
   if (aE.z > 8.0) { vec3 v = normalize(uEye - B); x = normalize(cross(p, v)); z = v; }
   vec3 P = B + (x * position.x + z * position.z) * w + p * position.y * h;
   // its colour: from the ramp's low end at its foot to its own at its top
-  float y = clamp(position.y, 0.0, 1.0), low = mix(0.74, 1.0, y); vec3 c = o.col;
+  float y = clamp(position.y, 0.0, 1.0), low = mix(0.60, 1.0, y); vec3 c = o.col;
   c = mix(c, degRamp(aV.x * low), uWDeg * (1.0 - o.reached)); c = mix(c, btwRamp(aV.y * low), uWBtw * (1.0 - o.reached)); c = mix(c, uPal[int(aC.x + 0.5)], uWComm);
-  vC = vec4(c, o.bright); vU = vec4(aE.y, y * h, h, o.r);
+  // (with no colour chosen a tower still has its own ramp's: what its height says)
+  float plain = 1.0 - max(max(uWDeg, uWBtw), max(uWComm, o.reached)), byB = uBtwH / max(uDegH + uBtwH, 1e-3);
+  c = mix(c, mix(degRamp(aV.x * low), btwRamp(aV.y * low), byB), 0.85 * plain);
+  // (the lesser ones, and those whose foot is round the edge of the globe, step back)
+  k = mix(0.30, 1.0, smoothstep(0.0, 0.85, k)) * mix(0.45, 1.0, smoothstep(-0.10, 0.10, dot(p, uEye - B) / far)); vK = k;
+  vC = vec4(c, o.bright * k); vU = vec4(aE.y, y * h, h, o.r);
   vN = aE.z > 8.0 ? z * 0.8 + x * aE.y * 0.6 : x * cos(aE.x) + z * sin(aE.x) + p * aE.z;
   vP = P; vec4 q = modelMatrix * vec4(P, 1.0); vV = uEye - P; gl_Position = projectionMatrix * viewMatrix * q;
 }`, fs: TFS });
@@ -1449,21 +1673,21 @@ void main() {
   Port o = port(); float h = towerH(o.iso); vec3 p = aP.xyz, P; if (h < 0.004) return;
   if (position.z < 0.5) {
     float mu = dot(p, uSun), day = smoothstep(0.03, 0.16, mu); if (day <= 0.0) return;
-    vec3 s = normalize(p * mu - uSun); float w = towerW(length(uEye - p)), L = atan(h * sqrt(max(1.0 - mu * mu, 0.0)) / (mu + h)), t = position.x * min(L, 0.45);
+    vec3 s = normalize(p * mu - uSun); float w = towerW(length(uEye - p), first()), L = atan(h * sqrt(max(1.0 - mu * mu, 0.0)) / (mu + h)), t = position.x * min(L, 0.45);
     vec3 q = p * cos(t) + s * sin(t), sd = cross(q, s); float soft = w * 0.9 + t * 0.045;
     P = q * (1.0 + max(textureLod(tFlow, q, 0.0).b * 0.05, aP.w * (1.0 - position.x)) + 0.0010) + sd * position.y * (w * mix(1.0, 0.6, position.x) + soft);
-    vX = vec4(position.y, position.x, day * o.iso * w / (w + 0.55 * soft), 0.0);
+    vX = vec4(position.y, position.x, day * o.iso * mix(0.35, 1.0, first()) * w / (w + 0.55 * soft), 0.0);
   } else {
-    float k = smoothstep(0.10, 0.16, h); if (k <= 0.0) return;
+    float k = smoothstep(0.25, 0.40, h / uTall); if (k <= 0.0) return;
     P = p * (1.0 + aP.w + h); vec3 v = uEye - P; float d = length(v); v /= d; vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), v)), b = cross(v, a);
-    P += (a * position.x + b * position.y) * max(5.0 * uPx.y * d, 0.0045) + v * 0.004; vX = vec4(position.xy, k * (0.10 + 0.90 * beacon()) * (1.0 - 0.8 * smoothstep(-0.05, 0.15, dot(p, uSun))), 1.0);
+    P += (a * position.x + b * position.y) * max(4.0 * uPx.y * d, 0.0130 * uTall) + v * 0.004; vX = vec4(position.xy, k * (0.10 + 0.90 * beacon()) * (1.0 - 0.8 * smoothstep(-0.05, 0.15, dot(p, uSun))), 1.0);
   }
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.0);
 }`, fs: `
 varying vec4 vX;
 void main() {
   if (vX.w > 0.5) { float g = max(1.0 - length(vX.xy), 0.0); gl_FragColor = vec4(vec3(1.0, 0.13, 0.08) * g * g * g * vX.z * uA, 0.0); return; }
-  float q = 1.0 - vX.x * vX.x, a = q * q * vX.z * (1.0 - smoothstep(0.55, 1.0, vX.y)) * 0.85 * uA; gl_FragColor = vec4(0.0, 0.004 * a, 0.012 * a, a);
+  float q = 1.0 - vX.x * vX.x, a = q * q * vX.z * (1.0 - smoothstep(0.30, 1.0, vX.y)) * 0.55 * uA; gl_FragColor = vec4(0.0, 0.004 * a, 0.012 * a, a);
 }` });
   const shadows = mesh('tower shadows', geo(sp, sx, HUBS, ['aP', 'aV', 'aS', 'aC', 'aF']), shade, 1.5);
 
@@ -1482,7 +1706,7 @@ void main() {
 attribute vec4 aE; varying vec3 vP, vV, vN; varying vec4 vX; varying float vC;
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vX = vec4(0.0); vC = 1.0;
-  vec3 p = aP.xyz, B = p * (1.0 + aP.w + 0.0004); float d = length(uEye - B), F = aS.z, z = sqrt(aV.z), open = smoothstep(7.0, 15.0, wide(d)) * step(0.999, lit());
+  vec3 p = aP.xyz, B = p * (1.0 + aP.w + 0.0004); float d = length(uEye - B), F = field(d), z = sqrt(aV.z), open = smoothstep(7.0, 15.0, wide(d)) * step(0.999, lit());
   Port o = port(); open *= 1.0 - smoothstep(0.002, 0.015, towerH(o.iso)); if (open <= 0.0 || aE.w > z || o.iso < 0.5) return;
   float ang = fract(aS.w) * 3.14159265, cs = cos(ang), sn = sin(ang); vec3 up = normalize(aN), e, n; frame(up, e, n);
   vec3 x = e * cs + n * sn, y = n * cs - e * sn, P = B + (x * position.x + y * position.y) * F + p * (position.z * open * F - 0.0002);
@@ -1504,9 +1728,8 @@ void main() {
 
   // ================= what the story and the panel ask =================
   const grow = (x, h) => { const u = Math.min(1, Math.max(0, x * 1.3 - 0.3 * h)); return u * u * (3 - 2 * u); };
-  const tall = i => (NU.uIso.value > -0.5 && Math.abs(NET.comm[i] - NU.uIso.value) > 0.5 ? 0 : 0.4 * (NET.deg[i] / NET.maxDeg * grow(W.H.deg, D.h[i]) + NET.btw[i] / NET.maxBtw * grow(W.H.btw, D.h[i])));
-  function closed(r) { let n = 0; const a = AT.aF.array; for (let k = 0; k < N; k++) { const v = r[D.ord[k]] ? 1 : 0; if (a[4 * k + 2] !== v) { a[4 * k + 2] = v; n++; } } if (n) AT.aF.needsUpdate = true; }
-  function onPath(path) { const a = AT.aF.array; for (let k = 0; k < N; k++) a[4 * k + 3] = 0; if (path) path.forEach((i, k) => { a[4 * D.rank[i] + 3] = k + 1; }); AT.aF.needsUpdate = true; }
+  const tall = i => (NU.uIso.value > -0.5 && Math.abs(NET.comm[i] - NU.uIso.value) > 0.5 ? 0 : uTall.value * (NET.deg[i] / NET.maxDeg * grow(W.H.deg, D.h[i]) + NET.btw[i] / NET.maxBtw * grow(W.H.btw, D.h[i])));
+  function onPath(path) { const a = AT.aF.array; a.fill(0); if (path) path.forEach((i, k) => { a[D.rank[i]] = k + 1; }); AT.aF.needsUpdate = true; }
   // the airport nearest a ray (a THREE.Raycaster, world coordinates): the ray's angle to its place on the ground or to its
   // tower, whichever is nearer; big hubs win ties; none behind the globe
   const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Matrix4();
@@ -1527,10 +1750,15 @@ void main() {
     }
     return best;
   }
+  let seenAt = 0;
   function update(S) {
-    NETGL.update(NU, S); uSel.value = S.world_x > 0.5 ? S.world_sel : -1;
+    // in explore, on a page, the towers are the lower the nearer the viewer is: the tallest a quarter of the picture's height
+    // or so (never in a headset, where nothing gives way to a head)
+    { const f = 0.74 * Math.max(W.dist - 1, 0.01), t = performance.now(), to = S.world_x > 0.5 && !W.xr ? TALL * f / Math.pow(1 + f * f * f * f, 0.25) : TALL; uTall.value = S.world_x > 0.5 ? uTall.value + (to - uTall.value) * (1 - Math.exp((seenAt - t) / 200)) : to; seenAt = t; }
+    NETGL.update(NU, S, W); uSel.value = S.world_x > 0.5 ? S.world_sel : -1;
     group.visible = S.world_nodes > 0.0001 || S.world_degh + S.world_btwh > 0.002;
     hubs.visible = small.visible = shadows.visible = S.world_degh + S.world_btwh > 0.002;
+    rings.visible = !sent || (S.world_rnd > 0 && S.world_rnd < 1) || S.world_tgt % 1 > 0 || (S.world_xrm > 0.5 && NU.uXt.value.x < 1); sent = true;   // (drawn once, showing nothing, so that its program is ready)
   }
   return { group, update, look: () => { houses.visible = fields.visible = W.dist < 1.75 && (PAGE || W.H.deg + W.H.btw < 0.25); }, closed, onPath, tall, pick };
 };
@@ -1575,14 +1803,14 @@ PORTS.prep = (() => {
         for (let k = 0; k < i0; k++) { const j = D.ord[k], c = x * P[3 * j] + y * P[3 * j + 1] + z * P[3 * j + 2]; if (c < 0.9999) continue; const d = Math.sqrt(2 - 2 * c); if (d < 1.25 * size[j]) { f = 0; break; } f = Math.min(f, Math.max(0.42 * d, 0.95 * d - size[j])); }   // (one inside another's field stays a disc)
         size[i] = f;
       }
-      const lmax = Math.log1p(maxDeg), rng = AIRNET.mulberry(11), gh = ARCS.make({}).gh;
-      D.P = new Float32Array(4 * N); D.N = new Float32Array(3 * N); D.V = new Float32Array(4 * N); D.S = new Float32Array(4 * N); D.C = new Float32Array(2 * N); D.F = new Uint8Array(4 * N);
+      const lmax = Math.log1p(maxDeg), rng = AIRNET.mulberry(11), gh = ARCS.make({}).gh, standing = r => Math.max(0, Math.min(1, 1 - Math.log(r / 10) / Math.log(50)));
+      D.P = new Float32Array(4 * N); D.N = new Float32Array(3 * N); D.V = new Float32Array(4 * N); D.S = new Float32Array(4 * N); D.C = new Float32Array(4 * N); D.F = new Float32Array(N);
       D.ord.forEach((i, k) => {
         for (let c = 0; c < 3; c++) { D.P[4 * k + c] = P[3 * i + c]; D.N[3 * k + c] = nrm[3 * i + c]; } D.P[4 * k + 3] = gh[i];
         D.V.set([Math.log1p(deg[i]) / lmax, Math.sqrt(btw[i] / maxBtw), deg[i] / maxDeg, btw[i] / maxBtw], 4 * k);
         // the wave they light up in: round the globe from the Pacific eastwards, the large ones a little ahead of it
         const w = (((NET.lon[i] + 170) % 360 + 360) % 360) / 360, turn = 0.86 * w + 0.14 * rng() - 0.10 * Math.sqrt(deg[i] / maxDeg), n = deg[i] < 9 ? 1 : deg[i] < 40 ? 2 : deg[i] < 110 ? 3 : 4;
-        D.S.set([Math.min(1, Math.max(0, turn)), D.h[i], size[i], n + 0.998 * rng()], 4 * k); D.C[2 * k] = NET.comm[i]; D.C[2 * k + 1] = i; D.F[4 * k] = NET.rndFlag[i]; D.F[4 * k + 1] = NET.wave[i];
+        D.S.set([Math.min(1, Math.max(0, turn)), D.h[i], size[i], n + 0.998 * rng()], 4 * k); D.C.set([NET.comm[i], i, standing(NET.degRank[i]), standing(NET.btwRank[i])], 4 * k);
       });
       nrm = size = null; step = 3;
     }
@@ -1782,8 +2010,8 @@ const JETS = (() => {
 // each a pure function of the time. What never changes about a flight stands in one float texture (a row a plane), read by
 // the vertex shaders, which work out where it is (FLY below; at() is the same in JavaScript, for the choice of detail);
 // update() sets uniforms only. look() sorts the planes the eye can see, some frames apart, into near and far ones: a list
-// of row numbers in a small texture, near ones first. Four draws: the near models, the far ones, the marks (each plane's
-// soft shadow, its lamps, a turboprop's propellers) and the trails. The shapes: sets/jets.js.
+// of row numbers in a small texture, near ones first. Four draws: the near models, the far ones, the marks (each
+// plane's lamps, a near one's faint shadow, a turboprop's propellers) and the trails. The shapes: sets/jets.js.
 const PLANES = (() => {
   const { NET, mulberry } = AIRNET, sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
   // M: every flight's round trip is a whole share of this many seconds, so the clock may start again at 0 and stay exact
@@ -1791,8 +2019,10 @@ const PLANES = (() => {
   // the fans' planes (which leaves when: as the highlights' seeds and spread, SPEC.md) and the story's own large ones
   const FANS = [['AMS', 5], ['ANC', 6]], SPREAD = 0.5, BIG = { exA: 0, exB: 1, path: 2 };
   // made-up airlines: muted paints, as light reflects from them; two to a plane, and how they are laid on
-  const PAINT = [[0.014, 0.030, 0.085], [0.200, 0.020, 0.028], [0.018, 0.098, 0.110], [0.300, 0.100, 0.022], [0.022, 0.078, 0.044], [0.290, 0.185, 0.040], [0.070, 0.150, 0.250], [0.100, 0.014, 0.034], [0.055, 0.064, 0.078], [0.062, 0.040, 0.105], [0.022, 0.062, 0.170], [0.230, 0.066, 0.070]], OWN = [0.180, 0.019, 0.021];   // (OWN: the story's own large plane's)
-  const D = { step: 0, e: 0, n: 0, tries: 0, rows: null, data: null, jets: null, cell: null, long: 0, mid: 0, near: 0, at: {} };
+  const PAINT = [[0.014, 0.030, 0.085], [0.200, 0.020, 0.028], [0.018, 0.098, 0.110], [0.300, 0.100, 0.022], [0.022, 0.078, 0.044], [0.290, 0.185, 0.040], [0.070, 0.150, 0.250], [0.100, 0.014, 0.034], [0.055, 0.064, 0.078], [0.062, 0.040, 0.105], [0.022, 0.062, 0.170], [0.230, 0.066, 0.070]], OWN = [0.150, 0.013, 0.016];   // (OWN: the story's own large plane's)
+  // how far along its way a flight is, by its share of its time in the air (0 to 1): it gathers speed and slows down
+  const way = x => (x < RAMP ? x * x / (2 * RAMP * (1 - RAMP)) : x > 1 - RAMP ? 1 - (1 - x) * (1 - x) / (2 * RAMP * (1 - RAMP)) : (x - 0.5 * RAMP) / (1 - RAMP));
+  const D = { step: 0, e: 0, n: 0, k: 0, tries: 0, rows: null, data: null, jets: null, cell: null, long: 0, mid: 0, near: 0, at: {} };
 
   // ================= which flights: a fixed, seeded choice =================
   // The routes are gone through in a mixed order, busy airports' ones taken more readily, and each flight taken adds its
@@ -1860,6 +2090,34 @@ const PLANES = (() => {
       }
       return true;
     },
+    // who goes first when there are to be fewer: the flights through the busiest sky, so what is left is spread evenly
+    () => {
+      const d = D.data, n = D.n, load = new Float32Array(n), order = Array.from({ length: n }, (_, i) => i);
+      for (let i = 0; i < n; i++) { const a = 32 * i; for (let k = 1; k < 10; k += 2) { const s = k / 10; load[i] += D.cell[cellOf(d[a] * (1 - s) + d[a + 4] * s, d[a + 1] * (1 - s) + d[a + 5] * s, d[a + 2] * (1 - s) + d[a + 6] * s)] / 5; } load[i] = 0.7 * load[i] + 0.6 * d[a + 16]; }
+      order.sort((a, b) => load[a] - load[b]).forEach((i, k) => { d[32 * i + 16] = (k + 0.5) / n; }); return true;
+    },
+    // no two fly as one: a flight that would keep another company, the same way over the same ground, leaves at another time
+    // (the first four minutes, every three seconds: T knows who was in a cell of sky at a moment, W which way each one goes round)
+    ms => {
+      const t0 = performance.now(), d = D.data, T = D.slot || (D.slot = new Uint16Array(1 << 18)), W = D.ways || (D.ways = new Float32Array(3 * D.n)), S = 70, spot = w => Math.floor((w + 1) * 52);
+      for (; D.k < D.n; D.k++) {
+        if (performance.now() - t0 > ms) return false;
+        const i = D.k, a = 32 * i, o = 3 * i, th = d[a + 8], sn = Math.sin(th), wait = d[a + 22], r = mulberry(9000 + i);
+        W[o] = (d[a + 1] * d[a + 6] - d[a + 2] * d[a + 5]) / sn; W[o + 1] = (d[a + 2] * d[a + 4] - d[a] * d[a + 6]) / sn; W[o + 2] = (d[a] * d[a + 5] - d[a + 1] * d[a + 4]) / sn;
+        const meets = (p, put) => {
+          let bad = 0;
+          for (let j = 0; j < S; j++) {
+            const c = 2 * ((3.4 * j * d[a + 10] + p) % 1), x = (c % 1 - 0.5 * wait) / (1 - wait); if (x <= 0 || x >= 1) continue;
+            const s = c < 1 ? way(x) : 1 - way(x), w1 = Math.sin((1 - s) * th) / sn, w2 = Math.sin(s * th) / sn, h = ((spot(w1 * d[a] + w2 * d[a + 4]) * 11027 + spot(w1 * d[a + 1] + w2 * d[a + 5]) * 105 + spot(w1 * d[a + 2] + w2 * d[a + 6])) * 71 + j) & 262143;
+            if (put) T[h] = 2 * i + (c < 1 ? 2 : 3); else if (T[h]) { const q = 3 * ((T[h] >> 1) - 1); bad += (W[o] * W[q] + W[o + 1] * W[q + 1] + W[o + 2] * W[q + 2]) * (c < 1 === !(T[h] & 1) ? 1 : -1) > 0.75 ? 1 : 0.1; }
+          }
+          return bad;
+        };
+        let p = d[a + 11], best = meets(p); for (let k = 0; k < 4 && best > 0.5; k++) { const p1 = r(), b = meets(p1); if (b < best) { best = b; p = p1; } }
+        d[a + 11] = p; meets(p, true);
+      }
+      D.slot = null; return true;
+    },
     // the fans' planes after the everyday ones, a fan a turn, then the large ones
     ...FANS.map(([c, seed], f) => () => {
       let i = f ? D.big : D.every = D.n; const u = NET.index.get(c), order = mulberry(seed), r = mulberry(seed + 40); D.at['fan' + f] = [i, 0];
@@ -1868,7 +2126,7 @@ const PLANES = (() => {
     }),
     () => {   // (the two that fly London to New York are one plane to the viewer: the same draw of the seed)
       const L = NET.index.get('LHR'), J = NET.index.get('JFK'); let i = D.big;
-      for (const [mode, kind, paint] of [[3, 1, [0, 5, 1]], [4, 1, [0, 5, 1]], [5, 1, [0, 5, 1]]]) row(i++, L, J, 0.87, 0, mulberry(77), { mode, kind, paint, big: 5.8 });
+      for (const [mode, kind, paint] of [[3, 1, [0, 5, 1]], [4, 1, [0, 5, 1]], [5, 1, [0, 5, 1]]]) row(i++, L, J, 0.87, 0, mulberry(77), { mode, kind, paint, big: 3.9 });
       D.rows = i; return true;
     },
   ];
@@ -1883,7 +2141,10 @@ uniform vec2 uFan; uniform vec4 uBN[3], uBA[3], uBB[3], uBG[3]; uniform vec3 uBF
 vec3 gN, gF, gU, gR; float gL, gVis, gSel, gC0, gC1; int gMode; vec4 gQ, gK, gA, gB, gD, gE;
 float sm(float x) { x = clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
 vec4 fl(int i, int k) { return texelFetch(tFl, ivec2(k, i), 0); }
-int listed(int k) { k += uOff; return int(texelFetch(tLs, ivec2(k & 63, k >> 6), 0).r + 0.5); }
+// (gHush: 1, or less where another plane stands too near it on the screen and it steps aside: sort() below says since when)
+float gHush; int listed(int k) {
+  k += uOff; vec2 q = texelFetch(tLs, ivec2(k & 63, k >> 6), 0).rg; gHush = q.g > 0.0 ? 1.0 - sm((uNow - q.g) * 2.0) : q.g < 0.0 ? sm((uNow + q.g) * 2.0) : 1.0; return int(q.r + 0.5);
+}
 // how far along its way a flight is, by its time in the air: it gathers speed and slows down
 float way(float x) { x = clamp(x, 0.0, 1.0); const float r = ${RAMP}, v = 1.0 / (1.0 - r); return x < r ? v * x * x / (2.0 * r) : x > 1.0 - r ? 1.0 - v * (1.0 - x) * (1.0 - x) / (2.0 * r) : v * (x - 0.5 * r); }
 // from far off, past the globe's edge: planes stand high here, and against black space a rim of them would look like debris in orbit
@@ -1905,7 +2166,7 @@ void fly(int i) {
     } else { s = clamp((uFan[mode - 1] - fl(i, 7).w * ${SPREAD.toFixed(2)}) / ${(1 - SPREAD).toFixed(2)}, 0.0, 1.0); gQ = vec4(1.0, s, s, s); vis = 1.0; }
     float off = texelFetch(tOff, ivec2(i & 63, i >> 6), 0).r, xr = off > 0.0 ? sm((uNow - off) * 2.0) : off < 0.0 ? 1.0 - sm((uNow + off) * 2.0) : 0.0;
     vis *= 1.0 - max(max(r4.y * shut(uCut.x), r4.z > 0.5 ? shut(clamp(uCut.y - r4.z + 1.0, 0.0, 1.0)) : 0.0), xr * uCut.z);
-    vis *= mix(uIso.x < -0.5 ? 1.0 : is(uIso.x, gK.w), uIso.y < -0.5 ? 1.0 : is(uIso.y, gK.w), uIso.z); gVis = vis;
+    vis *= gHush * mix(uIso.x < -0.5 ? 1.0 : is(uIso.x, gK.w), uIso.y < -0.5 ? 1.0 : is(uIso.y, gK.w), uIso.z); gVis = vis;
     // it comes off the ground small and is gone when it has landed (sooner grown where a page's eye is near and all planes are small)
     float th = gD.x, out0 = min(s, 1.0 - s) * th; vis *= sm(out0 / min(0.055 * uK, 0.42 * th));
     gN = arcPos(gA.xyz, gB.xyz, s, vec4(gA.w, gB.w, gD.xy)); gU = normalize(gN);
@@ -1928,8 +2189,8 @@ const vec4 RAD = vec4(${JETS.KINDS.map(k => k.R.toFixed(4)).join(', ')});
   const make = W => {
     const { U, mat, K } = W, group = new THREE.Group(), J = D.jets, N = D.rows, { COMM_COLORS, INTER_COLOR } = AIRNET; group.name = 'planes';
     const tex = (data, w, h, f) => { const t = new THREE.DataTexture(data, w, h, f, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
-    const TW = 64, listH = Math.ceil(2 * N / TW), list = new Float32Array(TW * listH), off = new Float32Array(TW * Math.ceil(N / TW));
-    const tLs = tex(list, TW, listH, THREE.RedFormat), tOff = tex(off, TW, Math.ceil(N / TW), THREE.RedFormat), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+    const TW = 64, listH = Math.ceil(2 * N / TW), list = new Float32Array(2 * TW * listH), hush = new Float32Array(N), off = new Float32Array(TW * Math.ceil(N / TW));
+    const tLs = tex(list, TW, listH, THREE.RGFormat), tOff = tex(off, TW, Math.ceil(N / TW), THREE.RedFormat), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
     const F = { tFl: { value: tex(D.data.subarray(0, N * COLS * 4), COLS, N, THREE.RGBAFormat) }, tMod: { value: tex(J.data, J.w, J.h, THREE.RGBAFormat) }, tLs: { value: tLs }, tOff: { value: tOff },
       uT: { value: 0 }, uNow: { value: 0 }, uShare: { value: 1 }, uK: { value: 1 }, uMin: { value: 0 }, uRim: { value: 0 }, uWC: { value: 0 }, uEye: { value: V3(3.6, 0, 0) }, uCut: { value: V3() }, uIso: { value: V3(-1, -1, 1) }, uSel: { value: V3(-1, -1, 1) },
       uPal: { value: [...COMM_COLORS, INTER_COLOR].map(c => V3(...c)) }, uFan: { value: new THREE.Vector2() }, uBN: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBF: { value: [0, 1, 2].map(() => V3(1, 0, 0)) }, uBA: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBB: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBG: { value: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 1)) }, uPx: { value: 0.001 } };
@@ -1961,10 +2222,8 @@ void main() {
     // the body: a grey belly under a stripe of the airline's colour, which sweeps up over the tail; windows, doors, the cockpit's glass
     float rear = x + (kind == 3 ? 0.03 : 0.045) * y;
 #ifdef HERO
-    // (the story's own: its whole body in the airline's colour, to be seen over cloud and sea alike; a pale line under the
-    // windows that opens over the tail, a pale belly)
-    float rise = 1.25 * smoothstep(0.58, 0.99, x), wide = 0.085 + 0.16 * smoothstep(0.60, 0.95, x);
-    alb = mix(vC1.rgb, white, band(-0.10 - wide + rise, -0.10 + rise, y)); alb = mix(alb, white * vec3(0.72, 0.75, 0.80), 1.0 - edge(-0.62, y)); alb = mix(alb, white, 1.0 - edge(0.012 + 0.006 * y, x));
+    // (the story's own: warm white, a grey belly, between them a deep red line that opens over the tail)
+    alb = mix(vec3(0.430, 0.410, 0.375), vC1.rgb, 1.0 - edge(-0.10 + 2.5 * smoothstep(0.66, 0.93, x), y)); alb = mix(alb, vec3(0.170, 0.176, 0.190), 1.0 - edge(-0.34 - 0.9 * smoothstep(0.58, 0.80, x), y));
 #else
     alb = mix(alb, grey, 1.0 - edge(-0.46, y)); alb = mix(alb, vC1.rgb, band(-0.46, -0.24, y) * (pat == 4 ? 0.0 : 1.0));
     if (pat == 1) { alb = mix(alb, vC2.rgb, band(0.765, 0.79, rear)); alb = mix(alb, vC1.rgb, edge(0.79, rear)); }
@@ -1997,13 +2256,13 @@ void main() {
     float tip = kind == 0 ? 0.4535 : kind == 1 ? 0.462 : kind == 2 ? 0.4375 : 0.47, e = fwidth(vX) + 1e-6, l = max(line(vX - 0.74, e), line(fract(z * 9.0) / 9.0 - 0.05, px) * step(0.74, vX));
 #ifdef HERO
     l = max(l, 0.8 * max(line(vX - 0.62, e), line(fract(z * 17.0) / 17.0 - 0.03, px) * step(0.62, vX) * step(vX, 0.74)) * step(0.075, z) * step(z, 0.40)); l = max(l, 0.5 * line(vX - 0.17, e));
-    alb = mix(alb, alb * 0.86, smoothstep(0.075, 0.09, vX) * (1.0 - smoothstep(0.55, 0.62, vX)) * step(z, 0.40)); tip = 0.470;   // (the walkway's darker grey)
+    alb *= 0.82; alb = mix(alb, alb * 0.86, smoothstep(0.075, 0.09, vX) * (1.0 - smoothstep(0.55, 0.62, vX)) * step(z, 0.40)); tip = 0.470;   // (the walkway's darker grey)
 #endif
     alb *= 1.0 - 0.32 * l * step(z, tip) * (1.0 - smoothstep(0.03, 0.10, e)); alb = mix(alb, pat == 3 ? vC2.rgb : vC1.rgb, edge(tip, z) * (kind == 3 ? 0.0 : 1.0));
     occ = 0.72 + 0.28 * smoothstep(R * 0.8, R * 2.4, z);
   } else if (part == 2) { alb = kind == 3 ? white : vec3(0.150, 0.166, 0.196);
 #ifdef HERO
-    alb = mix(vec3(0.40), alb, edge(0.08, vX)); alb *= 1.0 - 0.30 * line(vX - 0.68, fwidth(vX) + 1e-6);
+    alb = mix(vec3(0.40), vC1.rgb, edge(0.08, vX)); alb *= 1.0 - 0.30 * line(vX - 0.68, fwidth(vX) + 1e-6);
 #endif
   } else if (part == 3) {
     // the fin: the airline's colour, on some with a slanted band of the second one
@@ -2033,6 +2292,9 @@ void main() {
   } else if (part == 7) { alb = mix(vec3(0.16, 0.145, 0.135), vec3(0.060, 0.056, 0.054), smoothstep(0.85, 1.1, vX)); shine = 0.7; }
   else if (part == 8) { alb = grey; occ = 0.8; }
   if (part < 3 || part == 8) alb = mix(alb, vTi.rgb, vTi.a);   // (the communities' colours wash over the whole plane a little)
+#ifdef HERO
+  alb *= 1.0 - 0.22 * vS.w;
+#endif
   alb *= 1.0 - 0.16 * vS.w;   // (white on white: a shade greyer over cloud, as the eye would have it)
   // ---- the light: the sun and the sky, the light the Earth throws up, the sun's own image on the paint
   float up = dot(n, p), nl = max(dot(n, uSun), 0.0), hi = mu + 0.05, nv = max(dot(n, v), 0.0); vec3 sun = sunLight(hi), sky = skyLight(hi) * vec3(0.92, 1.0, 1.12), low = upLight(sun, sky, hi, vS.w);
@@ -2047,6 +2309,8 @@ void main() {
   // (what the paint mirrors: the ground below, a bright line of haze, then the deep sky; at the rim, against white cloud, a little darker)
   vec3 r = reflect(-v, n); float rh = dot(r, p); c += (mix(low * 0.8, sky * 0.7, smoothstep(-0.08, 0.10, rh)) + sky * 1.0 * exp(-rh * rh * 60.0)) * fr * shine * 0.8;
   c *= 1.0 - 0.30 * smoothstep(0.55, 0.95, 1.0 - nv) * smoothstep(0.0, 0.2, mu);
+  // (by night no black cut-out: the moon on its back and its rim, its own lamps on the wings' roots, the engines and the tail)
+  c += night * (alb * (vec3(0.060, 0.078, 0.125) * (0.30 + 0.70 * max(up, 0.0)) + vec3(1.0, 0.84, 0.62) * (part == 1 || part == 4 ? 0.50 * exp(-max(z - R, 0.0) * 9.0) : part == 2 ? 0.40 : 0.0)) + vec3(0.070, 0.095, 0.160) * fr);
   c = c * (1.0 + 0.30 * vC2.w) + glow;
   gl_FragColor = vec4(finish(haze(c, p, v, mu, length(vP) - 1.0)), uA);
 }`;
@@ -2082,7 +2346,7 @@ void main() {
     // ================= the far ones: the same silhouette, lit at its corners =================
     const far = draw('planes far', J.far, ids(J.farAt, J.w - J.farAt), 7, { side: THREE.DoubleSide,
       vs: LG.GLSL + LIT + `
-uniform samplerCube tSky; varying vec3 vC;
+uniform samplerCube tSky; uniform float uPx; varying vec3 vC;
 void main() {
   int i = listed(gl_InstanceID); fly(i); if (gL <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   int k = int(gK.x + 0.5), id = int(position.x + 0.5); vec4 m = texelFetch(tMod, ivec2(id, 2 * k), 0), q = texelFetch(tMod, ivec2(id, 2 * k + 1), 0);
@@ -2091,40 +2355,47 @@ void main() {
   vec4 c1 = fl(i, 6); int part = int(m.w + 0.5), pat = int(c1.w + 0.5); vec3 livery = paint(c1.rgb);
   vec3 alb = part == 0 ? vec3(0.500, 0.510, 0.522) : part == 3 ? livery : part == 4 ? (pat == 0 || pat == 4 ? livery : vec3(0.36)) : vec3(0.128, 0.143, 0.174);
   if (part == 0) { if (q.y < -0.5) alb = mix(vec3(0.165, 0.182, 0.212), livery, 0.5); if (m.x < -0.9) alb = mix(alb, livery, 0.85); }
+  // (a few pixels of it are one glint: all as bright as its back, and no dark side to it)
+  float tiny = 1.0 - smoothstep(10.0, 24.0, gL / (uPx * distance(uEye, gN))); alb = mix(alb, vec3(0.62, 0.61, 0.58), 0.85 * tiny); n = normalize(mix(n, p, 0.75 * tiny));
   alb = mix(alb, livery * 1.5, (part < 3 ? 0.45 : 0.0) * uWC);
   vec3 cq = cloudAt(p); float mu = dot(p, uSun) + 0.05, up = dot(n, p); vec3 sun = sunLight(mu), sky = skyLight(mu) * vec3(0.92, 1.0, 1.12), low; float cov = smoothstep(0.1, 0.6, cloudy(textureLod(tSky, cq, 4.0).b, cq)); low = upLight(sun, sky, mu, cov);
-  alb *= 1.0 - 0.30 * cov;   // (white on white: a shade greyer over cloud, as the eye would have it)
+  alb *= 1.0 - 0.42 * cov;   // (white on white: a shade greyer over cloud, as the eye would have it)
   vec3 h = normalize(uSun + v); float nh = max(dot(n, h), 0.0);
   vec3 c = alb * (sun * max(dot(n, uSun), 0.0) * 0.88 + mix(low, sky * 1.25, 0.5 + 0.5 * up)) + sun * 0.35 * pow(nh, 60.0);
-  if (part == 0) c += vec3(1.0, 0.70, 0.38) * 0.10 * (1.0 - smoothstep(-0.08, 0.08, mu));
+  if (part == 0) c += vec3(1.0, 0.66, 0.34) * 0.08 * (1.0 - smoothstep(-0.08, 0.08, mu));
   vC = finish(haze(c * (1.0 + 0.30 * gSel), p, v, mu, length(P) - 1.0)); gl_Position = projectionMatrix * viewMatrix * w;
 }`,
       fs: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }' });
 
     // ================= the marks: each plane's soft shadow on the ground, the sea or the clouds, its lamps, its propellers =================
     const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
-    // the near ones and the story's own have all QN marks, the far ones their shadow and one lamp: corners numbered through, and
+    // the near ones and the story's own have all QN marks, the far ones one lamp: corners numbered through, and
     // which plane and which mark a corner is, worked out from its number (uNear: how many planes have them all)
-    const QN = 10, QF = 2, NEAR = PAGE ? 110 : 16, QM = (NEAR + 3) * QN + N * QF, qc = new Float32Array(QM * 12), qi = new Uint16Array(QM * 6), uNear = { value: 0 };
+    const QN = 10, NEAR = PAGE ? 110 : 16, QM = (NEAR + 3) * QN + N, qc = new Float32Array(QM * 12), qi = new Uint16Array(QM * 6), uNear = { value: 0 };
     for (let q = 0; q < QM; q++) for (let c = 0; c < 4; c++) { qc.set([c & 1 ? 1 : -1, c & 2 ? 1 : -1, q], 3 * (4 * q + c)); qi.set([4 * q, 4 * q + 1, 4 * q + 2, 4 * q + 1, 4 * q + 3, 4 * q + 2], 6 * q); }
     const marks = draw('planes marks', qi, qc, 6.5, { side: THREE.DoubleSide, more: over, uniforms: { uNear },
       vs: LG.GLSL + `
-uniform samplerCube tSky, tFlow; uniform float uPx; uniform int uNear; varying vec2 vQ; varying vec4 vC; varying vec3 vG; flat varying float vW;
+uniform samplerCube tSky, tFlow; uniform float uPx; uniform int uNear; varying vec2 vQ; varying vec4 vC; flat varying float vW;
 void none() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
 float pulse(float x, float a, float w) { return sm(1.0 - abs(x - a) / w); }
 void main() {
-  int id = int(position.z + 0.5), all = uNear * ${QN}, what = id < all ? id % ${QN} : (id - all) % ${QF}; bool lone = id >= all; int i = listed(id < all ? id / ${QN} : uNear + (id - all) / ${QF}); fly(i);
-  vQ = position.xy; vW = float(what); vC = vec4(0.0); vG = vec3(0.0); if (gL <= 0.0) { none(); return; }
+  int id = int(position.z + 0.5), all = uNear * ${QN}, what = id < all ? id % ${QN} : 1; bool lone = id >= all; int i = listed(id < all ? id / ${QN} : uNear + id - all); fly(i);
+  vQ = position.xy; vW = float(what); vC = vec4(0.0); if (gL <= 0.0) { none(); return; }
   int k = int(gK.x + 0.5); vec3 mid = gN - gF * gL * 0.5, p = normalize(mid); float mu = dot(p, uSun);
   if (what == 0) {
-    // where the sun's ray through the plane meets the ground, or the top of a cloud that lies between
-    float a = sm((mu - 0.06) / 0.25); if (a <= 0.0) { none(); return; }
-    vec3 along = (uSun - p * mu) / max(mu, 0.22); float h = length(mid) - 1.0, g = textureLod(tFlow, p, 0.0).b * 0.05; vec3 q = normalize(p - along * max(h - g, 0.0)), cq = cloudAt(q);
-    float d = cloudy(textureLod(tSky, cq, 1.0).b, cq), top = 0.0115 + 0.0125 * clamp((d - 0.16) / 0.62, 0.0, 1.0); bool cl = d > 0.30 && h > top + 0.004;
-    if (cl) q = normalize(p - along * (h - top));
-    vec3 f = normalize(gF - q * dot(gF, q)), s = cross(f, q), c = normalize(q + (f * vQ.y + s * vQ.x) * gL * 0.62);
-    float r = cl ? top + 0.001 : textureLod(tFlow, c, 0.0).b * 0.05 + 0.0016; a *= sm((h - r) / 0.004);
-    vG = c; if (gMode > 2) a *= 0.80; vC = vec4(lone ? 1.0 : 0.0, clamp(h * 0.020 / gL, 0.010, 0.036), 0.0, a); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(c * (1.0 + r), 1.0); if (a < 0.004) none(); return;
+    // faint and soft, as from so high up: a little way from the sun, further as it sinks but never more than about the plane's own
+    // length (it is there to tie the plane to the ground), and gone before the evening. On the ground or on the clouds below,
+    // out for a moment between the two; only what is large on the screen has one, and the story's own
+    vec4 seen = projectionMatrix * viewMatrix * modelMatrix * vec4(mid, 1.0); if (seen.w <= 0.0) { none(); return; }   // (and never without its plane)
+    float a = sm((mu - 0.10) / 0.35) * (1.0 - smoothstep(0.85, 1.05, max(abs(seen.x), abs(seen.y)) / seen.w)) * (gMode > 2 ? 1.0 : sm((gL / (uPx * distance(uEye, gN)) - 26.0) / 40.0)); if (a <= 0.0) { none(); return; }
+    vec3 cq = cloudAt(p); float cov = smoothstep(0.24, 0.42, cloudy(textureLod(tSky, cq, 4.0).b, cq)), h = length(mid) - 1.0 - mix(textureLod(tFlow, p, 1.0).b * 0.05, 0.0150, cov), sz = sqrt(max(1.0 - mu * mu, 1e-6)), far = 1.1 * gL * (1.0 - exp(-max(h, 0.0) * sz / (mu * 1.1 * gL)));
+    vec3 q = normalize(p - (uSun - p * mu) / sz * far), f = normalize(gF - q * dot(gF, q)), s = cross(f, q); float w = 0.060 + 0.070 * sm(h / (gL * 1.8)), k = 0.56 + 1.3 * w; vQ *= k; vec3 c = normalize(q + (f * vQ.y + s * vQ.x) * gL);
+    // (seen far from its plane, by a low eye, it would be a second plane: it goes as the two come apart in the view)
+    vec3 to = q * (length(mid) - max(h, 0.0)) - mid, e0 = normalize(uEye - mid); a *= 1.0 - smoothstep(1.4, 4.6, length(to - e0 * dot(to, e0)) / gL);
+    a *= sm(h / 0.006) * mix(0.42, 0.30, sm(h / (gL * 1.8))) * (1.0 - 4.0 * cov * (1.0 - cov)); if (a < 0.003) { none(); return; }
+    // (drawn as if it lay a little nearer the eye, so no hill cuts a piece out of it)
+    vec4 W0 = modelMatrix * vec4(c * (1.0 + mix(textureLod(tFlow, c, 0.0).b * 0.05 + 0.0012, 0.0160, cov)), 1.0), e = projectionMatrix * viewMatrix * vec4(mix(W0.xyz, cameraPosition, 0.007 / distance(uEye, c)), 1.0);
+    vC = vec4(0.0, w, 0.0, a); gl_Position = projectionMatrix * viewMatrix * W0; gl_Position.z = e.z / e.w * gl_Position.w; return;
   }
   float night = 1.0 - smoothstep(-0.06, 0.16, mu), t1 = fract(uTime / 1.35 + gK.z), flash = pulse(t1, 0.05, 0.035) + pulse(t1, 0.16, 0.035), beat = pow(0.5 + 0.5 * sin(6.2831853 * (uTime / 1.1 + gK.z * 3.7)), 5.0), big = 1.0;
   vec4 m = lone ? vec4(-0.45, 0.02, 0.0, 0.0) : texelFetch(tMod, ivec2(${J.spots - 1} + min(what, 7), 2 * k), 0); if (gMode > 2 && what < 3) m.y -= 0.0105;
@@ -2141,9 +2412,9 @@ void main() {
   vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z) * gL; dist = distance(uEye, P); vec3 e0 = (uEye - P) / dist;
   if (what > 7) { float b = max(dot(gF, e0), 0.0); c = vec3(1.0, 0.95, 0.86) * low * (0.25 * smoothstep(0.0, 0.5, b) + 1.4 * pow(b, 12.0)); big = 1.5; }
   else if (lone) {
-    // (far off: one soft white point that flashes, a breath of red between; brighter where it lands or takes off towards us)
+    // (far off: one small warm point that flashes, a breath of red between; brighter where it lands or takes off)
     float s = gQ.y, out0 = min(s, 1.0 - s) * gD.x; low = 1.0 - smoothstep(0.05, 0.13, out0);
-    c = mix(vec3(0.62, 0.64, 0.70), vec3(1.0, 0.92, 0.80), low) * (0.30 + 0.45 * low) + vec3(0.9, 0.93, 1.0) * flash * 0.9 + vec3(0.8, 0.10, 0.06) * beat * 0.35; c *= mix(0.0, 1.0, night); big += 0.5 * min(flash, 1.0);
+    c = mix(vec3(0.86, 0.60, 0.36), vec3(1.0, 0.88, 0.70), low) * (0.34 + 0.42 * low) + vec3(1.0, 0.94, 0.86) * flash * 0.45 + vec3(0.8, 0.10, 0.06) * beat * 0.22; c *= night; big += 0.3 * min(flash, 1.0);
   } else {
     // red left, green right, white at the tail, white flashes at the tips, a red beacon that swells and fades
     c = what == 1 ? vec3(1.0, 0.06, 0.03) : what == 2 ? vec3(0.05, 1.0, 0.28) : what == 3 ? vec3(0.85, 0.88, 1.0) * 0.7 : vec3(1.0, 0.05, 0.03) * beat * 1.4;
@@ -2156,15 +2427,14 @@ void main() {
   e.xy += vQ * r * length(modelMatrix[0].xyz); vC = vec4(c, 0.0); gl_Position = projectionMatrix * e;
 }`,
       fs: `
-uniform samplerCube tSky; varying vec2 vQ; varying vec4 vC; varying vec3 vG; flat varying float vW;
+varying vec2 vQ; varying vec4 vC; flat varying float vW;
 // how far from a limb that runs from a to b, r0 thick at a, r1 at b
 float limb(vec2 p, vec2 a, vec2 b, float r0, float r1) { vec2 q = p - a, d = b - a; float t = clamp(dot(q, d) / dot(d, d), 0.0, 1.0); return length(q - d * t) - mix(r0, r1, t); }
+float join(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
 void main() {
-  if (vW < 0.5) {   // the shadow: the plane's own outline, its edge as soft as it is high; a little lighter on cloud, which light goes through
-    vec2 q = vec2(abs(vQ.x), vQ.y) * 0.62; float w = vC.g, d = limb(q, vec2(0.0, 0.45), vec2(0.0, -0.47), 0.040, 0.026);
-    d = min(d, min(limb(q, vec2(0.03, 0.11), vec2(0.48, -0.145), 0.066, 0.012), limb(q, vec2(0.0, -0.385), vec2(0.150, -0.455), 0.036, 0.012))); if (vC.r < 0.5) d = min(d, limb(q, vec2(0.158, 0.18), vec2(0.158, 0.06), 0.024, 0.020));
-    vec3 p = normalize(vG), cq = cloudAt(p); float cov = smoothstep(0.12, 0.42, cloudy(textureCube(tSky, cq).b, cq));
-    float a = vC.a * uA * mix(0.42, 0.34, cov) * (1.0 - smoothstep(-w, w * 1.6, d)); gl_FragColor = vec4(vec3(0.008, 0.016, 0.034) * a, a); return;
+  if (vW < 0.5) {   // the shadow: the plane's outline, its limbs run into one another as they blur
+    vec2 q = vec2(abs(vQ.x), vQ.y); float w = vC.g, d0 = limb(q, vec2(0.0, 0.45), vec2(0.0, -0.47), 0.045, 0.030), d1 = limb(q, vec2(0.03, 0.11), vec2(0.48, -0.145), 0.070, 0.020), d2 = limb(q, vec2(0.0, -0.385), vec2(0.150, -0.455), 0.036, 0.016);
+    float d = join(join(d0, d1, w), d2, w), a = 1.0 - smoothstep(-w * 1.1, w * 1.1, d); a *= vC.a * uA; gl_FragColor = vec4(vec3(0.008, 0.016, 0.034) * a, a); return;
   }
   float r = dot(vQ, vQ);
   if (vW > 5.5 && vW < 7.5) {   // a propeller's disc: the blades' blur, brighter where they pass
@@ -2180,9 +2450,9 @@ void main() {
     for (let s = 0; s <= SEG; s++) { tc.set([s / SEG, -1, 0, s / SEG, 1, 0], 6 * s); if (s < SEG) ti.set([2 * s, 2 * s + 2, 2 * s + 1, 2 * s + 1, 2 * s + 2, 2 * s + 3], 6 * s); }
     const trails = draw('planes trails', ti, tc, 7.5, { side: THREE.DoubleSide, more: over,
       vs: LG.GLSL + `
-varying vec3 vQ, vP; varying vec4 vC;
+uniform float uPx; varying vec4 vQ; varying vec3 vP; varying vec4 vC;
 void main() {
-  int i = listed(gl_InstanceID); fly(i); vQ = vec3(position.xy, 1.0); vP = vec3(0.0); vC = vec4(0.0);
+  int i = listed(gl_InstanceID); fly(i); vQ = vec4(position.xy, 1.0, 9.0); vP = vec3(0.0); vC = vec4(0.0);
   float th, s, a, len, full = 0.70; vec3 A, B; vec4 g; vec3 tint;
   if (gMode > 2) {
     // the story's own plane: its trail as long as the way it has just come, clean behind its engines
@@ -2198,19 +2468,20 @@ void main() {
   s = clamp(s, 0.0, 1.0);
   vec3 P = arcPos(A, B, s, g), t = P - arcPos(A, B, s - 0.004 / th, g), p = normalize(P); P -= p * len * 0.06;
   float mu = dot(p, uSun) + 0.05; vec3 side = normalize(cross(t, uEye - P)); float w = len * (0.21 + 0.24 * pow(position.x, 1.25));
-  // (the ribbon faces the eye; its two streaks stand apart along the wings, so from the side they are one)
-  vQ.z = abs(dot(side, normalize(cross(t, p)))); P += side * position.y * w; vec4 W = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(W.xyz)); vec3 c = sunLight(mu) * 0.30 + skyLight(mu) * 0.55;
+  // (the ribbon faces the eye; its two streaks stand apart along the wings, so from the side they are one; vQ.w: its width in
+  // pixels, never drawn under a few: a streak thinner than a pixel is drawn wider and fainter, or it breaks into a comb)
+  float one = uPx * distance(uEye, P); vQ.w = w / one; vQ.z = abs(dot(side, normalize(cross(t, p)))); P += side * position.y * max(w, 2.4 * one); vec4 W = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(W.xyz)); vec3 c = sunLight(mu) * 0.30 + skyLight(mu) * 0.55;
   c = mix(c, tint * tint * (c * 1.6 + 0.42), 0.92 * uWC); vP = P; if (gMode == 0) a *= 1.0 - 0.8 * past(P);
-  vC = vec4(finish(haze(c, p, v, mu, length(P) - 1.0)), a * max(mix(0.10, full, smoothstep(-0.10, 0.12, mu)), 0.60 * uWC) * mix(0.38, 1.0, smoothstep(0.0, 0.40, dot(p, v))));
+  vC = vec4(finish(haze(c, p, v, mu, length(P) - 1.0)), a * max(mix(gMode > 2 ? 0.26 : 0.10, full, smoothstep(-0.10, 0.12, mu)), 0.60 * uWC) * mix(0.38, 1.0, smoothstep(0.0, 0.40, dot(p, v))));
   gl_Position = projectionMatrix * viewMatrix * W;
 }`,
       fs: `
-varying vec3 vQ, vP; varying vec4 vC;
+varying vec4 vQ; varying vec3 vP; varying vec4 vC;
 void main() {
   // two cords, thin and sharp behind the engines; they swell, sink into beads, run into one and come apart into wisps
   float q = vQ.x, k = smoothstep(0.05, 0.60, q), fp = length(fwidth(vP)), n1 = mix(texture(tVol, vP * 21.0).a, 0.5, smoothstep(0.0006, 0.0021, fp)), n2 = mix(texture(tVol, vP * 90.0).a, 0.5, smoothstep(0.0002, 0.0007, fp)), wob = (n1 - 0.5) * 0.5 * smoothstep(0.05, 0.5, q);   // (seen along itself it would break into a comb)
-  float sep = mix(0.66, 0.16, k) * vQ.z, w = mix(0.085, 0.40, smoothstep(0.0, 0.9, q)), a0 = (vQ.y - sep + wob) / w, a1 = (vQ.y + sep + wob) / w;
-  float c = min(exp(-a0 * a0) + exp(-a1 * a1), 1.0) * (1.0 - smoothstep(0.80, 1.0, abs(vQ.y)));
+  float slim = min(vQ.w / 2.4, 1.0), sep = mix(0.66, 0.16, k) * vQ.z * slim, w1 = mix(0.085, 0.40, smoothstep(0.0, 0.9, q)) * slim, w = length(vec2(w1, 0.75 / max(vQ.w, 2.4))), a0 = (vQ.y - sep + wob) / w, a1 = (vQ.y + sep + wob) / w;
+  float c = min((exp(-a0 * a0) + exp(-a1 * a1)) * w1 / w, 1.0) * (1.0 - smoothstep(0.80, 1.0, abs(vQ.y)));
   float a = vC.a * uA * c * smoothstep(0.0, 0.03, q) * pow(1.0 - q, 1.1);
   if (a < 0.003) discard;
   a *= mix(1.0, smoothstep(0.30, 0.66, n1 * 0.55 + n2 * 0.45) * 1.5, smoothstep(0.06, 0.55, q));
@@ -2249,7 +2520,7 @@ void main() {
       const w = known ? (e >= 1 ? 1 : 0) : sm((e - 0.92) / 0.08);
       if (a > 0 && w > 0) {
         const air = EX.th / 0.030 / (1 - RAMP), wait = 3, H = air + wait, c = (((t - (known ? S.world_ex_t : 0)) / H) % 2 + 2) % 2, home = c < 1, f = (c % 1) * H, x = Math.min(1, Math.max(0, (f - wait) / air));
-        const s = x < RAMP ? x * x / (2 * RAMP * (1 - RAMP)) : x > 1 - RAMP ? 1 - (1 - x) * (1 - x) / (2 * RAMP * (1 - RAMP)) : (x - 0.5 * RAMP) / (1 - RAMP), g = home ? 1 - s : s;
+        const s = way(x), g = home ? 1 - s : s;
         put(1, EX, g, home ? -1 : 1, BL[1] * a * w * ground(g, EX.th), f < wait ? Math.PI : 0, sm(f / wait), true);
       }
       const p = S.world_path, b = sm(S.world_path_a / 0.6) * near1;
@@ -2266,9 +2537,9 @@ void main() {
     // viewer's time, not the story's (taken back half way, it goes back from where it stands)
     const turn = since => now() - Math.max(0, 0.5 - (now() - since));
     const eased = (u, v) => { if (u.y !== v) { from.set(u, u.x === v ? turn(from.get(u) || 0) : now()); u.x = drawn ? u.y : v; u.y = v; } u.z = Math.min(1, (now() - (from.get(u) || 0)) * 2); };
-    const P = { t: 0, share: 1, fan: [0, 0], key: 0 };
+    const P = { t: 0, share: 1, seen: 1, fan: [0, 0], key: 0 };
     function update(S, t) {
-      clock = t; P.t = F.uT.value = ((t % M) + M) % M; F.uNow.value = now(); P.share = F.uShare.value = S.world_planes; F.uWC.value = S.world_wcomm;
+      clock = t; P.t = F.uT.value = ((t % M) + M) % M; F.uNow.value = now(); P.share = S.world_planes; F.uWC.value = S.world_wcomm;
       F.uCut.value.set(S.world_rnd, S.world_tgt, S.world_xrm); eased(F.uIso.value, S.world_iso); eased(F.uSel.value, S.world_sel);
       P.fan[0] = S.world_ams_a > 0 ? S.world_ams : 0; P.fan[1] = S.world_anc_a > 0 ? S.world_anc : 0; F.uFan.value.set(P.fan[0], P.fan[1]); big(S, t);
     }
@@ -2281,51 +2552,73 @@ void main() {
       if (mode > 2) { const b = F.uBN.value[mode - 3]; _c.set(b.x, b.y, b.z); return b.w; }
       let vis = 1, trail = d[a + 23];
       if (!mode) {
-        vis = sm((P.share * 1.08 - d[a + 16]) / 0.08); if (vis <= 0) return 0;
-        const c = 2 * ((P.t * d[a + 10] + d[a + 11]) % 1), f = c % 1, x = Math.min(1, Math.max(0, (f - 0.5 * d[a + 22]) / (1 - d[a + 22])));
-        s = x < RAMP ? x * x / (2 * RAMP * (1 - RAMP)) : x > 1 - RAMP ? 1 - (1 - x) * (1 - x) / (2 * RAMP * (1 - RAMP)) : (x - 0.5 * RAMP) / (1 - RAMP); if (c >= 1) s = 1 - s;
+        vis = sm((P.seen * 1.08 - d[a + 16]) / 0.08); if (vis <= 0) return 0;
+        const c = 2 * ((P.t * d[a + 10] + d[a + 11]) % 1), f = c % 1; sw[i] = c < 1 ? 1 : -1; const x = Math.min(1, Math.max(0, (f - 0.5 * d[a + 22]) / (1 - d[a + 22])));
+        s = way(x); if (c >= 1) s = 1 - s;
       } else { const f = P.fan[mode - 1]; if (f <= 0) return 0; s = Math.min(1, Math.max(0, (f - d[a + 31] * SPREAD) / (1 - SPREAD))); }
       const e = 6 * i, sn = calc[e], w1 = sn < 1e-6 ? 1 - s : Math.sin((1 - s) * th) / sn, w2 = sn < 1e-6 ? s : Math.sin(s * th) / sn, r = 1 + d[a + 3] + (d[a + 7] - d[a + 3]) * s + calc[e + 1] * (1 - Math.pow(Math.abs(2 * s - 1), calc[e + 2]));
       _c.set((w1 * d[a] + w2 * d[a + 4]) * r, (w1 * d[a + 1] + w2 * d[a + 5]) * r, (w1 * d[a + 2] + w2 * d[a + 6]) * r);
       vis *= sm(Math.min(s, 1 - s) * th / Math.min(0.055 * F.uK.value, 0.42 * th)); return vis > 0 ? vis * d[a + 13] : trail && s > 0 ? -1 : 0;
     }
     const seen = [], trailed = []; let geoN = [0, 0, 0, 0];   // near, the story's, far, trails
-    function sort(cam, view) {
+    // two planes on top of each other on the screen look like one gone wrong: the later in the list steps aside for as long
+    // as they are, in the viewer's own half second. Small ones keep a little sky round them, so a busy place is a scatter of
+    // glints and no swarm; large ones make way for one they would touch, the largest only for one beside them on the same way
+    const sx = new Float32Array(N), sy = new Float32Array(N), sw = new Int8Array(N), head = new Int16Array(4096), next = new Int16Array(N), ways = D.ways, CELL = 40;
+    function crowd(n, jump) {
+      head.fill(-1);
+      for (let k = 0; k < n; k++) {
+        const i = seen[k]; if (i >= D.every) break;
+        const big1 = size[i] > 18, was = hush[i] > 0, m = was ? 1.3 : 1, far1 = Math.min(3, Math.ceil(m * (big1 ? 1.1 * size[i] : 26) / CELL)), X = Math.floor(sx[i] / CELL), Y = Math.floor(sy[i] / CELL); let no = false;
+        for (let y = Y - far1; y <= Y + far1 && !no; y++) for (let x = X - far1; x <= X + far1 && !no; x++) for (let j = head[(y & 63) * 64 + (x & 63)]; j >= 0; j = next[j]) {
+          const both = size[i] + size[j], r = m * (big1 ? 0.55 * both : Math.max(24, 0.6 * both)), dx = sx[i] - sx[j], dy = sy[i] - sy[j], q = dx * dx + dy * dy; if (q > r * r) continue;
+          if (big1 && (size[i] > 45 || q > 0.17 * both * both * m * m) && (ways[3 * i] * ways[3 * j] + ways[3 * i + 1] * ways[3 * j + 1] + ways[3 * i + 2] * ways[3 * j + 2]) * sw[i] * sw[j] < 0.8) continue; no = true; break;
+        }
+        if (was !== no) hush[i] = (no ? 1 : -1) * (jump ? 1e-3 : turn(Math.abs(hush[i])));
+        if (!no) { const c = (Y & 63) * 64 + (X & 63); next[i] = head[c]; head[c] = i; }
+      }
+    }
+    const put1 = (k, i) => { list[2 * k] = i; list[2 * k + 1] = hush[i]; };
+    function sort(cam, view, jump) {
       const e = W.eye, De = e.length(), aH = Math.acos(Math.min(1, 1 / De)), k = F.uK.value, m0 = F.uMin.value, M4 = _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(W.set.group.matrixWorld).elements;
+      const fx = 1 / (cam.projectionMatrix.elements[0] * F.uPx.value), fy = 1 / (cam.projectionMatrix.elements[5] * F.uPx.value);   // (from the screen's -1 to 1 to pixels)
       let n = 0, nt = 0, top = 0; bins.fill(0);
       for (let i = 0; i < N; i++) {
         const v = at(i); size[i] = 0; if (v === 0) continue;
         // behind the globe: further round than where the line of sight touches the sphere and then rises to its height
         const r = _c.length(), co = _c.dot(e) / (r * De), ang = Math.acos(Math.max(-1, Math.min(1, co))), hid = ang - aH - Math.acos(1 / Math.max(1, r)); if (hid > 0.32) continue;
-        let out = 0; if (view) { const w = M4[3] * _c.x + M4[7] * _c.y + M4[11] * _c.z + M4[15], x = M4[0] * _c.x + M4[4] * _c.y + M4[8] * _c.z + M4[12], y = M4[1] * _c.x + M4[5] * _c.y + M4[9] * _c.z + M4[13]; out = Math.max(Math.abs(x), Math.abs(y)) / Math.max(w, 1e-6); if (w <= 0) out = 99; }
+        const w = M4[3] * _c.x + M4[7] * _c.y + M4[11] * _c.z + M4[15], x = M4[0] * _c.x + M4[4] * _c.y + M4[8] * _c.z + M4[12], y = M4[1] * _c.x + M4[5] * _c.y + M4[9] * _c.z + M4[13], out = !view ? 0 : w <= 0 ? 99 : Math.max(Math.abs(x), Math.abs(y)) / Math.max(w, 1e-6);
         if ((d[32 * i + 23] || i >= D.big) && out < 2.4) trailed[nt++] = i;
         if (v < 0 || hid > 0.04 || out > (i < D.big ? 1.25 : 1.7)) continue;
+        sx[i] = w > 0 ? x / w * fx : 1e5 + 200 * i; sy[i] = w > 0 ? y / w * fy : 0;
         const dist = _c.distanceTo(e), L = d[32 * i + 19] > 2 ? v : Math.max(v * k, m0 * v * dist), px = L / dist / F.uPx.value * (isNear[i] ? 1.18 : 1);
         size[i] = px; bins[Math.min(63, Math.floor(8 * Math.log2(Math.max(1, px))))]++; seen[n++] = i;
       }
+      crowd(n, jump);
       // near: those that are larger on the screen than some 19 pixels, and never more than nearMax of them (the largest)
       let b = 63, c = 0; while (b > 0 && c + bins[b] <= nearMax) c += bins[b--]; const cut = Math.max(PAGE ? 19 : 26, Math.pow(2, (b + 1) / 8));
       // (the list: the near ones, the story's own, the far ones, then whose trails show)
-      let nn = 0, nh = 0; for (let j = 0; j < n; j++) { const i = seen[j], on = i < D.big && size[i] >= cut; isNear[i] = on ? 1 : 0; if (on) list[top++] = i; } nn = top;
-      for (let j = 0; j < n; j++) if (seen[j] >= D.big) { list[top++] = seen[j]; nh++; }
-      for (let j = 0; j < n; j++) if (seen[j] < D.big && !isNear[seen[j]]) list[top++] = seen[j];
-      for (let j = 0; j < nt; j++) list[top++] = trailed[j];
+      let nn = 0, nh = 0; for (let j = 0; j < n; j++) { const i = seen[j], on = i < D.big && size[i] >= cut; isNear[i] = on ? 1 : 0; if (on) put1(top++, i); } nn = top;
+      for (let j = 0; j < n; j++) if (seen[j] >= D.big) { put1(top++, seen[j]); nh++; }
+      for (let j = 0; j < n; j++) if (seen[j] < D.big && !isNear[seen[j]]) put1(top++, seen[j]);
+      for (let j = 0; j < nt; j++) put1(top++, trailed[j]);
       tLs.needsUpdate = true; geoN = [nn, nh, n - nn - nh, nt];
       near.geometry.instanceCount = nn; hero.geometry.instanceCount = nh; hero.material.uniforms.uOff.value = nn; far.geometry.instanceCount = n - nn - nh; far.material.uniforms.uOff.value = nn + nh;
-      uNear.value = nn + nh; marks.geometry.setDrawRange(0, 6 * ((nn + nh) * QN + (n - nn - nh) * QF)); trails.geometry.instanceCount = nt; trails.material.uniforms.uOff.value = n;
+      uNear.value = nn + nh; marks.geometry.setDrawRange(0, 6 * ((nn + nh) * QN + n - nn - nh)); trails.geometry.instanceCount = nt; trails.material.uniforms.uOff.value = n;
       for (const m of [near, hero, far, trails]) m.visible = m.geometry.instanceCount > 0; marks.visible = n > 0;
     }
     const _s = new THREE.Vector2(), _d = V3();   // (the way the camera looks, read from its matrix: a headset's eye keeps its pose only there)
     function look(r, cam) {
       F.uEye.value.copy(W.eye); const fr = r.info.render.frame; if (W.xr && last.fr === fr) return; last.fr = fr; drawn = true;
-      // (a page: planes shrink as the eye comes nearer, but less than they come nearer, and to about a quarter at most: who leans in
+      // (a page: planes shrink as the eye comes nearer, but less than they come nearer, and to a tenth at most: who leans in
       // to one sees it grow; never below 7 pixels; in a headset a plane has one size, as a model in the room has)
       const px = 2 / (cam.projectionMatrix.elements[5] * Math.max(1, r.getSize(_s).y)); F.uPx.value = W.xr ? 0.0007 : px;
-      F.uK.value = W.xr ? 1 : Math.max(0.26, Math.pow(Math.max(0.04, W.dist - 1) / 2.6, 0.55)); F.uMin.value = W.xr ? 0 : 7 * px / 0.0202; F.uRim.value = W.xr ? 0 : sm((W.dist - 1.35) / 0.8);
+      F.uK.value = W.xr ? 1 : Math.max(0.10, Math.pow(Math.max(0.04, W.dist - 1) / 2.6, 0.55)); F.uMin.value = W.xr ? 0 : 7 * px / 0.0202; F.uRim.value = W.xr ? 0 : sm((W.dist - 1.35) / 0.8);
+      P.seen = F.uShare.value = P.share * (W.xr ? 1 : 1 - 0.40 * sm((W.dist - 1.5) / 1.8));   // (from far off fewer of them, or they would be a rash)
       const E = cam.matrixWorld.elements, h = Math.max(0.05, W.dist - 1); _d.set(-E[8], -E[9], -E[10]).normalize(); const moved = last.eye.distanceTo(W.eye) / h, turned = _d.distanceTo(last.dir), jump = Math.abs(clock - last.t) > 0.6 || moved > 0.2 || turned > 0.15; last.n++;
-      const sig = P.share * 7 + P.fan[0] * 31 + P.fan[1] * 57 + F.uBN.value[0].w * 101 + F.uBN.value[1].w * 211 + F.uBN.value[2].w * 307;
+      const sig = P.seen * 7 + P.fan[0] * 31 + P.fan[1] * 57 + F.uBN.value[0].w * 101 + F.uBN.value[1].w * 211 + F.uBN.value[2].w * 307;
       if (!jump && last.n < 3) return; if (!jump && last.n < 8 && moved < 0.02 && turned < 0.02 && sig === last.w) return;
-      last.n = 0; last.t = clock; last.w = sig; last.eye.copy(W.eye); last.dir.copy(_d); sort(cam, !W.xr);
+      last.n = 0; last.t = clock; last.w = sig; last.eye.copy(W.eye); last.dir.copy(_d); sort(cam, !W.xr, jump);
     }
 
     // explore's closures: a byte an airport; a flight to or from a closed one shrinks away in the viewer's next half second
@@ -2738,7 +3031,7 @@ const LIFE = (() => {
   const JOBS = [
     ms => SKY.prep(ms),
     () => { D.lanes = lanes(D.lanes, 4); return D.lanes.len.length === D.lanes.N; },
-    () => { D.fleet = fleet(D.lanes, PAGE ? 160 : 60, PAGE ? 107 : 8); return true; },
+    () => { D.fleet = fleet(D.lanes, PAGE ? 560 : 60, PAGE ? 107 : 8); return true; },
     () => {   // the models, one behind the other, each filled up to whole pieces: D.at[k] its first piece, D.n[k] how many
       const all = D.all = D.all || []; D.at = D.at || {}; D.n = D.n || {}; let c = D.c || 0;
       for (const k of Object.keys(MODELS).slice(all.length, all.length + 3)) { const m = model(); MODELS[k](m, PAGE); const t = m.V.length / 24, n = Math.ceil(t / CH); while (m.V.length < n * CH * 24) m.V.push(0, 0, 0, 0, 0, 1, 0, 0); all.push(m.V); D.at[k] = c; D.n[k] = n; c += n; }
@@ -2759,7 +3052,7 @@ const LIFE = (() => {
   // whale: direction, heading (degrees from north, in radians); 5 a spacecraft: inclination, node, start, turns a second
   const PLACE = `
 precision highp sampler2D; precision highp samplerCube;
-attribute vec4 iA, iB, iC; uniform sampler2D tLane; uniform samplerCube tSky; uniform float uTime, uLife, uSmall;
+attribute vec4 iA, iB, iC; uniform sampler2D tLane; uniform samplerCube tSky; uniform float uTime, uLife, uSmall, uMany;
 const float TAU = 6.2831853;
 ${LG.CLOUDY}
 // how much cloud hangs over a place: what is under it shows no lights and no smoke
@@ -2779,7 +3072,8 @@ float fits(float L, float room) { return min(L * uSmall, 0.0005 + 4.2 * room); }
 #else
 #define LONG iB.y
 #endif
-float away(float s) { return smoothstep(0.0, 0.016, s) * (1.0 - smoothstep(0.984, 1.0, s)); }     // (a ship comes up at one end and goes at the other)
+// (a ship comes up at one end and goes at the other; the more of them the nearer a page's eye is, uMany: from far off a few)
+float away(float s) { return smoothstep(0.0, 0.016, s) * (1.0 - smoothstep(0.984, 1.0, s)) * smoothstep(0.0, 0.08, uMany * 1.08 - fract(iB.z * 7.31)); }
 float shown() { return smoothstep(0.0, 1.0, uLife * 1.7 - 0.7 * iB.z); }                           // (not all at once)
 // its place o, the way it heads f, its up n, its length k
 void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
@@ -2813,7 +3107,7 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
     const group = new THREE.Group(), small = new THREE.Group(), sky = SKY(W), { mat, net } = W, r = net.mulberry(77), dir = LG.dir;
     group.add(sky.group); group.add(small); small.name = 'life';
     const pic = (a, w, h) => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
-    const X = { uLife: { value: 1 }, uSmall: { value: 1 }, tLane: { value: pic(D.lanes.T, LN, D.lanes.N) }, tMesh: { value: pic(D.mesh, MW * 2, D.meshH) }, uPx: W.K.U.uPx }, defs = { LN, MW, CH3: CH * 3 };
+    const X = { uLife: { value: 1 }, uSmall: { value: 1 }, uMany: { value: 1 }, tLane: { value: pic(D.lanes.T, LN, D.lanes.N) }, tMesh: { value: pic(D.mesh, MW * 2, D.meshH) }, uPx: W.K.U.uPx }, defs = { LN, MW, CH3: CH * 3 };
     // a draw of many copies: g's own position, and a list of [iA, iB, iC] rows of twelve numbers
     const many = (name, pos, index, rows, m, order) => {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (index) g.setIndex(index);
@@ -2827,7 +3121,7 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
     const solid = (k, A, B, C) => { for (let i = 0; i < D.n[k]; i++) things.push([...A, B[0], B[1], B[2], D.at[k] + i, ...C]); };
     // ---- first the spacecraft (from far off nothing else is drawn): the station, 51.6 degrees; the Hubble telescope, 28.5
     const ISS = [51.64 * D2, 2.35, 0.02, 1 / 240], HST = [28.47 * D2, 5.2, 0.55, 1 / 265];
-    solid('s', ISS, [5, 0.021, 0], [1, 1, 1, 0.10]); solid('u', HST, [5, 0.0062, 0.02], [1, 1, 1, 0.132]); const craft = things.length;
+    solid('s', ISS, [5, 0.0135, 0], [1, 1, 1, 0.10]); solid('u', HST, [5, 0.0046, 0.02], [1, 1, 1, 0.132]); const craft = things.length;
     // ---- the ships. Hulls as they are painted: blue greys, dark greens, black, the big lines' sky blue; tankers black and rust
     const PAINT = { c: [[0.045, 0.075, 0.13], [0.10, 0.20, 0.27], [0.030, 0.10, 0.065], [0.035, 0.036, 0.040], [0.045, 0.075, 0.13], [0.26, 0.10, 0.045], [0.10, 0.12, 0.14]], t: [[0.035, 0.036, 0.040], [0.20, 0.050, 0.035], [0.045, 0.060, 0.10], [0.035, 0.036, 0.040]], o: [[0.035, 0.036, 0.040], [0.21, 0.065, 0.045], [0.05, 0.085, 0.075]], p: [[0.52, 0.52, 0.51], [0.52, 0.52, 0.51], [0.035, 0.055, 0.11]] };
     const MAST = { c: [0.166, 0.140], t: [-0.36, 0.090], o: [-0.37, 0.098], p: [0.12, 0.165] };     // where its lamp hangs, along it and up, in its own length
@@ -2853,7 +3147,7 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
       const A = [...dir(la, lo), hd * D2], B = [4, 0.0023, 0.1 + 0.31 * i]; solid('h', A, B, [1, 1, 1, 0]); marks.push([...A, ...B, 0, 0, 0, 0, 0]);
       for (let k = 0; k < (PAGE ? 7 : 4); k++) puffs.push([...A, 4, 0.0023, B[2], k / 7, 0, 0, 0, 0]);
     });
-    lights.push([...ISS, 5, 0.0032, 0, 3, 1, 0.93, 0.80, 0.10]); lights.push([...HST, 5, 0.0020, 0.02, 3, 0.9, 0.95, 1, 0.132]);
+    lights.push([...ISS, 5, 0.0024, 0, 3, 1, 0.94, 0.84, 0.10]); lights.push([...HST, 5, 0.0015, 0.02, 3, 0.9, 0.95, 1, 0.132]);
     // ---- the volcanoes' smoke, and the glow of the ones with open lava
     SMOKE.forEach(([la, lo, size, grey, wind, glow], i) => {
       const d = dir(la, lo), h = D.high[i], n = PAGE ? 34 : 12; for (let k = 0; k < n; k++) puffs.push([...d, wind * D2, 0, size, r(), k / n, grey, grey * 0.97, grey * 0.93, h]);
@@ -2905,9 +3199,10 @@ void main() {
     float pane = (1.0 - smoothstep(0.20, 0.28, e.y)) * mix(0.88, 1.0 - 0.6 * smoothstep(0.34, 0.42, e.x), k2) * 0.85;
     c = mix(c * mix(1.0, 0.72, side * 0.6), mix(c, vec3(0.030, 0.042, 0.058), pane), k); gloss = 0.12 * side;
     glow = vec3(1.0, 0.70, 0.36) * night * side * mix(0.35, pane * mix(0.6, step(0.42, cell(i + floor(vM.y * 57.0))) * 1.1, k2), k) * 1.1;
-  } else if (m == 3.0) {     // solar cells in their frames, copper gold or blue
+  } else if (m == 3.0) {     // solar cells: towards the sun dark blue glass in copper frames, their backs the copper of the foil the light comes through
     vec2 g = vec2(vL.x, vL.z) / vec2(0.0195, 0.0128), e = abs(fract(g) - 0.5); float k = clamp(1.3 - 1.3 * max(fw.x / 0.0195, fw.z / 0.0128), 0.0, 1.0);
-    c *= 1.0 - 0.45 * k * smoothstep(0.40, 0.48, max(e.x, e.y)); gloss = 0.22; shine = 60.0; occ = 1.0;
+    float face = step(0.0, dot(n, uSun)), fr = pow(1.0 - max(dot(n, v), 0.0), 3.0); c = mix(vec3(0.120, 0.064, 0.030) * (1.0 - 0.4 * k * smoothstep(0.38, 0.47, max(e.x, e.y))), mix(vec3(0.014, 0.019, 0.044), vec3(0.150, 0.088, 0.042), 0.55 * k * smoothstep(0.38, 0.47, max(e.x, e.y)) + 0.5 * fr), face);
+    gloss = 0.05 + 0.55 * face; shine = 90.0; occ = 1.0; nl = max(nl, 0.22 * (1.0 - face));
   } else if (m == 4.0) { glow = c * night * 2.2; c *= 0.4; }
   else if (m == 5.0) {       // ice: white on top, blue in its hollows and where the sea has washed it
     float w = texture(tVol, vL * 1.9 + vM.y).a; c = mix(vec3(0.17, 0.33, 0.42), vec3(0.60, 0.65, 0.68), clamp(0.25 + 0.55 * up + vL.y * 2.6 + (w - 0.5) * 1.3, 0.0, 1.0)); gloss = 0.10; nl = nl * 0.85 + 0.15 * max(mu, 0.0);
@@ -2955,12 +3250,13 @@ void main() {
   if (vK.x < 0.5) {
     // behind the stern a track of churned water, foam at first, then only paler and smoother than the sea; from the bow two
     // faint arms, each a row of short slanting waves; both come apart in the noise
-    float b = x + 0.47, e = 0.034 + 0.017 * max(x, 0.0), m = y / e, tr = exp(-m * m) * smoothstep(0.40, 0.62, x), age = clamp((x - 0.5) / 7.5, 0.0, 1.0);
+    // (never drawn thinner than a pixel, only fainter: it would break up into dots)
+    float b = x + 0.47, e0 = 0.026 + 0.008 * max(x, 0.0), pw = fwidth(vQ.y), e = max(e0, 0.9 * pw), m = y / e, tr = e0 / e * exp(-m * m) * smoothstep(0.40, 0.62, x), age = clamp((x - 0.5) / 7.5, 0.0, 1.0);
     float foam = tr * exp(-(x - 0.5) * 1.1) * (0.45 + 1.1 * n2) + tr * 0.30 * exp(-(x - 0.5) * 0.42) * smoothstep(0.35, 0.65, n1 * 0.6 + n2 * 0.4);
-    float arm = 0.052 + 0.150 * b, wd = 0.016 + 0.040 * b, q = (y - arm) / wd, k = (x * 0.55 + y * 0.83) * 17.0, fk = fwidth(k), crest = mix(0.5 + 0.5 * sin(k * 6.2831853), 0.5, smoothstep(0.25, 0.7, fk));
-    float side = exp(-q * q) * smoothstep(0.0, 0.10, b) * exp(-b * 0.62) * (0.25 + 0.95 * crest) * (0.35 + 1.1 * n2);
+    float arm = 0.052 + 0.150 * b, w0 = 0.016 + 0.040 * b, wd = max(w0, 0.9 * pw), q = (y - arm) / wd, k = (x * 0.55 + y * 0.83) * 17.0, fk = fwidth(k), crest = mix(0.5 + 0.5 * sin(k * 6.2831853), 0.5, smoothstep(0.25, 0.7, fk));
+    float side = w0 / wd * exp(-q * q) * smoothstep(0.0, 0.10, b) * exp(-b * 0.62) * (0.25 + 0.95 * crest) * (0.35 + 1.1 * n2);
     float wash = (1.0 - smoothstep(0.070, 0.105, y)) * smoothstep(-0.53, -0.42, x) * (1.0 - smoothstep(0.42, 0.60, x)) * (0.3 + 0.7 * n2);
-    a = (side * 0.34 + foam * 0.80 + wash * 0.45) * vK.w; teal = tr * 0.34 * (1.0 - age) * (0.55 + 0.9 * n1) * vK.w;
+    a = (side * 0.26 + foam * 0.70 + wash * 0.45) * vK.w; teal = tr * 0.30 * (1.0 - age) * (1.0 - age) * (0.55 + 0.9 * n1) * vK.w;
     // its shadow, away from the sun
     vec2 sh = -vS / max(mu, 0.22) * 0.055, z = vec2(max(abs(x - sh.x) - 0.40, 0.0), vQ.y - sh.y); dark = 0.5 * exp(-dot(z, z) * 130.0) * smoothstep(0.02, 0.25, mu);
   } else if (vK.x < 3.0) {   // the ice goes on under the water, pale green; a line of foam round it
@@ -3014,7 +3310,7 @@ void main() {
 
     // ================= the aurora: curtains along the night half of an oval round each magnetic pole =================
     // rows: [which pole, how far out (radians), how strong, its dice; 0 a curtain or 1 the glow it stands in]
-    const NA = PAGE ? 240 : 88, ap = new Float32Array((NA + 1) * 6), ai = []; for (let i = 0; i <= NA; i++) { ap.set([i / NA, 0, 0, i / NA, 1, 0], 6 * i); if (i < NA) ai.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3); }
+    const NA = PAGE ? 360 : 112, ap = new Float32Array((NA + 1) * 6), ai = []; for (let i = 0; i <= NA; i++) { ap.set([i / NA, 0, 0, i / NA, 1, 0], 6 * i); if (i < NA) ai.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3); }
     const bands = []; for (const s of [1, -1]) { for (const [q, a] of PAGE ? [[0.345, 1], [0.375, 0.7], [0.318, 0.5]] : [[0.345, 1], [0.378, 0.65]]) bands.push([s, q, a, r(), 0, 0, 0, 0, 0, 0, 0, 0]); bands.push([s, 0.345, 0.5, r(), 1, 0, 0, 0, 0, 0, 0, 0]); }
     const aur = mat('aurora', {
       uniforms: X, defines: { FINE: PAGE ? '1.0' : '0.0' }, side: THREE.DoubleSide, more: BLEND, vs: `
@@ -3024,8 +3320,9 @@ vec3 M, E, N; float T;
 // the curtain's foot at x along it: big slow folds, smaller ones on them that curl back on themselves
 vec3 foot(float x, float out_, float fine) {
   float a = (x - 0.5) * 3.9, d = iA.w * 6.2831853, w = a + 0.22 * sin(2.3 * a + T * 0.011 + d), k = iA.y + out_ + 0.026 * sin(2.6 * w + T * 0.017 + d) + 0.017 * sin(5.3 * w - T * 0.023 + 2.0 * d);
-  float p1 = 11.0 * w + T * 0.041 + 3.0 * d, p2 = 23.0 * w - T * 0.067 + 5.0 * d, m = fine * (0.55 + 0.45 * sin(3.1 * a + d - T * 0.02));
-  k += m * (0.0115 * sin(p1) + 0.0036 * FINE * sin(p2)); a += m * (0.024 * cos(p1 - 0.5) + 0.008 * FINE * cos(p2 - 0.6));
+  // (a calm arc here, tight folds there: how much it folds wanders along it, and no fold is as wide as the next)
+  float p1 = 11.0 * w + 2.1 * sin(3.7 * a + 2.0 * d) + T * 0.031 + 3.0 * d, p2 = 25.0 * w + 1.7 * sin(7.9 * a - d) - T * 0.047 + 5.0 * d, m = fine * smoothstep(-0.7, 0.9, sin(2.3 * a + 1.7 * d - T * 0.014) + 0.5 * sin(6.1 * a + d));
+  k += m * (0.0135 * sin(p1) + 0.0036 * FINE * sin(p2)); a += m * (0.025 * cos(p1 - 0.5) + 0.0042 * FINE * cos(p2 - 0.6));   // (no more than this, or a fold comes to a point)
   return normalize(M * cos(k) + (N * cos(a) + E * sin(a)) * sin(k));
 }
 void main() {
@@ -3040,15 +3337,19 @@ varying vec3 vP, vV, vN; varying vec4 vK; varying float vD;
 float soft(float x) { float i = floor(x), f = x - i; return mix(hash1(i), hash1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
 void main() {
   vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), dark = 1.0 - smoothstep(-0.34, -0.12, mu); dark *= dark; if (dark * vK.w < 0.004) discard;
-  float x = vK.x * 60.0 + vD * 9.0, y = vK.y, a; vec3 c;
-  float part = smoothstep(0.36, 0.66, texture(tVol, vec3(vK.x * 1.6, uTime * 0.008, vD)).a);                  // it brightens and dims along its length
-  if (vK.z > 0.5) { float e = (y - 0.5) * 2.0; a = 1.0 - e * e; a *= a * 0.060 * (0.35 + part) * (0.4 + 1.2 * texture(tVol, p * 5.0).a); c = vec3(0.34, 1.0, 0.52); }
+  float x = vK.x * 60.0 + vD * 197.0, y = vK.y, a; vec3 c;
+  float part = smoothstep(0.40, 0.68, texture(tVol, vec3(vK.x * 1.6 + vD * 5.3, uTime * 0.005, vD)).a);                  // it brightens and dims along its length, and in places is not there
+  if (vK.z > 0.5) { float e = (y - 0.5) * 2.0; a = 1.0 - e * e; a *= a * 0.060 * (0.35 + part) * (0.4 + 1.2 * texture(tVol, p * 5.0).a); c = vec3(0.46, 0.92, 0.62); }
   else {
-    // the rays: noise along the curtain, wandering slowly along it, the fine ones faster
-    float px = fwidth(x), r1 = mix(soft(x + uTime * 0.13), 0.5, smoothstep(0.4, 1.2, px)), r2 = mix(soft(x * 3.3 - uTime * 0.31 + 7.0), 0.5, smoothstep(0.12, 0.40, px)), r3 = mix(soft(x * 9.0 + uTime * 0.5), 0.5, smoothstep(0.045, 0.14, px)), ray = 0.30 + 0.62 * r1 * r1 + 0.45 * r2 * (0.4 + r1) + 0.22 * r3 * r2;
-    float u = y / (0.38 + 0.50 * r1 + 0.22 * r2);                                                              // tall rays and short ones
-    a = smoothstep(0.0, 0.07, y) * (exp(-u * 3.4) + 0.13 * exp(-u * 1.1)) * (1.0 - smoothstep(0.70, 1.0, y)) * ray * (0.13 + 0.95 * part);
-    c = mix(vec3(0.36, 1.0, 0.50), vec3(0.50, 0.28, 0.86), smoothstep(0.30, 0.95, u * 0.75));
+    // the rays: noise along the curtain, stretched here and crowded there so no two gaps are alike, wandering slowly; where the
+    // curtain is calm (lively: 0) they run together into a low even band
+    float px = fwidth(x); x += 3.4 * soft(x * 0.23 + uTime * 0.011) + 1.1 * soft(x * 0.9 - uTime * 0.02);
+    float lively = smoothstep(0.30, 0.75, soft(x * 0.31 + 11.0 - uTime * 0.017)), r1 = mix(soft(x * 0.8 + uTime * 0.05), 0.5, smoothstep(0.5, 1.4, px)), r2 = mix(soft(x * 3.7 - uTime * 0.11 + 7.0), 0.5, smoothstep(0.10, 0.36, px)), r3 = mix(soft(x * 11.0 + uTime * 0.19), 0.5, smoothstep(0.035, 0.12, px));
+    float ray = mix(0.42, 0.10 + 1.55 * r2 * r2 * (0.45 + 0.9 * r3) + 0.35 * r1, 0.25 + 0.75 * lively);
+    float foot = 0.05 * r1 + 0.03 * r2 * lively, rise = max(y - foot, 0.0), tall = 0.055 + 0.075 * r1 + 0.20 * lively * r1 * r2 + 0.05 * r3 * lively, u = rise / tall;   // tall rays and short ones, on an uneven hem
+    a = smoothstep(0.0, 0.035, rise) * (exp(-u) + 0.24 * exp(-u * 0.34)) * (1.0 - smoothstep(0.55, 0.98, y)) * ray * part;
+    // (pale green, near white where it is brightest at the hem; what little is left high up is violet)
+    c = mix(mix(vec3(0.44, 0.84, 0.60), vec3(0.72, 0.96, 0.80), smoothstep(0.30, 0.95, a)), vec3(0.62, 0.42, 0.86), smoothstep(1.0, 3.6, u));
     // from above it is brighter the more edge-on it stands; from the side a fold that turns away from the eye goes out softly
     // before it ends, so no fold is ever cut off along a line
     vec3 q = normalize(vN), h = v - p * dot(v, p); float l = length(h), s = abs(dot(q, h)) / max(l, 0.001);
@@ -3073,7 +3374,7 @@ void main() {
   } else {
     place(o, f, n, k); n = normalize(o); float mu = dot(n, uSun), night = 1.0 - smoothstep(-0.12, 0.04, mu);
     if (w < 0.5) { float z = k / max(iB.y * shown(), 1e-6); on = night * shown() * min(z * 4.0, 1.0); r *= z; o = n * (1.0 + iC.w * z) + f * iB.w * 0.01 * z; }
-    else if (w > 4.5) { on = smoothstep(-0.445, -0.40, mu) * (0.30 + 0.70 * pow(max(dot(normalize(f + n * 0.4), normalize(uSun)), 0.0), 6.0)); }
+    else if (w > 4.5) { on = smoothstep(-0.445, -0.40, mu) * (0.16 + 0.84 * pow(max(dot(normalize(f + n * 0.4), normalize(uSun)), 0.0), 28.0)); }   // (a spark while it turns through the sun, else a faint point)
     else on = night * shown();
     if (vK > 0.5 && vK < 1.5) on *= smoothstep(0.55, 0.75, sin(t * 2.1)) * 0.9;                                 // the wind farm's lamps, all together
     if (vK > 1.5 && vK < 2.5) on *= 0.62 + 0.30 * sin(t * 1.7 + d2 * 60.0) * sin(t * 0.73 + d2 * 20.0) + 0.55 * exp(-fract(t / (7.0 + 5.0 * d2) + d2) * 9.0);    // lava breathes, and bursts
@@ -3103,7 +3404,7 @@ void main() {
     // from far off only the spacecraft; a page's ships are smaller to whoever leans in, as its planes are
     const all = things.length;
     function look() {
-      const near = W.dist - 1; mSolid.geometry.instanceCount = near < 2.5 ? all : craft; mMarks.visible = near < 2.3; X.uSmall.value = W.xr ? 0.75 : Math.min(1, Math.max(0.24, Math.pow(Math.max(near, 0.02) / 1.7, 0.6))); sky.look();
+      const near = W.dist - 1; mSolid.geometry.instanceCount = near < 2.5 ? all : craft; mMarks.visible = near < 2.3; X.uSmall.value = W.xr ? 0.75 : Math.min(1, Math.max(0.085, Math.pow(Math.max(near, 0.02) / 1.7, 0.6))); X.uMany.value = PAGE ? 1 - 0.80 * W.K.prog(near, 0.05, 0.40) : 1; sky.look();
     }
     return { group, update, look, sky, small, parts: { mSolid, mMarks, mSmoke, mAur, mLamp } };
   };
@@ -3170,11 +3471,11 @@ SETS.world.prep = ms => LG.prep(ms) && ARCS.prep(Math.min(ms || 10, 12)) && [POR
 
 // ============================================================= TIMELINE ==
 // the timeline as data: src/timeline.json, pasted by the build with its fingerprint (tools/engine/SPEC.md, "The timeline as data")
-const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":11},{"key":"nodes","name":"Nodes","a":11,"b":26},{"key":"edges","name":"Edges","a":26,"b":48},{"key":"degree","name":"Degree","a":48,"b":68},{"key":"hubs","name":"Hubs","a":68,"b":86},{"key":"paths","name":"Shortest paths","a":86,"b":116},{"key":"betweenness","name":"Betweenness","a":116,"b":142},{"key":"communities","name":"Communities","a":142,"b":166},{"key":"robustness","name":"Robustness","a":166,"b":202},{"key":"outro","name":"Recap","a":202,"b":216}],"start":{"world_a":1},"ev":[{"t":0,"on":"camera","what":"globe","ll":[38,-76,0.7,60,50],"note":"low over the dark East Coast, looking out along the Atlantic to the sunrise"},{"t":0,"on":"world_sun","what":"key","v":57.5,"note":"just under the Atlantic's edge"},{"t":0,"on":"world_sunl","what":"key","v":10},{"t":0.2,"on":"sound","what":"cue","name":"rise","opt":{"dur":2.5,"gain":0.5},"note":"the globe appears"},{"t":1.2,"on":"panel","what":"line","line":"title.h"},{"t":2,"on":"world_sun","what":"key","v":54.6,"note":"it breaks over the edge as the title stands"},{"t":2.4,"on":"panel","what":"line","line":"title.lede"},{"t":3.6,"on":"world_planes","what":"ramp","dur":4.6,"from":0,"to":0.5,"note":"the first planes, with the day"},{"t":3.6,"on":"panel","what":"line","line":"title.count"},{"t":3.7,"on":"camera","what":"globe","ll":[38.5,-73,0.78,59,49]},{"t":4.8,"on":"world_sun","what":"key","v":51.5},{"t":6.5,"on":"camera","what":"globe","ll":[36,-58,1.45,44,32]},{"t":6.8,"on":"world_sun","what":"key","v":24},{"t":11,"on":"camera","what":"globe","ll":[25,-26,2.85,8,0],"note":"the day globe, the evening coming up on its right"},{"t":11,"on":"world_sun","what":"key","v":-54},{"t":11,"on":"world_sunl","what":"key","v":10},{"t":11,"on":"world_cloud","what":"ramp","dur":5.4,"from":1,"to":0.55},{"t":11.6,"on":"world_planes","what":"ramp","dur":2.2,"from":0.5,"to":0.12,"note":"few while the airports light up"},{"t":11.6,"on":"panel","what":"line","line":"nodes.h"},{"t":12.2,"on":"panel","what":"line","line":"nodes.node"},{"t":12.2,"on":"sound","what":"cue","name":"grow","opt":{"dur":8,"gain":0.45},"note":"every airport lights up"},{"t":12.4,"on":"world_nodes","what":"ramp","dur":7.4,"from":0,"to":1,"note":"every airport lights up"},{"t":15.4,"on":"world_sun","what":"key","v":-78,"note":"dusk"},{"t":16.4,"on":"camera","what":"globe","ll":[28,2,2.6,10,0]},{"t":18.5,"on":"panel","what":"line","line":"nodes.rules"},{"t":21.9,"on":"camera","what":"globe","ll":[33,22,2.25,18,0],"note":"every airport alight, night over Europe, Africa and the Middle East"},{"t":21.9,"on":"world_sun","what":"key","v":-94,"note":"night over Europe"},{"t":21.9,"on":"world_sunl","what":"key","v":4},{"t":26.2,"on":"camera","what":"globe","ll":[40,4,2.15,24,0]},{"t":26.2,"on":"world_cloud","what":"ramp","dur":2.6,"from":0.55,"to":0.3,"note":"thin: the line and both coasts read"},{"t":26.4,"on":"world_planes","what":"ramp","dur":1.2,"from":0.12,"to":0,"note":"none but London to New York's"},{"t":26.6,"on":"panel","what":"line","line":"edges.h"},{"t":27.2,"on":"panel","what":"line","line":"edges.edge"},{"t":29,"on":"camera","what":"globe","ll":[47,-45,2,32,-4],"note":"London to New York: out of the night into the afternoon"},{"t":29.4,"on":"sound","what":"cue","name":"whoosh","set":"world","at":"LHR","opt":{"dur":3,"pitch":1.2},"note":"London to New York draws"},{"t":29.6,"on":"world_sun","what":"key","v":-108,"note":"evening on the Atlantic: London dark, New York still light"},{"t":29.6,"on":"world_sunl","what":"key","v":6},{"t":29.6,"on":"world_ex","what":"ramp","dur":3,"from":0,"to":1,"note":"London to New York, the example edge"},{"t":29.8,"on":"labels","what":"label","set":"world","at":"LHR","html":"<b>LHR</b>London","dur":11.2,"note":"on the ground (a word of the set's point: an airport's code)"},{"t":32.2,"on":"labels","what":"label","set":"world","at":"JFK","html":"<b>JFK</b>New York","dur":8.8},{"t":32.6,"on":"sound","what":"cue","name":"link","set":"world","at":"JFK","note":"and lands"},{"t":34,"on":"world_routes","what":"ramp","dur":11,"from":0,"to":1,"note":"all the routes weave in"},{"t":34,"on":"sound","what":"cue","name":"grow","opt":{"dur":11,"pitch":0.8,"gain":0.35},"note":"all the routes weave in"},{"t":34.4,"on":"world_planes","what":"ramp","dur":11.4,"from":0,"to":1,"note":"and one along every route's way as they weave in"},{"t":36,"on":"camera","what":"globe","ll":[48,-48,1.95,33,-2]},{"t":36,"on":"world_dim","what":"ramp","dur":7.4,"from":0,"to":0.3,"note":"the Earth steps back as the routes weave in"},{"t":36,"on":"panel","what":"line","line":"edges.all"},{"t":41,"on":"camera","what":"globe","ll":[44,-18,2.1,24,0]},{"t":41,"on":"world_sun","what":"key","v":-124},{"t":41,"on":"panel","what":"line","line":"edges.note"},{"t":43,"on":"world_ex_a","what":"ramp","dur":2,"from":1,"to":0},{"t":48,"on":"camera","what":"globe","ll":[44,6,1.9,28,2],"note":"all the routes, glowing in the dark"},{"t":48,"on":"world_sun","what":"key","v":-136,"note":"the routes glow in the dark"},{"t":48,"on":"world_sunl","what":"key","v":2},{"t":48.6,"on":"panel","what":"line","line":"degree.h"},{"t":49,"on":"world_planes","what":"ramp","dur":2,"from":1,"to":0.35},{"t":49,"on":"world_route_a","what":"ramp","dur":2,"from":1,"to":0.35},{"t":49.2,"on":"panel","what":"line","line":"degree.def"},{"t":50.6,"on":"world_ams","what":"ramp","dur":3.4,"from":0,"to":1,"note":"Amsterdam's routes fan out"},{"t":50.6,"on":"sound","what":"cue","name":"grow","set":"world","at":"AMS","opt":{"dur":4,"pitch":1.3,"gain":0.4},"note":"Amsterdam's routes fan out"},{"t":51.8,"on":"camera","what":"globe","ll":[47,9,1.2,45,8],"note":"tilted over Europe by night: Amsterdam's routes, then the towers"},{"t":54.1,"on":"world_sun","what":"key","v":-146},{"t":55.4,"on":"world_ams_a","what":"ramp","dur":1.8,"from":1,"to":0,"note":"gone before the towers stand"},{"t":56,"on":"world_wdeg","what":"ramp","dur":3,"from":0,"to":1},{"t":56.4,"on":"camera","what":"globe","ll":[48,11,1.6,43,14]},{"t":56.6,"on":"world_degh","what":"ramp","dur":6,"from":0,"to":1,"note":"towers grow by degree"},{"t":56.6,"on":"sound","what":"cue","name":"rise","opt":{"dur":3,"pitch":1.2},"note":"towers grow by degree"},{"t":57.2,"on":"panel","what":"line","line":"degree.pillars"},{"t":65.7,"on":"camera","what":"globe","ll":[48,6,1.7,42,10]},{"t":68.2,"on":"world_sun","what":"key","v":-154},{"t":68.6,"on":"panel","what":"line","line":"hubs.h"},{"t":69.2,"on":"panel","what":"line","line":"hubs.unequal"},{"t":69.9,"on":"world_planes","what":"ramp","dur":4.5,"from":0.35,"to":0.8},{"t":70.8,"on":"camera","what":"globe","ll":[42,-74,1.75,42,-4],"note":"west after the evening"},{"t":70.8,"on":"world_sunl","what":"key","v":8},{"t":71,"on":"panel","what":"line","line":"hubs.caption"},{"t":71,"on":"panel","what":"line","line":"hubs.bars"},{"t":71.5,"on":"world_sun","what":"key","v":-164,"note":"the same evening over North America"},{"t":74.4,"on":"camera","what":"globe","ll":[38,-92,1.45,48,-16],"note":"tilted over North America, the towers' long shadows"},{"t":74.4,"on":"world_sun","what":"key","v":-182},{"t":74.4,"on":"panel","what":"line","line":"hubs.tail"},{"t":78,"on":"world_sun","what":"key","v":-204,"note":"night"},{"t":78,"on":"world_dim","what":"ramp","dur":7.1,"from":0.3,"to":0},{"t":80.3,"on":"camera","what":"globe","ll":[16,-78,2,28,-4],"note":"south as night falls"},{"t":80.3,"on":"world_sunl","what":"key","v":2},{"t":82.7,"on":"world_sun","what":"key","v":-268},{"t":84,"on":"world_degh","what":"key","v":1},{"t":86,"on":"world_wdeg","what":"ramp","dur":2,"from":1,"to":0},{"t":86.2,"on":"camera","what":"globe","ll":[-28,-68,1.5,32,4]},{"t":86.2,"on":"world_cloud","what":"ramp","dur":2.7,"from":0.3,"to":0.5},{"t":86.6,"on":"world_planes","what":"ramp","dur":1.7,"from":0.8,"to":0.15,"note":"the long flight nearly alone"},{"t":86.6,"on":"panel","what":"line","line":"paths.h"},{"t":87,"on":"world_focus","what":"ramp","dur":2,"from":0,"to":1},{"t":87,"on":"world_route_a","what":"ramp","dur":2,"from":0.35,"to":0.12},{"t":87.2,"on":"world_sun","what":"key","v":-322,"note":"dawn from the Atlantic"},{"t":87.2,"on":"panel","what":"line","line":"paths.def"},{"t":87.2,"on":"world_degh","what":"key","v":0},{"t":89.4,"on":"world_sun","what":"key","v":-352,"note":"sunrise at Ushuaia"},{"t":89.4,"on":"world_sunl","what":"key","v":8},{"t":90.2,"on":"panel","what":"line","line":"paths.count"},{"t":102.3,"on":"world_sun","what":"key","v":-402,"note":"afternoon at Amsterdam"},{"t":108.4,"on":"panel","what":"line","line":"paths.caption"},{"t":108.4,"on":"panel","what":"line","line":"paths.bars"},{"t":109.4,"on":"world_sun","what":"key","v":-424,"note":"night over China"},{"t":109.4,"on":"world_sunl","what":"key","v":6},{"t":109.4,"on":"panel","what":"line","line":"paths.small"},{"t":111.9,"on":"world_sun","what":"key","v":-450},{"t":113.2,"on":"world_planes","what":"ramp","dur":5.6,"from":0.15,"to":0.6},{"t":114,"on":"camera","what":"globe","ll":[76,166,1.7,26,0],"note":"up from Tiksi, on over the pole"},{"t":114,"on":"world_sun","what":"key","v":-488},{"t":114,"on":"world_focus","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"world_path_a","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"world_route_a","what":"ramp","dur":2,"from":0.12,"to":0.45},{"t":114.4,"on":"world_sunl","what":"key","v":2},{"t":115.4,"on":"camera","what":"globe","ll":[73,216,2.6,10,0],"note":"the network from above the Arctic: a small world"},{"t":116.2,"on":"world_sun","what":"key","v":-522},{"t":116.2,"on":"world_dim","what":"ramp","dur":5,"from":0,"to":0.3},{"t":116.2,"on":"world_cloud","what":"ramp","dur":5,"from":0.5,"to":0.4},{"t":116.6,"on":"panel","what":"line","line":"betweenness.h"},{"t":117,"on":"world_degh","what":"ramp","dur":3,"from":0,"to":1},{"t":117,"on":"world_wdeg","what":"ramp","dur":2,"from":0,"to":1},{"t":117.2,"on":"panel","what":"line","line":"betweenness.def"},{"t":117.6,"on":"camera","what":"globe","ll":[60,256,2.5,18,0]},{"t":120.4,"on":"world_sun","what":"key","v":-538,"note":"evening over North America"},{"t":122,"on":"camera","what":"globe","ll":[42,268,1.75,38,-4],"note":"betweenness: North America, its towers' shadows long again"},{"t":122,"on":"world_sunl","what":"key","v":6},{"t":122,"on":"world_degh","what":"ramp","dur":5,"from":1,"to":0,"note":"the towers switch from degree to betweenness"},{"t":122,"on":"world_btwh","what":"ramp","dur":5,"from":0,"to":1},{"t":122,"on":"world_wdeg","what":"ramp","dur":4,"from":1,"to":0},{"t":122,"on":"world_wbtw","what":"ramp","dur":4,"from":0,"to":1},{"t":122,"on":"sound","what":"cue","name":"whoosh","opt":{"dur":4,"pitch":0.8},"note":"the towers switch to betweenness"},{"t":128.6,"on":"panel","what":"line","line":"betweenness.atl"},{"t":130.2,"on":"world_sun","what":"key","v":-553},{"t":133.2,"on":"world_route_a","what":"ramp","dur":2,"from":0.45,"to":0.22},{"t":133.3,"on":"camera","what":"globe","ll":[41,260,1.55,44,-10]},{"t":135.2,"on":"world_anc","what":"ramp","dur":3.2,"from":0,"to":1,"note":"Anchorage, the bridge, lights up"},{"t":135.2,"on":"sound","what":"cue","name":"link","set":"world","at":"ANC","opt":{"pitch":0.8},"note":"Anchorage, the bridge, lights up"},{"t":136.4,"on":"world_sun","what":"key","v":-580,"note":"the last light at Anchorage"},{"t":136.4,"on":"world_sunl","what":"key","v":2},{"t":137.3,"on":"camera","what":"globe","ll":[63,212,1.55,43,4],"note":"Anchorage, the bridge"},{"t":140.4,"on":"world_anc_a","what":"ramp","dur":1.6,"from":1,"to":0},{"t":140.5,"on":"camera","what":"globe","ll":[62,214,1.7,40,6]},{"t":140.8,"on":"world_btwh","what":"key","v":1},{"t":141,"on":"world_route_a","what":"ramp","dur":2.6,"from":0.22,"to":0.9},{"t":141.3,"on":"world_sun","what":"key","v":-585,"note":"night from Alaska to Europe"},{"t":142,"on":"world_planes","what":"ramp","dur":5.1,"from":0.6,"to":1},{"t":142,"on":"world_wbtw","what":"ramp","dur":2,"from":1,"to":0},{"t":142.2,"on":"world_dim","what":"ramp","dur":6.8,"from":0.3,"to":0.4},{"t":142.6,"on":"panel","what":"line","line":"communities.h"},{"t":143.2,"on":"panel","what":"line","line":"communities.def"},{"t":143.8,"on":"world_btwh","what":"key","v":0},{"t":144,"on":"world_wcomm","what":"ramp","dur":3,"from":0,"to":1,"note":"the regions wash into colour"},{"t":144,"on":"sound","what":"cue","name":"grow","opt":{"dur":3,"pitch":0.7},"note":"the regions wash into colour"},{"t":147.1,"on":"camera","what":"globe","ll":[46,254,2.5,18,0],"note":"communities: eastward through the night"},{"t":156.7,"on":"camera","what":"globe","ll":[34,312,2.9,9,0]},{"t":166,"on":"world_wcomm","what":"ramp","dur":2,"from":1,"to":0},{"t":166.2,"on":"camera","what":"globe","ll":[34,360,2.8,12,0]},{"t":166.2,"on":"world_sun","what":"key","v":-588},{"t":166.2,"on":"world_sunl","what":"key","v":-2},{"t":166.6,"on":"panel","what":"line","line":"robustness.h"},{"t":167,"on":"world_route_a","what":"ramp","dur":2,"from":0.9,"to":0.8},{"t":167.2,"on":"panel","what":"line","line":"robustness.q"},{"t":169.2,"on":"panel","what":"line","line":"robustness.pct"},{"t":169.2,"on":"panel","what":"line","line":"robustness.caption"},{"t":171.4,"on":"camera","what":"globe","ll":[40,381,2.3,22,0],"note":"robustness: Europe, Africa and the Middle East by night"},{"t":172,"on":"panel","what":"line","line":"robustness.random","dur":11,"note":"the random closures, until the central ones take its place"},{"t":173.2,"on":"world_rnd","what":"ramp","dur":2.8,"from":0,"to":1,"note":"100 random airports close (the share shown follows its end)"},{"t":173.2,"on":"sound","what":"cue","name":"patter","opt":{"dur":2.8,"gain":0.35},"note":"100 random airports close"},{"t":176,"on":"camera","what":"globe","ll":[44,375,1.7,33,0]},{"t":180.8,"on":"world_rnd","what":"ramp","dur":1,"from":1,"to":0,"note":"and open again"},{"t":184,"on":"panel","what":"line","line":"robustness.central"},{"t":184.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":0,"to":1,"note":"the most central close, 25 at a time (the share shown follows each end)"},{"t":184.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":1},"note":"the most central, 25 at a time"},{"t":185.7,"on":"camera","what":"globe","ll":[47,369,1.12,43,0],"note":"close: Europe's hubs go dark"},{"t":185.7,"on":"world_sun","what":"key","v":-593},{"t":187.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":1,"to":2},{"t":187.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.94}},{"t":190.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":2,"to":3},{"t":190.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.89}},{"t":193.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":3,"to":4},{"t":193.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.84}},{"t":196.8,"on":"camera","what":"globe","ll":[46,367,1.25,41,-4]},{"t":197.2,"on":"world_sun","what":"key","v":-600,"note":"before dawn"},{"t":197.2,"on":"world_sunl","what":"key","v":2},{"t":197.2,"on":"panel","what":"line","line":"robustness.price"},{"t":198.3,"on":"world_dim","what":"ramp","dur":8.3,"from":0.4,"to":0.1},{"t":198.3,"on":"world_cloud","what":"ramp","dur":8.3,"from":0.4,"to":0.4},{"t":201.2,"on":"world_route_a","what":"ramp","dur":1.4,"from":0.8,"to":0,"note":"what is left of the network goes out"},{"t":202.6,"on":"panel","what":"line","line":"outro.h","dur":60,"note":"the recap's lines stay (dur past the story's end): the last picture keeps its way into explore mode"},{"t":202.6,"on":"world_routes","what":"ramp","dur":0.2,"from":1,"to":0},{"t":202.6,"on":"world_tgt","what":"ramp","dur":1.2,"from":4,"to":0,"note":"every airport opens again"},{"t":202.8,"on":"sound","what":"cue","name":"rise","opt":{"dur":3.6,"gain":0.5},"note":"every airport opens again"},{"t":203.2,"on":"world_route_a","what":"ramp","dur":1,"from":0,"to":0.8,"note":"as bright as explore mode has them"},{"t":203.2,"on":"world_routes","what":"ramp","dur":8.6,"from":0,"to":1,"note":"and the network weaves in again, whole"},{"t":203.4,"on":"panel","what":"line","line":"outro.concepts","dur":60},{"t":203.5,"on":"camera","what":"globe","ll":[41,354,1.95,28,0]},{"t":203.5,"on":"world_sun","what":"key","v":-618,"note":"sunrise again"},{"t":204.6,"on":"panel","what":"line","line":"outro.turn","dur":60},{"t":205.4,"on":"panel","what":"line","line":"outro.go","dur":60},{"t":206.2,"on":"panel","what":"line","line":"outro.credits","dur":60},{"t":209.6,"on":"camera","what":"globe","ll":[32,330,2.8,12,0]},{"t":209.6,"on":"world_sun","what":"key","v":-648},{"t":216,"on":"camera","what":"globe","ll":[26,318,3.2,0,0],"note":"the end: explore mode's first view"},{"t":216,"on":"world_sun","what":"key","v":-662.8,"note":"explore mode's first light (engine/e4_explore.js: the clock's first value)"},{"t":216,"on":"world_sunl","what":"key","v":12}],"fp":"2e0af267","narration":{"sync":[[0,0],[4,3.6],[16.8,11],[18,12.2],[30,18.5],[38.8,26],[40,27.2],[46,29.6],[50,36],[56,41],[61.8,48],[63,49.2],[66,51],[74,57.2],[77.8,68],[79,69.2],[95,74.4],[104.8,86],[106,87.2],[111,90],[121,107.6],[122,109.4],[137.8,116],[139,117.2],[145,122],[150,128.6],[158,134.8],[166.8,142],[168,143.2],[179.8,166],[181,167.2],[189,172],[197,176],[203,184],[210,196],[213,197.2],[220,204.6],[231.4,216]],"ends":{"title":17.15,"nodes":39.3,"edges":62.25,"degree":77.7,"hubs":105.6,"paths":137.4,"communities":180.55,"robustness":219.3}}};
+const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":11},{"key":"nodes","name":"Nodes","a":11,"b":26},{"key":"edges","name":"Edges","a":26,"b":48},{"key":"degree","name":"Degree","a":48,"b":68},{"key":"hubs","name":"Hubs","a":68,"b":86},{"key":"paths","name":"Shortest paths","a":86,"b":116},{"key":"betweenness","name":"Betweenness","a":116,"b":142},{"key":"communities","name":"Communities","a":142,"b":166},{"key":"robustness","name":"Robustness","a":166,"b":202},{"key":"outro","name":"Recap","a":202,"b":216}],"start":{"world_a":1},"ev":[{"t":0,"on":"camera","what":"globe","ll":[38,-76,0.7,60,50],"note":"low over the dark East Coast, looking out along the Atlantic to the sunrise"},{"t":0,"on":"world_sun","what":"key","v":57.5,"note":"just under the Atlantic's edge"},{"t":0,"on":"world_sunl","what":"key","v":10},{"t":0.2,"on":"sound","what":"cue","name":"rise","opt":{"dur":2.5,"gain":0.5},"note":"the globe appears"},{"t":1.2,"on":"panel","what":"line","line":"title.h"},{"t":1.98,"on":"world_sun","what":"key","v":54.6,"note":"it breaks over the edge as the title stands"},{"t":2.4,"on":"panel","what":"line","line":"title.lede"},{"t":3.6,"on":"world_planes","what":"ramp","dur":4.6,"from":0,"to":0.5,"note":"the first planes, with the day"},{"t":3.6,"on":"panel","what":"line","line":"title.count"},{"t":3.72,"on":"camera","what":"globe","ll":[38.5,-73,0.78,59,49]},{"t":4.76,"on":"world_sun","what":"key","v":51.5},{"t":6.49,"on":"camera","what":"globe","ll":[36,-58,1.45,44,32]},{"t":6.84,"on":"world_sun","what":"key","v":24},{"t":10.65,"on":"panel","what":"line","line":"nodes.h"},{"t":11,"on":"camera","what":"globe","ll":[25,-26,2.85,8,0],"note":"the day globe, the evening coming up on its right"},{"t":11,"on":"world_sun","what":"key","v":-54},{"t":11,"on":"world_sunl","what":"key","v":10},{"t":11,"on":"world_cloud","what":"ramp","dur":5.4,"from":1,"to":0.55},{"t":11.5,"on":"panel","what":"line","line":"nodes.node"},{"t":11.6,"on":"world_planes","what":"ramp","dur":2.2,"from":0.5,"to":0.12,"note":"few while the airports light up"},{"t":12.2,"on":"sound","what":"cue","name":"grow","opt":{"dur":8,"gain":0.45},"note":"every airport lights up"},{"t":12.4,"on":"world_nodes","what":"ramp","dur":7.4,"from":0,"to":1,"note":"every airport lights up"},{"t":15.35,"on":"world_sun","what":"key","v":-78,"note":"dusk"},{"t":16.4,"on":"camera","what":"globe","ll":[28,2,2.6,10,0]},{"t":18.5,"on":"panel","what":"line","line":"nodes.rules"},{"t":21.91,"on":"camera","what":"globe","ll":[33,20,2.25,18,0],"note":"every airport alight, night over Europe, Africa and the Middle East"},{"t":21.91,"on":"world_sun","what":"key","v":-94,"note":"night over Europe"},{"t":21.91,"on":"world_sunl","what":"key","v":4},{"t":25.65,"on":"panel","what":"line","line":"edges.h"},{"t":26.2,"on":"camera","what":"globe","ll":[39,-2,2.15,24,-1]},{"t":26.2,"on":"world_cloud","what":"ramp","dur":2.6,"from":0.55,"to":0.3,"note":"thin: the line and both coasts read"},{"t":26.4,"on":"world_planes","what":"ramp","dur":1.2,"from":0.12,"to":0,"note":"none but London to New York's"},{"t":26.5,"on":"panel","what":"line","line":"edges.edge"},{"t":29.2,"on":"camera","what":"globe","ll":[45,-37,2.2,29,-6],"note":"London to New York, both ends in the picture until the words move on: out of the night into the afternoon"},{"t":29.4,"on":"sound","what":"cue","name":"whoosh","set":"world","at":"LHR","opt":{"dur":3,"pitch":1.2},"note":"London to New York draws"},{"t":29.6,"on":"world_sun","what":"key","v":-108,"note":"evening on the Atlantic: London dark, New York still light"},{"t":29.6,"on":"world_sunl","what":"key","v":6},{"t":29.6,"on":"world_ex","what":"ramp","dur":3,"from":0,"to":1,"note":"London to New York, the example edge"},{"t":29.8,"on":"labels","what":"label","set":"world","at":"LHR","html":"<b>LHR</b>London","dur":8.8,"note":"on the ground (a word of the set's point: an airport's code)"},{"t":32.2,"on":"labels","what":"label","set":"world","at":"JFK","html":"<b>JFK</b>New York","dur":6.4},{"t":32.6,"on":"sound","what":"cue","name":"link","set":"world","at":"JFK","note":"and lands"},{"t":34,"on":"world_routes","what":"ramp","dur":11,"from":0,"to":1,"note":"all the routes weave in"},{"t":34,"on":"sound","what":"cue","name":"grow","opt":{"dur":11,"pitch":0.8,"gain":0.35},"note":"all the routes weave in"},{"t":34.4,"on":"world_planes","what":"ramp","dur":11.4,"from":0,"to":1,"note":"and one along every route's way as they weave in"},{"t":36,"on":"world_dim","what":"ramp","dur":7.4,"from":0,"to":0.3,"note":"the Earth steps back as the routes weave in"},{"t":36,"on":"panel","what":"line","line":"edges.all"},{"t":38.2,"on":"world_ex_a","what":"ramp","dur":2.4,"from":1,"to":0},{"t":38.83,"on":"camera","what":"globe","ll":[50,-43,2.1,35,2]},{"t":41,"on":"world_sun","what":"key","v":-124},{"t":41,"on":"panel","what":"line","line":"edges.note"},{"t":44.62,"on":"camera","what":"globe","ll":[45,-14,2.05,27,1]},{"t":47.65,"on":"panel","what":"line","line":"degree.h"},{"t":48,"on":"world_sun","what":"key","v":-136,"note":"the routes glow in the dark"},{"t":48,"on":"world_sunl","what":"key","v":2},{"t":48.5,"on":"panel","what":"line","line":"degree.def"},{"t":49,"on":"world_planes","what":"ramp","dur":2,"from":1,"to":0.35},{"t":49,"on":"world_route_a","what":"ramp","dur":2,"from":1,"to":0.35},{"t":49.8,"on":"camera","what":"globe","ll":[46,7,1.7,34,4],"note":"all the routes, glowing in the dark"},{"t":50.6,"on":"world_ams","what":"ramp","dur":3.4,"from":0,"to":1,"note":"Amsterdam's routes fan out"},{"t":50.6,"on":"sound","what":"cue","name":"grow","set":"world","at":"AMS","opt":{"dur":4,"pitch":1.3,"gain":0.4},"note":"Amsterdam's routes fan out"},{"t":53.33,"on":"camera","what":"globe","ll":[49,9,1.35,43,9],"note":"tilted over Europe by night: Amsterdam's routes, then the towers, with room over them"},{"t":54.1,"on":"world_sun","what":"key","v":-146},{"t":55,"on":"world_ams_a","what":"ramp","dur":1.8,"from":1,"to":0,"note":"gone before the towers stand"},{"t":56,"on":"world_degh","what":"ramp","dur":10,"from":0,"to":1,"note":"towers grow by degree (the recording runs slowly here: under 4 s)"},{"t":56,"on":"world_wdeg","what":"ramp","dur":3,"from":0,"to":1},{"t":56.2,"on":"sound","what":"cue","name":"rise","opt":{"dur":3,"pitch":1.2},"note":"towers grow by degree"},{"t":57.2,"on":"panel","what":"line","line":"degree.pillars"},{"t":60.04,"on":"camera","what":"globe","ll":[53,9,1.85,40,12]},{"t":67.65,"on":"panel","what":"line","line":"hubs.h"},{"t":68.15,"on":"panel","what":"line","line":"hubs.unequal"},{"t":68.2,"on":"world_sun","what":"key","v":-154},{"t":69.85,"on":"camera","what":"globe","ll":[53,-4,2.1,38,6]},{"t":69.9,"on":"world_planes","what":"ramp","dur":4.5,"from":0.35,"to":0.8},{"t":70.83,"on":"world_sunl","what":"key","v":8},{"t":71,"on":"panel","what":"line","line":"hubs.caption"},{"t":71,"on":"panel","what":"line","line":"hubs.bars"},{"t":72.13,"on":"world_sun","what":"key","v":-166,"note":"the same evening over North America"},{"t":72.78,"on":"camera","what":"globe","ll":[47,-72,2.1,38,-5],"note":"west after the evening"},{"t":74.24,"on":"world_sun","what":"key","v":-186},{"t":74.4,"on":"panel","what":"line","line":"hubs.tail"},{"t":75.58,"on":"camera","what":"globe","ll":[42,-90,1.95,41,-12],"note":"tilted over North America, the towers' long shadows"},{"t":78,"on":"world_dim","what":"ramp","dur":7.1,"from":0.3,"to":0},{"t":78.4,"on":"world_degh","what":"key","v":1,"note":"the towers sink before the view leaves them behind"},{"t":78.54,"on":"world_sun","what":"key","v":-228,"note":"night, passing while the view goes south"},{"t":80.32,"on":"world_sunl","what":"key","v":0},{"t":81,"on":"world_wdeg","what":"ramp","dur":4,"from":1,"to":0},{"t":81.03,"on":"camera","what":"globe","ll":[6,-78,1.9,32,-3],"note":"south as night falls"},{"t":83.4,"on":"world_degh","what":"key","v":0},{"t":83.87,"on":"world_sun","what":"key","v":-292,"note":"dawn from the Atlantic"},{"t":85.65,"on":"panel","what":"line","line":"paths.h"},{"t":86.2,"on":"camera","what":"globe","ll":[-35,-68,1.25,39,9]},{"t":86.2,"on":"world_cloud","what":"ramp","dur":2.7,"from":0.3,"to":0.5},{"t":86.4,"on":"panel","what":"line","line":"paths.def"},{"t":86.6,"on":"world_planes","what":"ramp","dur":1.7,"from":0.8,"to":0.15,"note":"the long flight nearly alone"},{"t":87,"on":"world_focus","what":"ramp","dur":2,"from":0,"to":1},{"t":87,"on":"world_route_a","what":"ramp","dur":2,"from":0.35,"to":0.12},{"t":87.2,"on":"world_sun","what":"key","v":-326},{"t":88.88,"on":"world_sun","what":"key","v":-340,"note":"first light at Ushuaia: the day hardly moves while the plane flies through it"},{"t":88.88,"on":"world_sunl","what":"key","v":1},{"t":90.2,"on":"panel","what":"line","line":"paths.count"},{"t":105.84,"on":"world_sun","what":"key","v":-343,"note":"noon at Amsterdam"},{"t":105.84,"on":"world_sunl","what":"key","v":9},{"t":108.4,"on":"panel","what":"line","line":"paths.caption"},{"t":108.4,"on":"panel","what":"line","line":"paths.bars"},{"t":109.4,"on":"panel","what":"line","line":"paths.small"},{"t":111.91,"on":"world_sunl","what":"key","v":16},{"t":113.2,"on":"world_planes","what":"ramp","dur":5.6,"from":0.15,"to":0.6},{"t":113.37,"on":"world_sun","what":"key","v":-347,"note":"the last light at Beijing, Yakutsk and Tiksi"},{"t":113.58,"on":"world_sunl","what":"key","v":16},{"t":114,"on":"world_focus","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"world_path_a","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"world_route_a","what":"ramp","dur":2,"from":0.12,"to":0.45},{"t":114.83,"on":"camera","what":"globe","ll":[73,156,1.6,36,10],"note":"up from Tiksi, on over the pole"},{"t":115.25,"on":"world_sun","what":"key","v":-384},{"t":115.65,"on":"panel","what":"line","line":"betweenness.h"},{"t":116.2,"on":"world_dim","what":"ramp","dur":5,"from":0,"to":0.3},{"t":116.2,"on":"world_cloud","what":"ramp","dur":5,"from":0.5,"to":0.4},{"t":116.5,"on":"panel","what":"line","line":"betweenness.def"},{"t":117,"on":"world_degh","what":"ramp","dur":3,"from":0,"to":1},{"t":117,"on":"world_wdeg","what":"ramp","dur":2,"from":0,"to":1},{"t":117.2,"on":"camera","what":"globe","ll":[67,206,2.35,24,3],"note":"the network from above the Arctic: a small world"},{"t":118,"on":"world_sun","what":"key","v":-434,"note":"the day goes round the pole"},{"t":118,"on":"world_sunl","what":"key","v":6},{"t":120.4,"on":"camera","what":"globe","ll":[56,249,2.3,28,-2]},{"t":122,"on":"world_sun","what":"key","v":-502},{"t":122,"on":"world_degh","what":"ramp","dur":5,"from":1,"to":0,"note":"the towers switch from degree to betweenness"},{"t":122,"on":"world_btwh","what":"ramp","dur":5,"from":0,"to":1},{"t":122,"on":"world_wdeg","what":"ramp","dur":4,"from":1,"to":0},{"t":122,"on":"world_wbtw","what":"ramp","dur":4,"from":0,"to":1},{"t":122,"on":"sound","what":"cue","name":"whoosh","opt":{"dur":4,"pitch":0.8},"note":"the towers switch to betweenness"},{"t":125.96,"on":"camera","what":"globe","ll":[47,266,2.05,36,-5],"note":"betweenness: North America, its towers' shadows long again"},{"t":125.96,"on":"world_sunl","what":"key","v":6},{"t":128.6,"on":"panel","what":"line","line":"betweenness.atl"},{"t":128.99,"on":"world_sun","what":"key","v":-545,"note":"evening over North America"},{"t":131.7,"on":"camera","what":"globe","ll":[48,260,1.95,39,-9]},{"t":132.48,"on":"world_sun","what":"key","v":-560},{"t":133.2,"on":"world_route_a","what":"ramp","dur":2,"from":0.45,"to":0.22},{"t":135.2,"on":"world_anc","what":"ramp","dur":3.2,"from":0,"to":1,"note":"Anchorage, the bridge, lights up"},{"t":135.2,"on":"sound","what":"cue","name":"link","set":"world","at":"ANC","opt":{"pitch":0.8},"note":"Anchorage, the bridge, lights up"},{"t":136.44,"on":"camera","what":"globe","ll":[64,215,1.62,41,1],"note":"Anchorage, the bridge"},{"t":136.44,"on":"world_sunl","what":"key","v":2},{"t":137.25,"on":"world_sun","what":"key","v":-580,"note":"the last light at Anchorage"},{"t":139.38,"on":"camera","what":"globe","ll":[65.5,209,1.7,39,5]},{"t":140.4,"on":"world_anc_a","what":"ramp","dur":1.6,"from":1,"to":0},{"t":140.8,"on":"world_btwh","what":"key","v":1},{"t":141,"on":"world_route_a","what":"ramp","dur":2.6,"from":0.22,"to":0.9},{"t":141.35,"on":"world_sun","what":"key","v":-585,"note":"night from Alaska to Europe"},{"t":141.65,"on":"panel","what":"line","line":"communities.h"},{"t":142,"on":"world_planes","what":"ramp","dur":5.1,"from":0.6,"to":1},{"t":142,"on":"world_wbtw","what":"ramp","dur":2,"from":1,"to":0},{"t":142.2,"on":"world_dim","what":"ramp","dur":6.8,"from":0.3,"to":0.4},{"t":142.4,"on":"panel","what":"line","line":"communities.def"},{"t":143.8,"on":"world_btwh","what":"key","v":0},{"t":144,"on":"world_wcomm","what":"ramp","dur":3,"from":0,"to":1,"note":"the regions wash into colour"},{"t":144,"on":"sound","what":"cue","name":"grow","opt":{"dur":3,"pitch":0.7},"note":"the regions wash into colour"},{"t":148.03,"on":"camera","what":"globe","ll":[47,254,2.5,18,0],"note":"communities: eastward through the night"},{"t":158.66,"on":"camera","what":"globe","ll":[36,306,2.85,9,0]},{"t":165.65,"on":"panel","what":"line","line":"robustness.h"},{"t":166,"on":"world_wcomm","what":"ramp","dur":2,"from":1,"to":0},{"t":166.2,"on":"world_sun","what":"key","v":-588},{"t":166.2,"on":"world_sunl","what":"key","v":-2},{"t":166.4,"on":"panel","what":"line","line":"robustness.q"},{"t":167,"on":"world_route_a","what":"ramp","dur":2,"from":0.9,"to":0.8},{"t":167.5,"on":"camera","what":"globe","ll":[35,350,2.75,12,0]},{"t":169.2,"on":"panel","what":"line","line":"robustness.pct"},{"t":169.2,"on":"panel","what":"line","line":"robustness.caption"},{"t":171.4,"on":"camera","what":"globe","ll":[40,377,2.3,22,-2],"note":"robustness: Europe, Africa and the Middle East by night"},{"t":172,"on":"panel","what":"line","line":"robustness.random","dur":11,"note":"the random closures, until the central ones take its place"},{"t":173.2,"on":"world_rnd","what":"ramp","dur":2.8,"from":0,"to":1,"note":"100 random airports close (the share shown follows its end)"},{"t":173.2,"on":"sound","what":"cue","name":"patter","opt":{"dur":2.8,"gain":0.35},"note":"100 random airports close"},{"t":176,"on":"camera","what":"globe","ll":[46,375,1.6,36,-8]},{"t":180.8,"on":"world_rnd","what":"ramp","dur":1,"from":1,"to":0,"note":"and open again"},{"t":184,"on":"panel","what":"line","line":"robustness.central"},{"t":184.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":0,"to":1,"note":"the most central close, 25 at a time (the share shown follows each end)"},{"t":184.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":1},"note":"the most central, 25 at a time"},{"t":185.71,"on":"world_sun","what":"key","v":-594},{"t":187.43,"on":"camera","what":"globe","ll":[49,369,1.3,42,-2],"note":"close: Europe's hubs go dark, in one slow way round them"},{"t":187.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":1,"to":2},{"t":187.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.94}},{"t":190.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":2,"to":3},{"t":190.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.89}},{"t":193.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":3,"to":4},{"t":193.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.84}},{"t":197.2,"on":"world_sun","what":"key","v":-602,"note":"before dawn"},{"t":197.2,"on":"world_sunl","what":"key","v":2},{"t":197.2,"on":"panel","what":"line","line":"robustness.price"},{"t":198.26,"on":"camera","what":"globe","ll":[50,366,1.15,44,12]},{"t":198.3,"on":"world_dim","what":"ramp","dur":8.3,"from":0.4,"to":0.1},{"t":198.3,"on":"world_cloud","what":"ramp","dur":8.3,"from":0.4,"to":0.4},{"t":201.2,"on":"world_route_a","what":"ramp","dur":1.4,"from":0.8,"to":0,"note":"what is left of the network goes out"},{"t":201.65,"on":"panel","what":"line","line":"outro.h","dur":60,"note":"the recap's lines stay (dur past the story's end): the last picture keeps its way into explore mode"},{"t":202.6,"on":"world_routes","what":"ramp","dur":0.2,"from":1,"to":0},{"t":202.6,"on":"world_tgt","what":"ramp","dur":1.2,"from":4,"to":0,"note":"every airport opens again"},{"t":202.8,"on":"sound","what":"cue","name":"rise","opt":{"dur":3.6,"gain":0.5},"note":"every airport opens again"},{"t":202.8,"on":"panel","what":"line","line":"outro.concepts","dur":60},{"t":203.2,"on":"world_route_a","what":"ramp","dur":1,"from":0,"to":0.8,"note":"as bright as explore mode has them"},{"t":203.2,"on":"world_routes","what":"ramp","dur":8.6,"from":0,"to":1,"note":"and the network weaves in again, whole"},{"t":203.54,"on":"world_sun","what":"key","v":-640,"note":"sunrise again"},{"t":204.6,"on":"camera","what":"globe","ll":[44,372,1.8,32,5]},{"t":204.6,"on":"panel","what":"line","line":"outro.turn","dur":60},{"t":205.4,"on":"panel","what":"line","line":"outro.go","dur":60},{"t":206.2,"on":"panel","what":"line","line":"outro.credits","dur":60},{"t":209.6,"on":"world_sun","what":"key","v":-705},{"t":210.1,"on":"camera","what":"globe","ll":[34,386,2.7,13,0]},{"t":216,"on":"camera","what":"globe","ll":[27,392,3.2,0,0],"note":"the end: explore mode's first view"},{"t":216,"on":"world_sun","what":"key","v":-755.67,"note":"explore mode's first light (engine/e4_explore.js: the clock's first value)"},{"t":216,"on":"world_sunl","what":"key","v":0.2}],"fp":"80ebaa65","narration":{"sync":[[0,0],[4,3.6],[16.8,11],[18,12.2],[30,18.5],[38.8,26],[40,27.2],[46,29.6],[50,36],[56,41],[61.8,48],[63,49.2],[66,51],[74,57.2],[77.8,68],[79,69.2],[95,74.4],[104.8,86],[106,87.2],[111,90],[121,107.6],[122,109.4],[137.8,116],[139,117.2],[145,122],[150,128.6],[158,134.8],[166.8,142],[168,143.2],[179.8,166],[181,167.2],[189,172],[197,176],[203,184],[210,196],[213,197.2],[220,204.6],[231.4,216]],"ends":{"title":17.15,"nodes":39.3,"edges":62.25,"degree":77.7,"hubs":105.6,"paths":137.4,"communities":180.55,"robustness":219.3}}};
 
 // ================================================================= TEXT ==
 // the story's words by key and language: src/text.json, pasted by the build (tools/engine/SPEC.md, "Translations as data (T1)")
-const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.nodes":{"en":"Nodes"},"ch.edges":{"en":"Edges"},"ch.degree":{"en":"Degree"},"ch.hubs":{"en":"Hubs"},"ch.paths":{"en":"Shortest paths"},"ch.betweenness":{"en":"Betweenness"},"ch.communities":{"en":"Communities"},"ch.robustness":{"en":"Robustness"},"ch.outro":{"en":"Recap"},"title.h":{"en":"The living network"},"title.lede":{"en":"network theory, told with the world's airline network"},"title.count":{"en":"{0} airports and {1} non-stop routes, where they really are, on a globe that lives: real relief, sea and clouds, day and night. Eight ideas, one story, then the network is yours to explore."},"nodes.h":{"en":"Nodes"},"nodes.node":{"en":"Every airport is a node: a single point in the network. These are all {0} airports with scheduled non-stop flights, each at its true position."},"nodes.rules":{"en":"A network doesn't care what its nodes are. People, web pages, power stations and proteins all follow the same rules."},"edges.h":{"en":"Edges"},"edges.edge":{"en":"A non-stop route between two airports is an edge, also called a link. London Heathrow to New York JFK is one edge."},"edges.all":{"en":"All together, {0} routes tie the airports into one network."},"edges.note":{"en":"Each route counts once, whichever way you fly it, so this network is undirected."},"degree.h":{"en":"Degree"},"degree.def":{"en":"A node's degree is its number of edges. Amsterdam has {0}: direct flights to {0} airports."},"degree.pillars":{"en":"A tower's height shows its airport's degree. The tallest towers are the great hubs."},"hubs.h":{"en":"Hubs and heavy tails"},"hubs.unequal":{"en":"Degrees are wildly unequal. {0} airports have only one or two routes, while {1} hubs have more than 128 each and take part in {2}% of all routes."},"hubs.caption":{"en":"Airports by number of routes"},"hubs.tail":{"en":"Few hubs, many spokes: a heavy-tailed degree distribution, a signature shared by many real networks, from the web to protein interactions."},"paths.h":{"en":"Shortest paths"},"paths.def":{"en":"A shortest path uses the fewest edges between two nodes."},"paths.example":{"en":"{0} to {1}: {2} km apart, yet only {3} flights."},"paths.flight":{"en":"flight"},"paths.flights":{"en":"flights"},"paths.caption":{"en":"Share of all airport pairs, by flights needed"},"paths.small":{"en":"On average any two airports are {0} flights apart, and {1}% of pairs need 6 or fewer: a small world. Even the most remote pair, {2} to {3}, needs only {4}."},"betweenness.h":{"en":"Betweenness"},"betweenness.def":{"en":"Betweenness counts how many shortest paths pass through a node: who sits between everyone else. Watch the towers switch from degree to betweenness."},"betweenness.atl":{"en":"Atlanta has {0} routes but ranks only #{1}, because most of them stay inside the US. Anchorage has just {2}, yet ranks #{3}: it is the bridge between remote Alaska and the rest of the world."},"communities.h":{"en":"Communities"},"communities.def":{"en":"Communities are groups of nodes linked densely to each other and sparsely to the rest. The Louvain algorithm found these from the route list alone. It never saw a map, yet it traced the world's regions."},"comm.more":{"en":"{0} smaller clusters"},"robustness.h":{"en":"Robustness"},"robustness.q":{"en":"What happens when airports close? Track the share of airport pairs that can still reach each other."},"robustness.caption":{"en":"of airport pairs still connected"},"robustness.random":{"en":"First we close 100 random airports: barely a dent. Most airports are small, so random failures rarely hit a hub."},"robustness.central":{"en":"Now we close the 100 most central airports, the ones with the highest betweenness."},"robustness.price":{"en":"Robust to random failure, fragile under targeted attack: the price of relying on hubs."},"outro.h":{"en":"The living network"},"outro.turn":{"en":"Now it's your turn. Search any airport, trace shortest paths, isolate communities, or close airports and watch what breaks."},"outro.go":{"en":"Explore the network"},"outro.credits":{"en":"Routes: OpenFlights.org (Open Database License), 2014 snapshot. Relief: NOAA ETOPO 2022. Land: NASA Blue Marble. Night lights: NASA Black Marble. Clouds: NASA VIIRS, 22 September 2024. Currents: NOAA. Sea ice: JAXA AMSR2 through NASA GIBS. Lakes: Natural Earth."},"lbl.anc":{"en":"<b>ANC</b>#{0} with {1} routes"},"tab.airport":{"en":"Airport"},"tab.path":{"en":"Paths"},"tab.hubs":{"en":"Hubs"},"tab.communities":{"en":"Groups"},"tab.closures":{"en":"Closures"},"tab.globe":{"en":"Globe"},"scene.world":{"en":"Globe"},"scene.world.about":{"en":"The world's airports and their routes."},"color.plain":{"en":"Plain"},"color.deg":{"en":"Routes"},"color.btw":{"en":"Betweenness"},"color.comm":{"en":"Community"},"towers.off":{"en":"Off"},"towers.deg":{"en":"Routes"},"towers.btw":{"en":"Betweenness"},"mode.btw":{"en":"Most central first"},"mode.deg":{"en":"Most routes first"},"mode.rnd":{"en":"Random"},"bar.color":{"en":"Colour"},"bar.towers":{"en":"Towers"},"bar.lines":{"en":"Route lines"},"bar.lines.xr":{"en":"Lines"},"bar.zoom":{"en":"Zoom"},"bar.routes":{"en":"Route line brightness"},"n.routes":{"en":"{0} routes"},"n.airports":{"en":"{0} airports"},"n.more":{"en":"and {0} more"},"a.search":{"en":"Search an airport, or type AMS to SYD"},"a.search.xr":{"en":"Search an airport or city"},"a.search.label":{"en":"Search airports or a route"},"a.miss":{"en":"No airport matches “{0}”. Try a three-letter code like LHR, or a city name."},"a.none":{"en":"Search above, or pick any airport on the globe, to see its routes, rank and reach. Drag to turn the globe, scroll or pinch to come closer; with Shift, or two fingers, a drag leans the view back."},"a.none.xr":{"en":"Point at any airport on the globe and pull the trigger (or pinch) to see its routes, rank and reach. Drag the globe to turn it, push the thumbstick to spin and zoom, hold the grip to move it (both grips: resize it)."},"a.routes":{"en":"Routes"},"a.routes.note":{"en":"degree, rank {0} of {1}"},"a.btw":{"en":"Betweenness"},"a.btw.note":{"en":"of shortest paths between other airports pass through, rank {0}"},"a.comm":{"en":"Community"},"a.reach":{"en":"Reach"},"a.closed":{"en":"Closed"},"a.reach.avg":{"en":"{0} flights on average to {1} airports"},"a.reach.far":{"en":"farthest: {0} flights, to {1} {2}"},"a.reach.none":{"en":"No connections"},"a.findPath":{"en":"Find a path from here"},"a.reopen":{"en":"Reopen this airport"},"a.close":{"en":"Close this airport"},"a.direct":{"en":"Direct flights to {0} airports, biggest first"},"p.title":{"en":"Shortest paths"},"p.sub":{"en":"Fewest flights between any two airports. Closed airports are avoided."},"p.from":{"en":"From"},"p.to":{"en":"To"},"p.hint":{"en":"(pick on the globe)"},"p.search":{"en":"Search the airport for the end that is lit"},"p.go":{"en":"Find shortest path"},"p.ex.ushIks":{"en":"Ushuaia to Tiksi"},"p.ex.remote":{"en":"Most remote pair"},"p.ex.random":{"en":"Random pair"},"p.err.ends":{"en":"Pick two airports from the suggestions, for example AMS and SYD."},"p.err.same":{"en":"Pick two different airports."},"p.err.closed":{"en":"One of these airports is closed. Reopen it in Closures."},"p.err.none":{"en":"No route connects these airports."},"p.err.noneClosed":{"en":"No route connects these airports with the current closures."},"p.choose":{"en":"Choose two airports, or try one of the examples."},"p.choose.xr":{"en":"Point at two airports on the globe, or try one of the examples."},"p.flights.one":{"en":"{0} flight"},"p.flights":{"en":"{0} flights"},"p.km":{"en":"{0} and {1} are {2} km apart; this routing flies {3} km."},"p.count":{"en":"It is one of {0} equally short routes."},"p.only":{"en":"It is the only route this short."},"p.hop":{"en":"{0} to {1}"},"p.hop.km":{"en":"{0} km"},"p.more.one":{"en":"and {0} more flight"},"p.more":{"en":"and {0} more flights"},"h.title":{"en":"Hubs"},"h.sub":{"en":"The 32 biggest airports (1% of all) hold {0}% of all route ends."},"h.byDeg":{"en":"Most routes"},"h.byBtw":{"en":"Highest betweenness"},"h.marked":{"en":", with {0} marked"},"c.title":{"en":"Communities"},"c.sub":{"en":"Louvain found {0} communities (modularity {1}). Select one to isolate it on the globe."},"c.grouped":{"en":"Grouped together here"},"c.small":{"en":"Hubs {0}. {1}% of its routes stay inside."},"cl.title":{"en":"Closures"},"cl.sub":{"en":"Close airports and see how much of the network still hangs together."},"cl.closed":{"en":"Airports closed"},"cl.byHand":{"en":" plus {0} by hand"},"cl.pairs":{"en":"of airport pairs can still reach each other"},"cl.lcc":{"en":"Largest group"},"cl.lcc.note":{"en":"of airports in one connected piece"},"cl.lcc.xr":{"en":"{0}% of airports"},"cl.lost":{"en":"Routes lost"},"cl.of":{"en":"of {0}"},"cl.lost.xr":{"en":"{0} of {1}"},"cl.plot":{"en":"Connected pairs as airports close"},"cl.plot.btw":{"en":"Most central first"},"cl.plot.deg":{"en":"most routes first"},"cl.plot.rnd":{"en":"random"},"cl.plot.tail":{"en":", up to 300 closures."},"cl.hand":{"en":"Closed by hand"},"cl.hand.none":{"en":"None yet. Use Close this airport on any airport."},"cl.reopen":{"en":"Reopen all airports"},"g.title":{"en":"The living globe"},"g.sub":{"en":"The sun, the weather and what moves. None of it changes the network."},"g.hour":{"en":"Time of day"},"g.hour.at":{"en":"{0} UTC, {1}"},"g.now":{"en":"Now"},"g.clouds":{"en":"Clouds"},"g.planes":{"en":"Planes"},"g.life":{"en":"Ships and small life"},"g.focus":{"en":"Focus on the network"},"g.hint":{"en":"The time is the time at Greenwich. Now puts the sun where it stands this moment."},"g.note":{"en":"Drawn larger than life: heights about 20 times, planes about 100 times. The planes fly the real routes, but to no timetable. The clouds are those of 22 September 2024."},"kbd.hint":{"en":"Search an airport by code or city"},"kbd.end":{"en":"Search the {0} airport"},"kbd.noun":{"en":"airport"},"kbd.tip":{"en":"Tip: type two codes with TO between them, like AMS TO SYD, to find a route."},"kbd.pair":{"en":"Press Find route for the shortest path between these two airports."},"kbd.go":{"en":"Find route"}}};
+const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.nodes":{"en":"Nodes"},"ch.edges":{"en":"Edges"},"ch.degree":{"en":"Degree"},"ch.hubs":{"en":"Hubs"},"ch.paths":{"en":"Shortest paths"},"ch.betweenness":{"en":"Betweenness"},"ch.communities":{"en":"Communities"},"ch.robustness":{"en":"Robustness"},"ch.outro":{"en":"Recap"},"title.h":{"en":"The living network"},"title.lede":{"en":"network theory, told with the world's airline network"},"title.count":{"en":"{0} airports and {1} non-stop routes, where they really are, on a globe that lives: real relief, sea and clouds, day and night. Eight ideas, one story, then the network is yours to explore."},"nodes.h":{"en":"Nodes"},"nodes.node":{"en":"Every airport is a node: a single point in the network. These are all {0} airports with scheduled non-stop flights, each at its true position."},"nodes.rules":{"en":"A network doesn't care what its nodes are. People, web pages, power stations and proteins all follow the same rules."},"edges.h":{"en":"Edges"},"edges.edge":{"en":"A non-stop route between two airports is an edge, also called a link. London Heathrow to New York JFK is one edge."},"edges.all":{"en":"All together, {0} routes tie the airports into one network."},"edges.note":{"en":"Each route counts once, whichever way you fly it, so this network is undirected."},"degree.h":{"en":"Degree"},"degree.def":{"en":"A node's degree is its number of edges. Amsterdam has {0}: direct flights to {0} airports."},"degree.pillars":{"en":"A tower's height shows its airport's degree. The tallest towers are the great hubs."},"hubs.h":{"en":"Hubs and heavy tails"},"hubs.unequal":{"en":"Degrees are wildly unequal. {0} airports have only one or two routes, while {1} hubs have more than 128 each and take part in {2}% of all routes."},"hubs.caption":{"en":"Airports by number of routes"},"hubs.tail":{"en":"Few hubs, many spokes: a heavy-tailed degree distribution, a signature shared by many real networks, from the web to protein interactions."},"paths.h":{"en":"Shortest paths"},"paths.def":{"en":"A shortest path uses the fewest edges between two nodes."},"paths.example":{"en":"{0} to {1}: {2} km apart, yet only {3} flights."},"paths.flight":{"en":"flight"},"paths.flights":{"en":"flights"},"paths.caption":{"en":"Share of all airport pairs, by flights needed"},"paths.small":{"en":"On average any two airports are {0} flights apart, and {1}% of pairs need 6 or fewer: a small world. Even the most remote pair, {2} to {3}, needs only {4}."},"betweenness.h":{"en":"Betweenness"},"betweenness.def":{"en":"Betweenness counts how many shortest paths pass through a node: who sits between everyone else. Watch the towers switch from degree to betweenness."},"betweenness.atl":{"en":"Atlanta has {0} routes but ranks only #{1}, because most of them stay inside the US. Anchorage has just {2}, yet ranks #{3}: it is the bridge between remote Alaska and the rest of the world."},"communities.h":{"en":"Communities"},"communities.def":{"en":"Communities are groups of nodes linked densely to each other and sparsely to the rest. The Louvain algorithm found these from the route list alone. It never saw a map, yet it traced the world's regions."},"comm.more":{"en":"{0} smaller clusters"},"robustness.h":{"en":"Robustness"},"robustness.q":{"en":"What happens when airports close? Track the share of airport pairs that can still reach each other."},"robustness.caption":{"en":"of airport pairs still connected"},"robustness.random":{"en":"First we close 100 random airports: barely a dent. Most airports are small, so random failures rarely hit a hub."},"robustness.central":{"en":"Now we close the 100 most central airports, the ones with the highest betweenness."},"robustness.price":{"en":"Robust to random failure, fragile under targeted attack: the price of relying on hubs."},"outro.h":{"en":"The living network"},"outro.turn":{"en":"Now it's your turn. Search any airport, trace shortest paths, isolate communities, or close airports and watch what breaks."},"outro.go":{"en":"Explore the network"},"outro.credits":{"en":"Routes: OpenFlights.org (Open Database License), 2014 snapshot. Relief: NOAA ETOPO 2022. Land: NASA Blue Marble. Night lights: NASA Black Marble. Clouds: NASA VIIRS, 22 September 2024. Currents: NOAA. Sea ice: JAXA AMSR2 through NASA GIBS. Lakes: Natural Earth."},"lbl.anc":{"en":"<b>ANC</b>#{0} with {1} routes"},"tab.airport":{"en":"Airport"},"tab.path":{"en":"Paths"},"tab.hubs":{"en":"Hubs"},"tab.communities":{"en":"Communities"},"tab.closures":{"en":"Closures"},"tab.globe":{"en":"Globe"},"scene.world":{"en":"Globe"},"scene.world.about":{"en":"The world's airports and their routes."},"color.plain":{"en":"Plain"},"color.deg":{"en":"Routes"},"color.btw":{"en":"Betweenness"},"color.comm":{"en":"Communities"},"towers.off":{"en":"Off"},"towers.deg":{"en":"Routes"},"towers.btw":{"en":"Betweenness"},"mode.btw":{"en":"Most central first"},"mode.deg":{"en":"Most routes first"},"mode.rnd":{"en":"Random"},"bar.color":{"en":"Colour"},"bar.towers":{"en":"Towers"},"bar.lines":{"en":"Route lines"},"bar.lines.xr":{"en":"Lines"},"bar.zoom":{"en":"Zoom"},"bar.routes":{"en":"Route line brightness"},"n.route":{"en":"{0} route"},"n.routes":{"en":"{0} routes"},"n.airports":{"en":"{0} airports"},"n.more":{"en":"and {0} more"},"a.search":{"en":"Search an airport, or type AMS to SYD"},"a.search.xr":{"en":"Search an airport or city"},"a.search.label":{"en":"Search airports or a route"},"a.miss":{"en":"No airport matches “{0}”. Try a three-letter code like LHR, or a city name."},"a.none":{"en":"Search above, or pick any airport on the globe, to see its routes, rank and reach. Drag to turn the globe, scroll or pinch to come closer; with Shift, or two fingers, a drag leans the view back."},"a.none.xr":{"en":"Point at any airport on the globe and pull the trigger (or pinch) to see its routes, rank and reach. Drag the globe to turn it, push the thumbstick to spin and zoom, hold the grip to move it (both grips: resize it)."},"a.routes":{"en":"Routes"},"a.routes.note":{"en":"its degree; rank {0} of {1}"},"a.btw":{"en":"Betweenness"},"a.btw.note":{"en":"of shortest paths between other airports pass through, rank {0}"},"a.comm":{"en":"Community"},"a.reach":{"en":"Reach"},"a.closed":{"en":"Closed"},"a.reach.avg":{"en":"{0} flights on average to {1} airports"},"a.reach.far":{"en":"farthest: {0} flights, to {1} {2}"},"a.reach.none":{"en":"No connections"},"a.findPath":{"en":"Find a path from here"},"a.reopen":{"en":"Reopen this airport"},"a.close":{"en":"Close this airport"},"a.direct.one":{"en":"Direct flight to {0} airport"},"a.direct":{"en":"Direct flights to {0} airports, biggest first"},"p.title":{"en":"Shortest paths"},"p.sub":{"en":"Fewest flights between any two airports. Closed airports are avoided."},"p.from":{"en":"From"},"p.to":{"en":"To"},"p.hint":{"en":"(pick on the globe)"},"p.search":{"en":"Search the airport for the end that is lit"},"p.go":{"en":"Find shortest path"},"p.ex.ushIks":{"en":"Ushuaia to Tiksi"},"p.ex.remote":{"en":"Most remote pair"},"p.ex.random":{"en":"Random pair"},"p.err.ends":{"en":"Pick two airports from the suggestions, for example AMS and SYD."},"p.err.same":{"en":"Pick two different airports."},"p.err.closed":{"en":"One of these airports is closed. Reopen it in Closures."},"p.err.none":{"en":"No route connects these airports."},"p.err.noneClosed":{"en":"No route connects these airports with the current closures."},"p.choose":{"en":"Choose two airports, or try one of the examples."},"p.choose.xr":{"en":"Point at two airports on the globe, or try one of the examples."},"p.flights.one":{"en":"{0} flight"},"p.flights":{"en":"{0} flights"},"p.km":{"en":"{0} and {1} are {2} km apart; this routing flies {3} km."},"p.count":{"en":"It is one of {0} equally short routes."},"p.only":{"en":"It is the only route this short."},"p.hop":{"en":"{0} to {1}"},"p.hop.km":{"en":"{0} km"},"p.more.one":{"en":"and {0} more flight"},"p.more":{"en":"and {0} more flights"},"h.title":{"en":"Hubs"},"h.sub":{"en":"The 32 biggest airports (1% of all) hold {0}% of all route ends."},"h.byDeg":{"en":"Most routes"},"h.byBtw":{"en":"Highest betweenness"},"h.head.deg":{"en":"Number of routes"},"h.head.btw":{"en":"Share of all shortest paths that pass through"},"h.marked":{"en":", with {0} marked"},"c.title":{"en":"Communities"},"c.sub":{"en":"A community is a group of airports with many routes among themselves and few to the rest. The list of routes alone gives {0} of them. Choose one to see it alone on the globe."},"c.note":{"en":"Found by the Louvain method (modularity {0}), which never sees a map."},"c.grouped":{"en":"Grouped together here"},"c.small":{"en":"Hubs {0}. {1}% of its routes stay inside."},"cl.title":{"en":"Closures"},"cl.sub":{"en":"Close airports and see how much of the network still hangs together."},"cl.closed":{"en":"Airports closed"},"cl.byHand":{"en":" plus {0} by hand"},"cl.pairs":{"en":"of airport pairs can still reach each other"},"cl.lcc":{"en":"Largest group"},"cl.lcc.note":{"en":"of airports in one connected piece"},"cl.lcc.xr":{"en":"{0}% of airports"},"cl.lost":{"en":"Routes lost"},"cl.of":{"en":"of {0}"},"cl.lost.xr":{"en":"{0} of {1}"},"cl.plot":{"en":"Connected pairs as airports close"},"cl.plot.btw":{"en":"Most central first"},"cl.plot.deg":{"en":"Most routes first"},"cl.plot.rnd":{"en":"Random"},"cl.plot.y":{"en":"Airport pairs still connected, from 0 to 300 airports closed"},"cl.plot.y.xr":{"en":"Pairs still connected, 0 to 300 closed"},"cl.plot.y0":{"en":"0 closed"},"cl.plot.y1":{"en":"300 closed"},"cl.hand":{"en":"Closed by hand"},"cl.hand.none":{"en":"None yet. Use Close this airport on any airport."},"cl.reopen":{"en":"Reopen all airports"},"g.title":{"en":"The living globe"},"g.sub":{"en":"The sun, the weather and what moves. None of it changes the network."},"g.hour":{"en":"Time of day"},"g.hour.at":{"en":"{0} UTC, {1}"},"g.now":{"en":"Now"},"g.clouds":{"en":"Clouds"},"g.planes":{"en":"Planes"},"g.life":{"en":"Ships and small life"},"g.focus":{"en":"Focus on the network"},"g.hint":{"en":"The time is the time at Greenwich. Now puts the sun where it stands this moment."},"g.note":{"en":"Drawn larger than life: heights about 20 times, planes about 100 times. The planes fly the real routes, but to no timetable. The clouds are those of 22 September 2024."},"key.few":{"en":"Few"},"key.many.deg":{"en":"many routes"},"key.many.btw":{"en":"many shortest paths"},"key.tower.deg":{"en":"Height: routes"},"key.tower.btw":{"en":"Height: betweenness"},"ph.hint":{"en":"Tap an airport, pinch to zoom"},"ph.search":{"en":"Search an airport or a route"},"back.story":{"en":"Back to the story"},"back.start":{"en":"Replay story"},"kbd.hint":{"en":"Search an airport by code or city"},"kbd.end":{"en":"Search the {0} airport"},"kbd.noun":{"en":"airport"},"kbd.tip":{"en":"Tip: type two codes with TO between them, like AMS TO SYD, to find a route."},"kbd.pair":{"en":"Press Find route for the shortest path between these two airports."},"kbd.go":{"en":"Find route"}}};
 
 // the sets, in the order the build names them (src/build.mjs), written by the build (tools/engine/SPEC.md, "One list of sets")
 const SET_ORDER = ['world'];
@@ -3192,7 +3493,7 @@ const SET_ORDER = ['world'];
 // The globe's options (tools/engine/SPEC.md, "The globe parts"): explore mode's first view, [lat, lon, height over the
 // surface in radii, tilt, heading], where the story ends (timeline.json's last camera event); the heights a page's wheel
 // and a pinch allow; how near and far the globe comes in a headset. The rest of its look is the set's own
-const GLOBE = globeOptions({ explore: [26, 318, 3.2, 0, 0], zoom: [0.05, 5] });
+const GLOBE = globeOptions({ explore: [27, 392, 3.2, 0, 0], zoom: [0.05, 5] });
 //#use globeOptions globeShows globeXYZ globeLL globeKm globePose
 // The world's clock (seconds), for what moves by itself: the planes, the clouds, the sea. In the story it is the
 // recording's, not the story's own, which is stretched to the voice (up to eight times faster in one place than in
@@ -3210,7 +3511,15 @@ function updateSets(S, t, dt, story) {
 // phone would never see a place from near by. Near the ground explore mode's view stands on the land it looks at and
 // leans no farther than the mountains allow (HAND: engine/e4_explore.js)
 const _acC = [0, 0, 0, 0, 0];
+// (on a wide page the globe stands in the middle of what the panel leaves free: the shared resize puts it a little left of that)
+function freeMiddle() {
+  const c = GL.camera, v = c.view, p = LRECT.pr;
+  if (!GL.wide || GL.bare || !v || !p || !p.width) return;
+  const x = -Math.round(clamp(p.right / 2, 0.14 * v.fullWidth, 0.22 * v.fullWidth));
+  if (v.offsetX !== x) c.setViewOffset(v.fullWidth, v.fullHeight, x, v.offsetY, v.width, v.height);
+}
 function applyCamera(v) {
+  freeMiddle();
   const c = _acC, x = v === EXV;
   if (v.length > 16 && !x) for (let k = 0; k < 5; k++) c[k] = v[12 + k];
   else { c[0] = v[1]; c[1] = v[0] - 90; c[2] = v[2] - 1; c[3] = x ? Math.min(orbit.cur[6] || 0, HAND.free) : 0; c[4] = x ? orbit.cur[7] || 0 : 0; }
@@ -3228,7 +3537,7 @@ function applyCamera(v) {
 // no engine param of its own beside the set's, none at an even pace or on a log scale (evalTrack)
 const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
 // what glides through its keys without stopping at each, on the recording's clock (glide, below): the sun and the long
-// flight; the camera does too (globeCamAt)
+// flight; the camera does too, more softly still (globeCamAt)
 const GLIDE = new Set(['world_sun', 'world_sunl', 'world_path']);
 //#use head
 // the story's words by key and language (T1: src/text.json), before the chapters, which are named in the language on show
@@ -3239,7 +3548,7 @@ const GLIDE = new Set(['world_sun', 'world_sunl', 'world_path']);
 //#use FIT narrowOf anchorOf API f2 word listOf inkCol swCol
 //#use LBL labelEl label~2 sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
-//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh trackHTML buildTimeline ICON_PLAY ICON_PAUSE
+//#use setLabelAlpha~2 _v labelPos _placed curCh trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
 //#use globeToView globeFromView globeCam globeSetCam buildCamera~4 storyCam~3 setYaw~2 labelFade
 //#use legendHTML
@@ -3256,12 +3565,12 @@ const PATH_COL = [0.72, 0.52, 1];   // (the shortest path's violet: the panel's)
 // rows alike are a rest), and starts and ends at rest. Its pace is the recording's, as the story's own clock is stretched
 // to the voice; on a log scale where asked (a height: near the ground a step is a small one)
 const glideV = (r, k, log) => (log ? Math.log(r[k]) : r[k]);
-// the slope at row i: between its neighbours' (their weighted harmonic mean), none where the value turns round
+// the slope at row i: between those of the way to it and from it (meanSlope: their weighted harmonic mean), none where the value turns round
 function glideSlope(R, i, k, log) {
   const x0 = narrT(R[i - 1][0]), x1 = narrT(R[i][0]), x2 = narrT(R[i + 1][0]), v = glideV(R[i], k, log), h0 = x1 - x0, h1 = x2 - x1;
-  const d0 = (v - glideV(R[i - 1], k, log)) / h0, d1 = (glideV(R[i + 1], k, log) - v) / h1, w0 = 2 * h1 + h0, w1 = h1 + 2 * h0;
-  return d0 * d1 > 0 ? (w0 + w1) / (w0 / d0 + w1 / d1) : 0;
+  return meanSlope((v - glideV(R[i - 1], k, log)) / h0, (glideV(R[i + 1], k, log) - v) / h1, h0, h1);
 }
+function meanSlope(d0, d1, h0, h1) { const w0 = 2 * h1 + h0, w1 = h1 + 2 * h0; return d0 * d1 > 0 ? (w0 + w1) / (w0 / d0 + w1 / d1) : 0; }
 function glide(R, t, k, log) {
   const n = R.length - 1;
   if (!(t > R[0][0])) return R[0][k];
@@ -3280,13 +3589,95 @@ function storyState(t, out) {
   return s;
 }
 function storyOwn() { return storyState.own || (storyState.own = {}); }
-// the camera's globe view at story time t, [lat, lon, height, tilt, heading], gliding through its waypoints (ST.wp), into o
-// where given (storyCam's, kept) or a new array; with no waypoint at all explore mode's first view
+// The camera's globe view at story time t, [lat, lon, height, tilt, heading], into o where given (storyCam's, kept) or a
+// new array: its waypoints (ST.wp) glided through, and of that way the mean of the second or so about each moment (SOFT:
+// [seconds off, its share]), so that neither a waypoint nor a sentence at another pace is felt as a jerk: the turn's speed
+// itself changes smoothly. With no waypoint at all explore mode's first view
+const SOFT = [-1.35, -0.9, -0.45, 0, 0.45, 0.9, 1.35].map(d => [d, Math.exp(-d * d / 0.9)]), SOFT_SUM = SOFT.reduce((n, d) => n + d[1], 0);
 function globeCamAt(t, o) {
-  const wp = ST.wp, any = wp && wp.length;
+  const R = ST.wp, n = (R ? R.length : 0) - 1;
   o = o || [0, 0, 0, 0, 0];
-  for (let k = 0; k < 5; k++) o[k] = any ? glide(wp, t, k + 1, k === 2) : GLOBE.explore[k];
+  if (n < 0) { for (let k = 0; k < 5; k++) o[k] = GLOBE.explore[k]; return o; }
+  o[0] = o[1] = o[2] = o[3] = o[4] = 0;
+  const x = narrT(t);
+  for (let j = 0; j < SOFT.length; j++) camAdd(R, n, x + SOFT[j][0], SOFT[j][1] / SOFT_SUM, o);
+  o[2] = Math.exp(o[2]);
   return o;
+}
+// the way through the rows R (the last is n) at x seconds of the recording, w of it added into o; its height as a logarithm
+function camAdd(R, n, x, w, o) {
+  const t = storyT(x); let i = 1;
+  while (i < n && t > R[i][0]) i++;
+  const x0 = narrT(R[i - 1][0]), h = Math.max(1e-6, narrT(R[i][0]) - x0), s = clamp((x - x0) / h, 0, 1), q = 1 - s;
+  const hb = i > 1 ? x0 - narrT(R[i - 2][0]) : 0, ha = i < n ? narrT(R[i + 1][0]) - x0 - h : 0;
+  const w0 = w * q * q * (1 + 2 * s), w1 = w * s * s * (3 - 2 * s), m0 = w * h * s * q * q, m1 = -w * h * s * s * q;
+  for (let k = 1; k < 6; k++) {
+    const log = k === 3, a = glideV(R[i - 1], k, log), b = glideV(R[i], k, log), d = (b - a) / h;
+    o[k - 1] += a * w0 + b * w1 + (hb > 0 ? m0 * meanSlope((a - glideV(R[i - 2], k, log)) / hb, d, hb, h) : 0) + (ha > 0 ? m1 * meanSlope(d, (glideV(R[i + 1], k, log) - b) / ha, h, ha) : 0);
+  }
+}
+
+// ----------------------------------------------------------------- labels --
+// The labels on the page, as the shared placeLabels puts them (beside their point, nudged down where two would overlap,
+// clear of the bars), but one whose point lies behind the panel, a phone's caption or the edge of the page goes out
+// softly with it, never held at the edge as if its place were there. A stop of the long flight has its label under it
+// (under), clear of the plane that comes and goes. KEEP: the page's own boxes no label may lie on (the caption, read
+// now and then; explore mode's key and a phone's sheet, engine/e4_explore.js), as [left, top, width, height]
+const _lvis = [], _lrow = [], _lbox = [], _lvisBy = (p, q) => p[2] - q[2], KEEP = { sub: [0, 0, 0, 0], key: [0, 0, 0, 0], foot: 1e9, n: 0 };
+function keepRead() {
+  const el = $('#subs > div'), r = !GL.wide && APP.mode === 'story' && el && el.textContent ? el.getBoundingClientRect() : null, b = KEEP.sub;
+  b[0] = r ? r.left - 4 : 0; b[1] = r ? r.top - 4 : 0; b[2] = r ? r.width + 8 : 0; b[3] = r ? r.height + 8 : 0;
+}
+function placeLabels(list, alphaOf) {
+  _placed.length = 0; _lvis.length = 0;
+  const W = window.innerWidth, H = window.innerHeight, fc = labelFade(null);
+  if (LRECT.f !== (window.__frames || 0)) labelRead();
+  if (KEEP.n++ % 12 === 0) keepRead();
+  const pr = LRECT.pr, foot = Math.min(LRECT.bar, KEEP.foot), sub = KEEP.sub;
+  if (KEEP.key[2]) _placed.push(KEEP.key);
+  for (const L of list) {
+    let o = alphaOf(L), x = 0, y = 0;
+    if (o > 0.001) o *= labelFade(L, fc);
+    if (o > 0.004) {
+      labelPos(L, _v).applyMatrix4(GL.world.matrixWorld).project(GL.camera);
+      if (_v.z > 1 || Math.abs(_v.x) > 1 || Math.abs(_v.y) > 1) o = 0;
+    }
+    if (o > 0.004) {
+      // (on a narrow screen a label's long rest is left out: the panel says it, and the scene there is small)
+      if (L.nar !== !GL.wide) { L.nar = !GL.wide; const sx = L.el.querySelector('.sx'); if (sx) sx.style.display = L.nar ? 'none' : ''; L.w = 0; }
+      if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
+      const px = (_v.x * 0.5 + 0.5) * W, py = (-_v.y * 0.5 + 0.5) * H;
+      x = L.under ? px - L.w / 2 : px + 9; y = L.under ? py + 15 : py - 11;
+      // (room: how far its point and its own left edge are from what would hide them, faded over the last pixels)
+      let room = Math.min(px, W - px) / 40;
+      if (pr.width && y + L.h > pr.top && y < pr.bottom) room = Math.min(room, GL.wide ? (Math.min(px, x) - pr.right) / 40 : 0);
+      if (sub[2] && x < sub[0] + sub[2] && x + L.w > sub[0]) room = Math.min(room, (sub[1] - y - L.h + 10) / 20);
+      room = Math.min(room, (foot - 4 - y - L.h) / 30, (y - 48) / 10);
+      o *= clamp(room, 0, 1);
+      x = Math.max(6, Math.min(x, W - L.w - 6));
+    }
+    o = Math.round(o * 100) / 100;
+    if (o !== L.o) { L.el.style.opacity = o; L.o = o; }
+    if (o <= 0) continue;
+    const r = _lrow[_lvis.length] || (_lrow[_lvis.length] = [null, 0, 0]);
+    r[0] = L; r[1] = x; r[2] = y; _lvis.push(r);
+  }
+  _lvis.sort(_lvisBy);
+  for (const r of _lvis) {
+    const L = r[0], x = r[1];
+    let y = r[2];
+    for (let pass = 0; pass < 6; pass++) {
+      let hit = null;
+      for (const b of _placed) if (x < b[0] + b[2] && b[0] < x + L.w && y < b[1] + b[3] && b[1] < y + L.h) { hit = b; break; }
+      if (!hit) break;
+      y = hit[1] + hit[3] + 2;
+    }
+    r[0] = null;
+    if (y + L.h > foot - 4 && y > r[2]) { L.el.style.opacity = L.o = 0; continue; }   // (no room left over the bar)
+    const b = _lbox[_placed.length] || (_lbox[_placed.length] = [0, 0, 0, 0]);
+    b[0] = x; b[1] = y; b[2] = L.w; b[3] = L.h; _placed.push(b);
+    L.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
 }
 
 // ------------------------------------------------------------------ words --
@@ -3362,14 +3753,15 @@ function storyHTML() {
 function storyItems() { for (const it of ST.items) it.grow = Array.from(it.sec.querySelectorAll('[data-grow]')).map(el => ({ el, at: it.ch.a + parseFloat(el.dataset.grow), s: -1 })); }
 
 // ------------------------------------------------------ what is worked out --
-// The long flight, Ushuaia to Tiksi, on the recording's clock (seconds): it takes off as the voice names it and
-// lands while the voice draws the lesson from it; each leg as long as its arc asks, a short stop between two. The big
-// plane's camera flies with it: from behind (heading: this share of the way it flies), leaning back, higher over a longer
-// leg, looking past the plane (ahead: this share of its height, along the view), which so stands a third from the
-// picture's foot with the way before it in view
-const FLY = { from: 109.4, to: 130.4, stop: 0.3, heading: 0.3, tilt: [48, 40], height: [0.66, 0.75], ahead: 0.17 };
+// The long flight, Ushuaia to Tiksi, on the recording's clock (seconds): it takes off as the voice names it and lands while
+// the voice draws the lesson from it; the plane keeps much the same speed over all five legs (a leg's time: its angle and a
+// little, leg), with a short stop between two. The camera flies with it from behind and above on a way of its own, the
+// plane's own evened out (soft: over how many seconds), so it neither stops at an airport nor turns sharply there: the plane
+// stands a little below the middle of the picture (ahead: how far past it the view looks, a share of its height), the
+// view turned by a share of the way it flies (heading; back: how firmly it is held to that; end: where it ends, degrees), higher over a longer leg
+const FLY = { from: 109, to: 132.4, stop: 0.15, leg: 0.06, soft: 1.7, heading: 0.28, back: 0.006, end: 14, tilt: 44, height: [1.0, 0.38], ahead: 0.05 };
 // how far along a leg the plane is (0 to 1) at shares of its time
-const FLY_PACE = [[0, 0], [0.15, 0.07], [0.85, 0.93], [1, 1]];
+const FLY_PACE = [[0, 0], [0.12, 0.07], [0.88, 0.93], [1, 1]];
 // the way from a to b [lat, lon] at share s: the place, and the bearing there (degrees from north, eastward)
 function flyAt(i, j, s) {
   const P = NET.P, a = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], b = [P[3 * j], P[3 * j + 1], P[3 * j + 2]];
@@ -3378,45 +3770,76 @@ function flyAt(i, j, s) {
   return { lat: ll[0], lon: ll[1], to: Math.atan2(-(q[0] - p[0]) * n - (q[2] - p[2]) * c, (q[1] - p[1]) / Math.cos(ll[0] * D2R)) / D2R };
 }
 const legAngle = (i, j) => km(i, j) / 6371;
+// its legs: when each takes off (r, seconds of the recording), how long it takes (d) and how far round the globe it goes (a)
+function flyLegs(p) {
+  const L = p.length - 1, ang = p.slice(0, -1).map((i, k) => legAngle(i, p[k + 1])), all = ang.reduce((x, a) => x + FLY.leg + a, 0);
+  let r = FLY.from;
+  return ang.map(a => { const d = (FLY.to - FLY.from - FLY.stop * (L - 1)) * (FLY.leg + a) / all, o = { r, d, a }; r += d + FLY.stop; return o; });
+}
+// the long flight's camera, two waypoints a second: the mean place of the plane about each moment, looked past the way it is
+// going (that from the mean place before to the one after), from a height that follows the legs' lengths as softly
+function flyCam(p, legs) {
+  const R = TR.world_path, L = p.length - 1, v = [0, 0, 0];
+  // (the plane's place at r seconds, and the height the camera has over it, both weighed by w into v and sum)
+  let sum = 0;
+  const add = (r, w) => {
+    const x = clamp(glide(R, storyT(r), 1), 0, L - 1e-6), k = Math.floor(x), c = flyAt(p[k], p[k + 1], x - k), q = globeXYZ(c.lat, c.lon, 0);
+    for (let j = 0; j < 3; j++) v[j] += w * q[j];
+    sum += w * (FLY.height[0] + FLY.height[1] * legs[k].a * (0.55 + 0.45 * Math.sin(Math.PI * (x - k))));
+  };
+  const mean = (r, soft) => { v[0] = v[1] = v[2] = sum = 0; let n = 0; for (let j = -10; j <= 10; j++) { const d = j / 4, w = Math.exp(-d * d / 2); add(r + d * soft, w); n += w; } sum /= n; return globeLL(v); };
+  const V = [], near = d => ((d % 360) + 540) % 360 - 180;
+  for (let r = FLY.from; r <= FLY.to + 0.01; r += 0.5) {
+    const a = mean(r - 1.5, 1.8 * FLY.soft), b = mean(r + 1.5, 1.8 * FLY.soft), c = mean(r, FLY.soft);
+    V.push({ r, c, h: sum, to: FLY.heading * Math.atan2(near(b[1] - a[1]) * Math.cos(D2R * (a[0] + b[0]) / 2), b[0] - a[0]), y: 0, g: 0 });
+  }
+  // (north turns in the picture as the view goes east, the faster the further north: the heading goes with it, so that the
+  // globe passes below without wheeling, and is drawn gently back to its share of the plane's own)
+  V.forEach((v, i) => { v.y = v.to; if (i) v.g = near(v.c[1] - V[i - 1].c[1]) * D2R * Math.sin((v.c[0] + V[i - 1].c[0]) / 2 * D2R); });
+  for (let n = 0; n < 400; n++) V.forEach((v, i) => {
+    const p = V[i - 1], q = V[i + 1]; let x = FLY.back * v.to, w = FLY.back;
+    if (!q) { v.y = FLY.end * D2R; return; }
+    if (p) { x += p.y + v.g; w++; }
+    x += q.y - q.g; w++;
+    v.y = x / w;
+  });
+  for (const v of V) {
+    const z = FLY.ahead * v.h / D2R;
+    globeCam(TLX.wp, storyT(v.r), [Math.min(v.c[0] + z * Math.cos(v.y), 76), v.c[1] + z * Math.sin(v.y) / Math.cos(v.c[0] * D2R), v.h, FLY.tilt, v.y / D2R]);
+  }
+}
 // where the story's code adds to the timeline what the network decides (run again when a copy builds a timeline of its own)
 function storyTimed() {
   const W = GL.sets.world, { code, city, deg, btwRank } = NET, p = FACTS.path, L = p.length - 1;
   const tower = (c, words, a, b, cls) => label('world', W.at(A(c), true), `<b>${c}</b>${words}`, a, b, cls);
-  // the towers named as they grow: Europe's by their routes, then North America's; by their rank once they show betweenness
-  tower('AMS', deg[A('AMS')], C.degree.a + 4, C.hubs.a + 0.6, 'amb');
-  ['FRA', 'CDG', 'IST', 'LHR'].forEach((c, k) => tower(c, deg[A(c)], C.degree.a + 11 + 0.8 * k, C.hubs.a + 0.4, 'amb'));
-  ['ATL', 'ORD'].forEach((c, k) => tower(c, deg[A(c)], C.hubs.a + 2.4 + 0.4 * k, C.hubs.a + 8, 'amb'));
+  // the towers named as they grow, and for as long as they are in the picture: Europe's by their routes, then North
+  // America's; by their rank once they show betweenness
+  tower('AMS', deg[A('AMS')], C.degree.a + 4, C.hubs.a + 3.6, 'amb');
+  ['FRA', 'CDG', 'IST'].forEach((c, k) => tower(c, deg[A(c)], C.degree.a + 11 + 0.8 * k, C.hubs.a + 3.4, 'amb'));
+  ['ATL', 'ORD', 'DFW'].forEach((c, k) => tower(c, deg[A(c)], C.hubs.a + 3.2 + 0.4 * k, C.hubs.a + 9, 'amb'));
   // (Atlanta twice: its routes, then, as its tower sinks, its rank)
   tower('ATL', deg[A('ATL')], C.betweenness.a + 3.6, C.betweenness.a + 6.6, 'amb');
   tower('ATL', '#' + btwRank[A('ATL')], C.betweenness.a + 9.6, C.betweenness.a + 17.6, 'grn');
   label('world', W.at(A('ANC'), true), T('lbl.anc', btwRank[A('ANC')], deg[A('ANC')]), C.betweenness.a + 18.8, C.betweenness.b - 0.8, 'grn');
   // the long flight's legs: the path's param (GLIDE), a label and a tone as each airport is reached, the camera's way
-  const ang = p.slice(0, -1).map((i, k) => legAngle(i, p[k + 1])), w = ang.map(x => 0.25 + Math.pow(x, 0.8)), sw = w.reduce((x, y) => x + y, 0);
-  const secs = FLY.to - FLY.from - FLY.stop * (L - 1), out = C.paths.b - 1.2;
-  let r = FLY.from;
+  const legs = flyLegs(p), out = C.paths.b - 1.2;
   // (when London to New York is drawn, by the set's clock: its plane has landed then, and flies back)
   const ex = tlAt('world_ex', { from: 0, to: 1 }); if (ex && 'world_ex_t' in DEF) key('world_ex_t', 0, narrT(ex.t + ex.dur));
   ST.hopEnds = [];
-  label('world', W.at(p[0]), `<b>${code[p[0]]}</b>${esc(city[p[0]])}`, storyT(r) - 1.2, out, 'vio');
-  sfxCue(storyT(r) - 1, 'pick', 'world', code[p[0]]);
-  p.slice(0, -1).forEach((i, k) => {
-    const j = p[k + 1], d = secs * w[k] / sw, t1 = storyT(r + d), long = ang[k] > 0.7;
-    // (an even pace but for the first and last sixth of it, where it gathers and loses speed)
+  const stop = (i, t) => { const n = ST.labels.length; label('world', W.at(i), `<b>${code[i]}</b>${esc(city[i])}`, t, out, 'vio'); if (ST.labels[n]) ST.labels[n].under = true; };
+  stop(p[0], storyT(FLY.from) - 1.2);
+  sfxCue(storyT(FLY.from) - 1, 'pick', 'world', code[p[0]]);
+  legs.forEach(({ r, d }, k) => {
+    const j = p[k + 1], t1 = storyT(r + d);
+    // (an even pace but for the first and last eighth of it, where it gathers and loses speed)
     for (const [s, x] of FLY_PACE) key('world_path', storyT(r + d * s), k + x);
     ST.hopEnds.push(t1);
-    label('world', W.at(j), `<b>${code[j]}</b>${esc(city[j])}`, t1 - 0.2, out, 'vio');
+    stop(j, t1 - 0.2);
     sfxCue(t1, 'step', 'world', code[j], { pitch: Math.pow(2, 2 * k / 12), gain: 0.5, seq: true });
-    // (looking past the plane at place c, the view turned by to, e: how far up into the leg's own height)
-    const cam = (t, c, to, e) => {
-      const h = FLY.height[0] + FLY.height[1] * ang[k] * (0.4 + 0.6 * e), he = to * FLY.heading, a = FLY.ahead * h / D2R;
-      globeCam(TLX.wp, storyT(t), [Math.min(c.lat + a * Math.cos(he * D2R), 78), c.lon + a * Math.sin(he * D2R) / Math.cos(c.lat * D2R), h, FLY.tilt[0] + (FLY.tilt[1] - FLY.tilt[0]) * (long ? e : 0), he]);
-    };
-    for (const s of long ? [0.15, 0.32, 0.5, 0.68, 0.85] : [0.2, 0.5, 0.8]) { const c = flyAt(i, j, 0.07 + 0.86 * (s - 0.15) / 0.7); cam(r + d * s, c, c.to, long ? 1 - Math.abs(2 * s - 1) : 1); }
-    // (it lands: the view with it, turning towards the next leg)
-    if (k < L - 1) { const c = flyAt(i, j, 0.99); cam(r + d + FLY.stop / 2, c, (c.to + flyAt(j, p[k + 2], 0.05).to) / 2, long ? 0 : 0.4); }
-    r += d + FLY.stop;
   });
-  globeCam(TLX.wp, storyT(FLY.from - 1.4), [NET.lat[p[0]] + 5, NET.lon[p[0]] + 1, 0.55, 52, 12]);
+  // (the count of flights comes with the first of them)
+  const count = TLX.lines.get('paths.count'); if (count) count.e.at = ST.hopEnds[0] - 0.1;
+  flyCam(p, legs);
   // the share of pairs still connected as airports close (updateStoryDOM): what it was until the random closures' ramp
   // ends, then each ramp's end brings its number (a step whose ramp a copy took out is left out)
   const end = e => (e ? e.t + e.dur : null), pct = TLX.lines.get('robustness.pct'), R = FACTS.rob;
@@ -3488,6 +3911,24 @@ function updateStoryDOM(t) {
     const el = $('#robPct'), txt = Math.round(s[1] * 100) + '%';
     if (el.textContent !== txt) { el.textContent = txt; el.className = 'big ' + s[2]; }
   }
+  bigNumber(c.key);
+}
+// a phone shows the picture alone, without the panel: the number a chapter counts stands over it there (the flights, the
+// share still connected), as far as its line in the panel is in
+const BIG = { el: null, s: '', o: 0 };
+function bigNumber(k) {
+  const L = GL.bare ? TLX.lines.get(k === 'paths' ? 'paths.count' : k === 'robustness' ? 'robustness.pct' : '') : null, o = L ? L.e.o : 0;
+  if (!o && !BIG.o) return;
+  if (!BIG.el || !BIG.el.isConnected) {
+    BIG.el = document.createElement('div'); BIG.s = ''; BIG.o = -1;
+    BIG.el.style.cssText = 'position: absolute; left: 0; right: 0; top: calc(var(--fc-top) + 66px); text-align: center; color: #dfe9f6; font-size: 14px; line-height: 1.2; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9)';
+    $('#labels').appendChild(BIG.el);
+  }
+  if (L) {
+    const n = k === 'paths' ? $('#flights').textContent : $('#robPct').textContent, w = k === 'paths' ? $('#flightsWord').textContent : T('robustness.caption');
+    if (n + w !== BIG.s) { BIG.s = n + w; BIG.el.innerHTML = `<b style="display: block; font-size: 38px; line-height: 1">${esc(n)}</b>${esc(w)}`; }
+  }
+  if (o !== BIG.o) { BIG.o = o; BIG.el.style.opacity = o; }
 }
 //#from e4_explore
 // ================================================================ EXPLORE ==
@@ -3522,8 +3963,8 @@ const XDEF = {
   pillars: { first: 'off', kind: 'str', in: TOWERS.map(c => c[0]), set: v => setView('pillars', v), param: v => ({ world_degh: +(v === 'deg'), world_btwh: +(v === 'btw') }) },
   routes: { first: 0.8, kind: 'num', num: { label: () => T('bar.routes'), min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
   iso: { first: -1, kind: 'int', ok: k => k >= -1 && k < COMM_NAMES.length, set: k => { X.iso = k; updateExtraLabels(); }, param: 'world_iso' },
-  hour: { first: 8.25, kind: 'num', num: { label: () => T('g.hour'), min: 0, max: 24, step: 0.25, col: '#ffb43b', text: clockName } },
-  day: { first: 233, kind: 'int', ok: d => d >= 1 && d <= 366 },
+  hour: { first: 14.25, kind: 'num', num: { label: () => T('g.hour'), min: 0, max: 24, step: 0.25, col: '#ffb43b', text: clockName } },
+  day: { first: 266, kind: 'int', ok: d => d >= 1 && d <= 366 },
   clouds: { first: true, kind: 'bool', toggle: () => T('g.clouds'), param: v => ({ world_cloud: v ? 0.4 : 0 }) },
   planes: { first: true, kind: 'bool', toggle: () => T('g.planes'), param: 'world_planes' },
   small: { first: true, kind: 'bool', toggle: () => T('g.life'), param: 'world_life' },
@@ -3546,9 +3987,9 @@ const COLLAB_V = 2;
 // what the panes' rows draw with: the search and its suggestions, numbers, lists, the bar, the curve, the path's two ends
 //#use searchBox attachSuggest statsHtml~2 itemAttrs listHtml segHtml plotHtml endsHtml
 // each person's own beside the shared state: the path found (path, its count of equally short routes, or why none: pathErr),
-// when it and the picked airport's routes began to draw (pathT, selT), a query that matched no airport (qMiss), whether
+// when it and the picked airport's routes began to draw (pathT, selT; pathW: the seconds each leg takes, null 0.7 each), a query that matched no airport (qMiss), whether
 // the towers up are the Hubs tab's own doing (tabLook); the Paths tab's ends being picked are XR.pf, XR.pt and XR.pick (engine/e5_xr.js)
-const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null, tabLook: false };
+const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null, tabLook: false, pathW: null };
 const PERM = permutation(7);
 let removed = new Uint8Array(NET.N);
 const commColor = k => 'rgb(' + COMM_COLORS[k].map(v => Math.round(v * 255)).join(',') + ')';
@@ -3566,10 +4007,11 @@ const PATH_OFF = new Set(['hubs', 'communities']);
 // a path), the lines stepping back behind a path, the Earth stepping back a little behind what is chosen (not near the
 // ground, which one came down to see; further with Focus on the network), and the sun where the clock puts it, reached the
 // short way round
+const pathAt = s => { const w = X.pathW, L = X.path.length - 1; if (!w) return clamp(s / 0.7, 0, L); for (let k = 0; k < L; k++) { if (s < w[k]) return k + Math.max(0, s) / w[k]; s -= w[k]; } return L; };
 function exploreMore(tg) {
   const now = performance.now(), path = X.path && X.tab === 'path', s = AIRPORTS3D_DATA.sun(X.day, X.hour);
   Object.assign(tg, { world_nodes: 1, world_routes: 1, world_xrm: 1, world_x: 1, world_focus: path ? 1 : 0, world_dim: X.focus ? 0.6 : (X.sel >= 0 || path || X.color !== 'plain' || X.pillars !== 'off' ? 0.28 : 0.1) * (XR.on ? 1 : smooth((orbit.cur[2] - 1.1) / 0.8)), world_route_a: X.routes * (path ? 0.3 : 1),
-    world_path: X.path && !PATH_OFF.has(X.tab) ? clamp((now - X.pathT) / 700, 0, X.path.length - 1) : 0, world_selp: X.sel >= 0 && !path ? clamp((now - X.selT) / 1400, 0, 1) : 0,
+    world_path: X.path && !PATH_OFF.has(X.tab) ? pathAt((now - X.pathT) / 1000) : 0, world_selp: X.sel >= 0 && !path ? clamp((now - X.selT) / 1400, 0, 1) : 0,
     world_sun: XS.world_sun + (((s[0] - XS.world_sun) % 360) + 540) % 360 - 180, world_sunl: s[1] });
 }
 function exploreStep(dt, now) {
@@ -3585,7 +4027,8 @@ function exploreStep(dt, now) {
 // headset, whose Paths tab has a search row of its own there: a pick fills its From, then its To): the network's
 // matches(q, limit) (AIRNET), each airport as its code, its city and country, its routes; two codes with TO (or a
 // dash) between them are a route, which shows no suggestions (searchSkip) and is found by runQuery
-const searchItem = i => [NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, T('n.routes', NET.deg[i])];
+const routesN = n => T(n === 1 ? 'n.route' : 'n.routes', n);
+const searchItem = i => [NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, routesN(NET.deg[i])];
 const searchSkip = /\s(to|-|–|>)\s/i;
 // (the '/' key brings up the search box: the shared initKeys)
 const SEARCH_KEY = '/';
@@ -3608,7 +4051,7 @@ function runQuery(q) {
 // hand (ui true) it also sounds, and flies the camera to what it picked
 function setView(name, v) {
   X[name] = v; X.tabLook = false;
-  renderPane('bar'); updateExtraLabels();
+  renderPane('bar'); if (PHONE()) renderPane('globe'); updateExtraLabels();
 }
 const setRoutes = v => { X.routes = clamp(Math.round(v * 20) / 20, NUM.routes.min, NUM.routes.max); renderPane('bar'); };
 function setHubsBy(b) { X.tabLook = X.tabLook || X.pillars === 'off'; X.hubsBy = b; X.pillars = b; X.color = b; renderAll(); updateExtraLabels(); }
@@ -3668,16 +4111,59 @@ function runPath(s, t, ui = true, draw = true, fly = ui) {
     for (let k = 0; k < L; k++) sfxAct('step', 'world', NET.code[X.path[k + 1]], { delay: 0.14 * k, force: true, pitch: Math.pow(2, 2 * k / 12), gain: 0.6 });
     sfxAct('ping', 'world', NET.code[X.path[L]], { delay: 0.14 * L + 0.05 });
   }
-  if (fly && X.path) {
-    // (the middle of its airports, from as far as they lie apart)
-    const c = [0, 0, 0];
-    X.path.forEach(i => { for (let k = 0; k < 3; k++) c[k] += NET.P[3 * i + k]; });
-    const m = globeLL(c);
-    let far = 0;
-    X.path.forEach(i => { far = Math.max(far, globeKm(m[0], m[1], NET.lat[i], NET.lon[i]) / 6371); });
-    flyTo(m[0], m[1], clamp(0.35 + 3 * Math.sin(Math.min(far, 1.4)), 0.4, 3.3), 30 * (1 - smooth(far / 0.9)));
-  }
+  X.pathW = null;
+  if (fly && X.path) flyPath(X.path);
   if (draw) { renderAll(); updateExtraLabels(); }
+}
+// The view of a path: where the most of its way shows, its end above its start above the rest, from as far as that lies
+// apart. A long one on a page is flown first: from its start along its legs, one after another as they draw, then out to
+// that view (TOUR: ten rows a second, [lon + 90, lat, 1 + height, tilt], worked out as it begins; any hand on the globe
+// ends it, the legs draw on)
+const TOUR = { rows: null, n: 0, t0: 0 };
+function pathView(p) {
+  const L = p.length - 1, S = [], at = i => [NET.P[3 * i], NET.P[3 * i + 1], NET.P[3 * i + 2]];
+  for (let k = 0; k < L; k++) for (let j = 0; j < 8; j++) { const q = flyAt(p[k], p[k + 1], j / 8); S.push(globeXYZ(q.lat, q.lon, 0)); }
+  S.push(at(p[L]));
+  let best = null, top = -1e9;
+  const look = (la, lo) => {
+    const m = globeXYZ(la, lo, 0); let n = 0, far = 0;
+    S.forEach((q, j) => { const a = Math.acos(clamp(m[0] * q[0] + m[1] * q[1] + m[2] * q[2], -1, 1)); if (a > 1.2) return; far = Math.max(far, a); n += j === S.length - 1 ? 12 : j === 0 ? 10 : 1; });
+    const v = n - 3 * far - Math.abs(la) * 0.004; if (v > top) { top = v; best = [la, lo, far]; }
+  };
+  const c = [0, 0, 0]; for (const q of S) for (let j = 0; j < 3; j++) c[j] += q[j];
+  look(...globeLL(c));
+  for (let la = -60; la <= 64; la += 4) for (let lo = -180; lo < 180; lo += 5) look(la, lo);
+  const [la, lo, far] = best;
+  return [la, lo, clamp(0.35 + 3 * Math.sin(Math.min(far, 1.4)), 0.4, 3.3), 30 * (1 - smooth(far / 0.9))];
+}
+function flyPath(p) {
+  const to = pathView(p), L = p.length - 1, ang = p.slice(0, -1).map((i, k) => legAngle(i, p[k + 1])), all = ang.reduce((x, y) => x + y, 0);
+  flyTo(...to);
+  if (XR.on || all < 1.1) return;
+  const w = X.pathW = ang.map(a => 0.7 + 1.05 * a), D = w.reduce((x, y) => x + y, 0), lead = 2.2, tail = 2.6, n = Math.ceil((lead + D + tail) * 10) + 1, R = new Float32Array(n * 4);
+  const f = orbit.cur.slice(), P = [];
+  for (let i = 0; i < n; i++) { const x = Math.min(pathAt(i / 10 - lead), L - 1e-6), k = Math.floor(x), q = flyAt(p[k], p[k + 1], x - k); P.push([globeXYZ(q.lat, q.lon, 0), Math.log(0.8 + 0.75 * ang[k])]); }
+  let lon = f[0];
+  for (let i = 0; i < n; i++) {
+    const c = [0, 0, 0]; let h = 0, sum = 0;
+    for (let j = -12; j <= 12; j++) { const q = P[clamp(i + j, 0, n - 1)], g = Math.exp(-j * j / 45); for (let k = 0; k < 3; k++) c[k] += g * q[0][k]; h += g * q[1]; sum += g; }
+    const m = globeLL(c), a = smooth(i / 10 / lead), b = smooth((i / 10 - lead - D + 0.5) / tail);
+    lon += near180(m[1] + 90 - lon);
+    const mix = (x, y, z) => { const u = x + (y - x) * a; return u + (z - u) * b; }, o0 = lon + near180(f[0] - lon), o1 = lon + near180(to[1] + 90 - lon), far = Math.abs(lon - o0) * D2R;
+    R[4 * i] = mix(o0, lon, o1); R[4 * i + 1] = mix(f[1], clamp(m[0], -62, 70), to[0]);
+    R[4 * i + 2] = 1 + Math.exp(mix(Math.log(f[2] - 1), h / sum, Math.log(to[2])) + 1.2 * Math.min(1, far) * a * (1 - a)); R[4 * i + 3] = mix(f[6] || 0, 24, to[3]);
+  }
+  const now = performance.now();
+  Object.assign(TOUR, { rows: R, n, t0: now }); X.pathT = now + lead * 1000;   // (one clock for the camera and the plane)
+}
+// a frame of it, softly between its rows; false once it is over
+function tourStep(now) {
+  const c = orbit.cur, R = TOUR.rows, x = (now - TOUR.t0) / 100, i = Math.floor(x), u = x - i, w0 = 0.5 * (1 - u) * (1 - u), w2 = 0.5 * u * u, w1 = 1 - w0 - w2;
+  if (i >= TOUR.n - 1) return false;
+  const a = 4 * Math.max(0, i - 1), b = 4 * i, d = 4 * (i + 1);
+  for (let k = 0; k < 3; k++) c[k] = R[a + k] * w0 + R[b + k] * w1 + R[d + k] * w2;
+  c[6] = R[a + 3] * w0 + R[b + 3] * w1 + R[d + 3] * w2; c[7] = (c[7] || 0) * 0.94;
+  return true;
 }
 function xrClearPath() {
   X.path = null; X.pathErr = null; X.count = 0; X.pathEnds = null;
@@ -3769,6 +4255,15 @@ function degBarsHTML(hl) {
     <span class="k">${binName(b, k === B.length - 1)}</span></div>`; }).join('')}</div>`;
 }
 
+// the three curves, each named as its button is and in its colour; on the page with the words of its two axes round it
+const curvePlot = () => { const cd = X.tab === 'closures' ? curveData() : X.curve; return cd && { xs: cd.ks, max: 300, base: 0.5, lines: [[cd.rnd, 'green'], [cd.deg, 'amber'], [cd.tgt, 'red']], mark: X.closeK }; };
+const curveLook = () => ({ label: T('cl.plot'), head: T('cl.plot.y.xr'), keys: [[T('cl.plot.btw'), 'red'], [T('cl.plot.deg'), 'amber'], [T('cl.plot.rnd'), 'green']], tail: '', h: 120 });
+function curveHtml() {
+  const h = plotHtml({ plot: curvePlot, ...curveLook() }), k = h.indexOf('</svg>') + 6, small = 'font-size: 12px; color: var(--muted)', at = (y, w) => `<span style="position: absolute; right: 2px; top: ${y}; ${small}; background: var(--panel-solid); padding: 0 3px; border-radius: 3px; opacity: 0.85">${w}</span>`;
+  if (k < 6) return '';
+  return `<div style="position: relative">${h.slice(0, k)}${at('0', '100%')}${at('calc(50% - 5px)', '50%')}</div><div style="display: flex; justify-content: space-between; ${small}"><span>${T('cl.plot.y0')}</span><span>${T('cl.plot.y1')}</span></div>${h.slice(k)}`;
+}
+
 // ------------------------------------------------------------------ panes --
 // each tab described once (PANES), each a function of the state: the page's pane (renderPane) and the headset's (drawPane)
 // both come from it, each row with its words for each side where they differ and the headset's sizes where they are not
@@ -3792,6 +4287,7 @@ function nbChips(ctx, P, nb, x, y, W, bottom) {
   return h + 38;
 }
 const B = { px: 23, h: 56 };   // (the headset's buttons in the panes)
+const BAR = () => XR.on || !PHONE();   // (the bar's own controls: a phone has them in the Globe tab)
 const PANES = {
   airport: () => {
     const i = X.sel, { code, name, city, country, deg, btw, comm } = NET;
@@ -3811,7 +4307,7 @@ const PANES = {
         closed ? [T('a.reach'), T('a.closed')] : info.n > 1 ? [T('a.reach'), T('a.reach.avg', (info.sum / (info.n - 1)).toFixed(2), num(info.n - 1)), T('a.reach.far', info.farD, code[info.far], city[info.far])] : [T('a.reach'), T('a.reach.none')]] },
       { chips: [{ id: 'apath', label: T('a.findPath'), act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
         { id: 'aclose', label: closed && X.closed.includes(i) ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }], ...B },
-      { head: T('a.direct', deg[i]) },
+      { head: T(deg[i] === 1 ? 'a.direct.one' : 'a.direct', deg[i]) },
       { chips: nb.slice(0, 48).map(j => ({ id: 'nb:' + j, label: code[j], act: () => selectAirport(j) })), only: 'page' },
       { note: T('n.more', nb.length - 48), when: () => nb.length > 48, only: 'page' },
       { draw: (ctx, P, x, y, W, bottom) => nbChips(ctx, P, nb, x, y, W, bottom), only: 'xr', gap: 14 },
@@ -3848,7 +4344,7 @@ const PANES = {
       { sub: T('h.sub', Math.round(FACTS.top * 100)), gap: 16 },
       { chips: [{ id: 'by:deg', label: T('h.byDeg'), on: by === 'deg', act: () => setHubsBy('deg') }, { id: 'by:btw', label: T('h.byBtw'), on: by === 'btw', act: () => setHubsBy('btw') }], ...B },
       { list: ord.slice(0, 15).map((i, k) => ({ id: 'hub:' + i, n: k + 1, name: code[i], line: city[i], note: by === 'deg' ? String(deg[i]) : (btw[i] * 100).toFixed(2) + '%', on: X.sel === i,
-        act: () => { selectAirport(i, true, false); } })), max: { page: 15, xr: 12 } },
+        act: () => { selectAirport(i, true, false); } })), max: { page: 15, xr: 12 }, head: T('h.head.' + by) },
       { html: () => `<p class="caption" style="margin-top:18px">${T('hubs.caption')}${X.sel >= 0 ? T('h.marked', esc(code[X.sel])) : ''}</p>${degBarsHTML(X.sel >= 0 ? deg[X.sel] : -1)}`, only: 'page' },
     ];
   },
@@ -3856,9 +4352,10 @@ const PANES = {
     const s = commStats();
     return [
       { title: T('c.title'), px: 34, lh: 42 },
-      { sub: T('c.sub', STATS.nComm, STATS.q.toFixed(2)), gap: 14 },
+      { sub: T('c.sub', STATS.nComm), gap: 14 },
       { list: COMM_NAMES.map((n, k) => ({ id: 'comm:' + k, name: k === 9 ? T('comm.more', STATS.nComm - 9) : n, note: T('n.airports', num(s[k].n)), sw: commColor(k), on: X.iso === k,
         small: k === 9 ? T('c.grouped') : T('c.small', s[k].hubs.join(', '), Math.round(100 * s[k].inside / s[k].touch)), act: () => toggleIso(k) })), look: 'legend' },
+      { note: T('c.note', STATS.q.toFixed(2)), only: 'page' },
     ];
   },
   closures: () => {
@@ -3873,8 +4370,7 @@ const PANES = {
       { sub: T('cl.pairs'), lines: 1 },
       { stats: [[T('cl.lcc'), `${(r.lcc * 100).toFixed(1)}%`, T('cl.lcc.note')], [T('cl.lost'), num(r.lost), T('cl.of', num(NET.E))]], only: 'page' },
       { stats: [[T('cl.lcc'), T('cl.lcc.xr', (r.lcc * 100).toFixed(1))], [T('cl.lost'), T('cl.lost.xr', num(r.lost), num(NET.E))]], only: 'xr' },
-      { plot: () => { const cd = X.tab === 'closures' ? curveData() : X.curve; return cd && { xs: cd.ks, max: 300, base: 0.5, lines: [[cd.rnd, 'green'], [cd.deg, 'amber'], [cd.tgt, 'red']], mark: X.closeK }; },
-        label: T('cl.plot'), keys: [[T('cl.plot.btw'), 'red'], [T('cl.plot.deg'), 'amber'], [T('cl.plot.rnd'), 'green']], tail: { page: T('cl.plot.tail'), xr: '' }, h: 120 },
+      { plot: curvePlot, ...curveLook(), only: 'xr' }, { head: T('cl.plot.y'), html: () => curveHtml(), only: 'page' },
       man.length ? { head: T('cl.hand'), chips: man } : { head: T('cl.hand'), sub: T('cl.hand.none'), lines: 1 },
       { chips: [{ id: 'reopen', label: T('cl.reopen'), act: () => setClosures(X.closeMode, 0, []) }], ...B },
     ];
@@ -3887,13 +4383,18 @@ const PANES = {
     { chips: [{ id: 'now', label: T('g.now'), act: setNow }], ...B },
     { sub: T('g.hint'), gap: 22 },
     { chips: ['clouds', 'planes', 'small', 'focus'].map(n => ctlRow({ toggle: n }).chips[0]), ...B, gap: 22 },
+    // (a phone's bar has no room for them: the colour and the towers, here)
+    { head: T('bar.color'), chips: COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n(), on: X.color === v, act: () => setView('color', v) })), only: 'page', when: PHONE },
+    { head: T('bar.towers'), chips: TOWERS.map(([v, n]) => ({ id: 'pillars:' + v, label: n(), on: X.pillars === v, act: () => setView('pillars', v) })), only: 'page', when: PHONE },
     { note: T('g.note') },
   ],
   // (the bar's words as it is drawn: a function, as the tabs')
   bar: () => [
-    { seg: T('bar.color'), items: () => COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n(), on: X.color === v, act: () => setView('color', v) })) },
-    { seg: T('bar.towers'), items: () => TOWERS.map(([v, n]) => ({ id: 'pillars:' + v, label: n(), on: X.pillars === v, act: () => setView('pillars', v) })) },
-    { seg: T('bar.lines'), num: 'routes', cls: 'opt', only: 'page' },
+    { html: () => `<span style="font-size: 14px; color: #dfe9f6">${esc(T('ph.hint'))}</span>`, only: 'page', when: PHONE },
+    { seg: T('bar.color'), when: BAR, items: () => COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n(), on: X.color === v, act: () => setView('color', v) })) },
+    { seg: T('bar.towers'), when: BAR, items: () => TOWERS.map(([v, n]) => ({ id: 'pillars:' + v, label: n(), on: X.pillars === v, act: () => { if (X.tab === 'hubs' && v !== 'off') X.hubsBy = v; setView('pillars', v); renderAll(); } })) },
+    { seg: T('bar.lines'), num: 'routes', cls: 'opt', only: 'page', when: BAR },
+    { html: () => `<div class="grp" style="margin-left: auto"><button class="btn" type="button" data-act="replay">${esc(T('back.start'))}</button></div>`, acts: { 'data-act="replay"': () => APP.enterStory(0) }, only: 'page', when: () => !PHONE() && APP.left > 0 },
     { seg: T('bar.lines.xr'), same: true, only: 'xr', items: [{ id: 'rt-', label: '−', w: 56, px: 28, act: () => setRoutes(X.routes - 0.15) }, { id: 'rt+', label: '+', w: 56, px: 28, act: () => setRoutes(X.routes + 0.15) }] },
     { seg: T('bar.zoom'), same: true, only: 'xr', items: [{ id: 'z-', label: '−', w: 56, px: 28, act: () => xrZoom(1.3) }, { id: 'z+', label: '+', w: 56, px: 28, act: () => xrZoom(1 / 1.3) }] },
   ],
@@ -3907,11 +4408,46 @@ function tabPicked(k) {
   XR.kbd.open = false;
   if (X.tabLook && k !== 'hubs' && k !== 'globe') { X.tabLook = false; X.pillars = 'off'; if (X.color === X.hubsBy) X.color = 'plain'; }
   if (k === 'hubs' && X.pillars === 'off') { X.pillars = X.hubsBy; X.color = X.hubsBy; X.tabLook = true; }
-  if (!XR.on && orbit.cur[2] < 2.1 && (k === 'closures' || PATH_OFF.has(k))) flyTo(orbit.to ? orbit.to[1] : orbit.cur[1], (orbit.to || orbit.cur)[0] - 90, k === 'hubs' ? 1.5 : 2.1, k === 'hubs' ? 34 : 14);
+  // (the hubs' towers stand up where most of them are: over Europe, North America or East Asia, whichever is nearest)
+  if (!XR.on && k === 'hubs' && X.tabLook && !X.path) { const lo = near180(orbit.cur[0] - 90), at = [[51, 6], [41, -90], [36, 112]].reduce((a, b) => (Math.abs(near180(b[1] - lo)) < Math.abs(near180(a[1] - lo)) ? b : a)); flyTo(...at, 2.1, 34); }
+  else if (!XR.on && orbit.cur[2] < 2.1 && (k === 'closures' || PATH_OFF.has(k))) flyTo(orbit.to ? orbit.to[1] : orbit.cur[1], (orbit.to || orbit.cur)[0] - 90, k === 'hubs' ? 1.5 : 2.1, k === 'hubs' ? 34 : 14);
   if (k === 'communities') X.color = 'comm';
   if (k === 'closures' && X.color === 'comm') X.color = 'plain';
   if (k !== 'communities' && k !== 'globe') X.iso = -1;
   renderAll(); updateExtraLabels();
+}
+// the biggest hubs, each the biggest within 3,400 km
+const HUBS = NET.degOrd.slice(0, 100).reduce((a, i) => (a.every(j => km(i, j) > 3400) ? a.concat(i) : a), []);
+// The key: what the colours and the towers mean, whenever one is on, over the bar beside the panel (over the sheet on a
+// phone); a phone's sheet peeking in (PEEK: a tap opens the shell's drawer, at the search box where the tab has one). Both
+// are this story's own, in #labels, and go with it
+const KEYS = { el: null, peek: null, s: null, at: '' };
+const PHONE = () => GL.bare || !GL.wide;
+function keyDraw() {
+  if (XR.on || !GL.renderer) return;
+  const ex = APP.mode === 'explore', bare = GL.bare, box = $('#labels');
+  if (!KEYS.el || !KEYS.el.isConnected) {
+    KEYS.el = document.createElement('div'); KEYS.peek = document.createElement('button'); KEYS.s = null;
+    KEYS.el.style.cssText = 'position: absolute; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 6px 12px; border-radius: 8px; background: rgba(3, 8, 16, 0.62); color: #dfe9f6; font-size: 13px; line-height: 1.35; max-width: min(34rem, calc(100vw - 24px)); box-sizing: border-box';
+    KEYS.peek.type = 'button'; KEYS.peek.innerHTML = `<i style="display: block; width: 44px; height: 5px; margin: 0 auto 9px; border-radius: 3px; background: var(--faint)"></i><span style="display: block; text-align: left; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--chip); color: var(--muted)">${esc(T('ph.search'))}</span>`;
+    KEYS.peek.style.cssText = 'position: absolute; left: 0; right: 0; bottom: var(--fc-bot); width: 100%; box-sizing: border-box; padding: 8px 16px 12px; border: 0; border-radius: 14px 14px 0 0; background: var(--panel-solid); font: inherit; font-size: 16px; pointer-events: auto; cursor: pointer';
+    KEYS.peek.addEventListener('click', () => { if (X.tab !== 'airport' && X.sel < 0) pickTab('airport'); $('#fcCtl').click(); const q = $('#q'); if (q && X.tab === 'airport') q.focus(); });
+    box.append(KEYS.el, KEYS.peek);
+  }
+  const ramp = (c, a) => `<i style="display: inline-block; width: 74px; height: 8px; border-radius: 4px; margin: 0 7px; vertical-align: 1px; background: linear-gradient(to right, ${c.map((x, k) => `rgb(${x.map(v => Math.round(255 * v)).join(',')}) ${100 * a[k]}%`).join(', ')})"></i>`;
+  const by = { deg: () => ramp(DEG_COLS, DEG_AT), btw: () => ramp([[0.10, 0.42, 0.38], [0.22, 0.95, 0.52], [0.92, 1, 0.95]], [0, 0.45, 1]) }, col = X.color, tow = X.pillars, out = [];
+  if (by[col]) out.push(`<span>${esc(T('key.few'))}${by[col]()}${esc(T('key.many.' + col))}</span>`);
+  if (col === 'comm' && !(X.tab === 'communities' && !bare)) COMM_NAMES.forEach((n, k) => { if (X.iso < 0 || X.iso === k) out.push(`<span><i style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; margin-right: 6px; background: ${commColor(k)}"></i>${k === 9 ? T('comm.more', STATS.nComm - 9) : esc(n)}</span>`); });
+  if (tow !== 'off') out.push(`<span>${esc(T('key.tower.' + tow))}</span>`);
+  const h = ex ? out.join('') : '', at = [ex, bare, GL.wide, window.innerWidth, window.innerHeight].join();
+  if (h === KEYS.s && at === KEYS.at) return;
+  KEYS.s = h; KEYS.at = at;
+  KEYS.peek.style.display = ex && bare ? '' : 'none';
+  const top = ex && bare ? KEYS.peek.getBoundingClientRect().top : $('#bar').getBoundingClientRect().top, pr = $('#panel').getBoundingClientRect();
+  KEEP.foot = ex && bare ? top : 1e9;
+  KEYS.el.style.display = h && (bare || GL.wide) ? 'flex' : 'none'; KEYS.el.innerHTML = h;
+  KEYS.el.style.left = (GL.wide && !bare ? pr.right + 14 : 12) + 'px'; KEYS.el.style.bottom = (window.innerHeight - top + 10) + 'px';
+  const r = KEYS.el.getBoundingClientRect(), b = KEEP.key; b[0] = r.left - 4; b[1] = r.top - 4; b[2] = r.width ? r.width + 8 : 0; b[3] = r.height + 8;
 }
 // the labels explore mode adds: the eight tallest towers (of the community isolated, if one is), the path's airports, the airport picked, each on its tower's top
 function updateExtraLabels() {
@@ -3925,7 +4461,11 @@ function updateExtraLabels() {
   if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).filter(i => X.iso < 0 || NET.comm[i] === X.iso).slice(0, 8).forEach(i => {
     if (i !== X.sel) add(i, `<b>${code[i]}</b>${X.pillars === 'deg' ? deg[i] : '#' + NET.btwRank[i]}`, X.pillars === 'deg' ? 'amb' : 'grn');
   });
-  if (X.path && X.tab === 'path') X.path.forEach(i => add(i, `<b>${code[i]}</b>${esc(city[i])}`, 'vio'));
+  if (X.path && X.tab === 'path') X.path.forEach((i, k) => add(i, (k ? `${k} · ` : '') + `<b>${code[i]}</b>${esc(city[i])}`, 'vio'));
+  // (nothing chosen: a few big hubs named, one a region, to find one's way by and to pick; on the page alone, a headset
+  // draws each label by itself)
+  else if (!XR.on && X.sel < 0 && X.pillars === 'off' && X.iso < 0) HUBS.forEach(i => add(i, `<b>${code[i]}</b>${esc(city[i])}`));
+  keyDraw();
   if (X.sel >= 0 && !(X.path && X.tab === 'path' && X.path.includes(X.sel))) add(X.sel, `<b>${code[X.sel]}</b>${esc(city[X.sel])}`, 'cyn');
 }
 
@@ -3945,7 +4485,7 @@ const near180 = d => ((d % 360) + 540) % 360 - 180;
 const leanAt = h => 70 * clamp(1 - Math.log(h / GLOBE.zoom[0]) / Math.log(2.8 / GLOBE.zoom[0]), 0, 1);
 const LEAN_MAX = 76;
 // everything the hands were doing stops (a flight begins, the story comes back)
-function handStop() { Object.assign(HAND, { on: false, vo: 0, vl: 0, z: null, kx: 0, ky: 0, kz: 0 }); }
+function handStop() { TOUR.rows = null; Object.assign(HAND, { on: false, vo: 0, vl: 0, z: null, kx: 0, ky: 0, kz: 0 }); }
 // fly the explore camera to look at [lat, lon] from height h over the surface, leaning back by tilt or as far as that height
 // does by itself (none in a headset, where the globe itself is turned to you). A far flight climbs on its way (hop), so that
 // the globe is seen to turn, and takes longer
@@ -3963,7 +4503,8 @@ function flyTo(lat, lon, h, tilt) {
 function orbitStep(now) {
   const c = orbit.cur, dt = clamp((now - HAND.at) / 1000, 0, 0.1); HAND.at = now;
   if (!XR.on) handGround(dt);
-  if (!orbit.to) { if (!XR.on) handStep(dt); return; }
+  if (!orbit.to) { TOUR.rows = null; if (!XR.on) handStep(dt); return; }
+  if (TOUR.rows) { if (tourStep(now)) return; TOUR.rows = null; for (let k = 0; k < c.length; k++) c[k] = orbit.to[k] || 0; orbit.to = null; return; }
   const x = smooth((now - orbit.t0) / ((orbit.fast ? 0.25 : orbit.dur) * 1000)), f = orbit.from, t = orbit.to;   // fast: a view from the room
   const up = XR.on || orbit.fast ? 0 : 4 * x * (1 - x), hop = up * (orbit.hop || 0);   // (up: how far into its climb, more upright the higher it goes)
   for (let k = 0; k < f.length; k++) if (k !== 2) c[k] = (f[k] + ((t[k] || 0) - f[k]) * x) * (k === 6 ? 1 - 0.8 * up * Math.min(1, orbit.hop || 0) : 1);
@@ -4109,8 +4650,9 @@ function bindCanvas() {
       return;
     }
     if (!explore || ev.pointerType === 'touch') { tip.style.opacity = 0; return; }
-    const p = pickAt(ev.clientX, ev.clientY);
+    let p = pickAt(ev.clientX, ev.clientY);
     cv.style.cursor = p ? 'pointer' : 'grab';
+    if (p && p.i === X.sel) p = null;   // (the airport picked has its label)
     if (p) {
       const [b, more] = pickText(p);
       tip.innerHTML = `<b>${esc(b)}</b>${esc(more)}`;
@@ -4123,7 +4665,7 @@ function bindCanvas() {
     if (pts.size < 2) two = null;
     HAND.drag = false;
     if (APP.mode === 'explore' && down) {
-      if (!down.moved && !down.lean && ev.type === 'pointerup') { HAND.vo = HAND.vl = 0; const p = pickAt(ev.clientX, ev.clientY); if (p) choosePick(p); else if (X.tab === 'airport' && X.sel >= 0) { if ($('#q')) $('#q').value = ''; selectAirport(-1); } }
+      if (!down.moved && !down.lean && ev.type === 'pointerup') { HAND.vo = HAND.vl = 0; const p = pickAt(ev.clientX, ev.clientY); tip.style.opacity = 0; if (p) choosePick(p); else if (X.tab === 'airport' && X.sel >= 0) { if ($('#q')) $('#q').value = ''; selectAirport(-1); } }
       // (one finger of two lifted: the other holds the ground from here, without a throw)
       if (pts.size === 1) { const [x, y] = [...pts.values()][0]; HAND.vo = HAND.vl = 0; HAND.drag = true; HAND.o0 = orbit.cur[0]; HAND.l0 = orbit.cur[1]; grip(x, y); }
       if (down.lean || ev.type !== 'pointerup') HAND.vo = HAND.vl = 0;
@@ -4169,7 +4711,7 @@ function pickWith(rc) {
   return i >= 0 ? { i } : null;
 }
 const _pickP = [0, 0, 0], pickPos = p => (p ? GL.sets.world.top(p.i, true, 0, _pickP) : null);   // (one kept array: read at once)
-const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${T('n.routes', NET.deg[p.i])}`];
+const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${routesN(NET.deg[p.i])}`];
 function choosePick(p) {
   if (!p || APP.mode !== 'explore') return;
   XR.kbd.open = false;
@@ -4216,8 +4758,9 @@ Object.assign(XR, { pf: -1, pt: -1, pick: 'from' });
 xrOn('enter', () => {
   if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; }
   GL.sets.world.hlScale(1.4);
+  if (APP.mode === 'explore') updateExtraLabels();   // (the hubs named with nothing chosen are the page's alone)
 });
-xrOn('end', () => { GL.sets.world.hlScale(1); HAND.k = 1; });
+xrOn('end', () => { GL.sets.world.hlScale(1); HAND.k = 1; if (APP.mode === 'explore') updateExtraLabels(); });
 //#from e6_panels
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
@@ -4279,14 +4822,17 @@ const KBD = {
 //#use sfxPos
 // ================================================================== APP ==
 const APP = {
-  mode: 'story', t: 0, playing: true,
+  mode: 'story', t: 0, playing: true, left: 0,   // (left: where in the recording the story was left part way, 0 at its start or end)
   seek(t) { this.t = clamp(t, 0, T_END - 0.01); if (this.mode !== 'story') this.enterStory(this.t); },
   togglePlay() { if (this.mode !== 'story') return; if (this.t >= T_END - 0.05) this.t = 0; this.playing = !this.playing; },
   enterExplore() {
     if (this.mode === 'explore') return;
     this.mode = 'explore';
     document.body.classList.add('exploring');
-    $('#btnMode').textContent = 'Replay story';
+    // (left part way, the story waits where it was: Back to the story; from the start again: the bar's button)
+    this.left = this.t > 3 && this.t < T_END - 6 ? this.t : 0;
+    $('#btnMode').textContent = T(this.left ? 'back.story' : 'back.start');
+    renderPane('bar');
     // carry on from the story's camera (its tilt and heading too: globeOrbitFrom) and look: every airport and route shown,
     // the story's highlights gone, explore's closures and path on the globe
     globeOrbitFrom(storyT(this.t)); handStop(); HAND.g = 0; HAND.free = 90;
@@ -4311,7 +4857,7 @@ const APP = {
     GL.sets.world.onPath(ST.path);
     LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); }); LBL.extra = [];
     $('#tip').style.opacity = 0;
-    this.t = t || 0; this.playing = true; curCh = null;
+    this.t = t || 0; this.playing = true; curCh = null; keyDraw();
   },
 };
 
@@ -4340,6 +4886,14 @@ function initEnd() {
   // (SEARCH_KEY), playing or paused, and hp, the address's fields (&t read)
 //#use initStart initKeys initPlay
   pageLook();
+  // Back to the story: where it was left (the shared button would begin it again)
+  $('#btnMode').addEventListener('click', ev => { if (APP.mode === 'explore' && APP.left) { ev.stopImmediatePropagation(); APP.enterStory(APP.left); } }, true);
+  // (a page turned, or its focus view on or off: the bar's and the Globe tab's controls change places)
+  const placed = () => {
+    renderPane('bar'); renderPane('globe'); keyDraw();
+    for (const b of $('#explore .tabs').children) b.style.fontSize = window.innerWidth < 480 ? '13.5px' : '';   // (all six in sight)
+  };
+  window.addEventListener('resize', placed); placed();
   // the story's path on the globe (explore mode puts its own there: enterExplore)
   GL.sets.world.onPath(ST.path);
   if (hp.has('explore')) {
@@ -4347,8 +4901,8 @@ function initEnd() {
     // &q=<an airport, or A to B>&hour=<0 to 24, UTC>&dim (the network brought forward)&at=<lat,lon,height,tilt,heading>,
     // &nofly (no flight to a pick, the light and the look there at once)
     APP.enterExplore();
-    // (a link opens on the whole globe, not on the story's first picture, low over the night)
-    if (!hp.has('t')) orbit.cur = globeToView(GLOBE.explore).concat(GLOBE.explore.slice(3));
+    // (a link opens on the whole globe in its own light, not on the story's first picture, low over the night)
+    if (!hp.has('t')) { orbit.cur = globeToView(GLOBE.explore).concat(GLOBE.explore.slice(3)); exploreStep(1e3, performance.now()); }
     // (the tab alone, as before: pickTab's side effects, the pillars and colour a tab puts on, are for a tab picked by hand;
     // a link says its colour and pillars itself)
     const tab = { airports: 'airport', paths: 'path', groups: 'communities' }[hp.get('tab')] || hp.get('tab');   // (as the tabs are written too)
