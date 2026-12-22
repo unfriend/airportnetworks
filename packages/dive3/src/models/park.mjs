@@ -44,6 +44,10 @@ function sunOn(half, k, fine) {
 }
 let SUN = null; const suns = () => SUN || (SUN = [sunOn(256, 2048, 1), sunOn(32, 1024, 2)]), shadeAt = (e, n) => (Math.max(Math.abs(e), Math.abs(n)) < 31 ? suns()[1] : suns()[0]).at(e, n);
 
+// the people stand in the trees' shade; then theirs is thrown on the lawn, long and thin, with the trees' (what grows there and the pictures see both)
+let FOLK = null, ALL = null; const folk = () => FOLK || (FOLK = people(shadeAt));
+const all = () => ALL || (ALL = suns().map((S, i) => { const o = new Shade(S.half, S.k); o.cast(folk().near, { e: 0, n: 0 }); o.cast(folk().far, { e: 0, n: 0 }); o.soft(i ? 1 : 0); for (let j = 0; j < o.T.length; j++) o.T[j] *= S.T[j]; o.A = S.A; return o; })), lawnAt = (e, n) => (Math.max(Math.abs(e), Math.abs(n)) < 31 ? all()[1] : all()[0]).at(e, n);
+
 export default {
   file: 'park', unit: 1, uses: ['../sets/park.js'], sun: D3_SUN,
   models: {
@@ -54,13 +58,13 @@ export default {
     'park.far': leaves({ close: { px: 80, seat: 3, Z: 2 }, levels: [{ tris: 36, px: 8 }], build() { return { mesh: [tree(plan('lime', 8), LEVELS.t3)], morph: false }; } }),
     'park.wood': { build() { return { crowds: wood() }; } },
     'park.wheel': { mat: iron, close: { px: 600, seat: 3, Z: 0.6 }, closed: false, levels: [{ tris: 8000, px: 250 }, { tris: 2900, px: 60 }, { tris: 560, px: 8 }], seen: ['thirty straight sides', 'fifteen level cabins outside the rim, with gaps', 'two planes with depth', 'sky through the cables', 'leaning lattice legs'], build() { return { mesh: [0, 1, 2].map(wheel), morph: false }; } },
-    'park.folk': { mat: { family: 'dry' }, close: { px: 300, seat: 3, Z: 0 }, closed: false, build() { const p = people(shadeAt); return { meshes: { 'park.people': [hand(merge([p.near, p.far]))] } }; } },
+    'park.folk': { mat: { family: 'dry' }, close: { px: 300, seat: 3, Z: 0 }, closed: false, build() { const p = folk(); return { meshes: { 'park.people': [hand(merge([p.near, p.far]))] } }; } },
     'park.tuft': leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris: 30, px: 8 }], build: () => ({ mesh: [tuft(5)], morph: false }) }),
     'park.grass': leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris: 10, px: 8 }], build: () => ({ mesh: [card(UV.grass, 0.12, 0.13, 0.5, 3)], morph: false }) }),
     'park.daisy': leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris: 30, px: 8 }], build: () => ({ mesh: [daisy()], morph: false }) }),
-    'park.growth': { build() { const L = growth(shadeAt); return { crowds: Object.fromEntries(Object.entries(L).map(([k, l]) => ['park.grow.' + k, crowd(l, { of: 'park.' + k })])) }; } },
+    'park.growth': { build() { const L = growth(lawnAt); return { crowds: Object.fromEntries(Object.entries(L).map(([k, l]) => ['park.grow.' + k, crowd(l, { of: 'park.' + k })])) }; } },
     'park.ground': { closed: false, f32: true, build(F) {
-      const [S1, S2] = suns(), mean = (S, half, e, n, t) => { let a = 0, b = 0; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const q = S.at(e + x * t / 4, n + y * t / 4); a += q[0]; b += q[1]; } return [a / 4, b / 4]; };
+      const [S1, S2] = all(), mean = (S, half, e, n, t) => { let a = 0, b = 0; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const q = S.at(e + x * t / 4, n + y * t / 4); a += q[0]; b += q[1]; } return [a / 4, b / 4]; };
       const P1 = F.image(1024, 1024, (u, v) => { const e = 512 * (u - 0.5), n = 512 * (0.5 - v), t = 0.5, c = [0, 0, 0]; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const g = ground(e + x * t / 4, n + y * t / 4, 0.5); for (let k = 0; k < 3; k++) c[k] += g[k] / 4; } const [s, a] = mean(S1, 256, e, n, t); return [c[0] * a, c[1] * a, c[2] * a, s]; });
       // (at its rim the fine picture is no finer than the coarse one it lies in, so no line shows where they meet)
       const P2 = F.image(512, 512, (u, v) => { const e = 64 * (u - 0.5), n = 64 * (0.5 - v), r = Math.hypot(e, n), k = smooth(29, 21, r), g = ground(e, n, 0.12), h = ground(e, n, 0.5), [s, a] = mean(S2, 32, e, n, 0.125), [s1, a1] = S1.at(e, n), A = a1 + (a - a1) * k; return [0, 1, 2].map(c => (h[c] + (g[c] - h[c]) * k) * A).concat(s1 + (s - s1) * k); });
