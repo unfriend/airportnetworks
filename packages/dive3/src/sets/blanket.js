@@ -22,13 +22,13 @@ void d3Body(inout Surf s, vec3 L) {
 // Far off, among the park's own programs (ten at most), the plain dry material does for both: the wool under 60 px, where a tartan is
 // one colour, the things under 130.
 const BLANKET_GONE = { value: 1e4 };   // (how it is let go, with the person on it: D3.leave)
-const blanketFar = geo => D3.mat('dry', { geo, leave: true, uniforms: { uGone: BLANKET_GONE, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
+const blanketFar = geo => D3.mat('dry', { geo, leave: true, uniforms: { uGone: BLANKET_GONE, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
 const blanketMat = (geo, l) => {
   if (l > 2) return blanketFar(geo);
   const wool = FORMS.tex('blanket.wool'), lie = FORMS.tex('blanket.light'); wool.wrapS = wool.wrapT = THREE.RepeatWrapping;
-  return D3.mat('dry', { geo, leave: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uGone: BLANKET_GONE, uWool: { value: wool }, uLie: { value: lie }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
+  return D3.mat('dry', { geo, leave: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uGone: BLANKET_GONE, uWool: { value: wool }, uLie: { value: lie }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
 };
-const blanketThings = (geo, l) => l > 1 ? blanketFar(geo) : D3.mat('gloss', { geo, grain: true, leave: true, uniforms: { uGone: BLANKET_GONE, uGrainK: { value: 46 }, uGrainA: { value: .45 }, uGround: { value: new THREE.Vector4(.10, .19, .045, 1) } } });
+const blanketThings = (geo, l) => l > 1 ? blanketFar(geo) : D3.mat('gloss', { geo, grain: true, leave: true, uniforms: { uGone: BLANKET_GONE, uGrainK: { value: 46 }, uGrainA: { value: .45 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
 function D3_BLANKET(set, K, F) {
   const G = new THREE.Group(), LET = -1.46, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
   if (!FORMS.has('mesh', 'blanket.cloth')) { console.warn('dive3: data/blanket.bin is not loaded (body.js names it in `files`)'); return none; }

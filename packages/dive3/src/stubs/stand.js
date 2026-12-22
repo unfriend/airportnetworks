@@ -259,7 +259,7 @@ function stRiver(e, n) {   // metres from the river's middle line
   for (let i = 0; i < R.length - 1; i++) { const a = R[i], b = R[i + 1], x = b[0] - a[0], y = b[1] - a[1], f = Math.max(0, Math.min(1, ((e - a[0]) * x + (n - a[1]) * y) / (x * x + y * y || 1))); d = Math.min(d, Math.hypot(e - a[0] - f * x, n - a[1] - f * y)); }
   return d;
 }
-const ST_C = { sea: [.02, .06, .14], land: [.13, .17, .06], dry: [.26, .22, .11], town: [.26, .22, .19], grass: [.10, .19, .045], water: [.05, .10, .15], snow: [.7, .72, .76] };
+const ST_C = { sea: [.02, .06, .14], land: [.13, .17, .06], dry: [.26, .22, .11], town: [.26, .22, .19], grass: [.108, .176, .042], water: [.05, .10, .15], snow: [.7, .72, .76] };
 function stLandCol(e, n) {
   const r = Math.hypot(e, n), k = stLandAt(e, n), g = stNoise(e / 5e5 + 3, n / 5e5 + 7), f = .5 * stNoise(e / 900 + 5, n / 900) + .5 * stNoise(e / 240, n / 240 + 9);
   let c = stLerp(stLerp(ST_C.land, ST_C.dry, stSm(.35, .8, g)), ST_C.grass, .5 * stSm(4e4, 8e3, r));
