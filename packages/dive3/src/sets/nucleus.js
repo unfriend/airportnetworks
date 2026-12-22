@@ -174,7 +174,7 @@ SETS.nucleus = function (K) {
       px.forEach((w, l) => {
         const few = w >= 5; for (const [I, src, tag] of inner && l === 2 ? [[J[l].filter(e => e[0] < c.n), FORMS.geo(c.of, l), ''], [J[l].filter(e => e[0] >= c.n), FORMS.geo(c.of + '.in'), ' in']] : [[J[l], FORMS.geo(c.of, l), '']]) {
           if (few) for (const e of I) e.push(1);   // (nucRun gives out only what is there: nothing to grow in)
-          const r = (few ? nucRun : dnaRun)(`${name} ${l}${tag}${xr ? '' : ' page'}`, src, I, arrays, g => plain(g, w < 20 ? 1 : 128, w < 20 ? 1 : .3, null, w > 200), 1); if (r) { r.xr = xr; r.l = l; r.tag = tag; R.push(r); set.group.add(r.q); set.mats.push(r.q.material); set.prime.push(...r.G); }
+          const r = (few ? nucRun : (...a) => stAll(dnaRun(...a)))(`${name} ${l}${tag}${xr ? '' : ' page'}`, src, I, arrays, g => plain(g, w < 20 ? 1 : 128, w < 20 ? 1 : .3, null, w > 200), 1); if (r) { r.xr = xr; r.l = l; r.tag = tag; R.push(r); set.group.add(r.q); set.mats.push(r.q.material); set.prime.push(...r.G); }
         }
       });
     }

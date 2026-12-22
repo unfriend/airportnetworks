@@ -5,21 +5,22 @@ SETS.lobule = function (K) {
   // the radius (m) of the cut the plane makes in the liver's dome at Z: 0 until it reaches the dome's top
   const cutR = Z => { const h = dc + D3.u.uPlane.value * Math.pow(10, Z) / 2; return h < Rd ? Math.sqrt(Rd * Rd - h * h) : 0; };
   const HAND = -2.72;   // (Z: our own block gives way to its cells: cells.js)
-  return stStand(K, 'lobule', { files: ['tissue', 'cells'], far: 'lob.far3', parts(F, L, set) {
+  return stStand(K, 'lobule', { files: ['tissue', 'cells'], far: 'lob.far3', *parts(F, L, set) {
     const U = Math.pow(10, L) / 2, top = [.40, .11, .085], floor = [.16, .02, .02], S = PL.lob.seeds, R = 1e-3 / Math.sqrt(3), hex = r => Array.from({ length: 6 }, (_, k) => [r * Math.sin(k * Math.PI / 3), r * Math.cos(k * Math.PI / 3)]);
     // (a ride mesh keeps its depth under the plane in y, downwards: a prism's top is depth 0)
-    const down = m => { for (let i = 0; i < m.p.length; i += 3) { m.p[i + 1] = -m.p[i + 1]; } return m.geo(); };
+    const down = m => { for (let i = 0; i < m.p.length; i += 3) { m.p[i + 1] = -m.p[i + 1]; } return m; };
     const block = () => new StMesh().prism(hex((R - 1.6e-5) / U), -3.5e-4 / U, 0, { col: top, rough: .5, side: { col: [.30, .07, .06] } }, hex(1.1e-4 / U));
-    const g = new StMesh().rings(40, 72, (j, i) => { const r = j === 0 ? 0 : j < 12 ? FIELD * j / 11 : FIELD * (j === 12 ? 1.0002 : Math.pow(.031 / FIELD, (j - 12) / 27)), a = 2 * Math.PI * i / 72; return [[r * Math.cos(a) / U, j < 12 ? 3.5e-4 / U : 0, r * Math.sin(a) / U], [0, 1, 0], { col: j < 12 ? floor : stLerp(top, floor, .16), rough: .5 }]; });
+    const g = yield* new StMesh().ringing(40, 72, (j, i) => { const r = j === 0 ? 0 : j < 12 ? FIELD * j / 11 : FIELD * (j === 12 ? 1.0002 : Math.pow(.031 / FIELD, (j - 12) / 27)), a = 2 * Math.PI * i / 72; return [[r * Math.cos(a) / U, j < 12 ? 3.5e-4 / U : 0, r * Math.sin(a) / U], [0, 1, 0], { col: j < 12 ? floor : stLerp(top, floor, .16), rough: .5 }]; });
     const uCutR = { value: 0 }, body = 'uniform float uCutR; void d3Body(inout Surf s, vec3 L) { float x = uCutR * uCutR - dot(vP.xz, vP.xz); d3Cov *= clamp(1.5 + x / max(fwidth(x), 1e-9), 0.0, 1.0); }';   // (a pixel past the cut's rim: the dome lies whole under it there)
     const ride = (geo, o) => D3.mat('wet', Object.assign({ geo, cut: 'ride', body, uniforms: { uCutR }, side: THREE.DoubleSide }, o));
     const scale = (Z, Um) => { const s = Math.pow(10, L - Z); Um.uScale.value = s; Um.uField.value = 1e6; uCutR.value = cutR(Z) / U * s; };
     const from = Math.log10(2 * (Rd - dc) / .4), blocks = S.map((p, i) => ({ p: [p[0] / U, 0, p[1] / U], tint: [.93 + .07 * stHash(i, 1), .9 + .1 * stHash(i, 2), .9 + .1 * stHash(i, 3)], i }));
+    const ground = yield* g.geoing(), rest = yield* stCrowding(yield* down(block()).geoing(), blocks.filter(b => b.i)), ours = yield* stCrowding(yield* down(block()).geoing(), blocks.filter(b => !b.i)); yield;
     return [
-      { name: 'ground', order: 9, levels: [{ px: 0, geo: g.geo() }], mat: (l, geo) => ride(geo, { leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
-      { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => b.i)) }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .45 * (1 - .75 * stSm(3.4, 3.9, -Z)), over: 1.3, born: false },
-      { name: 'ours', size: 1e-3 / U, levels: [{ px: 8, geo: stCrowd(down(block()), blocks.filter(b => !b.i)) }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: HAND, share: .1, born: false },
-      D3_CELLS(set, K, F),
+      { name: 'ground', order: 9, levels: [{ px: 0, geo: ground }], mat: (l, geo) => ride(geo, { leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
+      { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: rest }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .45 * (1 - .75 * stSm(3.4, 3.9, -Z)), over: 1.3, born: false },
+      { name: 'ours', size: 1e-3 / U, levels: [{ px: 8, geo: ours }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: HAND, share: .1, born: false },
+      yield* D3_CELLS(set, K, F),
     ];
   } });
 };

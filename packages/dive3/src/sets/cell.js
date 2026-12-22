@@ -92,11 +92,12 @@ SETS.cell = function (K) {
   const parts = [], uGone = { value: 1e4 }, uDrop = V3(0, 0, 0), uDropC = V3(0, 0, 0), uWay = V4(DX, C.nucleus.at[2] * 1e6, 0, 0), uWayF = V4(DX * UM, C.nucleus.at[2] * 1e6 * UM, 0, 0), uWayC = V4(DX * UM, C.nucleus.at[2] * 1e6 * UM, 0, 0), uLow = V2(0, 1), uFloor = { value: null }, uMode = V2(0, 0), uDisc = V2(0, 0), sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   // a level's eight bodies as one table: a row a body its points (and the light there), eight rows on its normals (and its half length)
   const O0 = [0, 0, 0], HALF = [0.92, 1.30, 0.66, 1.02, 1.18, 0.80, 0.96, 0.72], tables = [];
-  function table(l) {
+  function* table(l) {
     const n = FORMS.geo('cell.open', l).attributes.position.count, d = new Float32Array(4 * n * 16);
     for (let v = 0; v < 8; v++) {
       const g = FORMS.geo(v ? 'cell.open.' + v : 'cell.open', l), A = g.attributes, P = A.position.array, N = A.aN.array, B = A.aBake.array, [lo, size] = g.userData.box; if (A.position.count !== n) throw new Error('cell.open: body ' + v + ' has other corners');
       for (let i = 0; i < n; i++) {
+        if (i % 256 === 255) yield;
         const o = 4 * (v * n + i), q = o + 32 * n; for (let k = 0; k < 3; k++) d[o + k] = lo[k] + P[3 * i + k] / 65535 * size[k]; d[o + 3] = B[4 * i] / 255;
         let x = Math.max(-1, N[2 * i] / 32767), y = Math.max(-1, N[2 * i + 1] / 32767), z = 1 - Math.abs(x) - Math.abs(y); const t = Math.max(-z, 0); x += x < 0 ? t : -t; y += y < 0 ? t : -t; const w = Math.hypot(x, y, z) || 1; d[q] = x / w; d[q + 1] = y / w; d[q + 2] = z / w; d[q + 3] = HALF[v];
       }
@@ -114,22 +115,23 @@ SETS.cell = function (K) {
   const every = m => { m.defines.D3_GROWN = 1; set.mats.push(m); return m; }, keep = m => { set.mats.push(m); return m; };
   const add = p => { if (p.crowd) p.g.scale.setScalar(UM); set.group.add(p.g); p.g.traverse(o => { if (o.isMesh) { o.renderOrder = p.order || 0; set.prime.push(o.geometry); } }); parts.push(p); return p; };
   const KH = [.62, .92, 1.30], KR = [.345, .40, .35];
-  function build() {
-    if (tables.length < 3) { tables.push(table(tables.length)); return true; }
+  function* build() {
+    while (tables.length < 3) { tables.push(yield* table(tables.length)); yield; }
     uFloor.value = FORMS.tex('cell.lid'); FORMS.tex('cell.ribo').wrapS = FORMS.tex('cell.ribo').wrapT = THREE.RepeatWrapping;
     const X0 = (C.at[0] - C.box[0]) / U, Z0 = (C.at[2] - C.box[2]) / U;
-    const tub = FORMS.figure('cell.tub', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.tub', l), grain: true, haze: 'pixel', move: TUB_MOVE, body: TUB_BODY, leave: true, uniforms: { uGone, uLow, uPic: uFloor, uMode, uNuc: { value: lin('#a898c0') }, uDisc, uWay: uWayF, uBoxC: V4(X0, Z0, U / (2 * C.box[0]), U / (2 * C.box[2])), uGrainK: { value: 37.5 } } })));
+    const tub = FORMS.figure('cell.tub', yield* diveMats('cell.tub', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.tub', l), grain: true, haze: 'pixel', move: TUB_MOVE, body: TUB_BODY, leave: true, uniforms: { uGone, uLow, uPic: uFloor, uLater: { value: FORMS.tex('cell.floor') }, uMode, uNuc: { value: lin('#a898c0') }, uDisc, uWay: uWayF, uBoxC: V4(X0, Z0, U / (2 * C.box[0]), U / (2 * C.box[2])), uGrainK: { value: 37.5 } } })))); yield;   // (uLater: no uniform of the shader's; it sends the second picture to the card with the first)
     add({ name: 'cell.tub', g: tub, size: 25, at: (Z, w) => tub.at(Z, Z > (GL.sets.lobule && GL.sets.lobule.stand ? -3.3 : FROM) || Z <= -5.86 ? 0 : w),   // (its floor has gone down by then; the lobule's stand-in has no picture of this cell: it lies there from -3.3 itself)
        share: Z => Math.min(.36, .15 * Math.pow(10, 2 * (-4.6 - Z))) * (Z < -5.75 ? .25 : Z < -5.5 ? .6 : 1), order: 5 });   // (after all that stands in it: it is the dearest here)
-    const opens = FORMS.swarm('cell.opens', l => every(D3.mat('wet', { geo: FORMS.geo('cell.open', l), crowd: true, grain: 6, move: OPEN_MOVE, body: OPEN_BODY, uniforms: { uDrop, uWay, uForm: tables[l], uCorners: { value: tables[l].value.image.width }, uPic: { value: FORMS.tex('cell.faces') }, uGrainA: { value: .35 } } })), px0('cell.opens', r => { const k = r * 8, v = Math.min(7, Math.floor(k)); return HALF[v] * (.90 + .22 * (k - v)); }));
+    const px1 = px0('cell.opens', r => { const k = r * 8, v = Math.min(7, Math.floor(k)); return HALF[v] * (.90 + .22 * (k - v)); }); yield* FORMS.sort('cell.opens', px1);
+    const opens = FORMS.swarm('cell.opens', yield* diveMats('cell.opens', l => every(D3.mat('wet', { geo: FORMS.geo('cell.open', l), crowd: true, grain: 6, move: OPEN_MOVE, body: OPEN_BODY, uniforms: { uDrop, uWay, uForm: tables[l], uCorners: { value: tables[l].value.image.width }, uPic: { value: FORMS.tex('cell.faces') }, uGrainA: { value: .35 } } }))), px1); yield;
     add({ name: 'cell.opens', g: opens, size: 2.0, crowd: 'cell.open', at: Z => opens.at(Z), share: Z => Math.min(.16, .06 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.3, order: 2 });
     // (the coarsest level is given itself to grow from: one program for all three)
     const far = FORMS.geo('cell.loaf', 2); if (!far.attributes.aFrom) { far.setAttribute('aFrom', far.attributes.position); far.setAttribute('aFromN', far.attributes.aN); }
-    const loaves = FORMS.swarm('cell.loaves', l => every(D3.mat('wet', { geo: FORMS.geo('cell.loaf', l), crowd: true, grain: 6, move: LOAF_MOVE, body: LOAF_BODY, uniforms: { uDrop, uWay, uKH: V4(...KH, KH[1]), uKR: V4(...KR, KR[1]), uSnake: V3(0, .10, -.55), uLess: V4(.86, .30, .34, 0), uGrainA: { value: .35 } } })), px0('cell.loaves', r => { const k = r * 3, i = Math.min(2, Math.floor(k)); return KH[i] * (.86 + .30 * (k - i)); }));
+    const px2 = px0('cell.loaves', r => { const k = r * 3, i = Math.min(2, Math.floor(k)); return KH[i] * (.86 + .30 * (k - i)); }); yield* FORMS.sort('cell.loaves', px2);
+    const loaves = FORMS.swarm('cell.loaves', yield* diveMats('cell.loaves', l => every(D3.mat('wet', { geo: FORMS.geo('cell.loaf', l), crowd: true, grain: 6, move: LOAF_MOVE, body: LOAF_BODY, uniforms: { uDrop, uWay, uKH: V4(...KH, KH[1]), uKR: V4(...KR, KR[1]), uSnake: V3(0, .10, -.55), uLess: V4(.86, .30, .34, 0), uGrainA: { value: .35 } } }))), px2); yield;
     add({ name: 'cell.loaves', g: loaves, size: 1.8, crowd: 'cell.loaf', at: Z => loaves.at(Z), share: Z => Math.min(.12, .05 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.2, order: 1 });
-    const ribo = lin('#4a3f86'), room = FORMS.figure('cell.er', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.er', l), grain: true, move: ROOM_MOVE, body: ROOM_BODY, uniforms: { uDrop: uDropC, uWay: uWayC, uPic: { value: FORMS.tex('cell.ribo') }, uGrainK: { value: 18 }, uGrainA: { value: .4 }, uRibo: V3(...ribo.map(v => v * 1.75)) } })));
+    const ribo = lin('#4a3f86'), room = FORMS.figure('cell.er', yield* diveMats('cell.er', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.er', l), grain: true, move: ROOM_MOVE, body: ROOM_BODY, uniforms: { uDrop: uDropC, uWay: uWayC, uPic: { value: FORMS.tex('cell.ribo') }, uGrainK: { value: 18 }, uGrainA: { value: .4 }, uRibo: V3(...ribo.map(v => v * 1.75)) } }))));
     add({ name: 'cell.er', g: room, size: 9, at: (Z, w) => room.at(Z, Z > -4.35 || Z <= TO ? 0 : w), share: () => .12, over: 1.4, order: 1 });
-    return false;
   }
   const HX = C.box.map(v => v / U);
   return Object.assign(set, {

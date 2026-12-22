@@ -6,16 +6,16 @@
 //   -1.2 to -1.5     the baked sun fades (nothing inside the body is lit by it)
 //   -1.85 to -2.15   the wall lets go from outside in, after the skin round it (body.js); its nearest part is then 9.6 units away
 // All of it takes the person's own material (bodyWet in body.js): one program.
-function D3_INNER(set, K, F) {
+function* D3_INNER(set, K, F) {
   const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, IN = [0, -.56], WALL = [-.39, -.50], AWAY = [-1.85, -2.15];
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
   const N = { uHow: { value: new THREE.Vector3(1, 0, -1) }, uGrainK: { value: 6 }, uGrainA: { value: .3 } };
   const mat = n => l => bodyWet(FORMS.geo(n, l), N);
   { // the lowest loop of the bowel shows through a crease between the shorts' belly and their leg: down there it has the shorts' colour (the glass is thick cloth there anyhow)
     const g = FORMS.geo('organs.rest', 0), A = g.attributes.position, C = g.attributes.aCol, b = g.userData.box, navy = [46, 58, 92], q = [0, 0, 0];
-    for (let i = 0; i < A.count; i++) { for (let k = 0; k < 3; k++) q[k] = (b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k]) * UL / UP + set.F[k]; const y = diveFromBody(q)[1], w = sm(-.040, -.050, y); if (w > 0) for (let k = 0; k < 3; k++) C.array[4 * i + k] += (navy[k] - C.array[4 * i + k]) * w; } }
+    for (let i = 0; i < A.count; i++) { if (i % 256 === 255) yield; for (let k = 0; k < 3; k++) q[k] = (b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k]) * UL / UP + set.F[k]; const y = diveFromBody(q)[1], w = sm(-.040, -.050, y); if (w > 0) for (let k = 0; k < 3; k++) C.array[4 * i + k] += (navy[k] - C.array[4 * i + k]) * w; } }
   const P = [{ name: 'organs.window', wide: .140, z: [WALL[0], AWAY[1]] }, { name: 'organs.cage', wide: .280, z: IN }, { name: 'organs.rest', wide: .250, z: IN }];
-  for (const p of P) { p.g = FORMS.figure(p.name, mat(p.name)); p.g.scale.setScalar(UL / UP); p.g.visible = false; set.group.add(p.g); for (const m of p.g.children) { m.updateMatrix(); set.mats.push(m.material); } p.tris = p.g.children.map((m, i) => { const g = FORMS.geo(p.name, i); return g.index.count / 3; }); p.px = p.tris.map((t, i) => ({ px: FORM_PX(p.name, i), tris: t })); }
+  for (const p of P) { yield; p.g = FORMS.figure(p.name, yield* diveMats(p.name, mat(p.name))); p.g.scale.setScalar(UL / UP); p.g.visible = false; set.group.add(p.g); for (const m of p.g.children) { m.updateMatrix(); set.mats.push(m.material); } p.tris = p.g.children.map((m, i) => { const g = FORMS.geo(p.name, i); return g.index.count / 3; }); p.px = p.tris.map((t, i) => ({ px: FORM_PX(p.name, i), tris: t })); }
   const on = (p, Z) => Z < p.z[0] && Z > p.z[1], level = (p, Z) => { if (!on(p, Z)) return -1; const w = px(p.wide, Z); return Math.max(0, p.px.findIndex((l, i) => w >= l.px || i === p.px.length - 1)); };
   return {
     update(S) {

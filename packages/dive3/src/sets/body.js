@@ -95,18 +95,17 @@ SETS.body = function (K) {
   };
   return Object.assign(set, {
     L, Lkey: 'size_person', child: diveChild(key), files: ['person', 'organs', 'blanket'], far: 'person.far', prime: [], labels: [],
-    build(K2, F) {
+    *build(K2, F) {
       const G = set.group, g0 = FORMS.geo('person.trunk', 0), gl = FORMS.geo('person.lid', 0);
       // (a direction of P as the content has it; times U: metres from the focus along it)
       N.uAx.value.copy(V(diveRotP([U, 0, 0]))); N.uAy.value.copy(V(diveRotP([0, U, 0]))); N.uAz.value.copy(V(diveRotP([0, 0, 1])));
-      body = FORMS.figure('person.body', l => skin(FORMS.geo('person.body', l))); trunk = FORMS.figure('person.trunk', l => skin(FORMS.geo('person.trunk', l)));
+      body = FORMS.figure('person.body', yield* diveMats('person.body', l => skin(FORMS.geo('person.body', l)))); yield; trunk = FORMS.figure('person.trunk', yield* diveMats('person.trunk', l => skin(FORMS.geo('person.trunk', l)))); yield;
       const veil = () => ({ uVeil: { value: new THREE.Vector2(0, 1) } }), mesh = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; o.matrixAutoUpdate = false; G.add(o); return o; };
-      G.add(body, trunk); glass = mesh(g0, thin(g0, veil()), 'person.glass'); lid = mesh(gl, skin(gl), 'person.lid'); lid.userData = { skin: lid.material, thin: thin(gl, veil()) };
+      G.add(body, trunk); glass = mesh(g0, thin(g0, veil()), 'person.glass'); yield; lid = mesh(gl, skin(gl), 'person.lid'); yield; lid.userData = { skin: lid.material, thin: thin(gl, veil()) }; lid.userData.alt = [lid.userData.thin]; yield;   // (alt: what it is drawn with too, sent to the card with it)
       trio = [glass.material, lid.userData.thin, lid.userData.skin]; for (const m of trio) m.uniforms.uMelt = trunk.children[0].material.uniforms.uMelt;   // (the lid comes in with the trunk it closes)
       glass.renderOrder = lid.renderOrder = 4;   // over what lies in the body
       own = [body, trunk].flatMap(g => g.children).concat(glass, lid); for (const o of own) set.mats.push(o.material); set.mats.push(lid.userData.thin);
-      more = [person, D3_BLANKET(set, K2, F), D3_INNER(set, K2, F)]; G.traverse(o => { if (o.geometry && !set.prime.includes(o.geometry)) set.prime.push(o.geometry); });
-      return false;
+      more = [person]; more.push(yield* diveOf(D3_BLANKET(set, K2, F))); yield; more.push(yield* diveOf(D3_INNER(set, K2, F))); G.traverse(o => { if (o.geometry && !set.prime.includes(o.geometry)) set.prime.push(o.geometry); });
     },
     update(S, t) { for (const p of more) p.update(S, t); },
     // (what lies behind another is not shaded: at most 1.1 of the view, less what the liver covers)

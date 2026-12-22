@@ -24,11 +24,10 @@ void d3Body(inout Surf s, vec3 L) {
   let fig = null, whole = null, tris = [], lv = [];
   return Object.assign(set, {
     L, Lkey: 'size_liver', child: diveChild('liver'), files: ['organs'], far: null, prime: [], labels: [],
-    build() {
-      N.uComb.value = FORMS.tex('organs.comb'); fig = FORMS.figure(NAME, l => D3.mat('wet', { geo: FORMS.geo(NAME, l), cut: 'plane', move: MOVE, body: BODY, uniforms: Object.assign({}, N) })); set.group.add(fig);
-      whole = FORMS.figure(NAME, l => bodyWet(FORMS.geo(NAME, l), { uHow: { value: new THREE.Vector3(1, 0, 0) }, uGrainA: { value: 0 } })); set.group.add(whole); for (const m of whole.children) set.mats.push(m.material);
+    *build() {
+      N.uComb.value = FORMS.tex('organs.comb'); fig = FORMS.figure(NAME, yield* diveMats(NAME, l => D3.mat('wet', { geo: FORMS.geo(NAME, l), cut: 'plane', move: MOVE, body: BODY, uniforms: Object.assign({}, N) }))); set.group.add(fig); yield;
+      whole = FORMS.figure(NAME, yield* diveMats(NAME, l => bodyWet(FORMS.geo(NAME, l), { uHow: { value: new THREE.Vector3(1, 0, 0) }, uGrainA: { value: 0 } }))); set.group.add(whole); for (const m of whole.children) set.mats.push(m.material);
       tris = fig.children.map((m, i) => FORMS.geo(NAME, i).index.count / 3); lv = tris.map((t, i) => ({ px: FORM_PX(NAME, i), tris: t })); for (const m of fig.children) { set.mats.push(m.material); set.prime.push(m.geometry); }
-      return false;
     },
     update(S) {
       const Z = S.dz, w = Z >= WHOLE; whole.visible = on(Z) && w; if (whole.visible) whole.at(Z, px(Z)); fig.visible = on(Z) && !w; if (!fig.visible) return; fig.at(Z, px(Z));

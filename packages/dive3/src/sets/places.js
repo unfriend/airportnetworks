@@ -166,13 +166,18 @@ const PL = (() => {
   const RADIAL = { 1: 1, 16: 1, 17: 1, 19: 1, 22: 1, 20: 0.5, 4: -1, 5: -0.5, 13: -1, 18: -1, X: -0.5, Y: -0.5 }, NOR = ['13', '14', '15', '21', '22'];
   const rng = seed => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const some = r => { const z = r() * 2 - 1, t = r() * PI * 2, s = sqrt(1 - z * z); return [s * cos(t), z, s * sin(t)]; };
-  const terr = once(() => {
+  // (40 ms of work: `yield* PL.nuc.terrs()` makes it a little at a time at the load, PL.nuc.terr what is left at once)
+  let terrIs = null, terrOn = null;
+  const terrNext = () => { terrOn = terrOn || terrMake(); const r = terrOn.next(); if (r.done) terrIs = r.value; return terrIs; }, terr = () => { while (!terrIs) terrNext(); return terrIs; };
+  function* terrs() { while (!terrNext()) yield; return terrIs; }
+  function* terrMake() {
     const R = rng(4004), NUCL = [{ c: [-0.36, 0.6, 0.12], r: 0.2 }, { c: [-0.2, -0.42, -0.3], r: 0.12 }], CH = [], F = DNUC.Fn;
     MB.forEach((mb, i) => { for (let copy = 0; copy < (i < 22 ? 2 : 1); copy++) CH.push({ i, name: i < 22 ? String(i + 1) : i === 22 ? 'X' : 'Y', mb, copy }); });
     const all = CH.reduce((s, c) => s + c.mb, 0);
     for (const c of CH) { c.r = Math.cbrt(0.5 * c.mb / all) * 0.97; c.tr = clamp(0.47 - 0.24 * (RADIAL[c.name] || 0), 0.15, 0.95 - c.r); c.nor = NOR.includes(c.name); const u = some(R); c.p = mul(u, 0.3 + 0.4 * R()); }
     const lit = CH.find(c => c.name === '4' && c.copy === 0); lit.p = mul(norm(F), len(F) - 0.17); lit.fixed = true; lit.lit = true;   // chromosome 4 at the edge, its surface at the focus
     for (let it = 0; it < 260; it++) {
+      if (it % 4 === 3) yield;
       for (let a = 0; a < CH.length; a++) for (let b = a + 1; b < CH.length; b++) {
         const A = CH[a], B = CH[b], d = sub(B.p, A.p), l = len(d) || 1e-6, m = 0.92 * (A.r + B.r); if (l >= m) continue;
         const push = (m - l) * 0.5, wa = A.fixed ? 0 : B.fixed ? 1 : 0.5, wb = 1 - wa;
@@ -188,7 +193,7 @@ const PL = (() => {
     // each a walk kept in a tilted ball; number 4's starts at the focus and goes both ways from it
     const walks = []; let w4 = null, j4 = 0;
     for (const c of CH) {
-      const n = round(c.mb * DNUC.ppm), e1 = some(R), e2 = norm(cross(e1, some(R))), e3 = cross(e1, e2), sa = 0.75 + 0.55 * R(), sb = 0.75 + 0.55 * R(), sc = 1 / (sa * sb);
+      yield; const n = round(c.mb * DNUC.ppm), e1 = some(R), e2 = norm(cross(e1, some(R))), e3 = cross(e1, e2), sa = 0.75 + 0.55 * R(), sb = 0.75 + 0.55 * R(), sc = 1 / (sa * sb);
       const ax = [[e1, sa * c.r], [e2, sb * c.r], [e3, max(0.7, min(1.4, sc)) * c.r]], step = c.r * 0.085 * sqrt(10 / DNUC.ppm) * 0.85;
       const walk = (p, d, m) => { const out = []; for (let k = 0; k < m; k++) {
         const u = some(R), q = sub(p, c.p); let e = 0; for (const [ev, s] of ax) { const x = dot(q, ev) / s; e += x * x; } e = sqrt(e);
@@ -201,9 +206,9 @@ const PL = (() => {
       walks.push({ c, pts });
     }
     return { CH, NUCL, walks, w4, j4 };
-  });
+  }
   const NR = 4e-6, walk4 = once(() => terr().w4.map(p => mul(sub(p, DNUC.Fn), NR)));   // number 4's walk in metres from the focus; walk4[PL.nuc.at4] is the focus
-  const nuc = { DNUC, r: NR, get terr() { return terr(); }, get walk4() { return walk4(); }, get at4() { return terr().j4; }, heroPore: [0.22e-6, 0.045e-6, -0.04e-6], fromFocus: p => mul(sub(p, DNUC.Fn), NR) };
+  const nuc = { DNUC, r: NR, get terr() { return terr(); }, terrs, get walk4() { return walk4(); }, get at4() { return terr().j4; }, heroPore: [0.22e-6, 0.045e-6, -0.04e-6], fromFocus: p => mul(sub(p, DNUC.Fn), NR) };
 
   // ---- the slab ------------------------------------------------------------------------------------------------------------------
   // view units over the focus: the cut, the cell's lid (S6's lids in the plane till they sink to the cut), the tide's floor. One

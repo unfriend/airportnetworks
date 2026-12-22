@@ -1,12 +1,18 @@
 // The story's models (FORMS): reads data/<file>.bin (written by tools/forms/run.mjs, the format in tools/forms/pack.mjs) and
 // hands out geometries, crowds, pictures and numbers. A helpers file, not a set.
-//   FORMS.load(files) -> done()      fetch them all at once; call done() each load step until it says true (10 ms a call)
+//   FORMS.load(files) -> done(ms)    fetch them all at once; call done(ms) each load step until it says true (10 ms a call)
+//   FORMS.sort(name, px0)            for a crowd of over 500 copies, before swarm(name, mat, px0): `yield* FORMS.sort(..)` puts its copies
+//                                    in order a level a piece (the same px0 function to both), so swarm itself is quick
+//   FORMS.away(work, arg, got, lost) work's own text run in a Worker (it may name nothing outside itself): work(arg, give); each
+//                                    give(value, buffers to hand over) comes to got(value). false: no Worker here; lost(why): it failed
 //   FORMS.geo(name, level = 0)       a mesh's geometry, finest first (a crowd's name: its copies on it); userData: box, thickMax, tris, leave
 //   FORMS.crowd(name)  FORMS.tex(name) (its slopes: name + '.nrm')  FORMS.anchor(name)  FORMS.stats(name)
 //   FORMS.figure(name, level => material) -> Group     all levels of one model; g.at(Z, px) shows the one its size asks for
 //   FORMS.swarm(name, level => material, px0) -> Group a crowd, each copy at the level its own size asks for; g.at(Z)
 //   FORMS.trim(mesh, Z)              draws only the clusters that have not left yet (a mesh stored in leaving order)
 //   FORMS.dispose()                  lets every picture and the files go, those still on their way too (the story's dispose, last)
+// The files are fetched, inflated and read, and their pictures decoded, in a Worker made from this file's own text (unpack); what comes
+// back is handed over, not copied, and only wrapped here. Without a Worker, or when it fails, the same is done here in slices.
 // After load nothing is made, uploaded or sorted: at() sets visible, draw ranges, copy counts and uniforms alone.
 const FORMS = (() => {
   const BORN = 0.3, MORPH = 0.2, SMALL = 8 / 12;   // decades to be born and to grow finer; first seen at 2/3 of the coarsest level's px
@@ -19,15 +25,63 @@ const FORMS = (() => {
   const clamp = x => (x < 0 ? 0 : x > 1 ? 1 : x), ease = x => { const t = clamp(x); return t * t * (3 - 2 * t); }, decades = (px, from) => Math.log10((px > 1e-9 ? px : 1e-9) / from);
   const get = (kind, all, name) => { const v = all[name]; if (!v) throw new Error(`FORMS: no ${kind} '${name}' (files: ${Object.keys(files).join(', ') || 'none'})`); return v; };
 
+  // ---- away from the frames ----
+  const crew = new Set();   // (what ends each Worker still at work)
+  function away(work, arg, got, lost) {
+    if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return false;
+    let w = null, url = '', t = 0;
+    const end = () => { clearTimeout(t); crew.delete(end); if (w) w.terminate(); w = null; if (url) URL.revokeObjectURL(url); url = ''; }, fail = why => { if (crew.has(end)) { end(); lost(why); } };
+    try {
+      url = URL.createObjectURL(new Blob([`postMessage(0);\nPromise.resolve().then(() => (${work})(${JSON.stringify(arg)}, (v, own) => postMessage([v], own || []))).then(() => postMessage(1), e => postMessage(String(e && e.message || e)));`], { type: 'text/javascript' }));
+      w = new Worker(url);
+    } catch (e) { if (url) URL.revokeObjectURL(url); return false; }
+    crew.add(end); t = setTimeout(() => fail('it never began'), 5000);
+    w.onmessage = e => { const m = e.data; clearTimeout(t); if (!crew.has(end)) return; if (Array.isArray(m)) got(m[0]); else if (m === 1) end(); else if (m !== 0) fail(m); };
+    w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fail(e && e.message || 'an error'); }; w.onmessageerror = () => fail('a message it could not read');
+    return true;
+  }
+  // (in the Worker, so it names nothing of this file's) one file after the other in the order asked for, all fetched at once: { name, buf, head, pics }, or
+  // { name, err }. pics: each map's bytes, colour and alpha joined, as picture() below joins them
+  async function unpack(list, give) {
+    const got = list.map(async f => { const r = await fetch(f[1]); if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }); for (const g of got) g.catch(() => {});
+    const flat = async (part, w, h) => {
+      const b = await createImageBitmap(new Blob([part], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), x = new OffscreenCanvas(b.width, b.height).getContext('2d', { willReadFrequently: true });
+      x.drawImage(b, 0, 0); const d = x.getImageData(0, 0, b.width, b.height); b.close(); return d;
+    };
+    for (let i = 0; i < list.length; i++) {
+      const name = list[i][0];
+      try {
+        let buf = await got[i]; const z = new Uint8Array(buf, 0, 2);
+        if (z[0] === 0x1f && z[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        const dv = new DataView(buf), n = dv.getUint32(4, true); if (dv.getUint32(0, true) !== 0x31463344) throw new Error('is not a D3F1 file');
+        const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), base = Math.ceil((8 + n) / 4) * 4, pics = {}, own = [buf];
+        for (const k in head.maps) {
+          const m = head.maps[k], p = pics[k] = {}, part = a => flat(new Uint8Array(buf, base + a[0], a[1])), keep = (d, to) => { p[to] = { w: d.width, h: d.height, buf: d.data.buffer }; own.push(d.data.buffer); };
+          if (m.nrm) keep(await part(m.nrm), 'nrm');
+          if (m.col) { const c = await part(m.col), o = c.data; if (m.alpha) { const a = (await part(m.alpha)).data; for (let j = 0; j < o.length; j += 4) o[j + 3] = a[j]; } keep(c, 'col'); }
+        }
+        give({ name, buf, head, pics }, own);
+      } catch (e) { give({ name, err: String(e && e.message || e) }); }
+    }
+  }
+
   // ---- reading ----
   const unzip = b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
   function load(names) {
-    for (const f of names) {
-      if (files[f]) continue; const e = files[f] = { name: f, buf: null }, mine = turn; waiting++;
-      fetch(pkgUrl('data/' + f + '.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(unzip)
-        .then(b => { if (mine !== turn) return; e.buf = b; jobs.push(() => open(e)); waiting--; }).catch(x => { if (mine !== turn) return; failed = failed || new Error(`data/${f}.bin: ${x.message}`); waiting--; });
-    }
+    const mine = turn, want = names.filter(f => !files[f]); for (const f of want) { files[f] = { name: f, buf: null }; waiting++; }
+    const left = new Set(want), here = () => { for (const f of left) byHand(files[f]); left.clear(); };
+    // (whole addresses: a Worker made from text has no folder of its own)
+    if (want.length && !away(unpack, want.map(f => { const u = pkgUrl('data/' + f + '.bin'); return [f, typeof location === 'undefined' ? u : new URL(u, location.href).href]; }), v => {
+      if (mine !== turn || !left.delete(v.name)) return; const e = files[v.name]; if (v.err) { byHand(e); return; }   // (a file it could not read is asked for once more here, and says why)
+      e.buf = v.buf; e.head = v.head; e.pics = v.pics; jobs.push(() => open(e)); waiting--;
+    }, () => { if (mine === turn) here(); })) here();
     return done;
+  }
+  // the old way, on the page itself: where there is no Worker, or its work failed
+  function byHand(e) {
+    const mine = turn, f = e.name;
+    fetch(pkgUrl('data/' + f + '.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(unzip)
+      .then(b => { if (mine !== turn) return; e.buf = b; jobs.push(() => open(e)); waiting--; }).catch(x => { if (mine !== turn) return; failed = failed || new Error(`data/${f}.bin: ${x.message}`); waiting--; });
   }
   // one slice: at most about `ms`; true when everything is in
   function done(ms = 10) {
@@ -37,12 +91,14 @@ const FORMS = (() => {
   }
   function open(e) {
     const dv = new DataView(e.buf); if (dv.getUint32(0, true) !== 0x31463344) throw new Error(`data/${e.name}.bin is not a D3F1 file`);
-    const n = dv.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(e.buf, 8, n))), base = Math.ceil((8 + n) / 4) * 4; e.head = h;
+    const n = dv.getUint32(4, true), h = e.head || JSON.parse(new TextDecoder().decode(new Uint8Array(e.buf, 8, n))), base = Math.ceil((8 + n) / 4) * 4; e.head = h;
     const view = a => new TYPE[a[2]](e.buf, base + a[0], a[1]), once = (all, k, v) => { if (all[k]) throw new Error(`FORMS: '${k}' is in two files (${e.name} is one)`); all[k] = v; };
     for (const k in h.anchors) once(anchors, k, { v: h.anchors[k] });
     stats[e.name] = h.stats || {}; for (const k in h.stats) if (h.stats[k] && h.stats[k].px) stats[k] = h.stats[k];
     for (const k in h.meshes) { const L = []; once(meshes, k, L); h.meshes[k].forEach((l, i) => jobs.push(() => { L[i] = geoOf(k + ' ' + i, l, view); })); }
     for (const k in h.crowds) { const c = h.crowds[k], A = c.arrays; once(crowds, k, { of: c.of, n: c.n, pos: view(A.iPos), quat: view(A.iQuat), tint: view(A.iTint), win: view(A.iWin), geos: [] }); }
+    // (the Worker's pictures are plain bytes by now)
+    if (e.pics) { for (const k in e.pics) { const p = e.pics[k], put = (q, name, colour) => jobs.push(() => { texs[name] = texOf(new THREE.DataTexture(new Uint8Array(q.buf), q.w, q.h, THREE.RGBAFormat), name, colour, h.maps[k]); }); if (p.nrm) put(p.nrm, k + '.nrm', false); if (p.col) put(p.col, k, true); } e.pics = null; return; }
     for (const k in h.maps) { const m = h.maps[k], part = a => createImageBitmap(new Blob([new Uint8Array(e.buf, base + a[0], a[1])], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); picture(k, m, part); }
   }
   function geoOf(name, l, view) {
@@ -114,18 +170,21 @@ const FORMS = (() => {
   // a crowd's copies on each level: a copy is there from its Zin, on the coarsest level; the next takes over where it has
   // grown to that level's px (it is `from` px wide at its Zin; or px0(i) is given: its px at Z 0), up to its own Zout.
   // Every level keeps only the copies that ever reach it, in leaving order
-  function copies(name, c, px0) {
+  const copies = (name, c, px0) => { const g = sorted(name, c, px0); let r; do r = g.next(); while (!r.done); return r.value; };
+  function* sorted(name, c, px0) {
+    if (px0 && c.own && c.own.px0 === px0) return c.own.out;
     if (c.geos.length && !px0) return c.geos;
     const L = get('mesh', meshes, c.of), P = pxOf(c.of, L.length), last = L.length - 1, from = P[last] * SMALL, W = c.win, start = (i, l) => (l === last ? W[2 * i] : px0 ? Math.min(W[2 * i], Math.log10(px0(i) / P[l])) : W[2 * i] - Math.log10(P[l] / from)), out = [];
     for (let l = 0; l <= last; l++) {
-      const I = []; for (let i = 0; i < c.n; i++) { const a = start(i, l), b = Math.max(W[2 * i + 1], l ? start(i, l - 1) : -Infinity); if (a > b) I.push([i, a, b]); }
-      I.sort((p, q) => p[2] - q[2] || p[0] - q[0]);
+      const I = []; for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; const a = start(i, l), b = Math.max(W[2 * i + 1], l ? start(i, l - 1) : -Infinity); if (a > b) I.push([i, a, b]); }
+      yield; I.sort((p, q) => p[2] - q[2] || p[0] - q[0]); yield;
       const n = I.length, pick = (a, k) => { const o = new a.constructor(k * n); for (let j = 0; j < n; j++) for (let e = 0; e < k; e++) o[k * j + e] = a[k * I[j][0] + e]; return o; }, win = new Float32Array(2 * n); let top = -Infinity; I.forEach((e, j) => { win[2 * j] = e[1]; win[2 * j + 1] = e[2]; top = Math.max(top, e[1]); });
-      const g = new THREE.InstancedBufferGeometry(), s = L[l]; g.name = `${name} ${l}`; g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
+      yield; const g = new THREE.InstancedBufferGeometry(), s = L[l]; g.name = `${name} ${l}`; g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
       for (const [k, a] of [['iPos', pick(c.pos, 4)], ['iQuat', pick(c.quat, 4)], ['iTint', pick(c.tint, 4)], ['iWin', win]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, ATTR[k][0], !!ATTR[k][1]));
       g.userData = Object.assign({}, s.userData, { leave: null, win, n, top, ins: Float32Array.from(I, e => e[1]).sort() }); g.boundingSphere = s.boundingSphere; g.instanceCount = 0; out.push(g);
     }
-    if (!px0) c.geos = out; return out;
+    if (!px0) c.geos = out; else c.own = { px0, out };
+    return out;
   }
   // on every level but the coarsest a copy is not born again: it starts on the coarser level's surface and grows out of it,
   // each at its own time: sets/look.js does so where D3_GROWN is defined
@@ -145,9 +204,9 @@ const FORMS = (() => {
     return G;
   }
   // (geometries are let go with the scene that shows them; the pictures and the files' memory here)
-  function dispose() { turn++; waiting = 0; failed = null; jobs.length = 0; for (const k in texs) { texs[k].dispose(); delete texs[k]; } for (const b of [...open_]) shut(b); for (const all of [files, meshes, crowds, anchors, stats]) for (const k in all) delete all[k]; }
+  function dispose() { for (const end of [...crew]) end(); turn++; waiting = 0; failed = null; jobs.length = 0; for (const k in texs) { texs[k].dispose(); delete texs[k]; } for (const b of [...open_]) shut(b); for (const all of [files, meshes, crowds, anchors, stats]) for (const k in all) delete all[k]; }
   return {
-    load, geo, figure, swarm, trim, dispose, crowd: name => get('crowd', crowds, name), tex: name => get('picture', texs, name), anchor: name => (anchors[name] ? anchors[name].v : null), stats: name => stats[name] || {},
+    load, geo, levels: name => (crowds[name] ? get('mesh', meshes, crowds[name].of) : get('mesh', meshes, name)).length, figure, swarm, trim, dispose, away, sort: (name, px0) => sorted(name, get('crowd', crowds, name), px0), crowd: name => get('crowd', crowds, name), tex: name => get('picture', texs, name), anchor: name => (anchors[name] ? anchors[name].v : null), stats: name => stats[name] || {},
     has: (kind, name) => !!({ mesh: meshes, crowd: crowds, tex: texs, anchor: anchors })[kind][name],
   };
 })();

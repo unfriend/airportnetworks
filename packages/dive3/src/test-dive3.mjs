@@ -33,6 +33,10 @@
 //                 slab's numbers in order; and the frame in e7_app.js is the engine's own but for its one line
 //   M costs       no material costs a pixel more than D3.limit allows
 //   N the curve   the output's line is word for word the same in look.js, lens.js and shot.mjs
+//   O opening     no piece of a scene's build (from one yield to the next) runs longer than 8 ms here, the best of up to three goes, since a
+//                 busy machine stops any piece now and then. Measured on 22 December 2026: with this vm's longest pieces at 4 to 7 ms
+//                 (most of that the garbage of the pieces before), no turn of the builds on a Quest 3, 4 ms and what its last piece runs over,
+//                 took more than 8.4 ms of the 11.1 of a frame at 90 a second (SPEC.md section 7)
 //   P probes      the bench's still tests (sets/probe.js): off unless the bench's switch dive3.probe names one, and then
 //                 nothing of them is made; each within its family's limit, tris 150,000 triangles in 22 draws; off again,
 //                 everything is as it was; the gate's plans name real ones and its reader's arithmetic holds; then, in headless
@@ -83,7 +87,11 @@ const D = run(`(() => {
   return { K, sets, world, root, done: FORMS.load(diveFiles(sets)) };
 })()`);
 { const t0 = Date.now(); while (!D.done()) { if (Date.now() - t0 > 60000) { bad('load', 'the data files are not in after 60 s'); process.exit(1); } await new Promise(r => setTimeout(r, 1)); } }
-run('(K => { if (D3.prep) while (!D3.prep()); diveGround(); for (const k of DIVE_CHAIN) { let n = 0; while (diveBuild(K, k) && n++ < 100000); } })')(D.K);
+// (every turn over before it begins: each call is one piece of a scene's build, the shortest a load's turn can be. OPEN: [level, piece, ms])
+const OPEN = []; run('(() => { if (D3.prep) while (!D3.prep()); diveGround(); DIVE_TURN.end = 0; })()');
+for (const k of G('DIVE_CHAIN')) { const step = run(`(K => diveBuild(K, '${k}'))`); for (let n = 0, more = true; more && n < 100000; n++) { const t0 = process.hrtime.bigint(); more = step(D.K); OPEN.push([k, n, Number(process.hrtime.bigint() - t0) / 1e6]); } }
+run('DIVE_TURN.end = Infinity');
+if (args.includes('--pieces')) { fs.writeSync(1, 'PIECES ' + JSON.stringify(OPEN.map(x => +x[2].toFixed(1))) + '\n'); process.exit(0); }   // (check O's own second and third go)
 D.world.updateMatrixWorld(true);
 const CHAIN = G('DIVE_CHAIN'), C = G('DIVE_CLOCK'), T = C.T, sets = D.sets, stubs = G('D3_STUBS');
 const diveZ = G('diveZ'), diveRate = G('diveRate'), diveTAt = G('diveTAt'), FACTS = G('FACTS'), LKEY = G('DIVE_LKEY'), apply = G('diveApply'), drawnAt = G('diveDrawn'), Dv = G('DIVE');
@@ -435,6 +443,18 @@ if (want('N')) {
   for (const f of ['sets/look.js', 'sets/lens.js', 'stubs/look.js', 'shot.mjs']) if (fs.existsSync(path.join(here, f))) { const s = fs.readFileSync(path.join(here, f), 'utf8'); if (/vec3 d3Curve\(/.test(s)) at.push([f, s.includes(CURVE) && s.match(/vec3 d3Curve\(/g).length === 1]); }
   const no = at.filter(x => !x[1]);
   check('N curve', at.length > 1 && !no.length, no.length ? `another curve in ${no.map(x => x[0]).join(', ')}` : `word for word the same in ${at.map(x => x[0]).join(', ')}`);
+}
+
+// ------------------------------------------------------------------------------------------------ O opening --
+if (want('O')) {
+  const MOST = 8, best = OPEN.map(x => x[2]); let goes = 1, wrong = '';
+  for (; goes < 3 && best.some(m => m > MOST); goes++) {
+    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--pieces', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 120000, maxBuffer: 1 << 26 }), l = (r.stdout || '').split('\n').find(x => x.startsWith('PIECES ')), P = l ? JSON.parse(l.slice(7)) : [];
+    if (P.length !== OPEN.length) { wrong = `another go gave ${P.length} pieces, not ${OPEN.length}: a build is not the same twice`; break; }
+    P.forEach((x, i) => { best[i] = Math.min(best[i], x); });
+  }
+  const over = OPEN.map((x, i) => [x[0], x[1], best[i]]).filter(x => x[2] > MOST), top = OPEN.map((x, i) => [x[0], x[1], best[i]]).sort((a, b) => b[2] - a[2])[0];
+  check('O opening', !wrong && !over.length, wrong || (over.length ? `longer than ${MOST} ms, let it yield sooner: ${some(over.map(x => `${x[0]}'s piece ${x[1]}, ${x[2].toFixed(1)} ms`))}` : `${OPEN.length} pieces, ${Math.round(OPEN.reduce((a, x) => a + x[2], 0))} ms in all; the longest ${top[2].toFixed(1)} ms (${top[0]}'s piece ${top[1]}; at most ${MOST}, best of ${goes})`));
 }
 
 // ------------------------------------------------------------------------------------------------- P probes --
