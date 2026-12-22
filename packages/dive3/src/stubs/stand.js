@@ -211,10 +211,10 @@ function stStand(K, key, o) {
   return Object.assign(set, {
     L, Lkey, child: diveChild(key), files: o.files || [], far: o.far || null, prime: [], labels: o.labels || [], stand: true,
     build(K2, F) {
-      if (o.rings && stRowsReady(...o.rings())) return true;
-      // (parts may be a generator: it yields where it can stop, and goes on in the next step once 25 ms are gone)
+      const t1 = performance.now(); if (o.rings && (stRowsReady(...o.rings()) || performance.now() - t1 > 5)) return true;   // (the last rows are a step of their own)
+      // (parts may be a generator: it yields where it can stop, and goes on in the next step once 20 ms are gone)
       let parts = run || o.parts(F, L, set);
-      if (typeof parts.next === 'function') { run = parts; const t0 = performance.now(); let r; do r = run.next(); while (!r.done && performance.now() - t0 < 25); if (!r.done) return true; parts = r.value; run = null; }
+      if (typeof parts.next === 'function') { run = parts; let r; const t0 = performance.now(); do r = run.next(); while (!r.done && performance.now() - t0 < 20); if (!r.done) return true; parts = r.value; run = null; }
       const own = parts.filter(p => p.levels), more = parts.filter(p => p.update);
       P = stAdd(...(own.length ? [stParts(set, L, own)] : []), ...more);
       set.group.traverse(o => { if (o.geometry) set.prime.push(o.geometry); });
