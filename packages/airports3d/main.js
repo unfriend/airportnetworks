@@ -300,30 +300,44 @@ const LG = (() => {
       }
     }
     if (vol.k < 2 * N) return false;
-    const t = L.vol = new THREE.Data3DTexture(vol.data, N, N, N);
+    const t = L.vol = new (THREE.Data3DTexture || THREE.DataTexture3D)(vol.data, N, N, N);      // (its name in r128)
     t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
     vol.h = vol.G = null; return true;
   }
 
   // ---- the maps
-  const file = f => { L.open++; return fetch(pkgUrl('data/' + f)).then(r => { if (!r.ok) throw new Error(f + ': HTTP ' + r.status); return r; }); };
-  const done = () => { L.open--; }, bad = e => { L.open--; L.err = L.err || e; console.warn('the living globe: ' + (e.message || e)); };
-  function cube(name, size) {
-    Promise.all([0, 1, 2, 3, 4, 5].map(f => file(`${name}${size}-${f}.avif`).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then(m => { done(); return m; }, e => { bad(e); return null; }))).then(m => {
-      if (m.some(x => !x)) return;
-      const t = new THREE.CubeTexture(m); t.name = 'globe ' + name; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true;
-      L.tex[name] = t;
+  // (a file that fails is asked for twice more, 0.8 s apart; without its colours or its lie of the land the globe would be
+  // black, so then the story says that it could not start; without any of the others it stands, plainer)
+  const late = [];
+  function take(f, use, need, left = 2) {
+    L.open++;
+    fetch(pkgUrl('data/' + f)).then(r => { if (!r.ok) throw new Error(f + ': HTTP ' + r.status); return r; }).then(use).then(() => { L.open--; }, e => {
+      L.open--; if (left) { late.push({ at: performance.now() + 800, go: () => take(f, use, need, left - 1) }); return; }
+      if (need) L.failed = e; console.warn('the living globe: ' + (e.message || e));
     });
   }
+  function cube(name, size, need) {
+    const m = []; let n = 0;
+    for (let f = 0; f < 6; f++) take(`${name}${size}-${f}.avif`, r => r.blob().then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then(x => {
+      m[f] = x; if (++n < 6) return;
+      const t = new THREE.CubeTexture(m); t.name = 'globe ' + name; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true;
+      L.tex[name] = t;
+    }), need);
+  }
   function ground() {
-    file('ground.bin').then(r => r.arrayBuffer()).then(b => { L.ground = b; done(); }, bad);
-    file('relief.bin').then(r => r.arrayBuffer()).then(b => { L.relief = new Uint8Array(b); done(); }, bad);
-    file('ports.bin').then(r => r.arrayBuffer()).then(b => { L.ports = new Uint16Array(b); done(); }, bad);
+    take('ground.bin', r => r.arrayBuffer().then(b => { L.ground = b; }));
+    take('relief.bin', r => r.arrayBuffer().then(b => { L.relief = new Uint8Array(b); }));
+    take('ports.bin', r => r.arrayBuffer().then(b => { L.ports = new Uint16Array(b); }));
+  }
+  function here() {
+    if (L.failed) throw L.failed;
+    const now = performance.now(); for (let i = late.length - 1; i >= 0; i--) if (now > late[i].at) late.splice(i, 1)[0].go();
+    return !L.open && !late.length;
   }
   const JOBS = [
-    () => { cube('col', F); cube('dat', F); cube('sky', F); cube('flow', 256); cube('comm', 256); ground(); return true; },
+    () => { cube('col', F, true); cube('dat', F, true); cube('sky', F); cube('flow', 256); cube('comm', 256); ground(); return true; },
     volStep,
-    () => !L.open,
+    here,
     () => {   // the ground's mesh: directions folded onto an octahedron, heights, triangles
       if (!L.ground) return true;
       const h = new Uint32Array(L.ground, 0, 2), n = h[0], m = h[1], a = new Int16Array(L.ground, 8, n * 3), u = new Uint16Array(L.ground, 8, n * 3), P = new Float32Array(n * 3), H = new Float32Array(n);
@@ -397,7 +411,8 @@ vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, mi
 float hash1(float n) { return fract(sin(n) * 43758.5453); }
 `;
   // the vertex side: the way to the eye, in the globe's frame (vV), the same whether the globe is turned, scaled or held
-  const TOEYE = 'vec3 toEye(vec3 wp) { return (cameraPosition - wp) * mat3(modelMatrix); }\n';
+  // (from a place to the eye, in the globe's own radii: the globe is another size in a headset, and a turned back matrix has that size in it once more)
+  const TOEYE = 'vec3 toEye(vec3 wp) { return (cameraPosition - wp) * mat3(modelMatrix) / dot(modelMatrix[0].xyz, modelMatrix[0].xyz); }\n';
 
   function make(K, set) {
     const U = { uSun: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uA: set.uA, uDim: { value: 0 }, uCl: { value: new THREE.Vector2(1, 0) }, uThin: { value: new THREE.Vector2(1, 1) }, uClear: { value: new THREE.Vector4(1, 0, 0, 0) }, uClearR: { value: 1 }, tVol: { value: L.vol },
@@ -674,9 +689,13 @@ void main() {
     }
     // (its pictures read, off the page's own thread; let go once they are on the card)
     function read(t) {
-      if (t.busy || t.pic) return; t.busy = true; const n = new Uint32Array(t.buf, 0, 4), a = []; let o = 16;
-      for (let k = 0; k < 4; k++) { a.push(createImageBitmap(new Blob([new Uint8Array(t.buf, o, n[k])], { type: 'image/avif' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })); o += n[k]; }
-      Promise.all(a).then(p => { t.pic = gone ? null : p; t.busy = false; }, e => { t.busy = false; t.state = -1; t.buf = null; console.warn('the near ground: ' + (e.message || e)); });
+      if (t.busy || t.pic || t.state < 0) return; t.busy = true; const a = [];      // (state -1: a tile that cannot be read; the ground does without it)
+      const lost = e => { t.busy = false; t.state = -1; t.buf = null; console.warn('the near ground: ' + (e.message || e)); };
+      try {
+        const n = new Uint32Array(t.buf, 0, 4); let o = 16;
+        for (let k = 0; k < 4; k++) { a.push(createImageBitmap(new Blob([new Uint8Array(t.buf, o, n[k])], { type: 'image/avif' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })); o += n[k]; }
+      } catch (e) { for (const p of a) p.catch(() => {}); lost(e); return; }
+      Promise.all(a).then(p => { t.pic = gone ? null : p; t.busy = false; }, lost);
     }
     let held = null;      // (the tile whose texels are on the card)
     function load(t) {
@@ -731,9 +750,10 @@ void main() {
         mixing = Math.min(1, mixing + dt / 0.5); if (mixing >= 1) { A = 1 - A; mixing = 0; back = false; f.has.clear(); }
       } else if (back || (moved && !coming)) {      // it is drawn, unseen: what the first has at once, a tile a frame
         if (!back) { back = true; start(r, g, _d); }
-        let t = null; for (const [x, k] of f.has) if (k === 1 && !g.has.get(x) && x.c.dot(g.c) > Math.cos(REACH + 0.18)) { t = x; break; }
+        let t = null; for (const [x, k] of f.has) if (k === 1 && x.state === 2 && !g.has.get(x) && x.c.dot(g.c) > Math.cos(REACH + 0.18)) { t = x; break; }
         if (t) { if (held === t || t.pic) put(r, t, g, 1); else read(t); } else { shine(r, g, 1); if (++lit > 3) { lit = 0; mixing = 1e-3; } }
       } else {      // a tile that is here and not yet in the picture grows into it
+        if (coming && coming.state < 0) coming = null;
         if (!coming) { coming = next(f); came = 0; }
         if (coming) {
           const t = coming; if (!(held === t || t.pic)) read(t); else { const d = Math.min(1, dt / 0.35), left = 1 - came; came = Math.min(1, came + d); put(r, t, f, left > d ? d / left : 1); if (came >= 1) coming = null; ease = 0.8; }
@@ -829,7 +849,7 @@ float seaFace(vec3 p, vec3 wd, vec3 to, vec3 fl, float wide, float far, out vec3
 `;
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
   // (the near ground, sets/near.js: the same program draws its mesh, disc 1, and cuts the coarse one out where that stands)
-  const near = PAGE && !LG.SMALL ? NEAR.make(W) : null;
+  const near = PAGE && !LG.SMALL && parseInt(THREE.REVISION, 10) > 150 ? NEAR.make(W) : null;      // (r128 cannot draw into two pictures at once)
   const surfPage = disc => mat('ground', {
     defines: Object.assign({ MEAN: (Math.log2(LG.F) - 7).toFixed(1), SIZES: LG.SMALL ? 3 : 4 }, near ? { NEAR: 1 } : {}),      // (gullies, streets and swells of so many sizes: a phone does without the finest)
     uniforms: Object.assign({ uComm: UM, uMoon: MOON, uDisc: { value: disc } }, near && near.u),
@@ -1034,10 +1054,12 @@ void main() {
     vec3 cur = textureCube(tFlow, p).rgb * 2.0 - 1.0, lean; float far0 = (textureLod(tDat, p + e * 0.004, 2.0).b - textureLod(tDat, p - e * 0.004, 2.0).b), far1 = (textureLod(tDat, p + nn * 0.004, 2.0).b - textureLod(tDat, p - nn * 0.004, 2.0).b);
     vec3 to = -(e * far0 + nn * far1); to *= (1.0 - smoothstep(0.02, 0.40, coast)) / max(length(to), 0.02);
     float r2 = seaFace(p, wd, to, e * cur.x + nn * cur.y, wide, smoothstep(0.3, 1.3, dist), lean); vec3 sn = normalize(p + lean);
+    // (seen whole, the glint has no round edge: broad patches of wind spread it wide and dim, calms between them hold it small and bright)
+    float afar = smoothstep(0.35, 1.4, dist); r2 *= mix(1.0, mix(0.62, 1.7, smoothstep(-0.34, 0.34, texture(tVol, SPIN * p * 2.7 + uTime * 0.0022).a + texture(tVol, SPUN * p * 6.7 - uTime * 0.0044).a - 1.0)), afar);
     vec2 a = shine(sn, uSun, v, r2, low), b = shine(sn, uMoon, v, r2 + 0.03, low);
     float l = -log2(wide * 1.1), l0 = floor(l), gl = mix(glitter(SPIN * p * exp2(l0), uTime * 1.7), glitter(SPUN * p * exp2(l0 + 1.0), uTime * 1.7), l - l0); gl = mix(1.0, gl, clamp(0.04 + 0.04 * a.y, 0.0, 0.10 + 0.06 * near));
     // (seen whole, the Earth's glint is a silver sheen with one small bright heart, not a lamp: weaker, and falling off all the way)
-    float afar = smoothstep(0.35, 1.4, dist), sheen = mix(0.88, 0.16 + 0.36 * exp(-1.6 * a.y), afar);
+    float sheen = mix(0.88, 0.16 + 0.36 * exp(-1.6 * a.y), afar);
     seaC += (sun * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * a.x / (1.0 + 2.0 * a.x) * sheen * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0 * mix(1.0, 0.6, afar)) * wet * (1.0 - 0.88 * stepped);
   }
   // a harbour town's light on the water before it
@@ -1080,17 +1102,17 @@ void main() {
   const surfLean = () => mat('ground', {
     uniforms: { uComm: UM, uMoon: MOON },
     vs: LG.LIGHT_AT + `
-attribute float aH; varying highp vec3 vP, vV; varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
+attribute float aH; varying highp vec3 vP, vV; varying vec3 vSu, vSk; varying vec4 vHz;
 void main() {
   vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
   vP = position * (1.0 + aH); vV = toEye(w.xyz); float mu = dot(position, uSun), d = length(vV);      // (the raised place: the noise asked there does not run down the slopes)
-  vSu = sunLight(mu); vSk = skyLight(mu); vHz = air(position, vV / d, mu, aH); vN = 1.0 - smoothstep(0.25, 1.3, d);
+  vSu = sunLight(mu); vSk = skyLight(mu); vHz = air(position, vV / d, mu, aH);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fs: `
 uniform samplerCube tCol, tDat, tSky, tComm; uniform float uComm; uniform vec3 uMoon; varying highp vec3 vP, vV;
 precision mediump float;
-varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
+varying vec3 vSu, vSk; varying vec4 vHz;
 ${TURNS}void main() {
   highp vec3 p = vP, hv = normalize(vV); vec3 v = hv, P = p, S = uSun;
   vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0)), nn = cross(P, e);
@@ -1104,9 +1126,9 @@ ${TURNS}void main() {
   if (mu > 0.0) { highp vec3 cs = cloudAt(p + (uSun - p * hmu) * (0.0105 / max(hmu, 0.16))); shade = 1.0 - 0.62 * smoothstep(0.08, 0.85, cloudy(textureCubeLodEXT(tSky, cs, max(lod + 5.0, 0.0)).b, cs)) * smoothstep(0.0, 0.12, mu); }
   vec3 land = vec3(0.0), seaC = vec3(0.0), n = P;
   if (sea < 1.0) {
-    vec3 alb = mix(raw * (1.0 + (n2.a - 0.5) * 0.35 * vN), vec3(0.094, 0.091, 0.086), clamp(s.r * 0.75 - 0.24, 0.0, 0.5));      // (a town by day: a pale stain)
+    vec3 alb = mix(raw * (1.0 + (n2.a - 0.5) * 0.35), vec3(0.094, 0.091, 0.086), clamp(s.r * 0.75 - 0.24, 0.0, 0.5));      // (a town by day: a pale stain)
     alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
-    n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (n2.rgb - 0.5) * 0.5 * vN * (0.15 + slope));
+    n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (n2.rgb - 0.5) * 0.5 * (0.15 + slope));
     float lit0 = 0.5 + 0.5 * dot(n, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade) + vSk * (0.75 + 0.25 * dot(n, P)) + ml * (0.10 + lit0 * lit0 * lit0));
   }
   if (sea > 0.0) {
@@ -1115,12 +1137,13 @@ ${TURNS}void main() {
     float shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0), ice = shoal * smoothstep(0.74, 0.81, abs(P.y)) * smoothstep(0.14, 0.32, raw.r), wet = 1.0 - ice;
     highp float T = uTime * 0.0022; vec4 big = textureLod(tVol, SPIN * p * 2.7 + T, max(lod + 1.4, 0.9)); highp vec3 q = p + cross(P, big.rgb - 0.5) * 0.022;
     vec4 mid = textureLod(tVol, SPUN * q * 6.7 - T * 2.0, lod + 2.75), fine = textureLod(tVol, q * SPIN * (57.0 + 1.1 * sin(uTime * 0.13)) + T * 8.0, lod + 5.8);      // (it goes through the volume as much as along it: the pattern changes where it is, it does not slide)
-    float wind = smoothstep(0.26, 0.70, big.a * 0.42 + mid.a * 0.43 + fine.a * 0.15), thread = 1.0 - smoothstep(0.0, 0.07, abs(mid.a - 0.42)), r2 = mix(0.025, 0.043, wind) * (1.0 - 0.20 * thread * big.a) * (0.73 + 0.54 * fine.a);
+    float wind = smoothstep(0.26, 0.70, big.a * 0.42 + mid.a * 0.43 + fine.a * 0.15), thread = 1.0 - smoothstep(0.0, 0.07, abs(mid.a - 0.42)), r2 = mix(0.025, 0.043, wind) * (1.0 - 0.20 * thread * big.a) * (0.73 + 0.54 * fine.a), afar = smoothstep(0.35, 1.4, length(vV));
+    r2 *= mix(1.0, mix(0.62, 1.7, smoothstep(-0.34, 0.34, big.a + mid.a - 1.0)), afar);      // (seen whole the glint has no round edge: wide and dim where the wind blows, small and bright in the calms)
     // the sun shines back from it, by night faintly the moon
     bool day = mu > -0.02; highp vec3 to = day ? uSun : uMoon, h = normalize(to + hv); vec3 lean = (fine.rgb - 0.5) * 0.035; highp float nh = max(dot(normalize(P + lean - P * dot(lean, P)), h), 0.05), c2 = nh * nh;
     float f2 = 1.0 - max(dot(vec3(h), v), 0.0), f4 = f2 * f2, vz = max(dot(P, v), 0.0), fz = 1.0 - vz;
-    float off = (1.0 - c2) / (c2 * r2), afar = smoothstep(0.15, 0.95, length(vV));      // (seen whole: a silver sheen with a small bright heart, as on a page)
-    float glint = exp(-off) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz)) * mix(1.0, 0.20 + 0.38 * exp(-1.6 * off), afar);
+    float off = (1.0 - c2) / (c2 * r2);
+    float glint = exp(-off) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz)) ; glint = 1.25 * glint / (1.0 + 2.0 * glint) * mix(0.88, 0.16 + 0.36 * exp(-1.6 * off), afar);      // (a silver sheen with a small bright heart, never a lamp: as on a page)
     // its own colour: nearly black blue over the deep, greener over the shelves, the banks' own milk and turquoise
     vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), 1.0 - smoothstep(0.27, 0.52, s.g)) * (0.70 + 0.60 * big.a) * 0.66;
     water = mix(water, raw * mix(vec3(0.92, 0.80, 0.74), vec3(1.0), ice), shoal); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
@@ -1220,26 +1243,26 @@ void main() {
     defines: { C0: C0.toFixed(6), CT: CT.toFixed(6) },
     more: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
     vs: LG.LIGHT_AT + LG.CLOUDY + `
-varying highp vec3 vX, vW, vT; varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
+varying highp vec3 vX, vW, vT; varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
 void main() {
   vec3 q = position * (C0 + CT); vec4 w = modelMatrix * vec4(q, 1.0); vec3 V = toEye(w.xyz); float d = length(V), mu = dot(position, uSun);
   vX = cloudAt(q); vW = cloudAt(V); vec3 s = cloudAt(uSun), n = cloudAt(position), t = s - n * dot(s, n); vT = t * (0.0035 / max(length(t), 0.05));
   vSu = sunLight(mu) * (0.10 + 0.90 * smoothstep(-0.04, 0.55, mu)) * 0.56; vSk = skyLight(mu); vHz = air(position, V / d, mu, 0.014);
-  vN = vec2(1.0 - smoothstep(0.35, 1.3, d), 1.0 - smoothstep(0.05, 0.75, mu)) ;
+  vN = 1.0 - smoothstep(0.05, 0.75, mu);
   gl_Position = projectionMatrix * viewMatrix * w; }`,
     fs: `
 uniform samplerCube tSky; varying highp vec3 vX, vW, vT;
 precision mediump float;
-varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
+varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
 void main() {
   highp vec3 v = normalize(vW); highp float b = dot(vX, v), q = b * b - ((C0 + CT) * (C0 + CT) - C0 * C0), gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr;
   highp vec3 xm = vX - v * (way * 0.45);
-  highp float low0 = sqrt(max(dot(vX, vX) - b * b, 0.0)); float side = clamp((low0 - C0) / CT, 0.0, 1.0), sunk = smoothstep(0.9900, 1.0015, low0) * vN.x, g = gr, thick = clamp(way * (0.7 / CT), 1.0, 4.0);
+  highp float low0 = sqrt(max(dot(vX, vX) - b * b, 0.0)); float side = clamp((low0 - C0) / CT, 0.0, 1.0), sunk = smoothstep(0.9900, 1.0015, low0), g = gr, thick = clamp(way * (0.7 / CT), 1.0, 4.0);
   float c1 = cloudy(textureCube(tSky, xm, 2.0 * side).b, xm);
   highp vec3 dp = fwidth(xm); float lod = log2(max(max(dp.x, dp.y), dp.z) * 48.0 * 24.0);
-  if (vN.x > 0.01) c1 = clamp(c1 + (textureLod(tVol, xm * 24.0 - uTime * 0.0030, lod).a - 0.5) * 0.85 * vN.x * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
+  c1 = clamp(c1 + (textureLod(tVol, xm * 24.0 - uTime * 0.0030, lod).a - 0.5) * 0.85 * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
   float c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), r1 = c1 - cloudy(textureCube(tSky, xm + vT, 0.6 + 2.0 * side).b, xm);
-  float a = 1.0 - exp(-3.1 * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + 1.45 * vN.y) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
+  float a = 1.0 - exp(-3.1 * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + 1.45 * vN) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
   a *= uA * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0)) * (1.0 - 0.93 * sunk);
   vec3 c = vec3(0.97, 0.98, 1.0) * (vSu * lit + vSk * (0.20 + 0.22 * lit));
   gl_FragColor = vec4(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb)) * a, a);
@@ -3580,8 +3603,11 @@ void main() {
   } else if (part > 0.5) {   // a rotor turns about its hub
     float g = uTime * (0.95 + 0.12 * iB.z) + iB.z * TAU, cs = cos(g), sn = sin(g); l.yz = vec2((l.y - 1.0) * cs - l.z * sn + 1.0, (l.y - 1.0) * sn + l.z * cs); q.yz = vec2(q.y * cs - q.z * sn, q.y * sn + q.z * cs);
   }
-  // from far off the small things are not there: they come up as one leans in (the spacecraft always)
+  // from far off the small things are not there: they come up as a page's view comes down (the spacecraft always; in a
+  // headset all of them, always: nothing comes or goes there with the head)
+#ifdef PAGE
   if (iB.x < 4.5) s *= 1.0 - smoothstep(1.7, 2.5, length(toEye((modelMatrix * vec4(o, 1.0)).xyz)));
+#endif
   vec3 p = o + (f * l.x + n * l.y + z * l.z) * s; vec4 w = modelMatrix * vec4(p, 1.0);
   vP = p; vV = toEye(w.xyz); vN = f * q.x + n * q.y + z * q.z; vL = a.xyz; vM = vec3(m, iB.z, dot(uSun, z));
   vC = m > 6.5 && m < 8.5 ? iC.rgb : vec3(mod(a.w, 256.0), mod(floor(a.w / 256.0), 256.0), floor(a.w / 65536.0)) / 255.0;
@@ -3644,7 +3670,11 @@ void main() {
     if (iB.x > 3.0) vK.y = fract(uTime / 46.0 + iB.z);
   }
   p *= 1.00006; vec4 w = modelMatrix * vec4(p, 1.0); vP = p; vV = toEye(w.xyz); vS = vec2(-dot(uSun, f), dot(uSun, cross(f, n)));
-  float d = length(vV); vK.y *= iB.x < 3.0 ? up * (1.0 - smoothstep(0.9, 2.3, d)) : 1.0;
+  float d = 0.0;      // (from far off a page has no wakes; in a headset they are always there)
+#ifdef PAGE
+  d = length(vV);
+#endif
+  vK.y *= iB.x < 3.0 ? up * (1.0 - smoothstep(0.9, 2.3, d)) : 1.0;
   gl_Position = up * (2.4 - d) > 0.0 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fs: `
@@ -3695,7 +3725,9 @@ void main() {
     vec3 q; float k; place(q, f, o, k); float c = fract(t / 46.0 + iB.z), b = c < 0.60 ? fract(t / 5.75 + iB.z * 8.0) * 5.75 : 9.0, a = clamp((b - iB.w * 0.5) / 2.2, 0.0, 1.0); vec3 z = cross(f, n);
     o = q + (f * 0.44 + n * 0.09) * k + (f * 0.62 - z * 0.42 + n * (0.62 - 0.55 * a)) * k * (1.0 - 0.45 * iB.w) * (1.0 - exp(-a * 3.0)); r = k * (0.030 + 0.17 * sqrt(a)) * step(c, 0.60) * step(0.06, c); al = 0.60 * smoothstep(0.0, 0.05, a) * (1.0 - a); vK = vec4(a, iB.w * 9.0, 0.95, 1.0);
   }
+#ifdef PAGE
   al *= 1.0 - smoothstep(2.6, 4.2, length(toEye((modelMatrix * vec4(o, 1.0)).xyz))) * 0.6;
+#endif
   vQ = position.xy; vec3 p = o + (vx * vQ.x + vy * vQ.y) * r; vec4 w = modelMatrix * vec4(p, 1.0); vP = p; vO = o; vV = toEye(w.xyz); vR = vx; vU = vy; vK.w = vK.w > 0.5 ? -al : al;
   gl_Position = al > 0.002 && r > 0.0 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -3890,7 +3922,7 @@ const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":11},
 
 // ================================================================= TEXT ==
 // the story's words by key and language: src/text.json, pasted by the build (tools/engine/SPEC.md, "Translations as data (T1)")
-const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.nodes":{"en":"Nodes"},"ch.edges":{"en":"Edges"},"ch.degree":{"en":"Degree"},"ch.hubs":{"en":"Hubs"},"ch.paths":{"en":"Shortest paths"},"ch.betweenness":{"en":"Betweenness"},"ch.communities":{"en":"Communities"},"ch.robustness":{"en":"Robustness"},"ch.outro":{"en":"Recap"},"title.h":{"en":"The living network"},"title.lede":{"en":"network theory, told with the world's airline network"},"title.count":{"en":"{0} airports and {1} non-stop routes, where they really are, on a globe that lives: real relief, sea and clouds, day and night. Eight ideas, one story, then the network is yours to explore."},"nodes.h":{"en":"Nodes"},"nodes.node":{"en":"Every airport is a node: a single point in the network. These are all {0} airports with scheduled non-stop flights, each at its true position."},"nodes.rules":{"en":"A network doesn't care what its nodes are. People, web pages, power stations and proteins all follow the same rules."},"edges.h":{"en":"Edges"},"edges.edge":{"en":"A non-stop route between two airports is an edge, also called a link. London Heathrow to New York JFK is one edge."},"edges.all":{"en":"All together, {0} routes tie the airports into one network."},"edges.note":{"en":"Each route counts once, whichever way you fly it, so this network is undirected."},"degree.h":{"en":"Degree"},"degree.def":{"en":"A node's degree is its number of edges. Amsterdam has {0}: direct flights to {0} airports."},"degree.pillars":{"en":"A tower's height shows its airport's degree. The tallest towers are the great hubs."},"hubs.h":{"en":"Hubs and heavy tails"},"hubs.unequal":{"en":"Degrees are wildly unequal. {0} airports have only one or two routes, while {1} hubs have more than 128 each and take part in {2}% of all routes."},"hubs.caption":{"en":"Airports by number of routes"},"hubs.tail":{"en":"Few hubs, many spokes: a heavy-tailed degree distribution, a signature shared by many real networks, from the web to protein interactions."},"paths.h":{"en":"Shortest paths"},"paths.def":{"en":"A shortest path uses the fewest edges between two nodes."},"paths.example":{"en":"{0} to {1}: {2} km apart, yet only {3} flights."},"paths.flight":{"en":"flight"},"paths.flights":{"en":"flights"},"paths.caption":{"en":"Share of all airport pairs, by flights needed"},"paths.small":{"en":"On average any two airports are {0} flights apart, and {1}% of pairs need 6 or fewer: a small world. Even the most remote pair, {2} to {3}, needs only {4}."},"betweenness.h":{"en":"Betweenness"},"betweenness.def":{"en":"Betweenness counts how many shortest paths pass through a node: who sits between everyone else. Watch the towers switch from degree to betweenness."},"betweenness.atl":{"en":"Atlanta has {0} routes but ranks only #{1}, because most of them stay inside the US. Anchorage has just {2}, yet ranks #{3}: it is the bridge between remote Alaska and the rest of the world."},"communities.h":{"en":"Communities"},"communities.def":{"en":"Communities are groups of nodes linked densely to each other and sparsely to the rest. The Louvain algorithm found these from the route list alone. It never saw a map, yet it traced the world's regions."},"comm.more":{"en":"{0} smaller clusters"},"robustness.h":{"en":"Robustness"},"robustness.q":{"en":"What happens when airports close? Track the share of airport pairs that can still reach each other."},"robustness.caption":{"en":"of airport pairs still connected"},"robustness.random":{"en":"First we close 100 random airports: barely a dent. Most airports are small, so random failures rarely hit a hub."},"robustness.central":{"en":"Now we close the 100 most central airports, the ones with the highest betweenness."},"robustness.price":{"en":"Robust to random failure, fragile under targeted attack: the price of relying on hubs."},"outro.h":{"en":"The living network"},"outro.turn":{"en":"Now it's your turn. Search any airport, trace shortest paths, isolate communities, or close airports and watch what breaks."},"outro.go":{"en":"Explore the network"},"outro.credits":{"en":"Routes: OpenFlights.org (Open Database License), 2014 snapshot. Relief: NOAA ETOPO 2022. Land: NASA Blue Marble. Night lights: NASA Black Marble. Clouds: NASA VIIRS, 22 September 2024. Currents: NOAA. Sea ice: JAXA AMSR2 through NASA GIBS. Lakes: Natural Earth."},"lbl.anc":{"en":"#{0} with {1} routes"},"lbl.back":{"en":"round the back"},"tab.airport":{"en":"Airport"},"tab.path":{"en":"Paths"},"tab.hubs":{"en":"Hubs"},"tab.communities":{"en":"Communities"},"tab.closures":{"en":"Closures"},"tab.globe":{"en":"Globe"},"scene.world":{"en":"Globe"},"scene.world.about":{"en":"The world's airports and their routes."},"color.plain":{"en":"Plain"},"color.deg":{"en":"Routes"},"color.btw":{"en":"Betweenness"},"color.comm":{"en":"Communities"},"towers.off":{"en":"Off"},"towers.deg":{"en":"Routes"},"towers.btw":{"en":"Betweenness"},"mode.btw":{"en":"Most central first"},"mode.deg":{"en":"Most routes first"},"mode.rnd":{"en":"Random"},"bar.color":{"en":"Colour"},"bar.towers":{"en":"Towers"},"bar.lines":{"en":"Route lines"},"bar.lines.xr":{"en":"Lines"},"bar.zoom":{"en":"Zoom"},"bar.routes":{"en":"Route line brightness"},"n.route":{"en":"{0} route"},"n.routes":{"en":"{0} routes"},"n.airports":{"en":"{0} airports"},"n.more":{"en":"and {0} more"},"a.search":{"en":"An airport, or AMS to SYD"},"a.search.xr":{"en":"Search an airport or city"},"a.search.label":{"en":"Search airports or a route"},"a.miss":{"en":"No airport matches “{0}”. Try a three-letter code like LHR, or a city name."},"a.none":{"en":"Search above, or pick any airport on the globe, to see its routes, rank and reach. Drag to turn the globe, scroll or pinch to come closer; with Shift, or two fingers, a drag leans the view back."},"a.none.xr":{"en":"Point at any airport on the globe and pull the trigger (or pinch) to see its routes, rank and reach. Drag the globe to turn it, push the thumbstick to spin and zoom, hold the grip to move it (both grips: resize it)."},"a.routes":{"en":"Routes"},"a.routes.note":{"en":"its degree; rank {0} of {1}"},"a.btw":{"en":"Betweenness"},"a.btw.note":{"en":"of shortest paths between other airports pass through, rank {0}"},"a.comm":{"en":"Community"},"a.reach":{"en":"Reach"},"a.closed":{"en":"Closed"},"a.reach.avg":{"en":"{0} flights on average to {1} airports"},"a.reach.far":{"en":"farthest: {0} flights, to {1} {2}"},"a.reach.none":{"en":"No connections"},"a.findPath":{"en":"Find a path from here"},"a.reopen":{"en":"Reopen this airport"},"a.close":{"en":"Close this airport"},"a.direct.one":{"en":"Direct flight to {0} airport"},"a.direct":{"en":"Direct flights to {0} airports, biggest first"},"p.title":{"en":"Shortest paths"},"p.sub":{"en":"Fewest flights between any two airports. Closed airports are avoided."},"p.from":{"en":"From"},"p.to":{"en":"To"},"p.hint":{"en":"(pick on the globe)"},"p.search":{"en":"Search the airport for the end that is lit"},"p.go":{"en":"Find shortest path"},"p.ex.ushIks":{"en":"Ushuaia to Tiksi"},"p.ex.remote":{"en":"Most remote pair"},"p.ex.random":{"en":"Random pair"},"p.err.ends":{"en":"Pick two airports from the suggestions, for example AMS and SYD."},"p.err.same":{"en":"Pick two different airports."},"p.err.closed":{"en":"One of these airports is closed. Reopen it in Closures."},"p.err.none":{"en":"No route connects these airports."},"p.err.noneClosed":{"en":"No route connects these airports with the current closures."},"p.choose":{"en":"Choose two airports, or try one of the examples."},"p.choose.xr":{"en":"Point at two airports on the globe, or try one of the examples."},"p.flights.one":{"en":"{0} flight"},"p.flights":{"en":"{0} flights"},"p.km":{"en":"{0} and {1} are {2} km apart; this routing flies {3} km."},"p.count":{"en":"It is one of {0} equally short routes."},"p.only":{"en":"It is the only route this short."},"p.hop":{"en":"{0} to {1}"},"p.hop.km":{"en":"{0} km"},"p.more.one":{"en":"and {0} more flight"},"p.more":{"en":"and {0} more flights"},"h.title":{"en":"Hubs"},"h.sub":{"en":"The 32 biggest airports (1% of all) hold {0}% of all route ends."},"h.byDeg":{"en":"Most routes"},"h.byBtw":{"en":"Highest betweenness"},"h.head.deg":{"en":"Number of routes"},"h.head.btw":{"en":"Share of all shortest paths that pass through"},"h.marked":{"en":", with {0} marked"},"c.title":{"en":"Communities"},"c.sub":{"en":"A community is a group of airports with many routes among themselves and few to the rest. The list of routes alone gives {0} of them. Choose one to see it alone on the globe."},"c.note":{"en":"Found by the Louvain method (modularity {0}), which never sees a map."},"c.grouped":{"en":"Grouped together here"},"c.small":{"en":"Hubs {0}. {1}% of its routes stay inside."},"cl.title":{"en":"Closures"},"cl.sub":{"en":"Close airports and see how much of the network still hangs together."},"cl.closed":{"en":"Airports closed"},"cl.byHand":{"en":" plus {0} by hand"},"cl.pairs":{"en":"of airport pairs can still reach each other"},"cl.lcc":{"en":"Largest group"},"cl.lcc.note":{"en":"of airports in one connected piece"},"cl.lcc.xr":{"en":"{0}% of airports"},"cl.lost":{"en":"Routes lost"},"cl.of":{"en":"of {0}"},"cl.lost.xr":{"en":"{0} of {1}"},"cl.plot":{"en":"Connected pairs as airports close"},"cl.plot.btw":{"en":"Most central first"},"cl.plot.deg":{"en":"Most routes first"},"cl.plot.rnd":{"en":"Random"},"cl.plot.y":{"en":"Airport pairs still connected"},"cl.plot.y.xr":{"en":"Pairs still connected, 0 to 300 closed"},"cl.plot.y0":{"en":"0 closed"},"cl.plot.y1":{"en":"300 closed"},"cl.hand":{"en":"Closed by hand"},"cl.hand.none":{"en":"None yet. Use Close this airport on any airport."},"cl.reopen":{"en":"Reopen all airports"},"g.title":{"en":"The living globe"},"g.sub":{"en":"The sun, the weather and what moves. None of it changes the network."},"g.hour":{"en":"Time of day"},"g.hour.at":{"en":"{0} UTC, {1}"},"g.now":{"en":"Now"},"g.clouds":{"en":"Clouds"},"g.planes":{"en":"Planes"},"g.life":{"en":"Ships and small life"},"g.focus":{"en":"Focus on the network"},"g.hint":{"en":"The time is the time at Greenwich. Now puts the sun where it stands this moment."},"g.note":{"en":"Drawn larger than life: heights about 20 times, planes some thousand times. The planes fly the real routes, but to no timetable. The clouds are those of 22 September 2024."},"key.few":{"en":"Few"},"key.many.deg":{"en":"many routes"},"key.many.btw":{"en":"many shortest paths"},"key.tower.deg":{"en":"Height: routes"},"key.tower.btw":{"en":"Height: betweenness"},"ph.hint":{"en":"Tap an airport, pinch to zoom"},"tip.rank":{"en":"{0}, rank {1} of {2}"},"ph.search":{"en":"Search an airport or a route"},"back.story":{"en":"Back to the story"},"back.start":{"en":"Replay story"},"kbd.hint":{"en":"Search an airport by code or city"},"kbd.end":{"en":"Search the {0} airport"},"kbd.noun":{"en":"airport"},"kbd.tip":{"en":"Tip: type two codes with TO between them, like AMS TO SYD, to find a route."},"kbd.pair":{"en":"Press Find route for the shortest path between these two airports."},"kbd.go":{"en":"Find route"}}};
+const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.nodes":{"en":"Nodes"},"ch.edges":{"en":"Edges"},"ch.degree":{"en":"Degree"},"ch.hubs":{"en":"Hubs"},"ch.paths":{"en":"Shortest paths"},"ch.betweenness":{"en":"Betweenness"},"ch.communities":{"en":"Communities"},"ch.robustness":{"en":"Robustness"},"ch.outro":{"en":"Recap"},"title.h":{"en":"The living network"},"title.lede":{"en":"network theory, told with the world's airline network"},"title.count":{"en":"{0} airports and {1} non-stop routes, where they really are, on a globe that lives: real relief, sea and clouds, day and night. Eight ideas, one story, then the network is yours to explore."},"nodes.h":{"en":"Nodes"},"nodes.node":{"en":"Every airport is a node: a single point in the network. These are all {0} airports with scheduled non-stop flights, each at its true position."},"nodes.rules":{"en":"A network doesn't care what its nodes are. People, web pages, power stations and proteins all follow the same rules."},"edges.h":{"en":"Edges"},"edges.edge":{"en":"A non-stop route between two airports is an edge, also called a link. London Heathrow to New York JFK is one edge."},"edges.all":{"en":"All together, {0} routes tie the airports into one network."},"edges.note":{"en":"Each route counts once, whichever way you fly it, so this network is undirected."},"degree.h":{"en":"Degree"},"degree.def":{"en":"A node's degree is its number of edges. Amsterdam has {0}: direct flights to {0} airports."},"degree.pillars":{"en":"A tower's height shows its airport's degree. The tallest towers are the great hubs."},"hubs.h":{"en":"Hubs and heavy tails"},"hubs.unequal":{"en":"Degrees are wildly unequal. {0} airports have only one or two routes, while {1} hubs have more than 128 each and take part in {2}% of all routes."},"hubs.caption":{"en":"Airports by number of routes"},"hubs.tail":{"en":"Few hubs, many spokes: a heavy-tailed degree distribution, a signature shared by many real networks, from the web to protein interactions."},"paths.h":{"en":"Shortest paths"},"paths.def":{"en":"A shortest path uses the fewest edges between two nodes."},"paths.example":{"en":"{0} to {1}: {2} km apart, yet only {3} flights."},"paths.flight":{"en":"flight"},"paths.flights":{"en":"flights"},"paths.caption":{"en":"Share of all airport pairs, by flights needed"},"paths.small":{"en":"On average any two airports are {0} flights apart, and {1}% of pairs need 6 or fewer: a small world. Even the most remote pair, {2} to {3}, needs only {4}."},"betweenness.h":{"en":"Betweenness"},"betweenness.def":{"en":"Betweenness counts how many shortest paths pass through a node: who sits between everyone else. Watch the towers switch from degree to betweenness."},"betweenness.atl":{"en":"Atlanta has {0} routes but ranks only #{1}, because most of them stay inside the US. Anchorage has just {2}, yet ranks #{3}: it is the bridge between remote Alaska and the rest of the world."},"communities.h":{"en":"Communities"},"communities.def":{"en":"Communities are groups of nodes linked densely to each other and sparsely to the rest. The Louvain algorithm found these from the route list alone. It never saw a map, yet it traced the world's regions."},"comm.more":{"en":"{0} smaller clusters"},"robustness.h":{"en":"Robustness"},"robustness.q":{"en":"What happens when airports close? Track the share of airport pairs that can still reach each other."},"robustness.caption":{"en":"of airport pairs still connected"},"robustness.random":{"en":"First we close 100 random airports: barely a dent. Most airports are small, so random failures rarely hit a hub."},"robustness.central":{"en":"Now we close the 100 most central airports, the ones with the highest betweenness."},"robustness.price":{"en":"Robust to random failure, fragile under targeted attack: the price of relying on hubs."},"outro.h":{"en":"The living network"},"outro.turn":{"en":"Now it's your turn. Search any airport, trace shortest paths, isolate communities, or close airports and watch what breaks."},"outro.go":{"en":"Explore the network"},"outro.credits":{"en":"Routes: OpenFlights.org (Open Database License), 2014 snapshot. Relief: NOAA ETOPO 2022. Land: NASA Blue Marble. Night lights: NASA Black Marble. Clouds: NASA VIIRS, 22 September 2024. Currents: NOAA. Sea ice: JAXA AMSR2 through NASA GIBS. Lakes: Natural Earth."},"lbl.anc":{"en":"#{0} with {1} routes"},"lbl.back":{"en":"round the back"},"tab.airport":{"en":"Airport"},"tab.path":{"en":"Paths"},"tab.hubs":{"en":"Hubs"},"tab.communities":{"en":"Communities"},"tab.closures":{"en":"Closures"},"tab.globe":{"en":"Globe"},"scene.world":{"en":"Globe"},"scene.world.about":{"en":"The world's airports and their routes."},"color.plain":{"en":"Plain"},"color.deg":{"en":"Routes"},"color.btw":{"en":"Betweenness"},"color.comm":{"en":"Communities"},"towers.off":{"en":"Off"},"towers.deg":{"en":"Routes"},"towers.btw":{"en":"Betweenness"},"mode.btw":{"en":"Most central first"},"mode.deg":{"en":"Most routes first"},"mode.rnd":{"en":"Random"},"bar.color":{"en":"Colour"},"bar.towers":{"en":"Towers"},"bar.lines":{"en":"Route lines"},"bar.lines.xr":{"en":"Lines"},"bar.zoom":{"en":"Zoom"},"bar.routes":{"en":"Route line brightness"},"n.route":{"en":"{0} route"},"n.routes":{"en":"{0} routes"},"n.airports":{"en":"{0} airports"},"n.more":{"en":"and {0} more"},"a.search":{"en":"An airport, or AMS to SYD"},"a.search.xr":{"en":"Search an airport or city"},"a.search.label":{"en":"Search airports or a route"},"a.miss":{"en":"No airport matches “{0}”. Try a three-letter code like LHR, or a city name."},"a.none":{"en":"Search above, or pick any airport on the globe, to see its routes, rank and reach. Drag to turn the globe, scroll or pinch to come closer; with Shift, or two fingers, a drag leans the view back."},"a.none.xr":{"en":"Point at any airport on the globe and pull the trigger (or pinch) to see its routes, rank and reach. Drag the globe to turn it, push the thumbstick to spin and zoom, hold the grip to move it (both grips: resize it)."},"a.routes":{"en":"Routes"},"a.routes.note":{"en":"its degree; rank {0} of {1}"},"a.btw":{"en":"Betweenness"},"a.btw.note":{"en":"of shortest paths between other airports pass through, rank {0}"},"a.comm":{"en":"Community"},"a.reach":{"en":"Reach"},"a.closed":{"en":"Closed"},"a.reach.avg":{"en":"{0} flights on average to {1} airports"},"a.reach.far":{"en":"farthest: {0} flights, to {1} {2}"},"a.reach.one":{"en":"1 flight, to {0} {1}: no other airport is within reach"},"a.reach.far.one":{"en":"farthest: {0} flight, to {1} {2}"},"a.reach.none":{"en":"No connections"},"a.findPath":{"en":"Find a path from here"},"a.reopen":{"en":"Reopen this airport"},"a.close":{"en":"Close this airport"},"a.direct.one":{"en":"Direct flight to {0} airport"},"a.direct":{"en":"Direct flights to {0} airports, biggest first"},"p.title":{"en":"Shortest paths"},"p.sub":{"en":"Fewest flights between any two airports. Closed airports are avoided."},"p.from":{"en":"From"},"p.to":{"en":"To"},"p.hint":{"en":"(pick on the globe)"},"p.search":{"en":"Search the airport for the end that is lit"},"p.go":{"en":"Find shortest path"},"p.ex.ushIks":{"en":"Ushuaia to Tiksi"},"p.ex.remote":{"en":"Most remote pair"},"p.ex.random":{"en":"Random pair"},"p.err.ends":{"en":"Pick two airports from the suggestions, for example AMS and SYD."},"p.err.same":{"en":"Pick two different airports."},"p.err.closed":{"en":"One of these airports is closed. Reopen it in Closures."},"p.err.none":{"en":"No route connects these airports."},"p.err.noneClosed":{"en":"No route connects these airports with the current closures."},"p.choose":{"en":"Choose two airports, or try one of the examples."},"p.choose.xr":{"en":"Point at two airports on the globe, or try one of the examples."},"p.flights.one":{"en":"{0} flight"},"p.flights":{"en":"{0} flights"},"p.km":{"en":"{0} and {1} are {2} km apart; this routing flies {3} km."},"p.count":{"en":"It is one of {0} equally short routes."},"p.only":{"en":"It is the only route this short."},"p.hop":{"en":"{0} to {1}"},"p.hop.km":{"en":"{0} km"},"p.more.one":{"en":"and {0} more flight"},"p.more":{"en":"and {0} more flights"},"h.title":{"en":"Hubs"},"h.sub":{"en":"The 32 biggest airports (1% of all) hold {0}% of all route ends."},"h.byDeg":{"en":"Most routes"},"h.byBtw":{"en":"Highest betweenness"},"h.head.deg":{"en":"Number of routes"},"h.head.btw":{"en":"Share of all shortest paths that pass through"},"h.marked":{"en":", with {0} marked"},"c.title":{"en":"Communities"},"c.sub":{"en":"A community is a group of airports with many routes among themselves and few to the rest. The list of routes alone gives {0} of them. Choose one to see it alone on the globe."},"c.note":{"en":"Found by the Louvain method (modularity {0}), which never sees a map."},"c.grouped":{"en":"Grouped together here"},"c.small":{"en":"Hubs {0}. {1}% of its routes stay inside."},"cl.title":{"en":"Closures"},"cl.sub":{"en":"Close airports and see how much of the network still hangs together."},"cl.closed":{"en":"Airports closed"},"cl.byHand":{"en":" plus {0} by hand"},"cl.pairs":{"en":"of airport pairs can still reach each other"},"cl.lcc":{"en":"Largest group"},"cl.lcc.note":{"en":"of airports in one connected piece"},"cl.lcc.xr":{"en":"{0}% of airports"},"cl.lost":{"en":"Routes lost"},"cl.of":{"en":"of {0}"},"cl.lost.xr":{"en":"{0} of {1}"},"cl.plot":{"en":"Connected pairs as airports close"},"cl.plot.btw":{"en":"Most central first"},"cl.plot.deg":{"en":"Most routes first"},"cl.plot.rnd":{"en":"Random"},"cl.plot.y":{"en":"Airport pairs still connected"},"cl.plot.y.xr":{"en":"Pairs still connected, 0 to 300 closed"},"cl.plot.y0":{"en":"0 closed"},"cl.plot.y1":{"en":"300 closed"},"cl.hand":{"en":"Closed by hand"},"cl.hand.none":{"en":"None yet. Use Close this airport on any airport."},"cl.reopen":{"en":"Reopen all airports"},"g.title":{"en":"The living globe"},"g.sub":{"en":"The sun, the weather and what moves. None of it changes the network."},"g.hour":{"en":"Time of day"},"g.hour.at":{"en":"{0} UTC, {1}"},"g.now":{"en":"Now"},"g.clouds":{"en":"Clouds"},"g.planes":{"en":"Planes"},"g.life":{"en":"Ships and small life"},"g.focus":{"en":"Focus on the network"},"g.hint":{"en":"The time is the time at Greenwich. Now puts the sun where it stands this moment."},"g.note":{"en":"Drawn larger than life: heights about 20 times, planes some thousand times. The planes fly the real routes, but to no timetable. The clouds are those of 22 September 2024."},"key.few":{"en":"Few"},"key.many.deg":{"en":"many routes"},"key.many.btw":{"en":"many shortest paths"},"key.tower.deg":{"en":"Height: routes"},"key.tower.btw":{"en":"Height: betweenness"},"ph.hint":{"en":"Tap an airport, pinch to zoom"},"tip.rank":{"en":"{0}, rank {1} of {2}"},"ph.search":{"en":"Search an airport or a route"},"back.story":{"en":"Back to the story"},"back.start":{"en":"Replay story"},"kbd.hint":{"en":"Search an airport by code or city"},"kbd.end":{"en":"Search the {0} airport"},"kbd.noun":{"en":"airport"},"kbd.tip":{"en":"Tip: type two codes with TO between them, like AMS TO SYD, to find a route."},"kbd.pair":{"en":"Press Find route for the shortest path between these two airports."},"kbd.go":{"en":"Find route"}}};
 
 // the sets, in the order the build names them (src/build.mjs), written by the build (tools/engine/SPEC.md, "One list of sets")
 const SET_ORDER = ['world'];
@@ -4440,7 +4472,7 @@ const clockName = h => { const m = Math.round(h * 60) % 1440; return T('g.hour.a
 // small life and the network brought forward. Airports go by their index in the network
 const XDEF = {
   'closeMode closeK closed': { first: ['btw', 0, []], kind: ['str', 'int', 'int[]'], set: (m, k, c, ui) => setClosures(m, k, c, !!ui),
-    num: [null, { label: () => T('cl.closed'), min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => v + (X.closed.length ? T('cl.byHand', X.closed.length) : '') }, null],
+    num: [null, { label: () => T('cl.closed'), min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => { const n = X.closed.filter(i => !byCount(i, v)).length; return v + (n ? T('cl.byHand', n) : ''); } }, null],
     ok: (x, n) => (n === 'closeMode' ? MODES.some(m => m[0] === x) : n === 'closed' ? x.every(isAirport) && new Set(x).size === x.length : true) },
   sel: { first: -1, kind: 'int', ok: i => i === -1 || isAirport(i), set: i => selectAirport(i, false), param: 'world_sel' },
   pathEnds: { first: null, kind: 'int[]|null', ok: p => p.length === 2 && p.every(i => i === -1 || isAirport(i)), set: p => (p ? runPath(p[0], p[1], false) : xrClearPath()) },
@@ -4602,7 +4634,8 @@ function runPath(s, t, ui = true, draw = true, fly = ui) {
     for (let k = 0; k < L; k++) sfxAct('step', 'world', NET.code[X.path[k + 1]], { delay: 0.14 * k, force: true, pitch: Math.pow(2, 2 * k / 12), gain: 0.6 });
     sfxAct('ping', 'world', NET.code[X.path[L]], { delay: 0.14 * L + 0.05 });
   }
-  X.pathW = X.pathLon = null;
+  // (a path worked out again, or from another person's hand, keeps its daylight, or gets that of the side it is seen from)
+  X.pathW = null; if (!X.path || X.path.join() !== before || X.pathLon === null) X.pathLon = X.path && !XR.on ? pathView(X.path)[1] : null;
   if (fly && X.path) flyPath(X.path);
   if (draw) { renderAll(); updateExtraLabels(); }
 }
@@ -4669,13 +4702,16 @@ function xrSetPathEnd(i) {
   else { XR.pf = i; XR.pick = 'to'; }
   if (XR.pf >= 0 && XR.pt >= 0) runPath(XR.pf, XR.pt); else renderAll();
 }
-// the closures: the mode and how many close in its order, and those closed by hand (a list of airports)
+// the closures: the mode and how many close in its order, and those closed by hand (a list of airports); byCount: whether
+// the first k of the order hold an airport
+const closeOrd = () => (X.closeMode === 'btw' ? NET.btwOrd : X.closeMode === 'deg' ? NET.degOrd : PERM);
+const byCount = (i, k = X.closeK) => { const o = closeOrd(); for (let j = 0; j < k; j++) if (o[j] === i) return true; return false; };
 function setClosures(m, k, c, ui = true) { X.closeMode = m; X.closeK = clamp(Math.round(k), NUM.closeK.min, NUM.closeK.max); X.closed = c; updateClosures(ui); }
 const toggleClosed = i => setClosures(X.closeMode, X.closeK, X.closed.includes(i) ? X.closed.filter(j => j !== i) : X.closed.concat(i));
 function updateClosures(ui = true) {
   const n0 = removed.reduce((n, x) => n + x, 0);
   removed = new Uint8Array(NET.N);
-  const ord = X.closeMode === 'btw' ? NET.btwOrd : X.closeMode === 'deg' ? NET.degOrd : PERM;
+  const ord = closeOrd();
   for (let k = 0; k < X.closeK; k++) removed[ord[k]] = 1;
   X.closed.forEach(i => { removed[i] = 1; });
   // (sound effects: airports closing, or opening again)
@@ -4796,9 +4832,9 @@ const PANES = {
       { stats: [[T('a.routes'), `${deg[i]}`, T('a.routes.note', num(NET.degRank[i]), num(NET.N))],
         [T('a.btw'), `${(btw[i] * 100).toFixed(2)}%`, T('a.btw.note', num(NET.btwRank[i]))],
         [T('a.comm'), COMM_NAMES[comm[i]], '', commColor(comm[i])],
-        closed ? [T('a.reach'), T('a.closed')] : info.n > 1 ? [T('a.reach'), T('a.reach.avg', (info.sum / (info.n - 1)).toFixed(2), num(info.n - 1)), T('a.reach.far', info.farD, code[info.far], city[info.far])] : [T('a.reach'), T('a.reach.none')]] },
+        closed ? [T('a.reach'), T('a.closed')] : info.n === 2 ? [T('a.reach'), T('a.reach.one', code[info.far], city[info.far])] : info.n > 1 ? [T('a.reach'), T('a.reach.avg', (info.sum / (info.n - 1)).toFixed(2), num(info.n - 1)), T(info.farD === 1 ? 'a.reach.far.one' : 'a.reach.far', info.farD, code[info.far], city[info.far])] : [T('a.reach'), T('a.reach.none')]] },
       { chips: [{ id: 'apath', label: T('a.findPath'), act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
-        ...(closed && !X.closed.includes(i) ? [] : [{ id: 'aclose', label: closed ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }])], ...B },      // (one that the Closures tab's count has closed opens there)
+        ...(byCount(i) ? [] : [{ id: 'aclose', label: closed ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }])], ...B },      // (one that the Closures tab's count closes opens there)
       { head: T(deg[i] === 1 ? 'a.direct.one' : 'a.direct', deg[i]) },
       { chips: nb.slice(0, 48).map(j => ({ id: 'nb:' + j, label: code[j], act: () => selectAirport(j) })), only: 'page' },
       { note: T('n.more', nb.length - 48), when: () => nb.length > 48, only: 'page' },

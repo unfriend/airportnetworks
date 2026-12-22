@@ -21,7 +21,7 @@ const clockName = h => { const m = Math.round(h * 60) % 1440; return T('g.hour.a
 // small life and the network brought forward. Airports go by their index in the network
 const XDEF = {
   'closeMode closeK closed': { first: ['btw', 0, []], kind: ['str', 'int', 'int[]'], set: (m, k, c, ui) => setClosures(m, k, c, !!ui),
-    num: [null, { label: () => T('cl.closed'), min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => v + (X.closed.length ? T('cl.byHand', X.closed.length) : '') }, null],
+    num: [null, { label: () => T('cl.closed'), min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => { const n = X.closed.filter(i => !byCount(i, v)).length; return v + (n ? T('cl.byHand', n) : ''); } }, null],
     ok: (x, n) => (n === 'closeMode' ? MODES.some(m => m[0] === x) : n === 'closed' ? x.every(isAirport) && new Set(x).size === x.length : true) },
   sel: { first: -1, kind: 'int', ok: i => i === -1 || isAirport(i), set: i => selectAirport(i, false), param: 'world_sel' },
   pathEnds: { first: null, kind: 'int[]|null', ok: p => p.length === 2 && p.every(i => i === -1 || isAirport(i)), set: p => (p ? runPath(p[0], p[1], false) : xrClearPath()) },
@@ -176,7 +176,8 @@ function runPath(s, t, ui = true, draw = true, fly = ui) {
     for (let k = 0; k < L; k++) sfxAct('step', 'world', NET.code[X.path[k + 1]], { delay: 0.14 * k, force: true, pitch: Math.pow(2, 2 * k / 12), gain: 0.6 });
     sfxAct('ping', 'world', NET.code[X.path[L]], { delay: 0.14 * L + 0.05 });
   }
-  X.pathW = X.pathLon = null;
+  // (a path worked out again, or from another person's hand, keeps its daylight, or gets that of the side it is seen from)
+  X.pathW = null; if (!X.path || X.path.join() !== before || X.pathLon === null) X.pathLon = X.path && !XR.on ? pathView(X.path)[1] : null;
   if (fly && X.path) flyPath(X.path);
   if (draw) { renderAll(); updateExtraLabels(); }
 }
@@ -243,13 +244,16 @@ function xrSetPathEnd(i) {
   else { XR.pf = i; XR.pick = 'to'; }
   if (XR.pf >= 0 && XR.pt >= 0) runPath(XR.pf, XR.pt); else renderAll();
 }
-// the closures: the mode and how many close in its order, and those closed by hand (a list of airports)
+// the closures: the mode and how many close in its order, and those closed by hand (a list of airports); byCount: whether
+// the first k of the order hold an airport
+const closeOrd = () => (X.closeMode === 'btw' ? NET.btwOrd : X.closeMode === 'deg' ? NET.degOrd : PERM);
+const byCount = (i, k = X.closeK) => { const o = closeOrd(); for (let j = 0; j < k; j++) if (o[j] === i) return true; return false; };
 function setClosures(m, k, c, ui = true) { X.closeMode = m; X.closeK = clamp(Math.round(k), NUM.closeK.min, NUM.closeK.max); X.closed = c; updateClosures(ui); }
 const toggleClosed = i => setClosures(X.closeMode, X.closeK, X.closed.includes(i) ? X.closed.filter(j => j !== i) : X.closed.concat(i));
 function updateClosures(ui = true) {
   const n0 = removed.reduce((n, x) => n + x, 0);
   removed = new Uint8Array(NET.N);
-  const ord = X.closeMode === 'btw' ? NET.btwOrd : X.closeMode === 'deg' ? NET.degOrd : PERM;
+  const ord = closeOrd();
   for (let k = 0; k < X.closeK; k++) removed[ord[k]] = 1;
   X.closed.forEach(i => { removed[i] = 1; });
   // (sound effects: airports closing, or opening again)
@@ -370,9 +374,9 @@ const PANES = {
       { stats: [[T('a.routes'), `${deg[i]}`, T('a.routes.note', num(NET.degRank[i]), num(NET.N))],
         [T('a.btw'), `${(btw[i] * 100).toFixed(2)}%`, T('a.btw.note', num(NET.btwRank[i]))],
         [T('a.comm'), COMM_NAMES[comm[i]], '', commColor(comm[i])],
-        closed ? [T('a.reach'), T('a.closed')] : info.n > 1 ? [T('a.reach'), T('a.reach.avg', (info.sum / (info.n - 1)).toFixed(2), num(info.n - 1)), T('a.reach.far', info.farD, code[info.far], city[info.far])] : [T('a.reach'), T('a.reach.none')]] },
+        closed ? [T('a.reach'), T('a.closed')] : info.n === 2 ? [T('a.reach'), T('a.reach.one', code[info.far], city[info.far])] : info.n > 1 ? [T('a.reach'), T('a.reach.avg', (info.sum / (info.n - 1)).toFixed(2), num(info.n - 1)), T(info.farD === 1 ? 'a.reach.far.one' : 'a.reach.far', info.farD, code[info.far], city[info.far])] : [T('a.reach'), T('a.reach.none')]] },
       { chips: [{ id: 'apath', label: T('a.findPath'), act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
-        ...(closed && !X.closed.includes(i) ? [] : [{ id: 'aclose', label: closed ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }])], ...B },      // (one that the Closures tab's count has closed opens there)
+        ...(byCount(i) ? [] : [{ id: 'aclose', label: closed ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }])], ...B },      // (one that the Closures tab's count closes opens there)
       { head: T(deg[i] === 1 ? 'a.direct.one' : 'a.direct', deg[i]) },
       { chips: nb.slice(0, 48).map(j => ({ id: 'nb:' + j, label: code[j], act: () => selectAirport(j) })), only: 'page' },
       { note: T('n.more', nb.length - 48), when: () => nb.length > 48, only: 'page' },

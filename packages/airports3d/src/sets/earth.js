@@ -61,7 +61,7 @@ float seaFace(vec3 p, vec3 wd, vec3 to, vec3 fl, float wide, float far, out vec3
 `;
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
   // (the near ground, sets/near.js: the same program draws its mesh, disc 1, and cuts the coarse one out where that stands)
-  const near = PAGE && !LG.SMALL ? NEAR.make(W) : null;
+  const near = PAGE && !LG.SMALL && parseInt(THREE.REVISION, 10) > 150 ? NEAR.make(W) : null;      // (r128 cannot draw into two pictures at once)
   const surfPage = disc => mat('ground', {
     defines: Object.assign({ MEAN: (Math.log2(LG.F) - 7).toFixed(1), SIZES: LG.SMALL ? 3 : 4 }, near ? { NEAR: 1 } : {}),      // (gullies, streets and swells of so many sizes: a phone does without the finest)
     uniforms: Object.assign({ uComm: UM, uMoon: MOON, uDisc: { value: disc } }, near && near.u),
@@ -266,10 +266,12 @@ void main() {
     vec3 cur = textureCube(tFlow, p).rgb * 2.0 - 1.0, lean; float far0 = (textureLod(tDat, p + e * 0.004, 2.0).b - textureLod(tDat, p - e * 0.004, 2.0).b), far1 = (textureLod(tDat, p + nn * 0.004, 2.0).b - textureLod(tDat, p - nn * 0.004, 2.0).b);
     vec3 to = -(e * far0 + nn * far1); to *= (1.0 - smoothstep(0.02, 0.40, coast)) / max(length(to), 0.02);
     float r2 = seaFace(p, wd, to, e * cur.x + nn * cur.y, wide, smoothstep(0.3, 1.3, dist), lean); vec3 sn = normalize(p + lean);
+    // (seen whole, the glint has no round edge: broad patches of wind spread it wide and dim, calms between them hold it small and bright)
+    float afar = smoothstep(0.35, 1.4, dist); r2 *= mix(1.0, mix(0.62, 1.7, smoothstep(-0.34, 0.34, texture(tVol, SPIN * p * 2.7 + uTime * 0.0022).a + texture(tVol, SPUN * p * 6.7 - uTime * 0.0044).a - 1.0)), afar);
     vec2 a = shine(sn, uSun, v, r2, low), b = shine(sn, uMoon, v, r2 + 0.03, low);
     float l = -log2(wide * 1.1), l0 = floor(l), gl = mix(glitter(SPIN * p * exp2(l0), uTime * 1.7), glitter(SPUN * p * exp2(l0 + 1.0), uTime * 1.7), l - l0); gl = mix(1.0, gl, clamp(0.04 + 0.04 * a.y, 0.0, 0.10 + 0.06 * near));
     // (seen whole, the Earth's glint is a silver sheen with one small bright heart, not a lamp: weaker, and falling off all the way)
-    float afar = smoothstep(0.35, 1.4, dist), sheen = mix(0.88, 0.16 + 0.36 * exp(-1.6 * a.y), afar);
+    float sheen = mix(0.88, 0.16 + 0.36 * exp(-1.6 * a.y), afar);
     seaC += (sun * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * a.x / (1.0 + 2.0 * a.x) * sheen * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0 * mix(1.0, 0.6, afar)) * wet * (1.0 - 0.88 * stepped);
   }
   // a harbour town's light on the water before it
@@ -312,17 +314,17 @@ void main() {
   const surfLean = () => mat('ground', {
     uniforms: { uComm: UM, uMoon: MOON },
     vs: LG.LIGHT_AT + `
-attribute float aH; varying highp vec3 vP, vV; varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
+attribute float aH; varying highp vec3 vP, vV; varying vec3 vSu, vSk; varying vec4 vHz;
 void main() {
   vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
   vP = position * (1.0 + aH); vV = toEye(w.xyz); float mu = dot(position, uSun), d = length(vV);      // (the raised place: the noise asked there does not run down the slopes)
-  vSu = sunLight(mu); vSk = skyLight(mu); vHz = air(position, vV / d, mu, aH); vN = 1.0 - smoothstep(0.25, 1.3, d);
+  vSu = sunLight(mu); vSk = skyLight(mu); vHz = air(position, vV / d, mu, aH);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fs: `
 uniform samplerCube tCol, tDat, tSky, tComm; uniform float uComm; uniform vec3 uMoon; varying highp vec3 vP, vV;
 precision mediump float;
-varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
+varying vec3 vSu, vSk; varying vec4 vHz;
 ${TURNS}void main() {
   highp vec3 p = vP, hv = normalize(vV); vec3 v = hv, P = p, S = uSun;
   vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0)), nn = cross(P, e);
@@ -336,9 +338,9 @@ ${TURNS}void main() {
   if (mu > 0.0) { highp vec3 cs = cloudAt(p + (uSun - p * hmu) * (0.0105 / max(hmu, 0.16))); shade = 1.0 - 0.62 * smoothstep(0.08, 0.85, cloudy(textureCubeLodEXT(tSky, cs, max(lod + 5.0, 0.0)).b, cs)) * smoothstep(0.0, 0.12, mu); }
   vec3 land = vec3(0.0), seaC = vec3(0.0), n = P;
   if (sea < 1.0) {
-    vec3 alb = mix(raw * (1.0 + (n2.a - 0.5) * 0.35 * vN), vec3(0.094, 0.091, 0.086), clamp(s.r * 0.75 - 0.24, 0.0, 0.5));      // (a town by day: a pale stain)
+    vec3 alb = mix(raw * (1.0 + (n2.a - 0.5) * 0.35), vec3(0.094, 0.091, 0.086), clamp(s.r * 0.75 - 0.24, 0.0, 0.5));      // (a town by day: a pale stain)
     alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
-    n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (n2.rgb - 0.5) * 0.5 * vN * (0.15 + slope));
+    n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (n2.rgb - 0.5) * 0.5 * (0.15 + slope));
     float lit0 = 0.5 + 0.5 * dot(n, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade) + vSk * (0.75 + 0.25 * dot(n, P)) + ml * (0.10 + lit0 * lit0 * lit0));
   }
   if (sea > 0.0) {
@@ -347,12 +349,13 @@ ${TURNS}void main() {
     float shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0), ice = shoal * smoothstep(0.74, 0.81, abs(P.y)) * smoothstep(0.14, 0.32, raw.r), wet = 1.0 - ice;
     highp float T = uTime * 0.0022; vec4 big = textureLod(tVol, SPIN * p * 2.7 + T, max(lod + 1.4, 0.9)); highp vec3 q = p + cross(P, big.rgb - 0.5) * 0.022;
     vec4 mid = textureLod(tVol, SPUN * q * 6.7 - T * 2.0, lod + 2.75), fine = textureLod(tVol, q * SPIN * (57.0 + 1.1 * sin(uTime * 0.13)) + T * 8.0, lod + 5.8);      // (it goes through the volume as much as along it: the pattern changes where it is, it does not slide)
-    float wind = smoothstep(0.26, 0.70, big.a * 0.42 + mid.a * 0.43 + fine.a * 0.15), thread = 1.0 - smoothstep(0.0, 0.07, abs(mid.a - 0.42)), r2 = mix(0.025, 0.043, wind) * (1.0 - 0.20 * thread * big.a) * (0.73 + 0.54 * fine.a);
+    float wind = smoothstep(0.26, 0.70, big.a * 0.42 + mid.a * 0.43 + fine.a * 0.15), thread = 1.0 - smoothstep(0.0, 0.07, abs(mid.a - 0.42)), r2 = mix(0.025, 0.043, wind) * (1.0 - 0.20 * thread * big.a) * (0.73 + 0.54 * fine.a), afar = smoothstep(0.35, 1.4, length(vV));
+    r2 *= mix(1.0, mix(0.62, 1.7, smoothstep(-0.34, 0.34, big.a + mid.a - 1.0)), afar);      // (seen whole the glint has no round edge: wide and dim where the wind blows, small and bright in the calms)
     // the sun shines back from it, by night faintly the moon
     bool day = mu > -0.02; highp vec3 to = day ? uSun : uMoon, h = normalize(to + hv); vec3 lean = (fine.rgb - 0.5) * 0.035; highp float nh = max(dot(normalize(P + lean - P * dot(lean, P)), h), 0.05), c2 = nh * nh;
     float f2 = 1.0 - max(dot(vec3(h), v), 0.0), f4 = f2 * f2, vz = max(dot(P, v), 0.0), fz = 1.0 - vz;
-    float off = (1.0 - c2) / (c2 * r2), afar = smoothstep(0.15, 0.95, length(vV));      // (seen whole: a silver sheen with a small bright heart, as on a page)
-    float glint = exp(-off) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz)) * mix(1.0, 0.20 + 0.38 * exp(-1.6 * off), afar);
+    float off = (1.0 - c2) / (c2 * r2);
+    float glint = exp(-off) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz)) ; glint = 1.25 * glint / (1.0 + 2.0 * glint) * mix(0.88, 0.16 + 0.36 * exp(-1.6 * off), afar);      // (a silver sheen with a small bright heart, never a lamp: as on a page)
     // its own colour: nearly black blue over the deep, greener over the shelves, the banks' own milk and turquoise
     vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), 1.0 - smoothstep(0.27, 0.52, s.g)) * (0.70 + 0.60 * big.a) * 0.66;
     water = mix(water, raw * mix(vec3(0.92, 0.80, 0.74), vec3(1.0), ice), shoal); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
@@ -452,26 +455,26 @@ void main() {
     defines: { C0: C0.toFixed(6), CT: CT.toFixed(6) },
     more: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
     vs: LG.LIGHT_AT + LG.CLOUDY + `
-varying highp vec3 vX, vW, vT; varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
+varying highp vec3 vX, vW, vT; varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
 void main() {
   vec3 q = position * (C0 + CT); vec4 w = modelMatrix * vec4(q, 1.0); vec3 V = toEye(w.xyz); float d = length(V), mu = dot(position, uSun);
   vX = cloudAt(q); vW = cloudAt(V); vec3 s = cloudAt(uSun), n = cloudAt(position), t = s - n * dot(s, n); vT = t * (0.0035 / max(length(t), 0.05));
   vSu = sunLight(mu) * (0.10 + 0.90 * smoothstep(-0.04, 0.55, mu)) * 0.56; vSk = skyLight(mu); vHz = air(position, V / d, mu, 0.014);
-  vN = vec2(1.0 - smoothstep(0.35, 1.3, d), 1.0 - smoothstep(0.05, 0.75, mu)) ;
+  vN = 1.0 - smoothstep(0.05, 0.75, mu);
   gl_Position = projectionMatrix * viewMatrix * w; }`,
     fs: `
 uniform samplerCube tSky; varying highp vec3 vX, vW, vT;
 precision mediump float;
-varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
+varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
 void main() {
   highp vec3 v = normalize(vW); highp float b = dot(vX, v), q = b * b - ((C0 + CT) * (C0 + CT) - C0 * C0), gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr;
   highp vec3 xm = vX - v * (way * 0.45);
-  highp float low0 = sqrt(max(dot(vX, vX) - b * b, 0.0)); float side = clamp((low0 - C0) / CT, 0.0, 1.0), sunk = smoothstep(0.9900, 1.0015, low0) * vN.x, g = gr, thick = clamp(way * (0.7 / CT), 1.0, 4.0);
+  highp float low0 = sqrt(max(dot(vX, vX) - b * b, 0.0)); float side = clamp((low0 - C0) / CT, 0.0, 1.0), sunk = smoothstep(0.9900, 1.0015, low0), g = gr, thick = clamp(way * (0.7 / CT), 1.0, 4.0);
   float c1 = cloudy(textureCube(tSky, xm, 2.0 * side).b, xm);
   highp vec3 dp = fwidth(xm); float lod = log2(max(max(dp.x, dp.y), dp.z) * 48.0 * 24.0);
-  if (vN.x > 0.01) c1 = clamp(c1 + (textureLod(tVol, xm * 24.0 - uTime * 0.0030, lod).a - 0.5) * 0.85 * vN.x * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
+  c1 = clamp(c1 + (textureLod(tVol, xm * 24.0 - uTime * 0.0030, lod).a - 0.5) * 0.85 * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
   float c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), r1 = c1 - cloudy(textureCube(tSky, xm + vT, 0.6 + 2.0 * side).b, xm);
-  float a = 1.0 - exp(-3.1 * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + 1.45 * vN.y) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
+  float a = 1.0 - exp(-3.1 * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + 1.45 * vN) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
   a *= uA * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0)) * (1.0 - 0.93 * sunk);
   vec3 c = vec3(0.97, 0.98, 1.0) * (vSu * lit + vSk * (0.20 + 0.22 * lit));
   gl_FragColor = vec4(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb)) * a, a);

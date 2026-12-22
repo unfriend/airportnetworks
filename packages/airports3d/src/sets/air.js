@@ -56,30 +56,44 @@ const LG = (() => {
       }
     }
     if (vol.k < 2 * N) return false;
-    const t = L.vol = new THREE.Data3DTexture(vol.data, N, N, N);
+    const t = L.vol = new (THREE.Data3DTexture || THREE.DataTexture3D)(vol.data, N, N, N);      // (its name in r128)
     t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
     vol.h = vol.G = null; return true;
   }
 
   // ---- the maps
-  const file = f => { L.open++; return fetch(pkgUrl('data/' + f)).then(r => { if (!r.ok) throw new Error(f + ': HTTP ' + r.status); return r; }); };
-  const done = () => { L.open--; }, bad = e => { L.open--; L.err = L.err || e; console.warn('the living globe: ' + (e.message || e)); };
-  function cube(name, size) {
-    Promise.all([0, 1, 2, 3, 4, 5].map(f => file(`${name}${size}-${f}.avif`).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then(m => { done(); return m; }, e => { bad(e); return null; }))).then(m => {
-      if (m.some(x => !x)) return;
-      const t = new THREE.CubeTexture(m); t.name = 'globe ' + name; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true;
-      L.tex[name] = t;
+  // (a file that fails is asked for twice more, 0.8 s apart; without its colours or its lie of the land the globe would be
+  // black, so then the story says that it could not start; without any of the others it stands, plainer)
+  const late = [];
+  function take(f, use, need, left = 2) {
+    L.open++;
+    fetch(pkgUrl('data/' + f)).then(r => { if (!r.ok) throw new Error(f + ': HTTP ' + r.status); return r; }).then(use).then(() => { L.open--; }, e => {
+      L.open--; if (left) { late.push({ at: performance.now() + 800, go: () => take(f, use, need, left - 1) }); return; }
+      if (need) L.failed = e; console.warn('the living globe: ' + (e.message || e));
     });
   }
+  function cube(name, size, need) {
+    const m = []; let n = 0;
+    for (let f = 0; f < 6; f++) take(`${name}${size}-${f}.avif`, r => r.blob().then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then(x => {
+      m[f] = x; if (++n < 6) return;
+      const t = new THREE.CubeTexture(m); t.name = 'globe ' + name; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true;
+      L.tex[name] = t;
+    }), need);
+  }
   function ground() {
-    file('ground.bin').then(r => r.arrayBuffer()).then(b => { L.ground = b; done(); }, bad);
-    file('relief.bin').then(r => r.arrayBuffer()).then(b => { L.relief = new Uint8Array(b); done(); }, bad);
-    file('ports.bin').then(r => r.arrayBuffer()).then(b => { L.ports = new Uint16Array(b); done(); }, bad);
+    take('ground.bin', r => r.arrayBuffer().then(b => { L.ground = b; }));
+    take('relief.bin', r => r.arrayBuffer().then(b => { L.relief = new Uint8Array(b); }));
+    take('ports.bin', r => r.arrayBuffer().then(b => { L.ports = new Uint16Array(b); }));
+  }
+  function here() {
+    if (L.failed) throw L.failed;
+    const now = performance.now(); for (let i = late.length - 1; i >= 0; i--) if (now > late[i].at) late.splice(i, 1)[0].go();
+    return !L.open && !late.length;
   }
   const JOBS = [
-    () => { cube('col', F); cube('dat', F); cube('sky', F); cube('flow', 256); cube('comm', 256); ground(); return true; },
+    () => { cube('col', F, true); cube('dat', F, true); cube('sky', F); cube('flow', 256); cube('comm', 256); ground(); return true; },
     volStep,
-    () => !L.open,
+    here,
     () => {   // the ground's mesh: directions folded onto an octahedron, heights, triangles
       if (!L.ground) return true;
       const h = new Uint32Array(L.ground, 0, 2), n = h[0], m = h[1], a = new Int16Array(L.ground, 8, n * 3), u = new Uint16Array(L.ground, 8, n * 3), P = new Float32Array(n * 3), H = new Float32Array(n);
@@ -153,7 +167,8 @@ vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, mi
 float hash1(float n) { return fract(sin(n) * 43758.5453); }
 `;
   // the vertex side: the way to the eye, in the globe's frame (vV), the same whether the globe is turned, scaled or held
-  const TOEYE = 'vec3 toEye(vec3 wp) { return (cameraPosition - wp) * mat3(modelMatrix); }\n';
+  // (from a place to the eye, in the globe's own radii: the globe is another size in a headset, and a turned back matrix has that size in it once more)
+  const TOEYE = 'vec3 toEye(vec3 wp) { return (cameraPosition - wp) * mat3(modelMatrix) / dot(modelMatrix[0].xyz, modelMatrix[0].xyz); }\n';
 
   function make(K, set) {
     const U = { uSun: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uA: set.uA, uDim: { value: 0 }, uCl: { value: new THREE.Vector2(1, 0) }, uThin: { value: new THREE.Vector2(1, 1) }, uClear: { value: new THREE.Vector4(1, 0, 0, 0) }, uClearR: { value: 1 }, tVol: { value: L.vol },

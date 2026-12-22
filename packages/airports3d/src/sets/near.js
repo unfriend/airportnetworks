@@ -150,9 +150,13 @@ void main() {
     }
     // (its pictures read, off the page's own thread; let go once they are on the card)
     function read(t) {
-      if (t.busy || t.pic) return; t.busy = true; const n = new Uint32Array(t.buf, 0, 4), a = []; let o = 16;
-      for (let k = 0; k < 4; k++) { a.push(createImageBitmap(new Blob([new Uint8Array(t.buf, o, n[k])], { type: 'image/avif' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })); o += n[k]; }
-      Promise.all(a).then(p => { t.pic = gone ? null : p; t.busy = false; }, e => { t.busy = false; t.state = -1; t.buf = null; console.warn('the near ground: ' + (e.message || e)); });
+      if (t.busy || t.pic || t.state < 0) return; t.busy = true; const a = [];      // (state -1: a tile that cannot be read; the ground does without it)
+      const lost = e => { t.busy = false; t.state = -1; t.buf = null; console.warn('the near ground: ' + (e.message || e)); };
+      try {
+        const n = new Uint32Array(t.buf, 0, 4); let o = 16;
+        for (let k = 0; k < 4; k++) { a.push(createImageBitmap(new Blob([new Uint8Array(t.buf, o, n[k])], { type: 'image/avif' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })); o += n[k]; }
+      } catch (e) { for (const p of a) p.catch(() => {}); lost(e); return; }
+      Promise.all(a).then(p => { t.pic = gone ? null : p; t.busy = false; }, lost);
     }
     let held = null;      // (the tile whose texels are on the card)
     function load(t) {
@@ -207,9 +211,10 @@ void main() {
         mixing = Math.min(1, mixing + dt / 0.5); if (mixing >= 1) { A = 1 - A; mixing = 0; back = false; f.has.clear(); }
       } else if (back || (moved && !coming)) {      // it is drawn, unseen: what the first has at once, a tile a frame
         if (!back) { back = true; start(r, g, _d); }
-        let t = null; for (const [x, k] of f.has) if (k === 1 && !g.has.get(x) && x.c.dot(g.c) > Math.cos(REACH + 0.18)) { t = x; break; }
+        let t = null; for (const [x, k] of f.has) if (k === 1 && x.state === 2 && !g.has.get(x) && x.c.dot(g.c) > Math.cos(REACH + 0.18)) { t = x; break; }
         if (t) { if (held === t || t.pic) put(r, t, g, 1); else read(t); } else { shine(r, g, 1); if (++lit > 3) { lit = 0; mixing = 1e-3; } }
       } else {      // a tile that is here and not yet in the picture grows into it
+        if (coming && coming.state < 0) coming = null;
         if (!coming) { coming = next(f); came = 0; }
         if (coming) {
           const t = coming; if (!(held === t || t.pic)) read(t); else { const d = Math.min(1, dt / 0.35), left = 1 - came; came = Math.min(1, came + d); put(r, t, f, left > d ? d / left : 1); if (came >= 1) coming = null; ease = 0.8; }

@@ -390,8 +390,11 @@ void main() {
   } else if (part > 0.5) {   // a rotor turns about its hub
     float g = uTime * (0.95 + 0.12 * iB.z) + iB.z * TAU, cs = cos(g), sn = sin(g); l.yz = vec2((l.y - 1.0) * cs - l.z * sn + 1.0, (l.y - 1.0) * sn + l.z * cs); q.yz = vec2(q.y * cs - q.z * sn, q.y * sn + q.z * cs);
   }
-  // from far off the small things are not there: they come up as one leans in (the spacecraft always)
+  // from far off the small things are not there: they come up as a page's view comes down (the spacecraft always; in a
+  // headset all of them, always: nothing comes or goes there with the head)
+#ifdef PAGE
   if (iB.x < 4.5) s *= 1.0 - smoothstep(1.7, 2.5, length(toEye((modelMatrix * vec4(o, 1.0)).xyz)));
+#endif
   vec3 p = o + (f * l.x + n * l.y + z * l.z) * s; vec4 w = modelMatrix * vec4(p, 1.0);
   vP = p; vV = toEye(w.xyz); vN = f * q.x + n * q.y + z * q.z; vL = a.xyz; vM = vec3(m, iB.z, dot(uSun, z));
   vC = m > 6.5 && m < 8.5 ? iC.rgb : vec3(mod(a.w, 256.0), mod(floor(a.w / 256.0), 256.0), floor(a.w / 65536.0)) / 255.0;
@@ -454,7 +457,11 @@ void main() {
     if (iB.x > 3.0) vK.y = fract(uTime / 46.0 + iB.z);
   }
   p *= 1.00006; vec4 w = modelMatrix * vec4(p, 1.0); vP = p; vV = toEye(w.xyz); vS = vec2(-dot(uSun, f), dot(uSun, cross(f, n)));
-  float d = length(vV); vK.y *= iB.x < 3.0 ? up * (1.0 - smoothstep(0.9, 2.3, d)) : 1.0;
+  float d = 0.0;      // (from far off a page has no wakes; in a headset they are always there)
+#ifdef PAGE
+  d = length(vV);
+#endif
+  vK.y *= iB.x < 3.0 ? up * (1.0 - smoothstep(0.9, 2.3, d)) : 1.0;
   gl_Position = up * (2.4 - d) > 0.0 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fs: `
@@ -505,7 +512,9 @@ void main() {
     vec3 q; float k; place(q, f, o, k); float c = fract(t / 46.0 + iB.z), b = c < 0.60 ? fract(t / 5.75 + iB.z * 8.0) * 5.75 : 9.0, a = clamp((b - iB.w * 0.5) / 2.2, 0.0, 1.0); vec3 z = cross(f, n);
     o = q + (f * 0.44 + n * 0.09) * k + (f * 0.62 - z * 0.42 + n * (0.62 - 0.55 * a)) * k * (1.0 - 0.45 * iB.w) * (1.0 - exp(-a * 3.0)); r = k * (0.030 + 0.17 * sqrt(a)) * step(c, 0.60) * step(0.06, c); al = 0.60 * smoothstep(0.0, 0.05, a) * (1.0 - a); vK = vec4(a, iB.w * 9.0, 0.95, 1.0);
   }
+#ifdef PAGE
   al *= 1.0 - smoothstep(2.6, 4.2, length(toEye((modelMatrix * vec4(o, 1.0)).xyz))) * 0.6;
+#endif
   vQ = position.xy; vec3 p = o + (vx * vQ.x + vy * vQ.y) * r; vec4 w = modelMatrix * vec4(p, 1.0); vP = p; vO = o; vV = toEye(w.xyz); vR = vx; vU = vy; vK.w = vK.w > 0.5 ? -al : al;
   gl_Position = al > 0.002 && r > 0.0 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0);
 }`,

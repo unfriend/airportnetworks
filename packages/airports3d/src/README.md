@@ -72,13 +72,13 @@ globe on a table, without tipping it towards a pole (`orbitDrag`).
 | Hand | What it does |
 | --- | --- |
 | drag; a finger | turns the globe; let go while moving, it runs on a little |
-| wheel; pinch | closer and further (0.05 to 5 radii), towards the pointer |
+| wheel; pinch | closer and further (0.1 to 5 radii), towards the pointer |
 | Shift and drag, the right button; two fingers up or down | leans the view back |
 | Shift and drag sideways; two fingers turning | turns the view round the place |
 | double click | comes down there |
 | the arrows, + and - (Shift: leaning) | the same from the keyboard |
 
-The view leans back by itself as it comes down (`leanAt`: upright from 2.8 radii, 70 degrees at 0.05), so the way to a pick
+The view leans back by itself as it comes down (`leanAt`: upright from 2.8 radii, 70 degrees at 0.1), so the way to a pick
 ends at the runway with the horizon in the picture. Near the ground the camera stands on the land (`handGround`): it never
 goes into a mountain, leans less where one would hide the place, and draws the lit routes thinner.
 

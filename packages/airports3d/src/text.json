@@ -97,6 +97,8 @@
     "a.closed": { "en": "Closed" },
     "a.reach.avg": { "en": "{0} flights on average to {1} airports" },
     "a.reach.far": { "en": "farthest: {0} flights, to {1} {2}" },
+    "a.reach.one": { "en": "1 flight, to {0} {1}: no other airport is within reach" },
+    "a.reach.far.one": { "en": "farthest: {0} flight, to {1} {2}" },
     "a.reach.none": { "en": "No connections" },
     "a.findPath": { "en": "Find a path from here" },
     "a.reopen": { "en": "Reopen this airport" },
