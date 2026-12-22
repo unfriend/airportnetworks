@@ -5,7 +5,8 @@
 //   cap     the cut drawn by back faces against rays worked out here, pixel by pixel, for two eyes: balls, a pipe, thin
 //           walls, a rope with both, the bent loaf with its set's own test, a turned and scaled one
 //   ground  'ride' and 'plane' against the height worked out by hand; crowds, their windows, the birth, the morph
-//   ar      AR: nothing behind, all alpha true, pulled things gone by Z .95; VR: no hole in the picture
+//   ar      AR: nothing behind, all alpha true, pulled things gone by Z .95; VR: no hole in the picture; what is far has the
+//           backdrop's own colour; the haze on a cut face is the cut's, whatever wall drew it
 //   speed   the grain and noise made in slices; D3.apply makes no garbage worth the name
 // Every part listens for warnings and shader errors (WebGL 2, three.js r187). About a minute in all, software graphics.
 import fs from 'node:fs';
@@ -133,8 +134,18 @@ const PAGE = {
     const Zs = D3_MOOD.map(m => m.Z), B = Z => L.things(['wet'], Z); let vr = 0, ar = [255, 0], med = 0; for (const Z of Zs) { const a = shot(B(Z), Z, {}), b = shot(B(Z), Z, { ar: true }); vr += a.holes; ar = [Math.min(ar[0], b.mid), Math.max(ar[1], b.corner)]; const m = D3_MOOD.find(x => x.Z === Z), w = [1, 3, 5].map(i => parseInt(m.med.slice(i, i + 2), 16)); med = Math.max(med, ...w.map((v, i) => Math.abs(v - a.rgb[i]) / Math.max(24, v))); }
     out.push(['VR', !vr, `${Zs.length} moods: ${vr} see-through pixels; the corner's colour within ${(100 * med).toFixed(0)} % of the medium as the table writes it (the background's own up and light)`]);
     out.push(['AR', ar[0] === 255 && ar[1] === 0, `the ball's alpha ${ar[0]}, the room's ${ar[1]}`]);
-    const far = Z => { const g = L.geo(L.surf(L.ball(300, [0, -1007, -1727]), 24, 16, () => ({ col: [.5, .5, .5] }), { nrm: L.rad() }), { f32: true }); return [L.mesh(g, D3.mat('dry', { geo: g, pull: true }))]; }, al = [2, 1.3, 1.1, .95].map(Z => shot(far(Z), Z, { ar: true }).mid);
-    const v = shot(far(2), 2, {}); out.push(['pulled, AR', al[0] > 100 && al[1] > 100 && al[2] < al[1] && al[2] > 0 && al[3] === 0, `a hill 2000 units off: alpha ${al.join(', ')} at Z 2, 1.3, 1.1, .95`]); out.push(['pulled, VR', v.mid === 255 && v.sum > 0, `drawn before the far sphere (its middle ${v.mid})`]);
+    const far = Z => { const g = L.geo(L.surf(L.ball(23, [0, -78, -133]), 24, 16, () => ({ col: [.5, .5, .5] }), { nrm: L.rad() }), { f32: true }); return [L.mesh(g, D3.mat('dry', { geo: g, pull: true }))]; }, al = [2, 1.3, 1.1, .95].map(Z => shot(far(Z), Z, { ar: true }).mid);
+    const v = shot(far(2), 2, {}); out.push(['pulled, AR', al[0] > 250 && al[1] > 250 && al[2] < al[1] && al[2] > 0 && al[3] === 0, `a hill 150 units off: alpha ${al.join(', ')} at Z 2, 1.3, 1.1, .95`]); out.push(['pulled, VR', v.mid === 255 && v.sum > 0, `drawn before the far sphere (its middle ${v.mid})`]);
+    // one colour for all that is far: a pulled thing past the air's reach (uEdge.w), and a thing gone wholly into the backdrop
+    // (uShare 1), look as the backdrop does in the same direction, at every mood
+    const keep = () => Uint8Array.from(px), apart = (a, b, m = 0) => { let w = 0; for (let y = m; y < S - m; y++) for (let x = m; x < S - m; x++) for (let c = 0; c < 3; c++) { const k = (y * S + x) * 4 + c; w = Math.max(w, Math.abs(a[k] - b[k])); } return w; };
+    const wall = (d, o) => { const g = L.geo(L.surf((u, v) => { const x = 1.6 * (u - .5), y = -.5 + 1.6 * (v - .5), n = Math.hypot(x, y, 1); return [x * d / n, 1.944 + y * d / n, 3.333 - d / n]; }, 40, 40, () => ({ col: [.9, .2, .1] }), { nrm: () => [0, 0, 1] }), { f32: true }); return [L.mesh(g, D3.mat('dry', Object.assign({ geo: g, side: T3.DoubleSide }, o)))]; };
+    let fw = [0, 0], sw = [0, 0]; for (const Z of Zs) { shot([], Z, {}); const a = keep(); if (Z < 2.7 && Z > -.4) { shot(wall(410, { pull: true }), Z, {}); const w = apart(a, px); if (w >= fw[0]) fw = [w, Z]; } shot(wall(6, { uniforms: { uShare: { value: 1 } } }), Z, {}); const w = apart(a, px); if (w >= sw[0]) sw = [w, Z]; }
+    out.push(['far, one colour', fw[0] <= 2 && sw[0] <= 2, `against the backdrop at most ${fw[0]} of 255 for the pulled ground past ${D3.AIR} units (Z ${fw[1]}), ${sw[0]} for a thing gone into the haze (Z ${sw[1]})`]);
+    // the cut face's haze is the cut's: two balls whose back walls lie 4 units apart, cut alike, look alike
+    const glow = 'void d3Body(inout Surf s, vec3 L) { s.alb = vec3(0.0); s.wet = 0.0; s.ao = 0.0; s.glow = vec3(0.6, 0.5, 0.2); }', cutBall = (Z, y, r) => { const g = L.shell([0, PL.slab(Z).cut - y, 0], r, 0, ['#ffffff', '#ffffff']); return [L.mesh(g, D3.mat('wet', { geo: g, cut: 'cap', inside: 'ball', body: glow, uniforms: { uHaze: { value: new T3.Vector4(.2, 2.5, 33.3, 1) } } }))]; };
+    let cw = [0, 0]; for (const Z of Zs.filter(z => z < -2)) { shot(cutBall(Z, .5, 2.6), Z, {}); const a = keep(); shot(cutBall(Z, 4.5, 5.2), Z, {}); const w = apart(a, px, 60); if (w >= cw[0]) cw = [w, Z]; }
+    out.push(['cut, its own haze', cw[0] <= 2, `two solids of one colour cut in one plane, their back walls 1 to 5 units further: at most ${cw[0]} of 255 apart (Z ${cw[1]})`]);
     return out;
   },
 };

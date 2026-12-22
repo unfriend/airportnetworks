@@ -7,7 +7,7 @@
 //   One fixed point: the focus, one base pair of the albumin gene, is the origin of every level's frame as drawn: each set
 //   stores x - F (F: the focus in its frame, diveFrames, float64) and its group sits at 0 with scale 10^(L - Z).
 //   The levels (DIVE_CHAIN) hang inside one group, DIVE.root, turned about the focus by the view's tilt (diveTilt) and,
-//   on a page, a slow turn about up (diveAz). The scale (packages/dive/src/sets/scale.js) hangs in GL.world beside it.
+//   on a page, a slow turn about up (diveAz). The scale (scale.js) hangs in GL.world beside it.
 // The bands, the clock, the tilt, the turn and the frames are dive's, line for line (packages/dive/src/sets/dive.js): test A
 // compares the two at 50 times, and dive never changes. What this file does not hold is everything drawn: the light, the
 // medium, the haze, the cut and the output are look.js's (D3), the places places.js's (PL).
@@ -248,11 +248,12 @@ function diveChild(key) {
 // objects), so a set reads and shares every number through K.U.
 function diveKit(K) { D3.u.uPx = K.U.uPx; D3.u.uTime = K.U.uTime; K.U = D3.u; return K; }
 // DIVE.seat (metres): around you, the headset's one way: the focus 1.2 m ahead and 0.7 m under your eyes, a unit 0.36 m
-// (XR.baseR); on a page the camera stands 3.5 units from the focus. DIVE.far: the far sphere, units.
+// (XR.baseR); on a page the camera stands 3.5 units from the focus. DIVE.far: the far sphere, units; DIVE.air: how
+// far off you see a ground outdoors, units (as D3.AIR: past it the haze has taken it).
 const DIVE = {
   get u() { return D3.u; },   // (the scale's: DIVE.u.uZ)
-  z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, xr: false, ar: false, sur: { on: false }, far: 12 / 0.36,
-  seat: { ahead: 1.2, below: 0.7, m: 0.36, page: 3.5 }, eye: [0, 0, 1], bg: null, light: { az: 0, xr: false, ar: false, linear: false, eye: null, near: .05, far: 50, reversed: false },
+  z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, xr: false, ar: false, sur: { on: false }, far: 12 / 0.36, air: 400,
+  seat: { ahead: 1.2, below: 0.7, m: 0.36, page: 3.5 }, eye: [0, 0, 1], bg: null, light: { az: 0, xr: false, ar: false, linear: false, eye: null, near: .05, far: 50 },
 };
 // (the seat in the content's frame, view units: an array that also answers to x, y, z)
 DIVE.light.eye = Object.assign([0, 0, 3.5], { x: 0, y: 0, z: 3.5 });
@@ -287,20 +288,22 @@ function divePx(set, s) {
   set.dpx.value = px.value * s;
 }
 // Whether a level draws at Z (outermost first; i its place in the chain): by its own drawn(Z), if it has one, else from
-// where it is 8 px across until its child's ball has passed the far sphere, with a third of a decade to spare. A set's own
+// where it is 8 px across until its child's ball has passed the far sphere, with a third of a decade to spare (half a one
+// outdoors, down to the park: what the child does not hold, its parent's ground, must be DIVE.air off, where the air has
+// taken it, D3's AIR). A set's own
 // counts(Z) must agree (draws 0 where it does not draw: test C).
 const DIVE_PX = 370;   // one view unit at the focus, pixels a headset's eye (25 a degree)
 function diveOn(i, Z) {
   const s = DIVE.sets[DIVE_CHAIN[i]], lf = s.L - Z;
   if (s.drawn) return !!s.drawn(Z);
   const n = DIVE.sets[DIVE_CHAIN[i + 1]];
-  return lf >= Math.log10(8 / (2 * DIVE_PX)) && (!n || lf <= Math.log10(DIVE.far) + s.L - n.L + 0.3);
+  return lf >= Math.log10(8 / (2 * DIVE_PX)) && (!n || lf <= Math.log10(DIVE.far) + s.L - n.L + (i < 4 ? 0.5 : 0.3));
 }
 const _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.Vector3(), _dvz = new THREE.Vector3(), _dvq = new THREE.Quaternion(), _dve = new THREE.Vector3(), _dva = new THREE.Vector3(0, 1, 0), _dvs = new THREE.Vector3();
 // Each frame: the zoom Z (and story time t, for idle motion), S the params (S.dz is written here); o: { xr (a headset: the
 // content stands level round you, no page turn), ar (its AR: no medium, what is far fades to your room), eye ([x, y, z]:
 // towards the eye from the focus, in the root's parent's frame; default [0, 0, 1]; a page's only), az (degrees more about
-// the content's up), dE (degrees more tilt), linear (the lens finishes the picture), near, far, reversed (the depth of the camera that draws: a
+// the content's up), dE (degrees more tilt), linear (the lens finishes the picture), near, far (the depth of the camera that draws: a
 // cut writes its own depth, uFarD) }. Turns the root about the focus,
 // calls D3.apply (light, haze, slab, output) and gives each level its scale 10^(L - Z), whether it draws and, when it
 // draws, its update. Pure in Z (and t for idle motion): seeking gives the same. No allocation.
@@ -337,7 +340,7 @@ function diveApply(Z, t, S, o = {}) {
   U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert();
   e[0] = e.x = _dvs.x; e[1] = e.y = _dvs.y; e[2] = e.z = _dvs.z;
   G.az = DIVE.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear;
-  G.near = o.near || .05; G.far = o.far || 50; G.reversed = !!o.reversed;
+  G.near = o.near || .05; G.far = o.far || 50;
   D3.apply(Z, t, G);
   if (DIVE.bg) DIVE.bg.visible = !DIVE.ar;
   for (let i = 0; i < DIVE_CHAIN.length; i++) {
