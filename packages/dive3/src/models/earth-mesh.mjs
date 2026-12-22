@@ -51,7 +51,12 @@ export function ground(dems, j0, j1, levels, unit, say = () => {}) {
   // (each triangle faces up)
   for (let t = 0; t < idx.length; t += 3) { const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]].map(v => 3 * v), x1 = pos[b] - pos[a], y1 = pos[b + 1] - pos[a + 1], z1 = pos[b + 2] - pos[a + 2], x2 = pos[c] - pos[a], y2 = pos[c + 1] - pos[a + 1], z2 = pos[c + 2] - pos[a + 2]; if ((y1 * z2 - z1 * y2) * nrm[a] + (z1 * x2 - x1 * z2) * nrm[a + 1] + (x1 * y2 - y1 * x2) * nrm[a + 2] < 0) { const s = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = s; } }
   say(`${n} corners for all levels`);
-  return { mesh: plain({ pos, nrm, uv, idx }), ranges };
+  // how high the ground of a level is drawn at a place (m east and north): its triangles laid on the grid, each corner's height between them
+  const tops = {}, face = Array.from({ length: n }, (_, v) => V[v]), top = (l, e, no) => {
+    let T = tops[l]; if (!T) { T = tops[l] = new Float32Array(W * rows).fill(-1e9); const hh = k => hypot(P[3 * k], P[3 * k + 1] + R, P[3 * k + 2]) - R, q = ranges[l]; for (let t = q.start; t < q.start + q.count; t += 3) { const K = [idx[t], idx[t + 1], idx[t + 2]].map(v => face[v]); if (K.includes(W * rows)) continue; const x = K.map(k => k % W), y = K.map(k => floor(k / W)), h = K.map(hh), D = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2]); if (!D) continue; for (let j = min(...y); j <= max(...y); j++) for (let i = min(...x); i <= max(...x); i++) { const a = ((y[1] - y[2]) * (i - x[2]) + (x[2] - x[1]) * (j - y[2])) / D, b = ((y[2] - y[0]) * (i - x[2]) + (x[0] - x[2]) * (j - y[2])) / D, c = 1 - a - b; if (a > -1e-6 && b > -1e-6 && c > -1e-6) T[j * W + i] = a * h[0] + b * h[1] + c * h[2]; } } }
+    const j = min(rows - 1.001, max(0, Math.log(2 * R * Math.tan(hypot(e, no) / (2 * R)) / rho(j0)) / Q)), i = ((Math.atan2(e, no) / Q) % N + N) % N, a = floor(i), b = floor(j), f = i - a, g = j - b, k = b * W + a, v = (T[k] * (1 - f) + T[k + 1] * f) * (1 - g) + (T[k + W] * (1 - f) + T[k + W + 1] * f) * g; return v < -1e6 ? 0 : v;
+  };
+  return { mesh: plain({ pos, nrm, uv, idx }), ranges, top };
 }
 // the kit's mesh of bare arrays: white, dry, in the open; `patched`: the packer keeps the index in the order it stands
 export function plain({ pos, nrm, uv, idx, kind }) { const n = pos.length / 3, f = (k, v) => new Float32Array(k * n).fill(v); return { pos, nrm, uv, idx: Uint32Array.from(idx), col: f(3, 1), rough: f(1, 1), ao: f(1, 1), sun: f(1, 1), thick: f(1, 0), kind: kind || new Uint8Array(4 * n), patched: true, thickMax: 1 }; }

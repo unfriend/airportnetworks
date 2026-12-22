@@ -25,6 +25,7 @@ export const PICTURES = {
   's2-256': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: win(256), per: 0.0011, cut: [2, 2] },
   's2-danube': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: [9.9, 43.4, 23.7, 49.4], per: 0.002, cut: [4, 2] },
   's2-1024': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: win(1024), per: 0.0035, cut: [2, 2] },
+  's2-fields': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: [16.44, 48.29, 16.84, 48.55], per: 0.00016, cut: [2, 1] },
   's2-64': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: win(64), per: 0.00028, cut: [2, 2] },
 };
 // heights: Terrarium tiles of zoom z over so many km (null: the whole world)
