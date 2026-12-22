@@ -353,8 +353,12 @@ vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x +
 // thinned as world_cloud says (the thin cloud goes first), and opened over the spot a near viewer looks at (world.js).
 // Every part that asks whether a cloud is in the way asks here, so all of them see the same clouds
 float cloudy(float raw, vec3 q) {
-  vec3 d = q - uClear.xyz; float o = uClear.w * (1.0 - smoothstep(0.35, 1.0, dot(d, d) * uClearR));
-  return clamp(pow(raw, uThin.x) * uThin.y - o * 1.1, 0.0, 1.0);
+  vec3 d = q - uClear.xyz; float w = dot(d, d) * uClearR;
+#ifdef PAGE
+  w *= 1.0 + 0.45 * sin(dot(q, vec3(19.0, 31.0, -13.0)) + 2.2 * sin(dot(q, vec3(-27.0, 11.0, 37.0))));      // (no round hole: its edge wanders)
+#endif
+  float o = uClear.w * (1.0 - smoothstep(0.10, 1.70, w));
+  return clamp(pow(raw, uThin.x) * uThin.y - o * 1.02, 0.0, 1.0);
 }
 `;
   const GLSL = `
@@ -363,8 +367,8 @@ uniform vec3 uSun; uniform float uTime, uA, uDim; uniform sampler3D tVol;
 ${CLOUDY}
 // sunlight that has come through the air: white at noon, gold low, red at the edge of the day, then none
 vec3 sunLight(float mu) {
-  float m = 1.0 / (max(mu, 0.0) + 0.045);
-  return vec3(1.0, 0.97, 0.92) * 3.1 * exp(-vec3(0.045, 0.105, 0.235) * (m - 0.95)) * smoothstep(-0.05, 0.10, mu);
+  float m = 1.0 / (max(mu, 0.0) + 0.045) - 0.95; m *= m / (m + 2.2);      // (white till it is quite low: from above the gold is a narrow band)
+  return vec3(1.0, 0.97, 0.92) * 3.1 * exp(-vec3(0.045, 0.105, 0.235) * m) * smoothstep(-0.05, 0.10, mu);
 }
 // the sky's own light on the ground, blue, still there a while after the sun has gone
 vec3 skyLight(float mu) { return mix(vec3(0.010, 0.016, 0.034), vec3(0.20, 0.31, 0.50), smoothstep(-0.20, 0.45, mu)); }
@@ -377,8 +381,10 @@ vec3 haze(vec3 c, vec3 p, vec3 v, float mu, float h) {
 }
 // from light to screen: a film's shoulder, then the screen's curve
 vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }
-// the Earth steps back for the network: greyer, darker, a little blue
-vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, vec3(0.50, 0.62, 0.86) * l * 0.34 + c * 0.10, uDim); }
+// the Earth steps back for the network (world_dim): how far it has (0.3 a third of the way, 0.75 all of it), and what that
+// does to a colour: slate, a third as bright, its light and shade kept (the ground's own share: earth.js)
+float steps() { return smoothstep(0.0, 0.8, uDim); }
+vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, mix(vec3(0.60, 0.75, 1.02) * l, c, 0.20) * 0.50, steps()); }
 float hash1(float n) { return fract(sin(n) * 43758.5453); }
 `;
   // the vertex side: the way to the eye, in the globe's frame (vV), the same whether the globe is turned, scaled or held
@@ -408,16 +414,18 @@ float hash1(float n) { return fract(sin(n) * 43758.5453); }
 //   W.height(p)     the highest ground near a direction [x, y, z] (0 over water), from data/relief.bin
 //   W.route         { th, lift } Float32Array E each: the route's angle, and how much higher it must cruise to clear the land
 //   W.lift(u, v)    the same for any two airports; W.arc(u, v) -> { a, b, th, ga, gb, lift } for ARCS.pos and the uniforms
+// Where the hills stand close round an airport (Lima, Santiago, Kathmandu) a flight climbs off it more steeply: how much so
+// at each end is the whole part of its lift (16 x the step at A + the step at B; 0 for nearly all), the rest is the lift.
 const ARCS = (() => {
   const { NET } = AIRNET, sm = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
   // how high over the line between the two grounds a flight of th radians cruises, and its shape: s 0 to 1 along it
   const cruise = th => Math.min(0.030 + 0.050 * Math.pow(th / Math.PI, 0.8), 0.26 * th + 0.004);
-  const shape = (s, th) => 1 - Math.pow(Math.abs(2 * s - 1), 2 + 2 * sm((th - 0.1) / 0.7));
+  const STEEP = 1.2, bow = th => 2 + 2 * sm((th - 0.1) / 0.7), shape = (s, th, k = 0) => 1 - Math.pow(Math.abs(2 * s - 1), bow(th) + STEEP * (s < 0.5 ? k >> 4 : k & 15));
   const angle = (a, b) => 2 * Math.asin(Math.min(1, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2));
   // a flight's place at s: into o, an array of three
   function pos(q, s, o) {
     const { a, b, th } = q, sn = Math.sin(th), w1 = sn < 1e-6 ? 1 - s : Math.sin((1 - s) * th) / sn, w2 = sn < 1e-6 ? s : Math.sin(s * th) / sn;
-    const r = 1 + q.ga + (q.gb - q.ga) * s + (cruise(th) + q.lift) * shape(s, th);
+    const k = Math.floor(q.lift), r = 1 + q.ga + (q.gb - q.ga) * s + (cruise(th) + q.lift - k) * shape(s, th, k);
     o[0] = (w1 * a[0] + w2 * b[0]) * r; o[1] = (w1 * a[1] + w2 * b[1]) * r; o[2] = (w1 * a[2] + w2 * b[2]) * r; return o;
   }
   // the same in GLSL: g = (ground at A, ground at B, th, lift)
@@ -425,11 +433,11 @@ const ARCS = (() => {
 float arcCruise(float th) { return min(0.030 + 0.050 * pow(th / 3.14159265, 0.8), 0.26 * th + 0.004); }
 vec3 arcPos(vec3 A, vec3 B, float s, vec4 g) {
   float sn = sin(g.z), w1 = sn < 1e-5 ? 1.0 - s : sin((1.0 - s) * g.z) / sn, w2 = sn < 1e-5 ? s : sin(s * g.z) / sn;
-  float sh = 1.0 - pow(abs(2.0 * s - 1.0) + 1e-6, 2.0 + 2.0 * smoothstep(0.1, 0.8, g.z));
-  return (w1 * A + w2 * B) * (1.0 + mix(g.x, g.y, s) + (arcCruise(g.z) + g.w) * sh);
+  float k = floor(g.w), a = floor(k / 16.0), sh = 1.0 - pow(abs(2.0 * s - 1.0) + 1e-6, 2.0 + 2.0 * smoothstep(0.1, 0.8, g.z) + 1.2 * (s < 0.5 ? a : k - 16.0 * a));
+  return (w1 * A + w2 * B) * (1.0 + mix(g.x, g.y, s) + (arcCruise(g.z) + g.w - k) * sh);
 }
 `;
-  const D = { relief: null, ports: null, route: null, k: 0 };
+  const D = { relief: null, ports: null, route: null, k: 0, steep: new Map(), near: null, at: null, tri: 0 };
   const height = p => {
     if (!D.relief) return 0;
     const i = Math.floor((Math.atan2(-p[2], p[0]) / 6.2831853 + 0.5) * 1024) & 1023, j = Math.min(511, Math.max(0, Math.floor((0.5 - Math.asin(Math.max(-1, Math.min(1, p[1]))) / Math.PI) * 512)));
@@ -446,19 +454,60 @@ vec3 arcPos(vec3 A, vec3 B, float s, vec4 g) {
     }
     return Math.min(0.03, m);
   }
-  // the load's steps: the heights read, then every route's angle and lift, some thousands a call
+  // the ends of the routes that a hill stands close to: looked for in the coarse heights, then measured against the drawn
+  // ground itself (its triangles), so that the line clears what is seen and no other end is made steep for nothing
+  const CLEAR = 0.0026, G = 96, cell = (x, y, z) => (((x + 1) / 2 * G | 0) * G + ((y + 1) / 2 * G | 0)) * G + ((z + 1) / 2 * G | 0);
+  const over = (q, d, h) => h + CLEAR * sm(d / 0.02) - q.ga - (q.gb - q.ga) * d / q.th;   // (how high it must be over its two grounds' line, d from its end)
+  function hills(e) {
+    const { eu, ev } = NET, th = D.route.th[e];
+    for (let end = 0; end < 2; end++) {
+      const u = end ? ev[e] : eu[e], v = end ? eu[e] : ev[e]; _q.a = P3(u); _q.b = P3(v); _q.th = th; _q.ga = D.gh[u]; _q.gb = D.gh[v]; _q.lift = D.route.lift[e];
+      const at = d => { pos(_q, d / th, _p); const l = Math.hypot(_p[0], _p[1], _p[2]); _p[0] /= l; _p[1] /= l; _p[2] /= l; return l - 1; }, far = Math.min(0.085, 0.45 * th); let low = false;
+      for (const d of [0.007, 0.014, 0.022, 0.033, 0.05, 0.075]) if (d < far && at(d) < height(_p) + CLEAR * sm(d / 0.02)) { low = true; break; }
+      if (!low) continue;
+      const n = { e, end, d: [], h: [] }; D.near.push(n);
+      for (let d = 0.003; d < far; d += 0.0012 + 0.06 * d) { at(d); const k = n.d.length, c = cell(_p[0], _p[1], _p[2]); n.d.push(d); n.h.push(0); if (!D.at.has(c)) D.at.set(c, []); D.at.get(c).push([_p[0], _p[1], _p[2], n, k]); }
+    }
+  }
+  function measure(t0, ms) {
+    const g = LG.L.mesh, p = g.getAttribute('position').array, h = g.getAttribute('aH').array, x = g.index.array, m = x.length / 3, e = 0.002;
+    const det = (q, a, b) => q[0] * (p[a + 1] * p[b + 2] - p[a + 2] * p[b + 1]) + q[1] * (p[a + 2] * p[b] - p[a] * p[b + 2]) + q[2] * (p[a] * p[b + 1] - p[a + 1] * p[b]), f = v => (v + 1) / 2 * G | 0;
+    for (; D.tri < m; D.tri++) {
+      if (!(D.tri & 511) && performance.now() - t0 > ms) return false;
+      const i = x[3 * D.tri], j = x[3 * D.tri + 1], k = x[3 * D.tri + 2], a = 3 * i, b = 3 * j, c = 3 * k;
+      const lo = o => f(Math.min(p[a + o], p[b + o], p[c + o]) - e), hi = o => f(Math.max(p[a + o], p[b + o], p[c + o]) + e), x1 = hi(0), y0 = lo(1), y1 = hi(1), z0 = lo(2), z1 = hi(2);
+      for (let X = lo(0); X <= x1; X++) for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) {
+        const l = D.at.get((X * G + Y) * G + Z); if (!l) continue;
+        for (const q of l) { const u = det(q, b, c), v = det(q, c, a), w = det(q, a, b), s = u + v + w; if (u >= 0 && v >= 0 && w >= 0 && s > 0) q[3].h[q[4]] = Math.max(q[3].h[q[4]], (u * h[i] + v * h[j] + w * h[k]) / s); }
+      }
+    }
+    return true;
+  }
+  function steep() {
+    const { eu, ev, N } = NET, { th: TH, lift: LI } = D.route;
+    for (const { e, end, d, h } of D.near) {
+      const u = end ? ev[e] : eu[e], v = end ? eu[e] : ev[e], th = TH[e], c = cruise(th) + LI[e] % 1; let p = 0; _q.th = th; _q.ga = D.gh[u]; _q.gb = D.gh[v];
+      for (let k = 0; k < d.length; k++) { const y = Math.min(0.97, over(_q, d[k], h[k]) / c); if (y > 0) p = Math.max(p, Math.log(1 - y) / Math.log(1 - 2 * d[k] / th)); }
+      const k = Math.min(15, Math.ceil((p - bow(th)) / STEEP)); if (k <= 0) continue;
+      LI[e] += end ? k : 16 * k; D.steep.set(eu[e] * N + ev[e], Math.floor(LI[e]));
+    }
+    D.near = D.at = null; return true;
+  }
+  // the load's steps: the heights read, then every route's angle and lift, some thousands a call, then the steep ends
   function prep(ms) {
     if (!D.gh) {
       const u = LG.L.ports; D.gh = new Float32Array(NET.N); if (u) for (let i = 0; i < NET.N; i++) D.gh[i] = u[i] / 65535 * 0.06;
-      D.relief = LG.L.relief; D.route = { th: new Float32Array(NET.E), lift: new Float32Array(NET.E) };
+      D.relief = LG.L.relief; D.route = { th: new Float32Array(NET.E), lift: new Float32Array(NET.E) }; D.near = []; D.at = new Map();
     }
     const t0 = performance.now(), { eu, ev, E } = NET;
-    while (D.k < E) { const e = D.k++; D.route.lift[e] = lift(eu[e], ev[e]); D.route.th[e] = _q.th; if (!(D.k & 63) && performance.now() - t0 > ms) return false; }
-    return true;
+    while (D.k < E) { const e = D.k++; D.route.lift[e] = lift(eu[e], ev[e]); D.route.th[e] = _q.th; if (D.relief) hills(e); if (!(D.k & 63) && performance.now() - t0 > ms) return false; }
+    return !D.near || !LG.L.mesh || (measure(t0, ms) && steep());
   }
+  // any two airports' lift, with how steeply it climbs at each end where it is one of the routes
+  const lifted = (u, v) => { const k = D.steep.get(u * NET.N + v), r = D.steep.get(v * NET.N + u); return lift(u, v) + (k !== undefined ? k : r !== undefined ? 16 * (r & 15) + (r >> 4) : 0); };
   function make(W) {
-    W.net = AIRNET; W.gh = D.gh; W.height = height; W.route = D.route; W.lift = lift;
-    W.arc = (u, v) => { const a = P3(u), b = P3(v); return { a, b, th: angle(a, b), ga: D.gh[u], gb: D.gh[v], lift: lift(u, v) }; };
+    W.net = AIRNET; W.gh = D.gh; W.height = height; W.route = D.route; W.lift = lifted;
+    W.arc = (u, v) => { const a = P3(u), b = P3(v); return { a, b, th: angle(a, b), ga: D.gh[u], gb: D.gh[v], lift: lifted(u, v) }; };
     return W;
   }
   return { prep, make, pos, shape, cruise, angle, GLSL, P3 };
@@ -470,6 +519,7 @@ const EARTH = W => {
   const { U, L, PAGE, mat } = W, group = new THREE.Group(), UM = { value: 0 };
   // ================= ground and sea: one mesh, one program, one layer of the picture =================
   const surf = mat('ground', {
+    defines: { MEAN: (Math.log2(LG.F) - 7).toFixed(1) },
     uniforms: { uComm: UM },
     vs: `
 attribute float aH; varying vec3 vP, vV; varying float vH;
@@ -479,39 +529,64 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fs: `
-uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; float cover(vec3 q) { return cloudy(textureCube(tSky, q).b, q); } varying vec3 vP, vV; varying float vH;
+uniform samplerCube tCol, tDat, tSky, tFlow, tComm; uniform float uComm; const mat3 TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6); float cover(vec3 q) { return cloudy(textureCube(tSky, q).b, q); } varying vec3 vP, vV; varying float vH;
 void main() {
   vec3 p = normalize(vP), v = normalize(vV);
   vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)), nn = cross(p, e);
   vec4 d = textureCube(tDat, p), s = textureCube(tSky, p);
   vec2 g = (d.rg * 255.0 - 128.0) / 127.0 * 1.6;
   float coast = (d.b * 255.0 - 128.0) / 127.0;                      // the way to the water's edge: + over water, 1 = 1.6 degrees
+  float mu = dot(p, uSun), vz = max(dot(p, v), 0.0), dist = length(vV), slope = min(length(g), 1.0);
+  vec4 n1 = texture(tVol, p * 9.0), n2 = texture(tVol, p * 31.0);
+  float near = 1.0 - smoothstep(0.25, 1.3, dist), stepped = steps();
+#ifdef PAGE
+  // near by the map's own detail runs out (a texel is 0.0008 wide): finer noise takes over, each octave gone before a pixel
+  // is as wide as it is (its mips say so)
+  vec4 n3 = texture(tVol, p * 113.0 + n1.rgb * 0.3), n4 = vec4(0.5), n5 = vec4(0.5); float close = 1.0 - smoothstep(0.15, 0.75, dist); vec3 px3 = dFdx(p), py3 = dFdy(p), off = vec3(0.0);
+  if (close > 0.0) {
+    // (each octave is turned and gently bent, or the noise's own tiles would show side by side; bent more, it looks like fur)
+    n4 = textureGrad(tVol, TURN * p * 419.0 + n1.rgb * 0.8, TURN * px3 * 419.0, TURN * py3 * 419.0); n5 = textureGrad(tVol, p * TURN * 1613.0 + n2.rgb * 0.5, px3 * TURN * 1613.0, py3 * TURN * 1613.0);
+    off = ((n3.rgb - 0.5) * 0.0026 + (n4.rgb - 0.5) * 0.0013) * close;                      // (ragged edges: shores, woods, snow)
+    coast += ((n3.a - 0.5) * 0.034 + (n4.a - 0.5) * 0.016) * close;
+  }
+  vec3 raw = textureGrad(tCol, p + off, px3, py3).rgb;
+#else
+  vec3 raw = textureCube(tCol, p).rgb;
+#endif
   float px = fwidth(coast) + 1e-4, sea = smoothstep(-0.7 * px, 0.7 * px, coast);
-  float mu = dot(p, uSun), vz = max(dot(p, v), 0.0);
-  float dist = length(vV);
 
   // the clouds' shadow, cast along the sun's rays from their height
   vec3 cs = normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16)));
-  float shade = cover(cloudAt(cs)); shade = 1.0 - 0.56 * smoothstep(0.10, 0.9, shade) * smoothstep(0.0, 0.12, mu);
+  float shade = cover(cloudAt(cs)); shade = 1.0 - 0.62 * smoothstep(0.08, 0.85, shade) * smoothstep(0.0, 0.12, mu);
 
   vec3 sun = sunLight(mu), sky = skyLight(mu), c;
   // ---- the land
-  vec3 alb = textureCube(tCol, p).rgb; alb *= alb;
-  vec4 n1 = texture(tVol, p * 9.0), n2 = texture(tVol, p * 31.0);
-  float near = smoothstep(1.3, 0.25, dist);
-  alb *= 1.0 + (n1.a - 0.5) * 0.18 + (n2.a - 0.5) * 0.55 * near;
-  vec3 dn = (n2.rgb - 0.5) * 0.5 * near * (0.15 + min(length(g), 1.0));
+  raw *= raw; vec3 alb = raw * (1.0 + (n1.a - 0.5) * 0.18 + (n2.a - 0.5) * 0.45 * near), dn = (n2.rgb - 0.5) * 0.5 * near * (0.15 + slope);
 #ifdef PAGE
-  vec4 n3 = texture(tVol, p * 113.0); float close = smoothstep(0.75, 0.15, dist);
-  alb *= 1.0 + (n3.a - 0.5) * 0.85 * close; dn += (n3.rgb - 0.5) * 0.6 * close * (0.12 + min(length(g), 1.0));
+  if (close > 0.0) {
+    float snow = smoothstep(0.28, 0.55, raw.b), green = smoothstep(-0.02, 0.22, (raw.g - raw.r) / (raw.g + 0.004)) * (1.0 - snow), lum = dot(raw, vec3(0.3, 0.6, 0.1)), flat1 = 1.0 - smoothstep(0.10, 0.45, slope);
+    // woods: dark, clumped; fields between them where the land is level and neither forest nor desert: a patch, a tone
+    float clump = smoothstep(0.38, 0.62, n4.a * 0.6 + n5.a * 0.4), farm = flat1 * smoothstep(0.025, 0.05, lum) * (1.0 - smoothstep(0.12, 0.20, lum)) * (1.0 - snow);
+    alb *= mix(1.0, mix(0.55, 1.30, clump), close * (0.25 + 0.75 * green) * (1.0 - 0.8 * snow));
+    vec3 cq = p * 620.0 + (n3.rgb - 0.5) * 1.8 + (n4.rgb - 0.5) * 0.5, id = floor(cq); float wide = 620.0 * max(length(px3), length(py3)), tone = hash1(dot(id, vec3(1.0, 57.0, 113.0)));
+    alb *= 1.0 + (mix(vec3(0.62, 0.70, 0.66), vec3(1.50, 1.38, 1.12), tone) - 1.0) * farm * close * 0.55 * (1.0 - smoothstep(0.15, 0.6, wide));
+    // deserts: gravel and rock, paler sand blown over them
+    float dry = smoothstep(0.10, 0.20, lum) * (1.0 - snow) * smoothstep(0.0, 0.25, (raw.r - raw.g) / (raw.r + 0.004)); alb *= mix(vec3(1.0), mix(vec3(0.80, 0.76, 0.73), vec3(1.05, 1.04, 1.03), smoothstep(0.32, 0.62, n3.a * 0.42 + n2.a * 0.30 + n4.a * 0.28)), dry * close);
+    // bare rock where it is steep, through the snow too
+    float rock = smoothstep(0.50, 0.95, slope + (n3.a - 0.5) * 0.9 + (n4.a - 0.5) * 0.7) * close;
+    alb = mix(alb, vec3(0.105, 0.096, 0.088) * (0.55 + 0.9 * n4.a), rock * mix(0.55, 0.72, snow));
+    dn += ((n3.rgb - 0.5) * 0.6 * (0.12 + slope) + (n4.rgb - 0.5) * 0.65 * (0.08 + slope) + (n5.rgb - 0.5) * 0.45 * (0.08 + slope)) * close;
+  }
 #endif
-  vec3 n = normalize(p - e * g.x * 1.25 - nn * g.y * 1.25 + dn);
+  // stepped back (world_dim): slate, its relief kept and drawn a little deeper, its colours nearly gone
+  alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
+  vec3 n = normalize(p - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + dn);
   float nl = max(dot(n, uSun), 0.0);
   // (a slope that looks away from a low sun is in its own shade, softly)
   vec3 land = alb * (sun * nl * shade + sky * (0.75 + 0.25 * dot(n, p)));
 
   // ---- the sea
-  float deep = smoothstep(0.25, 1.0, s.g), shoal = smoothstep(0.27, 0.05, s.g);      // (the sea's tone: src/data/bake_sky.py)
+  float deep = smoothstep(0.25, 1.0, s.g), shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);      // (the sea's tone: src/data/bake_sky.py; the shallows' own colour is in tCol)
   vec3 cur = textureCube(tFlow, p).rgb * 2.0 - 1.0; vec3 fl = (e * cur.x + nn * cur.y);
   // the currents: a pattern carried along by them, in two turns that hand over to each other
   float ph = uTime * 0.05, f0 = fract(ph), f1 = fract(ph + 0.5), k = abs(f0 * 2.0 - 1.0);
@@ -531,28 +606,48 @@ void main() {
   float rz = 1.0 - max(dot(reflect(-v, sn), p), 0.0);
   float glint = a2 / (3.14159 * q * q) * fs * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz));
   vec3 water = mix(vec3(0.0075, 0.040, 0.066), vec3(0.0036, 0.0150, 0.040), sqrt(deep));
-  water = mix(water, mix(vec3(0.018, 0.085, 0.088), vec3(0.036, 0.185, 0.205), shoal), smoothstep(0.02, 0.75, shoal));
-  water *= 0.80 + 0.42 * str;
-  vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4) + sky * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + sun * glint * shade * 2.2;
+  // (from far off the open sea is nearly black, its blue the air's; the sea's ice lies over the water like a shoal, white and dull)
+  float ice = shoal * smoothstep(0.22, 0.45, raw.g), wet = 1.0 - ice;
+  water *= (0.80 + 0.42 * str) * mix(1.0, 0.62, smoothstep(0.5, 1.6, dist)); water = mix(water, raw * (0.80 + 0.42 * mix(0.48, str, wet)), shoal * mix(0.90, 1.0, ice)); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
+  vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4) + (sky * fr * mix(vec3(0.28, 0.50, 1.0), vec3(0.95, 1.05, 1.10), rz * rz) * 0.62 + sun * glint * shade * 2.2 * smoothstep(-0.02, 0.10, mu)) * wet * (1.0 - 0.72 * stepped);
   // (the sky in the water: deep blue overhead, pale near the horizon)
   // the surf: lines that run in to the shore and break up
   float sh = coast * 16.0, run = sin(sh * 6.2831 * 1.4 + uTime * 0.9 + (n1.a - 0.5) * 9.0);
-  float foam = smoothstep(0.9, 0.0, sh) * (0.20 + 0.80 * smoothstep(0.1, 0.95, run)) * smoothstep(0.42, 0.66, n2.a);
-  seaC = mix(seaC, vec3(0.62, 0.70, 0.74) * (sun * max(mu, 0.0) * shade + sky), foam * 0.42 * near);
+  float foam = (1.0 - smoothstep(0.0, 0.9, sh)) * (0.20 + 0.80 * smoothstep(0.1, 0.95, run)) * smoothstep(0.42, 0.66, n2.a);
+#ifdef PAGE
+  foam *= smoothstep(-0.16, -0.02, (textureLod(tDat, p, MEAN).b * 255.0 - 128.0) / 127.0);      // (no surf on a lake or up a river's mouth: much land round about)
+#endif
+  seaC = mix(seaC, vec3(0.62, 0.70, 0.74) * (sun * max(mu, 0.0) * shade + sky), foam * 0.42 * (1.0 - smoothstep(0.12, 0.55, dist)));
   c = mix(land, seaC, sea);
 
   // ---- the night: cities, seen through the clouds as a glow
-  float night = smoothstep(0.06, -0.10, mu), li = s.r * s.r * (0.55 + 0.9 * n2.a) * min(1.0, 0.35 + vz);
-  c += (vec3(1.0, 0.60, 0.25) * li * 1.35 + vec3(1.0, 0.84, 0.60) * li * li * 1.5) * night * (1.0 - 0.6 * smoothstep(0.1, 0.8, cover(cloudAt(p))));
-    c = dimmed(haze(c, p, v, mu, vH));
-  // the communities wash over the ground in their colours, more where it is dark
-  if (uComm > 0.003) { vec3 w = textureCube(tComm, p).rgb; w = mix(vec3(dot(w, vec3(0.33))), w, 0.82); c = c * (1.0 - 0.55 * uComm * max(w.r, max(w.g, w.b))) + w * w * uComm * (0.10 + 0.55 * dot(c, vec3(0.33))) * (1.0 - 0.55 * sea); }
+  float night = 1.0 - smoothstep(-0.10, 0.06, mu), li = s.r * s.r, under = cover(cloudAt(p));
+  if (night > 0.0 && li > 0.0004) {
+    // a town is a web of lit streets, brighter where the town is wide, with dark gaps between them: no blob is ever white
+    float web = 0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(n2.a - 0.5)));
+#ifdef PAGE
+    float mass = textureLod(tSky, p, 2.8).r, wide4 = 419.0 * 12.0 * max(length(px3), length(py3)), fine4 = 1.0 - smoothstep(0.70, 2.20, wide4);
+    float roads = 1.0 - smoothstep(0.0, 0.055, abs(n3.a - 0.5)), lanes = mix(0.28, 1.0 - smoothstep(0.0, 0.05, abs(n4.a - 0.5)), fine4), dots = mix(0.32, smoothstep(0.46, 0.68, n4.a * 0.45 + n5.a * 0.55), fine4);
+    web = mix(web, (0.04 + 0.30 * roads + 0.22 * lanes + (1.15 + 0.5 * roads) * dots) * (0.22 + 1.15 * mass * mass), close);
+#endif
+    li *= web * min(1.0, 0.35 + vz); li = li / (1.0 + 0.8 * li);
+    c += mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, li)) * li * 1.35 * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, under));
+  }
+  c = dimmed(haze(c, p, v, mu, vH));
+  // the communities (world_wcomm): the ground's own light and shade in their colours; by night a faint light of their own,
+  // laid over the relief from the north-west as on a printed map
+  if (uComm > 0.003) {
+    vec3 w = textureCube(tComm, p).rgb; float m = max(w.r, max(w.g, w.b)); w = mix(vec3(dot(w, vec3(0.33))), w, 0.80) / max(m, 0.03);
+    float l = dot(c, vec3(0.30, 0.55, 0.15)), rel = clamp(dot(n, p * 0.60 + nn * 0.52 - e * 0.60) * 1.6, 0.0, 1.8);
+    c = mix(c, w * (l * 1.35 + 0.075 * rel * rel * (0.35 + 1.6 * sqrt(dot(raw, vec3(0.3, 0.6, 0.1))))), smoothstep(0.02, 0.80, m) * uComm * 0.55 * (1.0 - 0.85 * sea));
+  }
   gl_FragColor = vec4(finish(c), uA);
 }` });
   const ground = new THREE.Mesh(L.mesh || new THREE.SphereGeometry(1, 128, 64), surf); ground.name = 'ground'; ground.renderOrder = 0; group.add(ground);
 
-  // ================= the clouds: one shell round their tops; a line of sight is followed down through them in short steps,
-  // so a cloud has a body, a lit side and a shaded one, and is seen from its side when we look along the ground =================
+  // ================= the clouds: one shell round their tops. From far off they are the satellite's own picture, every tone
+  // of it, with the light laid over its relief; near by a line of sight is followed down through them in short steps, so a
+  // cloud has a body, a lit side and a shaded one, and is seen from its side when we look along the ground =================
   const ST = PAGE ? (LG.SMALL ? 10 : 24) : 5, C0 = 1.0068, CT = 0.0092, sg = new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24);
   const cloud = mat('clouds', {
     defines: { FACE: LG.F.toFixed(1), FAR: (Math.log2(LG.F) - 5.6).toFixed(2), STEPS: ST, C0: C0.toFixed(6), CT: CT.toFixed(6) },
@@ -565,50 +660,61 @@ uniform samplerCube tSky; varying vec3 vP, vV;
 float cover(vec3 q, float l) { return cloudy(textureLod(tSky, q, l).b, q); }
 void main() {
   vec3 v = normalize(vV), p0 = normalize(vP); float dist = length(vV), b = dot(vP, v), q = b * b - ((C0 + CT) * (C0 + CT) - C0 * C0);
-  // the way through the layer: down to its floor, or out again past the Earth's edge
-  float way = q > 0.0 ? b - sqrt(q) : 2.0 * b, st = way / float(STEPS), mu = dot(p0, uSun);
-  // how wide a pixel is there, and a step: nothing finer is read (inside the branch below the card could not tell)
-  float px = max(length(dFdx(v)), length(dFdy(v))) * dist, fine = max(px, st * 0.4), lc = max(0.0, log2(fine * FACE * 0.64)), lv = max(0.0, log2(fine * 48.0 * 24.0));
-  vec3 cp = cloudAt(p0), cv = cloudAt(v), cs = cloudAt(uSun); vec4 n1 = texture(tVol, cp * 6.0 + uTime * 0.0012);
-  float a = 0.0, lit = 0.0, sees = max(max(textureLod(tSky, cp, FAR).b, textureLod(tSky, cp - cv * way * 0.5, FAR).b), textureLod(tSky, cp - cv * way, FAR).b);
-  if (sees > 0.012) {
+  // the way through the layer: down to its floor, or, past the Earth's edge, to where it comes lowest (what lies behind that is
+  // hidden or a pixel's worth: followed on, the steps would leap from pixel to pixel)
+  float gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr, st = way / float(STEPS), mu = dot(p0, uSun);
+  // how wide a pixel is there, and a step: nothing finer is read (inside the branch below the card could not tell); towards
+  // the Earth's edge a pixel covers a long strip of cloud, and is read as wide
+  float px = max(length(dFdx(v)), length(dFdy(v))) * dist, fine = max(px, st * 0.75), g1 = clamp(gr, 0.03, 1.0), lp = max(0.0, log2(px * FACE * 0.64 / (sqrt(g1) * min(1.0, g1 / 0.12)))), lc = max(0.0, log2(fine * FACE * 0.64)), lv = max(0.0, log2(max(px, st * 0.30) * 48.0 * 24.0));
+  vec3 cv = cloudAt(v), cs = cloudAt(uSun), x0 = cloudAt(vP); vec4 n1 = texture(tVol, x0 * 6.0 + uTime * 0.0012);
+  float far = smoothstep(0.42, 0.85, dist), day = smoothstep(-0.04, 0.55, mu);
+
+  // ---- the picture: how much cloud the satellite saw where the line of sight comes to mid height
+  vec3 xm = normalize(x0 - cv * way * 0.45), ts = cs - xm * dot(cs, xm); ts /= max(length(ts), 0.05);
+  // (past the Earth's edge it is seen from its side: as high as it is thick)
+  float side = q > 0.0 ? 0.0 : clamp((sqrt(max(dot(vP, vP) - b * b, 0.0)) - C0) / CT, 0.0, 1.0); lp += 2.0 * smoothstep(0.0, 0.3, side);
+  float c1 = cover(xm, lp), c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), t2 = c0 * c0, a2 = 1.0 - exp(-3.1 * t2 * clamp(way / CT * 0.7, 1.0, 4.0)), lit2 = 0.60 + 0.42 * smoothstep(0.35, 1.0, c0);
+  // its relief: what is thicker than its neighbour on the sun's side catches the light, what is thinner lies in its shade
+  float low = 1.0 - smoothstep(0.05, 0.75, mu), r1 = 0.0;
 #ifdef PAGE
-    float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.5;
+  if (c0 > 0.01) r1 = (c1 - cover(xm + ts * 0.0035, lp + 0.6)) * 0.65 + (c1 - cover(xm + ts * 0.0120, lp + 2.0)) * 0.55;
 #else
-    float jit = 0.0;
+  if (c0 > 0.01 && far > 0.0) r1 = c1 - cover(xm + ts * 0.0035, lp + 0.6);
 #endif
-    // from far off the clouds are what the satellite saw, thin where it saw them thin; near by they are bodies
-    float far = smoothstep(0.7, 2.4, dist), rough = 0.85 - 0.60 * far, thick = mix(2800.0, 640.0, far), was = -1.0, half1 = 0.12 - 0.08 * far - (n1.a - 0.5) * 0.55 * (1.0 - far), reach = 0.0042 + 0.010 * far;
-    vec3 x0 = cloudAt(vP);
+  lit2 *= clamp(1.0 + r1 * (0.55 + 1.25 * low) * smoothstep(0.02, 0.20, gr), 0.35, 1.35);
+  float a = 0.0, lit = 0.0;
+  float w0 = far < 1.0 ? textureLod(tSky, x0, FAR).b : 0.0, w1 = far < 1.0 ? textureLod(tSky, x0 - cv * way, FAR).b : 0.0;
+  if (max(w0, w1) > 0.012) {
+    float was = -1.0, low1 = 1.0 + 2.5 * (1.0 - smoothstep(0.0, 0.14, gr)) * (1.0 - smoothstep(0.25, 0.80, dist)), half1 = 0.13 - (n1.a - 0.5) * 0.25;
     for (int i = 0; i <= STEPS; i++) {
-      vec3 x = x0 - cv * st * (float(i) + jit); float r = length(x), hh = clamp((r - C0) / CT, 0.0, 1.0);
+      vec3 x = x0 - cv * st * float(i); float r = length(x), hh = clamp((r - C0) / CT, 0.0, 1.0);
+      float hk = low1 * mix(3.4, 0.85, smoothstep(0.10, 0.62, mix(w0, w1, float(i) / float(STEPS))));      // (a small cloud alone is a low one, not a post; and none stands up like a wall behind the horizon of a near viewer)
       vec4 n2 = textureLod(tVol, x * 24.0 - uTime * 0.0030, lv);
-      vec3 wp = (n2.rgb - 0.5) * 0.0045;
-      float cov = cover(x + wp, lc);
+      vec3 wp = (n2.rgb - 0.5) * 0.0020;
+      float cov = min(1.0, cover(x + wp, lc) * 1.25);
       // round at the top and at the floor; the billows eat into it, the finer the nearer
-      float body = cov * 1.05 + (n2.a - 0.5) * rough * smoothstep(0.0, 0.3, cov) - half1 - 0.85 * hh * hh - 0.30 * smoothstep(0.16, 0.0, hh);
+      float body = cov * 1.05 + (n2.a - 0.5) * 0.36 * smoothstep(0.0, 0.3, cov) - half1 - hk * hh * hh - 0.30 * (1.0 - smoothstep(0.0, 0.16, hh));
 #ifdef PAGE
-      if (body > -0.3 && cov > 0.02) { body += (textureLod(tVol, x * 83.0 + uTime * 0.0045, lv + 1.8).a - 0.55) * 0.60 * (1.0 - far); if (dist < 0.9) body += (textureLod(tVol, x * 231.0 - uTime * 0.0060, lv + 3.3).a - 0.5) * 0.32 * smoothstep(0.9, 0.3, dist); if (dist < 0.3) body += (textureLod(tVol, x * 617.0 + uTime * 0.0080, lv + 4.7).a - 0.5) * 0.26 * smoothstep(0.3, 0.1, dist); }
+      if (body > -0.3 && cov > 0.02) { body += (textureLod(tVol, x * 83.0 + uTime * 0.0045, lv + 1.8).a - 0.52) * 0.62; if (dist < 0.9) body += (textureLod(tVol, x * 231.0 - uTime * 0.0060, lv + 3.3).a - 0.5) * 0.32 * (1.0 - smoothstep(0.3, 0.9, dist)); if (dist < 0.3) body += (textureLod(tVol, x * 617.0 + uTime * 0.0080, lv + 4.7).a - 0.5) * 0.26 * (1.0 - smoothstep(0.1, 0.3, dist)); }
 #endif
       // the cloud between the last step and this one, its edge found on the line between the two
-      float hi = max(was, body), seg = min(was, body) > 0.0 ? 0.5 * (was + body) : hi > 0.0 ? 0.5 * hi * hi / max(hi - min(was, body), 1e-4) : 0.0; was = body;
+      float hi = max(was, body), lo = min(was, body), seg = lo > 0.0 ? 0.5 * (was + body) : hi > 0.0 ? 0.5 * hi * hi / max(hi - lo, 1e-4) : 0.0, len = st * (was < 0.0 && body > 0.0 ? body / (body - was) : 1.0); was = body;
       if (seg > 0.0005) {
-        float dens = min(seg, 0.36 + far);
+        // the light is asked for where the line of sight ends in it, not where the step happened to fall, or long steps would show as shelves
+        float dens = min(seg, 0.36); x += cv * (len - min(len, 0.0005 / max(dens, 0.02))); hh = clamp((length(x) - C0) / CT, 0.0, 1.0);
         // how much cloud stands between here and the sun
-        vec3 xs = x + cs * reach; float hs = clamp((length(xs) - C0) / CT, 0.0, 1.5);
-        float ds = max(0.0, cover(xs + wp, lc + 0.7) * 1.05 + (textureLod(tVol, xs * 24.0 - uTime * 0.0030, lv).a - 0.5) * rough - half1 - 0.85 * hs * hs);
-        ds = mix(ds, max(0.0, 0.17 + 1.5 * (ds - body) + (0.55 - n2.a) * 0.35), far);
-        float l = exp(-ds * 4.2) * (0.86 + 0.16 * far) + 0.14 * hh;
-        float k = (1.0 - exp(-dens * st * thick)) * (1.0 - a);
+        vec3 xs = x + cs * 0.0042; float hs = clamp((length(xs) - C0) / CT, 0.0, 1.5);
+        float ds = max(0.0, min(1.0, cover(xs + wp, lc + 0.7) * 1.25) * 1.05 + (textureLod(tVol, xs * 24.0 - uTime * 0.0030, lv).a - 0.5) * 0.36 - half1 - hk * hs * hs);
+        float l = exp(-ds * 4.2) * 0.86 + 0.14 * hh, k = (1.0 - exp(-dens * st * 2800.0)) * (1.0 - a);
         lit += (l * (0.55 + 0.45 * hh) + 0.05) * k; a += k; if (a > 0.985) break;
       }
     }
-    lit /= max(a, 1e-3); a = min(a * 1.015, 1.0);
+    lit = lit / max(a, 1e-3) * (0.30 + 0.72 * lit2); a = min(a * 1.015, 1.0);      // (the satellite's tones on the bodies too)
   }
-  // the thin veil round the thick clouds, drawn out in streaks
-  float ve = smoothstep(0.0, 0.9, cover(cp + (n1.rgb - 0.5) * 0.03, max(lc, 3.5)) * (0.4 + 1.2 * n1.a)) * 0.22; lit = mix(0.75, lit, a / max(a + ve * (1.0 - a), 1e-3)); a += ve * (1.0 - a);
-  a *= uA * smoothstep(0.0, 0.10 + 0.22 * smoothstep(0.7, 2.4, dist), b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu));
-  vec3 c = vec3(0.94, 0.96, 1.0) * (sunLight(mu) * (0.10 + 0.90 * smoothstep(-0.04, 0.55, mu)) * lit * 0.29 + skyLight(mu) * (0.22 + 0.20 * lit));
+  // near by the picture's thin sheets lie under the bodies; further off there is only the picture
+  float ve = a2 * mix(0.45, 1.0, far); a *= 1.0 - far; lit = mix(lit2, lit, a / max(a + ve * (1.0 - a), 1e-3)); a += ve * (1.0 - a);
+  a *= uA * smoothstep(0.0, 0.10 + 0.12 * far, b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu));
+  vec3 c = vec3(0.97, 0.98, 1.0) * (sunLight(mu) * (0.10 + 0.90 * day) * lit * mix(0.40, 0.56, far) + skyLight(mu) * (0.20 + 0.22 * lit));
   gl_FragColor = vec4(finish(dimmed(haze(c, p0, v, mu, 0.014))) * a, a);
 }` });
   const clouds = new THREE.Mesh(sg, cloud); clouds.name = 'clouds'; clouds.renderOrder = 6; clouds.frustumCulled = false; group.add(clouds);
@@ -632,7 +738,7 @@ void main() {
   float al = clamp(a * day * 0.55, 0.0, 1.0);
   gl_FragColor = vec4(finish(dimmed(L * 1.15)), al) * uA;
 }` });
-  const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, PAGE ? 40 : 24), air); shell.name = 'air'; shell.renderOrder = 5; group.add(shell);
+  const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, PAGE ? 20 : 14), air); shell.name = 'air'; shell.renderOrder = 5; group.add(shell);
   return { group, ground, clouds, shell, surf, update(S) { UM.value = S.world_wcomm; clouds.visible = S.world_cloud > 0.003; } };
 };
 
@@ -642,7 +748,8 @@ void main() {
 //   ROUTES(W)  -> { group, update, look, closed, highlight(key, pairs, [r, g, b], { radius, spread, seed, hops }), hlScale }
 // How the threads keep from washing the globe out: each knows how crowded the network is along it (a count made once, in
 // prep) and how large a pixel is there, so a thread alone over an ocean is drawn full and a thousand over Europe share
-// their light. By night they add light; by day they lie over the ground as pale threads.
+// their light. By night they add light; by day they are copper wire in the sun: fewer where hundreds lie together, each
+// with the glint a wire has where it turns to the light, pale over the sea and forests, dark over sand and cloud.
 const NETGL = (() => {
   const { NET, COMM_COLORS, INTER_COLOR } = AIRNET, h1 = i => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
   const NAMES = ['uReveal', 'uWDeg', 'uWBtw', 'uWComm', 'uFocus', 'uPathProg', 'uRnd', 'uTgt', 'uXrm', 'uDegH', 'uBtwH'];
@@ -672,7 +779,7 @@ const NETGL = (() => {
   // h1(i): the airport's own number, 0 to 1: its turn when many close at once (the same in both parts)
   const GLSL = LG.CLOUDY + `
 uniform vec3 uPal[11], uEye, uPx; uniform float uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso;
-uniform vec3 uSun; uniform float uTime, uDim; uniform samplerCube tSky, tFlow;
+uniform vec3 uSun; uniform float uTime, uDim; uniform samplerCube tSky, tFlow, tCol, tDat;
 vec3 degRamp(float x) {
   vec3 c0 = vec3(0.12, 0.34, 1.0), c1 = vec3(0.16, 0.86, 1.0), c2 = vec3(1.0, 0.72, 0.18), c3 = vec3(1.0, 0.42, 0.12);
   return x < 0.45 ? mix(c0, c1, x / 0.45) : x < 0.78 ? mix(c1, c2, (x - 0.45) / 0.33) : mix(c2, c3, (x - 0.78) / 0.22);
@@ -686,10 +793,19 @@ float shut(vec3 f, float h) {
   float q = f.y > 0.5 ? clamp((uTgt - f.y + 1.0) * 1.5 - 0.5 * h, 0.0, 1.0) : 0.0;
   return max(max(f.x * clamp(uRnd * 1.5 - 0.5 * h, 0.0, 1.0), q), f.z * uXrm);
 }
+// an airport's mark: its half width, d from the eye, z the root of its share of the most routes: in the picture a pixel for the
+// smallest, five for the largest, and only a little more as you come near
+float beadR(float d, float z) { return uPx.y * pow(d, 0.8) * 1.25 * (0.52 + 2.9 * z); }
 // how much of a point under the clouds shows through them to the eye (v towards it): read where the line of sight meets them
 float through(vec3 p, vec3 v) {
-  float r = length(p); vec3 q = normalize(p + v * (max(1.018 - r, 0.0) / max(dot(p, v) / r, 0.2)));
-  q = cloudAt(q); return 1.0 - smoothstep(0.10, 0.60, cloudy(textureLod(tSky, q, 1.0).b, q)) * smoothstep(1.026, 1.012, r);
+  float r = length(p); vec3 q = normalize(p + v * (max(1.0125 - r, 0.0) / max(dot(p, v) / r, 0.2)));
+  q = cloudAt(q); return 1.0 - smoothstep(0.14, 0.62, cloudy(textureLod(tSky, q, 1.0).b, q)) * (1.0 - smoothstep(1.010, 1.020, r));
+}
+// how bright the day's picture is behind a point (v towards the eye): land, sea and cloud there, 0 to 1; 0 past the disc
+float behind(vec3 p, vec3 v) {
+  float b = dot(p, v), q = b * b - dot(p, p) + 1.0; if (q <= 0.0 || b <= 0.0) return 0.0;
+  vec3 g = p - v * (b - sqrt(q)), k = cloudAt(g); float l = dot(textureLod(tCol, g, 3.0).rgb, vec3(0.3, 0.6, 0.1));
+  return mix(mix(l, 0.30, smoothstep(0.49, 0.53, textureLod(tDat, g, 2.0).b)), 0.95, smoothstep(0.08, 0.60, cloudy(textureLod(tSky, k, 2.0).b, k)));
 }
 `;
   return { make, update, look, GLSL, h1 };
@@ -699,12 +815,13 @@ const ROUTES = W => {
   const { NET } = AIRNET, { PAGE, mat } = W, D = ROUTES.D, NU = NETGL.make(W), group = new THREE.Group();
   const OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 
-  // ================= every route: a bucket for each number of pieces, each one draw =================
+  // ================= every route: as many pieces as its curve needs, cut into parts of a few pieces each, in two draws (one
+  // for each size of part) =================
   // On a page a thread is a band facing the eye with soft edges; in a headset a line one pixel wide.
   const uA0 = { value: 0 }, uWeave = { value: 0 };
   const thread = mat('routes', { uniforms: Object.assign({ uWeave, uA0 }, NU), more: OVER, side: THREE.DoubleSide,
     vs: NETGL.GLSL + ARCS.GLSL + `
-attribute vec3 aA, aB; attribute vec4 aG, aR, aN, aF, aX;   // aR: community, weight, its turn, 0; aN: how crowded at its thirds; aF, aX: who is closed at A and at B
+attribute vec3 aA, aB; attribute vec4 aG, aR, aN, aF, aX;   // aR: community, weight, its turn, which part this is (64 x its first piece + the route's pieces); aN: how crowded at its thirds; aF, aX: who is closed at A and at B
 uniform float uWeave, uA0; varying vec4 vC; varying vec2 vX;
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); vX = vec2(0.0);
@@ -715,21 +832,33 @@ void main() {
   float inter = step(9.5, aR.x), iso = uIso < -0.5 ? 1.0 : abs(aR.x - uIso) < 0.5 ? 1.0 : 0.0;
   float a = uA0 * iso * mix(1.0, 0.30, inter * uWComm);
   if (a < 0.002 || s1 <= s0 + 1e-4) return;
-  float t = position.x, s = mix(s0, s1, 0.7 * t + 0.15 - 0.15 * cos(3.14159265 * t));
+  float all_ = mod(aR.w, 64.0), t = min((floor(aR.w / 64.0) + position.x) / all_, 1.0), even = max(0.05, 0.7 - 0.3 * max(floor(aG.w / 16.0), mod(floor(aG.w), 16.0)));
+  float s = mix(s0, s1, mix(0.5 - 0.5 * cos(3.14159265 * t), t, even));   // (its corners closer together at its ends, the more so where it climbs steeply)
   vec3 P = arcPos(aA, aB, s, aG); float R = length(P); vec3 p = P / R, V = uEye - P; float d = length(V); vec3 v = V / d;
   float f = dot(p, v), up = R - 1.0;
   // round the edge of the disc it fades; well behind the globe it is not drawn at all
   a *= smoothstep(-0.34, 0.22, f);
   if (a < 0.002) return;
-  float w = aR.y, unit = uPx.y * d;
+  float w = aR.y, unit = uPx.y * d, mu = dot(p, uSun), sunny = smoothstep(-0.14, 0.12, mu), day = sunny * (1.0 - 0.25 * uDim);
   // how many threads share this pixel, seen as slanted as it is
   vec3 k = clamp(vec3(s * 3.0, s * 3.0 - 1.0, s * 3.0 - 2.0), 0.0, 1.0);
   float n = exp2(16.0 * (aN.x + (aN.y - aN.x) * k.x + (aN.z - aN.y) * k.y + (aN.w - aN.z) * k.z)) * unit / max(f, 0.30);
-  a *= mix(0.20, 0.62, w) / pow(1.0 + 2.6 * n, 0.82) * mix(0.42, 1.0, smoothstep(0.08, 1.1, d));   // (fainter as you lean in to the ground)
-  if (up < 0.026) a *= through(P, v);
-  float day = smoothstep(-0.14, 0.12, dot(p, uSun)) * (1.0 - 0.55 * uDim);
-  a *= 1.0 - 0.55 * day * smoothstep(0.995, 1.03, length(cross(P, v)));   // (pale threads by day stand out against black space: less there)
-  vec3 c = mix(mix(vec3(0.34, 0.60, 1.0), vec3(0.94, 0.975, 1.0), day), uPal[int(aR.x + 0.5)], uWComm);
+  float dark = mix(0.20, 0.62, w) / pow(1.0 + 2.6 * n, 0.82);
+  // as you lean in, what flies overhead fades and only the climbs out of the airports near by stay
+  float near = 1.0 - smoothstep(0.18, 0.68, length(uEye) - 1.0), end = min(s, 1.0 - s) * aG.z;
+  a *= 1.0 - near * (1.0 - 0.75 * exp(-end * end * 1100.0) * (1.0 - smoothstep(0.35, 1.1, d)));
+  // by day a thread is a fine wire of copper in the sun: where many lie together only the trunk routes stay; its body light
+  // over the dark sea and dark over cloud and sand; and where it lies square to the sun and the eye, it glints
+  vec3 T = arcPos(aA, aB, min(s + 0.01, 1.0), aG) - arcPos(aA, aB, max(s - 0.01, 0.0), aG), t1 = T / max(length(T), 1e-7);
+  float tl = dot(t1, uSun), tv = dot(t1, v), sl = sqrt(max(1.0 - tl * tl, 0.0)), shine = pow(max(sl * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), 70.0) * sunny;
+  float bg = behind(P, v), rank = 0.75 * w + 0.25 * aR.z, few = clamp(0.34 * log2(1.0 + 4.0 * n), 0.0, 0.91);
+  float lit = mix(0.26, 0.74, w) / pow(1.0 + 1.6 * n, 0.55) * mix(0.02, 1.0, smoothstep(few - 0.14, few + 0.18, rank)) * (0.70 + 1.9 * shine);
+  a *= mix(dark, lit, day) * (1.0 - 1.4 * day * (1.0 - day));   // (fewer in the dusk, where both looks meet)
+  if (up < 0.022) a *= through(P, v);
+  a *= 1.0 - 0.55 * day * smoothstep(0.995, 1.03, length(cross(P, v)));   // (a thread by day stands out against black space: less there)
+  vec3 wire = mix(vec3(1.0, 0.76, 0.42), vec3(0.58, 0.33, 0.06), smoothstep(0.35, 0.85, bg)) * mix(vec3(1.0, 0.62, 0.42), vec3(1.0), smoothstep(0.0, 0.30, mu)) * (0.70 + 0.30 * sl);
+  wire = mix(wire, vec3(1.0, 0.95, 0.84), 0.85 * shine);
+  vec3 c = mix(mix(vec3(0.34, 0.60, 1.0), wire, day), uPal[int(aR.x + 0.5)], uWComm);
   c = mix(c, vec3(1.0, 0.24, 0.12), clamp(r / 0.2, 0.0, 1.0));
   // the tip that grows, and the end that burns back, glow
   float len = (s1 - s0) * aG.z, back = exp(-t * len * 22.0), fore = exp(-(1.0 - t) * len * 22.0), tip = max(fore * step(g, 0.999), max(back * step(0.001, s0), fore * step(0.001, rb - 0.25)));
@@ -737,7 +866,7 @@ void main() {
 #ifdef BAND
   // the band: half its width (at least half a pixel of the screen) and a pixel's soft edge
   float hw = max(0.5 * unit * mix(0.70, 1.15, w) * (1.0 + 0.5 * tip) * pow(max(2.6 / d, 1.0), 0.20), 0.5 * uPx.x * d), e = uPx.x * d;
-  vec3 T = arcPos(aA, aB, min(s + 0.01, 1.0), aG) - arcPos(aA, aB, max(s - 0.01, 0.0), aG), sd = cross(T, v);
+  vec3 sd = cross(T, v);
   P += sd / max(length(sd), 1e-7) * position.y * (hw + e); vX = vec2(position.y * (hw + e) / e, hw / e);
 #endif
   vC = vec4(c * a, a * mix(0.10, 0.92, day));
@@ -755,7 +884,7 @@ void main() {
   // a strip of n pieces along x, y -1 and 1 its sides (or a line)
   const strip = n => {
     const p = [], x = [];
-    for (let k = 0; k <= n; k++) { if (PAGE) p.push(k / n, -1, 0, k / n, 1, 0); else p.push(k / n, 0, 0); if (k < n) { if (PAGE) x.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 2, 2 * k + 1, 2 * k + 3); else x.push(k, k + 1); } }
+    for (let k = 0; k <= n; k++) { if (PAGE) p.push(k, -1, 0, k, 1, 0); else p.push(k, 0, 0); if (k < n) { if (PAGE) x.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 2, 2 * k + 1, 2 * k + 3); else x.push(k, k + 1); } }
     return { p: new THREE.BufferAttribute(new Float32Array(p), 3), x };
   };
   const all = new THREE.Group(); all.name = 'routes'; group.add(all);
@@ -770,11 +899,13 @@ void main() {
   // ================= the bright ones =================
   const HL = {}; let scale = 1;
   // in a headset the bands are coarser; a fan of many more so
-  const pieces = m => (PAGE ? (m <= 14 ? 72 : 36) : m <= 14 ? 40 : 18);
-  const HU = { uEye: NU.uEye, uPx: NU.uPx };
+  const pieces = m => (PAGE ? (m <= 14 ? 72 : 36) : m <= 14 ? 40 : 12);
+  const HU = { uEye: NU.uEye, uPx: NU.uPx, uHero: W.uHero = { value: 0 } };   // (uHero: how long the large plane at a line's tip is, planes.js: the line comes out of its tail)
   const HV = `
 attribute vec3 aA, aB; attribute vec4 aG, aQ;   // aQ: its turn in a fan or its number in a path, the size of the airport at A, at B, a number of its own
-uniform float uProg, uSpread, uStep, uR; varying vec4 vX; varying vec3 vK; varying vec2 vF; uniform float uFan;
+uniform float uProg, uSpread, uStep, uR; varying vec4 vX, vF; varying vec3 vK; uniform float uFan;
+uniform float uHero;
+float tail(float togo, float g) { return mix(1.0, smoothstep(0.50, 0.95, togo / max(uHero, 1e-4)), step(1e-4, uHero) * (1.0 - uFan) * clamp((1.0 - g) * 30.0, 0.0, 1.0)); }
 float grown() { float g = uStep > 0.5 ? clamp(uProg - aQ.x + 1.0, 0.0, 1.0) : clamp((uProg - aQ.x * uSpread) / (1.0 - uSpread), 0.0, 1.0); return g; }
 `;
   function hlMats(key) {
@@ -784,29 +915,35 @@ float grown() { float g = uStep > 0.5 ? clamp(uProg - aQ.x + 1.0, 0.0, 1.0) : cl
       vs: NETGL.GLSL + ARCS.GLSL + HV + `
 void main() {
   float g = grown(), t = position.x, s = t * g;
-  if (g <= 0.0 || position.z > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vX = vec4(0.0); vK = vec3(0.0); vF = vec2(0.0); return; }
+  if (g <= 0.0 || position.z > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vX = vF = vec4(0.0); vK = vec3(0.0); return; }
   float togo = (1.0 - t) * aG.z * g;
-  vF = vec2(1.0 - uFan * 0.72 * exp(-s * aG.z * 9.0), togo);   // (a fan's many threads leave their hub thin)
   vec3 P = arcPos(aA, aB, s, aG), T = arcPos(aA, aB, min(s + 0.008, 1.0), aG) - arcPos(aA, aB, max(s - 0.008, 0.0), aG), V = uEye - P;
   float d = length(V); vec3 v = V / d, sd = cross(T, v); float unit = uPx.y * d;
   // half the core's width and the glow's reach; near the ground at both ends it draws in
-  float c = max(0.42 * uR, mix(0.95, 0.46, uFan) * unit), gl = c + max(2.4 * uR, 3.8 * unit) * (1.0 - 0.40 * uFan), W = gl + uPx.x * d;
+  float c = max(0.42 * uR * (1.0 - 0.5 * uFan), mix(0.95, 0.42, uFan) * unit), gl = c + max(2.4 * uR, 3.8 * unit) * (1.0 - 0.40 * uFan), W = gl + uPx.x * d;
   float head = step(g, 0.9999) * exp(-togo * 60.0) * (1.0 - 0.5 * uFan);
+  float cut = tail(togo, g); head *= cut;
   P += sd / max(length(sd), 1e-7) * position.y * W;
   vX = vec4(position.y * W, c * (1.0 + 0.25 * head), gl, uPx.x * d);
   vK = vec3(s * aG.z + aQ.w * 7.0 - uTime * 0.055, head, smoothstep(-0.14, 0.12, dot(normalize(P), uSun)) * (1.0 - 0.5 * uDim));
+  // a fan's threads are fine and half clear, leave their hub thin, and come up where they land and where the sun or the eye
+  // catches them; over a cloud or a desert by day a line is a deeper shade of its colour
+  vec3 t1 = T / max(length(T), 1e-7); float tl = dot(t1, uSun), tv = dot(t1, v), sl = sqrt(max(1.0 - tl * tl, 0.0)), shine = pow(max(sl * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), 60.0) * vK.z;
+  vF = vec4(cut * (1.0 - uFan * 0.75 * exp(-s * aG.z * 9.0)) * mix(1.0, min(0.42 + 0.35 * shine + 0.50 * exp(-togo * 10.0) + head, 1.0), uFan), togo, shine, smoothstep(0.40, 0.85, behind(P, v)) * smoothstep(-0.05, 0.15, dot(normalize(P), uSun)));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * 0.001, 1.0);
 }`,
       fs: `
-uniform float uHA, uFan; uniform vec3 uCol; varying vec4 vX; varying vec3 vK; varying vec2 vF;
+uniform float uHA, uFan; uniform vec3 uCol; varying vec4 vX, vF; varying vec3 vK;
 void main() {
   float x = length(vec2(vX.x, max(vX.y - vF.y, 0.0))), core = clamp((vX.y - x) / vX.w + 0.5, 0.0, 1.0), q = clamp((x - vX.y) / (vX.z - vX.y), 0.0, 1.0), glow = (1.0 - q) * (1.0 - q); glow *= glow;
   // a pulse every 0.22 of a radian, its tail behind it
   float u = fract(vK.x / 0.22), pulse = exp(-min((1.0 - u) * 20.0, u * 90.0));
   float lit = 1.0 + (pulse * (1.0 - 0.5 * uFan) + 1.5 * vK.y) * 0.9, day = vK.z;
   // by night the glow is light; by day, when light alone would be lost on a cloud or a desert, a deeper shade of its own colour
-  vec3 c = mix(uCol, vec3(1.0), 0.40 * core + 0.40 * min(pulse + vK.y, 1.0) * core), g = mix(uCol * min(lit, 1.8), uCol * uCol * 0.30 + uCol * 0.55 * (lit - 1.0), day * 0.85);
-  float ac = core * mix(0.86, 0.96, day), ag = glow * (1.0 - core) * mix(0.42, 0.62, day) * (1.0 - 0.45 * uFan), k = uHA * uA * vF.x;
+  float m = 0.85 * min(uCol.r, min(uCol.g, uCol.b)); vec3 deep = (uCol - m) / (max(uCol.r, max(uCol.g, uCol.b)) - m) * 0.58;
+  vec3 c = mix(mix(uCol, vec3(1.0), 0.40 * core * (1.0 - 0.6 * uFan)), deep, vF.w * mix(0.30, 1.0, uFan)), g = mix(uCol * min(lit, 1.8), uCol * uCol * 0.30 + uCol * 0.55 * (lit - 1.0), day * 0.85);
+  c = mix(c, vec3(1.0, 0.98, 0.94), max(0.75 * vF.z, 0.40 * min(pulse + vK.y, 1.0)) * core); g = mix(g, deep, vF.w);
+  float ac = core * mix(0.86, 0.96, day), ag = glow * (1.0 - core) * (mix(0.42, 0.62, day) + 0.25 * vF.w) * (1.0 - 0.55 * uFan), k = uHA * uA * vF.x;
   gl_FragColor = vec4((c * ac * mix(lit, 1.0, 0.6) + g * ag) * k, (ac + ag * mix(0.25, 1.0, day)) * k);
 }` });
     // what lies on the ground below it: by day its shadow, cast a little way along the sun's rays, by night its glow; and
@@ -816,7 +953,7 @@ void main() {
 float land(vec3 q) { return textureLod(tFlow, q, 0.0).b * 0.05; }
 void main() {
   float g = grown(), t = position.x;
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vX = vec4(0.0); vK = vec3(0.0); vF = vec2(1.0 - uFan * 0.7 * exp(-t * g * aG.z * 9.0), 0.0);
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vX = vec4(0.0); vK = vec3(0.0); vF = vec4(1.0 - uFan * 0.7 * exp(-t * g * aG.z * 9.0));
   if (g <= 0.0) return;
   vec3 P;
   if (position.z < 0.5) {
@@ -833,20 +970,23 @@ void main() {
     if (a <= 0.0) return;
     vec3 q = position.z < 1.5 ? aB : aA; float gr = position.z < 1.5 ? aG.y : aG.x, d = length(uEye - q), z = position.z < 1.5 ? aQ.z : aQ.y;
     vec3 e = normalize(vec3(q.z, 0.0, -q.x) + vec3(1e-5, 0.0, 0.0)), n = cross(q, e), v = normalize(uEye - q);
-    float R = uPx.y * pow(d, 0.62) * 1.55 * (3.2 + 4.6 * z) * mix(1.7, 1.25, uFan);
+    float R = beadR(d, z) * mix(3.6, 3.0, uFan) + uPx.y * d * mix(5.0, 2.0, uFan);
     P = q * (1.0 + gr + 0.0012) + (e * position.x + n * position.y) * R + v * 0.004;
     vX = vec4(position.xy, 1.0 + a, uPx.x * d / R); vK = vec3(a, fract(uTime * 0.28 + aQ.w), smoothstep(-0.14, 0.12, dot(q, uSun)));
   }
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.0);
 }`,
       fs: `
-uniform float uHA, uFan; uniform vec3 uCol; varying vec4 vX; varying vec3 vK; varying vec2 vF;
+uniform float uHA, uFan; uniform vec3 uCol; varying vec4 vX, vF; varying vec3 vK;
 void main() {
   float a; vec3 c;
   if (vX.z > 1.0) {
-    float r = length(vX.xy), e = vX.w * 1.2, k = vK.x, R = 0.56 * (0.4 + 0.6 * k), w = max(0.040 * (1.0 - 0.45 * uFan), e * 0.7);
-    float ring = smoothstep(w + e, w, abs(r - R)), rip = smoothstep(0.10, 0.0, abs(r - R - (0.95 - R) * vK.y)) * (1.0 - vK.y) * 0.45 * (1.0 - uFan);
-    a = (ring * (0.95 - 0.35 * uFan) + rip) * k * uHA * uA; c = mix(uCol, vec3(1.0), 0.45 * ring);
+    float r = length(vX.xy), e = vX.w * 1.2, k = vK.x;
+    // a fan's landings: a soft glow of its colour round the airport's own bead, wide for a moment as the line comes in
+    if (uFan > 0.5) { float l = max(1.0 - r / (0.62 + 1.5 * k * (1.0 - k)), 0.0); a = l * l * min(k * 3.0, 1.0) * (0.75 + 1.2 * k * (1.0 - k)) * uHA * uA; gl_FragColor = vec4(uCol * a, a * mix(0.3, 0.9, vK.z)); return; }
+    float R = 0.56 * (0.4 + 0.6 * k), w = max(0.030, e * 0.7);
+    float ring = 1.0 - smoothstep(w, w + e, abs(r - R)), rip = (1.0 - smoothstep(0.0, 0.10, abs(r - R - (0.95 - R) * vK.y))) * (1.0 - vK.y) * 0.45;
+    a = (ring * 0.95 + rip) * k * uHA * uA; c = mix(uCol, vec3(1.0), 0.45 * ring);
     if (a < 0.004) discard;
     gl_FragColor = vec4(c * a, a * mix(0.4, 1.0, vK.z)); return;
   }
@@ -856,7 +996,7 @@ void main() {
     return { u, over, under };
   }
   function geo(h) {
-    const { pairs, o } = h, m = pairs.length, n = pieces(m), nu = Math.ceil(n * 0.6), rng = AIRNET.mulberry(o.seed || 1);
+    const { pairs, o } = h, m = pairs.length, n = pieces(m), nu = Math.ceil(n * 0.5), rng = AIRNET.mulberry(o.seed || 1);
     const A = new Float32Array(3 * m), B = new Float32Array(3 * m), G = new Float32Array(4 * m), Q = new Float32Array(4 * m), size = i => Math.sqrt(NET.deg[i] / NET.maxDeg);
     pairs.forEach(([a, b], k) => { const q = W.arc(a, b); A.set(q.a, 3 * k); B.set(q.b, 3 * k); G.set([q.ga, q.gb, q.th, q.lift], 4 * k); const r = rng(); Q.set([o.hops ? o.hops[k] : r, size(a), size(b), r], 4 * k); });
     const make = (n, rings) => {
@@ -878,20 +1018,19 @@ void main() {
     }
     h.pairs = pairs; h.o = o; const [a, b] = geo(h), u = h.m.u;
     h.low.geometry.dispose(); h.top.geometry.dispose(); h.low.geometry = a; h.top.geometry = b;
-    u.uCol.value.set(...color); u.uR.value = (o.radius || 0.002) * scale; u.uSpread.value = o.hops ? 0 : o.spread || 0; u.uStep.value = o.hops ? 1 : 0; u.uFan.value = pairs.length > 14 ? 1 : 0; u.uProg.value = 0;
+    u.uCol.value.set(...color); u.uR.value = (o.radius || 0.002) * scale; u.uSpread.value = o.hops ? 0 : o.spread || 0; u.uStep.value = o.hops ? 1 : 0; u.uFan.value = pairs.length > 14 ? 0.55 + 0.45 * Math.min(1, (pairs.length - 14) / 120) : 0; u.uProg.value = 0;
     return h.top;
   }
   function hlScale(k) { scale = k; for (const key in HL) if (HL[key].o) HL[key].m.u.uR.value = (HL[key].o.radius || 0.002) * k; }
 
-  // explore's closures: only the routes of the airports whose byte changed are written, and only the buckets they are in sent
-  // (75 kB if all are)
+  // explore's closures: only the routes of the airports whose byte changed are written
   const on = new Uint8Array(NET.N);
   function closed(r) {
     let hit = 0;
     for (let i = 0; i < NET.N; i++) {
       const v = r[i] ? 1 : 0; if (v === on[i]) continue;
       on[i] = v;
-      for (let j = NET.adjS[i]; j < NET.adjS[i + 1]; j++) { const w = D.at[j]; X[w & 7].array[w >>> 3] = 255 * v; hit |= 1 << (w & 7); }
+      for (let j = NET.adjS[i]; j < NET.adjS[i + 1]; j++) { const w = D.at[j], a = X[w & 1].array; for (let c = (w >> 1 & 31), q = w >>> 6; c >= 0; c--, q += 4) a[q] = 255 * v; hit |= 1 << (w & 1); }
     }
     X.forEach((x, b) => { if (hit >> b & 1) x.needsUpdate = true; });
   }
@@ -911,9 +1050,10 @@ void main() {
 ROUTES.D = { b: null, at: null };
 ROUTES.prep = (() => {
   const { NET } = AIRNET, G = 64, D = ROUTES.D; let e = 0, step = 0, den = null, soft = null, w = null, of = null;
-  // the number of pieces that keep a drawn route near its curve, rounded up to one of a few, each a draw: how far off it may
-  // be (radii) for its climb and for its way round the globe. Together 177,000 pieces on a page, 92,000 in a headset
-  const NS = LG.PAGE ? [5, 7, 10, 18, 38] : [3, 4, 6, 14], OFF = LG.PAGE ? [0.0018, 0.0009] : [0.0068, 0.0042];
+  // the number of pieces that keep a drawn route near its curve: for its climb and for its way round the globe, more where it
+  // climbs steeply. They come in parts of a few pieces, of the size that wastes fewer. Together 150,000 pieces on a page,
+  // 60,000 in a headset
+  const NS = LG.PAGE ? [4, 6] : [2, 3], OFF = LG.PAGE ? [800, 180, 0.12, 0] : [98, 29, 0.3, 2], many = (n, k) => NS[k] * Math.ceil(n / NS[k]);
   const cell = (x, y, z) => {   // a direction's cell: a cube's face, its squares made nearly the same size
     const a = Math.abs(x), b = Math.abs(y), c = Math.abs(z), m = Math.max(a, b, c); let f, u, v;
     if (m === a) { f = x > 0 ? 0 : 1; u = y / m; v = z / m; } else if (m === b) { f = y > 0 ? 2 : 3; u = x / m; v = z / m; } else { f = z > 0 ? 4 : 5; u = x / m; v = y / m; }
@@ -935,20 +1075,27 @@ ROUTES.prep = (() => {
     }
     if (step === 1) {   // its bucket and its place there
       w = new Uint8Array(E); of = new Uint32Array(E); const m = NS.map(() => 0);
-      for (let i = 0; i < E; i++) { const n = 1.06 * Math.sqrt(1.6 * (ARCS.cruise(th[i]) + lift[i]) / OFF[0] + 0.167 * th[i] * th[i] / OFF[1]); let k = 0; while (k < NS.length - 1 && NS[k] < n) k++; w[i] = k; of[i] = m[k]++; }
+      for (let i = 0; i < E; i++) {
+        const l = Math.floor(lift[i]), up = Math.max(l >> 4, l & 15), n = Math.min(60, Math.ceil(Math.sqrt(OFF[0] * (ARCS.cruise(th[i]) + lift[i] - l) * (1 + OFF[2] * up) + OFF[1] * th[i] * th[i])) + (up ? OFF[3] : 0)), k = many(n, 1) < many(n, 0) ? 1 : 0;
+        w[i] = many(n, k) / NS[k]; of[i] = m[k] << 1 | k; m[k] += w[i];
+      }
       D.b = NS.map((n, k) => ({ n, m: m[k], A: new Float32Array(3 * m[k]), B: new Float32Array(3 * m[k]), G: new Float32Array(4 * m[k]), R: new Float32Array(4 * m[k]), N: new Uint8Array(4 * m[k]), F: new Uint8Array(4 * m[k]), X: new Uint8Array(4 * m[k]) }));
       D.at = new Uint32Array(2 * E); D.fill = NET.adjS.slice(0, NET.N); D.rng = AIRNET.mulberry(3); step = 2; return false;
     }
     if (step === 2) {
       while (e < E) {
-        const b = D.b[w[e]], k = of[e], flip = deg[ev[e]] > deg[eu[e]], u = flip ? ev[e] : eu[e], v = flip ? eu[e] : ev[e], q = k * 4, d = Math.sqrt(deg[u] * deg[v]) / maxDeg, sm = Math.min(1, Math.max(0, (th[e] - 0.03) / 0.5));
-        for (let c = 0; c < 3; c++) { b.A[3 * k + c] = P[3 * u + c]; b.B[3 * k + c] = P[3 * v + c]; }
-        b.G[q] = gh[u]; b.G[q + 1] = gh[v]; b.G[q + 2] = th[e]; b.G[q + 3] = lift[e];
-        // its weight: a trunk route between hubs 1, a hop between two small ones near 0; its turn: the busy ones a little sooner
-        const r = D.rng(); b.R[q] = comm[u] === comm[v] ? comm[u] : 10; b.R[q + 1] = Math.min(1, 0.55 * sm * (2 - sm) + 0.75 * Math.sqrt(d)); b.R[q + 2] = Math.min(1, r * (1.05 - 0.35 * Math.sqrt(deg[u] / maxDeg)));
-        for (let c = 0; c < 4; c++) { const s = Math.min(0.97, Math.max(0.03, c / 3)); b.N[q + c] = Math.round(Math.log2(1 + soft[at(e, flip ? 1 - s : s)]) / 16 * 255); }
-        b.F[q] = rndFlag[u]; b.F[q + 1] = rndFlag[v]; b.F[q + 2] = wave[u]; b.F[q + 3] = wave[v]; b.X[q + 2] = Math.round(255 * NETGL.h1(u)); b.X[q + 3] = Math.round(255 * NETGL.h1(v));
-        D.at[D.fill[u]++] = (q << 3) | w[e]; D.at[D.fill[v]++] = ((q + 1) << 3) | w[e];   // (where closed() writes for each of an airport's routes)
+        const kind = of[e] & 1, b = D.b[kind], n = w[e], k0 = of[e] >> 1, flip = deg[ev[e]] > deg[eu[e]], u = flip ? ev[e] : eu[e], v = flip ? eu[e] : ev[e], d = Math.sqrt(deg[u] * deg[v]) / maxDeg, sm = Math.min(1, Math.max(0, (th[e] - 0.03) / 0.5)), r = D.rng(), l = Math.floor(lift[e]);
+        // (all its parts say the same but which they are)
+        for (let j = 0; j < n; j++) {
+          const k = k0 + j, q = 4 * k;
+          for (let c = 0; c < 3; c++) { b.A[3 * k + c] = P[3 * u + c]; b.B[3 * k + c] = P[3 * v + c]; }
+          b.G[q] = gh[u]; b.G[q + 1] = gh[v]; b.G[q + 2] = th[e]; b.G[q + 3] = lift[e] - l + (flip ? 16 * (l & 15) + (l >> 4) : l);
+          // its weight: a trunk route between hubs 1, a hop between two small ones near 0; its turn: the busy ones a little sooner
+          b.R[q] = comm[u] === comm[v] ? comm[u] : 10; b.R[q + 1] = Math.min(1, 0.55 * sm * (2 - sm) + 0.75 * Math.sqrt(d)); b.R[q + 2] = Math.min(1, r * (1.05 - 0.35 * Math.sqrt(deg[u] / maxDeg))); b.R[q + 3] = 64 * j * b.n + n * b.n;
+          for (let c = 0; c < 4; c++) { const s = Math.min(0.97, Math.max(0.03, c / 3)); b.N[q + c] = Math.round(Math.log2(1 + soft[at(e, flip ? 1 - s : s)]) / 16 * 255); }
+          b.F[q] = rndFlag[u]; b.F[q + 1] = rndFlag[v]; b.F[q + 2] = wave[u]; b.F[q + 3] = wave[v]; b.X[q + 2] = Math.round(255 * NETGL.h1(u)); b.X[q + 3] = Math.round(255 * NETGL.h1(v));
+        }
+        D.at[D.fill[u]++] = 4 * k0 << 6 | n - 1 << 1 | kind; D.at[D.fill[v]++] = 4 * k0 + 1 << 6 | n - 1 << 1 | kind;   // (where closed() writes for each of an airport's routes)
         e++; if (!(e & 255) && late()) return false;
       }
       soft = w = of = null; step = 3;
@@ -957,10 +1104,11 @@ ROUTES.prep = (() => {
   };
 })();
 
-// The airports (src/SPEC.md): on the ground a small disc with a bright rim, by night a warm light, that opens into a tiny
-// airfield as you lean in; over it a slender glass tower as high as the airport's routes, or its betweenness; the towers'
-// shadows and beacons; the ring round the picked one, the red cross on a closed one; and the picking. The colours, who is
-// closed and the sizes in pixels are the network's own (NETGL, sets/routes.js).
+// The airports (src/SPEC.md): each a small bead of light, a pearl by day and warm white by night, that gives way to a tiny
+// airfield as you lean in; over it a slender needle of glass as high as the airport's routes, or its betweenness; the
+// needles' shadows and beacons; the ring round the picked one, the flare and the red cross of a closing one; and the
+// picking. The airfields and their buildings lie on the ground, under the clouds; the beads shine through thin ones. The
+// colours, who is closed and the sizes in pixels are the network's own (NETGL, sets/routes.js).
 //   PORTS(W) -> { group, update, look, closed, onPath, tall(i), pick(ray) }
 // Every part is drawn by instances in one order, the busiest airport first (PORTS.D.ord), so a part for the hubs alone is
 // the same buffers with fewer instances.
@@ -980,7 +1128,7 @@ const PORTS = W => {
   // airfield's size, its runways (1 to 4) and their direction (0 to 1); aC its community, its index; aF closed at random, its
   // quarter of the most central, closed by hand, its place on the path (1 the first)
   const HEAD = NETGL.GLSL + `
-attribute vec4 aP, aV, aS, aF; attribute vec3 aN; attribute vec2 aC; uniform float uSel; uniform samplerCube tCol;
+attribute vec4 aP, aV, aS, aF; attribute vec3 aN; attribute vec2 aC; uniform float uSel;
 struct Port { vec3 col; float bright, r, iso, reached; };
 Port port() {
   Port o; o.col = mix(vec3(0.80, 0.90, 1.0), degRamp(aV.x), uWDeg); o.col = mix(o.col, btwRamp(aV.y), uWBtw); o.col = mix(o.col, uPal[int(aC.x + 0.5)], uWComm);
@@ -992,174 +1140,169 @@ Port port() {
 float grow(float x) { float u = clamp(x * 1.3 - 0.3 * aS.y, 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
 float towerH(float iso) { return (0.4 * aV.z * grow(uDegH) + 0.4 * aV.w * grow(uBtwH)) * iso; }
 // (slimmer as you come near: from afar a tower must be some pixels wide to be seen)
-float towerW(float d) { return (0.0011 + 0.0036 * sqrt(max(aV.z, aV.w))) * mix(0.42, 1.0, smoothstep(0.10, 1.5, d)); }
+float towerW(float d) { return (0.0010 + 0.0036 * sqrt(max(aV.z, aV.w))) * mix(0.42, 1.0, smoothstep(0.10, 1.5, d)); }
 // a beacon: a soft flash every two seconds
 float beacon() { float x = fract(uTime * 0.45 + aS.y * 3.0); return smoothstep(0.0, 0.07, x) * exp(-x * 3.5); }
+// it lights up in its turn; and how wide its airfield is in the picture: it comes in on the ground below the bead, and the bead
+// gives way once it can be read
+float lit() { return clamp((uReveal * 1.12 - aS.x) / 0.12, 0.0, 1.0); }
+float wide(float d) { return aS.z / (uPx.y * d); }
 void frame(vec3 p, out vec3 e, out vec3 n) { e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)); n = cross(p, e); }
 `;
 
-  // ================= on the ground: the disc, the light, the airfield, the ring, the cross =================
-  const ground = mat('airports', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide,
+  // ================= the marks: a bead, by night a warm light; the flash as it lights up; the picked one's ring; a closing =================
+  const square = PAGE ? [[-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], [0, 1, 2, 2, 1, 3]] : [[-1, -1, 0, 3, -1, 0, -1, 3, 0], [0, 1, 2]];   // (a headset's: one triangle round it)
+  const marks = mat('airports', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide,
     vs: HEAD + `
-varying vec2 vQ; varying vec4 vC, vM, vK, vF; varying vec3 vL, vG;
+varying vec2 vQ; varying vec4 vC, vM, vK; varying vec3 vL; varying float vX;
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vG = vec3(0.0); vQ = vec2(0.0); vC = vM = vK = vF = vec4(0.0); vL = vec3(0.0);
-  float x = clamp((uReveal * 1.12 - aS.x) / 0.12, 0.0, 1.0);
-  vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004), V = uEye - P; float d = length(V); vec3 v = V / d; float f = dot(p, v);
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vQ = vec2(0.0); vC = vM = vK = vec4(0.0); vL = vec3(0.0); vX = 0.0;
+  float x = lit(); vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004), V = uEye - P; float d = length(V); vec3 v = V / d; float f = dot(p, v);
   if (x <= 0.0 || f < -0.02) return;
-  Port o = port(); float unit = uPx.y * d, sel = step(abs(aC.y - uSel), 0.5), z = sqrt(aV.z);
+  Port o = port(); float unit = uPx.y * d, sel = step(abs(aC.y - uSel), 0.5), z = sqrt(aV.z), up = towerH(o.iso);
   // it pops up a little too large, with a flash, and settles
   float y = x - 1.0, pop = 1.0 + 2.9 * y * y * y + 1.9 * y * y, flash = smoothstep(0.0, 0.25, x) * (1.0 - smoothstep(0.25, 1.0, x));
-  float shutX = smoothstep(0.35, 0.85, o.r);
-  // the disc: its size in the picture grows only slowly as you come near, so on the globe it draws in
-  float rm = uPx.y * pow(d, 0.62) * 1.55 * (1.2 + 3.1 * z) * (1.0 - 0.10 * smoothstep(0.0, 0.15, dot(p, uSun))) * pop * (1.0 + 0.6 * o.reached) * (1.0 + 0.25 * sel);
-  rm = max(rm, 1.1 * uPx.x * d);
-  // the airfield opens when it is large enough in the picture to be read
-  float open = smoothstep(7.0, 16.0, aS.z / unit) * x, cross_ = shutX * max(rm * 0.9, 3.4 * unit), rs = max(rm * 1.5 + 3.0 * unit, aS.z * 1.35 * open);
-  float glow = 3.2 * rm + 1.5 * unit, Q = max(max(glow * (1.0 + flash), cross_ * 1.5), max(aS.z * 1.75 * step(0.001, open), sel * (rs + 3.0 * unit)));
-  vec3 up = normalize(mix(p, aN, step(0.001, open))), e, n; frame(up, e, n);
-  vQ = position.xy * Q; P += e * vQ.x + n * vQ.y;
-  float mu = dot(p, uSun);
-  vC = vec4(o.col, smoothstep(-0.02, 0.16, f) * o.bright * mix(0.10, 1.0, o.iso) * min(x * 3.0, 1.0) * mix(1.0, through(P, v), 1.0 - 0.6 * max(max(sel, o.reached), step(0.01, o.r))) * (1.0 - 0.45 * max(uDegH, uBtwH) * (1.0 - o.r) * (1.0 - sel)));
-  vM = vec4(rm, uPx.x * d, open, flash); vK = vec4(o.r, cross_, sel * rs, clamp(max(uWDeg, max(uWBtw, max(uWComm, o.reached))), 0.0, 1.0)); vF = vec4(aS.z, aS.w, aS.y, z);
-  vL = vec3(dot(uSun, e), dot(uSun, n), mu); vG = textureLod(tCol, p, 3.0).rgb; vG *= vG;
+  // as it closes it flares, then goes out under a red cross
+  float flare = smoothstep(0.0, 0.10, o.r) * (1.0 - smoothstep(0.14, 0.62, o.r)), gone = smoothstep(0.40, 0.75, o.r);
+  float rm = max(beadR(d, z) * pop * (1.0 + 0.5 * o.reached) * (1.0 + 0.25 * sel), 0.9 * uPx.x * d), open = smoothstep(11.0, 26.0, wide(d)) * x;
+  float cross_ = gone * max(1.25 * rm, 5.0 * unit), rs = max(rm * 1.5 + 3.0 * unit, aS.z * 1.35 * open), glow = 3.2 * rm + 1.5 * unit;
+  float Q = max(max(glow * (1.0 + flash + 1.2 * flare), cross_ * 2.4), sel * (rs + 3.0 * unit));
+  vec3 e, n; frame(p, e, n); vQ = position.xy * Q; P += e * vQ.x + n * vQ.y;
+  // (a picked one, one on the path and one that is closed are seen through the clouds)
+  float clear = max(max(sel, o.reached), step(0.01, o.r));
+  vC = vec4(o.col, smoothstep(-0.02, 0.16, f) * o.bright * mix(0.10, 1.0, o.iso) * min(x * 3.0, 1.0) * mix(through(P, v), 1.0, clear * 0.85));
+  vM = vec4(rm, uPx.x * d, (1.0 - open) * (1.0 - 0.55 * smoothstep(0.002, 0.02, up)), flash); vK = vec4(flare, gone, sel * rs, clamp(max(uWDeg, max(uWBtw, max(uWComm, o.reached))), 0.0, 1.0));
+  vL = vec3(dot(uSun, e), dot(uSun, n), dot(p, uSun)); vX = cross_;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + v * mix(0.0035, 0.0012, open), 1.0);
 }`,
     fs: `
-varying vec2 vQ; varying vec4 vC, vM, vK, vF; varying vec3 vL, vG;
+varying vec2 vQ; varying vec4 vC, vM, vK; varying vec3 vL; varying float vX;
+void main() {
+  float r = length(vQ), px = vM.y, rm = vM.x, t = r / rm, night = 1.0 - smoothstep(-0.10, 0.28, vL.z), w = vK.w, big = smoothstep(1.5, 4.0, rm / px);
+  vec3 tint = vC.rgb, amber = mix(vec3(1.0, 0.70, 0.36), tint, w * 0.9);
+  float edge = max(px, 0.30 * rm), disc = clamp((rm - r) / edge + 0.5, 0.0, 1.0), g = max(1.0 - r / (rm * 3.2 + 1.5 * px), 0.0);
+  // by day: a small round bead, warm white with an amber rim, lit from the sun's side, its soft shadow away from it
+  float lam = clamp(dot(vec3(vQ / rm, sqrt(max(1.0 - t * t, 0.0))), vL), 0.0, 1.0);
+  vec3 dc = mix(mix(vec3(1.0, 0.975, 0.92), tint, w * 0.80), mix(vec3(1.0, 0.74, 0.36), tint * 0.75, w), smoothstep(0.55, 1.10, t)) * mix(1.0, 0.80 + 0.28 * lam, big);
+  vec2 q = vQ + vL.xy * rm * 0.8; float sh = 0.55 * exp(-dot(q, q) / (rm * rm * 1.7 + px * px)) * (1.0 - disc);
+  vec4 dy = vec4(dc * disc + amber * g * g * g * 0.10, max(disc, sh));
+  // by night: a light, whiter than the towns' and set off from their glow by a little dark round it
+  vec4 nt = vec4(mix(amber, vec3(1.0, 0.96, 0.88), 1.0 - smoothstep(0.55, 1.15, t)) * mix(disc, exp(-t * t * 1.3), 0.45) + amber * g * g * g * 0.42, max(disc * 0.95, 0.62 * exp(-t * t * 0.35) * (1.0 - g * g * 0.4)));
+  vec4 o = mix(dy, nt, night) * (vM.z * (1.0 - vK.y));
+  // the flash as it lights up: a ring that runs out
+  o.rgb += mix(vec3(1.0, 0.93, 0.80), tint, w) * vM.w * ((1.0 - smoothstep(0.0, 0.35, abs(r / (rm * 3.2) - 1.15 + vM.w))) * 0.55 + g * g * 0.8);
+  // it closes: a flare of red, white at its heart
+  if (vK.x > 0.0) { float R = rm * 3.2 + 1.5 * px, l = max(1.0 - r / (R * (1.0 + 1.2 * vK.x)), 0.0); l *= l; o = mix(o, vec4(0.0), 0.7 * vK.x); o += vec4(mix(vec3(0.95, 0.09, 0.04), vec3(1.0, 0.66, 0.42), l * l) * l * 1.35, l * mix(0.8, 0.2, night)) * vK.x; }
+  // closed: a red cross where its light was, and the glow of its town gone
+  if (vK.y > 0.0) {
+    vec2 c = vec2(vQ.x + vQ.y, vQ.y - vQ.x) * 0.70711; float R = vX, w1 = max(R * 0.17, 0.75 * px), s = min(max(abs(c.x) - w1, abs(c.y) - R), max(abs(c.y) - w1, abs(c.x) - R));
+    float x = clamp(0.5 - s / px, 0.0, 1.0) * vK.y, u = (1.0 - smoothstep(0.3, 2.4, r / R)) * vK.y * mix(0.28, 0.80, night); o = mix(o, vec4(0.0, 0.0, 0.0, 1.0), u); o = mix(o, vec4(0.98, 0.17, 0.10, 1.0), x);
+  }
+  // the picked one: a ring in three parts, turning slowly
+  if (vK.z > 0.0) {
+    float R = vK.z, w1 = max(1.0 * px, R * 0.045), a = atan(vQ.y, vQ.x) + uTime * 0.35, arc = smoothstep(0.0, 0.06, 0.40 - abs(fract(a / 6.2831853 * 3.0) - 0.5));
+    float x = clamp((w1 - abs(r - R)) / px + 0.5, 0.0, 1.0) * arc, u = (1.0 - smoothstep(0.0, 4.5 * px + w1, abs(r - R))) * 0.35;
+    o = mix(o, vec4(0.55, 0.93, 1.0, 1.0), x); o.rgb += vec3(0.25, 0.75, 1.0) * u * (1.0 - x) * mix(0.4, 1.0, night);
+  }
+  gl_FragColor = o * (vC.a * uA);
+}` });
+  mesh('airports', geo(square[0], square[1], N, ['aP', 'aV', 'aS', 'aC', 'aF']), marks, 6.2);
+
+  // ================= the airfields, as you lean in: on the ground, under the air and the clouds =================
+  const field = mat('airfields', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide,
+    vs: HEAD + `
+varying vec2 vQ; varying vec4 vF, vM; varying vec3 vG, vP, vV; varying vec2 vS;
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vG = vP = vV = vec3(0.0); vQ = vS = vec2(0.0); vF = vM = vec4(0.0);
+  vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004); float d = length(uEye - P), open = smoothstep(4.0, 9.0, wide(d)) * step(0.999, lit())${PAGE ? '' : ' * (1.0 - smoothstep(0.02, 0.25, uDegH + uBtwH))'}; if (open <= 0.0) return;
+  Port o = port(); vec3 e, n; frame(normalize(aN), e, n); vQ = position.xy * 1.45; P += (e * vQ.x + n * vQ.y) * aS.z; vP = P; vV = uEye - P;
+  float mu = dot(p, uSun); vec3 cs = cloudAt(normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16))));   // (the clouds' shadow falls on it as on the ground)
+  vF = vec4(aS.w, aS.y, sqrt(aV.z), uPx.x * d / aS.z); vM = vec4(open * mix(0.10, 1.0, o.iso), 1.0 - smoothstep(0.35, 0.75, o.r), 1.0 - 0.56 * smoothstep(0.10, 0.9, cloudy(textureLod(tSky, cs, 1.0).b, cs)) * smoothstep(0.0, 0.12, mu), mu);
+  vG = textureLod(tCol, p, 3.0).rgb; vG *= vG;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(P + normalize(vV) * 0.0012, 1.0);
+}`,
+    fs: `
+varying vec2 vQ; varying vec4 vF, vM; varying vec3 vG, vP, vV;
 float box2(vec2 q, vec2 h) { vec2 d = abs(q) - h; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
 // points of light in a row along x, every s: how near the next one is
 float row(float x, float s) { return abs(fract(x / s + 0.5) - 0.5) * s; }
 void main() {
-  float r = length(vQ), px = vM.y, night = smoothstep(0.10, -0.06, vL.z), day = 1.0 - night, rm = vM.x, open = vM.z;
-  vec4 o = vec4(0.0);                                    // (light times its cover, cover)
-  vec3 tint = vC.rgb, w = mix(vec3(1.0), tint, vK.w);
-  float red = clamp(vK.x / 0.35, 0.0, 1.0), gone = smoothstep(0.35, 0.85, vK.x);
-  // ---- the airfield
-  if (open > 0.003 && r < vF.x * 1.7) {
-    float F = vF.x, e = px / F, runs = floor(vF.y), ang = fract(vF.y) * 3.14159265, cs = cos(ang), sn = sin(ang); vec2 q = vec2(cs * vQ.x + sn * vQ.y, cs * vQ.y - sn * vQ.x) / F;
-    vec3 L = sunLight(vL.z) * max(vL.z, 0.0) + skyLight(vL.z) * 1.1, c = vec3(0.0), li = vec3(0.0); float a = 0.0, near = 9.0, h = vF.z, W = 0.050;
-    float par = runs > 2.5 || (runs > 1.5 && h < 0.55) ? 1.0 : 0.0;
-    float ap = box2(q, vec2(0.30 + 0.12 * vF.w, 0.10 + 0.03 * vF.w)); near = ap;
-    // the taxiways: one along the main runway, and its links
-    float side = -0.17, tx = box2(q - vec2(0.0, side), vec2(0.74, 0.014)); vec2 ql = vec2(abs(abs(q.x) - 0.40) - 0.30, q.y + 0.24); tx = min(tx, box2(ql, vec2(0.014, 0.08)));
-    if (par > 0.5) { tx = min(tx, box2(q - vec2(0.0, 0.17), vec2(0.70, 0.014))); tx = min(tx, box2(vec2(abs(abs(q.x) - 0.38) - 0.28, q.y - 0.24), vec2(0.014, 0.08))); }
-    near = min(near, tx);
-    float rw = 9.0; vec3 mark = vec3(0.0);
-    for (int k = 0; k < 4; k++) {
-      if (float(k) >= runs) break;
-      // the runways: the first beside the buildings, then its twin on their other side or one across it, and so on
-      vec2 u = q; float len = 0.92, off = -0.30;
-      if (k == 1) { if (par > 0.5) { off = 0.30; len = 0.82; } else { off = 0.46; len = 0.66; float b = 1.05 + 0.5 * h; u = vec2(cos(b) * q.x + sin(b) * q.y, cos(b) * q.y - sin(b) * q.x); } }
-      if (k > 1) { float b = k == 2 ? 0.95 + 0.4 * h : 2.20 - 0.3 * h; u = vec2(cos(b) * q.x + sin(b) * q.y, cos(b) * q.y - sin(b) * q.x); off = k == 2 ? 0.52 : -0.54; len = 0.72; u.x += 0.20; }
-      u.y -= off; float s = box2(u, vec2(len, W)); near = min(near, s);
-      if (s < rw) {
-        rw = s; float ax = abs(u.x), ay = abs(u.y), g = 1.0 - smoothstep(0.35, 1.2, e / 0.006);
-        float dash = smoothstep(e, 0.0, ay - 0.0045) * step(0.45, fract(u.x / 0.075)) * step(ax, len - 0.16);
-        float bars = step(len - 0.10, ax) * step(ax, len - 0.035) * step(0.42, fract(ay / 0.0125)) * step(ay, W - 0.008);
-        float rim = smoothstep(e, 0.0, abs(ay - W + 0.004) - 0.0018) * step(ax, len);
-        mark = vec3(max(max(dash, bars), rim * 0.8) * g, 0.0, 0.0);
-      }
-      // by night: its edges in white, its ends green, and the lights that run in to it
-      if (night > 0.01) {
-        float dot_ = 0.011, x2 = row(u.x, 0.092), y2 = abs(abs(u.y) - W - 0.006), l = length(vec2(x2, y2)), on = step(abs(u.x), len), z = max(dot_, e * 0.75);
-        li += vec3(1.0, 0.86, 0.62) * on * (exp(-l * l / (z * z)) * dot_ / z * 2.2 + 0.05 * exp(-y2 * 28.0));
-        float en = length(vec2(abs(abs(u.x) - len - 0.012), row(u.y, 0.025))); li += vec3(0.25, 1.0, 0.45) * step(abs(u.y), W + 0.01) * exp(-en * en / (z * z)) * dot_ / z * 1.6;
-        float far = u.x + len, run = -far; if (run > 0.02 && run < 0.40) {
-          float m = floor(run / 0.05 + 0.5), l2 = length(vec2(run - m * 0.05, u.y)), go = fract(uTime * 0.9 + m * 0.125);
-          li += vec3(0.85, 0.93, 1.0) * exp(-l2 * l2 / (z * z)) * dot_ / z * (0.5 + 3.5 * exp(-go * 9.0));
-        }
+  float mu = vM.w, night = 1.0 - smoothstep(-0.08, 0.12, mu), e = vF.w, runs = floor(vF.x), ang = fract(vF.x) * 3.14159265, cs = cos(ang), sn = sin(ang), h = vF.y;
+  vec2 q = vec2(cs * vQ.x + sn * vQ.y, cs * vQ.y - sn * vQ.x); vec3 li = vec3(0.0); float W = max(0.030, 0.55 * e);
+  float par = runs > 2.5 || (runs > 1.5 && h < 0.55) ? 1.0 : 0.0, ap = box2(q, vec2(0.26 + 0.12 * vF.z, 0.08 + 0.04 * vF.z)), near = ap;
+  // the taxiways: one along the main runway, and its links
+  float tx = min(box2(q - vec2(0.0, -0.17), vec2(0.70, 0.010)), box2(vec2(abs(abs(q.x) - 0.40) - 0.28, q.y + 0.24), vec2(0.010, 0.08)));
+  if (par > 0.5) tx = min(tx, min(box2(q - vec2(0.0, 0.17), vec2(0.66, 0.010)), box2(vec2(abs(abs(q.x) - 0.38) - 0.26, q.y - 0.24), vec2(0.010, 0.08))));
+  near = min(near, tx); float rw = 9.0;
+  for (int k = 0; k < 4; k++) {
+    if (float(k) >= runs) break;
+    // the runways: the first beside the buildings, then its twin on their other side or one across it, and so on
+    vec2 u = q; float len = 0.92, off = -0.30;
+    if (k == 1) { if (par > 0.5) { off = 0.30; len = 0.82; } else { off = 0.46; len = 0.66; float b = 1.05 + 0.5 * h; u = vec2(cos(b) * q.x + sin(b) * q.y, cos(b) * q.y - sin(b) * q.x); } }
+    if (k > 1) { float b = k == 2 ? 0.95 + 0.4 * h : 2.20 - 0.3 * h; u = vec2(cos(b) * q.x + sin(b) * q.y, cos(b) * q.y - sin(b) * q.x); off = k == 2 ? 0.52 : -0.54; len = 0.72; u.x += 0.20; }
+    u.y -= off; rw = min(rw, box2(u, vec2(len, W)));
+    // by night: its edges in white, its ends green, and the lights that run in to it
+    if (night > 0.01) {
+      float dot_ = 0.011, x2 = row(u.x, 0.092), y2 = abs(abs(u.y) - W - 0.006), l = length(vec2(x2, y2)), on = step(abs(u.x), len), z = max(dot_, e * 0.75);
+      li += vec3(1.0, 0.86, 0.62) * on * (exp(-l * l / (z * z)) * dot_ / z * 2.2 + 0.05 * exp(-y2 * 28.0));
+      float en = length(vec2(abs(abs(u.x) - len - 0.012), row(u.y, 0.025))); li += vec3(0.25, 1.0, 0.45) * step(abs(u.y), W + 0.01) * exp(-en * en / (z * z)) * dot_ / z * 1.6;
+      float run = -u.x - len; if (run > 0.02 && run < 0.40) {
+        float m = floor(run / 0.05 + 0.5), l2 = length(vec2(run - m * 0.05, u.y)), go = fract(uTime * 0.9 + m * 0.125);
+        li += vec3(0.85, 0.93, 1.0) * exp(-l2 * l2 / (z * z)) * dot_ / z * (0.5 + 3.5 * exp(-go * 9.0));
       }
     }
-    // the ground cleared round it, the paving, the runways, their paint
-    float field = smoothstep(0.17, 0.02, near) * mix(0.70, 0.40, night); c = mix(vG * 0.72, vec3(0.085, 0.095, 0.060), 0.35); a = field;
-    float t1 = smoothstep(e, -e, tx), t2 = smoothstep(e, -e, ap), t3 = smoothstep(e, -e, rw), t4 = smoothstep(e, -e, rw - 0.016);
-    c = mix(c, vec3(0.105, 0.105, 0.10), t1); c = mix(c, vec3(0.185, 0.18, 0.168), t2); c = mix(c, vec3(0.25, 0.245, 0.23), t4); c = mix(c, vec3(0.040, 0.042, 0.047), t3); c = mix(c, vec3(0.62), mark.x * t3); a = max(a, max(t1, max(t2, t4)));
-    if (night > 0.01) { li += vec3(1.0, 0.74, 0.42) * 0.30 * smoothstep(0.10, -0.06, ap); float tl = length(vec2(row(q.x, 0.06), abs(abs(q.y + 0.17) - 0.02))); li += vec3(0.10, 0.28, 1.0) * step(abs(q.x), 0.74) * exp(-tl * tl / (e * e + 0.00004)) * 0.7 * smoothstep(0.03, 0.012, e); }
-    a *= open; o = vec4(finish(c * L + li * night * (1.0 - gone)) * a, a);
-    float lum = clamp(dot(li, vec3(0.4)) * night, 0.0, 1.0) * open * (1.0 - gone); o.rgb += finish(li * night) * lum * 0.4;
   }
-  // ---- the disc, seen from afar: white with a bright rim and a thin dark edge by day, a warm light by night
-  float k = 1.0 - open, big = smoothstep(2.0, 4.0, rm / px);
-  if (k > 0.003 || vM.w > 0.003) {
-    vec2 sh = vL.xy / max(length(vL.xy), 1e-3) * min(length(vL.xy), 0.7) * rm * 0.35;
-    float disc = clamp((rm - r) / px + 0.5, 0.0, 1.0), in_ = clamp((rm * 0.66 - r) / px + 0.5, 0.0, 1.0) * big;
-    float edge = smoothstep(rm + 1.9 * px, rm, r) * 0.50 + 0.30 * smoothstep(rm * 1.5 + px, rm * 0.7, length(vQ + sh));
-    vec3 dc = mix(vec3(0.985), mix(vec3(0.72, 0.77, 0.83), tint * 0.70, vK.w), in_); dc = mix(dc, w, vK.w * (1.0 - in_) * 0.92);
-    vec4 dy = vec4(dc * disc, max(disc, edge * (1.0 - disc)));
-    float g = max(1.0 - r / (rm * 3.2 + 1.5 * px), 0.0); vec3 warm = mix(vec3(1.0, 0.70, 0.36), tint, vK.w * 0.9);
-    vec4 nt = vec4(mix(warm, vec3(1.0, 0.93, 0.80), 0.80 * smoothstep(rm, rm * 0.15, r)) * mix(disc, exp(-r * r / (rm * rm) * 1.3), 0.6) + warm * g * g * g * 0.50, disc * 0.6);
-    vec4 m = mix(dy, nt, night); m = mix(m, vec4(vec3(1.0, 0.22, 0.12) * m.a, m.a), red * 0.9); m = mix(m, vec4(vec3(0.055, 0.05, 0.055) * disc, disc * 0.85), gone);
-    m *= max(k, 0.0); o = m + o * (1.0 - m.a);
-    // the flash as it lights up: a ring that runs out
-    float fl = vM.w * smoothstep(0.35, 0.0, abs(r / (rm * 3.2) - 1.15 + vM.w)) * 0.55 + vM.w * g * g * 0.8; o.rgb += mix(vec3(1.0, 0.93, 0.80), tint, vK.w) * fl;
-  }
-  // ---- closed: a small red cross
-  if (gone > 0.0) {
-    vec2 c = vec2(vQ.x + vQ.y, vQ.y - vQ.x) * 0.70711; float R = vK.y, w1 = max(R * 0.17, 0.75 * px), s = min(max(abs(c.x) - w1, abs(c.y) - R), max(abs(c.y) - w1, abs(c.x) - R));
-    float x = clamp(0.5 - s / px, 0.0, 1.0) * gone, u = clamp(1.6 - s / px, 0.0, 1.0) * gone * 0.45; o = mix(o, vec4(0.0, 0.0, 0.0, 1.0), u * (1.0 - x)); o = mix(o, vec4(0.96, 0.16, 0.10, 1.0), x);
-  }
-  // ---- the picked one: a ring in three parts, turning slowly
-  if (vK.z > 0.0) {
-    float R = vK.z, w1 = max(1.0 * px, R * 0.045), a = atan(vQ.y, vQ.x) + uTime * 0.35, arc = smoothstep(0.0, 0.06, 0.40 - abs(fract(a / 6.2831853 * 3.0) - 0.5));
-    float x = clamp((w1 - abs(r - R)) / px + 0.5, 0.0, 1.0) * arc, u = smoothstep(4.5 * px + w1, 0.0, abs(r - R)) * 0.35;
-    o = mix(o, vec4(0.55, 0.93, 1.0, 1.0), x); o.rgb += vec3(0.25, 0.75, 1.0) * u * (1.0 - x) * mix(1.0, 0.4, day);
-  }
-  gl_FragColor = o * (vC.a * uA);
+  near = min(near, rw);
+  // mown grass round it, the paving, the runways worn grey: near the ground's own colour, as from orbit
+  float s = max(0.8 * e, 0.008), t1 = (1.0 - smoothstep(-s, s, tx)) * 0.55, t2 = (1.0 - smoothstep(-s, s, ap)) * 0.80, t3 = (1.0 - smoothstep(-s, s, rw)) * 0.90, a = (1.0 - smoothstep(0.0, 0.16, near)) * 0.45;
+  vec3 c = mix(vG * 1.12, vec3(0.105, 0.120, 0.060), 0.25), pave = mix(vec3(0.27, 0.265, 0.245), vG, 0.2);   // (concrete pale among green, asphalt dark on sand)
+  c = mix(c, pave * 0.80, t1); c = mix(c, pave * 1.1, t2); c = mix(c, mix(pave, vec3(0.085, 0.087, 0.092), smoothstep(0.10, 0.24, dot(vG, vec3(0.3, 0.6, 0.1)))), t3); a = max(a, max(t1, max(t2, t3)));
+  vec3 v = normalize(vV), p = normalize(vP), L = sunLight(mu) * max(mu, 0.0) * vM.z + skyLight(mu) * 1.05;
+  if (night > 0.01) { li += vec3(1.0, 0.74, 0.42) * 0.30 * (1.0 - smoothstep(-0.06, 0.10, ap)); float tl = length(vec2(row(q.x, 0.06), abs(abs(q.y + 0.17) - 0.02))); li += vec3(0.10, 0.28, 1.0) * step(abs(q.x), 0.70) * exp(-tl * tl / (e * e + 0.00004)) * 0.7 * (1.0 - smoothstep(0.012, 0.03, e)); li *= night * vM.y; }
+  float lum = clamp(dot(li, vec3(0.4)), 0.0, 1.0);
+  gl_FragColor = vec4(finish(dimmed(haze(c * L + li, p, v, mu, 0.0))) * a + finish(li) * lum * (0.4 + 0.6 * (1.0 - a)), a) * (vM.x * uA);
 }` });
-  // its square: two triangles, or in a headset one larger round it
-  const square = PAGE ? [[-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], [0, 1, 2, 2, 1, 3]] : [[-1, -1, 0, 3, -1, 0, -1, 3, 0], [0, 1, 2]];
-  mesh('airports', geo(square[0], square[1], N, ['aP', 'aN', 'aV', 'aS', 'aC', 'aF']), ground, 6.2);
+  const fields = mesh('airfields', geo(square[0], square[1], N, ['aP', 'aN', 'aV', 'aS', 'aC', 'aF']), field, 2.1);
 
-  // ================= the towers: a shaft in three steps with a crown and a mast (the hubs), a plain one (the others) =================
-  const HUBS = PAGE ? 340 : 160;
+  // ================= the towers: a needle of coloured glass, its edges cut (the hubs), a plain one (the others) =================
+  const HUBS = PAGE ? 340 : 160, SMALL = PAGE ? N : D.ord.findIndex(i => Math.max(NET.deg[i] / NET.maxDeg, NET.btw[i] / NET.maxBtw) < 2.5 / NET.maxDeg);   // (a headset leaves out the stubs of one or two routes, a pixel high: their marks stand for them)
   const TFS = `
-varying vec3 vP, vV, vN, vT; varying vec4 vC, vU;   // vU: across the face and up the tower in the globe's units, its half width, its height
+varying vec3 vP, vV, vN; varying vec4 vC, vU;   // vU: across the face (-1 to 1), how high over its foot, its height, how far it is closed
 void main() {
-  vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = smoothstep(0.12, -0.06, mu);
-  vec3 tint = vC.rgb * vC.rgb; tint = mix(vec3(dot(tint, vec3(0.30, 0.55, 0.15))), tint, 0.80 + 0.20 * night); float alive = 1.0 - smoothstep(0.35, 0.9, vT.x), red = clamp(vT.x / 0.3, 0.0, 1.0) * alive, up = clamp(vU.y / vU.w, 0.0, 1.0);
-  // floors and windows, each as fine as the picture can carry; every eighth floor a brighter band
-  float fh = 0.0008, fy = vU.y / fh, wy = fwidth(fy), few = 1.0 - smoothstep(0.30, 0.85, wy), fx = vU.x / vU.z * 4.5, wx = fwidth(fx), fine = few * (1.0 - smoothstep(0.30, 0.8, wx));
-  float slab = mix(0.80, smoothstep(0.5 + 0.8 * wy, 0.5 - 0.8 * wy, abs(fract(fy) - 0.5) + mix(0.08, 0.16, night)), few);
-  float pane = mix(0.80, smoothstep(0.5, 0.5 - 1.2 * wx, abs(fract(fx) - 0.5) + mix(0.04, 0.10, night)), fine);
-  float by = fy / 8.0, wb = fwidth(by), band = mix(0.16, smoothstep(mix(0.035, 0.07, night) + wb, mix(0.035, 0.07, night) - wb * 0.2, abs(fract(by) - 0.5)), 1.0 - smoothstep(0.05, 0.19, wb));
-  float lamp = hash1(floor(fy) * 7.31 + floor(fx) * 3.17 + vT.y * 91.0), on = mix(0.66, step(0.34, lamp) * (0.55 + 0.9 * lamp), fine);
-  float rib = smoothstep(0.86, 0.97, abs(vU.x / vU.z));
-  // glass: what lies round it mirrored (the ground, the pale horizon, the sky), brighter towards its edge, tinted; the sun
-  // on its frames and its glint; behind it the lit rooms
-  float nl = max(dot(n, uSun), 0.0), fr = 0.05 + 0.95 * pow(1.0 - max(dot(n, v), 0.0), 4.0), roof = step(vT.z, -0.5);
-  vec3 bend = (vec3(hash1(floor(fy * 0.5) + vT.y * 13.0), hash1(floor(fy * 0.5) + vT.y * 29.0), 0.5) - 0.5) * 0.10 * few, R = reflect(-v, normalize(n + bend + cross(p, n) * (vU.x / vU.z) * 0.22)), h = normalize(uSun + v);
-  vec3 sun = sunLight(mu + 0.25 * vU.y), sky = skyLight(mu); float ry = dot(R, p);
-  vec3 env = mix(mix(sky * vec3(0.55, 0.62, 0.66) + sun * 0.10, sky * 1.25 + sun * 0.17, smoothstep(-0.55, 0.0, ry)), sky * vec3(0.55, 0.85, 1.25), smoothstep(0.02, 0.60, ry)) * (0.80 + 1.0 * pow(max(dot(R, uSun) * 0.5 + 0.5, 0.0), 5.0));
-  float glassy = slab * pane * (1.0 - roof); vec3 frame_ = mix(vec3(0.12), tint * 0.6, mix(0.85, 0.40, few));
-  vec3 c = mix(frame_, tint * 0.10 + 0.004, glassy) * (sun * nl * 0.75 + sky * 0.95) + env * mix(mix(vec3(0.62), tint * 1.25 + 0.10, mix(0.80, 0.30, few)), vec3(1.0), fr) * (0.80 + 0.20 * fr) * glassy + tint * 0.02 * roof;
-  float gl = pow(max(dot(normalize(n + bend * 0.5), h), 0.0), 260.0); c += sun * gl * 2.2 * glassy;
-  c += tint * (0.02 + 0.70 * band + 0.55 * rib) * (1.0 - night) * (0.6 + 0.6 * up) * alive;
-  vec3 room = mix(tint, vec3(1.0, 0.80, 0.52), 0.16) * slab * pane * on * (0.55 + 0.65 * up) + tint * (band * 0.95 + rib * 0.40) * (0.5 + 0.7 * up);
-  c += room * (1.0 - roof) * alive * mix(0.10, 1.15, night) * vC.a; c = mix(c, c * 0.25 + vec3(0.55, 0.035, 0.02) * (0.3 + 0.7 * slab), red * 0.85); c *= mix(0.22, 1.0, alive) * mix(1.0, vC.a, 0.6);
-  // the crown's lit rim, the mast's red lamp
-  c += tint * max(vT.z, 0.0) * 1.3 * mix(0.35, 1.0, night) * alive; if (vN.x > 5.0) c = mix(vec3(0.16) * (sun * 0.35 + sky) + tint * 0.05, vec3(1.0, 0.05, 0.03) * (0.35 + 1.6 * vC.a), smoothstep(0.984, 0.988, up));
-  gl_FragColor = vec4(finish(haze(c, p, v, mu, vU.y)), uA);
+  vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = 1.0 - smoothstep(-0.10, 0.14, mu), y = clamp(vU.y / vU.z, 0.0, 1.0);
+  vec3 tint = vC.rgb * vC.rgb; tint = mix(vec3(dot(tint, vec3(0.30, 0.55, 0.15))), tint, 0.80 + 0.20 * night);
+  float alive = 1.0 - smoothstep(0.35, 0.9, vU.w), red = clamp(vU.w / 0.3, 0.0, 1.0) * alive;
+  // by day: sunlight that comes in on the lit side and glows in the glass, less of it on the shaded one; what stands round
+  // it mirrored (the ground, the pale horizon, the sky), more towards a glancing look; the sun's own glint
+  vec3 sun = sunLight(mu + 0.25 * vU.y), sky = skyLight(mu + 0.10 * vU.y), R = reflect(-v, n);
+  float hd = 0.5 + 0.5 * dot(n, normalize(uSun - p * mu + 1e-4)), fr = 0.05 + 0.95 * pow(1.0 - max(dot(n, v), 0.0), 5.0), ry = dot(R, p), gl = pow(max(dot(R, uSun), 0.0), 90.0);
+  vec3 env = mix(mix(sky * vec3(0.40, 0.46, 0.48) + sun * 0.06, sky * 1.3 + sun * 0.20, smoothstep(-0.55, 0.0, ry)), sky * vec3(0.55, 0.85, 1.25), smoothstep(0.02, 0.60, ry));
+  // (light gathers along the glass: brighter up the lit side, a paler streak within each face)
+  float streak = vU.x + 0.9 * dot(cross(p, n), v); streak = exp(-streak * streak * 9.0);
+  hd *= hd; vec3 c = tint * (sun * (0.035 + (0.24 + 0.34 * streak) * hd * mix(0.55, 1.25, y)) + sky * (0.25 + 0.35 * streak)) + env * (0.02 + 0.98 * fr) + sun * gl * 1.6;
+  float w = fwidth(vU.x), edge = smoothstep(1.0 - max(1.5 * w, 0.10), 1.0, abs(vU.x)) * (1.0 - smoothstep(0.4, 1.0, w)); c += (tint + 0.12) * edge * (sun * 0.10 + sky * 0.35);
+  // by night: lit from within, faint at the foot and bright at the tip
+  float y2 = y * y; c += (tint * (0.10 + 0.80 * y2 + 0.9 * smoothstep(0.90, 1.0, y)) + vec3(1.0, 0.86, 0.62) * 0.35 * y2 * y2) * (0.75 + 0.25 * abs(vU.x)) * mix(0.10, 1.25, night) * vC.a * alive;
+  c = mix(c, c * 0.25 + vec3(0.60, 0.035, 0.02) * (0.3 + 0.7 * y), red * 0.85) * mix(0.18, 1.0, alive) * mix(0.45, 1.0, vC.a) * mix(0.35, 1.0, smoothstep(0.0, 0.014, vU.y));   // (and darker where it meets the ground)
+  // (one sees a little of the ground through it, most at the foot)
+  gl_FragColor = vec4(finish(haze(c, p, v, mu, vU.y * 0.5)), uA * mix(mix(0.45, 0.86, smoothstep(0.0, 0.35, y)), 1.0, max(min(fr * 2.0 + gl, 1.0), max(red, edge))));
 }`;
-  // a: the corner's angle in turns; y: how high (0 to 1); r: how wide. position: (x, y, z) about the shaft; aE: the face's
-  // normal's angle, across the face, a lid (1) or the crown's rim (2) or the mast (3)
-  function shaft(sides, steps, mast) {
-    const p = [], e = [], x = []; let n = 0; const T = Math.PI * 2 / sides, half = Math.cos(T / 2);
-    const quad = (y0, r0, y1, r1, k, kind) => { const a0 = (k - 0.5) * T, a1 = (k + 0.5) * T, w0 = r0 / half, w1 = r1 / half; for (const [a, y, r, s] of [[a0, y0, w0, -1], [a1, y0, w0, 1], [a0, y1, w1, -1], [a1, y1, w1, 1]]) { p.push(Math.cos(a) * r, y, Math.sin(a) * r); e.push(k * T, s, kind); } x.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4; };
-    for (let i = 0; i < steps.length; i++) {
-      const [y0, r0, y1, r1, kind] = steps[i]; for (let k = 0; k < sides; k++) quad(y0, r0, y1, r1, k, kind || 0);
+  // cut: how much of each corner is cut off (0: four plain sides). position: the shaft's corner across it, how high (0 to 1);
+  // aE: the face's normal's angle, across the face, its slope at the tip
+  function needle(cut) {
+    const p = [], e = [], x = []; let n = 0; const H = Math.PI / 2, F = [], b = 1 - cut;
+    for (let k = 0; k < 4; k++) { const c = Math.round(Math.cos(k * H)), s = Math.round(Math.sin(k * H)), at = (u, w) => [u * c - w * s, u * s + w * c]; F.push([k * H, at(1, -b), at(1, b)]); if (cut) F.push([(k + 0.5) * H, at(1, b), at(b, 1)]); }
+    for (const [a, l, r] of F) {
+      for (const [y, w] of [[-0.02, 1.1], [0.945, 0.44]]) for (const [q, s] of [[l, -1], [r, 1]]) { p.push(q[0] * w, y, q[1] * w); e.push(a, s, 0); } x.push(n, n + 1, n + 2, n + 2, n + 1, n + 3); n += 4;
+      for (const [q, s, w, y] of [[l, -1, 0.44, 0.945], [r, 1, 0.44, 0.945], [l, 0, 0, 1]]) { p.push(q[0] * w, y, q[1] * w); e.push(a, s, 0.45); } x.push(n, n + 1, n + 2); n += 3;
     }
-    const [, , yt, rt] = steps[steps.length - 1]; const b = n; p.push(0, yt, 0); e.push(0, 0, 1); n++; for (let k = 0; k < sides; k++) { const a = (k - 0.5) * T; p.push(Math.cos(a) * rt / half, yt, Math.sin(a) * rt / half); e.push(0, 0, 1); n++; } for (let k = 0; k < sides; k++) x.push(b, b + 1 + (k + 1) % sides, b + 1 + k);
-    if (mast) for (let k = 0; k < 3; k++) { const a0 = k * T * sides / 3, a1 = (k + 1) * T * sides / 3; for (const [a, y, r] of [[a0, yt, 0.075], [a1, yt, 0.075], [a0, 1, 0.022], [a1, 1, 0.022]]) { p.push(Math.cos(a) * r, y, Math.sin(a) * r); e.push((a0 + a1) / 2, 0, 3); } x.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4; }
     return { p, e, x };
   }
-  const HUB = PAGE ? shaft(6, [[-0.02, 1, 0.60, 0.92], [0.60, 0.92, 0.602, 0.78, 1], [0.602, 0.78, 0.84, 0.73], [0.84, 0.73, 0.842, 0.58, 1], [0.842, 0.58, 0.935, 0.55], [0.935, 0.62, 0.950, 0.62, 2]], true)
-    : shaft(4, [[-0.02, 1, 0.70, 0.90], [0.70, 0.90, 0.702, 0.70, 1], [0.702, 0.70, 0.94, 0.64]], true);
-  const PLAIN = PAGE ? shaft(4, [[-0.05, 1, 1, 0.82]], false) : { p: [-1, -0.05, 0, 1, -0.05, 0, -1, 1, 0, 1, 1, 0], e: [0, -1, 9, 0, 1, 9, 0, -1, 9, 0, 1, 9], x: [0, 1, 2, 2, 1, 3] };
-  const tower = (from, hubs) => mat(hubs ? 'towers' : 'small towers', { uniforms: nu({}), defines: hubs ? {} : { FROM: from }, side: THREE.DoubleSide, vs: HEAD + `
-attribute vec3 aE; varying vec3 vP, vV, vN, vT; varying vec4 vC, vU;
+  const HUB = needle(PAGE ? 0.22 : 0), PLAIN = PAGE ? needle(0) : { p: [-1.1, -0.05, 0, 1.1, -0.05, 0, -0.45, 1, 0, 0.45, 1, 0], e: [0, -1, 9, 0, 1, 9, 0, -1, 9, 0, 1, 9], x: [0, 1, 2, 2, 1, 3] };
+  const tower = (from, hubs) => mat(hubs ? 'towers' : 'small towers', { uniforms: nu({}), defines: hubs ? {} : { FROM: from }, more: { transparent: true }, vs: HEAD + `
+attribute vec3 aE; varying vec3 vP, vV, vN; varying vec4 vC, vU;
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vT = vec3(0.0); vC = vU = vec4(0.0);
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vC = vU = vec4(0.0);
 #ifdef FROM
   if (gl_InstanceID < FROM) return;
 #endif
@@ -1170,16 +1313,15 @@ void main() {
   // its colour: from the ramp's low end at its foot to its own at its top
   float y = clamp(position.y, 0.0, 1.0), low = mix(0.74, 1.0, y); vec3 c = o.col;
   c = mix(c, degRamp(aV.x * low), uWDeg * (1.0 - o.reached)); c = mix(c, btwRamp(aV.y * low), uWBtw * (1.0 - o.reached)); c = mix(c, uPal[int(aC.x + 0.5)], uWComm);
-  vC = vec4(c, o.bright); vT = vec3(o.r, aS.y, aE.z > 1.5 && aE.z < 2.5 ? 1.0 : aE.z > 0.5 && aE.z < 1.5 ? -1.0 : 0.0); vU = vec4(aE.y * w * length(position.xz) * 0.866, y * h, w * 0.8, h);
-  vN = aE.z > 8.0 ? z * 0.8 + x * aE.y * 0.6 : aE.z > 0.5 && aE.z < 1.5 ? p : x * cos(aE.x) + z * sin(aE.x);
-  if (aE.z > 2.5 && aE.z < 8.0) { float k = smoothstep(0.10, 0.16, h); P = B + (x * position.x + z * position.z) * w * k + p * mix(0.94, position.y, k) * h; vN = vec3(9.0, 0.0, 0.0); vC.a = 0.25 + 0.75 * beacon(); }
+  vC = vec4(c, o.bright); vU = vec4(aE.y, y * h, h, o.r);
+  vN = aE.z > 8.0 ? z * 0.8 + x * aE.y * 0.6 : x * cos(aE.x) + z * sin(aE.x) + p * aE.z;
   vP = P; vec4 q = modelMatrix * vec4(P, 1.0); vV = uEye - P; gl_Position = projectionMatrix * viewMatrix * q;
 }`, fs: TFS });
   const towerGeo = (s, n) => { const g = geo(s.p, s.x, n, ['aP', 'aV', 'aS', 'aC', 'aF']); g.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(s.e), 3)); return g; };
-  const hubs = mesh('towers', towerGeo(HUB, HUBS), tower(0, true), 3), small = mesh('small towers', towerGeo(PLAIN, N), tower(HUBS, false), 3);
+  const hubs = mesh('towers', towerGeo(HUB, HUBS), tower(0, true), 3), small = mesh('small towers', towerGeo(PLAIN, SMALL), tower(HUBS, false), 3);
 
   // ================= the hubs' long shadows on the ground, and their beacons' red haloes =================
-  const SN = PAGE ? 10 : 4, sp = [], sx = [];
+  const SN = PAGE ? 10 : 3, sp = [], sx = [];
   for (let k = 0; k <= SN; k++) { sp.push(k / SN, -1, 0, k / SN, 1, 0); if (k < SN) sx.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 2, 2 * k + 1, 2 * k + 3); }
   { const b = sp.length / 3; sp.push(-1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1); sx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
   const shade = mat('tower shadows', { uniforms: nu({}), more: OVER, side: THREE.DoubleSide, vs: HEAD + `
@@ -1196,14 +1338,14 @@ void main() {
   } else {
     float k = smoothstep(0.10, 0.16, h); if (k <= 0.0) return;
     P = p * (1.0 + aP.w + h); vec3 v = uEye - P; float d = length(v); v /= d; vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), v)), b = cross(v, a);
-    P += (a * position.x + b * position.y) * max(5.0 * uPx.y * d, 0.0045) + v * 0.004; vX = vec4(position.xy, k * (0.10 + 0.90 * beacon()), 1.0);
+    P += (a * position.x + b * position.y) * max(5.0 * uPx.y * d, 0.0045) + v * 0.004; vX = vec4(position.xy, k * (0.10 + 0.90 * beacon()) * (1.0 - 0.8 * smoothstep(-0.05, 0.15, dot(p, uSun))), 1.0);
   }
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.0);
 }`, fs: `
 varying vec4 vX;
 void main() {
   if (vX.w > 0.5) { float g = max(1.0 - length(vX.xy), 0.0); gl_FragColor = vec4(vec3(1.0, 0.13, 0.08) * g * g * g * vX.z * uA, 0.0); return; }
-  float q = 1.0 - vX.x * vX.x, a = q * q * vX.z * smoothstep(1.0, 0.55, vX.y) * 0.85 * uA; gl_FragColor = vec4(0.0, 0.004 * a, 0.012 * a, a);
+  float q = 1.0 - vX.x * vX.x, a = q * q * vX.z * (1.0 - smoothstep(0.55, 1.0, vX.y)) * 0.85 * uA; gl_FragColor = vec4(0.0, 0.004 * a, 0.012 * a, a);
 }` });
   const shadows = mesh('tower shadows', geo(sp, sx, HUBS, ['aP', 'aV', 'aS', 'aC', 'aF']), shade, 1.5);
 
@@ -1219,27 +1361,28 @@ void main() {
     for (const [u, w] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { bp.push(x + u * a, y + w * b, y0 + h); be.push(0, 0, 1, k); } bx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
   });
   const house = mat('terminals', { uniforms: nu({}), side: THREE.DoubleSide, more: { transparent: true }, vs: HEAD + `
-attribute vec4 aE; varying vec3 vP, vV, vN; varying vec4 vX;
+attribute vec4 aE; varying vec3 vP, vV, vN; varying vec4 vX; varying float vC;
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vX = vec4(0.0);
-  vec3 p = aP.xyz, B = p * (1.0 + aP.w + 0.0004); float d = length(uEye - B), F = aS.z, z = sqrt(aV.z), open = smoothstep(8.0, 16.0, F / (uPx.y * d)) * step(0.999, uReveal * 1.12 / (aS.x + 0.12));
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vX = vec4(0.0); vC = 1.0;
+  vec3 p = aP.xyz, B = p * (1.0 + aP.w + 0.0004); float d = length(uEye - B), F = aS.z, z = sqrt(aV.z), open = smoothstep(7.0, 15.0, wide(d)) * step(0.999, lit());
   Port o = port(); open *= 1.0 - smoothstep(0.002, 0.015, towerH(o.iso)); if (open <= 0.0 || aE.w > z || o.iso < 0.5) return;
   float ang = fract(aS.w) * 3.14159265, cs = cos(ang), sn = sin(ang); vec3 up = normalize(aN), e, n; frame(up, e, n);
   vec3 x = e * cs + n * sn, y = n * cs - e * sn, P = B + (x * position.x + y * position.y) * F + p * (position.z * open * F - 0.0002);
   vP = P; vV = uEye - P; vN = x * aE.x + y * aE.y + up * aE.z; vX = vec4(position.xyz, o.r); if (abs(aE.x) > 0.5) vX.x = position.y;
+  float mu = dot(p, uSun); vec3 q = cloudAt(normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16)))); vC = 1.0 - 0.56 * smoothstep(0.10, 0.9, cloudy(textureLod(tSky, q, 1.0).b, q)) * smoothstep(0.0, 0.12, mu);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + normalize(vV) * 0.0013, 1.0);   // (the airfield's own step towards the eye)
 }`, fs: `
-varying vec3 vP, vV, vN; varying vec4 vX;
+varying vec3 vP, vV, vN; varying vec4 vX; varying float vC;
 void main() {
-  vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = smoothstep(0.10, -0.06, mu), wall = 1.0 - smoothstep(0.3, 0.6, dot(n, p));
-  float cab = step(0.145, vX.z) * wall, fz = vX.z / 0.0125, w = fwidth(fz), glass = mix(0.5, smoothstep(0.30 + w, 0.30 - w, abs(fract(fz) - 0.5)), 1.0 - smoothstep(0.4, 1.0, w)) * wall; glass = max(glass, cab);
-  vec3 alb = mix(vec3(0.52, 0.53, 0.54), vec3(0.07, 0.10, 0.13), glass), sun = sunLight(mu), sky = skyLight(mu);
+  vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = 1.0 - smoothstep(-0.06, 0.10, mu), wall = 1.0 - smoothstep(0.3, 0.6, dot(n, p));
+  float cab = step(0.145, vX.z) * wall, fz = vX.z / 0.0125, w = fwidth(fz), glass = mix(0.5, 1.0 - smoothstep(0.30 - w, 0.30 + w, abs(fract(fz) - 0.5)), 1.0 - smoothstep(0.4, 1.0, w)) * wall; glass = max(glass, cab);
+  vec3 alb = mix(vec3(0.52, 0.53, 0.54), vec3(0.07, 0.10, 0.13), glass), sun = sunLight(mu) * vC, sky = skyLight(mu);
   vec3 c = alb * (sun * max(dot(n, uSun), 0.0) + sky * (0.65 + 0.35 * dot(n, p))) + glass * sky * 0.35 * (0.2 + pow(1.0 - max(dot(n, v), 0.0), 3.0));
   float lamp = 0.55 + 0.7 * hash1(floor(vX.x * 60.0) + floor(fz) * 9.0); c += night * (1.0 - smoothstep(0.35, 0.9, vX.w)) * (vec3(1.0, 0.76, 0.44) * glass * lamp * 1.7 + vec3(0.17, 0.125, 0.075) * (0.6 + 0.4 * dot(n, p)) + vec3(0.35, 0.8, 1.0) * cab * 0.6);
-  gl_FragColor = vec4(finish(haze(c, p, v, mu, 0.0)), uA);
+  gl_FragColor = vec4(finish(haze(dimmed(c), p, v, mu, 0.0)), uA);
 }` });
   const hg = geo(bp, bx, PAGE ? 420 : 140, ['aP', 'aN', 'aV', 'aS', 'aC', 'aF']); hg.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(be), 4));
-  const houses = mesh('terminals', hg, house, 6.3);
+  const houses = mesh('terminals', hg, house, 2.2);
 
   // ================= what the story and the panel ask =================
   const grow = (x, h) => { const u = Math.min(1, Math.max(0, x * 1.3 - 0.3 * h)); return u * u * (3 - 2 * u); };
@@ -1271,7 +1414,7 @@ void main() {
     group.visible = S.world_nodes > 0.0001 || S.world_degh + S.world_btwh > 0.002;
     hubs.visible = small.visible = shadows.visible = S.world_degh + S.world_btwh > 0.002;
   }
-  return { group, update, look: () => { houses.visible = W.dist < 1.7; }, closed, onPath, tall, pick };
+  return { group, update, look: () => { houses.visible = fields.visible = W.dist < 1.75 && (PAGE || W.H.deg + W.H.btw < 0.25); }, closed, onPath, tall, pick };
 };
 
 PORTS.D = {};
@@ -1310,7 +1453,7 @@ PORTS.prep = (() => {
     if (step === 2) {   // each airfield's size: larger for the hubs, less where a busier one lies close by
       for (; i0 < N; i0++) {
         if (!(i0 & 31) && late()) return false;
-        const i = D.ord[i0], x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; let f = 0.0026 + 0.0024 * Math.sqrt(deg[i] / maxDeg);
+        const i = D.ord[i0], x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; let f = 0.0017 + 0.0017 * Math.sqrt(deg[i] / maxDeg);
         for (let k = 0; k < i0; k++) { const j = D.ord[k], c = x * P[3 * j] + y * P[3 * j + 1] + z * P[3 * j + 2]; if (c < 0.9999) continue; const d = Math.sqrt(2 - 2 * c); if (d < 1.25 * size[j]) { f = 0; break; } f = Math.min(f, Math.max(0.42 * d, 0.95 * d - size[j])); }   // (one inside another's field stays a disc)
         size[i] = f;
       }
@@ -1339,7 +1482,9 @@ PORTS.prep = (() => {
 //   data     Float32Array w x h x 4 for the texture (w: the near model's vertices, 8 spots, the far model's)
 //   near     the near model's triangles (Uint16Array); far: the far model's (its vertices start at farAt)
 //   spots    where in a row the lamps and propellers are: left tip, right tip, tail, top, belly, left and right propeller
-// Parts (the vertex's w): 0 fuselage, 1 wing, 2 tailplane, 3 fin, 4 engine cowl, 5 fan, 6 pylon, 7 exhaust.
+//   JETS.hero(page) -> { position, normal, part, index, tris }: the story's own large plane, a finer long-haul twin by
+//                      itself (part: which part, a coordinate of it), in the same units
+// Parts (the vertex's w): 0 fuselage, 1 wing, 2 tailplane, 3 fin, 4 engine cowl, 5 fan, 6 pylon, 7 exhaust, 8 fairing.
 const JETS = (() => {
   // a fuselage's sections, front to back: [x, middle's height, half its height, half its width], the last three in radii
   const NOSE = [[0, -0.30, 0.02, 0.02], [0.008, -0.285, 0.24, 0.25], [0.028, -0.22, 0.48, 0.50], [0.060, -0.12, 0.72, 0.74], [0.104, -0.03, 0.925, 0.93], [0.165, 0, 1, 1]];
@@ -1422,7 +1567,7 @@ const JETS = (() => {
   }
   // the far model: the same silhouette in a few triangles; its flat parts (wings, fins, engines) are turned to the eye by the
   // shader (extra 1); its square body is a little stouter than the round one, so that both look as wide
-  function farMesh(k) {
+  function farMesh(k, lean) {
     const V = [], T = [], R = k.R * 1.12, v = (x, y, z, part, n, e) => (V.push(x, y, z, part, n[0], n[1], n[2], e), V.length / 8 - 1), h = k.hump ? 0.45 * R : 0;
     const n0 = v(0, -0.28 * R, 0, 0, [1, 0, 0], 0), r1 = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([c, s]) => v(-0.085, R * 0.98 * c + (c > 0 ? h : 0), R * s, 0, [0.15, c, s], 0));
     const r2 = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([c, s]) => v(-0.70, R * c, R * s, 0, [-0.05, c, s], 0)), n1 = v(-1, 0.62 * R, 0, 0, [-0.4, 0.6, 0], 0);
@@ -1432,7 +1577,7 @@ const JETS = (() => {
       const a = p(0, 0), b = p(0, 1), c = p(1, 1), d = p(2, 0), e = p(2, 1); T.push(a, b, c, a, c, d, d, c, e);
       T.push(d, e, v(-(w[3][1] + w[3][2]), w[3][3], s * w[3][0], 1, U, 1));
       const t = k.tail, q = (i, f) => v(-(t[i][1] + t[i][2] * f), t[i][3], s * t[i][0], 2, U, 1), A = q(0, 0), B = q(0, 1), C = q(1, 0), E = q(1, 1); T.push(A, B, C, C, B, E);
-      for (let e2 = 0; e2 < 2; e2++) {
+      for (let e2 = 0; e2 < (lean ? 0 : 2); e2++) {   // (a headset's planes are too small there to show their engines)
         const g = k.eng[e2] || [0.1, 0.4, 0, 0, 0], [gz, gx, gy, gr, gl] = g, Z = s * gz;
         const f = v(-gx, gy, Z - gr, 4, U, 1), o = v(-gx, gy, Z + gr, 4, U, 1), m = v(-(gx + gl * 0.95), gy, Z, 4, U, 1); T.push(f, m, o);
         const S = [0, 0, 1], x = v(-gx, gy - gr, Z, 4, S, 1), y = v(-gx, gy + gr, Z, 4, S, 1), z = v(-(gx + gl * 0.95), gy, Z, 4, S, 1); T.push(x, z, y);
@@ -1444,8 +1589,8 @@ const JETS = (() => {
   }
   function make(page) {
     const foil = page ? [[1, 1], [0.55, 1], [0.18, 1], [0, 0], [0.18, -1], [0.55, -1], [1, -1]] : [[1, 1], [0.28, 1], [0, 0], [0.35, -1], [1, -1]];
-    const q = page ? { body: 14, foil, eng: 10, cone: true, pylon: true, skip: [] } : { body: 8, foil, eng: 6, cone: false, pylon: false, skip: [2, 8, 10, 12] };
-    const N = KINDS.map(k => mesh(k, q)), F = KINDS.map(farMesh), n = N[0].V.length / 8, f = F[0].V.length / 8, w = n + 8 + f, h = 2 * KINDS.length, data = new Float32Array(w * h * 4);
+    const q = page ? { body: 14, foil, eng: 10, cone: true, pylon: true, skip: [] } : { body: 14, foil, eng: 10, cone: false, pylon: false, skip: [2] };
+    const N = KINDS.map(k => mesh(k, q)), F = KINDS.map(k => farMesh(k, !page)), n = N[0].V.length / 8, f = F[0].V.length / 8, w = n + 8 + f, h = 2 * KINDS.length, data = new Float32Array(w * h * 4);
     KINDS.forEach((k, i) => {
       const put = (V, at) => { for (let j = 0; j < V.length / 8; j++) { const a = 4 * (w * 2 * i + at + j), b = a + 4 * w; for (let c = 0; c < 4; c++) { data[a + c] = V[8 * j + c]; data[b + c] = V[8 * j + 4 + c]; } } };
       put(N[i].V, 0); put(F[i].V, n + 8);
@@ -1454,7 +1599,65 @@ const JETS = (() => {
     });
     return { data, w, h, near: new Uint16Array(N[0].T), nNear: n, far: new Uint16Array(F[0].T), farAt: n + 8, spots: n, tris: [N[0].T.length / 3, F[0].T.length / 3], K: KINDS };
   }
-  return { make, KINDS };
+  // ================= the story's own large plane: a long-haul twin, its curves through many more places =================
+  // a smooth curve through rows of numbers, the first of each its place: the row at x
+  const along = (T, x) => {
+    let i = 0; while (i < T.length - 2 && T[i + 1][0] < x) i++;
+    const a = T[Math.max(0, i - 1)], b = T[i], c = T[i + 1], d = T[Math.min(T.length - 1, i + 2)], h = c[0] - b[0], t = Math.min(1, Math.max(0, (x - b[0]) / h)), t2 = t * t, t3 = t2 * t;
+    return b.map((v, k) => {
+      const m0 = b === a ? (c[k] - v) / h : (c[k] - a[k]) / (c[0] - a[0]), m1 = d === c ? (c[k] - v) / h : (d[k] - v) / (d[0] - b[0]);
+      return (2 * t3 - 3 * t2 + 1) * v + (t3 - 2 * t2 + t) * h * m0 + (3 * t2 - 2 * t3) * c[k] + (t3 - t2) * h * m1;
+    });
+  };
+  const HR = 0.0450;
+  const HB = [[0, -0.30, 0.02, 0.02], [0.004, -0.295, 0.17, 0.18], [0.014, -0.265, 0.34, 0.36], [0.032, -0.200, 0.545, 0.565], [0.056, -0.115, 0.735, 0.755], [0.086, -0.045, 0.885, 0.895], [0.122, -0.008, 0.972, 0.975], [0.165, 0, 1, 1],
+    [0.30, 0, 1, 1], [0.45, 0, 1, 1], [0.60, 0, 1, 1], [0.68, 0.032, 0.964, 0.972], [0.76, 0.115, 0.862, 0.888], [0.84, 0.262, 0.680, 0.735], [0.91, 0.425, 0.468, 0.540], [0.96, 0.540, 0.300, 0.360], [0.988, 0.600, 0.190, 0.225], [1, 0.622, 0.110, 0.125]];
+  const HW = [[0.018, 0.293, 0.236, -0.030, 0.135], [0.045, 0.311, 0.217, -0.0275, 0.13], [0.100, 0.351, 0.176, -0.0215, 0.12], [0.165, 0.398, 0.138, -0.0135, 0.112], [0.250, 0.459, 0.110, -0.002, 0.105], [0.330, 0.516, 0.088, 0.0105, 0.10], [0.400, 0.567, 0.067, 0.0235, 0.095], [0.445, 0.602, 0.0520, 0.0335, 0.09], [0.470, 0.627, 0.0395, 0.0400, 0.085], [0.486, 0.650, 0.0255, 0.0445, 0.08], [0.495, 0.672, 0.0110, 0.0475, 0.06]];
+  const HT = [[0.008, 0.834, 0.118, 0.0185, 0.10], [0.060, 0.868, 0.0885, 0.0230, 0.10], [0.110, 0.900, 0.0630, 0.0275, 0.09], [0.142, 0.9235, 0.0450, 0.0305, 0.08], [0.150, 0.934, 0.0300, 0.0315, 0.05]];
+  const HF = [[0.024, 0.720, 0.262, 0, 0.055], [0.0400, 0.750, 0.226, 0, 0.08], [0.052, 0.780, 0.194, 0, 0.10], [0.100, 0.829, 0.147, 0, 0.10], [0.150, 0.878, 0.105, 0, 0.10], [0.178, 0.906, 0.080, 0, 0.09], [0.186, 0.921, 0.060, 0, 0.05]];
+  const HE = { z: 0.158, x: 0.298, y: -0.0560, r: 0.0292, l: 0.112 };
+  function hero(page) {
+    const V = [], T = [];
+    // a grid of points, rows along i and round j, smooth over it; off: the coordinate kept with each point
+    const grid = (P, part, ex, wrap, flip) => {
+      const ni = P.length, nj = P[0].length, o = V.length / 8, at = (i, j) => P[Math.max(0, Math.min(ni - 1, i))][wrap ? (j + nj) % nj : Math.max(0, Math.min(nj - 1, j))];
+      for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) {
+        const a = at(i - 1, j), b = at(i + 1, j), c = at(i, j - 1), d = at(i, j + 1), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], p = P[i][j];
+        let x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]; const l = (flip ? -1 : 1) / (Math.hypot(x, y, z) || 1); V.push(p[0], p[1], p[2], x * l, y * l, z * l, part, ex(i, j));
+      }
+      for (let i = 0; i < ni - 1; i++) for (let j = 0; j < (wrap ? nj : nj - 1); j++) { const a = o + i * nj + j, b = o + i * nj + (j + 1) % nj, c = a + nj, d = b + nj; if (flip) T.push(a, b, c, b, d, c); else T.push(a, c, b, b, c, d); }
+    };
+    const span = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)), pick = (T0, n) => (page ? T0 : T0.filter((_, i) => !n.includes(i)));
+    // ---- the fuselage, and the fairing that swells under it where the wings go through
+    const S = page ? 40 : 18, xs = page ? [0, 0.0025, 0.007, 0.014, 0.024, 0.036, 0.050, 0.067, 0.086, 0.110, 0.138, 0.165, 0.30, 0.45, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.895, 0.935, 0.965, 0.988, 1] : [0, 0.007, 0.024, 0.050, 0.086, 0.150, 0.60, 0.72, 0.82, 0.91, 0.97, 1];
+    grid(xs.map(x => { const q = along(HB, x); return Array.from({ length: S }, (_, j) => { const a = D * j / S; return [-x, HR * (q[1] + q[2] * Math.cos(a)), HR * q[3] * Math.sin(a)]; }); }), 0, (i, j) => j / S, true, false);
+    { const n = page ? 14 : 6, m = page ? 12 : 6; grid(span(0.262, 0.640, n).map(x => { const u = (x - 0.262) / 0.378, b = Math.pow(Math.sin(Math.PI * Math.pow(u, 0.85)), 0.75); return Array.from({ length: m + 1 }, (_, j) => { const a = mix(-1.72, 1.72, j / m), c = Math.cos(a), k = 0.955 + b * (1 - Math.pow(Math.abs(a) / 1.72, 4)) * (0.22 * Math.max(c, 0) + 0.12 * Math.abs(Math.sin(a))); return [-x, -HR * k * c, HR * k * Math.sin(a)]; }); }), 0, i => i / n, false, true); }
+    // ---- wings, tailplanes, fin
+    const F = page ? [[1, 1], [0.82, 1], [0.60, 1], [0.38, 1], [0.20, 1], [0.08, 1], [0.018, 1], [0, 0], [0.018, -1], [0.08, -1], [0.30, -1], [0.62, -1], [1, -1]] : [[1, 1], [0.45, 1], [0.12, 1], [0, 0], [0.15, -1], [1, -1]], foilY = c => 1.45 * Math.sqrt(c) * (1 - c) * (1 + 0.35 * c);
+    const wing = (st, side, part) => grid(st.map(([out, le, ch, y, th]) => F.map(([c, up]) => { const h = up * foilY(c) * th * ch * (up > 0 || !side ? 1 : 0.72) - (side ? 0.012 * ch * c * c : 0); return side ? [-(le + ch * c), y + h, side * out] : [-(le + ch * c), out, h]; })), part, (i, j) => F[j][0], false, side <= 0);
+    const w1 = pick(HW, [1, 4, 6, 8]), t1 = pick(HT, [1, 2]), f1 = pick(HF, [1, 3, 4]);
+    wing(w1, 1, 1); wing(w1, -1, 1); wing(t1, 1, 2); wing(t1, -1, 2); wing(f1, 0, 3);
+    // ---- the engines: the cowl from its duct round the lip to its end, the fan and its spinner, the core and its plug, the pylon
+    const E = page ? 28 : 12, { z: gz, x: gx, y: gy, r: gr, l: gl } = HE;
+    for (const s of [1, -1]) {
+      const ring = ([x, r]) => Array.from({ length: E }, (_, j) => { const a = D * j / E; return [-(gx + gl * x), gy + gr * r * Math.cos(a), s * gz + gr * r * Math.sin(a)]; });
+      const C = page ? [[0.20, 0.83], [0.05, 0.855], [0.012, 0.885], [0, 0.925], [0.014, 0.960], [0.07, 0.990], [0.20, 1.0], [0.42, 0.985], [0.62, 0.925], [0.80, 0.835]] : [[0.16, 0.84], [0, 0.925], [0.09, 0.99], [0.40, 0.985], [0.80, 0.835]];
+      grid(C.map(ring), 4, i => (C[i][0] && i < (page ? 3 : 1) ? -C[i][0] : C[i][0]), true, false);
+      const P = page ? [[0.02, 0.004], [0.06, 0.09], [0.13, 0.23], [0.17, 0.27], [0.18, 0.84]] : [[0.05, 0.004], [0.15, 0.27], [0.155, 0.84]]; grid(P.map(ring), 5, i => P[i][1], true, false);
+      const X = page ? [[0.72, 0.66], [0.86, 0.54], [0.985, 0.40], [0.98, 0.33], [1.05, 0.20], [1.14, 0.02]] : [[0.72, 0.62], [1.0, 0.36], [1.12, 0.02]]; grid(X.map(ring), 7, i => X[i][0], true, false);
+      const Y = page ? [[0.24, 0.99, 0.94, 0.10], [0.45, 1.36, 0.90, 0.16], [0.85, 1.62, 0.55, 0.19], [1.20, 1.44, 0.75, 0.17], [1.75, 1.36, 1.22, 0.02]] : [[0.24, 0.99, 0.94, 0.10], [0.80, 1.60, 0.55, 0.19], [1.70, 1.36, 1.22, 0.02]];
+      grid(Y.map(([x, hi, lo, w]) => [[hi, w], [lo, w], [lo, -w], [hi, -w]].map(([y, z]) => [-(gx + gl * x), gy + gr * y, s * gz + gr * z])), 6, i => i, true, false);
+    }
+    // ---- under each wing three slim fairings over the flaps' rails
+    if (page) for (const s of [1, -1]) for (const [z, r] of [[0.108, 0.0062], [0.212, 0.0054], [0.318, 0.0044]]) {
+      const w = along(HW.map(q => [q[0], q[1], q[2], q[3]]), z), x0 = w[1] + w[2] * 0.58, L = 0.070 + 0.10 * w[2];
+      grid([[0, 0.02], [0.14, 0.62], [0.40, 1], [0.70, 0.78], [1, 0.03]].map(([u, k]) => Array.from({ length: 6 }, (_, j) => { const a = D * j / 6; return [-(x0 + L * u), w[3] - 0.0045 - 0.004 * u + r * k * 1.25 * Math.cos(a), s * z + r * k * Math.sin(a)]; })), 8, i => i, true, false);
+    }
+    const n = V.length / 8, position = new Float32Array(3 * n), normal = new Float32Array(3 * n), part = new Float32Array(2 * n);
+    for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) { position[3 * i + c] = V[8 * i + c]; normal[3 * i + c] = V[8 * i + 3 + c]; } part[2 * i] = V[8 * i + 6]; part[2 * i + 1] = V[8 * i + 7]; }
+    return { position, normal, part, index: new Uint16Array(T), tris: T.length / 3, R: HR, engine: HE };
+  }
+  return { make, hero, KINDS };
 })();
 
 // The planes in the air (src/SPEC.md): some hundreds of airliners that fly the network's own routes, out and back for ever,
@@ -1470,7 +1673,7 @@ const PLANES = (() => {
   // the fans' planes (which leaves when: as the highlights' seeds and spread, SPEC.md) and the story's own large ones
   const FANS = [['AMS', 5], ['ANC', 6]], SPREAD = 0.5, BIG = { exA: 0, exB: 1, path: 2 };
   // made-up airlines: muted paints, as light reflects from them; two to a plane, and how they are laid on
-  const PAINT = [[0.014, 0.030, 0.085], [0.200, 0.020, 0.028], [0.018, 0.098, 0.110], [0.300, 0.100, 0.022], [0.022, 0.078, 0.044], [0.290, 0.185, 0.040], [0.070, 0.150, 0.250], [0.100, 0.014, 0.034], [0.055, 0.064, 0.078], [0.062, 0.040, 0.105], [0.022, 0.062, 0.170], [0.230, 0.066, 0.070]];
+  const PAINT = [[0.014, 0.030, 0.085], [0.200, 0.020, 0.028], [0.018, 0.098, 0.110], [0.300, 0.100, 0.022], [0.022, 0.078, 0.044], [0.290, 0.185, 0.040], [0.070, 0.150, 0.250], [0.100, 0.014, 0.034], [0.055, 0.064, 0.078], [0.062, 0.040, 0.105], [0.022, 0.062, 0.170], [0.230, 0.066, 0.070]], OWN = [0.180, 0.019, 0.021];   // (OWN: the story's own large plane's)
   const D = { step: 0, e: 0, n: 0, tries: 0, rows: null, data: null, jets: null, cell: null, long: 0, mid: 0, near: 0, at: {} };
 
   // ================= which flights: a fixed, seeded choice =================
@@ -1498,11 +1701,11 @@ const PLANES = (() => {
     d.set([P[3 * u], P[3 * u + 1], P[3 * u + 2], gh[u], P[3 * v], P[3 * v + 1], P[3 * v + 2], gh[v]], a);
     // (a little higher or lower than its neighbours; the trails: the long flights and about a third of those that cruise high)
     const cu = NET.comm[u], cv = NET.comm[v], trail = !o.mode && kind !== 3 && (th > 0.2 && r() < (th > 0.6 ? 0.78 : 0.32)) ? 1 : 0;
-    const p1 = PAINT[o.paint ? o.paint[0] : Math.floor(r() * PAINT.length)], p2 = PAINT[o.paint ? o.paint[1] : Math.floor(r() * PAINT.length)], pattern = o.paint ? o.paint[2] : Math.floor(r() * 5);
-    d.set([th, lift + (o.mode ? 0 : 0.0035 * r() * sm(th / 0.3)), 0.5 / half, r(), kind, size, seed, cu === cv ? cu : 10, o.rank || 0, NET.rndFlag[u] || NET.rndFlag[v] ? 1 : 0,
+    const p1 = o.paint ? OWN : PAINT[Math.floor(r() * PAINT.length)], p2 = PAINT[o.paint ? o.paint[1] : Math.floor(r() * PAINT.length)], pattern = o.paint ? o.paint[2] : Math.floor(r() * 5);
+    d.set([th, lift + (o.mode ? 0 : 0.0035 * r() * sm(th / 0.3)), 0.5 / half, r(), kind, size, seed, cu + 16 * cv, o.rank || 0, NET.rndFlag[u] || NET.rndFlag[v] ? 1 : 0,
       NET.wave[u] && NET.wave[v] ? Math.min(NET.wave[u], NET.wave[v]) : NET.wave[u] || NET.wave[v], o.mode || 0, u, v, wait / half, trail, ...p1, pattern, ...p2, o.rv || 0], a + 8);
     // (a double, for JavaScript's own sums)
-    const c = D.calc; c[6 * i] = Math.sin(th); c[6 * i + 1] = ARCS.cruise(th) + d[a + 9]; c[6 * i + 2] = 2 + 2 * sm((th - 0.1) / 0.7);
+    const c = D.calc; c[6 * i] = Math.sin(th); c[6 * i + 1] = ARCS.cruise(th) + d[a + 9] % 1; c[6 * i + 2] = 2 + 2 * sm((th - 0.1) / 0.7);
   }
   // a route a plane may be seen on: once it has left an airport's own hills it stays well over the ground (the few that would
   // cut a corner of the Andes or the Himalaya on their way down are left to the lines)
@@ -1515,7 +1718,7 @@ const PLANES = (() => {
     return true;
   }
   const STEPS = [
-    ms => { D.jets = JETS.make(PAGE); D.air = ARCS.make({}); return true; },
+    ms => { D.jets = JETS.make(PAGE); D.hero = JETS.hero(PAGE); D.air = ARCS.make({}); return true; },
     ms => {   // room for all: the everyday flights, the fans, the large ones
       const fan = FANS.reduce((n, [c]) => n + NET.deg[NET.index.get(c)], 0); D.rows = COUNT + fan + 3;
       D.data = new Float32Array(D.rows * COLS * 4); D.calc = new Float32Array(D.rows * 6); D.cell = new Float32Array(6 * G * G); D.took = new Uint8Array(NET.E); D.got = [0, 0, 0]; return true;
@@ -1547,7 +1750,7 @@ const PLANES = (() => {
     }),
     () => {   // (the two that fly London to New York are one plane to the viewer: the same draw of the seed)
       const L = NET.index.get('LHR'), J = NET.index.get('JFK'); let i = D.big;
-      for (const [mode, kind, paint] of [[3, 2, [10, 3, 4]], [4, 2, [10, 3, 4]], [5, 1, [7, 5, 1]]]) row(i++, L, J, 0.87, 0, mulberry(77), { mode, kind, paint, big: 2.9 });
+      for (const [mode, kind, paint] of [[3, 1, [0, 5, 1]], [4, 1, [0, 5, 1]], [5, 1, [0, 5, 1]]]) row(i++, L, J, 0.87, 0, mulberry(77), { mode, kind, paint, big: 5.8 });
       D.rows = i; return true;
     },
   ];
@@ -1557,19 +1760,22 @@ const PLANES = (() => {
   // fly(row) fills: gN its nose, gF gU gR forward, up and to the right, gL its length now (0: not in the air), gQ (which way,
   // how far along 0 to 1, that as time, the time in its half of the round trip), gW its time in the air, and its row's facts
   const FLY = `
-uniform highp sampler2D tFl, tMod, tLs, tOff; uniform int uOff; uniform float uT, uNow, uShare, uK, uMin, uWC; uniform vec3 uEye, uCut, uIso, uSel, uPal[11];
-uniform vec2 uFan; uniform vec4 uBN[3]; uniform vec3 uBF[3];
-vec3 gN, gF, gU, gR; float gL, gVis, gSel; vec4 gQ, gK, gA, gB, gD, gE;
+uniform highp sampler2D tFl, tMod, tLs, tOff; uniform int uOff; uniform float uT, uNow, uShare, uK, uMin, uWC, uRim; uniform vec3 uEye, uCut, uIso, uSel, uPal[11];
+uniform vec2 uFan; uniform vec4 uBN[3], uBA[3], uBB[3], uBG[3]; uniform vec3 uBF[3];
+vec3 gN, gF, gU, gR; float gL, gVis, gSel, gC0, gC1; int gMode; vec4 gQ, gK, gA, gB, gD, gE;
 float sm(float x) { x = clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
 vec4 fl(int i, int k) { return texelFetch(tFl, ivec2(k, i), 0); }
 int listed(int k) { k += uOff; return int(texelFetch(tLs, ivec2(k & 63, k >> 6), 0).r + 0.5); }
 // how far along its way a flight is, by its time in the air: it gathers speed and slows down
 float way(float x) { x = clamp(x, 0.0, 1.0); const float r = ${RAMP}, v = 1.0 / (1.0 - r); return x < r ? v * x * x / (2.0 * r) : x > 1.0 - r ? 1.0 - v * (1.0 - x) * (1.0 - x) / (2.0 * r) : v * (x - 0.5 * r); }
+// from far off, past the globe's edge: planes stand high here, and against black space a rim of them would look like debris in orbit
+float past(vec3 P) { vec3 d = P - uEye; float l2 = dot(d, d), k = -dot(uEye, d) / l2; return uRim * smoothstep(0.984, 1.010, length(uEye + d * k)); }
 float is(float a, float b) { return abs(a - b) < 0.5 ? 1.0 : 0.0; }
 // a flight whose airport is closed goes: not all at one instant (its own moment within the closing)
 float shut(float c) { return sm((c - 0.20 - 0.50 * fract(gK.z * 7.13)) / 0.28); }
 void fly(int i) {
-  gD = fl(i, 2); gK = fl(i, 3); vec4 r4 = fl(i, 4); gE = fl(i, 5); int mode = int(r4.w + 0.5); gSel = 0.0;
+  gD = fl(i, 2); gK = fl(i, 3); vec4 r4 = fl(i, 4); gE = fl(i, 5); int mode = int(r4.w + 0.5); gMode = mode; gSel = 0.0;
+  gC1 = floor(gK.w / 16.0 + 0.01); gC0 = gK.w - 16.0 * gC1; gK.w = is(gC0, gC1) > 0.5 ? gC0 : 10.0;   // (the communities of its two ends; its own: the one they share, 10 none)
   if (mode > 2) {
     vec4 b = uBN[mode - 3]; gN = b.xyz; gL = b.w; gF = uBF[mode - 3]; gU = normalize(gN - gF * 0.5 * gL); gQ = vec4(1.0, 0.5, 0.5, 0.5); gVis = 1.0;
   } else {
@@ -1582,11 +1788,11 @@ void fly(int i) {
     float off = texelFetch(tOff, ivec2(i & 63, i >> 6), 0).r, xr = off > 0.0 ? sm((uNow - off) * 2.0) : off < 0.0 ? 1.0 - sm((uNow + off) * 2.0) : 0.0;
     vis *= 1.0 - max(max(r4.y * shut(uCut.x), r4.z > 0.5 ? shut(clamp(uCut.y - r4.z + 1.0, 0.0, 1.0)) : 0.0), xr * uCut.z);
     vis *= mix(uIso.x < -0.5 ? 1.0 : is(uIso.x, gK.w), uIso.y < -0.5 ? 1.0 : is(uIso.y, gK.w), uIso.z); gVis = vis;
-    // it comes off the ground small and is gone when it has landed
-    float th = gD.x, out0 = min(s, 1.0 - s) * th; vis *= sm(out0 / min(0.055, 0.42 * th));
+    // it comes off the ground small and is gone when it has landed (sooner grown where a page's eye is near and all planes are small)
+    float th = gD.x, out0 = min(s, 1.0 - s) * th; vis *= sm(out0 / min(0.055 * uK, 0.42 * th));
     gN = arcPos(gA.xyz, gB.xyz, s, vec4(gA.w, gB.w, gD.xy)); gU = normalize(gN);
     gSel = mix(max(is(gE.x, uSel.x), is(gE.y, uSel.x)), max(is(gE.x, uSel.y), is(gE.y, uSel.y)), uSel.z);
-    gL = max(gK.y * uK, uMin * gK.y * distance(uEye, gN)) * vis * (1.0 + 0.4 * gSel);
+    gL = max(gK.y * uK, uMin * gK.y * distance(uEye, gN)) * vis * (1.0 + 0.4 * gSel) * (mode == 0 ? 1.0 - past(gN) : 1.0);
     // its nose follows the path, a steep climb made a little gentler, level where it leaves the ground and comes down
     vec3 d = gN - arcPos(gA.xyz, gB.xyz, s - gQ.x * 0.006 / th, vec4(gA.w, gB.w, gD.xy)); float up = dot(d, gU); vec3 h = normalize(d - gU * up);
     float sl = up / max(length(d - gU * up), 1e-6); sl = sl / sqrt(1.0 + sl * sl * 1.8) * sm(out0 / 0.02); gF = normalize(h + gU * sl);
@@ -1594,7 +1800,10 @@ void fly(int i) {
   gU = normalize(gU - gF * dot(gU, gF)); gR = cross(gF, gU);
   float roll = 0.05 * sin(uT * 0.31416 + gK.z * 40.0) * (mode > 2 ? 0.0 : 1.0), cr = cos(roll), sr = sin(roll); vec3 u0 = gU; gU = gU * cr + gR * sr; gR = gR * cr - u0 * sr;
 }
-vec3 paint(vec3 c) { return mix(c, uPal[int(gK.w + 0.5)] * uPal[int(gK.w + 0.5)] * 0.75, uWC); }
+// the communities: a plane carries the colour of the airport it has come from, its trail goes over from one end's to the other's
+vec3 commOf(float s) { vec3 a = uPal[int(gC0 + 0.5)], b = uPal[int(gC1 + 0.5)]; return mix(a, b, smoothstep(0.38, 0.62, s)); }
+vec3 comm() { return uPal[int((gQ.x > 0.0 ? gC0 : gC1) + 0.5)]; }
+vec3 paint(vec3 c) { vec3 q = comm(); return mix(c, q * q * 0.80, uWC); }
 const vec4 RAD = vec4(${JETS.KINDS.map(k => k.R.toFixed(4)).join(', ')});
 `;
 
@@ -1604,8 +1813,8 @@ const vec4 RAD = vec4(${JETS.KINDS.map(k => k.R.toFixed(4)).join(', ')});
     const TW = 64, listH = Math.ceil(2 * N / TW), list = new Float32Array(TW * listH), off = new Float32Array(TW * Math.ceil(N / TW));
     const tLs = tex(list, TW, listH, THREE.RedFormat), tOff = tex(off, TW, Math.ceil(N / TW), THREE.RedFormat), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
     const F = { tFl: { value: tex(D.data.subarray(0, N * COLS * 4), COLS, N, THREE.RGBAFormat) }, tMod: { value: tex(J.data, J.w, J.h, THREE.RGBAFormat) }, tLs: { value: tLs }, tOff: { value: tOff },
-      uT: { value: 0 }, uNow: { value: 0 }, uShare: { value: 1 }, uK: { value: 1 }, uMin: { value: 0 }, uWC: { value: 0 }, uEye: { value: V3(3.6, 0, 0) }, uCut: { value: V3() }, uIso: { value: V3(-1, -1, 1) }, uSel: { value: V3(-1, -1, 1) },
-      uPal: { value: [...COMM_COLORS, INTER_COLOR].map(c => V3(...c)) }, uFan: { value: new THREE.Vector2() }, uBN: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBF: { value: [0, 1, 2].map(() => V3(1, 0, 0)) }, uPx: { value: 0.001 } };
+      uT: { value: 0 }, uNow: { value: 0 }, uShare: { value: 1 }, uK: { value: 1 }, uMin: { value: 0 }, uRim: { value: 0 }, uWC: { value: 0 }, uEye: { value: V3(3.6, 0, 0) }, uCut: { value: V3() }, uIso: { value: V3(-1, -1, 1) }, uSel: { value: V3(-1, -1, 1) },
+      uPal: { value: [...COMM_COLORS, INTER_COLOR].map(c => V3(...c)) }, uFan: { value: new THREE.Vector2() }, uBN: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBF: { value: [0, 1, 2].map(() => V3(1, 0, 0)) }, uBA: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBB: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uBG: { value: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 1)) }, uPx: { value: 0.001 } };
     // a draw of some of the listed planes, from place uOff of the list on: the geometry's corners say only which they are
     function draw(name, idx, corners, order, o) {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(corners, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.instanceCount = 0;
@@ -1614,35 +1823,37 @@ const vec4 RAD = vec4(${JETS.KINDS.map(k => k.R.toFixed(4)).join(', ')});
     }
     const ids = (a, n) => { const c = new Float32Array(3 * n); for (let i = 0; i < n; i++) c[3 * i] = a + i; return c; };
 
-    // ================= the near models =================
-    const near = draw('planes near', J.near, ids(0, J.nNear), 7, {
-      vs: `
-varying vec3 vM, vN, vP, vV; varying float vX; flat varying vec4 vE; flat varying vec4 vC1; flat varying vec4 vC2; flat varying vec4 vTi;
-void main() {
-  int i = listed(gl_InstanceID); fly(i); if (gL <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  int k = int(gK.x + 0.5), id = int(position.x + 0.5); vec4 m = texelFetch(tMod, ivec2(id, 2 * k), 0), q = texelFetch(tMod, ivec2(id, 2 * k + 1), 0);
-  vP = gN + (gF * m.x + gU * m.y + gR * m.z) * gL; vM = m.xyz; vN = gF * q.x + gU * q.y + gR * q.z; vX = q.w;
-  vE = vec4(m.w, float(k), RAD[k], gK.z); vC1 = fl(i, 6); vC2 = fl(i, 7); vC1.rgb = paint(vC1.rgb); vC2.rgb = paint(vC2.rgb); vC2.w = gSel; vTi = vec4(paint(vC1.rgb) * 1.1, 0.45 * uWC);
-  vec4 w = modelMatrix * vec4(vP, 1.0); vV = toEye(w.xyz); gl_Position = projectionMatrix * viewMatrix * w;
-}`,
-      fs: `
-varying vec3 vM, vN, vP, vV; varying float vX; flat varying vec4 vE; flat varying vec4 vC1; flat varying vec4 vC2; flat varying vec4 vTi;
+    // ================= a plane from near by: its paint, its windows and the light on it (the near models and the story's own) =================
+    const LIT = `
+// the light the Earth throws back up at a plane: white over cloud, blue over the sea
+vec3 upLight(vec3 sun, vec3 sky, float mu, float cover) { return mix(vec3(0.055, 0.100, 0.155), vec3(0.52, 0.55, 0.60), cover) * sun * max(mu, 0.0) * 0.42 + sky * 0.24; }
+`;
+    const SKIN = LIT + `
+varying vec3 vM, vN, vP, vV; varying float vX; flat varying vec4 vE; flat varying vec4 vC1; flat varying vec4 vC2; flat varying vec4 vTi; flat varying vec4 vS;
 float edge(float a, float x) { float w = fwidth(x) * 0.75 + 1e-6; return smoothstep(a - w, a + w, x); }
 float band(float a, float b, float x) { return edge(a, x) * (1.0 - edge(b, x)); }
 float within(float a, float b, float x, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
+float line(float x, float w) { return 1.0 - smoothstep(0.0, w, abs(x)); }
 void main() {
   vec3 p = normalize(vP), v = normalize(vV), n = normalize(vN);
-  float mu = dot(p, uSun), x = -vM.x, R = vE.z, y = vM.y / R, z = abs(vM.z), seed = vE.w, night = smoothstep(0.08, -0.08, mu), px = fwidth(x) + 1e-6;
+  float mu = dot(p, uSun), x = -vM.x, R = vE.z, y = vM.y / R, z = abs(vM.z), seed = vE.w, night = 1.0 - smoothstep(-0.08, 0.08, mu), px = fwidth(x) + 1e-6;
   int part = int(vE.x + 0.5), kind = int(vE.y + 0.5), pat = int(vC1.w + 0.5);
-  vec3 white = vec3(0.440, 0.450, 0.462) * (0.94 + 0.10 * fract(seed * 5.7)), grey = vec3(0.200, 0.212, 0.232), alb = white, glow = vec3(0.0); float shine = 1.0, occ = 1.0;
+  vec3 white = vec3(0.500, 0.510, 0.522) * (0.94 + 0.10 * fract(seed * 5.7)), grey = vec3(0.165, 0.182, 0.212), alb = white, glow = vec3(0.0); float shine = 1.0, rough = 0.030, occ = 1.0;
   if (part == 0) {
-    // the body: a grey belly, the airline's colour swept up over the tail, windows, doors, the cockpit's glass
+    // the body: a grey belly under a stripe of the airline's colour, which sweeps up over the tail; windows, doors, the cockpit's glass
     float rear = x + (kind == 3 ? 0.03 : 0.045) * y;
-    alb = mix(alb, grey, (1.0 - edge(pat == 4 ? -0.18 : -0.42, y)) * (pat == 4 ? 0.0 : 1.0));
+#ifdef HERO
+    // (the story's own: its whole body in the airline's colour, to be seen over cloud and sea alike; a pale line under the
+    // windows that opens over the tail, a pale belly)
+    float rise = 1.25 * smoothstep(0.58, 0.99, x), wide = 0.085 + 0.16 * smoothstep(0.60, 0.95, x);
+    alb = mix(vC1.rgb, white, band(-0.10 - wide + rise, -0.10 + rise, y)); alb = mix(alb, white * vec3(0.72, 0.75, 0.80), 1.0 - edge(-0.62, y)); alb = mix(alb, white, 1.0 - edge(0.012 + 0.006 * y, x));
+#else
+    alb = mix(alb, grey, 1.0 - edge(-0.46, y)); alb = mix(alb, vC1.rgb, band(-0.46, -0.24, y) * (pat == 4 ? 0.0 : 1.0));
     if (pat == 1) { alb = mix(alb, vC2.rgb, band(0.765, 0.79, rear)); alb = mix(alb, vC1.rgb, edge(0.79, rear)); }
     if (pat == 2) alb = mix(alb, vC1.rgb, band(-0.17, -0.02, y - 0.6 * smoothstep(0.62, 0.95, x)) * edge(0.075, x));
-    if (pat == 3) alb = mix(alb, vC1.rgb, edge(0.86, rear));
+    if (pat == 3 || pat == 0) alb = mix(alb, vC1.rgb, edge(0.86, rear));
     if (pat == 4) alb = mix(alb, vC1.rgb, 1.0 - edge(-0.42 + 1.5 * smoothstep(0.55, 0.92, x), y));
+#endif
     // (windows: a row, a second one on the jumbo's upper deck; far off they run together into a faint line)
     float gap = kind == 0 ? 0.0150 : kind == 3 ? 0.0300 : 0.0092, w0 = kind == 2 ? 0.12 : 0.30, wx = x / gap, far = smoothstep(0.30, 0.75, px / gap), at = mix((floor(wx) + 0.5) * gap, x, far);   // (each window whole or not at all: judged by its middle)
     float up = kind == 2 ? band(0.80, 1.00, y) * within(0.085, 0.300, at, px) : 0.0;
@@ -1652,114 +1863,199 @@ void main() {
     float door = 0.0; for (int i = 0; i < 4; i++) { float d0 = i == 0 ? 0.112 : i == 1 ? 0.300 : i == 2 ? 0.560 : 0.812, dx = abs(x - d0); door = max(door, (1.0 - smoothstep(0.0, px * 1.2, abs(dx - 0.0095))) * band(w0 - 0.62, w0 + 0.22, y)); win *= smoothstep(-px, px, abs(at - d0) - 0.0105 - 0.19 * gap); }
     alb *= 1.0 - 0.30 * door * (1.0 - smoothstep(0.0025, 0.0065, px));
 #endif
-    alb = mix(alb, vec3(0.035, 0.042, 0.055), win * 0.88);
+#ifdef HERO
+    // the skin's joints, as faint as they are
+    alb *= 1.0 - 0.10 * max(line(fract(x * 11.0) / 11.0 - 0.045, px), line(y - 0.70, px / R)) * step(0.12, x) * (1.0 - smoothstep(0.0010, 0.0030, px));
+#endif
+    alb = mix(alb, vec3(0.030, 0.038, 0.052), win * 0.88);
     glow += vec3(1.0, 0.70, 0.38) * win * night * (far > 0.5 ? 0.42 : step(0.30, hash1(floor(wx) + seed * 91.0))) * 0.75;
     float cx = kind == 2 ? 0.052 : kind == 3 ? 0.048 : 0.040, cy = kind == 2 ? 0.62 : 0.16, pane = band(cy, cy + 0.34, y - (x - cx) * 6.0) * band(cx - 0.018, cx + 0.021, x);
-    float post = max(smoothstep(px, 0.0, abs(z / R - 0.02) - 0.02), 1.0 - smoothstep(px * 0.5, px * 1.5, abs(x - cx - 0.35 * R * (y - cy) + 0.002))); pane *= 1.0 - 0.8 * post;
+    float post = max(1.0 - smoothstep(0.0, px, abs(z / R - 0.02) - 0.02), 1.0 - smoothstep(px * 0.5, px * 1.5, abs(x - cx - 0.35 * R * (y - cy) + 0.002))); pane *= 1.0 - 0.8 * post;
     alb = mix(alb, vec3(0.012, 0.015, 0.020), pane); shine += 1.5 * pane; glow += vec3(1.0, 0.8, 0.5) * pane * night * 0.10;
-    occ = 1.0 - 0.35 * band(-0.75, 0.05, y) * smoothstep(0.30, 0.36, x) * smoothstep(0.58, 0.50, x) * smoothstep(0.4, 1.0, z / R);
+    occ = 1.0 - 0.35 * band(-0.75, 0.05, y) * smoothstep(0.30, 0.36, x) * (1.0 - smoothstep(0.50, 0.58, x)) * smoothstep(0.4, 1.0, z / R);
   } else if (part == 1) {
-    // a wing: bare metal at its leading edge, the flaps' and ailerons' lines, a winglet in the airline's colour
-    alb = vec3(0.215, 0.226, 0.242); alb = mix(vec3(0.38, 0.385, 0.395), alb, edge(0.075, vX));
-    float tip = kind == 0 ? 0.4535 : kind == 1 ? 0.462 : kind == 2 ? 0.4375 : 0.47, e = fwidth(vX) + 1e-6, l = max(1.0 - smoothstep(0.0, e, abs(vX - 0.74)), (1.0 - smoothstep(0.0, px, abs(fract(z * 9.0) / 9.0 - 0.05))) * step(0.74, vX));
-    alb *= 1.0 - 0.28 * l * step(z, tip) * (1.0 - smoothstep(0.03, 0.10, e)); alb = mix(alb, pat == 3 ? vC2.rgb : vC1.rgb, edge(tip, z) * (kind == 3 ? 0.0 : 1.0));
+    // a wing: bare metal at its leading edge, the flaps', spoilers' and ailerons' lines, a tip in the airline's colour
+    alb = vec3(0.135, 0.150, 0.180); alb = mix(vec3(0.40, 0.405, 0.415), alb, edge(0.075, vX));
+    float tip = kind == 0 ? 0.4535 : kind == 1 ? 0.462 : kind == 2 ? 0.4375 : 0.47, e = fwidth(vX) + 1e-6, l = max(line(vX - 0.74, e), line(fract(z * 9.0) / 9.0 - 0.05, px) * step(0.74, vX));
+#ifdef HERO
+    l = max(l, 0.8 * max(line(vX - 0.62, e), line(fract(z * 17.0) / 17.0 - 0.03, px) * step(0.62, vX) * step(vX, 0.74)) * step(0.075, z) * step(z, 0.40)); l = max(l, 0.5 * line(vX - 0.17, e));
+    alb = mix(alb, alb * 0.86, smoothstep(0.075, 0.09, vX) * (1.0 - smoothstep(0.55, 0.62, vX)) * step(z, 0.40)); tip = 0.470;   // (the walkway's darker grey)
+#endif
+    alb *= 1.0 - 0.32 * l * step(z, tip) * (1.0 - smoothstep(0.03, 0.10, e)); alb = mix(alb, pat == 3 ? vC2.rgb : vC1.rgb, edge(tip, z) * (kind == 3 ? 0.0 : 1.0));
     occ = 0.72 + 0.28 * smoothstep(R * 0.8, R * 2.4, z);
-  } else if (part == 2) { alb = kind == 3 ? white : vec3(0.230, 0.241, 0.257); }
-  else if (part == 3) {
+  } else if (part == 2) { alb = kind == 3 ? white : vec3(0.150, 0.166, 0.196);
+#ifdef HERO
+    alb = mix(vec3(0.40), alb, edge(0.08, vX)); alb *= 1.0 - 0.30 * line(vX - 0.68, fwidth(vX) + 1e-6);
+#endif
+  } else if (part == 3) {
     // the fin: the airline's colour, on some with a slanted band of the second one
     alb = vC1.rgb; float h = (vM.y - R) / 0.155, q = x - 0.86 - 0.62 * (vM.y - R);
+#ifdef HERO
+    // (a mark of its own: a pale ring round a small disc, the airline's sun)
+    vec2 m = vec2(x - 0.893, vM.y - 0.112); float d = length(m), w = fwidth(d) + 1e-6; alb = mix(alb, vC2.rgb, 1.0 - smoothstep(0.014 - w, 0.014 + w, d)); alb = mix(alb, white, 1.0 - smoothstep(0.0022 - w, 0.0022 + w, abs(d - 0.0215))); alb = mix(white * 0.9, alb, edge(0.05, vX));
+#else
     if (pat == 0) alb = mix(alb, vC2.rgb, band(0.010, 0.034, q)); if (pat == 3) alb = mix(vC2.rgb, alb, edge(0.0, q)); if (pat == 2) alb = mix(alb, white, 1.0 - edge(0.30, h));
-    alb *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, fwidth(vX) + 1e-6, abs(vX - 0.70)));
+#endif
+    alb *= 1.0 - 0.22 * line(vX - 0.70, fwidth(vX) + 1e-6);
     if (fract(seed * 17.3) > 0.35) glow += alb * vec3(1.0, 0.86, 0.66) * night * 0.50 * (1.0 - 0.5 * h);   // (lamps on the tailplane light it at night)
   } else if (part == 4) {
-    alb = mix(vec3(0.42, 0.425, 0.435), pat == 0 || pat == 4 ? vC1.rgb : pat == 1 ? vC2.rgb : white, edge(0.075, vX)); if (kind == 3) alb = white; if (vX < -0.01) { alb = vec3(0.10); shine = 0.2; }
-  } else if (part == 5) { float a = atan(vM.y, vM.z); alb = vec3(0.045) * (0.7 + 0.3 * sin(a * 18.0)); alb = mix(vec3(0.30), alb, edge(kind == 3 ? 0.7 : 0.28, vX)); shine = 0.3; }
-  else if (part == 7) { alb = vec3(0.13, 0.12, 0.115); shine = 0.6; }
-  if (part < 3) alb = mix(alb, vTi.rgb, vTi.a);   // (the communities' colours wash over the whole plane a little)
-  // ---- the light: the sun and the sky, the ground's light from below, the sun's own image on the paint
-  float up = dot(n, p), nl = max(dot(n, uSun), 0.0), hi = mu + 0.05, nv = max(dot(n, v), 0.0); vec3 sun = sunLight(hi), sky = skyLight(hi);
-  vec3 low = vec3(0.30, 0.34, 0.37) * sun * max(hi, 0.0) * 0.30 + sky * 0.22;
-  vec3 c = alb * (sun * nl * 0.88 + mix(low, sky * 1.15, 0.5 + 0.5 * up) * occ);
-  vec3 h = normalize(uSun + v); float nh = max(dot(n, h), 0.0), a2 = 0.030, q = nh * nh * (a2 - 1.0) + 1.0, fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-  c += sun * min(a2 / (3.14159 * q * q) * 0.075, 2.4) * smoothstep(0.0, 0.08, nl) * shine;
-  vec3 r = reflect(-v, n); float rh = dot(r, p); c += (mix(low * 0.9, sky * 0.8, smoothstep(-0.08, 0.10, rh)) + sky * 1.2 * exp(-rh * rh * 60.0)) * fr * shine * 0.8;
+    alb = mix(vec3(0.42, 0.425, 0.435), pat == 0 || pat == 4 ? vC1.rgb : pat == 1 ? vC2.rgb : white, edge(0.075, vX)); if (kind == 3) alb = white;
+#ifdef HERO
+    alb = mix(vec3(0.46, 0.465, 0.475), vC1.rgb, edge(0.060, vX)); alb = mix(alb, vC2.rgb, band(0.50, 0.53, vX)); alb *= 1.0 - 0.4 * line(vX - 0.42, fwidth(vX) + 1e-6); rough = vX < 0.060 ? 0.010 : 0.030;
+#endif
+    if (vX < -0.01) { alb = vec3(0.10); shine = 0.2; occ = 0.6; }
+  } else if (part == 5) {
+#ifdef HERO
+    float a = atan(vM.y + 0.0560, z - 0.158) * (vM.z > 0.0 ? 1.0 : -1.0), s = clamp(vX / 0.84, 0.0, 1.0); alb = vec3(0.060, 0.064, 0.072) * (0.55 + 0.75 * smoothstep(0.1, 0.9, fract(a * 3.1831 + s * 0.9 - uTime * 1.7))); alb = mix(vec3(0.05), alb, edge(0.34, s)); occ = 0.7;
+    float sp = fract(a / 6.2831853 + s * 1.9 - uTime * 0.6); alb = mix(alb, vec3(0.55), band(0.0, 0.10, sp) * (1.0 - edge(0.32, s)));   // (the white comma on the spinner)
+#else
+    float a = atan(vM.y, vM.z); alb = vec3(0.045) * (0.7 + 0.3 * sin(a * 18.0)); alb = mix(vec3(0.30), alb, edge(kind == 3 ? 0.7 : 0.28, vX));
+#endif
+    shine = 0.3;
+  } else if (part == 7) { alb = mix(vec3(0.16, 0.145, 0.135), vec3(0.060, 0.056, 0.054), smoothstep(0.85, 1.1, vX)); shine = 0.7; }
+  else if (part == 8) { alb = grey; occ = 0.8; }
+  if (part < 3 || part == 8) alb = mix(alb, vTi.rgb, vTi.a);   // (the communities' colours wash over the whole plane a little)
+  alb *= 1.0 - 0.16 * vS.w;   // (white on white: a shade greyer over cloud, as the eye would have it)
+  // ---- the light: the sun and the sky, the light the Earth throws up, the sun's own image on the paint
+  float up = dot(n, p), nl = max(dot(n, uSun), 0.0), hi = mu + 0.05, nv = max(dot(n, v), 0.0); vec3 sun = sunLight(hi), sky = skyLight(hi) * vec3(0.92, 1.0, 1.12), low = upLight(sun, sky, hi, vS.w);
+#ifdef HERO
+  // (the body's own shadow on the wing beyond it, and a wing's on the body's side below it)
+  if (part == 1 || part == 2 || part == 4) { vec2 d = vS.yz, c = vM.yz; float dd = dot(d, d) + 1e-5, t = -dot(c, d) / dd, sx = vM.x + t * vS.x; if (t > 0.0) { float w = 0.0025 + 0.02 * t; nl *= smoothstep(R - w, R + w, length(c + d * t)) + (1.0 - within(-0.97, -0.01, sx, 0.01)); nl = min(nl, 1.0); } }
+  else if (part == 0 && vS.y > 0.02 && y < 0.2) { float t = (-0.022 - vM.y) / vS.y; vec2 q = vM.xz + vS.xz * t; float o = abs(q.y), le = 0.293 + 0.72 * o, ch = mix(0.236, 0.07, clamp(o * 2.4, 0.0, 1.0)); if (t > 0.0 && o < 0.45) nl *= 1.0 - within(le, le + ch, -q.x, 0.006); }
+#endif
+  vec3 c = alb * (sun * nl * 0.88 + mix(low, sky * 1.25, 0.5 + 0.5 * up) * occ);
+  vec3 h = normalize(uSun + v); float nh = max(dot(n, h), 0.0), q = nh * nh * (rough - 1.0) + 1.0, fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+  c += sun * min(rough / (3.14159 * q * q) * 0.075, 2.4) * smoothstep(0.0, 0.08, nl) * shine;
+  // (what the paint mirrors: the ground below, a bright line of haze, then the deep sky; at the rim, against white cloud, a little darker)
+  vec3 r = reflect(-v, n); float rh = dot(r, p); c += (mix(low * 0.8, sky * 0.7, smoothstep(-0.08, 0.10, rh)) + sky * 1.0 * exp(-rh * rh * 60.0)) * fr * shine * 0.8;
+  c *= 1.0 - 0.30 * smoothstep(0.55, 0.95, 1.0 - nv) * smoothstep(0.0, 0.2, mu);
   c = c * (1.0 + 0.30 * vC2.w) + glow;
   gl_FragColor = vec4(finish(haze(c, p, v, mu, length(vP) - 1.0)), uA);
-}` });
+}`;
+    // (the corner's own part of the vertex programs: vS the sun as the plane sees it, and how much cloud is under it)
+    const WEAR = `
+varying vec3 vM, vN, vP, vV; varying float vX; flat varying vec4 vE; flat varying vec4 vC1; flat varying vec4 vC2; flat varying vec4 vTi; flat varying vec4 vS;
+uniform vec3 uSun; uniform samplerCube tSky;
+void wear(int i, vec3 m, vec3 q, vec2 part, float R, float k) {
+  vP = gN + (gF * m.x + gU * m.y + gR * m.z) * gL; vM = m; vN = gF * q.x + gU * q.y + gR * q.z; vX = part.y;
+  vE = vec4(part.x, k, R, gK.z); vC1 = fl(i, 6); vC2 = fl(i, 7); vC1.rgb = paint(vC1.rgb); vC2.rgb = mix(vC2.rgb, vec3(0.42), 0.75 * uWC); vC2.w = gSel; vTi = vec4(paint(vC1.rgb) * 1.5, 0.30 * uWC);
+  vec3 c = cloudAt(normalize(gN)); vS = vec4(dot(uSun, gF), dot(uSun, gU), dot(uSun, gR), smoothstep(0.1, 0.6, cloudy(textureLod(tSky, c, 4.0).b, c)));
+  vec4 w = modelMatrix * vec4(vP, 1.0); vV = toEye(w.xyz); gl_Position = projectionMatrix * viewMatrix * w;
+}
+`;
+    const near = draw('planes near', J.near, ids(0, J.nNear), 7, {
+      vs: LG.CLOUDY + WEAR + `
+void main() {
+  int i = listed(gl_InstanceID); fly(i); if (gL <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  int k = int(gK.x + 0.5), id = int(position.x + 0.5); vec4 m = texelFetch(tMod, ivec2(id, 2 * k), 0), q = texelFetch(tMod, ivec2(id, 2 * k + 1), 0);
+  wear(i, m.xyz, q.xyz, vec2(m.w, q.w), RAD[k], float(k));
+}`, fs: SKIN });
+
+    // ================= the story's own large plane, a finer model by itself: it flies London to New York and the long flight =================
+    const HM = D.hero, hero = draw('plane of the story', HM.index, HM.position, 7, { defines: { HERO: 1 },
+      vs: LG.CLOUDY + WEAR + `
+attribute vec2 part;
+void main() {
+  int i = listed(gl_InstanceID); fly(i); if (gL <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  wear(i, position, normal, part, ${HM.R.toFixed(4)}, 1.0);
+}`, fs: SKIN });
+    hero.geometry.setAttribute('normal', new THREE.BufferAttribute(HM.normal, 3)); hero.geometry.setAttribute('part', new THREE.BufferAttribute(HM.part, 2));
 
     // ================= the far ones: the same silhouette, lit at its corners =================
     const far = draw('planes far', J.far, ids(J.farAt, J.w - J.farAt), 7, { side: THREE.DoubleSide,
-      vs: LG.GLSL + `
-varying vec3 vC;
+      vs: LG.GLSL + LIT + `
+uniform samplerCube tSky; varying vec3 vC;
 void main() {
   int i = listed(gl_InstanceID); fly(i); if (gL <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   int k = int(gK.x + 0.5), id = int(position.x + 0.5); vec4 m = texelFetch(tMod, ivec2(id, 2 * k), 0), q = texelFetch(tMod, ivec2(id, 2 * k + 1), 0);
   vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z) * gL, n = normalize(gF * q.x + gU * q.y + gR * q.z), p = normalize(P); vec4 w = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(w.xyz));
   if (q.w > 0.5 && dot(n, v) < 0.0) n = -n;
   vec4 c1 = fl(i, 6); int part = int(m.w + 0.5), pat = int(c1.w + 0.5); vec3 livery = paint(c1.rgb);
-  vec3 alb = part == 0 ? vec3(0.440, 0.450, 0.462) : part == 3 ? livery : part == 4 ? (pat == 0 || pat == 4 ? livery : vec3(0.36)) : vec3(0.225, 0.236, 0.252);
-  if (part == 0) { if (q.y < -0.5) alb = pat == 4 ? livery : vec3(0.22, 0.232, 0.252); if (m.x < -0.9 && (pat == 1 || pat == 4)) alb = mix(alb, livery, 0.8); }
-  alb = mix(alb, livery * 1.1, (part < 3 ? 0.62 : 0.0) * uWC);
-  float mu = dot(p, uSun) + 0.05, up = dot(n, p); vec3 sun = sunLight(mu), sky = skyLight(mu), low = vec3(0.30, 0.34, 0.37) * sun * max(mu, 0.0) * 0.30 + sky * 0.22;
+  vec3 alb = part == 0 ? vec3(0.500, 0.510, 0.522) : part == 3 ? livery : part == 4 ? (pat == 0 || pat == 4 ? livery : vec3(0.36)) : vec3(0.128, 0.143, 0.174);
+  if (part == 0) { if (q.y < -0.5) alb = mix(vec3(0.165, 0.182, 0.212), livery, 0.5); if (m.x < -0.9) alb = mix(alb, livery, 0.85); }
+  alb = mix(alb, livery * 1.5, (part < 3 ? 0.45 : 0.0) * uWC);
+  vec3 cq = cloudAt(p); float mu = dot(p, uSun) + 0.05, up = dot(n, p); vec3 sun = sunLight(mu), sky = skyLight(mu) * vec3(0.92, 1.0, 1.12), low; float cov = smoothstep(0.1, 0.6, cloudy(textureLod(tSky, cq, 4.0).b, cq)); low = upLight(sun, sky, mu, cov);
+  alb *= 1.0 - 0.30 * cov;   // (white on white: a shade greyer over cloud, as the eye would have it)
   vec3 h = normalize(uSun + v); float nh = max(dot(n, h), 0.0);
-  vec3 c = alb * (sun * max(dot(n, uSun), 0.0) * 0.88 + mix(low, sky * 1.15, 0.5 + 0.5 * up)) + sun * 0.35 * pow(nh, 60.0);
-  if (part == 0) c += vec3(1.0, 0.70, 0.38) * 0.10 * smoothstep(0.08, -0.08, mu);
+  vec3 c = alb * (sun * max(dot(n, uSun), 0.0) * 0.88 + mix(low, sky * 1.25, 0.5 + 0.5 * up)) + sun * 0.35 * pow(nh, 60.0);
+  if (part == 0) c += vec3(1.0, 0.70, 0.38) * 0.10 * (1.0 - smoothstep(-0.08, 0.08, mu));
   vC = finish(haze(c * (1.0 + 0.30 * gSel), p, v, mu, length(P) - 1.0)); gl_Position = projectionMatrix * viewMatrix * w;
 }`,
       fs: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }' });
 
     // ================= the marks: each plane's soft shadow on the ground, the sea or the clouds, its lamps, its propellers =================
     const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
-    const QN = 8, qc = new Float32Array(QN * 12), qi = new Uint16Array(QN * 6);
-    for (let q = 0; q < QN; q++) for (let c = 0; c < 4; c++) { qc.set([c & 1 ? 1 : -1, c & 2 ? 1 : -1, q], 3 * (4 * q + c)); qi.set([4 * q, 4 * q + 1, 4 * q + 2, 4 * q + 1, 4 * q + 3, 4 * q + 2], 6 * q); }
-    const marks = draw('planes marks', qi, qc, 6.5, { side: THREE.DoubleSide, more: over,
+    // the near ones and the story's own have all QN marks, the far ones their shadow and one lamp: corners numbered through, and
+    // which plane and which mark a corner is, worked out from its number (uNear: how many planes have them all)
+    const QN = 10, QF = 2, NEAR = PAGE ? 110 : 16, QM = (NEAR + 3) * QN + N * QF, qc = new Float32Array(QM * 12), qi = new Uint16Array(QM * 6), uNear = { value: 0 };
+    for (let q = 0; q < QM; q++) for (let c = 0; c < 4; c++) { qc.set([c & 1 ? 1 : -1, c & 2 ? 1 : -1, q], 3 * (4 * q + c)); qi.set([4 * q, 4 * q + 1, 4 * q + 2, 4 * q + 1, 4 * q + 3, 4 * q + 2], 6 * q); }
+    const marks = draw('planes marks', qi, qc, 6.5, { side: THREE.DoubleSide, more: over, uniforms: { uNear },
       vs: LG.GLSL + `
-uniform samplerCube tSky, tFlow; uniform float uPx; varying vec2 vQ; varying vec4 vC; flat varying float vW;
+uniform samplerCube tSky, tFlow; uniform float uPx; uniform int uNear; varying vec2 vQ; varying vec4 vC; varying vec3 vG; flat varying float vW;
 void none() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
 float pulse(float x, float a, float w) { return sm(1.0 - abs(x - a) / w); }
 void main() {
-  int i = listed(gl_InstanceID), what = int(position.z + 0.5); fly(i); vQ = position.xy; vW = position.z; vC = vec4(0.0); if (gL <= 0.0) { none(); return; }
+  int id = int(position.z + 0.5), all = uNear * ${QN}, what = id < all ? id % ${QN} : (id - all) % ${QF}; bool lone = id >= all; int i = listed(id < all ? id / ${QN} : uNear + (id - all) / ${QF}); fly(i);
+  vQ = position.xy; vW = float(what); vC = vec4(0.0); vG = vec3(0.0); if (gL <= 0.0) { none(); return; }
   int k = int(gK.x + 0.5); vec3 mid = gN - gF * gL * 0.5, p = normalize(mid); float mu = dot(p, uSun);
   if (what == 0) {
     // where the sun's ray through the plane meets the ground, or the top of a cloud that lies between
     float a = sm((mu - 0.06) / 0.25); if (a <= 0.0) { none(); return; }
-    vec3 along = (uSun - p * mu) / max(mu, 0.22); float h = length(mid) - 1.0, g = textureLod(tFlow, p, 0.0).b * 0.05; vec3 q = normalize(p - along * max(h - g, 0.0));
-    float d = textureLod(tSky, cloudAt(q), 1.0).b, top = 0.0115 + 0.0125 * clamp((d - 0.16) / 0.62, 0.0, 1.0); bool cl = d > 0.36 && h > top + 0.004;
+    vec3 along = (uSun - p * mu) / max(mu, 0.22); float h = length(mid) - 1.0, g = textureLod(tFlow, p, 0.0).b * 0.05; vec3 q = normalize(p - along * max(h - g, 0.0)), cq = cloudAt(q);
+    float d = cloudy(textureLod(tSky, cq, 1.0).b, cq), top = 0.0115 + 0.0125 * clamp((d - 0.16) / 0.62, 0.0, 1.0); bool cl = d > 0.30 && h > top + 0.004;
     if (cl) q = normalize(p - along * (h - top));
-    a *= cl ? sm((d - 0.36) / 0.2) * 0.27 : (1.0 - sm((d - 0.12) / 0.24)) * 0.38;
-    vec3 f = normalize(gF - q * dot(gF, q)), s = cross(f, q), c = normalize(q + (f * vQ.y + s * vQ.x) * gL * 0.66);
+    vec3 f = normalize(gF - q * dot(gF, q)), s = cross(f, q), c = normalize(q + (f * vQ.y + s * vQ.x) * gL * 0.62);
     float r = cl ? top + 0.001 : textureLod(tFlow, c, 0.0).b * 0.05 + 0.0016; a *= sm((h - r) / 0.004);
-    vC = vec4(0.0, 0.0, 0.0, a); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(c * (1.0 + r), 1.0); if (a < 0.004) none(); return;
+    vG = c; if (gMode > 2) a *= 0.80; vC = vec4(lone ? 1.0 : 0.0, clamp(h * 0.020 / gL, 0.010, 0.036), 0.0, a); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(c * (1.0 + r), 1.0); if (a < 0.004) none(); return;
   }
-  vec4 m = texelFetch(tMod, ivec2(${J.spots - 1} + what, 2 * k), 0); vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z) * gL;
-  if (what > 5) {
+  float night = 1.0 - smoothstep(-0.06, 0.16, mu), t1 = fract(uTime / 1.35 + gK.z), flash = pulse(t1, 0.05, 0.035) + pulse(t1, 0.16, 0.035), beat = pow(0.5 + 0.5 * sin(6.2831853 * (uTime / 1.1 + gK.z * 3.7)), 5.0), big = 1.0;
+  vec4 m = lone ? vec4(-0.45, 0.02, 0.0, 0.0) : texelFetch(tMod, ivec2(${J.spots - 1} + min(what, 7), 2 * k), 0); if (gMode > 2 && what < 3) m.y -= 0.0105;
+  if (what == 6 || what == 7) {
     if (m.w == 0.0) { none(); return; }
-    P += (gU * vQ.y + gR * vQ.x) * m.w * gL; vec3 sun = sunLight(mu + 0.05); vC = vec4(finish((sun * 0.10 + skyLight(mu) * 0.35)), 0.30 + 0.0 * uTime);
+    vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z) * gL + (gU * vQ.y + gR * vQ.x) * m.w * gL, sun = sunLight(mu + 0.05); vC = vec4(finish(sun * 0.10 + skyLight(mu) * 0.35), 0.30);
     gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(P, 1.0); return;
   }
-  // the lamps: red left, green right, white at the tail, white flashes at the tips, a red beacon that swells and fades
-  float night = smoothstep(0.16, -0.06, mu), t1 = fract(uTime / 1.35 + gK.z), flash = pulse(t1, 0.05, 0.035) + pulse(t1, 0.16, 0.035), beat = pow(0.5 + 0.5 * sin(6.2831853 * (uTime / 1.1 + gK.z * 3.7)), 5.0), big = 1.0;
-  vec3 c = what == 1 ? vec3(1.0, 0.06, 0.03) : what == 2 ? vec3(0.05, 1.0, 0.28) : what == 3 ? vec3(0.85, 0.88, 1.0) * 0.7 : vec3(1.0, 0.05, 0.03) * beat * 1.4;
-  c *= mix(0.10, 0.85, night); if (what < 3) { c += vec3(0.95, 0.97, 1.0) * flash * mix(0.35, 1.5, night); big += 0.7 * flash; } if (what > 3) big += 0.6 * beat;
+  vec3 c; float dist, low = 0.0;
+  if (what > 7) {
+    // landing lights at the wings' roots: on near an airport, seen from ahead, brightest straight into the beam
+    float s = gQ.y, out0 = min(s, 1.0 - s) * gD.x; m = vec4(-0.33, -0.012, what == 8 ? -0.05 : 0.05, 0.0); low = (gMode > 2 ? 0.0 : 1.0 - smoothstep(0.05, 0.11, out0)) * (1.0 - smoothstep(0.0, 0.55, mu));
+  }
+  vec3 P = gN + (gF * m.x + gU * m.y + gR * m.z) * gL; dist = distance(uEye, P); vec3 e0 = (uEye - P) / dist;
+  if (what > 7) { float b = max(dot(gF, e0), 0.0); c = vec3(1.0, 0.95, 0.86) * low * (0.25 * smoothstep(0.0, 0.5, b) + 1.4 * pow(b, 12.0)); big = 1.5; }
+  else if (lone) {
+    // (far off: one soft white point that flashes, a breath of red between; brighter where it lands or takes off towards us)
+    float s = gQ.y, out0 = min(s, 1.0 - s) * gD.x; low = 1.0 - smoothstep(0.05, 0.13, out0);
+    c = mix(vec3(0.62, 0.64, 0.70), vec3(1.0, 0.92, 0.80), low) * (0.30 + 0.45 * low) + vec3(0.9, 0.93, 1.0) * flash * 0.9 + vec3(0.8, 0.10, 0.06) * beat * 0.35; c *= mix(0.0, 1.0, night); big += 0.5 * min(flash, 1.0);
+  } else {
+    // red left, green right, white at the tail, white flashes at the tips, a red beacon that swells and fades
+    c = what == 1 ? vec3(1.0, 0.06, 0.03) : what == 2 ? vec3(0.05, 1.0, 0.28) : what == 3 ? vec3(0.85, 0.88, 1.0) * 0.7 : vec3(1.0, 0.05, 0.03) * beat * 1.4;
+    c *= mix(0.10, 0.85, night); if (what < 3) { c += vec3(0.95, 0.97, 1.0) * flash * mix(0.35, 1.5, night); big += 0.7 * min(flash, 1.0); } if (what > 3) big += 0.6 * beat;
+  }
+  vec3 cc = comm(); c = mix(c, (cc * cc * 1.1 + 0.06) * (0.55 + 0.65 * max(c.r, max(c.g, c.b))) * mix(0.25, 1.0, night), uWC * (lone ? 0.92 : 0.35)); big += 0.45 * uWC; if (dot(c, c) < 1e-5) { none(); return; }
   // (never smaller than a point or two on the screen; less so at the globe's edge, where many stand close together)
-  float dist = distance(uEye, P), r = max(gL * 0.040, uPx * dist * mix(1.2, mix(1.3, 2.2, smoothstep(0.05, 0.5, dot(p, (uEye - P) / dist))), night)) * big; vec4 w = modelMatrix * vec4(P + (uEye - P) / dist * gL * 0.03, 1.0), e = viewMatrix * w; r *= min(1.0, gL / (gK.y * uK) * 1.5);
+  float edge = smoothstep(0.05, 0.5, dot(p, e0)); if (lone) c *= 0.35 + 0.65 * edge;
+  float r = max(gL * (what > 7 ? 0.030 : lone ? 0.0 : gMode > 2 ? 0.020 : 0.030), uPx * dist * mix(1.2, mix(1.3, 2.2, edge), night)) * big; vec4 w = modelMatrix * vec4(P + e0 * gL * (lone ? 0.10 : 0.03), 1.0), e = viewMatrix * w; r *= min(1.0, gL / (gK.y * uK) * 1.5);
   e.xy += vQ * r * length(modelMatrix[0].xyz); vC = vec4(c, 0.0); gl_Position = projectionMatrix * e;
 }`,
       fs: `
-varying vec2 vQ; varying vec4 vC; flat varying float vW;
-float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }
+uniform samplerCube tSky; varying vec2 vQ; varying vec4 vC; varying vec3 vG; flat varying float vW;
+// how far from a limb that runs from a to b, r0 thick at a, r1 at b
+float limb(vec2 p, vec2 a, vec2 b, float r0, float r1) { vec2 q = p - a, d = b - a; float t = clamp(dot(q, d) / dot(d, d), 0.0, 1.0); return length(q - d * t) - mix(r0, r1, t); }
 void main() {
-  if (vW < 0.5) {   // the shadow: the plane's own outline, soft
-    vec2 q = vec2(abs(vQ.x), vQ.y) * 0.66; float d = min(seg(q, vec2(0.0, 0.40), vec2(0.0, -0.40)) - 0.050, min(seg(q, vec2(0.02, 0.09), vec2(0.40, -0.08)) - 0.030, seg(q, vec2(0.0, -0.38), vec2(0.12, -0.44)) - 0.016));
-    gl_FragColor = vec4(0.0, 0.0, 0.0, vC.a * uA * (1.0 - smoothstep(-0.035, 0.085, d))); return;
+  if (vW < 0.5) {   // the shadow: the plane's own outline, its edge as soft as it is high; a little lighter on cloud, which light goes through
+    vec2 q = vec2(abs(vQ.x), vQ.y) * 0.62; float w = vC.g, d = limb(q, vec2(0.0, 0.45), vec2(0.0, -0.47), 0.040, 0.026);
+    d = min(d, min(limb(q, vec2(0.03, 0.11), vec2(0.48, -0.145), 0.066, 0.012), limb(q, vec2(0.0, -0.385), vec2(0.150, -0.455), 0.036, 0.012))); if (vC.r < 0.5) d = min(d, limb(q, vec2(0.158, 0.18), vec2(0.158, 0.06), 0.024, 0.020));
+    vec3 p = normalize(vG), cq = cloudAt(p); float cov = smoothstep(0.12, 0.42, cloudy(textureCube(tSky, cq).b, cq));
+    float a = vC.a * uA * mix(0.42, 0.34, cov) * (1.0 - smoothstep(-w, w * 1.6, d)); gl_FragColor = vec4(vec3(0.008, 0.016, 0.034) * a, a); return;
   }
   float r = dot(vQ, vQ);
-  if (vW > 5.5) {   // a propeller's disc: the blades' blur, brighter where they pass
+  if (vW > 5.5 && vW < 7.5) {   // a propeller's disc: the blades' blur, brighter where they pass
     float a = atan(vQ.y, vQ.x), b = 0.5 + 0.5 * cos(a * 6.0 - uTime * 21.0), rr = sqrt(r), e = fwidth(rr);
     a = (0.12 + 0.34 * b * b * b) * (1.0 - smoothstep(1.0 - e * 2.0, 1.0, rr)) * smoothstep(0.10, 0.25, rr) * uA; gl_FragColor = vec4(vC.rgb * a, a); return;
   }
   gl_FragColor = vec4(vC.rgb * (exp(-r * 9.0) + 0.22 * exp(-r * 3.0)) * max(1.0 - r, 0.0) * uA, 0.0);
 }` });
+    marks.geometry.instanceCount = 1;
 
     // ================= the trails: a ribbon along the way already flown, two streaks that spread into one and fade =================
     const SEG = PAGE ? 22 : 9, tc = new Float32Array(6 * (SEG + 1)), ti = new Uint16Array(6 * SEG);
@@ -1768,27 +2064,38 @@ void main() {
       vs: LG.GLSL + `
 varying vec3 vQ, vP; varying vec4 vC;
 void main() {
-  int i = listed(gl_InstanceID); fly(i); float th = gD.x, half0 = 0.5 / gD.z, air = half0 * (1.0 - gE.z); vQ = vec3(position.xy, 1.0); vP = vec3(0.0); vC = vec4(0.0);
-  // (its age where this point stands: the trail stays where it was made, and goes on fading after its plane has landed)
-  float life = ${PAGE ? '10.0' : '8.0'} * mix(0.55, 1.0, sm(uK)), age = pow(position.x, 1.35) * life, x = gQ.z - age / air, len = max(gK.y * uK, uMin * gK.y * distance(uEye, gN)), s = way(x) - 0.52 * len / th;
-  float landed = 1.0 - sm((gQ.w - 1.0 + 0.5 * gE.z) / (0.5 * gE.z + 1e-4)), sh = 1.0 - pow(abs(2.0 * s - 1.0) + 1e-6, 2.0 + 2.0 * smoothstep(0.1, 0.8, th));
-  float a = gVis * landed * smoothstep(0.62, 0.86, sh) * step(0.0, x) * step(0.0, s);
-  if (gQ.x < 0.0) s = 1.0 - s; s = clamp(s, 0.0, 1.0);
-  vec4 g = vec4(gA.w, gB.w, gD.xy); vec3 P = arcPos(gA.xyz, gB.xyz, s, g), t = P - arcPos(gA.xyz, gB.xyz, s - 0.004 / th, g), p = normalize(P); P -= p * len * 0.06;
-  float mu = dot(p, uSun) + 0.05; vec3 side = normalize(cross(t, uEye - P)); float w = len * (0.21 + 0.42 * pow(position.x, 1.25));
+  int i = listed(gl_InstanceID); fly(i); vQ = vec3(position.xy, 1.0); vP = vec3(0.0); vC = vec4(0.0);
+  float th, s, a, len, full = 0.70; vec3 A, B; vec4 g; vec3 tint;
+  if (gMode > 2) {
+    // the story's own plane: its trail as long as the way it has just come, clean behind its engines
+    vec4 a4 = uBA[gMode - 3], b4 = uBB[gMode - 3], q4 = uBG[gMode - 3]; th = q4.x; len = gL; A = a4.xyz; B = b4.xyz; g = vec4(a4.w, b4.w, th, q4.y); tint = vec3(1.0);
+    float to = q4.w, x = to > 0.0 ? 1.0 - q4.z : q4.z; s = q4.z - to * (0.47 * len + pow(position.x, 1.35) * 0.62) / th;
+    float sh = 1.0 - pow(abs(2.0 * s - 1.0) + 1e-6, 2.0 + 2.0 * smoothstep(0.1, 0.8, th)); a = smoothstep(0.52, 0.86, sh) * step(0.0, s) * step(s, 1.0) * sm(x * th / 0.10); full = 0.92;
+  } else {
+    // (its age where this point stands: the trail stays where it was made, and goes on fading after its plane has landed)
+    th = gD.x; float half0 = 0.5 / gD.z, air = half0 * (1.0 - gE.z), life = ${PAGE ? '10.0' : '8.0'} * mix(0.55, 1.0, sm(uK)), age = pow(position.x, 1.35) * life, x = gQ.z - age / air; len = max(gK.y * uK, uMin * gK.y * distance(uEye, gN)); s = way(x) - 0.52 * len / th;
+    float landed = 1.0 - sm((gQ.w - 1.0 + 0.5 * gE.z) / (0.5 * gE.z + 1e-4)), sh = 1.0 - pow(abs(2.0 * s - 1.0) + 1e-6, 2.0 + 2.0 * smoothstep(0.1, 0.8, th));
+    a = gVis * landed * smoothstep(0.62, 0.86, sh) * step(0.0, x) * step(0.0, s); if (gQ.x < 0.0) s = 1.0 - s; A = gA.xyz; B = gB.xyz; g = vec4(gA.w, gB.w, gD.xy); tint = commOf(s);
+  }
+  s = clamp(s, 0.0, 1.0);
+  vec3 P = arcPos(A, B, s, g), t = P - arcPos(A, B, s - 0.004 / th, g), p = normalize(P); P -= p * len * 0.06;
+  float mu = dot(p, uSun) + 0.05; vec3 side = normalize(cross(t, uEye - P)); float w = len * (0.21 + 0.24 * pow(position.x, 1.25));
   // (the ribbon faces the eye; its two streaks stand apart along the wings, so from the side they are one)
   vQ.z = abs(dot(side, normalize(cross(t, p)))); P += side * position.y * w; vec4 W = modelMatrix * vec4(P, 1.0); vec3 v = normalize(toEye(W.xyz)); vec3 c = sunLight(mu) * 0.30 + skyLight(mu) * 0.55;
-  c = mix(c, c * uPal[int(gK.w + 0.5)] * 1.35, 0.85 * uWC); vP = P; vC = vec4(finish(haze(c, p, v, mu, length(P) - 1.0)), a * mix(0.10, 0.70, smoothstep(-0.10, 0.12, mu)) * mix(0.38, 1.0, smoothstep(0.0, 0.40, dot(p, v))));
+  c = mix(c, tint * tint * (c * 1.6 + 0.42), 0.92 * uWC); vP = P; if (gMode == 0) a *= 1.0 - 0.8 * past(P);
+  vC = vec4(finish(haze(c, p, v, mu, length(P) - 1.0)), a * max(mix(0.10, full, smoothstep(-0.10, 0.12, mu)), 0.60 * uWC) * mix(0.38, 1.0, smoothstep(0.0, 0.40, dot(p, v))));
   gl_Position = projectionMatrix * viewMatrix * W;
 }`,
       fs: `
 varying vec3 vQ, vP; varying vec4 vC;
 void main() {
-  float q = vQ.x, k = smoothstep(0.0, 0.34, q), sep = mix(0.66, 0.0, k) * vQ.z, w = mix(0.17, 0.46, smoothstep(0.0, 0.6, q)), a0 = (vQ.y - sep) / w, a1 = (vQ.y + sep) / w;
+  // two cords, thin and sharp behind the engines; they swell, sink into beads, run into one and come apart into wisps
+  float q = vQ.x, k = smoothstep(0.05, 0.60, q), fp = length(fwidth(vP)), n1 = mix(texture(tVol, vP * 21.0).a, 0.5, smoothstep(0.0006, 0.0021, fp)), n2 = mix(texture(tVol, vP * 90.0).a, 0.5, smoothstep(0.0002, 0.0007, fp)), wob = (n1 - 0.5) * 0.5 * smoothstep(0.05, 0.5, q);   // (seen along itself it would break into a comb)
+  float sep = mix(0.66, 0.16, k) * vQ.z, w = mix(0.085, 0.40, smoothstep(0.0, 0.9, q)), a0 = (vQ.y - sep + wob) / w, a1 = (vQ.y + sep + wob) / w;
   float c = min(exp(-a0 * a0) + exp(-a1 * a1), 1.0) * (1.0 - smoothstep(0.80, 1.0, abs(vQ.y)));
-  float a = vC.a * uA * c * smoothstep(0.0, 0.05, q) * pow(1.0 - q, 1.25);
+  float a = vC.a * uA * c * smoothstep(0.0, 0.03, q) * pow(1.0 - q, 1.1);
   if (a < 0.003) discard;
-  a *= mix(1.0, smoothstep(0.12, 0.80, texture(tVol, vP * 8.0).a) * 1.7, smoothstep(0.10, 0.80, q));   // (it breaks up as it ages)
+  a *= mix(1.0, smoothstep(0.30, 0.66, n1 * 0.55 + n2 * 0.45) * 1.5, smoothstep(0.06, 0.55, q));
   gl_FragColor = vec4(vC.rgb * a, a);
 }` });
 
@@ -1798,7 +2105,7 @@ void main() {
     const _n = [0, 0, 0], _b = [0, 0, 0], _f = V3(), _u = V3(), _r = V3(), _m1 = V3(), _x = V3(), swing = (v, a) => { _x.crossVectors(_u, v); v.multiplyScalar(Math.cos(a)).addScaledVector(_x, Math.sin(a)); }, BL = [0, 1, 2].map(k => D.data[4 * COLS * (D.big + k) + 13]);
     const taxi = 0.30, ground = (s, th, turn = 0) => taxi + (1 - taxi) * sm(Math.min(Math.min(s, 1 - s) * th / 0.10, (Math.min(s, 1 - s) - turn) / 0.10));
     function put(slot, q, s, dir, size, bend, k, out) {
-      const N4 = F.uBN.value[slot], th = q.th, d = 0.006 / th; ARCS.pos(q, s, _n); ARCS.pos(q, s - dir * d, _b);
+      const N4 = F.uBN.value[slot], th = q.th, d = 0.006 / th; F.uBA.value[slot].set(q.a[0], q.a[1], q.a[2], q.ga); F.uBB.value[slot].set(q.b[0], q.b[1], q.b[2], q.gb); F.uBG.value[slot].set(th, q.lift, s, dir); ARCS.pos(q, s, _n); ARCS.pos(q, s - dir * d, _b);
       _u.set(_n[0], _n[1], _n[2]).normalize(); _f.set(_n[0] - _b[0], _n[1] - _b[1], _n[2] - _b[2]); const up = _f.dot(_u); _f.addScaledVector(_u, -up); const sl0 = up / _f.length(); _f.normalize();
       const sl = sl0 / Math.sqrt(1 + 1.8 * sl0 * sl0) * sm(Math.min(s, 1 - s) * th / 0.05);
       _m1.copy(_f); if (bend) { swing(_f, bend * (out ? k - 1 : k)); swing(_r.copy(_m1), out ? -bend : bend); _m1.lerp(_r, out ? 1 - k : k); }
@@ -1815,11 +2122,12 @@ void main() {
       bends = hops.map((q, k) => { if (!k) return 0; const [a, u] = head(hops[k - 1], 1), [b] = head(q, 0); return Math.atan2(V3().crossVectors(a, b).dot(u), a.dot(b)); });
     }
     function big(S, t) {
-      const N4 = F.uBN.value, near1 = F.uK.value, a = sm(S.world_ex_a / 0.6) * near1, e = S.world_ex, known = S.world_ex_t !== undefined;
+      const N4 = F.uBN.value, near1 = F.uK.value, a = sm(S.world_ex_a / 0.6) * near1, e = S.world_ex, known = S.world_ex_t > 0;
       // London to New York: while the line draws, at its tip; then to and fro by the clock, from New York at world_ex_t (the story
-      // time at which the line arrives; not said: this one is gone as it lands, and the other comes up where the clock has it)
-      N4[0].w = N4[1].w = N4[2].w = 0;
+      // time at which the line arrives; 0, not said: this one is gone as it lands, and the other comes up where the clock has it)
+      N4[0].w = N4[1].w = N4[2].w = 0; if (W.uHero) W.uHero.value = 0;
       if (a > 0 && e > 0 && e < 1) put(0, EX, e, 1, BL[0] * a * sm(e / 0.05) * (known || e < 0.5 ? ground(e, EX.th) : ground(e, EX.th) * sm((1 - e) / 0.05)), 0, 0, false);
+      if (W.uHero) W.uHero.value = N4[0].w;
       const w = known ? (e >= 1 ? 1 : 0) : sm((e - 0.92) / 0.08);
       if (a > 0 && w > 0) {
         const air = EX.th / 0.030 / (1 - RAMP), wait = 3, H = air + wait, c = (((t - (known ? S.world_ex_t : 0)) / H) % 2 + 2) % 2, home = c < 1, f = (c % 1) * H, x = Math.min(1, Math.max(0, (f - wait) / air));
@@ -1830,7 +2138,7 @@ void main() {
       if (hops && p > 0 && b > 0) {
         const k = Math.min(hops.length - 1, Math.floor(p)), f = Math.min(1, p - k), T = 0.03, q = hops[k];
         const into = f > 1 - T && k + 1 < hops.length, out = f < T && k > 0;
-        put(2, q, f, 1, BL[2] * b * sm(p / 0.03) * ground(f, q.th, T), into ? bends[k + 1] : out ? bends[k] : 0, into ? sm((f - 1 + T) / (2 * T)) : sm(0.5 + f / (2 * T)), out);
+        put(2, q, f, 1, BL[2] * b * sm(p / 0.03) * ground(f, q.th, T), into ? bends[k + 1] : out ? bends[k] : 0, into ? sm((f - 1 + T) / (2 * T)) : sm(0.5 + f / (2 * T)), out); if (W.uHero) W.uHero.value = N4[2].w;
       }
     }
 
@@ -1848,7 +2156,7 @@ void main() {
     }
 
     // ================= which planes the eye can see, and how fine: some frames apart =================
-    const isNear = new Uint8Array(N), size = new Float32Array(N), nearMax = PAGE ? 110 : 18, bins = new Int32Array(64), _c = V3(), _m = new THREE.Matrix4(), last = { n: 0, t: -1e9, eye: V3(), dir: V3(), fr: -1, w: 0 }, d = D.data, calc = D.calc, _o = { s: 0, vis: 0 };
+    const isNear = new Uint8Array(N), size = new Float32Array(N), nearMax = NEAR, bins = new Int32Array(64), _c = V3(), _m = new THREE.Matrix4(), last = { n: 0, t: -1e9, eye: V3(), dir: V3(), fr: -1, w: 0 }, d = D.data, calc = D.calc, _o = { s: 0, vis: 0 };
     // where plane i is (into _c) and its share of its size, as fly() above
     function at(i) {
       const a = 32 * i, mode = d[a + 19], th = d[a + 8]; let s;
@@ -1861,9 +2169,9 @@ void main() {
       } else { const f = P.fan[mode - 1]; if (f <= 0) return 0; s = Math.min(1, Math.max(0, (f - d[a + 31] * SPREAD) / (1 - SPREAD))); }
       const e = 6 * i, sn = calc[e], w1 = sn < 1e-6 ? 1 - s : Math.sin((1 - s) * th) / sn, w2 = sn < 1e-6 ? s : Math.sin(s * th) / sn, r = 1 + d[a + 3] + (d[a + 7] - d[a + 3]) * s + calc[e + 1] * (1 - Math.pow(Math.abs(2 * s - 1), calc[e + 2]));
       _c.set((w1 * d[a] + w2 * d[a + 4]) * r, (w1 * d[a + 1] + w2 * d[a + 5]) * r, (w1 * d[a + 2] + w2 * d[a + 6]) * r);
-      vis *= sm(Math.min(s, 1 - s) * th / Math.min(0.055, 0.42 * th)); return vis > 0 ? vis * d[a + 13] : trail && s > 0 ? -1 : 0;
+      vis *= sm(Math.min(s, 1 - s) * th / Math.min(0.055 * F.uK.value, 0.42 * th)); return vis > 0 ? vis * d[a + 13] : trail && s > 0 ? -1 : 0;
     }
-    const seen = [], trailed = []; let geoN = [0, 0, 0, 0];
+    const seen = [], trailed = []; let geoN = [0, 0, 0, 0];   // near, the story's, far, trails
     function sort(cam, view) {
       const e = W.eye, De = e.length(), aH = Math.acos(Math.min(1, 1 / De)), k = F.uK.value, m0 = F.uMin.value, M4 = _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(W.set.group.matrixWorld).elements;
       let n = 0, nt = 0, top = 0; bins.fill(0);
@@ -1872,18 +2180,22 @@ void main() {
         // behind the globe: further round than where the line of sight touches the sphere and then rises to its height
         const r = _c.length(), co = _c.dot(e) / (r * De), ang = Math.acos(Math.max(-1, Math.min(1, co))), hid = ang - aH - Math.acos(1 / Math.max(1, r)); if (hid > 0.32) continue;
         let out = 0; if (view) { const w = M4[3] * _c.x + M4[7] * _c.y + M4[11] * _c.z + M4[15], x = M4[0] * _c.x + M4[4] * _c.y + M4[8] * _c.z + M4[12], y = M4[1] * _c.x + M4[5] * _c.y + M4[9] * _c.z + M4[13]; out = Math.max(Math.abs(x), Math.abs(y)) / Math.max(w, 1e-6); if (w <= 0) out = 99; }
-        if (d[32 * i + 23] && out < 2.4) trailed[nt++] = i;
-        if (v < 0 || hid > 0.04 || out > 1.25) continue;
+        if ((d[32 * i + 23] || i >= D.big) && out < 2.4) trailed[nt++] = i;
+        if (v < 0 || hid > 0.04 || out > (i < D.big ? 1.25 : 1.7)) continue;
         const dist = _c.distanceTo(e), L = d[32 * i + 19] > 2 ? v : Math.max(v * k, m0 * v * dist), px = L / dist / F.uPx.value * (isNear[i] ? 1.18 : 1);
         size[i] = px; bins[Math.min(63, Math.floor(8 * Math.log2(Math.max(1, px))))]++; seen[n++] = i;
       }
       // near: those that are larger on the screen than some 19 pixels, and never more than nearMax of them (the largest)
       let b = 63, c = 0; while (b > 0 && c + bins[b] <= nearMax) c += bins[b--]; const cut = Math.max(PAGE ? 19 : 26, Math.pow(2, (b + 1) / 8));
-      for (let j = 0; j < n; j++) { const i = seen[j], on = size[i] >= cut; isNear[i] = on ? 1 : 0; if (on) list[top++] = i; } const nn = top;
-      for (let j = 0; j < n; j++) if (!isNear[seen[j]]) list[top++] = seen[j];
+      // (the list: the near ones, the story's own, the far ones, then whose trails show)
+      let nn = 0, nh = 0; for (let j = 0; j < n; j++) { const i = seen[j], on = i < D.big && size[i] >= cut; isNear[i] = on ? 1 : 0; if (on) list[top++] = i; } nn = top;
+      for (let j = 0; j < n; j++) if (seen[j] >= D.big) { list[top++] = seen[j]; nh++; }
+      for (let j = 0; j < n; j++) if (seen[j] < D.big && !isNear[seen[j]]) list[top++] = seen[j];
       for (let j = 0; j < nt; j++) list[top++] = trailed[j];
-      tLs.needsUpdate = true; geoN = [nn, n - nn, n, nt];
-      near.geometry.instanceCount = nn; far.geometry.instanceCount = n - nn; far.material.uniforms.uOff.value = nn; marks.geometry.instanceCount = n; trails.geometry.instanceCount = nt; trails.material.uniforms.uOff.value = n;
+      tLs.needsUpdate = true; geoN = [nn, nh, n - nn - nh, nt];
+      near.geometry.instanceCount = nn; hero.geometry.instanceCount = nh; hero.material.uniforms.uOff.value = nn; far.geometry.instanceCount = n - nn - nh; far.material.uniforms.uOff.value = nn + nh;
+      uNear.value = nn + nh; marks.geometry.setDrawRange(0, 6 * ((nn + nh) * QN + (n - nn - nh) * QF)); trails.geometry.instanceCount = nt; trails.material.uniforms.uOff.value = n;
+      for (const m of [near, hero, far, trails]) m.visible = m.geometry.instanceCount > 0; marks.visible = n > 0;
     }
     const _s = new THREE.Vector2(), _d = V3();   // (the way the camera looks, read from its matrix: a headset's eye keeps its pose only there)
     function look(r, cam) {
@@ -1891,7 +2203,7 @@ void main() {
       // (a page: planes shrink as the eye comes nearer, but less than they come nearer, and to about a quarter at most: who leans in
       // to one sees it grow; never below 7 pixels; in a headset a plane has one size, as a model in the room has)
       const px = 2 / (cam.projectionMatrix.elements[5] * Math.max(1, r.getSize(_s).y)); F.uPx.value = W.xr ? 0.0007 : px;
-      F.uK.value = W.xr ? 1 : Math.max(0.26, Math.pow(Math.max(0.04, W.dist - 1) / 2.6, 0.55)); F.uMin.value = W.xr ? 0 : 7 * px / 0.0202;
+      F.uK.value = W.xr ? 1 : Math.max(0.26, Math.pow(Math.max(0.04, W.dist - 1) / 2.6, 0.55)); F.uMin.value = W.xr ? 0 : 7 * px / 0.0202; F.uRim.value = W.xr ? 0 : sm((W.dist - 1.35) / 0.8);
       const E = cam.matrixWorld.elements, h = Math.max(0.05, W.dist - 1); _d.set(-E[8], -E[9], -E[10]).normalize(); const moved = last.eye.distanceTo(W.eye) / h, turned = _d.distanceTo(last.dir), jump = Math.abs(clock - last.t) > 0.6 || moved > 0.2 || turned > 0.15; last.n++;
       const sig = P.share * 7 + P.fan[0] * 31 + P.fan[1] * 57 + F.uBN.value[0].w * 101 + F.uBN.value[1].w * 211 + F.uBN.value[2].w * 307;
       if (!jump && last.n < 3) return; if (!jump && last.n < 8 && moved < 0.02 && turned < 0.02 && sig === last.w) return;
@@ -1973,11 +2285,11 @@ void main() {
   float b = dot(q, POLE), l = dot(q, MID) / sqrt(max(1.0 - b * b, 1e-4));
   vec4 n1 = texture(tVol, q * 0.9 + 0.2), n2 = texture(tVol, q * 2.6 + 0.6), n3 = texture(tVol, q * 7.0);
   float core = smoothstep(0.35, 1.0, l), w = 0.10 + 0.09 * core, x = (b + (n1.a - 0.5) * 0.12) / w;
-  float band = 1.0 / (1.0 + x * x * (1.0 + 0.8 * x * x)) * (0.34 + 0.24 * smoothstep(-0.7, 0.4, l) + 0.62 * core) * (0.70 + 1.0 * (n2.a - 0.4) + 0.55 * (n3.a - 0.5));
+  float band = 1.0 / (1.0 + x * x * (1.0 + 0.8 * x * x)) * (0.34 + 0.24 * smoothstep(-0.7, 0.4, l) + 0.62 * core) * (0.80 + 0.70 * (n2.a - 0.4) + 0.25 * (n3.a - 0.5));
   // the dark clouds of dust along its middle, most of them towards the centre
   float y = (b - 0.008 + (n1.a - 0.5) * 0.10 + (n2.a - 0.5) * 0.13) / 0.042, dust = exp(-y * y) * smoothstep(-0.35, 0.65, l) * smoothstep(0.34, 0.60, n2.a * 0.35 + n3.a * 0.65);
-  band = max(band, 0.0) * (1.0 - 0.72 * dust);
-  vec3 c = mix(vec3(0.80, 0.88, 1.0), vec3(1.0, 0.88, 0.74), core * 0.85) * band * 0.125;
+  band = max(band, 0.0) * (1.0 - 0.45 * dust);
+  vec3 c = mix(vec3(0.80, 0.88, 1.0), vec3(1.0, 0.88, 0.74), core * 0.85) * band * 0.055;
   // the two Magellanic clouds, low in the south
   float m1 = distance(q, vec3(0.0549, -0.9382, -0.3416)), m2 = distance(q, vec3(0.2879, -0.9553, -0.0676));
   c += vec3(0.75, 0.82, 1.0) * (exp(-m1 * m1 / 0.0022) * 0.085 + exp(-m2 * m2 / 0.0007) * 0.055) * (0.4 + n3.a);
@@ -1995,7 +2307,7 @@ void main() {
   }
   // the sun: a small disc, brighter than the picture can hold
   float s = acos(clamp(dot(d, uSun), -1.0, 1.0)), sw = clamp(fwidth(s), 1e-5, 0.002);
-  c += vec3(1.0, 0.985, 0.95) * (1.0 - smoothstep(0.0052 - sw, 0.0052 + sw, s)) * 1.4;
+  c += vec3(1.0, 0.985, 0.95) * (1.0 - smoothstep(0.0044 - sw, 0.0066 + sw, s)) * 1.4;
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;   // (no steps in the dark)
   gl_FragColor = vec4(max(c, 0.0) * (1.0 - 0.4 * uDim) * uA, al * uA);
 }` });
@@ -2023,7 +2335,7 @@ void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float a = exp(-dot(q, q) * 3.0
 uniform vec3 uEye, uSun; varying vec2 vQ; varying vec4 vG;
 void main() {
   float al = dot(uEye, uSun), b = sqrt(max(dot(uEye, uEye) - al * al, 0.0)), t = -al;      // where the ray to the sun passes the globe nearest
-  float seen = t < 0.0 ? 1.0 : smoothstep(1.0 - 0.0052 * t, 1.0 + 0.0052 * t, b), low = t < 0.0 ? 0.0 : smoothstep(1.045, 1.0, b);
+  float seen = t < 0.0 ? 1.0 : smoothstep(1.0 - 0.0052 * t, 1.0 + 0.0052 * t, b), low = t < 0.0 ? 0.0 : 1.0 - smoothstep(1.0, 1.045, b);
   vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), uSun)), u = cross(uSun, r); vQ = position.xy;
   vG = vec4(mix(vec3(1.0, 0.95, 0.86), vec3(1.0, 0.56, 0.24), low), seen * mix(1.0, 0.75, low));
   gl_Position = seen > 0.0 ? far(normalize(uSun + (r * position.x + u * position.y) * 0.30)) : vec4(2.0, 2.0, 2.0, 1.0);
@@ -2032,7 +2344,9 @@ void main() {
 varying vec2 vQ; varying vec4 vG;
 void main() {
   float r = length(vQ), f = 1.0 - r; if (f <= 0.0) discard;
-  float g = 0.62 * exp(-r * 26.0) + 0.17 * exp(-r * 7.5) + 0.045 * f;
+  // (the lens: a blown-out middle, a wide veil, and the short star a closed iris makes of so bright a point)
+  float an = atan(vQ.y, vQ.x) + 0.21, star = pow(abs(cos(an * 3.0)), 90.0 * r + 4.0) * exp(-r * 13.0) * smoothstep(0.012, 0.05, r);
+  float g = 1.10 * exp(-r * r * 1500.0) + 0.50 * exp(-r * 26.0) + 0.15 * exp(-r * 7.5) + 0.040 * f + 0.26 * star;
   vec3 c = mix(vG.rgb, vec3(1.0), 0.5 * exp(-r * 40.0)) * g * f * vG.a;
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0 * f;
   gl_FragColor = vec4(max(c, 0.0) * (1.0 - 0.5 * uDim) * uA, 0.0);
@@ -2296,7 +2610,7 @@ const LIFE = (() => {
   // ================= what is where =================
   // smoking mountains: [latitude, longitude, size, brightness of the smoke, the wind blows towards (degrees from north), glow]
   const SMOKE = [[37.751, 14.994, 1, 0.62, 118, 0.5], [38.79, 15.21, 0.5, 0.52, 110, 1], [31.593, 130.657, 0.95, 0.34, 70, 0.4], [19.10, -98.62, 1.05, 0.46, 60, 0.4], [19.421, -155.287, 0.7, 0.70, 235, 1], [-77.53, 167.05, 0.8, 0.80, 320, 0.8], [-7.54, 110.446, 0.8, 0.44, 285, 0.5], [-39.42, -71.93, 0.75, 0.62, 105, 0.7]];
-  const BERGS = [[51.6, -50.6, 0.0042], [50.3, -49.2, 0.0031], [49.1, -50.9, 0.0052], [48.2, -48.4, 0.0036], [47.1, -47.1, 0.0026], [53.1, -51.8, 0.0047], [46.2, -48.2, 0.0022], [50.9, -52.6, 0.0027], [-60.6, -47.5, 0.0088, 1], [-58.4, -41.2, 0.0066, 1], [-62.6, -52.6, 0.0072, 1], [-57.2, -37.0, 0.0045, 1]];
+  const BERGS = [[51.6, -50.6, 0.0030], [50.3, -49.2, 0.0021], [49.1, -50.9, 0.0036], [48.2, -48.4, 0.0024], [47.1, -47.1, 0.0018], [53.1, -51.8, 0.0032], [46.2, -48.2, 0.0016], [50.9, -52.6, 0.0019], [-60.6, -47.5, 0.0080, 1], [-58.4, -41.2, 0.0056, 1], [-62.6, -52.6, 0.0064, 1], [-57.2, -37.0, 0.0038, 1]];
   const WHALES = [[37.35, -28.9, 40], [37.16, -28.55, 48], [38.95, -30.6, 200]];
   // the squid fleets: lamps so bright they are seen from orbit; [middle latitude, longitude, spread north, spread east, share, green]
   const SQUID = [[39.3, 133.4, 1.2, 1.7, 0.3, 0], [9.6, 101.3, 1.1, 0.8, 0.3, 1], [-46.4, -60.5, 2.2, 0.35, 0.4, 0.15]];
@@ -2327,11 +2641,11 @@ const LIFE = (() => {
   // whale: direction, heading (degrees from north, in radians); 5 a spacecraft: inclination, node, start, turns a second
   const PLACE = `
 precision highp sampler2D; precision highp samplerCube;
-attribute vec4 iA, iB, iC; uniform sampler2D tLane; uniform samplerCube tSky; uniform float uTime, uLife; uniform vec2 uCl;
+attribute vec4 iA, iB, iC; uniform sampler2D tLane; uniform samplerCube tSky; uniform float uTime, uLife, uSmall;
 const float TAU = 6.2831853;
-vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x + uCl.x * p.z); }
+${LG.CLOUDY}
 // how much cloud hangs over a place: what is under it shows no lights and no smoke
-float under(vec3 p, float h) { return h > 0.013 ? 0.0 : smoothstep(0.06, 0.42, textureLod(tSky, cloudAt(p), 2.0).b); }
+float under(vec3 p, float h) { if (h > 0.013) return 0.0; vec3 q = cloudAt(p); return smoothstep(0.06, 0.42, cloudy(textureLod(tSky, q, 2.0).b, q)); }
 // a lane's place at s (0 to 1), smooth through its samples; f: the way along it; room: how far aside one may keep there
 vec3 onLane(float lane, float s, out vec3 f, out float room) {
   float x = clamp(s, 0.0, 1.0) * float(LN - 1), k = min(floor(x), float(LN - 2)); x -= k; int i = int(k), j = int(lane + 0.5);
@@ -2340,6 +2654,13 @@ vec3 onLane(float lane, float s, out vec3 f, out float room) {
   vec3 q2 = 3.0 * d - 2.0 * m - n, q3 = m + n - 2.0 * d;
   f = m + x * (2.0 * q2 + 3.0 * x * q3); return b.xyz + x * (m + x * (q2 + x * q3));
 }
+// a ship's length L as drawn: smaller as a page's eye leans in (uSmall), and no longer than the water beside its lane has room for
+float fits(float L, float room) { return min(L * uSmall, 0.0005 + 4.2 * room); }
+#ifdef LAMP
+#define LONG (iB.y / 0.13)
+#else
+#define LONG iB.y
+#endif
 float away(float s) { return smoothstep(0.0, 0.016, s) * (1.0 - smoothstep(0.984, 1.0, s)); }     // (a ship comes up at one end and goes at the other)
 float shown() { return smoothstep(0.0, 1.0, uLife * 1.7 - 0.7 * iB.z); }                           // (not all at once)
 // its place o, the way it heads f, its up n, its length k
@@ -2347,12 +2668,12 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
   float w = iB.x, t = uTime, h = iC.w; k = iB.y * shown();
   if (w < 0.5) {
     float s = fract(iA.y + t * iA.z), room; n = normalize(onLane(iA.x, s, f, room)); f = normalize(f - n * dot(f, n)) * sign(iA.z);
-    n = normalize(n + cross(f, n) * min(iA.w, room)); f = normalize(f - n * dot(f, n)); k *= away(s);
+    n = normalize(n + cross(f, n) * min(iA.w, room)); f = normalize(f - n * dot(f, n)); k *= away(s) * fits(LONG, room) / LONG;
   } else if (w > 4.5) {
     float u = TAU * fract(iA.z + t * iA.w), q = iA.y - t * iA.w * TAU / 15.5; vec3 a = vec3(cos(q), 0.0, -sin(q)), b = vec3(-sin(q) * cos(iA.x), sin(iA.x), -cos(q) * cos(iA.x));
     n = a * cos(u) + b * sin(u); f = b * cos(u) - a * sin(u);
   } else {
-    n = iA.xyz; float a = iA.w; if (w > 1.5 && w < 2.5) a += t * 0.004 * (iB.z - 0.5);
+    n = iA.xyz; float a = iA.w; k *= pow(uSmall, w > 2.5 ? 0.25 : 0.55); if (w > 1.5 && w < 2.5) a += t * 0.004 * (iB.z - 0.5);
     vec3 e = normalize(vec3(n.z, 0.0, -n.x)); f = cross(n, e) * cos(a) + e * sin(a);
     if (w > 1.5 && w < 2.5) n = normalize(n + (e * sin(t * 0.0021 + iB.z * 40.0) - cross(n, e) * cos(t * 0.0017 + iB.z * 70.0)) * 0.0030);
     if (w > 2.5 && w < 3.5) {   // up from its field, along with the wind, down again
@@ -2374,7 +2695,7 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
     const group = new THREE.Group(), small = new THREE.Group(), sky = SKY(W), { mat, net } = W, r = net.mulberry(77), dir = LG.dir;
     group.add(sky.group); group.add(small); small.name = 'life';
     const pic = (a, w, h) => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
-    const X = { uLife: { value: 1 }, tLane: { value: pic(D.lanes.T, LN, D.lanes.N) }, tMesh: { value: pic(D.mesh, MW * 2, D.meshH) }, uPx: W.K.U.uPx }, defs = { LN, MW, CH3: CH * 3 };
+    const X = { uLife: { value: 1 }, uSmall: { value: 1 }, tLane: { value: pic(D.lanes.T, LN, D.lanes.N) }, tMesh: { value: pic(D.mesh, MW * 2, D.meshH) }, uPx: W.K.U.uPx }, defs = { LN, MW, CH3: CH * 3 };
     // a draw of many copies: g's own position, and a list of [iA, iB, iC] rows of twelve numbers
     const many = (name, pos, index, rows, m, order) => {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (index) g.setIndex(index);
@@ -2386,13 +2707,16 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
     // ================= what there is, and where =================
     const things = [], marks = [], lights = [], puffs = [];     // rows: the solid things' pieces, marks on the water, lights, puffs
     const solid = (k, A, B, C) => { for (let i = 0; i < D.n[k]; i++) things.push([...A, B[0], B[1], B[2], D.at[k] + i, ...C]); };
+    // ---- first the spacecraft (from far off nothing else is drawn): the station, 51.6 degrees; the Hubble telescope, 28.5
+    const ISS = [51.64 * D2, 2.35, 0.02, 1 / 240], HST = [28.47 * D2, 5.2, 0.55, 1 / 265];
+    solid('s', ISS, [5, 0.021, 0], [1, 1, 1, 0.10]); solid('u', HST, [5, 0.0062, 0.02], [1, 1, 1, 0.132]); const craft = things.length;
     // ---- the ships. Hulls as they are painted: blue greys, dark greens, black, the big lines' sky blue; tankers black and rust
     const PAINT = { c: [[0.045, 0.075, 0.13], [0.10, 0.20, 0.27], [0.030, 0.10, 0.065], [0.035, 0.036, 0.040], [0.045, 0.075, 0.13], [0.26, 0.10, 0.045], [0.10, 0.12, 0.14]], t: [[0.035, 0.036, 0.040], [0.20, 0.050, 0.035], [0.045, 0.060, 0.10], [0.035, 0.036, 0.040]], o: [[0.035, 0.036, 0.040], [0.21, 0.065, 0.045], [0.05, 0.085, 0.075]], p: [[0.52, 0.52, 0.51], [0.52, 0.52, 0.51], [0.035, 0.055, 0.11]] };
     const MAST = { c: [0.166, 0.140], t: [-0.36, 0.090], o: [-0.37, 0.098], p: [0.12, 0.165] };     // where its lamp hangs, along it and up, in its own length
     for (const [lane, s, v, aside, kind, size, dice] of D.fleet) {
       const A = [lane, s, v, aside], paint = tone(PAINT[kind][Math.floor(dice * 97) % PAINT[kind].length]);
       solid(kind, A, [0, size, dice], [...paint, -0.00018]); marks.push([...A, 0, size, dice, 0, 1 / D.lanes.len[lane], kind === 'p' ? 1.15 : 1, 0, 0]);
-      lights.push([...A, 0, 0.0011, dice, MAST[kind][0] * size * 100, ...(kind === 'p' ? [1.5, 1.15, 0.66] : [1, 0.74, 0.42]), MAST[kind][1] * size]);
+      lights.push([...A, 0, 0.13 * size, dice, MAST[kind][0] * size * 100, ...(kind === 'p' ? [1.5, 1.15, 0.66] : [1, 0.74, 0.42]), MAST[kind][1] * size]);
     }
     // ---- the Dogger Bank: a wind farm in rows, its red lamps blinking together
     const NW = PAGE ? [5, 4] : [3, 3];
@@ -2411,9 +2735,6 @@ void place(out vec3 o, out vec3 f, out vec3 n, out float k) {
       const A = [...dir(la, lo), hd * D2], B = [4, 0.0023, 0.1 + 0.31 * i]; solid('h', A, B, [1, 1, 1, 0]); marks.push([...A, ...B, 0, 0, 0, 0, 0]);
       for (let k = 0; k < (PAGE ? 7 : 4); k++) puffs.push([...A, 4, 0.0023, B[2], k / 7, 0, 0, 0, 0]);
     });
-    // ---- the station, 51.6 degrees; the Hubble telescope, 28.5
-    const ISS = [51.64 * D2, 2.35, 0.02, 1 / 240], HST = [28.47 * D2, 5.2, 0.55, 1 / 265];
-    solid('s', ISS, [5, 0.021, 0], [1, 1, 1, 0.10]); solid('u', HST, [5, 0.0062, 0.02], [1, 1, 1, 0.132]);
     lights.push([...ISS, 5, 0.0032, 0, 3, 1, 0.93, 0.80, 0.10]); lights.push([...HST, 5, 0.0020, 0.02, 3, 0.9, 0.95, 1, 0.132]);
     // ---- the volcanoes' smoke, and the glow of the ones with open lava
     SMOKE.forEach(([la, lo, size, grey, wind, glow], i) => {
@@ -2442,7 +2763,7 @@ void main() {
     float g = uTime * (0.95 + 0.12 * iB.z) + iB.z * TAU, cs = cos(g), sn = sin(g); l.yz = vec2((l.y - 1.0) * cs - l.z * sn + 1.0, (l.y - 1.0) * sn + l.z * cs); q.yz = vec2(q.y * cs - q.z * sn, q.y * sn + q.z * cs);
   }
   // from far off the small things are not there: they come up as one leans in (the spacecraft always)
-  if (iB.x < 4.5) s *= 1.0 - smoothstep(2.3, 3.3, length(toEye((modelMatrix * vec4(o, 1.0)).xyz)));
+  if (iB.x < 4.5) s *= 1.0 - smoothstep(1.7, 2.5, length(toEye((modelMatrix * vec4(o, 1.0)).xyz)));
   vec3 p = o + (f * l.x + n * l.y + z * l.z) * s; vec4 w = modelMatrix * vec4(p, 1.0);
   vP = p; vV = toEye(w.xyz); vN = f * q.x + n * q.y + z * q.z; vL = a.xyz; vM = vec3(m, iB.z, dot(uSun, z));
   vC = m > 6.5 && m < 8.5 ? iC.rgb : vec3(mod(a.w, 256.0), mod(floor(a.w / 256.0), 256.0), floor(a.w / 65536.0)) / 255.0;
@@ -2474,9 +2795,9 @@ void main() {
     float w = texture(tVol, vL * 1.9 + vM.y).a; c = mix(vec3(0.17, 0.33, 0.42), vec3(0.60, 0.65, 0.68), clamp(0.25 + 0.55 * up + vL.y * 2.6 + (w - 0.5) * 1.3, 0.0, 1.0)); gloss = 0.10; nl = nl * 0.85 + 0.15 * max(mu, 0.0);
   } else if (m == 6.0) { c *= 0.80 + 0.35 * texture(tVol, vL * 7.0).a; gloss = 0.45; shine = 24.0; }
   else if (m == 7.0) {       // a balloon's gores, two colours in turn, a band round it; the light comes through the cloth
-    float a = atan(vL.x, vL.z) / 6.2831853 * 10.0 + 10.0, o = step(0.5, fract(a * 0.5)), b = smoothstep(0.02, 0.0, abs(vL.y - 0.60) - 0.055); c = mix(c, vec3(0.40, 0.345, 0.25), max(o * step(vM.y, 0.62), b) * step(vL.y, 0.94)); c *= 1.0 - 0.25 * smoothstep(0.42, 0.5, abs(fract(a) - 0.5)); nl = nl * 0.7 + 0.22 * max(mu + 0.1, 0.0); gloss = 0.05;
+    float a = atan(vL.x, vL.z) / 6.2831853 * 10.0 + 10.0, o = step(0.5, fract(a * 0.5)), b = 1.0 - smoothstep(0.0, 0.02, abs(vL.y - 0.60) - 0.055); c = mix(c, vec3(0.40, 0.345, 0.25), max(o * step(vM.y, 0.62), b) * step(vL.y, 0.94)); c *= 1.0 - 0.25 * smoothstep(0.42, 0.5, abs(fract(a) - 0.5)); nl = nl * 0.7 + 0.22 * max(mu + 0.1, 0.0); gloss = 0.05;
   } else if (m == 8.0) {     // a hull: red below the water's line, a pale line, then its own paint
-    float y = vL.y, a = fw.y + 1e-4; c = mix(c, vec3(0.20, 0.035, 0.028), 1.0 - smoothstep(0.012 - a, 0.012 + a, y)); c = mix(c, vec3(0.5), 0.6 * smoothstep(0.0030 + a, 0.0, abs(y - 0.0135)) * clamp(1.0 - a * 90.0, 0.0, 1.0)); gloss = 0.10;
+    float y = vL.y, a = fw.y + 1e-4; c = mix(c, vec3(0.20, 0.035, 0.028), 1.0 - smoothstep(0.012 - a, 0.012 + a, y)); c = mix(c, vec3(0.5), 0.6 * (1.0 - smoothstep(0.0, 0.0030 + a, abs(y - 0.0135))) * clamp(1.0 - a * 90.0, 0.0, 1.0)); gloss = 0.10;
   } else if (m == 10.0) { float g = vL.x / 0.028; if (abs(fract(g) - 0.5) > 0.36 && fw.x < 0.012) c = vec3(0.05); }   // lifeboats in a row
   else if (m == 9.0) { gloss = 0.22; shine = 40.0; }
   // the sun over a spacecraft sets later: it sees over the edge
@@ -2497,8 +2818,8 @@ uniform vec3 uSun; varying vec3 vP, vV; varying vec2 vQ; varying vec4 vK; varyin
 void main() {
   vec3 o, f, n, p; float k, a = position.x, L = iB.y, up = shown(); vQ = vec2(0.0); vK = vec4(iB.x, 1.0, iB.z, iC.y);
   if (iB.x < 0.5) {          // the wake follows the way the ship has come
-    float s = fract(iA.y + uTime * iA.z), x = mix(-0.75, 7.5, a * a), room, g = sign(iA.z), s1 = s - g * x * L * iC.x; n = normalize(onLane(iA.x, s1, f, room)); f = normalize(f - n * dot(f, n)) * g;
-    vQ = vec2(x, position.y * mix(0.42, 1.9, clamp((x + 0.75) / 8.25, 0.0, 1.0))); p = normalize(n + cross(f, n) * (min(iA.w, room) + vQ.y * L)); vK.y = away(s) * step(0.0, s1) * step(s1, 1.0);
+    float s = fract(iA.y + uTime * iA.z), x = mix(-0.75, 9.0, a * a), room, g = sign(iA.z), s1; onLane(iA.x, s, f, room); L = fits(L, room); s1 = s - g * x * L * iC.x; n = normalize(onLane(iA.x, s1, f, room)); f = normalize(f - n * dot(f, n)) * g;
+    vQ = vec2(x, position.y * mix(0.30, 1.35, clamp((x + 0.75) / 9.75, 0.0, 1.0))); p = normalize(n + cross(f, n) * (min(iA.w, room) + vQ.y * L)); vK.y = away(s) * step(0.0, s1) * step(s1, 1.0) * smoothstep(0.0004, 0.0012, room);
   } else {
     place(o, f, n, k); vec3 z = cross(n, iA.xyz); n = normalize(o); f = normalize(f - n * dot(f, n)); vQ = vec2(2.0 * a - 1.0, position.y) * 1.6; p = normalize(n + (f * vQ.x + cross(f, n) * vQ.y) * L);
     if (iB.x > 3.0) vK.y = fract(uTime / 46.0 + iB.z);
@@ -2512,21 +2833,25 @@ varying vec3 vP, vV; varying vec2 vQ; varying vec4 vK; varying vec2 vS;
 void main() {
   vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), x = vQ.x, y = abs(vQ.y), dark = 0.0, a = 0.0, teal = 0.0, day = smoothstep(-0.12, 0.10, mu);
   // the foam lies still in the water while the ship goes on
-  float n1 = texture(tVol, p * 61.0).a, n2 = texture(tVol, p * 173.0).a;
+  float n1 = texture(tVol, p * 157.0).a, n2 = texture(tVol, p * 433.0).a;
   if (vK.x < 0.5) {
-    float b = x + 0.47, arm = 0.045 + 0.205 * b, wd = 0.030 + 0.050 * b, q = (y - arm) / wd, far = 1.0 - smoothstep(4.0, 7.3, x);
-    float side = exp(-q * q) * smoothstep(0.0, 0.10, b) * exp(-b * 0.55) * (0.45 + 1.1 * n2), m = y / (0.060 + 0.028 * max(x, 0.0)), mid = exp(-m * m) * smoothstep(0.42, 0.62, x) * (0.75 * exp(-(x - 0.5) * 0.95) + 0.30 * exp(-x * 0.24)) * (0.35 + 1.25 * n1);
-    float wash = (1.0 - smoothstep(0.075, 0.125, y)) * smoothstep(-0.55, -0.40, x) * (1.0 - smoothstep(0.45, 0.60, x)) * (0.3 + 0.7 * n2);
-    a = (side * 0.62 + mid * 0.95 + wash * 0.55) * far * vK.w;
+    // behind the stern a track of churned water, foam at first, then only paler and smoother than the sea; from the bow two
+    // faint arms, each a row of short slanting waves; both come apart in the noise
+    float b = x + 0.47, e = 0.034 + 0.017 * max(x, 0.0), m = y / e, tr = exp(-m * m) * smoothstep(0.40, 0.62, x), age = clamp((x - 0.5) / 7.5, 0.0, 1.0);
+    float foam = tr * exp(-(x - 0.5) * 1.1) * (0.45 + 1.1 * n2) + tr * 0.30 * exp(-(x - 0.5) * 0.42) * smoothstep(0.35, 0.65, n1 * 0.6 + n2 * 0.4);
+    float arm = 0.052 + 0.150 * b, wd = 0.016 + 0.040 * b, q = (y - arm) / wd, k = (x * 0.55 + y * 0.83) * 17.0, fk = fwidth(k), crest = mix(0.5 + 0.5 * sin(k * 6.2831853), 0.5, smoothstep(0.25, 0.7, fk));
+    float side = exp(-q * q) * smoothstep(0.0, 0.10, b) * exp(-b * 0.62) * (0.25 + 0.95 * crest) * (0.35 + 1.1 * n2);
+    float wash = (1.0 - smoothstep(0.070, 0.105, y)) * smoothstep(-0.53, -0.42, x) * (1.0 - smoothstep(0.42, 0.60, x)) * (0.3 + 0.7 * n2);
+    a = (side * 0.34 + foam * 0.80 + wash * 0.45) * vK.w; teal = tr * 0.34 * (1.0 - age) * (0.55 + 0.9 * n1) * vK.w;
     // its shadow, away from the sun
     vec2 sh = -vS / max(mu, 0.22) * 0.055, z = vec2(max(abs(x - sh.x) - 0.40, 0.0), vQ.y - sh.y); dark = 0.5 * exp(-dot(z, z) * 130.0) * smoothstep(0.02, 0.25, mu);
   } else if (vK.x < 3.0) {   // the ice goes on under the water, pale green; a line of foam round it
-    float r = length(vQ), e = r + (n1 - 0.5) * 0.35; teal = (1.0 - smoothstep(0.42, 0.95, e)) * 0.55; a = smoothstep(0.40, 0.50, e) * (1.0 - smoothstep(0.50, 0.62, e)) * 0.45 * n2 * 1.6; a *= vK.y; teal *= vK.y * vK.w;
+    float r = length(vQ), e = r + (n1 - 0.5) * 0.20; teal = (1.0 - smoothstep(0.30, 0.95, e)) * 0.42; a = smoothstep(0.32, 0.46, e) * (1.0 - smoothstep(0.46, 0.62, e)) * 0.16 * n2 * 1.6; a *= vK.y; teal *= vK.y * vK.w;
   } else {                   // rings where a whale lies, a slick where it has gone
     float c = vK.y, r = length(vQ * vec2(0.8, 1.5)), g = smoothstep(0.62, 0.72, c); r += (n1 - 0.5) * 0.25; a = exp(-pow((r - 0.42) / 0.14, 2.0)) * 0.34 * smoothstep(0.42, 0.66, n2) * smoothstep(0.02, 0.10, c) * (1.0 - g) + exp(-pow((r - 0.22 - 2.2 * max(c - 0.70, 0.0)) / 0.20, 2.0)) * 0.42 * g * (1.0 - smoothstep(0.76, 0.96, c)) * smoothstep(0.36, 0.66, n2);
   }
   float f = uA * (1.0 - 0.6 * uDim); a = min(a, 0.85) * (0.30 + 0.70 * day); if (a + dark + teal < 0.004) discard;
-  vec3 light = sunLight(mu) * max(mu, 0.0) + skyLight(mu), c = finish(haze(vec3(0.62, 0.68, 0.72) * light, p, v, mu, 0.0)), t = finish(haze(vec3(0.030, 0.22, 0.26) * light, p, v, mu, 0.0)), s = finish(haze(vec3(0.004, 0.009, 0.018) * light, p, v, mu, 0.0));
+  vec3 light = sunLight(mu) * max(mu, 0.0) + skyLight(mu), c = finish(haze(vec3(0.62, 0.68, 0.72) * light, p, v, mu, 0.0)), t = finish(haze((vK.x < 0.5 ? vec3(0.055, 0.185, 0.235) : vec3(0.030, 0.17, 0.21)) * light, p, v, mu, 0.0)), s = finish(haze(vec3(0.004, 0.009, 0.018) * light, p, v, mu, 0.0));
   float A = 1.0 - (1.0 - a) * (1.0 - dark) * (1.0 - teal); vec3 C = mix(mix(s * dark, t, teal), c, a);
   gl_FragColor = vec4(C, A) * f;
 }` });
@@ -2582,7 +2907,7 @@ vec3 M, E, N; float T;
 vec3 foot(float x, float out_, float fine) {
   float a = (x - 0.5) * 3.9, d = iA.w * 6.2831853, w = a + 0.22 * sin(2.3 * a + T * 0.011 + d), k = iA.y + out_ + 0.026 * sin(2.6 * w + T * 0.017 + d) + 0.017 * sin(5.3 * w - T * 0.023 + 2.0 * d);
   float p1 = 11.0 * w + T * 0.041 + 3.0 * d, p2 = 23.0 * w - T * 0.067 + 5.0 * d, m = fine * (0.55 + 0.45 * sin(3.1 * a + d - T * 0.02));
-  k += m * (0.0125 * sin(p1) + 0.0050 * FINE * sin(p2)); a += m * (0.056 * cos(p1 - 0.5) + 0.024 * FINE * cos(p2 - 0.6));
+  k += m * (0.0115 * sin(p1) + 0.0036 * FINE * sin(p2)); a += m * (0.024 * cos(p1 - 0.5) + 0.008 * FINE * cos(p2 - 0.6));
   return normalize(M * cos(k) + (N * cos(a) + E * sin(a)) * sin(k));
 }
 void main() {
@@ -2596,19 +2921,20 @@ void main() {
 varying vec3 vP, vV, vN; varying vec4 vK; varying float vD;
 float soft(float x) { float i = floor(x), f = x - i; return mix(hash1(i), hash1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
 void main() {
-  vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), dark = 1.0 - smoothstep(-0.20, -0.02, mu); if (dark * vK.w < 0.004) discard;
+  vec3 p = normalize(vP), v = normalize(vV); float mu = dot(p, uSun), dark = 1.0 - smoothstep(-0.34, -0.12, mu); dark *= dark; if (dark * vK.w < 0.004) discard;
   float x = vK.x * 60.0 + vD * 9.0, y = vK.y, a; vec3 c;
   float part = smoothstep(0.36, 0.66, texture(tVol, vec3(vK.x * 1.6, uTime * 0.008, vD)).a);                  // it brightens and dims along its length
   if (vK.z > 0.5) { float e = (y - 0.5) * 2.0; a = 1.0 - e * e; a *= a * 0.060 * (0.35 + part) * (0.4 + 1.2 * texture(tVol, p * 5.0).a); c = vec3(0.34, 1.0, 0.52); }
   else {
     // the rays: noise along the curtain, wandering slowly along it, the fine ones faster
-    float r1 = soft(x + uTime * 0.13), r2 = soft(x * 3.3 - uTime * 0.31 + 7.0), r3 = soft(x * 9.0 + uTime * 0.5), ray = 0.30 + 0.62 * r1 * r1 + 0.45 * r2 * (0.4 + r1) + 0.22 * r3 * r2;
+    float px = fwidth(x), r1 = mix(soft(x + uTime * 0.13), 0.5, smoothstep(0.4, 1.2, px)), r2 = mix(soft(x * 3.3 - uTime * 0.31 + 7.0), 0.5, smoothstep(0.12, 0.40, px)), r3 = mix(soft(x * 9.0 + uTime * 0.5), 0.5, smoothstep(0.045, 0.14, px)), ray = 0.30 + 0.62 * r1 * r1 + 0.45 * r2 * (0.4 + r1) + 0.22 * r3 * r2;
     float u = y / (0.38 + 0.50 * r1 + 0.22 * r2);                                                              // tall rays and short ones
     a = smoothstep(0.0, 0.07, y) * (exp(-u * 3.4) + 0.13 * exp(-u * 1.1)) * (1.0 - smoothstep(0.70, 1.0, y)) * ray * (0.13 + 0.95 * part);
     c = mix(vec3(0.36, 1.0, 0.50), vec3(0.50, 0.28, 0.86), smoothstep(0.30, 0.95, u * 0.75));
-    // seen along itself it is thicker, and where a fold turns away from the eye it thins out instead of ending in an edge
-    vec3 q = normalize(vN), h = v - p * dot(v, p); float l = length(h);
-    a *= 0.36 / max(abs(dot(q, v)), 0.28) * mix(1.0, smoothstep(0.0, 0.22, abs(dot(q, h)) / max(l, 0.001)), smoothstep(0.25, 0.55, l));
+    // from above it is brighter the more edge-on it stands; from the side a fold that turns away from the eye goes out softly
+    // before it ends, so no fold is ever cut off along a line
+    vec3 q = normalize(vN), h = v - p * dot(v, p); float l = length(h), s = abs(dot(q, h)) / max(l, 0.001);
+    a *= mix(0.36 / max(abs(dot(q, v)), 0.28), 1.15 * smoothstep(0.05, 0.85, s), smoothstep(0.22, 0.60, l));
   }
   gl_FragColor = vec4(c * a * vK.w * dark * 0.95 * uA * (1.0 - 0.75 * uDim), 0.0);
 }` });
@@ -2616,7 +2942,7 @@ void main() {
 
     // ================= lights: a ship's, a crater's, a storm's; all only add =================
     const lamp = mat('lights', {
-      uniforms: X, defines: defs, side: THREE.DoubleSide, more: BLEND, vs: PLACE + `
+      uniforms: X, defines: Object.assign({ LAMP: 1 }, defs), side: THREE.DoubleSide, more: BLEND, vs: PLACE + `
 uniform vec3 uSun; uniform float uPx; varying vec2 vQ; varying vec3 vC, vP; varying float vK;
 float h1(float n) { return fract(sin(n) * 43758.5453); }
 void main() {
@@ -2624,11 +2950,11 @@ void main() {
   if (w > 5.5) {             // lightning: a cell of cloud that flickers now and then, on the night side, where there is cloud
     vec3 q = iA.xyz; n = vec3(uCl.x * q.x + uCl.y * q.z, q.y, uCl.x * q.z - uCl.y * q.x); float x = t / (3.1 + 2.3 * d2) + d2 * 31.0, c = fract(x) * (3.1 + 2.3 * d2), i = floor(x), g = h1(i * 1.37 + d2 * 77.0);
     float a = h1(i + d2 * 13.0) * 0.18 + 0.05, b = a + 0.10 + 0.12 * h1(i * 2.3 + d2), z = exp(-c * 16.0) + step(a, c) * exp(-(c - a) * 13.0) * 1.2 + step(b, c) * exp(-(c - b) * 9.0) * 0.8;
-    on = step(g, 0.40) * z * smoothstep(0.34, 0.62, textureLod(tSky, q, 3.0).b) * (1.0 - smoothstep(-0.22, -0.04, dot(n, uSun))) * step(0.02, uLife);
+    on = step(g, 0.40) * z * smoothstep(0.34, 0.62, cloudy(textureLod(tSky, q, 3.0).b, q)) * (1.0 - smoothstep(-0.22, -0.04, dot(n, uSun))) * step(0.02, uLife);
     vec3 e = normalize(vec3(n.z, 0.0, -n.x)); vx = e; vy = cross(n, e); o = normalize(n + (vx * (h1(i * 5.1) - 0.5) + vy * (h1(i * 9.7) - 0.5)) * 0.02) * (1.0 + iC.w); r *= 0.8 + 1.8 * g;
   } else {
     place(o, f, n, k); n = normalize(o); float mu = dot(n, uSun), night = 1.0 - smoothstep(-0.12, 0.04, mu);
-    if (w < 0.5) { on = night * k / max(iB.y, 1e-6); o = n * (1.0 + iC.w) + f * iB.w * 0.01; }
+    if (w < 0.5) { float z = k / max(iB.y * shown(), 1e-6); on = night * shown() * min(z * 4.0, 1.0); r *= z; o = n * (1.0 + iC.w * z) + f * iB.w * 0.01 * z; }
     else if (w > 4.5) { on = smoothstep(-0.445, -0.40, mu) * (0.30 + 0.70 * pow(max(dot(normalize(f + n * 0.4), normalize(uSun)), 0.0), 6.0)); }
     else on = night * shown();
     if (vK > 0.5 && vK < 1.5) on *= smoothstep(0.55, 0.75, sin(t * 2.1)) * 0.9;                                 // the wind farm's lamps, all together
@@ -2637,6 +2963,7 @@ void main() {
   }
   vec4 c = projectionMatrix * viewMatrix * modelMatrix * vec4(o, 1.0); float px = projectionMatrix[1][1] * uPx / c.w * length(modelMatrix[0].xyz);
   if (w < 5.5) { float s = max(r, 1.6 / px); on *= mix(1.0, r / s, 0.55); r = s; o += normalize(toEye((modelMatrix * vec4(o, 1.0)).xyz)) * r * 0.5; }   // (never under a pixel or two: dimmer instead)
+  if (w > 0.5 && w < 1.5 && vK > 0.5 && vK < 1.5) { float z = pow(uSmall, 0.55); o = n * (1.0 + iC.w * z); r *= z; }
   vC = iC.rgb * on; vP = o + (vx * vQ.x + vy * vQ.y) * r;
   gl_Position = on > 0.004 ? projectionMatrix * viewMatrix * modelMatrix * vec4(vP, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -2644,7 +2971,7 @@ void main() {
 uniform samplerCube tSky; varying vec2 vQ; varying vec3 vC, vP; varying float vK;
 void main() {
   float r2 = dot(vQ, vQ); if (r2 >= 1.0) discard; float r = sqrt(r2), a;
-  if (vK > 3.5) { vec3 p = normalize(vP), q = cloudAt(p); float d = textureCube(tSky, q).b, n = texture(tVol, q * 24.0).a; a = pow(1.0 - r, 2.0) * smoothstep(0.10, 0.75, d + (n - 0.5) * 0.7) * 0.62 + exp(-r2 * 60.0) * 0.30 * d; }
+  if (vK > 3.5) { vec3 p = normalize(vP), q = cloudAt(p); float d = cloudy(textureCube(tSky, q).b, q), n = texture(tVol, q * 24.0).a; a = pow(1.0 - r, 2.0) * smoothstep(0.10, 0.75, d + (n - 0.5) * 0.7) * 0.62 + exp(-r2 * 60.0) * 0.30 * d; }
   else if (vK > 2.5) a = exp(-r2 * 30.0) * 0.9 + 0.10 * pow(1.0 - r, 3.0);
   else a = exp(-r2 * mix(70.0, 14.0, smoothstep(0.06, 0.30, fwidth(vQ.x)))) + 0.14 * pow(1.0 - r, 2.5);                   // (close to, a small lamp; far off, a soft point)
   vec3 c = vC * a; c += max(max(c.r, c.g) - 0.85, 0.0) * 0.6;
@@ -2655,9 +2982,14 @@ void main() {
     function update(S, t) {
       sky.update(S, t); X.uLife.value = S.world_life; small.visible = S.world_life > 0.004;
     }
-    return { group, update, look: () => sky.look(), sky, small, parts: { mSolid, mMarks, mSmoke, mAur, mLamp } };
+    // from far off only the spacecraft; a page's ships are smaller to whoever leans in, as its planes are
+    const all = things.length;
+    function look() {
+      const near = W.dist - 1; mSolid.geometry.instanceCount = near < 2.5 ? all : craft; mMarks.visible = near < 2.3; X.uSmall.value = W.xr ? 0.75 : Math.min(1, Math.max(0.24, Math.pow(Math.max(near, 0.02) / 1.7, 0.6))); sky.look();
+    }
+    return { group, update, look, sky, small, parts: { mSolid, mMarks, mSmoke, mAur, mLamp } };
   };
-  make.prep = prep; make.lanes = lanes; make.fleet = fleet; return make;
+  make.prep = prep; make.lanes = lanes; make.fleet = fleet; make.D = D; return make;
 })();
 
 // The living globe, the story's one set: its parts (air.js the light, arcs.js the flights' curve, earth.js the ground, sea,
@@ -2673,13 +3005,13 @@ SETS.world = K => {
   W.eye = new THREE.Vector3(3, 0, 0); W.dist = 3; W.xr = false;
   const _m = new THREE.Matrix4(), _m3 = new THREE.Matrix3(), probe = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   // the clouds open over the place a near viewer looks at, so the ground, the airfields and the planes there can be seen:
-  // none from 0.75 radii away, all from 0.25; round the point in the picture's middle, as wide as that point is far. In a
+  // none from 0.95 radii away, all from 0.25; round the point in the picture's middle, as wide as that point is far. In a
   // headset the globe is never that near, and the two eyes would not agree: never there
   const _d = new THREE.Vector3(), opens = cam => {
     const e = W.eye, U = W.U, E = cam.matrixWorld.elements; _d.set(-E[8], -E[9], -E[10]).applyMatrix3(_m3.setFromMatrix4(_m)).normalize();
     const b = e.dot(_d), q = b * b - (e.lengthSq() - 1), far = q > 0 ? -b - Math.sqrt(q) : Math.max(-b, 0), n = Math.min(far, 2.2 * (W.dist - 1) + 0.05);
-    const o = W.xr ? 0 : clamp((0.75 - n) / 0.5, 0, 1); _d.multiplyScalar(n).add(e).normalize();
-    const x = _d.x, z = _d.z, c = U.uCl.value; U.uClear.value.set(c.x * x - c.y * z, _d.y, c.y * x + c.x * z, o * o * (3 - 2 * o)); U.uClearR.value = 1 / Math.pow(Math.max(n, 0.03) * 0.95, 2);
+    const o = W.xr ? 0 : clamp((0.95 - n) / 0.7, 0, 1); _d.multiplyScalar(n).add(e).normalize();
+    const x = _d.x, z = _d.z, c = U.uCl.value; U.uClear.value.set(c.x * x - c.y * z, _d.y, c.y * x + c.x * z, o * o * (3 - 2 * o)); U.uClearR.value = 1 / Math.pow(Math.max(n, 0.03) * 1.15, 2);
   };
   probe.frustumCulled = false; probe.renderOrder = -100;
   probe.onBeforeRender = (r, sc, cam) => {
@@ -2688,12 +3020,13 @@ SETS.world = K => {
   };
   set.group.add(probe);
   const params = { world_sun: -40, world_sunl: 12, world_dim: 0, world_cloud: 1, world_planes: 1, world_life: 1,
-    world_nodes: 0, world_routes: 0, world_route_a: 1, world_ex: 0, world_ex_a: 1, world_ams: 0, world_ams_a: 1, world_anc: 0, world_anc_a: 1,
+    world_nodes: 0, world_routes: 0, world_route_a: 1, world_ex: 0, world_ex_a: 1, world_ex_t: 0, world_ams: 0, world_ams_a: 1, world_anc: 0, world_anc_a: 1,
     world_path: 0, world_path_a: 1, world_focus: 0, world_wdeg: 0, world_wbtw: 0, world_wcomm: 0, world_degh: 0, world_btwh: 0,
     world_rnd: 0, world_tgt: 0, world_xrm: 0, world_x: 0, world_iso: -1, world_sel: -1, world_selp: 0 };
   function update(S, t) {
     const U = W.U; U.uTime.value = t; U.uCl.value.set(Math.cos(t * 0.0012), Math.sin(t * 0.0012)); U.uDim.value = S.world_dim;
-    { const c = clamp(S.world_cloud, 0, 1); U.uThin.value.set(1 + 1.6 * (1 - c), 0.35 + 0.65 * c); }
+    { const d = clamp(S.world_dim / 0.8, 0, 1), c = clamp(S.world_cloud, 0, 1) * (1 - 0.85 * d * d * (3 - 2 * d));   // (they go with the stepping back too)
+      U.uThin.value.set(1 + 1.6 * (1 - c), 0.35 + 0.65 * c); }
     U.uSun.value.fromArray(LG.dir(S.world_sunl, S.world_sun)); W.H.deg = S.world_degh; W.H.btw = S.world_btwh;
     for (const p of parts) p.update(S, t);
   }
@@ -2719,7 +3052,7 @@ SETS.world.prep = ms => LG.prep(ms) && ARCS.prep(Math.min(ms || 10, 12)) && [POR
 
 // ============================================================= TIMELINE ==
 // the timeline as data: src/timeline.json, pasted by the build with its fingerprint (tools/engine/SPEC.md, "The timeline as data")
-const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":11},{"key":"nodes","name":"Nodes","a":11,"b":26},{"key":"edges","name":"Edges","a":26,"b":48},{"key":"degree","name":"Degree","a":48,"b":68},{"key":"hubs","name":"Hubs","a":68,"b":86},{"key":"paths","name":"Shortest paths","a":86,"b":116},{"key":"betweenness","name":"Betweenness","a":116,"b":142},{"key":"communities","name":"Communities","a":142,"b":166},{"key":"robustness","name":"Robustness","a":166,"b":202},{"key":"outro","name":"Recap","a":202,"b":216}],"start":{"world_a":1},"ev":[{"t":0,"on":"camera","what":"globe","ll":[37,-76,0.75,60,80],"note":"low over the dark East Coast, looking east along the Atlantic to the sunrise"},{"t":0,"on":"world_sun","what":"key","v":48,"note":"just under the Atlantic's edge"},{"t":0,"on":"world_sunl","what":"key","v":14},{"t":0.2,"on":"sound","what":"cue","name":"rise","opt":{"dur":2.5,"gain":0.5},"note":"the globe appears"},{"t":1.2,"on":"panel","what":"line","line":"title.h"},{"t":2.4,"on":"panel","what":"line","line":"title.lede"},{"t":3.6,"on":"world_sun","what":"key","v":32},{"t":3.6,"on":"world_planes","what":"ramp","dur":6,"from":0,"to":0.5,"note":"the first planes, with the day"},{"t":3.6,"on":"panel","what":"line","line":"title.count"},{"t":5,"on":"camera","what":"globe","ll":[35,-60,1.4,46,52]},{"t":11,"on":"camera","what":"globe","ll":[22,-30,2.8,8,0],"note":"the day globe"},{"t":11,"on":"world_sun","what":"key","v":-14},{"t":11,"on":"world_sunl","what":"key","v":12},{"t":11,"on":"world_cloud","what":"ramp","dur":8,"from":1,"to":0.55},{"t":11.6,"on":"world_planes","what":"ramp","dur":3,"from":0.5,"to":0.12,"note":"few while the airports light up"},{"t":11.6,"on":"panel","what":"line","line":"nodes.h"},{"t":12.2,"on":"panel","what":"line","line":"nodes.node"},{"t":12.2,"on":"sound","what":"cue","name":"grow","opt":{"dur":8,"gain":0.45},"note":"every airport lights up"},{"t":12.4,"on":"world_nodes","what":"ramp","dur":7.4,"from":0,"to":1,"note":"every airport lights up"},{"t":13,"on":"world_sun","what":"key","v":-34},{"t":16,"on":"world_sun","what":"key","v":-70,"note":"dusk"},{"t":17,"on":"camera","what":"globe","ll":[27,4,2.6,10,0],"note":"east, into the evening"},{"t":18.5,"on":"panel","what":"line","line":"nodes.rules"},{"t":22,"on":"camera","what":"globe","ll":[33,24,2.2,20,0],"note":"every airport alight, night over Europe, Africa and the Middle East"},{"t":22,"on":"world_sun","what":"key","v":-90,"note":"night"},{"t":22,"on":"world_sunl","what":"key","v":4},{"t":26,"on":"camera","what":"globe","ll":[42,0,2,24,-6]},{"t":26,"on":"world_sun","what":"key","v":-253,"note":"the night passes, out of sight"},{"t":26.4,"on":"world_planes","what":"ramp","dur":2,"from":0.12,"to":0,"note":"none but London to New York's"},{"t":26.6,"on":"panel","what":"line","line":"edges.h"},{"t":27,"on":"world_cloud","what":"ramp","dur":3,"from":0.55,"to":0.9},{"t":27.2,"on":"panel","what":"line","line":"edges.edge"},{"t":29.4,"on":"sound","what":"cue","name":"whoosh","set":"world","at":"LHR","opt":{"dur":3,"pitch":1.2},"note":"London to New York draws"},{"t":29.6,"on":"camera","what":"globe","ll":[50,-47,1.95,30,-4],"note":"close over the Atlantic, morning: London to New York"},{"t":29.6,"on":"world_sun","what":"key","v":-346,"note":"morning over the North Atlantic"},{"t":29.6,"on":"world_sunl","what":"key","v":8},{"t":29.6,"on":"world_ex","what":"ramp","dur":3,"from":0,"to":1,"note":"London to New York, the example edge"},{"t":29.8,"on":"labels","what":"label","set":"world","at":"LHR","html":"<b>LHR</b>London","dur":11.2,"note":"on the ground (a word of the set's point: an airport's code)"},{"t":32.2,"on":"labels","what":"label","set":"world","at":"JFK","html":"<b>JFK</b>New York","dur":8.8},{"t":32.6,"on":"sound","what":"cue","name":"link","set":"world","at":"JFK","note":"and lands"},{"t":34,"on":"camera","what":"globe","ll":[51,-49,1.9,32,0]},{"t":34,"on":"world_sun","what":"key","v":-358},{"t":34,"on":"world_dim","what":"ramp","dur":10,"from":0,"to":0.3,"note":"the Earth steps back as the routes weave in"},{"t":34,"on":"world_routes","what":"ramp","dur":11,"from":0,"to":1,"note":"all the routes weave in"},{"t":34,"on":"sound","what":"cue","name":"grow","opt":{"dur":11,"pitch":0.8,"gain":0.35},"note":"all the routes weave in"},{"t":35,"on":"world_planes","what":"ramp","dur":10,"from":0,"to":1,"note":"and one along every route's way as they weave in"},{"t":36,"on":"panel","what":"line","line":"edges.all"},{"t":40,"on":"world_cloud","what":"ramp","dur":7,"from":0.9,"to":0.45,"note":"thinner under the towers"},{"t":41,"on":"camera","what":"globe","ll":[44,-14,2.1,20,0]},{"t":41,"on":"world_sun","what":"key","v":-408},{"t":41,"on":"panel","what":"line","line":"edges.note"},{"t":43,"on":"world_ex_a","what":"ramp","dur":2,"from":1,"to":0},{"t":45,"on":"camera","what":"globe","ll":[40,10,2.2,18,0]},{"t":45,"on":"world_sun","what":"key","v":-420,"note":"evening"},{"t":45,"on":"world_sunl","what":"key","v":0},{"t":48,"on":"camera","what":"globe","ll":[41,23,1.8,28,0],"note":"all the routes, glowing in the dark"},{"t":48,"on":"world_sun","what":"key","v":-428,"note":"the routes glow in the dark"},{"t":48,"on":"world_sunl","what":"key","v":-3},{"t":48.6,"on":"panel","what":"line","line":"degree.h"},{"t":49,"on":"world_dim","what":"ramp","dur":3,"from":0.3,"to":0.1},{"t":49,"on":"world_planes","what":"ramp","dur":3,"from":1,"to":0.35},{"t":49,"on":"world_route_a","what":"ramp","dur":2,"from":1,"to":0.35},{"t":49.2,"on":"panel","what":"line","line":"degree.def"},{"t":51,"on":"world_ams","what":"ramp","dur":4.2,"from":0,"to":1,"note":"Amsterdam's routes fan out"},{"t":51,"on":"sound","what":"cue","name":"grow","set":"world","at":"AMS","opt":{"dur":4,"pitch":1.3,"gain":0.4},"note":"Amsterdam's routes fan out"},{"t":52,"on":"camera","what":"globe","ll":[48,9,1.15,46,8],"note":"tilted over Europe in the last light: Amsterdam's routes, then the towers"},{"t":52,"on":"world_sun","what":"key","v":-431,"note":"low light over Europe"},{"t":52,"on":"world_sunl","what":"key","v":5},{"t":54,"on":"world_degh","what":"ramp","dur":5,"from":0,"to":1,"note":"towers grow by degree"},{"t":54,"on":"world_wdeg","what":"ramp","dur":3,"from":0,"to":1},{"t":54,"on":"sound","what":"cue","name":"rise","opt":{"dur":5,"pitch":1.2},"note":"towers grow by degree"},{"t":57,"on":"world_ams_a","what":"ramp","dur":3,"from":1,"to":0,"note":"gone as the towers stand"},{"t":57.2,"on":"camera","what":"globe","ll":[48,12,1.75,42,16]},{"t":57.2,"on":"world_sun","what":"key","v":-436},{"t":57.2,"on":"panel","what":"line","line":"degree.pillars"},{"t":61,"on":"camera","what":"globe","ll":[48,2,1.75,41,10]},{"t":66,"on":"camera","what":"globe","ll":[47,-42,1.9,34,0],"note":"west after the evening"},{"t":68.6,"on":"panel","what":"line","line":"hubs.h"},{"t":69.2,"on":"panel","what":"line","line":"hubs.unequal"},{"t":70,"on":"camera","what":"globe","ll":[41,-80,1.6,44,-8]},{"t":70,"on":"world_planes","what":"ramp","dur":5,"from":0.35,"to":0.8},{"t":71,"on":"world_sun","what":"key","v":-522,"note":"the same evening over North America"},{"t":71,"on":"world_sunl","what":"key","v":8},{"t":71,"on":"panel","what":"line","line":"hubs.caption"},{"t":71,"on":"panel","what":"line","line":"hubs.bars"},{"t":74.4,"on":"camera","what":"globe","ll":[38,-92,1.45,48,-18],"note":"tilted over North America, the towers' long shadows"},{"t":74.4,"on":"world_sun","what":"key","v":-531},{"t":74.4,"on":"panel","what":"line","line":"hubs.tail"},{"t":76,"on":"world_dim","what":"ramp","dur":5,"from":0.1,"to":0},{"t":80,"on":"camera","what":"globe","ll":[14,-76,2,24,-4],"note":"south as night falls"},{"t":80,"on":"world_sun","what":"key","v":-584,"note":"night"},{"t":80,"on":"world_sunl","what":"key","v":0},{"t":84,"on":"world_degh","what":"key","v":1},{"t":86,"on":"camera","what":"globe","ll":[-30,-66,1.5,30,6]},{"t":86,"on":"world_sun","what":"key","v":-686},{"t":86,"on":"world_cloud","what":"ramp","dur":3,"from":0.45,"to":0.85},{"t":86,"on":"world_wdeg","what":"ramp","dur":2,"from":1,"to":0},{"t":86.4,"on":"world_planes","what":"ramp","dur":2,"from":0.8,"to":0.15,"note":"the long flight nearly alone"},{"t":86.6,"on":"panel","what":"line","line":"paths.h"},{"t":87,"on":"world_focus","what":"ramp","dur":2,"from":0,"to":1},{"t":87,"on":"world_route_a","what":"ramp","dur":2,"from":0.35,"to":0.12},{"t":87.2,"on":"panel","what":"line","line":"paths.def"},{"t":87.2,"on":"world_degh","what":"key","v":0},{"t":89.5,"on":"world_sun","what":"key","v":-746,"note":"morning at Ushuaia"},{"t":89.5,"on":"world_sunl","what":"key","v":4},{"t":90.2,"on":"panel","what":"line","line":"paths.count"},{"t":108.4,"on":"panel","what":"line","line":"paths.caption"},{"t":108.4,"on":"panel","what":"line","line":"paths.bars"},{"t":109.4,"on":"panel","what":"line","line":"paths.small"},{"t":111.3,"on":"world_sun","what":"key","v":-662,"note":"eastward with the plane, into its afternoon"},{"t":111.3,"on":"world_sunl","what":"key","v":14},{"t":112.4,"on":"camera","what":"globe","ll":[54,98,2.2,22,-8],"note":"up from Tiksi, back over the way flown"},{"t":114,"on":"world_sun","what":"key","v":-696},{"t":114,"on":"world_planes","what":"ramp","dur":4,"from":0.15,"to":0.6},{"t":114,"on":"world_focus","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"world_path_a","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"world_route_a","what":"ramp","dur":2,"from":0.12,"to":0.45},{"t":114.3,"on":"camera","what":"globe","ll":[38,74,3.1,8,0]},{"t":116,"on":"camera","what":"globe","ll":[33,42,3.1,8,0]},{"t":116,"on":"world_sun","what":"key","v":-738},{"t":116.6,"on":"panel","what":"line","line":"betweenness.h"},{"t":117,"on":"world_dim","what":"ramp","dur":4,"from":0,"to":0.2},{"t":117,"on":"world_cloud","what":"ramp","dur":4,"from":0.85,"to":0.45},{"t":117,"on":"world_degh","what":"ramp","dur":3,"from":0,"to":1},{"t":117,"on":"world_wdeg","what":"ramp","dur":2,"from":0,"to":1},{"t":117.2,"on":"panel","what":"line","line":"betweenness.def"},{"t":119,"on":"camera","what":"globe","ll":[36,-8,2.9,14,0]},{"t":122,"on":"camera","what":"globe","ll":[40,-44,2.6,24,0],"note":"betweenness: the North Atlantic at dusk"},{"t":122,"on":"world_sun","what":"key","v":-848,"note":"dusk over the North Atlantic"},{"t":122,"on":"world_sunl","what":"key","v":8},{"t":122,"on":"world_degh","what":"ramp","dur":5,"from":1,"to":0,"note":"the towers switch from degree to betweenness"},{"t":122,"on":"world_btwh","what":"ramp","dur":5,"from":0,"to":1},{"t":122,"on":"world_wdeg","what":"ramp","dur":4,"from":1,"to":0},{"t":122,"on":"world_wbtw","what":"ramp","dur":4,"from":0,"to":1},{"t":122,"on":"sound","what":"cue","name":"whoosh","opt":{"dur":4,"pitch":0.8},"note":"the towers switch to betweenness"},{"t":128.6,"on":"camera","what":"globe","ll":[39,-58,2.4,28,0]},{"t":128.6,"on":"world_sun","what":"key","v":-866},{"t":128.6,"on":"panel","what":"line","line":"betweenness.atl"},{"t":131,"on":"camera","what":"globe","ll":[42,-78,2,32,0]},{"t":131,"on":"world_sun","what":"key","v":-889},{"t":133.2,"on":"world_route_a","what":"ramp","dur":2,"from":0.45,"to":0.22},{"t":135.2,"on":"camera","what":"globe","ll":[56,-132,1.75,38,0]},{"t":135.2,"on":"world_sun","what":"key","v":-950},{"t":135.2,"on":"world_sunl","what":"key","v":4},{"t":135.2,"on":"world_anc","what":"ramp","dur":3.2,"from":0,"to":1,"note":"Anchorage, the bridge, lights up"},{"t":135.2,"on":"sound","what":"cue","name":"link","set":"world","at":"ANC","opt":{"pitch":0.8},"note":"Anchorage, the bridge, lights up"},{"t":138,"on":"camera","what":"globe","ll":[65,-148,1.6,44,8],"note":"Anchorage, the bridge"},{"t":138,"on":"world_sun","what":"key","v":-970},{"t":140.4,"on":"world_anc_a","what":"ramp","dur":1.6,"from":1,"to":0},{"t":140.8,"on":"world_btwh","what":"key","v":1},{"t":141,"on":"world_route_a","what":"ramp","dur":2.6,"from":0.22,"to":0.9},{"t":142,"on":"camera","what":"globe","ll":[60,-160,1.75,36,4]},{"t":142,"on":"world_sun","what":"key","v":-992,"note":"night"},{"t":142,"on":"world_dim","what":"ramp","dur":4,"from":0.2,"to":0.35},{"t":142,"on":"world_planes","what":"ramp","dur":3,"from":0.6,"to":1},{"t":142,"on":"world_wbtw","what":"ramp","dur":2,"from":1,"to":0},{"t":142.6,"on":"panel","what":"line","line":"communities.h"},{"t":143.2,"on":"panel","what":"line","line":"communities.def"},{"t":143.8,"on":"world_btwh","what":"key","v":0},{"t":144,"on":"world_wcomm","what":"ramp","dur":3,"from":0,"to":1,"note":"the regions wash into colour"},{"t":144,"on":"sound","what":"cue","name":"grow","opt":{"dur":3,"pitch":0.7},"note":"the regions wash into colour"},{"t":146,"on":"camera","what":"globe","ll":[42,-178,2.3,18,0]},{"t":146,"on":"world_sun","what":"key","v":-1018},{"t":150,"on":"camera","what":"globe","ll":[32,154,2.8,9,0]},{"t":153,"on":"world_sun","what":"key","v":-1068},{"t":155,"on":"camera","what":"globe","ll":[27,124,2.9,8,0],"note":"communities: westward round the night side"},{"t":160,"on":"camera","what":"globe","ll":[25,102,2.9,8,0]},{"t":160,"on":"world_sun","what":"key","v":-1124},{"t":166,"on":"camera","what":"globe","ll":[27,64,2.8,10,0]},{"t":166,"on":"world_sun","what":"key","v":-1172},{"t":166,"on":"world_sunl","what":"key","v":0},{"t":166,"on":"world_wcomm","what":"ramp","dur":2,"from":1,"to":0},{"t":166.6,"on":"panel","what":"line","line":"robustness.h"},{"t":167,"on":"world_route_a","what":"ramp","dur":2,"from":0.9,"to":0.8},{"t":167.2,"on":"panel","what":"line","line":"robustness.q"},{"t":169.2,"on":"panel","what":"line","line":"robustness.pct"},{"t":169.2,"on":"panel","what":"line","line":"robustness.caption"},{"t":172,"on":"camera","what":"globe","ll":[35,36,2.4,18,0],"note":"robustness: Europe, Africa and Asia by night"},{"t":172,"on":"world_sun","what":"key","v":-1224},{"t":172,"on":"panel","what":"line","line":"robustness.random","dur":11,"note":"the random closures, until the central ones take its place"},{"t":173.2,"on":"world_rnd","what":"ramp","dur":2.8,"from":0,"to":1,"note":"100 random airports close (the share shown follows its end)"},{"t":173.2,"on":"sound","what":"cue","name":"patter","opt":{"dur":2.8,"gain":0.35},"note":"100 random airports close"},{"t":180.8,"on":"world_rnd","what":"ramp","dur":2,"from":1,"to":0,"note":"and open again"},{"t":184,"on":"camera","what":"globe","ll":[44,10,1.7,34,0],"note":"closer: Europe's hubs go dark"},{"t":184,"on":"world_sun","what":"key","v":-1277},{"t":184,"on":"panel","what":"line","line":"robustness.central"},{"t":184.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":0,"to":1,"note":"the most central close, 25 at a time (the share shown follows each end)"},{"t":184.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":1},"note":"the most central, 25 at a time"},{"t":187.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":1,"to":2},{"t":187.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.94}},{"t":190.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":2,"to":3},{"t":190.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.89}},{"t":193.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":3,"to":4},{"t":193.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.84}},{"t":196,"on":"camera","what":"globe","ll":[42,-2,1.9,30,0]},{"t":196,"on":"world_sun","what":"key","v":-1307},{"t":197.2,"on":"panel","what":"line","line":"robustness.price"},{"t":202,"on":"camera","what":"globe","ll":[38,-15,2.4,20,0]},{"t":202,"on":"world_sun","what":"key","v":-1353,"note":"before dawn"},{"t":202,"on":"world_sunl","what":"key","v":8},{"t":202.4,"on":"world_dim","what":"ramp","dur":5,"from":0.35,"to":0},{"t":202.4,"on":"world_cloud","what":"ramp","dur":5,"from":0.45,"to":1},{"t":202.6,"on":"panel","what":"line","line":"outro.h","dur":13.35,"note":"out 0.05 s before the story ends, as every chapter's lines"},{"t":202.8,"on":"world_tgt","what":"ramp","dur":3.6,"from":4,"to":0,"note":"every airport opens again"},{"t":202.8,"on":"sound","what":"cue","name":"rise","opt":{"dur":3.6,"gain":0.5},"note":"every airport opens again"},{"t":203.4,"on":"panel","what":"line","line":"outro.concepts","dur":12.55},{"t":204.6,"on":"panel","what":"line","line":"outro.turn","dur":11.35},{"t":205.4,"on":"panel","what":"line","line":"outro.go","dur":10.55},{"t":206,"on":"camera","what":"globe","ll":[32,-28,2.8,10,0]},{"t":206,"on":"world_sun","what":"key","v":-1393,"note":"sunrise again"},{"t":206.2,"on":"panel","what":"line","line":"outro.credits","dur":9.75},{"t":216,"on":"camera","what":"globe","ll":[26,-55,2.9,0,0],"note":"the end: explore mode's first view"},{"t":216,"on":"world_sun","what":"key","v":-1458,"note":"explore mode's first light (engine/e4_explore.js: the clock's first value)"},{"t":216,"on":"world_sunl","what":"key","v":12}],"fp":"67f7202d","narration":{"sync":[[0,0],[4,3.6],[16.8,11],[18,12.2],[30,18.5],[38.8,26],[40,27.2],[46,29.6],[50,36],[56,41],[61.8,48],[63,49.2],[66,51],[74,57.2],[77.8,68],[79,69.2],[95,74.4],[104.8,86],[106,87.2],[111,90],[121,107.6],[122,109.4],[137.8,116],[139,117.2],[145,122],[150,128.6],[158,134.8],[166.8,142],[168,143.2],[179.8,166],[181,167.2],[189,172],[197,176],[203,184],[210,196],[213,197.2],[220,204.6],[231.4,216]],"ends":{"title":17.15,"nodes":39.3,"edges":62.25,"degree":77.7,"hubs":105.6,"paths":137.4,"communities":180.55,"robustness":219.3}}};
+const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":11},{"key":"nodes","name":"Nodes","a":11,"b":26},{"key":"edges","name":"Edges","a":26,"b":48},{"key":"degree","name":"Degree","a":48,"b":68},{"key":"hubs","name":"Hubs","a":68,"b":86},{"key":"paths","name":"Shortest paths","a":86,"b":116},{"key":"betweenness","name":"Betweenness","a":116,"b":142},{"key":"communities","name":"Communities","a":142,"b":166},{"key":"robustness","name":"Robustness","a":166,"b":202},{"key":"outro","name":"Recap","a":202,"b":216}],"start":{"world_a":1},"ev":[{"t":0,"on":"camera","what":"globe","ll":[38,-76,0.7,60,50],"note":"low over the dark East Coast, looking out along the Atlantic to the sunrise"},{"t":0,"on":"world_sun","what":"key","v":57.5,"note":"just under the Atlantic's edge"},{"t":0,"on":"world_sunl","what":"key","v":10},{"t":0.2,"on":"sound","what":"cue","name":"rise","opt":{"dur":2.5,"gain":0.5},"note":"the globe appears"},{"t":1.2,"on":"panel","what":"line","line":"title.h"},{"t":2,"on":"world_sun","what":"key","v":54.6,"note":"it breaks over the edge as the title stands"},{"t":2.4,"on":"panel","what":"line","line":"title.lede"},{"t":3.6,"on":"world_planes","what":"ramp","dur":4.6,"from":0,"to":0.5,"note":"the first planes, with the day"},{"t":3.6,"on":"panel","what":"line","line":"title.count"},{"t":3.7,"on":"camera","what":"globe","ll":[38.5,-73,0.78,59,49]},{"t":4.8,"on":"world_sun","what":"key","v":51.5},{"t":6.5,"on":"camera","what":"globe","ll":[36,-58,1.45,44,32]},{"t":6.8,"on":"world_sun","what":"key","v":24},{"t":11,"on":"camera","what":"globe","ll":[25,-26,2.85,8,0],"note":"the day globe, the evening coming up on its right"},{"t":11,"on":"world_sun","what":"key","v":-54},{"t":11,"on":"world_sunl","what":"key","v":10},{"t":11,"on":"world_cloud","what":"ramp","dur":5.4,"from":1,"to":0.55},{"t":11.6,"on":"world_planes","what":"ramp","dur":2.2,"from":0.5,"to":0.12,"note":"few while the airports light up"},{"t":11.6,"on":"panel","what":"line","line":"nodes.h"},{"t":12.2,"on":"panel","what":"line","line":"nodes.node"},{"t":12.2,"on":"sound","what":"cue","name":"grow","opt":{"dur":8,"gain":0.45},"note":"every airport lights up"},{"t":12.4,"on":"world_nodes","what":"ramp","dur":7.4,"from":0,"to":1,"note":"every airport lights up"},{"t":15.4,"on":"world_sun","what":"key","v":-78,"note":"dusk"},{"t":16.4,"on":"camera","what":"globe","ll":[28,2,2.6,10,0]},{"t":18.5,"on":"panel","what":"line","line":"nodes.rules"},{"t":21.9,"on":"camera","what":"globe","ll":[33,22,2.25,18,0],"note":"every airport alight, night over Europe, Africa and the Middle East"},{"t":21.9,"on":"world_sun","what":"key","v":-94,"note":"night over Europe"},{"t":21.9,"on":"world_sunl","what":"key","v":4},{"t":26.2,"on":"camera","what":"globe","ll":[40,4,2.15,24,0]},{"t":26.2,"on":"world_cloud","what":"ramp","dur":2.6,"from":0.55,"to":0.3,"note":"thin: the line and both coasts read"},{"t":26.4,"on":"world_planes","what":"ramp","dur":1.2,"from":0.12,"to":0,"note":"none but London to New York's"},{"t":26.6,"on":"panel","what":"line","line":"edges.h"},{"t":27.2,"on":"panel","what":"line","line":"edges.edge"},{"t":29,"on":"camera","what":"globe","ll":[47,-45,2,32,-4],"note":"London to New York: out of the night into the afternoon"},{"t":29.4,"on":"sound","what":"cue","name":"whoosh","set":"world","at":"LHR","opt":{"dur":3,"pitch":1.2},"note":"London to New York draws"},{"t":29.6,"on":"world_sun","what":"key","v":-108,"note":"evening on the Atlantic: London dark, New York still light"},{"t":29.6,"on":"world_sunl","what":"key","v":6},{"t":29.6,"on":"world_ex","what":"ramp","dur":3,"from":0,"to":1,"note":"London to New York, the example edge"},{"t":29.8,"on":"labels","what":"label","set":"world","at":"LHR","html":"<b>LHR</b>London","dur":11.2,"note":"on the ground (a word of the set's point: an airport's code)"},{"t":32.2,"on":"labels","what":"label","set":"world","at":"JFK","html":"<b>JFK</b>New York","dur":8.8},{"t":32.6,"on":"sound","what":"cue","name":"link","set":"world","at":"JFK","note":"and lands"},{"t":34,"on":"world_routes","what":"ramp","dur":11,"from":0,"to":1,"note":"all the routes weave in"},{"t":34,"on":"sound","what":"cue","name":"grow","opt":{"dur":11,"pitch":0.8,"gain":0.35},"note":"all the routes weave in"},{"t":34.4,"on":"world_planes","what":"ramp","dur":11.4,"from":0,"to":1,"note":"and one along every route's way as they weave in"},{"t":36,"on":"camera","what":"globe","ll":[48,-48,1.95,33,-2]},{"t":36,"on":"world_dim","what":"ramp","dur":7.4,"from":0,"to":0.3,"note":"the Earth steps back as the routes weave in"},{"t":36,"on":"panel","what":"line","line":"edges.all"},{"t":41,"on":"camera","what":"globe","ll":[44,-18,2.1,24,0]},{"t":41,"on":"world_sun","what":"key","v":-124},{"t":41,"on":"panel","what":"line","line":"edges.note"},{"t":43,"on":"world_ex_a","what":"ramp","dur":2,"from":1,"to":0},{"t":48,"on":"camera","what":"globe","ll":[44,6,1.9,28,2],"note":"all the routes, glowing in the dark"},{"t":48,"on":"world_sun","what":"key","v":-136,"note":"the routes glow in the dark"},{"t":48,"on":"world_sunl","what":"key","v":2},{"t":48.6,"on":"panel","what":"line","line":"degree.h"},{"t":49,"on":"world_planes","what":"ramp","dur":2,"from":1,"to":0.35},{"t":49,"on":"world_route_a","what":"ramp","dur":2,"from":1,"to":0.35},{"t":49.2,"on":"panel","what":"line","line":"degree.def"},{"t":50.6,"on":"world_ams","what":"ramp","dur":3.4,"from":0,"to":1,"note":"Amsterdam's routes fan out"},{"t":50.6,"on":"sound","what":"cue","name":"grow","set":"world","at":"AMS","opt":{"dur":4,"pitch":1.3,"gain":0.4},"note":"Amsterdam's routes fan out"},{"t":51.8,"on":"camera","what":"globe","ll":[47,9,1.2,45,8],"note":"tilted over Europe by night: Amsterdam's routes, then the towers"},{"t":54.1,"on":"world_sun","what":"key","v":-146},{"t":55.4,"on":"world_ams_a","what":"ramp","dur":1.8,"from":1,"to":0,"note":"gone before the towers stand"},{"t":56,"on":"world_wdeg","what":"ramp","dur":3,"from":0,"to":1},{"t":56.4,"on":"camera","what":"globe","ll":[48,11,1.6,43,14]},{"t":56.6,"on":"world_degh","what":"ramp","dur":6,"from":0,"to":1,"note":"towers grow by degree"},{"t":56.6,"on":"sound","what":"cue","name":"rise","opt":{"dur":3,"pitch":1.2},"note":"towers grow by degree"},{"t":57.2,"on":"panel","what":"line","line":"degree.pillars"},{"t":65.7,"on":"camera","what":"globe","ll":[48,6,1.7,42,10]},{"t":68.2,"on":"world_sun","what":"key","v":-154},{"t":68.6,"on":"panel","what":"line","line":"hubs.h"},{"t":69.2,"on":"panel","what":"line","line":"hubs.unequal"},{"t":69.9,"on":"world_planes","what":"ramp","dur":4.5,"from":0.35,"to":0.8},{"t":70.8,"on":"camera","what":"globe","ll":[42,-74,1.75,42,-4],"note":"west after the evening"},{"t":70.8,"on":"world_sunl","what":"key","v":8},{"t":71,"on":"panel","what":"line","line":"hubs.caption"},{"t":71,"on":"panel","what":"line","line":"hubs.bars"},{"t":71.5,"on":"world_sun","what":"key","v":-164,"note":"the same evening over North America"},{"t":74.4,"on":"camera","what":"globe","ll":[38,-92,1.45,48,-16],"note":"tilted over North America, the towers' long shadows"},{"t":74.4,"on":"world_sun","what":"key","v":-182},{"t":74.4,"on":"panel","what":"line","line":"hubs.tail"},{"t":78,"on":"world_sun","what":"key","v":-204,"note":"night"},{"t":78,"on":"world_dim","what":"ramp","dur":7.1,"from":0.3,"to":0},{"t":80.3,"on":"camera","what":"globe","ll":[16,-78,2,28,-4],"note":"south as night falls"},{"t":80.3,"on":"world_sunl","what":"key","v":2},{"t":82.7,"on":"world_sun","what":"key","v":-268},{"t":84,"on":"world_degh","what":"key","v":1},{"t":86,"on":"world_wdeg","what":"ramp","dur":2,"from":1,"to":0},{"t":86.2,"on":"camera","what":"globe","ll":[-28,-68,1.5,32,4]},{"t":86.2,"on":"world_cloud","what":"ramp","dur":2.7,"from":0.3,"to":0.5},{"t":86.6,"on":"world_planes","what":"ramp","dur":1.7,"from":0.8,"to":0.15,"note":"the long flight nearly alone"},{"t":86.6,"on":"panel","what":"line","line":"paths.h"},{"t":87,"on":"world_focus","what":"ramp","dur":2,"from":0,"to":1},{"t":87,"on":"world_route_a","what":"ramp","dur":2,"from":0.35,"to":0.12},{"t":87.2,"on":"world_sun","what":"key","v":-322,"note":"dawn from the Atlantic"},{"t":87.2,"on":"panel","what":"line","line":"paths.def"},{"t":87.2,"on":"world_degh","what":"key","v":0},{"t":89.4,"on":"world_sun","what":"key","v":-352,"note":"sunrise at Ushuaia"},{"t":89.4,"on":"world_sunl","what":"key","v":8},{"t":90.2,"on":"panel","what":"line","line":"paths.count"},{"t":102.3,"on":"world_sun","what":"key","v":-402,"note":"afternoon at Amsterdam"},{"t":108.4,"on":"panel","what":"line","line":"paths.caption"},{"t":108.4,"on":"panel","what":"line","line":"paths.bars"},{"t":109.4,"on":"world_sun","what":"key","v":-424,"note":"night over China"},{"t":109.4,"on":"world_sunl","what":"key","v":6},{"t":109.4,"on":"panel","what":"line","line":"paths.small"},{"t":111.9,"on":"world_sun","what":"key","v":-450},{"t":113.2,"on":"world_planes","what":"ramp","dur":5.6,"from":0.15,"to":0.6},{"t":114,"on":"camera","what":"globe","ll":[76,166,1.7,26,0],"note":"up from Tiksi, on over the pole"},{"t":114,"on":"world_sun","what":"key","v":-488},{"t":114,"on":"world_focus","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"world_path_a","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"world_route_a","what":"ramp","dur":2,"from":0.12,"to":0.45},{"t":114.4,"on":"world_sunl","what":"key","v":2},{"t":115.4,"on":"camera","what":"globe","ll":[73,216,2.6,10,0],"note":"the network from above the Arctic: a small world"},{"t":116.2,"on":"world_sun","what":"key","v":-522},{"t":116.2,"on":"world_dim","what":"ramp","dur":5,"from":0,"to":0.3},{"t":116.2,"on":"world_cloud","what":"ramp","dur":5,"from":0.5,"to":0.4},{"t":116.6,"on":"panel","what":"line","line":"betweenness.h"},{"t":117,"on":"world_degh","what":"ramp","dur":3,"from":0,"to":1},{"t":117,"on":"world_wdeg","what":"ramp","dur":2,"from":0,"to":1},{"t":117.2,"on":"panel","what":"line","line":"betweenness.def"},{"t":117.6,"on":"camera","what":"globe","ll":[60,256,2.5,18,0]},{"t":120.4,"on":"world_sun","what":"key","v":-538,"note":"evening over North America"},{"t":122,"on":"camera","what":"globe","ll":[42,268,1.75,38,-4],"note":"betweenness: North America, its towers' shadows long again"},{"t":122,"on":"world_sunl","what":"key","v":6},{"t":122,"on":"world_degh","what":"ramp","dur":5,"from":1,"to":0,"note":"the towers switch from degree to betweenness"},{"t":122,"on":"world_btwh","what":"ramp","dur":5,"from":0,"to":1},{"t":122,"on":"world_wdeg","what":"ramp","dur":4,"from":1,"to":0},{"t":122,"on":"world_wbtw","what":"ramp","dur":4,"from":0,"to":1},{"t":122,"on":"sound","what":"cue","name":"whoosh","opt":{"dur":4,"pitch":0.8},"note":"the towers switch to betweenness"},{"t":128.6,"on":"panel","what":"line","line":"betweenness.atl"},{"t":130.2,"on":"world_sun","what":"key","v":-553},{"t":133.2,"on":"world_route_a","what":"ramp","dur":2,"from":0.45,"to":0.22},{"t":133.3,"on":"camera","what":"globe","ll":[41,260,1.55,44,-10]},{"t":135.2,"on":"world_anc","what":"ramp","dur":3.2,"from":0,"to":1,"note":"Anchorage, the bridge, lights up"},{"t":135.2,"on":"sound","what":"cue","name":"link","set":"world","at":"ANC","opt":{"pitch":0.8},"note":"Anchorage, the bridge, lights up"},{"t":136.4,"on":"world_sun","what":"key","v":-580,"note":"the last light at Anchorage"},{"t":136.4,"on":"world_sunl","what":"key","v":2},{"t":137.3,"on":"camera","what":"globe","ll":[63,212,1.55,43,4],"note":"Anchorage, the bridge"},{"t":140.4,"on":"world_anc_a","what":"ramp","dur":1.6,"from":1,"to":0},{"t":140.5,"on":"camera","what":"globe","ll":[62,214,1.7,40,6]},{"t":140.8,"on":"world_btwh","what":"key","v":1},{"t":141,"on":"world_route_a","what":"ramp","dur":2.6,"from":0.22,"to":0.9},{"t":141.3,"on":"world_sun","what":"key","v":-585,"note":"night from Alaska to Europe"},{"t":142,"on":"world_planes","what":"ramp","dur":5.1,"from":0.6,"to":1},{"t":142,"on":"world_wbtw","what":"ramp","dur":2,"from":1,"to":0},{"t":142.2,"on":"world_dim","what":"ramp","dur":6.8,"from":0.3,"to":0.4},{"t":142.6,"on":"panel","what":"line","line":"communities.h"},{"t":143.2,"on":"panel","what":"line","line":"communities.def"},{"t":143.8,"on":"world_btwh","what":"key","v":0},{"t":144,"on":"world_wcomm","what":"ramp","dur":3,"from":0,"to":1,"note":"the regions wash into colour"},{"t":144,"on":"sound","what":"cue","name":"grow","opt":{"dur":3,"pitch":0.7},"note":"the regions wash into colour"},{"t":147.1,"on":"camera","what":"globe","ll":[46,254,2.5,18,0],"note":"communities: eastward through the night"},{"t":156.7,"on":"camera","what":"globe","ll":[34,312,2.9,9,0]},{"t":166,"on":"world_wcomm","what":"ramp","dur":2,"from":1,"to":0},{"t":166.2,"on":"camera","what":"globe","ll":[34,360,2.8,12,0]},{"t":166.2,"on":"world_sun","what":"key","v":-588},{"t":166.2,"on":"world_sunl","what":"key","v":-2},{"t":166.6,"on":"panel","what":"line","line":"robustness.h"},{"t":167,"on":"world_route_a","what":"ramp","dur":2,"from":0.9,"to":0.8},{"t":167.2,"on":"panel","what":"line","line":"robustness.q"},{"t":169.2,"on":"panel","what":"line","line":"robustness.pct"},{"t":169.2,"on":"panel","what":"line","line":"robustness.caption"},{"t":171.4,"on":"camera","what":"globe","ll":[40,381,2.3,22,0],"note":"robustness: Europe, Africa and the Middle East by night"},{"t":172,"on":"panel","what":"line","line":"robustness.random","dur":11,"note":"the random closures, until the central ones take its place"},{"t":173.2,"on":"world_rnd","what":"ramp","dur":2.8,"from":0,"to":1,"note":"100 random airports close (the share shown follows its end)"},{"t":173.2,"on":"sound","what":"cue","name":"patter","opt":{"dur":2.8,"gain":0.35},"note":"100 random airports close"},{"t":176,"on":"camera","what":"globe","ll":[44,375,1.7,33,0]},{"t":180.8,"on":"world_rnd","what":"ramp","dur":1,"from":1,"to":0,"note":"and open again"},{"t":184,"on":"panel","what":"line","line":"robustness.central"},{"t":184.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":0,"to":1,"note":"the most central close, 25 at a time (the share shown follows each end)"},{"t":184.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":1},"note":"the most central, 25 at a time"},{"t":185.7,"on":"camera","what":"globe","ll":[47,369,1.12,43,0],"note":"close: Europe's hubs go dark"},{"t":185.7,"on":"world_sun","what":"key","v":-593},{"t":187.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":1,"to":2},{"t":187.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.94}},{"t":190.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":2,"to":3},{"t":190.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.89}},{"t":193.8,"on":"world_tgt","what":"ramp","dur":2.2,"from":3,"to":4},{"t":193.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.84}},{"t":196.8,"on":"camera","what":"globe","ll":[46,367,1.25,41,-4]},{"t":197.2,"on":"world_sun","what":"key","v":-600,"note":"before dawn"},{"t":197.2,"on":"world_sunl","what":"key","v":2},{"t":197.2,"on":"panel","what":"line","line":"robustness.price"},{"t":198.3,"on":"world_dim","what":"ramp","dur":8.3,"from":0.4,"to":0.1},{"t":198.3,"on":"world_cloud","what":"ramp","dur":8.3,"from":0.4,"to":0.4},{"t":201.2,"on":"world_route_a","what":"ramp","dur":1.4,"from":0.8,"to":0,"note":"what is left of the network goes out"},{"t":202.6,"on":"panel","what":"line","line":"outro.h","dur":60,"note":"the recap's lines stay (dur past the story's end): the last picture keeps its way into explore mode"},{"t":202.6,"on":"world_routes","what":"ramp","dur":0.2,"from":1,"to":0},{"t":202.6,"on":"world_tgt","what":"ramp","dur":1.2,"from":4,"to":0,"note":"every airport opens again"},{"t":202.8,"on":"sound","what":"cue","name":"rise","opt":{"dur":3.6,"gain":0.5},"note":"every airport opens again"},{"t":203.2,"on":"world_route_a","what":"ramp","dur":1,"from":0,"to":0.8,"note":"as bright as explore mode has them"},{"t":203.2,"on":"world_routes","what":"ramp","dur":8.6,"from":0,"to":1,"note":"and the network weaves in again, whole"},{"t":203.4,"on":"panel","what":"line","line":"outro.concepts","dur":60},{"t":203.5,"on":"camera","what":"globe","ll":[41,354,1.95,28,0]},{"t":203.5,"on":"world_sun","what":"key","v":-618,"note":"sunrise again"},{"t":204.6,"on":"panel","what":"line","line":"outro.turn","dur":60},{"t":205.4,"on":"panel","what":"line","line":"outro.go","dur":60},{"t":206.2,"on":"panel","what":"line","line":"outro.credits","dur":60},{"t":209.6,"on":"camera","what":"globe","ll":[32,330,2.8,12,0]},{"t":209.6,"on":"world_sun","what":"key","v":-648},{"t":216,"on":"camera","what":"globe","ll":[26,318,3.2,0,0],"note":"the end: explore mode's first view"},{"t":216,"on":"world_sun","what":"key","v":-662.8,"note":"explore mode's first light (engine/e4_explore.js: the clock's first value)"},{"t":216,"on":"world_sunl","what":"key","v":12}],"fp":"2e0af267","narration":{"sync":[[0,0],[4,3.6],[16.8,11],[18,12.2],[30,18.5],[38.8,26],[40,27.2],[46,29.6],[50,36],[56,41],[61.8,48],[63,49.2],[66,51],[74,57.2],[77.8,68],[79,69.2],[95,74.4],[104.8,86],[106,87.2],[111,90],[121,107.6],[122,109.4],[137.8,116],[139,117.2],[145,122],[150,128.6],[158,134.8],[166.8,142],[168,143.2],[179.8,166],[181,167.2],[189,172],[197,176],[203,184],[210,196],[213,197.2],[220,204.6],[231.4,216]],"ends":{"title":17.15,"nodes":39.3,"edges":62.25,"degree":77.7,"hubs":105.6,"paths":137.4,"communities":180.55,"robustness":219.3}}};
 
 // ================================================================= TEXT ==
 // the story's words by key and language: src/text.json, pasted by the build (tools/engine/SPEC.md, "Translations as data (T1)")
@@ -2741,7 +3074,7 @@ const SET_ORDER = ['world'];
 // The globe's options (tools/engine/SPEC.md, "The globe parts"): explore mode's first view, [lat, lon, height over the
 // surface in radii, tilt, heading], where the story ends (timeline.json's last camera event); the heights a page's wheel
 // and a pinch allow; how near and far the globe comes in a headset. The rest of its look is the set's own
-const GLOBE = globeOptions({ explore: [26, -55, 2.9, 0, 0], zoom: [0.3, 5] });
+const GLOBE = globeOptions({ explore: [26, 318, 3.2, 0, 0], zoom: [0.05, 5] });
 //#use globeOptions globeShows globeXYZ globeLL globeKm globePose
 // The world's clock (seconds), for what moves by itself: the planes, the clouds, the sea. In the story it is the
 // recording's, not the story's own, which is stretched to the voice (up to eight times faster in one place than in
@@ -2756,13 +3089,15 @@ function updateSets(S, t, dt, story) {
 // The camera on a page: the story's view carries its globe view whole (storyCam: v[12] to v[16]), explore mode's has the
 // tilt and the heading in orbit.cur[6] and [7]. Where the screen is narrow (GL.fit over 1) the camera stands back: from
 // the whole globe by the distance to its middle, so all of it still fits, but close to the ground only by the height, or a
-// phone would never see a place from near by
+// phone would never see a place from near by. Near the ground explore mode's view stands on the land it looks at and
+// leans no farther than the mountains allow (HAND: engine/e4_explore.js)
 const _acC = [0, 0, 0, 0, 0];
 function applyCamera(v) {
   const c = _acC, x = v === EXV;
   if (v.length > 16 && !x) for (let k = 0; k < 5; k++) c[k] = v[12 + k];
-  else { c[0] = v[1]; c[1] = v[0] - 90; c[2] = v[2] - 1; c[3] = x ? orbit.cur[6] || 0 : 0; c[4] = x ? orbit.cur[7] || 0 : 0; }
+  else { c[0] = v[1]; c[1] = v[0] - 90; c[2] = v[2] - 1; c[3] = x ? Math.min(orbit.cur[6] || 0, HAND.free) : 0; c[4] = x ? orbit.cur[7] || 0 : 0; }
   const f = GL.fit || 1, { C, T, up } = globePose(c[0], c[1], c[2] * f + (f - 1) * smooth((c[2] - 0.9) / 1.6), c[3], c[4]);
+  if (x) { C.addScaledVector(T, HAND.g); T.multiplyScalar(1 + HAND.g); }
   GL.camera.position.copy(C); GL.camera.up.copy(up); GL.camera.lookAt(T);
 }
 //#from e3_story
@@ -2911,9 +3246,10 @@ function storyItems() { for (const it of ST.items) it.grow = Array.from(it.sec.q
 // ------------------------------------------------------ what is worked out --
 // The long flight, Ushuaia to Tiksi, on the recording's clock (seconds): it takes off as the voice names it and
 // lands while the voice draws the lesson from it; each leg as long as its arc asks, a short stop between two. The big
-// plane's camera flies with it: over the place it has reached, behind it (heading: this share of the way it flies),
-// leaning back, higher over a longer leg
-const FLY = { from: 109.6, to: 126.6, stop: 0.3, heading: 0.42, tilt: [54, 42], height: [0.5, 0.68] };
+// plane's camera flies with it: from behind (heading: this share of the way it flies), leaning back, higher over a longer
+// leg, looking past the plane (ahead: this share of its height, along the view), which so stands a third from the
+// picture's foot with the way before it in view
+const FLY = { from: 109.4, to: 130.4, stop: 0.3, heading: 0.3, tilt: [48, 40], height: [0.66, 0.75], ahead: 0.17 };
 // how far along a leg the plane is (0 to 1) at shares of its time
 const FLY_PACE = [[0, 0], [0.15, 0.07], [0.85, 0.93], [1, 1]];
 // the way from a to b [lat, lon] at share s: the place, and the bearing there (degrees from north, eastward)
@@ -2929,16 +3265,19 @@ function storyTimed() {
   const W = GL.sets.world, { code, city, deg, btwRank } = NET, p = FACTS.path, L = p.length - 1;
   const tower = (c, words, a, b, cls) => label('world', W.at(A(c), true), `<b>${c}</b>${words}`, a, b, cls);
   // the towers named as they grow: Europe's by their routes, then North America's; by their rank once they show betweenness
-  tower('AMS', deg[A('AMS')], C.degree.a + 4.4, C.degree.a + 14.6, 'amb');
-  ['FRA', 'CDG', 'IST', 'LHR'].forEach((c, k) => tower(c, deg[A(c)], C.degree.a + 8 + 0.4 * k, C.degree.a + 14.2, 'amb'));
-  ['ATL', 'ORD'].forEach((c, k) => tower(c, deg[A(c)], C.hubs.a + 1.4 + 0.3 * k, C.hubs.a + 7.4, 'amb'));
-  ['CDG', 'FRA', 'ATL'].forEach((c, k) => tower(c, '#' + btwRank[A(c)], C.betweenness.a + 11.2 + 0.6 * k, C.betweenness.a + 15.8, 'grn'));
-  tower('LAX', '#' + btwRank[A('LAX')], C.betweenness.a + 14, C.betweenness.a + 19, 'grn');   // (as the camera comes west)
+  tower('AMS', deg[A('AMS')], C.degree.a + 4, C.hubs.a + 0.6, 'amb');
+  ['FRA', 'CDG', 'IST', 'LHR'].forEach((c, k) => tower(c, deg[A(c)], C.degree.a + 11 + 0.8 * k, C.hubs.a + 0.4, 'amb'));
+  ['ATL', 'ORD'].forEach((c, k) => tower(c, deg[A(c)], C.hubs.a + 2.4 + 0.4 * k, C.hubs.a + 8, 'amb'));
+  // (Atlanta twice: its routes, then, as its tower sinks, its rank)
+  tower('ATL', deg[A('ATL')], C.betweenness.a + 3.6, C.betweenness.a + 6.6, 'amb');
+  tower('ATL', '#' + btwRank[A('ATL')], C.betweenness.a + 9.6, C.betweenness.a + 17.6, 'grn');
   label('world', W.at(A('ANC'), true), T('lbl.anc', btwRank[A('ANC')], deg[A('ANC')]), C.betweenness.a + 18.8, C.betweenness.b - 0.8, 'grn');
   // the long flight's legs: the path's param (GLIDE), a label and a tone as each airport is reached, the camera's way
   const ang = p.slice(0, -1).map((i, k) => legAngle(i, p[k + 1])), w = ang.map(x => 0.25 + Math.pow(x, 0.8)), sw = w.reduce((x, y) => x + y, 0);
   const secs = FLY.to - FLY.from - FLY.stop * (L - 1), out = C.paths.b - 1.2;
   let r = FLY.from;
+  // (when London to New York is drawn, by the set's clock: its plane has landed then, and flies back)
+  const ex = tlAt('world_ex', { from: 0, to: 1 }); if (ex && 'world_ex_t' in DEF) key('world_ex_t', 0, narrT(ex.t + ex.dur));
   ST.hopEnds = [];
   label('world', W.at(p[0]), `<b>${code[p[0]]}</b>${esc(city[p[0]])}`, storyT(r) - 1.2, out, 'vio');
   sfxCue(storyT(r) - 1, 'pick', 'world', code[p[0]]);
@@ -2949,14 +3288,17 @@ function storyTimed() {
     ST.hopEnds.push(t1);
     label('world', W.at(j), `<b>${code[j]}</b>${esc(city[j])}`, t1 - 0.2, out, 'vio');
     sfxCue(t1, 'step', 'world', code[j], { pitch: Math.pow(2, 2 * k / 12), gain: 0.5, seq: true });
-    for (const s of long ? [0.15, 0.32, 0.5, 0.68, 0.85] : [0.2, 0.5, 0.8]) {
-      // (near its end the view already turns towards the next leg)
-      const c = flyAt(i, j, 0.07 + 0.86 * (s - 0.15) / 0.7), to = s > 0.7 && k < L - 1 ? (c.to + flyAt(j, p[k + 2], 0.05).to) / 2 : c.to, e = long ? 1 - Math.abs(2 * s - 1) : 1;   // (e: how far up into the leg's own height)
-      globeCam(TLX.wp, storyT(r + d * s), [c.lat, c.lon, FLY.height[0] + FLY.height[1] * ang[k] * (0.4 + 0.6 * e), FLY.tilt[0] + (FLY.tilt[1] - FLY.tilt[0]) * (long ? e : 0), to * FLY.heading]);
-    }
+    // (looking past the plane at place c, the view turned by to, e: how far up into the leg's own height)
+    const cam = (t, c, to, e) => {
+      const h = FLY.height[0] + FLY.height[1] * ang[k] * (0.4 + 0.6 * e), he = to * FLY.heading, a = FLY.ahead * h / D2R;
+      globeCam(TLX.wp, storyT(t), [Math.min(c.lat + a * Math.cos(he * D2R), 78), c.lon + a * Math.sin(he * D2R) / Math.cos(c.lat * D2R), h, FLY.tilt[0] + (FLY.tilt[1] - FLY.tilt[0]) * (long ? e : 0), he]);
+    };
+    for (const s of long ? [0.15, 0.32, 0.5, 0.68, 0.85] : [0.2, 0.5, 0.8]) { const c = flyAt(i, j, 0.07 + 0.86 * (s - 0.15) / 0.7); cam(r + d * s, c, c.to, long ? 1 - Math.abs(2 * s - 1) : 1); }
+    // (it lands: the view with it, turning towards the next leg)
+    if (k < L - 1) { const c = flyAt(i, j, 0.99); cam(r + d + FLY.stop / 2, c, (c.to + flyAt(j, p[k + 2], 0.05).to) / 2, long ? 0 : 0.4); }
     r += d + FLY.stop;
   });
-  globeCam(TLX.wp, storyT(FLY.from - 1.6), [NET.lat[p[0]] + 1, NET.lon[p[0]], 0.42, 52, 24]);
+  globeCam(TLX.wp, storyT(FLY.from - 1.4), [NET.lat[p[0]] + 5, NET.lon[p[0]] + 1, 0.55, 52, 12]);
   // the share of pairs still connected as airports close (updateStoryDOM): what it was until the random closures' ramp
   // ends, then each ramp's end brings its number (a step whose ramp a copy took out is left out)
   const end = e => (e ? e.t + e.dur : null), pct = TLX.lines.get('robustness.pct'), R = FACTS.rob;
@@ -3060,14 +3402,14 @@ const XDEF = {
   hubsBy: { first: 'deg', kind: 'str', in: ['deg', 'btw'] },
   color: { first: 'plain', kind: 'str', in: COLORS.map(c => c[0]), set: v => setView('color', v), param: v => ({ world_wdeg: +(v === 'deg'), world_wbtw: +(v === 'btw'), world_wcomm: +(v === 'comm') }) },
   pillars: { first: 'off', kind: 'str', in: TOWERS.map(c => c[0]), set: v => setView('pillars', v), param: v => ({ world_degh: +(v === 'deg'), world_btwh: +(v === 'btw') }) },
-  routes: { first: 0.65, kind: 'num', num: { label: () => T('bar.routes'), min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
+  routes: { first: 0.8, kind: 'num', num: { label: () => T('bar.routes'), min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
   iso: { first: -1, kind: 'int', ok: k => k >= -1 && k < COMM_NAMES.length, set: k => { X.iso = k; updateExtraLabels(); }, param: 'world_iso' },
-  hour: { first: 13.25, kind: 'num', num: { label: () => T('g.hour'), min: 0, max: 24, step: 0.25, col: '#ffb43b', text: clockName } },
+  hour: { first: 8.25, kind: 'num', num: { label: () => T('g.hour'), min: 0, max: 24, step: 0.25, col: '#ffb43b', text: clockName } },
   day: { first: 233, kind: 'int', ok: d => d >= 1 && d <= 366 },
-  clouds: { first: true, kind: 'bool', toggle: () => T('g.clouds'), param: 'world_cloud' },
+  clouds: { first: true, kind: 'bool', toggle: () => T('g.clouds'), param: v => ({ world_cloud: v ? 0.4 : 0 }) },
   planes: { first: true, kind: 'bool', toggle: () => T('g.planes'), param: 'world_planes' },
   small: { first: true, kind: 'bool', toggle: () => T('g.life'), param: 'world_life' },
-  focus: { first: false, kind: 'bool', toggle: () => T('g.focus'), param: v => ({ world_dim: v ? 0.75 : 0 }) },
+  focus: { first: false, kind: 'bool', toggle: () => T('g.focus') },
 };
 // the shape of the shared state (the build records it in src/shape.json and refuses a changed shape under the same v)
 const COLLAB_V = 2;
@@ -3079,16 +3421,16 @@ const COLLAB_V = 2;
 //#use chip cap buildExplore setTurn showTab pickTab sceneRows
 //#use PANE_ACT paneWords paneRows~2 ctlRow paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter
 //#use _rc pickAt
-// the explore camera: a view [az, el, dist, 0, 0, 0] with the globe view's tilt and heading in cur[6] and cur[7]; the
-// page's zoom, explore mode opened from the story's camera, its view in a shared room
-//#use orbit~2 orbitStep~2 orbitZoom globeOrbitFrom collabView~3 collabSetView~3
+// the explore camera: a view [az, el, dist, 0, 0, 0] with the globe view's tilt and heading in cur[6] and cur[7]; explore
+// mode opened from the story's camera, its view in a shared room (how the hands move it: "the globe in hand", below)
+//#use orbit~2 globeOrbitFrom collabView~3 collabSetView~3
 //#use renderAll~2
 // what the panes' rows draw with: the search and its suggestions, numbers, lists, the bar, the curve, the path's two ends
 //#use searchBox attachSuggest statsHtml~2 itemAttrs listHtml segHtml plotHtml endsHtml
 // each person's own beside the shared state: the path found (path, its count of equally short routes, or why none: pathErr),
-// when it and the picked airport's routes began to draw (pathT, selT), a query that matched no airport (qMiss); the Paths
-// tab's ends being picked are XR.pf, XR.pt and XR.pick (engine/e5_xr.js)
-const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null };
+// when it and the picked airport's routes began to draw (pathT, selT), a query that matched no airport (qMiss), whether
+// the towers up are the Hubs tab's own doing (tabLook); the Paths tab's ends being picked are XR.pf, XR.pt and XR.pick (engine/e5_xr.js)
+const X = { tab: 'airport', scene: 'world', ctl: {}, t0: 0, ...xFirst(), path: null, count: 0, pathErr: null, pathT: 0, selT: 0, qMiss: null, tabLook: false };
 const PERM = permutation(7);
 let removed = new Uint8Array(NET.N);
 const commColor = k => 'rgb(' + COMM_COLORS[k].map(v => Math.round(v * 255)).join(',') + ')';
@@ -3103,10 +3445,12 @@ const SLOW = { world_sun: 1.6, world_sunl: 1.6, world_dim: 2.5, world_cloud: 2.5
 const PATH_OFF = new Set(['hubs', 'communities']);
 // what XDEF's fields cannot say as one param each: every airport and route there, the closures shown, the path and the
 // picked airport's routes drawing themselves from the moment they were found (the routes put out while the Paths tab shows
-// a path), the lines stepping back behind a path, and the sun where the clock puts it, reached the short way round
+// a path), the lines stepping back behind a path, the Earth stepping back a little behind what is chosen (not near the
+// ground, which one came down to see; further with Focus on the network), and the sun where the clock puts it, reached the
+// short way round
 function exploreMore(tg) {
   const now = performance.now(), path = X.path && X.tab === 'path', s = AIRPORTS3D_DATA.sun(X.day, X.hour);
-  Object.assign(tg, { world_nodes: 1, world_routes: 1, world_xrm: 1, world_x: 1, world_focus: path ? 1 : 0, world_route_a: X.routes * (path ? 0.3 : 1),
+  Object.assign(tg, { world_nodes: 1, world_routes: 1, world_xrm: 1, world_x: 1, world_focus: path ? 1 : 0, world_dim: X.focus ? 0.6 : (X.sel >= 0 || path || X.color !== 'plain' || X.pillars !== 'off' ? 0.28 : 0.1) * (XR.on ? 1 : smooth((orbit.cur[2] - 1.1) / 0.8)), world_route_a: X.routes * (path ? 0.3 : 1),
     world_path: X.path && !PATH_OFF.has(X.tab) ? clamp((now - X.pathT) / 700, 0, X.path.length - 1) : 0, world_selp: X.sel >= 0 && !path ? clamp((now - X.selT) / 1400, 0, 1) : 0,
     world_sun: XS.world_sun + (((s[0] - XS.world_sun) % 360) + 540) % 360 - 180, world_sunl: s[1] });
 }
@@ -3145,12 +3489,24 @@ function runQuery(q) {
 // Each setter with ui false (a shared room's state arriving) changes its own field and redraws, nothing more; picked by
 // hand (ui true) it also sounds, and flies the camera to what it picked
 function setView(name, v) {
-  X[name] = v;
+  X[name] = v; X.tabLook = false;
   renderPane('bar'); updateExtraLabels();
 }
 const setRoutes = v => { X.routes = clamp(Math.round(v * 20) / 20, NUM.routes.min, NUM.routes.max); renderPane('bar'); };
-function setHubsBy(b) { X.hubsBy = b; X.pillars = b; X.color = b; renderAll(); updateExtraLabels(); }
-function toggleIso(k) { X.iso = X.iso === k ? -1 : k; if (X.iso >= 0) sfxAct('grow', null, null, { dur: 1.5, pitch: 0.7 }); X.color = 'comm'; renderAll(); updateExtraLabels(); }
+function setHubsBy(b) { X.tabLook = X.tabLook || X.pillars === 'off'; X.hubsBy = b; X.pillars = b; X.color = b; renderAll(); updateExtraLabels(); }
+// (shown alone, a community is flown to: the middle of its airports, from as far as most of them lie apart; the small ones
+// together are everywhere, so the view stays)
+function toggleIso(k) {
+  X.iso = X.iso === k ? -1 : k; X.color = 'comm';
+  if (X.iso >= 0) {
+    sfxAct('grow', null, null, { dur: 1.5, pitch: 0.7 });
+    const c = [0, 0, 0], own = [];
+    for (let i = 0; i < NET.N; i++) if (NET.comm[i] === k) { own.push(i); for (let j = 0; j < 3; j++) c[j] += NET.P[3 * i + j] * NET.deg[i]; }
+    const m = globeLL(c), far = own.map(i => globeKm(m[0], m[1], NET.lat[i], NET.lon[i]) / 6371).sort((a, b) => a - b)[Math.floor(own.length * 0.85)];
+    if (k !== 9) flyTo(clamp(m[0], -60, 62), m[1], clamp(0.5 + 2.6 * Math.sin(Math.min(far, 1.2)), 0.7, 2.6), 14);
+  }
+  renderAll(); updateExtraLabels();
+}
 const neighbours = i => Array.from(NET.adj.subarray(NET.adjS[i], NET.adjS[i + 1]));
 // the airport picked, its routes lit (the ones the closures leave)
 function selLight(i) {
@@ -3165,13 +3521,16 @@ function selectAirport(i, ui = true, tab = true) {
   selLight(i);
   if (i >= 0 && ui) {
     sfxAct('pick', 'world', NET.code[i]);   // (sound effects: an airport picked)
-    flyTo(NET.lat[i], NET.lon[i], clamp(orbit.cur[2] - 1, 0.9, 1.9), 34);
+    // (from near the ground it stays near, a little higher for one far away; else from where most of its routes show)
+    const h = orbit.cur[2] - 1, far = globeKm(orbit.cur[1], orbit.cur[0] - 90, NET.lat[i], NET.lon[i]) / 6371;
+    flyTo(NET.lat[i], NET.lon[i], h < 0.5 ? Math.max(h, 0.07 + 0.43 * smooth(far / 0.8)) : clamp(h, 1, 1.5), 30);
     if (tab && X.tab !== 'airport' && X.tab !== 'path') pickTab('airport');
   }
   renderAll(); updateExtraLabels();   // (the picked airport's label, and the hubs' labels that skip it; a room's sel too)
 }
-// the shortest path from s to t (-1: an end not found), worked out with the closures; the Paths tab's ends follow it
-function runPath(s, t, ui = true, draw = true) {
+// the shortest path from s to t (-1: an end not found), worked out with the closures; the Paths tab's ends follow it; fly:
+// the view goes to it
+function runPath(s, t, ui = true, draw = true, fly = ui) {
   const before = X.path ? X.path.join() : '';
   X.pathErr = null;
   // (why none, as the key of its words: the Paths tab says it in the language on show)
@@ -3191,14 +3550,14 @@ function runPath(s, t, ui = true, draw = true) {
     for (let k = 0; k < L; k++) sfxAct('step', 'world', NET.code[X.path[k + 1]], { delay: 0.14 * k, force: true, pitch: Math.pow(2, 2 * k / 12), gain: 0.6 });
     sfxAct('ping', 'world', NET.code[X.path[L]], { delay: 0.14 * L + 0.05 });
   }
-  if (ui && X.path) {
+  if (fly && X.path) {
     // (the middle of its airports, from as far as they lie apart)
     const c = [0, 0, 0];
     X.path.forEach(i => { for (let k = 0; k < 3; k++) c[k] += NET.P[3 * i + k]; });
     const m = globeLL(c);
     let far = 0;
     X.path.forEach(i => { far = Math.max(far, globeKm(m[0], m[1], NET.lat[i], NET.lon[i]) / 6371); });
-    flyTo(m[0], m[1], clamp(0.5 + 3 * Math.sin(Math.min(far, 1.4)), 0.7, 3.4), 26 * (1 - smooth(far / 0.9)));
+    flyTo(m[0], m[1], clamp(0.35 + 3 * Math.sin(Math.min(far, 1.4)), 0.4, 3.3), 30 * (1 - smooth(far / 0.9)));
   }
   if (draw) { renderAll(); updateExtraLabels(); }
 }
@@ -3228,7 +3587,7 @@ function updateClosures(ui = true) {
   if (ui) { if (n1 > n0) sfxAct('knock'); else if (n1 < n0) sfxAct('rise', null, null, { dur: 1 }); }
   if (APP.mode === 'explore') GL.sets.world.closed(removed);   // (the story shows none: enterExplore sets these)
   if (X.sel >= 0) selLight(X.sel);
-  if (X.pathEnds) runPath(X.pathEnds[0], X.pathEnds[1], ui, false);
+  if (X.pathEnds) runPath(X.pathEnds[0], X.pathEnds[1], ui, false, false);   // (the view stays on what closes)
   renderAll(); updateExtraLabels();
 }
 // the clock and the day as they are this moment (UTC), so the sun stands where it does
@@ -3391,7 +3750,7 @@ const PANES = {
       { sub: T('cl.sub'), lines: 2 },
       { chips: MODES.map(([m, n]) => ({ id: 'cm:' + m, label: n(), on: X.closeMode === m, act: () => setClosures(m, X.closeK, X.closed) })), ...B },
       { num: 'closeK' },
-      { chips: [-10, -1, 1, 10].map(d => ({ id: 'k' + (d > 0 ? '+' : '') + d, label: (d > 0 ? '+' : '−') + Math.abs(d), act: () => setNum('closeK', X.closeK + d) })), only: 'xr', px: 22, h: 52 },
+      { chips: [-10, -1, 1, 10].map(d => ({ id: 'k' + (d > 0 ? '+' : '') + d, label: (d > 0 ? '+' : '−') + Math.abs(d), act: () => setNum('closeK', X.closeK + d) })), px: 22, h: 52 },
       { big: (r.pairs * 100).toFixed(1) + '%', col: r.pairs > 0.9 ? 'green' : r.pairs > 0.7 ? 'amber' : 'red', h: 72 },
       { sub: T('cl.pairs'), lines: 1 },
       { stats: [[T('cl.lcc'), `${(r.lcc * 100).toFixed(1)}%`, T('cl.lcc.note')], [T('cl.lost'), num(r.lost), T('cl.of', num(NET.E))]], only: 'page' },
@@ -3422,11 +3781,15 @@ const PANES = {
   ],
 };
 // a tab picked by hand, once shown (pickTab): the headset's keyboard closes, the look the tab talks about (the hubs'
-// towers and colour, the communities' colour, the closures' none), and no community isolated outside its tab (the Globe
-// tab changes nothing: it is about the same view's light); a shared room's tab arriving (collabApply) brings its look
+// towers and colour, taken down again by the next tab if they were not asked for in the bar; the communities' colour, the
+// closures' none), and no community isolated outside its tab (the Globe tab changes nothing: it is about the same view's
+// light); a shared room's tab arriving (collabApply) brings its look. A tab about every airport at once, picked on a page
+// from near the ground, goes back up to where the network shows
 function tabPicked(k) {
   XR.kbd.open = false;
-  if (k === 'hubs' && X.pillars === 'off') { X.pillars = X.hubsBy; X.color = X.hubsBy; }
+  if (X.tabLook && k !== 'hubs' && k !== 'globe') { X.tabLook = false; X.pillars = 'off'; if (X.color === X.hubsBy) X.color = 'plain'; }
+  if (k === 'hubs' && X.pillars === 'off') { X.pillars = X.hubsBy; X.color = X.hubsBy; X.tabLook = true; }
+  if (!XR.on && orbit.cur[2] < 2.1 && (k === 'closures' || PATH_OFF.has(k))) flyTo(orbit.to ? orbit.to[1] : orbit.cur[1], (orbit.to || orbit.cur)[0] - 90, k === 'hubs' ? 1.5 : 2.1, k === 'hubs' ? 34 : 14);
   if (k === 'communities') X.color = 'comm';
   if (k === 'closures' && X.color === 'comm') X.color = 'plain';
   if (k !== 'communities' && k !== 'globe') X.iso = -1;
@@ -3438,7 +3801,7 @@ function updateExtraLabels() {
   LBL.extra = [];
   const add = (i, html, cls) => {
     const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '', p = [0, 0, 0];   // (p: its place, kept)
-    LBL.extra.push({ kind: 'extra', el, set: 'world', i, h: true, at: () => GL.sets.world.top(i, true, 0.006, p), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
+    LBL.extra.push({ kind: 'extra', el, set: 'world', i, h: true, at: () => GL.sets.world.top(i, true, 0.006 * clamp((orbit.cur[2] - 1) / 0.9, 0.15, 1), p), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
   };
   const { code, city, deg } = NET;
   if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).filter(i => X.iso < 0 || NET.comm[i] === X.iso).slice(0, 8).forEach(i => {
@@ -3449,53 +3812,182 @@ function updateExtraLabels() {
 }
 
 // ------------------------------------------------------- the globe in hand --
-// fly the explore camera to look at [lat, lon] from height h over the surface, leaning back by tilt (none in a headset, where
-// the globe itself is turned to you)
+// The view in explore mode is orbit.cur: [lon + 90, lat, 1 + height, 0, 0, 0, tilt, heading]. On a page the pointer holds the
+// ground: a drag keeps the place that was gripped under it, whatever the height, the lean and the heading, and let go on
+// the move the globe turns on and comes to rest; the wheel and a pinch come down towards what is under the pointer, down to
+// GLOBE.zoom[0] over the ground; the arrow keys, + and - do the same. As the view comes down it leans back by itself
+// (leanAt), so that near the ground the horizon and the mountains show.
+// HAND: the ground held (on; the pointer's x, y; the place's lat, lon), the turn's speed (vo, vl: degrees a second in
+// longitude and latitude, measured while dragging, then dying away), the height the wheel asks for (z, its logarithm; null:
+// none), the keys down, eased (kx, ky, kz), what the land under the view asks of it (handGround: g, free, k) and the view a
+// frame ago
+const HAND = { on: false, x: 0, y: 0, lat: 0, lon: 0, drag: false, vo: 0, vl: 0, z: null, keys: {}, kx: 0, ky: 0, kz: 0, g: 0, free: 90, k: 1, at: 0, o0: 0, l0: 0 };
+const near180 = d => ((d % 360) + 540) % 360 - 180;
+// how far the view leans back by itself at height h: upright over the whole globe, near the horizon at the ground
+const leanAt = h => 70 * clamp(1 - Math.log(h / GLOBE.zoom[0]) / Math.log(2.8 / GLOBE.zoom[0]), 0, 1);
+const LEAN_MAX = 76;
+// everything the hands were doing stops (a flight begins, the story comes back)
+function handStop() { Object.assign(HAND, { on: false, vo: 0, vl: 0, z: null, kx: 0, ky: 0, kz: 0 }); }
+// fly the explore camera to look at [lat, lon] from height h over the surface, leaning back by tilt or as far as that height
+// does by itself (none in a headset, where the globe itself is turned to you). A far flight climbs on its way (hop), so that
+// the globe is seen to turn, and takes longer
 function flyTo(lat, lon, h, tilt) {
-  const c = orbit.cur, to = globeToView([lat, lon, h]).concat([XR.on ? 0 : tilt || 0, 0]);
-  to[0] += 360 * Math.round((c[0] - to[0]) / 360);
-  Object.assign(orbit, { from: c.slice(), to, t0: performance.now(), fast: false });
+  handStop();
+  const c = orbit.cur, xr = XR.on, to = globeToView([lat, lon, h]).concat([xr ? 0 : Math.max(tilt || 0, leanAt(h)), 0]);
+  c[7] = near180(c[7] || 0);
+  to[0] = c[0] + near180(to[0] - c[0]);
+  const h0 = Math.max(c[2] - 1, 1e-3), a = Math.hypot(to[1] - c[1], (to[0] - c[0]) * Math.cos((to[1] + c[1]) / 2 * D2R)) * D2R;
+  const hop = xr ? 0 : Math.max(0, Math.log(Math.min(3, 0.03 + 1.6 * a)) - Math.log(h0 * h) / 2);
+  Object.assign(orbit, { from: c.slice(), to, t0: performance.now(), fast: false, hop, dur: xr ? 1.4 : clamp(0.9 + 0.7 * a + 0.3 * Math.abs(Math.log(h / h0)) + 0.3 * hop, 1, 3.6) });
 }
-// a page's drag by dx, dy pixels turns the globe under the pointer, whichever way the view heads: slower near the ground,
-// a pixel as many degrees as it covers there
-function orbitDrag(dx, dy) {
-  const c = orbit.cur, k = 0.063 * (c[2] - 1) * 500 / Math.max(300, window.innerHeight), a = (c[7] || 0) * D2R, ca = Math.cos(a), sa = Math.sin(a);
-  orbit.to = null;
+// a flight's step (the height on a log scale, its climb on the way; written into orbit.cur, no new array a frame); with none,
+// on a page, what the hands left moving
+function orbitStep(now) {
+  const c = orbit.cur, dt = clamp((now - HAND.at) / 1000, 0, 0.1); HAND.at = now;
+  if (!XR.on) handGround(dt);
+  if (!orbit.to) { if (!XR.on) handStep(dt); return; }
+  const x = smooth((now - orbit.t0) / ((orbit.fast ? 0.25 : orbit.dur) * 1000)), f = orbit.from, t = orbit.to;   // fast: a view from the room
+  const up = XR.on || orbit.fast ? 0 : 4 * x * (1 - x), hop = up * (orbit.hop || 0);   // (up: how far into its climb, more upright the higher it goes)
+  for (let k = 0; k < f.length; k++) if (k !== 2) c[k] = (f[k] + ((t[k] || 0) - f[k]) * x) * (k === 6 ? 1 - 0.8 * up * Math.min(1, orbit.hop || 0) : 1);
+  const a = Math.log(Math.max(f[2] - 1, 1e-3)), b = Math.log(Math.max(t[2] - 1, 1e-3));
+  c[2] = 1 + Math.exp(a + (b - a) * x + hop);
+  if (x >= 1) { orbit.to = null; orbit.fast = false; orbit.hop = 0; }
+}
+// what the land asks of a view near it, each eased, none of it far out: how much higher the view stands (g: on the land it
+// looks at, higher still where the eye would come too near a mountain), how far it may lean before a mountain on the way
+// stands before the place looked at (free, degrees); applyCamera reads both. And the lit routes drawn thinner the nearer
+// one is (k), or they would fill the picture
+const _hgP = [0, 0, 0];
+function handGround(dt) {
+  const c = orbit.cur, h = c[2] - 1, w = 1 - smooth((h - 0.3) / 0.7), land = GL.sets.world.W.height, ez = 1 - Math.exp(-dt * 4); let g = 0, free = 90;
+  if (w > 0 && land) {
+    const la = c[1], lo = c[0] - 90, ti = Math.min(c[6] || 0, HAND.free) * D2R, he = (c[7] || 0) * D2R, far = h * Math.sin(ti), eo = Math.max(0.1, Math.cos(la * D2R)) * D2R;
+    // (the land x radians back from the place looked at, towards the eye)
+    const back = x => land(globeXYZ(clamp(la - x * Math.cos(he) / D2R, -89, 89), lo - x * Math.sin(he) / eo, 0, 1, _hgP));
+    const at = back(0); let rise = 0;
+    for (let x = 0.006; x < Math.min(far, 0.2); x *= 1.5) rise = Math.max(rise, (back(x) - x * x / 2 - at) / x);
+    free = Math.max(35, 84 - Math.atan(rise) / D2R);
+    g = w * Math.max(at, back(far) + 0.014 - h * Math.cos(ti) - far * far / 2);
+  }
+  HAND.g += (g - HAND.g) * ez; HAND.free += (free - HAND.free) * ez;
+  const k = clamp(Math.pow(h / 0.9, 0.85), 0.07, 1);
+  if (Math.abs(k - HAND.k) > 0.02 * k || (k === 1 && HAND.k !== 1)) { HAND.k = k; GL.sets.world.hlScale(k); }
+}
+// the ground under a point of the page: its [lat, lon] into _gu, and how steeply it is looked at (1: straight down; 0: the
+// globe's edge or past it)
+const _gu = [0, 0];
+function groundUnder(x, y) {
+  for (let k = 0; k < 3; k++) EXV[k] = orbit.cur[k];
+  applyCamera(EXV); GL.camera.updateMatrixWorld();
+  _m2.set(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1); _rc.setFromCamera(_m2, GL.camera);
+  const o = _rc.ray.origin, d = _rc.ray.direction, R = 1 + HAND.g, b = o.dot(d), q = b * b - o.dot(o) + R * R;
+  if (q <= 0 || b >= 0) return 0;
+  const s = -b - Math.sqrt(q), px = o.x + d.x * s, py = o.y + d.y * s, pz = o.z + d.z * s;
+  _gu[0] = Math.asin(clamp(py / R, -1, 1)) / D2R; _gu[1] = Math.atan2(-pz, px) / D2R;
+  return Math.sqrt(q) / R;
+}
+// the hand on the ground at x, y: it grips what is there (not near the globe's edge or a pole, where a small move would turn
+// the globe far) ...
+function grip(x, y) { HAND.x = x; HAND.y = y; HAND.on = groundUnder(x, y) > 0.3 && Math.abs(_gu[0]) < 78; if (HAND.on) { HAND.lat = _gu[0]; HAND.lon = _gu[1]; } return HAND.on; }
+// ... and the globe is turned until that place is under x, y again (false: it cannot be)
+function keepGrip(x, y) {
+  const c = orbit.cur, o0 = c[0], l0 = c[1];
+  for (let k = 0; k < 5; k++) {
+    if (groundUnder(x, y) < 0.22 || Math.abs(_gu[0]) > 80) { c[0] = o0; c[1] = l0; return false; }
+    const da = HAND.lat - _gu[0], dl = near180(HAND.lon - _gu[1]);
+    c[0] += dl; c[1] = clamp(c[1] + da, -84, 84);
+    if (Math.abs(da) + Math.abs(dl) < 1e-3) break;
+  }
+  return true;
+}
+// turn the globe by dx, dy pixels, whichever way the view heads: as many degrees a pixel as it covers at the view's middle
+function orbitTurn(dx, dy) {
+  const c = orbit.cur, k = 32.9 * (c[2] - 1) / Math.max(300, window.innerHeight), a = (c[7] || 0) * D2R, ca = Math.cos(a), sa = Math.sin(a);
   c[1] = clamp(c[1] + (dy * ca + dx * sa) * k, -84, 84);
   c[0] -= (dx * ca - dy * sa) * k / Math.max(0.2, Math.cos(c[1] * D2R));
 }
-// and with Shift, the right button or two fingers it leans the view back and turns its heading (up to 65 degrees, near the
-// horizon)
+// a drag by dx, dy pixels to x, y: the ground held goes with the pointer; past the globe's edge it turns as it would there
+function orbitDrag(dx, dy, x, y) {
+  orbit.to = null; HAND.z = null;
+  if (HAND.on && keepGrip(x, y)) return;
+  orbitTurn(dx, dy); grip(x, y);
+}
+// and with Shift, the right button or two fingers it leans the view back and turns its heading
 function orbitLean(dx, dy) {
   const c = orbit.cur;
   orbit.to = null;
-  c[6] = clamp((c[6] || 0) - dy * 0.2, 0, 65); c[7] = (c[7] || 0) + dx * 0.2;
+  c[6] = clamp((c[6] || 0) - dy * 0.2, 0, LEAN_MAX); c[7] = (c[7] || 0) + dx * 0.2;
 }
+// the height over the ground set to h, the lean following it (what the hands added to it stays, and fades on the way out,
+// as a heading does)
+function setHeight(h) {
+  const c = orbit.cur, h0 = c[2] - 1, out = h > h0 ? Math.pow(h0 / h, 0.8) : 1;
+  h = clamp(h, GLOBE.zoom[0], GLOBE.zoom[1]);
+  c[6] = clamp(leanAt(h) + ((c[6] || 0) - leanAt(h0)) * out, 0, LEAN_MAX); c[7] = near180(c[7] || 0) * out; c[2] = 1 + h;
+  // (and far out no pole faces you)
+  const over = Math.abs(c[1]) - 84 + 44 * smooth((h - 0.8) / 1.6);
+  if (out < 1 && over > 0) c[1] -= Math.sign(c[1]) * over * (1 - out);
+}
+// a frame of what the hands left moving: the wheel's height reached softly, the place under the pointer kept there; the
+// keys; the globe turning on after a throw
+function handStep(dt) {
+  const H = HAND, c = orbit.cur, K = H.keys;
+  if (H.z !== null) {
+    const l = Math.log(c[2] - 1), d = H.z - l, end = Math.abs(d) < 0.002;
+    setHeight(Math.exp(end ? H.z : l + d * (1 - Math.exp(-dt * 9))));
+    if (H.on && !H.drag) H.on = (d < 0 || c[2] < 1.9) && keepGrip(H.x, H.y);   // (on the way out only near the ground: farther, the globe comes back to the middle)
+    if (end) { H.z = null; if (!H.drag) H.on = false; }
+  }
+  const ez = 1 - Math.exp(-dt * 8), h = c[2] - 1;
+  H.kx += ((K.r || 0) - (K.l || 0) - H.kx) * ez; H.ky += ((K.u || 0) - (K.d || 0) - H.ky) * ez; H.kz += ((K.o || 0) - (K.i || 0) - H.kz) * ez;
+  if (Math.abs(H.kx) + Math.abs(H.ky) > 1e-3) { const v = dt * window.innerHeight * 0.45 * Math.min(1, 1.8 / h); if (K.s) orbitLean(H.kx * 200 * dt, -H.ky * 200 * dt); else orbitTurn(-H.kx * v, H.ky * v); }
+  if (Math.abs(H.kz) > 1e-3) setHeight(h * Math.exp(H.kz * 1.5 * dt));
+  if (dt <= 0) return;
+  if (H.drag) {
+    const e = 1 - Math.exp(-dt * 16);
+    H.vo += ((c[0] - H.o0) / dt - H.vo) * e; H.vl += ((c[1] - H.l0) / dt - H.vl) * e;
+  } else if (H.vo || H.vl) {
+    // (no faster than about a screen's height a second, whatever the height)
+    const most = 45 * Math.min(h, 2.2), v = Math.hypot(H.vo * Math.cos(c[1] * D2R), H.vl), f = v > most ? most / v : 1, e = Math.exp(-dt * 2.8);
+    c[0] += H.vo * f * dt; c[1] = clamp(c[1] + H.vl * f * dt, -84, 84); H.vo *= f * e; H.vl *= f * e;
+    if (v < 0.02 * h) H.vo = H.vl = 0;
+  }
+  H.o0 = c[0]; H.l0 = c[1];
+}
+const HAND_KEYS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', '+': 'i', '=': 'i', '-': 'o', _: 'o' };
 function bindCanvas() {
   const cv = GL.canvas, tip = $('#tip'), pts = new Map();
   let down = null, two = null;
-  // (two fingers: how far apart they are and how high their middle is)
-  const pair = () => { const [a, b] = [...pts.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  // (two fingers: how far apart they are, their middle, the way from one to the other, and how far they have twisted: a
+  // small twist is only a hand's way of pinching)
+  const pair = () => { const [a, b] = [...pts.values()]; return { d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, a: Math.atan2(b[1] - a[1], b[0] - a[0]) / D2R, tw: 0 }; };
   cv.addEventListener('pointerdown', ev => {
     orbit.held = true;
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
     cv.setPointerCapture(ev.pointerId);
-    down = { x: ev.clientX, y: ev.clientY, moved: pts.size > 1, lean: ev.shiftKey || ev.button === 2 };
-    if (pts.size === 2) two = pair();
+    down = { x: ev.clientX, y: ev.clientY, moved: pts.size > 1, lean: ev.shiftKey || ev.button === 2, slop: ev.pointerType === 'touch' ? 9 : 4 };
+    if (APP.mode !== 'explore') return;
+    HAND.vo = HAND.vl = 0; HAND.z = null; HAND.drag = pts.size < 2; HAND.o0 = orbit.cur[0]; HAND.l0 = orbit.cur[1];
+    if (pts.size === 2) { two = pair(); grip(two.x, two.y); } else grip(ev.clientX, ev.clientY);
   });
   cv.addEventListener('pointermove', ev => {
     const explore = APP.mode === 'explore';
     if (pts.has(ev.pointerId) && explore) {
       const p = pts.get(ev.pointerId), dx = ev.clientX - p[0], dy = ev.clientY - p[1];
-      p[0] = ev.clientX; p[1] = ev.clientY;
       if (pts.size === 2 && two) {
-        const q = pair();
-        orbit.to = null; orbitZoom(two[0] / Math.max(1, q[0])); orbitLean(0, q[2] - two[2]);
-        two = q; down.moved = true; return;
+        p[0] = ev.clientX; p[1] = ev.clientY;
+        const q = pair(), t = near180(q.a - two.a);
+        q.tw = two.tw + t; orbit.to = null; down.moved = true;
+        setHeight((orbit.cur[2] - 1) * two.d / q.d);
+        if (HAND.on) HAND.on = keepGrip(q.x, two.y);
+        if (Math.abs(q.tw) > 12) orbit.cur[7] -= t;
+        orbitLean(0, q.y - two.y); grip(q.x, q.y);
+        two = q; return;
       }
-      if (Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4) down.moved = true;
-      if (down.moved) (down.lean ? orbitLean : orbitDrag)(dx, dy);
-      tip.style.opacity = 0;
+      if (!down.moved && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) <= down.slop) return;   // (a click's own shake)
+      p[0] = ev.clientX; p[1] = ev.clientY; down.moved = true;
+      if (down.lean) orbitLean(dx, dy); else orbitDrag(dx, dy, ev.clientX, ev.clientY);
+      cv.style.cursor = 'grabbing'; tip.style.opacity = 0;
       return;
     }
     if (!explore || ev.pointerType === 'touch') { tip.style.opacity = 0; return; }
@@ -3511,8 +4003,15 @@ function bindCanvas() {
   const end = ev => {
     pts.delete(ev.pointerId);
     if (pts.size < 2) two = null;
-    if (APP.mode === 'explore' && down && !down.moved && !down.lean && ev.type === 'pointerup') choosePick(pickAt(ev.clientX, ev.clientY));
-    if (!pts.size) { down = null; orbit.held = false; }
+    HAND.drag = false;
+    if (APP.mode === 'explore' && down) {
+      if (!down.moved && !down.lean && ev.type === 'pointerup') { HAND.vo = HAND.vl = 0; const p = pickAt(ev.clientX, ev.clientY); if (p) choosePick(p); else if (X.tab === 'airport' && X.sel >= 0) { if ($('#q')) $('#q').value = ''; selectAirport(-1); } }
+      // (one finger of two lifted: the other holds the ground from here, without a throw)
+      if (pts.size === 1) { const [x, y] = [...pts.values()][0]; HAND.vo = HAND.vl = 0; HAND.drag = true; HAND.o0 = orbit.cur[0]; HAND.l0 = orbit.cur[1]; grip(x, y); }
+      if (down.lean || ev.type !== 'pointerup') HAND.vo = HAND.vl = 0;
+    }
+    cv.style.cursor = 'grab';
+    if (!pts.size) { down = null; orbit.held = HAND.on = false; }
   };
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
@@ -3521,9 +4020,27 @@ function bindCanvas() {
   cv.addEventListener('wheel', ev => {
     if (APP.mode !== 'explore') return;
     ev.preventDefault();
-    orbit.to = null;
-    orbitZoom(Math.exp(ev.deltaY * 0.0012));
+    orbit.to = null; HAND.vo = HAND.vl = 0;
+    // (a wheel that counts lines or pages; a trackpad's pinch, which comes as small steps with Ctrl)
+    const d = clamp(ev.deltaY * (ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1), -240, 240) * (ev.ctrlKey ? 0.009 : 0.0018);
+    if (HAND.z === null || !HAND.on || Math.hypot(ev.clientX - HAND.x, ev.clientY - HAND.y) > 3) grip(ev.clientX, ev.clientY);
+    HAND.z = clamp((HAND.z === null ? Math.log(orbit.cur[2] - 1) : HAND.z) + d, Math.log(GLOBE.zoom[0]), Math.log(GLOBE.zoom[1]));
+    tip.style.opacity = 0;
   }, { passive: false });
+  // a double click comes down on the place clicked
+  cv.addEventListener('dblclick', ev => {
+    if (APP.mode !== 'explore' || !groundUnder(ev.clientX, ev.clientY)) return;
+    const [la, lo] = _gu, h = clamp((orbit.cur[2] - 1) * 0.4, GLOBE.zoom[0], 1.2); flyTo(la, lo, h, leanAt(h));
+  });
+  // the keys: the arrows turn the globe (with Shift they lean and turn the view), + and - come closer and go back; not while
+  // typing, nor on a control that uses them itself
+  document.addEventListener('keydown', ev => {
+    const k = HAND_KEYS[ev.key]; HAND.keys.s = ev.shiftKey;
+    if (!k || APP.mode !== 'explore' || XR.on || HOST.picking || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest('input, textarea, select, dialog, [role="tab"], [role="slider"]')) return;
+    HAND.keys[k] = 1; orbit.to = null; HAND.z = null; HAND.vo = HAND.vl = 0; ev.preventDefault();
+  });
+  document.addEventListener('keyup', ev => { HAND.keys.s = ev.shiftKey; const k = HAND_KEYS[ev.key]; if (k) HAND.keys[k] = 0; });
+  window.addEventListener('blur', () => { HAND.keys = {}; });
 }
 // What a ray points at (a THREE.Raycaster in world coordinates; the mouse's and a controller's): an airport, as { i }, or
 // null; where it is in the set's frame, on top of its tower (pickPos); its tip (pickText); a press on it (choosePick: in the
@@ -3562,13 +4079,14 @@ function pickSig(out) { out.push(XS.world_degh, XS.world_btwh); }
 //#use globeXR xrOn
 // (the parts the rows of PANES draw with, added by the build: tools/engine/SPEC.md, "The row parts the build adds")
 //#use xrPickSuggestion
-// how large the globe stands (its radius in metres) for a view from d radii off its middle: the shared law, levelling off
-// at three quarters of a metre, so the story's closest views never bring the ground or its planes to your face; with
-// explore mode's towers up (at most 0.4 of the radius) a little under, so none comes nearer than 0.35 m to where you stood
-// as the globe was placed (it hangs 1.25 m off)
+// how large the globe stands (its radius in metres) for a view from d radii off its middle: the shared law, a quarter
+// larger (the whole globe nearly a metre across), levelling off at about two thirds of a metre, so the story's closest
+// views never bring the ground or its planes to your face, nor the globe in front of the panel; with the towers up (at
+// most 0.4 of the radius) a little under, so none comes nearer than 0.35 m to where you stood as the globe was placed (it
+// hangs 1.25 m off)
 const xrSize = d => {
-  const up = APP.mode === 'explore' ? clamp(XS.world_degh + XS.world_btwh, 0, 1) : 0, most = 0.75 - 0.11 * up;
-  return Math.pow(Math.pow(XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(most, -6), -1 / 6);
+  const H = GL.sets.world.W.H, up = clamp(H.deg + H.btw, 0, 1), most = 0.68 - 0.04 * up;
+  return Math.pow(Math.pow(1.25 * XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(most, -6), -1 / 6);
 };
 // the ray ends on the ground: a ball as large as the globe, whatever the view
 const xrHitR = () => 1.02;
@@ -3581,7 +4099,7 @@ xrOn('enter', () => {
   if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; }
   GL.sets.world.hlScale(1.4);
 });
-xrOn('end', () => GL.sets.world.hlScale(1));
+xrOn('end', () => { GL.sets.world.hlScale(1); HAND.k = 1; });
 //#from e6_panels
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
@@ -3653,11 +4171,13 @@ const APP = {
     $('#btnMode').textContent = 'Replay story';
     // carry on from the story's camera (its tilt and heading too: globeOrbitFrom) and look: every airport and route shown,
     // the story's highlights gone, explore's closures and path on the globe
-    globeOrbitFrom(storyT(this.t));
+    globeOrbitFrom(storyT(this.t)); handStop(); HAND.g = 0; HAND.free = 90;
     const S = storyState(storyT(this.t));
     for (const n in DEF) XS[n] = S[n];
     Object.assign(XS, { world_a: 1, world_nodes: 1, world_routes: 1, world_focus: 0 });
     for (const k of ['ex', 'ams', 'anc', 'path']) XS['world_' + k] = 0;
+    // (the airports the story has closed are open at once and the routes weave in again: opening would draw them all in red)
+    if (S.world_rnd + S.world_tgt > 0) XS.world_rnd = XS.world_tgt = XS.world_routes = 0;
     X.t0 = X.pathT = X.selT = performance.now();
     ST.labels.forEach(L => { L.el.style.opacity = 0; L.o = 0; });
     GL.sets.world.onPath(X.path);
@@ -3666,7 +4186,7 @@ const APP = {
     $('#panel').scrollTop = 0;
   },
   enterStory(t) {
-    this.mode = 'story';
+    this.mode = 'story'; handStop(); if (!XR.on) { HAND.k = 1; GL.sets.world.hlScale(1); }
     document.body.classList.remove('exploring');
     $('#btnMode').textContent = 'Explore now';
     GL.sets.world.closed(new Uint8Array(NET.N));
@@ -3686,15 +4206,26 @@ function applyTheme() {
   if (XR.on && !XR.clear) GL.renderer.setClearColor(0x000000, 0);
   else GL.renderer.setClearColor(0x02040a, 1);
 }
+// The page's own look: a soft shade along its foot and a lighter one along its top, over the picture and under the shell's
+// words, since here the bright Earth stands behind the bar (it goes with the story: the shell empties #labels); six tabs in
+// a row on a phone; and the Communities chapter's name in the middle of its tick, as the next one begins too soon after it
+function pageLook() {
+  const el = document.createElement('div');
+  el.style.cssText = 'position: absolute; inset: 0; background: linear-gradient(to top, rgba(2, 4, 10, 0.86), rgba(2, 4, 10, 0.74) 44px, rgba(2, 4, 10, 0.32) 92px, rgba(2, 4, 10, 0) 150px), linear-gradient(to bottom, rgba(2, 4, 10, 0.6), rgba(2, 4, 10, 0.34) 40px, rgba(2, 4, 10, 0) 90px)';
+  $('#labels').prepend(el);
+  for (const b of $('#explore .tabs').children) { b.style.paddingLeft = b.style.paddingRight = 'clamp(4px, 1.2vw, 10px)'; }
+  const name = $('#track .name[data-k="communities"]'); if (name) name.style.transform = 'translateX(-50%)';
+}
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   // the shared start (initStart, initKeys, initPlay): the theme, the buttons, the space bar and the '/' key to the search
   // (SEARCH_KEY), playing or paused, and hp, the address's fields (&t read)
 //#use initStart initKeys initPlay
+  pageLook();
   // the story's path on the globe (explore mode puts its own there: enterExplore)
   GL.sets.world.onPath(ST.path);
   if (hp.has('explore')) {
-    // #airports3d&explore&tab=<tab>&color=<plain|deg|btw|comm>&pillars=<off|deg|btw>&k=<airports closed>&iso=<community>
+    // #airports3d&explore&tab=<airport|path|hubs|communities|closures|globe>&color=<plain|deg|btw|comm>&pillars=<off|deg|btw>&k=<airports closed>&iso=<community>
     // &q=<an airport, or A to B>&hour=<0 to 24, UTC>&dim (the network brought forward)&at=<lat,lon,height,tilt,heading>,
     // &nofly (no flight to a pick, the light and the look there at once)
     APP.enterExplore();
@@ -3702,7 +4233,8 @@ function initEnd() {
     if (!hp.has('t')) orbit.cur = globeToView(GLOBE.explore).concat(GLOBE.explore.slice(3));
     // (the tab alone, as before: pickTab's side effects, the pillars and colour a tab puts on, are for a tab picked by hand;
     // a link says its colour and pillars itself)
-    if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) { showTab(hp.get('tab')); renderAll(); updateExtraLabels(); }
+    const tab = { airports: 'airport', paths: 'path', groups: 'communities' }[hp.get('tab')] || hp.get('tab');   // (as the tabs are written too)
+    if (TABS.some(t => t[0] === tab)) { showTab(tab); renderAll(); updateExtraLabels(); }
     if (COLORS.some(c => c[0] === hp.get('color'))) setView('color', hp.get('color'));
     if (TOWERS.some(c => c[0] === hp.get('pillars'))) setView('pillars', hp.get('pillars'));
     if (hp.get('k')) setNum('closeK', +hp.get('k') || 0);
