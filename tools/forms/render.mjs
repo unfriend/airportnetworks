@@ -4,7 +4,7 @@
 //   node tools/forms/render.mjs <model file> [--only <name>] [--level 0] [--size 420] [--views six|<name,..>] [--clay]
 //        [--both] [--cut <y>] [--near <times nearer>] [--at x,y,z] [--cols 4] --out <file.jpg>
 import { execFileSync } from 'node:child_process';
-import { norm, cross, sub, dot, mad, clamp, lin, D2R } from './math.mjs';
+import { norm, cross, add, sub, mul, dot, mad, clamp, lin, D2R } from './math.mjs';
 import { bounds } from './mesh.mjs';
 import { build } from './bvh.mjs';
 
@@ -20,7 +20,8 @@ export const MOODS = {
   dna: { key: ['#fff0d4', 3.0], way: [300, 46], a: ['#7fa0ff', 0.38], b: ['#241c44', 0.28], back: '#1d1d3a', exp: 0.85 },
 };
 // render(meshes, o) -> { w, h, data (RGB) }. o: size or [w, h]; dir: from the middle to the eye; at: what is looked at; wide:
-// how much of the model's size fills the picture (1.15: a little room round it); fov 28; mood; clay: one grey; shadow:
+// how much of the model's size fills the picture (1.15: a little room round it); fov 28; mood; clay: one grey; follow: the light
+// comes over the eye's left shoulder; shadow:
 // the key casts one, by rays (default true); skin: light through thin places; body(s, L, uv, kind, mesh): the set's own surface, s = { alb, rough,
 // wet, N }; ss: samples a side of a pixel
 export function render(meshes, o = {}) {
@@ -39,7 +40,7 @@ export function render(meshes, o = {}) {
       }
     }
   });
-  const brg = M.way[0] * D2R, el = M.way[1] * D2R, key = o.key ? norm(o.key) : [Math.sin(brg) * Math.cos(el), Math.sin(el), -Math.cos(brg) * Math.cos(el)], x = (c, s) => lin(c).map(v => v * s * M.exp), KC = x(...M.key), FA = x(...M.a), FB = x(...M.b), back = lin(M.back).map(v => v * M.exp), sky = FA.map(v => v * 1.6), rim = FA.map(v => v * 0.35), thru = [KC[0] * 0.9, KC[1] * 0.32, KC[2] * 0.2], strip = [...norm([0.75, 0.35, 0.2]), 0.42];
+  const brg = M.way[0] * D2R, el = M.way[1] * D2R, key = o.follow ? norm(add(add(mul(D, 0.62), mul(Y, 0.62)), mul(X, -0.48))) : o.key ? norm(o.key) : [Math.sin(brg) * Math.cos(el), Math.sin(el), -Math.cos(brg) * Math.cos(el)], x = (c, s) => lin(c).map(v => v * s * M.exp), KC = x(...M.key), FA = x(...M.a), FB = x(...M.b), back = lin(M.back).map(v => v * M.exp), sky = FA.map(v => v * 1.6), rim = FA.map(v => v * 0.35), thru = [KC[0] * 0.9, KC[1] * 0.32, KC[2] * 0.2], strip = [...norm([0.75, 0.35, 0.2]), 0.42];
   const T = o.shadow === false ? null : build(L), eps = b.size * 4e-4, floor = o.floor, out = new Float32Array(3 * w * h), wa = o.skin ? [0.735, 0.862, 0.909] : [0.83, 0.83, 0.83], wb = wa.map(v => 1 - v);
   for (let k = 0; k < w * h; k++) {
     const t = who[k], px = (k % w) + 0.5 - w / 2, py = h / 2 - Math.floor(k / w) - 0.5, ray = norm([0, 1, 2].map(c => X[c] * px + Y[c] * py - D[c] * f)); let c0;

@@ -37,7 +37,7 @@ export function packMesh(src, { drawn = 0, f32 = false, name = 'a mesh' } = {}) 
 function chunkMax(a) { let v = 0; for (let i = 0; i < a.length; i++) if (a[i] > v) v = a[i]; return [v]; }
 const packCrowd = c => {
   const A = { iPos: Float32Array.from(c.pos), iQuat: Int16Array.from(c.quat, v => Math.round(32767 * clamp(v, -1, 1))), iTint: new Uint8Array(4 * c.n), iWin: Float32Array.from(c.win) };
-  for (let i = 0; i < 4 * c.n; i++) A.iTint[i] = b8(i % 4 < 3 ? Math.sqrt(clamp(c.tint[i])) : c.tint[i]);
+  for (let i = 0; i < 4 * c.n; i++) A.iTint[i] = b8(c.tint[i]);   // (as it is: the shader multiplies by it, so a tint only darkens)
   for (let i = 1; i < c.n; i++) if (c.win[2 * i + 1] < c.win[2 * i - 1]) throw new Error('pack: a crowd that is not in leaving order (make it with crowd())');
   return A;
 };
@@ -63,7 +63,7 @@ export function read(buf) {
   const n = b.readUInt32LE(4), head = JSON.parse(b.toString('utf8', 8, 8 + n)), base = Math.ceil((8 + n) / 4) * 4, ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
   const V = ([o, len, t]) => new TYPE[t](ab, base + o, len), all = A => Object.fromEntries(Object.entries(A).map(([k, a]) => [k, V(a)])), arrays = { meshes: {}, crowds: {} }, out = { hash: head.hash, stats: head.stats, meshes: {}, crowds: {}, maps: {}, anchors: head.anchors, head, arrays };
   for (const [name, L] of Object.entries(head.meshes)) { arrays.meshes[name] = L.map(l => all(l.arrays)); out.meshes[name] = L.map((l, i) => unpack(l, arrays.meshes[name][i])); }
-  for (const [name, c] of Object.entries(head.crowds)) { const A = arrays.crowds[name] = all(c.arrays); out.crowds[name] = { of: c.of, n: c.n, pos: A.iPos, quat: Float32Array.from(A.iQuat, v => Math.max(v / 32767, -1)), tint: Float32Array.from(A.iTint, (v, i) => (i % 4 < 3 ? (v / 255) ** 2 : v / 255)), win: A.iWin }; }
+  for (const [name, c] of Object.entries(head.crowds)) { const A = arrays.crowds[name] = all(c.arrays); out.crowds[name] = { of: c.of, n: c.n, pos: A.iPos, quat: Float32Array.from(A.iQuat, v => Math.max(v / 32767, -1)), tint: Float32Array.from(A.iTint, v => v / 255), win: A.iWin }; }
   for (const [name, p] of Object.entries(head.maps)) out.maps[name] = { w: p.w, h: p.h, ...Object.fromEntries(['col', 'alpha', 'nrm'].map(k => [k, p[k] ? b.subarray(base + p[k][0], base + p[k][0] + p[k][1]) : null])) };
   return out;
 }

@@ -41,8 +41,8 @@ export function closed(m) {
   const r = rims({ pos: m.pos, idx: Uint32Array.from(T) }); return { ok: !r.length, open: r.length, say: r.length ? `${r.length} open borders, the longest of ${Math.max(...r.map(q => q.length))} edges` : 'closed' };
 }
 // facets(m, pxPerUnit): from many sides, how far a straight outline edge lies off the round form its normals describe, in
-// px; at most `max` (0.5). views: directions to look from
-export function facets(m, pxPerUnit, { max = 0.5, views = golden(26), share = 0.003 } = {}) {
+// px; at most `max` (0.5) on all but `share` of the outline (a crease's own sharp edges are counted too). views: directions to look from
+export function facets(m, pxPerUnit, { max = 0.5, views = golden(26), share = 0.01 } = {}) {
   const T = m.idx, n = T.length / 3, g = groups(m), E = new Map(), N = new Float64Array(3 * n), nv = count(m); let size = 0;
   for (let f = 0; f < n; f++) { const [a, b, c] = [0, 1, 2].map(k => at(m.pos, T[3 * f + k])), q = cross(sub(b, a), sub(c, a)); N.set(q, 3 * f); for (let k = 0; k < 3; k++) { const i = T[3 * f + k], j = T[3 * f + (k + 1) % 3], x = g[i], y = g[j], key = x < y ? x * nv + y : y * nv + x, e = E.get(key); if (e) e.g = f; else E.set(key, { i, j, f, g: -1 }); } size += len(q); }
   const L = []; for (const e of E.values()) { if (e.g < 0) continue; const d = sub(at(m.pos, e.j), at(m.pos, e.i)), s = Math.abs(dot(sub(at(m.nrm, e.i), at(m.nrm, e.j)), d)) / 8 * pxPerUnit; if (s > max * 0.5) L.push([e, s, len(d) * pxPerUnit]); }

@@ -94,15 +94,22 @@ export function pressed(m, node, gap = 0, { soft = 0, steps = 3 } = {}) {
   if (moved) { delete out.nrm; const N = mesh(out.pos, out.idx).nrm; out.nrm = N; }
   out.moved = moved; return out;
 }
-// two loops of vertices of one mesh sewn together with triangles: lists of vertex numbers, both running the same way round
+// two loops of vertices of one mesh sewn together with triangles (lists of vertex numbers, as rims() gives them, running
+// either way round): the triangles are added to m, their outside where the vertices' normals look
 export function sew(m, A, B, closed = true) {
-  const P = i => at(m.pos, i), n = A.length, k = B.length; let o = 0, best = Infinity; if (closed) for (let j = 0; j < k; j++) { const d = dist(P(A[0]), P(B[j])); if (d < best) { best = d; o = j; } }
-  const T = []; let i = 0, j = 0; const ni = closed ? n : n - 1, nj = closed ? k : k - 1;
-  while (i < ni || j < nj) {
-    const a = A[i % n], b = B[(j + o) % k], a2 = A[(i + 1) % n], b2 = B[(j + 1 + o) % k], da = i < ni ? dist(P(a2), P(b)) : Infinity, db = j < nj ? dist(P(a), P(b2)) : Infinity;
-    if (da <= db) { T.push(a, a2, b); i++; } else { T.push(a, b2, b); j++; }
+  const P = i => at(m.pos, i), n = A.length, k = B.length, ni = closed ? n : n - 1, nj = closed ? k : k - 1; let win = null;
+  for (const L of [B, B.slice().reverse()]) {
+    let o = 0, best = Infinity; if (closed) for (let j = 0; j < k; j++) { const d = dist(P(A[0]), P(L[j])); if (d < best) { best = d; o = j; } }
+    const T = []; let i = 0, j = 0, sum = 0;
+    while (i < ni || j < nj) {
+      const a = A[i % n], b = L[(j + o) % k], a2 = A[(i + 1) % n], b2 = L[(j + 1 + o) % k], da = i < ni ? dist(P(a2), P(b)) : Infinity, db = j < nj ? dist(P(a), P(b2)) : Infinity;
+      if (da <= db) { T.push(a, a2, b); i++; sum += da; } else { T.push(a, b2, b); j++; sum += db; }
+    }
+    if (!win || sum < win.sum) win = { T, sum };
   }
-  return T;
+  const T = win.T; let out = 0; for (let f = 0; f < T.length; f += 3) { const N = cross(sub(P(T[f + 1]), P(T[f])), sub(P(T[f + 2]), P(T[f]))); for (let q = 0; q < 3; q++) out += dot(N, at(m.nrm, T[f + q])); }
+  if (out < 0) for (let f = 0; f < T.length; f += 3) { const q = T[f + 1]; T[f + 1] = T[f + 2]; T[f + 2] = q; }
+  const all = new Uint32Array(m.idx.length + T.length); all.set(m.idx); all.set(T, m.idx.length); m.idx = all; return m;
 }
 // the open edges of a mesh as loops of vertex numbers (each edge as its one triangle runs)
 export function rims(m) {
