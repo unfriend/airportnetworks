@@ -4,7 +4,7 @@
 // needed to read the picture, nothing is made in a headset, and whatever goes wrong the frame is drawn straight.
 //
 //   LENS.draw(renderer, scene, camera, Z, t, dt)   true: it drew the frame; false: draw it straight (uFin is then 1)
-//   LENS.step      3 full, 2 no air and no blur over the edge of near things, 1 no blur at all, 0 off
+//   LENS.step      3 full, 2 no air, and near things stay sharp, 1 no blur and no shade (glow and grade only), 0 off
 //   LENS.set(n, keep = true)   this device's own choice, the most it may use (kept in this browser unless keep is false)
 //   LENS.auto      false holds the step where it is (pictures, tests); true: steps by the frame rate
 //   LENS.warm(renderer)        one piece of the start a call (a program compiled, the noise), true while there is more: for
@@ -18,8 +18,8 @@
 //   air     a third                    shade where things touch; at step 3 the air: 12 steps through a soft volume    2, 3
 //   join    full                       both laid over, by distance; alpha: the blur's radius in px, near plus         2, 3
 //   split   half, 4 textures, mips     what is far, what is near, what lies behind near things, each by its weight  2, 3
-//   gather  half, 3 textures           the far disc (22 places), the near disc (32) and what shows under its edge     2, 3
-//   glow    halves down to 1/64        down with a soft filter, up again                                            1 to 3
+//   gather  half, 3 textures           the far disc (22 places); at step 3 the near one (32) and what shows under it   2, 3
+//   glow    3 to 7 halves              down with a soft filter, up again                                            1 to 3
 //   finish  the canvas                 blur put together, glow, curve, lift, vignette, grain
 //   up      (the canvas over 2.35 million pixels only: finish goes into a target, and this draws it larger, kept sharp)
 //
@@ -27,8 +27,8 @@
 // glow's and the grade's strengths), written anew; the layers after Jimenez, "Next Generation Post Processing" (2014).
 const LENS = (() => {
   const MAXPX = 2.35e6, KEY = 'dive3.lens', NAR = 32, FAR = 22;
-  const T = { on: false, w: 0, h: 0, cw: 0, ch: 0, check: 0, warm: 0, rt: {}, ps: {}, glow: [], tri: null, cam: null, noise: null, vol: null, xr: null, gl: null };
-  const Q = { n: 0, s: 0, low: 0, high: 0, skip: 2.5, up: 1e9, wait: 0 };   // (the quality steps' own clock, all in seconds of drawn frames)
+  const T = { on: false, w: 0, h: 0, cw: 0, ch: 0, n: 0, spread: 1, step: -1, check: 0, warm: 0, rt: {}, ps: {}, r: null, tri: null, cam: null, noise: null, vol: null, xr: null, gl: null };
+  const Q = { n: 0, s: 0, low: 0, high: 0, skip: 2.5, up: 1e9, wait: 0 };       // (the quality steps' own clock, all in seconds of drawn frames)
   const U = {};
 
   // ------------------------------------------------------------------------------------------------ the shaders --
@@ -374,7 +374,7 @@ void main() {
     U.uGrain.value.set(Math.floor(frac(k * 0.7548777) * 128), Math.floor(frac(k * 0.5698403) * 128), 0.012 * tn.grain);
     cast(r, 'finish', last ? null : R.out);
     if (!last) { U.uSrc.value = R.out.texture; cast(r, 'up', null); }
-    if (T.check) tile(r, scene, cam, after);
+    if (T.check) tile(r, scene, cam);
     I.calls = calls; I.triangles = tris; I.points = pts; I.lines = lns;
     // the ruler and the ladder, straight to the canvas, over everything
     if (after.length) { r.clearDepth(); for (const o of after) { o.visible = true; r.render(o, cam); } }
@@ -424,7 +424,7 @@ void main() {
   // that fell back within 6 s is not tried again for 42 s. Only drawn frames count (pageIdle's quiet ones never come here)
   function pace(dt) {
     if (!LENS.auto || !(dt > 0) || !LENS.top) return;
-    Q.up += dt; if (Q.wait > 0) Q.wait -= dt;
+    dt = Math.min(dt, 0.25); Q.up += dt; if (Q.wait > 0) Q.wait -= dt;   // (one long pause is no slow machine)
     if (Q.skip > 0) { Q.skip -= dt; return; }          // (the first seconds, and those after a change, say nothing)
     Q.n++; Q.s += dt; if (Q.s < 0.7) return;
     const f = Q.n / Q.s; Q.low = f < 42 ? Q.low + Q.s : 0; Q.high = f > 56 ? Q.high + Q.s : 0; Q.n = Q.s = 0;
@@ -432,12 +432,16 @@ void main() {
     else if (Q.high >= 6.4 && LENS.step < LENS.top && Q.wait <= 0) { go(LENS.step + 1); Q.up = 0; }
   }
   function go(n) { LENS.step = n; Q.n = Q.s = Q.low = Q.high = 0; Q.skip = 0.5; if (!n) sleep(); }
-  const sleep = () => { for (const k in T.rt) if (T.rt[k]) { free(T.rt[k]); T.rt[k] = null; } T.step = -1; };   // (the targets go, the programs stay)
+  const sleep = () => {                               // the targets go, the programs stay
+    for (const k in T.rt) if (T.rt[k]) { free(T.rt[k]); T.rt[k] = null; }
+    for (const k in U) if (U[k].value && U[k].value.isTexture && k !== 'uNoi' && k !== 'uVol') U[k].value = null;
+    T.step = -1;
+  };
   function dispose() {
     sleep(); for (const k in T.ps) { T.ps[k].material.dispose(); delete T.ps[k]; }
     if (T.tri) T.tri.dispose(); if (T.noise) T.noise.dispose(); if (T.vol) T.vol.dispose();
     if (T.xr) T.r.xr.removeEventListener('sessionstart', T.xr);
-    for (const k in U) if (U[k].value && U[k].value.isTexture) U[k].value = null;
+    if (T.on) U.uNoi.value = U.uVol.value = null;
     T.tri = T.noise = T.vol = T.xr = T.gl = T.r = T.cam = null; T.warm = 0; T.check = 0;
   }
   function fail(why) {
@@ -447,7 +451,7 @@ void main() {
   }
   // off without asking: in a headset's browser, on three.js r128 (a developer's choice), on small touch screens
   const may = () => !(THREE.COMPAT && THREE.COMPAT.rev < 150) && !(typeof navigator !== 'undefined' && /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent)) &&
-    !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, 1e9) < 900);
+    !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && innerWidth < 900);
   function set(n, keep = true) {
     n = Math.max(0, Math.min(3, Math.round(+n) || 0));
     if (keep) try { localStorage.setItem(KEY, n); } catch (e) { /* (a private window: this visit only) */ }
@@ -456,7 +460,7 @@ void main() {
   let first = 3; try { const s = localStorage.getItem(KEY); if (/^[0-3]$/.test(s)) first = +s; } catch (e) { /* (storage blocked) */ }
   const can = typeof THREE !== 'undefined' && may(); if (!can) first = 0;
   const LENS = { step: first, top: first, can, auto: true, after: null, why: '', tune: { blur: 1, glow: 1, air: 1, shade: 1, vignette: 1, grade: 1, grain: 1 }, draw, set, fail, dispose,
-    warm: r => { if (!LENS.step) return false; try { return warm(r); } catch (e) { fail(String(e && e.message || e)); return false; } }, FS };
+    warm: r => { if (!LENS.step || r.xr.isPresenting) return false; try { return warm(r); } catch (e) { fail(String(e && e.message || e)); return false; } }, FS };
   return LENS;
 })();
 if (typeof module !== 'undefined') module.exports = { LENS };
