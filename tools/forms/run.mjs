@@ -1,10 +1,12 @@
 // Builds the models of one model file and writes its data file.
-//   node tools/forms/run.mjs <model file> [--only <name>] [--check] [--jobs 2] [--cache <dir>] [--src <dir>] [--out <file>]
+//   node tools/forms/run.mjs <model file> [--only <name>] [--check] [--jobs 2] [--cache <dir>] [--src <dir>] [--out <file>] [--limit 300]
 // Each model is built in its own process, checked, and kept under a hash of its own text, the text of the file outside the
 // other models, its `uses`, the kit's parts it names and the source files it reads, so an edit builds one model again.
 // --only: builds that one and writes the data file only where all the others are kept already. --check: builds nothing;
 // says whether the data file is that of today's sources, and adds up its size against the budget. --src: where a model's
-// source files lie (F.src(name)); --out: another data file than ../../data/<file>.bin, seen from the model file.
+// source files lie (F.src(name)); --out: another data file than ../../data/<file>.bin, seen from the model file. --limit: the
+// seconds a model may take. A model that throws, crashes, is stopped or runs over is named at the end with why; the others are
+// still built and kept, no data file is written, and the exit code is 1 (so it is where one asked for is not right).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -98,32 +100,41 @@ export async function assemble(def, built, hash, out, cache) {
   if (list.length) (await webps(list, cache)).forEach((b, i) => { place[i][0][place[i][1]] = b; });
   fs.mkdirSync(path.dirname(out), { recursive: true }); return { ...write(out, { ...all, hash }), maps: list.length };
 }
-export const fileHash = H => crypto.createHash('sha1').update(Object.keys(H).map(k => k + H[k]).join()).digest('hex').slice(0, 16);
+// the file's hash: its models' and what writes them, the packer and this file's assemble (with the pictures' own part where the
+// file has pictures). A change there makes the file stale; the models kept under hashes of their own are only packed again
+const writer = maps => [text(path.join(HERE, 'pack.mjs')), ...(maps ? [text(path.join(HERE, 'maps.mjs'))] : []), assemble.toString()].join('\n');
+export const fileHash = (H, maps = false, how = writer(maps)) => crypto.createHash('sha1').update(Object.keys(H).map(k => k + H[k]).join()).update(how).digest('hex').slice(0, 16);
 function weigh(name, file) {
   const b = fs.readFileSync(file), q = read(b), mb = b.length / 1e6, m = Object.values(q.maps).reduce((s, p) => s + ['col', 'alpha', 'nrm'].reduce((t, k) => t + (p[k] ? p[k].length : 0), 0), 0) / 1e6, B = BUDGET[name];
   return { q, mb, line: `${name}: ${mb.toFixed(2)} MB${m ? `, ${m.toFixed(2)} of it maps` : ''}${B ? ` (target ${B[0]}, limit ${B[1]})` : ''}`, ok: !B || mb <= B[1] };
 }
-const child = (args, limit) => new Promise((yes, no) => { const p = spawn(process.execPath, [SELF, ...args], { stdio: ['ignore', 'inherit', 'inherit'], timeout: limit }); p.on('exit', c => (c ? no(new Error('a model did not build')) : yes())); });
+// one model in a process of its own; gives why it did not build, or null
+const child = (args, limit) => new Promise(done => {
+  const t0 = Date.now(), p = spawn(process.execPath, [SELF, ...args], { stdio: ['ignore', 'inherit', 'pipe'], timeout: limit * 1000, killSignal: 'SIGKILL' }); let said = '';
+  p.stderr.on('data', b => { process.stderr.write(b); said = (said + b).slice(-9000); }); p.on('error', e => done(e.message));
+  p.on('close', (code, sig) => { const L = said.trim().split('\n'), last = L.find(l => /FATAL ERROR/.test(l)) || (code && L[L.length - 1]) || ''; done(code === 0 ? null : !sig ? last || `it ended with code ${code}` : Date.now() - t0 >= limit * 1000 ? `it ran over ${limit} s` : `it was stopped or crashed (${sig}${last ? ', ' + last.trim() : ''})`); });
+});
 
 async function main() {
-  const A = process.argv.slice(2), flag = k => A.includes('--' + k), val = (k, d) => { const i = A.indexOf('--' + k); return i < 0 ? d : A[i + 1]; }, file = path.resolve(A.find((a, i) => !a.startsWith('--') && !(i && ['--only', '--jobs', '--cache', '--src', '--out', '--hash'].includes(A[i - 1]))) || '');
-  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { console.log('node tools/forms/run.mjs <model file> [--only <name>] [--check] [--jobs 2] [--cache <dir>] [--src <dir>] [--out <file>]'); process.exit(2); }
+  const A = process.argv.slice(2), flag = k => A.includes('--' + k), val = (k, d) => { const i = A.indexOf('--' + k); return i < 0 ? d : A[i + 1]; }, file = path.resolve(A.find((a, i) => !a.startsWith('--') && !(i && ['--only', '--jobs', '--cache', '--src', '--out', '--hash', '--limit'].includes(A[i - 1]))) || '');
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { console.log('node tools/forms/run.mjs <model file> [--only <name>] [--check] [--jobs 2] [--cache <dir>] [--src <dir>] [--out <file>] [--limit 300]'); process.exit(2); }
   const def = (await import(pathToFileURL(file))).default, only = val('only'), src = val('src') && path.resolve(val('src')), cache = path.resolve(val('cache', path.join(os.tmpdir(), 'forms-cache'))), out = path.resolve(val('out') || path.join(path.dirname(file), '../../data', def.file + '.bin')), names = Object.keys(def.models);
   if (only && !names.includes(only)) throw new Error(`${def.file} has no model '${only}' (${names.join(', ')})`);
   if (flag('child')) { const r = await buildOne(def, only, src); put(kept(cache, def.file, only, val('hash')), r); return; }
-  const H = hashes(file, def, src), all = fileHash(H);
+  const H = hashes(file, def, src);
   if (flag('check')) {
     if (!fs.existsSync(out)) { console.log(`${out} is not there: run it without --check`); process.exit(1); }
-    const w = weigh(def.file, out), same = w.q.hash === all; console.log(w.line + (w.ok ? '' : ': OVER')); console.log(same ? 'the data file is that of these sources' : 'STALE: the sources have changed since the data file was written');
+    const w = weigh(def.file, out), same = w.q.hash === fileHash(H, !!Object.keys(w.q.maps).length); console.log(w.line + (w.ok ? '' : ': OVER')); console.log(same ? 'the data file is that of these sources' : 'STALE: the sources have changed since the data file was written');
     for (const [n, s] of Object.entries(w.q.stats)) console.log(`  ${n}: ${s.tris.join(' / ')} triangles from ${s.px.join(' / ')} px${s.bad && s.bad.length ? '; NOT RIGHT: ' + s.bad.join('; ') : ''}`);
     process.exit(same && w.ok && !Object.values(w.q.stats).some(s => s.bad && s.bad.length) ? 0 : 1);
   }
-  const todo = (only ? [only] : names).filter(n => !fs.existsSync(kept(cache, def.file, n, H[n]))), jobs = Math.max(1, +val('jobs', 2)); if (todo.length) console.log(`building ${todo.join(', ')}`);
-  let i = 0; await Promise.all(Array.from({ length: jobs }, async () => { while (i < todo.length) { const n = todo[i++]; await child([file, '--child', '--only', n, '--hash', H[n], '--cache', cache, ...(src ? ['--src', src] : [])], 300000); } }));
+  const todo = (only ? [only] : names).filter(n => !fs.existsSync(kept(cache, def.file, n, H[n]))), jobs = Math.max(1, +val('jobs', 2)), limit = +val('limit', 300), failed = {}; if (todo.length) console.log(`building ${todo.join(', ')}`);
+  let i = 0; await Promise.all(Array.from({ length: jobs }, async () => { while (i < todo.length) { const n = todo[i++]; const why = await child([file, '--child', '--only', n, '--hash', H[n], '--cache', cache, ...(src ? ['--src', src] : [])], limit); if (why || !fs.existsSync(kept(cache, def.file, n, H[n]))) failed[n] = why || 'it ended without giving a model'; } }));
   const built = {}, bad = []; for (const n of names) { const f = kept(cache, def.file, n, H[n]); if (!fs.existsSync(f)) continue; const r = built[n] = get(f); if (r.bad.length) r.stats.bad = r.bad; if (!only || n === only) { console.log(`${n} (${H[n]})`); r.say.forEach(s => console.log('  ' + s)); if (r.bad.length) bad.push(n); } }
   const miss = names.filter(n => !built[n]);
-  if (miss.length) console.log(`no data file written: ${miss.join(', ')} not built yet (run without --only)`);
-  else { const w = await assemble(def, built, all, out, cache), q = weigh(def.file, out); console.log(`${out}: ${q.line}${w.maps ? `, ${w.maps} pictures` : ''}`); if (!q.ok) bad.push('its weight'); }
+  if (miss.length) console.log(`no data file written: ${miss.join(', ')} not built${Object.keys(failed).length ? '' : ' yet (run without --only)'}`);
+  else { const all = fileHash(H, Object.values(built).some(r => Object.keys(r.maps).length)), w = await assemble(def, built, all, out, cache), q = weigh(def.file, out); console.log(`${out}: ${q.line}${w.maps ? `, ${w.maps} pictures` : ''}`); if (!q.ok) bad.push('its weight'); }
   if (bad.length) { console.log('NOT RIGHT: ' + bad.join(', ')); process.exitCode = 1; }
+  for (const n in failed) { console.log(`NOT BUILT: ${n}: ${failed[n]}`); process.exitCode = 1; }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === SELF) main().catch(e => { console.error(e.message || e); process.exit(1); });
