@@ -108,14 +108,14 @@ vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x +
 // how much cloud is drawn at a place of the clouds' frame (q, a direction there) where the satellite saw raw (tSky's blue):
 // thinned as world_cloud says (the thin cloud goes first), and opened over the spot a near viewer looks at (world.js).
 // Every part that asks whether a cloud is in the way asks here, so all of them see the same clouds
-float cloudy(float raw, vec3 q) {
+float opened(vec3 q) {      // how far they have opened there, 0 to 1
   vec3 d = q - uClear.xyz; float w = dot(d, d) * uClearR;
 #ifdef PAGE
   w *= 1.0 + 0.45 * sin(dot(q, vec3(19.0, 31.0, -13.0)) + 2.2 * sin(dot(q, vec3(-27.0, 11.0, 37.0))));      // (no round hole: its edge wanders)
 #endif
-  float o = uClear.w * (1.0 - smoothstep(0.10, 1.70, w));
-  return clamp(pow(raw, uThin.x) * uThin.y - o * 1.02, 0.0, 1.0);
+  return uClear.w * (1.0 - smoothstep(0.10, 1.70, w));
 }
+float cloudy(float raw, vec3 q) { return clamp(pow(raw, uThin.x) * uThin.y - opened(q) * 1.02, 0.0, 1.0); }
 `;
   const LIGHT = `
 // sunlight that has come through the air: white at noon, gold low, red at the edge of the day, then none

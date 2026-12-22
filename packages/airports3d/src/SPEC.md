@@ -36,12 +36,14 @@ last drawn), `eye`, `dist`, `xr`.
 `LG.GLSL` gives a fragment: `sunLight(mu)`, `skyLight(mu)` (mu = dot(place, uSun)), `haze(colour, place, toEye, mu, height)`,
 `finish(colour)` (light to screen: every lit thing ends in it), `cloudAt(p)` (a place in the clouds' drifting frame: cloud
 cover there is `cloudy(textureCube(tSky, q).b, q)` with `q = cloudAt(p)`: thinned by `cloud` and `dim`, and thinned like weather
-over the place a near viewer looks at, by `uClear`; never in a headset), `tVol` (a tiling 3D noise: `.a` soft noise about 0.5, `.rgb - 0.5` its
+over the place a near viewer looks at, by `uClear`; never in a headset; `opened(q)` says how far, 0 to 1, and what the clouds
+throw down, their shadow, opens with them), `tVol` (a tiling 3D noise: `.a` soft noise about 0.5, `.rgb - 0.5` its
 gradient). Pictures as cubes looked up by direction: `tCol` the land's colour, and the bottom's where the water is shallow, the ice's where it is frozen; `tDat` slope east, slope north, signed way to the
-water (`(b * 255 - 128) / 127`, + over water, 1 = 1.6 degrees); `tSky` the square root of the night lights, the sea's tone (1 deep, 0.25 the open surface, below it how much of
+water (`(b * 255 - 128) / 127`, + over water, 1 = 1.6 degrees); `tSky` the square root of the night lights (by day the same map says where a town is), the sea's tone (1 deep, a lake dark too, 0.25 the open surface, below it how much of
 `tCol`'s colour shows, 0 all), clouds (0 clear ground, 1 the whitest); `tFlow`
 currents east and north, ground height / 0.05; `tComm` the communities' colours over their airports' ground. `dimmed(colour)`
-(before `finish`) is what `world_dim` does to the Earth, `steps()` how far it has stepped back (0 to 1).
+(before `finish`) is what `world_dim` does to the Earth, `steps()` how far it has stepped back (0 to 1). The ground's night
+has a faint moon of its own (`uMoon`, over the dark side, worked out from `uSun` in `earth.js`), so relief and coast still show.
 
 Render order: ground 0, shadows and ground decals 1 to 2 (the highlights' shade 2, airfields 2.1, their buildings 2.2),
 towers 3, air 5, clouds 6, the airports' beads 6.2, route threads 6.4, planes and highlights 7 to 8, sky behind all (-10).

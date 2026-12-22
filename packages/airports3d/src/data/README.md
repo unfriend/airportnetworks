@@ -9,7 +9,7 @@ which go to `packages/airports3d/data/`. The sources themselves (about 1 GB) are
 | The land's colour, the shallows' colour | NASA Earth Observatory, *Blue Marble: Next Generation* with shaded relief and bathymetry, through NASA GIBS | free to use, credit NASA |
 | The cities at night | NASA Earth Observatory, *Black Marble 2016* (VIIRS day/night band), through NASA GIBS | free to use, credit NASA |
 | The clouds | VIIRS true colour of 22 September 2024 from Suomi NPP and NOAA-20, NASA GIBS: one real day's weather, the sun's glint and the ground taken out (21 March 2024 only helps to know the clear ground) | free to use, credit NASA |
-| The sea's ice | AMSR2 sea ice concentration of 22 September 2024 (JAXA's instrument on GCOM-W1, NASA LANCE), read back from the picture NASA GIBS serves; its leads and the wisps of its edge are drawn into it (`bake_ice.py`), their shapes are not measured | free to use, credit NASA and JAXA |
+| The sea's ice | AMSR2 sea ice concentration of 22 September 2024 (JAXA's instrument on GCOM-W1, NASA LANCE), read back from the picture NASA GIBS serves; its plates, leads and floes are drawn into it (`bake_ice.py`), their shapes are not measured | free to use, credit NASA and JAXA |
 | The currents in the water | NOAA CoastWatch, geostrophic currents from satellite altimetry, one day of June 2026 (ERDDAP `nesdisSSH1day`) | free to use, credit NOAA |
 | Lakes, and the coast where the land lies below the sea's level (the Caspian, the Netherlands) | Natural Earth, 1:10m lakes and ocean | public domain |
 | Airports, routes, communities | the airports story's own data (`packages/airports/src/sets/model.js`: OpenFlights.org routes, 2014) | as that story: `docs/data-and-permissions.md` |

@@ -61,7 +61,8 @@ li = np.clip((warm - .10 - .8 * np.maximum(n[..., 2] - n[..., 0], 0)) / .75, 0, 
 # banks, river mouths, the sea's ice: a sea pixel Blue Marble shows lighter than the open sea's dark blue; its colour is in col, bake_land.py), 0 all
 dep = np.load(f'{OUT}/depth.npy'); dep = .25 + .75 * np.sqrt(np.clip(blur(dep, .05) / 6500, 0, 1))
 tq, _ = shallows(np.asarray(bm, 'f4') / 255, water, np.load(f'{OUT}/icecon.npy')); say('shallows', tq[water > .97].mean())
-tq = np.maximum(tq, np.load(f'{OUT}/ice.npy').astype('f4')); k = np.clip(tq / .2, 0, 1); dep = dep + (.25 * (1 - tq) - dep) * k
+lake = np.clip(blur(np.load(f'{OUT}/lake.npy').astype('f4'), .05) * 1.6, 0, 1); dep = np.maximum(dep, .25 + .45 * lake)      # (a lake is dark: from above nearly as dark as the deep sea)
+tq = np.maximum(tq, np.load(f'{OUT}/ice.npy').astype('f4')) * (1 - lake); k = np.clip(tq / .2, 0, 1); dep = dep + (.25 * (1 - tq) - dep) * k
 sky = np.zeros((6, F, F, 3), 'u1')
 for f in range(6):
     v = face_dirs(F, f)
