@@ -142,7 +142,7 @@ const D3 = (() => {
 uniform highp mat4 uCI, uRootW;
 uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot;
 uniform highp vec4 uMed, uStrip, uHaze, uGround, uCap, uCapL;
-uniform highp vec2 uWrap, uClose, uDeep;
+uniform highp vec2 uWrap, uClose, uHollow;
 uniform highp float uFin, uFarD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uPx;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
@@ -240,8 +240,10 @@ void main() {
   vL = p;
   vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz;
 #ifdef D3_RIDE
-  float sc = uScale, k = b * d3Relief(length(p.xz) * uScale); mat3 A = mat3(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
-  vP = d3Ride(p.xz, p.y * b, uScale); vN = normalize(vec3(n.x * k, n.y, n.z * k));
+  // (places count down, normals and tangents stand up: the shape as it is seen; a copy turns about the upright alone)
+  vec3 r = at.xyz + d3Turn(q, p) * at.w, m = d3Turn(q, n), tv = d3Turn(q, t);
+  float sc = uScale * at.w, k = b * d3Relief(length(r.xz) * uScale); mat3 A = mat3(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
+  vP = d3Ride(r.xz, r.y * b, uScale); vN = normalize(vec3(m.x * k, m.y, m.z * k));
 #else
   mat3 A = mat3(uCI) * mat3(modelMatrix); float m = length(A[0]), sc = m * at.w; A /= m;
 #ifdef D3_CROWD
@@ -250,6 +252,7 @@ void main() {
   vec3 c = (uCI * (modelMatrix * vec4(at.xyz + uFoot, 1.0))).xyz, o = A * (d3Turn(q, p) - uFoot) * sc;
 #endif
   b = max(b, 0.02); o.y *= b; vP = c + o; vN = A * d3Turn(q, n); vN = normalize(vec3(vN.x * b, vN.y, vN.z * b));
+  vec3 tv = A * d3Turn(q, t);
 #endif
   vCol.rgb = mix(uGround.rgb, vCol.rgb, mix(1.0, b, uGround.w));
 #ifdef D3_PULL
@@ -261,7 +264,7 @@ void main() {
   vV = eye - vP;
   vec4 qi = vec4(-q.xyz, q.w); vLV = d3Turn(qi, vV * A) / sc;
 #ifdef D3_TAN
-  vT = A * d3Turn(q, t);
+  vT = tv;
 #endif
 #ifdef D3_CAP
   { float w = max(uBox1.x, max(uBox1.y, uBox1.z)), r = aCut.x * w, R = abs(aCut.y) * w;
@@ -269,7 +272,7 @@ void main() {
     float lw = uCapL.w * D3_CUTK / sc; vec2 lr = vec2(vCut.y + lw, vCut.z - lw);
     vLine = r == 0.0 ? vec2(lw, vCut.w - lw) : vec2(vCut.y > 0.0 ? lr.x * lr.x : -1.0, lr.y * lr.y);
     if (r < 0.0) vBake.x = 1.0;
-    vBake.x *= mix(uDeep.x, 1.0, exp2(-max(uCut - vP.y, 0.0) * uDeep.y)); }
+    vBake.x *= mix(uHollow.x, 1.0, exp2(-max(uCut - vP.y, 0.0) * uHollow.y)); }
 #endif
 #ifdef D3_GRAIN
 #ifdef D3_KTILE
@@ -278,7 +281,7 @@ void main() {
   vGx.y = D3_TILE; float ga = -2.0 * uGrainA;
 #endif
 #ifdef D3_GUV
-  vGA = A * d3Turn(q, t); vGB = cross(vN, vGA) * ga; vGA *= ga; vGx.x = 0.0;
+  vGA = tv; vGB = cross(vN, vGA) * ga; vGA *= ga; vGx.x = 0.0;
 #else
   vec3 an = abs(n); vGx.x = an.x > an.y ? (an.x > an.z ? 0.0 : 2.0) : (an.y > an.z ? 1.0 : 2.0);
   vec3 g1 = vGx.x < 0.5 ? vec3(0.0, 1.0, 0.0) : vGx.x < 1.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
@@ -506,6 +509,9 @@ void main() {
     lamp: { lim: [15, 0] },
   };
   const CUTLIM = { slab: 28, ball: 35, tube: 46, mixed: 46, own: 50 };
+  // a set's own text may name a shared uniform again (it stands in the head already): that name is dropped from its line
+  const KNOWN = {}; for (const m of (UNI + VARY).matchAll(/(?:uniform|varying) (?:highp )?(\w+) ([^;]+);/g)) for (const n of m[2].split(',')) KNOWN[n.trim()] = m[1];
+  const tidy = t => (t || '').replace(/\b(uniform|varying)\s+((?:(?:highp|mediump|lowp)\s+)?)(\w+)\s+([^;]+);/g, (all, q, p, type, names) => { const l = names.split(',').map(n => n.trim()).filter(n => KNOWN[n] !== type); return l.length ? `${q} ${p}${type} ${l.join(', ')};` : ''; });
   const old = () => !!(THREE.COMPAT && THREE.COMPAT.rev < 150);   // (three.js r128, a developer's choice: no grain)
   function mat(family, o = {}) {
     const fam = family === 'dry' && o.gloss ? 'gloss' : family, F = FAM[fam], g = o.geo, A = g ? g.attributes : {};
@@ -537,11 +543,11 @@ void main() {
     const box = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], flat = [box[0].x !== undefined ? box[0].toArray() : box[0], box[1].x !== undefined ? box[1].toArray() : box[1]];
     const U = Object.assign({}, u, {
       uBox0: v3(...flat[0]), uBox1: v3(...flat[1]), uThickMax: v1((g && g.userData.thickMax) || 1), uFoot: v3(flat[0][0] + flat[1][0] / 2, flat[0][1], flat[0][2] + flat[1][2] / 2),
-      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uShare: v1(0), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uDeep: v2(.35, 1 / .35),
+      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uShare: v1(0), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
       uCap: v4(.8, .7, .6, 1), uCapL: v4(.95, .9, .85, .006),
     }, fam === 'lamp' ? { uDot: v4(.01, 1.5, 24, 1) } : null, own);
     // the text
-    const head = UNI + (F.half ? 'precision mediump float;\n' : ''), moveText = t => t.replace('D3_MOVE_TEXT', () => o.move || '');
+    const head = UNI + (F.half ? 'precision mediump float;\n' : ''), moveText = t => t.replace('D3_MOVE_TEXT', () => tidy(o.move));
     let vs = UNI + VARY, fs = head + VARY + (d.D3_HPX ? 'vec2 vHz;\n' : '') + CURVE;
     if (fam === 'haze') { vs += VBACK; fs += BACK + FBACK; }
     else {
@@ -549,8 +555,8 @@ void main() {
       if (fam === 'lamp') { vs += CURVE + moveText(VLAMP); fs += FLAMP; }
       else {
         vs += moveText(VMAIN);
-        fs += (d.D3_HPX ? HAZE : '') + SURF + F.text + (cap ? CAP + (inside === 'own' ? o.inside + '\n' : '') : '')
-          + FMAIN.replace('D3_LINE_TEXT', () => (cap ? LINE : '')).replace('D3_BODY_TEXT', () => o.body || bodyOf(fam, d)).replace('D3_INSIDE', () => INSIDE[inside] || '').replace('D3_OUT', () => F.out);
+        fs += (d.D3_HPX ? HAZE : '') + SURF + F.text + (cap ? CAP + (inside === 'own' ? tidy(o.inside) + '\n' : '') : '')
+          + FMAIN.replace('D3_LINE_TEXT', () => (cap ? LINE : '')).replace('D3_BODY_TEXT', () => tidy(o.body) || bodyOf(fam, d)).replace('D3_INSIDE', () => INSIDE[inside] || '').replace('D3_OUT', () => F.out);
       }
     }
     const m = new THREE.ShaderMaterial({ name: 'd3-' + fam, defines: d, uniforms: U, vertexShader: vs, fragmentShader: fs });
