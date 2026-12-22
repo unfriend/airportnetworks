@@ -77,7 +77,7 @@ export async function buildOne(def, name, src) {
   if (L.length) {
     const b = F.bounds(L), wide = b.size, drawn = drawnAt(e.close, wide); L.forEach(m => { m.drawn = drawn; if (def.f32 || e.f32) m.f32 = true; });
     if (e.levels) L.forEach((m, i) => note(F.tris(m) <= e.levels[i].tris * 1.02 + 2, `level ${i}: ${F.tris(m)} triangles of ${e.levels[i].tris} from ${e.levels[i].px} px${m.leave ? ', ' + m.leave.length + ' clusters' : ''}`));
-    if (e.close) { const f = F.facets(L[0], e.close.px / wide); note(f.ok, f.say); }
+    if (e.close) { const m = L[0], f = F.facets(e.outline ? F.picked(m, m.idx.filter((v, j) => e.outline.includes(m.kind[4 * m.idx[j - j % 3]]))) : m, e.close.px / wide); note(f.ok, f.say); }
     if (e.closed !== false) { const c = F.closed(L[0]); note(c.ok || e.closed === undefined, 'level 0 is ' + (c.ok ? 'closed' : 'open: ' + c.say)); }
     if (e.gaps && r.parts) { const g = F.gaps(r.parts, e.gaps, r.names); note(g.ok, g.say); }
     for (const c of r.checks || []) note(c.ok, c.say);

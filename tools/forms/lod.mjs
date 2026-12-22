@@ -1,15 +1,17 @@
 // Levels of one model that nest and flow into each other: each coarser level's vertices are some of the finer one's, and
 // every fine vertex knows its place on the next coarser level (from, fromN), where it starts when the finer level comes in.
 import { decimate } from './qem.mjs';
-import { count, at, put, tris, clone } from './mesh.mjs';
+import { count, at, put, tris, clone, picked } from './mesh.mjs';
 import { build } from './bvh.mjs';
 import { norm, dot } from './math.mjs';
 
 // levels(m, [{ tris, px }, ..]) -> [Mesh], finest first. A level's own `weight(p, n, i, m)` (or the one given) says where a
-// mistake costs more. A level may also bring its own mesh ({ mesh }), made by hand: it is taken as it is
+// mistake costs more. A level may also bring its own mesh
+// ({ mesh }), made by hand: it is taken as it is; or keep(part) -> false leaves whole parts out from there on (what lies
+// inside, a grain): in the finer level they grow out of what is left
 export function levels(m, list, { weight, minDot, morph = true } = {}) {
   const out = []; let cur = m;
-  list.forEach((l, i) => { let q = l.mesh || null; if (!q) { q = decimate(cur, l.tris, l.weight || weight, { minDot }); if (!i && q.idx.length === m.idx.length) q = Object.assign(clone(m), { map: q.map }); } out.push(q); cur = q; });
+  list.forEach((l, i) => { let q = l.mesh || null; if (!q && l.keep) cur = Object.assign(picked(cur, cur.idx.filter((v, j) => l.keep(cur.kind[4 * cur.idx[j - j % 3]])))); if (!q) { q = decimate(cur, l.tris, l.weight || weight, { minDot }); if (!i && q.idx.length === m.idx.length) q = Object.assign(clone(m), { map: q.map }); } out.push(q); cur = q; });
   if (morph) for (let i = 0; i + 1 < out.length; i++) onto(out[i], out[i + 1]);
   return out;
 }
