@@ -1,0 +1,90 @@
+# The living globe: how its parts fit
+
+The story shows the world's airline network on a globe that is alive: real relief, sea, clouds, day and night, and planes
+that really fly the network's routes. One set, `SETS.world` (`sets/world.js`), joined from parts, each a plain function in a
+file of its own in `sets/`, pasted in the order of `build.mjs`'s `SETS`. The network is the airports story's (`AIRNET`,
+pasted by the build, unchanged). The look: a photograph from orbit that you can lean into, with a few things drawn larger
+than life (heights about 20 times, planes about 100 times) and never a cartoon: muted real colours, one sun, soft haze.
+
+## The frame
+
+Radius 1, centred on the origin, y up, longitude 0 towards +x, 90 E towards -z. A place: `LG.dir(lat, lon, r)`. An
+airport's direction: `NET.P[3 * i ...]`. East at p: `normalize(vec3(p.z, 0, -p.x))`, north: `cross(p, east)`. Everything is
+drawn in this frame, below `set.group`; the globe may be turned, scaled and held in the hand (its group's matrix), so
+nothing may use world directions: the eye comes as `toEye(worldPosition)` in GLSL (`LG`'s vertex head) or `W.eye` in
+JavaScript, the sun as `uSun`.
+
+Heights over the sphere, in radii: ground 0 to about 0.024 (Everest), clouds 0.007 to 0.016, planes cruise 0.018 to
+0.08, the air's outer edge 0.09.
+
+## A part
+
+`const PART = W => ({ group, update(S, t), look?(renderer, camera), closed?(bytes), onPath?(path), ... })` and
+`PART.prep = ms => done`: the heavy work of its making, in slices of at most `ms`, true when all is done (it runs in the
+load, after `LG.prep` and `ARCS.prep`; W does not exist yet, but `LG.L`, `ARCS`, `AIRNET` do). `update` runs every frame and
+sets uniforms only: no arrays made, no walks over the airports, and the same `S` and `t` give the same picture (a story is
+scrubbed). `look` runs just before the globe is drawn, once an eye: camera-dependent sizes and which planes are near
+(never anything a story tells).
+
+`W`: `K` (the kit), `set`, `U` (the shared uniforms, by reference: `uSun uTime uA uDim uCl tVol tCol tDat tSky tFlow tComm`), `PAGE`
+(true: a laptop, desktop or phone page; false: a headset's own browser, the lean version), `mat(name, { vs, fs, uniforms,
+defines, side, more })` (a ShaderMaterial with the shared uniforms, `LG.GLSL` in front of `fs` and `toEye` in front of
+`vs`; solid at full fade; see-through ones pass `more: { transparent: true, depthWrite: false, ... }`; write the set's fade
+`uA` into alpha), `net`, `gh`, `height(p)`, `route`, `lift(u, v)`, `arc(u, v)` (`sets/arcs.js`), `H` (the towers' heights as
+last drawn), `eye`, `dist`, `xr`.
+
+`LG.GLSL` gives a fragment: `sunLight(mu)`, `skyLight(mu)` (mu = dot(place, uSun)), `haze(colour, place, toEye, mu, height)`,
+`finish(colour)` (light to screen: every lit thing ends in it), `cloudAt(p)` (a place in the clouds' drifting frame: cloud
+cover there is `textureCube(tSky, cloudAt(p)).b`), `tVol` (a tiling 3D noise: `.a` soft noise about 0.5, `.rgb - 0.5` its
+gradient). Pictures as cubes looked up by direction: `tCol` land colour; `tDat` slope east, slope north, signed way to the
+water (`(b * 255 - 128) / 127`, + over water, 1 = 1.6 degrees); `tSky` night lights, the sea's tone, clouds; `tFlow`
+currents east and north, ground height / 0.05; `tComm` the communities' colours over their airports' ground. `dimmed(colour)`
+(before `finish`) is what `world_dim` does to the Earth.
+
+Render order: ground 0, shadows and ground decals 1 to 2, airports and towers 3, route lines 4, air 5, clouds 6, planes and
+highlights 7 to 8, sky behind all (-10). Solid things write depth and are drawn front to back whatever the order.
+
+## The set's params (all start `world_`)
+
+| Param | What | Read by |
+| --- | --- | --- |
+| `sun`, `sunl` | the longitude and latitude the sun stands over | all, by `uSun` |
+| `dim` | 0 to 1: the Earth steps back (darker, greyer) so the network stands out | earth, life |
+| `cloud` | the clouds' share, 0 to 1 | earth |
+| `planes` | the share of the everyday flights in the air, 0 to 1 | planes |
+| `life` | ships, smoke, aurora ..., 0 to 1 | life |
+| `nodes` | the airports light up, 0 to 1 (in a wave, big ones first or from the west: as `airports` did) | ports |
+| `routes`, `route_a` | the route lines weave in, 0 to 1; their brightness | routes |
+| `ex`, `ex_a` | London to New York: drawn so far, brightness | routes; planes: one large plane flies it, its nose at the line's tip while it draws, then to and fro |
+| `ams`, `ams_a` | Amsterdam's routes fan out | routes; planes: one plane leaves along each |
+| `anc`, `anc_a` | Anchorage's | the same |
+| `path`, `path_a` | the shortest path, flight by flight (2.4: two flown, 0.4 of the third) | routes; planes: the large plane at its tip |
+| `focus` | the path's airports stand out, the others step back | ports |
+| `wdeg`, `wbtw`, `wcomm` | colour by routes, betweenness, community | ports, routes (community), planes (community: tails and trails) |
+| `degh`, `btwh` | the towers' heights by routes, by betweenness | ports |
+| `rnd`, `tgt` | the 100 random airports closed, 0 to 1; the most central, 0 to 4 quarters of a hundred (`NET.rndFlag`, `NET.wave`) | ports (lights out, red cross-out), routes (gone), planes (flights of a closed airport no longer fly) |
+| `xrm` | explore's closures shown (`closed(bytes)`) | the same |
+| `x` | 1 in explore mode | all |
+| `iso` | the community shown alone, -1 none | ports, routes, planes |
+| `sel`, `selp` | the airport picked, -1 none; its routes' glow drawn so far (highlight `sel`) | ports, routes |
+
+The highlights: `ex`, `ams`, `anc`, `path` in the story, `sel`, `xpath` in explore mode, made by `set.highlight(key, pairs,
+[r, g, b], { radius, spread, seed, hops })` as in the airports story (`packages/airports/src/sets/model.js`, `setHighlight`).
+
+The explore panel and the story read of the set: `pick(ray)` an airport's index or -1; `top(i, onTower, lift, o)`; `at`,
+`point`, `shows`; `closed(bytes)`, `onPath(path)`; `W`. `ports.tall(i)`: a tower's height as drawn now, radii.
+
+## Budgets (a Quest 3 at 90 frames a second: 11.1 ms for both eyes; 72 is the floor)
+
+Known costs there: 1.5 ms per 100,000 triangles, 0.006 ms per shader operation over a whole eye layer, about 50 us of script
+per drawn object, `discard` in a heavy program is dear, whole buffers sent each frame are dear. For all parts together, when
+not `PAGE`: at most 150,000 triangles, 30 draws, 1.5 ms of script a frame. Shares: earth 100,000 triangles and 3 draws;
+planes 25,000 and 3; ports 12,000 and 3; routes 90,000 line segments at most when all show, 5 draws; life 8,000 and 6. On a
+page four times the triangles.
+
+## Trying a part
+
+`node tools/engine/shot.mjs airports3d world --t 3 --size 760x560 --cam az,el,dist,tx,ty,tz --p world_nodes:1,... --out <file>`
+from the repository's root draws the set by itself (software graphics: how it looks, never how fast it is). The camera's
+six numbers: from which side (az, el in degrees), how far, and the point looked at: for a close, tilted look at a place use
+the place's own direction as the point.

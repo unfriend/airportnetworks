@@ -1,0 +1,80 @@
+{
+  "about": "The story's words, each by its key in each of its languages (tools/engine/SPEC.md, \"Translations as data (T1)\").",
+  "langs": [
+    "en"
+  ],
+  "strings": {
+    "ch.title": {
+      "en": "The Earth"
+    },
+    "ch.alps": {
+      "en": "Mountains"
+    },
+    "ch.night": {
+      "en": "Night"
+    },
+    "ch.dawn": {
+      "en": "Morning"
+    },
+    "title.lede": {
+      "en": "A preview: the globe on its own"
+    },
+    "title.a": {
+      "en": "The clouds are one real day's weather, 22 September 2024."
+    },
+    "title.b": {
+      "en": "Airports, routes and planes are still being built. They will fly here next."
+    },
+    "alps.title": {
+      "en": "Real mountains"
+    },
+    "alps.a": {
+      "en": "The relief is measured. It is drawn 15 to 25 times too tall, or you would hardly see it on a globe this size."
+    },
+    "alps.b": {
+      "en": "The sun is setting, so the shadows are long."
+    },
+    "night.title": {
+      "en": "Night"
+    },
+    "night.a": {
+      "en": "The cities' lights, as satellites saw them in 2016."
+    },
+    "dawn.title": {
+      "en": "Morning over the Himalaya"
+    },
+    "dawn.a": {
+      "en": "The sun goes round once a day. In explore mode you can move it yourself."
+    },
+    "dawn.b": {
+      "en": "Drag to turn the globe, scroll or pinch to come closer."
+    },
+    "dawn.credits": {
+      "en": "Relief: NOAA ETOPO 2022. Land, night lights and clouds: NASA. Currents: NOAA. Sea ice: JAXA and NASA. Lakes: Natural Earth."
+    },
+    "dawn.go": {
+      "en": "Explore"
+    },
+    "tab.scenes": {
+      "en": "Globe"
+    },
+    "scene.world": {
+      "en": "Earth"
+    },
+    "scene.world.about": {
+      "en": "Drag to turn it, scroll or pinch to come closer."
+    },
+    "x.sun": {
+      "en": "Sun"
+    },
+    "x.cloud": {
+      "en": "Clouds"
+    },
+    "x.comm": {
+      "en": "Airline communities"
+    },
+    "x.dim": {
+      "en": "Dim the Earth"
+    }
+  }
+}

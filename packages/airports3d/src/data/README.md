@@ -1,0 +1,39 @@
+# The living globe's maps: where they come from
+
+Every map is measured, not drawn; the steps here only turn the sources into six cube faces, a mesh and a few small tables,
+which go to `packages/airports3d/data/`. The sources themselves (about 1 GB) are not in the repository.
+
+| What you see | Source | Terms |
+| --- | --- | --- |
+| Mountains, the sea's depth, the ground's mesh | NOAA National Centers for Environmental Information, *ETOPO 2022 15 Arc-Second Global Relief Model*, the 60 arc-second surface file, doi:10.25921/fd45-gt74 | public domain (US government) |
+| The land's colour, the shallows' colour | NASA Earth Observatory, *Blue Marble: Next Generation* with shaded relief and bathymetry, through NASA GIBS | free to use, credit NASA |
+| The cities at night | NASA Earth Observatory, *Black Marble 2016* (VIIRS day/night band), through NASA GIBS | free to use, credit NASA |
+| The clouds | VIIRS true colour of 22 September 2024 from Suomi NPP and NOAA-20, NASA GIBS: one real day's weather, the sun's glint and the ground taken out | free to use, credit NASA |
+| The sea's ice | AMSR2 sea ice concentration of 22 September 2024 (JAXA's instrument on GCOM-W1, NASA LANCE), read back from the picture NASA GIBS serves; the floes are drawn into it (`bake_ice.py`), their shapes are not measured | free to use, credit NASA and JAXA |
+| The currents in the water | NOAA CoastWatch, geostrophic currents from satellite altimetry, one day of June 2026 (ERDDAP `nesdisSSH1day`) | free to use, credit NOAA |
+| Lakes | Natural Earth, 1:10m lakes | public domain |
+| Airports, routes, communities | the airports story's own data (`packages/airports/src/sets/model.js`: OpenFlights.org routes, 2014) | as that story: `docs/data-and-permissions.md` |
+
+What is changed on purpose: heights are drawn 15 to 25 times too tall (`H` in `bake_relief.py`), or no mountain would show on a globe
+this size; the clouds' height likewise; the land's colours are graded; snow is laid on high ground where the relief
+says so. The clouds drift as one picture and are no forecast. The currents' speed on show is far faster than life.
+
+## Making them again
+
+The raw folder's contents: `etopo.nc`, `bm/`, `night/` and `cl/` (GIBS tiles), `ice.png`, `currents.nc`, `lakes/`. Then, from
+this folder (numpy, scipy, numba, Pillow with AVIF, netCDF4), each step a minute or less:
+
+```
+python3 bake_maps.py <raw> <work>        # the sources onto one grid
+python3 bake_ice.py <raw> <work>         # the sea's ice, as floes
+python3 bake_relief.py <raw> <work>      # heights, slopes, the way to the shore
+python3 bake_land.py <raw> <work>        # the land's colour, snow, ice
+python3 bake_sky.py <raw> <work>         # lights, depth, clouds, currents
+python3 bake_comm.py <work> <comm.json> <colours.json>   # the communities' wash of colour
+python3 bake_mesh.py <work> ../../data/ground.bin 90000
+python3 bake_heights.py <work> ../../data <airports.json>
+python3 encode.py <work> ../../data
+```
+
+`comm.json` is one `[latitude, longitude, community, routes]` an airport, `airports.json` the airports' places in the same
+order, `colours.json` the community colours, all from the airports story's model.

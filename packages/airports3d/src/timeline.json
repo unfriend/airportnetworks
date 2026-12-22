@@ -1,0 +1,301 @@
+{
+ "v": 1,
+ "about": "A preview of the globe alone, until the airports, routes and planes are in: a flight from the whole Earth to the Alps at sunset, Europe at night and the Himalaya at sunrise. The camera: [lat, lon, height in the globe's radii, tilt, heading]; world_sun is the longitude the sun stands over, falling 360 a day.",
+ "chapters": [
+  {
+   "key": "title",
+   "name": "The Earth",
+   "a": 0,
+   "b": 14
+  },
+  {
+   "key": "alps",
+   "name": "Mountains",
+   "a": 14,
+   "b": 29
+  },
+  {
+   "key": "night",
+   "name": "Night",
+   "a": 29,
+   "b": 43
+  },
+  {
+   "key": "dawn",
+   "name": "Morning",
+   "a": 43,
+   "b": 60
+  }
+ ],
+ "start": {},
+ "narration": {
+  "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs airports3d writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
+  "sync": [
+   [
+    0,
+    0
+   ],
+   [
+    60,
+    60
+   ]
+  ],
+  "ends": {}
+ },
+ "ev": [
+  {
+   "t": 0,
+   "on": "camera",
+   "what": "globe",
+   "ll": [
+    14,
+    -14,
+    2.7,
+    0,
+    0
+   ]
+  },
+  {
+   "t": 0,
+   "on": "world_sun",
+   "what": "ramp",
+   "dur": 14,
+   "from": -28,
+   "to": -58
+  },
+  {
+   "t": 0.2,
+   "on": "world",
+   "what": "show",
+   "dur": 1.8
+  },
+  {
+   "t": 0.6,
+   "on": "panel",
+   "what": "line",
+   "line": "title.title"
+  },
+  {
+   "t": 1.6,
+   "on": "panel",
+   "what": "line",
+   "line": "title.lede"
+  },
+  {
+   "t": 3.5,
+   "on": "panel",
+   "what": "line",
+   "line": "title.a"
+  },
+  {
+   "t": 7,
+   "on": "camera",
+   "what": "globe",
+   "ll": [
+    24,
+    2,
+    2.1,
+    10,
+    0
+   ]
+  },
+  {
+   "t": 7,
+   "on": "world_cloud",
+   "what": "ramp",
+   "dur": 8,
+   "from": 1,
+   "to": 0.55
+  },
+  {
+   "t": 8,
+   "on": "panel",
+   "what": "line",
+   "line": "title.b"
+  },
+  {
+   "t": 14,
+   "on": "camera",
+   "what": "globe",
+   "ll": [
+    36,
+    8,
+    0.75,
+    42,
+    0
+   ]
+  },
+  {
+   "t": 14,
+   "on": "world_sun",
+   "what": "ramp",
+   "dur": 14,
+   "from": -58,
+   "to": -74
+  },
+  {
+   "t": 14.6,
+   "on": "panel",
+   "what": "line",
+   "line": "alps.title"
+  },
+  {
+   "t": 15.6,
+   "on": "panel",
+   "what": "line",
+   "line": "alps.a"
+  },
+  {
+   "t": 19,
+   "on": "camera",
+   "what": "globe",
+   "ll": [
+    38.5,
+    9,
+    0.42,
+    54,
+    4
+   ]
+  },
+  {
+   "t": 21,
+   "on": "panel",
+   "what": "line",
+   "line": "alps.b"
+  },
+  {
+   "t": 28,
+   "on": "camera",
+   "what": "globe",
+   "ll": [
+    40,
+    14,
+    0.42,
+    54,
+    -14
+   ]
+  },
+  {
+   "t": 28,
+   "on": "world_sun",
+   "what": "ramp",
+   "dur": 9,
+   "from": -74,
+   "to": -150
+  },
+  {
+   "t": 29.6,
+   "on": "panel",
+   "what": "line",
+   "line": "night.title"
+  },
+  {
+   "t": 30.6,
+   "on": "panel",
+   "what": "line",
+   "line": "night.a"
+  },
+  {
+   "t": 34,
+   "on": "camera",
+   "what": "globe",
+   "ll": [
+    40,
+    18,
+    1.15,
+    34,
+    0
+   ]
+  },
+  {
+   "t": 37,
+   "on": "world_sun",
+   "what": "ramp",
+   "dur": 12,
+   "from": -150,
+   "to": -206
+  },
+  {
+   "t": 41,
+   "on": "camera",
+   "what": "globe",
+   "ll": [
+    38,
+    34,
+    1.2,
+    34,
+    8
+   ]
+  },
+  {
+   "t": 43.6,
+   "on": "panel",
+   "what": "line",
+   "line": "dawn.title"
+  },
+  {
+   "t": 44,
+   "on": "world_cloud",
+   "what": "ramp",
+   "dur": 6,
+   "from": 0.55,
+   "to": 0.8
+  },
+  {
+   "t": 44.6,
+   "on": "panel",
+   "what": "line",
+   "line": "dawn.a"
+  },
+  {
+   "t": 48,
+   "on": "camera",
+   "what": "globe",
+   "ll": [
+    24,
+    76,
+    0.62,
+    48,
+    6
+   ]
+  },
+  {
+   "t": 49,
+   "on": "world_sun",
+   "what": "ramp",
+   "dur": 11,
+   "from": -206,
+   "to": -222
+  },
+  {
+   "t": 50,
+   "on": "panel",
+   "what": "line",
+   "line": "dawn.b"
+  },
+  {
+   "t": 52,
+   "on": "panel",
+   "what": "line",
+   "line": "dawn.credits"
+  },
+  {
+   "t": 55,
+   "on": "panel",
+   "what": "line",
+   "line": "dawn.go"
+  },
+  {
+   "t": 60,
+   "on": "camera",
+   "what": "globe",
+   "ll": [
+    23.5,
+    88,
+    0.5,
+    54,
+    -6
+   ]
+  }
+ ]
+}
