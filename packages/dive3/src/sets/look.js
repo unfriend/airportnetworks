@@ -207,6 +207,7 @@ vec3 d3Turn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t
   // the vertex head: the file's arrays decoded, a copy placed, born and folded away outside its window, the levels' morph, the
   // set's own movement, then the ride on the plane, the cut's radii, the grain's two directions and the haze. d3Move(p, n, at, q):
   // the point and its normal in the model's own frame, at the copy's place and scale, q its turn (at 0 and 1, q none, for a mesh)
+  // D3_GROWN (FORMS.swarm, every level but the coarsest): a copy is not born again, it grows out of the coarser level's surface
   const VMAIN = `
 attribute vec2 aN, aUv;
 attribute vec4 aCol, aBake, aKind;
@@ -223,14 +224,21 @@ D3_MOVE_TEXT
 void main() {
   vec3 p = d3Place(position), n = d3Oct(aN), t = d3Tan(n, aBake.w);
 #ifdef D3_MORPH
-  p = mix(d3Place(aFrom), p, uMorph); n = normalize(mix(d3Oct(aFromN), n, uMorph) + vec3(1e-5));
+  float mo = uMorph;
+#ifdef D3_GROWN
+  mo *= smoothstep(0.0, 0.2, iWin.x - uZ);
+#endif
+  p = mix(d3Place(aFrom), p, mo); n = normalize(mix(d3Oct(aFromN), n, mo) + vec3(1e-5));
 #endif
   vCol = vec4(aCol.rgb * aCol.rgb, aCol.a); vBake = vec4(aBake.xy, 1.0 - aBake.z, 1.0); vUv = aUv * D3_UVK;
   vKind = aKind * D3_KINDK * vec4(1.0, 1.0 / 255.0, 1.0, 1.0 / 255.0);
   vec4 at = vec4(0.0, 0.0, 0.0, 1.0), q = vec4(0.0, 0.0, 0.0, 1.0); float b = uBorn, on = 1.0;
 #ifdef D3_CROWD
   at = iPos; q = iQuat; vCol.rgb *= iTint.rgb * iTint.rgb; vBake.x *= iTint.a;
-  on = step(uZ, iWin.x) * step(iWin.y, uZ); b *= smoothstep(0.0, 0.3, iWin.x - uZ);
+  on = step(uZ, iWin.x) * step(iWin.y, uZ);
+#ifndef D3_GROWN
+  b *= smoothstep(0.0, 0.3, iWin.x - uZ);
+#endif
 #endif
   // (what light does in a hollow: it goes from wall to wall and takes their colour, so no shade is ever grey or black)
   { vec3 f = 1.0 / (1.0 - 0.9 * (1.0 - vBake.x) * min(vCol.rgb, vec3(0.9))); float g = dot(f, vec3(0.3, 0.5, 0.2)); vBake.x *= g; vCol.rgb *= f / g; }

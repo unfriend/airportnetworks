@@ -252,7 +252,7 @@ function diveKit(K) { D3.u.uPx = K.U.uPx; D3.u.uTime = K.U.uTime; K.U = D3.u; re
 const DIVE = {
   get u() { return D3.u; },   // (the scale's: DIVE.u.uZ)
   z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, xr: false, ar: false, sur: { on: false }, far: 12 / 0.36,
-  seat: { ahead: 1.2, below: 0.7, m: 0.36, page: 3.5 }, eye: [0, 0, 1], bg: null, light: { az: 0, xr: false, ar: false, linear: false, eye: null },
+  seat: { ahead: 1.2, below: 0.7, m: 0.36, page: 3.5 }, eye: [0, 0, 1], bg: null, light: { az: 0, xr: false, ar: false, linear: false, eye: null, near: .05, far: 50, reversed: false },
 };
 // (the seat in the content's frame, view units: an array that also answers to x, y, z)
 DIVE.light.eye = Object.assign([0, 0, 3.5], { x: 0, y: 0, z: 3.5 });
@@ -300,7 +300,8 @@ const _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.V
 // Each frame: the zoom Z (and story time t, for idle motion), S the params (S.dz is written here); o: { xr (a headset: the
 // content stands level round you, no page turn), ar (its AR: no medium, what is far fades to your room), eye ([x, y, z]:
 // towards the eye from the focus, in the root's parent's frame; default [0, 0, 1]; a page's only), az (degrees more about
-// the content's up), dE (degrees more tilt), linear (the lens finishes the picture) }. Turns the root about the focus,
+// the content's up), dE (degrees more tilt), linear (the lens finishes the picture), near, far, reversed (the depth of the camera that draws: a
+// cut writes its own depth, uFarD) }. Turns the root about the focus,
 // calls D3.apply (light, haze, slab, output) and gives each level its scale 10^(L - Z), whether it draws and, when it
 // draws, its update. Pure in Z (and t for idle motion): seeking gives the same. No allocation.
 const DIVE_AKEY = DIVE_CHAIN.map(k => k + '_a');
@@ -336,6 +337,7 @@ function diveApply(Z, t, S, o = {}) {
   U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert();
   e[0] = e.x = _dvs.x; e[1] = e.y = _dvs.y; e[2] = e.z = _dvs.z;
   G.az = DIVE.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear;
+  G.near = o.near || .05; G.far = o.far || 50; G.reversed = !!o.reversed;
   D3.apply(Z, t, G);
   if (DIVE.bg) DIVE.bg.visible = !DIVE.ar;
   for (let i = 0; i < DIVE_CHAIN.length; i++) {

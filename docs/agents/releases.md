@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.3 KB)
-- 71: Built files (6.7 KB)
-- 112: Rebuilding dependants (3.6 KB)
-- 147: The logbook and the md files (2.4 KB)
-- 171: Vendoring: the three tiers (2.9 KB)
-- 202: Files a build rewrites (1.6 KB)
-- 220: Git steps (3.6 KB)
+- 71: Built files (7.2 KB)
+- 114: Rebuilding dependants (3.6 KB)
+- 149: The logbook and the md files (2.4 KB)
+- 173: Vendoring: the three tiers (2.9 KB)
+- 204: Files a build rewrites (1.6 KB)
+- 222: Git steps (3.6 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -85,6 +85,8 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 | `shared.js`, `index.html` (16 December 2026) | their parts: `tools/shell/shared/`, `tools/shell/index/` (`NN-words.ext`, joined in name order byte for byte; no header marks the built file) | `node tools/paste.mjs` (`--check`; `release.mjs --check` runs it; `--adopt` takes an edit of the built file into the parts, `--where <file>:<line>` finds a built line's part) | `paste` |
 | `engine.js` | `tools/engine/e*.js`, `kit.js`, `late.mjs` | `node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) | `pack` |
 | `packages/spatial/src/sets/model.js`'s `LAYOUT_DATA` | its lists, its cell and `solveLayout()` | `node packages/spatial/src/layout.mjs` (`--check`; a browser), then spatial's build and the pass build | `spatial-layout` |
+| `packages/dive3/src/sets/places-data.js` | `packages/dive3/src/models/layout.mjs` and its helpers beside it | `node packages/dive3/src/models/layout.mjs` (`--check`), then the story's build | `dive3-layout` |
+| `packages/dive3/data/*.bin` (the stand-ins) | `packages/dive3/src/models/standins.mjs` | `node packages/dive3/src/models/standins.mjs --scale .12` (a browser for the pictures; `--check` in Node); it never writes over a real model's file | `dive3-standins` |
 | `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` (all of them, the shared parts' dependants: `node tools/engine/all.mjs`) | `stories` |
 | `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) | `home` |
 | `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) | `studio` |

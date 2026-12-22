@@ -276,7 +276,9 @@ window.__dv = (() => {
     put(z, diveTAt(z), { linear: true }); GL.sets.scale.group.visible = false;
     renderer.setRenderTarget(half); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(fin.sc, qc);
     const b = read(), diff = (p, q) => { let s = 0; for (let i = 0; i < p.length; i += 4) for (let c = 0; c < 3; c++) s += Math.abs(p[i + c] - q[i + c]); return s / (W * H * 3 * 255); };
-    const r = { z, own: diff(a, b), lens: null };
+    // (what writes a finished colour of its own, three.js's materials say, would get the curve twice under the lens)
+    const stock = []; const look = o => { if (!o.visible || (LENS.after || []).includes(o)) return; if (o.material && !(o.material.userData && o.material.userData.d3)) stock.push(o.name || o.type); o.children.forEach(look); }; look(scene);
+    const r = { z, own: diff(a, b), lens: null, stock };
     if (!LENS.stub) {
       const tune = Object.assign({}, LENS.tune); for (const k in LENS.tune) LENS.tune[k] = 0;
       LENS.set(1, false); put(z, diveTAt(z), { linear: true }); GL.sets.scale.group.visible = false;
@@ -362,6 +364,7 @@ if (linearArg) {
   const zs = Array.from({ length: linearArg }, (_, i) => 6.9 - 15 * i / Math.max(1, linearArg - 1)), R = await pg.evaluate(([zs, c]) => zs.map(z => __dv.linear(z, c)), [zs, CURVE]);
   const bad = R.filter(r => r.own > .02 || (r.lens !== null && !(r.lens <= .02)));
   if (bad.length) fails++;
+  const stock = [...new Set(R.flatMap(r => r.stock))]; if (stock.length) { fails++; console.log(`FAIL N: drawn before the lens though no material of D3's (D3.mat, or into LENS.after): ${stock.join(', ')}`); }
   console.log(`${bad.length ? 'FAIL' : 'ok  '} N (${R.length} scenes): ${R.map(r => `Z ${r.z.toFixed(1)} ${(100 * r.own).toFixed(2)} %${r.lens === null ? '' : ` / lens ${typeof r.lens === 'number' ? (100 * r.lens).toFixed(2) + ' %' : r.lens}`}`).join(', ')}`);
 }
 const e = real(); if (e.length) { fails++; console.log('errors:', e.slice(0, 6).join('\n').slice(0, 2000)); }

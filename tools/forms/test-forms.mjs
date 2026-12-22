@@ -99,7 +99,7 @@ await part('leaving', async () => {
   let wrong = 0, slowWrong = 0; for (let i = 0; i < 60; i++) { const Z = -4 + 12 * i / 60, k = F.prefix(c.leave, Z), s = c.leave.filter(v => v < Z).length; if (k !== s) wrong++; for (let f = 96 * k; f < c.idx.length; f++) if (leaveOf(F.at(c.pos, c.idx[f])) < Z - 1e-5) slowWrong++; } ok(!wrong && !slowWrong, 'the prefix is the slow count at 60 heights, and nothing left out is still wanted');
   const C = crowdOf(2500), L = F.levels(m, [{ tris: 2000, px: 250 }, { tris: 600, px: 60 }, { tris: 200, px: 12 }]), S = await story({ 'data/t.bin': write(null, { meshes: { soft: L }, crowds: { many: C }, stats: { soft: { px: [250, 60, 12], tris: [2000, 600, 200] } } }).data }), X = S.FORMS; await until(X.load(['t']));
   ok(C.win.every((v, i) => i < 3 || !(i % 2) || v >= C.win[i - 2]), '2500 copies in leaving order');
-  const G = X.swarm('many', () => ({ uniforms: {}, defines: {}, vertexShader: 'void main() { p = mix(a, p, uMorph); b *= smoothstep(0.0, 0.3, iWin.x - uZ); }' })), Wn = C.win; let miss = 0, twice = 0, lvl = 0, vert = 0, seen = 0;
+  const G = X.swarm('many', () => ({ uniforms: {}, defines: {}, vertexShader: '' })), Wn = C.win; let miss = 0, twice = 0, lvl = 0, vert = 0, seen = 0;
   for (let q = 0; q < 160; q++) {
     const Z = 3.2 - 5.4 * q / 160 + 0.00037, hit = new Map(); G.at(Z);
     G.children.forEach((o, l) => { const g = o.geometry, w = g.attributes.iWin.array, P = g.attributes.iPos.array; if (!o.visible) return; for (let i = 0; i < g.instanceCount; i++) { if (!(Z <= w[2 * i] && w[2 * i + 1] <= Z)) continue; const k = P[4 * i] + ',' + P[4 * i + 2]; if (hit.has(k)) twice++; hit.set(k, l); } });
@@ -108,9 +108,9 @@ await part('leaving', async () => {
     G.children.forEach(o => { if (o.visible) vert += o.geometry.instanceCount; });
   }
   ok(!miss && !twice, `at 160 heights every copy that is due is there once (${miss} wrong, ${twice} twice, ${seen} seen)`); ok(!lvl, 'each at the level its own size asks for'); ok(vert < seen * 3, `${(vert / seen).toFixed(2)} copies drawn for each one seen`);
-  const vs = G.children[0].material.vertexShader; ok(!/0\.3/.test(vs) && /smoothstep\(0\.0, 0\.2, iWin\.x - uZ\)/.test(vs) && /0\.3/.test(G.children[2].material.vertexShader), 'only the coarsest level is born; the others grow out of the one before');
+  ok(G.children.map(o => (o.material.defines.D3_GROWN ? 1 : 0)).join() === '1,1,0', 'only the coarsest level is born; the others grow out of the one before');
   const shared = vm.runInContext('new THREE.ShaderMaterial({ uniforms: { uBox1: { value: new THREE.Vector3() }, uKey: { value: 1 } } })', S), two = X.figure('soft', () => shared).children.map(o => o.material); ok(new Set(two).size === 3 && two.every(q => q.uniforms.uKey === shared.uniforms.uKey) && two[1].uniforms.uBox1.value.x > 0, 'one material given for every level is copied: its own box, the light shared');
-  const look = path.join(ROOT, 'packages/dive3/src/sets/look.js'); if (fs.existsSync(look)) { const t = fs.readFileSync(look, 'utf8'); ok(/D3_GROWN/.test(t) || (t.match(/b \*= smoothstep\(0\.0, 0\.3, iWin\.x - uZ\);/g) || []).length === 1, 'the line of sets/look.js that a finer level must not have is where the loader takes it out'); }
+  const look = path.join(ROOT, 'packages/dive3/src/sets/look.js'); if (fs.existsSync(look)) { const t = fs.readFileSync(look, 'utf8'); ok(/#ifndef D3_GROWN\n  b \*= smoothstep\(0\.0, 0\.3, iWin\.x - uZ\);\n#endif/.test(t) && /#ifdef D3_GROWN\n  mo \*= smoothstep\(0\.0, 0\.2, iWin\.x - uZ\);\n#endif/.test(t), 'sets/look.js births a copy on the coarsest level alone and grows it on the others (D3_GROWN)'); }
   G.at(1.5); const a = G.children.map(o => o.geometry.instanceCount).join(); G.at(-1); G.at(1.5); ok(a === G.children.map(o => o.geometry.instanceCount).join(), 'back at the same height the same copies are drawn (seeking)');
 });
 await part('hash', async () => {

@@ -59,15 +59,18 @@ function sizes() {
   const dir = path.join(here, '..', 'data'), msgs = [], rows = [];
   let mb = 0, tex = TEX_OWN;
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(x => x.endsWith('.bin')).sort() : []) {
-    const name = f.slice(0, -4), b = fs.readFileSync(path.join(dir, f)), m = b.length / 1e6; mb += m;
-    let t = 0;
+    const name = f.slice(0, -4), b = fs.readFileSync(path.join(dir, f)), m = b.length / 1e6;
+    let t = 0, st = 0;
     try {
       const u = b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b;
       if (u.toString('latin1', 0, 4) !== 'D3F1') throw new Error('no D3F1 at its start');
       const h = JSON.parse(u.toString('utf8', 8, 8 + u.readUInt32LE(4)));
+      st = +((h.stats || {}).standIn || 0);
       for (const x of Object.values(h.maps || {})) t += x.w * x.h * 4 * 4 / 3 / 1e6 * ((x.col || x.alpha ? 1 : 0) + (x.nrm ? 1 : 0));
     } catch (e) { msgs.push(`data/${f}: ${e.message}`); }
-    tex += t; rows.push(`${name} ${m.toFixed(2)} MB${t ? `, textures ${t.toFixed(1)}` : ''}`);
+    // (a stand-in is committed small: it counts as the target its real file is held to, or the sum would say nothing)
+    mb += st && DATA[name] ? DATA[name][0] : m;
+    tex += t; rows.push(`${name} ${st && DATA[name] ? `${DATA[name][0]} MB planned (a stand-in, ${m.toFixed(2)})` : `${m.toFixed(2)} MB`}${t ? `, textures ${t.toFixed(1)}` : ''}`);
     if (DATA[name] && m > DATA[name][1]) msgs.push(`data/${f} is ${m.toFixed(2)} MB, its limit ${DATA[name][1]}`);
   }
   if (mb > DATA_ALL[1]) msgs.push(`the data is ${mb.toFixed(1)} MB, the limit ${DATA_ALL[1]}`);

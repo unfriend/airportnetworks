@@ -122,10 +122,9 @@ const FORMS = (() => {
     if (!px0) c.geos = out; return out;
   }
   // on every level but the coarsest a copy is not born again: it starts on the coarser level's surface and grows out of it,
-  // each at its own time. (sets/look.js may do so itself where D3_GROWN is defined; until then its text is changed here)
+  // each at its own time: sets/look.js does so where D3_GROWN is defined
   function grown(m) {
-    m.defines = m.defines || {}; if (m.defines.D3_GROWN) return m; const own = /D3_GROWN/.test(m.vertexShader || ''); m.defines.D3_GROWN = 1; m.needsUpdate = true; if (own || !m.vertexShader) return m;
-    const s = m.vertexShader, a = s.lastIndexOf('void main()'); m.vertexShader = s.slice(0, a) + s.slice(a).replace(/b \*= smoothstep\(0\.0, 0\.3, iWin\.x - uZ\);/g, '').replace(/\buMorph\b/g, '(uMorph * smoothstep(0.0, 0.2, iWin.x - uZ))'); return m;
+    m.defines = m.defines || {}; if (!m.defines.D3_GROWN) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m;
   }
   function swarm(name, mat, px0) {
     const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); G.add(o); return o; });

@@ -233,6 +233,14 @@ if (want('E')) {
   check('E no random', !src.length, src.length ? `Math.random in ${src.join(', ')}` : 'no Math.random in a set');
 }
 
+// the page turns the content as it falls (diveAz); from the liver in the light is held to the view, so on the screen it stands still
+if (want('E')) {
+  const w = (z, az) => { apply(z, 0, S, { eye: [0, 0, 1], az }); return Dv.u.uKey.value.clone().transformDirection(Dv.u.uRootW.value); }; let held = 0, turns = 9;
+  for (const z of [-3, -5, -7.3, -8.4]) { const a = w(z, 0); for (const az of [-70, 25, 140]) held = Math.max(held, a.distanceTo(w(z, az))); }
+  for (const z of [6, 1]) turns = Math.min(turns, w(z, 0).distanceTo(w(z, 40)));
+  check('E light', held < 1e-6 && turns > .1, `the content turned by hand: the key moves ${held.toExponential(1)} on the screen from Z -3 in, and at least ${turns.toFixed(2)} (with the ground) outdoors`);
+}
+
 // ---------------------------------------------------------------------------------------------- F precision --
 if (want('F')) {
   let worst = 0, where = '', worst16 = 0, where16 = ''; const moved = new Set(), near = new Map();
