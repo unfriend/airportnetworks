@@ -1,7 +1,7 @@
 // All the way in 3, liver: the liver with its ligament and the gallbladder (data/organs.bin; src/models/organs.mjs,
 // src/notes/S5.md). Within 32 mm of the axis its front is the ball PL.body.dome, the ground the lobules stand in.
 //   Z .1             first shown, under the skin while that is still solid
-//   -.28 to -.42     the shade the window's wall throws on it, worked out from the way to the lining's edge
+//   -.39 to -.50     the shade the window's wall throws on it, worked out from the way to the lining's edge
 //   -1.2 to -1.5     the lobules' plan comes up under the capsule, as faint as it is drawn (a healthy surface shows none), and the
 //                    baked sun goes
 //   -1.52            the plane reaches the dome's top: what is over it is not drawn, the cut's edge is the capsule, a pale line
@@ -9,14 +9,14 @@
 SETS.liver = function (K) {
   const { THREE } = K, set = K.newSet('liver'), L = ZL('size_liver'), U = ZF('size_liver') / 2, Rd = PL.body.Rd / U, WIDE = .206, Z0 = .1, Z1 = -3.1, NAME = 'organs.liver', COMB = .56;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = Z => DIVE_PX * WIDE / U * Math.pow(10, L - Z), on = Z => Z < Z0 && Z > Z1;
-  const N = { uComb: { value: null }, uSee: { value: 0 }, uRing: { value: 0 }, uSkinW: { value: 1 }, uVes: { value: 0 }, uLip: { value: 0 }, uDusk: { value: new THREE.Vector2(0, .8) } };
-  const MOVE = `uniform vec2 uDusk; uniform float uRing;
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { float r = mix(1.0, vKind.w, uRing); vBake.x *= r; vBake.y = mix(vBake.y * mix(1.0, r, 0.6), uDusk.y, uDusk.x); }`;
-  const BODY = `uniform sampler2D uComb; uniform float uSee, uSkinW, uVes, uLip;
+  const N = { uComb: { value: null }, uTone: { value: new THREE.Vector2(0, 0) }, uWet: { value: new THREE.Vector2(1, 1) }, uRing: { value: 0 }, uSkinW: { value: 1 }, uVes: { value: 0 }, uLip: { value: 0 }, uRound: { value: 0 }, uDusk: { value: new THREE.Vector2(0, .8) } };
+  const MOVE = `uniform vec2 uDusk; uniform float uRing, uRound;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { float r = mix(1.0, vKind.w, uRing); vBake.x *= r; vBake.y = mix(vBake.y * mix(1.0, r, 0.6), uDusk.y, uDusk.x); n = normalize(n + uRound * vec3(p.x, 0.0, p.z)); }`;
+  const BODY = `uniform sampler2D uComb; uniform vec2 uTone; uniform float uSkinW, uVes, uLip; uniform vec2 uWet;
 void d3Body(inout Surf s, vec3 L) {
   vec3 c = texture(uComb, L.xz * ${(1 / COMB).toFixed(4)} + 0.5).rgb;
-  s.alb *= (1.0 + uSee * (1.1 * (c.r - 0.5) + 0.5 * (c.b - 0.5)));
-  s.alb = mix(s.alb, vec3(0.30, 0.035, 0.03), c.g * uVes);
+  s.alb *= 1.0 + dot(uTone, c.rb - 0.5); s.wet *= uWet.x; s.rough *= uWet.y;
+  s.alb = mix(s.alb, vec3(0.09, 0.008, 0.014), c.g * uVes);
   float e = clamp((uPlane - vP.y) * uSkinW, 0.0, 1.0); s.alb = mix(s.alb, vec3(0.62, 0.36, 0.28), (1.0 - e * e) * uLip);
 }
 `;
@@ -30,7 +30,9 @@ void d3Body(inout Surf s, vec3 L) {
     },
     update(S) {
       const Z = S.dz; fig.visible = on(Z); if (!fig.visible) return; fig.at(Z, px(Z));
-      N.uRing.value = sm(-.28, -.42, Z); N.uVes.value = .45 * sm(-.55, -.95, Z); N.uSee.value = .35 * sm(-1.15, -1.5, Z); N.uDusk.value.x = sm(-1.2, -1.5, Z);
+      const c = sm(-.2, -.6, Z), a = .24 * sm(-1.15, -1.5, Z); N.uTone.value.set(1.1 * a, .35 * c); N.uWet.value.set(1 - .25 * c - .8 * a, 1 - .6 * c);   // (near, a small crisp light on it instead of a broad one, and a soft mottle)
+      N.uRound.value = 1.1 * sm(-.2, -.6, Z) * (1 - sm(-1.15, -1.5, Z));   // (its light bent as on a rounder ball: the sky's reflection a narrow arc, not a broad band)
+      N.uRing.value = sm(-.39, -.5, Z); N.uVes.value = .6 * sm(-.48, -.7, Z); N.uDusk.value.x = sm(-1.2, -1.5, Z);
       N.uLip.value = sm(-1.53, -1.68, Z);   // (on the flat top so thin a skin is a wide disc: it pales as the cut opens, not at once)
       N.uSkinW.value = 1 / Math.max(2.2 / 370, 7e-5 / U * Math.pow(10, L - Z));   // (the capsule, 70 um, never under two pixels; one over its width)
     },

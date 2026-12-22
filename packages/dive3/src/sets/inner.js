@@ -1,7 +1,7 @@
 // All the way in 3, what lies under the wall of the belly (called by body.js, in the body level's group): the window's wall, the
 // cage with the trunk's far side, the organs but the liver (data/organs.bin; src/models/organs.mjs, src/notes/S5.md).
 //   Z .06 to -.56    cage and organs, seen through the glass; gone when the closing skin has covered them
-//   -.27 to -.41     the wall grows down out of the skin's edge while the lid over it still lets go: before that it would stand
+//   -.39 to -.50     the wall grows down out of a line on the skin's edge while the lid over it lets go: before that it would stand
 //                    round the liver as a dark well, seen from outside through the glass
 //   -1.2 to -1.5     the baked sun fades (nothing inside the body is lit by it)
 //   -1.85 to -2.15   the wall lets go from outside in, after the skin round it (body.js); its nearest part is then 9.6 units away
@@ -9,7 +9,7 @@ const D3_ORGAN_MOVE = `uniform vec2 uDusk;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.w = min(vKind.z / 340.0, 0.28); vBake.y = mix(vBake.y, uDusk.y, uDusk.x); }`;
 const D3_ORGAN_SKIN = 'void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + vBake.w * (d3G.z - 0.5); s.rough += (d3G.w - 0.5) * vBake.w; }\n';
 function D3_INNER(set, K, F) {
-  const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, IN = [.06, -.56], WALL = [-.27, -.41], AWAY = [-1.85, -2.15];
+  const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, IN = [.06, -.56], WALL = [-.39, -.50], AWAY = [-1.85, -2.15];
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
   const N = { uDusk: { value: new THREE.Vector2(0, .8) }, uGrainK: { value: 6 }, uGrainA: { value: .3 } };
   const mat = n => l => D3.mat('wet', { geo: FORMS.geo(n, l), grain: true, leave: true, move: D3_ORGAN_MOVE, body: D3_ORGAN_SKIN, uniforms: Object.assign({}, N) });

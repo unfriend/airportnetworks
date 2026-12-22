@@ -11,12 +11,13 @@ const middle = Q => { let A = 0, x = 0, y = 0; for (let k = 0; k < Q.length; k++
 // quilt(o) -> Mesh. The strip lies in (q, v): q 0..Q along it (wrap: it closes), v 0..V across; at(q, v) gives the place on it.
 //   d        how wide a cushion is, in those units      even: how often their places are evened out (2)
 //   high(c)  how far it stands proud, mm; c = { q, v, i, r } (r: its own chance, 0..1)
+//   size(q, v): how much wider than its neighbours (1): a few large among small ones
 //   step     mm between two corners of an outline       rings [[share of the outline, share of the height], ..] from the edge in
 //   skip(q, v): leave one out                           out: a direction that says which side is outside, at(q, v)'s own
 //   paint(c, k, p) -> { col, rough, wet, ao, .. }       k: 0 on the thread, 1 on top; run(q, v): a direction for its fibres
-export function quilt({ Q, V, wrap = true, at, d, even = 2, high, step = 1, rings = [[0.86, 0.62], [0.5, 0.95]], skip, out, paint, seed = 1, jitter = 0 }) {
+export function quilt({ Q, V, wrap = true, at, d, even = 2, high, step = 1, rings = [[0.93, 0.42], [0.76, 0.76], [0.46, 0.96]], size, skip, out, paint, seed = 1, jitter = 0 }) {
   const r = rng(seed), N = Math.max(3, Math.round(Q * V / (d * d * 0.87))), gap = (a, b) => { let x = Math.abs(a[0] - b[0]); if (wrap) x = Math.min(x, Q - x); return Math.hypot(x, a[1] - b[1]); };
-  let P = []; while (P.length < N) { let best = null, far = -1; for (let k = 0; k < 14; k++) { const p = [r() * Q, r() * V]; let m = Math.min(1e9, ...P.map(q => gap(p, q))); m = Math.min(m, d * 0.5 + Math.min(p[1], V - p[1]) * 2, wrap ? 1e9 : d * 0.5 + 2 * Math.min(p[0], Q - p[0])); if (m > far) { far = m; best = p; } } P.push(best); }
+  let P = []; while (P.length < N) { let best = null, far = -1; for (let k = 0; k < 14; k++) { const p = [r() * Q, r() * V]; let m = Math.min(1e9, ...P.map(q => gap(p, q))); m = Math.min(m, d * 0.5 + Math.min(p[1], V - p[1]) * 2, wrap ? 1e9 : d * 0.5 + 2 * Math.min(p[0], Q - p[0])); if (size) m /= size(p[0], p[1]); if (m > far) { far = m; best = p; } } P.push(best); }
   const cell = i => {
     const p = P[i]; let C = [[p[0] - 3 * d, 0], [p[0] + 3 * d, 0], [p[0] + 3 * d, V], [p[0] - 3 * d, V]]; if (!wrap) { C = clip(C, -1, 0, 0); C = clip(C, 1, 0, Q); }
     for (let j = 0; j < P.length; j++) for (const s of wrap ? [-Q, 0, Q] : [0]) { if (j === i && !s) continue; const q = [P[j][0] + s, P[j][1]], x = q[0] - p[0], y = q[1] - p[1]; if (x * x + y * y > 30 * d * d) continue; C = clip(C, x, y, (q[0] * q[0] + q[1] * q[1] - p[0] * p[0] - p[1] * p[1]) / 2); }
