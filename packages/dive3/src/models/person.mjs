@@ -29,14 +29,15 @@ const lightIt = (F, m, others, only) => {
   const hem = m.ao.slice(), bvh = F.bvh([m, ...others]); m.ao.fill(1);
   F.light(m, { bvh, reach: 0.17, rays: 60, ground: WOOL - 0.004, sun: F.D3_SUN, spread: 2.5, thick: THICK, bounce: 0.1, skin: 0.0012, even: 2 });
   for (let i = 0; i < F.count(m); i++) {
-    const k = m.kind[4 * i]; let a = 0.18 + 0.82 * m.ao[i];
+    const k = m.kind[4 * i]; let a = 0.24 + 0.76 * m.ao[i];
     if (k === PART.skin) {
       const p = toBody(F.at(m.pos, i)), [x, y, z] = FR.L(p), eyes = F.bell(Math.hypot((Math.abs(x) - 31) / 1.35, y - 4) / 27) * F.smooth(52, 66, z); a = mix(a, Math.max(a, 0.62), eyes); m.sun[i] = mix(m.sun[i], Math.max(m.sun[i], 0.52), eyes);   // (sockets under dark glasses are soft and warm, not two pits)
       const lip = F.bell(x / 13) * F.smooth(-33, -38, y) * F.smooth(-62, -54, y) * F.smooth(78, 88, z); a = mix(a, Math.max(a, 0.7), lip); m.sun[i] = mix(m.sun[i], Math.max(m.sun[i], 0.5), lip);   // (the nose's shadow on the lip is soft)
       if (p[1] < -690) a = Math.max(a, 0.6);
       if (x > 34 && z < 74 && y < 14 && y > -110 && p[2] > -80) m.sun[i] *= 1 - 0.8 * F.smooth(34, 48, x) * F.smooth(74, 60, z) * F.smooth(1, 0, eyes) * F.smooth(80, 68, Math.abs(x)) ;   // (the shaded side of the neck: no crumbs of sun through the hair and the arm)
         // soles and toes: the bright grass lights them from below
-      a = Math.max(a, 0.26);
+      { const h = POSE.left.place, w = F.smooth(170, 120, Math.hypot(p[0] - h.at[0], p[1] - h.at[1], p[2] - h.at[2])); a = mix(a, Math.max(a, 0.56), w); m.sun[i] = mix(m.sun[i], Math.max(m.sun[i], 0.34), w); }   // (the hand under the head: a palm in soft shade, not a dark lump)
+      a = Math.max(a, 0.40);
     } else m.thick[i] = THICK;   // only thin flesh lets the sun through; cloth and hair do not
     m.ao[i] = a * hem[i]; m.sun[i] *= 0.25 + 0.75 * hem[i];
   }
@@ -82,15 +83,19 @@ export default {
     },
     'person.trunk': {
       mat: { family: 'wet', grain: true }, close: { px: 354, seat: 1.02, Z: 0.02 }, closed: undefined, outline: [0],
-      levels: [{ tris: 12000, px: 354 }, { tris: 3700, px: 151 }, { tris: 800, px: 30 }, { tris: 330, px: 10 }],
+      levels: [{ tris: 12900, px: 354 }, { tris: 3700, px: 151 }, { tris: 800, px: 30 }, { tris: 520, px: 10 }],
       seen: ['a shirt that has ridden up, its folds coming from the raised arm', 'the edge of the ribs, the navel, the hip points', 'cloth edges with a thickness and a shade under them', 'shorts with a band, a fly, pockets, open legs'],
       async build(F) {
-        const q = await parts({ shirt: 0, belly: 0, lid: 0, shorts: 0, head0: 5000, armR0: 3000, armL0: 3000, legR0: 3000, legL0: 3000, jumper0: 1500, hair0: 0, glasses: 0 }), P = k => place(F, plain(q[k])), near = ['head0', 'armR0', 'armL0', 'legR0', 'legL0', 'jumper0'].map(P);
+        const q = await parts({ shirt: 0, belly: 0, lid: 0, band: 0, shorts: 0, head0: 5000, armR0: 3000, armL0: 3000, legR0: 3000, legL0: 3000, jumper0: 1500, hair0: 0, glasses: 0 }), P = k => place(F, plain(q[k])), near = ['head0', 'armR0', 'armL0', 'legR0', 'legL0', 'jumper0'].map(P);
         // (the cloths are lit by what lies round them, the skin without them: see lightIt)
         const cloth = place(F, F.merge([unlined(F, outside(F, plain(q.shirt)), c => (c[2] > 25 && c[1] < hemY(c[0]) + 9) || c[1] > 590 || c[0] < -190 || c[0] > 230), unlined(F, outside(F, plain(q.shorts)), c => c[1] < -90 || (c[2] > 25 && c[1] > 98))])), bare = place(F, F.merge(['belly', 'lid'].map(k => plain(q[k])))), lidT = F.tris(q.lid); lightIt(F, cloth, [bare, ...near]); lightIt(F, bare, near);
         faceIn(F, cloth, bare);
         // the finest level is cut from the whole along the window's edge: the hole and the lid keep one edge between them
-        const m = nearFirst(F, F.merge([cloth, bare]), lidT), L = grown(F, F.levels(m, list(this, m), { weight: heavy })), T = L[0].idx, n = T.length - 3 * lidT, open = own(F.picked(L[0], T.subarray(0, n))), lid = own(F.picked(L[0], T.subarray(n)));
+        const m = nearFirst(F, F.merge([cloth, bare]), lidT); const L = grown(F, F.levels(m, list(this, m), { weight: heavy })), T = L[0].idx, n = T.length - 3 * lidT, open0 = own(F.picked(L[0], T.subarray(0, n))), lid = own(F.picked(L[0], T.subarray(n)));
+        // the wall's cut edge under the rim, last of all: a lining, so it is not there while the wall is glass
+        // (from far off the linings go: there they come through the folds)
+        { const l = L[3]; L[3] = own(F.picked(l, l.idx.filter((v, j) => l.idx.subarray(j - j % 3, j - j % 3 + 3).every(w => !l.kind[4 * w + 3])))); }
+        const band = place(F, plain(q.band)); for (let i = 0; i < F.count(band); i++) { band.kind[4 * i + 3] = 255; band.sun[i] = 0.55 * band.ao[i]; band.thick[i] = THICK; } if (open0.from) { band.from = band.pos.slice(); band.fromN = band.nrm.slice(); } const open = own(F.merge([open0, band]));
         open.patched = true;   // (packed in this very order, not sorted by when it leaves the view: the glass needs it)
         const all = [m, ...near, P('hair0'), P('glasses')], far = F.tile(all.map(F.clone), { size: 512, box: FAR, ss: 2, shade: 0.7, ao: 0.7, back: [0.16, 0.035, 0.03] });
         return { mesh: [open, L[1], L[2], L[3]], meshes: { 'person.lid': lid }, maps: { 'person.far': { col: far.col } }, anchors: { 'person.far': { box: FAR } }, checks: [edge(F, open, lid)] };
@@ -102,7 +107,7 @@ export const FAR = [-1.25, -1.25, 1.25, 1.25];
 
 // the palm and the foot are full of bone (hand.mjs, bones): the light goes only through the fingers' edges, the ears and the nose
 function boned(F, m) {
-  const R = POSE.right.place, L = POSE.left.place; for (let i = 0; i < F.count(m); i++) { if (m.kind[4 * i] !== PART.skin) continue; const p = toBody(F.at(m.pos, i)); let b = 1; if (p[1] > 640) { const [x, y, z] = FR.L(p); if (z > 92 && y < -22 && y > -36 && Math.abs(x) > 9) b = 0.5; } for (const [k, h] of [R, L].entries()) { const d = [0, 1, 2].map(k => p[k] - h.at[k]), z = dot(d, h.Z) + 88; if (Math.hypot(...d) < 260 && k === 0) b = Math.min(b, smooth(-14, 26, z)); } const [x, y, z] = FR.L(p); if (Math.abs(x) > 66 && y > -36 && y < 42 && z > -34 && z < 16) b = 0; m.thick[i] = mix(m.thick[i], THICK, b); } return m;
+  const R = POSE.right.place, L = POSE.left.place; for (let i = 0; i < F.count(m); i++) { if (m.kind[4 * i] !== PART.skin) continue; const p = toBody(F.at(m.pos, i)); let b = 1; if (p[1] > 640) { const [x, y, z] = FR.L(p); if (z > 92 && y < -22 && y > -36 && Math.abs(x) > 9) b = 0.5; } for (const [k, h] of [R, L].entries()) { const d = [0, 1, 2].map(k => p[k] - h.at[k]), z = dot(d, h.Z) + 88; if (Math.hypot(...d) < 260 && k === 0) b = Math.min(b, smooth(-14, 26, z)); } const [x, y, z] = FR.L(p); if (Math.abs(x) > 66 && y > -36 && y < 42 && z > -34 && z < 16) b = 0.55; m.thick[i] = mix(m.thick[i], THICK, b); } return m;
 }
 // the hole's rim and the lid's are one line
 function edge(F, a, b) {

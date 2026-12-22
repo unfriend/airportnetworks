@@ -90,7 +90,7 @@ export function head(fr, more = []) {
     col = mix3(col, jawc, 0.40 * smooth(-38, -62, y) * smooth(-126, -100, y) * front * (1 - 0.7 * bell(Math.hypot(a / 1.4, y + 57) / 14)) + 0.22 * bell((y + 43) / 5) * bell(x / 20) * smooth(80, 88, z));
     // folds and the nostrils' insides
     col = mix3(col, red, 0.5 * bell((y + 57.6) / 1.6) * (1 - smooth(25, 30, a)) * smooth(70, 78, z)); { const q = Math.hypot((a - 7.9) / 3.3, (z - 97.5) / 5.6); if (y < -29.5 && y > -45) col = mix3(col, dark, 0.92 * (1 - smooth(0.75, 1.1, q)) * smooth(-37.5, -34.5, y)); }
-    col = mix3(col, lip, 0.92 * v); rough = mix(rough, 0.34, v); wet = mix(wet, 0.26, v); col = mix3(col, dark, 0.75 * v * bell((y + 57.6 + (x > 0 ? 0.9 : 0) * t * t) / 0.75)); { const m = v * bell((y + 57.6) / 1.5); rough = mix(rough, 0.7, m); wet *= 1 - 0.9 * m; }
+    col = mix3(col, lip, 0.92 * v); rough = mix(rough, 0.46, v); wet = mix(wet, 0.15, v); col = mix3(col, dark, 0.75 * v * bell((y + 57.6 + (x > 0 ? 0.9 : 0) * t * t) / 0.75)); { const m = v * bell((y + 57.6) / 1.5); rough = mix(rough, 0.7, m); wet *= 1 - 0.9 * m; }
     const shine = Math.max(bell(Math.hypot(x, y + 24) / 9) * smooth(98, 104, z), 0.7 * bell(x / 5) * smooth(12, 0, y) * smooth(-30, -20, y) * smooth(90, 96, z), 0.5 * bell((y - 52) / 16) * bell(x / 24)); rough = mix(rough, 0.40, shine); wet = mix(wet, 0.24, shine);
     // a dark strip of lashes, over the lower lid's edge
     { const e = (a - 30.5) / 14.5; if (Math.abs(e) < 1.05 && z > 60) col = mix3(col, lin('#2a1a14'), 0.9 * bell((y - lash(x, s) + 0.9) / 0.85) * (1 - smooth(0.85, 1.05, Math.abs(e)))); }

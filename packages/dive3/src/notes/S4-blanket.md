@@ -24,7 +24,7 @@ The tartan is no clan's.
   those beside it. So the reverse reads the tartan 148 mm further on (`TURNED` in `picnic-cloth.mjs`, 0.578125 in `sets/blanket.js`: change both),
   is paler and more orange, its free edges stand 17 mm up, and the wool close beside them is shaded (`shade`).
 - **The basket** is turned (`AT.basket.turn` -128) so that the seat and the page both see its hoop open, the lifted lid's woven inner face and the
-  sunlit long side. Rods on the sides the seat never sees (`BACK`) are one flat band each; from every side it still reads as wicker. The lining is a gingham
+  sunlit long side. It is woven the same all round: in a headset you may walk to its far side. The lining is a gingham
   of 22 mm checks, each a field with corners of its own, so its edges are sharp without a picture.
 - **The things' levels are made one by one** and return `morph: false`. The kit's default would grow each out of the next and tears rods, pictures
   and laces between Z 0.5 and 0.35. The middle level paints the weave as light and dark fields, one an upright, so the change is small (0.0007).
@@ -35,7 +35,8 @@ The tartan is no clan's.
 
 ## The person
 
-The dents, the contact shade and the shadow follow the person. `picnic-place.mjs` reads `person.body` out of `data/person.bin`; while that is the
+The dents, the contact shade and the shadow follow the person. `picnic-place.mjs` reads `person.body` and `person.trunk` (whole, one level down) out of `data/person.bin`;
+the shade on the wool stays while the trunk is glass (the person is still lying there). Round the resting hand and forearm the wool is a calm hollow, without pleats between the fingers. while that is the
 stand-in, or if it does not lie where `PL.body` says, a figure of tubes from `PL.body`'s joints stands in its place. **When person.bin
 changes, build again**: `node tools/forms/run.mjs packages/dive3/src/models/picnic-things.mjs` (15 s; `--check` says STALE until then). Look then at
 the feet beside the shoes and the hand beside the book: the places were chosen against the tubes.

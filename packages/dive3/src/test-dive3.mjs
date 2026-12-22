@@ -11,6 +11,7 @@
 //   C sizes       every 0.05 decades each model a set's counts(Z) names (models: [{ name, px, level, levels: [{ px, tris }],
 //                 here }]) is absent under its first size (8 px; the thread 3), there from 12, at the level its px asks for, and
 //                 under 300 triangles to 60 px, 3,000 to 250; a model file's own `levels` go before this table
+//                 (sooner: [factors] beside them, .4 at the least: the few copies the eye follows take the file's levels at that part of their size)
 //   D containment in float64 down the chain: each child's drawn ball (child.r, else its unit ball) inside its parent (contains)
 //                 and at most 0.4 units over the focus when it fills the view (f = 1); each L from FACTS
 //   E purity      300 Z in order and shuffled give the same state (uniforms, visibility, draw ranges, instance counts, every
@@ -159,7 +160,7 @@ for (const f of fs.existsSync(path.join(here, 'models')) ? fs.readdirSync(path.j
   try { const m = (await import(pathToFileURL(path.join(here, 'models', f)).href)).default; if (m && m.models) for (const [n, o] of Object.entries(m.models)) FILES[n] = o.levels; } catch (e) { console.log(`--   C: src/models/${f} does not load: ${e.message}`); }
 }
 if (want('C')) {
-  const wrong = [], seen = new Map(), nolist = new Set();
+  const wrong = [], seen = new Map(), nolist = new Set(), early = new Set();
   for (let i = 0; i <= 314; i++) {
     const z = 7.3 - i * 0.05; apply(z, diveTAt(z), S, XRO);
     for (const k of drawnAt(z)) {
@@ -169,13 +170,13 @@ if (want('C')) {
         const s = seen.get(m.name) || { min: 1e9, max: 0 }; seen.set(m.name, s); if (m.level >= 0) { s.min = Math.min(s.min, m.px); s.max = Math.max(s.max, m.px); }
         if (m.level >= 0 && m.px < first - .01) wrong.push(`${id} drawn under ${first} px`);
         if (m.level < 0 && m.here !== false && m.px >= Math.max(12, L.length ? L[L.length - 1].px : 0)) wrong.push(`${id} not drawn`);
-        if (m.level >= 0 && L.length) { const w = L.findIndex(l => m.px >= l.px); if (w >= 0 && w !== m.level) wrong.push(`${id} at level ${m.level}, its size asks for ${w}`); }
+        if (m.level >= 0 && L.length) { const k = m.sooner || [], w = L.findIndex((l, j) => m.px >= l.px * (m.sooner && own ? Math.max(.4, k[j] || 1) : 1)); if (k.length) early.add(m.name); if (w >= 0 && w !== m.level) wrong.push(`${id} at level ${m.level}, its size asks for ${w}`); }
         const tris = m.level >= 0 && L[m.level] ? L[m.level].tris : 0, most = m.px < 60 ? 300 : m.px < 250 ? 3000 : Infinity;
         if (!own && !sets[k].stand && tris > most) wrong.push(`${id} draws ${tris} triangles, ${most} allowed`);
       }
     }
   }
-  check('C sizes', !wrong.length && !nolist.size, `${seen.size} models at 315 Z${nolist.size ? `; no models list in counts(): ${[...nolist].join(', ')}` : ''}${wrong.length ? `; ${wrong.length} faults: ${some(wrong, 6)}` : ': none under its first size, each from 12 px on, at the level its size asks for'}`);
+  check('C sizes', !wrong.length && !nolist.size, `${seen.size} models at 315 Z${nolist.size ? `; no models list in counts(): ${[...nolist].join(', ')}` : ''}${wrong.length ? `; ${wrong.length} faults: ${some(wrong, 6)}` : ': none under its first size, each from 12 px on, at the level its size asks for'}${early.size ? `; finer sooner than their file's sizes, as their set says: ${[...early].join(', ')}` : ''}`);
 }
 
 // ------------------------------------------------------------------------------------------- D containment --

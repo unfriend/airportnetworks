@@ -2258,38 +2258,38 @@ world: {
 },
 thread: {
   s0: -327,
-  p: [-22655,-3755,-7191,22472,3535,7376,0,1,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,-1,-1,0,1,1,0,0,-1,0,0,1,0,-1,-1,0,1,1,0,0,-1,-1,0,1,1,-1,-1,0,1,0,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,
--1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,-1,0,0,1,1,0,0,-1,0,0,1,0,-1,-1,0,1,1,1,-4,-1,0,4,0,-2,4,1,-2,4,-1,-2,
-6,1,-5,6,0,-6,7,-1,-8,10,-3,-12,10,-5,-13,10,-6,-13,10,-10,-14,8,-10,-13,8,-14,-12,5,-16,-11,6,-16,-7,4,-18,-8,5,-21,-3,4,-22,-3,5,-26,0,4,-26,2,5,-30,5,5,-30,7,2,-30,9,3,-29,11,4,-27,12,3,-24,14,6,-23,17,9,-20,16,11,-18,20,13,-15,20,16,
--16,24,18,-12,23,18,-12,25,17,-9,23,18,-7,24,16,-6,22,17,-2,20,15,0,21,16,2,18,15,4,20,14,7,18,13,7,19,12,9,16,11,10,17,9,10,15,8,12,14,8,13,12,6,14,13,6,17,12,4,19,13,4,22,14,1,25,13,0,27,15,-3,27,13,-6,29,13,-7,29,10,-8,28,8,-8,29,4,
--11,27,3,-9,28,-2,-10,28,-4,-11,28,-6,-10,25,-10,-12,25,-11,-12,23,-12,-11,22,-15,-11,18,-15,-11,18,-17,-10,15,-18,-10,13,-20,-9,12,-20,-11,11,-22,-12,9,-20,-12,8,-21,-14,4,-20,-14,4,-20,-14,1,-20,-15,0,-20,-13,-2,-22,-13,-6,-21,-12,-6,
--23,-13,-9,-23,-11,-11,-23,-11,-15,-22,-11,-16,-22,-8,-17,-19,-7,-21,-20,-5,-21,-17,-2,-24,-17,0,-25,-15,3,-26,-14,3,-28,-12,5,-30,-10,5,-28,-8,5,-29,-5,4,-28,-4,4,-25,-1,4,-23,0,5,-22,2,5,-19,3,6,-20,5,6,-18,6,8,-19,9,7,-19,10,6,-18,12,
-9,-19,14,6,-18,15,9,-16,19,10,-15,18,10,-14,22,13,-12,23,14,-12,25,16,-8,27,16,-9,28,17,-6,28,15,-5,26,17,-1,25,15,1,23,15,4,20,15,7,20,17,10,18,16,15,17,15,16,19,15,20,18,13,22,18,10,22,17,8,23,17,4,23,15,2,22,12,0,21,12,-4,20,11,-4,20,
-8,-8,20,8,-8,19,9,-10,18,6,-10,16,7,-9,13,6,-9,10,3,-4,7,1,-1,4,0,2,-1,-3,7,-4,-4,10,-4,-6,11,-6,-6,11,-8,-4,8,-6,-2,5,-4,2,-1,0,0,-2,0,2,-2,0,0,-1,0,2,-1,0,1,-2,0,1,-2,0,2,-1,0,0,-2,0,2,-1,0,1,-2,0,1,-1,0,0,-2,0,2,-2,0,2,-1,0,0,-2,0,1,
--2,0,1,-1,0,2,-1,0,0,-3,0,1,-1,0,2,-1,0,0,-2,0,2,-2,0,0,-2,0,1,-1,0,2,-2,0,0,-1,0,1,-2,0,2,-2,0,0,-2,0,1,-1,0,1,-2,0,1,-2,0,0,-1,0,2,-2,0,1,-2,0,0,-1,0,1,-2,0,1,-2,0,1,-2,0,1,-2,0,0,-1,0,2,-2,0,0,-1,0,1,-3,0,1,-1,0,0,-2,0,1,-2,0,1,-1,0,
-1,-3,0,0,-1,0,1,-2,0,1,-1,0,1,-3,0,0,-1,0,1,-2,0,1,-2,0,0,-2,0,1,-1,0,0,-3,0,1,-1,0,1,-2,0,0,-2,0,1,-1,0,1,-3,0,0,-1,0,0,-2,0,2,-2,0,-1,-2,0,1,-2,0,1,-1,0,1,-3,0,-1,-1,0,2,-2,0,-1,-2,0,1,-2,0,1,-2,0,0,-2,0,1,-1,0,0,-3,0,0,-1,0,1,-2,0,0,
--2,0,0,-2,0,1,-2,0,1,-2,0,-1,-1,0,1,-3,0,0,-1,0,1,-3,0,0,-1,0,0,-2,0,0,-2,0,1,-2,0,0,-2,0,0,-2,0,1,-1,0,0,-3,0,-1,-1,0,2,-3,0,-1,-1,0,0,-2,0,1,-3,0,0,-1,0,0,-2,0,0,-2,0,0,-2,0,1,-1,0,-1,-3,0,1,-2,0,0,-1,0,-1,-3,0,1,-1,0,0,-2,0,0,-3,0,0,
--1,0,0,-2,0,0,-2,0,0,-2,0,0,-2,0,0,-2,0,0,-1,0,0,-3,0,0,-2,0,-1,-1,0,1,-3,0,0,-1,0,-1,-2,0,1,-3,0,-1,-1,0,0,-2,0,0,-2,0,0,-2,0,0,-1,0,-1,-3,0,0,-2,0,1,-1,0,-2,-3,0,1,-1,0,0,-3,0,-1,-1,0,0,-2,0,0,-2,0,-1,-2,0,0,-2,0,0,-2,0,0,-1,0,-1,-3,0,
-0,-1,0,-1,-3,0,1,-1,0,-1,-2,0,-1,-2,0,0,-2,0,0,-2,0,-1,-2,0,0,-1,0,0,-3,0,-1,-1,0,0,-2,0,-1,-2,0,-1,-2,0,1,-2,0,-2,-2,0,1,-1,0,-1,-3,0,-1,-1,0,-1,-2,0,1,3,6,-1,6,10,0,9,11,0,9,11,-1,7,9,0,7,5,-1,2,1,0,-1,-3,-1,-2,-9,0,-5,-14,-1,-5,-16,
--1,-5,-20,-1,-4,-21,-1,-3,-23,-4,-2,-21,-5,0,-23,-7,1,-23,-9,4,-23,-11,4,-22,-15,8,-24,-17,9,-23,-17,11,-23,-20,14,-19,-20,14,-19,-20,13,-15,-22,14,-12,-22,11,-9,-25,9,-8,-26,7,-4,-29,5,-3,-31,4,1,-32,4,1,-32,1,4,-32,3,6,-30,1,7,-29,0,9,
--25,-1,10,-24,-2,11,-21,-4,12,-20,-4,14,-17,-5,15,-16,-5,16,-15,-5,17,-12,-3,17,-11,-4,18,-9,-3,19,-7,-2,17,-7,-5,20,-3,-4,21,-4,-5,23,-1,-5,26,0,-4,27,2,-5,30,4,-4,31,6,-2,31,7,-3,30,11,-4,29,12,-3,27,14,-5,26,16,-5,22,20,-8,22,20,-7,
-19,23,-7,18,24,-8,14,24,-6,13,25,-6,11,24,-6,7,23,-7,5,25,-5,4,23,-5,1,24,-6,-1,25,-3,-2,24,-4,-4,25,-1,-6,25,1,-6,24,2,-8,23,2,-9,23,4,-11,20,2,-13,21,3,-15,19,3,-17,18,2,-20,18,2,-23,16,3,-23,12,3,-26,12,3,-27,9,2,-28,4,2,-29,4,0,-30,
--2,2,-31,-2,-1,-31,-5,1,-32,-7,2,-31,-9,3,-30,-10,5,-28,-9,6,-26,-11,7,-22,-11,7,-19,-12,8,-17,-12,7,-15,-14,6,-12,-16,6,-12,-17,7,-12,-20,7,-9,-19,8,-9,-22,7,-7,-22,10,-7,-23,7,-4,-24,7,-2,-26,7,0,-26,6,2,-28,4,3,-31,4,7,-29,3,8,-31,4,
-10,-29,2,11,-27,0,13,-25,0,14,-22,-4,16,-20,-6,16,-18,-8,19,-16,-11,21,-14,-10,22,-13,-12,26,-10,-10,26,-9,-10,29,-7,-6,27,-5,-6,27,-2,-4,26,1,-1,24,2,-1,23,3,0,21,7,3,21,7,3,19,7,5,19,7,6,16,8,6,14,5,6,12,3,5,8,2,2,3,0,-1,1,-4,-3,-3,-3,
--5,-5,-4,-8,-7,-6,-7,-7,-4,-7,-8,-8,-3,-5,-2,-2,-6,-3,-2,-6,-1,-1,-6,-4,-2,-7,-1,0,-5,-2,-2,-7,-2,-1,-6,-2,-1,-7,-2,-1,-6,-1,0,-7,-1,-2,-6,-2,0,-7,-1,-1,-6,-1,-1,-7,-1,-1,-6,0,0,-8,-1,0,-5,-1,-2,-7,0,1,-8,-1,-2,-5,1,1,-7,-1,-2,-8,1,1,-5,
--1,-1,-8,1,0,-6,1,-1,-6,0,0,-8,1,0,-6,1,0,-7,1,-1,-6,1,0,-7,2,0,-7,1,0,-6,1,0,-7,2,0,-6,2,0,-7,1,-1,-6,3,1,-7,2,0,-5,2,0,-8,2,0,-5,3,0,-7,3,0,-6,3,0,-6,2,0,-7,3,1,-5,3,0,-6,4,0,-6,3,1,-5,3,-1,-7,3,1,-4,5,1,-7,2,0,-4,5,0,-7,3,0,-4,4,1,-5,
-5,1,-6,3,0,-4,4,0,-5,5,1,-5,3,1,-4,5,0,-5,5,0,-5,3,2,-3,5,-1,-5,5,2,-4,4,0,-3,4,1,-5,5,0,-3,4,2,-4,5,-1,-3,4,2,-4,5,1,-3,4,0,-3,6,1,-3,3,1,-3,5,0,-3,5,1,-3,4,2,-2,5,0,-3,4,1,-2,5,1,-2,4,1,-3,4,0,-2,5,2,-2,4,1,-2,4,0,-2,5,2,-2,4,0,-1,4,2,
--2,4,1,-2,5,1,-1,3,1,-1,5,1,-2,4,1,-1,3,1,-1,4,2,-1,5,1,-2,3,1,0,3,2,-1,5,1,-1,3,1,-1,3,2,-1,4,1,0,3,2,-1,4,2,0,3,2,-1,3,1,-1,2,1,3,0,1,0,-1,-1,-1,1,0,1,0,1,0,0,-1,0,0,0,-1,0,1,1,0,-1,0,0,0,-1,0,0,1,0,1,0,-1,-1,-1,1,0,1,0,1,0,0,-1,-1,0,
-0,1,0,1,0,0,-1,0,0,0,-1,0,1,1,-1,-1,0,1,0,-1,0,0,1,0,1,0,0,-1,-1,0,0,1,0,1,0,0,-1,0,0,0,-1,0,1,1,-1,-1,0,1,0,-1,0,1,1,0,-1,0,0,0,-1,0,0,1,0,1,0,0,-1,-1,0,0,1,-1,1,0,1,-1,0,0,0,-1,0,1,1,0,-1,0,0,0,-1,0,1,1,0,-1,0,0,0,-1,0,0,1,-1,1,0,1,-1,
--1,0,0,1,0,1,0,0,-1,0,0,0,-1,0,1,1,0,-1,0,0,0,-1,-1,1,1,1,-1,0,0,0,-1,0,0,1,0,1,0,0,-1,-1,0,0,1,0,1,0,0,-1,0,0,0,-1,-1,1,1,1,-1,0,0,0,-1,0,1,1,0,-1,0,0,0,-1,0,0,1,0,1,0,0,-1,-1,-1,0,1,1,1,0,0,-1,0,0,0,-1,0,1,1,0,-1,0,0,0,-1,0,1,1,0,-1,0,
-0,0,-1,-1,0,1,1,1,0,0,-1,0,0,0,-1,0,1,1,0,-1,0,0,0,-1,0,1,1,0,-1,0,-1,0,
--1],
-  spools: [{"at":[20.275,-4.4567,-3.8997],"q":[-0.3580496,0.6033426,0.5264787,0.4802067],"s0":50,"s1":197,"back":false},{"at":[-39.2363,-17.7445,3.1788],"q":[-0.3378309,-0.441318,-0.2642146,0.7882255],"s0":-267,"s1":-120,
+  p: [-20653,-6232,-5357,20411,6087,5546,-1,-1,-1,1,0,1,-1,1,0,0,-1,-1,1,1,1,-1,-1,-1,1,0,1,-1,1,-1,1,-1,1,-1,0,0,1,1,-1,-1,-1,1,1,0,-1,-1,1,1,0,-1,-1,1,1,1,-1,-1,0,1,0,-1,-1,1,1,1,-1,-1,-1,0,1,1,1,0,-1,-1,-1,0,1,1,1,-1,-1,-1,0,1,1,1,-1,-1,
+-1,1,1,0,0,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,0,-1,0,1,1,1,-1,0,-1,0,-1,1,1,1,-1,-1,-1,1,1,1,-1,-1,0,1,0,-1,-1,1,1,0,-1,-1,1,0,1,-1,1,-1,1,-1,1,-1,0,0,1,1,-1,-1,-1,1,1,1,-1,-1,-1,1,1,0,-1,-1,1,1,0,-1,0,1,0,-1,-1,1,1,1,-1,-1,-1,1,1,1,-1,-1,
+0,-3,2,0,4,-1,-1,3,-3,-2,4,-1,-1,5,-2,-5,5,-5,-5,7,-5,-7,7,-9,-8,7,-11,-10,7,-13,-10,3,-16,-9,4,-17,-8,1,-18,-6,-1,-20,-5,-2,-19,-2,-3,-21,0,-4,-21,3,-5,-23,6,-4,-25,8,-6,-25,11,-7,-27,14,-7,-27,15,-7,-24,18,-8,-25,19,-7,-22,19,-4,-19,
+21,-2,-17,21,1,-16,23,4,-15,24,9,-13,25,10,-13,26,13,-11,28,13,-9,27,15,-8,25,15,-6,26,15,-3,22,15,-2,21,16,0,19,16,3,18,17,4,17,16,5,16,17,8,15,15,9,15,15,9,12,13,11,12,12,12,10,13,12,8,13,15,6,11,16,7,13,19,6,12,22,5,11,25,6,10,27,5,9,
+31,3,6,31,4,5,31,0,3,32,-1,3,30,-4,2,30,-8,2,28,-10,0,28,-13,0,26,-14,0,26,-18,-3,23,-17,-2,21,-19,-4,20,-20,-4,16,-21,-4,14,-21,-5,12,-23,-5,10,-22,-6,9,-23,-6,7,-24,-10,5,-22,-10,6,-23,-11,3,-20,-14,2,-21,-14,0,-20,-14,0,-19,-15,-4,
+-19,-15,-5,-20,-15,-8,-20,-16,-11,-19,-17,-12,-18,-16,-15,-17,-17,-17,-15,-16,-20,-14,-15,-20,-12,-14,-23,-10,-11,-26,-8,-10,-26,-7,-9,-29,-4,-8,-30,-2,-7,-32,-1,-6,-29,1,-8,-30,4,-6,-27,4,-5,-25,7,-6,-23,6,-3,-20,8,-3,-19,9,-1,-18,10,0,
+-17,13,-1,-17,14,0,-18,15,1,-15,19,1,-15,18,1,-15,20,2,-12,23,4,-12,22,6,-11,25,9,-8,27,11,-8,27,12,-7,29,13,-5,30,16,-3,28,14,-2,27,15,1,24,17,2,22,17,5,18,18,7,16,20,9,14,21,12,13,22,14,12,22,17,11,20,20,12,20,22,10,16,22,9,14,23,8,11,
+23,6,8,23,4,5,22,4,3,23,1,2,22,3,-1,22,1,-1,22,2,-4,21,1,-3,16,2,-3,14,1,-2,9,0,0,4,0,2,-2,-1,6,-5,-3,6,-10,-2,9,-11,-3,6,-13,-2,5,-9,0,3,-7,2,-1,0,0,-2,0,2,-2,0,0,-1,0,2,-1,0,1,-2,0,1,-2,0,2,-1,0,0,-2,0,2,-1,0,1,-2,0,1,-1,0,0,-2,0,2,-2,
+0,2,-1,0,0,-2,0,1,-2,0,1,-1,0,2,-1,0,0,-3,0,1,-1,0,2,-1,0,0,-2,0,2,-2,0,0,-2,0,1,-1,0,2,-2,0,0,-1,0,1,-2,0,2,-2,0,0,-2,0,1,-1,0,1,-2,0,1,-2,0,0,-1,0,2,-2,0,1,-2,0,0,-1,0,1,-2,0,1,-2,0,1,-2,0,1,-2,0,0,-1,0,2,-2,0,0,-1,0,1,-3,0,1,-1,0,0,
+-2,0,1,-2,0,1,-1,0,1,-3,0,0,-1,0,1,-2,0,1,-1,0,1,-3,0,0,-1,0,1,-2,0,1,-2,0,0,-2,0,1,-1,0,0,-3,0,1,-1,0,1,-2,0,0,-2,0,1,-1,0,1,-3,0,0,-1,0,0,-2,0,2,-2,0,-1,-2,0,1,-2,0,1,-1,0,1,-3,0,-1,-1,0,2,-2,0,-1,-2,0,1,-2,0,1,-2,0,0,-2,0,1,-1,0,0,-3,
+0,0,-1,0,1,-2,0,0,-2,0,0,-2,0,1,-2,0,1,-2,0,-1,-1,0,1,-3,0,0,-1,0,1,-3,0,0,-1,0,0,-2,0,0,-2,0,1,-2,0,0,-2,0,0,-2,0,1,-1,0,0,-3,0,-1,-1,0,2,-3,0,-1,-1,0,0,-2,0,1,-3,0,0,-1,0,0,-2,0,0,-2,0,0,-2,0,1,-1,0,-1,-3,0,1,-2,0,0,-1,0,-1,-3,0,1,-1,
+0,0,-2,0,0,-3,0,0,-1,0,0,-2,0,0,-2,0,0,-2,0,0,-2,0,0,-2,0,0,-1,0,0,-3,0,0,-2,0,-1,-1,0,1,-3,0,0,-1,0,-1,-2,0,1,-3,0,-1,-1,0,0,-2,0,0,-2,0,0,-2,0,0,-1,0,-1,-3,0,0,-2,0,1,-1,0,-2,-3,0,1,-1,0,0,-3,0,-1,-1,0,0,-2,0,0,-2,0,-1,-2,0,0,-2,0,0,
+-2,0,0,-1,0,-1,-3,0,0,-1,0,-1,-3,0,1,-1,0,-1,-2,0,-1,-2,0,0,-2,0,0,-2,0,-1,-2,0,0,-1,0,0,-3,0,-1,-1,0,0,-2,0,-1,-2,0,-1,-2,0,1,-2,0,-2,-2,0,1,-1,0,-1,-3,0,-1,-1,0,-1,-2,0,-2,-8,-2,-6,-11,-4,-6,-12,-3,-7,-12,-2,-5,-10,-3,-5,-6,-1,-1,-2,0,
+1,3,3,2,9,5,4,10,7,6,15,9,5,16,13,4,15,13,4,17,15,2,16,16,0,16,16,-3,16,17,-6,16,18,-7,17,20,-12,16,19,-15,15,20,-17,16,22,-19,13,20,-21,11,19,-22,10,16,-22,11,14,-23,8,10,-24,11,7,-26,10,3,-26,12,0,-29,13,-3,-29,11,-5,-30,12,-8,-29,11,
+-8,-29,9,-11,-25,8,-12,-24,6,-12,-21,7,-14,-18,4,-16,-18,4,-17,-15,3,-17,-15,0,-19,-13,-1,-18,-12,-1,-18,-11,-4,-17,-10,-5,-18,-7,-6,-18,-8,-6,-18,-4,-9,-19,-5,-9,-22,-4,-11,-23,-2,-15,-24,-1,-16,-25,-2,-18,-26,2,-21,-24,3,-19,-24,5,-21,
+-22,7,-20,-22,10,-20,-19,13,-17,-19,16,-18,-17,18,-18,-16,20,-15,-14,21,-17,-11,22,-15,-10,22,-14,-7,22,-12,-5,23,-11,-5,22,-10,0,24,-8,-1,22,-8,1,24,-8,5,24,-7,5,22,-8,9,23,-8,8,20,-8,13,21,-7,12,20,-6,14,19,-4,16,18,-2,17,20,0,18,17,1,
+20,18,4,22,17,6,23,14,8,23,13,8,26,12,13,24,8,13,24,8,17,24,4,19,25,4,20,23,0,22,24,-2,20,24,-2,21,23,-7,19,24,-6,16,21,-9,14,20,-9,13,17,-11,11,16,-11,10,13,-14,11,11,-13,10,11,-17,11,8,-17,11,10,-21,10,7,-20,9,7,-22,10,6,-23,8,5,-24,9,
+0,-24,7,1,-27,8,-3,-27,9,-6,-29,8,-7,-28,6,-10,-30,8,-10,-28,4,-14,-27,5,-14,-23,4,-16,-20,3,-17,-17,2,-20,-16,3,-23,-12,1,-24,-11,-1,-28,-10,-2,-27,-9,-5,-30,-9,-7,-29,-7,-8,-27,-6,-12,-25,-4,-11,-22,-3,-12,-21,-2,-14,-19,1,-14,-15,1,
+-14,-15,2,-16,-12,1,-16,-12,2,-16,-8,0,-15,-6,0,-14,-5,0,-10,-2,-3,-7,1,-1,-4,1,-4,-1,3,-2,-1,4,-5,2,6,-4,-1,6,-4,-1,8,-5,0,0,2,3,-4,2,2,-3,3,4,-4,2,2,-4,2,4,-2,2,4,-2,2,3,-3,1,5,-1,2,3,-1,1,5,-1,1,4,0,1,5,-1,0,3,2,2,6,0,-1,3,1,1,5,3,0,
+4,1,-1,5,3,0,3,3,-1,4,3,0,4,3,-1,3,5,-2,3,3,0,2,4,-2,3,5,-1,3,4,-2,0,5,-2,3,4,-1,0,5,-1,0,5,-3,1,3,-1,0,6,-2,-1,3,-2,0,5,-1,-2,4,-3,-1,3,-1,-2,5,-2,-2,2,-2,-2,4,-1,-3,4,-3,-3,2,-1,-3,2,-2,-3,3,-1,-4,3,-2,-3,1,-1,-5,2,-1,-3,2,-3,-4,2,0,
+-5,0,-1,-4,2,-2,-5,0,0,-4,2,-2,-4,-1,0,-6,1,-1,-4,1,-1,-5,-1,0,-4,0,-1,-6,0,0,-4,0,0,-5,-1,-1,-5,0,1,-5,-1,-1,-5,-1,0,-4,0,1,-5,-2,0,-4,0,0,-5,-2,0,-5,-1,2,-4,-1,-1,-4,-2,1,-5,0,1,-3,-3,1,-5,0,1,-4,-3,0,-3,0,1,-5,-3,1,-3,0,2,-3,-3,0,-4,
+-1,1,-3,-2,1,-3,-1,2,-3,-3,0,-3,-1,2,-3,-1,1,-3,-3,1,-1,-1,0,-2,-1,1,0,0,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,0,1,1,0,-1,-1,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,0,1,0,0,-1,0,0,1,0,0,-1,0,-1,1,1,1,-1,-1,0,1,0,0,-1,0,0,1,0,0,-1,
+0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,0,0,0,1,0,0,-1,0,0,1,1,0,-1,-1,0,1,0,-1,-1,0,1,1,0,0,-1,0,0,1,0,0,-1,0,0,1,0,0,-1,0,0,1,0,-1,-1,0,1,1,1,0,-1,-1,0,1,0,0,-1,0,0,1,0,0,-1,0,0,1,0,-1,-1,0,1,1,0,0,-1,0,0,1,0,0,-1,0,0,1,0,0,-1,1,0,1,-1,0,-1,0,
+-1,1,0,1,-1,0,0,1,0,0,-1,0,0,1,0,0,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,1,0,1,-1,0,-1,0,0,1,0,0,-1,0,0,1,0,0,-1,0,-1,1,0,1,-1,0,0,1,0,0,-1,0,0,1,0,0,-1,0,0,0,1,0,1,-1,-1,-1,0,1,1,0,0,-1,0,0,1,0,0,-1,0,0,1,0,0,-1,0,0,1,0,-1,-1,0,1,1,0,0,-1,1,0,
+1,-1,
+0],
+  spools: [{"at":[21.465,-0.3698,2.3726],"q":[0.174541,-0.3984275,0.6288216,0.6444955],"s0":50,"s1":197,"back":false},{"at":[-40.3776,-16.3331,3.9728],"q":[-0.4373565,-0.6002255,-0.2239339,0.6311119],"s0":-267,"s1":-120,
 "back":true}],
   crystal: {"pdb":"1KX5","centre":[46.2115,91.7569,6.2597],"axis":[-0.1197836,0.1206463,0.9854422],"radius":41.6389,
 "letters":147},
-  reader: {"at":[-12,-9,-30],"from":197,"letters":108,"minBend":17,"s":[305,343],"middle":324,"dir":[-0.144427,0.027378,
--0.989137]}
+  reader: {"at":[-15,6.5,-9],"from":197,"letters":86,"minBend":17,"s":[283,321],"middle":302,"dir":[-0.927969,-0.232117,
+-0.291538]}
 },
 };
 // PL, the shared places: where everything of "All the way in 3" stands, one source for every scene and every model file.
@@ -4779,13 +4779,25 @@ function D3_BLANKET(set, K, F) {
 }
 
 // All the way in 3, the organs under the wall (D3_INNER): a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S5's own
-// file takes its place at this path. The cavity's lining and a few organs as balls, seen through the opening in the wall.
+// file takes its place at this path. The cavity's lining and a few organs as balls, seen through the opening in the wall. The lining is the
+// trunk's own outline, 7 mm inside the skin and closed at both ends, seen from its inner side alone: from wherever you look in through the glass or
+// the opening there is a wall behind (S5 keeps this). It stands there from the first moment the wall is glass.
+// In AR your room comes in past some 5 units (look.js, uEdge), and the far wall of the cavity lies past that before the opening has filled the view:
+// so what is farther is drawn in towards the focus, in the order it lies, and stays inside: a wall behind the opening until the body goes.
+const INNER_AR = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  if (uEdge.y > 0.0) { float k = length(uCI[0].xyz) * length(modelMatrix[0].xyz), r = length(p) * k, m = 0.96 * sqrt((uEdge.x - 1.0) / uEdge.y), a = 0.6 * m; if (r > a) p *= (a + (m - a) * (1.0 - exp((a - r) / (m - a)))) / r; }
+}`;
 function D3_INNER(set, K, F) {
   const U = ZF('size_person') / 2, m = new StMesh(), p = (x, y, z) => stP([x, y, z], U), e = (x, y, z, r, col) => m.ball(p(x, y, z), r.map(v => v / U), 10, 16, { col, rough: .35 }, v => diveRotP(v));
   const red = [.42, .06, .05], pink = [.55, .20, .16], tan = [.50, .26, .18];
-  m.ball(p(-.005, .20, -.005), [.118 / U, .20 / U, .085 / U], 16, 24, { col: [.20, .035, .03], inside: true, rough: .5 }, v => diveRotP(v));
+  { const T = PL.body.stations, y0 = -.045, y1 = .485, n = 20, k = 28, IN = .007, at = (j, a) => {
+      const f = j / n, y = y0 + (y1 - y0) * f, h = y + .877, end = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * f - 1), 5)), .5); let i = 0; while (i < T.length - 2 && h < T[i + 1][0]) i++;
+      const g = stSm(T[i][0], T[i + 1][0], h), [w, b, d] = [1, 2, 3].map(q => T[i][q] + (T[i + 1][q] - T[i][q]) * g), e = 2 / PL.body.exponent(h), c = Math.cos(a), s = Math.sin(a);
+      return [.030 + (w - IN) * end * Math.sign(c) * Math.pow(Math.abs(c), e), y, (b + d) / 2 + ((b - d) / 2 - IN) * end * Math.sign(s) * Math.pow(Math.abs(s), e)];
+    }, P = (j, i) => p(...at(j, 2 * Math.PI * (i + .5) / k)), sub = (a, b) => a.map((v, q) => v - b[q]);
+    m.rings(n + 1, k, (j, i) => { const J = Math.min(n - 1, Math.max(1, j)), o = p(.03, y0 + (y1 - y0) * j / n, 0), q = P(j, i); let N = stUnit(stCross(sub(P(J, i + 1), P(J, i - 1)), sub(P(J + 1, i), P(J - 1, i)))); if (stDot(N, sub(P(J, i), o)) > 0) N = N.map(v => -v); return [q, N, { col: [.23, .045, .04], rough: .55, ao: .75 }]; }); }
   e(.078, .205, .03, [.05, .075, .04], pink); e(.03, .335, .03, [.05, .055, .045], red); e(-.03, .06, .02, [.09, .05, .035], tan); e(.05, .03, .02, [.06, .06, .04], tan); e(-.05, .13, -.05, [.03, .05, .025], red);
-  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, leave: true }), share: .3, over: 1.2, from: -.2, to: -1.9, leave: [-1.2, -1.88, 36, 1.2], born: false }], 'inner');
+  return stParts(set, set.L, [{ name: 'organs', size: .3 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, leave: true, move: INNER_AR }), share: .3, over: 1.2, from: .03, to: -1.9, leave: [-1.2, -1.88, 36, 1.2], born: false }], 'inner');
 }
 
 // All the way in 3, body: the person on the blanket (data/person.bin; src/models/person.mjs, src/notes/S4-person.md), with the
@@ -4805,7 +4817,9 @@ const BODY_AIR = `uniform vec3 uAx, uAy, uAz; uniform float uAir;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = vec2(dot(p, uAx), dot(p, uAy)), c = (b - vec2(0.045, 0.110)) * vec2(6.2, 5.0);
   p += uAz * (uAir * exp(-dot(c, c)) * smoothstep(-0.10, 0.06, dot(p, uAz)));
-  vBake.w = min(vKind.z / 340.0, 0.28);
+  vBake.w = min(vKind.z / 340.0, 0.28) * min(uGrainA / 0.35, 1.0);
+  // (skin in the shade is warm: the light has come through it and off the cloth beside it)
+  if (vKind.x < 1.5) vCol.rgb *= mix(vec3(1.22, 1.03, 0.90), vec3(1.0), smoothstep(0.0, 0.7, vBake.y));
 }`;
 // (the grain's tone and gloss by each vertex's own strength, vBake.w: a lens and a button have none)
 const BODY_SKIN = 'void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + vBake.w * (d3G.z - 0.5); s.rough += (d3G.w - 0.5) * vBake.w; }\n';
@@ -4816,6 +4830,7 @@ const BODY_GLASS_AIR = BODY_AIR.replace('void d3Move', 'varying vec2 vGl; unifor
   vKind.y = max(vKind.y, 0.8 * vGl.y); vGl.y *= 0.93 - 0.55 * e * e;
   // (a cloth's inner side is no second layer: it is not there while its outer side is glass)
   float in1 = vKind.w; vKind.y *= 1.0 - in1 * uVeil.x; vGl.y = mix(vGl.y, uVeil.x * (1.0 - smoothstep(1.5, 1.9, far)), in1);
+  if (vKind.x > 7.5) vCol.rgb = mix(vCol.rgb, vec3(0.79, 0.72, 0.56), smoothstep(0.0, 0.3, vGl.y));   // (a button is glass as its shirt is)
   vGl.x = 1.0 - vGl.y; vCol.rgb *= vGl.x;
 }`);
 const BODY_GLASS = BODY_SKIN + `varying vec2 vGl; uniform vec2 uVeil;
@@ -4856,6 +4871,7 @@ SETS.body = function (K) {
       const o = N.uGl.value, a = mix(mix(.125, .165, near), .030, out), b = mix(mix(.15, .215, near), .030, out);
       o.set(mix(.030, FO[0], out) - FO[0], mix(.190, FO[1], out) - FO[1], 1 / a, 1 / b);
       glass.material.uniforms.uVeil.value.set(near * (1 - .45 * out), 1); lid.userData.thin.uniforms.uVeil.value.set(near, 1 - sm(LID[0], LID[1], Z));
+      N.uGrainA.value = mix(.35, .09, sm(-.45, -.95, Z));   // (the grain is a skin's at arm's length: nearer it would be leather, and the weave a waffle)
       N.uAir.value = .004 / U * sm(-.3, -.12, Z) * sm(1.0, .7, Z) * (.5 - .5 * Math.cos(t * 2 * Math.PI / 4.4));
     },
     load(Z) { return Z > GONE && level(Z) >= 0 ? [{ family: 'wet', share: Math.min(.5, .1 * Math.pow(10, .3 - Z)), over: 1.2, ops: D3.ops(glassy(Z) ? glass.material : trunk.children[0].material).f, name: 'person' }] : []; },
@@ -5019,10 +5035,10 @@ SETS.nucleus = function (K) {
     const cap = (geo, u, d) => D3.mat('dry', { geo, gloss: true, cut: 'cap', inside: 'ball', under: 1, crowd: true, body: melt, uniforms: { uOpen: u, uShare: d } });
     const seen = (a, b) => Z => Math.min(a, b * Math.pow(10, 2 * (-5.2 - Z)), a * Math.max(.2, .2 + .65 * (-5.3 - Z)));   // (the share of the picture: by the nucleus's own size, then as counted around you, looking down: .15 of it at Z -5.3, .41 at -5.7, .60 at -6, .78 at -6.4)
     return [
-      { name: 'envelope', size: 2, at: c, levels: [{ px: 8, geo: stCrowd(shellG, [{ p: [0, 0, 0] }]) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true, leave: true }), share: seen(.4, .1), over: 1.4, to: -8.15, leave: [-7.4, -8.13, 19, 3], from: -4.2, born: false, order: 1 },
-      { name: 'pores', size: 2.7 * rp, at: at({ p: F.map(x => x / Fl) }), levels: [{ px: 8, geo: stCrowd(ring.geo(), pores.slice(0, 220)) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true, leave: true }), share: .06, over: 1.4, to: -7.4, order: 2 },
+      { name: 'envelope', size: 2, at: c, levels: [{ px: 8, geo: stCrowd(shellG, [{ p: [0, 0, 0] }]) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true, leave: true }), share: seen(.4, .1), over: 1.4, to: -6.7, leave: [-6.1, -6.68, 9, .25], from: -4.2, born: false, order: 1 },
+      { name: 'pores', size: 2.7 * rp, at: at({ p: F.map(x => x / Fl) }), levels: [{ px: 8, geo: stCrowd(ring.geo(), pores.slice(0, 220)) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true, leave: true }), share: .06, over: 1.4, to: -6.7, leave: [-6.1, -6.68, 9, .25], order: 2 },
       { name: 'territories', size: .44, levels: [{ px: 8, geo: stCrowd(blob, rest.map(x => ({ p: at(x), s: x.r * .9, tint: [.62 + .3 * stHash(x.i, 1), .52 + .2 * stHash(x.i, 2), .80 + .2 * stHash(x.i, 3)] }))) }], mat: (l, geo) => cap(geo, { value: 0 }, { value: 0 }), share: seen(.35, .1), over: 1.3, from: -4.9, to: Math.min(-6.8, Math.log10(2 * near * U / 14)), born: false, order: 3 },
-      { name: 'chr4', size: 2 * lit.r, at: at(lit), levels: [{ px: 8, geo: stCrowd(blob, [{ p: at(lit), s: lit.r * .9, tint: [1, .72, .42] }]) }], mat: (l, geo) => cap(geo, uOpen, uDark), set(Z) { uOpen.value = Z > -5.85 ? 0 : Math.pow(.05 * Math.pow(10, 2.7 * (-5.85 - Z)), 2); uDark.value = stSm(-6.1, -6.8, Z); }, share: seen(.3, .05), from: -4.9, to: -7.15, born: false, order: 3 },
+      { name: 'chr4', size: 2 * lit.r, at: at(lit), levels: [{ px: 8, geo: stCrowd(blob, [{ p: at(lit), s: lit.r * .9, tint: [1, .72, .42] }]) }], mat: (l, geo) => cap(geo, uOpen, uDark), set(Z) { uOpen.value = Z > -5.85 ? 0 : Math.pow(.05 * Math.pow(10, 3.2 * (-5.85 - Z)), 2); uDark.value = stSm(-6.1, -6.8, Z); }, share: seen(.3, .05), from: -4.9, to: -6.75, born: false, order: 3 },
     ];
   } });
 };
@@ -5035,17 +5051,21 @@ SETS.nucleus = function (K) {
 // one surface for spool, thread, reader and helix. aKind.x: 0 and 1 round parts, 2 the letters, 3 their bonds, 9 the thread.
 // Nothing here is cut: the tangle is woven under the plane, so that the bare stretch stands highest (models/dna.mjs).
 // uNm: nanometres to a view unit. uStage: what the light rests on, the bare stretch: how much of its length (0..1), from how far off (nm)
-// the blue shade begins, where it is full, how deep it is. A material's own: uDim how much of that shade it takes, uSpelt 0 where
-// the letters' colours come with the copy
-const DNA_LOOK = { uNm: { value: 1 }, uStage: { value: new THREE.Vector4(1, 14, 44, 0) }, uOver: { value: 0 } };
-const DNA_HEAD = `uniform float uNm, uDim, uSpelt, uOver; uniform vec4 uStage;
+// the blue shade begins, where it is full, how deep it is. uBack: how much cooler and darker the far strand and its letters stand than
+// the near ones. uGone: how what is not the bare stretch is let go (D3.leave, DNA_OUT). A material's own: uDim how much of the shade it
+// takes, uSpelt 0 where the letters' colours come with the copy
+const DNA_LOOK = { uNm: { value: 1 }, uStage: { value: new THREE.Vector4(1, 14, 44, 0) }, uOver: { value: 0 }, uBack: { value: 0 } }, DNA_GONE = { value: 1e4 }, DNA_ENDS = { value: 1e4 }, DNA_READ = { value: 1e4 };
+// everything but the bare stretch goes outside in, over these Z and radii (units), and is not drawn past DNA_END; then the far ends of the stretch itself. The reader and the thread it holds go a little sooner: the copy and the loop reach towards you
+const DNA_OUT = [-7.77, -8.27, 15, 2.6], DNA_TIPS = [-8.0, -8.32, 16, 7.5], DNA_SHUT = [-7.86, -8.17, 11, 1.2], DNA_END = -8.275;
+const DNA_HEAD = `uniform float uNm, uDim, uSpelt, uOver, uBack; uniform vec4 uStage;
 float dnaOff(vec3 p, float l) { vec3 a = vec3(-38.0, -12.6, 0.0) * l, d = vec3(17.0, -2.5, 0.0) * l - a; return distance(p, a + d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
 // (the tangle breathes, under half a nanometre; the bare stretch and its two spools stand still)
 vec3 dnaSway(vec3 p) { return 0.27 * smoothstep(17.0, 46.0, dnaOff(p, 1.0)) * sin(uT * vec3(0.52, 0.43, 0.47) + vec3(p.y * 0.031 + p.z * 0.02, p.x * 0.028 + 1.0, p.x * 0.02 + p.y * 0.026 + 2.0)); }
 // P in nanometres. What lies off the stage goes into blue shade; at the very end it goes over into what stands behind it (vBake.z, beside
 // the haze: none in AR, where that is your room), and one lit helix is left
-void dnaShade(vec3 P) {
-  float o = smoothstep(uStage.y, uStage.z, dnaOff(P, uStage.x)), k = o * uStage.w * uDim; vCol.rgb = mix(vCol.rgb, 0.36 * vCol.rgb + dot(vCol.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.13, 0.20, 0.52), k); vBake.xy *= 1.0 - 0.45 * k;
+// aside: a piece of thread that is not the bare stretch stands in the shade wherever it is (0..1)
+void dnaShade(vec3 P, float aside) {
+  float o = max(smoothstep(uStage.y, uStage.z, dnaOff(P, uStage.x)), aside), k = o * uStage.w * uDim; vCol.rgb = mix(vCol.rgb, 0.36 * vCol.rgb + dot(vCol.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.13, 0.20, 0.52), k); vBake.xy *= 1.0 - 0.45 * k;
   vBake.z = uMed.w > 0.5 ? 0.0 : o * uOver;
 }
 `;
@@ -5058,10 +5078,15 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   // (a link's far end bent onto the place where the neighbour's own link begins: helix.js)
   float u = 2.0 * vUv.x - 1.0; vec3 c = u > 0.0 ? iB.xyz : vec3(iB.w, iC), h = floor(c / 4096.0), l = c - 4096.0 * h, t = vec3(h.x, l.x, h.y) / 4096.0 - 0.5, e = vec3(l.y, h.z, l.z) / 4096.0 - 0.5; p += abs(u) * (cross(t, p) + e); n = normalize(n + abs(u) * cross(t, n));
 #endif
+#ifdef DNA_RUNG
+  // (what lies behind the helix's own axis, as you look at it, in cool shade: the near strand stands out before the far one)
+  { mat3 M = mat3(uCI) * mat3(modelMatrix); vec3 v = normalize(((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * (modelMatrix * vec4(at.xyz, 1.0))).xyz) * M);
+    float g = uBack * smoothstep(-0.35, 0.85, -dot(v, d3Turn(q, p))); vCol.rgb *= mix(vec3(1.0), vec3(0.17, 0.24, 0.50), g); vBake.y *= 1.0 - 0.6 * g; vKind.y *= 1.0 - 0.6 * g; }
+#endif
   if (vKind.x > 1.5 && vKind.x < 2.5) vCol.rgb = mix(vec3(0.38, 0.30, 0.28), vCol.rgb, max(uSpelt, smoothstep(0.0, 0.2, iWin.x - uZ)));
-  at.xyz += dnaSway(at.xyz); dnaShade(at.xyz + d3Turn(q, p) * at.w);
+  at.xyz += dnaSway(at.xyz); dnaShade(at.xyz + d3Turn(q, p) * at.w, 0.0);
 }`;
-const dnaMat = (geo, own, defines) => { const m = D3.mat('lacquer', { geo, crowd: true, grain: true, move: own.move || DNA_MOVES, uniforms: { ...DNA_LOOK, uGrainK: { value: 1.1 }, uGrainA: { value: .08 }, uDim: { value: own.dim === undefined ? 1 : own.dim }, uSpelt: { value: own.spelt === undefined ? 1 : own.spelt } } }); for (const k of defines || []) m.defines[k] = 1;
+const dnaMat = (geo, own, defines) => { const m = D3.mat('lacquer', { geo, crowd: true, grain: true, leave: true, move: own.move || DNA_MOVES, uniforms: { ...DNA_LOOK, uGone: own.gone || DNA_GONE, uGrainK: { value: 1.1 }, uGrainA: { value: .08 }, uDim: { value: own.dim === undefined ? 1 : own.dim }, uSpelt: { value: own.spelt === undefined ? 1 : own.spelt } } }); for (const k of defines || []) m.defines[k] = 1;
   // (a surface goes over into what stands behind it by the haze or by dnaShade, whichever is more; nothing here glows)
   const put = (a, b) => { if (!m.fragmentShader.includes(a)) throw new Error('dive3 chromatin: look.js writes its pixels another way now: ' + a); m.fragmentShader = m.fragmentShader.replace(a, b); };
   put('mix(c, vFar.rgb, d3Hz.x)', 'mix(c, vFar.rgb, max(d3Hz.x, vBake.z))'); put(' + uRim * (e * s.ao) + s.glow', ' + uRim * (e * s.ao)'); return m; };
@@ -5079,7 +5104,10 @@ function dnaFrom(p, size, px, top = -5.4, end = -8.45) {
   if (b === null) return -99; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (dnaPx(p, size, m) >= px) b = m; else a = m; } return b;
 }
 // when it is let go: the haze has closed over it, or it lies behind you
-const DNA_FAR = 13.1, dnaTill = (p, r) => { const far = Math.log10(2e-9 * Math.max(1, Math.hypot(...p) - r) / DNA_FAR), back = p[2] > r ? Math.log10(2e-9 * (p[2] - r) / 3.4) : -99; return Math.max(far, back); };
+const DNA_FAR = 13.1, dnaTill = (p, r, how = DNA_OUT) => {
+  const d = Math.hypot(...p) - r, far = Math.log10(2e-9 * Math.max(1, d) / DNA_FAR), back = p[2] > r ? Math.log10(2e-9 * (p[2] - r) / 3.4) : -99;
+  let a = how[0], b = how[1]; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (D3.leave(m, ...how) * dnaUnit(m) < d) b = m; else a = m; } return Math.max(far, back, D3.leave(how[1], ...how) * dnaUnit(how[1]) < d ? a : -99);
+};
 // copies of one geometry that come and go: src the geometry, items [[number, from, to], ..], at: { name: [items a copy, fill(n, item) ->
 // numbers, type] }. The card is given only the run from the first one that is there to the last: they lie in the order they come, and
 // the run may start at any sixteenth of them (the same arrays read from another place, so nothing is sent again)
@@ -5100,10 +5128,10 @@ function dnaRun(name, src, items, at, mat, order) {
 const dnaSum = L => { let draws = 0, tris = 0; for (const l of L) if (l.q.visible) { draws++; tris += l.q.geometry.instanceCount * l.tris; } return { draws, tris }; };
 // a crowd whose every copy takes the level its own size on the screen asks for. crowd: its name; o { size (nm), r (nm, its half
 // height), mat(level, geo, last), first(copy, its first Z in the file) -> px of its birth, instead of the last level's, near [nm] (how far from the focus the finest levels go at most), grown (true: the last
-// level grows out of its aFrom too), more(crowd) -> more arrays a copy, as dnaRun has them, order }
+// level grows out of its aFrom too), more(crowd) -> more arrays a copy, as dnaRun has them, order, goes (how it is let go, instead of DNA_OUT), sooner(p, l) (what a copy's px for level l is taken times) }
 function dnaCrowd(name, o) {
   const c = FORMS.crowd(name), L = [], P = FORMS.stats(c.of).px, last = P.length - 1, W = [], more = o.more ? o.more(c) : {}, four = (a, i) => a.subarray(4 * i, 4 * i + 4);
-  for (let i = 0; i < c.n; i++) { const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]], k = c.pos[4 * i + 3]; W.push({ s: P.map((px, l) => (o.near && Math.hypot(...p) > (o.near[l] || 1e9) ? -99 : dnaFrom(p, o.size * k, l === last && o.first ? o.first(i, c.win[2 * i]) : px))), out: Math.max(dnaTill(p, o.r * k), c.win[2 * i + 1]) }); }
+  for (let i = 0; i < c.n; i++) { const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]], k = c.pos[4 * i + 3]; W.push({ s: P.map((px, l) => (o.near && Math.hypot(...p) > (o.near[l] || 1e9) ? -99 : dnaFrom(p, o.size * k, (l === last && o.first ? o.first(i, c.win[2 * i]) : px) * (o.sooner ? o.sooner(p, l) : 1)))), out: Math.max(dnaTill(p, o.r * k, o.goes), c.win[2 * i + 1]) }); }
   for (let l = 0; l <= last; l++) {
     const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
     I.sort((p, q) => q[1] - p[1] || p[0] - q[0]); const half = l && l < last && I.length > 60 ? I.length >> 1 : I.length;   // (the crowded levels in two runs)
@@ -5124,7 +5152,7 @@ function dnaSet(K, key, o) {
     },
     update(S) {
       const Z = S.dz, ease = (a, b) => { const x = Math.min(1, Math.max(0, (a - Z) / (a - b))); return x * x * (3 - 2 * x); }, k = ease(-7.45, -8.3);
-      DNA_LOOK.uNm.value = dnaUnit(Z); DNA_LOOK.uStage.value.set(1 - .5 * k, 15 - 12 * k, 46 - 34 * k, .8 * ease(-6.45, -7.15) + .1 * k); DNA_LOOK.uOver.value = ease(-7.96, -8.28);
+      DNA_LOOK.uNm.value = dnaUnit(Z); DNA_LOOK.uStage.value.set(1 - .5 * k, 15 - 12 * k, 46 - 34 * k, .8 * ease(-6.45, -7.15) + .1 * k); DNA_LOOK.uOver.value = ease(-7.96, -8.28); DNA_LOOK.uBack.value = ease(-7.6, -8.05); DNA_GONE.value = D3.leave(Z, ...DNA_OUT); DNA_ENDS.value = D3.leave(Z, ...DNA_TIPS); DNA_READ.value = D3.leave(Z, ...DNA_SHUT);
       set.group.quaternion.set(...DIVE.Q[key]); if (!DIVE.xr) set.group.quaternion.premultiply(_dnaQ.setFromAxisAngle(_dnaUp, dnaYaw() * Math.PI / 180));
       for (const p of P) p.at(Z);
     },
@@ -5138,64 +5166,71 @@ function dnaSet(K, key, o) {
 const dnaLevel = (px, P, from) => (px < from ? -1 : Math.max(0, P.findIndex(q => px >= q) < 0 ? P.length - 1 : P.findIndex(q => px >= q)));
 
 // the thread between the spools: every piece a bent line of four points, as a round rope of six sides where it is wide on the
-// screen (39 px) and as a ribbon that faces you, shaded round, before that (3 px). One geometry copied a piece; the numbers: the
-// anchor dna.threads (models/dna.mjs says what they are). A piece near by goes thin as its rungs open out of it (helix.js)
+// screen (39 px) and as a ribbon that faces you, shaded round, before that (3 px). The bare stretch is a finer rope from 11 px on, with
+// the two strands and the two grooves of the helix it is going to be, deep enough to see. One geometry copied a piece; the numbers: the
+// anchor dna.threads (models/dna.mjs says what they are). The stretch's rope goes in as its rungs open out of it (helix.js)
 const DNA_MOVE = `${DNA_HEAD}
 attribute vec4 iA, iB, iC;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float t = p.x, u = 1.0 - t, shrink = 1.0; vec3 b = iA.xyz, c = iB.xyz, d = iC.xyz;
   vec3 m = 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d, T = normalize(u * u * b + 2.0 * u * t * (c - b) + t * t * (d - c)); m += dnaSway(at.xyz + m);
-  if (iQuat.w > 0.5) {   // (its width on the screen, as dnaPx has it: from iQuat.w pixels on its rungs come)
-    vec4 c4 = modelMatrix * vec4(at.xyz + m, 1.0); shrink = 1.0 - smoothstep(1.0 * iQuat.w, 1.45 * iQuat.w, 2.2 * length(mat3(uCI) * modelMatrix[0].xyz) * 1427.8 / distance((uCI * c4).xyz, uSeat));
+  if (iQuat.w > 0.5) {   // (its width on the screen, as dnaPx has it: from iQuat.w pixels on its rungs come, and grow in the 0.2 decades look.js gives a copy)
+    vec4 c4 = modelMatrix * vec4(at.xyz + m, 1.0); shrink = 1.0 - smoothstep(0.0, 0.2, 0.30103 * log2(2.2 * length(mat3(uCI) * modelMatrix[0].xyz) * 1427.8 / (distance((uCI * c4).xyz, uSeat) * iQuat.w)));
   }
-  float r = 0.98 * shrink;
+  float r = mix(0.98, 1.0, step(iC.w, 0.01)) * shrink;
 #ifdef DNA_RIBBON
   mat3 M = mat3(uCI) * mat3(modelMatrix); vec3 e = (((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * (modelMatrix * vec4(at.xyz + m, 1.0))).xyz)) * M;
   vec3 s = normalize(cross(e, T)), f = cross(T, s); n = normalize(p.y * s + 0.45 * f); p = m + s * p.y * r; vKind.x = 0.0;
 #else
   vec3 N = normalize(iQuat.xyz - T * dot(iQuat.xyz, T)), B = cross(T, N); 
   // (its corners run along the two strands: p.y the turn from the middle of the wide groove, p.z how far out; vKind.w the slope there)
-  float w = 6.2831853 * (iA.w + t * iB.w + p.y), g = step(0.01, abs(iB.w)) * smoothstep(0.0, 0.3, iWin.x - uZ), cw = cos(w), sw = sin(w); vec3 o = N * cw + B * sw;
-  n = normalize(o - (B * cw - N * sw) * (vUv.x * 4.0 - 2.0) * g); p = m + o * r * mix(1.0, p.z, g); vCol.rgb *= mix(1.0, vUv.y, g); vCol.b *= mix(1.0, 0.55 + 0.45 * vUv.y, g);
+  float w = 6.2831853 * (iA.w + t * iB.w + p.y), g = step(0.01, abs(iB.w)) * smoothstep(0.0, DNA_DEEP, iWin.x - uZ) * (1.0 - 0.85 * iC.w), cw = cos(w), sw = sin(w); vec3 o = N * cw + B * sw;
+  n = normalize(o - (B * cw - N * sw) * (vUv.x * 4.0 - 2.0) * g); p = m + o * r * mix(1.0, p.z, g); vCol.rgb *= mix(1.0, vUv.y, g); vCol.gb *= mix(vec2(1.0), vec2(0.8, 0.5) + vec2(0.2, 0.5) * vUv.y, g);
 #endif
-  q = vec4(0.0, 0.0, 0.0, 1.0); dnaShade(at.xyz + p);
+  q = vec4(0.0, 0.0, 0.0, 1.0); dnaShade(at.xyz + p, iC.w);
 }`;
 function dnaThread() {
-  const A = FORMS.anchor('dna.threads'), n = A.length / 18, P = [39, 3], I = [[], []], W = [];
+  // three crowds of it: [rows, sides, px it comes at]: the bare stretch's rope, the others', the ribbon all begin as. aside: how far in the shade
+  const A = FORMS.anchor('dna.threads'), n = A.length / 18, P = [39, 3], BARE = 11, I = [[], [], [], []], W = [], ASIDE = [.86, 0, .78, .86];
   for (let i = 0; i < n; i++) {
-    const a = A.slice(18 * i, 18 * i + 18).map((v, k) => (k === 15 ? v / 1000 : k === 17 ? v : v / 100)), mid = [0, 1, 2].map(k => a[k] + (3 * a[3 + k] + 3 * a[6 + k] + a[9 + k]) / 8), s = P.map(px => dnaFrom(mid, 2.2, px));
-    let out = dnaTill(mid, 9); if (a[17]) out = Math.max(out, Math.min(...[0, .5, 1].map(t => { const u = 1 - t; return dnaFrom([0, 1, 2].map(k => a[k] + 3 * u * u * t * a[3 + k] + 3 * u * t * t * a[6 + k] + t * t * t * a[9 + k]), 2.2, a[17] > 1 ? 122 : 78); })));
-    W.push(a); if (s[1] > out) { I[1].push([i, s[1], Math.max(out, s[0])]); if (s[0] > out) I[0].push([i, s[0], out]); }
+    const a = A.slice(18 * i, 18 * i + 18).map((v, k) => (k === 15 ? v / 1000 : k === 17 ? v : v / 100)), mid = [0, 1, 2].map(k => a[k] + (3 * a[3 + k] + 3 * a[6 + k] + a[9 + k]) / 8), bare = a[17] === 1, s = [bare ? BARE : P[0], P[1]].map(px => dnaFrom(mid, 2.2, px));
+    let out = bare ? -8.45 : dnaTill(mid, 9, a[17] === 2 ? DNA_SHUT : DNA_OUT); if (bare) out = Math.max(out, Math.min(...[0, .5, 1].map(t => { const u = 1 - t; return dnaFrom([0, 1, 2].map(k => a[k] + 3 * u * u * t * a[3 + k] + 3 * u * t * t * a[6 + k] + t * t * t * a[9 + k]), 2.2, 82); })));
+    W.push(a); if (s[1] > out) { I[2].push([i, s[1], Math.max(out, s[0])]); if (s[0] > out) I[bare ? 0 : a[17] === 2 ? 3 : 1].push([i, s[0], out]); }
   }
   const col = (() => { const c = new THREE.Color('#f4e0b0'); return [c.r, c.g, c.b]; })();
-  const G = [[0, .88, 0], [68, .95, .4], [108.7, 1.05, 1], [180, .93, .2], [251.3, 1.05, 1], [292, .95, .4], [360, .88, 0]];   // (round the rope: degrees, how far out, how much of the strands' cream)
-  const L = [[12, 6], [4, 1]].map(([rows, sides], l) => {
-    const pos = [], idx = [], uv = [], wrap = sides > 1; for (let j = 0; j <= rows; j++) for (let k = 0; k <= sides; k++) if (wrap) { const [a, r, c] = G[k], o = G[k % sides + 1], p = k ? G[k - 1] : [G[sides - 1][0] - 360, G[sides - 1][1]], dr = (o[1] - p[1]) / ((o[0] + (k === sides ? 360 : 0) - p[0]) * Math.PI / 180); pos.push(j ? (j === rows ? 1.008 : j / rows) : -.008, a / 360, r); uv.push(65535 * Math.min(1, Math.max(0, (dr / r + 2) / 4)), 65535 * (.7 + .3 * c)); } else { pos.push(j / rows, 2 * k - 1, 1); uv.push(0, 65535); }
+  // (round the rope: degrees from the middle of the wide groove, how far out, how much of the strands' cream. The first is the bare stretch's: dna.mjs's
+  // `ridge` holds its two ridges too)
+  const half = [[0, .60, 0], [38, .62, 0], [68, .94, .75], [88, 1.08, 1], [108.7, 1.12, 1], [129, 1.08, 1], [149, .94, .75], [166, .74, .1]], GS = [[...half, [180, .70, 0], ...half.slice().reverse().map(([a, r, c]) => [360 - a, r, c])], [[0, .88, 0], [68, .95, .4], [108.7, 1.05, 1], [180, .93, .2], [251.3, 1.05, 1], [292, .95, .4], [360, .88, 0]]];
+  const L = [[18, 16], [12, 6], [4, 1], [12, 6]].map(([rows, sides], l) => {
+    const G = GS[Math.min(l, 1)], dark = l ? .7 : .16;   // (the last: the piece the reader holds, a crowd of its own, since it goes with the reader)
+    const pos = [], idx = [], uv = [], wrap = sides > 1; for (let j = 0; j <= rows; j++) for (let k = 0; k <= sides; k++) if (wrap) { const [a, r, c] = G[k], o = G[k % sides + 1], p = k ? G[k - 1] : [G[sides - 1][0] - 360, G[sides - 1][1]], dr = (o[1] - p[1]) / ((o[0] + (k === sides ? 360 : 0) - p[0]) * Math.PI / 180); pos.push(j ? (j === rows ? 1.008 : j / rows) : -.008, a / 360, r); uv.push(65535 * Math.min(1, Math.max(0, (dr / r + 2) / 4)), 65535 * (dark + (1 - dark) * c)); } else { pos.push(j / rows, 2 * k - 1, 1); uv.push(0, 65535); }
     const w = sides + 1; for (let j = 0; j < rows; j++) for (let k = 0; k < sides; k++) { const o = j * w + k; if (wrap) idx.push(o, o + 1, o + w, o + 1, o + w + 1, o + w); else idx.push(o, o + w, o + w + 1, o, o + w + 1, o + 1); }
     const v = pos.length / 3, g = new THREE.BufferGeometry(), put = (k, w, a, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, w, norm)), fill = q => { const o = new Uint8Array(4 * v); for (let j = 0; j < v; j++) o.set(q, 4 * j); return o; };
     put('position', 3, Float32Array.from(pos)); put('aN', 2, new Int16Array(2 * v), true); put('aUv', 2, Uint16Array.from(uv), true); put('aCol', 4, fill([...col.map(c => 255 * Math.sqrt(c)), 77]), true); put('aBake', 4, fill([235, 255, 255, 0]), true); put('aCut', 2, new Int16Array(2 * v), true); put('aKind', 4, fill([9, 0, 32 + 7, 0]), true);
     g.setIndex(idx); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 2, tris: idx.length / 3 }; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 400);
     const w4 = f => [4, i => f(W[i])];
-    return dnaRun(`dna.chain ${l}`, g, I[l], { iPos: w4(a => [a[0], a[1], a[2], 1]), iA: w4(a => [a[3], a[4], a[5], a[15]]), iB: w4(a => [a[6], a[7], a[8], a[16]]), iC: w4(a => [a[9], a[10], a[11], 0]), iQuat: w4(a => [a[12], a[13], a[14], a[17] ? (a[17] > 1 ? 80 : 50) : 0]), iTint: w4(a => (a[17] === 1 ? [1.06, 1.06, 1.06, 1] : [.94, .94, .94, 1])), iWin: [2, (i, e) => [e[1], e[2]]] },
-      q => dnaMat(q, { move: DNA_MOVE }, l ? ['D3_GROWN', 'DNA_RIBBON'] : ['D3_GROWN']), 0);
+    return dnaRun(`dna.chain ${['bare', 0, 1, 'held'][l]}`, g, I[l], { iPos: w4(a => [a[0], a[1], a[2], 1]), iA: w4(a => [a[3], a[4], a[5], a[15]]), iB: w4(a => [a[6], a[7], a[8], a[16]]), iC: w4(a => [a[9], a[10], a[11], ASIDE[a[17]]]), iQuat: w4(a => [a[12], a[13], a[14], a[17] === 1 ? 50 : 0]), iTint: w4(a => (a[17] === 1 ? [1.08, 1.08, 1.08, 1] : [.9, .9, .9, 1])), iWin: [2, (i, e) => [e[1], e[2]]] },
+      q => dnaMat(q, { gone: l === 3 ? DNA_READ : DNA_GONE, move: DNA_MOVE.replace('DNA_DEEP', l ? '0.3' : '0.12') }, l === 2 ? ['D3_GROWN', 'DNA_RIBBON'] : ['D3_GROWN']), 0);
   }).filter(Boolean);
   return { meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), P, of: 'dna.chain', at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L) };
 }
 
-// at the end the reader has gone over into the backdrop altogether (uOver), and need not be drawn; in AR there is no backdrop
-const dnaOver = Z => Z < -8.285 && !DIVE.ar;
+// at the end all but the bare stretch has been let go (DNA_OUT), and is not drawn
+const dnaOver = Z => Z < DNA_END;
+// the two spools beside the bare stretch take their middle levels sooner than the crowd: the thread's two rounds are to be seen from Z -7.2 on
+const DNA_HERO = [1.15, .42, .45, .5, .8, 1];
 SETS.chromatin = function (K) {
-  const S = PL.dna.spools[0];
+  const S = PL.dna.spools[0], READ = 14;   // (READ: how far the reader reaches with its copy, nm)
   return dnaSet(K, 'chromatin', {
     far: 'chrom.far',
     parts: () => [
-      () => dnaCrowd('dna.spools', { size: 11, r: 5.6, order: 1, mat: (l, geo) => dnaMat(geo, { spelt: l ? 1 : 0 }) }),
-      () => (r => Object.assign(r, { at: (at => Z => { at(Z); if (dnaOver(Z)) for (const m of r.meshes) m.visible = false; })(r.at) }))(dnaCrowd('dna.readers', { size: 14, r: 7.5, order: 1, mat: (l, geo) => dnaMat(geo, { dim: .3 }) })),   // (pale behind the stretch: it takes little of the shade)
+      () => dnaCrowd('dna.spools', { size: 11, r: 5.6, order: 1, near: [1e9, 1e9, 1e9, 100, 118], sooner: (p, l) => (PL.dna.spools.some(s => Math.hypot(...s.at.map((v, k) => v - p[k])) < .1) ? DNA_HERO[l] : 1), mat: (l, geo) => dnaMat(geo, { spelt: l ? 1 : 0 }) }),
+      () => dnaCrowd('dna.readers', { size: 14, r: READ, order: 1, goes: DNA_SHUT, mat: (l, geo) => dnaMat(geo, { dim: .3, gone: DNA_READ }) }),   // (pale behind the stretch: it takes little of the shade)
       dnaThread,
     ],
     models(Z, P) {
-      const px = dnaPx(S.at, 11, Z), t = dnaPx([12, -1, -40], 2.2, Z), gone = Z < dnaTill(S.at, 5.6), R = PL.dna.reader.at, rd = dnaPx(R, 14, Z), past = Z < dnaTill(R, 7.5) || dnaOver(Z);
-      return [{ name: 'dna.spool', px, level: gone ? -1 : dnaLevel(px, P[0].P, 8), levels: P[0].P.map((q, l) => ({ px: q, tris: FORMS.geo('dna.spool', l).userData.tris })), here: !gone, life: true },
+      const px = dnaPx(S.at, 11, Z), t = dnaPx([12, -1, -40], 2.2, Z), gone = Z < dnaTill(S.at, 5.6) || dnaOver(Z), R = PL.dna.reader.at, rd = dnaPx(R, 14, Z), past = Z < dnaTill(R, READ, DNA_SHUT) || dnaOver(Z);
+      return [{ name: 'dna.spool', px, level: gone ? -1 : dnaLevel(px, P[0].P.map((q, l) => q * DNA_HERO[l]), 8), levels: P[0].P.map((q, l) => ({ px: q * DNA_HERO[l], tris: FORMS.geo('dna.spool', l).userData.tris })), here: !gone, life: true, sooner: DNA_HERO },
         { name: 'dna.reader', px: rd, level: past ? -1 : dnaLevel(rd, P[1].P, 12), levels: P[1].P.map((q, l) => ({ px: q, tris: FORMS.geo('dna.reader', l).userData.tris })), here: !past, life: true },
         { name: 'dna.chain', px: t, level: dnaLevel(t, P[2].P, 3), levels: [{ px: 39, tris: 96 }, { px: 3, tris: 8 }], here: true, life: true }];
     },
@@ -5232,7 +5267,7 @@ SETS.helix = function (K) {
   return dnaSet(K, 'helix', {
     parts() {
       const N = ['dna.rungs.at', 'dna.rungs.gc']; let near = null;
-      return N.map((n, k) => () => dnaCrowd(n, { size: 2.2, r: 1.1, grown: true, near: [4.5, 11.5], order: 0, more: () => (near = near || dnaNear(N.map(n => FORMS.crowd(n))))[k], first: (i, top) => (top > 98.5 ? 50 : 80), mat: (l, geo, last) => dnaMat(geo, { spelt: l === last ? 0 : 1 }, ['DNA_RUNG']) }));
+      return N.map((n, k) => () => dnaCrowd(n, { size: 2.2, r: 1.1, grown: true, near: [4.5, 11.5], order: 0, goes: DNA_TIPS, more: () => (near = near || dnaNear(N.map(n => FORMS.crowd(n))))[k], first: () => 50, mat: (l, geo, last) => dnaMat(geo, { spelt: l === last ? 0 : 1, gone: DNA_ENDS }, ['DNA_RUNG']) }));
     },
     models: (Z, P) => P.map(p => { const px = dnaPx([0, 0, 0], 2.2, Z); return { name: p.of, px, level: dnaLevel(px, p.P, p.P[2]), levels: p.P.map((q, l) => ({ px: q, tris: FORMS.geo(p.of, l).userData.tris })), here: true }; }),
     load: (Z, P) => [{ family: 'lacquer', share: Math.min(.32, .035 * Math.pow(10, -7.5 - Z)), over: 1.3, ops: D3.ops(P[0].meshes[0].material).f }],

@@ -46,10 +46,10 @@ export function shoe(F, side = 1, detail = 0) {
   }
   // flat laces: crossed between dark eyelets, lying on the canvas, tied in a bow whose loops and ends lie down
   if (!detail) {
-    const LC = O(LACE, 0.85, 0.05, 1, 0.4), band = (P, w) => { const e = P.map(([x, s, h]) => { const q = step(x, s); return { p: mad(q.p, q.N, h), N: q.N }; }); M.net([-1, 1].map(k => e.map((q, i) => { const d = norm(sub(e[Math.min(e.length - 1, i + 1)].p, e[Math.max(0, i - 1)].p)), o = norm(cross(q.N, d)); return M.v(mad(q.p, o, k * w), add(q.N, mul(o, k * 0.5)), LC); }))); };
-    const eye = [0.55, 0.65, 0.75, 0.85], x = 15; for (let i = 0; i < 3; i++) for (const k of i % 2 ? [1, -1] : [-1, 1]) band([[k * x, eye[i], 1.4], [0, (eye[i] + eye[i + 1]) / 2, k > 0 ? 4.6 : 3.2], [-k * x, eye[i + 1], 1.4]], 2.3);
+    const LC = O(LACE, 0.85, 0.05, 1, 0.4), band = (P0, w) => { const P = P0.flatMap((p, i) => (i ? [[0, 1, 2].map(k => (P0[i - 1][k] + p[k]) / 2), p] : [p])), e = P.map(([x, s, h]) => { const q = step(x, s); return { p: mad(q.p, q.N, h), N: q.N }; }); M.net([-1, 1].map(k => e.map((q, i) => { const d = norm(sub(e[Math.min(e.length - 1, i + 1)].p, e[Math.max(0, i - 1)].p)), o = norm(cross(q.N, d)); return M.v(mad(q.p, o, k * w), add(q.N, mul(o, k * 0.5)), LC); }))); };
+    const eye = [0.55, 0.65, 0.75, 0.85], x = 15; for (let i = 0; i < 3; i++) for (const k of i % 2 ? [1, -1] : [-1, 1]) band([[k * x, eye[i], 0.9], [0, (eye[i] + eye[i + 1]) / 2, k > 0 ? 2.2 : 1.1], [-k * x, eye[i + 1], 0.9]], 2.3);
     for (const s of eye) for (const k of [-1, 1]) { const q = step(k * (x + 1.5), s), o = norm(cross(q.N, [0, 1, 0])), t = cross(q.N, o); M.net([-1, 1].map(a => [-1, 1].map(b => M.v(add(mad(q.p, q.N, 1.0), add(mul(o, 3 * a), mul(t, 3 * b))), q.N, O(HOLE, 0.5, 0.2, 0, 0))))); }
-    for (const k of [-1, 1]) { band([[0, 0.88, 6], [k * 13, 0.92, 8], [k * 26, 0.86, 5], [k * 29, 0.76, 2.5], [k * 19, 0.77, 5], [0, 0.88, 7]], 2.0); band([[0, 0.88, 6], [k * 10, 0.76, 5.5], [k * 25, 0.63, 1.8], [k * 31, 0.52, 1.6]], 1.9); }
+    for (const k of [-1, 1]) { band([[0, 0.88, 3.4], [k * 13, 0.91, 3.8], [k * 25, 0.86, 1.6], [k * 28, 0.77, 1.0], [k * 19, 0.77, 1.6], [0, 0.88, 4.2]], 2.0); band([[0, 0.88, 3.2], [k * 10, 0.76, 2.8], [k * 25, 0.63, 1.0], [k * 31, 0.52, 0.9]], 1.9); }
   }
   return M.mesh();
 }
