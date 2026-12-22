@@ -82,10 +82,10 @@ void main() {
   for (int i = 0; i < 12; i++) {
     vec3 p = uEye + d * (s0 + ds * (float(i) + j));
     float n = wisp(p), low = exp(-0.75 * max(p.y + 0.4, 0.0)), rim = 1.0 - smoothstep(12.0, 30.0, dot(p, p));
-    float den = (0.25 + 1.9 * smoothstep(0.35, 1.1, n)) * low * rim;
+    float den = (0.1 + 2.1 * smoothstep(0.35, 1.1, n)) * low * rim;
     vec3 k = p - uTo * dot(p, uTo);                   // the same all along the light: shafts
     float sh = smoothstep(0.38, 0.72, texture(uVol, k * exp2(-uZoom.x) * 0.05 + 0.61).r * (1.0 - uZoom.x) + texture(uVol, k * exp2(1.0 - uZoom.x) * 0.05 + 0.61).r * uZoom.x);
-    sum += vec2(den, den * (0.3 + 1.4 * sh));
+    sum += vec2(den, den * (0.1 + 1.8 * sh));
   }
   o.xy = sum * ds * sqrt(a) * vec2(1.0, ph);
 }`,
@@ -107,7 +107,7 @@ void main() {
   o = vec4(c, coc(z));
 }`,
     // half size: each of the four pixels goes to the far, the near and the behind picture by its weight, with the alpha that
-    // undoes it. A pixel beside something nearer is left out of what lies behind: multisampling has mixed that thing into it
+    // undoes it. A pixel beside something nearer goes with that: multisampling has mixed the two (or hairs would break into dashes)
     split: `layout(location = 0) out vec4 oFar; layout(location = 1) out vec4 oNear; layout(location = 2) out vec4 oCoc; layout(location = 3) out vec4 oBack;
 void main() {
   ivec2 b = ivec2(gl_FragCoord.xy) * 2 - 1, m = ivec2(uSize.xy) - 1; vec4 s[16];
@@ -116,8 +116,8 @@ void main() {
   for (int k = 0; k < 4; k++) {
     int i = 5 + (k & 1) + 4 * (k >> 1); vec4 c = s[i];
     float hi = max(max(max(s[i - 5].a, s[i - 4].a), max(s[i - 3].a, s[i - 1].a)), max(max(s[i + 1].a, s[i + 3].a), max(s[i + 4].a, s[i + 5].a)));
-    float f = smoothstep(0.4, 1.6, -c.a) * (1.0 - smoothstep(1.0, 2.5, hi - c.a)), n = smoothstep(0.6, 2.8, c.a), a = 1.0 - smoothstep(1.5, 3.0, max(hi, c.a));
-    oFar += vec4(c.rgb, 1.0) * f; oNear += vec4(c.rgb, 1.0) * n; oCoc += vec4(-c.a * f, c.a * n, c.a * c.a * n, 0.0); oBack += vec4(c.rgb, 1.0) * a;
+    float e = mix(c.a, hi, smoothstep(1.0, 2.5, hi - c.a)), f = smoothstep(0.4, 1.6, -e), g = max(hi, c.a), n = smoothstep(0.6, 2.8, g), a = 1.0 - smoothstep(1.5, 3.0, g);
+    oFar += vec4(c.rgb, 1.0) * f; oNear += vec4(c.rgb, 1.0) * n; oCoc += vec4(-e * f, g * n, g * g * n, 0.0); oBack += vec4(c.rgb, 1.0) * a;
   }
   oFar *= 0.25; oNear *= 0.25; oCoc *= 0.25; oBack *= 0.25;
 }`,
@@ -142,10 +142,10 @@ void main() {
     oFar = oFar.a > 1e-3 ? vec4(oFar.rgb / oFar.a, 1.0) : vec4(fw.rgb / fw.a, 1.0);
   }
   if (uNearOn < 0.5) return;
-  float rn = 0.0;                                     // the largest near disc that may reach here
-  for (int i = 0; i < 5; i++) { vec2 e = i == 0 ? vec2(0.0) : vec2(i < 3 ? -16.0 : 16.0, (i & 1) == 0 ? -16.0 : 16.0); vec4 c = textureLod(uCc, uv + e * px, 4.0); if (c.g > 1e-4) rn = max(rn, c.b / c.g); }
+  float rn = 0.0, top = 0.0;                          // the largest near disc that may reach here; top comes in softly, or its squares would show
+  for (int i = 0; i < 5; i++) { vec2 e = i == 0 ? vec2(0.0) : vec2(i < 3 ? -16.0 : 16.0, (i & 1) == 0 ? -16.0 : 16.0); vec4 c = textureLod(uCc, uv + e * px, 4.0); if (c.g > 1e-4) { rn = max(rn, c.b / c.g); top = max(top, c.b / c.g * smoothstep(0.0, 0.3, c.g)); } }
   if (rn <= 0.0) return;
-  float top = rn; rn = min(rn * 1.15 + 1.0, uCoc.w);
+  rn = min(rn * 1.15 + 1.0, uCoc.w);
   // under: a place that is itself not of the nearest things keeps its own light, spread over its own disc, and goes over
   // to what lies round about as the edge covers it; one that is takes that alone. So both sides of an outline meet
   vec4 n0 = texelFetch(uNear, q, 0), own = texelFetch(uBack, q, 0), un = vec4(0.0); own.rgb = mix(own.rgb, oFar.rgb * own.a, smoothstep(0.6, 2.8, rf));
@@ -210,7 +210,8 @@ void main() {
       vec4 N = texture(uNearG, vUv);
       vec4 b = texture(uUnder, vUv);                  // under the edge both sides fade to the same, or the thing's own outline would show
       vec4 g = b + vec4(N.rgb, N.a) * (1.0 - b.a);   // (deep inside, where nothing else reaches: its own colour)
-      if (g.a > 1e-3) B = mix(B, g.rgb / g.a, max(smoothstep(0.6, 2.8, hi) * min(g.a * 4.0, 1.0), smoothstep(0.12, 0.48, N.a) * b.a));
+      float h = smoothstep(0.6, 2.8, hi), A = min(N.a, 1.0);     // h: how much of this place itself went to the near picture
+      if (g.a > 1e-3) B = mix(B, g.rgb / g.a, max(max(h - A, 0.0) / (1.001 - A) * min(g.a * 4.0, 1.0), smoothstep(0.12, 0.48, (A - h) / (1.001 - h)) * b.a));
       B = N.rgb + (1.0 - min(N.a, 1.0)) * B;
     }
     col = B;
@@ -353,7 +354,7 @@ void main() {
       _m4.multiplyMatrices(D.uCI.value, cam.matrixWorld); U.uRay.value.setFromMatrix4(_m4); U.uEye.value.setFromMatrixPosition(_m4); U.uTo.value.copy(mood.keyDir);
       const k = -Z * 3.3219281, M = D.uMed.value, F = D.uFillA.value; U.uZoom.value.set(frac(k), t * 0.004, -t * 0.0016, t * 0.0011);
       U.uAmb.value.set(M.x + 0.12 * F.x, M.y + 0.12 * F.y, M.z + 0.12 * F.z); U.uBeam.value.copy(D.uKeyC.value);
-      U.uAirK.value.set(air > 0.002 ? air : 0, 0.06, 0.010, 0); U.uShade.value = tn.shade;
+      U.uAirK.value.set(air > 0.002 ? air : 0, 0.026, 0.0085, 0); U.uShade.value = tn.shade;
       cast(r, 'air', R.air); U.uAirT.value = R.air.texture;
       cast(r, 'join', R.join); U.uPic.value = R.join.texture;
       if (blur) {
