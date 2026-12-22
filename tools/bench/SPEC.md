@@ -402,7 +402,8 @@ Node 22, no packages; `NOTES_RELAY` (default the test place) and `NOTES_TOKEN` a
   2 s) and prints it.
 - `run <plan name|file.json> [--view fixed|asis] [--wait s] [--dry]`: a plan (a name reads `bench/plans/<name>.json`
   from the checkout). A script step in a plan may say `"file": "<path>"` (beside the plan, or absolute) instead of
-  `code`: the tool reads it in. A plan asking for more than 20 pictures (a job's most) goes as several jobs, cut only
+  `code`: the tool reads it in; with `"call": "<function>"` beside it, for a file that only declares its function
+  (`whole-step.js`, as in `bench/plans/dive3-fall.json`), the call with `(api, args)` is put after it. A plan asking for more than 20 pictures (a job's most) goes as several jobs, cut only
   before an `open` step, labelled *(k of n)*, posted and waited for in order (v233), each with the plan's `with`;
   `--dry` prints the jobs it would post (and what each borrows) and posts nothing. (R1, section 32.5) A `reload` in the
   middle cuts a plan too, and the job after it is held until the one before is done and its headset, reloaded, asks

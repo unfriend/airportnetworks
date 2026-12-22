@@ -83,7 +83,8 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
   level's `build`; the first drawing; on a page `LENS.warm`.
 - The frame is the engine's part `frame`, pasted into `e7_app.js` with one line changed: `LENS.draw` first, on a page. Test L holds the paste to the engine's.
 - Bench switches (`HOST.bench.ab`): `dive3.off` (levels and the parts `blanket`, `inner`, `cells`, `back`), `dive3.fill` (a probe of
-  so many operations a pixel), `dive3.asvr` (an AR session drawn as VR); `look.js` reads `dive3.strip`, `.grain` and `.cap`.
+  so many operations a pixel), `dive3.asvr` (an AR session drawn as VR), `dive3.probe` (one still test in place of the fall: `src/sets/probe.js`,
+  the names, `notes/G.md`, what each should cost and how the gate is run and read); `look.js` reads `dive3.strip`, `.grain` and `.cap`.
 
 ## 8. Explore, the room
 
@@ -99,10 +100,12 @@ programs and the backdrop one, so the levels share six while settled and ten at 
 ## 10. Tests and harness
 
 - `node packages/dive3/src/test-dive3.mjs [--only A,H] [--bundle f]`: A clock, B coverage, C sizes, D containment, E purity, F
-  precision, G prewarm, H budget, L AR and the slab, M costs, N the curve's one line. 3 s, no browser.
+  precision, G prewarm, H budget, L AR and the slab, M costs, N the curve's one line (3 s, no browser), P the bench's still tests (half a minute, their pictures in a browser;
+  `--no-browser` leaves those out).
 - `node packages/dive3/src/shot.mjs`: pictures (`"z=3.2|rec=96" name --sheet 4 [--sur] [--ar]`), `--turn <model>` (a model's sheet), and the tests
   that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level), `--clear` (K, nothing within 0.35 m of the seated
-  eyes), `--compile` (M, every program on a page, around you, in AR), `--linear` (N). Its head lists every option.
+  eyes), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). Its head lists every option.
+- `src/gate-read.mjs <record.json>`: the gate's table from a headset's record.
 - `src/harness.html`: the page those pictures are taken of; its head lists every query.
 
 ## 11. What makes it one shot

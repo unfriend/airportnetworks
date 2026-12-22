@@ -100,6 +100,10 @@ export function scriptSteps(steps, dir) {
     if (!existsSync(f)) die('No such script file: ' + f);
     if (st.code !== undefined) die('A script step has a file or code, not both: ' + st.file);
     st.code = readFileSync(f, 'utf8');
+    if (st.call !== undefined) {   // (a file that only declares its function, whole-step.js: the call put after it, as whole does)
+      if (!/^[a-zA-Z]\w{0,40}$/.test(String(st.call)) || !st.code.includes('function ' + st.call + '(')) die('No function ' + st.call + ' in ' + f);
+      st.code += `\nreturn ${st.call}(api, args);\n`; delete st.call;
+    }
     delete st.file;
   }
 }

@@ -1,4 +1,4 @@
-// Pictures of All the way in 3 in its harness (src/harness.html), and the tests that need a picture (I, J, K, M, N;
+// Pictures of All the way in 3 in its harness (src/harness.html), and the tests that need a picture (I, J, K, M, N, P;
 // src/SPEC.md, "Tests"). Builds the harness's bundle and serves the app's folder on a free port itself.
 //
 // Pictures: for each query writes <out>/<prefix>-<k>.png, printing the draw counts and page errors.
@@ -34,6 +34,9 @@
 //      page, around you, around you in AR, each drawn from Z 7.3 to -8.4 with the scale on: any page error, console error or
 //      warning (three.js's shader errors among them) fails it; and no material costs more than D3.limit allows. In AR the
 //      share of the view your room shows through is printed a band.
+//   P  the bench's still tests (src/sets/probe.js): --probes [--ar]
+//      each drawn once as the bench's fixed view sees it: no shader error, it fills what it should, its draws, triangles,
+//      operations and layers counted here against what it says of itself; then the fall again, every pixel as it was
 //   N  the lens's finishing: --linear [n=8]   n scenes along Z on the page, drawn linear into a half-float picture and
 //      finished with d3Curve, against the finished one: within 2 % (mean); with the real lens in, also LENS at step 1 with
 //      every part of it at 0
@@ -46,8 +49,8 @@ const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); retu
 const flag = n => { const i = args.indexOf(n); if (i >= 0) args.splice(i, 1); return i >= 0; };
 // (a flag with an optional number after it)
 const num = (n, d) => { const i = args.indexOf(n); if (i < 0) return null; const v = /^[\d.]+$/.test(args[i + 1] || '') ? +args[i + 1] : null; args.splice(i, v === null ? 1 : 2); return v === null ? d : v; };
-const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), clearArg = num('--clear', .1), compileArg = num('--compile', .25), linearArg = num('--linear', 8), turnArg = opt('--turn');
-const testing = !!(sweepArg || bandArg || swapsArg || clearArg || compileArg || linearArg);
+const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), clearArg = num('--clear', .1), compileArg = num('--compile', .25), linearArg = num('--linear', 8), turnArg = opt('--turn'), probesArg = flag('--probes');
+const testing = !!(probesArg || sweepArg || bandArg || swapsArg || clearArg || compileArg || linearArg);
 const out = path.resolve(opt('--out') || path.join(here, 'shots')), [w, h] = (opt('--size') || (turnArg ? '400x400' : testing ? '320x200' : '640x400')).split('x').map(Number);
 const bundle = opt('--bundle'), pkgArg = opt('--pkg'), stepArg = opt('--step'), onlyArg = opt('--only'), offArg = opt('--off'), picsArg = opt('--pics'), sheetArg = opt('--sheet'), alsoArg = opt('--also'), level = +(opt('--level') || 0);
 const ar = flag('--ar'), sur = flag('--sur') || ar || !!clearArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
@@ -151,6 +154,66 @@ if (compileArg) {
   }
   console.log(failsM ? `FAIL: ${failsM} failed` : 'ok');
   await end(failsM ? 1 : 0);
+}
+
+// -------------------------------------------------------------------------------------------- P the bench's probes --
+// Each of src/sets/probe.js's still tests as the bench's fixed view sees it (level, an eye of about a Quest 3's shape): drawn
+// without an error, something there, its numbers what it says of itself; the layers its shaders work on counted by drawing
+// each pixel's light as one step (a cut writes its own depth, so every one of its triangles' pixels counts, hidden or not;
+// the rest only what is not hidden when it is drawn). Then the fall again: every pixel as it was, nothing left behind.
+if (probesArg) {
+  let bad = 0; const say = (ok, name, text) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} P ${name}: ${text}`); };
+  for (const m of ar ? ['', '&ar'] : ['']) {
+    errs.length = 0;
+    if (!await open(`z=-5&nofocus&sur&look=level&fov=96${m}`)) { say(false, 'page', real().join(' | ')); continue; }
+    const r = await pg.evaluate(count => {
+      const gl = renderer.getContext(), cv = renderer.domElement, W = cv.width, H = cv.height, sc = GL.sets.scale, N = W * H;
+      const step = (z, p) => { probe = p; sc.group.visible = true; const t = diveTAt(z); sc.update(S, t, 0); put(z, t); renderer.render(scene, camera); };
+      const read = () => { const px = new Uint8Array(N * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+      step(-5, 'wet'); const at = [-5, 2.6, 7.2], was = at.map(z => { step(z, ''); return read(); }), mem = JSON.stringify(renderer.info.memory), out = [];
+      for (const name of Object.keys(DIVE_PROBES)) {
+        step(-5, name); const px = read(), I = renderer.info.render, o = { say: diveProbeSay(), calls: I.calls, tris: I.triangles, points: I.points };
+        let lit = 0; for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - 4) + Math.abs(px[i + 1] - 9) + Math.abs(px[i + 2] - 18) > 3 && px[i] + px[i + 1] + px[i + 2] > 3) lit++;
+        o.lit = lit / N;
+        if (count) {   // (one part at a time adds 1/255 a pixel it works on, the ones before it in the depth alone)
+          const P = DPROBE.now.parts, own = P.map(p => p.material); o.layers = [];
+          const col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(); renderer.setClearColor(0, 0);
+          const made = own.map(m => {
+            const c = m.clone(), cut = /gl_FragDepth/.test(m.fragmentShader) && m.userData.d3.cut === 'cap'; for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k];
+            c.fragmentShader = cut ? 'void main() { gl_FragColor = vec4(1.0 / 255.0); }' : m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + '\nvoid main() { d3Main0(); gl_FragColor = vec4(1.0 / 255.0); }';
+            c.transparent = false; c.blending = THREE.CustomBlending; c.blendSrc = c.blendDst = THREE.OneFactor; if (cut) { c.depthTest = false; c.depthWrite = false; }
+            return c;
+          });
+          P.forEach((p, i) => {
+            P.forEach((q, j) => { q.material = made[j]; made[j].blendSrc = j === i ? THREE.OneFactor : THREE.ZeroFactor; });
+            renderer.render(scene, camera); const q = read(); let s = 0; for (let k = 0; k < q.length; k += 4) s += q[k]; o.layers.push(s / N);
+          });
+          P.forEach((p, i) => { p.material = own[i]; }); for (const c of made) c.dispose(); renderer.setClearColor(col, al);
+          o.ops = P.reduce((s, p, i) => s + o.layers[i] * D3.ops(p.material).f, 0); o.sum = o.layers.reduce((a, b) => a + b, 0);
+        }
+        out.push(o);
+      }
+      step(-5, 'nosuch'); const no = diveProbeSay(), warned = DPROBE.now === null;
+      const back = at.map((z, i) => { step(z, ''); const q = read(); let n = 0; for (let k = 0; k < q.length; k++) if (q[k] !== was[i][k]) n++; return n; });
+      return { out, back, no, warned, mem, after: JSON.stringify(renderer.info.memory), off: DPROBE.on === '' && !DPROBE.g && !root.children.some(o => o.name === 'd3:probe') };
+    }, m === '');
+    const e = real().filter(x => !/dive3\.probe: no probe nosuch/.test(x)), w = m ? 'AR, ' : '';
+    say(!e.length, `${w}shaders`, e.length ? e.slice(0, 3).join(' | ').slice(0, 1500) : `${r.out.length} probes drawn, no error`);
+    for (const o of r.out) {
+      const s = o.say, f = [];
+      if (o.calls !== s.draws || Math.abs(o.tris - s.tris) > .5 || o.points !== s.points) f.push(`it says ${s.draws} draws, ${s.tris} triangles, ${s.points} points; drawn ${o.calls}, ${o.tris}, ${o.points}`);
+      const full = /^(dry|gloss|leaf|wet|lacquer|water|haze|glass)$/.test(s.name);
+      if (s.name === 'empty' ? o.lit > 0 : o.lit < (full ? .995 : .2)) f.push('that is not what it should fill');
+      if (!s.held) f.push('over its family\'s limit');
+      let ms = 0;
+      if (o.layers) { ms = .26 * o.sum + .0095 * o.ops + .3 * s.tris / 1e5 + .6 * (s.name === 'glass' ? 1 : 0); if (Math.abs(ms - s.ms) > .1 + .1 * ms) f.push(`it expects ${s.ms} ms, the count gives ${ms.toFixed(2)}`); }
+      if (f.length || o.layers) say(!f.length, w + s.name, `${s.draws} draws, ${s.tris} triangles${s.points ? ', ' + s.points + ' points' : ''}, ${s.programs} programs; ${(100 * o.lit).toFixed(0)} % of the eye lit; ${s.ops} operations (limit ${s.limit})${o.layers ? `, ${o.sum.toFixed(2)} layers (${s.over} said), ${ms.toFixed(2)} ms (${s.ms} said, ${s.most} at the limit)` : ''}${f.length ? '; ' + f.join('; ') : ''}`);
+    }
+    say(r.back.every(n => n === 0) && r.off && r.warned && r.no === null, `${w}leaving`, `the fall again at three places: ${r.back.join(', ')} bytes differ; ${r.off ? 'nothing of the probes left' : 'something left behind'}; a name it does not know draws nothing`);
+    say(r.after === r.mem, `${w}memory`, `${r.mem} before, ${r.after} after`);
+  }
+  console.log(bad ? `FAIL: ${bad} failed` : 'ok');
+  await end(bad ? 1 : 0);
 }
 
 // ------------------------------------------------------------------------------------------- the picture tests --
