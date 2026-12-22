@@ -4,7 +4,9 @@
 //   D3.u        the one shared uniform object (every material holds its entries by reference); only D3.apply writes it
 //   D3.apply(Z, t, { az, xr, ar, linear, eye })   light, medium, haze, slab, output: a function of Z and t alone
 //   D3.mood(Z)  { aperture, focusHeight, air, keyDir } for the laptop's lens
-//   D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, move, side, uniforms, body })
+//   D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, leave, under, move, side, uniforms, body })
+//               (leave: true, it goes outside in, by its uGone, D3.leave; under: 1, its cut yields to a solid it runs into)
+//   D3.leave(Z, z0, z1, r0, r1)  that radius   D3.edge(Z)  the radii between which AR lets things go into your room
 //   D3.px(at, size)  D3.lin(hex)  D3.first(z, order)  D3.ops(material)  D3.limit(material)  D3.prep()  D3.curve(x)
 // All light is worked out in the content's frame, linear, once a pixel, for each eye: no three.js lights, no tone mapping by
 // three.js, no derivatives, no hashed noise. The curve is after Hejl and Burgess-Dawson; the tangent frame Duff and others
@@ -27,7 +29,7 @@ const D3_MOOD = [
   { Z: 4.6, key: ['#ff9a6a', 1.2, 305, 3, 0], fill: ['#6470a8', 1.40], bounce: ['#5c4438', 0.76], med: '#2c2c4c', haze: .02, exp: .95, ap: .15, fh: 0, lamps: 1, sky: ['#98a4e4', .7], rim: ['#f0a890', .24], thru: ['#ff9a5c', 1.0], strip: [60, 25, .55], soft: .15 },
   { Z: 3.6, key: ['#ffb080', 1.9, 290, 10, 0], fill: ['#7682b0', 1.30], bounce: ['#6a4a38', 0.78], med: '#6a5f78', haze: .02, exp: .78, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
   { Z: 2.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#6b5f33', 0.61], med: '#b5afae', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
-  { Z: -.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#b5afae', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
+  { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#b5afae', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
   { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#3a1616', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
   { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#9a88ac', 0.99], bounce: ['#6a1c20', 0.88], med: '#3b141c', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.3], strip: [50, 35, .45], soft: .20 },
   { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#9894b8', 0.99], bounce: ['#6a2c2c', 0.85], med: '#3a1a28', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.3], strip: [50, 35, .45], soft: .22 },
@@ -52,13 +54,17 @@ const D3 = (() => {
   const UNIT = .36, SEAT = [0, .7 / UNIT, 1.2 / UNIT], PAGE = 3.5, FAR = 12 / UNIT, PLANE = .4, WRAP = [.36, .16, .10], D2R = Math.PI / 180;
   // where the haze closes: Z, from, to (units off the focus): open but over the opened body and from the cells inwards
   const CLOSE = [[-.35, .8 * FAR, FAR], [-.7, 3.5, 5.5], [-1.05, 3.3, 4.9], [-1.2, 3.3, 4.9], [-1.5, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 8, 14]];
+  // AR: up to where all that is drawn stands whole, and where it has gone over into your room (units off the focus): the far
+  // band, but over the opened body, where the island of it ends just past the haze's own edge. AIR: outdoors, how far off
+  // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it
+  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 5.5, 6], [-1.2, 4.9, 5.4], [-1.5, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400;
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {
     uKey: v3(-.85, .53, 0), uKeyC: v3(1, 1, 1), uFillA: v3(.2, .2, .2), uFillB: v3(0, 0, 0), uSky: v3(1, 1, 1), uRim: v3(0, 0, 0), uThruC: v3(1, 1, 1),
     uWrap: v2(1, 0), uWrapA: v3(...WRAP.map(w1)), uWrapB: v3(...WRAP.map(wn)), uStrip: v4(1, 0, 0, .5), uExp: v1(1), uLamps: v1(0),
-    uPlane: v1(PLANE), uCut: v1(PLANE), uLid: v1(PLANE), uTide: v1(PLANE), uZ: v1(7.3), uT: v1(0), uSeat: v3(...SEAT), uHaze: v4(0, 3.859, FAR, 1), uClose: v2(.8 * FAR, FAR),
-    uMed: v4(0, 0, 0, 0), uFin: v1(1), uFarD: v1(50 / 49.95), uGrain: v1(null), uNoise: v1(null), uCI: v1(null), uRootW: v1(null),
+    uPlane: v1(PLANE), uCut: v1(PLANE), uLid: v1(PLANE), uTide: v1(PLANE), uZ: v1(7.3), uT: v1(0), uSeat: v3(...SEAT), uHaze: v4(0, 3.859, FAR, 1), uClose: v2(.8 * FAR, FAR), uEdge: v4(1, 0, 0, AIR),
+    uMed: v4(0, 0, 0, 0), uFin: v1(1), uFarD: v1(50 / 49.95), uNearD: v1(2.5 / 49.95), uGrain: v1(null), uNoise: v1(null), uCI: v1(null), uRootW: v1(null),
     uPx: v1(400), uTime: v1(0),   // (the kit's own two, K.U's: half the picture's height in pixels, for points; seconds)
   };
   u.uCI.value = new THREE.Matrix4(); u.uRootW.value = new THREE.Matrix4();
@@ -84,10 +90,17 @@ const D3 = (() => {
   // ============================================================= each frame ==
   // o: { az: how far a page has turned the content about its up, degrees (dive's DIVE.az); xr, ar; linear: the lens finishes the
   // picture; eye: [x, y, z], the placed seat over the focus in the content's frame, units (else the headset's seat, or the page's
-  // 3.5 off) }. Beside them, all optional: near, far, reversed (the camera's depth, for the cut); root: the group to take uRootW
+  // 3.5 off) }. Beside them, all optional: near, far (the camera's depth, for the cut; never a reversed one: the shell makes none, and the cut and the backdrop would need their own sums for it); root: the group to take uRootW
   // and uCI from (its matrices up to date), for whoever does not write those two himself as DIVE does.
   const M = new Float64Array(WIDE), M2 = new Float64Array(WIDE), NONE = {};
   let turned = 0, seatPx = 0;
+  const BAND = new THREE.Vector2();
+  // a table's two distances at Z, eased as their logarithms
+  function zone(T, Z, v) {
+    let i = 0; while (i < T.length - 1 && Z < T[i + 1][0]) i++;
+    const a = T[i], c = T[Math.min(i + 1, T.length - 1)], k = a === c || Z >= a[0] ? 0 : step3((a[0] - Z) / (a[0] - c[0]));
+    return v.set(a[1] * Math.pow(c[1] / a[1], k), a[2] * Math.pow(c[2] / a[2], k));
+  }
   const mul = (v, r, c, k) => v.set(r[c] * k, r[c + 1] * k, r[c + 2] * k);
   function apply(Z, t, o) {
     o = o || NONE;
@@ -112,14 +125,16 @@ const D3 = (() => {
     const off = u.uSeat.value.length();
     seatPx = 370 * off;
     u.uHaze.value.set(r[COL.haze], off, FAR, step3((Z - .95) / .35));
-    { let i = 0; while (i < CLOSE.length - 1 && Z < CLOSE[i + 1][0]) i++;
-      const a = CLOSE[i], c = CLOSE[Math.min(i + 1, CLOSE.length - 1)], k = a === c || Z >= a[0] ? 0 : step3((a[0] - Z) / (a[0] - c[0]));
-      u.uClose.value.set(a[1] * Math.pow(c[1] / a[1], k), a[2] * Math.pow(c[2] / a[2], k)); }
+    if (ar) u.uClose.value.set(1e3, 2e3); else zone(CLOSE, Z, u.uClose.value);   // (in AR nothing closes: the far band lets go, and a colour closed to first is a dark rim before your room)
+    // (AR's far band as the two numbers of a line in the square of the distance; outdoors the haze's zone counts for what is
+    // pulled only from the window on)
+    zone(EDGE, Z, BAND);
+    { const d = 1 / (BAND.y * BAND.y - BAND.x * BAND.x); u.uEdge.value.set(ar ? BAND.y * BAND.y * d : 1, ar ? d : 0, step3((-.35 - Z) / .15), AIR); }
     // the slab (PL.slab), the output
     const s = PL.slab(Z);
     u.uPlane.value = PLANE; u.uCut.value = s.cut; u.uLid.value = s.lid; u.uTide.value = s.tide;
     u.uFin.value = o.linear ? 0 : 1;
-    { const n = o.near || .05, q = o.far || 50; u.uFarD.value = o.reversed ? 0 : q / (q - n); }
+    { const n = o.near || .05, q = o.far || 50; u.uFarD.value = q / (q - n); u.uNearD.value = n * u.uFarD.value; }
   }
   // the lens's numbers at Z (one object, refilled); keyDir in the content's frame, as last turned
   const MOOD = { aperture: 0, focusHeight: 0, air: 0, keyDir: new THREE.Vector3() };
@@ -129,6 +144,9 @@ const D3 = (() => {
     aim(MOOD.keyDir, r[COL.brg], r[COL.up], r[COL.view] * turned);
     return MOOD;
   }
+  // how a thing that still shows goes: the radius round the focus, for its uGone (D3.mat's leave: true), from r0 units at Z = z0
+  // to r1 at z1 (nearer than anything of it stands: then it may go). Outside in, so what is left of it is always whole
+  const leave = (Z, z0, z1, r0, r1) => (Z >= z0 ? 1e4 : r0 * Math.pow(r1 / r0, step3((z0 - Z) / (z0 - z1))));
   // a thing's width in pixels as seen from the seat (at: its place over the focus, size: its width, both in units): 370 a unit
   // at the focus, on a page too, so a model's levels change at the same Z everywhere
   const px = (at, size) => { const s = u.uSeat.value, x = at.x === undefined ? at[0] : at.x, y = at.y === undefined ? at[1] : at.y, z = at.z === undefined ? at[2] : at.z; return size * (seatPx || 370 * 3.859) / Math.max(1e-3, Math.hypot(x - s.x, y - s.y, z - s.z)); };
@@ -141,9 +159,9 @@ const D3 = (() => {
   const UNI = `
 uniform highp mat4 uCI, uRootW;
 uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot;
-uniform highp vec4 uMed, uStrip, uHaze, uGround, uCap, uCapL;
+uniform highp vec4 uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
-uniform highp float uFin, uFarD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uPx;
+uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uPx;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
 uniform highp sampler2DArray uGrain;
@@ -154,10 +172,10 @@ varying vec3 vP, vV, vL, vLV, vN;
 varying vec4 vCol, vBake, vKind;
 varying vec2 vUv;
 #ifndef D3_HPX
-varying vec2 vHz;
+varying vec2 vHz; varying vec4 vFar;
 #endif
 #ifdef D3_CAP
-varying vec4 vCut; varying vec2 vLine;
+varying vec4 vCut; varying vec3 vLine;
 #endif
 #ifdef D3_TAN
 varying vec3 vT;
@@ -172,20 +190,38 @@ flat varying vec2 vGx;
 #endif
 `;
   const CURVE = 'vec3 d3Curve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }\n';
-  // haze a vertex (or, with haze: 'pixel', a pixel), measured from the seat, never from your head; and the outdoor pull: what
-  // lies past the far sphere is drawn nearer along the same look, the same size
-  const HAZE = `
-void d3Haze(vec3 p) {
-  float h = 1.0 - exp2(-uHaze.x * max(distance(p, uSeat) - uHaze.y, 0.0));
-  h = max(1.0 - (1.0 - h) * (1.0 - smoothstep(uClose.x, uClose.y, length(p))), uShare);
-  vHz = uMed.w > 0.5 ? vec2(0.0, 1.0 - h) : vec2(h, 1.0);
+  // what lies behind everything, seen from the placed seat along e: the one text for the backdrop and for the colour every far
+  // or shut surface goes over into, so where a thing has gone nothing of it is left to see
+  const FARC = `
+vec3 d3Far(vec3 e) {
+  vec3 D = normalize(e); float k = clamp(dot(D, uKey) * 0.5 + 0.5, 0.0, 1.0);
+  return uMed.rgb * (0.75 + 0.6 * k * k + 0.25 * D.y);
 }
 `;
-  const PULL = `
+  // haze a vertex (or, with haze: 'pixel', a pixel), measured from the seat, never from your head: vHz.x how much of the colour
+  // behind has come over it, vHz.y (1 but in AR's far band) how much of it stands before your room. d3Shut: the closing zone,
+  // by the square of the distance from the focus
+  // (leave: true, a thing on its way out: past uGone units nothing of it is drawn, and the haze closes in on it by itself; not in AR, a dark rim before your room, nor on a cut face, whose cost it is)
+  const SHUTC = 'float d3Shut(float r) { return smoothstep(uClose.x * uClose.x, uClose.y * uClose.y, r); }\n', SHUT = `
+#ifdef D3_LEAVE
+float d3Shut(float r) { float g = uGone * uGone; return max(smoothstep(uClose.x * uClose.x, uClose.y * uClose.y, r), (1.0 - uMed.w) * smoothstep(0.36 * g, 0.8 * g, r)); }
+#else
+${SHUTC}#endif
+`;
+  const HAZE = SHUT + `
+void d3Haze(vec3 p) {
+  float r = dot(p, p), k = exp2(-uHaze.x * max(distance(p, uSeat) - uHaze.y, 0.0)) * (1.0 - d3Shut(r));
+  vHz = vec2(max(1.0 - k, uShare), clamp(uEdge.x - r * uEdge.y, 0.0, 1.0));
+}
+`;
+  // the outdoor pull: what lies past the far sphere is drawn nearer along the same look, the same size. The air takes at most
+  // 0.6 of a thing, and all of it at uEdge.w; in AR what is past the far band fades over Z 1.3 to .95
+  const PULL = SHUT + `
 vec3 d3Pull(vec3 p) {
-  vec3 e = p - uSeat; float d = length(e), k = 0.86 * uHaze.z, x = max(d - k, 0.0);
-  float h = min(1.0 - exp2(-uHaze.x * max(d - uHaze.y, 0.0)), 0.6);
-  vHz = uMed.w > 0.5 ? vec2(0.0, (1.0 - h) * uHaze.w) : vec2(h, 1.0);
+  vec3 e = p - uSeat; float d = length(e), k = 0.86 * uHaze.z, x = max(d - k, 0.0), r = dot(p, p);
+  float air = smoothstep(0.5 * uEdge.w, uEdge.w, d), h = min(1.0 - exp2(-uHaze.x * max(d - uHaze.y, 0.0)), 0.6);
+  h = 1.0 - (1.0 - h) * (1.0 - air) * (1.0 - uEdge.z * d3Shut(r));
+  vHz = vec2(max(h, uShare), mix(uHaze.w, 1.0, clamp(uEdge.x - r * uEdge.y, 0.0, 1.0)) * (1.0 - uMed.w * air));
   return uSeat + e * ((d - x + 0.12 * uHaze.z * x / (x + k)) / d);
 }
 `;
@@ -269,6 +305,9 @@ void main() {
 #ifdef D3_HAZEV
   d3Haze(vP);
 #endif
+#ifndef D3_HPX
+  { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
+#endif
   vV = eye - vP;
   vec4 qi = vec4(-q.xyz, q.w); vLV = d3Turn(qi, vV * A) / sc;
 #ifdef D3_TAN
@@ -278,7 +317,7 @@ void main() {
   { float w = max(uBox1.x, max(uBox1.y, uBox1.z)), r = aCut.x * w, R = abs(aCut.y) * w;
     vCut = vec4(r, r < 0.0 ? -r : R, r < 0.0 ? R : r, aBake.z * uThickMax) * D3_CUTK;
     float lw = uCapL.w * D3_CUTK / sc; vec2 lr = vec2(vCut.y + lw, vCut.z - lw);
-    vLine = r == 0.0 ? vec2(lw, vCut.w - lw) : vec2(vCut.y > 0.0 ? lr.x * lr.x : -1.0, lr.y * lr.y);
+    vLine = vec3(r == 0.0 ? vec2(lw, vCut.w - lw) : vec2(vCut.y > 0.0 ? lr.x * lr.x : -1.0, lr.y * lr.y), eye.y - uCut);
     if (r < 0.0) vBake.x = 1.0;
     vBake.x *= mix(uHollow.x, 1.0, exp2(-max(uCut - vP.y, 0.0) * uHollow.y)); }
 #endif
@@ -303,9 +342,9 @@ void main() {
   // nothing at all in AR, where that is your room
   const VBACK = `
 void main() {
-  vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vV = vP; vL = vP; vLV = vP; vN = vP; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
+  vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vFar = vec4(0.0); vV = vP - uSeat; vL = vP; vLV = vP; vN = vP; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
   vec4 g = projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0)));
-  g.z = uFarD > 0.5 ? g.w * 0.9999999 : -g.w + 2e-7 * g.w;
+  g.z = g.w * 0.9999999;
   gl_Position = uMed.w > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : g;
 }
 `;
@@ -321,7 +360,7 @@ void main() {
 #ifdef D3_MOVE
   d3Move(p, n, at, q);
 #endif
-  vL = p; vLV = n; vN = n; vBake = vec4(1.0); vUv = vec2(0.0);
+  vL = p; vLV = n; vN = n; vBake = vec4(1.0); vUv = vec2(0.0); vFar = vec4(0.0);
   vP = (uCI * (modelMatrix * vec4(p, 1.0))).xyz;
 #ifdef D3_PULL
   vP = d3Pull(vP);
@@ -340,18 +379,19 @@ void main() {
 `;
   // ---- the pixels
   const SURF = `struct Surf { vec3 alb; float rough; vec3 N; float ao; float thin; float sun; float wet; vec3 glow; };
+vec2 d3Hz;   // (vHz, or on a cut face the haze of the cut itself)
 vec4 d3FinO(vec3 c) {
-  c = mix(c, uMed.rgb, vHz.x);
+  c = mix(c, vFar.rgb, d3Hz.x);
   c = uFin > 0.5 ? d3Curve(c) : min(c, vec3(8.0));
-  return vec4(c * vHz.y, vHz.y);
+  return vec4(c * d3Hz.y, d3Hz.y);
 }
 `;
   const FINA = `vec4 d3Fin(vec3 c, float a) {
-  c = mix(c, uMed.rgb * a, vHz.x);
+  c = mix(c, vFar.rgb * a, d3Hz.x);
   // (finished here it is laid over what is finished already: right where that is of a middling tone, 0.12, near it elsewhere)
   float b = 1.0 - a;
   c = uFin > 0.5 ? d3Curve(c + 0.12 * b) - 0.4234 * b : min(c, vec3(8.0));
-  return vec4(c, a) * vHz.y;
+  return vec4(c, a) * d3Hz.y;
 }
 `;
   const LIGHT = `vec3 d3Light(Surf s, vec3 V) {
@@ -409,11 +449,6 @@ vec4 d3FinO(vec3 c) {
   return vec4(s.alb * uFillA * a + uSky * ((0.05 + 0.4 * e) * (1.0 + 3.0 * w) * s.thin), a);
 }
 `;
-  const BACK = `vec3 d3Back(vec3 p) {
-  vec3 D = normalize(p); float k = clamp(dot(D, uKey) * 0.5 + 0.5, 0.0, 1.0);
-  return uMed.rgb * (0.75 + 0.6 * k * k + 0.25 * D.y);
-}
-`;
   // the cut: over uCut nothing; a back face through which you look at the cut is drawn as the cut, at the cut's own depth, where
   // the inside test says the solid is there. d3Cut: 1 on the cut face; d3Q: how far into the solid it lies (slab: units under
   // its skin; tube and ball: the square of the distance from the axis or the middle)
@@ -426,12 +461,18 @@ float d3Tube(vec3 d, vec3 N, vec3 D, float r, vec2 R) {
 float d3Ball(vec3 d, vec3 N, float r, vec2 R) { vec3 a = d + N * r; float q = dot(a, a); d3Q = q; return step(R.x * R.x, q) * step(q, R.y * R.y); }
 void d3CapPre(out float s, out vec3 d) {
   if (vP.y > uCut) discard;
-  s = (vV.y + vP.y - uCut) / vV.y; d = vV * (1.0 - s);
+  s = vLine.z / vV.y; d = vV * (1.0 - s);
 }
-void d3CapPost(float s, float isIn, inout vec3 L, inout Surf S) {
+void d3CapPost(float s, float isIn, vec3 d, inout vec3 L, inout Surf S) {
   gl_FragDepth = gl_FragCoord.z;
+  vec3 q = isIn > 0.5 ? vP + d : vP; float r = dot(q, q);
+#ifdef D3_LEAVE
+  if (r > uGone * uGone) discard;
+#endif
   if (isIn > 0.5) {
-    gl_FragDepth = uFarD + (gl_FragCoord.z - uFarD) / s; S.N = vec3(0.0, 1.0, 0.0); S.ao = 1.0; S.sun = 1.0;
+    gl_FragDepth = uFarD - uNearD * gl_FragCoord.w / s D3_YIELD; S.N = vec3(0.0, 1.0, 0.0); S.ao = 1.0; S.sun = 1.0;
+    // (the haze of the cut, not of the back face it is drawn by: two back faces, one behind the other, draw the same cut)
+    d3Hz = vec2(max(1.0 - exp2(-uHaze.x * max(vFar.w * s - uHaze.y, 0.0)) * (1.0 - d3Shut(r)), uShare), clamp(uEdge.x - r * uEdge.y, 0.0, 1.0));
 #ifndef D3_NOL
     L = vL + vLV * (1.0 - s);
 #endif
@@ -462,12 +503,18 @@ void main() {
 #ifdef D3_PLANE
   if (vP.y > uPlane) discard;
 #endif
+#ifdef D3_LEAVE
+#ifndef D3_CAP
+  if (dot(vP, vP) > uGone * uGone) discard;
+#endif
+#endif
 #ifdef D3_CAP
   float k, isIn = 0.0; vec3 d; d3CapPre(k, d);
 #endif
 #ifdef D3_HPX
-  d3Haze(vP);
+  d3Haze(vP); { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
 #endif
+  d3Hz = vHz;
 #ifndef D3_NOV
   vec3 V = normalize(vV);
 #endif
@@ -482,13 +529,13 @@ void main() {
   Surf s; s.alb = vCol.rgb; s.rough = vCol.a; s.N = N; s.ao = vBake.x; s.sun = vBake.y; s.thin = vBake.z; s.wet = vKind.y; s.glow = vec3(0.0);
 #ifdef D3_CAP
   if (!gl_FrontFacing) isIn = D3_INSIDE;
-  d3CapPost(k, isIn, L, s); d3Cut = isIn;
+  d3CapPost(k, isIn, d, L, s); d3Cut = isIn;
 #endif
   d3Body(s, L);
   gl_FragColor = D3_OUT;
 }
 `;
-  const FBACK = 'void main() { vec3 c = d3Back(vP); gl_FragColor = vec4(uFin > 0.5 ? d3Curve(c) : c, 1.0); }\n';
+  const FBACK = 'void main() { vec3 c = d3Far(vV); gl_FragColor = vec4(uFin > 0.5 ? d3Curve(c) : c, 1.0); }\n';
   const FLAMP = 'void main() { vec2 q = gl_PointCoord - 0.5; float a = max(1.0 - 4.0 * dot(q, q), 0.0); gl_FragColor = vec4(vCol.rgb * (a * (a + (1.0 - a) * uFin)), 0.0); }\n';
 
   // the bodies a family has when the set gives none: the model's own colours, the grain's height as tone and gloss, on a cut
@@ -516,7 +563,7 @@ void main() {
     haze: { lim: [45, 0] },
     lamp: { lim: [15, 0] },
   };
-  const CUTLIM = { slab: 28, ball: 35, tube: 46, mixed: 46, own: 50 };
+  const CUTLIM = { slab: 58, ball: 65, tube: 76, mixed: 76, own: 80 };
   // a set's own text may name a shared uniform again (it stands in the head already): that name is dropped from its line
   const KNOWN = {}; for (const m of (UNI + VARY).matchAll(/(?:uniform|varying) (?:highp )?(\w+) ([^;]+);/g)) for (const n of m[2].split(',')) KNOWN[n.trim()] = m[1];
   const tidy = t => (t || '').replace(/\b(uniform|varying)\s+((?:(?:highp|mediump|lowp)\s+)?)(\w+)\s+([^;]+);/g, (all, q, p, type, names) => { const l = names.split(',').map(n => n.trim()).filter(n => KNOWN[n] !== type); return l.length ? `${q} ${p}${type} ${l.join(', ')};` : ''; });
@@ -535,6 +582,7 @@ void main() {
     if (o.move) is('D3_MOVE');
     if (cut === 'ride') is('D3_RIDE');
     if (cut === 'plane') is('D3_PLANE');
+    if (o.leave) is('D3_LEAVE');
     if (cap) is('D3_CAP');
     if (o.pull) is('D3_PULL'); else if (o.haze === 'pixel' && fam !== 'lamp') is('D3_HPX'); else is('D3_HAZEV');
     d.D3_KINDK = byte(A.aKind); d.D3_UVK = A.aUv && A.aUv.normalized === false ? '1.0 / 65535.0' : '1.0';
@@ -546,24 +594,25 @@ void main() {
     if (gr) { d.D3_GRAIN = 1; if (o.grain === true) is('D3_KTILE'); else d.D3_TILE = (+o.grain).toFixed(1); if (A.aUv && (o.grainUv !== undefined ? o.grainUv : o.grain === 1 || o.grain === 2)) is('D3_GUV'); }
     if (cap && (inside === 'tube' || inside === 'mixed')) is('D3_TAN');
     if (cap) d.D3_CUTK = inside === 'own' ? '1.0' : 'sc';   // (the set's own test works in the model's units, ours in the view's)
+    if (cap) d.D3_YIELD = o.under ? `+ ${(1.5e-5 * o.under).toFixed(7)}` : '';   // (solids that run into each other are cut in the one plane: this one's face lies under)
     if (cap && !o.body) is('D3_NOL');   // (no body of the set's: nobody asks for the place on the cut)
     // the uniforms: D3.u's by reference, this material's own, then what the set gives over either
     const box = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], flat = [box[0].x !== undefined ? box[0].toArray() : box[0], box[1].x !== undefined ? box[1].toArray() : box[1]];
     const U = Object.assign({}, u, {
       uBox0: v3(...flat[0]), uBox1: v3(...flat[1]), uThickMax: v1((g && g.userData.thickMax) || 1), uFoot: v3(flat[0][0] + flat[1][0] / 2, flat[0][1], flat[0][2] + flat[1][2] / 2),
-      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uShare: v1(0), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
+      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uShare: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
       uCap: v4(.8, .7, .6, 1), uCapL: v4(.95, .9, .85, .006),
     }, fam === 'lamp' ? { uDot: v4(.01, 1.5, 24, 1) } : null, own);
     // the text
     const head = UNI + (F.half ? 'precision mediump float;\n' : ''), moveText = t => t.replace('D3_MOVE_TEXT', () => tidy(o.move));
-    let vs = UNI + VARY, fs = head + VARY + (d.D3_HPX ? 'vec2 vHz;\n' : '') + CURVE;
-    if (fam === 'haze') { vs += VBACK; fs += BACK + FBACK; }
+    let vs = UNI + VARY, fs = head + VARY + (d.D3_HPX ? 'vec2 vHz; vec4 vFar;\n' : '') + CURVE;
+    if (fam === 'haze') { vs += VBACK; fs += FARC + FBACK; }
     else {
-      vs += (o.pull ? PULL : '') + (d.D3_HAZEV ? HAZE : '') + VERT;
+      vs += (o.pull ? PULL : '') + (d.D3_HAZEV ? HAZE : '') + FARC + VERT;
       if (fam === 'lamp') { vs += CURVE + moveText(VLAMP); fs += FLAMP; }
       else {
         vs += moveText(VMAIN);
-        fs += (d.D3_HPX ? HAZE : '') + SURF + F.text + (cap ? CAP + (inside === 'own' ? tidy(o.inside) + '\n' : '') : '')
+        fs += (d.D3_HPX ? HAZE + FARC : cap ? SHUTC : '') + SURF + F.text + (cap ? CAP + (inside === 'own' ? tidy(o.inside) + '\n' : '') : '')
           + FMAIN.replace('D3_LINE_TEXT', () => (cap ? LINE : '')).replace('D3_BODY_TEXT', () => tidy(o.body) || bodyOf(fam, d)).replace('D3_INSIDE', () => INSIDE[inside] || '').replace('D3_OUT', () => F.out);
       }
     }
@@ -572,13 +621,13 @@ void main() {
     if (fam === 'glass' || fam === 'lamp') { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = fam === 'lamp' ? THREE.AdditiveBlending : THREE.NormalBlending; }
     if (fam === 'haze') m.depthWrite = false;
     m.toneMapped = false;
-    m.userData.d3 = { family: fam, cut, inside, pixelHaze: !!d.D3_HPX };
+    m.userData.d3 = { family: fam, cut, inside, pixelHaze: !!d.D3_HPX, leave: !!o.leave };
     return m;
   }
   // what a material may cost a pixel (section 4): { f, reads }
   function limit(m) {
     const k = m.userData.d3, l = FAM[k.family].lim;
-    return { f: l[0] + (k.inside ? CUTLIM[k.inside] : 0) + (k.cut === 'plane' ? 1 : 0) + (k.pixelHaze ? 43 : 0), reads: l[1] };
+    return { f: l[0] + (k.inside ? CUTLIM[k.inside] : 0) + (k.cut === 'plane' ? 1 : 0) + (k.pixelHaze ? 74 : 0) + (k.leave ? (k.pixelHaze ? 21 : 7) : 0), reads: l[1] };
   }
 
   // ==================================================== the grain and the noise ==
@@ -736,6 +785,6 @@ void main() {
   }
   function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader, m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
 
-  return { u, apply, mood, mat, px, lin, ops, limit, first, prep, curve, uncurve, FAM };
+  return { u, apply, mood, mat, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, first, prep, curve, uncurve, FAM };
 })();
 if (typeof module !== 'undefined') module.exports = { D3, D3_MOOD };

@@ -1,4 +1,4 @@
-// Pictures of All the way in 3 in its harness (src/harness.html), and the tests that need a picture (I, J, K, M, N, P;
+// Pictures of All the way in 3 in its harness (src/harness.html), and the tests that need a picture (I, J, K, M, N, P, R;
 // src/SPEC.md, "Tests"). Builds the harness's bundle and serves the app's folder on a free port itself.
 //
 // Pictures: for each query writes <out>/<prefix>-<k>.png, printing the draw counts and page errors.
@@ -27,7 +27,15 @@
 //   J  changes of level: --swaps <z0:z1|key|all>
 //      Z is scanned (0.005 decades, nothing drawn) for a change of what is drawn (a mesh comes or goes, or draws a tenth
 //      more or less of itself at once), each change bisected, and the pictures just before and just after compared: at most
-//      0.02. At a change of level the finer one stands at uMorph 0, on the coarser one's surface, so this holds the morph.
+//      0.02, and where something only goes, the 99th percentile of the tiles at most 0.15 (a whole thing gone in a corner of the view). At a change of
+//      level the finer one stands at uMorph 0, on the coarser one's surface, so this holds the morph.
+//   R  whole things in AR: --solid <z0:z1|key|all>   (around you in AR) every 0.05 decades: in the 60 x 60 pixels round the
+//      focus nothing nearer than the clear radius (D3.edge(Z).x) is see-through, and of all that is drawn there at most an eighth
+//      (the far band past the radius, seen behind the thing); and outdoors no clear strip shows in a column between two grounds
+//      (the meshes named `ground`, everything else hidden)
+//   What every scene must pass, by chapter: --pass <key|1..12|all>
+//      J and I on the page, J and I (every 0.004 decades) around you, J and R in AR, one after the other in one browser: half a minute
+//      to a minute a chapter (its hand-overs at both ends in it); pictures only of what fails
 //   K  your head's room: --clear <step>   (around you) every step decades nothing is drawn nearer your seated eyes than
 //      0.35 m, seen all ways (a cube of 48 x 48 pictures, each pixel's distance from its depth)
 //   M  the shaders in every mode: --compile [step, default 0.25]
@@ -49,14 +57,14 @@ const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); retu
 const flag = n => { const i = args.indexOf(n); if (i >= 0) args.splice(i, 1); return i >= 0; };
 // (a flag with an optional number after it)
 const num = (n, d) => { const i = args.indexOf(n); if (i < 0) return null; const v = /^[\d.]+$/.test(args[i + 1] || '') ? +args[i + 1] : null; args.splice(i, v === null ? 1 : 2); return v === null ? d : v; };
-const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), clearArg = num('--clear', .1), compileArg = num('--compile', .25), linearArg = num('--linear', 8), turnArg = opt('--turn'), probesArg = flag('--probes');
-const testing = !!(probesArg || sweepArg || bandArg || swapsArg || clearArg || compileArg || linearArg);
+const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), solidArg = opt('--solid'), passArg = opt('--pass'), clearArg = num('--clear', .1), compileArg = num('--compile', .25), linearArg = num('--linear', 8), turnArg = opt('--turn'), probesArg = flag('--probes');
+const testing = !!(probesArg || sweepArg || bandArg || swapsArg || solidArg || passArg || clearArg || compileArg || linearArg);
 const out = path.resolve(opt('--out') || path.join(here, 'shots')), [w, h] = (opt('--size') || (turnArg ? '400x400' : testing ? '320x200' : '640x400')).split('x').map(Number);
 const bundle = opt('--bundle'), pkgArg = opt('--pkg'), stepArg = opt('--step'), onlyArg = opt('--only'), offArg = opt('--off'), picsArg = opt('--pics'), sheetArg = opt('--sheet'), alsoArg = opt('--also'), level = +(opt('--level') || 0);
-const ar = flag('--ar'), sur = flag('--sur') || ar || !!clearArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
+const ar = flag('--ar') || !!solidArg, sur = flag('--sur') || ar || !!clearArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
 let [queries, prefix = 'shot'] = args;
-if (testing || turnArg) { prefix = args[0] || (turnArg ? `turn-${turnArg}` : swapsArg ? 'swaps' : 'sweep'); queries = null; }
-if (!queries && !testing && !turnArg) { console.log('usage: node packages/dive3/src/shot.mjs "<query>|<query>" <prefix> [--out <dir>] [--size 640x400] [--sheet <n>]\n       node packages/dive3/src/shot.mjs --turn <model> | --band <key|all> | --sweep z0:z1 | --swaps <key|all> | --clear [step] | --compile [step] | --linear [n]\n(the head of this file says the rest)'); process.exit(1); }
+if (testing || turnArg) { prefix = args[0] || (turnArg ? `turn-${turnArg}` : passArg ? `pass-${passArg}` : swapsArg ? 'swaps' : 'sweep'); queries = null; }
+if (!queries && !testing && !turnArg) { console.log('usage: node packages/dive3/src/shot.mjs "<query>|<query>" <prefix> [--out <dir>] [--size 640x400] [--sheet <n>]\n       node packages/dive3/src/shot.mjs --turn <model> | --band <key|all> | --sweep z0:z1 | --swaps <key|all> | --solid <key|all> | --pass <key|all> | --clear [step] | --compile [step] | --linear [n]\n(the head of this file says the rest)'); process.exit(1); }
 const more = (alsoArg ? '&' + alsoArg : '') + (sur ? `&sur${ar ? '&ar' : ''}` : '') + (lookArg ? `&look=${lookArg}` : '') + (onlyArg ? `&only=${onlyArg}` : '') + (offArg ? `&off=${offArg}` : ''), al = queries && /^along:(\d+)$/.exec(queries), rc = queries && /^rec:([\d.,]+)$/.exec(queries);
 if (al) { const n = +al[1]; queries = Array.from({ length: n }, (_, i) => `z=${(7.3 - 15.7 * i / Math.max(1, n - 1)).toFixed(3)}`).join('|'); }
 if (rc) queries = rc[1].split(',').map(s => `rec=${s}`).join('|');
@@ -224,9 +232,11 @@ window.__dv = (() => {
   const gl = renderer.getContext(), cv = renderer.domElement, W = cv.width, H = cv.height, V = new THREE.Vector3();
   const set = z => { put(z, diveTAt(z), { linear: false }); GL.sets.scale.group.visible = false; };
   const read = () => { const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+  // (in AR the picture as it stands before a light grey room, or a dark thing gone would not show)
+  const room = px => { if (AR) for (let i = 0; i < px.length; i += 4) for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, px[i + c] + (255 - px[i + 3]) * 0.78); return px; };
   const shoot = z => {
     set(z); renderer.render(scene, camera);
-    const px = read();
+    const px = room(read());
     V.set(0, 0, 0).project(camera);   // (the focus on screen, GL's pixels, bottom-up: the world's origin)
     let L = 0; for (let i = 0; i < px.length; i += 4) L += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
     return { px, cx: (V.x + 1) / 2 * W, cy: (V.y + 1) / 2 * H, lum: L / (W * H * 255) };
@@ -293,6 +303,24 @@ window.__dv = (() => {
     }
     return out;
   };
+  // R: the share of the box round the focus that is see-through inside (the pixel and its eight neighbours all between clear
+  // and whole: an edge's are not); and the columns with a clear strip between two grounds, how tall
+  const solid = z => {
+    set(z); renderer.render(scene, camera); const px = Uint8Array.from(read()), B = Math.round(.15 * H), at = (x, y) => px[4 * (y * W + x) + 3], part = (x, y) => { const a = at(x, y); return a > 7 && a < 248; };
+    V.set(0, 0, 0).project(camera); const cx = Math.round((V.x + 1) / 2 * W), cy = Math.round((V.y + 1) / 2 * H); let n = 0, all = 0, clear = 0;
+    for (let y = cy - B; y < cy + B; y++) for (let x = cx - B; x < cx + B; x++) { all++; if (at(x, y) < 8) clear++; if (!part(x, y)) continue; let k = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (part(x + i, y + j)) k++; if (k === 9) n++; }
+    // and the same picture with everything past the clear radius left out sharply: what it still shows whole lies inside the radius
+    // (its own neighbours too), and there the true picture must be whole
+    const e = D3.u.uEdge.value.clone(), R = D3.edge(z).x; D3.u.uEdge.value.set(1 + 40 * R * R, 40, e.z, e.w); renderer.render(scene, camera); const s = Uint8Array.from(read()); D3.u.uEdge.value.copy(e);
+    const whole = (x, y) => { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (s[4 * ((y + j) * W + x + i) + 3] < 248) return false; return true; }; let near = 0;
+    for (let y = cy - B; y < cy + B; y++) for (let x = cx - B; x < cx + B; x++) if (px[4 * (y * W + x) + 3] < 248 && whole(x, y)) near++;
+    let gaps = 0, tall = 0;
+    if (z > -.35) {
+      const hid = []; root.traverse(o => { if (o.isMesh && o.name !== 'ground' && o.visible) { hid.push(o); o.visible = false; } }); renderer.render(scene, camera); for (const o of hid) o.visible = true;
+      const q = read(); for (let x = 0; x < W; x += 2) { let seen = 0, run = 0, g = 0; for (let y = 0; y < H; y++) { const a = q[4 * (y * W + x) + 3]; if (a > 60) { if (seen) g = Math.max(g, run); seen = 1; run = 0; } else if (a < 8) run++; } if (g > 1) gaps++; tall = Math.max(tall, g); }
+    }
+    return { z, near: near / all, see: n / all, clear: clear / all, gaps: gaps / (W / 2), tall };
+  };
   const pair = (zA, zB, keep) => { const A = shoot(zA), B = shoot(zB); return cmp(A, B, Math.pow(10, zA - zB), keep); };
   // K: what is drawn nearer your seated eyes than near metres: six views, each pixel's depth turned into its true distance by
   // a second quad; returns the pixels, the level and the mesh drawing them, and the least distance
@@ -310,7 +338,7 @@ window.__dv = (() => {
     const m = DIVE.seat.m, E = new THREE.Vector3(0, DIVE.seat.below / m, DIVE.seat.ahead / m);
     set(z);
     cc.far = near / m * 1.75; cc.updateProjectionMatrix(); cc.position.copy(E); qm.uniforms.uF.value = cc.far; qm.uniforms.uLim.value = near / m;
-    D3.u.uFarD.value = cc.far / (cc.far - cc.near);   // (a cap writes its own depth, for the camera that looks)
+    D3.u.uFarD.value = cc.far / (cc.far - cc.near); D3.u.uNearD.value = cc.near * D3.u.uFarD.value;   // (a cap writes its own depth, for the camera that looks)
     const po = []; scene.traverse(o => { const x = o.material; if (x && x.polygonOffset) { po.push(x); x.polygonOffset = false; } });
     if (DIVE.bg) DIVE.bg.visible = false;
     const cl = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
@@ -351,11 +379,11 @@ window.__dv = (() => {
     D3.u.uFin.value = 1;
     return r;
   };
-  return { step, reset, scan, pair, clear, linear, W, H };
+  return { step, reset, scan, pair, solid, clear, linear, W, H };
 })();
 `;
 const z0z1 = () => {
-  const B = BANDS, a = swapsArg || bandArg;
+  const B = BANDS, a = swapsArg || bandArg || solidArg || passArg;
   if (sweepArg) { const [p, q, s] = sweepArg.split(':').map(Number); return [{ key: 'sweep', z0: Math.max(p, q), z1: Math.min(p, q), step: s || +stepArg || 0.01 }]; }
   if (a === 'all') return B.map(x => Object.assign({}, x));
   if (/^-?[\d.]+:-?[\d.]+$/.test(a)) { const [p, q] = a.split(':').map(Number); return [{ key: 'range', z0: Math.max(p, q), z1: Math.min(p, q) }]; }
@@ -363,17 +391,21 @@ const z0z1 = () => {
   return x ? [Object.assign({}, x)] : null;
 };
 let BANDS = null, fails = 0;
-if (!await open(`z=7.3&noscale&nofocus${sur ? `&sur${ar ? '&ar' : ''}&look=${lookArg || 'fwd'}` : ''}${onlyArg ? `&only=${onlyArg}` : ''}${offArg ? `&off=${offArg}` : ''}`)) { console.log(real().join('\n')); await end(1); }
-await pg.addScriptTag({ content: PAGE });
+const look0 = async (sur, ar) => {
+  if (!await open(`z=7.3&noscale&nofocus${sur ? `&sur${ar ? '&ar' : ''}&look=${lookArg || 'fwd'}` : ''}${onlyArg ? `&only=${onlyArg}` : ''}${offArg ? `&off=${offArg}` : ''}`)) { console.log(real().join('\n')); await end(1); }
+  await pg.addScriptTag({ content: PAGE });
+};
+await look0(sur, ar);
 BANDS = await pg.evaluate(() => DIVE_BANDS.map(x => ({ key: x.key, name: x.name, z0: x.z0, z1: x.z1 })));
-if ((swapsArg || bandArg) && !z0z1()) { console.log(`no band ${swapsArg || bandArg}: ${BANDS.map(y => y.key).join(', ')}, all`); await end(1); }
-console.log(`dive3 picture tests at ${w} x ${h}${sur ? `, around you${ar ? ' in AR' : ''} (looking ${lookArg || 'fwd'})` : ''}${onlyArg ? `, only ${onlyArg}` : ''}${bundle ? `, bundle ${bundle}` : ''}`);
+if ((swapsArg || bandArg || solidArg || passArg) && !z0z1()) { console.log(`no band ${swapsArg || bandArg || solidArg || passArg}: ${BANDS.map(y => y.key).join(', ')}, all`); await end(1); }
+if (!passArg) console.log(`dive3 picture tests at ${w} x ${h}${sur ? `, around you${ar ? ' in AR' : ''} (looking ${lookArg || 'fwd'})` : ''}${onlyArg ? `, only ${onlyArg}` : ''}${bundle ? `, bundle ${bundle}` : ''}`);
 
 // ---------------------------------------------------------------------------------------------- I the sweep --
-if (sweepArg || bandArg) {
-  const worst = [];   // the steps kept as pictures: [{ mean, z, pic }]
+const tag = how => (how ? '-' + how.trim().replace(/\W+/g, '-') : '');
+async function sweepRun(step0, how = '') {
+  const was = fails, worst = [];   // the steps kept as pictures: [{ mean, z, pic }]
   for (const band of z0z1()) {
-    const st = band.step || +stepArg || 0.01, n = Math.max(1, Math.round((band.z0 - band.z1) / st));
+    const st = band.step || +stepArg || step0, n = Math.max(1, Math.round((band.z0 - band.z1) / st));
     await pg.evaluate(() => __dv.reset());
     const R = [];
     for (let i = 0; i <= n; i += 20) {
@@ -393,24 +425,45 @@ if (sweepArg || bandArg) {
     for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length && R[i].z - R[j].z <= 0.05 + 1e-9; j++) if (R[j].lum < 0.7 * Math.max(R[i].lum, 0.02)) { falls.push(`Z ${R[i].z.toFixed(3)} to ${R[j].z.toFixed(3)}: ${R[i].lum.toFixed(3)} to ${R[j].lum.toFixed(3)}`); break; }
     const lm = R.reduce((a, r) => Math.min(a, r.lum), 1), okb = !bad.length && !falls.length;
     if (!okb) fails++;
-    console.log(`${okb ? 'ok  ' : 'FAIL'} I ${band.key} (Z ${band.z0} to ${band.z1}, ${S.length} steps): worst mean ${wm.mean.toFixed(4)} at ${wm.z.toFixed(3)}, worst tiles ${wp.p99.toFixed(3)} at ${wp.z.toFixed(3)}, darkest ${lm.toFixed(3)}`
+    console.log(`${okb ? 'ok  ' : 'FAIL'} I ${how}${band.key} (Z ${band.z0} to ${band.z1}, ${S.length} steps): worst mean ${wm.mean.toFixed(4)} at ${wm.z.toFixed(3)}, worst tiles ${wp.p99.toFixed(3)} at ${wp.z.toFixed(3)}, darkest ${lm.toFixed(3)}`
       + (bad.length ? `; ${bad.length} steps over: ${bad.slice(0, 6).join(', ')}${bad.length > 6 ? ' ...' : ''}` : '') + (falls.length ? `; luminance falls: ${falls.slice(0, 3).join(', ')}${falls.length > 3 ? ` (+${falls.length - 3})` : ''}` : ''));
   }
-  worst.forEach((x, i) => console.log(`  picture ${savePic(x.pic, `${prefix}-worst-${i}.png`)}: ${x.band}, the step to Z ${x.z.toFixed(3)}, mean ${x.mean.toFixed(4)} (predicted | drawn | difference x4)`));
+  if (!passArg || fails > was) worst.forEach((x, i) => console.log(`  picture ${savePic(x.pic, `${prefix}${tag(how)}-worst-${i}.png`)}: ${x.band}, the step to Z ${x.z.toFixed(3)}, mean ${x.mean.toFixed(4)} (predicted | drawn | difference x4)`));
 }
+if (sweepArg || bandArg) await sweepRun(0.01);
 
 // ------------------------------------------------------------------------------------------ J changes of level --
-if (swapsArg) {
+async function swapsRun(how = '') {
   const R = [];
   for (const band of z0z1()) {
     const ev = await pg.evaluate(([a, c]) => __dv.scan(a, c), [band.z0, band.z1]);
     for (let i = 0; i < ev.length; i += 10) { const part = ev.slice(i, i + 10); (await pg.evaluate(p => p.map(e => { const c = __dv.pair(e.za, e.zb, false); return { mean: c.mean, p99: c.p99 }; }), part)).forEach((r, j) => R.push(Object.assign({ z: part[j].zb }, part[j], r))); }
   }
-  const bad = R.filter(r => r.mean > 0.02), top = R.slice().sort((a, c) => c.mean - a.mean);
+  const bad = R.filter(r => r.mean > 0.02 || (r.p99 > 0.15 && !/[+<>]/.test(r.what))), top = R.slice().sort((a, c) => c.mean - a.mean);
   if (bad.length) fails++;
-  console.log(`${bad.length ? 'FAIL' : 'ok  '} J (${R.length} changes): worst ${top.slice(0, 5).map(r => `Z ${r.z.toFixed(4)} ${r.mean.toFixed(4)} (${r.what})`).join(', ') || 'none'}`);
-  for (const r of bad) console.log(`  over 0.02: Z ${r.z.toFixed(5)}: ${r.what}: mean ${r.mean.toFixed(4)}, tiles ${r.p99.toFixed(3)}`);
-  for (let i = 0; i < Math.min(pics, top.length); i++) { const r = top[i]; if (!r.mean) break; const pic = await pg.evaluate(e => __dv.pair(e.za, e.zb, true).pic, r); console.log(`  picture ${savePic(pic, `${prefix}-worst-${i}.png`)}: Z ${r.z.toFixed(4)} ${r.what}, mean ${r.mean.toFixed(4)} (before | after | difference x4)`); }
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} J ${how}(${R.length} changes): worst ${top.slice(0, 5).map(r => `Z ${r.z.toFixed(4)} ${r.mean.toFixed(4)} (${r.what})`).join(', ') || 'none'}`);
+  for (const r of bad) console.log(`  over 0.02, or tiles over 0.15: Z ${r.z.toFixed(5)}: ${r.what}: mean ${r.mean.toFixed(4)}, tiles ${r.p99.toFixed(3)}`);
+  if (!passArg || bad.length) for (let i = 0; i < Math.min(pics, top.length); i++) { const r = top[i]; if (!r.mean) break; const pic = await pg.evaluate(e => __dv.pair(e.za, e.zb, true).pic, r); console.log(`  picture ${savePic(pic, `${prefix}${tag(how)}-swap-${i}.png`)}: Z ${r.z.toFixed(4)} ${r.what}, mean ${r.mean.toFixed(4)} (before | after | difference x4)`); }
+}
+if (swapsArg) await swapsRun();
+
+// ------------------------------------------------------------------------------------------ R whole in AR --
+async function solidRun(how = '') {
+  for (const band of z0z1()) {
+    const n = Math.max(1, Math.round((band.z0 - band.z1) / .05)), R = await pg.evaluate(zs => zs.map(z => __dv.solid(z)), Array.from({ length: n + 1 }, (_, i) => band.z0 - (band.z0 - band.z1) * i / n));
+    const a = R.reduce((p, q) => (q.see > p.see ? q : p)), k = R.reduce((p, q) => (q.near > p.near ? q : p)), g = R.reduce((p, q) => (q.gaps > p.gaps ? q : p)), bad = k.near > .002 || a.see > .125 || g.gaps > .01; if (bad) fails++;
+    console.log(`${bad ? 'FAIL' : 'ok  '} R ${how}${band.key} (${n + 1} Z): of the box round the focus at most ${(100 * k.near).toFixed(1)} % is see-through inside the clear radius${k.near ? ` (Z ${k.z.toFixed(2)})` : ''}, with the far band ${(100 * a.see).toFixed(1)} %${a.see ? ` (Z ${a.z.toFixed(2)})` : ''}, your room shows past it on at most ${(100 * Math.max(...R.map(r => r.clear))).toFixed(0)} %${band.z0 > -.35 ? `; a clear strip between two grounds in at most ${(100 * g.gaps).toFixed(0)} % of the columns${g.gaps ? ` (Z ${g.z.toFixed(2)}, ${g.tall} pixels)` : ''}` : ''}`);
+  }
+}
+if (solidArg) await solidRun();
+
+// ------------------------------------------------------------------------------- what every scene must pass --
+if (passArg) {
+  const t0 = Date.now(); console.log(`dive3, what every scene must pass, at ${w} x ${h}: ${z0z1().map(b => b.key).join(', ')}`);
+  await swapsRun('page '); await sweepRun(0.01, 'page ');
+  await look0(true, false); await swapsRun('around you '); await sweepRun(0.004, 'around you ');
+  await look0(true, true); await swapsRun('AR '); await solidRun('');
+  console.log(`(${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }
 
 // ------------------------------------------------------------------------------------------ K your head's room --

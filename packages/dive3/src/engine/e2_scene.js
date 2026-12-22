@@ -42,7 +42,7 @@ function sceneJoin() { DIVE.check = diveCheck(); LENS.after = [GL.sets.scale.gro
 // sets go to the graphics card meanwhile (PRIME). GL.rig is never moved: in a headset the world is placed round you
 // (xrPlaceLife) and the fall scales the levels inside it, about the focus. There is one way to see it in a headset, Around
 // you (a ball in front of you, dive's other one, waits: src/notes/B1a.md).
-const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, ar: false, eye: null, az: 0, dE: 0, linear: false, near: .05, far: 50, reversed: false }, _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dBlack = new THREE.Color(0, 0, 0);
+const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, ar: false, eye: null, az: 0, dE: 0, linear: false, near: .05, far: 50 }, _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dBlack = new THREE.Color(0, 0, 0);
 function updateSets(S, t, dt, story) {
   const xr = GL.renderer.xr.isPresenting;
   if (xr && !story) diveSticks(dt);
@@ -57,7 +57,7 @@ function updateSets(S, t, dt, story) {
   const ab = !!(HOST.bench && HOST.bench.ab), ar = xr && !XR.clear && !(ab && _dAsVR.test(String(dive3Ab('asvr', ''))));
   // (its options one object kept and refilled: no allocation a frame; linear: the lens finishes the picture, a page's only)
   const o = _dOpt; o.xr = xr; o.ar = ar; o.eye = xr ? null : _dEye; o.az = story ? 0 : X.az; o.dE = story ? 0 : X.dE; o.linear = !xr && LENS.step > 0;
-  o.near = GL.camera.near; o.far = GL.camera.far; o.reversed = !!GL.renderer.capabilities.reversedDepthBuffer;   // (a session's eyes take the camera's)
+  o.near = GL.camera.near; o.far = GL.camera.far;  // (a session's eyes take the camera's)
   diveApply(Z, t, S, o);
   // (the bench's switches, only in a bench job: what not to draw, and the fill probe: src/sets/dive.js)
   if (ab) { diveOff(dive3Ab('off', '')); diveFill(dive3Ab('fill', 0), GL.scene); }

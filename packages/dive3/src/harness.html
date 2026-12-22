@@ -85,7 +85,7 @@ function put(Z, t, o = {}) {
   K.U.uTime.value = t;
   K.U.uPx.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.5;
   camera.updateMatrixWorld();
-  diveApply(Z, t, S, Object.assign({ xr: SUR, ar: AR, eye: [0, 0, 1], az: +(Q.get('az') || 0), dE: +(Q.get('dE') || 0), linear: !SUR && LENS.step > 0, near: camera.near, far: camera.far, reversed: !!renderer.capabilities.reversedDepthBuffer }, o));
+  diveApply(Z, t, S, Object.assign({ xr: SUR, ar: AR, eye: [0, 0, 1], az: +(Q.get('az') || 0), dE: +(Q.get('dE') || 0), linear: !SUR && LENS.step > 0, near: camera.near, far: camera.far}, o));
   if (only) {
     const parts = only.filter(k => DIVE_PARTS.includes(k));
     for (const k of DIVE_CHAIN) if (!only.includes(k)) GL.sets[k].group.visible = false;
