@@ -119,15 +119,15 @@ const NETGL = (() => {
     u.uDegH.value = S.world_degh; u.uBtwH.value = S.world_btwh; u.uIso.value = x ? S.world_iso : -1;
   }
   // the eye in the globe's frame, and how large a pixel is there: the angle of one of the screen's (x) and the unit the
-  // sizes are in (y: a page's own pixel, which a dense screen draws with several); z: 1 in a headset's view. uLean: how far
-  // a page's view is from the ground, by which the lines thin out and go as it comes down; far in a headset, always: there
-  // nothing goes because a head comes near
+  // sizes are in (y: a page's own pixel, which a dense screen draws with several); z: 1 in a headset's view. uLean: how
+  // far the view is from the ground, by which the lines thin out and go as it comes down (world.js, W.lean: in a headset
+  // the seat's, not the head's)
   const _s = new THREE.Vector2();
   function look(W, r, cam) {
     const u = W.netU, e = W.set.group.matrixWorld.elements;
     const half = W.xr ? W.K.U.uPx.value / Math.max(Math.hypot(e[0], e[1], e[2]), 1e-6) : r.getDrawingBufferSize(_s).y / 2;
     const px = 1 / (cam.projectionMatrix.elements[5] * Math.max(half, 1));
-    u.uEye.value.copy(W.eye); u.uPx.value.set(px, W.xr ? 0.00085 : Math.min(px * r.getPixelRatio(), 0.0014), W.xr ? 1 : 0); u.uLean.value = W.xr ? 2 : W.dist - 1;
+    u.uEye.value.copy(W.eye); u.uPx.value.set(px, W.xr ? 0.00085 : Math.min(px * r.getPixelRatio(), 0.0014), W.xr ? 1 : 0); u.uLean.value = W.lean;
   }
   const GLSL = LG.CLOUDY + `
 uniform vec3 uPal[11], uEye, uPx; uniform float uLean, uReveal, uWDeg, uWBtw, uWComm, uFocus, uPathProg, uRnd, uTgt, uXrm, uDegH, uBtwH, uIso;
@@ -207,9 +207,9 @@ void main() {
   // In a headset a crowd of faint lines is the dearest thing in the picture (5 ms of 11 for all of them), and none of them can
   // be told from its neighbour: where a route would be fainter than THIN only a share of them is drawn, that much brighter,
   // the busier ones first; which stay is each route's own number against how crowded it is as seen from here, so they come and
-  // go one by one, softly, as the globe comes nearer
+  // go one by one, softly, as the globe comes nearer (the globe, not the head: that sees the lines there are from the seat)
   vec3 mid = normalize(aA + aB + 1e-4), mv = uEye - mid; float md = length(mv);
-  float mn = exp2(4.0 * (aN.x + aN.y + aN.z + aN.w)) * uPx.y * md / max(dot(mid, mv) / md, 0.30), keep = min(glow(aR.y, aI.z, mn) / THIN, 1.0) * mix(0.45, 1.0, smoothstep(0.35, 1.7, uLean));
+  float mn = exp2(4.0 * (aN.x + aN.y + aN.z + aN.w)) * uPx.y * max(md, uLean) / max(dot(mid, mv) / md, 0.30), keep = min(glow(aR.y, aI.z, mn) / THIN, 1.0) * mix(0.45, 1.0, smoothstep(0.35, 1.7, uLean));
   float lot = fract(sin(dot(aA.xz + aB.yx, vec2(127.1, 311.7))) * 4375.85), on = smoothstep(lot * 0.88, lot * 1.12 + 1e-4, keep);
   // (by day only the trunk routes show at all: see few, below)
   float mday = smoothstep(0.05, 0.20, min(dot(aA, uSun), dot(aB, uSun))), mfew = clamp(0.34 * log2(1.0 + 4.0 * mn), 0.0, 0.91);

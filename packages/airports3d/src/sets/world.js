@@ -8,7 +8,9 @@ SETS.world = K => {
   const earth = EARTH(W), ports = PORTS(W), routes = ROUTES(W), planes = PLANES(W), life = LIFE(W), parts = [earth, ports, routes, planes, life];
   for (const p of parts) set.group.add(p.group);
   // the viewer, once a drawn frame: the eye in the globe's frame (W.eye) and how far it is (W.dist), for sizes and detail
-  W.eye = new THREE.Vector3(3, 0, 0); W.dist = 3; W.xr = false;
+  // W.lean: how far that is from the ground, for what thins out as the view comes down: a page's own view, in a headset the
+  // seat's (the rig's origin, where the head was when the globe was placed), so nothing goes because a head comes near
+  W.eye = new THREE.Vector3(3, 0, 0); W.dist = 3; W.xr = false; W.lean = 2; const _seat = new THREE.Vector3();
   const _m = new THREE.Matrix4(), _m3 = new THREE.Matrix3(), probe = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   // the clouds open over the place a near viewer looks at, so the ground, the airfields and the planes there can be seen:
   // none from 0.95 radii away, all from 0.25; round the point in the picture's middle, as wide as that point is far. In a
@@ -22,6 +24,7 @@ SETS.world = K => {
   probe.frustumCulled = false; probe.renderOrder = -100;
   probe.onBeforeRender = (r, sc, cam) => {
     W.xr = !!(r.xr && r.xr.isPresenting); W.eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(_m.copy(set.group.matrixWorld).invert()); W.dist = W.eye.length();
+    W.lean = (W.xr && typeof GL !== 'undefined' && GL.rig ? _seat.setFromMatrixPosition(GL.rig.matrixWorld).applyMatrix4(_m).length() : W.dist) - 1;
     opens(cam); for (const p of parts) if (p.look) p.look(r, cam);
   };
   set.group.add(probe);

@@ -160,5 +160,12 @@ ok(same(view, keys('camera').at(-1).ll), 'and in the view it opens with');
   ok(way.rows.every((r, k, l) => !k || r[0] > l[k - 1][0]), 'the long flight\'s way fits between the timeline\'s camera keys');
 }
 
+// a searched path's flight: its camera is a number at every time a frame can have, one a moment before the click's too
+{
+  const src = read(here, 'engine/e4_explore.js'), fn = src.match(/function tourStep\(now\) \{[\s\S]*?\n\}/)[0], c = [0, 0, 3, 0, 0, 0, 0, 0], T = { rows: new Float32Array(40).map((_, i) => i), n: 10, t0: 100 };
+  const step = new Function('orbit', 'TOUR', fn + '\nreturn tourStep;')({ cur: c }, T);
+  ok([60, 99.9, 100, 450, 980].every(x => step(x) && c.every(Number.isFinite)) && step(1100) === false, 'the flight along a path keeps its numbers from before its first frame to its last');
+}
+
 console.log(bad ? `${n - bad} of ${n} checks passed, ${bad} FAILED` : `${n} of ${n} checks passed`);
 process.exit(bad ? 1 : 0);

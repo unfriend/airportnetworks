@@ -221,9 +221,10 @@ function flyPath(p) {
   const now = performance.now();
   Object.assign(TOUR, { rows: R, n, t0: now }); X.pathT = now + lead * 1000;   // (one clock for the camera and the plane)
 }
-// a frame of it, softly between its rows; false once it is over
+// a frame of it, softly between its rows; false once it is over (a frame's own time can lie a moment before the click's:
+// no row before the first, or the sun and the view would be no number from then on)
 function tourStep(now) {
-  const c = orbit.cur, R = TOUR.rows, x = (now - TOUR.t0) / 100, i = Math.floor(x), u = x - i, w0 = 0.5 * (1 - u) * (1 - u), w2 = 0.5 * u * u, w1 = 1 - w0 - w2;
+  const c = orbit.cur, R = TOUR.rows, x = Math.max(0, now - TOUR.t0) / 100, i = Math.floor(x), u = x - i, w0 = 0.5 * (1 - u) * (1 - u), w2 = 0.5 * u * u, w1 = 1 - w0 - w2;
   if (i >= TOUR.n - 1) return false;
   const a = 4 * Math.max(0, i - 1), b = 4 * i, d = 4 * (i + 1);
   for (let k = 0; k < 3; k++) c[k] = R[a + k] * w0 + R[b + k] * w1 + R[d + k] * w2;
