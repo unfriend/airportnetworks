@@ -87,8 +87,9 @@ SETS.body = function (K) {
     },
     load(Z) { return Z > GONE && level(Z) >= 0 ? [{ family: 'wet', share: Math.min(.5, .1 * Math.pow(10, .3 - Z)), over: 1.2, ops: D3.ops(glassy(Z) ? glass.material : trunk.children[0].material).f, name: 'person' }] : []; },
     counts(Z) {
-      const k = level(Z), c = { draws: 0, tris: 0, points: 0, segs: 0, glass: glassy(Z) ? .2 : 0, models: [{ name: 'person.body', px: wide(Z), level: Z > LIMBS ? k : -1, levels: PX.map((px, l) => ({ px, tris: tris('person.body', l) })), here: Z > LIMBS }] };
-      if (k >= 0) for (const [n, on, l] of [['person.body', Z > LIMBS, k], ['person.trunk', Z > GONE, k], ['person.lid', lidOn(Z), 0]]) if (on) { c.draws++; c.tris += tris(n, l); }
+      const k = level(Z), w = wide(Z), c = { draws: 0, tris: 0, points: 0, segs: 0, glass: glassy(Z) ? .2 : 0, models: [{ name: 'person.body', px: w, level: Z > LIMBS ? k : -1, levels: PX.map((px, l) => ({ px, tris: tris('person.body', l) })), here: Z > LIMBS }] };
+      if (k >= 0) for (const [f, on] of [[body, Z > LIMBS], [trunk, Z > GONE]]) if (on) { const q = f.count(Z, w); c.draws += q.draws; c.tris += q.tris; }
+      if (lidOn(Z)) { c.draws++; c.tris += tris('person.lid', 0); }
       return c;
     },
   };
@@ -101,7 +102,8 @@ SETS.body = function (K) {
       body = FORMS.figure('person.body', l => skin(FORMS.geo('person.body', l))); trunk = FORMS.figure('person.trunk', l => skin(FORMS.geo('person.trunk', l)));
       const veil = () => ({ uVeil: { value: new THREE.Vector2(0, 1) } }), mesh = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; o.matrixAutoUpdate = false; G.add(o); return o; };
       G.add(body, trunk); glass = mesh(g0, thin(g0, veil()), 'person.glass'); lid = mesh(gl, skin(gl), 'person.lid'); lid.userData = { skin: lid.material, thin: thin(gl, veil()) };
-      trio = [glass.material, lid.userData.thin, lid.userData.skin]; glass.renderOrder = lid.renderOrder = 4;   // over what lies in the body
+      trio = [glass.material, lid.userData.thin, lid.userData.skin]; for (const m of trio) m.uniforms.uMelt = trunk.children[0].material.uniforms.uMelt;   // (the lid comes in with the trunk it closes)
+      glass.renderOrder = lid.renderOrder = 4;   // over what lies in the body
       own = [body, trunk].flatMap(g => g.children).concat(glass, lid); for (const o of own) set.mats.push(o.material); set.mats.push(lid.userData.thin);
       more = [person, D3_BLANKET(set, K2, F), D3_INNER(set, K2, F)]; G.traverse(o => { if (o.geometry && !set.prime.includes(o.geometry)) set.prime.push(o.geometry); });
       return false;

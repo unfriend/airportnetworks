@@ -50,9 +50,8 @@
 //      every part of it at 0
 import fs from 'fs';
 import path from 'path';
-import { execFileSync } from 'child_process';
-import { fileURLToPath, pathToFileURL } from 'url';
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
+import { pathToFileURL } from 'url';
+import { harness, here, SCAN } from './pic.mjs';
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const flag = n => { const i = args.indexOf(n); if (i >= 0) args.splice(i, 1); return i >= 0; };
 // (a flag with an optional number after it)
@@ -68,38 +67,7 @@ if (!queries && !testing && !turnArg) { console.log('usage: node packages/dive3/
 const more = (alsoArg ? '&' + alsoArg : '') + (sur ? `&sur${ar ? '&ar' : ''}` : '') + (lookArg ? `&look=${lookArg}` : '') + (onlyArg ? `&only=${onlyArg}` : '') + (offArg ? `&off=${offArg}` : ''), al = queries && /^along:(\d+)$/.exec(queries), rc = queries && /^rec:([\d.,]+)$/.exec(queries);
 if (al) { const n = +al[1]; queries = Array.from({ length: n }, (_, i) => `z=${(7.3 - 15.7 * i / Math.max(1, n - 1)).toFixed(3)}`).join('|'); }
 if (rc) queries = rc[1].split(',').map(s => `rec=${s}`).join('|');
-if (bundle) { if (!fs.existsSync(bundle)) { console.log(`no bundle at ${bundle}`); process.exit(1); } }
-else execFileSync(process.execPath, [path.join(here, 'build.mjs'), '--harness'], { stdio: 'inherit' });
-const { serve } = await import(pathToFileURL(path.join(root, 'tools', 'lib', 'serve.mjs')).href);
-let chromium;
-try { ({ chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')); }
-catch (e) { console.log('Playwright not found: set PLAYWRIGHT_MODULE (or link node_modules, CLAUDE.md)'); process.exit(1); }
-fs.mkdirSync(out, { recursive: true });
-const srv = await serve(root);
-const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const pg = await b.newPage({ viewport: { width: w, height: h } });
-// a private bundle: the harness asks for /dive-private-bundle.js, answered from the file
-if (pkgArg) await pg.route(u => /\/packages\/dive3\/data\/[\w-]+\.bin$/.test(new URL(u).pathname), r => { const f = path.join(path.resolve(pkgArg), 'data', path.basename(new URL(r.request().url()).pathname)); return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
-if (bundle) await pg.route(u => new URL(u).pathname === '/dive-private-bundle.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.resolve(bundle), 'utf8') }));
-const errs = [];
-pg.on('pageerror', e => errs.push(e.stack || e.message));
-pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
-const real = () => errs.filter(e => !/favicon|GL Driver/.test(e));
-const harness = q => `${srv.url}packages/dive3/src/harness.html?${q}${bundle ? '&bundle=/dive-private-bundle.js' : ''}`;
-const open = async q => {
-  await pg.goto('about:blank'); await pg.goto(harness(q));
-  try { await pg.waitForFunction('window.__ready === true', null, { timeout: 100000 }); } catch (e) { errs.push('timeout waiting for the first frame: ' + q); return false; }
-  for (const e of await pg.evaluate(() => window.__errors)) errs.push(e);
-  return true;
-};
-const end = async code => { await b.close(); await srv.close(); process.exit(code); };
-const savePic = (url, name) => { const f = path.join(out, name); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); return f; };
-// pictures side by side with a line under each, one PNG: tiles [{ url, label, w, h, x, y }] in a sheet W x H
-const sheet = (W, H, tiles) => pg.evaluate(async ([W, H, tiles]) => {
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#15171b'; x.fillRect(0, 0, W, H); x.font = '12px sans-serif'; x.textBaseline = 'bottom';
-  for (const t of tiles) { const im = new Image(); im.src = t.url; await im.decode(); x.drawImage(im, t.x, t.y, t.w, t.h); if (t.label) { x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(t.x, t.y + t.h - 16, x.measureText(t.label).width + 8, 16); x.fillStyle = '#e8ecf2'; x.fillText(t.label, t.x + 4, t.y + t.h - 2); } }
-  return c.toDataURL('image/png');
-}, [W, H, tiles]);
+const { pg, errs, real, open, end, savePic, sheet } = await harness({ w, h, bundle, pkg: pkgArg, out });
 
 // ------------------------------------------------------------------------------------------------ a model alone --
 if (turnArg) {
@@ -189,7 +157,7 @@ if (probesArg) {
           const made = own.map(m => {
             const c = m.clone(), cut = /gl_FragDepth/.test(m.fragmentShader) && m.userData.d3.cut === 'cap'; for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k];
             c.fragmentShader = cut ? 'void main() { gl_FragColor = vec4(1.0 / 255.0); }' : m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + '\nvoid main() { d3Main0(); gl_FragColor = vec4(1.0 / 255.0); }';
-            c.transparent = false; c.blending = THREE.CustomBlending; c.blendSrc = c.blendDst = THREE.OneFactor; if (cut) { c.depthTest = false; c.depthWrite = false; }
+            c.transparent = false; c.alphaToCoverage = false; c.blending = THREE.CustomBlending; c.blendEquationAlpha = c.blendSrcAlpha = c.blendDstAlpha = null; c.blendSrc = c.blendDst = THREE.OneFactor; if (cut) { c.depthTest = false; c.depthWrite = false; }
             return c;
           });
           P.forEach((p, i) => {
@@ -278,31 +246,9 @@ window.__dv = (() => {
     return r;
   };
   const reset = () => { prev = null; };
-  // J: what is drawn at z: how much each mesh draws (its range times its copies), by its place in the tree
-  const sig = z => {
-    set(z); const m = new Map();
-    for (const k of DIVE_CHAIN) {
-      const g = GL.sets[k].group; if (!g.visible) continue;
-      const walk = (o, p) => { if (!o.visible) return; if (o.isMesh || o.isPoints || o.isLine) { const G = o.geometry, all = G.index ? G.index.count : G.attributes.position.count, n = Math.min(G.drawRange.count, all) * (G.isInstancedBufferGeometry ? Math.min(G.instanceCount, 1e7) : 1) * (o.isInstancedMesh ? o.count : 1); if (n) m.set(p + (o.name ? ':' + o.name : ''), n); } o.children.forEach((c, j) => walk(c, p + '.' + j)); };
-      walk(g, k);
-    }
-    return m;
-  };
-  // which of them came, went or changed by over a tenth
-  const what = (a, b) => { const d = []; for (const [k, n] of a) { const q = b.get(k) || 0; if (!q) d.push('-' + k); else if (Math.abs(q - n) > .1 * n) d.push((q > n ? '>' : '<') + k); } for (const k of b.keys()) if (!a.has(k)) d.push('+' + k); return d; };
-  const scan = (z0, z1) => {
-    const n = Math.max(1, Math.round((z0 - z1) / 0.005)), out = []; let pz = z0, ps = sig(z0);
-    for (let i = 1; i <= n; i++) {
-      const z = z0 - (z0 - z1) * i / n, s = sig(z);
-      let a = pz, sa = ps, guard = 0;
-      while (what(sa, s).length && guard++ < 12) {   // (several changes in one step: each found in turn)
-        let lo = a, hi = z; for (let j = 0; j < 24; j++) { const m = (lo + hi) / 2; if (what(sa, sig(m)).length) hi = m; else lo = m; }
-        const sb = sig(hi); out.push({ za: lo, zb: hi, what: what(sa, sb).slice(0, 5).join(' ') }); a = hi; sa = sb;
-      }
-      pz = z; ps = s;
-    }
-    return out;
-  };
+  // J: where what is drawn changes (src/pic.mjs)
+  const dvSet = set;
+${SCAN}
   // R: the share of the box round the focus that is see-through inside (the pixel and its eight neighbours all between clear
   // and whole: an edge's are not); and the columns with a clear strip between two grounds, how tall
   const solid = z => {
@@ -379,7 +325,7 @@ window.__dv = (() => {
     D3.u.uFin.value = 1;
     return r;
   };
-  return { step, reset, scan, pair, solid, clear, linear, W, H };
+  return { step, reset, scan: dvScan, pair, solid, clear, linear, W, H };
 })();
 `;
 const z0z1 = () => {

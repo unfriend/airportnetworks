@@ -71,7 +71,7 @@ const PAGE = {
     return out;
   },
   cap() {
-    const L = LOOK, T3 = THREE, W = 400, H = 400, R = L.R3, out = [], RT = new T3.WebGLRenderTarget(W, H), px = new Uint8Array(W * H * 4); R.setScissorTest(false); R.setClearColor(0, 1);
+    const L = LOOK, T3 = THREE, W = 400, H = 400, R = L.R3, out = [], RT = new T3.WebGLRenderTarget(W, H, { samples: 4 }), px = new Uint8Array(W * H * 4); R.setScissorTest(false); R.setClearColor(0, 1);
     const Z = -5, cut = PL.slab(Z).cut, fy = cut - .13, len = Math.hypot, body = 'void d3Body(inout Surf s, vec3 L) { s.alb = vec3(0.0); s.wet = 0.0; s.ao = 0.0; s.glow = d3Cut > 0.5 ? vec3(1.0, 1.0, 0.0) : vCol.r > vCol.b ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0); }', green = 'void d3Body(inout Surf s, vec3 L) { s.alb = vec3(0.0); s.wet = 0.0; s.ao = 0.0; s.glow = vec3(0.0, 1.0, 0.0); }';
     const cols = ['#ff0000', '#0000ff'], fg = L.geo(L.surf((u, v) => [12 * (u - .5), fy, 12 * (v - .5)], 4, 4, () => ({}), { nrm: () => [0, 1, 0] })), floor = () => L.mesh(fg, D3.mat('dry', { geo: fg, body: green, side: T3.DoubleSide }), 20);
     const ballT = (c, Ro, Ri) => p => { const d = len(p[0] - c[0], p[1] - c[1], p[2] - c[2]); return [d - Ro, Ri ? d - Ri : 1]; }, tubeT = (a, b, Ro, Ri) => { const u = L.unit(L.sub(b, a)); return p => { const q = L.sub(p, a), k = L.dot(q, u), d = len(q[0] - u[0] * k, q[1] - u[1] * k, q[2] - u[2] * k); return [d - Ro, Ri ? d - Ri : 1]; }; };
@@ -90,17 +90,22 @@ const PAGE = {
     for (const [name, make, truth] of cases) for (const side of [-1, 1]) {
       const list = make(); L.seat(side, { fov: 11, look: [0, cut - .06, 0] }); L.show(list.concat([floor()])); L.apply(Z, { linear: true }); D3.u.uHaze.value.x = 0; D3.u.uClose.value.set(50, 60);
       R.setRenderTarget(RT); R.clear(true, true, true); R.render(L.scene, L.cam); R.readRenderTargetPixels(RT, 0, 0, W, H, px); R.setRenderTarget(null);
-      const inv = L.root.matrixWorld.clone().invert(), M = list[0].matrix.clone().invert(), E = L.cam.position.clone().applyMatrix4(inv), P = new T3.Vector3(), q = new T3.Vector3(), n = { cap: 0, out: 0, in: 0, floor: 0 }; let wrong = 0, mixed = 0;
+      const inv = L.root.matrixWorld.clone().invert(), M = list[0].matrix.clone().invert(), E = L.cam.position.clone().applyMatrix4(inv), P = new T3.Vector3(), q = new T3.Vector3(), n = { cap: 0, out: 0, in: 0, floor: 0 }, K = ['cap', 'out', 'in', 'floor'], T = new Uint8Array(W * H); let wrong = 0, mixed = 0, rim = 0, soft = 0, hole = 0;
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
         P.set((i + .5) / W * 2 - 1, (j + .5) / H * 2 - 1, .5).unproject(L.cam).applyMatrix4(inv).sub(E).normalize();
         const tc = (cut - E.y) / P.y, tf = (fy - E.y) / P.y, at = t => { q.copy(E).addScaledVector(P, t).applyMatrix4(M); return truth([q.x, q.y, q.z]); };
         // from the cut on: in the wall, or the first wall the look goes into, from outside or from the hollow, before the floor
         const f = at(tc); let want = f[0] < 0 && f[1] > 0 ? 'cap' : null, from = f[0] >= 0 ? 'out' : 'in', N = 90;
         for (let s = 1; s <= N && !want; s++) { const g = at(tc + (tf - tc) * s / N); if (g[0] < 0 && g[1] > 0) want = from; else from = g[0] >= 0 ? 'out' : 'in'; }
-        want = want || 'floor'; n[want]++;
+        want = want || 'floor'; n[want]++; T[j * W + i] = K.indexOf(want);
+      }
+      // (a pixel whose neighbours are not all of its own kind lies on an edge: there the tones may mix, but nothing black, a hole, may show)
+      for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
+        const m = T[j * W + i], want = K[m]; let edge = false; for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) edge = edge || T[(j + y) * W + i + x] !== m;
+        if (edge) { const k = (j * W + i) * 4, s = px[k] + px[k + 1] + px[k + 2]; rim++; if (s < 225) hole++; if ([0, 1, 2].some(c => px[k + c] > 25 && px[k + c] < 230)) soft++; continue; }
         const k = (j * W + i) * 4, r = px[k] > 128, g = px[k + 1] > 128, b = px[k + 2] > 128, got = r && g ? 'cap' : r ? 'out' : g ? 'floor' : b ? 'in' : null; if (!got) mixed++; if (got !== want) wrong++;
       }
-      out.push([name, side < 0 ? 'left' : 'right', wrong, mixed, W * H, n]);
+      out.push([name, side < 0 ? 'left' : 'right', wrong, mixed, W * H, n, rim, soft, hole]);
     }
     return out;
   },
@@ -113,7 +118,8 @@ const PAGE = {
       const I = inv(), E = L.cam.position.clone().applyMatrix4(I), P = new T3.Vector3(), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; let off = 0, high = 0, n = 0, line = 0;
       for (let j = 0; j < H; j += 2) for (let i = 0; i < W; i += 2) { const k = (j * W + i) * 4; if (!px[k + 3]) continue; const x = px[k] - 4, y = px[k + 1] - 4, z = px[k + 2] - 4, r = Math.hypot(x, z), want = .4 - s * .2 * (1 - Math.cos(x / s * 3) * Math.cos(z / s * 3)) * (1 - sm((r - .8 * field) / (.2 * field))); n++; off = Math.max(off, Math.abs(y - want)); high = Math.max(high, y - .4); ray(i, j, I, E, P); const d = [x - E.x, y - E.y, z - E.z], t = d[0] * P.x + d[1] * P.y + d[2] * P.z; line = Math.max(line, Math.hypot(d[0] - t * P.x, d[1] - t * P.y, d[2] - t * P.z)); }
       out.push(['ride', off < .004 && high < 1e-3 && line < .004 && n > 15000, `${n} looks: at most ${off.toFixed(4)} units off the depth worked out by hand, ${high.toFixed(4)} over the plane, ${line.toFixed(4)} off the look`]); }
-    { const g = L.geo(L.surf(L.ball(4, [0, -3.45, 0]), 120, 80, () => ({}), { nrm: L.rad() })); shot([L.mesh(g, D3.mat('wet', { geo: g, cut: 'plane', body: where }))], -2); let high = -9, n = 0, off = 0; for (let k = 0; k < px.length; k += 4) if (px[k + 3]) { n++; high = Math.max(high, px[k + 1] - 4); off = Math.max(off, Math.abs(Math.hypot(px[k] - 4, px[k + 1] - 4 + 3.45, px[k + 2] - 4) - 4)); } out.push(['plane', high <= .4001 && high > .39 && off < .006, `the dome's highest pixel stands at ${high.toFixed(4)} (the plane .4), its places ${off.toFixed(4)} off the ball`]); }
+    { const g = L.geo(L.surf(L.ball(4, [0, -3.45, 0]), 120, 80, () => ({}), { nrm: L.rad() })); shot([L.mesh(g, D3.mat('wet', { geo: g, cut: 'plane', body: where }))], -2); // (the edge is soft: a pixel is the dome's when more than half of it is under the plane)
+      let high = -9, n = 0, off = 0; for (let k = 0; k < px.length; k += 4) if (px[k + 3] > .5) { n++; high = Math.max(high, px[k + 1] - 4); off = Math.max(off, Math.abs(Math.hypot(px[k] - 4, px[k + 1] - 4 + 3.45, px[k + 2] - 4) - 4)); } out.push(['plane', high <= .4001 && high > .39 && off < .006, `the dome's highest pixel stands at ${high.toFixed(4)} (the plane .4), its places ${off.toFixed(4)} off the ball`]); }
     { const g = L.geo(L.surf((u, v) => [.4 * (u - .5), .1, .4 * (v - .5)], 6, 6, () => ({}), { nrm: () => [0, 1, 0] })), q = L.crowd(g, [-1, 0, 1].map(x => ({ at: [x, .1 * (x + 1), 0], s: 1 + .5 * x }))), M = D3.mat('wet', { geo: q, cut: 'ride', side: T3.DoubleSide, body: where, uniforms: { uScale: { value: .8 }, uField: { value: 99 } } }); shot([L.mesh(q, M)], -3); let off = 0; const n = [0, 0, 0];
       for (let k = 0; k < px.length; k += 4) if (px[k + 3]) { const i = Math.round((px[k] - 4) / .8); n[i + 1]++; off = Math.max(off, Math.abs(px[k + 1] - 4 - (.4 - .8 * (.1 * (i + 1) + .1 * (1 + .5 * i))))); } out.push(['ride, a crowd', off < 1e-3 && n.every(v => v > 100), `three plates at their own depths and sizes (${n.join(', ')} pixels), ${off.toFixed(4)} units off`]); }
     // a crowd: five balls, their windows; one born by half; the same single mesh; the morph's middle
@@ -158,7 +164,7 @@ if (run.length || PICS) {
   for (const p of run) {
     const t = Date.now(), r = await pg.evaluate(PAGE[p]);
     if (p === 'curve') for (const [k, w, o, Z] of r) say(k === 'lamp' || k === 'glass' ? w < .35 : w <= .02, `curve, ${k}`, `at most ${(100 * w).toFixed(2)} % apart (Z ${Z}), ${(100 * o).toFixed(2)} % of the picture over 2 %${k === 'lamp' || k === 'glass' ? ' (see-through: laid over before or after the curve, so not the same)' : ''}`);
-    else if (p === 'cap') for (const [k, e, w, m, of, n] of r) say(w <= of * (/slab/.test(k) ? .006 : .0015), `cap, ${k}, ${e} eye`, `${w} of ${of} pixels wrong${m ? ` (${m} of no kind)` : ''}; the truth: ${Object.entries(n).map(([a, v]) => a + ' ' + v).join(', ')}`);
+    else if (p === 'cap') for (const [k, e, w, m, of, n, rim, soft, hole] of r) say(w <= of * (/slab/.test(k) ? .006 : .0015) && hole <= rim * .005 && soft > rim * .2, `cap, ${k}, ${e} eye`, `${w} of ${of} pixels wrong${m ? ` (${m} of no kind)` : ''}; of ${rim} on an edge ${soft} between two tones, ${hole} a hole; the truth: ${Object.entries(n).map(([a, v]) => a + ' ' + v).join(', ')}`);
     else for (const [k, ok, text] of r) say(ok, k, text);
     console.log(`     (${p}: ${((Date.now() - t) / 1000).toFixed(1)} s)`);
   }

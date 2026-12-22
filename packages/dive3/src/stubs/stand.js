@@ -146,17 +146,26 @@ function stParts(set, L, parts, name = null) {
   const px = (p, Z) => { const s = Math.pow(10, L - Z); at[0] = p.at[0] * s; at[1] = p.at[1] * s; at[2] = p.at[2] * s; return p.size === Infinity ? 1e6 : D3.px(at, p.size * s); };
   const level = (p, Z, w) => (w < (p.min || 8) || (p.from !== undefined && Z > p.from) || (p.to !== undefined && Z <= p.to) ? -1 : p.levels.findIndex(l => w >= l.px));
   const cl = x => (x < 0 ? 0 : x > 1 ? 1 : x);
-  const inWin = (g, Z) => { const w = g.userData.win; if (!w) return 1; let n = g.userData.n; while (n > 0 && w[2 * n - 1] >= Z) n--; return n; };
+  // what of a part is drawn: [level, how long it has been there, how long it is over its time] (decades), as D3.melt wants them. A part
+  // that starts or ends at a Z of its own comes and goes the same way as a level does
+  const D8 = (w, px) => Math.log10(w / px), shown = (p, Z, w) => {
+    const k = level(p, Z, w), W = D3.meltW(Z), out = [], n = p.levels.length;
+    if (k < 0) { if (p.to !== undefined && Z <= p.to && p.to - Z < W && w >= (p.min || 8)) { const i = p.levels.findIndex(l => w >= l.px); if (i >= 0) out.push([i, Infinity, p.to - Z]); } return out; }
+    const by = p.size === Infinity ? Infinity : k < n - 1 ? D8(w, p.levels[k].px) : D8(w, p.min || 8), from = p.from === undefined ? Infinity : p.from - Z;
+    out.push([k, Math.min(by, from), -Infinity]); if (k < n - 1 && by < W) out.push([k + 1, from, by]);
+    return out;
+  };
+  const inWin = (g, Z) => { const w = g.userData.win; if (!w) return 1; const z = Z + D3.meltW(Z); let n = g.userData.n; while (n > 0 && w[2 * n - 1] >= z) n--; return n; };
   return {
     parts,
     update(S) {
       const Z = S.dz;
       for (const p of parts) {
-        const w = px(p, Z), k = level(p, Z, w);
+        const w = px(p, Z), on = shown(p, Z, w);
         for (let i = 0; i < p.meshes.length; i++) {
-          const o = p.meshes[i]; o.visible = i === k;
-          if (i !== k) continue;
-          const U = o.material.uniforms;
+          const o = p.meshes[i], q = on.find(x => x[0] === i); o.visible = !!q;
+          if (!q) continue;
+          const U = o.material.uniforms; D3.melt(o.material, q[1], q[2], D3.meltW(Z));
           U.uBorn.value = p.born === false || p.size === Infinity ? 1 : cl(Math.log10(w / 8) / 0.3);
           if (o.geometry.userData.win) o.geometry.instanceCount = inWin(o.geometry, Z);
           if (p.leave) U.uGone.value = D3.leave(Z, ...p.leave);   // (its material made with leave: true)
@@ -181,11 +190,12 @@ function stParts(set, L, parts, name = null) {
         const w = px(p, Z), k = level(p, Z, w);
         const inZ = !((p.from !== undefined && Z > p.from) || (p.to !== undefined && Z <= p.to));
         if (p.size !== Infinity) c.models.push({ name: (name || set.key) + '.' + p.name, px: w, level: k, levels: p.levels.map(l => ({ tris: l.geo.userData.tris, px: l.px })), here: inZ });
-        if (k < 0) continue;
-        const g = p.meshes[k].geometry, n = g.userData.win ? inWin(g, Z) : 1;
-        if (!n) continue;
-        c.draws++; c.tris += (p.tris ? p.tris(Z) : g.userData.tris) * n;
-        if (p.meshes[k].material.transparent) c.glass += typeof p.share === 'function' ? p.share(Z) : p.share || .5;
+        for (const [i] of shown(p, Z, w)) {
+          const g = p.meshes[i].geometry, n = g.userData.win ? inWin(g, Z) : 1;
+          if (!n) continue;
+          c.draws++; c.tris += (p.tris ? p.tris(Z) : g.userData.tris) * n;
+          if (p.meshes[i].material.transparent) c.glass += typeof p.share === 'function' ? p.share(Z) : p.share || .5;
+        }
       }
       return c;
     },
@@ -305,6 +315,6 @@ const ST_PINNED = 'uniform highp vec4 uPin; void d3Move(inout vec3 p, inout vec3
 // a ground's part: whole while the child is not drawn yet (Z over `hand`), then without what lies inside ring k0
 function stLand(key, k0, k1, hand, share, o = {}) {
   const g = stGround(key, hand === null ? k0 : hand === 99 ? k0 : null, k1), full = g.index.count, cut = 6 * ST_N * (k1 - k0), P = g.attributes.position, mx = g.userData.box[1][0], e = P.count - 1, uPin = { value: new THREE.Vector4(P.getX(e) * mx, P.getY(e) * mx, P.getZ(e) * mx, 0) }, L = ZL(DIVE_LKEY[key]), foot = hand !== 99 && (hand !== null || k0 === null);
-  const n = Z => (hand !== null && Z <= hand ? cut : full);
+  const n = Z => (hand !== null && Z <= hand - D3.meltW(Z) ? cut : full);   // (not before the child's ground has come in whole: under it there is nothing else)
   return Object.assign({ name: 'ground', levels: [{ px: 0, geo: g }], mat: (l, geo) => D3.mat('dry', { geo, pull: o.pull, move: ST_PINNED, uniforms: { uPin } }), share, tris: Z => n(Z) / 3, set(Z, U, mesh) { mesh.geometry.setDrawRange(0, n(Z)); uPin.value.w = foot ? Math.pow(ST_PIN * Math.pow(10, Z - L), 2) : 0; } }, o);
 }

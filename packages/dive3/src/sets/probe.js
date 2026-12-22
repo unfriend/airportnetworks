@@ -105,7 +105,7 @@ float d3In(vec3 d, vec3 N) {
   q.y -= (uBend.x + uBend.y * q.x) * q.x * q.x;
   q.x = max(abs(q.x) - uBend.z, 0.0);
   float w = dot(q, q); d3Q = w;
-  return step(vCut.y * vCut.y, w) * step(w, vCut.z * vCut.z);
+  return d3Soft(min(w - vCut.y * vCut.y, vCut.z * vCut.z - w));
 }`;
 // (units: how far the cut lies under your eyes, how large the loaves are, how many times as large as the near ones, their rows)
 const PB_LIE = { near: { y: 1.1, s: 1.7, k: 1, rows: 5 }, far: { y: 3.3, s: 5.1, k: 3, rows: 5 }, low: { y: .38, s: 1.7, k: 1, rows: 2 } };

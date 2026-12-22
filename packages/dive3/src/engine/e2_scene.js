@@ -145,7 +145,7 @@ function divePanel() {
   // (held flush with the panel's top edge, whatever its padding in this layout: no strip of text above it)
   const top = -parseFloat(getComputedStyle(ZPANEL.el.parentNode).paddingTop) + 'px';
   if (ZPANEL.el.style.top !== top) ZPANEL.el.style.top = top;
-  const r = scaleReadout(DIVE.z), lg = DIVE.z + Math.log10(SCALE.win), bar = Math.pow(10, Math.floor(lg) - lg);   // (the largest power of ten the ruler's window holds, as a share of it)
+  const r = scaleReadout(DIVE.z), lg = DIVE.z + Math.log10(SCALE.lay.len / 2), bar = Math.pow(10, Math.floor(lg) - lg);   // (the largest power of ten the ruler's window holds, as a share of it)
   const s = `<span style="opacity:0.8">${esc(r[1])}</span>`;
   if (ZPANEL.bar) ZPANEL.bar.style.transform = `scaleX(${bar.toFixed(3)})`;
   if (s !== ZPANEL.s) {

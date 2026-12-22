@@ -76,7 +76,8 @@ function dnaRun(name, src, items, at, mat, order) {
   }
   const q = new THREE.Mesh(G[0], mat(G[0])), tris = src.userData.tris; q.name = name; q.frustumCulled = false; q.visible = false; q.renderOrder = order || 0;
   return { q, G, n, tris, at(Z) {
-    let a = 0, b = n; while (b > 0 && I[b - 1][1] < Z) b--; while (a < b && I[a][2] >= Z) a++; q.visible = b > a; if (b <= a) return;
+    const z = Z + D3.meltW(Z);   // (one whose time is over stays while the next level comes in over it: D3.melt)
+    let a = 0, b = n; while (b > 0 && I[b - 1][1] < Z) b--; while (a < b && I[a][2] >= z) a++; q.visible = b > a; if (b <= a) return;
     let s = from.length - 1; while (from[s] > a) s--; q.geometry = G[s]; G[s].instanceCount = b - from[s];
   } };
 }

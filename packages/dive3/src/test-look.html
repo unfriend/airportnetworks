@@ -182,7 +182,7 @@ float d3In(vec3 d, vec3 N) {
   q.y -= (uBend.x + uBend.y * q.x) * q.x * q.x;
   q.x = max(abs(q.x) - uBend.z, 0.0);
   float w = dot(q, q); d3Q = w;
-  return step(vCut.y * vCut.y, w) * step(w, vCut.z * vCut.z);
+  return d3Soft(min(w - vCut.y * vCut.y, vCut.z * vCut.z - w));
 }`;
 function loaf(cols) {
   const { h, r, w, k } = LOAF, cap = R => (u, v) => { const a = -2 * Math.PI * u, s = (v - .5) * 2 * (h + R * 1.5707), b = clamp((Math.abs(s) - h) / R, 0, 1.5707), x = Math.sign(s) * (Math.min(Math.abs(s), h) + R * Math.sin(b)), q = R * Math.cos(b); return [x, q * Math.cos(a) + (k[0] + k[1] * x) * x * x, q * Math.sin(a)]; };

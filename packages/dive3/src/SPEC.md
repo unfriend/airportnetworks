@@ -69,6 +69,16 @@ D3_BLANKET(set, K, F), D3_INNER(set, K, F)  // called once by body.js;  D3_CELLS
   going dark in steps around you. The organs open again after -1.46, not before.
 - **What lies behind is drawn last** (`renderOrder`: a floor, a far wall, whatever is dear and mostly covered). three.js sorts within one order by when a
   material was made, not by how near a thing is, so without it a floor may be shaded first and covered after: the cell's chapter paid 7.5 ms so, 4.9 now.
+- **A change of level never pops.** For 0.3 s of the fall (`D3.meltW(Z)`, in decades) two levels are drawn: the finer comes in over the
+  whole of the one before, then that one goes, each as a share of the pixel's four samples (alpha to coverage, a pattern of four pixels), a
+  function of Z alone, nothing on the card while no change is on. `FORMS.figure`, `FORMS.swarm`, `dnaRun` and `stParts` do it. A set that picks levels itself
+  shows both and calls `D3.melt(material, here, over, w)`: how long this level has been there and how long it is past its time, decades (`Infinity`,
+  `-Infinity`: does not apply), each level with a material (its own `uMelt`). Copies that swap by `iWin` do it in the shader: keep one drawn until its end + `D3.meltW(Z)`
+  and say so with `D3.melting(material, on)`. `counts(Z)` counts both: `G.count(Z, px)` gives a figure's. What makes room for a thing that comes in (a parent's ground, by its draw range)
+  does so `D3.meltW(Z)` after it, never at the same Z, or a hole shows. Two big crowds of one set should change at least 0.04 decades apart.
+- **An edge is a share of the pixel, not a `discard`.** `D3.mat` smooths its own (plane, cap, cap's line, `uGone`). A set's own hole does it the same way: `d3Cov *= d3Edge(x)`
+  in its body, x > 0 where it stays (`d3Soft(x)`: whole at the edge and a pixel wider, for two edges that meet with nothing behind, and for what `d3In` returns); the material
+  needs a cut, `leave` or `soft: true`. In `d3In`, `d3Q` holds the value compared with `vCut.yz` squared; the cut's line follows from it.
 - **Every ground outdoors runs to the horizon**: `pull: true`, and it stays until its inner edge, where the next ground takes over, is `D3.AIR`
   (400) units off: `to` = log10(2 x that edge in metres / 400). What stands on it too (a crowd's `win`). Past 400 units the air has taken it.
 - **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.
@@ -95,11 +105,16 @@ room shows through. three.js' stars of the shell stay hidden: the globe's set br
 
 ## 6. The scale (always on screen), the panel
 
-As dive's, in the story's own file (`src/sets/scale.js`, a copy of dive's, which stays as it is): every text has a soft dark halo,
-the spine and the ruler a soft dark strip (a page and AR; no plate). A small screen (its width under 640 px or its height under 500)
-starts the ladder below the chapter title, upright, or right of it, on its side; letters' cells stay 20 px, and only the two nearest
-names and the sizes near the bead are written. On a page it is drawn after the lens (`LENS.after`), so it is never blurred. The panel's words are dive's; the small
-print of the Earth, the river, the park and the chromatin is this story's own (`SMALL` in `e3_story.js`).
+The story's own (`src/sets/scale.js`; dive's stays as it is): **one instrument at the edge of the view, one draw, one program**. The
+ruler: zero at its left end, divisions that grow apart with the scene, the next finer ones coming in once they stand 5 px apart; the bright bar
+is its largest power of ten, the value over it at zero (letters that slide with a division crawl). The ladder: a power of ten a
+tick, every third named; a dot a landmark, the bead at the view's width. **At most two names show and never on each other**: the one the words
+are at, bright (`SCALE_SAID`: a changed script changes it), and the next, faint. On a page the ladder stands at the right edge, the ruler under the focus, clear of `#panel`; a small screen (under
+640 px wide or 500 high) starts the ladder below the chapter title, upright, or right of it, on its side. In a headset both are one
+block 30 degrees to the right of the focus, over the slab, which turns on its own middle to face you. No plate: a soft dark shade under lines and letters
+(`SCALE.shade`: page, VR, and darkest over a room). **Widths are real pixels** (`uPx` and the camera that draws, an eye's too): a line is at least 1.6 px on a page, 2.6 with a softer
+edge in an eye, where the head never rests; thinner things fade, never thin. On a page it is drawn after the lens (`LENS.after`), so it is never blurred. The panel's words are dive's; the small
+print of the Earth, the river, the park and the chromatin is this story's own (`SMALL` in `e3_story.js`), and so is the Earth's line on the ruler.
 
 ## 7. The headset, the load
 
@@ -122,8 +137,8 @@ As dive's: one state, the target Z, `{ v: 2, z }`. On a page explore mode has th
 ## 9. Budgets
 
 A headset at 90 Hz, each eye: 4.5 ms by the cost line below (6.0 while two scales show), 150,000 triangles (170,000), 22 draws with the ruler's (26), 10 programs (14), one see-through layer (2), 20,000 points. The
-download: 18 MB of data (24 at most), 100 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target). The ruler takes three of the
-programs and the backdrop one, so the levels share six while settled and ten at a hand-over: one text for many things, only its uniforms differing.
+download: 18 MB of data (24 at most), 100 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target). The scale takes one of the
+programs and the backdrop one, so the levels share eight while settled and twelve at a hand-over: one text for many things, only its uniforms differing.
 
 **The cost line** (measured on a Quest 3 on 22 December 2026, `docs/headset-runs.md` parts 132 and 133), the story's own milliseconds an eye, over the
 3.44 of an empty eye with the panel:
@@ -131,7 +146,7 @@ programs and the backdrop one, so the levels share six while settled and ten at 
     ms = 0.006 x (operations of the pixels that show + 0.65 x operations of a cut thing's other pixels) + 1.5 x (triangles + lights) / 100,000
 
 Operations: `D3.ops(m).f` times the share of the eye; a pixel shows when it passes the depth in the order of drawing; nothing extra for a layer or for
-glass (every see-through layer shows); the backdrop's 42 where nothing covers it, not in AR. So detail belongs in the surface (grain, colour, baked
+glass (every see-through layer shows); the backdrop's 54 where nothing covers it, not in AR. So detail belongs in the surface (grain, colour, baked
 light): 10,000 triangles cost what 25 operations over the whole eye do. 0.65 is the factor that fits the twelve chapters of the stand-in fall best, AR and VR
 together, looking level: 0.38 ms off on average (root mean square), 0.79 at the worst (chapter 7, too low); the cell and the nucleus come out 0.02 to 0.43
 too low. The three loaves of the gate alone say otherwise: cut near and far cost 1.65 more than the line, seen along 0.8 less, so a cut
@@ -160,6 +175,20 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
   still stand beside you. (The page's I goes in steps of 0.01 decades; nucleus, chromatin and helix in 0.004, where
   the tangle's own parallax is more than the limit in a longer step.) With the stand-ins one chapter fails: the skin, on the page only, one step (Z -0.20):
   the stand-in organs and the liver's dome come in at once behind the glass belly; the real organs have to be there from Z .02.
+- **Frame after frame, as a viewer sees it: `node packages/dive3/src/film.mjs`** (the picture tests step in decades; its head lists every option):
+  `--strip <s|rec:s|z:Z> [--view page|sur|ar] [--sway]`: 24 consecutive frames at 1/72 s, a sheet, the worst place close up and a film four times slower.
+  `--scan <chapter|all> [--view ..] [--sway]`: a chapter's runs across every hand-over and spread evenly, a table of moments with the mesh at fault, the
+  worst as pictures (about a minute and a half a chapter and view). Each frame is carried into the next by the known motion (its own depth, the growth, the turn,
+  the head; what rides or is cut in the slab's plane grows in the plane alone) and what is left is measured, on display values:
+  *shimmer* (a tile of 16 x 16 pixels where over 12 go up, down and up again by 0.04, within a third of a second or, crawling, a second), *lone pixels* (brighter or darker than all their neighbours by 0.12 for one frame, over one every fourth frame),
+  *a pop* (a tile's left-over 0.02
+  over its usual one in one step; an edge that only steps a pixel is told apart), *motion that jumps* (0.35 px a frame) or *stands still while the rest grows*, *the light* (the
+  whole picture 0.004 off the line of its neighbours). `--test` (under a minute) holds the floors: silent on a still, smoothed scene under a swaying head, and eight planted faults found.
+  `--film <out.mp4> [--sound] [--size ..] [--fps ..] [--ss 2] [--parts n --part k]`: the fall as a film, in pieces that are kept and joined; `--time` says what it will take.
+  `--jumps <out.mp4>`: every frame of a film looked through for one-frame steps, in seconds; it sees the page's camera effects, which the scans leave out.
+  `--board <reference> <query> --out <outside the repository>`: the real thing beside ours.
+  In a headset's view the pixels are the Quest 3's eye picture's: 1680 x 1760, **13 a degree in the middle** (measured in its own pictures by the ruler: 364 px for 0.576 m at 1.2 m), about half
+  of the 25 that `DIVE_PX` and every size in this file count with: what is said to be 2 px wide is 1 there, unless the eye picture is made larger.
 - `src/gate-read.mjs <record.json>`: the gate's table from a headset's record.
 - `src/harness.html`: the page those pictures are taken of; its head lists every query.
 
