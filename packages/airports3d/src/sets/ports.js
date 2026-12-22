@@ -1,7 +1,8 @@
-// The airports (src/SPEC.md): on the ground a small disc with a bright rim, by night a warm light, that opens into a tiny
-// airfield as you lean in; over it a slender glass tower as high as the airport's routes, or its betweenness; the towers'
-// shadows and beacons; the ring round the picked one, the red cross on a closed one; and the picking. The colours, who is
-// closed and the sizes in pixels are the network's own (NETGL, sets/routes.js).
+// The airports (src/SPEC.md): each a small bead of light, a pearl by day and warm white by night, that gives way to a tiny
+// airfield as you lean in; over it a slender needle of glass as high as the airport's routes, or its betweenness; the
+// needles' shadows and beacons; the ring round the picked one, the flare and the red cross of a closing one; and the
+// picking. The airfields and their buildings lie on the ground, under the clouds; the beads shine through thin ones. The
+// colours, who is closed and the sizes in pixels are the network's own (NETGL, sets/routes.js).
 //   PORTS(W) -> { group, update, look, closed, onPath, tall(i), pick(ray) }
 // Every part is drawn by instances in one order, the busiest airport first (PORTS.D.ord), so a part for the hubs alone is
 // the same buffers with fewer instances.
@@ -107,7 +108,7 @@ void main() {
 varying vec2 vQ; varying vec4 vF, vM; varying vec3 vG, vP, vV; varying vec2 vS;
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vG = vP = vV = vec3(0.0); vQ = vS = vec2(0.0); vF = vM = vec4(0.0);
-  vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004); float d = length(uEye - P), open = smoothstep(4.0, 9.0, wide(d)) * step(0.999, lit()); if (open <= 0.0) return;
+  vec3 p = aP.xyz, P = p * (1.0 + aP.w + 0.0004); float d = length(uEye - P), open = smoothstep(4.0, 9.0, wide(d)) * step(0.999, lit())${PAGE ? '' : ' * (1.0 - smoothstep(0.02, 0.25, uDegH + uBtwH))'}; if (open <= 0.0) return;
   Port o = port(); vec3 e, n; frame(normalize(aN), e, n); vQ = position.xy * 1.45; P += (e * vQ.x + n * vQ.y) * aS.z; vP = P; vV = uEye - P;
   float mu = dot(p, uSun); vec3 cs = cloudAt(normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16))));   // (the clouds' shadow falls on it as on the ground)
   vF = vec4(aS.w, aS.y, sqrt(aV.z), uPx.x * d / aS.z); vM = vec4(open * mix(0.10, 1.0, o.iso), 1.0 - smoothstep(0.35, 0.75, o.r), 1.0 - 0.56 * smoothstep(0.10, 0.9, cloudy(textureLod(tSky, cs, 1.0).b, cs)) * smoothstep(0.0, 0.12, mu), mu);
@@ -254,24 +255,25 @@ void main() {
     for (const [u, w] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { bp.push(x + u * a, y + w * b, y0 + h); be.push(0, 0, 1, k); } bx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
   });
   const house = mat('terminals', { uniforms: nu({}), side: THREE.DoubleSide, more: { transparent: true }, vs: HEAD + `
-attribute vec4 aE; varying vec3 vP, vV, vN; varying vec4 vX;
+attribute vec4 aE; varying vec3 vP, vV, vN; varying vec4 vX; varying float vC;
 void main() {
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vX = vec4(0.0);
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vP = vV = vN = vec3(0.0); vX = vec4(0.0); vC = 1.0;
   vec3 p = aP.xyz, B = p * (1.0 + aP.w + 0.0004); float d = length(uEye - B), F = aS.z, z = sqrt(aV.z), open = smoothstep(7.0, 15.0, wide(d)) * step(0.999, lit());
   Port o = port(); open *= 1.0 - smoothstep(0.002, 0.015, towerH(o.iso)); if (open <= 0.0 || aE.w > z || o.iso < 0.5) return;
   float ang = fract(aS.w) * 3.14159265, cs = cos(ang), sn = sin(ang); vec3 up = normalize(aN), e, n; frame(up, e, n);
   vec3 x = e * cs + n * sn, y = n * cs - e * sn, P = B + (x * position.x + y * position.y) * F + p * (position.z * open * F - 0.0002);
   vP = P; vV = uEye - P; vN = x * aE.x + y * aE.y + up * aE.z; vX = vec4(position.xyz, o.r); if (abs(aE.x) > 0.5) vX.x = position.y;
+  float mu = dot(p, uSun); vec3 q = cloudAt(normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16)))); vC = 1.0 - 0.56 * smoothstep(0.10, 0.9, cloudy(textureLod(tSky, q, 1.0).b, q)) * smoothstep(0.0, 0.12, mu);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(P + normalize(vV) * 0.0013, 1.0);   // (the airfield's own step towards the eye)
 }`, fs: `
-varying vec3 vP, vV, vN; varying vec4 vX;
+varying vec3 vP, vV, vN; varying vec4 vX; varying float vC;
 void main() {
-  vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = smoothstep(0.10, -0.06, mu), wall = 1.0 - smoothstep(0.3, 0.6, dot(n, p));
-  float cab = step(0.145, vX.z) * wall, fz = vX.z / 0.0125, w = fwidth(fz), glass = mix(0.5, smoothstep(0.30 + w, 0.30 - w, abs(fract(fz) - 0.5)), 1.0 - smoothstep(0.4, 1.0, w)) * wall; glass = max(glass, cab);
-  vec3 alb = mix(vec3(0.52, 0.53, 0.54), vec3(0.07, 0.10, 0.13), glass), sun = sunLight(mu), sky = skyLight(mu);
+  vec3 n = normalize(vN), v = normalize(vV), p = normalize(vP); float mu = dot(p, uSun), night = 1.0 - smoothstep(-0.06, 0.10, mu), wall = 1.0 - smoothstep(0.3, 0.6, dot(n, p));
+  float cab = step(0.145, vX.z) * wall, fz = vX.z / 0.0125, w = fwidth(fz), glass = mix(0.5, 1.0 - smoothstep(0.30 - w, 0.30 + w, abs(fract(fz) - 0.5)), 1.0 - smoothstep(0.4, 1.0, w)) * wall; glass = max(glass, cab);
+  vec3 alb = mix(vec3(0.52, 0.53, 0.54), vec3(0.07, 0.10, 0.13), glass), sun = sunLight(mu) * vC, sky = skyLight(mu);
   vec3 c = alb * (sun * max(dot(n, uSun), 0.0) + sky * (0.65 + 0.35 * dot(n, p))) + glass * sky * 0.35 * (0.2 + pow(1.0 - max(dot(n, v), 0.0), 3.0));
   float lamp = 0.55 + 0.7 * hash1(floor(vX.x * 60.0) + floor(fz) * 9.0); c += night * (1.0 - smoothstep(0.35, 0.9, vX.w)) * (vec3(1.0, 0.76, 0.44) * glass * lamp * 1.7 + vec3(0.17, 0.125, 0.075) * (0.6 + 0.4 * dot(n, p)) + vec3(0.35, 0.8, 1.0) * cab * 0.6);
-  gl_FragColor = vec4(finish(haze(c, p, v, mu, 0.0)), uA);
+  gl_FragColor = vec4(finish(haze(dimmed(c), p, v, mu, 0.0)), uA);
 }` });
   const hg = geo(bp, bx, PAGE ? 420 : 140, ['aP', 'aN', 'aV', 'aS', 'aC', 'aF']); hg.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(be), 4));
   const houses = mesh('terminals', hg, house, 2.2);
@@ -306,7 +308,7 @@ void main() {
     group.visible = S.world_nodes > 0.0001 || S.world_degh + S.world_btwh > 0.002;
     hubs.visible = small.visible = shadows.visible = S.world_degh + S.world_btwh > 0.002;
   }
-  return { group, update, look: () => { houses.visible = fields.visible = W.dist < 1.75 && (PAGE || !hubs.visible); }, closed, onPath, tall, pick };
+  return { group, update, look: () => { houses.visible = fields.visible = W.dist < 1.75 && (PAGE || W.H.deg + W.H.btw < 0.25); }, closed, onPath, tall, pick };
 };
 
 PORTS.D = {};

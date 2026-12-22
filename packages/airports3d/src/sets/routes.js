@@ -4,7 +4,8 @@
 //   ROUTES(W)  -> { group, update, look, closed, highlight(key, pairs, [r, g, b], { radius, spread, seed, hops }), hlScale }
 // How the threads keep from washing the globe out: each knows how crowded the network is along it (a count made once, in
 // prep) and how large a pixel is there, so a thread alone over an ocean is drawn full and a thousand over Europe share
-// their light. By night they add light; by day they lie over the ground as pale threads.
+// their light. By night they add light; by day they are copper wire in the sun: fewer where hundreds lie together, each
+// with the glint a wire has where it turns to the light, pale over the sea and forests, dark over sand and cloud.
 const NETGL = (() => {
   const { NET, COMM_COLORS, INTER_COLOR } = AIRNET, h1 = i => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
   const NAMES = ['uReveal', 'uWDeg', 'uWBtw', 'uWComm', 'uFocus', 'uPathProg', 'uRnd', 'uTgt', 'uXrm', 'uDegH', 'uBtwH'];
@@ -50,7 +51,7 @@ float shut(vec3 f, float h) {
 }
 // an airport's mark: its half width, d from the eye, z the root of its share of the most routes: in the picture a pixel for the
 // smallest, five for the largest, and only a little more as you come near
-float beadR(float d, float z) { return uPx.y * pow(d, 0.8) * 1.25 * (0.55 + 3.6 * z); }
+float beadR(float d, float z) { return uPx.y * pow(d, 0.8) * 1.25 * (0.52 + 2.9 * z); }
 // how much of a point under the clouds shows through them to the eye (v towards it): read where the line of sight meets them
 float through(vec3 p, vec3 v) {
   float r = length(p); vec3 q = normalize(p + v * (max(1.0125 - r, 0.0) / max(dot(p, v) / r, 0.2)));
@@ -87,7 +88,8 @@ void main() {
   float inter = step(9.5, aR.x), iso = uIso < -0.5 ? 1.0 : abs(aR.x - uIso) < 0.5 ? 1.0 : 0.0;
   float a = uA0 * iso * mix(1.0, 0.30, inter * uWComm);
   if (a < 0.002 || s1 <= s0 + 1e-4) return;
-  float all_ = mod(aR.w, 64.0), t = min((floor(aR.w / 64.0) + position.x) / all_, 1.0), s = mix(s0, s1, 0.7 * t + 0.15 - 0.15 * cos(3.14159265 * t));
+  float all_ = mod(aR.w, 64.0), t = min((floor(aR.w / 64.0) + position.x) / all_, 1.0), even = max(0.05, 0.7 - 0.3 * max(floor(aG.w / 16.0), mod(floor(aG.w), 16.0)));
+  float s = mix(s0, s1, mix(0.5 - 0.5 * cos(3.14159265 * t), t, even));   // (its corners closer together at its ends, the more so where it climbs steeply)
   vec3 P = arcPos(aA, aB, s, aG); float R = length(P); vec3 p = P / R, V = uEye - P; float d = length(V); vec3 v = V / d;
   float f = dot(p, v), up = R - 1.0;
   // round the edge of the disc it fades; well behind the globe it is not drawn at all
@@ -105,9 +107,9 @@ void main() {
   // over the dark sea and dark over cloud and sand; and where it lies square to the sun and the eye, it glints
   vec3 T = arcPos(aA, aB, min(s + 0.01, 1.0), aG) - arcPos(aA, aB, max(s - 0.01, 0.0), aG), t1 = T / max(length(T), 1e-7);
   float tl = dot(t1, uSun), tv = dot(t1, v), sl = sqrt(max(1.0 - tl * tl, 0.0)), shine = pow(max(sl * sqrt(max(1.0 - tv * tv, 0.0)) - tl * tv, 0.0), 70.0) * sunny;
-  float bg = behind(P, v), rank = 0.75 * w + 0.25 * aR.z, few = clamp(0.34 * log2(1.0 + 4.0 * n), 0.0, 0.85);
+  float bg = behind(P, v), rank = 0.75 * w + 0.25 * aR.z, few = clamp(0.34 * log2(1.0 + 4.0 * n), 0.0, 0.91);
   float lit = mix(0.26, 0.74, w) / pow(1.0 + 1.6 * n, 0.55) * mix(0.02, 1.0, smoothstep(few - 0.14, few + 0.18, rank)) * (0.70 + 1.9 * shine);
-  a *= mix(dark, lit, day);
+  a *= mix(dark, lit, day) * (1.0 - 1.4 * day * (1.0 - day));   // (fewer in the dusk, where both looks meet)
   if (up < 0.022) a *= through(P, v);
   a *= 1.0 - 0.55 * day * smoothstep(0.995, 1.03, length(cross(P, v)));   // (a thread by day stands out against black space: less there)
   vec3 wire = mix(vec3(1.0, 0.76, 0.42), vec3(0.58, 0.33, 0.06), smoothstep(0.35, 0.85, bg)) * mix(vec3(1.0, 0.62, 0.42), vec3(1.0), smoothstep(0.0, 0.30, mu)) * (0.70 + 0.30 * sl);
@@ -304,7 +306,7 @@ ROUTES.prep = (() => {
   // the number of pieces that keep a drawn route near its curve: for its climb and for its way round the globe, more where it
   // climbs steeply. They come in parts of a few pieces, of the size that wastes fewer. Together 150,000 pieces on a page,
   // 60,000 in a headset
-  const NS = LG.PAGE ? [4, 6] : [2, 3], OFF = LG.PAGE ? [800, 180] : [105, 30], many = (n, k) => NS[k] * Math.ceil(n / NS[k]);
+  const NS = LG.PAGE ? [4, 6] : [2, 3], OFF = LG.PAGE ? [800, 180, 0.12, 0] : [98, 29, 0.3, 2], many = (n, k) => NS[k] * Math.ceil(n / NS[k]);
   const cell = (x, y, z) => {   // a direction's cell: a cube's face, its squares made nearly the same size
     const a = Math.abs(x), b = Math.abs(y), c = Math.abs(z), m = Math.max(a, b, c); let f, u, v;
     if (m === a) { f = x > 0 ? 0 : 1; u = y / m; v = z / m; } else if (m === b) { f = y > 0 ? 2 : 3; u = x / m; v = z / m; } else { f = z > 0 ? 4 : 5; u = x / m; v = y / m; }
@@ -327,7 +329,7 @@ ROUTES.prep = (() => {
     if (step === 1) {   // its bucket and its place there
       w = new Uint8Array(E); of = new Uint32Array(E); const m = NS.map(() => 0);
       for (let i = 0; i < E; i++) {
-        const l = Math.floor(lift[i]), n = Math.min(60, Math.ceil(Math.sqrt(OFF[0] * (ARCS.cruise(th[i]) + lift[i] - l) * (1 + 0.12 * Math.max(l >> 4, l & 15)) + OFF[1] * th[i] * th[i]))), k = many(n, 1) < many(n, 0) ? 1 : 0;
+        const l = Math.floor(lift[i]), up = Math.max(l >> 4, l & 15), n = Math.min(60, Math.ceil(Math.sqrt(OFF[0] * (ARCS.cruise(th[i]) + lift[i] - l) * (1 + OFF[2] * up) + OFF[1] * th[i] * th[i])) + (up ? OFF[3] : 0)), k = many(n, 1) < many(n, 0) ? 1 : 0;
         w[i] = many(n, k) / NS[k]; of[i] = m[k] << 1 | k; m[k] += w[i];
       }
       D.b = NS.map((n, k) => ({ n, m: m[k], A: new Float32Array(3 * m[k]), B: new Float32Array(3 * m[k]), G: new Float32Array(4 * m[k]), R: new Float32Array(4 * m[k]), N: new Uint8Array(4 * m[k]), F: new Uint8Array(4 * m[k]), X: new Uint8Array(4 * m[k]) }));
