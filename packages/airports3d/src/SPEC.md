@@ -43,8 +43,15 @@ water (`(b * 255 - 128) / 127`, + over water, 1 = 1.6 degrees); `tSky` the squar
 currents east and north, ground height / 0.05; `tComm` the communities' colours over their airports' ground. `dimmed(colour)`
 (before `finish`) is what `world_dim` does to the Earth, `steps()` how far it has stepped back (0 to 1).
 
-Render order: ground 0, shadows and ground decals 1 to 2, airports and towers 3, route lines 4, air 5, clouds 6, planes and
-highlights 7 to 8, sky behind all (-10). Solid things write depth and are drawn front to back whatever the order.
+Render order: ground 0, shadows and ground decals 1 to 2 (the highlights' shade 2, airfields 2.1, their buildings 2.2),
+towers 3, air 5, clouds 6, the airports' beads 6.2, route threads 6.4, planes and highlights 7 to 8, sky behind all (-10).
+What lies on the ground is under the clouds; beads and threads come after them and fade by the cloud over them
+(`through()`). Solid things write depth and are drawn front to back whatever the order.
+
+A route's `lift` holds two things: its fraction is how far the route stands from its neighbours, its whole part (16 x the
+step at its first airport + the step at its second, 0 to 15 each) how steeply it climbs out of a valley, measured once in
+`ARCS.prep` against the drawn ground. `ARCS.pos` and the GLSL `arcPos` read both; anything else that wants the height takes
+`lift % 1`.
 
 ## The set's params (all start `world_`)
 
@@ -81,8 +88,9 @@ The explore panel and the story read of the set: `pick(ray)` an airport's index 
 Known costs there: 1.5 ms per 100,000 triangles, 0.006 ms per shader operation over a whole eye layer, about 50 us of script
 per drawn object, `discard` in a heavy program is dear, whole buffers sent each frame are dear. For all parts together, when
 not `PAGE`: at most 150,000 triangles, 30 draws, 1.5 ms of script a frame. Shares: earth 100,000 triangles and 3 draws;
-planes 25,000 and 3; ports 12,000 and 3; routes 90,000 line segments at most when all show, 5 draws; life 8,000 and 6. On a
-page four times the triangles.
+planes 25,000 and 3; ports 10,200 and 4 with the towers up (19,000 and 3 close to the ground: airfields and buildings, which
+give way to the towers); routes 60,000 line segments when all show, 2 draws, and 9,500 triangles in 2 for Amsterdam's fan;
+life 8,000 and 6. On a page four times the triangles.
 
 ## Trying a part
 

@@ -43,7 +43,7 @@ const PLANES = (() => {
     d.set([th, lift + (o.mode ? 0 : 0.0035 * r() * sm(th / 0.3)), 0.5 / half, r(), kind, size, seed, cu === cv ? cu : 10, o.rank || 0, NET.rndFlag[u] || NET.rndFlag[v] ? 1 : 0,
       NET.wave[u] && NET.wave[v] ? Math.min(NET.wave[u], NET.wave[v]) : NET.wave[u] || NET.wave[v], o.mode || 0, u, v, wait / half, trail, ...p1, pattern, ...p2, o.rv || 0], a + 8);
     // (a double, for JavaScript's own sums)
-    const c = D.calc; c[6 * i] = Math.sin(th); c[6 * i + 1] = ARCS.cruise(th) + d[a + 9]; c[6 * i + 2] = 2 + 2 * sm((th - 0.1) / 0.7);
+    const c = D.calc; c[6 * i] = Math.sin(th); c[6 * i + 1] = ARCS.cruise(th) + d[a + 9] % 1; c[6 * i + 2] = 2 + 2 * sm((th - 0.1) / 0.7);
   }
   // a route a plane may be seen on: once it has left an airport's own hills it stays well over the ground (the few that would
   // cut a corner of the Andes or the Himalaya on their way down are left to the lines)
