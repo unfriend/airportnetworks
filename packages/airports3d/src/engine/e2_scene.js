@@ -5,7 +5,7 @@
 // The globe's options (tools/engine/SPEC.md, "The globe parts"): explore mode's first view, [lat, lon, height over the
 // surface in radii, tilt, heading], where the story ends (timeline.json's last camera event); the heights a page's wheel
 // and a pinch allow; how near and far the globe comes in a headset. The rest of its look is the set's own
-const GLOBE = globeOptions({ explore: [27, 392, 3.2, 0, 0], zoom: [0.05, 5] });
+const GLOBE = globeOptions({ explore: [27, 392, 3.2, 0, 0], zoom: [0.1, 5] });
 //#use globeOptions globeShows globeXYZ globeLL globeKm globePose
 // The world's clock (seconds), for what moves by itself: the planes, the clouds, the sea. In the story it is the
 // recording's, not the story's own, which is stretched to the voice (up to eight times faster in one place than in

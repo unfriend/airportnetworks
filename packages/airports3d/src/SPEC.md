@@ -97,6 +97,19 @@ Closures: `NETGL` (`sets/routes.js`) keeps four texels an airport in `W.shut` (`
 turn that cuts it off, the share of its routes left after each quarter, and explore's from and to. `closed(bytes)` rewrites it
 once and the change then runs for 1.1 to 2.4 s of real time, the largest airports first.
 
+## The ground close up (`sets/near.js`, a page's only)
+
+Nearer than 0.62 radii to the place looked at, a page (never a headset, a phone or `W.xr`) fetches the tiles round it from
+`data/near/` (169 files, 9.9 MB for the whole Earth, 60 KB each on average; `src/data/bake_near.py`), three at a time, the nearest first, and draws
+them into a picture of 1792 x 1792 round that place (a texel 1.6 km in its middle). `earth.js`'s page program reads it through
+`nearAt` (colour, fall, shore, lights, light and sky) with the weight `uNear.w`; `real` there is how much of it a place has, and what
+is made up (gullies, fields, rock) gives way to it. The fine heights stand on a disc of 400 x 400 (`near.mesh`, the same
+program, `uDisc` 1; the coarse mesh is cut out under it, `NEAR_CUT`) and grow from 0.58 to 0.24 radii away (`uNear.y`): a height there is the
+coarse mesh's plus what the tile adds, and nothing is added round an airfield or at the disc's rim, so whatever stands on
+`W.gh` still does. A tile that fails leaves the ground as it is and is asked for again 10 s later. All of it is let go 25 s after the viewer has gone
+further than 0.75 radii, and with the story. Memory while it stands: about 100 MB on the graphics card. The nearest zoom is 0.1 radii: a texel is three and a half
+pixels there on a window 800 high.
+
 ## Budgets (a Quest 3 at 90 frames a second: 11.1 ms for both eyes; 72 is the floor)
 
 Known costs there: 1.5 ms per 100,000 triangles, 0.006 ms per shader operation over a whole eye layer, about 50 us of script
@@ -104,7 +117,7 @@ per drawn object, `discard` in a heavy program is dear, whole buffers sent each 
 not `PAGE`: at most 150,000 triangles, 30 draws, 1.5 ms of script a frame. Shares: earth 100,000 triangles and 3 draws;
 planes 18,000 and 5; ports 10,200 and 4 with the towers up (19,000 and 3 close to the ground: airfields and buildings, which
 give way to the towers; while closings run, their rings 16,000 and 1 more); routes 60,000 line segments when all show, 2 draws, and 9,500 triangles in 2 for Amsterdam's fan;
-life 8,000 and 5 (planes and life together never over 26,000; most seen in the story's views 16,200). On a page four times the triangles (the whole set 240,000 to 590,000, 13 to 24 draws).
+life 8,000 and 5 (planes and life together never over 26,000; most seen in the story's views 16,200). On a page four times the triangles (the whole set 240,000 to 590,000, 13 to 24 draws), and close to the ground 320,000 and 1 draw more for the near ground.
 
 ## Trying a part
 
