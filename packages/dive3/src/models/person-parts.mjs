@@ -8,10 +8,10 @@ import { surface } from '../../../../tools/forms/nets.mjs';
 import { sweep, loft } from '../../../../tools/forms/loft.mjs';
 import { sheet } from '../../../../tools/forms/sheet.mjs';
 import { build } from '../../../../tools/forms/bvh.mjs';
-import { head, headFrame } from './person-head.mjs';
+import { head, headFrame, browLine } from './person-head.mjs';
 import { A, B, FLOOR, lying, torso, landmarks, shoulders, collar, arm, tone, J, N1, vneck } from './person-body.mjs';
 import { legs, feet } from './person-pose.mjs';
-import { cut, join, whole, merge } from './person-make.mjs';
+import { cut, join, whole, merge, thin, ribbon, tie, hemShade } from './person-make.mjs';
 
 export const PART = { skin: 0, nail: 1, hair: 2, frame: 3, lens: 4, shirt: 5, shorts: 6, wool: 7, button: 8 };
 const worth = (m, fn) => { m.pig = new Float32Array(count(m)); for (let i = 0; i < count(m); i++) m.pig[i] = clamp(fn(at(m.pos, i), at(m.nrm, i), i) / 12); return m; };
@@ -25,44 +25,66 @@ function layHand(F, pose, place) {
 }
 export const POSE = {
   right: { pose: { incline: 11 }, k: 'right', bend: [-0.55, 0.05, -0.83], from: 0.48, place: { at: [-247, -80, FLOOR + 3], X: norm([-0.998, 0.06, 0]), Y: [0, 0, 1], Z: norm([0.06, 0.998, 0]) } },
-  left: (() => { const d = norm([-0.80, -0.60, 0.05]), Y = norm([0.03, 0.10, -1]), Z = mul(d, -1), X = norm(cross(Z, Y)); return { pose: { incline: 4, cell: 1.3, seed: 11, digits: Object.fromEntries([['index', 6], ['middle', 5], ['ring', 6], ['little', 8]].map(([k, b]) => [k, { bends: [b - 14, 12, 8] }])) }, k: 'left', bend: [0.93, 0.33, -0.12], from: 0.50, place: { at: [196, 815, -60], X, Y, Z } }; })(),
+  left: (() => { const d = norm([-0.80, -0.60, 0.05]), Y = norm([0.03, 0.10, -1]), Z = mul(d, -1), X = norm(cross(Z, Y)); return { pose: { incline: 4, cell: 1.3, seed: 11, digits: Object.fromEntries([['index', 6], ['middle', 5], ['ring', 6], ['little', 8]].map(([k, b]) => [k, { bends: [b - 14, 12, 8] }])) }, k: 'left', bend: [0.93, 0.33, -0.12], from: 0.50, place: { at: [160, 789, -74], X, Y, Z } }; })(),
 };
 export function armWith(F, k) {
   const q = POSE[k], h = layHand(F, q.pose, q.place), a = arm(k, h.end, h.stump, { from: q.from, bend: q.bend }); return { ...a, hand: h, k };
 }
+// what a triangle budget buys, part by part: the finest level is put together from these as they are (person.mjs)
+export const FINE = { handR: 4850, armR: 640, handL: 1200, armL: 640, leg: 620, foot: 2560, face: 6750, neck: 600, shell: 850, jumper: 1200 };
+const bare = m => { for (const c of ['uv', 'tan', 'cut', 'face']) delete m[c]; return m; };
+export const SLEEVE = { right: 0.63, left: 0.62 };   // where a sleeve ends, along the upper arm
+export const sleeveCut = (S, E, k) => { const d = norm(sub(E, S)), n = norm(add(d, k === 'right' ? [0.10, 0, 0.10] : [0, -0.05, 0.12])); return (p, u = SLEEVE[k]) => dot(sub(p, mad(S, sub(E, S), u)), n); };
 export function makeArm(F, k, cell = 1.9) {
-  const a = armWith(F, k), W = [a.up.P(a === null ? 0 : POSE[k].from), a.E, a.wrist], lo = [0, 1, 2].map(c => Math.min(...W.map(p => p[c])) - 64), hi = [0, 1, 2].map(c => Math.max(...W.map(p => p[c])) + 64); lo[2] = FLOOR - 4;
-  const m = whole(cut(surface(a.node, { box: [lo, hi], cell, lip: 3 }), p => (dist(p, a.hand.ring) < 90 ? 5 - dot(sub(p, a.hand.ring), a.hand.axis) : -9))[0]);   // (kept: beyond the ring, up the arm)
-  const crease = mix3(a.up.P(1), a.lo.P(0), 0.5), vein = noise3(61); paint(m, p => { const el = bell(dist(p, a.up.P(1, 34)) / 34), v = 0.5 * bell((vein(p[0] * 0.012, p[1] * 0.012, p[2] * 0.012) - 0.1) / 0.09); return { col: tone(p, { flush: 0.5 * el, vein: v * 0.6, light: 0.35 * bell(dist(p, crease) / 50) }), rough: 0.52, wet: 0.12, part: PART.skin, grain: 0, strength: 0.45 }; });
-  const edgeAt = a.up.P(k === 'right' ? 0.63 : 0.62); worth(m, p => 0.8 + 5 * bell(dot(sub(p, edgeAt), a.up.t) / 13) * (dist(p, edgeAt) < 75 ? 1 : 0)); const H = a.hand.make(), nail = H.kind.filter((v, i) => i % 4 === 0); worth(H, (p, N, i) => (k === 'right' ? (nail[i] ? 2.6 : 2.4) : 0.8)); H.uv = H.tan = H.cut = undefined; for (const c of ['uv', 'tan', 'cut', 'face']) delete H[c]; for (const c of ['tan', 'cut', 'uv']) delete m[c];
-  return join(m, H, a.hand.ring);
+  const a = armWith(F, k), W = [a.up.P(POSE[k].from), a.E, a.wrist], lo = [0, 1, 2].map(c => Math.min(...W.map(p => p[c])) - 64), hi = [0, 1, 2].map(c => Math.max(...W.map(p => p[c])) + 64), fine = cell < 3; lo[2] = FLOOR - 4;
+  const m = whole(cut(surface(a.node, { box: [lo, hi], cell, lip: 3 }), p => (dist(p, a.hand.ring) < 90 ? 5 - dot(sub(p, a.hand.ring), a.hand.axis) : -9))[0]), hem = sleeveCut(J(k, 'shoulder'), J(k, 'elbow'), k);   // (kept: beyond the ring, up the arm)
+  const crease = mix3(a.up.P(1), a.lo.P(0), 0.5), vein = noise3(61); paint(m, p => { const el = bell(dist(p, a.up.P(1, 34)) / 34), v = 0.5 * bell((vein(p[0] * 0.012, p[1] * 0.012, p[2] * 0.012) - 0.1) / 0.09); return { col: tone(p, { flush: 0.75 * el, vein: v * 0.6, light: 0.45 * bell(dist(p, crease) / 50), sunned: smooth(0.1, 0.5, dist(p, a.up.P(1)) / 100) }), rough: 0.52, wet: 0.12, part: PART.skin, grain: 0, strength: 0.45 }; });
+  bare(m); worth(m, p => 1 + 1.6 * bell(dist(p, a.lo.P(1)) / 40)); const H = bare(a.hand.make()), nail = v => H.kind[4 * v] === PART.nail; worth(H, (p, N, i) => (nail(i) ? 2.2 : 1 + 0.8 * bell((dot(sub(p, a.hand.ring), a.hand.axis) + 110) / 60)));
+  for (let i = 0; i < count(H); i++) if (nail(i)) { put(H.col, i, mix3(at(H.col, i), lin('#e6b496'), 0.45)); H.rough[i] = 0.34; H.kind[4 * i + 1] = 62; }
+  if (!fine) return join(m, H, a.hand.ring);
+  // the skin at the sleeve's edge in rows of its own, the rest thinned
+  const R = ribbon(m, hem, [-30, -12, -3, 3, 9, 18, 30], 30, a.up.t), rest = thin(cut(m, p => 35 - hem(p))[0], k === 'right' ? FINE.armR : FINE.armL);
+  return shaded(join(tie(R, rest), thin(H, k === 'right' ? FINE.handR : FINE.handL), a.hand.ring), hem);
 }
+// the shade a cloth's edge throws, kept in ao until the light multiplies it in (person.mjs)
+const shaded = (m, d) => { for (let i = 0; i < count(m); i++) m.ao[i] = hemShade(d(at(m.pos, i))); return m; };
 
 // ---- legs and feet
 const plane3 = (o, n) => p => dot(sub(p, o), n);
+export const LEGEND = { right: 0.60, left: 0.585 };   // where the shorts' legs end, along the thigh
+export const legCut = (th, k) => p => dot(sub(p, th.P(LEGEND[k])), norm(add(th.t, [0, 0, 0.08])));
 export function makeLeg(F, k, cell = 3.0, fine = 1.3) {
-  const L = legs()[k], ft = feet({ right: L, left: L })[k], j = ft.joint, node = lying(union(12, L.node, ft.node)), cutAt = L.sh.P(0.70), ax = L.sh.t, W = [L.th.P(0.4), L.K, L.N];
+  const L = legs()[k], ft = feet({ right: L, left: L })[k], node = lying(union(12, L.node, ft.node)), cutAt = L.sh.P(0.70), ax = L.sh.t, W = [L.th.P(0.4), L.K, L.N], good = cell < 5, hem = legCut(L.th, k);
   const lo = [0, 1, 2].map(c => Math.min(...W.map(p => p[c])) - 90), hi = [0, 1, 2].map(c => Math.max(...W.map(p => p[c])) + 90); lo[2] = FLOOR - 4;
-  const a = whole(cut(surface(lying(L.node), { box: [lo, hi], cell, lip: 2.5 }), plane3(mad(cutAt, ax, -2), ax))[0]), tip = ft.P(262, 10, 0), Q = [cutAt, tip, ft.P(0, 0, 0), ft.P(262, 0, 50), ft.P(230, 0, -55)], b0 = [0, 1, 2].map(c => Math.min(...Q.map(p => p[c])) - 42), b1 = [0, 1, 2].map(c => Math.max(...Q.map(p => p[c])) + 42); b0[2] = FLOOR - 4;
-  const b = whole(cut(surface(node, { box: [b0, b1], cell: fine, project: 1, lip: 3 }), p => -dot(sub(p, mad(cutAt, ax, 2)), ax))[0]);
-  const kn = L.th.P(0.985, 58), tw = ft.nails.map(n => mix3(n.p1, n.p2, 0.35)), sole = lin('#d8a084'); for (const m of [a, b]) {
-    paint(m, (p, N) => { const [X, Y, Z] = ft.L(p), low = m === b ? smooth(12, 2, Y) : 0, flush = 0.75 * bell(dist(p, kn) / 34) + (m === b ? 0.7 * bell(Math.hypot(X - 4, Y - 22, Z) / 30) + 0.55 * bell(dist(p, ft.P(196, 6, 28)) / 24) + 0.4 * Math.max(...tw.map(t => bell(dist(p, t) / 9))) + 0.35 * bell(dist(p, ft.P(62, 85, 30)) / 14) + 0.35 * bell(dist(p, ft.P(50, 72, -30)) / 14) : 0); const v = m === b ? bell((Z - 14 - 9 * Math.sin(X / 26)) / 3.2) * smooth(80, 110, X) * smooth(186, 160, X) * smooth(20, 34, Y) : 0; return { col: mix3(tone(p, { flush: Math.min(1, flush), vein: v }), sole, 0.6 * low), rough: mix(0.52, 0.62, low), wet: 0.12, part: PART.skin, grain: 0, strength: 0.45 }; });
-    worth(m, p => { if (m === a) { const e = L.th.P(k === 'right' ? 0.60 : 0.585); return 0.7 + 4 * bell(dot(sub(p, e), L.th.t) / 15) * (dist(p, e) < 115 ? 1 : 0); } const [X] = ft.L(p); return mix(1.1, 2.6, smooth(180, 215, X)); });
+  let a = whole(cut(surface(lying(L.node), { box: [lo, hi], cell, lip: 2.5 }), plane3(mad(cutAt, ax, -2), ax))[0]); const tip = ft.P(262, 10, 0), Q = [cutAt, tip, ft.P(0, 0, 0), ft.P(262, 0, 50), ft.P(230, 0, -55)], b0 = [0, 1, 2].map(c => Math.min(...Q.map(p => p[c])) - 42), b1 = [0, 1, 2].map(c => Math.max(...Q.map(p => p[c])) + 42); b0[2] = FLOOR - 4;
+  let b = whole(cut(surface(node, { box: [b0, b1], cell: fine, project: 1, lip: 3 }), p => -dot(sub(p, mad(cutAt, ax, 2)), ax))[0]);
+  const kn = L.th.P(0.985, 58), tw = ft.nails.map(n => mix3(n.p1, n.p2, 0.35)), sole = lin('#dba78c'); for (const m of [a, b]) {
+    paint(m, (p, N) => { const [X, Y, Z] = ft.L(p), low = m === b ? smooth(12, 2, Y) : 0, flush = 0.95 * bell(dist(p, kn) / 34) + (m === b ? 0.8 * bell(Math.hypot(X - 4, Y - 22, Z) / 30) + 0.5 * bell(dist(p, ft.P(196, 6, 28)) / 24) + 0.45 * Math.max(...tw.map(t => bell(dist(p, t) / 9))) + 0.35 * bell(dist(p, ft.P(62, 85, 30)) / 14) + 0.35 * bell(dist(p, ft.P(50, 72, -30)) / 14) : 0); const v = m === b ? bell((Z - 14 - 9 * Math.sin(X / 26)) / 3.2) * smooth(80, 110, X) * smooth(186, 160, X) * smooth(20, 34, Y) : 0; return { col: mix3(tone(p, { flush: Math.min(1, flush), vein: v, sunned: smooth(0, 120, hem(p)) * (1 - low) }), sole, 0.6 * low), rough: mix(0.52, 0.62, low), wet: 0.12, part: PART.skin, grain: 0, strength: 0.45 }; });
+    bare(m); worth(m, p => { if (m === a) return 1 + 0.6 * bell(dist(p, kn) / 60); const [X] = ft.L(p); return mix(1.1, 2.6, smooth(170, 205, X)); });
   }
-  const nails = ft.nails.map(n => toenail(ft, n)); nails.forEach(m => worth(m, () => 1.6)); for (const m of [a, b, ...nails]) for (const c of ['tan', 'cut', 'uv', 'face']) delete m[c]; return merge([join(a, b, cutAt), ...nails]);
+  const nails = good ? ft.nails.map(n => toenail(ft, n, build(b))) : [];
+  if (!good) return merge([join(a, b, cutAt)]);
+  const R = ribbon(a, hem, [-30, -12, -3, 3, 9, 18, 30], 38, L.th.t); a = thin(cut(a, p => 36 - hem(p))[0], FINE.leg); b = thin(b, FINE.foot);
+  return merge([shaded(join(tie(R, a), b, cutAt), hem), ...nails]);
 }
-function toenail(ft, n) {
-  const t = norm(sub(n.p2, n.p1)), u0 = sub(ft.P(0, 1, 0), ft.P(0, 0, 0)), u = norm(mad(u0, t, -dot(u0, t))), s = cross(t, u), r = n.r[2], L = r * 1.32, w = n.big ? 0.98 : 0.85, c = mad(n.p2, t, r * 0.02);
-  const m = sheet((x, y) => { const a = (x * 2 - 1) * w * (1 - 0.10 * Math.abs(y * 2 - 1) ** 3), z = y * L - L * 0.42, R = r * (z > r * 0.42 ? 1.045 - 0.10 * ((z / r) - 0.42) ** 2 : 1.045) - 0.55 * smooth(0.14, 0, y); return add(add(mad(c, t, z), mul(u, R * Math.cos(a) * 0.97)), mul(s, R * Math.sin(a) * 1.06)); }, { nu: n.big ? 10 : 6, nv: n.big ? 8 : 5, thick: 0.8, rimRows: 2 });
-  paint(m, (p, N, i) => { const y = m.uv[2 * i + 1]; return { col: mix3(mix3(lin('#dfa793'), lin('#efd3c5'), 0.6 * smooth(0.3, 0.15, y)), lin('#efe2d2'), smooth(0.86, 0.94, y)), rough: 0.26, wet: 0.45, part: PART.nail, grain: 0, strength: 0 }; }); return m;
+// a nail: a plate laid on the toe's own skin (B), 0.5 mm proud, its rim running down into the flesh; its free edge ends at the tip
+function toenail(ft, n, B) {
+  const t = norm(sub(n.p2, n.p1)), u0 = sub(ft.P(0, 1, 0), ft.P(0, 0, 0)), u = norm(mad(u0, t, -dot(u0, t))), s = cross(t, u), r = n.r[2], w = n.big ? 0.84 : 0.76, nu = n.big ? 8 : 6, nv = n.big ? 6 : 5, z0 = -0.50 * r, z1 = (n.big ? 0.80 : 0.72) * r, pos = [], T = [], uv = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const x = i / nu * 2 - 1, y = j / nv, rimd = i === 0 || i === nu || j === 0 || j === nv, a = x * w * (1 - 0.16 * Math.abs(2 * y - 1) ** 3), z = mix(z0, z1, y) - (0.16 * r * x * x) * (y > 0.5 ? 1 : -1) * Math.abs(2 * y - 1);
+    const o = mad(n.p2, t, z), d = add(mul(u, Math.cos(a)), mul(s, Math.sin(a))), q = mad(o, d, r * (n.big ? 2.0 : 1.45)), h = B.ray(q[0], q[1], q[2], -d[0], -d[1], -d[2], r * 3, false), p = h < r * 3 ? mad(q, d, -h) : B.closest(mad(o, d, r)).p; pos.push(...mad(p, d, rimd ? -0.9 : 0.55 + 0.35 * (n.big ? 1 : 0.6) * (1 - x * x))); uv.push(i / nu, y);
+  }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1; T.push(a, b, c + 1, a, c + 1, c); }
+  const m = mesh(pos, T); if (dot(at(m.nrm, Math.floor(nv / 2) * (nu + 1) + (nu >> 1)), u) < 0) { for (let i = 0; i < m.idx.length; i += 3) { const q = m.idx[i]; m.idx[i] = m.idx[i + 1]; m.idx[i + 1] = q; } for (let i = 0; i < m.nrm.length; i++) m.nrm[i] *= -1; }
+  paint(m, (p, N, i) => { const x = uv[2 * i] * 2 - 1, y = uv[2 * i + 1]; return { col: mix3(mix3(lin('#deaa93'), lin('#ecccba'), 0.6 * smooth(0.36, 0.2, y + 0.1 * x * x)), lin('#ead9c4'), smooth(0.80, 0.88, y + 0.02 * x * x)), rough: 0.36, wet: 0.24, part: PART.nail, grain: 0, strength: 0 }; }); return worth(bare(m), () => 1.6);
 }
 
 // ---- the head's skin with the neck and the open collar's chest
 export const chest = () => displace(union(24, torso(), ...shoulders()), (x, y, z) => -landmarks(x, y, z) - collar(x, y, z), 14);
 export function neckParts() {
   const { H } = FR, notch = A(0, 1392, 40), T = [roundCone(H([0, -38, -22]), A(0, 1470, -52), 50, 55), roundCone(A(0, 1470, -52), A(0, 1440, -48), 55, 60)];
-  const cords = [1, -1].map(s => roundCone(H([s * 58, -26, -20]), add(notch, [s * 14, 4, -9]), 15, 10)), throat = [roundCone(H([0, -92, 34]), add(notch, [0, 10, -10]), 21, 15), ellipsoid(mix3(H([0, -100, 30]), notch, 0.35), [FR.l, FR.c, FR.f], [10, 13, 10])];
-  return [union(15, union(24, ...T, ...throat), ...cords), chest()];
+  const cords = [1, -1].map(s => roundCone(H([s * 58, -26, -20]), add(notch, [s * 14, 4, -10]), 11.5, 8.5)), throat = [roundCone(H([0, -92, 34]), add(notch, [0, 10, -10]), 21, 15), ellipsoid(mix3(H([0, -100, 30]), notch, 0.35), [FR.l, FR.c, FR.f], [10, 13, 10])];
+  return [union(24, union(24, ...T, ...throat), ...cords), chest()];
 }
 export function headField() { return head(FR, neckParts()); }
 export function makeHead(F, cell = 1.08) {
@@ -73,67 +95,87 @@ export function makeHead(F, cell = 1.08) {
   let low = whole(cut(cut(surface(neck, { box: [[-120, 380, -140], [180, 680, 130]], cell: 2.8, project: 1, lip: 3 }), p => 1.5 + g(p))[0], p => 415 - p[1] + 0.12 * Math.abs(p[0] - 30))[0], 0.5); low = whole(cut(low, p => Math.hypot((p[0] - 30) / 1.0, (p[1] - 545)) - 128)[0], 0.5);
   // (under the cloth the skin draws in, or it would show through a fold)
   low = whole(cut(low, p => vneck(...p) - 34)[0], 0.5); for (let i = 0; i < count(low); i++) { const p = at(low.pos, i), k = smooth(3, 16, vneck(...p)) * smooth(565, 545, p[1]); if (k) put(low.pos, i, mad(p, at(low.nrm, i), -7 * k)); }
-  const m = join(up, low, o);
-  paint(m, p => { const r = hd.paint(p), q = FR.L(p), nk = smooth(-88, -112, q[1]) * smooth(60, 30, q[2]) + smooth(560, 540, p[1]); const c = nk > 0 ? mix3(r.col, tone(p, { flush: 0.25 * bell((p[1] - 500) / 50), light: 0.2 }), clamp(nk)) : r.col; const under = hair.inside(p) ? smooth(-5, 7, hair.above(...q)) : 0; return { col: mix3(c, lin('#3a261b'), 0.85 * under), rough: r.rough, wet: r.wet * (1 - under), part: PART.skin, grain: 0, strength: 0.45 }; });
-  worth(m, p => { const r = hd.paint(p); return p[1] < 560 ? 0.6 : r.keep; }); for (const c of ['tan', 'cut', 'uv']) delete m[c]; return m;
+    const dress = m => { paint(m, p => { const r = hd.paint(p), q = FR.L(p), nk = smooth(-88, -112, q[1]) * smooth(60, 30, q[2]) + smooth(560, 540, p[1]); const c = nk > 0 ? mix3(r.col, tone(p, { flush: 0.25 * bell((p[1] - 500) / 50), light: 0.2 }), clamp(nk)) : r.col; const under = hair.inside(p) ? smooth(-5, 7, hair.above(...q)) : 0; return { col: mix3(c, lin('#3a261b'), 0.85 * under), rough: r.rough, wet: r.wet * (1 - under), part: PART.skin, grain: 0, strength: 0.45 }; });
+    worth(m, p => { const r = hd.paint(p); return p[1] < 560 ? 0.6 : r.keep; }); for (let i = 0; i < count(m); i++) { const p = at(m.pos, i), v = vneck(...p); m.ao[i] = 1 - 0.42 * Math.exp(-Math.max(0, -v) / 9) * smooth(604, 574, p[1]) - 0.25 * smooth(0, 14, v) * smooth(604, 574, p[1]); } return bare(m); };
+  if (cell > 2) return join(dress(up), dress(low), o); return join(thin(dress(up), FINE.face), thin(dress(low), FINE.neck), o);
 }
 
 // ---- the hair: where it begins, which way it falls, a dark under-shell, and locks laid along it
 export function hairline(hd) {
-  const K = [[0, 74], [0.30, 73], [0.52, 64], [0.74, 47], [0.95, 26], [1.10, 6], [1.22, -4], [1.33, 14], [1.44, 30], [1.72, 34], [1.95, 18], [2.18, -26], [2.6, -62], [Math.PI, -68]], rag = noise3(53), rag2 = noise3(57);
+  const K = [[0, 74], [0.30, 73], [0.52, 64], [0.74, 47], [0.95, 28], [1.10, 12], [1.20, 6], [1.31, 24], [1.42, 41], [1.74, 43], [1.95, 28], [2.10, 0], [2.28, -36], [2.6, -62], [Math.PI, -68]], rag = noise3(53), rag2 = noise3(57);
   const at0 = f => { const a = Math.min(Math.PI, Math.abs(f)); let i = 1; while (a > K[i][0]) i++; const t = (a - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return mix(K[i - 1][1], K[i][1], t * t * (3 - 2 * t)); };
   const above = (x, y, z) => { const f = Math.atan2(x, z); return y - at0(f) - (x > 0 && Math.abs(f) < 0.6 ? 3 : 0) - 2.2 * rag(x * 0.18, y * 0.18, z * 0.18) - 3.2 * rag2(x * 0.055, y * 0.055, z * 0.055); };
   return { above, at0, inside: p => { const q = FR.L(p); return Math.hypot(q[0], q[2] + 8) > 20 || q[1] > 60; } };
 }
-export function makeHair(F, { cell = 2.0, locks = 420 } = {}) {
+export function makeHair(F, { cell = 2.0, locks = 230 } = {}) {
   const hd = headField(), hl = hairline(hd), cr = hd.cranium, { H, L, D } = FR, whorl = [16, 96, -62], C0 = [0, 30, -9], fz = hd.cranF, nz = noise3(31), n2 = noise3(77), r = rng(20261222);
-  // away from the whorl; over the forehead swept to the right of a parting; down the sides and the back; wavy; and with the ground's pull
+  // away from the whorl; over the forehead swept to the right of a parting; down the sides and the back; with the ground's pull; and
+  // in waves, the same for neighbours, so that the hair lies in masses
   const g = norm([dot([0, 0, -1], FR.l), dot([0, 0, -1], FR.c), dot([0, 0, -1], FR.f)]);
-  const flow = q => { const n = norm(sub(q, C0)), d = sub(q, whorl), tan = v => mad(v, n, -dot(v, n)), top = smooth(28, 78, q[1]) * smooth(-30, 40, q[2]), part = q[0] > 22 ? 1 : -1; let v = mul(norm(tan(d)), 1.0); v = add(v, mul(tan([part * 1.15, 0, 0.25]), top)); v = add(v, mul(tan([0, -1, -0.10]), 1.1 * smooth(62, 18, q[1]))); v = add(v, mul(tan(g), 0.45)); const w = 0.55 * nz(q[0] * 0.035, q[1] * 0.035, q[2] * 0.035); v = norm(v); return norm(add(v, mul(cross(n, v), w))); };
-  const thick = (x, y, z) => { const q = L([x, y, z]), h = hl.above(...q); return 1.2 + 6.8 * smooth(-1, 26, h); };
+  const flow = q => { const n = norm(sub(q, C0)), d = sub(q, whorl), tan = v => mad(v, n, -dot(v, n)), top = smooth(28, 78, q[1]) * smooth(-30, 40, q[2]), part = smooth(18, 27, q[0]) * 2 - 1; let v = mul(norm(tan(d)), 1.0); v = add(v, mul(tan([-part * 1.35, 0, 0.25]), -top)); v = add(v, mul(tan([0, -1, -0.10]), 1.1 * smooth(62, 18, q[1]))); v = add(v, mul(tan(g), 0.45)); v = norm(v); const w = 0.45 * nz(q[0] * 0.028, q[1] * 0.028, q[2] * 0.028) + 0.62 * Math.sin(0.105 * (dot(q, [0.3, -0.9, 0.3]) + 0.5 * q[0]) + 2.6 * n2(q[0] * 0.02, q[1] * 0.02, q[2] * 0.02)); return norm(add(v, mul(cross(n, v), w))); };
+  const partAt = q => bell((q[0] - 22.5) / 3.6) * smooth(66, 82, q[1]) * smooth(-34, -10, q[2]);   // the parting: a shallow furrow
+  const thick = (x, y, z) => { const q = L([x, y, z]), h = hl.above(...q); return 1.4 + 7.4 * smooth(-1, 24, h) - 4.4 * partAt(q); };
   const line = custom((x, y, z) => { const q = L([x, y, z]), R = Math.hypot(q[0], q[2] + 8); return mix(-40, -hl.above(...q) / 2.2, smooth(18, 34, R)); }, FR.O, 1e9, 'hair', 2.5);
-  const ears = hd.ears.map(e => ellipsoid(add(e.o, add(mul(e.eu, 4), add(mul(e.eb, 14), mul(e.en, 6)))), [e.eu, e.eb, e.en], [37, 22, 17]));
-  const strand = (x, y, z) => { const q = L([x, y, z]), f = flow(q), n = norm(sub(q, C0)), s = cross(f, n), a = dot(q, s) * 0.30, b = dot(q, f) * 0.03; return -1.5 * (1 - Math.abs(nz(a, b, 3))) * smooth(0, 18, hl.above(...q)); };
-  const shellF = diff(5, inter(3, displace(offset(cr, thick, 7), strand, 1.8), line), union(0, ears));
-  let shell = surface(shellF, { box: [[-140, 600, -140], [230, 870, 190]], cell, lip: 3.2 }); shell = whole(cut(shell, p => (fz(...p) < 0.9 ? 1 : -1))[0], 0.3);   // (its inner side is never seen)
-  const base = lin('#22140d'), warm = lin('#4a2f1e'), sk = compile(shellF), skin = compile(hd.node); paint(shell, p => { const q = L(p), h = hl.above(...q); return { col: mul(mix3(base, warm, 0.14 + 0.16 * nz(q[0] * 0.2, q[1] * 0.05, q[2] * 0.2)), 0.8), rough: 0.55, wet: 0.10, part: PART.hair, grain: 2, strength: 0.3 }; }); worth(shell, () => 0.35);
-  // the locks: strips of four rows, edges sunk in the shell, a crest along the middle, the tip a point
-  const pos = [], nrm = [], col = [], tan = [], T = [], drop = (q, up) => { let p = H(q); for (let i = 0; i < 6; i++) { const d = Math.min(sk(...p), skin(...p)), e = 0.5, G = norm([0, 1, 2].map(k => { const a = p.slice(), b = p.slice(); a[k] += e; b[k] -= e; return Math.min(sk(...a), skin(...a)) - Math.min(sk(...b), skin(...b)); })); p = mad(p, G, clamp(up - d, -6, 6)); if (i === 5) return [p, G]; } };
-  const lock = (q0, len, wide, up, tint, wave) => {
-    const rows = 5, path = []; let q = q0; const n = 14; for (let i = 0; i <= n; i++) { path.push(q); const f = flow(q), nn = norm(sub(q, C0)); q = add(q, mul(norm(add(f, mul(cross(nn, f), wave * Math.sin(i * 0.62 + q0[0])))), len / n)); }
-    const b0 = pos.length / 3, pts = Array.from({ length: rows }, (_, j) => { const u = j / (rows - 1); return drop(path[Math.round(u * n)], up * Math.sin(Math.PI * clamp(0.15 + 0.85 * u) * 0.92) + 0.4); });
-    pts.forEach(([p, G], j) => { const u = j / (rows - 1), a = pts[Math.max(0, j - 1)][0], b = pts[Math.min(rows - 1, j + 1)][0], t = norm(sub(b, a)), s = norm(cross(G, t)), w = wide * 0.5 * [0.5, 1, 0.95, 0.62, 0][j], c = mul(mix3(base, warm, 0.18 + 0.75 * tint * (0.45 + 0.55 * u)), 0.8 + 0.5 * tint); const put1 = (x, e, N) => { pos.push(...mad(mad(p, s, x), G, e)); nrm.push(...norm(N)); tan.push(...t); };
-      if (j === rows - 1) { put1(0, 0, G); col.push(...c); return; } put1(-w, -1.9 - up * 0.35, add(G, mul(s, -1.0))); put1(0, 0.6, G); put1(w, -1.9 - up * 0.35, add(G, mul(s, 1.0))); col.push(...mul(c, 0.62), ...mul(c, 1.12), ...mul(c, 0.72)); });
-    for (let j = 0; j < rows - 1; j++) { const a = b0 + 3 * j; if (j < rows - 2) for (const k of [0, 1]) T.push(a + k, a + k + 1, a + k + 4, a + k, a + k + 4, a + k + 3); else T.push(a, a + 1, a + 3, a + 1, a + 2, a + 3); }
+  const ears = hd.ears.map(e => ellipsoid(add(e.o, add(mul(e.eu, 5), add(mul(e.eb, 15), mul(e.en, 8)))), [e.eu, e.eb, e.en], [40, 25, 22])), inEar = p => hd.ears.some(e => { const [u, v, n] = e.L(p); return Math.hypot((u - 5) / 39, (v - 13) / 25) < 1 && n > -14; });
+  // the shell carries the masses: broad waved clumps, sharp furrows between them
+  const strand = (x, y, z) => { const q = L([x, y, z]), f = flow(q), n = norm(sub(q, C0)), s = cross(f, n), a = dot(q, s) * 0.085, b = dot(q, f) * 0.012, c = Math.abs(nz(a, b, 3)), e = Math.abs(nz(a * 2.7, b * 2, 9)); return (2.6 * (Math.exp(-c * 7) - 0.35) + 0.8 * Math.exp(-e * 8)) * smooth(0, 14, hl.above(...q)); };
+  const shellF = diff(5, inter(3, displace(offset(cr, thick, 7), strand, 3.6), line), union(0, ears));
+  let shell = surface(shellF, { box: [[-140, 600, -140], [230, 870, 190]], cell, lip: 3.2 }); shell = whole(cut(shell, p => (fz(...p) < 0.9 ? 1 : -1))[0], 0.3); shell = whole(cut(shell, p => { const q = L(p); return Math.hypot(q[0], q[2] + 8) > 34 ? -4 - hl.above(...q) : -9; })[0], 0.3);   // (its inner side is never seen)
+  const base = lin('#20120b'), warm = lin('#4a3020'), sk = compile(shellF), skin = compile(hd.node); paint(shell, p => { const q = L(p), k = clamp(strand(...p) / 2.0, -0.6, 1); return { col: mul(mix3(warm, base, clamp(0.62 + 0.45 * k)), 0.72 - 0.15 * partAt(q)), rough: 0.55, wet: 0.08, part: PART.hair, grain: 0, strength: 0 }; }); worth(shell, () => 0.35); shell = thin(shell, FINE.shell);
+  // the locks: broad strips lying almost flat, their edges in the shell, a rounded back, a tip that is drawn in
+  const pos = [], nrm = [], col = [], tan = [], T = [], near = (...q) => Math.min(sk(...q), skin(...q)), drop = (p0, up) => { let p = p0; for (let i = 0; i < 5; i++) { const d = near(...p), e = 0.8, G = norm([0, 1, 2].map(k => { const a = p.slice(), b = p.slice(); a[k] += e; b[k] -= e; return near(...a) - near(...b); })); p = mad(p, G, clamp(up - d, -6, 6)); if (i === 4) return [p, G]; } };
+  const lock = (q0, len, wide, up, tint, fine) => {
+    const rows = 6, path = [q0], n = 20; let q = q0; for (let i = 0; i < n; i++) { q = add(q, mul(flow(q), len / n)); const o = sub(q, C0), R = Math.hypot(...o); q = add(C0, mul(o, (Math.hypot(...sub(q0, C0)) * 0.35 + R * 0.65) / R)); if (inEar(H(q)) || (q[2] > 0 && hl.above(...q) < (Math.abs(q[0]) > 46 ? -5 : -22))) break; path.push(q); } if (path.length < 9) return false;
+    const b0 = pos.length / 3, m = path.length - 1, U = [0, 0.18, 0.40, 0.63, 0.84, 1], pts = U.map(u => drop(H(path[Math.round(u * m)]), up * (0.25 + 0.75 * Math.sin(Math.PI * clamp(0.12 + 0.80 * u)))));
+    for (let q = 0; q < 2; q++) for (let j = 1; j < rows - 1; j++) pts[j][1] = norm(add(mul(pts[j][1], 2), add(pts[j - 1][1], pts[j + 1][1])));
+    pts.forEach(([p, G], j) => {
+      const u = U[j], a = pts[Math.max(0, j - 1)][0], b = pts[Math.min(rows - 1, j + 1)][0], t = norm(sub(b, a)), s = norm(cross(G, t)), w = wide * 0.5 * [0.55, 0.92, 1, 0.86, 0.52, 0.10][j], c = mul(mix3(base, warm, clamp(0.30 + 0.60 * tint * (0.5 + 0.6 * u) + 0.12 * nz(p[0] * 0.05, p[1] * 0.05, p[2] * 0.05))), 0.85 + 0.35 * tint), put1 = (P, N) => { pos.push(...P); nrm.push(...norm(N)); tan.push(...t); };
+      const side = k => { const e = drop(mad(p, s, k * w), fine ? -0.3 : -0.7)[0], v = sub(e, p); return norm(add(mul(G, 0.62), add(mul(s, k * 0.78), mul(v, 0)))).concat(e); }, l = side(-1), o = side(1);
+      put1(l.slice(3), l.slice(0, 3)); put1(p, G); put1(o.slice(3), o.slice(0, 3)); col.push(...mul(c, 0.58), ...mul(c, 1.12), ...mul(c, 0.66));
+    });
+    for (let j = 0; j < rows - 1; j++) { const a = b0 + 3 * j; for (const k of [0, 1]) T.push(a + k, a + k + 1, a + k + 4, a + k, a + k + 4, a + k + 3); } return true;
   };
-  // roots spread evenly over the scalp, those near its edge finer, so that the hairline ends in points
-  let tries = 0, made = 0; const R0 = []; for (let i = 0; made < locks && tries < 9000; tries++, i++) {
-    const u = 1 - 2 * r(), a = TAU * r(), d = [Math.sqrt(1 - u * u) * Math.cos(a), u, Math.sqrt(1 - u * u) * Math.sin(a)]; let lo = 40, hi = 130; for (let k = 0; k < 16; k++) { const md = (lo + hi) / 2; if (fz(...H(add(C0, mul(d, md)))) < 0) lo = md; else hi = md; }
-    const q = add(C0, mul(d, lo)), h = hl.above(...q); if (h < 2 || hd.ears.some(e => { const [x, y, z] = e.L(H(q)); return Math.hypot((x - 4) / 34, (y - 14) / 20) < 1; })) continue; if (dot(D(norm(sub(q, C0))), [0, 0, -1]) > 0.72 && r() < 0.75) continue;   // (few under the head)
-    const edge = 1 - smooth(4, 24, h), near = R0.some(e => dist(e, q) < mix(7.0, 4.4, edge)); if (near) continue; R0.push(q); made++;
-    lock(q, mix(mix(48, 82, r()), mix(14, 28, r()), edge), mix(mix(6.5, 10.5, r()), mix(3.4, 5.6, r()), edge), mix(mix(2.2, 5, r()), 1.0, edge), r(), 0.75 * (r() - 0.4));
+  // roots: a ring about the whorl, then spread evenly over the scalp, those near its edge finer, so that the hairline ends in points
+  const onto = d => { let lo = 40, hi = 130; for (let k = 0; k < 16; k++) { const md = (lo + hi) / 2; if (fz(...H(add(C0, mul(d, md)))) < 0) lo = md; else hi = md; } return add(C0, mul(d, lo)); }, R0 = []; let tries = 0, made = 0;
+  { const w = norm(sub(whorl, C0)), a = norm(cross(w, [0, 1, 0.2])), b = cross(w, a); for (let i = 0; i < 10; i++) { const t = (i + 0.3 * r()) / 10 * TAU, q = onto(norm(add(w, add(mul(a, 0.09 * Math.cos(t)), mul(b, 0.09 * Math.sin(t)))))); if (lock(q, mix(48, 62, r()), mix(12, 16, r()), 2.0, r(), false)) { R0.push(q); made++; } } }
+  for (const [x, o] of [[17.5, 0], [27.5, 5]]) for (let z = 58 - o; z > -44; z -= 11.5) { const q = onto(norm([x, 78, z + 9])); if (hl.above(...q) > 2 && lock(q, mix(50, 70, r()), mix(14, 18, r()), 1.8, r(), false)) { R0.push(q); made++; } }   // both sides of the parting
+  for (; made < locks && tries < 6000; tries++) {
+    const u = 1 - 2 * r(), a = TAU * r(), q = onto([Math.sqrt(1 - u * u) * Math.cos(a), u, Math.sqrt(1 - u * u) * Math.sin(a)]), h = hl.above(...q); if (h < 2.5 || inEar(H(q))) continue; if (dot(D(norm(sub(q, C0))), [0, 0, -1]) > 0.72 && r() < 0.8) continue;   // (few under the head)
+    const edge = 1 - smooth(5, 24, h), front = edge * smooth(20, 50, q[2]); if (R0.some(e => dist(e, q) < mix(16.4, 9.8, edge))) continue;
+    if (!lock(q, mix(mix(50, 74, r()), mix(20, 32, r()), Math.max(edge, front)), mix(mix(14, 20, r()), mix(7.5, 10.5, r()), edge), mix(mix(1.5, 2.8, r()), 1.0, edge), r(), edge > 0.5)) continue; R0.push(q); made++;
   }
-  const m = mesh(pos, T, { nrm, col, tan }); let f = 0; { const p = [0, 1, 2].map(k => at(m.pos, T[k])), N = cross(sub(p[1], p[0]), sub(p[2], p[0])); f = dot(N, at(m.nrm, T[0])); } if (f < 0) for (let i = 0; i < m.idx.length; i += 3) { const t = m.idx[i]; m.idx[i] = m.idx[i + 1]; m.idx[i + 1] = t; }
-  paint(m, () => ({ rough: 0.50, wet: 0.10, part: PART.hair, grain: 2, strength: 0.25 })); worth(m, (p, N, i) => (Math.floor(i / 13) % 3 ? 3 : 3.8)); m.locks = made; for (const c of ['uv', 'cut']) delete shell[c]; if (!shell.tan) { shell.tan = new Float32Array(3 * count(shell)); for (let i = 0; i < count(shell); i++) shell.tan.set(D(flow(L(at(shell.pos, i)))), 3 * i); }
-  return { shell, locks: m };
+  const m = mesh(pos, T, { nrm, col, tan }); { const p = [0, 1, 2].map(k => at(m.pos, T[k])), N = cross(sub(p[1], p[0]), sub(p[2], p[0])); if (dot(N, at(m.nrm, T[1])) < 0) for (let i = 0; i < m.idx.length; i += 3) { const t = m.idx[i]; m.idx[i] = m.idx[i + 1]; m.idx[i + 1] = t; } }
+  paint(m, () => ({ rough: 0.52, wet: 0.09, part: PART.hair, grain: 0, strength: 0 })); worth(m, (p, N, i) => (Math.floor(i / 18) % 3 ? 3 : 3.8)); m.locks = made; return { shell: bare(shell), locks: bare(m) };
+}
+// the brows: short flat hairs lying outwards along each brow, over its darker ground (person-head.mjs)
+export function makeBrows() {
+  const hd = headField(), f = compile(hd.node), r = rng(77), { H, D } = FR, pos = [], T = [], col = [], c0 = lin('#4a2f1e');
+  const drop = (p, up) => { let q = p; const n = FR.f; for (let i = 0; i < 6; i++) q = mad(q, n, up - f(...q)); return q; };
+  for (const s of [1, -1]) for (let i = 0; i < 46; i++) {
+    const u = (i + r()) / 46, [x, y] = browLine(u, s), w = 3.2 * (1 - 0.75 * u * u), e = (r() * 2 - 1), a = [x, y + e * w * 0.8, 96], rise = mix(1.0, -0.55, u) - 0.5 * e, l = mix(6.5, 8.5, r()) * (1 - 0.25 * u), d = norm([s * 1, rise, 0]), p0 = drop(H(a), 0.15), p1 = drop(H(add(a, mul(d, l * 0.5))), 0.9), p2 = drop(H(add(a, mul(d, l))), 0.35), t = norm(cross(D(d), FR.f)), q = pos.length / 3;
+    for (const [p, k] of [[p0, 0.4], [p1, 0.62]]) pos.push(...mad(p, t, k), ...mad(p, t, -k)); pos.push(...p2); T.push(q, q + 2, q + 1, q + 1, q + 2, q + 3, q + 2, q + 4, q + 3); const k = 0.75 + 0.6 * r(); for (let j = 0; j < 5; j++) col.push(...mul(c0, k));
+  }
+  const m = mesh(pos, T, { col }); for (let f0 = 0; f0 < T.length; f0 += 3) { const [a, b, c] = [0, 1, 2].map(k => at(m.pos, m.idx[f0 + k])); if (dot(cross(sub(b, a), sub(c, a)), FR.f) < 0) { const t = m.idx[f0]; m.idx[f0] = m.idx[f0 + 1]; m.idx[f0 + 1] = t; } } for (let i = 0; i < count(m); i++) put(m.nrm, i, norm(add(FR.f, mul(D([Math.sign(FR.L(at(m.pos, i))[0]), 0, 0]), 0.35))));
+  paint(m, () => ({ rough: 0.7, wet: 0.03, part: PART.hair, grain: 0, strength: 0 })); return worth(bare(m), () => 2.4);
 }
 
 // ---- the sunglasses, in the head's frame, then in P
 export function makeGlasses(F) {
-  const { H, D } = FR, out = [], wrap = (x, y) => 98.5 - x * x / 176 - 0.10 * (y - 6), mid = s => [s * 32, 5.5], black = lin('#17120f'), amber = lin('#5a3115');
-  const outline = (s, a, k = 1) => { const c = Math.cos(a), si = Math.sin(a), e = 2 / 2.9, x = 25.0 * Math.sign(c) * Math.abs(c) ** e, y = 20.5 * Math.sign(si) * Math.abs(si) ** e * (1 - 0.10 * c), m = mid(s); return [m[0] + s * x * k, m[1] + (y + 1.6 * Math.max(0, c) * (si > 0 ? 1 : 0)) * k]; };
-  const at3 = (x, y, up = 0) => H([x, y, wrap(x, y) + up]), nAt = (x, y) => D(norm([x / 88, 0.10, 1]));
+  const { H, D } = FR, out = [], wrap = (x, y) => 98.5 - x * x / 176 - 0.10 * (y - 6), mid = s => [s * 32, 5.5], black = lin('#17120f'), amber = lin('#5a3115'), cr = headField().cranF;
+  const outline = (s, a, k = 1) => { const c = Math.cos(a), si = Math.sin(a), e = 2 / 2.55, x = 25.0 * Math.sign(c) * Math.abs(c) ** e, y = 20.5 * Math.sign(si) * Math.abs(si) ** e * (1 - 0.10 * c), m = mid(s); return [m[0] + s * x * k, m[1] + (y + 1.6 * Math.max(0, c) * (si > 0 ? 1 : 0)) * k]; };
+  const at3 = (x, y, up = 0) => H([x, y, wrap(x, y) + up]), nAt = (x, y) => D(norm([x / 88, 0.10, 1])), turned = m => { for (let i = 0; i < m.idx.length; i += 3) { const t = m.idx[i]; m.idx[i] = m.idx[i + 1]; m.idx[i + 1] = t; } for (let i = 0; i < m.nrm.length; i++) m.nrm[i] *= -1; return m; };
   for (const s of [1, -1]) {
-    const n = 40, ring = Array.from({ length: n }, (_, i) => { const [x, y] = outline(s, i / n * TAU); return [x, y]; }), pts = ring.map(q => at3(...q));
-    out.push([rim(pts, ring.map(q => nAt(...q)), 2.1, 2.3, 6), 'frame']);
-    const lens = loft({ rows: [0, 0.35, 0.7, 0.93, 1], sides: 28, at: (t, a) => { const [x, y] = outline(s, a, t * 0.985), m = mid(s), d = (x - m[0]) ** 2 + (y - m[1]) ** 2; return at3(x, y, 1.1 - d / 420); } }); const c = nAt(...mid(s)); if (dot(at(lens.nrm, 0), c) < 0) { for (let i = 0; i < lens.idx.length; i += 3) { const t = lens.idx[i]; lens.idx[i] = lens.idx[i + 1]; lens.idx[i + 1] = t; } for (let i = 0; i < lens.nrm.length; i++) lens.nrm[i] *= -1; } out.push([lens, 'lens']);
-    const back = moved(lens, p => mad(p, c, -1.8)); for (let i = 0; i < back.idx.length; i += 3) { const t = back.idx[i]; back.idx[i] = back.idx[i + 1]; back.idx[i + 1] = t; } for (let i = 0; i < back.nrm.length; i++) back.nrm[i] *= -1; out.push([back, 'lens']);
-    const hx = s * 59.5, tp = [[hx - s * 1, 17, wrap(hx, 17) - 0.5], [s * 69.5, 17.5, wrap(hx, 17) - 6], [s * 75.5, 17.5, 60], [s * 78.0, 18.5, 30], [s * 77, 21, 4], [s * 73.5, 17, -9], [s * 70, 2, -19], [s * 68.0, -10, -22]].map(H);
-    out.push([sweep(tp, { sides: 6, rows: 14, section: (u, a) => [(u < 0.16 ? 2.7 : 2.0) * Math.cos(a) * (1 - 0.25 * smooth(0.7, 1, u)), (u < 0.16 ? 3.6 : 2.3) * Math.sin(a)], up: D([1, 0, 0]) }), 'frame']);
+    const n = 44, ring = Array.from({ length: n }, (_, i) => outline(s, i / n * TAU)), pts = ring.map(q => at3(...q));
+    out.push([rim(pts, ring.map(q => nAt(...q)), 2.0, 2.2, 5), 'frame']);
+    const plate = (rows, up) => { const m = loft({ rows, sides: n, at: (t, a) => { const [x, y] = outline(s, a, t * 0.985), q = mid(s), d = (x - q[0]) ** 2 + (y - q[1]) ** 2; return at3(x, y, up - d / 420); } }); for (let i = 0; i < count(m); i++) { const [x, y] = FR.L(at(m.pos, i)), q = mid(s); put(m.nrm, i, D(norm([x / 88 + (x - q[0]) / 210, 0.10 + (y - q[1]) / 210, 1]))); } const v = [0, 1, 2].map(k => at(m.pos, m.idx[k + 3 * n])); if (dot(cross(sub(v[1], v[0]), sub(v[2], v[0])), FR.f) < 0) for (let i = 0; i < m.idx.length; i += 3) { const t = m.idx[i]; m.idx[i] = m.idx[i + 1]; m.idx[i + 1] = t; } return m; };
+    out.push([plate([0, 0.55, 1], 1.1), 'lens'], [turned(plate([0, 1], -0.7)), 'lens']);
+    // an arm: from the hinge along the temple, over the ear's root, down behind the ear
+    const off = (y, z, d) => { let x = s * 70; for (let i = 0; i < 12; i++) x += s * (d - cr(...H([x, y, z]))); return [x, y, z]; }, hx = s * 59.5, e = (s > 0 ? 1 : 0), tp = [[hx - s * 1, 17, wrap(hx, 17) - 0.5], [s * 68, 17.5, wrap(hx, 17) - 7], off(18.5, 55, 5.4), off(21, 32, 4.4), off(25, 12, 4.2), off(27, -2, 4.0), off(22, -16, 3.4), off(6, -27, 3.2), off(-8, -30, 3.6)].map(H); void e;
+    out.push([sweep(tp, { sides: 5, rows: 12, section: (u, a) => [(u < 0.14 ? 2.6 : 1.7) * Math.cos(a) * (1 - 0.25 * smooth(0.7, 1, u)), (u < 0.14 ? 3.6 : 2.5) * Math.sin(a)], up: D([1, 0, 0]) }), 'frame']);
     out.push([sweep([[s * 9.4, 1, wrap(9, 1) - 0.5], [s * 8.8, -3, 93.0], [s * 8.8, -8, 92.2]].map(H), { sides: 6, rows: 3, section: (u, a) => [1.0 * Math.cos(a) + 0, 2.7 * Math.sin(a) * smooth(-0.3, 0.5, u)], up: D([1, 0, 0]) }), 'frame']);   // the pad on the nose's side
   }
-  out.push([sweep([[-9.6, 13, wrap(9.6, 13)], [0, 16.2, wrap(0, 16) + 1.2], [9.6, 13, wrap(9.6, 13)]].map(H), { sides: 7, rows: 6, section: (u, a) => [2.2 * Math.cos(a), 2.6 * Math.sin(a)], up: D([0, 0, 1]) }), 'frame']);
-  return merge(out.map(([m, w]) => { for (const c of ['uv', 'cut', 'face']) delete m[c]; paint(m, p => (w === 'lens' ? { col: lin('#1a1c20'), rough: 0.10, wet: 1, part: PART.lens, grain: 0, strength: 0 } : { col: mix3(black, amber, 0.35 * smooth(-0.1, 0.5, N1(p[0] * 0.09, p[1] * 0.09, p[2] * 0.09))), rough: 0.24, wet: 0.7, part: PART.frame, grain: 0, strength: 0 })); return worth(m, () => (w === 'lens' ? 1.5 : 1.4)); }));
+  out.push([sweep([[-9.6, 13, wrap(9.6, 13)], [0, 16.2, wrap(0, 16) + 1.2], [9.6, 13, wrap(9.6, 13)]].map(H), { sides: 7, rows: 6, section: (u, a) => [2.0 * Math.cos(a), 2.4 * Math.sin(a)], up: D([0, 0, 1]) }), 'frame']);
+  return merge(out.map(([m, w]) => { bare(m); paint(m, p => (w === 'lens' ? { col: lin('#1a1c20'), rough: 0.10, wet: 1, part: PART.lens, grain: 0, strength: 0 } : { col: mix3(black, amber, 0.35 * smooth(-0.1, 0.5, N1(p[0] * 0.09, p[1] * 0.09, p[2] * 0.09))), rough: 0.24, wet: 0.7, part: PART.frame, grain: 0, strength: 0 })); return worth(m, () => (w === 'lens' ? 1.5 : 1.4)); }));
 }
 // a closed wire about a ring of points: wide along the ring's plane, deep along its normal
 function rim(P, N, wide, deep, sides) {

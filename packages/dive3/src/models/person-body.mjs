@@ -27,15 +27,15 @@ export const trunkD = (x, y, z, grow = 0) => {
 };
 // what shows on it: named bumps, millimetres outwards; nothing within the window's reach
 export const landmarks = (x, y, z) => {
-  const a = x - 30, h = y + 877, q = Math.abs(a), s = a < 0 ? -1 : 1; if (z < -20) return 0; let v = 0;
+  const a = x - 30, h = y + 877, q = Math.abs(a); if (z < -20) return 0; let v = 0;
   v -= 8 * bell(a / 17) * bell((h - 1396) / 13) * smooth(20, 40, z);                                    // the notch over the breastbone
   v += 7 * bell(Math.hypot((q - 66) / 52, (h - 1290) / 44)) + 1.5 * bell(Math.hypot((q - 88) / 9, (h - 1246) / 9)) - 3 * bell(a / 9) * smooth(1200, 1250, h) * smooth(1390, 1340, h);   // the breast muscles, the groove between
-  const arch = 1206 - 0.97 * q - 0.0006 * q * q, far = smooth(80, 112, awayFrom(x, y));                 // the rib arch
-  v += far * (5 * bell((h - arch) / 17) * smooth(150, 105, q) * smooth(6, 40, q) - 4 * bell((h - arch + 30) / 24) * smooth(140, 90, q));
-  v -= far * 3.0 * bell(a / 9) * smooth(1030, 1060, h) * smooth(1210, 1180, h);                         // the midline's groove
-  v += 2.6 * bell((q - 46) / 30) * bell((h - 1040) / 62) * far;
+  const arch = 1206 - 0.97 * q - 0.0006 * q * q, far = smooth(74, 96, awayFrom(x, y));                  // the rib arch, plain on the side where nobody goes in
+  v += far * (7.5 * bell((h - arch) / 13) * smooth(150, 105, q) * smooth(6, 40, q) - 6.5 * bell((h - arch + 27) / 20) * smooth(146, 96, q));
+  v -= smooth(66, 84, awayFrom(x, y)) * 4.2 * bell(a / 8.5) * smooth(1034, 1060, h) * smooth(1210, 1180, h);                         // the midline's groove
+  v += 3.2 * bell((q - 42) / 26) * bell((h - 1050) / 66) * far;
   { const e = Math.hypot(a / 8.0, (h - 1027) / 9.5); v -= 10 * bell(e / 0.92) - 1.8 * bell((e - 1.7) / 0.6) * (0.55 + 0.45 * smooth(1022, 1034, h)); }   // the navel, hooded above
-  v += 8 * bell(Math.hypot((q - 120) / 22, (h - 962) / 26)) - 3 * bell(Math.hypot((q - 88) / 26, (h - 985) / 26));      // the hip points, the hollow inside them
+  v += 10 * bell(Math.hypot((q - 118) / 20, (h - 978) / 27)) - 4.5 * bell(Math.hypot((q - 86) / 25, (h - 992) / 28));      // the hip points, the hollow inside them
   v += -3.0 * bell((q - 78) / 16) * bell((h - 960) / 34);
   return v;
 };
@@ -49,7 +49,7 @@ export const shoulders = () => {
 };
 // the collarbones, as ridges on what lies there: millimetres outwards
 const BONES = [[-1, 0], [1, 9]].map(([s, l]) => [A(s * 12, 1391, 0), A(s * 62, 1399 + l * 0.4, 0), A(s * 142, 1424 + l, 0)]);
-export const collar = (x, y, z) => { if (z < -30) return 0; let v = 0; for (const B of BONES) { let b = 1e9, t0 = 0; for (let i = 0; i < 2; i++) { const [p, q] = [B[i], B[i + 1]], ux = q[0] - p[0], uy = q[1] - p[1], t = clamp(((x - p[0]) * ux + (y - p[1]) * uy) / (ux * ux + uy * uy)), d = Math.hypot(x - p[0] - t * ux, y - p[1] - t * uy); if (d < b) { b = d; t0 = i + t; } } v += (7.5 - 2.2 * t0) * bell(b / 8.5) - 4.0 * bell((b - 21) / 11) * (y > 510 ? smooth(0, 0.5, t0) * smooth(1.7, 1.1, t0) : 0.25); } return v; };
+export const collar = (x, y, z) => { if (z < -30) return 0; let v = 0; for (const B of BONES) { let b = 1e9, t0 = 0; for (let i = 0; i < 2; i++) { const [p, q] = [B[i], B[i + 1]], ux = q[0] - p[0], uy = q[1] - p[1], t = clamp(((x - p[0]) * ux + (y - p[1]) * uy) / (ux * ux + uy * uy)), d = Math.hypot(x - p[0] - t * ux, y - p[1] - t * uy); if (d < b) { b = d; t0 = i + t; } } v += (10 - 3 * t0) * bell(b / 8) - 5.0 * bell((b - 20) / 10) * (y > 510 ? smooth(0, 0.5, t0) * smooth(1.7, 1.1, t0) : 0.25); } return v; };
 
 // a frame along a bone: L(p) -> [along 0..1 from a to b, towards `front`, towards the side]
 const bone = (a, b, front) => { const t = norm(sub(b, a)), f = norm(mad(front, t, -dot(front, t))), s = cross(t, f), l = dist(a, b); return { a, b, t, f, s, l, P: (u, x = 0, y = 0) => add(add(mad(a, t, u * l), mul(f, x)), mul(s, y)), ax: [t, f, s] }; };
@@ -66,7 +66,7 @@ export function arm(k, wrist, stump, { from, bend, sleeve }) {
 
 // ---- a leg: thigh from inside the shorts, knee, shin and calf, ankle; front: where the kneecap looks
 export function leg(k, { front, shinFront, ankle, from = 0.40 }) {
-  const H = J(k, 'hip'), K = J(k, 'knee'), N = ankle || J(k, 'ankle'), th = bone(H, K, front), sh = bone(K, N, shinFront), m = k === 'right' ? 1 : -1, inn = (b, y) => (dot(b.s, [m, 0, 0.0]) > 0 || (Math.abs(dot(b.s, [m, 0, 0])) < 0.2 && dot(b.s, [0, 0, 1]) > 0) ? y : -y);
+  const H = J(k, 'hip'), K = add(J(k, 'knee'), k === 'right' ? [0, 0, -20] : [0, 0, -9]), N = ankle || J(k, 'ankle'), th = bone(H, K, front), sh = bone(K, N, shinFront), m = k === 'right' ? 1 : -1, inn = (b, y) => (dot(b.s, [m, 0, 0.0]) > 0 || (Math.abs(dot(b.s, [m, 0, 0])) < 0.2 && dot(b.s, [0, 0, 1]) > 0) ? y : -y);
   const I = y => inn(sh, y), IT = y => inn(th, y);
   const thigh = union(26, roundCone(th.P(from), th.P(0.93), 77, 51), ellipsoid(th.P(0.60, 20), th.ax, [150, 56, 60]), ellipsoid(th.P(0.84, 20, IT(26)), th.ax, [54, 28, 24]), ellipsoid(th.P(0.78, 18, IT(-26)), th.ax, [62, 28, 24]));
   const knee = union(12, ellipsoid(th.P(0.985, 3), th.ax, [46, 46, 50]), ellipsoid(sh.P(0.045, 2), sh.ax, [36, 43, 47]), ellipsoid(add(th.P(0.985, 45), mul(sh.t, -3)), [norm(add(th.t, sh.t)), norm(sub(th.f, mul(norm(add(th.t, sh.t)), dot(th.f, norm(add(th.t, sh.t)))))), null].map((v, i, q) => v || cross(q[0], q[1])), [27, 13, 22]), roundCone(sh.P(0.06, 44), sh.P(0.125, 38), 9, 11));
@@ -83,12 +83,12 @@ export function foot(joint, t, u, m) {
   const tilt = (a, b, c) => { const e0 = norm(add(mul(t, a[0]), add(mul(u, a[1]), mul(m, a[2])))); let e1 = add(mul(t, b[0]), add(mul(u, b[1]), mul(m, b[2]))); e1 = norm(mad(e1, e0, -dot(e1, e0))); return [e0, e1, cross(e0, e1)]; };
   const E = (c, r, a) => ellipsoid(P(...c), a ? tilt(...a) : ax, r), R = (a, b, ra, rb) => roundCone(P(...a), P(...b), ra, rb);
   const heel = union(12, E([33, 29, 0], [33, 29, 31]), E([22, 52, 0], [19, 34, 19]), R([14, 66, 0], [17, 104, 0], 9.5, 8));
-  const ankle = union(16, E([52, 72, 1], [28, 33, 29]), R([50, 80, 0], [42, 104, 0], 27.5, 27));
+  const ankle = union(16, E([52, 72, 1], [28, 33, 27]), R([50, 80, 0], [42, 104, 0], 26, 26));
   const top = union(20, R([72, 66, 3], [136, 42, 11], 27, 21), R([136, 42, 11], [198, 20, 20], 21, 15), E([112, 38, -8], [70, 26, 33], [[1, -0.16, 0], [0.16, 1, 0]]), R([120, 34, -15], [186, 18, -27], 22, 12));
   const sole = union(16, R([44, 18, -13], [150, 14.5, -31], 18, 14), E([174, 15, -31], [30, 14.5, 16]), E([194, 17, 26], [29, 17, 20]), E([192, 15, 0], [27, 14.5, 26]), R([40, 24, 10], [180, 22, 24], 20, 15));
-  let f = union(15, heel, ankle, top, sole); f = diff(20, f, E([112, -17, 34], [56, 29, 28]));
-  const bones = [E([62, 85, 26.5], [11, 13, 8.5]), E([49, 71, -27.5], [11, 14, 8]), E([142, 20, -36], [14, 10, 8]), E([117, 38, 29], [15, 10, 7])];   // the ankle's two bones, the inner higher and further forward; the little toe's bone, the arch's keystone
-  f = union(13, f, ...bones);
+  let f = union(15, heel, ankle, top, sole); f = diff(16, f, E([112, -19, 37], [58, 38, 32])); f = union(7, f, R([10, 52, 0], [13, 116, 0], 8.5, 7)); f = diff(9, f, union(0, E([31, 84, 27], [11, 26, 9]), E([29, 78, -26], [10, 24, 8])));   // the arch; the heel's cord, a hollow each side of it
+  const bones = [E([62, 85, 25.5], [13, 15, 11.5]), E([49, 70, -26.5], [13, 16, 11.5]), E([142, 20, -36], [14, 10, 8]), E([117, 38, 29], [15, 10, 7])];   // the ankle's two bones, the inner higher and further forward; the little toe's bone, the arch's keystone
+  f = union(7, f, ...bones);
   const nails = [], toe = TOES.map((q, i) => {
     const lean = i ? -0.05 * i : -0.10, b = q.tip - q.len, at = (x, y) => [x, y, q.z + lean * (x - b) * (i ? 0.6 : 1) * (i === 4 ? -0.4 : 1)], p0 = at(b - 17, q.y[0] + 1), p1 = at(b + q.len * (i ? 0.42 : 0.48), q.y[1]), p2 = at(q.tip - q.r[2] * 0.98, q.y[2]);
     nails.push({ p1: P(...p1), p2: P(...p2), r: q.r, big: !i });
@@ -102,8 +102,8 @@ export function foot(joint, t, u, m) {
 
 // ---- the skin's paint away from the face: redder where it lies over bone, pressed or folded; bluish over a vein
 const N1 = noise3(41), N2 = noise3(43), skin = lin('#d6a07d'), red = lin('#b4654c'), pale = lin('#e4b698'), blue = lin('#a59289');
-export function tone(p, { flush = 0, vein = 0, light = 0 } = {}) {
-  let c = mix3(skin, pale, clamp(light)); c = mix3(c, red, clamp(0.09 + 0.12 * fbm(N1, p[0] * 0.016, p[1] * 0.016, p[2] * 0.016, 3) + 0.55 * flush)); c = mix3(c, blue, 0.38 * clamp(vein)); return mul(c, 1 + 0.05 * fbm(N2, p[0] * 0.10, p[1] * 0.10, p[2] * 0.10, 2));
+export function tone(p, { flush = 0, vein = 0, light = 0, sunned = 0 } = {}) {
+  let c = mix3(skin, pale, clamp(light)); c = mix3(c, red, clamp(0.10 + 0.20 * fbm(N1, p[0] * 0.016, p[1] * 0.016, p[2] * 0.016, 3) + 0.72 * flush)); c = mix3(c, blue, 0.38 * clamp(vein)); return mul(c, (1 - 0.10 * sunned) * (1 + 0.05 * fbm(N2, p[0] * 0.10, p[1] * 0.10, p[2] * 0.10, 2) + 0.07 * fbm(N2, p[0] * 0.022, p[1] * 0.022, p[2] * 0.022, 2)));
 }
 // the shirt's open neck in P, under 0 where it is open (person-cloth.mjs cuts along it, person-parts.mjs draws the skin in beside it)
 export const vneck = (x, y, z) => {   // under 0: open

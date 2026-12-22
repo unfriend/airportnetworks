@@ -4,6 +4,7 @@ import { add, sub, mul, mad, dot, cross, norm, dist, clamp, mix, smooth, mix3 } 
 import { PER, count, at, put, mesh, picked, normals } from '../../../../tools/forms/mesh.mjs';
 import { merge, rims, sew } from '../../../../tools/forms/join.mjs';
 import { build } from '../../../../tools/forms/bvh.mjs';
+import { decimate } from '../../../../tools/forms/qem.mjs';
 
 // cut(m, g) -> [inside, outside]: the mesh cut where g(p, i) = 0 (inside: g < 0); both sides have the very same points there
 export function cut(m, g) {
@@ -64,4 +65,32 @@ export function folded(m, list, extra, calm) {
 }
 // a point of a mesh's skin under (or beside) a place: the first met from p along d
 export const dropOn = B => (p, d) => { const t = B.ray(p[0], p[1], p[2], d[0], d[1], d[2], 1e6, false); return t < 1e6 ? mad(p, d, t) : B.closest(p).p; };
+// thinned to so many triangles, the maker's marks (pig) saying where one is worth more
+const own = m => { const o = {}; for (const k in m) if (ArrayBuffer.isView(m[k])) o[k] = m[k]; return o; };
+export function thin(m, tris) { return !tris || m.idx.length / 3 <= tris ? m : own(decimate(m, tris, (p, n, i, q) => (q.pig ? q.pig[i] * 12 : 1))); }
+// a mesh's own values (paint, gloss, shade, the maker's mark) at places near its skin
+export function likeOf(m) {
+  const B = build(m); return (o, i, p) => { const q = B.closest(p), v = B.face(q.f).v, k3 = (a, k) => [0, 1, 2].map(c => v.reduce((s, x, j) => s + a[k * x + c] * q.w[j], 0)), k1 = a => v.reduce((s, x, j) => s + a[x] * q.w[j], 0); put(o.nrm, i, norm(k3(m.nrm, 3))); put(o.col, i, k3(m.col, 3)); for (const k of ['rough', 'ao', 'sun', 'thick', 'pig']) if (m[k] && o[k]) o[k][i] = k1(m[k]); for (let c = 0; c < 4; c++) o.kind[4 * i + c] = m.kind[4 * v[0] + c]; return q.p; };
+}
+// ribbon(m, g, d, n, axis) -> { strip, last }: the skin of m between two lines beside an edge, as rows of n vertices each, one along
+// every line g(p) = d[k]: what lies along a hem (its shade above all) then has rows that run with it, and shows no teeth
+export function ribbon(m, g, d, n, axis) {
+  const t = norm(axis), u = norm(cross(t, Math.abs(t[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), w = cross(t, u), pos = [], T = [], like = likeOf(m);
+  for (const e of d) {
+    const o = cut(m, p => e - g(p))[0], near = l => l.reduce((s, v) => s + Math.abs(g(at(o.pos, v)) - e), 0) / l.length, L = rims(o).filter(l => near(l) < 0.6).sort((a, b) => b.length - a.length)[0]; if (!L) throw new Error('ribbon: no line at ' + e);
+    const P = L.map(v => at(o.pos, v)), c = P.reduce((s, p) => add(s, mul(p, 1 / P.length)), [0, 0, 0]), A = P.map(p => { const q = sub(p, c); return [Math.atan2(dot(q, w), dot(q, u)), p]; }).sort((a, b) => a[0] - b[0]), k = A.length;
+    for (let i = 0; i < n; i++) { const a = -Math.PI + (i + 0.5) / n * 2 * Math.PI; let j = A.findIndex(q => q[0] >= a); const [a1, p1] = j < 0 ? [A[0][0] + 2 * Math.PI, A[0][1]] : A[j], [a0, p0] = j <= 0 ? [A[k - 1][0] - (j < 0 ? 0 : 2 * Math.PI), A[k - 1][1]] : A[j - 1]; pos.push(...mix3(p0, p1, clamp((a - a0) / ((a1 - a0) || 1)))); }
+  }
+  for (let r = 0; r + 1 < d.length; r++) for (let i = 0; i < n; i++) { const a = r * n + i, b = r * n + (i + 1) % n; T.push(a, b, b + n, a, b + n, a + n); }
+  const s = mesh(pos, T); s.pig = new Float32Array(count(s)); for (let i = 0; i < count(s); i++) like(s, i, at(s.pos, i));
+  { let q = 0; for (let f = 0; f < T.length; f += 3) { const [a, b, c] = [0, 1, 2].map(k => at(s.pos, T[f + k])); q += dot(cross(sub(b, a), sub(c, a)), at(s.nrm, T[f])); } if (q < 0) for (let f = 0; f < T.length; f += 3) { const x = s.idx[f]; s.idx[f] = s.idx[f + 1]; s.idx[f + 1] = x; } }
+  return { strip: s, n };
+}
+// a ribbon sewn by its last row to the rest of the skin
+export function tie({ strip, n }, rest) {
+  const c = count(strip), m = merge([strip, rest]), A = Array.from({ length: n }, (_, i) => c - n + i), P = A.map(i => at(m.pos, i)), off = l => l.reduce((s, v) => { const p = at(m.pos, v); return s + Math.min(...P.map(q => dist(p, q))); }, 0) / l.length;
+  return sew(m, A, rims(m).filter(l => l[0] >= c && l.length > 8).map(l => [l, off(l)]).sort((a, b) => a[1] - b[1])[0][0], true);
+}
+// the shade a hem throws on the skin beside it: d mm out from the cloth's edge, under 0 under it
+export const hemShade = d => 1 - 0.55 * Math.exp(-Math.max(0, d) / 9) - 0.33 * smooth(0, -16, d);
 export { merge, rims, sew };
