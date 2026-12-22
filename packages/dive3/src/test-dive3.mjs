@@ -28,8 +28,9 @@
 //                 slab's numbers in order; and the frame in e7_app.js is the engine's own but for its one line
 //   M costs       no material costs a pixel more than D3.limit allows
 //   N the curve   the output's line is word for word the same in look.js, lens.js and shot.mjs
-// usage: node packages/dive3/src/test-dive3.mjs [--bundle <file>] [--only A,D]
-//   --bundle: a bundle built elsewhere (build.mjs --harness --out <file>); otherwise src/shots/bundle.js is built first
+// usage: node packages/dive3/src/test-dive3.mjs [--bundle <file>] [--pkg <folder>] [--only A,D]
+//   --bundle: a bundle built elsewhere (build.mjs --harness --out <file>); otherwise src/shots/bundle.js is built first;
+//   --pkg: the package folder its data/*.bin come from (this one unless said)
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -53,7 +54,7 @@ const M = Object.create(Math);
 M.random = () => { if (watchRandom) randoms++; return Math.random(); };
 // what the loader of the data files asks of a page: fetch and DecompressionStream over the package's folder, a canvas that
 // draws nothing (the pictures of a map are not looked at here)
-const pkg = path.join(here, '..');
+const pkg = path.resolve(opt('--pkg') || path.join(here, '..'));
 const fetch = async u => { const f = path.join(pkg, String(u).replace(/^pkg:/, '')), there = fs.existsSync(f), b = there ? fs.readFileSync(f) : Buffer.alloc(0); return new Response(b, { status: there ? 200 : 404 }); };
 const canvas = () => { const c = { width: 1, height: 1, getContext: () => new Proxy({}, { get: (t, k) => (k === 'canvas' ? c : k === 'getImageData' || k === 'createImageData' ? (a, b, w, h) => ({ width: w || a, height: h || b, data: new Uint8ClampedArray(4 * (w || a) * (h || b)) }) : k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } }) }; return c; };
 const ctx = vm.createContext({ console, Math: M, performance: { now: () => Date.now() }, setTimeout, clearTimeout, queueMicrotask, atob, TextDecoder, Blob, Response, DecompressionStream, URL, fetch, pkgUrl: f => 'pkg:' + f,

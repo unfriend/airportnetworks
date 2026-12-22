@@ -16,7 +16,7 @@
 //   and how near it comes is read from its model file (src/models/*.mjs: mat, close); without one it is dry, 700 px wide.
 //
 // The picture tests (320 x 200 unless --size; the scale, the focus's cross and the camera effects off; one page a run).
-// All take --sur (around you, from your eyes) [--ar] [--look fwd|up|down|back], --only a,b, --off a,b, --bundle; they exit 1
+// All take --sur (around you, from your eyes) [--ar] [--look fwd|up|down|back], --only a,b, --off a,b, --bundle, --pkg <folder> (its data/*.bin); they exit 1
 // when a check fails. Each run stays under about two minutes: split a longer one by band.
 //   I  the pop sweep: --sweep z0:z1[:0.01] | --band <key|name|1..12|all> [--step 0.01] [--pics 2]
 //      Frame n, magnified by 10^(Z_n - Z_n+1) about the focus's point on screen, predicts frame n+1 (the zoom is pure growth
@@ -49,7 +49,7 @@ const num = (n, d) => { const i = args.indexOf(n); if (i < 0) return null; const
 const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), clearArg = num('--clear', .1), compileArg = num('--compile', .25), linearArg = num('--linear', 8), turnArg = opt('--turn');
 const testing = !!(sweepArg || bandArg || swapsArg || clearArg || compileArg || linearArg);
 const out = path.resolve(opt('--out') || path.join(here, 'shots')), [w, h] = (opt('--size') || (turnArg ? '400x400' : testing ? '320x200' : '640x400')).split('x').map(Number);
-const bundle = opt('--bundle'), stepArg = opt('--step'), onlyArg = opt('--only'), offArg = opt('--off'), picsArg = opt('--pics'), sheetArg = opt('--sheet'), alsoArg = opt('--also'), level = +(opt('--level') || 0);
+const bundle = opt('--bundle'), pkgArg = opt('--pkg'), stepArg = opt('--step'), onlyArg = opt('--only'), offArg = opt('--off'), picsArg = opt('--pics'), sheetArg = opt('--sheet'), alsoArg = opt('--also'), level = +(opt('--level') || 0);
 const ar = flag('--ar'), sur = flag('--sur') || ar || !!clearArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
 let [queries, prefix = 'shot'] = args;
 if (testing || turnArg) { prefix = args[0] || (turnArg ? `turn-${turnArg}` : swapsArg ? 'swaps' : 'sweep'); queries = null; }
@@ -68,6 +68,7 @@ const srv = await serve(root);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const pg = await b.newPage({ viewport: { width: w, height: h } });
 // a private bundle: the harness asks for /dive-private-bundle.js, answered from the file
+if (pkgArg) await pg.route(u => /\/packages\/dive3\/data\/[\w-]+\.bin$/.test(new URL(u).pathname), r => { const f = path.join(path.resolve(pkgArg), 'data', path.basename(new URL(r.request().url()).pathname)); return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
 if (bundle) await pg.route(u => new URL(u).pathname === '/dive-private-bundle.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.resolve(bundle), 'utf8') }));
 const errs = [];
 pg.on('pageerror', e => errs.push(e.stack || e.message));
