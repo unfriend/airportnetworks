@@ -18,7 +18,7 @@ Z(t) with dive's own at 50 times and at every 10 ms.
 ## 2. The frame and the slab
 
 The view unit is half the view's width: 370 px a unit at the focus on a page and in a headset. The root's origin is the focus, y up, x
-east, z south; `diveApply(Z, t, S, { xr, ar, eye, az, dE, linear, near, far, reversed })` turns the root (page only), calls `D3.apply` and gives
+east, z south; `diveApply(Z, t, S, { xr, ar, eye, az, dE, linear, near, far })` turns the root (page only), calls `D3.apply` and gives
 each level its scale 10^(L - Z). It is a pure function of Z, t and the seat.
 
 `PL.slab(Z)` gives the heights over the focus, in units: `uPlane` 0.4 (nothing stands higher near the focus), `uCut` (where the opened
@@ -53,6 +53,19 @@ D3_BLANKET(set, K, F), D3_INNER(set, K, F)  // called once by body.js;  D3_CELLS
 - Everything drawn is a child of `set.group`, whose place stays 0; focus at the origin (`F` taken off in float64 before the arrays are
   made). Only `visible`, draw ranges, instance counts and uniforms change after the load.
 - Every shared number is `K.U.<name>` (= `D3.u`), written by `D3.apply`, and `uRootW` and `uCI` by `diveApply`. A material is `D3.mat`'s.
+- **Nothing leaves while it can be seen**, on the page, around you, or in AR: a thing goes (`to`, `visible`, a level's end) once it is
+  under its smallest size, behind another, or wholly in the haze *from every way you can look*, not only in the page's view. A thing that still
+  shows is let go outside in: its material made with `leave: true` and `U.uGone` set each frame to `D3.leave(Z, z0, z1, r0, r1)`, the
+  radius round the focus (units) past which nothing of it is drawn: from r0 at Z = z0, where it is hidden or closed anyway, to r1 at z1,
+  nearer than any of it stands. The haze closes on it by itself (in AR its edge is
+  clean cut), a vertex at a time: a floor of two big triangles goes dark whole (the cell's lid did), so give it rings about the focus. A stand-in's part takes it as `leave: [z0, z1, r0, r1]`, with `to` just after z1.
+- **What the closing hid may not come back.** The haze closes to 4.9 units by Z -1.2 and opens again to -1.5: whatever stands past it
+  (the person, the blanket) is let go in between: `leave: [-1.15, -1.45, 7, 2]`, `to: -1.46` passes with the stand-ins.
+- **Every ground outdoors runs to the horizon**: `pull: true`, and it stays until its inner edge, where the next ground takes over, is `D3.AIR`
+  (400) units off: `to` = log10(2 x that edge in metres / 400). What stands on it too (a crowd's `win`). Past 400 units the air has taken it.
+- **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.
+- **Two solids cut in one plane that run into each other** (territories in the envelope) tear along the edge: keep them apart, or give the
+  inner one `under: 1` (`2` for one inside both).
 - Sizes on screen: under 8 px a thing is not drawn (the DNA thread: 3), born from 8 to 12, at most 300 triangles to 60 px, 3,000 to 250.
 
 ## 4. The stand-ins
@@ -71,7 +84,10 @@ room shows through. three.js' stars of the shell stay hidden: the globe's set br
 
 ## 6. The scale (always on screen), the panel
 
-As dive's. On a page it is drawn after the lens (`LENS.after`), so it is never blurred. The panel's words are dive's; the small
+As dive's, in the story's own file (`src/sets/scale.js`, a copy of dive's, which stays as it is): every text has a soft dark halo,
+the spine and the ruler a soft dark strip (a page and AR; no plate). A small screen (its width under 640 px or its height under 500)
+starts the ladder below the chapter title, upright, or right of it, on its side; letters' cells stay 20 px, and only the two nearest
+names and the sizes near the bead are written. On a page it is drawn after the lens (`LENS.after`), so it is never blurred. The panel's words are dive's; the small
 print of the Earth, the river, the park and the chromatin is this story's own (`SMALL` in `e3_story.js`).
 
 ## 7. The headset, the load
@@ -104,7 +120,13 @@ programs and the backdrop one, so the levels share six while settled and ten at 
   `--no-browser` leaves those out).
 - `node packages/dive3/src/shot.mjs`: pictures (`"z=3.2|rec=96" name --sheet 4 [--sur] [--ar]`), `--turn <model>` (a model's sheet), and the tests
   that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level), `--clear` (K, nothing within 0.35 m of the seated
-  eyes), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). Its head lists every option.
+  eyes), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). `--solid all` (R, whole in AR). Its head lists every option.
+- **What every scene must pass, by chapter: `shot.mjs --pass <chapter key, 1 to 12, or all>`** (10 to 40 s a chapter): J and I on the page; J and I, every
+  0.004 decades, *around you*; J in AR; R in AR (`--solid`: nothing see-through in the box round the focus within the clear radius, no clear
+  strip between two grounds). A scene is not finished on the page's I and J alone: a parent that is off the page's picture may
+  still stand beside you. With the stand-ins two chapters fail: the liver (the
+  stand-in person and blanket go at Z -1.9: above, what they must do) and, on the page only, three steps of the chromatin (Z -6.90, -6.91, where the
+  gold territory's end uncovers beads; -7.37, the DNA's change of drawing).
 - `src/gate-read.mjs <record.json>`: the gate's table from a headset's record.
 - `src/harness.html`: the page those pictures are taken of; its head lists every query.
 
