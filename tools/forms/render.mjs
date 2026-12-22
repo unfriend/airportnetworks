@@ -22,7 +22,7 @@ export const MOODS = {
 // render(meshes, o) -> { w, h, data (RGB) }. o: size or [w, h]; dir: from the middle to the eye; at: what is looked at; wide:
 // how much of the model's size fills the picture (1.15: a little room round it); fov 28; mood; clay: one grey; follow: the light
 // comes over the eye's left shoulder; shadow:
-// the key casts one, by rays (default true); skin: light through thin places; body(s, L, uv, kind, mesh): the set's own surface, s = { alb, rough,
+// the key casts one, by rays (default true); skin: light through thin places; body(s, L, uv, kind, mesh, V, vertex): the set's own surface, s = { alb, rough,
 // wet, N }; ss: samples a side of a pixel
 export function render(meshes, o = {}) {
   const L = (Array.isArray(meshes) ? meshes : [meshes]).filter(m => m.idx.length), [W, H] = Array.isArray(o.size) ? o.size : [o.size || 420, o.size || 420], ss = o.ss || 2, w = W * ss, h = H * ss, b = o.box || bounds(L), D = norm(o.dir || VIEWS.story), C = o.at || b.mid;
@@ -53,7 +53,7 @@ export function render(meshes, o = {}) {
       const flip = dot(geo, V) < 0; if (flip) N = N.map(v => -v);
       const s = { alb: o.clay ? [0.42, 0.42, 0.42] : [0, 1, 2].map(c => A(m.col, 3, c)), rough: o.clay ? 0.5 : A(m.rough, 1, 0), wet: o.clay ? 0.5 : m.kind[4 * i0 + 1] / 255, N, ao: A(m.ao, 1, 0), thin: o.skin && !o.clay ? 1 - sm(0, 1, A(m.thick, 1, 0) / (o.skin === true ? m.thickMax || 1 : o.skin)) : 0, sun: 1 };
       if (o.flat) { N = s.N = norm(geo).map(v => (flip ? -v : v)); }
-      if (o.body && !o.clay) o.body(s, P, m.uv ? [A(m.uv, 2, 0), A(m.uv, 2, 1)] : null, m.kind.subarray(4 * i0, 4 * i0 + 4), m, V);
+      if (o.body && !o.clay) o.body(s, P, m.uv ? [A(m.uv, 2, 0), A(m.uv, 2, 1)] : null, m.kind.subarray(4 * i0, 4 * i0 + 4), m, V, i0);
       N = s.N; if (T && dot(N, key) > -0.4) s.sun = T.hit([P[0] + N[0] * eps * 3 + key[0] * eps, P[1] + N[1] * eps * 3 + key[1] * eps, P[2] + N[2] * eps * 3 + key[2] * eps], key, b.size * 4) ? 0 : 1;
       const nl = dot(N, key), nv = Math.max(dot(N, V), 0), HH = norm([0, 1, 2].map(c => V[c] + key[c])), nh = dot(N, HH), a2 = s.rough ** 4, qq = nh * nh * (a2 - 1) + 1, kl = Math.min(a2 / (qq * qq * (2 * s.rough + 1)), 16) * Math.max(nl, 0) * s.sun, e4 = (1 - nv) ** 4, tt = Math.max(-0.8 * dot(V, key) - 0.28 * nv, 0) ** 3 * s.thin, R = N.map((v, c) => 2 * nv * v - V[c]), xx = Math.abs(dot(R, strip) - strip[3]), sk = (0.04 + 0.5 * e4) * s.ao * (1 + 3.3 * clamp(1 - xx / (0.1 + 0.4 * s.rough)) * clamp(R[1] * 2.2 + 0.1));
       c0 = [0, 1, 2].map(c => s.alb[c] * (KC[c] * clamp(nl * wa[c] + wb[c]) * s.sun + thru[c] * tt + (FA[c] + FB[c] * Math.max(-N[1], -0.6) * (N[1] < 0 ? 1 : 0) + FB[c] * 0.35) * s.ao) + (KC[c] * kl * 0.25 + sky[c] * sk) * s.wet + rim[c] * e4 * s.ao);

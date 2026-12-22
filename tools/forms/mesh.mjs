@@ -90,7 +90,7 @@ export function moved(m, fn, step) {
   if (mirror > n / 2) for (let i = 0; i < out.idx.length; i += 3) { const t = out.idx[i]; out.idx[i] = out.idx[i + 1]; out.idx[i + 1] = t; }
   return out;
 }
-export function scaled(m, s) { const out = clone(m); for (const k of ['pos', 'thick', 'cut', 'from']) if (out[k]) for (let i = 0; i < out[k].length; i++) out[k][i] *= s; if (out.thickMax) out.thickMax *= s; return out; }
+export function scaled(m, s) { if (Array.isArray(s)) return moved(m, p => [p[0] * s[0], p[1] * s[1], p[2] * s[2]]); const out = clone(m); for (const k of ['pos', 'thick', 'cut', 'from']) if (out[k]) for (let i = 0; i < out[k].length; i++) out[k][i] *= s; if (out.thickMax) out.thickMax *= s; return out; }
 export const clone = m => { const o = {}; for (const k in m) o[k] = ArrayBuffer.isView(m[k]) ? m[k].slice() : m[k]; return o; };
 // turned inside out
 export function flipped(m) { const o = clone(m); for (let i = 0; i < o.idx.length; i += 3) { const t = o.idx[i]; o.idx[i] = o.idx[i + 1]; o.idx[i + 1] = t; } for (let i = 0; i < o.nrm.length; i++) o.nrm[i] = -o.nrm[i]; if (o.cut) for (let i = 0; i < o.cut.length; i += 2) o.cut[i] = -o.cut[i]; return o; }

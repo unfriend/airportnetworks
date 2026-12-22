@@ -37,7 +37,7 @@ export function onMesh(m, n, weight, rng, { far = 0 } = {}) {
 export function crowd(list, { of, leave } = {}) {
   const W = list.map(i => i.win || (leave ? leave(i) : [99, -99])), O = list.map((_, i) => i).sort((a, b) => W[a][1] - W[b][1] || W[b][0] - W[a][0] || a - b), n = list.length;
   const c = { of, n, pos: new Float32Array(4 * n), quat: new Float32Array(4 * n), tint: new Float32Array(4 * n), win: new Float32Array(2 * n) };
-  O.forEach((i, k) => { const q = list[i]; if (!(W[i][0] >= W[i][1])) throw new Error(`crowd: item ${i} comes at ${W[i][0]}, after it leaves at ${W[i][1]}`); c.pos.set([...q.p, q.s === undefined ? 1 : q.s], 4 * k); c.quat.set(q.q || [0, 0, 0, 1], 4 * k); c.tint.set([...(q.tint || [1, 1, 1]), q.ao === undefined ? 1 : q.ao], 4 * k); c.win.set(W[i], 2 * k); });
+  O.forEach((i, k) => { const q = list[i]; if (!(W[i][0] >= W[i][1])) throw new Error(`crowd: item ${i} comes at ${W[i][0]}, after it leaves at ${W[i][1]}`); c.pos.set([...q.p, q.s === undefined ? 1 : q.s], 4 * k); c.quat.set(q.q || [0, 0, 0, 1], 4 * k); c.tint.set([...(q.tint || [1, 1, 1]).slice(0, 3), q.ao !== undefined ? q.ao : q.tint && q.tint.length > 3 ? q.tint[3] : 1], 4 * k); c.win.set(W[i], 2 * k); });
   return c;
 }
 // how many of a crowd (or of a mesh's clusters) are still there at Z: those with Zout < Z, one search

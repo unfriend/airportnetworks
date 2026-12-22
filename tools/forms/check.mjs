@@ -63,12 +63,13 @@ export function unique(c, { turn = 4, size = 0.01, tint = 0.01 } = {}) {
   for (let i = 0; i < c.n; i++) { const j = W[i]; if (j < 0) continue; let q = 0, t = 0; for (let e = 0; e < 4; e++) { q += c.quat[4 * i + e] * c.quat[4 * j + e]; t = Math.max(t, Math.abs(c.tint[4 * i + e] - c.tint[4 * j + e])); } if (Math.abs(q) > k && Math.abs(c.pos[4 * i + 3] / c.pos[4 * j + 3] - 1) < size && t < tint) same++; }
   return { ok: same <= c.n * 0.02, same, say: `unique: ${same} of ${c.n} look like their nearest neighbour` };
 }
-// black(m, px, dir): the outline alone, px wide, as rows of text: can you still tell what it is? .like(other): 0..1
+// black(m, px, dir): the outline alone, px wide, as rows of text: can you still tell what it is? .like(other): 0..1, the two
+// laid middle on middle
 export function black(m, px = 60, dir = [0, 0, 1], up = [0, 1, 0]) {
   const d = norm(dir), x = norm(cross(up, d)), y = cross(d, x), P = [], n = count(m); let a = 1 / 0, b = -1 / 0, c = 1 / 0, e = -1 / 0; for (let i = 0; i < n; i++) { const p = at(m.pos, i), u = dot(p, x), v = dot(p, y); P.push([u, v]); a = Math.min(a, u); b = Math.max(b, u); c = Math.min(c, v); e = Math.max(e, v); }
   const s = px / Math.max(b - a, e - c), h = Math.max(1, Math.ceil((e - c) * s)), w = Math.max(1, Math.ceil((b - a) * s)), bit = new Uint8Array(w * h);
   for (let f = 0; f < m.idx.length; f += 3) { const q = [0, 1, 2].map(k => { const p = P[m.idx[f + k]]; return [(p[0] - a) * s, (e - p[1]) * s]; }), A = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]); if (!A) continue; for (let j = Math.max(0, Math.floor(Math.min(...q.map(r => r[1])))); j <= Math.min(h - 1, Math.max(...q.map(r => r[1]))); j++) for (let i = Math.max(0, Math.floor(Math.min(...q.map(r => r[0])))); i <= Math.min(w - 1, Math.max(...q.map(r => r[0]))); i++) { const X = i + 0.5, Y = j + 0.5, u = ((q[1][0] - X) * (q[2][1] - Y) - (q[2][0] - X) * (q[1][1] - Y)) / A, v = ((q[2][0] - X) * (q[0][1] - Y) - (q[0][0] - X) * (q[2][1] - Y)) / A; if (u >= 0 && v >= 0 && u + v <= 1) bit[j * w + i] = 1; } }
   const rows = Array.from({ length: h }, (_, j) => Array.from(bit.subarray(j * w, j * w + w), v => (v ? '#' : '.')).join(''));
-  return { w, h, bit, rows, say: rows.join('\n'), like: o => { let i = 0, u = 0; for (let j = 0; j < Math.max(h, o.h); j++) for (let k = 0; k < Math.max(w, o.w); k++) { const p = j < h && k < w && bit[j * w + k], q = j < o.h && k < o.w && o.bit[j * o.w + k]; if (p && q) i++; if (p || q) u++; } return i / (u || 1); } };
+  return { w, h, bit, rows, say: rows.join('\n'), like: o => { let i = 0, u = 0; const X = Math.max(w, o.w), Y = Math.max(h, o.h), on = (b, x, y) => { x -= (X - b.w) >> 1; y -= (Y - b.h) >> 1; return x >= 0 && y >= 0 && x < b.w && y < b.h && b.bit[y * b.w + x]; }; for (let j = 0; j < Y; j++) for (let k = 0; k < X; k++) { const p = on({ w, h, bit }, k, j), q = on(o, k, j); if (p && q) i++; if (p || q) u++; } return i / (u || 1); } };
 }
 export { compile, gradient, mix3 };
