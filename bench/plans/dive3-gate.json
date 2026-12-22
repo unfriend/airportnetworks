@@ -13,7 +13,7 @@
   {"cmd": "open", "story": "dive3"},
   {"cmd": "seek", "t": 156, "play": false},
   {"cmd": "wait", "sec": 3},
-  {"cmd": "script", "file": "dive3-gate.js", "args": {"sec": 6, "settle": 1.5, "names": ["dry", "gloss", "leaf", "wet", "lacquer", "water", "haze", "glass", "lamp", "loaf.near", "loaf.near.whole", "loaf.far", "loaf.far.whole", "loaf.low", "loaf.low.whole", "tris", "fill.300"], "pics": ["loaf.near", "loaf.far", "loaf.low", "loaf.near.whole", "wet", "lamp", "tris"]}, "limit": 560},
+  {"cmd": "script", "file": "dive3-gate.js", "call": "dive3Gate", "args": {"sec": 6, "settle": 1.5, "names": ["dry", "gloss", "leaf", "wet", "lacquer", "water", "haze", "glass", "lamp", "loaf.near", "loaf.near.whole", "loaf.far", "loaf.far.whole", "loaf.low", "loaf.low.whole", "tris", "fill.300"], "pics": ["loaf.near", "loaf.far", "loaf.low", "loaf.near.whole", "wet", "lamp", "tris"]}, "limit": 560},
   {"cmd": "pic", "w": 640, "soft": true},
   {"cmd": "report"}
  ]
