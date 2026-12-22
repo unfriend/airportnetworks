@@ -28,9 +28,9 @@ if (args.includes('--out') && !opt('out')) fail('--out needs a file name');
 const outArg = opt('out') ? path.resolve(opt('out')) : null, forced = (opt('stubs') || '').split(',').filter(Boolean);
 // what is pasted, in this order: '<key>/<set>' another story's file, unchanged; MODULES in their scopes; the rest this
 // folder's src/sets/<name>.js. The numbers and the chain first, then the places, the forms, the light and the lens, then
-// the scale and the levels from the Earth down.
+// the scale and the levels from the Earth down, and last the bench's probes.
 const ORDER = ['dive/facts', 'dive/geodata', 'dive', 'places', 'forms', 'look', 'lens', '+stand', 'dive/scale', 'globe', 'region', 'city', 'park', 'picnic',
-  'blanket', 'inner', 'body', 'liver', 'cells', 'lobule', 'cell', 'nucleus', 'chromatin', 'helix'];
+  'blanket', 'inner', 'body', 'liver', 'cells', 'lobule', 'cell', 'nucleus', 'chromatin', 'helix', 'probe'];
 const MODULES = { places: 'PL', forms: 'FORMS', look: 'D3', lens: 'LENS' };
 // other stories' files a set may ask for (DUSE_<NAME>()), each pasted by path inside a function of its own, run once when
 // first asked: the airports of the network story for the lights, dive's chromosome table's giver

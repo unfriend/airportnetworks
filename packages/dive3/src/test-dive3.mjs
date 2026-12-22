@@ -1,4 +1,4 @@
-// The test of All the way in 3 (src/SPEC.md, "Tests"): node, no browser. The harness's bundle (build.mjs --harness: the kit,
+// The test of All the way in 3 (src/SPEC.md, "Tests"): node, and a browser for the last check. The harness's bundle (build.mjs --harness: the kit,
 // the pasted files and the sets) and three.js run in a vm; every set is made, the frames composed and the levels built as
 // the engine does it (diveKit, diveSetup, FORMS.load, diveGround, diveBuild), and nothing is drawn. One line a check, then a
 // summary; exits 1 on a failure. The checks that need a picture are src/shot.mjs's: I (--band), J (--swaps), K (--clear),
@@ -28,7 +28,11 @@
 //                 slab's numbers in order; and the frame in e7_app.js is the engine's own but for its one line
 //   M costs       no material costs a pixel more than D3.limit allows
 //   N the curve   the output's line is word for word the same in look.js, lens.js and shot.mjs
-// usage: node packages/dive3/src/test-dive3.mjs [--bundle <file>] [--pkg <folder>] [--only A,D]
+//   P probes      the bench's still tests (sets/probe.js): off unless the bench's switch dive3.probe names one, and then
+//                 nothing of them is made; each within its family's limit, tris 150,000 triangles in 22 draws; off again,
+//                 everything is as it was; the gate's plans name real ones and its reader's arithmetic holds; then, in headless
+//                 Chromium (shot.mjs --probes), each drawn without a shader error, and the fall after them pixel for pixel
+// usage: node packages/dive3/src/test-dive3.mjs [--bundle <file>] [--pkg <folder>] [--only A,D] [--no-browser]
 //   --bundle: a bundle built elsewhere (build.mjs --harness --out <file>); otherwise src/shots/bundle.js is built first;
 //   --pkg: the package folder its data/*.bin come from (this one unless said)
 import fs from 'fs';
@@ -355,6 +359,39 @@ if (want('N')) {
   for (const f of ['sets/look.js', 'sets/lens.js', 'stubs/look.js', 'shot.mjs']) if (fs.existsSync(path.join(here, f))) { const s = fs.readFileSync(path.join(here, f), 'utf8'); if (/vec3 d3Curve\(/.test(s)) at.push([f, s.includes(CURVE) && s.match(/vec3 d3Curve\(/g).length === 1]); }
   const no = at.filter(x => !x[1]);
   check('N curve', at.length > 1 && !no.length, no.length ? `another curve in ${no.map(x => x[0]).join(', ')}` : `word for word the same in ${at.map(x => x[0]).join(', ')}`);
+}
+
+// ------------------------------------------------------------------------------------------------- P probes --
+if (want('P')) {
+  const PB = G('DPROBE'), LIST = G('DIVE_PROBES'), probe = G('diveProbe'), sayOf = G('diveProbeSay'), sg = sets.scale.group;
+  const state = () => { const l = []; walk(Dv.root, o => l.push([o.name, o.uuid, o.visible, o.isMesh || o.isPoints ? o.material.uuid : 0].join())); return l.join('|') + sg.visible + (Dv.bg ? Dv.bg.visible : ''); };
+  const at = [7.2, 2.6, -5, -8], put = z => { const t = diveTAt(z); apply(z, t, S, XRO); sg.visible = true; sets.scale.update(S, t, 0); };
+  const was = at.map(z => { put(z); probe('', sg); return state(); });
+  // (where the switch is read: the engine's draw step alone, HOST.bench.ab's answer, '' without one)
+  const eng = fs.readFileSync(path.join(here, 'engine', 'e2_scene.js'), 'utf8'), calls = eng.split('\n').filter(l => /diveProbe\(/.test(l));
+  check('P off', PB.on === '' && PB.g === null && !Object.keys(PB.made).length && run("dive3Ab('probe', '')") === '' && calls.length === 1 && /^\s*if \(ab \|\| DPROBE\.on\) diveProbe\(dive3Ab\('probe', ''\), sc\.group\);/.test(calls[0]), 'no probe made, none on; the engine asks only in a bench job (HOST.bench.ab)');
+  const wrong = [], says = [];
+  for (const name of Object.keys(LIST)) {
+    put(-5); probe(name, sg); const s = sayOf(), shown = [];
+    walk(Dv.root, o => { if (!isDraw(o)) return; let v = true; for (let q = o; q; q = q.parent) v = v && q.visible; if (v) shown.push(o); });
+    if (sg.visible || (Dv.bg && Dv.bg.visible)) wrong.push(`${name}: the scale or the backdrop still on`);
+    if (!s || s.name !== name || shown.length !== s.draws || shown.some(o => !PB.now.parts.includes(o))) wrong.push(`${name}: ${shown.length} things on show, ${s && s.draws} its own`);
+    if (s && !s.held) wrong.push(`${name}: over its family's limit (${s.ops} operations, ${s.reads} reads)`);
+    if (s && name !== 'empty') says.push(`${name} ${s.ms}`);
+    if (name === 'tris' && (s.draws !== 22 || Math.abs(s.tris - 150000) > 500 || s.programs > 10)) wrong.push(`tris: ${s.tris} triangles, ${s.draws} draws, ${s.programs} programs`);
+  }
+  check('P probes', !wrong.length, wrong.length ? some(wrong) : `${Object.keys(LIST).length}, each alone on show and within its limits; expected ms: ${says.join(', ')}`);
+  const back = at.filter((z, i) => { put(z); probe('', sg); return state() !== was[i]; });
+  check('P leaving', !back.length && PB.g === null && !Object.keys(PB.made).length, back.length ? `not as it was at Z ${back.join(', ')}` : `off again: every level as it was at ${at.length} places, nothing kept`);
+  // the plans: names there are, the switches off at the end, the reader's own check
+  const dir = path.join(root, 'bench', 'plans'), plan = JSON.parse(fs.readFileSync(path.join(dir, 'dive3-gate.json'), 'utf8')), a = plan.steps.find(x => x.cmd === 'script').args, no = [...a.names, ...a.pics].filter(n => !LIST[n] && !/^fill\.\d+$/.test(n)), left = Object.keys(LIST).filter(n => n !== 'empty' && !a.names.includes(n));
+  const rd = spawnSync(process.execPath, [path.join(here, 'gate-read.mjs'), '--test'], { encoding: 'utf8' });
+  check('P plan', !no.length && !left.length && rd.status === 0, no.length || left.length ? `names that are none: ${no.join(', ') || '-'}; left out: ${left.join(', ') || '-'}` : (rd.stdout || rd.stderr).trim().replace(/^ok\s+/, ''));
+  if (args.includes('--no-browser')) console.log('--   P pictures: left out (--no-browser)');
+  else {
+    const r = spawnSync(process.execPath, [path.join(here, 'shot.mjs'), '--probes', '--size', '300x314', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 300000 }), L = (r.stdout || '').trim().split('\n'), f = L.filter(l => /^FAIL P/.test(l)), g = L.filter(l => /^ok {3}P/.test(l));
+    check('P pictures', r.status === 0 && g.length > Object.keys(LIST).length, r.status === 0 ? `${g.length} checks: every probe drawn, no shader error; ${(L.find(l => /P leaving/.test(l)) || '').replace(/^ok\s+P leaving: /, '')}` : some(f.length ? f : L.slice(-3).concat((r.stderr || '').slice(-300)), 3));
+  }
 }
 
 console.log(`${fails ? 'FAIL' : 'ok'}: ${oks} passed, ${fails} failed`);
