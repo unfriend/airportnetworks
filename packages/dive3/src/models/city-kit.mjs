@@ -36,16 +36,16 @@ export class Bag {
   mesh() { return mesh(this.p, this.i, { nrm: this.n, col: this.c, uv: this.uv, kind: this.k, rough: this.r }); }
 }
 
-// ---- colours (linear), as evening photographs from the hills have them, and how often each is met ----
+// ---- colours (linear), as photographs from the air have them, and how often each is met ----
 const L = a => a.map(([h, w]) => [lin(h), w]);
-export const TILE = L([['#80503f', 5], ['#74493b', 4], ['#915d48', 3], ['#694539', 3], ['#8a6551', 3]]);
-export const GREY = L([['#787069', 5], ['#625b55', 4], ['#8a827a', 4], ['#56504d', 2], ['#968e82', 2], ['#6f5d51', 4]]);
+export const TILE = L([['#8f5c4b', 5], ['#7d4e42', 5], ['#9c6b55', 4], ['#6b4a42', 4], ['#96705d', 3], ['#a4604a', 1]]);
+export const GREY = L([['#76767a', 5], ['#5a5e66', 5], ['#8a8987', 4], ['#4e535b', 3], ['#9b9689', 3], ['#75655a', 4]]);
 const HALL = L([['#6b6966', 3], ['#84807a', 2], ['#565a5e', 2], ['#7d6a5c', 1]]);
-export const COPPER = lin('#74897c'), WALLS = L([['#cdb98f', 5], ['#c4b7a0', 5], ['#d8cdb6', 5], ['#b79f7c', 3], ['#cfc6b8', 3], ['#a99a88', 2], ['#c9a98a', 2]]);
+export const COPPER = lin('#7b9a8a'), WALLS = L([['#dcc595', 5], ['#dccfb4', 5], ['#e8dfcc', 5], ['#c9a878', 3], ['#ddd6c8', 3], ['#b7a68f', 2], ['#d6ae92', 2]]), COURT = lin('#46443f'), LAWN = lin('#4a5238');
 const pick = (T, r) => { let s = T.reduce((a, t) => a + t[1], 0) * r(); for (const t of T) if ((s -= t[1]) <= 0) return t[0]; return T[0][0]; };
 const vary = (c, r, k = 0.12) => { const f = 1 + k * (2 * r() - 1); return c.map(v => clamp(v * f)); };
-// a roof and a wall of a plot: red, light 0..9 are what the aerial picture says of its roofs
-export const roofOf = (b, r) => (r() < 0.022 ? vary(COPPER, r) : vary(pick(r() < 0.10 + 0.085 * b.red ? TILE : GREY, r), r, 0.14).map(v => clamp(v * (0.90 + 0.022 * min(b.light, 7)))));
+// a roof and a wall of a plot. red: 0..9, what the aerial picture says of its roofs; the old town has more tile, the great plots more slate
+export const roofOf = (b, r) => (r() < 0.045 ? vary(COPPER, r, .2) : vary(pick(r() < (b.old ? 0.36 : 0.14) + 0.07 * b.red ? TILE : GREY, r), r, 0.22));
 export const wallOf = (b, r) => vary(pick(WALLS, r), r, 0.10);
 
 // ---- outlines ----
@@ -80,79 +80,100 @@ export function box(B, c, a, w, d, y0, y1, col, o = {}) { return prism(B, oblong
 export function less(P, n) { P = P.slice(); while (P.length > n) { let k = 0, w = 1e9; for (let i = 0; i < P.length; i++) { const a = P[(i + P.length - 1) % P.length], c = P[(i + 1) % P.length], t = abs((c[0] - a[0]) * (P[i][1] - a[1]) - (P[i][0] - a[0]) * (c[1] - a[1])); if (t < w) { w = t; k = i; } } P.splice(k, 1); } return P; }
 
 // ---- a block of closed houses ----
-// fine 0: walls and a roof about its middle; 1: one house an edge (long edges two), a court as a dark well; 2: houses of 20 to 34 m
-// with inner slopes and walls; 3: houses of 14 to 21 m, chimneys, fire walls, wings; 4: dormers, cornices too
+// fine 0: walls, a hipped roof about its middle; 1: the ring of roofs, its slopes out and in, round a dark court; 2: houses of
+// 20 to 34 m, court walls, low wings across the court; 3: houses of 15 to 23 m, each its own height, fire walls; 4: chimneys, dormers
 export function block(B, b, fine, o = {}) {
-  const r = rng(b.seed), P = b.P, n = P.length, A = area(P), base = o.base || (o.old ? 15.5 : 19), span = o.old ? 5 : 4.6, H0 = base + span * r(), lit = () => 0.35 + 0.65 * r();
-  const deep = o.deep || (o.old ? 11 : 13), slope = o.old ? 0.95 : 0.80, hOf = () => clamp(H0 + (r() - 0.5) * (fine < 2 ? 2.5 : 5), base - 2, base + span + 1.5);
-  if (fine === 0) {   // walls and a lid that wears the aerial picture of its own roofs (ROOF, its lit 1)
-    const H = H0 + 1.5, lid = [.2, .2, .2]; let s = 0;
-    P.forEach((p, i) => { const q = P[(i + 1) % n], l = len(p, q); B.face([V(p, 0), V(q, 0), V(q, H), V(p, H)], wallOf(b, r), WALL, { uv: [[s, 0], [s + l, 0], [s + l, H], [s, H]], lit: lit() }); s = (s + l) % 256; }); return B.face(P.map(p => V(p, H)), lid, ROOF, { lit: 1, nrm: [0, 1, 0] });
-  }
-  let d = deep, In = inset(P, d); while (!In && d > 8.5) { d -= 1.5; In = inset(P, d); } if ((!In || area(In) < 60) && (n > 4 || n > 3 && P.some((p, i) => len(p, P[(i + 1) % n]) < 24 && A > 1500))) return block(B, { ...b, P: less(P, n - 1) }, fine, o); const Rd = In && inset(P, d / 2);
-  if (!In || !Rd || area(In) < 60) return solid(B, b, r, H0, slope, fine);
-  const rise = d / 2 * slope;
-  if (fine === 1) {
-    const hs = P.map(() => H0 + (r() - .5) * 1.5), at = i => (hs[(i + n - 1) % n] + hs[i]) / 2; let s = 0;   // (corners share their height: no gaps)
-    P.forEach((p, i) => {
-      const j = (i + 1) % n, q = P[j], l = len(p, q), k = l > 62 ? 2 : 1, h0 = at(i), h1 = at(j), base = roofOf(b, r);
-      for (let m = 0; m < k; m++) { const t0 = m / k, t1 = (m + 1) / k, a = lerp(p, q, t0), e = lerp(p, q, t1), ra = lerp(Rd[i], Rd[j], t0), re = lerp(Rd[i], Rd[j], t1), y0 = mix(h0, h1, t0), y1 = mix(h0, h1, t1), w = wallOf(b, r), c1 = m ? roofOf(b, r) : base;
-        B.face([V(a, 0), V(e, 0), V(e, y1), V(a, y0)], w, WALL, { uv: [[s, 0], [s + l / k, 0], [s + l / k, y1], [s, y0]], lit: lit() }).face([V(a, y0), V(e, y1), V(re, y1 + rise), V(ra, y0 + rise)], c1, ROOF); s = (s + l / k) % 256; }
-      B.face([V(In[j], 0), V(In[i], 0), V(Rd[i], h0 + rise), V(Rd[j], h1 + rise)], mix3(base, wallOf(b, r), .35), ROOF);
-    }); B.face(In.map(p => V(p, 0)), b.green > 3 ? lin('#4e5a35') : lin('#6e675d'), FLAT); return B;
+  const r = rng(b.seed), P = b.P, n = P.length, A = area(P), base = o.base || (b.old ? 16.5 : 19), span = b.old ? 6 : 4.6, H0 = base + span * r(), lit = () => 0.35 + 0.65 * r();
+  const slope = b.old ? 1.02 : 0.80, hOf = () => H0 + 2.4 * (floor(3 * r()) - 1) + .4 * r();   // (neighbours stand level or a good step apart: no slits between roofs)
+  let d = (o.deep || (b.old ? 14 : 18.5)) + (fine < 2 && !o.near ? 7 : 3) * clamp((A - 3500) / 4500), In = inset(P, d); while ((!In || area(In) < 90) && d > 9) { d -= 1.5; In = inset(P, d); }
+  if ((!In || area(In) < 60) && n > 4 && A > 1500) return block(B, { ...b, P: less(P, n - 1) }, fine, o);
+  const Rd = In && inset(P, d / 2); if (!In || !Rd || area(In) < 60 || fine === 0 && (A < 4200 || o.whole)) return solid(B, b, r, H0, slope, fine);
+  const rise = d / 2 * slope, green = b.green > 5 || r() < .12, court = (green ? LAWN : COURT).map(v => v * (.7 + .6 * r())); let s = 0;
+  if (fine < 2) {   // (corners share their height: no gaps. The court is a dark floor at the eaves, a pit when you are not near)
+    const hs = P.map(() => H0 + (r() - .5) * 2), at = i => (hs[(i + n - 1) % n] + hs[i]) / 2, one = roofOf(b, r), two = roofOf(b, r), wide = fine ? In : inset(P, d * .8) || In, low = fine ? -1.5 : rise * .45;
+    P.forEach((p, i) => { const j = (i + 1) % n, q = P[j], l = len(p, q), h0 = at(i), h1 = at(j), c = vary(r() < .62 ? one : r() < .6 ? two : roofOf(b, r), r, .16);
+      B.face([V(p, 0), V(q, 0), V(q, h1), V(p, h0)], wallOf(b, r), WALL, { uv: [[s, 0], [s + l, 0], [s + l, h1], [s, h0]], lit: lit() }).face([V(p, h0), V(q, h1), V(Rd[j], h1 + rise), V(Rd[i], h0 + rise)], c, ROOF);
+      B.face([V(wide[j], h1 + low), V(wide[i], h0 + low), V(Rd[i], h0 + rise), V(Rd[j], h1 + rise)], c.map(v => v * .9), ROOF); s = (s + l) % 256; });
+    if (area(wide) > 4200 && !o.near) { const w = wallOf(b, r).map(v => v * .8); wide.forEach((p, i) => { const j = (i + 1) % n, q = wide[j]; B.face([V(q, 1.5), V(p, 1.5), V(p, at(i) + low), V(q, at(j) + low)], w, WALL, { uv: [[0, 0], [len(p, q), 0], [len(p, q), H0], [0, H0]], lit: .5 }); }); return B.face(wide.map(p => V(p, 1.5)), LAWN.map(v => v * 1.6), FLAT); }   // (a great court lies open: a lawn)
+    B.face(wide.map((p, i) => V(p, at(i) + low)), court.map(v => v * .6), FLAT, { nrm: [0, 1, 0] });
+    for (const { at, a, z, w } of wings(P, wide, b, o.near ? 34 : 42, o.near ? 700 : 1500)) { const y = H0 + low + .2, k = w / 2, col = roofOf(b, r); B.face([at(a, k, y), at(z, k, y), at(z, 0, y + 4.5), at(a, 0, y + 4.5)], col, ROOF).face([at(z, -k, y), at(a, -k, y), at(a, 0, y + 4.5), at(z, 0, y + 4.5)], col, ROOF); }
+    return B;
   }
   if (fine === 2) {   // houses side by side, each its own height, wall and roof, up to one ridge an edge; the court's side in one piece
-    const c = middle(In), up = P.map(() => H0 + rise + (r() - .5) * 2), at = i => (up[(i + n - 1) % n] + up[i]) / 2; let s = 0;
+    const up = P.map(() => H0 + rise + (r() - .5) * 2), at = i => (up[(i + n - 1) % n] + up[i]) / 2;
     P.forEach((p, i) => { const j = (i + 1) % n, q = P[j], l = len(p, q), k = max(1, round(l / mix(21, 34, r()))), y0 = at(i), y1 = at(j); let was = null;
-      for (let m = 0; m < k; m++) { const t0 = m / k, t1 = (m + 1) / k, a = lerp(p, q, t0), e = lerp(p, q, t1), ga = V(lerp(Rd[i], Rd[j], t0), mix(y0, y1, t0)), ge = V(lerp(Rd[i], Rd[j], t1), mix(y0, y1, t1)), lh = l / k, H = m && r() < .3 ? was.H : H0 + (r() - .5) * 4.5, w = wallOf(b, r), col = roofOf(b, r);
-        B.face([V(a, 0), V(e, 0), V(e, H), V(a, H)], w, WALL, { uv: [[s, 0], [s + lh, 0], [s + lh, H], [s, H]], lit: lit() }).face([V(a, H), V(e, H), ge, ga], col, ROOF, { uv: [[s, 0], [s + lh, 0], [s + lh, 9], [s, 9]] });
-        if (was && abs(was.H - H) > .6) B.face(was.H > H ? [V(a, H), V(a, was.H), ga] : [V(a, H), V(a, was.H), ga], (was.H > H ? was.w : w).map(v => v * .8), STONE); was = { H, w }; s = (s + lh) % 256; }
-      const col = roofOf(b, r), ih = H0 - 2; B.face([V(In[j], ih), V(In[i], ih), V(Rd[i], y0), V(Rd[j], y1)], col, ROOF).face([V(In[j], 0), V(In[i], 0), V(In[i], ih), V(In[j], ih)], wallOf(b, r).map(v => v * .86), WALL, { uv: [[0, 0], [len(In[i], In[j]), 0], [len(In[i], In[j]), ih], [0, ih]], lit: lit() * .8 }); });
-    return wing(B, b, r, In, H0, P);
+      for (let m = 0; m < k; m++) { const t0 = m / k, t1 = (m + 1) / k, a = lerp(p, q, t0), e = lerp(p, q, t1), ga = V(lerp(Rd[i], Rd[j], t0), mix(y0, y1, t0)), ge = V(lerp(Rd[i], Rd[j], t1), mix(y0, y1, t1)), lh = l / k, H = m && r() < .3 ? was.H : H0 + 1.6 * (floor(3 * r()) - 1), w = wallOf(b, r), col = roofOf(b, r);
+        B.face([V(a, 0), V(e, 0), V(e, H), V(a, H)], w, WALL, { uv: [[s, 0], [s + lh, 0], [s + lh, H], [s, H]], lit: lit() }).face([V(a, H), V(e, H), ge, ga], col, ROOF, { uv: [[s, 0], [s + lh, 0], [s + lh, d * .64], [s, d * .64]] });
+        if (was && abs(was.H - H) > 1) B.face(was.H > H ? [V(a, H), ga, V(a, was.H)] : [V(a, was.H), V(a, H), ga], (was.H > H ? was.w : w).map(v => v * .9), STONE); was = { H, w }; s = (s + lh) % 256; }
+      const col = roofOf(b, r), ih = H0 - 2, li = len(In[i], In[j]); B.face([V(In[j], ih), V(In[i], ih), V(Rd[i], y0), V(Rd[j], y1)], col, ROOF, { uv: [[0, 0], [li, 0], [l, d * .64], [0, d * .64]] }).face([V(In[j], 0), V(In[i], 0), V(In[i], ih), V(In[j], ih)], wallOf(b, r).map(v => v * .86), WALL, { uv: [[0, 0], [li, 0], [li, ih], [0, ih]], lit: lit() * .8 }); });
+    return yard(B, b, r, In, H0, P, court, fine);
   }
   // a row of houses along each edge: stations 0..1 along outer, ridge and inner line alike
-  const wide = fine === 3 ? [17, 28] : [15, 23], cut = P.map((p, i) => { const l = len(p, P[(i + 1) % n]), T = [0]; let x = 0; const k = max(1, round(l / mix(wide[0], wide[1], r()))); for (let m = 1; m < k; m++) T.push((m + (r() - .5) * .3) / k); T.push(1); return T; });
-  const courtCol = b.green > 3 ? lin('#4e5a35') : lin('#6e675d'); let s = 0, last = null, first = null; const joins = [];
+  const cut = P.map((p, i) => { const l = len(p, P[(i + 1) % n]), T = [0]; const k = max(1, round(l / mix(15, 24, r()))); for (let m = 1; m < k; m++) T.push((m + (r() - .5) * .3) / k); T.push(1); return T; });
+  let last = null, first = null; const joins = [], tower = r() < .3 ? floor(n * r()) : -1;
   P.forEach((p, i) => {
     const j = (i + 1) % n, q = P[j], T = cut[i], l = len(p, q);
     for (let m = 0; m + 1 < T.length; m++) {
       const f = t => ({ o: lerp(p, q, t), g: lerp(Rd[i], Rd[j], t), n: lerp(In[i], In[j], t) }), a = f(T[m]), e = f(T[m + 1]), lh = l * (T[m + 1] - T[m]), li = len(a.n, e.n);
       const turn = m === 0 && last;   // (a corner house goes round the corner: the same height, wall and roof)
-      const h = turn ? last : { H: hOf(), w: wallOf(b, r), c: roofOf(b, r), lit: lit(), up: rise * (0.86 + 0.28 * r()) }; if (i === n - 1 && m === T.length - 2 && first && T.length > 2) Object.assign(h, first);
+      const h = turn ? last : { H: hOf(), w: wallOf(b, r), c: roofOf(b, r), lit: lit(), up: rise * (0.92 + 0.16 * r()) }; if (i === n - 1 && m === T.length - 2 && first && T.length > 2) Object.assign(h, first);
       if (!first) first = h; const H = h.H, R = H + h.up, sl = hypot(d / 2, h.up);
       B.face([V(a.o, 0), V(e.o, 0), V(e.o, H), V(a.o, H)], h.w, WALL, { uv: [[s, 0], [s + lh, 0], [s + lh, H], [s, H]], lit: h.lit });
-      let eave = H; if (fine > 3) { const k = .45, u = lerp(a.o, a.g, -k / (d / 2)), v = lerp(e.o, e.g, -k / (d / 2)); B.face([V(a.o, H - .7), V(e.o, H - .7), V(v, H), V(u, H)], h.w.map(x => x * 1.12), STONE).face([V(u, H), V(v, H), V(e.o, H + .15), V(a.o, H + .15)], h.w, STONE); }
-      B.face([V(a.o, eave), V(e.o, eave), V(e.g, R), V(a.g, R)], h.c, ROOF, { uv: [[s, 0], [s + lh, 0], [s + lh, sl], [s, sl]] });
-      const ih = H - 1.2; B.face([V(e.n, ih), V(a.n, ih), V(a.g, R), V(e.g, R)], h.c.map(x => x * .94), ROOF, { uv: [[0, 0], [li, 0], [lh, sl], [0, sl]] }).face([V(e.n, 0), V(a.n, 0), V(a.n, ih), V(e.n, ih)], h.w.map(x => x * .86), WALL, { uv: [[s, 0], [s + li, 0], [s + li, ih], [s, ih]], lit: h.lit * .8 });
-      joins.push({ a, e, h, H, R, ih, i, m, lh });
-      if (fine > 2) trim(B, r, { a, e, h, H, R, lh, d, fine });
+      B.face([V(a.o, H), V(e.o, H), V(e.g, R), V(a.g, R)], h.c, ROOF, { uv: [[s, 0], [s + lh, 0], [s + lh, sl], [s, sl]] });
+      const ih = H - 1.2; B.face([V(e.n, ih), V(a.n, ih), V(a.g, R), V(e.g, R)], h.c.map(x => x * .94), ROOF, { uv: [[s, 0], [s + li, 0], [s + lh, sl], [s, sl]] }).face([V(e.n, 0), V(a.n, 0), V(a.n, ih), V(e.n, ih)], h.w.map(x => x * .86), WALL, { uv: [[s, 0], [s + li, 0], [s + li, ih], [s, ih]], lit: h.lit * .8 });
+      joins.push({ a, e, h, H, R, ih, i, m, lh }); if (fine > 3) trim(B, r, { a, e, h, H, R, lh, d });
+      if (m === 0 && i === tower) spire(B, lerp(p, Rd[i], .28), H, h, b);
       s = (s + lh) % 256; last = h;
     }
   });
   // the bare fire wall where a house stands over its neighbour
-  joins.forEach((x, k) => { const y = joins[(k + 1) % joins.length]; if (x.h === y.h || (abs(x.H - y.H) < .25 && abs(x.R - y.R) < .25)) return; const up = x.R + x.H > y.R + y.H, hi = up ? x : y, lo = up ? y : x, q = x.e, low = min(lo.ih, hi.ih) - 1.5, F = [V(q.o, low), V(q.o, hi.H), V(q.g, hi.R), V(q.n, hi.ih), V(q.n, low)]; B.face(up ? F : F.reverse(), hi.h.w.map(v => v * .8), STONE); });
-  return wing(B, b, r, In, H0, P);
+  joins.forEach((x, k) => { const y = joins[(k + 1) % joins.length]; if (x.h === y.h || (abs(x.H - y.H) < .7 && abs(x.R - y.R) < .7)) return; const up = x.R + x.H > y.R + y.H, hi = up ? x : y, lo = up ? y : x, q = x.e, low = min(lo.ih, hi.ih) - 1.5, F = [V(q.o, min(lo.H, hi.H) - 1), V(q.o, hi.H), V(q.g, hi.R), V(q.n, hi.ih), V(q.n, low)]; B.face(up ? F : F.reverse(), hi.h.w.map(v => v * .92), STONE); });
+  return yard(B, b, r, In, H0, P, court, fine);
 }
-// the court, with a lower wing across the large ones
-function wing(B, b, r, In, H0, P) {
-  const n = P.length; B.face(In.map(p => V(p, .15)), b.green > 3 ? lin('#4e5a35') : lin('#6e675d'), FLAT); if (area(In) < 1100) return B;
-  const c = middle(In); let e = 0; for (let i = 1; i < n; i++) if (len(P[i], P[(i + 1) % n]) > len(P[e], P[(e + 1) % n])) e = i; const m = lerp(In[e], In[(e + 1) % n], .38 + .24 * r()), a = Math.atan2(P[(e + 1) % n][1] - P[e][1], P[(e + 1) % n][0] - P[e][0]), w = min(26, 1.7 * len(m, c)), q = [m[0] - sin(a) * w / 2, m[1] + cos(a) * w / 2]; if (inside(In, [m[0] - sin(a) * w, m[1] + cos(a) * w])) bar(B, oblong(q, a + PI / 2, w, 9), H0 - 4 - 3 * r(), 3.2, wallOf(b, r).map(x => x * .9), roofOf(b, r), { hip: .2 });
+// a round of eight sides on a corner, with its own pointed roof
+function spire(B, c, H, h, b) { const K = 6, rd = 3.4, at = (i, q) => [c[0] + q * cos(i * 2 * PI / K), c[1] + q * sin(i * 2 * PI / K)], col = b.seed % 3 ? COPPER : h.c; for (let i = 0; i < K; i++) { const p = at(i, rd), q = at(i + 1, rd); B.face([V(p, H - 3), V(q, H - 3), V(q, H + 4), V(p, H + 4)], h.w, STONE).face([V(p, H + 4), V(q, H + 4), V(c, H + 14)], col, ROOF); } }
+// where a line crosses an outline: its longest piece inside
+export function across(P, c, v) { const T = []; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], x = q[0] - p[0], y = q[1] - p[1], k = v[0] * y - v[1] * x; if (abs(k) < 1e-6) continue; const s = ((p[0] - c[0]) * v[1] - (p[1] - c[1]) * v[0]) / k; if (s >= 0 && s < 1) T.push(((p[0] - c[0]) * y - (p[1] - c[1]) * x) / k); } T.sort((a, b) => a - b); let w = 0, o = null; for (let i = 0; i + 1 < T.length; i += 2) if (T[i + 1] - T[i] > w) { w = T[i + 1] - T[i]; o = [T[i], T[i + 1]]; } return o; }
+// the low wings that cross a court from wall to wall, square to the plot's longest side: one to three, by the court's length
+function wings(P, In, b, every, least) {
+  const n = P.length, r = rng(b.seed + 77), out = [], c = middle(In); let e = 0; for (let i = 1; i < n; i++) if (len(P[i], P[(i + 1) % n]) > len(P[e], P[(e + 1) % n])) e = i;
+  const l = len(P[e], P[(e + 1) % n]), u = [(P[(e + 1) % n][0] - P[e][0]) / l, (P[(e + 1) % n][1] - P[e][1]) / l], v = [-u[1], u[0]], T = across(In, c, u); if (!T || area(In) < least) return out;
+  const L = T[1] - T[0], k = min(3, floor(L / every)); for (let m = 1; m <= k; m++) { const t = T[0] + L * (m / (k + 1) + .1 * (r() - .5)), q = [c[0] + u[0] * t, c[1] + u[1] * t], S = across(In, q, v), w = 9.5 + 2.5 * r(), h = r(); if (S && S[1] - S[0] > 9) out.push({ at: (x, y, z) => V([q[0] + v[0] * x + u[0] * y, q[1] + v[1] * x + u[1] * y], z), a: S[0] - 4, z: S[1] + 4, w, h }); } return out;
+}
+// the court's floor, one to three wings from wall to wall across it, a tree
+function yard(B, b, r, In, H0, P, col, fine) {
+  const n = P.length, A = area(In), c = middle(In); B.face(In.map(p => V(p, 1.5)), col, FLAT);
+  for (const { at, a, z, w, h } of wings(P, In, b, 34, 700)) { const H = H0 - 2.5 - 4 * h, R = H + w * .36, col = roofOf(b, r), wall = wallOf(b, r).map(x => x * .9), k = w / 2;
+    for (const s of [-1, 1]) { const [p, o] = s > 0 ? [a, z] : [z, a], F = z - a; B.face([at(o, -s * k, 0), at(p, -s * k, 0), at(p, -s * k, H), at(o, -s * k, H)], wall, WALL, { uv: [[0, 0], [F, 0], [F, H], [0, H]], lit: .6 * r() }).face([at(o, -s * k, H), at(p, -s * k, H), at(p, 0, R), at(o, 0, R)], col, ROOF, { uv: [[0, 0], [F, 0], [F, w * .53], [0, w * .53]] }); } }
+  if (fine > 2 && A > 160) { const q = lerp(c, In[floor(n * r())], .3), h = 9 + 5 * r(), w = 3.4 + 1.6 * r(), a = r(); for (let i = 0; i < 4; i++) { const f = k => [q[0] + w * cos((k + a) * PI / 2), q[1] + w * sin((k + a) * PI / 2)], N = [cos((i + .5 + a) * PI / 2) * .7, .7, -sin((i + .5 + a) * PI / 2) * .7]; B.face([V(f(i), h * .45), V(f(i + 1), h * .45), V(q, h)], [.055, .09, .024], LEAF, { nrm: N }); } }
   return B;
 }
-// chimney stacks on the fire walls, dormers in every other roof
-function trim(B, r, { a, e, h, H, R, lh, d, fine }) {
-  const u = [(e.g[0] - a.g[0]) / (lh || 1), (e.g[1] - a.g[1]) / (lh || 1)], l = hypot(...u) || 1, ux = u[0] / l, uy = u[1] / l, ang = Math.atan2(uy, ux), brick = lin(r() < .5 ? '#b9a795' : '#96624e');
-  const stack = (t, k) => { const g = lerp(a.g, e.g, t), s = k * d * .17, c = [g[0] + uy * s, g[1] - ux * s]; box(B, c, ang + PI / 2, 2.4 + 1.6 * r(), 1.1, R - 2.6, R + 1.0 + .8 * r(), brick, { roof: lin('#4a4542'), lid: true }); };
-  if (lh > 8 && (fine > 3 || r() < .6)) { stack(.05 + .02 * r(), r() < .5 ? 1 : -1); if (fine > 3 && r() < .6) stack(.55 + .3 * r(), r() < .5 ? .7 : -.7); }
-  if (fine > 3 && lh > 11) { const k = max(1, floor(lh / 6.5)), up = h.up, on = r() < .75; if (on) for (let m = 0; m < k; m++) { const t = (m + .5) / k, o = lerp(a.o, e.o, t), g = lerp(a.g, e.g, t), f = .30, c = lerp(o, g, f), y = H + up * f, W = 1.5, back = lerp(o, g, f + .34), q = (p, s) => [p[0] + ux * s * W / 2, p[1] + uy * s * W / 2], y1 = y + 1.75;
-    B.face([V(q(c, -1), y), V(q(c, 1), y), V(q(c, 1), y1), V(q(c, -1), y1)], [.09, .10, .12], GLASS, { lit: r() < .3 ? 1 : 0 }).face([V(q(c, -1), y1), V(q(c, 1), y1), V(q(back, 1), H + up * (f + .34)), V(q(back, -1), H + up * (f + .34))], h.c.map(v => v * .8), ROOF).face([V(q(c, 1), y), V(q(back, 1), H + up * (f + .34)), V(q(c, 1), y1)], h.w, STONE).face([V(q(back, -1), H + up * (f + .34)), V(q(c, -1), y), V(q(c, -1), y1)], h.w, STONE); } }
+// chimney stacks on the fire walls, dormers with a lit front and a roof of their own in every other roof
+function trim(B, r, { a, e, h, H, R, lh, d }) {
+  const u = [(e.g[0] - a.g[0]) / (lh || 1), (e.g[1] - a.g[1]) / (lh || 1)], l = hypot(...u) || 1, ux = u[0] / l, uy = u[1] / l, ang = Math.atan2(uy, ux);
+  if (lh > 8 && r() < .8) { const g = lerp(a.g, e.g, .06), s = (r() < .5 ? 1 : -1) * d * .15; box(B, [g[0] + uy * s, g[1] - ux * s], ang + PI / 2, 2.8 + 1.6 * r(), 1.3, R - 2.6, R + 1.4 + .8 * r(), lin(r() < .5 ? '#c9bba8' : '#9c6b57'), { roof: lin('#5a5450') }); }
+  if (lh > 11 && r() < .5) { const k = max(1, floor(lh / 7)), up = h.up; for (let m = 0; m < k; m++) { const t = (m + .5) / k, o = lerp(a.o, e.o, t), g = lerp(a.g, e.g, t), f = .26, c = lerp(o, g, f), y = H + up * f, W = 1.9, back = lerp(o, g, f + .36), q = (p, s) => [p[0] + ux * s * W / 2, p[1] + uy * s * W / 2], y1 = y + 1.9, z = H + up * (f + .36);
+    B.face([V(q(c, -1), y), V(q(c, 1), y), V(q(c, 1), y1), V(q(c, -1), y1)], h.w, STONE, { lit: r() < .25 ? .5 : 0 }).face([V(q(c, -1), y1), V(q(c, 1), y1), V(q(back, 1), z), V(q(back, -1), z)], h.c, ROOF).face([V(q(c, 1), y), V(q(back, 1), z), V(q(c, 1), y1)], h.c, ROOF).face([V(q(back, -1), z), V(q(c, -1), y), V(q(c, -1), y1)], h.c, ROOF); } }
 }
-// a plot too narrow for a court: one roof, its ridge along the length
+// a plot too narrow for a court, or far off: walls and one hipped roof, its ridge along the length
 function solid(B, b, r, H, slope, fine) {
-  const P = b.P, n = P.length, w = wallOf(b, r), c = roofOf(b, r); let d = 34, R = null; while (!(R = inset(P, d)) && d > 5) d *= .86;
-  let s = 0; if (!R) R = P.map(p => lerp(p, middle(P), .86)); const y = H + min(d * slope, 9);
-  P.forEach((p, i) => { const j = (i + 1) % n, q = P[j], l = len(p, q), wc = fine > 1 ? wallOf(b, r) : w; B.face([V(p, 0), V(q, 0), V(q, H), V(p, H)], wc, WALL, { uv: [[s, 0], [s + l, 0], [s + l, H], [s, H]], lit: .3 + .7 * r() }).face([V(p, H), V(q, H), V(R[j], y), V(R[i], y)], vary(c, r, .06), ROOF); s = (s + l) % 256; });
+  const P = b.P, n = P.length, w = wallOf(b, r), c = roofOf(b, r); let s = 0, e = 0; for (let i = 1; i < n; i++) if (len(P[i], P[(i + 1) % n]) > len(P[e], P[(e + 1) % n])) e = i;
+  // (one with room for a court: the ring of its roofs up to a dark floor, which from above is the court)
+  const R0 = area(P) > (b.far ? 4200 : 3400) && inset(P, 17 + 9 * clamp((area(P) - 3500) / 5000)); if (R0 && area(R0) > 500) { const y = H + 7, two = roofOf(b, r); P.forEach((p, i) => { const j = (i + 1) % n, q = P[j], l = len(p, q); B.face([V(p, 0), V(q, 0), V(q, H), V(p, H)], w, WALL, { uv: [[s, 0], [s + l, 0], [s + l, H], [s, H]], lit: .3 + .7 * r() }).face([V(p, H), V(q, H), V(R0[j], y), V(R0[i], y)], vary(r() < .7 ? c : two, r, .12), ROOF); s = (s + l) % 256; }); return B.face(R0.map(p => V(p, y)), COURT.map(v => v * (.42 + .3 * r())), FLAT); }
+  const l = len(P[e], P[(e + 1) % n]), u = [(P[(e + 1) % n][0] - P[e][0]) / l, (P[(e + 1) % n][1] - P[e][1]) / l], m = middle(P), T = across(P, m, u), W = across(P, m, [-u[1], u[0]]);
+  if (T && W && inside(P, m)) { const wide = W[1] - W[0], long = T[1] - T[0], k = min(.46 * long, .42 * wide), t0 = T[0] + k, t1 = T[1] - k, y = H + min(wide * .5 * slope, 9), R = [t0, t1].map(t => [m[0] + u[0] * t, m[1] + u[1] * t]), side = p => ((p[0] - m[0]) * u[0] + (p[1] - m[1]) * u[1] > (t0 + t1) / 2 ? 1 : 0);
+    P.forEach((p, i) => { const j = (i + 1) % n, q = P[j], l = len(p, q), a = side(p), z = side(q), cc = vary(c, r, .08); B.face([V(p, 0), V(q, 0), V(q, H), V(p, H)], fine > 1 ? wallOf(b, r) : w, WALL, { uv: [[s, 0], [s + l, 0], [s + l, H], [s, H]], lit: .3 + .7 * r() }); if (a === z) B.face([V(p, H), V(q, H), V(R[a], y)], cc, ROOF); else B.face([V(p, H), V(q, H), V(R[z], y), V(R[a], y)], cc, ROOF); s = (s + l) % 256; }); return B; }
+  let d = 34, R = null; while (!(R = inset(P, d)) && d > 5) d *= .86; if (!R) R = P.map(p => lerp(p, m, .86)); const y = H + min(d * slope, 9);
+  P.forEach((p, i) => { const j = (i + 1) % n, q = P[j], l = len(p, q); B.face([V(p, 0), V(q, 0), V(q, H), V(p, H)], w, WALL, { uv: [[s, 0], [s + l, 0], [s + l, H], [s, H]], lit: .3 + .7 * r() }).face([V(p, H), V(q, H), V(R[j], y), V(R[i], y)], vary(c, r, .06), ROOF); s = (s + l) % 256; });
   return B.face(R.map(p => V(p, y)), mix3(c, lin('#6b6864'), .35), FLAT);
+}
+// a great plot cut into blocks of a common size, a lane between them
+export function parcels(P, most, lane = 9) {
+  const A = area(P); if (A < most) return [P]; const n = P.length, c = middle(P); let e = 0; for (let i = 1; i < n; i++) if (len(P[i], P[(i + 1) % n]) > len(P[e], P[(e + 1) % n])) e = i;
+  const l = len(P[e], P[(e + 1) % n]); let u = [(P[(e + 1) % n][0] - P[e][0]) / l, (P[(e + 1) % n][1] - P[e][1]) / l]; const a = across(P, c, u), b = across(P, c, [-u[1], u[0]]); if (!a || !b) return [P]; if (b[1] - b[0] > a[1] - a[0]) u = [-u[1], u[0]]; for (let t = 0; t < 2; t++, u = [-u[1], u[0]]) {
+  const cutTo = s => { const out = [], d = P.map(p => s * ((p[0] - c[0]) * u[0] + (p[1] - c[1]) * u[1]) - lane / 2); for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (d[i] >= 0) out.push(P[i]); if (d[i] * d[j] < 0) out.push(lerp(P[i], P[j], d[i] / (d[i] - d[j]))); } return out.filter((p, i) => len(p, out[(i + 1) % out.length]) > 1); };
+  const S = [cutTo(1), cutTo(-1)]; if (S.every(q => q.length > 2 && area(q) > 700 && inset(q, 3))) return S.flatMap(q => parcels(q, most, lane)); }
+  return [P];
 }
 // rows of long houses on a plot, laid along its longest side
 export function rows(B, b, { H = [10, 15], w = 12, gap = 34, l = [36, 64], most = 6, flat = false, rise = 4.2 } = {}) {

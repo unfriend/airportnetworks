@@ -47,3 +47,7 @@ export const ours = (e, n) => { const d = push(e, n); return [e + d[0], n + d[1]
 // and back
 export const theirs = (e, n) => { let x = e, y = n; for (let i = 0; i < 12; i++) { const p = ours(x, y), dx = e - p[0], dy = n - p[1]; x += dx * 0.8; y += dy * 0.8; if (hypot(dx, dy) < 0.5) break; } return [x, y]; };
 export const pins = PINS;
+// the ring road as it runs, from the canal round the old town to the canal, and the quay that closes it (the street graph's middle lines)
+const pts = t => t.split(' ').map(s => s.split(',').map(Number));
+export const RINGROAD = pts('-1804,217 -1906,147 -2056,45 -2210,-59 -2382,-173 -2446,-222 -2466,-303 -2503,-487 -2534,-649 -2557,-759 -2589,-921 -2585,-951 -2546,-999 -2419,-1142 -2292,-1284 -2240,-1333 -2118,-1375 -1974,-1423 -1855,-1464 -1715,-1512 -1555,-1562 -1508,-1549 -1462,-1520 -1378,-1413 -1296,-1292 -1210,-1163 -1104,-1007 -1035,-906 -969,-810 -916,-731 -895,-624 -876,-523 -867,-462');
+export const KAI = pts('-867,-462 -1003,-451 -1125,-442 -1177,-429 -1337,-361 -1462,-244 -1520,-160 -1590,-60 -1688,75 -1756,190 -1804,217');
