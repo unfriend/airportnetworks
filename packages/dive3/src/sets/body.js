@@ -1,5 +1,7 @@
-// All the way in 3, body: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S4's own
-// file takes its place at this path. A person of tubes and an oval trunk (PL.body's joints and stations), opened by a round hole that grows about the focus.
+// All the way in 3, body: the person on the blanket (data/person.bin; src/models/person.mjs, src/notes/S4-person.md): the
+// figure in two parts (what turns to glass later: person.trunk; what never does: person.body) and the window's lid, with
+// the blanket (D3_BLANKET) and what lies under the wall (D3_INNER). The models in their places only: the opening, the glass
+// and the breath come with the scene's next stage.
 SETS.body = function (K) {
   const U = ZF('size_person') / 2;
   // the trunk's outline at a height y of P: [centre x, half breadth, middle z, half depth, exponent]
@@ -13,16 +15,18 @@ SETS.body = function (K) {
       return (inside ? -m : m) / U;
     },
     parts(F, L, set) {
-      const m = new StMesh(), p = v => stP(v, U), T = PL.body.stations, top = T[0][0] - .877, low = T[T.length - 1][0] - .877, skin = [.60, .33, .23], shirt = [.62, .60, .55], cloth = [.10, .16, .28];
-      m.rings(30, 40, (j, i) => { const y = top + (low - top) * j / 29, k = j === 0 || j === 29 ? .25 : 1, a = 2 * Math.PI * i / 40, e = edge(y, a), c = ring(y), q = [c[0] + (e[0] - c[0]) * k, e[1], c[2] + (e[2] - c[2]) * k], d = edge(y, a + .05), n = stUnit(diveRotP([d[2] - e[2], 0, -(d[0] - e[0])])); return [p(q), stDot(n, diveRotP([e[0] - c[0], 0, e[2] - c[2]])) < 0 ? n.map(v => -v) : n, { col: y > -.02 ? shirt : cloth }]; });
-      const limb = (a, b, c, r, col, col2) => { m.tube([a, stLerp(a, b, .5), b].map(p), f => (r[0] + (r[1] - r[0]) * f) / U, 12, { col }); m.tube([b, stLerp(b, c, .5), c].map(p), f => (r[1] + (r[2] - r[1]) * f) / U, 12, { col: col2 || col }); };
-      const J = PL.body.joints, A = q => (PL.body.ah ? PL.body.ah(q[0], q[1], q[2]) : [q[0] + .03, q[1] - .877, q[2]]);
-      for (const k of ['left', 'right']) { const j = J[k]; limb(A(j.shoulder), A(j.elbow), A(j.wrist), [.05, .042, .028], shirt, skin); limb(A(j.hip), A(j.knee), A(j.ankle), [.085, .055, .035], cloth, cloth); const w = A(j.wrist), e = A(j.elbow), an = A(j.ankle), d = stUnit([w[0] - e[0], w[1] - e[1], w[2] - e[2]]); m.ball(p([w[0] + d[0] * .07, w[1] + d[1] * .07, w[2]]), .045 / U, 6, 10, { col: skin }); m.tube([an, [an[0], an[1] - .03, an[2] + .16]].map(p), .035 / U, 10, { col: [.14, .10, .08] }); }
-      const hd = A(PL.body.head.ears); m.ball(p([hd[0], hd[1] + .02, hd[2] - .05]), [.078 / U, .118 / U, .098 / U], 14, 20, { col: d => (d[1] > .35 || d[2] < -.2 ? [.07, .045, .03] : skin) }, v => diveRotP(v)); m.tube([A([0, 1.44, -.07]), hd].map(p), .055 / U, 12, { col: skin });
-      // (the hole: from 0 at Z -.25 to 60 mm at -.65, then out to where the haze has closed; only in the front half)
-      const open = Z => (.060 * stSm(-.25, -.65, Z) + .115 * stSm(-.65, -1.2, Z)) / U, uOpen = { value: 0 };
-      const body = `uniform float uOpen; void d3Body(inout Surf s, vec3 L) { if (L.y > ${(-.10 / U).toFixed(4)} && dot(L.xz, L.xz) < uOpen * uOpen) discard; if (!gl_FrontFacing) { s.alb = vec3(0.30, 0.05, 0.04); } }`;
-      return [{ name: 'person', size: 1.7 / U, levels: [{ px: 8, geo: m.geo() }], mat: (l, geo) => D3.mat('wet', { geo, body, side: THREE.DoubleSide, uniforms: { uOpen } }), set(Z) { uOpen.value = open(Z); }, share: Z => Math.min(.5, .1 * Math.pow(10, .3 - Z)), over: 1.2, to: -1.9 },
-        D3_BLANKET(set, K, F), D3_INNER(set, K, F)];
+      // the whole figure's width decides both parts' levels, so they change together
+      const size = 1.7 / U, wide = Z => 2 * DIVE_PX * size * Math.pow(10, L - Z), share = Z => Math.min(.5, .1 * Math.pow(10, .3 - Z)), OPEN = -.42;
+      const skin = geo => D3.mat('wet', { geo, grain: true, uniforms: { uWrapA: { value: new THREE.Vector3(.77, .88, .92) }, uWrapB: { value: new THREE.Vector3(.23, .12, .08) }, uGrainK: { value: 42.5 }, uGrainA: { value: .35 } } });
+      const own = ['person.body', 'person.trunk'].map(n => FORMS.figure(n, l => skin(FORMS.geo(n, l)))), lid = new THREE.Mesh(FORMS.geo('person.lid', 0), skin(FORMS.geo('person.lid', 0)));
+      lid.frustumCulled = false; lid.name = 'person.lid'; for (const g of [...own, lid]) set.group.add(g); let at = -1;
+      const here = Z => Z > -1.9, lidOn = (Z, k) => k === 0 && Z > OPEN, level = Z => { const T = own[0].children.length, P = PX, w = wide(Z); for (let i = 0; i < T; i++) if (w >= P[i]) return i; return -1; }, tris = (n, k) => { const g = FORMS.geo(n, k); return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+      const PX = [354, 151, 30, 10];
+      const person = {
+        update(S) { const Z = S.dz, w = wide(Z); for (const g of own) { g.visible = here(Z); if (g.visible) at = g.at(Z, w); } const m = own[1].children[0].material.uniforms; lid.visible = here(Z) && lidOn(Z, at); lid.material.uniforms.uMorph.value = m.uMorph.value; lid.material.uniforms.uBorn.value = 1; },
+        load(Z) { return here(Z) && level(Z) >= 0 ? [{ family: 'wet', share: share(Z), over: 1.2, ops: D3.ops(lid.material).f, name: 'person' }] : []; },
+        counts(Z) { const k = level(Z), on = here(Z) && k >= 0; return { draws: on ? 2 + lidOn(Z, k) : 0, tris: on ? tris('person.body', k) + tris('person.trunk', k) + (lidOn(Z, k) ? tris('person.lid', 0) : 0) : 0, points: 0, segs: 0, glass: 0, models: [{ name: 'person.body', px: wide(Z), level: k, levels: PX.map((px, l) => ({ px, tris: tris('person.body', l) })), here: here(Z) }] }; },
+      };
+      return [person, D3_BLANKET(set, K, F), D3_INNER(set, K, F)];
     } });
 };
