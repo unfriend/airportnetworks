@@ -142,8 +142,9 @@ function frame(now, xrFrame) {
   // what explore mode asked to do once the sets show its pick
   if (NEXT.length) { const fs = NEXT.splice(0); if (APP.mode === 'explore') for (const f of fs) f(); }
   if (xr) xrUpdate(S);
-  // (dive3's one changed line: on the page the lens draws the frame, unless it is off; in a headset always straight)
-  if (GL.renderer.xr.isPresenting || !LENS.draw(GL.renderer, GL.scene, GL.camera, DIVE.z, ts, dt)) GL.renderer.render(GL.scene, GL.camera);
+  // (dive3's one changed line: on the page the lens draws the frame, unless it is off; in a headset always straight. It has the
+  // sets' time: the story's own in the story, the wall clock in explore, so its grain and haze go on there)
+  if (GL.renderer.xr.isPresenting || !LENS.draw(GL.renderer, GL.scene, GL.camera, DIVE.z, tSet, dt)) GL.renderer.render(GL.scene, GL.camera);
   if (!xr) {
     GL.world.updateMatrixWorld(true);
     if (APP.mode === 'story') placeLabels(LBL.storyAll, L => (L.kind === 'story' ? fadeVal(ts, L.tIn, L.tOut, 0.5) * (S[L.set + '_a'] > 0.5 ? 1 : 0) : setLabelAlpha(L, S)));
@@ -244,6 +245,7 @@ return {
       if (o.geometry) o.geometry.dispose();
       if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value.dispose(); m.dispose(); });
     });
+    if (FORMS.dispose) FORMS.dispose();   // (last: the pictures and the data files, those still on their way too)
   },
 };
 });

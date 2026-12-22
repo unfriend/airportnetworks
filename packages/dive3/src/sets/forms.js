@@ -6,6 +6,7 @@
 //   FORMS.figure(name, level => material) -> Group     all levels of one model; g.at(Z, px) shows the one its size asks for
 //   FORMS.swarm(name, level => material, px0) -> Group a crowd, each copy at the level its own size asks for; g.at(Z)
 //   FORMS.trim(mesh, Z)              draws only the clusters that have not left yet (a mesh stored in leaving order)
+//   FORMS.dispose()                  lets every picture and the files go, those still on their way too (the story's dispose, last)
 // After load nothing is made, uploaded or sorted: at() sets visible, draw ranges, copy counts and uniforms alone.
 const FORMS = (() => {
   const BORN = 0.3, MORPH = 0.2, SMALL = 8 / 12;   // decades to be born and to grow finer; first seen at 2/3 of the coarsest level's px
@@ -13,7 +14,8 @@ const FORMS = (() => {
   // the arrays as attributes: numbers a vertex, whether they are read as 0..1 (or -1..1)
   const ATTR = { position: [3, 1], aN: [2, 1], aCol: [4, 1], aBake: [4, 1], aKind: [4, 1], aUv: [2, 1], aFrom: [3, 1], aFromN: [2, 1], aCut: [2, 1], iPos: [4, 0], iQuat: [4, 1], iTint: [4, 1], iWin: [2, 0] };
   const files = {}, meshes = {}, crowds = {}, texs = {}, anchors = {}, stats = {}, jobs = [];
-  let waiting = 0, failed = null;
+  const open_ = new Set(), shut = b => { open_.delete(b); if (b && b.close) b.close(); };   // (the browser's pictures not closed yet)
+  let waiting = 0, failed = null, turn = 0;   // (turn: dispose ends one; what arrives from an ended one is let go)
   const clamp = x => (x < 0 ? 0 : x > 1 ? 1 : x), ease = x => { const t = clamp(x); return t * t * (3 - 2 * t); }, decades = (px, from) => Math.log10((px > 1e-9 ? px : 1e-9) / from);
   const get = (kind, all, name) => { const v = all[name]; if (!v) throw new Error(`FORMS: no ${kind} '${name}' (files: ${Object.keys(files).join(', ') || 'none'})`); return v; };
 
@@ -21,9 +23,9 @@ const FORMS = (() => {
   const unzip = b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
   function load(names) {
     for (const f of names) {
-      if (files[f]) continue; const e = files[f] = { name: f, buf: null }; waiting++;
+      if (files[f]) continue; const e = files[f] = { name: f, buf: null }, mine = turn; waiting++;
       fetch(pkgUrl('data/' + f + '.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(unzip)
-        .then(b => { e.buf = b; jobs.push(() => open(e)); waiting--; }).catch(x => { failed = failed || new Error(`data/${f}.bin: ${x.message}`); waiting--; });
+        .then(b => { if (mine !== turn) return; e.buf = b; jobs.push(() => open(e)); waiting--; }).catch(x => { if (mine !== turn) return; failed = failed || new Error(`data/${f}.bin: ${x.message}`); waiting--; });
     }
     return done;
   }
@@ -54,16 +56,16 @@ const FORMS = (() => {
   // a picture: the browser reads it off the main thread; colour and alpha come apart (so neither is spoilt by the other)
   // and are joined here, a few rows at a time
   function picture(name, m, part) {
-    const want = [m.col, m.alpha, m.nrm].map(a => (a ? part(a) : null)); waiting++;
+    const mine = turn, want = [m.col, m.alpha, m.nrm].map(a => (a ? part(a).then(b => { if (mine === turn) open_.add(b); else shut(b); return b; }) : null)); waiting++;
     Promise.all(want).then(([col, alpha, nrm]) => {
-      waiting--; if (nrm) jobs.push(() => { texs[name + '.nrm'] = texOf(new THREE.Texture(nrm), name + '.nrm', false, m); });
+      if (mine !== turn) return; waiting--; if (nrm) jobs.push(() => { texs[name + '.nrm'] = texOf(new THREE.Texture(nrm), name + '.nrm', false, m); });
       if (!col) return; if (!alpha) { jobs.push(() => { texs[name] = texOf(new THREE.Texture(col), name, true, m); }); return; }
-      const w = col.width, h = col.height, out = new Uint8Array(4 * w * h), ctx = b => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, w, h); if (b.close) b.close(); return x; };
+      const w = col.width, h = col.height, out = new Uint8Array(4 * w * h), ctx = b => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, w, h); shut(b); return x; };
       let A = null, B = null, y = 0; jobs.push(() => { A = ctx(col); }, () => { B = ctx(alpha); }, ms => {
         const t0 = performance.now(); while (y < h && performance.now() - t0 < ms) { const r = Math.min(16, h - y), a = A.getImageData(0, y, w, r).data, b = B.getImageData(0, y, w, r).data, o = 4 * w * y; for (let i = 0; i < 4 * w * r; i += 4) { out[o + i] = a[i]; out[o + i + 1] = a[i + 1]; out[o + i + 2] = a[i + 2]; out[o + i + 3] = b[i]; } y += r; }
         if (y < h) return false; texs[name] = texOf(new THREE.DataTexture(out, w, h, THREE.RGBAFormat), name, true, m); return true;
       });
-    }).catch(x => { failed = failed || new Error(`the picture '${name}': ${x.message}`); waiting--; });
+    }).catch(x => { if (mine !== turn) return; failed = failed || new Error(`the picture '${name}': ${x.message}`); waiting--; });
   }
   function texOf(t, name, colour, m) {
     t.name = 'form ' + name; t.flipY = false; t.wrapS = t.wrapT = m.repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
@@ -138,7 +140,7 @@ const FORMS = (() => {
     return G;
   }
   // (geometries are let go with the scene that shows them; the pictures and the files' memory here)
-  function dispose() { for (const k in texs) { const i = texs[k].image; texs[k].dispose(); if (i && i.close) i.close(); delete texs[k]; } for (const all of [files, meshes, crowds, anchors, stats]) for (const k in all) delete all[k]; jobs.length = 0; }
+  function dispose() { turn++; waiting = 0; failed = null; jobs.length = 0; for (const k in texs) { texs[k].dispose(); delete texs[k]; } for (const b of [...open_]) shut(b); for (const all of [files, meshes, crowds, anchors, stats]) for (const k in all) delete all[k]; }
   return {
     load, geo, figure, swarm, trim, dispose, crowd: name => get('crowd', crowds, name), tex: name => get('picture', texs, name), anchor: name => (anchors[name] ? anchors[name].v : null), stats: name => stats[name] || {},
     has: (kind, name) => !!({ mesh: meshes, crowd: crowds, tex: texs, anchor: anchors })[kind][name],

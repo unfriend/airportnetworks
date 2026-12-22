@@ -39,7 +39,8 @@ SETS.cell = function (K) {                 // K: makeKit's { THREE, newSet, rng,
     update(S, t) {},                       // S.dz is Z; t for idle motion only
     drawn(Z) {},                           // optional: whether it draws at Z, where diveOn's rule (8 px to the child's ground at the far sphere) does not do
     cover(Z, view) {}, contains(p, r) {}, sdf(p) {}, prime: [], labels: [], mats: [],
-    load(Z) { return [{ family, share, over, ops }]; },    // share of the whole eye, times drawn over, operations: D3.ops(m).f
+    load(Z) { return [{ family, share, over, ops }]; },    // share of the whole eye, times drawn over, operations: D3.ops(m).f;
+                                                           // a thing with a cut: cut: 'cap' too, its over by section 9
     counts(Z) { return { draws, tris, points, segs, glass, models }; },
   });
 };
@@ -51,7 +52,8 @@ D3_BLANKET(set, K, F), D3_INNER(set, K, F)  // called once by body.js;  D3_CELLS
   now, `level` -1 while nothing is drawn, `here: false` where a thing is left out for another reason than its size. `name` is the
   model file's, or `<set>.<name>`: the model file's `levels` then go before the table of sizes.
 - Everything drawn is a child of `set.group`, whose place stays 0; focus at the origin (`F` taken off in float64 before the arrays are
-  made). Only `visible`, draw ranges, instance counts and uniforms change after the load.
+  made). After the load only `visible`, draw ranges, instance counts, uniforms and a mesh's own `position`, `scale` and turn change, each a function
+  of Z, t and the seat alone, never of the frame before: test E reads all of them, in order and shuffled. (`set.group`'s place stays 0.)
 - Every shared number is `K.U.<name>` (= `D3.u`), written by `D3.apply`, and `uRootW` and `uCI` by `diveApply`. A material is `D3.mat`'s.
 - Sizes on screen: under 8 px a thing is not drawn (the DNA thread: 3), born from 8 to 12, at most 300 triangles to 60 px, 3,000 to 250.
 
@@ -81,7 +83,9 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
   it back would take).
 - The load's steps: the sets and frames; the data files (`FORMS.load`, `diveFetch`); the light (`D3.prep`) and the backdrop; each
   level's `build`; the first drawing; on a page `LENS.warm`.
-- The frame is the engine's part `frame`, pasted into `e7_app.js` with one line changed: `LENS.draw` first, on a page. Test L holds the paste to the engine's.
+- The frame is the engine's part `frame`, pasted into `e7_app.js` with one line changed: `LENS.draw` first, on a page, with the sets' time
+  `tSet` (the story's in the story, the wall clock in explore, where the grain and the haze so go on). Test L holds the paste to the engine's.
+- `dispose` lets the scene go, then the models' pictures and files (`FORMS.dispose`): a picture a set holds outside the scene needs nothing of its own.
 - Bench switches (`HOST.bench.ab`): `dive3.off` (levels and the parts `blanket`, `inner`, `cells`, `back`), `dive3.fill` (a probe of
   so many operations a pixel), `dive3.asvr` (an AR session drawn as VR), `dive3.probe` (one still test in place of the fall: `src/sets/probe.js`,
   the names, `notes/G.md`, what each should cost and how the gate is run and read); `look.js` reads `dive3.strip`, `.grain` and `.cap`.
@@ -97,11 +101,19 @@ A headset at 90 Hz, each eye: 4.5 ms by the cost line of test H (6.0 while two s
 download: 18 MB of data (24 at most), 100 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target). The ruler takes three of the
 programs and the backdrop one, so the levels share six while settled and ten at a hand-over: one text for many things, only its uniforms differing.
 
+**A thing with a cut** (`cut: 'cap'`) writes its own depth, so nothing of it is hidden early: the headset works on every pixel of every one of its
+triangles, those behind, inside and over the cut too (all at full price until the gate has measured less). A hollow loaf costs about 2.7 times what shows of it, a shell you stand in the whole eye several
+times. Its row in `load(Z)` says so: `{ family, cut: 'cap', share, over, ops }`, `share` what shows, `share x over` all its triangles' pixels as a share of
+the eye (one row may stand for all the cut things of a set; a sum over the eye is never scaled down to fit it). Without `cut`, a row is taken by its `name`
+(the mesh's) or its family. Test H counts them itself in a browser, by the set's own vertex shaders (`move` too), takes the larger, and fails a set that is no
+stand-in and says under four fifths of it, with the number to write; with `--no-browser` it takes your word. To spend less: give the cut only to what
+the plane crosses now (what lies wholly under it gets an uncut material, what lies wholly over it is not drawn), and nest fewer walls.
+
 ## 10. Tests and harness
 
 - `node packages/dive3/src/test-dive3.mjs [--only A,H] [--bundle f]`: A clock, B coverage, C sizes, D containment, E purity, F
-  precision, G prewarm, H budget, L AR and the slab, M costs, N the curve's one line (3 s, no browser), P the bench's still tests (half a minute, their pictures in a browser;
-  `--no-browser` leaves those out).
+  precision, G prewarm, H budget (a quarter of a minute: the layers of cut things in a browser), L AR and the slab, M costs, N the curve's one line, P the bench's
+  still tests (half a minute, their pictures in a browser). `--no-browser` leaves the browser parts out.
 - `node packages/dive3/src/shot.mjs`: pictures (`"z=3.2|rec=96" name --sheet 4 [--sur] [--ar]`), `--turn <model>` (a model's sheet), and the tests
   that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level), `--clear` (K, nothing within 0.35 m of the seated
   eyes), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). Its head lists every option.
