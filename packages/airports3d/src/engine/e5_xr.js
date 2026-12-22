@@ -4,13 +4,14 @@
 // how near and far the globe comes, and a drag that keeps the ground under the ray (from GLOBE); what the story hears of
 // the headset (xrOn)
 //#use globeXR xrOn
-// how large the globe stands (its radius in metres) for a view from d radii off its middle: the shared law, levelling off
-// at three quarters of a metre, so the story's closest views never bring the ground or its planes to your face; with
-// explore mode's towers up (at most 0.4 of the radius) a little under, so none comes nearer than 0.35 m to where you stood
-// as the globe was placed (it hangs 1.25 m off)
+// how large the globe stands (its radius in metres) for a view from d radii off its middle: the shared law, a quarter
+// larger (the whole globe nearly a metre across), levelling off at about two thirds of a metre, so the story's closest
+// views never bring the ground or its planes to your face, nor the globe in front of the panel; with the towers up (at
+// most 0.4 of the radius) a little under, so none comes nearer than 0.35 m to where you stood as the globe was placed (it
+// hangs 1.25 m off)
 const xrSize = d => {
-  const up = APP.mode === 'explore' ? clamp(XS.world_degh + XS.world_btwh, 0, 1) : 0, most = 0.75 - 0.11 * up;
-  return Math.pow(Math.pow(XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(most, -6), -1 / 6);
+  const H = GL.sets.world.W.H, up = clamp(H.deg + H.btw, 0, 1), most = 0.68 - 0.04 * up;
+  return Math.pow(Math.pow(1.25 * XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(most, -6), -1 / 6);
 };
 // the ray ends on the ground: a ball as large as the globe, whatever the view
 const xrHitR = () => 1.02;
@@ -23,4 +24,4 @@ xrOn('enter', () => {
   if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; }
   GL.sets.world.hlScale(1.4);
 });
-xrOn('end', () => GL.sets.world.hlScale(1));
+xrOn('end', () => { GL.sets.world.hlScale(1); HAND.k = 1; });

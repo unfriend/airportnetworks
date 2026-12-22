@@ -25,25 +25,47 @@ changed for this story's sake.
 Both are rows of `timeline.json`, by story time (0 to 216 s; the page's clock shows the recording's, 0:00 to 3:51):
 
 - `{ "t": 52, "on": "camera", "what": "globe", "ll": [lat, lon, height, tilt, heading] }`: the place looked at, the height
-  over it in globe radii (0.35 to 3.2), how far the view leans back (0 to 60 degrees) and the way it looks (0 north, 90
+  over it in globe radii (0.7 to 3.2), how far the view leans back (0 to 60 degrees) and the way it looks (0 north, 90
   east). A longitude may run on past 180, so the globe turns one way.
 - `{ "t": 52, "on": "world_sun", "what": "key", "v": -430 }`: the longitude the sun stands over, which falls as a day
-  passes (360 a day, never back but with the long flight); `world_sunl` is its latitude. It is local noon where the two
+  passes (360 a day, never back); `world_sunl` is its latitude. It is local noon where the two
   longitudes agree, sunset 90 degrees east of the sun.
 
 The camera and the sun do not stop at their keys: they glide through all of them (`glide`), at the recording's pace, since
 the story's own clock runs up to eight times faster in one sentence than in another. Move a key and the way through its
-neighbours follows. Between 109.6 and 126.6 s of the recording the camera is the plane's: it flies the path of five
+neighbours follows. Between 109.4 and 130.4 s of the recording the camera is the plane's: it flies the path of five
 flights from behind and above (`FLY` in `engine/e3_story.js`: when, how long it slows at each airport, its tilt, height and
-heading), so the timeline has no camera key there. The first key after it, and the sun's, say where the light goes on.
+heading, and how far ahead of the plane it looks), so the timeline has no camera key there. The first key after it, and the sun's, say where the light goes on.
 
 The last camera key is explore mode's first view (`GLOBE.explore`) and the last sun key the light its clock opens with
 (`hour`, `day` in `XDEF`); `test-data.mjs` holds both together.
 
+What the light is for: a network shows best against the night, a place by day. So the lit routes, the towers and the
+closures have the night or the evening under them, with the day's edge in the picture wherever it can be, and the Earth
+steps back (`world_dim`, at most 0.4) rather than going grey.
+
+## The globe in explore mode
+
+On a page the hand holds the ground (`engine/e4_explore.js`, "the globe in hand"): what is under the pointer stays under it
+as one drags, scrolls or pinches, at every height.
+
+| Hand | What it does |
+| --- | --- |
+| drag; a finger | turns the globe; let go while moving, it runs on a little |
+| wheel; pinch | closer and further (0.05 to 5 radii), towards the pointer |
+| Shift and drag, the right button; two fingers up or down | leans the view back |
+| Shift and drag sideways; two fingers turning | turns the view round the place |
+| double click | comes down there |
+| the arrows, + and - (Shift: leaning) | the same from the keyboard |
+
+The view leans back by itself as it comes down (`leanAt`: upright from 2.8 radii, 70 degrees at 0.05), so the way to a pick
+ends at the runway with the horizon in the picture. Near the ground the camera stands on the land (`handGround`): it never
+goes into a mountain, leans less where one would hide the place, and draws the lit routes thinner.
+
 ## Addresses
 
 `#airports3d&t=60` (seconds of the recording), and explore mode: `#airports3d&explore` with `&tab=<airport |
-path | hubs | communities | closures | globe>`, `&color=<plain | deg | btw | comm>`, `&pillars=<off | deg | btw>`, `&k=<airports
+path | hubs | communities | closures | globe>` (or as the tabs say it: `airports`, `paths`, `groups`), `&color=<plain | deg | btw | comm>`, `&pillars=<off | deg | btw>`, `&k=<airports
 closed>`, `&iso=<community>`, `&q=<an airport, or A to B>`, `&hour=<0 to 24, UTC>`, `&dim` (the network brought forward),
 `&at=<lat,lon,height,tilt,heading>` and `&nofly` (no flight to a pick, the light there at once).
 
