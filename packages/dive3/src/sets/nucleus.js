@@ -14,17 +14,17 @@ SETS.nucleus = function (K) {
     pores.sort((a, b) => a.d - b.d); yield;
     const blob = new StMesh().ball([0, 0, 0], 1, 10, 16, { col: [1, 1, 1], rough: .6 }).geo(), rest = T.filter(x => !x.lit), lit = T.find(x => x.lit), at = x => x.p.map((v, k) => v + c[k]);
     const near = Math.min(...rest.map(x => Math.hypot(...at(x)) - x.r * .9)), U = Math.pow(10, L) / 2;
-    const uOpen = { value: 0 }, uDark = { value: 0 }, melt = 'uniform float uOpen; void d3Body(inout Surf s, vec3 L) { d3Cov *= d3Edge(dot(vP, vP) - uOpen); }';
+    const uOpen = { value: 0 }, uDark = { value: 0 }, uGo = { value: 0 }, melt = 'uniform float uOpen; void d3Body(inout Surf s, vec3 L) { d3Cov *= d3Edge(dot(vP, vP) - uOpen); }';
     // (one program for all 46: only number 4 opens, and goes over into the dark round it)
     const cap = (geo, u, d) => D3.mat('dry', { geo, gloss: true, cut: 'cap', inside: 'ball', under: 1, crowd: true, body: melt, uniforms: { uOpen: u, uShare: d } });
     const seen = (a, b) => Z => Math.min(a, b * Math.pow(10, 2 * (-5.2 - Z)), a * Math.max(.2, .2 + .65 * (-5.3 - Z)));   // (the share of the picture: by the nucleus's own size, then as counted around you, looking down: .15 of it at Z -5.3, .41 at -5.7, .60 at -6, .78 at -6.4)
-    // (the envelope and its pores melt away whole, while the cut still reaches past every edge of the view: closed in on by the haze it
+    // (the envelope and its pores go into the dark round them whole, while the cut still reaches past every edge of the view: closed in on by the haze it
     // became a paper disc before the chromatin)
     return [
-      { name: 'envelope', size: 2, at: c, levels: [{ px: 8, geo: stCrowd(shellG, [{ p: [0, 0, 0] }]) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true, leave: true }), share: seen(.4, .1), over: 1.4, to: -6.32, leave: [-6.0, -6.4, 9, 3.6], from: -4.2, born: false, order: 1 },
-      { name: 'pores', size: 2.7 * rp, at: at({ p: F.map(x => x / Fl) }), levels: [{ px: 8, geo: stCrowd(ring.geo(), pores.filter((q, i) => stHash(i, 5) < Math.max(.09, stSm(1.0, .3, q.d)))) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ring', crowd: true, leave: true, uniforms: { uRod: { value: new THREE.Vector3(rp, 0, rp * .34) } } }), share: .06, over: 1.4, to: -6.32, leave: [-6.0, -6.4, 9, 3.6], order: 2 },
+      { name: 'envelope', size: 2, at: c, levels: [{ px: 8, geo: stCrowd(shellG, [{ p: [0, 0, 0] }]) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ball', crowd: true, leave: true, uniforms: { uShare: uGo } }), set(Z) { uGo.value = .97 * stSm(-6.1, -6.32, Z); }, share: seen(.4, .1), over: 1.4, to: -6.32, leave: [-6.0, -6.4, 9, 3.6], from: -4.2, born: false, order: 1 },
+      { name: 'pores', size: 2.7 * rp, at: at({ p: F.map(x => x / Fl) }), levels: [{ px: 8, geo: stCrowd(ring.geo(), pores.filter((q, i) => stHash(i, 5) < Math.max(.09, stSm(1.0, .3, q.d)))) }], mat: (l, geo) => D3.mat('lacquer', { geo, cut: 'cap', inside: 'ring', crowd: true, leave: true, uniforms: { uShare: uGo, uRod: { value: new THREE.Vector3(rp, 0, rp * .34) } } }), share: .06, over: 1.4, to: -6.32, leave: [-6.0, -6.4, 9, 3.6], order: 2 },
       { name: 'territories', size: .44, levels: [{ px: 8, geo: stCrowd(blob, rest.map(x => ({ p: at(x), s: x.r * .9, tint: [.62 + .3 * stHash(x.i, 1), .52 + .2 * stHash(x.i, 2), .80 + .2 * stHash(x.i, 3)] }))) }], mat: (l, geo) => cap(geo, { value: 0 }, { value: 0 }), share: seen(.35, .1), over: 1.3, from: -4.9, to: Math.min(-6.8, Math.log10(2 * near * U / 14)), born: false, order: 3 },
-      { name: 'chr4', size: 2 * lit.r, at: at(lit), levels: [{ px: 8, geo: stCrowd(blob, [{ p: at(lit), s: lit.r * .9, tint: [1, .72, .42] }]) }], mat: (l, geo) => cap(geo, uOpen, uDark), set(Z) { uOpen.value = Z > -5.85 ? 0 : Math.pow(.05 * Math.pow(10, 3.2 * (-5.85 - Z)), 2); uDark.value = stSm(-6.1, -6.8, Z); }, share: seen(.3, .05), from: -4.9, to: -6.75, born: false, order: 3 },
+      { name: 'chr4', size: 2 * lit.r, at: at(lit), levels: [{ px: 8, geo: stCrowd(blob, [{ p: at(lit), s: lit.r * .8, tint: [1, .72, .42] }]) }], mat: (l, geo) => cap(geo, uOpen, uDark), set(Z) { uOpen.value = Z > -5.85 ? 0 : Math.pow(.05 * Math.pow(10, 3.2 * (-5.85 - Z)), 2); uDark.value = stSm(-6.1, -6.8, Z); }, share: seen(.3, .05), from: -4.9, to: -6.75, born: false, order: 3 },
     ];
   } });
 };
