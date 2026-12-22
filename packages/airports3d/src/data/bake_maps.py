@@ -57,6 +57,8 @@ for s in shapefile.Reader(os.path.join(RAW, 'ocean', 'ne_10m_ocean')).iterShapes
     area = [sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(g, g[1:] + g[:1])) for g in rings]
     for a, g in sorted(zip(area, rings), key=lambda t: -abs(t[0])): dr.polygon(g, fill=255 if a > 0 else 0)
 ocean = np.asarray(im.resize((W, H), Image.BOX), 'f4') / 255; low = ndi.binary_opening(seaf - ocean > .6, iterations=3); low[int((90 + 60) / 180 * H):] = False
+# (and the seas that hang on by a strait narrower than the grid, such as Marmara, are sea)
+ocean[int((90 + 60) / 180 * H):] = 0; seaf = np.maximum(seaf, np.minimum(ocean, box(sea_full)))
 seaf = np.where(ndi.binary_dilation(low, iterations=8), np.minimum(seaf, ocean), seaf); say('below the sea', low.mean())
 h = np.maximum(box(np.where(sea, 0, np.maximum(z, 0))), 0); depth = np.maximum(box(np.where(sea, -z, 0)), 0)
 del z

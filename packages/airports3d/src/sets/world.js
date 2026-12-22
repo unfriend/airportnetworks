@@ -11,13 +11,13 @@ SETS.world = K => {
   W.eye = new THREE.Vector3(3, 0, 0); W.dist = 3; W.xr = false;
   const _m = new THREE.Matrix4(), _m3 = new THREE.Matrix3(), probe = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   // the clouds open over the place a near viewer looks at, so the ground, the airfields and the planes there can be seen:
-  // none from 0.75 radii away, all from 0.25; round the point in the picture's middle, as wide as that point is far. In a
+  // none from 0.95 radii away, all from 0.25; round the point in the picture's middle, as wide as that point is far. In a
   // headset the globe is never that near, and the two eyes would not agree: never there
   const _d = new THREE.Vector3(), opens = cam => {
     const e = W.eye, U = W.U, E = cam.matrixWorld.elements; _d.set(-E[8], -E[9], -E[10]).applyMatrix3(_m3.setFromMatrix4(_m)).normalize();
     const b = e.dot(_d), q = b * b - (e.lengthSq() - 1), far = q > 0 ? -b - Math.sqrt(q) : Math.max(-b, 0), n = Math.min(far, 2.2 * (W.dist - 1) + 0.05);
-    const o = W.xr ? 0 : clamp((0.75 - n) / 0.5, 0, 1); _d.multiplyScalar(n).add(e).normalize();
-    const x = _d.x, z = _d.z, c = U.uCl.value; U.uClear.value.set(c.x * x - c.y * z, _d.y, c.y * x + c.x * z, o * o * (3 - 2 * o)); U.uClearR.value = 1 / Math.pow(Math.max(n, 0.03) * 0.95, 2);
+    const o = W.xr ? 0 : clamp((0.95 - n) / 0.7, 0, 1); _d.multiplyScalar(n).add(e).normalize();
+    const x = _d.x, z = _d.z, c = U.uCl.value; U.uClear.value.set(c.x * x - c.y * z, _d.y, c.y * x + c.x * z, o * o * (3 - 2 * o)); U.uClearR.value = 1 / Math.pow(Math.max(n, 0.03) * 1.15, 2);
   };
   probe.frustumCulled = false; probe.renderOrder = -100;
   probe.onBeforeRender = (r, sc, cam) => {

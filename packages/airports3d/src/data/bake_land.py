@@ -26,8 +26,8 @@ lin = np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 # grade: Blue Marble is the ground as a satellite sees it, very dark; lifted to what a lit model needs, the deserts least (or they
 # would outshine the clouds), and muted: forests from above are olive and blue-grey, farmland dun, never the green of a lawn
 L = (lin @ np.array([.2126, .7152, .0722], 'f4'))[..., None]
-white = np.clip((lin.min(-1) - .30) / .25, 0, 1); g = 1.38 / (1 + 4 * L); lin = lin * g; L = L * g; dry = np.clip((L - .05) / .11, 0, 1) * np.clip((lin[..., 0] / (lin[..., 1] + 1e-4) - .95) * 5, 0, 1)[..., None]
-lin = np.maximum(L + (lin - L) * (.56 + .40 * dry - .30 * (1 - dry) * np.clip((L - .05) / .12, 0, 1)), 0) * (np.array([1.04, .97, 1.18], 'f4') + dry * np.array([.03, .0, -.12], 'f4'))
+white = np.clip((lin.min(-1) - .30) / .25, 0, 1); g = 1.38 / (1 + 5.4 * L); lin = lin * g; L = L * g; dry = np.clip((L - .05) / .11, 0, 1) * np.clip((lin[..., 0] / (lin[..., 1] + 1e-4) - .95) * 5, 0, 1)[..., None]
+lin = np.maximum(L + (lin - L) * (.46 + .50 * dry - .20 * (1 - dry) * np.clip((L - .05) / .12, 0, 1)), 0) * (np.array([1.04, .97, 1.18], 'f4') + dry * np.array([.03, .0, -.12], 'f4'))
 # the shade of valleys, the light of ridges, at two sizes
 h1 = blur(h, .06); h2 = blur(h, .35); h3 = blur(h, 1.1)
 cav = np.tanh((h1 - h2) / 420) * .30 + np.tanh((h2 - h3) / 700) * .16
