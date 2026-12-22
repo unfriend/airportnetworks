@@ -40,3 +40,6 @@ the wool is the blanket's; the edge for the grass is its anchor `blanket.edge`.
 
 **Illustrative.** The skin's and the clothes' colours, the folds (drawn by hand from the raised arm and the hem, not computed), the
 hair (some 180 locks on a shell), the breath. The breast bone, ribs and hip bones show as gentle swellings, not as measured.
+
+- **Inside the shorts' band** hangs a dark curtain from the cloth into the body, 11 mm down (`curtain`, `person-cloth.mjs`): from the seat,
+  looking back low over the belly at Z -1.4, one saw through under the band to the far side.

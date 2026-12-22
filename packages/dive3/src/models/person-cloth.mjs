@@ -141,6 +141,15 @@ export function makeBelly(F, cell = 2.2) {
 }
 
 // ---- the shorts ----
+// (a dark curtain 11 mm down inside the shorts' band, from the cloth into the body: between the hip bones the band stands off the skin, and
+// from the seat, looking back low over the belly, one saw through under it to the far side)
+const curtain = m => {
+  const g = p => p[1] - (bandY(p[0]) - 11), o = cut(m, g)[1], l = rims(o).filter(q => q.length > 12 && q.reduce((a, v) => a + Math.abs(g(at(o.pos, v))), 0) / q.length < 0.8).sort((a, b) => b.length - a.length)[0]; if (!l) throw new Error('curtain: no line');
+  const n = 60, pos = [], idx = [], c = l.reduce((a, v) => add(a, at(o.pos, v)), [0, 0, 0]).map(x => x / l.length);
+  for (let i = 0; i < n; i++) { const p = at(o.pos, l[Math.floor(i * l.length / n)]), d = norm(sub(c, p)); pos.push(...mad(p, d, 1.0), ...mad(p, d, 46)); const a = 2 * i, b = 2 * ((i + 1) % n); idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  let q = mesh(pos, idx), up = 0; for (let i = 0; i < count(q); i++) up += q.nrm[3 * i + 1]; if (up < 0) { for (let f = 0; f < idx.length; f += 3) [idx[f + 1], idx[f + 2]] = [idx[f + 2], idx[f + 1]]; q = mesh(pos, idx); }   // (it faces the head)
+  paint(q, () => ({ col: lin('#141a26'), rough: 0.95, wet: 0, part: PART.shorts, grain: 0, strength: 0 })); return strip(q);
+};
 export const bandY = x => 108 - 4 * bell((x - 30) / 60);
 export function makeShorts(F, cell = 2.7) {
   const L = legs(), H = k => J(k, 'hip'), n = [offset(torso(), 6, 2)];
@@ -161,7 +170,7 @@ export function makeShorts(F, cell = 2.7) {
   m = cut(m, p => p[1] - bandY(p[0]))[0]; const lgs = Object.fromEntries(['right', 'left'].map(k => [k, legCut(L[k].th, k)])), lg = (p, k) => lgs[k](p), sideOf = p => (dot(sub(p, L.right.th.a), L.right.th.t) > 60 && dist(p, L.right.th.P(clamp(dot(sub(p, L.right.th.a), L.right.th.t) / L.right.th.l))) < dist(p, L.left.th.P(clamp(dot(sub(p, L.left.th.a), L.left.th.t) / L.left.th.l))) ? 'right' : 'left');
   for (const k of ['right', 'left']) m = cut(m, p => (sideOf(p) === k ? lg(p, k) : -9))[0]; m = whole(m, 0.2);
   const ink = lin('#3a4b69'), worn = lin('#6f84a6'), dk = lin('#26324a'), dress = o => { paint(o, (p, N) => { const st = Math.max(bell((band(p) - 3.2) / 0.8), bell((p[1] - bandY(p[0]) + 3.2) / 0.8), bell((lg(p, sideOf(p)) + 17) / 0.8), N[2] > 0.15 ? bell((p[0] - flyX(p[1]) - 28 + 0.004 * Math.max(0, 14 - p[1]) ** 2) / 0.9) * smooth(-34, -14, p[1]) * smooth(75, 73, p[1]) : 0), edge = Math.max(bell((lg(p, sideOf(p)) - 0.5) / 1.5), bell((p[1] - bandY(p[0]) - 0.5) / 1.5), N[2] > 0.15 ? bell((pocket(p[0], p[1]) + 1.2) / 1.6) : 0); return { col: mix3(mix3(ink, dk, clamp(0.35 + 0.8 * fbm(wv2, p[0] * 0.018, p[1] * 0.018, p[2] * 0.018, 3))), worn, clamp(0.55 * edge + 0.62 * st + 0.10 * smooth(0.6, 1, N[2]))), rough: 0.88, wet: 0.01, part: PART.shorts, grain: 1, strength: 1 }; }); return worth(strip(o), p => 0.9 + 3.5 * bell(band(p) / 4) + 2.0 * bell((p[1] - bandY(p[0])) / 4) + (p[2] > 0 ? 1.6 * bell(pocket(p[0], p[1]) / 6) + 1.6 * bell((p[0] - flyX(p[1]) - 30) / 5) * smooth(-40, -20, p[1]) * smooth(80, 70, p[1]) : 0)); };
-  const made = dress(hems(m, { r: 2.0, thick: 1.8, deep: 32 })), body = cell > 4 ? made : thin(made, 3450), q = pen(m), bp = q.drop([flyX(90) + 12, bandY(40) - 17, 400], [0, 0, -1]), nb = q.Q.up(bp); return merge([body, strip(button(bp, nb, '#3c3f47', '#8d9098'))]);
+  const made = dress(hems(m, { r: 2.0, thick: 1.8, deep: 32 })), body = cell > 4 ? made : thin(made, 3300), q = pen(m), bp = q.drop([flyX(90) + 12, bandY(40) - 17, 400], [0, 0, -1]), nb = q.Q.up(bp); return merge([body, strip(button(bp, nb, '#3c3f47', '#8d9098')), ...(cell > 4 ? [] : [curtain(m)])]);
 }
 
 // ---- the jumper: rolled up, laid under the head, pressed by it

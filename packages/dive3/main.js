@@ -4916,7 +4916,7 @@ const BODY_OPENS = [-.46, -.97], bodyOpen = Z => { const x = Math.min(1, Math.ma
 // The cut face: a picture of colour and wetness and one of its slopes, blue the shade between two lobules; laid on along the wall's own way round (vWt)
 const WALL_MOVE = `varying vec3 vWt; uniform vec3 uDusk;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  mat3 A = mat3(uCI) * mat3(modelMatrix); vWt = normalize(A * vec3(-p.z + 1e-5, 0.0, p.x)); vBake.y = mix(vBake.y, 0.7, uDusk.x); vBake.x *= uDusk.y;
+  mat3 A = mat3(uCI) * mat3(modelMatrix); vWt = normalize(A * vec3(-p.z + 1e-5, 0.0, p.x)); vBake.y = mix(vBake.y, 0.7, uDusk.x) * uDusk.y; vBake.x *= uDusk.y;
 }`;
 const WALL_BODY = `varying vec3 vWt; uniform sampler2D uPic, uSlope; uniform vec3 uDusk;
 void d3Body(inout Surf s, vec3 L) {
@@ -4936,7 +4936,7 @@ function D3_INNER(set, K, F) {
   return {
     update(S) {
       const Z = S.dz, s = bodyOpen(Z); for (const p of P) p.o.visible = on(Z); if (!on(Z)) return;
-      P[0].o.material.uniforms.uMorph.value = s; N.uHow.value.y = W.uDusk.value.x = sm(-1.35, -1.7, Z); W.uDusk.value.y = .3 + .7 * s; W.uDusk.value.z = .3 + .7 * sm(-.65, -1.1, Z);   // (a narrow hole is a dark one; and small wet lobules glint from frame to frame)
+      P[0].o.material.uniforms.uMorph.value = s; N.uHow.value.y = W.uDusk.value.x = sm(-1.35, -1.7, Z); W.uDusk.value.y = .3 + .7 * Math.min(1, 1.6 * s); W.uDusk.value.z = .3 + .7 * sm(-.65, -1.1, Z);   // (a narrow hole is a dark one; and small wet lobules glint from frame to frame)
     },
     load(Z) { return on(Z) ? [{ family: 'wet', share: bodyOpen(Z) * Math.min(.32, .14 * Math.pow(10, -2 * (Z + .75))) * (1 - .75 * sm(-1.05, -1.6, Z)), over: 1.15, ops: D3.ops(P[0].o.material).f, name: 'wall' }, { family: 'wet', share: bodyOpen(Z) * Math.min(.14, .05 * Math.pow(10, -2 * (Z + .75))) * (1 - .8 * sm(-1.15, -1.6, Z)), over: 1.2, ops: D3.ops(P[1].o.material).f, name: 'beside the liver' }] : []; },
     counts(Z) { const k = on(Z) ? 0 : -1, c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; for (const p of P) { c.models.push({ name: p.name, px: px(p.wide, Z), level: k, levels: p.lv, here: k >= 0 }); if (k >= 0) { c.draws++; c.tris += p.tris; } } return c; },
