@@ -27,13 +27,13 @@ const EGGK = (() => {
   function prep() { if (!FX.prep()) return false; const t0 = performance.now(); while (!tex && performance.now() - t0 < 8) { job = job || make(); const r = job.next(); if (r.done) { tex = r.value; job = null; } } return !!tex; }
 
   const VS = `
-varying vec3 vO, vD; varying float vOn, vNear; varying vec3 vBk;
+varying vec3 vO, vD; varying float vOn, vNear; varying vec3 vBk; uniform float uAhead;
 void main() {
   mat4 W = uSI * modelMatrix; vec3 P = (W * vec4(position, 1.0)).xyz, eye = fxEye();
   vO = (inverse(W) * vec4(eye, 1.0)).xyz; vD = position - vO; vec3 V = eye - P; float d = length(V);
   vBk = fxBack(normalize(mat3(uS) * -V)); vOn = uA * mix(1.0, fxFog(d), uFogK.z); vNear = d;
   // (one depth for the whole ball, a third of the way to its front: a cell that stands before it is drawn whole, one behind it not at all)
-  vec3 M = W[3].xyz, F = eye - M; float m = length(F); vec4 c = fxClip(P), c2 = fxClip(M + F / m * min(0.70 * 0.35 * length(W[0].xyz), 0.5 * m)); c.z = c2.z / c2.w * c.w; gl_Position = c;
+  vec3 M = W[3].xyz, F = eye - M; float m = length(F); vec4 c = fxClip(P), c2 = fxClip(M + F / m * min(0.70 * 0.35 * length(W[0].xyz) + uAhead, 0.5 * m)); c.z = c2.z / c2.w * c.w; gl_Position = c;
 }`;
   const FS = `
 precision highp sampler3D;
@@ -110,7 +110,7 @@ void main() {
 }`;
   function ball(set, o = {}) {
     const v3 = a => ({ value: new THREE.Vector3(...a) });
-    const U = FX.own(set, { uVol: { value: tex }, uLit: { value: new THREE.Vector4(-.42, .50, -.76, 1) }, uLitC: v3([1, .80, .56]), uFront: v3([.026, .025, .040]), uBody: v3([.5, .72, .48]), uShell: { value: 1 }, uDense: { value: 1 }, uSheen: { value: 1 }, uSolid: { value: 1 }, uTurn: { value: new THREE.Vector4(0, 0, 0, 1) }, uStepN: { value: .137 } });
+    const U = FX.own(set, { uVol: { value: tex }, uLit: { value: new THREE.Vector4(-.42, .50, -.76, 1) }, uLitC: v3([1, .80, .56]), uFront: v3([.026, .025, .040]), uBody: v3([.5, .72, .48]), uShell: { value: 1 }, uDense: { value: 1 }, uSheen: { value: 1 }, uSolid: { value: 1 }, uAhead: { value: 0 }, uTurn: { value: new THREE.Vector4(0, 0, 0, 1) }, uStepN: { value: .137 } });
     { const l = U.uLit.value, k = Math.hypot(l.x, l.y, l.z); l.x /= k; l.y /= k; l.z /= k; U.uBody.value.normalize(); }
     const m = new THREE.ShaderMaterial({ name: 'egg-ball', uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + VS, fragmentShader: FX.code.shared + 'uniform highp samplerCube uEnv;\n' + FS }); m.toneMapped = false; FX.over(m); set.mats.push(m);
     const e = new THREE.Mesh(new THREE.IcosahedronGeometry(.70 * 1.045, 5), m); e.renderOrder = o.order === undefined ? 55 : o.order; e.name = 'egg'; return e;
@@ -121,7 +121,7 @@ void main() {
   // picture, so that no two are alike; light from behind shines through them, a nucleus inside. iP: place and half width; iQ: its long line and its half length;
   // iS (bytes): chance, light from behind that reaches it, openness, a free one; iC (bytes): square-root color, how strong its nucleus is
   const VC = `
-attribute vec4 iP, iQ, iS, iC; varying vec3 vO, vD, vAx, vBk, vCol, vLL, vN0; varying vec4 vS; varying float vOn, vPxr, vK, vNu; uniform vec4 uLit; uniform vec4 uCell;
+attribute vec4 iP, iQ, iS, iC; varying vec3 vO, vD, vAx, vBk, vCol, vLL, vN0; varying vec4 vS; varying float vOn, vPxr, vK, vNu; uniform vec4 uLit; uniform vec4 uCell; uniform float uAhead;
 CELL_HEAD
 void main() {
   vec3 P = iP.xyz, ax = iQ.xyz; float ra = iP.w, rb = iQ.w, on = 1.0, seed = iS.x; vec4 S = iS; vec3 col = iC.rgb * iC.rgb;
@@ -134,7 +134,7 @@ void main() {
   vO = (E + ax * dot(E, ax) * k) / ra; vD = (D + ax * dot(D, ax) * k) / ra; vec3 l = uLit.xyz; vLL = (l + ax * dot(l, ax) * k); vK = k; vAx = ax; vS = S; vCol = col; vNu = iC.a; vN0 = F;
   vBk = fxBack(normalize(mat3(uS) * -E)); vOn = uA * mix(1.0, fxFog(d), uFogK.z) * on;
   CELL_LAST
-  vec4 c1 = fxClip(P + q), c2 = fxClip(P + F * min(ra * 0.8, 0.5 * d)); c1.z = c2.z / c2.w * c1.w;
+  vec4 c1 = fxClip(P + q), c2 = fxClip(P + F * min(ra * 0.8 + uAhead, 0.5 * d)); c1.z = c2.z / c2.w * c1.w;
   gl_Position = on > 0.002 && ra > 1e-5 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
   const FC = `
@@ -169,7 +169,7 @@ void main() {
   function cells(set, n, o = {}) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 2, 1, 3]); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     const at = {}; for (const k of ['iP', 'iQ']) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k] = new Float32Array(4 * n), 4)); for (const k of ['iS', 'iC']) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k] = new Uint8Array(4 * n).fill(255), 4, true));
-    const U = FX.own(set, Object.assign({ uVol: { value: tex }, uSolid: { value: 1 }, uCell: { value: new THREE.Vector4(o.grain || .95, o.bump === undefined ? .30 : o.bump, o.dense || .80, o.shine === undefined ? 1 : o.shine) } }, o.uniforms));
+    const U = FX.own(set, Object.assign({ uVol: { value: tex }, uSolid: { value: 1 }, uAhead: { value: 0 }, uCell: { value: new THREE.Vector4(o.grain || .95, o.bump === undefined ? .30 : o.bump, o.dense || .80, o.shine === undefined ? 1 : o.shine) } }, o.uniforms));
     const put = t => t.split('CELL_HEAD').join(o.head || '').split('CELL_MOVE').join(o.move || '').split('CELL_BODY').join(o.body || '').split('CELL_LAST').join(o.last || ''), m = new THREE.ShaderMaterial({ name: 'egg-cells', uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + put(VC), fragmentShader: FX.code.shared + 'uniform highp samplerCube uEnv;\n' + put(FC) });
     m.toneMapped = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor; m.alphaToCoverage = true;   // (color as it is; alpha adds up, so a soft edge before the wall lets nothing of your own room through)
     set.mats.push(m); const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.at = at; e.name = 'cells'; return e;

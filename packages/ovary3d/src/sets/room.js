@@ -8,7 +8,7 @@ SETS.room = function (K) {
   // ---- light: G towards the ovary's skin, from where most of it comes through; the opening O, its light and where its beam falls
   const O = V(...M.T), U0 = V(...M.u0), G = V(...M.glow), BK = V(...M.back);
   const Q = { uG: { value: V(...M.glow) }, uBk: { value: BK }, uO: { value: O }, uU0: { value: U0 }, uIn: v1(1), uThin: v1(0), uTear: v1(0), uOpen: v1(0), uBeam: { value: V(0, 1, 0) }, uWide: v1(.1), uTile: { value: SETS.room.tile }, uNet: { value: MODELS.tex('room', 'v', { repeat: true }) },
-    uC: v3(M.C), uPole: v3(M.POLE), uQ1: v3(M.Q1), uQ2: v3(M.Q2), uOut: v1(0), uHere: { value: new THREE.Vector4(0, 0, 0, .62) }, uSmall: v1(0) };
+    uC: v3(M.C), uPole: v3(M.POLE), uQ1: v3(M.Q1), uQ2: v3(M.Q2), uOut: v1(0), uHere: { value: new THREE.Vector4(0, 0, 0, .62) }, uSmall: v1(0), uAhead: v1(0), uFoot: v3(M.crown) };
   // round your seat (the set's origin, fixed; never the head) there is always room: a mote the drift would bring nearer than about 0.6 m goes round it
   const APART = 'uniform vec4 uHere;\nvec3 apart(vec3 p, float r) { if (r < 1e-4) return p; vec3 d = p - uHere.xyz; float q = length(d); return p + d * (r * exp(-q / (0.6 * r)) / max(q, 1e-4)); }\n';
   const IN_HOLE = `
@@ -25,7 +25,7 @@ attribute vec2 aN; attribute vec4 aCol, aBake, aX; uniform vec3 uBox0, uBox1;
 #ifdef ROOF
 attribute vec3 aD; attribute vec4 aDn, aOr;
 #endif
-varying vec3 vP, vN, vT, vCol, vV, vBk; varying vec4 vUv, vM, vL; varying vec2 vRt; varying float vOn, vEdge; varying vec4 vG; uniform float uSmall;
+varying vec3 vP, vN, vT, vCol, vV, vBk; varying vec4 vUv, vM, vL; varying vec2 vRt; varying float vOn, vEdge; varying vec4 vG; uniform float uSmall, uAhead;
 ${IN_HOLE}
 void main() {
   vec3 p = uBox0 + position * uBox1, n = fxOct(aN), d = normalize(p - uC); float edge = 0.0;
@@ -45,10 +45,10 @@ void main() {
   vec3 eye = fxEye(); vV = eye - p; float dist = length(vV); vBk = fxBack(normalize(mat3(uS) * -vV)); vOn = uA * mix(1.0, fxFog(dist), uFogK.z);
   vCol = aCol.rgb * aCol.rgb; vM.y = aBake.x; vM.z = aBake.y; vM.w = thin; vEdge = edge;
   vL = vec4(opened(p, n), 0.0, aX.z); vec3 g = uBk - p; float g2 = dot(g, g); vG = vec4(g / sqrt(g2 + 0.01), 2.6 / (0.9 + g2 * 0.42) * smoothstep(0.3, 4.5, g2) * (0.10 + 0.90 * (1.0 - aBake.z))); vM.z *= vM.z;
-  gl_Position = fxClip(p);
+  gl_Position = fxClip(p); if (uAhead > 0.0) { vec4 a = fxClip(p + vV * (min(uAhead, 0.5 * dist) / dist)); gl_Position.z = a.z / a.w * gl_Position.w; }
 }`;
   const FW = `
-varying vec3 vP, vN, vT, vCol, vV, vBk; varying vec4 vUv, vM, vL; varying vec2 vRt; varying float vOn, vEdge; varying vec4 vG; uniform sampler2D uTile, uNet; uniform float uSmall;
+varying vec3 vP, vN, vT, vCol, vV, vBk; varying vec4 vUv, vM, vL; varying vec2 vRt; varying float vOn, vEdge; varying vec4 vG; uniform sampler2D uTile, uNet; uniform float uSmall; uniform vec3 uFoot;
 ${IN_HOLE}
 uniform vec3 uAmber, uDeep, uAmb, uRose; uniform vec4 uW;
 void main() {
@@ -80,10 +80,13 @@ void main() {
 #ifdef ROOF
   c += uRose * (0.55 * uTear * pow(vEdge, 5.0) * (0.5 + 0.8 * h)) ;
 #endif
-  c *= uGain.w;
+  c *= uGain.w; float here = vOn;
+  // while it is the hollow in the cut ovary: its cells spread from the hill over that hollow's lining, and have the lining's honey color until you go in
+  if (uSmall > 0.0) { float far = length(vP - uFoot) * 0.19 + 0.09 * (h - 0.5) + 0.026 * sin(vP.x * 5.0 + 2.0 * sin(vP.y * 4.0)) + 0.010 * sin(vP.y * 9.0 + 2.0 * sin(vP.x * 6.0 + vP.z * 4.0)); if (far > uA * 1.25 - 0.12) discard; here = vOn / max(uA, 0.001);
+    float l = dot(c, vec3(0.45, 0.45, 0.10)) + 0.012; c = mix(c, vec3(1.0, 0.54, 0.22) * (l * 3.3), uSmall * 0.72 * (1.0 - 0.5 * ve)); }
   if (uAR > 0.5) {   // in your own room the hall is an open bowl before you: to the sides the wall comes apart, cell by cell, its creases first
-    float m = max(uSmall, smoothstep(0.02, 0.62, dot(normalize(vP), vec3(0.062, 0.139, -0.988)))), on = vOn * smoothstep(0.0, 0.30, m * 1.35 - 0.30 + (h - 0.45) * 0.75 * (1.0 - m)); gl_FragColor = vec4(fxFin(c) * on, on); return; }
-  gl_FragColor = vec4(fxFin(mix(vBk, c, vOn)), 1.0);
+    float m = max(uSmall, smoothstep(0.02, 0.62, dot(normalize(vP), vec3(0.062, 0.139, -0.988)))), on = here * smoothstep(0.0, 0.30, m * 1.35 - 0.30 + (h - 0.45) * 0.75 * (1.0 - m)); gl_FragColor = vec4(fxFin(c) * on, on); return; }
+  gl_FragColor = vec4(fxFin(mix(vBk, c, here)), 1.0);
 }`;
   const W4 = { uAmber: v3([1.0, .53, .19]), uDeep: v3([.46, .070, .035]), uAmb: v3([.60, .45, .33]), uRose: v3([1.0, .76, .60]), uW: { value: new THREE.Vector4(2.1, 0, 0, 0) } };
   const wallMat = (geo, roof) => { const b = geo.userData.box, U = FX.own(set, Object.assign({ uBox0: v3(b[0]), uBox1: v3(b[1]) }, Q, W4)), m = new THREE.ShaderMaterial({ name: roof ? 'room-roof' : 'room-wall', defines: roof ? { ROOF: 1 } : {}, uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + VW, fragmentShader: FX.code.shared + FW }); m.toneMapped = false; m.side = roof ? THREE.DoubleSide : THREE.FrontSide; m.blending = THREE.NoBlending; set.mats.push(m); return m; };
@@ -123,9 +126,9 @@ vec3 pulled(vec3 P, float fo) {
 }
 `;
   // ---- the egg on its hill, and every cell that stands free
-  const go = new THREE.Group(); set.group.add(go); const ball = EGGK.ball(set, { order: 55 }), U = ball.material.uniforms, ES = M.es; const uB = U.uA = { value: 1 }; ball.scale.setScalar(ES); go.add(ball); go.position.set(...M.egg);
+  const go = new THREE.Group(); set.group.add(go); const ball = EGGK.ball(set, { order: 55 }), U = ball.material.uniforms, ES = M.es; const uB = U.uA = { value: 1 }; U.uAhead = Q.uAhead; ball.scale.setScalar(ES); go.add(ball); go.position.set(...M.egg);
   { const l = BK.clone().sub(E0).normalize(); U.uLit.value.set(l.x, l.y, l.z, 1.9); }; U.uLitC.value.set(1, .78, .50); U.uFront.value.set(.050, .034, .026); U.uBody.value.set(.62, .66, .42).normalize(); U.uSheen.value = .30;
-  const uLit2 = { value: U.uLit.value.clone() }, cells = EGGK.cells(set, M.n, { uniforms: Object.assign({}, Q, { uLit: uLit2, uLitC: U.uLitC, uFront: v3([.17, .115, .085]) }), head: '#ifdef attribute\n' + WAY + PULL + 'float gone = 0.0;\n#endif\n', last: 'vBk = mix(vBk, vec3(1.25, 0.80, 0.62), step(0.001, gone)); vOn *= 1.0 - gone;', move: `
+  const uLit2 = { value: U.uLit.value.clone() }, cells = EGGK.cells(set, M.n, { uniforms: Object.assign({}, Q, { uLit: uLit2, uLitC: U.uLitC, uFront: v3([.17, .115, .085]) }), head: '#ifdef attribute\n' + WAY + PULL + 'uniform float uSmall; float gone = 0.0;\n#endif\n', last: 'vCol = mix(vCol, vec3(0.92, 0.66, 0.40) * (0.25 + 0.75 * dot(vCol, vec3(0.4, 0.5, 0.1))), uSmall * 0.8); vBk = mix(vBk, vec3(1.25, 0.80, 0.62), step(0.001, gone)); vOn *= 1.0 - gone;', move: `
   { float ap = smoothstep(0.1, 0.9, uA); ra *= ap; rb *= ap; }   // (small things come and go by their size with the scene: by light alone they would stand as dark dots before the next one)
   { float fo = S.w; if (fo > 0.01) { vec3 P1 = pulled(P, fo), d1 = pulled(P + ax * 0.01, fo) - P1; float mv = smoothstep(0.0, 0.10, uOut) * (1.0 - smoothstep(0.75, 1.0, fo)); vec3 f1 = pulled(P, min(fo + 0.03, 1.0)) - P1; ax = normalize(mix(normalize(d1), normalize(f1 + 1e-5), mv)); rb *= 1.0 + 0.5 * mv; P = P1; S.y = mix(S.y, 1.0, 0.6 * uOpen * smoothstep(0.0, 0.1, uOut)); gone = 0.85 * smoothstep(0.05, 0.9, dot(P - uW3, uU0)); } else { S.y = max(S.y, 0.42 * uOpen); col = mix(col, vec3(0.74, 0.46, 0.25), 0.55 * uOpen); } }`, dense: .58, shine: .30, body: 'c = c * (0.58 + 0.62 * side) + vCol * uLitC * (vS.y * (0.05 + 0.20 * nv) * (0.35 + 0.65 * side)); c *= mix(vec3(1.0, 0.80, 0.66), vec3(1.0), side);' }); { const p = MODELS.arr('room', 'cp'), q = MODELS.arr('room', 'ca'), P = cells.at.iP, A = cells.at.iQ; for (let i = 0; i < p.length; i++) { const w = i % 4 === 3; P[i] = p[i] * (w ? M.sw : M.sp); A[i] = q[i] * (w ? M.sw : 1 / 32767); } } cells.at.iS.set(MODELS.arr('room', 'cs')); cells.at.iC.set(MODELS.arr('room', 'cc')); set.group.add(cells);
   // the cloud's sticky stuff: fine threads from the hill into the cloud, drawn out behind the egg as it goes
@@ -156,8 +159,8 @@ void main() { vec3 a = normalize(cross(uBeam, vec3(0.3, 0.1, 1.0))), b = cross(u
   const spin = new THREE.Quaternion(), axis = V(.5, .3, .8).normalize(), P0 = V(0, 0, 0), dir = V(0, 0, 0), l0 = V(U.uLit.value.x, U.uLit.value.y, U.uLit.value.z);
   return Object.assign(set, { mood: { top: '#22100b', low: '#0d0405', pool: '#74401a', size: 1.0, up: .42 }, params: { room_in: 1, room_thin: 0, room_tear: 0, room_out: 0 },
     update(S, t) {
-      { const e = st(.40, 1, S.room_in), k = lerp(PL[3] * .985 / M.most, 1, e); Q.uSmall.value = 1 - st(.46, .72, S.room_in);   // (first the ovary goes from round the hollow, then the hollow grows round you)
-        set.group.scale.setScalar(k); f.fog(1.2 / k, .19 * k); set.group.position.set((PL[0] - M.C[0] * k) * (1 - e), (PL[1] - M.C[1] * k) * (1 - e), (PL[2] - M.C[2] * k) * (1 - e)); const p = set.group.position; Q.uHere.value.set(-p.x / k, -p.y / k, -p.z / k, .66 / k); set.xr.in = e; }
+      { const e = st(.27, 1, S.room_in), k = lerp(PL[3] * .985 / M.most, 1, e); Q.uSmall.value = 1 - st(.38, .66, S.room_in);   // (first the ovary goes from round the hollow, then the hollow grows round you)
+        set.group.scale.setScalar(k); f.fog(1.2 / k, .19 * k); set.group.position.set((PL[0] - M.C[0] * k) * (1 - e), (PL[1] - M.C[1] * k) * (1 - e), (PL[2] - M.C[2] * k) * (1 - e)); const p = set.group.position; Q.uHere.value.set(-p.x / k, -p.y / k, -p.z / k, .66 / k); set.xr.in = e; Q.uAhead.value = (1 - st(.54, .66, S.room_in)) * (.27 + 1.4 * (k * M.most - PL[3])) / k; }   // (uAhead: while it is small all of it is measured a little nearer than it is, before the ovary's own lining, which lies in front of some of the hall's folds)
       const op = Math.max(0, S.room_tear), out = Math.max(0, S.room_out); Q.uIn.value = (.72 + .28 * S.room_in) * (1 - .25 * Math.min(1, op * 1.5)); Q.uThin.value = S.room_thin; Q.uTear.value = op; Q.uOut.value = out; Q.uFlow.value = Math.min(1, .35 * op + .75 * out); Q.uOpen.value = Math.min(1, op * 1.6); Q.uWide.value = .05 + .58 * op;
       // the beam comes in steeply, falls on the hill and slides back over the floor towards you
       Q.uBeam.value.copy(W3).sub(E0).normalize(); { const q = 1 - Math.min(1, op * 1.15), b = Q.uBeam.value; b.x += -.55 * q * q - .30 * out * out; b.z += .30 * q * q + .55 * out * out; b.normalize(); } outside.visible = beam.visible = op > .001;
