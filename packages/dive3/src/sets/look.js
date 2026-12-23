@@ -29,7 +29,7 @@ const D3_MOOD = [
   { Z: 6.7, key: ['#ffd9b0', 3.3, 286, 17, 0], fill: ['#3a5a9c', 1.76], bounce: ['#1f2640', 0.48], med: '#0e1428', top: '#090e20', haze: 0, exp: .62, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .36], thru: ['#ffd0a0', 1.2], strip: [60, 25, .55], soft: .06 },
   { Z: 6.4, key: ['#ffc890', 3.1, 295, 10, 0], fill: ['#465fa0', 1.76], bounce: ['#443c4c', 0.91], med: '#141a34', top: '#0d1230', haze: .005, exp: .66, ap: .03, fh: 0, lamps: 1, sky: ['#8ca8ea', .8], rim: ['#6f9cf4', .30], thru: ['#ffc48c', 1.4], strip: [60, 25, .55], soft: .08 },
   { Z: 6.0, key: ['#ffb27a', 3.0, 302, 4, 0], fill: ['#5266a4', 1.72], bounce: ['#54444a', 0.88], med: '#1b2140', top: '#121840', haze: .01, exp: .70, ap: .05, fh: 0, lamps: 1, sky: ['#9aacea', .8], rim: ['#e0a890', .25], thru: ['#ffb070', 1.6], strip: [60, 25, .55], soft: .10 },
-  { Z: 4.6, key: ['#ffa876', 2.7, 270, 14, 0], fill: ['#6c7ab4', 1.55], bounce: ['#5c4a3c', 0.80], med: '#34365a', top: '#28305e', haze: .02, exp: 1.0, ap: .15, fh: 0, lamps: 1, sky: ['#98a4e4', .7], rim: ['#f0a890', .24], thru: ['#ff9a5c', 1.0], strip: [60, 25, .55], soft: .15 },
+  { Z: 4.6, key: ['#ffa876', 2.7, 270, 14, 0], fill: ['#6c7ab4', 1.55], bounce: ['#5c4a3c', 0.80], med: '#454d66', top: '#28325e', haze: .02, exp: 1.0, ap: .15, fh: 0, lamps: 1, sky: ['#98a4e4', .7], rim: ['#f0a890', .24], thru: ['#ff9a5c', 1.0], strip: [60, 25, .55], soft: .15 },
   { Z: 3.6, key: ['#ffbd8c', 2.9, 270, 25, 0], fill: ['#7a8cbc', 1.36], bounce: ['#6a5238', 0.74], med: '#99a0a6', top: '#4a72ae', haze: .02, exp: .84, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
   { Z: 2.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#6b5f33', 0.61], med: '#b9bab4', top: '#5c90cc', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
   { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#b9bab4', top: '#5c90cc', haze: .007, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
@@ -663,7 +663,7 @@ void main() {
   // the families: the light's text and the line that uses it; lim: operations a pixel with the set's body, and reads (the
   // plan's table, section 4); cut: what a cap may add by its inside test
   const FAM = {
-    dry: { text: DRY, out: 'd3FinO(d3Dry(s))', lim: [150, 4], def: ['D3_NOV'] },   // (four reads for the lawn's sake: the place, the blades, the tussocks, the clover)
+    dry: { text: DRY, out: 'd3FinO(d3Dry(s))', lim: [150, 4], def: ['D3_NOV'] },   // (four reads for the lawn's sake: the place, the blades, the tussocks, the clover; and the near land's: its colour, the finer half of its light, the fields twice)
     gloss: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [177, 2] },
     leaf: { text: LEAF, out: 'd3FinO(d3Leaf(s))', lim: [105, 1], half: true, def: ['D3_NOV'] },
     wet: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [237, 2], def: ['D3_THIN', 'D3_STRIP'] },

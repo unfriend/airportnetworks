@@ -137,7 +137,7 @@ if (want('A')) {
   const [pa, sa] = pts('dive3'), [pb, sb] = pts('dive'), ch = [...new Set([...Object.keys(sa), ...Object.keys(sb)])].filter(k => sa[k] !== sb[k]);
   // (one line of the points too: in a headset the ruler is not under the view any more)
   const pr = pb.replace('the ruler under the view and the ladder of powers of ten beside it say how', 'the ruler and, to its right, the ladder of powers of ten say how');
-  (pr !== pb && pa === pr ? same : other).push('the panel\'s points but the line on the ruler'); (ch.sort().join() === 'chromatin,earth,helix,liver,park,river,skin' ? same : other).push(`the small print but ${ch.join(', ')}`);
+  (pr !== pb && pa === pr ? same : other).push('the panel\'s points but the line on the ruler'); (ch.sort().join() === 'chromatin,city,earth,helix,liver,park,river,skin' ? same : other).push(`the small print but ${ch.join(', ')}`);
   check('A words', !other.length, other.length ? `not dive's: ${other.join(', ')}` : `dive's to the digit: ${same.join(', ')}`);
   // (the build changes one line of dive's facts, how a number is written, and leaves out what nothing names: src/build.mjs EDITS, SHARED)
   const real = {}; vm.runInNewContext(fs.readFileSync(path.join(root, 'packages', 'dive', 'src', 'sets', 'facts.js'), 'utf8') + '\nthis.out = JSON.stringify(FACTS);', real); const mine = JSON.stringify(FACTS), num = G('diveNum'), off = [];

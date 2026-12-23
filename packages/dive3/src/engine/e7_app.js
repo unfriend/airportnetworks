@@ -274,15 +274,15 @@ function sendDraw(o) {
 }
 // a picture in strips of at most a quarter of SEND_MB's bytes a call to the card, its smaller copies made after the last
 function* sendPicture(t) {
-  const r = GL.renderer, im = t.image, d = im.data, deep = t.isDataArrayTexture ? im.depth : 1, bytes = im.width * im.height * 4;
-  if (!d || !t.source || !r.capabilities.isWebGL2 || !r.state.pixelStorei || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || t.flipY || t.premultiplyAlpha) { r.initTexture(t); yield sendDone(bytes * deep) ? LOAD_REST : true; return; }
-  const gl = r.getContext(), S = r.state, T = deep > 1 || t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, rows = Math.max(1, Math.min(im.height, Math.floor(SEND_MB / 4 / (im.width * 4))));
+  const r = GL.renderer, im = t.image, d = im.data, deep = t.isDataArrayTexture ? im.depth : 1, red = t.format === THREE.RedFormat, B = red ? 1 : 4, bytes = im.width * im.height * B;   // (one number a texel or four)
+  if (!d || !t.source || !r.capabilities.isWebGL2 || !r.state.pixelStorei || !red && t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || t.flipY || t.premultiplyAlpha) { r.initTexture(t); yield sendDone(bytes * deep) ? LOAD_REST : true; return; }
+  const gl = r.getContext(), S = r.state, F = red ? gl.RED : gl.RGBA, T = deep > 1 || t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, rows = Math.max(1, Math.min(im.height, Math.floor(SEND_MB / 4 / (im.width * B))));
   t.source.dataReady = false; try { r.initTexture(t); } finally { t.source.dataReady = true; }   // (its room on the card alone)
   const x = r.properties.get(t).__webglTexture; yield LOAD_REST;
   for (let z = 0; z < deep; z++) for (let y = 0; y < im.height; y += rows) {
-    const n = Math.min(rows, im.height - y), part = d.subarray(4 * im.width * (y + im.height * z), 4 * im.width * (y + n + im.height * z));
-    S.bindTexture(T, x); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4); S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    if (T === gl.TEXTURE_2D) gl.texSubImage2D(T, 0, 0, y, im.width, n, gl.RGBA, gl.UNSIGNED_BYTE, part); else gl.texSubImage3D(T, 0, 0, y, z, im.width, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, part);
+    const n = Math.min(rows, im.height - y), part = d.subarray(B * im.width * (y + im.height * z), B * im.width * (y + n + im.height * z));
+    S.bindTexture(T, x); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, B); S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    if (T === gl.TEXTURE_2D) gl.texSubImage2D(T, 0, 0, y, im.width, n, F, gl.UNSIGNED_BYTE, part); else gl.texSubImage3D(T, 0, 0, y, z, im.width, n, 1, F, gl.UNSIGNED_BYTE, part);
     yield sendDone(part.byteLength) ? LOAD_REST : true;
   }
   if (t.generateMipmaps) { S.bindTexture(T, x); gl.generateMipmap(T); yield LOAD_REST; }
