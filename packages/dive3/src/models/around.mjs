@@ -21,7 +21,7 @@ function smooth(a, N, r) {
 }
 // down to its size: what is told apart by an edge is averaged, the normal with its own shortness (far off it goes flat, and does not sparkle)
 function down(f, n) {
-  const k = f.N / n, d = new Uint8Array(4 * n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let x = 0, y = 0, u = 0, h = 0; for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) { const p = (j * k + b) * f.N + i * k + a; const nx = f.nx[p], ny = f.ny[p]; x += Math.pow(Math.min(1, 1.6 * f.h[p]), .6); y += Math.max(-1, ny - LEAN * (1 - Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)))); u += f.hue[p]; h += f.h[p]; } const q = 4 * (j * n + i), m = k * k; d[q] = Math.round(255 * x / m); d[q + 1] = Math.round(127.5 + 127.5 * y / m); d[q + 2] = Math.round(u / m); d[q + 3] = Math.round(255 * Math.min(1, Math.max(0, h / m))); } return { w: n, h: n, data: d, alpha: true };
+  const k = f.N / n, d = new Uint8Array(4 * n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let x = 0, y = 0, u = 0, h = 0; for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) { const p = (j * k + b) * f.N + i * k + a; const nx = f.nx[p], ny = f.ny[p]; x += Math.pow(Math.min(1, 1.6 * f.h[p]), .6) * (f.own ? f.own[p] : 1); y += Math.max(-1, ny - LEAN * (1 - Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)))); u += f.hue[p]; h += f.h[p]; } const q = 4 * (j * n + i), m = k * k; d[q] = Math.round(255 * x / m); d[q + 1] = Math.round(127.5 + 127.5 * y / m); d[q + 2] = Math.round(u / m); d[q + 3] = Math.round(255 * Math.min(1, Math.max(0, h / m))); } return { w: n, h: n, data: d, alpha: true };
 }
 export default {
   file: 'around', unit: 1, uses: [],
@@ -55,7 +55,9 @@ export default {
           const u = i * k, v = j * k, a = u < O ? u / O : 1, b = v < O ? v / O : 1; let best = -9, o = 0; for (const [x, wx] of a < 1 ? [[u, a], [u + T, 1 - a]] : [[u, 1]]) for (const [y, wy] of b < 1 ? [[v, b], [v + T, 1 - b]] : [[v, 1]]) { const q = at(x, y), h = high(q) + 1.1 * Math.min(1, 1.6 * wx * wy); if (s.d[q + 3] && h > best) { best = h; o = q; } }
           const p = j * N + i; f.h[p] = high(o); f.nx[p] = s.d[o] / 127.5 - 1; f.ny[p] = s.d[o + 1] / 127.5 - 1; f.hue[p] = of(s.d[o + 4], s.d[o + 5], s.d[o + 6]);
         }
-        shade(f, 4, 14, HIGH); return { maps: { 'around.liver': { col: down(f, n), q: .93, repeat: true } } };
+        // (a cell is a cushion: rounded over its whole width, not at its rim alone, and highest in its middle, so that two that meet share a curved border)
+        const c = smooth(f.h.map(h => step(.5, .7, h)), N, 24), at2 = (i, j) => c[(j + N) % N * N + (i + N) % N], own = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const p = j * N + i, up = step(.55, .75, f.h[p]), k = 40 * up; f.nx[p] = f.nx[p] * .8 - k * (at2(i + 3, j) - at2(i - 3, j)) / 6; f.ny[p] = f.ny[p] * .8 + k * (at2(i, j + 3) - at2(i, j - 3)) / 6; const l = Math.hypot(f.nx[p], f.ny[p]); if (l > .95) { f.nx[p] *= .95 / l; f.ny[p] *= .95 / l; } own[p] = 1 - up * .5 * (1 - step(.35, .85, c[p])); if (up > 0) f.h[p] += up * (.62 + .36 * step(.3, 1, c[p]) - f.h[p]); }
+        shade(f, 4, 14, HIGH); f.own = own; return { maps: { 'around.liver': { col: down(f, n), q: .93, repeat: true } } };
       },
     },
   },

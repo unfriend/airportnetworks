@@ -12,27 +12,27 @@ const AROUND = (() => {
   // The looks. map: which picture; f: how fine the wall is parted (10 f f + 2 patches); wide: one picture's width in metres (its windows are that much of the wall, `near` true at the most);
   // or isles: windows on single clumps [x, y, r, layer]; hues: how it is coloured at 0, a half and 1, as it shows in full light; own: 1 the picture's own colours, 0 a patch has one;
   // light: what comes from all round, what from the key; air: how much of the air's colour lies over it, and over what lies low; jit: how much nearer or further a patch may stand;
-  // bump: how much height counts where patches meet; mid: how many of the patches stand out first
+  // bump: how far a patch reaches against a higher neighbour; sharp, seam: how hard a thing's edge is, how narrow the shade between two patches; mid: how many of the patches stand out first
   const CLUMPS = [[.285, .235, .205, 0], [.7246, .5117, .205, 0], [.2227, .5928, .211, 0], [.8379, .7314, .142, 0], [.501, .7822, .185, 0], [.1611, .8623, .148, 0], [.1914, .1826, .18, 1], [.3906, .3789, .117, 1]];
   const NETS = [[.5293, .1279, .154, 1], [.627, .3232, .123, 1], [.8633, .3945, .109, 1], [.123, .4463, .111, 1], [.5918, .4951, .098, 1], [.8066, .2246, .131, 1], [.1914, .1826, .18, 1]];
   const LOOK = {
-    liver: { map: 'around.liver', f: 4, wide: 2.0e-4, hues: ['#7a1a14', '#b4675a', '#74405e'], own: 1, dusk: '#3c1614', light: [.42, .62], air: [.30, .30, .45, .55], jit: .16, bump: 2.4, sharp: 4, mid: .62 },
-    cell: { map: 'around.cell', f: 4, wide: 2.97e-5, hues: ['#1f6270', '#4f9f86', '#9a8054'], own: 1, light: [.40, .58], air: [.34, .30, .45, .45], jit: .16, bump: 2.4, sharp: 6, mid: .5 },
-    clump: { isles: CLUMPS, f: 5, full: .74, hues: ['#7a74ba', '#6b7eba', '#957aae'], own: 0, light: [.40, .80], air: [.24, .36, .45, .36], jit: .16, bump: 2.4, sharp: 9, mid: .5 },
-    net: { isles: NETS, f: 5, full: .80, hues: ['#5f6eac', '#537db0', '#756ba8'], own: 0, light: [.38, .56], air: [.42, .32, .40, .32], jit: .18, bump: 2.4, sharp: 9, mid: .4 },
+    liver: { map: 'around.liver', f: 4, wide: 2.0e-4, hues: ['#7a1a14', '#b4675a', '#74405e'], own: 1, dusk: '#3c1614', light: [.42, .62], air: [.30, .30, .45, .55], jit: .16, bump: 2.4, sharp: 4, seam: 3, mid: .62 },
+    cell: { map: 'around.cell', f: 4, wide: 2.97e-5, hues: ['#1f6270', '#4f9f86', '#9a8054'], own: 1, light: [.40, .58], air: [.34, .30, .45, .45], jit: .16, bump: 2.4, sharp: 6, seam: 5, mid: .5 },
+    clump: { isles: CLUMPS, f: 5, full: .74, hues: ['#7c74be', '#6b80be', '#8f76b6'], own: 0, light: [.40, .84], air: [.20, .36, .45, .22], jit: .16, bump: 2.4, sharp: 9, seam: 5, mid: .5 },
+    net: { isles: NETS, f: 5, full: .80, hues: ['#5f6eac', '#537db0', '#756ba8'], own: 0, light: [.38, .56], air: [.42, .32, .40, .32], jit: .18, bump: 2.4, sharp: 9, seam: 5, mid: .4 },
   };
   // the shells, the outer first: look, the Z at which it has closed; ink over its light. A hole: HOLES, the shells before it (by look)
-  const SHELLS = [['liver', -4.20], ['liver', -4.60], ['cell', -4.78], ['cell', -5.15], ['cell', -5.55], ['clump', -5.62], ['clump', -6.0], ['clump', -6.4], ['clump', -6.8], ['net', -7.2], ['net', -7.6], ['net', -8.0], ['net', -8.4]];
+  const SHELLS = [['liver', -4.20], ['liver', -4.60], ['cell', -4.78], ['cell', -5.36], ['cell', -5.65], ['clump', -5.62], ['clump', -6.45], ['clump', -6.77], ['clump', -7.1], ['net', -7.42], ['net', -7.75], ['net', -8.08], ['net', -8.4]];
   const R0 = 8, MID = [9.6, 12.5], SHUT = 16, TALL = .60;   // (units from the focus: it comes in, its single things stand whole, from where on it closes, shut; the height over which things stand singly)
   // a family of shells, from which Z to which; the opening it leaves by: from Z to Z, how wide in the end (degrees), round which place, its lip's colour and width
   const HOLES = [{ of: ['liver'], z: [-4.80, -5.22], end: 104, axis: unit([.1, .97, -.2]), lip: '#cf8472', wide: .125, sink: .22 }, { of: ['cell'], z: [-5.66, -6.16], end: 140, axis: unit([-.1, .97, .2]), lip: '#8a72c4', wide: .11, sink: .10 }, { of: ['clump', 'net'], z: [-20, -21], end: 1, axis: [0, 1, 0], lip: '#000000', wide: 1, sink: 0 }];
-  let made = null, group = null, run = null, beads = null;
+  let made = null, group = null, run = null, beads = null, ruler = false;
 
   const VERT = `
 attribute vec4 aC0, aC1, aC2, aT0, aT1, aT2; attribute vec3 aW;
-uniform highp vec4 uShell, uOut, uHole, uDusk, uAirs;
+uniform highp vec4 uShell, uOut, uHole, uDusk, uAirs, uLip;
 uniform highp vec3 uKeep, uLight;
-varying vec4 vA, vB, vC; varying vec3 vUp, vHue, vDeep, vOff, vAir, vDir; varying vec4 vLit;
+varying vec4 vA, vB, vC; varying vec3 vUp, vHue, vDeep, vOff, vAir, vDir, vRoll; varying vec3 vLit;
 // a patch: c its middle and its turn off the light's own way, t its window (u, v, layer + a number of its own, scale)
 void patch3(vec4 c, vec4 t, vec3 dir, float w, out vec4 q, out float hue, out float off, out float deep, out float up) {
   float r = fract(t.z), a = c.w + 0.035 * sin(uT * 0.21 + 40.0 * r), m = r > 0.5 ? 1.0 : -1.0, n = fract(r * 29.0), s = -dot(c.xyz, uSeat) / length(uSeat);
@@ -49,9 +49,9 @@ void main() {
   vec3 l = normalize(uKey * 0.6 - dir) * (0.95 - 0.5 * dot(uKey, dir)); float lz = -dot(l, dir), ly = length(l + dir * lz) * uLight.y; vLit.xy = vec2(uLight.x + uLight.y * lz - ly, 2.0 * ly);
   vec3 p = position * uShell.x, e = p - uSeat; float d = length(e); e /= d; vAir = d3Curve(mix(d3Far(e), uDusk.rgb, uDusk.w));
   // (the opening: how its lip lies to the light; how much air lies over it)
-  float ho = dot(dir, uHole.xyz); vLit.zw = vec2(dot(normalize(dir - uHole.xyz * ho + vec3(1e-4)), uKey), uLight.z + 0.4 * uOut.y * smoothstep(uOut.z, uOut.w, dir.y));
-  // (it lies before ground that has gone over into the air, but behind whatever is nearer than that)
-  float b = dot(uSeat, e), far = sqrt(b * b + uShell.w * uShell.w - dot(uSeat, uSeat)) - b;
+  float ho = dot(dir, uHole.xyz); vLit.z = 0.22 * dot(normalize(dir - uHole.xyz * ho + vec3(1e-4)), uKey); vRoll = mix(uLip.rgb, vAir, uLight.z + 0.4 * uOut.y * smoothstep(uOut.z, uOut.w, dir.y));
+  // (it lies before ground that has gone over into the air, but behind whatever is nearer than that. 900: where it truly is, for film-page.js's ruler)
+  float b = dot(uSeat, e), far = uShell.w > 900.0 ? min(d, 45.0) : sqrt(b * b + uShell.w * uShell.w - dot(uSeat, uSeat)) - b;
   vec4 g = projectionMatrix * (viewMatrix * (uRootW * vec4(p, 1.0))), f = projectionMatrix * (viewMatrix * (uRootW * vec4(uSeat + e * far, 1.0)));
   g.z = f.z / f.w * g.w; vec3 o3 = vec3(dot(aC0.xyz, uHole.xyz), dot(aC1.xyz, uHole.xyz), dot(aC2.xyz, uHole.xyz)); float lo = min(o3.x, min(o3.y, o3.z)), hi = max(o3.x, max(o3.y, o3.z));
   // (nothing of the old wall inside the opening, nothing of the new one behind the old, nothing where all three patches still wait)
@@ -60,8 +60,8 @@ void main() {
 `, FRAG = lip => `
 uniform highp sampler2DArray uMap;
 uniform highp vec4 uShell, uAirs, uHole, uLip, uCut2;
-uniform highp vec3 uA, uB, uC;
-varying vec4 vA, vB, vC; varying vec3 vUp, vHue, vDeep, vOff, vAir, vDir; varying vec4 vLit;
+uniform highp vec3 uA, uB, uC; uniform highp float uBrim;
+varying vec4 vA, vB, vC; varying vec3 vUp, vHue, vDeep, vOff, vAir, vDir, vRoll; varying vec3 vLit;
 void main() {
   vec4 a = texture(uMap, vA.xyz), b = texture(uMap, vB.xyz), c = texture(uMap, vC.xyz);
   // of the three patches that reach here the one whose thing stands highest, and by how much
@@ -71,8 +71,8 @@ void main() {
   float o = dot(a.xz, uCut2.xy) * min(gap * uCut2.z + 0.45, 1.0), t = a.z * uAirs.z + m.x, cov = clamp((a.w - m.z - uShell.y) * uCut2.w + 0.5, 0.0, 1.0);
   vec3 col = (uA + (uB + uC * t) * t) * (o * (vLit.x + vLit.y * a.y)); col = mix(col, vAir, clamp(m.y - uAirs.y * o, 0.0, uShell.z));
 ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide): q, how far over it
-  float q = (acos(dot(vDir, uHole.xyz) * inversesqrt(dot(vDir, vDir)) * 0.9999) - uHole.w) * uLip.w, w = clamp(2.0 * q - 1.0, -1.0, 1.0); cov = clamp(q * 24.0, 0.0, 1.0);
-  col = mix(col * clamp(q - 0.55, 0.35, 1.0), mix(uLip.rgb * (1.0 - 0.45 * w * w + 0.22 * w * vLit.z), vAir, vLit.w), clamp(7.0 - 6.5 * q, 0.0, 1.0));
+  float q = (uBrim - dot(vDir, uHole.xyz) * inversesqrt(dot(vDir, vDir))) * uLip.w, w = clamp(2.0 * q - 1.0, -1.0, 1.0); cov = clamp(q * 24.0, 0.0, 1.0);
+  col = mix(col * clamp(q - 0.55, 0.35, 1.0), vRoll * (1.0 + w * (vLit.z - 0.45 * w)), clamp(7.0 - 6.5 * q, 0.0, 1.0));
 ` : ''}  if (uFin < 0.5) col *= 0.45 * col + 0.1;   // (on a page the lens draws the curve: near enough the light that shows as this)
   gl_FragColor = vec4(col * cov, cov);
 }
@@ -94,7 +94,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
     for (let t = 0; t < T.length; t++) for (let c = 0; c < 3; c++) { const i = 3 * t + (2 - c), me = T[t][c]; A.position[0].set(P[me].map(x => x * jit[me]), 3 * i); for (let k = 0; k < 3; k++) { const q = T[t][k]; A['aC' + k][0].set([...P[q], turn[q]], 4 * i); A['aT' + k][0].set(win[q], 4 * i); } A.aW[0][3 * i + c] = 1; }
     yield; const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, new THREE.BufferAttribute(...A[k])); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 }; return g;
   }
-  const relief = name => { const t = FORMS.tex(name), im = t.image, a = new THREE.DataArrayTexture(new Uint8Array(im.data.buffer ? im.data : im.data), im.width, im.height, 1); a.format = THREE.RGBAFormat; a.type = THREE.UnsignedByteType; a.wrapS = a.wrapT = THREE.RepeatWrapping; a.minFilter = THREE.LinearMipmapLinearFilter; a.magFilter = THREE.LinearFilter; a.generateMipmaps = true; a.anisotropy = 4; a.name = name; a.needsUpdate = true; return a; };
+  const relief = name => { const t = FORMS.tex(name), im = t.image, a = new THREE.DataArrayTexture(new Uint8Array(im.data.buffer ? im.data : im.data), im.width, im.height, 1); a.format = THREE.RGBAFormat; a.type = THREE.UnsignedByteType; a.wrapS = a.wrapT = THREE.RepeatWrapping; a.minFilter = THREE.LinearMipmapLinearFilter; a.magFilter = THREE.LinearFilter; a.generateMipmaps = true; a.anisotropy = 4; a.name = 'form ' + name; a.needsUpdate = true; return a; };
   const grain = () => { for (const m of GL.sets.nucleus.mats) { const t = m.uniforms.uGrain && m.uniforms.uGrain.value; if (t && t.name === 'nucleus grain') return t; } throw new Error('around: the nucleus has no picture of its chromatin'); };
   const lin = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), v4 = (a = [0, 0, 0], w = 0) => ({ value: new THREE.Vector4(...a, w) }), v3 = a => ({ value: new THREE.Vector3(...a) });   // (a colour as it shows)
 
@@ -112,7 +112,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
         B.push({ hub, face: q.toArray(), tint: [.60 + .16 * warm, .62, .80 - .08 * warm].map(v => v * tone * (.9 + .2 * rnd())) });
       }
     }
-    return yield* dnaCards('around chains', items, { iPos: [4, i => [...B[i].hub, 1]], iQuat: [4, i => B[i].face], iTint: [4, i => [...B[i].tint, .5]], iWin: [2, (i, e) => [e[1], e[2]]] }, true);
+    const run = yield* dnaCards('around chains', items, { iPos: [4, i => [...B[i].hub, 1]], iQuat: [4, i => B[i].face], iTint: [4, i => [...B[i].tint, .5]], iWin: [2, (i, e) => [e[1], e[2]]] }, true); return { ...run, B, items };
   }
 
   // ---------------------------------------------------------------------------------------------------- the build --
@@ -122,7 +122,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
       const L = LOOK[look], fam = HOLES.findIndex(q => q.of.includes(look)), tile = L.wide ? Math.min(1.5, Math.max(.75, L.wide / (13 * Math.pow(10, z) / 2))) : 0, geo = yield* wall(L, tile), map = L.map ? maps[L.map] || (maps[L.map] = relief(L.map)) : grain(); yield;
       // (its three colours lie on a curve: a + (b + c t) t)
       const [a, b, c] = L.hues.map(lin), B = a.map((x, k) => 4 * b[k] - 3 * x - c[k]), C = a.map((x, k) => 2 * x - 4 * b[k] + 2 * c[k]);
-      const u = { uMap: { value: map }, uShell: v4(), uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v3([L.mid, -9, L.bump]), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, 5], L.sharp) };
+      const u = { uMap: { value: map }, uShell: v4(), uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uBrim: { value: 0 }, uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v3([L.mid, -9, L.bump]), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, L.seam], L.sharp) };
       const of = lip => D3.mat('soft', { geo, uniforms: u, vert: VERT, frag: FRAG(lip) }), plain = of(false), lip = HOLES[fam].sink ? of(true) : null;
       const m = new THREE.Mesh(geo, plain); m.name = `around ${look} ${z}`; m.frustumCulled = false; m.visible = false; m.renderOrder = i - 20 - 20 * fam; group.add(m); list.push({ m, u, L, look, z, fam, plain, lip }); yield;
     }
@@ -134,12 +134,13 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
   const far = (s, Z) => SHUT * Math.pow(10, s.z - Z), cut = r => (r < MID[0] ? mix(1.02, TALL, up(R0, MID[0], r)) : r < SHUT ? mix(TALL, -.02, up(MID[1], SHUT, r)) : -1);
   function apply(Z) {
     if (!made) return; const on = Z < FROM && !DIVE.ar; group.visible = on; if (!on) return; let round = false;
+    const dusk = up(-6.82, -6.98, Z) * up(-7.34, -7.12, Z);   // (the nucleus's own ground goes into the dark there, sets/nucleus.js: what stands low behind it goes with it)
     HOLES.forEach((H, f) => {
       // (its opening, and through which one it is seen itself)
       const P = HOLES[f - 1], live = (!P || Z < P.z[0]) && Z > H.z[1], open = Z < H.z[0] ? H : null, seen = P && Z > P.z[1] ? P : null, turn = q => q.end * D2R * up(q.z[0], q.z[1], Z); let shut = -1; made.forEach((s, i) => { if (s.fam === f && Z < s.z) shut = i; });
       made.forEach((s, i) => {
-        if (s.fam !== f) return; const r = far(s, Z), v = s.m.visible = live && i >= shut && r > R0 * 1.03; if (!v) return; const q = open || seen, near = up(30, 9, r), a = s.u.uAirs.value, come = f ? 1 : up(FROM, FROM - .2, Z), away = open ? up(H.z[0] + .1, H.z[1] - .1, Z) : 0; a.x = s.L.air[0] + s.L.air[3] * (.5 - near) + H.sink * away + 1.3 * (1 - come); s.u.uDusk.value.w = s.L.dusk ? .65 * come : 0; s.u.uLight.value.z = .06 + .6 * up(.55, 1, away); s.u.uShell.value.set(r, open ? -1 : cut(r), mix(1, .86, come), mix(12.6, 31, up(-6.5, -7.6, Z))); s.u.uOut.value.x = open ? 1 : seen ? -1 : 0; s.u.uOut.value.y = .30 + H.sink * away; s.u.uLip.value.w = 1 / (H.wide * Math.min(1, .25 + turn(H) / .9));
-        s.m.material = open ? s.lip : s.plain; if (q) s.u.uHole.value.set(...q.axis, turn(q));
+        if (s.fam !== f) return; const r = far(s, Z), v = s.m.visible = live && i >= shut && r > R0 * 1.03; if (!v) return; const q = open || seen, near = up(30, 9, r), a = s.u.uAirs.value, come = f ? 1 : up(FROM, FROM - .2, Z), away = open ? up(H.z[0] + .1, H.z[1] - .1, Z) : 0; a.x = s.L.air[0] + s.L.air[3] * (.5 - near) + H.sink * away + 1.3 * (1 - come) + .12 * up(-6.6, -6.9, Z) * up(-7.7, -7.3, Z); s.u.uDusk.value.w = s.L.dusk ? .65 * come : 0; s.u.uLight.value.z = .06 + .6 * up(.55, 1, away); s.u.uShell.value.set(r, open ? -1 : cut(r), mix(1, .86, come), ruler ? 1e3 : mix(12.6, 31, up(-6.5, -7.6, Z))); s.plain.depthWrite = ruler && s.u.uShell.value.y < 0; s.u.uOut.value.set(open ? 1 : seen ? -1 : 0, .30 + H.sink * away + .6 * dusk, .20 + .25 * dusk, -.04 + .1 * dusk); const wide = H.wide * Math.min(1, .25 + turn(H) / .9); s.u.uBrim.value = open ? Math.cos(turn(H)) : 0; s.u.uLip.value.w = open ? 1 / (s.u.uBrim.value - Math.cos(turn(H) + wide)) : 1;
+        s.m.material = open ? s.lip : s.plain; s.u.uHole.value.set(...(q ? q.axis : [0, 1, 0]), q ? turn(q) : 0);
       });
       if (shut >= 0 && live && !open && !seen) round = true;   // (the innermost closed one: nothing further out is seen)
       if (open && shut >= 0 || seen) round = true;
@@ -147,6 +148,6 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
     if (round && DIVE.bg) DIVE.bg.visible = false;
     if (DIVE.xr) { beads.at(Z); beads.q.scale.setScalar(1 / dnaUnit(Z)); } else beads.q.visible = false;
   }
-  function counts() { const o = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0 }; if (made && group.visible) for (const s of made) if (s.m.visible) { o.draws++; o.glass++; o.tris += s.m.geometry.attributes.position.count / 3; } if (made && group.visible && beads.q.visible) { o.draws++; o.tris += 2 * beads.q.geometry.instanceCount; } return o; }
-  return { files: ['around'], build, make, apply, counts, LOOK, SHELLS, HOLES, get shells() { return made || []; }, get group() { return group; }, get mats() { return made ? [...made.flatMap(s => [s.plain, s.lip].filter(Boolean)), beads.q.material] : []; } };
+  function counts() { const o = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0 }; if (made && group.visible) for (const s of made) if (s.m.visible) { o.draws++; if (s.u.uShell.value.y > 0 || s.m.material === s.lip) o.glass++; o.tris += s.m.geometry.attributes.position.count / 3; } if (made && group.visible && beads.q.visible) { o.draws++; o.tris += 2 * beads.q.geometry.instanceCount; } return o; }
+  return { files: ['around'], build, make, apply, counts, LOOK, SHELLS, HOLES, set ruler(v) { ruler = v; }, get chain() { return beads; }, get shells() { return made || []; }, get drawn() { return group && group.visible ? group.children.filter(o => o.visible) : []; }, get group() { return group; }, get mats() { return made ? [...made.flatMap(s => [s.plain, s.lip].filter(Boolean)), beads.q.material] : []; } };
 })();
