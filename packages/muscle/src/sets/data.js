@@ -56,11 +56,8 @@ const MUSCLE_DATA = (() => {
   };
 
   // ================================================================ the heart's beat ==
-  // a formula, not a recording: at rate beats a minute the chambers below draw together in the first third of a beat and let go by two thirds; the
-  // two above go just before them. Both sets that show a heart beat by it, so the small one goes on where the large one was
-  const s01 = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), beatAt = (t, rate) => { const p = t * rate / 60; return p - Math.floor(p); };
-  const beat = (t, rate) => { const p = beatAt(t, rate); return s01((p - 0.02) / 0.28) * (1 - s01((p - 0.36) / 0.26)); };
-  const atria = (t, rate) => { const p = beatAt(t, rate); return p > 0.5 ? s01((p - 0.82) / 0.13) : 1 - s01(p / 0.14); };
+  // a formula, not a recording, and the heart's own (SETS.heart.curves: sets/heart.js, notes/heart.md): how far the chambers below are drawn together, and the two above
+  const s01 = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), HC = { c: 0, w: 0, a: 0, v: 0, s: 0, p: 0 }, beat = (t, rate) => SETS.heart.curves(HC, t, rate).c, atria = (t, rate) => SETS.heart.curves(HC, t, rate).a;
 
   // ===================================================================== the genes ==
   // made in this order, each piece once (jobs); a field asked for makes what it stands on first
