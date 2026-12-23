@@ -233,7 +233,7 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
       { const warm = fall >= 1 ? .30 + .7 * Math.exp(-s * 2.2) : fall * fall * fall * .6, gone = smooth(clamp((vd - .6) / .4, 0, 1)); put(lay.p.array, i, T.x, 0, T.z, .62); MIXC[0] = lerp(WARM[0], col[0], gone); MIXC[1] = lerp(WARM[1], col[1], gone); MIXC[2] = lerp(WARM[2], col[2], gone); tint(lay.c.array, i, MIXC, warm * (1 - .55 * gone)); }
       pool += sett / NT; pc.x += col[0] * sett / NT; pc.y += col[1] * sett / NT; pc.z += col[2] * sett / NT;
     }
-    AIR.uPoolP.value.w = pool * .8; { const m = Math.max(pc.x, pc.y, pc.z, 1e-3); MIXC[0] = pc.x / m; MIXC[1] = pc.y / m; MIXC[2] = pc.z / m; put(lay.p.array, 2 * NT, POOL[0], 0, POOL[2], 1.5); tint(lay.c.array, 2 * NT, MIXC, .42 * pool); } for (const a of [FL.at, FL.dir, FL.col]) a.needsUpdate = true; lay.p.needsUpdate = lay.c.needsUpdate = true; glow.sent(); orb.sent();
+    AIR.uPoolP.value.w = pool * .8; { const m = Math.max(pc.x, pc.y, pc.z, 1e-3); MIXC[0] = pc.x / m; MIXC[1] = pc.y / m; MIXC[2] = pc.z / m; put(lay.p.array, 2 * NT, POOL[0], 0, POOL[2], 1.5); tint(lay.c.array, 2 * NT, MIXC, .42 * pool); } FL.at.needsUpdate = FL.dir.needsUpdate = FL.col.needsUpdate = true; lay.p.needsUpdate = lay.c.needsUpdate = true; glow.sent(); orb.sent();
   }
   return Object.assign(set, {
     mood: { top: '#03070d', low: '#030606', pool: '#1c3d47', size: 2, up: 0 },
