@@ -1458,7 +1458,7 @@ float on = vJ.x, R = vR;
 float dn = smoothstep(-0.03, 0.01, vW.y - vJ.z) * step(0.25, on), past = dn * (0.22 + 1.7 * exp(-max(vW.y - vJ.z, 0.0) * 3.0)) * (on > 0.75 ? 1.0 : exp(-(vW.y - vE.x) * 16.0)); lit *= vE.y * (1.0 - dn); vec3 hot = mix(vJC.rgb, vec3(1.0), 0.35);
 
 float cw0 = clamp(0.0036 / R, 0.055, 0.42), cw = max(cw0, min(0.95 / hw, 0.9)), thin = mix(1.0, cw0 / cw, 0.75), sw = 1.0 - smoothstep(0.10, 0.40, cw), xc = 0.42 * sw * (sin(vW.y * 9.0 + sd) * 0.6 + 0.4 * sin(vW.y * 21.0 + sd * 2.0)), q = (x - xc) / cw, core = exp(-q * q * 1.2) * thin, veil = exp(-abs(x - xc) * mix(3.2, 6.0, sw));
-float g1 = (abs(x) - 0.86 + N.y * 0.10) / 0.05, wall = exp(-g1 * g1) * sw * 0.55 * smoothstep(0.25, 0.75, texture(uGrain, vec3(vW.y * 2.1 + sd, x * 0.3, 3.0)).z);
+float gw = max(0.05, 0.9 / hw), g1 = (abs(x) - 0.86 + N.y * 0.10) / gw, wall = exp(-g1 * g1) * sw * 0.55 * (0.05 / gw) * smoothstep(0.15, 0.85, texture(uGrain, vec3(vW.y * 0.55 + sd, sign(x) * 0.2, 3.0)).z);
 c += lit * (mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.86, 0.60), thin) * core * 3.4 + vec3(1.0, 0.52, 0.18) * (0.16 * veil + wall * 1.3)) + past * (hot * core * 3.0 + vJC.rgb * (0.16 * veil + wall)); }
 if (vBud > 0.0) { float sh = 0.35 + 0.65 * z; c = mix(c, vec3(0.30, 0.42, 0.45) * 0.10 * sh + vKC * (0.10 + 0.16 * z * z) + (gLamps(Rf, 60.0) + gLamps(d2, 60.0)) * 0.5, vBud * 0.85); }
 if (uAR > 0.5) { float a = clamp(mix(1.0 - thr * mix(0.92, 1.0, big), 1.0, clamp(dot(c, vec3(0.5)), 0.0, 1.0)), 0.0, 1.0); a = max(a, 0.9 * vBud); a *= uA * vW.z; gl_FragColor = vec4(fxFin(c), 1.0) * vec4(vec3(uA * vW.z), a) * smoothstep(0.0, 0.07, vP.y); return; }
@@ -1486,8 +1486,9 @@ c = c * vOn + vAir; gl_FragColor = vec4(fxFin(mix(vBk, c, uA)), 1.0); return; }`
 vec3 E = fxEyeF, d = -V; vec3 c;
 if (vN.x > 0.35) { vec4 A = gAir(E, vP); vec2 q = vP.xz; float big = texture2D(uMoss, q * 0.093 + 0.2).g, mid = texture2D(uMoss, q.yx * 0.23, 2.5).g;
 vec3 al = texture2D(uMoss, q * 0.71).rgb; al = al * al * al.g * (0.45 + 1.1 * big) * (0.55 + 0.9 * mid); vec3 nn = normalize(vec3(-(dFdx(vP.y)), 1.0, 0.0)); nn = vec3(0.0, 1.0, 0.0);
+float up = mid - texture2D(uMoss, (q + normalize(vec2(-q.x, -6.0 - q.y) + 0.001) * 0.16).yx * 0.23, 2.5).g; al = mix(al, al.g * vec3(0.62, 0.86, 0.80), 0.55) * clamp(1.0 + 3.6 * up, 0.35, 2.2);
 c = al * (gSky(nn) * 1.2 + uSkyH * 2.0);
-A *= vec4(vec3(1.0), 1.0 - smoothstep(9.0, 15.5, length(q))); A.rgb += gSky(normalize(vec3(d.x, 0.0, d.z))) * max(0.0, 1.0 - A.a - (1.0 - gAir(E, vP).a)); float mm = texture2D(uMoss, (E.xz + q) * 0.021 + vec2(uT * 0.0022, uT * 0.0013)).g; A.a = pow(A.a, 0.55 + 0.9 * mm); A.rgb *= 0.55 + 0.9 * mm;
+A *= vec4(vec3(1.0), 1.0 - smoothstep(9.0, 15.5, length(q))); A.rgb += gSky(normalize(vec3(d.x, 0.0, d.z))) * max(0.0, 1.0 - A.a - (1.0 - gAir(E, vP).a)); float mm = texture2D(uMoss, (E.xz + q) * 0.021 + vec2(uT * 0.0022, uT * 0.0013)).g; mm = mix(0.45 + 1.3 * smoothstep(0.22, 0.62, mm), 1.0, smoothstep(3.5, 9.0, distance(E.xz, q))); A.a = pow(A.a, mm); A.rgb *= mm;
 c = c * A.a + A.rgb; }
 else { vec4 A = gAir(E, vP); vec3 h = normalize(vP - vec3(0.0, 1.35, 0.0)); float az = atan(h.x, -h.z) / 6.2831853, el = clamp((asin(h.y) * 57.29578 + 5.0) / 52.5, 0.002, 0.998); vec2 dx = vec2(dFdx(h.x), dFdy(h.x)); float lod = log2(max(length(dFdx(h)), length(dFdy(h))) * 489.0);
 vec3 k = vec3(textureLod(uFar, vec2(az, 1.0 - (1.0 - el + 0.0) / 3.0), lod).g, textureLod(uFar, vec2(az, 1.0 - (2.0 - el) / 3.0), lod).g, textureLod(uFar, vec2(az, 1.0 - (3.0 - el) / 3.0), lod).g);
