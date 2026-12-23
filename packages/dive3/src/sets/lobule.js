@@ -158,7 +158,7 @@ SETS.lobule = function (K) {
       const wide = p => Math.max(0, p * H / 2 - 5) + .45 * H;   // (.45: what the smaller copies of the picture lose of a thin line)
       BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z)).lerp(NEARB, sm(-3.2, -3.75, Z));
       { const h = dc + .2 * Math.pow(10, Z); N.uCapsule.value.set(.47, .175, .115).multiplyScalar(1 - .27 * sm(-1.5, -1.8, Z)); N.uCap.value.set(Math.max(1e-3, R), 1 - sm(-2.3, -2.6, Z), 1 - sm(-1.6, -2.1, Z), .5 * Math.pow(10, Z) / h); }
-      N.uChan.value.set((-8 - wide(3) + 60 * sm(-2.2, -1.9, Z)) / 32, (-8 - wide(2.2) + 40 * sm(-2.58, -2.3, Z)) / 32, 9, .3 + .34 * sm(-3.2, -3.75, Z));
+      N.uChan.value.set((-8 - wide(3) + 60 * sm(-2.2, -1.9, Z)) / 32, (-8 - wide(2.2) + 10 * sm(-2.6, -2.25, Z) + 30 * sm(-2.3, -2.05, Z)) / 32, 9, .3 + .34 * sm(-3.2, -3.75, Z));
       N.uPix.value = H / 3.86;
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);
       groups.visible = on && Z < -1.95; if (floor) floor.visible = on && FORMS.trim(floor, Z) > 0; if (on) { lobAt(field, Z); if (groups.visible) lobAt(groups, Z); } cells.update(S, t);
