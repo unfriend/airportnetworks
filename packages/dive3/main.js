@@ -3175,7 +3175,7 @@ uniform highp vec4 uWin; uniform highp float uWide;
 highp float cwOut(highp vec2 d) { highp vec2 b = abs(d) / vec2(0.99 - 0.075 * d.y, 1.095); b *= b; return inversesqrt(sqrt(dot(b, b))); }
 highp float cwRim(highp vec2 d) { return uWin.x * mix(0.98 + 0.16 * d.x * d.y + 0.07 * d.x * (4.0 * d.x * d.x - 3.0) - 0.05 * d.y * (3.0 - 4.0 * d.y * d.y) + 0.05 * d.y, cwOut(d), smoothstep(0.92, 1.15, uWin.x)); }
 `,
- T:[[-4.25,0],[-4.32,.15],[-4.4,.32],[-4.5,.48],[-4.6,.6],[-4.7,.7],[-4.8,.79],[-4.9,.89],[-5.0,1.04],[-5.08,1.3],[-5.16,1.8]],to:-5.18,
+ T:[[-4.25,0],[-4.32,.15],[-4.4,.32],[-4.5,.48],[-4.6,.6],[-4.7,.7],[-4.8,.79],[-4.9,.89],[-5.0,1.0],[-5.1,1.16],[-5.2,1.42],[-5.3,1.8]],to:-5.24,
  WIDE:[.5,-4.57,-5.02],wide(Z){const x=Math.min(1,Math.max(0,(this.WIDE[1]-Z)/(this.WIDE[1]-this.WIDE[2])));return 1+this.WIDE[0]*x*x*(3-2*x);},
  down(Z){const x=Math.min(1,Math.max(0,(-4.15-Z)/.6));return Math.max(0,2e5*Math.pow(10,Z)-2.27)*x*x*(3-2*x);},
  open(Z){
@@ -3225,7 +3225,7 @@ p = uBall.xyz + uBall.w * (p + 2.0 * cross(uTurn.xyz, cross(uTurn.xyz, p) + uTur
 }`;
 const ROOM_FARBODY='void d3Body(inout Surf s, vec3 L) { d3Hz = vec2(1.0 - vKind.w, 1.0); s.alb = vec3(0.0); s.wet = 0.0; s.glow = vCol.rgb; }';
 const SKIN_MOVE=CELL_WIN.glsl+`
-uniform highp float uUp; uniform highp vec2 uNew; uniform highp vec3 uGlass; varying vec4 vGl;
+uniform highp float uUp; uniform highp vec2 uNew; uniform highp vec3 uGlass; uniform vec3 uTone; varying vec4 vGl;
 highp float cwDome(highp float r, highp float o, vec3 c, float w) {
 highp float s = max(o - r, 0.0) * c.x / WU, t = 1.0 - min(s / 11.0, 1.0), k = 1.0 - min(s / (2.5 + 2.0 * uWin.w), 1.0), b = (r - w) / WU - 0.5;
 return WU * (uWin.w * smoothstep(0.0, 6.0, s) * (1.4 - 1.1 * c.y * r) - 0.5 - 2.3 * t * t - 2.5 * (1.0 - sqrt(max(1.0 - k * k, 0.0))) - uWin.w * smoothstep(-1.5, 5.0, s) * (2.4 * smoothstep(1.02, 1.36, c.z * r / o) + 1.6 * smoothstep(0.7, 0.95, uWin.x) * smoothstep(1.02, 1.3, c.z) * smoothstep(0.5, 1.0, c.z * r / o)) + 0.24 * uWin.y * exp(-0.8 * b * b));
@@ -3247,13 +3247,13 @@ if (vKind.x < 0.5) vCol.rgb = mix(vCol.rgb * vec3(0.93, 0.92, 0.98), LIPC, max(0
 p.xz = (vec2(NUCX, NUCZ) + d * r) * uWide;
 vec3 V = (uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz; vec2 u = d * r / (34.0 * WU), v = u - V.xz / max(V.y, 0.35 * length(V)) * (uGlass.z / 34.0);
 vUv = (u + vec2(0.4722, 0.4826)) * vec2(0.25, 0.5); vGl = vec4((v + vec2(0.4722, 0.4826)) * vec2(0.25, 0.5), length(v) * 34.0 / 3.9, vKind.x < 0.5 ? uGlass.x * (1.0 - smoothstep(0.55, 1.0, r / uGlass.y)) : 0.0);
-float h = 0.12 + 0.88 * uNew.x; p.y = PLANEC + uUp - uNew.y - uWin.z + y * h; n = normalize(vec3(n.x * h, n.y, n.z * h)); vCol.rgb *= 1.24 - 0.24 * uNew.x; vKind.y *= uNew.x;
+float h = 0.12 + 0.88 * uNew.x; p.y = PLANEC + uUp - uNew.y - uWin.z + y * h; n = normalize(vec3(n.x * h, n.y, n.z * h)); vCol.rgb *= uTone * (1.24 - 0.24 * uNew.x); vCol.a -= 0.18 * vGl.w; vKind.y = vKind.y * uNew.x * min(uTone.x, 1.0) + 0.35 * vGl.w;
 }`;
 const SKIN_BODY=`
-uniform sampler2D uLids; uniform vec3 uTone; varying vec4 vGl;
+uniform sampler2D uLids; varying vec4 vGl;
 void d3Body(inout Surf s, vec3 L) {
-float w = vKind.w, g = vGl.w; s.alb *= uTone * (texture(uLids, vUv).rgb * (2.0 * w) + (1.0 - w));
-vec3 t = texture(uLids, vGl.xy).rgb; s.alb = mix(s.alb, mix(vec3(0.27, 0.18, 0.46) * (1.0 - 0.6 * vGl.z * vGl.z), vec3(0.03, 0.18, 0.15) * (0.2 + 2.0 * t.r), smoothstep(0.86, 1.12, vGl.z)), g); s.rough -= 0.18 * g; s.wet += 0.35 * g;
+float w = vKind.w; s.alb *= texture(uLids, vUv).rgb * (2.0 * w) + (1.0 - w);
+s.alb = mix(s.alb, mix(vec3(0.27, 0.18, 0.46) * (1.08 - 0.6 * vGl.z), vec3(0.065, 0.39, 0.33) * texture(uLids, vGl.xy).r, clamp(4.0 * vGl.z - 3.5, 0.0, 1.0)), vGl.w);
 }`;
 const SKIN_NUM=(C,t)=>{const k=12.5,at=C.nucleus.at.map(v=>v*1e6/k),N={NUCX:at[0].toFixed(6),NUCZ:at[2].toFixed(6),WU:(1/k).toFixed(6),PLANEC:(2.27/k).toFixed(6),LIPC:'vec3('+D3.lin('#d39a8c').map(v=>v.toFixed(5))+')'};return t.replace(/\b(NUCX|NUCZ|WU|PLANEC|LIPC)\b/g,m=>(N[m][0]==='-'?'('+N[m]+')':N[m]));};
 SETS.cell=function(K){
@@ -3288,8 +3288,8 @@ SETS.cell=function(K){
  update(S,t){
  const Z=S.dz,s=Math.pow(10,L-Z)*UM;
  uGone.value=reach(Z);uRide.value=Math.max(0,u.uLid.value/s-PLANE)*UM;uUp.value=(Math.max(0,u.uPlane.value/s-PLANE)-CELL_WIN.down(Z))*UM;
- const h=CELL_WIN.open(Z);uWide.value=CELL_WIN.wide(Z);uWin.value.set(h,Math.min(1,3.2*h),7*UM*sm(-5.02,-5.13,Z),sm(-3.6,-4.2,Z));uUpto.value=sm(-4.95,-5.14,Z);uGlass.value.set(.85*sm(-4.06,-4.24,Z)*(1-sm(-4.36,-4.46,Z)),(3+4.5*sm(-4.06,-4.3,Z))*UM,(uUp.value-uRide.value)/UM+.9);
- {const a=1150*(-2.95-Z),q=(x,y)=>sm(x,y,a);uNew.value.set(q(0,130),2.5*UM*(1-q(-20,25)));uTone.value.setScalar(1+.12*sm(-3.4,-4.0,Z));}
+ const h=CELL_WIN.open(Z);uWide.value=CELL_WIN.wide(Z);uWin.value.set(h,Math.min(1,3.2*h),6*UM*sm(-4.99,-5.24,Z),sm(-3.6,-4.2,Z));uUpto.value=sm(-4.92,-5.24,Z);uGlass.value.set(.85*sm(-4.06,-4.24,Z)*(1-sm(-4.36,-4.46,Z)),(3+4.5*sm(-4.06,-4.3,Z))*UM,(uUp.value-uRide.value)/UM+.9);
+ {const a=1150*(-2.95-Z),q=(x,y)=>sm(x,y,a);uNew.value.set(q(0,130),2.5*UM*(1-q(-20,25)));uTone.value.setScalar((1+.12*sm(-3.4,-4.0,Z))*(1-.62*sm(-4.955,-5.05,Z)));}
  uDome.value.w=Z<-4.7?1:.045*sm(-4.44,-4.56,Z);uCalm.value.w=.7*(1-(DIVE.xr?sm(-4.25,-4.85,Z):sm(-4.5,-4.95,Z)));uRibo.value.x=.85*sm(-4.75,-5.05,Z);
  uFold.value.set(s/UM/uGone.value,(DIVE.ar? .42:.2)*uGone.value*UM/s*sm(-5.19,-5.5,Z),Math.min(1,Math.pow(10,Z+4.7)));if(Z>-5.19)uFold.value.x=uFold.value.y=0;else uFold.value.x*=1-.35*(1-sm(-5.19,-5.45,Z));
  uFar.value.set(sm(-4.72,-5.3,Z),1-sm(-5.7,-6.05,Z),1-sm(-5.4,-5.8,Z));

@@ -24,8 +24,8 @@ export const LIP = [
   [0.40, -1.22, -0.72, -0.69, 'felt', 0.5], [0.95, -1.46, -0.45, -0.89, 'felt', 0.35], [2.4, -1.85, -0.30, -0.95, 'dark', 0.22],
 ];
 const BACK = [[9, 1], [9, 0], [1.5, 0]];   // (behind the lip, dark: a floor from the middle, 1, out, then the wall from inside, um under the outline's edge: nobody looks out under the cell)
-const SKIN = [0, 0.05, 0.13, 0.24, 0.37, 0.51, 0.64, 0.75, 0.84, 0.905, 0.95, 0.98, 1], WALL = [0, 1.4, 3.4, 6.2, 8.8];
-export function shell(F, sides = 96) {
+const SKIN = [0, 0.06, 0.16, 0.30, 0.46, 0.62, 0.75, 0.85, 0.92, 0.97, 1], WALL = [0, 1.4, 4.4, 8.8];
+export function shell(F, sides = 76) {
   // directions: closer together at the outline's corners
   const N = 720, E = Array.from({ length: N }, (_, i) => { const a = 2 * PI * i / N, r = cut(a); return [MID[0] + r * cos(a), MID[1] + r * sin(a), a, r]; }), W = [0];
   const flat = i => { const a = E[(i + N - 14) % N], b = E[(i + 14) % N], l = hypot(b[0] - a[0], b[1] - a[1]); let n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; return n; };
