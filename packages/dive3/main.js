@@ -1487,6 +1487,8 @@ function diveGround() {
 const DIVE_TURN = { end: Infinity }, diveLate = () => performance.now() >= DIVE_TURN.end;
 // a generator's work for this turn: its last result once it is done, null while there is more
 function diveGo(run) { let r; do { r = run.next(); if (r.done) return r; } while (!diveLate()); return null; }
+// the ground under the focus, metres over it (the lawn, the city's ground)
+const diveFoot = () => PL.body.blanketTop - PL.body.Fo[2] - 0.012;
 // inside a generator: const x = yield* diveOf(f(..)), whether f is a generator or gives its value at once
 function* diveOf(v) { return v && typeof v.next === 'function' ? yield* v : v; }
 // a model's materials, a step each: FORMS.figure(name, yield* diveMats(name, l => D3.mat(..)))
@@ -4792,7 +4794,7 @@ SETS.city = function (K) {
   const zAt = r => Math.log10(2 * r / DIVE.air), FINE = 3.06, UP = [4.05, 3.7], DOWN = [2.95, 2.5], OUT = [3.55, 3.35], high = { value: null }, HAND = REGION_CITY.hand;
   // the ground's height out to 8 km, one picture of 96 x 96, read by every corner
   const heights = function* () { const n = 96, d = new Uint8Array(4 * n * n); for (let j = 0; j < n; j++, yield) for (let i = 0; i < n; i++) { const e = ((i + .5) / n - .5) * 16500, s = ((j + .5) / n - .5) * 16500; d[4 * (j * n + i)] = Math.max(0, Math.min(255, Math.round(255 * PL.ground(e, -s) / 400))); d[4 * (j * n + i) + 3] = 255; } const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.name = 'city heights'; return t; };
-  function add(name, geo, mat, o) { const m = new (o.points ? THREE.Points : THREE.Mesh)(geo, mat), f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]); m.name = name; m.position.set(-f[0] / U, (stFoot() + (o.up || 0)) / U, -f[2] / U); m.visible = false; m.renderOrder = o.order || 0; m.frustumCulled = !!o.cull; set.group.add(m); set.mats.push(mat); set.prime.push(geo); P.push(Object.assign({ name, mesh: m, mat, geo }, o)); }
+  function add(name, geo, mat, o) { const m = new (o.points ? THREE.Points : THREE.Mesh)(geo, mat), f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]); m.name = name; m.position.set(-f[0] / U, (diveFoot() + (o.up || 0)) / U, -f[2] / U); m.visible = false; m.renderOrder = o.order || 0; m.frustumCulled = !!o.cull; set.group.add(m); set.mats.push(mat); set.prime.push(geo); P.push(Object.assign({ name, mesh: m, mat, geo }, o)); }
   // the lamps' colour now
   const uLit = { value: new THREE.Vector3() }, uDusk = { value: new THREE.Vector3() }, uRim = { value: new THREE.Vector3() }, uFar = { value: 0 };
   // how much of the painted ground is there: whole out to REGION_CITY.fade[0], nothing from fade[1] on, its edge wavy; w: how far it has come in over the land
@@ -4940,7 +4942,7 @@ function* parkCopies(name, of, level, some, part = 1) {
 // A set of parts, each one draw: { name, geo, mat, from, to (Z), share(Z), over, born(Z), tris(Z), px, size, at }. What is given in metres about the spot
 // is laid by one scale and one place. counts tells what is really there: a copy outside its window costs its corners only.
 function parkSet(K, key, o) {
-  const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey), U = ZF(Lkey) / 2, f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]), y0 = stFoot() / U, P = [];
+  const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey), U = ZF(Lkey) / 2, f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]), y0 = diveFoot() / U, P = [];
   const at = (e, n, h = 0) => [(e - f[0]) / U, y0 + h / U, (-n - f[2]) / U], here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > (p.to === undefined ? -99 : p.to);
   // how many of a crowd must be sent: those not gone, or those born, whichever are fewer (under 0: by the second list)
   const half = (w, n, f) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (f(w, m)) a = m + 1; else b = m; } return a; }, ZN = { v: 0 }, stays = (w, m) => w[2 * m + 1] < ZN.v, born = (w, m) => w[2 * m] >= ZN.v;
@@ -4953,7 +4955,7 @@ function parkSet(K, key, o) {
     L, Lkey, child: diveChild(key), files: o.files || ['park'], far: o.far, prime: [], labels: [], drawn: o.drawn,
     // (a part a step, a generator or not)
     *build() { for (const s of steps) { yield* diveOf(s()); yield; } },
-    update(S) { const Z = S.dz; for (const p of P) { const n = here(p, Z) && (!p.on || p.on(Z)) ? which(p.geo, Z) : 0; p.mesh.visible = n > 0; if (p.twin) p.twin.visible = n < 0; if (!n) continue; if (p.twin) (n > 0 ? p.geo : p.twin.geometry).instanceCount = Math.abs(n); if (p.pin) p.mat.uniforms.uPin.value.set(...(p.laid ? at(0, 0, 0) : [0, 0, 0]), Math.pow(ST_PIN * Math.pow(10, Z - L) * (p.laid ? 1 : U), 2)); if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.melt) p.mat.uniforms.uIn.value = Math.min(1, (p.from - Z) / .05); if (p.count) p.geo.setDrawRange(0, p.count(Z)); } },
+    update(S) { const Z = S.dz; for (const p of P) { const n = here(p, Z) && (!p.on || p.on(Z)) ? which(p.geo, Z) : 0; p.mesh.visible = n > 0; if (p.twin) p.twin.visible = n < 0; if (!n) continue; if (p.twin) (n > 0 ? p.geo : p.twin.geometry).instanceCount = Math.abs(n); if (p.pin) p.mat.uniforms.uPin.value.set(...(p.laid ? at(0, 0, 0) : [0, 0, 0]), Math.pow((36 / DIVE_PX) * Math.pow(10, Z - L) * (p.laid ? 1 : U), 2)); if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.melt) p.mat.uniforms.uIn.value = Math.min(1, (p.from - Z) / .05); if (p.count) p.geo.setDrawRange(0, p.count(Z)); } },
     load(Z) { return P.filter(p => here(p, Z) && (!p.on || p.on(Z)) && inWin(p.geo, Z)).map(p => ({ family: p.mat.userData.d3.family, share: typeof p.share === 'function' ? p.share(Z) : p.share, over: p.over || 1, ops: D3.ops(p.mat).f, name: p.name })); },
     counts(Z) {
       const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }, models = {};
@@ -5277,22 +5279,30 @@ void d3Body(inout Surf s, vec3 L) {
 
 // All the way in 3, among the cells (S6), a part of lobule.js: the plates of liver cells round the focus, cut flush by the plane;
 // the channels between them with their lining, red cells that squeeze through one behind the other, a Kupffer cell; and our own
-// cell's piece, until the cell's own set takes it over. Models: data/cells.bin (src/models/cells.mjs), in thousandths of a
+// cell's lid, which opens over the cell itself (CELL_LID, sets/cell.js). Models: data/cells.bin (src/models/cells.mjs), in thousandths of a
 // millimetre from the focus, laid by uScale like the ground; the red cells' ways are PL.lob.channels.
 const CELL_MOVE = `
-uniform highp float uFront, uSink; uniform highp vec2 uRing;
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { p.xz *= min(1.0, uRing.x / (length(p.xz) * uScale + 1e-6)); 
+uniform highp float uFront, uSink; uniform highp vec2 uRing; uniform highp vec4 uUnder;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  vec2 b = abs((p.xz - uUnder.xy) * uUnder.zw); if (max(b.x, b.y) < 0.97) p.y += 9.0;   // (the beds' floor goes down under our own cell: there is its hollow)
+  p.xz *= min(1.0, uRing.x / (length(p.xz) * uScale + 1e-6));
   float a = uFront - length(p.xz), k = smoothstep(0.0, 130.0, a), h = 0.12 + 0.88 * k; p.y = p.y * h + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, a)); n = normalize(vec3(n.x * h, n.y, n.z * h)); vCol.rgb *= 1.24 - 0.24 * k; vKind.y *= k;
 }`;
-// vKind.w: how much of the cells' insides show (cells.lids, a tint about a half); vKind.x: 255 along the middle of a channel's bottom, where the light comes up through the blood. uOwn: for our
-// own cell, its set's picture of the same cut and how far it has come over this one
+// vKind.w: how much of the cells' insides show (cells.lids, a tint about a half); vKind.x: 255 along the middle of a channel's bottom, where the light comes up through the blood
 const CELL_BODY = `
-uniform sampler2D uLids, uOwnPic; uniform highp vec2 uRed; uniform highp vec4 uOwn; uniform highp vec2 uTile; uniform vec3 uGlow, uTone;
+uniform sampler2D uLids; uniform highp vec2 uRed; uniform highp vec2 uTile; uniform vec3 uGlow, uTone;
 void d3Body(inout Surf s, vec3 L) {
   vec3 t = texture(uLids, vUv * uTile).rgb; float w = vKind.w;
   s.alb *= uTone * (t * (2.0 * w) + (1.0 - w));
-  s.alb = mix(s.alb, texture(uOwnPic, (L.xz - uOwn.xy) * uOwn.z).rgb, uOwn.w * w);
   s.glow = uGlow * (vKind.x * (1.0 + uRed.x * sin(vUv.x * 840.0 - uRed.y)));
+}`;
+// our own cell's lid: the same, without the channel's glow, and with the hole it opens by (CELL_LID: sets/cell.js)
+const OWN_MOVE = () => 'uniform highp vec3 uOpen; uniform highp vec4 uBoxC;' + CELL_LID.glsl + CELL_MOVE.replace(/}\s*$/, 'vKind.x = cellHole((p.xz - uBoxC.xy) * uBoxC.zw, uOpen); }');
+const OWN_BODY = () => CELL_LID.glsl + `
+uniform sampler2D uLids; uniform highp vec2 uTile; uniform vec3 uTone;
+void d3Body(inout Surf s, vec3 L) {
+  d3Cov *= d3Edge(vKind.x); if (d3Cov <= 0.0) discard;
+  float w = vKind.w; s.alb = cellEdge(s.alb * uTone * (texture(uLids, vUv * uTile).rgb * (2.0 * w) + (1.0 - w)), vKind.x);
 }`;
 // a copy in the blood. A red cell's place is its way (iPos.x: a row of uWays, 64 points of a channel), how far along it stood at
 // first (iPos.y, um) and its depth; iQuat.x: the way's length, 0 for what stands still (then iPos is its place); iQuat.y: how far to one
@@ -5322,27 +5332,28 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 
 // the two Kupffer cells: [x, z, the way their channel goes, tone]
 const KUP = [[24, -21.4, .1, .5], [-52, 21, 3.1, .4]];
-function D3_CELLS(set, K, F, N) {
+function* D3_CELLS(set, K, F, N) {
   const U = 1e-6, FROM = -2.95, OUT = -5.5, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const hold = { value: null }, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
-  const u = { uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uOwnPic: hold, uOwn: { value: new THREE.Vector4(0, 0, 0, 0) } };
-  const mine = Object.assign({}, u, { uOwnPic: { value: null }, uOwn: { value: new THREE.Vector4(0, 0, 0, 0) }, uTone: V(1, 1, 1) }), low = Object.assign({}, u, { uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
-  const c = PL.cell, X0 = (c.at[0] - c.box[0]) / U, Z0 = (c.at[2] - c.box[2]) / U; mine.uOwn.value.set(X0, Z0, 1, 0);
-  const uBox = (c.box[0] > c.box[2] ? c.box[0] : c.box[2]) * 2 / U;
+  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) };
+  const mine = Object.assign({}, u, { uTone: V(1, 1, 1), uOpen: { value: new THREE.Vector3() }, uBoxC: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) } }), low = Object.assign({}, u, { uUnder: mine.uBoxC, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
   const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)
   const BLOOD = new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);
-  let block = null, bed = null, sheet = null, own = null, reds = [], kup = null, step = 0;
   // a few copies with their numbers given once ([iPos, iQuat, iTint] each): a level a mesh, one of them drawn
-  function crowd(name, list, one) {
-    const st = FORMS.stats(name), P = st.px, n = list.length, reach = one, all = P.map((q, l) => {
-      const s = FORMS.geo(name, l), g = new THREE.InstancedBufferGeometry(); g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
+  function* crowd(name, list, one) {
+    const st = FORMS.stats(name), P = st.px, n = list.length, reach = one, all = []; for (let l = 0; l < P.length; l++) {
+      yield; const s = FORMS.geo(name, l), g = new THREE.InstancedBufferGeometry(); g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
       const put = (k, size, f) => g.setAttribute(k, new THREE.InstancedBufferAttribute(Float32Array.from({ length: size * n }, (_, i) => f(Math.floor(i / size), i % size)), size));
       put('iPos', 4, (i, c) => list[i][0][c]); put('iQuat', 4, (i, c) => list[i][1][c]); put('iTint', 4, (i, c) => list[i][2][c]); put('iWin', 2, (i, c) => (c ? -99 : 9));
       g.userData = Object.assign({}, s.userData); g.boundingSphere = s.boundingSphere; g.instanceCount = n;
-      const m = D3.mat('wet', { geo: g, crowd: true, cut: 'ride', morph: false, grain: true, move: CELL_LEAN, uniforms: Object.assign({}, blood) }), o = new THREE.Mesh(g, m); set.mats.push(m); o.frustumCulled = false; o.visible = false; o.name = `${name} ${l}`; set.group.add(o); set.prime.push(g); return o;
-    });
+      const m = D3.mat('wet', { geo: g, crowd: true, cut: 'ride', morph: false, grain: true, move: CELL_LEAN, uniforms: Object.assign({}, blood) }), o = new THREE.Mesh(g, m); set.mats.push(m); o.frustumCulled = false; o.visible = false; o.renderOrder = .01 * (P.length - 1 - l); o.name = `${name} ${l}`; set.group.add(o); set.prime.push(g); all.push(o);
+    }
     return {
-      show(px, only = n) { let i = -1; if (only && px >= P[P.length - 1] * .7) { i = P.findIndex(q => px >= q); if (i < 0) i = P.length - 1; } this.at = i; this.draws = i < 0 ? 0 : 1; this.tris = i < 0 ? 0 : only * st.tris[i]; all.forEach((o, l) => { o.visible = l === i; o.geometry.instanceCount = only; }); },
+      show(px, only = n, w = .015) {   // (w: D3.meltW. Just after a finer level has taken over the one before is still drawn: they melt over)
+        const last = P.length - 1; let i = -1; if (only && px >= P[last] * .7) { i = P.findIndex(q => px >= q); if (i < 0) i = last; }
+        const here = i >= 0 && i < last ? Math.log10(px / P[i]) : Infinity; this.at = i; this.draws = this.tris = 0;
+        all.forEach((o, l) => { const old = l === i + 1 && i >= 0 && here < w; o.visible = l === i || old; if (!o.visible) return; o.geometry.instanceCount = only; D3.melt(o.material, old ? Infinity : here, old ? here : -Infinity, w); this.draws++; this.tris += only * st.tris[l]; });
+      },
       at: -1, tris: 0, draws: 0,
       within(r) { let k = 0; while (k < n && reach[k] < r) k++; return k; },   // (how many of them, nearest first, may show within r um)
     };
@@ -5350,49 +5361,44 @@ function D3_CELLS(set, K, F, N) {
   // the red cells: the channels and the cross links as rows of a picture of numbers, as far out as they show, the nearest first, and
   // each cell's own numbers; those in the two channels beside our cell apart, one level finer
   const REDS = 128;
-  function lay() {
+  function* lay() {
     const h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, d = new Float32Array(4 * 64 * CELL_WAYS), near = [[], []], far = [[], []], ways = [];
     const add = (P, k, link) => { const inn = P.map(p => Math.hypot(p[0], p[1]) < REDS), a = inn.indexOf(true), b = inn.lastIndexOf(true); if (a >= 0) { P = P.slice(Math.max(0, a - 1), b + 2); let m = 1e9; for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j < 9; j++) m = Math.min(m, Math.hypot(...[0, 1].map(c => P[i][c] + (P[i + 1][c] - P[i][c]) * j / 8))); ways.push({ P, k, link, m }); } };
-    PL.lob.channels.forEach((l, k) => add(l.pts.map(p => [p[0] / U, p[1] / U]), k, false));
-    PL.lob.links.forEach((l, k) => { const a = [l.a[0] / U, l.a[1] / U], b = [l.b[0] / U, l.b[1] / U], q = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, e = [0, 1].map(c => (b[c] - a[c]) / q * 6); if (Math.hypot(a[0] + b[0], a[1] + b[1]) < 150) add([a.map((x, c) => x - e[c]), b.map((x, c) => x + e[c])], 100 + k, true); });
-    ways.sort((p, q) => p.m - q.m).slice(0, CELL_WAYS).forEach(({ P, k, link, m }, row) => {
-      const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const len = S[S.length - 1]; if (len < 12) return;
+    for (const [k, l] of PL.lob.channels.entries()) { if (k % 16 === 15) yield; add(l.pts.map(p => [p[0] / U, p[1] / U]), k, false); }
+    for (const [k, l] of PL.lob.links.entries()) { if (k % 64 === 63) yield; const a = [l.a[0] / U, l.a[1] / U], b = [l.b[0] / U, l.b[1] / U], q = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, e = [0, 1].map(c => (b[c] - a[c]) / q * 6); if (Math.hypot(a[0] + b[0], a[1] + b[1]) < 150) add([a.map((x, c) => x - e[c]), b.map((x, c) => x + e[c])], 100 + k, true); }
+    yield; for (const [row, { P, k, link, m }] of ways.sort((p, q) => p.m - q.m).slice(0, CELL_WAYS).entries()) {
+      if (row % 16 === 15) yield;
+      const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const len = S[S.length - 1]; if (len < 12) continue;
       for (let j = 0, i = 1; j < 64; j++) { const q = len * j / 63; while (i < S.length - 1 && S[i] < q) i++; const f = (q - S[i - 1]) / (S[i] - S[i - 1] || 1), o = 4 * (64 * row + j); d[o] = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f; d[o + 1] = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f; }
       const [list, at] = m < 24 && !link ? near : far;
       for (let s = 6 * h(k, 1), n = 0; s < len - 4; n++) { const v = j => h(k * 37 + n, j), e = v(3), c = v(4); list.push([[row, s, 5.0 + .7 * e, (link ? .8 : .9) + .12 * c], [len, (link ? .3 : 1.5) * (v(7) - .5), 0, .7 * (v(2) - .5)], [e, .2 + .34 * v(8), .4 + .5 * c, 1]]); at.push(m); s += 8 + 7 * v(5) + (v(6) > .85 ? 9 : 0); }
-    });
+    }
     const t = new THREE.DataTexture(d, 64, CELL_WAYS, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.name = 'the red cells\u2019 ways'; t.needsUpdate = true; blood.uWays.value = t; return [near, far];
   }
   // (the lobules' floor and the beds of the wide veins wear the same material, so that they cost no program of their own)
-  const solo = (name, uniforms) => { const g = FORMS.geo(name, 0), m = D3.mat('wet', { geo: g, cut: 'ride', grain: false, move: CELL_MOVE, body: CELL_BODY, uniforms }), o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; set.mats.push(m); set.group.add(o); set.prime.push(g); return o; };
+  const solo = (name, uniforms, body = CELL_BODY, soft = false, move = CELL_MOVE) => { const g = FORMS.geo(name, 0), m = D3.mat('wet', { geo: g, cut: 'ride', grain: false, move, body, uniforms, soft }), o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; set.mats.push(m); set.group.add(o); set.prime.push(g); return o; };
+  { const t = FORMS.tex('cells.lids'); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; hold.value = t; }
+  const block = solo('cells.block', u); yield; const bed = solo('cells.floor', low); yield; const sheet = solo('cells.lining', thin); yield; const own = solo('cells.own', mine, OWN_BODY(), true, OWN_MOVE()); yield;
+  N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uTile: { value: new THREE.Vector2(130, 260) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }));
+  yield; const reds = []; for (const l of yield* lay()) reds.push(yield* crowd('cells.red', ...l)); const kup = yield* crowd('cells.kupffer', KUP.map(([x, z, way, tone]) => [[x, 8.8, z, 1], [0, 0, 0, way], [tone, 0, 0, 1]]), KUP.map(k => Math.hypot(k[0], k[1]) - 9)); yield;
   return {
-    build() {   // (a part a load step)
-      if (step === 0) {
-        const t = FORMS.tex('cells.lids'); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; hold.value = mine.uOwnPic.value = t;
-        block = solo('cells.block', u); bed = solo('cells.floor', low); sheet = solo('cells.lining', thin); own = solo('cells.own', mine);
-        N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uTile: { value: new THREE.Vector2(130, 260) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }));
-      } else if (step === 1) for (const l of lay()) reds.push(crowd('cells.red', ...l)); else kup = crowd('cells.kupffer', KUP.map(([x, z, way, tone]) => [[x, 8.8, z, 1], [0, 0, 0, way], [tone, 0, 0, 1]]), KUP.map(k => Math.hypot(k[0], k[1]) - 9));
-      return ++step < 3;
-    },
     update(S, t) {
-      if (step < 3) return;
       const Z = S.dz, s = U * 2 / Math.pow(10, Z), on = Z < FROM && Z > OUT, all = [block, bed, sheet, own]; u.uScale.value = s; if (on) N.uChan.value.z = Math.max(.25, 1 - .5 / 280 * front(Z));
       if (!on) { for (const o of all) o.visible = false; for (const g of [...reds, kup]) g.show(0); return; }
       u.uFront.value = front(Z);
       low.uGlow.value.copy(BLOOD).multiplyScalar(.0039 * .2 * (.45 + .55 * sm(-3, -3.6, Z))); low.uTone.value.setScalar(.92 + .08 * sm(-3.1, -3.5, Z));
       for (const o of [block, bed]) { o.visible = true; FORMS.trim(o, Z); }
       thin.uSink.value = 7.5 * (1 - sm(-3.35, -3.65, Z)); sheet.visible = Z < -3.36; if (sheet.visible) FORMS.trim(sheet, Z);   // (it rises out of the channels once it is two pixels wide)
-      // our own cell: the cell's set has it from Z -4.06 on, with a picture of its own that this one turns into
-      const pic = FORMS.has('tex', 'cell.lid'); if (pic && mine.uOwnPic.value === hold.value) { mine.uOwnPic.value = FORMS.tex('cell.lid'); mine.uOwn.value.set(X0, Z0, 1 / uBox, 0); }
-      own.visible = Z > (pic ? -4.06 : -4.6); mine.uOwn.value.w = pic ? sm(-3.6, -4.0, Z) : 0; mine.uTone.value.setScalar(1 + .12 * sm(-3.4, -4.0, Z));
+      // our own cell's lid: from Z -4.13 it opens over the cell's own set, by the same hole
+      CELL_LID.hole(CELL_LID.open(Z), mine.uOpen.value); own.visible = Z > CELL_LID.to; mine.uTone.value.setScalar(1 + .12 * sm(-3.4, -4.0, Z));
       const far = D3.px([0, .4, 0], s), reach = Math.min(REDS, 13 / s); blood.uFlow.value = 4 * t; blood.uWide.value = 7.8 * s * 1428; blood.uReach.value = reach;   // (far: px a thousandth of a millimetre has at the focus)
-      reds.forEach((g, i) => g.show(Z < -3.05 && Z > -5.2 ? (i ? Math.min(105, .75 * 7.8 * far) : 7.8 * far) : 0, g.within(reach))); kup.show(Z < -3.1 && Z > -5.2 ? 20 * far : 0, kup.within(Z < -4 ? 40 : reach));
+      reds.forEach((g, i) => g.show(Z < -3.05 && Z > -5.2 ? (i ? Math.min(105, .75 * 7.8 * far) : 7.8 * far) : 0, g.within(reach), D3.meltW(Z))); kup.show(Z < -3.1 && Z > -5.2 ? 20 * far : 0, kup.within(Z < -4 ? 40 : reach), D3.meltW(Z));
     },
     share: Z => (Z < FROM ? Math.min(1, .3 * Math.pow(10, 2 * (-3.2 - Z))) : 0),   // (of the whole eye; the ground has the rest)
     load(Z) { return Z < FROM && Z > OUT ? [{ family: 'wet', name: 'cells.block', share: .95 * this.share(Z), over: 1.15, ops: D3.ops(block.material).f }] : []; },
     counts(Z) {
       const on = Z < FROM && Z > OUT, c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] };
-      if (block && on) { for (const o of [block, bed, sheet, own]) if (o.visible) { c.draws++; c.tris += lobTris(o); } if (kup) for (const [g, name, d] of [...reds.map(g => [g, 'cells.red', 7.8]), [kup, 'cells.kupffer', 20]]) { c.draws += g.draws; c.tris += g.tris; if (g === reds[1]) continue; const st = FORMS.stats(name), w = D3.px([0, .4, 0], d * u.uScale.value), l = st.px.findIndex(q => w >= q); c.models.push({ name, px: w, level: g.at, levels: st.px.map((q, i) => ({ px: q, tris: st.tris[i] })), here: g.draws > 0 }); } }
+      if (on) { for (const o of [block, bed, sheet, own]) if (o.visible) { c.draws++; c.tris += lobTris(o); } for (const [g, name, d] of [...reds.map(g => [g, 'cells.red', 7.8]), [kup, 'cells.kupffer', 20]]) { c.draws += g.draws; c.tris += g.tris; if (g === reds[1]) continue; const st = FORMS.stats(name), w = D3.px([0, .4, 0], d * u.uScale.value), l = st.px.findIndex(q => w >= q); c.models.push({ name, px: w, level: g.at, levels: st.px.map((q, i) => ({ px: q, tris: st.tris[i] })), here: g.draws > 0 }); } }
       return c;
     },
   };
@@ -5520,12 +5526,12 @@ SETS.lobule = function (K) {
   const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(-1, 1), uSink: { value: 0 }, uChan: { value: new THREE.Vector3(0, 0, 0) }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uRed: V2(1, 0), uWall: V3('#97514f'), uInner: V3('#7d423c'), uBlood: BLOOD, uDeep: V3('#520e18'), uPale: V3('#a06a62') };
   const TUBES = [0, 1, 2, 3, 4].map(() => ({ value: new THREE.Matrix4() }));
   let field = null, groups = null, floor = null, cells = null;
-  function sides() {   // the outlines as a picture of numbers: a row a lobule, its eight points (and the first again) from its middle, units, how large the island at it is (0: none), whether the side after it may bend
+  function* sides() {   // the outlines as a picture of numbers: a row a lobule, its eight points (and the first again) from its middle, units, how large the island at it is (0: none), whether the side after it may bend
     const c = FORMS.crowd('lob.sides'), d = new Float32Array(4 * 9 * LOB_ROWS);
-    for (let i = 0; i < c.n; i++) { const row = c.pos[4 * i], k = c.pos[4 * i + 1]; for (let j = 0; j < 2; j++) for (const o of k + j ? [k + j] : [0, 8]) { const at = 4 * (9 * row + o); d[at] = c.quat[4 * i + 2 * j] / 32767 * 12; d[at + 1] = c.quat[4 * i + 2 * j + 1] / 32767 * 12; d[at + 2] = 1.6 * c.tint[4 * i + j] / 255; } }
+    for (let i = 0; i < c.n; i++) { if (i % 256 === 255) yield; const row = c.pos[4 * i], k = c.pos[4 * i + 1]; for (let j = 0; j < 2; j++) for (const o of k + j ? [k + j] : [0, 8]) { const at = 4 * (9 * row + o); d[at] = c.quat[4 * i + 2 * j] / 32767 * 12; d[at + 1] = c.quat[4 * i + 2 * j + 1] / 32767 * 12; d[at + 2] = 1.6 * c.tint[4 * i + j] / 255; } }
     // (w: 1 where the lobule beyond has the very same side, so that both may bend it: not beside a bed, nor where one has a corner more)
     { const f = FORMS.crowd('lob.field'), M = new Map(), on = (i, k) => { const r = f.pos[4 * i + 1], a = 4 * (9 * r + k), x = 2 * f.pos[4 * i] + d[a] + d[a + 4], z = 2 * f.pos[4 * i + 2] + d[a + 1] + d[a + 5]; return [a, Math.round(x * 10), Math.round(z * 10), Math.hypot(d[a + 4] - d[a], d[a + 5] - d[a + 1])]; };
-      for (let i = 0; i < f.n; i++) for (let k = 0; k < 8; k++) { const [a, x, z, l] = on(i, k); let o = null; for (let p = -1; p < 2 && !o; p++) for (let q = -1; q < 2 && !o; q++) { o = M.get((x + p) * 1e5 + z + q); if (o && Math.abs(o[1] - l) > .05) o = null; } if (o) d[a + 3] = d[o[0] + 3] = 1; else M.set(x * 1e5 + z, [a, l]); } }
+      for (let i = 0; i < f.n; i++) for (let k = 0; k < 8; k++) { if (!k && i % 32 === 31) yield; const [a, x, z, l] = on(i, k); let o = null; for (let p = -1; p < 2 && !o; p++) for (let q = -1; q < 2 && !o; q++) { o = M.get((x + p) * 1e5 + z + q); if (o && Math.abs(o[1] - l) > .05) o = null; } if (o) d[a + 3] = d[o[0] + 3] = 1; else M.set(x * 1e5 + z, [a, l]); } }
     const e = new Float32Array(4 * 8 * LOB_ROWS); for (let r = 0; r < LOB_ROWS; r++) e.set(d.subarray(4 * 9 * r, 4 * (9 * r + 8)), 32 * r);
     const t = new THREE.DataTexture(e, 8, LOB_ROWS, THREE.RGBAFormat, THREE.FloatType); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.name = 'lobule outlines'; t.needsUpdate = true; return t;
   }
@@ -5533,20 +5539,17 @@ SETS.lobule = function (K) {
   const plain = n => { const t = FORMS.tex(n); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };   // (4: a lobule is squashed to thin lines from afar)
   return Object.assign(set, {
     L, Lkey, child: diveChild('lobule'), files: ['tissue', 'cells'], far: null, labels: [], prime: [],
-    build(K2, F) {
-      if (!N.uSides.value) { N.uSides.value = sides(); N.uPlan.value = plain('lob.plan'); N.uSlope.value = plain('lob.slope'); N.uPort.value = plain('lob.port'); { const a = FORMS.anchor('lob'); N.uBox.value.set(a.x, a.z, a.w); } FORMS.anchor('tubes').v.forEach((l, i) => TUBES[i].value.fromArray(l.flat())); return true; }
-      if (!field) {
-        field = lobOne(FORMS.swarm('lob.field', l => { const m = D3.mat('dry', { geo: FORMS.geo('lob.field', l), crowd: true, cut: 'ride', move: LOB_MOVE, body: LOB_BODY, uniforms: Object.assign({}, N) }); set.mats.push(m); return m; }, lobWide('lob.field', U0, i => (i ? 1e-3 : 3e-3))));
-        set.group.add(field); field.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); return true;
-      }
-      if (!groups) {
-        const mk = (n, l) => { const m = D3.mat('wet', { geo: FORMS.geo(n, l), crowd: true, cut: 'ride', grain: false, move: LOB_PORT, body: LOB_PORT_BODY, uniforms: Object.assign({ uScale: N.uScale, uField: N.uField, uGone: N.uGone, uForm: N.uForm, uCalm: N.uCalm, uPort: N.uPort }, ...TUBES.map((u, i) => ({ ['uTube' + i]: u }))) }); set.mats.push(m); return m; };
-        groups = lobOne(FORMS.swarm('lob.groups', l => mk('lob.groups', l), lobWide('lob.groups', U0, i => 2.4e-4 * FORMS.crowd('lob.groups').pos[4 * i + 3])));
-        set.group.add(groups);
-        groups.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); return true;
-      }
-      if (!cells) cells = D3_CELLS(set, K, F, N);
-      return cells.build();
+    *build(K2, F) {
+      N.uSides.value = yield* sides(); yield; N.uPlan.value = plain('lob.plan'); N.uSlope.value = plain('lob.slope'); N.uPort.value = plain('lob.port'); { const a = FORMS.anchor('lob'); N.uBox.value.set(a.x, a.z, a.w); } FORMS.anchor('tubes').v.forEach((l, i) => TUBES[i].value.fromArray(l.flat())); yield;
+      // (each copy's size is asked for many times over: worked out once, a few at a time)
+      const wide = function* (name, size) { const q = lobWide(name, U0, size), w = new Float64Array(FORMS.crowd(name).n); for (let i = 0; i < w.length; i++) { if (i % 64 === 63) yield; w[i] = q(i); } return i => w[i]; };
+      const wf = yield* wide('lob.field', i => (i ? 1e-3 : 3e-3)); yield* FORMS.sort('lob.field', wf);
+      field = lobOne(FORMS.swarm('lob.field', yield* diveMats('lob.field', l => { const m = D3.mat('dry', { geo: FORMS.geo('lob.tile', l), crowd: true, cut: 'ride', move: LOB_MOVE, body: LOB_BODY, uniforms: Object.assign({}, N) }); set.mats.push(m); return m; }), wf));
+      set.group.add(field); field.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
+      const mk = l => { const m = D3.mat('wet', { geo: FORMS.geo('lob.group', l), crowd: true, cut: 'ride', grain: false, move: LOB_PORT, body: LOB_PORT_BODY, uniforms: Object.assign({ uScale: N.uScale, uField: N.uField, uGone: N.uGone, uForm: N.uForm, uCalm: N.uCalm, uPort: N.uPort }, ...TUBES.map((u, i) => ({ ['uTube' + i]: u }))) }); set.mats.push(m); return m; };
+      const wg = yield* wide('lob.groups', i => 2.4e-4 * FORMS.crowd('lob.groups').pos[4 * i + 3]); yield* FORMS.sort('lob.groups', wg);
+      groups = lobOne(FORMS.swarm('lob.groups', yield* diveMats('lob.groups', mk), wg)); set.group.add(groups); groups.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
+      cells = yield* diveOf(D3_CELLS(set, K, F, N)); floor = N.floor;
     },
     update(S, t) {
       const Z = S.dz, s = U0 * 2 / Math.pow(10, Z), on = Z < FROM && Z > TO; field.visible = on;
@@ -5562,7 +5565,7 @@ SETS.lobule = function (K) {
       N.uChan.value.set((-8 - wide(3) + 60 * sm(-2.2, -1.9, Z)) / 32, (-8 - wide(2.2) + 40 * sm(-2.58, -2.3, Z)) / 32, 9);
       N.uPix.value = H / 3.86;
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);
-      floor = N.floor; groups.visible = on && Z < -1.95; if (floor) floor.visible = on && FORMS.trim(floor, Z) > 0; if (on) { lobAt(field, Z); if (groups.visible) lobAt(groups, Z); } cells.update(S, t);
+      groups.visible = on && Z < -1.95; if (floor) floor.visible = on && FORMS.trim(floor, Z) > 0; if (on) { lobAt(field, Z); if (groups.visible) lobAt(groups, Z); } cells.update(S, t);
     },
     load(Z) { return (field && Z < FROM && Z > TO ? [{ family: 'dry', name: 'lob.field', share: Math.min(.75, .05 * Math.pow(10, 2.2 * (FROM - Z))) * (cells ? 1 - cells.share(Z) : 1), over: 1.15, ops: D3.ops(field.children[0].material).f }] : []).concat(cells ? cells.load(Z) : []); },
     counts(Z) {
@@ -5577,159 +5580,88 @@ SETS.lobule = function (K) {
   });
 };
 
-// All the way in 3, cell (S7): inside one liver cell. A crowd of mitochondria round the dome of the nucleus, the stacked
-// sheets of the rough ER on its right and far side, tubes, the Golgi stack, stored sugar, fat, and the cell's own wall and
-// floor. The models are data/cell.bin (src/models/cell.mjs), in thousandths of a millimetre from the focus.
-// The room goes down like a lift: from Z -4.7 on the plane sinks, and all that stands in the room sinks with it and makes way
-// for the dome, which comes up through the floor (models/cell-place.mjs says how; uWay). So nothing here is cut by a shader,
-// born, shrunk or let go in sight: the opened mitochondria are opened models. They come in eight bodies with the same
-// triangles, so one crowd draws them all: a copy reads its body's points from a table (uForm) by the corner's own number (its aUv).
-// How the room goes: what stands on the floor goes down through it, a whole body at a time, as it came up; it is under the floor
-// before the floor itself goes at uGone units (D3.leave), into the haze or, before your own room, thinner towards its edge
-const CELL_SINK = `
-uniform highp vec3 uDrop;   // one over the square of uGone, how deep a thing goes down, the square of the floor's depth under the focus
-// (e: from the focus along the floor, l: how far the thing reaches: it is under before the floor's edge has come to its far end)
-float cellSink(vec2 e, float l) { float r = length(e) + l; return -uDrop.y * smoothstep(0.08, 0.70, (r * r + uDrop.z) * uDrop.x); }
-`;
-const CELL_WAY = CELL_SINK + `
-uniform highp vec4 uWay;   // the dome's middle x, z; how far things make way for it; how far the room has gone down
-void cellWay(inout vec4 at, float l) { vec2 e = at.xz - uWay.xy; float r = length(e); at.xz += e * (uWay.z * clamp((12.0 - r) * 0.2, 0.0, 1.0) / r); at.y += uWay.w; at.y += cellSink(at.xz, l); }
-vec3 cellHue(float h) { return mix(vec3(0.72, 0.84, 0.98), vec3(1.22, 1.06, 0.84), h) * (0.80 + 0.36 * fract(h * 5.7)); }
-`;
-// (tint: r which body and how long, g how it bows to the side, b its tone; as models/cell-place.mjs, openShape)
-const OPEN_MOVE = CELL_WAY + `
-uniform highp sampler2D uForm; uniform highp float uCorners;
+// All the way in 3, cell (S7): inside one liver cell. One still piece, the cell carved open (cell.room of data/cell.bin,
+// src/models/cell-lid.mjs), in millionths of a metre from the focus over 12.5: the fall is a pure zoom into it, so nothing here is
+// cut by a shader, sinks, shrinks or is let go in sight. It leaves past the frame's edges, and at the end the air closes on it.
+// Until Z -4.4 the cells' lids stand higher than their cut (PL.slab): so long the whole cell rides up there with them (uRide).
+// THE LID OPENS: a hole that starts over the nucleus and widens to the cell's outline (CELL_LID: one text for the lid's own
+// surface and for the cells' set that shows our cell from afar)
+const CELL_LID = {
+  // p: over the cell's middle, in half its sides; o: hole(h), h how far open, under 0 shut, 1 its sides' middles, 1.36 its
+  // corners. Over 0 the lid still stands. (o.y and o.z make it uneven, less so as it widens)
+  glsl: `
+float cellHole(highp vec2 p, highp vec3 o) { p += o.yz * p.yx * p.yx; p = abs(p); return pow(dot(p * p, p), 0.33333) - o.x; }
+vec3 cellEdge(vec3 c, float q) { return mix(vec3(0.62, 0.36, 0.34), c, clamp(q * 90.0 - 2.0, 0.0, 1.0)); }   // (its skin, cut)
+`,
+  hole(h, v) { const k = Math.max(0, 1 - h * h * h) / Math.max(.42, h); return v.set(h, .24 * k, -.17 * k); },
+  from: -4.1, to: -4.44, open(Z) { const t = Math.min(1, Math.max(0, (this.from - Z) / (this.from - this.to))); return 1.4 * t * (.3 + .7 * t * t * (3 - 2 * t)) - .04; },
+};
+const ROOM_MOVE = `
+uniform highp float uRide; uniform highp vec4 uDome; uniform vec4 uCalm;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  float k = iTint.r * 8.0, v = min(floor(k), 7.0), l = 0.90 + 0.22 * (k - v);
-  highp vec2 w = vec2((floor(aUv.x * 65535.0 + 0.5) + 0.5) / uCorners, (v + 0.5) * 0.0625); vec4 a = texture(uForm, w), b = texture(uForm, w + vec2(0.0, 0.5)); p = a.xyz; n = b.xyz; vBake.x = a.w;
-  vUv = (vec2(mod(v, 2.0), floor(v * 0.5)) + p.xz / vec2(2.84, 1.065) + 0.5) * vec2(0.5, 0.25);
-  float c = (iTint.g - 0.5) * 0.42 / (b.w * l); p.x *= l; p.z += c * p.x * p.x; n.x = n.x / l - 2.0 * c * p.x * n.z; n = normalize(n);
-  at.xz += 0.012 * sin(uT * vec2(0.7, 0.62) + 40.0 * iTint.gb); cellWay(at, b.w * l * at.w);
-  vCol.rgb = aCol.rgb * aCol.rgb; if (vKind.x < 0.5) vCol.rgb *= cellHue(iTint.b);
+  if (vKind.x > 9.5) p = mix(p, uDome.xyz, uDome.w);   // (our stand-in for the nucleus sinks into the real one, and is gone in there)
+  float c = uCalm.w * step(0.5, vKind.x) * step(vKind.x, 4.5); vCol.rgb = mix(vCol.rgb, uCalm.rgb, c); vBake.x = mix(vBake.x, 0.36, c);
+  // (its satin, a corner at a time: a broad soft light where the lamp lies, a cool one along every edge that turns away. A pixel at
+  // a time, D3's gloss, it is dearer by a half)
+  vec3 V = normalize((uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz); float h = max(dot(n, normalize(V + uKey)), 0.0), e = 1.0 - max(dot(n, V), 0.0);
+  h *= h; h *= h; h *= h; e *= e; vCol.rgb = vCol.rgb * (1.0 + 0.45 * h) + vec3(0.10, 0.17, 0.20) * (0.02 * h + e * e * vBake.x);
+  p.y += uRide;
+  if (vKind.w > 0.002) { float a = floor(vKind.w * 255.0 + 0.5), f = a * 0.0248338; p.xz += vec2(cos(f), sin(f)) * (0.030 * sin(uT * 0.23 + a * 1.7)); }   // (bubbles that slide along their microtubule)
 }`;
-const OPEN_BODY = `
-uniform sampler2D uPic;
-void d3Body(inout Surf s, vec3 L) { if (vKind.x > 2.5 && vKind.x < 3.5) { s.alb = texture(uPic, vUv).rgb; s.wet = 0.12; s.rough = 0.62; } else s.alb *= 0.90 + 0.20 * d3G.z; }`;
-// (tint: r kind and length, g how much it bends, b which way about its own axis; as loafShape)
-const LOAF_MOVE = CELL_WAY + `
-uniform highp vec4 uKH, uKR; uniform highp vec3 uSnake; uniform highp vec4 uLess;
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  float k = iTint.r * 3.0, i = min(floor(k), 2.0), l = uLess.x + uLess.y * (k - i);
-  float H = (i < 0.5 ? uKH.x : i < 1.5 ? uKH.y : uKH.z) * l, R = i < 0.5 ? uKR.x : i < 1.5 ? uKR.y : uKR.z, c = i < 0.5 ? uSnake.x : i < 1.5 ? uSnake.y : uSnake.z;
-  vec3 S = vec3(H / uKH.w, R / uKR.w, R / uKR.w); p *= S; n /= S;
-  float tp = 0.13 * sin(6.2831853 * (7.3 * iTint.g + 3.1 * iTint.b)) / H; p.yz *= 1.0 + tp * p.x; n.x -= tp * dot(p.yz, n.yz);   // (one end fuller than the other)
-  float a = iTint.b * 6.2831853; vec2 D = vec2(cos(a), sin(a)) * iTint.g * uLess.z / (H / l); c = c / (H / l);
-  p.yz += D * ((1.0 + c * p.x) * p.x * p.x); n.x -= (2.0 + 3.0 * c * p.x) * p.x * dot(D, n.yz); n = normalize(n);
-  at.xyz += 0.014 * sin(uT * vec3(0.7, 0.55, 0.62) + 40.0 * iTint.gbr); cellWay(at, H * at.w);
-  vCol.rgb = aCol.rgb * aCol.rgb * cellHue(fract(iTint.g * 7.3 + iTint.b * 3.1));
-}`;
-const LOAF_BODY = 'void d3Body(inout Surf s, vec3 L) { s.alb *= 0.86 + 0.28 * d3G.z; }';
-// the floor and the wall: heights 0 the floor's, 1 the cut's. On the floor a picture: at the lid's height the room itself from
-// above, further down what shades it; the dome's own shade comes with the dome
-const TUB_MOVE = `
-uniform highp vec2 uLow; uniform highp vec4 uWay, uBoxC; uniform highp vec2 uMode, uDisc; uniform vec3 uNuc;
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  p.y = p.y < 0.0 ? uLow.x - 0.56 : mix(uLow.x, uLow.y, p.y * 12.5);
-  vec2 e = p.xz - uWay.xy; float r = length(e); vUv = (p.xz - e * (uWay.z * clamp(2.4 - 2.5 * r, 0.0, 1.0) / max(r, 0.01)) - uBoxC.xy) * uBoxC.zw;   // (the picture makes way with the things)
-  if (vKind.x < 0.5) {
-    vBake.z = 0.3 + (r * r - uMode.y) * 11.0;   // (the dome's own shade round its foot)
-    float w = clamp(uDisc.x - r * r * uDisc.y, 0.0, 0.9); vCol.rgb = mix(vCol.rgb, uNuc, w); vBake.w = (1.0 - w) * uMode.x;   // (the dome under the floor, seen through it until it is out)
-  }
-}`;
-const TUB_BODY = `
-uniform sampler2D uPic; uniform highp vec4 uWay; uniform highp vec2 uMode;
-void d3Body(inout Surf s, vec3 L) {
-  if (vKind.x < 0.5) {
-    if (vBake.z < 0.1) discard;   // (within the dome there is no floor)
-    s.alb = mix(s.alb, texture(uPic, vUv).rgb, vBake.w);
-    s.ao = min(vBake.z, 1.0); s.sun = s.ao; s.thin = 1.0;
-  } else s.alb *= 0.86 + 0.28 * d3G.z;
-  d3Hz.y *= clamp(2.1 - dot(vP, vP) * uWay.w, 0.0, 1.0);
-}`;
-// what stands in the room, in the cell's own unit
-const ROOM_MOVE = CELL_SINK + `
-uniform highp vec4 uWay;
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  vec2 e = p.xz - uWay.xy; float r = length(e); p.xz += e * (uWay.z * clamp(2.4 - 2.5 * r, 0.0, 1.0) / r); p.y += uWay.w; p.y += cellSink(p.xz, 0.0);
-  if (vKind.x < 0.5) vBake.z *= 0.40; else if (vKind.x < 4.5) vBake.z *= 0.25;
-}`;
+// (while the sheets are a pixel or two apart they are drawn calm, one soft tone: uCalm.
+// the ribosomes: rows of dots on the rough sheets, once they are large enough to be seen as such, and loose ones as a fleck on
+// the dim ground)
 const ROOM_BODY = `
-uniform sampler2D uPic; uniform vec3 uRibo;
+uniform vec2 uRibo;
 void d3Body(inout Surf s, vec3 L) {
-  s.alb *= 0.88 + 0.24 * d3G.z;
-  vec3 w = texture(uPic, vUv * 22.857).rgb;   // (a sheet's ribosomes; the sugar's fine rosettes; all else looks at the tile's first corner, where b is 1)
-  if (vKind.x < 0.5) s.alb = mix(s.alb, uRibo * w.g, w.r); else s.alb *= w.b;
-}`;
-
-SETS.cell = function (K) {
-  const set = K.newSet('cell'), C = PL.cell, L = ZL(DIVE_LKEY.cell), U = Math.pow(10, L) / 2, UM = 1e-6 / U, u = D3.u, lin = D3.lin;
-  // (these are models/cell-place.mjs's: PLANE, FLOOR, GONE, domeR, wayOf)
-  const PLANE = 2.27, DEEP = 1.6, GONE = [-5.05, -6.35, 11.5, .62], FROM = -4.06, TO = -6.35, DX = C.nucleus.at[0] * 1e6, DY = C.nucleus.at[1] * 1e6, NR = C.nucleus.r * 1e6;
-  const domeR = y => Math.sqrt(Math.max(0, NR * NR - Math.pow(Math.max(0, y - DY), 2)));
-  const R2 = Math.pow(domeR(.67) * UM, 2);
-  const V2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), V3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
-  const parts = [], uGone = { value: 1e4 }, uDrop = V3(0, 0, 0), uDropC = V3(0, 0, 0), uWay = V4(DX, C.nucleus.at[2] * 1e6, 0, 0), uWayF = V4(DX * UM, C.nucleus.at[2] * 1e6 * UM, 0, 0), uWayC = V4(DX * UM, C.nucleus.at[2] * 1e6 * UM, 0, 0), uLow = V2(0, 1), uFloor = { value: null }, uMode = V2(0, 0), uDisc = V2(0, 0), sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  // a level's eight bodies as one table: a row a body its points (and the light there), eight rows on its normals (and its half length)
-  const O0 = [0, 0, 0], HALF = [0.92, 1.30, 0.66, 1.02, 1.18, 0.80, 0.96, 0.72], tables = [];
-  function* table(l) {
-    const n = FORMS.geo('cell.open', l).attributes.position.count, d = new Float32Array(4 * n * 16);
-    for (let v = 0; v < 8; v++) {
-      const g = FORMS.geo(v ? 'cell.open.' + v : 'cell.open', l), A = g.attributes, P = A.position.array, N = A.aN.array, B = A.aBake.array, [lo, size] = g.userData.box; if (A.position.count !== n) throw new Error('cell.open: body ' + v + ' has other corners');
-      for (let i = 0; i < n; i++) {
-        if (i % 256 === 255) yield;
-        const o = 4 * (v * n + i), q = o + 32 * n; for (let k = 0; k < 3; k++) d[o + k] = lo[k] + P[3 * i + k] / 65535 * size[k]; d[o + 3] = B[4 * i] / 255;
-        let x = Math.max(-1, N[2 * i] / 32767), y = Math.max(-1, N[2 * i + 1] / 32767), z = 1 - Math.abs(x) - Math.abs(y); const t = Math.max(-z, 0); x += x < 0 ? t : -t; y += y < 0 ? t : -t; const w = Math.hypot(x, y, z) || 1; d[q] = x / w; d[q + 1] = y / w; d[q + 2] = z / w; d[q + 3] = HALF[v];
-      }
-    }
-    const t = new THREE.DataTexture(d, n, 16, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.name = 'cell bodies ' + l; t.needsUpdate = true; return { value: t };
+  float k = 0.88 + 0.24 * d3G.z;
+  if (vKind.x > 0.5 && vKind.x < 2.5) {
+    vec2 g = vUv * vec2(1270.0, vKind.x > 1.5 ? 728.0 : 18.2); g.x += 0.6 * floor(g.y); if (vKind.x > 1.5) g += 1.6 * d3G.xy; g = fract(g) - 0.5;
+    k += clamp(2.1 - 14.0 * dot(g, g), 0.0, 1.0) * (vKind.x > 1.5 ? uRibo.y * clamp(5.0 * d3G.z - 2.4, 0.0, 1.0) : uRibo.x * (0.25 - 2.6 * g.y));
   }
-  // a copy's px at Z 0. The few round the focus, which the page comes close to, change level early, one by one (the finest from Z -5.09 to -5.13);
-  // the others by how long they are from the headset's seat, the less the further off to the side, or a little from the page's.
-  // (A copy is on a level's list from the first one's time on, drawn or not, so the waves are kept apart)
-  const px0 = (name, long) => { const c = FORMS.crowd(name), cl = (v, a, b) => Math.min(b, Math.max(a, v)); return i => {
-    if (Math.hypot(c.pos[4 * i], c.pos[4 * i + 2]) < 4.5) return 850 * Math.pow(10, -5.09 - .04 * (i * .618 % 1));
-    const len = 2 * long(c.tint[4 * i] / 255) * c.pos[4 * i + 3]; let q = 0, Z = -5;
-    for (let j = 0; j < 8; j++) { const w = Math.pow(10, Z) / 2 * 1e6, x = c.pos[4 * i] / w, y = c.pos[4 * i + 1] / w, z = c.pos[4 * i + 2] / w, d = Math.max(.8, Math.hypot(x, y - 1.94, z - 3.33)), k = (-(y - 1.94) * 1.94 - (z - 3.33) * 3.33) / d / 3.854, see = k > .72 ? 1 : k > .3 ? .5 + .5 * (k - .3) / .42 : .5 * cl((k + .3) / .6, 0, 1); q = len / .5e6 * 370 * 3.859 * Math.max(.8 * see / d, .6 / Math.max(.8, Math.hypot(x + 1.98, y - 2.87, z))); Z = .5 * Z + .5 * Math.log10(q / 300); }
-    return q; }; };
-  const every = m => { m.defines.D3_GROWN = 1; set.mats.push(m); return m; }, keep = m => { set.mats.push(m); return m; };
-  const add = p => { if (p.crowd) p.g.scale.setScalar(UM); set.group.add(p.g); p.g.traverse(o => { if (o.isMesh) { o.renderOrder = p.order || 0; set.prime.push(o.geometry); } }); parts.push(p); return p; };
-  const KH = [.62, .92, 1.30], KR = [.345, .40, .35];
+  s.alb *= k;
+}`;
+const ROOM_LIDMOVE = `
+uniform highp float uUp;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { p.y += uUp; }`;
+const ROOM_LIDBODY = `
+uniform highp vec4 uBoxC; uniform highp vec3 uOpen;
+void d3Body(inout Surf s, vec3 L) {
+  float q = cellHole((L.xz - uBoxC.xy) * uBoxC.zw, uOpen); if (q < 0.0) discard;
+  s.alb = cellEdge(s.alb, q);
+}`;
+SETS.cell = function (K) {
+  const set = K.newSet('cell'), C = PL.cell, L = ZL(DIVE_LKEY.cell), U = Math.pow(10, L) / 2, UM = 1e-6 / U, u = D3.u, lin = D3.lin, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  // (PLANE and reach are models/cell-place.mjs's: how far from the focus there still is cell, in view units)
+  const PLANE = 2.27, NEAR = -6.1, TO = -6.8, reach = Z => (Z >= -5.19 ? 1e4 : 6.4 * Math.pow(10, -1.02 * Math.pow((-5.19 - Z) / 1.56, 4.6))), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
+  const parts = [], uGone = { value: 1e4 }, uRide = { value: 0 }, uUp = { value: 0 }, uOpen = { value: new THREE.Vector3() }, uBoxC = V4(C.at[0] / U, C.at[2] / U, U / C.box[0], U / C.box[2]), uDome = V4(...C.nucleus.at.map(v => v / U), 0), uRibo = { value: new THREE.Vector2() }, uCalm = V4(...lin('#1b404c'), 0);
+  const keep = m => { set.mats.push(m); return m; };
+  const add = p => { set.group.add(p.g); p.g.traverse(o => { if (o.isMesh) { o.renderOrder = p.order || 0; set.prime.push(o.geometry); } }); parts.push(p); return p; };
+  const mine = () => FORMS.has('mesh', 'cells.own');   // (the cells' set draws our cell's lid, and opens it by CELL_LID)
   function* build() {
-    while (tables.length < 3) { tables.push(yield* table(tables.length)); yield; }
-    uFloor.value = FORMS.tex('cell.lid'); FORMS.tex('cell.ribo').wrapS = FORMS.tex('cell.ribo').wrapT = THREE.RepeatWrapping;
-    const X0 = (C.at[0] - C.box[0]) / U, Z0 = (C.at[2] - C.box[2]) / U;
-    const tub = FORMS.figure('cell.tub', yield* diveMats('cell.tub', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.tub', l), grain: true, haze: 'pixel', move: TUB_MOVE, body: TUB_BODY, leave: true, uniforms: { uGone, uLow, uPic: uFloor, uLater: { value: FORMS.tex('cell.floor') }, uMode, uNuc: { value: lin('#a898c0') }, uDisc, uWay: uWayF, uBoxC: V4(X0, Z0, U / (2 * C.box[0]), U / (2 * C.box[2])), uGrainK: { value: 37.5 } } })))); yield;   // (uLater: no uniform of the shader's; it sends the second picture to the card with the first)
-    add({ name: 'cell.tub', g: tub, size: 25, at: (Z, w) => tub.at(Z, Z > (GL.sets.lobule && GL.sets.lobule.stand ? -3.3 : FROM) || Z <= -5.86 ? 0 : w),   // (its floor has gone down by then; the lobule's stand-in has no picture of this cell: it lies there from -3.3 itself)
-       share: Z => Math.min(.36, .15 * Math.pow(10, 2 * (-4.6 - Z))) * (Z < -5.75 ? .25 : Z < -5.5 ? .6 : 1), order: 5 });   // (after all that stands in it: it is the dearest here)
-    const px1 = px0('cell.opens', r => { const k = r * 8, v = Math.min(7, Math.floor(k)); return HALF[v] * (.90 + .22 * (k - v)); }); yield* FORMS.sort('cell.opens', px1);
-    const opens = FORMS.swarm('cell.opens', yield* diveMats('cell.opens', l => every(D3.mat('wet', { geo: FORMS.geo('cell.open', l), crowd: true, grain: 6, move: OPEN_MOVE, body: OPEN_BODY, uniforms: { uDrop, uWay, uForm: tables[l], uCorners: { value: tables[l].value.image.width }, uPic: { value: FORMS.tex('cell.faces') }, uGrainA: { value: .35 } } }))), px1); yield;
-    add({ name: 'cell.opens', g: opens, size: 2.0, crowd: 'cell.open', at: Z => opens.at(Z), share: Z => Math.min(.16, .06 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.3, order: 2 });
-    // (the coarsest level is given itself to grow from: one program for all three)
-    const far = FORMS.geo('cell.loaf', 2); if (!far.attributes.aFrom) { far.setAttribute('aFrom', far.attributes.position); far.setAttribute('aFromN', far.attributes.aN); }
-    const px2 = px0('cell.loaves', r => { const k = r * 3, i = Math.min(2, Math.floor(k)); return KH[i] * (.86 + .30 * (k - i)); }); yield* FORMS.sort('cell.loaves', px2);
-    const loaves = FORMS.swarm('cell.loaves', yield* diveMats('cell.loaves', l => every(D3.mat('wet', { geo: FORMS.geo('cell.loaf', l), crowd: true, grain: 6, move: LOAF_MOVE, body: LOAF_BODY, uniforms: { uDrop, uWay, uKH: V4(...KH, KH[1]), uKR: V4(...KR, KR[1]), uSnake: V3(0, .10, -.55), uLess: V4(.86, .30, .34, 0), uGrainA: { value: .35 } } }))), px2); yield;
-    add({ name: 'cell.loaves', g: loaves, size: 1.8, crowd: 'cell.loaf', at: Z => loaves.at(Z), share: Z => Math.min(.12, .05 * Math.pow(10, 2 * (-4.6 - Z))), over: 1.2, order: 1 });
-    const ribo = lin('#4a3f86'), room = FORMS.figure('cell.er', yield* diveMats('cell.er', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.er', l), grain: true, move: ROOM_MOVE, body: ROOM_BODY, uniforms: { uDrop: uDropC, uWay: uWayC, uPic: { value: FORMS.tex('cell.ribo') }, uGrainK: { value: 18 }, uGrainA: { value: .4 }, uRibo: V3(...ribo.map(v => v * 1.75)) } }))));
-    add({ name: 'cell.er', g: room, size: 9, at: (Z, w) => room.at(Z, Z > -4.35 || Z <= TO ? 0 : w), share: () => .12, over: 1.4, order: 1 });
+    const skin = n => l => keep(D3.mat('dry', { geo: FORMS.geo(n, l), grain: true, move: ROOM_MOVE, body: ROOM_BODY, leave: true, uniforms: { uGone, uRide, uDome, uRibo, uCalm, uGrainK: { value: 18 }, uGrainA: { value: .4 } } })), room = FORMS.figure('cell.room', yield* diveMats('cell.room', skin('cell.room'))), near = FORMS.figure('cell.near', yield* diveMats('cell.near', skin('cell.near')));
+    // (its two sizes are one mesh, the one from afar thinned: they change in one frame, unseen, and never both weigh: `at` is told so)
+    const fine = FORMS.stats('cell.room').px[0]; add({ name: 'cell.room', g: room, size: 25, at: (Z, w) => room.at(Z, uOpen.value.x <= 0 || Z <= NEAR ? 0 : w >= fine ? 1e5 : 300), share: Z => Math.min(.95, .30 * Math.pow(10, 2 * (-4.45 - Z))), over: 1.35, order: 1 }); yield;
+    // (the same sheets by the nucleus in finer steps, once the rest has gone: a place kept to 0.2 nm would show)
+    add({ name: 'cell.near', g: near, size: 4.5, at: (Z, w) => near.at(Z, Z > NEAR || Z <= TO ? 0 : w), share: Z => .5 * sm(-6.8, -6.1, Z), over: 1.35, order: 1 }); yield;
+    const lid = FORMS.figure('cell.lid', yield* diveMats('cell.lid', l => keep(D3.mat('dry', { geo: FORMS.geo('cell.lid', l), move: ROOM_LIDMOVE, body: CELL_LID.glsl + ROOM_LIDBODY, uniforms: { uUp, uOpen, uBoxC } }))));
+    add({ name: 'cell.lid', g: lid, size: 25, at: (Z, w) => lid.at(Z, mine() || Z > -2.72 || Z < CELL_LID.to ? 0 : w), share: Z => .1 * Math.max(0, 1 - uOpen.value.x), order: 6 });
   }
   const HX = C.box.map(v => v / U);
   return Object.assign(set, {
-    L, Lkey: DIVE_LKEY.cell, child: diveChild('cell'), files: ['cell'], far: 'cell.lid', labels: [], prime: [],
+    L, Lkey: DIVE_LKEY.cell, child: diveChild('cell'), files: ['cell'], far: null, labels: [], prime: [],
     build,
     update(S, t) {
-      const Z = S.dz, s = Math.pow(10, L - Z) * UM, plane = u.uCut.value / s, cut = PLANE - Math.log(1 + Math.exp(1.5 * (PLANE - .4 / s))) / 1.5, tide = (u.uLid.value - (u.uCut.value - u.uTide.value)) / s + cut - plane, way = .5 * (domeR(cut - DEEP) - domeR(PLANE - DEEP));
-      const low = tide - 2.5 * (1 - sm(-5.9, -5.66, Z)) / s;   // (once it is bare the floor itself goes down, or its edge would cut across the dome)
-      uGone.value = D3.leave(Z, ...GONE); { const g = uGone.value / s, h = cut - tide + 1.1; uDrop.value.set(1 / (g * g), h, tide * tide); uDropC.value.set(1 / (g * g * UM * UM), h * UM, tide * tide * UM * UM); uWayF.value.w = u.uMed.value.w * 2.2 / (uGone.value * uGone.value); }   // (its edge thins out before your own room only)
-      uLow.value.set(low, plane).multiplyScalar(UM);
-      uWay.value.z = way; uWay.value.w = cut - PLANE; uWayC.value.z = uWayF.value.z = way * UM; uWayC.value.w = uWay.value.w * UM;
-      const d = cut - tide; uMode.value.set(d < .32 ? 1 - sm(0, .32, d) : sm(.32, 1.0, d) * .97, Math.sign(1.5 - tide) * Math.pow((tide > 1.5 ? 9 : domeR(low)) * UM, 2)); uFloor.value = FORMS.tex(d < .32 ? 'cell.lid' : 'cell.floor');
-      { const m = uMode.value, k = .96 * Math.exp((DY + NR - Math.max(low, .67)) / .75) * (d < .32 ? 1 - m.x : 1); uDisc.value.set(k, k / R2); }   // (as the lid has it: the dimmer the deeper)
-      for (const p of parts) p.at(Z, D3.px(O0, p.size * s));
+      const Z = S.dz, s = Math.pow(10, L - Z) * UM;   // (view units a millionth of a metre)
+      uGone.value = reach(Z); uUp.value = Math.max(0, u.uLid.value / s - PLANE) * UM; uRide.value = uUp.value - 3.5 * sm(CELL_LID.to, CELL_LID.to + .3, Z) * UM;   // (under the lid's own cushion)
+      CELL_LID.hole(CELL_LID.open(Z), uOpen.value);
+      uDome.value.w = Z < -4.7 ? 1 : .045 * sm(CELL_LID.to, CELL_LID.to - .12, Z); uCalm.value.w = .7 * (1 - sm(-4.25, -4.85, Z)); uRibo.value.set(.8, 1.28 * (1 - sm(-5.4, -5.8, Z))).multiplyScalar(sm(-4.85, -5.1, Z));
+      for (const p of parts) p.at(Z, D3.px([0, 0, 0], p.size * s));
     },
-    load(Z) { return parts.filter(p => p.g.draws).map(p => { let m = null; p.g.traverse(o => { if (!m && o.isMesh && o.visible) m = o.material; }); return { family: 'wet', name: p.name, share: p.share(Z), over: p.over || 1, ops: D3.ops(m).f }; }); },
+    load(Z) { return parts.filter(p => p.g.draws).map(p => { let m = null; p.g.traverse(o => { if (!m && o.isMesh && o.visible) m = o.material; }); return { family: 'dry', name: p.name, share: p.share(Z), over: p.over || 1, ops: D3.ops(m).f }; }); },
     counts(Z) {
       const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }, s = Math.pow(10, L - Z) * UM;
-      for (const p of parts) { c.draws += p.g.draws; c.tris += p.g.tris; const w = D3.px([0, 0, 0], p.size * s), st = FORMS.stats(p.crowd || p.name), l = st.px || [12]; c.models.push({ name: p.name, px: w, level: p.g.draws ? Math.max(0, l.findIndex(q => w >= q)) : -1, levels: l.map((q, i) => ({ px: q, tris: st.tris ? st.tris[i] : 0 })), here: p.g.draws > 0 }); }
+      for (const p of parts) { c.draws += p.g.draws; c.tris += p.g.tris; const w = D3.px([0, 0, 0], p.size * s), st = FORMS.stats(p.name), l = st.px || [8]; c.models.push({ name: p.name, px: w, level: p.g.draws ? Math.max(0, l.findIndex(q => w >= q)) : -1, levels: l.map((q, i) => ({ px: q, tris: st.tris ? st.tris[i] : 0 })), here: p.g.draws > 0 }); }
       return c;
     },
     sdf: p => Math.max(Math.abs(p[0]) - HX[0], Math.abs(p[1]) - HX[1], Math.abs(p[2]) - HX[2]), contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },

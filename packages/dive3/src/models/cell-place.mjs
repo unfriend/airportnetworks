@@ -1,144 +1,115 @@
-// Where things lie in the cell (S7), in thousandths of a millimetre from the focus (x east, y up, z south). One text for the
-// model file, the pictures of the lid and the floor and the notes. How many mitochondria and where they lie is ours: chosen so
-// that the room looks as crowded as it is, with an order for the eye (the dome of the nucleus, the sheets round its right and
-// far side, open ways out from it, the mitochondria lying along rings round it).
-// THE ROOM GOES DOWN LIKE A LIFT. Places are written for the plane at 2.27 and the floor at 0.67, as they are about Z -4.65.
-// From there on the plane sinks and everything in the room but the dome sinks with it, `makeWay` moving it out from the
-// dome, which comes up through the floor and is wider there. So nothing in the room is ever sliced away, shrunk or born: it
-// comes out of the floor as that first sinks (Z -4.35 to -4.65), and it goes past you, or into the haze.
-import { TAU, D2R, add, sub, mul, dot, len, dist, norm, mix, smooth, clamp, rng, noise3, quatRot, quatMul, quatAxis } from '../../../../tools/forms/math.mjs';
+// Where things lie in the cell (S7), in thousandths of a millimetre from the focus (x east, y up, z south).
+// The cell is A CROWDED VOLUME CARVED OPEN, and it stands still: the fall is a pure zoom into it. Its opening is a shallow
+// uneven hollow (carve): level with the neighbours' cut at the cell's skin, 2.27 above the focus, sinking to the shoulder of
+// the nucleus in the middle, with pits that go deeper (pit). Whole bodies stand out of it, membranes run down into it, and
+// what lies deeper is dimmer and bluer, layer under layer: there is no floor. Nothing rises steeper from the focus than the
+// seat looks down, so that every thing leaves past the frame's edge as you fall, on its own ray.
+// How many things there are and where they lie is ours: chosen so that it looks as crowded as a liver cell is, with an order for
+// the eye (the dome of the nucleus, sheets round it, sheets round every mitochondrion). Sources: src/notes/S7.md
+import { TAU, D2R, add, sub, mul, mad, dot, len, norm, mix, smooth, clamp, rng, noise3, cross } from '../../../../tools/forms/math.mjs';
 import { PL } from '../sets/places.js';
-import { KINDS, hullAt } from './cell-loaf.mjs';
 import { VARIANTS } from './cell-open.mjs';
 
-export const NUC = PL.cell.nucleus.at.map(v => v * 1e6), NR = 4, AT = PL.cell.at.map(v => v * 1e6), BOX = PL.cell.box.map(v => v * 1e6);
+export const NUC = PL.cell.nucleus.at.map(v => v * 1e6), NR = PL.cell.nucleus.r * 1e6, AT = PL.cell.at.map(v => v * 1e6), BOX = PL.cell.box.map(v => v * 1e6), PLANE = 2.27;
 export const OWN = PL.lob.own.map(p => (Array.isArray(p) ? p : [p.x, p.z])).map(p => [p[0] * 1e6, p[1] * 1e6]);
-export const PLANE = 2.27, FLOOR = 0.67, Z0 = -4.35, Z9 = -6.4;            // the floor starts to sink at Z0; the last of it has gone at Z9
-const S = {}; // how high what was at the plane stands now: the slab's plane, but its corner at Z -4.95 rounded off from Z -4.7 on, or the whole
-// room would set off at once (sets/cell.js, `down`)
-export const downAt = u => PLANE - Math.log(1 + Math.exp(1.5 * (PLANE - 0.4 * u))) / 1.5;
-export const slabAt = Z => { PL.slab(Z, S); const u = 10 ** Z / 2 * 1e6, cut = downAt(u); return { u, cut, tide: S.tide * u + cut - S.cut * u, lid: S.lid * u }; };
-const scan = (f, a = Z0, b = Z9) => { if (f(a)) return a; if (!f(b)) return null; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (f(m)) b = m; else a = m; } return b; };
-// how wide the dome is at a height, and how far things make way for it with the plane at `cut` (sets/cell.js, update and `way`, are these two)
-export const domeR = y => Math.sqrt(Math.max(0, NR * NR - Math.max(0, y - NUC[1]) ** 2));
-export const wayOf = cut => 0.5 * (domeR(cut - PLANE + FLOOR) - domeR(FLOOR)), wayAt12 = r => clamp((12 - r) / 5);
-export const GONE = [-5.05, -6.35, 11.5, .62];                                // D3.leave's numbers: how the room goes, outside in
-// when a thing has gone down through the floor (CELL_SINK in sets/cell.js: 0.70), its far end l from its middle; p: what does not reach past itself (a cluster of the sheets) gives -l
-export const goneAt = (p, l) => { const x = p[0] - NUC[0], z = p[2] - NUC[2], r = Math.hypot(x, z) || 1, q = Z => { const s = slabAt(Z), k = 1 + wayOf(s.cut) * wayAt12(r) / r; return Math.hypot(Math.max(0, Math.hypot(NUC[0] + x * k, NUC[2] + z * k) + l), s.tide) / s.u; }, g = Z => { const t = clamp((GONE[0] - Z) / (GONE[0] - GONE[1])); return Z >= GONE[0] ? 1e4 : 0.84 * GONE[2] * (GONE[3] / GONE[2]) ** (t * t * (3 - 2 * t)); }; return scan(Z => q(Z) > g(Z), -4.6, Z9) || Z9; };
+const { hypot, min, max, abs, exp, cos, sin, atan2, PI } = Math, n1 = noise3(11), n2 = noise3(29), n3 = noise3(47);
 
-// ---- the sheets of the rough ER: walls round the dome's right and far side. th: degrees from +x (right) towards -z (far) ----
-const nn = noise3(11);
-export const ER = { half: 0.045, lean: 0.36, foot: FLOOR - 0.06 };
-// six places for a sheet round the dome, r_k at the floor: gaps from a hand's breadth to all but none
-export const erR = (k, th) => { let r = 3.36 + 0.10 * nn(th / 40, 0.3, 7.7); for (let i = 1; i <= k; i++) r += 0.115 + 0.40 * clamp(0.42 + 0.62 * nn(th / 38, i * 1.9, 2.2) + 0.25 * nn(th / 15, i * 2.7, 0.6)) + 0.10 * smooth(40, 6, th); return r + 0.05 * nn(th / 9, k * 0.3, 5.1) + 0.55 * smooth(40, 4, th) + 0.25 * smooth(130, 165, th); };
-const TOP = [1.40, 1.66, 1.86, 2.06, 2.30, 2.36], topAt = (k, th) => TOP[k] + 0.10 * nn(k * 7.1, th / 26, 0.5) + 0.05 * nn(k * 3.1, th / 10, 4.5);
-// a sheet's line on the floor: a run along one place, or out along one and back along the next round a tight bend: one surface
-const run = (k, a, b) => { const n = Math.max(2, Math.round(Math.abs(b - a) / 2.6)); return Array.from({ length: n + 1 }, (_, i) => { const th = mix(a, b, i / n); return { th, r: erR(k, th), top: topAt(k, th) }; }); };
-const bend = (k, j, a, way) => { const n = 7, r0 = erR(k, a), r1 = erR(j, a), h = (r1 - r0) / 2, m = (r0 + r1) / 2; return Array.from({ length: n - 1 }, (_, i) => { const t = Math.PI * (i + 1) / n; return { th: a + way * h * 1.25 * Math.sin(t) / m / D2R, r: m - h * Math.cos(t), top: mix(topAt(k, a), topAt(j, a), (i + 1) / n) }; }); };
-const xz = q => ({ x: NUC[0] + q.r * Math.cos(q.th * D2R), z: NUC[2] - q.r * Math.sin(q.th * D2R), top: q.top });
-export const SHEETS = [
-  { line: run(0, 34, 122), ends: [1, 1], tone: 0.0, holes: [{ at: 0.30, y: 0.42, r: 0.20 }] },
-  { line: [...run(1, 146, 19), ...bend(1, 2, 19, -1), ...run(2, 19, 136)], ends: [1, 1], tone: 0.25, holes: [{ at: 0.86, y: 0.50, r: 0.24 }] },
-  { line: [...run(3, 26, 152), ...bend(3, 4, 152, 1), ...run(4, 152, 12)], ends: [1, 1], tone: 0.6, holes: [{ at: 0.62, y: 0.52, r: 0.26 }, { at: 0.94, y: 0.55, r: 0.25 }] },
-  { line: run(5, 58, 158), ends: [1, 1], tone: 1.0, holes: [{ at: 0.52, y: 0.50, r: 0.27 }, { at: 0.70, y: 0.62, r: 0.22 }, { at: 0.86, y: 0.45, r: 0.28 }] },
-].map(s => { const P = s.line.map(xz), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z)); return { ...s, P, L, long: L[L.length - 1] }; });
-// a place on sheet s: d along its line, y; its way across (N, outwards), the lean taken in
-export function sheetAt(s, d, y) {
-  const { P, L } = s; let i = 0; const D = clamp(d, 0, s.long - 1e-6); while (i + 2 < L.length && L[i + 1] < D) i++; const f = (D - L[i]) / (L[i + 1] - L[i] || 1), q = j => P[clamp(j, 0, P.length - 1)];
-  const h = (a, b, c, e, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t ** 3), g = k => h(q(i - 1)[k], q(i)[k], q(i + 1)[k], q(i + 2)[k], f), x = g('x'), z = g('z'), top = g('top'), r = Math.hypot(x - NUC[0], z - NUC[2]), k = 1 - ER.lean * (y - FLOOR) / r;
-  return { p: [NUC[0] + (x - NUC[0]) * k, y, NUC[2] + (z - NUC[2]) * k], top };
+// ---- the cell's outline: how far inside it a place lies ----
+const insideAt = (x, z) => { let d = 1e9, on = false; for (let i = 0, j = OWN.length - 1; i < OWN.length; j = i++) { const [ax, az] = OWN[i], [bx, bz] = OWN[j], ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)); d = min(d, hypot(x - ax - ex * t, z - az - ez * t)); if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) on = !on; } return on ? d : -d; };
+
+const IG = 0.25, IW = 112, IX = AT[0] - BOX[0] - 1, IZ = AT[2] - BOX[2] - 1; let map = null;
+export const inside = (x, z) => { if (!map) { map = new Float64Array((IW + 1) * (IW + 13)); for (let j = 0; j < IW + 13; j++) for (let i = 0; i <= IW; i++) map[j * (IW + 1) + i] = insideAt(IX + i * IG, IZ + j * IG); } const u = clamp((x - IX) / IG, 0, IW - 0.001), v = clamp((z - IZ) / IG, 0, IW + 11.999), i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, o = j * (IW + 1) + i; return (map[o] * (1 - f) + map[o + 1] * f) * (1 - g) + (map[o + IW + 1] * (1 - f) + map[o + IW + 2] * f) * g; };
+
+// ---- the hollow ----
+export const polar = (x, z) => { const a = x - NUC[0], b = z - NUC[2], r = hypot(a, b) || 1e-6; return { r, a, b, near: b / r, side: a / r }; };   // (near: 1 towards the seat, -1 the far side)
+export const carve = (x, z) => {
+  const { r, near } = polar(x, z), far = smooth(0.45, -0.55, near), k = mix(0.13, 0.27, far), q = max(0, r - 3.05), d = inside(x, z);
+  const y = -0.06 + 2.12 * (1 - exp(-q * k)) + 0.16 * n1(x * 0.36, 1.7, z * 0.36) * smooth(3.4, 6, r);
+  return mix(y, PLANE - 0.16, smooth(3.4, 1.2, d)) - 2.7 * max(0, 1 - max(0, d) / 2.6) ** 2;   // (and it falls off towards the crevice between it and its neighbours, as they do: no rim)
+};
+// the pits: a few places where one looks further down
+const PITS = [[4.9, -1.5, 0.9, 0.75], [1.9, 4.6, 0.75, 0.55], [-1.2, -6.4, 0.95, 0.9], [-8.6, -1.2, 1.0, 0.9], [-6.6, 5.4, 0.8, 0.7], [6.8, 6.6, 0.9, 0.8], [5.9, -7.4, 0.9, 0.9], [-11.6, 3.4, 1.0, 0.8], [-10.4, -6.6, 0.9, 0.8], [0.4, 10.6, 1.0, 0.9], [-4.4, 11.6, 0.9, 0.9], [-4.9, -11.4, 0.9, 0.9], [2.0, -11.4, 0.9, 0.8]];
+export const pit = (x, z) => { let s = 0; for (const [a, b, r, d] of PITS) { const q = hypot(x - a, z - b) / (r * (1 + 0.25 * n2(x * 0.8, 3, z * 0.8))); if (q < 1.5) s = max(s, d * smooth(1.5, 0.45, q)); } return s; };
+export const top = (x, z) => carve(x, z) - pit(x, z);
+export const lean = (x, z, f = top) => { const e = 0.12; return norm([(f(x - e, z) - f(x + e, z)) / (2 * e), 1, (f(x, z - e) - f(x, z + e)) / (2 * e)]); };   // the hollow's own normal
+// how much light is left so deep under the hollow, and how blue: 1 at its surface
+export const deepness = p => max(0, carve(p[0], p[2]) - p[1]);
+
+// ---- the landmarks ----
+export const SUGAR = [{ at: [2.0, 7.4], r: 1.65 }, { at: [-7.9, -6.0], r: 1.55 }, { at: [4.4, 3.2], r: 0.88 }];
+export const GOLGI = [{ at: [5.5, -4.6], r: 1.15, turn: 58, size: 1 }, { at: [-9.3, 7.4], r: 0.95, turn: -35, size: 0.82 }];
+export const FAT = [{ at: [-11.0, -1.9], r: 0.98 }, { at: [7.3, 0.6], r: 0.66 }, { at: [2.7, -9.4], r: 0.80 }];
+// the sheets close round the nucleus have a belt of their own, wide to the right and far away, narrow towards the seat's left
+export const belt = (x, z) => { const { a, b } = polar(x, z), w = atan2(-b, a) / D2R, k = max(smooth(-75, -25, w) * smooth(178, 130, w), 0); return mix(0.42, 1.42, k) + 0.12 * n1(w / 30, 9.1, 0.4); };
+const nucAway = p => hypot(p[0] - NUC[0], p[1] - NUC[1], p[2] - NUC[2]) - NR;
+
+// ---- the mitochondria: bent bodies of many lengths and girths, each a chain of balls about its middle line ----
+// { line: [[x, y, z], ..], r (its girth), H (half its length), kind 'whole' | 'open', seed }
+function chain(b) { const L = b.line, n = L.length, out = []; for (let i = 0; i < n; i++) { const t = 2 * i / (n - 1) - 1, r = b.r * Math.sqrt(max(0, 1 - abs(t) ** 3.2)) ** 0.98; if (r > 0.3 * b.r) out.push([L[i][0], L[i][1], L[i][2], r]); } return out; }
+const hits = (A, B, gap) => { for (const a of A) for (const b of B) { const d = a[3] + b[3] + gap, x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; if (x * x + y * y + z * z < d * d) return true; } return false; };
+const wayOut = (x, z) => { const { a, b, r } = polar(x, z); return atan2(b, a) + PI / 2; };
+// the line of a body: from its middle, turned, bent, with an S in it, riding the hollow
+function lineOf(x, z, H, r, turn, bow, ess, nose, sink) {
+  const n = max(5, Math.round(H / 0.16) | 1), L = []; for (let i = 0; i < n; i++) { const t = 2 * i / (n - 1) - 1, s = t * (H - 0.35 * r), c = bow * t * t * H + ess * H * Math.sin(PI * t), X = x + cos(turn) * s - sin(turn) * c, Z = z + sin(turn) * s + cos(turn) * c, y = min(top(X, Z), top(x, z) + 0.5 * (top(X, Z) - top(x, z))) - sink * r + nose * s * 0.5; L.push([X, y, Z]); }
+  return L;
 }
-const ERP = SHEETS.flatMap(s => Array.from({ length: Math.ceil(s.long / 0.12) }, (_, i) => sheetAt(s, i * 0.12, FLOOR).p));
-export const erNear = p => { const q = Math.min(Math.max(p[1], FLOOR), PLANE) - FLOOR, x = p[0] - NUC[0], z = p[2] - NUC[2], r = Math.hypot(x, z) || 1, k = 1 + ER.lean * q / r, X = NUC[0] + x * k, Z = NUC[2] + z * k; let m = 9; for (const e of ERP) { const d = Math.abs(e[0] - X) + Math.abs(e[2] - Z); if (d < m * 1.42) m = Math.min(m, Math.hypot(e[0] - X, e[2] - Z)); } return m; };
-
-// ---- the other landmarks: [middle, how much room] ----
-export const GOLGI = { at: [6.4, 1.40, -4.9], room: 1.85, axis: norm([-0.44, 0.80, 0.42]) };
-export const SUGAR = [{ at: [-1.6, FLOOR, 8.6], r: 1.75 }, { at: [6.9, FLOOR, 5.4], r: 1.35 }];
-export const FAT = [{ at: [-9.4, 1.13, 5.4], r: 1.0 }, { at: [-8.0, 0.95, 6.8], r: 0.60 }, { at: [8.4, 1.05, 1.5], r: 0.72 }, { at: [4.2, 0.95, -10.2], r: 0.82 }];
-// the smooth ER's net: joints about 0.6 apart in a patch right of the near bay, each linked to its two or three nearest, and
-// tied to the near ends of the outer sheets
-export const NET = (() => {
-  const R = rng(77), nodes = [], links = [], mid = [6.0, 3.1], at = (x, z) => ((x - mid[0]) / 2.0) ** 2 + ((z - mid[1]) / 1.45) ** 2;
-  for (let i = 0; i < 4000 && nodes.length < 22; i++) { const x = mid[0] + (R() * 2 - 1) * 2.0, z = mid[1] + (R() * 2 - 1) * 1.45; if (at(x, z) > 1) continue; const p = [x, 1.30 + 0.40 * nn(x * 0.7, 3.3, z * 0.7) + 0.30 * (R() - 0.5), z]; if (nodes.some(q => dist(p, q) < 0.66)) continue; nodes.push(p); }
-  const deg = nodes.map(() => 0), pairs = []; for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) pairs.push([dist(nodes[i], nodes[j]), i, j]); pairs.sort((a, b) => a[0] - b[0]);
-  const cross2 = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
-  for (const [d, i, j] of pairs) { if (d > 1.35 || deg[i] > 2 || deg[j] > 2) continue; if (links.some(([a, b]) => a !== i && a !== j && b !== i && b !== j && cross2(nodes[a], nodes[b], nodes[i], nodes[j]))) continue; links.push([i, j]); deg[i]++; deg[j]++; }
-  // (the ties: from the end of the sheets' second pair and from the outermost's side to the nearest joints)
-  const near = p => nodes.map((q, i) => [dist(p, q), i]).sort((a, b) => a[0] - b[0]).map(e => e[1]), S2 = SHEETS[2], e = sheetAt(S2, S2.long - 0.05, 1.35).p, e2 = sheetAt(S2, S2.long - 0.3, 1.75).p, n1 = near(e)[0], n2 = near(e2).find(i => i !== n1);
-  return { nodes, links, mid, at, ties: [[e, n1], [e2, n2]] };
-})();
-// ---- the open ways: from the dome outwards, a run of points and the half width ----
-export const WAYS = [
-  { w: 0.55, p: [[-1.0, 3.2], [0.8, 5.2], [2.2, 7.8], [2.6, 13]] },
-  { w: 0.50, p: [[-6.2, 0.9], [-9.0, 1.8], [-12, 2.4], [-16, 2.8]] },
-  { w: 0.50, p: [[3.0, -0.4], [5.0, 0.4], [7.0, -0.9], [11, -1.6]] },
+const HEROES = [   // the opened ones: which body, where, how turned (degrees), how much it leans past the hollow's own lean
+  { v: 0, at: [2.35, 1.15], turn: 62, k: 1.06 }, { v: 4, at: [1.75, -2.95], turn: 128, k: 1.0 }, { v: 1, at: [-0.9, 5.55], turn: 12, k: 1.04 }, { v: 3, at: [-7.7, 1.9], turn: 74, k: 1.05 }, { v: 6, at: [3.9, -1.0 + 0.1], turn: 20, k: 0.98 },
+  { v: 5, at: [6.0, 4.6], turn: 150, k: 1.0 }, { v: 7, at: [-4.5, -6.3], turn: 165, k: 1.1 }, { v: 2, at: [-6.2, 6.6], turn: 40, k: 1.15 }, { v: 1, at: [0.4, -7.3], turn: 28, k: 1.0 }, { v: 0, at: [-9.2, 4.4], turn: 105, k: 0.98 }, { v: 4, at: [6.9, -1.9], turn: 80, k: 1.05 }, { v: 6, at: [-2.2, 9.3], turn: 100, k: 1.0 }, { v: 3, at: [-9.7, -4.0 - 0.6], turn: 15, k: 1.0 }, { v: 5, at: [5.4, 9.2], turn: 50, k: 1.05 }, { v: 7, at: [-1.0, -11.0], turn: 95, k: 1.1 }, { v: 0, at: [-12.7, 7.4], turn: 70, k: 1.0 },
 ];
-const seg = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], t = clamp(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1])); return Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t); };
-export const wayAt = (x, z) => { let m = 9; for (const w of WAYS) for (let i = 0; i + 1 < w.p.length; i++) m = Math.min(m, seg([x, z], w.p[i], w.p[i + 1]) - w.w); return m; };
-// how deep inside our cell's outline a place is
-export const wallAt = (x, z) => { let m = Infinity, ins = false; for (let i = 0, j = OWN.length - 1; i < OWN.length; j = i++) { const a = OWN[i], b = OWN[j]; m = Math.min(m, seg([x, z], a, b)); if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins; } return ins ? m : -m; };
-// microtubules: a few stiff bends out along the ways, each at its own height, out of the floor beside the dome and into the wall
-export const RODS = [
-  [[-0.6, 0.50, 3.6], [0.7, 1.00, 6.0], [2.9, 1.95, 13.6]], [[-2.6, 0.55, 4.2], [-3.6, 1.25, 8.0], [-3.2, 1.30, 14]],
-  [[-6.4, 0.55, 0.7], [-10, 1.45, 2.5], [-17, 1.75, 3.0]], [[3.4, 0.55, -0.4], [6.4, 1.35, 0.6], [12, 1.70, -3.0]],
-].map(([a, b, c]) => { const out = []; for (let i = 0; i <= 60; i++) { const t = i / 60, p = add(add(mul(a, (1 - t) ** 2), mul(b, 2 * t * (1 - t))), mul(c, t * t)); if (wallAt(p[0], p[2]) < 0.36) break; out.push(p); } return out; });
-const rodAt = p => { let m = 9; for (const r of RODS) for (const q of r) m = Math.min(m, dist(p, q)); return m; };
-
-// ---- a copy of a whole mitochondrion: the three bytes the set reads (sets/cell.js, LOAF_MOVE) and the same shape here ----
-export const LOAF = { less: 0.86, more: 0.30, bend: 0.34, snake: [0, 0.10, -0.55], taper: 0.13 };
-export function loafBytes(kind, l, bend, way) { return [Math.round(255 * (kind + mix(0.04, 0.96, l)) / 3), Math.round(255 * bend), Math.round(255 * way)]; }
-export function loafShape(b) { const k3 = b[0] / 255 * 3, kind = Math.min(2, Math.floor(k3)), l = LOAF.less + LOAF.more * (k3 - kind), a = b[2] / 255 * TAU, k = b[1] / 255 * LOAF.bend / KINDS[kind].H; return { kind, l, H: KINDS[kind].H * l, R: KINDS[kind].R, D: [Math.cos(a) * k, Math.sin(a) * k], c: LOAF.snake[kind] / KINDS[kind].H, taper: LOAF.taper * Math.sin(TAU * (7.3 * b[1] + 3.1 * b[2]) / 255) }; }
-export const loafPoint = (o, t, a) => { const [x0, y0, z0] = hullAt(t, a), x = x0 * o.H, f = (1 + o.c * x) * x * x; const r = o.R * (1 + o.taper * x0); return [x, y0 * r + o.D[0] * f, z0 * r + o.D[1] * f]; };
-// ---- a copy of an opened one: which body and how long (r), how much it bows to the side (g), its own tone (b); sets/cell.js, OPEN_MOVE ----
-export const OPEN = { less: 0.90, more: 0.22, bow: 0.42 };
-export const openBytes = (v, l, bow, hue) => [Math.round(255 * (v + mix(0.06, 0.94, l)) / 8), Math.round(255 * bow), Math.round(255 * hue)];
-export function openShape(b) { const k = b[0] / 255 * 8, v = Math.min(7, Math.floor(k)), l = OPEN.less + OPEN.more * (k - v), V = VARIANTS[v]; return { v, l, H: V.H * l, R: V.R, bow: (b[1] / 255 - 0.5) * OPEN.bow, V }; }
-export const openPoint = (o, p) => { const x = p[0] * o.l; return [x, p[1], p[2] + o.bow * x * x / o.H]; };
-
-// each body's own tone (h 0..1), as a factor on its skin: from blue-green to olive, dark to pale; sets/cell.js, hue
-export const hueOf = h => { const a = [0.72, 0.84, 0.98], b = [1.22, 1.06, 0.84], k = 0.80 + 0.36 * ((h * 5.7) % 1); return a.map((v, i) => mix(v, b[i], h) * k); };
-const lying = (a, tilt, roll) => quatMul(quatMul(quatAxis([0, 1, 0], -a), quatAxis([0, 0, 1], tilt)), quatAxis([1, 0, 0], roll));
-// the middle line as points, with the width there
-const axisOf = it => { const o = it.o, n = 6, out = []; for (let i = 0; i < n; i++) { const e = o.H - o.R * 0.8, x = (i / (n - 1) * 2 - 1) * e; const p = it.open ? [x, Math.tan(o.V.tilt * D2R) * x / o.l + o.V.sag * (x / o.l) ** 2 - o.V.sink * o.R, o.bow * x * x / o.H] : [x, o.D[0] * (1 + o.c * x) * x * x, o.D[1] * (1 + o.c * x) * x * x]; out.push(add(it.p, mul(quatRot(it.q, p), it.s))); } return out; };
-
-let made = null, why = 0; const no = k => { why = k; return false; };   // (why: which rule said no, for a placed body)
-export function loaves() {
-  if (made) return made; const R = rng(43), out = [];
-  const far = p => 0.05 + 0.09 * smooth(6, 11, Math.hypot(p[0] - NUC[0], p[2] - NUC[2]));   // (further out things are moved closer together as the room makes way)
-  const fits = (it, hand) => {
-    it.o = it.open ? openShape(it.b) : loafShape(it.b); it.A = axisOf(it); it.r = it.o.R * it.s; const r = it.r;
-    for (const p of it.A) {
-      const d = Math.hypot(p[0] - NUC[0], p[2] - NUC[2]), low = p[1] - r;
-      if (wallAt(p[0], p[2]) < r + 0.40) return no(1); if (erNear(p) < r + (hand ? 0.10 : 0.16)) return no(2);
-      // (clear of the dome now, and once the room has gone down 1.7 and made way)
-      if (d < domeR(low) + 0.10 && low < 1.6) return no(3); if (d + wayOf(0.6) < domeR(low - 1.67) + (low < 1.2 ? r * 0.8 : r * 0.55) + 0.08) return no(4);
-      if (!hand && wayAt(p[0], p[2]) < r * (it.open ? 0.9 : p[1] > 1.0 ? 0.6 : 0.1)) return no(5);
-      if (p[1] < 2.6 && NET.at(p[0], p[2]) < 1.38) return no(6); if (rodAt(p) < r + 0.09) return no(7);
-      if (Math.hypot(p[0] - GOLGI.at[0], p[2] - GOLGI.at[2]) < GOLGI.room + r * 0.9) return no(8);
-      for (const f of FAT) if (Math.hypot(p[0] - f.at[0], p[2] - f.at[2]) < f.r + r + 0.10) return no(9); for (const s of SUGAR) if (Math.hypot(p[0] - s.at[0], (p[2] - s.at[2]) / 0.8) < s.r + r * (p[1] > 1.6 ? 0.3 : 1)) return no(10);
+let bodies = null;
+export function mito() {
+  if (bodies) return bodies; const out = [], R = rng(977), cells = new Map(), key = (x, z) => Math.floor(x / 1.5) + ',' + Math.floor(z / 1.5);
+  const near = b => { const S = new Set(); for (const c of b.balls) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of cells.get(key(c[0] + 1.5 * i, c[2] + 1.5 * j)) || []) S.add(o); return S; };
+  const keep = b => { out.push(b); for (const c of b.balls) { const k = key(c[0], c[2]); if (!cells.has(k)) cells.set(k, new Set()); cells.get(k).add(b); } };
+  const free = (b, gap, layer = 0) => {
+    for (const c of b.balls) {
+      const [x, y, z, r] = c, d = inside(x, z); if (d < r + 0.10) return false; if (nucAway(c) - r < (layer ? 0.1 : belt(x, z))) return false;
+      if (y + r > max(0.10, 0.25 * hypot(x, z)) + 0.22 && z > 1 && z > abs(x)) return false;   // (never over the seat's way of looking)
+      if (!layer) { for (const s of SUGAR) if (hypot(x - s.at[0], z - s.at[1]) < s.r + r * 0.6) return false; for (const s of GOLGI) if (hypot(x - s.at[0], z - s.at[1]) < s.r + r * 0.8) return false; }
+      for (const s of FAT) if (hypot(x - s.at[0], y - (top(...s.at) - 0.35 * s.r), z - s.at[1]) < s.r + r + 0.08) return false;
     }
-    for (const q of out) { const g = r + q.r + far(it.p); if (Math.abs(q.p[0] - it.p[0]) > 3.6 || Math.abs(q.p[2] - it.p[2]) > 3.6) continue; for (let i = 0; i + 1 < it.A.length; i++) for (let j = 0; j + 1 < q.A.length; j++) if (dist(it.A[i], q.A[j]) < g || dist(mul(add(it.A[i], it.A[i + 1]), 0.5), mul(add(q.A[j], q.A[j + 1]), 0.5)) < g || dist(it.A[i], mul(add(q.A[j], q.A[j + 1]), 0.5)) < g || dist(mul(add(it.A[i], it.A[i + 1]), 0.5), q.A[j]) < g) return no(11); }
-    if (!it.open) { let hi = -9; for (let j = 1; j < 10; j++) for (let i = 0; i < 8; i++) hi = Math.max(hi, it.p[1] + it.s * quatRot(it.q, loafPoint(it.o, -Math.cos(Math.PI * j / 10), i / 8 * TAU))[1]); if (hi > PLANE - 0.03 || hi < FLOOR + 0.22) return no(12); it.hi = hi; }   // (a whole one stays whole; one that only just comes through the floor is a splinter)
-    return true;
+    for (const o of near(b)) if (hits(b.balls, o.balls, gap)) return false; return true;
   };
-  // The placed ones: big, near the focus, in the picture on a page (which looks along +x, +z to the right) and around you
-  // (along -z), one of them the nearest opened thing at every moment. [body, x, z, degrees from +x towards +z, size, bow]
-  for (const [v, x, z, a, s, bow] of [[0, 0.16, 1.34, 116, 1.28, 0.62], [1, 2.55, 1.72, 44, 1.28, 0.36], [5, 1.30, -0.30, 0, 1.10, 0.20], [3, 0.95, 3.10, 150, 1.12, 0.4], [4, -1.80, 3.95, 6, 1.10, 0.34], [6, 3.9, 0.35, 78, 1.05, 0.5]]) {
-    const it = { open: true, hero: true, p: [x, PLANE, z], s, b: openBytes(v, 0.55, bow, 0.3 + 0.1 * v), q: lying(a * D2R, 0, 0) }; if (!fits(it, true)) throw new Error(`the placed body ${v} at ${x}, ${z} runs into something (rule ${why})`); out.push(it);
+  for (const h of HEROES) { const V = VARIANTS[h.v], [x, z] = h.at, up = lean(x, z), t = h.turn * D2R, along = norm(sub([cos(t), 0, sin(t)], mul(up, dot([cos(t), 0, sin(t)], up)))), across = cross(along, up), at = [x, top(x, z) + 0.10, z], b = { kind: 'open', v: h.v, k: h.k, H: V.H * h.k, r: V.R * h.k, at, up, along, across, seed: out.length }; b.line = Array.from({ length: 7 }, (_, i) => mad(mad(at, along, (i / 3 - 1) * (b.H - 0.35 * b.r)), up, -0.3 * b.r)); b.balls = chain(b); keep(b); }
+  // sizes: mostly 1 to 2.4 long and 0.6 to 0.9 wide, a few worms to 4, some all but round
+  const size = u => { const k = R(); if (u < 0.16) return [1.5 + 0.75 * k, 0.27 + 0.09 * R()]; if (u < 0.55) return [0.85 + 0.6 * k, 0.32 + 0.14 * R()]; if (u < 0.85) return [0.52 + 0.34 * k, 0.31 + 0.15 * R()]; return [0.40 + 0.10 * k, 0.33 + 0.12 * R()]; };
+  for (const [tries, gap, from] of [[5000, 0.36, 0], [14000, 0.32, 0.16], [16000, 0.28, 0.45], [16000, 0.24, 0.7]]) for (let i = 0; i < tries; i++) {
+    const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1); if (inside(x, z) < 0.4) continue; const [H, r] = size(from + (1 - from) * R()), t = (R() < 0.55 ? wayOut(x, z) + 0.9 * (R() - 0.5) : TAU * R());
+    const b = { kind: 'whole', H, r, seed: i, turn: t }; b.line = lineOf(x, z, H, r, t, 0.34 * (R() - 0.5) * 1.5, 0.12 * (R() - 0.5) * min(1.6, H), (R() - 0.5) * 0.7, 0.10 + 0.55 * R()); b.balls = chain(b); if (free(b, gap)) keep(b);
   }
-  const turn = p => { const a = Math.atan2(p[2] - NUC[2], p[0] - NUC[0]); return a + Math.PI / 2 + 1.1 * nn(p[0] / 5.0, 3.3, p[2] / 5.0) + 0.25 * smooth(6, 12, Math.hypot(p[0] - NUC[0], p[2])); };
-  const spot = () => [AT[0] + (R() * 2 - 1) * BOX[0], AT[2] + (R() * 2 - 1) * BOX[2]];
-  for (let i = 0, n = 0; i < 30000 && n < 118; i++) {
-    const [x, z] = spot(), p = [x, PLANE, z]; let v = Math.floor(R() * 8); if (out.some(q => q.open && q.o.v === v && dist(q.p, p) < 3.4)) v = (v + 1 + Math.floor(R() * 7)) % 8;
-    const it = { open: true, p, s: 0.84 + 0.26 * R(), b: openBytes(v, R(), R(), R()), q: lying(turn(p) + (R() + R() - 1) * 0.8 + (R() < 0.5 ? Math.PI : 0), 0, 0) }; if (fits(it)) { out.push(it); n++; }
+  // lysosomes, peroxisomes: small round ones in what is left
+  for (const [kind, many, lo, hi] of [['lyso', 15, 0.20, 0.36], ['perox', 20, 0.17, 0.26]]) for (let i = 0, k = 0; i < 20000 && k < many; i++) {
+    const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1), r = mix(lo, hi, R()); if (inside(x, z) < 0.6) continue; const y = top(x, z) + 0.15 * r, b = { kind, H: r, r, seed: i, line: [[x, y, z]], balls: [[x, y, z, r]] }; if (free(b, 0.08)) { keep(b); k++; }
   }
-  // whole ones between and under them: leaning as their neighbours do, up to 35 degrees; then the backs of a lowest layer in the floor
-  const slope = p => 0.62 * nn(p[0] / 3.4 + 9, 1.1, p[2] / 3.4);
-  for (const [y, dy, want, k, most] of [[1.42, 0.22, 80, 1, 0.62], [0.98, 0.16, 90, 0.7, 0.45], [0.60, 0.10, 60, 0.4, 0.25]]) for (let i = 0, n = 0; i < 16000 && n < want; i++) {
-    const [x, z] = spot(), u = R(), kind = u < 0.26 ? 0 : u < 0.76 ? 1 : 2, p = [x, y + (R() * 2 - 1) * dy, z], t = clamp(slope(p) * k + (R() + R() - 1) * 0.22, -most, most);
-    const it = { p, s: 0.84 + 0.28 * R(), b: loafBytes(kind, R(), 0.25 + 0.75 * R(), R()), q: lying(turn(p) + (R() + R() - 1) * 0.6, t, (R() * 2 - 1) * 0.8) }; if (fits(it)) { out.push(it); n++; }
-  }
-  for (const it of out) { it.L = 2 * it.o.H * it.s; it.in = it.open ? Z0 : Math.min(Z0, scan(Z => slabAt(Z).tide < it.hi + 0.01) || Z0); it.gone = goneAt(it.p, it.L / 2); }
-  return (made = out);
+  return bodies = out;
 }
-export { norm, dot, len, sub };
+// the layer under them: blunt shapes in the dark, where one looks down between
+let under = null;
+export function deep() {
+  if (under) return under; const R = rng(311), out = [];
+  for (let i = 0; i < 9000 && out.length < 130; i++) { const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1); if (inside(x, z) < 0.9 || polar(x, z).r < 4.6) continue; const H = 0.5 + 0.8 * R(), r = 0.30 + 0.16 * R(), t = TAU * R(), b = { kind: 'deep', H, r, seed: i }; b.line = lineOf(x, z, H, r, t, 0.3 * (R() - 0.5), 0, 0.3 * (R() - 0.5), 0).map(p => [p[0], p[1] - 0.80 - 0.45 * pit(x, z), p[2]]); b.balls = chain(b); if (b.line.reduce((s, p) => s + pit(p[0], p[2]), 0) / b.line.length < 0.12 && away([x, top(x, z) - 0.1, z])[0] < 0.42) continue; if (out.every(o => !hits(b.balls, o.balls, 0.22))) out.push(b); }
+  return under = out;
+}
+
+// ---- how far a place is from the nearest body, soft where two meet: the sheets of the ER are its level lines ----
+let grid = null; const G = 0.9;
+const cellOf = v => Math.floor(v / G);
+function balls() { if (grid) return grid; grid = new Map(); mito().forEach((b, i) => { for (const c of b.balls) { const a = cellOf(c[0]), d = cellOf(c[2]); for (let x = -2; x < 3; x++) for (let z = -2; z < 3; z++) { const k = (a + x) * 4096 + d + z; let m = grid.get(k); if (!m) grid.set(k, m = []); m.push([c[0], c[1], c[2], c[3], i]); } } }); return grid; }
+const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25; };
+export function away(p) {   // -> [distance, whose: -1 the nucleus, 0.. a body, -2 a patch]
+  const [x, y, z] = p; let d = nucAway(p), who = -1; const L = balls().get(cellOf(x) * 4096 + cellOf(z)), D = [];
+  if (L) { const best = new Map(); for (const c of L) { const q = hypot(x - c[0], y - c[1], z - c[2]) - c[3], o = best.get(c[4]); if (o === undefined || q < o) best.set(c[4], q); } for (const [i, q] of best) D.push([q, i]); }
+  for (const s of SUGAR) D.push([hypot(x - s.at[0], z - s.at[1]) - s.r * (1 + 0.16 * n1(x * 0.7, 5, z * 0.7)) + 0.05, -2]); for (const s of GOLGI) D.push([hypot(x - s.at[0], z - s.at[1]) - s.r + 0.05, -2]); for (const s of FAT) D.push([hypot(x - s.at[0], y - (top(...s.at) - 0.35 * s.r), z - s.at[1]) - s.r, -2]);
+  D.sort((a, b) => a[0] - b[0]); for (const [q, i] of D.slice(0, 4)) { if (q < d) who = i; d = smin(d, q, 0.30); }
+  return [d, who];
+}
+
+// ---- when a thing may go: once the air has closed over it. `reach`: how far from the focus there still is cell, in view units; it
+// starts beyond the cell's last corner, so that nothing goes at a stroke (sets/cell.js has the same line) ----
+export const reach = Z => { const t = -5.19 - Z; return t <= 0 ? 1e4 : 6.4 * 10 ** (-1.02 * (t / 1.56) ** 4.6); };
+export const goneAt = p => { const r = hypot(p[0], p[1], p[2]) + 0.05; let a = -5.15, b = -6.9; const f = Z => r / (10 ** Z / 2 * 1e6) > reach(Z); if (!f(b)) return b; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (f(m)) b = m; else a = m; } return b; };
+
+// how near to an eye a place comes: about the focus, and in the foreground of the seat (in millionths
+// of a metre from the focus, as far as a place beside the focus would have to be to look as large)
+export const nearness = (x, z) => { const q = hypot(x, z); return min(q, 1.3 + 0.85 * hypot(0.72 * x, z - 5.4)); };

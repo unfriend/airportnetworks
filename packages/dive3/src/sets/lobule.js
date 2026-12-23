@@ -120,12 +120,12 @@ SETS.lobule = function (K) {
   const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(-1, 1), uSink: { value: 0 }, uChan: { value: new THREE.Vector3(0, 0, 0) }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uRed: V2(1, 0), uWall: V3('#97514f'), uInner: V3('#7d423c'), uBlood: BLOOD, uDeep: V3('#520e18'), uPale: V3('#a06a62') };
   const TUBES = [0, 1, 2, 3, 4].map(() => ({ value: new THREE.Matrix4() }));
   let field = null, groups = null, floor = null, cells = null;
-  function sides() {   // the outlines as a picture of numbers: a row a lobule, its eight points (and the first again) from its middle, units, how large the island at it is (0: none), whether the side after it may bend
+  function* sides() {   // the outlines as a picture of numbers: a row a lobule, its eight points (and the first again) from its middle, units, how large the island at it is (0: none), whether the side after it may bend
     const c = FORMS.crowd('lob.sides'), d = new Float32Array(4 * 9 * LOB_ROWS);
-    for (let i = 0; i < c.n; i++) { const row = c.pos[4 * i], k = c.pos[4 * i + 1]; for (let j = 0; j < 2; j++) for (const o of k + j ? [k + j] : [0, 8]) { const at = 4 * (9 * row + o); d[at] = c.quat[4 * i + 2 * j] / 32767 * 12; d[at + 1] = c.quat[4 * i + 2 * j + 1] / 32767 * 12; d[at + 2] = 1.6 * c.tint[4 * i + j] / 255; } }
+    for (let i = 0; i < c.n; i++) { if (i % 256 === 255) yield; const row = c.pos[4 * i], k = c.pos[4 * i + 1]; for (let j = 0; j < 2; j++) for (const o of k + j ? [k + j] : [0, 8]) { const at = 4 * (9 * row + o); d[at] = c.quat[4 * i + 2 * j] / 32767 * 12; d[at + 1] = c.quat[4 * i + 2 * j + 1] / 32767 * 12; d[at + 2] = 1.6 * c.tint[4 * i + j] / 255; } }
     // (w: 1 where the lobule beyond has the very same side, so that both may bend it: not beside a bed, nor where one has a corner more)
     { const f = FORMS.crowd('lob.field'), M = new Map(), on = (i, k) => { const r = f.pos[4 * i + 1], a = 4 * (9 * r + k), x = 2 * f.pos[4 * i] + d[a] + d[a + 4], z = 2 * f.pos[4 * i + 2] + d[a + 1] + d[a + 5]; return [a, Math.round(x * 10), Math.round(z * 10), Math.hypot(d[a + 4] - d[a], d[a + 5] - d[a + 1])]; };
-      for (let i = 0; i < f.n; i++) for (let k = 0; k < 8; k++) { const [a, x, z, l] = on(i, k); let o = null; for (let p = -1; p < 2 && !o; p++) for (let q = -1; q < 2 && !o; q++) { o = M.get((x + p) * 1e5 + z + q); if (o && Math.abs(o[1] - l) > .05) o = null; } if (o) d[a + 3] = d[o[0] + 3] = 1; else M.set(x * 1e5 + z, [a, l]); } }
+      for (let i = 0; i < f.n; i++) for (let k = 0; k < 8; k++) { if (!k && i % 32 === 31) yield; const [a, x, z, l] = on(i, k); let o = null; for (let p = -1; p < 2 && !o; p++) for (let q = -1; q < 2 && !o; q++) { o = M.get((x + p) * 1e5 + z + q); if (o && Math.abs(o[1] - l) > .05) o = null; } if (o) d[a + 3] = d[o[0] + 3] = 1; else M.set(x * 1e5 + z, [a, l]); } }
     const e = new Float32Array(4 * 8 * LOB_ROWS); for (let r = 0; r < LOB_ROWS; r++) e.set(d.subarray(4 * 9 * r, 4 * (9 * r + 8)), 32 * r);
     const t = new THREE.DataTexture(e, 8, LOB_ROWS, THREE.RGBAFormat, THREE.FloatType); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.name = 'lobule outlines'; t.needsUpdate = true; return t;
   }
@@ -133,20 +133,17 @@ SETS.lobule = function (K) {
   const plain = n => { const t = FORMS.tex(n); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };   // (4: a lobule is squashed to thin lines from afar)
   return Object.assign(set, {
     L, Lkey, child: diveChild('lobule'), files: ['tissue', 'cells'], far: null, labels: [], prime: [],
-    build(K2, F) {
-      if (!N.uSides.value) { N.uSides.value = sides(); N.uPlan.value = plain('lob.plan'); N.uSlope.value = plain('lob.slope'); N.uPort.value = plain('lob.port'); { const a = FORMS.anchor('lob'); N.uBox.value.set(a.x, a.z, a.w); } FORMS.anchor('tubes').v.forEach((l, i) => TUBES[i].value.fromArray(l.flat())); return true; }
-      if (!field) {
-        field = lobOne(FORMS.swarm('lob.field', l => { const m = D3.mat('dry', { geo: FORMS.geo('lob.field', l), crowd: true, cut: 'ride', move: LOB_MOVE, body: LOB_BODY, uniforms: Object.assign({}, N) }); set.mats.push(m); return m; }, lobWide('lob.field', U0, i => (i ? 1e-3 : 3e-3))));
-        set.group.add(field); field.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); return true;
-      }
-      if (!groups) {
-        const mk = (n, l) => { const m = D3.mat('wet', { geo: FORMS.geo(n, l), crowd: true, cut: 'ride', grain: false, move: LOB_PORT, body: LOB_PORT_BODY, uniforms: Object.assign({ uScale: N.uScale, uField: N.uField, uGone: N.uGone, uForm: N.uForm, uCalm: N.uCalm, uPort: N.uPort }, ...TUBES.map((u, i) => ({ ['uTube' + i]: u }))) }); set.mats.push(m); return m; };
-        groups = lobOne(FORMS.swarm('lob.groups', l => mk('lob.groups', l), lobWide('lob.groups', U0, i => 2.4e-4 * FORMS.crowd('lob.groups').pos[4 * i + 3])));
-        set.group.add(groups);
-        groups.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); return true;
-      }
-      if (!cells) cells = D3_CELLS(set, K, F, N);
-      return cells.build();
+    *build(K2, F) {
+      N.uSides.value = yield* sides(); yield; N.uPlan.value = plain('lob.plan'); N.uSlope.value = plain('lob.slope'); N.uPort.value = plain('lob.port'); { const a = FORMS.anchor('lob'); N.uBox.value.set(a.x, a.z, a.w); } FORMS.anchor('tubes').v.forEach((l, i) => TUBES[i].value.fromArray(l.flat())); yield;
+      // (each copy's size is asked for many times over: worked out once, a few at a time)
+      const wide = function* (name, size) { const q = lobWide(name, U0, size), w = new Float64Array(FORMS.crowd(name).n); for (let i = 0; i < w.length; i++) { if (i % 64 === 63) yield; w[i] = q(i); } return i => w[i]; };
+      const wf = yield* wide('lob.field', i => (i ? 1e-3 : 3e-3)); yield* FORMS.sort('lob.field', wf);
+      field = lobOne(FORMS.swarm('lob.field', yield* diveMats('lob.field', l => { const m = D3.mat('dry', { geo: FORMS.geo('lob.tile', l), crowd: true, cut: 'ride', move: LOB_MOVE, body: LOB_BODY, uniforms: Object.assign({}, N) }); set.mats.push(m); return m; }), wf));
+      set.group.add(field); field.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
+      const mk = l => { const m = D3.mat('wet', { geo: FORMS.geo('lob.group', l), crowd: true, cut: 'ride', grain: false, move: LOB_PORT, body: LOB_PORT_BODY, uniforms: Object.assign({ uScale: N.uScale, uField: N.uField, uGone: N.uGone, uForm: N.uForm, uCalm: N.uCalm, uPort: N.uPort }, ...TUBES.map((u, i) => ({ ['uTube' + i]: u }))) }); set.mats.push(m); return m; };
+      const wg = yield* wide('lob.groups', i => 2.4e-4 * FORMS.crowd('lob.groups').pos[4 * i + 3]); yield* FORMS.sort('lob.groups', wg);
+      groups = lobOne(FORMS.swarm('lob.groups', yield* diveMats('lob.groups', mk), wg)); set.group.add(groups); groups.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
+      cells = yield* diveOf(D3_CELLS(set, K, F, N)); floor = N.floor;
     },
     update(S, t) {
       const Z = S.dz, s = U0 * 2 / Math.pow(10, Z), on = Z < FROM && Z > TO; field.visible = on;
@@ -162,7 +159,7 @@ SETS.lobule = function (K) {
       N.uChan.value.set((-8 - wide(3) + 60 * sm(-2.2, -1.9, Z)) / 32, (-8 - wide(2.2) + 40 * sm(-2.58, -2.3, Z)) / 32, 9);
       N.uPix.value = H / 3.86;
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);
-      floor = N.floor; groups.visible = on && Z < -1.95; if (floor) floor.visible = on && FORMS.trim(floor, Z) > 0; if (on) { lobAt(field, Z); if (groups.visible) lobAt(groups, Z); } cells.update(S, t);
+      groups.visible = on && Z < -1.95; if (floor) floor.visible = on && FORMS.trim(floor, Z) > 0; if (on) { lobAt(field, Z); if (groups.visible) lobAt(groups, Z); } cells.update(S, t);
     },
     load(Z) { return (field && Z < FROM && Z > TO ? [{ family: 'dry', name: 'lob.field', share: Math.min(.75, .05 * Math.pow(10, 2.2 * (FROM - Z))) * (cells ? 1 - cells.share(Z) : 1), over: 1.15, ops: D3.ops(field.children[0].material).f }] : []).concat(cells ? cells.load(Z) : []); },
     counts(Z) {

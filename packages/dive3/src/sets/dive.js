@@ -283,6 +283,8 @@ function diveGround() {
 const DIVE_TURN = { end: Infinity }, diveLate = () => performance.now() >= DIVE_TURN.end;
 // a generator's work for this turn: its last result once it is done, null while there is more
 function diveGo(run) { let r; do { r = run.next(); if (r.done) return r; } while (!diveLate()); return null; }
+// the ground under the focus, metres over it (the lawn, the city's ground)
+const diveFoot = () => PL.body.blanketTop - PL.body.Fo[2] - 0.012;
 // inside a generator: const x = yield* diveOf(f(..)), whether f is a generator or gives its value at once
 function* diveOf(v) { return v && typeof v.next === 'function' ? yield* v : v; }
 // a model's materials, a step each: FORMS.figure(name, yield* diveMats(name, l => D3.mat(..)))
