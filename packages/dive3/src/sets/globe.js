@@ -28,10 +28,10 @@ float d3Pool(vec2 p) {
   w *= 0.80 * smoothstep(6.5, 12.0, length(k)) * smoothstep(0.22, 0.55, sin(k.x * 0.29 + 1.7 * sin(k.y * 0.17 + 1.0)) * sin(k.y * 0.41 + 1.9 * sin(k.x * 0.21)));
   return 1.0 - exp2(-uReach * dot(p, p)) * (1.0 - far) * (1.0 - exp2(-r * r) * (1.0 - w));
 }
-// a river: an olive body, dim, and over it the sky it throws back, blue from overhead, pale from the horizon and warm on the sun's side
+// a river: a green-grey body, dim, and over it the sky it throws back, blue from overhead, pale from the horizon and warm on the sun's side
 vec3 d3Water(vec3 V, vec3 n, float s) {
-  float nv = max(dot(n, V), 0.0), k = 1.0 - nv, f = k * k; f *= f * k; f = 0.03 + 0.55 * f; float w = max(dot(normalize(-V.xz), normalize(uKey.xz)), 0.0) * k; vec3 sun = uSun * mix(uSh.w, 1.0, s), amb = uAmb * mix(uSh.rgb, vec3(1.0), s);
-  return vec3(0.0250, 0.0330, 0.0215) * (amb * 0.75 + sun * (0.25 + 2.0 * max(dot(n, uKey), 0.0))) * (1.0 - f) + (uAir * mix(vec3(0.62, 0.86, 1.25), vec3(1.35, 1.36, 1.36), k * k) + sun * vec3(0.17, 0.10, 0.045) * (w * w)) * f;
+  float nv = max(dot(n, V), 0.0), k = 1.0 - nv, f = k * k; f *= f * k; f = 0.04 + 0.54 * f; float w = max(dot(normalize(-V.xz), normalize(uKey.xz)), 0.0) * k; vec3 sun = uSun * mix(uSh.w, 1.0, s), amb = uAmb * mix(uSh.rgb, vec3(1.0), s);
+  return vec3(0.0185, 0.0315, 0.0300) * (amb * 0.75 + sun * (0.25 + 2.0 * max(dot(n, uKey), 0.0))) * (1.0 - f) + (uAir * mix(vec3(0.62, 0.86, 1.25), vec3(1.35, 1.36, 1.36), k * k) + sun * vec3(0.17, 0.10, 0.045) * (w * w)) * f;
 }
 vec2 d3Glint(vec3 e, vec3 p, vec3 V, float u) {
   vec3 g = normalize(e - vec3(uGl.x, 0.0, uGl.y) / u), h = V + vec3(-g.x, g.y, -g.z); return h.xz * (1.2011 / (h.y * sqrt(uGl.z)));
@@ -152,7 +152,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   ${EYE}
   vec3 V = normalize(e - p); float u = sqrt(m2), r = length(p.xz) * uSheet.z; ${LIGHT} float day = smoothstep(-0.10, 0.10, mu), side = dot(n, V), air = d3Thick(abs(side)), o = 1.0 - air; vec3 T = exp2(X * low) * day;
   vec2 m = p.xz * uSheet.z; float hole = dot(m, m) * uSheet.w;
-  vS = vec4(m / 390.0, vec2(dot(m, vec2(0.8, 0.6)), dot(m, vec2(-0.6, 0.8))) / 88.0); vSw = vec3(vec2(dot(uKey.xz, vec2(0.8, 0.6)), dot(uKey.xz, vec2(-0.6, 0.8))) * 0.085, 0.75 * (1.0 - step(0.0, side)) * uSheet.x);
+  vS = vec4(m / 390.0, vec2(dot(m, vec2(0.8, 0.6)), dot(m, vec2(-0.6, 0.8))) / 88.0); vSw = vec3(vec2(dot(uKey.xz, vec2(0.8, 0.6)), dot(uKey.xz, vec2(-0.6, 0.8))) * 0.085, mix(0.75, 0.40, step(0.0, side)) * uSheet.x);
   vU = vec3(uSheet.y - 1.15 * exp2(-hole) - 0.25 * smoothstep(500.0, 1500.0, r), uSheet.x * (1.0 - smoothstep(1500.0, 2300.0, r)) * smoothstep(0.0, 0.05, abs(side)), step(0.0, side));
   vC = uSun * T * vec3(0.98, 0.84, 0.70) * (o * mix(0.35, 1.0, vU.z)); vD = uAmb * vec3(0.17, 0.225, 0.29) * (o * (0.25 + 0.75 * day)); vE = uAir * T * air;
 }`;
@@ -191,7 +191,7 @@ void d3Body(inout Surf s, vec3 L) {
     if (Z === zU) return; zU = Z; const g = Z < TILE, D = D3.u, k = D.uKeyC.value, y = .3 * k.x + .59 * k.y + .11 * k.z; U.uEs.value.set(1 / (Math.max(D.uKey.value.y, 0) + .05), at(SHEEN, Z), at(LAMPS, Z) * D.uLamps.value, at(VEIL, Z));
     U.uDusk.value = U.uDusk.pics[g ? 1 : 0]; U.uGr.value.set(g ? ZF('size_region') / 2 / 13000 : 0, g ? at(FIELDS, Z) : 0, at(LIT, Z), at(BAND, Z));
     { const n = Z < 4.15, s = n ? 5.3 : .37; U.uTi.value.set(.8 * s, .6 * s, g ? at(n ? FINER : WIDER, Z) : 0, at(DYE, Z)); }
-    { const f = at(GOLD, Z), e = at(EMBER, Z), v = pale(U.uSun.value, k, .56 * (1 - f), 1); v.set(v.x * (1 + .16 * e), v.y * (1 - .10 * e), v.z * (1 - .36 * e)); } pale(U.uAmb.value, D.uFillA.value, .22, at(SKYLIT, Z)); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
+    { const f = at(GOLD, Z), e = at(EMBER, Z), v = pale(U.uSun.value, k, .56 * (1 - f), 1); v.set(v.x * (1 + .26 * e), v.y * (1 - .13 * e), v.z * (1 - .34 * e)); } pale(U.uAmb.value, D.uFillA.value, .22, at(SKYLIT, Z)); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
     // (from Z 5 down the air ends in the sky's own colour at the horizon, so far land goes over into it and no edge stands there)
     { const f = at(HAZE, Z), m = D.uMed.value, v = U.uAir.value; v.set(v.x + (m.x * 1.08 - v.x) * f, v.y + (m.y * 1.08 - v.y) * f, v.z + (m.z * 1.08 - v.z) * f); const h = Math.pow(10, Z) / 2, w = at(WIDE, Z) / h; U.uHz.value.set(at(AIR, Z), at(NEAR, Z), at(REDDEN, Z), at(GLOW, Z)); U.uPl.value.set(POOL[0] / h, POOL[1] / h, 1 / w, 1 / w / POOL[2]);
       const left = at(SHADY, Z), q = (1 - left) / (1 - SHADY[1][1]); U.uSh.value.set(...SHADE.map(c => 1 + (c - 1) * q), left); U.uReach.value = (h / 3500000) ** 2; }
