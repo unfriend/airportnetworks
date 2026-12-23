@@ -14,7 +14,7 @@ const AROUND = (() => {
   // decade; wide: how wide they look from the focus (degrees); r0: how far off it they come in (units); knot: how many stand together, how far apart (degrees);
   // ink: over their own light; late: how much later the low ones come, while the neighbours' cells still stand there; show: how strong they stand out of the air close to
   const KINDS = [
-    { tiles: /^liver/, z: [-4.32, -4.52, -4.8, -4.995], born: [-3.8, -4.95], many: 330, wide: [34, 50], r0: [8, 12], knot: [2, 26], ink: [.68, .40, .40], show: .74 },
+    { tiles: /^liver/, z: [-4.32, -4.52, -4.87, -4.984], born: [-3.8, -4.95], many: 330, wide: [34, 50], r0: [8, 12], knot: [2, 26], ink: [.68, .40, .40], show: .74 },
     { tiles: /^cyto/, z: [-4.96, -5.13, -5.62, -6.0], late: .16, born: [-4.5, -5.65], many: 270, wide: [28, 44], r0: [8, 12.5], knot: [3, 22], ink: [.6, .64, .64], show: .85 },
     { tiles: /^cyto/, z: [-4.96, -5.13, -5.62, -6.0], late: .16, born: [-4.55, -5.7], many: 150, wide: [13, 24], r0: [6, 9], knot: [4, 14], ink: [.64, .68, .68], show: .85 },
     { tiles: /^(body|stack|sugar)/, z: [-4.98, -5.18, -5.62, -5.95], late: .14, born: [-4.6, -5.7], many: 200, wide: [8, 15], r0: [4.2, 7], knot: [3, 12], ink: [.74, .8, .8], show: .92 },

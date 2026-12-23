@@ -7,7 +7,7 @@ with a fixed place in the world, so each drifts outwards from the focus as every
 They face the seat, not your head. With distance they go over into the colour behind everything (`d3Far`). 0.35 MB to fetch, 5.9 MB
 on the card (7.9 with its smaller copies).
 
-**By scale (Z).** Liver from -4.32 to -4.995, cytoplasm from -4.96 to -6.0 (the low ones later, while the neighbours' cells still
+**By scale (Z).** Liver from -4.32 to -4.984, cytoplasm from -4.96 to -6.0 (the low ones later, while the neighbours' cells still
 stand there), heaps from -5.72 to -7.8, beads from -6.6, single threads, spools and readers from -7.45. Where one scale goes over into the next, the old one first
 sinks into the air's colour, then goes.
 
