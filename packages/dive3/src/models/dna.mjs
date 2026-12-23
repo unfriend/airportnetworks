@@ -1,46 +1,28 @@
 // The DNA of "All the way in 3": the bead, the chain it is strung on, the reader and the double helix (docs/history/
 // all-the-way-in-3/04-cell.md, 5 and 6; notes/S9.md). A model unit is a nanometre, measured from the story's focus (the first
 // copied letter of the albumin gene): x right, y up, z towards you; s counts letters along the gene from there. The parts:
-// dna-way (the letters and the way), dna-carve (the double helix), dna-bead, dna-cloud (the chain), dna-cards (clumps as
-// pictures), dna-reader, dna-turns (the helix in pieces). Real shapes: the bead from PDB 1KX5, the reader from 5FLM, the helix's measures from 1BNA; the
+// dna-way (the letters and the way), dna-carve (the double helix), dna-bead, dna-cloud (the chain), dna-cards (the thread and the
+// bead as pictures), dna-reader, dna-turns (the helix in pieces). Real shapes: the bead from PDB 1KX5, the reader from 5FLM, the helix's measures from 1BNA; the
 // archive's files are CC0, what is taken from them stands, reduced, in dna-shapes.mjs (node dna.mjs --pdb <folder>).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SEQ, letter, PAIR, RISE, TURN, W, D, RIGHT, LEFT, home, thread, phase, SEND, FIRST, WAY, RAT } from './dna-way.mjs';
-import { ribbon, inner, rowsOf, straight, OUT, SIDE } from './dna-carve.mjs';
-import { ON, S0, wound, core, tails, coil, cordOf, openly, grown, strayed, shaded, hull, lay, net, netFrom, skin, NETS, HUB, AX } from './dna-bead.mjs';
-import { chain, over, clumps, bez, joinUp, proofs as cloudProofs } from './dna-cloud.mjs';
-import { sheet } from './dna-cards.mjs';
+import { OUT, SIDE } from './dna-carve.mjs';
+import { ON, S0, wound, core, tails, coil, shaded, net, NETS, RING, HUB, AX, EX, EY } from './dna-bead.mjs';
+import { chain, over, more, far, WINDOW, bez, proofs as cloudProofs } from './dna-cloud.mjs';
+import { cards, cordPicture } from './dna-cards.mjs';
 import { reader } from './dna-reader.mjs';
-import { turns, stand, wayNumbers } from './dna-turns.mjs';
-import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, lin, rng, quatRot, quatInv } from '../../../../tools/forms/math.mjs';
+import { turns, stand, wayNumbers, TAIL0 } from './dna-turns.mjs';
+import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, clamp, smooth, rng, quatRot } from '../../../../tools/forms/math.mjs';
 
-const BEADS = 4, PIC = [512, 256];   // four makes of bead; a make's picture (every second one lies upside down in it, so that like meets like at their borders)
 const gene = s => { const f = thread(s); return { ...f, w: phase(s) }; };
-// ---- the bead: near you the body itself; the nets; the pictures ----------------------------------------------------------------
+// ---- the bead: its body as a net, the nearest with its ten tails (they grow out of it: `from`, on every level, so that one program draws all three).
+// The thread round it is `dna.round`, a screw as nine numbers; further off it is a picture of itself -------------------------------------------
 function beads(F) {
-  const hero = shaded(F, F.merge([core(F, 2300), ...tails(F, 5, 0.9), ...coil(F, 1, 6, 2)])), on = lay(F, hull(F)), N = NETS.map(([c, r], i) => net(F, on, c, r, [1, 1.01, 1.05, 1.1][i])); for (let i = 0; i < 3; i++) netFrom(N[i], N[i + 1]);
-  grown(hero); return { mesh: [hero, ...N] };
-}
-function skins(F) {
-  const w = PIC[0], h = PIC[1], nrm = new Uint8Array(4 * w * h * BEADS), col = new Float32Array(3 * w * h * BEADS);
-  const body = core(F, 3600), cord = cordOf(F, 1.5, 8);
-  for (let k = 0; k < BEADS; k++) { const s = skin(F, shaded(F, F.merge([strayed(F, body, k), ...cord]), 2.6, 32), w, h, k % 2 === 1); nrm.set(s.nrm.data, 4 * w * h * k); col.set(s.col, 3 * w * h * k); }
-  return { maps: { 'dna.skin': { col: F.image(w, h * BEADS, (u, v, x, y) => { const o = 3 * (y * w + x); return [col[o], col[o + 1], col[o + 2]]; }), nrm: { w, h: h * BEADS, data: nrm }, q: 0.88 } } };
-}
-// ---- the thread's own picture, for a cord that faces you: across, once round it from the middle of the wide groove; down, four
-// letters. r the skin's lean round the cord, g along it, b how far out and how open it lies: strands light, what lies between them deeper
-function cordPicture(F) {
-  const at = straight(0), m = F.merge([ribbon(F, at, 0, rowsOf(-8, 12, 4), 14), ribbon(F, at, 1, rowsOf(-8, 12, 4), 14), inner(F, at, rowsOf(-8, 12, 1), 24)]); F.light(m, { reach: 1.2, rays: 96, thick: 1 });
-  const B = F.bvh([m]), L = B.last, w = 128, h = 64, data = new Uint8Array(4 * w * h), S = 2;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let r = 0, g = 0, b = 0; for (let q = 0; q < S * S; q++) {
-      const s = (y + (Math.floor(q / S) + 0.5) / S) / h * 4, a = (x + (q % S + 0.5) / S) / w * TAU + W * s, e = [Math.cos(a), Math.sin(a), 0], t = B.ray(e[0] * 1.6, e[1] * 1.6, s * RISE, -e[0], -e[1], 0, 1.6, false);
-      if (!(t < 1.6)) { b += 0.1; continue; } const V = [0, 1, 2].map(k => m.idx[3 * L.f + k]), w3 = [1 - L.u - L.v, L.u, L.v], N = norm([0, 1, 2].map(k => V.reduce((z, c, j) => z + m.nrm[3 * c + k] * w3[j], 0))), ao = V.reduce((z, c, j) => z + m.ao[c] * w3[j], 0), strand = m.kind[4 * V[0]] === 0;
-      r += dot(N, [-e[1], e[0], 0]); g += N[2]; b += strand ? 0.55 + 0.45 * ao : 0.5 * ao; }
-    const k = 4 * (y * w + x), n = S * S; data[k] = Math.round(127.5 + 127.5 * clamp(r / n, -1, 1)); data[k + 1] = Math.round(127.5 + 127.5 * clamp(g / n, -1, 1)); data[k + 2] = Math.round(255 * clamp(b / n)); data[k + 3] = 255;
-  } return { nrm: { w, h, data }, q: 0.95 };
+  const body = shaded(F, core(F, 3000), 2.6, 80, coil(F, 2, 4, 2)), N = NETS.map(([c, r]) => net(F, body, c, r)), T = tails(F, 4, 5);
+  const grow = (m, at) => { m.from = at ? Float64Array.from(m.pos, (_, k) => at[k % 3]) : Float64Array.from(m.pos); m.fromN = Float32Array.from(m.nrm); return m; }, near = F.light(F.merge([N[0], ...T]), { reach: 2.2, rays: 80, thick: 1, bvh: F.bvh([body, ...T]) }), n = N[0].pos.length; near.ao.set(N[0].ao); near.sun.set(N[0].sun); near.thick.set(N[0].thick);
+  grow(near); let o = n; for (const t of T) { const q = t.pos.slice(0, 3); for (let k = 0; k < t.pos.length; k++) near.from[o + k] = q[k % 3]; o += t.pos.length; } return [near, ...N.map(m => grow(m))];
 }
 // ---- the links as numbers for the set, 17 a piece: four points of a bent line, a direction to count the turn from, how far
 // round from it the wide groove looks at the start (radians) and how much it turns in all; and what it is: 0 a link from disc to disc, 1 the bare stretch, 2 the gene's own way
@@ -58,17 +40,17 @@ function eased(p0, t0, p3, t3, o) {
     const c = c0 + 0.1 * L + 0.9 * hit; if (!best || c < best.c) best = { c, P };
   } return best.P;
 }
-function links(T = chain(), whole = true, only = null) {
+function links(T = chain(), whole = true, only = null, by = []) {
   const out = [], put = (P, N, w0, turn, kind) => { const r = v => +v.toFixed(2); out.push(...P.flat().map(r), ...N.map(v => +v.toFixed(3)), +(((w0 % TAU) + TAU) % TAU).toFixed(3), +turn.toFixed(3), kind); }, IN = wound(HOLD), GO = wound(ON - HOLD), wide = f => add(mul(f.N, Math.cos(f.w)), mul(f.B, Math.sin(f.w))), VI = wide(IN), VO = wide(GO);
-  const hubs = T.S.map(s => add(s.at, quatRot(s.q, mul(HUB, s.k))));
+  const hubs = [...T.S, ...by].map(s => add(s.at, quatRot(s.q, mul(HUB, s.k))));
   // carried along the line without turning: how far round the wide groove has to come to meet the next bead's
-  for (const l of only ? [only] : T.L) {
+  for (const l of only ? [only] : whole ? T.L.slice(1) : T.L) {   // (the chain's first link is another's: the gene goes on to `more`, and those to the chain)
     // (it runs on for some letters round each disc: a disc as a net ends just inside where its thread comes on)
     const on = (i, f, way) => { const s = T.S[i], q = add(s.at, quatRot(s.q, mul(f.p, s.k))); return [q, mul(quatRot(s.q, f.T), -way)]; };
-    const to = (p, q) => norm(sub(q, p)), A = l.a >= 0 ? on(l.a, GO, -1) : [l.P[0], to(l.P[0], l.P[1])], Z = l.b >= 0 ? on(l.b, IN, 1) : [l.P[3], to(l.P[3], l.P[2])], n = 24, P = eased(...A, ...Z, hubs), pt = i => bez(P, i / n), t = i => norm(sub(bez(P, Math.min(1, i / n + 0.01)), bez(P, Math.max(0, i / n - 0.01)))); let N = norm(mad([0.3, 1, 0.2], t(0), -dot([0.3, 1, 0.2], t(0)))), L = 0; const N0 = N; for (let i = 1; i <= n; i++) { N = norm(mad(N, t(i), -dot(N, t(i)))); L += dist(pt(i), pt(i - 1)); }
-    const a = l.a >= 0 ? quatRot(T.S[l.a].q, VO) : l.a === -2 ? [0, 1, 0] : wide(gene(SEND)), b = l.b >= 0 ? quatRot(T.S[l.b].q, VI) : l.b === -2 ? [0, 1, 0] : wide(gene(FIRST)), ang = (v, F_, T_) => Math.atan2(dot(v, cross(T_, F_)), dot(v, F_)), w0 = ang(a, N0, t(0)), w1 = ang(b, N, t(n)), pure = L / RISE * W; let turn = w1 - w0; turn += TAU * Math.round((pure - turn) / TAU); put(P, N0, w0, turn, whole && l.b === -1 ? 5 : 0);
+    const to = (p, q) => norm(sub(q, p)), A = on(l.a, GO, -1), Z = l.b >= 0 ? on(l.b, IN, 1) : [l.P[3], to(l.P[3], l.P[2])], n = 24, P = eased(...A, ...Z, hubs), pt = i => bez(P, i / n), t = i => norm(sub(bez(P, Math.min(1, i / n + 0.01)), bez(P, Math.max(0, i / n - 0.01)))); let N = norm(mad([0.3, 1, 0.2], t(0), -dot([0.3, 1, 0.2], t(0)))), L = 0; const N0 = N; for (let i = 1; i <= n; i++) { N = norm(mad(N, t(i), -dot(N, t(i)))); L += dist(pt(i), pt(i - 1)); }
+    const a = quatRot(T.S[l.a].q, VO), b = l.b >= 0 ? quatRot(T.S[l.b].q, VI) : wide(gene(FIRST)), ang = (v, F_, T_) => Math.atan2(dot(v, cross(T_, F_)), dot(v, F_)), w0 = ang(a, N0, t(0)), w1 = ang(b, N, t(n)), pure = L / RISE * W; let turn = w1 - w0; turn += TAU * Math.round((pure - turn) / TAU); put(P, N0, w0, turn, whole && l.b === -1 ? 5 : 0);
   }
-  if (!whole || only) return out;
+  if (!whole || only) return out; out.push(...links(more(), false, null, T.S));
   // the gene's own way in pieces of some 14 letters
   const own = (s0, s1, kind) => { const n = Math.max(1, Math.round((s1 - s0) / 14)); for (let i = 0; i < n; i++) { const a = s0 + (s1 - s0) * i / n, b = s0 + (s1 - s0) * (i + 1) / n, f = thread(a), g = thread(b), h = (b - a) * RISE / 3; put([f.p, mad(f.p, f.T, h), mad(g.p, g.T, -h), g.p], f.N, phase(a), phase(b) - phase(a), kind); } };
   own(D.bare[0], D.bare[1], 1); own(S0 + ON, WAY.IN, 2); own(WAY.OUT, SEND, 4); own(FIRST, LEFT.s1 - ON, 5);
@@ -83,9 +65,10 @@ function proofs() {
   const wind = S => { let w = 0; const k = [...Array(ON + 1)].map((_, i) => home(S, D.path(S.back ? S.s1 - i : S.s0 + i).p)), ax = norm(D.crystal.axis), f = p => { const d = sub(p, HUB); return mad(d, ax, -dot(d, ax)); }; for (let i = 0; i < ON; i++) { const a = f(k[i]), b = f(k[i + 1]); w += Math.atan2(dot(cross(a, b), ax), dot(a, b)); } return { turns: w / TAU, rise: dot(sub(k[ON], k[0]), ax) }; };
   for (const [n, S] of [['right', RIGHT], ['left', LEFT]]) { const q = wind(S); note(q.turns * q.rise < 0 && Math.abs(q.turns) > 1.5 && Math.abs(q.turns) < 1.85, `round the ${n} spool the thread goes ${Math.abs(q.turns).toFixed(2)} turns, left-handed`); }
   let wrong = 0; for (let s = D.bare[0]; s <= D.bare[1]; s++) if (PAIR[PAIR[letter(s)]] !== letter(s)) wrong++; note(!wrong && SEQ.length === 800, `${D.bare[1] - D.bare[0] + 1} letters spelt with their partners, ${wrong} wrong`);
-  { const mid = s => P(s, 0), a = mid(0); let n = 9, w = 9; for (let s = -12; s <= 12; s += 0.05) { const d = dist(a, P(s, 1)); if (s > 0) n = Math.min(n, d); else w = Math.min(w, d); } const [lo, hi] = [Math.min(n, w), Math.max(n, w)]; note(lo > 1.05 && lo < 1.35 && hi > 1.65 && hi < 2, `from strand to strand ${lo.toFixed(2)} nm over the narrow groove and ${hi.toFixed(2)} over the wide one (their breadth 0.66)`); }
+  { const mid = s => P(s, 0), a = mid(0); let n = 9, w = 9; for (let s = -12; s <= 12; s += 0.05) { const d = dist(a, P(s, 1)); if (s > 0) n = Math.min(n, d); else w = Math.min(w, d); } const [lo, hi] = [Math.min(n, w), Math.max(n, w)]; note(lo > 1.05 && lo < 1.35 && hi > 1.65 && hi < 2, `from strand to strand ${lo.toFixed(2)} nm over the narrow groove and ${hi.toFixed(2)} over the wide one (their breadth 0.68)`); }
   const wide = s => { const f = gene(s); return add(mul(f.N, Math.cos(f.w)), mul(f.B, Math.sin(f.w))); }, y = wide(0), eye = norm([0, 1.944, 3.333]); note(dot(y, eye) > 0.9, `the first copied letter (${letter(0)} with ${PAIR[letter(0)]}) turns its wide side to you (${(Math.acos(Math.min(1, dot(y, eye))) / D2R).toFixed(0)} degrees off)`);
   { const turn = v => { const a = (8 * (7.3 + 8.4) - 121.6) * D2R, c = Math.cos(a), k = Math.sin(a); return [c * v[0] + k * v[2], v[1], -k * v[0] + c * v[2]]; }, e = [0, Math.sin(55 * D2R), Math.cos(55 * D2R)], o = Math.acos(Math.min(1, dot(turn(y), e))) / D2R, h = turn(thread(0).T), up = [0, Math.cos(55 * D2R), -Math.sin(55 * D2R)], lean = Math.abs(Math.atan2(dot(h, up), Math.abs(h[0]))) / D2R; note(o < 30 && lean < 12, `and to a page's eye (${o.toFixed(0)} degrees off), where the helix lies across, ${lean.toFixed(0)} degrees from level`); }
+  note(RING[9] < 0.3 && RING[10] < 0.3, `round a bead the thread is a plain screw: its middle is at most ${RING[9].toFixed(2)} nm off the crystal's, its turn ${(RING[10] / D2R).toFixed(0)} degrees`);
   return [...out, ...cloudProofs()];
 }
 // the thread from the last bead to the left spool, letter by letter (carved near you as the gene's is): the link's own line and turn, then the last letters before the spool
@@ -104,16 +87,18 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
   // every bead in the order in which the chain strings them (the nucleus lays its strands along them: nucleus-chrom.mjs); the two beside the bare stretch last
   'dna.spool': {
     mat: { family: 'dry', crowd: false }, close: { px: 420, seat: 1.39, Z: -7.6 }, facets: 100,
-    levels: [{ tris: 10800, px: 260 }, { tris: 400, px: 260 }, { tris: 170, px: 160 }, { tris: 66, px: 55 }, { tris: 24, px: 8 }],
-    seen: ['eight proteins, each a lobe of its own, creases between them', 'nearly two turns of the thread in its groove, left-handed', 'both strands and the steps between them', 'its two ends apart on one side', 'short tails'],
+    levels: [{ tris: 800, px: 340 }, { tris: 290, px: 250 }, { tris: 145, px: 175 }],
+    seen: ['one body, a rounded disc of broad soft lobes', 'the bed the thread lies in, all the way round', 'ten short soft tails'],
     build(F) {
-      const T = chain(), r = rng(21), own = k => { const v = 0.89 + 0.11 * r(), w = r() - 0.5; return [v * (1 + 0.1 * Math.min(0, w)), v * (0.97 - 0.05 * r()), v * (1 - 0.14 * Math.max(0, w))].map(x => Math.min(1, x * k)); };
-      const all = [...T.S.map((s, i) => ({ p: s.at, q: s.q, s: s.k, make: (i * 3 + Math.floor(3 * r())) % 4 })), { p: LEFT.at, q: LEFT.q, s: 1, make: 0 }, { p: RIGHT.at, q: RIGHT.q, s: 1, make: 0 }];
-      return { ...beads(F), crowds: { 'dna.spools': F.crowd(all.map((s, i) => ({ p: s.p, q: s.q, s: s.s, tint: i < T.S.length ? own(1) : [1, 0.97, 0.95], ao: 1 - s.make / 4 })), { of: 'dna.spool' }),
-        'dna.over': F.crowd(over().S.map((s, i) => ({ p: s.at, q: s.q, s: s.k, tint: own(1), ao: 1 - (i * 3 + Math.floor(3 * r())) % 4 / 4 })), { of: 'dna.spool' }) }, anchors: { 'dna.links': links(), 'dna.over.links': links(over(), false) }, checks: proofs() };
+      const T = chain(), r = rng(21), own = k => { const v = 0.89 + 0.11 * r(), w = r() - 0.5; return [v * (1 + 0.1 * Math.min(0, w)), v * (0.97 - 0.05 * r()), v * (1 - 0.14 * Math.max(0, w))].map(x => Math.min(1, x * k)); }, crowd = L => F.crowd(L.map(s => ({ p: s.at, q: s.q, s: s.k, tint: s.own ? [1, 0.97, 0.95] : own(1), ao: 1 })), { of: 'dna.spool' });
+      return { mesh: beads(F), morph: false, crowds: { 'dna.spools': crowd([...T.S, { ...LEFT, k: 1, own: true }, { ...RIGHT, k: 1, own: true }]), 'dna.over': crowd(over().S), 'dna.more': crowd(more().S.slice(0, -1)) },
+        // (dna.frame: a bead's middle, its front and its axis; dna.far: clusters of WINDOW beads cut out of the chain: a place, a turn, the first of them, a tone)
+        anchors: { 'dna.links': links(), 'dna.over.links': links(over(), false), 'dna.round': RING.slice(0, 9).map(v => +v.toFixed(5)), 'dna.frame': [...HUB, ...EX, ...EY, ...AX].map(v => +v.toFixed(5)), 'dna.far': [WINDOW, ...far().flatMap(c => [...c.p.map(v => Math.round(v)), ...c.q.map(v => +v.toFixed(3)), c.i, +c.tone.toFixed(2)])] }, checks: proofs() };
     },
   },
-  'dna.skin': { build: F => skins(F) },   // (what the four nets wear: a picture of their own, since it takes as long again)
+  // (the pictures are models of their own, since they take as long again)
+  'dna.bead': { build: F => ({ maps: { 'dna.bead': { col: cards(F, shaded(F, F.merge([core(F, 3000), ...coil(F, 2, 8, 2, 5)]), 2.4, 64)), q: 0.92 } } }) },
+  'dna.cord': { build: F => ({ maps: { 'dna.cord': cordPicture(F) } }) },
   'dna.reader': {
     mat: { family: 'dry' }, close: { px: 380, seat: 1.39, Z: -7.6 }, facets: 100,
     levels: [{ tris: 10800, px: 215 }, { tris: 3000, px: 70 }, { tris: 760, px: 30 }, { tris: 92, px: 10 }],
@@ -122,15 +107,10 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
   },
   // the double helix, two turns of it, laid end to end along the bare stretch by sets/helix.js; px: how wide the thread is
   'dna.turn': {
-    mat: { family: 'gloss', crowd: false }, close: { px: 1330, seat: 1.39, Z: -8.4 }, facets: 100, closed: undefined,
-    levels: [{ tris: 9000, px: 225 }, { tris: 2250, px: 115 }, { tris: 940, px: 33 }],
+    mat: { family: 'dry', crowd: false }, close: { px: 1330, seat: 1.39, Z: -8.4 }, facets: 100, closed: undefined,
+    levels: [{ tris: 9300, px: 225 }, { tris: 3000, px: 125 }, { tris: 1400, px: 33 }],
     seen: ['two smooth ribbons, one long light along each', 'a wide and a narrow groove', 'letters as thick slabs, a spiral stair, the two of a pair meeting past the middle', 'it turns to the right'],
-    build: F => ({ mesh: turns(F), maps: { 'dna.cord': cordPicture(F) }, crowds: { 'dna.turns': F.crowd(stand(tail()).map(t => ({ p: t.p, s: t.s, q: [0, 0, 0, 1] })), { of: 'dna.turn' }) }, anchors: { 'dna.way': wayNumbers(tail()) } }),
-  },
-  'dna.clump': {
-    build(F) {
-      const m = shaded(F, F.merge([core(F, 700, 0, 0.24), ...cordOf(F, 0.6, 4)]), 2.6, 40); for (let i = 0; i < m.ao.length; i++) m.ao[i] = openly(m.kind[4 * i], m.ao[i]);
-      return { maps: { 'dna.clumps': { ...sheet(F, m), q: 0.86 } }, anchors: { 'dna.far': clumps().flatMap(c => [...c.p.map(v => Math.round(v)), +c.k.toFixed(2), c.pic, +c.roll.toFixed(2), +c.tone.toFixed(2), +c.way.toFixed(2)]) } }; },
+    build: F => ({ mesh: turns(F), crowds: { 'dna.turns': F.crowd(stand(tail()).map(t => ({ p: t.p, s: t.s, q: [0, 0, 0, 1] })), { of: 'dna.turn' }) }, anchors: { 'dna.way': wayNumbers(tail()), 'dna.tail': [TAIL0] } }),
   },
 } };
 // ---- the shapes out of the three files: node packages/dive3/src/models/dna.mjs --pdb <folder> writes dna-shapes.mjs ------------
@@ -171,4 +151,3 @@ ${Object.keys(S).map(k => `${k}: ${wrap(JSON.stringify(S[k]))}`).join(',\n')},
 };
 `); console.log('wrote dna-shapes.mjs');
 }
-void joinUp; void mix; void mix3; void smooth; void lin; void quatInv; void AX;

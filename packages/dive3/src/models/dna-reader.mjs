@@ -2,10 +2,9 @@
 // residue, reduced in dna-shapes.mjs), laid on the gene's own thread. Its proteins are its residues grown together, so its skin
 // is knobbly as a protein's is. The thread goes in at one end of its cleft and out at the other; in the middle the two
 // strands stand apart, on the one a copy is spelt, which leaves as a thin single strand with its letters on it.
-import { SHAPES } from './dna-shapes.mjs';
-import { LIE, RD, RAT, RDIR, MID, WAY, thread, phase, letter } from './dna-way.mjs';
+import { LIE, RD, RAT, RDIR, MID, WAY, thread, phase } from './dna-way.mjs';
 import { ribbon, letters, rowsOf, CREAM, LETTER, HALF, DEEP } from './dna-carve.mjs';
-import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, lin, noise3, fbm } from '../../../../tools/forms/math.mjs';
+import { D2R, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, lin, noise3, fbm } from '../../../../tools/forms/math.mjs';
 
 const EYE = norm([0, 1.944, 3.333]);
 export const HOLD = (() => { const o = norm(mad(EYE, RDIR, -dot(EYE, RDIR))), up = cross(RDIR, o), s = up[1] < 0 ? -1 : 1; return { o, up: mul(up, s), at: (b, u, z) => add(RAT, mad(mad(mul(RDIR, b), mul(up, s), u), o, z)) }; })();   // (along the thread, up on your picture, towards you)
@@ -61,4 +60,3 @@ export function reader(F) {
   const L = [[fine, ...held(F, 1.2, 6, 2), ...copied(F, 6, 70, 1)], [mid, ...held(F, 0.7, 4, 2), ...copied(F, 4, 34, 0)], [...protein(F, [420], 0.62, 0.42, 1.7, 0.45), ...held(F, 0.3, 3, 2).filter(m => m.kind[0] === 0), ...copied(F, 3, 12, 0)], protein(F, [90], 0.9, 0.42, 2.6, 0.6)].map(l => F.merge(l));
   L.forEach((m, i) => { F.light(m, { reach: i < 2 ? 3.4 : 5, rays: 44, thick: 3, skin: 0.05 }); }); return L.map(m => F.moved(m, p => sub(p, RAT)));
 }
-void SHAPES; void TAU; void letter;

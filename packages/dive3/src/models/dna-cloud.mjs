@@ -3,9 +3,9 @@
 // 2017) it is a disordered chain, not a coil: folds of three to eight beads, two stacks of up to four discs face to face that the
 // links cross between, and open runs of single beads. It stands on every side of you: the only free places are the hollow
 // round the bare stretch and the way your eyes (the seat's and the page's) come down to it. Further out clumps stand as
-// pictures (dna-cards.mjs); their places are given here too.
-import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, rng, noise3, quatRot, quatInv, quatBasis, quatMul, quatAxis, onb } from '../../../../tools/forms/math.mjs';
-import { thread, SEND, FIRST, RIGHT, LEFT, D, WAY } from './dna-way.mjs';
+// pieces of the same chain (`far`).
+import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, rng, noise3, quatRot, quatInv, quatBasis, quatMul, quatAxis, quatRandom, onb } from '../../../../tools/forms/math.mjs';
+import { thread, FIRST, RIGHT, LEFT, D, WAS, WAY } from './dna-way.mjs';
 import { wound, ON, AX, HUB, EX } from './dna-bead.mjs';
 
 export const REACH = 245, SEATDIR = norm([0, 1.944, 3.333]), PAGEDIR = [0, Math.sin(55 * D2R), Math.cos(55 * D2R)];
@@ -20,6 +20,7 @@ const free = (p, r) => { const l = len(p), up = smooth(-6, 14, p[1] + 0.35 * p[2
 const poseOf = (d, a) => { const x = norm(d), z = norm(mad(a, x, -dot(a, x))), q = quatBasis(x, cross(z, x), z), q0 = quatBasis(EX, cross(AX, EX), AX); return quatMul(q, quatInv(q0)); };
 const IN = wound(0), GO = wound(ON);
 export const ends = s => ({ p0: add(s.at, quatRot(s.q, mul(IN.p, s.k))), t0: quatRot(s.q, IN.T), p1: add(s.at, quatRot(s.q, mul(GO.p, s.k))), t1: quatRot(s.q, GO.T) });
+const endsAt = (s, k) => { const f = wound(k); return { p0: add(s.at, quatRot(s.q, mul(f.p, s.k))), t0: quatRot(s.q, f.T) }; };
 export const bez = (P, t) => { const u = 1 - t; return add(add(mul(P[0], u * u * u), mul(P[1], 3 * u * u * t)), add(mul(P[2], 3 * u * t * t), mul(P[3], t * t * t))); };
 export const joinUp = (p0, t0, p3, t3) => { const l = dist(p0, p3), h = Math.max(0.36 * l, Math.min(6, 0.6 * l)); return [p0, mad(p0, t0, h), mad(p3, t3, -h), p3]; };
 const strain = P => { let l = 0, b = 0, o = null, d0 = null; for (let i = 0; i <= 8; i++) { const p = bez(P, i / 8); if (o) { const d = sub(p, o), n = len(d); l += n; if (d0) b += Math.acos(clamp(dot(d, d0) / (n * len(d0)), -1, 1)); d0 = d; } o = p; } return { l, b }; };
@@ -41,7 +42,7 @@ function weave(above = false) {
   const r = rng(above ? 43 : 41), thick = noise3(57), apart = l => (above ? 20 + 0.24 * l : 24 + 0.33 * l), C = [];   // (closer together here, wide apart there: patches some 70 nm wide)
   const room = p => apart(len(p)) * mix(0.76, 1.6, smooth(-0.35, 0.4, thick(p[0] / 62, p[1] / 62, p[2] / 62)));
   for (let n = 0; n < 60000; n++) { const u = r() * 2 - 1, a = r() * TAU, l = 40 + (REACH - 52) * r(), s = Math.sqrt(1 - u * u), p = [l * s * Math.cos(a), l * u, l * s * Math.sin(a)]; if (open(p, 11) && C.every(q => dist(p, q) > (room(p) + room(q)) / 2)) C.push(p); }
-  const far = a => mul([Math.sin(a) * Math.cos(1.05), Math.sin(1.05), Math.cos(a) * Math.cos(1.05)], REACH + 12), from = above ? far(0) : WAY.P[WAY.P.length - 1], begin = above ? { p1: from, t1: [1, 0, 0] } : { p1: from, t1: WAY.T[WAY.T.length - 1] }, left = above ? { p: from, T: [1, 0, 0] } : thread(FIRST), to = mad(left.p, left.T, -24), P = [from, ...C, to];
+  const far = a => mul([Math.sin(a) * Math.cos(1.05), Math.sin(1.05), Math.cos(a) * Math.cos(1.05)], REACH + 12), from = above ? far(0) : WAS.P[WAS.P.length - 1], begin = above ? { p1: from, t1: [1, 0, 0] } : { p1: from, t1: WAS.T[WAS.T.length - 1] }, left = above ? { p: from, T: [1, 0, 0] } : thread(FIRST), to = mad(left.p, left.T, -24), P = [from, ...C, to];
   // (a step that would cross the hollow or the way of the eyes counts for much more)
   const cost = (a, b) => { const l = dist(a, b); let k = 0; for (let i = 1; i < 6; i++) if (!open(mix3(a, b, i / 6), 7)) k++; return l * (1 + 0.004 * l) + 60 * k; }, N = P.length, M = P.map(a => P.map(b => cost(a, b)));
   let R = [0]; const had = new Set([0, N - 1]); while (R.length < N - 1) { const o = R[R.length - 1]; let b = -1; for (let i = 0; i < N; i++) if (!had.has(i) && (b < 0 || M[o][i] < M[o][b])) b = i; had.add(b); R.push(b); } R.push(N - 1);
@@ -50,7 +51,7 @@ function weave(above = false) {
   const keep = s => { const b = ballsOf(s), k = key(b[0]).join(), l = cell.get(k); if (l) l.push(b); else cell.set(k, [b]); B.push(b); return s; };
   // the two beside the bare stretch stand already; so do the reader and the thread it holds, as balls of their own
   for (const q of [RIGHT, LEFT]) { const s = { at: q.at, q: q.q, k: 1 }; const b = ballsOf(s), k = key(b[0]).join(); cell.set(k, [...(cell.get(k) || []), b]); }
-  for (let s = 200; s <= SEND; s += 14) { const p = thread(s).p, b = [p, ...Array(8).fill(p)], k = key(p).join(); cell.set(k, [...(cell.get(k) || []), b]); }
+  for (let s = 200; s <= WAS.END; s += 14) { const p = thread(s, WAS).p, b = [p, ...Array(8).fill(p)], k = key(p).join(); cell.set(k, [...(cell.get(k) || []), b]); }
   if (above) for (const s of main.S) { const b = ballsOf(s), k = key(b[0]).join(); cell.set(k, [...(cell.get(k) || []), b]); }
   const rand = () => { const z = r() * 2 - 1, a = r() * TAU, s = Math.sqrt(1 - z * z); return [s * Math.cos(a), z, s * Math.sin(a)]; };
   // one bead more after `last` at about p, its front towards d, its axis about a: of the many ways round it can stand, the one whose link bends least
@@ -91,23 +92,32 @@ function weave(above = false) {
   return { S, L, folds: C.length };
 }
 
-// ---- the clumps further out: a place, a size, which picture; closer together near the ball, over it and round it, up to 900 nm
-export const clumps = (() => { let T = null; return () => T || (T = strew()); })();
+// ---- three beads more, by hand: from the gene's own far end (its way goes on out of the reader to the left, NEXT) back to the chain, so
+// that no end hangs in the open. The last of the list is the chain's own first
+const MORE = [{ at: [-58.96, 2.32, -19.49], q: [-0.4881, -0.3931, -0.4924, 0.6039], k: 1 }, { at: [-61.83, -10.83, -39.49], q: [-0.1321, -0.6241, -0.748, 0.1831], k: 0.98 }, { at: [-54.81, -36.21, -28.61], q: [-0.5766, 0.5237, 0.1788, 0.6011], k: 1.02 }].map(s => { const l = Math.hypot(...s.q); return { ...s, q: s.q.map(v => v / l) }; });
+export const more = () => { const S = [...MORE, chain().S[0]]; return { S, L: [0, 1, 2].map(a => { const e = ends(S[a]), f = ends(S[a + 1]); return { P: joinUp(e.p1, e.t1, f.p0, f.t0), a, b: a + 1 }; }) }; };
+// ---- further out the same chain again, in clusters of thirteen beads that lie close together (WINDOW), each cut out of the chain and turned
+// some other way: real beads, not a picture of them. They stand in groups with holes between, up to 620 nm out, never in the way of your eyes
+export const WINDOW = 13;
+export const windows = (() => { let L = null; return () => {
+  if (L) return L; const T = chain(), c = T.S.map(s => add(s.at, quatRot(s.q, HUB))), all = []; for (let i = 2; i + WINDOW < c.length - 2; i += 3) { const P = c.slice(i, i + WINDOW), m = mul(P.reduce(add), 1 / WINDOW); all.push({ i, m, far: Math.max(...P.map(p => dist(p, m))) }); }
+  all.sort((a, b) => a.far - b.far); L = []; for (const w of all) if (L.length < 9 && L.every(q => Math.abs(q.i - w.i) > WINDOW)) L.push(w); return L; }; })();
+export const far = (() => { let T = null; return () => T || (T = strew()); })();
 function strew() {
-  const r = rng(97), out = [], bands = [[190, 250, 170, 1], [250, 340, 420, 1.1], [340, 580, 440, 2.1], [580, 900, 560, 2.6]];
-  for (const [a, b, n, k] of bands) for (let i = 0, had = 0; i < 40 * n && had < n; i++) {
-    const u = r() * 2 - 1, w = r() * TAU, s = Math.sqrt(1 - u * u), l = Math.cbrt(a ** 3 + (b ** 3 - a ** 3) * r()), p = [l * s * Math.cos(w), l * u, l * s * Math.sin(w)], way = offWay(p); if (way < 26 * D2R + Math.asin(26 * k / l)) continue;
-    if (out.some(q => dist(q.p, p) < 24 * (q.k + k) / 2 * 1.15)) continue; had++; out.push({ p, k: k * (0.9 + 0.2 * r()), pic: Math.floor(8 * r()), roll: r() * TAU, tone: r(), way });
-  }
-  return out;
+  const r = rng(97), W = windows(), thick = noise3(83), out = [];
+  for (let n = 0; n < 9000 && out.length < CLUSTERS; n++) {
+    const u = r() * 2 - 1, w = r() * TAU, s = Math.sqrt(1 - u * u), l = Math.cbrt(262 ** 3 + (620 ** 3 - 262 ** 3) * r() ** 1.5), p = [l * s * Math.cos(w), l * u, l * s * Math.sin(w)], way = offWay(p); if (way < 24 * D2R + Math.asin(34 / l)) continue;
+    if (thick(p[0] / 190, p[1] / 190, p[2] / 190) < -0.12) continue; const i = Math.floor(W.length * r()); if (out.some(q => dist(q.p, p) < (W[i].far + W[q.w].far) * 0.96)) continue; out.push({ p, w: i, i: W[i].i, q: quatRandom(r), tone: r() });
+  } return out;
 }
+const CLUSTERS = 130;
 export const proofs = () => {
   const out = [], note = (ok, say) => out.push({ ok, say }), T = chain(); let gap = 0, bent = 0, long = 0, near = 1e9, way = 1e9, faced = 0, beside = 0;
   for (const l of T.L) { const g = strain(l.P); bent = Math.max(bent, g.b); long = Math.max(long, g.l); const a = l.a >= 0 ? ends(T.S[l.a]) : null, b = l.b >= 0 ? ends(T.S[l.b]) : null; gap = Math.max(gap, a ? dist(a.p1, l.P[0]) : 0, b ? dist(b.p0, l.P[3]) : 0); }
   const c = T.S.map(s => add(s.at, quatRot(s.q, HUB))), x = T.S.map(s => quatRot(s.q, AX)); for (let i = 0; i < c.length; i++) { if (c[i][0] > -36 || offStage(c[i]) > 38) near = Math.min(near, offStage(c[i])); else beside++; way = Math.min(way, offWay(c[i])); if (c.some((p, j) => j !== i && dist(p, c[i]) < 7.6 && Math.abs(dot(x[i], x[j])) > 0.8)) faced++; }
   note(gap < 1e-6, `one chain: ${T.S.length} beads in ${T.folds} folds, ${T.L.length} links, each from thread to thread (the longest ${long.toFixed(0)} nm)`);
+  { const S = more(), P = thread(WAY.END), e = endsAt(S.S[0], 9); const g = dist(P.p, e.p0), hit = S.S.slice(0, 3).some(s => T.S.some(o => touch(ballsOf(s), ballsOf(o)))); note(g < 0.05 && dot(P.T, e.t0) > 0.999 && !hit, `the gene goes on out of the reader to a bead of its own (${g.toFixed(3)} nm off its thread) and by two more back into the chain`); }
   note(near > 38 && beside < 3 && way > 20 * D2R, `the hollow is free to ${near.toFixed(0)} nm (but for ${beside} beside the left spool, where the chain comes in), the way of the eyes to ${(way / D2R).toFixed(0)} degrees`);
   { const O = over(); let w = 9, g = 0; for (const s of O.S) w = Math.min(w, fromSeat(add(s.at, quatRot(s.q, HUB)))); for (const l of O.L) g = Math.max(g, strain(l.P).l); const e = O.L[O.L.length - 1]; note(e.b === 0 && O.S.length > 20 && w > 24 * D2R, `one strand more goes over your head (around you only), a loop: ${O.S.length} beads in ${O.folds} folds, never nearer the way of your eyes than ${(w / D2R).toFixed(0)} degrees, its longest link ${g.toFixed(0)} nm`); }
   note(faced > 0.25 * c.length, `${faced} beads lie face to face with a neighbour`); return out;
 };
-void quatInv;

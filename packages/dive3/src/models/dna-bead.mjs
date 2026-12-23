@@ -1,12 +1,13 @@
 // The DNA of "All the way in 3", third part: the bead, a nucleosome. Its shape is measured (PDB 1KX5, Davey and others 2002,
 // reduced in dna-shapes.mjs): eight histones as one carved body with a crease wherever two of them meet, 138 letters of the
 // thread round it, 1.65 turns to the left, ten short tails. Places in the crystal's own frame, nanometres from its middle.
-// Near you the bead is that body itself (`hero`). Everywhere else it is a net laid on it, 32 x 16 squares down to 7 x 3,
-// and what the net is too coarse for is in one picture all its levels share: `skin` lays both.
+// The two beads beside the bare stretch are that body itself with the thread carved round it (`hero`). The others near you are
+// a net laid on the body, and the thread round it is a band that faces you, as every other thread there (`RING`).
+// Further off a bead is a picture: `cards`, seen from 64 sides.
 import { SHAPES } from './dna-shapes.mjs';
-import { cordR, ribbon, inner, letters, rowsOf, CREAM } from './dna-carve.mjs';
+import { ribbon, letters, rowsOf } from './dna-carve.mjs';
 import { RIGHT, D, home, phase, letter } from './dna-way.mjs';
-import { TAU, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, lin, noise3, fbm, quatRot, quatInv, onb } from '../../../../tools/forms/math.mjs';
+import { TAU, add, sub, mul, mad, dot, cross, len, dist, norm, mix, clamp, smooth, lin, quatRot, quatInv } from '../../../../tools/forms/math.mjs';
 
 export const ON = 138, S0 = RIGHT.s0;
 const rq = quatInv(RIGHT.q);
@@ -17,111 +18,67 @@ export const HUB = (() => { const l = [...Array(91)].map((_, i) => wound(ON * i 
 const flat_ = v => mad(v, AX, -dot(v, AX));
 // (the side where the thread comes on and leaves: the bead's front)
 export const EX = norm(flat_(sub(mul(add(wound(0).p, wound(ON).p), 0.5), HUB))), EY = cross(AX, EX);
-export const HISTONE = { H3: lin('#ab7c73'), H4: lin('#a0746c'), H2A: lin('#b89178'), H2B: lin('#ad8874') };   // muted, warm: rose clay the inner pair, sand the outer
+export const HISTONE = { H3: lin('#a5726a'), H4: lin('#946b6f'), H2A: lin('#b88b74'), H2B: lin('#a97f68') };   // muted, warm: rose clay, the outer pairs a little nearer sand
 
-// ---- the eight proteins. As points: two or three a residue; `odd` 1, 2 .. another bead of the same make, its points pushed about
-const wander = seed => { const n = [0, 1, 2].map(i => noise3(seed * 31 + i)); return p => n.map(f => f(p[0] * 0.42 + 5, p[1] * 0.42, p[2] * 0.42)); };
-export function proteins(odd = 0) {
-  const w = wander(odd + 3), o = []; SHAPES.histones.forEach((h, j) => { const c = [0, 0, 0], n = h.p.length / 4; for (let i = 0; i < h.p.length; i += 4) for (let k = 0; k < 3; k++) c[k] += h.p[i + k] / n;
-    const g = odd ? 1 + 0.12 * Math.sin(odd * 2.1 + j * 1.7) : 1; for (let i = 0; i < h.p.length; i += 4) { let p = h.p.slice(i, i + 3); if (odd) { p = mad(c, sub(p, c), g); const d = w(p); p = [0, 1, 2].map(k => p[k] + 0.42 * d[k]); } o.push({ p, r: 0.27 * h.p[i + 3], j, kind: h.kind }); } }); return o;
+// The thread round the body as nine numbers, for sets/chromatin.js, which bends one band a bead with them: it runs so nearly round a circle,
+// evenly down and evenly turning, that a plain screw lies within 0.25 nm of it. In the frame EX, EY, AX from HUB: the circle's middle (2) and
+// radius, from which angle to which (letters HELD to ON - HELD: the links bring the ends), the height at angle 0 and what an angle adds, how far
+// round from straight outwards the wide groove looks at angle 0, and what an angle adds; then how far off it is (nm, radians)
+export const HELD = 6, RING = (() => {
+  const K = Array.from({ length: ON - 2 * HELD + 1 }, (_, i) => HELD + i), P = K.map(k => { const f = wound(k), d = sub(f.p, HUB); return { f, x: dot(d, EX), y: dot(d, EY), h: dot(d, AX) }; });
+  let A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], b = [0, 0, 0]; for (const p of P) { const v = [p.x, p.y, 1], z = p.x * p.x + p.y * p.y; v.forEach((a, i) => { b[i] += a * z; v.forEach((c, j) => { A[i][j] += a * c; }); }); }
+  const D3 = m => dot(m[0], cross(m[1], m[2])), [u, v, w] = [0, 1, 2].map(c => D3(A.map((r, i) => r.map((q, j) => (j === c ? b[i] : q)))) / D3(A)), cx = u / 2, cy = v / 2, R = Math.sqrt(w + cx * cx + cy * cy);
+  const on = (q, was) => { let o = q; while (was !== null && o < was) o += TAU; return o; }; let a = null, g = null; for (const p of P) { a = p.a = on(Math.atan2(p.y - cy, p.x - cx), a); const n = add(mul(EX, Math.cos(p.a)), mul(EY, Math.sin(p.a))), o = norm(mad(n, p.f.T, -dot(n, p.f.T))), t = cross(p.f.T, o), e = add(mul(p.f.N, Math.cos(p.f.w)), mul(p.f.B, Math.sin(p.f.w))); g = p.g = on(Math.atan2(dot(e, t), dot(e, o)), g); }
+  const line = (x, y) => { const n = P.length, mx = P.reduce((s, p) => s + p[x], 0) / n, my = P.reduce((s, p) => s + p[y], 0) / n, k = P.reduce((s, p) => s + (p[x] - mx) * (p[y] - my), 0) / P.reduce((s, p) => s + (p[x] - mx) ** 2, 0); return [my - k * mx, k]; }, H = line('a', 'h'), G = line('a', 'g');
+  return [cx, cy, R, P[0].a, P[P.length - 1].a, ...H, ...G, Math.max(...P.map(p => Math.hypot(Math.hypot(p.x - cx, p.y - cy) - R, H[0] + H[1] * p.a - p.h))), Math.max(...P.map(p => Math.abs(G[0] + G[1] * p.a - p.g)))];
+})();
+
+// ---- the eight proteins, as points: two or three a residue
+export const proteins = () => SHAPES.histones.flatMap((h, j) => Array.from({ length: h.p.length / 4 }, (_, i) => ({ p: h.p.slice(4 * i, 4 * i + 3), r: 0.27 * h.p[4 * i + 3], j })));
+// the body: all eight in one skin, soft and broad, held in a rounded disc 7 nm wide and 5.6 tall; no wider than the thread leaves room for, and the thread lies in it as in a bed:
+// what it takes up is cut out, so the two touch all the way round. Between two proteins the skin is a little darker
+export function core(F, tris, cell = 0.2) {
+  const A = proteins(), out = p => { const d = sub(p, HUB); return len(flat_(d)); }, T = Array.from({ length: ON + 9 }, (_, i) => wound(i - 4).p);
+  const near = p => { let b = 1e9; for (const t of T) { const d = (t[0] - p[0]) ** 2 + (t[1] - p[1]) ** 2 + (t[2] - p[2]) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
+  const fill = F.custom((x, y, z) => { const p = [x, y, z], a = out(p) - 2.1, b = Math.abs(dot(sub(p, HUB), AX)) - 1.1; return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - 0.7; }, HUB, 5.5);
+  const all = F.diff(0.12, F.inter(0.5, F.union(0.3, ...[0, 1, 2, 3, 4, 5, 6, 7].map(j => F.atoms(A.filter(a => a.j === j).map(({ p, r }) => ({ p, r })), { sigma: 0.55, iso: 2.4 })), fill), F.custom((x, y, z) => { const p = [x, y, z], h = Math.abs(dot(sub(p, HUB), AX)); return 2.9 * (((out(p) / 3.6) ** 2.5 + (h / 2.8) ** 2.5) ** 0.4 - 1); }, HUB, 5.5)), F.custom((x, y, z) => near([x, y, z]) - BED, HUB, 7, undefined, 1.6));
+  const m = F.decimate(F.surface(all, { cell, lip: 4 }), tris);
+  const G = new Map(), key = p => p.map(v => Math.floor(v / 1.6)).join(); for (const a of A) { const k = key(a.p), l = G.get(k); if (l) l.push(a); else G.set(k, [a]); }
+  const who = p => { const s = new Float64Array(8), c = p.map(v => Math.floor(v / 1.6)); for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const a of G.get([c[0] + x, c[1] + y, c[2] + z].join()) || []) s[a.j] += Math.exp(-(dist(a.p, p) ** 2) / 0.8); return s; };
+  return F.paint(m, p => { const s = who(p), all = s.reduce((a, b) => a + b, 0) || 1, col = [0, 0, 0]; let a = 0, b = 0; s.forEach((v, j) => { const c = HISTONE[SHAPES.histones[j].kind], k = v / all * (j > 3 ? 1.05 : 0.95); for (let e = 0; e < 3; e++) col[e] += c[e] * k; if (v > a) { b = a; a = v; } else if (v > b) b = v; }); return { col: mul(all > 1 ? HISTONE.H3 : col, mix(0.66, 1, smooth(0, 0.6, (a - b) / (a + b || 1)))), rough: 0.85, wet: 0, part: 3, grain: 7, strength: 0 }; });
 }
-// the body: all eight in one skin, knobbly by the residue; where two of them meet the skin runs down into a crease
-export function core(F, tris, odd = 0, cell = 0.17) {
-  const A = proteins(odd), solid = F.atoms(A.map(({ p, r }) => ({ p, r })), { sigma: 0.3, iso: 1.3 });
-  let m = F.surface(solid, { cell, lip: 4 });
-  const G = new Map(), key = p => p.map(v => Math.floor(v / 1.2)).join(); for (const a of A) { const k = key(a.p), l = G.get(k); if (l) l.push(a); else G.set(k, [a]); }
-  const who = p => { const s = new Float64Array(8), c = p.map(v => Math.floor(v / 1.2)); for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const a of G.get([c[0] + x, c[1] + y, c[2] + z].join()) || []) s[a.j] += Math.exp(-(dist(a.p, p) ** 2) / 0.35); let a = 0, b = -1; for (let i = 1; i < 8; i++) if (s[i] > s[a]) { b = a; a = i; } else if (b < 0 || s[i] > s[b]) b = i; const t = s[a] + s[b] || 1; return [a, clamp((s[a] - s[b]) / t)]; };
-  const n = m.pos.length / 3, own = new Uint8Array(n), edge = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const p = [m.pos[3 * i], m.pos[3 * i + 1], m.pos[3 * i + 2]], [a, e] = who(p); own[i] = a; edge[i] = e; const d = 0.3 * Math.exp(-((e / 0.34) ** 2)); for (let k = 0; k < 3; k++) m.pos[3 * i + k] -= m.nrm[3 * i + k] * d; }
-  m = F.normals(m) || m; m = F.decimate(m, tris); const quiver = noise3(5 + odd);
-  return F.paint(m, p => { const [a, e] = who(p), c = HISTONE[SHAPES.histones[a].kind], v = (0.93 + 0.14 * (0.5 + 0.5 * fbm(quiver, 0.8 * p[0], 0.8 * p[1], 0.8 * p[2], 3))) * mix(0.62, 1, smooth(0, 0.4, e)) * (a > 3 ? 1.05 : 0.95); return { col: mul(c, v), rough: 0.8, wet: 0, part: 3, grain: 7, strength: 3 }; });
-}
-// another bead of the same make: the same body, its lobes pushed about, no two the same way (0.5 nm at most)
-export const strayed = (F, m, odd) => { if (!odd) return m; const w = wander(odd + 3); return F.moved(m, p => { const d = w(p); return [0, 1, 2].map(k => p[k] + 0.6 * d[k]); }); };
-// ---- the ten tails: thick where they leave the body, thin at the end, none further out than 7.4 nm
-const evened = (P, n) => { let q = P; for (let i = 0; i < n; i++) q = q.map((p, j) => (j && j < q.length - 1 ? mul(add(add(q[j - 1], mul(p, 2)), q[j + 1]), 0.25) : p)); return q; };
-export function tails(F, sides, step, odd = 0) {
+const BED = 1.02;   // (how far from the thread's own middle the body's bed lies, nm)
+// ---- the ten tails: soft curves, thick where they leave the body and thin at the end. Where a tail begins is the crystal's; from there
+// it comes out between the rounds of the thread, turns, and lies along them
+export function tails(F, sides, rows) {
   return SHAPES.tails.map((t, i) => {
-    let P = []; for (let j = 0; j < t.p.length; j += 3) P.push(t.p.slice(j, j + 3));
-    P = P.slice(0, Math.max(5, Math.round(P.length * (0.62 - 0.12 * ((i + odd) % 3))))).map(p => { const d = sub(p, HUB), z = dot(d, AX), r = flat_(d), l = len(r) || 1, R = l > 5.2 ? 5.2 + 2.2 * (1 - Math.exp(-(l - 5.2) / 2.2)) : l; return add(HUB, add(mul(r, R / l), mul(AX, clamp(z, -3.6, 3.6)))); });
-    P.unshift(mad(P[0], norm(sub(HUB, P[0])), 1)); const Q = evened(evened(P, 6).flatMap((p, j, q) => (j ? [mix3(q[j - 1], p, 0.5), p] : [p])), 5), L = Q.slice(1).reduce((l, p, k) => l + dist(p, Q[k]), 0);
-    return F.paint(F.sweep(Q, { sides, rows: Math.max(3, Math.round(L / step)), section: u => 0.22 + 0.24 * (1 - u) ** 2, taper: [0, 0.24] }), () => ({ col: mul(HISTONE[t.kind], 0.95), rough: 0.8, wet: 0, part: 4, grain: 7, strength: 3 }));
+    const a = t.p.slice(0, 3), n = t.p.length / 3, m = t.p.slice(3 * Math.floor(0.45 * n), 3 * Math.floor(0.45 * n) + 3), off = norm(sub(a, HUB)), way = norm(sub(m, a)), side = norm(cross(off, i & 1 ? AX : mul(AX, -1))), along = norm(add(mad(way, off, -dot(way, off)), mul(side, 0.9))), up = norm(cross(off, along)), long = 3 + 1.3 * ((i * 7) % 5) / 4;
+    const Q = Array.from({ length: 17 }, (_, k) => { const u = k / 16, w = 1.9 * u, r = long / 1.9; return add(add(a, mul(off, -0.7 + r * Math.sin(Math.min(w, 1.57)) * 0.62 - 0.35 * u * u)), add(mul(along, r * (1 - Math.cos(w)) * 0.95), mul(up, 0.42 * Math.sin(4.4 * u + i) * u))); });
+    return F.paint(F.sweep(Q, { sides, rows, section: u => 0.17 + 0.36 * (1 - u) ** 1.3, taper: [0, 0.16] }), () => ({ col: mul(HISTONE[t.kind], 1.02), rough: 0.85, wet: 0, part: 4, grain: 7, strength: 0 }));
   });
 }
-// ---- the thread round it. per: rows a letter, sides, lv the letters' own level
-export const coil = (F, per, sides, lv, seq) => [ribbon(F, wound, 0, rowsOf(-0.6, ON + 0.6, per), sides), ribbon(F, wound, 1, rowsOf(-0.6, ON + 0.6, per), sides), ...letters(F, wound, Array.from({ length: ON }, (_, k) => k + 0.5), lv, seq || (k => letter(Math.floor(S0 + k))))];
-// the same without its letters, for the pictures
-export const cordOf = (F, per, sides) => [ribbon(F, wound, 0, rowsOf(-0.6, ON + 0.6, per), sides), ribbon(F, wound, 1, rowsOf(-0.6, ON + 0.6, per), sides), inner(F, wound, rowsOf(-0.6, ON + 0.6, per / 2), 8)];
-// what the bead itself grows out of when it takes over from its picture: the thread out of a round cord, the tails out of the body
-export function grown(m) {
-  const A = Array.from({ length: 4 * ON + 9 }, (_, j) => wound(j / 4 - 1)), n = m.pos.length / 3; m.from = Float64Array.from(m.pos); m.fromN = Float32Array.from(m.nrm);
-  for (let i = 0; i < n; i++) {
-    const kind = m.kind[4 * i], p = [m.pos[3 * i], m.pos[3 * i + 1], m.pos[3 * i + 2]]; if (kind === 4) { m.from.set(add(HUB, mul(sub(p, HUB), 0.5)), 3 * i); continue; } if (kind > 2) continue;
-    let a = A[0], b = 1e9; for (const f of A) { const d = (f.p[0] - p[0]) ** 2 + (f.p[1] - p[1]) ** 2 + (f.p[2] - p[2]) ** 2; if (d < b) { b = d; a = f; } }
-    const d = sub(p, a.p), z = dot(d, a.T), r = mad(d, a.T, -z), l = len(r) || 1, e = mul(r, 1 / l); m.from.set(add(mad(a.p, a.T, z), mul(e, cordR(kind, l))), 3 * i); if (kind === 0) m.fromN.set(dot(e, [m.nrm[3 * i], m.nrm[3 * i + 1], m.nrm[3 * i + 2]]) < 0 ? mul(e, -1) : e, 3 * i);
-  } return m;
-}
-export const shaded = (F, m, reach = 2.6, rays = 96) => F.light(m, { reach, rays, thick: 2 });
+// ---- the thread round it, carved. per: rings a letter, sides, lv the letters' own level
+// (cut: that many letters shorter at both ends: in a picture the links bring them, chromatin.js)
+export const coil = (F, per, sides, lv, cut = 0) => [...[0, 1].map(i => ribbon(F, wound, i, rowsOf(cut - 0.6, ON + 0.6 - cut, per), sides, { even: per < 2 })), ...letters(F, wound, Array.from({ length: ON - 2 * cut }, (_, k) => cut + k + 0.5), lv, k => letter(Math.floor(S0 + k)))];
+export const shaded = (F, m, reach = 2.6, rays = 96, with_ = []) => F.light(m, { reach, rays, thick: 1, ...(with_.length ? { bvh: F.bvh([m, ...with_]) } : {}) });
 
-// ---- the net ----------------------------------------------------------------------------------------------------------------
+// ---- the body as a net ------------------------------------------------------------------------------------------------------
 // A place on it: a round the bead (0..1 from the front), v from the middle of its upper face over the rim to the middle of the
 // lower one (0..1). The shape it is laid from: a flat drum with rounded rims
-const RF = 3.3, HF = 1.25, RR = 1.5, FACE = RF, TURNED = RR * Math.PI / 2, WALL = 2 * HF, ALL = 2 * FACE + 2 * TURNED + WALL;
+const RF = 1.5, HF = 0.9, RR = 1.8, TURNED = RR * Math.PI / 2, WALL = 2 * HF, ALL = 2 * RF + 2 * TURNED + WALL;
 function drum(a, v) {
   const x = v * ALL, w = a * TAU, e = add(mul(EX, Math.cos(w)), mul(EY, Math.sin(w))); let r, h, t;
-  if (x < FACE) { r = x; h = HF; t = 0; } else if (x < FACE + TURNED) { r = RF; h = HF; t = (x - FACE) / RR; } else if (x < FACE + TURNED + WALL) { r = RF; h = HF - (x - FACE - TURNED); t = Math.PI / 2; } else if (x < ALL - FACE) { r = RF; h = -HF; t = Math.PI / 2 + (x - FACE - TURNED - WALL) / RR; } else { r = ALL - x; h = -HF; t = Math.PI; }
-  // (the faces' normals lean outwards a little, so that a coarse net is lit as a round body is)
-  const n = norm(add(mul(e, Math.sin(t)), mul(AX, Math.cos(t)))); return { p: add(HUB, add(mul(e, r), mul(AX, h))), n, t: cross(AX, e), e };
+  if (x < RF) { r = x; h = HF; t = 0; } else if (x < RF + TURNED) { r = RF; h = HF; t = (x - RF) / RR; } else if (x < RF + TURNED + WALL) { r = RF; h = HF - (x - RF - TURNED); t = Math.PI / 2; } else if (x < ALL - RF) { r = RF; h = -HF; t = Math.PI / 2 + (x - RF - TURNED - WALL) / RR; } else { r = ALL - x; h = -HF; t = Math.PI; }
+  return { p: add(HUB, add(mul(e, r), mul(AX, h))), n: norm(add(mul(e, Math.sin(t)), mul(AX, Math.cos(t)))) };
 }
-// where the net meets the bead: along its normal from outside, or where nothing stands there (never on a whole bead) the drum
-export function lay(F, bead) {
-  const B = F.bvh([bead]), L = B.last;
-  return (a, v) => { const d = drum(a, v), o = mad(d.p, d.n, 7), t = B.ray(o[0], o[1], o[2], -d.n[0], -d.n[1], -d.n[2], 8.6, false); return { d, h: t < 8.6 ? { t, f: L.f, u: L.u, v: L.v } : null }; };
-}
-// what the net is laid on: the body, evened out, and the thread as a plain round cord
-export function hull(F, odd = 0) {
-  const A = proteins(odd), body = F.surface(F.atoms(A.map(({ p, r }) => ({ p, r })), { sigma: 0.62, iso: 2.1 }), { cell: 0.3, lip: 4 });
-  const cord = F.loft({ rows: rowsOf(-0.6, ON + 0.6, 0.5).map(k => (k + 0.6) / (ON + 1.2)), sides: 12, at: (t, w) => { const f = wound(t * (ON + 1.2) - 0.6); return mad(mad(f.p, f.N, 1.0 * Math.cos(w)), f.B, 1.0 * Math.sin(w)); }, caps: [1, 1] });
-  F.paint(body, () => ({ col: [1, 1, 1], rough: 1, wet: 0, part: 3, grain: 7, strength: 0 })); F.paint(cord, () => ({ col: [1, 1, 1], rough: 1, wet: 0, part: 0, grain: 7, strength: 0 })); return F.merge([body, cord]);
-}
-export const NETS = [[22, 10], [14, 7], [8, 5], [6, 3]];
-const VS = { 10: [0, .15, .255, .34, .42, .5, .58, .66, .745, .85, 1], 7: [0, .165, .29, .42, .58, .71, .835, 1], 5: [0, .22, .4, .6, .78, 1], 3: [0, .29, .71, 1] };
-export function net(F, at, cols, rows, fat = 1) {
-  const V = VS[rows], pos = [], nrm = [], tan = [], uv = [], idx = [], ao = [], w = cols + 1;
-  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
-    const pole = j === 0 || j === rows, a = pole ? (i + 0.5) / cols : i / cols, { d, h } = at(pole ? 0 : a % 1, V[j]); let p = h ? mad(d.p, d.n, 7 - h.t) : d.p; if (pole) { const q = [0, 0.25, 0.5, 0.75].map(b => { const { d: e, h: g } = at(b, j ? 0.985 : 0.015); return dot(sub(mad(e.p, e.n, g ? 7 - g.t : 0), HUB), AX); }); p = mad(HUB, AX, q.reduce((s, x) => s + x) / 4); }
-    if (fat !== 1) { const r = flat_(sub(p, HUB)); p = add(p, mul(r, fat - 1)); }
-    pos.push(...p); nrm.push(...d.n); const e = drum(a, V[j]); tan.push(...e.t); uv.push(Math.min(1, a), V[j]); ao.push(1);
-  }
-  const way = (a, b, c) => { const P = k => pos.slice(3 * k, 3 * k + 3), g = cross(sub(P(b), P(a)), sub(P(c), P(a))); return dot(g, nrm.slice(3 * a, 3 * a + 3)); }, mid = Math.floor(rows / 2) * w, turn = way(mid, mid + 1, mid + w) < 0;
+// NETS: squares round it and from face to face; VS: where its rings stand (the rim twice: it is what is seen between two rounds of the thread)
+export const NETS = [[20, 8], [14, 6]], VS = { 8: [0, .15, .27, .38, .5, .62, .73, .85, 1], 6: [0, .22, .37, .5, .63, .78, 1] };
+export function net(F, body, cols, rows) {
+  const B = F.bvh([body]), L = B.last, V = VS[rows], pos = [], nrm = [], col = [], ao = [], idx = [], w = cols + 1, ray = (a, v) => { const d = drum(a, v), o = mad(d.p, d.n, 5), t = B.ray(o[0], o[1], o[2], -d.n[0], -d.n[1], -d.n[2], 8, false); if (!(t < 8)) return { t: 5, p: d.p, n: d.n, c: HISTONE.H3, o: 0.5 }; const I = [0, 1, 2].map(k => body.idx[3 * L.f + k]), W3 = [1 - L.u - L.v, L.u, L.v], mix_ = (A, n) => Array.from({ length: n }, (_, k) => I.reduce((s, e, j) => s + A[n * e + k] * W3[j], 0)); return { t, p: mad(o, d.n, -t), n: norm(mix_(body.nrm, 3)), c: mix_(body.col, 3), o: mix_(body.ao, 1)[0] }; };
+  // (each corner stands for the skin round it: nine rays, not one, its height too, or one that meets a lobe's top would stand out as a spike)
+  const soft = (a, v) => { const q = []; for (const x of [-0.3, 0, 0.3]) for (const y of [-0.3, 0, 0.3]) q.push(ray((a + x / cols + 1) % 1, clamp(v + y / rows, 0.001, 0.999))); const m = (k, n) => mul(q.reduce((s, e) => add(s, n ? e[k] : [e[k], 0, 0]), [0, 0, 0]), 1 / 9); const e = drum(a, v), t = q.reduce((s, h) => s + h.t, 0) / 9; return { p: mad(e.p, e.n, 5 - t), n: norm(m('n', 1)), c: m('c', 1), o: m('o', 0)[0] }; };
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const pole = j === 0 || j === rows, h = soft(pole ? 0 : (i % cols) / cols, pole ? (j ? 0.999 : 0.001) : V[j]); pos.push(...h.p); nrm.push(...h.n); col.push(...h.c); ao.push(h.o); }
+  const at = k => pos.slice(3 * k, 3 * k + 3), mid = Math.floor(rows / 2) * w, turn = dot(cross(sub(at(mid + 1), at(mid)), sub(at(mid + w), at(mid))), sub(at(mid), HUB)) < 0;
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const o = j * w + i, q = [o, o + 1, o + w, o + w + 1], out = (a, b, c) => idx.push(...(turn ? [a, c, b] : [a, b, c])); if (j) out(q[0], q[1], q[2]); if (j < rows - 1) out(q[1], q[3], q[2]); }
-  const m = F.mesh(Float64Array.from(pos), Uint32Array.from(idx), { nrm: Float32Array.from(nrm) }); m.tan = Float32Array.from(tan); m.uv = Float32Array.from(uv); m.cols = cols; m.rows = rows; m.V = V; m.paramU = uv.slice();
-  F.paint(m, () => ({ col: [1, 1, 1], rough: 0.8, wet: 0, part: 0, grain: 7, strength: 3 })); m.ao.fill(1); m.sun.fill(1); m.thick.fill(1); return m;
+  const m = F.mesh(Float64Array.from(pos), Uint32Array.from(idx), { nrm: Float32Array.from(nrm) }); F.paint(m, () => ({ rough: 0.85, wet: 0, part: 3, grain: 7, strength: 0 })); m.col.set(col); m.ao.set(ao); m.sun.fill(1); m.thick.fill(1); return m;
 }
-// a finer net's corners where they lie on the coarser one: the place on the same square of it
-export function netFrom(fine, coarse) {
-  const n = fine.pos.length / 3, w = coarse.cols + 1; fine.from = new Float64Array(3 * n); fine.fromN = Float32Array.from(fine.nrm); const P = (i, j) => { const o = 3 * (j * w + Math.min(coarse.cols, Math.max(0, i))); return [coarse.pos[o], coarse.pos[o + 1], coarse.pos[o + 2]]; };
-  for (let q = 0; q < n; q++) { if (fine.lone && fine.lone[q]) continue; const a = clamp(fine.uv[2 * q]), v = fine.uv[2 * q + 1]; let j = 0; while (j < coarse.rows - 1 && coarse.V[j + 1] < v) j++; const t = (v - coarse.V[j]) / (coarse.V[j + 1] - coarse.V[j]), x = a * coarse.cols, i = Math.min(coarse.cols - 1, Math.floor(x)), s = x - i;
-    const A = P(i, j), B = P(i + 1, j), C = P(i, j + 1), E = P(i + 1, j + 1); fine.from.set(s + t <= 1 ? add(A, add(mul(sub(B, A), s), mul(sub(C, A), t))) : add(E, add(mul(sub(C, E), 1 - s), mul(sub(B, E), 1 - t))), 3 * q); }
-  return fine;
-}
-// the picture: for every point of the net what stands there on the bead: its colour; and in the other one r, g its normal against the
-// drum's own (along the round, and along v), b how open it lies (the thread, which stands out, never as dark as the body beside it)
-export const openly = (kind, ao) => (kind < 3 ? 0.25 + 0.75 * ao : ao);
-export function skin(F, bead, w, h, turned = false) {
-  const at = lay(F, bead), nrm = new Uint8Array(4 * w * h), col = new Float32Array(3 * w * h), I = bead.idx, S = 2;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let N = [0, 0], o = 0, c = [0, 0, 0], n = 0;
-    for (let q = 0; q < S * S; q++) {
-      const a = (x + (q % S + 0.5) / S) / w, v0 = clamp((y + (Math.floor(q / S) + 0.5) / S) / h, 0.004, 0.996), { d, h: g } = at(a, turned ? 1 - v0 : v0); n++;
-      if (!g) { o += 0.5; c = add(c, HISTONE.H3); continue; }
-      const V = [0, 1, 2].map(k => I[3 * g.f + k]), W3 = [1 - g.u - g.v, g.u, g.v];
-      const M = norm([0, 1, 2].map(k => V.reduce((z, e, j) => z + bead.nrm[3 * e + k] * W3[j], 0))), B = cross(d.n, d.t); N = [N[0] + dot(M, d.t), N[1] + dot(M, B)]; const ao = V.reduce((z, e, j) => z + bead.ao[e] * W3[j], 0);
-      o += openly(bead.kind[4 * V[0]], ao); const C = [0, 1, 2].map(k => V.reduce((z, e, j) => z + bead.col[3 * e + k] * W3[j], 0));
-      c = add(c, C);
-    }
-    const k = 4 * (y * w + x); nrm[k] = Math.round(127.5 + 127.5 * clamp(N[0] / n, -1, 1)); nrm[k + 1] = Math.round(127.5 + 127.5 * clamp(N[1] / n, -1, 1)); nrm[k + 2] = Math.round(255 * clamp(o / n)); nrm[k + 3] = 255; for (let e = 0; e < 3; e++) col[3 * (y * w + x) + e] = c[e] / n;
-  }
-  return { nrm: { w, h, data: nrm }, col };
-}
-void CREAM; void onb;
