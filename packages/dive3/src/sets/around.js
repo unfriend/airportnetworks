@@ -14,7 +14,7 @@ const AROUND = (() => {
   // or isles: windows on single clumps [x, y, r, layer]; hues: how it is coloured at 0, a half and 1, as it shows in full light; own: 1 the picture's own colours, 0 a patch has one;
   // light: what comes from all round, what from the key; air: how much of the air's colour lies over it, and over what lies low; jit: how much nearer or further a patch may stand;
   // bump: how far a patch reaches against a higher neighbour; reach: how unlike that is, one patch and the next; sharp, seam: how hard a thing's edge is, how narrow the shade between two patches;
-  // mid: how many of the patches stand out first; plan: its cells lie as the model has laid them (in place of f, wide, bump and seam); rise: how open a cell lies, by how high it stands on itself
+  // mid: how many of the patches stand out first; soft: how many steps blurrier its picture is read (far things, out of focus); plan: its cells lie as the model has laid them (in place of f, wide, bump and seam); rise: how open a cell lies, by how high it stands on itself
   // (a + b y - c y y), and how unlike in colour one and the next
   const CLUMPS = [[.285, .235, .205, 0], [.7246, .5117, .205, 0], [.2227, .5928, .211, 0], [.8379, .7314, .142, 0], [.501, .7822, .185, 0], [.1611, .8623, .148, 0], [.1914, .1826, .18, 1], [.3906, .3789, .117, 1]];
   const NETS = [[.5293, .1279, .154, 1], [.627, .3232, .123, 1], [.8633, .3945, .109, 1], [.123, .4463, .111, 1], [.5918, .4951, .098, 1], [.8066, .2246, .131, 1], [.1914, .1826, .18, 1]];
@@ -23,13 +23,15 @@ const AROUND = (() => {
     cell: { map: 'around.cell', f: 4, wide: 2.97e-5, tile: 2.1, hues: ['#1f6270', '#4f9f86', '#9a8054'], own: 1, light: [.40, .58], air: [.34, .30, .45, .45], jit: .16, bump: 2.4, sharp: 6, seam: 5, mid: .5 },
     clump: { isles: CLUMPS, f: 5, full: .74, hues: ['#7c74be', '#6b80be', '#8f76b6'], own: 0, light: [.40, .84], air: [.20, .36, .45, .22], jit: .16, bump: 2.4, sharp: 9, seam: 5, mid: .5 },
     net: { isles: NETS, f: 5, full: .80, hues: ['#5f6eac', '#537db0', '#756ba8'], own: 0, light: [.38, .56], air: [.42, .32, .40, .32], jit: .18, bump: 2.4, sharp: 9, seam: 5, mid: .4 },
+    // (behind the double helix, to the end: a few great masses, some near and some deep in the air, that only grow. Nothing new comes in there: the helix is what one looks at)
+    deep: { isles: CLUMPS, f: 4, full: .74, hues: ['#5a68b4', '#4f80ba', '#7a6cb8'], own: 0, light: [.36, .70], air: [.32, .36, .95, .30], jit: .30, bump: 1.6, sharp: 5, seam: 2.2, mid: .6, soft: 2.3 },
   };
   // the shells, the outer first: look, the Z at which it has closed; ink over its light. A hole: HOLES, the shells before it (by look)
   const SHUTS = { cell: CYTO };   // (what comes in as a whole, not single things first: from Z to Z)
-  const SHELLS = [['liver', FROM], ['cell', CYTO[0]], ['clump', -5.54], ['clump', -6.71], ['clump', -6.92], ['clump', -7.14], ['net', -7.42], ['net', -7.75], ['net', -8.08], ['net', -8.4]];
+  const SHELLS = [['liver', FROM], ['cell', CYTO[0]], ['clump', -5.54], ['clump', -6.71], ['clump', -6.92], ['clump', -7.14], ['net', -7.42], ['net', -7.75], ['deep', -8.08]];
   const R0 = 8, MID = [9.6, 12.5], SHUT = 16, TALL = .60;   // (units from the focus: it comes in, its single things stand whole, from where on it closes, shut; the height over which things stand singly)
   // a family of shells, from which Z to which; the opening it leaves by: from Z to Z, how wide in the end (degrees), round which place, its lip's colour and width
-  const HOLES = [{ of: ['liver', 'cell'], z: [-5.86, -6.52], end: 140, axis: unit([-.1, .97, .2]), lip: '#6a5a9c', wide: .13, sink: .10 }, { of: ['clump', 'net'], z: [-20, -21], end: 1, axis: [0, 1, 0], lip: '#000000', wide: 1, sink: 0 }];
+  const HOLES = [{ of: ['liver', 'cell'], z: [-5.86, -6.52], end: 140, axis: unit([-.1, .97, .2]), lip: '#6a5a9c', wide: .13, sink: .10 }, { of: ['clump', 'net', 'deep'], z: [-20, -21], end: 1, axis: [0, 1, 0], lip: '#000000', wide: 1, sink: 0 }];
   let made = null, group = null, run = null, beads = null, ruler = false;
 
   const VERT = `
@@ -72,10 +74,10 @@ void main() {
 `, FRAG = lip => `
 uniform highp sampler2DArray uMap;
 uniform highp vec4 uShell, uAirs, uHole, uLip, uCut2, uSide, uRise;
-uniform highp vec3 uA, uB, uC; uniform highp float uBrim;
+uniform highp vec3 uA, uB, uC; uniform highp float uBrim, uSoft;
 varying vec4 vA, vB, vC; varying vec3 vUp, vHue, vDeep, vOff, vAir, vDir, vRoll, vPair; varying vec3 vLit;
 void main() {
-  vec4 a = texture(uMap, vA.xyz), b = texture(uMap, vB.xyz), c = texture(uMap, vC.xyz);
+  vec4 a = texture(uMap, vA.xyz, uSoft), b = texture(uMap, vB.xyz, uSoft), c = texture(uMap, vC.xyz, uSoft);
   // of the three that reach here the one that stands highest, and by how much over each of the two others
   vec3 s = vec3(a.w + vA.w, b.w + vB.w, c.w + vC.w), m = vec3(vHue.x, vDeep.x, vOff.x), e = vec3(vPair.zy, vUp.x); float top = s.x; vec2 g = s.yz;
   if (s.x < max(s.y, s.z)) { if (s.y >= s.z) { a = b; top = s.y; g = s.xz; m = vec3(vHue.y, vDeep.y, vOff.y); e = vec3(vPair.zx, vUp.y); } else { a = c; top = s.z; g = s.xy; m = vec3(vHue.z, vDeep.z, vOff.z); e = vec3(vPair.yx, vUp.z); } }
@@ -132,7 +134,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
 
   // ---- far off round the helix: the chain, bead against bead, in the hero's own pictures of it (sets/chromatin.js, dnaCards: one more draw, no program). Places in nanometres from the
   // focus; they come out of the deep small, and none passes near the eye or before the middle. Round you only
-  const CHAINS = { z: [-7.3, -8.5], many: 26, r0: 6.5, beads: [6, 15], step: 10.6 };
+  const CHAINS = { z: [-7.3, -8.25], many: 20, r0: 6.5, beads: [6, 15], step: 10.6 };
   function* chains() {
     const N = CHAINS.many, B = [], items = [], D = [], q = new THREE.Quaternion(), M = new THREE.Matrix4(), V = v => new THREE.Vector3(...v), any = () => { const y = 2 * rnd() - 1, a = 6.2832 * rnd(), w = Math.sqrt(1 - y * y); return V([w * Math.cos(a), y, w * Math.sin(a)]); }, eye = V(E).normalize();
     for (let c = 0; c < N; c++) {
@@ -154,7 +156,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
       const L = LOOK[look], fam = HOLES.findIndex(q => q.of.includes(look)), tile = L.wide ? Math.min(L.tile, Math.max(.75, L.wide / (13 * Math.pow(10, z) / 2))) : 0, geo = yield* wall(L, tile), map = L.map ? maps[L.map] || (maps[L.map] = relief(L.map)) : grain(); yield;
       // (its three colours lie on a curve: a + (b + c t) t)
       const [a, b, c] = L.hues.map(lin), B = a.map((x, k) => 4 * b[k] - 3 * x - c[k]), C = a.map((x, k) => 2 * x - 4 * b[k] + 2 * c[k]);
-      const u = { uMap: { value: map }, uShell: v4(), uGlow: { value: 0 }, uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uBrim: { value: 0 }, uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v3([L.mid, -9, L.bump]), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, L.seam], L.sharp) };
+      const u = { uMap: { value: map }, uShell: v4(), uGlow: { value: 0 }, uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uBrim: { value: 0 }, uSoft: { value: L.soft || 0 }, uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v3([L.mid, -9, L.bump]), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, L.seam], L.sharp) };
       const of = lip => D3.mat('soft', { geo, uniforms: u, vert: VERT, frag: FRAG(lip) }), plain = of(false), lip = look === HOLES[fam].of[HOLES[fam].of.length - 1] && HOLES[fam].sink ? of(true) : null;
       // (how its things meet; the liver's by the model's own numbers, which laid them)
       const N = L.plan ? FORMS.anchor(L.plan + '.look') : { bump: L.bump, slope: L.seam, hold: 0 }; if (L.plan) { u.uKeep.value.z = N.bump; u.uCut2.value.z = 0; } else u.uCut2.value.z = 1.45;
