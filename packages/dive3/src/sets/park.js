@@ -54,7 +54,7 @@ void d3Body(inout Surf s, vec3 L) {
 }
 `;
 // The wheel: aKind.x 0 goes round with it, 1 to 15 hangs from that pin, 20 stands. A thin member never gets under two pixels wide: it is
-// widened to two, and what it covers too much goes into what lies behind it (the air, or the ground where you look down).
+// widened to two, and half of what it covers too much goes into what lies behind it (the air, or the ground where you look down): all of it, and the steel is a ghost.
 const PARK_WHEEL_MOVE = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float k = vKind.x, a = uT * 0.02464; vec2 h = vec2(0.0, 34.27), r = vec2(cos(a), sin(a));
   if (k < 0.5) { vec2 d = p.xy - h; p.xy = vec2(d.x * r.x - d.y * r.y, d.x * r.y + d.y * r.x) + h; n.xy = vec2(n.x * r.x - n.y * r.y, n.x * r.y + n.y * r.x); }
@@ -62,7 +62,7 @@ const PARK_WHEEL_MOVE = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, 
   mat3 A = mat3(uCI) * mat3(modelMatrix); vec3 c = (uCI * (modelMatrix * vec4(p, 1.0))).xyz, e = (uCI * vec4(cameraPosition, 1.0)).xyz - c;
   float t = (1.0 - vBake.z) * uThickMax, w = max(1.0 * abs((viewMatrix * (uRootW * vec4(c, 1.0))).z) / (t * length(A[0]) * uPx * projectionMatrix[1][1]), 1.0);
   p += n * t * (w > 7.0 ? -1.0 : w - 1.0); float o = 1.0 - 1.0 / w, d = smoothstep(0.02, 0.20, normalize(e).y);
-  vCol.rgb = mix(vCol.rgb, vec3(0.095, 0.112, 0.060), o * d); vBake.x = mix(vBake.x, 1.0, o); vBake.z = o * (1.0 - d);
+  vCol.rgb = mix(vCol.rgb, vec3(0.095, 0.112, 0.060), o * d); vBake.x = mix(vBake.x, 1.0, o); vBake.z = 0.55 * o * (1.0 - d);
 }`;
 // (the air takes half as much of it as of what else stands so far off, until the haze closes: it is the one landmark, a dark drawing on the sky)
 const PARK_WHEEL = 'void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x * 0.42, 1.0, smoothstep(0.6, 1.0, d3Hz.x)), 1.0, s.thin); s.thin = 0.0; }\n';

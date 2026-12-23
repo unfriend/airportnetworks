@@ -1,7 +1,8 @@
 // What is built in the park and round it, in metres about the spot (x east, y up, z south): every house of the city's own map (park-plan-data.mjs), raised to its height, the
 // long blocks to the south and the station's halls among them; in the fair their roofs have its colours. And, ours, what a fair is known by from afar: the
 // tall tower with its swings, a coaster on its posts, a second, smaller wheel, round striped tents. Largest houses first, so that a draw range drops the small ones.
-import { TAU, add, mul, mad, norm, sub, cross, mix3, clamp, rng, lin, smooth, D3_SUN } from '../../../../tools/forms/math.mjs';
+import { TAU, add, mul, mad, norm, sub, cross, mix3, clamp, rng, lin, smooth } from '../../../../tools/forms/math.mjs';
+import { D3_SUN } from './park-sun.mjs';
 import { PLAN, west } from './park-map.mjs';
 import { Make } from './park-wheel.mjs';
 
