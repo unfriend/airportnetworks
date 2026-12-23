@@ -11,6 +11,12 @@
   "go": {"en": "Explore it yourself"},
   "credits": {"en": "x"},
   "tab.scenes": {"en": "Scenes"},
+  "scene.towers": {"en": "A city of slides"},
+  "scene.towers.about": {"en": "Forty towers, a lit window for every slide."},
+  "scene.city": {"en": "One slice, tile by tile"},
+  "scene.city.about": {"en": "How a slice becomes a map of districts."},
+  "scene.atlas": {"en": "29 organs"},
+  "scene.atlas.about": {"en": "Every organ as a small city."},
   "scene.wall": {"en": "The block"},
   "scene.wall.about": {"en": "A block of the bowel wall."}
  }

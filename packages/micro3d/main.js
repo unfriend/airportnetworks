@@ -306,7 +306,7 @@ void main() { vec2 c = gl_PointCoord * 2. - 1.; float d = dot(c, c); if (d > 1.)
   const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: edge(v), fragmentShader: edge(f), defines: o.defines || {}, side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; if (o.glassy) m.transparent = true; return m; };
   const solid = (set, o = {}) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s || 1 }, uOff: o.off || { value: V3([0, 0, 0]) }, ...o.own, ...o.iris, ...(o.morph ? { uMo: set.uMo } : {}), ...(o.df ? { uDf: { value: o.df } } : {}), ...(o.sway === 0 ? { uSway: { value: 0 } } : {}), ...(o.grain !== undefined ? { uGr: { value: o.grain } } : {}), ...(o.pial ? { uPial: { value: o.pial } } : {}), ...(o.fat ? { uFat: { value: o.fat } } : {}) }, { glassy: o.glassy && soft, side: o.side, defines: Object.assign(o.pial ? { PIAL: 1 } : {}, o.fat ? { FAT: 1 } : {}, o.glassy && soft ? { GLASSY: 1 } : {}, o.iris ? { IRIS: 1 } : {}, o.morph ? { MORPH: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
   const wallSolid = (set, o) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s }, uOff: { value: V3([0, 0, 0]) }, uLess: o.look.less, uSway: { value: 0 }, uDf: { value: o.df }, uGr: { value: o.grain } }, { defines: soft ? { LESS: 1, DISSOLVE: 1 } : { LESS: 1 } }));
-  const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 }, uOff: { value: V3([0, 0, 0]) }, ...o.iris, ...(o.grain !== undefined ? { uGr: { value: o.grain } } : {}) }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
+  const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 }, uOff: { value: V3([0, 0, 0]) }, ...o.iris, ...(o.sway === 0 ? { uSway: { value: 0 } } : {}), ...(o.grain !== undefined ? { uGr: { value: o.grain } } : {}) }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
   // file, kind: the molecule; arr: 16 numbers a copy (closeups.py: place 3, group, turn 4, light 4, key, phase, mark, 0); o: { nm (units a nanometre), tum }
   function mols(set, file, kind, arr, o) {
     const base = geo(file, kind), g = new THREE.InstancedBufferGeometry(), n = arr.length / 16; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); const ib = new THREE.InstancedInterleavedBuffer(arr, 16); if (o.live) ib.setUsage(THREE.DynamicDrawUsage);
@@ -508,6 +508,63 @@ vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); 
   return L;
 })();
 
+// The tiles of a slice as the blocks of a small city: a helpers file, not a set (city.js, atlas.js). Each block is one tile: on its roof the piece of the slice it was cut
+// from, or the colour of what it was found to be; its height is a mix of up to four numbers of its own.
+//   TILE.make(set, o)   o: { n, w: a tile's width, pic: [file, name], du: [a tile's part of the picture], pos (3 a tile: its middle, at the ground), uv (2: its corner in the picture),
+//                       hts (4: its heights, 0 to 1), nb (4: the same of what stands round it, for the shade), key (4: of what stands towards the light), tag (4: colour, group, number of its own 0..1, 0),
+//                       side (4: what runs along its four sides, right, down, left, up: 0 nothing, 1 a street, 2 and 3 a street of its own), pal: colours, groups }
+//   its uniforms (mesh.userData.u): uMix (how much of each height), uUp (how high 1 is), uFlat (the slab's own thickness), uStain, uDye, uMap (the colours: 0 to 1, tile by tile),
+//                       uGlow (street 1, 2, 3), uWin (lit windows on the walls), uGrp (a group: how high, how bright, how much colour, how much alone)
+const TILE = (() => {
+  // a block: its roof with a small slope round it (computers), four walls, no floor. a: 0 roof, 1 slope, 2 wall
+  function block(fine) {
+    const p = [], n = [], i = [], b = fine ? .07 : 0, quad = (a, m) => { const o = p.length / 3; for (const q of a) p.push(...q), n.push(...m); i.push(o, o + 1, o + 2, o, o + 2, o + 3); }, t = 1 - b;
+    quad([[-t, 1, t], [t, 1, t], [t, 1, -t], [-t, 1, -t]], [0, 1, 0]); const d = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    for (const [x, z] of d) { const r = (s, y, k = 1) => [x * k - z * s, y, z * k + x * s], h = fine ? -1 : 1; quad([r(1, 0), r(-1, 0), r(-1, h), r(1, h)], [x, 0, z]); if (fine) quad([r(1, -1), r(-1, -1), r(-t, 1, t), r(t, 1, t)], [x * .7, .7, z * .7]); }
+    return { p, n, i };   // (y -1: at the top, less the slope)
+  }
+  const V = `attribute vec3 iP; attribute vec2 iU; attribute vec4 iH, iN, iK, iT, iE; uniform vec4 uMix, uGrp[32]; uniform vec3 uKey; uniform float uW, uUp, uFlat, uMap, uGap; uniform vec2 uDu; varying vec2 vU, vR; varying vec3 vN, vP, vK, vY, vQ; varying vec4 vL; flat varying vec4 vT, vE, vG; ${LK.GLSL.SWAY}${LK.GLSL.HAZE}
+void main() {
+  vG = uGrp[int(iT.y + .5)]; float h = uFlat + uUp * dot(iH, uMix) * vG.x, nb = uFlat + uUp * dot(iN, uMix) * vG.x, kh = uFlat + uUp * dot(iK, uMix) * vG.x, w = uW * .5 * (1. - uGap), y = position.y < 0. ? h - .035 * uW : position.y * h; vec3 p = iP + vec3(position.x * w, y, position.z * w), n = normal;
+  vec4 mv = modelViewMatrix * vec4(p, 1.); haze(mv); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * n; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vR = position.xz; vU = iU + (position.xz * .5 + .5) * uDu; vQ = vec3(abs(normal.x) > .5 ? position.z : position.x, y / uW, h / uW); vT = iT; vE = iE;
+  float up = normal.y, open = up > .5 ? 1. - .55 * smoothstep(0., 2.2, (nb - h) / uW) : mix(.22, 1., smoothstep(-1.6, .3, (y - nb) / uW)), kv = 1. - .85 * smoothstep(0., .8, (kh - y) / uW); vL = vec4(open, open, kv, up);
+  if (vG.x < .002) gl_Position = vec4(2., 2., 2., 1.);
+}`;
+  const F = `uniform float uA, uStain, uMap, uPale; uniform vec2 uDye; uniform vec3 uGlow, uPal[14], uStr[3]; uniform vec2 uWin, uType; uniform float uT; uniform sampler2D uH, uE, uZ; varying vec2 vU, vR; varying vec3 vN, vP, vK, vY, vQ; varying vec4 vL; flat varying vec4 vT, vE, vG; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}
+float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec3 one(float k) { return k > 2.5 ? uStr[2] * uGlow.z : k > 1.5 ? uStr[1] * uGlow.y : k > .5 ? uStr[0] * uGlow.x : vec3(0.); }
+void main() {
+#ifdef DISSOLVE
+  if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
+#endif
+  vec3 V = normalize(-vP), N = normalize(vN), pal = uPal[int(vT.x + .5)]; float h = texture2D(uH, vU).r * 1.3, e = texture2D(uE, vU).r * 1.3, z = texture2D(uZ, vU).r, m = smoothstep(0., .10, uMap * vG.z * 1.12 - vT.z), wall = 1. - smoothstep(.4, .6, vL.w);
+  float off = max(vG.w, vT.x > uType.x - .5 && vT.x < uType.x + .5 ? 0. : uType.y * .90 * step(.5, uType.x));
+  vec3 dy = .50 * exp(-1.35 * (h * uDye.x * vec3(1.22, 1.62, .62) + e * uDye.y * 1.6 * vec3(.075, .56, .33))) * vec3(.93, .90, .92), pale = vec3(.36, .345, .355) * (.55 + .6 * z), top = mix(pale, dy, uStain), mean = mix(vec3(.42, .37, .44), dy, .35);
+  vec3 al = mix(mix(top, mean * .55, wall), pal * mix(.26 + .50 * z - .16 * h, .42, wall), m); al *= mix(1., .16, off);
+  vec3 c = lit(al, N, V, vK, vY, vL.x, vL.y, vL.z, .15, wall > .5 ? .35 : .25) * mix(1., .55, off);
+  // the walls' lit windows: one here and there, warm; gone before they are finer than the picture
+  if (wall > .5 && uWin.x > 0.) { vec2 g = vec2(vQ.x * 1.5 + 1.5, vQ.y * 3.2), f = fract(g), w = fwidth(g); float k = (1. - smoothstep(.25, .6, max(w.x, w.y))), r = h12(floor(g) + vT.z * 91.7), s = smoothstep(.22, .30, f.x) * smoothstep(.78, .70, f.x) * smoothstep(.25, .33, f.y) * smoothstep(.78, .70, f.y) * step(vQ.y, vQ.z - .25); c += mix(vec3(1., .62, .30), pal * 1.6, .45) * step(uWin.y, r) * s * k * uWin.x * (.4 + r) * (1. - off); }
+  // the streets: a line of light along the sides where another district begins, and its shine on the walls there
+  { vec2 a = vR; float wd = .30, w = fwidth(a.x) + fwidth(a.y); vec3 s = one(vE.x) * smoothstep(1. - wd - w, 1. - wd * .3, a.x) + one(vE.y) * smoothstep(1. - wd - w, 1. - wd * .3, a.y) + one(vE.z) * smoothstep(1. - wd - w, 1. - wd * .3, -a.x) + one(vE.w) * smoothstep(1. - wd - w, 1. - wd * .3, -a.y); c += s * (1. - .75 * off) * mix(1., .8 * exp(-(vQ.z - vQ.y) * 2.2), wall); }
+  c += pal * (vG.y + .45 * uType.y * step(.5, uType.x) * (1. - off)) * (.22 + .5 * z * (1. - wall)) * m;
+  gl_FragColor = fin(dusk(veil(c), uA), 1.);
+}`;
+  function make(set, o) {
+    const b = block(LK.hi()), g = new THREE.InstancedBufferGeometry(), P = new Float32Array(b.p); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b.n), 3)); g.setIndex(b.i); g.instanceCount = o.n;
+    for (const [k, a, w, nm] of [['iP', o.pos, 3], ['iU', o.uv, 2], ['iH', o.hts, 4], ['iN', o.nb, 4], ['iK', o.key, 4], ['iT', o.tag, 4], ['iE', o.side, 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, w));
+    const t = c => ({ value: LK.pic(o.pic[0], o.pic[1] + '_' + c) }), C = h => LK.V3(LK.rgb(h)), grp = Array.from({ length: 32 }, () => new THREE.Vector4(1, 0, 1, 0)), pal = Array.from({ length: 14 }, (_, i) => C(o.pal[i] || '#808080'));
+    const u = { uW: { value: o.w }, uDu: { value: new THREE.Vector2(...o.du) }, uMix: { value: new THREE.Vector4(1, 0, 0, 0) }, uUp: { value: 1 }, uFlat: { value: o.w * .5 }, uGap: { value: .04 }, uStain: { value: 1 }, uDye: { value: new THREE.Vector2(1, 1) }, uMap: { value: 0 }, uPale: { value: 0 }, uGlow: { value: LK.V3([0, 0, 0]) }, uStr: { value: ['#ffd9a0', '#ffb454', '#ff6a4a'].map(C) }, uWin: { value: new THREE.Vector2(0, .72) }, uType: { value: new THREE.Vector2(0, 0) }, uGrp: { value: grp }, uPal: { value: pal }, uH: t('h'), uE: t('e'), uZ: t('z'), uSway: { value: 0 } };
+    const m = LK.show(set, new THREE.Mesh(g), soft => LK.mat(set, V, F, u, { defines: soft ? { DISSOLVE: 1 } : {} })); m.name = o.name || 'tiles'; m.userData.u = u; return m;
+  }
+  // what stands round each tile and towards the light, and where another district begins: from a grid: at(x, y) the tile's number or -1; H its four heights (4 a tile); kind(i) its district; street(a, b) what runs between two districts
+  function round(n, xy, at, H, kind, street) {
+    const nb = new Float32Array(4 * n), key = new Float32Array(4 * n), side = new Float32Array(4 * n), D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    for (let i = 0; i < n; i++) { const x = xy[2 * i], y = xy[2 * i + 1]; for (let d = 0; d < 4; d++) { const j = at(x + D[d][0], y + D[d][1]); if (j < 0) continue; for (let k = 0; k < 4; k++) nb[4 * i + k] += H[4 * j + k] / 4; if (kind(j) !== kind(i)) side[4 * i + d] = street(kind(i), kind(j)); } for (const [dx, dy, w] of [[-1, 0, .4], [0, 1, .3], [-1, 1, .3]]) { const j = at(x + dx, y + dy); if (j >= 0) for (let k = 0; k < 4; k++) key[4 * i + k] += H[4 * j + k] * w; } }
+    return { nb, key, side };
+  }
+  return { make, round };
+})();
+
 // A block of the bowel's wall, cut open (data/wall.bin, src/models/wall.py): on top the inside of the bowel with the mouths of its tubes; in front on the left the soft
 // parts are gone and the tubes stand free in their net of fine vessels, and one step lower lie the pipes and nerves of the soft layer; at the foot two layers of muscle.
 //   wall_stain, wall_dye: the cut faces as a dyed slice shows them; wall_map: the districts, tile by tile; wall_age: from 20 to 70 years: only the soft layer gets
@@ -537,16 +594,158 @@ SETS.wall = function (K) {
 };
 SETS.wall.prep = () => { const h = LK.hi() ? '_hi' : ''; return LK.need('wall' + h, 'wallpic' + h) && LK.pics('wallpic' + h, ['front', 'rest'].flatMap(p => ['h', 'e', 'z', 'd'].map(c => [p + '_' + c, { near: c === 'd' }]))); };
 
+// The study's slides as a city at night: forty towers, one for each of the forty tissues, and a lit window for each of the 24,945 slides (how many each tissue has is evened out: the study's
+// numbers a tissue are not in the story). In every window stands a slice of that tower's organ (data/slides.bin, src/models/slides.py: drawn, no person's slide). From the ground up the people get older.
+//   towers_on 0 dark .. 1 every window lit, one after another; towers_age: a band of light at that age, 0 (20) .. 1 (70), towers_band how strong; towers_pick: one tower alone (1 to 40, 0 all), towers_only how much alone
+const TOWERS = { list: null };
+SETS.towers = function (K) {
+  const { clamp } = K, set = K.newSet('towers'), HI = LK.hi(), SF = HI ? 'slides_hi' : 'slides', H = LK.file(SF), G = new THREE.Group(); set.group.add(G); G.position.y = -1.15; set.uHz = { value: new THREE.Vector4(3.6, .13, .62, 0) };
+  // the forty tissues, each with its organ's picture (from the study's own list, MICRO_DATA.graph)
+  const gr = MICRO_DATA.graph, tis = []; gr.nodes.forEach(([nm, k], i) => { if (k) return; const kids = gr.edges.filter(e => e[0] === i && gr.nodes[e[1]][1] === 1).map(e => gr.nodes[e[1]][0]); (kids.length ? kids : [nm]).forEach(t => tis.push([t, H.organs.indexOf(nm)])); }); const NT = tis.length, NW = MICRO_DATA.facts.slides, each = Math.ceil(NW / NT);
+  const PW = .050, PH = .056, KIND = [[6, 6, 26], [4, 4, 39], [7, 6, 24], [3, 3, 52], [8, 5, 24], [5, 7, 26], [6, 7, 24], [5, 3, 39], [4, 2, 52]], r = K.rng(12), order = Array.from({ length: NT }, (_, i) => i); for (let i = NT - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  // where they stand: eight streets by five, the tall ones towards the middle and the back
+  const plot = []; for (let z = 0; z < 5; z++) for (let x = 0; x < 8; x++) plot.push([(x - 3.5) * .66 + (r() - .5) * .10 + (z % 2 ? .10 : -.10), (z - 2) * .70 + (r() - .5) * .10]); const rank = plot.map((p, i) => [i, Math.abs(p[0]) * .8 + p[1] * .75 + r() * 1.1]).sort((a, b) => b[1] - a[1]).map(q => q[0]), kinds = Array.from({ length: NT }, (_, i) => KIND[i % KIND.length]).sort((a, b) => a[2] - b[2] || a[0] - b[0]);
+  const iP = new Float32Array(3 * NW), iQ = new Float32Array(4 * NW), iR = new Float32Array(2 * NW), bp = [], bn = [], bc = [], bi = [], T = TOWERS.list = []; let c = 0;
+  const box = (x, y, z, w, h, d, col) => { const q = LK.rgb(col); for (const [nx, ny, nz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) { const o = bp.length / 3, ux = nz ? nz : ny ? 1 : 0, uz = nx ? -nx : 0, vy = ny ? 0 : 1, vz = ny ? -1 : 0; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { bp.push(x + (nx + ux * a) * w / 2, y + h / 2 + (ny + vy * b) * h / 2, z + (nz + uz * a + vz * b) * d / 2); bn.push(nx, ny, nz); bc.push(...q); } bi.push(o, o + 1, o + 2, o, o + 2, o + 3); } };
+  rank.forEach((pl, i) => {
+    const [a, b, f] = kinds[i], t = order[i], [x, z] = plot[pl], w = a * PW, d = b * PW, base = .10, top = base + f * PH; T[t] = { name: tis[t][0], organ: tis[t][1], x, z, w, d, top }; box(x, 0, z, w + .012, top + .012, d + .012, '#232c3b'); box(x, top + .012, z, w * .62, .05, d * .62, '#2a3445'); box(x, 0, z, w + .05, .045, d + .05, '#313c4e'); if (f > 30) box(x, top + .05, z, .010, .16, .010, '#4a5568');
+    for (let k = 0; k < each && c < NW; k++) { const per = 2 * (a + b), fl = Math.floor(k / per), s = k % per; if (fl >= f || (i >= NT * each - NW && 0)) break; if (i < NT * each - NW && k === each - 1) break; let q = s, dir = 0; if (q >= a) { q -= a; dir = 1; if (q >= b) { q -= b; dir = 2; if (q >= a) { q -= a; dir = 3; } } } const n = dir % 2 ? b : a, o = (q + .5 - n / 2) * PW, y = base + (fl + .5) * PH, e = .0075; iP.set(dir === 0 ? [x + o, y, z + d / 2 + e] : dir === 1 ? [x + w / 2 + e, y, z - o] : dir === 2 ? [x - o, y, z - d / 2 - e] : [x - w / 2 - e, y, z + o], 3 * c); iQ.set([dir, tis[t][1], r(), (fl + r()) / f], 4 * c); iR.set([t, r()], 2 * c); c++; }
+  });
+  set.windows = c; set.tissues = NT;
+  const u = { uOn: { value: 1 }, uAge: { value: new THREE.Vector2(0, 0) }, uPick: { value: new THREE.Vector2(0, 0) }, uCell: { value: new THREE.Vector4(1 / H.cols, 1 / H.rows, H.cols, 0) }, uP: { value: new THREE.Vector2(PW, PH) }, uH: { value: LK.pic(SF, 'slides_h') }, uE: { value: LK.pic(SF, 'slides_e') } };
+  const V = `attribute vec3 iP; attribute vec4 iQ; attribute vec2 iR; uniform vec2 uP; uniform vec4 uCell; varying vec2 vU, vW; varying vec3 vP; flat varying vec4 vS; ${LK.GLSL.HAZE}
+void main() { float d = iQ.x; vec3 t = d < .5 ? vec3(1., 0., 0.) : d < 1.5 ? vec3(0., 0., -1.) : d < 2.5 ? vec3(-1., 0., 0.) : vec3(0., 0., 1.); vec3 p = iP + t * position.x * uP.x + vec3(0., position.y * uP.y, 0.); vec4 mv = modelViewMatrix * vec4(p, 1.); haze(mv); gl_Position = projectionMatrix * mv; vP = mv.xyz; vW = position.xy * 2.;
+  float s = iQ.z * 8., o = iQ.y; vec2 q = position.xy; if (fract(s) > .5) q.x = -q.x; if (fract(s * .5) > .5) q.y = -q.y; if (fract(s * .25) > .5) q = q.yx; q = q / .93 * (.94 + .12 * fract(s * 7.)); vU = q; vS = vec4(iQ.zw, iR.x, o); }`;
+  const F = `uniform float uA, uOn, uT; uniform vec2 uAge, uPick; uniform vec4 uCell; uniform sampler2D uH, uE; varying vec2 vU, vW; varying vec3 vP; flat varying vec4 vS; varying float vHz; ${LK.GLSL.FIN}
+void main() {
+#ifdef DISSOLVE
+  if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
+#endif
+  vec2 q = clamp(vU, -.5, .5); float in1 = step(max(abs(vU.x), abs(vU.y)), .5), o = vS.w; vec2 uv = (vec2(mod(o, uCell.z), floor(o / uCell.z)) + .02 + .96 * (q + .5)) * uCell.xy, dx = dFdx(vU) * uCell.xy, dy = dFdy(vU) * uCell.xy;
+  float h = textureGrad(uH, uv, dx, dy).r * 1.3 * in1, e = textureGrad(uE, uv, dx, dy).r * 1.3 * in1, px = max(fwidth(vW.x), fwidth(vW.y));
+  vec3 t = exp(-(h * 1.45 * vec3(1.22, 1.62, .62) + e * 2.3 * vec3(.075, .56, .33))), lamp = mix(vec3(1.0, .90, .80), vec3(.86, .93, 1.0), fract(vS.x * 13.7));
+  float fr = smoothstep(1., 1. - .16 - px, max(abs(vW.x), abs(vW.y))), on = smoothstep(0., .02, uOn * 1.02 - vS.x), me = uPick.y > 0. && abs(vS.z + 1. - uPick.x) > .5 ? 1. - uPick.y * .90 : 1., bd = exp(-pow((vS.y - uAge.x) * 11., 2.)), k = on * me * mix(1., .10 + 2.0 * bd, uAge.y) * (.72 + .5 * fract(vS.x * 7.3));
+  float glint = .012 + .05 * smoothstep(.6, 1., fract(vS.x * 31.) ); vec3 dark = vec3(.10, .15, .24) * glint, c = mix(vec3(.006, .008, .013), mix(dark, t * t * lamp * .92, k > 1. ? 1. : k) * max(k, 1.), fr);
+  c = mix(c, vec3(.0085, .0115, .0230), vHz * .8); gl_FragColor = fin(dusk(c, uA), 1.); }`;
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iP', new THREE.InstancedBufferAttribute(iP, 3)); g.setAttribute('iQ', new THREE.InstancedBufferAttribute(iQ, 4)); g.setAttribute('iR', new THREE.InstancedBufferAttribute(iR, 2)); g.instanceCount = c;
+  const win = LK.show(set, new THREE.Mesh(g), soft => LK.mat(set, V, F, u, { defines: soft ? { DISSOLVE: 1 } : {} })); win.name = 'windows'; G.add(win);
+  const one = { iP: Float32Array.of(0, 0, 0), iD: Float32Array.of(0, 0, 1), iS: Float32Array.of(1, 1), iL: Float32Array.of(.8, .8) }, cg = LK.copyGeo({ p: bp, n: bn, c: bc, i: bi }, one), core = LK.show(set, new THREE.Mesh(cg), LK.copies(set, { grain: 0, sway: 0 })); core.name = 'towers'; G.add(core);
+  // the ground: dark, wet; the towers' light lies on it
+  { const L = Float32Array.from(T.flatMap(t => [t.x, t.z, t.w / 2, t.d / 2])), arr = Array.from({ length: NT }, (_, i) => new THREE.Vector4(...L.subarray(4 * i, 4 * i + 4))), S = [3.05, 2.05], W = 192, D = 128, px = new Uint8Array(W * D * 4); for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) { const X = ((x + .5) / W * 2 - 1) * S[0], Z = ((y + .5) / D * 2 - 1) * S[1]; let l = 0; for (const v of arr) { const a = Math.max(Math.abs(X - v.x) - v.z, 0), b = Math.max(Math.abs(Z - v.y) - v.w, 0), e = Math.hypot(a, b); l += .9 * Math.exp(-e * 13) + .25 * Math.exp(-e * 4); } px[4 * (y * W + x)] = Math.min(255, l * 120); px[4 * (y * W + x) + 3] = 255; }
+    const tx = new THREE.DataTexture(px, W, D); tx.minFilter = tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; (set.own = set.own || []).push(tx); const gg = new THREE.PlaneGeometry(2 * S[0], 2 * S[1]); gg.rotateX(-Math.PI / 2);
+    const gm = LK.show(set, new THREE.Mesh(gg), soft => LK.mat(set, `varying vec2 vU; ${LK.GLSL.HAZE} void main() { vU = vec2(uv.x, 1. - uv.y); vec4 mv = modelViewMatrix * vec4(position, 1.); haze(mv); gl_Position = projectionMatrix * mv; }`, `uniform float uA, uOn; uniform vec2 uPick, uAge; uniform sampler2D uL; varying vec2 vU; varying float vHz; ${LK.GLSL.FIN} void main() {
+#ifdef DISSOLVE
+  if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
+#endif
+  vec2 e = abs(vU * 2. - 1.); e.x = 1. - (1. - e.x) * 1.5; float l = texture2D(uL, vU).r * uOn * (1. - .7 * uPick.y) * (1. - .75 * uAge.y), r = length(max(e - .86, 0.)) / .14; if (r > 1.) discard; vec3 c = vec3(.012, .016, .026) + vec3(.62, .36, .46) * l * l * .55 + vec3(.05, .07, .11) * smoothstep(.93, .97, r); c = mix(c, vec3(.0085, .0115, .0230), vHz * .8); gl_FragColor = fin(dusk(c, uA), 1.); }`, { ...u, uL: { value: tx } }, { defines: soft ? { DISSOLVE: 1 } : {} })); gm.name = 'ground'; G.add(gm); }
+  return Object.assign(set, {
+    params: { towers_a: 0, towers_on: 1, towers_age: 0, towers_band: 0, towers_pick: 0, towers_only: 0 },
+    update(S) { u.uOn.value = clamp(S.towers_on, 0, 1); u.uAge.value.set(clamp(S.towers_age, 0, 1), clamp(S.towers_band, 0, 1)); u.uPick.value.set(Math.round(S.towers_pick), clamp(S.towers_only, 0, 1)); },
+    at: i => { const t = T[i]; return t ? [t.x, t.top - 1.15 + .14, t.z] : null; }, list: T,
+    anchors: { young: [-2.55, -.95, 1.2], old: [-2.4, 1.1, 1.0], middle: [0, 2.0, 0] },
+    cam: { default: [-26, 14, 6.4, 0, .05, 0], street: [-8, 3, 2.6, -.1, -.35, .6], close: [-20, 5, 1.05, .32, -.40, 1.35], high: [-34, 34, 6.2, 0, -.2, 0] },
+    controls: [{ key: 'age', label: 'Age', options: [['all', 'All'], ['0', '20s'], ['1', '30s'], ['2', '40s'], ['3', '50s'], ['4', '60s']] }],
+    explore(c) { const b = c.age === 'all' ? 0 : 1; return { towers_on: 1, towers_band: b, towers_age: b ? (+c.age + .5) / 5 : 0 }; },
+  });
+};
+SETS.towers.prep = () => { const f = LK.hi() ? 'slides_hi' : 'slides'; return LK.need(f) && LK.pics(f, ['h', 'e', 'z'].map(c => ['slides_' + c])); };
+
+// One slice as the computer sees it: a city of about 6,500 blocks, one a tile, as many as a slice of the study has on average (data/city.bin, src/models/city.py: the drawn slice of the bowel's wall).
+//   city_tip 0 upright (as the slice hung) .. 1 lying; city_apart: the gaps between the tiles; city_up: each block as high as what it shows by itself (how many nuclei);
+//   city_ask 0 by itself .. 1 its neighbours asked .. 2 asked many times .. 3 the districts, each a height of its own; city_map: the districts' colours; city_glow: the streets between them
+//   city_net: the plan of who touches whom, above the city; city_age: from 20 to 70 years: muscle and soft layer touch less (their street and their thread go dim)
+//   city_only 0 all, 1 to 4 one district (lining, soft layer, muscle, follicle)
+const CITY = { type: [0, 1, 2, 3, 4, 5, 2], name: ['', 'mucosa', 'submucosa', 'muscularis', 'lymphoid', '', 'serosa'] };
+SETS.city = function (K) {
+  const { clamp } = K, set = K.newSet('city'), HI = LK.hi(), PF = HI ? 'wallpic_hi' : 'wallpic', H = LK.file('city'), T8 = LK.array('city', 'tiles'), { nx, ny, n } = H, W = 3.9 / nx, G = new THREE.Group(); set.group.add(G); set.uHz = { value: new THREE.Vector4(4.5, .10, .55, 0) };
+  const at = new Int32Array(nx * ny).fill(-1), xy = new Int32Array(2 * n), pos = new Float32Array(3 * n), uv = new Float32Array(2 * n), hts = new Float32Array(4 * n), tag = new Float32Array(4 * n), D = new Uint8Array(n), r = K.rng(5), LV = [0, .62, .20, .42, .95, 0, .10];
+  let c = 0; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const q = 4 * (y * nx + x); if (!T8[q]) continue; at[y * nx + x] = c; xy[2 * c] = x; xy[2 * c + 1] = y; D[c] = T8[q]; pos.set([(x + .5) * W - 1.95, 0, (y + .5) * W - ny * W / 2], 3 * c); uv.set([x / nx, y / ny], 2 * c); const z = r(); hts.set([T8[q + 1] / 255, T8[q + 2] / 255, T8[q + 3] / 255, LV[D[c]] + (T8[q + 1] / 255 - .4) * .13 + (z - .5) * .07], 4 * c); tag.set([D[c], D[c], z, 0], 4 * c); c++; }
+  const look = (x, y) => (x < 0 || y < 0 || x >= nx || y >= ny ? -1 : at[y * nx + x]), pair = (a, b) => (a > b ? pair(b, a) : a === 2 && b === 3 ? 2 : 1), R = TILE.round(n, xy, look, hts, i => D[i], pair);
+  const m = TILE.make(set, { n, w: W, pic: [PF, 'front'], du: [1 / nx, 1 / ny], pos, uv, hts, nb: R.nb, key: R.key, tag, side: R.side, pal: TISSUE.dist }); G.add(m); const u = m.userData.u, g = u.uGrp.value;
+  // the plan: a bead over each district's middle, a thread where two of them touch, as thick as the length they share (counted from the tiles)
+  const mid = {}, len = {}; for (let i = 0; i < n; i++) { const a = mid[D[i]] || (mid[D[i]] = [0, 0, 0]); a[0] += pos[3 * i]; a[1] += pos[3 * i + 2]; a[2]++; for (const [dx, dy] of [[1, 0], [0, 1]]) { const j = look(xy[2 * i] + dx, xy[2 * i + 1] + dy); if (j >= 0 && D[j] !== D[i]) { const k = Math.min(D[i], D[j]) * 10 + Math.max(D[i], D[j]); len[k] = (len[k] || 0) + 1; } } }
+  const P = {}; for (const k in mid) P[k] = [mid[k][0] / mid[k][2], 1.02, mid[k][1] / mid[k][2]]; if (P[1]) { P[1][0] = -.35; P[2][0] = .25; P[3][0] = -.55; } if (P[6]) P[6][0] = .55;
+  const N = new THREE.Group(); G.add(N); const ks = Object.keys(P).map(Number), pal = TISSUE.dist, iP = [], iD = [], iS = [], iL = [], beads = ks.map(k => { const q = LK.show(set, new THREE.Mesh(LK.copyGeo(LK.sphere(pal[k], HI ? 14 : 9), { iP: Float32Array.from(P[k]), iD: Float32Array.of(0, 1, 0), iS: Float32Array.of(1, 1).map(() => .035 + .16 * Math.sqrt(mid[k][2] / n)), iL: Float32Array.of(1, 1) })), LK.copies(set, { grain: 0 })); N.add(q); return q; });
+  const top = Math.max(...Object.values(len)), lines = Object.keys(len).filter(k => len[k] > 3).map(k => { const a = P[Math.floor(k / 10)], b = P[k % 10], c1 = LK.rgb(pal[Math.floor(k / 10)]), c2 = LK.rgb(pal[k % 10]), t = LK.threads(set, Float32Array.from([...a, .3 + k / 100, ...b, .007 + .032 * len[k] / top, ...c1.map((v, i) => (v + c2[i]) * .5 + .12)]), { nm: 1, wag: .22, pin: 1, seg: 20, name: 'contact ' + k }); N.add(t); return [k, t, .007 + .032 * len[k] / top]; });
+  const mix = u.uMix.value;
+  return Object.assign(set, {
+    districts: ks, share: k => mid[k][2] / n, touch: len, tiles: n,
+    params: { city_a: 0, city_tip: 1, city_apart: 0, city_up: 0, city_ask: 0, city_stain: 1, city_map: 0, city_glow: 0, city_net: 0, city_age: 0, city_only: 0, city_win: 0 },
+    update(S) {
+      const q = clamp(S.city_ask, 0, 3), f = q % 1, k = Math.floor(q), up = clamp(S.city_up, 0, 1), e = f * f * (3 - 2 * f); mix.set(0, 0, 0, 0); mix.setComponent(Math.min(k, 3), 1 - e); if (k < 3) mix.setComponent(k + 1, e); u.uUp.value = .52 * up; u.uGap.value = .02 + .16 * S.city_apart * (1 - .55 * up);
+      G.rotation.x = Math.PI / 2 * (1 - S.city_tip); u.uStain.value = S.city_stain; u.uMap.value = S.city_map; const age = clamp(S.city_age, 0, 1), gl = S.city_glow; u.uGlow.value.set(1.5 * gl, 1.9 * gl * (1 - .72 * age), 0); u.uWin.value.x = S.city_win * up;
+      const on = Math.round(S.city_only), am = clamp(S.city_only, 0, 1); for (let i = 0; i < 8; i++) { const me = !on || i === on || (on === 2 && i === 6 && false); g[i].w = me ? 0 : am * .92; g[i].y = me && on ? .35 * am : 0; }
+      N.visible = S.city_net > .01; N.position.y = -.35 * (1 - S.city_net); N.scale.setScalar(Math.max(.001, S.city_net)); for (const [c, t, w] of lines) if (c === '23') t.userData.u.uLit.value = 1 - .6 * age;
+    },
+    at: k => { const p = P[k]; return p ? [p[0], p[1] * 1, p[2]] : null; },
+    anchors: { lining: [-.9, .62, -.95], soft: [.95, .32, .05], muscle: [-.9, .5, .95], follicle: P[4] ? [P[4][0], .8, P[4][2]] : [1, .8, -.2], street: [.2, .30, .62] },
+    cam: { default: [-18, 34, 4.9, 0, 0, .05], face: [0, 0, 5.4, 0, 0, 0], low: [-28, 17, 2.3, -.35, .12, .15], top: [0, 62, 4.8, 0, 0, 0], net: [-20, 24, 4.6, 0, .32, .1] },
+    controls: [{ key: 'see', label: 'Show', options: [['slice', 'Slice'], ['alone', 'Each alone'], ['asked', 'Neighbours'], ['map', 'Districts'], ['net', 'Who meets whom']] }, { key: 'only', label: 'District', options: [['0', 'All'], ['1', 'Lining'], ['2', 'Soft layer'], ['3', 'Muscle'], ['4', 'Lymph']] }],
+    explore(c) { const v = ['slice', 'alone', 'asked', 'map', 'net'].indexOf(c.see); return { city_tip: 1, city_apart: v ? 1 : .2, city_up: v ? 1 : 0, city_ask: [0, 0, 2, 3, 3][v], city_map: v > 2 ? 1 : 0, city_glow: v > 2 ? 1 : 0, city_net: v > 3 ? 1 : 0, city_only: v > 2 ? +c.only : 0, city_win: v > 2 ? 1 : .4 }; },
+  });
+};
+SETS.city.prep = () => { const f = LK.hi() ? 'wallpic_hi' : 'wallpic'; return LK.need(f, 'city') && LK.pics(f, ['h', 'e', 'z'].map(c => ['front_' + c])); };
+
+// The 29 organs, each a small city on an island of its own: a drawn slice of it as tiles (data/slides.bin, src/models/slides.py), its districts in the shares the study's map of that organ
+// shows (MICRO_DATA.figures.atlas; checked in src/test-data.mjs). They lie roughly as in the body: the head's at the back, the lowest in front.
+//   atlas_up 0 flat slices .. 1 cities; atlas_map: coloured by type of tissue; atlas_type: one type alone (1 to 10, 0 all), atlas_only how much alone; atlas_glow: the streets
+//   atlas_pick: one organ (1 to 29, 0 none), atlas_lift how much it stands out; atlas_in: how many of the islands are there (0 to 1, one after another)
+const ATLAS = {
+  rows: [['Brain', 'Pituitary', 'Minor Salivary Gland', 'Thyroid', 'Esophagus'], ['Lung', 'Heart', 'Artery', 'Breast', 'Skin', 'Spleen'], ['Stomach', 'Liver', 'Pancreas', 'Adrenal Gland', 'Kidney', 'Adipose'], ['Small Intestine', 'Colon', 'Bladder', 'Ovary', 'Fallopian Tube', 'Uterus'], ['Cervix', 'Vagina', 'Prostate', 'Testis', 'Muscle', 'Nerve']],
+  // adipose, cardiac muscle, connective, glandular, lining, lymphoid, neuronal, skeletal muscle, smooth muscle, vascular
+  pal: ['#808080', '#ffd070', '#ff3d4a', '#4fd3c4', '#b286ff', '#ff6f9f', '#a4e06a', '#6fa8ff', '#ff8f6b', '#f2703a', '#ff4f8a'], lv: [0, .16, .50, .20, .66, .86, 1.0, .58, .46, .42, .74], doms: null,
+};
+SETS.atlas = function (K) {
+  const { clamp } = K, set = K.newSet('atlas'), HI = LK.hi(), SF = HI ? 'slides_hi' : 'slides', H = LK.file(SF), T8 = LK.array(SF, 'tiles'), n = T8.length / 4, gn = H.grid, NO = H.organs.length, W = .98 / gn, G = new THREE.Group(); set.group.add(G); set.uHz = { value: new THREE.Vector4(5.2, .11, .6, 0) }; ATLAS.doms = H.doms;
+  const home = []; ATLAS.rows.forEach((row, j) => row.forEach((o, i) => { home[H.organs.indexOf(o)] = [(i - (row.length - 1) / 2) * 1.17 + (j % 2 ? .16 : -.16), .52 - .20 * j + .03 * (4 - j) * (4 - j) - .45, (j - 2) * 1.10]; }));
+  const at = new Int32Array(NO * gn * gn).fill(-1), xy = new Int32Array(2 * n), org = new Uint8Array(n), dom = new Uint8Array(n), pos = new Float32Array(3 * n), uv = new Float32Array(2 * n), hts = new Float32Array(4 * n), tag = new Float32Array(4 * n), r = K.rng(9), lift = H.doms.map(() => (r() - .5) * .14);
+  for (let i = 0; i < n; i++) { const [o, x, y, d] = T8.subarray(4 * i, 4 * i + 4), h = home[o], ty = H.doms[d][1], q = r(); at[(o * gn + y) * gn + x] = i; xy[2 * i] = x; xy[2 * i + 1] = y; org[i] = o; dom[i] = d; pos.set([h[0] + (x + .5) * W - .49, h[1], h[2] + (y + .5) * W - .49], 3 * i); uv.set([(o % H.cols + x / gn) / H.cols, (Math.floor(o / H.cols) + y / gn) / H.rows], 2 * i); hts.set([0, ATLAS.lv[ty] + lift[d] + (q - .5) * .05, 0, 0], 4 * i); tag.set([ty, o, r(), 0], 4 * i); }
+  let co = 0; const look = (x, y) => (x < 0 || y < 0 || x >= gn || y >= gn ? -1 : at[(co * gn + y) * gn + x]), A = { nb: new Float32Array(4 * n), key: new Float32Array(4 * n), side: new Float32Array(4 * n) };
+  { const q = TILE.round(n, xy, (x, y) => look(x, y), hts, i => { co = org[i]; return dom[i]; }, () => 1); Object.assign(A, q); }
+  const m = TILE.make(set, { n, w: W, pic: [SF, 'slides'], du: [1 / H.cols / gn, 1 / H.rows / gn], pos, uv, hts, nb: A.nb, key: A.key, tag, side: A.side, pal: ATLAS.pal }); G.add(m); const u = m.userData.u, g = u.uGrp.value; u.uMix.value.set(0, 1, 0, 0); u.uFlat.value = .030;
+  // the islands: a dark round plate each with a fine edge; the city's own light lies on it (one small picture of all, worked out here from the tiles)
+  const LS = 44, LW = H.cols * LS, LH = H.rows * LS, buf = new Float32Array(LW * LH * 3), PC = ATLAS.pal.map(LK.rgb), half = LS / 2, put = i => { const o = org[i], x = (o % H.cols) * LS + Math.floor((((xy[2 * i] + .5) / gn - .5) * .98 / 1.12 + .5) * LS), y = Math.floor(o / H.cols) * LS + Math.floor((((xy[2 * i + 1] + .5) / gn - .5) * .98 / 1.12 + .5) * LS), q = 3 * (y * LW + x), c = PC[H.doms[dom[i]][1]]; for (let k = 0; k < 3; k++) buf[q + k] += c[k] * (LS / gn) ** 2 * .4; }; for (let i = 0; i < n; i++) put(i);
+  { const tmp = new Float32Array(buf.length), pass = (a, b, d) => { for (let i = 0; i < b.length; i++) { let v = a[i] * .28; for (let k = 1; k < 4; k++) v += ((a[i - d * k] || 0) + (a[i + d * k] || 0)) * [.0, .18, .11, .07][k]; b[i] = v; } }; for (let k = 0; k < 3; k++) { pass(buf, tmp, 3); pass(tmp, buf, 3 * LW); } }
+  const px = new Uint8Array(LW * LH * 4); for (let i = 0; i < LW * LH; i++) { for (let k = 0; k < 3; k++) px[4 * i + k] = Math.min(255, Math.sqrt(buf[3 * i + k]) * 255); px[4 * i + 3] = 255; } const tx = new THREE.DataTexture(px, LW, LH); tx.minFilter = tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; (set.own = set.own || []).push(tx);
+  const base = LK.turned([[.985, 0], [1, -.016], [1, -.07], [.93, -.10]], HI ? 72 : 40, ['#33415a', '#6b82a6', '#1a2434', '#0c1119']), pg = new THREE.InstancedBufferGeometry(); { const p = [0, 0, 0], ix = [], S = HI ? 72 : 40; for (let k = 0; k <= S; k++) { const a = k / S * Math.PI * 2; p.push(Math.cos(a), 0, -Math.sin(a)); if (k) ix.push(0, k, k + 1); } pg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); pg.setIndex(ix); }
+  const ip = new Float32Array(4 * NO), ic = new Float32Array(2 * NO), ia = new THREE.InstancedBufferAttribute(ip, 4); ia.setUsage(THREE.DynamicDrawUsage); pg.setAttribute('iP', ia); for (let i = 0; i < NO; i++) ic.set([(i % H.cols + .5) / H.cols, (Math.floor(i / H.cols) + .5) / H.rows], 2 * i); pg.setAttribute('iC', new THREE.InstancedBufferAttribute(ic, 2)); pg.instanceCount = NO;
+  const lm = { uL: { value: tx }, uC: { value: new THREE.Vector3(1 / H.cols, 1 / H.rows, .56) }, uLt: { value: 1 } }, disc = LK.show(set, new THREE.Mesh(pg), soft => LK.mat(set, `attribute vec4 iP; attribute vec2 iC; uniform vec3 uC; varying vec2 vU, vR; varying float vD; ${LK.GLSL.HAZE} void main() { vR = position.xz; vU = iC + position.xz * .5 * uC.xy * .97; vD = iP.w; vec4 mv = modelViewMatrix * vec4(iP.xyz + position * uC.z, 1.); haze(mv); gl_Position = projectionMatrix * mv; if (iP.w < .004) gl_Position = vec4(2., 2., 2., 1.); }`, `uniform float uA, uLt; uniform sampler2D uL; varying vec2 vU, vR; varying float vHz, vD; ${LK.GLSL.FIN} void main() {
+#ifdef DISSOLVE
+  if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
+#endif
+  float r = length(vR); vec3 l = texture2D(uL, vU).rgb, c = vec3(.0065, .0090, .0155) * (1. + .8 * smoothstep(.5, 1., r)) + l * l * uLt * .40; c = mix(c, vec3(.0085, .0115, .0230), vHz); gl_FragColor = fin(dusk(c * vD, uA), 1.); }`, lm, { defines: soft ? { DISSOLVE: 1 } : {} })); disc.name = 'islands'; G.add(disc);
+  const pl = Array.from({ length: NO }, (_, i) => { const q = LK.show(set, new THREE.Mesh(LK.copyGeo(base, { iP: Float32Array.of(0, 0, 0), iD: Float32Array.of(0, 1, 0), iS: Float32Array.of(1, .56), iL: Float32Array.of(.9, .9) })), LK.copies(set, { grain: 0, sway: 0 })); q.position.set(home[i][0], home[i][1] - .004, home[i][2]); q.name = 'island'; G.add(q); return q; });
+  const order = new Uint8Array(NO); ATLAS.rows.flat().forEach((o, i) => (order[H.organs.indexOf(o)] = i)); const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  return Object.assign(set, {
+    home, organs: H.organs, doms: H.doms, share: H.share, tiles: n,
+    // in how many organs a type of tissue is found
+    count: ty => new Set(H.doms.filter(d => d[1] === ty).map(d => d[2])).size,
+    params: { atlas_a: 0, atlas_in: 1, atlas_up: 1, atlas_stain: 1, atlas_map: 1, atlas_type: 0, atlas_only: 0, atlas_glow: 0, atlas_pick: 0, atlas_lift: 0, atlas_win: 0 },
+    update(S) {
+      const up = clamp(S.atlas_up, 0, 1), pk = Math.round(S.atlas_pick) - 1, li = clamp(S.atlas_lift, 0, 1); u.uUp.value = .36 * up; u.uStain.value = S.atlas_stain; u.uMap.value = clamp(S.atlas_map, 0, 1); u.uGlow.value.set(1.5 * S.atlas_glow, 0, 0); u.uWin.value.x = S.atlas_win * up; u.uType.value.set(Math.round(S.atlas_type), clamp(S.atlas_only, 0, 1));
+      for (let i = 0; i < NO; i++) { const q = ez(S.atlas_in * (NO + 5) / 5 - order[i] / 5), me = i === pk; g[i].set(q, me ? .12 * li : 0, 1, pk >= 0 && !me ? li * .82 : 0); pl[i].visible = q > .01; pl[i].scale.setScalar(Math.max(q, .01)); ip[4 * i] = home[i][0]; ip[4 * i + 1] = home[i][1] - .002; ip[4 * i + 2] = home[i][2]; ip[4 * i + 3] = q * (pk >= 0 && !me ? 1 - .7 * li : 1); } ia.needsUpdate = true; lm.uLt.value = up * u.uMap.value * (1 - .75 * u.uType.value.y * (u.uType.value.x > 0 ? 1 : 0));
+    },
+    at: i => { const h = home[i]; return h ? [h[0], h[1] + .52, h[2]] : null; },
+    anchors: { back: [0, 1.0, -2.2], front: [0, -.5, 2.8] },
+    cam: { default: [-10, 34, 8.2, 0, -.1, .25], fly: [-24, 21, 3.6, -.7, 0, .5], right: [22, 22, 3.8, 1.2, 0, .2], top: [0, 66, 8.0, 0, 0, 0], close: [-20, 26, 2.1, 0, .1, 0] },
+    // a view of one organ
+    near: i => { const h = home[i]; return h ? [-16, 32, 2.0, h[0], h[1] + .08, h[2]] : null; },
+    controls: [{ key: 'see', label: 'Show', options: [['map', 'Tissue types'], ['slice', 'Slices'], ['street', 'Streets']] }, { key: 'type', label: 'Tissue', options: [['0', 'All'], ['3', 'Connective'], ['5', 'Lining'], ['4', 'Gland'], ['9', 'Smooth muscle'], ['7', 'Nerve'], ['6', 'Lymph']] }],
+    explore(c) { const s = c.see === 'slice', t = +c.type; return { atlas_in: 1, atlas_up: s ? 0 : 1, atlas_map: s ? 0 : 1, atlas_glow: c.see === 'street' ? 1 : 0, atlas_type: t, atlas_only: t && !s ? 1 : 0, atlas_win: s ? 0 : .6 }; },
+  });
+};
+SETS.atlas.prep = SETS.towers.prep;
+
 // ============================================================= TIMELINE ==
 // the timeline as data: src/timeline.json, pasted by the build with its fingerprint (tools/engine/SPEC.md, "The timeline as data")
 const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"The city","a":0,"b":8.6}],"start":{},"ev":[{"t":0,"on":"camera","what":"cam","set":"wall","view":"fly","spin":-26},{"t":0.4,"on":"wall","what":"show","dur":2},{"t":0.5,"on":"panel","what":"line","line":"title.h"},{"t":2,"on":"panel","what":"line","line":"title.a"},{"t":4.81,"on":"panel","what":"line","line":"title.b"},{"t":4.81,"on":"camera","what":"cam","set":"wall","view":"fly","spin":-21.2,"ease":"spin"},{"t":8.55,"on":"camera","what":"cam","set":"wall","view":"default","spin":-24}],"fp":"8d8020a1","narration":{"sync":[[0,0],[8.6,8.6]],"ends":{}}};
 
 // ================================================================= TEXT ==
 // the story's words by key and language: src/text.json, pasted by the build (tools/engine/SPEC.md, "Translations as data (T1)")
-const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"The city"},"title.h":{"en":"The living city"},"title.a":{"en":"A city."},"title.a.say":{"en":"This looks like a city."},"title.b":{"en":"Go."},"title.b.say":{"en":"You carry it with you."},"go":{"en":"Explore it yourself"},"credits":{"en":"x"},"tab.scenes":{"en":"Scenes"},"scene.wall":{"en":"The block"},"scene.wall.about":{"en":"A block of the bowel wall."}}};
+const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"The city"},"title.h":{"en":"The living city"},"title.a":{"en":"A city."},"title.a.say":{"en":"This looks like a city."},"title.b":{"en":"Go."},"title.b.say":{"en":"You carry it with you."},"go":{"en":"Explore it yourself"},"credits":{"en":"x"},"tab.scenes":{"en":"Scenes"},"scene.towers":{"en":"A city of slides"},"scene.towers.about":{"en":"Forty towers, a lit window for every slide."},"scene.city":{"en":"One slice, tile by tile"},"scene.city.about":{"en":"How a slice becomes a map of districts."},"scene.atlas":{"en":"29 organs"},"scene.atlas.about":{"en":"Every organ as a small city."},"scene.wall":{"en":"The block"},"scene.wall.about":{"en":"A block of the bowel wall."}}};
 
 // the sets, in the order the build names them (src/build.mjs), written by the build (tools/engine/SPEC.md, "One list of sets")
-const SET_ORDER = ['wall'];
+const SET_ORDER = ['wall', 'towers', 'city', 'atlas'];
 
 //#from e2_scene
 //#use head GL
