@@ -81,41 +81,6 @@ export function fromAbove(sunNear) {
   for (const t of [...L].sort((a, b) => tall(a) - tall(b))) { const tint = tintOf(t), R = t.wide / 2, h = tall(t), x = X(t.e), y = Y(t.n), a0 = t.yaw, N = R < 2.6 ? 5 : 13; for (let k = 0; k < N; k++) { const a = a0 + k * 2.39996, d = R * 0.74 * Math.sqrt((k + 0.3) / N); ball(x + d * Math.cos(a) / m, y + d * Math.sin(a) / m, h - 0.55 * R * (d / R) ** 2 - 0.4 * R, R * (N < 6 ? 0.52 : 0.34 + 0.12 * r()) / m, tint, 0.86 + 0.28 * r()); } }
   return { at(u, v) { const x = Math.min(P0.w - 1, Math.floor(u * P0.w)), y = Math.min(P0.h - 1, Math.floor(v * P0.h)), c = [0, 0, 0]; let s = 0; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const o = (y * SS + j) * W + x * SS + i; for (let k = 0; k < 3; k++) c[k] += col[3 * o + k] / (SS * SS); s += sun[o] / (SS * SS); } return [...c, s]; } };
 }
-// ---- grass from above, two tiles that repeat, as shares of the lawn's colour (a half: as it is). Both are drawn blade by blade, the deep ones first, so what is
-// dark in them is the gap between blades and what is light a tip with the sun on it: nothing in them is a bump ----
-// col: size x size x 3, linear; wide: metres the tile is; list(put): puts strokes and leaves
-class Tile {
-  constructor(size, wide, ss = 2, base = [0.16, 0.16, 0.15]) { this.size = size; this.ss = ss; this.W = size * ss; this.k = this.W / wide; this.col = new Float32Array(3 * this.W * this.W); for (let i = 0; i < this.W * this.W; i++) for (let c = 0; c < 3; c++) this.col[3 * i + c] = base[c]; }
-  dot(X, Y, t) { const { W, col } = this, o = 3 * ((((Y % W) + W) % W) * W + ((X % W) + W) % W); col[o] = t[0]; col[o + 1] = t[1]; col[o + 2] = t[2]; }
-  // a blade: from (x, y), towards a, long and wide in metres, bent; t its colour, lighter towards the tip
-  blade(x, y, a, long, wide, bend, t, root = 0.55) { const { k } = this, L = long * k, w0 = wide * k / 2, n = Math.max(2, Math.ceil(L * 1.2)); let px = x * k, py = y * k; for (let i = 0; i < n; i++) { const u = i / n, g = a + bend * u, w = w0 * (1 - u ** 2.4) + 0.35, nx = -Math.sin(g), ny = Math.cos(g); px += Math.cos(g) * L / n; py += Math.sin(g) * L / n; for (let v = -Math.ceil(w); v <= Math.ceil(w); v++) { if (Math.abs(v) > w) continue; const s = (root + (1.12 - root) * u) * (1 + 0.16 * Math.sign(nx) * v / w); this.dot(Math.round(px + nx * v), Math.round(py + ny * v), t.map(c => c * s)); } } }
-  // a clover leaf: three round leaflets, a pale chevron on each
-  clover(x, y, a, R, t) { const { k } = this, q = R * k; for (let l = 0; l < 3; l++) { const g = a + l * TAU / 3, cx = x * k + 0.62 * q * Math.cos(g), cy = y * k + 0.62 * q * Math.sin(g), m = Math.ceil(q * 0.62); for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) { const d = Math.hypot(i, j) / (q * 0.58); if (d > 1) continue; const u = (i * Math.cos(g) + j * Math.sin(g)) / q, v = Math.abs(-i * Math.sin(g) + j * Math.cos(g)) / q, pale = Math.abs(u - 0.12 + 0.5 * v) < 0.09 ? 1.35 : 1, s = (0.86 + 0.26 * d) * pale; this.dot(Math.round(cx + i), Math.round(cy + j), t.map(c => c * s)); } } }
-  // down to its size, its mean a half; flat: metres over which every place is brought to the same mean, so that no knot is found again in the next repeat
-  done(flat) { const { size, ss, W, col } = this, out = new Float32Array(3 * size * size), mean = [0, 0, 0]; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) for (let c = 0; c < 3; c++) { let s = 0; for (let j = 0; j < ss; j++) for (let i = 0; i < ss; i++) s += col[3 * ((y * ss + j) * W + x * ss + i) + c]; s /= ss * ss; out[3 * (y * size + x) + c] = s; mean[c] += s / (size * size); }
-    const q = Math.round(flat * this.k / ss / 2), n = size * size, L = new Float32Array(n), T = new Float32Array(n), B = new Float32Array(n), at = v => ((v % size) + size) % size; for (let i = 0; i < n; i++) L[i] = (out[3 * i] / mean[0] + out[3 * i + 1] / mean[1] + out[3 * i + 2] / mean[2]) / 3;
-    for (const [A, D, dx] of [[L, T, 1], [T, B, 0]]) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { let s = 0; for (let k = -q; k <= q; k++) s += dx ? A[y * size + at(x + k)] : A[at(y + k) * size + x]; D[y * size + x] = s / (2 * q + 1); }
-    for (let i = 0; i < out.length; i++) out[i] = clamp(out[i] * 0.5 / mean[i % 3] / B[Math.floor(i / 3)]); return out; }
-}
-// (a number that repeats with the tile: round two circles)
-const loop = (u, v, f, s) => { const a = u * TAU, b = v * TAU; return clamp(0.5 + 0.9 * (n3(f * Math.cos(a) + s, f * Math.sin(a), f * Math.cos(b)) + n3(f * Math.sin(b), f * Math.cos(a) + s, 5 + f * Math.sin(a)))); };
-// 16 m: tussocks of a hand to an arm's length, each a sheaf of leaves that falls open to all sides, some blue-green, some yellow, some straw; mats of clover; daisies
-let SWARD = null; const SW = { n: 512, wide: 16 };
-export function sward(e, n) { const T = swards(), k = SW.n, w = v => ((Math.floor(v * k / SW.wide) % k) + k) % k, o = 3 * (w(-n) * k + w(e)); return [T[o], T[o + 1], T[o + 2]]; }
-export function swards() {
-  if (SWARD) return SWARD; const w = SW.wide, T = new Tile(SW.n, w, 2, [0.24, 0.24, 0.23]), r = rng(414), N = 9500; for (let q = 0; q < N; q++) { const x = r() * w, y = r() * w, sp = loop(x / w, y / w, 1.9, 0) + 0.34 * (r() - 0.5), cl = loop(x / w, y / w, 2.7, 9), lift = 0.55 + 0.45 * q / N;
-    if (cl > 0.72 && r() < 0.8) { const t = [0.66, 0.84, 0.84].map(v => v * (0.42 + 0.16 * r()) * lift); for (let i = 0; i < 16; i++) T.blade(x + 0.34 * (r() - 0.5), y + 0.34 * (r() - 0.5), r() * TAU, 0.035, 0.05, 0, t.map(v => v * (0.8 + 0.5 * r())), 0.9); continue; }
-    const R = 0.07 + 0.17 * r() ** 2, dry = sp > 0.80, t = (dry ? [1.26, 1.08, 1.00] : sp > 0.52 ? [1.08, 1.05, 0.80] : sp < 0.24 ? [0.74, 0.90, 1.06] : [0.94, 1, 0.94]).map(v => v * (0.44 + 0.16 * r()) * lift), n = 7 + Math.floor(34 * R), a0 = r() * TAU; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + 0.5 * (r() - 0.5), sun = 0.80 - 0.26 * Math.cos(a); T.blade(x + 0.15 * R * Math.cos(a), y + 0.15 * R * Math.sin(a), a, R * (0.7 + 0.6 * r()), 0.016 + 0.05 * R, 0.8 * (r() - 0.5), t.map(v => v * sun * (0.9 + 0.2 * r()) * 1.28), 0.5); } }
-  for (let k = 0; k < 40; k++) { const x = r() * w, y = r() * w; if (loop(x / w, y / w, 1.9, 0) > 0.7) continue; for (let j = 0; j < 14; j++) { const a = r() * TAU, d = 0.8 * r(); T.blade(x + d * Math.cos(a), y + d * Math.sin(a), 0, 0.012, 0.022, 0, [1.35, 1.25, 1.9], 1); } }
-  return (SWARD = T.done(2.4));
-}
-// 1.3 m: the blades themselves, lying mostly one way and turning slowly, in small sheaves; clover between them
-export function turf(size = 512, wide = 1.3) {
-  const T = new Tile(size, wide, 2, [0.15, 0.16, 0.13]), r = rng(808), N = 7600, lay = (x, y) => TAU * loop(x / wide, y / wide, 0.9, 3); for (let q = 0; q < N; q++) { const x = r() * wide, y = r() * wide, lift = 0.5 + 0.5 * q / N, cl = loop(x / wide, y / wide, 1.5, 17); if (cl > 0.70 && r() < 0.42) { T.clover(x, y, r() * TAU, 0.009 + 0.007 * r(), [0.62, 0.82, 0.86].map(v => v * (0.40 + 0.20 * r()) * lift)); continue; }
-    const a0 = lay(x, y) + 1.5 * (r() - 0.5), sp = loop(x / wide, y / wide, 1.3, 40), dry = r() < 0.03, t = dry ? [1.5, 1.14, 1.0] : sp > 0.6 ? [1.05, 1.04, 0.82] : [0.92, 1, 0.95]; for (let i = 0; i < 6; i++) { const a = a0 + 1.5 * (r() - 0.5); T.blade(x + 0.012 * (r() - 0.5), y + 0.012 * (r() - 0.5), a, 0.022 + 0.045 * r(), 0.0028 + 0.0022 * r(), 1.5 * (r() - 0.5), t.map(v => v * (0.34 + 0.34 * r()) * lift), 0.45); } }
-  return T.done(0.16);
-}
-
 // ---- shadows ----
 // a square of the ground, k texels a side, the light that reaches each: shade(m, place) throws a mesh down on it
 export class Shade {

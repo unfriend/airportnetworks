@@ -9,11 +9,12 @@ import { leafPicture } from './park-leaf.mjs';
 import { plan, tree, LEVELS, KIND } from './park-tree.mjs';
 import { cards, flat, CARD, COLUMN, KEYS } from './park-card.mjs';
 import { trees, shrubs, windows, packed, tintOf, SOLO, WHEEL, AIR, WIDE, HIGH } from './park-place.mjs';
-import { ground, Shade, turf, swards, rings, steps, sward, P0, fromAbove } from './park-ground.mjs';
+import { ground, Shade, rings, steps, P0, fromAbove } from './park-ground.mjs';
+import { turf, TURF } from './park-turf.mjs';
 import { wheel } from './park-wheel.mjs';
 import { people, fromFar } from './park-folk.mjs';
 import { houses, rides } from './park-fair.mjs';
-import { sheaf, tall, daisy, growth } from './park-grass.mjs';
+import { sheaf, tall, daisy, growth, bed } from './park-grass.mjs';
 
 // (the shaders' own text stands in the sets that draw these; a model alone is shown with the same)
 const SETS = ['park', 'picnic'].map(f => fs.readFileSync(new URL(`../sets/${f}.js`, import.meta.url), 'utf8')).join('\n'), text = k => { const m = new RegExp(`const ${k} = \`([\\s\\S]*?)\`;`).exec(SETS); return m ? m[1] : ''; };
@@ -22,19 +23,19 @@ const KINDS = { a: ['chestnut', 21], b: ['lime', 8], c: ['poplar', 4], d: ['pine
 const leaves = d => ({ mat: leafy, closed: false, outline: [0], ...d });
 // which picture and which tree of leaves a kind is, and how it is stretched into it: a cypress-like oak is a poplar drawn tall and thin, a yew or a spruce a pine
 const AS = { a: ['a', 1, 0], b: ['b', 1, 0], c: ['c', 1, 0], d: ['d', 1, 0], e: ['d', WIDE.e / WIDE.d, 0.5], f: ['c', WIDE.f / WIDE.c, 0.9], shrub: ['shrub', 1, 0] };
-// one crowd a mesh: the few trees that come near are trees of leaves there and then, all others, and those before and after, pictures of themselves
+// one crowd a mesh, so few kinds come near: the great chestnut, limes and pines (the one other chestnut and the one poplar that would are limes: two draws less). Those are trees of leaves there and then, all others, and those before and after, pictures of themselves
 function wood() {
   const L = {}, r = rng(99), fine = (v, k) => Math.round(v * k) / k, put = (k, o) => { o.p = o.p.map(v => fine(v, 16)); o.s = fine(o.s, 64); o.win = o.win.map(v => fine(v, 128)); (L[k] = L[k] || []).push(o); };   // (in round steps: half the bytes)
   const leaf = (k, t, w) => { const g = 0.70 + 0.30 * t.tone, h = r(); put(k, { p: [t.e, 0, -t.n], s: t.s, q: packed(t), tint: t.red ? [0.48 * g, 0.25 * g, 0.34 * g, 1] : [0.76 * g * (0.92 + 0.08 * h), 0.72 * g, 0.86 * g * (0.86 + 0.14 * h), 1], win: w }); };
-  const card = (t, w) => { const [as, f, up] = AS[t.kind], k = as === 'a' && r() < 0.5 && !t.solo ? 'a2' : as, C = COLUMN[k], s = t.s * f, tall = Math.min(0.98, (1 + t.tall) * (1 + up) - 1); put('cards', { p: [t.e, C.mid * s * (1 + tall) - (t.kind === 'shrub' ? 0.25 * t.s : 0), -t.n], s: s * C.wide, q: [tall, KEYS.indexOf(k) / 8, t.shade, t.solo || r() < 0.5 ? 1 : -1], tint: [...tintOf(t), 1], win: w }); };
+  const card = (t, w) => { const [as, f, up] = AS[t.kind], k = as === 'a' && r() < 0.5 && !t.solo ? 'a2' : as, C = COLUMN[k], s = t.s * f, tall = Math.min(0.98, (1 + t.tall) * (1 + up) - 1); put('cards', { p: [t.e, C.mid * s * (1 + tall) - (t.kind === 'shrub' ? 0.25 * t.s : 0), -t.n].map(v => Math.round(16 * v) / 16), s: Math.round(64 * s * C.wide) / 64, q: [tall, KEYS.indexOf(k) / 8, t.shade, t.solo || r() < 0.5 ? 1 : -1], tint: [...tintOf(t), 1], win: w }); };
   // a tree behind others goes once they hide it: what stands deep in the wood only shows from above. It is born as its crown is about nine pixels of a page wide: till then
   // its picture on the ground is all of it (park-ground.mjs, fromAbove)
   const gone = t => Math.max(-0.66, Math.log10(2 * Math.hypot(t.e, t.n) / AIR), (t.deep || 0) > 200 ? 1.55 : (t.deep || 0) > 120 ? 1.4 : (t.deep || 0) > 78 ? 1.25 : -9), born = t => Math.min(3.32, Math.max(2.55, Math.log10(164 * t.wide))) - 0.05 * r();
-  const lay = (t, k, size, h) => { const W = windows(t, [t.kind === 'c' ? 1.35 * NEAR : NEAR, 8], size, h, born(t), gone(t)); W.forEach((w, i) => { const near = w[2] === 0; if (near) leaf(k, t, [w[0] + 0.05, w[1]]); else card(t, [w[0] + (i ? 0.05 : 0), w[1]]); }); };
+  const lay = (t, k, size, h) => { const W = windows(t, [t.kind === 'c' ? 1.35 * NEAR : NEAR, 8], size, h, born(t), gone(t)); if ((k === 'a0' || k === 'c0') && W.some(w => w[2] === 0)) { lay({ ...t, kind: 'b', s: size / HIGH.b }, 'b0', size, h); return; } W.forEach((w, i) => { const near = w[2] === 0; if (near) leaf(k, t, [w[0] + 0.05, w[1]]); else card(t, [w[0] + (i ? 0.05 : 0), w[1]]); }); };
   for (const t of trees()) { t.shade = 0.30 * smooth(6, 40, t.deep || 0) * r(); if (t.over) { card(t, [born(t), 1.7 + 0.1 * r()]); continue; } if (!KINDS[t.kind] || t.s < 0.5 || (t.deep || 0) > 14 || Math.hypot(t.e, t.n) > 210) card(t, [born(t), gone(t)]); else lay(t, t.kind + '0', HIGH[t.kind] * t.s, HIGH[t.kind] * t.s / 2); }
   lay({ e: SOLO[0], n: SOLO[1], s: 1, yaw: 0, tall: 0, shade: 0, tone: 0.6, kind: 'a', wide: 15.6, solo: true }, 'solo0', 18, 9);
   for (const t of shrubs()) { t.wide = WIDE.shrub * t.s; card(t, [2.62 - 0.1 * r(), gone(t)]); }
-  const of = { a0: 'park.tree.a', b0: 'park.tree.b', c0: 'park.tree.c', d0: 'park.tree.d', cards: 'park.card', solo0: 'park.solitary' };
+  const of = { b0: 'park.tree.b', d0: 'park.tree.d', cards: 'park.card', solo0: 'park.solitary' };
   return Object.fromEntries(Object.entries(L).map(([k, l]) => ['park.wood.' + k, crowd(l, { of: of[k] })]));
 }
 const plans = () => Object.fromEntries(Object.entries(KINDS).map(([k, [kind, seed]]) => [k, plan(kind, seed)]));
@@ -60,7 +61,7 @@ export default {
     'park.leaf': { build(F) { const P = leafPicture(); return { maps: { 'park.leaf': F.image(P.w, P.h, (u, v, x, y) => { const o = y * P.w + x; return [P.C[3 * o], P.C[3 * o + 1], P.C[3 * o + 2], P.A[o]]; }) } }; } },
     'park.solitary': leaves({ close: { px: 900, seat: 3, Z: 0.6 }, levels: [{ tris: 10500, px: NEAR }], seen: ['great lobes with air between them', 'the trunk with its flared foot, forks, limbs in the shade', 'leaves hanging in hands along the whole outline'],
       build() { const m = tree(plan('chestnut', 21), LEVELS.hero), r = (a, k) => a.forEach((v, i) => { a[i] = Math.round(v * k) / k; }); r(m.pos, 128); r(m.nrm, 24); r(m.col, 64); r(m.ao, 32); r(m.sun, 32); return { mesh: [m], morph: false }; } }),
-    ...Object.fromEntries(Object.entries(KINDS).map(([k, [kind, seed]]) => ['park.tree.' + k, leaves({ close: { px: 260, seat: 3, Z: 0.6 }, levels: [{ tris: 2000, px: NEAR }], seen: ['a crown of its own kind, told apart in black at 60 px'], build() { return { mesh: [tree(plan(kind, seed), LEVELS.t1)], morph: false }; } })])),
+    ...Object.fromEntries(['b', 'd'].map(k => [k, KINDS[k]]).map(([k, [kind, seed]]) => ['park.tree.' + k, leaves({ close: { px: 260, seat: 3, Z: 0.6 }, levels: [{ tris: 2000, px: NEAR }], seen: ['a crown of its own kind, told apart in black at 60 px'], build() { return { mesh: [tree(plan(kind, seed), LEVELS.t1)], morph: false }; } })])),
     'park.trees': { build(F) { const P = cards(); return { maps: { 'park.trees': { col: F.image(CARD.w, CARD.h, (u, v, x, y) => { const o = 4 * (y * CARD.w + x); return [P[o], P[o + 1], P[o + 2], P[o + 3]]; }), q: 0.78 } } }; } },
     // the sky as a dome, stereographic, from overhead to a little under the level (sets/look.js, FBACK): long banks of cloud on a flat ceiling that lie east and west, torn at
     // their edges, lit from the west; under 14 degrees the rim of the park as it stands round whoever sits at the blanket. Alpha: how thick the cloud; grey: its light, or the rim
@@ -81,10 +82,10 @@ export default {
     'park.flat': leaves({ close: { px: 80, seat: 3, Z: 2 }, build() { return { meshes: { 'park.card': [hand(flat())] } }; } }),
     'park.wood': { build() { return { crowds: wood() }; } },
     'park.wheel': { mat: iron, close: { px: 600, seat: 3, Z: 0.6 }, closed: false, levels: [{ tris: 8400, px: 470 }, { tris: 4200, px: 345 }, { tris: 1500, px: 14 }], seen: ['thirty straight sides', 'fifteen level cabins outside the rim, with gaps', 'two planes with depth', 'sky through the cables', 'leaning lattice legs'], build() { return { mesh: [0, 1, 2].map(wheel), morph: false }; } },
-    // (the houses come largest first; `big` is how many triangles those are that are there from far up)
-    'park.fair': { closed: false, build() { const H = houses(), m = { ...H.mesh }, own = x => { x.thickMax = 1; x.thick.fill(1); x.sun.fill(1); for (let i = 1; i < x.kind.length; i += 4) x.kind[i] = 0; for (let i = 0; i < x.kind.length; i += 4) x.kind[i] = 0; return hand(x); }; return { meshes: { 'park.houses': [own(m)], 'park.rides': [own(rides())] }, anchors: { 'park.big': H.big } }; } },
+    // (one mesh: the houses, largest first, then the rides; `big` is how many triangles those are that are there from far up, `fair` how many are houses)
+    'park.fair': { closed: false, build() { const H = houses(), m = { ...H.mesh }, own = x => { x.thickMax = 1; x.thick.fill(1); x.sun.fill(1); for (let i = 1; i < x.kind.length; i += 4) x.kind[i] = 0; for (let i = 0; i < x.kind.length; i += 4) x.kind[i] = 0; return hand(x); }; const q = own(rides()), all = hand(merge([own(m), q])); return { meshes: { 'park.houses': [all] }, anchors: { 'park.big': H.big, 'park.fair': (all.idx.length - q.idx.length) / 3 } }; } },
     'park.folk': { mat: { family: 'dry' }, close: { px: 300, seat: 3, Z: 0 }, closed: false, build() { const [p, q] = folk(), all = merge([p.farShade, p.nearShade, p.near, p.far]); return { anchors: { 'park.whole': all.idx.length / 3 }, meshes: { 'park.people': [hand(coarse(merge([all, q.farShade, q.far])))], 'park.specks': [hand(fromFar())] } }; } },
-    ...Object.fromEntries(Object.entries({ sheaf: [30, () => sheaf(3, 7, 0.088, 0.0023, 0.030)], blades: [18, () => sheaf(8, 4, 0.10, 0.0036, 0.040)], tall: [60, () => tall(4)] }).map(([k, [tris, make]]) => ['park.' + k, leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris, px: 8 }], build: () => ({ mesh: [make()], morph: false }) })])),
+    ...Object.fromEntries(Object.entries({ sheaf: [30, () => sheaf(3, 8, 0.115, 0.0025, 0.016)], blades: [18, () => sheaf(8, 12, 0.105, 0.0038, 0.115, true)], tall: [60, () => tall(4)] }).map(([k, [tris, make]]) => ['park.' + k, leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris, px: 8 }], build: () => ({ mesh: [make()], morph: false }) })])),
     'park.daisy': leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris: 30, px: 8 }], build: () => ({ mesh: [daisy()], morph: false }) }),
     'park.growth': { build() { const L = growth(shadeAt); return { crowds: Object.fromEntries(Object.entries(L).map(([k, l]) => ['park.grow.' + k, crowd(l, { of: 'park.' + k })])) }; } },
     'park.above': { build(F) { const S1 = suns()[0], A = fromAbove((e, n) => S1.at(e, n)), P = F.image(P0.w, P0.h, (u, v) => A.at(u, v)); P.repeat = false; return { maps: { P0: { col: P, q: 0.6 } } }; } },
@@ -92,14 +93,11 @@ export default {
       const S1 = suns()[0], S2 = fine(), mean = (S, half, e, n, t) => { let a = 0, b = 0; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const q = S.at(e + x * t / 4, n + y * t / 4); a += q[0]; b += q[1]; } return [a / 4, b / 4]; };
       const P1 = F.image(768, 768, (u, v) => { const e = 512 * (u - 0.5), n = 512 * (0.5 - v), t = 0.5, c = [0, 0, 0]; for (const x of [-1, 1]) { const g = ground(e + x * t / 4, n + x * t / 4, 0.5); for (let k = 0; k < 3; k++) c[k] += g[k] / 2; } const [s, a] = mean(S1, 256, e, n, t); return [c[0] * a, c[1] * a, c[2] * a, s]; });
       // (at its rim the fine picture is no finer than the coarse one it lies in, so no line shows where they meet)
-      const P2 = F.image(1024, 1024, (u, v) => { const e = 64 * (u - 0.5), n = 64 * (0.5 - v), r = Math.hypot(e, n), k = smooth(30, 23, r), h = ground(e, n, 0.5), w = sward(e, n), z = 0.92 + 0.40 * smooth(4, 9, r), g = [0, 1, 2].map(i => h[i] * (1 - z / 2 + z * w[i])), [s, a] = mean(S2, 32, e, n, 0.0625), [s1, a1] = S1.at(e, n), A = a1 + (a - a1) * k; return g.map(c => c * A).concat(s1 + (s - s1) * k); });
+      const P2 = F.image(512, 512, (u, v) => { const e = 64 * (u - 0.5), n = 64 * (0.5 - v), r = Math.hypot(e, n), k = smooth(30, 23, r), g = ground(e, n, 0.5), [s, a] = mean(S2, 32, e, n, 0.125), [s1, a1] = S1.at(e, n), A = a1 + (a - a1) * k; return g.map(c => c * A).concat(s1 + (s - s1) * k); });
       P1.repeat = P2.repeat = false;
-      const inner = [0, ...steps(0.6, 30, 1.24)], outer = steps(30, 206, 1.24), side = r => (r < 29.9 ? 48 : 96), far = [206, 250, 310, 400, 520, 680, 800];
-      return { meshes: { 'park.lawn': [wide(rings(inner, inner.map(side)))], 'park.ground': [wide(rings(outer, outer.map(side)))], 'park.woods': [wide(rings(far, far.map(() => 96), { edge: true, over: 3 }))], 'park.middle': [wide(rings([0, 3, 9, 18, 30], [0, 24, 48, 48, 96]))] }, maps: { P1: { col: P1, q: 0.75 }, P2: { col: P2, q: 0.62 } } };
+      const outer = steps(30, 206, 1.24), far = [206, 250, 310, 400, 520, 680, 800];
+      return { meshes: { 'park.lawn': [wide(bed([2.4, 3.6, 5.5, 8.4, 13, 20, 30]))], 'park.ground': [wide(rings(outer, outer.map(() => 96)))], 'park.woods': [wide(rings(far, far.map(() => 96), { edge: true, over: 3 }))], 'park.middle': [wide(rings([0, 3, 9, 18, 30], [0, 24, 48, 48, 96]))] }, maps: { P1: { col: P1, q: 0.75 }, P2: { col: P2, q: 0.62 } } };
     } },
-    'park.tiles': { build(F) {
-      const T = turf(512), W2 = swards(), sq = F.image(512, 512, (u, v, x, y) => { const o = 3 * (y * 512 + x); return [W2[o], W2[o + 1], W2[o + 2]]; }), q = F.image(512, 512, (u, v, x, y) => { const o = 3 * (y * 512 + x); return [T[o], T[o + 1], T[o + 2]]; });
-      return { maps: { 'park.turf': { col: q, q: 0.6 }, 'park.sward': { col: sq, q: 0.5 } } };
-    } },
+    'park.tiles': { build(F) { const { near, far } = turf(), n = TURF.n; return { maps: { 'park.turf': { col: F.image(n, n, (u, v, x, y) => { const o = 3 * (y * n + x); return [near[o], near[o + 1], near[o + 2], clamp(0.25 + 0.5 * (0.3 * far[o] + 0.6 * far[o + 1] + 0.1 * far[o + 2]))]; }), q: 0.36 } } }; } },
   },
 };
