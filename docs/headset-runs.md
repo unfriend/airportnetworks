@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 137**.
+**the next part is 140**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 139 measures *All the way in 3* with the land, the town and the park in one evening light on q3x: 90 Hz held in AR and VR, GPU 43 to 82 %; the city now costs about 15 points more GPU (72 and 76 %) for its painted ground and the clouds one falls through, and is no longer one of the cheap chapters.
 
 Part 138 measures *All the way in 3* with the park, the nucleus and the DNA made anew on q3x (90 Hz held in AR and VR, GPU 40 to 81 %), and finds what makes its first opening late: with the graphics programs kept by the browser a mended opening has 0 to 7 late frames instead of 7 to 32; with none kept, linking about 42 programs halts the picture for about 3 s, which the page cannot cure.
 
@@ -128,6 +130,31 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 139. All the way in 3 with the land, town and park in one evening light (networks-v402, q3x, plan row A3)
+
+On q3x (Quest 3, not worn, 41 to 42 C, GPU level 2 throughout) on 23 December 2026, 16:59 to 17:12 UTC, by the main conversation; settings and *late* as in part 136. Branch `dive3-fall` at `3ff20196d` (fingerprint `023b04e9`, a trial overlay, nothing pushed): 19.0 MB of data, 118 MB of pictures on the card. The lobules, the cell and what surrounds the viewer from the cell down are still the old ones.
+
+**90 Hz holds in all twelve chapters.** AR (`20261223-165901-vstc`): 12 missed refreshes in the 142 s looked at, the longest frame 41 ms (Chromatin), all others under 23. VR picture (`-165903-ouk9`): 10 missed in 181 s, the longest 23 ms.
+
+| chapter | AR GPU % mean (most) | VR GPU % mean (most) |
+| --- | ---: | ---: |
+| 1 The Earth | 43 (57) | 47 (60) |
+| 2 A river in Europe | 63 (66) | 67 (69) |
+| 3 The city | **72 (84)** | **76 (82)** |
+| 4 A park, one person | 66 (77) | 67 (76) |
+| 5 Through the skin | **78 (78)** | **81 (82)** |
+| 6 The liver | 69 (80) | 67 (78) |
+| 7 Lobules | 58 (59) | 60 (63) |
+| 8 Among the cells | 56 (56) | 63 (67) |
+| 9 Inside one cell | 63 (64) | 67 (73) |
+| 10 The nucleus | 65 (74) | 70 (83) |
+| 11 Chromatin | 66 (75) | 73 (83) |
+| 12 The double helix | 48 (51) | 51 (54) |
+
+Against part 138 the outdoors costs more: the river 11 to 12 points, the city 15 to 16, the park 3; the rest is as it was. The jumps: at most 1 late at 72 Hz, never under 72 (`-165858-7ia1`), at most 2 at 90 Hz, never under 88 (`-165859-oftm`); explore mode at most 1 late, never under 71 at 72 Hz and 89 at 90. The first opening is still the old one: 18.4 s, 65 late, longest 139 ms, 21 frames in the worst second with none of its programs kept (72 Hz); 10.8 s, 7 late, longest 49 ms, never under 84 with them kept (90 Hz).
+
+The headset's pictures show the red town in its ring, the clouds and the golden gap as in the computer's; seen from the seat the clouds nearest below are drawn out towards the viewer, less than in the computer's wide pictures. An earlier try at 16:39 UTC measured nothing: the relay holds 64 MB of trial copies for all sessions together and refused this one, and the bench then refused the jobs, since the site's version was not the one they expected. Untested: worn, stereo, shimmer, how falling through the clouds feels.
 
 ## 138. All the way in 3 with the park, nucleus and DNA made anew, and what makes its first opening late (networks-v402, q3x, plan row A3)
 
