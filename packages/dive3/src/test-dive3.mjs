@@ -382,7 +382,9 @@ if (want('H')) {
       }
       sum.ops = eye ? eyeOps(eye) : sum.ops + BACK * Math.max(0, 1 - shown);   // (the backdrop fills what nothing else does)
       sum.programs = progs.size; sum.ms = lineMs(sum.ops, sum.tris + sum.points);   // (a light costs what a triangle does)
-      const L = two(z) ? LIM.two : LIM.settled;
+      // (without a browser the shading is load(Z)'s word, which counts what stands behind other things too: 5.8 ms where the
+      // browser counts 3.5. So a third more is let through there, a net for the push tier; the limit itself is kept by the count)
+      const L0 = two(z) ? LIM.two : LIM.settled, L = eyes ? L0 : { ...L0, ms: L0.ms * 4 / 3 };
       // (the worst of each limit in a chapter, and whose pixels cost most there)
       for (const f in L) if (sum[f] > L[f] * (1 + 1e-9)) { const id = b.key + f, o = over.get(id) || { n: 0, r: 0 }; o.n++; if (sum[f] / L[f] > o.r) { by.sort((p, q) => q[0] - p[0]); o.r = sum[f] / L[f]; o.say = `${b.key}: ${f} ${f === 'ms' ? sum[f].toFixed(1) : Math.round(sum[f])} > ${L[f]} at Z ${z.toFixed(2)}, most of it ${by[0][1]} ${by[0][0].toFixed(1)} ms`; } over.set(id, o); }
       for (const f in pk) pk[f] = Math.max(pk[f], sum[f]);
