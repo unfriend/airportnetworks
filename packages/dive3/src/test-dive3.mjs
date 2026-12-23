@@ -225,7 +225,7 @@ const hashState = () => {
     : v.toArray ? v.toArray().map(x => x.toPrecision(9)).join(',') : v.isTexture ? 'tex' + v.id : Array.isArray(v) ? v.map(val).join(',') : '?');
   for (const k in Dv.u) mix(k + '=' + val(Dv.u[k].value));
   mix(Dv.bg && Dv.bg.visible ? 'b1' : 'b0');
-  { const a = G('AROUND'), names = ['uShell', 'uHole', 'uOut', 'uLip', 'uDusk', 'uAirs', 'uLight']; for (const m of a.drawn) mix(`|${m.name}${m.geometry.uuid}${m.material.uuid}${m.geometry.instanceCount || ''}${names.map(u => (m.material.uniforms[u] ? val(m.material.uniforms[u].value) : '')).join()}`); }
+  { const a = G('AROUND'), names = ['uShell', 'uHole', 'uOut', 'uLip', 'uDusk', 'uAirs', 'uLight', 'uGlow']; for (const m of a.drawn) mix(`|${m.name}${m.geometry.uuid}${m.material.uuid}${m.geometry.instanceCount || ''}${names.map(u => (m.material.uniforms[u] ? val(m.material.uniforms[u].value) : '')).join()}`); }
   for (const k of ['scale'].concat(CHAIN)) {
     mix(`${k}|${sets[k].group.visible ? 1 : 0}`);
     walk(sets[k].group, o => {

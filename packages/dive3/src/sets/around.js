@@ -8,7 +8,7 @@
 //   Closed, a shell takes the backdrop's place, and its cost. AR: none of it. Your room is what lies behind.
 // A pure function of Z (and of uT: things stir). AROUND.make builds it in slices; AROUND.apply goes last in diveApply.
 const AROUND = (() => {
-  const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, E = [0, .7 / .36, 1.2 / .36], EL = Math.hypot(...E), D2R = Math.PI / 180, FROM = -4.32;
+  const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, E = [0, .7 / .36, 1.2 / .36], EL = Math.hypot(...E), D2R = Math.PI / 180, FROM = -4.32, DUSK = .5;   // (DUSK: how much of the lobules' light still comes down when the first wall comes in)
   // The looks. map: which picture; f: how fine the wall is parted (10 f f + 2 patches); wide: one picture's width in metres (its windows are that much of the wall, `near` true at the most);
   // or isles: windows on single clumps [x, y, r, layer]; hues: how it is coloured at 0, a half and 1, as it shows in full light; own: 1 the picture's own colours, 0 a patch has one;
   // light: what comes from all round, what from the key; air: how much of the air's colour lies over it, and over what lies low; jit: how much nearer or further a patch may stand;
@@ -31,7 +31,7 @@ const AROUND = (() => {
   const VERT = `
 attribute vec4 aC0, aC1, aC2, aT0, aT1, aT2; attribute vec3 aW;
 uniform highp vec4 uShell, uOut, uHole, uDusk, uAirs, uLip;
-uniform highp vec3 uKeep, uLight;
+uniform highp vec3 uKeep, uLight; uniform highp float uGlow;${LOB_GLOW}
 varying vec4 vA, vB, vC; varying vec3 vUp, vHue, vDeep, vOff, vAir, vDir, vRoll; varying vec3 vLit;
 // a patch: c its middle and its turn off the light's own way, t its window (u, v, layer + a number of its own, scale)
 void patch3(vec4 c, vec4 t, vec3 dir, float w, out vec4 q, out float hue, out float off, out float deep, out float up) {
@@ -47,7 +47,9 @@ void main() {
   patch3(aC0, aT0, dir, aW.x, vA, vHue.x, vOff.x, vDeep.x, vUp.x); patch3(aC1, aT1, dir, aW.y, vB, vHue.y, vOff.y, vDeep.y, vUp.y); patch3(aC2, aT2, dir, aW.z, vC, vHue.z, vOff.z, vDeep.z, vUp.z);
   // the light stands inside, on the key's side: what a surface has of it that looks at you, and what more or less as it leans to it
   vec3 l = normalize(uKey * 0.6 - dir) * (0.95 - 0.5 * dot(uKey, dir)); float lz = -dot(l, dir), ly = length(l + dir * lz) * uLight.y; vLit.xy = vec2(uLight.x + uLight.y * lz - ly, 2.0 * ly);
-  vec3 p = position * uShell.x, e = p - uSeat; float d = length(e); e /= d; vAir = d3Curve(mix(d3Far(e), uDusk.rgb, uDusk.w));
+  vec3 p = position * uShell.x, e = p - uSeat; float d = length(e); e /= d; 
+  // (uGlow: the light that has come down through the lobules till now, sets/lobule.js, LOB_VAULT: the first wall comes out of it, corner by corner as it hung there)
+  vec3 lg = vec3(0.0); if (uGlow > 0.0) { float b0 = dot(uSeat, e); lg = uGlow * lobGlow(normalize(uSeat + e * (sqrt(b0 * b0 + 144.0 - dot(uSeat, uSeat)) - b0) - vec3(0.0, uPlane, 0.0))); } vAir = d3Curve(mix(d3Far(e), uDusk.rgb, uDusk.w) + lg);
   // (the opening: how its lip lies to the light; how much air lies over it)
   float ho = dot(dir, uHole.xyz); vLit.z = 0.22 * dot(normalize(dir - uHole.xyz * ho + vec3(1e-4)), uKey); vRoll = mix(uLip.rgb, vAir, uLight.z + 0.4 * uOut.y * smoothstep(uOut.z, uOut.w, dir.y));
   // (it lies before ground that has gone over into the air, but behind whatever is nearer than that. 900: where it truly is, for film-page.js's ruler)
@@ -127,7 +129,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide;
       const L = LOOK[look], fam = HOLES.findIndex(q => q.of.includes(look)), tile = L.wide ? Math.min(1.5, Math.max(.75, L.wide / (13 * Math.pow(10, z) / 2))) : 0, geo = yield* wall(L, tile), map = L.map ? maps[L.map] || (maps[L.map] = relief(L.map)) : grain(); yield;
       // (its three colours lie on a curve: a + (b + c t) t)
       const [a, b, c] = L.hues.map(lin), B = a.map((x, k) => 4 * b[k] - 3 * x - c[k]), C = a.map((x, k) => 2 * x - 4 * b[k] + 2 * c[k]);
-      const u = { uMap: { value: map }, uShell: v4(), uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uBrim: { value: new THREE.Vector2(0, 1) }, uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v3([L.mid, -9, L.bump]), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, L.seam], L.sharp) };
+      const u = { uMap: { value: map }, uShell: v4(), uGlow: { value: 0 }, uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uBrim: { value: new THREE.Vector2(0, 1) }, uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v3([L.mid, -9, L.bump]), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, L.seam], L.sharp) };
       const of = lip => D3.mat('soft', { geo, uniforms: u, vert: VERT, frag: FRAG(lip) }), plain = of(false), lip = HOLES[fam].sink ? of(true) : null;
       const m = new THREE.Mesh(geo, plain); m.name = `around ${look} ${z}`; m.frustumCulled = false; m.visible = false; m.renderOrder = i - 20 - 20 * fam; group.add(m); list.push({ m, u, L, look, z, fam, plain, lip }); yield;
     }
@@ -145,7 +147,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide;
       // (its opening, and through which one it is seen itself)
       const P = HOLES[f - 1], live = (!P || Z < P.z[0]) && Z > H.z[1], open = Z < H.z[0] ? H : null, seen = P && Z > P.z[1] ? P : null, turn = q => q.end * D2R * even(q.z[0], q.z[1], Z); let shut = -1; made.forEach((s, i) => { if (s.fam === f && Z < s.z) shut = i; });
       made.forEach((s, i) => {
-        if (s.fam !== f) return; const r = far(s, Z), v = s.m.visible = live && i >= shut && r > R0 * 1.03; if (!v) return; const q = open || seen, near = up(30, 9, r), a = s.u.uAirs.value, come = f ? 1 : up(FROM, FROM - .2, Z), away = open ? up(H.z[0] + .1, H.z[1] - .1, Z) : 0; a.x = s.L.air[0] + s.L.air[3] * (.5 - near) + H.sink * away + 1.3 * (1 - come) + (f ? (f === 1 ? .14 * gone * up(-5.42, -5.24, Z) : 0) : .5 * gone) + .12 * up(-6.6, -6.9, Z) * up(-7.7, -7.3, Z); s.u.uDusk.value.w = s.L.dusk ? .65 * come * (1 - gone) : 0; s.u.uLight.value.z = .06 + .9 * up(.42, .92, away); s.u.uShell.value.set(r, open ? -1 : cut(r), mix(1, .86, come), ruler ? 1e3 : mix(12.6, 31, up(-6.5, -7.6, Z))); s.plain.depthWrite = ruler && s.u.uShell.value.y < 0; s.u.uOut.value.set(open ? 1 : seen && !(Z < seen.melt) ? -1 : 0, .30 + H.sink * away + .6 * dusk, .20 + .25 * dusk, -.04 + .1 * dusk); const wide = H.wide * Math.min(1, .25 + turn(H) / .9); s.u.uBrim.value.set(open ? Math.cos(turn(H)) : 0, open && H.melt ? up(H.z[1], H.melt, Z) : 1); s.u.uLip.value.w = open ? 1 / (s.u.uBrim.value.x - Math.cos(turn(H) + wide)) : 1;
+        if (s.fam !== f) return; const r = far(s, Z), v = s.m.visible = live && i >= shut && r > R0 * 1.03; if (!v) return; const q = open || seen, near = up(30, 9, r), a = s.u.uAirs.value, come = f ? 1 : up(FROM, FROM - .2, Z), away = open ? up(H.z[0] + .1, H.z[1] - .1, Z) : 0; a.x = s.L.air[0] + s.L.air[3] * (.5 - near) + H.sink * away + 1.3 * (1 - come) + (f ? (f === 1 ? .14 * gone * up(-5.42, -5.24, Z) : 0) : .5 * gone) + .12 * up(-6.6, -6.9, Z) * up(-7.7, -7.3, Z); s.u.uDusk.value.w = s.L.dusk ? .65 * come * (1 - gone) : 0; s.u.uLight.value.z = .06 + .9 * up(.42, .92, away); s.u.uGlow.value = f || !DIVE.xr ? 0 : DUSK * (1 - up(FROM, FROM - .26, Z)); s.u.uShell.value.set(r, open ? -1 : cut(r), mix(1, .86, come), ruler ? 1e3 : mix(12.6, 31, up(-6.5, -7.6, Z))); s.plain.depthWrite = ruler && s.u.uShell.value.y < 0; s.u.uOut.value.set(open ? 1 : seen && !(Z < seen.melt) ? -1 : 0, .30 + H.sink * away + .6 * dusk, .20 + .25 * dusk, -.04 + .1 * dusk); const wide = H.wide * Math.min(1, .25 + turn(H) / .9); s.u.uBrim.value.set(open ? Math.cos(turn(H)) : 0, open && H.melt ? up(H.z[1], H.melt, Z) : 1); s.u.uLip.value.w = open ? 1 / (s.u.uBrim.value.x - Math.cos(turn(H) + wide)) : 1;
         s.m.material = open ? s.lip : s.plain; s.u.uHole.value.set(...(q ? q.axis : [0, 1, 0]), q ? turn(q) : 0);
       });
       if (shut >= 0 && live && !open && !seen) round = true;   // (the innermost closed one: nothing further out is seen)
@@ -155,5 +157,5 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide;
     if (DIVE.xr) { beads.at(Z); beads.q.scale.setScalar(1 / dnaUnit(Z)); } else beads.q.visible = false;
   }
   function counts() { const o = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0 }; if (made && group.visible) for (const s of made) if (s.m.visible) { o.draws++; if (s.u.uShell.value.y > 0 || s.m.material === s.lip) o.glass++; o.tris += s.m.geometry.attributes.position.count / 3; } if (made && group.visible && beads.q.visible) { o.draws++; o.tris += 2 * beads.q.geometry.instanceCount; } return o; }
-  return { files: ['around'], build, make, apply, counts, LOOK, SHELLS, HOLES, set ruler(v) { ruler = v; }, get chain() { return beads; }, get shells() { return made || []; }, get drawn() { return group && group.visible ? group.children.filter(o => o.visible) : []; }, get group() { return group; }, get mats() { return made ? [...made.flatMap(s => [s.plain, s.lip].filter(Boolean)), beads.q.material] : []; } };
+  return { FROM, DUSK, files: ['around'], build, make, apply, counts, LOOK, SHELLS, HOLES, set ruler(v) { ruler = v; }, get chain() { return beads; }, get shells() { return made || []; }, get drawn() { return group && group.visible ? group.children.filter(o => o.visible) : []; }, get group() { return group; }, get mats() { return made ? [...made.flatMap(s => [s.plain, s.lip].filter(Boolean)), beads.q.material] : []; } };
 })();

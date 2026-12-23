@@ -3002,6 +3002,7 @@ float r = length(P.xz), w = r - uBend.x; if (w <= 0.0) return P;
 float h = min(w / uBend.y, 1.5708), k = max(uBend.y + P.y - uPlane, 0.05); lobRoll = vec4(cos(h), sin(h), P.xz / r);
 float o = w - h * uBend.y; return vec3(lobRoll.zw * (o > uBend.z ? 0.0 : uBend.x + k * lobRoll.y), uPlane - uBend.y + k * lobRoll.x - min(o, uBend.z)).xzy;
 }
+float lobShut(vec2 m) { return 1.0 - smoothstep(-0.9, 0.0, length(m) * uScale - uBend.x); }
 vec3 lobStand(vec3 n) { float a = dot(n.xz, lobRoll.zw); return vec3(n.xz + lobRoll.zw * (a * lobRoll.x + n.y * lobRoll.y - a), n.y * lobRoll.x - a * lobRoll.y).xzy; }
 vec3 lobFlat(vec3 n) { float a = dot(n.xz, lobRoll.zw); return vec3(n.xz + lobRoll.zw * (a * lobRoll.x - n.y * lobRoll.y - a), n.y * lobRoll.x + a * lobRoll.y).xzy; }
 `,
@@ -3027,7 +3028,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 vec2 b = abs((p.xz - uUnder.xy) * uUnder.zw); if (max(b.x, b.y) < 0.97) p.y += 9.0;
 p.xz *= min(1.0, (uRing.x - 0.02) / (length(p.xz) * uScale + 1e-6));
 vec3 S = lobFlat(uSeat - lobBent(vec3(p.x * uScale, uPlane, p.z * uScale))); float k = mix(1.0, lobRise(p.xz, lobPx(S, length(S))), uPaint);
-p.y = p.y * (0.12 + 0.88 * k) + 14.0 * (1.0 - k * k) * smoothstep(-0.45, 0.1, length(p.xz) * uScale - uBend.x) + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, uFront - length(p.xz))); { float g = mix(0.46, 1.0, k); n = normalize(vec3(n.x * g, max(n.y, 0.3), n.z * g)); } vKind.y *= k; vBake.xy = mix(vec2(1.0), vBake.xy, k); vBake.z *= k;
+p.y = p.y * (0.12 + 0.88 * k) + 14.0 * (1.0 - k * k) * smoothstep(-0.45, 0.1, length(p.xz) * uScale - uBend.x) + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, uFront - length(p.xz))) + (1.0 - uPaint) * (1.0 - uSolid) * 0.6 / uScale * smoothstep(-0.7, 0.1, length(p.xz) * uScale - uBend.x);
+{ float g = mix(0.46, 1.0, k); n = normalize(vec3(n.x * g, max(n.y, 0.3), n.z * g)); } vKind.y *= k; vBake.xy = mix(vec2(1.0), vBake.xy, k); vBake.z *= k;
 }`;
 const CELL_BODY=`
 uniform sampler2D uLids; uniform highp vec2 uRed; uniform highp vec2 uTile; uniform vec3 uGlow, uTone;
@@ -3159,7 +3161,7 @@ float a = p.x, v = p.z, kind = floor(iTint.a * 5.0 + 0.5); vec3 e = lobSide(a, a
 
 { float m = fract(a), k = 1.0 - abs(2.0 * m - 1.0); vec2 o = at.xz + lobSide(floor(a) + 0.5, at.y).xy, b = o * uScale; k *= smoothstep(8.0, 10.5, length(o + vec2(3.4, 0.0))) * smoothstep(780.0, 1040.0, 14280.0 * uScale / length(vec3(b.x, uPlane, b.y) - uSeat)); k *= texture(uSides, vec2((floor(a) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).w; e.xy += k * 0.42 * vec2(sin(o.y * 0.9 + 2.0 * sin(o.x * 0.7)), sin(o.x * 1.1 + 1.7 * sin(o.y * 0.6))); }
 
-float R = length(e.xy), w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w, Rm = 12.8 * iTint.g; vec2 u = e.xy / R;
+float R = length(e.xy), w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w * max(0.04, lobShut(at.xz)), Rm = 12.8 * iTint.g; vec2 u = e.xy / R;
 float t = max(v - ${LOB_V0}, 0.0) * ${(1/(1-LOB_V0)).toFixed(5)}, Rc = min(Rm, 1.7 * R), r = v < ${LOB_V0} ? w * v * ${(1/LOB_V0).toFixed(4)} : w + (mix(Rc, R, t * t * (3.0 - 2.0 * t)) - w) * t;
 vec2 c = at.xz + u * (r + (v > 0.995 ? (0.0006 * length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat) + 0.10 * uCap.y * smoothstep(-0.3, 0.0, length(at.xz + e.xy) * uScale - uRing.x)) / uScale : 0.0));
 float calm = smoothstep(uCalm.x, uCalm.y, length(c) * uScale);
@@ -3170,7 +3172,7 @@ vec3 W = uSeat - lobBent(vec3(c.x * uScale, uPlane, c.y * uScale)), S = lobFlat(
 float isle = texture(uSides, vec2((floor(a + 0.5) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).z;
 vHalf.xyz = normalize(W / far + uKey + 0.12 * vec3(sin(uRed.y + 1.9 * c.y * uScale), 0.0, sin(uRed.y + 2.3 * c.x * uScale + 1.0))) * (0.9 * own);
 
-vHalf.w = vKind.x > 0.5 ? 9.0 : length(vec2(e.z, (R - r) * 1.25 / max(0.35, isle))) + (isle < 0.01 ? 6.0 * abs(2.0 * fract(a) - 1.0) : 1.0 - smoothstep(16.0, 36.0, 3427.0 * isle * uScale / far)) + smoothstep(-0.15, 0.15, length(c) * uScale - uBend.x);
+vHalf.w = vKind.x > 0.5 ? 9.0 : length(vec2(e.z, (R - r) * 1.25 / max(0.35, isle))) + (isle < 0.01 ? 6.0 * abs(2.0 * fract(a) - 1.0) : 1.0 - smoothstep(16.0, 36.0, 3427.0 * isle * uScale / far)) + smoothstep(0.05, 0.35, length(c) * uScale - uBend.x);
 
 if (kind < 1.5) { vWay = vec4(1.0, 0.0, 0.0, 1.0); vUvs.xy = (c * 100.0 - uBox.xy) / uBox.z; vUvs.zw = look / uBox.z; }
 else {
@@ -3187,7 +3189,8 @@ n.xz += u * (own * uForm.z * mix(0.7 + 0.3 * iTint.r, 0.62 + 0.5 * even, rim) * 
 
 lobSpot = 1.0 + (0.36 * (mix(iTint.r, even, rim) - 0.5) - 0.10 * (1.0 - rim) + 0.05 * rim) * (1.0 - smoothstep(0.1, 0.9, length(c) * uScale / uCap.x));
 vCol.rgb = tone; { float f = max(skin, uCap.y * uGloss); if (f > 0.0) vCol.rgb = lobSkin(c, n0, S / far, skin, f, tone); }
-if (kind < 1.5) { lobSeen = 1.0 - lobRise(c * 100.0, vLob.x) * smoothstep(1.0, 0.86, t); vHalf.w = min(vHalf.w, 0.35 + 9.0 * lobSeen); }
+if (kind < 1.5) { lobSeen = 1.0 - lobRise(c * 100.0, vLob.x) * smoothstep(1.0, 0.86, t); vHalf.w = min(vHalf.w, 0.35 + 9.0 * lobSeen);
+p.y += 0.34 / uScale * smoothstep(1.0, 0.6, lobSeen) * smoothstep(-0.7, 0.1, length(c) * uScale - uBend.x); }
 vCol.a = 1.0; vBake.x = 1.0 - 0.22 * g * smoothstep(0.0, 0.5, uForm.x * calm); at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 const LOB_THIN=m=>{m.vertexShader=m.vertexShader.replace(/}\s*$/,'  vMelt = min(vMelt, lobSeen);\n}\n');return m;};
@@ -3205,7 +3208,7 @@ const LOB_WELL=LOB_EDGE.glsl+LOB_RIM+`
 uniform highp vec3 uBox, uSeat; uniform highp vec4 uForm; uniform highp vec2 uCalm, uRing; uniform highp float uPix, uPull;
 varying highp vec4 vUvs; varying vec4 vWay, vLob; varying highp vec2 vMid;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-float kind = floor(iTint.a * 5.0 + 0.5), w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w, skin = lobRim(at.xz), K, o = 6.2831853 * iQuat.x; vMid = p.xz; vec2 c = at.xz + p.xz * (w * (1.0 - skin));
+float kind = floor(iTint.a * 5.0 + 0.5), w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w * max(0.001, lobShut(at.xz)), skin = lobRim(at.xz), K, o = 6.2831853 * iQuat.x; vMid = p.xz; vec2 c = at.xz + p.xz * (w * (1.0 - skin));
 vec3 S = lobFlat(uSeat - lobBent(vec3(at.x * uScale, uPlane, at.z * uScale))); float far = length(S), z;
 p = vec3(c.x - at.x, 0.35 * skin + smoothstep(uCalm.x, uCalm.y, length(c) * uScale) * (1.0 - skin) * uForm.y * iQuat.z, c.y - at.z); n = vec3(0.0, 1.0, 0.0); at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
 if (kind < 1.5) { vUvs.xy = (at.xz * 100.0 - uBox.xy) / uBox.z; vWay = vec4(1.0, 0.0, 0.0, 1.0) * (w * 100.0 / uBox.z); }
@@ -3241,16 +3244,19 @@ vEnd = length(at.xz + p.xz * at.w) * uScale - uBend.x;
 const LOB_PORT_BODY=`
 uniform sampler2D uPort; varying highp float vEnd;
 void d3Body(inout Surf s, vec3 L) { vec4 t = texture(uPort, vUv); d3Cov *= smoothstep(0.62, 0.22, vEnd); if (d3Cov <= 0.0) discard; if (vKind.x < 0.5) { d3Cov *= d3Edge(t.a - 0.5); if (d3Cov <= 0.0) discard; s.alb *= t.rgb * t.rgb; } }`;
+const LOB_GLOW=`
+vec3 lobGlow(vec3 D) { float k = max(dot(D, normalize(uKey)), 0.0); k *= k; return (vec3(0.088, 0.022, 0.021) + vec3(0.29, 0.092, 0.064) * k * k) * smoothstep(0.0, 0.55, D.y); }
+`;
 const LOB_VAULT=`
-uniform highp float uVault; uniform vec3 uKey; uniform highp vec4 uFall;
+uniform highp vec2 uVault; uniform vec3 uKey; uniform highp vec4 uFall;${LOB_GLOW}
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-vec3 D = normalize(p); float k = max(dot(D, normalize(uKey)), 0.0), up = smoothstep(0.0, 0.55, D.y); k *= k;
+vec3 D = normalize(p);
 highp vec2 P = D.xz * (2.2 / (D.y + 0.16)) + vec2(0.0, 3.3); vUv = P * (0.16 * exp2(-2.0 * uFall.x)) + uFall.z * vec2(0.37, 0.71); vKind = vec4(P * (0.16 * exp2(-2.0 * uFall.y)) + uFall.w * vec2(0.37, 0.71) + 0.5, sin(3.14159 * uFall.x), 0.0); vKind.z *= vKind.z;
-vCol.rgb = (vec3(0.110, 0.028, 0.026) + vec3(0.36, 0.115, 0.080) * k * k) * (uVault * up);
+vCol.rgb = lobGlow(D) * uVault.x;
 p = vec3(D.x, 0.0, D.z) * (12.0 / uScale); p.y = -D.y * 12.0 / uScale;
 }`,LOB_VAULT_BODY=`
-uniform sampler2D uOver;
-void d3Body(inout Surf s, vec3 L) { float t = mix(texture(uOver, vKind.xy).r, texture(uOver, vUv).r, vKind.z); s.alb = vec3(0.0); s.glow = vFar.rgb + vCol.rgb * (0.35 + 1.3 * t); }`;
+uniform sampler2D uOver; uniform highp vec2 uVault;
+void d3Body(inout Surf s, vec3 L) { float t = mix(texture(uOver, vKind.xy).r, texture(uOver, vUv).r, vKind.z); s.alb = vec3(0.0); s.glow = vFar.rgb + vCol.rgb * (1.0 + 1.3 * uVault.y * (t - 0.5)); }`;
 function lobOne(G){for(const o of G.children){o.material.defines.D3_GROWN=1;o.material.needsUpdate=true;}return G;}
 function lobAt(G,Z){
  G.at(Z);G.tris=G.draws=0;
@@ -3271,7 +3277,7 @@ SETS.lobule=function(K){
  const cutR=Z=>{const h=dc+.4*Math.pow(10,Z)/2;return h<Rd?Math.sqrt(Rd*Rd-h*h):0;},FROM=Math.log10(2*(Rd-dc)/.4),TO=-4.56;
  const V2=(x,y)=>({value:new THREE.Vector2(x,y)}),V3=h=>({value:new THREE.Vector3(...D3.lin(h))}),V4=(x,y,z,w)=>({value:new THREE.Vector4(x,y,z,w)});
  const WALLS={value:new THREE.Vector3()},WALLA=new THREE.Vector3(...D3.lin('#9d4f4a')),WALLB=new THREE.Vector3(...D3.lin('#b06262')),WALLC=new THREE.Vector3(...D3.lin('#9b5452')),BLOOD={value:new THREE.Vector3()},THINB=new THREE.Vector3(...D3.lin('#ae4a48')),DEEPB=new THREE.Vector3(...D3.lin('#7c1420')),NEARB=new THREE.Vector3(...D3.lin('#b42a33'));
- const N={uScale:{value:1},uField:{value:1e6},uGone:{value:1e4},uSides:{value:null},uPlan:{value:null},uSlope:{value:null},uPort:{value:null},uForm:V4(0,0,0,0),uCalm:V2(0,1e-3),uRing:V2(-1,1),uCap:V4(1,0,0,0),uCapsule:{value:new THREE.Vector3()},uSkin:{value:null},uPull:{value:0},uVault:{value:0},uFall:V4(0,0,0,0),uGloss:{value:0},uSink:{value:0},uChan:V4(0,0,0,.3),uBox:{value:new THREE.Vector3()},uPix:{value:1},uFront:{value:-1e6},uSolid:{value:1},uRed:V2(1,0),uWall:WALLS,uBlood:BLOOD,uDeep:V3('#74151f'),uPale:V3('#cf8e82')};
+ const N={uScale:{value:1},uField:{value:1e6},uGone:{value:1e4},uSides:{value:null},uPlan:{value:null},uSlope:{value:null},uPort:{value:null},uForm:V4(0,0,0,0),uCalm:V2(0,1e-3),uRing:V2(-1,1),uCap:V4(1,0,0,0),uCapsule:{value:new THREE.Vector3()},uSkin:{value:null},uPull:{value:0},uVault:V2(0,0),uFall:V4(0,0,0,0),uGloss:{value:0},uSink:{value:0},uChan:V4(0,0,0,.3),uBox:{value:new THREE.Vector3()},uPix:{value:1},uFront:{value:-1e6},uSolid:{value:1},uRed:V2(1,0),uWall:WALLS,uBlood:BLOOD,uDeep:V3('#74151f'),uPale:V3('#cf8e82')};
  {const m={uniforms:{uFillA:1,uFillB:1,uSky:1,uRim:1}};BODY_FAR.own([m]);Object.assign(N,{uBodyA:m.uniforms.uFillA,uBodyB:m.uniforms.uFillB,uBodySky:m.uniforms.uSky,uBodyRim:m.uniforms.uRim});}
  const TUBES=[0,1,2,3,4].map(()=>({value:new THREE.Matrix4()}));
  let field=null,wells=null,groups=null,floor=null,cells=null,vault=null;
@@ -3298,7 +3304,7 @@ SETS.lobule=function(K){
  const wg=yield*wide('lob.groups',i=>2.4e-4*FORMS.crowd('lob.groups').pos[4*i+3]);yield*FORMS.sort('lob.groups',wg);
  groups=lobOne(FORMS.swarm('lob.groups',yield*diveMats('lob.groups',mk),wg));set.group.add(groups);groups.traverse(o=>{if(o.isMesh){o.renderOrder+=.04;set.prime.push(o.geometry);}});yield;
  {const g=FORMS.geo('lob.vault',0),m=D3.mat('dry',{geo:g,cut:'ride',move:LOB_VAULT,body:LOB_VAULT_BODY,uniforms:{uScale:N.uScale,uField:{value:1e6},uGone:{value:1e4},uVault:N.uVault,uFall:N.uFall,uOver:{value:plain('lob.vault')}}});m.uniforms.uOver.value.wrapT=THREE.RepeatWrapping;
- m.vertexShader=m.vertexShader.replace(/}\s*$/,'  gl_Position.z = gl_Position.w * 0.99999;\n}\n');vault=new THREE.Mesh(g,m);vault.name='lob.vault';vault.frustumCulled=false;vault.renderOrder=.06;set.mats.push(m);set.group.add(vault);set.prime.push(g);yield;}
+ m.vertexShader=m.vertexShader.replace(/}\s*$/,'  gl_Position.z = gl_Position.w * 0.99999; vHz = vec2(0.0, 1.0);\n}\n');vault=new THREE.Mesh(g,m);vault.name='lob.vault';vault.frustumCulled=false;vault.renderOrder=.06;set.mats.push(m);set.group.add(vault);set.prime.push(g);yield;}
  cells=yield*diveOf(D3_CELLS(set,K,F,N));floor=N.floor;
  },
  update(S,t){
@@ -3315,7 +3321,7 @@ SETS.lobule=function(K){
  N.uChan.value.set(0,0,0,.42+.22*sm(-3.1,-3.6,Z));
  WALLS.value.copy(WALLA).lerp(WALLB,sm(-2.0,-2.8,Z)).lerp(WALLC,sm(-2.95,-3.4,Z)*(DIVE.xr?1.5:1));N.uPix.value=H/3.86;N.uPull.value=Math.min(.05,.006+.05*s);
  N.uRed.value.set(.24-.24*sm(-3.05,-3.4,Z),52360*2.5e-5*t%6.2831853);
- N.uVault.value=DIVE.xr&&!DIVE.ar?sm(-1.95,-2.3,Z)*(1-sm(-3.95,-4.25,Z)):0;vault.visible=N.uVault.value>0;
+ N.uVault.value.set(DIVE.xr&&!DIVE.ar&&Z>=AROUND.FROM?sm(-1.95,-2.3,Z)*(1-(1-AROUND.DUSK)*sm(-3.8,AROUND.FROM,Z)):0,1-sm(-3.95,-4.28,Z));vault.visible=N.uVault.value.x>0;
  groups.visible=on&&Z<-1.95;if(floor)floor.visible=on&&Z<-1.6&&FORMS.trim(floor,Z)>0;wells.visible=on;if(on){lobAt(field,Z);lobAt(wells,Z);if(Z<-2.95)for(let l=0;l<2;l++)D3.melting(field.children[l].material,true);
  if(groups.visible){for(const o of groups.children)o.material.transparent=!!o.material.userData.d3.melts;lobAt(groups,Z);for(const o of groups.children)o.material.transparent=true;}}
  cells.update(S,t);
@@ -3984,7 +3990,7 @@ SETS.helix=function(K){
  });
 };
 const AROUND=(()=>{
- const unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);},E=[0,.7/.36,1.2/.36],EL=Math.hypot(...E),D2R=Math.PI/180,FROM=-4.32;
+ const unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);},E=[0,.7/.36,1.2/.36],EL=Math.hypot(...E),D2R=Math.PI/180,FROM=-4.32,DUSK=.5;
  const CLUMPS=[[.285,.235,.205,0],[.7246,.5117,.205,0],[.2227,.5928,.211,0],[.8379,.7314,.142,0],[.501,.7822,.185,0],[.1611,.8623,.148,0],[.1914,.1826,.18,1],[.3906,.3789,.117,1]];
  const NETS=[[.5293,.1279,.154,1],[.627,.3232,.123,1],[.8633,.3945,.109,1],[.123,.4463,.111,1],[.5918,.4951,.098,1],[.8066,.2246,.131,1],[.1914,.1826,.18,1]];
  const LOOK={
@@ -4000,7 +4006,7 @@ const AROUND=(()=>{
  const VERT=`
 attribute vec4 aC0, aC1, aC2, aT0, aT1, aT2; attribute vec3 aW;
 uniform highp vec4 uShell, uOut, uHole, uDusk, uAirs, uLip;
-uniform highp vec3 uKeep, uLight;
+uniform highp vec3 uKeep, uLight; uniform highp float uGlow;${LOB_GLOW}
 varying vec4 vA, vB, vC; varying vec3 vUp, vHue, vDeep, vOff, vAir, vDir, vRoll; varying vec3 vLit;
 
 void patch3(vec4 c, vec4 t, vec3 dir, float w, out vec4 q, out float hue, out float off, out float deep, out float up) {
@@ -4016,7 +4022,9 @@ vec3 dir = aC0.xyz * aW.x + aC1.xyz * aW.y + aC2.xyz * aW.z; vDir = dir;
 patch3(aC0, aT0, dir, aW.x, vA, vHue.x, vOff.x, vDeep.x, vUp.x); patch3(aC1, aT1, dir, aW.y, vB, vHue.y, vOff.y, vDeep.y, vUp.y); patch3(aC2, aT2, dir, aW.z, vC, vHue.z, vOff.z, vDeep.z, vUp.z);
 
 vec3 l = normalize(uKey * 0.6 - dir) * (0.95 - 0.5 * dot(uKey, dir)); float lz = -dot(l, dir), ly = length(l + dir * lz) * uLight.y; vLit.xy = vec2(uLight.x + uLight.y * lz - ly, 2.0 * ly);
-vec3 p = position * uShell.x, e = p - uSeat; float d = length(e); e /= d; vAir = d3Curve(mix(d3Far(e), uDusk.rgb, uDusk.w));
+vec3 p = position * uShell.x, e = p - uSeat; float d = length(e); e /= d;
+
+vec3 lg = vec3(0.0); if (uGlow > 0.0) { float b0 = dot(uSeat, e); lg = uGlow * lobGlow(normalize(uSeat + e * (sqrt(b0 * b0 + 144.0 - dot(uSeat, uSeat)) - b0) - vec3(0.0, uPlane, 0.0))); } vAir = d3Curve(mix(d3Far(e), uDusk.rgb, uDusk.w) + lg);
 
 float ho = dot(dir, uHole.xyz); vLit.z = 0.22 * dot(normalize(dir - uHole.xyz * ho + vec3(1e-4)), uKey); vRoll = mix(uLip.rgb, vAir, uLight.z + 0.4 * uOut.y * smoothstep(uOut.z, uOut.w, dir.y));
 
@@ -4088,7 +4096,7 @@ gl_FragColor = vec4(col * cov, cov);
  for(const[i,[look,z]]of SHELLS.entries()){
  const L=LOOK[look],fam=HOLES.findIndex(q=>q.of.includes(look)),tile=L.wide?Math.min(1.5,Math.max(.75,L.wide/(13*Math.pow(10,z)/2))):0,geo=yield*wall(L,tile),map=L.map?maps[L.map]||(maps[L.map]=relief(L.map)):grain();yield;
  const[a,b,c]=L.hues.map(lin),B=a.map((x,k)=>4*b[k]-3*x-c[k]),C=a.map((x,k)=>2*x-4*b[k]+2*c[k]);
- const u={uMap:{value:map},uShell:v4(),uHole:v4([0,1,0],2),uLip:v4(lin(HOLES[fam].lip)),uOut:v4([0,0,.20],-.04),uBrim:{value:new THREE.Vector2(0,1)},uDusk:v4(L.dusk?lin(L.dusk).map(D3.uncurve):undefined,L.dusk? .65:0),uKeep:v3([L.mid,-9,L.bump]),uA:v3(a),uB:v3(B),uC:v3(C),uLight:v3([L.light[0],L.light[1],0]),uAirs:v4([L.air[0],L.air[1],L.own],L.air[2]),uCut2:v4([L.own,1-L.own,L.seam],L.sharp)};
+ const u={uMap:{value:map},uShell:v4(),uGlow:{value:0},uHole:v4([0,1,0],2),uLip:v4(lin(HOLES[fam].lip)),uOut:v4([0,0,.20],-.04),uBrim:{value:new THREE.Vector2(0,1)},uDusk:v4(L.dusk?lin(L.dusk).map(D3.uncurve):undefined,L.dusk? .65:0),uKeep:v3([L.mid,-9,L.bump]),uA:v3(a),uB:v3(B),uC:v3(C),uLight:v3([L.light[0],L.light[1],0]),uAirs:v4([L.air[0],L.air[1],L.own],L.air[2]),uCut2:v4([L.own,1-L.own,L.seam],L.sharp)};
  const of=lip=>D3.mat('soft',{geo,uniforms:u,vert:VERT,frag:FRAG(lip)}),plain=of(false),lip=HOLES[fam].sink?of(true):null;
  const m=new THREE.Mesh(geo,plain);m.name=`around ${look} ${z}`;m.frustumCulled=false;m.visible=false;m.renderOrder=i-20-20*fam;group.add(m);list.push({m,u,L,look,z,fam,plain,lip});yield;
  }
@@ -4104,7 +4112,7 @@ gl_FragColor = vec4(col * cov, cov);
  HOLES.forEach((H,f)=>{
  const P=HOLES[f-1],live=(!P||Z<P.z[0])&&Z>H.z[1],open=Z<H.z[0]?H:null,seen=P&&Z>P.z[1]?P:null,turn=q=>q.end*D2R*even(q.z[0],q.z[1],Z);let shut=-1;made.forEach((s,i)=>{if(s.fam===f&&Z<s.z)shut=i;});
  made.forEach((s,i)=>{
- if(s.fam!==f)return;const r=far(s,Z),v=s.m.visible=live&&i>=shut&&r>R0*1.03;if(!v)return;const q=open||seen,near=up(30,9,r),a=s.u.uAirs.value,come=f?1:up(FROM,FROM-.2,Z),away=open?up(H.z[0]+.1,H.z[1]-.1,Z):0;a.x=s.L.air[0]+s.L.air[3]*(.5-near)+H.sink*away+1.3*(1-come)+(f?(f===1? .14*gone*up(-5.42,-5.24,Z):0):.5*gone)+.12*up(-6.6,-6.9,Z)*up(-7.7,-7.3,Z);s.u.uDusk.value.w=s.L.dusk? .65*come*(1-gone):0;s.u.uLight.value.z=.06+.9*up(.42,.92,away);s.u.uShell.value.set(r,open?-1:cut(r),mix(1,.86,come),ruler?1e3:mix(12.6,31,up(-6.5,-7.6,Z)));s.plain.depthWrite=ruler&&s.u.uShell.value.y<0;s.u.uOut.value.set(open?1:seen&&!(Z<seen.melt)?-1:0,.30+H.sink*away+.6*dusk,.20+.25*dusk,-.04+.1*dusk);const wide=H.wide*Math.min(1,.25+turn(H)/.9);s.u.uBrim.value.set(open?Math.cos(turn(H)):0,open&&H.melt?up(H.z[1],H.melt,Z):1);s.u.uLip.value.w=open?1/(s.u.uBrim.value.x-Math.cos(turn(H)+wide)):1;
+ if(s.fam!==f)return;const r=far(s,Z),v=s.m.visible=live&&i>=shut&&r>R0*1.03;if(!v)return;const q=open||seen,near=up(30,9,r),a=s.u.uAirs.value,come=f?1:up(FROM,FROM-.2,Z),away=open?up(H.z[0]+.1,H.z[1]-.1,Z):0;a.x=s.L.air[0]+s.L.air[3]*(.5-near)+H.sink*away+1.3*(1-come)+(f?(f===1? .14*gone*up(-5.42,-5.24,Z):0):.5*gone)+.12*up(-6.6,-6.9,Z)*up(-7.7,-7.3,Z);s.u.uDusk.value.w=s.L.dusk? .65*come*(1-gone):0;s.u.uLight.value.z=.06+.9*up(.42,.92,away);s.u.uGlow.value=f||!DIVE.xr?0:DUSK*(1-up(FROM,FROM-.26,Z));s.u.uShell.value.set(r,open?-1:cut(r),mix(1,.86,come),ruler?1e3:mix(12.6,31,up(-6.5,-7.6,Z)));s.plain.depthWrite=ruler&&s.u.uShell.value.y<0;s.u.uOut.value.set(open?1:seen&&!(Z<seen.melt)?-1:0,.30+H.sink*away+.6*dusk,.20+.25*dusk,-.04+.1*dusk);const wide=H.wide*Math.min(1,.25+turn(H)/.9);s.u.uBrim.value.set(open?Math.cos(turn(H)):0,open&&H.melt?up(H.z[1],H.melt,Z):1);s.u.uLip.value.w=open?1/(s.u.uBrim.value.x-Math.cos(turn(H)+wide)):1;
  s.m.material=open?s.lip:s.plain;s.u.uHole.value.set(...(q?q.axis:[0,1,0]),q?turn(q):0);
  });
  if(shut>=0&&live&&!open&&!seen)round=true;
@@ -4114,7 +4122,7 @@ gl_FragColor = vec4(col * cov, cov);
  if(DIVE.xr){beads.at(Z);beads.q.scale.setScalar(1/dnaUnit(Z));}else beads.q.visible=false;
  }
  function counts(){const o={draws:0,tris:0,points:0,segs:0,glass:0};if(made&&group.visible)for(const s of made)if(s.m.visible){o.draws++;if(s.u.uShell.value.y>0||s.m.material===s.lip)o.glass++;o.tris+=s.m.geometry.attributes.position.count/3;}if(made&&group.visible&&beads.q.visible){o.draws++;o.tris+=2*beads.q.geometry.instanceCount;}return o;}
- return{files:['around'],build,make,apply,counts,LOOK,SHELLS,HOLES,set ruler(v){ruler=v;},get chain(){return beads;},get shells(){return made||[];},get drawn(){return group&&group.visible?group.children.filter(o=>o.visible):[];},get group(){return group;},get mats(){return made?[...made.flatMap(s=>[s.plain,s.lip].filter(Boolean)),beads.q.material]:[];}};
+ return{FROM,DUSK,files:['around'],build,make,apply,counts,LOOK,SHELLS,HOLES,set ruler(v){ruler=v;},get chain(){return beads;},get shells(){return made||[];},get drawn(){return group&&group.visible?group.children.filter(o=>o.visible):[];},get group(){return group;},get mats(){return made?[...made.flatMap(s=>[s.plain,s.lip].filter(Boolean)),beads.q.material]:[];}};
 })();
 const DPROBE={on:'',g:null,now:null,made:{}};
 const PB_R=8;
