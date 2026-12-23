@@ -16,6 +16,8 @@ baseline), the release (`networks-vN`) and the overlay or branch if any, the job
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 137 measures *All the way in 3* with the mended belly and cell and a program half the size on q3x: 90 Hz held in AR and VR, GPU 39 to 76 %; a first opening with the files on the headset keeps the floor of 72, one that also fetches them falls to 54 in its worst second (31 before).
+
 Part 136 measures *All the way in 3* with every scene real for the first time on q3x (90 Hz held in AR and VR, GPU 41 to 76 %; the very first opening falls to 31 frames in its worst second), and the living network after its merge.
 
 Part 135 measures the first end-to-end version of *All the way in 3* with seven real scenes (park, picnic, person, organs, cell, nucleus, DNA; the Earth, river, city, lobules and cells still stand-in shapes) and, on its own branch, the opening made in short slices, both on q3x (trials on networks-v402, 22 December, 18:00 to 19:38 UTC; plan row A3): 90 Hz held in all twelve chapters in AR and with the VR picture, the GPU at most 79 % (it was 89 %), jumps and explore mode never under 88 frames in a second; **the sliced opening** has 3 to 5 late frames instead of 52 to 56, its worst second 86 to 88 frames at 90 Hz and 69 to 71 at 72 Hz.
@@ -124,6 +126,39 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 137. All the way in 3 with the mended belly and cell and a program half the size (networks-v402, q3x, plan row A3)
+
+On q3x (Quest 3, not worn, 42 C, GPU level 2 throughout) on 23 December 2026, 10:20 to 10:33 UTC, by the main conversation. Settings and *late* as in part 136. Branch `dive3-fall` at `fd337a5a0` (fingerprint `fe465f6c`, a trial overlay, nothing pushed): `main.js` 342 KB instead of 792, 17.3 MB of data.
+
+**The whole fall holds 90 Hz in all twelve chapters.** AR (`20261223-102032-bt0s`): 8 missed refreshes in the 142 s looked at, the longest frame 24 ms. VR picture (`-102034-n0m5`): 10 missed in 176 s, the longest 23 ms.
+
+| chapter | AR GPU % mean (most) | VR GPU % mean (most) |
+| --- | ---: | ---: |
+| 1 The Earth | 39 (44) | 43 (51) |
+| 2 A river in Europe | 52 (54) | 53 (56) |
+| 3 The city | 58 (67) | 60 (67) |
+| 4 A park, one person | 58 (74) | 58 (70) |
+| 5 Through the skin | **75 (78)** | **76 (80)** |
+| 6 The liver | 65 (73) | 64 (72) |
+| 7 Lobules | 58 (59) | 63 (69) |
+| 8 Among the cells | 57 (64) | 63 (67) |
+| 9 Inside one cell | 64 (64) | 67 (74) |
+| 10 The nucleus | 60 (61) | 64 (65) |
+| 11 Chromatin | 55 (61) | 57 (62) |
+| 12 The double helix | 47 (50) | 52 (55) |
+
+**The first opening is better and still under the floor** while the files come over the net:
+
+| stretch | 72 Hz (`-102029-miv1`), the files fetched for the first time | 90 Hz (`-102030-ieo6`), the files on the headset |
+| --- | --- | --- |
+| the opening: seconds | 13.5 (15.5) | 9.8 (9.6) |
+| late frames, longest | **27, 90 ms** (56, 110) | 5, 37 ms (13, 45) |
+| fewest frames in a second | **54** (31) | 85 (84) |
+| each of twelve jumps | at most 1 late, 28 ms, never under 72 | at most 2 late, 32 ms, never under 88 |
+| explore mode out to the Earth and in to the helix, 53 s | 0 late, 72 | 1 late, 34 ms, never under 88 |
+
+In brackets part 136. With the files on the headset the opening keeps 72 (and 85 of 90); what is left are the frames while 17 MB arrive, longest 90 ms, 7.3 s in. The cause is looked for next.
 
 ## 136. All the way in 3 with the real tissue, belly and cell in one fall, and the living network after its merge (networks-v402, q3x, plan row A3)
 
