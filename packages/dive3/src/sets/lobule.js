@@ -143,7 +143,7 @@ SETS.lobule = function (K) {
       set.group.add(field); field.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
       const mk = l => { const m = D3.mat('wet', { geo: FORMS.geo('lob.group', l), crowd: true, cut: 'ride', grain: false, move: LOB_PORT, body: LOB_PORT_BODY, uniforms: Object.assign({ uScale: N.uScale, uField: N.uField, uGone: N.uGone, uForm: N.uForm, uCalm: N.uCalm, uPort: N.uPort }, ...TUBES.map((u, i) => ({ ['uTube' + i]: u }))) }); set.mats.push(m); return m; };
       const wg = yield* wide('lob.groups', i => 2.4e-4 * FORMS.crowd('lob.groups').pos[4 * i + 3]); yield* FORMS.sort('lob.groups', wg);
-      groups = lobOne(FORMS.swarm('lob.groups', yield* diveMats('lob.groups', mk), wg)); set.group.add(groups); groups.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
+      groups = lobOne(FORMS.swarm('lob.groups', yield* diveMats('lob.groups', mk), wg)); set.group.add(groups); groups.traverse(o => { if (o.isMesh) { o.renderOrder += .04; set.prime.push(o.geometry); } }); yield;   // (.04: after the ground they come in over)
       cells = yield* diveOf(D3_CELLS(set, K, F, N)); floor = N.floor;
     },
     update(S, t) {

@@ -2783,10 +2783,11 @@ const FORMS = (() => {
     const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); o.renderOrder = .01 * (last - i); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
     // the prefix that has not left (one that gives way to the next level stays while the two melt over: D3.meltW); the shader hides
-    // those not born yet. Gives how many copies are drawn
+    // those not born yet. Gives how many copies are drawn. (The coarsest level's births melt too where its set has given it D3_GROWN:
+    // its shader writes their share as alpha, and unblended that is your room in AR)
     G.at = Z => {
       let all = 0; const w = D3.meltW(Z); G.draws = G.tris = 0;
-      for (let i = 0; i <= last; i++) { const g = S[i], u = g.userData, n = Z <= u.top ? under(u.win, u.n, Z + w, 2, 1) : 0; g.instanceCount = n; if (n) D3.melting(M[i].material, n > under(u.win, u.n, Z, 2, 1) || (i < last && under(u.ins, u.n, Z + w, 1, 0) > under(u.ins, u.n, Z, 1, 0))); M[i].visible = n > 0; if (n) { G.draws++; G.tris += n * u.tris; all += n; } }
+      for (let i = 0; i <= last; i++) { const g = S[i], u = g.userData, n = Z <= u.top ? under(u.win, u.n, Z + w, 2, 1) : 0; g.instanceCount = n; if (n) D3.melting(M[i].material, n > under(u.win, u.n, Z, 2, 1) || ((i < last || M[i].material.defines.D3_GROWN) && under(u.ins, u.n, Z + w, 1, 0) > under(u.ins, u.n, Z, 1, 0))); M[i].visible = n > 0; if (n) { G.draws++; G.tris += n * u.tris; all += n; } }
       return all;
     };
     return G;
@@ -5569,7 +5570,7 @@ SETS.lobule = function (K) {
       set.group.add(field); field.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
       const mk = l => { const m = D3.mat('wet', { geo: FORMS.geo('lob.group', l), crowd: true, cut: 'ride', grain: false, move: LOB_PORT, body: LOB_PORT_BODY, uniforms: Object.assign({ uScale: N.uScale, uField: N.uField, uGone: N.uGone, uForm: N.uForm, uCalm: N.uCalm, uPort: N.uPort }, ...TUBES.map((u, i) => ({ ['uTube' + i]: u }))) }); set.mats.push(m); return m; };
       const wg = yield* wide('lob.groups', i => 2.4e-4 * FORMS.crowd('lob.groups').pos[4 * i + 3]); yield* FORMS.sort('lob.groups', wg);
-      groups = lobOne(FORMS.swarm('lob.groups', yield* diveMats('lob.groups', mk), wg)); set.group.add(groups); groups.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
+      groups = lobOne(FORMS.swarm('lob.groups', yield* diveMats('lob.groups', mk), wg)); set.group.add(groups); groups.traverse(o => { if (o.isMesh) { o.renderOrder += .04; set.prime.push(o.geometry); } }); yield;   // (.04: after the ground they come in over)
       cells = yield* diveOf(D3_CELLS(set, K, F, N)); floor = N.floor;
     },
     update(S, t) {

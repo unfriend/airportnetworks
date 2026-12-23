@@ -198,10 +198,11 @@ const FORMS = (() => {
     const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); o.renderOrder = .01 * (last - i); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
     // the prefix that has not left (one that gives way to the next level stays while the two melt over: D3.meltW); the shader hides
-    // those not born yet. Gives how many copies are drawn
+    // those not born yet. Gives how many copies are drawn. (The coarsest level's births melt too where its set has given it D3_GROWN:
+    // its shader writes their share as alpha, and unblended that is your room in AR)
     G.at = Z => {
       let all = 0; const w = D3.meltW(Z); G.draws = G.tris = 0;
-      for (let i = 0; i <= last; i++) { const g = S[i], u = g.userData, n = Z <= u.top ? under(u.win, u.n, Z + w, 2, 1) : 0; g.instanceCount = n; if (n) D3.melting(M[i].material, n > under(u.win, u.n, Z, 2, 1) || (i < last && under(u.ins, u.n, Z + w, 1, 0) > under(u.ins, u.n, Z, 1, 0))); M[i].visible = n > 0; if (n) { G.draws++; G.tris += n * u.tris; all += n; } }
+      for (let i = 0; i <= last; i++) { const g = S[i], u = g.userData, n = Z <= u.top ? under(u.win, u.n, Z + w, 2, 1) : 0; g.instanceCount = n; if (n) D3.melting(M[i].material, n > under(u.win, u.n, Z, 2, 1) || ((i < last || M[i].material.defines.D3_GROWN) && under(u.ins, u.n, Z + w, 1, 0) > under(u.ins, u.n, Z, 1, 0))); M[i].visible = n > 0; if (n) { G.draws++; G.tris += n * u.tris; all += n; } }
       return all;
     };
     return G;
