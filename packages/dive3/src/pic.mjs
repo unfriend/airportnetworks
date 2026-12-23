@@ -17,7 +17,7 @@ export async function harness({ w, h, bundle = null, pkg = null, out, stdio = 'i
   else makeBundle(null, stdio);
   const { serve } = await import(pathToFileURL(path.join(root, 'tools', 'lib', 'serve.mjs')).href);
   let chromium;
-  try { ({ chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')); }
+  try { chromium = await (await import(pathToFileURL(path.join(root, 'tools', 'lib', 'browser.mjs')).href)).chromium(); }
   catch (e) { console.log('Playwright not found: set PLAYWRIGHT_MODULE (or link node_modules, CLAUDE.md)'); process.exit(1); }
   fs.mkdirSync(out, { recursive: true });
   const srv = await serve(root);

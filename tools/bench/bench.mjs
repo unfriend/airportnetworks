@@ -909,7 +909,7 @@ async function threeAbCmd() {
 
 // ---- the command line
 const argv = process.argv.slice(2), cmd = argv[0];
-const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--systrace', '--stale', '--no-measure', '--build', '--why']);
+const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--systrace', '--stale', '--no-measure', '--build', '--new', '--why']);
 const withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against', '--three', '--pics',
   '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters', '--hold', '--step', '--sleep']);
 const O = {}, pos = [];
@@ -1025,10 +1025,11 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             (three default) and says done; the state file (outside the repository) says where
   three-ab --read <file.json> [--md out.md]  each row a run and an arm (the mean of its two runs), B minus A and the spread;
                                             every job's three.js, a job whose is not its arm's named and left out
-  overlay put <key ...> [--build] [--ttl 2h|<s>] [--dry] [--root <dir>]
+  overlay put <key ...> [--build] [--new] [--ttl 2h|<s>] [--dry] [--root <dir>]
                                             this checkout's files of a package served by the test place's relay to a page in
                                             bench mode, without a deploy (a relay with --bench-overlay; packages only, the
-                                            relay's shell must be this checkout's; --build builds and scans first)
+                                            relay's shell must be this checkout's; --build builds and scans first; --new: a
+                                            story the test place does not have yet, checked first, seen by bench pages alone)
   overlay status | overlay clear [<key ...>]  what is overlaid and which headsets run it; end it (all, or those keys)
   ab <story> <name> <a> <b> [--sec 10] [--rounds 2] [--order abba|abab] [--settle 2] [--t s [--play]] [--explore [--tab n]] [--rays sweep] [--view ...] [--hs id] [--no-wait] [--dry]
                                             the story's switch (HOST.bench.ab) at a and b in turn, ABBA ABBA, in one job, and

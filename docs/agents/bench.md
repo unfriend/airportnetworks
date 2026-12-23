@@ -6,11 +6,11 @@
 - 65: What the bench cannot show (1.6 KB)
 - 84: The plans run by hand: rooms, crowd, together, presenter, room faults (3.5 KB)
 - 117: The shorter loop (0.5 KB)
-- 124: After a push (6.3 KB)
-- 179: Reading a measurement (19 December 2026) (3.4 KB)
-- 216: Pushes and measurements (1.3 KB)
-- 230: A headset picture hunt (0.5 KB)
-- 237: Charts for the logbook (0.3 KB)
+- 125: After a push (6.3 KB)
+- 180: Reading a measurement (19 December 2026) (3.4 KB)
+- 217: Pushes and measurements (1.3 KB)
+- 231: A headset picture hunt (0.5 KB)
+- 238: Charts for the logbook (0.3 KB)
 <!-- /toc -->
 
 Read on demand; the rules every session keeps are in `CLAUDE.md` ("The headsets"). This file says how: which headset,
@@ -117,7 +117,8 @@ minutes; `show <id>` gives the probe's readings and its `verdict`, the sleep job
 ## The shorter loop
 
 **The shorter loop** (v250, `tools/bench/SPEC.md` 21 to 31). Try a package change on the headset before a push with
-`bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push); decide between two ways
+`bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push; a story the test place
+does not have yet: `--new`); decide between two ways
 in one `ab` job on a `HOST.bench.ab` switch; after a change to sets, `budget <key>` and `budget --read --against
 tools/bench/budgets/<device>.json` (an *OVER* row is a finding); reproduce a note with `replay <note>`; read `checks`.
 

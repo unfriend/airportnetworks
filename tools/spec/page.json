@@ -110,6 +110,7 @@
   "benchPlan",
   "benchRoom",
   "benchSig",
+  "benchWant",
   "collabAskDefault",
   "collabAutoAll",
   "collabAutoWelcome",
@@ -489,8 +490,10 @@
   "walk"
  ],
  "storySwitches": [
+  "at",
   "branch",
   "cell",
+  "dim",
   "k",
   "kind",
   "links",
@@ -557,7 +560,8 @@
     "benchId",
     "benchLong",
     "benchPlan",
-    "benchSig"
+    "benchSig",
+    "benchWant"
    ],
    "settings": [
     "benchAuto",

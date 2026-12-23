@@ -9,12 +9,22 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 134**.
+**the next part is 137**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 138 measures *All the way in 3* with the park, the nucleus and the DNA made anew on q3x (90 Hz held in AR and VR, GPU 40 to 81 %), and finds what makes its first opening late: with the graphics programs kept by the browser a mended opening has 0 to 7 late frames instead of 7 to 32; with none kept, linking about 42 programs halts the picture for about 3 s, which the page cannot cure.
+
+Part 137 measures *All the way in 3* with the mended belly and cell and a program half the size on q3x: 90 Hz held in AR and VR, GPU 39 to 76 %; a first opening with the files on the headset keeps the floor of 72, one that also fetches them falls to 54 in its worst second (31 before).
+
+Part 136 measures *All the way in 3* with every scene real for the first time on q3x (90 Hz held in AR and VR, GPU 41 to 76 %; the very first opening falls to 31 frames in its worst second), and the living network after its merge.
+
+Part 135 measures the first end-to-end version of *All the way in 3* with seven real scenes (park, picnic, person, organs, cell, nucleus, DNA; the Earth, river, city, lobules and cells still stand-in shapes) and, on its own branch, the opening made in short slices, both on q3x (trials on networks-v402, 22 December, 18:00 to 19:38 UTC; plan row A3): 90 Hz held in all twelve chapters in AR and with the VR picture, the GPU at most 79 % (it was 89 %), jumps and explore mode never under 88 frames in a second; **the sliced opening** has 3 to 5 late frames instead of 52 to 56, its worst second 86 to 88 frames at 90 Hz and 69 to 71 at 72 Hz.
+
+Part 134 measures *All the way in 3* with its first real scenes (the picnic, the person, the DNA; the rest still stand-in shapes) against the owner's floor of 72 frames a second at all times, on q3x (a trial of `dive3` `fb21bc18` on networks-v402, 90 and 72 Hz, 22 December, 15:33 to 15:47 UTC; plan row A3): the whole fall holds 90 Hz in all twelve chapters in AR and with the VR picture, explore mode and the chapter jumps hold the floor but for single late frames at the jumps into the cell and the nucleus; **opening the story does not** (29 frames in its worst second, one frame of 189 ms).
 
 Part 133 measures what each material, cut and triangle of *All the way in 3* costs on q3x (`dive3` `410fe81c`, 90 Hz, 22 December, 08:50 to 09:14 UTC; plan row A3): shading about a third cheaper than planned (0.006 ms an operation and layer), triangles five times dearer (1.5 ms for 100,000), a cut 1.5 to 2.8 ms; the cell and the nucleus are what fills the two dear chapters.
 
@@ -118,6 +128,197 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 138. All the way in 3 with the park, nucleus and DNA made anew, and what makes its first opening late (networks-v402, q3x, plan row A3)
+
+**The whole fall**, on q3x (Quest 3, not worn, 41 to 43 C, GPU level 2 throughout) on 23 December 2026, 13:26 to 13:39 UTC, by the main conversation; settings and *late* as in part 136. Branch `dive3-fall` at `aec07e16a` (fingerprint `9a8c7c21`, a trial overlay, nothing pushed): `main.js` 369 KB, 17.3 MB of data, 118 MB of pictures on the card. **90 Hz holds in all twelve chapters.** AR (`20261223-132611-vv4q`): 9 missed refreshes in the 144 s looked at, the longest frame 23 ms. VR picture (`-132613-yybb`): 18 missed in 177 s, two frames over 25 ms, one of them 57 ms in the first chapter.
+
+| chapter | AR GPU % mean (most) | VR GPU % mean (most) |
+| --- | ---: | ---: |
+| 1 The Earth | 40 (47) | 44 (52) |
+| 2 A river in Europe | 52 (53) | 55 (57) |
+| 3 The city | 57 (69) | 60 (68) |
+| 4 A park, one person | 63 (78) | 64 (74) |
+| 5 Through the skin | **79 (81)** | **81 (83)** |
+| 6 The liver | 69 (82) | 68 (79) |
+| 7 Lobules | 58 (60) | 61 (63) |
+| 8 Among the cells | 57 (64) | 64 (67) |
+| 9 Inside one cell | 64 (65) | 68 (73) |
+| 10 The nucleus | 61 (69) | 70 (83) |
+| 11 Chromatin | 67 (75) | 74 (84) |
+| 12 The double helix | 48 (51) | 51 (55) |
+
+The jumps: at most 2 late, 28 ms, never under 71 at 72 Hz (`-132608-yhme`) and 89 at 90 Hz (`-132609-5dqm`); explore mode out to the Earth and in to the helix 0 late in both. **The first opening** of this version, with none of its programs kept by the browser: 19.5 s, 59 late frames, longest 143 ms, 20 frames in the worst second (72 Hz); right after it, at 90 Hz with the files and programs there, 10.4 s, 11 late, longest 44 ms, never under 80.
+
+**What makes the first opening late**, 10:41 to 13:10 UTC, by a workflow (one agent to find, one to mend, one to review; 0.82M tokens): 28 probe runs before the mend and about 16 pairs after it, on `fd337a5a0` and the branch `dive3-first`. The network is not the main cause. In order of cost, before the mend:
+
+- the graphics programs, when the browser keeps none of them: each of the story's own programs halts the frames 60 to 100 ms when it is linked, about 42 of them; the headset's browser has no parallel shader compile, and linking in a Worker halted the frames as long;
+- the story's program text compiled on the page's own thread (35 to 48 ms), then the ruler's 52 words painted at once (about 38 ms);
+- room for a picture sent with smaller copies made of nothing (about 26 ms each); the driver's log asked for (up to 40 ms a program); the first frame with the loading card's last words (20 to 27 ms); memory collections (16 to 69 ms; not curable from the page, only rarer).
+
+| case (72 Hz unless said) | before: late, longest, worst second | after |
+| --- | --- | --- |
+| programs kept, files over the net | 7 to 32, 47 ms, 63 to 69 | 0 to 7, 34 ms, 68 to 71 |
+| the same at 90 Hz | 16, 39 ms, 84 | 4 and 11, 25 ms, 87 and 88 |
+| no program kept | 66, 108 ms, 34 (8 s under 68) | 46 and 47, 108 ms, 13 and 14 (4 s under 68) |
+
+After the mend the halts for the programs come in one stretch near the end of the load, while the loading card stands still in the room. **The floor of 72 is therefore not kept while the story loads**, and with no program kept not nearly; once the story runs it is. Only the package's half of the mend ran on the headset; the shell's half (the program compiled aside, the still card) was put there by a probe and needs a release. Untested: how the still card feels worn.
+
+## 137. All the way in 3 with the mended belly and cell and a program half the size (networks-v402, q3x, plan row A3)
+
+On q3x (Quest 3, not worn, 42 C, GPU level 2 throughout) on 23 December 2026, 10:20 to 10:33 UTC, by the main conversation. Settings and *late* as in part 136. Branch `dive3-fall` at `fd337a5a0` (fingerprint `fe465f6c`, a trial overlay, nothing pushed): `main.js` 342 KB instead of 792, 17.3 MB of data.
+
+**The whole fall holds 90 Hz in all twelve chapters.** AR (`20261223-102032-bt0s`): 8 missed refreshes in the 142 s looked at, the longest frame 24 ms. VR picture (`-102034-n0m5`): 10 missed in 176 s, the longest 23 ms.
+
+| chapter | AR GPU % mean (most) | VR GPU % mean (most) |
+| --- | ---: | ---: |
+| 1 The Earth | 39 (44) | 43 (51) |
+| 2 A river in Europe | 52 (54) | 53 (56) |
+| 3 The city | 58 (67) | 60 (67) |
+| 4 A park, one person | 58 (74) | 58 (70) |
+| 5 Through the skin | **75 (78)** | **76 (80)** |
+| 6 The liver | 65 (73) | 64 (72) |
+| 7 Lobules | 58 (59) | 63 (69) |
+| 8 Among the cells | 57 (64) | 63 (67) |
+| 9 Inside one cell | 64 (64) | 67 (74) |
+| 10 The nucleus | 60 (61) | 64 (65) |
+| 11 Chromatin | 55 (61) | 57 (62) |
+| 12 The double helix | 47 (50) | 52 (55) |
+
+**The first opening is better and still under the floor** while the files come over the net:
+
+| stretch | 72 Hz (`-102029-miv1`), the files fetched for the first time | 90 Hz (`-102030-ieo6`), the files on the headset |
+| --- | --- | --- |
+| the opening: seconds | 13.5 (15.5) | 9.8 (9.6) |
+| late frames, longest | **27, 90 ms** (56, 110) | 5, 37 ms (13, 45) |
+| fewest frames in a second | **54** (31) | 85 (84) |
+| each of twelve jumps | at most 1 late, 28 ms, never under 72 | at most 2 late, 32 ms, never under 88 |
+| explore mode out to the Earth and in to the helix, 53 s | 0 late, 72 | 1 late, 34 ms, never under 88 |
+
+In brackets part 136. With the files on the headset the opening keeps 72 (and 85 of 90); what is left are the frames while 17 MB arrive, longest 90 ms, 7.3 s in. The cause is looked for next.
+
+## 136. All the way in 3 with the real tissue, belly and cell in one fall, and the living network after its merge (networks-v402, q3x, plan row A3)
+
+On q3x (Quest 3, not worn, 41 to 42 C, GPU level 2 throughout) on 23 December 2026, 08:54 to 09:11 UTC, by the main conversation. `occl=off,auto=false,fps=false,fov=story`, eye 1680 x 1760; *late* as in part 134: more than 20.8 ms since the frame before.
+
+**All the way in 3** is branch `dive3-fall` at `cb1abbf84` (fingerprint `36e8e5da`, a trial overlay, nothing pushed): every scene is a real one for the first time; the mended belly and cell, the smaller program and the new Earth, land, park, nucleus and DNA are not in it yet. **It holds 90 Hz in all twelve chapters.** AR (`20261223-085443-w4nn`): 11.12 ms, 8 missed refreshes in 142 s looked at, the longest frame 22 ms. VR picture (`-085445-dool`): 11.12 ms, 12 missed in 176 s, one frame of 43 ms in the first five seconds.
+
+| chapter | AR GPU % mean (most) | VR GPU % mean (most) | part 135, AR |
+| --- | ---: | ---: | ---: |
+| 1 The Earth | 41 (49) | 43 (49) | 35 |
+| 2 A river in Europe | 52 (54) | 53 (55) | 36 |
+| 3 The city | 57 (67) | 58 (66) | 39 |
+| 4 A park, one person | 59 (73) | 57 (68) | 56 |
+| 5 Through the skin | **72 (74)** | **76 (79)** | 68 |
+| 6 The liver | 67 (76) | 64 (73) | 57 |
+| 7 Lobules | 58 (60) | 63 (68) | 55 |
+| 8 Among the cells | 60 (66) | 63 (66) | 55 |
+| 9 Inside one cell | 67 (68) | 71 (72) | 63 |
+| 10 The nucleus | 65 (71) | 66 (70) | 61 |
+| 11 Chromatin | 56 (62) | 58 (63) | 44 |
+| 12 The double helix | 47 (51) | 52 (56) | 47 |
+
+**Every frame between the stretches**, the story opened as for the first time (`HOST.loaded.dive3` deleted):
+
+| stretch | 72 Hz (`-085439-g7l7`), the files fetched for the first time | 90 Hz (`-085441-pboq`), the files on the headset |
+| --- | --- | --- |
+| the opening: seconds | 15.5 | 9.6 |
+| late frames, longest | **56, 110 ms** | 13, 45 ms |
+| fewest frames in a second | **31** (about 11 s in) | 84 |
+| each of twelve jumps | at most 1 late, 29 ms, never under 71 | at most 2 late, 22 ms, never under 88 |
+| explore mode out to the Earth and in to the helix, 53 s | 0 late, 71 or more | 0 late, 89 or more |
+
+So the fall, the jumps and explore mode keep the floor of 72; **the first opening does not**: the script has grown to 792 KB, and a run that also fetches its 17 MB is the worst seen since the load is sliced. The program half as big (branch `dive3-slim`) is measured next, both ways.
+
+**The living network** (`airports3d`, fingerprint `86463c5b`, from the test site after its merge into `dev`; `-085403-kb4g`): the whole story at 90 Hz, 11.14 ms, 48 missed refreshes in 143 s, 16 of them in one stop of 167 ms at 44 s (*Edges*; one run, no cause looked for), two more frames over 25 ms (26 and 33 ms), GPU 78 %.
+
+**Not measured or seen:** occlusion on, a real VR session, anything worn.
+
+## 135. All the way in 3 end to end with seven real scenes, and its opening in short slices (trials on networks-v402, q3x, plan row A3)
+
+On q3x (Quest 3, not worn, charging, 40 to 42 C, GPU level 2 throughout) on 22 December 2026. Two trial overlays, nothing pushed: `dive3-open` `61fb35ba6` (fingerprint `1fdeb9ce`, 18:00 to 18:16 UTC, run by an agent that had not built it) and `dive3-all` `cfd3ac43f` (fingerprint `a7a95e30`, 19:27 to 19:38 UTC, the main conversation). `occl=off,auto=false,fps=false,fov=story`, eye 1680 x 1760; *late* as in part 134: more than 20.8 ms since the frame before.
+
+**The whole fall holds 90 Hz with the seven real scenes** (`dive3-all`). AR (`20261222-192714-qwls`): 11.12 ms, 17 late frames in 142 s looked at, the longest 37 ms in the first ten seconds. VR picture (`-192718-9in1`): 11.12 ms, 18 in 171 s, single frames of 34 to 35 ms at 76, 127 and 160 s, no cause looked for.
+
+| chapter | scenes | AR GPU % mean (most) | VR GPU % mean (most) | part 134, AR |
+| --- | --- | ---: | ---: | ---: |
+| 1 The Earth | stand-in | 35 (36) | 37 (38) | 35 |
+| 2 A river in Europe | stand-in | 36 (38) | 38 (39) | 37 |
+| 3 The city | stand-in | 39 (42) | 41 (43) | 40 |
+| 4 A park, one person | park, picnic, person real | 56 (71) | 54 (67) | 45 |
+| 5 Through the skin | person, organs real | **68 (77)** | **75 (77)** | 53 |
+| 6 The liver | organs real | 57 (64) | 61 (66) | 52 |
+| 7 Lobules | stand-in | 55 (65) | 55 (65) | 58 |
+| 8 Among the cells | stand-in | 55 (56) | 59 (61) | 61 |
+| 9 Inside one cell | real | 63 (76) | 72 (79) | 82 |
+| 10 The nucleus | real (its first version) | 61 (77) | 60 (75) | 79 |
+| 11 Chromatin | real | 44 (52) | 46 (50) | 49 |
+| 12 The double helix | real | 47 (50) | 49 (53) | 46 |
+
+The cell and the nucleus are lighter than their stand-ins were (the cell's floor is now drawn last, so it is no longer shaded and then covered); *Through the skin* is the dearest chapter now.
+
+**Between the stretches at 90 Hz** (`-192716-1m3o`; this version still has the old loader): the opening 61 late, longest 111 ms, 43 frames in its worst second (6.8 s); every jump at most 1 late, longest 36 ms (chapter 3), never under 88 frames in a second; explore mode out to the Earth and in to the helix (53 s) 0 late, 89 or more; back into the story 1, 22 ms.
+
+**The opening in short slices** (`dive3-open`; `20261222-180050-6wgh`, `-180253-7rai`, `-180453-styy` at 90 Hz, `-180652-thrt`, `-180848-l5p1` at 72 Hz):
+
+| stretch | before (part 134), 90 / 72 Hz | 90 Hz, three runs | 72 Hz, two runs |
+| --- | --- | --- | --- |
+| the opening: late frames | 52 / 56 | 3, 3, 3 | 5, 3 |
+| longest frame, ms | 189 / 106 | 36, 30, 31 | 34, 31 |
+| fewest frames in a second | 29 / 34 | 87, 88, 86 | **69, 71** |
+| jump to chapter 10: late, fewest | 3, 86 / 1, 71 | 2 to 3, 85 to 86 | 1 to 2, 71 |
+
+The load works about 4 ms after each frame, the files are unpacked in a Worker, at most about 1 MB goes to the card a frame, one shader is asked for a frame and never waited for, and everything is drawn once unseen before it shows. The builder's own runs give the same picture (2 to 4 late, 29 to 34 ms). The opening takes 7.6 s at 90 Hz and 8.6 s at 72 Hz, 1.0 and 2.5 s longer. What is left: one frame of about 30 ms early in the opening (the browser needs 22 to 26 ms to take in the 900 KB script; the shell closes the old story and starts the new one in the same go), so at 72 Hz the floor is still missed by one to three frames in the worst second.
+
+**Void numbers:** between 16:42 and 16:55 UTC a probe of the opening's builder had overwritten the page's draw call; any q3x number from those minutes is worthless. The page was reloaded once by the main conversation.
+
+**Not measured or seen:** the real Earth, city, lobules and cells (more triangles and pictures than their stand-ins), the sliced opening with every real scene in it, a real VR session, anything worn (comfort, stereo, shimmer, the cuts in both eyes, sound), occlusion, a truly cold opening.
+
+## 134. All the way in 3 with its first real scenes, against 72 frames a second at all times (a trial on networks-v402, q3x, plan row A3)
+
+Measured by the main conversation on q3x (Quest 3, OculusBrowser 158, not worn, charging from 9 to 21 %, 45 C, GPU level 2 throughout) on 22 December 2026, 15:33 to 15:47 UTC. The package is branch `dive3-join` (`03b7390a1`, fingerprint `fb21bc18`), served as a trial overlay, not pushed: the mended base, the real picnic, person and DNA; Earth, city, park, organs, tissue, cell and nucleus are still stand-ins. `occl=off,auto=false,fps=false,fov=story`, eye 1680 x 1760. The *VR picture* is an AR session with an opaque backdrop (`dive3.asvr` 1).
+
+**The floor.** The owner, 22 December: at least 72 frames a second at all times. So besides the whole-story run there is a new count of every frame where that run does not look (`dive3-floor`: the story opening from another story, a jump into each chapter, explore mode out to the Earth and in to the helix, and back). A frame is *late* when more than 20.8 ms pass since the one before (one and a half frames at 72 Hz).
+
+**The whole fall holds 90 Hz.** AR (`20261222-152757-bfoh`): 11.11 ms, 0.03 missed a second, one frame of 41 ms in the first seconds. VR picture (`-152802-owup`): 11.12 ms, 0.05 missed a second, longest 34 ms at 69 s (chapter 4).
+
+| chapter | scenes | AR GPU % mean (most) | VR GPU % mean (most) | part 132, AR |
+| --- | --- | ---: | ---: | ---: |
+| 1 The Earth | stand-in | 35 (36) | 38 (38) | 35 |
+| 2 A river in Europe | stand-in | 37 (37) | 38 (39) | 36 |
+| 3 The city | stand-in | 40 (43) | 40 (43) | 39 |
+| 4 A park, one person | picnic real | 45 (53) | 45 (52) | 39 |
+| 5 Through the skin | person real | 53 (54) | 55 (57) | 42 |
+| 6 The liver | stand-in | 52 (55) | 50 (54) | 52 |
+| 7 Lobules | stand-in | 58 (61) | 58 (62) | 54 |
+| 8 Among the cells | stand-in | 61 (79) | 71 (84) | 59 |
+| 9 Inside one cell | stand-in | **82 (86)** | **86 (89)** | 80 |
+| 10 The nucleus | stand-in | **79 (88)** | **80 (89)** | 80 |
+| 11 Chromatin | real | 49 (69) | 47 (52) | 62 |
+| 12 The double helix | real | 46 (49) | 50 (53) | 43 |
+
+The real chromatin (up to 115,000 triangles an eye by the test's count) costs less than its stand-in did, and much less than the test's cost line says (6.5 ms over an empty eye; about 2 ms measured in the mean). The line is on the safe side for scenes of many small lit triangles; the cell and the nucleus stay the ones to watch.
+
+**Between the stretches** (`-152758-7lva` at 90 Hz, `-152800-acjn` at 72 Hz):
+
+| stretch | 90 Hz: late, longest ms, fewest frames in a second | 72 Hz: the same |
+| --- | --- | --- |
+| **the story opens (6.6 and 6.1 s)** | **52, 189, 29** | **56, 106, 34** |
+| the first 3 s after | 0, 12, 90 | 0, 15, 72 |
+| jump to chapter 9 | 2, 33, 88 | 1, 34, 71 |
+| jump to chapter 10 | 3, 22, 86 | 1, 32, 71 |
+| the other ten jumps | at most 1, 22, 89 | at most 1, 27, 71 |
+| explore mode opens | 1, 22, 90 | 1, 28, 71 |
+| explore, all sizes out and in (53 s) | 0, 20, 89 | 0, 17, 72 |
+| back into the story | 0, 20, 90 | 0, 15, 72 |
+
+**Why the opening is slow** (`-154652-ujxz`, `-154614-w19c`): the scenes are made in slices of 24 to 32 ms, one a shown frame, so about a second shows 33 frames; besides, single lumps of 147 ms while the models are fetched and 177 ms at the twelfth of thirteen scenes, and three frames of about 40 ms just after the last step. Being mended (short slices paced by the headset's frames, the unpacking off the main thread, shaders linked without waiting).
+
+**From the headset's own pictures** (13 AR, 7 VR): the picnic, the glass belly and the helix read well; the ladder of sizes at the right is too faint and small to read in a headset (known, being mended); the amber line near the middle is the bench's own.
+
+**Not measured or seen**: a real VR session, anything worn (comfort, stereo, shimmer, the cuts in both eyes, sound), occlusion, a truly cold opening (the browser had the shell cached), the scenes still to come.
+
+**A slip:** the first two runs were sent from the wrong checkout and refused by the page (`-152327-jjmf`, `-152328-jloq`, then `-152453-1osd`, `-152455-4prv`): a trial's jobs must be sent from the trial's own worktree.
 
 ## 133. All the way in 3, what each material, each cut and each triangle costs (networks-v402, q3x, plan row A3)
 
