@@ -3535,7 +3535,7 @@ SETS.cell=function(K){
  build,
  update(S,t){
  const Z=S.dz,s=Math.pow(10,L-Z)*UM;
- uGone.value=Math.max(reach(Z),DIVE.xr&&Z<-5.19?12*(1-sm(-5.6,-5.9,Z)):0);uRide.value=Math.max(0,u.uLid.value/s-PLANE)*UM;uUp.value=(Math.max(0,u.uPlane.value/s-PLANE)-CELL_WIN.down(Z))*UM;
+ uGone.value=Math.max(reach(Z),DIVE.xr&&Z<-5.19?12*(1-sm(-5.46,-5.98,Z)):0);uRide.value=Math.max(0,u.uLid.value/s-PLANE)*UM;uUp.value=(Math.max(0,u.uPlane.value/s-PLANE)-CELL_WIN.down(Z))*UM;
  const h=CELL_WIN.open(Z),xr=DIVE.xr,W=uWide.value=CELL_WIN.wide(Z),sink=xr?0:6*UM*sm(-4.99,-5.24,Z);uWin.value.set(h,Math.min(1,3.2*h),sink,sm(-3.6,-4.2,Z));uWinR.value.copy(uWin.value);if(xr)uWinR.value.x+=sm(-5.1,-5.6,Z);if(DIVE.ar)uWin.value.z=1.4*sm(-5.64,-5.92,Z);
  uSpread.value=1.0466*Math.log(W);uUpto.value=xr?sm(-4.4,-4.9,Z):sm(-4.92,-5.24,Z);
  {const a=.45*CELL_WIN.ease(-3.75,-4.22,Z),b=.85-1.07*h,k=Math.max(0,.5*(a+b-Math.hypot(a-b,.1)));uMid.value.set(xr?0:-k,xr?k:0,PLANE*UM+uUp.value+.07*W);}if(xr){const b=CELL_WIN.bowl(Z,BOWL);uBowl.value.set(b.far,b.near,b.over,1);uOver.value.set(b.last,b.mid,b.r,b.size);{const k=DIVE.ar?sm(-5.5,-5.74,Z):0;uHood.value.set(1.6*(1-k),.30-.20*Math.max(k,sm(-4.8,-5.02,Z)));}uShare.value=DIVE.ar?0:.35*sm(-5.45,-5.78,Z);uClose.value.copy(u.uClose.value).multiplyScalar(DIVE.ar?1:Math.max(1,Math.pow(10,-5.2-Z)));
