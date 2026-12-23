@@ -27,7 +27,7 @@ float here(float rn, float j) { float a = sqrt(rn) * 0.74 + 0.10 * j; return smo
   return Object.assign(set, { mood: { top: '#080a12', low: '#060506', pool: '#10131f', size: .9, up: .2 }, params: { egg_near: 1, egg_cloud: 1, egg_far: 0 },
     update(S, t) {
       const f = st(0, 1, S.egg_far), nr = clamp(S.egg_near, 0, 1), s = Math.pow(.012, f) * (1 + .005 * Math.sin(t * .7)); G.scale.setScalar(s); G.position.set(E[0] * f, E[1] * f, E[2] * f);
-      uCloud.value = S.egg_cloud; uFar.value = st(.64, .84, f); uBall.value = set.uA.value * (1 - st(.72, .90, f)); cells.visible = silk.visible = S.egg_cloud > .003 && f < .85; ball.visible = f < .90;
+      uCloud.value = S.egg_cloud; uFar.value = st(.64, .84, f); uBall.value = set.uA.value * (1 - st(.72, .90, f)); cells.visible = silk.visible = S.egg_cloud > .003 && f < .85; ball.visible = f < .90; ball.material.depthWrite = uBall.value > .98;
       // from the rim alone to the whole egg: the light comes round from right behind it, the cell lets more of it through
       const w = st(0, 1, nr); L.copy(L0).lerp(L1, w).normalize(); U.uLit.value.set(L.x, L.y, L.z, lerp(1.05, 1.35, w)); uLit.value.set(L.x, L.y, L.z, lerp(1.0, 2.35, w)); U.uDense.value = lerp(9, 1, w); U.uSheen.value = w; U.uSolid.value = CU.uSolid.value = w; CU.uCell.value.z = lerp(9, .86, w); CU.uCell.value.w = w;
       U.uFront.value.set(.026 * w, .025 * w, .040 * w); CU.uFront.value.set(.046 * w, .036 * w, .040 * w);

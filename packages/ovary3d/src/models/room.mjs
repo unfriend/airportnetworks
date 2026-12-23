@@ -149,5 +149,7 @@ const nR = F.count(roof), rd = new Float32Array(3 * nR), rn = new Int8Array(4 * 
 const s16 = (a, k) => Int16Array.from(a, v => Math.round(clamp(v / k, -1, 1) * 32767));
 const bleed = [3.75, .35].map(a => { let b = 0, d = 9; for (let i = 0; i < NA; i++) { const q = Math.abs(Math.atan2(Math.sin(rim[i].th - a), Math.cos(rim[i].th - a))); if (q < d) { d = q; b = i; } } return NA * 5 + b; });
 const q16 = (a, k) => Int16Array.from(a, (x, i) => { const v = Math.round(x / k(i) * 32767); if (Math.abs(v) > 32767) throw new Error('out of its range: ' + x); return v; });
+// how far out the wall comes at most: the small hall in the cut ovary has to lie inside that hollow's own lining
+let most = 0; for (let i = 0; i < F.count(wall); i++) most = Math.max(most, len(sub(F.at(wall.pos, i), C)));
 write('room', { meshes: { wall, roof, outer }, arrays: { oa, ob, sn: Uint8Array.from(silk, l => l.length), sp: q16(silk.flat(2), i => 4), wx, rx, rd: s16(rd, 2), rn, ro, cp: q16(cp, i => i % 4 === 3 ? .2 : 4), ca: q16(ca, i => i % 4 === 3 ? .2 : 1), cs, cc }, images: { h: pic('room-h'), v: pic('room-v'), c: pic('room-c') },
-  meta: { C, POLE, Q1, Q2, u0, X1, Y1, T, RT, mid, egg: EGG, es: ES, sp: 4 / 32767, sw: .2 / 32767, glow: LGLOW, back: mad(C, BACK, 3.25), crown, bleed, n, moving: put.filter(c => c.fo > 0).length } });
+  meta: { C, POLE, Q1, Q2, u0, X1, Y1, T, RT, mid, egg: EGG, es: ES, sp: 4 / 32767, sw: .2 / 32767, glow: LGLOW, back: mad(C, BACK, 3.25), crown, bleed, most, n, moving: put.filter(c => c.fo > 0).length } });

@@ -8,7 +8,7 @@ SETS.room = function (K) {
   // ---- light: G towards the ovary's skin, from where most of it comes through; the opening O, its light and where its beam falls
   const O = V(...M.T), U0 = V(...M.u0), G = V(...M.glow), BK = V(...M.back);
   const Q = { uG: { value: V(...M.glow) }, uBk: { value: BK }, uO: { value: O }, uU0: { value: U0 }, uIn: v1(1), uThin: v1(0), uTear: v1(0), uOpen: v1(0), uBeam: { value: V(0, 1, 0) }, uWide: v1(.1), uTile: { value: SETS.room.tile }, uNet: { value: MODELS.tex('room', 'v', { repeat: true }) },
-    uC: v3(M.C), uPole: v3(M.POLE), uQ1: v3(M.Q1), uQ2: v3(M.Q2), uOut: v1(0), uHere: { value: new THREE.Vector4(0, 0, 0, .62) } };
+    uC: v3(M.C), uPole: v3(M.POLE), uQ1: v3(M.Q1), uQ2: v3(M.Q2), uOut: v1(0), uHere: { value: new THREE.Vector4(0, 0, 0, .62) }, uSmall: v1(0) };
   // round your seat (the set's origin, fixed; never the head) there is always room: a mote the drift would bring nearer than about 0.6 m goes round it
   const APART = 'uniform vec4 uHere;\nvec3 apart(vec3 p, float r) { if (r < 1e-4) return p; vec3 d = p - uHere.xyz; float q = length(d); return p + d * (r * exp(-q / (0.6 * r)) / max(q, 1e-4)); }\n';
   const IN_HOLE = `
@@ -25,7 +25,7 @@ attribute vec2 aN; attribute vec4 aCol, aBake, aX; uniform vec3 uBox0, uBox1;
 #ifdef ROOF
 attribute vec3 aD; attribute vec4 aDn, aOr;
 #endif
-varying vec3 vP, vN, vT, vCol, vV, vBk; varying vec4 vUv, vM, vL; varying vec2 vRt; varying float vOn, vEdge; varying vec4 vG;
+varying vec3 vP, vN, vT, vCol, vV, vBk; varying vec4 vUv, vM, vL; varying vec2 vRt; varying float vOn, vEdge; varying vec4 vG; uniform float uSmall;
 ${IN_HOLE}
 void main() {
   vec3 p = uBox0 + position * uBox1, n = fxOct(aN), d = normalize(p - uC); float edge = 0.0;
@@ -39,6 +39,8 @@ void main() {
 #ifdef ROOF
   float o1 = clamp((uTear * 1.55 - aOr.x * 0.55), 0.0, 1.0); o1 = o1 * o1 * (3.0 - 2.0 * o1); p += aD * (2.0 * o1); n = normalize(mix(n, aDn.xyz, o1)); edge = aOr.y;
 #endif
+  // while it is the hollow in the cut ovary: its rim lies close against that hollow's edge, and nothing of it stands before the cut
+  if (uSmall > 0.0) { vec3 q = p - uC; p = uC + q * mix(1.0, ${M.most.toFixed(4)} / length(q), uSmall * smoothstep(-1.2, -0.05, q.z)); p.z = mix(p.z, min(p.z, uC.z), uSmall); }
   vN = n; vT = normalize(T - n * dot(T, n)); vec3 B = cross(vT, n); vRt = vec2(dot(T2, vT), dot(T2, B)); vP = p;
   vec3 eye = fxEye(); vV = eye - p; float dist = length(vV); vBk = fxBack(normalize(mat3(uS) * -vV)); vOn = uA * mix(1.0, fxFog(dist), uFogK.z);
   vCol = aCol.rgb * aCol.rgb; vM.y = aBake.x; vM.z = aBake.y; vM.w = thin; vEdge = edge;
@@ -46,7 +48,7 @@ void main() {
   gl_Position = fxClip(p);
 }`;
   const FW = `
-varying vec3 vP, vN, vT, vCol, vV, vBk; varying vec4 vUv, vM, vL; varying vec2 vRt; varying float vOn, vEdge; varying vec4 vG; uniform sampler2D uTile, uNet;
+varying vec3 vP, vN, vT, vCol, vV, vBk; varying vec4 vUv, vM, vL; varying vec2 vRt; varying float vOn, vEdge; varying vec4 vG; uniform sampler2D uTile, uNet; uniform float uSmall;
 ${IN_HOLE}
 uniform vec3 uAmber, uDeep, uAmb, uRose; uniform vec4 uW;
 void main() {
@@ -80,7 +82,7 @@ void main() {
 #endif
   c *= uGain.w;
   if (uAR > 0.5) {   // in your own room the hall is an open bowl before you: to the sides the wall comes apart, cell by cell, its creases first
-    float m = smoothstep(0.02, 0.62, dot(normalize(vP), vec3(0.062, 0.139, -0.988))), on = vOn * smoothstep(0.0, 0.30, m * 1.35 - 0.30 + (h - 0.45) * 0.75 * (1.0 - m)); gl_FragColor = vec4(fxFin(c) * on, on); return; }
+    float m = max(uSmall, smoothstep(0.02, 0.62, dot(normalize(vP), vec3(0.062, 0.139, -0.988)))), on = vOn * smoothstep(0.0, 0.30, m * 1.35 - 0.30 + (h - 0.45) * 0.75 * (1.0 - m)); gl_FragColor = vec4(fxFin(c) * on, on); return; }
   gl_FragColor = vec4(fxFin(mix(vBk, c, vOn)), 1.0);
 }`;
   const W4 = { uAmber: v3([1.0, .53, .19]), uDeep: v3([.46, .070, .035]), uAmb: v3([.60, .45, .33]), uRose: v3([1.0, .76, .60]), uW: { value: new THREE.Vector4(2.1, 0, 0, 0) } };
@@ -130,7 +132,7 @@ vec3 pulled(vec3 P, float fo) {
   { const sn = MODELS.arr('room', 'sn'), sp = MODELS.arr('room', 'sp'), L = []; for (let i = 0, o = 0; i < sn.length; i++) { const pts = []; for (let k = 0; k < sn[i]; k++, o += 3) pts.push([sp[o] * M.sp, sp[o + 1] * M.sp, sp[o + 2] * M.sp]); L.push({ pts, w: .0022, light: .5 + .5 * ((i * 37 % 100) / 100), col: '#ffd9a8' }); }
     const silk = FX.threads(set, L, { light: .30, minPx: .55, maxPx: 2.2, order: 56, depth: false, uniforms: Q, head: '#ifdef attribute\n' + WAY + PULL + '#endif\n', move: `{ float e = 0.02, a = s2.x, b = s2.y; vec3 a0 = pulled(A, a), b0 = pulled(B, b); Ta = pulled(A + Ta * e, a) - a0; Tb = pulled(B + Tb * e, b) - b0; A = a0; B = b0; if (uOut > 0.001) { Ta = mix(Ta, normalize(B - A) * e, 0.7); Tb = mix(Tb, normalize(B - A) * e, 0.7); } light *= smoothstep(0.0, 0.10, a) * (0.35 + 0.65 * uOpen) * (1.0 - smoothstep(0.48, 0.74, uOut) * smoothstep(0.20, 0.36, a) * smoothstep(0.66, 0.46, a)); }` }); set.group.add(silk); }
   // ---- the fluid: motes that drift, light up in the beam and go with it
-  const motes = FX.beads(set, 770, { rough: .5, minPx: .7, glow: 1.5, split: false, order: 30, uniforms: Q, head: '#ifdef attribute\n' + APART + WAY + '#endif\nuniform vec3 uBeam, uX1, uY1, uCut1, uCut2; uniform float uWide, uTear;', move: `
+  const motes = FX.beads(set, 770, { rough: .5, minPx: .7, glow: 1.5, split: false, order: 30, uniforms: Q, head: '#ifdef attribute\n' + APART + WAY + '#endif\nuniform vec3 uBeam, uX1, uY1, uCut1, uCut2, uC; uniform float uWide, uTear, uSmall;', move: `
   if (iCol.a < 0.01) {
     float l = P.y, w = P.x, a = w < 0.5 ? 3.75 : 0.35, go = smoothstep(l * 0.8, l * 0.8 + 0.2, clamp(uTear * 1.7 - 0.45, 0.0, 1.0)) * (1.0 - smoothstep(0.55, 0.9, uOut));
     vec3 rim = w < 0.5 ? uCut1 : uCut2, d = uU0 * (0.40 * l) - (uX1 * cos(a) + uY1 * sin(a)) * (0.10 * l + 0.34 * l * l); vec3 c = vec3(sin(l * 6.0 + uT * 0.21 + w * 2.0), sin(l * 5.0 - uT * 0.17 + 1.0), cos(l * 7.0 + uT * 0.13)) * (0.07 * l);
@@ -138,7 +140,7 @@ vec3 pulled(vec3 P, float fo) {
   } else { float a = iAux.y * 6.283, b = iAux.z, w = iAux.w; P += vec3(sin(uT * 0.05 + a), 0.8 * sin(uT * 0.037 + a * 2.3) , cos(uT * 0.043 + a * 1.7)) * (0.10 + 0.16 * b);
     float s = clamp((uFlow - 0.55 * w) / 0.45, 0.0, 1.0); s = s * s * (3.0 - 2.0 * s); vec3 E = uW3 + uU0 * 0.5; P = mix(P, E + (P - E) * 0.10, s); P += cross(uU0, P - E) * (0.5 * s * (1.0 - s));
     vec3 q = P - uO; q -= uBeam * (dot(q, uU0) / dot(uBeam, uU0)); float in1 = (1.0 - smoothstep(0.6, 1.3, length(q) / uWide)) * uOpen; lit = mix(lit, 1.0, in1); col = mix(col, vec3(1.0, 0.82, 0.70), in1 * 0.8) * (1.0 + 1.6 * in1); }
-  P = apart(P, uHere.w);
+  P = apart(P, uHere.w); r *= 1.0 - uSmall * step(uC.z, P.z);
   r *= smoothstep(0.1, 0.9, uA);` });
   { let sd = 7; const r = () => { sd = Math.imul(sd, 48271) % 2147483647; if (sd < 0) sd += 2147483647; return sd / 2147483647; }; for (let i = 0; i < 640; i++) { let x, y, z; do { x = 5.4 * (r() - .5); y = 4.6 * (r() - .5) + .2; z = 5.4 * (r() - .5) - .3; } while (Math.hypot(x, y, z) < .7 || Math.hypot(x / 2.7, (y - .2) / 2.35, (z + .3) / 2.65) > .92); const b = r(); motes.at.iPos.set([x, y, z, .0013 + .0022 * b * b], 4 * i); motes.at.iCol.set([255, 200 + 40 * r(), 120 + 50 * r(), 40 + 50 * r()], 4 * i); motes.at.iAux.set([120, 255 * r(), 255 * r(), 255 * r()], 4 * i); } 
     // (the last 130 are red blood cells: two capillaries at the edge that bleed a little, a thread each, drawn out with the fluid)
@@ -154,13 +156,14 @@ void main() { vec3 a = normalize(cross(uBeam, vec3(0.3, 0.1, 1.0))), b = cross(u
   const spin = new THREE.Quaternion(), axis = V(.5, .3, .8).normalize(), P0 = V(0, 0, 0), dir = V(0, 0, 0), l0 = V(U.uLit.value.x, U.uLit.value.y, U.uLit.value.z);
   return Object.assign(set, { mood: { top: '#22100b', low: '#0d0405', pool: '#74401a', size: 1.0, up: .42 }, params: { room_in: 1, room_thin: 0, room_tear: 0, room_out: 0 },
     update(S, t) {
-      { const e = st(0, 1, S.room_in), k = lerp(PL[3] / 3.3, 1, e); set.group.scale.setScalar(k); f.fog(1.2 / k, .19 * k); set.group.position.set((PL[0] - M.C[0] * k) * (1 - e), (PL[1] - M.C[1] * k) * (1 - e), (PL[2] - M.C[2] * k) * (1 - e)); const p = set.group.position; Q.uHere.value.set(-p.x / k, -p.y / k, -p.z / k, .66 / k); }
+      { const e = st(.40, 1, S.room_in), k = lerp(PL[3] * .985 / M.most, 1, e); Q.uSmall.value = 1 - st(.46, .72, S.room_in);   // (first the ovary goes from round the hollow, then the hollow grows round you)
+        set.group.scale.setScalar(k); f.fog(1.2 / k, .19 * k); set.group.position.set((PL[0] - M.C[0] * k) * (1 - e), (PL[1] - M.C[1] * k) * (1 - e), (PL[2] - M.C[2] * k) * (1 - e)); const p = set.group.position; Q.uHere.value.set(-p.x / k, -p.y / k, -p.z / k, .66 / k); }
       const op = Math.max(0, S.room_tear), out = Math.max(0, S.room_out); Q.uIn.value = (.72 + .28 * S.room_in) * (1 - .25 * Math.min(1, op * 1.5)); Q.uThin.value = S.room_thin; Q.uTear.value = op; Q.uOut.value = out; Q.uFlow.value = Math.min(1, .35 * op + .75 * out); Q.uOpen.value = Math.min(1, op * 1.6); Q.uWide.value = .05 + .58 * op;
       // the beam comes in steeply, falls on the hill and slides back over the floor towards you
       Q.uBeam.value.copy(W3).sub(E0).normalize(); { const q = 1 - Math.min(1, op * 1.15), b = Q.uBeam.value; b.x += -.55 * q * q - .30 * out * out; b.z += .30 * q * q + .55 * out * out; b.normalize(); } outside.visible = beam.visible = op > .001;
       if (op > .1) for (let i = 0; i < 2; i++) { const v = M.bleed[i], o = clamp(op * 1.55 - ro[4 * v] / 255 * .55, 0, 1), e = 2 * o * o * (3 - 2 * o) / 32767; cuts[i].set(bp[0] + rp[3 * v] / 65535 * bs[0] + rd[3 * v] * e, bp[1] + rp[3 * v + 1] / 65535 * bs[1] + rd[3 * v + 1] * e, bp[2] + rp[3 * v + 2] / 65535 * bs[2] + rd[3 * v + 2] * e); }
       { const k = st(.66, 1, out); const h = .085 * st(.1, 1, op); flood.visible = h > .002; if (flood.visible) { flood.at.iPos[3] = 1.15 + 8.4 * k; flood.at.iCol[3] = 255 * Math.min(1, h + k * (.30 + .70 * k)); flood.sent(); } }
-      way(out, P0); go.position.copy(P0); uB.value = set.uA.value * (1 - .85 * st(.05, .9, dir.copy(P0).sub(W3).dot(U0))); go.position.y += .004 * Math.sin(t * .5); spin.setFromAxisAngle(axis, .9 * out); go.quaternion.copy(spin); Q.uSpin.value.set(spin.x, spin.y, spin.z, spin.w);
+      way(out, P0); go.position.copy(P0); ball.material.depthWrite = set.uA.value > .98 && out < .7; uB.value = set.uA.value * (1 - .85 * st(.05, .9, dir.copy(P0).sub(W3).dot(U0))); go.position.y += .004 * Math.sin(t * .5); spin.setFromAxisAngle(axis, .9 * out); go.quaternion.copy(spin); Q.uSpin.value.set(spin.x, spin.y, spin.z, spin.w);
       dir.copy(W3).sub(P0); const near = dir.length(); if (near > .02) dir.multiplyScalar(1 / near); else dir.copy(U0); const w = Math.min(1, op * op * .8 + out); dir.lerp(l0, 1 - w); if (out > .6) dir.lerp(U0, Math.min(1, (out - .6) * 4)); dir.normalize(); uLit2.value.set(dir.x, dir.y, dir.z, 2.0 + .5 * w);
       dir.z -= .95; dir.normalize(); U.uLit.value.set(dir.x, dir.y, dir.z, 1.75 + .35 * w);   // (the egg itself is lit a little more from behind than the hall's light comes: that makes it glow; the cells round it keep the true direction)
     },

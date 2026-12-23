@@ -2,7 +2,7 @@
 // where the line of sight runs: the clear shell (zona pellucida), the narrow gap, the cell with its grain and vesicles at their own
 // depths, the polar body and a hint of the spindle under it. Lit from behind: light gets weaker and warmer the more cell it crosses.
 //   EGGK.prep()               the grain in depth, made at the load, a slice a call (true when done)
-//   EGGK.ball(set, o)         a mesh; its cell has radius .5, the shell .552 to .70 (a cell of 104 micrometers, a shell of 15 to 17)
+//   EGGK.ball(set, o)         a mesh (its set turns material.depthWrite on while it stands there whole: the page's lens takes its focus from the depth); its cell has radius .5, the shell .552 to .70 (a cell of 104 micrometers, a shell of 15 to 17)
 //     .material.uniforms: uLit (towards the light behind, xyz, and its strength), uLitC (its color), uFront (light from the seat's side),
 //     uShell (0 to 1: the shell and its gap), uDense (how much light the cell takes: 1), uSheen (how much of the surroundings it mirrors: 1), uSolid (in AR: 1 solid, 0 only its light), uTurn (the grain's slow turn), uBody (towards the polar body)
 // Sizes: refs/life.md of the design (cell about 115 micrometers with its shell's inner edge, shell about 17, gap 5 to 7, no round
