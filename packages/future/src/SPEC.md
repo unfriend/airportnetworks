@@ -1,0 +1,188 @@
+# The future, remade (`future`): the contract its files keep
+
+*The future* (`packages/lbi`, the tour of the Ludwig Boltzmann Institute for Network Medicine) told again: the same fourteen
+chapters and the same argument, every picture new. `lbi` is never changed. The bar is the owner's (23 December 2026): "at the
+level of quality where someone who does this for a living would be impressed"; "I'll notice small details like if one tree or the
+water in the background looks fake".
+
+## 1. The idea
+
+**Objects are matter; networks are light.** Every chapter shows a real thing, modelled, lit in one studio, that you could pick
+up. When the words turn to how its parts belong together, threads of light come out of that same thing. By the end the viewer
+has seen one idea in a computer, a planet, a machine of proteins, a city, a crowd, a body and a tissue.
+
+**One studio.** A deep, soft, coloured dark (never black, never flat navy): a backdrop with a wide pool of light behind the
+subject. One warm key softbox from the upper left behind the viewer, one long cool strip from the right rear that draws edges, a
+low fill. The same rig in every chapter; each set has its own backdrop colours (its *mood*), so that chapters differ at a glance.
+
+**One thread colour.** Threads of light are warm (amber to ivory) at rest. A second colour appears only where it means
+something: magenta disease, green treatment, cyan a named part.
+
+**No set fades like a slide.** Solid things are never see-through. They come and go by what they are: built, unscrewed, grown,
+poured, folded, lit up or let go into the dark (`uA` turns the light on a thing down into the backdrop; in AR it lets the room
+through). Where two chapters meet, the last picture of one becomes the first of the next (section 5).
+
+**Real where it can be.** Structures, anatomy, chromosome bands and the interactome are data (section 6). What is drawn is said
+to be drawn, in the panel's small print.
+
+What makes a picture look cheap here, and is refused: flat neon on navy; additive lines burnt out to white; every object equally
+shiny; perfectly even spacing, copies turned alike; spheres and cylinders standing in for things; hard facets on a round outline;
+z-fighting, popping, crawling edges; labels that hide what they name; anything floating that should rest on something; a fade.
+
+## 2. Files
+
+```
+src/SPEC.md            this
+src/timeline.json      chapters, start values, every timed change (tools/packages/AUTHORING.md, section 4)
+src/text.json          every word (section 15 there)
+src/engine/e1..e7      //#extend files over the engine's defaults
+src/sets/data.js       FUTURE_DATA: the numbers the story quotes (facts)
+src/sets/look.js       FX: light, materials, threads, beads, glows, the backdrop (section 4)
+src/sets/models.js     MODELS: the loader of data/*.bin
+src/sets/lens.js       LENS: the page's camera effects (bloom, depth of field, grade); never in a headset
+src/sets/<set>.js      one set each (crowd.js defines crowd and team)
+src/models/lib.mjs     the writer of data/*.bin, readers for PDB, mmCIF and GLB, and helpers over tools/forms/
+src/models/<set>.mjs   makes data/<set>.bin offline (node packages/future/src/models/<set>.mjs)
+src/notes/<set>.md     sources, licences, what is illustrative, what is weak
+data/<set>.bin         committed; at most the size in section 7
+```
+
+Raw downloads never go into the repository: they lie in `$FUTURE_SRC` (default: the session's scratchpad `src-data/`), and the
+note says where each came from, so the generator can be run again.
+
+## 3. The sets and their params
+
+The set contract is the engine's (`tools/packages/AUTHORING.md`, section 3): `SETS.<name> = K => ({ params, update, anchors, labels,
+cam, controls, explore, api })`, `update(S, t)` a pure function of the params and the time, nothing allocated in it, fits a ball
+of radius 1.1. All params 0 to 1 unless said. Every value between must look right.
+
+| set | chapters | params (besides `<set>_a`) |
+| --- | --- | --- |
+| `net` | title, end of complex, start of map, rare, iei, treat, mission | `net_reveal`, `net_path0` to `9`, `net_atp`, `net_flat`, `net_rare`, `net_iei`, `net_drugs`, `net_heat`, `net_cand` |
+| `mac` | whole | `mac_crt` (1: the camera is in the screen, which shows the network), `mac_explode`, `mac_wire`, `mac_net` |
+| `web` | everywhere | `web_net` (cables), `web_ties` (friendships), `web_spin`, `web_twist` (threads leave the globe) |
+| `dna` | blocks | `dna_helix`, `dna_chrom`, `dna_fold`, `dna_field`, `dna_pick` (13 of the field come forward) |
+| `atp` | complex | `atp_parts`, `atp_colour`, `atp_build`, `atp_turns` (turns, unbounded), `atp_flow`, `atp_net`, `atp_shrink` |
+| `city` | map | `city_rise`, `city_hub`, `city_pins`, `city_hood`, `city_route`, `city_dis`, `city_dive` (down to a square) |
+| `crowd` | rare | `crowd_red` (the one patient), `crowd_grow` (one in 27 lit, to the horizon) |
+| `loom` | iei | `loom_left`, `loom_right`, `loom_flow`, `loom_hi` (0 none, 1 to 9 a category) |
+| `tower` | scales, lbi | `tower_len`, `tower_time`, `tower_net`, `tower_med`, `tower_rg`, `tower_syn` |
+| `body` | body | `body_pet`, `body_net`, `body_state` (0 health, 1 disease), `body_zoom` (into the stomach) |
+| `tissue` | tissue | `tissue_block` (the thin section rises to a block), `tissue_graph`, `tissue_mark`, `tissue_embed` |
+| `team` | mission | `team_form` |
+
+Each set also exports `mood` (section 4) and, where it needs one, `keepClear`.
+
+## 4. The look (`FX`, `sets/look.js`)
+
+Light is worked out linear, in the set's own frame (x right, y up, z towards your seat; units: the set's, a ball of radius 1.1), and
+finished by one line (`fxFin`): a film curve and the screen's gamma. No three.js lights, no `toneMapping`, no shadow maps, no render
+targets in a headset. Shade is baked into the model (`tools/forms`: `ao`, `sun`), towards the one key light (`FX.KEY`, upper left behind
+you). A small picture of the studio (softboxes, a dark room) is what shiny things mirror.
+
+```js
+SETS.thing = K => {
+  const set = K.newSet('thing'), f = FX.of(set);                       // the set's own light: f.gain(key, fill, shine, exposure), f.fog(near, per unit)
+  const g = MODELS.geo('thing', 'body');                               // from data/thing.bin (src/models/thing.mjs)
+  const body = new THREE.Mesh(g, FX.solid(set, { geo: g, grain: { tile: 0, scale: 8, bump: .25, rough: .4 } }));
+  set.group.add(body);
+  return Object.assign(set, { params: { thing_open: 0 }, mood: { top: '#0e121b', low: '#090a0f', pool: '#2b3448', size: .8, up: .1 },
+    update(S, t) { body.rotation.y = S.thing_open; }, anchors: {}, labels: [], cam: { default: [20, 8, 4.2, 0, 0, 0] } });
+};
+SETS.thing.prep = ms => MODELS.prep('thing', ms);
+```
+
+- `FX.solid(set, o)`: every solid thing. `o`: `geo` (always give it), `col` (over the model's own), `rough`, `metal`, `coat` (lacquer, wet),
+  `thin` (light through it, by the model's baked thickness), `wrap` (light reaches round soft things: 0.2 to 0.5), `emi` (its own light,
+  linear), `map` (a texture on `aUv`, colours stored as square roots), `grain: { tile, scale, bump, col, rough }` (fine surface: 0 moulded plastic,
+  1 brushed metal, 2 pores and stone, 3 wet tissue, 4 membrane, 5 protein, 6 weave, 7 paper; `scale` is tiles a unit of the model), `side`,
+  `head`, `move` (GLSL in the vertex shader: may change `p`, `n`, `at`, `q`, `tint`, `on`), `last` (after `vP`, `vN`, `vOn`), `body` (GLSL before the light: may
+  change `m`: `col rough metal coat open sun thin wrap emi n`), `uniforms`, `defines`. Geometries: a model's file; a plain one with `position`, `normal`,
+  optional `color` (linear) and `aMat` (rough, metal, open, sun); copies by `FX.inst(geo, n)` (`iPos` xyz and size, `iQuat`, `iTint`) or an `InstancedMesh`.
+- `FX.glass(set, o)`: clear shells: `col`, `cover` (tint face on, 0.04), `edge` (at the rim, 0.35), `shine`. At most one layer over the subject.
+- `FX.floor(set, o)`: the studio's floor, lost in the backdrop at its edge: `r`, `y`, `col`, `rough`, `gloss`, `shade: (x, z) => [open, sun]` (bake what
+  stands on it: a thing on a floor without its shade floats), `pool`. In AR only its shade is drawn, on your own floor.
+- `FX.beads(set, n, o)`: round beads, two triangles each, lit as solids: `b.at.iPos` (xyz, radius), `b.at.iCol` (bytes: square-root colour, own light), `b.at.iAux`
+  (bytes: shade, three free), then `b.sent()`. `o`: `rough metal coat minPx move body`. Hundreds to 30,000.
+- `FX.links(set, n, o)`: straight threads of light: `iA`, `iB` (xyz, half width), `iCol` (colour, light), `iAux` (0, 255, chance, free). `FX.threads(set, curves, o)`: bent ones from
+  lists of points. `o`: `light`, `minPx` (never thinner; its light is thinned instead), `hot`, `pulse: [turns a second, pulses a thread, how short, how
+  bright]`, `move`. `mesh.material.uniforms.uGrow` (0 to 1) grows them along their length.
+- `FX.glow(set, n, o)`: soft points of light; keep them clear of floors and walls (they are flat).
+- `FX.lin('#hex')`: linear light; `FX.back('#hex')`: the linear light that shows as this colour.
+- `mood` of a set: its backdrop's colours as they show. The engine mixes the moods of the sets on show by their `_a`.
+
+Rules. A fade (`_a`) of a solid takes its light down into the backdrop and never makes it see-through, and it still hides what lies behind: so
+two sets that share a place hand over by their params, not by fading. A hot white core only on the few things that matter; glow is small
+and falls off; threads crossing the subject stay darker than its lit side; colour lives in the mid tones. On a page the lens
+(`sets/lens.js`) adds glow, soft focus and grade: the picture must be right without it (`&lens=0`), since a headset has none.
+
+## 5. The chapters: what is seen, and how each hands over
+
+Story seconds as in `lbi`. *In* and *out* are the joins: both sets are on show for about two seconds and what is named stands in the
+same place, size and colour in both.
+
+1. **title** (0 to 22, `net`). One bead of light in the dark, a thread from it to the next: the map grows outwards from there until
+   the whole interactome hangs in the room. Four groups light up as they are named. *Out*: the map shrinks to the picture on an old
+   computer's screen.
+2. **whole** (22 to 54, `mac`). *In*: we are at the glass of the screen; pull back: a compact computer of 1984 (no maker's name or
+   logo). It comes apart in the air, every piece hanging where it left (after McLellan's photographs), then threads of light join
+   piece to piece along the real wiring; the pieces let go and the network stays. *Out*: its nodes spread onto a sphere.
+3. **everywhere** (54 to 78, `web`). *In*: the nodes are cities on the night Earth. First the cables of the internet, along the sea
+   floor and the land, running into a few giant hubs; then friendships, arcs over the surface. *Out*: two bright arcs leave the globe
+   and wind round each other.
+4. **blocks** (78 to 114, `dna`). *In*: the two threads are the backbones of a double helix, atom by atom. The helix winds up into a
+   chromosome, one of the 23. From one gene a chain folds into a protein; 25 real predicted shapes; then a hall of 20,000 to the
+   horizon. *Out*: thirteen of them light up and come forward.
+5. **complex** (114 to 162, `atp`). *In*: the thirteen. They assemble into the measured human ATP synthase in a real membrane; it
+   runs; threads join its parts; it shrinks to one knot of light. *Out*: that knot is a place in the interactome (`net_atp`).
+6. **map** (162 to 222, `net` then `city`). The network sinks onto a plane and becomes a city at blue hour: streets are links,
+   districts are neighbourhoods, the tower in the middle is TP53. *Out*: down into a lit square with people.
+7. **rare** (222 to 248, `crowd` then `net`). *In*: the square. One person lit; then one in every 27, out to the horizon: 300 million.
+   *Out*: the light in the one person is a gene in the map (`net_rare`), with a drug's neighbourhood reaching over it.
+8. **iei** (248 to 290, `net` then `loom`). Clusters gather and take their colours. *Out/in*: their genes run out as 173 threads onto
+   a loom, from nine spools (what doctors see) to nineteen (what the molecules say).
+9. **treat** (290 to 322, `net`). *In*: the threads slacken back into the clusters. Capsules dock; a signal spreads as heat; one gene
+   glows on top. *Out*: the map settles as one lit disc.
+10. **scales** (322 to 356, `tower`). *In*: that disc is a floor of a tower of glass, each floor holding a real small thing from DNA to a
+    person. Time winds round it; networks light on the floors; medicine reaches in.
+11. **lbi** (356 to 384, `tower`). Four research groups take their floors as four bands of coloured light; threads join them. *Out*: the
+    person on the top floor grows.
+12. **body** (384 to 410, `body`). *In*: that person, as a whole-body PET scan: real organs glowing inside a glass skin; threads join
+    organ to organ; disease rewires them. *Out*: the stomach comes near and opens.
+13. **tissue** (410 to 440, `tissue`). *In*: a thin stained section of stomach wall on glass; it rises into the block it was cut from:
+    glands, vessels with red cells, muscle. Cells join into a network; markers light cell types; each cell or sample leaves as a point.
+    *Out*: the points become people.
+14. **mission** (440 to 468, `team` then `net`). The 42 people of the institute, small figures standing in one network; the camera
+    draws back until they are lights in the interactome, every pathway lit.
+
+## 6. Data
+
+| what | source | terms |
+| --- | --- | --- |
+| the interactome: 13,460 proteins, 141,296 links | Menche et al., Science 347, 1257601 (2015), as derived in `packages/ppicell/src/sets/data.js` (`PPI_DATA`) | the authors' permission, as `ppicell` |
+| named groups in it | the proteins story's curated modules, by gene symbol (`packages/lbi/src/data/`) | the app's own |
+| ATP synthase | PDB 8H9S and its other states (Lai et al., Molecular Cell 2023) | CC0 |
+| protein shapes, the two assembly factors | AlphaFold DB (v6) | CC BY 4.0 |
+| chromosome bands and lengths | UCSC hg38 `cytoBand` | public |
+| organs, skin | Human Reference Atlas 3D reference organs (HuBMAP; Visible Human) | CC BY 4.0 |
+| Earth | NASA pictures (public domain), Natural Earth (public domain), the airports story's cities | |
+| immunity's clusters and counts | Guthrie et al., Science Advances 2023: the totals in `packages/lbi/src/SPEC.md`, "Shared facts" | as `lbi`; flows illustrative |
+
+No patient data, no variants, nobody's likeness, no maker's logo. No numbers in the text that are not computed or sourced.
+
+## 7. Budgets
+
+A Quest 3 at 90 Hz (11.1 ms), never under 72, each eye, a chapter standing: 140,000 triangles, 16 draws, 1.6 shaded layers, one
+see-through layer over the subject, 20 texture megabytes a set. From `docs/headset-runs.md` part 133: 0.006 ms an operation and
+layer, 1.5 ms for 100,000 triangles, about 6 ms free. During a join the two sets together stay under 200,000 triangles.
+`update` under 0.4 ms, nothing allocated.
+
+A set's data: at most 1.6 MB zipped (`web` 2.6, `body` 2.2), 16 MB for the package. A set's build: no step over 30 ms on a laptop.
+
+## 8. Looking
+
+`node packages/future/src/look.mjs <set> [--p a:0.5,b:1] [--sweep param:0:1:8] [--cam view|az,el,dist,x,y,z] [--t 3] [--size 900x600] [--lens 0.4] [--ar] [--out file.png]`
+draws one set by itself: one picture, a contact sheet of a sweep, with the page's lens or as a headset shows it.
+`node packages/future/src/shot.mjs` draws the built story at given story seconds; `film.mjs` draws consecutive frames and says where the
+picture jumps or flickers. Every set is judged from its default view, from close by (as a head leans in), from behind, and halfway
+through every param. Pictures go outside the repository.

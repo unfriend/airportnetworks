@@ -1,0 +1,63 @@
+{
+ "about": "The shape of this story's collab.state() (keys and value types, not values) as the page reads it when the story opens and again in explore mode, under its state version v (COLLAB_V; none is 0). Written by node tools/spec/contract.mjs --write-states; its check stories fails a shape that changes under the same v (raise COLLAB_V). A value read only as null is not guarded until its kinds are written beside it by hand (\"null|string\", \"array|null\"): a record at the same v is never written again. tools/packages/SPEC.md, \"What a story returns\".",
+ "v": 1,
+ "shape": {
+  "ctl": {
+   "atp": {
+    "colour": "string",
+    "view": "string"
+   },
+   "body": {
+    "state": "string",
+    "view": "string"
+   },
+   "city": {
+    "show": "string",
+    "view": "string"
+   },
+   "crowd": {
+    "lit": "string",
+    "view": "string"
+   },
+   "dna": {
+    "pick": "string",
+    "view": "string"
+   },
+   "loom": {
+    "hi": "string",
+    "view": "string"
+   },
+   "mac": {
+    "crt": "string",
+    "view": "string"
+   },
+   "net": {
+    "colour": "string",
+    "drugs": "string",
+    "view": "string"
+   },
+   "team": {
+    "form": "string",
+    "view": "string"
+   },
+   "tissue": {
+    "cells": "string",
+    "view": "string"
+   },
+   "tower": {
+    "show": "string",
+    "view": "string"
+   },
+   "web": {
+    "show": "string",
+    "view": "string"
+   }
+  },
+  "from": "string",
+  "scene": "string",
+  "sel": "string",
+  "tab": "string",
+  "to": "string",
+  "v": "number"
+ }
+}

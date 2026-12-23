@@ -1,0 +1,21 @@
+{
+  "key": "future",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "The future, remade",
+  "kick": "LBI Network Medicine",
+  "col": "#ffb43b",
+  "desc": "The tour of network medicine told again with every picture new: from one light in the dark to a computer, the Earth, a machine of proteins, a city, a crowd, a body and a tissue.",
+  "len": "Story 10:43",
+  "page": "A glimpse into the future of network medicine",
+  "brand": "LBI NetMed",
+  "sub": "a glimpse into the future",
+  "aria": "Interactive 3D tour of network medicine, from proteins to the whole body",
+  "thing": "scene",
+  "loading": "Building the scenes",
+  "authors": "The app's authors",
+  "life": false,
+  "list": "experiments",
+  "needs": 365,
+  "engine": 1
+}
