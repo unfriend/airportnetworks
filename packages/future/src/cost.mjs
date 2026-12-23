@@ -2,7 +2,7 @@
 // replace the headset (src/gate.mjs measured the prices; bench.mjs whole measures the story), it says early which second is too dear.
 // usage: node packages/future/src/cost.mjs "3,17,60" [--every 4] [--from 0 --to 468] [--json out.json] [--top 12]
 //        node packages/future/src/cost.mjs --calibrate       the gate's own test scenes counted, beside what the headset took
-// Each kind of drawing is counted in layers: how often a pixel is worked on, over the eye's 1680 x 1760. The view is the headset's:
+// Each kind of drawing is counted in layers, three kinds a pass (red, green, blue; never alpha): how often a pixel is worked on, over the eye's 1680 x 1760. The view is the headset's:
 // the engine's xrPlace, the eye at the seat, about 98 degrees across, 1680 x 1760 pixels. Labels and the panel are in the 3.5 ms.
 import fs from 'fs';
 import path from 'path';
@@ -21,7 +21,7 @@ function counter() {   // (in the page, inside the story: GL, FX, K, THREE, xrPl
   const kind = m => (PRICES[m.name] !== undefined ? m.name : 'other');
   function twin(m, geo) {
     let o = made.get(m); if (o) return o;
-    const U = { uCount: { value: new THREE.Vector4() } }, base = { side: m.side, depthTest: m.depthTest && m.name !== 'fx-threads', depthWrite: m.depthWrite, transparent: m.transparent, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
+    const U = { uCount: { value: new THREE.Vector4() } }, base = { side: m.side, depthTest: m.depthTest && m.name !== 'fx-threads', depthWrite: m.depthWrite, transparent: m.transparent, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
     if (m.isShaderMaterial) { const i = m.fragmentShader.lastIndexOf('void main('); o = new THREE.ShaderMaterial(Object.assign({ defines: m.defines, uniforms: Object.assign({}, m.uniforms, U), vertexShader: m.vertexShader, fragmentShader: 'uniform vec4 uCount;\n' + m.fragmentShader.slice(0, i) + m.fragmentShader.slice(i).replace('void main(', 'void main0(') + '\nvoid main() { main0(); gl_FragColor = uCount; }', glslVersion: m.glslVersion, extensions: m.extensions }, base)); }
     else o = new THREE.MeshBasicMaterial(Object.assign({ color: 0xffffff }, base));
     o.kind = kind(m); o.toneMapped = false; made.set(m, o); return o;
@@ -34,9 +34,9 @@ function counter() {   // (in the page, inside the story: GL, FX, K, THREE, xrPl
     for (const [e, , o] of swap) e.material = o;
     const tt = r.getRenderTarget(), auto = r.autoClear, cc = new THREE.Color(), ca = r.getClearAlpha(); r.getClearColor(cc); r.setClearColor(0, 0); r.autoClear = true;
     const px1 = new Float32Array(4), L3 = [W >> 3, H >> 3], many = new Float32Array(4 * L3[0] * L3[1]);
-    for (let k = 0; k < ORDER.length; k += 4) {
-      const g = ORDER.slice(k, k + 4); if (!swap.some(s => g.includes(s[2].kind))) continue;
-      for (const o of made.values()) { const i = g.indexOf(o.kind); ch.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0, i === 3 ? 1 : 0); if (o.uniforms) o.uniforms.uCount.value.copy(ch); else { o.color.setRGB(ch.x, ch.y, ch.z); o.opacity = ch.w; } }
+    for (let k = 0; k < ORDER.length; k += 3) {
+      const g = ORDER.slice(k, k + 3); if (!swap.some(s => g.includes(s[2].kind))) continue;
+      for (const o of made.values()) { const i = g.indexOf(o.kind); ch.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0, 0); if (o.uniforms) o.uniforms.uCount.value.copy(ch); else o.color.setRGB(ch.x, ch.y, ch.z); }
       r.setRenderTarget(rt); r.info.reset && r.info.autoReset; GL.lensOff = true; RAW.call(r, GL.scene, cam); out.draws = r.info.render.calls; out.tris = r.info.render.triangles;
       const gl = r.getContext(), tx = r.properties.get(rt.texture).__webglTexture; r.setRenderTarget(null);
       const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f); const lv = Math.floor(Math.log2(Math.max(W, H))); gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, lv); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px1);
