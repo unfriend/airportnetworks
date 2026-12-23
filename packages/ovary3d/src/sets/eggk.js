@@ -113,7 +113,7 @@ void main() {
     const U = FX.own(set, { uVol: { value: tex }, uLit: { value: new THREE.Vector4(-.42, .50, -.76, 1) }, uLitC: v3([1, .80, .56]), uFront: v3([.026, .025, .040]), uBody: v3([.5, .72, .48]), uShell: { value: 1 }, uDense: { value: 1 }, uSheen: { value: 1 }, uSolid: { value: 1 }, uAhead: { value: 0 }, uTurn: { value: new THREE.Vector4(0, 0, 0, 1) }, uStepN: { value: .137 } });
     { const l = U.uLit.value, k = Math.hypot(l.x, l.y, l.z); l.x /= k; l.y /= k; l.z /= k; U.uBody.value.normalize(); }
     const m = new THREE.ShaderMaterial({ name: 'egg-ball', uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + VS, fragmentShader: FX.code.shared + 'uniform highp samplerCube uEnv;\n' + FS }); m.toneMapped = false; FX.over(m); set.mats.push(m);
-    const e = new THREE.Mesh(new THREE.IcosahedronGeometry(.70 * 1.045, 5), m); e.renderOrder = o.order === undefined ? 55 : o.order; e.name = 'egg'; return e;
+    const e = new THREE.Mesh(new THREE.IcosahedronGeometry(.70 * 1.045, 5), m); e.renderOrder = o.order === undefined ? 41 : o.order; e.name = 'egg'; return e;
   }
 
   // ------------------------------------------------------------------ the cells round it --

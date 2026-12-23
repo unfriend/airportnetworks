@@ -430,7 +430,7 @@ void main() {
     const split = !o.body && !o.deep && o.split !== false; if (split) d.FX_SPLIT = 1; if (o.adds) d.FX_ADDS = 1;
     const own = { uBead: v4(o.minPx === undefined ? .8 : o.minPx, o.rough === undefined ? .35 : o.rough, o.metal || 0, o.coat || 0), uBead2: v4(o.thin || 0, o.wrap || .15, o.glow === undefined ? 1.6 : o.glow, 0) };
     const m = shader(set, 'beads', split ? LIGHT + VBEAD : VBEAD, FBEAD, o, own, d); m.blending = THREE.NoBlending; m.alphaToCoverage = true;
-    const e = holder(g, m, o.adds ? Math.max(59, o.order || 0) : o.order); if (o.adds) lay(m, of(set)); if (!split) return e;   // (59: after the backdrop, which it is laid over, and every sky; before the threads)
+    const e = holder(g, m, o.adds ? Math.max(45, o.order || 0) : o.order); if (o.adds) lay(m, of(set)); if (!split) return e;   // (45: after the backdrop, which it is laid over, and every sky; before the threads)
     const f = shader(set, 'beads-far', LIGHT + VBEAD, FFAR, o, own, Object.assign({ FX_FAR: 1 }, d)); f.uniforms = m.uniforms; f.blending = THREE.NoBlending; f.alphaToCoverage = true; if (o.adds) lay(f, of(set));
     const w = new THREE.Mesh(g, f); w.frustumCulled = false; w.renderOrder = e.renderOrder; w.name = 'far'; e.add(w); return e;
   }
@@ -484,7 +484,7 @@ void main() {
   function line(set, g, o, d) {
     const p = o.pulse || [0, 1, 200, 0]; if (o.pulse) d.FX_PULSE = 1;
     const m = add(shader(set, 'threads', VLINK, FLINK, o, { uLine: v4(o.minPx === undefined ? .8 : o.minPx, o.light === undefined ? 1 : o.light, o.hot || 0, o.maxPx || 5), uPulse: v4(...p), uGrow: v1(1) }, d));
-    const e = holder(g, m, o.order === undefined ? 60 : o.order);
+    const e = holder(g, m, o.order === undefined ? 46 : o.order);
     if (o.depth === false) return e;
     // (light leaves no depth, so the page's lens would blur a thread as the wall behind it: under the lens its middle is drawn once more, depth alone)
     const q = new THREE.ShaderMaterial({ name: 'fx-threads-depth', defines: Object.assign({ FX_CORE: 1 }, m.defines), uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, transparent: true, depthWrite: true, colorWrite: false, toneMapped: false }); set.mats.push(q);
@@ -533,7 +533,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
 `;
   function glow(set, n, o = {}) {
     const g = instanced(n, quad.a, quad.ix, [['iPos', 4], ['iCol', 4, 1]]);
-    return holder(g, add(shader(set, 'glow', VGLOW, FGLOW, o, { uLine: v4(o.light === undefined ? 1 : o.light, o.fall === undefined ? 14 : o.fall, 0, 0) }, {})), o.order === undefined ? 62 : o.order);
+    return holder(g, add(shader(set, 'glow', VGLOW, FGLOW, o, { uLine: v4(o.light === undefined ? 1 : o.light, o.fall === undefined ? 14 : o.fall, 0, 0) }, {})), o.order === undefined ? 48 : o.order);
   }
   // copies of a model placed by hand: at.iPos, at.iQuat, at.iTint on the returned geometry's arrays
   function inst(geometry, n) {

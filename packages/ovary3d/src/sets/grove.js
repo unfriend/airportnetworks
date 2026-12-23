@@ -188,7 +188,7 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
   if (vPool > 0.5) { gl_FragColor = vec4(fxFin(vL.rgb * e * (al * 0.85 + 0.020)), 0.0); return; }
   vec3 c = vL.rgb * (e * e * (al * 0.42 * exp2(-q * 3.0) + (al * 1.5 + 0.03) * exp2(-q * 26.0))); gl_FragColor = vec4(fxFin(c), 0.0); return; }` }));
     m.polygonOffset = true; m.polygonOffsetFactor = -6; m.polygonOffsetUnits = -40; m.vertexShader = m.vertexShader.replace('LAY_V', 'attribute vec4 iP, iC; varying float vPool;'); m.fragmentShader = m.fragmentShader.replace('LAY_V', 'varying float vPool;');
-    const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 58; set.group.add(e); }
+    const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 44; set.group.add(e); }
   // the ways over the ground, from each foot to where its light comes to rest: anywhere in the pool, more of them toward its middle, some on a cushion, some in a hollow
   const rr = K.rng(41), REST = Array.from({ length: NT }, (_, i) => { const a = 6.2832 * rr(), q = .44 * Math.pow(rr(), .8) * (1 + .35 * Math.sin(3 * a + 1)); return [POOL[0] + 1.25 * q * Math.sin(a), POOL[2] + .9 * q * Math.cos(a), .02 + .07 * rr() * rr(), .6 + .8 * rr(), 6.28 * rr()]; });
   const run = (i, u) => { const T = I.trees[i], e = REST[i], bx = T.x * .45 + (i % 2 ? .4 : -.4) * T.z * .18, bz = T.z * .45 + POOL[2] * .55, v = 1 - u; PC[0] = v * v * T.x + 2 * v * u * bx + u * u * e[0]; PC[2] = v * v * T.z + 2 * v * u * bz + u * u * e[1]; PC[1] = rise(PC[0], PC[2]) * (1 - FX.u.uAR.value); return PC; };
