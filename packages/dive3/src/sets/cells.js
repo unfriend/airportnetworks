@@ -1,6 +1,6 @@
 // All the way in 3, among the cells (S6), a part of lobule.js: the plates of liver cells round the focus, cut flush by the plane;
-// the channels between them with their lining, red cells that squeeze through one behind the other, a Kupffer cell; and our own
-// cell's lid, which opens over the cell itself (CELL_LID, sets/cell.js). Models: data/cells.bin (src/models/cells.mjs), in thousandths of a
+// the channels between them with their lining, red cells that squeeze through one behind the other, a Kupffer cell. Our own cell
+// stands in the cell's own set (sets/cell.js). Models: data/cells.bin (src/models/cells.mjs), in thousandths of a
 // millimetre from the focus, laid by uScale like the ground; the red cells' ways are PL.lob.channels.
 // LOB_RIM: how much of the liver's own skin is left at a place `r` units from the middle, 1 at the edge of the cut the plane makes in the
 // dome: there the ground is flat, in the skin's colour and tilted as the dome is, so the cut has no edge (uCap: the cut's radius, how far
@@ -21,14 +21,6 @@ void d3Body(inout Surf s, vec3 L) {
   vec3 t = texture(uLids, vUv * uTile).rgb; float w = vKind.w;
   s.alb *= uTone * (t * (2.0 * w) + (1.0 - w));
   s.glow = uGlow * (vKind.x * (1.0 + uRed.x * sin(vUv.x * 840.0 - uRed.y)));
-}`;
-// our own cell's lid: the same, without the channel's glow, and with the hole it opens by (CELL_LID: sets/cell.js)
-const OWN_MOVE = () => 'uniform highp vec3 uOpen; uniform highp vec4 uBoxC;' + CELL_LID.glsl + CELL_MOVE.replace(/}\s*$/, 'vKind.x = cellHole((p.xz - uBoxC.xy) * uBoxC.zw, uOpen); }');
-const OWN_BODY = () => CELL_LID.glsl + `
-uniform sampler2D uLids; uniform highp vec2 uTile; uniform vec3 uTone;
-void d3Body(inout Surf s, vec3 L) {
-  d3Cov *= d3Edge(vKind.x); if (d3Cov <= 0.0) discard;
-  float w = vKind.w; s.alb = cellEdge(s.alb * uTone * (texture(uLids, vUv * uTile).rgb * (2.0 * w) + (1.0 - w)), vKind.x);
 }`;
 // a copy in the blood. A red cell's place is its way (iPos.x: a row of uWays, 64 points of a channel), how far along it stood at
 // first (iPos.y, um) and its depth; iQuat.x: the way's length, 0 for what stands still (then iPos is its place); iQuat.y: how far to one
@@ -68,7 +60,7 @@ function* D3_CELLS(set, K, F, N) {
     const e = Math.sqrt(edge.value.x / edge.value.y), a = e * Math.pow(3 / e, sm(-4.8, -5.19, Z)), b = .6 * a, d = 1 / (a * a - b * b); edge.value.x = a * a * d; edge.value.y = d;
   };
   const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uCap: { value: new THREE.Vector4(1, 0, 0, 0) }, uCapsule: N.uCapsule, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) };
-  const mine = Object.assign({}, u, { uTone: V(1, 1, 1), uOpen: { value: new THREE.Vector3() }, uBoxC: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) } }), low = Object.assign({}, u, { uUnder: mine.uBoxC, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
+  const low = Object.assign({}, u, { uUnder: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
   const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)
   const BLOOD = new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);
   // a few copies with their numbers given once ([iPos, iQuat, iTint] each): a level a mesh, one of them drawn
@@ -110,19 +102,17 @@ function* D3_CELLS(set, K, F, N) {
   // (the lobules' floor and the beds of the wide veins wear the same material, so that they cost no program of their own)
   const solo = (name, uniforms, body = CELL_BODY, soft = false, move = CELL_MOVE) => { const g = FORMS.geo(name, 0), m = D3.mat('wet', { geo: g, cut: 'ride', grain: false, move, body, uniforms, soft }), o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; set.mats.push(m); set.group.add(o); set.prime.push(g); return o; };
   { const t = FORMS.tex('cells.lids'); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; hold.value = t; }
-  const block = solo('cells.block', u); yield; const bed = solo('cells.floor', low); yield; const sheet = solo('cells.lining', thin); yield; const own = solo('cells.own', mine, OWN_BODY(), true, OWN_MOVE()); yield;
+  const block = solo('cells.block', u); yield; const bed = solo('cells.floor', low); yield; const sheet = solo('cells.lining', thin); yield; 
   N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uCap: N.uCap, uTile: { value: new THREE.Vector2(130, 260) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }));
   yield; const reds = []; for (const l of yield* lay()) reds.push(yield* crowd('cells.red', ...l)); const kup = yield* crowd('cells.kupffer', KUP.map(([x, z, way, tone]) => [[x, 8.8, z, 1], [0, 0, 0, way], [tone, 0, 0, 1]]), KUP.map(k => Math.hypot(k[0], k[1]) - 9)); yield;
   return {
     update(S, t) {
-      const Z = S.dz, s = U * 2 / Math.pow(10, Z); leave(Z); const on = Z < FROM && Z > OUT, all = [block, bed, sheet, own]; u.uScale.value = s; if (on) N.uChan.value.z = Math.max(.25, 1 - .5 / 280 * front(Z));
+      const Z = S.dz, s = U * 2 / Math.pow(10, Z) * CELL_WIN.wide(Z); leave(Z); const on = Z < FROM && Z > OUT, all = [block, bed, sheet]; u.uScale.value = s; if (on) N.uChan.value.z = Math.max(.25, 1 - .5 / 280 * front(Z));
       if (!on) { for (const o of all) o.visible = false; for (const g of [...reds, kup]) g.show(0); return; }
       u.uFront.value = front(Z);
       low.uGlow.value.copy(BLOOD).multiplyScalar(.0039 * .2 * (.45 + .55 * sm(-3, -3.6, Z))); low.uTone.value.setScalar(.92 + .08 * sm(-3.1, -3.5, Z));
       for (const o of [block, bed]) { o.visible = true; FORMS.trim(o, Z); }
       thin.uSink.value = 7.5 * (1 - sm(-3.35, -3.65, Z)); sheet.visible = Z < -3.36; if (sheet.visible) FORMS.trim(sheet, Z);   // (it rises out of the channels once it is two pixels wide)
-      // our own cell's lid: from Z -4.13 it opens over the cell's own set, by the same hole
-      CELL_LID.hole(CELL_LID.open(Z), mine.uOpen.value); own.visible = Z > CELL_LID.to; mine.uTone.value.setScalar(1 + .12 * sm(-3.4, -4.0, Z));
       const far = D3.px([0, .4, 0], s), reach = Math.min(REDS, 13 / s); blood.uFlow.value = 4 * t; blood.uWide.value = 7.8 * s * 1428; blood.uReach.value = reach;   // (far: px a thousandth of a millimetre has at the focus)
       reds.forEach((g, i) => g.show(Z < -3.05 && Z > -5.2 ? (i ? Math.min(105, .75 * 7.8 * far) : 7.8 * far) : 0, g.within(reach), D3.meltW(Z))); kup.show(Z < -3.1 && Z > -5.2 ? 20 * far : 0, kup.within(Z < -4 ? 40 : reach), D3.meltW(Z));
     },
@@ -130,7 +120,7 @@ function* D3_CELLS(set, K, F, N) {
     load(Z) { return Z < FROM && Z > OUT ? [{ family: 'wet', name: 'cells.block', share: .95 * this.share(Z), over: 1.15, ops: D3.ops(block.material).f }] : []; },
     counts(Z) {
       const on = Z < FROM && Z > OUT, c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] };
-      if (on) { for (const o of [block, bed, sheet, own]) if (o.visible) { c.draws++; c.tris += lobTris(o); } for (const [g, name, d] of [...reds.map(g => [g, 'cells.red', 7.8]), [kup, 'cells.kupffer', 20]]) { c.draws += g.draws; c.tris += g.tris; if (g === reds[1]) continue; const st = FORMS.stats(name), w = D3.px([0, .4, 0], d * u.uScale.value), l = st.px.findIndex(q => w >= q); c.models.push({ name, px: w, level: g.at, levels: st.px.map((q, i) => ({ px: q, tris: st.tris[i] })), here: g.draws > 0 }); } }
+      if (on) { for (const o of [block, bed, sheet]) if (o.visible) { c.draws++; c.tris += lobTris(o); } for (const [g, name, d] of [...reds.map(g => [g, 'cells.red', 7.8]), [kup, 'cells.kupffer', 20]]) { c.draws += g.draws; c.tris += g.tris; if (g === reds[1]) continue; const st = FORMS.stats(name), w = D3.px([0, .4, 0], d * u.uScale.value), l = st.px.findIndex(q => w >= q); c.models.push({ name, px: w, level: g.at, levels: st.px.map((q, i) => ({ px: q, tris: st.tris[i] })), here: g.draws > 0 }); } }
       return c;
     },
   };

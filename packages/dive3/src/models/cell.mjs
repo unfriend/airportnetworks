@@ -2,19 +2,20 @@
 //   cell.room  the cell carved open, one still piece, finest about the focus, in two sizes: some 240 mitochondria, nine of them opened, rough and
 //              smooth ER, Golgi stacks, sugar, fat, lysosomes, its skin and the dim ground (cell-lid.mjs)
 //   cell.near  of the same piece what lies round the focus, kept in finer steps: from Z -6.1 on, when all else has gone
-//   cell.lid   its lid while it is still shut
+//   cell.skin  its skin, and the window that opens in it: placed by sets/cell.js (cell-window.mjs)
 //   cell.far   the rest of the cell, soft and dim, round the seat in a headset: a ball of radius 1 (cell-far.mjs)
 // Sources, sizes and what is illustrative: src/notes/S7.md
 import * as L from './cell-lid.mjs';
 import * as P from './cell-place.mjs';
 import { far } from './cell-far.mjs';
+import { shell } from './cell-window.mjs';
 
 const UM = 1 / 12.5, NEAR = 2.25;   // (NEAR: um from the focus; sets/cell.js changes over where P.reach has come closer)
 const go = (F, m) => { const q = F.scaled(m, UM); q.pig = Float32Array.from({ length: F.count(q) }, (_, i) => i); const c = F.clusters(q, p => P.goneAt(p.map(v => v / UM))); return L.inRows(F, c); };
 let fine = null; const room = F => (fine = fine || L.room(F));
 
 export default {
-  file: 'cell', unit: 1e-6, uses: ['./cell-loaf.mjs', './cell-open.mjs', './cell-place.mjs', './cell-room.mjs', './cell-lid.mjs', './cell-far.mjs'], sun: null,
+  file: 'cell', unit: 1e-6, uses: ['./cell-loaf.mjs', './cell-open.mjs', './cell-place.mjs', './cell-room.mjs', './cell-lid.mjs', './cell-far.mjs', './cell-window.mjs'], sun: null,
   models: {
     'cell.room': {
       mat: { family: 'dry', grain: true }, close: { px: 1500, seat: 1.4, Z: -5.0 }, closed: undefined,
@@ -28,10 +29,10 @@ export default {
       seen: ['the sheets that lie against the nucleus'],
       build(F) { const m = F.clone(room(F)), at = i => Math.hypot(m.pos[3 * i], m.pos[3 * i + 1], m.pos[3 * i + 2]), keep = []; for (let f = 0; f < m.idx.length; f += 3) { const t = [0, 1, 2].map(k => m.idx[f + k]); if (t.some(i => at(i) < NEAR)) keep.push(...t); } return { mesh: [go(F, L.pick(F, m, keep))], morph: false }; },
     },
-    'cell.lid': {
-      mat: { family: 'dry' }, close: { px: 420, seat: 1.4, Z: -4.1 }, closed: undefined, levels: [{ tris: 800, px: 8 }],
-      seen: ['a cushion with the cell\'s outline'],
-      build(F) { return { mesh: [F.scaled(L.lid(F), UM)], morph: false }; },
+    'cell.skin': { f32: true,
+      mat: { family: 'wet' }, close: { px: 1500, seat: 1.4, Z: -4.9 }, closed: undefined, levels: [{ tris: 6000, px: 8 }],
+      seen: ['a cushion like its neighbours', 'a round window in its top, its lip soft and thick, two sheets and a felt in it'],
+      build(F) { return { mesh: [shell(F)], morph: false }; },
     },
     'cell.far': {
       mat: { family: 'dry' }, close: { px: 420, seat: 1.4, Z: -5.3 }, closed: undefined, levels: [{ tris: 10000, px: 8 }],

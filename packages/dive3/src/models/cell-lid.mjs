@@ -82,7 +82,7 @@ export function room(F, say) {
   note('deep', P.deep().map(b => Object.assign(bodyMesh(F, b, of(at(b))), { body: true })));
   note('er', clear(F, R.er(F)));
   note('folds', R.folds(F)); note('ground', R.ground(F, true, 4.4)); note('ground2', R.ground(F, false, 99, 4.4));
-  note('sugar', R.sugar(F)); note('smooth er', R.smoothER(F)); note('golgi', R.golgi(F)); note('rounds', R.rounds(F)); note('skin', R.skin(F)); note('dome', dome(F));
+  note('sugar', R.sugar(F)); note('smooth er', R.smoothER(F)); note('golgi', R.golgi(F)); note('rounds', R.rounds(F)); note('dome', dome(F));
   // (every body, bead and drop carries its own middle where a sheet has its place in the picture: it leaves whole, sets/cell.js)
   for (const m of L) { const k = m.kind[0]; if (k === 0 || k === 3 || k === 6 || k === 9) { const n = F.count(m), c = [0, 0]; for (let i = 0; i < n; i++) { c[0] += m.pos[3 * i] / n; c[1] += m.pos[3 * i + 2] / n; } m.uv = new Float32Array(2 * n); for (let i = 0; i < n; i++) { m.uv[2 * i] = (c[0] + 17) / 32; m.uv[2 * i + 1] = (c[1] + 16) / 32; } }
     if (!m.uv) m.uv = new Float32Array(2 * F.count(m)); delete m.cut; delete m.tan; delete m.ring; delete m.map; delete m.pig; }
