@@ -5,7 +5,7 @@
 //   count(kind, method, age)   objects in a slice on the study's fitted line ('rf', 'seg'), as the old story rounds them
 //   level(kind, age)           how much of a kind there is, 1 at 21 (both readers' lines, averaged)
 //   store        { birth, puberty, menopause }: the share of the resting follicles left (textbook: middle of each range over the middle at birth)
-//   place        where two scenes meet, in the units they share: { ripe: the ripe follicle in the ovary [x, y, z, r], egg: the first egg's light,
+//   place        where two scenes meet, in the units they share: { ripe: the ripe follicle in the ovary [x, y, z, r], hill: the ripe one's egg [x, y, z, its shell's r, its cloud's r], egg: the first egg's light,
 //                view: the camera's six numbers where one scene hands over to the other: whole (egg to organ), ripe (organ to room), fringe (room to organ), one (page to grove and back),
 //                square: the one square of the page that goes into the forest: its middle in the page's window [x, y, side] and in the set [x, y, z, side], and where it stands in a headset (engine/e5_xr.js) }
 const OVARY3D_DATA = (() => {
@@ -24,7 +24,7 @@ const OVARY3D_DATA = (() => {
     kinds: D.kinds.map(x => ({ key: x.key, name: x.name, plural: x.plural, col: COL[x.key] })),
     groups: H.counts.map((n, i) => ({ n, from: H.from + i * H.width, to: H.from + (i + 1) * H.width })),
     store: { birth: 1, puberty: mid(B.atPuberty) / mid(B.atBirth), menopause: B.atMenopause / mid(B.atBirth) },
-    place: { ripe: [.665, -.195, -.03, .5], egg: [.44, -.10, .33], view: { whole: [-10, 8, 4.6, .16, .30, 0], ripe: [8, 6, 1.9, .665, -.195, 0], fringe: [16, 6, 2.2, 1.22, .12, .1], one: [0, -.5, 1.75, 0, .13, 1.55] },
+    place: { ripe: [.665, -.195, -.03, .5], egg: [.44, -.10, .33], hill: [.673, -.268, -.259, .012, .05], view: { whole: [-10, 8, 4.6, .16, .30, 0], ripe: [8, 6, 1.9, .665, -.195, 0], fringe: [16, 6, 2.2, 1.22, .12, .1], one: [0, -.5, 1.75, 0, .13, 1.55] },
       xr: { at: [.31, -.1, -1.75], big: 1.8, most: 1.3 },   // (where and how large a scene stands in a headset unless its set says otherwise: engine/e5_xr.js)
       square: { win: [.335, .545, .40], at: [0, .13, 1.55, .275], xr: { at: [.17, -.06, -1], big: 2.2, most: 1.35 } } },
   };

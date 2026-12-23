@@ -14,7 +14,7 @@
 // 45; in the end 17), a cut vessel for about 20 (52, of 1,050); a resting follicle for about 170 of the 1.5 million at birth (9,000).
 SETS.organ = function (K) {
   const { THREE, clamp } = K, D = OVARY3D_DATA, set = K.newSet('organ'), fx = FX.of(set), lin = FX.lin, V4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d), V3 = (a, b, c) => new THREE.Vector3(a, b, c), v = x => ({ value: x });
-  const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, FE = MODELS.meta('organ').feats, NF = FE.length, RI = FE.findIndex(f => f[0] === 'ripe'), LI = FE.findIndex(f => f[0] === 'luteum'), R0 = FE[RI][4], RP = FE[RI].slice(1, 4);
+  const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, FE = MODELS.meta('organ').feats, NF = FE.length, RI = FE.findIndex(f => f[0] === 'ripe'), LI = FE.findIndex(f => f[0] === 'luteum'), RIPE_R = D.place.ripe[3], R0 = FE[RI][4], RP = FE[RI].slice(1, 4);
   // ---- what the parts share. uRip: the ripe follicle's middle and radius now; uAgeK: the shape's age, the organ's size, its surroundings' size, 1 - age
   const own = { uRip: v(V4(FE[RI][1], FE[RI][2], FE[RI][3], R0)), uAgeK: v(V4(0, 1, 1, 1)), uLit: v(V4(0, 0, 0, 0)), uLit2: v(V4(0, 0, 0, 0)), uDim: v(0), uOld: v(V3(1, 1, 1)) };
   const HEAD = `uniform vec4 uRip, uAgeK, uLit, uLit2; uniform vec3 uOld; uniform float uDim; centroid varying vec4 vKw;
@@ -25,6 +25,7 @@ vec3 orgAge(vec3 p, float bound) { return ORG_HIL - vec3(0.0, 0.15 * uAgeK.x, 0.
 float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? uLit.z : g < 3.5 ? uLit.w : g < 4.5 ? uLit2.x : 0.0; }
 `;
   const BUMP = 'm.n = normalize(N - vec3(1.0 - N.x * N.x * a, -N.x * N.y * a, -N.x) * g.x - vec3(-N.x * N.y * a, 1.0 - N.y * N.y * a, -N.y) * g.y);';
+  const lerp3 = (a, b, k) => a + (b - a) * k;
   const attr = (g, file, list) => { for (const [k, a, w, nz] of list) g.setAttribute(k, new THREE.BufferAttribute(MODELS.arr(file, a), w, !!nz)); return g; };
   const mesh = (g, m, up) => { const e = new THREE.Mesh(g, m); e.frustumCulled = false; (up || set.group).add(e); return e; };
   const more = (m, a) => { m.vertexShader = m.vertexShader.replace(/(centroid )?varying vec3 vP, vV/, s => a + '\n' + s); return m; };
@@ -156,6 +157,12 @@ vec3 orgLeaf(float t, float s, out float wave) {
   function MAC_Z(x, y) { const P = face.attributes.position, b = face.userData.box, k = 1; let m = 9, z = 0; for (let i = 0; i < P.count; i++) { const X = b[0][0] + P.getX(i) * k * b[1][0], Y = b[0][1] + P.getY(i) * k * b[1][1], d = (X - x) * (X - x) + (Y - y) * (Y - y); if (d < m) { m = d; z = b[0][2] + P.getZ(i) * k * b[1][2]; } } return z + .001; }
   set.group.add(store);
 
+  // the ripe follicle's egg in its cloud of cells: where, how large and in what light the hall's own stands (sets/room.js), so that it is one egg from here to there
+  const HL = D.place.hill, NC = 260, cloud = FX.beads(set, NC + 1, { rough: .42, coat: .35, wrap: .5, thin: .5, minPx: .5 }); cloud.renderOrder = 1; set.group.add(cloud);
+  { const r = K.rng(31), P = cloud.at.iPos, C = cloud.at.iCol, X = cloud.at.iAux; let i = 1; P.set([0, 0, 0, HL[3]], 0); C.set([255, 228, 172, 60], 0);
+    while (i <= NC) { const q = Math.cbrt(r()), z = 2 * r() - 1, a = 6.2832 * r(), l = Math.sqrt(1 - z * z), d = lerp3(HL[3] * 1.12, HL[4], Math.pow(q, 1.6)), x = l * Math.cos(a), y = l * Math.sin(a), k = (d - HL[3]) / (HL[4] - HL[3]); if (y * .3 + z < -.55 || k > .75 && r() < .5 || z > 0 && Math.hypot(x, y) * d < HL[3] * .95) continue;   // (none before the egg itself)
+      const s = .0040 - .0011 * k * r(), t = r(); P.set([x * d * 1.08, y * d * .92 - .010 * k, z * d * .85, s], 4 * i); C.set([238 - 22 * t, 186 - 34 * t, 118 - 34 * t, 40 - 30 * k], 4 * i); X.set([255 * (.62 + .38 * clamp(.5 + .5 * z + .3 * y, 0, 1)), 0, 0, 0], 4 * i); i++; } cloud.sent(); }
+
   // resting follicles still there at an age, of those at 20 (the voice's own numbers at 20 and 51; between them the loss is smooth)
   const left = a => Math.pow(.004, Math.pow(Math.max(0, a - 20) / 31, 1.55)) * (1 - sm(54, 64, a));
   // the network inside the closed ovary: each thing of the cut and its three nearest, spread through the depth
@@ -175,6 +182,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
     const ripe = clamp(S.organ_ripe, 0, 1), has = sm(9.1, 10.7, nF), rr = R0 * (.5 + 4.5 * ripe) * has, pale = sm(10.2, 12.4, nS), open = clamp(S.organ_open, 0, 1), tube = clamp(S.organ_tube, 0, 1), nt = clamp(S.organ_net, 0, 1);   // (the yellow body pales into the twelfth scar)
     cur.age = age;
     for (let i = 0; i < NF; i++) { const f = FE[i], k = f[0], rk = f[5]; let s = 1; if (k === 'antral' || k === 'small') s = sm(rk - .9, rk + .7, nF); else if (k === 'ripe') s = rr / R0; else if (k === 'artery' || k === 'vein') s = sm(rk - 1, rk + .6, nV) * (1 + (k === 'artery' ? .18 : .05) * y); else if (k === 'scar') s = sm(rk - .1, rk + 1.4, nS); else if (k === 'luteum') s = 1 - .56 * pale; u[4 * i] = f[1]; u[4 * i + 1] = f[2]; u[4 * i + 2] = f[3]; u[4 * i + 3] = s; }
+    { const q = rr / RIPE_R, k = rr < .02 ? 0 : Math.min(1, .3 + .75 * q) * Math.min(1, q * 2.6), m = 1 - .38 * y; cloud.visible = k > .001 && S.organ_open > .001; const at_ = [0, 1, 2].map(i => RP[i] + (HL[i] - D.place.ripe[i]) * q); cloud.position.set(.02 + (at_[0] - .02) * m, .50 - .15 * y + (at_[1] - .50) * m, -.10 + (at_[2] + .10) * m); cloud.scale.setScalar(Math.max(1e-3, k * m)); }
     own.uRip.value.w = rr; faceU.uRipe.value = ripe * has; faceU.uPale.value = pale; own.uAgeK.value.set(sm(0, 1, y), 1 - .38 * y, 1 - .14 * y, 1 - y); own.uOld.value.set(1 - .05 * y, 1 - .01 * y, 1 + .06 * y);
     const a = clamp(S.organ_kind_follicle, 0, 1), b = clamp(S.organ_kind_albicans, 0, 1), c = clamp(S.organ_kind_vessel, 0, 1), d = clamp(S.organ_kind_macrophage, 0, 1); own.uLit.value.set(a, 0, b, c); own.uLit2.value.set(0, d, 0, 0); own.uDim.value = Math.max(a, b, c, d) * (1 - .22 * own.uAgeK.value.x);
     // the lid: forward, then aside and down, turning, and out into the dark

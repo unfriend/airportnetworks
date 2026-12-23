@@ -56,7 +56,7 @@ const OVARY3D_DATA=(()=>{
  kinds:D.kinds.map(x=>({key:x.key,name:x.name,plural:x.plural,col:COL[x.key]})),
  groups:H.counts.map((n,i)=>({n,from:H.from+i*H.width,to:H.from+(i+1)*H.width})),
  store:{birth:1,puberty:mid(B.atPuberty)/mid(B.atBirth),menopause:B.atMenopause/mid(B.atBirth)},
- place:{ripe:[.665,-.195,-.03,.5],egg:[.44,-.10,.33],view:{whole:[-10,8,4.6,.16,.30,0],ripe:[8,6,1.9,.665,-.195,0],fringe:[16,6,2.2,1.22,.12,.1],one:[0,-.5,1.75,0,.13,1.55]},
+ place:{ripe:[.665,-.195,-.03,.5],egg:[.44,-.10,.33],hill:[.673,-.268,-.259,.012,.05],view:{whole:[-10,8,4.6,.16,.30,0],ripe:[8,6,1.9,.665,-.195,0],fringe:[16,6,2.2,1.22,.12,.1],one:[0,-.5,1.75,0,.13,1.55]},
  xr:{at:[.31,-.1,-1.75],big:1.8,most:1.3},
  square:{win:[.335,.545,.40],at:[0,.13,1.55,.275],xr:{at:[.17,-.06,-1],big:2.2,most:1.35}}},
  };
@@ -1256,7 +1256,7 @@ gl_FragColor = vec4(fxFin(mix(vBk, c, vOn)), al);
 })();
 SETS.organ=function(K){
  const{THREE,clamp}=K,D=OVARY3D_DATA,set=K.newSet('organ'),fx=FX.of(set),lin=FX.lin,V4=(a,b,c,d)=>new THREE.Vector4(a,b,c,d),V3=(a,b,c)=>new THREE.Vector3(a,b,c),v=x=>({value:x});
- const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);},FE=MODELS.meta('organ').feats,NF=FE.length,RI=FE.findIndex(f=>f[0]==='ripe'),LI=FE.findIndex(f=>f[0]==='luteum'),R0=FE[RI][4],RP=FE[RI].slice(1,4);
+ const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);},FE=MODELS.meta('organ').feats,NF=FE.length,RI=FE.findIndex(f=>f[0]==='ripe'),LI=FE.findIndex(f=>f[0]==='luteum'),RIPE_R=D.place.ripe[3],R0=FE[RI][4],RP=FE[RI].slice(1,4);
  const own={uRip:v(V4(FE[RI][1],FE[RI][2],FE[RI][3],R0)),uAgeK:v(V4(0,1,1,1)),uLit:v(V4(0,0,0,0)),uLit2:v(V4(0,0,0,0)),uDim:v(0),uOld:v(V3(1,1,1))};
  const HEAD=`uniform vec4 uRip, uAgeK, uLit, uLit2; uniform vec3 uOld; uniform float uDim; centroid varying vec4 vKw;
 const vec3 ORG_HIL = vec3(0.02, 0.50, -0.10); const float ORG_R0 = ${R0.toFixed(4)};
@@ -1266,6 +1266,7 @@ vec3 orgAge(vec3 p, float bound) { return ORG_HIL - vec3(0.0, 0.15 * uAgeK.x, 0.
 float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? uLit.z : g < 3.5 ? uLit.w : g < 4.5 ? uLit2.x : 0.0; }
 `;
  const BUMP='m.n = normalize(N - vec3(1.0 - N.x * N.x * a, -N.x * N.y * a, -N.x) * g.x - vec3(-N.x * N.y * a, 1.0 - N.y * N.y * a, -N.y) * g.y);';
+ const lerp3=(a,b,k)=>a+(b-a)*k;
  const attr=(g,file,list)=>{for(const[k,a,w,nz]of list)g.setAttribute(k,new THREE.BufferAttribute(MODELS.arr(file,a),w,!!nz));return g;};
  const mesh=(g,m,up)=>{const e=new THREE.Mesh(g,m);e.frustumCulled=false;(up||set.group).add(e);return e;};
  const more=(m,a)=>{m.vertexShader=m.vertexShader.replace(/(centroid )?varying vec3 vP, vV/,s=>a+'\n'+s);return m;};
@@ -1383,6 +1384,10 @@ m.emi += m.col * vKw.y * 0.3; }`});
  store.sent();}
  function MAC_Z(x,y){const P=face.attributes.position,b=face.userData.box,k=1;let m=9,z=0;for(let i=0;i<P.count;i++){const X=b[0][0]+P.getX(i)*k*b[1][0],Y=b[0][1]+P.getY(i)*k*b[1][1],d=(X-x)*(X-x)+(Y-y)*(Y-y);if(d<m){m=d;z=b[0][2]+P.getZ(i)*k*b[1][2];}}return z+.001;}
  set.group.add(store);
+ const HL=D.place.hill,NC=260,cloud=FX.beads(set,NC+1,{rough:.42,coat:.35,wrap:.5,thin:.5,minPx:.5});cloud.renderOrder=1;set.group.add(cloud);
+ {const r=K.rng(31),P=cloud.at.iPos,C=cloud.at.iCol,X=cloud.at.iAux;let i=1;P.set([0,0,0,HL[3]],0);C.set([255,228,172,60],0);
+ while(i<=NC){const q=Math.cbrt(r()),z=2*r()-1,a=6.2832*r(),l=Math.sqrt(1-z*z),d=lerp3(HL[3]*1.12,HL[4],Math.pow(q,1.6)),x=l*Math.cos(a),y=l*Math.sin(a),k=(d-HL[3])/(HL[4]-HL[3]);if(y*.3+z<-.55||k>.75&&r()<.5||z>0&&Math.hypot(x,y)*d<HL[3]*.95)continue;
+ const s=.0040-.0011*k*r(),t=r();P.set([x*d*1.08,y*d*.92-.010*k,z*d*.85,s],4*i);C.set([238-22*t,186-34*t,118-34*t,40-30*k],4*i);X.set([255*(.62+.38*clamp(.5+.5*z+.3*y,0,1)),0,0,0],4*i);i++;}cloud.sent();}
  const left=a=>Math.pow(.004,Math.pow(Math.max(0,a-20)/31,1.55))*(1-sm(54,64,a));
  const kindOf={antral:'follicle',small:'follicle',ripe:'follicle',artery:'vessel',vein:'vessel',scar:'albicans',luteum:'albicans'},byte=k=>FX.lin(D.col[k]).map(x=>Math.round(255*Math.sqrt(Math.min(1,x)))),pts=[],pair=[],seen=new Set();
  for(let l=0,q=7;l<3;l++)for(const f of FE){if(!kindOf[f[0]])continue;q=(q*16807)%2147483647;const u=q/2147483647,a=l*2.1+.5*u,x=l? .92*(f[1]*Math.cos(a)-1.5*f[2]*Math.sin(a)):f[1],y=l? .92*(f[1]*Math.sin(a)/1.5+f[2]*Math.cos(a)):f[2],d=Math.sqrt(Math.max(0,1-(x/.92)**2-(y/.53)**2));if(d>.05&&y<.40-.12*x*x&&(l<2||u>.4))pts.push([x,y,.42*d*Math.sin(pts.length*2.4),byte(kindOf[f[0]]),.5+.5*u]);}
@@ -1397,6 +1402,7 @@ m.emi += m.col * vKw.y * 0.3; }`});
  const ripe=clamp(S.organ_ripe,0,1),has=sm(9.1,10.7,nF),rr=R0*(.5+4.5*ripe)*has,pale=sm(10.2,12.4,nS),open=clamp(S.organ_open,0,1),tube=clamp(S.organ_tube,0,1),nt=clamp(S.organ_net,0,1);
  cur.age=age;
  for(let i=0;i<NF;i++){const f=FE[i],k=f[0],rk=f[5];let s=1;if(k==='antral'||k==='small')s=sm(rk-.9,rk+.7,nF);else if(k==='ripe')s=rr/R0;else if(k==='artery'||k==='vein')s=sm(rk-1,rk+.6,nV)*(1+(k==='artery'? .18:.05)*y);else if(k==='scar')s=sm(rk-.1,rk+1.4,nS);else if(k==='luteum')s=1-.56*pale;u[4*i]=f[1];u[4*i+1]=f[2];u[4*i+2]=f[3];u[4*i+3]=s;}
+ {const q=rr/RIPE_R,k=rr<.02?0:Math.min(1,.3+.75*q)*Math.min(1,q*2.6),m=1-.38*y;cloud.visible=k>.001&&S.organ_open>.001;const at_=[0,1,2].map(i=>RP[i]+(HL[i]-D.place.ripe[i])*q);cloud.position.set(.02+(at_[0]-.02)*m,.50-.15*y+(at_[1]-.50)*m,-.10+(at_[2]+.10)*m);cloud.scale.setScalar(Math.max(1e-3,k*m));}
  own.uRip.value.w=rr;faceU.uRipe.value=ripe*has;faceU.uPale.value=pale;own.uAgeK.value.set(sm(0,1,y),1-.38*y,1-.14*y,1-y);own.uOld.value.set(1-.05*y,1-.01*y,1+.06*y);
  const a=clamp(S.organ_kind_follicle,0,1),b=clamp(S.organ_kind_albicans,0,1),c=clamp(S.organ_kind_vessel,0,1),d=clamp(S.organ_kind_macrophage,0,1);own.uLit.value.set(a,0,b,c);own.uLit2.value.set(0,d,0,0);own.uDim.value=Math.max(a,b,c,d)*(1-.22*own.uAgeK.value.x);
  const e=sm(0,.55,open),g=sm(.22,1,open);lid.visible=open<.999;cut2.visible=open>.001;const inn=open>.001;cut.visible=store.visible=inn;lid.position.set(-1.75*g,-.62*g*g,.20*e-.10*g);lid.rotation.set(.10*e,-.55*g,.16*g);lidU.uGone.value=sm(.55,.95,open);
