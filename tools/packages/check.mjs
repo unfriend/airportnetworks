@@ -163,6 +163,7 @@ const FIELDS = {
   minis: may(v => str(v) && MINIFILE.test(v)), icon: may(mini), intro: may(v => v === true),
   order: may(v => Number.isInteger(v) && v >= 0),   // (its place on the Stories screen, a whole number: tools/packages/SPEC.md, "The order")
   engine: may(v => Number.isInteger(v) && v >= 1),   // (v276: main.js is put together by the shell when it opens: SPEC.md, "engine")
+  aside: may(v => v === true),   // (its program compiled away from the frames: SPEC.md, "aside")
 };
 const NEED = ['key', 'api', 'title', 'kick', 'col', 'desc'];
 const sjf = `${show}/story.json`;
@@ -420,6 +421,9 @@ function srcOf(raw, ln) {
   return own.length === 1 ? ` (${own[0]})` : !own.length && hits.length === 1 ? ` (${hits[0]})` : '';
 }
 if (!all.includes('main.js')) fail(show, 'no main.js');
+// (23 December 2026: the shell's loadAside runs such a story's program from packages/<key>/aside.js and clears that name's old copies away)
+if (sj && sj.aside === true && all.includes('aside.js')) fail(`${show}/aside.js`, 'the name is the shell\'s: a story whose story.json says aside has its program run from this address, so the file would be shadowed; call it something else');
+if (sj && sj.aside === true && sj.engine === undefined) fail(`${show}/story.json`, 'aside without engine does nothing: only a program the shell puts together (engine) can run aside; take aside out');
 // a package built from src/ (the template's build.mjs): is main.js current? Only with --build or --load: that runs the
 // author's own build script, so not before someone has read it (a pull request's code is not run by a check of it); --load
 // runs the package in a page, the same caveat. (The second modularity review, row 1) a failure, not a warning: after a build

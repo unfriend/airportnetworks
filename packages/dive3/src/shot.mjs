@@ -40,6 +40,10 @@
 //      to a minute a chapter (its hand-overs at both ends in it); pictures only of what fails
 //   K  your head's room: --clear <step>   (around you) every step decades nothing is drawn nearer your seated eyes than
 //      0.35 m, seen all ways (a cube of 48 x 48 pictures, each pixel's distance from its depth)
+//   T  the text panel's room: --text <step> [--ar]   (around you) every step decades nothing is drawn between your eyes and the story's panel or the
+//      bar of buttons under it (over a thousandth of it all, so that a thing's edge at a corner is no failure), at the place both have as you begin (src/models/seat.mjs): the levels seen through a frustum with the
+//      panel as its far end, as wide at your eyes as your head's small moves (10 cm each way). What stands behind the panel or beside it is no matter
+//      --block: the same for the ladder with its names and the ruler on your other side, which are drawn over everything: nothing nearer than they are goes by behind them
 //   M  the shaders in every mode: --compile [step, default 0.25]
 //      page, around you, around you in AR, each drawn from Z 7.3 to -8.4 with the scale on: any page error, console error or
 //      warning (three.js's shader errors among them) fails it; and no material costs more than D3.limit allows. In AR the
@@ -54,15 +58,16 @@ import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { harness, here, SCAN } from './pic.mjs';
+import { TEXT, BLOCK } from './models/seat.mjs';   // (where the story's panel hangs, and the ladder's block, from your eyes)
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const flag = n => { const i = args.indexOf(n); if (i >= 0) args.splice(i, 1); return i >= 0; };
 // (a flag with an optional number after it)
 const num = (n, d) => { const i = args.indexOf(n); if (i < 0) return null; const v = /^[\d.]+$/.test(args[i + 1] || '') ? +args[i + 1] : null; args.splice(i, v === null ? 1 : 2); return v === null ? d : v; };
-const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), solidArg = opt('--solid'), passArg = opt('--pass'), clearArg = num('--clear', .1), compileArg = num('--compile', .25), linearArg = num('--linear', 8), turnArg = opt('--turn'), probesArg = flag('--probes');
-const testing = !!(probesArg || sweepArg || bandArg || swapsArg || solidArg || passArg || clearArg || compileArg || linearArg);
+const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), solidArg = opt('--solid'), passArg = opt('--pass'), clearArg = num('--clear', .1), textArg = num('--text', .02), compileArg = num('--compile', .25), linearArg = num('--linear', 8), turnArg = opt('--turn'), probesArg = flag('--probes');
+const testing = !!(probesArg || sweepArg || bandArg || swapsArg || solidArg || passArg || clearArg || textArg || compileArg || linearArg);
 const out = path.resolve(opt('--out') || path.join(here, 'shots')), [w, h] = (opt('--size') || (turnArg ? '400x400' : testing ? '320x200' : '640x400')).split('x').map(Number);
 const bundle = opt('--bundle'), pkgArg = opt('--pkg'), stepArg = opt('--step'), onlyArg = opt('--only'), offArg = opt('--off'), picsArg = opt('--pics'), sheetArg = opt('--sheet'), alsoArg = opt('--also'), level = +(opt('--level') || 0);
-const ar = flag('--ar') || !!solidArg, sur = flag('--sur') || ar || !!clearArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
+const blockArg = flag('--block'); const ar = flag('--ar') || !!solidArg, sur = flag('--sur') || ar || !!clearArg || !!textArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
 let [queries, prefix = 'shot'] = args;
 if (testing || turnArg) { prefix = args[0] || (turnArg ? `turn-${turnArg}` : passArg ? `pass-${passArg}` : swapsArg ? 'swaps' : 'sweep'); queries = null; }
 if (!queries && !testing && !turnArg) { console.log('usage: node packages/dive3/src/shot.mjs "<query>|<query>" <prefix> [--out <dir>] [--size 640x400] [--sheet <n>]\n       node packages/dive3/src/shot.mjs --turn <model> | --band <key|all> | --sweep z0:z1 | --swaps <key|all> | --solid <key|all> | --pass <key|all> | --clear [step] | --compile [step] | --linear [n]\n(the head of this file says the rest)'); process.exit(1); }
@@ -335,6 +340,31 @@ ${SCAN}
     renderer.setRenderTarget(null); renderer.setClearColor(cl, ca); for (const x of po) x.polygonOffset = true;
     return { z, n, who, d: +(DMIN * near).toFixed(3) };
   };
+  // T: what is drawn between your eyes and the story's panel (and the bar under it): a frustum whose far end is the panel's own rectangle and whose
+  // tip stands behind your eyes, so that at your eyes it is as wide as your head moves, 10 cm each way (exactly so across; up and down a little more).
+  const TP = ${JSON.stringify(TEXT)}, tw = 62, th = 85, rt3 = new THREE.WebGLRenderTarget(tw, th), ct = new THREE.PerspectiveCamera(50, 1, .01, 1), bt = new Uint8Array(tw * th * 4);
+  const text = (z, near = .3, sway = TP.sway, pic, PN = TP) => {
+    const m = DIVE.seat.m, D = Math.hypot(PN.at[0], PN.at[2]), yaw = Math.atan2(-PN.at[0], -PN.at[2]), back = sway ? D * sway / (PN.hw - sway) : 0, L = D + back, n = back + near;   // (metres; from near on: nothing at all stands nearer, K)
+    set(z);
+    ct.position.set(Math.sin(yaw) * back / m, DIVE.seat.below / m, (DIVE.seat.ahead + Math.cos(yaw) * back) / m); ct.rotation.set(0, yaw, 0); ct.near = n / m; ct.far = L / m; ct.updateMatrixWorld(true);
+    ct.projectionMatrix.makePerspective(-PN.hw * n / L / m, PN.hw * n / L / m, (PN.at[1] + PN.top) * n / L / m, (PN.at[1] + PN.foot) * n / L / m, ct.near, ct.far); ct.projectionMatrixInverse.copy(ct.projectionMatrix).invert();
+    D3.u.uFarD.value = ct.far / (ct.far - ct.near); D3.u.uNearD.value = ct.near * D3.u.uFarD.value;
+    if (DIVE.bg) DIVE.bg.visible = false;
+    root.traverse(o => { if (o.name === 'lob.vault') o.visible = false; });   // (the backdrop's stand-in, Z -2.2 to -4.32: drawn at the far end of all, whatever that is; it covers nothing)
+    const cl = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
+    const inside = (x, y) => !PN.line || PN.line.every((a, i) => { const b = PN.line[(i + 1) % PN.line.length]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) <= 0; });   // (the ladder's block is no rectangle)
+    const count = () => { renderer.setRenderTarget(rt3); renderer.clear(); renderer.render(scene, ct); renderer.readRenderTargetPixels(rt3, 0, 0, tw, th, bt); let k = 0, mx = 0, my = 0; for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (bt[4 * (y * tw + x) + 3] > 25 && inside((x + .5) / tw, (y + .5) / th)) { k++; mx += x + .5; my += y + .5; } return [k, mx / k / tw, 1 - my / k / th]; };
+    const [k, x, y] = count(), who = {};
+    if (k && pic !== 0) {
+      const objs = []; root.traverseVisible(o => { if (o.isMesh || o.isPoints || o.isLine) objs.push(o); });
+      for (const o of objs) { for (const x of objs) x.visible = x === o; const [q] = count(); if (q) { let l = o; while (l.parent && l.parent !== root) l = l.parent; const key = DIVE_CHAIN.find(q => GL.sets[q].group === l) + ':' + (o.name || o.type); who[key] = (who[key] || 0) + q / (tw * th); } }
+      for (const x of objs) x.visible = true;
+    }
+    renderer.setRenderTarget(null); renderer.setClearColor(cl, ca);
+    return { z, all: k / (tw * th), x, y, who };   // (x, y: the middle of what is in the way, shares of the panel from its left and its top)
+  };
+  // (and the same for the ladder with its names and the ruler, the block at SCALE.xr: it is always drawn on top, so what is nearer would lie behind it to one eye's depth and before it to both)
+  const BK = ${JSON.stringify(BLOCK)}, block = (z, near) => { const L = BK.line, X = L.map(q => q[0]), Y = L.map(q => q[1]), a = Math.min(...X), b = Math.max(...X), t = Math.max(...Y), f = Math.min(...Y), l = Math.hypot(BK.at[0], BK.at[2]), c = (a + b) / 2; return text(z, near, BK.sway, 1, { at: [BK.at[0] - c * BK.at[2] / l, BK.at[1], BK.at[2] + c * BK.at[0] / l], hw: (b - a) / 2, top: t, foot: f, line: L.map(q => [(q[0] - a) / (b - a), (q[1] - f) / (t - f)]) }); };
   // N: the same frame finished in the shaders, and drawn linear and finished with d3Curve afterwards; and by the lens itself
   let half = null, fin = null;
   const linear = (z, curve) => {
@@ -359,7 +389,7 @@ ${SCAN}
     D3.u.uFin.value = 1;
     return r;
   };
-  return { step, reset, scan: dvScan, pair, dip, solid, clear, linear, W, H };
+  return { step, reset, scan: dvScan, pair, dip, solid, clear, text, block, linear, W, H };
 })();
 `;
 const z0z1 = () => {
@@ -460,6 +490,20 @@ if (clearArg) {
   for (let i = 0; i <= n; i += 25) { const zs = []; for (let j = i; j <= Math.min(n, i + 24); j++) zs.push(7.3 - 15.7 * j / n); for (const r of await pg.evaluate(zs => zs.map(z => __dv.clear(z, 0.35)), zs)) if (r.n) hits.push(r); }
   if (hits.length) fails++;
   console.log(`${hits.length ? 'FAIL' : 'ok  '} K (${n + 1} Z every ${clearArg} decades): ${hits.length ? `${hits.length} Z with something nearer your eyes than 0.35 m: ${hits.slice(0, 8).map(r => `Z ${r.z.toFixed(2)} ${r.who} ${r.d} m`).join(', ')}` : 'nothing nearer your seated eyes than 0.35 m'}`);
+}
+
+// ------------------------------------------------------------------------------------------ T the text's room --
+if (textArg) {
+  const [from, to] = args[1] && /:/.test(args[1]) ? args[1].split(':').map(Number) : [7.3, -8.4], n = Math.round((from - to) / textArg), hits = [];
+  for (let i = 0; i <= n; i += 25) { const zs = []; for (let j = i; j <= Math.min(n, i + 24); j++) zs.push(from - (from - to) * j / n); for (const r of await pg.evaluate(([zs, b]) => zs.map(z => (b ? __dv.block(z) : __dv.text(z))), [zs, blockArg])) if (r.all) hits.push(r); }
+  // (a corner of the panel touched by a thing's edge, a few points of the 5270 looked at, covers no letter: said, no failure)
+  // (of the ladder's block two hundredths: some of the cell's crowd goes by the ruler's right end, Z -4.9 to -5.25, over no word)
+  const bad = hits.filter(r => r.all > (blockArg ? .02 : .001)); if (bad.length) fails++;
+  // (the runs of Z in which a thing crosses, and how much of the panel it takes at the most)
+  const runs = new Map(); for (const r of hits) for (const k in r.who) { const l = runs.get(k) || []; runs.set(k, l); const q = l[l.length - 1]; if (q && q.z1 - r.z < 2.5 * textArg) { q.z1 = r.z; if (r.who[k] > q.most) { q.most = r.who[k]; q.at = r.z; } } else l.push({ z0: r.z, z1: r.z, most: r.who[k], at: r.z }); }
+  for (const [k, l] of runs) console.log(`     ${k}: ${l.map(q => `Z ${q.z0.toFixed(2)} to ${q.z1.toFixed(2)}, at most ${(100 * q.most).toFixed(1)} % at ${q.at.toFixed(2)}`).join('; ')}`);
+  const w = hits.reduce((p, q) => (!p || q.all > p.all ? q : p), null);
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} T ${blockArg ? 'ladder ' : ''}${ar ? 'AR ' : ''}(${n + 1} Z every ${textArg} decades): ${bad.length ? `${bad.length} Z with something between your eyes and the ${blockArg ? 'ladder' : 'text'}` : `nothing between your eyes and the ${blockArg ? 'ladder, its names and the ruler' : 'text'}`}${w ? `; the most ${(100 * w.all).toFixed(2)} % of ${blockArg ? 'it' : 'the panel'} at Z ${w.z.toFixed(2)}, about ${(100 * w.x).toFixed(0)} % from its left and ${(100 * w.y).toFixed(0)} % from its top` : ''}`);
 }
 
 // ------------------------------------------------------------------------------------------ N the linear output --

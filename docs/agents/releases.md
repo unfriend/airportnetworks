@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.3 KB)
-- 71: Built files (7.2 KB)
-- 114: Rebuilding dependants (3.6 KB)
-- 149: The logbook and the md files (2.4 KB)
-- 173: Vendoring: the three tiers (2.9 KB)
-- 204: Files a build rewrites (1.6 KB)
-- 222: Git steps (3.6 KB)
+- 71: Built files (7.6 KB)
+- 119: Rebuilding dependants (3.6 KB)
+- 154: The logbook and the md files (2.4 KB)
+- 178: Vendoring: the three tiers (2.9 KB)
+- 209: Files a build rewrites (1.6 KB)
+- 227: Git steps (3.6 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -110,6 +110,11 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 | the tables of contents of `docs/agents/*.md` | their headings | `node tools/docs/toc.mjs` (`--check`), after editing one | `toc` |
 | `docs/maps/*.png` | `docs/maps/<name>.svg` (by hand), `kit.css`, `fonts/` | `node tools/docs/maps.mjs --render` (a browser; measures first and refuses a map that breaks a rule; `--measure`; `--check` for the facts) | `maps-measure` |
 <!-- /built -->
+
+`dive3` has two more kinds of built file (`packages/dive3/src/SPEC.md`). `data/places.bin` is written by its build
+(`src/tables.mjs`; the build's `--check` covers it): after `models/layout.mjs`, run the build, then the scan. Its other
+`data/*.bin` are made from `src/models/*.mjs` by `node tools/forms/run.mjs <model file>` (`--check`; several need `--src` with
+files kept outside the repository, `src/notes/`).
 
 ## Rebuilding dependants
 

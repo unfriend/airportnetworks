@@ -1,7 +1,8 @@
 // The park's ground: two pictures about the spot (P1, 512 m wide, half a metre a texel; P2, 88 m, 14 cm), a repeating one of
 // turf from above, and the mesh of rings that carries them. The pictures' alpha is the park's still sun: every tree's shadow is its own leaves'
 // (the cards of its mesh thrown down along the sun, each as full as the leaf picture says), so it is dappled as the crown is.
-import { TAU, D3_SUN, clamp, mix, mix3, smooth, rng, noise3, fbm, mul } from '../../../../tools/forms/math.mjs';
+import { TAU, clamp, mix, mix3, smooth, rng, noise3, fbm, mul } from '../../../../tools/forms/math.mjs';
+import { D3_SUN } from './park-sun.mjs';
 import { mesh } from '../../../../tools/forms/mesh.mjs';
 import { covers } from './park-leaf.mjs';
 import { outside, avenue, path, trees, tintOf, HIGH, WHEEL, SOLO } from './park-place.mjs';
