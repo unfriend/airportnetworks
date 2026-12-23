@@ -1,12 +1,19 @@
-# What surrounds you, liver to helix (`src/sets/around.js`, `src/models/around-shoot.mjs`, `src/models/around.mjs`, `data/around.bin`)
+# What surrounds you, liver to helix (`src/sets/around.js`, `src/models/around.mjs`, `around-tissue.mjs`, `around-shoot.mjs`, `data/around.bin`)
 
-**How it is made.** 12 closed walls, one inside the other round the focus, that grow about it as everything does. A wall is 162 or 252
-patches; each wears a window of a relief picture: how open a place lies, how it stands to the light, its hue, its height. Where patches
+**How it is made.** 11 closed walls, one inside the other round the focus, that grow about it as everything does. The first is the liver (below). The others are 162 or 252
+patches each; each wears a window of a relief picture: how open a place lies, how it stands to the light, its hue, its height. Where patches
 meet, the higher thing covers the lower, so no patch has an edge. A wall comes in by its height, single things first, then it
 closes. From one scale to the next the old wall opens round over you with a soft thick lip, and the new one is there behind it.
-The pictures: the liver from above and the single bodies of the opened cell, taken from the story's own models by
-`around-shoot.mjs` and laid out by `around.mjs` (0.23 MB to fetch, 1.6 MB on the card); from the nucleus on the nucleus's own chromatin,
+The picture of the cytoplasm: the single bodies of the opened cell, taken from the story's own model by
+`around-shoot.mjs` and laid out by `around.mjs` (with the liver's 0.21 MB to fetch, 1.6 MB on the card); from the nucleus on the nucleus's own chromatin,
 which is on the card already. From Z -7.3 also 26 chains, bead against bead, in the hero's own pictures (`dnaCards`).
+
+**The liver's wall is a plan, not a picture** (`around-tissue.mjs`): 270 cells in 49 plates that run, up from the horizon to where the wall opens, 411 of their 804
+borders channels of blood, the others shared faces, 104 red cells in the channels. A cell is a corner of the wall's net and wears a portrait, one of 12 (a nucleus, two
+or none, a soft dome of light, a sheen): `around.liver`, 320 x 320, 12 cells and 16 red cells. Its outline is in no picture: the shader works it out from how near the cell
+is against its two neighbours there, and how steeply each border goes down (`FACE` a fine seam, `CHANNEL` to the blood), so it is as sharp as you look at it, never
+repeats and has no hard corner. Lower than some 10 degrees under the horizon, where the ground always lies before it, the cells are coarse. The seed gives the
+one wall that was looked at; another seed, another wall: look at it all round before keeping it.
 
 **By scale (Z).** Liver from -4.32, opening from -4.66 and dissolving from -5.00 to -5.38; cytoplasm behind it, opening -5.57 to -6.42; chromatin behind that, and from about
 -7.4 finer thread. The lists `SHELLS`, `HOLES` and `CHAINS` in `around.js` say it exactly.
@@ -19,16 +26,19 @@ goes last in `diveApply`. On a page and round you alike; the chains are round yo
 
 **Its depth is not where it is.** The walls write no depth, and are tested as if they lay on a ball 12.6 units about the focus (31 from Z -7.6 on),
 so that they lie before ground that has gone over into the air and behind all that is nearer. A tool that reads depth takes them for the sky:
-`AROUND.ruler = true` puts them where they are and has them write it (film-page.js does so for its measures). Never in the story.
+`AROUND.ruler = true` puts them where they are and has them write it (film-page.js does so for its measures). Never in the story. While a wall opens film.mjs so shows
+the new one before the old, which nobody sees: judge an opening by frames of the harness.
 
-**Illustrative.** How things lie, which way up, how many, their colours beyond the liver's and the cell's own. Sizes: liver cells 1.0 to 1.5 times
-their size, the cell's bodies 0.95 to 3.8 times, on the walls when these have come to 13 units; a chain's beads and steps are the hero's. The chromatin's clumps go
+**Illustrative.** How things lie, which way up, how many, their colours beyond the liver's and the cell's own; where the liver's plates and channels run is made up. Sizes: liver cells two to five times
+their size, most about three, and their red cells with them (as large in the eye as the ground's own near the horizon, larger over you), the cell's bodies 0.95 to 3.8 times, on the walls when these
+have come to 13 units; a chain's beads and steps are the hero's. The chromatin's clumps go
 from 3 micrometres in radius to 5 nanometres with the same grain on them: under about 50 nanometres that grain is a hint of more thread, not a
 size. Nothing may be measured on any of it, and no label or word may point at it.
 
 **AR.** Nothing is drawn (the test `L AR`): your room is what lies behind.
 
-**How to change it.** Looks, light, air: `LOOK`. A new picture or a changed model:
+**How to change it.** Looks, light, air: `LOOK`. The liver's wall: `NET`, `tissue` and `portraits` in `around-tissue.mjs`, then the last line below (its source file is asked for
+by the cytoplasm alone). `NET` is read by the shader too (`around.tissue.look`): `CHANNEL` over `BUMP / 2 (1 - HOLD)` lets the net show. A new picture of the cytoplasm or a changed model:
 
     node packages/dive3/src/build.mjs --harness --out <bundle>
     node packages/dive3/src/models/around-shoot.mjs <bundle> <folder> --sheet <picture.png>
@@ -37,7 +47,7 @@ size. Nothing may be measured on any of it, and no label or word may point at it
 The folder stays outside the repository.
 
 **The openings are slow on purpose.** Faster ones (over 0.42 and 0.50 of a decade) failed `shot.mjs --pass cell` and `nucleus` round you, as the lip crossed the view;
-at Z -5.16 the fall alone has 0.0270 of the 0.03 allowed there, with this 0.0294. The pass looks ahead only: after a change run `--sweep` with `--look back` too, where
+at Z -5.16 the fall alone has 0.0270 of the 0.03 allowed there, with this 0.0295. The pass looks ahead only: after a change run `--sweep` with `--look back` too, where
 the old wall once vanished in one step.
 
 **Keep.** A closed wall in every direction at every Z from -4.5 (the test `Q round`), so an opening ends before the wall behind it goes. At most

@@ -1,8 +1,7 @@
 // What surrounds you from the cells to the nucleus is made of the story's own models: this takes their relief, as pictures. Of the opened cell
-// (sets/cell.js) its single bodies, stacks and grains, each alone and whole; of the liver (sets/cells.js) one wide piece of its cells and the channels
-// between them, from above. A picture holds, a point: which way the surface looks (x to the right, y up the picture), how high it
-// stands, its own colour, and whether something is there. Nothing in them is modelled for the far world. around.mjs lays them into two
-// pictures without a seam (data/around.bin).
+// (sets/cell.js) its single bodies, stacks and grains, each alone and whole, from above. A picture holds, a point: which way the surface looks
+// (x to the right, y up the picture), how high it stands, its own colour, and whether something is there. Nothing in them is modelled for
+// the far world. around.mjs lays them into a picture without a seam (data/around.bin). (The liver's wall needs none of it: around-tissue.mjs.)
 //   node packages/dive3/src/build.mjs --harness --out <bundle>
 //   node packages/dive3/src/models/around-shoot.mjs <bundle> <folder> [--sheet <picture.png>]
 // writes <folder>/around-stamps.bin; then tools/forms/run.mjs packages/dive3/src/models/around.mjs --src <folder>. The folder stays outside the
@@ -12,9 +11,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // PX: picture points a view unit at Z; CELL: which kinds of the cell's things (sets/cell.js, aKind.x) and how many of each, the widest first; near:
-// what lies within so many units of each other is one thing (a stack of sheets, a heap of grains); LIVER: how wide a piece, how many points
+// what lies within so many units of each other is one thing (a stack of sheets, a heap of grains)
 const CELL = { Z: -5.15, PX: 150, of: [{ kind: 0, many: 30, least: 60 }, { kind: 9, many: 8, least: 190 }, { kind: 6, many: 10, least: 40 }, { kind: 3, many: 6, near: .13 }, { kind: 1, many: 12, near: .10, whole: true }, { kind: 5, many: 2, near: .2, whole: true }] };
-const LIVER = { Z: -4.0, wide: 4.9, N: 1536 };
 
 export async function shoot(bundle, out, { sheet } = {}) {
   const here = path.dirname(fileURLToPath(import.meta.url)), W = path.resolve(here, '../../../..') + '/', imp = f => import(pathToFileURL(W + f).href);
@@ -23,7 +21,7 @@ export async function shoot(bundle, out, { sheet } = {}) {
     const pg = await b.newPage({ viewport: { width: 512, height: 512 } }), errs = []; pg.on('pageerror', e => errs.push((e.stack || e.message).slice(0, 600))); pg.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/favicon|GPU stall/.test(m.text())) errs.push(m.text().slice(0, 1500)); });
     await pg.route(u => u.pathname === '/dive-private-bundle.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(bundle, 'utf8') }));
     await pg.goto(`${srv.url}packages/dive3/src/harness.html?z=-7&nofocus&noscale&sur&bundle=/dive-private-bundle.js`); await pg.waitForFunction('window.__ready === true || window.__errors.length > 0', null, { timeout: 100000 });
-    const got = await pg.evaluate(take, { CELL, LIVER }); if (errs.length) throw new Error([...new Set(errs)].slice(0, 3).join('\n'));
+    const got = await pg.evaluate(take, { CELL }); if (errs.length) throw new Error([...new Set(errs)].slice(0, 3).join('\n'));
     const parts = [], head = []; let at = 0; for (const g of got) { const d = Buffer.from(g.data, 'base64'); head.push({ name: g.name, w: g.w, h: g.h, high: g.high, unit: g.unit, at }); parts.push(d); at += d.length; }
     const H = Buffer.from(JSON.stringify(head)), n = Buffer.alloc(4); n.writeUInt32LE(H.length); fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'around-stamps.bin'), Buffer.concat([n, H, ...parts]));
     if (sheet) fs.writeFileSync(sheet, Buffer.from((await pg.evaluate(lay, got)).split(',')[1], 'base64'));
@@ -32,7 +30,7 @@ export async function shoot(bundle, out, { sheet } = {}) {
 }
 /* eslint-disable no-undef */
 // in the page: a picture is 8 bytes a point: normal x and y, height (a share of `high`, units), there, colour (as the square root of the light), nothing
-function take({ CELL, LIVER }) {
+function take({ CELL }) {
   const out = [], done = new Map(), mode = { value: 0 }, half = h => { const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, f = h & 1023; return e === 0 ? s * f * 5.960464477539063e-8 : e === 31 ? 65504 : s * Math.pow(2, e - 25) * (1024 + f); };
   const b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); }, byte = v => Math.max(0, Math.min(255, Math.round(v)));
   // the set's own material, that gives the surface in place of its light
@@ -60,7 +58,6 @@ function take({ CELL, LIVER }) {
       L = L.filter(e => e.T.length >= (o.least || 0) && Math.max(e.hi[0] - e.lo[0], e.hi[2] - e.lo[2]) < 2.6).sort((a, b) => b.T.length - a.T.length).slice(0, o.many); const keep = g.index, own = { range: { ...g.drawRange } };
       L.forEach((e, n) => { const J = new (I.constructor)(3 * e.T.length); e.T.forEach((t, k) => J.set([I[t], I[t + 1], I[t + 2]], 3 * k)); g.setIndex(new THREE.BufferAttribute(J, 1)); g.setDrawRange(0, Infinity); const wide = Math.max(e.hi[0] - e.lo[0], e.hi[2] - e.lo[2]) * 1.12 + .02; only([m], () => above(`cell.${o.kind}.${n}`, (e.lo[0] + e.hi[0]) / 2, (e.lo[2] + e.hi[2]) / 2, wide, Math.min(640, Math.round(wide * CELL.PX)))); }); g.setIndex(keep); g.setDrawRange(own.range.start, own.range.count);
     } }
-  { put(LIVER.Z, diveTAt(LIVER.Z), { xr: true, ar: false, near: .05, far: 80 }); const M = []; root.traverse(o => { if (o.isMesh && o.visible && o.name.startsWith('cells.')) M.push(o); }); only(M, () => above('liver', 0, 0, LIVER.wide, LIVER.N)); }
   return out;
 }
 // in the page: all of them on one picture, lit from the upper left
