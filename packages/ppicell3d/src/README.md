@@ -42,23 +42,28 @@ drawn. The shade in every file is baked: how much of the sky each point sees.
 
 ## Fast in a headset
 
-Measured on a Quest 3 at 120 Hz (December 2026; the headset bench, the story put there as an overlay): a mean of 9.1 ms a frame over
-the whole story and every stretch of it under the 11.1 ms of 90 Hz, but for two seconds: the cell giving way to the crowd and the
-second close-up to the cell again, 12 to 13 ms. In explore mode 8.3 to 12.0 ms. What keeps it there:
+Measured on a Quest 3 at 120 Hz (December 2026; the headset bench, the story put there as an overlay): a mean of about
+9.2 ms a frame, no second of the story over 11.6 (the close views of the organelles; 11.1 is 90 Hz, 13.9 is 72). Now and then,
+about twice a minute and never twice at one place, a single frame takes 20 to 47 ms: the browser's own pause. In explore mode 8.3 to
+12.0 ms (measured before the last changes to the models). What keeps it there:
 
 - **Fades** (`LK`'s `fades`, `sets/look.js`): a set that comes or goes leaves out a part of the picture's points. In a headset a mask
   of depths does it, so that what is hidden is never shaded; two scenes at once cost 15 to 22 ms without it. For that second the
   real world hides nothing at the wiped points. On a page each surface leaves out its own points, since the lens reads the depths.
+- **Half the triangles while two scenes change** (`lite`, `sets/look.js`): each surface has a second list of triangles, made as it
+  loads (corners in one small box that look the same way become one), drawn while the set has less than 0.8 of the picture and
+  another one has the rest. The cell into the crowd and the wall went from 13.4 and 13.9 ms to 10.7. No third set may be on during a change.
 - **Everything is sent to the chip while it loads** (`sendOn`, `engine/e7_app.js`): each mesh drawn once, unseen. The first show of
   the cell stopped the picture for 250 ms before.
 - **The grain** of a surface is a small texture (`GR`, `sets/look.js`), not sums in the shader.
 - **Triangles**: the cell has about 495,000, those no one can ever see taken out as it is made (`cell.py`: `that can be seen`). A finger of
   the outer wall has two shapes, a round one where it is near (`cell_fine`); a headset leaves out a quarter of the ribosomes.
-  Behind the pore stand far versions of the big molecules (`*_f`, `mols.py`).
+  Behind the pore stand far versions of the big molecules (`*_f`, `mols.py`), round GRB2 in the crowd finer ones (`*_n`).
 
 ## Kept true
 
 - A link is drawn through a door only at a real one (a pore of the model, the near side of an organelle); one that cannot
   be stops at both walls.
 - The pore's two front parts and the threads in front of the middle come away (`pore_open`): a cutaway, said in explore mode.
+- The phosphates on the receptor's tails, the beads of the sugars and of the messenger are drawn larger than they are.
 - Nothing is made in a frame; the only copies that move by themselves are the few in `pore.js` and `wall.js`.
