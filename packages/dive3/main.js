@@ -3097,7 +3097,7 @@ void main() {
   b *= smoothstep(0.0, 0.3, iWin.x - uZ);
 #endif
 #endif
-  vMelt = min(min(2.0 * melt.x, 2.0 - 2.0 * melt.y), 1.0);   // (1 when nothing changes, no more: or AR's far band, a share of alpha, is doubled below a half)
+  vMelt = min(2.0 * melt.x, 2.0 - 2.0 * melt.y);
   // (what light does in a hollow: it goes from wall to wall and takes their colour, so no shade is ever grey or black)
   { vec3 f = 1.0 / (1.0 - 0.9 * (1.0 - vBake.x) * min(vCol.rgb, vec3(0.9))); float g = dot(f, vec3(0.3, 0.5, 0.2)); vBake.x *= g; vCol.rgb *= f / g; }
 #ifdef D3_MOVE
@@ -3347,7 +3347,7 @@ void d3Face(inout Surf s, vec3 L) {
   // two is always whole, so nothing behind them shows. Shares of a pixel's samples, tried first, are a grid that stands on the eye like a dirty
   // window. D3.ops leaves the line out
   const MELT = {
-    soft: '  if (m < 1.0) gl_FragColor.a = clamp(m, 0.0, 1.0);',
+    soft: '  if (vMelt < 1.0) gl_FragColor.a *= clamp(vMelt, 0.0, 1.0);',   // (times what is there: AR's far band is a share of alpha too)
     blend: '  if (vMelt < 1.0) gl_FragColor *= clamp(vMelt, 0.0, 1.0);',
   };
   const FMAIN = `
@@ -3417,11 +3417,6 @@ void main() {
 #ifdef D3_BLEND
 ${MELT.blend}
 #else
-#ifdef D3_SOFT
-  float m = vMelt * gl_FragColor.a;
-#else
-  float m = vMelt;
-#endif
 ${MELT.soft}
 #ifdef D3_SOFT
   gl_FragColor.a *= d3Cov;
