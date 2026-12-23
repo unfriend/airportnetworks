@@ -211,7 +211,7 @@ download: 18 MB of data (24 at most), 120 MB of textures on the card (`build.mjs
 The pictures' limit was 100 MB until 22 December 2026. It was a guess from before the loading was paced: a Quest 3 has 8 GB, what hurt was many pictures sent in one frame, and `diveSend` now sends
 them one by one before their scene shows. The Earth's one picture without a seam (22 MB; 29.5 until 23 December 2026) and Vienna's painted ground (21 MB) are what it pays for; all
 together 110.5 MB now, so there are about 9 for what still comes. The sum counts what reaches the card: what the load
-makes itself too (the nucleus's grain, 8.4 MB), not the pictures of the files that no material names. The scale takes one of the
+makes itself too (the nucleus's grain, 5.6 MB), not the pictures of the files that no material names. The scale takes one of the
 programs and the backdrop one, so the levels share eight while settled and twelve at a hand-over: one text for many things, only its uniforms differing.
 
 **The cost line** (measured on a Quest 3 on 22 December 2026, `docs/headset-runs.md` parts 132 and 133), the story's own milliseconds an eye, over the

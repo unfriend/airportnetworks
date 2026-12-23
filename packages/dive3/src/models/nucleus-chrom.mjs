@@ -1,20 +1,13 @@
-// The chromosomes in the nucleus (scene S8), for models/nucleus.mjs: one bed of chromatin that fills it from wall to wall.
-// Nanometres here, from the focus; the nucleus's middle lies at -MID.
-// The bed is one relief that rides under the plane that opens the nucleus (sets/nucleus.js): it goes down as the plane does and is
-// never cut. Which chromosome lies where is a slice through the ball, shared out between the 46 (a power diagram, its borders
-// drawn crooked): patches that fit each other like a jigsaw, narrow winding gaps between. On it lie domains, and on those clumps.
-// The chain itself, 13 to 24 nm thick: in a tile that repeats (its own small walk), and near the way down as real strands (one long
-// walk on the bed, none through another). Round the focus the bed opens into a hollow that does not ride: in it lies the DNA's own
-// path (data/dna.bin), a strand round every string of spools, which the set thins away until the beads are bare.
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { TAU, add, sub, mul, mad, dot, cross, dist, norm, mix, mix3, clamp, smooth, lin, rng, noise3, fbm, onb } from '../../../../tools/forms/math.mjs';
-import { read } from '../../../../tools/forms/pack.mjs';
+// The chromosomes in the nucleus (scene S8), for models/nucleus.mjs: chromatin that fills it from wall to wall. Nanometres here, from the
+// focus; the nucleus's middle lies at -MID.
+// Each chromosome has its place (a power diagram of the 46, its borders drawn crooked): a low body with a narrow ragged channel to the next. In it lie mounds of 200 to
+// 600 nm, close or with channels between them (`lie`); on the mounds clumps of the chain, great ones in their middles and small ones at their feet (their makes:
+// nucleus-crumb.mjs), in the channels, deep down, a second lot of clumps and what swims there (`heaps`).
+// The bed is one relief under them, and its picture (`map`) those very clumps, looked at from above: so a clump grows out of its own picture.
+import { TAU, dist, norm, mix, mix3, clamp, smooth, lin, rng, noise3 } from '../../../../tools/forms/math.mjs';
 import { PL } from '../sets/places.js';
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+import { MAKES, SIZE, SIDE, GRAIN_A, makes, soften, openness } from './nucleus-crumb.mjs';
 export const NM = 1 / 4000, FN = PL.nuc.DNUC.Fn, MID = FN.map(v => v * 4000), RIN = 4000 - 27;   // (RIN: the wall's inner face)
-export const TILE_NM = 640, LAPS = 64;   // how long a turn of the chain's tile is; aUv keeps places as shares of 64 turns
 const once = f => { let v; return () => (v === undefined ? (v = f()) : v); };
 
 // ================================================================ whose place it is ==
@@ -23,192 +16,107 @@ const CH = PL.nuc.terr.CH.map((c, i) => ({ i, name: c.name, lit: !!c.lit, p: c.p
 const NUCL = PL.nuc.terr.NUCL.map(u => ({ c: u.c.map(v => v * 4000), r: u.r * 4000 }));
 // { i, j: the chromosome here and the next nearest, g: how far the border between them is, u: how far outside the nucleolus }
 export function who(x, z) {
-  const s = [900, 330, 120], a = [170, 120, 46]; let X = x + MID[0], Z = z + MID[2]; const x0 = X, z0 = Z, Y = MID[1] + LEVEL;
+  const s = [900, 330, 150], a = [190, 150, 80]; let X = x + MID[0], Z = z + MID[2]; const x0 = X, z0 = Z, Y = MID[1] + LEVEL;
   s.forEach((l, k) => { X += a[k] * W1(x0 / l + 7 * k, 3.1 * k, z0 / l); Z += a[k] * W2(x0 / l, 5.3 * k + 2, z0 / l + 11 * k); });
   let f = 1 / 0, f2 = 1 / 0, i = 0, j = 0; for (const c of CH) { const v = (X - c.p[0]) ** 2 + (Y - c.p[1]) ** 2 + (Z - c.p[2]) ** 2 - c.r * c.r; if (v < f) { f2 = f; j = i; f = v; i = c.i; } else if (v < f2) { f2 = v; j = c.i; } }
   const g = (f2 - f) / 2 / dist(CH[i].p, CH[j].p); let u = 1 / 0; for (const n of NUCL) u = Math.min(u, Math.hypot(X - n.c[0], Y - n.c[1], Z - n.c[2]) - n.r); return { i, j, g, u };
 }
-// soft heaps strewn over the ground, one a cell of a jittered grid: how high (0..1), and how near the crease between two
-const heaps = (seed, cell) => { const h = (a, b, s) => { let v = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(seed * 7 + s, 1442695041) | 0; v = Math.imul(v ^ v >>> 13, 1274126177); return ((v ^ v >>> 16) >>> 0) / 4294967296; };
-  return (x, z) => { const a = Math.floor(x / cell), b = Math.floor(z / cell); let s = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const p = a + i, q = b + j, dx = x / cell - (p + .15 + .7 * h(p, q, 1)), dz = z / cell - (q + .15 + .7 * h(p, q, 2)), R = .74 + .24 * h(p, q, 3), d = (dx * dx + dz * dz) / (R * R); if (d < 1) { const v = (1 - d) * (1 - d * .35) * (.55 + .45 * h(p, q, 4)), k = .22, e = Math.max(k - Math.abs(s - v), 0) / k; s = Math.max(s, v) + e * e * k * .25; } } return s; }; };
-const H1 = heaps(11, 330), H2 = heaps(12, 120);
-// ================================================================ the ground ==
-export const HOLLOW = { r: 330, wide: 190, floor: -262 };
-const edge = (x, z) => { const l = Math.hypot(x, z) || 1; return HOLLOW.r * (1 + .16 * W3(x / l * 1.3, 4, z / l * 1.3) + .10 * W3(x / l * 3.1, 9, z / l * 3.1)); };
-// how much of the plane's height a place goes along with: all of it, but in the hollow none
-export const ride = (x, z) => { const r = Math.hypot(x, z), e = edge(x, z); return smooth(e - 40, e + HOLLOW.wide, r); };
-// the ground's height where the plane stands at 0 (add ride x the plane's height)
-export function ground(x, z) {
-  const q = who(x, z), wob = 26 * W4(x / 210, 1, z / 210) + 12 * W4(x / 70, 5, z / 70), in_ = q.u < 0;
-  const b1 = H1(x + 60 * W1(x / 260, 8, z / 260), z + 60 * W2(x / 260, 8, z / 260)), b2 = H2(x + 24 * W1(x / 90, 3, z / 90), z + 24 * W2(x / 90, 3, z / 90));
-  const wide = 30 + 40 * smooth(0, .6, W3(x / 700, 2, z / 700)), g = Math.max(0, (in_ ? -q.u : Math.min(q.g, q.u)) + wob * .5);   // (the gap's own half width, wider in some places)
-  const gap = Math.exp(-(((g / wide) ** 2) * .8)), shoulder = Math.exp(-g / 130);
-  let h = -16 - 240 * gap - 46 * shoulder + 96 * (b1 - .85) + 34 * (b2 - .75);
-  if (in_) h = -20 - 200 * gap + 20 * (b2 - .7) - 30 * shoulder + 26 * fbm(W4, x / 330, 7, z / 330, 2);
-  h = h > -36 ? -36 + 14 * (1 - Math.exp(-(h + 36) / 14)) : h;   // (its tops level off under the plane)
-  const w = ride(x, z); if (w < 1) h = mix(HOLLOW.floor + 46 * b1 + 30 * b2 + 22 * W4(x / 120, 3, z / 120), h, w); return h;
-}
-const slope = (x, z, e = 5) => [(ground(x + e, z) - ground(x - e, z)) / (2 * e), (ground(x, z + e) - ground(x, z - e)) / (2 * e)];
 
-// ================================================================ the chain ==
-// Beads on strings that keep their distance along and across: X places, first: where each string begins, R the radii, o.hold(p, i): where a
-// bead may be, moved in place; period: the sides of a box that repeats (x, z)
-export function settle(X, first, R, o) {
-  const n = X.length / 3, ds = o.ds, of = new Int32Array(n), cell = o.cell, r = rng(o.seed || 5), P = o.period || 0; first.forEach((a, k) => { for (let i = a; i < (first[k + 1] === undefined ? n : first[k + 1]); i++) of[i] = k; });
-  const lo = [1 / 0, 1 / 0, 1 / 0], hi = [-1 / 0, -1 / 0, -1 / 0]; for (let i = 0; i < 3 * n; i++) { lo[i % 3] = Math.min(lo[i % 3], X[i]); hi[i % 3] = Math.max(hi[i % 3], X[i]); } for (let k = 0; k < 3; k++) { lo[k] -= 200; hi[k] += 200; }
-  const N = [0, 1, 2].map(k => (P && k !== 1 ? Math.floor(P / cell) : Math.ceil((hi[k] - lo[k]) / cell))), S = [0, 1, 2].map(k => (P && k !== 1 ? P / N[k] : cell)), head = new Int32Array(N[0] * N[1] * N[2]), next = new Int32Array(n), near = v => (P ? v - P * Math.round(v / P) : v), c = [0, 0, 0];
-  const wrap = (v, m) => ((v % m) + m) % m, at = (i, k) => (P && k !== 1 ? wrap(Math.floor(X[3 * i + k] / S[k]), N[k]) : clamp(Math.floor((X[3 * i + k] - lo[k]) / S[k]), 0, N[k] - 1));
-  for (let it = 0; it < o.times; it++) {
-    const hot = it < .55 * o.times; head.fill(-1); for (let i = 0; i < n; i++) { const q = (at(i, 1) * N[2] + at(i, 2)) * N[0] + at(i, 0); next[i] = head[q]; head[q] = i; }
-    for (let i = 0; i < n; i++) {
-      for (let k = 0; k < 3; k++) c[k] = at(i, k); const p = 3 * i;
-      for (let a = -1; a < 2; a++) { const y = c[1] + a; if (y < 0 || y >= N[1]) continue; for (let b = -1; b < 2; b++) { const z = P ? wrap(c[2] + b, N[2]) : c[2] + b; if (z < 0 || z >= N[2]) continue; for (let d = -1; d < 2; d++) { const x = P ? wrap(c[0] + d, N[0]) : c[0] + d; if (x < 0 || x >= N[0]) continue;
-        for (let j = head[(y * N[2] + z) * N[0] + x]; j >= 0; j = next[j]) { if (j <= i || (of[i] === of[j] && j - i < 4)) continue; const q = 3 * j, m = (R[i] + R[j]) * (o.tight || .96), ex = near(X[q] - X[p]), ey = X[q + 1] - X[p + 1], ez = near(X[q + 2] - X[p + 2]), l2 = ex * ex + ey * ey + ez * ez; if (l2 >= m * m) continue; const l = Math.sqrt(l2) || 1e-6, f = (l - m) / l * .4; X[p] += ex * f; X[p + 1] += ey * f; X[p + 2] += ez * f; X[q] -= ex * f; X[q + 1] -= ey * f; X[q + 2] -= ez * f; } } } }
-    }
-    for (let e = 0; e < 2; e++) for (let i = 0; i + 1 < n; i++) {
-      if (of[i] !== of[i + 1]) continue; const p = 3 * i, q = p + 3; let ex = X[q] - X[p], ey = X[q + 1] - X[p + 1], ez = X[q + 2] - X[p + 2], l = Math.hypot(ex, ey, ez) || 1e-6, f = (l - ds) / l * .5; X[p] += ex * f; X[p + 1] += ey * f; X[p + 2] += ez * f; X[q] -= ex * f; X[q + 1] -= ey * f; X[q + 2] -= ez * f;
-      if (i + 2 < n && of[i + 2] === of[i]) { const s = p + 6; ex = X[s] - X[p]; ey = X[s + 1] - X[p + 1]; ez = X[s + 2] - X[p + 2]; l = Math.hypot(ex, ey, ez) || 1e-6; const m = o.stiff * ds; if (l < m) { f = (l - m) / l * .4; X[p] += ex * f; X[p + 1] += ey * f; X[p + 2] += ez * f; X[s] -= ex * f; X[s + 1] -= ey * f; X[s + 2] -= ez * f; } }
-    }
-    for (let i = 0; i < n; i++) { if (hot) for (let k = 0; k < 3; k++) X[3 * i + k] += (r() - .5) * o.shake; o.hold(X, 3 * i, i); }
-  }
-  return X;
+// ================================================================ how it lies ==
+// how much of the plane's height a place goes along with: all of it, but round the way down none (once the set lets it sink: its uSink; the same line in its shader)
+export const ride = (x, z) => smooth(300, 900, Math.hypot(x, z));
+const BOWL = 3145 + 130, OVER = 190;   // (the bowl's radius there, and how far past it the bed goes on: the set draws that in under the wall)
+const seen = (x, z) => Math.hypot(x + MID[0], z) < BOWL, G1 = 300;
+const mounds = once(() => { const r = rng(41), P = [], G = new Map(), key = (a, b) => a * 4096 + b; for (let k = 0; k < 9000; k++) { const a = r() * TAU, q = (BOWL + 300) * Math.sqrt(r()), x = q * Math.cos(a) - MID[0], z = q * Math.sin(a), g = 300 + 300 * r() * r(), c = [Math.floor(x / G1) + 2000, Math.floor(z / G1) + 2000]; let ok = true; for (let i = -2; i < 3 && ok; i++) for (let j = -2; j < 3 && ok; j++) for (const p of G.get(key(c[0] + i, c[1] + j)) || []) if (Math.hypot(p.x - x, p.z - z) < .5 * (g + p.g)) { ok = false; break; } if (!ok) continue; const m = { x, z, g, k: P.length, up: r() }, id = key(c[0], c[1]); P.push(m); if (G.has(id)) G.get(id).push(m); else G.set(id, [m]); } return { G, key }; });
+// { b: how far it is to the next mound's ground, gap: half the width of the channel there (below 0 where the two are one), up: how high this mound is, 0 to 1 }
+function mound(x, z) {
+  const X = x + 70 * W1(x / 230, 40, z / 230) + 26 * W2(x / 90, 41, z / 90), Z = z + 70 * W3(x / 230, 42, z / 230) + 26 * W4(x / 90, 43, z / 90), { G, key } = mounds(), c = [Math.floor(X / G1) + 2000, Math.floor(Z / G1) + 2000]; let f = 1e9, e = 1e9, p = null, q = null;
+  for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) for (const m of G.get(key(c[0] + i, c[1] + j)) || []) { const d = Math.hypot(m.x - X, m.z - Z) - .36 * m.g; if (d < f) { e = f; q = p; f = d; p = m; } else if (d < e) { e = d; q = m; } } if (!q) return { b: 300, gap: -1, up: .5 };
+  const h = Math.sin(p.k * q.k * .731 + p.k + q.k) * 43758.5453, u = h - Math.floor(h); return { b: (e - f) / 2, gap: u < .42 ? -1 : 14 + 52 * (u - .42) + 14 * W1(x / 120, 9, z / 120), up: p.up };
 }
-// a walk to begin with: strings of `size()` beads, each from a place start() gives, their way kept a little from step to step
-function strings(r, total, ds, size, start, keep = .82) {
-  const X = [], first = []; while (X.length / 3 < total) { const n = size(); let p = start(), a = r() * TAU, y = 0; first.push(X.length / 3); for (let i = 0; i < n; i++) { X.push(...p); a += (r() - .5) * 2 * (1 - keep) * 6; y = y * .7 + (r() - .5) * .6; p = [p[0] + Math.cos(a) * ds, p[1] + y * ds * .6, p[2] + Math.sin(a) * ds]; } } return { X: Float64Array.from(X), first };
+// a place of the ground: whose, how high the clumps' middles stand there, and how deep in a channel it is (free: how far from the nearest channel's edge, nm; below 0 in it)
+export function lie(x, z) {
+  const w = who(x, z), m = mound(x, z), in_ = w.u < -20, edge = in_ ? -w.u : Math.min(w.g, Math.abs(w.u)), cut = 30 + 16 * W3(x / 160, 77, z / 160) + 14 * W1(x / 60, 7, z / 60), q = Math.hypot(x, z), one = in_ ? 200 : m.b - m.gap;
+  const y = -280 + 104 * smooth(0, 440, edge) + (in_ ? 96 : (40 + 92 * m.up) * smooth(0, 160, m.b) + (m.gap < 0 ? 24 : 0)) + 20 * W3(x / 420, 30, z / 420) + 10 * W4(x / 170, 3, z / 170) - 46 * smooth(420, 160, q);
+  return { ...w, in_, edge, y, free: Math.min(one, edge - cut) };
 }
-// a string's thickness: clumps along it
-const thick = (seed, R0) => { const n = noise3(seed); return (k, s) => R0 * (1 + .30 * n(s / 34, 3.7 * k, 1) + .16 * n(s / 13, 3.7 * k, 9)); };
-
-// the chain in a box that repeats, as a height a place (nm): what the bed is covered with
-export const woven = once(() => {
-  const P = TILE_NM, r = rng(2027), ds = 9, R0 = 8.2, deep = 84, len_ = .50 * P * P * deep / (Math.PI * R0 * R0), S = strings(r, Math.round(len_ / ds), ds, () => 40 + Math.floor(110 * r()), () => [P * r(), -deep * r(), P * r()], .55), n = S.X.length / 3, th = thick(77, R0), R = new Float32Array(n), kOf = [];
-  S.first.forEach((a, k) => { for (let i = a; i < (S.first[k + 1] === undefined ? n : S.first[k + 1]); i++) { R[i] = th(k, (i - a) * ds); kOf.push(k); } });
-  const n1 = noise3(31), top = (x, z) => { const a = x / P * TAU, b = z / P * TAU; return 26 * n1(Math.cos(a) * 1.5 + 3, Math.sin(a) * 1.5, Math.cos(b) * 1.5) + 14 * n1(Math.cos(b) * 2.6 + 3, Math.sin(b) * 2.6, Math.sin(a) * 2.6) + 13 * n1(Math.sin(b) * .9, Math.cos(a) * .9 + 9, Math.sin(a + b) * .8); };
-  settle(S.X, S.first, R, { ds, cell: 27, period: P, tight: 1.10, times: 220, stiff: 1.58, shake: 5, seed: 8, hold(X, p) { const t = top(X[p], X[p + 2]) - R0; if (X[p + 1] > t) X[p + 1] = t; if (X[p + 1] < t - deep) X[p + 1] = t - deep; X[p + 1] += .3; } });
-  return { X: S.X, R, k: kOf, n, P, ds };
+// ================================================================ the clumps ==
+// { make, p, yaw, s, i (whose), in_ (a nucleolus's), lay: 0 on the mounds, 1 deep in the channels, 2 what swims there }
+export const heaps = once(() => {
+  const r = rng(77), out = [], G = new Map(), g = 170, key = (a, b) => a * 4096 + b, free = (x, z, R, k) => { const c = [Math.floor(x / g) + 2000, Math.floor(z / g) + 2000]; for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) for (const p of G.get(key(c[0] + i, c[1] + j)) || []) if (Math.hypot(p[0] - x, p[1] - z) < k * (R + p[2])) return false; const id = key(c[0], c[1]); if (G.has(id)) G.get(id).push([x, z, R]); else G.set(id, [[x, z, R]]); return true; };
+  const some = () => { const a = r() * TAU, q = BOWL * Math.sqrt(r()); return [q * Math.cos(a) - MID[0], q * Math.sin(a)]; }, O = Array.from({ length: MAKES }, (_, i) => i).sort((a, b) => SIZE[b] - SIZE[a]), of = k => O.slice(...[[0, 3], [2, 6], [5, 9], [8, 12]][k]);
+  // great ones first, well inside their mounds, then smaller ones round them and in what is left
+  [[1500, 1.16, .55, .60], [5000, 1.0, .42, .60], [9000, .98, .26, .62], [7000, .92, .10, .66]].forEach(([n, size, in1, k], c) => { for (let t = 0; t < n; t++) { const [x, z] = some(), L = lie(x, z), make = of(c)[Math.floor(r() * of(c).length)], s = size * (.88 + .24 * r()), R = SIZE[make] * s; if (L.free < in1 * R || (c > 2 && r() < .35)) continue; if (!free(x, z, R, k)) continue;
+    const near = L.g < 90 && !L.in_ && r() < .22 * (1 - L.g / 90); out.push({ make, p: [x, L.y + (c > 1 ? 10 + 26 * r() : 14 * (r() - .5)) + (r() < .10 ? 34 : 0), z], yaw: r() * TAU, s, i: near ? L.j : L.i, in_: L.in_, lay: 0 }); } });
+  // a few long ones that lie across a channel
+  for (let t = 0, n = 0; t < 9000 && n < 90; t++) { const [x, z] = some(), L = lie(x, z); if (L.free > -8 || L.in_) continue; let best = 0, f = -1e9; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI, v = Math.min(lie(x + 80 * Math.cos(a), z + 80 * Math.sin(a)).free, lie(x - 80 * Math.cos(a), z - 80 * Math.sin(a)).free); if (v > f) { f = v; best = a; } } if (f < 14 || out.some(h => h.long && Math.hypot(h.p[0] - x, h.p[2] - z) < 230)) continue; n++; out.push({ make: 10 + (n & 1), p: [x, L.y + 26, z], yaw: -best, s: .95 + .2 * r(), i: L.i, in_: false, lay: 0, long: true }); }
+  // what the ground shows from above between them, 10 nm a step
+  const st = 10, n = Math.ceil(2 * BOWL / st), C = new Uint8Array(n * n), at = (x, z) => [Math.floor((x + MID[0] + BOWL) / st), Math.floor((z + BOWL) / st)]; for (const h of out) { const R = SIZE[h.make] * h.s * .84, [a, b] = at(h.p[0], h.p[2]), q = Math.ceil(R / st); for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) if (i * i + j * j < (R / st) ** 2 && a + i >= 0 && b + j >= 0 && a + i < n && b + j < n) C[(b + j) * n + a + i] = 1; }
+  const bare = (x, z, R) => { const [a, b] = at(x, z), q = Math.ceil(R / st); let s = 0, m = 0; for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) if (i * i + j * j <= q * q && a + i >= 0 && b + j >= 0 && a + i < n && b + j < n) { m++; s += 1 - C[(b + j) * n + a + i]; } return m ? s / m : 0; };
+  G.clear(); for (let t = 0; t < 40000; t++) { const by = t < 14000, a = r() * TAU, q = 1200 * Math.sqrt(r()), [x, z] = by ? [q * Math.cos(a), q * Math.sin(a)] : some(), make = of(1)[Math.floor(r() * 4)], s = .9 + .3 * r(), R = SIZE[make] * s; if (!seen(x, z) || bare(x, z, R) < (by ? .10 : .34)) continue; if (!free(x, z, R, by ? .60 : .74)) continue; const L = lie(x, z);   // (round the way down, where one comes near them, closer)
+    out.push({ make, p: [x, -318 + 26 * r() - 40 * smooth(420, 160, Math.hypot(x, z)), z], yaw: r() * TAU, s, i: L.i, in_: L.in_, lay: 1 }); }
+  G.clear(); for (let t = 0; t < 30000; t++) { const a = r() * TAU, q = 1700 * Math.sqrt(r()), x = q * Math.cos(a), z = q * Math.sin(a); if (!seen(x, z)) continue; const R = q < 700 ? 54 : 66; if (bare(x, z, 40) < .5 || !free(x, z, R, .76)) continue; const k = r() < .5 ? 0 : r() < .5 ? 1 : 2; out.push({ make: MAKES + k, p: [x, -214 + 40 * r() - 46 * smooth(420, 160, q), z], yaw: r() * TAU, s: .85 + .4 * r(), i: 0, in_: false, lay: 2 }); }
+  return out;
 });
-const soften = (H, n) => { const w = v => (v + n) % n; for (const [a, b] of [[1, 0], [0, 1]]) { const U = Float32Array.from(H); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) H[y * n + x] = .5 * U[y * n + x] + .25 * (U[w(y + b) * n + w(x + a)] + U[w(y - b) * n + w(x - a)]); } };
-export function wovenTile(size) {
-  const { X, R, k, n, P } = woven(), rz = rng(6), H = new Float32Array(size * size).fill(-90), s = size / P, wr = v => ((v % size) + size) % size;
-  for (let i = 0; i + 1 < n; i++) {
-    // (a strand is a string of spools, each a ball a little off the string's line, now to one side, now to the other, on a thinner core)
-    const put = (x, y, z, q) => { const m = Math.ceil(q * s) + 1; for (let b = -m; b <= m; b++) for (let a = -m; a <= m; a++) { const u = Math.floor(x) + a, v = Math.floor(z) + b, d = ((u + .5 - x) ** 2 + (v + .5 - z) ** 2) / (s * s); if (d >= q * q) continue; const h = y + Math.sqrt(q * q - d), o = wr(v) * size + wr(u); if (h > H[o]) H[o] = h; } };
-    if (k[i] !== k[i + 1]) continue; const A = [0, 1, 2].map(e => X[3 * i + e]), B = [0, 1, 2].map(e => X[3 * i + 3 + e]), T = norm(sub(B, A)), [u0, v0] = onb(T), w = i * 2.3 + rz() * 1.4, off = R[i] * .40;
-    for (let e = 0; e < 3; e++) { const p = mix3(A, B, e / 3); put(p[0] * s, p[1] - 1.5, p[2] * s, R[i] * .80); }
-    const c = add(A, add(mul(u0, off * Math.cos(w)), mul(v0, off * Math.sin(w)))); put(c[0] * s, c[1], c[2] * s, R[i] * (.68 + .22 * rz()));
-  }
-  { const U = Float32Array.from(H), a = Math.round(size * .37), b = Math.round(size * .61); for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const i = y * size + x; H[i] = Math.max(U[i], Math.max(-70, U[wr(x + b) * size + wr(y + a)]) - 24); } }   // (its few holes show the same chain a layer lower)
-  soften(H, size); soften(H, size);   // (no crease finer than two of its own pixels: it would glitter as you go by)
-  // how open a place is: what stands over it round about
-  const O = new Float32Array(size * size), D = []; for (let a = 0; a < 12; a++) for (const l of [7, 15, 28, 46]) D.push([Math.round(Math.cos(a / 12 * TAU) * l * s), Math.round(Math.sin(a / 12 * TAU) * l * s), l, a]);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const h = H[y * size + x], T = new Float32Array(12); for (const [a, b, l, w] of D) { const e = (H[wr(y + b) * size + wr(x + a)] - h) / l; if (e > T[w]) T[w] = e; } let v = 0; for (const t of T) v += 1 - t / Math.sqrt(1 + t * t); O[y * size + x] = v / 12 * (.35 + .65 * smooth(-62, -8, h)); }
-  const out = new Uint8Array(4 * size * size), at = (x, y) => H[wr(y) * size + wr(x)], g = s / 2; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    let dx = (at(x + 1, y) - at(x - 1, y)) * g, dz = (at(x, y + 1) - at(x, y - 1)) * g; const l = Math.hypot(dx, dz), c = l > 1.6 ? 1.6 / l : 1, i = 4 * (y * size + x); dx *= c; dz *= c;
-    out[i] = Math.round(127.5 - 127.5 * dx / 1.6); out[i + 1] = Math.round(127.5 - 127.5 * dz / 1.6); out[i + 2] = Math.round(255 * clamp(O[y * size + x])); out[i + 3] = Math.round(255 * clamp((H[y * size + x] + 90) / 100));
-  }
-  return { w: size, h: size, data: out };
-}
-
-// the same chain unrolled, for the real strands: u along it (a turn of the tile), v round it, one of ROWS strands in each band
-export const ROWS = 12;
-export function strandTile(size) {
-  const r = rng(61), P = TILE_NM, H = new Float32Array(size * size), O = new Float32Array(size * size), hr = size / ROWS, R0 = 9.6, n = Math.round(P / 9), ds = P / n, th = noise3(62);
-  for (let w = 0; w < ROWS; w++) { const B = Array.from({ length: n }, (_, i) => { const R = R0 * (1 + .22 * th(4 * Math.cos(i / n * TAU), 4 * Math.sin(i / n * TAU), w)); return [i * ds, i * 2.3 + r() * 1.4, R * .34, R * (.80 + .26 * r()), R]; });
-    for (let y = Math.floor(w * hr); y < Math.floor((w + 1) * hr); y++) for (let x = 0; x < size; x++) { const s = (x + .5) / size * P, a = (y + .5 - w * hr) / hr * TAU; let v = 0; const c = Math.floor(s / ds); for (let e = -2; e < 4; e++) { const b = B[((c + e) % n + n) % n], d = s - (c + e) * ds, q = b[3] * b[3] - d * d; v = Math.max(v, b[4] * .58); if (q <= 0) continue; const m = q - (b[2] * Math.sin(a - b[1])) ** 2; if (m > 0) v = Math.max(v, b[2] * Math.cos(a - b[1]) + Math.sqrt(m)); } H[y * size + x] = v; } }
-  const out = new Uint8Array(4 * size * size), band = y => Math.floor((y + .5) / hr), at = (x, y, w) => { let q = y; const a = Math.floor(w * hr), b = Math.floor((w + 1) * hr); if (q < a) q += b - a; if (q >= b) q -= b - a; return H[q * size + ((x + size) % size)]; }, g = size / P / 2, gv = hr / (TAU * R0) / 2;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const w = band(y), dx = (at(x + 1, y, w) - at(x - 1, y, w)) * g, dz = (at(x, y + 1, w) - at(x, y - 1, w)) * gv; let m = 0; for (const [a, b] of [[4, 0], [-4, 0], [0, 4], [0, -4], [6, 5], [-6, 5], [6, -5], [-6, -5]]) m += at(x + a, y + b, w) / 8; const i = 4 * (y * size + x); out[i] = Math.round(127.5 - 127.5 * clamp(dx / 1.6, -1, 1)); out[i + 1] = Math.round(127.5 - 127.5 * clamp(dz / 1.6, -1, 1)); out[i + 2] = Math.round(255 * clamp(.62 + .16 * (H[y * size + x] - m))); out[i + 3] = 255; }
-  return { w: size, h: size, data: out };
-}
-
+// ================================================================ all of it from above ==
+// the clumps' own heights laid down where they lie, 2 pixels for one of the map: H (nm; the ground between them deep and dull), which clump is on top
+export const WIDE = 2 * (3145 + OVER) + 60;   // (what the map shows, nm)
+const above = once(() => {
+  const n = 2 * SIDE, s = n / WIDE, H = new Float32Array(n * n), I = new Int16Array(n * n).fill(-1), M = makes(); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5) / s - WIDE / 2 - MID[0], z = (j + .5) / s - WIDE / 2; H[j * n + i] = -372 + 14 * W4(x / 80, 3, z / 80); }
+  heaps().forEach((h, k) => { if (h.lay > 1) return; const L = M[h.make], R = SIZE[h.make] * h.s * 1.35, c = Math.cos(h.yaw), t = Math.sin(h.yaw), a = (h.p[0] + MID[0] + WIDE / 2) * s, b = (h.p[2] + WIDE / 2) * s, q = Math.ceil(R * s); for (let j = Math.floor(b) - q; j <= b + q; j++) for (let i = Math.floor(a) - q; i <= a + q; i++) { if (i < 0 || j < 0 || i >= n || j >= n) continue; const x = (i + .5 - a) / s / h.s, z = (j + .5 - b) / s / h.s, u = Math.round((c * x - t * z) * L.s + L.w / 2 - .5), v = Math.round((t * x + c * z) * L.s + L.h / 2 - .5); if (u < 0 || v < 0 || u >= L.w || v >= L.h) continue; const o = v * L.w + u; if (L.D[o] < 0 || L.H[o] < -9e3) continue; const y = h.p[1] + h.s * L.H[o], e = j * n + i; if (y > H[e]) { H[e] = y; I[e] = k; } } });
+  // two softer ones of it, whose slopes are how a mound and a whole place lie to the light; how open it lies, far and near
+  const A = soften(H, n, n, 13 * s, -372), B = soften(A, n, n, 34 * s, -372), C = soften(B, n, n, 105 * s, -372), small = new Float32Array(n * n / 4).map((_, i) => { const x = i % (n / 2), y = Math.floor(i / (n / 2)), o = 2 * y * n + 2 * x; return (A[o] + A[o + 1] + A[o + n] + A[o + n + 1]) / 4; }), half = openness({ w: n / 2, h: n / 2, s: s / 2, H: small }, 260), far = new Float32Array(n * n).map((_, i) => half[(i / n >> 1) * (n / 2) + (i % n >> 1)]), near = openness({ w: n, h: n, s, H: soften(H, n, n, 7 * s, -372) }, 80); return { n, s, H, I, A, B, C, far, near };
+});
+const look = (T, x, z) => { const { n, s } = above(), a = clamp((x + MID[0] + WIDE / 2) * s - .5, 0, n - 1.01), b = clamp((z + WIDE / 2) * s - .5, 0, n - 1.01), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, o = j * n + i; return (T[o] * (1 - u) + T[o + 1] * u) * (1 - v) + (T[o + n] * (1 - u) + T[o + n + 1] * u) * v; };
+const FORM = [['B', .75, 20], ['C', 2.1, 60]], tilt = (x, z, F = FORM) => { let a = 0, b = 0; for (const [k, w, e] of F) { const T = above()[k]; a -= w * (look(T, x + e, z) - look(T, x - e, z)) / (2 * e); b -= w * (look(T, x, z + e) - look(T, x, z - e)) / (2 * e); } return [a, b]; };
+const deepness = (x, z) => smooth(-360, -120, look(above().A, x, z));
+// the bed's picture: slopes, how open
+export const map = once(() => {
+  const n = SIDE, d = new Uint8Array(4 * n * n), q = above(); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = (i + .5) / n * WIDE - WIDE / 2 - MID[0], z = (j + .5) / n * WIDE - WIDE / 2; let [a, b] = tilt(x, z, [['A', .62, 8], ...FORM]); a /= GRAIN_A; b /= GRAIN_A; const l = Math.hypot(a, b), k = 1 / (1 + l ** 3) ** (1 / 3); let o = 0; for (let v = 0; v < 2; v++) for (let u = 0; u < 2; u++) { const e = (2 * j + v) * q.n + 2 * i + u; o += Math.min(1, 1.15 * q.far[e]) * q.near[e] ** .6 / 4; }
+    d.set([127.5 + 127.5 * a * k, 127.5 + 127.5 * b * k, 255 * clamp(o * (.36 + .64 * deepness(x, z))), 255].map(v => Math.round(v)), 4 * (j * n + i));
+  } return d;
+});
+export const heapCrowd = wav => {   // (a clump: its place and size; quat: how it lies on its picture, its make, how the mound slopes there, twice seven bits, how far the wall is from a true ball over there, tenths)
+  const H = heaps(), n = H.length, c = { of: 'nuc.lump', n, pos: new Float32Array(4 * n), quat: new Float32Array(4 * n), tint: new Float32Array(4 * n), win: new Float32Array(2 * n) }, SWIM = ['#4f7296', '#7a5c94', '#5a7894'];
+  H.forEach((h, k) => {
+    c.pos.set([...h.p.map(v => Math.round(v * 10) / 10 * NM), h.s], 4 * k); const j = Math.sin(k * 12.9898) * 43758.5453, u = j - Math.floor(j), open = Math.min(1, 1.15 * look(above().far, h.p[0], h.p[2])), deep = h.lay ? .30 : mix(.55, 1, smooth(-240, -100, h.p[1]) * open), t = h.lay > 1 ? lin(SWIM[h.make - MAKES]) : mix3(INDIGO, h.in_ ? lin(NUCLEOLUS) : tone(h.i), h.lay ? .42 : mix(.7, 1, deep));
+    const slope = h.lay > 1 ? [0, 0] : tilt(h.p[0], h.p[2]).map(v => clamp(v, -1.4, 1.4)), S = slope.map(v => Math.round(63 + 42 * v)); c.tint.set([...t.map((v, e) => Math.min(1, v * (h.lay > 1 ? .8 : deep) * (.78 + .44 * u) * [1, 1, 1 + .16 * (.5 - u)][e])), h.lay ? .72 : 1], 4 * k);
+    const X = [h.p[0] + MID[0], h.p[2]], l = Math.hypot(...X) || 1; c.quat.set([h.yaw / TAU, h.make / 32, (S[0] * 128 + S[1]) / 32767, 10 * (wav([X[0] / l * .78, .626, X[1] / l * .78]) - 1)], 4 * k);
+  }); console.log(`  ${n} clumps, ${H.filter(h => h.lay === 1).length} of them deep, ${H.filter(h => h.lay > 1).length} crowds in the channels`); return c;
+};
 // ================================================================ the colours ==
-const TONES = ['#8598d6', '#6f78cc', '#8a82cf', '#7690cf', '#7a7bc9', '#9489d0', '#7d8bc8', '#6a70c0'], OURS = '#dabfbc', NUCLEOLUS = '#a5747e';
+const TONES = ['#8598d6', '#6f78cc', '#8a82cf', '#7690cf', '#7a7bc9', '#9489d0', '#7d8bc8', '#6a70c0'], OURS = '#c0b0d4', NUCLEOLUS = '#9478a4';
 export const toneOf = once(() => { const t = new Map(), P = []; for (let x = -7000; x < 700; x += 60) for (let z = -4200; z < 4200; z += 60) { if (Math.hypot(x + MID[0], z) > 3250) continue; const q = who(x, z); if (q.g < 90) P.push([q.i, q.j]); } const by = new Map(); for (const [a, b] of P) { for (const [p, q] of [[a, b], [b, a]]) { if (!by.has(p)) by.set(p, new Map()); by.get(p).set(q, (by.get(p).get(q) || 0) + 1); } }
   const ids = [...by.keys()].sort((a, b) => by.get(b).size - by.get(a).size); for (const i of ids) { if (CH[i].lit) { t.set(i, OURS); continue; } let best = null, m = 1 / 0; TONES.forEach((c, k) => { let s = ((i * 7 + k * 3) % 8) * .02; for (const [j, w] of by.get(i)) { const o = t.get(j); if (o) s += w * Math.exp(-dist(lin(o), lin(c)) * 9); } if (s < m) { m = s; best = c; } }); t.set(i, best); } for (const c of CH) if (!t.has(c.i)) t.set(c.i, TONES[c.i % 8]); return t; });
 const tone = i => lin(toneOf().get(i));
-
+const INDIGO = lin('#231c44');
 
 // ================================================================ the bed as a mesh ==
 // two rows of points joined, n and m of them, both from 0 to 1
 function zip(idx, a, n, b, m) { let i = 0, j = 0; while (i < n - 1 || j < m - 1) { if (j >= m - 1 || (i < n - 1 && (i + 1) / (n - 1) <= (j + 1) / (m - 1))) { idx.push(a + i, a + i + 1, b + j); i++; } else { idx.push(a + i, b + j + 1, b + j); j++; } } }
-// where the wall's inner face stands over a place in the plane's own ground (wav: how far the wall is from a true ball there)
-const OVER = 190;   // (so far past the wall the bed goes on: the set draws that in under the wall)
+// (its heights are what lies there, made soft: the clumps' own relief stands on it. wav: how far the wall is from a true ball over a place)
 export function bedMesh(F, wav, want) {
-  const pos = [], idx = [], R = []; let r = 0; while (r < 7000) { R.push(r); r += clamp(.05 * r, 9, 22); } const rho = 3145 + OVER; let last = null;
+  const pos = [], idx = [], R = [], step = q => clamp(.05 * q, 16, 30); let r = 0; while (r < 7000) { R.push(r); r += step(r); } const rho = 3145 + OVER; let last = null;
   R.forEach((q, k) => {
     // the arc of this ring that lies in the nucleus: a from t0 round by the far side to 2 pi - t0
     let t0 = 0; if (q > rho - MID[0]) { const c = (rho * rho - MID[0] ** 2 - q * q) / (2 * MID[0] * q); if (c < -1) return; t0 = c >= 1 ? 0 : Math.acos(c); }
-    const n = q ? Math.max(8, Math.ceil(q * (TAU - 2 * t0) / clamp(.05 * q, 9, 22))) + 1 : 1, o = pos.length / 3; for (let i = 0; i < n; i++) { const a = t0 + (TAU - 2 * t0) * (n > 1 ? (i + (t0 || !(k % 2) ? 0 : .5)) / (n - 1) : 0); pos.push(q * Math.cos(a), 0, q * Math.sin(a)); }
+    const n = q ? Math.max(8, Math.ceil(q * (TAU - 2 * t0) / step(q))) + 1 : 1, o = pos.length / 3; for (let i = 0; i < n; i++) { const a = t0 + (TAU - 2 * t0) * (n > 1 ? (i + (t0 || !(k % 2) ? 0 : .5)) / (n - 1) : 0); pos.push(q * Math.cos(a), 0, q * Math.sin(a)); }
     if (last) { if (last[1] === 1) for (let i = 0; i + 1 < n; i++) idx.push(last[0], o + i, o + i + 1); else zip(idx, last[0], last[1], o, n); } last = [o, n];
   });
-  const n = pos.length / 3; for (let i = 0; i < n; i++) pos[3 * i + 1] = ground(pos[3 * i], pos[3 * i + 2]);
+  const high = (x, z) => look(above().B, x, z) - 40, n = pos.length / 3; for (let i = 0; i < n; i++) pos[3 * i + 1] = high(pos[3 * i], pos[3 * i + 2]);
   for (let f = 0; f < idx.length; f += 3) { const [a, b, c] = [idx[f], idx[f + 1], idx[f + 2]]; if ((pos[3 * b + 2] - pos[3 * a + 2]) * (pos[3 * c] - pos[3 * a]) - (pos[3 * b] - pos[3 * a]) * (pos[3 * c + 2] - pos[3 * a + 2]) < 0) { idx[f + 1] = c; idx[f + 2] = b; } }
-  let m = F.weld(F.mesh(pos, idx), { angle: 180 }); console.log('  the bed', F.tris(m)); m = F.decimate(m, want, p => 1 + 2.2 * smooth(3000, 500, Math.hypot(p[0], p[2])), { paint: 0 });
+  let m = F.weld(F.mesh(pos, idx), { angle: 180 }); console.log('  the bed', F.tris(m)); m = F.decimate(m, want, p => 1 + 1.4 * smooth(3000, 900, Math.hypot(p[0], p[2])), { paint: 0 });
   const k = F.count(m), uv = new Float32Array(2 * k), tan = new Float32Array(3 * k), cut = new Float32Array(2 * k); m.nrm = new Float32Array(3 * k);
   for (let i = 0; i < k; i++) {
-    const x = m.pos[3 * i], z = m.pos[3 * i + 2], [a, b] = slope(x, z, 7), N = norm([-a, 1, -b]), w = ride(x, z); m.nrm.set(N, 3 * i); m.pos[3 * i + 1] = ground(x, z);
-    const e = 46, [lx, lz] = lay(x, z), u = lx / TILE_NM + .09 * W1(x / e / 9, 2, z / e / 9), v = lz / TILE_NM + .09 * W2(x / e / 9, 2, z / e / 9); uv.set([.5 + u / LAPS, .5 + v / LAPS], 2 * i); tan.set(norm(mad([1, 0, 0], N, -N[0])), 3 * i);
-    const X = [x + MID[0], MID[1] + 60, z], l = Math.hypot(X[0], X[2]) || 1, D = [X[0] / l * .78, .626, X[2] / l * .78]; cut.set([w * .1, wav(D) - 1], 2 * i);
+    const x = m.pos[3 * i], z = m.pos[3 * i + 2]; m.nrm[3 * i + 1] = 1; m.pos[3 * i + 1] = high(x, z); uv.set([.5 + (x + MID[0]) / WIDE, .5 + z / WIDE], 2 * i); tan[3 * i] = 1;   // (how it lies to the light is its picture's to say)
+    const X = [x + MID[0], z], l = Math.hypot(...X) || 1; cut.set([ride(x, z) * .1, wav([X[0] / l * .78, .626, X[1] / l * .78]) - 1], 2 * i);
   }
   Object.assign(m, { uv, tan, cut }); return m;
 }
-// the tile lies on the ground as a cloth: down a steep side it goes on by as much as the way down is longer than on the level
-const STEEP = once(() => { const E = []; let e = 0; for (let g = 400; g >= 0; g -= 2) { const s = 240 * 1.6 * g / 2600 * Math.exp(-.8 * g * g / 2600) + 46 / 130 * Math.exp(-g / 130); e += 2 * (Math.hypot(1, s) - 1); E[g / 2] = e; } return E; });
-function lay(x, z) {
-  const f = (a, b) => { const q = who(a, b); return q.u < 0 ? -q.u : Math.min(q.g, q.u); }, g = f(x, z), a = f(x + 6, z) - f(x - 6, z), b = f(x, z + 6) - f(x, z - 6), l = Math.hypot(a, b) || 1, e = STEEP()[Math.min(200, Math.floor(Math.max(0, g) / 2))] * ride(x, z);
-  const r = Math.hypot(x, z) || 1, h = 150 * smooth(edge(x, z) - 60, edge(x, z) + HOLLOW.wide, r) * (1 - .6 * smooth(600, 2000, r)); return [x - a / l * e + x / r * h, z - b / l * e + z / r * h];
+// how the bed is coloured: by the clumps on top there, darker and bluer in the channels
+export function colourAt(x, z) {
+  const { n, s, I } = above(), H = heaps(), c = [0, 0, 0]; let w = 0; for (let k = 0; k < 13; k++) { const q = k ? (k < 7 ? 16 : 34) : 0, a = k * 1.047, i = Math.floor((x + q * Math.cos(a) + MID[0] + WIDE / 2) * s), j = Math.floor((z + q * Math.sin(a) + WIDE / 2) * s), t = i >= 0 && j >= 0 && i < n && j < n ? I[j * n + i] : -1, h = t < 0 ? null : H[t], v = h && !h.lay ? (h.in_ ? lin(NUCLEOLUS) : tone(h.i)) : INDIGO; for (let e = 0; e < 3; e++) c[e] += v[e]; w++; }
+  const k = 1 + .10 * W3(x / 420, 3, z / 420) + .08 * W4(x / 130, 3, z / 130); return c.map(v => v / w * k);
 }
-// how the bed is coloured: by chromosome, darker and bluer down in the gaps and between the domains
-const INDIGO = lin('#231c44');
-export function colourAt(x, y, z, part) {
-  const q = who(x, z), w = ride(x, z), up = smooth(-190, -10, y - (w < 1 ? mix(HOLLOW.floor + 110, 0, w) : 0)), k = 1 + .16 * W3(x / 420, 3, z / 420) + .10 * W4(x / 130, 3, z / 130);
-  let c = q.u < 0 && !part ? mix3(lin(NUCLEOLUS), lin('#7d4560'), .5 + .5 * W4(x / 170, 2, z / 170)) : tone(q.i); if (CH[q.i].lit) c = mix3(c, lin('#c3a9d0'), .45 * smooth(-.1, .7, W2(x / 380, 6, z / 380)));
-  return { col: mix3(mix3(INDIGO, c, .42 * (w < 1 ? 1 : smooth(-225, -130, y))), c, up).map(v => v * k), up, q };
-}
-
-// ================================================================ the strands near the way down ==
-// spline through a string's beads
-const spline = P => { const n = P.length, at = i => P[clamp(i, 0, n - 1)]; return t => { const i = Math.min(n - 2, Math.floor(t)), u = t - i, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), w = [(1 - u) ** 3 / 6, (3 * u ** 3 - 6 * u * u + 4) / 6, (-3 * u ** 3 + 3 * u * u + 3 * u + 1) / 6, u ** 3 / 6]; return [0, 1, 2].map(k => a[k] * w[0] + b[k] * w[1] + c[k] * w[2] + d[k] * w[3]); }; };
-// strings as round strands: L [{ P: places, R: radii }], step: beads a ring, sides(p): corners a ring
-export function strands(L, { step, sides, rough = 0 }) {
-  const pos = [], nrm = [], from = [], uv = [], tan = [], pig = [], idx = [], nR = noise3(91);
-  L.forEach((s, id) => {
-    const n = s.P.length - 1; if (n < 2) return; const S = spline(s.P), rows = Math.max(2, Math.round(n / step(s.P[n >> 1]))); let u0 = null, prev = null, way = 0, was = null;
-    for (let j = 0; j <= rows; j++) {
-      const t = j / rows * n, p = S(t), T = norm(sub(S(Math.min(n, t + .15)), S(Math.max(0, t - .15)))), i = Math.min(n - 1, Math.floor(t)), end = Math.min(j, rows - j) / rows * n * s.ds, r0 = mix(s.R[i], s.R[i + 1], t - i), R = r0 * Math.sqrt(1 - (1 - clamp((end + 1.5) / r0)) ** 2);
-      u0 = u0 || onb(T)[0]; u0 = norm(mad(u0, T, -dot(u0, T))); const v0 = cross(T, u0), k = sides(p), o = pos.length / 3; if (was) way += dist(p, was); was = p;
-      for (let i = 0; i <= k; i++) { const a = (i % k) / k * TAU, d = add(mul(u0, Math.cos(a)), mul(v0, Math.sin(a))), q = mad(p, d, R), e = rough ? 1 + rough * nR(q[0] / 9, q[1] / 9, q[2] / 9) : 1; pos.push(...mad(p, d, R * e)); nrm.push(...norm(mad(d, T, (j === 0 ? -1 : j === rows ? 1 : 0) * 1.2))); from.push(...p); uv.push((way / TILE_NM + (id * .37) % 1) / LAPS, (id % ROWS + i / k) / ROWS / LAPS); tan.push(...T); pig.push(id); }
-      if (prev) { const [b, m] = prev; let i = 0, q = 0; while (i < m || q < k) { if (q >= k || (i < m && (i + 1) / m <= (q + 1) / k)) { idx.push(b + i, b + i + 1, o + q); i++; } else { idx.push(b + i, o + q + 1, o + q); q++; } } } prev = [o, k];
-    }
-  });
-  return { pos, nrm, from, uv, tan, pig, idx };
-}
-const NEAR = 860, AT = 90;   // (how far out there are real strands; the height of the plane they are laid at)
-export const yarn = once(() => {
-  const r = rng(404), ds = 9, R0 = 9.6, floor = (x, z) => ground(x, z) + AT * ride(x, z), inside = (x, y, z) => Math.hypot(x + MID[0], y + MID[1], z) < RIN - 14;
-  const start = () => { for (;;) { const a = r() * TAU, q = 170 + (NEAR + 40 - 170) * Math.sqrt(r()), x = q * Math.cos(a), z = q * Math.sin(a), y = floor(x, z) + 4 - 8 * r(); if (inside(x, y, z)) return [x, y, z]; } };
-  let area = 0; for (let x = -NEAR; x < NEAR; x += 20) for (let z = -NEAR; z < NEAR; z += 20) { const q = Math.hypot(x, z); if (q > NEAR || q < 170) continue; const y = floor(x, z); if (inside(x, y, z)) { const [a, b] = slope(x, z, 8); area += 400 * Math.min(2.6, Math.hypot(1, a, b)); } }
-  const total = Math.round(.36 * area / (2 * R0) / ds), S = strings(r, total, ds, () => 34 + Math.floor(70 * r()), start, .72), n = S.X.length / 3, th = thick(78, R0), R = new Float32Array(n), of = new Int32Array(n);
-  S.first.forEach((a, k) => { for (let i = a; i < (S.first[k + 1] === undefined ? n : S.first[k + 1]); i++) { R[i] = th(k, (i - a) * ds); of[i] = k; } }); console.log('  strands:', n, 'beads,', (n * ds / 1000).toFixed(0), 'um,', S.first.length, 'strings');
-  settle(S.X, S.first, R, { ds, cell: 27, times: 240, stiff: 1.72, shake: 4, seed: 9, hold(X, p) {
-    const x = X[p], y = X[p + 1], z = X[p + 2], w = floor(x, z), gx = (floor(x + 6, z) - w) / 6, gz = (floor(x, z + 6) - w) / 6, l = Math.hypot(gx, 1, gz), d = (y - w) / l; const t = Math.min(9, (AT * ride(x, z) - 15 - w) / l); let m = 0; if (d > t) m = t - d; else if (d < -3) m = -3 - d; if (m) { X[p] -= gx / l * m; X[p + 1] += m / l; X[p + 2] -= gz / l * m; }
-    const q = Math.hypot(X[p], X[p + 2]); if (q > NEAR) { X[p] *= NEAR / q; X[p + 2] *= NEAR / q; } const L = Math.hypot(X[p] + MID[0], X[p + 1] + MID[1], X[p + 2]), a = RIN - 14; if (L > a) for (let k = 0; k < 3; k++) X[p + k] = (X[p + k] + MID[k]) * a / L - MID[k];
-  } });
-  const L = S.first.map((a, k) => { const b = S.first[k + 1] === undefined ? n : S.first[k + 1], P = [], q = []; for (let i = a; i < b; i++) { P.push([S.X[3 * i], S.X[3 * i + 1], S.X[3 * i + 2]]); q.push(R[i]); } return { P, R: q, ds }; });
-  return { L, floor };
-});
-// the DNA's own strings (data/dna.bin, chromatin.js draws them): the spools one after the other, a new string where the way is broken
-export function dnaPath() {
-  const c = read(fs.readFileSync(path.join(HERE, '../../data/dna.bin'))).crowds['dna.spools'], P = c.pos, th = thick(79, 8.0), L = []; let S = null, was = null;
-  for (let i = 0; i < c.n; i++) { const p = [P[4 * i], P[4 * i + 1], P[4 * i + 2]]; if (!was || dist(p, was) > 45) L.push(S = []); S.push(p); was = p; }
-  return L.filter(s => s.length > 2).map((s, k) => { const Q = [], R = []; s.forEach((p, i) => { if (i) { const o = s[i - 1]; Q.push(mix3(o, p, .5)); R.push(th(k, 25 * i - 12) * .84); } Q.push(p); R.push(Math.max(7.2, th(k, 25 * i))); }); return { P: Q, R, ds: 12.5 }; });
-}
-// only what can be seen from above: a triangle stays where from some way of looking down it faces you and nothing stands before it
-export function topOnly(F, m, bvh, { reach = 300, low = 13, rays = 26, off = 1.2 } = {}) {
-  const D = []; for (let k = 0; k < rays; k++) { const y = mix(Math.sin(low * Math.PI / 180), .98, (k + .5) / rays), a = k * 2.399963, s = Math.sqrt(1 - y * y); D.push([s * Math.cos(a), y, s * Math.sin(a)]); }
-  const I = []; for (let f = 0; f < m.idx.length; f += 3) { const v = [0, 1, 2].map(k => F.at(m.pos, m.idx[f + k])), N = norm(cross(sub(v[1], v[0]), sub(v[2], v[0]))), c = mul(add(add(v[0], v[1]), v[2]), 1 / 3), P = [c, mix3(c, v[0], .7), mix3(c, v[1], .7), mix3(c, v[2], .7)]; if (D.some(d => dot(d, N) > .06 && P.some(p => bvh.ray(p[0] + N[0] * off, p[1] + N[1] * off, p[2] + N[2] * off, d[0], d[1], d[2], reach, true) >= reach))) I.push(m.idx[f], m.idx[f + 1], m.idx[f + 2]); }
-  return F.picked(m, Uint32Array.from(I));
-}
-// what lies under the ground is not drawn: triangles with all three corners below it (lift: how far over it counts as below)
-export function overGround(F, m, floor, lift = 0) { const T = m.idx, J = [], P = m.pos, un = i => P[3 * i + 1] < floor(P[3 * i], P[3 * i + 2]) + lift; for (let f = 0; f < T.length; f += 3) if (!(un(T[f]) && un(T[f + 1]) && un(T[f + 2]))) J.push(T[f], T[f + 1], T[f + 2]); return F.picked(m, Uint32Array.from(J)); }
-export { CH, slope, strings, thick, tone, TONES, OURS, NUCLEOLUS, edge, spline, NEAR, AT };
+export { CH, tone, TONES, OURS, NUCLEOLUS };
