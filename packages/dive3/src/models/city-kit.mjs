@@ -6,7 +6,7 @@
 // What a corner carries: aUv.x metres along the wall / 512, aUv.y metres over the street / 256 (roofs: along the ridge, up the slope);
 // kind.x: 0 wall, 1 roof, 2 flat roof or paving, 3 plain (stone, metal), 4 glass front, 5 leaves; kind.y: how bright its
 // windows get; kind.z: the corners of its face (a fan: the blocks' files leave the index out, sets/city.js lays it again); ao, sun (the tangent of the horizon's height towards the evening sun), thick (street light at its foot): city-light.mjs.
-import { lin, mix3, rng, clamp, mix } from '../../../../tools/forms/math.mjs';
+import { lin, mix3, rng, clamp, mix, noise3 } from '../../../../tools/forms/math.mjs';
 import { mesh } from '../../../../tools/forms/mesh.mjs';
 const { hypot, abs, min, max, round, PI, sin, cos, sqrt, floor, tan } = Math;
 export const WALL = 0, ROOF = 1, FLAT = 2, STONE = 3, GLASS = 4, LEAF = 5;
@@ -38,14 +38,17 @@ export class Bag {
 
 // ---- colours (linear), as photographs from the air have them, and how often each is met ----
 const L = a => a.map(([h, w]) => [lin(h), w]);
-export const TILE = L([['#925846', 5], ['#83503f', 5], ['#9d664f', 4], ['#73493b', 3], ['#9b7560', 2], ['#a35c44', 1]]);
-export const GREY = L([['#7b7d78', 5], ['#64675f', 5], ['#93918a', 4], ['#595d5c', 3], ['#a29c8c', 3]]);
+export const TILE = L([['#835a4b', 5], ['#785243', 5], ['#8d6655', 4], ['#6b4c40', 3], ['#8b7263', 2], ['#905c49', 1]]);
+export const GREY = L([['#6b6d6b', 5], ['#5b5e5c', 5], ['#7d7b76', 4], ['#515557', 3], ['#867f73', 3]]);
 const HALL = L([['#6b6966', 3], ['#84807a', 2], ['#565a5e', 2], ['#7d6a5c', 1]]);
 export const COPPER = lin('#7b9a8a'), WALLS = L([['#dcc595', 5], ['#dccfb4', 5], ['#e8dfcc', 5], ['#c9a878', 3], ['#ddd6c8', 3], ['#b7a68f', 2], ['#d6ae92', 2]]), COURT = lin('#46443f'), LAWN = lin('#4a5238');
 const pick = (T, r) => { let s = T.reduce((a, t) => a + t[1], 0) * r(); for (const t of T) if ((s -= t[1]) <= 0) return t[0]; return T[0][0]; };
 const vary = (c, r, k = 0.12) => { const f = 1 + k * (2 * r() - 1); return c.map(v => clamp(v * f)); };
-// a roof and a wall of a plot. red: 0..9, what the aerial picture says of its roofs; the old town has more tile, the great plots more slate
-export const roofOf = (b, r) => (r() < 0.045 ? vary(COPPER, r, .2) : vary(pick(r() < (b.old ? 0.36 : 0.14) + 0.07 * b.red ? TILE : GREY, r), r, 0.22));
+// a roof and a wall of a plot. red: 0..9, what the aerial picture says of its roofs. Roofs keep together: every quarter leans to tile or to slate, a block has one
+// tone and most of its houses wear it; the old town is dark old tile, a great public house may have its copper
+const OLDTILE = L([['#7d4d3e', 5], ['#70463a', 5], ['#86574a', 3], ['#644539', 3], ['#5f5854', 1]]), QUARTER = noise3(57);
+const tone = b => { const q = rng(b.seed + 5), [e, n] = b.at || [0, 0], red = (b.old ? .92 : .22) + .055 * b.red + .55 * QUARTER(e / 620, n / 620, 3); return b.k === 'C' && q() < .22 ? COPPER : pick(q() < red ? (b.old ? OLDTILE : TILE) : GREY, q); };
+export const roofOf = (b, r) => { const c = tone(b), x = r(); return x < .80 ? vary(c, r, .10) : x < .82 ? vary(COPPER, r, .1) : vary(pick(x < .92 === (c[0] > 1.6 * c[2]) ? TILE : GREY, r), r, .12); };
 export const wallOf = (b, r) => vary(pick(WALLS, r), r, 0.10);
 
 // ---- outlines ----
