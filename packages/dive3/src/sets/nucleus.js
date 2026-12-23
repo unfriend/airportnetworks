@@ -161,7 +161,7 @@ SETS.nucleus = function (K) {
   // part each belongs to; both only fall), and a second list of the same ones from the focus out (near: how far each begins)
   const heights = function* (g) {
     const I = g.index.array, A = g.attributes, [b0, b1] = g.userData.box, W = Math.max(...b1), at = (a, i, k) => { const v = a.array[3 * i + k]; return b0[k] + (a.normalized ? v / 65535 : v) * b1[k]; }, n = Math.ceil(I.length / 96), lo = new Float32Array(n), hi = new Float32Array(n), d = new Float32Array(n), far = new Float32Array(n), own = new Float32Array(3 * n);
-    for (let c = 0; c < n; c++) { if (c % 32 === 31) yield; let a = 9, b = -9, e = 9, x = 0, low = 9; for (let i = 96 * c; i < Math.min(I.length, 96 * c + 96); i++) { const v = I[i], R = A.aCut ? A.aCut.array[2 * v] / 32767 * W : 0, m = at(R > 0 ? A.aFrom : A.position, v, 1); a = Math.min(a, m - R); b = Math.max(b, m + R); const q = Math.hypot(at(A.position, v, 0), at(A.position, v, 1), at(A.position, v, 2)); e = Math.min(e, q); x = Math.max(x, q); if (A.aFrom && Math.hypot(...[0, 1, 2].map(k => at(A.position, v, k) - at(A.aFrom, v, k))) < .024) low = Math.min(low, Math.max(m - .0135, at(A.aFrom, v, 1))); } far[c] = x; lo[c] = a; own[3 * c] = Math.min(a, low); hi[c] = own[3 * c + 1] = b; d[c] = own[3 * c + 2] = e; }
+    for (let c = 0; c < n; c++) { if (c % 16 === 15) yield; let a = 9, b = -9, e = 9, x = 0, low = 9; for (let i = 96 * c; i < Math.min(I.length, 96 * c + 96); i++) { const v = I[i], R = A.aCut ? A.aCut.array[2 * v] / 32767 * W : 0, m = at(R > 0 ? A.aFrom : A.position, v, 1); a = Math.min(a, m - R); b = Math.max(b, m + R); const q = Math.hypot(at(A.position, v, 0), at(A.position, v, 1), at(A.position, v, 2)); e = Math.min(e, q); x = Math.max(x, q); if (A.aFrom && Math.hypot(at(A.position, v, 0) - at(A.aFrom, v, 0), at(A.position, v, 1) - at(A.aFrom, v, 1), at(A.position, v, 2) - at(A.aFrom, v, 2)) < .024) low = Math.min(low, Math.max(m - .0135, at(A.aFrom, v, 1))); } far[c] = x; lo[c] = a; own[3 * c] = Math.min(a, low); hi[c] = own[3 * c + 1] = b; d[c] = own[3 * c + 2] = e; }
     yield; for (let c = 1; c < n; c++) lo[c] = Math.min(lo[c], lo[c - 1]); for (let c = n - 2; c >= 0; c--) hi[c] = Math.max(hi[c], hi[c + 1]);
     const gone = c => far[c] < .054, O = Array.from({ length: n - 1 }, (_, i) => i).sort((p, q) => gone(q) - gone(p) || d[p] - d[q]), past = O.filter(gone).length, J = new I.constructor(96 * (n - 1)), near = Float32Array.from(O, (i, k) => (k < past ? 0 : d[i])); O.forEach((c, k) => J.set(I.subarray(96 * c, 96 * c + 96), 96 * k));   // (the last patch, a short one and the lowest of all, is left out)
     return { n, lo, hi, own, all: I.length, near, past, index: new THREE.BufferAttribute(J, 1) };
@@ -181,12 +181,14 @@ SETS.nucleus = function (K) {
   const HAZE = 14.2, reach = Z => HAZE * Math.pow(10, Z) / 2 / NUC_R;
   // a mesh of chromatin, its patches of 32 triangles from the focus out: those are drawn that lie this side of the haze, and a third further (it is
   // measured from your seat, and in AR a patch that ends before the haze does shows its corners)
+  // in AR the far end of the ground and of the wall blends into your room (counted in samples it stood in stripes), so they are drawn before what melts on them
+  const inRoom = (m, order) => { const ar = !!DIVE.ar; D3.melting(m.material, ar); m.renderOrder = ar ? order / 10 : order; };
   const bed = function* (name, from, to, order) {
     const src = FORMS.geo(name), g = one(src), I = src.index.array, A = src.attributes.position, [b0, b1] = src.userData.box, at = (i, k) => b0[k] + (A.normalized ? A.array[3 * i + k] / 65535 : A.array[3 * i + k]) * b1[k], n = Math.ceil(I.length / 96), near = new Float32Array(n);
     for (let c = 0; c < n; c++) { if (c % 32 === 31) yield; let e = 9; for (let i = 96 * c; i < Math.min(I.length, 96 * c + 96); i++) e = Math.min(e, Math.hypot(at(I[i], 0), at(I[i], 1), at(I[i], 2))); near[c] = e; }
     yield; const O = Array.from({ length: n - (I.length % 96 ? 1 : 0) }, (_, i) => i).sort((p, q) => near[p] - near[q]), J = new I.constructor(96 * O.length), N = Float32Array.from(O, c => near[c]); O.forEach((c, k) => J.set(I.subarray(96 * c, 96 * c + 96), 96 * k)); g.setIndex(new THREE.BufferAttribute(J, 1)); yield;
     const m = mesh(name, g, chrom(g), order); let live = 0;
-    return { name, m, at(Z) { const c = Z > from || Z <= to ? 0 : 96 * within(N, 1.35 * reach(Z)); range(m, 0, c); live = c / 3; }, counts: () => ({ draws: live ? 1 : 0, tris: live }), hide() { m.visible = false; live = 0; } };
+    return { name, m, at(Z) { const c = Z > from || Z <= to ? 0 : 96 * within(N, 1.35 * reach(Z)); range(m, 0, c); live = c / 3; inRoom(m, order); }, counts: () => ({ draws: live ? 1 : 0, tris: live }), hide() { m.visible = false; live = 0; } };
   };
   // the piece round the focus: from afar one sheet, then bead by bead over it, near by with those that lie deeper too (least: how open one must lie to be there)
   const NEAR = -5.98, near = function* () {
@@ -262,6 +264,7 @@ SETS.nucleus = function (K) {
     const cut = mesh('nuc.shell cut', u, cutM, 4);
     return {
       at(Z, h) {
+        inRoom(whole, 3); inRoom(cut, 4);
         const a = 96 * first(H.lo, H.n, h), b = Math.max(a, 96 * first(H.hi, H.n, h - nucBand(DIVE.xr, Z)));
         if (H.hi[0] < h) { whole.geometry = g; range(cut, 0, 0); range(whole, 0, H.all); live = [0, H.all / 3]; } else if (Z < W.top) { const q = W.at(Z); cut.geometry = W.g; whole.geometry = W.w; range(cut, q[0], q[1]); range(whole, q[1], q[2]); live = [(q[1] - q[0]) / 3, (q[2] - q[1]) / 3]; } else { cut.geometry = u; whole.geometry = g; range(cut, a, b); range(whole, b, H.all); live = [(b - a) / 3, (H.all - b) / 3]; }
       },
