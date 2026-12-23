@@ -5181,7 +5181,7 @@ const CELL_LID = {
   // corners. Over 0 the lid still stands. (o.y and o.z make it uneven and wavy, less so as it widens)
   glsl: `
 float cellHole(highp vec2 p, highp vec3 o) { float w = o.y * sin(5.3 * p.x + 1.1) * sin(4.6 * p.y - 0.5); p += o.yz * p.yx * p.yx; p = abs(p); return pow(dot(p * p, p), 0.33333) - o.x + 0.14 * w; }
-vec3 cellEdge(vec3 c, float q) { return mix(vec3(0.62, 0.36, 0.34) * (0.4 + 20.0 * q), c, clamp(23.0 * q - 0.4, 0.0, 1.0)); }   // (its skin, cut: it rolls over the edge)
+vec3 cellEdge(vec3 c, float q) { return mix(vec3(0.42, 0.24, 0.23), c, min(20.0 * q, 1.0)); }   // (its skin, cut: it rolls over the edge)
 `,
   hole(h, v) { const k = Math.max(0, 1 - h * h * h) / Math.max(.42, h); return v.set(h, .24 * k, -.17 * k); },
   from: -4.1, to: -4.44, open(Z) { const t = Math.min(1, Math.max(0, (this.from - Z) / (this.from - this.to))); return 1.4 * t * (.3 + .7 * t * t * (3 - 2 * t)) - .04; },
