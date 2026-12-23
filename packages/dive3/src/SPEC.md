@@ -53,6 +53,10 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
 
 - `yield` after at most about 1 ms of work on a laptop: in every loop over vertices, copies or rows, every 256 or so of them. A yield costs nothing
   while there is time left. Test O fails for a piece over 8 ms. (An old `build` that returns `true` to be called again still runs.)
+- **What the headset has to take in is short.** A plain table of numbers over about 10 KB is no program: it goes into a file of `src/sets/` of its own, named in the
+  build's `TABLES` ("The program is written slim", section 7), and is read as before, but only in `build` or later: where the set is made (`SETS.x = function (K) {..`)
+  the files are not in yet, and the error says so. Comments and white space cost nothing. No `toLocaleString`, `Intl` or `localeCompare` before the load's steps:
+  the first call of one was three quarters of the program's own start; `diveNum(n)` writes 12,742.
 - `yield* diveMats(name, make)` for a crowd's materials, one level's a piece; `yield` after any other `D3.mat`.
 - `yield* FORMS.sort(name, px0)` before `FORMS.swarm(name, mat, px0)` for more than 500 copies, the same function to both.
 - `const part = yield* diveOf(D3_CELLS(set, K, F))` for a part of a level made in another file; it takes a part that is no generator as well.
@@ -161,7 +165,8 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
 - **Enter VR and Enter AR** do nothing, and stay unseen if they were, until the load's last step (`btnHold`): a session begun while the story is still
   built would stand without a frame.
 - **What is left.** On a Quest 3 at 72 Hz (22 December 2026) the first opening since the page came is 2 to 7 late frames, the longest 40 to 63 ms, 67 to 70
-  frames in the worst second; one more opening on the same page 1 to 3, up to 32 ms, 71. The longest is the browser running the 900 KB program itself, before
+  frames in the worst second; one more opening on the same page 1 to 3, up to 32 ms, 71. The longest is the browser running the 900 KB program itself (the slim one has not been
+  measured on a headset yet; headless, with the processor slowed six times, its longest task went from 34 to 15 ms and the program's own start from 94 to 33), before
   the story is asked for anything: one, two or three frames' wait before the switch did not mend it. The shell's own card (its first picture, 0.4 s in) is another.
   A bench job that opens the story again on the same page does not see the first: `delete HOST.loaded.dive3` before it.
 - **Programs** are asked for one a frame and never waited for: the shell's `compile` would (`three-compat.js`, `link`), so `sendAsk` keeps a program's uniforms
@@ -169,6 +174,17 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
   a pixel as the headset's own (with a plain one the driver made the rest of it at the first jump).
 - **The program's own start.** `e1_head.js` puts the story's function in brackets, so the browser compiles all of it at once, and its call is short; nothing in its
   body may set a timer or make an `Error` (finding the line in 900 KB took a Quest 3 23 ms), so the load begins in a microtask.
+- **The program is written slim** (23 December 2026: `main.js` 774 -> 358 KB, put together with the engine's parts 1,010 -> 595). `build.mjs` does it; the sources stay as they are.
+  - *No comments, no needless white space*: `tools/engine/slim.mjs`, a reader of the language's own tokens (its head says what goes and what stays; `tools/engine/test-slim.mjs`).
+    Each line break between two tokens stays, so a line is still a line of a source: a browser's message names `main.js:<line>` of the program put together, and
+    `node packages/dive3/src/build.mjs --where <line>` says which file and line that is (`--where <line> <bundle>` for the harness's); `check.mjs` names the source's line by itself.
+    A comment that must stay is `// check: allow ..` or, on a line of its own, a licence's notice. Where it stops with *a / after a }*, put the value before the `/` in brackets.
+  - *Tables* (`TABLES`): `places-data.js` stays the source, in the repository and for the model files; the build writes its big lists (over `MOVE` characters) to `data/places.bin`
+    and pastes the object with a getter in place of each. Every number comes back to the last bit (`test-places.mjs tables`). After `models/layout.mjs`: the build, then the scan.
+    `--check` fails when the file is not what the source makes.
+  - *Only what is named*: of dive's facts and map (`SHARED`) and of `stubs/stand.js`, the declarations some set, module or engine file names, and what those need; of `GEO` the entries
+    asked for as `GEO.<entry>`; another story's file (`REUSE`) while something says `DUSE_<name>`. So a stand-in's tools go with the last thing that names them.
+    A name asked for only in a string (`eval`, a test's `peek`) is not seen: name it in code.
 - `LOAD.ms` holds each turn's part of a step, ms: the first place to look when an opening is late.
 - The frame is the engine's part `frame`, pasted into `e7_app.js` with one line changed: `LENS.draw` first, on a page, with the sets' time
   `tSet` (the story's in the story, the wall clock in explore, where the grain and the haze so go on). Test L holds the paste to the engine's.
@@ -241,6 +257,8 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
   In a headset's view the pixels are the Quest 3's eye picture's: 1680 x 1760, **13 a degree in the middle** (measured in its own pictures by the ruler: 364 px for 0.576 m at 1.2 m), about half
   of the 25 that `DIVE_PX` and every size in this file count with: what is said to be 2 px wide is 1 there, unless the eye picture is made larger. So a rim, a gap or a grain that must hold
   round you is made 4 px by this file's count, and judged with `--view sur --sway`.
+- `node packages/dive3/src/test-places.mjs [part ..]`: the shared places against the plan and dive, and (`tables`) the data file against its source, number by number
+  through the story's own loader, in its Worker and by hand. `node tools/engine/test-slim.mjs [--quick]`: the slim writer.
 - `src/gate-read.mjs <record.json>`: the gate's table from a headset's record.
 - `src/harness.html`: the page those pictures are taken of; its head lists every query.
 

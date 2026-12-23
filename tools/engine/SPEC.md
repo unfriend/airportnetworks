@@ -1288,6 +1288,13 @@ the record (`{ key, uses: [{ key, set, rel, upTo }] }`, one line of JSON; a file
 cut is recorded twice, so the table's `*` is right for each) and stops, writing nothing. `--check`, when a `main.js` is
 out of date, names the files it takes (a change there needs this build too).
 
+**A program written slim** (23 December 2026, for a story put together when it opens; today only `dive3` asks for it). `build({ .., slim: true })` writes
+`main.js` without its comments and its needless white space (`tools/engine/slim.mjs`; its head says what goes and what stays, `node tools/engine/test-slim.mjs`
+holds it, every story's program against acorn's syntax tree among the checks). All the build's own checks and `src/program.json` still read the full text;
+`--check` adds that the program put together, made slim, is the sources' whole program made slim. `check.mjs` finds the sources' lines through it. `pick` in the
+same file gives of a shared file only the declarations that are named. For a story near or over half a megabyte: the headset takes the text in on the frame's own
+thread (fetched, put together, handed to the compiler). The engine's own parts keep their comments (`engine.js` is the shell's).
+
 ### The four ways, and what each became
 
 | Way | Stories | Now |
