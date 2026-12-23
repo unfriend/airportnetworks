@@ -88,6 +88,6 @@ export function cloverTile(img) {
   for (let q = 0; q < 12500 * A; q++) { const x = r() * w, y = r() * w, h = clamp(r() * 0.8 + 0.25 * t(x / w, y / w)); F.clover(x, y, 0.012 + 0.036 * h, 0.0048 + 0.0044 * r(), CLOVER.map((v, i) => v * (0.62 + 0.58 * h) * [1 + 0.3 * (r() - 0.5), 1, 1][i]), r); }
   for (let q = 0; q < 260 * A; q++) F.blade(r() * w, r() * w, r() * TAU, 0.05 + 0.05 * r(), 0.0011 + 0.0009 * r(), 0.4 + 0.4 * r(), 1.0 + 1.0 * r(), green(r, r()), { twist: 1.2 * (r() - 0.5), z0: 0.02 });
   const P = level(F.light({ gap: 0.034 }), n, w, 0.3, 0.3), H = (x, y) => { let s = 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) s += F.z[(2 * y + j) * F.S + 2 * x + i] / 4; return clamp(s / 0.052); };
-  return { col: img.image(n, n, (u, v, x, y) => { const o = 3 * (y * n + x); return [P[o], P[o + 1], P[o + 2], H(x, y)]; }), q: 0.45 };
+  return { col: img.image(n, n, (u, v, x, y) => { const o = 3 * (y * n + x); return [P[o], 0.99 * P[o + 1], 1.07 * P[o + 2], H(x, y)]; }), q: 0.45 };
 }
 let KEEP = null; export const turf = () => KEEP || (KEEP = { near: near(), far: far() });

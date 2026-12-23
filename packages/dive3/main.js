@@ -4739,7 +4739,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     p = (w < 0.01 ? 0.0 : 1.0) * ((r * p.x + u * p.y * (1.0 + k.x) + e * p.z) * A);
     vec2 h = normalize(uKey.xz), s = vec2(dot(h, r.xz), dot(h, normalize(e.xz + 1e-4))); vec2 t = s * s;
     vBake.xyz = vec3(s.y > 0.0 ? 0.92 * t.y : 0.30 * t.y, s.x < 0.0 ? t.x : 0.0, s.x > 0.0 ? t.x : 0.0) * (1.0 - abs(k.z)); if (m < 0.0) vBake.yz = vBake.zy;
-    vKind.y = mix(1.02, 0.20, w); return;
+    vKind.y = mix(-4.6, -0.5, w); return;
   }
   vec4 k = q; q = normalize(vec4(0.0, q.y, 0.0, q.w)); float a = at.x * 0.37 + at.z * 0.23;
   p.y *= 1.0 + k.x; vBake.y *= 1.0 - abs(k.z);
@@ -4752,17 +4752,17 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   p.xz += vKind.w * (uWind.x * (0.6 + 0.4 * g) * vec2(0.9, 0.3) * g + uWind.y * f * vec2(0.5, 0.8));
   vec2 e = vec2(vKind.y * 255.0 - 1.0, vKind.z - 1.0) / 127.0 - 1.0; vec3 w = d3Oct(e), c = (uCI * (modelMatrix * vec4(at.xyz + d3Turn(q, p) * at.w, 1.0))).xyz;
   w = normalize(mat3(uCI) * mat3(modelMatrix) * d3Turn(q, w)); float s = abs(dot(w, normalize((uCI * vec4(cameraPosition, 1.0)).xyz - c)));
-  vKind.y = vKind.y > 0.0 ? mix(1.1, 0.42, smoothstep(0.10, 0.34, s)) : vKind.x > 1.5 ? 0.42 : -1.0;
+  vKind.y = vKind.y > 0.0 ? mix(-5.0, -1.6, smoothstep(0.10, 0.34, s)) : vKind.x > 1.5 ? -1.6 : 5.5;   // (where the picture's alpha is cut, as 0.5 - 5 x it)
   // (in AR the room takes what comes to the far band: a tree goes as one, by where its foot stands, from the top of its crown down to the trunk, so that what is left of it always has its root)
   c = (uCI * (modelMatrix * vec4(at.xyz, 1.0))).xyz; vKind.z = mix(uHaze.w, 1.0, clamp((uEdge.x - dot(c, c) * uEdge.y) * 2.2 - step(1e-4, uWind.w) * 0.055 * p.y * at.w, 0.0, 1.0));
   if (uWind.w > 0.0 && vKind.x > 1.5) n = normalize(n + 0.42 * d3Turn(vec4(-q.xyz, q.w), normalize(uKey * mat3(uCI) * mat3(modelMatrix))));   // (light goes round and through a leafy crown)
 }`;
 const PARK_LEAF = `uniform sampler2D uLeaf;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uLeaf, vUv); float e = clamp(0.5 + (c.a - s.wet) / max(fwidth(c.a), 0.02), 0.0, 1.0); if (e <= 0.0) discard; d3Cov *= e;   // (a leaf's edge is a share of the pixel, so a crown does not glitter)
+  vec4 c = texture2D(uLeaf, vUv); d3Cov = min(1.0, 5.0 * c.a + s.wet); if (d3Cov <= 0.0) discard; s.wet = 0.35;   // (a leaf's edge is a share of the pixel, so a crown does not glitter)
   if (vKind.x > 4.5) {
     s.sun = dot(c.rgb, vec3(s.sun, s.thin, s.ao)); s.ao = c.b; s.N = uKey; s.thin = 0.0;
-    s.alb = c.a > 0.97 ? vec3(0.13, 0.10, 0.075) : s.alb * (vec3(1.23, 1.43, 1.60) + min(s.sun, 0.45) * vec3(0.95, 0.13, -1.33));
+    s.alb = c.a > 0.97 ? vec3(0.13, 0.10, 0.075) : s.alb * (vec3(1.27, 1.44, 1.54) + s.sun * vec3(0.66, 0.09, -0.92));
   } else { s.alb *= c.rgb * (0.6 + 2.8 * c.g); s.N = normalize(vN); d3Hz.y = vKind.z; }
   d3Hz.x = max(0.64 * d3Hz.x, 2.44 * d3Hz.x - 1.44);
 }
@@ -4789,9 +4789,9 @@ const PARK_WHEEL = 'void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x 
 // is one program. A person's shadow is a flat shape a finger over the lawn that shows the lawn itself (s.thin 1) with little of its sun (s.rough), and more of it until the people are there (uBorn)
 const PARK_LAWN = `uniform sampler2D uLawn, uTurf, uTuft; uniform vec4 uLie, uSpan;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a, w, e = clamp(10.0 * c.g / c.r - 8.6, 0.0, 1.0); vec4 k = texture2D(uTuft, q * 2.2);
-  w = clamp(50.0 * (0.46 * c.g - c.r) + k.a + g - 0.5, 0.0, 1.0); c.r += 0.034 * w; f = mix(f, k.rgb, w);   // (e: trodden earth is a good deal redder than green: no turf there, small stones, which are the clover's leaves in grey. Clover: where the lawn has less red than any grass; at a patch's edge its tall leaves first)
-  s.alb = mix(s.alb, c.rgb, s.thin) * mix(vec3(1.0), mix(vec3(1.6 * k.a - 0.07), f * (8.0 * g - 2.0) * (vec3(0.80, 0.96, 1.28) + g * vec3(0.40, 0.08, -0.56)), e), uLie.y * s.wet); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin);
+  vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a, w, t = uLie.y * s.wet, e = clamp(10.0 * c.g / c.r - 8.6, 0.0, 1.0); vec4 k = texture2D(uTuft, q * 2.2);
+  w = clamp(50.0 * (0.46 * c.g - c.r) + k.a + g - 0.5, 0.0, 1.0); c.r += 0.034 * w; f = mix(f, k.rgb, w); f.r *= 0.80 + 0.40 * g;   // (e: trodden earth is a good deal redder than green: no turf there, small stones, which are the clover's leaves in grey. Clover: where the lawn has less red than any grass; at a patch's edge its tall leaves first)
+  s.alb = mix(s.alb, c.rgb, s.thin) * (mix(vec3(1.6 * k.a - 0.07), f * (8.0 * g - 2.0), e) * t + (1.0 - t)); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin);
 }
 `;
 // the picture of leaves, for whatever has a body that asks for it (null until the files are in); the wind: how far a tree's top sways (m), its leaves, how lumpy
@@ -4899,7 +4899,7 @@ SETS.picnic = function (K) {
   return parkSet(K, 'picnic', { far: 'P2', drawn: Z => Z <= HAND && Z > GONE, files: ['park', 'blanket'], steps: add => [
     () => { const geo = FORMS.geo('park.lawn'); add({ name: 'ground', geo, even: true, mat: parkLawn(geo, 'P2', 88, 1), from: HAND, to: GONE, melt: Z => [HAND - Z, -Infinity], share: Z => .75 - .25 * sm(0, -1, Z) }); },
     function* () {   // (all of it is born copy by copy, and nothing before it is about a pixel wide)
-      for (const [n, sway, share, from] of [['tall', .035, .05, 1.62], ['blades', .008, .06, .95], ['sheaf', .005, .10, .46], ['daisy', .004, .01, .8], ['clump', .012, .05, 1.62]]) { const geo = yield* parkCopies('park.grow.' + n, 'park.' + n, 0); add({ name: n, geo, crowd: true, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), from, to: GONE, share: Z => share * sm(1, 0, Z), over: 1.3 }); } },
+      for (const [n, sway, share, from] of [['tall', .035, .05, 1.62], ['blades', .008, .06, .95], ['sheaf', .005, .10, .46], ['daisy', .004, .01, .8], ['clump', .012, .05, 1.5]]) { const geo = yield* parkCopies('park.grow.' + n, 'park.' + n, 0); add({ name: n, geo, crowd: true, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), from, to: GONE, share: Z => share * sm(1, 0, Z), over: 1.3 }); } },
   ] });
 };
 

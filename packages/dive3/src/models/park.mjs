@@ -100,6 +100,6 @@ export default {
     } },
     // (at its rim the fine picture is no finer than the coarse one it lies in, so no line shows where they meet)
     'park.meadow': { build(F) { const S1 = suns()[0], S2 = fine(), N = 640, M = relief(N, 2 * H2, 4, growth(() => [1, 1]).clump), P2 = F.image(N, N, (u, v, x, y) => { const e = 2 * H2 * (u - 0.5), n = 2 * H2 * (0.5 - v), r = Math.hypot(e, n), k = smooth(R2, 0.70 * R2, r), g = ground(e, n, 0.5), [s, a] = mean(S2, e, n, 0.14), [s1, a1] = S1.at(e, n), A = a1 + (a - a1) * k, m = M.at(x, y); return coded(g, cloverAt(e, n)).map((c, i) => mix(c * A * mix(1, m[i], k * mix(0.6, 1, smooth(6, 18, r))), [0.78, 0.78, 0.68][i], m[3] * k)).concat(s1 + (s - s1) * k); }); P2.repeat = false; return { maps: { P2: { col: P2, q: 0.78 } } }; } },
-    'park.tiles': { build(F) { const { near, far } = turf(), n = TURF.n; return { maps: { 'park.turf': { col: F.image(n, n, (u, v, x, y) => { const o = 3 * (y * n + x); return [near[o], near[o + 1], near[o + 2], clamp(0.25 + 0.5 * (0.3 * far[o] + 0.6 * far[o + 1] + 0.1 * far[o + 2]))]; }), q: 0.36 }, 'park.clover': cloverTile(F) } }; } },
+    'park.tiles': { build(F) { const { near, far } = turf(), n = TURF.n; return { maps: { 'park.turf': { col: F.image(n, n, (u, v, x, y) => { const o = 3 * (y * n + x); return [near[o], 0.99 * near[o + 1], 1.07 * near[o + 2], clamp(0.25 + 0.5 * (0.3 * far[o] + 0.6 * far[o + 1] + 0.1 * far[o + 2]))]; }), q: 0.36 }, 'park.clover': cloverTile(F) } }; } },
   },
 };
