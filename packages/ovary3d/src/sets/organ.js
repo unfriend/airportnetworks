@@ -17,7 +17,7 @@ SETS.organ = function (K) {
   const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, FE = MODELS.meta('organ').feats, NF = FE.length, RI = FE.findIndex(f => f[0] === 'ripe'), LI = FE.findIndex(f => f[0] === 'luteum'), R0 = FE[RI][4], RP = FE[RI].slice(1, 4);
   // ---- what the parts share. uRip: the ripe follicle's middle and radius now; uAgeK: the shape's age, the organ's size, its surroundings' size, 1 - age
   const own = { uRip: v(V4(FE[RI][1], FE[RI][2], FE[RI][3], R0)), uAgeK: v(V4(0, 1, 1, 1)), uLit: v(V4(0, 0, 0, 0)), uLit2: v(V4(0, 0, 0, 0)), uDim: v(0), uOld: v(V3(1, 1, 1)) };
-  const HEAD = `uniform vec4 uRip, uAgeK, uLit, uLit2; uniform vec3 uOld; uniform float uDim; varying vec4 vKw;
+  const HEAD = `uniform vec4 uRip, uAgeK, uLit, uLit2; uniform vec3 uOld; uniform float uDim; centroid varying vec4 vKw;
 const vec3 ORG_HIL = vec3(0.02, 0.50, -0.10); const float ORG_R0 = ${R0.toFixed(4)};
 float orgGrow(float d) { float r = uRip.w; return r <= ORG_R0 ? d : pow(max(d * d * d + r * r * r - ORG_R0 * ORG_R0 * ORG_R0, 1e-9), 0.33333333); }
 void orgPush(inout vec3 p, inout vec3 n, float k) { if (uRip.w > ORG_R0) { vec3 d = p - uRip.xyz; float l = max(length(d), 1e-4), g = orgGrow(l) / l; vec3 u = d / l; float a = dot(n, u); n = normalize(mix(n, (n - u * a) / g + u * (a * g * g), k)); p = mix(p, uRip.xyz + d * g, k); } }
@@ -27,7 +27,7 @@ float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? u
   const BUMP = 'm.n = normalize(N - vec3(1.0 - N.x * N.x * a, -N.x * N.y * a, -N.x) * g.x - vec3(-N.x * N.y * a, 1.0 - N.y * N.y * a, -N.y) * g.y);';
   const attr = (g, file, list) => { for (const [k, a, w, nz] of list) g.setAttribute(k, new THREE.BufferAttribute(MODELS.arr(file, a), w, !!nz)); return g; };
   const mesh = (g, m, up) => { const e = new THREE.Mesh(g, m); e.frustumCulled = false; (up || set.group).add(e); return e; };
-  const more = (m, a) => { m.vertexShader = m.vertexShader.replace('varying vec3 vP, vV', a + '\nvarying vec3 vP, vV'); return m; };
+  const more = (m, a) => { m.vertexShader = m.vertexShader.replace(/(centroid )?varying vec3 vP, vV/, s => a + '\n' + s); return m; };
 
   // ================================================================ the cut ==
   const uFe = v(new Float32Array(4 * 112)), face = attr(MODELS.geo('organ', 'face'), 'organ', [['aFe', 'faceFe', 4], ['aRe', 'faceRe', 2, 1], ['aAge', 'faceAge', 4, 1]]);

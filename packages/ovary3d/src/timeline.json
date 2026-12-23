@@ -103,7 +103,7 @@
     { "t": 108.7, "on": "camera", "what": "cam", "set": "room", "view": "out" },
     { "t": 111.31, "on": "camera", "what": "cam", "set": "room", "view": "out", "spin": 3, "ease": "spin" },
     { "t": 111.29, "on": "room", "what": "hide", "dur": 0.9 },
-    { "t": 112.19, "on": "organ", "what": "show", "dur": 1.2 },
+    { "t": 111.95, "on": "organ", "what": "show", "dur": 1.35 },
     { "t": 112.29, "on": "camera", "what": "cam", "set": "organ", "view": "fringe", "spin": -4 },
     { "t": 113.02, "on": "panel", "what": "line", "line": "month.d" },
     { "t": 114.49, "on": "camera", "what": "cam", "set": "organ", "view": "fringe", "spin": 3, "ease": "spin" },

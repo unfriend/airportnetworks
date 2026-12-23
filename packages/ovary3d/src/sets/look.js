@@ -154,7 +154,7 @@ varying vec2 vUv;
 #ifdef FX_GRAIN
 varying vec3 vL; flat varying vec3 vGA, vGB; flat varying vec2 vGx; uniform vec4 uGrainK;
 #endif
-varying vec3 vP, vV, vN, vBk; varying vec4 vCol, vBake; varying float vOn;
+centroid varying vec3 vP, vV, vN; centroid varying vec4 vCol, vBake; varying float vOn;
 uniform vec3 uCol; uniform vec2 uRM;
 FX_HEAD
 void main() {
@@ -198,13 +198,13 @@ void main() {
   vGA = normalize(A * g1) * -uGrainK.y; vGB = normalize(A * g2) * -uGrainK.y;
 #endif
   vec3 eye = fxEye(); vV = eye - vP; float d = length(vV);
-  vBk = fxBack(normalize(mat3(uS) * -vV)); vOn = uA * mix(1.0, fxFog(d), uFogK.z);
+  vOn = uA * mix(1.0, fxFog(d), uFogK.z);
   FX_LAST
   gl_Position = on > 0.5 ? fxClip(vP) : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
   const FMESH = `
-varying vec3 vP, vV, vN, vBk; varying vec4 vCol, vBake; varying float vOn;
+centroid varying vec3 vP, vV, vN; centroid varying vec4 vCol, vBake; varying float vOn;
 uniform vec3 uEmi; uniform vec4 uMore;
 #ifdef FX_UV
 varying vec2 vUv;
@@ -215,8 +215,9 @@ uniform sampler2D uMap;
 #ifdef FX_GRAIN
 varying vec3 vL; flat varying vec3 vGA, vGB; flat varying vec2 vGx; uniform vec4 uGrainK, uGrainC; uniform highp sampler2DArray uGrain;
 #endif
+vec3 vBk;   // (the backdrop behind this point: worked out here, not at the corners, since a page's or a cut's corners lie far apart)
 FX_HEAD
-void main() {
+void main() { vBk = fxBack(normalize(mat3(uS) * -vV));
   vec3 V = normalize(vV); Mat m;
   m.col = vCol.rgb; m.rough = vCol.a; m.open = vBake.x; m.sun = vBake.y; m.thin = vBake.z * uMore.y; m.metal = vBake.w; m.coat = uMore.x; m.wrap = uMore.z; m.emi = uEmi;
 #ifdef FX_GRAIN
@@ -249,9 +250,9 @@ void main() {
 `);
   // the floor: lit in a pool, dark where something stands on it, and lost in the backdrop further out. aSh: open, sun, the pool's share
   const FFLOOR = `
-varying vec3 vP, vV, vN, vBk; varying vec4 vCol, vBake; varying float vOn; uniform vec3 uEmi; uniform vec4 uMore;
+centroid varying vec3 vP, vV, vN; vec3 vBk; centroid varying vec4 vCol, vBake; varying float vOn; uniform vec3 uEmi; uniform vec4 uMore;
 FX_HEAD
-void main() {
+void main() { vBk = fxBack(normalize(mat3(uS) * -vV));
   vec3 V = normalize(vV); float e = 1.0 - clamp(V.y, 0.0, 1.0), k = vBake.z; vec3 R = vec3(-V.x, V.y, -V.z);
   vec3 c = vCol.rgb * (uKeyC * (max(uKey.y, 0.0) * vBake.y * uGain.x) + vec3(dot(uShR, vec4(0.0, 1.0, 0.0, 1.0)), dot(uShG, vec4(0.0, 1.0, 0.0, 1.0)), dot(uShB, vec4(0.0, 1.0, 0.0, 1.0))) * (vBake.x * uGain.y));
   c += textureLod(uEnv, R, vCol.a * ${TOP}.0).rgb * ((0.04 + 0.5 * e * e * e * e * e) * vBake.x * uMore.x);
@@ -553,18 +554,20 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     const o = Object.assign({}, MOOD0, m), top = back(o.top), low = back(o.low), pk = back(o.pool), r = [...top, ...low, ...pk.map((v, i) => Math.max(0, v - .5 * (top[i] + low[i]))), 7 / (o.size * o.size), o.up];
     moods.set(m, r); return r;
   }
-  const BASE = moodOf(MOOD0), W = new Float64Array(11);
+  const BASE = moodOf(MOOD0), W = new Float64Array(11), GLOW = [[...back('#1a1114'), ...back('#0d0809'), ...back('#a07860'), 22], [...back('#6b4a3c'), ...back('#3a2522'), ...back('#d9ab84'), 4.2]];   // (GLOW: the warm light a scene goes out in and the next comes out of: a lamp's in the dark, or for a set with light: 1 all round you)
   const _d = new THREE.Vector3(), _e = new THREE.Vector3();
   // sets: the sets on show, each with its mood and uA. Weighted by how far each is faded in; a little of the plain dark where nothing is
   // (uOther: how much of another set is on show with this one; uAlone: 1 while a set has the picture to itself, 0 as it comes or goes before another)
-  function mix(sets) {
+  // (between: 1 where one scene may follow another: the backdrop then wells up warm as the picture empties, so what fades goes into light, never into black; 0 at the story's first moment)
+  function mix(sets, between = 1) {
     let sum = 0, a1 = 0, a2 = 0, first = null; W.fill(0);
     for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a > a1) { a2 = a1; a1 = a; first = s; } else if (a > a2) a2 = a; }
-    u.uJoin.value = Math.min(1, a2 / .3);   // (1 while two sets hand over: the lens then draws no shade between the one's things and the other's)
+    u.uJoin.value = Math.min(1, Math.max(a2 / .3, (1 - a1) / .3));   // (1 while two sets hand over or one comes out of the light: the lens then draws no shade round things that are hardly there)
     for (const k in sets) { const s = sets[k], f = s.fx; if (!f || !s.group.visible) continue; const o = s === first ? a2 : a1, x = Math.max(0, 1 - o / .5) * Math.min(1, Math.max(0, (s.uA.value - .35) / .6)); f.uOther.value = o; f.uAlone.value = x * x * (3 - 2 * x); }
     for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a <= .003) continue; const r = s.mood ? moodOf(s.mood) : BASE; sum += a; for (let i = 0; i < 11; i++) W[i] += a * r[i]; }
     if (sum < .05) { const k = .05 - sum; sum = .05; for (let i = 0; i < 11; i++) W[i] += k * BASE[i]; }
     for (let i = 0; i < 11; i++) W[i] /= sum;
+    { let g = Math.min(1, Math.max(0, 1 - a1 / .75)); g = g * g * (3 - 2 * g) * between; let l = 0; for (const k in sets) if (sets[k].group.visible && sets[k].light) l += sets[k].uA.value * sets[k].light; l /= sum; if (g > 0) for (let i = 0; i < 10; i++) W[i] += (GLOW[0][i] + (GLOW[1][i] - GLOW[0][i]) * l - W[i]) * g; }
     u.uTop.value.set(W[0], W[1], W[2]); u.uLow.value.set(W[3], W[4], W[5]); u.uPool.value.set(W[6], W[7], W[8]); u.uPoolD.value.w = W[9];
   }
   // o: { t, ar, linear, eye, at }: the time, whether the room is behind, whether the lens finishes the picture, where you (or your seat)

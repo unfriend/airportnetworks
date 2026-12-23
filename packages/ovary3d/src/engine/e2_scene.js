@@ -16,7 +16,7 @@ function lookFrame(t, xr) {
   if (xr) { LOOK.eye.copy(GL.rig.position); LENS.at.set(0, 0, 0); GL.world.localToWorld(LENS.at); } else { LOOK.eye.setFromMatrixPosition(GL.camera.matrixWorld); LENS.at.copy(_vt); for (const k in GL.sets) { const g = GL.sets[k]; if (g.focus && g.group.visible) g.focus(LOOK.eye, LENS.at); } }   // (a set may say what the lens is set to: the near side of a globe, not its middle)
   LENS.aperture = 0.25; if (!xr) for (const k in GL.sets) { const g = GL.sets[k]; if (g.stop && g.group.visible) LENS.aperture *= 1 + (g.stop - 1) * g.uA.value; }   // (or how far it is stopped down: the tower's glass edges would blur what is seen through them)
   LOOK.o.t = t; LOOK.o.back = xr ? 1 : narrowK(); LOOK.o.ar = !!xr && !XR.clear; LOOK.o.linear = !xr && LENS.step > 0;
-  FX.mix(GL.sets); FX.frame(LOOK.o);
+  FX.mix(GL.sets, APP.mode === 'story' && storyT(APP.t) < 3 ? 0 : 1); FX.frame(LOOK.o);
 }
 // (in a headset no stars either: the backdrop is the story's own)
 // the chapters' names under the timeline and the page's card (engine/e7_app.js: namesFit, cardFit)
