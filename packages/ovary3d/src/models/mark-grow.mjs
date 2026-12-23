@@ -83,7 +83,7 @@ export function grow(say = () => {}) {
   pushK = .0004; const half = { ...empty, thick: .118, rc: .36, lobes: .15, len: ripe.len * 1.36, uneven: 1, muW: .60 }, gold = { ...half, thick: .182, rc: .22, lobes: .35, len: ripe.len * 1.52, uneven: 1, muW: .40, laC: 4 };
   go(empty, half, 40, 120, 'thickens'); keep('half'); go(half, gold, 40, 120, 'thickens'); keep('gold');
   // 4. it shrinks, folds and all
-  pushK = 0; const buff = { ...gold, thick: .160, rc: .110, lobes: .7, muC: .10, laC: 20, len: ripe.len * .80, muW: .25 }, scar = { ...buff, thick: .106, rc: .044, lobes: 1.15, len: ripe.len * .27, muW: .12, muC: .08, laC: 60 };
+  pushK = 0; const buff = { ...gold, thick: .160, rc: .110, lobes: .7, muC: .10, laC: 20, len: ripe.len * .80, muW: .25 }, scar = { ...buff, thick: .106, rc: .078, lobes: 1.15, len: ripe.len * .27, muW: .12, muC: .08, laC: 60 };
   go(gold, buff, 40, 260, 'shrinks'); keep('buff'); go(buff, scar, 40, 260, 'shrinks'); keep('scar');
   return { N, rows: ROWS, T: Uint32Array.from(T), K: Uint8Array.from(K), rest, frames, pid, MID };
 }
