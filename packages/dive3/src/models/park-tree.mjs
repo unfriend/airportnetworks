@@ -6,7 +6,8 @@
 // takes the light as one body. Sun and sky are worked out by how much crown a ray goes through. The wood grows towards the leaves: every mass's limb
 // leaves the nearest wood that already goes its way, every clump's branch its limb, and each is as thick as what it bears (r^2.3
 // summed at a fork). Far off a tree is a picture of itself: park-card.mjs. Sizes: 02-world.md, 3.2.
-import { TAU, D3_SUN, add, sub, mul, mad, cross, norm, dot, len, dist, mix, mix3, smooth, clamp, rng, noise3, curve, lin } from '../../../../tools/forms/math.mjs';
+import { TAU, add, sub, mul, mad, cross, norm, dot, len, dist, mix, mix3, smooth, clamp, rng, noise3, curve, lin } from '../../../../tools/forms/math.mjs';
+import { D3_SUN } from './park-sun.mjs';
 import { golden } from '../../../../tools/forms/scatter.mjs';
 import { mesh, count } from '../../../../tools/forms/mesh.mjs';
 import { merge } from '../../../../tools/forms/join.mjs';

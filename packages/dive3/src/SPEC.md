@@ -126,6 +126,22 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
   rim is at least 40 px wide, what of it lies within 36 px of the focus is one fan to the foot, and a thin thing ends or changes level before 2 px.
 - Sizes on screen: under 8 px a thing is not drawn (the DNA thread: 3), born from 8 to 12, at most 300 triangles to 60 px, 3,000 to 250.
 
+**Nothing stands between the seat and the story's text** (23 December 2026; the bench's pictures had beads and strands across the whole panel
+from Z -6.4 to -7.6). The scene only grows about the focus, so each thing goes outward along its own ray from there and, seen from the
+seat, sooner or later passes everything that stands on that ray. The rays that pass between your eyes (10 cm of sway each way) and the panel with
+its bar are one wedge, to the left and up; `src/models/seat.mjs` has it (`freeText(p, r)`: is a ball of radius r clear of it; `offText(p)`: by
+how many radians). It is a rule of layout, never of hiding: whoever lays something out that is ever nearer than the panel (1.0 m) asks `freeText`
+and bends its way or sets it down elsewhere. A ground that the panel's foot stands in may pass; the test is `shot.mjs --text` (T, section 10).
+The DNA does it so: `aside()` turns whole stretches of the main chain about the focus, stiff in the middle and dying away along the chain, the loop overhead is woven clear of
+it, and far clusters in the way are strewn again (`dna-cloud.mjs`). The other models needed nothing.
+The ladder's block hangs as far off on your right and is drawn over everything, so whatever passes nearer than it is seen behind it while both your eyes say it is
+before it. So it has a wedge too (`BLOCK`, `offBlock`; `freeSeat` asks both; `shot.mjs --text --block`), and the DNA keeps it; since 23 December 2026 the block stands 1.03 m
+off as the panel does (1.28 before, the same size to the eye). Of the cell's crowd a little still passes the ruler's right end (Z -4.9 to -5.25, under 2 % of the block).
+The other way round, **what the words tell of stands beside the panel, never behind it**, and clear of the ladder on the right: about 16 degrees to either side of
+straight ahead are free. The reader does (T measures every corner of it from both eyes, Z -7.6 to -8.4). And what the wedge takes away on the upper left is made up for behind the
+panel, about 1.7 m off (`upper` in `dna-cloud.mjs`): nearer than 1.5 m nothing can pass there without having crossed the words first. Between the two wedges, 0 to 30 degrees
+to your right, is the one way over your head for something near: there the loop overhead has its folds (`ABOVE`).
+
 ## 4. The stand-ins
 
 Each file in `src/sets/` that says *a stand-in* draws its level as plain lit bodies in this contract, at the shared places, so
@@ -140,7 +156,7 @@ stay in `src/stubs/` for a new level's first days. `stand.js` is built in only w
 
 The one far sphere (`d3:back`, 33.3 units, `D3.mat('haze')`, drawn last) is the spine's, `diveGround()`; in AR it is not drawn, and your
 room shows through. Its colour, `d3Far`, is also what every far thing goes over into: `top` overhead to `med` at the horizon and below, lighter towards the key
-light (both in `D3_MOOD`, a row a Z). Whoever wants another sky changes those two, never a set. three.js' stars of the shell stay hidden: the globe's set brings its own.
+light (both in `D3_MOOD`, a row a Z). It is left out where something else closes the view all round: the lobules' light (`lob.vault`, around you, Z -2.2 to -4.32) and the walls of `sets/around.js` from there on (`notes/S6.md`, `notes/around.md`). Whoever wants another sky changes those two, never a set. three.js' stars of the shell stay hidden: the globe's set brings its own.
 
 ## 6. The scale (always on screen), the panel
 
@@ -148,10 +164,15 @@ The story's own (`src/sets/scale.js`; dive's stays as it is): **one instrument a
 ruler: zero at its left end, divisions that grow apart with the scene, the next finer ones coming in once they stand 5 px apart; the bright bar
 is its largest power of ten, the value over it at zero (letters that slide with a division crawl). The ladder: a power of ten a
 tick, every third named; a short tick on the names' side a landmark; **one marker only, the bead at the view's width**, and a name turns yellow only while the bead stands at it. **At most two names show and never on each other**: the one the words
-are at, bright (`SCALE_SAID`: a changed script changes it), and the next, paler. At a change of unit the ruler's value turns into the next in place, in a sixth of a second. On a page the ladder stands at the right edge, the ruler just over the timeline (`SCALE.low`, px), out of the picture's middle and clear of `#panel`; a small screen (under
+are at, bright (`SCALE_SAID`: a changed script changes it), and the next, paler. At a change of unit the ruler's value turns into the next in place, in a sixth of a second. On a page the ladder stands at the right edge on the ruler's line, 15 of its letters' cells high (`SCALE.tall`; as tall as the window it was a thin pole), the ruler just over the timeline (`SCALE.low`, px), out of the picture's middle and clear of `#panel`; a small screen (under
 640 px wide or 500 high) starts the ladder below the chapter title, upright, or right of it, on its side. In a headset both are one
-block 30 degrees to the right of the focus, over the slab, which turns on its own middle to face you. No plate: a soft dark shade under lines and letters
-(`SCALE.shade`: page, VR, and darkest over a room). **Widths are real pixels** (`uPx` and the camera that draws, an eye's too): a line is at least 1.6 px on a page, 2.6 with a softer
+block 27 degrees to the right of the focus, over the slab, which turns on its own middle to face you: the longest name ends 38 degrees out, inside the left
+eye's picture too, which ends at 40 (the bench's pictures of 23 December had `the double helix` cut off there).
+**The letters are distances to their outline** (one picture, a byte a texel, 1 MB, measured and painted by `scale.words` during the load, once B612 has come), not pictures of
+letters: sharp at every size, and under everything, drawn first, a dark edge as wide everywhere (it is what keeps them readable on roofs, grass
+and a bright room) with a soft shade beyond it (`SCALE.shade`: page, VR, and darkest over a room). No plate. What matters less (the next name, a size, the way still to go) is a
+quieter colour, never see-through. From the seat a size's capitals are 0.75 degrees tall, a name's 0.95. Two names keep `SCALE_GAP` cells between them; test part S holds
+that, the sizes and the ends. **Widths are real pixels** (`uPx` and the camera that draws, an eye's too): a line is at least 1.6 px on a page, 2.6 with a softer
 edge in an eye, where the head never rests; thinner things fade, never thin. On a page it is drawn after the lens (`LENS.after`), so it is never blurred. The panel's words are dive's; the small
 print of the Earth, the river, the park, the skin, the liver, the chromatin and the helix is this story's own (`SMALL` in `e3_story.js`), and so is the Earth's line on the ruler.
 
@@ -160,9 +181,9 @@ print of the Earth, the river, the park, the skin, the liver, the chromatin and 
 - One way to see it: **around you** (the focus 1.2 m ahead of the seat and 0.7 m under your eyes, a unit 0.36 m), in VR and AR.
   `story.json` says `life: true`: the grip carries the panel only. dive's *In a ball* is not here (`notes/B1a.md` says what bringing
   it back would take).
-- The load's steps (`init`, `e7_app.js`): the scene and the frames; the data files (`FORMS.load`, `diveFetch`) and the grain (`D3.prep`), both
-  made in Workers; the backdrop; each level's `build` and then all it draws with to the card (`diveSend`); on a page `LENS.warm`; the story, explore
-  mode, the panels; each thing drawn once, unseen, with each of its materials (`diveFirst`); in a session the panels painted and sent (`divePanels`) and
+- The load's steps (`init`, `e7_app.js`): the scene and the frames, the ruler's words painted one at a time (`scale.words`); the data files (`FORMS.load`,
+  `diveFetch`) and the grain (`D3.prep`), both made in Workers; the backdrop; each level's `build` and then all it draws with to the card (`diveSend`), but in a session its programs; on a
+  page `LENS.warm`; the story, explore mode, the panels; in a session every program asked for (`diveAsk`); each thing drawn once, unseen, with each of its materials (`diveFirst`); in a session the panels painted and sent (`divePanels`) and
   the first frame gone through once, unseen (`diveOnce`).
 - **The pace.** With a session a turn of the load is 4 ms (`LOAD_MS`) after a frame of the session's own has been handed over, and the next waits for
   the next frame; without one, or when no frame comes for 200 ms, 40 ms at a time. A step or a build gives `LOAD_REST` when it has
@@ -171,12 +192,18 @@ print of the Earth, the river, the park, the skin, the liver, the chromatin and 
   timers once a second.
 - **Enter VR and Enter AR** do nothing, and stay unseen if they were, until the load's last step (`btnHold`): a session begun while the story is still
   built would stand without a frame.
-- **What is left.** On a Quest 3 at 72 Hz (22 December 2026) the first opening since the page came is 2 to 7 late frames, the longest 40 to 63 ms, 67 to 70
-  frames in the worst second; one more opening on the same page 1 to 3, up to 32 ms, 71. The longest is the browser running the 900 KB program itself (the slim one has not been
-  measured on a headset yet; headless, with the processor slowed six times, its longest task went from 34 to 15 ms and the program's own start from 94 to 33), before
-  the story is asked for anything: one, two or three frames' wait before the switch did not mend it. The shell's own card (its first picture, 0.4 s in) is another.
-  A bench job that opens the story again on the same page does not see the first: `delete HOST.loaded.dive3` before it.
-- **Programs** are asked for one a frame and never waited for: the shell's `compile` would (`three-compat.js`, `link`), so `sendAsk` keeps a program's uniforms
+- **What is left** (a Quest 3, 23 December 2026: a first opening, the files over the net, the page loaded anew before each; the shell's part put on by a probe, since it was
+  in no release yet). With the programs kept by the browser: at 72 Hz 0, 3, 3 and 7 late frames, the longest 34 ms, 68 to 71 frames in the worst second (before 7, 8 and 32, 47 ms, 63 to 69); at
+  90 Hz 4 and 11, 25 ms (before 16, 39 ms); with the files on the headset too 2, 22 ms. They are the browser's: collections of its memory (some 18 an opening, one of them
+  too long for a frame; most in the nucleus's step), the story's start at once after the old one is taken down, and frames missed while the page's thread does nothing.
+  **With no program kept** (the very first opening on a device, after an update of the browser, or after many other stories) 46 late frames, 13 to 14 a second for 3 s, all in the step
+  *Preparing the graphics* with the card standing still (before 66 over 8 s, the card easing after the head): 42 programs, most of them 60 to 100 ms. Only fewer programs would mend that.
+- **What was late, and what mended it.** The program ran from a Blob, compiled on the page's thread, 26 to 37 ms (`story.json` `aside`: `docs/agents/shell.md`); the ruler's 52 words were
+  painted at a turn's end in one go, 36 ms (`scale.js`, `words`: one at a time, each read back at once); a picture's smaller copies were made of the empty room for it, then again of the picture
+  (`sendPicture`); the driver's words on each program were asked for as it was first used, 5 to 40 ms each (`diveFirst`: in a session only for one that could not be linked); the card was drawn anew in the
+  story's first frame (`loadSay` gives the last words a step before).
+- To see a first opening on the bench: `delete HOST.loaded.dive3` before it; one with no program kept: a text of its own in each shader (a job that only opens the story again sees neither).
+- **Programs** are asked for one a frame, in a session all together near the end (`diveAsk`), and never waited for: the shell's `compile` would (`three-compat.js`, `link`), so `sendAsk` keeps a program's uniforms
   from it. When one is ready (`isReady`) a frame asks its uniforms and the next draws with it once, into a small target with four samples
   a pixel as the headset's own (with a plain one the driver made the rest of it at the first jump).
 - **The program's own start.** `e1_head.js` puts the story's function in brackets, so the browser compiles all of it at once, and its call is short; nothing in its
@@ -210,7 +237,7 @@ A headset at 90 Hz, each eye: 4.5 ms by the cost line below (6.0 while two scale
 download: 18 MB of data (24 at most), 120 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target).
 The pictures' limit was 100 MB until 22 December 2026. It was a guess from before the loading was paced: a Quest 3 has 8 GB, what hurt was many pictures sent in one frame, and `diveSend` now sends
 them one by one before their scene shows. The Earth's one picture without a seam (22 MB; 29.5 until 23 December 2026) and Vienna's painted ground (21 MB) are what it pays for; all
-together 118.3 MB now, so there are not 2 for what still comes. The sum counts what reaches the card: what the load
+together 117.6 MB now, so there are 2 for what still comes. The sum counts what reaches the card: what the load
 makes itself too (the nucleus's grain, 5.6 MB), not the pictures of the files that no material names. The scale takes one of the
 programs and the backdrop one, so the levels share eight while settled and twelve at a hand-over: one text for many things, only its uniforms differing.
 
@@ -239,11 +266,12 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
 
 - `node packages/dive3/src/test-dive3.mjs [--only A,H] [--bundle f]`: A clock, B coverage, C sizes, D containment, E purity, F
   precision, G prewarm, H budget (a quarter of a minute: the layers of cut things in a browser), L AR and the slab, M costs, N the curve's one line, P the bench's
-  still tests (half a minute, their pictures in a browser). `--no-browser` leaves the browser parts out.
+  still tests (half a minute, their pictures in a browser), S the scale (names apart, sizes and ends from the seat), T the text's free view (the rule's numbers against `xrSetup`, the DNA's data, and pictures: two minutes). `--no-browser` leaves the browser parts out.
 - `node packages/dive3/src/shot.mjs`: pictures (`"z=3.2|rec=96" name --sheet 4 [--sur] [--ar]`), `--turn <model>` (a model's sheet), and the tests
   that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level, and that no tile is darker during a hand-over than before and after it; an opening with nothing
   coming or going goes into its list `OPENS`), `--clear` (K, nothing within 0.35 m of the seated
-  eyes), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). `--solid all` (R, whole in AR). Its head lists every option.
+  eyes), `--text <step> [--ar] [x from:to]` (T, what is drawn between the seat's eyes and the story's panel, mesh by mesh), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). `--solid all` (R, whole in AR). Its head lists every option.
+  A picture as a headset's left eye has it, the panel in it: `"z=-7.2&text&look=eye" name --sur --size 1680x1760`.
 - **What every scene must pass, by chapter: `shot.mjs --pass <chapter key, 1 to 12, or all>`** (10 to 40 s a chapter): J and I on the page; J and I, every
   0.004 decades, *around you*; J in AR; R in AR (`--solid`: nothing see-through in the box round the focus within the clear radius, no clear
   strip between two grounds). A scene is not finished on the page's I and J alone: a parent that is off the page's picture may

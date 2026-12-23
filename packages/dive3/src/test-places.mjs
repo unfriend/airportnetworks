@@ -127,13 +127,13 @@ part('slab', () => {
 
 part('thread', () => {
   const N = PL.dna, [a, b] = N.ends, P = s => N.path(s).p, d = (p, q) => hypot(...v.sub(p, q)), all = []; for (let s = a; s <= b; s++) all.push(s);
-  ok(`letters ${a} to ${b}: 60 past the left spool, 60 past the reader`, a === -327 && b === 381 && same(N.bare, [-120, 50]));
+  ok(`letters ${a} to ${b}: 60 past the left spool, 60 past the reader`, a === -327 && b === 360 && same(N.bare, [-120, 50]));
   ok('the bare stretch on its arc of 60 nm through the focus, along x there', same(P(0), [0, 0, 0]) && same(N.path(0).T, [1, 0, 0]) && [-120, -37.4, 20, 50].every(s => near(hypot(P(s)[0], P(s)[1] + 60), 60) && P(s)[2] === 0) && near(d(P(-120), P(50)), 2 * 60 * sin(85 * .34 / 60), 1e-9));
-  const st = all.slice(1).map(s => d(P(s), P(s - 1))); ok(`one thread: every letter ${f1(least(st), 3)} to ${f1(most(st), 3)} nm from the last (.34), and between letters no step`, least(st) > .32 && most(st) < .35 && [-120, 50, 196, 305, -266].every(s => d(P(s - 1e-6), P(s + 1e-6)) < 1e-5));
+  const st = all.slice(1).map(s => d(P(s), P(s - 1))); ok(`one thread: every letter ${f1(least(st), 3)} to ${f1(most(st), 3)} nm from the last (.34), and between letters no step`, least(st) > .32 && most(st) < .35 && [-120, 50, 196, 284, -266].every(s => d(P(s - 1e-6), P(s + 1e-6)) < 1e-5));
   const turn = all.slice(1).map(s => [s, Math.acos(min(1, v.dot(N.path(s).T, N.path(s - 1).T))) * 180 / PI]); ok(`its way turns by at most ${f1(most(turn.map(q => q[1])))} degrees a letter`, most(turn.map(q => q[1])) < 9);
   ok('its frames: square, right-handed (B = T x N), and carried without a jump', all.every(s => { const { T, N: M, B } = N.path(s + .37); return near(v.dot(T, M), 0, 1e-9) && near(v.len(T), 1) && near(v.len(M), 1) && d(B, v.cross(T, M)) < 1e-9; }) && all.slice(1).every(s => v.dot(N.path(s).N, N.path(s - 1).N) > .98));
   const bend = (s, w = 5) => { const p = P(s - w), q = P(s), r = P(s + w), u = v.sub(q, p), k = v.sub(r, q), x = v.sub(r, p); return v.len(u) * v.len(k) * v.len(x) / (2 * v.len(v.cross(u, k)) || 1e-12); }, tight = (s0, s1) => least(all.filter(s => s >= s0 && s <= s1).map(s => bend(s)));
-  const B = [tight(-322, -272), tight(-261, -126), tight(-114, 44), tight(56, 190), tight(202, 300), tight(312, 398)];
+  const B = [tight(-322, -272), tight(-261, -126), tight(-114, 44), tight(56, 190), tight(202, 279), tight(291, b - 5)];
   ok(`no bend tighter than allowed: bare ${f1(B[2])} nm (60), on the spools ${f1(B[1])} and ${f1(B[3])} (4.2 the turn's own, the crystal's tightest kink 3.4), to the reader ${f1(B[4])} (17), beyond straight`, B[2] > 59.9 && B[1] > 3.3 && B[3] > 3.3 && B[4] > 17 && B[0] > 300 && B[5] > 300);
   // the spools, from the pose alone: the crystal's own middles stand where the thread runs
   const rot = (q, p) => { const u = [q[0], q[1], q[2]], c = v.cross(u, p); return v.add(v.add(p, c, 2 * q[3]), v.cross(u, c), 2); }, [R, L] = N.spools;
@@ -148,7 +148,7 @@ part('thread', () => {
       ok(`${name}: ${f1(abs(turns), 2)} turns (1.82), left-handed, ${f1(least(C.map(q => v.len(q))))} to ${f1(most(C.map(q => v.len(q))))} nm from its axis`, near(abs(turns), 1.82, .01) && turns * up < 0);
       const dn = v.norm(v.sub(S.at, P(s(0)))), t = N.path(s(0)).T, side = v.norm(v.sub(dn, v.mul(t, v.dot(dn, t)))), deg = S.back ? 78 : 145, w0 = [0, -cos(deg * PI / 180), sin(deg * PI / 180)], aim = v.norm(v.sub(w0, v.mul(t, v.dot(w0, t)))); ok(`${name}: its core turned ${abs(deg)} degrees from below to ${deg < 0 ? 'behind' : 'the front'} (within ${f1(Math.acos(min(1, v.dot(aim, side))) * 180 / PI)})`, v.dot(aim, side) > .998);
     }
-    const K = N.reader, way = all.filter(s => s >= 197 && s <= 283); ok(`the reader at (${K.at}): ${K.letters} letters from ${K.from}, the thread straight through it (${f1(least(all.map(s => d(P(s), K.at))), 3)} nm from its middle, letter ${K.middle})`, same(K.at, [-15, 6.5, -9]) && K.letters === 86 && K.from === 197 && d(P(K.middle), K.at) < .2 && K.s[0] === 197 + 86);
+    const K = N.reader, way = all.filter(s => s >= 197 && s <= 262); ok(`the reader at (${K.at}): ${K.letters} letters from ${K.from}, the thread straight through it (${f1(least(all.map(s => d(P(s), K.at))), 3)} nm from its middle, letter ${K.middle})`, same(K.at, [-0.75, 0, -19.4]) && K.letters === 65 && K.from === 197 && d(P(K.middle), K.at) < .2 && K.s[0] === 197 + 65);
     ok(`the way there keeps ${f1(least(way.map(s => v.len(P(s)))))} nm from the focus (9) and ${f1(least(way.filter(s => s > 214).map(s => least(all.filter(q => q >= -120 && q <= 50).map(q => d(P(s), P(q)))))))} from the bare thread`, least(way.map(s => v.len(P(s)))) >= 9);
     let self = [1e9]; for (let i = a; i <= b; i += 1) for (let j = i + 14; j <= b; j += 1) { const q = d(P2[i - a], P2[j - a]); if (q < self[0]) self = [q, i, j]; } ok(`the thread nowhere touches itself: nearest ${f1(self[0], 2)} nm (letters ${self[1]} and ${self[2]}; it is 2 thick)`, self[0] > 2.05);
     ok('all of it in the nucleus', all.every(s => v.len(v.sub(v.mul(P(s), 1e-9), PL.cell.nucleus.at)) < 4e-6));

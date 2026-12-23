@@ -54,7 +54,7 @@ void d3Body(inout Surf s, vec3 L) {
 }
 `;
 // The wheel: aKind.x 0 goes round with it, 1 to 15 hangs from that pin, 20 stands. A thin member never gets under two pixels wide: it is
-// widened to two, and what it covers too much goes into what lies behind it (the air, or the ground where you look down).
+// widened to two, and half of what it covers too much goes into what lies behind it (the air, or the ground where you look down): all of it, and the steel is a ghost.
 const PARK_WHEEL_MOVE = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float k = vKind.x, a = uT * 0.02464; vec2 h = vec2(0.0, 34.27), r = vec2(cos(a), sin(a));
   if (k < 0.5) { vec2 d = p.xy - h; p.xy = vec2(d.x * r.x - d.y * r.y, d.x * r.y + d.y * r.x) + h; n.xy = vec2(n.x * r.x - n.y * r.y, n.x * r.y + n.y * r.x); }
@@ -62,7 +62,7 @@ const PARK_WHEEL_MOVE = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, 
   mat3 A = mat3(uCI) * mat3(modelMatrix); vec3 c = (uCI * (modelMatrix * vec4(p, 1.0))).xyz, e = (uCI * vec4(cameraPosition, 1.0)).xyz - c;
   float t = (1.0 - vBake.z) * uThickMax, w = max(1.0 * abs((viewMatrix * (uRootW * vec4(c, 1.0))).z) / (t * length(A[0]) * uPx * projectionMatrix[1][1]), 1.0);
   p += n * t * (w > 7.0 ? -1.0 : w - 1.0); float o = 1.0 - 1.0 / w, d = smoothstep(0.02, 0.20, normalize(e).y);
-  vCol.rgb = mix(vCol.rgb, vec3(0.095, 0.112, 0.060), o * d); vBake.x = mix(vBake.x, 1.0, o); vBake.z = o * (1.0 - d);
+  vCol.rgb = mix(vCol.rgb, vec3(0.095, 0.112, 0.060), o * d); vBake.x = mix(vBake.x, 1.0, o); vBake.z = 0.55 * o * (1.0 - d);
 }`;
 // (the air takes half as much of it as of what else stands so far off, until the haze closes: it is the one landmark, a dark drawing on the sky)
 const PARK_WHEEL = 'void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x * 0.42, 1.0, smoothstep(0.6, 1.0, d3Hz.x)), 1.0, s.thin); s.thin = 0.0; }\n';
@@ -83,12 +83,18 @@ void d3Body(inout Surf s, vec3 L) {
 // the picture of leaves, for whatever has a body that asks for it (null until the files are in); the wind: how far a tree's top sways (m), its leaves, how lumpy
 D3.u.uLeaf = { get value() { return FORMS.has('tex', 'park.leaf') ? FORMS.tex('park.leaf') : null; } };
 D3.u.uWind = { value: new THREE.Vector4(.16, .035, .5, .05) };
-const parkGreen = (geo, wind, pic) => { const m = D3.mat('leaf', { geo, soft: 'whole', side: 'both', pull: true, crowd: true, move: PARK_LEAF_MOVE, body: PARK_LEAF, uniforms: Object.assign({ uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } }, wind ? { uWind: { value: new THREE.Vector4(...wind) } } : null, pic ? { uLeaf: { value: FORMS.tex(pic) } } : null) }); m.defines.D3_GROWN = 1; return m; };
+const parkGreen = (geo, wind, pic) => { const m = D3.mat('leaf', { geo, soft: 'whole', side: 'both', pull: true, crowd: true, move: PARK_LEAF_MOVE, body: PARK_LEAF, uniforms: Object.assign({ ...PARK_LIGHT, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } }, wind ? { uWind: { value: new THREE.Vector4(...wind) } } : null, pic ? { uLeaf: { value: FORMS.tex(pic) } } : null) }); m.defines.D3_GROWN = 1; return m; };
+// From far off the town stands in the light of the land round it and not in the mood's (cityLand and uFar, sets/city.js); so then does the park in it, or it is a patch of another evening:
+// the mood's three lights, each colour as much stronger or weaker as level ground takes it there, and that land's air before it (parkFar: how much of both; TONED: the town's photograph is by so much the warmer and the darker of the two), and from Z 2.95 down as they are
+const TONED = { x: .93, y: .86, z: .88 }, parkFar = Z => { const t = Math.min(1, Math.max(0, (Z - 2.95) / .5)); return t * t * (3 - 2 * t); }, parkLand = new THREE.Vector4();
+const parkLight = k => { const v = new THREE.Vector3(); return { get value() {
+  const D = D3.u, Z = D.uZ.value, w = parkFar(Z), c = D[k].value; if (!w || !FORMS.has('tex', 'earth.day')) return c; EARTH.level(Z, parkLand); const q = D.uKeyC.value, a = D.uFillA.value, b = D.uFillB.value, n = Math.min(1, Math.max(0, D.uKey.value.y * D.uWrap.value.x + D.uWrap.value.y)), to = i => c[i] * (1 + w * (TONED[i] * parkLand[i] / (q[i] * n + a[i] + b[i]) - 1)); return v.set(to('x'), to('y'), to('z')); } }; };
+const PARK_LIGHT = { uKeyC: parkLight('uKeyC'), uFillA: parkLight('uFillA'), uFillB: parkLight('uFillB'), uShare: { get value() { const Z = D3.u.uZ.value, w = parkFar(Z); return w && FORMS.has('tex', 'earth.day') ? w * EARTH.level(Z, parkLand).w : 0; } } };
 // What lies within 36 px of the focus is one fan to the foot (uPin: the foot, the radius squared; SPEC.md section 3): thousands of triangles under a pixel
 // were a ragged black hole there on the Quest 3. parkSet writes the radius of a part that says `pin`.
 const PARK_R = 36 / DIVE_PX, PARK_PIN = 'uniform highp vec4 uPin;\nvoid d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d.xz, d.xz) < uPin.w) p = uPin.xyz; }';
 // (P0's place: from 632 m west and 688 m north, 1640 by 1366.7 m: park-ground.mjs; P1 and P2 lie about the spot, `wide` metres)
-const parkLawn = (geo, name, wide, turf) => { const f = FORMS.tex('park.turf'), k = FORMS.tex('park.clover'); f.wrapS = f.wrapT = k.wrapS = k.wrapT = THREE.RepeatWrapping; return D3.mat('dry', { geo, pull: true, move: PARK_PIN, body: PARK_LAWN, uniforms: { uPin: { value: new THREE.Vector4(0, 0, 0, 0) }, uLawn: { value: FORMS.tex(name) }, uTurf: { value: f }, uTuft: { value: k }, uSpan: { value: name === 'P0' ? new THREE.Vector4(1 / 1640, 1 / 1366.667, 632 / 1640, 688 / 1366.667) : new THREE.Vector4(1 / wide, 1 / wide, .5, .5) }, uLie: { value: new THREE.Vector4(1 / 1.2, turf, .1, 0) } } }); };
+const parkLawn = (geo, name, wide, turf) => { const f = FORMS.tex('park.turf'), k = FORMS.tex('park.clover'); f.wrapS = f.wrapT = k.wrapS = k.wrapT = THREE.RepeatWrapping; return D3.mat('dry', { geo, pull: true, move: PARK_PIN, body: PARK_LAWN, uniforms: { ...PARK_LIGHT, uPin: { value: new THREE.Vector4(0, 0, 0, 0) }, uLawn: { value: FORMS.tex(name) }, uTurf: { value: f }, uTuft: { value: k }, uSpan: { value: name === 'P0' ? new THREE.Vector4(1 / 1640, 1 / 1366.667, 632 / 1640, 688 / 1366.667) : new THREE.Vector4(1 / wide, 1 / wide, .5, .5) }, uLie: { value: new THREE.Vector4(1 / 1.2, turf, .1, 0) } } }); };
 // a crowd as it lies in the file (in leaving order, each copy with its own window), on one level of its model
 // (some: which copies, by their distance from the spot in metres, [from, to); part: how much of the model each is)
 // (in slices: a yield after about a thousand copies)
@@ -153,11 +159,12 @@ SETS.park = function (K) {
       () => { const g = FORMS.geo('park.' + k); add({ name: 'ground', geo: g, pin: true, even: true, mat: parkLawn(g, 'P1', 512, 1), from: NEARER, to, melt: Z => [NEARER - Z, gone(Z)], slow: Z => (Z > 2.5 ? WIDE : 0), share, set: sward }); }]),
     function* () {   // (its levels melt into each other; each begins where a bar of it is two pixels wide)
       const [w, s] = [geoLocal(...PL.geo.wheel), geoLocal(...PL.geo.spot)], e = (w[0] - s[0]) * 1e3, n = (w[1] - s[1]) * 1e3, px = FORMS.stats('park.wheel').px, from = px.map(p => { let a = -.5, b = 5; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (wheelPx(m) >= .97 * p) a = m; else b = m; } return a; }); 
-      for (let i = px.length - 1; i >= 0; i--) { yield; const geo = FORMS.geo('park.wheel', i), end = i ? from[i - 1] : -9, last = i === px.length - 1; add({ name: 'wheel ' + i, model: 'park.wheel', level: i, size: ZF('wheel_h'), mid: ZF('wheel_h') / 2, at: [e, n, 0], turn: Math.PI - PL.geo.wheelAxle * Math.PI / 180, geo, mat: D3.mat('dry', { geo, gloss: true, pull: true, move: PARK_WHEEL_MOVE, body: PARK_WHEEL, uniforms: { uPx: { get value() { return D3.u.uPx.value; } } } }), to: OUT, on: Z => Z <= from[i] && Z > end - soon(Z), melt: Z => [last ? Infinity : from[i] - Z, i ? end - Z : -Infinity], share: Z => .02, rise: last ? Z => sm(from[i], from[i] - .12, Z) : undefined }); }
+      for (let i = px.length - 1; i >= 0; i--) { yield; const geo = FORMS.geo('park.wheel', i), end = i ? from[i - 1] : -9, last = i === px.length - 1; add({ name: 'wheel ' + i, model: 'park.wheel', level: i, size: ZF('wheel_h'), mid: ZF('wheel_h') / 2, at: [e, n, 0], turn: Math.PI - PL.geo.wheelAxle * Math.PI / 180, geo, mat: D3.mat('dry', { geo, gloss: true, pull: true, move: PARK_WHEEL_MOVE, body: PARK_WHEEL, uniforms: { ...PARK_LIGHT, uPx: { get value() { return D3.u.uPx.value; } } } }), to: OUT, on: Z => Z <= from[i] && Z > end - soon(Z), melt: Z => [last ? Infinity : from[i] - Z, i ? end - Z : -Infinity], share: Z => .02, rise: last ? Z => sm(from[i], from[i] - .12, Z) : undefined }); }
     },
     () => {   // the houses and the rides are one mesh and, once both stand, one draw; before and after that the rides are a part of their own (they come out of the ground at Z 2.48, once the city's coarse blocks are gone)
       const geo = FORMS.geo('park.houses'), big = 3 * FORMS.anchor('park.big'), fair = 3 * FORMS.anchor('park.fair'), all = geo.index.count, END = 1.3, LAST = .6, RIDE = 2.48, one = Z => Z <= RIDE - .2 && Z > END + soon(1), up = from => Z => sm(from, from - .15, Z);
-      add({ name: 'houses', geo, mat: parkLawn(geo, 'P1', 512, 0), from: 3.42, to: END, melt: Z => [3.42 - Z, END + soon(1) - Z], share: Z => .10 * sm(1.6, 2.4, Z), rise: up(3.42), count: Z => (Z > 3 ? big : one(Z) ? all : fair) });
+      // (they come in at a third of their height: a wall of no height at all shows as black and white dots along its roof)
+      add({ name: 'houses', geo, mat: parkLawn(geo, 'P1', 512, 0), from: 3.2, to: END, melt: Z => [3.2 - Z, END + soon(1) - Z], share: Z => .10 * sm(1.6, 2.4, Z), rise: Z => .35 + .65 * up(3.2)(Z), count: Z => (Z > 3 ? big : one(Z) ? all : fair) });
       const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(geo.index.array.slice(fair), 1)); g.userData = Object.assign({}, geo.userData, { tris: (all - fair) / 3 }); g.boundingSphere = geo.boundingSphere; g.name = 'park.rides';
       add({ name: 'rides', geo: g, mat: parkLawn(g, 'P1', 512, 0), from: RIDE, to: LAST, on: Z => !one(Z), melt: Z => [RIDE - Z, LAST + soon(1) - Z], share: .01, rise: up(RIDE) });
     },

@@ -37,8 +37,9 @@ SETS.helix = function (K) {
   return dnaSet(K, 'helix', {
     parts: () => [function* () {
       const U = { uWay: { value: rows() }, uWayN: { value: FORMS.anchor('dna.way').length / 8 }, uLetter: { value: new THREE.Matrix4().fromArray(HELIX_LETTERS.flatMap(h => [...D3.lin(h), 1])) } }, P = FORMS.stats('dna.turn').px;
-      // (a stretch's pieces come together, as the links' own pieces there go: dnaCarved)
-      const W = FORMS.crowd('dna.turns').pos, kind = s => (s < -130 ? 6 : s < 50 ? 1 : s < 180 ? 7 : s < PL.dna.reader.middle ? 2 : s < FORMS.anchor('dna.tail')[0] ? 4 : 5), c = yield* dnaCrowd('dna.turns', { size: 2.2, r: 4, order: 0, all: true, may: (i, l) => l || Math.abs(W[4 * i + 3] + 40) < 90, from: (i, l, p) => (l === P.length - 1 ? dnaCarved(kind(W[4 * i + 3])) : dnaFrom(p, 2.2, P[l])), mat: (l, geo) => dnaMat(geo, 'dry', HELIX_MOVE, HELIX_BODY, U) });
+      // (a stretch's pieces come together, as the links' own pieces there go: dnaCarved. They are near, so drawn first of all; but while they come in they are drawn after the band they
+      // take over from, else it is hidden by what one hardly sees yet and the thread stands black for a moment)
+      const W = FORMS.crowd('dna.turns').pos, kind = s => (s < -130 ? 6 : s < 50 ? 1 : s < 180 ? 7 : s < PL.dna.reader.middle ? 2 : s < FORMS.anchor('dna.tail')[0] ? 4 : 5), c = yield* dnaCrowd('dna.turns', { size: 2.2, r: 4, order: 0, over: 1.1, all: true, may: (i, l) => l || Math.abs(W[4 * i + 3] + 40) < 90, from: (i, l, p) => (l === P.length - 1 ? dnaCarved(kind(W[4 * i + 3])) : dnaFrom(p, 2.2, P[l])), mat: (l, geo) => dnaMat(geo, 'dry', HELIX_MOVE, HELIX_BODY, U) });
       return c;
     }],
     models: (Z, P) => { const px = wide(Z), Q = P[0].P; return [{ name: 'dna.turn', px, level: dnaLevel(px, Q, Q[Q.length - 1]), levels: Q.map((q, l) => ({ px: q, tris: FORMS.geo('dna.turn', l).userData.tris })), here: px >= Q[Q.length - 1] }]; },
