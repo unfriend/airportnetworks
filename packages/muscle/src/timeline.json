@@ -15,7 +15,7 @@
     { "key": "both", "name": "Both", "a": 458, "b": 503 },
     { "key": "next", "name": "Next", "a": 503, "b": 541 }
   ],
-  "start": { "arm_grip": 0, "arm_lift": 0, "arm_nerve": 0, "arm_run": 0, "cord_fire": 0, "cord_run": 0, "cord_unit": 0, "gap_open": 0, "gap_let": 0, "gap_land": 0, "gap_wave": 0, "sarco_in": 0, "sarco_ca": 0, "sarco_pull": 0, "sarco_gold": 0, "head_turns": 0, "head_all": 0, "heart_cells": 1, "heart_ghost": 0, "heart_cut": 0, "heart_gold": 0, "heart_home": 0, "arm_heart": 0, "arm_weak": 0, "arm_sites": 0, "arm_genes": 0, "stack_one": 0, "stack_two": 0, "stack_all": 0, "stack_turn": 0, "stack_gold": 0, "stack_seeds": 0, "stack_walk": 0, "stack_worn": 0, "stack_mod": 0, "stack_out": 0, "stack_field": 0, "stack_rope": 0, "twin_open": 0, "twin_pick": 0, "twin_heart": 0, "twin_shared": 0, "twin_links": 0, "twin_match": 0, "twin_gold": 0, "twin_part": 0, "arm_ropes": 0, "arm_give": 0, "heart_rate": 62 },
+  "start": { "arm_grip": 0, "arm_lift": 0, "arm_nerve": 0, "arm_run": 0, "cord_fire": 0, "cord_run": 0, "cord_unit": 0, "gap_open": 0, "gap_let": 0, "gap_land": 0, "gap_wave": 0, "sarco_in": 0, "sarco_near": 0, "sarco_ca": 0, "sarco_pull": 0, "sarco_gold": 0, "head_turns": 0, "head_all": 0, "heart_cells": 1, "heart_ghost": 0, "heart_cut": 0, "heart_gold": 0, "heart_home": 0, "arm_heart": 0, "arm_weak": 0, "arm_sites": 0, "arm_genes": 0, "stack_one": 0, "stack_two": 0, "stack_all": 0, "stack_turn": 0, "stack_gold": 0, "stack_seeds": 0, "stack_walk": 0, "stack_worn": 0, "stack_mod": 0, "stack_out": 0, "stack_field": 0, "stack_rope": 0, "twin_open": 0, "twin_pick": 0, "twin_heart": 0, "twin_shared": 0, "twin_links": 0, "twin_match": 0, "twin_gold": 0, "twin_part": 0, "arm_ropes": 0, "arm_give": 0, "heart_rate": 62 },
   "narration": {
     "about": "[seconds in the recording, story seconds], and where each chapter's words end: written by node tools/voice/narrate.mjs muscle.",
     "sync": [
@@ -100,10 +100,11 @@
     { "t": 113.7, "on": "panel", "what": "line", "line": "engine.title" },
     { "t": 114.3, "on": "camera", "what": "cam", "set": "sarco", "view": "fibre" },
     { "t": 115.4, "on": "panel", "what": "line", "line": "engine.ropes" },
-    { "t": 116, "on": "camera", "what": "cam", "set": "sarco", "view": "fibre" },
+    { "t": 115.2, "on": "camera", "what": "cam", "set": "sarco", "view": "fibre" },
     { "t": 116, "on": "sarco_in", "what": "ramp", "dur": 3, "from": 0, "to": 1 },
     { "t": 116, "on": "sound", "what": "cue", "name": "whoosh", "set": "sarco", "at": "fibre", "opt": { "dur": 3, "pitch": 0.8 }, "note": "into the fibre" },
-    { "t": 119, "on": "camera", "what": "cam", "set": "sarco", "view": "fibril" },
+    { "t": 118.2, "on": "camera", "what": "cam", "set": "sarco", "view": "fibril" },
+    { "t": 122.6, "on": "camera", "what": "cam", "set": "sarco", "view": "fibril" },
     { "t": 123, "on": "sarco_in", "what": "ramp", "dur": 3, "from": 1, "to": 2 },
     { "t": 123.6, "on": "panel", "what": "line", "line": "engine.stripe" },
     { "t": 123.8, "on": "camera", "what": "cam", "set": "sarco", "view": "stripe" },
@@ -121,6 +122,10 @@
     { "t": 147, "on": "sound", "what": "cue", "name": "ping", "set": "sarco", "at": "titin", "opt": { "gain": 0.3 }, "note": "the golden spring" },
     { "t": 148.9, "on": "sarco_pull", "what": "ramp", "dur": 2.4, "from": 0.1, "to": 0.75 },
     { "t": 152.1, "on": "sarco_pull", "what": "ramp", "dur": 2.4, "from": 0.75, "to": 0.15 },
+    { "t": 154.2, "on": "camera", "what": "cam", "set": "sarco", "view": "titin" },
+    { "t": 154.7, "on": "sarco_gold", "what": "ramp", "dur": 1.6, "from": 1, "to": 0 },
+    { "t": 154.7, "on": "sarco_near", "what": "ramp", "dur": 2.2, "from": 0, "to": 1 },
+    { "t": 156.4, "on": "camera", "what": "cam", "set": "sarco", "view": "thread" },
     { "t": 156.5, "on": "head", "what": "show", "dur": 1.1 },
     { "t": 157.1, "on": "camera", "what": "cam", "set": "head", "view": "one" },
     { "t": 157.1, "on": "sarco", "what": "hide", "dur": 1.1 },

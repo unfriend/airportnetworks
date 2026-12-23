@@ -54,7 +54,7 @@
     "engine.head.say": {"en":"And this is what does the pulling. It grips. It swings. It lets go, and it reaches for the next hold."},
     "engine.many": {"en":"One swing: 5 to 10 millionths of a millimetre."},
     "engine.many.say": {"en":"One swing moves the thread by a few millionths of a millimetre. That's next to nothing. But your arm has more of these little motors than the Milky Way has stars."},
-    "engine.credits": {"en":"Inside of the fibre drawn after electron microscopy (Janelia, mouse muscle, CC BY 4.0). Molecules: PDB 6KN8, 8ACT, 8EFE, 8EFH, 8EFI, 8G4L, 9YKN, 37PY; how the head reaches before it grips is posed. Slowed down."},
+    "engine.credits": {"en":"Cut end of the fibre: electron microscopy of a mouse muscle, OpenOrganelle (jrc_mus-skel-muscle-1), HHMI Janelia, CC BY 4.0, tinted and cut out; the rest drawn after it. Molecules: PDB 6KN8, 8ACT, 8EFE, 8EFH, 8EFI, 8G4L, 9YKN, 37PY; how the head reaches before it grips is posed. Slowed down."},
     "heart.title": {"en":"The other muscle"},
     "heart.cells": {"en":"Heart muscle: short, <b>branching</b> cells, joined end to end."},
     "heart.cells.say": {"en":"The very same engine is at work somewhere else. These cells are shorter. They branch, and they hold on to each other."},
