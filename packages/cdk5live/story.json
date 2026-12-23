@@ -15,7 +15,7 @@
   "loading": "Growing a neuron",
   "authors": "Christiane Hütter and the Menche lab (the map of CDK5); the H01 team (the nerve cells); FreeSurfer and the MNI (the brain); the Protein Data Bank (the shapes); the app's authors",
   "life": false,
-  "list": "hidden",
+  "list": "experiments",
   "minis": "minis.js",
   "icon": "cdk5live.neuron",
   "needs": 350,

@@ -14,7 +14,10 @@ the map and its diseases are yours to explore. It is the story *The switch that 
   landscape is turned as a whole and drawn 1.55 times larger, its outer shell 1.12 times.
 - **The nerve cells**: real ones, from the H01 volume of the human temporal cortex, release `proofread_104` (Shapson-Coe et
   al., *Science* 2024; CC BY 4.0). The one in the middle is cell 4873639924, a pyramidal cell of layer 3 with its real thorns.
-  Ours: the smoothing, the colours, the turn that sets its trunk upright, the filling of pits the tracing left in its body.
+  Ours: the smoothing, the colours, the turn that sets its trunk upright, the filling of pits the tracing left in its body, and
+  its mending: the tracing broke some branches, so 25 gaps of up to 34 micrometres are closed by a plain piece of branch, and
+  shreds too torn to be a branch are left out. Its 48 neighbours stand where they really stand; their bodies are the traced
+  ones, their branches run where the traced ones run and are about as thick, but are drawn round, without their thorns.
 - **The brain**: FreeSurfer's average cortex (fsaverage; Fischl et al. 1999, from TemplateFlow); the cerebellum and the stem
   from the MNI ICBM152 2009 average (Fonov et al.). An average of many people, no one's own. Ours: the folia, the vessels, and
   the two other states: *never folded* (the same surface left to flow flat) and *shrunken* (drawn towards the white matter).
@@ -24,11 +27,11 @@ the map and its diseases are yours to explore. It is the story *The switch that 
   2R9R; Hsp90 2CG9; 14-3-3 1QJB; pyruvate kinase 1T5A; ubiquitin 1UBQ; a neurotrophin pair with BDNF 1BND. The membrane
   proteins stand in the membrane as the OPM database places them.
 - **Drawn by hand, from what is known**: the synapse and the growth cone (sculpted; no one's own), p35's first part and its
-  tail of fat, the peptide, tau's loose thread, who stands where in the crowd, every colour.
+  tail of fat, the peptide, the RNA, tau's loose thread, who stands where in the crowd, every colour.
 - **Permission**: `packages/cdk5`'s for the map. The rest is open data with its source named.
   **For the owner to decide**: H01 is a published, openly licensed volume without any detail of the person, but the tissue
   came from someone's operation. The app's rule is *no patient data*; the story says no more than *a real human brain*. If
-  the rule means this too, `src/models/neuron.py` needs another cell (a mouse's from MICrONS would do) and chapter two two new
-  sentences.
+  the rule means this too, `src/models/neuron.py` needs another cell (a mouse's from MICrONS would do), and the second chapter
+  two new sentences.
 
 What is illustrative, and why it is still right: `src/README.md`. Its sources are `src/`.

@@ -29,6 +29,9 @@ headsets and phones and, with `--hi`, a finer one that only computers load (`LK.
 | `close.py` | `track*.bin`, `gene.bin` | the same |
 | `soft.py` | `synapse*.bin`, `cone*.bin` | nothing: sculpted |
 
+A `.bin` holds each mesh's corners as short numbers and its triangles' corners as steps from the newest one, 7 bits a byte
+(`kit.py` `steps_`, read by `LK.geo`): about a third of plain 32-bit numbers. `kit.slim(path)` writes an older file that way.
+
 They need Python with numpy, scipy, scikit-image, nibabel, gemmi, embreex, meshoptimizer and fast-simplification. The raw files stay
 outside the repository.
 
@@ -44,5 +47,17 @@ outside the repository.
   by NPAS4. The story says CDK5 *helps* or *is one of the hands*, never that it is the cause.
 - **Tangles.** CDK5 is one of several kinases that tag tau, and the panel says so. The filament is the core solved from
   a patient's brain in 2017 (5O3L), swept along its true twist; the ribs on it are its rungs, every second one drawn.
+- **The tag.** In chapter three CDK5, switched on, puts one phosphate on a loose protein that passes through its cleft; the
+  gold ball is far larger than a phosphate, there and on tau. p35 then falls apart into beads: the cell's proteasome breaks it
+  down, which is not shown.
+- **The nucleus.** CDK5 is in the healthy nucleus too, and p25 with it gathers in the cell body and the nucleus: the story
+  says *gather*, not that it only gets there when stuck. The RNA is one strand of about sixty links; a real one is far longer.
+- **The rails.** Thirteen rows, about 25 nanometres across (tubulin 6DPU), tau along their outside. How far apart they stand is ours.
+- **The growth cone.** Rails in the middle, thin fingers of actin at the rim, on a floor of older cells with their borders;
+  the sign is the semaphorin of the cells it turns from. What takes many minutes is shown in seconds.
+- **The map's names.** *Talk between nerve cells*, *defence against viruses* and *burning fat* stand at three of the map's own
+  knots, whose names in the authors' data are *regulation of synaptic transmission, glutamatergic*, *cellular response to type
+  I interferon* and *neutral lipid catabolic process*. In the close view of the landscape the proteins tied to no disease step
+  aside.
 - **Sizes.** Within a scene everything has one scale, except: rows of thin branches are never thinner than about a pixel, lamps
   are far larger than a protein, and in the brain and the cell a lamp stands for very many switches.
