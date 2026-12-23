@@ -48,7 +48,8 @@ skin's own tone: no line, no fringe of flakes), parted, with broad locks as swel
 jumper behind. Single locks along the forehead were tried twice and looked like teeth.
 
 **The skin** has its places: redder at the knees, elbows, heels, knuckles, nose and ears, paler on the belly, brown on forearms and
-shins; two slow clouds of tone more in the material (`BODY_SKIN`, body.js). Hairs are finer than a pixel at every distance the story has
+shins; two slow clouds of tone more in the material (`BODY_SKIN`, body.js). The red line between light and shade is taken back by 0.6
+(whole on cloth): full, the near arm was orange. Hairs are finer than a pixel at every distance the story has
 and are not drawn: on the shins they are a tone.
 
 **Illustrative.** The skin's and the clothes' colours, the hair, the breath. The breast bone, ribs and hip bones show as gentle

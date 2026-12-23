@@ -5090,7 +5090,7 @@ SETS.liver = function (K) {
   const OPENS = `
   if (uLift > 0.0) {
     float b = texture2D(uComb, w, 4.0).z;
-    highp float over = uPlane - vP.y - uLift * clamp(1.5 * b - 0.12 - 2.5 * length(c.xy), 0.0, 0.95); ${SOFT}
+    highp float over = uPlane - vP.y - uLift * clamp(1.1 * b + 0.10 - 2.5 * length(c.xy), 0.0, 0.95); ${SOFT}
   }`;
   const BODY = `uniform sampler2D uComb; uniform vec2 uNet; uniform float uLift; uniform vec3 uTone;
 void d3Body(inout Surf s, vec3 L) {
@@ -5109,7 +5109,7 @@ void d3Body(inout Surf s, vec3 L) {
     },
     update(S) {
       const Z = S.dz; mesh.visible = on(Z); if (!mesh.visible) return; const c = .2 * sm(-.70, -.95, Z) + .8 * sm(-1.10, -1.52, Z);
-      { const s = Math.pow(10, L - Z), top = s * (Rd - DC) - FLAT; N.uLift.value = Math.min(.8 * Math.max(0, top), .11 + .04 * sm(-1.6, -1.8, Z)); N.uRaise.value = .022 * sm(-1.38, -1.5, Z) / s; N.uPlane.value = FLAT + N.uLift.value + N.uRaise.value * s; }   // (past the cut's own edge it is never open: there is no ground)
+      { const s = Math.pow(10, L - Z), top = s * (Rd - DC) - FLAT; N.uLift.value = Math.min(.8 * Math.max(0, top), .11 + .04 * sm(-1.6, -1.8, Z)); N.uRaise.value = .034 * sm(-1.38, -1.5, Z) / s; N.uPlane.value = FLAT + N.uLift.value + N.uRaise.value * s + Math.min(.04, .3 * Math.max(0, top)); }   // (past the cut's own edge it is never open: there is no ground. .04: nor just inside it, or from the page one saw past the ground's far rim, a pale slit at Z -1.62)
       { const k = sm(-1.36, -1.6, Z); N.uTone.value.set(1 - .10 * k, 1 - .25 * k, 1 - .12 * k); }
       N.uNet.value.set(.45 * c + .75 * sm(-1.40, -1.56, Z), c); N.uDusk.value.set(sm(-1.35, -1.7, Z), .7, .3 + .7 * bodyOpen(Z));
     },
