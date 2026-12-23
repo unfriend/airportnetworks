@@ -59,7 +59,7 @@ function frame(now, xrFrame) {
   if (xr) xrUpdate(S);
   // (this story's own lines: the light's uniforms and the page's lens, engine/e2_scene.js; a headset is always drawn straight)
   lookFrame(tSet, xr);
-  LENS.aperture += ((APP.mode === 'explore' ? .28 : .6) - LENS.aperture) * .08;   // (by hand nothing far from the middle is lost to the blur)
+  LENS.aperture += ((APP.mode === 'explore' ? .16 : .30) - LENS.aperture) * .08;   // (by hand nothing far from the middle is lost to the blur)
   if (xr || !LENS.draw(GL.renderer, GL.scene, GL.camera, LOOK.focus, tSet)) GL.renderer.render(GL.scene, GL.camera);
   if (!xr) {
     GL.world.updateMatrixWorld(true);

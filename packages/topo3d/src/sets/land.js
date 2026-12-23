@@ -10,9 +10,10 @@
 //   land_rule  0 the true height, 1 heights on the poster's ruler (1.5 to 60 um, logarithmic: the tops' axis, sets/tops.js)
 //   land_bars  0 the islands' lives where they stand, 1 side by side on one axis (land_barA how much they show, land_spin turns them)
 //   land_line  the lines every 5 um
-const LAND_H = 140, LAND_SLOT = 3.4, LAND_DAY = [[1.35, 1.32, 1.28], [.40, .42, .46], [.30, .30, .32]], LAND_UM = 1 / 87, LAND_COL = ['#23c9c0', '#2f8fff', '#5b62ff', '#1fce8a', '#9a6bff', '#38c3f5'];
+const LAND_H = 140, LAND_SLOT = 3.4, LAND_DAY = [[1.35, 1.32, 1.28], [.40, .42, .46], [.30, .30, .32]], LAND_UM = 1 / 87, LAND_COL = ['#1fc7c0', '#2f8fff', '#5468ff', '#18b8a4', '#7f74ff', '#38c3f5'];
 // landOf(K, set, file, pre, H, UM): a land from a file's arrays (their names after pre), its head H, UM units a micrometre; its
 // meshes in one group (G) and tick(v): grow, r, lamp, isle, line, dry, gold, tree, top, rule, bars, barA, spin, dusk
+const LAND_KEYS = ['grow', 'r', 'lamp', 'isle', 'line', 'dry', 'gold', 'tree', 'top', 'rule', 'thin', 'bars', 'barA', 'spin', 'sweep'].map(k => [k, 'land_' + k]);
 function landOf(K, set, file, pre, H, UM) {
   const { clamp, lerp } = K, A = k => LK.array(file, pre + k), lo = H.lo, side = H.side, lox = lo[0], loz = lo[1], mx = lox + side / 2, mz = loz + side / 2;
   const site = A('site'), n = site.length / 2, count = A('count'), ring = A('ring'), rim = A('rim'), rimN = A('rimn'), joins = A('joins'), loops = A('loops'), sun = LK.V3(LK.file(file).sun);
@@ -76,6 +77,9 @@ vec2 wave(vec2 p, float t) { vec3 a = texture(uGr, vec3(p * .055 + t * vec2(.011
   // the light of an evening behind the land: what the water mirrors
   const SKYL = `vec3 heaven(vec3 d) { float u = max(d.y, 0.); vec3 c = mix(vec3(.62, .27, .21), vec3(.16, .13, .32), smoothstep(.0, .34, u)); c = mix(c, vec3(.020, .040, .14), smoothstep(.25, .95, u)); float s = max(dot(d, uKey), 0.); return c * (.55 + .45 * smoothstep(-.8, .6, dot(d.xz, uKey.xz))) + vec3(1.6, .75, .35) * pow(s, 9.) * .40; }
 `;
+  // what polished gold sees: a bright low sky all round, night above, the dark ground below
+  const GOLDL = `vec3 goldEnv(vec3 R) { float y = R.y; vec3 c = heaven(vec3(R.x, max(y, 0.) * .9 + .02, R.z)) * 1.75; float bar = smoothstep(.10, .22, y) * (1. - smoothstep(.34, .52, y)); c += vec3(.95, .80, .62) * bar * (.35 + .65 * smoothstep(-.4, .7, dot(normalize(R.xz + 1e-4), vec2(.62, .78)))) * .75; return mix(vec3(.040, .018, .016), c, smoothstep(-.22, .10, y)); }
+`;
   // the ground's noise, its level of detail given (so that it may be read inside a branch): nz(place, scale, what a pixel spans)
   const NOISE = `vec4 nz(vec3 p, float k, float fx) { return textureLod(uGr, p, log2(max(fx * k * 20., 1.))) - .5; }
 `;
@@ -92,7 +96,8 @@ void main() {
 #endif
   float fx = length(fwidth(vO.xz)), f2 = 1. - smoothstep(.5, 1.6, fx), f3 = 1. - smoothstep(.12, .45, fx); f3 *= 1. - smoothstep(1.5, 3., dep); vec4 n1 = nz(vec3(vO.xz * .021, h * .021 + .1), .021, fx), n2 = nz(vec3(vO.zx * .083 + .3, h * .083), .083, fx), n3 = vec4(0.); if (f3 > .01) n3 = nz(vec3(vO.xz * .31 + .7, h * .31), .31, fx);
   vec2 g = (nr.xy - .5) * 3. + n1.yz * .9 + n2.yz * 1.1 * f2 + n3.yz * .9 * f3; float lay = h + 2.2 * n1.x + .7 * n2.x + .25 * n3.x * f3;
-  vec3 alb = texture2D(uPic, uw).rgb; float px = fwidth(lay), hi = smoothstep(9., 20., h);
+  vec3 alb = texture2D(uPic, uw).rgb; alb = mix(alb, vec3(.62, .30, .42), smoothstep(-.02, .06, alb.b - alb.r) * smoothstep(2.6, 6., h) * uGrow);   // (a nucleus is not drawn out up a slope)
+  float px = fwidth(lay), hi = smoothstep(9., 20., h);
   // the ground: the slice's own colours turned to rock, in uneven layers; where the slice was empty, above, snow lies between the ribs
   { float t = lay / 1.9, b0 = fract(sin(floor(t) * 12.9898) * 43758.5453), b1 = fract(sin((floor(t) + 1.) * 12.9898) * 43758.5453), s = fract(t), soft = 1. - smoothstep(.35, 1.1, px / 1.9), bed = mix(.5, mix(b0, b1, smoothstep(.55, 1., s)), soft), rib = 0.;   // (the ribs run down the slope, and fan out as they climb)
     if (h > 4.) { vec2 dr = q / max(d, .001); float fa = f2 * (1. - smoothstep(3., 6., dep)), a1 = nz(vec3(dr * .42 + vS.xy * .013, h * .006), .42 / d, fx).x, a2 = nz(vec3(dr * 1.35 - vS.yx * .017, h * .016), 1.35 / d, fx).y, a3 = 0.; if (fa > .01) a3 = nz(vec3(dr * 3.9 + vS.xy * .031, h * .050), 3.9 / d, fx).z * fa; rib = smoothstep(-.10, .10, a1 * .75 + a2 * .75 + a3 * .55 + n1.w * .40 + n2.x * .22 * f2 + n3.x * .26 * f3 + (nr.z - .74) * .55 + .03); g += vec2(-dr.y, dr.x) * (a2 * 2.4 + a3 * 1.8) * smoothstep(4., 14., h); }
@@ -100,18 +105,18 @@ void main() {
   { float ph = fwidth(h), f = abs(fract(h / 5. + .5) - .5) * 5., l = 1. - smoothstep(.07, .07 + max(ph * 1.2, .06), f); l *= step(2.5, lay) * uLine * uGrow; alb *= 1. - .34 * l; }
   float sl = uGrow * mix(1., ${(LAND_H / 3.68888).toFixed(3)} / max(h, 1.5), uTall); vec3 No = normalize(vec3(-(dir.x + g.x * .85) * sl, 1., -(dir.y + g.y * .85) * sl)), N = normalize(normalMatrix * No), V = normalize(-vP); if (!gl_FrontFacing) N = -N;
   float ao = mix(1., nr.z, uGrow), kv = mix(1., inf.g, uGrow), band = exp(-max(h - uR, 0.) / .55) * step(.01, uR) * (1. - wet); alb *= 1. - .45 * band * uGrow;   // (wet just above the water)
-  float ca = 0.; if (dep > 0. && dep < 40.) { vec2 c = vO.xz * .21 + w * .5; float a = texture(uGr, vec3(c, uT * .05)).x, b = texture(uGr, vec3(c.yx * 1.37 + .3, uT * .041 + .5)).x; ca = pow(1. - clamp(abs(a - b) * 5., 0., 1.), 3.); }
-  vec3 c = lit(alb, N, V, vK, vY, ao, ao, kv * (1. + wet * (1.5 * ca * exp(-dep / 14.) - .25)), .0, mix(.10, .34, max(hi, band)) * uGrow);
+  float ca = 0.; if (dep > 0. && dep < 40.) { vec2 c = vO.xz * .105 + w * .35; float a = texture(uGr, vec3(c, uT * .05)).x, b = texture(uGr, vec3(c.yx * 1.37 + .3, uT * .041 + .5)).x; ca = pow(1. - clamp(abs(a - b) * 4., 0., 1.), 2.) * smoothstep(0., 2.5, dep); }
+  vec3 c = lit(alb, N, V, vK, vY, ao, ao, kv * (1. + wet * (1.0 * ca * exp(-dep / 14.) - .22)), .0, mix(.10, .34, max(hi, band)) * uGrow);
   // under water: each colour dies away on its own, and the lake's own light stands in it
   vec3 vo = normalize(vV); vec3 T = exp(-max(dep, 0.) * uGrow * (1. + 1. / max(.42, sqrt(1. - (1. - vo.y * vo.y) * .565))) * vec3(.125, .034, .026)); vec3 deep = vLk.rgb * (.030 + .085 * exp(-max(dep, 0.) * .10)) + vec3(.002, .006, .014);
   c = mix(c, c * T + deep * (1. - T.r), wet);
-  float gl = uLamp * (exp(-d * .42) * .85 + .07 * exp(-d * .12)); c += (mix(vec3(.10, .72, .66), vLk.rgb, uGrow) + .10) * gl * mix(.25, 1., uGrow) * (.35 + .9 * alb) * mix(vec3(1.), T, wet) * (1. + 1.4 * vLk.w * wet);
+  float gn = exp(-d * .62) * .95, gw = .10 * exp(-d * .16); c += ((mix(vec3(.10, .72, .66), vLk.rgb, uGrow) + .10) * gn + vec3(.24, .46, .62) * gw) * uLamp * mix(.25, 1., uGrow) * (.35 + .9 * alb) * mix(vec3(1.), T, wet) * (1. + 1.4 * vLk.w * wet);
   // an island: what the water has closed round
   float isl = smoothstep(.0, .35, uR - esc) * (1. - wet) * step(.05, uR) * uIsle; c += isl * vec3(1.0, .46, .10) * (.022 + 1.3 * exp(-(h - uR) / .55) + .20 * exp(-(h - uR) / 3.5) + .5 * exp(-(uR - esc) / .5) * exp(-(h - uR) / 6.)) * (.3 + .7 * alb);
   gl_FragColor = fin(dyed(c), 1.);
 }`;
   // an island's top in gold: the ground's own shape and folds, a mirror for the evening, a glow within
-  const GOLD_F = `uniform mat3 normalMatrix; uniform float uA; uniform vec3 uKey; uniform highp sampler3D uGr; varying vec3 vO, vK, vY, vP, vV; varying vec4 vLk; varying vec3 vS; ${HEAD}${LK.GLSL.FIN}${LK.GLSL.LIGHT}${SKYL}${NOISE}${RULE}
+  const GOLD_F = `uniform mat3 normalMatrix; uniform float uA; uniform vec3 uKey; uniform highp sampler3D uGr; varying vec3 vO, vK, vY, vP, vV; varying vec4 vLk; varying vec3 vS; ${HEAD}${LK.GLSL.FIN}${LK.GLSL.LIGHT}${SKYL}${GOLDL}${NOISE}${RULE}
 void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
@@ -121,27 +126,31 @@ void main() {
   float fx = length(fwidth(vO.xz)), f2 = 1. - smoothstep(.5, 1.6, fx); vec4 nr = texture2D(uNrm, uv), n2 = nz(vec3(vO.zx * .083 + .3, h * .083), .083, fx); float a2 = nz(vec3(dir * 1.35 - vS.yx * .017, h * .016), 1.35 / h, fx).y, a3 = nz(vec3(dir * 3.9 + vS.xy * .031, h * .050), 3.9 / h, fx).z * f2;
   vec2 g = (nr.xy - .5) * .9 + n2.yz * .55 * f2 + vec2(-dir.y, dir.x) * (a2 * 2.6 + a3 * .7) * smoothstep(4., 14., h); float sl = mix(1., ${(LAND_H / 3.68888).toFixed(3)} / max(h, 1.5), uTall);
   vec3 No = normalize(vec3(-(dir.x + g.x * .85) * sl, 1., -(dir.y + g.y * .85) * sl)), N = normalize(normalMatrix * No), V = normalize(-vP); if (!gl_FrontFacing) { N = -N; No = -No; } float ag = .55 + .5 * n2.x, ao = mix(nr.z, 1., .6);
-  vec3 c = lit(vec3(.95, .50, .13) * (.75 + .5 * ag), N, V, vK, vY, ao, ao, mix(inf.g, 1., .5), 0., .3), vw = normalize(vV), Rg = reflect(-vw, No); float fg = pow(1. - max(dot(N, V), 0.), 4.), th = max(dot(-vw, uKey), 0.); vec3 au = mix(vec3(1., .58, .20), vec3(1., .86, .62), fg) * (.80 + .3 * ag), env = mix(heaven(vec3(Rg.x, Rg.y * .5 + .30, Rg.z)), vec3(.40, .34, .26), .18) * 1.5 + uKeyC * .55 * pow(max(dot(Rg, uKey), 0.), 7.);
-  c = au * env * mix(.55, 1., nr.z) + c * .20 + vec3(1., .40, .085) * (.050 + .30 * th * th * th) + vec3(1., .62, .25) * 1.6 * exp(-up * 34.) * step(uGold, .999); gl_FragColor = fin(c, 1.);
+  vec3 c = lit(vec3(.95, .50, .13) * (.75 + .5 * ag), N, V, vK, vY, ao, ao, mix(inf.g, 1., .5), 0., .3), vw = normalize(vV), Rg = reflect(-vw, No); float fg = pow(1. - max(dot(N, V), 0.), 4.), th = max(dot(-vw, uKey), 0.); vec3 au = mix(vec3(1., .58, .20), vec3(1., .86, .62), fg) * (.80 + .3 * ag), env = goldEnv(Rg) + uKeyC * .55 * pow(max(dot(Rg, uKey), 0.), 9.);
+  c = au * env * mix(.55, 1., nr.z) + c * .14 + vec3(1., .40, .085) * (.030 + .26 * th * th * th) + vec3(1., .50, .13) * (1.5 * exp(-(h - inf.r * 50. - .42) / .55) + .10 * exp(-(h - inf.r * 50.) / 5.)) + vec3(1., .62, .25) * 1.6 * exp(-up * 34.) * step(uGold, .999); gl_FragColor = fin(c, 1.);
 }`;
   const WATER_F = `uniform mat3 normalMatrix; uniform float uA; uniform vec3 uKey; uniform highp sampler3D uGr; varying vec3 vO, vK, vY, vP, vV; varying vec4 vLk; varying vec3 vS; varying float vE; ${HEAD}${LK.GLSL.FIN}uniform vec3 uKeyC, uSkyC; ${WAVE}${SKYL}
 void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  float e = vE, fx = length(fwidth(vO.xz)); vec3 vo = normalize(vV); vec2 w = wave(vO.xz, uT) / (1. + 1.6 * fx * fx) * mix(.25, 1., smoothstep(0., 2.5, e)) * mix(.30, 1., smoothstep(.05, .5, vo.y)); vec3 N = normalize(vec3(w.x * .20, 1., w.y * .20)); float nv = max(dot(N, vo), .02), F = .02 + .98 * pow(1. - nv, 5.);
+  float e = vE, fx = length(fwidth(vO.xz)); vec3 vo = normalize(vV); vec2 w = wave(vO.xz, uT) / (1. + 1.6 * fx * fx) * mix(.25, 1., smoothstep(0., 2.5, e)) * mix(.30, 1., smoothstep(.05, .5, vo.y)); vec3 N = normalize(vec3(w.x * .20, 1., w.y * .20)); float nv = max(dot(N, vo), .02), F = .025 + .975 * pow(1. - nv, 3.7); { vec2 u = (vO.xz - uBox.xy) * uBox.z; vec2 q = min(u, 1. - u); F *= mix(.12, 1., smoothstep(.0, .085, min(q.x, q.y))); }
   vec3 R = reflect(-vo, N); R.y = abs(R.y); vec3 sk = heaven(R); float fl = length(R.xz) * uGrow - R.y;
   // the land in the mirror: a ray over ground that is nowhere steeper than one in one may go as far as it is above it
-  if (fl > .02 && F > .032) { vec3 far = sk; vec3 p = vec3(vO.x, uR, vO.z); float t = .4, g = 9.; bool on = false; for (int i = 0; i < TRACE; i++) { vec3 s = p + R * t; vec2 u = (s.xz - uBox.xy) * uBox.z; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) break; g = s.y - textureLod(uInf, u, 0.).b * 64.; if (g < .25 || (i == TRACE - 1 && g < 2.5)) { on = true; sk = textureLod(uPic, u, 3.).rgb * (uKeyC * .62 * textureLod(uInf, u, 1.).g + uSkyC * 1.1); break; } t += max(g / max(fl, .12), .35); } sk = mix(far, sk, smoothstep(.032, .046, F)); }
-  vec3 c = sk * F; float sp = max(dot(R, uKey), 0.); c += vec3(5.2, 2.9, 1.5) * pow(sp, 700.) * 2. * step(.0, vo.y);
-  float pw = fwidth(e), foam = 1. - smoothstep(.10, .10 + max(1.4 * pw, .16), e), in1 = exp(-e * 1.1) * .20; vec3 fo = mix(vec3(.50, .55, .62), vLk.rgb * 1.3 + .06, .5) * .62; float a = clamp(foam * .85 + in1, 0., 1.); a = min(a + vLk.w * .10, 1.);
+  if (fl > .02 && F > .05) { vec3 p = vec3(vO.x, uR, vO.z); vec2 bu = vec2(0.); float t = .4, best = 1e6, bt = 0.;   // (how near the ray passes, against how far it has come: the mirrored edge is soft)
+    for (int i = 0; i < TRACE; i++) { vec3 s = p + R * t; vec2 u = (s.xz - uBox.xy) * uBox.z; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) break; float g = s.y - textureLod(uInf, u, 0.).b * 64., k = g / (.7 + t * .09); if (k < best) { best = k; bu = u; bt = t; } if (g < 0.) break; t += max(g / max(fl, .12), .4 + t * .05); }
+    vec2 eb = min(bu, 1. - bu); float cov = (1. - smoothstep(-.1, 1., best)) * smoothstep(.0, .05, min(eb.x, eb.y)) * smoothstep(.05, .09, F); if (cov > .003) sk = mix(sk, textureLod(uPic, bu, 3. + bt * .02).rgb * (uKeyC * .50 * textureLod(uInf, bu, 2.).g + uSkyC * 1.1), cov * .92); }
+  vec3 c = sk * F; float sp = max(dot(R, uKey), 0.); c += vec3(5.2, 2.9, 1.5) * pow(sp, 700.) * 2. * step(.0, vo.y); { vec2 lw = textureLod(uGr, vec3(vO.xz * vec2(.016, .034) + uT * vec2(.004, .006), uT * .018), 1.).xy - .5, sw = textureLod(uGr, vec3(vO.xz * vec2(.060, .150) + uT * vec2(-.010, .014), uT * .03 + .5), 1.).xy - .5; lw = lw * .62 + sw * .20 / (1. + 3. * fx); vec3 N2 = normalize(vec3(lw.x, 1., lw.y)), R2 = reflect(-vo, N2); float q = max(dot(R2, normalize(vec3(-.16, .60, -.78))), 0.); c += vec3(1., .74, .62) * (.038 * smoothstep(.80, .99, q) + .095 * smoothstep(.955, .999, q)) * smoothstep(.1, 1.6, e) * (1. - .6 * smoothstep(16., 34., uR)); }
+  vec2 od = normalize(vO.xz - vS.xy + 1e-4); float pw = fwidth(e), foam = (1. - smoothstep(.03, .03 + max(1.3 * pw, .12), e)) * (.30 + .70 * smoothstep(-.10, .12, textureLod(uGr, vec3(vO.xz * .09, uT * .02), 0.).x - .5)) * (.35 + .65 * smoothstep(-.6, .7, dot(od, -normalize(uKey.xz)))), in1 = exp(-e * .9) * .07; vec3 fo = mix(vec3(.50, .55, .62), vLk.rgb * 1.3 + .06, .5) * .62; float a = clamp(foam * .60 + in1, 0., 1.); a = min(a + vLk.w * .10, 1.);
   c = c * (1. - a) + fo * a; gl_FragColor = vec4(fin(c, 1.).rgb, clamp(F + a, 0., 1.));
 }`;
   const add = (v, f, o = {}) => soft => { const m = LK.mat(set, v, f, U, { side: o.side, defines: Object.assign({}, o.def, soft ? { DISSOLVE: 1 } : {}) }); if (o.clear) { m.transparent = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquation = THREE.AddEquation; m.depthWrite = !!o.depth; } return m; };
   const land = LK.show(set, new THREE.Mesh(fan), add(VERT, LAND_F)), landT = pre ? new THREE.Group() : LK.show(set, new THREE.Mesh(fan), add(VERT, LAND_F, { def: { THIN: 1 } })), shell = pre ? new THREE.Group() : LK.show(set, new THREE.Mesh(caps()), add(VERT, GOLD_F, { side: THREE.DoubleSide })), water = LK.show(set, new THREE.Mesh(fan), add(VERT, WATER_F, { def: { WATER: 1, TRACE: 14 }, clear: true, depth: true })); land.name = 'land'; shell.name = 'tops'; water.name = 'water'; water.renderOrder = 2;
 
   // ---- the cut sides, of the ground and of the water ----
-  const BASE = 9, wall = (top) => { const p = [], s = [], i = []; let q = 0; for (let e = 0; e < rimN.length; e++) { for (let k = 0; k < rimN[e]; k++, q++) { const x = rim[6 * q], z = rim[6 * q + 1], d = rim[6 * q + 2], v = p.length / 4, w = [rim[6 * q + 4], rim[6 * q + 3], rim[6 * q + 5]]; p.push(x, z, d, 0, x, z, d, 1); s.push(...w, ...w); if (k) i.push(v - 2, v - 1, v, v - 1, v + 1, v); } } const g = new THREE.BufferGeometry(); g.setAttribute('aV', new THREE.BufferAttribute(new Float32Array(p), 4)); g.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(s), 3)); g.setIndex(i); return g; }, side4 = wall();
+  // the cut side turns gently: each corner's way out is its neighbours' too, as long as they look much the same way
+  const rimS = new Float32Array(rim.length / 6 * 2); { const m = rim.length / 6; for (let i = 0; i < m; i++) { let a = 0, b = 0; for (let j = 0; j < m; j++) { const e = Math.hypot(rim[6 * i] - rim[6 * j], rim[6 * i + 1] - rim[6 * j + 1]); if (e < 16 && rim[6 * i + 4] * rim[6 * j + 4] + rim[6 * i + 5] * rim[6 * j + 5] > .30) { const w = Math.exp(-e * e / 90); a += w * rim[6 * j + 4]; b += w * rim[6 * j + 5]; } } const l = Math.hypot(a, b) || 1; rimS[2 * i] = a / l; rimS[2 * i + 1] = b / l; } }
+  const BASE = 9, wall = (top) => { const p = [], s = [], i = []; let q = 0; for (let e = 0; e < rimN.length; e++) { for (let k = 0; k < rimN[e]; k++, q++) { const x = rim[6 * q], z = rim[6 * q + 1], d = rim[6 * q + 2], v = p.length / 4, w = [rimS[2 * q], rim[6 * q + 3], rimS[2 * q + 1]]; p.push(x, z, d, 0, x, z, d, 1); s.push(...w, ...w); if (k) i.push(v - 2, v - 1, v, v - 1, v + 1, v); } } const g = new THREE.BufferGeometry(); g.setAttribute('aV', new THREE.BufferAttribute(new Float32Array(p), 4)); g.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(s), 3)); g.setIndex(i); return g; }, side4 = wall();
   const SIDE_V = `attribute vec4 aV; attribute vec3 aS; uniform vec4 uBox; uniform vec2 uMid; uniform vec4 uLake[${n}]; uniform float uGrow, uR, uTall; uniform vec3 uKey; varying vec3 vO, vK, vY, vP, vN; varying vec3 vLk; varying float vD; ${RULE}
 void main() {
   float d = aV.z;
@@ -160,7 +169,7 @@ void main() {
 #endif
   vec3 N = normalize(vN), V = normalize(-vP); if (!gl_FrontFacing) N = -N; float h = vO.y, s = vO.x + vO.z;
 #ifdef WATER
-  if (vD >= uR) discard; float up = uR * uGrow - h, w = fwidth(h) * 1.5; float ray = texture(uGr, vec3(s * .030 + h * .012, uT * .014, .3)).x * texture(uGr, vec3(s * .085 - h * .02, uT * .021, .7)).x; vec3 c = mix(vLk, vec3(.10, .42, .50), .35) * (.018 + .13 * exp(-up * .13) + .85 * ray * exp(-up * .085)) + vec3(.002, .007, .017); c += (vLk + .15) * .42 * (1. - smoothstep(w, w * 2. + .12, up)); c += vec3(.55, .5, .7) * .06 * pow(1. - max(dot(N, V), 0.), 3.); float a = mix(.52, .90, 1. - exp(-up * .11)); gl_FragColor = vec4(fin(c, 1.).rgb * a, a);
+  if (vD >= uR || dot(normalize(vN), normalize(-vP)) < 0.) discard; float up = uR * uGrow - h, w = fwidth(h) * 1.5; float ray = .20 + .45 * smoothstep(.30, .75, texture(uGr, vec3(s * .010 + h * .0045, uT * .010, .3)).x) * (.6 + .4 * smoothstep(.30, .70, texture(uGr, vec3(s * .031 + h * .014, uT * .017, .7)).x)); vec3 c = mix(vLk, vec3(.10, .42, .50), .35) * (.018 + .13 * exp(-up * .13) + .46 * ray * exp(-up * .060)) + vec3(.002, .007, .017); c += (vLk + .15) * .42 * (1. - smoothstep(w, w * 2. + .12, up)); c += vec3(.55, .5, .7) * .06 * pow(1. - max(dot(N, V), 0.), 3.); float a = mix(.52, .90, 1. - exp(-up * .11)); gl_FragColor = vec4(fin(c, 1.).rgb * a, a);
 #else
   float lay = h + .9 * (texture(uGr, vec3(s * .010, h * .03, .3)).x - .5) + .3 * (texture(uGr, vec3(s * .06, h * .05, .6)).x - .5), px = fwidth(lay), t = lay / 1.25, b = fract(sin(floor(t) * 12.9898) * 43758.5453), k = abs(fract(t) - .5) * 2., soft = 1. - smoothstep(.5, 1.6, px / 1.25); vec4 g = texture(uGr, vec3(s * .05, h * .11, .2)) - .5;
   vec3 alb = mix(vec3(.16, .055, .095), mix(vec3(.50, .19, .28), vec3(.80, .60, .60), smoothstep(8., 30., h)), smoothstep(-8., 4., h)); alb *= 1. + soft * ((b - .5) * .34 + .10 * (smoothstep(0., .3, k) - 1.)) + .35 * g.x;
@@ -187,18 +196,18 @@ void main() {
   const strands = () => {
     // where a lake's bundle stands: it leans, all its life, from where it was made to where it joins the next; the great ones towards one
     // trunk, which stands where the cells are densest, beside the mountain
-    const SEG = 64, SD = 5, sg = .021, M = 160, hAt = u => 1.5 * Math.exp(u * 3.68888), uAt = h => clamp(Math.log(Math.max(h, 1.5) / 1.5) / 3.68888, 0, 1), pos = Array.from({ length: n }, () => new Float32Array(5 * (M + 1))), at0 = new Float32Array(2 * (n + nJ)), sum = new Float32Array(2 * (n + nJ));
-    let T = 0, best = -1; for (let i = 0; i < n; i++) { let c = 0; for (let j = 0; j < n; j++) c += Math.exp(-(Math.pow(site[2 * i] - site[2 * j], 2) + Math.pow(site[2 * i + 1] - site[2 * j + 1], 2)) / 1400); if (c > best) { best = c; T = i; } } trunk = at(site[2 * T], site[2 * T + 1], LAND_H * .9);
-    for (let q = 0; q < n + nJ; q++) { if (q < n) { sum.set([site[2 * q], site[2 * q + 1]], 2 * q); at0.set([site[2 * q], site[2 * q + 1]], 2 * q); } else { const [a, b] = kid[q]; for (let z = 0; z < 2; z++) { sum[2 * q + z] = sum[2 * a + z] + sum[2 * b + z]; const k = clamp((size[q] - 4) / (n * .55), 0, 1); at0[2 * q + z] = lerp(sum[2 * q + z] / size[q], site[2 * T + z], k * k * (3 - 2 * k)); } } }
+    const SEG = 64, SD = 5, sg = .036, M = 160, hAt = u => 1.5 * Math.exp(u * 3.68888), uAt = h => clamp(Math.log(Math.max(h, 1.5) / 1.5) / 3.68888, 0, 1), pos = Array.from({ length: n }, () => new Float32Array(5 * (M + 1))), at0 = new Float32Array(2 * (n + nJ)), sum = new Float32Array(2 * (n + nJ));
+    let T = 0, best = -1; for (let i = 0; i < n; i++) { let c = 0; for (let j = 0; j < n; j++) c += Math.exp(-(Math.pow(site[2 * i] - site[2 * j], 2) + Math.pow(site[2 * i + 1] - site[2 * j + 1], 2)) / 1400); if (c > best) { best = c; T = i; } } const TX = lerp(site[2 * T], mx, .35), TZ = lerp(site[2 * T + 1], mz, .35); trunk = at(TX, TZ, LAND_H * .9);
+    for (let q = 0; q < n + nJ; q++) { if (q < n) { sum.set([site[2 * q], site[2 * q + 1]], 2 * q); at0.set([site[2 * q], site[2 * q + 1]], 2 * q); } else { const [a, b] = kid[q]; for (let z = 0; z < 2; z++) { sum[2 * q + z] = sum[2 * a + z] + sum[2 * b + z]; const k = clamp((size[q] - 4) / (n * .55), 0, 1); at0[2 * q + z] = lerp(sum[2 * q + z] / size[q], z ? TZ : TX, k * k * (3 - 2 * k)); } } }
     for (let k = 0; k <= M; k++) {
       const u = k / M, h = k ? hAt(u) : 0, by = new Map(); for (let i = 0; i < n; i++) { let q = i; while (up[q] >= 0 && when[up[q]] <= h) q = up[q]; if (!by.has(q)) by.set(q, []); by.get(q).push(i); }
-      by.forEach((m, q) => { const p = up[q], u0 = q < n ? 0 : uAt(when[q]), u1 = p < 0 ? 1 : uAt(when[p]), e = p < 0 ? 0 : clamp((u - u0) / Math.max(u1 - u0, 1e-4), 0, 1), w1 = e * e * (3 - 2 * e) * .55 + e * .45, bx = lerp(at0[2 * q], p < 0 ? 0 : at0[2 * p], w1), bz = lerp(at0[2 * q + 1], p < 0 ? 0 : at0[2 * p + 1], w1);
+      by.forEach((m, q) => { const p = up[q], u0 = q < n ? 0 : uAt(when[q]), u1 = p < 0 ? 1 : uAt(when[p]), e = p < 0 ? 0 : clamp((u - u0) / Math.max(u1 - u0, 1e-4), 0, 1), w1 = e * e * (3 - 2 * e) * .8 + e * .2, bx = lerp(at0[2 * q], p < 0 ? 0 : at0[2 * p], w1), bz = lerp(at0[2 * q + 1], p < 0 ? 0 : at0[2 * p + 1], w1);
         let cx = 0, cz = 0; for (const i of m) { cx += site[2 * i]; cz += site[2 * i + 1]; } cx /= m.length; cz /= m.length; const R = .98 * Math.sqrt(m.length), l = m.map(i => [Math.hypot(site[2 * i] - cx, site[2 * i + 1] - cz), Math.atan2(site[2 * i + 1] - cz, site[2 * i] - cx), i]).sort((a, b) => a[0] - b[0]), c = hue[col[q]];
-        l.forEach(([d, a, i], j) => { const rr = m.length > 1 ? R * Math.sqrt((j + .5) / m.length) : 0, w = a + u * 3.4; pos[i].set([bx + rr * Math.cos(w), bz + rr * Math.sin(w), ...c], 5 * k); }); });
+        l.forEach(([d, a, i], j) => { const rr = m.length > 1 ? R * Math.sqrt((j + .5) / m.length) * (1 - .82 * K.smooth((u - .66) / .32)) : 0, w = a + u * 3.4; pos[i].set([bx + rr * Math.cos(w), bz + rr * Math.sin(w), ...c], 5 * k); }); });
     }
     const P = new Float32Array(n * (SEG + 1) * SD * 4), Nn = new Float32Array(n * (SEG + 1) * SD * 3), Cc = new Float32Array(n * (SEG + 1) * SD * 3), I = new Uint32Array(n * SEG * SD * 6), W = 9; let v = 0, o = 0;
     for (let i = 0; i < n; i++) {
-      const at5 = u => { const x = u * M, out = [0, 0, 0, 0, 0]; let t = 0; for (let j = -W; j <= W; j++) { const k = clamp(Math.round(x) + j, 0, M), g = Math.exp(-.5 * Math.pow((Math.round(x) + j - x) / M / sg, 2)); t += g; for (let z = 0; z < 5; z++) out[z] += g * pos[i][5 * k + z]; } return [out[0] / t, out[1] / t, out[2] / t, out[3] / t, out[4] / t]; }, U0 = .015, U1 = .84 + .14 * ((i * .618) % 1);
+      const at5 = u => { const x = u * M, out = [0, 0, 0, 0, 0]; let t = 0; for (let j = -W; j <= W; j++) { const k = clamp(Math.round(x) + j, 0, M), g = Math.exp(-.5 * Math.pow((Math.round(x) + j - x) / M / sg, 2)); t += g; for (let z = 0; z < 5; z++) out[z] += g * pos[i][5 * k + z]; } return [out[0] / t, out[1] / t, out[2] / t, out[3] / t, out[4] / t]; }, U0 = .015, U1 = .90 + .09 * ((i * .618) % 1);
       for (let k = 0; k <= SEG; k++) {
         const u = lerp(U0, U1, k / SEG), p = at5(u), q = at5(Math.min(1, u + .012)), pr = at5(Math.max(0, u - .012)); let tx = q[0] - pr[0], ty = .024 * LAND_H, tz = q[1] - pr[1]; const l = Math.hypot(tx, ty, tz); tx /= l; ty /= l; tz /= l; let ax = ty, ay = -tx, az = 0; const m = Math.hypot(ax, ay) || 1; ax /= m; ay /= m; const bx = ty * az - tz * ay, by = tz * ax - tx * az, bz = tx * ay - ty * ax;
         for (let j = 0; j < SD; j++) { const a = j / SD * 6.28319, c = Math.cos(a), d = Math.sin(a); P.set([p[0], u, p[1], (i * .618) % 1], 4 * v); Nn.set([ax * c + bx * d, ay * c + by * d, az * c + bz * d], 3 * v); Cc.set(p.slice(2), 3 * v); P[4 * v + 3] += k === SEG ? 2 : k === SEG - 1 ? 1 : 0; if (k) { const e = v - SD, f = j === SD - 1 ? v - SD + 1 : v + 1; I.set([e, v, f - SD, f - SD, v, f], o); o += 6; } v++; }
@@ -213,7 +222,7 @@ void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  if (vT > 0.) discard; vec3 N = normalize(vN), V = normalize(-vP); if (!gl_FrontFacing) N = -N; float p = exp(-pow((vF - .5) * 16., 2.)); vec3 c = lit(vC * .75 + .06, N, V, vK, vY, .8, .8, 1., .4, .65) + vC * (.16 + p * 1.3 + 2.6 * exp(vT * 60.) * step(vH, .82)) + vec3(.5) * exp(vT * 120.) * step(vH, .82); c *= mix(1., .16, smoothstep(.72, .97, vH)); gl_FragColor = fin(c, 1.); }`;
+  if (vT > 0.) discard; vec3 N = normalize(vN), V = normalize(-vP); if (!gl_FrontFacing) N = -N; float p = exp(-pow((vF - .5) * 6., 2.)); vec3 c = lit(vC * .75 + .06, N, V, vK, vY, .8, .8, 1., .4, .65) + vC * (.16 + p * .55 + 2.6 * exp(vT * 60.) * step(vH, .82)) + vec3(.5) * exp(vT * 120.) * step(vH, .82); c *= mix(1., .16, smoothstep(.72, .97, vH)); gl_FragColor = fin(c, 1.); }`;
   let tree = null;
 
   // ---- the islands' lives: a golden bar each, from its birth to its end; then side by side on one axis, turning ----
@@ -233,18 +242,43 @@ void main() {
   vec3 p = vec3(e.x * ri, mix(y0, y1, aV.y) + aV.z * be, e.y * ri), n = vec3(e.x * aN.x - e.y * aN.z, aN.y, e.y * aN.x + e.x * aN.z); vec4 mv = modelViewMatrix * vec4(p * uBox.w, 1.); gl_Position = projectionMatrix * mv;
   vO = n; vP = mv.xyz; vN = normalMatrix * n; vV = transpose(mat3(modelViewMatrix)) * -mv.xyz; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vA = vec3(aV.w, sw, iW.z);
 }`;
-  const BAR_F = `uniform mat3 normalMatrix; uniform float uA; uniform vec3 uKey; varying vec3 vN, vO, vP, vK, vY, vV, vA; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}${SKYL}
+  const BAR_F = `uniform mat3 normalMatrix; uniform float uA; uniform vec3 uKey; varying vec3 vN, vO, vP, vK, vY, vV, vA; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}${SKYL}${GOLDL}
 void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
   vec3 No = normalize(vO), N = normalize(vN), V = normalize(-vP), vw = normalize(vV), Rg = reflect(-vw, No); float fg = pow(1. - max(dot(N, V), 0.), 4.), str = 1. + .16 * vA.y * sin(vA.x * 25.13 + vA.z * 6.3) * sin(vA.x * 69.1 + vA.z * 17.);   // (a turning ring keeps faint streaks)
-  vec3 au = mix(vec3(1., .60, .17), vec3(1., .84, .50), fg), env = mix(heaven(vec3(Rg.x, Rg.y * .5 + .30, Rg.z)), vec3(.34, .30, .24), .45) * 1.45 + uKeyC * .75 * pow(max(dot(Rg, uKey), 0.), 9.);
-  vec3 c = au * env * str + lit(vec3(.95, .50, .13), N, V, vK, vY, 1., 1., 1., 0., .3) * .30 + vec3(1., .46, .09) * .10; gl_FragColor = fin(c, 1.); }`;
+  vec3 au = mix(vec3(1., .60, .17), vec3(1., .84, .50), fg), env = goldEnv(Rg) + uKeyC * .45 * pow(max(dot(Rg, uKey), 0.), 12.);
+  vec3 c = au * env * str * .92 + lit(vec3(.95, .50, .13), N, V, vK, vY, 1., 1., 1., 0., .3) * .16 + vec3(1., .46, .09) * .035; gl_FragColor = fin(c, 1.); }`;
+  // under the threads: the slice itself, in the dark; and the water's level as a sheet that climbs past them
+  const PLAN_V = `uniform vec4 uBox; uniform float uTop, uGold; varying vec2 vQ; varying vec3 vP, vN; void main() { vQ = position.xz * uBox.z + .5;
+#ifdef LEVEL
+  float y = (uTop < .999 ? uTop : uGold) * ${LAND_H.toFixed(1)};
+#else
+  float y = -.6;
+#endif
+  vec4 mv = modelViewMatrix * vec4(vec3(position.x, y, position.z) * uBox.w, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * vec3(0., 1., 0.); }`;
+  const PLAN_F = `uniform sampler2D uPic; uniform float uA, uPlan, uTop, uGold; uniform vec4 uBox; varying vec2 vQ; varying vec3 vP, vN; ${LK.GLSL.FIN}
+void main() {
+  vec2 e2 = min(vQ, 1. - vQ); float e = min(e2.x, e2.y);
+#ifdef LEVEL
+  float up = uTop < .999 ? uTop : uGold, on = smoothstep(0., .05, up) * (1. - smoothstep(.93, .995, up)) * uPlan * uA, um = e / uBox.z, w = fwidth(um), F = pow(1. - abs(dot(normalize(vN), normalize(-vP))), 4.), ln = 1. - smoothstep(.7, .7 + max(1.5 * w, .3), um), a = (.045 + .10 * F + .10 * exp(-um * .22)) * on;
+#ifdef EDGE
+  ln = 1.; a = .85 * on; if (a < .02) discard;
+#else
+  ln = 0.;
+#endif
+  gl_FragColor = vec4(fin(mix(vec3(.05, .30, .33), vec3(.30, .95, .90), ln), 1.).rgb * a, a);
+#else
+  vec3 p = texture2D(uPic, vQ).rgb; float hole = smoothstep(.78, .90, min(p.r, p.g)), a = smoothstep(0., .07, e) * uPlan * uA; vec3 c = mix(p * vec3(.20, .165, .25), vec3(.012, .010, .024), hole); gl_FragColor = vec4(fin(c, 1.).rgb * a, a);
+#endif
+}`;
+  U.uPlan = { value: 0 }; const planG = new THREE.PlaneGeometry(side, side).rotateX(-Math.PI / 2), planM = def => () => { const m = LK.mat(set, PLAN_V, PLAN_F, U, { side: THREE.DoubleSide, defines: def }); m.transparent = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquation = THREE.AddEquation; m.depthWrite = false; return m; };
+  const plan = pre ? new THREE.Group() : LK.show(set, new THREE.Mesh(planG), planM({})), level = pre ? new THREE.Group() : LK.show(set, new THREE.Mesh(planG), planM({ LEVEL: 1 })), frameG = (() => { const h = side / 2, w = h - .9, p = [[-h, -h], [h, -h], [h, h], [-h, h], [-w, -w], [w, -w], [w, w], [-w, w]].flatMap(q => [q[0], 0, q[1]]), i = []; for (let k = 0; k < 4; k++) { const q = (k + 1) % 4; i.push(k, k + 4, q, q, k + 4, q + 4); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setIndex(i); return g; })(), edge = pre ? new THREE.Group() : LK.show(set, new THREE.Mesh(frameG), soft => { const m = planM({ LEVEL: 1, EDGE: 1 })(soft); m.depthWrite = true; return m; }); edge.name = 'level edge'; edge.renderOrder = 5; plan.name = 'plan'; plan.renderOrder = -3; level.name = 'level'; level.renderOrder = 4;
   const bars = LK.show(set, new THREE.Mesh(barG), add(BAR_V, BAR_F)); bars.name = 'lives';
   if (!pre) { tree = LK.show(set, new THREE.Mesh(strands()), add(TREE_V, TREE_F, { side: THREE.DoubleSide })); tree.name = 'threads'; }
 
-  const big = (() => { let b = 0; for (let i = 0; i < loops.length / 4; i++) if (loops[4 * i + 1] - loops[4 * i] > loops[4 * b + 1] - loops[4 * b]) b = i; return b; })(), G = new THREE.Group(); G.add(land, landT, shell, water, cut, cutW, lamps, bars); if (tree) G.add(tree); set.group.add(G);
+  const big = (() => { let b = 0; for (let i = 0; i < loops.length / 4; i++) if (loops[4 * i + 1] - loops[4 * i] > loops[4 * b + 1] - loops[4 * b]) b = i; return b; })(), G = new THREE.Group(); G.add(land, landT, shell, water, cut, cutW, lamps, bars, plan, level, edge); if (tree) G.add(tree); set.group.add(G);
   // (a flat slice lies in even, neutral light; as the land grows, evening comes)
   const mix3 = (u, a, b, k) => u.value.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)), DAY = LAND_DAY, EVE = [[2.75, 1.44, .78], [.115, .150, .345], [.105, .050, .085]];
   return {
@@ -252,7 +286,7 @@ void main() {
     mountain: at(loops[4 * big + 2], loops[4 * big + 3], loops[4 * big + 1]), crown: at(loops[4 * big + 2], loops[4 * big + 3], LAND_H * Math.log(loops[4 * big + 1] / 1.5) / 3.68888), trunk, top: at(mx, mz, 60), left: at(lox, mz, 14),
     tick(v) {
       const g = clamp(v.grow, 0, 1), r = Math.max(0, v.r), dry = v.dry > .5;
-      U.uGrow.value = g; mix3(U.uKeyC, DAY[0], EVE[0], g); mix3(U.uSkyC, DAY[1], EVE[1], g); mix3(U.uGndC, DAY[2], EVE[2], g); BACK.want = Math.max(BACK.want, g * v.dusk * (1 - .86 * (v.thin || 0))); U.uR.value = r; U.uLamp.value = v.lamp; U.uIsle.value = v.isle; U.uLine.value = v.line; U.uGold.value = v.gold; U.uTall.value = v.rule || 0; U.uTop.value = v.top; U.uBars.value = v.bars || 0; U.uBarA.value = v.barA || 0; U.uSpin.value = v.spin || 0; U.uSweep.value = v.sweep || 0; U.uThin.value = v.thin || 0; U.uLive.value = 1 - (v.barA || 0); dye(r);
+      U.uGrow.value = g; mix3(U.uKeyC, DAY[0], EVE[0], g); mix3(U.uSkyC, DAY[1], EVE[1], g); mix3(U.uGndC, DAY[2], EVE[2], g); BACK.want = Math.max(BACK.want, g * v.dusk * (1 - .86 * (v.thin || 0))); U.uR.value = r; U.uLamp.value = v.lamp; U.uIsle.value = v.isle; U.uLine.value = v.line; U.uGold.value = v.gold; U.uTall.value = v.rule || 0; U.uTop.value = v.top; U.uBars.value = v.bars || 0; U.uBarA.value = v.barA || 0; U.uSpin.value = v.spin || 0; U.uSweep.value = v.sweep || 0; U.uThin.value = v.thin || 0; U.uPlan.value = clamp((v.thin || 0) * 1.6 - .5, 0, 1) * clamp(1 - (v.sweep || 0) * 1.4, 0, 1); plan.visible = U.uPlan.value > .01; level.visible = plan.visible && !(v.barA > .01) && ((v.top > .001 && v.top < .999) || (v.gold > .001 && v.gold < .999)); edge.visible = level.visible; U.uLive.value = 1 - (v.barA || 0); dye(r);
       land.visible = !dry && !(v.thin > 0); landT.visible = v.thin > 0 && v.thin < .985; cut.visible = !dry && !(v.thin > 0); shell.visible = dry && v.gold > .01 && !(v.barA > .99); bars.visible = v.barA > .001; water.visible = r > .02 && !dry; cutW.visible = water.visible && g > .05; if (tree) tree.visible = v.tree > .5 && v.top > .03; lamps.visible = v.lamp > .01;
     },
   };
@@ -261,9 +295,9 @@ SETS.land = function (K) {
   const set = K.newSet('land'), L = landOf(K, set, 'land', '', LK.file('land'), LAND_UM), v = {};
   return Object.assign(set, {
     params: { land_a: 0, land_grow: 0, land_r: 0, land_lamp: 1, land_isle: 1, land_dry: 0, land_thin: 0, land_gold: 0, land_tree: 0, land_top: 0, land_rule: 0, land_bars: 0, land_barA: 0, land_spin: 0, land_sweep: 0, land_line: 0 }, land: L,
-    update(S) { for (const k of ['grow', 'r', 'lamp', 'isle', 'line', 'dry', 'gold', 'tree', 'top', 'rule', 'thin', 'bars', 'barA', 'spin', 'sweep']) v[k] = S['land_' + k]; v.dusk = S.land_a; L.tick(v); },
+    update(S) { for (let i = 0; i < LAND_KEYS.length; i++) v[LAND_KEYS[i][0]] = S[LAND_KEYS[i][1]]; v.dusk = S.land_a; L.tick(v); },
     anchors: { mountain: L.mountain, crown: L.crown, trunk: L.trunk, crowd: [-.62, .10, -.34], top: L.top, left: L.left },
-    cam: { default: [-18, 34, 3.6, 0, .10, 0], whole: [-18, 36, 4.3, 0, .06, 0], flat: [0, 62, 3.4, 0, 0, 0], low: [-28, 18, 2.75, -.06, .20, -.10], close: [-30, 40, 1.45, -.62, .08, -.34], over: [8, 58, 3.4, 0, .05, 0], tower: [-24, 13, 4.1, 0, .66, 0], bars: [-20, 9, 3.6, 0, .86, 0], lake: [30, 14, 2.5, -.1, .18, -.1] },
+    cam: { default: [-18, 34, 3.6, 0, .10, 0], whole: [-18, 36, 4.3, 0, .06, 0], flat: [0, 62, 3.4, 0, 0, 0], low: [-28, 18, 2.75, -.06, .20, -.10], close: [-30, 40, 1.45, -.62, .08, -.34], over: [8, 58, 3.4, 0, .05, 0], tower: [-24, 15, 4.1, 0, .66, 0], base: [-22, 27, 3.7, 0, .30, 0], bars: [-20, 11, 3.2, 0, .86, 0], lake: [30, 14, 2.5, -.1, .18, -.1], last: [-26, 15, 1.75, L.crown[0], .44, L.crown[2]] },
     controls: [{ key: 'look', label: 'Show', options: [['land', 'Land and water'], ['lives', 'Threads and gold']] }, { key: 'view', label: 'View', options: [['whole', 'Whole'], ['low', 'Low'], ['over', 'From above']] }],
     explore(c) { return { land_grow: 1, land_line: 1 }; },
     // a ray (world) to the ground or the water, whichever it meets first: walked over the land in steps, then halved

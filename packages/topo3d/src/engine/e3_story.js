@@ -19,6 +19,7 @@ const NARROW = { block: { default: 1.2 },  land: { default: 1.15 }, slice: { def
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
 
 // the numbers the story quotes, all topocyte's: read or counted from its stored ones at the load (sets/data.js), none typed into the text
+LIN.add('tops_fall');   // (seconds since the first top fell: they pass at an even pace)
 const FACTS = (() => {
   const D = TDATA.D, S = TDATA.slide, lab = D.labels, held = D.h1.held, right = lab.filter((v, i) => v === held[i]).length, f2 = v => v.toFixed(2), sh = (a, b) => TDATA.share(1, a, b), red = [0, 0], ly = [0, 0], iL = S.types.indexOf('Lymphocytes'); for (let i = 0; i < S.n; i++) { const v = S.lo50[i]; if (v !== v) continue; const k = v > 0 ? 0 : 1; red[k]++; if (S.type[i] === iL) ly[k]++; }
   const big = D.patch.loop;

@@ -290,7 +290,7 @@ const BACK = { on: null, want: 0, dusk: { value: 0 }, make(scene) {
 void main() {
   vec3 d = normalize(vD); float h = d.y * .5 + .5, s = max(dot(d, uSun), 0.), az = .5 + .5 * dot(normalize(d.xz + 1e-4), normalize(uSun.xz)); vec3 c = mix(vec3(.0050, .0055, .0120), vec3(.0095, .0125, .0260), smoothstep(.15, .8, h));
   float u = d.y + .17; vec3 e = mix(vec3(.330, .108, .092), vec3(.120, .044, .104), smoothstep(.0, .10, u)); e = mix(e, vec3(.026, .026, .082), smoothstep(.07, .27, u)); e = mix(e, vec3(.0055, .0085, .030), smoothstep(.20, .72, u)); e = mix(vec3(.0095, .0070, .0190), e, smoothstep(-.24, .0, u));
-  e *= mix(.26, .95, az * az); e += vec3(.62, .22, .10) * pow(s, 14.) * .34 + vec3(.9, .42, .18) * pow(s, 90.) * .30;
+  e *= mix(.44, .95, az * az); e += vec3(.62, .22, .10) * pow(s, 14.) * .34 + vec3(.9, .42, .18) * pow(s, 90.) * .30;
   // a few thin clouds, long and low, lit from under the horizon
   if (uDusk > .01) { vec3 q = vec3(d.x, d.y * 6.5, d.z); float n = texture(uGr, q * .11 + vec3(.2, .0, .6)).x * .60 + texture(uGr, q * .29 + .4).y * .28 + texture(uGr, q * .83).z * .14, k = smoothstep(.53, .72, n) * smoothstep(-.17, -.04, d.y) * (1. - smoothstep(.16, .52, d.y)); e = mix(e, mix(vec3(.46, .160, .105), vec3(.085, .042, .085), smoothstep(-.05, .30, d.y)) * mix(.24, 1.15, az * az) * (1. + .8 * smoothstep(.60, .53, n)), k * .62); }
   c = mix(c, e, uDusk); c += (grid(gl_FragCoord.xy) - .5) * .0012; gl_FragColor = fin(c, 1.); }` });

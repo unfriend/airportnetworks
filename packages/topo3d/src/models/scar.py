@@ -16,7 +16,7 @@ def soften(p):
 
 if __name__ == '__main__':
     D = json.load(open(sys.argv[1])); s = D['slide']; pts = np.stack([s['x'], s['y']], 1).astype(float); side = float(s['side']); e = s['e']['cell']; r = np.random.default_rng(3); a = np.arange(10) / 10 * 2 * np.pi
-    d = np.linalg.norm(pts - pts[e], axis=1); near = d < 170; count, ring = [], []; S = paint.Section(s, seed=5, grain=.6)
+    d = np.linalg.norm(pts - pts[e], axis=1); near = d < 170; count, ring = [], []; S = paint.Section(s, seed=5, grain=.6, part=1.)
     for i, poly in enumerate(L.regions(pts, 0, side)):
         R = 1.02 * paint.REACH[S.k[i]] if S.k[i] != paint.RBC else 4.2; p = pts[i]
         for k in range(10): n = np.array([np.cos(a[k]), np.sin(a[k])]); poly = L.clip(poly, p + n * R * r.uniform(.92, 1.04), n)
@@ -24,7 +24,7 @@ if __name__ == '__main__':
         keep = np.linalg.norm(poly - np.roll(poly, 1, 0), axis=1) > (.5 if near[i] else 1.4); poly = poly[keep] if keep.sum() >= 4 else poly
         c = poly.mean(0); g = .45 / max(np.linalg.norm(poly - c, axis=1).mean(), 1); poly = c + (poly - c) * (1 - g); count.append(len(poly)); ring.append(poly)
     ring = np.concatenate(ring); print('corners', len(ring), 'triangles', 5 * len(ring))
-    A, _, full = S.paint(0, 0, side, 2048); sn = 240.0; c = pts[e]; S2 = paint.Section(dict(s, x=pts[near][:, 0], y=pts[near][:, 1], type=np.array(s['type'])[near]), seed=5); B, _, _ = S2.paint(c[0] - sn / 2, c[1] - sn / 2, sn, 1400)
+    A, _, full = S.paint(0, 0, side, 2048); sn = 240.0; c = pts[e]; S2 = paint.Section(dict(s, x=pts[near][:, 0], y=pts[near][:, 1], type=np.array(s['type'])[near]), seed=5, part=1.); B, _, _ = S2.paint(c[0] - sn / 2, c[1] - sn / 2, sn, 1400)
     # the one cell's own land: the slide's land, cut out along the borders of the cells within 50 um (as topocyte cuts them out of
     # the slide's triangulation: worked out from the 28 cells alone, one island more would come up at the rim). The slide's cells
     # are stored in steps of .1 um, so its bars can be off by half of that

@@ -34,10 +34,10 @@ void main() {
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
   if (vO.w > .5 && uLift > .001) discard;
-  vec3 N = normalize(vN), V = normalize(-vP); vec2 a = vO.xy * uAt.w, b = (vO.xy - uAt.xy) * uAt.z; vec3 pic = texture2D(uPic, a).rgb; vec2 e = smoothstep(vec2(.5), vec2(.42), abs(b - .5)); pic = mix(pic, texture2D(uNear, clamp(b, 0., 1.)).rgb, e.x * e.y); float lum = dot(pic, vec3(.35, .5, .15));
-  float down = vS.w - vO.z, foot = exp(-max(down - 1.6, 0.) * .10); vec3 c1 = tint(vS.x) * (.42 + .75 * lum); vec3 alb = mix(pic * vec3(.90, .80, .84), c1, vS.y * .92); alb = mix(mix(vec3(.24, .07, .10), alb * .45, vS.y), alb, max(foot, uLit * .8));
+  vec3 N = normalize(vN), V = normalize(-vP); vec2 a = vO.xy * uAt.w, b = (vO.xy - uAt.xy) * uAt.z; vec3 pic = texture2D(uPic, a).rgb; vec2 e = smoothstep(vec2(.5), vec2(.42), abs(b - .5)); pic = mix(pic, texture2D(uNear, clamp(b, 0., 1.)).rgb, e.x * e.y); pic = mix(pic, vec3(.66, .32, .46), smoothstep(.66, .84, min(pic.r, pic.g))); float lum = dot(pic, vec3(.35, .5, .15)); pic = pow(pic, vec3(1. + .22 * uLit));   // (no glass at a pebble's edge)
+  float down = vS.w - vO.z, foot = exp(-max(down - 1.6, 0.) * .10); vec3 c1 = tint(vS.x) * (.42 + .75 * lum); vec3 alb = mix(mix(vec3(.46, .15, .23), pic * vec3(.96, .90, .92), smoothstep(4.5, 1.4, down)), c1, vS.y * .92); alb = mix(mix(vec3(.24, .07, .10), alb * .45, vS.y), alb, max(foot, uLit * .8));
   float ao = mix(.18, 1., max(foot, uLit * .7)); vec3 c = lit(alb, N, V, vK, vY, ao, ao, mix(.45, 1., foot), 0., .22);
-  float s = abs(vS.x); c += vS.y * mix(.25, 1., foot) * (vS.x > 0. ? mix(vec3(.95, .050, .030), vec3(1., .13, .035), smoothstep(12., 19., s)) : vec3(.030, .20, .95)) * (.62 * pow(smoothstep(1.5, 18., s), 1.25) + .06 * smoothstep(0., 5., s)) * (.40 + 1.1 * lum); c += mix(vec3(.9, .8, .75), c1 * 2.2, .5) * vS.z * .8 * foot; c += alb * uLit * .26 * vec3(1., .96, .94); c *= 1. - uDim * .72; c *= mix(1., mix(.11, 1.2, vPk.x), uPk.w); c += vPk.y * vec3(.55, .50, .45) * (.25 + .75 * pow(1. - max(dot(N, V), 0.), 2.)) * foot; gl_FragColor = fin(c, 1.);
+  float s = abs(vS.x); c += vS.y * mix(.25, 1., foot) * (vS.x > 0. ? mix(vec3(.95, .050, .030), vec3(1., .13, .035), smoothstep(12., 19., s)) : vec3(.030, .20, .95)) * (.62 * pow(smoothstep(1.5, 18., s), 1.25) + .06 * smoothstep(0., 5., s)) * (.40 + 1.1 * lum); c += mix(vec3(.30, .20, .19), c1 * 2.8, .75) * vS.z * .8 * foot; c += alb * uLit * .75 * vec3(1., .97, .94) * mix(.35, 1., foot); c *= 1. - uDim * .72; c *= mix(1., mix(.11, 1.2, vPk.x), uPk.w); c += vPk.y * vec3(.55, .50, .45) * (.25 + .75 * pow(1. - max(dot(N, V), 0.), 2.)) * foot; gl_FragColor = fin(c, 1.);
 }`;
   const mesh = LK.show(set, new THREE.Mesh(g), soft => LK.mat(set, VERT, FRAG, U, { defines: soft ? { DISSOLVE: 1 } : {} })); mesh.name = 'pebbles';
   // the glass it lies on
@@ -48,19 +48,20 @@ void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  vec2 e = min(vQ, 1. - vQ); gl_FragColor = fin(mix(vec3(.010, .010, .014), vec3(.86, .87, .90) * (.72 + .28 * smoothstep(0., .25, min(e.x, e.y))), uLit), 1.); }`, U, { defines: soft ? { DISSOLVE: 1 } : {} })); lamp.position.y = -33.5 * UM; lamp.name = 'light under it';
+  vec2 e = min(vQ, 1. - vQ); gl_FragColor = fin(mix(vec3(.010, .010, .014), vec3(1.62, 1.59, 1.52) * (.80 + .20 * smoothstep(0., .25, min(e.x, e.y))), uLit), 1.); }`, U, { defines: soft ? { DISSOLVE: 1 } : {} })); lamp.position.y = -33.5 * UM; lamp.name = 'light under it';
   // the piece, and the light in the hole it came from
   const land = landOf(K, set, 'scar', 'o_', H.o, SCAR_K), v2 = { lamp: 0, isle: 1, dry: 0, gold: 0, tree: 0, top: 0 }, home = [(land.mid[0] - side / 2) * UM, 6.5 * UM, (land.mid[1] - side / 2) * UM], s0 = UM / SCAR_K, st = k => k * k * (3 - 2 * k);
   const spot = i => [(site[2 * i] - side / 2) * UM, (12 + 1.9 * clamp((U.u100.value > .5 ? lo100 : lo50)[i] || 0, -16, 20) * U.uAll.value + (Math.round(pickd) === i ? 26 : 0)) * UM, (site[2 * i + 1] - side / 2) * UM]; let pickd = -1;
   return Object.assign(set, {
     params: { scar_a: 0, scar_pick: -1, scar_peb: 0, scar_lift: 0, scar_grow: 0, scar_r: 0, scar_line: 0, scar_one: 0, scar_all: 0, scar_high: 1, scar_100: 0, scar_dim: 0 }, land,
     update(S) {
+      BACK.want = Math.max(BACK.want, .22 * S.scar_a);
       const l = clamp(S.scar_lift, 0, 1), up = st(clamp(l * 1.25, 0, 1)), ac = st(clamp(l * 1.4 - .4, 0, 1)), k = Math.exp(lerp(Math.log(s0), 0, st(l)));
       U.uAll.value = S.scar_all; U.uHigh.value = S.scar_high; U.uPeb.value = S.scar_peb; U.uLift.value = l; U.u100.value = S.scar_100; U.uDim.value = S.scar_dim; pickd = S.scar_pick; const pi = Math.round(pickd); if (pi >= 0) U.uPk.value.set(site[2 * pi], site[2 * pi + 1], S.scar_100 > .5 ? 100 : 50, 1); else U.uPk.value.w = 0; U.uLit.value = clamp(1 - S.scar_dim * 1.5, 0, 1) * clamp(1 - S.scar_all * 5, 0, 1); land.G.visible = l > .001; land.G.scale.setScalar(k); land.G.position.set(lerp(home[0], SCAR_AT[0], ac), lerp(home[1], SCAR_AT[1], up), lerp(home[2], SCAR_AT[2], ac));
       v2.grow = S.scar_grow; v2.r = S.scar_r; v2.line = S.scar_line; v2.lamp = S.scar_grow; v2.dusk = 0; land.U.uDye.value.set(1, .10, .035, .62 * S.scar_one); if (land.G.visible) land.tick(v2);
     },
     anchors: { middle: [0, .1, 0], cell: [(C[0] - side / 2) * UM, .06, (C[1] - side / 2) * UM], piece: [SCAR_AT[0], SCAR_AT[1] + .55, SCAR_AT[2]], front: [0, .05, side * UM / 2] },
-    cam: { default: [-10, 38, 4.2, 0, .10, 0], whole: [-20, 50, 3.5, 0, .05, 0], map: [-20, 52, 3.45, 0, .08, 0], top: [0, 78, 3.7, 0, 0, 0], near: [-14, 40, 1.6, (C[0] - side / 2) * UM, .05, (C[1] - side / 2) * UM], piece: [-14, 32, 2.15, 0, .84, .28], low: [-32, 16, 3.3, 0, .10, .1] },
+    cam: { default: [-10, 42, 3.9, 0, .06, 0], start: [-34, 25, 2.5, .10, .02, .10], whole: [-20, 50, 3.5, 0, .05, 0], map: [-20, 52, 3.45, 0, .08, 0], top: [0, 78, 3.7, 0, 0, 0], near: [-14, 40, 1.6, (C[0] - side / 2) * UM, .05, (C[1] - side / 2) * UM], piece: [-14, 32, 2.15, 0, .84, .28], low: [-32, 16, 3.3, 0, .10, .1] },
     controls: [{ key: 'show', label: 'Show', options: [['score', 'Every cell\'s score'], ['slice', 'The slice']] }, { key: 'delta', label: 'Looking as far as', options: [['50', '50 µm'], ['100', '100 µm']] }, { key: 'view', label: 'View', options: [['whole', 'Whole'], ['low', 'Low'], ['top', 'From above']] }],
     explore(c) { return { scar_all: c.show === 'score' ? 1 : 0, scar_100: c.delta === '100' ? 1 : 0 }; },
     // a ray (world) to the cell whose own region it meets, on the plane of the pebbles' tops
