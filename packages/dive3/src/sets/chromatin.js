@@ -88,7 +88,7 @@ function dnaFrom(p, size, px, top = -5.4, end = -8.45) {
 const dnaTill = (p, r, k = 1) => { const d = (Math.hypot(...p) - r) / k; let a = -6, b = -8.5; if (d < dnaOut(b) * dnaUnit(b)) return -99; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (dnaOut(m) * dnaUnit(m) < d) b = m; else a = m; } return b; };
 // the Z from which the thread is carved out (helix.js) in place of a picture on a band, by its kind (the anchor dna.links): 1 the bare stretch, 2 the gene's
 // way to the reader, 4 on from there, to the left, 5 from the last bead to the left spool, 6 round that one, 7 round the right
-const DNA_WHERE = { 1: [0, 0, 0], 2: PL.dna.reader.at, 4: [-36, 2, -27], 5: [-42, -2, 0], 6: PL.dna.spools[1].at, 7: PL.dna.spools[0].at }, dnaCarved = kind => dnaFrom(DNA_WHERE[kind], 2.2, FORMS.stats('dna.turn').px[3] * (kind === 4 ? 1.9 : kind === 5 ? 1.6 : 1));
+const DNA_WHERE = { 1: [0, 0, 0], 2: PL.dna.reader.at, 4: [-36, 2, -27], 5: [-42, -2, 0], 6: PL.dna.spools[1].at, 7: PL.dna.spools[0].at }, dnaCarved = kind => dnaFrom(DNA_WHERE[kind], 2.2, FORMS.stats('dna.turn').px[2] * (kind === 4 ? 1.9 : kind === 5 ? 1.6 : 1));
 // copies of one geometry that come and go: src the geometry, items [[number, from, to], ..], at: { name: [items a copy, fill(n, item) ->
 // numbers, type, normalised] }. The card is given one run of them, from the first that is there to the last, so they lie in chapters: a
 // chapter's list begins with those that are there when it opens, the soonest gone first, then those that come while it lasts, as they
@@ -120,10 +120,10 @@ const dnaSum = L => { let draws = 0, tris = 0; for (const l of L) if (l.q.visibl
 const dnaPart = (L, more) => ({ meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L), ...more });
 // a crowd whose every copy takes the level its own size on the screen asks for. crowd: its name; o { size (nm), r (nm, its half
 // height), mat(level, geo), may(copy, level) -> false where a copy never takes that level, from(copy, level, p) -> the Z it takes it at,
-// all: the coarsest too says where it grows from (aFrom), so one program draws them all; order; over: how much later it is drawn while it melts over }
+// till(copy) -> the Z at which something else has taken its place; all: the coarsest too says where it grows from (aFrom), so one program draws them all; order; over: how much later it is drawn while it melts over }
 function* dnaCrowd(name, o) {
   const c = FORMS.crowd(name), L = [], P = FORMS.stats(c.of).px, last = P.length - 1, four = (a, i) => a.subarray(4 * i, 4 * i + 4), W = [];
-  for (let i = 0; i < c.n; i++) { if (i % 8 === 7) yield; const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]]; W.push({ s: P.map((px, l) => (o.may && !o.may(i, l) ? -99 : o.from ? o.from(i, l, p) : dnaFrom(p, o.size, px))), out: dnaTill(p, o.r) }); }
+  for (let i = 0; i < c.n; i++) { if (i % 8 === 7) yield; const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]]; W.push({ s: P.map((px, l) => (o.may && !o.may(i, l) ? -99 : o.from ? o.from(i, l, p) : dnaFrom(p, o.size, px))), out: Math.max(dnaTill(p, o.r), o.till ? o.till(i) : -99) }); }
   for (let l = 0; l <= last; l++) {
     const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
     yield; const r = yield* dnaRuns(`${name} ${l}`, FORMS.geo(c.of, l), I, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]] }, g => { const m = o.mat(l, g); if (l < last || o.all) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, (o.order || 0) + .01 * (last - l), o.over); if (r) L.push(r);
@@ -194,7 +194,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   b = t.x > t.y ? vec3(1.0 - t.x, t.x - t.y, t.y) : vec3(1.0 - t.y, t.y - t.x, t.x); float lo = min(b.x, min(b.y, b.z)); if (b.x <= lo) { A = i + m; b.x = b.y; } else if (b.z <= lo) { B = i + m; b.z = b.y; }
   vAB = vec4(cardAt(A, P), cardAt(B, P)); vUv = vec2(smoothstep(0.2, 0.8, (b.z - lo) / max(b.x + b.z - 2.0 * lo, 1e-3)), smoothstep(7.45, 7.65, -uZ));
   p = P * f * (${DNA_CARD.half.toFixed(1)} * smoothstep(0.0, 0.3, iWin.x - uZ)); n = d * f; vTa = dnaWay(d3Turn(q, r * f)); vTb = dnaWay(d3Turn(q, u * f));   // (it swells out of the thread as it comes)
-  vCol.rgb = vec3(${_dc(DNA_CREAM)}) * iTint.rgb * iTint.rgb; vBake.x = 1.0; dnaAir(at.xyz, iTint.a < 0.75 ? ${DNA_DEEP.toFixed(2)} : 1.0); dnaTone(vec3(0.0), vAir.z); dnaToned(); p *= dnaPull(at.xyz);
+  vCol.rgb = vec3(${_dc(DNA_CREAM)}) * iTint.rgb * iTint.rgb; vBake.x = 1.0; dnaAir(at.xyz, iTint.a < 0.75 ? ${DNA_DEEP.toFixed(2)} : 1.0); vAir.z = max(vAir.z, uAir.w); dnaTone(vec3(0.0), vAir.z); dnaToned();   // (at the end the nearest too has gone over into the dusk by half: large and in clear air its hollows would be black)
+  p *= dnaPull(at.xyz);
 }`;
 const DNA_CARDF = `uniform sampler2D uBead; varying vec3 vTa, vTb; varying vec4 vAB; ${DNA_FILL}
 void d3Body(inout Surf s, vec3 L) { vec4 b = mix(texture2D(uBead, vAB.xy, 0.5), texture2D(uBead, vAB.zw, 0.5), vUv.x);
