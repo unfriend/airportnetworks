@@ -5,9 +5,10 @@ import { CLOTH, TOP, GROUND } from './picnic-place.mjs';
 
 export const MAP = 2048, REPEAT = 256, TURNED = 148 / 256;   // (TURNED: how far the tartan of the reverse is moved on, so that its lines never run on into those beside it: sets/blanket.js) // mm across the picture of the light; one repeat of the tartan (MAP / REPEAT is whole)
 const Q = Math.SQRT1_2, PALE = lin('#ecdcc0');
-// the tartan, mm from the middle of one repeat, the same both ways: wine in the middle, navy bars with a cream line, thin lines
+// the tartan, mm from the middle of one repeat, the same both ways: wine in the middle, navy bars with a cream line, thin lines (the pale ones a good
+// 7 mm wide and soft at their sides: at 4 mm they were hairs of a pixel from two metres on, and crawled)
 const RED = lin('#862c26'), WINE = lin('#551a1f'), CREAM = lin('#d8c6a2'), NAVY = lin('#1f2c4c');
-const band = x => { const d = Math.abs(((x / REPEAT + 0.25) % 1 + 1) % 1 - 0.5) * REPEAT, e = (a, b) => smooth(a - 0.7, a + 0.7, d) * (1 - smooth(b - 0.7, b + 0.7, d)); let c = RED; c = mix3(c, WINE, e(-9, 12)); c = mix3(c, NAVY, e(32, 62)); c = mix3(c, CREAM, e(44.5, 49.5)); c = mix3(c, CREAM, e(82, 86)); c = mix3(c, NAVY, e(97, 108)); return c; };
+const band = x => { const d = Math.abs(((x / REPEAT + 0.25) % 1 + 1) % 1 - 0.5) * REPEAT, e = (a, b, w = 0.7) => smooth(a - w, a + w, d) * (1 - smooth(b - w, b + w, d)); let c = RED; c = mix3(c, WINE, e(-9, 12)); c = mix3(c, NAVY, e(32, 62)); c = mix3(c, CREAM, 0.94 * e(43.6, 50.4, 1.5)); c = mix3(c, CREAM, 0.74 * e(80.8, 87.2, 1.8)); c = mix3(c, NAVY, e(97, 108)); return c; };
 // the wool's picture, one repeat: a twill of 104 yarns each way, two over and two under, every yarn round, twisted and hairy
 const YARN = REPEAT / 104;
 export const wool = (n => (x, z) => {
@@ -59,23 +60,26 @@ export function fineCloth(F, c, cell = 15) {
 export const worth = c => (p, N, i, m) => { const e = m.pig[i], hid = c.g.under(p[0], p[1]) < 14 && m.kind[4 * i] === 0; return hid ? 0.02 : (e < 3 ? 12 : e < 9 ? 6 : e < 26 ? 1.8 : 1) * (m.kind[4 * i] === 1 && e > 20 && p[2] < TOP ? 0.15 : 1); };
 
 // ---- the fringe: a tassel starts in the hem, goes on past the edge as the cloth does and falls until it lies on what is
-// under it; it leans as it likes, in pairs that find each other. detail 0: a knot, a twisted strand, a tip frayed in three; 1: flat strands; 2: teeth of several -----
+// under it; it leans as it likes, in pairs that find each other. detail 0: a knot, a twisted strand, a tip frayed in three. From where one is under three pixels
+// wide (1, 2) it is one band of wool with a ragged end: strands of a pixel crawl -----
 export function fringe(F, c, detail = 0) {
   let x0 = 0; const r = rng(c.seed + 5), n = c.n, parts = [], pos = [], nrm = [], col = [], tan = [], uv = [], own = [], tones = [], tone = [], idx = [], put = (p, N, k, t, u = 0, v = 0) => { own.push(x0); tone.push(tones[tones.length - 1]); pos.push(...p); nrm.push(...N); col.push(...k); tan.push(...t); uv.push(u, v); return pos.length / 3 - 1; };
   // what is under a place of P: the wool, on the turned corner or beside the edge, else the grass
   const floor = (p, x, y) => { const X = p[0] + c.x / 2, Y = p[1] + c.y / 2; return X > 6 && Y > 6 && X < c.x - 6 && Y < c.y - 6 ? c.top(p[0], p[1]) : GROUND + 7 + 0.35 * (c.g.high(p[0], p[1]) + 2); };
-  for (const far of [0, 1]) for (let k = 0; k < c.tassels; k++) {
+  if (detail) for (const far of [0, 1]) {
+    const N = detail === 1 ? 44 : 8, row = []; tones.push(0.74); for (let k = 0; k <= N; k++) {
+      x0 = 3 + k / N * (c.x - 6); const L = c.fringe * (0.80 + 0.22 * (k % 2 ? 1 : -1) * (0.5 + 0.5 * n(k / 3, far * 9, 4)) + 0.14 * n(k / 2, 5 + far * 7, 2)), co = mix3(mix3(band(x0), RED, 0.25), CREAM, 0.05), lean = 0.35 * n(k / 5, far * 9, 2);
+      row.push([0, 0.5, 1].map(u => { const s = u * L, p = c.place(clamp(x0 + s * lean, 1, c.x - 1), far ? c.y - 3 + s : 3 - s), low = floor(p) + 3.4; if (u) p[2] = Math.max(low, p[2] - 0.012 * Math.max(0, s - 4) ** 1.8); return put(p, norm([0, (far ? 1 : -1) * 0.35 * u, 1]), mul(co, tones[tones.length - 1]), [0, far ? 1 : -1, 0], u, 0.5); }));
+    }
+    for (let k = 0; k < N; k++) for (let j = 0; j < 2; j++) { const [a, b, d, e] = [row[k][j], row[k + 1][j], row[k][j + 1], row[k + 1][j + 1]]; idx.push(a, b, e, a, e, d); }
+  }
+  for (const far of detail ? [] : [0, 1]) for (let k = 0; k < c.tassels; k++) {
     x0 = 6 + (k + 0.5 + 0.34 * (r() - 0.5)) * (c.x - 12) / c.tassels; const L = c.fringe * (0.86 + 0.30 * r()), lean = (r() - 0.5) * 0.30 + 0.60 * n(k / 11, far * 9, 2), bend = (r() - 0.5) * 0.8 + (k % 2 ? -1 : 1) * (0.05 + 0.38 * r()) * smooth(-0.1, 0.3, n(k / 5, 3 + far * 7, 6)), W = [], phase = r() * TAU, shade = 0.80 + 0.34 * r(); tones.push(shade);
     for (let i = 0; i <= 10; i++) { const s = i / 10 * L, a = lean * smooth(0, 14, s) + bend * s / L, x = x0 + s * Math.sin(a), out = -3 + s * Math.cos(a), p = c.place(x, far ? c.y + out : -out); if (i > 0) { const low = floor(p) + 2.6, fall = 0.012 * Math.max(0, s - 4) ** 1.8; p[2] = Math.max(low, p[2] - fall); } W.push(p); }
     const co = mix3(mix3(band(x0), RED, 0.25), CREAM, 0.05), way = u => { const q = clamp(u) * 10, i = Math.min(9, Math.floor(q)); return mix3(W[i], W[i + 1], q - i); }, T = u => norm(sub(way(u + 0.06), way(u - 0.06)));
-    if (detail === 0) {
-      const U = [0.05, 0.22, 0.86], R = [4.7, 2.9, 3.7], ids = U.map((u, j) => { const p = way(u), t = T(u), a = norm(cross(t, [0, 0, 1])), b = cross(a, t); return [0, 1, 2, 3].map(s => { const w = phase + s / 3 * TAU, N = add(mul(a, Math.cos(w)), mul(b, Math.sin(w))); return put(mad(p, N, R[j]), N, mul(co, shade), t, u, s / 3); }); });
-      for (let j = 0; j < 2; j++) for (let s = 0; s < 3; s++) { const a = ids[j][s], b = ids[j][s + 1], d = ids[j + 1][s], e = ids[j + 1][s + 1]; idx.push(a, b, e, a, e, d); }
-      const t = T(0.9), a = norm(cross(t, [0, 0, 1])), b = cross(a, t); for (let s = 0; s < 3; s++) { const w = phase + (s + 0.5) / 3 * TAU, N = add(mul(a, Math.cos(w)), mul(b, Math.sin(w))), e = put(add(mad(way(1 - 0.05 * r()), a, 4.2 * Math.cos(w)), [0, 0, Math.max(0, 2 * Math.sin(w))]), norm(add(N, [0, 0, 0.6])), mul(co, shade), t, 1, (s + 0.5) / 3); idx.push(ids[2][s], ids[2][s + 1], e); }
-    } else if (detail === 1 || k % 4 === 1) {
-      const wide = detail === 1 ? 3.3 : 9, U = detail === 1 ? [0, 0.5] : [0], ids = U.map(u => { const p = way(u), t = T(u), a = norm(cross(t, [0, 0, 1])); return [-1, 1].map(s => put(add(mad(p, a, s * wide), [0, 0, 1]), norm(add([0, 0, 1], mul(a, s * 0.5))), mul(co, shade), t, u, 0.5 + s * 0.2)); }), e = put(way(1), [0, 0, 1], mul(co, shade), T(1));
-      for (let j = 0; j + 1 < ids.length; j++) idx.push(ids[j][0], ids[j][1], ids[j + 1][1], ids[j][0], ids[j + 1][1], ids[j + 1][0]); const z = ids[ids.length - 1]; idx.push(z[0], z[1], e);
-    }
+    const U = [0.05, 0.22, 0.86], R = [6.6, 4.6, 5.6], ids = U.map((u, j) => { const p = way(u), t = T(u), a = norm(cross(t, [0, 0, 1])), b = cross(a, t); return [0, 1, 2, 3].map(s => { const w = phase + s / 3 * TAU, N = add(mul(a, Math.cos(w)), mul(b, Math.sin(w))); return put(mad(p, N, R[j]), N, mul(co, shade), t, u, s / 3); }); });
+    for (let j = 0; j < 2; j++) for (let s = 0; s < 3; s++) { const a = ids[j][s], b = ids[j][s + 1], d = ids[j + 1][s], e = ids[j + 1][s + 1]; idx.push(a, b, e, a, e, d); }
+    const t = T(0.9), a = norm(cross(t, [0, 0, 1])), b = cross(a, t); for (let s = 0; s < 3; s++) { const w = phase + (s + 0.5) / 3 * TAU, N = add(mul(a, Math.cos(w)), mul(b, Math.sin(w))), e = put(add(mad(way(1 - 0.05 * r()), a, 6.4 * Math.cos(w)), [0, 0, Math.max(0, 2.6 * Math.sin(w))]), norm(add(N, [0, 0, 0.6])), mul(co, shade), t, 1, (s + 0.5) / 3); idx.push(ids[2][s], ids[2][s + 1], e); }
   }
   const BACK = 1 - (3 * TURNED) % 1;   // (the picture is moved on by TURNED a kind, and a tassel is kind 3)
   const m = F.mesh(pos, idx, { nrm, tan }); m.uv = Float32Array.from(uv, (v, i) => (i % 2 ? (REPEAT * (3 + BACK) + 66 + 24 * uv[i - 1]) / MAP : 0)); for (let i = 0; i < uv.length; i += 2) m.uv[i] = clamp((own[i / 2] + (uv[i + 1] - 0.5) * 4 * YARN + 24 + REPEAT * BACK) / MAP);   // (the yarns of the cloth go on: one twill's width goes round a tassel, so its own colour and the weft's wind about each other, wine at the knot and red further out)

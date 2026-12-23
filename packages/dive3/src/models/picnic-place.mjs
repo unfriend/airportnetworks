@@ -12,7 +12,7 @@ import { read } from '../../../../tools/forms/pack.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), { PL } = createRequire(import.meta.url)('../sets/places.js');
 export const B = PL.body, TOP = 1000 * B.blanketTop, GROUND = TOP - 12, UNIT = 850;   // the wool's top at rest, the grass's foot, mm a body unit
-export const CLOTH = { x: 1600, y: 2000, thick: 6, hem: 15, legs: 292, roll: 25, fringe: 60, tassels: 120, seed: 11 };
+export const CLOTH = { x: 1600, y: 2000, thick: 6, hem: 15, legs: 292, roll: 25, fringe: 62, tassels: 84, seed: 11 };
 // a place in P (mm) to the level's units about the focus, content axes (x east, y up, z south); a direction the same way
 const FO = B.Fo.map(v => v * 1000), Q = Math.SQRT1_2;
 export const turn = v => [Q * (v[0] - v[1]), v[2], -Q * (v[0] + v[1])], back = v => [Q * (v[0] - v[2]), -Q * (v[0] + v[2]), v[1]];
