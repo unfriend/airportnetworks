@@ -121,6 +121,7 @@ const D3 = (() => {
   function apply(Z, t, o) {
     o = o || NONE;
     const r = row(Z, M), x = r[COL.exp], ar = !!(o.xr && o.ar), root = o.root;
+    if (ar !== room) { room = ar; for (const m of SOFT) if (!m.userData.d3.melts) cover(m); }
     u.uZ.value = Z; u.uSwapW.value = meltW(Z); u.uT.value = u.uTime.value = t;
     if (root) { u.uRootW.value.copy(root.matrixWorld); u.uCI.value.copy(root.matrixWorld).invert(); }
     // the light: colours times strength times exposure
@@ -741,18 +742,20 @@ void main() {
     if (fam === 'haze') m.depthWrite = false;
     m.toneMapped = false;
     m.userData.d3 = { glass: m.transparent, family: fam, cut, inside, pixelHaze: !!d.D3_HPX, leave: !!o.leave, soft: smooth };
-    if (smooth) cover(m);
+    if (smooth) { cover(m); SOFT.push(m); }
     return m;
   }
   // a surface's alpha as how many of a pixel's samples it takes (alpha to coverage, a state of the card: no other program). What is
-  // drawn keeps the larger alpha of the two, so a soft edge over something solid leaves no thin place in the picture's own alpha
+  // drawn keeps the larger alpha of the two, so a soft edge over something solid leaves no thin place in the picture's own alpha.
+  // Before your room (AR) its light thins out with its alpha: written whole, with only the alpha less, it stood as a pale rim before a light wall
+  const SOFT = []; let room = false;
   function cover(m) {
     m.alphaToCoverage = true; m.blending = THREE.CustomBlending;
-    m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendEquationAlpha = THREE.MaxEquation; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor;
+    m.blendEquation = THREE.AddEquation; m.blendSrc = room ? THREE.SrcAlphaFactor : THREE.OneFactor; m.blendDst = room ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; m.blendEquationAlpha = THREE.MaxEquation; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor;
   }
 
   // ======================================================= a change of level ==
-  // D3.melt: whatever shows a thing at one of several levels (FORMS.figure and swarm, dnaRun, the stand-ins) lets it melt over: for
+  // D3.melt: whatever shows a thing at one of several levels (FORMS.figure and swarm, dnaRuns, the stand-ins) lets it melt over: for
   // meltW(Z) decades (0.3 s of the fall) from the place where the finer one takes over both are drawn: in the first half the new one
   // comes in over the whole old one, in the second the old one goes. Both ways the same: only Z counts, never the time.
   //   a figure: D3.melt(material, how long it has been there, how long it is over its time), both in decades; Infinity: long ago, or

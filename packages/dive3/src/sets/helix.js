@@ -1,37 +1,47 @@
-// All the way in 3, the double helix (Z -7.5 to -8.4): one rung, a pair of letters with each strand's share, copied along the
-// thread's own way so that the two strands run on without a break: the start of the albumin gene, letter for letter, the first
-// copied one at the focus. Before a rung is there the thread is a rope (chromatin.js), and it opens out of that rope. The models and
-// the places: data/dna.bin (models/dna.mjs); what is shared with the chromatin (dnaCrowd, dnaSet, dnaMat) stands in its file.
-
-// how each rung's two neighbours stand against where a straight helix would have them, in the rung's own frame: a small turn and
-// a step for the next one and for the one before (12 numbers). The far end of each link is bent by just that much, so it
-// meets the neighbour's own first ring exactly, whatever the thread's bend and twist do
-function* dnaNear(crowds) {
-  const A = [], cell = new Map(), key = p => p.map(v => Math.round(v)).join(), V = (q, v) => dqRot(q, v), inv = q => [-q[0], -q[1], -q[2], q[3]];
-  for (const [k, c] of crowds.entries()) for (let i = 0; i < c.n; i++) { if (i % 64 === 63) yield; const q = [0, 1, 2, 3].map(e => { const v = c.quat[4 * i + e]; return c.quat instanceof Int16Array ? v / 32767 : v; }), e = { k, i, p: [0, 1, 2].map(e => c.pos[4 * i + e]), q }; A.push(e); const s = key(e.p), l = cell.get(s); if (l) l.push(e); else cell.set(s, [e]); }
-  const out = crowds.map(c => new Float32Array(12 * c.n)), W = 2 * Math.PI / 10.5, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  let m = 0;
-  for (const e of A) for (const [sg, o] of [[1, 0], [-1, 6]]) {
-    if (++m % 16 === 0) yield;
-    const z = V(e.q, [0, 0, 1]), t = e.p.map((v, k) => v + sg * .34 * z[k]), c = t.map(v => Math.round(v)); let best = null, d = .15;
-    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (const g of cell.get([c[0] + i, c[1] + j, c[2] + k].join()) || []) { const l = Math.hypot(g.p[0] - t[0], g.p[1] - t[1], g.p[2] - t[2]); if (g !== e && l < d) { d = l; best = g; } }
-    if (!best) continue;
-    // R: the neighbour's axes in this one's frame (turned over where it reads the other strand); S: a straight helix's
-    const flip = dot(V(best.q, [0, 0, 1]), z) < 0 ? -1 : 1, ax = [[1, 0, 0], [0, flip, 0], [0, 0, flip]].map(v => V(inv(e.q), V(best.q, v))), w = sg * W, S = [[Math.cos(w), Math.sin(w), 0], [-Math.sin(w), Math.cos(w), 0], [0, 0, 1]];
-    const M = (i, j) => ax[0][i] * S[0][j] + ax[1][i] * S[1][j] + ax[2][i] * S[2][j], r = [(M(2, 1) - M(1, 2)) / 2, (M(0, 2) - M(2, 0)) / 2, (M(1, 0) - M(0, 1)) / 2], s = V(inv(e.q), best.p.map((v, k) => v - e.p[k])), h = sg * .34;
-    out[e.k].set([...r, s[0] - r[1] * h, s[1] + r[0] * h, s[2] - h], 12 * e.i + o);
-  }
-  // (two numbers in one, each -0.5 to 0.5 in 4096 steps: a shader has room for so many arrays only)
-  const step = v => Math.round(Math.min(.4999, Math.max(-.5, v)) * 4096) + 2048, two = (a, i) => step(a[i]) * 4096 + step(a[i + 1]);
-  return out.map(a => ({ iB: [4, i => [0, 2, 4, 6].map(k => two(a, 12 * i + k))], iC: [2, i => [8, 10].map(k => two(a, 12 * i + k))] }));
+// All the way in 3, the double helix (Z -7.2 to -8.4): the bare stretch between the two beads and round both carved out, 171 letters of the start of
+// the albumin gene, the first copied one at the focus, and the gene's way on to the reader. Pieces of two turns, all alike (dna.turn),
+// are laid end to end; the thread's own way (dna.way, letter by letter, as a small table on the card) bends and turns them and says which letter stands where. Before
+// it the same thread stands there as a picture of itself, in step with it (chromatin.js); finer levels grow out of the plainer ones.
+const HELIX_FROM = -277, HELIX_LETTERS = ['#74a898', '#c98a92', '#d8b077', '#8f9cc8'];   // A, T, G, C
+const HELIX_MOVE = `#define DNA_REST 0.4
+${DNA_HEAD}uniform highp sampler2D uWay; uniform float uWayN; uniform mat4 uLetter;
+vec4 helixIn(float i, float r) { return texture2D(uWay, vec2((floor(i) + 0.5) / uWayN, (r + 0.5) / 3.0)); }   // (nothing between two numbers but what helixAt makes)
+vec4 helixAt(float x, float r) { return mix(helixIn(x, r), helixIn(x + 1.0, r), fract(x)); }
+// matt ivory and muted letters, no gloss: soft light round every strand, warm and darker where it lies close to its neighbours; a little deeper in its own colour
+// at its edges, more so before your room
+void helixCarved(vec3 P, vec3 n) {
+  float o = smoothstep(0.05, 0.95, vBake.x), r = 1.0 - step(0.5, vKind.x); vec3 c = min(vCol.rgb, vec3(0.9));
+  vCol.rgb *= mix(mix(vec3(0.66, 0.46, 0.36), c * 0.3 + 0.5, 1.0 - r), vec3(1.0), o) * mix(1.0, 0.86, uMed.w); vBake.x = 0.2 + 0.8 * vBake.x; vBake.y *= 0.45 + 0.55 * o; vKind.y = 0.0; dnaEdge(P, n);
 }
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  float s0 = at.w, x = clamp(s0 + p.z / 0.34 - ${HELIX_FROM.toFixed(1)}, 0.0, uWayN - 2.0), e = helixIn(x + 0.5, 2.0).w, on = step(e, -0.5); x = mix(e, x, on);   // (letters that are not drawn all lie in one point at the end of those that are)
+  at = vec4(0.0, 0.0, 0.0, 1.0);
+  if (vKind.x > 1.5) {   // (which letter: its colour, and a short one drawn in)
+    float c = floor(vUv.y * 42.0), j = floor(c * 0.5), i = c - 2.0 * j, w = 0.5983986 * j, k = helixIn(s0 + j - ${HELIX_FROM.toFixed(1)} + 0.5, 1.0).w; if (i > 0.5) k = k + 1.0 - 2.0 * mod(k, 2.0);
+    p.xy += vec2(-sin(w), cos(w)) * (0.2 * mod(k, 2.0) * vUv.x * (1.0 - 2.0 * i)); vCol.rgb = mix(DNA_UNREAD, uLetter[int(k + 0.5)].rgb, uSpelt);
+  }
+  vec4 a = helixAt(x, 0.0), b = helixAt(x, 1.0); vec3 T = normalize(helixAt(x, 2.0).xyz), N = normalize(b.xyz - T * dot(b.xyz, T)), B = cross(T, N);
+  on *= 1.0 - smoothstep(0.72, 1.0, length(dnaAt(a.xyz)) / uAir.z);   // (far off it thins out to nothing, as the beads there do)
+  float cw = cos(a.w), sw = sin(a.w); vec2 g = vec2(cw * p.x - sw * p.y, sw * p.x + cw * p.y) * on, m = vec2(cw * n.x - sw * n.y, sw * n.x + cw * n.y); p = a.xyz + N * g.x + B * g.y; n = N * m.x + B * m.y + T * n.z;
+  helixCarved(p, n); dnaAir(p, 1.0); dnaTone(vec3(0.0), vAir.z); dnaPull(p);
+  // (a finer piece comes in a little nearer than the plainer one it takes over from, D3.melt; its letters do not, or they would show through the old strands)
+  if (vKind.x > 1.5 && iWin.x - uZ < uSwapW) { mat3 M = mat3(uCI) * mat3(modelMatrix); p += ((dnaAt(p) - (uCI * vec4(cameraPosition, 1.0)).xyz) * M) * (0.0062 / dot(M[0], M[0])); }
+}`;
+const HELIX_BODY = `${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb += vDusk; ${DNA_GO} }`;
 SETS.helix = function (K) {
+  const wide = Z => dnaPx([0, 0, 0], 2.2, Z), rows = () => {
+    const A = FORMS.anchor('dna.way'), n = A.length / 8, d = new Float32Array(12 * n), at = (i, k) => A[8 * Math.min(n - 1, Math.max(0, i)) + k], end = i => { for (let j = 1; j < n; j++) for (const k of [i - j, i + j]) if (k >= 0 && k < n && at(k, 7) > 3) return k; return 0; };
+    for (let i = 0; i < n; i++) { const k = at(i, 7); d.set([at(i, 0), at(i, 1), at(i, 2), at(i, 6)], 4 * i); d.set([at(i, 3), at(i, 4), at(i, 5), k % 4], 4 * (n + i)); d.set([0, 1, 2].map(e => at(i + 1, e) - at(i - 1, e)).concat(k > 3 ? -1 : end(i)), 4 * (2 * n + i)); }
+    const t = new THREE.DataTexture(d, n, 3, THREE.RGBAFormat, THREE.FloatType); t.name = 'dna.way'; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+  };
   return dnaSet(K, 'helix', {
-    parts() {
-      const N = ['dna.rungs.at', 'dna.rungs.gc']; let near = null;
-      return N.map((n, k) => () => dnaCrowd(n, { size: 2.2, r: 1.1, grown: true, near: [4.5, 11.5], order: 0, goes: DNA_TIPS, *more() { near = near || (yield* dnaNear(N.map(n => FORMS.crowd(n)))); return near[k]; }, first: () => 50, mat: (l, geo, last) => dnaMat(geo, { spelt: l === last ? 0 : 1, gone: DNA_ENDS }, ['DNA_RUNG']) }));
-    },
-    models: (Z, P) => P.map(p => { const px = dnaPx([0, 0, 0], 2.2, Z); return { name: p.of, px, level: dnaLevel(px, p.P, p.P[2]), levels: p.P.map((q, l) => ({ px: q, tris: FORMS.geo(p.of, l).userData.tris })), here: true }; }),
-    load: (Z, P) => [{ family: 'lacquer', share: Math.min(.32, .035 * Math.pow(10, -7.5 - Z)), over: 1.3, ops: D3.ops(P[0].meshes[0].material).f }],
+    parts: () => [function* () {
+      const U = { uWay: { value: rows() }, uWayN: { value: FORMS.anchor('dna.way').length / 8 }, uLetter: { value: new THREE.Matrix4().fromArray(HELIX_LETTERS.flatMap(h => [...D3.lin(h), 1])) } }, P = FORMS.stats('dna.turn').px;
+      // (a stretch's pieces come together, as the links' own pieces there go: dnaCarved)
+      const W = FORMS.crowd('dna.turns').pos, kind = s => (s < -130 ? 6 : s < 50 ? 1 : s < 180 ? 7 : s < PL.dna.reader.middle ? 2 : s < FORMS.anchor('dna.tail')[0] ? 4 : 5), c = yield* dnaCrowd('dna.turns', { size: 2.2, r: 4, order: 0, all: true, may: (i, l) => l || Math.abs(W[4 * i + 3] + 40) < 90, from: (i, l, p) => (l === P.length - 1 ? dnaCarved(kind(W[4 * i + 3])) : dnaFrom(p, 2.2, P[l])), mat: (l, geo) => dnaMat(geo, 'dry', HELIX_MOVE, HELIX_BODY, U) });
+      return c;
+    }],
+    models: (Z, P) => { const px = wide(Z), Q = P[0].P; return [{ name: 'dna.turn', px, level: dnaLevel(px, Q, Q[Q.length - 1]), levels: Q.map((q, l) => ({ px: q, tris: FORMS.geo('dna.turn', l).userData.tris })), here: px >= Q[Q.length - 1] }]; },
+    load: (Z, P) => [{ family: 'dry', share: Math.min(.3, .03 * Math.pow(10, -7.5 - Z)), over: 1.4, ops: D3.ops(P[0].meshes[0].material).f }],
   });
 };

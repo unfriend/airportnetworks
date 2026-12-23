@@ -137,9 +137,6 @@ const offPage = (e, x, y, z, r) => { const l = Math.hypot(e[0], e[1], e[2]), k =
 // written again on the way. A copy's level changes where a step begins, so a list ends with those whose time ran out there: they are drawn
 // for D3.meltW(Z) more, while the next level comes in over them (look.js, "a change of level")
 const NUC_STEP = .12;
-// in AR a soft edge is laid over what is there by its share, colour and alpha alike: written whole with only its alpha less, it lit up before your room as a pale rim, and what
-// thinned out far off as a white shape (a state of the card; elsewhere the look's own)
-const nucOver = m => { const ar = !!DIVE.ar, d = m.userData.d3; if (!d.soft || d.melts) d.over = null; else if (d.over !== ar) { d.over = ar; m.blendSrc = ar ? THREE.SrcAlphaFactor : THREE.OneFactor; m.blendDst = ar ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; } };
 function* nucRun(name, src, items, at, mat, order, all = null) {   // (all(copy, Z): a step's list the nearest first by this distance)
   const n = items.length, tris = src.userData.tris, L = [], G = []; if (!n) return null; let top = -99, end = 99; for (const e of items) { top = Math.max(top, e[1]); end = Math.min(end, e[2]); }
   const N = Math.ceil((top - end) / NUC_STEP) + 1, from = [], past = []; for (let b = 0; b < N; b++) { const m = top - (b + .5) * NUC_STEP, h = m + NUC_STEP; from.push(L.length); for (const e of items) if (all ? e[1] >= m - NUC_STEP / 2 && e[2] <= m + NUC_STEP / 2 : e[1] >= m && e[2] <= m) L.push(e); if (all) { const d = new Map(L.slice(from[b]).map(e => [e, all(e[0], m)])); L.push(...L.splice(from[b]).sort((p, q) => d.get(p) - d.get(q))); } past.push(L.length - from[b]); for (const e of items) if (all ? e[2] > m + NUC_STEP / 2 && e[2] <= m + NUC_STEP * .75 : e[2] > m && e[1] >= h && e[2] <= h) L.push(e); yield; } from.push(L.length); if (!L.length) return null;
@@ -148,7 +145,7 @@ function* nucRun(name, src, items, at, mat, order, all = null) {   // (all(copy,
   yield; const q = new THREE.Mesh(G[0], mat(G[0])); q.name = name; q.frustumCulled = false; q.visible = false; q.renderOrder = order || 0;
   return { q, G, n, tris, now: Z => { const b = Math.floor((top - Z) / NUC_STEP); return b < 0 || b >= N ? [] : L.slice(from[b], b + 1 < N ? from[b + 1] : L.length); }, has: (i, Z) => { const b = Math.floor((top - Z) / NUC_STEP); return b >= 0 && b < N && L.slice(from[b], from[b] + past[b]).some(e => e[0] === i); }, mid: Z => top - (Math.floor((top - Z) / NUC_STEP) + .5) * NUC_STEP, at(Z) {
     const b = Math.floor((top - Z) / NUC_STEP), on = all ? true : top - b * NUC_STEP - Z < D3.meltW(Z), c = b < 0 || b >= N ? 0 : on ? from[b + 1] - from[b] : past[b];
-    q.visible = c > 0; if (c) nucOver(q.material); if (c) { q.geometry = G[b]; G[b].instanceCount = c; D3.melting(q.material, on && !all); }   // (all: some copy changes at any time. They stay whole, their share of a pixel's samples does the melting: blended, a soft edge would keep what was behind it before the next copy came)
+    q.visible = c > 0; if (c) { q.geometry = G[b]; G[b].instanceCount = c; D3.melting(q.material, on && !all); }   // (all: some copy changes at any time. They stay whole, their share of a pixel's samples does the melting: blended, a soft edge would keep what was behind it before the next copy came)
   } };
 }
 // the clumps' nets: rings and sides of each, and how many corners that is (models/nucleus-crumb.mjs, NETS)
