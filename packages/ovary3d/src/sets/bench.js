@@ -149,7 +149,7 @@ vec4 bPale(vec2 s, float nv, float thick) {
   // -------------------------------------------------------------- where the slide is: at its place; under the slice in the water; up; and before you, as the page
   const V = (x, y, z) => new THREE.Vector3(x, y, z), E = (x, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, 0, z, 'ZXY')), flatQ = E(-Math.PI / 2, 0), dipQ = E(-Math.PI / 2, .30), inQ = E(-Math.PI / 2, .55), noQ = new THREE.Quaternion(), REST = V(X2 - OFF, SY, Z2), DIP = V(X1, WL - .078, Z1), _p = V(0, 0, 0), _q = new THREE.Quaternion(), _s = V(1, 1, 1);
   const day = { top: '#7d95a8', low: '#6d8192', pool: '#cfdce5', size: 1.35, up: .20 }, night = { top: '#0c0a10', low: '#070609', pool: '#241c24', size: 1.25, up: .02 }, mD = FX.moodOf(day).slice(), mN = FX.moodOf(night), mE = FX.moodOf({ top: '#0c0e15', low: '#06070b', pool: '#1c2130', size: 1.3, up: .1 }), now = FX.moodOf(day);   // (night: the page's own; mE: the ring of people's, which the bench comes after: its daylight comes up with it)
-  let solidNow = false;
+  let solidNow = false; const BENCH = [body, head, wheel, wax, water, glass, floor];
   function update(S, t) {
     const c = clamp(S.bench_cut, 0, 1), fl = clamp(S.bench_float, 0, 1), on = clamp(S.bench_on, 0, 1), up = clamp(Math.max(S.bench_up, S.bench_lift), 0, 1), back = st(.05, .6, fl);
     const y = lerp(lerp(YE + FH / 2 + .035, YE - FH / 2 - .012, c), YE + FH / 2 + .035, back); uBlk.value = lerp(YE + FH / 2 + .035, YE - FH / 2 - .012, c); head.position.set(X0, y, ZF - .03 * st(0, .1, back) * (1 - .0)); wax.position.copy(head.position); wheel.rotation.x = (c + back) * Math.PI * 2;
@@ -163,7 +163,7 @@ vec4 bPale(vec2 s, float nv, float thick) {
     const laid = up > 0 ? 1 : st(.44, .66, on); uGo.value.set(c, fl, on, laid); uDye.value.set(st(.25, .75, S.bench_dye1), st(.25, .75, S.bench_dye2), clamp(S.bench_dye1, 0, 1), clamp(S.bench_dye2, 0, 1)); uCut.value.set(st(.55, 1, fl) * (1 - on) + on, Math.max(0, fl < .55 ? 0 : 1 - st(.6, 1, fl)) + 4 * on * (1 - on) * (on < .7 ? 1 : 0) * .6, st(.75, .95, fl) * (1 - st(.05, .25, on)), up > 0 ? 1 - st(.02, .2, up) : on > 0 ? 1 - st(.70, 1, on) : 1); solidNow = uUp.value > .80;
     own.uLamp.value.set(1, 1, t * .11, 1); const wake = up > 0 ? 1 : st(.05, 1, set.uA.value), dark = Math.max(st(.08, .75, up), 1 - wake), m0 = up > 0 ? mN : mE; gone.value = st(.10, .56, up); uDay.value = 1 - dark; for (let i = 0; i < now.length; i++) { const q = lerp(Math.sqrt(mD[i]), Math.sqrt(m0[i]), dark); now[i] = q * q; }   // (even to the eye)
     const pageOn = up > .999 && typeof GL !== 'undefined' && GL.sets && GL.sets.page && GL.sets.page.group.visible && GL.sets.page.uA.value > .995;
-    slide.visible = !pageOn; slice.visible = c > .001 && laid < .999; const stay = gone.value < .995; for (const m of [body, head, wheel, wax, water, glass, floor]) m.visible = stay;
+    slide.visible = !pageOn; slice.visible = c > .001 && laid < .999; const stay = gone.value < .995; for (const m of BENCH) m.visible = stay;
     fx.gain(lerp(.92, .22, dark), lerp(.78, .35, dark), lerp(.30, .8, dark), 1);
   }
   const V0 = V(0, 0, 0);

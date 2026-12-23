@@ -106,14 +106,15 @@ SETS.page = function (K) {
   { const n = 90, e = FX.glow(set, n, { light: .55, fall: 3, uniforms: Y.own, head: 'uniform vec4 uLamp;', move: 'float a_ = 61.0 * fract(P.x * 7.3 + P.y * 3.1); P += vec3(0.05 * sin(uT * 0.11 + a_), 0.06 * sin(uT * 0.08 + 1.7 * a_), 0.05 * sin(uT * 0.09 + 2.3 * a_)); light *= uLamp.y * (0.55 + 0.45 * sin(uT * 0.6 + a_));' });
     for (let i = 0; i < n; i++) { const x = (r() - .5) * 3.4, y = (r() - .5) * 2.2, z = .12 + 1.0 * r() * r(); e.at.iPos.set([...bend(x, y, z), .0045 + .008 * r() * r()], 4 * i); e.at.iCol.set([255, 238, 226, 90 + 120 * r()], 4 * i); } e.sent(); root.add(e); }
   // ----------------------------------------------------------------
+  const BOTH = [Y, O];
   function update(S, t) {
     const c = k => clamp(S[k], 0, 1), lit = c('page_light'), y = c('page_young'), o = c('page_old'), tl = c('page_tiles'), vo = c('page_votes'), ri = c('page_rings'), ne = c('page_net'), so = c('page_solid'), one = c('page_one'), kd = Math.round(S.page_kind);
     let some = 0; const k = i => { const v = kd === i ? 1 : c('page_kind_' + KIND[i]); some += v; return v; };
     uKa.value.set(k(0), k(1), k(2), k(3)); uKb.value = k(4); uPaint.value = c('page_paint'); uTile.value.set(tl, vo, st(0, 1, one), 0); uRing.value = ri; uNet.value = ne; uSolid.value = so;
     const quiet = (1 - .50 * st(0, .12, ri) * (1 - so)) * (1 - .72 * st(0, .5, ne)) * (1 - .10 * so), apart = tl > .001 || vo > .001, both = y * o;
-    for (const P of [Y, O]) {
+    for (const P of BOTH) {
       const a = P === Y ? y : o, me = P === Y; P.g.visible = a > .004; if (!P.g.visible) continue;
-      P.own.uLamp.value.set(lit * a * (me ? quiet : 1 - .10 * so), lit, t * .11, lerp(1, .24, Math.min(some, 1))); P.g.scale.setScalar(lerp(1, .56, both) * lerp(.6, 1, a)); P.g.position.set((me ? -.86 : .86) * both, 0, -1.2 * (1 - a));
+      P.own.uLamp.value.set(lit * a * (me ? quiet : 1 - .10 * so), lit, t * .11, lerp(1, .24, Math.min(some, 1))); P.g.scale.setScalar(lerp(1, .56, both) * lerp(.6, 1, a)); P.g.position.set((me ? -.92 : .92) * both, 0, -1.2 * (1 - a));
       const flat = !(me && apart); P.sheet.visible = flat; P.hollow.visible = flat && so < .3; for (const e of P.solid) e.visible = flat && so > .001;
     }
     panes.visible = apart; rings.visible = ri > .001; beads.visible = ne > .001; net.visible = ne > .38; fx.gain(lerp(.22, .72, st(0, .5, Math.max(so, ne))), lerp(.35, .62, so), .8, 1);
