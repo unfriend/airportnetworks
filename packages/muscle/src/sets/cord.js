@@ -1,61 +1,141 @@
-// A STAND-IN (src/README.md, "Stand-ins"): a slice of spinal cord, one of its big cells, its wrapped cable, and the cut piece of muscle whose fibres it lights. Its params, views,
-// anchors and hand-overs are final; everything drawn is rough, to be made anew.
+// The signal: a slice of the neck's cord, one of the big cells in it, its wrapped fibre out through the front root and down the nerve, and the few fibres of the muscle it ends on.
+// What is measured and what is drawn, and by how much each part is enlarged: notes/cord.md. The models: models/cord.py, cord.mjs, data/cord.bin.
+//   cord_in    the slice at the neck (0) grows round one cell of it until that cell is before us (1)
+//   cord_fire  a wave runs in along the cell's branches, and it lights
+//   cord_run   the light leaps from gap to gap along the fibre, and we go with it: from the cell to where the fibre branches
+//   cord_unit  down the twigs to five muscle fibres, scattered among the others: they light together
+//   cord_all   everything at once, for the view of the whole: the slice at the neck, one nerve, the muscle
+// Two frames: the way (the nerve, the muscle: the set's own lengths), and the cut's own (x to the body's front, y up out of the cut), which lies in it.
 SETS.cord = function (K) {
-  const { THREE, clamp, lerp } = K, set = K.newSet('cord'), M = MUSCLE_DATA, J = M.join, C = M.colours, N = J.neck, E = J.end, F = J.front, SD = J.side, fx = FX.of(set);
-  const pill = (r, l, k = 6, m = 12, n = 1) => { const p = []; for (let i = 0; i <= k; i++) { const a = -Math.PI / 2 * (1 - i / k); p.push(new THREE.Vector2(Math.max(1e-5, r * Math.cos(a)), -l / 2 + r * Math.sin(a))); } for (let i = 1; i < n; i++) p.push(new THREE.Vector2(r, l * (i / n - 0.5))); for (let i = 0; i <= k; i++) { const a = Math.PI / 2 * i / k; p.push(new THREE.Vector2(Math.max(1e-5, r * Math.cos(a)), l / 2 + r * Math.sin(a))); } return new THREE.LatheGeometry(p, m); };   // (a rod with round ends: three.js r128, the app's other copy, has no capsule of its own)
-  const s01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, V = a => new THREE.Vector3(a[0], a[1], a[2]), sq = c => FX.lin(c).map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))), add = (g, o, to) => { const m = new THREE.Mesh(g, FX.solid(set, Object.assign({ geo: g }, o))); (to || set.group).add(m); return m; };
-  const pipe = (pts, r, n = 24, m = 10) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V)), n, r, m);
+  const { THREE, clamp, lerp } = K, set = K.newSet('cord'), M = MUSCLE_DATA, J = M.join, C = M.colours, N = J.neck, E = J.end, fx = FX.of(set), D = MODELS.meta('cord'), G = SETS.cord.got, way = D.way, R = D.ride;
+  const s01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, sm = (a, b, x) => s01((x - a) / (b - a)), v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) }), v3 = a => ({ value: new THREE.Vector3(a[0], a[1], a[2]) }), v1 = x => ({ value: x });
+  const cutG = new THREE.Group(), wayG = new THREE.Group(); set.group.add(cutG, wayG);
+  const nerve = FX.lin(C.nerve), warm = [1.0, .50, .20], tex = (n, repeat) => { const t = MODELS.tex('cord', n, { repeat }); t.anisotropy = 4; return t; };
 
-  // ---- the slice: lying flat at the neck, in a frame of its own: x to the body's front, z to its right side
-  const S0 = new THREE.Group(); S0.position.copy(V(N.at)); S0.rotation.y = -Math.PI / 6; set.group.add(S0);
-  const R = N.r, TH = 0.035, flat = (shape, y, h, o) => { const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2, curveSegments: 40 }); g.rotateX(Math.PI / 2); g.translate(0, y, 0); return add(g, o, S0); };
-  const oval = new THREE.Shape(); for (let i = 0; i <= 72; i++) { const a = i / 72 * 2 * Math.PI, notch = 1 - 0.13 * Math.exp(-Math.pow(Math.sin(a / 2) * 7, 2)) - 0.05 * Math.exp(-Math.pow(Math.cos(a / 2) * 9, 2)), x = 0.86 * R * Math.cos(a) * notch, y = R * 1.06 * Math.sin(a); if (i) oval.lineTo(x, y); else oval.moveTo(x, y); }
-  flat(oval, 0, TH, { col: '#e6dcc6', rough: 0.5, coat: 0.2, grain: { tile: 3, scale: 9, bump: 0.35 } });
-  const wing = [[0.10, 0.03], [0.30, 0.16], [0.52, 0.30], [0.56, 0.46], [0.36, 0.56], [0.12, 0.46], [-0.10, 0.30], [-0.42, 0.40], [-0.70, 0.44], [-0.66, 0.34], [-0.38, 0.22], [-0.12, 0.05]].map(([x, y]) => new THREE.Vector2(x * R, y * R));
-  const both = wing.concat(wing.slice().reverse().map(p => new THREE.Vector2(p.x, -p.y))), grey = new THREE.Shape(); { const q = new THREE.CatmullRomCurve3(both.map(p => new THREE.Vector3(p.x, p.y, 0)), true).getPoints(140); q.forEach((p, i) => (i ? grey.lineTo(p.x, p.y) : grey.moveTo(p.x, p.y))); }
-  flat(grey, 0.012, 0.02, { col: '#b08a7c', rough: 0.5, coat: 0.25, grain: { tile: 3, scale: 14, bump: 0.4 } });
-  // the big cells of the front horns (both sides), the first of them the one that fires; its short branches
-  const cells = [], RD = (() => { let s = 5; return () => { s = Math.imul(s, 48271) % 2147483647; return (s & 0xffff) / 65536; }; })();
-  for (let i = 0; i < 12; i++) { const side = i % 2 ? -1 : 1, x = (0.30 + 0.20 * RD()) * R, z = side * (0.30 + 0.17 * RD()) * R; cells.push(i ? [x, 0.024, z] : [0.40 * R, 0.026, 0.38 * R]); }
-  const soma = FX.beads(set, 12, { rough: 0.45, glow: 2.2 }); S0.add(soma); cells.forEach((p, i) => { soma.at.iPos.set([...p, i ? 0.013 + 0.004 * RD() : 0.019], 4 * i); soma.at.iCol.set([...sq('#e8c6a2'), 0], 4 * i); });
-  const arms = []; cells.forEach((p, i) => { for (let k = 0; k < 6; k++) { const a = k * 1.05 + i, l = 0.05 + 0.03 * RD(), y = p[1]; arms.push({ pts: [p, [p[0] + 0.5 * l * Math.cos(a), y + 0.006, p[2] + 0.5 * l * Math.sin(a)], [p[0] + l * Math.cos(a + 0.4), y, p[2] + l * Math.sin(a + 0.4)]], w: [0.0032, 0.0008], col: '#e8c6a2', light: 0.35 }); } }); S0.add(FX.threads(set, arms, { light: 0.7 }));
-  S0.updateMatrix(); const CELL = V(cells[0]).applyMatrix4(S0.matrix).toArray();
+  // what every shader of the set shares: the pool of light (its middle, how far it reaches), the signal's light on what is round it, how far the slice has opened
+  const U = { uLamp: v4(0, 0, 0, 9), uPt: v4(), uPc: v3(nerve), uIn: v1(0), uFire: v4(), uS0: v4(), uS1: v4(), uTw: v4(), uUn: v4(), uGo: v4(), uCut: v1(tex('cut')), uWhite: v1(tex('white', true)), uFelt: v1(tex('felt', true)), uStripe: v1(tex('stripe', true)), uDots: v1(tex('dots', true)) };
+  const LAMP = 'vOn *= 1.0 - smoothstep(uLamp.w * 0.42, uLamp.w, length(vP - uLamp.xyz));', HEAD = `
+uniform highp vec4 uLamp, uPt, uFire, uS0, uS1, uTw, uUn, uGo; uniform highp vec3 uPc; uniform highp float uIn;
+`, NEAR = `
+vec3 cNear(vec3 P, vec3 n, vec3 col) { vec3 d = uPt.xyz - P; float q = dot(d, d); return col * uPc * (uPt.w * (0.22 + 0.78 * max(dot(n, d) * inversesqrt(q + 1e-6), 0.0)) / (1.0 + 160.0 * q)); }
+`, LIT = 'm.emi += cNear(vP, m.n, m.col);';
+  const own = o => Object.assign({}, o, { head: HEAD + (o.head || ''), fhead: NEAR + (o.fhead || ''), last: LAMP + (o.last || ''), body: (o.body || '') + LIT, uniforms: Object.assign({}, U, o.uniforms) });
+  const put = (name, o, to, order) => { const g = G[name], m = new THREE.Mesh(g, FX.solid(set, own(Object.assign({ geo: g }, o)))); m.frustumCulled = false; m.renderOrder = order; to.add(m); return m; };
 
-  // ---- the cable: from the cell by the front root (N.out) down and round to the piece of muscle; wrapped, with a gap between two sleeves
-  const root0 = [N.at[0] + 0.10 * F[0] * 2 + N.out[0] * 0.15, N.at[1] - 0.01, N.at[2] + 0.10 * F[2] * 2 + N.out[2] * 0.15];
-  const line = new THREE.CatmullRomCurve3([CELL, root0, [N.at[0] - 0.12, N.at[1] - 0.14, N.at[2] + 0.42], [-0.58, 0.42, 0.18], [-0.60, 0.20, 0.30], [-0.36, 0.13, 0.36], [-0.16, 0.16, 0.34]].map(V)), LINE = line.getSpacedPoints(300).flatMap(p => [p.x, p.y, p.z]), NODES = 15;
-  add(new THREE.TubeGeometry(line, 120, 0.0075, 8), { col: '#cdb79a', rough: 0.45 });
-  const sg = pill(0.021, 0.058, 8, 16); sg.rotateX(Math.PI / 2); const sl = FX.inst(sg, NODES), sleeves = add(sl, { col: '#efe6d0', rough: 0.4, coat: 0.35, grain: { tile: 3, scale: 12, bump: 0.25 } }), _z = new THREE.Vector3(0, 0, 1); sleeves.frustumCulled = false;
-  for (let i = 0; i < NODES; i++) { const u = 0.17 + 0.80 * (i + 0.5) / NODES, p = line.getPointAt(u), q = new THREE.Quaternion().setFromUnitVectors(_z, line.getTangentAt(u)); sl.attributes.iPos.array.set([p.x, p.y, p.z, 1], 4 * i); sl.attributes.iQuat.array.set([q.x, q.y, q.z, q.w], 4 * i); }
+  // ---- the cut. Its colours are a painting (cut.webp: also where the grey matter lies); near by two small pictures come through it: fibres cut across, and the felt between the cells
+  const pic = D.pic, cut = put('cut', {
+    rough: .40, coat: .55, wrap: .22, head: 'varying vec4 vC; uniform vec4 uPic; uniform vec3 uCel;\n', fhead: 'uniform sampler2D uCut, uWhite, uFelt;\n', uniforms: { uPic: v4(...pic), uCel: v3([D.mid[0], D.mid[1], 1 / D.KZ]) },
+    move: 'vec2 sp = p.xz * uCel.z + uCel.xy; vC = vec4((sp.y - uPic.z) / uPic.w, (sp.x - uPic.x) / uPic.y, sp.yx * ' + (1 / D.tile).toFixed(4) + '); p.y *= uIn; n = normalize(vec3(n.x * uIn, n.y, n.z * uIn)); vBake.xy = mix(vec2(1.0), vBake.xy, uIn); vCol.rgb = vec3(1.0);',
+    body: `vec4 b = texture2D(uCut, vC.xy); float g = smoothstep(0.62, 0.86, b.a), t = mix(texture2D(uWhite, vC.zw).r, texture2D(uFelt, vC.zw).r, g) * 2.0;
+  m.col = b.rgb * b.rgb * mix(1.0, t * (0.55 + 0.45 * t), 0.92); vec3 X = dFdx(vP), Y = dFdy(vP); float px = length(X) + length(Y); float q = t + 3.0 * b.g; vec2 dt = vec2(dFdx(q), dFdy(q)); m.n = normalize(m.n - (X * dt.x + Y * dt.y) * (0.0011 / (px * px + 1e-9)) * smoothstep(0.0, 0.004, 0.0045 - px)); m.rough = 0.34 + 0.10 * g; m.coat *= 1.0 - 0.45 * g * uIn; m.open *= 0.86; m.col *= mix(vec3(0.80, 0.77, 0.72), vec3(0.92, 0.84, 0.86), g); m.col *= mix(1.0, 0.60, uIn);` }, cutG, 8);
+  const roots = put('roots', { coat: .40, wrap: .25, grain: { tile: 4, scale: .8, bump: .3, col: .12, rough: .2 } }, cutG, 7), wall = put('wall', { coat: .45, wrap: .25, grain: { tile: 3, scale: .5, bump: .35, col: .12, rough: .2 }, body: 'm.coat *= 1.0 - 0.9 * uIn; m.rough += 0.22 * uIn;' }, cutG, 9);
 
-  // ---- the piece of muscle: fibres side by side along x, cut at the right; one motor unit's fibres among them, the first the one whose end the gap chapter opens
-  const RF = J.fibre.r, X0 = -0.42, X1 = 0.70, CY = -0.52, CZ = -0.06, fib = [[J.fibre.at[1], J.fibre.at[2]]]; for (let ring = 0; ring < 3; ring++) { const m = ring ? 6 * ring : 1; for (let i = 0; i < m; i++) { const a = i / m * 2 * Math.PI + 0.3 * ring, r = ring * RF * 1.98, y = CY + r * Math.sin(a) * 0.95, z = CZ + r * Math.cos(a) * 1.02; if (fib.every(q => Math.hypot(q[0] - y, q[1] - z) > RF * 1.75)) fib.push([y, z]); } }
-  const NF = fib.length, UNIT = [0, 4, 8, 11, 15].filter(i => i < NF), fg = new THREE.CylinderGeometry(RF * 0.97, RF * 0.97, X1 - X0, 26, 1); fg.rotateZ(Math.PI / 2); const fi = FX.inst(fg, NF), fibres = add(fi, { col: '#7e2420', rough: 0.42, coat: 0.3, grain: { tile: 1, scale: 4, bump: 0.5 } }); fibres.frustumCulled = false; fib.forEach(([y, z], i) => fi.attributes.iPos.array.set([(X0 + X1) / 2 + (i ? 0.03 * Math.sin(i * 7) : 0), y, z, 1], 4 * i));
-  const TINT = fi.attributes.iTint;
-  // the frayed end: a branch to every fibre of the unit, a small foot on each; the first comes in as gap has it (J.end.from)
-  const fray = line.getPointAt(1).toArray(), FEET = UNIT.map((f, k) => (k ? [E.at[0] - 0.24 + 0.13 * k, fib[f][0] + RF * 0.9, fib[f][1] + RF * 0.35] : E.at)), feet = FX.beads(set, UNIT.length * 4, { rough: 0.45, glow: 1.6 }); set.group.add(feet);
-  const twigs = UNIT.map((f, k) => { const p = FEET[k], a = k ? [lerp(fray[0], p[0], 0.4), fray[1] + 0.03, lerp(fray[2], p[2], 0.6)] : [E.at[0] + E.s * E.from[0], E.at[1] + E.s * E.from[1], E.at[2] + E.s * E.from[2]]; add(pipe([fray, a, [p[0], p[1] + 0.045, p[2]], p], 0.0065, 20, 8), { col: '#dccaa8', rough: 0.45 }); for (let i = 0; i < 4; i++) { feet.at.iPos.set([p[0] + 0.028 * (i - 1.5), p[1] + 0.012, p[2] + 0.014 * (i % 2 ? 1 : -1), k ? 0.019 : 0.024], 4 * (4 * k + i)); feet.at.iCol.set([...sq('#dccaa8'), 0], 4 * (4 * k + i)); } return p; });
+  // ---- the cell: its light is thickest in its body, and runs in along the branches before that
+  const cell = put('cell', { uv: true, coat: .22, wrap: .35, grain: { tile: 5, scale: 9, bump: .30, col: .16, rough: .2 }, head: 'varying vec3 vN0;\n', last: 'vN0 = (uSI * modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;',
+    body: `{ float far = vUv.x * 1.2, face = clamp(dot(m.n, V), 0.0, 1.0), in_ = exp(-pow((far - 1.15 * (1.0 - uFire.y)) / 0.13, 2.0)) * uFire.z, k = exp(-far * 5.5) * uFire.x;
+  vec3 e = vN0 - vP; float off = length(e - V * dot(e, V)) / uFire.w; m.emi += vec3(1.0, 0.36, 0.11) * (k * (0.16 + 0.62 * face * face)) + vec3(1.0, 0.62, 0.30) * (k * 0.75 * exp(-pow(off / 0.42, 4.0))) - vec3(0.0, 0.10, 0.06) * (k * exp(-pow((off - 0.42) / 0.10, 2.0))) + vec3(1.0, 0.55, 0.30) * (in_ * (0.05 + 0.35 * face)); }` }, cutG, 1);
+  const about = put('about', { coat: .30, wrap: .30, grain: { tile: 5, scale: 7, bump: .3, col: .12, rough: .2 } }, cutG, 2);
+  const kn = MODELS.arr('cord', 'knobs').length / 8, knobs = FX.beads(set, kn, { rough: .34, wrap: .3, glow: 1.5, order: 3, head: HEAD, last: LAMP, uniforms: U, move: 'r *= smoothstep(0.60, 0.88, uIn); { float a = fract(uT * 0.21 + iAux.y * 7.0 + iAux.z), w = exp(-a * 26.0) * smoothstep(0.0, 0.01, a); lit = max(uFire.z * 0.8 * exp(-pow((iAux.w - 1.0 + uFire.y) / 0.20, 2.0)), 0.55 * w * (1.0 - 0.7 * uFire.x)); col = mix(col, vec3(0.75, 0.85, 1.0), 0.6 * lit); }' }); knobs.at.iPos.set(G.knobs.pos); knobs.at.iCol.set(G.knobs.col); knobs.at.iAux.set(G.knobs.aux); knobs.sent(); cutG.add(knobs);
 
-  // ---- the signal: a light that stands at one gap of the wrapping after the other
-  const G = FX.glow(set, 4 + UNIT.length * 2, { light: 1 }), nc = sq(C.nerve); set.group.add(G); for (let i = 0; i < 4 + UNIT.length * 2; i++) G.at.iCol.set([...nc, 0], 4 * i);
-  const place = (i, u, r, l) => { const j = 3 * clamp(Math.round(u * 300), 0, 300), P = G.at.iPos; P[4 * i] = LINE[j]; P[4 * i + 1] = LINE[j + 1]; P[4 * i + 2] = LINE[j + 2]; P[4 * i + 3] = r; G.at.iCol[4 * i + 3] = 255 * l; };
+  // ---- the fibre in its wrapping, its neighbours, the tree, the muscle, and the one nerve of the whole view
+  const LEN = (65535 / 5000).toFixed(4), axon = put('axon', { uv: true, move: 'p.y += 0.60 * uGo.y;', last: `vOn *= mix(1.0 - smoothstep(-0.05, 0.12, vUv.x * ${LEN} - ${way.exit.toFixed(3)}), 1.0, smoothstep(0.80, 1.0, uIn));`, coat: .55, wrap: .30, grain: { tile: 4, scale: 5, bump: .13, col: .08, rough: .15 },
+    body: `m.col = mix(vec3(0.42, 0.36, 0.27), m.col, smoothstep(0.15, 0.62, uIn)); { float s = vUv.x * ${LEN}; vec2 a = (s - uS0.xy) / vec2(0.034, 0.034); float t = (s - uS1.x) / 0.085; m.emi += uPc * (uS0.z * exp2(-a.x * a.x) + uS0.w * exp2(-a.y * a.y)) * 1.5 + m.col * uPc * (uS1.y * exp2(-t * t)); }` }, wayG, 4);
+  const others = put('nerve', { coat: .35, wrap: .28, grain: { tile: 4, scale: 5, bump: .13, col: .10, rough: .15 }, move: 'vBake.z = smoothstep(-0.05, -1.0, p.z);', last: 'vOn *= 1.0 - vBake.z; vBake.z = 0.0;' }, wayG, 5);
+  const tree = put('tree', { uv: true, coat: .40, wrap: .30, grain: { tile: 4, scale: 5, bump: .13, col: .08, rough: .15 }, move: 'vBake.z = max(smoothstep(-0.55, -1.2, p.x), max(smoothstep(-0.25, -0.75, p.y), smoothstep(0.45, 0.72, p.x))); if (vUv.y * 255.0 < 0.5) { p += n * (0.20 * uGo.x) + vec3(0.0, 0.94, 0.34) * (uGo.z + uGo.x); if (uGo.x < -0.0175) on = 0.0; } else { p = mix(p, uFork, uGo.y); vBake.z = max(vBake.z, smoothstep(0.0, 0.45, uGo.y)); }', head: 'uniform vec3 uFork;\n', uniforms: { uFork: v3(D.fork) }, last: 'vOn *= 1.0 - vBake.z; vBake.z = 0.0;', body: `{ float s = vUv.x * 6.5535, w = (s - uTw.x) / 0.055, end = smoothstep(0.90, 0.985, s); m.emi += uPc * (uTw.y * exp2(-w * w) * 1.1 + end * uTw.z * 0.55); }` }, wayG, 6);
+  const muscle = put('muscle', { uv: true, coat: .34, wrap: .22, head: 'varying vec4 vK; uniform float uEnd[5];\n', fhead: 'uniform sampler2D uStripe, uDots;\n', uniforms: { uEnd: { value: D.feet.map(f => f[0]) } },
+    move: `int id = int(aBake.w * 255.0 + 0.5); vK = vec4(aBake.z, id < 5 ? 1.0 : 0.0, id < 5 ? abs(p.x - uEnd[id]) : 0.0, id == 63 ? 1.0 : 0.0); vBake.z = smoothstep(-0.62, -1.25, p.x); float th = uGo.z * (1.0 - smoothstep(${(D.cutx - .40).toFixed(2)}, ${(D.cutx - .08).toFixed(2)}, p.x)); if (id < 5) p += n * th; else if (id == 63) p += vec3(0.0, 0.62, 0.78) * th; if (id == 0) p += n * uGo.x; else { p.y -= 0.42 * uGo.y; p.z -= 0.20 * uGo.y; }`, last: 'vOn *= 1.0 - vBake.z; vBake.z = 0.0;',
+    body: `vec2 q = vUv * 32.0; float s1 = texture2D(uStripe, q).r * 2.0, s2 = texture2D(uDots, q).r * 2.0, fine = smoothstep(0.0026, 0.0009, length(dFdx(vP)) + length(dFdy(vP))), t = vK.x < 0.25 ? mix(1.0, s1, 0.40 + 0.60 * fine) : vK.x < 0.75 ? s2 : 1.0; { vec3 X = dFdx(vP), Y = dFdy(vP); float px = length(X) + length(Y), k = vK.x < 0.75 ? 1.0 : 0.0; vec2 dt = vec2(dFdx(t), dFdy(t)) * k; m.n = normalize(m.n - (X * dt.x + Y * dt.y) * (0.0060 / (px * px + 1e-9)) * smoothstep(0.0, 0.004, 0.008 - px)); m.rough = 0.40 + 0.20 * clamp(1.6 - t, 0.0, 1.0); m.open *= 0.50; } m.col *= vec3(1.06, 0.80, 0.74) * t * t * mix(1.0, 0.32, uUn.z * (1.0 - vK.y));
+  { float d = (uUn.x - vK.z) / 0.10, f = exp2(-d * d) * uUn.w, on = smoothstep(0.0, 0.25, uUn.x - vK.z) * uUn.y; m.emi += vK.y * (uPc * (f * (vK.x < 0.25 ? 0.26 : 0.08) * t * t) + (vK.x < 0.75 ? vec3(1.0, 0.27, 0.11) : vec3(0.5, 0.18, 0.12)) * (on * t * t * t * (vK.x < 0.25 ? 0.05 + 0.20 * clamp(dot(m.n, V), 0.0, 1.0) : 0.24))); }` }, wayG, 7);
+  const link = put('link', { uv: true, coat: .45, wrap: .30, body: '{ float t = (vUv.x * 65.535 - uTw.w) / 0.035; m.emi += uPc * (1.4 * exp2(-t * t)); }' }, wayG, 6);
+  const NG = 10, glow = FX.glow(set, NG, { light: 1, fall: 7 }), sq = c => c.map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))); glow.material.depthTest = false; set.group.add(glow); for (let i = 0; i < NG; i++) glow.at.iCol.set([...sq(i ? nerve : warm), 0], 4 * i);
+
+  // ---- where everything stands: the way's place, turn and size for each moment of the ride (worked out in cord.py), and the slice at the neck before it
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qr = new THREE.Quaternion(...D.RS), OW = new THREE.Vector3(...D.OW), v = new THREE.Vector3(), w0 = new THREE.Vector3(), foc = new THREE.Vector3(), F0 = new THREE.Vector3(...R.at[0]), C0 = new THREE.Vector3(...D.C0), KA = R.K.flat(), AA = R.at.flat(), QA = R.q.flat(), NR = R.k.length - 1, LK = Math.log(D.KZ * D.K0), RF = R.f, NQ = D.nerve.parts, one = new THREE.Vector3(1, 1, 1);
+  const now = { k: 1, s: 0 }, pose = (i, run) => { const x = clamp(run, 0, 1) * NR, j = Math.min(NR - 1, Math.floor(x)), f = x - j; foc.fromArray(KA, 3 * j); w0.fromArray(KA, 3 * j + 3); foc.lerp(w0, f); v.fromArray(AA, 3 * j); w0.fromArray(AA, 3 * j + 3); v.lerp(w0, f); qa.fromArray(QA, 4 * j); qb.fromArray(QA, 4 * j + 4); qa.slerp(qb, f); now.k = R.k[j] + (R.k[j + 1] - R.k[j]) * f; if (i < 1) now.k *= Math.exp(LK * (i - 1)); };
+  const place = (g, off, turn) => { g.scale.setScalar(now.k); g.quaternion.copy(qa); if (turn) g.quaternion.multiply(turn); g.position.copy(off).sub(v).multiplyScalar(now.k).applyQuaternion(qa).add(foc); };
+  const Z0 = new THREE.Vector3(0, 0, 0), nodes = way.nodes, NN = nodes.length, NP = way.at.flat(), L = way.L, e_ = .06, sig = r => (r < e_ ? r * r / (2 * e_) : r > 1 - e_ ? 1 - e_ - (1 - r) * (1 - r) / (2 * e_) : r - e_ / 2) / (1 - e_);
+  const at = (i, x, y, z, r, l) => { const P = glow.at.iPos; P[4 * i] = x; P[4 * i + 1] = y; P[4 * i + 2] = z; P[4 * i + 3] = r; glow.at.iCol[4 * i + 3] = 255 * clamp(l, 0, 1); }, node = (i, n, r, l) => { v.fromArray(NP, 3 * n).applyMatrix4(wayG.matrix); at(i, v.x, v.y, v.z, r * now.k, l); };
+  const cellAt = C0.toArray(), cable = [-.36, .50, .20], feet = D.feet.map(f => { const s = Math.sin(f[3]), c = Math.cos(f[3]); return [f[0], f[1] + .11 * c, f[2] + .11 * s]; });
+
+  // (the timeline eases cord_run; a signal keeps its pace, so the easing is taken out again: r, the share of the time)
+  const even = y => .5 - Math.sin(Math.asin(1 - 2 * clamp(y, 0, 1)) / 3), eased = x => x * x * (3 - 2 * x);
   function update(S) {
-    const f = S.cord_fire, run = S.cord_run, un = S.cord_unit, d = 0.55 * f * (1 - 0.6 * un); fx.gain(1 - d, 1 - 0.5 * d);
-    soma.at.iCol[3] = 230 * f * (1 - 0.6 * s01(run * 3)); soma.sent();
-    place(0, 0, 0.09, f * (1 - s01(run * 4)));
-    const k = run * (NODES + 1), a = Math.floor(k), e = k - a, on = run > 0 && run < 1 ? 1 : 0, nu = i => 0.17 + 0.80 * clamp(i, 0, NODES) / NODES; place(1, nu(a), 0.10, on * (1 - e)); place(2, nu(a + 1), 0.10, on * e); place(3, nu(a - 1), 0.07, on * 0.4 * (1 - e));
-    for (let i = 0; i < UNIT.length; i++) { const v = s01(un * 1.6 - 0.12 * i), p = twigs[i], q = fib[UNIT[i]], P = G.at.iPos, j = 4 + 2 * i; P[4 * j] = p[0]; P[4 * j + 1] = p[1] + 0.02; P[4 * j + 2] = p[2]; P[4 * j + 3] = 0.10; G.at.iCol[4 * j + 3] = 200 * v * (1 - 0.6 * s01(3 * un - 1.5)); P[4 * j + 4] = X1 + 0.01; P[4 * j + 5] = q[0]; P[4 * j + 6] = q[1]; P[4 * j + 7] = RF * 1.5; G.at.iCol[4 * j + 7] = 90 * v;
-      feet.at.iCol[16 * i + 3] = feet.at.iCol[16 * i + 7] = feet.at.iCol[16 * i + 11] = feet.at.iCol[16 * i + 15] = 150 * v; }
-    G.sent(); feet.sent();
-    if (un !== was) { was = un; const T = TINT.array; for (let i = 0; i < NF; i++) { const k = UNIT.indexOf(i), v = k < 0 ? -0.35 * un : s01(un * 1.6 - 0.12 * k); T[4 * i] = 150 + 105 * v; T[4 * i + 1] = 150 + 105 * v; T[4 * i + 2] = 150 + 105 * v; } TINT.needsUpdate = true; }
+    const all = clamp(S.cord_all, 0, 1), run = even(S.cord_run), inn = s01(Math.max(S.cord_in, Math.min(1, run * 12))) * (1 - all), un = clamp(S.cord_unit, 0, 1), fire = clamp(S.cord_fire, 0, 1), t = K.U.uTime.value;
+    const beat = .82 + .18 * Math.cos(t * 5.2) * Math.exp(-1.6 * ((t * 5.2 / 6.2832) % 1)), lit = fire * (1 - s01((run - .16) / .12)) * beat;
+    // the slice and all in it, then the way
+    pose(all > 0 ? 0 : inn, all > 0 ? 0 : run); place(cutG, OW, qr); if (all > 0) { qa.identity(); now.k = 1; v.set(0, 0, 0); foc.set(0, 0, 0); } place(wayG, Z0); wayG.updateMatrix();
+    const sg = all > 0 ? 0 : sig(run) * L, far = sm(way.exit + .55, way.exit + 1.5, sg), endOn = Math.max(all, sm(.60, .86, run));
+    cut.visible = wall.visible = far < 1; roots.visible = inn < .9; cell.visible = about.visible = inn > .12 && run < .26; knobs.visible = inn > .6 && run < .26; axon.visible = !all && inn > .12; others.visible = !all && run > .15; tree.visible = muscle.visible = endOn > 0; link.visible = all > 0;
+    // the pool of light: wide over the slice, close round the cell and along the way, wide again over the muscle
+    const wide = all > 0 ? 4 : lerp(lerp(.95, .66, inn), 1.75, endOn), fo = U.uLamp.value; pose(all > 0 ? 1 : inn, all > 0 ? 1 : run); fo.set(foc.x + .35 * endOn, foc.y - .45 * endOn, foc.z - .1 * endOn, wide); if (all > 0) fo.set(0, .2, 0, 4); if (!all && inn < 1) { fo.x = lerp(N.at[0], fo.x, inn); fo.y = lerp(N.at[1], fo.y, inn); fo.z = lerp(N.at[2], fo.z, inn); }
+    if (others.visible) { const c = NQ.length - 2, f = RF[Math.round(run * NR)], h = 1.25 * wide / now.k, a = clamp(Math.floor((f - h) / .4), 0, c), b = clamp(Math.floor((f + h) / .4), 0, c); others.geometry.setDrawRange(3 * NQ[a], 3 * (NQ[b + 1] - NQ[a])); }
+    if (all > 0) { now.k = 1; } U.uIn.value = inn;
+    // the cell
+    const f1 = s01((fire - .25) / .75); U.uFire.value.set(f1 * lit / Math.max(fire, 1e-6) * (fire > 0 ? 1 : 0), clamp(fire * 1.5, 0, 1), Math.sin(Math.PI * clamp(fire * 1.2, 0, 1)), .062 * now.k);
+    // the light on the fibre: at a gap it flares, stays a moment, and is at the next; between, a quick faint glimpse of it under the wrapping
+    let j = 0; while (j < NN - 1 && nodes[j + 1] <= sg) j++; const pre = sg < nodes[0], on = run > 0 ? (1 - .45 * sm(.97, 1, run)) * (1 - sm(0, .10, un)) : 0, u = pre ? 0 : clamp((sg - nodes[j]) / ((nodes[j + 1] || nodes[j] + .4) - nodes[j]), 0, 1), next = Math.min(j + 1, NN - 1), a0 = pre ? 0 : on * (1 - .94 * sm(.55, 1, u)), a1 = pre ? 0 : on * sm(.80, 1, u);
+    U.uS0.value.set(pre ? sg : nodes[j], nodes[next], pre ? on * .8 * sm(.0, .05, sg) : a0, next === j ? 0 : a1); U.uS1.value.set(lerp(nodes[j], nodes[next], sm(.50, .95, u)), pre || next === j ? 0 : on * 1.6 * Math.sin(Math.PI * sm(.50, .98, u)), 0, 0);
+    at(0, cellAt[0], cellAt[1], cellAt[2], .20, .50 * U.uFire.value.x * (inn > .5 ? 1 : 0)); node(1, j, .16, .50 * a0); node(2, next, .16, .50 * a1 * (next === j ? 0 : 1));
+    // its light on what lies round: the brighter of the two gaps; before that the cell's
+    const pt = U.uPt.value, w = Math.max(a0, a1); if (w > .02) { const n = a0 >= a1 ? j : next; v.fromArray(NP, 3 * n).applyMatrix4(wayG.matrix); v.z += .012; pt.set(v.x, v.y, v.z, 2.2 * Math.abs(a0 - a1)); U.uPc.value.fromArray(nerve); } else { pt.set(cellAt[0], cellAt[1] + .02, cellAt[2], 0); }
+    // a fibre that pulls grows a little thicker. Where `gap` takes over (S.gap_a: how far it is in) its fibre and its nerve's end stand in the place of ours: ours lie a hair over them until theirs have light, then under; the light goes, the bed sinks away and the other twigs draw back
+    const ga = all > 0 ? 0 : clamp(S.gap_a || 0, 0, 1), dim = 1 - sm(0, .55, ga); U.uGo.value.set(-.018 * sm(.35, .62, ga), Math.pow(sm(.30, 1, ga), 1.5), .010 * sm(.55, 1, un) * (all > 0 ? .5 : 1), 0);
+    // the twigs, step by step; the five ends; their fibres, from the middle out, then all of them while it lasts
+    const T = clamp(un / .38, 0, 1) * 9, st = Math.floor(T), tw = Math.min(1.02, (st + sm(.45, 1, T - st)) / 9 + .02), go = un > 0 ? 1 : 0, touch = sm(.34, .42, un), wave = clamp((un - .38) / .52, 0, 1); U.uTw.value.set(tw, go * (1 - sm(.36, .44, un)), dim * touch * (.35 + .65 * (1 - sm(.44, .8, un))), all > 0 ? run * 1.02 - .02 * (run > 0 ? 0 : 5) : -9);
+    U.uUn.value.set(wave * 1.45 - .12, dim * touch * (.86 + .14 * Math.sin(t * 2.1)), .72 * sm(.30, .62, un), touch * (1 - sm(.75, 1, wave)));
+    for (let i = 0; i < 5; i++) at(3 + i, feet[i][0], feet[i][1], feet[i][2] + .03, .17, (i > 2 ? 0 : .40) * dim * touch * (1 - .75 * sm(.44, .85, un))); at(8, 0, 0, 0, 0, 0); at(9, 0, 0, 0, 0, 0);
+    if (all > 0 && run > 0 && run < 1) { const q = D.line, x = run * (q.length - 1), i = Math.min(q.length - 2, Math.floor(x)), f = x - i; at(8, lerp(q[i][0], q[i + 1][0], f), lerp(q[i][1], q[i + 1][1], f), lerp(q[i][2], q[i + 1][2], f), .16, .6); }
+    glow.sent(); const dark = .22 * lit * (1 - all) + .30 * on * (1 - endOn) + .16 * endOn * sm(0, .5, un), low = inn * (1 - endOn); fx.gain((1 - dark) * (1 - .06 * low), (1 - .7 * dark) * (1 - .42 * low));
   }
-  let was = NaN;
+  fx.fog(3.4, .10);
   return Object.assign(set, {
-    params: { cord_fire: 0, cord_run: 0, cord_unit: 0 }, mood: { top: '#1a0f1d', low: '#0b070d', pool: '#4a2c50', size: 0.85, up: 0.08 }, update,
-    cam: { default: [24, 16, 3.4, -0.02, 0.05, 0.05], slice: N.view, cells: [14, 40, 0.62, CELL[0], CELL[1], CELL[2]], cable: [18, 14, 1.35, -0.46, 0.34, 0.16], muscle: [36, 16, 2.0, 0.10, -0.32, 0.10], end: E.view },
-    anchors: { cell: CELL, slice: N.at, cable: [LINE[3 * 170], LINE[3 * 170 + 1], LINE[3 * 170 + 2]], muscle: [X1, CY + 0.1, CZ + 0.2], end: E.at },
-    labels: [{ text: () => [T('lbl.cell'), ''], at: 'cell', alpha: S => S.cord_fire * (1 - s01(4 * S.cord_run)) }, { text: () => [T('lbl.myelin'), ''], at: 'cable', alpha: S => s01(6 * S.cord_run) * (1 - s01(5 * S.cord_run - 4)), minor: true }, { text: () => [T('lbl.unit'), ''], at: 'muscle', alpha: S => s01(3 * S.cord_unit - 1.5), minor: true }],
+    params: { cord_in: 0, cord_fire: 0, cord_run: 0, cord_unit: 0, cord_all: 0 }, mood: { top: '#0f0913', low: '#070409', pool: '#2c1a3a', size: .92, up: .06 }, update,
+    cam: { default: [24, 16, 3.4, -.02, .05, .05], slice: N.view, cells: [14, 40, .62, ...cellAt], cable: [18, 14, 1.15, -.30, .42, .17], muscle: [46, 15, 2.0, .20, -.26, .06], end: E.view },
+    anchors: { cell: cellAt, slice: N.at, cable, muscle: [D.cutx, -.28, .20], end: E.at },
+    labels: [{ text: () => [T('lbl.cell'), ''], at: 'cell', alpha: S => S.cord_fire * (1 - s01(6 * S.cord_run)) * (1 - S.cord_all) }, { text: () => [T('lbl.myelin'), ''], at: 'cable', alpha: S => s01(6 * S.cord_run - 1) * (1 - s01(5 * S.cord_run - 4)) * (1 - S.cord_all), minor: true }, { text: () => [T('lbl.unit'), ''], at: 'muscle', alpha: S => s01(3 * S.cord_unit - 1.5), minor: true }],
     controls: [{ key: 'view', label: T('ctl.view'), options: [['default', T('ctl.all')], ['slice', T('ctl.cord.slice')], ['cells', T('ctl.cord.cells')], ['cable', T('ctl.cord.cable')], ['muscle', T('ctl.cord.muscle')], ['end', T('ctl.cord.end')]] }, { key: 'signal', label: T('ctl.cord.signal'), options: [['on', T('ctl.on')], ['off', T('ctl.off')]] }],
-    explore(c) { if (c.signal === 'off') return { cord_fire: 0, cord_run: 0, cord_unit: 0 }; const p = c.t % 9; return { cord_fire: s01(p * 2) * (1 - s01(p - 8)), cord_run: clamp((p - 0.8) / 4.5, 0, 1) * (p < 8.3 ? 1 : 0), cord_unit: s01((p - 5) / 1.5) * (1 - s01(p - 8)) }; },
+    explore(c) {
+      const on = c.signal !== 'off', p = c.t % 9, w = c.view, all = !w || w === 'default' ? 1 : 0, f = on ? s01(p * 2) * (1 - s01(p - 8)) : 0;
+      if (all) return { cord_all: 1, cord_in: 0, cord_fire: f, cord_run: on && p < 8.3 ? eased(clamp((p - .8) / 2.6, 0, 1)) : 0, cord_unit: on ? s01((p - 3.3) / 2.6) * (1 - s01(p - 8)) : 0 };
+      if (w === 'slice') return { cord_all: 0, cord_in: 0, cord_fire: 0, cord_run: 0, cord_unit: 0 };
+      if (w === 'cells') return { cord_all: 0, cord_in: 1, cord_fire: f, cord_run: 0, cord_unit: 0 };
+      if (w === 'cable') return { cord_all: 0, cord_in: 1, cord_fire: 0, cord_run: eased(on ? lerp(.34, .80, (c.t % 14) / 14) : .5), cord_unit: 0 };
+      return { cord_all: 0, cord_in: 1, cord_fire: 0, cord_run: 1, cord_unit: on ? clamp((p - .6) / 3.4, 0, 1) * (1 - s01(p - 8)) : 0 };
+    },
   });
 };
+(() => {
+  // numbers kept as steps, a column at a time (models/cord.py, steps, small, highs)
+  const cols = (u, n, c) => { const r = new Int32Array(n * c); for (let k = 0; k < c; k++) { let v = 0; const a = 2 * k * n, b = a + n; for (let i = 0; i < n; i++) { const z = u[a + i] | u[b + i] << 8; v = (v + ((z >>> 1) ^ -(z & 1))) & 65535; r[i * c + k] = v; } } return r; };
+  const bytes = (u, n, c) => { const r = new Uint8Array(n * c); for (let k = 0; k < c; k++) { let v = 0; for (let i = 0; i < n; i++) { const z = u[k * n + i]; v = (v + ((z >>> 1) ^ -(z & 1))) & 255; r[i * c + k] = v; } } return r; };
+  const index = (u, m) => { const o = new Uint16Array(m); let h = 0; for (let i = 0; i < m; i++) { const v = h - (u[i] | u[m + i] << 8); o[i] = v; if (v === h) h++; } return o; };
+  const oct = (x, y, z, o, i) => { const s = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= s; y /= s; if (z < 0) { const a = (1 - Math.abs(y)) * (x < 0 ? -1 : 1), b = (1 - Math.abs(x)) * (y < 0 ? -1 : 1); x = a; y = b; } o[i] = Math.round(32767 * x); o[i + 1] = Math.round(32767 * y); };
+  function* make() {
+    const A = n => MODELS.arr('cord', n), D = MODELS.meta('cord'), out = {};
+    for (const name of ['cut', 'wall', 'roots', 'cell', 'about', 'axon', 'nerve', 'tree', 'muscle', 'link']) {
+      const m = D[name], n = m.n, ip = cols(A(name + '_p'), n, 3), ix = index(A(name + '_i'), 3 * m.tris), c = bytes(A(name + '_c'), n, 6), P = new Uint16Array(4 * n), col = new Uint8Array(4 * n), bk = new Uint8Array(4 * n), nn = new Int16Array(2 * n), g = new THREE.BufferGeometry(); yield;
+      for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { P[4 * i + k] = ip[3 * i + k]; col[4 * i + k] = Math.round(c[6 * i + k] * 255 / 63); } col[4 * i + 3] = Math.round(c[6 * i + 3] * 255 / 31); bk[4 * i] = Math.round(c[6 * i + 4] * 255 / 31); bk[4 * i + 1] = Math.round(c[6 * i + 5] * 255 / 31); bk[4 * i + 2] = 255; } yield;
+      let uv = null, key = null; const ex = m.extra;
+      if (ex.includes('d')) { const d = cols(A(name + '_d'), n, 2); uv = Uint16Array.from(d, v => v * 257); }
+      if (ex.includes('s')) { const s = A(name + '_s'), w = s.length / (2 * n), d = cols(s, n, w); uv = new Uint16Array(2 * n); for (let i = 0; i < n; i++) { uv[2 * i] = d[w * i]; if (w > 1) uv[2 * i + 1] = d[w * i + 1] * 257; } }
+      if (ex.includes('u')) uv = Uint16Array.from(cols(A(name + '_u'), n, 2));
+      if (ex.includes('k')) { key = cols(A(name + '_k'), n, 3); for (let i = 0; i < n; i++) { bk[4 * i + 3] = key[3 * i]; bk[4 * i + 2] = key[3 * i + 1] === 0 ? 0 : key[3 * i + 1] === 1 ? 128 : 255; } }
+      // the normals, out of the triangles; where a picture's seam runs, the points of both its sides are one
+      const to = new Int32Array(n), N = new Float32Array(3 * n), seen = new Map(); for (let i = 0; i < n; i++) { if (!key) { to[i] = i; continue; } const q = ip[3 * i] + 65536 * ip[3 * i + 1] + 4294967296 * (ip[3 * i + 2] % 65536) , w = q + '/' + key[3 * i + 2], o = seen.get(w); if (o === undefined) { seen.set(w, i); to[i] = i; } else to[i] = o; } yield;
+      for (let t = 0; t < ix.length; t += 3) { const a = 3 * ix[t], b = 3 * ix[t + 1], d = 3 * ix[t + 2], ux = ip[b] - ip[a], uy = ip[b + 1] - ip[a + 1], uz = ip[b + 2] - ip[a + 2], vx = ip[d] - ip[a], vy = ip[d + 1] - ip[a + 1], vz = ip[d + 2] - ip[a + 2], X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; for (let q = 0; q < 3; q++) { const e = 3 * to[ix[t + q]]; N[e] += X; N[e + 1] += Y; N[e + 2] += Z; } } yield;
+      for (let i = 0; i < n; i++) { const e = 3 * to[i]; oct(N[e], N[e + 1], N[e + 2], nn, 2 * i); }
+      g.setAttribute('position', new THREE.BufferAttribute(P, 4, true)); g.setAttribute('aN', new THREE.BufferAttribute(nn, 2, true)); g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('aBake', new THREE.BufferAttribute(bk, 4, true)); if (uv) g.setAttribute('aUv', new THREE.BufferAttribute(uv, 2, true)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+      const w = 65535 * m.q; g.userData = { box: [m.lo.map(v => v * m.q), [w, w, w]], thickMax: 0, tris: m.tris }; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); out[name] = g; yield;
+    }
+    { const k = A('knobs'), n = k.length / 8, pos = new Float32Array(4 * n), col = new Uint8Array(4 * n), aux = new Uint8Array(4 * n); let s = 9; const r = () => { s = Math.imul(s, 48271) % 2147483647; return (s & 0xffff) / 65536; };
+      for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) pos[4 * i + j] = k[8 * i + j] / 10000; pos[4 * i + 3] = k[8 * i + 3] / 100000; const d = .86 + .2 * r(), w = r(); col.set([Math.round(255 * Math.min(1, (.70 + .10 * w) * d)), Math.round(255 * (.64 + .03 * w) * d), Math.round(255 * (.72 - .06 * w) * d), 0], 4 * i); aux.set([235, Math.round(255 * r()), Math.round(255 * r()), k[8 * i + 7]], 4 * i); }
+      out.knobs = { pos, col, aux }; }
+    return out;
+  }
+  let job = null; SETS.cord.got = null;
+  SETS.cord.prep = ms => {
+    if (SETS.cord.got) return true; if (!MODELS.prep('cord', ms)) return false; const t = performance.now(), most = Math.max(4, ms || 8); job = job || MODELS.away('cord/geo', make)();
+    while (performance.now() - t < most) { const r = job.next(); if (r.done) { SETS.cord.got = r.value; job = null; return true; } } return false;
+  };
+  SETS.cord.fit = { cells: [0, 0, .06, 0, 0, 0] }; SETS.cord.narrow = { slice: 1.35, cable: 1.2, muscle: 1.3 };
+})();

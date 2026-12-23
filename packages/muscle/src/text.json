@@ -128,7 +128,7 @@
     "both.heart.say": {"en":"And now, the heart. This is the rope of its own inherited diseases, the ones that strike the heart muscle itself."},
     "both.shared": {"en":"<b>{0} genes</b> belong to both."},
     "both.shared.say": {"en":"Twenty-nine genes belong to both ropes."},
-    "both.links": {"en":"Links from one to the other: {0} between genes already known, <b>{1}</b> with those the walk found."},
+    "both.links": {"en":"Links from one to the other: {0} between the genes already known, <b>{1}</b> once the genes the walk found join in."},
     "both.links.say": {"en":"Look only at the genes we already knew, and sixty lines run from one rope to the other. Add the ones the walk has found, and there are nearly five hundred."},
     "both.match": {"en":"The closest strands: both build the <b>sarcomere</b>. {0} genes in both."},
     "both.match.say": {"en":"And which two strands have the most in common? The one that builds the engine in here. And the one that builds the engine in there."},
