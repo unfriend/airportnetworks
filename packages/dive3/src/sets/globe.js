@@ -9,7 +9,7 @@
 const EARTH = (() => {
   // a corner's own eye, in the frame of the mesh, and how many view units one of its units is
   const EYE = 'mat3 B = mat3(uCI) * mat3(modelMatrix); float m2 = dot(B[0], B[0]); vec3 e = ((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / m2;';
-  // water as an eye sees it (V: the way to it, n: up). It has next to no colour of its own: it mirrors the sky, little where one looks down
+  // water as an eye sees it (V: the way to it, n: up). It has little colour of its own, grey-green: it mirrors the sky, little where one looks down
   // into it and more the flatter one looks, and the sun where its ripples lean half way between the eye and it (r2: how much they
   // lean, squared): a broad path that ends in nothing, never a painted line
   const WATER = `uniform highp vec4 uEs; uniform highp vec3 uSun, uAmb, uAir;
@@ -18,7 +18,7 @@ float d3Shine(vec3 V, vec3 n, float r2) {
   vec3 h = normalize(V + uKey); float c = max(dot(n, h), 0.05), k = 1.0 - max(dot(h, V), 0.0); c *= c; float g = exp2(1.4427 * (c - 1.0) / (c * r2)) / (3.1416 * r2 * c * c) * 0.25 / max(0.25, 0.35 * (max(dot(n, uKey), 0.0) + max(dot(n, V), 0.0)));
   k = k * k * k * k * k; g *= 0.02 + 0.98 * k; return g / (1.0 + 0.7 * g);
 }
-vec3 d3Water(vec3 V, vec3 n, float r2) { return vec3(0.0110, 0.0215, 0.0195) * (uAmb * 1.7 + uSun * (0.25 + 2.0 * max(dot(n, uKey), 0.0))) + d3Sky(max(dot(n, V), 0.0)) + uSun * vec3(1.0, 0.84, 0.60) * d3Shine(V, n, r2); }
+vec3 d3Water(vec3 V, vec3 n, float r2) { return vec3(0.0200, 0.0370, 0.0330) * (uAmb * 1.7 + uSun * (0.25 + 2.0 * max(dot(n, uKey), 0.0))) + d3Sky(max(dot(n, V), 0.0)) + uSun * vec3(1.0, 0.84, 0.60) * d3Shine(V, n, r2); }
 `;
   // uEs: 1 / (the sun's height at Vienna + 0.05), the sheen, the painted lights, how much of the air. uGr: over 0, uDusk holds the
   // tile of real fields instead of the lights, so many tiles a unit of the mesh; how strong the fields are; the sun on the
@@ -84,7 +84,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   ${EYE}
   vec3 t = d3Tan(n, aBake.w); p += n * (aBake.z * uThickMax * uLift); float d = distance(p, e), side = dot(cross(n, t), (e - p) / d), px = max(uWide.y, sqrt(m2) / (uPx * projectionMatrix[1][1])) * d / max(sqrt(1.0 - side * side), 0.12) / uWide.x, own = 600.0 * vKind.w, W = max(max(own, 0.8 * px) + px, uBand.x * vKind.z);
   vec3 V = normalize(e - p); float nv = max(dot(n, V), 0.0), air = (1.0 - exp2(-0.10 / (nv + 0.055))) * uEs.w;
-  vWat = d3Water(V, n, 0.022) * (1.0 - air); vVeil = uAir * air; vRiv = vec4((vKind.y * 2.0 - 1.0) * W, own, px, vKind.z * smoothstep(120.0, 60.0, px));
+  // (where it is a thread it is drawn up to twice as light: between its dark woods it would be lost)
+  vWat = d3Water(V, n, 0.022) * ((1.0 - air) * (1.0 + 1.2 * smoothstep(60.0, 160.0, px))); vVeil = uAir * air; vRiv = vec4((vKind.y * 2.0 - 1.0) * W, own, px, vKind.z * smoothstep(120.0, 60.0, px));
   p += cross(n, t) * (vRiv.x * uWide.x); p = mix(p, e, uWide.z);
 }`;
   const RIVER_BODY = `varying highp vec4 vRiv; varying highp vec3 vWat, vVeil; uniform sampler2D uRiver; uniform highp vec4 uWide, uBand; uniform highp float uWind;
@@ -124,7 +125,7 @@ void d3Body(inout Surf s, vec3 L) {
     U = { uDay: { value: day }, uFine: { value: fine }, uDusk: { value: dusk }, uEs: { value: new THREE.Vector4() }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) }, uAirR: { value: new THREE.Vector4(.016, 1, 0, 0) }, uSun: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uAir: { value: new THREE.Vector3() } }; U.uDusk.pics = [dusk, grain]; U.uLater = { value: grain }; return U;   // (uLater: no shader reads it; the load sends to the card what a material names)
   }
   const at = (T, Z) => { for (let i = 1; i < T.length; i++) if (Z >= T[i][0]) { const a = T[i - 1], b = T[i], f = Math.min(1, Math.max(0, (a[0] - Z) / (a[0] - b[0]))); return a[1] + (b[1] - a[1]) * f * f * (3 - 2 * f); } return T[T.length - 1][1]; };
-  const SHEEN = [[7.3, .55], [6.4, .5], [5.8, .40], [2, .4]], LAMPS = [[7.3, 2.0], [6.4, 1.9], [6.0, 1.2], [5.72, 0]], VEIL = [[7.3, 1], [5.5, 1], [4.4, .8], [3, .3]], LIT = [[7.3, 1.45], [6.4, 1.75], [5.7, 2.7], [4.6, 2.5], [3, 1.9]];
+  const SHEEN = [[7.3, .55], [6.4, .5], [5.8, .40], [2, .4]], LAMPS = [[7.3, 2.0], [6.4, 1.9], [6.0, 1.2], [5.72, 0]], VEIL = [[7.3, 1], [5.5, 1], [4.4, .8], [3, .3]], LIT = [[7.3, 1.45], [6.4, 1.8], [5.7, 3.2], [4.6, 2.95], [3, 1.9]];
   // (from Z 5.7 in the tile of fields takes the place of the lights in the one slot: from up there both are their own mean, so nobody sees the change)
   const FIELDS = [[5.7, .36], [2, .36]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
   // (the mood's light, nearer to white by so much: a land under a wholly orange sun is orange)
