@@ -150,7 +150,7 @@ export function away(p, bodiesOnly = false) {   // -> [distance, whose: -1 the n
 
 // ---- when a thing may go: once the air has closed over it. `reach`: how far from the focus there still is cell, in view units; it
 // starts beyond the cell's last corner, so that nothing goes at a stroke (sets/cell.js has the same line) ----
-export const reach = Z => { const t = -5.19 - Z; return t <= 0 ? 1e4 : 6.4 * 10 ** (-1.02 * (t / 1.56) ** 4.6); };
+export const reach = Z => { const t = -5.19 - Z; return t <= 0 ? 1e4 : 6.4 * 10 ** (0.22 * max(0, 1 - t / 0.16) ** 2 - 1.02 * (t / 1.56) ** 4.6); };   // (it starts beyond the far rim, or that would go in one step)
 export const goneAt = p => { const r = hypot(p[0], p[1], p[2]) + 0.05; let a = -5.15, b = -6.9; const f = Z => r / (10 ** Z / 2 * 1e6) > reach(Z); if (!f(b)) return b; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (f(m)) b = m; else a = m; } return b; };
 
 // how near to an eye a place comes on the way down: about the focus, and beside the line the seat's eye comes down on (south and up). In
