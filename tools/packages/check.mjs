@@ -163,6 +163,7 @@ const FIELDS = {
   minis: may(v => str(v) && MINIFILE.test(v)), icon: may(mini), intro: may(v => v === true),
   order: may(v => Number.isInteger(v) && v >= 0),   // (its place on the Stories screen, a whole number: tools/packages/SPEC.md, "The order")
   engine: may(v => Number.isInteger(v) && v >= 1),   // (v276: main.js is put together by the shell when it opens: SPEC.md, "engine")
+  aside: may(v => v === true),   // (its program compiled away from the frames: SPEC.md, "aside")
 };
 const NEED = ['key', 'api', 'title', 'kick', 'col', 'desc'];
 const sjf = `${show}/story.json`;

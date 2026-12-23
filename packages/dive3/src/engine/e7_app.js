@@ -210,13 +210,14 @@ function loadStep() {
   if (!LOAD.gone && LOAD.i < LOAD.steps.length) loadNext(wait);
 }
 // how far it is: a step counts as long as it takes (its fourth number, measured on a Quest 3), and what is done of it by itself (LOAD.part, 0 to
-// 1). In a headset at most four times a second, since the shell draws its card and sends it whole for each new word or number
+// 1). In a headset at most four times a second, since the shell draws its card and sends it whole for each new word or number. And there the card has its last
+// words and its full bar before the last step, so that it stays as it is over the story's first frames, where it fades: those have enough to do
 function loadSay() {
   if (!HOST.progress) return;
-  const S = LOAD.steps, now = performance.now(), next = S[LOAD.i], lab = next ? next[0] : '', w = s => s[3] || 1;
-  if (next && loadPaced() && now - PACE.said < 250) return;
+  const S = LOAD.steps, now = performance.now(), paced = loadPaced(), next = S[LOAD.i], last = paced && LOAD.i >= S.length - 1, lab = next || last ? (next || S[S.length - 1])[0] : '', w = s => s[3] || 1;
+  if (!last && next && paced && now - PACE.said < 250) return;
   PACE.said = now; let all = 0, on = 0; S.forEach((s, i) => { all += w(s); if (i < LOAD.i) on += w(s); });
-  HOST.progress(next ? on + w(next) * Math.min(1, LOAD.part || 0) : all, all, lab);
+  HOST.progress(!next ? all : last ? 0.9999 * all : on + w(next) * Math.min(1, LOAD.part || 0), all, lab);
 }
 // ---- to the card, before anything shows ----
 // All a set draws with goes to the card in the load, so its first frame has only drawing to do: its programs asked for (linked side
@@ -277,7 +278,10 @@ function* sendPicture(t) {
   const r = GL.renderer, im = t.image, d = im.data, deep = t.isDataArrayTexture ? im.depth : 1, bytes = im.width * im.height * 4;
   if (!d || !t.source || !r.capabilities.isWebGL2 || !r.state.pixelStorei || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || t.flipY || t.premultiplyAlpha) { r.initTexture(t); yield sendDone(bytes * deep) ? LOAD_REST : true; return; }
   const gl = r.getContext(), S = r.state, T = deep > 1 || t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, rows = Math.max(1, Math.min(im.height, Math.floor(SEND_MB / 4 / (im.width * 4))));
-  t.source.dataReady = false; try { r.initTexture(t); } finally { t.source.dataReady = true; }   // (its room on the card alone)
+  // (its room on the card alone: three.js makes the smaller copies at once, of a picture that has nothing in it yet, 14 to 18 ms of the card's time for the largest.
+  // Told that they come one by one it makes room for them and leaves them alone; they are made below, once the picture is in)
+  const small = t.generateMipmaps, had = t.mipmaps; if (small) { t.mipmaps = []; for (let w = im.width, h = im.height; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) { t.mipmaps.push({ width: w, height: h }); if (w * h === 1) break; } t.generateMipmaps = false; }
+  t.source.dataReady = false; try { r.initTexture(t); } finally { t.source.dataReady = true; t.mipmaps = had; t.generateMipmaps = small; }
   const x = r.properties.get(t).__webglTexture; yield LOAD_REST;
   for (let z = 0; z < deep; z++) for (let y = 0; y < im.height; y += rows) {
     const n = Math.min(rows, im.height - y), part = d.subarray(4 * im.width * (y + im.height * z), 4 * im.width * (y + n + im.height * z));
@@ -294,7 +298,13 @@ function* diveFirst() {
     const ready = p => { const q = r.properties.get(p.m).currentProgram; return !q || !q.isReady || q.isReady(); };
     let i = SEND.draw.findIndex(ready); if (i < 0) { if (performance.now() - t0 < 8000) { yield LOAD_WAIT; continue; } i = 0; }
     const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = r.properties.get(m).currentProgram, fresh = !!q && !seen.has(q); if (q) seen.add(q);
-    if (fresh && q.getUniforms) { try { q.getUniforms(); } catch (e) { /* asked again as it is drawn */ } yield LOAD_REST; }   // (its uniforms and its driver's words, 3 to 5 ms of asking and answering: a frame of their own, before its first draw)
+    // (its uniforms, a few ms of asking and answering: a frame of their own, before its first draw. three.js asks for the driver's words on the program and its
+    // two shaders too, 2 to 8 ms each on a Quest 3: while there are frames to keep, only when the driver could not link it)
+    if (fresh && q.getUniforms) {
+      const D = r.debug, was = D.checkShaderErrors, gl = r.getContext();
+      try { if (loadPaced() && q.program && gl.getProgramParameter(q.program, gl.LINK_STATUS)) D.checkShaderErrors = false; q.getUniforms(); } catch (e) { /* asked again as it is drawn */ } finally { D.checkShaderErrors = was; }
+      yield LOAD_REST;
+    }
     const K = o.isPoints ? THREE.Points : o.isLineSegments ? THREE.LineSegments : o.isLine ? THREE.Line : o.isSprite ? THREE.Sprite : THREE.Mesh, st = K === THREE.Sprite ? new K(m) : new K(g, m), a = g.drawRange.start, b = g.drawRange.count, c = g.instanceCount;
     st.frustumCulled = false; if (g.isInstancedBufferGeometry) g.instanceCount = 1; g.setDrawRange(0, 96);
     try { sendDraw(st); } catch (e) { console.warn('dive3: not drawn ahead', e); } finally { g.setDrawRange(a, b); if (g.isInstancedBufferGeometry) g.instanceCount = c; }
@@ -368,7 +378,7 @@ function init() {
     ['Making the headset panels', () => diveSend(diveKinds()), true],
     ['Sending the scenes to the card', diveFirst, true, 20],
     ['Making the headset panels', divePanels, true, 2], ['Making the headset panels', diveOnce, true],
-    ['Making the headset panels', () => { LOAD.done = true; btnHold(true); initEnd(); }]);
+    ['Making the headset panels', function* () { yield LOAD_REST; LOAD.done = true; btnHold(true); initEnd(); }]);   // (a frame first, for the card's last words)
   loadSay();
   if (HOST.session) loadNext(); else loadStep();   // (in a headset the first turn too waits for a frame)
 }
