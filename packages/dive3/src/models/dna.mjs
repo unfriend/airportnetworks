@@ -73,7 +73,7 @@ function links(T = chain(), whole = true, only = null) {
   const own = (s0, s1, kind) => { const n = Math.max(1, Math.round((s1 - s0) / 14)); for (let i = 0; i < n; i++) { const a = s0 + (s1 - s0) * i / n, b = s0 + (s1 - s0) * (i + 1) / n, f = thread(a), g = thread(b), h = (b - a) * RISE / 3; put([f.p, mad(f.p, f.T, h), mad(g.p, g.T, -h), g.p], f.N, phase(a), phase(b) - phase(a), kind); } };
   own(D.bare[0], D.bare[1], 1); own(S0 + ON, WAY.IN, 2); own(WAY.OUT, SEND, 4); own(FIRST, LEFT.s1 - ON, 5);
   // the two discs beside the bare stretch: while they are nets their thread, too, ends just inside; there it runs on for some letters (kind 3: until the disc itself is there)
-  for (const q of [RIGHT, LEFT]) { const a = q.back ? q.s1 - ON : q.s0, b = a + ON; own(a, a + HOLD, 3); own(b - HOLD, b, 3); } return out;
+  for (const q of [RIGHT, LEFT]) { const a = q.back ? q.s1 - ON : q.s0, b = a + ON; own(a - 1.5, a + HOLD, 3); own(b - HOLD, b + 1.5, 3); } return out;
 }
 // ---- what must be true of it -----------------------------------------------------------------------------------------------------
 function proofs() {
@@ -104,7 +104,7 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
   // every bead in the order in which the chain strings them (the nucleus lays its strands along them: nucleus-chrom.mjs); the two beside the bare stretch last
   'dna.spool': {
     mat: { family: 'dry', crowd: false }, close: { px: 420, seat: 1.39, Z: -7.6 }, facets: 100,
-    levels: [{ tris: 10800, px: 230 }, { tris: 400, px: 230 }, { tris: 170, px: 160 }, { tris: 66, px: 55 }, { tris: 24, px: 8 }],
+    levels: [{ tris: 10800, px: 260 }, { tris: 400, px: 260 }, { tris: 170, px: 160 }, { tris: 66, px: 55 }, { tris: 24, px: 8 }],
     seen: ['eight proteins, each a lobe of its own, creases between them', 'nearly two turns of the thread in its groove, left-handed', 'both strands and the steps between them', 'its two ends apart on one side', 'short tails'],
     build(F) {
       const T = chain(), r = rng(21), own = k => { const v = 0.89 + 0.11 * r(), w = r() - 0.5; return [v * (1 + 0.1 * Math.min(0, w)), v * (0.97 - 0.05 * r()), v * (1 - 0.14 * Math.max(0, w))].map(x => Math.min(1, x * k)); };
@@ -123,7 +123,7 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
   // the double helix, two turns of it, laid end to end along the bare stretch by sets/helix.js; px: how wide the thread is
   'dna.turn': {
     mat: { family: 'gloss', crowd: false }, close: { px: 1330, seat: 1.39, Z: -8.4 }, facets: 100, closed: undefined,
-    levels: [{ tris: 9000, px: 250 }, { tris: 2250, px: 150 }, { tris: 940, px: 33 }],
+    levels: [{ tris: 9000, px: 225 }, { tris: 2250, px: 115 }, { tris: 940, px: 33 }],
     seen: ['two smooth ribbons, one long light along each', 'a wide and a narrow groove', 'letters as thick slabs, a spiral stair, the two of a pair meeting past the middle', 'it turns to the right'],
     build: F => ({ mesh: turns(F), maps: { 'dna.cord': cordPicture(F) }, crowds: { 'dna.turns': F.crowd(stand(tail()).map(t => ({ p: t.p, s: t.s, q: [0, 0, 0, 1] })), { of: 'dna.turn' }) }, anchors: { 'dna.way': wayNumbers(tail()) } }),
   },

@@ -7,7 +7,7 @@ import { TAU, D2R, add, sub, mul, mad, dot, cross, len, norm, mix, mix3, clamp, 
 import { RISE, W, letter, PAIR } from './dna-way.mjs';
 
 export const CREAM = lin('#e6d2a6'), TAN = lin('#cbb186');   // the ribbons; what lies between them where it is too small to have letters
-export const LETTER = { A: '#3f9e84', T: '#cf5a70', G: '#d6963c', C: '#5b73cf' };   // (the story's four, as dark enamel)
+export const LETTER = { A: '#2f8571', T: '#b34459', G: '#c07f2c', C: '#465cb0' };   // (the story's four, as dark enamel)
 export const OUT = 0.9, HALF = 0.33, DEEP = 0.165, SIDE = 108.7 * D2R;   // the ribbons: how far out, half their breadth, half their thickness, how far round from the wide groove
 const TILT = 8 * D2R, THICK = 0.145;
 
@@ -25,10 +25,10 @@ export function ribbon(F, at, i, rows, sides, o = {}) {
   const A = Array.from({ length: sides }, (_, k) => (k + (o.turn || 0)) / sides * TAU);
   const m = F.loft({ rows: S.map(s => (s - a) / (b - a)), sides: A, at: (t, w) => {
     const s = a + (b - a) * t, f = at(s), p = mid(s), d = norm(sub(mid(s + 0.06), mid(s - 0.06))), out0 = sub(p, f.p), out = norm(mad(out0, d, -dot(out0, d))), c = cross(d, out), [u, v] = SEC(w);
-    const end = o.shut ? Math.sqrt(clamp(Math.min(s - a, b - s) / o.shut)) : 1;
+    const end = o.shut ? Math.sqrt(clamp(Math.min(s - a, b - s) / o.shut)) : o.tuck && Math.min(s - a, b - s) < 1e-6 ? 1 - o.tuck : 1;   // (tuck: its last ring a little thinner, so that it dips under the next piece's)
     return mad(mad(p, c, half * u * end), out, deep * v * end * (1 - 0.06 * u * u));   // (its two edges a little lower than its middle)
   }, ...(o.caps === false ? { caps: [0, 0] } : {}) });
-  return F.paint(m, () => ({ col: CREAM, rough: 0.42, wet: 1, part: 0, grain: 7, strength: 1 }));
+  return F.paint(m, () => ({ col: CREAM, rough: 0.42, wet: 1, part: 0, grain: 7, strength: 0 }));
 }
 // ---- a letter's slab. The outline in its plane, from the partner outwards, as on the first strand, with the neck that runs into the
 // ribbon's inside (the sugar's place); the narrow groove at x < 0

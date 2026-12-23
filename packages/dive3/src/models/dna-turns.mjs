@@ -15,13 +15,18 @@ const OVER = 0.12;
 // lv: the letters' level; per: rings a letter; sides of a ribbon
 // as: its letters as the next coarser piece has them, corner for corner
 function piece(F, lv, per, sides, as) {
-  const o = [0, 1].map(i => { const R = rowsOf(0, PIECE, per); R[0] -= OVER; R[R.length - 1] += OVER; const m = ribbon(F, at, i, R, sides, { caps: false }); m.uv = new Float32Array(2 * m.pos.length / 3); return m; });
+  const o = [0, 1].map(i => { const R = rowsOf(0, PIECE, per); R[0] -= OVER; R[R.length - 1] += OVER; const m = ribbon(F, at, i, R, sides, { caps: false, tuck: 0.05 }); m.uv = new Float32Array(2 * m.pos.length / 3); return m; });
   for (let j = 0; j < PIECE; j++) for (let i = 0; i < 2; i++) {
     const m = slab(F, at(j), i, 'A', lv, as), n = m.pos.length / 3, y = mul(way(j), i ? -1 : 1); m.uv = new Float32Array(2 * n); for (let k = 0; k < n; k++) { const h = dot([m.pos[3 * k], m.pos[3 * k + 1], 0], y); m.uv[2 * k] = m.kind[4 * k] === 2 ? clamp((0.29 - h) / 0.36) : 0; m.uv[2 * k + 1] = (2 * j + i + 0.5) / (2 * PIECE); } o.push(m);
   } return F.merge(o);
 }
 // each shut in by the pieces before and after it as well
-const lit = (F, m, rays) => { const L = PIECE * RISE, near = [-L, L].map(z => F.moved(m, p => add(p, [0, 0, z]))); return F.light(m, { bvh: F.bvh([m, ...near]), reach: 1.15, rays, thick: 0.5, skin: 0.012 }); };
+const lit = (F, m, rays) => {
+  const L = PIECE * RISE, near = [-L, L].map(z => F.moved(m, p => add(p, [0, 0, z]))), n = m.pos.length / 3; F.light(m, { bvh: F.bvh([m, ...near]), reach: 1.15, rays, thick: 0.5, skin: 0.012 });
+  // (a ribbon's last ring lies in the next piece's skin and would be dark: it is lit as the place beside it)
+  const at = i => [m.pos[3 * i], m.pos[3 * i + 1], m.pos[3 * i + 2]], end = i => m.kind[4 * i] === 0 && (m.pos[3 * i + 2] < 0 || m.pos[3 * i + 2] > L), own = Array.from({ length: n }, (_, i) => i).filter(i => m.kind[4 * i] === 0 && !end(i) && (m.pos[3 * i + 2] < 1.1 * RISE || m.pos[3 * i + 2] > L - 1.1 * RISE));
+  for (let i = 0; i < n; i++) if (end(i)) { const p = at(i); let b = -1, d = 1e9; for (const j of own) { const e = len(sub(at(j), p)); if (e < d) { d = e; b = j; } } m.ao[i] = m.ao[b]; m.sun[i] = m.sun[b]; m.thick[i] = m.thick[b]; } return m;
+};
 // corners that lie in one point (along a seam, an edge) start from one point too, or gaps of a pixel open between them while they grow
 export function shut(m) {
   const at = new Map(), n = m.pos.length / 3; let far = 0;
