@@ -27,7 +27,8 @@ so that they lie before ground that has gone over into the air and behind all th
 the new one before the old, which nobody sees: judge an opening by frames of the harness.
 
 **Illustrative.** How things lie, which way up, how many, their colours beyond the liver's and the cell's own; where the liver's plates and channels run is made up. Sizes: liver cells two to five times
-their size, most about three, and their red cells with them (as large in the eye as the ground's own near the horizon, larger over you), the cell's bodies 0.95 to 3.8 times, on the walls when these have come to 13 units; a chain's beads and steps are the hero's. The chromatin's clumps go
+their size, most about three, and their red cells with them (as large in the eye as the ground's own near the horizon, larger over you), the cell's bodies 0.95 to 3.8 times, on the walls when these
+have come to 13 units; a chain's beads and steps are the hero's. The chromatin's clumps go
 from 3 micrometres in radius to 5 nanometres with the same grain on them: under about 50 nanometres that grain is a hint of more thread, not a
 size. Nothing may be measured on any of it, and no label or word may point at it.
 
@@ -43,7 +44,7 @@ by the cytoplasm alone). `NET` is read by the shader too (`around.tissue.look`):
 The folder stays outside the repository.
 
 **The openings are slow on purpose.** Faster ones (over 0.42 and 0.50 of a decade) failed `shot.mjs --pass cell` and `nucleus` round you, as the lip crossed the view;
-at Z -5.16 the fall alone has 0.0270 of the 0.03 allowed there, with this 0.0294. The pass looks ahead only: after a change run `--sweep` with `--look back` too, where
+at Z -5.16 the fall alone has 0.0270 of the 0.03 allowed there, with this 0.0295. The pass looks ahead only: after a change run `--sweep` with `--look back` too, where
 the old wall once vanished in one step.
 
 **Keep.** A closed wall in every direction at every Z from -4.5 (the test `Q round`), so an opening ends before the wall behind it goes. At most
