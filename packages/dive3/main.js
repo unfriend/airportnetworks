@@ -2813,10 +2813,10 @@ const D3 = (() => {
   const mul = (v, r, c, k) => v.set(r[c] * k, r[c + 1] * k, r[c + 2] * k);
   // the evening's own sky, from above the river down to the skin: [Z, how much of the sun's cream lies round it and low, linear, how much cloud]. A row apart from the mood's,
   // for nothing else is lit by it. (The picture of the clouds is the park's: sets/park.js gives it; without it there are none)
-  const EVE = [[5.4, 0, 0, 0, 0], [4.6, .13, .075, .036, 0], [3.6, .30, .175, .075, .75], [2.6, .42, .245, .10, 1], [-.5, .42, .245, .10, 1], [-.95, 0, 0, 0, 0]];
-  // (and the lawn's own haze low down, over the medium's, linear, once the air closes over the lawn itself: what closes there closes into green, not into milk)
-  const LOW = [-.16, -.08, -.25];
-  function evening(Z) { const E = EVE; let i = 0; { const w = step3((.3 - Z) / .5) * step3((Z + .95) / .45); u.uMead.value.set(LOW[0] * w, LOW[1] * w, LOW[2] * w, u.uClouds.value ? .55 * w : 0); } if (Z >= E[0][0] || Z <= E[E.length - 1][0]) return u.uEve.value.set(0, 0, 0, 0); while (Z < E[i + 1][0]) i++; const a = E[i], b = E[i + 1], k = step3((a[0] - Z) / (a[0] - b[0])), v = j => a[j] + (b[j] - a[j]) * k; return u.uEve.value.set(v(1), v(2), v(3), u.uClouds.value ? v(4) : 0); }
+  const EVE = [[5.4, 0, 0, 0, 0], [4.6, .13, .075, .036, 0], [3.6, .30, .175, .075, .75], [2.6, .42, .245, .10, 1], [-1.2, .42, .245, .10, 1], [-1.75, 0, 0, 0, 0]];
+  // (and the lawn's own haze low down, over the medium's, linear: what closes there closes a little into its green, not into milk; the blanket's end and the legs go into the same haze, so no more than a touch)
+  const LOW = [-.035, -.015, -.055];
+  function evening(Z) { const E = EVE; let i = 0; { const w = step3((.3 - Z) / .5) * step3((Z + 1.55) / .35); u.uMead.value.set(LOW[0] * w, LOW[1] * w, LOW[2] * w, u.uClouds.value ? .55 * w : 0); } if (Z >= E[0][0] || Z <= E[E.length - 1][0]) return u.uEve.value.set(0, 0, 0, 0); while (Z < E[i + 1][0]) i++; const a = E[i], b = E[i + 1], k = step3((a[0] - Z) / (a[0] - b[0])), v = j => a[j] + (b[j] - a[j]) * k; return u.uEve.value.set(v(1), v(2), v(3), u.uClouds.value ? v(4) : 0); }
   function apply(Z, t, o) {
     o = o || NONE;
     const r = row(Z, M), x = r[COL.exp], ar = !!(o.xr && o.ar), root = o.root;
@@ -4850,8 +4850,10 @@ function parkSet(K, key, o) {
     cover(Z, view = 1) { const s = Math.pow(10, L - Z), F = dqRot(DIVE.Q[key], set.F || [0, 0, 0]); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s, view); },
   });
 }
+// The last of the park and the lawn goes here: by then the closing haze has taken all of it (look.js, SHUTS), and the belly's skin is the horizon
+const PARK_OUT = -1.515;
 SETS.park = function (K) {
-  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, BORN = 4.05, NEARER = 3, WIDE = .2, HAND = 1.5, OUT = -.5, WHEEL = 0, soon = D3.meltW || (() => 0);   // (it takes the city's middle over at BORN. OUT, WHEEL: from there on the air or the person hides it, whichever way you look)
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, BORN = 4.05, NEARER = 3, WIDE = .2, HAND = 1.5, OUT = PARK_OUT, soon = D3.meltW || (() => 0);   // (it takes the city's middle over at BORN)
   const wheelPx = Z => { const u = Math.pow(10, Z) / 2; return 65 * 1428 / Math.hypot(86, 122 + 3.333 * u, 34 - 1.944 * u); }; const sward = (Z, U) => { U.uLie.value.y = sm(3.2, 2.4, Z); };
   const set = parkSet(K, 'park', { far: 'P1', drawn: Z => Z <= BORN && Z > OUT, steps: (add, { U, at }) => [
     () => { const t = FORMS.tex('park.sky'); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; if (D3.u.uClouds) D3.u.uClouds.value = t; },   // (the dome of clouds, and the park's rim under it: the backdrop draws them, sets/look.js)
@@ -4861,7 +4863,7 @@ SETS.park = function (K) {
       () => { const g = FORMS.geo('park.' + k); add({ name: 'ground', geo: g, pin: true, mat: parkLawn(g, 'P1', 512, 1), from: NEARER, to, melt: Z => [NEARER - Z, gone(Z)], slow: Z => (Z > 2.5 ? WIDE : 0), share, set: sward }); }]),
     function* () {   // (its levels melt into each other; each begins where a bar of it is two pixels wide)
       const [w, s] = [geoLocal(...PL.geo.wheel), geoLocal(...PL.geo.spot)], e = (w[0] - s[0]) * 1e3, n = (w[1] - s[1]) * 1e3, px = FORMS.stats('park.wheel').px, from = px.map(p => { let a = -.5, b = 5; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (wheelPx(m) >= .97 * p) a = m; else b = m; } return a; }); 
-      for (const [i] of px.entries()) { yield; const geo = FORMS.geo('park.wheel', i), end = i ? from[i - 1] : -9, last = i === px.length - 1; add({ name: 'wheel ' + i, model: 'park.wheel', level: i, size: ZF('wheel_h'), mid: ZF('wheel_h') / 2, at: [e, n, 0], turn: Math.PI - PL.geo.wheelAxle * Math.PI / 180, geo, mat: D3.mat('dry', { geo, gloss: true, pull: true, move: PARK_WHEEL_MOVE, body: PARK_WHEEL, uniforms: { uPx: { get value() { return D3.u.uPx.value; } } } }), to: WHEEL, on: Z => Z <= from[i] && Z > end - soon(Z), melt: Z => [last ? Infinity : from[i] - Z, i ? end - Z : WHEEL + soon(WHEEL) - Z], share: Z => .02, rise: last ? Z => sm(from[i], from[i] - .12, Z) : undefined }); }
+      for (const [i] of px.entries()) { yield; const geo = FORMS.geo('park.wheel', i), end = i ? from[i - 1] : -9, last = i === px.length - 1; add({ name: 'wheel ' + i, model: 'park.wheel', level: i, size: ZF('wheel_h'), mid: ZF('wheel_h') / 2, at: [e, n, 0], turn: Math.PI - PL.geo.wheelAxle * Math.PI / 180, geo, mat: D3.mat('dry', { geo, gloss: true, pull: true, move: PARK_WHEEL_MOVE, body: PARK_WHEEL, uniforms: { uPx: { get value() { return D3.u.uPx.value; } } } }), to: OUT, on: Z => Z <= from[i] && Z > end - soon(Z), melt: Z => [last ? Infinity : from[i] - Z, i ? end - Z : -Infinity], share: Z => .02, rise: last ? Z => sm(from[i], from[i] - .12, Z) : undefined }); }
     },
     () => {   // the houses and the rides are one mesh and, once both stand, one draw; before and after that the rides are a part of their own (they come out of the ground at Z 2.48, once the city's coarse blocks are gone)
       const geo = FORMS.geo('park.houses'), big = 3 * FORMS.anchor('park.big'), fair = 3 * FORMS.anchor('park.fair'), all = geo.index.count, END = 1.3, LAST = .6, RIDE = 2.48, one = Z => Z <= RIDE - .2 && Z > END + soon(1), up = from => Z => sm(from, from - .15, Z);
@@ -4871,13 +4873,13 @@ SETS.park = function (K) {
     },
     function* () { for (const [n, of] of [['solo0', 'solitary'], ['b0', 'tree.b'], ['d0', 'tree.d'], ['cards', 'card']]) { if (!FORMS.has('crowd', 'park.wood.' + n)) continue; const far = n === 'cards', geo = yield* parkCopies('park.wood.' + n, 'park.' + of, 0), mat = parkGreen(geo, null, far ? 'park.trees' : null); add({ name: 'wood ' + n, geo, mat, crowd: true, order: far ? 0 : -1, to: OUT, share: far ? Z => .06 + .34 * sm(1.0, 2.3, Z) : n === 'solo0' ? .06 : .025, over: far ? 2.2 : 1.6 }); yield; } },
     function* () {   // the people. From far off a group is one flat patch and its shadow (park.specks), so that nothing of a pixel blinks; the bodies come in at Z 2.3,
-      // as simple as can be, and as people at 1.55, when the nearest are thirty pixels tall. Those more than 60 m off are a few pixels in the haze by the time the wall of the belly turns to glass:
+      // as simple as can be, and as people at 1.55, when the nearest are thirty pixels tall. Those more than 60 m off are a few pixels in the haze by the time the person fills the picture:
       // they sink into the lawn just before
       const all = FORMS.geo('park.people'), I = all.index.array, A = all.attributes.position, b = all.userData.box, v = (i, k) => b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k], L = [[], [], [], []], BODY = 2.3, FINE = 1.55, whole = 3 * FORMS.anchor('park.whole'), green = { value: new THREE.Vector4(.108, .176, .042, 1) };
       for (let i = 0; i < I.length; i += 3) { if (i % 1536 === 1533) yield; L[i >= whole ? 3 : (d => (d < 48 ? 0 : d < 60 ? 1 : 2))(Math.hypot(v(I[i], 0), v(I[i], 2)))].push(I[i], I[i + 1], I[i + 2]); }
       const folk = (geo, o) => { const mat = parkLawn(geo, 'P1', 512, 1); mat.uniforms.uGround = green; add({ name: 'folk', geo, mat, share: .01, ...o }); };
       { const g = FORMS.geo('park.specks'); folk(g, { from: 2.75, to: BODY - soon(BODY), born: Z => sm(2.75, 2.45, Z), melt: Z => [Infinity, BODY - Z] }); }
-      for (const [l, o] of [[L[3].concat(L[1], L[2]), { from: BODY, to: FINE - soon(FINE), melt: Z => [BODY - Z, FINE - Z] }], [L[0].concat(L[1], L[2]), { from: FINE, to: OUT, count: Z => L[0].length + L[1].length + (Z > .3 ? L[2].length : 0), melt: Z => [FINE - Z, OUT + soon(OUT) - Z] }], [L[2], { from: .3, to: .02, born: Z => 1 - sm(.3, .03, Z) }]]) { yield; const geo = new THREE.BufferGeometry(); for (const k in all.attributes) geo.setAttribute(k, all.attributes[k]); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(l), 1)); geo.userData = Object.assign({}, all.userData, { tris: l.length / 3 }); geo.boundingSphere = all.boundingSphere; geo.name = all.name;
+      for (const [l, o] of [[L[3].concat(L[1], L[2]), { from: BODY, to: FINE - soon(FINE), melt: Z => [BODY - Z, FINE - Z] }], [L[0].concat(L[1], L[2]), { from: FINE, to: OUT, count: Z => L[0].length + L[1].length + (Z > .3 ? L[2].length : 0), melt: Z => [FINE - Z, -Infinity] }], [L[2], { from: .3, to: .02, born: Z => 1 - sm(.3, .03, Z) }]]) { yield; const geo = new THREE.BufferGeometry(); for (const k in all.attributes) geo.setAttribute(k, all.attributes[k]); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(l), 1)); geo.userData = Object.assign({}, all.userData, { tris: l.length / 3 }); geo.boundingSphere = all.boundingSphere; geo.name = all.name;
         folk(geo, { born: () => 1, ...o }); }
     },
   ] });
@@ -4885,12 +4887,12 @@ SETS.park = function (K) {
 };
 
 // All the way in 3, picnic (S3): the lawn round the blanket, out to 30 m, and what grows there: tufts, patches of single blades, high grass, daisies.
-// From data/park.bin too, with sets/park.js's means (parkSet); the blanket and who lies on it are the body's. It goes at Z -.7: from there on the
-// blanket, the person or the air hides all of it, whichever way you look.
+// From data/park.bin too, with sets/park.js's means (parkSet); the blanket and who lies on it are the body's. It stays, ever softer, until the
+// belly's skin is the horizon (PARK_OUT, sets/park.js).
 SETS.picnic = function (K) {
-  const GONE = -.7, HAND = 1.5, soon = D3.meltW || (() => 0), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const GONE = PARK_OUT, HAND = 1.5, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   return parkSet(K, 'picnic', { far: 'P2', drawn: Z => Z <= HAND && Z > GONE, files: ['park', 'blanket'], steps: add => [
-    () => { const geo = FORMS.geo('park.lawn'); add({ name: 'ground', geo, mat: parkLawn(geo, 'P2', 64, 1), from: HAND, to: GONE, melt: Z => [HAND - Z, GONE + soon(GONE) - Z], share: Z => .75 - .25 * sm(0, -1, Z) }); },
+    () => { const geo = FORMS.geo('park.lawn'); add({ name: 'ground', geo, mat: parkLawn(geo, 'P2', 64, 1), from: HAND, to: GONE, melt: Z => [HAND - Z, -Infinity], share: Z => .75 - .25 * sm(0, -1, Z) }); },
     function* () {   // (all of it is born copy by copy)
       for (const [n, sway, share, from] of [['tall', .035, .05, 1.62], ['blades', .008, .06, 1.2], ['sheaf', .005, .10, .9], ['daisy', .004, .01, 1.2]]) { const geo = yield* parkCopies('park.grow.' + n, 'park.' + n, 0); add({ name: n, geo, crowd: true, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), from, to: GONE, share: Z => share * sm(1, 0, Z), over: 1.3 }); } },
   ] });
