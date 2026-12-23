@@ -1,9 +1,9 @@
 // Inside one liver cell (S7), packed in the cell's own unit (12.5 thousandths of a millimetre) from the focus:
-//   cell.room  the cell carved open, one still piece, finest about the focus, in two sizes: some 240 mitochondria, nine of them opened, rough and
+//   cell.room  the cell carved open, one still piece, finest about the focus, in two sizes: some 320 mitochondria, nine of them opened, rough and
 //              smooth ER, Golgi stacks, sugar, fat, lysosomes, its skin and the dim ground (cell-lid.mjs)
 //   cell.near  of the same piece what lies round the focus, kept in finer steps: from Z -6.1 on, when all else has gone
 //   cell.skin  its skin, and the window that opens in it: placed by sets/cell.js (cell-window.mjs)
-//   cell.far   the rest of the cell, soft and dim, round the seat in a headset: a ball of radius 1 (cell-far.mjs)
+//   cell.far   the skin from inside and what hangs on it, round the seat in a headset: placed by sets/cell.js (cell-far.mjs)
 // Sources, sizes and what is illustrative: src/notes/S7.md
 import * as L from './cell-lid.mjs';
 import * as P from './cell-place.mjs';

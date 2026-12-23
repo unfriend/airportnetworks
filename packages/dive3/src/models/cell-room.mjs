@@ -136,8 +136,8 @@ export function rosettes(s) {   // -> [[x, y, z, radius]], the lower ones first
 export function sugar(F) {
   const out = []; for (const s of P.SUGAR) rosettes(s).forEach(([x, y, z, r], i) => {
     // (beads: points spread evenly over a ball; the surface bulges at each, the grain does the rest)
-    const q = P.nearness(x, z), n = q < 5 ? 4 : 3, sides = q < 2.6 ? 7 : q < 5 ? 6 : 5, sd = 12.9 * x + 7.7 * z, B = Array.from({ length: 13 }, (_, k) => { const v = 1 - 2 * (k + 0.5) / 13, w = 2.39996 * k + sd, u = Math.sqrt(1 - v * v); return norm([u * cos(w) + 0.25 * n1(k, sd, 1), v, u * sin(w) + 0.25 * n1(k, sd, 9)]); });
-    const m = F.loft({ rows: n, sides, at: (t, a) => { const w = PI * t, d = [sin(w) * cos(a + 0.4 * t), cos(w), sin(w) * sin(a + 0.4 * t)]; let k = -1; for (const b of B) k = max(k, dot(b, d)); return mad([x, y, z], d, r * (0.86 + 0.26 * smooth(0.82, 1, k))); } });
+    const q = P.nearness(x, z), n = q < 5 ? 4 : 3, sides = q < 5 ? 7 : 5, sd = 12.9 * x + 7.7 * z, B = Array.from({ length: 13 }, (_, k) => { const v = 1 - 2 * (k + 0.5) / 13, w = 2.39996 * k + sd, u = Math.sqrt(1 - v * v); return norm([u * cos(w) + 0.25 * n1(k, sd, 1), v, u * sin(w) + 0.25 * n1(k, sd, 9)]); });
+    const m = F.loft({ rows: n, sides, at: (t, a) => { const w = PI * t, d = [sin(w) * cos(a + 0.4 * t), cos(w), sin(w) * sin(a + 0.4 * t)]; let k = -1; for (const b of B) k = max(k, dot(b, d)); return mad([x, y, z], d, r * (n < 5 ? 0.98 : 0.86 + 0.26 * smooth(0.82, 1, k))); } });
     const c = mul(mix3(TONE.sugar, TONE.sugar2, clamp(0.35 + 0.9 * n2(x * 1.2, 1, z * 1.2))), 0.78 + 0.44 * hash(i, 7, s.r)); F.paint(m, () => ({ col: c, rough: 0.7, wet: 0.1, part: 3, grain: 7, strength: 0.7 })); out.push(m);
   });
   return out;

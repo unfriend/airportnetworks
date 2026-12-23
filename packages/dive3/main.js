@@ -3173,11 +3173,12 @@ uniform highp vec4 uWin, uBowl, uOver; uniform highp vec3 uMid; uniform highp fl
 highp float cwOut(highp vec2 d) { highp vec2 b = abs(d) / vec2(0.99 - 0.075 * d.y, 1.095); b *= b; return inversesqrt(sqrt(dot(b, b))); }
 highp float cwRim(highp vec2 d) { return uWin.x * (0.98 + 0.16 * d.x * d.y + 0.07 * d.x * (4.0 * d.x * d.x - 3.0) - 0.05 * d.y * (3.0 - 4.0 * d.y * d.y) + 0.05 * d.y); }
 highp float cwLift(highp vec2 d) { return mix(uBowl.x, uBowl.y, 0.5 + 0.5 * d.y); }
+highp float cwOver(highp vec2 d) { return mix(uBowl.z, uOver.x, 0.5 + 0.5 * d.y); }
 struct CwR { highp vec3 foot, rim, t, n; };
 CwR cwWall(highp vec2 d, highp float o, highp float R, highp float y) {
 CwR w; highp float h = cwLift(d);
 w.foot = vec3((vec2(NUCX, NUCZ) + d * o) * uWide, -0.5 - 0.7 * smoothstep(0.05, 0.6, h)).xzy; w.rim = vec3((vec2(NUCX, NUCZ) + uMid.xy + d * R) * uWide, y + h).xzy;
-w.rim.xz = mix(w.rim.xz, uOver.xy + d * uOver.z * (0.94 + 0.10 * d.x * d.y + 0.07 * d.x * (4.0 * d.x * d.x - 3.0)), uBowl.z);
+w.rim.xz = mix(w.rim.xz, vec2(0.0, uOver.y) + d * uOver.z * (0.94 + 0.10 * d.x * d.y + 0.07 * d.x * (4.0 * d.x * d.x - 3.0)), cwOver(d));
 highp vec2 e = -d; highp float l = max(dot(w.rim.xz - (vec2(NUCX, NUCZ) + d * cwOut(d)) * uWide, e), 0.05), x = max(h, 0.0) / (2.5 * l), a = 1.5708 * x * x / (1.0 + x * x);
 w.t = vec3(e * cos(a), sin(a)).xzy; w.n = vec3(-e * sin(a), cos(a)).xzy; return w;
 }
@@ -3197,8 +3198,8 @@ highp vec3 cwOn(CwR w, highp float v) { highp float u = 1.0 - v; return u * u * 
  },
  bowl(Z,out){
  const e=this.ease,w=this.steady,hv=Math.pow(10,Z)*4e4,H=2.0;
- out.size=Z>-5.2?1:Math.pow(10,-.72*(-5.2-Z)*e(-5.2,-5.4,Z));out.far=H*w(-4.28,-4.94,Z);out.near=-.2*e(-4.36,-4.62,Z)*(1-e(-4.9,-5.2,Z))+H*w(-5.06,-5.52,Z);out.over=w(-5.08,-5.56,Z);
- if(DIVE.ar){const k=(H+1.2)*e(-5.6,-5.94,Z);out.far-=k;out.near-=k;out.over*=1-e(-5.5,-5.76,Z);}
+ out.size=Z>-5.2?1:Math.pow(10,-.72*(-5.2-Z)*e(-5.2,-5.4,Z));out.far=H*w(-4.28,-4.94,Z);out.near=-.2*e(-4.36,-4.62,Z)*(1-e(-4.9,-5.2,Z))+H*w(-5.06,-5.52,Z);out.over=w(-4.90,-5.44,Z);out.last=w(-5.08,-5.56,Z);
+ if(DIVE.ar){const k=(H+1.2)*e(-5.6,-5.94,Z);out.far-=k;out.near-=k;const q=1-e(-5.5,-5.76,Z);out.over*=q;out.last*=q;}
  const up=Math.max(.3,(H+.15)-1.944*hv/out.size);out.mid=3.333*hv/out.size+.30*up;out.r=.52*up;return out;
  },
 };
@@ -3214,12 +3215,12 @@ highp vec2 k = vec2(1.0, a.y < 0.0 ? RN : RS), b = a * k; highp float r = sqrt(s
 p.y += (g - 1.0) * (p.y - up1 - 0.16 + uBowl.w * up1);
 if (uWin.x < 1.75) {
 
-highp vec2 d1 = a / l; highp float lift = cwLift(d1), o1 = cwOut(d1), fo = 0.85 * o1 * uWide, ri = mix((dot(uMid.xy, d1) + min(cwRim(d1) - 0.03, 0.85 * o1 - 0.10)) * uWide, dot(uOver.xy - vec2(NUCX, NUCZ) * uWide, d1) + 0.97 * uOver.z, uBowl.z),
+highp vec2 d1 = a / l; highp float lift = cwLift(d1), o1 = cwOut(d1), fo = 0.85 * o1 * uWide, ri = mix((dot(uMid.xy, d1) + min(cwRim(d1) - 0.03, 0.85 * o1 - 0.10)) * uWide, dot(vec2(0.0, uOver.y) - vec2(NUCX, NUCZ) * uWide, d1) + 0.97 * uOver.z, cwOver(d1)),
 f1 = clamp((fo - l * g / uOver.w) / max(fo - ri, 0.05), 0.0, 1.0), cap = mix(-0.9 - 0.3 * smoothstep(0.05, 0.6, lift), uMid.z + lift - 0.16, f1 * (2.0 - f1)) * uOver.w - uRide, q1 = (g - 1.0 + uUpto) * up1 + 0.26 - cap;
 a -= uMid.xy; l = length(a) + 1e-5; highp float in1 = cwRim(a / l) - l - 0.10 * uBowl.w + 0.9 * max(lift, 0.0), up = smoothstep(WLOW0, WLOW1, in1), low = 1.0 - mix(up, 1.0, uBowl.w) * uUpto;
 float hs = fract(sin(dot(floor(mc * 300.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
 p.y -= low * up1 + mix((1.0 - up) * (DROP1 * smoothstep(0.34, 0.66, r) + DROP2 * smoothstep(0.66, 1.0, o)), 0.5 * (q1 + sqrt(q1 * q1 + 0.02)) * smoothstep(0.36, 0.72, r), uBowl.w) + one * hs * BUMP * smoothstep(0.42, 0.6, r) * low; n = normalize(vec3(n.xz + b * b * b * k * (low * w * n.y * e * (e + 2.0 * RSOFT) / ((e + RSOFT) * (e + RSOFT) * r * r * r)), n.y).xzy);
-float lit = smoothstep(-0.10, 0.20, in1 + SHADE * dot(uKey.xz, a / l)); vCol.rgb *= mix(vec3(0.46, 0.62, 0.72), vec3(1.0), lit); vBake.xy *= 0.55 + 0.45 * lit;
+float lit = max(smoothstep(-0.10, 0.20, in1 + SHADE * dot(uKey.xz, a / l)), step(9.5, vKind.x)); vCol.rgb *= mix(vec3(0.46, 0.62, 0.72), vec3(1.0), lit); vBake.xy *= 0.55 + 0.45 * lit;
 }
 p.xz += mc * (g - 1.0); mc *= g; }
 
@@ -3315,7 +3316,7 @@ SETS.cell=function(K){
  uGone.value=Math.max(reach(Z),DIVE.xr&&Z<-5.19?12*(1-sm(-5.6,-5.9,Z)):0);uRide.value=Math.max(0,u.uLid.value/s-PLANE)*UM;uUp.value=(Math.max(0,u.uPlane.value/s-PLANE)-CELL_WIN.down(Z))*UM;
  const h=CELL_WIN.open(Z),xr=DIVE.xr,W=uWide.value=CELL_WIN.wide(Z),sink=xr?0:6*UM*sm(-4.99,-5.24,Z);uWin.value.set(h,Math.min(1,3.2*h),sink,sm(-3.6,-4.2,Z));uWinR.value.copy(uWin.value);if(xr)uWinR.value.x+=sm(-5.1,-5.6,Z);if(DIVE.ar)uWin.value.z=1.4*sm(-5.64,-5.92,Z);
  uSpread.value=1.0466*Math.log(W);uUpto.value=xr?sm(-4.4,-4.9,Z):sm(-4.92,-5.24,Z);
- {const a=.45*CELL_WIN.ease(-3.75,-4.22,Z),b=.85-1.07*h,k=Math.max(0,.5*(a+b-Math.hypot(a-b,.1)));uMid.value.set(xr?0:-k,xr?k:0,PLANE*UM+uUp.value+.07*W);}if(xr){const b=CELL_WIN.bowl(Z,BOWL);uBowl.value.set(b.far,b.near,b.over,1);uOver.value.set(0,b.mid,b.r,b.size);{const k=DIVE.ar?sm(-5.5,-5.74,Z):0;uHood.value.set(1.6*(1-k),.30-.18*k);}uShare.value=DIVE.ar?0:sm(-5.55,-5.93,Z);}else{uBowl.value.set(0,0,0,0);uOver.value.set(0,0,1,1);}
+ {const a=.45*CELL_WIN.ease(-3.75,-4.22,Z),b=.85-1.07*h,k=Math.max(0,.5*(a+b-Math.hypot(a-b,.1)));uMid.value.set(xr?0:-k,xr?k:0,PLANE*UM+uUp.value+.07*W);}if(xr){const b=CELL_WIN.bowl(Z,BOWL);uBowl.value.set(b.far,b.near,b.over,1);uOver.value.set(b.last,b.mid,b.r,b.size);{const k=DIVE.ar?sm(-5.5,-5.74,Z):0;uHood.value.set(1.6*(1-k),.30-.18*k);}uShare.value=DIVE.ar?0:sm(-5.55,-5.93,Z);}else{uBowl.value.set(0,0,0,0);uOver.value.set(0,0,1,1);}
  {const a=1150*(-2.95-Z),q=(x,y)=>sm(x,y,a);uNew.value.set(q(0,130),2.5*UM*(1-q(-20,25)));uTone.value.setScalar((1+.12*sm(-3.4,-4.0,Z))*(1-(xr? .42*sm(-4.82,-4.97,Z):.62*sm(-4.955,-5.05,Z))));}
  uDome.value.w=Z<-4.7?1:.045*sm(-4.395,-4.44,Z);uCalm.value.w=.7*(1-(DIVE.xr?sm(-4.25,-4.85,Z):sm(-4.5,-4.95,Z)));uRibo.value.x=.85*sm(-4.7,-5.0,Z);
  uFold.value.set(s/UM/uGone.value,(DIVE.ar? .42:.2)*uGone.value*UM/s*sm(-5.19,-5.5,Z),Math.min(1,Math.pow(10,Z+4.7)));if(Z>-5.19)uFold.value.x=uFold.value.y=0;else uFold.value.x*=1-.35*(1-sm(-5.19,-5.45,Z));
