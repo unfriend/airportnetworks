@@ -1,4 +1,4 @@
-// What the model files of The living ovary share (SPEC.md, sections 2 and 6): F (every maker of tools/forms), the writer of
+// What the model files of The living ovary share (src/README.md, "The models"): F (every maker of tools/forms), the writer of
 // data/<set>.bin, readers of PDB, mmCIF and GLB, molecular surfaces from a grid, and the studio's key light for the baked shade.
 //   import { F, KEY, write, src, readPDB, readCIF, readGLB, molecule, finish } from './lib.mjs';
 // Offline only (node): nothing here goes into the app. Downloads are read from $OVARY3D_SRC, never from the repository.

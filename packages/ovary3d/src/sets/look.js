@@ -1,4 +1,4 @@
-// The light and the materials of The living ovary (FX; SPEC.md, section 4). One studio for the whole story: a warm softbox
+// The light and the materials of The living ovary (FX; src/README.md, "The look"). One studio for the whole story: a warm softbox
 // from the upper left behind you, a long cool strip from the right rear, a dim box overhead, a low fill, and a soft coloured
 // dark behind. A helpers file, not a set. Everything is worked out in linear light and finished by one line (fxFin).
 //   FX.of(set)                    the set's own light: { uS, uSI, uGain, uFogK, fx.gain(key, fill, shine, exposure), fx.fog(near, per) }
