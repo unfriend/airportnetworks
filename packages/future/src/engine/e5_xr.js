@@ -1,4 +1,11 @@
-//#extend
+//#extend -labelWords
+// (the districts' plates in their own colours, as on the page: engine/e3_story.js, labelEl)
+for (let k = 0; k < 10; k++) { const c = hoodOf('hd' + k); LBL_STYLE['hd' + k] = [paler(c), c]; }
+function labelWords(L) {
+  if (L.txt) return L.txt;
+  const b = L.el.querySelector('b'), bold = b ? b.textContent : '';
+  return [bold, L.el.textContent.slice(bold.length).trim(), Object.keys(LBL_STYLE).find(k => k && L.el.classList.contains(k)) || ''];
+}
 // The default headset parts, and the Proteins tab's two ends being picked (pf, pt, by the protein's index; pick: the one the
 // next pick fills): each person's own, set from the page, the map or the headset's keyboard alike.
 Object.assign(XR, { pf: -1, pt: -1, pick: 'from' });

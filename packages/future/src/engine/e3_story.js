@@ -3,7 +3,18 @@
 // quotes, each chapter's words. The rest is shared (the group @story-std: tools/engine/SPEC.md, "The standard story and
 // explore mode"). The chapters and every timed change are data, src/timeline.json (tools/packages/AUTHORING.md, section
 // 4), the words src/text.json (section 15), the recording's timing the timeline's narration.
-//#use @story-std -FIT -trackHTML
+//#use @story-std -FIT -trackHTML -labelEl
+// a name on a plate over what it names; one of a district's (hd0 to hd9) carries its district's own colour
+const hoodOf = cls => { const m = /^hd(\d)$/.exec(cls || ''); return m ? FUTURE_DATA.mods[+m[1]].col : ''; }, paler = c => '#' + [1, 3, 5].map(i => Math.round(.4 * parseInt(c.slice(i, i + 2), 16) + 153).toString(16).padStart(2, '0')).join('');
+function labelEl(html, cls) {
+  const el = document.createElement('div'), c = hoodOf(cls);
+  el.className = 'lbl ' + (cls || '');
+  el.innerHTML = html;
+  el.style.opacity = 0;
+  if (c) { el.style.color = paler(c); el.style.boxShadow = `inset 3px 0 0 ${c}`; }
+  $('#labels').appendChild(el);
+  return el;
+}
 // views wider than the space beside the panel stand to its right: [az, el, dist, x, y, z] added where there is a panel
 // (two views that meet at a join, one of each set, take the same shift, or the join would jump)
 const FIT = (() => {

@@ -248,7 +248,7 @@ function* sendFirst() {
 // (sets/models.js): a piece a turn, since a browser copies it as it is handed over
 function* loadTwins() {
   MODELS.sender = sendNow; MODELS.asker = askNow; MODELS.lazyFX(true);
-  MODELS.open(['net', 'mac', 'web', 'dna', 'atp', 'city', 'crowd', 'loom', 'tower', 'body', 'tissue']); yield LOAD_REST; PLANET.begin(); yield LOAD_REST;
+  MODELS.open(['net', 'mac', 'web', 'dna', 'atp', 'city', 'crowd', 'team', 'loom', 'tower', 'body', 'tissue']); yield LOAD_REST; PLANET.begin(); yield LOAD_REST;
   // (a page keeps no frames, and is no sooner done with them: they cost 2 s of the processor's time between them)
   const n = HOST.session ? Math.min(3, (navigator.hardwareConcurrency || 4) - 2) : 0; if (n < 1) return;
   const src = STORY.toString(), end = src.indexOf('const SETS_' + 'END'), text = ['const STORY = '], P = 6e4; if (end < 0) return; yield LOAD_REST;

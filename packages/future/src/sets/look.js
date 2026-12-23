@@ -487,7 +487,7 @@ void main() {
     if (o.depth === false) return e;
     // (light leaves no depth, so the page's lens would blur a thread as the wall behind it: under the lens its middle is drawn once more, depth alone)
     const q = new THREE.ShaderMaterial({ name: 'fx-threads-depth', defines: Object.assign({ FX_CORE: 1 }, m.defines), uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, transparent: true, depthWrite: true, colorWrite: false, toneMapped: false }); set.mats.push(q);
-    const w = new THREE.Mesh(g, q); w.frustumCulled = false; w.renderOrder = 900; Object.defineProperty(w, 'visible', { configurable: true, get: () => u.uFin.value < .5, set() {} }); e.add(w);
+    const w = new THREE.Mesh(g, q); w.frustumCulled = false; w.renderOrder = 900; Object.defineProperty(w, 'visible', { configurable: true, get: () => u.uFin.value < .5 && !(front.set && front.set.group.visible && front.set.uA.value > .5), set() {} }); e.add(w);
     return e;
   }
   // (o.own: { iA, iB, iCol, iAux }, the numbers themselves where a set has made them already: taken as they are, not copied)
@@ -544,6 +544,8 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     return g;
   }
 
+  // front.set: a set that covers all the others while it goes (sets/crowd.js). As long as more than half of it is there, no thread of theirs says how near it is
+  const front = { set: null };
   // =========================================================== the backdrop, the frame ==
   // a mood: { top, low, pool: '#rrggbb' as they show on a screen (pool: the brightest, behind the subject), size (how wide the pool, 1),
   // up (how far over the subject's middle it lies, 0.1) }
@@ -559,9 +561,9 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   // sets: the sets on show, each with its mood and uA. Weighted by how far each is faded in; a little of the plain dark where nothing is
   // (uOther: how much of another set is on show with this one; uAlone: 1 while a set has the picture to itself, 0 as it comes or goes before another)
   function mix(sets) {
-    let sum = 0, a1 = 0, a2 = 0, first = null; W.fill(0);
-    for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a > a1) { a2 = a1; a1 = a; first = s; } else if (a > a2) a2 = a; }
-    u.uJoin.value = Math.min(1, a2 / .3);   // (1 while two sets hand over: the lens then draws no shade between the one's things and the other's)
+    let sum = 0, a1 = 0, a2 = 0, first = null, next = null; W.fill(0);
+    for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a > a1) { a2 = a1; next = first; a1 = a; first = s; } else if (a > a2) { a2 = a; next = s; } }
+    u.uJoin.value = next && next.scene && next.scene === first.scene ? 0 : Math.min(1, a2 / .3);   // (1 while two sets hand over: the lens then draws no shade between the one's things and the other's, unless both show one place: `scene`)
     for (const k in sets) { const s = sets[k], f = s.fx; if (!f || !s.group.visible) continue; const o = s === first ? a2 : a1, x = Math.max(0, 1 - o / .5) * Math.min(1, Math.max(0, (s.uA.value - .35) / .6)); f.uOther.value = o; f.uAlone.value = x * x * (3 - 2 * x); }
     for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a <= .003) continue; const r = s.mood ? moodOf(s.mood) : BASE; sum += a; for (let i = 0; i < 11; i++) W[i] += a * r[i]; }
     if (sum < .05) { const k = .05 - sum; sum = .05; for (let i = 0; i < 11; i++) W[i] += k * BASE[i]; }
@@ -650,6 +652,6 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
       busy = false;
     };
   }
-  return { u, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, prep, moodOf, TILES };
+  return { u, front, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, prep, moodOf, TILES };
 })();
 if (typeof module !== 'undefined') module.exports = { FX };

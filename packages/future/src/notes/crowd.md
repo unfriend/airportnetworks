@@ -1,6 +1,8 @@
 # The square (set `crowd`)
 
-Data: `data/crowd.bin` (1,560 kB, shared with the set `team`), made by `src/models/crowd.mjs`. Drawn by `src/sets/crowd.js`.
+Data: `data/crowd.bin` (1,479 kB; the team has its own, `team.md`), made by `src/models/crowd.mjs`; from `data/city.bin` what stands on the
+square and the town far off (meshes and pictures `stay`, `squareOn`, `stayOn`, `skyline`). Drawn by `src/sets/crowd.js`; the light, the sky and
+the stones are `src/sets/place.js`, which `src/sets/city.js` uses too.
 
 ## What is real, and from where
 
@@ -23,23 +25,38 @@ rare diseases have a known genetic cause" is wrong (6,000 are known, most of the
 - **Cloth**: each garment is laid over the posed body by a small cloth solver, so the folds belong to the pose. It does not move. Tears at the
   armpits are closed and what lies hidden under another garment is taken out (`zipped`, `buried`).
 - **Three levels.** Near: 2,150 to 3,500 triangles with the fine figure's slopes, paint and shade in pictures (one atlas, 1536 dots wide, cut into
-  9,005 charts by `standing`). The middle distance (620 or more) and further (300 or more) are not that figure made coarser: a skin is drawn
-  about all somebody wears, every gap under some six centimetres filled (`filled`), and thinned with its edges kept where colours meet, so
-  that nothing of it is ever open or inside out. Who has which goes by how near one of the three story views comes (`EYES`).
-- **The square** is no real place: slabs of 90 by 60 cm with a darker course every 7.2 m, a band of setts three metres wide between flush kerbs, a
-  cover, a drain, damp. Late light from the left, shadows about twice a person's height. All shade is worked out beforehand; nothing casts a
-  shadow at run time.
-- **How many**: 46,066 people. 146 are figures (32 placed by hand, the rest in clumps and lanes to 23 m), 3,072 upright cards with a picture of
-  somebody (to about 100 m), and beyond them 2,678 cards of a whole knot of people, two ranks of eight with places left empty. They close up
-  towards the horizon and end at 430 m, in the haze. It is not 300 million, and no label may say so.
-- **Who lights up**: 1,706 = 46,066 / 27, drawn at random, near and far in the same share. Two liberties: she is always the first, and nobody
+  some 9,700 charts by `standing`; eye sockets, brows and the shade under the hair are painted: `painted`). The middle distance (650 to 830,
+  within 20 m of one of the three story views, `EYES`) and further (some 400) are not that figure made coarser: a skin is drawn about all
+  somebody wears, every gap under some six centimetres filled (`filled`), and thinned. What colour a place of it has is asked from outside, what
+  one meets first (a leg that presses against a coat is not seen through it), and its triangles are cut exactly along the edge between two
+  colours: hems are clean. In the middle distance a head takes its face from the near figure's pictures (`hung`, arrays `s_n`, `s_c`).
+  Whoever stands more than 24 m from all three views is a card (`flat`): a card's dots are as fine as the screen's there.
+- **The square** is no real place: slabs of 90 by 60 cm from three beds of stone, mended in places, a gutter of setts a metre and a half wide
+  between flush kerbs, rings of setts round the fountain, three pale courses that run from it to the lamps (`paved` in `sets/place.js`), an iron
+  cover, damp. Low light from the left, shadows about twice a person's height, soft. All shade is worked out beforehand; nothing casts a shadow
+  at run time. The lamps' light on people is reckoned in the vertex shader from all 21 lamps (`lampsAt`), on the stones it is `squareOn`.
+- **How many**: 31,336 people. 110 are figures (32 placed by hand, the rest in clumps and lanes to 23 m), 1,930 upright cards with a picture of
+  somebody (to about 100 m), and beyond them 1,831 cards of a whole knot of people, two ranks of eight with places left empty. Between them are
+  clearings with ragged edges (`gaps`), no lanes. They close up towards the horizon and end at 430 m, in the haze. It is not 300 million, and
+  no label may say so.
+- **Who lights up**: 1,161 = 31,336 / 27, drawn at random, near and far in the same share. Two liberties: she is always the first, and nobody
   within 12 m of her is chosen, so that her light stays hers; the others are lit at 0.45 of hers. The wave runs outwards by distance: a way to
   show it, no spread of anything.
 - **Her light** is a lamp at her chest: it falls off steeply through the cloth, skin and hair take a fifth of it, and the evening's own light stays
   on all of it. It stands at `join.rare`, where the network that follows has the disease gene. Magenta is the story's colour for it, no property.
-- **Coming in** (`uCome`): whole slabs are laid in a ring that opens from her feet, then she grows up from the ground, then the others, each at
-  their own moment, near ones first. Everything is solid from its first stone (`whole`); until her light comes the set is drawn 6 cm nearer in
-  depth (`uPull`), so that the city's own ground cannot lie over it.
+- **Coming in.** Nothing comes in: from the moment the square can be made out from the air (8.5 times life in the town's dive) this set shows
+  it, stones, lamps, trees and people, at the size and place the dive has it (`PLACE.flight`), while the town's set shows the houses. Who
+  stands inside the houses comes first in the file (`meta.home`); as figures they are drawn from 20 times life on, before that as cards of two to
+  six dots. `crowd_dawn` 0 to 1 changes the light once, slowly, from the blue hour under the lamps to the last low light of the day; the lamps
+  stay lit. Once the houses have gone into the haze (`city_a` under a quarter) `opened` lets one see further and further: row behind row, then
+  the town far off (`far`): its own houses that stand highest at each bearing, pressed down to six degrees, and low roofs, half haze, a few
+  windows lit.
+- **Going** (`went`): as long as the network is on show too the whole set is laid over it as one see-through picture. The depth of what is
+  there is wiped first (`first`), then each thing is drawn the nearest first, people, what stands, stones, shadows, cards, the town far off, so
+  that each dot is laid once, with what is left of it (`uGo`). Nothing of it is ever darker than it was, and nothing is left behind. Until it is
+  half gone `FX.front` (sets/look.js) keeps the threads behind it from telling the page's lens how near they are; then its own depth is wiped
+  (`last`) and the lens is the network's: the square goes out of focus as it goes.
+- **In a room** (AR) a solid thing that fades is laid over the room with what is left of it (`PLACE.see`), never black before a light wall.
 - **Over a real room** the square is an island, 26 m across at first and 95 m when it opens, its rim fading into the floor; people stand up as the
   edge reaches them (`isle`). The dusk is left out.
 
@@ -55,14 +72,15 @@ The pictures' sizes are kept with a target in kB (`picture`): ImageMagick here p
 
 ## What it costs
 
-Square 5 draws, 136,000 triangles; with her light 6 draws, 139,812; the same at the widest: right under the limit of 140,000, so anything added
-has to be paid for. `cost.mjs` reckons 5.2 to 5.3 ms of a Quest 3's 11.1 ms, 8.6 ms while the paving comes over the city, 8.8 ms in the change
-to the network (268,000 triangles there, the network's included). Built in 0.4 to 0.6 s in software drawing, a figure at a time. Not measured on a headset.
+Square 9 draws, 138,000 triangles, right under the limit of 140,000: anything added has to be paid for. `cost.mjs` reckons 5.2 to 5.5 ms of a
+Quest 3's 11.1 ms while it stands, 5.4 to 5.9 ms in the dive (with the town 159,000 to 175,000 triangles in 17 draws, 219 to 222.4 s) and up to
+8.3 ms in the change to the network (260,000 triangles in 16 draws on the page, 235 to 235.8 s: 122,000 of them the network's). Built in 0.5 to
+2 s in software drawing, a figure at a time. Not measured on a headset.
 
 ## What is weak
 
 - Beyond 23 m nobody turns with you: a card always faces you. From straight above the far people are thin.
 - The figures stand still. The light breathes, the wave runs; nobody walks.
-- In the middle distance people have no fingers and faces no features; from a headset that walks up to them that shows.
+- In the middle distance people have few fingers; from a headset that walks up to them that shows.
 - 48 pictures serve all the cards; colours, mirror images and sizes hide it, not completely.
-- The wave of paving crosses the picture in about a fifth of a second: a longer `show` in the timeline would let it be seen.
+- The limes are twigs of seven leaves on a few boughs: close by one sees through them.

@@ -42,7 +42,7 @@ src/sets/models.js     MODELS: the loader of data/*.bin, and the Workers of the 
 src/slices.mjs         what the build does to SETS.<name> = function (K): cut so that a turn of the load can stop in it (section 7)
 src/test-opening.mjs   the opening in a pretend headset on a slowed processor (section 7)
 src/sets/lens.js       LENS: the page's camera effects (bloom, depth of field, grade); never in a headset
-src/sets/<set>.js      one set each (crowd.js defines crowd and team)
+src/sets/<set>.js      one set each (crowd.js defines crowd and team, from data/crowd.bin and data/team.bin); place.js, what city and crowd share
 src/models/lib.mjs     the writer of data/*.bin, readers for PDB, mmCIF and GLB, and helpers over tools/forms/
 src/models/<set>.mjs   makes data/<set>.bin offline (node packages/future/src/models/<set>.mjs)
 src/notes/<set>.md     sources, licences, what is illustrative, what is weak
@@ -114,6 +114,8 @@ SETS.thing.prep = ms => MODELS.prep('thing', ms);
 - `FX.glow(set, n, o)`: soft points of light; keep them clear of floors and walls (they are flat).
 - `FX.lin('#hex')`: linear light; `FX.back('#hex')`: the linear light that shows as this colour.
 - `mood` of a set: its backdrop's colours as they show. The engine mixes the moods of the sets on show by their `_a`.
+- `scene` of a set (optional): two sets with the same word show one place (`city` and `crowd`: `town`), so the lens keeps its shade between
+  them while they change over; between any others it draws none.
 
 Rules. A fade (`_a`) of a solid takes its light down into the backdrop and never makes it see-through, and it still hides what lies behind: so
 two sets that share a place hand over by their params, not by fading. A hot white core only on the few things that matter; glow is small

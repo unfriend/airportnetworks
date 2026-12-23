@@ -17,7 +17,7 @@
     { "key": "tissue", "name": "Tissue", "a": 410, "b": 440 },
     { "key": "mission", "name": "Mission", "a": 440, "b": 468 }
   ],
-  "start": { "net_reveal": 0, "net_path0": 0, "net_path1": 0, "net_path2": 0, "net_path4": 0, "net_path8": 0, "mac_crt": 1, "mac_explode": 0, "mac_wire": 0, "mac_net": 0, "web_net": 0, "web_spin": 0, "web_ties": 0, "web_twist": 0, "dna_helix": 0, "dna_chrom": 0, "dna_fold": 0, "dna_field": 0, "dna_pick": 0, "atp_colour": 1, "atp_build": 0, "atp_flow": 0, "atp_turns": 0, "atp_net": 0, "atp_shrink": 0, "net_atp": 0, "net_flat": 0, "city_rise": 0, "city_hub": 0, "city_pins": 0, "city_hood": 0, "city_route": 0, "city_dis": 0, "city_dive": 0, "crowd_red": 0, "crowd_grow": 0, "net_rare": 0, "net_iei": 0, "loom_left": 0, "loom_right": 0, "loom_flow": 0, "loom_hi": 0, "loom_pull": 0, "net_drugs": 0, "net_heat": 0, "net_cand": 0, "tower_len": 0, "tower_time": 0, "tower_net": 0, "tower_med": 0, "tower_rg": 0, "tower_syn": 0, "body_pet": 0, "body_net": 0, "body_state": 0, "body_zoom": 0, "tissue_block": 0, "tissue_graph": 0, "tissue_mark": 0, "tissue_embed": 0, "team_form": 0, "net_path0": 0, "net_path2": 0, "net_path4": 0, "net_path6": 0, "net_path7": 0, "net_path9": 0, "atp_parts": 1 },
+  "start": { "net_reveal": 0, "net_path0": 0, "net_path1": 0, "net_path2": 0, "net_path4": 0, "net_path8": 0, "mac_crt": 1, "mac_explode": 0, "mac_wire": 0, "mac_net": 0, "web_net": 0, "web_spin": 0, "web_ties": 0, "web_twist": 0, "dna_helix": 0, "dna_chrom": 0, "dna_fold": 0, "dna_field": 0, "dna_pick": 0, "atp_colour": 1, "atp_build": 0, "atp_flow": 0, "atp_turns": 0, "atp_net": 0, "atp_shrink": 0, "net_atp": 0, "net_flat": 0, "city_rise": 0, "city_hub": 0, "city_pins": 0, "city_hood": 0, "city_route": 0, "city_dis": 0, "city_dive": 0, "crowd_dawn": 0, "crowd_red": 0, "crowd_grow": 0, "net_rare": 0, "net_iei": 0, "loom_left": 0, "loom_right": 0, "loom_flow": 0, "loom_hi": 0, "loom_pull": 0, "net_drugs": 0, "net_heat": 0, "net_cand": 0, "tower_len": 0, "tower_time": 0, "tower_net": 0, "tower_med": 0, "tower_rg": 0, "tower_syn": 0, "body_pet": 0, "body_net": 0, "body_state": 0, "body_zoom": 0, "tissue_block": 0, "tissue_graph": 0, "tissue_mark": 0, "tissue_embed": 0, "team_form": 0, "net_path0": 0, "net_path2": 0, "net_path4": 0, "net_path6": 0, "net_path7": 0, "net_path9": 0, "atp_parts": 1 },
   "narration": {
     "about": "The tour's own recording (packages/lbi/audio/narration.mp3, copied) and its timing: [seconds in the recording, story seconds], and where each chapter's words end in the recording. node tools/voice/narrate.mjs future writes both anew if the words change.",
     "sync": [
@@ -236,9 +236,10 @@
     { "t": 216.5, "on": "camera", "what": "cam", "set": "city", "view": "city", "spin": 16, "ease": "spin" },
     { "t": 217, "on": "city_dive", "what": "ramp", "dur": 4.4, "from": 0, "to": 1 },
     { "t": 217, "on": "sound", "what": "cue", "name": "whoosh", "set": "city", "at": "square", "opt": { "dur": 4, "pitch": 0.8 }, "note": "down into a square" },
-    { "t": 220.3, "on": "crowd", "what": "show", "dur": 1.4 },
+    { "t": 218.9, "on": "crowd", "what": "show", "dur": 0.4 },
+    { "t": 218.9, "on": "crowd_dawn", "what": "ramp", "dur": 6.3, "from": 0, "to": 1 },
+    { "t": 220.9, "on": "city", "what": "hide", "dur": 2.3 },
     { "t": 221.3, "on": "camera", "what": "cam", "set": "city", "view": "arrive" },
-    { "t": 221.7, "on": "city", "what": "hide", "dur": 1 },
     { "t": 221.7, "on": "panel", "what": "line", "line": "rare.title" },
     { "t": 222.8, "on": "panel", "what": "line", "line": "rare.one" },
     { "t": 223.6, "on": "camera", "what": "cam", "set": "crowd", "view": "square" },
