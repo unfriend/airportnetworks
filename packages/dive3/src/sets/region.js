@@ -2,9 +2,9 @@
 // lamps of the towns and the evening's small clouds. Its levels are parts of one index over one list of corners
 // (src/models/earth-mesh.mjs): a draw range is a level whole, or a level without what lies inside 3.3 km, once the city's own
 // ground is there. The light, the pictures and the words: EARTH, globe.js.
-// The city's ground comes in over the middle from Z `hand` on, `slow` decades long; then the land gives up the middle inside `edge` (m) but for a ring of it down
+// The city's ground comes in over the middle from Z `from` on, `slow` decades long, while the town is a speck; from `hand` less `slow` the land gives up the middle inside `edge` (m) but for a ring of it down
 // to `under`: over that ring the city's painted ground thins out to nothing (city.js), so what shows at its rim is this one picture, in this one light
-const REGION_CITY = { hand: 4.9, slow: .1, edge: 8000, under: 3300, fade: [3700, 5500] };
+const REGION_CITY = { from: 5.7, hand: 4.9, slow: .1, edge: 8000, under: 3300, fade: [3700, 5500] };
 SETS.region = function (K) {
   const set = K.newSet('region'), L = ZL('size_region'), UNIT = ZF('size_region') / 2, STEP = [6.55, 6.0, 5.5, 5.0, 4.4, 3.0];
   // by Z: how much of the river, of the clouds, how bright the lamps (past the line where the sun is down)
@@ -33,11 +33,11 @@ SETS.region = function (K) {
     },
     drawn: Z => Z > Math.log10(2 * REGION_CITY.edge / DIVE.air),
     update(S) {
-      const Z = S.dz, r = R[level(Z)], px = 1 / (DIVE_PX * 3.859), u = Math.pow(10, Z) / 2; EARTH.light(Z); { const l = LV[level(Z)]; l.setDrawRange(0, Z <= GONE ? r.hole : r.count); land[0].geometry = land[1].geometry = l; } land[0].visible = Z >= EARTH.TILE; land[1].visible = Z < EARTH.TILE; ring.visible = here.ring(Z); { const m = land[1].material; m.polygonOffset = Z <= REGION_CITY.hand && Z > GONE; m.polygonOffsetUnits = ring.material.polygonOffsetUnits = 7e4 * 250 / u; }   // (so does all the land while the city's ground comes in over it)
+      const Z = S.dz, r = R[level(Z)], px = 1 / (DIVE_PX * 3.859), u = Math.pow(10, Z) / 2; EARTH.light(Z); { const l = LV[level(Z)]; l.setDrawRange(0, Z <= GONE ? r.hole : r.count); land[0].geometry = land[1].geometry = l; } land[0].visible = Z >= EARTH.TILE; land[1].visible = Z < EARTH.TILE; ring.visible = here.ring(Z); { const m = land[1].material; m.polygonOffset = Z <= REGION_CITY.from && Z > GONE; m.polygonOffsetUnits = ring.material.polygonOffsetUnits = 7e4 * 250 / u; }   // (so does all the land while the city's ground comes in over it)
       // the river: it comes out of the land between Z 6.3 and 5.8
       if ((river.visible = here.river(Z))) { river.geometry.setDrawRange(0, run(Z)); river.material.uniforms.uWide.value.set(1 / UNIT, px, .02, EARTH.at(RIVER, Z)); river.material.uniforms.uLift.value = Z > STEP[2] ? 1 : 0; }
       // the clouds: from thin air by Z 5; they melt away when we are among them. (their size, how much, the haze a unit, a pixel)
-      if ((puffs.visible = here.puffs(Z))) puffs.material.uniforms.uPuff.value.set(1.35 * FORMS.anchor('earth.clouds').size, EARTH.at(CLOUD, Z), UNIT / 2.6e5, px);
+      if ((puffs.visible = here.puffs(Z))) puffs.material.uniforms.uPuff.value.set(1.35 * FORMS.anchor('earth.clouds').size, EARTH.at(CLOUD, Z), UNIT / 1.7e5, px);
       // the lamps of the towns: as wide as a town's middle, never under a pixel and a half
       if ((lamps.visible = here.lamps(Z))) { const m = lamps.material.uniforms; m.uOn.value.w = EARTH.at(LAMP, Z); m.uDot.value.set(Math.max(2.4 * px * 3.859, 210 / u), 2.4, 4.5, .8); }
     },

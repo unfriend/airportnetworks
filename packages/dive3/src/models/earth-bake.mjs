@@ -12,6 +12,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), { PL } = require('../sets/places.js');
 import { sky } from './earth-cloud.mjs';
+import { DANUBE } from './earth-danube.mjs';
 import { theirs } from './city-place.mjs';
 
 const TAU = 2 * Math.PI, R = 6371000, { exp, log, hypot, sin, cos, tan, atan, atan2, min, max, floor, ceil, sqrt, abs, pow, round } = Math;
@@ -89,6 +90,8 @@ const lum = (r, g, b) => .25 * r + .65 * g + .1 * b;
 export const TURN = -9;
 // where no cloud may lie on our way down: ellipses on the map, [latitude, longitude, half height, half width] degrees: the Alps and the
 // Danube down to the Iron Gate, Italy; from their edge out to twice as far the cover comes back, its thinnest last
+// the sheets the picture from the air is joined of, by its own pixels (air-round): the town's, what lies north of it and south
+const SHEET = (x, y) => (x >= 1056 && x < 3523 && y < 3241 && y >= (x < 1644 ? 1905 : x < 2060 ? 1669 : x < 2664 ? 1432 : x < 3252 ? 1669 : 2460) ? 0 : y < (x < 3523 ? 3241 : 3097) ? 1 : 2);
 const CLEAR = [[47.6, 14.2, 3.6, 9.5], [42.6, 13.0, 5.2, 5.0]];
 export function bake(dir, say = () => {}) {
   const T0 = Date.now(), tick = m => say(`${((Date.now() - T0) / 1000).toFixed(1)} s ${m}`), S = sources(dir), N = W * H, { la, lo, rr } = places(), deg = rr.map((r, j) => KQ * R * sin(r / R) / 111195), v3 = [0, 0, 0]; tick('places');
@@ -106,13 +109,27 @@ export function bake(dir, say = () => {}) {
     for (let j = 0; j < far; j++) for (let i = 0; i < W; i++) { const k = j * W + i; let left = 1; for (const p of L) { const q = p.inside(la[k], lo[k]); if (q <= 0) continue; p.at(la[k], lo[k], deg[j], v3); const f = left * q; for (let c = 0; c < 3; c++) Q[c][k] += f * v3[c]; left -= f; if (left < 1e-3) break; } own[k] = (1 - left) * (1 - step(280e3, 430e3, rr[j])); if (left > 1e-3) for (let c = 0; c < 3; c++) Q[c][k] += left * C[c][k]; }
     for (let k = far * W; k < N; k++) for (let c = 0; c < 3; c++) Q[c][k] = C[c][k];
     // round the town itself the picture from the air, 13 m a pixel, brought to Sentinel's averages in its turn (it is pieced together from flights of many days)
-    { const p = S.p('air-near'), to = rowOf(12.4e3), n = rowOf(13.4e3), A = [0, 1, 2].map(() => new Float32Array(n * W)); for (let j = 0; j < n; j++) for (let i = 0; i < W; i++) { const k = j * W + i; p.at(la[k], lo[k], deg[j], v3); for (let c = 0; c < 3; c++) A[c][k] = v3[c]; }
-      for (let c = 0; c < 3; c++) { const a = blur(A[c], 22, W, n), b = blur(Q[c].subarray(0, n * W), 22, W, n); for (let j = 0; j < to; j++) { const f = 1 - step(9.5e3, 12.4e3, rr[j]); for (let k = j * W; k < (j + 1) * W; k++) Q[c][k] = mix(Q[c][k], min(.45, clamp((b[k] + .002) / (a[k] + .002), .2, 4) * A[c][k]), f); } } }
+    // (each sheet of flights by itself: SHEET; and no sample lies on the bright seam between two)
+    { const p = S.p('air-round'), to = rowOf(28e3), n = rowOf(29.3e3), m = n * W, bx = p.box, A = [0, 1, 2].map(() => new Float32Array(m)), of = new Uint8Array(m), dx = (bx[2] - bx[0]) / 4864, dy = (bx[3] - bx[1]) / 4864;
+      for (let k = 0; k < m; k++) { let x = (lo[k] - bx[0]) / dx, y = (bx[3] - la[k]) / dy; const o = of[k] = SHEET(x, y); for (const [u, v] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) if (SHEET(x + u, y + v) !== o) { x -= 1.2 * u; y -= 1.2 * v; } p.at(bx[3] - y * dy, bx[0] + x * dx, deg[floor(k / W)], v3); for (let c = 0; c < 3; c++) A[c][k] = v3[c]; }
+      for (let q = 0; q < 3; q++) { const w = blur(Float32Array.from(of, v => +(v === q)), 22, W, n); for (let c = 0; c < 3; c++) { const a = blur(A[c].map((v, k) => (of[k] === q ? v : 0)), 22, W, n), b = blur(Q[c].slice(0, m).map((v, k) => (of[k] === q ? v : 0)), 22, W, n); for (let k = 0; k < m; k++) if (of[k] === q) A[c][k] = min(.45, clamp((b[k] + .002 * w[k]) / (a[k] + .002 * w[k] + 1e-9), .2, 4) * A[c][k]) + 1e-9; } for (let k = 0; k < m; k++) if (of[k] === q) of[k] = 9; }
+      for (let j = 0; j < to; j++) { const f = 1 - step(22e3, 28e3, rr[j]); for (let k = j * W; k < (j + 1) * W; k++) for (let c = 0; c < 3; c++) Q[c][k] = mix(Q[c][k], A[c][k], f); } }
+    // (round the town, where it is seen from nearest, a quarter more contrast between roof and street than over the whole of a district)
+    { const n = rowOf(26e3), m = rowOf(32e3), y = new Float32Array(m * W).map((v, k) => log(lum(Q[0][k], Q[1][k], Q[2][k]) + .004)), b = blur(y, 40, W, m); for (let j = 0; j < n; j++) { const f = .30 * (1 - step(13e3, 26e3, rr[j])); for (let k = j * W; k < (j + 1) * W; k++) { const t = exp(clamp(f * (y[k] - b[k]), -.5, .45)); for (let c = 0; c < 3; c++) Q[c][k] = min(.5, Q[c][k] * t); } } }
     // the two great lakes: where the ground lies as flat as their water, 100 and 112 m up, and is as green
     for (let j = 0; j < far; j++) for (let i = 0; i < W; i++) { const k = j * W + i, r = Q[0][k], g = Q[1][k], b = Q[2][k], a = la[k], o = lo[k]; if (Hh[k] > 2 && (hypot((a - 46.88) / .24, (o - 17.73) / .55) < 1 || hypot((a - 47.80) / .2, (o - 16.75) / .13) < 1)) lake[k] = (a < 47.3 ? abs(Hh[k] - 100.2) < 1.6 && r < .75 * g : abs(Hh[k] - 112.4) < 3.4 && a > 47.66 && o < 16.72 + .95 * (a - 47.66) && g > .058 && r < .62 * g && b > .55 * g) ? 1 : 0; }
     { const m = blur(lake, 1.6); for (let k = 0; k < far * W; k++) { lake[k] = step(.38, .6, m[k]); const a = la[k], o = lo[k]; if (hypot((a - 46.88) / .3, (o - 17.73) / .6) < 1) sea[k] = 0; } }
     for (let k = 0; k < far * W; k++) { const y = lum(Q[0][k], Q[1][k], Q[2][k]); for (let c = 0; c < 3; c++) Q[c][k] = mix(Q[c][k], y, .22); }
     for (let c = 0; c < 3; c++) { const a = blur(C[c].map(v => min(v, .11)), 49), b = blur(Q[c].map(v => min(v, .16)), 49); for (let k = 0; k < far * W; k++) { const f = clamp((a[k] + .002) / (b[k] + .002), .3, 3.5) * Q[c][k]; C[c][k] = mix(C[c][k], f, own[k] * (1 - sea[k])); } } } tick('Sentinel-2');
+  // towns are roof and street, a greyish rose, not the ochre of a stubble field: where the lamps of the Black Marble stand and nothing grows
+  { const far = rowOf(300e3), T = new Float32Array(far * W); for (let j = 0; j < far; j += 4) for (let i = 0; i < W; i += 4) { const k = j * W + i, l = step(.16, .55, night(S, la[k], lo[k], max(4 * deg[j], .006), v3)); for (let q = j; q < min(far, j + 4); q++) T.fill(l, q * W + i, q * W + i + 4); } const t = blur(T, 4, W, far);
+    for (let k = 0; k < far * W; k++) { const y = lum(C[0][k], C[1][k], C[2][k]), f = .72 * t[k] * own[k] * step(1.16, .98, C[1][k] / (C[0][k] + 1e-4)); if (f > 0) { C[0][k] = mix(C[0][k], y * 1.13, f); C[1][k] = mix(C[1][k], y * .97, f); C[2][k] = mix(C[2][k], y * .84, f); } } } tick('towns');
+  // the woods along the Danube: a dark belt the river lies in, wider and fainter the farther off, and beside it the wide valley floor a little paler
+  { const D = new Float32Array(rowOf(420e3) * W).fill(9e9), top = D.length / W; for (let q = 0; q + 3 < DANUBE.length; q += 2) { const a = PL.m(DANUBE[q] / 1e4, DANUBE[q + 1] / 1e4), b = PL.m(DANUBE[q + 2] / 1e4, DANUBE[q + 3] / 1e4), L = hypot(b[0] - a[0], b[1] - a[1]); for (let x = 0; x < L;) {
+      const e = mix(a[0], b[0], x / L), n = mix(a[1], b[1], x / L), r = hypot(e, n), tx = max(40, r * KQ); x += max(120, tx * .7); if (r < 13e3 || r > 400e3) continue; const w = r < 50e3 ? 1900 : 5200, j0 = floor(vOf(r - w) * H), j1 = min(top - 1, floor(vOf(r + w) * H)), i0 = round(atan2(e, n) / KQ), iw = floor(w / tx) + 1;
+      for (let j = max(0, j0); j <= j1; j++) for (let i = i0 - iw; i <= i0 + iw; i++) { const g = (i + .5) * KQ, k = j * W + ((i % W) + W) % W, d = hypot(rr[j] * sin(g) - e, rr[j] * cos(g) - n); if (d < D[k]) D[k] = d; } } }
+    for (let k = 0; k < D.length; k++) if (D[k] < 6e3 && sea[k] < .5) { const r = rr[floor(k / W)], on = step(13e3, 20e3, r) * (1 - step(300e3, 400e3, r)), y = lum(C[0][k], C[1][k], C[2][k]), wob = 700 + 500 * sin(la[k] * 310 + 2 * sin(lo[k] * 170)) + 420 * sin(lo[k] * 240) + .9 * r * KQ, f = on * .62 * step(wob + 500, wob - 200, D[k]) * step(.16, .07, y), up = on * .10 * step(5000, 2600, D[k]) * step(wob, wob + 900, D[k]);
+      C[0][k] = mix(C[0][k], .024, f) * (1 + up); C[1][k] = mix(C[1][k], .038, f) * (1 + up); C[2][k] = mix(C[2][k], .020, f) * (1 + up); } } tick('the river\'s woods');
   // the light: slopes along the ring and outwards; the sun's way over the ground at each texel. The finest folds a little
   // smoothed, the forms of ten to forty texels raised, so a range is read as ridges and not as crumpled cloth
   const lit = new Float32Array(N), flat = Float32Array.from(Hh, (v, k) => max(v, 0) * (1 - sea[k])), h2 = blur(flat, 2.5), h12 = blur(flat, 14), form = Float32Array.from(flat, (v, k) => h12[k] + 1.3 * (h2[k] - h12[k]) + .62 * (v - h2[k]));
@@ -174,15 +191,15 @@ export function bake(dir, say = () => {}) {
       const sh = at(body, d * 1.2 + 7000 / max(h, .2) * .7), s = 1 - .66 * sh * (1 - c); ro *= s; const cut = 1 - .34 * sh * (1 - c); for (let q = 0; q < 3; q++) C[q][k] *= cut;
       if (c > .002) {
         // its own relief: what is thicker than its neighbour towards the sun catches the light, what is thinner lies in its shade
-        const low = 1 - step(.05, .75, mu[k]), r1 = (c1 - at(cl, max(d * 1.6, 9000))) * .60 + (c1 - at(cl, max(d * 4, 26000))) * .50 + (c1 - at(cl, max(d * 9, 80000))) * .35, up = clamp(.62 + .40 * step(.35, 1, c1) + r1 * (.55 + 1.25 * low), .22, 1.45), w = clamp(up); for (let q = 0; q < 3; q++) C[q][k] = mix(C[q][k], mix(blue[q], white[q], w), c); ro = mix(ro, up, c);
+        const low = 1 - step(.05, .75, mu[k]), r1 = (c1 - at(cl, max(d * 1.6, 9000))) * .60 + (c1 - at(cl, max(d * 4, 26000))) * .50 + (c1 - at(cl, max(d * 9, 80000))) * .35, up = clamp(.62 + .40 * step(.35, 1, c1) + r1 * (.55 + 1.25 * low), .22, 1.45), w = clamp(up), dusk = .26 + .74 * step(-.02, .30, mu[k]); for (let q = 0; q < 3; q++) C[q][k] = mix(C[q][k], mix(blue[q], white[q], w) * dusk, c); ro = mix(ro, up, c);
       }
     }
     day.light[k] = ro;
   } }
-  // the shadows of the small modelled clouds (earth-cloud.mjs), each puff's, from the height it is drawn at, thrown long and soft to the south-east
-  { const deep = new Float32Array(N), a = (SUN[0] + 180) * Math.PI / 180; for (const c of sky()) for (const p of c.puffs) { const z = p.up / Math.tan(SUN[1] * Math.PI / 180), x = p.x + z * sin(a), y = p.y + z * cos(a), r0 = hypot(x, y), w0 = p.half * .86 * (1 + .9 * p.flat), q = max(w0, 1.1 * r0 * KQ); if (r0 < 9000) continue;
-    const j0 = floor(vOf(r0 - 2.2 * q) * H), j1 = floor(vOf(r0 + 2.2 * q) * H), w = floor(2.2 * q / r0 / KQ) + 1, i0 = round(atan2(x, y) / KQ); for (let j = max(0, j0); j <= min(H - 1, j1); j++) for (let i = i0 - w; i <= i0 + w; i++) { const g = (i + .5) * KQ, e = hypot(rr[j] * sin(g) - x, rr[j] * cos(g) - y) / q; deep[j * W + ((i % W) + W) % W] += .95 * p.dense * exp(-e * e) * min(1, (w0 / q) ** 2); } }
-    for (let k = 0; k < N; k++) if (deep[k] > .004) { const t = 1 - exp(-deep[k]); day.light[k] *= 1 - .72 * t; for (let c = 0; c < 3; c++) C[c][k] *= 1 - [.30, .24, .12][c] * t; } }
+  // the shadows of the small modelled clouds (earth-cloud.mjs), each puff's, from the height it is drawn at, thrown soft to the south-east; the sun a good deal higher than it is, so that each lies near its own cloud and is read as its
+  { const deep = new Float32Array(N), a = (SUN[0] + 180) * Math.PI / 180; for (const c of sky()) for (const p of c.puffs) { const z = p.up / Math.tan(.60), x = p.x + z * sin(a), y = p.y + z * cos(a), r0 = hypot(x, y), w0 = p.half * .86 * (1 + .9 * p.flat), q = max(w0, 1.1 * r0 * KQ); if (r0 < 9000) continue;
+    const j0 = floor(vOf(r0 - 2.2 * q) * H), j1 = floor(vOf(r0 + 2.2 * q) * H), w = floor(2.2 * q / r0 / KQ) + 1, i0 = round(atan2(x, y) / KQ); for (let j = max(0, j0); j <= min(H - 1, j1); j++) for (let i = i0 - w; i <= i0 + w; i++) { const g = (i + .5) * KQ, e = hypot(rr[j] * sin(g) - x, rr[j] * cos(g) - y) / q; deep[j * W + ((i % W) + W) % W] += 1.5 * p.dense * exp(-e * e) * min(1, (w0 / q) ** 2); } }
+    for (let k = 0; k < N; k++) if (deep[k] > .004) { const t = 1 - exp(-deep[k]); day.light[k] *= 1 - .74 * t; for (let c = 0; c < 3; c++) C[c][k] *= 1 - [.30, .24, .12][c] * t; } }
   tick('weather laid on');
   return { day, sea, lake, cloud: stop, H: Hh, la, lo, rr, mu, deg, S, tick };
 }
@@ -202,17 +219,19 @@ const night = (S, la, lo1, size, v) => { let left = 1, l = 0; for (const p of S.
 export function lights(B, W2, H2) {
   const { S } = B, v = [0, 0, 0], L = new Float32Array(W2 * H2), out = new Float32Array(W2 * H2);
   for (let j = 0; j < H2; j++) { const r = rOf((j + .5) / H2), d = TAU / W2 * R * sin(r / R) / 111195, jj = min(H - 1, floor((j + .5) / H2 * H)); for (let i = 0; i < W2; i++) {
-    const a = (i + .5) / W2 * TAU, g = PL.latlon(r * sin(a), r * cos(a)), c = B.cloud[jj * W + min(W - 1, floor((i + .5) / W2 * W))]; L[j * W2 + i] = pow(clamp(night(S, g[0], (g[1] + 540) % 360 - 180, d * .8, v) * 1.35), 1.15) * (1 - .75 * c); } }
+    const a = (i + .5) / W2 * TAU, g = PL.latlon(r * sin(a), r * cos(a)), c = B.cloud[jj * W + min(W - 1, floor((i + .5) / W2 * W))]; L[j * W2 + i] = pow(clamp(night(S, g[0], (g[1] + 540) % 360 - 180, d * .8, v) * 1.35), 1.15) * (1 - .94 * step(.1, .6, c)); } }
   const G = blur(L, 1.3, W2, H2), G2 = blur(L, 3.3, W2, H2);
-  for (let j = 0; j < H2; j++) { const near = 1 - step(1.5e6, 2.3e6, rOf((j + .5) / H2)); for (let i = 0; i < W2; i++) { const k = j * W2 + i; out[k] = sqrt(clamp(mix(L[k], .30 * G[k] + .22 * G2[k], near))); } }
+  for (let j = 0; j < H2; j++) { const near = 1 - step(1.5e6, 2.3e6, rOf((j + .5) / H2)); for (let i = 0; i < W2; i++) { const k = j * W2 + i; out[k] = sqrt(clamp(mix(L[k], .55 * L[k] + .10 * G[k] + .08 * G2[k], near))); } }
   return out;
 }
 // the lamps inside 1,900 km: a town is a handful of points, more and closer for a great one, strewn where the Black Marble is
 // bright. Each: [bearing, distance, how bright 0..1, how pale, its own chance 0..1]
 export function lamps(S, n) {
-  const v = [0, 0, 0], rnd = (s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(4711), cells = [], Q = TAU / 1100;
+  const v = [0, 0, 0], rnd = (s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(4711), cells = [], Q = TAU / 1100, up = S.p('g-sky', true), w = [0, 0, 0];
+  // (under the day's cloud a lamp is hardly there: the picture of it is turned as bake() turns it)
+  const veil = (a, o, r) => { if (r < 3e5) return 1; up.at(a, (o - TURN + 540) % 360 - 180, .06, w); let out = 9; for (const e of CLEAR) out = min(out, hypot((a - e[0]) / e[2], (o - e[1]) / e[3])); const t = 1 - step(.95, 2.0, out); return 1 - .93 * step(.12, .5, w[2] * (1 - t)); };
   // (cells as wide as a share of their distance: as many lamps far as near. Of each the light it holds)
-  for (let r = 9000; r < 1.95e6; r *= 1 + Q) for (let i = 0; i < 1100; i++) { const a = (i + .5) * Q, g = PL.latlon(r * sin(a), r * cos(a)), l = night(S, g[0], (g[1] + 540) % 360 - 180, max(.0045, Q * r / 111195), v); if (l > .035) cells.push([a, r, pow(l, 1.15), (r / (r + 6e4)) ** 1.3]); }
+  for (let r = 9000; r < 1.95e6; r *= 1 + Q) for (let i = 0; i < 1100; i++) { const a = (i + .5) * Q, g = PL.latlon(r * sin(a), r * cos(a)), l = night(S, g[0], (g[1] + 540) % 360 - 180, max(.0045, Q * r / 111195), v); if (l > .035) cells.push([a, r, pow(l, 1.15) * veil(g[0], (g[1] + 540) % 360 - 180, r), (r / (r + 6e4)) ** 1.3]); }
   let sum = 0; for (const c of cells) sum += pow(c[2], .8) * c[3]; const out = []; let keep = 0;
   for (const c of cells) { keep += pow(c[2], .8) * c[3] / sum * n; for (; keep > rnd(); keep--) { const g = () => (rnd() + rnd() + rnd() - 1.5) * 1.1; out.push([((c[0] + g() * Q) % TAU + TAU) % TAU, c[1] * (1 + g() * Q), clamp(.30 + .9 * c[2]) * (.55 + .45 * rnd()), clamp(c[2] * 1.3 - .1 + .3 * (rnd() - .5)), rnd()]); } }
   return out.sort((a, b) => b[1] - a[1]);
@@ -224,7 +243,8 @@ export function fields(S, n) {
   const e = n >> 4, m = n + e, d = TILE / n, v = [0, 0, 0], P = S.p('air-fields'), b = P.box, F = new Float32Array(m * m), T = new Float32Array(n * n);
   for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { const s = d / 111195; P.at(b[3] - y * s - .001, b[0] + .002 + x * s / cos(48.27 * Math.PI / 180), s, v); F[y * m + x] = log(.012 + .3 * v[0] + .59 * v[1] + .11 * v[2]); }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = x < e ? x / e : 1, c = y < e ? y / e : 1, r = j => a * F[j * m + x] + (1 - a) * F[j * m + min(m - 1, x + n)]; T[y * n + x] = c * r(y) + (1 - c) * r(min(m - 1, y + n)); }
-  const lo = blur(T, 48, n, n); let sd = 0, q = 0; for (let k = 0; k < n * n; k++) { T[k] -= lo[k]; sd += T[k] * T[k]; } sd = sqrt(sd / n / n); for (let k = 0; k < n * n; k++) q += T[k] = .5 + .46 * Math.tanh(T[k] / sd / 1.9);
+  const pad = 160, wrap = new Float32Array(n * (n + 2 * pad)); for (let y = 0; y < n + 2 * pad; y++) wrap.set(T.subarray((y + n - pad) % n * n, (y + n - pad) % n * n + n), y * n);   // (it repeats up and down too: without that its edge is a line across the land)
+  const lo = blur(wrap, 48, n, n + 2 * pad).subarray(pad * n); let sd = 0, q = 0; for (let k = 0; k < n * n; k++) { T[k] -= lo[k]; sd += T[k] * T[k]; } sd = sqrt(sd / n / n); for (let k = 0; k < n * n; k++) q += T[k] = .5 + .46 * Math.tanh(T[k] / sd / 1.9);
   // (its mean is .5 to a hair, so far off, where only the mean is left, the land keeps its own tone)
   q = q / n / n - .5; for (let k = 0; k < n * n; k++) T[k] -= q; return { tile: T, say: `the fields' own spread ${sd.toFixed(2)}` };
 }

@@ -10,7 +10,7 @@ import { DANUBE } from './earth-danube.mjs';
 import { middle, strip, HALF, ROWS, FAR } from './earth-river.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), { PL } = require('../sets/places.js'), folder = () => process.argv[process.argv.indexOf('--src') + 1];
-const PICS = ['g-col', 'g-sky', 'g-dat', 'g-near', 'g-wet', 'air-near', 's2-64', 's2-256', 's2-1024', 'night-640', 'night-world'].map(n => n + '.ppm'), DEMS = ['h-64', 'h-256', 'h-1024', 'h-4096', 'h-world'].map(n => n + '.dem');
+const PICS = ['g-col', 'g-sky', 'g-dat', 'g-near', 'g-wet', 'air-round', 's2-64', 's2-256', 's2-1024', 'night-640', 'night-world'].map(n => n + '.ppm'), DEMS = ['h-64', 'h-256', 'h-1024', 'h-4096', 'h-world'].map(n => n + '.dem');
 const LAND = 6.3e5, BALL = 6371000, TILE = 512;   // metres a unit of the region and of the globe; rows of a tile
 
 // the land and its levels, once for all who ask

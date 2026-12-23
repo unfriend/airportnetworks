@@ -2831,8 +2831,8 @@ const D3_MOOD = [
   { Z: 6.7, key: ['#ffd9b0', 3.3, 286, 17, 0], fill: ['#3a5a9c', 1.76], bounce: ['#1f2640', 0.48], med: '#0e1428', top: '#090e20', haze: 0, exp: .62, ap: 0, fh: 0, lamps: 1, sky: ['#7fa6f0', .8], rim: ['#5f9cff', .36], thru: ['#ffd0a0', 1.2], strip: [60, 25, .55], soft: .06 },
   { Z: 6.4, key: ['#ffc890', 3.1, 295, 10, 0], fill: ['#465fa0', 1.76], bounce: ['#443c4c', 0.91], med: '#141a34', top: '#0d1230', haze: .005, exp: .66, ap: .03, fh: 0, lamps: 1, sky: ['#8ca8ea', .8], rim: ['#6f9cf4', .30], thru: ['#ffc48c', 1.4], strip: [60, 25, .55], soft: .08 },
   { Z: 6.0, key: ['#ffb27a', 3.0, 302, 4, 0], fill: ['#5266a4', 1.72], bounce: ['#54444a', 0.88], med: '#1b2140', top: '#121840', haze: .01, exp: .70, ap: .05, fh: 0, lamps: 1, sky: ['#9aacea', .8], rim: ['#e0a890', .25], thru: ['#ffb070', 1.6], strip: [60, 25, .55], soft: .10 },
-  { Z: 4.6, key: ['#ffa876', 2.7, 303, 9, 0], fill: ['#6c7ab4', 1.55], bounce: ['#5c4a3c', 0.80], med: '#34365a', top: '#28305e', haze: .02, exp: 1.0, ap: .15, fh: 0, lamps: 1, sky: ['#98a4e4', .7], rim: ['#f0a890', .24], thru: ['#ff9a5c', 1.0], strip: [60, 25, .55], soft: .15 },
-  { Z: 3.6, key: ['#ffbd8c', 2.9, 288, 17, 0], fill: ['#7a8cbc', 1.36], bounce: ['#6a5238', 0.74], med: '#776c84', top: '#55699c', haze: .02, exp: .84, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
+  { Z: 4.6, key: ['#ffa876', 2.7, 303, 9, 0], fill: ['#6c7ab4', 1.55], bounce: ['#5c4a3c', 0.80], med: '#454d66', top: '#28325e', haze: .02, exp: 1.0, ap: .15, fh: 0, lamps: 1, sky: ['#98a4e4', .7], rim: ['#f0a890', .24], thru: ['#ff9a5c', 1.0], strip: [60, 25, .55], soft: .15 },
+  { Z: 3.6, key: ['#ffbd8c', 2.9, 288, 17, 0], fill: ['#7a8cbc', 1.36], bounce: ['#6a5238', 0.74], med: '#99a0a6', top: '#4a72ae', haze: .02, exp: .84, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
   { Z: 2.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#6b5f33', 0.61], med: '#bdb2a6', top: '#5b92d4', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
   { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#bdb2a6', top: '#5b92d4', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
   { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#3a1616', top: '#2a0d12', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
@@ -3439,7 +3439,7 @@ ${MELT.soft}
   // the families: the light's text and the line that uses it; lim: operations a pixel with the set's body, and reads (the
   // plan's table, section 4); cut: what a cap may add by its inside test
   const FAM = {
-    dry: { text: DRY, out: 'd3FinO(d3Dry(s))', lim: [130, 3], def: ['D3_NOV'] },   // (three reads for the land's sake: its colour, the finer half of its light, the fields or the lamps)
+    dry: { text: DRY, out: 'd3FinO(d3Dry(s))', lim: [130, 4], def: ['D3_NOV'] },   // (four reads for the near land's sake: its colour, the finer half of its light, the fields, and those again finer under your feet)
     gloss: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [177, 2] },
     leaf: { text: LEAF, out: 'd3FinO(d3Leaf(s))', lim: [105, 1], half: true, def: ['D3_NOV'] },
     wet: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [237, 2], def: ['D3_THIN', 'D3_STRIP'] },
@@ -4826,16 +4826,24 @@ void main() {
 const EARTH = (() => {
   // a corner's own eye, in the frame of the mesh, and how many view units one of its units is
   const EYE = 'mat3 B = mat3(uCI) * mat3(modelMatrix); float m2 = dot(B[0], B[0]); vec3 e = ((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / m2;';
-  // water as an eye sees it (V: the way to it, n: up). It has little colour of its own, grey-green: it mirrors the sky, little where one looks down
-  // into it and more the flatter one looks, and the sun where its ripples lean half way between the eye and it (r2: how much they
-  // lean, squared): a broad path that ends in nothing, never a painted line
-  const WATER = `uniform highp vec4 uEs; uniform highp vec3 uSun, uAmb, uAir;
+  // the sea as an eye sees it (V: the way to it, n: up): it mirrors the sky, little where one looks down into it and more the flatter one looks
+  // uHz: how the air thickens towards the horizon. uPool: how much more light lies on the town, and its size, view units (a break in the evening's
+  // cloud: the one patch of light the words follow). uGl: where on the ground the low sun mirrors in the river (view units east and south of the
+  // focus: a bend of the river), how broad (its ripples' lean, squared), how bright. The spot is ours to place: always up the river, towards the sun; from each
+  // eye the light that falls there is thrown back, so it is one place on the land and swims with no head.
+  // d3Glint: the power of two it stands in, so a pixel between wide corners has the spot's own shape
+  const WATER = `uniform highp vec4 uEs, uGl; uniform highp vec3 uSun, uAmb, uAir; uniform highp vec4 uHz;
 vec3 d3Sky(float nv) { float f = 1.0 - nv; f *= f; return uAir * mix(vec3(0.30, 0.47, 0.82), vec3(1.0, 1.05, 1.08), f) * (0.028 + 0.60 * f * f); }
-float d3Shine(vec3 V, vec3 n, float r2) {
-  vec3 h = normalize(V + uKey); float c = max(dot(n, h), 0.05), k = 1.0 - max(dot(h, V), 0.0); c *= c; float g = exp2(1.4427 * (c - 1.0) / (c * r2)) / (3.1416 * r2 * c * c) * 0.25 / max(0.25, 0.35 * (max(dot(n, uKey), 0.0) + max(dot(n, V), 0.0)));
-  k = k * k * k * k * k; g *= 0.02 + 0.98 * k; return g / (1.0 + 0.7 * g);
+float d3Thick(float nv) { return (1.0 - exp2(-uHz.x / (nv + uHz.y))) * uEs.w; }
+float d3Pool(vec2 p) { return 1.0 + uHz.z * exp2(-uHz.w * dot(p, p)); }
+// a river: an olive body, dim, and over it the sky it throws back, blue from overhead, pale from the horizon and warm on the sun's side
+vec3 d3Water(vec3 V, vec3 n) {
+  float nv = max(dot(n, V), 0.0), k = 1.0 - nv, f = k * k; f *= f * k; f = 0.03 + 0.97 * f; float w = max(dot(normalize(-V.xz), normalize(uKey.xz)), 0.0) * k;
+  return vec3(0.0250, 0.0330, 0.0215) * (uAmb * 1.5 + uSun * (0.25 + 2.0 * max(dot(n, uKey), 0.0))) * (1.0 - f) + (uAir * mix(vec3(0.62, 0.86, 1.25), vec3(1.35, 1.36, 1.36), k * k) + uSun * vec3(0.17, 0.10, 0.045) * (w * w)) * f;
 }
-vec3 d3Water(vec3 V, vec3 n, float r2) { return vec3(0.0200, 0.0370, 0.0330) * (uAmb * 1.7 + uSun * (0.25 + 2.0 * max(dot(n, uKey), 0.0))) + d3Sky(max(dot(n, V), 0.0)) + uSun * vec3(1.0, 0.84, 0.60) * d3Shine(V, n, r2); }
+float d3Glint(vec3 e, vec3 p, vec3 V, float u) {
+  vec3 g = normalize(e - vec3(uGl.x, 0.0, uGl.y) / u), h = normalize(V + vec3(-g.x, g.y, -g.z)); float c = h.y * h.y; return 1.4427 * (c - 1.0) / (c * uGl.z);
+}
 `;
   // uEs: 1 / (the sun's height at Vienna + 0.05), the sheen, the painted lights, how much of the air. uGr: over 0, uDusk holds the
   // tile of real fields instead of the lights, so many tiles a unit of the mesh; how strong the fields are; the sun on the
@@ -4845,15 +4853,15 @@ vec3 d3Water(vec3 V, vec3 n, float r2) { return vec3(0.0200, 0.0370, 0.0330) * (
   const LIGHT = `float mu = dot(n, uKey), nv = max(dot(n, V), 0.0), up = max(mu, 0.0), low = 1.0 / (up + 0.05) - uEs.x; vec3 X = vec3(-0.06, -0.13, -0.26);
   // the band where the sun is setting: gold on its day side, rose on the other
   float t = (mu - 0.02) * 9.5; vec3 band = mix(vec3(0.58, 0.30, 0.25), vec3(0.95, 0.58, 0.29), smoothstep(-0.05, 0.08, mu)) * (exp2(-t * t) * uGr.w);
-`, LAID = `float day = smoothstep(-0.10, 0.10, mu), air = (1.0 - exp2(-0.10 / (nv + 0.055))) * uEs.w, o = 1.0 - air;
-    vec3 T = exp2(X * low) * day, sky = uAmb * ((0.03 + day) * o), lOver = uAir * T * air + band * uSun * (0.006 + 0.07 * air) + vec3(0.0016, 0.0036, 0.0105) * ((1.0 - day) * (0.55 + 2.0 * air)),
-      lSun = uSun * T * (4.0 * o * uGr.z * (up + 0.04) / (up + 0.30)) + sky * vec3(0.52, 0.30, 0.0), lAmb = sky * vec3(0.80, 0.94, 1.16) + (band * uSun * 0.17 + vec3(0.030, 0.056, 0.118) * (1.0 - day)) * o;
+`, LAID = `float day = smoothstep(-0.10, 0.10, mu), air = d3Thick(nv), o = 1.0 - air, pool = d3Pool(p.xz * sqrt(dot(B[0], B[0])));
+    vec3 T = exp2(X * low) * day, sky = uAmb * ((0.03 + day) * o * (0.5 + 0.5 * pool)), lOver = uAir * T * air + band * uSun * (0.006 + 0.07 * air) + vec3(0.0016, 0.0036, 0.0105) * ((1.0 - day) * (0.55 + 2.0 * air)),
+      lSun = uSun * T * (pool * 4.0 * o * uGr.z * (up + 0.04) / (up + 0.30)) + sky * vec3(0.52, 0.30, 0.0), lAmb = sky * vec3(0.80, 0.94, 1.16) + (band * uSun * 0.17 + vec3(0.030, 0.056, 0.118) * (1.0 - day)) * o;
 `;
-  const MOVE = WATER + `varying highp vec3 vSun, vAmb, vHalf, vRef; varying highp vec4 vOver; varying highp vec2 vLs, vG;
-uniform highp vec4 uAirR, uGr;
+  const MOVE = WATER + `varying highp vec3 vSun, vAmb, vHalf, vRef; varying highp vec4 vOver, vG; varying highp vec2 vLs;
+uniform highp vec4 uAirR, uGr, uTi;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   ${EYE}
-  vSun = vec3(0.0); vAmb = vec3(0.0); vHalf = vec3(0.0); vRef = vec3(0.0); vLs = vec2(0.0); vG = vUv; float h = vUv.y * vUv.y;
+  vSun = vec3(0.0); vAmb = vec3(0.0); vHalf = vec3(0.0); vRef = vec3(0.0); vLs = vec2(0.0); vG = vUv.xyxy; float h = vUv.y * vUv.y;
   if (vKind.x > 2.5) {
     // the stars: on no surface, small and round, gone by the time the sky is not black; none in your room
     float d = 27.0 / sqrt(m2), s = d * 0.0011; vec3 r = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
@@ -4876,19 +4884,21 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   } else {
     ${LAID}    vOver = vec4(lOver, 1.0); vSun = 0.1768 * lSun; vAmb = 0.1768 * lAmb;   // (2^-2.5: the finer half's middle)
     vRef = d3Sky(nv) * T * (1.3 * o); vHalf = normalize(V + uKey); { float k = 1.0 - max(dot(vHalf, V), 0.0); k = k * k * k * k * k; vLs.x = 3.43 * uEs.y * day * o * (0.02 + 0.98 * k) / max(0.25, 0.35 * (up + nv)); }
-    if (uGr.x > 0.0) { vG = p.xz * uGr.x; vLs.y = uGr.y * (0.5 + 0.5 * smoothstep(0.14, 0.29, vUv.y)); } else vLs.y = (1.0 - smoothstep(-0.10, 0.06, mu)) * uEs.z * o;
+    if (uGr.x > 0.0) { vG = vec4(p.xz, mat2(uTi.x, uTi.y, -uTi.y, uTi.x) * p.xz) * uGr.x; vLs.y = uGr.y * (0.40 + 0.60 * smoothstep(0.08, 0.18, vUv.y)); } else vLs.y = (1.0 - smoothstep(-0.10, 0.06, mu)) * uEs.z * o;
   }
 }`;
   // a: the ground's colour and (its alpha) the light on its relief, 1/4 on the flat; uFine: how much brighter this very place is. w: open water, by its
   // colour. The sun's sheen on it: a wide dim patch, by how far the surface is from standing half way between the look and the sun. From far the lights of
-  // the night side (uDusk, a root); from near, in the same slot, a tile of real fields (light against dark; little on what is dark: water and the woods)
-  const BODY = fine => `varying highp vec3 vSun, vAmb, vHalf, vRef; varying highp vec4 vOver; varying highp vec2 vLs, vG; uniform sampler2D uDay, uFine, uDusk; uniform highp vec3 uSun;
+  // the night side (uDusk, a root); from near, in the same slot, a tile of real fields (light against dark; little on what is dark: water and the woods),
+  // laid twice, the second time turned (uTi: that turn and its scale, how strong): 5.3 times finer from Z 4.1 down, where its lanes and trees are there when
+  // the first one's texels grow wide; from Z 4.2 up a third as fine, for the big fields that are finer than the round picture and coarser than the first
+  const BODY = fine => `varying highp vec3 vSun, vAmb, vHalf, vRef; varying highp vec4 vOver, vG; varying highp vec2 vLs; uniform sampler2D uDay, uFine, uDusk; uniform highp vec3 uSun; uniform highp vec4 uTi;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 a = texture2D(uDay, vUv); vec3 d = vHalf - s.N; float b = texture2D(uDusk, vG).r; a.rgb *= exp2(5.0 * ${fine});
+  vec4 a = texture2D(uDay, vUv); vec3 d = vHalf - s.N; float b = texture2D(uDusk, vG.xy).r; a.rgb *= exp2(5.0 * ${fine});
   s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb) + (vRef + uSun * (vLs.x * exp2(-24.0 * dot(d, d)))) * clamp(a.b / (a.r + 0.0226) - 1.46, 0.0, 0.77) + vOver.rgb`;
   // (from far the fine half is read a third of a step softer, or the thinnest veils of cloud crawl)
   const FAR_BODY = BODY('texture2D(uFine, vUv, 0.35).r') + ` + vec3(1.0, 0.58, 0.27) * (b * b * vLs.y); d3Hz.x *= vOver.a;
-}`, NEAR_BODY = BODY('texture2D(uFine, vUv).r + (b - 0.5) * vLs.y * min(9.0 * a.g, 1.0)') + `; d3Hz.x *= vOver.a;
+}`, NEAR_BODY = BODY('texture2D(uFine, vUv).r + (b - 0.5) * vLs.y * clamp(9.0 * a.g, 0.25, 1.0)').replace('vG.xy).r;', 'vG.xy).r + uTi.z * (texture2D(uDusk, vG.zw).r - 0.5);').replace('a.rgb *=', 'a.rgb *= (1.0 + (b - 0.5) * vLs.y * vec3(0.60, 0.12, -0.32)) *') + `; d3Hz.x *= vOver.a;
 }`;
   // the river: a ribbon with both edges on its middle line, drawn apart; laid a little nearer to each eye than the ground. Where a pixel is
   // finer than some 80 m and the strip knows the river (vKind.z), it is drawn as it is: the strip says for each place how far it is
@@ -4896,20 +4906,24 @@ void d3Body(inout Surf s, vec3 L) {
   // off it is a line of its measured width (vKind.w, of 1,200 m): under a pixel wide it grows no thicker, only fainter. Its water is
   // the sea's (d3Water): dark, unless the sun mirrors in it. uWide: a metre, a pixel of the headset's at distance 1 (uPx goes with
   // the set's scale), how far towards the eye, how much of it is there; uBand: half the strip in metres and in the picture, what a full texel says
-  const RIVER_MOVE = WATER + `varying highp vec4 vRiv; varying highp vec3 vWat, vVeil; uniform highp vec4 uWide, uBand; uniform highp float uLift;
+  // In the river: slow lanes of wind; along its banks the woods lie in it, dark, and here and there a bar of gravel stands out, pale. Where the sun mirrors
+  // (d3Glint) it is broken by those lanes and stronger on the reaches that run towards the sun, so it changes from bend to bend
+  const RIVER_MOVE = WATER + `varying highp vec4 vRiv, vWat; varying highp vec3 vVeil, vBar; uniform highp vec4 uWide, uBand; uniform highp float uLift; varying highp float vShine;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   ${EYE}
-  vec3 t = d3Tan(n, aBake.w); p += n * (aBake.z * uThickMax * uLift); float d = distance(p, e), side = dot(cross(n, t), (e - p) / d), px = max(uWide.y, sqrt(m2) / (uPx * projectionMatrix[1][1])) * d / max(sqrt(1.0 - side * side), 0.12) / uWide.x, own = 600.0 * vKind.w, W = max(max(own, 0.8 * px) + px, uBand.x * vKind.z);
-  vec3 V = normalize(e - p); float nv = max(dot(n, V), 0.0), air = (1.0 - exp2(-0.10 / (nv + 0.055))) * uEs.w;
-  // (where it is a thread it is drawn up to twice as light: between its dark woods it would be lost)
-  vWat = d3Water(V, n, 0.022) * ((1.0 - air) * (1.0 + 1.2 * smoothstep(60.0, 160.0, px))); vVeil = uAir * air; vRiv = vec4((vKind.y * 2.0 - 1.0) * W, own, px, vKind.z * smoothstep(120.0, 60.0, px));
+  vec3 t = d3Tan(n, aBake.w); p += n * (aBake.z * uThickMax * uLift); float d = distance(p, e), side = dot(cross(n, t), (e - p) / d), px = max(uWide.y, sqrt(m2) / (uPx * projectionMatrix[1][1])) * d / max(sqrt(1.0 - side * side), 0.12) / uWide.x, own = 600.0 * vKind.w, W = max(max(own, px) + px, uBand.x * vKind.z);
+  vec3 V = normalize(e - p); float air = d3Thick(max(dot(n, V), 0.0)), run = dot(t.xz, normalize(uKey.xz));
+  vWat = vec4(d3Water(V, n) * ((1.0 - air) * (1.0 + 1.3 * smoothstep(60.0, 200.0, px))), d3Glint(e, p, V, sqrt(m2))); vVeil = uAir * air;
+  vBar = (uAmb * vec3(0.30, 0.30, 0.29) + uSun * vec3(0.32, 0.28, 0.21)) * (1.0 - air); vShine = uGl.w * (1.0 - air) * (0.30 + 0.70 * run * run) * (0.62 + 0.38 * sin(p.x / uWide.x / 4300.0 + 1.9 * sin(p.z / uWide.x / 6100.0))); vRiv = vec4((vKind.y * 2.0 - 1.0) * W, own, px, vKind.z * smoothstep(120.0, 60.0, px));
   p += cross(n, t) * (vRiv.x * uWide.x); p = mix(p, e, uWide.z);
 }`;
-  const RIVER_BODY = `varying highp vec4 vRiv; varying highp vec3 vWat, vVeil; uniform sampler2D uRiver; uniform highp vec4 uWide, uBand; uniform highp float uWind;
+  const RIVER_BODY = `varying highp vec4 vRiv, vWat; varying highp vec3 vVeil, vBar; uniform sampler2D uRiver; uniform highp vec4 uWide, uBand; uniform highp vec3 uSun; uniform highp float uWind; varying highp float vShine;
 void d3Body(inout Surf s, vec3 L) {
-  float o = abs(vRiv.x), l = max(vRiv.y, 0.8 * vRiv.z), c = clamp((l - o) / vRiv.z + 0.5, 0.0, 1.0) * vRiv.y / l;
-  float d = (texture2D(uRiver, vec2(vUv.x, vUv.y + vRiv.x / uBand.x * uBand.y)).r * 2.0 - 1.0) * uBand.z; c = mix(c, clamp(d / vRiv.z + 0.5, 0.0, 1.0) * smoothstep(1.0, 0.9, o / uBand.x), vRiv.w);
-  s.sun = 0.0; s.ao = 0.0; s.glow = vWat * (0.80 + 0.55 * texture2D(uNoise, L.xz * uWind).r) + vVeil; d3Hz.y *= c * uWide.w;
+  float o = abs(vRiv.x), l = max(vRiv.y, vRiv.z), c = clamp((l - o) / vRiv.z + 0.5, 0.0, 1.0) * sqrt(vRiv.y / l);
+  vec4 h = texture2D(uNoise, vec2(dot(L.xz, vec2(0.8, 0.6)) * 3.0, dot(L.xz, vec2(-0.6, 0.8))) * uWind);
+  float d = (texture2D(uRiver, vec2(vUv.x, vUv.y + vRiv.x / uBand.x * uBand.y)).r * 2.0 - 1.0) * uBand.z + 14.0 * (h.b - 0.5); c = mix(c, clamp(d / vRiv.z + 0.5, 0.0, 1.0) * smoothstep(1.0, 0.9, o / uBand.x), vRiv.w);
+  float bank = 1.0 - 0.35 * vRiv.w * smoothstep(20.0 + 2.5 * vRiv.z, 0.0, d), bar = vRiv.w * 0.55 * smoothstep(0.58, 0.72, h.g) * smoothstep(34.0, 8.0, d + 40.0 * (h.b - 0.5));
+  s.sun = 0.0; s.ao = 0.0; s.glow = mix(vWat.rgb * ((0.62 + 0.44 * h.r + 0.32 * h.b) * bank), vBar, bar) + uSun * vec3(1.0, 0.86, 0.66) * (vShine * exp2(vWat.a) * bank * (0.30 + 2.3 * h.r * h.b) * (1.0 - bar)) + vVeil; d3Hz.y *= c * uWide.w;
 }`;
   // a puff of cloud: a small picture turned to the eye. vK: the sun in the picture's own frame; vC, vD: the sun and the sky that reach it; vE: how high
   // over the flat base this corner stands (halves of its size), how much of the puff is there, the light that comes through a rim
@@ -4938,25 +4952,31 @@ void d3Body(inout Surf s, vec3 L) {
   let U = null, zU = NaN;
   // the uniforms both sets share; made once the pictures are in
   function shared() {
-    if (U) return U; const day = FORMS.tex('earth.day'), fine = FORMS.tex('earth.fine.r'), dusk = FORMS.tex('earth.dusk.r'), grain = FORMS.tex('earth.grain.r'); grain.wrapT = THREE.RepeatWrapping; for (const t of [day, fine, dusk, grain]) t.wrapS = THREE.RepeatWrapping; day.anisotropy = 8; fine.anisotropy = grain.anisotropy = 16;
-    U = { uDay: { value: day }, uFine: { value: fine }, uDusk: { value: dusk }, uEs: { value: new THREE.Vector4() }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) }, uAirR: { value: new THREE.Vector4(.016, 1, 0, 0) }, uSun: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uAir: { value: new THREE.Vector3() } }; U.uDusk.pics = [dusk, grain]; U.uLater = { value: grain }; return U;   // (uLater: no shader reads it; the load sends to the card what a material names)
+    if (U) return U; const day = FORMS.tex('earth.day'), fine = FORMS.tex('earth.fine.r'), dusk = FORMS.tex('earth.dusk.r'), grain = FORMS.tex('earth.grain.r'); grain.wrapT = THREE.RepeatWrapping; for (const t of [day, fine, dusk, grain]) t.wrapS = THREE.RepeatWrapping; day.anisotropy = fine.anisotropy = grain.anisotropy = 16;
+    U = { uDay: { value: day }, uFine: { value: fine }, uDusk: { value: dusk }, uEs: { value: new THREE.Vector4() }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) }, uAirR: { value: new THREE.Vector4(.016, 1, 0, 0) }, uSun: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uAir: { value: new THREE.Vector3() }, uGl: { value: new THREE.Vector4(0, 0, .03, 0) }, uHz: { value: new THREE.Vector4(.1, .055, 0, 1) }, uTi: { value: new THREE.Vector4(0, 0, 0, 0) } }; U.uDusk.pics = [dusk, grain]; U.uLater = { value: grain }; return U;   // (uLater: no shader reads it; the load sends to the card what a material names)
   }
   const at = (T, Z) => { for (let i = 1; i < T.length; i++) if (Z >= T[i][0]) { const a = T[i - 1], b = T[i], f = Math.min(1, Math.max(0, (a[0] - Z) / (a[0] - b[0]))); return a[1] + (b[1] - a[1]) * f * f * (3 - 2 * f); } return T[T.length - 1][1]; };
-  const SHEEN = [[7.3, .55], [6.4, .5], [5.8, .40], [2, .4]], LAMPS = [[7.3, 2.0], [6.4, 1.9], [6.0, 1.2], [5.72, 0]], VEIL = [[7.3, 1], [5.5, 1], [4.4, .8], [3, .3]], LIT = [[7.3, 1.45], [6.4, 1.8], [5.7, 3.2], [4.6, 2.95], [3, 1.9]];
+  const SHEEN = [[7.3, .55], [6.4, .5], [5.8, .40], [2, .4]], LAMPS = [[7.3, 2.0], [6.4, 1.9], [6.0, 1.2], [5.72, 0]], VEIL = [[7.3, 1], [4.4, 1], [3.4, .95], [2.6, .5]], LIT = [[7.3, 1.45], [6.4, 1.8], [5.7, 3.2], [4.6, 2.95], [3, 1.9]];
   // (from Z 5.7 in the tile of fields takes the place of the lights in the one slot: from up there both are their own mean, so nobody sees the change)
-  const FIELDS = [[5.7, .36], [2, .36]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
+  const FIELDS = [[5.7, .40], [4.9, .42], [4.3, .66], [3.8, .85], [2, .85]], WIDER = [[5.4, 0], [4.9, .7], [4.4, .9], [4.15, 0]], FINER = [[4.15, 0], [3.95, .9], [2, .9]], HAZE = [[5.1, 0], [4.2, 1]], POOL = [[5.9, 0], [5.4, .5], [4.6, .5], [3.7, 0]], GLINT = [[6.1, 0], [5.7, 1.4], [4.9, 1.0], [4.3, 1.5], [3.6, 1.5], [3.1, 0]], RIPPLE = [[5.6, .045], [4.9, .014], [4.3, .0026], [3.6, .0020]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
   // (the mood's light, nearer to white by so much: a land under a wholly orange sun is orange)
   const pale = (v, c, k, s) => { const g = .3 * c.x + .59 * c.y + .11 * c.z; return v.set((c.x + (g - c.x) * k) * s, (c.y + (g - c.y) * k) * s, (c.z + (g - c.z) * k) * s); };
+  // the Danube so many metres up the river from the spot, as the crow flies: [east, north]
+  let up = null; const bend = r => { if (!up) { const d = PL.danube(); let k = 0; d.forEach((p, i) => { if (Math.hypot(p[0], p[1]) < Math.hypot(d[k][0], d[k][1])) k = i; }); up = d.slice(0, k + 1).reverse(); } let i = 1; while (i < up.length - 1 && Math.hypot(up[i][0], up[i][1]) < r) i++; const a = up[i - 1], b = up[i], x = Math.hypot(a[0], a[1]), y = Math.hypot(b[0], b[1]), f = Math.min(1, Math.max(0, (r - x) / (y - x || 1))); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
   function light(Z) {
     if (Z === zU) return; zU = Z; const g = Z < TILE, D = D3.u, k = D.uKeyC.value, y = .3 * k.x + .59 * k.y + .11 * k.z; U.uEs.value.set(1 / (Math.max(D.uKey.value.y, 0) + .05), at(SHEEN, Z), at(LAMPS, Z) * D.uLamps.value, at(VEIL, Z));
     U.uDusk.value = U.uDusk.pics[g ? 1 : 0]; U.uGr.value.set(g ? ZF('size_region') / 2 / 13000 : 0, g ? at(FIELDS, Z) : 0, at(LIT, Z), at(BAND, Z));
-    pale(U.uSun.value, k, .48, 1); { const f = at(TINT, Z), s = U.uSun.value; s.set(s.x * (1 - .12 * f), s.y * (1 + .06 * f), s.z * (1 - .12 * f)); } pale(U.uAmb.value, D.uFillA.value, .22, 1); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
+    { const n = Z < 4.15, s = n ? 5.3 : .37; U.uTi.value.set(.8 * s, .6 * s, g ? at(n ? FINER : WIDER, Z) : 0, 0); }
+    pale(U.uSun.value, k, .56, 1); { const f = at(TINT, Z), s = U.uSun.value; s.set(s.x * (1 - .12 * f), s.y * (1 + .06 * f), s.z * (1 - .12 * f)); } pale(U.uAmb.value, D.uFillA.value, .22, 1); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
+    // (from Z 5 down the air ends in the sky's own colour at the horizon, so far land goes over into it and no edge stands there)
+    { const f = at(HAZE, Z), m = D.uMed.value, v = U.uAir.value; v.set(v.x + (m.x * 1.08 - v.x) * f, v.y + (m.y * 1.08 - v.y) * f, v.z + (m.z * 1.08 - v.z) * f); U.uHz.value.set(.10 + .05 * f, .055 - .029 * f, at(POOL, Z), (Math.pow(10, Z) / 2 / 6500) ** 2); }
+    { const page = D.uSeat.value.length() < 3.7, h = Math.pow(10, Z) / 2, b = bend(Math.max((page ? .55 : 1.0) * h, 2300)); U.uGl.value.set(b[0] / h, -b[1] / h, at(RIPPLE, Z) * (page ? 1 : 2.5), at(GLINT, Z)); }
   }
   // (what is laid over the ground keeps the ground's own share of the picture whole: in AR nothing of the land lets your room through)
   const over = (m, whole) => { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; if (whole) { m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; } return m; };
   const some = (...n) => { const u = shared(), o = {}; for (const k of n) o[k] = u[k]; return o; };
   const ground = (geo, own, near) => D3.mat('dry', { geo, pull: true, move: MOVE, body: near ? NEAR_BODY : FAR_BODY, uniforms: Object.assign({}, shared(), own) });
-  const river = (geo, own) => over(D3.mat('dry', { geo, pull: true, side: 'both', move: RIVER_MOVE, body: RIVER_BODY, uniforms: Object.assign(some('uEs', 'uSun', 'uAmb', 'uAir'), { uRiver: { value: FORMS.tex('earth.strip.r') } }, own) }), true);
+  const river = (geo, own) => over(D3.mat('dry', { geo, pull: true, side: 'both', move: RIVER_MOVE, body: RIVER_BODY, uniforms: Object.assign(some('uEs', 'uSun', 'uAmb', 'uAir', 'uGl', 'uHz'), { uRiver: { value: FORMS.tex('earth.strip.r') } }, own) }), true);
   const puff = (geo, own) => over(D3.mat('dry', { geo, pull: true, side: 'both', move: PUFF_MOVE, body: PUFF_BODY, uniforms: Object.assign(some('uSun', 'uAmb', 'uAir'), { uSkin: { value: FORMS.tex('earth.puff') } }, own) }));
   const lamps = (geo, own) => D3.mat('lamp', { geo, pull: true, move: LAMP_MOVE, uniforms: own });
   // (light added to what lies behind, in AR to your room; it hides nothing)
@@ -4992,9 +5012,9 @@ SETS.globe = function (K) {
 // lamps of the towns and the evening's small clouds. Its levels are parts of one index over one list of corners
 // (src/models/earth-mesh.mjs): a draw range is a level whole, or a level without what lies inside 3.3 km, once the city's own
 // ground is there. The light, the pictures and the words: EARTH, globe.js.
-// The city's ground comes in over the middle from Z `hand` on, `slow` decades long; then the land gives up the middle inside `edge` (m) but for a ring of it down
+// The city's ground comes in over the middle from Z `from` on, `slow` decades long, while the town is a speck; from `hand` less `slow` the land gives up the middle inside `edge` (m) but for a ring of it down
 // to `under`: over that ring the city's painted ground thins out to nothing (city.js), so what shows at its rim is this one picture, in this one light
-const REGION_CITY = { hand: 4.9, slow: .1, edge: 8000, under: 3300, fade: [3700, 5500] };
+const REGION_CITY = { from: 5.7, hand: 4.9, slow: .1, edge: 8000, under: 3300, fade: [3700, 5500] };
 SETS.region = function (K) {
   const set = K.newSet('region'), L = ZL('size_region'), UNIT = ZF('size_region') / 2, STEP = [6.55, 6.0, 5.5, 5.0, 4.4, 3.0];
   // by Z: how much of the river, of the clouds, how bright the lamps (past the line where the sun is down)
@@ -5023,11 +5043,11 @@ SETS.region = function (K) {
     },
     drawn: Z => Z > Math.log10(2 * REGION_CITY.edge / DIVE.air),
     update(S) {
-      const Z = S.dz, r = R[level(Z)], px = 1 / (DIVE_PX * 3.859), u = Math.pow(10, Z) / 2; EARTH.light(Z); { const l = LV[level(Z)]; l.setDrawRange(0, Z <= GONE ? r.hole : r.count); land[0].geometry = land[1].geometry = l; } land[0].visible = Z >= EARTH.TILE; land[1].visible = Z < EARTH.TILE; ring.visible = here.ring(Z); { const m = land[1].material; m.polygonOffset = Z <= REGION_CITY.hand && Z > GONE; m.polygonOffsetUnits = ring.material.polygonOffsetUnits = 7e4 * 250 / u; }   // (so does all the land while the city's ground comes in over it)
+      const Z = S.dz, r = R[level(Z)], px = 1 / (DIVE_PX * 3.859), u = Math.pow(10, Z) / 2; EARTH.light(Z); { const l = LV[level(Z)]; l.setDrawRange(0, Z <= GONE ? r.hole : r.count); land[0].geometry = land[1].geometry = l; } land[0].visible = Z >= EARTH.TILE; land[1].visible = Z < EARTH.TILE; ring.visible = here.ring(Z); { const m = land[1].material; m.polygonOffset = Z <= REGION_CITY.from && Z > GONE; m.polygonOffsetUnits = ring.material.polygonOffsetUnits = 7e4 * 250 / u; }   // (so does all the land while the city's ground comes in over it)
       // the river: it comes out of the land between Z 6.3 and 5.8
       if ((river.visible = here.river(Z))) { river.geometry.setDrawRange(0, run(Z)); river.material.uniforms.uWide.value.set(1 / UNIT, px, .02, EARTH.at(RIVER, Z)); river.material.uniforms.uLift.value = Z > STEP[2] ? 1 : 0; }
       // the clouds: from thin air by Z 5; they melt away when we are among them. (their size, how much, the haze a unit, a pixel)
-      if ((puffs.visible = here.puffs(Z))) puffs.material.uniforms.uPuff.value.set(1.35 * FORMS.anchor('earth.clouds').size, EARTH.at(CLOUD, Z), UNIT / 2.6e5, px);
+      if ((puffs.visible = here.puffs(Z))) puffs.material.uniforms.uPuff.value.set(1.35 * FORMS.anchor('earth.clouds').size, EARTH.at(CLOUD, Z), UNIT / 1.7e5, px);
       // the lamps of the towns: as wide as a town's middle, never under a pixel and a half
       if ((lamps.visible = here.lamps(Z))) { const m = lamps.material.uniforms; m.uOn.value.w = EARTH.at(LAMP, Z); m.uDot.value.set(Math.max(2.4 * px * 3.859, 210 / u), 2.4, 4.5, .8); }
     },
@@ -5058,26 +5078,25 @@ float cityFar(float w) { return w * 2856.0 * length(modelMatrix[0].xyz) / (uPx *
 // The light the land stands in (globe.js), as the painted ground has it: the land's own at the rim (own 1), and by uFar for all of it while the town is a patch in
 // that land (the paint is that much paler than the land's picture, PALE_BY in models/city.mjs); so: how much is left to the mood's lights. Gives the way to the eye and how much of the look gets through the air. citySun: the sun on that ground
 const CITY_LAND = EARTH.WATER + CITY_LIFT + `varying highp vec3 vAir, vHaze; uniform highp vec4 uGr; uniform highp vec3 uDusk; uniform highp float uFar;
-vec4 cityLand(vec3 p, float own, out float so) {
+// (lit: what the sun gives the face against level land, 1 there; up: how much of the sky it sees)
+vec4 cityLand(vec3 p, float own, vec2 lit, out float so) {
   mat3 B = mat3(uCI) * mat3(modelMatrix); vec3 n = vec3(0.0, 1.0, 0.0), V = normalize(((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / dot(B[0], B[0]) - p);
-  ${EARTH.LIGHT} ${EARTH.LAID} float r = max(own, uFar); vAir = mix(uDusk, (0.25 * lSun + lAmb) * vec3(0.44, 0.45, 0.48), r); vHaze = lOver * r; so = 1.0 - r; return vec4(V, o);
+  ${EARTH.LIGHT} ${EARTH.LAID} float r = max(own, uFar); vAir = mix(uDusk, (0.25 * lit.x * lSun + lit.y * lAmb) * vec3(0.44, 0.45, 0.48), r); vHaze = lOver * r; so = 1.0 - r; return vec4(V, o);
 }
 float citySun() { return 7.14 * (max(uKey.y / length(uKey.xz), 0.30) + 0.75) + 3.70; }
 `;
-// (uNigh: the lamps stand that share nearer to the eye while the houses melt in, which D3.melt lays .006 nearer: they would put them out)
-const CITY_LAMPS = CITY_LIFT + `uniform highp float uNigh; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  cityLift(p); mat3 B = mat3(uCI) * mat3(modelMatrix); p = mix(p, ((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / dot(B[0], B[0]), uNigh);
-}`;
-// Houses of a few pixels: they wear the painted ground's own picture of them (vWorn.x: how much), in its light, so they rise out of it and sink into it
-// unseen and glitter no more than it does; their windows and stains are gone into their mean by then (gone). vWorn.y: what is left to the mood's lights;
+// Houses of a few pixels: their roofs wear the ground's own picture of them (vWorn.x: how much), in its light, so they rise out of it and sink into it
+// unseen and glitter no more than it does; their windows and stains are gone into their mean by then (gone). Their walls, which that picture does not have,
+// keep their own colour in that light, and as they rise each face takes its share of the sun. uSink: 1 where the rows end at the town's edge: they get lower outwards, unevenly. vWorn.y: what is left to the mood's lights;
 // z: the picture's shade, against vKind.z. uTown: the finer of the ground's two pictures where all of the mesh lies in it; uWin: how it lies; uWear: how much
 // softer it is read (0: not at all, no house is so far off any more), softer yet in a window under 600 pixels high
-const CITY_MOVE = CITY_LAND + `varying highp vec3 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear;
+const CITY_MOVE = CITY_LAND + `varying highp vec3 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear, uSink;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  { vec2 g = p.xz * 15000.0; p.y *= 1.0 - uSink * 0.85 * smoothstep(2500.0, 4100.0, length(g) + 420.0 * sin(g.x * 0.0049 + 1.3 * sin(g.y * 0.0031)) + 330.0 * sin(g.y * 0.0083 + 0.6)); }
   float w = cityLift(p), k = vKind.x, dark = 1.0 - vBake.x, so; vec2 m = p.xz * 15000.0;
   float far = cityFar(w), gone = max(smoothstep(0.5, 1.4, w), smoothstep(3.0, 5.0, far));
   vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) - vBake.y * 2.75 + 0.75) + 0.5;
-  vWorn = vec3(max(smoothstep(1.4, 4.6, w), smoothstep(5.0, 18.0, far)) * step(0.5, uWear) * (k > 4.5 ? smoothstep(0.88, 0.97, uFar) : 1.0), 1.0, 0.0);   // (woods for a shorter while: they go on into the park's)
+  vWorn = vec3(max(smoothstep(1.4, 4.6, w), smoothstep(5.0, 18.0, far)) * step(0.5, uWear), 1.0, 0.0);
   if (k < 0.5 || k > 3.5 && k < 4.5) {
     vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
     vUv = (vUv * vec2(512.0, 256.0) - vec2(0.0, 1.0)) * z; float o = k < 0.5 ? 0.22 : 0.62; vKind.w = 1.0 / (z.y * w + 0.02); vBake.w = 0.5 + (k < 0.5 ? 0.25 : 0.42) * vKind.w; vKind.y *= 0.36; vKind.x = 0.0; vBake.y = 1.0 - gone; vBake.z = dark * (1.0 - gone); vCol.a = (4.0 * o * vKind.y + 0.19 * dark) * gone;   // (o: the glass's share of a wall; a: a wall's mean light, for far off: a wall of a pixel would blink)
@@ -5091,15 +5110,16 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   }
   vPic = p.xz * uWin.x + uWin.yz; vAir = uDusk; vHaze = vec3(0.0);
   if (vWorn.x > 0.0) {
-    float x = vWorn.x; n = normalize(mix(n, vec3(0.0, 1.0, 0.0), x)); cityLand(p, smoothstep(3000.0, 4800.0, length(m)), so);
-    vWorn.yz = vec2(mix(1.0, so, x), 34.2 * x); vAir = mix(uDusk, vAir, x); vHaze *= x; vKind.z = mix(vKind.z, 1.5 * citySun(), x); vBake.x = mix(vBake.x, 0.93, x); if (vKind.x < 0.5 || k < 2.5) vCol.a *= 1.0 - x;
+    float x = vWorn.x, wall = 1.0 - smoothstep(0.15, 0.5, n.y), f = clamp(dot(n, uKey) / max(uKey.y, 0.13), 0.0, 2.6), y = x * (1.0 - wall);
+    cityLand(p, smoothstep(3000.0, 4800.0, length(m)), mix(vec2(1.0), vec2(mix(clamp(f, 0.42, 1.7), 0.12 + 0.75 * f, wall), 0.62 + 0.38 * n.y), uBorn * (k > 4.5 ? 0.6 : 1.0)), so); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), y));
+    vWorn = vec3(y, mix(1.0, so, x), 34.2 * y); vAir = mix(uDusk, vAir, x); vHaze *= x; vKind.z = mix(vKind.z, 1.5 * citySun(), y); vBake.x = mix(vBake.x, 0.93, y); if (vKind.x < 0.5 || k < 2.5) vCol.a *= 1.0 - x;
   }
 }`;
 const CITY_BODY = `varying highp vec3 vAir, vHaze, vWorn; varying highp vec2 vPic; uniform sampler2D uPic, uTown; uniform vec3 uLit; uniform highp float uWear;
 void d3Body(inout Surf s, vec3 L) {
   vec4 c = vec4(0.0); if (uWear > 0.5) c = texture2D(uTown, vPic, uWear);
   vec3 b = vec3(1.0); if (vKind.x > 1.5) b = texture2D(uPic, vUv).rgb;
-  if (vWorn.x > 0.0) {
+  if (vWorn.y < 0.999 || vWorn.x > 0.0) {
     s.alb = mix(s.alb * b, c.rgb, vWorn.x); s.sun = clamp(vKind.z - vWorn.z * c.a, 0.0, 1.0 + 0.5 * vWorn.x);
     s.glow = uLit * s.rough + s.alb * vAir + vHaze; s.alb *= vWorn.y;
   } else {
@@ -5122,18 +5142,19 @@ void d3Body(inout Surf s, vec3 L) {
 // The ground: the painted picture; its alpha: under .08 water (0 its middle), from .14 on the tangent of the horizon towards the sun. The street lamps
 // shine where it is pale, most in the shade: the roads. A corner: vKind.z the sun before the picture's tangent is taken off, vBake.y how strong the
 // noise is, vBake.z how much softer the picture is read
-const CITY_GMOVE = CITY_LAND + `varying highp vec3 vWater; uniform highp vec4 uOut;
+const CITY_GMOVE = CITY_LAND + `varying highp vec3 vWater; varying highp vec2 vShine; uniform highp vec4 uOut;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = cityLift(p); vKind.z = 1.5 * citySun(); vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.7 * max(smoothstep(1.0, 3.0, w), smoothstep(4.0, 12.0, cityFar(w))); vKind.w = 12.0 + 5.0 * smoothstep(1.5, 3.5, w);   // (w: far off only broad water counts, a brook of one texel would be a row of dots)
   { float o = clamp(uOut.x - uOut.y * dot(p.xz, p.xz) + uOut.z * (sin(19.0 * p.x + 5.0 * p.z) + sin(23.0 * p.z - 7.0 * p.x)), 0.0, 1.0); vBake.w = o * o * (3.0 - 2.0 * o) * uOut.w; }
   // (the water is the region's river and the sea's, d3Water in globe.js: one river)
-  vec4 V = cityLand(p, vCol.r, vBake.x); vWater = d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 0.022) * V.w + uAir * (1.0 - V.w);
+  vec4 V = cityLand(p, vCol.r, vec2(1.0), vBake.x); vWater = d3Water(V.xyz, vec3(0.0, 1.0, 0.0)) * V.w + uAir * (1.0 - V.w); { mat3 B = mat3(uCI) * mat3(modelMatrix); float u = length(B[0]); vKind.y = d3Glint(p + V.xyz * (((uCI * vec4(cameraPosition, 1.0)).y - (uCI * vec4(modelMatrix[3].xyz, 1.0)).y) / (u * V.y)), p, V.xyz, u); vShine.x = 0.8 * V.w * uGl.w; }
+  vShine.y = 2.6 * smoothstep(2200.0, 4200.0, 15000.0 * length(p.xz)) * smoothstep(0.7, 1.6, w) * (1.0 - smoothstep(4.0, 7.0, w));   // (out where no house of ours stands: lanes and trees finer than the picture, the land's tile)
 }`;
-const CITY_GROUND = `varying highp vec3 vAir, vWater, vHaze; uniform sampler2D uPic; uniform vec3 uLit;
+const CITY_GROUND = `varying highp vec3 vAir, vWater, vHaze; varying highp vec2 vShine; uniform sampler2D uPic, uTile; uniform vec3 uLit, uSun;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uPic, vUv, vBake.z), g = texture2D(uNoise, L.xz * 210.0); float wet = clamp(2.9 - vKind.w * c.a, 0.0, 1.0), shade = clamp(0.75 * c.a - 0.3125, 0.0, 0.25), k = vBake.y * (g.b - 0.5);
-  c.rgb *= 1.0 + k; s.sun = clamp(vKind.z - 34.2 * c.a, 0.0, 1.5); s.ao = 1.0 - shade;
-  s.glow = mix(uLit * (max(c.r - 0.24, 0.0) * (1.2 + 8.8 * shade)) + c.rgb * vAir + vHaze, vWater * (0.88 + 1.6 * min(c.a, 0.08) + 0.4 * k), wet);
+  vec4 c = texture2D(uPic, vUv, vBake.z), h = texture2D(uNoise, vec2(dot(L.xz, vec2(0.8, 0.6)) * 8.6, dot(L.xz, vec2(-0.6, 0.8)) * 2.9)), g = texture2D(uNoise, L.xz * 210.0); float wet = clamp(2.9 - vKind.w * c.a, 0.0, 1.0), shade = clamp(0.75 * c.a - 0.3125, 0.0, 0.25), k = vBake.y * (g.b - 0.5);
+  c.rgb *= (1.0 + k) * exp2(vShine.y * (texture2D(uTile, L.xz * 6.1).r - 0.5)); s.sun = clamp(vKind.z - 34.2 * c.a, 0.0, 1.5); s.ao = 1.0 - shade;
+  s.glow = mix(uLit * (max(c.r - 0.24, 0.0) * (1.2 + 8.8 * shade)) + c.rgb * vAir + vHaze, (vWater * (0.62 + 0.44 * h.r + 0.32 * h.b) + uSun * vec3(1.0, 0.86, 0.66) * (vShine.x * exp2(vKind.y) * (0.30 + 2.3 * h.r * h.b))) * (1.0 - 3.6 * min(c.a, 0.08)), wet);
   s.alb = c.rgb * (vBake.x * (1.0 - wet));
   d3Hz.y *= vBake.w;
 }
@@ -5156,18 +5177,18 @@ function cityGeo(name) {
 }
 SETS.city = function (K) {
   const set = K.newSet('city'), Lkey = DIVE_LKEY.city, L = ZL(Lkey), U = ZF(Lkey) / 2, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, P = [];
-  const zAt = r => Math.log10(2 * r / DIVE.air), FINE = 3.06, UP = [4.05, 3.7], DOWN = [2.95, 2.5], OUT = [3.55, 3.35], high = { value: null }, HAND = REGION_CITY.hand;
+  const zAt = r => Math.log10(2 * r / DIVE.air), FINE = 3.06, UP = [4.05, 3.7], DOWN = [2.95, 2.5], OUT = [3.55, 3.35], high = { value: null }, HAND = REGION_CITY.from;
   // the ground's height out to 8 km, one picture of 96 x 96, read by every corner
   const heights = function* () { const n = 96, d = new Uint8Array(4 * n * n); for (let j = 0; j < n; j++, yield) for (let i = 0; i < n; i++) { const e = ((i + .5) / n - .5) * 16500, s = ((j + .5) / n - .5) * 16500; d[4 * (j * n + i)] = Math.max(0, Math.min(255, Math.round(255 * PL.ground(e, -s) / 400))); d[4 * (j * n + i) + 3] = 255; } const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.name = 'city heights'; return t; };
-  function add(name, geo, mat, o) { const m = new (o.points ? THREE.Points : THREE.Mesh)(geo, mat), f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]); m.name = name; m.position.set(-f[0] / U, (stFoot() + (o.up || 0)) / U, -f[2] / U); m.visible = false; m.renderOrder = o.order || 0; m.frustumCulled = !!o.cull; set.group.add(m); set.mats.push(mat); set.prime.push(geo); P.push(Object.assign({ name, mesh: m, mat, geo }, o)); }
+  function add(name, geo, mat, o) { const m = new THREE.Mesh(geo, mat), f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]); m.name = name; m.position.set(-f[0] / U, (stFoot() + (o.up || 0)) / U, -f[2] / U); m.visible = false; m.renderOrder = o.order || 0; m.frustumCulled = !!o.cull; set.group.add(m); set.mats.push(mat); set.prime.push(geo); P.push(Object.assign({ name, mesh: m, mat, geo }, o)); }
   // the lamps' colour now
-  const uLit = { value: new THREE.Vector3() }, uDusk = { value: new THREE.Vector3() }, uFar = { value: 0 }, uWear = { value: 0 }, uNigh = { value: 0 };
+  const uLit = { value: new THREE.Vector3() }, uDusk = { value: new THREE.Vector3() }, uFar = { value: 0 }, uWear = { value: 0 };
   // how much of the painted ground is there: whole out to REGION_CITY.fade[0], nothing from fade[1] on, its edge wavy; w: how far it has come in over the land
   const FADE = REGION_CITY.fade.map(r => (r / CITY_U) ** 2), uOut = { value: new THREE.Vector4(FADE[1] / (FADE[1] - FADE[0]), 1 / (FADE[1] - FADE[0]), .13, 1) };
-  // (the lamps burn on until the houses are close: the mood has let them go by then)
-  function light(Z) { EARTH.light(Z); const u = D3.u, l = Math.max(u.uLamps.value, .8 * sm(2.7, 3.2, Z)); uLit.value.set(l, .56 * l, .24 * l);
+  // (the sun is up over this town: no street lamp burns, a window here and there is lit, and only once one can tell a window)
+  function light(Z) { EARTH.light(Z); const u = D3.u, l = .30 * sm(2.5, 3.0, Z) * (1 - sm(3.3, 3.7, Z)); uLit.value.set(l, .56 * l, .24 * l);
     // (uDusk: the light of the whole evening sky that the mood's two fills leave out of the streets)
-    uFar.value = sm(3.2, 4.15, Z); uWear.value = Z > 2.4 ? .7 + .9 * Math.max(0, 1 - u.uPx.value / 300) : 0; uNigh.value = Z > UP[0] - .07 && Z < UP[0] ? .008 : 0;
+    uFar.value = sm(2.95, 3.45, Z); uWear.value = Z > 2.4 ? .7 + .9 * Math.max(0, 1 - u.uPx.value / 300) : 0;
     uOut.value.w = Math.min(1, Math.max(0, (HAND - Z) / REGION_CITY.slow));
     const c = u.uKeyC.value, h = .8 + .5 * sm(3.5, 4.1, Z); uDusk.value.set((.06 * c.x + .11) * h, (.06 * c.y + .095) * h, (.06 * c.z + .06) * h); }
   // how much of an eye a disc of r metres fills that is seen from where you sit
@@ -5175,7 +5196,7 @@ SETS.city = function (K) {
   const disc = (r, Z) => Math.min(1, .063 * Math.pow(2 * r / Math.pow(10, Z), 2));
   // (the paint's middle and half its width in metres, models/city.mjs: C2 where the whole mesh is in it, else C1)
   const worn = geo => { const b = geo.userData.reach, C = [[-650, 350, 2400], [0, 0, 5900]], i = b && [0, 1].every(q => Math.max(Math.abs(b[0][2 * q] * CITY_U - C[0][q]), Math.abs(b[1][2 * q] * CITY_U - C[0][q])) < C[0][2]) ? 0 : 1, [x, z, r] = C[i]; return { uWear, uTown: { value: FORMS.tex(i ? 'C1' : 'C2') }, uWin: { value: new THREE.Vector3(CITY_U / 2 / r, .5 - x / 2 / r, .5 - z / 2 / r) } }; };
-  const solid = (geo, ground, dirt = [.20, .165, .135]) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uFar, uOut }, EARTH.some('uSun', 'uAmb', 'uAir', 'uEs', 'uGr'), ground ? null : worn(geo), { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }) });
+  const solid = (geo, ground, dirt = [.20, .165, .135], sink = 0) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uFar, uOut }, EARTH.some('uSun', 'uAmb', 'uAir', 'uEs', 'uGr', 'uGl', 'uHz'), ground ? null : Object.assign(worn(geo), { uSink: { value: sink } }), { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }, ground ? { uTile: { value: FORMS.tex('earth.grain.r') } } : null) });
   // (the ground goes over the land it lies on: a blend, its depth kept)
   const laid = (geo, pic) => { const m = EARTH.over(solid(geo, pic)); m.depthWrite = true; lay.push(m); return m; }, lay = [];
   const born = Z => sm(UP[0], UP[1], Z), here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > p.to - (p.melt ? D3.meltW(Z) : 0), count = (p, Z) => (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count);
@@ -5186,12 +5207,10 @@ SETS.city = function (K) {
     for (const [n, from, to] of [['core', HAND, 3.95], ['ground', HAND, zAt(2300)]]) { const g = cityGeo('city.' + n); yield; add('ground', g, laid(g, 'C2'), { up: n === 'core' ? -5 : .8, from, to, order: 8, share: Z => .08 * disc(2300, Z) }); yield; }
     { const h = cityGeo('city.land'); yield; add('ground', h, laid(h, 'C1'), { up: .8, from: HAND, to: zAt(2300), order: 8, share: Z => .24 * disc(8000, Z) }); yield; }
     const t = FORMS.tex('crowns'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
-    for (const [n, d] of [['mid', DOWN], ['outer', OUT]]) { const g = yield* cityFans(cityGeo('city.' + n)); add(n, g, solid(g), { from: UP[0], to: d[1], share: Z => .05 * disc(5000, Z), born: Z => born(Z) * (1 - sm(d[0], d[1], Z)) }); yield; }
+    for (const [n, d] of [['mid', DOWN], ['outer', OUT]]) { const g = yield* cityFans(cityGeo('city.' + n)); add(n, g, solid(g, null, undefined, 1), { from: UP[0], to: d[1], share: Z => .05 * disc(5000, Z), born: Z => born(Z) * (1 - sm(d[0], d[1], Z)) }); yield; }
     for (let i = 0; FORMS.has('mesh', 'city.near' + i); i++) { const g = yield* cityFans(cityGeo('city.near' + i)); add('near ' + i, g, solid(g), { from: FINE, to: i ? 1.2 : 1.72, cull: true, share: .05, over: 1.25, melt: true }); yield; }
     { const c = yield* cityFans(cityGeo('city.coarse')); add('coarse', c, solid(c), { from: UP[0], to: FINE, share: Z => .15 * disc(3000, Z), born, melt: true }); yield; }
     { const g = cityGeo('city.marks'); yield; add('marks', g, solid(g, null, [.055, .085, .04]), { from: UP[0], to: .9, share: Z => .085 * disc(4000, Z), born }); yield; }   // (landmarks, bridges, quays, the ring's bands, hedges and woods)
-    const s = cityGeo('city.lamps'), g = new THREE.BufferGeometry(); for (const k in s.attributes) g.setAttribute(k, s.attributes[k]); g.userData = s.userData; g.boundingSphere = s.boundingSphere; yield;
-    add('lamps', g, D3.mat('lamp', { geo: g, pull: true, move: CITY_LAMPS, uniforms: { uHigh: high, uNigh, uDot: { value: new THREE.Vector4(9 / U, 2.8, 6, 2.2) } } }), { points: true, up: .8, order: 20, from: HAND, to: 2.62, share: .01 });
   };
   return Object.assign(set, {
     L, Lkey, child: diveChild('city'), files: ['city'], far: 'C1', prime: [], labels: [],
@@ -5202,7 +5221,7 @@ SETS.city = function (K) {
       // (while the houses and woods are still flat the ground lies up to 12 m of depth under them, or it would flicker through them)
       { const h = Z <= UP[0] ? 12 * (1 - born(Z)) : 0; for (const m of lay) { m.polygonOffset = h > 0; m.polygonOffsetUnits = 14e4 * h / Math.pow(10, Z); } } },
     load(Z) { return P.filter(p => here(p, Z)).map(p => ({ family: p.mat.userData.d3.family, share: typeof p.share === 'function' ? p.share(Z) : p.share, over: p.over || 1.05, ops: D3.ops(p.mat).f, name: p.name })); },
-    counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!set.drawn(Z)) return c; for (const p of P) if (here(p, Z)) { c.draws++; if (p.points) c.points += count(p, Z); else c.tris += count(p, Z) / 3; } return c; },
+    counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!set.drawn(Z)) return c; for (const p of P) if (here(p, Z)) { c.draws++; c.tris += count(p, Z) / 3; } return c; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1, contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     cover(Z, view = 1) { const s = Math.pow(10, L - Z), F = dqRot(DIVE.Q.city, set.F || [0, 0, 0]); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s, view); },
   });

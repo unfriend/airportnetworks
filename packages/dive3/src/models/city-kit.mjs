@@ -38,8 +38,8 @@ export class Bag {
 
 // ---- colours (linear), as photographs from the air have them, and how often each is met ----
 const L = a => a.map(([h, w]) => [lin(h), w]);
-export const TILE = L([['#8f5c4b', 5], ['#7d4e42', 5], ['#9c6b55', 4], ['#6b4a42', 4], ['#96705d', 3], ['#a4604a', 1]]);
-export const GREY = L([['#76767a', 5], ['#5a5e66', 5], ['#8a8987', 4], ['#4e535b', 3], ['#9b9689', 3], ['#75655a', 4]]);
+export const TILE = L([['#925846', 5], ['#83503f', 5], ['#9d664f', 4], ['#73493b', 3], ['#9b7560', 2], ['#a35c44', 1]]);
+export const GREY = L([['#7b7d78', 5], ['#64675f', 5], ['#93918a', 4], ['#595d5c', 3], ['#a29c8c', 3]]);
 const HALL = L([['#6b6966', 3], ['#84807a', 2], ['#565a5e', 2], ['#7d6a5c', 1]]);
 export const COPPER = lin('#7b9a8a'), WALLS = L([['#dcc595', 5], ['#dccfb4', 5], ['#e8dfcc', 5], ['#c9a878', 3], ['#ddd6c8', 3], ['#b7a68f', 2], ['#d6ae92', 2]]), COURT = lin('#46443f'), LAWN = lin('#4a5238');
 const pick = (T, r) => { let s = T.reduce((a, t) => a + t[1], 0) * r(); for (const t of T) if ((s -= t[1]) <= 0) return t[0]; return T[0][0]; };

@@ -8,8 +8,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PL, ours, theirs, inPark, AVEND } from './city-place.mjs';
 const { hypot, abs, max, min, round, PI, cos } = Math;
-// the ground pictures: [half their square, metres; texels a side]
-export const MAPS = { C1: [5900, 1280], C2: [2300, 1536] };
+// the ground pictures: [half their square, metres; texels a side; their middle, metres east and north]
+export const MAPS = { C1: [5900, 1280, 0, 0], C2: [2400, 1536, -650, -350] };
 export const area = P => { let s = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) s += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return s / 2; };
 export const middle = P => { let x = 0, y = 0, a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const c = P[j][0] * P[i][1] - P[i][0] * P[j][1]; a += c; x += (P[j][0] + P[i][0]) * c; y += (P[j][1] + P[i][1]) * c; } return abs(a) < 1e-6 ? P[0] : [x / (3 * a), y / (3 * a)]; };
 export const inside = (P, q) => { let s = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) if ((P[a][1] > q[1]) !== (P[b][1] > q[1]) && q[0] < (P[b][0] - P[a][0]) * (q[1] - P[a][1]) / (P[b][1] - P[a][1]) + P[a][0]) s = !s; return s; };
@@ -46,6 +46,9 @@ async function main() {
   const photo = z => { const b = fs.readFileSync(path.join(dir, `photo-${z}.ppm`)), n = b.indexOf(10), h = b.toString('latin1', 0, n).split(' ').map(Number), d = b.subarray(n + 1), [, w, hh, , , x0, y0] = h, k = 2 ** z * 256;
     return (e, n2) => { const [la, lo] = PL.latlon(e, n2), x = min(w - 1.01, max(0, (lo + 180) / 360 * k - 256 * x0 - .5)), y = min(hh - 1.01, max(0, (1 - Math.asinh(Math.tan(la * PI / 180)) / PI) / 2 * k - 256 * y0 - .5)), i = x | 0, j = y | 0, u = x - i, v = y - j; return [0, 1, 2].map(c => (d[3 * (j * w + i) + c] * (1 - u) + d[3 * (j * w + i + 1) + c] * u) * (1 - v) + (d[3 * ((j + 1) * w + i) + c] * (1 - u) + d[3 * ((j + 1) * w + i + 1) + c] * u) * v); }; };
   const P14 = photo(14), P15 = photo(15), AV = PL.avenue.points, dir1 = [(AV[1][0] - AV[0][0]) / PL.avenue.long, (AV[1][1] - AV[0][1]) / PL.avenue.long], ave = [AV[0], [AV[0][0] + dir1[0] * AVEND, AV[0][1] + dir1[1] * AVEND]];
+  // the aerial pictures, laid as the town is (--pics: these alone)
+  const pictures = () => { for (const [n, [half, k, ce, cn]] of Object.entries(MAPS)) { const o = Buffer.alloc(3 * k * k), pic = n === 'C1' ? P14 : P15, s = 2 * half / k; for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const e = ce - half + (x + .5) * s, q = cn + half - (y + .5) * s, t = hypot(e, q) < 6500 ? theirs(e, q) : [e, q], c = [0, 0, 0]; const m = n === 'C1' ? 2 : 1; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const v = pic(t[0] + (i - (m - 1) / 2) * s / m, t[1] + (j - (m - 1) / 2) * s / m); for (let z = 0; z < 3; z++) c[z] += v[z] / (m * m); } for (let z = 0; z < 3; z++) o[3 * (y * k + x) + z] = round(c[z]); } fs.writeFileSync(path.join(dir, `city-${n.toLowerCase()}.rgb`), o); console.log(n, k); } };
+  if (process.argv.includes('--pics')) return pictures();
   const built = [], land = [], count = {};
   for (const f of J('REALNUT2018OGD')) {
     const k = USE[f.properties.NUTZUNG_LEVEL3]; if (!k) continue;
@@ -91,6 +94,6 @@ export const SPANS = ${JSON.stringify(spans.map(s => [...s.a, ...s.b, s.w, s.c].
 `;
   fs.writeFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'city-plan-data.mjs'), out);
   console.log(JSON.stringify(count), 'built', built.length, 'corners', built.reduce((s, b) => s + b.P.length, 0), 'land', land.length, 'roads', roads.length, 'spans', spans.length, (out.length / 1000).toFixed(0), 'kB');
-  if (!process.argv.includes('--plan')) for (const [n, [half, k]] of Object.entries(MAPS)) { const o = Buffer.alloc(3 * k * k), pic = n === 'C1' ? P14 : P15, s = 2 * half / k; for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const e = -half + (x + .5) * s, q = half - (y + .5) * s, t = hypot(e, q) < 6500 ? theirs(e, q) : [e, q], c = [0, 0, 0]; const m = n === 'C1' ? 2 : 1; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const v = pic(t[0] + (i - (m - 1) / 2) * s / m, t[1] + (j - (m - 1) / 2) * s / m); for (let z = 0; z < 3; z++) c[z] += v[z] / (m * m); } for (let z = 0; z < 3; z++) o[3 * (y * k + x) + z] = round(c[z]); } fs.writeFileSync(path.join(dir, `city-${n.toLowerCase()}.rgb`), o); console.log(n, k); }
+  if (!process.argv.includes('--plan')) pictures();
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
