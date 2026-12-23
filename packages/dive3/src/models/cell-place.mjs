@@ -66,7 +66,7 @@ export const way = (x, z) => { const { a, b } = polar(x, z); return atan2(b, a) 
 
 // ---- the stacks of rough ER: bundles of three to six sheets side by side that bend together, taper, and turn back into one another
 // at their ends (a stack is one folded sheet). No two bundles touch and none runs through a landmark -> [{ p: [[x, z], ..], n }] ----
-export const GAP = 0.225;
+export const GAP = 0.20;
 let bundles = null; const taken = new Map(), TG = 0.5, spot = (x, z) => Math.floor(x / TG) * 4096 + Math.floor(z / TG);
 export function stacks() {
   if (bundles) return bundles; const out = [], R = rng(4021), mids = [], rod = HEROES.map(h => { const V = VARIANTS[h.v], t = h.turn * D2R; return [h.at, [cos(t), sin(t)], (V.H - V.R) * h.k, V.R * h.k]; });
@@ -74,13 +74,13 @@ export function stacks() {
     let d = min(inside(x, z) - 0.62, polar(x, z).r - NR - belt(x, z) - 1.2); for (const s of SUGAR) d = min(d, hypot(x - s.at[0], z - s.at[1]) - s.r * 1.08 - 0.1); for (const s of [...GOLGI, ...FAT]) d = min(d, hypot(x - s.at[0], z - s.at[1]) - s.r - 0.12);
     for (const [c, u, H, r] of rod) { const a = x - c[0], b = z - c[1], t = clamp(a * u[0] + b * u[1], -H, H); d = min(d, hypot(a - t * u[0], b - t * u[1]) - r - 0.10); } for (const m of mids) d = min(d, hypot(x - m[0], z - m[1]) - m[2]); return d;
   };
-  for (const [tries, n0, n1b, least, most] of [[500, 5, 6, 5.0, 10], [900, 4, 5, 3.6, 7.5], [1500, 3, 4, 2.4, 5], [1500, 2, 3, 1.7, 3.2]]) for (let q = 0, had = 0; q < tries && had < 9; q++) {
-    const x0 = AT[0] + BOX[0] * (2 * R() - 1), z0 = AT[2] + BOX[2] * (2 * R() - 1), n = n0 + Math.floor((n1b - n0 + 0.999) * R()), wide = (n - 1) / 2 * GAP + 0.10, ph = TAU * R(), long = mix(least, most, R()), amp = 0.12 + 0.24 * R(); if (inside(x0, z0) < 1 || clear(x0, z0) < wide) continue;
-    const walk = sg => { const L = []; let x = x0, z = z0; for (let s = 0; s < long / 2; s += 0.1) { const w = way(x, z) + amp * Math.sin(ph + sg * s * 2.0); x += sg * 0.1 * cos(w); z += sg * 0.1 * sin(w); if (clear(x, z) < wide) break; L.push([x, z]); } return L; }, C = [...walk(-1).reverse(), [x0, z0], ...walk(1)], len = (C.length - 1) * 0.1; if (len < least) continue;
+  for (const [tries, n0, n1b, least, most, many] of [[1600, 5, 7, 5.0, 11, 14], [2600, 4, 6, 3.6, 8.5, 14], [3000, 3, 5, 2.4, 6, 14], [2500, 2, 3, 1.7, 3.6, 10]]) for (let q = 0, had = 0; q < tries && had < many; q++) {
+    const x0 = AT[0] + BOX[0] * (2 * R() - 1), z0 = AT[2] + BOX[2] * (2 * R() - 1), n = n0 + Math.floor((n1b - n0 + 0.999) * R()), wide = (n - 1) / 2 * GAP + 0.10, ph = TAU * R(), long = mix(least, most, R()), amp = 0.05 + 0.13 * R(); if (inside(x0, z0) < 1 || clear(x0, z0) < wide) continue;
+    const walk = sg => { const L = []; let x = x0, z = z0; for (let s = 0; s < long / 2; s += 0.1) { const w = way(x, z) + amp * Math.sin(ph + sg * s * 1.5); x += sg * 0.1 * cos(w); z += sg * 0.1 * sin(w); if (clear(x, z) < wide) break; L.push([x, z]); } return L; }, C = [...walk(-1).reverse(), [x0, z0], ...walk(1)], len = (C.length - 1) * 0.1; if (len < least) continue;
     const N = C.map((_, i) => { const a = C[max(0, i - 2)], b = C[min(C.length - 1, i + 2)], l = hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), last = C.length - 1, S = [];
     for (let i = 0; i < n; i++) { const mid = 1 - abs(2 * i / (n - 1 || 1) - 1), pull = () => Math.round(min(0.26, 0.05 + (0.24 * R() * (1.2 - mid))) * last); S.push([pull(), last - pull()]); }
-    // which ones turn into their neighbour: at one end the pairs from the first on, at the other from the second on, most of them
-    const par = R() < 0.5 ? 0 : 1, join = [new Map(), new Map()]; for (const e of [0, 1]) for (let i = (par + e) % 2; i + 1 < n; i += 2) if (R() < 0.82) { join[e].set(i, i + 1); join[e].set(i + 1, i); const v = e ? max(S[i][1], S[i + 1][1]) - 1 : min(S[i][0], S[i + 1][0]) + 1; S[i][e] = S[i + 1][e] = v; }
+    // which ones turn into their neighbour: at one end the pairs from the first on, at the other from the second on, a third of them
+    const par = R() < 0.5 ? 0 : 1, join = [new Map(), new Map()]; for (const e of [0, 1]) for (let i = (par + e) % 2; i + 1 < n; i += 2) if (R() < 0.34) { join[e].set(i, i + 1); join[e].set(i + 1, i); const v = e ? max(S[i][1], S[i + 1][1]) - 1 : min(S[i][0], S[i + 1][0]) + 1; S[i][e] = S[i + 1][e] = v; }
     const at = (i, k) => { const u = k / last, f = 0.76 + 0.24 * Math.sin(PI * u), o = (i - (n - 1) / 2) * GAP * f; return [C[k][0] + N[k][0] * o, C[k][1] + N[k][1] * o]; }, seen = new Set();
     for (let e0 = 0; e0 < 2; e0++) for (let i0 = 0; i0 < n; i0++) {
       if (seen.has(i0) || join[e0].has(i0)) continue; let i = i0, e = e0; const L = []; for (;;) {
@@ -111,11 +111,11 @@ export function mito() {
     for (const o of near(b)) if (hits(b.balls, o.balls, gap)) return false; return true;
   };
   for (const h of HEROES) { const V = VARIANTS[h.v], [x, z] = h.at, up = lean(x, z), t = h.turn * D2R, along = norm(sub([cos(t), 0, sin(t)], mul(up, dot([cos(t), 0, sin(t)], up)))), across = cross(along, up), at = [x, top(x, z) + 0.10, z], b = { kind: 'open', v: h.v, k: h.k, H: V.H * h.k, r: V.R * h.k, at, up, along, across, seed: out.length }; b.line = Array.from({ length: 7 }, (_, i) => mad(mad(at, along, (i / 3 - 1) * (b.H - 0.35 * b.r)), up, -0.3 * b.r)); b.balls = chain(b); keep(b); }
-  // sizes: mostly 1 to 2.4 long and 0.6 to 0.9 wide, a few worms to 4, some all but round
-  const size = u => { const k = R(); if (u < 0.16) return [1.5 + 0.75 * k, 0.27 + 0.09 * R()]; if (u < 0.55) return [0.85 + 0.6 * k, 0.32 + 0.14 * R()]; if (u < 0.85) return [0.52 + 0.34 * k, 0.31 + 0.15 * R()]; return [0.40 + 0.10 * k, 0.33 + 0.12 * R()]; };
-  for (const [tries, gap, from] of [[6000, 0.24, 0], [14000, 0.20, 0.16], [16000, 0.16, 0.45], [16000, 0.13, 0.7]]) for (let i = 0; i < tries; i++) {
+  // sizes: mostly 1.5 to 3.4 long and 0.8 to 1.1 wide, all of them bent, a few worms to 5, some short
+  const size = u => { const k = R(); if (u < 0.30) return [1.7 + 1.0 * k, 0.34 + 0.08 * R()]; if (u < 0.68) return [1.05 + 0.6 * k, 0.38 + 0.11 * R()]; if (u < 0.88) return [0.70 + 0.34 * k, 0.37 + 0.11 * R()]; return [0.40 + 0.16 * k, 0.27 + 0.09 * R()]; };
+  for (const [tries, gap, from] of [[7000, 0.12, 0], [16000, 0.09, 0.22], [22000, 0.07, 0.5], [40000, 0.05, 0.86]]) for (let i = 0; i < tries; i++) {
     const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1); if (inside(x, z) < 0.4) continue; const [H, r] = size(from + (1 - from) * R()), t = (R() < 0.68 ? way(x, z) + 0.8 * (R() - 0.5) : TAU * R());
-    const b = { kind: 'whole', H, r, seed: i, turn: t }; b.line = lineOf(x, z, H, r, t, 0.34 * (R() - 0.5) * 1.5, 0.12 * (R() - 0.5) * min(1.6, H), (R() - 0.5) * 0.7, 0.10 + 0.55 * R()); b.balls = chain(b); if (free(b, gap)) keep(b);
+    const b = { kind: 'whole', H, r, seed: i, turn: t }; b.line = lineOf(x, z, H, r, t, (0.14 + 0.42 * R()) * (R() < 0.5 ? -1 : 1), 0.16 * (R() - 0.5) * min(1.6, H), (R() - 0.5) * 0.7, 0.10 + 0.55 * R()); b.balls = chain(b); if (free(b, gap)) keep(b);
   }
   // lysosomes, peroxisomes: small round ones in what is left
   for (const [kind, many, lo, hi] of [['lyso', 15, 0.20, 0.36], ['perox', 20, 0.17, 0.26]]) for (let i = 0, k = 0; i < 20000 && k < many; i++) {
@@ -127,10 +127,10 @@ export function mito() {
 let under = null;
 export function deep() {
   if (under) return under; const R = rng(311), out = [], M = mito();
-  for (let i = 0; i < 26000 && out.length < 330; i++) {
-    const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1), late = i > 9000; if (inside(x, z) < 0.7 || polar(x, z).r < 4.3 || away([x, top(x, z) - 0.15, z])[0] < 0.06) continue;
-    const H = (late ? 0.40 : 0.55) + 0.7 * R() ** 2, r = 0.27 + 0.15 * R(), t = way(x, z) + PI / 2 + 1.6 * (R() - 0.5), b = { kind: 'deep', H, r, seed: i }, low = r + 0.16 + 0.34 * R() + 0.35 * pit(x, z); b.line = lineOf(x, z, H, r, t, 0.3 * (R() - 0.5), 0, 0.3 * (R() - 0.5), 0).map(p => [p[0], p[1] - low, p[2]]); b.balls = chain(b);
-    if (b.balls.some(c => inside(c[0], c[2]) < c[3] + 0.9 || stackAway(c[0], c[2]) < 0.5 * c[3]) || M.some(o => hypot(o.line[0][0] - x, o.line[0][2] - z) < 6 && hits(b.balls, o.balls, -0.10))) continue; if (out.every(o => !hits(b.balls, o.balls, 0.05))) out.push(b);
+  for (let i = 0; i < 26000 && out.length < 430; i++) {
+    const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1), late = i > 9000; if (inside(x, z) < 0.7 || polar(x, z).r < 4.3 || away([x, top(x, z) - 0.15, z])[0] < 0.02) continue;
+    const H = (late ? 0.40 : 0.55) + 0.7 * R() ** 2, r = 0.31 + 0.16 * R(), t = way(x, z) + PI / 2 + 1.6 * (R() - 0.5), b = { kind: 'deep', H, r, seed: i }, low = r + 0.16 + 0.34 * R() + 0.35 * pit(x, z); b.line = lineOf(x, z, H, r, t, 0.3 * (R() - 0.5), 0, 0.3 * (R() - 0.5), 0).map(p => [p[0], p[1] - low, p[2]]); b.balls = chain(b);
+    if (b.balls.some(c => inside(c[0], c[2]) < c[3] + 0.9 || stackAway(c[0], c[2]) < 0.3 * c[3]) || M.some(o => hypot(o.line[0][0] - x, o.line[0][2] - z) < 6 && hits(b.balls, o.balls, -0.22))) continue; if (out.every(o => !hits(b.balls, o.balls, -0.05))) out.push(b);
   }
   return under = out;
 }

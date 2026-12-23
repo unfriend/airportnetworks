@@ -216,7 +216,7 @@ SETS.lobule = function (K) {
       cells = yield* diveOf(D3_CELLS(set, K, F, N)); floor = N.floor;
     },
     update(S, t) {
-      const Z = S.dz, s = U0 * 2 / Math.pow(10, Z), on = Z < FROM && Z > TO; field.visible = on; LOB_EDGE.at(Z);
+      const Z = S.dz, s = U0 * 2 / Math.pow(10, Z) * CELL_WIN.wide(Z), on = Z < FROM && Z > TO; field.visible = on; LOB_EDGE.at(Z);   // (wide: near our cell all is drawn wider about the focus, the painted ground with the cells that stand on it)
       N.uScale.value = s;
       const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, PL.lob.reach(Z)), 1);   // (nothing past where the air has closed, so that a large triangle's own haze is right there)
         // (H: um a pixel at the focus)
@@ -228,7 +228,7 @@ SETS.lobule = function (K) {
       { const h = dc + .2 * Math.pow(10, Z); { const k = sm(-1.36, -1.6, Z); N.uCapsule.value.set(1 - .1 * k, 1 - .3 * sm(-1.35, -1.7, Z), (1 - .25 * k) / (1 - .1 * k)); } N.uCap.value.set(Math.max(1e-3, R), 1 - sm(-2.3, -2.6, Z), -1.9 + 5.4 * sm(-1.52, -2.04, Z) + 60 * sm(-1.92, -2.3, Z), .5 * Math.pow(10, Z) / h); }
       N.uGloss.value = 1 - sm(-1.8, -2.2, Z); { const k = -Z * 1.66096 + .5, a = k - Math.floor(k), b = k + .5 - Math.floor(k + .5); N.uFall.value.set(a, b, Math.floor(k) % 16, Math.floor(k + .5) % 16); }
       N.uChan.value.set(0, 0, 0, .42 + .22 * sm(-3.1, -3.6, Z));
-      WALLS.value.copy(WALLA).lerp(WALLB, sm(-2.0, -2.8, Z)).lerp(WALLC, sm(-2.95, -3.4, Z) * (DIVE.xr ? 1.5 : 1)); N.uPix.value = H / 3.86; N.uPull.value = Math.min(.05, .006 + .05 * s);   // (red-brown as the organ is, rosier from near, and the solid cells' own tone where those stand)
+      WALLS.value.copy(WALLA).lerp(WALLB, sm(-2.0, -2.8, Z)).lerp(WALLC, sm(-2.95, -3.4, Z) * (DIVE.xr ? 1.5 : 1)); N.uPix.value = H / 3.86 / CELL_WIN.wide(Z); N.uPull.value = Math.min(.05, .006 + .05 * s);   // (red-brown as the organ is, rosier from near, and the solid cells' own tone where those stand)
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);
       N.uVault.value.set(DIVE.xr && !DIVE.ar && Z >= AROUND.FROM ? sm(-2.2, -2.5, Z) * (1 - (1 - AROUND.DUSK) * sm(-3.8, AROUND.FROM, Z)) : 0, 1 - sm(-3.95, -4.28, Z)); vault.visible = N.uVault.value.x > 0; if (vault.visible && DIVE.bg) DIVE.bg.visible = false;   // (from the page nothing looks up. Not before the body's wall has gone, Z -2.2: dark as the air by then, it would stand before the light)
       groups.visible = on && Z < -1.95; if (floor) floor.visible = on && Z < -1.6 && FORMS.trim(floor, Z) > 0; wells.visible = on; if (on) { lobAt(field, Z); lobAt(wells, Z); if (Z < -2.95) for (let l = 0; l < 2; l++) D3.melting(field.children[l].material, true);   // (it lies over the solid cells and lets them through)
