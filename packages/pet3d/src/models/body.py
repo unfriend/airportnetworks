@@ -137,13 +137,15 @@ def build():
     for sd in (-1, 1):
         # (a thick curved slab under the skin, from the sacrum down and out to the thigh, its bundles running that way)
         Mr = np.array([[np.cos(.62 * sd), np.sin(.62 * sd), 0], [-np.sin(.62 * sd), np.cos(.62 * sd), 0], [0, 0, 1]]); q = ell(X, [.100 * sd, .032, -.085], [.074, .128, .092], Mr); q = smax(smax(q, d + .014, .010), -(d + .056), .016); q = smax(q, .012 - X[..., 0] * sd, .010); q = ni.gaussian_filter(q, 1.2)
-        m, g = cut(q, -.14, .22); m.pos = m.pos - F(vol.H); m = halved(biggest(m)); m.normals(); ax = unit([.58 * sd, -.80, .10]); wd = unit(np.cross(ax, [0, 0, 1])); u = (m.pos - [.1 * sd, .03, -.09]) @ wd.astype(F); al = (m.pos - [.1 * sd, .03, -.09]) @ ax.astype(F)
-        u = u + F(.0035) * nz.fbm(np.stack([u, al * F(.25), m.pos[:, 2] * F(.5)], 1), .022, 2) + F(.10) * al * u / F(.05); w = np.abs(np.sin(np.pi * u / F(.0082))); w2 = np.abs(np.sin(np.pi * (u / F(.0027) + .3))); fine = F(.5) + F(.5) * nz.fbm(np.stack([u, al * F(.08), m.pos[:, 2] * F(.3)], 1), .003, 2)
-        r = np.sqrt(w) * .75 + np.sqrt(w2) * .25; m.pos = m.pos + m.nrm * (.0024 * (r - .8))[:, None].astype(F); m.set(st=r.astype(F), fi=fine.astype(F)) if False else None; m.normals()
+        m, g = cut(q, -.14, .22); m.pos = m.pos - F(vol.H); m = halved(halved(biggest(m))); m.normals(); ax = unit([.58 * sd, -.80, .10]); wd = unit(np.cross(ax, [0, 0, 1])); u = (m.pos - [.1 * sd, .03, -.09]) @ wd.astype(F); al = (m.pos - [.1 * sd, .03, -.09]) @ ax.astype(F)
+        u = u + F(.0035) * nz.fbm(np.stack([u, al * F(.25), m.pos[:, 2] * F(.5)], 1), .022, 2) + F(.10) * al * u / F(.05); u = u + F(.0052) * nz.fbm(np.stack([u, al * F(.10), m.pos[:, 2] * F(.15)], 1) + F(7), .013, 2) + F(.0016) * nz.fbm(np.stack([u, al * F(.30), m.pos[:, 2] * F(.3)], 1) + F(3), .006, 2); dpt = F(.62) + F(.38) * smoothstep(-.35, .45, nz.fbm(np.stack([u, al * F(.35), m.pos[:, 2] * F(.3)], 1) + F(11), .012, 2)); w = 1 - dpt * (1 - np.abs(np.sin(np.pi * u / F(.0088))));   # (no two bundles of one width, no two grooves of one depth)
+        w2 = np.abs(np.sin(np.pi * (u / F(.0027) + .3))); fine = F(.5) + F(.5) * nz.fbm(np.stack([u, al * F(.08), m.pos[:, 2] * F(.3)], 1), .003, 2)
+        r = np.sqrt(w) * .86 + np.sqrt(w2) * .14; m.pos = m.pos + m.nrm * (.0021 * (r - .8))[:, None].astype(F); m.set(st=r.astype(F), fi=fine.astype(F)) if False else None; m.normals()
         from scipy.spatial import cKDTree; tr = cKDTree(m.pos); m = simplify(m, Q(9000, 30000)); k = tr.query(m.pos)[1]; r = r[k]; fine = fine[k]; end = smoothstep(.085, .118, np.abs(al[k])); m = add('muscle', m, '#8f2f27', .34, .10, .02)
         m.at['col'] = np.clip(lerp(m.at['col'] * (.42 + .75 * r + .25 * (fine - .5))[:, None], lin('#d8b7a0'), np.clip(end * .7 + smoothstep(.55, .25, r) * .25, 0, 1)[:, None]), 0, 1).astype(F)
-    ang = np.arctan2(X[..., 0], X[..., 2]); e = (np.abs(X[..., 1] - .255) / .088) ** 2.2 + (np.abs(np.pi - np.abs(ang)) / .92) ** 2.2; th = .0195 * np.sqrt(np.clip(1 - e, 0, 1)) - .012 * np.clip(e - 1, 0, 2); q = smax(d + .0035, -(d + .0035 + th), .0035)   # (a pad that thins out to its rim, across the back and round the flanks)
-    m, g = cut(smax(q, np.abs(X[..., 0]) - .181, .004), .13, .38); m.pos = m.pos - F(vol.H); m = lobules(halved(halved(biggest(m))), .0125, .0030); add('fat', simplify(m, Q(11000, 34000)), '#e6b04c', .45, .16, .012, '#f0cf86')
+    ang = np.arctan2(X[..., 0], X[..., 2]); e = (np.abs(X[..., 1] - .150 - .010 * np.cos(ang * 3)) / .082) ** 2.6 + (np.abs(ang) / 1.02) ** 2.6; e = e + .55 * nz.fbm(X.reshape(-1, 3) + 5, .040, 2).reshape(e.shape); th = .0235 * np.clip(1 - e, 0, 1) ** .36 - .012 * np.clip(e - 1, 0, 2); q = smax(d + .0035, -(d + .0035 + th), .0035)   # (a piece of the belly's own padding, its rim torn loose, no straight line on it)
+    m, g = cut(smax(q, np.abs(X[..., 0]) - .181, .004), .03, .28); m.pos = m.pos - F(vol.H); m = halved(halved(biggest(m))); m.normals(); m = lobules(m, .0150, .0026); dp = m.at.pop('deep'); m_ = simplify(m, Q(11000, 34000))
+    from scipy.spatial import cKDTree; k = cKDTree(m.pos).query(m_.pos)[1]; m_ = add('fat', m_, '#d29a48', .50, .14, .014, '#e4bf7c'); m_.at['col'] = np.clip(lerp(m_.at['col'], lin('#8e4a1c'), (.75 * smoothstep(.35, 1, dp[k]))[:, None]), 0, 1).astype(F)
     return M, C, get, d, B, X, bone
 
 def unit(v): v = np.asarray(v, float); return v / np.linalg.norm(v)
@@ -155,9 +157,12 @@ def biggest(m):
 def halved(m):   # (each triangle in four)
     f = m.idx; e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, k = np.unique(e, axis=0, return_inverse=True); k = k.ravel(); n = len(f); a, b, c = (len(m.pos) + k[i * n:(i + 1) * n] for i in range(3)); return Mesh(np.concatenate([m.pos, (m.pos[u[:, 0]] + m.pos[u[:, 1]]) / 2]), np.concatenate([np.stack([f[:, 0], a, c], 1), np.stack([a, f[:, 1], b], 1), np.stack([c, b, f[:, 2]], 1), np.stack([a, b, c], 1)]))
 def lobules(m, size, amp):
-    """little cushions with creases between them, as fat has"""
+    """fat's own look: soft cushions of all sizes, thin creases of connective tissue between them, smaller ones on the big; how deep in a crease: back as a value"""
     from scipy.spatial import cKDTree
-    lo, hi = m.pos.min(0) - size, m.pos.max(0) + size; g = np.stack(np.meshgrid(*[np.arange(a, b, size) for a, b in zip(lo, hi)], indexing='ij'), -1).reshape(-1, 3); g = g + rng(9).uniform(-.42, .42, g.shape) * size; d, _ = cKDTree(g).query(m.pos, k=2); u = np.clip((d[:, 1] - d[:, 0]) / size / .55, 0, 1); m.pos = m.pos + m.nrm * (amp * (np.sqrt(u) - .7))[:, None].astype(F); return m.normals()
+    def cells(size, seed):
+        r = rng(seed); lo, hi = m.pos.min(0) - size * 2, m.pos.max(0) + size * 2; n = int(np.prod(hi - lo) / size ** 3 * 1.5); g = r.uniform(lo, hi, (n, 3)); w = r.uniform(0, .55, n) * size; t = cKDTree(np.c_[g, np.sqrt(np.maximum(0, (.56 * size) ** 2 - w ** 2))]); d, _ = t.query(np.c_[m.pos, np.zeros(len(m.pos))], k=2); return np.clip((d[:, 1] - d[:, 0]) / size / .42, 0, 1)   # (a cell that is larger than its neighbours: its middle is nearer to everything)
+    a, b = cells(size, 9), cells(size * .42, 10); f = lambda u: 1 - (1 - u) ** 2.6
+    h = amp * (f(a) - .75) + amp * .22 * (f(b) - .75); m.pos = m.pos + m.nrm * h[:, None].astype(F); m.normals(); m.at['deep'] = (1 - np.minimum(a * 1.6, 1)).astype(F); return m
 def simplify_keep(m, tris):
     """fewer triangles, every corner that stays with its own colour"""
     if m.tris <= tris: return m

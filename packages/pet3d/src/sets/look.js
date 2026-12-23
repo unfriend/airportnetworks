@@ -68,7 +68,7 @@ vec4 grain(vec3 p) { vec3 q = GR * p; q += .30 * sin(q.yzx * 1.9 + 1.); vec4 g =
 #endif`;
   const SOLID_V = `varying vec3 vO; attribute vec4 aLit, aCol, aN; attribute vec4 aP; uniform float uS, uHalf, uFat; uniform float uRoom[16];
 #ifdef PARTS
-uniform vec4 uPt[16]; uniform float uPart, uFt, uSee[16]; varying float vSee;
+uniform vec4 uPt[16], uBeat; uniform float uPart, uFt, uSee[16]; varying float vSee;
 #endif
  uniform vec3 uKey, uOff;
 varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${SWAY}${HAZE}
@@ -84,7 +84,7 @@ void main() {
 #endif
   vec3 o3 = vO;
 #ifdef PARTS
-  { int rm = int(aP.w * 32767. + .5); vec4 q = uPt[rm]; vSee = uSee[rm]; if (rm == 12) o3 = mix(vec3(0., .26, -.05), o3, uFt); o3 += uPart * q.xyz * vec3(q.w > .5 ? sign(vO.x - .004) : 1., 1., 1.); }   // (w 1: one on each side, each goes its own way; 12, the fat, would hide the others: it comes with the stepping apart)
+  { int rm = int(aP.w * 32767. + .5); vec4 q = uPt[rm]; vSee = uSee[rm]; if (rm == 3 && uBeat.w > 0.) { float be = fract(uT * 1.05 + .10 * smoothstep(-.03, .04, vO.y - uBeat.y)), sy = smoothstep(0., .10, be) * (1. - smoothstep(.22, .48, be)); o3 -= (vO - uBeat.xyz) * sy * uBeat.w * (1. - .5 * smoothstep(.015, .06, vO.y - uBeat.y)); } if (rm == 12) o3 = mix(vec3(0., .16, .03), o3, uFt); o3 += uPart * q.xyz * vec3(q.w > .5 ? sign(vO.x - .004) : 1., 1., 1.); }   // (w 1: one on each side, each goes its own way; 12, the fat, would hide the others: it comes with the stepping apart)
 #endif
   vec3 p = sway(o3 + uOff); vec4 mv = modelViewMatrix * vec4(p, 1.);
 #ifdef FAT
@@ -95,7 +95,11 @@ void main() {
 #ifdef PARTS
   if (vSee < .004) gl_Position = vec4(2., 2., 2., 1.);
 #endif
-  haze(mv); vN = normalMatrix * nn; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb; vL = ll; vM = vec3(aN.w, aCol.a, uRoom[int(aP.w * 32767. + .5)]);
+  haze(mv); vN = normalMatrix * nn; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb;
+#ifdef PARTS
+  if (int(aP.w * 32767. + .5) == 11) vC *= 1. - .80 * smoothstep(.655, .725, vO.y);   // (the neck's bones go back into the dark where the face stands before them)
+#endif
+  vL = ll; vM = vec3(aN.w, aCol.a, uRoom[int(aP.w * 32767. + .5)]);
 }`;
   // vM.x: the place across a membrane, -1 its inside face, 1 its outside: between them only on a cut edge, where it shows
   // as in an electron microscope: two dark lines and a light middle
@@ -104,7 +108,7 @@ void main() {
 uniform vec3 uFlow;
 #endif
 #ifdef PARTS
-varying float vSee;
+varying float vSee; uniform float uBurn;
 #endif
 
 #ifdef MOLQ
@@ -122,7 +126,7 @@ void main() {
   float ih = length(vO - uIris.xyz) + .045 * sin(vO.x * 15. + 2.5 * sin(vO.y * 11.)) + .03 * sin(vO.z * 27. + vO.y * 21.) + .012 * sin(vO.x * 61. - vO.y * 53.) - uIris.w; if (ih < 0.) discard;
 #endif
 #ifdef PARTS
-  float burn = 0.; if (vSee < .996) { float n = grain(vO * 34.).x * .9 + .35 * grain(vO * 88. + 5.).x + .5, s = vSee * 1.5 - .25; if (n > s) discard; burn = exp(-(s - n) * 16.) * smoothstep(1., .86, vSee); }   // (an organ goes back into its light, or comes out of it: grain by grain, its edge aglow)
+  float burn = 0.; if (vSee < .996) { float n = grain(vO * 34.).x * .9 + .35 * grain(vO * 88. + 5.).x + .5, s = vSee * 1.5 - .25; if (uBurn < .5) n = grid(gl_FragCoord.xy); if (n > (uBurn < .5 ? vSee : s)) discard; burn = uBurn * exp(-(s - n) * 16.) * smoothstep(1., .86, vSee); }   // (an organ goes back into its light, or comes out of it: grain by grain, its edge aglow)
 #endif
   vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N;
   float m = abs(vM.x), w = fwidth(vM.x) * 1.2, line = smoothstep(.42 - w, .52 + w, m) * (1. - smoothstep(.90 - w, .985 + w, m)), mid = 1. - smoothstep(.36 - w, .50 + w, m);

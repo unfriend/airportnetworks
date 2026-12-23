@@ -70,10 +70,15 @@ function setOrg(i, ui) {
 function setNet(i, ui) { if (!isPair(i) || i === X.net) return; const v = viewCam('web'); X.net = i; netT = performance.now(); if (ui) { sfxAct('grow', 'web', null, { dur: 2 }); if (X.scene !== 'web') openScene('web'); } if (X.scene === 'web' && viewCam('web') !== v && !SWAP.on && !XR.on) flyTo(view('web', viewCam('web') || 'default'), 1.8); renderAll(); }
 function tabPicked(k) { if (k === 'net' && X.scene !== 'web') openScene('web'); }
 // ---------------------------------------------------------------- picking --
-// what a ray (a THREE.Raycaster in world coordinates) points at: an organ, by its middle and its size, the nearest to the ray
+// what a ray (a THREE.Raycaster in world coordinates) points at: an organ: in the body the one in front, in the networks the nearest to the ray
 const PICK = { r: new THREE.Ray(), v: new THREE.Vector3(), m: new THREE.Matrix4(), R: { brain: .075, thyroid: .03, lungs: .075, heart: .05, liver: .075, spleen: .04, pancreas: .035, kidneys: .04, adrenal: .02, intestine: .085, muscle: .085, marrow: .05, fat: .05 } };
 function pickWith(rc) {
   const k = X.scene; if (APP.mode !== 'explore' || (k !== 'body' && k !== 'web') || !GL.sets[k] || GL.sets[k].uA.value < .5) return null; const M = GL.sets[k]; PICK.r.copy(rc.ray).applyMatrix4(PICK.m.copy(GL.sets[k].group.matrixWorld).invert()); let best = null, bd = 1;
+  if (k === 'body') {   // (the first one the ray enters: what is in front hides what is behind)
+    let near = 1e9; const O = PICK.r.origin, D = PICK.r.direction;
+    for (const b of BODY.balls) { const id = ORGANS[b.o].id; if (id === 'fat' && X.org !== b.o && +ctlValue('body', ctlOf('body', 'apart')) < 1) continue; const p = M.at(id, b.s), h = BODY.home[id], x = b.c[0] + p[0] - h[0] - O.x, y = b.c[1] + p[1] - h[1] - O.y, z = b.c[2] + p[2] - h[2] - O.z, t = x * D.x + y * D.y + z * D.z, q = b.r * b.r - (x * x + y * y + z * z - t * t); if (q > 0 && t - Math.sqrt(q) < near) { near = t - Math.sqrt(q); best = { o: b.o, s: b.s, m: 0 }; } }
+    return best;
+  }
   for (let i = 0; i < ORGANS.length; i++) for (const s of k === 'web' ? (PAIRS[X.net][1] ? [-1, 1] : [0]) : [1, -1]) for (let m = 0; m < (k === 'web' ? 2 : 1); m++) { const id = ORGANS[i].id, p = M.at(id, s, m); if (!p) continue; const d = Math.sqrt(PICK.r.distanceSqToPoint(PICK.v.set(p[0], p[1], p[2]))) / PICK.R[id]; if (d < bd) { bd = d; best = { o: i, s, m }; } }
   return best;
 }
