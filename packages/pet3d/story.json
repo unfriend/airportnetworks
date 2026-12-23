@@ -1,0 +1,23 @@
+{
+  "key": "pet3d",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "The living body",
+  "kick": "One scan, one system, remade in 3D",
+  "col": "#ffb347",
+  "desc": "Follow a grain of sugar into a person and see the light that comes back: every organ's work at once, and how 658 scans show which organs rise and fall together.",
+  "len": "Story 7:05 · a body made of light",
+  "page": "The living body: every organ's work, seen in one scan",
+  "brand": "The living body",
+  "sub": "every organ's work, seen in one scan",
+  "aria": "Interactive 3D story of total-body PET: a person drawn in points of light, the sugar tracer, the scanner, the organs and the network they form",
+  "thing": "body",
+  "loading": "Lighting up a body",
+  "authors": "Barbara Katharina Geist and colleagues (the paper and its networks); the HuBMAP Human Reference Atlas (the anatomy); FreeSurfer (the brain); the Protein Data Bank (the molecules); the app's authors",
+  "life": false,
+  "list": "experiments",
+  "minis": "minis.js",
+  "icon": "pet3d.body",
+  "needs": 350,
+  "engine": 1
+}
