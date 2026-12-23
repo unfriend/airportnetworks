@@ -19,5 +19,6 @@
   "minis": "minis.js",
   "icon": "future.mac",
   "needs": 365,
-  "engine": 1
+  "engine": 1,
+  "aside": true
 }

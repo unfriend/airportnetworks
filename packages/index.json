@@ -1152,8 +1152,9 @@
       "icon": "future.mac",
       "needs": 365,
       "engine": 1,
-      "fp": "9939b21b175e30a7",
-      "bytes": 25629925,
+      "aside": true,
+      "fp": "7b8912462c7f9f34",
+      "bytes": 25629942,
       "files": {
         "audio/narration.mp3": "3ddddd0a7bd21ec2",
         "data/atp.bin": "00e66aee5642565d",
@@ -1195,7 +1196,7 @@
         "data/web.bin": "b01d4da66b60ad1a",
         "main.js": "024a234bad4a98bd",
         "minis.js": "d64aec2504112d31",
-        "story.json": "061ea1c04d14895a"
+        "story.json": "bda0bc3d154e5921"
       }
     },
     {
