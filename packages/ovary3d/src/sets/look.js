@@ -649,6 +649,8 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
       busy = false;
     };
   }
-  return { u, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, prep, moodOf, TILES };
+  // for a set's own shader: the pieces every one of these stands on (code.shared for both halves, code.vshared for the vertex half), and the set's uniforms with the studio's
+  const code = { shared: SHARED, vshared: VSHARED, light: LIGHT }, own = (set, more) => { const f = of(set); return Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, typeof K !== 'undefined' && K.U ? { uPx: K.U.uPx } : {}, more); };
+  return { u, code, own, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, prep, moodOf, TILES };
 })();
 if (typeof module !== 'undefined') module.exports = { FX };
