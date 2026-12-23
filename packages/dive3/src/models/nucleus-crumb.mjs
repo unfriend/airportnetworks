@@ -4,7 +4,7 @@
 // `openness`): its slopes, how open it lies, where it is and how high it stands. The story draws a net of 8 to 70 triangles laid over
 // those heights (`forms`), which faces you, and puts the picture on it (`atlas`): so every outline is the beads' own.
 // From afar the same clumps, laid out as a carpet that repeats (`carpet`).
-import { TAU, dot, cross, norm, mix, clamp, smooth, rng, noise3 } from '../../../../tools/forms/math.mjs';
+import { TAU, cross, mad, norm, mix, clamp, smooth, rng, noise3 } from '../../../../tools/forms/math.mjs';
 import { settle } from './nucleus-chain.mjs';
 export const BEAD = 6.1, FLAT = 0.62;   // (a spool: 12 nm wide with its tails, and so much of that high)
 const some = r => { const z = 2 * r() - 1, a = r() * TAU, s = Math.sqrt(1 - z * z); return [s * Math.cos(a), z, s * Math.sin(a)]; }, once = f => { let v; return () => (v === undefined ? (v = f()) : v); };
@@ -23,17 +23,20 @@ export function body(seed, room, { thick = 14, full = 1.0 } = {}) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < 3 * m; i++) { lo[i % 3] = Math.min(lo[i % 3], Y[i] - 18); hi[i % 3] = Math.max(hi[i % 3], Y[i] + 18); } return { sd, lo, hi };
 }
 // ---- the chain in its skin: beads { p, r, m: upright }, only those over the middle
-export function beadsIn(b, seed, { dens = 0.50, deep = 20 } = {}) {
+export function beadsIn(b, seed, { dens = 0.50, deep = 20, loops = 0 } = {}) {
   const r = rng(seed), e = 2, W = Math.max(-b.lo[0], b.hi[0]), H = Math.max(-b.lo[2], b.hi[2]), floor = Math.max(b.lo[1], -30), grad = (x, y, z) => { const d = b.sd(x, y, z); return [b.sd(x + e, y, z) - d, b.sd(x, y + e, z) - d, b.sd(x, y, z + e) - d].map(v => v / e); };
   // how much room the skin has: by throwing places
   let hit = 0; const T = 60000, top = b.hi[1]; for (let i = 0; i < T; i++) { const d = b.sd((2 * r() - 1) * W, floor + r() * (top - floor), (2 * r() - 1) * H); if (d < -4 && d > -deep - 4) hit++; } const V = hit / T * 4 * W * H * (top - floor), n = Math.round(V * dens / (4.19 * BEAD ** 3 * FLAT));
   const place = () => { for (;;) { const p = [(2 * r() - 1) * W, floor + r() * (top - floor), (2 * r() - 1) * H], d = b.sd(...p); if (d < -4 && d > -deep) return p; } }, X = [], first = [], ds = 10.2;
   while (X.length / 3 < n) { first.push(X.length / 3); let p = place(), a = r() * TAU; const l = 24 + Math.floor(70 * r()); for (let i = 0; i < l; i++) { X.push(...p); a += (r() - 0.5) * 2.4; p = [p[0] + Math.cos(a) * ds, p[1] + (r() - 0.5) * 8, p[2] + Math.sin(a) * ds]; } }
-  const Y = Float64Array.from(X), m = Y.length / 3, R = Float32Array.from({ length: m }, () => BEAD * (0.86 + 0.28 * r()));
+  const Y = Float64Array.from(X), m = Y.length / 3, R = Float32Array.from({ length: m }, () => BEAD * (0.80 + 0.40 * r()));
   settle(Y, first, R, { ds, cell: 27, tight: 0.90, times: 130, stiff: 1.42, shake: 5, seed: seed + 1, hold(P, i) { const d = b.sd(P[i], P[i + 1], P[i + 2]); if (d > -5.5 || d < -deep) { const g = grad(P[i], P[i + 1], P[i + 2]), l = g[0] * g[0] + g[1] * g[1] + g[2] * g[2] || 1, k = (d > -5.5 ? d + 5.5 : (d + deep) * 0.3) / Math.max(l, 0.3); for (let c = 0; c < 3; c++) P[i + c] -= g[c] * k; } if (P[i + 1] < floor) P[i + 1] = floor; } });
-  const out = Array.from({ length: m }, (_, i) => ({ p: [Y[3 * i], Y[3 * i + 1], Y[3 * i + 2]], r: R[i], m: some(r), tone: r() })).filter(q => b.sd(...q.p) < 3);   // (one that was thrown out has gone)
+  // (discs in stacks of two to four: a stack's axis runs along the chain, the next one lies otherwise)
+  const lie = (P, n0, n1) => { const M = []; for (let i = n0; i < n1;) { const g = 1 + Math.floor(4 * r()), a = Math.max(n0, i - 1), e = Math.min(n1 - 1, i + g), d = [0, 1, 2].map(k => P[3 * e + k] - P[3 * a + k]), u = norm(mad(some(r), d, 1.7 / Math.max(1, Math.hypot(...d)))); for (let k = 0; k < g && i < n1; k++, i++) M.push(norm(mad(u, some(r), .22))); } return M; };
+  const lay = first.flatMap((a, k) => lie(Y, a, first[k + 1] === undefined ? m : first[k + 1]));
+  const out = Array.from({ length: m }, (_, i) => ({ p: [Y[3 * i], Y[3 * i + 1], Y[3 * i + 2]], r: R[i], m: lay[i], tone: r() })).filter(q => b.sd(...q.p) < 3);   // (one that was thrown out has gone)
   // (loops of the bare chain that hang out over its edge and reach across the gap to the next clump)
-  for (let k = 0, l = 9 + Math.floor(5 * r()); k < l; k++) {
+  for (let k = 0, l = (loops || 9) + Math.floor(5 * r()); k < l; k++) {
     const a = (k + r()) / l * TAU, c = Math.cos(a), s = Math.sin(a); let q = Math.hypot(W, H); while (q > 0 && b.sd(q * c, 4, q * s) > -3) q -= 3; const far = 16 + 30 * r() * r() + 8 * r(), wide = 26 + 34 * r(), n = Math.round((far * 2 + wide * .6) / 10.4), y = 14 * (r() - .4), t0 = r() * TAU, lean = 24 * (r() - .5);
     for (let i = 0; i <= n; i++) { const t = i / n, o = far * Math.sin(Math.PI * t) ** .8 - 5, e = (t - .5) * wide + lean * Math.sin(Math.PI * t) + 4 * Math.sin(t0 + i * 1.9); out.push({ p: [(q + o) * c - e * s, y + 5 * Math.cos(t0 + i * 2.3) - 12 * Math.sin(Math.PI * t), (q + o) * s + e * c], r: BEAD * (0.86 + 0.28 * r()), m: some(r), tone: r() }); }
   }
@@ -63,16 +66,24 @@ export function edge(on, w, h) {
 }
 // that as a byte: 128 at the edge, steep there, and on to 255 some 45 nm inside, so that a clump can grow from its middle out
 export const cover = d => Math.round(255 * (d > 0 ? .5 + .26 * Math.min(1, d / 6) + .24 * clamp((d - 6) / 40) : .5 + .5 * Math.max(-1, d / 10)));
-// a picture at twice the size made half as large: { w, h, s, X, Z: the slopes (a unit normal's x and z), O: openness, H: height, D: the edge, nm }
+// a picture at twice the size made half as large: { w, h, s, X, Z: the slopes as the card is given them (`pack`), O: openness, H: height, D: the edge, pixels; big: the large one }
 function half(R, O, on) {
   const w = R.w >> 1, h = R.h >> 1, n = w * h, X = new Float32Array(n), Z = new Float32Array(n), A = new Float32Array(n), H = new Float32Array(n), D0 = edge(on, R.w, R.h), D = new Float32Array(n);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let c = 0, o = y * w + x; for (let k = 0; k < 4; k++) { const i = (2 * y + (k >> 1)) * R.w + 2 * x + (k & 1); D[o] += D0[i] / R.s / 4; if (R.H[i] < -9e3) continue; c++; X[o] += R.N[3 * i]; Z[o] += R.N[3 * i + 2]; A[o] += O[i]; H[o] += R.H[i]; } if (c) { X[o] /= c; Z[o] /= c; A[o] /= c; H[o] /= c; } else H[o] = -1e4; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let c = 0, o = y * w + x; for (let k = 0; k < 4; k++) { const i = (2 * y + (k >> 1)) * R.w + 2 * x + (k & 1); D[o] += D0[i] / R.s / 4; if (R.H[i] < -9e3) continue; c++; X[o] += R.X[i]; Z[o] += R.Z[i]; A[o] += O[i]; H[o] += R.H[i]; } if (c) { X[o] /= c; Z[o] /= c; A[o] /= c; H[o] /= c; } else H[o] = -1e4; }
   // (what is not there takes its neighbours' colours, some way out: no dark seam where the picture is seen small)
   let F = Uint8Array.from(H, v => +(v > -9e3)); for (let k = 0; k < 12; k++) { const G = F.slice(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * w + x; if (F[o]) continue; let c = 0, a = 0, b = 0, e = 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + i, v = y + j; if (u < 0 || v < 0 || u >= w || v >= h || !F[v * w + u]) continue; const q = v * w + u; c++; a += X[q]; b += Z[q]; e += A[q]; } if (c) { X[o] = a / c; Z[o] = b / c; A[o] = e / c * .96; G[o] = 1; } } F = G; }
-  return { w, h, s: R.s / 2, box: R.box, X, Z, O: A, H, D };
+  return { w, h, s: R.s / 2, box: R.box, X, Z, O: A, H, D, big: R, rgb: o => [127.5 + 127.5 * X[o], 127.5 + 127.5 * Z[o], 255 * clamp(A[o]), 255].map(v => Math.round(clamp(v, 0, 255))) };
 }
-// a crowd of beads as such a picture: where the body is but no bead, its dark inside. deep: from where to where up it goes from dark to light
-export function look(beads, box, s, { inside = null, low = -30, deep = [-34, 26], reach = 60 } = {}) {
+// heights made soft: a running mean of e nm to every side, three times over; where nothing is it counts as `low`
+export function soften(H, w, h, q, low) {
+  let A = Float32Array.from(H, v => (v > -9e3 ? v : low)), B = new Float32Array(w * h); q = Math.max(1, Math.round(q)); const at = (i, n) => (i < 0 ? 0 : i >= n ? n - 1 : i);
+  for (let p = 0; p < 6; p++) { const X = p % 2 === 0, n = X ? w : h, m = X ? h : w, st = X ? 1 : w, ot = X ? w : 1; for (let j = 0; j < m; j++) { let sum = 0; const o = j * ot; for (let i = -q; i <= q; i++) sum += A[o + at(i, n) * st]; for (let i = 0; i < n; i++) { B[o + i * st] = sum / (2 * q + 1); sum += A[o + at(i + q + 1, n) * st] - A[o + at(i - q, n) * st]; } } [A, B] = [B, A]; } return A;
+}
+// a crowd of beads as such a picture. The normal is that of the clump's own form (its heights made soft at two sizes) with a little of the beads' own on it, so that light
+// falls on the clump and not on each bead alone, and what is left of it from afar is the form. The same with how open a place lies. deep: from where to where up it goes from dark to light
+export const GRAIN_A = 1.35;   // (how strong the set lays a picture's slopes on: uGrainA)
+const pack = (x, z) => { x /= GRAIN_A; z /= GRAIN_A; const l = Math.hypot(x, z), k = 1 / (1 + l ** 3) ** (1 / 3); return [x * k, z * k]; };
+export function look(beads, box, s, { inside = null, low = -30, deep = [-34, 26], reach = 60, form = [[6, .55], [17, .70]], own = .40, far = 150, edge: rim = 0, tones = [.80, 1], lows = .30 } = {}) {
   const R = raster(beads, box, 2 * s), n = R.w * R.h;
   if (inside) for (let i = 0; i < n; i++) { if (R.H[i] > -9e3) continue; const x = box[0] + (i % R.w + .5) / R.s, z = box[1] + (Math.floor(i / R.w) + .5) / R.s; if (inside(x, z)) { R.H[i] = low; R.N[3 * i + 1] = 1; } }
   if (inside) {   // (and what is shut in between them: nothing is seen through a clump)
@@ -80,80 +91,93 @@ export function look(beads, box, s, { inside = null, low = -30, deep = [-34, 26]
     while (Q.length) { const i = Q.pop(), x = i % R.w; for (const [j, ok] of [[i - 1, x > 0], [i + 1, x < R.w - 1], [i - R.w, i >= R.w], [i + R.w, i < n - R.w]]) if (ok && !out[j] && R.H[j] < -9e3) { out[j] = 1; Q.push(j); } }
     for (let i = 0; i < n; i++) if (!out[i] && R.H[i] < -9e3) { R.H[i] = low; R.N[3 * i + 1] = 1; }
   }
-  const O = openness(R, reach), on = Uint8Array.from(R.H, v => +(v > -9e3)); for (let i = 0; i < n; i++) if (on[i]) O[i] *= Math.sqrt(smooth(deep[0], deep[1], R.H[i]) * .90 + .10) * (R.I[i] < 0 ? .22 : .84 + .16 * beads[R.I[i]].tone);
-  return half(R, O, on);
+  const O = openness(R, reach), on = Uint8Array.from(R.H, v => +(v > -9e3)), F = form.map(([e, k]) => [soften(R.H, R.w, R.h, e * R.s, low - rim), k]);
+  const G = far ? openness({ ...R, H: Float32Array.from(F[0][0], (v, i) => (on[i] ? v : v - 1)) }, far) : null, X = new Float32Array(n), Z = new Float32Array(n), W = R.w;
+  for (let i = 0; i < n; i++) {
+    if (!on[i]) continue; const x = i % W, y = Math.floor(i / W), a = x ? i - 1 : i, b = x < W - 1 ? i + 1 : i, c = y ? i - W : i, d = y < R.h - 1 ? i + W : i; let gx = 0, gz = 0; for (const [H, k] of F) { gx -= k * (H[b] - H[a]) / (b - a || 1) * R.s; gz -= k * (H[d] - H[c]) / ((d - c) / W || 1) * R.s; }
+    if (R.I[i] >= 0) { const v = Math.max(.35, R.N[3 * i + 1]); gx += own * R.N[3 * i] / v; gz += own * R.N[3 * i + 2] / v; } [X[i], Z[i]] = pack(gx, gz);
+    const o = O[i] ** .7 * (G ? Math.min(1, 1.25 * G[i]) : 1); O[i] = o * mix(lows, 1, smooth(deep[0], deep[1], R.H[i])) * (R.I[i] < 0 ? .30 : mix(...tones, beads[R.I[i]].tone));
+  }
+  return half({ ...R, X, Z }, O, on);
 }
 
 // ================================================================ the makes ==
-const PXNM = .78, ROOM = [[120, 54, 80], [130, 46, 52], [100, 58, 86], [88, 58, 78], [106, 48, 50], [82, 52, 66], [70, 52, 50], [114, 42, 38], [60, 48, 62], [64, 42, 42], [46, 40, 48], [84, 44, 36]];
-export const MAKES = ROOM.length, makes = once(() => ROOM.map((room, k) => {
-  const b = body(11 + k, room), B = beadsIn(b, 40 + k), X = Math.ceil(B.reduce((a, q) => Math.max(a, Math.abs(q.p[0])), 0)) + 9, Z = Math.ceil(B.reduce((a, q) => Math.max(a, Math.abs(q.p[2])), 0)) + 9;
+// (half sizes, nm: great and small ones, long ones that lie across a gap)
+const PXNM = .78, ROOM = [[140, 62, 94], [124, 60, 82], [110, 56, 68], [96, 54, 78], [88, 52, 56], [80, 50, 68], [112, 36, 34], [62, 46, 48], [54, 42, 38], [43, 36, 35], [128, 24, 22], [92, 24, 20]];
+export const MAKES = ROOM.length, CROWDS = 3, SIZE = ROOM.map(r => 1.12 * Math.sqrt(r[0] * r[2]));   // (SIZE: about how far a make reaches, nm)
+export const makes = once(() => ROOM.map((room, k) => {
+  const long = k > 9, b = body(11 + k, room, long ? { thick: 12, full: 1.3 } : { full: 1.3 }), B = beadsIn(b, 40 + k, long ? { loops: 4 } : {}), X = Math.ceil(B.reduce((a, q) => Math.max(a, Math.abs(q.p[0])), 0)) + 9, Z = Math.ceil(B.reduce((a, q) => Math.max(a, Math.abs(q.p[2])), 0)) + 9;
   // (its inside, asked every 4 nm)
   const w = Math.ceil(X / 2), h = Math.ceil(Z / 2), G = new Uint8Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let y = b.lo[1]; y < b.hi[1]; y += 5) if (b.sd(4 * i + 2 - 2 * w, y, 4 * j + 2 - 2 * h) < -6) { G[j * w + i] = 1; break; }
-  const L = look(B, [-X, -Z, X, Z], PXNM, { inside: (x, z) => { const i = Math.floor(x / 4 + w / 2), j = Math.floor(z / 4 + h / 2); return i >= 0 && j >= 0 && i < w && j < h && !!G[j * w + i]; }, low: -14, deep: [-60, b.hi[1] * .55] }); L.beads = B.length; return L;
+  const L = look(B, [-X, -Z, X, Z], PXNM, { inside: (x, z) => { const i = Math.floor(x / 4 + w / 2), j = Math.floor(z / 4 + h / 2); return i >= 0 && j >= 0 && i < w && j < h && !!G[j * w + i]; }, low: -10, deep: [-60, b.hi[1] * .6], edge: 14, lows: .45 }); L.top = topmost(L, B); return L;
 }));
-// a ribosome, 28 nm: the large half, the small one with its beak, both of small round pieces; seen from two sides
-const ribos = once(() => [0, 1].map(k => { const r = rng(61 + k), B = [], put = (c, R, n, t) => { for (let i = 0; i < n; i++) { const d = some(r); B.push({ p: [c[0] + d[0] * R, c[1] + Math.abs(d[1]) * R, c[2] + d[2] * R], r: 2.5 + 1.1 * r(), flat: .9, m: some(r), tone: clamp(t + .5 * (r() - .5)) }); } }; if (k) { put([-2, 0, -2], 9.6, 130, .3); put([6, 6, 6], 5.6, 60, .8); put([-3, 7, 8.5], 3.6, 24, .8); } else { put([-1, 0, 3], 10.2, 140, .3); put([1, 3, -8], 6.2, 60, .8); put([8.5, 3, -9], 2.6, 14, .8); } return look(B, [-16, -16, 16, 16], 2, { deep: [-12, 10], reach: 14 }); }));
+// the beads of a make that lie uppermost, the ones the story shows one by one once you are near (NB at most): place, radius, how its disc lies, how open, and
+// the slope of the clump there, so that light falls on it as on the relief it takes the place of
+export const NB = 120;
+function topmost(L, B) {
+  const R = L.big, n = R.w * R.h, N = B.map(() => [0, 0, 0, 0]), F = soften(R.H, R.w, R.h, 15 * R.s, -40), S = 3.14 * (BEAD * R.s) ** 2; const at = (T, x, y) => T[Math.min(L.h - 1, y >> 1) * L.w + Math.min(L.w - 1, x >> 1)];
+  for (let i = 0; i < n; i++) { const k = R.I[i]; if (k < 0) continue; const x = i % R.w, y = Math.floor(i / R.w), q = N[k]; q[0]++; q[1] += at(L.O, x, y); q[2] += at(L.X, x, y); q[3] += at(L.Z, x, y); }
+  return B.map((b, k) => { const q = N[k], c = q[0]; if (c < .42 * S) return null; const x = Math.round((b.p[0] - R.box[0]) * R.s), y = Math.round((b.p[2] - R.box[1]) * R.s), up = b.p[1] - (F[clampI(y, R.h) * R.w + clampI(x, R.w)]); return { b, ao: q[1] / c, x: q[2] / c, z: q[3] / c, on: q[1] / c + .010 * up + .15 * Math.min(1, c / S) }; }).filter(Boolean).sort((p, q) => q.on - p.on).slice(0, NB);
+}
+const clampI = (i, n) => (i < 0 ? 0 : i >= n ? n - 1 : i);
+// what swims in the gaps, as crowds: 0 loose proteins of every size, 1 the grains of a speckle (what cuts the copies to length waits there), 2 copies on their way, loose skeins in grains
+const crowds = once(() => [0, 1, 2].map(k => {
+  const r = rng(71 + k), B = [], P = [], W = [84, 70, 74][k], H = [60, 54, 52][k], put = (c, R, lobes, tone) => { for (let i = 0; i < lobes; i++) { const d = some(r), f = lobes > 1 ? R * .62 : 0; B.push({ p: [c[0] + d[0] * f, c[1] + d[1] * f, c[2] + d[2] * f], r: R * (lobes > 1 ? .55 + .25 * r() : 1), flat: .8 + .15 * r(), m: some(r), tone: clamp(tone + .3 * (r() - .5)) }); } };
+  for (let i = 0; i < 4000 && P.length < [84, 110, 50][k]; i++) {
+    const a = r() * TAU, q = Math.sqrt(r()) * (.72 + .28 * Math.sin(3 * a + k) * Math.cos(2 * a + 1)), y = -34 + 60 * r(), c = [W * q * Math.cos(a), y, H * q * Math.sin(a)], R = k === 0 ? 2.8 + 7.4 * r() ** 2.6 : k === 1 ? 3.2 + 6.5 * r() * r() : 5 + 7 * r() * r(); if (P.some(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < (p[3] + R) * (k === 1 ? 1.0 : 1.15))) continue; P.push([...c, R]);
+    if (k === 2 && r() < .6) { let p = c, v = r() * TAU; for (let j = 0; j < 14; j++) { v += (r() - .5) * 1.5; p = [p[0] + 3.1 * Math.cos(v), p[1] + (r() - .5) * 3, p[2] + 3.1 * Math.sin(v)]; put(p, 2.1, 1, .7); } } put(c, R, k === 1 ? 3 : 1 + Math.floor(3.4 * r()), .3 + .6 * r());
+  }
+  const X = Math.ceil(B.reduce((a, q) => Math.max(a, Math.abs(q.p[0]) + q.r), 0)) + 5, Z = Math.ceil(B.reduce((a, q) => Math.max(a, Math.abs(q.p[2]) + q.r), 0)) + 5; return look(B, [-X, -Z, X, Z], PXNM, { deep: [-40, 20], reach: 26, form: [[2.5, .6]], own: .7, far: 0 });
+}));
+
+// ================================================================ a bead by itself ==
+// one spool: eight proteins as a knobbly disc, the thread wound round it to the left one and three quarter times, itself two strands that wind to the right; its ends
+// going off, some tails. Seen with its axis VIEW's angles away from you (the axis leans to the right in the picture), each from two sides. (its measures: PDB 1KX5 and 1BNA, notes/S9.md)
+export const CELL = 56, VIEW = [10, 27, 44, 60, 75, 90], SPOOL = 8.4;   // (a picture's width in pixels; half of it in nm)
+export const spool = once(() => {
+  const r = rng(9), B = [], ball = (p, R, tone) => B.push({ p, r: R, flat: 1, m: [0, 1, 0], tone });
+  for (let i = 0; i < 330; i++) { const a = r() * TAU, q = 3.7 * Math.sqrt(r()), y = 2.7 * (2 * r() - 1) * (1 - .25 * (q / 3.7) ** 3); ball([q * Math.cos(a), y, q * Math.sin(a)], 1.0 + .5 * r(), 0); }
+  const turns = 1.74, L = turns * TAU * 4.3, n = Math.round(L / .33), at = s => { const f = clamp(s / L), a = -(f - .5) * turns * TAU, out = s < 0 ? -s : s > L ? s - L : 0, c = [4.3 * Math.cos(a), (f - .5) * 2.6 * turns, 4.3 * Math.sin(a)], t = [Math.sin(a) * (s < 0 ? -1 : 1), 0, -Math.cos(a) * (s < 0 ? -1 : 1)]; return [0, 1, 2].map(k => c[k] + t[k] * out + (k === 1 ? 0 : c[k] / 4.3 * out * .30)); };
+  for (let i = -14; i <= n + 14; i++) { const s = i * .33, c = at(s), T = norm([0, 1, 2].map(k => at(s + .1)[k] - at(s - .1)[k])), U = norm(cross(T, [0, 1, 0])), V = cross(T, U), w = TAU * s / 3.45; ball(c, .82, .72); for (const o of [0, 2.4]) ball([0, 1, 2].map(k => c[k] + .78 * (U[k] * Math.cos(w + o) + V[k] * Math.sin(w + o))), .58, 1); }
+  for (let k = 0; k < 5; k++) { let p = norm([r() - .5, 1.2 * (r() - .5), r() - .5]).map((v, i) => v * [4.6, 3.0, 4.6][i]), d = norm(p); for (let i = 0; i < 4; i++) { ball(p, .65, .25); d = norm(d.map(v => v + .9 * (r() - .5))); p = p.map((v, i) => v + .62 * d[i]); } } return B;
+});
+export const spools = once(() => [0, 1].flatMap(k => VIEW.map(deg => {
+  const t = deg / 180 * Math.PI, m = [Math.sin(t), Math.cos(t), 0], X = [Math.cos(t), -Math.sin(t), 0], Z = [0, 0, 1], a = k * 2.2 + .5, c = Math.cos(a), s = Math.sin(a), turn = p => { const u = c * p[0] - s * p[2], w = s * p[0] + c * p[2]; return [0, 1, 2].map(e => X[e] * u + m[e] * p[1] + Z[e] * w); };
+  return look(spool().map(b => ({ ...b, p: turn(b.p) })), [-SPOOL, -SPOOL, SPOOL, SPOOL], CELL / (2 * SPOOL), { deep: [-6, 3], reach: 3.2, form: [[.32, .62], [1.8, .25]], own: .30, far: 0, tones: [.34, 1] });
+})));
 
 // ================================================================ the atlas ==
-// all of them in two pictures of 512, 0.78 pixels a nanometre (a ribosome two), none nearer than 8 pixels to the next; the corner of the second is a pore's (`PORE`).
-// { nrm: [two pictures: the normal's x and z, openness], cover: [two], rows: a make's [middle u, v, turns a nanometre, which picture] }
-export const SIDE = 512, PORE = 168;
+// all of them in two pictures of 512, 0.78 pixels a nanometre, none nearer than 6 pixels to the next; two corners of the second are a pore's (`PORE`) and the bead's.
+// { nrm: [two pictures: slopes, openness], cover: [two], rows: a make's [middle u, v, turns a nanometre, which picture] }
+export const SIDE = 512, PORE = 168, SPOOLS = [0, SIDE - 2 * CELL];
 export const atlas = once(() => {
-  const M = [...makes(), ...ribos()], g = 4, n = SIDE / g, used = [new Uint8Array(n * n), new Uint8Array(n * n)], N = [0, 1].map(() => new Uint8Array(4 * SIDE * SIDE).fill(128)), C = [0, 1].map(() => new Uint8Array(SIDE * SIDE)), rows = [];
-  for (const q of N) for (let i = 0; i < q.length; i += 4) { q[i + 2] = 60; q[i + 3] = 255; } for (let y = 0; y < PORE / g; y++) for (let x = 0; x < PORE / g; x++) used[1][(n - 1 - y) * n + n - 1 - x] = 1;
+  const M = [...makes(), ...crowds()], g = 4, n = SIDE / g, used = [new Uint8Array(n * n), new Uint8Array(n * n)], N = [0, 1].map(() => new Uint8Array(4 * SIDE * SIDE).fill(128)), C = [0, 1].map(() => new Uint8Array(SIDE * SIDE)), rows = [];
+  for (const q of N) for (let i = 0; i < q.length; i += 4) { q[i + 2] = 60; q[i + 3] = 255; } const keep = (x0, y0, x1, y1) => { for (let y = Math.floor(y0 / g); y < y1 / g; y++) for (let x = Math.floor(x0 / g); x < x1 / g; x++) used[1][y * n + x] = 1; }; keep(SIDE - PORE, SIDE - PORE, SIDE, SIDE); keep(0, SPOOLS[1] - 4, 6 * CELL + 4, SIDE);
   M.map((m, k) => [m, k]).sort((a, b) => b[0].w * b[0].h - a[0].w * a[0].h).forEach(([m, k]) => {
-    const w = Math.ceil(m.w / g) + 3, h = Math.ceil(m.h / g) + 3, of = e => { const K = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let on = false; for (let y = -e; y < g + e && !on; y += 2) for (let x = -e; x < g + e && !on; x += 2) { const a = (i - 1.5) * g + x, b = (j - 1.5) * g + y; on = a >= 0 && b >= 0 && a < m.w && b < m.h && m.D[(b | 0) * m.w + (a | 0)] > -1; } if (on) K.push([i, j]); } return K; }, K = of(8), own = of(0);
+    const w = Math.ceil(m.w / g) + 3, h = Math.ceil(m.h / g) + 3, of = e => { const K = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let on = false; for (let y = -e; y < g + e && !on; y += 2) for (let x = -e; x < g + e && !on; x += 2) { const a = (i - 1.5) * g + x, b = (j - 1.5) * g + y; on = a >= 0 && b >= 0 && a < m.w && b < m.h && m.D[(b | 0) * m.w + (a | 0)] > -1; } if (on) K.push([i, j]); } return K; }, K = of(6), own = of(0);
     let best = null; for (let l = 0; l < 2 && !best; l++) for (let y = 0; y <= n - h && !best; y++) for (let x = 0; x <= n - w; x++) if (K.every(([i, j]) => !used[l][(y + j) * n + x + i])) { best = [l, x, y]; break; }
     if (!best) throw new Error('nucleus-crumb: make ' + k + ' finds no room in the atlas'); const [l, bx, by] = best; for (const [i, j] of own) used[l][(by + j) * n + bx + i] = 1; const ox = (bx + 1.5) * g, oy = (by + 1.5) * g;
-    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const o = y * m.w + x, a = (oy + y) * SIDE + ox + x; if (m.D[o] < -9 || C[l][a]) continue; N[l].set([Math.round(127.5 + 127.5 * m.X[o]), Math.round(127.5 + 127.5 * m.Z[o]), Math.round(255 * clamp(m.O[o]))], 4 * a); C[l][a] = cover(m.D[o]); }
+    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const o = y * m.w + x, a = (oy + y) * SIDE + ox + x; if (m.D[o] < -9 || C[l][a]) continue; N[l].set(m.rgb(o), 4 * a); C[l][a] = cover(m.D[o]); }
     rows[k] = [(ox + m.w / 2) / SIDE, (oy + m.h / 2) / SIDE, m.s / SIDE, l];
   });
+  spools().forEach((m, k) => { const ox = SPOOLS[0] + CELL * (k % 6), oy = SPOOLS[1] + CELL * Math.floor(k / 6); for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) { const o = y * m.w + x, a = (oy + y) * SIDE + ox + x; N[1].set(m.rgb(o), 4 * a); C[1][a] = Math.round(255 * clamp(.5 + m.D[o] / 9)); } });
   console.log(`  the atlas: ${M.length} makes, ${used.map(u => Math.round(100 * u.reduce((a, b) => a + b, 0) / n / n)).join(' and ')} % full`); return { N, C, rows };
 });
-// ---- their nets, as a table the set looks up: a make a row; its columns the corners of the three nets one after the other (NETS: rings and sides; first the middle, then ring by
-// ring outwards), each [x, up, z] in nanometres, then the make's own row of the atlas
-export const NETS = [[3, 14], [2, 10], [1, 8]], CORNERS = NETS.map(([r, s]) => 1 + r * s), COLS = CORNERS.reduce((a, b) => a + b, 0) + 1;
+// ---- their nets and their uppermost beads, as a table the set looks up: a make a row; its columns the corners of the three nets one after the other (NETS: rings and sides; first the
+// middle, then ring by ring outwards), each [x, up, z] in nanometres, then the make's own row of the atlas, then two for a bead: [x, up, z, radius], [how it is turned in the picture (half turns), which picture and how open, slopes]
+export const NETS = [[3, 14], [2, 10], [1, 8]], CORNERS = NETS.map(([r, s]) => 1 + r * s), NETCOLS = CORNERS.reduce((a, b) => a + b, 0) + 1, COLS = NETCOLS + 2 * NB;
 export const forms = once(() => {
-  const M = [...makes(), ...ribos()], A = atlas(), out = new Float32Array(4 * COLS * M.length);
+  const M = [...makes(), ...crowds()], A = atlas(), out = new Float32Array(4 * COLS * M.length);
   M.forEach((m, k) => {
     // (its heights smoothed; where nothing is it falls away behind)
-    const least = m.H.reduce((a, v) => (v > -9e3 ? Math.min(a, v) : a), 1e9), big = Math.max(m.w, m.h) / m.s, soft = e => { const q = Math.round(e * m.s), T = [new Float32Array(m.w * m.h), new Float32Array(m.w * m.h)]; for (let i = 0; i < m.w * m.h; i++) T[0][i] = m.D[i] > 0 && m.H[i] > -9e3 ? m.H[i] : least; for (let p = 0; p < 4; p++) { const [a, b] = [T[p & 1], T[1 - (p & 1)]], X = p < 2; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { let s = 0; for (let d = -q; d <= q; d += Math.max(1, q >> 2)) { const u = clamp(x + (X ? d : 0), 0, m.w - 1), v = clamp(y + (X ? 0 : d), 0, m.h - 1); s += a[v * m.w + u]; } b[y * m.w + x] = s / (Math.floor(2 * q / Math.max(1, q >> 2)) + 1); } } return T[0]; };
-    const at = (T, x, z) => { const i = clamp(Math.round((x * m.s) + m.w / 2), 0, m.w - 1), j = clamp(Math.round(z * m.s + m.h / 2), 0, m.h - 1); return T[j * m.w + i]; };
+    const least = m.H.reduce((a, v) => (v > -9e3 ? Math.min(a, v) : a), 1e9), wide = Math.max(m.w, m.h) / m.s, high = Float32Array.from(m.H, (v, i) => (m.D[i] > 0 && v > -9e3 ? v : -1e4)), at = (T, x, z) => { const i = clamp(Math.round((x * m.s) + m.w / 2), 0, m.w - 1), j = clamp(Math.round(z * m.s + m.h / 2), 0, m.h - 1); return T[j * m.w + i]; };
     let c = 0; NETS.forEach(([rings, sides], l) => {
-      const T = soft(big * [.035, .06, .09][l]), F = []; for (let i = 0; i < sides; i++) { let far = 4; const a = i / sides * TAU, half_ = Math.PI / sides; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.D[y * m.w + x] > -1.5) { const u = (x + .5 - m.w / 2) / m.s, v = (y + .5 - m.h / 2) / m.s, d = Math.atan2(v, u) - a, e = Math.abs(d - TAU * Math.round(d / TAU)); if (e < half_ * 1.05) far = Math.max(far, Math.hypot(u, v) * Math.cos(Math.min(e, half_))); } F.push(far); }
-      const G = F.map((v, i) => (Math.max(v, .5 * (F[(i + 1) % sides] + F[(i + sides - 1) % sides]) * .8) + 1.5 / m.s) / Math.cos(Math.PI / sides)), put = (x, z, y) => { out.set([x, y, z, 0], 4 * (k * COLS + c)); c++; };
+      const T = soften(high, m.w, m.h, wide * [.028, .05, .08][l] * m.s, least), F = []; for (let i = 0; i < sides; i++) { let far = 4; const a = i / sides * TAU, half_ = Math.PI / sides; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.D[y * m.w + x] > -1.5) { const u = (x + .5 - m.w / 2) / m.s, v = (y + .5 - m.h / 2) / m.s, d = Math.atan2(v, u) - a, e = Math.abs(d - TAU * Math.round(d / TAU)); if (e < half_ * 1.05) far = Math.max(far, Math.hypot(u, v) * Math.cos(Math.min(e, half_))); } F.push(far); }
+      const G = F.map((v, i) => (Math.max(v, .5 * (F[(i + 1) % sides] + F[(i + sides - 1) % sides]) * .8) + 1.5 / m.s) / Math.cos(Math.PI / sides)), put = (x, z, y) => { out.set([x, y, z, 0].map(v => Math.round(v * 10) / 10), 4 * (k * COLS + c)); c++; };
       put(0, 0, at(T, 0, 0)); for (let j = 1; j <= rings; j++) for (let i = 0; i < sides; i++) { const f = [[0, 1], [0, .68, 1], [0, .50, .84, 1]][rings - 1][j], a = i / sides * TAU, x = G[i] * f * Math.cos(a), z = G[i] * f * Math.sin(a); put(x, z, j === rings ? least : at(T, x, z)); }
     });
-    out.set(A.rows[k], 4 * (k * COLS + COLS - 1));
+    out.set(A.rows[k], 4 * (k * COLS + NETCOLS - 1));
+    (m.top || []).forEach(({ b, ao, x, z }, i) => { const u = b.m[1] < 0 ? b.m.map(v => -v) : b.m, t = Math.acos(clamp(u[1])) * 180 / Math.PI, v = VIEW.reduce((a, d, e) => (Math.abs(d - t) < Math.abs(VIEW[a] - t) ? e : a), 0) + 6 * (i % 2); out.set([...b.p, b.r].map(q => Math.round(q * 10) / 10), 4 * (k * COLS + NETCOLS + 2 * i)); out.set([-Math.atan2(u[2], u[0]) / Math.PI, v + .98 * clamp(ao), x, z].map(q => Math.round(q * 200) / 200), 4 * (k * COLS + NETCOLS + 2 * i + 1)); });
   });
-  const n = M.length * COLS; return { of: 'nuc.lump', n, pos: out, quat: new Float32Array(4 * n).fill(1), tint: new Float32Array(4 * n), win: new Float32Array(2 * n) };
+  const n = M.length * COLS; console.log(`  the table: ${COLS} by ${M.length}; beads ${makes().map(m => m.top.length).join(' ')}`); return { of: 'nuc.lump', n, pos: out, quat: new Float32Array(4 * n).fill(1), tint: new Float32Array(4 * n), win: new Float32Array(2 * n) };
 });
-
-// ================================================================ the carpet ==
-// the same clumps strewn two deep over a square of CARPET nm that repeats, as they look from straight above: normal, openness
-export const CARPET = 1900;
-export function carpet(size) {
-  const n = 2 * size, s = n / CARPET, M = makes(), r = rng(808), H = new Float32Array(n * n).fill(-150), N = new Float32Array(3 * n * n), O = new Float32Array(n * n).fill(.25), P = []; for (let i = 0; i < n * n; i++) N[3 * i + 1] = 1;
-  const near = (a, b) => { const x = Math.abs(a[0] - b[0]), z = Math.abs(a[1] - b[1]); return Math.hypot(Math.min(x, CARPET - x), Math.min(z, CARPET - z)); };
-  for (const [gap, y] of [[170, -60], [118, 0]]) { const Q = []; for (let k = 0; k < 20000; k++) { const p = [r() * CARPET, r() * CARPET]; if (Q.every(q => near(p, q) > gap * (.86 + .28 * r()))) Q.push(p); } for (const p of Q) P.push([p, y + 34 * (r() - .5), Math.floor(r() * M.length), r() * TAU]); }
-  for (const [p, y, k, a] of P) {
-    const m = M[k], c = Math.cos(a), e = Math.sin(a), q = Math.ceil(Math.hypot(m.w, m.h) / 2 / m.s * s) + 1, cx = Math.floor(p[0] * s), cy = Math.floor(p[1] * s);
-    for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) { const x = (cx + i + .5) / s - p[0], z = (cy + j + .5) / s - p[1], u = Math.floor((c * x + e * z) * m.s + m.w / 2), v = Math.floor((-e * x + c * z) * m.s + m.h / 2); if (u < 0 || v < 0 || u >= m.w || v >= m.h) continue; const o = v * m.w + u; if (m.D[o] <= 0) continue; const t = (((cy + j) % n + n) % n) * n + ((cx + i) % n + n) % n, h = y + m.H[o]; if (h <= H[t]) continue; H[t] = h; const X = m.X[o], Z = m.Z[o]; N.set([c * X - e * Z, 0, e * X + c * Z], 3 * t); O[t] = m.O[o]; }
-  }
-  const G = openness({ w: n, h: n, s, H }, 130, true), out = new Uint8Array(4 * size * size); for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { let a = 0, b = 0, o = 0; for (let k = 0; k < 4; k++) { const i = (2 * y + (k >> 1)) * n + 2 * x + (k & 1); a += N[3 * i]; b += N[3 * i + 2]; o += O[i] * Math.sqrt(G[i]) * (.55 + .45 * smooth(-110, 10, H[i])); } out.set([127.5 + 31.875 * a, 127.5 + 31.875 * b, 63.75 * Math.min(4, 1.15 * o), 255].map(v => Math.round(clamp(v, 0, 255))), 4 * (y * size + x)); }
-  return { w: size, h: size, data: out };
-}
-
-// ================================================================ the piece round the focus ==
-// all its beads as one relief, seen from where you look at it from (up: that way): a grid of cells, those with something in them. -> { pos, idx, uv, nrm, tan, pic, cov }
-export const SHEET = { across: 724, az: 8 * Math.PI / 180, up: 45 * Math.PI / 180 };
-export function sheet(beads) {
-  const { across, az, up } = SHEET, Y = [Math.cos(up) * Math.sin(az), Math.sin(up), Math.cos(up) * Math.cos(az)], X = norm([Y[2], 0, -Y[0]]), Z = cross(X, Y), to = v => [dot(v, X), dot(v, Y), dot(v, Z)], B = beads.map(b => ({ ...b, p: to(b.p), m: to(b.m) }));
-  let z0 = 1e9, z1 = -1e9; for (const b of B) { z0 = Math.min(z0, b.p[2]); z1 = Math.max(z1, b.p[2]); } const mid = (z0 + z1) / 2, box = [-across / 2, mid - across / 2, across / 2, mid + across / 2], s = SIDE / across, Q = look(B, box, s, { deep: [-330, -30], reach: 60 });
-  const pic = new Uint8Array(4 * SIDE * SIDE), cov = new Uint8Array(SIDE * SIDE); for (let i = 0; i < SIDE * SIDE; i++) { pic.set([127.5 + 127.5 * Q.X[i], 127.5 + 127.5 * Q.Z[i], 255 * Q.O[i], 255].map(v => Math.round(clamp(v, 0, 255))), 4 * i); cov[i] = cover(Q.D[i]); }
-  const n = 30, e = SIDE / n, hi = (i, j) => { const x = Math.round(i * e), y = Math.round(j * e); let a = 0, c = 0; for (let v = -14; v <= 14; v += 2) for (let u = -14; u <= 14; u += 2) { const p = x + u, q = y + v; if (p < 0 || q < 0 || p >= SIDE || q >= SIDE) continue; const h = Q.H[q * SIDE + p]; if (h > -9e3) { a += h; c++; } } return c ? a / c : null; };
-  const V = new Map(), pos = [], uv = [], nrm = [], tan = [], idx = [], corner = (i, j) => { const k = j * 100 + i; if (V.has(k)) return V.get(k); let h = hi(i, j); if (h === null) { const L = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => hi(i + a, j + b)).filter(v => v !== null); h = L.length ? L.reduce((a, b) => a + b, 0) / L.length - 12 : -120; } const x = box[0] + i * across / n, z = box[1] + j * across / n; V.set(k, pos.length / 3); pos.push(...[0, 1, 2].map(c => X[c] * x + Y[c] * h + Z[c] * z)); uv.push(i / n, j / n); nrm.push(...Y); tan.push(...X); return V.get(k); };
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let on = false; for (let y = Math.floor(j * e); y < (j + 1) * e && !on; y++) for (let x = Math.floor(i * e); x < (i + 1) * e; x++) if (Q.D[Math.min(SIDE - 1, y) * SIDE + Math.min(SIDE - 1, x)] > -1) { on = true; break; } if (!on) continue; const a = corner(i, j), b = corner(i + 1, j), c = corner(i + 1, j + 1), d = corner(i, j + 1); idx.push(a, d, c, a, c, b); }
-  console.log(`  the sheet round the focus: ${idx.length / 3} triangles`); return { pos, idx, uv, nrm, tan, pic, cov };
-}
