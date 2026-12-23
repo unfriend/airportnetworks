@@ -25,7 +25,7 @@ const NUC_U = { uH: { value: 1 }, uDeep: { value: .07 }, uFine: { value: 1e-3 },
 const NUC_WHOLE = `// (what lies outside the wall goes into the dark as far off as the cell round it does, whose last pieces stand before it: sets/cell.js, reach)
 float nucOut(vec3 P, float unit) { float g = uGone * uGone; return 1.0 - smoothstep(0.30 * g, 0.72 * g, dot(P, P) / (unit * unit)); }
 ` + 'float nucWhole(float up) { return smoothstep(0.0185, 0.031, up); }\n';
-const NUC_CHROM = `attribute vec3 aFrom; attribute vec2 aCut; attribute vec4 aAx; uniform float uH, uDeep, uFine, uHand, uWarm, uDusk, uFill, uLift, uSink; uniform vec3 uMid, uEye; uniform highp sampler2D uForm;
+const NUC_CHROM = NUC_WHOLE + `attribute vec3 aFrom; attribute vec2 aCut; attribute vec4 aAx; uniform float uH, uDeep, uFine, uHand, uWarm, uDusk, uFill, uLift, uSink; uniform vec3 uMid, uEye; uniform highp sampler2D uForm;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = vKind.x, k = min(uH, 0.07), fine = 0.0032432 / uFine, tuck = 0.0, R0 = ${((4000 - 27) / 4000).toFixed(6)}; vBake.zw = vec2(1.0, 0.0); vKind.y = 0.5;
   if (w > 9.5) {
@@ -37,13 +37,13 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     at.w *= rib ? smoothstep(0.004, 0.012, uH - at.y) : smoothstep(0.0, 0.014, R0 * (1.0 + 0.1 * iQuat.w) - 0.02 * smoothstep(0.2, 0.36, uH) * g - length(X) - 0.008);
     vec4 u = normalize(vec4(Y.z, 0.0, -Y.x, 1.0 + Y.y)), v = vec4(0.0, sin(a), 0.0, cos(a)); q = vec4(u.w * v.xyz + v.w * u.xyz + cross(u.xyz, v.xyz), u.w * v.w - dot(u.xyz, v.xyz));
     p = T.xyz * ${(1 / 4000).toFixed(6)}; n = vec3(0.0, 1.0, 0.0); vUv = A.xy + T.xz * A.z; vKind.z = 224.0 + A.w;
-    vBake.xy *= rib ? 1.0 : mix(0.62, 1.0, smoothstep(-26.0, 16.0, T.y)); if (!rib) { vCol.rgb *= mix(vec3(1.0), vec3(0.40, 0.38, 0.52), uDusk); }
+    vBake.xy *= rib ? 1.0 : mix(0.62, 1.0, smoothstep(-26.0, 16.0, T.y)); vCol.rgb *= rib ? vec3(0.08 + 0.92 * nucOut(at.xyz, uFine * 308.33)) : mix(vec3(1.0), vec3(0.40, 0.38, 0.52), uDusk);
   } else if (w > 7.5) {
     float r = aCut.x; vec3 c = p; r *= smoothstep(0.0, 0.002, R0 - length(c + uMid) - r);
     r *= 1.0 + 0.3 * aBake.w; r *= 1.0 - smoothstep(0.0, 1.0, (2.0 * uHand - length(c) / 0.085) * aBake.w);   // (a twin hides the DNA's own bead until its turn has come)
     vec3 e = (uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * (modelMatrix * vec4(c, 1.0))).xyz; e = normalize(e * (mat3(uCI) * mat3(modelMatrix)));
-    vec4 u = normalize(vec4(e.z, 0.0, -e.x, 1.0 + e.y)); vec3 m = aAx.xyz; vec2 f = 2.0 * aUv - 1.0; float up = aBake.z, b = aAx.w; if (up > 0.5) f = vec2(0.0); f *= 1.25;
-    n = up > 0.5 ? e : d3Turn(u, vec3(f.x, 0.0, f.y) / length(f)); vec3 Q = n + (b * b - 1.0) * m * dot(m, n); p = d3Turn(vec4(-u.xyz, u.w), Q * r * (up > 0.5 ? 1.0 : length(f)) / sqrt(dot(n, Q)));
+    vec4 u = normalize(vec4(e.z, 0.0, -e.x, 1.0 + e.y)); vec3 m = aAx.xyz; vec2 f = 3.0 * aUv - 1.5; float b = aAx.w;
+    n = d3Turn(u, vec3(f.x, 0.0, f.y) / length(f)); vec3 Q = n + (b * b - 1.0) * m * dot(m, n); p = d3Turn(vec4(-u.xyz, u.w), Q * r * length(f) / sqrt(dot(n, Q)) + e * 0.8 * r);
     at.xyz = c; q = u; n = vec3(0.0, 1.0, 0.0); vUv = (BALLAT + f * BALLR) / 512.0;   // (it wears the picture of a ball in a corner of the sheet's, so its outline and its light are round however few its corners)
     float ao = aBake.x, v = aCol.x; ao *= 1.08; vBake.xy = vec2(0.10 + 0.90 * ao, 0.06 + 0.94 * smoothstep(0.08, 0.62, ao)); vCol.rgb = iTint.rgb * iTint.rgb * (0.78 + 0.44 * v); vCol.rgb = mix(vCol.rgb, vec3(0.50, 0.41, 0.27) * (0.8 + 0.4 * v), uWarm * exp2(-dot(c, c) / 0.0022));
     vCol.rgb *= mix(vec3(0.62, 0.60, 1.05), vec3(1.0), smoothstep(0.1, 0.6, ao)) * mix(vec3(1.0), vec3(0.40, 0.38, 0.52), uDusk); vBake.x = mix(vBake.x, 0.6, 0.6 * uDusk);
@@ -66,12 +66,12 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float W = max(uBox1.x, max(uBox1.y, uBox1.z)), w = vKind.x, px = 760.0 / distance(at.xyz, uSeat * uFine * ${(370 / 1.2).toFixed(2)}); vBake.zw = vec2(1.0, 0.0);
   float all = at.w; if (w > 2.5) at.w *= nucWhole(uH - at.y);
   if (w > 2.5 && w < 3.5) { vec3 c = d3Place(aFrom); float g = max(1.0, 1.0 / max(1e-3, aCut.x * W * at.w * px)); p = c + (p - c) * min(g, 2.5); vCol.rgb *= mix(0.45, 1.0, 1.0 / g); vUv *= 128.0; }
-  if (w > 4.5) at.xyz += d3Turn(q, vec3(0.0, 1.0, 0.0)) * (all - at.w) * 0.0072;   // (it shrinks on the wall, it does not sink into it)
+  if (w > 3.5) at.xyz += d3Turn(q, vec3(0.0, 1.0, 0.0)) * (all - at.w) * (w > 4.5 ? 0.0072 : 0.0062);   // (it shrinks on the wall, it does not sink into it)
   vec3 P = at.xyz + d3Turn(q, p) * at.w; bool in_ = w > 1.5 && w < 2.5;
   if (w > 3.5) in_ = dot(d3Turn(q, n), at.xyz + uMid) < 0.0; else if (w > 2.5) vCol.rgb /= max(vec3(0.02), iTint.rgb * iTint.rgb);
   // what lies deep is dark and blue, but never nothing: the bowl is full
   float e = exp2(-max(uH - P.y, 0.0) / uDeep), f = in_ ? 0.45 : 1.0;
-  vBake.xy *= mix(f, 1.0, e); vCol.rgb = mix(dot(vCol.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.55, 0.42, 1.0), vCol.rgb, max(0.25 + 0.75 * e, smoothstep(0.2, 0.7, f))); if (!in_) vCol.rgb *= nucOut(P, uFine * 308.33);
+  vBake.xy *= mix(f, 1.0, e); vCol.rgb = mix(dot(vCol.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.55, 0.42, 1.0), vCol.rgb, max(0.25 + 0.75 * e, smoothstep(0.2, 0.7, f))); if (!in_) { float o = nucOut(P, uFine * 308.33); vCol.rgb *= o; vKind.y *= o; vCol.a = mix(1.0, vCol.a, o); }
 }`;
 const _nucQ = new THREE.Quaternion();
 const NUC_SOFT = 'void d3Body(inout Surf s, vec3 L) { float k = max(d3G.z, vBake.w); s.ao *= k; s.sun *= k; d3Cov *= d3Edge(d3G.w - vKind.y); if (d3Cov < 0.02) discard; }';   // (the picture's normal is the look's own grain; z: how open a place is, vBake.w: how little of that counts; w: how far inside the edge)
@@ -85,7 +85,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec3 o = d3Place(aFrom), a = normalize(o + uMid), v = p - o; float x = dot(v, a), d = length(v - a * x), k = 1.0 - nucWhole(uH - o.y), sg = vKind.x > 1.5 ? -1.0 : 1.0;
   if (d < 0.021 && abs(x) < 0.02 && k > 0.0) { p = o + a * mix(x, sg * ${(23.5 / 4000).toFixed(6)}, k) + (v - a * x) * max(0.0, (d - ${(52.5 / 4000).toFixed(6)} * k) / (d * (1.0 - k * ${(52.5 / 4000 / .021).toFixed(5)}))); n = normalize(mix(n, a * sg, k)); }
   vec3 P = p + uMid;
-  float f = 385.0 / (uFine * length(p / uInv - uSeat)) * length(P) / max(0.04, length(P.xz)), l = smoothstep(uThin, 2.1 * uThin, f), g = max(f, 1.6e5); vQ = vec4(P.x, P.z, l * g, mix(0.30, 0.5 - 1.71e-5 * g, l)); vBake.w = 4e-6 * p.y / uInv + 3e-5; vBake.z = 0.20 * smoothstep(4.5e5, 1.1e6, f); vCol.rgb *= 1.5; if (vKind.x < 1.5) vCol.rgb *= nucOut(p, uInv);
+  float f = 385.0 / (uFine * length(p / uInv - uSeat)) * length(P) / max(0.04, length(P.xz)), l = smoothstep(uThin, 2.1 * uThin, f), g = max(f, 1.6e5); vQ = vec4(P.x, P.z, l * g, mix(0.30, 0.5 - 1.71e-5 * g, l)); vBake.w = 4e-6 * p.y / uInv + 3e-5; vBake.z = 0.20 * smoothstep(4.5e5, 1.1e6, f); vCol.rgb *= 1.5; if (vKind.x < 1.5) { float g = nucOut(p, uInv); vCol.rgb *= g; vKind.y *= g; vCol.a = mix(1.0, vCol.a, g); }
   if (vKind.x > 1.5) { float e = exp2(-max(uH - p.y, 0.0) / uDeep); vBake.xy *= mix(0.45, 1.0, e); vCol.rgb = mix(dot(vCol.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.55, 0.42, 1.0), vCol.rgb, max(0.25 + 0.75 * e, 0.62)); }
 }`;
 const NUC_IN = `varying vec4 vQ; uniform float uInv, uH; uniform vec3 uMid; uniform highp sampler2D uWav; float nucD;
@@ -147,9 +147,9 @@ function* nucRun(name, src, items, at, mat, order, all = null) {   // (all(copy,
 // the clumps' nets: rings and sides of each, and how many corners that is (models/nucleus-crumb.mjs, NETS)
 const NUC_NETS = [[3, 14], [2, 10], [1, 8]], NUC_CORNERS = NUC_NETS.map(([r, s]) => 1 + r * s);
 const NUC_LOAD = {
-  cut: Object.assign([[0, 0, 0, 0, 0, 0, 0, .03, .09, .17, .23, .31, .36, .51, .5, .49, .54, .32, .16, .16, .19, .21, .14, .09, .11, .12, .09, .09, .07, .06, .05, 0, 0], [0, 0, 0, 0, 0, 0, 0, .05, .15, .26, .3, .38, .47, .65, .66, .66, .79, .6, .44, .53, .58, .6, .56, .43, .47, .46, .37, .28, .24, .22, .23, .01, 0]], { z: -4.5 }),
-  skin: Object.assign([[0, .01, .01, .02, .03, .05, .08, .09, .1, .07, .03, .14, .08, .02, .02, .02, .02, .02, .02, .02, .02, .01, .01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, .01, .01, .02, .03, .06, .09, .1, .13, .12, .06, .17, .14, .11, .08, .08, .06, .05, .04, .04, .03, .01, .01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], { z: -4.5 }),
-  bed: Object.assign([[0, 0, 0, 0, 0, 0, 0, .01, .04, .1, .16, .19, .27, .36, .4, .42, .44, .46, .49, .53, .56, .59, .62, .65, .71, .76, .83, .87, .89, .91, .93, .94, 0], [0, 0, 0, 0, 0, 0, 0, .01, .04, .1, .16, .19, .27, .36, .43, .49, .62, .65, .69, .79, .9, .99, 1.02, 1.02, 1.03, 1.09, 1.22, 1.28, 1.31, 1.34, 1.35, 1.38, 0]], { z: -4.5 }),
+  cut: Object.assign([[0, 0, 0, 0, 0, 0, 0, .02, .06, .11, .13, .17, .21, .29, .3, .29, .35, .25, .15, .14, .18, .21, .15, .1, .12, .13, .11, .1, .1, .1, .1, 0, 0], [0, 0, 0, 0, 0, 0, 0, .05, .15, .26, .3, .38, .47, .65, .66, .66, .79, .6, .44, .53, .58, .6, .56, .43, .47, .46, .37, .28, .24, .22, .23, .01, 0]], { z: -4.5 }),
+  skin: Object.assign([[0, .01, .01, .02, .03, .05, .08, .09, .09, .06, .02, .14, .08, .02, .02, .02, .02, .02, .02, .02, .02, .01, .01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, .01, .01, .02, .03, .06, .09, .1, .13, .12, .09, .2, .15, .11, .08, .08, .06, .04, .04, .04, .02, .01, .01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], { z: -4.5 }),
+  bed: Object.assign([[0, 0, 0, 0, 0, 0, 0, .01, .05, .11, .17, .19, .27, .36, .4, .42, .44, .46, .49, .53, .56, .59, .62, .65, .71, .76, .83, .87, .89, .91, .93, .94, 0], [0, 0, 0, 0, 0, 0, 0, .01, .05, .11, .17, .19, .27, .36, .43, .5, .62, .67, .7, .8, .92, 1.01, 1.04, 1.05, 1.06, 1.12, 1.23, 1.29, 1.32, 1.34, 1.35, 1.38, 0]], { z: -4.5 }),
 };
 SETS.nucleus = function (K) {
   const set = K.newSet('nucleus'), Lkey = DIVE_LKEY.nucleus, L = ZL(Lkey), INV = { value: 1 }, OFF = -7.62;
@@ -191,25 +191,25 @@ SETS.nucleus = function (K) {
   // the piece round the focus: from afar one sheet, then bead by bead over it, near by with rounder ones (a bead's corners by how far it lies from the focus; on a page, which can bear it, sooner)
   const NEAR = -5.98, near = function* () {
     const c = FORMS.crowd('nuc.near'), far = Array.from({ length: c.n }, (_, i) => i).sort((p, q) => c.pos[4 * q + 1] - c.pos[4 * p + 1]);   // (from the top down: what lies under them is hidden before it is shaded)
-    const fans = function* (sides, least) {
-      const S = [], first = [], A = far.filter(i => c.tint[4 * i] > least * 255 || c.tint[4 * i + 2] > 127); let n = 0, T = 0; for (const i of A) { const s = sides(Math.hypot(c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2])); S.push(s); first.push(n); n += s + 1; T += s; } yield;
-      const pos = new Float32Array(3 * n), nn = new Int16Array(2 * n), uv = new Uint8Array(2 * n), col = new Uint8Array(4 * n), bake = new Uint8Array(4 * n), kind = new Uint8Array(4 * n), cut = new Float32Array(2 * n), ax = new Int8Array(4 * n), idx = new Uint32Array(3 * T); let f = 0;
+    const cards = function* (least) {
+      const A = far.filter(i => c.tint[4 * i] > least * 255 || c.tint[4 * i + 2] > 127), n = 4 * A.length, T = 2 * A.length;
+      const pos = new Float32Array(3 * n), nn = new Int16Array(2 * n), uv = new Uint8Array(2 * n), col = new Uint8Array(4 * n), bake = new Uint8Array(4 * n), kind = new Uint8Array(4 * n), cut = new Float32Array(2 * n), ax = new Int8Array(4 * n), idx = new Uint32Array(3 * T), w0 = c.quat instanceof Float32Array ? 127 : 127 / 32767;
       for (let j = 0; j < A.length; j++) {
-        if (j % 128 === 127) yield; const i = A[j], s = S[j], r = c.pos[4 * i + 3] * NUC_NM * 1.04, w0 = c.quat instanceof Float32Array ? 127 : 127 / 32767;
-        for (let e = 0; e <= s; e++) {
-          const v = first[j] + e, a = 2.4 * i + e / s * 2 * Math.PI, w = e ? 127 / Math.cos(Math.PI / s) / 1.25 : 0; for (let k = 0; k < 3; k++) pos[3 * v + k] = c.pos[4 * i + k] * NUC_NM;
-          nn[2 * v + 1] = 32767; uv[2 * v] = Math.round(127.5 + w * Math.cos(a)); uv[2 * v + 1] = Math.round(127.5 + w * Math.sin(a)); col[4 * v] = c.tint[4 * i + 1]; bake[4 * v] = c.tint[4 * i]; bake[4 * v + 2] = e ? 0 : 255; bake[4 * v + 3] = c.tint[4 * i + 2]; kind[4 * v] = 8; kind[4 * v + 2] = 226; cut[2 * v] = r; for (let k = 0; k < 4; k++) ax[4 * v + k] = c.quat[4 * i + k] * w0;
+        if (j % 128 === 127) yield; const i = A[j];
+        for (let e = 0; e < 4; e++) {
+          const v = 4 * j + e, a = 2.4 * i + e / 2 * Math.PI, w = 127 * Math.SQRT2 / 1.5; for (let k = 0; k < 3; k++) pos[3 * v + k] = c.pos[4 * i + k] * NUC_NM;
+          nn[2 * v + 1] = 32767; uv[2 * v] = Math.round(127.5 + w * Math.cos(a)); uv[2 * v + 1] = Math.round(127.5 + w * Math.sin(a)); col[4 * v] = c.tint[4 * i + 1]; bake[4 * v] = c.tint[4 * i]; bake[4 * v + 3] = c.tint[4 * i + 2]; kind[4 * v] = 8; kind[4 * v + 2] = 226; cut[2 * v] = c.pos[4 * i + 3] * NUC_NM * 1.04; for (let k = 0; k < 4; k++) ax[4 * v + k] = c.quat[4 * i + k] * w0;
         }
-        for (let e = 0; e < s; e++, f += 3) { idx[f] = first[j]; idx[f + 1] = first[j] + 1 + (e + 1) % s; idx[f + 2] = first[j] + 1 + e; }
+        idx.set([4 * j, 4 * j + 2, 4 * j + 1, 4 * j, 4 * j + 3, 4 * j + 2], 6 * j);
       }
       yield; const g = new THREE.BufferGeometry(), put = (k, z, a, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, z, norm)); put('position', 3, pos); put('aN', 2, nn, true); put('aUv', 2, uv, true); put('aCol', 4, col, true); put('aBake', 4, bake, true); put('aKind', 4, kind, true); put('aCut', 2, cut); put('aAx', 4, ax, true);
       g.name = 'nuc.near'; g.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(idx) : idx, 1)); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1, tris: T }; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2); return g;
     };
-    const T = [[-6.55, OFF, d => (d < 130 ? 6 : 5), .24], [NEAR, -6.55, () => 5, .46], [-5.52, OFF, null]], M = []; for (const [l, [a, b, sides, least]] of T.entries()) {
-      const src = sides ? yield* fans(sides, least) : FORMS.geo('nuc.sheet'), g = one(src); g.setAttribute('iTint', new THREE.InstancedBufferAttribute(new Uint8Array([sides ? 180 : 255, sides ? 161 : 255, sides ? 196 : 255, 255]), 4, true)); g.setAttribute('iWin', new THREE.InstancedBufferAttribute(new Float32Array([a, l === 1 ? -6.2 : b]), 2));
-      const m = mesh(`nuc.near ${['close', 'beads', 'sheet'][l]}`, g, chrom(g), 1 + .01 * (2 - l)); m.material.uniforms.uMid = { value: new THREE.Vector3() }; M.push({ m, g, a, b, tris: src.userData.tris }); yield;
+    const T = [[-6.55, OFF, .20], [NEAR, -6.55, .42], [-5.52, OFF, null]], M = []; for (const [l, [a, b, least]] of T.entries()) {
+      const src = least ? yield* cards(least) : FORMS.geo('nuc.sheet'), G = [-6.2, -6.55].map(e => { const g = one(src); g.setAttribute('iTint', new THREE.InstancedBufferAttribute(new Uint8Array([least ? 180 : 255, least ? 161 : 255, least ? 196 : 255, 255]), 4, true)); g.setAttribute('iWin', new THREE.InstancedBufferAttribute(new Float32Array([l ? a : e, l === 1 ? e : OFF]), 2)); return g; }), g = G[0];   // (on a page, round you)
+      const m = mesh(`nuc.near ${['close', 'beads', 'sheet'][l]}`, g, chrom(g), 1 + .01 * (2 - l)); m.material.uniforms.uMid = { value: new THREE.Vector3() }; set.prime.push(G[1]); M.push({ m, G, a, b, tris: src.userData.tris }); yield;
     }
-    return { m: M[0].m, at(Z) { const e = DIVE.xr ? -6.55 : -6.2, W = D3.meltW(Z); for (const [i, q] of M.entries()) { const from = i ? q.a : e, to = i === 1 ? e : OFF, d = from - Z; q.m.visible = d >= 0 && Z > to - (i === 1 ? W : 0); if (q.m.visible) { q.g.attributes.iWin.array[0] = from; q.g.attributes.iWin.array[1] = to; q.g.attributes.iWin.needsUpdate = q.last !== e; q.last = e; D3.melting(q.m.material, d < W || (i === 1 && Z < to)); q.m.quaternion.setFromAxisAngle(_dnaUp, dnaYaw() * Math.PI / 180); q.m.material.uniforms.uMid.value.copy(NUC_U.uMid.value).applyQuaternion(_nucQ.copy(q.m.quaternion).conjugate()); } } }, counts: () => { let draws = 0, tris = 0; for (const q of M) if (q.m.visible) { draws++; tris += q.tris; } return { draws, tris }; }, hide() { for (const q of M) q.m.visible = false; } };
+    return { m: M[0].m, at(Z) { const e = DIVE.xr ? -6.55 : -6.2, W = D3.meltW(Z); for (const [i, q] of M.entries()) { const from = i ? q.a : e, to = i === 1 ? e : OFF, d = from - Z; q.m.visible = d >= 0 && Z > to - (i === 1 ? W : 0); if (q.m.visible) { q.m.geometry = q.G[DIVE.xr ? 1 : 0]; D3.melting(q.m.material, d < W || (i === 1 && Z < to)); q.m.quaternion.setFromAxisAngle(_dnaUp, dnaYaw() * Math.PI / 180); q.m.material.uniforms.uMid.value.copy(NUC_U.uMid.value).applyQuaternion(_nucQ.copy(q.m.quaternion).conjugate()); } } }, counts: () => { let draws = 0, tris = 0; for (const q of M) if (q.m.visible) { draws++; tris += q.tris; } return { draws, tris }; }, hide() { for (const q of M) q.m.visible = false; } };
   };
   // a net of the table as a geometry: nothing but the numbers of its corners (models/nucleus-crumb.mjs, NETS)
   const net = l => {
@@ -222,7 +222,7 @@ SETS.nucleus = function (K) {
   const clumps = function* (name, nm, px, nets, ribo) {
     const c = FORMS.crowd(name), G = nets.map(net), R = [], E = [0, 0, 0], W = nm / 4000 * 370, by = c.quat instanceof Float32Array ? 1 : 32767, last = px.length - 1;
     for (const xr of [true, false]) {
-      const I = px.map(() => []), wide = W * (xr ? Math.hypot(DNA_SEAT[1], DNA_SEAT[2]) : 3.5);
+      const I = px.map(() => []), wide = W * (xr ? .85 * Math.hypot(DNA_SEAT[1], DNA_SEAT[2]) : 3.5);   // (round you a step coarser: there most of them are seen aslant)
       const off = (i, Z) => { const e = nucEye(xr, Z, Math.pow(10, Z) / 2 / NUC_R, E); return Math.hypot(e[0] - c.pos[4 * i], e[1] - c.pos[4 * i + 1], e[2] - c.pos[4 * i + 2]); };
       for (let i = 0; i < c.n; i++) {
         if (i % 4 === 3) yield; const at = px.map(() => null), x = c.pos[4 * i], y = c.pos[4 * i + 1], z = c.pos[4 * i + 2], s = c.pos[4 * i + 3], k = c.quat[4 * i + 2] / by, low = !ribo && c.tint[4 * i + 3] < 200; let end = null, born = true;
@@ -240,9 +240,9 @@ SETS.nucleus = function (K) {
     return { m: R[0].q, at(Z) { for (const r of R) if (r.xr === !!DIVE.xr) r.at(Z); else r.q.visible = false; }, counts: () => dnaSum(R), hide() { for (const r of R) r.q.visible = false; }, R,
       // (the nearest one of the finest net there: how wide it is on the screen at the step its net was chosen by)
       models(Z) {
-        const xr = !!DIVE.xr, q = -4.9 - .03 * Math.floor((-4.9 - Z) / .03), u = Math.pow(10, q) / 2 / NUC_R, e = nucEye(xr, q, u, E), most = { name, px: 0, level: -1, here: false, levels: px.map((v, l) => ({ px: v, tris: G[l].userData.tris })) };
+        const xr = !!DIVE.xr, q = -4.9 - .03 * Math.floor((-4.9 - Z) / .03 - 1e-6), u = Math.pow(10, q) / 2 / NUC_R, e = nucEye(xr, q, u, E), most = { name, px: 0, level: -1, here: false, levels: px.map((v, l) => ({ px: v, tris: G[l].userData.tris })) };
         for (const r of R) if (r.xr === xr) for (const [i, a, b] of r.now(Z)) if (Z <= a && Z > b) {
-          const x = c.pos[4 * i], z = c.pos[4 * i + 2], h = c.pos[4 * i + 1] + (ribo ? 0 : 1 + (c.quat[4 * i + 2] / by - 1) * nucSink(q)) * Math.min(nucH(q), .335), w = W * (xr ? Math.hypot(DNA_SEAT[1], DNA_SEAT[2]) : 3.5) * c.pos[4 * i + 3] / Math.hypot(e[0] - x, e[1] - h, e[2] - z);
+          const x = c.pos[4 * i], z = c.pos[4 * i + 2], h = c.pos[4 * i + 1] + (ribo ? 0 : 1 + (c.quat[4 * i + 2] / by - 1) * nucSink(q)) * Math.min(nucH(q), .335), w = W * (xr ? .85 * Math.hypot(DNA_SEAT[1], DNA_SEAT[2]) : 3.5) * c.pos[4 * i + 3] / Math.hypot(e[0] - x, e[1] - h, e[2] - z);
           if (w > most.px && !(xr && z > 3.5 * u)) { most.px = w; most.level = r.level; most.here = true; }
         }
         return [most];
@@ -268,9 +268,9 @@ SETS.nucleus = function (K) {
       m: whole, counts: () => ({ draws: (live[0] > 0) + (live[1] > 0), tris: live[0] + live[1] }), hide() { cut.visible = whole.visible = false; live = [0, 0]; },
     };
   };
-  // the pores (levels 0 and 1, where a side of theirs is turned your way) and what they are from afar (2 and 3), of that also one on the inner face. px: from which width on the screen on
+  // the pores (levels 0 and 1, where a side of theirs is turned your way) and what they are from afar (2), of that also one on the inner face. px: from which width on the screen on
   const pores = function* () {
-    const c = FORMS.crowd('nuc.pores'), R = [], q = new THREE.Quaternion(), X = new THREE.Quaternion(1, 0, 0, 0), px = [300, 105, 16, 1.5], SIZE = 105 / 4000, E = [0, 0, 0];
+    const c = FORMS.crowd('nuc.pores'), R = [], q = new THREE.Quaternion(), X = new THREE.Quaternion(1, 0, 0, 0), px = [300, 105, 1.5], SIZE = 105 / 4000, E = [0, 0, 0];
     // I[level]: [[copy (+ c.n: its inner side), from, to], ..]
     const runs = function* (xr) {
       const I = px.map(() => []), last = new Map(), D = NUC_STEP, put = (l, id, Z) => { const k = 65536 * l + id, r = last.get(k), a = px[l] < 5 ? D * .75 : D / 2; if (r && r[2] < Z + D) r[2] = Z - a; else { const e = [id, Z + a, Z - a]; last.set(k, e); I[l].push(e); } }, F = set.F;
@@ -281,7 +281,7 @@ SETS.nucleus = function (K) {
           if (i % 1024 === 1023) yield; const x = c.pos[4 * i], y = c.pos[4 * i + 1], z = c.pos[4 * i + 2]; if (y + .0185 > h0 || x * x + y * y + z * z > reach * reach) continue;
           const d0 = e[0] - x, d1 = e[1] - y, d2 = e[2] - z, d = Math.sqrt(d0 * d0 + d1 * d1 + d2 * d2), P = wide / d, f = (x + F[0]) * d0 + (y + F[1]) * d1 + (z + F[2]) * d2;
           if (P >= px[1]) { if (!(xr && z > 3.5 * u)) put(P >= px[0] ? 0 : 1, i, Z); continue; }
-          if (f > -.13 * d && P >= px[3]) put(P >= px[2] ? 2 : 3, i, Z); if (f < .008 && P >= 6) put(P >= px[2] ? 2 : 3, i + c.n, Z);
+          if (f > -.13 * d && P >= px[2]) put(2, i, Z); if (f < .008 && P >= 6) put(2, i + c.n, Z);
         }
       } return I;
     };
