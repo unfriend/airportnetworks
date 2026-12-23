@@ -7,7 +7,7 @@
 // One unit is 1.8 mm. x along the wall, y from the muscle up to the stomach's inside, z out of the cut face towards you.
 // Sizes: lining about 1 mm (Gray 1918), whole wall about 2 mm (PMC5890851, table III: body 2.0 to 2.6), pits 0.12 to 0.25 mm
 // apart, some run together into short grooves, three to six glands a pit, pits a quarter of the lining's depth
-// (pathologyoutlines.com), section 4 micrometres. Cells are drawn 1.4 times life size, so that some 11,000 fill it.
+// (pathologyoutlines.com), section 4 micrometres. Cells are drawn 1.4 times life size, so that some 8,500 fill it.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -33,56 +33,64 @@ const mmLow = sheet2((x, z) => mmTop(x, z) - .029 - .009 * nc(x * 5, 2, z * 5) -
 // the furrows between the fields of the lining (areae gastricae, 1 to 3 mm across), as lines on it: distance to the nearest
 const FUR = [[[-.285, .14], [-.310, -.05], [-.285, -.22], [-.345, -.40], [-.405, -.60], [-.40, -.84]], [[.455, .14], [.435, -.02], [.40, -.18], [.46, -.36], [.41, -.55], [.45, -.84]], [[-.285, -.22], [-.15, -.29], [.02, -.25], [.17, -.33], [.30, -.30], [.40, -.18]], [[-1.05, -.40], [-.80, -.46], [-.60, -.40], [-.345, -.40]], [[.46, -.36], [.62, -.40], [.78, -.34], [1.05, -.42]]].map(p => { const c = F.curve(p.map(([x, z]) => [x, 0, z]), { steps: 16 }), n = 70; return Array.from({ length: n + 1 }, (_, i) => { const q = c(i / n); return [q[0] + .010 * na(q[0] * 17, 3, q[2] * 17), q[2] + .010 * nb(q[0] * 17, 3, q[2] * 17)]; }); });
 const furrow = sheet2((x, z) => { let d = 1; for (const l of FUR) for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], bx = l[i][0] - ax, bz = l[i][1] - az, t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz)); d = Math.min(d, Math.hypot(x - ax - t * bx, z - az - t * bz)); } return d; });
-const groove = (x, z) => { const d = furrow(x, z); return (.074 + .016 * na(x * 5, 8, z * 5)) * bell(d / .030) + .016 * bell(d / .085); };
+const groove = (x, z) => { const d = furrow(x, z); return (.062 + .014 * na(x * 5, 8, z * 5)) * bell(d / .030) + .016 * bell(d / .085); };
 const top = sheet2((x, z) => mmTop(x, z) + .492 + .020 * nb(x * 4.1 + 3, 5, z * 4.1) + .010 * nc(x * 12, 5, z * 12) - groove(x, z));
-const subLow = sheet2((x, z) => -.262 + .016 * nb(x * 3.7, 9, z * 3.7) + .011 * na(x * 10, 9, z * 10) + .006 * nc(x * 27, 9, z * 27));
+const subLow = sheet2((x, z) => -.258 + .015 * nb(x * 3.7, 9, z * 3.7) - .034 * Math.abs(na(x * 6.2, 9, z * 1.6)) - .011 * Math.abs(nb(x * 17, 9, z * 4)) + .004 * nc(x * 27, 9, z * 27));   // (rounded bundles, seams between them)
 const ringLow = sheet2((x, z) => -.418 + .015 * nc(x * 3.1, 14, z * 3.1) + .010 * na(x * 8, 14, z * 8) + .005 * nb(x * 25, 14, z * 25));
 const longLow = sheet2((x, z) => -.538 + .008 * na(x * 4, 21, z * 4));
 const bottom = sheet2((x, z) => longLow(x, z) - .014 - .007 * (nb(x * 9, 23, z * 9) + 1));
-// pits and glands stand straight in a space of their own; the tissue is that space leaning, waving and curling: a flat cut meets
-// them at every angle (slits near the surface, ovals and rings lower down)
+// pits and glands stand straight in a space of their own; the tissue is that space leaning and waving a little: the section runs along
+// the glands, as a well laid block is cut, and leaves one here and enters the next there; in a few places it meets them aslant
 const W = [0, 0];
 function straight(x, y, z) {
   const h = y - .2, deep = smooth(.02, .20, top(x, z) - y), A = .42 + .58 * deep;
-  W[0] = x + .05 * h * nb(x * 1.4, 33, 1) + A * (.019 * na(x * 5.5, y * 6.5, z * 5.5 + 40) + .0060 * nc(x * 15, y * 15, z * 15));
-  W[1] = z + .20 * h + A * (.058 * nb(x * 4.6 + 9, y * 7.0, z * 5 + 60) + .0120 * nc(x * 14 + 5, y * 17, z * 14 + 9)); return W;
+  W[0] = x + .05 * h * nb(x * 1.4, 33, 1) + A * (.0125 * na(x * 5.0, y * 5.0, z * 5.0 + 40) + .0034 * nc(x * 15, y * 12, z * 15));
+  W[1] = z + h * (.02 + .10 * smooth(.20, .70, nc(x * 2.1 + 5, 3, z * 2.1))) + A * (.0125 * nb(x * 4.6 + 9, y * 5.5, z * 5 + 60) + .0042 * nc(x * 14 + 5, y * 13, z * 14 + 9)); return W;
 }
+// at the left end, behind the cut face, the tissue is taken away down to the muscle, so that its vessels stand free
+const alcove = (x, y, z) => { const a = smooth(-.055, -.215, z + .022 * nb(y * 6, 3, 1)); if (a <= 0) return 0; const up = smooth(-.008, .062, y - subLow(x, z)); return a * up * (.158 + .030 * na(y * 5, z * 6, 11) + .016 * nb(y * 17, z * 15, 5)) * (1 - .22 * smooth(-.56, -.68, z)); };
 const HB = .0168;   // how tall the surface cells are (30 micrometres)
 const R0 = rng(4101), AREA = [-1.04, -1.02, 1.04, .34];
-// a pit: a slit or a round mouth, narrowing downwards; neighbours that touch run together into a groove
-// (a row of them stands in the cut itself, so that the slice shows what it is of; the rest keep their distance)
-const inCut = []; for (let x = -.90; x < .92; x += .040 + .088 * Math.pow(R0(), 1.4)) { straight(x, top(x, 0), 0); const [X, Z] = W, stay = R0() < .72; if (stay) straight(x, top(x, 0) - .13, 0); inCut.push([X, Z + .014 * (R0() - .5), stay ? [(W[0] - X) / .13 + .16 * (R0() - .5), (W[1] - Z) / .13 + .10 * (R0() - .5)] : null]); }
-const pits = [...inCut, ...F.poisson(AREA, .0600, R0).filter(p => inCut.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > .054))].map(([x, z, on], i) => { const an = 2.4 * na(x * 2.3, 7, z * 2.3) + 1.3 * (R0() - .5), q = R0(), a = q < .40 ? .001 + .004 * R0() : .007 + .019 * Math.pow(R0(), 1.3); return { x: x + .012 * (R0() - .5), z: z + .012 * (R0() - .5), i, cx: Math.cos(an), cz: Math.sin(an), a, w: .0048 + .0048 * R0(), deep: .090 + .095 * R0() + .5 * a + (on ? .02 : 0), lx: on ? on[0] : .20 * (R0() - .5), lz: on ? on[1] : .20 * (R0() - .5), k: 2 + Math.floor(R0() * 3), f: R0() * TAU, sq: .10 + .20 * R0() }; });
+// a pit: a round mouth or a short slit, wide open at the top, narrowing downwards; neighbours that touch run together into a groove
+// (a row of them stands in each cut: the front, the wall of the alcove, the right end. A place in a cut, by height: along(t) -> y -> [X, Z])
+const CUTS = [{ from: -.93, to: .95, at: x => y => straight(x, y, 0), off: 1, end: x => top(x, 0), low: x => mmTop(x, 0) }, ...[[y => z => XL + alcove(0, y, z), XL + .16], [() => () => XR, XR]].map(([wall, x]) => ({ from: -.115, to: -.74, at: z => y => straight(wall(y)(z), y, z), off: 0, end: z => top(x, z), low: z => mmTop(x, z) }))];
+const inCut = []; for (const c of CUTS) { const way = Math.sign(c.to - c.from); for (let t = c.from; way * (c.to - t) > 0; t += way * (.072 + .046 * R0())) { const on = c.at(t), S = c.end(t); on(S - .01); const X = W[0], Z = W[1], stay = R0() < .84; if (stay) on(S - .12); const q = .012 * (R0() - .5); inCut.push([X + (c.off ? 0 : q), Z + (c.off ? q : 0), stay ? [(W[0] - X) / .11 + (c.off ? .22 : .08) * (R0() - .5), (W[1] - Z) / .11 + (c.off ? .08 : .22) * (R0() - .5)] : null]); } }
+const pits = [...inCut, ...F.poisson(AREA, .0880, R0).filter(p => inCut.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > .080))].map(([x, z, on], i) => { const an = 2.4 * na(x * 2.3, 7, z * 2.3) + 1.6 * (R0() - .5), q = R0(), a = q < .55 ? .002 + .005 * R0() : .007 + .016 * R0(); return { x: x + .010 * (R0() - .5), z: z + .010 * (R0() - .5), i, cx: Math.cos(an), cz: Math.sin(an), a, w: .0056 + .0040 * R0(), deep: .090 + .036 * R0() + .4 * a, lx: on ? on[0] : .24 * (R0() - .5), lz: on ? on[1] : .24 * (R0() - .5), k: 2 + Math.floor(R0() * 3), f: R0() * TAU, sq: .10 + .16 * R0(), cut: !!on || i < inCut.length }; });
 const PC = .06, pitAt = new Map(), key2 = (i, j) => i * 4096 + j; for (const p of pits) { const R = Math.ceil((p.a + p.w + .058) / PC); for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { const k = key2(Math.floor(p.x / PC) + a + 99, Math.floor(p.z / PC) + b + 99); (pitAt.get(k) || pitAt.set(k, []).get(k)).push(p); } }
-// how far a place is from the nearest pit's hollow (minus: in it)
+// how far a place is from the nearest pit's hollow (minus: in it); PG.f: how far down that pit it lies (1: its floor)
+const PG = { f: 0 };
 function pitGap(X, y, Z, S, wide = 0) {
-  const l = pitAt.get(key2(Math.floor(X / PC) + 99, Math.floor(Z / PC) + 99)); let d = 1; if (!l) return d;
+  const l = pitAt.get(key2(Math.floor(X / PC) + 99, Math.floor(Z / PC) + 99)); let d = 1; PG.f = 0; if (!l) return d;
   for (const p of l) {
-    const q = S - y, f = clamp(q / p.deep, -.3, 1), dx = X - p.x - p.lx * q, dz = Z - p.z - p.lz * q, a = p.a * (1 - .62 * Math.max(0, f)), u0 = dx * p.cx + dz * p.cz, v = dz * p.cx - dx * p.cz, u = u0 - clamp(u0, -a, a), h = Math.hypot(u, v), an = Math.atan2(v, u), fl = Math.max(0, .24 - f);
-    const r = (p.w + wide) * (1 - .30 * Math.max(0, f)) * (1 + p.sq * Math.sin(p.k * an + p.f + 5 * f)) + .22 * fl * fl, under = q - p.deep, e = under > 0 ? Math.hypot(h, under) - r : h - r; if (e < d) d = e;
+    const q = S - y, f = clamp(q / p.deep, -.3, 1), dx = X - p.x - p.lx * q, dz = Z - p.z - p.lz * q, a = p.a * (1 - .62 * Math.max(0, f)), u0 = dx * p.cx + dz * p.cz, v = dz * p.cx - dx * p.cz, u = u0 - clamp(u0, -a, a), h = Math.hypot(u, v), an = Math.atan2(v, u), fl = Math.max(0, .36 - f);
+    const r = (p.w + wide) * (1 - .52 * Math.max(0, f)) * (1 + p.sq * Math.sin(p.k * an + p.f + 5 * f)) + (.105 + 9 * wide) * fl * fl, under = q - p.deep, e = under > 0 ? Math.hypot(h, under) - r : h - r; if (e < d) { d = e; PG.f = q / p.deep; }
   }
   return d;
 }
 const surf = { S: 0, X: 0, Z: 0 };
 // how deep a place lies under the inner surface, pits and all (minus: in the hollow of the stomach)
-function depthOf(x, y, z) { const [X, Z] = straight(x, y, z), S = top(x, z); surf.S = S; surf.X = X; surf.Z = Z; const a = (S - y) * .93, g = pitGap(X, y, Z, S, .0018 * smooth(-.010, -.040, z)); return a > .26 ? Math.min(a, g) : smin(a, g, .026); }   // (behind the cut the mouths stand a little wider open: seen from above, they are what makes it a stomach)
+function depthOf(x, y, z) { const [X, Z] = straight(x, y, z), S = top(x, z); surf.S = S; surf.X = X; surf.Z = Z; const a = (S - y) * .93, g = pitGap(X, y, Z, S, .0040 * smooth(-.010, -.050, z)); return a > .26 ? Math.min(a, g) : smin(a, g, .021); }   // (behind the cut the mouths stand a little wider open: seen from above, they are what makes it a stomach)
 
 // the glands: from the bottom of a pit down to the thin muscle, close-packed, coiled and forked at the foot
 const SEG = []; let nGland = 0; const glands = [];
 {
-  const feet = F.poisson(AREA, .0285, R0), use = new Map();
-  for (const [x, z] of feet) {
-    let best = null, bd = 9; for (const p of pits) { const u = (x - p.x) * p.cx + (z - p.z) * p.cz, d = Math.hypot(x - p.x - clamp(u, -p.a, p.a) * p.cx, z - p.z - clamp(u, -p.a, p.a) * p.cz) + .006 * (use.get(p) || 0); if (d < bd) { bd = d; best = p; } } use.set(best, (use.get(best) || 0) + 1);
-    glands.push({ id: nGland++, x, z, r: .0158 + .0050 * R0(), f1: R0() * TAU, f2: R0() * TAU, end: .010 + .040 * R0() * R0(), split: R0(), pit: best, w1: 9 + 8 * R0(), coil: .008 + .010 * R0(), start: .10 * R0() * R0() });
+  // (a row of them stands in the cut, side by side)
+  const row = []; for (const c of CUTS) { const way = Math.sign(c.to - c.from); for (let t = c.from - .04 * way; way * (c.to + .04 * way - t) > 0; t += way * (.0325 + .0075 * R0())) { const on = c.at(t); on(c.low(t) + .15); if (row.every(q => Math.hypot(W[0] - q[0], W[1] - q[1]) > .024)) row.push([W[0], W[1], { on, off: c.off }]); } }
+  const feet = [...row, ...F.poisson(AREA, .0335, R0).filter(p => row.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > .0300))], use = new Map();
+  for (const [x, z, cut] of feet) {
+    let best = null, bd = 9; for (const p of pits) { if (cut !== undefined && !p.cut) continue; const u = (x - p.x) * p.cx + (z - p.z) * p.cz, d = Math.hypot(x - p.x - clamp(u, -p.a, p.a) * p.cx, z - p.z - clamp(u, -p.a, p.a) * p.cz) + .006 * (use.get(p) || 0); if (d < bd) { bd = d; best = p; } } use.set(best, (use.get(best) || 0) + 1);
+    glands.push({ id: nGland++, x, z, cut, wz: .0035 + .0085 * R0(), r: .0186 + .0036 * R0(), f1: R0() * TAU, f2: R0() * TAU, end: .017 + .034 * R0() * R0(), split: R0(), pit: best, w1: 9 + 8 * R0(), coil: .003 + .007 * R0() });
   }
   for (const g of glands) {
-    const p = g.pit, S = top(p.x, p.z), y0 = S - p.deep + .006, y1 = mmTop(g.x, g.z) + g.end, u = clamp((g.x - p.x) * p.cx + (g.z - p.z) * p.cz, -.38 * p.a, .38 * p.a), bx = p.x + p.lx * p.deep + u * p.cx, bz = p.z + p.lz * p.deep + u * p.cz, n = Math.max(8, Math.round((y0 - y1) / .0095)); let a = null;
+    // out of the pit's floor, apart, and then straight down; the last bit of the foot is thicker and a little curled
+    const p = g.pit, S = top(p.x, p.z), y0 = S - p.deep + .006, y1 = mmTop(g.x, g.z) + g.end, dx = g.x - p.x - p.lx * p.deep, dz = g.z - p.z - p.lz * p.deep, u = clamp(dx * p.cx + dz * p.cz, -.5 * p.a, .5 * p.a), away = .0030 / (Math.hypot(dx, dz) + .006), bx = p.x + p.lx * p.deep + u * p.cx + dx * away, bz = p.z + p.lz * p.deep + u * p.cz + dz * away, n = Math.max(8, Math.round((y0 - y1) / .0095)); let a = null;
     for (let i = 0; i <= n; i++) {
-      const s = i / n, e = smooth(0, .20, s), w = smooth(.52, .92, s), ph = g.f1 + s * g.w1 + 12 * Math.max(0, s - .52), c = { x: mix(bx, g.x, e) + .0040 * Math.sin(g.f1 + s * g.w1) * e + g.coil * w * Math.cos(ph), y: mix(y0, y1, s) + .006 * w * Math.sin(ph * 1.7), z: mix(bz, g.z, e) + .0040 * Math.sin(g.f2 + s * g.w1) * e + g.coil * 1.2 * w * Math.sin(ph), s, r: g.r * (.80 + .18 * smooth(.02, .24, s) + .16 * w) * (1 + .13 * Math.sin(g.f2 * 3 + s * 29)) };
+      const s = i / n, e = smooth(-.02, .20, s), w = smooth(.78, .98, s), ph = g.f1 + s * g.w1 + 9 * Math.max(0, s - .78), c = { x: mix(bx, g.x, e) + .0026 * Math.sin(g.f1 + s * g.w1) * e + g.coil * w * Math.cos(ph), y: mix(y0, y1, s), z: 0, s, r: g.r * (.70 + .30 * smooth(.02, .20, s) + .13 * w) * (1 + .07 * Math.sin(g.f2 * 3 + s * 26)) };
+      const Zc = g.cut === undefined ? g.z + .0026 * Math.sin(g.f2 + s * g.w1) : g.cut.on(c.y)[g.cut.off] + g.wz * Math.sin(g.f2 + s * 7); if (g.cut && !g.cut.off) { c.x = mix(bx, Zc, e) + g.coil * w * Math.cos(ph); c.z = mix(bz, g.z, e); } else c.z = mix(bz, Zc, e) + g.coil * w * Math.sin(ph);   // (those of the row keep to the cut, a little before it or behind)
       if (a) SEG.push([g.id, a, c]); a = c;
     }
-    // most feet fork
-    if (g.split < .60) for (const m of g.split < .22 ? [0, 1] : [0]) { const s0 = .70 + .12 * m, y = mix(y0, y1, s0), q = g.f1 + 2.4 * m, A = { x: g.x, y, z: g.z, s: s0, r: g.r * .9 }, B = { x: g.x + .019 * Math.cos(q), y: y - .030, z: g.z + .019 * Math.sin(q), s: .85, r: g.r * .98 }, C = { x: g.x + .027 * Math.cos(q + .5), y: Math.max(y1, y - .080) + .012 * R0(), z: g.z + .027 * Math.sin(q + .5), s: 1, r: g.r * 1.06 }; SEG.push([g.id, A, B], [g.id, B, C]); }
+    // some fork near the foot
+    if (g.split < .30) for (const m of [0]) { const s0 = .66 + .14 * g.split / .30, y = mix(y0, y1, s0), q = g.f1 + 2.4 * m, A = { x: g.x, y, z: g.z, s: s0, r: g.r * .9 }, B = { x: g.x + .019 * Math.cos(q), y: y - .030, z: g.z + .019 * Math.sin(q), s: .85, r: g.r * .98 }, C = { x: g.x + .027 * Math.cos(q + .5), y: Math.max(y1, y - .080) + .012 * R0(), z: g.z + .027 * Math.sin(q + .5), s: 1, r: g.r * 1.06 }; SEG.push([g.id, A, B], [g.id, B, C]); }
   }
 }
 const GC = .022, NG = [98, 42, 64], GO = [-1.08, -.18, -1.06], bins = Array.from({ length: NG[0] * NG[1] * NG[2] }, () => null);
@@ -98,7 +106,7 @@ function glandAt(X, y, Z) {
     const dx = ax - t * bx, dy = ay - t * by, dz = az - t * bz, r = SA[o + 3] + t * SA[o + 7], d = Math.sqrt(dx * dx + dy * dy + dz * dz) - r, id = SI[i];
     if (d < G.d) { if (id !== G.id) { G.d2 = G.d; G.id2 = G.id; } G.d = d; G.id = id; G.s = SA[o + 8] + t * SS[i]; G.r = r; } else if (id !== G.id && d < G.d2) { G.d2 = d; G.id2 = id; }
   }
-  G.e = Math.max(G.d, .5 * (G.d - G.d2) + .0006 + .0026 * smooth(-.2, .75, nb(X * 21, y * 13, Z * 21))); return G;   // (here close, there a seam of loose tissue between)
+  G.e = Math.max(G.d, .5 * (G.d - G.d2) + (.0005 + .0024 * smooth(-.1, .75, nb(X * 21, y * 9, Z * 21))) * smooth(.02, .16, G.s)); return G;   // (here close, there a seam of loose tissue between)
 }
 
 // the vessels, in the tissue as it lies. A tube: points [x, y, z, radius of the hollow], its wall's thickness, flat: how much lower than
@@ -138,10 +146,8 @@ function bundle(a, b, along, w, h, seed) {
   for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const n = hash2(i + p, j + q, seed), m = hash2(i + p, j + q, seed + 9), dx = i + p + .5 + .95 * (n - .5) - u, dy = j + q + .5 + .95 * (m - .5) - v, d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; B.id = n; } else if (d < d2) d2 = d; }
   B.gap = Math.sqrt(d2) - Math.sqrt(d1); return B;
 }
-const ringB = (x, y, z) => bundle(x, y - subLow(x, z), z, .100, .056, 5), longB = (x, y, z) => bundle(z, y - ringLow(x, z), x, .050, .036, 23);
+const ringB = (x, y, z) => bundle(x, y - ringLow(x, z), z, .088, .046, 5), longB = (x, y, z) => bundle(z, y - ringLow(x, z), x, .050, .036, 23);
 
-// at the left end, behind the cut face, the tissue is taken away down to the muscle, so that its vessels stand free
-const alcove = (x, y, z) => { const a = smooth(-.055, -.215, z + .022 * nb(y * 6, 3, 1)); if (a <= 0) return 0; const up = smooth(-.008, .062, y - subLow(x, z)); return a * up * (.158 + .030 * na(y * 5, z * 6, 11) + .016 * nb(y * 17, z * 15, 5)) * (1 - .22 * smooth(-.56, -.68, z)); };
 // the block itself: plus inside, minus outside, about true near its skin. core: without the two flat cuts, front and back
 function core(x, y, z) {
   let t = depthOf(x, y, z); const X = surf.X, Z = surf.Z; if (z < -.055 && x < .79 && x > -.66) t = Math.max(t, surf.S - y - .092);   // (a pit's foot nobody can see into is left solid)
@@ -151,7 +157,7 @@ function core(x, y, z) {
   if (l < .16) {
     const m0 = mmTop(x, z), m1 = mmLow(x, z), s1 = subLow(x, z), r1 = ringLow(x, z), k = lft ? 1 : .85, edge = smooth(-.004, -.030, z);
     if (y > m0 - .008) {   // glands stand out, half round, where the cut went between them
-      const a = smooth(m0 - .008, m0 + .006, y) * smooth(.012, .05, t) * (.25 + .75 * edge), rec = .024 * k * a; q = l - rec;
+      const a = smooth(m0 - .008, m0 + .006, y) * smooth(.012, .05, t) * (.25 + .75 * edge), rec = (lft ? .015 : .020) * k * a; q = l - rec;
       if (a > 0) { glandAt(X, y, Z); const g = -G.d; q = smax(q, Math.min(g, l + .012 - .012 * a + .002), .006); }
     } else if (y > m1) q = l + .006 * edge - .004 * nb(z * 30, 3, x * 9);
     else if (y > s1 - .006) { const a = edge * smooth(-D + .01, -D + .05, z) * smooth(s1 - .006, s1 + .02, y) * smooth(m1, m1 - .015, y); q = l - mix(.008, lft ? .020 : .034, a) - .013 * a * nb(y * 24, z * 15, 3) - .011 * a * nd(y * 60, z * 9, 3); }
@@ -173,6 +179,8 @@ const KIND = ['surface', 'parietal', 'chief', 'neck', 'immune', 'fibroblast', 'v
 const RG = { OUT: 0, SURF: 1, GLAND: 2, LP: 3, MM: 4, SUB: 5, RING: 6, LONG: 7, COAT: 8, WALL: 9, LUMEN: 10, NERVE: 11 };
 // one small lymph follicle at the glands' feet: they give way to it, and its edge is lost among them
 const knot = { x: .535, y: .040, z: -.012, a: .058, b: .038 }, inKnot = (x, y, z) => { const a = (x - knot.x + .012 * na(y * 30, 5, 1)) / knot.a, b = (y - mmTop(x, z) - knot.y) / knot.b, c = (z - knot.z) / knot.a; return 1 - Math.sqrt(a * a + b * b + c * c) + .22 * na(x * 24, y * 24, z * 24) + .14 * nb(x * 60, y * 60, z * 60); };
+// a bundle of the ring layer: the way its fibres run across the cut, how long they look in it, how thick they are; the long layer's fine tears
+const aslant = id => { const h = hash2(id, 3, 9), an = 1.1 * (hash2(id, 4, 9) - .5); return [Math.cos(an), Math.sin(an), 1.25 + 5 * h * h, .0034 * (.85 + .5 * hash2(id, 5, 9))]; }, rent = (X, Y) => smooth(.66, .95, nb(X * 9, Y * 110, 12) + .4 * nc(X * 24, Y * 170, 12));
 const nerves = [[-.255, .010, .050], [.445, .012, .066]];
 const at4 = { r: 0, id: 0, e: 0, l: 1, s: 0, k: 0 };
 // what lies at a place: r its kind, id which gland or vessel, e how deep in it, l how far from its own hollow, s how far down
@@ -182,9 +190,11 @@ function what(x, y, z) {
   if (v && vd < 0 && t > HB) { o.id = v.i + 1; o.s = Q.s; if (Q.d < 0 && !v.hollow) { o.r = RG.LUMEN; o.e = -Q.d; } else { o.r = RG.WALL; o.e = Math.max(Q.d, .0004); o.l = v.wall - Q.d; o.k = v.wall; } return o; }
   const m0 = mmTop(x, z);
   if (y > m0) {
-    if (t < HB) { o.r = RG.SURF; o.k = clamp((surf.S - y) / .1); return o; }
+    // (the lining's cells are lower down in the pits; at the floor it gives way to the glands that open there)
+    const f = PG.f, hb = HB * (1 - .34 * smooth(.15, .9, f)); let into = false;
+    if (t < hb) { if (f > .5 && f < 1.5) { glandAt(X, y, Z); into = G.d < -.026 * (1 - smooth(.66, 1.0, f)) && G.e < -.0002; } if (!into) { o.r = RG.SURF; o.e = t * HB / hb; o.k = clamp((surf.S - y) / .1); return o; } }
     const kn = Math.abs(x - knot.x) < .1 ? inKnot(x, y, z) : -1; if (kn > 0) { o.r = RG.LP; o.id = 60001; o.e = Math.min(.009, .05 * kn + .0010); o.l = 1; o.s = kn; o.k = v ? vd : 1; return o; }
-    glandAt(X, y, Z); o.id = G.id + 1; o.s = G.s;
+    if (!into) glandAt(X, y, Z); o.id = G.id + 1; o.s = G.s;
     if (G.e < 0) { o.r = RG.GLAND; o.e = -G.e; o.l = G.d + G.r; o.k = G.r; } else { o.r = RG.LP; o.e = G.e; o.l = t - HB; o.k = v ? vd : 1; }
     return o;
   }
@@ -199,16 +209,13 @@ function what(x, y, z) {
 }
 const rows = (pl, j0, j1) => {   // what lies at every point of some rows of a face
   const w = pl.w, n = w * (j1 - j0), P = [0, 0, 0], o = { RGN: new Uint8Array(n), ID: new Uint16Array(n), E: new Float32Array(n), L: new Float32Array(n), S: new Float32Array(n), KK: new Float32Array(n) };
-  for (let j = j0, i = 0; j < j1; j++) for (let q = 0; q < w; q++, i++) { if (!pl.at(q, j, P)) continue; const v = what(P[0], P[1], P[2]); o.RGN[i] = v.r; o.ID[i] = v.id; o.E[i] = v.e; o.L[i] = v.l; o.S[i] = v.s; o.KK[i] = v.k; } return o;
+  for (let j = j0, i = 0; j < j1; j++) for (let q = 0; q < w; q++, i++) { if (!pl.at(q, j, P)) continue; const v = what(P[0], P[1], P[2]); if (pl.axis === 1 && (v.r === RG.GLAND || v.r === RG.LP) && P[1] > mmTop(P[0], P[2]) + .12) { v.r = RG.SURF; v.e = .0004; v.k = 1; } o.RGN[i] = v.r; o.ID[i] = v.id; o.E[i] = v.e; o.L[i] = v.l; o.S[i] = v.s; o.KK[i] = v.k; } return o;
 };
 async function regions(pl) {
   const N = pl.w * pl.h; if (pl.axis !== 2 || N < 3e5) return rows(pl, 0, pl.h);
   const J = 3, out = { RGN: new Uint8Array(N), ID: new Uint16Array(N), E: new Float32Array(N), L: new Float32Array(N), S: new Float32Array(N), KK: new Float32Array(N) };
   await Promise.all(Array.from({ length: J }, (_, k) => new Promise((ok, no) => { const a = Math.round(pl.h * k / J), b = Math.round(pl.h * (k + 1) / J), W1 = new Worker(ME, { workerData: { argv, face: pl.name, over: pl.over, crop: pl.crop, a, b } }); W1.on('message', m => { for (const e in out) out[e].set(m[e], a * pl.w); ok(); }); W1.on('error', no); }))); return out;
 }
-// a net of fine vessels under the inner surface: the seams between the places nearest to each of a set of points, 0 to 1
-const NETP = F.poisson([0, 0, 1.9, .8], .034, rng(212)), NETG = new Map(); NETP.forEach(p => { const k = Math.floor(p[0] / .04) * 99 + Math.floor(p[1] / .04); (NETG.get(k) || NETG.set(k, []).get(k)).push(p); });
-function netAt(x, y) { const X = x + .006 * na(x * 34, y * 34, 6), Y = y + .006 * nb(x * 34, y * 34, 6), a = Math.floor(X / .04), b = Math.floor(Y / .04); let d1 = 9, d2 = 9; for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const p of NETG.get(i * 99 + j) || []) { const d = Math.hypot(p[0] - X, p[1] - Y); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return smooth(.0052, .0010, d2 - d1) * smooth(-.5, .3, nb(x * 9, y * 9, 2)); }
 // pl: { w, h, res (points a unit), at(i, j, out) -> place (false: nothing there), axis: the way it faces (0 x, 1 y, 2 z), seed }
 async function paint(pl) {
   const { w, h, res, axis } = pl, N = w * h, r = rng(pl.seed), px = 1 / res, U2 = px * px, u = v => v * res, P = [0, 0, 0], { RGN, ID, E, L, S, KK } = await regions(pl);
@@ -259,21 +266,25 @@ async function paint(pl) {
   // throw(kind of place, tries a square unit, fn(pixel) -> cell or null)
   const toss = (g, dens, fn) => { if (!area[g]) return; const l = list(g), n = Math.round(area[g] * U2 * dens); for (let k = 0; k < n; k++) { const i = l[Math.floor(r() * l.length)], x = i % w + r(), y = Math.floor(i / w) + r(), c = fn(i, x, y); if (c && free(x, y, c.d)) { c.x = x; c.y = y; c.reg = g; c.id = ID[i]; c.q = r(); add(c); } } };
   toss(RG.SURF, 1.3e6, (i, x, y) => { if (axis === 1) return { d: u(.0062 + .0014 * r()), k: 0, a: 1, b: 0, ra: u(.0017), rb: u(.0016), dark: .30 }; const t = E[i] / HB; if (t < .62 || t > .90) return null; const [a, b] = dirAt(x, y), k = .25 * (r() - .5); return { d: u(.0044 + .0008 * r()), k: 0, a: -b + k * a, b: a + k * b, ra: u(.0030 + .0011 * r()), rb: u(.0015 + .0005 * r()), dark: .95 + .3 * r() }; });
-  const kindOf = s => { const c = smooth(.50, .74, s), n = 1 - smooth(.02, .20, s), v = r(); return v < n * .8 ? 3 : v < .996 ? (s > .30 - .14 * r() ? 2 : 3) : 4; };
-  // the parietal cells first: large, round, bulging out of the gland's side
-  for (const pass of [0, 1]) toss(RG.GLAND, 3.2e5, (i, x, y) => { const s = S[i], m = smooth(.0, .10, s) * (1.0 - .93 * smooth(.40, .74, s)) * clamp(.86 + .35 * M3[i]); if (hash2(Math.floor(x / u(.0150)), Math.floor(y / u(.0150)), 41) > m || E[i] < .0022 || L[i] < .0056 || (pass && r() < .4)) return null; const R = u(.0064 + .0021 * r()), n = u(.0024 + .0005 * r()); return { d: u(.0112 + .0016 * r()), k: 1, a: 1, b: 0, ra: n * (1 + .14 * r()), rb: n, dark: .85 + .2 * r(), big: 1, R, two: r() < .07 }; });
-  for (const pass of [0, 1]) toss(RG.GLAND, 6e5, (i, x, y) => { const b = E[i], k = kindOf(S[i]); if (L[i] < .0042) return null;
-    if (k === 4) return { d: u(.0085), k, a: 1, b: 0, ra: u(.0019), rb: u(.0018), dark: 1.2 };
-    if (!pass && (b < .0021 || b > .0045)) return null; if (pass && b < .0034) return null; const [a, c] = dirAt(x, y), s = u(.0019 + .0006 * r()); return { d: u(.0068 + .0016 * r()), k, a, b: c, ra: s * (1.1 + .25 * r()), rb: s * (.86 + .12 * r()), dark: .92 + .32 * r() }; });
+  const kindOf = s => { const v = r(); return v < .9992 ? (s > .40 - .14 * r() ? 2 : 3) : 4; };
+  // the parietal cells first: large, round, pink, bulging out of the gland's side, from just under the pits to two thirds of the way down, a few beyond
+  for (const pass of [0, 1, 2]) toss(RG.GLAND, 3.2e5, (i, x, y) => { const s = S[i], q = s + .20 * (hash2(ID[i], 11, 3) - .5) + .10 * na(x * px * 21, y * px * 21, 8), m = smooth(.03, .13, s) * (1.0 - .92 * smooth(.40, .82, q)) * clamp(.92 + .30 * M3[i]); if (hash2(Math.floor(x / u(.0165)), Math.floor(y / u(.0165)), 41) > m || E[i] < .0034 || L[i] < .0066) return null; const R = u((pass > 1 ? .0064 : .0076) + .0022 * r()), n = u(.0025 + .0005 * r()); return { d: u((pass > 1 ? .0120 : .0138) + .0018 * r()), k: 1, a: 1, b: 0, ra: n * (1 + .14 * r()), rb: n, dark: .85 + .2 * r(), big: 1, R, two: r() < .06 }; });
+  // the others stand in one row along the gland's side, their nuclei at its edge (where the cut only grazes a gland it shows them all over)
+  for (const pass of [0, 1]) toss(RG.GLAND, 6e5, (i, x, y) => { const b = E[i], k = kindOf(S[i]), graze = L[i] > .0120 && b > .0034; if (L[i] < .0060) return null;
+    if (k === 4) return pass ? null : { d: u(.0085), k, a: 1, b: 0, ra: u(.0019), rb: u(.0018), dark: 1.2 };
+    if (!pass && (b < .0021 || b > .0046)) return null; if (pass && !graze) return null; const [a, c] = dirAt(x, y), s = u(.0019 + .0006 * r()); return { d: u(.0066 + .0016 * r()), k, a, b: c, ra: s * (1.1 + .25 * r()), rb: s * (.86 + .12 * r()), dark: .92 + .32 * r() }; });
   const herd = (x, y, k, f) => smooth(-.35, .55, na(x / res * f, y / res * f, k) + .5 * nb(x / res * f * 2.6, y / res * f * 2.6, k));   // (cells of the loose tissue keep company)
   toss(RG.LP, 1.75e5, (i, x, y) => {
     if (ID[i] === 60001) { const f = r() * 6, pale = smooth(.42, .62, S[i]); if (r() < .55 * pale) return null; return { d: u(.0038 + .0016 * r() + .0016 * pale), k: 4, a: Math.cos(f), b: Math.sin(f), ra: u(.0019 + .0007 * r() + .0004 * pale), rb: u(.0017 + .0004 * r()), dark: 1.15 - .45 * pale + .2 * r() }; }
-    if (E[i] < .0008) return null; const hi = smooth(.40, .06, S[i]), foot = smooth(.90, 1, S[i]), v = r(), [a, b] = dirAt(x, y), crowd = herd(x, y, 4, 17); if (r() > .14 + .86 * crowd * (.62 + .38 * Math.max(hi, foot))) return null;
-    if (v < .26 + .40 * hi) return E[i] > .0014 || r() < .4 ? { d: u(.0043 + .0048 * r()), k: 4, a, b, ra: u(.0018 + .0005 * r()), rb: u(.0016 + .0002 * r()), dark: 1.15 + .25 * r() } : null;
-    if (v < .86) return r() < .35 * hi ? null : { d: u(.0074 + .007 * r()), k: 5, a, b, ra: u(.0036 + .0016 * r()), rb: u(.00105 + .0005 * r()), dark: 1.05 }; return { d: u(.0085), k: 6, a, b, ra: u(.0036), rb: u(.0010), dark: 1.15 }; });
+    if (E[i] < .0008) return null; const hi = smooth(.40, .06, S[i]), foot = smooth(.90, 1, S[i]), v = r(), [a, b] = dirAt(x, y), crowd = herd(x, y, 4, 17); if (r() > .10 + .62 * crowd * (.62 + .38 * Math.max(hi, foot))) return null;
+    if (v < .035 + .035 * hi) return E[i] > .0014 || r() < .4 ? { d: u(.0043 + .0048 * r()), k: 4, a, b, ra: u(.0018 + .0005 * r()), rb: u(.0016 + .0002 * r()), dark: 1.15 + .25 * r() } : null;
+    if (v < .86) return r() < .35 * hi ? null : { d: u(.0074 + .007 * r()), k: 5, a, b, ra: u(.0036 + .0016 * r()), rb: u(.00115 + .0006 * r()), dark: .92 }; return { d: u(.0085), k: 6, a, b, ra: u(.0036), rb: u(.0010), dark: 1.15 }; });
   toss(RG.MM, 3e5, (i, x, y) => { if (E[i] < .002) return null; const [a, b] = dirAt(x, y); return { d: u(.0115 + .006 * r()), k: r() < .93 ? 7 : 4, a, b, ra: u(.0044 + .0022 * r()), rb: u(.0011 + .0004 * r()), dark: 1.0 }; });
-  toss(RG.SUB, 2.5e4, (i, x, y) => { if (E[i] < .002) return null; const [a, b] = dirAt(x, y), v = r(), near = smooth(.030, .008, KK[i]); if (holes(i) > .30 || r() > .10 + .62 * herd(x, y, 9, 9) ** 2 + .7 * near) return null; if (v < .14 + .30 * near) return { d: u(.0052 + .006 * r()), k: 4, a, b, ra: u(.0020 + .0004 * r()), rb: u(.0018), dark: 1.2 }; return { d: u(.0085 + .012 * r()), k: 5, a, b, ra: u(.0040 + .0024 * r()), rb: u(.0009 + .0006 * r()), dark: 1.0 }; });
-  for (const g of [RG.RING, RG.LONG]) toss(g, 4.4e4, (i, x, y) => { if (E[i] < (across(g) ? .10 : .07)) return r() < .10 ? { d: u(.011), k: r() < .4 ? 4 : 5, a: dirAt(x, y)[0], b: dirAt(x, y)[1], ra: u(.0032), rb: u(.0012), dark: 1.1 } : null; const [a, b] = dirAt(x, y); if (r() > .16 + .84 * herd(x, y, g, 9)) return null; return across(g) ? { d: u(.0085 + .010 * r()), k: 7, a: 1, b: .3, ra: u(.0014 + .0009 * r()), rb: u(.0013 + .0004 * r()), dark: .85 + .3 * r() } : { d: u(.0100 + .012 * r()), k: 7, a, b, ra: u(.0056 + .0026 * r()), rb: u(.0011 + .0004 * r()), dark: .95 + .2 * r() }; });
+  toss(RG.SUB, 2.5e4, (i, x, y) => { if (E[i] < .002) return null; const [a, b] = dirAt(x, y), v = r(), near = smooth(.030, .008, KK[i]); if (holes(i) > .30 || r() > .10 + .62 * herd(x, y, 9, 9) ** 2 + .7 * near) return null; if (v < .025 + .08 * near) return { d: u(.0052 + .006 * r()), k: 4, a, b, ra: u(.0020 + .0004 * r()), rb: u(.0018), dark: 1.2 }; return { d: u(.0085 + .012 * r()), k: 5, a, b, ra: u(.0040 + .0024 * r()), rb: u(.0009 + .0006 * r()), dark: 1.0 }; });
+  for (const g of [RG.RING, RG.LONG]) toss(g, 4.4e4, (i, x, y) => {
+    const o = across(g); if (!o && rent(x * px, y * px) > .1) return null; if (E[i] < (o ? .12 : .07)) return r() < .12 ? { d: u(.013), k: r() < .12 ? 4 : 5, a: dirAt(x, y)[0], b: dirAt(x, y)[1], ra: u(.0034), rb: u(.0011), dark: 1.05 } : null; if (r() > .12 + .70 * herd(x, y, g, 9)) return null;
+    if (o) { const [a, b, sk] = aslant(ID[i]), l = .0013 + .0011 * (sk - 1) * (.6 + .6 * r()); return { d: u(.0120 + .012 * r()), k: 7, a, b, ra: u(l), rb: u(.0011 + .0003 * r()), dark: .85 + .3 * r() }; }
+    const [a, b] = dirAt(x, y); return { d: u(.0100 + .012 * r()), k: 7, a, b, ra: u(.0056 + .0026 * r()), rb: u(.0011 + .0004 * r()), dark: .95 + .2 * r() }; });
   toss(RG.COAT, 2e5, (i, x, y) => { const [a, b] = dirAt(x, y); return { d: u(.012 + .02 * r()), k: 5, a, b, ra: u(.0044), rb: u(.0010), dark: 1.0 }; });
   toss(RG.NERVE, 2e5, (i, x, y) => { if (E[i] < .12) return null; const big = r() < .25 && E[i] > .35, [a, b] = dirAt(x, y); return big ? { d: u(.0135), k: 5, a: 1, b: 0, ra: u(.0031), rb: u(.0028), dark: .7, big: 2 } : { d: u(.0074), k: 5, a, b, ra: u(.0030), rb: u(.0012), dark: 1.0 }; });
   toss(RG.WALL, 3e6, (i, x, y) => { const [a, b] = dirAt(x, y), wl = KK[i]; if (E[i] < Math.min(.0019, wl * .6)) return { d: u(.0085 + .003 * r()), k: 6, a, b, ra: u(.0036 + .001 * r()), rb: u(.00095), dark: 1.25 }; if (wl < .004 || L[i] < .0014) return null; return { d: u(.0085), k: 7, a, b, ra: u(.0036 + .001 * r()), rb: u(.00105), dark: 1.05 }; });
@@ -310,27 +321,28 @@ async function paint(pl) {
   for (let j = 0, i = 0; j < h; j++) for (let q = 0; q < w; q++, i++) {
     const g = RGN[i]; if (!g) { RGB[3 * i] = OD.glass[0]; RGB[3 * i + 1] = OD.glass[1]; RGB[3 * i + 2] = OD.glass[2]; continue; }
     const X = q * px, Y = j * px, uneven = 1 + .09 * na(X * 3.1, Y * 3.1, un) + .07 * nb(X * 9, Y * 9, un), m1 = M1[i], m2 = M2[i], m3 = M3[i]; acc[0] = acc[1] = acc[2] = 0; let nk = 1;
-    if (PA[i] >= 0) { const c = C[PA[i]], e = PE[i] / res; put(OD.pink, (.78 + .46 * c.q + .11 * m1 + .10 * m2) * (.93 + .30 * smooth(.0011, .0002, e))); put(OD.purple, .16 * (1 - c.q) + .05 * m2); }
-    else if (g === RG.SURF && axis === 1) { const c = NEAR[i] < 0 ? .5 : C[NEAR[i]].q, dp = KK[i]; put(OD.mucin, .46 + .30 * c + .08 * m2); put(OD.foot, .15 * smooth(u(.0012), 0, GAP[i]) + .22 * dp * dp); put(OD.blood, .13 + .42 * netAt(X, Y) * (1 - .6 * dp) + .10 * m3 * .5 + .34 * dp + .10 * na(X * 6, Y * 6, 5)); }
+    if (PA[i] >= 0) { const c = C[PA[i]], e = PE[i] / res; put(OD.pink, (.70 + .40 * c.q + .10 * m1 + .10 * m2) * (.92 + .34 * smooth(.0011, .0002, e))); put(OD.purple, .10 * (1 - c.q) + .04 * m2); }
+    else if (g === RG.SURF && axis === 1) { const c = NEAR[i] < 0 ? .5 : C[NEAR[i]].q, dp = smooth(.02, .75, KK[i]); put(OD.mucin, .50 + .16 * c + .06 * m2 + .22 * dp); put(OD.foot, .05 * smooth(u(.0012), 0, GAP[i]) + .10 * dp * dp); put(OD.blood, .11 + .07 * na(X * 6, Y * 6, 5) + .05 * m3 + .36 * dp); }
     else if (g === RG.SURF) {
       const t = E[i] / HB, c = NEAR[i] < 0 ? .5 : C[NEAR[i]].q, side = smooth(u(.0013), 0, GAP[i]), cup = 1 - smooth(.50, .72, t);
       put(OD.mucin, cup * (.92 + .30 * c + .13 * m1 + .22 * m2) * (.84 + .30 * t)); put(OD.neck, .34 * side * cup); put(OD.neck, .55 * smooth(.09, .02, t)); put(OD.foot, (1 - cup) * (.62 + .10 * m2)); put(OD.fibre, .4 * smooth(.92, 1, t));
     } else if (g === RG.GLAND) {
-      const c = NEAR[i] < 0 ? null : C[NEAR[i]], k = c ? c.k : 3, v = c ? c.q : .5, b = E[i], gp = GAP[i], open = hash2(ID[i], 7, 3), lum = open < .55 ? smooth(.0004, .0021 + .0012 * open, L[i] - .0007 - .0011 * nb(S[i] * 40, ID[i], 1) - .0003 * m2) : 1;
+      // (its fine hollow: open where it leaves the pit, then a slit here and there)
+      const c = NEAR[i] < 0 ? null : C[NEAR[i]], k = c ? c.k : S[i] < .36 ? 3 : 2, v = c ? c.q : .5, b = E[i], gp = GAP[i], wide = mix(.0042, .0016, smooth(.02, .22, S[i])) * (.80 + .85 * nb(S[i] * 26, ID[i], 1) * smooth(.04, .2, S[i])), lum = smooth(wide - .0005, wide + .0007, L[i] - .0003 * m2);
       if (k === 2 || k === 4) { const base = smooth(.0100, .0020, b); put(OD.purple, (.66 + .40 * base) * (.84 + .30 * v + .10 * m1 + .13 * m2 + .05 * m3)); put(OD.pale, .24 * (1 - base)); } else put(OD.neck, (.70 + .34 * v + .10 * m1 + .15 * m2) + .35 * smooth(.004, .001, b));
       const seam = smooth(u(.0011), 0, gp) * (.5 + .5 * smooth(-.6, .6, m3)); for (let a = 0; a < 3; a++) acc[a] *= (1 - .30 * seam) * (.10 + .90 * lum); put(OD.fibre, .30 * smooth(.0012, .0003, b)); nk = .3 + .7 * lum;
     } else if (g === RG.LP) {
       const inn = ID[i] === 60001, hi = smooth(.0070, .0105, E[i]) * smooth(.4, .1, S[i]), cleft = inn ? 1 : smooth(-.95, -.15, .55 * m2 + .55 * m3 + .9 * nb(X * 40, Y * 40, 8) + .35);
-      put(OD.loose, ((.56 + .55 * FB[i] + .07 * m1 + .12 * m2 + .10 * m3) * (inn ? .55 : cleft)) * (.85 + .25 * hi)); if (inn) put(OD.purple, .50 * smooth(0, .25, S[i]) * (1 - .55 * smooth(.42, .62, S[i])) + .08 * m2); else put(OD.neck, .22 * hi);
+      put(OD.loose, ((.56 + .55 * FB[i] + .07 * m1 + .12 * m2 + .10 * m3) * (inn ? .55 : mix(cleft, .75 + .25 * cleft, smooth(.10, .22, S[i])))) * (.85 + .25 * hi)); if (inn) put(OD.purple, .50 * smooth(0, .25, S[i]) * (1 - .55 * smooth(.42, .62, S[i])) + .08 * m2); else put(OD.neck, .22 * hi);
     } else if (g === RG.MM) put(OD.thin, (.34 + .72 * FB[i] + .05 * m1) * (.72 + .28 * smooth(0, .004, E[i])));
     else if (g === RG.SUB) { const f = FB[i]; put(OD.loose, .035 + .86 * f + .02 * m2); put(OD.fibre, .30 * smooth(.7, 1.6, f)); }
     else if (g === RG.RING || g === RG.LONG) {
-      const id = ID[i] / 60000, e = E[i], tone = g === RG.RING ? .70 + .56 * id : .80 + .36 * id, ink = g === RG.RING ? OD.ring : OD.muscle;
-      if (across(g)) {   // fibres cut across: a mesh of rounded polygons of many sizes; some bundles lie aslant
-        const sk = hash2(ID[i], 3, 9) > .74 ? 2.6 : 1, z0 = .0046 * (.85 + .5 * hash2(ID[i], 5, 9)), cx = X / z0 / sk + .5 * m3 * .2, cy = (Y + .3 * X * (sk > 1 ? 1 : 0)) / z0, a = Math.floor(cx), b = Math.floor(cy); let d1 = 9, d2 = 9, m = 0; for (let p = -1; p < 2; p++) for (let o = -1; o < 2; o++) { const f1 = hash2(a + p, b + o, 71), f2 = hash2(a + p, b + o, 72), ex = a + p + .5 + .95 * (f1 - .5) - cx, ey = b + o + .5 + .95 * (f2 - .5) - cy, d = ex * ex + ey * ey - .16 * hash2(a + p, b + o, 73); if (d < d1) { d2 = d1; d1 = d; m = f1; } else if (d < d2) d2 = d; }
-        const ed = smooth(.03, .40, d2 - d1), wide = smooth(-.3, .5, na(X * 9, Y * 13, 4) + .5 * nb(X * 30, Y * 30, 4)), sept = smooth(.012 + .05 * wide * wide, .055 + .20 * wide * wide, e);
-        put(ink, tone * (.62 + .42 * m + .08 * m1 + .05 * m2) * (.42 + .58 * ed) * sept); put(OD.loose, (1 - sept) * Math.max(0, .34 + .30 * m2 * (1 - .6 * wide)));
-      } else { const sept = smooth(.006, .045, e), split = smooth(.62, .92, nb(X * 7, Y * 30, 12) + .5 * nc(X * 19, Y * 70, 12)); put(ink, (tone * (.30 + .74 * FB[i]) + .04 * m1) * (.22 + .78 * sept) * (1 - .92 * split)); put(OD.loose, (1 - sept) * .30); }
+      const id = ID[i] / 60000, e = E[i], tone = .76 + .40 * id;
+      if (across(g)) {   // bundles cut across, most a little aslant: their fibres a mesh of long rounded shapes; pale seams between the bundles, some wide
+        const [co, si, sk, z0] = aslant(ID[i]), cx = (X * co + Y * si) / z0 / sk + .12 * m3, cy = (-X * si + Y * co) / z0, a = Math.floor(cx), b = Math.floor(cy); let d1 = 9, d2 = 9, m = 0; for (let p = -1; p < 2; p++) for (let o = -1; o < 2; o++) { const f1 = hash2(a + p, b + o, 71), f2 = hash2(a + p, b + o, 72), ex = a + p + .5 + .95 * (f1 - .5) - cx, ey = b + o + .5 + .95 * (f2 - .5) - cy, d = ex * ex + ey * ey - .16 * hash2(a + p, b + o, 73); if (d < d1) { d2 = d1; d1 = d; m = f1; } else if (d < d2) d2 = d; }
+        const ed = smooth(.03, .40, d2 - d1), wide = smooth(.05, .7, na(X * 9, Y * 13, 4) + .5 * nb(X * 30, Y * 30, 4)), sept = smooth(.020 + .07 * wide, .070 + .15 * wide, e + .02 * m3);
+        put(OD.muscle, tone * 1.18 * (.74 + .26 * m + .06 * m1 + .07 * m2 + .07 * m3) * (.70 + .30 * ed) * sept); put(OD.loose, (1 - sept) * (.30 + .06 * m2 + .10 * m3)); put(OD.fibre, (1 - sept) * .5 * smooth(.018, .004, e));
+      } else { const sept = smooth(.006, .045, e), split = rent(X, Y); put(OD.muscle, (tone * (.34 + .74 * FB[i]) + .04 * m1) * (.22 + .78 * sept) * (1 - .86 * split)); put(OD.loose, (1 - sept) * .30 + .14 * split); }
     } else if (g === RG.COAT) put(OD.loose, .08 + .8 * FB[i]);
     else if (g === RG.NERVE) { const c = NEAR[i] < 0 ? null : C[NEAR[i]]; put(OD.nerve, .55 + .5 * FB[i] + .06 * m2); if (c && c.big) put(OD.purple, .34 * smooth(u(.0070), u(.0050), Math.hypot(c.x - q, c.y - j))); }
     else if (g === RG.WALL) { const wl = KK[i], lam = wl > .004 ? smooth(.0010, .0003, Math.abs(E[i] - .0026 - .0007 * Math.sin(X * 700 + Y * 500))) : 0; put(OD.wall, (.40 + .70 * FB[i]) * (.65 + .35 * smooth(0, .0016, L[i])) * (1 - .5 * lam)); }
@@ -376,7 +388,7 @@ async function lookAtFaces() { for (const n of opt('--faces', 'front').split(','
 // ================================================================ the sheet ==
 // Two pictures of the same layout, how light each point is (large) and its colour (a quarter as large): brightness carries the detail, as
 // in any photograph's file. A third for the cut face alone, half as large: the light each cell gives where its kind is marked.
-const MARK = ['#2fc4a4', '#f59038', '#6a78f5', '#9ccf5a', '#ffcd4a', '#8f93b8', '#f23f6e', '#8370c4'].map(srgb), Q4 = 4, MW = 1536, MH = 1024;
+const MARK = ['#2fc4a4', '#f59038', '#6a78f5', '#9ccf5a', '#ffcd4a', '#71748f', '#f23f6e', '#8370c4'].map(srgb), Q4 = 4, MW = 1536, MH = 1024;
 // the marked picture of one face: each cell its own light on black, square-root coded, before it is made small. Cells of a lining light up
 // round their dark nuclei, each as strongly as it happens to; the others are a short streak at the nucleus. What is no cell stays black
 function lights(im) {
@@ -465,7 +477,8 @@ function skin() {
     if (nn[2] > .6 && Math.min(a[0][2], a[1][2], a[2][2]) > -.0022) return 'front'; if (nn[2] < -.6 && Math.max(a[0][2], a[1][2], a[2][2]) < -D + .0022) return 'back';
     vesselAt(...c0, 'hollow'); if (Q.v && Q.d < .003 && c0[2] < -.001 && c0[2] > -D + .001 && !(c0[0] < -.60 && c0[2] < -.045)) return 'hole';
     if (c0[1] < bottom(c0[0], c0[2]) + .006 && nn[1] < -.5) return 'under';
-    if (c0[0] < -.62 && c0[2] < -.04 && nn[1] > .5) return 'top';
+    // (in the alcove only its floor is seen from above; a ledge of its wall, or what lies under one, goes with the wall)
+    if (c0[0] < -.62 && c0[2] < -.04 && c0[1] < mmTop(c0[0], c0[2])) { if (nn[1] < .4) return 'left'; for (let q = .012; q < .75; q += .012) if (solid(c0[0], c0[1] + q, c0[2]) > .001) return 'left'; return 'top'; }
     const dp = depthOf(...c0), beside = c0[0] < -.62 && c0[2] < -.04; if (Math.abs(c0[0]) < .80 && !beside && c0[1] > mmTop(c0[0], c0[2])) return 'top'; if (dp < .005 && (Math.abs(c0[0]) < .835 || nn[1] > .45)) return 'top'; if (dp < .014 && nn[1] > .6) return 'top';
     return c0[0] < 0 ? 'left' : 'right';
   };
@@ -487,29 +500,60 @@ function pipe(S, pts, r, sides, id, o = {}) {   // r(t) the radius; o.step lengt
   return { at: c, end, ax };
 }
 const STUMPS = [];
+// how far in the alcove's wall lies at a height and a depth: found by going in from outside; out: its foremost places nearby, a little smoothed
+function wall() {
+  const y0 = -.30, z0 = -.70, h = .010, ny = 90, nz = 68, raw = new Float32Array(ny * nz), a = new Float32Array(ny * nz), G1 = (g, y, z) => { const b = clamp((y - y0) / h, 0, ny - 1.001), c = clamp((z - z0) / h, 0, nz - 1.001), j = b | 0, k = c | 0, s = b - j, t = c - k, o = k * ny + j; return (g[o] * (1 - s) + g[o + 1] * s) * (1 - t) + (g[o + ny] * (1 - s) + g[o + ny + 1] * s) * t; };
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { let x = -.93; for (let n = 0; n < 200 && x < -.55; n++) { const f = solid(x, y0 + j * h, z0 + k * h); if (f > -.0006) break; x += Math.max(.0010, -f * .6); } raw[k * ny + j] = x; }
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { const l = []; for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) l.push(raw[clamp(k + q, 0, nz - 1) * ny + clamp(j + p, 0, ny - 1)]); l.sort((p, q) => p - q); a[k * ny + j] = l[2]; }
+  for (let n = 0; n < 2; n++) { const b = a.slice(); for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { let s = 0; for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) s += b[clamp(k + q, 0, nz - 1) * ny + clamp(j + p, 0, ny - 1)]; a[k * ny + j] = s / 9; } }
+  return { raw: (y, z) => G1(raw, y, z), out: (y, z) => G1(a, y, z) };
+}
+// the seams between the places nearest to each of a set of points: their corners and the edges that join them
+function honey(C, x0, y0, x1, y1, h) {
+  const near = (x, y) => { let b = -1, d = 9; for (let i = 0; i < C.length; i++) { const e = (C[i][0] - x) ** 2 + (C[i][1] - y) ** 2; if (e < d) { d = e; b = i; } } return b; }, corner = new Map(), E = [], own = new Set();
+  for (let y = y0; y < y1; y += h) for (let x = x0; x < x1; x += h) { const t = new Set([near(x, y), near(x + h, y), near(x, y + h), near(x + h, y + h)]); if (t.size < 3) continue; const l = [...t].sort((a, b) => a - b), k = l.slice(0, 3).join(); if (!corner.has(k)) corner.set(k, { l, p: [x + h / 2, y + h / 2] }); }
+  const V = [...corner.values()]; for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) { const t = V[i].l.filter(e => V[j].l.includes(e)); if (t.length < 2) continue; const k = t.slice(0, 2).join(); if (own.has(k)) continue; own.add(k); E.push([i, j]); }
+  return { V: V.map(v => v.p), E };
+}
+// the vessels of the alcove: an artery and a vein on the muscle, half sunk in what is left of the loose tissue; from them small ones go to the
+// wall and climb it between the glands, forking and thinning, half sunk too; between them a mesh of the finest, long loops round the
+// glands, close rings round the pits, and a fringe of rings at the top, where the lining was lifted off (as vessel casts show them)
 function tree() {
-  const S = soup(), r = rng(3107), fl = (x, z) => subLow(x, z), wave = (f, a) => t => a * Math.sin(TAU * t * f + 6 * a * 40);
-  // the artery and the vein lie on the muscle, each a little coiled, and go into the wall at both ends
-  const AX = z => -.782 + .020 * Math.sin(z * 19 + 1) + .007 * Math.sin(z * 43), AY = z => fl(AX(z), z) + .034 + .011 * Math.sin(z * 27 + 2), VX = z => -.728 + .016 * Math.sin(z * 14 + 4), VY = z => fl(VX(z), z) + .024 + .007 * Math.sin(z * 21), Z = []; for (let i = 0; i <= 16; i++) Z.push(mix(-.030, -.665, i / 16));
-  const art = pipe(S, Z.map(z => [AX(z), AY(z), z]), t => mix(.0215, .0165, t) * (1 + .05 * Math.sin(t * 40)), 11, 'artery', { step: .016 }), ven = pipe(S, Z.map(z => [VX(z), VY(z), z]), t => .0285 * (1 + .12 * Math.sin(t * 17 + 1)), 11, 'vein', { step: .017, flat: .66, lump: .12 });
+  const S = soup(), r = rng(3107), fl = (x, z) => subLow(x, z), WL = wall(); say('the alcove\'s wall');
+  const AX = z => -.786 + .020 * Math.sin(z * 19 + 1) + .007 * Math.sin(z * 43), AY = z => fl(AX(z), z) + .020 + .007 * Math.sin(z * 27 + 2), VX = z => -.735 + .016 * Math.sin(z * 14 + 4), VY = z => fl(VX(z), z) + .017 + .005 * Math.sin(z * 21), Z = []; for (let i = 0; i <= 16; i++) Z.push(mix(-.030, -.665, i / 16));
+  pipe(S, Z.map(z => [AX(z), AY(z), z]), t => mix(.0215, .0165, t) * (1 + .05 * Math.sin(t * 40)), 12, 'artery', { step: .015 }); pipe(S, Z.map(z => [VX(z), VY(z), z]), t => .0285 * (1 + .12 * Math.sin(t * 17 + 1)), 12, 'vein', { step: .016, flat: .66, lump: .12 });
   // two branches cut short, open towards you
-  for (const [z0, id, p, r0, w] of [[-.235, 'artery', [[-.035, .012, .010], [-.066, .020, .032], [-.090, .018, .060]], .0165, .0056], [-.430, 'vein', [[-.045, .016, .004], [-.095, .016, .024], [-.130, .010, .050]], .0185, .0028]]) { const o = id === 'artery' ? [AX(z0), AY(z0), z0] : [VX(z0), VY(z0), z0], q = pipe(S, [o, ...p.map(d => F.add(o, d))], t => r0 * (1 + .30 * smooth(.25, 0, t)), 12, id, { open: w, step: .012 }); STUMPS.push([q.end, q.ax, r0 - w]); }
-  // small ones rise from them, winding and thinning, some forked
-  const RISE = [], rise = (id, z0, dz, tall, r0, r1, k) => { const o = id === 'artery' ? [AX(z0), AY(z0) + .010, z0] : [VX(z0), VY(z0) + .010, z0], f = r() * 6, P = []; for (let i = 0; i <= 9; i++) { const s = i / 9; P.push([mix(o[0], -.782 + .034 * k, smooth(0, .7, s)) + .013 * Math.sin(s * 9 + f) * smooth(0, .15, s), mix(o[1], tall, s), o[2] + dz * s + .015 * Math.sin(s * 11 + f * 2) * smooth(0, .15, s)]); } const q = pipe(S, P, t => mix(r0, r1, Math.pow(t, .7)) * (1 + .6 * smooth(.10, 0, t)), 6, id, { step: .016 }); RISE.push([q, r1, id]); return q; };
-  const main = [rise('artery', -.110, .015, .20, .0088, .0046, .4), rise('artery', -.205, -.02, .27, .0094, .0046, -.6), rise('artery', -.320, .02, .23, .0088, .0044, .5), rise('artery', -.415, -.01, .28, .0092, .0044, -.4), rise('artery', -.520, .01, .22, .0084, .0044, .3), rise('vein', -.160, .01, .25, .0112, .0056, 1.0), rise('vein', -.365, .02, .29, .0118, .0056, .9), rise('vein', -.560, -.01, .24, .0104, .0056, 1.0)];
-  main.forEach((q, i) => { const id = i > 4 ? 'vein' : 'artery', a = q.at(.42 + .1 * r()), s = r() < .5 ? -1 : 1; pipe(S, [a, F.add(a, [.010, .030, s * .020]), F.add(a, [-.004, .085, s * .036]), F.add(a, [.006, .16, s * .032])], t => mix(.0056, .0034, t), 5, id, { step: .016 }); });
-  // the finest: straight up between where the glands were, joined across, and round each pit's mouth a ring (as vessel casts show them)
-  const low = (x, z) => mmTop(x, z) + .075, high = (x, z) => top(x, z) - .030 - .020 * r(), spots = F.poisson([-.845, -.600, -.705, -.075], .040, r), CAP = spots.map(([x, z]) => { const f = r() * 6, y0 = low(x, z) + .10 * r() * r(), y1 = high(x, z), P = []; for (let i = 0; i <= 8; i++) { const s = i / 8; P.push([x + .0085 * Math.sin(s * 14 + f) + .004 * Math.sin(s * 31 + 2 * f), mix(y0, y1, s), z + .0085 * Math.sin(s * 11 + 2 * f) + .004 * Math.sin(s * 27 + f)]); }
-    // its foot comes off the nearest of the small ones
-    let best = null, bd = 9; for (const [q, , id] of RISE) for (let i = 2; i <= 10; i++) { const p = q.at(i / 10), d = Math.hypot(p[0] - x, p[2] - z) + 1.2 * Math.abs(p[1] - y0 + .035) + .02 * r(); if (d < bd) { bd = d; best = [p, id]; } } const foot = best[0], lo = P[0], m = [mix(foot[0], lo[0], .55), mix(foot[1], lo[1], .35) - .006, mix(foot[2], lo[2], .55)]; return pipe(S, [foot, m, ...P], t => (t < .12 ? mix(.0050, .0040, t / .12) : .0040) * (1 + .10 * Math.sin(t * 60 + f)), 5, 'capillary', { step: .022 }); });
-  let across = 0; for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) { const d = Math.hypot(spots[i][0] - spots[j][0], spots[i][1] - spots[j][1]); if (d > .066) continue; for (let k = 0; k < 3; k++) { if (r() < .50) continue; const t = .08 + .30 * k + .24 * r(), a = CAP[i].at(clamp(t + .1 * (r() - .5))), b = CAP[j].at(clamp(t + .1 * (r() - .5))), m = [0, 1, 2].map(e => .5 * (a[e] + b[e]) + .026 * (r() - .5)); pipe(S, [a, m, b], t => .0032 + .0018 * Math.pow(Math.abs(2 * t - 1), 4), 4, 'capillary', { step: .022 }); across++; } }
-  // (the net at the top: the edges between the places nearest to each of a set of points)
-  { const C = F.poisson([-.868, -.625, -.690, -.050], .046, r), h = .0028, own = new Map(), near = (x, z) => { let b = -1, d = 9; C.forEach((c, i) => { const e = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (e < d) { d = e; b = i; } }); return b; };
-    const corner = new Map(); for (let z = -.61; z < -.065; z += h) for (let x = -.853; x < -.70; x += h) { const s = new Set([near(x, z), near(x + h, z), near(x, z + h), near(x + h, z + h)]); if (s.size < 3) continue; const l = [...s].sort((a, b) => a - b), k = l.slice(0, 3).join(); if (!corner.has(k)) corner.set(k, { l, p: [x, z] }); } const V = [...corner.values()];
-    for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) { const s = V[i].l.filter(e => V[j].l.includes(e)); if (s.length < 2) continue; const [a, b] = [V[i].p, V[j].p], Y = (x, z) => top(x, z) - .020 + .006 * na(x * 30, 2, z * 30), m = [(a[0] + b[0]) / 2 + .006 * (r() - .5), (a[1] + b[1]) / 2 + .006 * (r() - .5)]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) > .06) continue; const k = s.join(); if (own.has(k)) continue; own.set(k, 1); pipe(S, [[a[0], Y(...a), a[1]], [m[0], Y(...m) + .004, m[1]], [b[0], Y(...b), b[1]]], t => .0044 + .0016 * Math.pow(Math.abs(2 * t - 1), 4), 5, 'capillary', { step: .016 }); } }
-  // and strands of the loose tissue still hold them
-  for (let i = 0; i < 26; i++) { const z = -.09 - .52 * r(), q = r() < .5 ? [AX(z), AY(z), z] : [VX(z), VY(z), z], e = [-.668 + .02 * r(), q[1] - .02 + .14 * r(), z + .10 * (r() - .5)], m = [0, 1, 2].map(k => .5 * (q[k] + e[k])); m[1] -= .018 * r(); const w = .0012 + .0022 * r() * r(); pipe(S, [q, m, e], t => w * (1 + 1.4 * Math.pow(Math.abs(2 * t - 1), 3)), 4, 'strand', { step: .022 }); }
-  say(`the free vessels: ${S.idx.length / 3} triangles, ${across} joins`); return S;
+  for (const [z0, id, p, r0, w] of [[-.235, 'artery', [[-.034, .012, .010], [-.060, .018, .030], [-.078, .016, .052]], .0165, .0056], [-.430, 'vein', [[-.045, .016, .004], [-.095, .018, .024], [-.122, .014, .046]], .0185, .0028]]) { const o = id === 'artery' ? [AX(z0), AY(z0), z0] : [VX(z0), VY(z0), z0], q = pipe(S, [o, ...p.map(d => F.add(o, d))], t => r0 * (1 + .30 * smooth(.25, 0, t)), 13, id, { open: w, step: .012 }); STUMPS.push([q.end, q.ax, r0 - w]); }
+  // on the wall: a place by depth and height, its middle so far before it
+  const on = (z, y, lift) => [WL.out(y, z) - lift, y, z], floor = z => mmTop(-.70, z), roof = z => top(-.70, z), hollow = (z, y) => WL.raw(y, z) - WL.out(y, z) > .013 || y > roof(z) - .012;
+  // the finest first: below, long loops up between the glands; above, close ones round the pits; where the wall is hollow, none
+  const mid2 = (a, b) => { const bow = (r() < .5 ? -1 : 1) * (.10 + .10 * r()); return [(a[0] + b[0]) / 2 - (b[1] - a[1]) * bow, (a[1] + b[1]) / 2 + (b[0] - a[0]) * bow]; };
+  const part = (V, E, ok) => { const l = []; for (const [i, j] of E) { const a = V[i], b = V[j]; if (!ok(a, b)) continue; const m = mid2(a, b); if (!hollow(...a) && !hollow(...b) && !hollow(...m)) l.push([i, j, m]); } const deg = new Uint8Array(V.length); for (const [a, b] of l) { deg[a]++; deg[b]++; } return { V, l, deg }; };
+  const C2 = F.poisson([-.70, .22, -.02, .56], .036, r).filter(([z, y]) => y > roof(z) - .17), H2 = honey(C2, -.655, .24, -.075, .54, .0024), RG2 = part(H2.V, H2.E, (a, b) => Math.max(a[1] - roof(a[0]), b[1] - roof(b[0])) < -.018 && Math.min(a[1] - roof(a[0]), b[1] - roof(b[0])) > -.135 && Math.hypot(a[0] - b[0], a[1] - b[1]) < .06);
+  const C1 = []; for (let z = -.70; z < -.02; z += .034 + .005 * r()) for (let y = -.06 + .10 * r(); y < .50; y += .10 + .07 * r()) if (y - floor(z) > .0 && y < roof(z) - .14) C1.push([z + .006 * (r() - .5), y / 3.2]);
+  const H1 = honey(C1, -.655, -.05, -.075, .15, .0024), LP2 = part(H1.V.map(([z, y]) => [z, y * 3.2]), H1.E, (a, b) => Math.min(a[1] - floor(a[0]), b[1] - floor(b[0])) > .030 && Math.max(a[1] - roof(a[0]), b[1] - roof(b[0])) < -.115 && Math.hypot(a[0] - b[0], a[1] - b[1]) < .20 && (Math.abs(a[1] - b[1]) > Math.abs(a[0] - b[0]) * .8 || r() < .55));
+  // the nearest corner of the close mesh: whatever climbs ends there
+  const knots = RG2.V.map((v, i) => [v, RG2.deg[i]]).filter(e => e[1] > 0).map(e => e[0]), snap = (z, y, far) => { let b = null, d = far; for (const v of knots) { const e = Math.hypot(v[0] - z, v[1] - y); if (e < d) { d = e; b = v; } } return b; };
+  for (const [N1, w] of [[LP2, .0033], [RG2, .0037]]) for (const [i, j, m] of N1.l) {
+    const a = N1.V[i], b = N1.V[j], ends = [[a, N1.deg[i]], [b, N1.deg[j]]].map(([v, d]) => (d > 1 ? null : N1 === LP2 && v[1] > roof(v[0]) - .21 ? snap(v[0], v[1], .07) || 'in' : 'in')), P = [on(...a, .0002), on(...m, .0002), on(...b, .0002)], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    // (a loose end goes on into the tissue, or up to the close mesh)
+    ends.forEach((e, k) => { if (!e) return; const v = k ? b : a, o = k ? a : b, dy = (v[1] - o[1]) / l, dz = (v[0] - o[0]) / l, q = e === 'in' ? [WL.out(v[1], v[0]) + .016, v[1] + .014 * dy, v[0] + .014 * dz] : on(...e, .0002); k ? P.push(q) : P.unshift(q); });
+    pipe(S, P, t => w * (.86 + .34 * Math.pow(Math.abs(2 * t - 1), 3)), 5, 'capillary', { step: l > .05 ? .016 : .009 });
+  }
+  // (an arteriole forks twice on its way up, a venule is wider and gathers from three; each leaves its trunk, crosses to the wall and climbs)
+  const RISE = [['artery', -.125, .0086], ['artery', -.265, .0094], ['artery', -.395, .0088], ['artery', -.545, .0084], ['vein', -.195, .0120], ['vein', -.335, .0112], ['vein', -.475, .0122]];
+  const up = (z0, y0, z1, y1, n, r0, r1, a) => { const f = r() * 6, P = []; for (let i = a; i <= n; i++) { const s = i / n, w = smooth(0, .15, s) * smooth(1, .88, s); P.push(on(mix(z0, z1, smooth(0, .8, s)) + (.0095 * Math.sin(s * 10 + f) + .004 * Math.sin(s * 23 + 2 * f)) * w, mix(y0, y1, s), -.10 * mix(r0, r1, s))); } P.push([WL.out(y1, z1) + .018, y1 + .010, z1]); return P; };   // (its end goes into the tissue)
+  for (const [id, z0, r0] of RISE) {
+    const o = id === 'artery' ? [AX(z0), AY(z0) + .008, z0] : [VX(z0), VY(z0) + .008, z0], dz = .016 * (r() - .5), yA = floor(z0) - .105, yT = roof(z0) - .115, e = snap(z0 + dz, yT, .06) || [z0 + dz, yT], m = on(z0 + dz * .5, yA, r0 * .4), r1 = id === 'vein' ? .0054 : .0040, rr = t => mix(r0, r1, Math.pow(t, .75));
+    const q = pipe(S, [o, [mix(o[0], m[0], .45), mix(o[1], yA, .62) + .008, z0 + dz * .3], ...up(z0 + dz, yA + .02, ...e, 12, r0, r1, 0)], t => rr(t) * (1 + .5 * smooth(.08, 0, t)), 9, id, { step: .014 });
+    for (const [k, t0] of (id === 'vein' ? [[-1, .50], [1, .64]] : [[1, .44], [-1, .58]])) { const a = q.at(t0), z1 = a[2] + k * (.036 + .014 * r()), y1 = roof(z1) - .12, g = snap(z1, y1, .06) || [z1, y1], w = rr(t0) * .74; pipe(S, [a, ...up(a[2], a[1], ...g, 7, w, .0040, 1)], t => mix(w, .0038, Math.pow(t, .8)), 7, id, { step: .015 }); }
+  }
+  // the fringe: rings lying where the surface was, thinner towards their torn edge
+  { const edge = z => WL.out(roof(z) - .035, z), C = F.poisson([-.90, -.72, -.62, -.02], .042, r), { V, E } = honey(C, -.86, -.655, -.66, -.070, .0024), Y = (x, z) => top(x, z) - .026 - .25 * Math.max(0, edge(z) - x) + .010 * na(x * 24, 2, z * 24), far = z => .036 + .026 * na(z * 13, 5, 1);
+    for (const [i, j] of E) { const a = V[i], b = V[j], da = edge(a[1]) - a[0], db = edge(b[1]) - b[0]; if (Math.max(da, db) > far((a[1] + b[1]) / 2) || Math.min(da, db) < -.030 || Math.hypot(a[0] - b[0], a[1] - b[1]) > .06) continue; const bow = (r() < .5 ? -1 : 1) * (.08 + .12 * r()), m = [(a[0] + b[0]) / 2 - (b[1] - a[1]) * bow, (a[1] + b[1]) / 2 + (b[0] - a[0]) * bow], w = p => mix(.0044, .0026, smooth(.01, .055, p)); pipe(S, [a, m, b].map(([x, z]) => [x, Y(x, z), z]), t => mix(w(da), w(db), t) * (.84 + .6 * Math.pow(Math.abs(2 * t - 1), 3)), 6, 'capillary', { step: .008 }); } }
+  // and strands of the loose tissue still hold the two on the muscle
+  for (let i = 0; i < 20; i++) { const z = -.09 - .52 * r(), q = r() < .5 ? [AX(z), AY(z), z] : [VX(z), VY(z), z], e = [-.690 + .02 * r(), q[1] - .01 + .06 * r(), z + .10 * (r() - .5)], m = [0, 1, 2].map(k => .5 * (q[k] + e[k])); m[1] -= .010 * r(); const w = .0012 + .0022 * r() * r(); pipe(S, [q, m, e], t => w * (1 + 1.4 * Math.pow(Math.abs(2 * t - 1), 3)), 4, 'strand', { step: .022 }); }
+  say(`the free vessels: ${S.idx.length / 3} triangles`); return S;
 }
 function block() {
   const f = path.join(WORK, 'block.json'); if (OLD.includes('mesh') && fs.existsSync(f)) { const j = JSON.parse(fs.readFileSync(f)); STUMPS.push(...j.stumps); return j; }
@@ -554,7 +598,7 @@ function net(cells) {
   let live = [[n, n + 1, n + 2, 0, 0, 1e9]]; const done = [], circ = (a, b, c) => { const ax = X[a], ay = Y[a], bx = X[b] - ax, by = Y[b] - ay, cx = X[c] - ax, cy = Y[c] - ay, d = 2 * (bx * cy - by * cx); if (Math.abs(d) < 1e-14) return [a, b, c, ax, ay, 1e9]; const b2 = bx * bx + by * by, c2 = cx * cx + cy * cy, ux = (cy * b2 - by * c2) / d, uy = (bx * c2 - cx * b2) / d; return [a, b, c, ax + ux, ay + uy, ux * ux + uy * uy]; };
   // (rows go up: a triangle whose circle lies wholly below the row in hand is finished)
   for (const p of ord) { const x = X[p], y = Y[p], E = new Map(), stay = []; for (const t of live) { const dx = x - t[3], dy = y - t[4]; if (dx * dx + dy * dy < t[5]) { for (const [a, b] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) { const k = a < b ? a * 65536 + b : b * 65536 + a; E.has(k) ? E.set(k, null) : E.set(k, [a, b]); } } else if (t[4] + Math.sqrt(t[5]) < y - .031) done.push(t); else stay.push(t); } live = stay; for (const e of E.values()) if (e) live.push(circ(e[0], e[1], p)); }
-  const seen = new Set(), link = []; for (const t of [...done, ...live]) for (const [a, b] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) { if (a >= n || b >= n) continue; const k = Math.min(a, b) * 65536 + Math.max(a, b); if (seen.has(k)) continue; seen.add(k); const d = Math.hypot(X[a] - X[b], Y[a] - Y[b]); if (d > .0235) continue; let ok = true; if (pts[a].k === 0 && pts[b].k === 0) { const m = depthOf(.5 * (X[a] + X[b]), .5 * (Y[a] + Y[b]), -.004); if (m < .55 * Math.min(depthOf(X[a], Y[a], -.004), depthOf(X[b], Y[b], -.004))) ok = false; }   // (not across a pit)
+  const seen = new Set(), link = []; for (const t of [...done, ...live]) for (const [a, b] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) { if (a >= n || b >= n) continue; const k = Math.min(a, b) * 65536 + Math.max(a, b); if (seen.has(k)) continue; seen.add(k); const d = Math.hypot(X[a] - X[b], Y[a] - Y[b]); if (d > .0265) continue; let ok = true; if (pts[a].k === 0 && pts[b].k === 0) { const m = depthOf(.5 * (X[a] + X[b]), .5 * (Y[a] + Y[b]), -.004); if (m < .55 * Math.min(depthOf(X[a], Y[a], -.004), depthOf(X[b], Y[b], -.004))) ok = false; }   // (not across a pit)
     for (const q of [.25, .5, .75]) if (solid(mix(X[a], X[b], q), mix(Y[a], Y[b], q), -.006) < 0) ok = false; if (ok) link.push([Math.min(a, b), Math.max(a, b)]); }
   link.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return { pts, link };
 }
