@@ -10,8 +10,9 @@
 // The parts: person-head, -body, -pose, -parts, -cloth; the workshop: person-make; the threads: person-work.
 import { dot, mix, smooth } from '../../../../tools/forms/math.mjs';
 import { PL } from '../sets/places.js';
-import { FO } from './person-body.mjs';
-import { PART, POSE, FR } from './person-parts.mjs';
+import { FO, J } from './person-body.mjs';
+import { hemY } from './person-cloth.mjs';
+import { PART, POSE, FR, sleeveCut } from './person-parts.mjs';
 import { cut } from './person-make.mjs';
 import { parts } from './person-work.mjs';
 import { SIDES } from './organs-base.mjs';
@@ -19,11 +20,12 @@ import { SIDES } from './organs-base.mjs';
 const U = 850, S = Math.SQRT1_2, WOOL = (PL.body.blanketTop * 1000 - FO[2]) / U;
 export const toStory = p => { const x = p[0] - FO[0], y = p[1] - FO[1], z = p[2] - FO[2]; return [S * (x - y) / U, z / U, -S * (x + y) / U]; };
 export const toBody = q => { const a = q[0] * U / S, b = -q[2] * U / S; return [(a + b) / 2 + FO[0], (b - a) / 2 + FO[1], q[1] * U + FO[2]]; };
-const heavy = (p, n, i, m) => (m.pig ? m.pig[i] * 12 : 1), THICK = 0.030, plain = m => { for (const c of ['tan', 'uv', 'cut', 'face', 'from', 'fromN', 'map']) delete m[c]; return m; };
+const heavy = (p, n, i, m) => (m.pig ? m.pig[i] * 12 : 1), THICK = 0.030, plain = m => { for (const c of [...(m.uv && m.kind[0] === PART.hair ? [] : ['tan', 'uv']), 'cut', 'face', 'from', 'fromN', 'map']) delete m[c]; return m; };   // (only the hair has a uv: its strands run along it)
 const noLocks = (part, pig) => !(part === PART.hair && pig > 0.1);   // (far off, the hair is its shell alone)
 const fewLocks = (part, pig) => !(part === PART.hair && pig > 0.1 && pig < 0.29);   // (nearer, every third lock)
 const LINING = 2, noLining = (part, pig) => pig < LINING;   // (from the second level on a cloth is its outer side alone: its open inner edges would eat up the few triangles the belly and the shorts are to have)
 const place = (F, m) => { const o = F.moved(m, toStory); if (m.pig) o.pig = m.pig; return o; };
+const ENDS = ['right', 'left'].map(k => sleeveCut(J(k, 'shoulder'), J(k, 'elbow'), k)), edgeOf = p => 0.32 * Math.max(smooth(30, 4, Math.abs(p[1] - hemY(p[0]) + 9)), ...ENDS.map((f, i) => (i ? p[0] > 250 : p[0] < -140) ? smooth(30, 4, Math.abs(9 - f(p))) : 0));
 // the light that stands still. Skin is lit without the clothes (their edges would comb it into spikes); the narrow shade a hem
 // throws came with the part, in ao (person-make.mjs, hemShade), and is multiplied in here
 const lightIt = (F, m, others, even = 2) => {   // (even: how often it is evened out; a cloth's more, or one fold too narrow for its corners is a dark hole)
@@ -40,7 +42,7 @@ const lightIt = (F, m, others, even = 2) => {   // (even: how often it is evened
         // soles and toes: the bright grass lights them from below
       { const h = POSE.left.place, w = F.smooth(170, 120, Math.hypot(p[0] - h.at[0], p[1] - h.at[1], p[2] - h.at[2])); a = mix(a, Math.max(a, 0.56), w); m.sun[i] = mix(m.sun[i], Math.max(m.sun[i], 0.34), w); }   // (the hand under the head: a palm in soft shade, not a dark lump)
       a = Math.max(a, 0.40);
-    } else m.thick[i] = THICK;   // only thin flesh lets the sun through; cloth and hair do not
+    } else m.thick[i] = THICK * (1 - (k === PART.shirt && !m.kind[4 * i + 3] ? edgeOf(toBody(F.at(m.pos, i))) : 0));   // only thin flesh lets the sun through, and the shirt's two layers at its hems; other cloth and hair do not
     m.ao[i] = a * hem[i]; m.sun[i] *= 0.25 + 0.75 * hem[i];
   }
   return m;
@@ -57,7 +59,7 @@ export default {
   models: {
     'person.body': {
       mat: { family: 'wet', grain: true }, close: { px: 354, seat: 1.02, Z: 0.02 }, closed: undefined, outline: [0, 1, 3, 4],
-      levels: [{ tris: 33000, px: 354 }, { tris: 10300, px: 151, keep: fewLocks }, { tris: 2300, px: 30, keep: noLocks }, { tris: 720, px: 10, keep: (part, pig) => noLocks(part, pig) && part !== PART.nail && part !== PART.frame }],
+      levels: [{ tris: 36500, px: 354 }, { tris: 10300, px: 151, keep: fewLocks }, { tris: 2300, px: 30, keep: noLocks }, { tris: 720, px: 10, keep: (part, pig) => noLocks(part, pig) && part !== PART.nail && part !== PART.frame }],
       seen: ['two arms, two legs, a head turned a little aside, resting on a hand and a rolled jumper', 'five fingers apart with wool between them, nails, knuckles', 'five toes, the nails, the arch, two ankle bones a foot', 'lips, a lip line, nostrils, brows over the glasses, a jaw apart from the neck, two folded ears free of the hair', 'waved locks of hair, a parting, a hairline that is no edge', 'curved lenses, the arms going over the ears'],
       async build(F) {
         // (each part comes with the triangles it is worth, FINE in person-parts.mjs: the finest level is they, put together)
@@ -68,7 +70,7 @@ export default {
     },
     'person.trunk': {
       mat: { family: 'wet', grain: true }, close: { px: 354, seat: 1.02, Z: 0.02 }, closed: undefined, outline: [0],
-      levels: [{ tris: 16000, px: 354 }, { tris: 3700, px: 151, keep: noLining }, { tris: 800, px: 30, keep: noLining }, { tris: 520, px: 10, keep: noLining }],
+      levels: [{ tris: 16900, px: 354 }, { tris: 3700, px: 151, keep: noLining }, { tris: 800, px: 30, keep: noLining }, { tris: 520, px: 10, keep: noLining }],
       seen: ['a T-shirt that has ridden up, hung on the body: its folds are its own', 'the edge of the ribs, the navel, the hip points', 'cloth edges with a thickness and a shade under them', 'shorts with a band and its loops, a fly, pockets, open legs'],
       async build(F) {
         const q = await parts({ shirt: 0, belly: 0, patch: 0, closed: 0, shorts: 0, head0: 5000, armR0: 3000, armL0: 3000, legR0: 3000, legL0: 3000, jumper0: 1500, hair0: 0, glasses: 0 }), P = k => place(F, plain(q[k])), near = ['head0', 'armR0', 'armL0', 'legR0', 'legL0', 'jumper0'].map(P);
@@ -87,20 +89,23 @@ export default {
 };
 export const FAR = [-1.25, -1.25, 1.25, 1.25];
 
-// The finest level in the order it goes: over the opened belly the air closes in (sets/body.js, BODY_FAR: the farther of its two
-// distances here in mm of the body), and what is all behind it is not drawn. The two tables must agree
-const AWAY = [[-1.0, 24 * 50], [-1.25, 14.5 * 28.12], [-1.5, 11 * 15.81], [-3, 11 * 0.5]];
-const goes = mm => { if (mm >= AWAY[0][1]) return -0.98; for (let i = 0; i + 1 < AWAY.length; i++) { const [a, x] = AWAY[i], [b, y] = AWAY[i + 1]; if (mm >= y) { let lo = b, hi = a; for (let j = 0; j < 30; j++) { const z = (lo + hi) / 2, t = (a - z) / (a - b), e = i === 2 ? 11 * 500 * 10 ** z : x * (y / x) ** (t * t * (3 - 2 * t)); if (e > mm) hi = z; else lo = z; } return lo - 0.01; } } return -3; };
+// The finest level in the order it goes: over the opened belly the dark closes in (sets/body.js, BODY_FAR: the farther of its two
+// distances, view units), and what is all behind it is not drawn. The two tables must agree
+const AWAY = [[-1.0, 24], [-1.25, 14.5], [-1.5, 16], [-1.8, 11], [-3, 11]];
+const reach = z => { let i = 0; while (i < AWAY.length - 2 && z < AWAY[i + 1][0]) i++; const [a, x] = AWAY[i], [b, y] = AWAY[i + 1], t = (a - z) / (a - b); return x * (y / x) ** (t * t * (3 - 2 * t)) * 500 * 10 ** z; };   // (mm of the body; less and less all the way in)
+const goes = mm => { if (mm >= reach(-1)) return -0.98; if (mm < reach(-3)) return -3; let lo = -3, hi = -1; for (let j = 0; j < 30; j++) { const z = (lo + hi) / 2; if (reach(z) > mm) hi = z; else lo = z; } return lo - 0.01; };
 const going = (F, m) => F.clusters(own(m), p => goes(Math.hypot(...p) * U));
 // the light on the piece that opens, made even: its long thin wedges would show every ray that was missed as a star about its middle
 function calm(m) {
   const n = SIDES, R = m.ao.length / n, G = 12; for (const k of ['ao', 'sun', 'thick']) for (let t = 0; t < 60; t++) { const a = m[k].slice(); for (let j = 1; j < G; j++) for (let i = 0; i < n; i++) { const g = (q, w) => a[q * n + (w + n) % n]; m[k][j * n + i] = (g(j, i - 1) + g(j, i + 1) + g(j, i - 2) + g(j, i + 2) + g(j - 1, i) + g(j + 1, i)) / 6; } for (let j = G; j < R; j++) { let v = 0; for (let i = 0; i < n; i++) v += a[(G - 1) * n + i] / n; for (let i = 0; i < n; i++) m[k][j * n + i] = v; } }
 }
-// its border has a narrow skirt that goes down under the skin round it: packed in two files' boxes the two edges are not the very same to the last bit
+// its border has a narrow skirt that goes down under the skin round it: packed in two files' boxes the two edges are not the very same to the last bit. And it lies LIFT mm
+// higher than that skin: were it the lower one, a look along the belly would go in under the other's edge, where nothing is, and dark pixels would blink along the line
+const LIFT = 0.05;
 function skirted(F, m) {
   const n = SIDES, c = F.count(m), T = [], take = (k, w) => { const a = new m[k].constructor(w * (c + n)); a.set(m[k]); for (let i = 0; i < n; i++) for (let q = 0; q < w; q++) a[w * (c + i) + q] = m[k][w * i + q]; return a; }, out = { idx: null };
   for (const [k, w] of [['pos', 3], ['nrm', 3], ['from', 3], ['fromN', 3], ['col', 3], ['kind', 4], ['rough', 1], ['ao', 1], ['sun', 1], ['thick', 1]]) if (m[k]) out[k] = take(k, w);
-  for (let i = 0; i < n; i++) { const p = F.at(m.pos, i), r = Math.hypot(p[0], p[2]) || 1, N = F.at(m.nrm, i), q = [0, 1, 2].map(k => p[k] + (k === 1 ? 0 : p[k] / r * 1.6 / U) - N[k] * 0.9 / U); F.put(out.pos, c + i, q); F.put(out.from, c + i, q); const j = (i + 1) % n; T.push(i, c + i, c + j, i, c + j, j); }
+  for (let i = 0; i < n; i++) { const p = F.at(m.pos, i), r = Math.hypot(p[0], p[2]) || 1, N = F.at(m.nrm, i), q = [0, 1, 2].map(k => p[k] + (k === 1 ? 0 : p[k] / r * 1.6 / U) - N[k] * 0.9 / U); F.put(out.pos, c + i, q); F.put(out.from, c + i, q); F.put(out.pos, i, F.at(m.pos, i).map((v, k) => v + N[k] * LIFT / U)); F.put(out.from, i, F.at(m.from, i).map((v, k) => v + N[k] * LIFT / U)); const j = (i + 1) % n; T.push(i, c + i, c + j, i, c + j, j); }
   // (turned as the piece itself is)
   { const [a, b, e] = [T[0], T[1], T[2]].map(i => F.at(out.pos, i)), f = F.cross(F.sub(b, a), F.sub(e, a)), N = F.at(m.nrm, 0); if (F.dot(f, N) < 0) for (let i = 0; i < T.length; i += 3) { const t = T[i]; T[i] = T[i + 1]; T[i + 1] = t; } }
   out.idx = Uint32Array.from([...m.idx, ...T]); if (m.thickMax) out.thickMax = m.thickMax; return out;
@@ -108,7 +113,7 @@ function skirted(F, m) {
 
 // the palm and the foot are full of bone (hand.mjs, bones): the light goes only through the fingers' edges, the ears and the nose
 function boned(F, m) {
-  const R = POSE.right.place, L = POSE.left.place; for (let i = 0; i < F.count(m); i++) { if (m.kind[4 * i] !== PART.skin) continue; const p = toBody(F.at(m.pos, i)); let b = 1; if (p[1] > 640) { const [x, y, z] = FR.L(p); if (z > 92 && y < -22 && y > -36 && Math.abs(x) > 9) b = 0.5; } for (const [k, h] of [R, L].entries()) { const d = [0, 1, 2].map(k => p[k] - h.at[k]), z = dot(d, h.Z) + 88; if (Math.hypot(...d) < 260 && k === 0) b = Math.min(b, smooth(-14, 26, z)); } const [x, y, z] = FR.L(p); if (Math.abs(x) > 66 && y > -36 && y < 42 && z > -34 && z < 16) b = 0.55; m.thick[i] = mix(m.thick[i], THICK, b); } return m;
+  const R = POSE.right.place, L = POSE.left.place; for (let i = 0; i < F.count(m); i++) { if (m.kind[4 * i] !== PART.skin) continue; const p = toBody(F.at(m.pos, i)); let b = 1; if (p[1] > 640) { const [x, y, z] = FR.L(p); if (z > 92 && y < -22 && y > -36 && Math.abs(x) > 9) b = 0.5; } for (const [k, h] of [R, L].entries()) { const d = [0, 1, 2].map(k => p[k] - h.at[k]), z = dot(d, h.Z) + 88; if (Math.hypot(...d) < 260 && k === 0) b = Math.min(b, smooth(-14, 26, z)); } const [x, y, z] = FR.L(p); if (Math.abs(x) > 66 && y > -36 && y < 42 && z > -34 && z < 16) b = 0.25; m.thick[i] = mix(m.thick[i], THICK, b); } return m;
 }
 // the skin's edge at the opening's piece and that piece's own are one line, open and closed
 function edge(F, a, b) {

@@ -8,7 +8,7 @@ import { surface } from '../../../../tools/forms/nets.mjs';
 import { build } from '../../../../tools/forms/bvh.mjs';
 import { FO, FLOOR, lying, torso, landmarks, tone } from './person-body.mjs';
 import { PART, POSE, headField } from './person-parts.mjs';
-import { cut, whole, merge, rims, sew, thin, ribbon, tie, likeOf, hemShade } from './person-make.mjs';
+import { cut, whole, merge, rims, sew, thin, ribbon, tie, likeOf, hemShade, moles } from './person-make.mjs';
 import { SIDES, RING, bearing, rim, ring, skin, skinUp, at as about, toP, polar } from './organs-base.mjs';
 
 const wv = noise3(71), wv2 = noise3(73), strip = m => { for (const c of ['tan', 'cut', 'uv', 'face']) delete m[c]; return m; }, worth = (m, w) => { m.pig = new Float32Array(count(m)); for (let i = 0; i < count(m); i++) m.pig[i] = (typeof w === 'function' ? w(at(m.pos, i), at(m.nrm, i)) : w) / 12; return m; };
@@ -24,8 +24,10 @@ export function button(p, N, shell = '#e4dac4', mid = '#a08d6c') {
 // ---- the bare belly: under the shirt it goes on 90 mm (you look in under the hem from low down), under the shorts' band 17, and ends
 export function makeBelly(F, cell = 2.2) {
   const under = (x, y) => 6 * smooth(hemY(x) + 17, hemY(x) + 34, y) + 6 * smooth(bandY(x) + 10, bandY(x) - 7, y), node = lying(displace(torso(), (x, y, z) => under(x, y) - landmarks(x, y, z), 16)); let m = surface(node, { box: [[-170, 70, -140], [230, 470, 160]], cell, lip: 3 }); m = cut(m, p => p[1] - hemY(p[0]) - 112)[0]; m = whole(cut(m, p => bandY(p[0]) - 44 - p[1])[0]);
-  const nv = [30, 150]; paint(m, p => { const n = Math.hypot(p[0] - nv[0], p[1] - nv[1]), v = bell((wv2(p[0] * 0.014, p[1] * 0.014, 7) - 0.05) / 0.05) * 0.5; let c = tone(p, { light: 0.34 + 0.36 * smooth(200, 330, p[1]), flush: 0.45 * bell(n / 11) + 0.35 * bell((p[1] - bandY(p[0]) - 6) / 5), vein: v }); { const a = fbm(wv, p[0] / 34, p[1] / 34, p[2] / 34, 3), d = fbm(wv2, p[0] / 9, p[1] / 9, p[2] / 9, 2); c = [c[0] * (1 + 0.035 * a + 0.02 * d), c[1] * (1 - 0.055 * a + 0.045 * d), c[2] * (1 - 0.075 * a + 0.05 * d)]; }   // (blood and tan are nowhere quite even)
-    return { col: c, rough: 0.52, wet: 0.12, part: PART.skin, grain: 0, strength: 0.45 }; }); m = worth(strip(m), 1.6);
+  const nv = [30, 150]; paint(m, p => { const n = Math.hypot(p[0] - nv[0], p[1] - nv[1]), v = bell((wv2(p[0] * 0.014, p[1] * 0.014, 7) - 0.05) / 0.05) * 0.5; const e = hemY(p[0]) - p[1] + 6 * wv(p[0] * 0.03, p[1] * 0.03, 11), b = p[1] - bandY(p[0]), top = smooth(8, 60, p[2]);
+    // (pale where the shirt lay till now, with a soft edge a thumb's breadth under it; pink where the sun has had it since; the ribs and the hips show through redder; the band has left its print)
+    let c = tone(p, { light: 0.80 - 0.42 * smooth(6, 34, e) * top + 0.20 * smooth(14, 2, b), flush: 0.50 * bell(n / 10) + 0.42 * bell((b - 11) / 3.2) * (0.6 + 0.4 * wv2(p[0] * 0.05, 3, 1)) + 0.12 * smooth(10, 40, e) * top + 0.16 * bell(Math.hypot((Math.abs(p[0] - 30) - 104) / 26, (p[1] - 285) / 46)) + 0.10 * bell(Math.hypot((Math.abs(p[0] - 30) - 116) / 24, (p[1] - 118) / 22)), sunned: 0.10 * smooth(6, 34, e) * top, vein: v }); { const a = fbm(wv, p[0] / 34, p[1] / 34, p[2] / 34, 3), d = fbm(wv2, p[0] / 9, p[1] / 9, p[2] / 9, 2); c = [c[0] * (1 + 0.035 * a + 0.02 * d), c[1] * (1 - 0.055 * a + 0.045 * d), c[2] * (1 - 0.075 * a + 0.05 * d)]; }   // (blood and tan are nowhere quite even)
+    return { col: c, rough: 0.58, wet: 0.07, part: PART.skin, grain: 0, strength: 0.6, move: 0.14 }; }); m = worth(strip(m), 1.6);
   const top = p => hemY(p[0]) - p[1], low = p => p[1] - bandY(p[0]), shaded = o => { for (let i = 0; i < count(o); i++) { const p = at(o.pos, i); o.ao[i] = hemShade(top(p)) * hemShade(low(p)); } return o; }; if (cell > 4) return { open: shaded(m) };
   // where the opening will be (organs-base.mjs) the skin is a piece of its own: rows of rings from the round line `ring` inwards. `closed`
   // they run on to the point over the focus, plain belly; as made here they are drawn apart to the opening's edge and roll over
@@ -44,10 +46,10 @@ export function makeBelly(F, cell = 2.2) {
   patch.from = closed.pos.slice(); patch.fromN = closed.nrm.slice(); shaded(patch); shaded(closed); shaded(collar);
   const away = p => { const [b, r] = polar([(p[0] - FO[0] - (p[1] - FO[1])) * Math.SQRT1_2, 0, -(p[0] - FO[0] + p[1] - FO[1]) * Math.SQRT1_2]); return p[2] > -10 ? r - ring(b) : 99; };
   const up = ribbon(m, top, [-92, -48, -17, -3, 3, 8, 13], 64, [0, 1, 0]), dn = ribbon(m, low, [-17, -3, 4, 13, 26], 60, [0, 1, 0]);
-  let mid = cut(cut(m, p => 14.8 - top(p))[0], p => 31 - low(p))[0]; mid = thin(cut(mid, p => 3.6 - away(p))[0], 1800);
+  let mid = cut(cut(m, p => 14.8 - top(p))[0], p => 31 - low(p))[0]; mid = thin(cut(mid, p => 3.6 - away(p))[0], 2300);
   // (the ring's collar is sewn to the skin round it by the two loops nearest the opening)
   let open = merge([collar, mid]); { const nc = count(collar), l = rims(open), far = q => q.reduce((s, v) => s + away(at(open.pos, v)), 0) / q.length, a = l.filter(q => q[0] < nc).sort((x, y) => far(y) - far(x))[0], b = l.filter(q => q[0] >= nc && q.length > 8).sort((x, y) => far(x) - far(y))[0]; open = sew(open, a, b, true); }
-  return { open: shaded(tie(dn, tie(up, open))), patch, closed };
+  const all = shaded(tie(dn, tie(up, open))); return { open: merge([all, moles(all, [[112, 238, 1.6, 0.9], [82, 121, 1.1, 0.7], [-104, 196, 1.3, 1], [136, 176, 0.9, 0.8]].map(([x, y, r, k]) => ({ p: [x, y, 300], d: [0, 0, -1], r, k })))]), patch, closed };
 }
 
 export const bandY = x => 108 - 4 * bell((x - 30) / 60);

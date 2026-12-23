@@ -31,9 +31,11 @@ export const landmarks = (x, y, z) => {
   v -= 8 * bell(a / 17) * bell((h - 1396) / 13) * smooth(20, 40, z);                                    // the notch over the breastbone
   v += 7 * bell(Math.hypot((q - 66) / 52, (h - 1290) / 44)) + 1.5 * bell(Math.hypot((q - 88) / 9, (h - 1246) / 9)) - 3 * bell(a / 9) * smooth(1200, 1250, h) * smooth(1390, 1340, h);   // the breast muscles, the groove between
   const qr = Math.sqrt(q * q + 400) - 6, arch = 1206 - 0.97 * qr - 0.0006 * qr * qr, away = awayFrom(x, y), far = smooth(74, 96, away);     // the rib arch, a soft swell on both sides, and the shallow hollow under it; both less where the skin will open, whose edge they would dent
-  v += (0.35 + 0.65 * smooth(58, 116, away)) * (3.9 * bell((h - arch - 4) / 26) * smooth(156, 100, q) * smooth(0, 46, q) - 3.6 * bell((h - arch + 38) / 36) * smooth(150, 84, q) * (0.55 + 0.45 * smooth(6, 40, q)));
-  v -= smooth(66, 84, awayFrom(x, y)) * 3.0 * bell(a / 11) * smooth(1034, 1070, h) * smooth(1210, 1180, h);                         // the midline's groove
-  v += 3.2 * bell((q - 42) / 26) * bell((h - 1050) / 66) * far;
+  // (beyond the wall's edge, 66 mm, whose skin organs.bin stands under, all of this is less: a belly at rest, not one held in)
+  v += mix(0.35 + 0.65 * smooth(58, 116, away), 0.50, smooth(66, 90, away)) * (3.9 * bell((h - arch - 4) / 26) * smooth(156, 100, q) * smooth(0, 46, q) - 3.6 * bell((h - arch + 38) / 36) * smooth(150, 84, q) * (0.55 + 0.45 * smooth(6, 40, q)));
+  v -= smooth(66, 84, away) * 0.9 * bell(a / 15) * smooth(1034, 1070, h) * smooth(1210, 1180, h);                         // the midline's groove
+  v += 0.6 * bell((q - 42) / 26) * bell((h - 1050) / 66) * far;
+  v += far * smooth(986, 1004, h) * (4.2 * bell(Math.hypot(a / 78, (h - 1012) / 46)) + 3.6 * bell((h - 1004) / 16) * smooth(8, 60, q) * smooth(168, 128, q));                 // soft and round about the navel, and a little over the shorts' band where that presses it in
   { const e = Math.hypot(a / 8.0, (h - 1027) / 9.5); v -= 10 * bell(e / 0.92) - 1.8 * bell((e - 1.7) / 0.6) * (0.55 + 0.45 * smooth(1022, 1034, h)); }   // the navel, hooded above
   v += 10 * bell(Math.hypot((q - 118) / 20, (h - 978) / 27)) - 4.5 * bell(Math.hypot((q - 86) / 25, (h - 992) / 28));      // the hip points, the hollow inside them
   v += -3.0 * bell((q - 78) / 16) * bell((h - 960) / 34);
@@ -102,11 +104,11 @@ export function foot(joint, t, u, m) {
 }
 
 // ---- the skin's paint away from the face: redder where it lies over bone, pressed or folded; bluish over a vein
-const N1 = noise3(41), N2 = noise3(43), skin = lin('#d09c7b'), red = lin('#b0553f'), pale = lin('#e3b99e'), blue = lin('#8f8a86'), tan = lin('#b27a50');
+const N1 = noise3(41), N2 = noise3(43), skin = lin('#c9936f'), red = lin('#ad4f3a'), pale = lin('#dfb196'), blue = lin('#8f8a86'), tan = lin('#a56c43');
 // (blood lies unevenly under it: patches a hand's breadth wide, redder and yellower ones, and a finer marbling in them)
 export function tone(p, { flush = 0, vein = 0, light = 0, sunned = 0 } = {}) {
   const slow = fbm(N1, p[0] * 0.016, p[1] * 0.016, p[2] * 0.016, 3), warm = fbm(N2, p[0] * 0.022 + 7, p[1] * 0.022, p[2] * 0.022, 2), fine = fbm(N2, p[0] * 0.07, p[1] * 0.07, p[2] * 0.07, 2);
-  let c = mix3(skin, pale, clamp(light)); c = mix3(c, tan, clamp(0.52 * sunned * (1 + 0.5 * warm))); c = mix3(c, red, clamp(0.07 + 0.26 * slow + 0.10 * fine + 0.80 * flush)); c = mix3(c, blue, 0.5 * clamp(vein)); const k = 1 + 0.05 * fine + 0.07 * warm; return [c[0] * k, c[1] * k * (1 + 0.05 * warm), c[2] * k * (1 - 0.06 * warm)];
+  let c = mix3(skin, pale, clamp(light)); c = mix3(c, tan, clamp(0.58 * sunned * (1 + 0.6 * warm))); c = mix3(c, red, clamp(0.08 + 0.32 * slow + 0.14 * fine + 0.80 * flush)); c = mix3(c, blue, 0.5 * clamp(vein)); const k = 1 + 0.07 * fine + 0.09 * warm; return [c[0] * k, c[1] * k * (1 + 0.05 * warm), c[2] * k * (1 - 0.06 * warm)];
 }
 // the T-shirt's neck in P, under 0 where it is open (person-wear.mjs cuts along it, person-parts.mjs draws the skin in beside it)
 export const vneck = (x, y, z) => {   // under 0: open. A round neck: in front an oval that reaches a hand's breadth under the throat's notch, over the shoulders beside the neck, behind just under its root

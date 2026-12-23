@@ -31,9 +31,9 @@ function* D3_INNER(set, K, F) {
   for (const t of [W.uPic.value, W.uSlope.value]) t.wrapS = THREE.RepeatWrapping;
   W.uWrapA.value.set(.60, .65, .68); W.uWrapB.value.set(.40, .35, .32);   // (and not so red that the fat on its shaded side turns to brown pebbles)
   W.uYoung = { value: new THREE.Vector3() };   // (.z how much of the layers shows, .xy that in the slopes: while the opening is a finger wide it is a dark red slit, or its bands would be thinner than a pixel, and flicker)
-  const make = { 'organs.window': geo => D3.mat('wet', { geo, leave: true, move: WALL_MOVE, body: WALL_BODY, uniforms: W }), 'organs.near': geo => bodyWet(geo, N) };
+  const make = { 'organs.window': geo => D3.mat('wet', { geo, soft: 'whole', move: WALL_MOVE, body: WALL_BODY, uniforms: W }), 'organs.near': geo => bodyWet(geo, N) };
   const P = [{ name: 'organs.window', wide: .140 }, { name: 'organs.near', wide: .100 }];
-  for (const p of P) { yield; const geo = FORMS.geo(p.name, 0), o = p.o = new THREE.Mesh(geo, make[p.name](geo)); o.name = p.name; o.frustumCulled = false; o.visible = false; o.scale.setScalar(UL / UP); o.updateMatrix(); o.matrixAutoUpdate = false; set.group.add(o); set.mats.push(o.material); p.tris = geo.index.count / 3; p.lv = [{ px: FORM_PX(p.name, 0), tris: p.tris }]; }
+  for (const p of P) { yield; const geo = FORMS.geo(p.name, 0), o = p.o = new THREE.Mesh(geo, make[p.name](geo)); o.name = p.name; o.renderOrder = -3; o.frustumCulled = false; o.visible = false; o.scale.setScalar(UL / UP); o.updateMatrix(); o.matrixAutoUpdate = false; set.group.add(o); set.mats.push(o.material); p.tris = geo.index.count / 3; p.lv = [{ px: FORM_PX(p.name, 0), tris: p.tris }]; }
   const on = Z => Z < BODY_OPENS[0] && Z > GONE;
   // in AR the wall goes out into your room a share at a time from here on: blended (a share of the samples would be five steps with hard edges), its triangles from your seat outwards, as it is at -1.9
   const OUT = -1.4; yield; { const e = DIVE.seat; yield* WALL_FIRST(P[0].o.geometry, new THREE.Vector3(0, e.below / e.m, e.ahead / e.m).applyQuaternion(set.group.quaternion.clone().invert()).multiplyScalar(Math.pow(10, -1.9) / 2 / UL).toArray()); }

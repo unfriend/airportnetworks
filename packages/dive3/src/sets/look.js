@@ -36,9 +36,9 @@ const D3_MOOD = [
   { Z: 2.6, key: ['#ffd4a4', 2.95, 270, 22, 0], fill: ['#7c9ad0', 1.18], bounce: ['#6b5f33', 0.61], med: '#c3b8a6', top: '#5c90cc', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
   { Z: .4, key: ['#ffd4a4', 3.0, 270, 23, 0], fill: ['#7c9ad0', 1.18], bounce: ['#655136', 0.62], med: '#c3b7a6', top: '#5c90cc', haze: .0025, exp: .58, ap: .47, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#efc05c', 1.8], strip: [57, 35, .50], soft: .19 },
   { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#c0b8aa', top: '#5c90cc', haze: .0015, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
-  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#aea7a0', top: '#7f9cc6', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
-  // (the belly lies in the sun: the lawn's sky stands over it until its skin is the horizon, and goes dark while you sink into the opening)
-  { Z: -1.42, key: ['#ffdcb9', 2.8, 272.3, 36.8, .08], fill: ['#8486b0', 1.04], bounce: ['#792b22', 0.78], med: '#a69c94', top: '#7f91b0', haze: .052, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b7b3ff', .14], thru: ['#ff5a39', 1.4], strip: [50, 35, .45], soft: .20 },
+  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#2c1511', top: '#1b0d0d', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
+  // (the medium of these two is the dark the way in ends in: until then the park's evening stands before it, less and less of it, D3.dusk)
+  { Z: -1.42, key: ['#ffdcb9', 2.8, 272.3, 36.8, .08], fill: ['#8486b0', 1.04], bounce: ['#792b22', 0.78], med: '#2c1511', top: '#1b0d0d', haze: .052, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b7b3ff', .14], thru: ['#ff5a39', 1.4], strip: [50, 35, .45], soft: .20 },
   { Z: -1.9, key: ['#ffdfbf', 2.8, 286.7, 41.6, .56], fill: ['#8f87ae', 1.01], bounce: ['#712321', 0.83], med: '#3a1519', top: '#2a0d14', haze: .061, exp: .60, ap: .57, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b4adff', .14], thru: ['#ff573c', 1.34], strip: [50, 35, .45], soft: .20 },
   { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#9a88ac', 0.99], bounce: ['#6a1c20', 0.88], med: '#3b141c', top: '#2a0d16', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.3], strip: [50, 35, .45], soft: .20 },
   { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#9894b8', 0.99], bounce: ['#6a2c2c', 0.85], med: '#3a1a28', top: '#26101e', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.3], strip: [50, 35, .45], soft: .22 },
@@ -62,14 +62,15 @@ const D3 = (() => {
   // your eyes over the focus, units (0.7 m up, 1.2 m back, 0.36 m a unit); the page's camera 3.5 units off; the far sphere 12 m
   const UNIT = .36, SEAT = [0, .7 / UNIT, 1.2 / UNIT], PAGE = 3.5, FAR = 12 / UNIT, PLANE = .4, WRAP = [.36, .16, .10], D2R = Math.PI / 180;
   // where the haze closes: Z, from, to (units off the focus): open but round the opened body (the person and the blanket have the same
-  // table with an end of their own, BODY_FAR in body.js; for the lawn and the trees see SHUTS) and from the cells inwards
+  // table with an end of their own, BODY_FAR in body.js; the lawn, the trees and the sky go dark instead, DUSK) and from the cells inwards
   const CLOSE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 8, 14]];
   // AR: up to where all that is drawn stands whole, and where it has gone over into your room (units off the focus): the far
   // band, but over the opened body, whose lawn ends as the haze closes. AIR: outdoors, how far off
   // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it. HERE: from this
   // Z on that distance stays the same in metres (280 m), so the trees round the lawn do not go under because a belly is looked at.
-  // SHUTS: how much of the lawn and the trees the closing haze takes at most: they stand soft and pale behind the belly until its skin is the horizon
-  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, SHUTS = Z => .32 * step3((-.35 - Z) / .65) + .68 * step3((-1.2 - Z) / .31);
+  // DUSK: on the way in the evening goes out round the opened belly, as the eye loses a garden when it looks into a lamp: how much of the park's light, its sky and its air is
+  // left, from Z to Z. All of it by the one share, so nothing of it is ever seen through anything; it goes by redder and redder, and what is left at last is the medium's own dark. Not in AR: there it is your room
+  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, DUSK = [-.42, -1.33], DAY = -.5, NIGHT = -1.2;
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {
@@ -105,7 +106,7 @@ const D3 = (() => {
   // picture; eye: [x, y, z], the placed seat over the focus in the content's frame, units (else the headset's seat, or the page's
   // 3.5 off) }. Beside them, all optional: near, far (the camera's depth, for the cut; never a reversed one: the shell makes none, and the cut and the backdrop would need their own sums for it); root: the group to take uRootW
   // and uCI from (its matrices up to date), for whoever does not write those two himself as DIVE does.
-  const M = new Float64Array(WIDE), M2 = new Float64Array(WIDE), NONE = {};
+  const M = new Float64Array(WIDE), M2 = new Float64Array(WIDE), M3 = new Float64Array(WIDE), NONE = {};
   let turned = 0, seatPx = 0;
   const BAND = new THREE.Vector2();
   // a table's two distances at Z, eased as their logarithms
@@ -117,10 +118,19 @@ const D3 = (() => {
   const mul = (v, r, c, k) => v.set(r[c] * k, r[c + 1] * k, r[c + 2] * k);
   // the evening's own sky, from above the river down to the skin: [Z, how much of the sun's cream lies round it and low, linear, how much cloud]. A row apart from the mood's,
   // for nothing else is lit by it. (The picture of the clouds is the park's: sets/park.js gives it; without it there are none)
-  const EVE = [[5.4, 0, 0, 0, 0], [4.6, .20, .110, .040, 0], [3.3, .46, .250, .080, 0], [2.7, .50, .275, .095, 1], [-1.2, .46, .260, .10, 1], [-1.75, 0, 0, 0, 0]];
+  const EVE = [[5.4, 0, 0, 0, 0], [4.6, .20, .110, .040, 0], [3.3, .46, .250, .080, 0], [2.7, .50, .275, .095, 1], [-1.2, .46, .260, .10, 1], [-1.33, 0, 0, 0, 0]];
   // (and the lawn's own haze low down, over the medium's, linear: what closes there closes a little into its green, not into milk; the blanket's end and the legs go into the same haze, so no more than a touch)
   const LOW = [-.035, -.015, -.055];
-  function evening(Z) { const E = EVE; let i = 0; { const w = step3((.3 - Z) / .5) * step3((Z + 1.55) / .35); u.uMead.value.set(LOW[0] * w, LOW[1] * w, LOW[2] * w, u.uClouds.value ? .55 * w : 0); } if (Z >= E[0][0] || Z <= E[E.length - 1][0]) return u.uEve.value.set(0, 0, 0, 0); while (Z < E[i + 1][0]) i++; const a = E[i], b = E[i + 1], k = step3((a[0] - Z) / (a[0] - b[0])), v = j => a[j] + (b[j] - a[j]) * k; return u.uEve.value.set(v(1), v(2), v(3), u.uClouds.value ? v(4) : 0); }
+  // (dim: what is left of the park's evening, k its share, v what that makes of red, green and blue; med, top: the dark it goes into, which whoever lies on the lawn goes into at once: BODY_FAR, body.js)
+  const dim = { k: 1, v: new THREE.Vector3(1, 1, 1), med: new THREE.Vector4(), top: new THREE.Vector3() }, dusk = Z => { const x = 1 - step3((DUSK[0] - Z) / (DUSK[0] - DUSK[1])); return Math.pow(x, 2.2); };
+  function goDark(Z, ar) {
+    const k = dim.k = ar || Z >= DUSK[0] ? 1 : dusk(Z), v = dim.v.set(Math.pow(k, .92), k, Math.pow(k, 1.12)), n = row(Math.min(Z, NIGHT), M3);
+    dim.med.set(n[COL.med], n[COL.med + 1], n[COL.med + 2], ar ? 1 : 0); dim.top.set(n[COL.top], n[COL.top + 1], n[COL.top + 2]); if (k === 1 || Z < DUSK[1]) return;
+    const d = row(Math.max(Z, DAY), M2), m = u.uMed.value, t = u.uTop.value, c = COL.med, e = COL.top, o = 1 - k, w = u.uEve.value, l = u.uMead.value;
+    m.set(n[c] * o + d[c] * v.x, n[c + 1] * o + d[c + 1] * v.y, n[c + 2] * o + d[c + 2] * v.z, m.w); t.set(n[e] * o + d[e] * v.x, n[e + 1] * o + d[e + 1] * v.y, n[e + 2] * o + d[e + 2] * v.z);
+    w.set(w.x * v.x, w.y * v.y, w.z * v.z, w.w * k); l.set(l.x * v.x, l.y * v.y, l.z * v.z, l.w * k);
+  }
+  function evening(Z) { const E = EVE; let i = 0; { const w = step3((.3 - Z) / .5) * step3((Z + 1.33) / .13); u.uMead.value.set(LOW[0] * w, LOW[1] * w, LOW[2] * w, u.uClouds.value ? .55 * w : 0); } if (Z >= E[0][0] || Z <= E[E.length - 1][0]) return u.uEve.value.set(0, 0, 0, 0); while (Z < E[i + 1][0]) i++; const a = E[i], b = E[i + 1], k = step3((a[0] - Z) / (a[0] - b[0])), v = j => a[j] + (b[j] - a[j]) * k; return u.uEve.value.set(v(1), v(2), v(3), u.uClouds.value ? v(4) : 0); }
   function apply(Z, t, o) {
     o = o || NONE;
     const r = row(Z, M), x = r[COL.exp], ar = !!(o.xr && o.ar), root = o.root;
@@ -138,7 +148,7 @@ const D3 = (() => {
     { const s = u.uStrip.value, bb = (r[COL.sb] + r[COL.view] * turned) * D2R, e = r[COL.su] * D2R; s.set(Math.cos(e) * Math.sin(bb), Math.sin(e), -Math.cos(e) * Math.cos(bb), r[COL.sh]); }
     u.uExp.value = x; u.uLamps.value = r[COL.lamps];
     // the medium and the haze, measured from the placed seat
-    u.uMed.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2], ar ? 1 : 0); u.uTop.value.set(r[COL.top], r[COL.top + 1], r[COL.top + 2]); if (ar) u.uTop.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2]); evening(Z);
+    u.uMed.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2], ar ? 1 : 0); u.uTop.value.set(r[COL.top], r[COL.top + 1], r[COL.top + 2]); if (ar) u.uTop.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2]); evening(Z); goDark(Z, ar);
     if (o.xr) u.uSeat.value.set(SEAT[0], SEAT[1], SEAT[2]);
     else u.uSeat.value.set(0, 0, 1).transformDirection(u.uCI.value).multiplyScalar(PAGE);
     if (o.eye) u.uSeat.value.set(o.eye[0], o.eye[1], o.eye[2]);
@@ -149,7 +159,7 @@ const D3 = (() => {
     // (AR's far band as the two numbers of a line in the square of the distance; outdoors the haze's zone counts for what is
     // pulled only from the window on)
     zone(EDGE, Z, BAND);
-    { const d = 1 / (BAND.y * BAND.y - BAND.x * BAND.x); u.uEdge.value.set(ar ? BAND.y * BAND.y * d : 1, ar ? d : 0, SHUTS(Z), AIR * Math.pow(10, Math.max(0, HERE - Z))); }
+    { const d = 1 / (BAND.y * BAND.y - BAND.x * BAND.x); u.uEdge.value.set(ar ? BAND.y * BAND.y * d : 1, ar ? d : 0, 0, AIR * Math.pow(10, Math.max(0, HERE - Z))); }
     // the slab (PL.slab), the output
     const s = PL.slab(Z);
     u.uPlane.value = PLANE; u.uCut.value = s.cut; u.uLid.value = s.lid; u.uTide.value = s.tide;
@@ -242,11 +252,11 @@ void d3Haze(vec3 p, float d) {   // (d: how far p is from the seat)
 `;
   // the outdoor pull: what lies past the far sphere is drawn nearer along the same look, the same size. The air takes at most
   // 0.6 of a thing, and all of it at uEdge.w; in AR what is past the far band fades over Z 1.3 to .95
-  const PULL = SHUT + `
+  const PULL = `
 vec3 d3Pull(vec3 p) {
   vec3 e = p - uSeat; float d = length(e), k = 0.86 * uHaze.z, x = max(d - k, 0.0), r = dot(p, p);
   float air = smoothstep(0.5 * uEdge.w, uEdge.w, d), h = min(1.0 - exp2(-uHaze.x * max(d - uHaze.y, 0.0)), 0.6);
-  h = 1.0 - (1.0 - h) * (1.0 - air) * (1.0 - uEdge.z * d3Shut(r));
+  h = 1.0 - (1.0 - h) * (1.0 - air);
   vHz = vec2(max(h, uShare), mix(uHaze.w, 1.0, clamp(uEdge.x - r * uEdge.y, 0.0, 1.0)) * (1.0 - uMed.w * air));
   return uSeat + e * ((d - x + 0.12 * uHaze.z * x / (x + k)) / d);
 }
@@ -364,6 +374,10 @@ void main() {
   vec3 g1 = vGx.x < 0.5 ? vec3(0.0, 1.0, 0.0) : vGx.x < 1.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
   vGA = A * d3Turn(q, g1) * ga; vGB = A * d3Turn(q, vGx.x < 0.5 ? vec3(0.0, 0.0, 1.0) : vGx.x < 1.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)) * ga;
 #endif
+#endif
+#ifdef D3_STRAND
+  // (hair: its strands run along each lock by the mesh's own uv, tan across them; 48 repeats of the tile in 0..1: models/person-hair.mjs, SPAN)
+  if (aUv.x > 0.0) { vL = vec3(aUv * D3_UVK * 48.0 / uGrainK, 0.0); vGx.x = 2.0; vGA = A * d3Turn(q, t) * (uStrand * gk / 7.0); vGB = vec3(0.0); }
 #endif
   gl_Position = on > 0.5 ? projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0))) : vec4(2.0, 2.0, 2.0, 1.0);
   // (the level that comes in stands a hair before the one it takes the place of until that has gone, and the going one steps back once
@@ -717,6 +731,7 @@ void main() {
     // weave, a bark and any tile asked with grainUv run along the mesh's own aUv, the others are laid on from its three sides
     const gr = o.grain !== undefined && o.grain !== null && o.grain !== false && !old() && fam !== 'water' && fam !== 'glass' && F.text;
     if (gr) { d.D3_GRAIN = 1; if (o.grain === true) is('D3_KTILE'); else d.D3_TILE = (+o.grain).toFixed(1); if (A.aUv && (o.grainUv !== undefined ? o.grainUv : o.grain === 1 || o.grain === 2)) is('D3_GUV'); }
+    if (gr && o.strand) is('D3_STRAND');
     if (inside === 'own') is('D3_OWNIN');
     if (cap && (inside === 'tube' || inside === 'mixed')) is('D3_TAN');
     if (cap) d.D3_CUTK = inside === 'own' || inside === 'rod' || inside === 'ring' ? '1.0' : 'sc';   // (the set's own test and the rod's work in the model's units, the others in the view's)
@@ -795,8 +810,8 @@ void main() {
   }
 
   // ==================================================== the grain and the noise ==
-  // drawn at the load, nothing to fetch. uGrain: eight tiles of 256 x 256 that repeat (0 pores, 1 weave, 2 bark and stone, 3 leaf,
-  // 4 ripple, 5 wet tissue, 6 membrane, 7 protein): the slope in RG, the height in B, the gloss in A (0.5: none). uNoise: two
+  // drawn at the load, nothing to fetch. uGrain: nine tiles of 256 x 256 that repeat (0 skin's creases, 1 weave, 2 bark and stone, 3 leaf,
+  // 4 ripple, 5 wet tissue, 6 membrane, 7 protein, 8 hair, with a skin's blood and freckles in it): the slope in RG, the height in B, the gloss in A (0.5: none). uNoise: two
   // soft clouds, a finer one, and plain chance. D3.prep(ms) makes them a slice at a time: call it each load step until true.
   // GRAIN's own text can also run in a Worker (D3.prep(ms, true): FORMS.away), so it names nothing outside itself; make() gives { out, no }.
   const GRAIN = () => {
@@ -818,13 +833,19 @@ void main() {
     W[0] = Math.sqrt(a); W[1] = Math.sqrt(b); W[2] = id;
   }
   const fbm = (x, y, p, s, n) => { let v = 0, a = .5, k = 0; for (let i = 0; i < n; i++) { v += a * vn(x * p, y * p, p, s + i * 31); k += a; a *= .5; p *= 2; } return v / k; };
+  // (noise drawn out along y: p steps across, q along)
+  const an = (x, y, p, q, s) => { x *= p; y *= q; const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), h = (m, n) => hash(((i + m) % p + p) % p, ((j + n) % q + q) % q, s); return (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v; };
   const sat = x => (x < 0 ? 0 : x > 1 ? 1 : x), soft = x => { x = sat(x); return x * x * (3 - 2 * x); };
   // the waves of the ripple tile: whole wave numbers, so it repeats, most of them across the wind
   const WAVES = Array.from({ length: 16 }, (e, i) => { const k = 2.5 + 11 * hash(i, 1, 5), a = .7 + 1.5 * (hash(i, 2, 5) - .5), x = Math.round(k * Math.cos(a)), y = Math.round(k * Math.sin(a)); return [x * 2 * Math.PI, y * 2 * Math.PI, hash(i, 3, 5) * 6.283, 1 / Math.pow(Math.hypot(x, y) + 1, 1.1)]; });
   // each tile: (x, y in 0 to 1) -> its height; GL its gloss, up to 0.5 either way
   let GL = 0;
   const TILES = [
-    (x, y) => { near(x * 15, y * 15, 15, 3, .95); const g = soft((W[1] - W[0]) / .3), id = W[2]; near(x * 9, y * 9, 9, 23, .9); const pit = W[2] > .35 ? 1 - soft(W[0] / .2) : 0; GL = .28 * (1 - g) + .25 * pit; return .5 * g * (.8 + .4 * id) + .25 * fbm(x, y, 20, 41, 2) - .55 * pit; },
+    // (skin: two sets of fine creases that cross and break off, little plates between them, here and there the pit of a hair)
+    (x, y) => {
+      const u = x + .11 * (fbm(x, y, 4, 3, 3) - .5), v = y + .11 * (fbm(x, y, 4, 7, 3) - .5), line = (p, q, s) => { const f = u * p + v * q, d = Math.abs(f - Math.round(f)); return (1 - soft(d / .26)) * soft(2.6 * vn(x * 14, y * 14, 14, s + 5) - .75); }, a = line(21, 14, 11), b = line(-17, 18, 13);
+      near(x * 30, y * 30, 30, 3, .9); const g = soft((W[1] - W[0]) / .35); near(x * 8, y * 8, 8, 23, .95); const pit = W[2] > .5 ? 1 - soft(W[0] / .13) : 0; GL = .22 * Math.max(a, b) + .2 * pit; return .30 * g - .38 * a - .38 * b + .65 * fbm(x, y, 9, 41, 2) - .7 * pit;
+    },
     (x, y) => { const X = x * 20, Y = y * 20, i = Math.floor(X), j = Math.floor(Y), a = X - i - .5, b = Y - j - .5, P = Math.PI, w = .5 * Math.cos(P * a) + .3 * Math.cos(P * (b + i + j)), f = .5 * Math.cos(P * b) - .3 * Math.cos(P * (a + i + j)), h = Math.max(w, f); GL = .1; return h + .16 * (w > f ? vn(x * 128, y * 40, 1e6, 9) : vn(x * 40, y * 128, 1e6, 9)) * (x > .02 && y > .02 && x < .98 && y < .98 ? 1 : 0); },
     (x, y) => { const q = .35 * (fbm(x, y, 4, 51, 2) - .5), r = .35 * (fbm(x, y, 4, 57, 2) - .5); let v = 0, a = .55; for (let i = 0, p = 5; i < 4; i++, p *= 2) { v += a * (1 - Math.abs(2 * vn((x + q) * p, (y + r) * p, p, 61 + i) - 1)); a *= .5; } GL = .25 * (.5 - v); return v; },
     null,   // (3, leaf: strewn below)
@@ -832,7 +853,12 @@ void main() {
     (x, y) => { near((x + .05 * fbm(x, y, 8, 71, 1)) * 8, y * 8, 8, 73, .9); const g = 1 - W[0] * W[0] * 1.3; GL = .22 * (fbm(x, y, 5, 79, 2) - .5) - .1 * g; return .6 * soft(g) + .5 * fbm(x, y, 6, 83, 3); },
     (x, y) => { const m = fbm(x, y, 5, 91, 2); near(x * 30, y * 30, 30, 97, .8); const b = W[2] > .3 ? soft(1 - W[0] / .52) : 0; GL = -.12 * b; return .9 * m + .28 * b * (.6 + .6 * W[2]); },
     (x, y) => { near(x * 13, y * 13, 13, 101, .85); const r = .5 + .2 * W[2], k = W[0] / r, a = k < 1 ? Math.sqrt(1 - k * k) * r : 0; near(x * 24, y * 24, 24, 107, .9); const l = W[0] / .5, c = l < 1 ? Math.sqrt(1 - l * l) * .27 : 0; GL = a > c + .12 ? -.1 : .15; return Math.max(a, c + .12); },
+    // (hair: strands along y, in bundles of bundles, each paler or darker for a way and then under another)
+    (x, y) => { const X = x + .012 * Math.sin(2 * Math.PI * y) + .006 * Math.sin(2 * Math.PI * (2 * y + x)); const v = .42 * an(X, y, 9, 2, 201) + .55 * an(X, y, 23, 3, 203) + .55 * an(X, y, 52, 3, 207) + .30 * an(X, y, 118, 4, 211); GL = 0; return v; },
   ];
+  // what is in skin and not on it lies in the hair's tile, where a strand has no use for a slope along itself nor for a gloss: in G how much blood stands there,
+  // patches in patches, in A the freckles (0.5: none). A tile of its own would be 0.35 MB on the card
+  const HAIR = 8, blood = (x, y) => .8 * fbm(x, y, 6, 231, 4) + .2 * fbm(x, y, 31, 233, 2), freckle = (x, y) => { near(x * 21, y * 21, 21, 221, .95); const n = W[2] * 977 | 0, r = .12 + .26 * hash(n, 3, 223); return W[2] > .66 ? (.35 + .65 * hash(n, 7, 227)) * (1 - soft((W[0] - .45 * r) / (.75 * r))) : 0; };
   function* strew(h, gl) {   // the leaf tile: 520 small blades lying over each other, each a little folded along its middle
     h.fill(0); gl.fill(.2);
     for (let i = 0; i < 520; i++) {
@@ -858,6 +884,7 @@ void main() {
       const s = .36 / Math.sqrt(sum / (2 * N * N)), mean = av / (N * N), r = .5 / Math.max(hi - mean, mean - lo), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
       for (let y = 0, i = k * N * N * 4; y < N; y++) for (let x = 0; x < N; x++, i += 4) { out[i] = b8(.5 + .5 * s * (at(x + 1, y) - at(x - 1, y))); out[i + 1] = b8(.5 + .5 * s * (at(x, y + 1) - at(x, y - 1))); out[i + 2] = b8(.5 + r * (h[y * N + x] - mean)); out[i + 3] = b8(.5 + gl[y * N + x]); if (x === 255 && y % 64 === 63) yield 0; }
     }
+    for (let y = 0, i = HAIR * N * N * 4; y < N; y++) { for (let x = 0; x < N; x++, i += 4) { out[i + 1] = Math.max(0, Math.min(255, Math.round(255 * (.5 + 1.25 * (blood(x / N, y / N) - .5))))); out[i + 3] = 128 + Math.round(127 * freckle(x / N, y / N)); } if (y % 8 === 7) yield 0; }
     const no = new Uint8Array(N * N * 4);
     for (let y = 0, i = 0; y < N; y++) {
       for (let x = 0; x < N; x++, i += 4) { const a = x / N, b = y / N; no[i] = 255 * soft(.5 + 1.5 * (fbm(a, b, 4, 111, 4) - .5)); no[i + 1] = 255 * soft(.5 + 1.5 * (fbm(a, b, 5, 131, 4) - .5)); no[i + 2] = 255 * soft(.5 + 1.4 * (fbm(a, b, 16, 151, 3) - .5)); no[i + 3] = 255 * hash(x, y, 171); }
@@ -958,6 +985,6 @@ void main() {
   }
   function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader.replace(MELT.soft, '').replace(MELT.blend, ''), m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
 
-  return { u, apply, mood, mat, melt, melting, meltW, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, first, prep, curve, uncurve, FAM };
+  return { u, apply, dim, dusk, mood, mat, melt, melting, meltW, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, first, prep, curve, uncurve, FAM };
 })();
 if (typeof module !== 'undefined') module.exports = { D3, D3_MOOD };

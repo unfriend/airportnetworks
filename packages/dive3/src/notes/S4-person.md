@@ -10,8 +10,8 @@ is worn), `-make` (the workshop: a clean cut, a hem), `-work` (threads). Data: `
 (`tools/forms/proofs/hand.mjs`); the ear and the lips' rolls began as the picnic story's (`packages/picnic/src/data/head.mjs`).
 All of it is our own; no licence of others is touched by these files beyond the kit's (tools/forms, see its notices).
 
-**Meshes.** `person.body` (head, hair, glasses, arms, legs, the jumper; 31,754 / 10,300 / 2,300 / 719 triangles) and
-`person.trunk` (shirt, bare belly, shorts; some 16,300 / 3,700 / 800 / 350) stand side by side and
+**Meshes.** `person.body` (head, hair, glasses, arms, legs, the jumper; 35,356 / 10,300 / 2,300 / 719 triangles) and
+`person.trunk` (shirt, bare belly, shorts; some 16,550 / 3,700 / 800 / 520) stand side by side and
 change level together, on the whole figure's width: 354, 151, 30 and 10 px, which is Z .55, .92, 1.62 and 2.1 (`DIVE_PX`, 370 px a
 unit; the plan's table counted half of that). Cloth edges hide where they meet, so no seam needs to hold. `person.trunk`'s finest
 level is without the round piece of skin over the liver; `person.patch` is that piece, drawn with level 0 only. It has two places
@@ -28,7 +28,7 @@ distance to the cloth, not from rays: rays gave spots there.
 | 1.95 to .3 | born flat out of the grass; three times a level finer |
 | 1.0 to -.3 | the breath: 4 mm, 4.4 s, still by -.3 |
 | -.46 to -.97 | the skin over the liver draws apart (`bodyOpen`) |
-| -.7 to -1.62 | all of it goes soft with distance into the air (`BODY_FAR`); nothing is let go by a table of its own |
+| -.7 to -1.62 | the lit round on the belly draws closer and the dark takes the rest (`BODY_FAR`); nothing is let go by a table of its own |
 
 **The clothes are hung, not drawn** (`person-wear.mjs`, `person-drape.mjs`): a T-shirt and shorts a little larger than the body are let
 down on it, some 240 steps of a net of threads that may not stretch, may bend a little, and lie on the body and on themselves; the
@@ -43,14 +43,22 @@ Close up the grain fades (`uGrainA`, Z -.45 to -.95): nearer than arm's length i
 and its things are in `data/blanket.bin`: build it again after `person.bin` (its dents follow the figure). The shade of the figure on
 the wool is the blanket's; the edge for the grass is its anchor `blanket.edge`.
 
-**The hair** (`person-hair.mjs`) is one combed sheet that rises out of the skin along the forehead (its first millimetres in the
-skin's own tone: no line, no fringe of flakes), parted, with broad locks as swells of the same sheet, and ten loose locks on the
-jumper behind. Single locks along the forehead were tried twice and looked like teeth.
+**The hair** (`person-hair.mjs`; new on 23 December 2026: the one combed sheet with swells on it was a helmet) is a low dark skin with some
+190 locks on it, each a narrow leaf of six rows that starts under its neighbours, runs the way the hair is combed (`comb`: from a parting that
+is no straight line and the crown's whorl to the hairline) and ends in a point of its own; then loose ones before and over the ears and on the
+jumper, and 60 single hairs that stand off against the sky. The strands are the grain's hair tile (8), laid along each lock by its uv
+(`D3_STRAND` in look.js; `SPAN` here and the 48.0 there are one number). Leaves half as long read as feathers.
 
-**The skin** has its places: redder at the knees, elbows, heels, knuckles, nose and ears, paler on the belly, brown on forearms and
-shins; two slow clouds of tone more in the material (`BODY_SKIN`, body.js). The red line between light and shade is taken back by 0.6
-(whole on cloth): full, the near arm was orange. Hairs are finer than a pixel at every distance the story has
-and are not drawn: on the shins they are a tone.
+**The skin** has its places: redder at the ribs, hips, navel, knees, elbows, heels, knuckles, nose and ears, paler on the belly, brown on forearms
+and shins with an edge where the sleeve ends, a pink line where the shirt has ridden up, the print of the band; seven moles (`moles`), and some 330 fine hairs on
+the near forearm (`down`), which one sees at grazing light only. In the material (`BODY_SKIN`, body.js): creases that cross (tile 0), blood
+in slow patches and freckles (both in the hair's tile, where a strand has no use for them; the fourth of a skin's `kind` says how many freckles).
+On the belly the blood's share is small (0.2): with 0.4 it was a rash. The red line between light and shade is taken back by 0.6
+(whole on cloth): full, the near arm was orange. The belly's muscles are half as deep as they were, a soft round over the band instead.
+
+**The cloth** has slack where it has a cause for it (`person-wear.mjs`: the arm pits, the ridden-up hem; less on the side that lies on the wool, where it crumpled),
+a seam round each arm hole, two rows of stitches along the hem, and at its hems the sun comes through (`edgeOf`, person.mjs). The shorts are rubbed pale on their ridges and dark
+in their folds (`bow`).
 
 **Illustrative.** The skin's and the clothes' colours, the hair, the breath. The breast bone, ribs and hip bones show as gentle
 swellings, not as measured.

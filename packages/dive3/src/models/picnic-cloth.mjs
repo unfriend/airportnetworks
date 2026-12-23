@@ -22,7 +22,7 @@ export const MEAN = (() => { let s = [0, 0, 0]; const n = 128; for (let i = 0; i
 
 // ---- the light on the wool, a picture over the flat cloth: the way it faces (x, z), the open sky it sees, the sun ----------
 // where the corner is turned over the picture holds the underside, the face that is seen there
-export function lightMap(F, c, bvh, size = 512) {
+export function lightMap(F, c, bvh, size = 448) {
   const R = 260, half = size / 2, sky = Array.from({ length: 56 }, (_, i) => { const q = Math.sqrt((i + 0.5) / 56), a = i * F.GOLDEN; return [q * Math.cos(a), q * Math.sin(a), Math.sqrt(1 - q * q)]; }), S = [Math.cos(F.D2R * 32) * -Q, Math.cos(F.D2R * 32) * Q, Math.sin(F.D2R * 32)];   // (the park's sun, due west and 32 degrees up, in P)
   const [s1, s2] = F.onb(S), rays = Array.from({ length: 8 }, (_, i) => { const q = Math.sqrt((i + 0.5) / 8) * Math.tan(2.6 * F.D2R), a = i * F.GOLDEN; return norm(add(S, add(mul(s1, q * Math.cos(a)), mul(s2, q * Math.sin(a))))); });
   // the shade a flap throws close round its free edges, finer than the rays find it

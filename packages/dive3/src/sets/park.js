@@ -87,9 +87,12 @@ const parkGreen = (geo, wind, pic) => { const m = D3.mat('leaf', { geo, soft: 'w
 // From far off the town stands in the light of the land round it and not in the mood's (cityLand and uFar, sets/city.js); so then does the park in it, or it is a patch of another evening:
 // the mood's three lights, each colour as much stronger or weaker as level ground takes it there, and that land's air before it (parkFar: how much of both; TONED: the town's photograph is by so much the warmer and the darker of the two), and from Z 2.95 down as they are
 const TONED = { x: .93, y: .86, z: .88 }, parkFar = Z => { const t = Math.min(1, Math.max(0, (Z - 2.95) / .5)); return t * t * (3 - 2 * t); }, parkLand = new THREE.Vector4();
-const parkLight = k => { const v = new THREE.Vector3(); return { get value() {
-  const D = D3.u, Z = D.uZ.value, w = parkFar(Z), c = D[k].value; if (!w || !FORMS.has('tex', 'earth.day')) return c; EARTH.level(Z, parkLand); const q = D.uKeyC.value, a = D.uFillA.value, b = D.uFillB.value, n = Math.min(1, Math.max(0, D.uKey.value.y * D.uWrap.value.x + D.uWrap.value.y)), to = i => c[i] * (1 + w * (TONED[i] * parkLand[i] / (q[i] * n + a[i] + b[i]) - 1)); return v.set(to('x'), to('y'), to('z')); } }; };
-const PARK_LIGHT = { uKeyC: parkLight('uKeyC'), uFillA: parkLight('uFillA'), uFillB: parkLight('uFillB'), uShare: { get value() { const Z = D3.u.uZ.value, w = parkFar(Z); return w && FORMS.has('tex', 'earth.day') ? w * EARTH.level(Z, parkLand).w : 0; } } };
+// (and at the other end of its fall, Z -.42 to -1.33, its light goes out: D3.dim, sets/look.js; the last of it goes over into the dark behind it, uShare, so that nothing is left to see when it is let go)
+const parkLight = (k, far = true) => { const v = new THREE.Vector3(); return { get value() {
+  const D = D3.u, Z = D.uZ.value, w = far ? parkFar(Z) : 0, c = D[k].value; if (D3.dim.k < 1) return v.copy(c).multiply(D3.dim.v); if (!w || !FORMS.has('tex', 'earth.day')) return c; EARTH.level(Z, parkLand); const q = D.uKeyC.value, a = D.uFillA.value, b = D.uFillB.value, n = Math.min(1, Math.max(0, D.uKey.value.y * D.uWrap.value.x + D.uWrap.value.y)), to = i => c[i] * (1 + w * (TONED[i] * parkLand[i] / (q[i] * n + a[i] + b[i]) - 1)); return v.set(to('x'), to('y'), to('z')); } }; };
+// (the mood's air thickens for the body's sake, and a unit is ever fewer metres: the park keeps the air it had when its light began to go, or its trees would turn into mist)
+const parkAir = { v: new THREE.Vector4(), get value() { const h = D3.u.uHaze.value, Z = D3.u.uZ.value; return Z >= -.42 ? h : this.v.set(.001522 * Math.pow(10, Z + .42), h.y, h.z, h.w); } };
+const PARK_LIGHT = { uKeyC: parkLight('uKeyC'), uFillA: parkLight('uFillA'), uFillB: parkLight('uFillB'), uThruC: parkLight('uThruC', false), uSky: parkLight('uSky', false), uRim: parkLight('uRim', false), uHaze: parkAir, uShare: { get value() { const Z = D3.u.uZ.value, w = parkFar(Z); if (D3.dim.k < 1) return Math.pow(1 - D3.dim.k, 6); return w && FORMS.has('tex', 'earth.day') ? w * EARTH.level(Z, parkLand).w : 0; } } };
 // What lies within 36 px of the focus is one fan to the foot (uPin: the foot, the radius squared; SPEC.md section 3): thousands of triangles under a pixel
 // were a ragged black hole there on the Quest 3. parkSet writes the radius of a part that says `pin`.
 const PARK_R = 36 / DIVE_PX, PARK_PIN = 'uniform highp vec4 uPin;\nvoid d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d.xz, d.xz) < uPin.w) p = uPin.xyz; }';
@@ -146,8 +149,8 @@ function parkSet(K, key, o) {
     cover(Z, view = 1) { const s = Math.pow(10, L - Z), F = dqRot(DIVE.Q[key], set.F || [0, 0, 0]); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s, view); },
   });
 }
-// The last of the park and the lawn goes here: by then the closing haze has taken all of it (look.js, SHUTS), and the belly's skin is the horizon
-const PARK_OUT = -1.515;
+// The last of the park and the lawn goes here: by then its evening has gone out to the last of it (look.js, DUSK), and all of it is one with the dark behind it
+const PARK_OUT = -1.335;
 SETS.park = function (K) {
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, BORN = 4.05, NEARER = 2.88, WIDE = .2, HAND = 1.8, OUT = PARK_OUT, soon = D3.meltW || (() => 0);   // (it takes the city's middle over at BORN)
   const wheelPx = Z => { const u = Math.pow(10, Z) / 2; return 65 * 1428 / Math.hypot(86, 122 + 3.333 * u, 34 - 1.944 * u); }; const sward = (Z, U) => { U.uLie.value.y = sm(3.2, 2.4, Z); };

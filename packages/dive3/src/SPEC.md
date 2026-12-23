@@ -85,8 +85,8 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
   clean cut), a vertex at a time: a floor of two big triangles goes dark whole (the cell's lid did), so give it rings about the focus. A stand-in's part takes it as `leave: [z0, z1, r0, r1]`, with `to` just after z1.
 - **What the closing hid may not come back.** The haze closes to 4.9 units by Z -1.2 and opens again to -1.5: whatever stands past it
   (the person, the blanket) is let go in between: `D3.leave(Z, -1.02, -1.22, 9, 4)`,
-  is what the real person and blanket do (sets/body.js, sets/blanket.js): head, arms and legs gone at -1.2, the blanket at -1.2, the skin round the opening kept to
-  -1.62, when the wall's ring has grown past the edge (gone sooner, the ring hung in the air with the liver's ball under it).
+  is the way for a thing that must leave the view. (The person and the blanket no longer do: the dark takes them, `BODY_FAR` and `PARK_OUT`, below; the skin round the opening
+  is kept until the wall's ring has grown past the edge: gone sooner, the ring hung in the air with the liver's ball under it.)
   An earlier start or a smaller first radius shows as the picture
   going dark in steps around you. The organs open again after -1.46, not before.
 - **What lies behind is drawn last** (`renderOrder`: a floor, a far wall, whatever is dear and mostly covered). three.js sorts within one order by when a
@@ -106,9 +106,12 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
   needs a cut, `leave` or `soft: true`. In `d3In`, `d3Q` holds the value compared with `vCut.yz` squared; the cut's line follows from it.
 - **Every ground outdoors runs to the horizon**: `pull: true`, and it stays until its inner edge, where the next ground takes over, is `D3.AIR`
   (400) units off: `to` = log10(2 x that edge in metres / 400). What stands on it too (a crowd's `win`). Past 400 units the air has taken it.
-- **The lawn, its trees and its sky stay round the person** until the belly's skin is the horizon (Z -1.5, `PARK_OUT` in `sets/park.js`): from Z .15 on the air's
-  400 units keep their metres (`HERE` in `look.js`), and what the closing haze takes of the lawn and the trees is held back (`SHUTS`: a third by Z -1.0, all at -1.51). So the person
-  lies on grass under a pale sky, softer and dimmer the further off, and the dark of the body (`med`, `top`) comes only between Z -1.42 and -1.9, when you have sunk into the opening.
+- **The lawn, its trees and its sky stay round the person, whole and solid, and their evening goes out** (`DUSK` in `look.js`, Z -.42 to -1.33): from Z .15 on the air's 400 units keep
+  their metres (`HERE`), and nothing of the park is taken by a closing haze any more (that made ghosts of the tree and the head against a pale sky). Instead one share, `D3.dim` (k; v: red goes
+  last), takes the park's light (`parkLight`), its sky, its clouds and its air down together, into the dark the way in ends in (`med`, `top` of the rows -1.2 and -1.42: the red dark of the
+  body). At `PARK_OUT` (-1.335, `sets/park.js`) all of it is that dark, and it is no longer drawn. **The lit round on the belly** (`BODY_FAR`, `sets/body.js`) goes into the very same dark, so a head
+  half out of it is a head beside a lamp. While any evening is left, nothing of the person is let go (`held`): against a sky not quite as dark each piece would go like a tile off a wall.
+  Not in AR: there it is your room, and the way out of the person is a narrow band (`AR_BAND`).
 - **A ground that uncovers itself by a cut starts in the colour, plan and tilt of what it cuts**, over the whole cut while that is new and at its edge for as long as it has one (`LOB_RIM` in
   `sets/cells.js`: the lobules in the liver's dome, Z -1.52 to -2.3). Else it is a round patch on it, whatever its colour.
 - **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.

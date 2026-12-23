@@ -56,7 +56,7 @@ blades just outside may lean over it. Its corners, roughly (east, north):
 ## Wired
 
 `blanket` is among body.js's `files` and in the budgets of `tools/forms/run.mjs` and `build.mjs`; person.bin's stand-ins for it are gone; it was
-built on the real person; it leaves with the figure (cloth gone at Z -1.2, things at -.92). Still to come: the park reads `blanket.edge`, and `uGround` in
+built on the real person; the dark takes it with the figure (`BODY_FAR`, body.js; not drawn from Z -1.6 on, `RUG`). Its light's picture is 448 pixels wide (4.5 mm of wool each), not 512: the 0.33 MB went to the hair's grain. Still to come: the park reads `blanket.edge`, and `uGround` in
 `sets/blanket.js` (three places) takes the real grass's colour.
 
 ## What is missing
