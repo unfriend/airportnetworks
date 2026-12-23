@@ -45,13 +45,25 @@ loads; the shader adds it up. Muscle, fat, vessels, valves, cords, the cut face 
 - **The two ears** of the atria (the scan has them cut short), the great vessels beyond their first two centimetres, all clean cuts.
 - **Valves, cords, papillary muscles, ridges** inside. The leaflets open and shut by the beat's own times; each cord runs from a papillary tip to a leaflet's edge.
   The moderator band is there. The real number of cords is far greater.
-- **The fibre lines, on the outside, inside and on the cut**, follow the mesh's fibre field; the gold is the same lines, lit. Titin is in every one of
-  them; that some glow and others do not is only to show their run.
+- **The gold**: 36 single strands on the outside, 37 to 142 mm long, 3.2 m in all, and about 5 mm apart, laid along the outermost fibres of the mesh's fibre field over both
+  ventricles, over the fat too (dimmer there). They light up one after another from the tip upwards (`heart_gold` 0 to 1). Titin is in every fibre; that these few
+  glow is only to show their run. Inside and on the cut the gold is a grain along the same field.
 - **The opening**: the cut goes through both ventricles, both atria, the mitral and tricuspid rings (a four-chamber cut), the front part turns away
   like a door. No blood is shown. In the vessels' cut ends there is some, dark.
 - **The cells**: 140 by 19 micrometres, 2-micrometre stripes, one nucleus in the middle, some with two, branches, stepped discs; the capillaries 6
   micrometres wide with one red cell after another. Drawn to these numbers, not from a scan. Red cells go by faster than in life so that one sees it.
-- **The way out of the wall** (1,300 times): between the cells and the heart's own picture the grain is made up at every size, along the fibres of that place.
+- **The way out of the wall** (1,300 times): one picture round the place the cells are shown at, the angle across and the logarithm of the distance down
+  (0.004 to 26 mm, 1280 x 1789), so that it is about as fine at every size. In it the same chains of cells go on from where the cells themselves end (the same
+  curves, to 4.5 mm), with single chains that dive and sheets with dark clefts between; five fine vessels leave the gaps between the cells and grow, with their
+  branches, into those one sees on the surface; from 2 mm on it is the heart's own skin, painted by the same code as its picture, with a grain of bundles over it.
+  All but the skin is drawn, not measured. It is lit beforehand (stage `light` has the story's light) and even in brightness; what the skin is brighter by comes on as we draw back.
+
+## What it costs
+
+The cells fill the whole view, twice in a headset. Their skin is one picture made at the load (`tile` in `sets/heart.js`, 256 x 512), the light all round and
+the shade are worked out at the corners, and a pixel takes two texture reads (that picture and one mirror look), no noise and no slopes from pixel to pixel. The
+triangles lie front ones first. The heart itself is not drawn while the cells are (`heart_cells` over 0.70); a flat sheet of 577 points with the zoom's picture lies round
+them, with a pit where they are. Under 0.70 the cells and the sheet are not drawn, and until the heart's own skin shows it is that one picture and nothing else.
 
 ## To make it again
 
@@ -66,7 +78,8 @@ It has the large heart's own scale, centre and turn, so the same group transform
 - The outside is not quite still: the left ventricle's moves in by about 4.5 mm, the right one's by 10 to 12. The right ring comes down a little less than
   the middle of what is measured (19 mm against 23), and the free wall makes up for it. The story's "the outside hardly changes" fits the left side only.
 - The beat is the same field scaled up and down: no wave runs from the tip to the base, the septum has no motion of its own.
-- A small dark gap is left between the front artery and the vein beside it.
 - The atria's walls are thickened evenly (the mesh's are 2 mm); the oval fossa and the comb muscles are only hinted at.
-- The gold lines are about a millimetre wide and so stand for bundles, not for threads.
-- Nothing has been seen in a headset yet: the soft light on the muscle, the finest vessels (they may shimmer) and the size are to be judged there.
+- The gold strands are about 0.3 mm wide and so stand for bundles, not for threads.
+- In the zoom's picture the cells beyond the first quarter of a millimetre are flat: from the side, in a headset, one could tell.
+- Measured on a Quest 3 before the cells were made cheaper: whole 4.7 ms, opened 5.6, gold 4.8, the cells 12.4 to 14.8. Since then only in a browser without a graphics card (the
+  whole picture at 186 s there three to four times as quick). How it looks in a headset (the soft light on the muscle, the finest vessels, the size, the zoom) nobody has said yet.

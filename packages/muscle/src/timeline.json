@@ -163,6 +163,7 @@
     { "t": 215.6, "on": "camera", "what": "cam", "set": "heart", "view": "heart" },
     { "t": 216.6, "on": "heart_gold", "what": "ramp", "dur": 1.6, "from": 0, "to": 1 },
     { "t": 220, "on": "panel", "what": "line", "line": "heart.credits" },
+    { "t": 223, "on": "camera", "what": "cam", "set": "heart", "view": "heart", "spin": 5, "ease": "spin" },
     { "t": 224, "on": "heart_home", "what": "ramp", "dur": 2.6, "from": 0, "to": 1 },
     { "t": 224.2, "on": "camera", "what": "cam", "set": "heart", "view": "home" },
     { "t": 224.6, "on": "arm_grip", "what": "ramp", "dur": 0.2, "from": 1, "to": 0 },
