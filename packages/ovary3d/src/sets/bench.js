@@ -72,6 +72,7 @@ varying vec3 vW;
     vec3 D = -V; D = normalize(vec3(D.x * 0.75, D.y, D.z * 0.75)); vec3 o = (uSi * vec4(vP, 1.0)).xyz, r = mat3(uSi) * D; float k = -o.z / (abs(r.z) < 1e-3 ? 1e-3 : r.z); vec2 s = o.xy + r.xy * k - uGl.xy; float deep = k * length(D); if (k > 0.0) { float a = bBox(s, uGl.zw, 0.03), rim = a - bBox(s, uGl.zw - 0.05, 0.03); m.emi += (vec3(0.035, 0.050, 0.055) * a + vec3(0.10, 0.16, 0.16) * rim) * exp2(-9.0 * deep) * uDay; }
     { float nv = clamp(dot(m.n, V), 0.0, 1.0); vec3 R = 2.0 * dot(m.n, V) * m.n - V; m.emi += bDay(R, 0.24) * bWet(nv) * 0.85; }` }));
   water.position.set(X1, WL, Z1);
+  wax.renderOrder = -4; head.renderOrder = -3; body.renderOrder = -2; wheel.renderOrder = -1;   // (front to back)
   // -------------------------------------------------------------- the slice, from the blade to the slide. Worked out for each corner, and for two beside it (its slant)
   const NX = 56, NY = 44, sg = new THREE.BufferGeometry(); { const P = [], N = [], I = []; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { P.push(i / NX - .5, .5 - j / NY, 0); N.push(0, 0, 1); if (i < NX && j < NY) { const a = j * (NX + 1) + i; I.push(a, a + NX + 1, a + 1, a + 1, a + NX + 1, a + NX + 2); } } sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); sg.setIndex(I); }
   const WAY = `
