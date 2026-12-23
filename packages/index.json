@@ -1208,14 +1208,14 @@
       "icon": "qubits3d.cube",
       "needs": 365,
       "engine": 1,
-      "fp": "f4b79c49d44e55ed",
-      "bytes": 16237153,
+      "fp": "a35c3d7c23e92e05",
+      "bytes": 16237604,
       "files": {
         "audio/narration.mp3": "5cf9472cef70590a",
         "data/chip.bin": "7c2298fd506a9dde",
         "data/fridge.bin": "73103aaf1539f389",
         "icon.png": "1f22d5513a5a66f3",
-        "main.js": "7d9039d5d3bf1905",
+        "main.js": "59a9c777a5f86715",
         "minis.js": "c1a7d04c9082d45a",
         "story.json": "de3821ea80f33606"
       }

@@ -44,7 +44,7 @@ void main() {
   const GLASS_F = `uniform float uA; varying vec3 vO, vN, vE, vT; varying float vI; ${LK.GLSL.FIN}${LK.GLSL.ENV}
 void main() {
   if (uA < .995 && grid(gl_FragCoord.xy) >= uA * 1.05) discard; vec3 V = normalize(vE - vO), N = normalize(vN); float side = 1.; if (!gl_FrontFacing) { N = -N; side = .45; } float nv = clamp(dot(N, V), 0., 1.), F = .045 + .955 * pow(1. - nv, 5.);
-  vec3 c = env(reflect(-V, N), .015, 1.) * F * side * (GL_K) + vec3(.030, .048, .066) * pow(1. - nv, 2.5) * side + vT * vI * .5 * pow(1. - nv, 3.); float a = clamp(F * .9 + .30 * pow(1. - nv, 3.), 0., 1.) * side; gl_FragColor = vec4(fin(c, 1.).rgb, a);
+  vec3 e = env(reflect(-V, N), .015, 1.); e *= .12 + .88 * smoothstep(.12, .9, e.g); vec3 c = e * F * side * (GL_K) + vec3(.030, .048, .066) * pow(1. - nv, 2.5) * side + vT * vI * .5 * pow(1. - nv, 3.); float a = clamp(F * .9 + .30 * pow(1. - nv, 3.), 0., 1.) * side; gl_FragColor = vec4(fin(c, 1.).rgb, a);
 }`;
   const GL_B = GLASS_F.replace('GL_K', '1.');
   const lit = (m, src, dst) => { m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = dst; return m; };
@@ -111,7 +111,7 @@ void main() {
     },
     anchors: Object.fromEntries([...Array(8).keys()].map(c => ['c' + c, () => { const o = QW.corner(c), a = at[1]; return [a.x + o[0] * a.w, a.y + o[1] * a.w + (o[1] > 0 ? 1 : -1) * (CUBE_R + .07) * a.w, a.z + o[2] * a.w]; }]).concat([...Array(8).keys()].map(c => ['h' + c, () => { const o = QW.corner(c), a = at[0]; return [a.x + o[0] * a.w, a.y + o[1] * a.w + (o[1] > 0 ? 1 : -1) * (CUBE_R + .07) * a.w, a.z + o[2] * a.w]; }]), [...Array(CUBE_NB).keys()].map(k => ['b' + k, () => [at[2 + k].x, at[2 + k].y - .19, at[2 + k].z]]), [['middle', [0, 0, 0]], ['top', () => [at[1].x, at[1].y + 1.0 * at[1].w, 0]], ['topL', () => [at[0].x, 1.0 * at[0].w, 0]]])),
     cam: { default: [-28, 16, 3.9, 0, 0, 0], near: [-34, 14, 2.6, 0, .05, 0], two: [-10, 12, 4.7, 0, .02, 0], parts: [-10, 12, 4.7, 0, -.12, 0], side: [-52, 10, 3.6, 0, 0, 0], round: [20, 18, 3.8, 0, 0, 0], jar: [-20, 8, 2.6, .2, .1, .1] },
-    controls: [{ key: 'show', label: 'Show', options: [['wave', 'The wave'], ['both', 'Both walkers'], ['keep', 'Only the quick moves']] }, { key: 'net', label: 'Network', options: QMATH.NETS.map(q => [q.key, q.name]) }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['side', 'From the side'], ['near', 'Near']] }],
+    controls: [{ key: 'show', label: 'Show', options: [['wave', 'The wave'], ['both', 'Both walkers'], ['keep', 'Only the quick moves']] }, { key: 'net', label: 'Network', options: [...QMATH.NETS].sort((a, b) => (b.key === QW.DEFAULT) - (a.key === QW.DEFAULT)).map(q => [q.key, q.name]) }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['side', 'From the side'], ['near', 'Near']] }],
     explore(c) { return { cube_grow: 1, cube_wave: 1, cube_two: +(c.show === 'both'), cube_keep: +(c.show === 'keep') }; },
     // explore mode's own choices: the network, the corner to start from, the bricks taken out (their places in the row); what a ray points at
     choose(n, s, o) { const B = QMATH.order(QW.net(n).c); X = { net: n, start: s, out: o.map(k => B[k]) }; gone.fill(0); for (const k of o) gone[k] = 1; },

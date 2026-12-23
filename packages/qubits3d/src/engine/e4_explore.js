@@ -31,7 +31,7 @@ const pct0 = v => Math.round(100 * v) + ' %', brickRow = () => { const A = QW.ne
 const walkStats = () => { const p = nowP(); let m = 0; for (let c = 1; c < 8; c++) if (p[c] > p[m]) m = c; return [[T('w.here'), QW.bits(m), T('w.chance', Math.round(100 * p[m]))], [T('w.across'), QW.bits(7 - X.start), T('w.chance', Math.round(100 * p[7 - X.start]))]]; };
 // how much of the cube is missing without the bricks taken out: the length of what is left out, over the cube's own
 const missing = () => { const A = QW.net(cubeNet()), o = brickRow(); let a = 0, b = 0; for (let k = 0; k < A.c.re.length; k++) b += A.c.re[k] ** 2 + (A.c.im ? A.c.im[k] ** 2 : 0); for (const k of outs()) a += o[k].c ** 2; return Math.sqrt(a / b); };
-const gateName = g => ({ RX: 'X', RZ: 'Z', RZZ: 'ZZ' })[g.type] + ' ' + g.qubits.map(q => 'q' + q).join(', '), degs = v => Math.abs(v * 180 / Math.PI).toFixed(0);
+const gateName = g => ({ RX: 'X', RZ: 'Z', RZZ: 'ZZ' })[g.type] + ' ' + g.qubits.map(q => 'q' + q).join(', '), degs = v => { const a = Math.abs(v * 180 / Math.PI); return a.toFixed(a < 9.95 ? 1 : 0); };
 const pulseStats = () => { const n = X.gate, g = GATES[(n + GATES.length - 1) % GATES.length]; return [[T('p.one'), n ? gateName(g) : '–', n ? T('p.turn', degs(g.theta)) : ''], ['', String(n), n ? T('p.of', (n - 1) % GATES.length + 1, Math.ceil(n / GATES.length)) : '']]; };
 const PANES = {
   walk: () => [{ sub: { page: T('w.sub'), xr: T('w.sub.xr') } }, { chips: () => [{ id: 'go:' + (X.go ? 0 : 1), label: X.go ? T('w.stop') : T('w.play'), on: !!X.go, act: () => setGo(X.go ? 0 : 1, true) }, { id: 'back', label: T('w.back'), act: () => { setGo(0); setTime(0, true); } }] }, { field: 't' }, { live: 'walk', stats: walkStats }, { ctl: ['cube', 'show'] }, { head: T('w.start'), chips: () => [...Array(8).keys()].map(c => ({ id: 'corner:' + c, label: QW.bits(c), on: X.start === c, act: () => pickCorner(c, true) })) }, { ctl: ['cube', 'net'] }, { note: T('w.note'), room: 40, lines: 4 }],
@@ -53,8 +53,8 @@ function exploreMore(tg, c) {
   const n = performance.now(), dt = Math.min(.1, (n - RUN.last) / 1000); RUN.last = n;
   if (X.go) { RUN.t += dt * PACE; if (RUN.t >= QW.TMAX) { RUN.t = QW.TMAX; setGo(0); } if (n - RUN.t0 > 250) { RUN.t0 = n; X.t = Math.round(RUN.t * 20) / 20; syncNums(); } } else RUN.t += (X.t - RUN.t) * (1 - Math.exp(-dt * 8));
   const d = X.gate - RUN.gate; RUN.gate = d < 0 ? X.gate : Math.min(X.gate, RUN.gate + dt * (d > 7 ? 7 : .85));
-  if (X.scene === 'cube') { api('cube').choose(cubeNet(), X.start, outs()); tg.cube_t = RUN.t; tg.cube_parts = X.tab === 'bricks' ? 1 : 0; }
-  if (X.scene === 'chip') { api('cube').choose(QW.DEFAULT, QW.START, []); Object.assign(tg, { cube_a: 1, cube_small: 1, cube_src: 1, cube_wave: 1, cube_grow: 1, cube_t: RUN.gate, chip_t: RUN.gate, chip_on: 1, chip_play: d > 0 ? 1 : 0 }); }
+  if (X.scene === 'cube') { const br = X.tab === 'bricks', two = !br && cubeShow() === 'both'; api('cube').choose(cubeNet(), X.start, outs()); tg.cube_t = RUN.t; tg.cube_parts = br ? 1 : 0; tg.cube_two = +two; if (RUN.two !== two) { if (RUN.two !== undefined && !br) flyTo(view('cube', two ? 'two' : 'default')); RUN.two = two; } }
+  if (X.scene === 'chip') { api('cube').choose(QW.DEFAULT, QW.START, []); Object.assign(tg, { cube_a: 1, cube_two: 0, cube_keep: 0, cube_parts: 0, cube_small: 1, cube_src: 1, cube_wave: 1, cube_grow: 1, cube_t: RUN.gate, chip_t: RUN.gate, chip_on: 1, chip_play: d > 0 ? 1 : 0 }); }
   if (X.scene === 'fridge') tg.fridge_pulse = c.pulse === 'on' ? n / 1000 % 1000 + 2 : 0;
 }
 // --------------------------------------------------------------- actions --
@@ -64,7 +64,7 @@ function pickCorner(i, ui) { if (i === X.start) return; X.start = i; X.t = 0; RU
 function setOut(v, ui) { if (v === X.out) return; const less = v > X.out; X.out = v; if (ui) { sfxAct(less ? 'drop' : 'snap', 'cube', 'middle'); if (X.scene !== 'cube') openScene('cube'); } renderAll(); }
 function setGate(v, ui) { v = clamp(v, 0, GMAX); if (v === X.gate) return; if (ui && v > X.gate) sfxAct('pulse', 'chip', 'q0', { gain: .5 }); X.gate = v; if (ui && X.scene !== 'chip') openScene('chip'); renderAll(); }
 // (a tab brings its scene with it)
-function tabPicked(k) { const s = { walk: 'cube', bricks: 'cube', pulses: 'chip' }[k]; if (s && X.scene !== s) openScene(s); if (s === 'cube') flyTo(view('cube', k === 'bricks' ? 'parts' : 'default')); }
+function tabPicked(k) { const s = { walk: 'cube', bricks: 'cube', pulses: 'chip' }[k]; if (s && X.scene !== s) openScene(s); if (s === 'cube') flyTo(view('cube', k === 'bricks' ? 'parts' : cubeShow() === 'both' ? 'two' : 'default')); }
 // ---------------------------------------------------------------- picking --
 function pickWith(rc) { return APP.mode === 'explore' && GL.sets[X.scene] && X.scene === 'cube' ? api('cube').hit(rc) : null; }
 function pickPos(h) { return h ? h.at : null; }
