@@ -15,29 +15,41 @@ SETS.wall = function (K) {
   const { clamp } = K, set = K.newSet('wall'), HI = LK.hi(), SF = HI ? 'wall_hi' : 'wall', PF = HI ? 'wallpic_hi' : 'wallpic', H = LK.file(SF), C = a => a.map(h => LK.V3(LK.rgb(h))); set.uHz = { value: new THREE.Vector4(3.2, .12, .5, 0) };
   const look = { less: { value: 0 }, stain: { value: 0 }, map: { value: 0 }, dye: { value: new THREE.Vector2(1, 1) } }, col = { lo: C(TISSUE.lo), hi: C(TISSUE.hi), dist: C(TISSUE.dist) }, G = new THREE.Group(); set.group.add(G); G.position.y = -1.3; set.look = look;
   const part = (k, mk) => { const g = LK.geo(SF, k), m = LK.show(set, new THREE.Mesh(g), mk(g.userData)); m.name = k; G.add(m); m.position.set(...g.userData.c); return m; };
-  const face = (p, bump, tiles, whole) => u => LK.pict(set, { file: PF, pic: p, s: u.s, look, bump, tiles, whole, ...col });
-  part('front', face('front', .006, [96, 66])); part('rest', face('rest', .006)); part('tubes', face('rest', .011, undefined, true));
+  const face = (p, bump, tiles) => u => LK.pict(set, { file: PF, pic: p, s: u.s, look, bump, tiles, ...col });
+  part('front', face('front', .006, [96, 66])); part('rest', face('rest', .006));
   // the inside's surface: a skin of cells (cells.py), rosy on the hills, red with fine vessels in the furrows between them; down the mouths the light of the tubes
   const door = { value: 0 }, fresh = { value: 0 };
-  part('top', u => soft => LK.mat(set, `attribute vec4 aP, aN, aCol, aLit; uniform float uS, uLess; uniform vec3 uKey; varying vec3 vN, vP, vC, vK, vY, vTx, vTz, vO; varying vec4 vL; ${LK.GLSL.HAZE}
-void main() { vO = aP.xyz * uS; vec3 p = vO; p.y -= uLess * aN.w; vec4 mv = modelViewMatrix * vec4(p, 1.); haze(mv); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * aN.xyz; vTx = normalize(normalMatrix * vec3(1., 0., 0.)); vTz = normalize(normalMatrix * vec3(0., 0., 1.)); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb; vL = aLit; }`, `uniform float uA, uMap, uDoor, uNew, uT, uTl; uniform vec3 uDist; uniform sampler2D uCh, uCt; varying vec3 vN, vP, vC, vK, vY, vTx, vTz, vO; varying vec4 vL; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}
+  const skin = tube => u => soft => LK.mat(set, `attribute vec4 aP, aN, aCol, aLit; attribute vec2 aUv; uniform float uS, uLess, uTl; varying vec2 vQ; uniform vec3 uKey; varying vec3 vN, vP, vC, vK, vY, vTx, vTz, vO; varying vec4 vL; ${LK.GLSL.HAZE}
+void main() { vO = aP.xyz * uS; vec3 p = vO; p.y -= uLess * aN.w; vec4 mv = modelViewMatrix * vec4(p, 1.); haze(mv); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * aN.xyz;
+#ifdef TUBE
+  vec3 T = normalize(vec3(-aN.z, 1e-4, aN.x)); vTx = normalMatrix * T; vTz = normalMatrix * cross(T, aN.xyz); vQ = vec2(aUv.x, aUv.y * 1.6 / .36) + aCol.b * aCol.b * vec2(7.31, 3.17);
+#else
+  vTx = normalize(normalMatrix * vec3(1., 0., 0.)); vTz = normalize(normalMatrix * vec3(0., 0., 1.)); vQ = vO.xz / uTl;
+#endif
+  vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb; vL = aLit; }`, `uniform float uA, uMap, uDoor, uNew, uT; varying vec2 vQ; uniform vec3 uDist; uniform sampler2D uCh, uCt; varying vec3 vN, vP, vC, vK, vY, vTx, vTz, vO; varying vec4 vL; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() {
 #ifdef DISSOLVE
   if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  vec2 q = vO.xz / uTl; const float E = 1.6 / 1024.; float h = texture2D(uCh, q).r, hx = texture2D(uCh, q + vec2(E, 0.)).r - h, hz = texture2D(uCh, q + vec2(0., E)).r - h, t = texture2D(uCt, q).r;
-  vec3 V = normalize(-vP), N0 = normalize(vN), N = normalize(N0 - (vTx * hx + vTz * hz) * 1.5 * (.35 + .65 * abs(dot(N0, vY)))); float dep = vC.r, g = vC.g, id = vC.b, gob = smoothstep(.88, .94, t), tn = min(t, .86);
+  vec2 q = vQ; const float E = 1.6 / 1024.; float h = texture2D(uCh, q).r, hx = texture2D(uCh, q + vec2(E, 0.)).r - h, hz = texture2D(uCh, q + vec2(0., E)).r - h, t = texture2D(uCt, q).r;
+  vec3 V = normalize(-vP), N0 = normalize(vN), N = normalize(N0 - (vTx * hx + vTz * hz) * 1.5 * (.35 + .65 * abs(dot(N0, vY)))); float dep = vC.r, g = vC.g, id = vC.b, gob = smoothstep(.88, .94, t), tn = min(t, .86), lp = 1.;
+#ifdef TUBE
+  gob *= .10; tn = .22 + .5 * tn; lp = .16 + .50 * smoothstep(1.7, 2.55, vO.y);   // (from outside: no goblets' mouths; the lamp shines through the thin wall, more towards the doorway)
+#endif
   float fur = smoothstep(.50, .92, g), slow = .5 + .5 * sin(vO.x * 2.3 + 1.3 * sin(vO.z * 2.9 + 1.)) * sin(vO.z * 3.7 + .6);
   vec3 alb = mix(vec3(.78, .36, .29), vec3(.62, .21, .19), slow * .8); alb = mix(alb, vec3(.40, .055, .060), fur * .82); alb = mix(alb, vec3(.46, .10, .085), smoothstep(.05, .7, dep));
   alb *= (.58 + .80 * tn) * (.50 + .50 * smoothstep(.0, .55, h)); alb = mix(alb, vec3(.86, .66, .56), gob * .55 * (1. - dep));
+#ifdef TUBE
+  alb *= mix(vec3(1.10, .80, .76), vec3(1.), dep);
+#endif
   float u = dep > .02 ? .42 * (1. - dep) : .42 + .58 * g, f = uNew * 1.75 - .35 * id - .12, wv = exp(-(u - f) * (u - f) * 90.) * step(.001, uNew);
   if (uMap > 0.) { float s = smoothstep(0., .12, uMap * 1.13 - h12(floor(vO.xz * 24.))); alb = mix(alb, uDist * (.50 + .55 * h), s); }
   vec3 c = lit(alb, N, V, vK, vY, vL.x * (.72 + .28 * h), vL.y, vL.z, .34, .80 * (.55 + .45 * h));
-  float fl = .82 + .18 * sin(uT * (.7 + id) + id * 40.), lamp = uDoor * (.45 + 1.1 * id * id) * fl; c += lamp * (vec3(2.9, .92, .20) * smoothstep(.06, 1., dep) * (.45 + .7 * h) + alb * vec3(3.2, 1.35, .50) * smoothstep(.66, .12, g) * (1. - .4 * dep));
+  float fl = .82 + .18 * sin(uT * (.7 + id) + id * 40.), lamp = uDoor * (.45 + 1.1 * id * id) * fl * mix(lp, 1., smoothstep(.0, .3, dep)); c += lamp * (vec3(2.9, .92, .20) * smoothstep(.06, 1., dep) * (.45 + .7 * h) + alb * vec3(3.2, 1.35, .50) * smoothstep(.66, .12, g) * (1. - .4 * dep));
   c += wv * (alb * vec3(1.5, 1.05, .75) + vec3(.16, .075, .035) * h) * (.5 + .9 * h);
   gl_FragColor = fin(dusk(veil(c), uA), 1.);
-}`, { uS: { value: u.s }, uLess: look.less, uMap: look.map, uDist: { value: col.dist[1] }, uDoor: door, uNew: fresh, uTl: { value: H.tile }, uCh: { value: LK.pic(PF, 'cell_h') }, uCt: { value: LK.pic(PF, 'cell_t') } }, { defines: soft ? { DISSOLVE: 1 } : {} }));
+}`, { uS: { value: u.s }, uLess: look.less, uMap: look.map, uDist: { value: col.dist[1] }, uDoor: door, uNew: fresh, uTl: { value: H.tile }, uCh: { value: LK.pic(PF, 'cell_h') }, uCt: { value: LK.pic(PF, 'cell_t') } }, { defines: Object.assign(tube ? { TUBE: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }); part('top', skin(false)); part('tubes', skin(true));
   // what drifts up out of the doorways: drops of slime
   const NM = HI ? 130 : 60, drops = LK.glows(set, { n: NM, size: .040, col: '#ffb06a', min: 2, core: .5, name: 'drops', parent: G }), DR = new Float32Array(NM * 6); { let q = 9; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; r(); r(); for (let i = 0; i < NM; i++) DR.set([...H.mouths[Math.floor(r() * H.mouths.length)], r(), r(), r()], 6 * i); }
   const solid = o => u => LK.wallSolid(set, { s: u.s, look, ...o }); part('net', solid({ df: 60, grain: .3 })); part('pipes', solid({ df: 42, grain: .8 })); part('nerve', solid({ df: 60, grain: .6 })); part('inner', solid({ df: 60, grain: .3 }));
@@ -47,7 +59,7 @@ void main() {
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() { float z = texture2D(uZ, vU).r; if (z < .055) discard; float h = texture2D(uH, vU).r * 1.3, e = texture2D(uE, vU).r * 1.3, w = .55 * (1. - vU.y) + .10 * sin(vU.x * 9. + 2. * sin(vU.y * 7.)) * .5 + .05; vec2 s = smoothstep(vec2(0.), vec2(.30), uDy * 1.32 - w * .9 - .05);
   float gx = texture2D(uZ, vU + vec2(uPx, 0.)).r - z, gy = texture2D(uZ, vU + vec2(0., uPx)).r - z, rim = clamp(gx - gy, -.6, .6); vec3 N = normalize(vN), V = normalize(-vP); float fr = pow(1. - abs(dot(N, V)), 3.), sh = pow(max(dot(reflect(-V, N), normalize(vec3(-.45, .55, .70))), 0.), 24.);
-  vec3 t = exp(-1.12 * (h * s.x * 1.25 * vec3(1.22, 1.62, .62) + e * s.y * 2.35 * vec3(.085, .60, .34))), lamp = vec3(.74, .715, .735); float d = max(s.x * .82, s.y), a = mix(.11 + .16 * z, .975, d);
+  vec3 t = exp(-1.12 * (h * s.x * 1.75 * vec3(1.18, 1.50, .58) + e * s.y * 2.35 * vec3(.085, .60, .34))), lamp = vec3(.80, .775, .785); float d = max(s.x * .82, s.y), a = mix(.11 + .16 * z, .975, d);
   vec3 c = mix(vec3(.34, .42, .52) * (.55 + .6 * z) + rim * .55, lamp * t * (1. + rim * .10), d) + vec3(.7, .8, .95) * (sh * .5 + fr * .25) * (1. - .7 * d); c = mix(c, vec3(.0085, .0115, .0230), vHz); a *= uA; vec4 o = fin(c, a); gl_FragColor = vec4(o.rgb * a, a); }`, su, { side: THREE.DoubleSide }));
   Object.assign(sl.material, { transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); sl.name = 'slice'; sl.position.y = h / 2; sl.renderOrder = 6; sl.frustumCulled = false; G.add(sl);
   const gu = { uG: { value: 0 } }, gl = new THREE.Mesh(new THREE.PlaneGeometry(w + .75, h + .42), LK.mat(set, 'varying vec2 vQ; varying vec3 vP; void main() { vQ = position.xy; vec4 mv = modelViewMatrix * vec4(position, 1.); vP = mv.xyz; gl_Position = projectionMatrix * mv; }', `uniform float uA, uG; varying vec2 vQ; varying vec3 vP; ${LK.GLSL.FIN} void main() { vec2 b = vec2(${((w + .75) / 2 - .12).toFixed(3)}, ${((h + .42) / 2 - .12).toFixed(3)}), q = abs(vQ) - b; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .10, w = fwidth(d), in1 = 1. - smoothstep(-w, w, d), rim = in1 * smoothstep(-.030 - w, -.012, d), st = smoothstep(.42, .5, fract((vQ.x * .8 + vQ.y) * .16 + .42)) * smoothstep(.62, .52, fract((vQ.x * .8 + vQ.y) * .16 + .42)); vec3 c = (vec3(.30, .42, .55) * rim * .55 + vec3(.05, .07, .10) * in1 * .30 + vec3(.10, .14, .19) * st * in1 * .35) * uA * uG; gl_FragColor = vec4(uFin > .5 ? c * 1.4 : c, 0.); }`, gu, {})); Object.assign(gl.material, LK.ADD); gl.name = 'glass'; gl.position.y = h / 2; gl.renderOrder = 5; G.add(gl);

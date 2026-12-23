@@ -211,12 +211,7 @@ void main() {
 #ifdef DISSOLVE
   if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  float z = texture2D(uZ, vU).r; float h = texture2D(uH, vU).r * 1.3, e = texture2D(uE, vU).r * 1.3; int d = int(texture2D(uD, vU).r * 255. + .5), k = d & 15, q = d >> 4;
-#ifdef WHOLE
-  z = max(z, .34); if (k == 0) { k = 1; q = 1; e = .45; }   // (a skin: nothing of it is cut away)
-#else
-  if (z < .055) discard;
-#endif
+  float z = texture2D(uZ, vU).r; if (z < .055) discard; float h = texture2D(uH, vU).r * 1.3, e = texture2D(uE, vU).r * 1.3; int d = int(texture2D(uD, vU).r * 255. + .5), k = d & 15, q = d >> 4;
   vec3 V = normalize(-vP), N = normalize(vN), sx = dFdx(vP), sy = dFdy(vP); if (!gl_FrontFacing) N = -N;
   { vec3 r1 = cross(sy, N), r2 = cross(N, sx); float det = dot(sx, r1), sc = length(vP) / 3.; vec3 g = sign(det) * (dFdx(z) * r1 + dFdy(z) * r2) * uBump; N = normalize(abs(det) * N - g); }
   float f = smoothstep(.0, .62, e); vec3 live = mix(uLo[k], uHi[k], f) * (1. - .38 * clamp(h, 0., 1.)) * (.74 + .36 * z), alb = live;
@@ -227,7 +222,7 @@ void main() {
   // o: { s, file, pic: the pictures' name, bump, less, look: { stain, map, dye } shared by the parts of a set, tiles: [across, up] }
   // the same with two states side by side in one picture (src/models/aged.py), and when each place turns from the first into the second (uTm: 0 to 1; 1: never): uAge
   const AGED_F = PIC_F.replace('uniform float uA,', 'uniform sampler2D uTm; uniform float uAge, uFresh; uniform vec3 uNew; uniform float uA,').replace(/float z = texture2D\(uZ, vU\)\.r;/, `float tt = texture2D(uTm, vU).r * 1.0667 - .0167, o = step(tt, uAge * .985); vec2 gx = dFdx(vU) * vec2(.5, 1.), gy = dFdy(vU) * vec2(.5, 1.), vV = vec2(clamp(vU.x, .001, .999) * .5 + .5 * o, vU.y); float z = textureGrad(uZ, vV, gx, gy).r;`).replace('texture2D(uH, vU)', 'textureGrad(uH, vV, gx, gy)').replace('texture2D(uE, vU)', 'textureGrad(uE, vV, gx, gy)').replace('texture2D(uD, vU)', 'textureGrad(uD, vV, gx, gy)').replace('  gl_FragColor', '  if (uFresh > 0.) alb = mix(alb, uNew * (.6 + .5 * z), uFresh * o * smoothstep(.14, .0, uAge - tt));\n  gl_FragColor');
-  const pict = (set, o) => (soft => { const t = c => ({ value: pic(o.file, o.pic + '_' + c) }), L = o.look; return mat(set, PIC_V, o.age ? AGED_F : PIC_F, { ...(o.age ? { uTm: t('t'), uAge: o.age, uFresh: { value: o.fresh || 0 }, uNew: { value: V3(rgb(o.fresh ? '#f3e6d6' : '#ffffff')) } } : {}), uS: { value: o.s || 1 }, uLess: L.less, uStain: L.stain, uMap: L.map, uDye: L.dye, uTiles: { value: new THREE.Vector2(...(o.tiles || [80, 54])) }, uBump: { value: o.bump || .006 }, uH: t('h'), uE: t('e'), uZ: t('z'), uD: t('d'), uLo: { value: o.lo }, uHi: { value: o.hi }, uDist: { value: o.dist }, uSway: { value: 0 } }, { side: o.side, defines: Object.assign(o.whole ? { WHOLE: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }); });
+  const pict = (set, o) => (soft => { const t = c => ({ value: pic(o.file, o.pic + '_' + c) }), L = o.look; return mat(set, PIC_V, o.age ? AGED_F : PIC_F, { ...(o.age ? { uTm: t('t'), uAge: o.age, uFresh: { value: o.fresh || 0 }, uNew: { value: V3(rgb(o.fresh ? '#f3e6d6' : '#ffffff')) } } : {}), uS: { value: o.s || 1 }, uLess: L.less, uStain: L.stain, uMap: L.map, uDye: L.dye, uTiles: { value: new THREE.Vector2(...(o.tiles || [80, 54])) }, uBump: { value: o.bump || .006 }, uH: t('h'), uE: t('e'), uZ: t('z'), uD: t('d'), uLo: { value: o.lo }, uHi: { value: o.hi }, uDist: { value: o.dist }, uSway: { value: 0 } }, { side: o.side, defines: soft ? { DISSOLVE: 1 } : {} }); });
   // balls: a point each, lit as spheres, their edge smoothed by the samples (alphaToCoverage): no depth of their own, so
   // the depth test comes first
   const BALL_V = `attribute vec4 aBall; attribute vec4 aTint; attribute vec2 aLt; uniform float uHalf, uGrow; uniform vec3 uKey; uniform float uRoom[16];
@@ -475,21 +470,24 @@ void main() { vec3 d = normalize(vD); vec3 c = mix(vec3(.0030, .0030, .0062), ve
 //   LENS.step   3 all, 2 a lighter blur, 1 glow and grade only, 0 off; LENS.auto: steps down by itself where frames are slow
 //   LENS.warm(renderer)   compiles one program a call, true while there are more; LENS.dispose()
 const LENS = (() => {
-  const T = { ok: true, w: 0, h: 0, rt: null, half: null, blur: null, glow: [], ps: null, sc: null, cam: null, tri: null, i: 0 }, SZ = new THREE.Vector2(), MAXPX = 2.6e6;
+  const T = { ok: true, w: 0, h: 0, rt: null, half: null, blur: null, glow: [], aim: null, turn: 0, at: -1, foc: 0, ms: 0, ps: null, sc: null, cam: null, tri: null, i: 0 }, SZ = new THREE.Vector2(), MAXPX = 2.6e6;
   const L = { step: 3, auto: true, aperture: 1, glow: 1, grade: 1, why: '', slow: 0, last: 0, n: 0 };
   const VS = 'varying vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
   // where it is sharp: about as far as the story asks (uLens.y), drawn to what really stands in the middle of the picture (a block's face, not the block's heart): the middle's
-  // places, each by its nearness; what lies far behind counts for nothing
-  const VS_HALF = `varying vec2 vUv; varying float vFo; uniform sampler2D uDep; uniform vec4 uLens; uniform vec2 uNF;
-void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); float s = 0., w = 0., f = uLens.y;
+  // places, each by its nearness; what lies far behind counts for nothing. Kept in a picture of one point as a share of the story's own distance, and it glides there
+  // (uK: how much of the way in this frame), as a camera operator's hand would: a thread that crosses the middle does not pull it
+  const VS_AIM = `varying float vFo; uniform sampler2D uDep, uB; uniform vec4 uLens; uniform vec2 uNF; uniform float uK;
+void main() { gl_Position = vec4(position.xy, 0., 1.); float s = 0., w = 0., f = uLens.y;
   for (int i = 0; i < 63; i++) { vec2 g = vec2(float(i % 9) - 4., float(i / 9) - 3.) / vec2(4., 3.); float d = textureLod(uDep, .5 + g * vec2(.22, .26), 0.).r * 2. - 1., z = 2. * uNF.x * uNF.y / (uNF.y + uNF.x - d * (uNF.y - uNF.x)), k = exp(-dot(g, g) * 1.2) * smoothstep(1.9, 1.35, z / f); s += k / max(z, f * .2); w += k; }
-  vFo = mix(f, w / max(s, 1e-5), .85 * smoothstep(.0, 8., w)); }`;
+  float r = mix(1., w / max(s, 1e-5) / f, .85 * smoothstep(.0, 8., w)); vFo = uK > .999 ? r : mix(textureLod(uB, vec2(.5), 0.).r, r, uK); }`;
+  const VS_HALF = `varying vec2 vUv; varying float vFo; uniform sampler2D uB; uniform vec4 uLens; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); vFo = uLens.y * textureLod(uB, vec2(.5), 0.).r; }`;
   const HEAD = `varying vec2 vUv; uniform sampler2D uPic, uDep, uB, uG; uniform vec4 uPx, uLens; uniform vec2 uNF; uniform float uT, uGlow, uOn;/*F*/
 float dist(vec2 u) { float d = texture2D(uDep, u).r * 2. - 1.; return 2. * uNF.x * uNF.y / (uNF.y + uNF.x - d * (uNF.y - uNF.x)); }
 float coc(float z) { float c = uLens.x * (z - uLens.y) / max(z, .02); return clamp(sign(c) * max(abs(c) - uLens.w, 0.), -uLens.z, uLens.z); }   // (px of the half picture; behind the focus above 0)
 vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); }
 `;
   const FS = {
+    aim: 'varying float vFo; void main() { gl_FragColor = vec4(vFo, 0., 0., 1.); }',
     // half size: colour, and how far out of focus: the nearest of four, so that a near thing's edge keeps its blur
     half: HEAD.replace('/*F*/', ' varying float vFo;').replace('z - uLens.y', 'z - vFo') + `void main() { vec2 o = uPx.zw * .5; vec3 c = vec3(0.); float k = 0., w = 0.; for (int i = 0; i < 4; i++) { vec2 u = vUv + o * vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.); vec4 pq = texture2D(uPic, u); vec3 q = ok(pq.rgb) * (1. - .85 * clamp(pq.a - 1., 0., 1.)); float z = coc(dist(u)), a = 1. / (1. + max(q.r, max(q.g, q.b))); c += q * a; w += a; if (i == 0 || z < k) k = z; } gl_FragColor = vec4(c / w, k); }`,
     // the blur: places on a spiral; a place counts where its own blur reaches this pixel (what is behind never spreads over what is sharp)
@@ -509,16 +507,16 @@ vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); 
   };
   const V4 = () => ({ value: new THREE.Vector4() });
   function programs() {
-    if (T.ps) return; T.ps = {}; T.U = { uPic: { value: null }, uDep: { value: null }, uB: { value: null }, uG: { value: null }, uPx: V4(), uLens: V4(), uNF: { value: new THREE.Vector2() }, uT: { value: 0 }, uGlow: { value: 0 }, uOn: { value: 0 }, uN: { value: 32 }, uFirst: { value: 0 } };
-    for (const k in FS) T.ps[k] = new THREE.ShaderMaterial({ uniforms: T.U, vertexShader: k === 'half' ? VS_HALF : VS, fragmentShader: FS[k], depthTest: false, depthWrite: false });
+    if (T.ps) return; T.ps = {}; T.U = { uPic: { value: null }, uDep: { value: null }, uB: { value: null }, uG: { value: null }, uPx: V4(), uLens: V4(), uNF: { value: new THREE.Vector2() }, uT: { value: 0 }, uGlow: { value: 0 }, uOn: { value: 0 }, uN: { value: 32 }, uFirst: { value: 0 }, uK: { value: 1 } };
+    for (const k in FS) T.ps[k] = new THREE.ShaderMaterial({ uniforms: T.U, vertexShader: k === 'half' ? VS_HALF : k === 'aim' ? VS_AIM : VS, fragmentShader: FS[k], depthTest: false, depthWrite: false });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); T.tri = new THREE.Mesh(g, T.ps.end); T.tri.frustumCulled = false; T.sc = new THREE.Scene(); T.sc.add(T.tri); T.cam = new THREE.Camera();
   }
   const target = (w, h, o = {}) => { const t = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), Object.assign({ type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false }, o)); return t; };
   function sizes(r) {
     r.getDrawingBufferSize(SZ); let w = SZ.x, h = SZ.y; const k = Math.min(1, Math.sqrt(MAXPX / Math.max(1, w * h))); w = Math.max(2, Math.round(w * k)); h = Math.max(2, Math.round(h * k)); if (T.rt && T.w === w && T.h === h) return; drop(); T.w = w; T.h = h;
-    T.rt = target(w, h, { depthBuffer: true, samples: 4 }); T.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); T.half = target(w >> 1, h >> 1); T.blur = target(w >> 1, h >> 1); T.glow = []; for (let i = 0; i < 5; i++) T.glow.push([target(w >> (i + 1), h >> (i + 1)), target(w >> (i + 1), h >> (i + 1))]);
+    T.rt = target(w, h, { depthBuffer: true, samples: 4 }); T.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); T.half = target(w >> 1, h >> 1); T.blur = target(w >> 1, h >> 1); T.aim = [0, 1].map(() => target(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })); T.at = -1; T.glow = []; for (let i = 0; i < 5; i++) T.glow.push([target(w >> (i + 1), h >> (i + 1)), target(w >> (i + 1), h >> (i + 1))]);
   }
-  function drop() { for (const t of [T.rt, T.half, T.blur, ...T.glow.flat()]) if (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); } T.rt = T.half = T.blur = null; T.glow = []; T.w = 0; }
+  function drop() { for (const t of [T.rt, T.half, T.blur, ...(T.aim || []), ...T.glow.flat()]) if (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); } T.rt = T.half = T.blur = T.aim = null; T.glow = []; T.w = 0; }
   function pass(r, k, to, pic, b) { const U = T.U, i = pic.image || {}; U.uPic.value = pic; U.uB.value = b || null; const w = i.width || T.w, h = i.height || T.h; U.uPx.value.set(w, h, 1 / w, 1 / h); T.tri.material = T.ps[k]; r.setRenderTarget(to); r.render(T.sc, T.cam); }
   // frames slower than 24 ms for a second and a half: a step lower; never up again by itself
   function pace(now) { const d = now - L.last; L.last = now; if (!L.auto || d <= 0 || d > 400) return; L.n++; if (L.n < 90) return; L.slow = L.slow * .96 + (d > 24 ? 1 : 0) * .04; if (L.slow > .8 && L.step > 1) { L.step--; L.slow = 0; L.n = 0; } }
@@ -528,7 +526,10 @@ vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); 
       pace(performance.now()); programs(); sizes(r); const U = T.U, was = r.getRenderTarget(), H = T.h >> 1, blur = L.step > 1 && L.aperture > .01;
       r.setRenderTarget(T.rt); r.render(scene, cam);
       U.uDep.value = T.rt.depthTexture; U.uNF.value.set(cam.near, cam.far); U.uT.value = t % 1000; U.uLens.value.set(H * .030 * L.aperture, focus, Math.min(15, H * .030), .35);
-      if (blur) { pass(r, 'half', T.half, T.rt.texture); U.uN.value = L.step > 2 ? 44 : 22; pass(r, 'blur', T.blur, T.half.texture); pass(r, 'calm', T.half, T.blur.texture); }
+      if (blur) {   // (a jump in the story, or a cut to another scene: the focus is there at once)
+        const now = performance.now(), ds = t - T.at, dt = ds > 1e-4 ? ds : Math.min((now - T.ms) / 1000, .1), cut = T.at < 0 || ds < -.001 || ds > .6 || Math.abs(focus / T.foc - 1) > .25; T.at = t; T.ms = now; T.foc = focus;
+        U.uK.value = cut ? 1 : 1 - Math.exp(-dt / .45); T.turn = 1 - T.turn; pass(r, 'aim', T.aim[T.turn], T.rt.texture, T.aim[1 - T.turn].texture);
+        pass(r, 'half', T.half, T.rt.texture, T.aim[T.turn].texture); U.uN.value = L.step > 2 ? 44 : 22; pass(r, 'blur', T.blur, T.half.texture); pass(r, 'calm', T.half, T.blur.texture); }
       U.uFirst.value = 1; T.glow.forEach((g, i) => { pass(r, 'down', g[0], i ? T.glow[i - 1][0].texture : T.rt.texture); U.uFirst.value = 0; });
       for (let i = T.glow.length - 2; i >= 0; i--) pass(r, 'up', T.glow[i][1], i === T.glow.length - 2 ? T.glow[i + 1][0].texture : T.glow[i + 1][1].texture, T.glow[i][0].texture);
       U.uG.value = T.glow[0][1].texture; U.uGlow.value = .085 * L.glow; U.uOn.value = blur ? 1 : 0; pass(r, 'end', was, T.rt.texture, blur ? T.half.texture : null); r.setRenderTarget(was); return true;
@@ -587,10 +588,10 @@ void main() {
     const u = { uW: { value: o.w }, uDu: { value: new THREE.Vector2(...o.du) }, uMix: { value: new THREE.Vector4(1, 0, 0, 0) }, uUp: { value: 1 }, uFlat: { value: o.w * .5 }, uGap: { value: .04 }, uStain: { value: 1 }, uDye: { value: new THREE.Vector2(1, 1) }, uMap: { value: 0 }, uPale: { value: 0 }, uGlow: { value: LK.V3([0, 0, 0]) }, uStr: { value: ['#ffd9a0', '#ffb454', '#ff6a4a'].map(C) }, uWin: { value: new THREE.Vector2(0, .72) }, uType: { value: new THREE.Vector2(0, 0) }, uGrp: { value: grp }, uPal: { value: pal }, uH: t('h'), uE: t('e'), uZ: t('z'), uSway: { value: 0 } };
     const m = LK.show(set, new THREE.Mesh(g), soft => LK.mat(set, V, F, u, { defines: soft ? { DISSOLVE: 1 } : {} })); m.name = o.name || 'tiles'; m.userData.u = u; return m;
   }
-  // what stands round each tile and towards the light, and where another district begins: from a grid: at(x, y) the tile's number or -1; H its four heights (4 a tile); kind(i) its district; street(a, b) what runs between two districts
+  // what stands round each tile and towards the light, and where another district begins: from a grid: at(x, y, i) the tile's number or -1 (i: whose neighbour is asked for); H its four heights (4 a tile); kind(i) its district; street(a, b) what runs between two districts
   function round(n, xy, at, H, kind, street) {
     const nb = new Float32Array(4 * n), key = new Float32Array(4 * n), side = new Float32Array(4 * n), D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-    for (let i = 0; i < n; i++) { const x = xy[2 * i], y = xy[2 * i + 1]; for (let d = 0; d < 4; d++) { const j = at(x + D[d][0], y + D[d][1]); if (j < 0) continue; for (let k = 0; k < 4; k++) nb[4 * i + k] += H[4 * j + k] / 4; if (kind(j) !== kind(i)) side[4 * i + d] = street(kind(i), kind(j)); } for (const [dx, dy, w] of [[-1, 0, .4], [0, 1, .3], [-1, 1, .3]]) { const j = at(x + dx, y + dy); if (j >= 0) for (let k = 0; k < 4; k++) key[4 * i + k] += H[4 * j + k] * w; } }
+    for (let i = 0; i < n; i++) { const x = xy[2 * i], y = xy[2 * i + 1]; for (let d = 0; d < 4; d++) { const j = at(x + D[d][0], y + D[d][1], i); if (j < 0) continue; for (let k = 0; k < 4; k++) nb[4 * i + k] += H[4 * j + k] / 4; if (kind(j) !== kind(i)) side[4 * i + d] = street(kind(i), kind(j)); } for (const [dx, dy, w] of [[-1, 0, .4], [0, 1, .3], [-1, 1, .3]]) { const j = at(x + dx, y + dy, i); if (j >= 0) for (let k = 0; k < 4; k++) key[4 * i + k] += H[4 * j + k] * w; } }
     return { nb, key, side };
   }
   return { make, round };
@@ -613,29 +614,41 @@ SETS.wall = function (K) {
   const { clamp } = K, set = K.newSet('wall'), HI = LK.hi(), SF = HI ? 'wall_hi' : 'wall', PF = HI ? 'wallpic_hi' : 'wallpic', H = LK.file(SF), C = a => a.map(h => LK.V3(LK.rgb(h))); set.uHz = { value: new THREE.Vector4(3.2, .12, .5, 0) };
   const look = { less: { value: 0 }, stain: { value: 0 }, map: { value: 0 }, dye: { value: new THREE.Vector2(1, 1) } }, col = { lo: C(TISSUE.lo), hi: C(TISSUE.hi), dist: C(TISSUE.dist) }, G = new THREE.Group(); set.group.add(G); G.position.y = -1.3; set.look = look;
   const part = (k, mk) => { const g = LK.geo(SF, k), m = LK.show(set, new THREE.Mesh(g), mk(g.userData)); m.name = k; G.add(m); m.position.set(...g.userData.c); return m; };
-  const face = (p, bump, tiles, whole) => u => LK.pict(set, { file: PF, pic: p, s: u.s, look, bump, tiles, whole, ...col });
-  part('front', face('front', .006, [96, 66])); part('rest', face('rest', .006)); part('tubes', face('rest', .011, undefined, true));
+  const face = (p, bump, tiles) => u => LK.pict(set, { file: PF, pic: p, s: u.s, look, bump, tiles, ...col });
+  part('front', face('front', .006, [96, 66])); part('rest', face('rest', .006));
   // the inside's surface: a skin of cells (cells.py), rosy on the hills, red with fine vessels in the furrows between them; down the mouths the light of the tubes
   const door = { value: 0 }, fresh = { value: 0 };
-  part('top', u => soft => LK.mat(set, `attribute vec4 aP, aN, aCol, aLit; uniform float uS, uLess; uniform vec3 uKey; varying vec3 vN, vP, vC, vK, vY, vTx, vTz, vO; varying vec4 vL; ${LK.GLSL.HAZE}
-void main() { vO = aP.xyz * uS; vec3 p = vO; p.y -= uLess * aN.w; vec4 mv = modelViewMatrix * vec4(p, 1.); haze(mv); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * aN.xyz; vTx = normalize(normalMatrix * vec3(1., 0., 0.)); vTz = normalize(normalMatrix * vec3(0., 0., 1.)); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb; vL = aLit; }`, `uniform float uA, uMap, uDoor, uNew, uT, uTl; uniform vec3 uDist; uniform sampler2D uCh, uCt; varying vec3 vN, vP, vC, vK, vY, vTx, vTz, vO; varying vec4 vL; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}
+  const skin = tube => u => soft => LK.mat(set, `attribute vec4 aP, aN, aCol, aLit; attribute vec2 aUv; uniform float uS, uLess, uTl; varying vec2 vQ; uniform vec3 uKey; varying vec3 vN, vP, vC, vK, vY, vTx, vTz, vO; varying vec4 vL; ${LK.GLSL.HAZE}
+void main() { vO = aP.xyz * uS; vec3 p = vO; p.y -= uLess * aN.w; vec4 mv = modelViewMatrix * vec4(p, 1.); haze(mv); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * aN.xyz;
+#ifdef TUBE
+  vec3 T = normalize(vec3(-aN.z, 1e-4, aN.x)); vTx = normalMatrix * T; vTz = normalMatrix * cross(T, aN.xyz); vQ = vec2(aUv.x, aUv.y * 1.6 / .36) + aCol.b * aCol.b * vec2(7.31, 3.17);
+#else
+  vTx = normalize(normalMatrix * vec3(1., 0., 0.)); vTz = normalize(normalMatrix * vec3(0., 0., 1.)); vQ = vO.xz / uTl;
+#endif
+  vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb; vL = aLit; }`, `uniform float uA, uMap, uDoor, uNew, uT; varying vec2 vQ; uniform vec3 uDist; uniform sampler2D uCh, uCt; varying vec3 vN, vP, vC, vK, vY, vTx, vTz, vO; varying vec4 vL; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() {
 #ifdef DISSOLVE
   if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  vec2 q = vO.xz / uTl; const float E = 1.6 / 1024.; float h = texture2D(uCh, q).r, hx = texture2D(uCh, q + vec2(E, 0.)).r - h, hz = texture2D(uCh, q + vec2(0., E)).r - h, t = texture2D(uCt, q).r;
-  vec3 V = normalize(-vP), N0 = normalize(vN), N = normalize(N0 - (vTx * hx + vTz * hz) * 1.5 * (.35 + .65 * abs(dot(N0, vY)))); float dep = vC.r, g = vC.g, id = vC.b, gob = smoothstep(.88, .94, t), tn = min(t, .86);
+  vec2 q = vQ; const float E = 1.6 / 1024.; float h = texture2D(uCh, q).r, hx = texture2D(uCh, q + vec2(E, 0.)).r - h, hz = texture2D(uCh, q + vec2(0., E)).r - h, t = texture2D(uCt, q).r;
+  vec3 V = normalize(-vP), N0 = normalize(vN), N = normalize(N0 - (vTx * hx + vTz * hz) * 1.5 * (.35 + .65 * abs(dot(N0, vY)))); float dep = vC.r, g = vC.g, id = vC.b, gob = smoothstep(.88, .94, t), tn = min(t, .86), lp = 1.;
+#ifdef TUBE
+  gob *= .10; tn = .22 + .5 * tn; lp = .16 + .50 * smoothstep(1.7, 2.55, vO.y);   // (from outside: no goblets' mouths; the lamp shines through the thin wall, more towards the doorway)
+#endif
   float fur = smoothstep(.50, .92, g), slow = .5 + .5 * sin(vO.x * 2.3 + 1.3 * sin(vO.z * 2.9 + 1.)) * sin(vO.z * 3.7 + .6);
   vec3 alb = mix(vec3(.78, .36, .29), vec3(.62, .21, .19), slow * .8); alb = mix(alb, vec3(.40, .055, .060), fur * .82); alb = mix(alb, vec3(.46, .10, .085), smoothstep(.05, .7, dep));
   alb *= (.58 + .80 * tn) * (.50 + .50 * smoothstep(.0, .55, h)); alb = mix(alb, vec3(.86, .66, .56), gob * .55 * (1. - dep));
+#ifdef TUBE
+  alb *= mix(vec3(1.10, .80, .76), vec3(1.), dep);
+#endif
   float u = dep > .02 ? .42 * (1. - dep) : .42 + .58 * g, f = uNew * 1.75 - .35 * id - .12, wv = exp(-(u - f) * (u - f) * 90.) * step(.001, uNew);
   if (uMap > 0.) { float s = smoothstep(0., .12, uMap * 1.13 - h12(floor(vO.xz * 24.))); alb = mix(alb, uDist * (.50 + .55 * h), s); }
   vec3 c = lit(alb, N, V, vK, vY, vL.x * (.72 + .28 * h), vL.y, vL.z, .34, .80 * (.55 + .45 * h));
-  float fl = .82 + .18 * sin(uT * (.7 + id) + id * 40.), lamp = uDoor * (.45 + 1.1 * id * id) * fl; c += lamp * (vec3(2.9, .92, .20) * smoothstep(.06, 1., dep) * (.45 + .7 * h) + alb * vec3(3.2, 1.35, .50) * smoothstep(.66, .12, g) * (1. - .4 * dep));
+  float fl = .82 + .18 * sin(uT * (.7 + id) + id * 40.), lamp = uDoor * (.45 + 1.1 * id * id) * fl * mix(lp, 1., smoothstep(.0, .3, dep)); c += lamp * (vec3(2.9, .92, .20) * smoothstep(.06, 1., dep) * (.45 + .7 * h) + alb * vec3(3.2, 1.35, .50) * smoothstep(.66, .12, g) * (1. - .4 * dep));
   c += wv * (alb * vec3(1.5, 1.05, .75) + vec3(.16, .075, .035) * h) * (.5 + .9 * h);
   gl_FragColor = fin(dusk(veil(c), uA), 1.);
-}`, { uS: { value: u.s }, uLess: look.less, uMap: look.map, uDist: { value: col.dist[1] }, uDoor: door, uNew: fresh, uTl: { value: H.tile }, uCh: { value: LK.pic(PF, 'cell_h') }, uCt: { value: LK.pic(PF, 'cell_t') } }, { defines: soft ? { DISSOLVE: 1 } : {} }));
+}`, { uS: { value: u.s }, uLess: look.less, uMap: look.map, uDist: { value: col.dist[1] }, uDoor: door, uNew: fresh, uTl: { value: H.tile }, uCh: { value: LK.pic(PF, 'cell_h') }, uCt: { value: LK.pic(PF, 'cell_t') } }, { defines: Object.assign(tube ? { TUBE: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }); part('top', skin(false)); part('tubes', skin(true));
   // what drifts up out of the doorways: drops of slime
   const NM = HI ? 130 : 60, drops = LK.glows(set, { n: NM, size: .040, col: '#ffb06a', min: 2, core: .5, name: 'drops', parent: G }), DR = new Float32Array(NM * 6); { let q = 9; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; r(); r(); for (let i = 0; i < NM; i++) DR.set([...H.mouths[Math.floor(r() * H.mouths.length)], r(), r(), r()], 6 * i); }
   const solid = o => u => LK.wallSolid(set, { s: u.s, look, ...o }); part('net', solid({ df: 60, grain: .3 })); part('pipes', solid({ df: 42, grain: .8 })); part('nerve', solid({ df: 60, grain: .6 })); part('inner', solid({ df: 60, grain: .3 }));
@@ -645,7 +658,7 @@ void main() {
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() { float z = texture2D(uZ, vU).r; if (z < .055) discard; float h = texture2D(uH, vU).r * 1.3, e = texture2D(uE, vU).r * 1.3, w = .55 * (1. - vU.y) + .10 * sin(vU.x * 9. + 2. * sin(vU.y * 7.)) * .5 + .05; vec2 s = smoothstep(vec2(0.), vec2(.30), uDy * 1.32 - w * .9 - .05);
   float gx = texture2D(uZ, vU + vec2(uPx, 0.)).r - z, gy = texture2D(uZ, vU + vec2(0., uPx)).r - z, rim = clamp(gx - gy, -.6, .6); vec3 N = normalize(vN), V = normalize(-vP); float fr = pow(1. - abs(dot(N, V)), 3.), sh = pow(max(dot(reflect(-V, N), normalize(vec3(-.45, .55, .70))), 0.), 24.);
-  vec3 t = exp(-1.12 * (h * s.x * 1.25 * vec3(1.22, 1.62, .62) + e * s.y * 2.35 * vec3(.085, .60, .34))), lamp = vec3(.74, .715, .735); float d = max(s.x * .82, s.y), a = mix(.11 + .16 * z, .975, d);
+  vec3 t = exp(-1.12 * (h * s.x * 1.75 * vec3(1.18, 1.50, .58) + e * s.y * 2.35 * vec3(.085, .60, .34))), lamp = vec3(.80, .775, .785); float d = max(s.x * .82, s.y), a = mix(.11 + .16 * z, .975, d);
   vec3 c = mix(vec3(.34, .42, .52) * (.55 + .6 * z) + rim * .55, lamp * t * (1. + rim * .10), d) + vec3(.7, .8, .95) * (sh * .5 + fr * .25) * (1. - .7 * d); c = mix(c, vec3(.0085, .0115, .0230), vHz); a *= uA; vec4 o = fin(c, a); gl_FragColor = vec4(o.rgb * a, a); }`, su, { side: THREE.DoubleSide }));
   Object.assign(sl.material, { transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); sl.name = 'slice'; sl.position.y = h / 2; sl.renderOrder = 6; sl.frustumCulled = false; G.add(sl);
   const gu = { uG: { value: 0 } }, gl = new THREE.Mesh(new THREE.PlaneGeometry(w + .75, h + .42), LK.mat(set, 'varying vec2 vQ; varying vec3 vP; void main() { vQ = position.xy; vec4 mv = modelViewMatrix * vec4(position, 1.); vP = mv.xyz; gl_Position = projectionMatrix * mv; }', `uniform float uA, uG; varying vec2 vQ; varying vec3 vP; ${LK.GLSL.FIN} void main() { vec2 b = vec2(${((w + .75) / 2 - .12).toFixed(3)}, ${((h + .42) / 2 - .12).toFixed(3)}), q = abs(vQ) - b; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .10, w = fwidth(d), in1 = 1. - smoothstep(-w, w, d), rim = in1 * smoothstep(-.030 - w, -.012, d), st = smoothstep(.42, .5, fract((vQ.x * .8 + vQ.y) * .16 + .42)) * smoothstep(.62, .52, fract((vQ.x * .8 + vQ.y) * .16 + .42)); vec3 c = (vec3(.30, .42, .55) * rim * .55 + vec3(.05, .07, .10) * in1 * .30 + vec3(.10, .14, .19) * st * in1 * .35) * uA * uG; gl_FragColor = vec4(uFin > .5 ? c * 1.4 : c, 0.); }`, gu, {})); Object.assign(gl.material, LK.ADD); gl.name = 'glass'; gl.position.y = h / 2; gl.renderOrder = 5; G.add(gl);
@@ -778,8 +791,8 @@ SETS.atlas = function (K) {
   { const far = i => home[T0[4 * i]][2] + (T0[4 * i + 2] + .5) * W, ix = Array.from({ length: n }, (_, i) => i).sort((a, b) => far(b) - far(a)); ix.forEach((j, i) => T8.set(T0.subarray(4 * j, 4 * j + 4), 4 * i)); }   // (the nearest first: what stands behind is not drawn twice)
   const at = new Int32Array(NO * gn * gn).fill(-1), xy = new Int32Array(2 * n), org = new Uint8Array(n), dom = new Uint8Array(n), pos = new Float32Array(3 * n), uv = new Float32Array(2 * n), hts = new Float32Array(4 * n), tag = new Float32Array(4 * n), r = K.rng(9), lift = H.doms.map(() => (r() - .5) * .14);
   for (let i = 0; i < n; i++) { const [o, x, y, d] = T8.subarray(4 * i, 4 * i + 4), h = home[o], ty = H.doms[d][1], q = r(); at[(o * gn + y) * gn + x] = i; xy[2 * i] = x; xy[2 * i + 1] = y; org[i] = o; dom[i] = d; pos.set([h[0] + (x + .5) * W - .49, h[1], h[2] + (y + .5) * W - .49], 3 * i); uv.set([(o % H.cols + x / gn) / H.cols, (Math.floor(o / H.cols) + y / gn) / H.rows], 2 * i); hts.set([0, ATLAS.lv[ty] + lift[d] + (q - .5) * .05, 0, 0], 4 * i); tag.set([ty, o, r(), 0], 4 * i); }
-  let co = 0; const look = (x, y) => (x < 0 || y < 0 || x >= gn || y >= gn ? -1 : at[(co * gn + y) * gn + x]), A = { nb: new Float32Array(4 * n), key: new Float32Array(4 * n), side: new Float32Array(4 * n) };
-  { const q = TILE.round(n, xy, (x, y) => look(x, y), hts, i => { co = org[i]; return dom[i]; }, () => 1); Object.assign(A, q); }
+  const look = (x, y, i) => (x < 0 || y < 0 || x >= gn || y >= gn ? -1 : at[(org[i] * gn + y) * gn + x]), A = { nb: new Float32Array(4 * n), key: new Float32Array(4 * n), side: new Float32Array(4 * n) };
+  { const q = TILE.round(n, xy, look, hts, i => dom[i], () => 1); Object.assign(A, q); }
   const m = TILE.make(set, { n, w: W, pic: [SF, 'slides'], du: [1 / H.cols / gn, 1 / H.rows / gn], pos, uv, hts, nb: A.nb, key: A.key, tag, side: A.side, pal: ATLAS.pal }); G.add(m); const u = m.userData.u, g = u.uGrp.value; u.uMix.value.set(0, 1, 0, 0); u.uFlat.value = .030;
   // the islands: a dark round plate each with a fine edge; the city's own light lies on it (one small picture of all, worked out here from the tiles)
   const LS = 44, LW = H.cols * LS, LH = H.rows * LS, buf = new Float32Array(LW * LH * 3), PC = ATLAS.pal.map(LK.rgb), half = LS / 2, put = i => { const o = org[i], x = (o % H.cols) * LS + Math.floor((((xy[2 * i] + .5) / gn - .5) * .98 / 1.12 + .5) * LS), y = Math.floor(o / H.cols) * LS + Math.floor((((xy[2 * i + 1] + .5) / gn - .5) * .98 / 1.12 + .5) * LS), q = 3 * (y * LW + x), c = PC[H.doms[dom[i]][1]]; for (let k = 0; k < 3; k++) buf[q + k] += c[k] * (LS / gn) ** 2 * .4; }; for (let i = 0; i < n; i++) put(i);

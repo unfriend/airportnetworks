@@ -46,10 +46,10 @@ void main() {
     const u = { uW: { value: o.w }, uDu: { value: new THREE.Vector2(...o.du) }, uMix: { value: new THREE.Vector4(1, 0, 0, 0) }, uUp: { value: 1 }, uFlat: { value: o.w * .5 }, uGap: { value: .04 }, uStain: { value: 1 }, uDye: { value: new THREE.Vector2(1, 1) }, uMap: { value: 0 }, uPale: { value: 0 }, uGlow: { value: LK.V3([0, 0, 0]) }, uStr: { value: ['#ffd9a0', '#ffb454', '#ff6a4a'].map(C) }, uWin: { value: new THREE.Vector2(0, .72) }, uType: { value: new THREE.Vector2(0, 0) }, uGrp: { value: grp }, uPal: { value: pal }, uH: t('h'), uE: t('e'), uZ: t('z'), uSway: { value: 0 } };
     const m = LK.show(set, new THREE.Mesh(g), soft => LK.mat(set, V, F, u, { defines: soft ? { DISSOLVE: 1 } : {} })); m.name = o.name || 'tiles'; m.userData.u = u; return m;
   }
-  // what stands round each tile and towards the light, and where another district begins: from a grid: at(x, y) the tile's number or -1; H its four heights (4 a tile); kind(i) its district; street(a, b) what runs between two districts
+  // what stands round each tile and towards the light, and where another district begins: from a grid: at(x, y, i) the tile's number or -1 (i: whose neighbour is asked for); H its four heights (4 a tile); kind(i) its district; street(a, b) what runs between two districts
   function round(n, xy, at, H, kind, street) {
     const nb = new Float32Array(4 * n), key = new Float32Array(4 * n), side = new Float32Array(4 * n), D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-    for (let i = 0; i < n; i++) { const x = xy[2 * i], y = xy[2 * i + 1]; for (let d = 0; d < 4; d++) { const j = at(x + D[d][0], y + D[d][1]); if (j < 0) continue; for (let k = 0; k < 4; k++) nb[4 * i + k] += H[4 * j + k] / 4; if (kind(j) !== kind(i)) side[4 * i + d] = street(kind(i), kind(j)); } for (const [dx, dy, w] of [[-1, 0, .4], [0, 1, .3], [-1, 1, .3]]) { const j = at(x + dx, y + dy); if (j >= 0) for (let k = 0; k < 4; k++) key[4 * i + k] += H[4 * j + k] * w; } }
+    for (let i = 0; i < n; i++) { const x = xy[2 * i], y = xy[2 * i + 1]; for (let d = 0; d < 4; d++) { const j = at(x + D[d][0], y + D[d][1], i); if (j < 0) continue; for (let k = 0; k < 4; k++) nb[4 * i + k] += H[4 * j + k] / 4; if (kind(j) !== kind(i)) side[4 * i + d] = street(kind(i), kind(j)); } for (const [dx, dy, w] of [[-1, 0, .4], [0, 1, .3], [-1, 1, .3]]) { const j = at(x + dx, y + dy, i); if (j >= 0) for (let k = 0; k < 4; k++) key[4 * i + k] += H[4 * j + k] * w; } }
     return { nb, key, side };
   }
   return { make, round };

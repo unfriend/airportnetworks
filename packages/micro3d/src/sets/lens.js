@@ -6,21 +6,24 @@
 //   LENS.step   3 all, 2 a lighter blur, 1 glow and grade only, 0 off; LENS.auto: steps down by itself where frames are slow
 //   LENS.warm(renderer)   compiles one program a call, true while there are more; LENS.dispose()
 const LENS = (() => {
-  const T = { ok: true, w: 0, h: 0, rt: null, half: null, blur: null, glow: [], ps: null, sc: null, cam: null, tri: null, i: 0 }, SZ = new THREE.Vector2(), MAXPX = 2.6e6;
+  const T = { ok: true, w: 0, h: 0, rt: null, half: null, blur: null, glow: [], aim: null, turn: 0, at: -1, foc: 0, ms: 0, ps: null, sc: null, cam: null, tri: null, i: 0 }, SZ = new THREE.Vector2(), MAXPX = 2.6e6;
   const L = { step: 3, auto: true, aperture: 1, glow: 1, grade: 1, why: '', slow: 0, last: 0, n: 0 };
   const VS = 'varying vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
   // where it is sharp: about as far as the story asks (uLens.y), drawn to what really stands in the middle of the picture (a block's face, not the block's heart): the middle's
-  // places, each by its nearness; what lies far behind counts for nothing
-  const VS_HALF = `varying vec2 vUv; varying float vFo; uniform sampler2D uDep; uniform vec4 uLens; uniform vec2 uNF;
-void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); float s = 0., w = 0., f = uLens.y;
+  // places, each by its nearness; what lies far behind counts for nothing. Kept in a picture of one point as a share of the story's own distance, and it glides there
+  // (uK: how much of the way in this frame), as a camera operator's hand would: a thread that crosses the middle does not pull it
+  const VS_AIM = `varying float vFo; uniform sampler2D uDep, uB; uniform vec4 uLens; uniform vec2 uNF; uniform float uK;
+void main() { gl_Position = vec4(position.xy, 0., 1.); float s = 0., w = 0., f = uLens.y;
   for (int i = 0; i < 63; i++) { vec2 g = vec2(float(i % 9) - 4., float(i / 9) - 3.) / vec2(4., 3.); float d = textureLod(uDep, .5 + g * vec2(.22, .26), 0.).r * 2. - 1., z = 2. * uNF.x * uNF.y / (uNF.y + uNF.x - d * (uNF.y - uNF.x)), k = exp(-dot(g, g) * 1.2) * smoothstep(1.9, 1.35, z / f); s += k / max(z, f * .2); w += k; }
-  vFo = mix(f, w / max(s, 1e-5), .85 * smoothstep(.0, 8., w)); }`;
+  float r = mix(1., w / max(s, 1e-5) / f, .85 * smoothstep(.0, 8., w)); vFo = uK > .999 ? r : mix(textureLod(uB, vec2(.5), 0.).r, r, uK); }`;
+  const VS_HALF = `varying vec2 vUv; varying float vFo; uniform sampler2D uB; uniform vec4 uLens; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); vFo = uLens.y * textureLod(uB, vec2(.5), 0.).r; }`;
   const HEAD = `varying vec2 vUv; uniform sampler2D uPic, uDep, uB, uG; uniform vec4 uPx, uLens; uniform vec2 uNF; uniform float uT, uGlow, uOn;/*F*/
 float dist(vec2 u) { float d = texture2D(uDep, u).r * 2. - 1.; return 2. * uNF.x * uNF.y / (uNF.y + uNF.x - d * (uNF.y - uNF.x)); }
 float coc(float z) { float c = uLens.x * (z - uLens.y) / max(z, .02); return clamp(sign(c) * max(abs(c) - uLens.w, 0.), -uLens.z, uLens.z); }   // (px of the half picture; behind the focus above 0)
 vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); }
 `;
   const FS = {
+    aim: 'varying float vFo; void main() { gl_FragColor = vec4(vFo, 0., 0., 1.); }',
     // half size: colour, and how far out of focus: the nearest of four, so that a near thing's edge keeps its blur
     half: HEAD.replace('/*F*/', ' varying float vFo;').replace('z - uLens.y', 'z - vFo') + `void main() { vec2 o = uPx.zw * .5; vec3 c = vec3(0.); float k = 0., w = 0.; for (int i = 0; i < 4; i++) { vec2 u = vUv + o * vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.); vec4 pq = texture2D(uPic, u); vec3 q = ok(pq.rgb) * (1. - .85 * clamp(pq.a - 1., 0., 1.)); float z = coc(dist(u)), a = 1. / (1. + max(q.r, max(q.g, q.b))); c += q * a; w += a; if (i == 0 || z < k) k = z; } gl_FragColor = vec4(c / w, k); }`,
     // the blur: places on a spiral; a place counts where its own blur reaches this pixel (what is behind never spreads over what is sharp)
@@ -40,16 +43,16 @@ vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); 
   };
   const V4 = () => ({ value: new THREE.Vector4() });
   function programs() {
-    if (T.ps) return; T.ps = {}; T.U = { uPic: { value: null }, uDep: { value: null }, uB: { value: null }, uG: { value: null }, uPx: V4(), uLens: V4(), uNF: { value: new THREE.Vector2() }, uT: { value: 0 }, uGlow: { value: 0 }, uOn: { value: 0 }, uN: { value: 32 }, uFirst: { value: 0 } };
-    for (const k in FS) T.ps[k] = new THREE.ShaderMaterial({ uniforms: T.U, vertexShader: k === 'half' ? VS_HALF : VS, fragmentShader: FS[k], depthTest: false, depthWrite: false });
+    if (T.ps) return; T.ps = {}; T.U = { uPic: { value: null }, uDep: { value: null }, uB: { value: null }, uG: { value: null }, uPx: V4(), uLens: V4(), uNF: { value: new THREE.Vector2() }, uT: { value: 0 }, uGlow: { value: 0 }, uOn: { value: 0 }, uN: { value: 32 }, uFirst: { value: 0 }, uK: { value: 1 } };
+    for (const k in FS) T.ps[k] = new THREE.ShaderMaterial({ uniforms: T.U, vertexShader: k === 'half' ? VS_HALF : k === 'aim' ? VS_AIM : VS, fragmentShader: FS[k], depthTest: false, depthWrite: false });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); T.tri = new THREE.Mesh(g, T.ps.end); T.tri.frustumCulled = false; T.sc = new THREE.Scene(); T.sc.add(T.tri); T.cam = new THREE.Camera();
   }
   const target = (w, h, o = {}) => { const t = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), Object.assign({ type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false }, o)); return t; };
   function sizes(r) {
     r.getDrawingBufferSize(SZ); let w = SZ.x, h = SZ.y; const k = Math.min(1, Math.sqrt(MAXPX / Math.max(1, w * h))); w = Math.max(2, Math.round(w * k)); h = Math.max(2, Math.round(h * k)); if (T.rt && T.w === w && T.h === h) return; drop(); T.w = w; T.h = h;
-    T.rt = target(w, h, { depthBuffer: true, samples: 4 }); T.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); T.half = target(w >> 1, h >> 1); T.blur = target(w >> 1, h >> 1); T.glow = []; for (let i = 0; i < 5; i++) T.glow.push([target(w >> (i + 1), h >> (i + 1)), target(w >> (i + 1), h >> (i + 1))]);
+    T.rt = target(w, h, { depthBuffer: true, samples: 4 }); T.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); T.half = target(w >> 1, h >> 1); T.blur = target(w >> 1, h >> 1); T.aim = [0, 1].map(() => target(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })); T.at = -1; T.glow = []; for (let i = 0; i < 5; i++) T.glow.push([target(w >> (i + 1), h >> (i + 1)), target(w >> (i + 1), h >> (i + 1))]);
   }
-  function drop() { for (const t of [T.rt, T.half, T.blur, ...T.glow.flat()]) if (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); } T.rt = T.half = T.blur = null; T.glow = []; T.w = 0; }
+  function drop() { for (const t of [T.rt, T.half, T.blur, ...(T.aim || []), ...T.glow.flat()]) if (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); } T.rt = T.half = T.blur = T.aim = null; T.glow = []; T.w = 0; }
   function pass(r, k, to, pic, b) { const U = T.U, i = pic.image || {}; U.uPic.value = pic; U.uB.value = b || null; const w = i.width || T.w, h = i.height || T.h; U.uPx.value.set(w, h, 1 / w, 1 / h); T.tri.material = T.ps[k]; r.setRenderTarget(to); r.render(T.sc, T.cam); }
   // frames slower than 24 ms for a second and a half: a step lower; never up again by itself
   function pace(now) { const d = now - L.last; L.last = now; if (!L.auto || d <= 0 || d > 400) return; L.n++; if (L.n < 90) return; L.slow = L.slow * .96 + (d > 24 ? 1 : 0) * .04; if (L.slow > .8 && L.step > 1) { L.step--; L.slow = 0; L.n = 0; } }
@@ -59,7 +62,10 @@ vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); 
       pace(performance.now()); programs(); sizes(r); const U = T.U, was = r.getRenderTarget(), H = T.h >> 1, blur = L.step > 1 && L.aperture > .01;
       r.setRenderTarget(T.rt); r.render(scene, cam);
       U.uDep.value = T.rt.depthTexture; U.uNF.value.set(cam.near, cam.far); U.uT.value = t % 1000; U.uLens.value.set(H * .030 * L.aperture, focus, Math.min(15, H * .030), .35);
-      if (blur) { pass(r, 'half', T.half, T.rt.texture); U.uN.value = L.step > 2 ? 44 : 22; pass(r, 'blur', T.blur, T.half.texture); pass(r, 'calm', T.half, T.blur.texture); }
+      if (blur) {   // (a jump in the story, or a cut to another scene: the focus is there at once)
+        const now = performance.now(), ds = t - T.at, dt = ds > 1e-4 ? ds : Math.min((now - T.ms) / 1000, .1), cut = T.at < 0 || ds < -.001 || ds > .6 || Math.abs(focus / T.foc - 1) > .25; T.at = t; T.ms = now; T.foc = focus;
+        U.uK.value = cut ? 1 : 1 - Math.exp(-dt / .45); T.turn = 1 - T.turn; pass(r, 'aim', T.aim[T.turn], T.rt.texture, T.aim[1 - T.turn].texture);
+        pass(r, 'half', T.half, T.rt.texture, T.aim[T.turn].texture); U.uN.value = L.step > 2 ? 44 : 22; pass(r, 'blur', T.blur, T.half.texture); pass(r, 'calm', T.half, T.blur.texture); }
       U.uFirst.value = 1; T.glow.forEach((g, i) => { pass(r, 'down', g[0], i ? T.glow[i - 1][0].texture : T.rt.texture); U.uFirst.value = 0; });
       for (let i = T.glow.length - 2; i >= 0; i--) pass(r, 'up', T.glow[i][1], i === T.glow.length - 2 ? T.glow[i + 1][0].texture : T.glow[i + 1][1].texture, T.glow[i][0].texture);
       U.uG.value = T.glow[0][1].texture; U.uGlow.value = .085 * L.glow; U.uOn.value = blur ? 1 : 0; pass(r, 'end', was, T.rt.texture, blur ? T.half.texture : null); r.setRenderTarget(was); return true;

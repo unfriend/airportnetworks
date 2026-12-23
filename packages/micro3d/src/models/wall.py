@@ -71,6 +71,10 @@ def profile(i, n):
     """a tube's outside from its foot up to its mouth: half width and height"""
     bot = G.CTOP[i] - G.LONG[i]; R = G.RAD[i] * 1.1; a = np.linspace(-np.pi / 2, 0, 9)[:-1]; y = np.concatenate([bot + R + R * np.sin(a), np.linspace(bot + R, G.CTOP[i] - .004, n - 8)]); r = np.concatenate([np.cos(a) * R, G.tube(np.full(n - 8, i), y[8:])[0]]); return np.maximum(r, .0006), y
 BARE = [i for i in range(len(G.CR)) if (lambda q: G.in_a(q[0] + .012, q[1] - .012) and not G.in_b(q[0] - .055, q[1] + .055) and q[0] > -XW + .035 and q[1] < ZW - .035)(np.array(G.axis(i, G.Y_MM + .3)))]
+# (and those the cut would run through: they stay whole, half free of the wall, so that no edge is torn there)
+def half(i): x, z = np.array(G.axis(i, G.Y_MM + .3)); R = float(G.RAD[i]) * 1.15; return i not in BARE and G.in_a(x - R, z + R) and not G.in_b(x - R - .02, z + R + .02) and -XW + R < x < G.AX_ + R and G.AZ_ - R < z < ZW - R
+def cutby(i): x, z = np.array(G.axis(i, G.Y_MM + .3)); R = float(G.RAD[i]) * 1.15; return not G.in_a(x + R, z - R)
+HALF = [i for i in range(len(G.CR)) if half(i)]; say('bare', len(BARE), 'half free', len(HALF), 'cut', sum(map(cutby, BARE)))
 SKINS = [i for i in BARE if G.LONG[i] > .62][:3]
 for n, i in enumerate(SKINS):
     r_, y_ = profile(i, 60); s_ = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r_), np.diff(y_)))]); s_ /= s_[-1]
@@ -123,11 +127,11 @@ TOPM = split(TOPM, lambda x, y, z: ~G.in_a(x, z)); TOPM = box(TOPM); p = TOPM.po
 # --------------------------------------------------------------- free tubes --
 def tower(i, n, S, R_):
     r, y = profile(i, R_); s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(y)))]); s /= s[-1]; w = r[-1]; yt = y[-1]; lu = lambda v: float(G.tube(np.array([i]), np.array([v]))[1][0])
-    lip = [(w * .985, yt + .004), (w * .90, yt + .0075), (w * .80, yt + .0075), (w * .70, yt + .004), (lu(yt - .010) * 1.0, yt - .012), (lu(yt - .035), yt - .037), (lu(yt - .08), yt - .08), (.004, yt - .16)]; r = np.concatenate([r, [q[0] for q in lip]]); y = np.concatenate([y, [q[1] for q in lip]]); v = np.concatenate([s, np.linspace(.995, .90, len(lip))])
+    lip = [(w * .985, yt + .004), (w * .90, yt + .0075), (w * .80, yt + .0075), (w * .70, yt + .004), (lu(yt - .010) * 1.0, yt - .012), (lu(yt - .035), yt - .037), (lu(yt - .08), yt - .08), (.004, yt - .16)]; lip = [(a_ * (1 if k < 2 else .90), b_ + .004) for k, (a_, b_) in enumerate(lip)] if i in HALF or cutby(i) else lip; r = np.concatenate([r, [q[0] for q in lip]]); y = np.concatenate([y, [q[1] for q in lip]]); v = np.concatenate([s, np.linspace(.995, .90, len(lip))])
     t = np.linspace(0, 2 * np.pi, S + 1); ax, az = G.axis(np.full(len(y), i), y); wob = 1 + .035 * nz(np.stack([np.cos(t)[None] * 2 + i, y[:, None] * 22 + 0 * t[None], np.sin(t)[None] * 2 + 0 * y[:, None]], -1).astype(F) if False else np.stack(np.broadcast_arrays(np.cos(t)[None] * 1.5 + i * 3.1, y[:, None] * 20, np.sin(t)[None] * 1.5), -1).astype(F), 1.)
     X = ax[:, None] + r[:, None] * wob * np.cos(t); Z = az[:, None] + r[:, None] * wob * np.sin(t); pos = np.stack([X, np.broadcast_to(y[:, None], X.shape), Z], -1); dr, dy = np.gradient(r), np.gradient(y); l = np.maximum(np.hypot(dr, dy), 1e-9); nrm = np.stack([(dy / l)[:, None] * np.cos(t), np.broadcast_to((-dr / l)[:, None], X.shape), (dy / l)[:, None] * np.sin(t)], -1); w_ = S + 1; q = (np.arange(len(y) - 1)[:, None] * w_ + np.arange(S)).ravel()
-    sh = (i * .377) % 1; uu = np.broadcast_to(t / (2 * np.pi), X.shape); return Mesh(pos.reshape(-1, 3), np.concatenate([np.stack([q, q + w_, q + 1], 1), np.stack([q + 1, q + w_, q + w_ + 1], 1)]), nrm.reshape(-1, 3)).set(uv=RS.uv(f'skin{n}', uu.ravel(), np.broadcast_to(v[:, None], X.shape).ravel()))
-TOW = join([tower(i, k_ % 3, 22 if HI else 12, 38 if HI else 22) for k_, i in enumerate(BARE)]); TOW = split(TOW, lambda x, y, z: (x < G.AX_ + .0) & (z > G.AZ_ - .0)); say('tubes', len(BARE), TOW.tris)
+    ln = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(y)))]); dep = np.concatenate([0 * s, [0, 0, 0, .04, .14, .42, .80, 1.]]); uu = np.broadcast_to(t / (2 * np.pi), X.shape); B = lambda v: np.broadcast_to(v[:, None], X.shape).ravel(); return Mesh(pos.reshape(-1, 3), np.concatenate([np.stack([q, q + w_, q + 1], 1), np.stack([q + 1, q + w_, q + w_ + 1], 1)]), nrm.reshape(-1, 3)).set(uv=np.stack([uu.ravel(), B(ln / 1.6)], 1).astype(F), col=np.stack([B(dep), B(0 * dep), B(0 * dep + (i * .61803) % 1)], 1).astype(F))   # (once round, and the way along it: its skin of cells, sets/wall.js)
+TOW = join([tower(i, k_ % 3, 22 if HI else 12, 38 if HI else 22) for k_, i in enumerate(BARE + HALF)]); say('tubes', len(BARE), TOW.tris)
 
 # ------------------------------------------------- the net of fine vessels --
 r = rng(21); at = np.array([np.array(G.axis(i, np.array(2.2))) for i in range(len(G.CR))]); V = Voronoi(at); FINE = []; S_ = 6 if HI else 4; ok = lambda q: (-XW + .012 < q[0] < G.AX_ - .006) and (G.AZ_ + .006 < q[1] < ZW - .012) and not (q[0] < G.BX_ - .02 and q[1] > G.BZ_ + .02)
@@ -198,7 +202,8 @@ for n, m in ALL.items():
     say('light', n, m.tris)
 # ------------------------------------------------------------------ colours --
 C = {k_: lin(v) for k_, v in dict(net='#c9302c', deep='#8e1f2a', art='#b5362f', vein='#5c2c38', lymph='#cfd8c0', nerve='#ecd9a0', inner='#5a0f16', core='#120306').items()}
-for n in ('front', 'rest', 'top', 'tubes'): ALL[n].set(col=lin('#d9877c'), gloss=.42 if n in ('front', 'rest') else .62)
+for n in ('front', 'rest', 'top'): ALL[n].set(col=lin('#d9877c'), gloss=.42 if n in ('front', 'rest') else .62)
+TOW.set(gloss=.62)
 # (the inside's surface: down which mouth a place lies and how far, how far it is from its middle, and the mouth's own number: sets/wall.js)
 _, j_, d_, dp = G.air(TOPM.pos); ALL['top'].set(col=np.stack([np.clip(dp / DM, 0, 1), np.clip(d_ / .085, 0, 1), (j_ * .61803) % 1], 1).astype(F))
 p = CAGE.pos; h = smoothstep(1.86, 2.5, p[:, 1])[:, None]; CAGE.set(col=C['deep'] * (1 - h) + C['net'] * h, gloss=.65)
