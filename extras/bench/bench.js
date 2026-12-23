@@ -263,6 +263,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   }
   // (the cookie set again while the overlay it names holds: a job's heartbeat, every 10 s, as no next answer comes meanwhile)
   const ovRenew = () => { if (B.ovTok && B.ov && !(B.ov.until > 0 && Date.now() > B.ov.until)) cookie(B.ovTok); };
+  const ovOnly = new WeakSet();   // (entries of stories only an overlay had, kept in the list past its end)
   function ovSeen(ov) {
     const was = B.ov, wasTok = B.ovTok, ok = !!(ov && typeof ov === 'object' && OVTOK.test(String(ov.tok || '')) && ov.keys && typeof ov.keys === 'object' && bars());
     if (ok) {
@@ -284,8 +285,12 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       // a second read follows it; an overlay that ended is then dropped from ovMap, or a push of the very files it tried,
       // whose deploy fingerprint is the overlay's, would count as its old base and never post the plan)
       const ended = was ? Object.entries(was.keys).filter(([k, v]) => !(B.ov && B.ov.keys[k] && B.ov.keys[k].fp === v.fp)) : [];
+      // (a story only the overlay had, base '', stays in the page's list while it is on show, the very entry it was: that entry
+      // is not counted by sigNow; the same story deployed later is a new entry, and counts)
+      const only = () => { for (const [k, v] of ended) if (v.base === '') { const m = G(() => HOST.packages.get(k), null); if (m) ovOnly.add(m); } };
+      only();
       const rd = () => HOST.packages.read();
-      G(() => rd().catch(() => {}).then(rd).catch(() => {}).then(() => { for (const [k, v] of ended) if (B.ovMap[k] && !(B.ov && B.ov.keys[k] && B.ov.keys[k].fp === v.fp)) delete B.ovMap[k][v.fp]; }));
+      G(() => rd().catch(() => {}).then(only).then(rd).catch(() => {}).then(() => { for (const [k, v] of ended) if (B.ovMap[k] && !(B.ov && B.ov.keys[k] && B.ov.keys[k].fp === v.fp)) delete B.ovMap[k][v.fp]; }));
       bump();
     }
   }
@@ -610,7 +615,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const s = HOST.live.sig();
     if (!s || !s.shell) return null;
     const fps = {};
-    for (const m of HOST.packages.all()) if (m && m.key && m.list !== 'hidden') fps[m.key] = (B.ovMap[m.key] && B.ovMap[m.key][m.fp]) || m.fp;
+    // (a story only an overlay has, its base '': not counted at all, so its coming and going posts nothing either)
+    for (const m of HOST.packages.all()) { const b = m && B.ovMap[m.key] ? B.ovMap[m.key][m.fp] : undefined; if (m && m.key && m.list !== 'hidden' && b !== '' && !ovOnly.has(m)) fps[m.key] = b || m.fp; }
     // (the extras' fingerprints join the shell's id, HOST.extras.fps: a changed extra, a developer tool among them, posts the short run)
     const xf = G(() => HOST.extras.fps(), {});
     if (!xf) return null;

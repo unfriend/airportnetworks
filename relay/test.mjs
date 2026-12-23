@@ -3390,6 +3390,33 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
       const st = (await rq(V, 'GET', '/api/overlay')).json();
       ok(st.on && st.keys.hello.sent.sort().join() === 'icon.png,main.js' && st.keys.hello.files === 3 && st.blobs > 0, 'GET /api/overlay: keys with the files sent');
     });
+    await step('bench: an overlay of a story the deploy does not have: only when asked for (fresh), seen with the token alone', async () => {
+      const N = 'newtale', T = p => fs.readFileSync(path.join(REPO, 'packages', 'hello', p));
+      const S0 = JSON.parse(T('story.json')); delete S0.minis; delete S0.icon; S0.key = N;
+      const nf = { 'story.json': Buffer.from(JSON.stringify(S0, null, 2) + '\n'), 'main.js': Buffer.from(T('main.js').toString('utf8').replace("HOST.register('hello'", "HOST.register('" + N + "'")), 'icon.png': T('icon.png') };
+      const mk = (more = {}) => { const { order, ...rest } = S0, files = Object.fromEntries(Object.entries(nf).map(([p, b]) => [p, fileFp(b, p)])); return { ...rest, ...more, fp: fpOf(Object.entries(files).map(([p, v]) => p + ' ' + v).join('\n')), bytes: Object.values(nf).reduce((n, b) => n + b.length, 0), files }; };
+      const fresh = (k, entry) => rq(V, 'POST', '/api/overlay/' + k, { entry, ttl: 600, fresh: true });
+      const w = await fresh(N, mk());
+      ok(w.status === 409 && /story\.json: neither uploaded nor the deployed file/.test(w.json().error), 'its files not uploaded: 409 (' + w.text.slice(0, 120) + ')');
+      for (const [p, b] of Object.entries(nf)) await blob(p, b);
+      const r0 = await commit(N, mk(), 600), r1 = await rq(V, 'POST', '/api/overlay/' + N, { entry: mk(), ttl: 600, fresh: 1 });
+      ok([r0, r1].every(r => r.status === 409 && /not a package of this deploy/.test(r.json().error)), 'without fresh: true refused as ever, a fresh that is not true too');
+      const a = await fresh(N, mk({ api: 99 }));
+      ok(a.status === 409 && /story\.json and the entry differ/.test(a.json().error), 'an entry that says another api than its story.json: 409 (' + a.text.slice(0, 120) + ')');
+      const c = await fresh(N, mk());
+      ok(c.status === 200 && c.json().base === '' && c.json().files === 3, 'with fresh: committed, its base \'\' (' + c.text.slice(0, 160) + ')');
+      const tk = await tokOf(), ov = (await rq(V, 'GET', `/api/bench/next?hs=${HSQ}&xr=&wait=0`)).json().ov;
+      ok(ov.keys[N].base === '' && ov.keys[N].fp === mk().fp && ov.keys.hello, 'next\'s ov names it with base \'\', beside the others');
+      const inIdx = JSON.parse((await get('/packages/index.json', tk)).text), out = await get('/packages/index.json', '');
+      ok(inIdx.packages.length === idx.packages.length + 1 && inIdx.packages[idx.packages.length].key === N && JSON.stringify(inIdx.order) === JSON.stringify(idx.order), 'the index with the token: it stands after the deploy\'s own, their order kept');
+      ok(out.buf.equals(fs.readFileSync(path.join(REPO, 'packages', 'index.json'))), 'the index without the token: the checkout\'s, byte for byte');
+      ok((await get(`/packages/${N}/main.js?v=` + mk().fp, tk)).buf.equals(nf['main.js']) && (await get(`/packages/${N}/icon.png?v=` + mk().files['icon.png'], tk)).buf.equals(nf['icon.png']), 'its files with the token');
+      ok((await get(`/packages/${N}/main.js?v=` + mk().fp, '')).status === 404 && (await get(`/packages/${N}/main.js?v=0123456789abcdef`, tk)).status === 404 && (await get(`/packages/${N}/minis.js`, tk)).status === 404, 'without it, under another fingerprint, or a file it does not name: 404');
+      ok(!fs.existsSync(path.join(REPO, 'packages', N)), 'nothing written into the app\'s folder');
+      const x = await rq(V, 'POST', `/api/overlay/${N}/clear`, {});
+      ok(x.json().cleared.join() === N && JSON.parse((await get('/packages/index.json', await tokOf())).text).packages.length === idx.packages.length, 'cleared: gone from the index');
+      tok1 = await tokOf();
+    });
     await step('bench: the overlay\'s token new after a clear and an expiry; clear one and all; ttl 10 s', async () => {
       const c1 = await rq(V, 'POST', `/api/overlay/${other}/clear`, {});
       ok(c1.json().ok && c1.json().cleared.join() === other, 'clear one: { ok, cleared: [key] }');
@@ -3449,11 +3476,31 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
         for (const n of names) { f[`d${n}.bin`] = fileFp(big(n), 'x.bin'); bytes += 15 << 20; }
         return { ...sj, fp: fpOf(Object.entries(f).map(([p, v]) => p + ' ' + v).join('\n')), bytes, files: f };
       };
-      const c2 = await call('POST', '/api/overlay/demo', { entry: entry([1, 2]) });
-      ok(c2.status === 413 && /64 MB together/.test(c2.j.error), 'a commit copying 30 MB beside 45 MB of uploads: 413 (' + c2.status + ')');
+      // (the uploads a commit takes are counted once, as its copies, 23 December 2026: it passes the cap only by naming one upload
+      // at several paths, a copy each)
+      const f3 = { ...dfiles, 'a1.bin': fileFp(big(1), 'x.bin'), 'a2.bin': fileFp(big(1), 'x.bin'), 'a3.bin': fileFp(big(1), 'x.bin') };
+      const c2 = await call('POST', '/api/overlay/demo', { entry: { ...sj, fp: fpOf(Object.entries(f3).map(([p, v]) => p + ' ' + v).join('\n')), bytes: D.bytes + 3 * (15 << 20), files: f3 } });
+      ok(c2.status === 413 && /64 MB together/.test(c2.j.error), 'a commit copying 45 MB beside 30 MB of other uploads: 413 (' + c2.status + ')');
       const c1 = await call('POST', '/api/overlay/demo', { entry: entry([1]) });
       const g1 = (await call('GET', '/api/overlay')).j;
       ok(c1.status === 200 && g1.bytes === 45 << 20 && g1.blobs === 2 && g1.keys.demo.main === dfiles['main.js'], 'one of 15 MB: committed, its upload dropped at once (45 MB in all, 2 uploads waiting), main.js\'s fingerprint listed (' + c1.status + ' ' + (g1.bytes >> 20) + ' MB, ' + g1.blobs + ')');
+      {
+        const O2 = makeOverlay({ root: R, fingerprint: fpOf }), nj = { key: 'fresh', title: 'Fresh', api: 1 };
+        const call2 = async (method, p, body) => { let got = null; await O2.api({ method, headers: {} }, {}, new URL('http://x' + p), { json: (res, status, j) => { got = { status, j }; }, body: async () => (Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body))) }); return got; };
+        const F = { 'main.js': Buffer.from('// fresh\n'), 'story.json': Buffer.from(JSON.stringify(nj, null, 2) + '\n'), 'd4.bin': big(4), 'd5.bin': big(5), 'd6.bin': Buffer.alloc(9 << 20, 6) };
+        const ent = (files, more = {}) => { const f = Object.fromEntries(Object.entries(files).map(([p, x]) => [p, fileFp(x, p)])); return { ...nj, ...more, fp: fpOf(Object.entries(f).map(([p, v]) => p + ' ' + v).join('\n')), bytes: Object.values(files).reduce((n, x) => n + x.length, 0), files: f }; };
+        for (const [p, x] of Object.entries(F)) await call2('POST', '/api/overlay/blob?name=' + p, x);
+        const n1 = await call2('POST', '/api/overlay/fresh', { entry: ent(F), fresh: true }), s1 = (await call2('GET', '/api/overlay')).j;
+        ok(n1.status === 200 && s1.blobs === 0 && s1.bytes === ent(F).bytes, 'a new story of 39 MB, over half the cap: taken, its uploads counted once (' + n1.status + ' ' + JSON.stringify(n1.j).slice(0, 120) + ')');
+        const F2 = { ...F, 'main.js': Buffer.from('// fresh, changed\n') };
+        await call2('POST', '/api/overlay/blob?name=main.js', F2['main.js']);
+        const n2 = await call2('POST', '/api/overlay/fresh', { entry: ent(F2), fresh: true }), s2 = (await call2('GET', '/api/overlay')).j, tk = O2.next().tok;
+        ok(n2.status === 200 && s2.bytes === ent(F2).bytes && s2.keys.fresh.has['d4.bin'] === fileFp(F['d4.bin'], 'd4.bin') && (await O2.lookup(['packages', 'fresh', 'd4.bin'], new URL('http://x/packages/fresh/d4.bin'), { headers: { cookie: 'benchOv=' + tk } })).buf.equals(F['d4.bin']), 'put again with only its main.js sent: the rest is what the overlay already held');
+        const no2 = async (files, more, re, what) => { for (const [p, x] of Object.entries(files)) await call2('POST', '/api/overlay/blob?name=' + p, x); const r = await call2('POST', '/api/overlay/other', { entry: ent(files, more), fresh: true }); ok(r.status === 409 && re.test(r.j.error), what + ' (' + r.status + ' ' + JSON.stringify(r.j) + ')'); };
+        const oj = api => Buffer.from(JSON.stringify({ key: 'other', title: 'Other', api }));
+        await no2({ 'main.js': F['main.js'], 'story.json': oj(9) }, { key: 'other', title: 'Other', api: 9 }, /api \(9\) is not the deployed one \(no story here has it\)/, 'a new story of an api no story here has: 409');
+        await no2({ 'story.json': oj(1) }, { key: 'other', title: 'Other' }, /needs its main\.js and its story\.json/, 'a new story without its main.js: 409');
+      }
       const k0 = O.next(), req = tok => ({ headers: { cookie: 'benchOv=' + tok } }), u = new URL('http://x/packages/demo/d1.bin');
       ok(k0 && /^[0-9a-f]{32}$/.test(k0.tok) && (await O.lookup(['packages', 'demo', 'd1.bin'], u, req(k0.tok))).buf.equals(big(1)), 'served with the token');
       O.sweep(Date.now() + 16 * 60000);

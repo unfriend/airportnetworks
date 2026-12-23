@@ -1518,8 +1518,10 @@ since N touches `shared.js`.
 ## 22. Overlay: story files without a deploy
 
 **22.1 Decisions.** (1) **Packages only.** An overlay replaces files of story packages the deployed checkout already lists
-(`packages/<key>/`, the files its index entry names); never a shell file, `stories/studio.js`, `bench/` or a new package
-(21.1.4; a new story's scan checks far more than the relay should repeat). (2) **The index decides.** A page takes a
+(`packages/<key>/`, the files its index entry names); never a shell file, `stories/studio.js` or `bench/`. A story the
+deploy does not have is taken only when asked for by name (`put --new`, the commit's `fresh: true`; the owner, 23 December
+2026, for a story whose branch may not go to `dev` yet): the tool runs `tools/packages/check.mjs` on it first, since the
+relay repeats none of that, and only pages with the token ever see it (21.1.4 left new packages out). (2) **The index decides.** A page takes a
 package's files by the fingerprints in `packages/index.json`; so the overlay serves an overlaid index, and the page,
 the service worker, `HOST.live`, `HOST.swap` and the bench's `expect` (18) all follow it unchanged. (3) **Only with the
 secret.** Every overlaid answer needs the cookie `benchOv=<tok>`, the overlay's random token, handed only to a page in
@@ -1547,11 +1549,12 @@ fields and a call in the 5 s `benchSweep`).
   image, and the relay test compares it with `scan.mjs`'s). A blob is **kept by its content**: under `<fp>` with the
   name's text rule (`t` or `b`) beside it, never by name, so two keys' `main.js` never meet. Uncommitted blobs are
   dropped after 15 minutes. `name`: segments of `[A-Za-z0-9._-]`, none starting with a dot, at most five, no `src` first.
-- **`POST /api/overlay/<key>`** `{ entry, ttl }`: `entry` is the package's entry exactly as the uploader's scan wrote it;
+- **`POST /api/overlay/<key>`** `{ entry, ttl, fresh }`: `entry` is the package's entry exactly as the uploader's scan wrote it;
   `ttl` seconds, 10 to 43200, default 7200. The relay checks, in order, and answers 409 `{ error }` naming the first
-  failure: the key is in the checkout's own `packages/index.json` (*not a package of this deploy*); every path of
-  `entry.files` is a blob's with that fingerprint (by the path's text rule) or the checkout entry's with the same
-  fingerprint (*<path>: neither uploaded nor the deployed file*); `entry.fp` is `fingerprint` of the lines `"<path>
+  failure: the key is in the checkout's own `packages/index.json` (*not a package of this deploy*), or `fresh` is `true` (a new
+  story: every file a blob, `main.js` and `story.json` among them, its `api` one a story here has, its `base` `''`); every path of
+  `entry.files` is a blob's with that fingerprint (by the path's text rule), the checkout entry's with the same
+  fingerprint, or what this key's overlay already holds (*<path>: neither uploaded nor the deployed file*); `entry.fp` is `fingerprint` of the lines `"<path>
   <fp>"` joined by `\n` in `entry.files`' order (*the entry's fingerprint does not match its files*); `bytes` is the sum
   of the files' sizes; every field but `fp`, `bytes` and `files` equals `story.json` as it would be served (blob or
   checkout), parsed (*story.json and the entry differ*); `api` is the checkout entry's; `needs`, when given, is at most
@@ -1559,18 +1562,20 @@ fields and a call in the 5 s `benchSweep`).
   the entry leaves out is served 404 to a page with the token while the overlay holds. At commit the named blobs' bytes
   are **copied into the overlay's own map** under `<key>/<path>` (served only from there; a later upload changes
   nothing committed). 413 when blobs and overlays together would pass 64 MB (one cap, checked at every upload and
-  commit). Answers `{ key, fp, base, until, files, bytes }` (`base` the checkout's fingerprint). The uploads the entry
+  commit; the uploads a commit takes are counted once, as its copies). Answers `{ key, fp, base, until, files, bytes }` (`base` the checkout's fingerprint). The uploads the entry
   names are dropped at the commit (copied, or the deployed file taken instead), so none is left *waiting* (the Quest's
   first run, 31.4). A second post for a key replaces the first. Every commit and clear makes a new token (`crypto.randomBytes(16)`, hex) and a new `gen`.
 - **`POST /api/overlay/<key>/clear`**, **`POST /api/overlay/clear`**: `{ ok, cleared: [keys] }`. The sweep drops a key
   past its `until` (a new token), and uncommitted blobs after 15 minutes.
 - **`GET /api/overlay`**: `{ on, gen, keys: { <key>: { fp, base, at, until, files, bytes, sent: [paths], main } }, blobs,
-  bytes }` (`main`: the entry's `main.js` fingerprint, for `status`; never the token).
+  bytes }` (`main`: the entry's `main.js` fingerprint, for `status`; `has`: the held files' fingerprints, so a second `put` sends
+  only what changed; never the token).
 - **Serving** (`lookup(segs, url, req)`, called with `serve()`'s segments after `appFile` passed; it returns `{ buf,
   type, fp }`, a 404, or `null`, and `relay/api/files.mjs` sends a buffer through the same HEAD, ETag and one-range code as a
   file, refactored to take a buffer, so a narration MP3 in an overlay answers `Range` as now). Nothing is overlaid
   unless the `Cookie` header's `benchOv` equals the current token (`crypto.timingSafeEqual` on equal lengths); then:
-  `packages/index.json` with at least one key overlaid: the checkout's index with those entries replaced,
+  `packages/index.json` with at least one key overlaid: the checkout's index with those entries replaced (a new story's
+  after the checkout's own, `order` as it is),
   `JSON.stringify(j, null, 2) + '\n'`; `packages/<key>/<path>` of an overlaid key: the overlay's bytes when `v` is absent
   or equals their own fingerprint (main.js: the overlay's package fingerprint), the checkout's file for any other `v`;
   404 for a left-out file; else `null` (the checkout, as now). Overlaid answers are `Cache-Control: no-store`, `Vary:
@@ -1579,7 +1584,7 @@ fields and a call in the 5 s `benchSweep`).
 - **Ping** (for the tool and `status`): `benchOverlay: true|false` beside `benchScripts`; `overlay: { gen, until (the
   earliest), keys: { <key>: { fp, base } } }` while one holds, else `null`. **`next`'s answer to a page** (not to a
   helper, `role=adb`) carries `ov`: the same with `tok`, or `null`; with `benchOverlay` off, nothing.
-- **Log lines** (4.4's rule): `overlay <key> on <fp 8> (<n> files, <KB> KB) until <hh:mm>`, `overlay <key> cleared`,
+- **Log lines** (4.4's rule): `overlay <key> on <fp 8> (<n> files, <KB> KB) until <hh:mm>` (a new story's `overlay <key> (new) on ...`), `overlay <key> cleared`,
   `overlay <key> expired`, `overlay dropped <n> blobs`. Never a path's bytes, a name beyond the key, or the password.
 
 **22.3 The page** (`bench.js`, P): on every `next` answer while bench mode listens (not `held`) with `ov` set, it sets
@@ -1591,7 +1596,9 @@ off or is held, when an answer's `ov` is null, and on a `BENCH_DENY` host it nev
 is swapped by `HOST.live` at a quiet moment between jobs, and the next `open` swaps it (18) whatever. `sigNow` (18) takes
 for each key `ov`'s `base` instead of the index's fingerprint when the index's equals the overlay's, and its `pk` is
 the bench's own `HOST.fingerprint` of the sorted lines `"<key> <fp>"` (the shell's `HOST.live.sig().pk` would see the
-overlay): **an overlay or its end never posts the automatic plan**. The open's `out` gains `ov: true` when the
+overlay); a story whose `base` is `''` is left out of it whole, its entry kept while it is on show after the overlay's end
+too (the same story deployed later is a new entry and counts):
+**an overlay or its end never posts the automatic plan**. The open's `out` gains `ov: true` when the
 fingerprint it loaded is the overlay's; the report gains `overlay` (`ov` without `tok`, fingerprints cut to 8); the
 bench line adds *overlay: <keys> until <hh:mm>*; `siteFresh`'s failure adds *(an overlay of <key> ended?)* when the last
 `ov` had one for that key. The token is never stored, logged or put in the report.
@@ -1599,7 +1606,7 @@ bench line adds *overlay: <keys> until <hh:mm>*; `siteFresh`'s failure adds *(an
 **22.4 The tool** (`bench.mjs`, R):
 
 ```
-node tools/bench/bench.mjs overlay put <key ...> [--build] [--ttl 2h|<s>] [--dry] [--root <dir>]
+node tools/bench/bench.mjs overlay put <key ...> [--build] [--new] [--ttl 2h|<s>] [--dry] [--root <dir>]
 node tools/bench/bench.mjs overlay status
 node tools/bench/bench.mjs overlay clear [<key ...>]
 ```
@@ -1609,7 +1616,9 @@ without, `scan.mjs --check` and stop (exit 1) when the index is not current. It 
 relay has no overlay: start it with --bench-overlay (the test place only)*), the relay's own `packages/index.json` (no
 cookie: the deploy's), and for each key sends the files whose fingerprint differs from the deploy's (blobs), then the
 entry; a key whose entry equals the deploy's is *already served* and skipped, and an overlay still held for it is
-cleared (*its overlay cleared*; `--dry`: *would be cleared*), so bench pages get the deploy's files again. **The shell must match**: it compares the
+cleared (*its overlay cleared*; `--dry`: *would be cleared*), so bench pages get the deploy's files again. A key the deploy
+does not have is refused without `--new`; with it `check.mjs packages/<key>` must pass, every file is sent and the deploy's
+fingerprint is said as *new*. **The shell must match**: it compares the
 checkout's `version.json` (`shell.id`, `shell.n`) with the relay's own and refuses (exit 1) when they differ: *the test
 place serves shell 249 (…), this checkout 250: push to dev first* (a shell change committed but not pushed is not in `git
 status`; with the test place's shell the newer: *this checkout is behind, pull first*); an uncommitted changed file outside `packages/` (from `git status`) is named too: *index.html, bench.js changed
