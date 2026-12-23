@@ -11,6 +11,9 @@ which is on the card already. From Z -7.3 also 26 chains, bead against bead, in 
 **By scale (Z).** Liver from -4.32, opening from -4.66 and dissolving from -5.00 to -5.38; cytoplasm behind it, opening -5.57 to -6.42; chromatin behind that, and from about
 -7.4 finer thread. The lists `SHELLS`, `HOLES` and `CHAINS` in `around.js` say it exactly.
 
+**How it begins.** At Z -4.32 the first wall is nothing but the light the lobules' vault leaves (`uGlow`, `LOB_GLOW` in `sets/lobule.js`, half as strong by then: `DUSK`), corner by corner where that hung; over 0.26 decades the light goes and the cells
+come out of it, lit. Change one of the two and look at Z -4.32 and -4.33, looking up.
+
 **The backdrop.** Where a closed wall stands all round, `apply` hides `DIVE.bg`: the wall takes its place and its cost. So `AROUND.apply`
 goes last in `diveApply`. On a page and round you alike; the chains are round you only.
 

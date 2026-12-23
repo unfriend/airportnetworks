@@ -401,7 +401,7 @@ function diveOff(off){
  DIVE_WAS.off=off;
  }
  for(const k of DIVE_CHAIN)if(l.indexOf(','+k+',')>=0)DIVE.sets[k].group.visible=false;
- if(DIVE.bg&&l.indexOf(',back,')>=0)DIVE.bg.visible=false;
+ if(DIVE.bg)DIVE.bg.visible=l.indexOf(',back,')<0&&(DIVE.bg.visible||(!DIVE.ar&&/,(lobule|around),/.test(l)));
 }
 const DIVE_FILL={m:null};
 function diveFill(n,scene){
@@ -3002,7 +3002,7 @@ float r = length(P.xz), w = r - uBend.x; if (w <= 0.0) return P;
 float h = min(w / uBend.y, 1.5708), k = max(uBend.y + P.y - uPlane, 0.05); lobRoll = vec4(cos(h), sin(h), P.xz / r);
 float o = w - h * uBend.y; return vec3(lobRoll.zw * (o > uBend.z ? 0.0 : uBend.x + k * lobRoll.y), uPlane - uBend.y + k * lobRoll.x - min(o, uBend.z)).xzy;
 }
-float lobShut(vec2 m) { return 1.0 - smoothstep(-0.9, 0.0, length(m) * uScale - uBend.x); }
+float lobShut(vec2 m) { return 1.0 - smoothstep(-0.5, 0.0, length(m) * uScale - uBend.x); }
 vec3 lobStand(vec3 n) { float a = dot(n.xz, lobRoll.zw); return vec3(n.xz + lobRoll.zw * (a * lobRoll.x + n.y * lobRoll.y - a), n.y * lobRoll.x - a * lobRoll.y).xzy; }
 vec3 lobFlat(vec3 n) { float a = dot(n.xz, lobRoll.zw); return vec3(n.xz + lobRoll.zw * (a * lobRoll.x - n.y * lobRoll.y - a), n.y * lobRoll.x + a * lobRoll.y).xzy; }
 `,
@@ -3028,7 +3028,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 vec2 b = abs((p.xz - uUnder.xy) * uUnder.zw); if (max(b.x, b.y) < 0.97) p.y += 9.0;
 p.xz *= min(1.0, (uRing.x - 0.02) / (length(p.xz) * uScale + 1e-6));
 vec3 S = lobFlat(uSeat - lobBent(vec3(p.x * uScale, uPlane, p.z * uScale))); float k = mix(1.0, lobRise(p.xz, lobPx(S, length(S))), uPaint);
-p.y = p.y * (0.12 + 0.88 * k) + 14.0 * (1.0 - k * k) * smoothstep(-0.45, 0.1, length(p.xz) * uScale - uBend.x) + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, uFront - length(p.xz))) + (1.0 - uPaint) * (1.0 - uSolid) * 0.6 / uScale * smoothstep(-0.7, 0.1, length(p.xz) * uScale - uBend.x);
+p.y = p.y * (0.12 + 0.88 * k) + 14.0 * (1.0 - k * k) * smoothstep(-0.45, 0.1, length(p.xz) * uScale - uBend.x) + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, uFront - length(p.xz))) + (1.0 - uPaint) * smoothstep(1.0, 0.85, uSolid) * 0.36 / uScale * smoothstep(-0.7, 0.1, length(p.xz) * uScale - uBend.x);
 { float g = mix(0.46, 1.0, k); n = normalize(vec3(n.x * g, max(n.y, 0.3), n.z * g)); } vKind.y *= k; vBake.xy = mix(vec2(1.0), vBake.xy, k); vBake.z *= k;
 }`;
 const CELL_BODY=`
@@ -3189,8 +3189,10 @@ n.xz += u * (own * uForm.z * mix(0.7 + 0.3 * iTint.r, 0.62 + 0.5 * even, rim) * 
 
 lobSpot = 1.0 + (0.36 * (mix(iTint.r, even, rim) - 0.5) - 0.10 * (1.0 - rim) + 0.05 * rim) * (1.0 - smoothstep(0.1, 0.9, length(c) * uScale / uCap.x));
 vCol.rgb = tone; { float f = max(skin, uCap.y * uGloss); if (f > 0.0) vCol.rgb = lobSkin(c, n0, S / far, skin, f, tone); }
-if (kind < 1.5) { lobSeen = 1.0 - lobRise(c * 100.0, vLob.x) * smoothstep(1.0, 0.86, t); vHalf.w = min(vHalf.w, 0.35 + 9.0 * lobSeen);
-p.y += 0.34 / uScale * smoothstep(1.0, 0.6, lobSeen) * smoothstep(-0.7, 0.1, length(c) * uScale - uBend.x); }
+float bend = length(c) * uScale - uBend.x;
+lobSeen = 1.0 - smoothstep(0.86, 0.76, uSolid) * smoothstep(0.4, 0.8, bend);
+if (kind < 1.5) { lobSeen *= 1.0 - lobRise(c * 100.0, vLob.x) * smoothstep(1.0, 0.86, t); vHalf.w = min(vHalf.w, 0.35 + 9.0 * lobSeen); }
+p.y += 0.34 / uScale * smoothstep(-0.7, 0.1, bend) * (kind < 1.5 ? smoothstep(1.0, 0.6, lobSeen) : smoothstep(0.93, 0.81, uSolid));
 vCol.a = 1.0; vBake.x = 1.0 - 0.22 * g * smoothstep(0.0, 0.5, uForm.x * calm); at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 const LOB_THIN=m=>{m.vertexShader=m.vertexShader.replace(/}\s*$/,'  vMelt = min(vMelt, lobSeen);\n}\n');return m;};
@@ -3250,8 +3252,8 @@ vec3 lobGlow(vec3 D) { float k = max(dot(D, normalize(uKey)), 0.0); k *= k; retu
 const LOB_VAULT=`
 uniform highp vec2 uVault; uniform vec3 uKey; uniform highp vec4 uFall;${LOB_GLOW}
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-vec3 D = normalize(p);
-highp vec2 P = D.xz * (2.2 / (D.y + 0.16)) + vec2(0.0, 3.3); vUv = P * (0.16 * exp2(-2.0 * uFall.x)) + uFall.z * vec2(0.37, 0.71); vKind = vec4(P * (0.16 * exp2(-2.0 * uFall.y)) + uFall.w * vec2(0.37, 0.71) + 0.5, sin(3.14159 * uFall.x), 0.0); vKind.z *= vKind.z;
+vec3 D = normalize(p); float a = asin(clamp(D.y, 0.0, 1.0)); a = a < 0.0785 ? 8.0 * a - 0.628 : (a - 0.0785) * 1.0526; D = vec3(D.x, 0.0, D.z) * (cos(a) / max(length(D.xz), 1e-5)) + vec3(0.0, sin(a), 0.0);
+highp vec2 P = D.xz * (2.2 / (max(D.y, 0.0) + 0.16)) + vec2(0.0, 3.3); vUv = P * (0.16 * exp2(-2.0 * uFall.x)) + uFall.z * vec2(0.37, 0.71); vKind = vec4(P * (0.16 * exp2(-2.0 * uFall.y)) + uFall.w * vec2(0.37, 0.71) + 0.5, sin(3.14159 * uFall.x), 0.0); vKind.z *= vKind.z;
 vCol.rgb = lobGlow(D) * uVault.x;
 p = vec3(D.x, 0.0, D.z) * (12.0 / uScale); p.y = -D.y * 12.0 / uScale;
 }`,LOB_VAULT_BODY=`
@@ -3321,7 +3323,7 @@ SETS.lobule=function(K){
  N.uChan.value.set(0,0,0,.42+.22*sm(-3.1,-3.6,Z));
  WALLS.value.copy(WALLA).lerp(WALLB,sm(-2.0,-2.8,Z)).lerp(WALLC,sm(-2.95,-3.4,Z)*(DIVE.xr?1.5:1));N.uPix.value=H/3.86;N.uPull.value=Math.min(.05,.006+.05*s);
  N.uRed.value.set(.24-.24*sm(-3.05,-3.4,Z),52360*2.5e-5*t%6.2831853);
- N.uVault.value.set(DIVE.xr&&!DIVE.ar&&Z>=AROUND.FROM?sm(-1.95,-2.3,Z)*(1-(1-AROUND.DUSK)*sm(-3.8,AROUND.FROM,Z)):0,1-sm(-3.95,-4.28,Z));vault.visible=N.uVault.value.x>0;
+ N.uVault.value.set(DIVE.xr&&!DIVE.ar&&Z>=AROUND.FROM?sm(-2.2,-2.5,Z)*(1-(1-AROUND.DUSK)*sm(-3.8,AROUND.FROM,Z)):0,1-sm(-3.95,-4.28,Z));vault.visible=N.uVault.value.x>0;if(vault.visible&&DIVE.bg)DIVE.bg.visible=false;
  groups.visible=on&&Z<-1.95;if(floor)floor.visible=on&&Z<-1.6&&FORMS.trim(floor,Z)>0;wells.visible=on;if(on){lobAt(field,Z);lobAt(wells,Z);if(Z<-2.95)for(let l=0;l<2;l++)D3.melting(field.children[l].material,true);
  if(groups.visible){for(const o of groups.children)o.material.transparent=!!o.material.userData.d3.melts;lobAt(groups,Z);for(const o of groups.children)o.material.transparent=true;}}
  cells.update(S,t);
@@ -3645,7 +3647,7 @@ SETS.nucleus=function(K){
  const c=FORMS.crowd('nuc.pores'),R=[],q=new THREE.Quaternion(),X=new THREE.Quaternion(1,0,0,0),px=[210,105,1.5],SIZE=105/4000,E=[0,0,0];
  const runs=function*(xr){
  const I=px.map(()=>[]),last=new Map(),D=NUC_STEP,put=(l,id,Z)=>{const k=65536*l+id,r=last.get(k),a=px[l]<5?D*.75:D/2;if(r&&r[2]<Z+D)r[2]=Z-a;else{const e=[id,Z+a,Z-a];last.set(k,e);I[l].push(e);}},F=set.F;
- for(let Z=-4.3;Z>-7.5;Z-=D){
+ for(let Z=-4.3-D;Z>-7.5;Z-=D){
  yield;const u=Math.pow(10,Z)/2/NUC_R,h0=nucH(Z+D/2),e=nucEye(xr,Z,u,E),reach=12.5*u,wide=SIZE*370*(xr?Math.hypot(DNA_SEAT[1],DNA_SEAT[2]):3.5);
  for(let i=0;i<c.n;i++){
  if(i%256===255)yield;const x=c.pos[4*i],y=c.pos[4*i+1],z=c.pos[4*i+2];if(y+.0185>h0||x*x+y*y+z*z>reach*reach)continue;

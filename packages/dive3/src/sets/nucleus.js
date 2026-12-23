@@ -268,7 +268,7 @@ SETS.nucleus = function (K) {
     const runs = function* (xr) {
       const I = px.map(() => []), last = new Map(), D = NUC_STEP, put = (l, id, Z) => { const k = 65536 * l + id, r = last.get(k), a = px[l] < 5 ? D * .75 : D / 2; if (r && r[2] < Z + D) r[2] = Z - a; else { const e = [id, Z + a, Z - a]; last.set(k, e); I[l].push(e); } }, F = set.F;
       // (a list holds for a whole step: what the plane has not passed at its beginning)
-      for (let Z = -4.3; Z > -7.5; Z -= D) {
+      for (let Z = -4.3 - D; Z > -7.5; Z -= D) {   // (before that a pore is under two pixels wide)
         yield; const u = Math.pow(10, Z) / 2 / NUC_R, h0 = nucH(Z + D / 2), e = nucEye(xr, Z, u, E), reach = 12.5 * u, wide = SIZE * 370 * (xr ? Math.hypot(DNA_SEAT[1], DNA_SEAT[2]) : 3.5);
         for (let i = 0; i < c.n; i++) {
           if (i % 256 === 255) yield; const x = c.pos[4 * i], y = c.pos[4 * i + 1], z = c.pos[4 * i + 2]; if (y + .0185 > h0 || x * x + y * y + z * z > reach * reach) continue;

@@ -59,8 +59,10 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   // (through the skin each lobule is a faint speckle, a little lighter or darker, its middle darker; none along the cut's edge)
   lobSpot = 1.0 + (0.36 * (mix(iTint.r, even, rim) - 0.5) - 0.10 * (1.0 - rim) + 0.05 * rim) * (1.0 - smoothstep(0.1, 0.9, length(c) * uScale / uCap.x));
   vCol.rgb = tone; { float f = max(skin, uCap.y * uGloss); if (f > 0.0) vCol.rgb = lobSkin(c, n0, S / far, skin, f, tone); }
-  if (kind < 1.5) { lobSeen = 1.0 - lobRise(c * 100.0, vLob.x) * smoothstep(1.0, 0.86, t); vHalf.w = min(vHalf.w, 0.35 + 9.0 * lobSeen);
-    p.y += 0.34 / uScale * smoothstep(1.0, 0.6, lobSeen) * smoothstep(-0.7, 0.1, length(c) * uScale - uBend.x); }   // (on the piece's round edge it draws in under the solid cells as it clears: left where it was, it stood off them as a pale rim)
+  float bend = length(c) * uScale - uBend.x;
+  lobSeen = 1.0 - smoothstep(0.86, 0.76, uSolid) * smoothstep(0.4, 0.8, bend);   // (in AR what hangs down past the piece's round edge goes first, before the solid cells there stand free of it)
+  if (kind < 1.5) { lobSeen *= 1.0 - lobRise(c * 100.0, vLob.x) * smoothstep(1.0, 0.86, t); vHalf.w = min(vHalf.w, 0.35 + 9.0 * lobSeen); }
+  p.y += 0.34 / uScale * smoothstep(-0.7, 0.1, bend) * (kind < 1.5 ? smoothstep(1.0, 0.6, lobSeen) : smoothstep(0.93, 0.81, uSolid));   // (on that edge it draws in under the solid cells as it clears, its neighbours' with it: left where it was, it stood off them as a pale rim)
   vCol.a = 1.0; vBake.x = 1.0 - 0.22 * g * smoothstep(0.0, 0.5, uForm.x * calm); at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 // (lobSeen: how much of the ground there is over the solid cells: the share a level's change would give it, which the kit knows)
@@ -131,15 +133,15 @@ void d3Body(inout Surf s, vec3 L) { vec4 t = texture(uPort, vUv); d3Cov *= smoot
 // ceiling and grow about the point over the focus just as fast as the ground does, so you fall away from them as from everything else: two sizes at a time, each a fourfold growth long,
 // one comes in while the other goes (uFall: how far along each is, and which it is). Hung at the end of all depth. uVault.x: how much of it there is; at 0, and along the horizon, it is the air's own colour;
 // uVault.y: how plain the soft places are. They are smooth when the first wall of sets/around.js comes in, Z -4.32, which starts in this very light (LOB_GLOW, about the plane over the focus) and takes its place; till then it has sunk to AROUND.DUSK, so that
-// the wall's things come out of it lit, not as dark shapes before a light. No haze lies over it (vHz). Not in AR: there your room is over you
+// the wall's things come out of it lit, not as dark shapes before a light. No haze lies over it (vHz). It is the backdrop while it is there, so that one is not drawn: its lowest ring hangs 36 degrees under the horizon, behind the ground's far end Not in AR: there your room is over you
 const LOB_GLOW = `
 vec3 lobGlow(vec3 D) { float k = max(dot(D, normalize(uKey)), 0.0); k *= k; return (vec3(0.088, 0.022, 0.021) + vec3(0.29, 0.092, 0.064) * k * k) * smoothstep(0.0, 0.55, D.y); }
 `;
 const LOB_VAULT = `
 uniform highp vec2 uVault; uniform vec3 uKey; uniform highp vec4 uFall;${LOB_GLOW}
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  vec3 D = normalize(p);
-  highp vec2 P = D.xz * (2.2 / (D.y + 0.16)) + vec2(0.0, 3.3); vUv = P * (0.16 * exp2(-2.0 * uFall.x)) + uFall.z * vec2(0.37, 0.71); vKind = vec4(P * (0.16 * exp2(-2.0 * uFall.y)) + uFall.w * vec2(0.37, 0.71) + 0.5, sin(3.14159 * uFall.x), 0.0); vKind.z *= vKind.z;
+  vec3 D = normalize(p); float a = asin(clamp(D.y, 0.0, 1.0)); a = a < 0.0785 ? 8.0 * a - 0.628 : (a - 0.0785) * 1.0526; D = vec3(D.x, 0.0, D.z) * (cos(a) / max(length(D.xz), 1e-5)) + vec3(0.0, sin(a), 0.0);   // (its second ring is the horizon)
+  highp vec2 P = D.xz * (2.2 / (max(D.y, 0.0) + 0.16)) + vec2(0.0, 3.3); vUv = P * (0.16 * exp2(-2.0 * uFall.x)) + uFall.z * vec2(0.37, 0.71); vKind = vec4(P * (0.16 * exp2(-2.0 * uFall.y)) + uFall.w * vec2(0.37, 0.71) + 0.5, sin(3.14159 * uFall.x), 0.0); vKind.z *= vKind.z;
   vCol.rgb = lobGlow(D) * uVault.x;
   p = vec3(D.x, 0.0, D.z) * (12.0 / uScale); p.y = -D.y * 12.0 / uScale;
 }`, LOB_VAULT_BODY = `
@@ -228,7 +230,7 @@ SETS.lobule = function (K) {
       N.uChan.value.set(0, 0, 0, .42 + .22 * sm(-3.1, -3.6, Z));
       WALLS.value.copy(WALLA).lerp(WALLB, sm(-2.0, -2.8, Z)).lerp(WALLC, sm(-2.95, -3.4, Z) * (DIVE.xr ? 1.5 : 1)); N.uPix.value = H / 3.86; N.uPull.value = Math.min(.05, .006 + .05 * s);   // (red-brown as the organ is, rosier from near, and the solid cells' own tone where those stand)
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);
-      N.uVault.value.set(DIVE.xr && !DIVE.ar && Z >= AROUND.FROM ? sm(-1.95, -2.3, Z) * (1 - (1 - AROUND.DUSK) * sm(-3.8, AROUND.FROM, Z)) : 0, 1 - sm(-3.95, -4.28, Z)); vault.visible = N.uVault.value.x > 0;   // (from the page nothing looks up)
+      N.uVault.value.set(DIVE.xr && !DIVE.ar && Z >= AROUND.FROM ? sm(-2.2, -2.5, Z) * (1 - (1 - AROUND.DUSK) * sm(-3.8, AROUND.FROM, Z)) : 0, 1 - sm(-3.95, -4.28, Z)); vault.visible = N.uVault.value.x > 0; if (vault.visible && DIVE.bg) DIVE.bg.visible = false;   // (from the page nothing looks up. Not before the body's wall has gone, Z -2.2: dark as the air by then, it would stand before the light)
       groups.visible = on && Z < -1.95; if (floor) floor.visible = on && Z < -1.6 && FORMS.trim(floor, Z) > 0; wells.visible = on; if (on) { lobAt(field, Z); lobAt(wells, Z); if (Z < -2.95) for (let l = 0; l < 2; l++) D3.melting(field.children[l].material, true);   // (it lies over the solid cells and lets them through)
         if (groups.visible) { for (const o of groups.children) o.material.transparent = !!o.material.userData.d3.melts; lobAt(groups, Z); for (const o of groups.children) o.material.transparent = true; } }   // (the islands' soft edges after the ground too, which blends while its levels change: or in AR your room shows in them)
       cells.update(S, t);

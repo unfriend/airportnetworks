@@ -99,6 +99,7 @@ D.world.updateMatrixWorld(true);
 const CHAIN = G('DIVE_CHAIN'), C = G('DIVE_CLOCK'), T = C.T, sets = D.sets, stubs = G('D3_STUBS');
 const diveZ = G('diveZ'), diveRate = G('diveRate'), diveTAt = G('diveTAt'), FACTS = G('FACTS'), LKEY = G('DIVE_LKEY'), apply = G('diveApply'), drawnAt = G('diveDrawn'), Dv = G('DIVE');
 if (stubs.length) console.log(`--   stand-ins in this bundle: ${stubs.join(', ')}`);
+const VAULT = () => { const g = sets.lobule.group; return g.visible && g.children.some(o => o.name === 'lob.vault' && o.visible); };   // (the light over the lobules, which is the backdrop while it is there)
 const S = {}, XRO = { xr: true, ar: false }, ARO = { xr: true, ar: true }, PGO = { eye: [0, 0, 1] };
 const walk = (o, f) => { if (!o.visible) return; f(o); for (const c of o.children) walk(c, f); };
 const isDraw = o => o.isMesh || o.isPoints || o.isLine;
@@ -430,12 +431,12 @@ if (want('L')) {
     if (Dv.bg.visible) arBad.push(`Z ${z.toFixed(2)} backdrop drawn`); if (G('AROUND').drawn.length) arBad.push(`Z ${z.toFixed(2)} ${G('AROUND').drawn[0].name} drawn`); if (U.uMed.value.w !== 1) arBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[0] = Math.min(plates[0], sc.mats[0].uniforms.uT.value.z);
     // (that such a wall is closed all round, and the backdrop drawn wherever none is: Q round)
     apply(z, t, S, XRO); sc.update(S, t, 0);
-    const wall = G('AROUND').shells.some(s => G('AROUND').drawn.includes(s.m) && s.u.uShell.value.y <= 0); if (!Dv.bg.visible && !wall) vrBad.push(`Z ${z.toFixed(2)} no backdrop, nor a closed wall of sets/around.js in its place`); if (U.uMed.value.w !== 0) vrBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[1] = Math.max(plates[1], sc.mats[0].uniforms.uT.value.z);
+    const wall = G('AROUND').shells.some(s => G('AROUND').drawn.includes(s.m) && s.u.uShell.value.y <= 0); if (!Dv.bg.visible && !wall && !VAULT()) vrBad.push(`Z ${z.toFixed(2)} no backdrop, nor a closed wall of sets/around.js or the lobules' light in its place`); if (U.uMed.value.w !== 0) vrBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[1] = Math.max(plates[1], sc.mats[0].uniforms.uT.value.z);
     const p = U.uPlane.value, c = U.uCut.value, l = U.uLid.value, f = U.uTide.value;
     if (!(Math.abs(p - .4) < 1e-9 && c <= p + 1e-9 && l <= p + 1e-9 && l >= c - 1e-9 && f <= c + 1e-9)) slab.push(`Z ${z.toFixed(2)}: plane ${p}, cut ${c.toFixed(3)}, lid ${l.toFixed(3)}, floor ${f.toFixed(3)}`);
   }
   check('L AR', !arBad.length && plates[0] > plates[1], `${n} Z around you in AR: ${arBad.length ? some(arBad, 4) : 'no backdrop, nothing of sets/around.js, the medium lets the room through'}; the scale's shade ${plates[0]}`);
-  check('L VR', !vrBad.length && plates[1] > 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z, or a closed wall of sets/around.js in its place'}, the scale's shade ${plates[1]}`);
+  check('L VR', !vrBad.length && plates[1] > 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z, or a closed wall of sets/around.js or the lobules\' light (lob.vault) in its place'}, the scale's shade ${plates[1]}`);
   check('L slab', !slab.length, slab.length ? some(slab, 3) : 'floor <= cut <= lid <= plane at every Z, the plane 0.4 units over the focus');
   // what is cut, and how
   const MAY = { liver: ['plane'], lobule: ['ride', 'cap', 'plane'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
@@ -463,7 +464,7 @@ if (want('Q')) {
       for (const w of W) { if (!w.shut) continue; const t = Math.sqrt(b * b + w.r * w.r - L * L) - b, p = d.map((x, i) => (E[i] + t * x) / w.r), a = Math.acos(Math.max(-1, Math.min(1, p[0] * w.h.x + p[1] * w.h.y + p[2] * w.h.z))); if (!w.side || (w.side > 0 ? a >= w.h.w + .001 : Math.cos(a) >= Math.cos(w.h.w) - .1)) { is = true; break; } }
       if (!is) empty++;
     }
-    const out = bg ? !bg.visible : !empty; if (empty && z < -4.5) bare.push(`${empty} of ${N} directions at Z ${z.toFixed(2)}`); if (out === !!empty) blind.push(z.toFixed(2)); if (!empty && z0 === null) z0 = z;
+    const out = bg ? !bg.visible && !VAULT() : !empty; if (empty && z < -4.5) bare.push(`${empty} of ${N} directions at Z ${z.toFixed(2)}`); if (out === !!empty) blind.push(z.toFixed(2)); if (!empty && z0 === null) z0 = z;
     for (const { r, s } of W) { const P = s.m.geometry.attributes.position.array; for (let i = 0; i < P.length; i += 3) { const l = Math.hypot(P[i] * r - E[0], P[i + 1] * r - E[1], P[i + 2] * r - E[2]); if (l < near) { near = l; who = `${s.m.name} at Z ${z.toFixed(2)}`; } } }
     const u = Math.pow(10, z) / 2e-9; for (const [i, from, till] of A.chain.items) { if (z >= from || z <= till) continue; const q = A.chain.B[i].hub.map((x, k) => x / u - E[k]), l = Math.hypot(...q), half = 5.5 / u; if (l - half < near) { near = l - half; who = `a bead at Z ${z.toFixed(2)}`; } if (l < L && Math.acos(-(q[0] * E[0] + q[1] * E[1] + q[2] * E[2]) / l / L) < 15 * Math.PI / 180 + Math.atan(half / l)) before++; }
   }

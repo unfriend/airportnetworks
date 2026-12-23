@@ -140,7 +140,7 @@ stay in `src/stubs/` for a new level's first days. `stand.js` is built in only w
 
 The one far sphere (`d3:back`, 33.3 units, `D3.mat('haze')`, drawn last) is the spine's, `diveGround()`; in AR it is not drawn, and your
 room shows through. Its colour, `d3Far`, is also what every far thing goes over into: `top` overhead to `med` at the horizon and below, lighter towards the key
-light (both in `D3_MOOD`, a row a Z). Whoever wants another sky changes those two, never a set. three.js' stars of the shell stay hidden: the globe's set brings its own.
+light (both in `D3_MOOD`, a row a Z). It is left out where something else closes the view all round: the lobules' light (`lob.vault`, around you, Z -2.2 to -4.32) and the walls of `sets/around.js` from there on (`notes/S6.md`, `notes/around.md`). Whoever wants another sky changes those two, never a set. three.js' stars of the shell stay hidden: the globe's set brings its own.
 
 ## 6. The scale (always on screen), the panel
 
@@ -210,7 +210,7 @@ A headset at 90 Hz, each eye: 4.5 ms by the cost line below (6.0 while two scale
 download: 18 MB of data (24 at most), 120 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target).
 The pictures' limit was 100 MB until 22 December 2026. It was a guess from before the loading was paced: a Quest 3 has 8 GB, what hurt was many pictures sent in one frame, and `diveSend` now sends
 them one by one before their scene shows. The Earth's one picture without a seam (22 MB; 29.5 until 23 December 2026) and Vienna's painted ground (21 MB) are what it pays for; all
-together 118.3 MB now, so there are not 2 for what still comes. The sum counts what reaches the card: what the load
+together 117.6 MB now, so there are 2 for what still comes. The sum counts what reaches the card: what the load
 makes itself too (the nucleus's grain, 5.6 MB), not the pictures of the files that no material names. The scale takes one of the
 programs and the backdrop one, so the levels share eight while settled and twelve at a hand-over: one text for many things, only its uniforms differing.
 

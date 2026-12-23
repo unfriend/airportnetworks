@@ -396,7 +396,7 @@ function diveOff(off) {
     DIVE_WAS.off = off;
   }
   for (const k of DIVE_CHAIN) if (l.indexOf(',' + k + ',') >= 0) DIVE.sets[k].group.visible = false;
-  if (DIVE.bg && l.indexOf(',back,') >= 0) DIVE.bg.visible = false;
+  if (DIVE.bg) DIVE.bg.visible = l.indexOf(',back,') < 0 && (DIVE.bg.visible || (!DIVE.ar && /,(lobule|around),/.test(l)));   // (what takes the backdrop's place left out, that comes back)
 }
 // the probe: a triangle over the whole view, drawn last, opaque, that spends n operations a pixel (multiply and add, four
 // channels a turn, so 8 a turn) and writes no depth; made the first time it is asked for
