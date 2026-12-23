@@ -16,6 +16,8 @@ baseline), the release (`networks-vN`) and the overlay or branch if any, the job
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 138 measures *All the way in 3* with the park, the nucleus and the DNA made anew on q3x (90 Hz held in AR and VR, GPU 40 to 81 %), and finds what makes its first opening late: with the graphics programs kept by the browser a mended opening has 0 to 7 late frames instead of 7 to 32; with none kept, linking about 42 programs halts the picture for about 3 s, which the page cannot cure.
+
 Part 137 measures *All the way in 3* with the mended belly and cell and a program half the size on q3x: 90 Hz held in AR and VR, GPU 39 to 76 %; a first opening with the files on the headset keeps the floor of 72, one that also fetches them falls to 54 in its worst second (31 before).
 
 Part 136 measures *All the way in 3* with every scene real for the first time on q3x (90 Hz held in AR and VR, GPU 41 to 76 %; the very first opening falls to 31 frames in its worst second), and the living network after its merge.
@@ -126,6 +128,41 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 138. All the way in 3 with the park, nucleus and DNA made anew, and what makes its first opening late (networks-v402, q3x, plan row A3)
+
+**The whole fall**, on q3x (Quest 3, not worn, 41 to 43 C, GPU level 2 throughout) on 23 December 2026, 13:26 to 13:39 UTC, by the main conversation; settings and *late* as in part 136. Branch `dive3-fall` at `aec07e16a` (fingerprint `9a8c7c21`, a trial overlay, nothing pushed): `main.js` 369 KB, 17.3 MB of data, 118 MB of pictures on the card. **90 Hz holds in all twelve chapters.** AR (`20261223-132611-vv4q`): 9 missed refreshes in the 144 s looked at, the longest frame 23 ms. VR picture (`-132613-yybb`): 18 missed in 177 s, two frames over 25 ms, one of them 57 ms in the first chapter.
+
+| chapter | AR GPU % mean (most) | VR GPU % mean (most) |
+| --- | ---: | ---: |
+| 1 The Earth | 40 (47) | 44 (52) |
+| 2 A river in Europe | 52 (53) | 55 (57) |
+| 3 The city | 57 (69) | 60 (68) |
+| 4 A park, one person | 63 (78) | 64 (74) |
+| 5 Through the skin | **79 (81)** | **81 (83)** |
+| 6 The liver | 69 (82) | 68 (79) |
+| 7 Lobules | 58 (60) | 61 (63) |
+| 8 Among the cells | 57 (64) | 64 (67) |
+| 9 Inside one cell | 64 (65) | 68 (73) |
+| 10 The nucleus | 61 (69) | 70 (83) |
+| 11 Chromatin | 67 (75) | 74 (84) |
+| 12 The double helix | 48 (51) | 51 (55) |
+
+The jumps: at most 2 late, 28 ms, never under 71 at 72 Hz (`-132608-yhme`) and 89 at 90 Hz (`-132609-5dqm`); explore mode out to the Earth and in to the helix 0 late in both. **The first opening** of this version, with none of its programs kept by the browser: 19.5 s, 59 late frames, longest 143 ms, 20 frames in the worst second (72 Hz); right after it, at 90 Hz with the files and programs there, 10.4 s, 11 late, longest 44 ms, never under 80.
+
+**What makes the first opening late**, 10:41 to 13:10 UTC, by a workflow (one agent to find, one to mend, one to review; 0.82M tokens): 28 probe runs before the mend and about 16 pairs after it, on `fd337a5a0` and the branch `dive3-first`. The network is not the main cause. In order of cost, before the mend:
+
+- the graphics programs, when the browser keeps none of them: each of the story's own programs halts the frames 60 to 100 ms when it is linked, about 42 of them; the headset's browser has no parallel shader compile, and linking in a Worker halted the frames as long;
+- the story's program text compiled on the page's own thread (35 to 48 ms), then the ruler's 52 words painted at once (about 38 ms);
+- room for a picture sent with smaller copies made of nothing (about 26 ms each); the driver's log asked for (up to 40 ms a program); the first frame with the loading card's last words (20 to 27 ms); memory collections (16 to 69 ms; not curable from the page, only rarer).
+
+| case (72 Hz unless said) | before: late, longest, worst second | after |
+| --- | --- | --- |
+| programs kept, files over the net | 7 to 32, 47 ms, 63 to 69 | 0 to 7, 34 ms, 68 to 71 |
+| the same at 90 Hz | 16, 39 ms, 84 | 4 and 11, 25 ms, 87 and 88 |
+| no program kept | 66, 108 ms, 34 (8 s under 68) | 46 and 47, 108 ms, 13 and 14 (4 s under 68) |
+
+After the mend the halts for the programs come in one stretch near the end of the load, while the loading card stands still in the room. **The floor of 72 is therefore not kept while the story loads**, and with no program kept not nearly; once the story runs it is. Only the package's half of the mend ran on the headset; the shell's half (the program compiled aside, the still card) was put there by a probe and needs a release. Untested: how the still card feels worn.
 
 ## 137. All the way in 3 with the mended belly and cell and a program half the size (networks-v402, q3x, plan row A3)
 
