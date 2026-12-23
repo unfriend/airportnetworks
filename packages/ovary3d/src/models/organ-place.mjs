@@ -18,24 +18,26 @@ export function frames(P) { const n = P.length, T = P.map((p, i) => norm(sub(P[M
 
 // ================================================================ the tube ==
 // from the womb (left, thin, lost in the dark) up over the ovary, wider and wider, down at the right end, where it opens
-export const TUBE = curve([[-2.75, .62, -.62, .060], [-2.15, .80, -.56, .068], [-1.55, 1.06, -.47, .082], [-.95, 1.24, -.44, .105], [-.35, 1.36, -.40, .130], [.25, 1.46, -.36, .150], [.82, 1.44, -.28, .172], [1.28, 1.26, -.16, .182], [1.55, .94, -.02, .176], [1.60, .62, .08, .165], [1.53, .38, .14, .172]], 120);
-const SOFT = mk(); let FRINGE;
+export const TUBE = curve([[-2.75, .62, -.62, .060], [-2.15, .80, -.56, .068], [-1.55, 1.06, -.47, .082], [-.95, 1.24, -.44, .105], [-.35, 1.36, -.40, .130], [.25, 1.46, -.36, .150], [.82, 1.44, -.28, .172], [1.28, 1.26, -.16, .182], [1.55, .94, -.02, .176], [1.60, .62, .08, .165], [1.49, .38, .17, .172]], 120);
+const SOFT = mk(); let FRINGE; const OUTER = [];
 {
   const Fr = frames(TUBE), S = 26, n = TUBE.length, id = []; let L = 0;
+  const skinCol = (q, t) => mix3(mix3(C.tube, C.tubeL, smooth(-.2, .5, fbm(n2, 3 * q[0], 3 * q[1], 3 * q[2], 3))), C.tubeD, clamp(.5 * smooth(.1, .6, fbm(n3, 2 * q[0], 2 * q[1] + 3, 2 * q[2], 3)) + .35 * smooth(.8, 1, t)));
   TUBE.forEach((p, i) => {
     if (i) L += hyp(p[0] - TUBE[i - 1][0], p[1] - TUBE[i - 1][1], p[2] - TUBE[i - 1][2]); const t = i / (n - 1), [T, u, v] = Fr[i], big = smooth(.35, .75, t); id.push([]);
     // it winds a little, swells and narrows unevenly
-    const wx = .035 * big * n1(2.1 * L, 1, 0), wy = .040 * big * n1(2.3 * L, 5, 0);
+    const last = smooth(.99, .86, t), wx = .035 * big * last * n1(2.1 * L, 1, 0), wy = .040 * big * last * n1(2.3 * L, 5, 0);   // (last: at its end it is the mouth's plain ring)
     for (let k = 0; k < S; k++) {
-      const a = k / S * TAU, c = Math.cos(a), s = Math.sin(a), dir = add(mul(u, c), mul(v, s)); const swell = 1 + .20 * big * fbm(n1, 2.6 * L, .8 * c, .8 * s, 2) + .07 * fbm(n2, 7 * L, 1.8 * c, 1.8 * s, 2), r = p[3] * swell, q = [p[0] + u[0] * wx + v[0] * wy + dir[0] * r, p[1] + u[1] * wx + v[1] * wy + dir[1] * r, p[2] + u[2] * wx + v[2] * wy + dir[2] * r];
-      const m = fbm(n2, 3 * q[0], 3 * q[1], 3 * q[2], 3), col = mix3(mix3(C.tube, C.tubeL, smooth(-.2, .5, m)), C.tubeD, clamp(.5 * smooth(.1, .6, fbm(n3, 2 * q[0], 2 * q[1] + 3, 2 * q[2], 3)) + .35 * smooth(.8, 1, t)));
+      const a = k / S * TAU, c = Math.cos(a), s = Math.sin(a), dir = add(mul(u, c), mul(v, s)); const swell = 1 + last * (.20 * big * fbm(n1, 2.6 * L, .8 * c, .8 * s, 2) + .07 * fbm(n2, 7 * L, 1.8 * c, 1.8 * s, 2)), r = p[3] * swell, q = [p[0] + u[0] * wx + v[0] * wy + dir[0] * r, p[1] + u[1] * wx + v[1] * wy + dir[1] * r, p[2] + u[2] * wx + v[2] * wy + dir[2] * r];
+      const col = skinCol(q, t);
       id[i].push(pt(SOFT, q, col, .44, .12, [.12 + .76 * clamp(L / 5.6), .16 + .30 * Math.abs(1 - 2 * k / S)], [0, 0, 255 * smooth(.02, .30, t), 0]));
     }
   });
   for (let i = 0; i + 1 < n; i++) for (let k = 0; k < S; k++) { const l = (k + 1) % S; SOFT.idx.push(id[i][k], id[i][l], id[i + 1][k], id[i][l], id[i + 1][l], id[i + 1][k]); }
   // ---- the mouth: it flares, turns over, and its folded lining runs inside; the leaves of the fringe stand on the edge
-  const e = TUBE[n - 1].slice(), [T0, u, v] = Fr[n - 1], ax = norm(add(T0, [-.22, -.05, .25])), U = norm(sub(u, mul(ax, dot(u, ax)))), V = cross(ax, U), mouth = [], S2 = 52, R = [[-.015, .985, 1], [.05, 1.08, 1], [.11, 1.25, .9], [.16, 1.46, .5], [.17, 1.53, 0], [.135, 1.36, 0], [.03, .95, 0], [-.10, .60, 0], [-.22, .25, 0]];
-  R.forEach(([h, k, out], j) => { mouth.push([]); for (let i = 0; i < S2; i++) { const a = i / S2 * TAU, c = Math.cos(a), s = Math.sin(a), pl = out ? 0 : .07 * Math.cos(6 * a + 1.5 * n1(c, s, 3)), r = e[3] * k * (1 + pl + (j ? .07 * fbm(n1, 2 * c, 2 * s, 7, 2) : 0)), D = add(mul(U, c), mul(V, s)), q = add(add(e.slice(0, 3), mul(ax, h)), mul(D, r)); const col = out ? mix3(C.fim, C.tube, out) : mix3(C.fim, C.fimD, smooth(4, 7, j)); mouth[j].push(pt(SOFT, q, col, .36, out ? .2 : .3, [.88 - .01 * j, .16 + .30 * Math.abs(1 - 2 * i / S2)], [0, 0, 255, 0])); } });
+  const e = TUBE[n - 1].slice(), [T0, u, v] = Fr[n - 1], ax = norm(add(T0, [-.13, -.03, .15])), U = norm(sub(u, mul(ax, dot(u, ax)))), V = cross(ax, U), mouth = [], S2 = 52, R = [[0, 1, 1, 1], [.045, 1.03, 1, .8], [.09, 1.11, 1, .5], [.135, 1.27, .9, .2], [.170, 1.46, .5], [.182, 1.53, 0], [.170, 1.36, 0], [.08, .92, 0], [-.10, .60, 0], [-.22, .25, 0]];
+  R.forEach(([h, k, out, str = 0], j) => { mouth.push([]); for (let i = 0; i < S2; i++) { const a = i / S2 * TAU, c = Math.cos(a), s = Math.sin(a), AX2 = norm(add(mul(ax, 1 - str), mul(T0, str))), U2 = norm(sub(u, mul(AX2, dot(u, AX2)))), V2 = cross(AX2, U2), pl = out ? 0 : .07 * Math.cos(6 * a + 1.5 * n1(c, s, 3)), r = e[3] * k * (1 + pl + (1 - str) * .07 * fbm(n1, 2 * c, 2 * s, 7, 2)), D = add(mul(U2, c), mul(V2, s)), q = add(add(e.slice(0, 3), mul(AX2, h)), mul(D, r)); const col = out ? mix3(C.fim, skinCol(q, 1), out) : mix3(C.fim, C.fimD, smooth(5, 8, j)); mouth[j].push(pt(SOFT, q, col, .36, out ? .2 : .3, [.88 - .01 * j, .16 + .30 * Math.abs(1 - 2 * i / S2)], [0, 0, 255, 0])); } });
+  for (let j = 0; j < 4; j++) OUTER.push(...mouth[j]); OUTER.push(...id[n - 1], ...id[n - 2], ...id[n - 3]);
   for (let j = 0; j + 1 < R.length; j++) for (let i = 0; i < S2; i++) { const l = (i + 1) % S2; SOFT.idx.push(mouth[j][i], mouth[j][l], mouth[j + 1][i], mouth[j][l], mouth[j + 1][l], mouth[j + 1][i]); }
   // the fringe itself is not in the file: its leaves are bent and frilled where they are drawn (sets/organ.js, orgLeaf); they need the mouth's place
   FRINGE = { e: e.slice(0, 4), ax, u: U, v: V };
@@ -95,12 +97,13 @@ export function paintVeil() {
   // arcades: from the hilum's line (a third of the way down) up to the tube, and down into the broad sheet
   for (let i = 0; i < 10; i++) { const x = W * (.12 + .70 * (i + .6 * r()) / 10), y = H * (.36 + .05 * r()); run(A[0], x, y, -Math.PI / 2 + (r() - .5) * .8, 1.3 + 1.1 * r(), 260, 0, -Math.PI / 2); if (i % 2) run(A[0], x, y + 20, Math.PI / 2 + (r() - .5) * .9, 1.0 + .8 * r(), 330, 0, Math.PI / 2); run(A[1], x + 14 * (r() - .2), y + 6, -Math.PI / 2 + (r() - .5) * .9, 1.4 + 1.2 * r(), 250, 0, -Math.PI / 2); if (i % 2) run(A[1], x + 12, y + 20, Math.PI / 2 + (r() - .5) * .9, 1.2 + 1.0 * r(), 330, 0, Math.PI / 2); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x / W * 6, v = y / H * 3.4, f = Math.abs(fbm(k1, 1.5 * u + 2 * k2(u, v, 1), 7 * v, 1, 3)); T[y * W + x] = .34 + .30 * fbm(k2, 1.1 * u, 1.1 * v, 4, 4) + .22 * smooth(.16, 0, f); }
-  const px = Buffer.alloc(3 * W * H); for (let i = 0; i < W * H; i++) { px[3 * i] = Math.round(255 * clamp(A[0][i])); px[3 * i + 1] = Math.round(255 * clamp(A[1][i])); px[3 * i + 2] = Math.round(255 * clamp(T[i])); } return { w: W, h: H, px };
+  const px = Buffer.alloc(3 * W * H); for (let i = 0; i < W * H; i++) { px[3 * i] = Math.round(255 * clamp(A[0][i])); px[3 * i + 1] = Math.round(255 * clamp(A[1][i])); px[3 * i + 2] = Math.round(255 * clamp(T[i])); } // (painted large, kept smaller: finer lines than its own points would give)
+  const w = 704, h = 402, out = Buffer.alloc(3 * w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x + .5) * W / w - .5, v = (y + .5) * H / h - .5, i = Math.max(0, Math.min(W - 2, Math.floor(u))), j = Math.max(0, Math.min(H - 2, Math.floor(v))), f = u - i, g = v - j; for (let c = 0; c < 3; c++) { const q = (a, b) => px[3 * ((j + b) * W + i + a) + c]; out[3 * (y * w + x) + c] = Math.round((q(0, 0) * (1 - f) + q(1, 0) * f) * (1 - g) + (q(0, 1) * (1 - f) + q(1, 1) * f) * g); } } return { w, h, px: out };
 }
 if (process.argv[1] && process.argv[1].endsWith('organ-place.mjs')) {
   const mesh = (M, o) => { const m = F.mesh(M.pos, M.idx, { col: M.col, rough: M.rough, uv: M.uv }); m.patched = true; if (o) F.light(m, { reach: o.reach, rays: 56, sun: KEY, spread: 18, bvh: o.bvh }); m.thick = Float32Array.from(M.thick); m.thickMax = 1; return m; };
-  const soft = mesh(SOFT, { reach: .16 });
+  const soft = mesh(SOFT, { reach: .16 }); for (const i of OUTER) { soft.ao[i] = Math.max(soft.ao[i], .86); soft.sun[i] = Math.max(soft.sun[i], .8); }   // (where the mouth joins the tube no ray sees out)
   const ves = mesh(VES, { reach: .10 }), veil = mesh(VEIL);
   const u8 = a => Uint8Array.from(a, v => Math.max(0, Math.min(255, Math.round(v))));
-  write('organplace', { meshes: { soft, ves, veil }, arrays: { softSo: u8(SOFT.so), vesSo: u8(VES.so), vesVe: Int8Array.from(VE), veilSo: u8(VEIL.so) }, images: { veil: jpg(paintVeil(), 66) }, meta: { fringe: FRINGE } });
+  write('organplace', { meshes: { soft, ves, veil }, arrays: { softSo: u8(SOFT.so), vesSo: u8(VES.so), vesVe: Int8Array.from(VE), veilSo: u8(VEIL.so) }, images: { veil: jpg(paintVeil(), 72) }, meta: { fringe: FRINGE } });
 }

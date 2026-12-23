@@ -21,7 +21,7 @@ SETS.organ = function (K) {
 const vec3 ORG_HIL = vec3(0.02, 0.50, -0.10); const float ORG_R0 = ${R0.toFixed(4)};
 float orgGrow(float d) { float r = uRip.w; return r <= ORG_R0 ? d : pow(max(d * d * d + r * r * r - ORG_R0 * ORG_R0 * ORG_R0, 1e-9), 0.33333333); }
 void orgPush(inout vec3 p, inout vec3 n, float k) { if (uRip.w > ORG_R0) { vec3 d = p - uRip.xyz; float l = max(length(d), 1e-4), g = orgGrow(l) / l; vec3 u = d / l; float a = dot(n, u); n = normalize(mix(n, (n - u * a) / g + u * (a * g * g), k)); p = mix(p, uRip.xyz + d * g, k); } }
-vec3 orgAge(vec3 p, float bound) { return ORG_HIL + (p - ORG_HIL) * mix(uAgeK.z, uAgeK.y, bound); }
+vec3 orgAge(vec3 p, float bound) { return ORG_HIL - vec3(0.0, 0.15 * uAgeK.x, 0.0) + (p - ORG_HIL) * mix(uAgeK.z, uAgeK.y, bound); }   // (all of it sinks a little as it shrinks: the middle stays in the picture)
 float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? uLit.z : g < 3.5 ? uLit.w : g < 4.5 ? uLit2.x : 0.0; }
 `;
   const BUMP = 'm.n = normalize(N - vec3(1.0 - N.x * N.x * a, -N.x * N.y * a, -N.x) * g.x - vec3(-N.x * N.y * a, 1.0 - N.y * N.y * a, -N.y) * g.y);';
@@ -99,7 +99,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
     m.col = mix(m.col, m.col * vec3(0.55, 0.14, 0.16), bl * 0.8); m.coat *= smoothstep(0.35, 0.60, t.b) * 0.8 * smoothstep(0.10, 0.50, dot(m.n, V)); m.n = normalize(m.n + V * max(0.0, 0.34 - dot(m.n, V))); }` }), 'attribute vec4 aSo;'), place);
   mesh(vesG, more(FX.solid(set, { geo: vesG, wrap: .5, thin: .4, coat: .45, uniforms: Object.assign({}, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
     move: `
-  { float go = aVe.w, k = go > 0.99 ? 1.0 : smoothstep(0.0, 0.16, go - uAgeK.x + 0.08), inn = step(0.99, aSo.w); if (k < 0.02) on = 0.0; p += aVe.xyz * (0.08 * (1.0 - k));
+  { float go = aVe.w, k = go > 0.99 ? 1.0 : smoothstep(0.0, 0.16, go - uAgeK.x + 0.08), inn = smoothstep(0.80, 0.98, aSo.w); if (k < 0.02) on = 0.0; p += aVe.xyz * (0.08 * (1.0 - k));
     orgPush(p, n, aSo.w); p = orgAge(p, aSo.w); vShow = aSo.z * mix(uTube, 1.0, inn); float lit = uLit.w; vCol.rgb *= mix(vec3(1.0), vec3(0.92, 0.95, 0.9), uAgeK.x); vCol.rgb *= 1.0 - uDim * 0.72 * (1.0 - lit); vKw = vec4(0.0, lit, 0.0, 0.0); }`,
     body: 'm.emi += m.col * vKw.y * 0.25; m.n = normalize(m.n + V * max(0.0, 0.55 - dot(m.n, V))); m.rough += 0.05;' }), 'attribute vec4 aSo, aVe;'), place);
   // ---- the fringe: thin soft leaves in three rows round the tube's mouth, each a strip bent along a line that leaves the mouth and falls, a channel
@@ -154,15 +154,21 @@ vec3 orgLeaf(float t, float s, out float wave) {
   // resting follicles still there at an age, of those at 20 (the voice's own numbers at 20 and 51; between them the loss is smooth)
   const left = a => Math.pow(.004, Math.pow(Math.max(0, a - 20) / 31, 1.55)) * (1 - sm(54, 64, a));
   // the network inside the closed ovary: each thing of the cut and its three nearest, spread through the depth
-  const pts = FE.filter(f => f[0] !== 'cyst').map((f, i) => { const q = Math.sqrt(Math.max(0, 1 - (f[1] / .92) ** 2 - (f[2] / .57) ** 2)); return [f[1], f[2], .40 * q * Math.sin(i * 2.4) * .9]; }), pair = [];
-  pts.forEach((p, i) => pts.map((q, j) => [Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), j]).sort((a, b) => a[0] - b[0]).slice(1, 4).forEach(([, j]) => { if (!pair.some(e => e[0] === j && e[1] === i)) pair.push([i, j]); }));
-  const net = FX.links(set, pair.length, { light: 0, minPx: .9 }); pair.forEach(([i, j], k) => { net.at.iA.set([...pts[i], .0034], 4 * k); net.at.iB.set([...pts[j], .0034], 4 * k); net.at.iCol.set([255, 205, 130, 255], 4 * k); }); net.sent(); net.material.depthTest = false; net.renderOrder = 63; set.group.add(net); const netLight = net.material.uniforms.uLine.value;
+  // (the things of the cut, and as many again on other levels: of each kind its color), a point of light at each
+  const kindOf = { antral: 'follicle', small: 'follicle', ripe: 'follicle', artery: 'vessel', vein: 'vessel', scar: 'albicans', luteum: 'albicans' }, byte = k => FX.lin(D.col[k]).map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))), pts = [], pair = [], seen = new Set();
+  for (let l = 0, q = 7; l < 3; l++) for (const f of FE) { if (!kindOf[f[0]]) continue; q = (q * 16807) % 2147483647; const u = q / 2147483647, a = l * 2.1 + .5 * u, x = l ? .92 * (f[1] * Math.cos(a) - 1.5 * f[2] * Math.sin(a)) : f[1], y = l ? .92 * (f[1] * Math.sin(a) / 1.5 + f[2] * Math.cos(a)) : f[2], d = Math.sqrt(Math.max(0, 1 - (x / .92) ** 2 - (y / .53) ** 2)); if (d > .05 && y < .40 - .12 * x * x && (l < 2 || u > .4)) pts.push([x, y, .42 * d * Math.sin(pts.length * 2.4), byte(kindOf[f[0]]), .5 + .5 * u]); }
+  pts.forEach((p, i) => pts.map((q, j) => [(p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2, j]).sort((a, b) => a[0] - b[0]).slice(1, 4).forEach(([, j]) => { const k = Math.min(i, j) * 1000 + Math.max(i, j); if (!seen.has(k)) { seen.add(k); pair.push([i, j]); } }));
+  const net = FX.links(set, pair.length, { light: 0, minPx: .55, uniforms: own, head: HEAD, move: 'A = orgAge(A, 1.0); B = orgAge(B, 1.0); light *= 0.30 + 0.70 * smoothstep(-0.36, 0.36, 0.5 * (A.z + B.z));' }), dots = FX.glow(set, pts.length, { light: 0, fall: 22, uniforms: own, head: HEAD, move: 'P = orgAge(P, 1.0); light *= 0.25 + 0.75 * smoothstep(-0.36, 0.36, P.z);', order: 64 });
+  pair.forEach(([i, j], k) => { const p = pts[i], q = pts[j]; net.at.iA.set([p[0], p[1], p[2], .0016], 4 * k); net.at.iB.set([q[0], q[1], q[2], .0016], 4 * k); net.at.iCol.set([0, 1, 2].map(c => Math.round(.5 * (p[3][c] + q[3][c]))).concat(255), 4 * k); }); pts.forEach((p, i) => { dots.at.iPos.set([p[0], p[1], p[2], .022 + .016 * p[4]], 4 * i); dots.at.iCol.set([...p[3], 255], 4 * i); }); net.sent(); dots.sent();
+  for (const e of [net, dots]) { e.material.depthTest = false; set.group.add(e); } net.renderOrder = 63; const netLight = net.material.uniforms.uLine.value, dotLight = dots.material.uniforms.uLine.value;
 
-  const cur = { age: 20 }, tag = k => () => [T('kn.' + k), T('y.count', D.count(k, 'rf', cur.age), D.count(k, 'seg', cur.age))], base = k => D.level(k, 20), at = i => [FE[i][1], FE[i][2], .04], of = (k, r) => at(FE.findIndex(f => f[0] === k && (r === undefined || f[5] === r)));
+  const cur = { age: 20 }, tag = k => () => [T('kn.' + k), T('y.count', D.count(k, 'rf', Math.round(cur.age)), D.count(k, 'seg', Math.round(cur.age)))], base = k => D.level(k, 20), of = (k, r) => { const f = FE.find(f => f[0] === k && (r === undefined || f[5] === r)); return at(f[1], f[2]); };
+  // a place in the ovary as it lies at this age (the shader's orgAge)
+  const at = (x, y, z = .04) => { const o = [x, y, z]; return () => { const q = (cur.age - 20) / 50, k = 1 - .38 * q; o[0] = .02 + (x - .02) * k; o[1] = .50 - .15 * q + (y - .50) * k; o[2] = -.10 + (z + .10) * k; return o; }; };
   function update(S) {
     const age = clamp(S.organ_age, 20, 70), y = (age - 20) / 50, u = uFe.value, lv = k => D.level(k, age) / base(k), nF = 37 * lv('follicle'), nV = 52 * lv('vessel'), nS = 5 * lv('albicans');
     const ripe = clamp(S.organ_ripe, 0, 1), has = sm(9.1, 10.7, nF), rr = R0 * (.5 + 4.5 * ripe) * has, pale = sm(10.2, 12.4, nS), open = clamp(S.organ_open, 0, 1), tube = clamp(S.organ_tube, 0, 1), nt = clamp(S.organ_net, 0, 1);   // (the yellow body pales into the twelfth scar)
-    cur.age = Math.round(age);
+    cur.age = age;
     for (let i = 0; i < NF; i++) { const f = FE[i], k = f[0], rk = f[5]; let s = 1; if (k === 'antral' || k === 'small') s = sm(rk - .9, rk + .7, nF); else if (k === 'ripe') s = rr / R0; else if (k === 'artery' || k === 'vein') s = sm(rk - 1, rk + .6, nV) * (1 + (k === 'artery' ? .18 : .05) * y); else if (k === 'scar') s = sm(rk - .1, rk + 1.4, nS); else if (k === 'luteum') s = 1 - .56 * pale; u[4 * i] = f[1]; u[4 * i + 1] = f[2]; u[4 * i + 2] = f[3]; u[4 * i + 3] = s; }
     own.uRip.value.w = rr; faceU.uRipe.value = ripe * has; faceU.uPale.value = pale; own.uAgeK.value.set(sm(0, 1, y), 1 - .38 * y, 1 - .14 * y, 1 - y); own.uOld.value.set(1 - .05 * y, 1 - .01 * y, 1 + .06 * y);
     const a = clamp(S.organ_kind_follicle, 0, 1), b = clamp(S.organ_kind_albicans, 0, 1), c = clamp(S.organ_kind_vessel, 0, 1), d = clamp(S.organ_kind_macrophage, 0, 1); own.uLit.value.set(a, 0, b, c); own.uLit2.value.set(0, d, 0, 0); own.uDim.value = Math.max(a, b, c, d);
@@ -170,20 +176,20 @@ vec3 orgLeaf(float t, float s, out float wave) {
     const e = sm(0, .55, open), g = sm(.22, 1, open); lid.visible = open < .999; cut2.visible = open > .001; const inn = open > .001; cut.visible = store.visible = inn; lid.position.set(-1.75 * g, -.62 * g * g, .20 * e - .10 * g); lid.rotation.set(.10 * e, -.55 * g, .16 * g); lidU.uGone.value = sm(.55, .95, open);
     placeU.uTube.value = tube; place.visible = tube > .004 || inn; softMesh.visible = leafMesh.visible = veil.visible = tube > .004;
     const st = clamp(S.organ_store, 0, 1) * left(age); storeU.uStoreN.value = NS * st; storeU.uMac.value = NM * lv('macrophage'); store.geometry.instanceCount = Math.min(NM + NS, NM + Math.ceil(NS * st));
-    net.visible = nt > .003; netLight.y = 1.3 * nt; const q = 1 - .72 * nt; fx.gain(q, q, 1 - .6 * nt, 1);
+    net.visible = dots.visible = nt > .003; netLight.y = .85 * nt; dotLight.x = 1.5 * nt; const q = 1 - .84 * nt; fx.gain(q, q, 1 - .6 * nt, 1);
   }
   fx.gain(1, 1, 1, 1).fog(4, .10);
   return Object.assign(set, {
     mood: { top: '#1c1219', low: '#0d090b', pool: '#4a3036', size: 1, up: .05 },
     params: { organ_open: 0, organ_tube: 1, organ_age: 20, organ_store: .23, organ_kind_vessel: 0, organ_kind_macrophage: 0, organ_kind_albicans: 0, organ_kind_follicle: 0, organ_ripe: 0, organ_net: 0, organ_tags: 0 },
     update,
-    anchors: { center: [0, 0, 0], tube: [.25, 1.62, -.30], fringe: [1.45, .02, .30], cortex: [-.80, -.24, .04], medulla: [-.02, .02, .02], follicle: of('antral', 21), resting: [.02, -.52, .02], ripe: [RP[0], RP[1], .06], lutein: of('luteum'), scar: of('scar', 0), vessel: of('vein'), egg: D.place.egg },
-    labels: [['follicle', 'follicle', 'amb'], ['scar', 'albicans', ''], ['vessel', 'vessel', 'mag'], ['medulla', 'macrophage', 'grn']].map(([p, k, cls]) => ({ text: tag(k), at: k === 'macrophage' ? [.02, -.20, .04] : p, cls, alpha: S => clamp(S.organ_tags, 0, 1) })),
+    anchors: { center: [0, 0, 0], tube: [.25, 1.62, -.30], fringe: [1.45, .02, .30], cortex: at(-.80, -.24), medulla: at(-.02, .02), follicle: of('antral', 21), resting: at(.02, -.52), tagFollicle: at(-.655, .015), tagScar: at(-.12, -.135), tagVessel: at(.03, .38), tagMacrophage: at(.22, -.33), ripe: [RP[0], RP[1], .06], lutein: of('luteum'), scar: of('scar', 0), vessel: of('vein'), egg: D.place.egg },
+    labels: [['tagFollicle', 'follicle', 'amb'], ['tagScar', 'albicans', ''], ['tagVessel', 'vessel', 'mag'], ['tagMacrophage', 'macrophage', 'grn']].map(([p, k, cls]) => ({ text: tag(k), at: p, cls, alpha: S => clamp(S.organ_tags, 0, 1) })),
     // (whole, ripe, fringe: where another scene hands over, OVARY3D_DATA.place.view; rim: along the edge where the resting ones lie)
     cam: { default: [-9, 9, 2.75, 0, .03, 0], whole: D.place.view.whole, face: [-4, 5, 2.45, 0, 0, 0], ripe: D.place.view.ripe, fringe: D.place.view.fringe, closed: [-16, 12, 2.9, 0, .03, 0], rim: [-18, -16, .80, -.14, -.42, -.02] },
     controls: [{ key: 'view', label: T('y.view'), options: [['open', T('y.open')], ['closed', T('y.closed')], ['whole', T('y.tube')]] }],
     explore: c => ({ organ_open: c.view === 'open' || !c.view ? 1 : 0, organ_tube: c.view === 'whole' ? 1 : 0 }),
-    api: () => ({ level: k => D.level(k, cur.age), age: () => cur.age }),
+    api: () => ({ level: k => D.level(k, cur.age), age: () => Math.round(cur.age) }),
   });
 };
 SETS.organ.prep = ms => MODELS.prep('organ', ms) && MODELS.prep('organskin', ms) && MODELS.prep('organplace', ms);
