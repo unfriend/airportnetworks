@@ -2790,7 +2790,7 @@ if (vKind.x < 1.5 || vKind.x > 4.5) { vec3 k = clamp(dot(mat3(uCI) * (mat3(model
 }`;
 const BODY_SKIN=`void d3Body(inout Surf s, vec3 L) {
 float b = texture(uGrain, vec3((vL.xz + vL.y * vec2(0.7, 0.3)) * (uGrainK * 0.21), 6.0)).z - 0.5;
-s.alb *= 1.0 + vBake.w * (d3G.z - 0.5); s.alb.yz *= 1.0 + vBake.w * b * 1.1; s.rough += (d3G.w - 0.5 - 0.5 * b) * vBake.w;
+float g = 1.0 + vBake.w * (d3G.z - 0.5); s.alb *= vec3(g, vec2(g + vBake.w * b * 1.1)); s.rough += (d3G.w - 0.5 - 0.5 * b) * vBake.w;
 }
 `;
 const BODY_FAR=(()=>{
@@ -2870,16 +2870,16 @@ SETS.liver=function(K){
  const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},px=Z=>DIVE_PX*WIDE/U*Math.pow(10,L-Z),on=Z=>Z<Z0&&Z>Z1;
  const N={uComb:{value:null},uNet:{value:new THREE.Vector2(0,0)},uDusk:{value:new THREE.Vector3(0,.7,1)}};
  const DC=(PL.body.Fo[2]-PL.body.C[2])/U,FLAT=D3.u.uPlane.value;N.uPlane={value:FLAT};N.uLift={value:0};N.uRaise={value:0};N.uTone={value:new THREE.Vector3(1,1,1)};
- const MOVE='uniform vec3 uDusk; uniform highp float uRaise; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; vBake.w = 1.0 - 0.9 * smoothstep(0.13, 0.28, length(p.xz)); p += n * uRaise; }';
+ const MOVE=`uniform vec3 uDusk; uniform highp float uRaise; uniform vec2 uNet; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; vBake.w = 1.0 - 0.9 * smoothstep(0.13, 0.28, length(p.xz)); vKind.xw = uNet * vBake.w; p += n * uRaise; vUv = p.xz * ${(1/COMB).toFixed(4)} + 0.5; }`;
  const OPENS=`
 if (uLift > 0.0) {
-float b = texture2D(uComb, w, 4.0).z;
-highp float over = uPlane - vP.y - uLift * clamp(1.1 * b + 0.10 - 2.5 * length(c.xy), 0.0, 0.95); d3Cov *= d3Edge(over); if (d3Cov <= 0.0) discard;
+float b = texture2D(uComb, vUv, 4.0).z;
+highp float over = uPlane - vP.y - uLift * clamp(1.1 * b + 0.10 - 2.0 * (abs(c.x) + abs(c.y)), 0.0, 0.95); d3Cov *= d3Edge(over); if (d3Cov <= 0.0) discard;
 }`;
- const BODY=`uniform sampler2D uComb; uniform vec2 uNet; uniform float uLift; uniform vec3 uTone;
+ const BODY=`uniform sampler2D uComb; uniform float uLift; uniform vec3 uTone;
 void d3Body(inout Surf s, vec3 L) {
-vec2 w = L.xz * ${(1/COMB).toFixed(4)} + 0.5; vec3 c = texture2D(uComb, w).xyz - 0.5; vec2 k = uNet * vBake.w;
-s.alb *= uTone + k.y * c.z; s.N.xz -= c.xy * k.x; s.N = normalize(s.N);${OPENS}
+vec3 c = texture2D(uComb, vUv).xyz - 0.5;
+s.alb *= uTone + vKind.w * c.z; s.N.xz -= c.xy * vKind.x; s.N = normalize(s.N);${OPENS}
 }
 `;
  let mesh=null,tris=0,lv=[];
