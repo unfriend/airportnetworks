@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import { F, KEY, write } from './lib.mjs';
 import { FEATS, KIND, edge, reach, dish, rimAt, inside, ageShift, delaunay, radius, hyp } from './organ-plan.mjs';
-import { RIPE, EGG } from './organ.mjs';
+import { RIPE, CROWN } from './organ.mjs';
 import { PIC, uvStroma, paintFace, jpg, LUT, FLAT } from './organ-paint.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, mix3, TAU, lin } = F;
 const r = rng(12), n1 = noise3(61), n2 = noise3(62), n3 = noise3(63);
@@ -80,7 +80,7 @@ for (const f of FEATS) {
     const t1 = f.kind === 'ripe' ? .90 : clamp(1 - .0085 / f.r, .80, .92), t2 = t1 - (f.dying ? .035 : clamp(.0125 / f.r, .05, .16)), h = f.h, Ri = Math.sqrt(t2 * t2 + h * h), dmax = (depthAt(f) - .03 + dish(f.x, f.y)) / f.r, sq = Math.min(1, dmax / (Ri + h)), W = [];
     const dead = f.dying, G = dead ? C.gray2 : C.gran, D = dead ? lin('#a98a78') : C.wall; let arc = t2 + .25; const thc = (a, q) => { const v = fbm(n2, 2.2 * Math.cos(a) + f.seed, 2.2 * Math.sin(a), 2, 3); return mix3(C.theca, C.thecaX, clamp(.35 + 1.1 * v)).map(x => x * (1 + .2 * n1(14 * Math.cos(a), 14 * Math.sin(a), f.seed))); };
     W.push({ q: 1, z: lp, c: vary(C.thecaX, .2), rough: .45 }, { q: mix(1, t1, .45), z: lp + .012, c: thc, rough: .38 }, { q: t1 + .012, z: lp + .006, c: thc, rough: .4 }, { q: t1 - .004, z: lp + .018, c: vary(C.memb, .1), rough: .4 }, { q: mix(t1, t2, .4), z: lp + .030, c: vary(G, .16, 8), rough: .45 }, { q: mix(t1, t2, .85), z: lp + .016, c: vary(G, .16, 8), rough: .4 }, { q: t2 - .004, z: lp - .025, c: vary(G, .2, 8), rough: .34, thin: .3 });
-    const psi0 = Math.asin(clamp(h / Ri, -.99, .99)), N = f.kind === 'ripe' ? 24 : f.r > .1 ? 13 : f.r > .06 ? 11 : 9, e = f.kind === 'ripe' ? .115 : clamp(.0125 / f.r + .08, .14, .28), psh = Math.min(psi0 - 1.9 * e, -.42 - .3 * (f.seed % 1)), uh = f.kind === 'ripe' ? F.norm(EGG.map((v, i) => v - RIPE[i])) : [Math.cos(psh) * Math.cos(f.egg), Math.cos(psh) * Math.sin(f.egg), Math.sin(psh)], hh = dead ? 0 : (f.kind === 'ripe' ? 3.3 : 1.7) * e, hw = (f.kind === 'ripe' ? 2.3 : 2.15) * e / Ri;
+    const psi0 = Math.asin(clamp(h / Ri, -.99, .99)), N = f.kind === 'ripe' ? 24 : f.r > .1 ? 13 : f.r > .06 ? 11 : 9, e = f.kind === 'ripe' ? .115 : clamp(.0125 / f.r + .08, .14, .28), psh = Math.min(psi0 - 1.9 * e, -.42 - .3 * (f.seed % 1)), top = f.kind === 'ripe' ? CROWN.map((v, i) => (v - RIPE[i]) / RIPE[3]).map((v, i) => (i > 1 ? v / sq + h : v)) : null, uh = top ? F.norm(top) : [Math.cos(psh) * Math.cos(f.egg), Math.cos(psh) * Math.sin(f.egg), Math.sin(psh)], hh = dead ? 0 : top ? Ri - F.len(top) : 1.7 * e, hw = (f.kind === 'ripe' ? 2.3 : 2.15) * e / Ri;
     const PS = [0]; for (let i = 1; i <= 400; i++) { const p = mix(psi0, -Math.PI / 2, i / 400); PS.push(PS[i - 1] + .55 + .5 * Math.cos(p) + (dead ? 0 : 1.6 * Math.exp(-(((p - psh) / (1.1 * hw)) ** 2)))); }
     const hill = (a, ps) => { const u = [Math.cos(ps) * Math.cos(a), Math.cos(ps) * Math.sin(a), Math.sin(ps)], g = Math.acos(clamp(F.dot(u, uh), -1, 1)) / hw * (1 + .16 * fbm(n1, 2.2 * u[0] + f.seed, 2.2 * u[1], 2.2 * u[2], 2)); return [u, hh * Math.exp(-(g * g * .8)) * (1 + .14 * n2(9 * u[0] + f.seed, 9 * u[1], 9 * u[2]))]; };
     for (let j = 1, k = 0; j <= N; j++) {

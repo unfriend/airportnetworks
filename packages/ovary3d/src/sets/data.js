@@ -24,7 +24,7 @@ const OVARY3D_DATA = (() => {
     kinds: D.kinds.map(x => ({ key: x.key, name: x.name, plural: x.plural, col: COL[x.key] })),
     groups: H.counts.map((n, i) => ({ n, from: H.from + i * H.width, to: H.from + (i + 1) * H.width })),
     store: { birth: 1, puberty: mid(B.atPuberty) / mid(B.atBirth), menopause: B.atMenopause / mid(B.atBirth) },
-    place: { ripe: [.665, -.195, -.03, .5], egg: [.44, -.10, .33], hill: [.673, -.268, -.259, .012, .05], view: { whole: [-10, 8, 4.6, .16, .30, 0], ripe: [8, 6, 1.9, .665, -.195, 0], fringe: [16, 6, 2.2, 1.22, .12, .1], one: [0, -.5, 1.75, 0, .13, 1.55] },
+    place: { ripe: [.665, -.195, -.03, .5], egg: [.44, -.10, .33], hill: [.4317, -.3314, -.2149, .0122, .05], view: { whole: [-10, 8, 4.6, .16, .30, 0], ripe: [8, 6, 1.9, .665, -.195, 0], fringe: [16, 6, 2.2, 1.22, .12, .1], one: [0, -.5, 1.75, 0, .13, 1.55] },
       xr: { at: [.31, -.1, -1.75], big: 1.8, most: 1.3 },   // (where and how large a scene stands in a headset unless its set says otherwise: engine/e5_xr.js)
       square: { win: [.335, .545, .40], at: [0, .13, 1.55, .275], xr: { at: [.17, -.06, -1], big: 2.2, most: 1.35 } } },
   };

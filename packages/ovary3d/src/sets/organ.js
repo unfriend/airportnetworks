@@ -5,6 +5,7 @@
 //   organ_store   0 .. 1  the share of the resting follicles left (1 at birth, .23 at puberty, .0007 at 51), told at organ_age 20; with age the rest goes
 //   organ_kind_vessel, _macrophage, _albicans, _follicle   0 .. 1  a kind lit, the others dimmed
 //   organ_ripe    0 .. 1  the month's follicle: small .. ripe and bulging (the room's place: OVARY3D_DATA.place.ripe)
+//   organ_deep    0 | 1   you are inside the ripe one's hollow, the hall coming in over it: only the cut face is drawn, not the back and the vessels nobody sees from there
 //   organ_net     0 .. 1  threads between neighbors, seen through the closed ovary
 //   organ_tags    0 .. 1  explore mode's count tags
 // Models: src/models/organ.mjs. The cut face is one mesh. Every follicle, scar and vessel in it is a patch with a size of its own (uFe); the tissue
@@ -158,10 +159,12 @@ vec3 orgLeaf(float t, float s, out float wave) {
   set.group.add(store);
 
   // the ripe follicle's egg in its cloud of cells: where, how large and in what light the hall's own stands (sets/room.js), so that it is one egg from here to there
-  const HL = D.place.hill, NC = 260, cloud = FX.beads(set, NC + 1, { rough: .42, coat: .35, wrap: .5, thin: .5, minPx: .5 }); cloud.renderOrder = 1; set.group.add(cloud);
-  { const r = K.rng(31), P = cloud.at.iPos, C = cloud.at.iCol, X = cloud.at.iAux; let i = 1; P.set([0, 0, 0, HL[3]], 0); C.set([255, 228, 172, 60], 0);
-    while (i <= NC) { const q = Math.cbrt(r()), z = 2 * r() - 1, a = 6.2832 * r(), l = Math.sqrt(1 - z * z), d = lerp3(HL[3] * 1.12, HL[4], Math.pow(q, 1.6)), x = l * Math.cos(a), y = l * Math.sin(a), k = (d - HL[3]) / (HL[4] - HL[3]); if (y * .3 + z < -.55 || k > .75 && r() < .5 || z > 0 && Math.hypot(x, y) * d < HL[3] * .95) continue;   // (none before the egg itself)
-      const s = .0040 - .0011 * k * r(), t = r(); P.set([x * d * 1.08, y * d * .92 - .010 * k, z * d * .85, s], 4 * i); C.set([238 - 22 * t, 186 - 34 * t, 118 - 34 * t, 40 - 30 * k], 4 * i); X.set([255 * (.62 + .38 * clamp(.5 + .5 * z + .3 * y, 0, 1)), 0, 0, 0], 4 * i); i++; } cloud.sent(); }
+  // (its cells are the hall's own, every other one of those that go with the egg, at the ovary's size)
+  const HL = D.place.hill, RM = MODELS.meta('room'), CP = MODELS.arr('room', 'cp'), CS = MODELS.arr('room', 'cs'), CC = MODELS.arr('room', 'cc'), KO = D.place.ripe[3] / RM.RO, mine = [];
+  for (let i = 0, n = 0; i < RM.n; i++) if (CS[4 * i + 3] > 2) { const p = [0, 1, 2].map(k => CP[4 * i + k] * RM.sp - RM.egg[k]); if (Math.hypot(...p) < .5 && n++ % 2) mine.push([i, p]); }
+  const cloud = FX.beads(set, mine.length + 1, { rough: .42, coat: .35, wrap: .5, thin: .5, minPx: .4 }); cloud.renderOrder = 1; set.group.add(cloud);
+  { const P = cloud.at.iPos, C = cloud.at.iCol, X = cloud.at.iAux; P.set([0, 0, 0, HL[3]], 0); C.set([246, 200, 118, 60], 0);
+    mine.forEach(([i, p], j) => { j = 4 * (j + 1); P.set([p[0] * KO, p[1] * KO, p[2] * KO, CP[4 * i + 3] * RM.sw * KO * 1.25], j); C.set([CC[4 * i], CC[4 * i + 1] * 1.02, CC[4 * i + 2] * .82, 30], j); X.set([255 * (.60 + .40 * clamp(.5 + 1.2 * p[1] + 1.2 * p[2], 0, 1)), 0, 0, 0], j); }); cloud.sent(); }
 
   // resting follicles still there at an age, of those at 20 (the voice's own numbers at 20 and 51; between them the loss is smooth)
   const left = a => Math.pow(.004, Math.pow(Math.max(0, a - 20) / 31, 1.55)) * (1 - sm(54, 64, a));
@@ -187,7 +190,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
     const a = clamp(S.organ_kind_follicle, 0, 1), b = clamp(S.organ_kind_albicans, 0, 1), c = clamp(S.organ_kind_vessel, 0, 1), d = clamp(S.organ_kind_macrophage, 0, 1); own.uLit.value.set(a, 0, b, c); own.uLit2.value.set(0, d, 0, 0); own.uDim.value = Math.max(a, b, c, d) * (1 - .22 * own.uAgeK.value.x);
     // the lid: forward, then aside and down, turning, and out into the dark
     const e = sm(0, .55, open), g = sm(.22, 1, open); lid.visible = open < .999; cut2.visible = open > .001; const inn = open > .001; cut.visible = store.visible = inn; lid.position.set(-1.75 * g, -.62 * g * g, .20 * e - .10 * g); lid.rotation.set(.10 * e, -.55 * g, .16 * g); lidU.uGone.value = sm(.55, .95, open);
-    placeU.uTube.value = tube; place.visible = tube > .004 || inn; softMesh.visible = leafMesh.visible = veil.visible = tube > .004;
+    placeU.uTube.value = tube; const deep = inn && S.organ_deep > .5; back.visible = !deep; place.visible = (tube > .004 || inn) && !deep; softMesh.visible = leafMesh.visible = veil.visible = tube > .004;
     const st = clamp(S.organ_store, 0, 1) * left(age); storeU.uStoreN.value = NS * st; storeU.uMac.value = NM * lv('macrophage'); store.geometry.instanceCount = Math.min(NM + NS, NM + Math.ceil(NS * st));
     net.visible = dots.visible = nt > .003; netLight.y = .85 * nt; dotLight.x = 1.5 * nt; const q = 1 - .84 * nt; fx.gain(q, q, 1 - .6 * nt, 1);
   }
@@ -195,7 +198,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
   return Object.assign(set, {
     mood: { top: '#1c1219', low: '#0d090b', pool: '#4a3036', size: 1, up: .05 },
     xr: { big: 2.25, most: 1.3 },
-    params: { organ_open: 0, organ_tube: 1, organ_age: 20, organ_store: .23, organ_kind_vessel: 0, organ_kind_macrophage: 0, organ_kind_albicans: 0, organ_kind_follicle: 0, organ_ripe: 0, organ_net: 0, organ_tags: 0 },
+    params: { organ_open: 0, organ_tube: 1, organ_age: 20, organ_store: .23, organ_kind_vessel: 0, organ_kind_macrophage: 0, organ_kind_albicans: 0, organ_kind_follicle: 0, organ_ripe: 0, organ_deep: 0, organ_net: 0, organ_tags: 0 },
     update,
     anchors: { center: [0, 0, 0], tube: [.25, 1.62, -.30], fringe: [1.45, .02, .30], cortex: at(-.80, -.24), medulla: at(-.02, .02), follicle: of('antral', 21), resting: at(.02, -.52), tagFollicle: at(-.655, .015), tagScar: at(-.12, -.135), tagVessel: at(.03, .38), tagMacrophage: at(.22, -.33), ripe: [RP[0], RP[1], .06], lutein: of('luteum'), scar: of('scar', 0), vessel: of('vein'), egg: D.place.egg },
     labels: [['tagFollicle', 'follicle', 'amb'], ['tagScar', 'albicans', ''], ['tagVessel', 'vessel', 'mag'], ['tagMacrophage', 'macrophage', 'grn']].map(([p, k, cls]) => ({ text: tag(k), at: p, cls, alpha: S => clamp(S.organ_tags, 0, 1) })),
@@ -206,4 +209,4 @@ vec3 orgLeaf(float t, float s, out float wave) {
     api: () => ({ level: k => D.level(k, cur.age), age: () => Math.round(cur.age) }),
   });
 };
-SETS.organ.prep = ms => MODELS.prep('organ', ms) && MODELS.prep('organskin', ms) && MODELS.prep('organplace', ms);
+SETS.organ.prep = ms => MODELS.prep('organ', ms) && MODELS.prep('room', ms) && MODELS.prep('organskin', ms) && MODELS.prep('organplace', ms);

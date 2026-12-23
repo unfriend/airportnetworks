@@ -4,7 +4,7 @@
 //   EGGK.prep()               the grain in depth, made at the load, a slice a call (true when done)
 //   EGGK.ball(set, o)         a mesh (its set turns material.depthWrite on while it stands there whole: the page's lens takes its focus from the depth); its cell has radius .5, the shell .552 to .70 (a cell of 104 micrometers, a shell of 15 to 17)
 //     .material.uniforms: uLit (towards the light behind, xyz, and its strength), uLitC (its color), uFront (light from the seat's side),
-//     uShell (0 to 1: the shell and its gap), uDense (how much light the cell takes: 1), uSheen (how much of the surroundings it mirrors: 1), uSolid (in AR: 1 solid, 0 only its light), uTurn (the grain's slow turn), uBody (towards the polar body)
+//     uShell (0 to 1: the shell and its gap), uDense (how much light the cell takes: 1), uSheen (how much of the surroundings it mirrors: 1), uSolid (in AR: 1 solid, 0 only its light), uTurn (the grain's slow turn), uBody (towards the polar body), uWarm (the color of the place it is in: 1 1 1)
 // Sizes: refs/life.md of the design (cell about 115 micrometers with its shell's inner edge, shell about 17, gap 5 to 7, no round
 // nucleus in an egg this ripe: it is stopped in its second division, the spindle under the polar body).
 const EGGK = (() => {
@@ -38,7 +38,7 @@ void main() {
   const FS = `
 precision highp sampler3D;
 varying vec3 vO, vD; varying float vOn, vNear; varying vec3 vBk;
-uniform sampler3D uVol; uniform vec4 uLit, uTurn; uniform vec3 uLitC, uFront, uBody; uniform float uShell, uStepN, uDense, uSheen, uSolid;
+uniform sampler3D uVol; uniform vec4 uLit, uTurn; uniform vec3 uLitC, uFront, uBody, uWarm; uniform float uShell, uStepN, uDense, uSheen, uSolid;
 const float RC = 0.5, RI = 0.552, RO = 0.70;
 vec2 ball(vec3 o, vec3 d, float r) { float b = dot(o, d), c = dot(o, o) - r * r, h = b * b - c; if (h < 0.0) return vec2(1e3, -1e3); h = sqrt(h); return vec2(-b - h, -b + h); }
 vec2 egg3(vec3 o, vec3 d, vec3 c, vec3 ax, vec2 r) {   // a flattened (or drawn-out) ball: r.x across, r.y along ax
@@ -72,7 +72,7 @@ void main() {
     { float nv = max(-dot(d, normalize(p)), 0.0), u1 = 1.0 - nv, fr = 0.03 + 0.5 * u1 * u1 * u1 * u1 * u1; vec3 R = reflect(d, normalize(p + 0.05 * (vec3(f1.a, f0.a, f1.b) - 0.4))); col += textureLod(uEnv, R, 2.2).rgb * (fr * 0.55 * uShell * smoothstep(0.0, 0.16, len) * uSheen); }
     whole = limb; o = p; d = e;
   }
-  z = fxFin(col * uGain.w);
+  z = fxFin(col * uWarm * uGain.w);
   // the cell: a hair off the middle, away from the polar body
   vec3 c0 = -uBody * 0.020, O = o - c0; vec2 hc = ball(O, d, RC); float bC = length(O - d * dot(O, d));
   // the polar body, a small lentil in the gap
@@ -96,7 +96,7 @@ void main() {
     { vec4 f = texture(uVol, turn(p) * 8.7 + 0.41); c *= 0.84 + 0.46 * f.r + 0.30 * f.g; }
     // the skin of the cell: a fine line of light at its limb
     { float w = 1.0 - nv, wl = w * w * w; vec3 q = p; float bq = dot(q, L), sh = 0.25 + 0.75 * smoothstep(-0.35, 0.25, bq); float lm = max(dot(nb, normalize(L - d * dot(L, d) + 1e-4)), 0.0); c += uLitC * uLit.w * fwd * (0.34 * sh + 1.5 * lm * lm * lm) * wl * wl; vec3 R = reflect(d, normalize(n + 0.06 * (texture(uVol, turn(n) * 1.7).rgb - 0.45))); c += textureLod(uEnv, R, 2.6).rgb * ((0.02 + 0.22 * wl * w) * uSheen); }
-    float cov = clamp((RC - bC) / fw * 0.6, 0.0, 1.0); col = col * 0.32 + c; z = mix(z, fxFin(col * uGain.w), cov); a = mix(a, 1.0, cov);
+    float cov = clamp((RC - bC) / fw * 0.6, 0.0, 1.0); col = col * 0.32 + c; z = mix(z, fxFin(col * uWarm * uGain.w), cov); a = mix(a, 1.0, cov);
   }
   if (hp.x < 1e2 && hp.x < hc.x) {
     vec3 p = o + d * hp.x, w = p - pc, n = normalize(w + uBody * dot(w, uBody) * 3.2); float len = hp.y - hp.x, nv = max(-dot(d, n), 0.0), u1 = 1.0 - nv; vec3 q = p + d * min(len * 0.4, 0.03); vec4 v = texture(uVol, turn(q) * 3.9 + 0.2), v2 = texture(uVol, turn(p) * 1.9 + 0.6);
@@ -110,7 +110,7 @@ void main() {
 }`;
   function ball(set, o = {}) {
     const v3 = a => ({ value: new THREE.Vector3(...a) });
-    const U = FX.own(set, { uVol: { value: tex }, uLit: { value: new THREE.Vector4(-.42, .50, -.76, 1) }, uLitC: v3([1, .80, .56]), uFront: v3([.026, .025, .040]), uBody: v3([.5, .72, .48]), uShell: { value: 1 }, uDense: { value: 1 }, uSheen: { value: 1 }, uSolid: { value: 1 }, uAhead: { value: 0 }, uTurn: { value: new THREE.Vector4(0, 0, 0, 1) }, uStepN: { value: .137 } });
+    const U = FX.own(set, { uVol: { value: tex }, uLit: { value: new THREE.Vector4(-.42, .50, -.76, 1) }, uLitC: v3([1, .80, .56]), uFront: v3([.026, .025, .040]), uBody: v3([.5, .72, .48]), uWarm: v3([1, 1, 1]), uShell: { value: 1 }, uDense: { value: 1 }, uSheen: { value: 1 }, uSolid: { value: 1 }, uAhead: { value: 0 }, uTurn: { value: new THREE.Vector4(0, 0, 0, 1) }, uStepN: { value: .137 } });
     { const l = U.uLit.value, k = Math.hypot(l.x, l.y, l.z); l.x /= k; l.y /= k; l.z /= k; U.uBody.value.normalize(); }
     const m = new THREE.ShaderMaterial({ name: 'egg-ball', uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + VS, fragmentShader: FX.code.shared + 'uniform highp samplerCube uEnv;\n' + FS }); m.toneMapped = false; FX.over(m); set.mats.push(m);
     const e = new THREE.Mesh(new THREE.IcosahedronGeometry(.70 * 1.045, 5), m); e.renderOrder = o.order === undefined ? 41 : o.order; e.name = 'egg'; return e;
@@ -127,10 +127,10 @@ void main() {
   vec3 P = iP.xyz, ax = iQ.xyz; float ra = iP.w, rb = iQ.w, on = 1.0, seed = iS.x; vec4 S = iS; vec3 col = iC.rgb * iC.rgb;
   CELL_MOVE
   mat4 W = uSI * modelMatrix; float s = length(W[0].xyz); ra *= s; rb *= s; P = (W * vec4(P, 1.0)).xyz; ax = normalize(mat3(W) * ax);
-  vec3 eye = fxEye(), E = eye - P; float d = length(E); vec3 F = E / max(d, 1e-4), X = normalize(cross(vec3(0.0, 1.0, 0.0), F) + vec3(1e-5, 0.0, 0.0)), Y = cross(F, X);
-  float big = max(ra, rb) * 1.12, px = fxWide(fxClip(P)); vPxr = ra / px; big = max(big, px);
-  vec2 c = position.xy * min(1.0 / sqrt(max(1.0 - big * big / (d * d), 0.05)), 2.0) * (1.0 + 0.7 / max(big / px, 1.0));
-  vec3 q = (X * c.x + Y * c.y) * big, D = q - E; float k = ra / rb - 1.0;
+  vec3 eye = fxEye(), E = eye - P; float d = length(E); vec3 F = E / max(d, 1e-4), X = ax - F * dot(ax, F); float ls = length(X); X = ls > 1e-3 ? X / ls : normalize(cross(vec3(0.0, 1.0, 0.0), F) + vec3(1e-5, 0.0, 0.0)); vec3 Y = cross(F, X);   // (the card lies along the cell, and is no longer or wider than it looks from here)
+  float big = max(ra, rb) * 1.12, px = fxWide(fxClip(P)); vPxr = ra / px; vec2 hs = max(1.12 * vec2(sqrt(mix(ra * ra, rb * rb, min(ls * ls, 1.0))), ra), vec2(px)); big = max(big, px);
+  vec2 c = position.xy * hs * min(1.0 / sqrt(max(1.0 - big * big / (d * d), 0.05)), 2.0) * (1.0 + 0.7 * px / hs);
+  vec3 q = X * c.x + Y * c.y, D = q - E; float k = ra / rb - 1.0;
   vO = (E + ax * dot(E, ax) * k) / ra; vD = (D + ax * dot(D, ax) * k) / ra; vec3 l = uLit.xyz; vLL = (l + ax * dot(l, ax) * k); vK = k; vAx = ax; vS = S; vCol = col; vNu = iC.a; vN0 = F;
   vBk = fxBack(normalize(mat3(uS) * -E)); vOn = uA * mix(1.0, fxFog(d), uFogK.z) * on;
   CELL_LAST

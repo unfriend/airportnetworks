@@ -11,7 +11,7 @@ export const hyp = Math.hypot;
 // ---- the features of the cut face, big ones by hand: [kind, x, y, r, more] (r: to the outside of its wall)
 export const KIND = { sheet: 0, antral: 1, small: 2, luteum: 3, scar: 4, artery: 5, vein: 6, cyst: 7, ripe: 8 };
 const HAND = [
-  ['ripe', .665, -.195, .100, { egg: 2.5, h: .1, rank: 10 }],
+  ['ripe', .665, -.195, .100, { egg: 3.67, h: .1, rank: 10 }],
   ['antral', -.315, -.285, .158, { egg: 3.7, h: .22, rank: 21 }],
   ['antral', -.655, .015, .112, { egg: 5.6, h: -.12, rank: 30 }],
   ['antral', .215, -.385, .088, { egg: 1.2, h: .3, rank: 15 }],

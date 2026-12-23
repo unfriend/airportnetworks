@@ -39,4 +39,5 @@ let mb = 0; for (const f of fs.readdirSync(path.join(here, '..', 'data')).sort()
 ok(mb < 14 << 20, `${(mb / 1048576).toFixed(1)} MB of models (aim: under 14 for the whole package)`);
 // the places two files share
 const place = S('models/organ.mjs').match(/RIPE = \[([^\]]*)\]/)[1].split(',').map(Number); ok(place.every((v, i) => v === O.place.ripe[i]), 'the ripe follicle stands where the room begins');
+{ const M = read('room').meta, k = O.place.ripe[3] / M.RO, at = p => p.map((v, i) => O.place.ripe[i] + (v - M.C[i]) * k), off = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), C = S('models/organ.mjs').match(/CROWN = \[([^\]]*)\]/)[1].split(',').map(Number); ok(off(at(M.egg), O.place.hill.slice(0, 3)) < .001 && off(at(M.crown), C) < .001, 'the ripe one\'s egg and its hill stand where the hall\'s do'); }
 console.log(bad.length ? `${bad.length} FAILED` : 'all well'); process.exit(bad.length ? 1 : 0);

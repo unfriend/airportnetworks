@@ -9,5 +9,5 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 export const RIPE = [.665, -.195, -.03, .5];   // the ripe follicle, full grown: x, y, z, r (sets/data.js, place.ripe, has the same four numbers)
-export const EGG = [.673, -.268, -.259];   // its egg, where the hall's stands (place.hill)
+export const CROWN = [.4332, -.3859, -.2299];   // the top of the hill its egg stands on: the hall's own (models/room.mjs, crown), at the ovary's size
 if (process.argv[1] && process.argv[1].endsWith('organ.mjs')) for (const n of ['face', 'skin', 'place']) { const r = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), `organ-${n}.mjs`)], { stdio: 'inherit' }); if (r.status) process.exit(r.status); }

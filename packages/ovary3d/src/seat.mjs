@@ -21,11 +21,14 @@ function looker() {   // (in the page, inside the story: GL, FX, THREE, xrPlace,
     const hid = []; GL.scene.traverse(e => { if ((e.isSprite || e.isLine || e.isPoints || (e.isMesh && !all.some(a => a[0] === e))) && e.visible && !e.children.length) { hid.push(e); e.visible = false; } });
     for (const [e, m] of all) e.material = twin(m);
     const tt = r.getRenderTarget(), auto = r.autoClear, cc = new THREE.Color(), ca = r.getClearAlpha(); r.getClearColor(cc); r.setClearColor(0, 0); r.autoClear = true;
-    const run = () => { let best = { d: 1e3 }; for (const k in WAY) {
-      cam.rotation.set(WAY[k][0] * Math.PI / 180, WAY[k][1] * Math.PI / 180, 0); cam.updateMatrixWorld(true); GL.lensOff = true; r.setRenderTarget(rt); RAW.call(r, GL.scene, cam); r.readRenderTargetPixels(rt, 0, 0, N, N, px);
+    const run = (turn = 0) => { let best = { d: 1e3 }; for (const k in WAY) {
+      cam.rotation.set((WAY[k][0] + turn) * Math.PI / 180, (WAY[k][1] + .7 * turn) * Math.PI / 180, 0); cam.updateMatrixWorld(true); GL.lensOff = true; r.setRenderTarget(rt); RAW.call(r, GL.scene, cam); r.readRenderTargetPixels(rt, 0, 0, N, N, px);
       for (let i = 0; i < N * N; i++) { const q = px[4 * i]; if (!(q > .02)) continue; const z = 1 / q;   // (the picture holds one over the distance, the largest kept)
         const x = (i % N + .5) / N * 2 - 1, y = (Math.floor(i / N) + .5) / N * 2 - 1, d = z * Math.hypot(1, x, y); if (d < best.d) best = { d, way: k, x: +x.toFixed(2), y: +y.toFixed(2) }; } } return best; };
-    const b = run(); if (b.d < near) { let who = '', q = 1e3; for (const a of all) a[0].layers.set(5); for (const a of all) { a[0].layers.set(0); const c = run(); a[0].layers.set(5); if (c.d < q) { q = c.d; who = `${(e => { let n = ''; for (let p = e; p && p !== w; p = p.parent) if (p.name) n = p.name + (n ? '/' + n : ''); return n; })(a[0])} ${a[1].name || a[1].type}`; } } for (const a of all) a[0].layers.mask = a[2]; b.who = who; }
+    // (what is near is looked at twice more, the eye turned by a hair, and the farthest answer counts: in a triangle thin as a thread one pixel's distance can come out
+    // wrong, its neighbors a meter off; a thing that is there is there all three times)
+    let b = run(); if (b.d < near) for (const t of [.31, -.43]) { const c = run(t); if (c.d > b.d) b = c; }
+    if (b.d < near) { let who = '', q = 1e3; for (const a of all) a[0].layers.set(5); for (const a of all) { a[0].layers.set(0); const c = run(); a[0].layers.set(5); if (c.d < q) { q = c.d; who = `${(e => { let n = ''; for (let p = e; p && p !== w; p = p.parent) if (p.name) n = p.name + (n ? '/' + n : ''); return n; })(a[0])} ${a[1].name || a[1].type}`; } } for (const a of all) a[0].layers.mask = a[2]; b.who = who; }
     for (const [e, m] of all) e.material = m; for (const e of hid) e.visible = true; r.setRenderTarget(tt); r.autoClear = auto; r.setClearColor(cc, ca); b.R = w.scale.x; w.position.copy(keep[0]); w.quaternion.copy(keep[1]); w.scale.copy(keep[2]); w.updateMatrixWorld(true); return b;
   };
 }
