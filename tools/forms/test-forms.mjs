@@ -1,14 +1,16 @@
-// Tests of the model kit and of the story's loader (packages/dive3/src/sets/forms.js). About half a minute:
-//   node tools/forms/test-forms.mjs [part ..]      parts: axes balls units rings sheets levels outline pack leaving hash proofs
+// Tests of the model kit and of the story's loader (packages/dive3/src/sets/forms.js). About a minute:
+//   node tools/forms/test-forms.mjs [part ..]      parts: axes balls units rings sheets levels outline pack cut letgo leaving hash runs proofs
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { loadThree } from '../lib/three.mjs';
 import * as F from './kit.mjs';
 import { write, read } from './pack.mjs';
-import { hashes, entries, buildOne } from './run.mjs';
+import { clusters } from './leave.mjs';
+import { hashes, entries, buildOne, fileHash } from './run.mjs';
 import { custom } from './field.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '../..'), want = process.argv.slice(2), t00 = Date.now(); let bad = 0;
@@ -66,10 +68,11 @@ await part('outline', () => {
 });
 
 // ---- the file, and the story's own reader of it ----
-async function story(bins, rev = 187) {
+async function story(bins, rev = 187, pics = []) {   // (pics: every picture the browser was asked for, .shut once closed)
   const canvas = () => { const c = { width: 1, height: 1, getContext: () => ({ drawImage(b) { c.b = b; }, getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(4 * w * h).fill(c.b.fill) }) }) }; return c; };
-  const ctx = vm.createContext({ console, performance, TextDecoder, Blob, Response, DecompressionStream, pkgUrl: f => f, fetch: async f => (bins[f] ? new Response(bins[f]) : new Response('', { status: 404 })), document: { createElement: canvas }, createImageBitmap: async b => ({ width: 8, height: 40, fill: b.size % 200, close() {} }) });
-  loadThree(ctx, rev, ROOT); vm.runInContext(fs.readFileSync(path.join(ROOT, 'packages/dive3/src/sets/forms.js'), 'utf8') + '\nglobalThis.FORMS = FORMS;', ctx); return ctx;
+  const ctx = vm.createContext({ console, performance, TextDecoder, Blob, Response, DecompressionStream, pkgUrl: f => f, fetch: async f => (bins[f] ? new Response(bins[f]) : new Response('', { status: 404 })), document: { createElement: canvas }, createImageBitmap: async b => { const p = { width: 8, height: 40, fill: b.size % 200, shut: 0, close() { p.shut++; } }; pics.push(p); await new Promise(r => setTimeout(r, 1)); return p; } });
+  loadThree(ctx, rev, ROOT); ctx.MELT = 0; vm.runInContext('globalThis.D3 = { meltW: () => MELT, melt() {}, melting() {} };', ctx);   // (what the reader asks of sets/look.js: how long two levels melt over, decades; 0: at once)
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'packages/dive3/src/sets/forms.js'), 'utf8') + '\nglobalThis.FORMS = FORMS;', ctx); return ctx;
 }
 const until = async done => { for (let i = 0; i < 500; i++) { if (done()) return true; await new Promise(r => setTimeout(r, 5)); } return false; };
 const rnd = F.rng(77), crowdOf = n => F.crowd(Array.from({ length: n }, () => { const zin = 1 + 2 * rnd(); return { p: [rnd() * 9, rnd(), rnd() * 9], q: F.quatRandom(rnd), s: 0.5 + rnd(), tint: [rnd(), rnd(), rnd(), rnd()], z: [zin, zin - 0.05 - 3 * rnd()] }; }), { of: 'soft', leave: e => e.z });
@@ -77,7 +80,7 @@ await part('pack', async () => {
   const m = soft(); F.paint(m, (p, n, i) => ({ col: [0.5 + 0.4 * n[0], 0.3, 0.02 + 0.5 * F.clamp(p[1])], rough: 0.4, wet: 0.3, part: i % 7, grain: 5, strength: 0.5, move: 0.2 })); m.tan = new Float32Array(m.pos.length); for (let i = 0; i < F.count(m); i++) F.put(m.tan, i, F.norm(F.cross(F.at(m.nrm, i), [0.2, 0.9, 0.3]))); F.light(m, { rays: 16, thick: 0.4 });
   const L = F.levels(m, [{ tris: 3000, px: 60 }, { tris: 300, px: 12 }]), C = crowdOf(300); L[0].drawn = 2; const r = write(null, { meshes: { soft: L }, crowds: { many: C }, anchors: { a: [1, 2] }, stats: { soft: { px: [60, 12], tris: [3000, 300] } }, hash: 'h', maps: { pic: { w: 8, h: 40, col: Buffer.from([1, 2, 3]), alpha: Buffer.from([1, 2, 3, 4, 5]), nrm: Buffer.from([1]) } } }), q = read(r.data);
   // (the writer reorders the triangles: vertices are matched by their place in the reordered mesh)
-  const again = (await import('./leave.mjs')).clusters(L[0]), b = q.meshes.soft[0], size = F.bounds([L[0]]).size, step = Math.max(...q.head.meshes.soft[0].box[1]) / 65535; let d = 0, dn = 0, dc = 0, dt = 0, df = 0;
+  const again = clusters(L[0]), b = q.meshes.soft[0], size = F.bounds([L[0]]).size, step = Math.max(...q.head.meshes.soft[0].box[1]) / 65535; let d = 0, dn = 0, dc = 0, dt = 0, df = 0;
   for (let i = 0; i < 3 * F.count(again); i++) { d = Math.max(d, Math.abs(again.pos[i] - b.pos[i])); df = Math.max(df, Math.abs(again.from[i] - b.from[i])); dc = Math.max(dc, Math.abs(Math.sqrt(again.col[i]) - Math.sqrt(b.col[i]))); } for (let i = 0; i < F.count(again); i++) { dn = Math.max(dn, F.dist(F.at(again.nrm, i), F.at(b.nrm, i))); dt = Math.max(dt, F.dist(F.at(again.tan, i), F.at(b.tan, i))); }
   ok(d <= step * 0.5001 && df <= step * 0.5001, `places read back within half a 16-bit step (${(d / step).toFixed(3)} of ${step.toExponential(1)})`); ok(dn < 1e-4 && dc < 0.0021 && dt < 0.0135, `normals ${dn.toExponential(1)}, colours ${dc.toFixed(4)} of 1 (as roots), tangents ${dt.toFixed(4)}`);
   ok(Object.values(q.head.meshes.soft[0].arrays).every(a => a[0] % 4 === 0), 'every array starts at a 4-byte boundary'); const nv = F.count(b), used = Object.entries(q.head.meshes.soft[0].arrays).reduce((s, [k, a]) => s + (k === 'index' || k === 'leave' ? 0 : a[1] * { u8: 1, u16: 2, s16: 2, f32: 4 }[a[2]]), 0) / nv; ok(used >= 18 && used <= 40, `${used} bytes a vertex (18 to 40)`);
@@ -90,9 +93,31 @@ await part('pack', async () => {
     const X = S.FORMS, done = X.load(['t']); ok(await until(done), `three.js r${vm.runInContext('THREE.REVISION', S)}: the story's loader is done`); const g = X.geo('soft', 0), P = g.attributes.position; ok(P.count === nv && P.normalized && g.userData.tris === 3000 && g.userData.box.length === 2 && g.userData.thickMax > 0, 'its geometry is the file\'s'); let e = 0; for (let i = 0; i < P.array.length; i++) e = Math.max(e, Math.abs(g.userData.box[0][i % 3] + P.array[i] / 65535 * g.userData.box[1][i % 3] - b.pos[i])); ok(e < 1e-9, 'places decode as the shader does');
     ok(X.anchor('a').join() === '1,2' && X.anchor('none') === null && X.crowd('many').n === 300 && X.stats('soft').px[0] === 60, 'anchors, crowds and stats are there'); const T = X.tex('pic'); ok(T.image.data && T.image.data[0] === 3 && T.image.data[3] === 5 && !T.flipY && X.tex('pic.nrm'), 'colour and alpha are joined, the slopes beside them');
     const M = () => ({ uniforms: { uBorn: { value: 0 }, uMorph: { value: 0 } }, defines: {}, vertexShader: '', dispose() {} }), fig = X.figure('soft', M), see = px => { const k = fig.at(0, px), on = fig.children.map(o => +o.visible).join(''); return k + ':' + on; }; ok(see(5) === '-1:00' && see(9) === '1:01' && see(59) === '1:01' && see(61) === '0:10', `a figure: nothing under 8 px, the coarse level to 60, then the fine one (${[5, 9, 59, 61].map(see).join(' ')})`);
+    S.MELT = .015; ok(see(59) === '1:01' && see(61) === '0:11' && see(63) === '0:10' && fig.count(0, 61).draws === 2 && fig.count(0, 63).draws === 1, `where two levels melt over, both are drawn for that while and counted (${[59, 61, 63].map(see).join(' ')})`); S.MELT = 0;
     fig.at(0, 60.01); const u = fig.children[0].material.uniforms; const a0 = u.uMorph.value; fig.at(0, 60 * 10 ** 0.2); ok(a0 < 0.001 && u.uMorph.value > 0.999, 'the fine level starts on the coarse one and is itself 0.2 decades on'); fig.at(0, 8); const b0 = fig.children[1].material.uniforms.uBorn, b1 = b0.value; fig.at(0, 8 * 10 ** 0.3); ok(b1 < 0.001 && b0.value > 0.999, 'the coarse one is born over 0.3 decades from 8 px');
   }
   const S = await story({}); S.FORMS.load(['none']); let said = ''; for (let i = 0; i < 50 && !said; i++) { await new Promise(r2 => setTimeout(r2, 5)); try { S.FORMS.load([])(); } catch (e) { said = e.message; } } ok(/none\.bin/.test(said), `a file that is not there is said (${said})`);
+});
+// a mesh with a cut: its radii, its places and the levels' from read back, by read() and by the story's loader with the shader's
+// own two lines (d3Place; aCut times the box's longest side), as 16 bit and as f32
+await part('cut', async () => {
+  const quad = (S, r, f32, at = 0) => { const m = F.mesh([at - S / 2, 0, -S / 2, at + S / 2, 0, -S / 2, at + S / 2, 0.01 * S, S / 2, at - S / 2, 0, S / 2], [0, 2, 1, 0, 3, 2], { nrm: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0] }); m.cut = Float32Array.from([r, r * 0.8, -r * 0.8, r, r, 0, 0, 0]); m.from = Float64Array.from(m.pos, v => v * 0.9); m.fromN = m.nrm; m.f32 = f32; return m; };
+  const by = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d = Math.max(d, Math.abs(a[i] - b[i])); return d; };
+  for (const [say, S, r, f32, at] of [['a slab 200 wide, radius 3, 16 bit', 200, 3, false, 0], ['the same as f32', 200, 3, true, 0], ['as f32 far off its middle', 200, 3, true, 500], ['a piece narrower than its radius, 16 bit', 0.5, 1, false, 2], ['the same as f32', 0.5, 1, true, 2]]) {
+    const m = quad(S, r, f32, at), bin = write(null, { meshes: { q: m } }).data, q = read(bin), b = q.meshes.q[0], X = await story({ 'data/t.bin': bin }); await until(X.FORMS.load(['t']));
+    const g = X.FORMS.geo('q'), [lo, size] = g.userData.box, w = Math.max(...size), P = g.attributes.position, C = g.attributes.aCut, k = P.normalized ? 65535 : 1, see = { pos: Array.from(P.array, (v, i) => lo[i % 3] + v / k * size[i % 3]), cut: Array.from(C.array, v => v / 32767 * w) };
+    const c = clusters(m), tol = (f32 ? 2 : 1) * Math.max(S, r) / 32767, e1 = by(c.cut, b.cut), e2 = by(c.cut, see.cut), e3 = Math.max(by(c.pos, b.pos), by(c.pos, see.pos)), e4 = by(c.from, b.from); ok(e1 <= tol && e2 <= tol + 1e-9 && e3 <= (f32 ? 4e-5 : tol) && e4 <= (f32 ? 4e-5 : tol), `${say}: the radii off by ${e1.toExponential(1)} (read) and ${e2.toExponential(1)} (the story's loader), the places ${Math.max(e3, e4).toExponential(1)}, of ${S}`);
+  }
+  const land = quad(200, 3, true); delete land.cut; const q = read(write(null, { meshes: { land } }).data); ok(JSON.stringify(q.head.meshes.land[0].box) === '[[0,0,0],[1,1,1]]' && by(clusters(land).pos, q.arrays.meshes.land[0].position) < 1e-5, 'f32 without a cut as it was: the box 0 and 1, the places themselves');
+});
+// the story is left: every picture closed, those no material holds and those still on their way too; then it can load again
+await part('letgo', async () => {
+  const bin = write(null, { meshes: { q: ball(16) }, maps: Object.fromEntries(['a', 'b'].map(n => [n, { w: 8, h: 40, col: Buffer.from([1, 2, 3]), alpha: n === 'b' ? Buffer.from([1, 2]) : null, nrm: Buffer.from([1]) }])) }).data;
+  for (const [say, stop] of [['once all is in', async d => { await until(d); }], ['while the pictures are read', async (d, p) => { await until(() => { d(); return p.length > 1; }); }], ['while they wait to be joined', async (d, p) => { await until(() => { if (!p.length) d(); return p.length === 5; }); await new Promise(r => setTimeout(r, 20)); }], ['before the file is there', async () => {}]]) {
+    const pics = [], S = await story({ 'data/t.bin': bin }, 187, pics), X = S.FORMS, d = X.load(['t']); await stop(d, pics); const n = pics.length, held = pics.filter(p => !p.shut).length; X.dispose(); await new Promise(r => setTimeout(r, 30));
+    ok(pics.every(p => p.shut === 1) && !X.has('mesh', 'q') && !X.has('tex', 'a') && d(), `left ${say}: ${n} pictures asked for, ${held} open, all closed once`);
+    const m = pics.length; ok(await until(X.load(['t'])) && X.has('tex', 'b') && pics.length === m + 5, 'and it loads again');
+  }
 });
 await part('leaving', async () => {
   const m = soft(), leaveOf = p => 3 * p[1] + p[0], c = F.clusters(m, leaveOf), n = c.leave.length; ok(c.leave.every((v, i) => !i || v >= c.leave[i - 1]) && F.tris(c) === F.tris(m), `${n} clusters in leaving order`);
@@ -110,7 +135,7 @@ await part('leaving', async () => {
   ok(!miss && !twice, `at 160 heights every copy that is due is there once (${miss} wrong, ${twice} twice, ${seen} seen)`); ok(!lvl, 'each at the level its own size asks for'); ok(vert < seen * 3, `${(vert / seen).toFixed(2)} copies drawn for each one seen`);
   ok(G.children.map(o => (o.material.defines.D3_GROWN ? 1 : 0)).join() === '1,1,0', 'only the coarsest level is born; the others grow out of the one before');
   const shared = vm.runInContext('new THREE.ShaderMaterial({ uniforms: { uBox1: { value: new THREE.Vector3() }, uKey: { value: 1 } } })', S), two = X.figure('soft', () => shared).children.map(o => o.material); ok(new Set(two).size === 3 && two.every(q => q.uniforms.uKey === shared.uniforms.uKey) && two[1].uniforms.uBox1.value.x > 0, 'one material given for every level is copied: its own box, the light shared');
-  const look = path.join(ROOT, 'packages/dive3/src/sets/look.js'); if (fs.existsSync(look)) { const t = fs.readFileSync(look, 'utf8'); ok(/#ifndef D3_GROWN\n  b \*= smoothstep\(0\.0, 0\.3, iWin\.x - uZ\);\n#endif/.test(t) && /#ifdef D3_GROWN\n  mo \*= smoothstep\(0\.0, 0\.2, iWin\.x - uZ\);\n#endif/.test(t), 'sets/look.js births a copy on the coarsest level alone and grows it on the others (D3_GROWN)'); }
+  const look = path.join(ROOT, 'packages/dive3/src/sets/look.js'); if (fs.existsSync(look)) { const t = fs.readFileSync(look, 'utf8'); ok(/#ifdef D3_GROWN\n  melt\.x = [^\n]*\n#else\n  b \*= smoothstep\(0\.0, 0\.3, iWin\.x - uZ\);\n#endif/.test(t) && /#ifdef D3_GROWN\n  mo \*= smoothstep\(0\.0, 0\.2, iWin\.x - uZ\);\n#endif/.test(t), 'sets/look.js births a copy on the coarsest level alone and grows it on the others (D3_GROWN)'); }
   G.at(1.5); const a = G.children.map(o => o.geometry.instanceCount).join(); G.at(-1); G.at(1.5); ok(a === G.children.map(o => o.geometry.instanceCount).join(), 'back at the same height the same copies are drawn (seeking)');
 });
 await part('hash', async () => {
@@ -118,8 +143,25 @@ await part('hash', async () => {
   const text = (a, b, more = '') => `import { q } from './help.mjs';\n${more}export default { file: 'a', unit: 1, uses: [], models: {\n  one: { levels: [{ tris: 9, px: 12 }], build(F) { return { mesh: F.lathe([[0, 0], [${a}, 1], [0, 2]], 6), s: '}{', r: /[}/]/ }; } },   // } a brace in a comment\n  'two': { build: F => ({ mesh: F.sheet((u, v) => [u, 0, v * ${b}], { nu: 2, nv: 2, thick: .1 }), t: \`\${[1].map(x => \`}\${x}\`)}\` }) },\n} };\n`;
   fs.writeFileSync(h, 'export const q = 1;\n'); let n = 0; const get = async (a, b, more) => { fs.writeFileSync(f, text(a, b, more)); return hashes(f, (await import(pathToFileURL(f) + '?' + n++)).default); }, E = entries(text(1, 1)); ok(E && Object.keys(E).join() === 'one,two', 'each model\'s own text is found in its file');
   const a = await get(1, 1), b = await get(2, 1), c = await get(1, 3), d = await get(1, 1, 'const w = 5;\n'); ok(b.one !== a.one && b.two === a.two && c.one === a.one && c.two !== a.two, 'an edit to one model changes that one\'s hash alone'); ok(d.one !== a.one && d.two !== a.two, 'an edit outside the models changes all'); fs.writeFileSync(h, 'export const q = 2;\n'); const e = await get(1, 1); ok(e.one !== a.one, 'an edit to a file it takes from changes it');
+  const H = { one: 'x' }, how = fs.readFileSync(path.join(HERE, 'pack.mjs'), 'utf8'); ok(fileHash(H, false, how) !== fileHash(H, false, how.replace('255 * clamp', '200 * clamp')) && fileHash(H) !== fileHash(H, true) && fileHash(H) === fileHash(H), 'a changed packer changes the file\'s hash, and the pictures\' part that of a file with pictures');
+});
+// run.mjs itself, on small model files: what does not build is named with why and the exit code says so; a changed packer is
+// noticed, and nothing is built again for it
+await part('runs', async () => {
+  const dir = path.join(os.tmpdir(), 'forms-test-runs-' + process.pid), kit = path.join(dir, 'tools/forms'); fs.mkdirSync(dir, { recursive: true });
+  const cone = '{ build(F) { return { mesh: F.lathe([[0, 0], [1, 1], [0, 2]], 12) }; } }', put = (f, models) => { fs.writeFileSync(path.join(dir, f + '.mjs'), `export default { file: '${f}', unit: 1, uses: [], models: { ${models} } };\n`); return path.join(dir, f + '.mjs'); };
+  const run = (f, ...a) => { const r = spawnSync(process.execPath, [path.join(fs.existsSync(kit) ? kit : HERE, 'run.mjs'), f, '--cache', path.join(dir, 'cache'), '--out', f.replace('.mjs', '.bin'), ...a], { encoding: 'utf8', timeout: 60000 }); return { code: r.status, out: r.stdout, there: fs.existsSync(f.replace('.mjs', '.bin')) }; };
+  const bad1 = put('bad', `fine: ${cone}, crash: { build() { process.abort(); } }, throws: { build() { throw new Error('no such leaf'); } }, slow: { build() { for (;;); } }, quiet: { build() { return new Promise(() => {}); } }`), a = run(bad1, '--limit', '4'), say = n => (new RegExp(`^NOT BUILT: ${n}: (.*)$`, 'm').exec(a.out) || [])[1] || 'not said';
+  ok(a.code === 1 && !a.there && /^fine /m.test(a.out), 'one that crashes fails the build: exit code 1, no data file, the sound one still built'); ok(/SIGABRT/.test(say('crash')) && /no such leaf/.test(say('throws')) && /over 4 s/.test(say('slow')) && /without giving/.test(say('quiet')), `each named with why (${['crash', 'throws', 'slow', 'quiet'].map(say).join('; ')})`);
+  const one = run(bad1, '--only', 'fine'), two = run(bad1, '--only', 'throws'); ok(one.code === 0 && two.code === 1, 'with --only the exit code is that one\'s');
+  // (a copy of the kit whose packer is changed; --cache the same)
+  const good = put('good', `one: ${cone}, two: ${cone}`), g0 = run(good), g1 = run(good, '--check'); fs.mkdirSync(kit, { recursive: true }); for (const f of fs.readdirSync(HERE).filter(n => n.endsWith('.mjs'))) fs.copyFileSync(path.join(HERE, f), path.join(kit, f)); const same = run(good, '--check'), pk = path.join(kit, 'pack.mjs'); fs.writeFileSync(pk, fs.readFileSync(pk, 'utf8').replace('Math.round(255 * clamp(v))', 'Math.round(200 * clamp(v))'));
+  const g2 = run(good, '--check'), g3 = run(good), g4 = run(good, '--check'); ok(g0.code === 0 && g1.code === 0 && same.code === 0, 'a file just written is that of its sources'); ok(g2.code === 1 && /STALE/.test(g2.out), 'after a change to the packer it is stale'); ok(g3.code === 0 && !/^building/m.test(g3.out) && g4.code === 0, 'and written again without building a model');
 });
 await part('proofs', async () => {
-  for (const f of ['hand', 'mitochondrion', 'blanket']) { const def = (await import(`./proofs/${f}.mjs`)).default; for (const n in def.models) { const r = await buildOne(def, n), B = r.meshes[n]; ok(!r.bad.length && r.s < 90, `${n}: ${B.map(F.tris).join(', ')} triangles in ${r.s.toFixed(1)} s${r.bad.length ? ': ' + r.bad.join('; ') : ''}`); } }
+  for (const f of ['hand', 'mitochondrion', 'blanket']) { const def = (await import(`./proofs/${f}.mjs`)).default; for (const n in def.models) { const r = await buildOne(def, n), B = r.meshes[n], q = r.stats.facets; ok(!r.bad.length && r.s < 90 && !(q && q[0] > q[2]), `${n}: ${B.map(F.tris).join(', ')} triangles in ${r.s.toFixed(1)} s${q ? `, ${q[0]} % of its outline over 0.5 px` : ''}${r.bad.length ? ': ' + r.bad.join('; ') : ''}`); } }
+  // a rich model's outline is a figure and a warning, never a failure; the entry says from what percent on
+  const coarse = facets => buildOne({ file: 'x', unit: 1, models: { ball: { mat: { family: 'dry' }, close: { px: 600, seat: 1.4, Z: 0 }, levels: [{ tris: 1e4, px: 12 }], facets, build: () => ({ mesh: ball(12) }) } } }, 'ball'), [w, f] = [await coarse(undefined), await coarse(100)], warns = r => r.say.some(l => /^~ facets: .*a warning/.test(l));
+  ok(!w.bad.length && !f.bad.length && warns(w) && !warns(f) && w.stats.facets[0] > 1, `facets: a coarse ball warns (${w.stats.facets[0]} %) and is not refused; over a number of its own it says nothing`);
 });
 console.log(`${bad ? bad + ' BAD' : 'all ok'}, ${((Date.now() - t00) / 1000).toFixed(0)} s`); process.exitCode = bad ? 1 : 0;

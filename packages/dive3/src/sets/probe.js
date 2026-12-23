@@ -105,7 +105,7 @@ float d3In(vec3 d, vec3 N) {
   q.y -= (uBend.x + uBend.y * q.x) * q.x * q.x;
   q.x = max(abs(q.x) - uBend.z, 0.0);
   float w = dot(q, q); d3Q = w;
-  return step(vCut.y * vCut.y, w) * step(w, vCut.z * vCut.z);
+  return d3Soft(min(w - vCut.y * vCut.y, vCut.z * vCut.z - w));
 }`;
 // (units: how far the cut lies under your eyes, how large the loaves are, how many times as large as the near ones, their rows)
 const PB_LIE = { near: { y: 1.1, s: 1.7, k: 1, rows: 5 }, far: { y: 3.3, s: 5.1, k: 3, rows: 5 }, low: { y: .38, s: 1.7, k: 1, rows: 2 } };
@@ -150,7 +150,8 @@ const DIVE_PROBES = { empty: { make: () => ({ parts: [] }), over: 0 } };
 for (const f of ['dry', 'gloss', 'leaf', 'wet', 'lacquer', 'water', 'haze', 'glass']) DIVE_PROBES[f] = { make: () => pbShell(f), over: 1, glass: f === 'glass' ? 1 : 0 };
 DIVE_PROBES.lamp = { make: pbLamp, over: 1.48 };
 // (cut: hidden or not, every triangle's pixels are worked on, since a cut writes its own depth; whole: only what shows)
-for (const [w, a, b] of [['near', 1.32, .48], ['far', 1.32, .48], ['low', 2.13, .7]]) { DIVE_PROBES['loaf.' + w] = { make: () => pbLoaves(w, false), over: a }; DIVE_PROBES['loaf.' + w + '.whole'] = { make: () => pbLoaves(w, true), over: b }; }
+// seen: what of it shows; add: what a cut that lies across the view costs over the line (measured on a Quest 3, 22 December 2026)
+for (const [w, a, b, add] of [['near', 1.32, .48, 1.3], ['far', 1.32, .48, 1.3], ['low', 2.13, .7, 0]]) { DIVE_PROBES['loaf.' + w] = { make: () => pbLoaves(w, false), over: a, seen: b, add }; DIVE_PROBES['loaf.' + w + '.whole'] = { make: () => pbLoaves(w, true), over: b }; }
 DIVE_PROBES.tris = { make: pbTris, over: .51 };
 
 // Each frame, after diveApply: name the probe on show ('' none), scale the ruler's group (out of the way meanwhile). What it
@@ -185,6 +186,7 @@ function diveProbeSay() {
   let draws = 0, tris = 0, points = 0; const progs = new Set(), mats = [];
   for (const o of p.parts) { const g = o.geometry, m = o.material, n = g.index ? g.index.count : g.attributes.position.count, k = g.isInstancedBufferGeometry ? g.instanceCount : 1; draws++; if (o.isPoints) points += n; else tris += n / 3 * k; progs.add(m.vertexShader + m.fragmentShader + JSON.stringify(m.defines) + m.side); if (o.name !== 'pins') mats.push(m); }
   const c = mats.map(m => D3.ops(m)), l = mats.map(m => D3.limit(m)), mean = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0), ops = mean(c.map(x => x.f));
-  const at = (o, n = tris) => .26 * d.over + .0095 * d.over * o + .3 * n / 1e5 + .6 * (d.glass || 0);
-  return { name: DPROBE.on, draws, tris, points, programs: progs.size, over: d.over, ops: Math.round(ops), limit: Math.round(mean(l.map(x => x.f))), reads: Math.max(0, ...c.map(x => x.reads)), ms: +at(ops).toFixed(2), most: +at(mean(l.map(x => x.f))).toFixed(2), held: c.every((x, i) => x.f <= l[i].f && x.reads <= l[i].reads) };
+  // (the cost line measured on a Quest 3: SPEC.md, section 9; a light counts as a triangle)
+  const work = d.seen ? d.seen + .65 * (d.over - d.seen) : d.over, at = o => .006 * work * o + 1.5 * (tris + points) / 1e5 + (d.add || 0);
+  return { name: DPROBE.on, draws, tris, points, programs: progs.size, over: d.over, work, add: d.add || 0, ops: Math.round(ops), limit: Math.round(mean(l.map(x => x.f))), reads: Math.max(0, ...c.map(x => x.reads)), ms: +at(ops).toFixed(2), most: +at(mean(l.map(x => x.f))).toFixed(2), held: c.every((x, i) => x.f <= l[i].f && x.reads <= l[i].reads) };
 }

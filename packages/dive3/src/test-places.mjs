@@ -1,5 +1,5 @@
 // The shared places (sets/places.js, sets/places-data.js) against the plan's numbers (01-look-and-base.md, 02 to 04) and
-// dive's own code: node packages/dive3/src/test-places.mjs [part ..]   parts: dive world body lobules cell slab thread data
+// dive's own code: node packages/dive3/src/test-places.mjs [part ..]   parts: dive world body lobules cell slab thread data tables
 // About 3 s for all. Says every check; ends with 1 if one is bad.
 import fs from 'fs';
 import { PL } from './sets/places.js';
@@ -127,7 +127,7 @@ part('slab', () => {
 
 part('thread', () => {
   const N = PL.dna, [a, b] = N.ends, P = s => N.path(s).p, d = (p, q) => hypot(...v.sub(p, q)), all = []; for (let s = a; s <= b; s++) all.push(s);
-  ok(`letters ${a} to ${b}: 60 past the left spool, 60 past the reader`, a === -327 && b === 403 && same(N.bare, [-120, 50]));
+  ok(`letters ${a} to ${b}: 60 past the left spool, 60 past the reader`, a === -327 && b === 381 && same(N.bare, [-120, 50]));
   ok('the bare stretch on its arc of 60 nm through the focus, along x there', same(P(0), [0, 0, 0]) && same(N.path(0).T, [1, 0, 0]) && [-120, -37.4, 20, 50].every(s => near(hypot(P(s)[0], P(s)[1] + 60), 60) && P(s)[2] === 0) && near(d(P(-120), P(50)), 2 * 60 * sin(85 * .34 / 60), 1e-9));
   const st = all.slice(1).map(s => d(P(s), P(s - 1))); ok(`one thread: every letter ${f1(least(st), 3)} to ${f1(most(st), 3)} nm from the last (.34), and between letters no step`, least(st) > .32 && most(st) < .35 && [-120, 50, 196, 305, -266].every(s => d(P(s - 1e-6), P(s + 1e-6)) < 1e-5));
   const turn = all.slice(1).map(s => [s, Math.acos(min(1, v.dot(N.path(s).T, N.path(s - 1).T))) * 180 / PI]); ok(`its way turns by at most ${f1(most(turn.map(q => q[1])))} degrees a letter`, most(turn.map(q => q[1])) < 9);
@@ -137,7 +137,7 @@ part('thread', () => {
   ok(`no bend tighter than allowed: bare ${f1(B[2])} nm (60), on the spools ${f1(B[1])} and ${f1(B[3])} (4.2 the turn's own, the crystal's tightest kink 3.4), to the reader ${f1(B[4])} (17), beyond straight`, B[2] > 59.9 && B[1] > 3.3 && B[3] > 3.3 && B[4] > 17 && B[0] > 300 && B[5] > 300);
   // the spools, from the pose alone: the crystal's own middles stand where the thread runs
   const rot = (q, p) => { const u = [q[0], q[1], q[2]], c = v.cross(u, p); return v.add(v.add(p, c, 2 * q[3]), v.cross(u, c), 2); }, [R, L] = N.spools;
-  ok(`two spools: right (${R.at.map(x => f1(x))}), left (${L.at.map(x => f1(x))}), letters ${R.s0} to ${R.s1} and ${L.s0} to ${L.s1}`, same(R.at, [20.2, -4.4, -3.9], .1) && same(L.at, [-39.2, -17.7, 3.2], .1) && R.s0 === 50 && R.s1 === 197 && L.s0 === -267 && L.s1 === -120 && !R.back && L.back);
+  ok(`two spools: right (${R.at.map(x => f1(x))}), left (${L.at.map(x => f1(x))}), letters ${R.s0} to ${R.s1} and ${L.s0} to ${L.s1}`, same(R.at, [21.5, -0.4, 2.4], .1) && same(L.at, [-40.4, -16.3, 4.0], .1) && R.s0 === 50 && R.s1 === 197 && L.s0 === -267 && L.s1 === -120 && !R.back && L.back);
   return import('./models/kx5.mjs').then(({ KX5 }) => {
     for (const [name, S] of [['right', R], ['left', L]]) {
       const X = KX5.map(p => v.add(S.at, rot(S.q, v.mul(v.sub(p, N.crystal.centre), .1)))), s = k => (S.back ? S.s1 - k : S.s0 + k), ax = rot(S.q, N.crystal.axis), sg = S.back ? -1 : 1;
@@ -146,9 +146,9 @@ part('thread', () => {
       // left-handed: going along the thread and turning, the way along the axis is against the thumb of the right hand
       let turns = 0, up = 0; const C = X.map(p => { const q = v.sub(p, S.at); return v.sub(q, v.mul(ax, v.dot(q, ax))); }); for (let k = 1; k < 147; k++) { turns += Math.atan2(v.dot(ax, v.cross(C[k - 1], C[k])), v.dot(C[k - 1], C[k])) / (2 * PI); } up = v.dot(v.sub(X[146], X[0]), ax);
       ok(`${name}: ${f1(abs(turns), 2)} turns (1.82), left-handed, ${f1(least(C.map(q => v.len(q))))} to ${f1(most(C.map(q => v.len(q))))} nm from its axis`, near(abs(turns), 1.82, .01) && turns * up < 0);
-      const dn = v.norm(v.sub(S.at, P(s(0)))), t = N.path(s(0)).T, side = v.norm(v.sub(dn, v.mul(t, v.dot(dn, t)))), deg = S.back ? 45 : -75, w0 = [0, -cos(deg * PI / 180), sin(deg * PI / 180)], aim = v.norm(v.sub(w0, v.mul(t, v.dot(w0, t)))); ok(`${name}: its core turned ${abs(deg)} degrees from below to ${deg < 0 ? 'behind' : 'the front'} (within ${f1(Math.acos(min(1, v.dot(aim, side))) * 180 / PI)})`, v.dot(aim, side) > .998);
+      const dn = v.norm(v.sub(S.at, P(s(0)))), t = N.path(s(0)).T, side = v.norm(v.sub(dn, v.mul(t, v.dot(dn, t)))), deg = S.back ? 78 : 145, w0 = [0, -cos(deg * PI / 180), sin(deg * PI / 180)], aim = v.norm(v.sub(w0, v.mul(t, v.dot(w0, t)))); ok(`${name}: its core turned ${abs(deg)} degrees from below to ${deg < 0 ? 'behind' : 'the front'} (within ${f1(Math.acos(min(1, v.dot(aim, side))) * 180 / PI)})`, v.dot(aim, side) > .998);
     }
-    const K = N.reader, way = all.filter(s => s >= 197 && s <= 305); ok(`the reader at (${K.at}): ${K.letters} letters from ${K.from}, the thread straight through it (${f1(least(all.map(s => d(P(s), K.at))), 3)} nm from its middle, letter ${K.middle})`, same(K.at, [-12, -9, -30]) && K.letters === 108 && K.from === 197 && d(P(K.middle), K.at) < .2 && K.s[0] === 197 + 108);
+    const K = N.reader, way = all.filter(s => s >= 197 && s <= 283); ok(`the reader at (${K.at}): ${K.letters} letters from ${K.from}, the thread straight through it (${f1(least(all.map(s => d(P(s), K.at))), 3)} nm from its middle, letter ${K.middle})`, same(K.at, [-15, 6.5, -9]) && K.letters === 86 && K.from === 197 && d(P(K.middle), K.at) < .2 && K.s[0] === 197 + 86);
     ok(`the way there keeps ${f1(least(way.map(s => v.len(P(s)))))} nm from the focus (9) and ${f1(least(way.filter(s => s > 214).map(s => least(all.filter(q => q >= -120 && q <= 50).map(q => d(P(s), P(q)))))))} from the bare thread`, least(way.map(s => v.len(P(s)))) >= 9);
     let self = [1e9]; for (let i = a; i <= b; i += 1) for (let j = i + 14; j <= b; j += 1) { const q = d(P2[i - a], P2[j - a]); if (q < self[0]) self = [q, i, j]; } ok(`the thread nowhere touches itself: nearest ${f1(self[0], 2)} nm (letters ${self[1]} and ${self[2]}; it is 2 thick)`, self[0] > 2.05);
     ok('all of it in the nucleus', all.every(s => v.len(v.sub(v.mul(P(s), 1e-9), PL.cell.nucleus.at)) < 4e-6));
@@ -165,6 +165,32 @@ if (!only.length || only.includes('data')) {
   ok('places-data.js is what layout.mjs writes', fs.readFileSync(file, 'utf8') === M.text({ rim: M.rims(), lob: M.lobules(), world: M.world(), thread: M.dna(KX5) }));
   const { planOf, net } = await import('./models/lobules.mjs'), N = net(planOf(PL), 0), H = PL.lob.channels; ok('net(planOf(PL), 0), as tissue.mjs calls it, gives our own lobule\'s channels again', N.lines.length === H.length && N.lines.every((l, i) => l.into === H[i].into && l.pts.length === H[i].pts.length && l.pts.every((p, k) => near((p[0] - 342.88) / um, H[i].pts[k][0], 2e-8))));
   const src = fs.readFileSync(new URL('./sets/places.js', import.meta.url), 'utf8') + fs.readFileSync(file, 'utf8'); ok('pasted as the build does (no export line, no THREE, no Math.random) it runs on its own', !/Math\.random|THREE\./.test(src) && (() => { const strip = s => s.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, ''); const f = new Function(strip(fs.readFileSync(file, 'utf8')) + strip(fs.readFileSync(new URL('./sets/places.js', import.meta.url), 'utf8')) + '\nreturn PL;'); return f().lob.seeds.length === PL.lob.seeds.length; })());
+}
+if (!only.length || only.includes('tables')) {   // the tables as the story has them: out of the program, in data/places.bin (tables.mjs), read by the loader (sets/forms.js)
+  await new Promise(r => setTimeout(r, 0)); console.log('-- tables');
+  const { move, valueOf, TYPE } = await import('./tables.mjs'), { default: zlib } = await import('zlib'), { default: vm } = await import('vm'), { Worker: Thread } = await import('worker_threads');
+  const src = fs.readFileSync(new URL('./sets/places-data.js', import.meta.url), 'utf8'), { value } = valueOf(src), T = move(src, 'places'), bin = fs.readFileSync(new URL('../data/places.bin', import.meta.url));
+  ok(`data/places.bin holds what places-data.js makes (${T.moved.length} tables: ${T.moved.map(m => m.slice(7)).join(' ')}); ${(src.length / 1024).toFixed(0)} KB of text, ${(T.program.length / 1024).toFixed(1)} left in the program, ${(bin.length / 1024).toFixed(0)} in the file`, zlib.gunzipSync(bin).equals(T.raw));
+  // every number, string and list the same, a number to the last bit; how many numbers it looked at
+  let seen = 0, wrong = []; const twin = (a, b, at) => {
+    if (typeof a === 'number') { seen++; if (!Object.is(a, b)) wrong.push(`${at}: ${a} is ${b}`); return; } if (!a || typeof a !== 'object') { if (a !== b) wrong.push(`${at}: ${a} is ${b}`); return; }
+    const A = Object.keys(a), B = Object.keys(b || {}); if (Array.isArray(a) !== Array.isArray(b) || A.join() !== B.join()) { wrong.push(`${at}: other entries`); return; } for (const k of A) twin(a[k], b[k], `${at}.${k}`);
+  };
+  const all = (v, f) => (typeof v === 'number' ? f(v) : v && typeof v === 'object' ? Object.values(v).forEach(x => all(x, f)) : 0); let many = 0; all(value, () => many++);
+  // the story's own loader, once in a Worker (Node's, dressed as a page's) and once by hand
+  const program = T.program.replace(/^const /, 'var ') + fs.readFileSync(new URL('./sets/forms.js', import.meta.url), 'utf8').replace(/^const FORMS/m, 'var FORMS'), blobs = [];
+  const get = async f => (/places\.bin$/.test(f) ? new Response(bin) : new Response('', { status: 404 }));
+  class Page { constructor(u) { this.t = new Thread(`const { parentPort: P, workerData: D } = require('worker_threads'); globalThis.postMessage = (v, own) => P.postMessage(v, own || []); globalThis.fetch = async () => new Response(D.bin);\n${blobs[+u]}`, { eval: true, workerData: { bin } }); this.t.on('message', d => this.onmessage && this.onmessage({ data: d })); this.t.on('error', e => this.onerror && this.onerror(e)); Page.n++; } terminate() { this.t.terminate(); } } Page.n = 0;
+  for (const away of [true, false]) {
+    let asked = 0; const ctx = vm.createContext({ console, performance, setTimeout, clearTimeout, TextDecoder, Response, DecompressionStream, Blob: away ? class { constructor(p) { this.i = blobs.push(p.join('')) - 1; } } : Blob, pkgUrl: f => f, fetch: f => { asked++; return get(f); }, ...(away ? { Worker: Page, URL: { createObjectURL: b => String(b.i), revokeObjectURL() {} } } : {}) });
+    vm.runInContext(program, ctx); const how = away ? 'in its Worker' : 'by hand', early = (() => { try { return void ctx.PL_DATA.lob.cells; } catch (e) { return e.message; } })();
+    if (away) ok(`asked for before the files are in, a table says so (${early})`, /'places\.lob\.cells' is not in yet.*in the set's build/.test(early)); ok(`what stays in the program is there at once (the thread's s0, spools, crystal and reader: ${how})`, same(ctx.PL_DATA.thread.spools, value.thread.spools, 0) && ctx.PL_DATA.thread.s0 === value.thread.s0 && !!ctx.PL_DATA.thread.reader && !!ctx.PL_DATA.thread.crystal);
+    const step = ctx.FORMS.load(['places']); let done = false; for (let i = 0; i < 2000 && !(done = step(10)); i++) await new Promise(r => setTimeout(r, 5));
+    seen = 0; wrong = []; if (done) twin(value, ctx.PL_DATA, 'PL_DATA'); ok(`read ${how}: ${seen} numbers of ${many}, each the same to the last bit${wrong.length ? `; but ${wrong.length} are not: ${wrong.slice(0, 3).join(', ')}` : ''}`, done && seen === many && !wrong.length && (away ? Page.n === 1 && !asked : asked === 1));
+    ok('asked for twice it is the same list, made once', ctx.PL_DATA.lob.cells === ctx.PL_DATA.lob.cells); ctx.FORMS.dispose();
+  }
+  const types = {}; JSON.stringify(T.tables, (k, v) => { if (Array.isArray(v) && v.length === 3 && TYPE[v[2]]) types[v[2]] = (types[v[2]] || 0) + v[1]; return v; }); ok(`kept as ${Object.entries(types).map(([t, c]) => `${c} ${t}`).join(', ')}: whole numbers in the smallest type that holds a list, any other list in 64-bit floats, so nothing is rounded`, true);
+  const no = (t, why) => { try { move(t, 'x'); } catch (e) { return e.message.includes(why); } return false; }; ok('refused: -0 and what is no number, in a list or alone', no(`const X = { a: [${'1.5, '.repeat(200)}-0] };`, 'X.a.200 is -0') && no('const X = { a: { b: 0 / 0 } };', 'X.a.b is NaN'));
 }
 await new Promise(r => setTimeout(r, 0));
 console.log(bad ? `${bad} of ${n} BAD` : `all ${n} right`); process.exitCode = bad ? 1 : 0;

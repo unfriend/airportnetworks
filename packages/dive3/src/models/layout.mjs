@@ -77,7 +77,7 @@ export function dna(Q) {
   I.forEach((q, i) => { const a = I[i - 1] || z, b = I[i - 2] || z; q.forEach((v, c) => p.push(v - 2 * a[c] + (i > 1 ? b[c] : 0))); });
   return {
     s0: t.s0, p, spools: t.spools.map((s, i) => ({ at: k4(s.at), q: k4(s.q, 1e7), s0: s.s0, s1: s.s1, back: i === 1 })), crystal: { pdb: '1KX5', centre: k4(t.axis.centre), axis: k4(t.axis.v, 1e7), radius: k4([t.axis.r])[0], letters: 147 },
-    reader: { at: t.reader.at, from: 197, letters: 108, minBend: 17, s: t.reader.s, middle: t.reader.middle, dir: k4(t.reader.dir, 1e6) },
+    reader: { at: t.reader.at, from: 197, letters: t.reader.letters, minBend: 17, s: t.reader.s, middle: t.reader.middle, dir: k4(t.reader.dir, 1e6) },
   };
 }
 

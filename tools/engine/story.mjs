@@ -49,6 +49,7 @@ import { norm } from './hooks.mjs';
 import { ZOOMK } from './zoomk.mjs';
 import { args as parseFlags } from '../lib/args.mjs';
 import { netGen } from '../nets/netgen.mjs';
+import { slim as slimText } from './slim.mjs';
 // the files the build imports from beside tools/engine/ (the two above and what they import): a test that copies
 // tools/engine/ alone into a made-up app copies these too (tools/engine/test-uses.mjs, test-bake.mjs)
 export const BESIDE = ['tools/lib/args.mjs', 'tools/nets/netgen.mjs', 'tools/nets/netk.mjs'];
@@ -1498,7 +1499,10 @@ export function buildFlags(src, args, more = {}) {
     about: 'with no flag: writes main.js (and src/program.json, src/shape.json when they changed)', flags: { ...BUILD_FLAGS, ...more }, positionals: '[<file>]' }, args);
 }
 // a build's end: write, --check or --full, as the usage above says
-export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
+// (slim, 23 December 2026: the story's own text written without its comments and its needless white space, tools/engine/slim.mjs,
+// for a program so long that a headset loses frames taking it in; every check here reads the full text, and what is written is
+// put together, compared and compiled as any other. Only a story whose build asks for it: dive3)
+export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2), slim = false }) {
   if (String(src).startsWith('file:')) src = path.dirname(fileURLToPath(src));   // (src: the build's folder, or its import.meta.url)
   buildFlags(src, args);
   const { pkg, key, sj, late } = storyOf(src);
@@ -1532,7 +1536,10 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   if (wrote) for (const w of orderWarnings(own0, setNames(sets))) console.log(`warning: packages/${key}: ${w}`);
   let T;
   try { T = texts(src, key, sets, engine); } catch (e) { fail(`packages/${key}: ${e.message}`); }
-  const { full, own, open, files, kit } = T;
+  const { full: all, own, open, files, kit } = T;
+  // (what is written: own as it is, or slim, and the whole program that makes)
+  const asIs = !(slim && late); let text = own, full = all;
+  if (!asIs) { try { text = slimText(own); const P = packed(); full = assemble(text, P.parts, P.kit, P.alias); } catch (e) { fail(`packages/${key}: ${e.message}`); } }
   // (the timeline's panel lines and sets against the story's own text and sets: a typo fails the build here, not first on a
   // device; a line no event times is said, as it never shows)
   if (tl) {
@@ -1588,7 +1595,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   // (the v rule, slice P1-7: on a write and on --check, not for --full or --sets, which write no record)
   const sc = args.includes('--full') || args.includes('--sets') ? null : shapeCheck(src, files, sets, sj);
   if (sc && sc.bad.length) fail(`packages/${key}: ${sc.bad.join('\n')}`);
-  const out = late ? own : full, target = path.join(pkg, 'main.js'), name = `packages/${key}/main.js`, fi = args.indexOf('--full');
+  const out = late ? text : full, target = path.join(pkg, 'main.js'), name = `packages/${key}/main.js`, fi = args.indexOf('--full');
   // (--sets [file]: the set program, for the set harness; to packages/<key>/src/shots/set-program.js, which git ignores.
   // --sets --list: the story's sets only, one a line ("(prep)": a load step first), and nothing written)
   const si = args.indexOf('--sets');
@@ -1618,7 +1625,9 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   if (args.includes('--check')) {
     const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;
     console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs${USED.length ? ` (it takes ${[...new Set(USED.map(u => u.key + '/' + u.set))].join(' ')}: a change there needs this build too)` : ''}`);
-    const bad = late ? proof(name, sj, own, full, open) : [];
+    const bad = late ? proof(name, sj, text, full, open) : [];
+    // (slim: the program that runs is the sources', but for what slim.mjs takes out: both made slim are the same text)
+    if (!asIs && slimText(full) !== slimText(all)) bad.push(`${name} put together is not the sources' program without its comments and white space (tools/engine/slim.mjs)`);
     for (const b of bad) console.log(b);
     if (late && needsBad(sj, own).length) console.log(floorLine(key, needsFloor(own)));
     if (late && !bad.length) console.log(`${name} put together (late.mjs and engine.js) is the whole program byte for byte (${full.length} characters)`);
