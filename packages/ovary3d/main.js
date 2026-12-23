@@ -1071,7 +1071,8 @@ vec3 pgDusk(float l) { float k = clamp(l, 0.0, 1.0); return vec3(0.965, 0.95, 0.
 vec3 pgPic(vec2 p, vec2 dye, inout float lamp, out float clear) {
 vec2 uv = vec2(p.x / ${f3(W)} + 0.5, 0.5 - p.y / ${f3(H)}); vec3 m = texture2D(uPm, uv).rgb;
 float h = -log(max(texture2D(uPh, uv).r, 0.012)), e = -log(max(texture2D(uPe, uv).r, 0.012)), x = clamp(e - 1.1, 0.0, 1.0) * 1.6, k = floor(m.g * 5.1);
-clear = exp2(-2.2 * (h + e)); pgO = smoothstep(4.3, 4.8, m.g * 5.1); h *= dye.x; e *= dye.y; x *= dye.y;
+clear = exp2(-2.2 * (h + e)); pgO = smoothstep(4.3, 4.8, m.g * 5.1);
+h *= dye.x; e *= dye.y; x *= dye.y;
 float b = smoothstep(0.47, 0.54, m.r) * step(0.5, k) * step(k, 1.5) * (0.16 + 0.30 * smoothstep(0.18, 0.42, e)) * dye.y;
 vec3 od = vec3(1.02, 1.20, 0.36) * h + vec3(0.15, 1.02, 0.42) * e + vec3(0.16, 0.55, 1.10) * x + vec3(0.22, 0.50, 0.95) * b;
 lamp *= mix(uLamp.w, pgLit(k), smoothstep(0.38, 0.52, m.r)); vec3 pic = pgDusk(lamp) * exp(-1.18 * od);
@@ -1475,11 +1476,11 @@ n = pgTurn(p.x, n); p = pgBend(p);
  const g=new THREE.Group();root.add(g);const add=(geo,m,order)=>{const e=new THREE.Mesh(geo,m);e.frustumCulled=false;e.renderOrder=order;g.add(e);return e;},grown=BENDS+`uniform vec4 uTh[${nT}]; uniform float uSolid; varying vec4 vS;`;
  const see='float clear, lamp = pgLamp(vXY); vec3 pic = pgPic(vXY, vec2(1.0), lamp, clear);',veil='pgA = clamp(max(1.0 - clear * 1.02, lamp * 1.05), 0.0, 1.0); pgD = clear * (1.0 - clamp(lamp * 1.15, 0.0, 1.0));';
  const pane=(geo,hol,order)=>add(geo,glassy(FX.solid(set,{geo,coat:.5,side:THREE.DoubleSide,uniforms:Object.assign({uHol:v1(hol)},own),head:BENDS+'uniform float uSolid; varying vec2 vXY;',move:'vXY = p.xy; n = pgTurn(p.x, n); p = pgBend(p);',fhead:PIC+'uniform float uHol;',
- body:`${see} vec2 e = vec2(${RIM[0]}, ${RIM[1]}) - abs(vXY); pic += vec3(0.75, 0.85, 1.0) * (0.10 * smoothstep(0.012, 0.002, min(e.x, e.y)) * uLamp.x); ${PANE} ${veil} pgV = mix(1.0 - mix(0.22, 0.88, pgO * smoothstep(0.55, 0.85, clear)) * smoothstep(0.05, 0.6, uSolid), 1.0 - smoothstep(0.02, 0.30, uSolid), uHol);`}),()=>uSolid.value>.001),order);
+ body:`${see} vec2 e = vec2(${RIM[0]}, ${RIM[1]}) - abs(vXY); pic += vec3(0.75, 0.85, 1.0) * (0.10 * smoothstep(0.012, 0.002, min(e.x, e.y)) * uLamp.x); ${PANE} ${veil} pgV = mix(1.0 - mix(0.22, 0.88, pgO * smoothstep(0.30, 0.90, clear)) * smoothstep(0.05, 0.6, uSolid), 1.0 - smoothstep(0.02, 0.30, uSolid), uHol);`}),()=>uSolid.value>.001),order);
  const sheet=pane(G(s+'sheet'),0,1),hollow=pane(G(s+'hollow'),1,2);
  const skin=(geo,grain,coat,thin)=>add(geo,FX.solid(set,{geo,uv:true,coat,thin,wrap:.55,grain,uniforms:own,head:grown,move:GROW('0.003 * id.y'),fhead:PIC,
  body:`float clear, lamp = pgLamp(vS.xy), l0 = lamp, vis = smoothstep(0.02, 0.55, vS.z), lit = 0.42 + 0.58 * pgLit(vS.w); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear), sk = m.col; float bk = clamp(0.30 - m.n.z, 0.0, 1.3);
-sk = mix(vec3(dot(sk, vec3(0.3, 0.5, 0.2))) * vec3(0.92, 0.86, 1.0), sk, lit); m.col = mix(vec3(0.004), sk * lit, vis); m.coat *= vis * lit * lit; m.thin *= vis * lit; m.emi = mix(pgShow(pic), sk * (sqrt(sk) * l0 * lit * (0.07 + 0.42 * m.thin + 0.34 * bk * bk * m.open)), vis);`}),0);
+sk = mix(vec3(dot(sk, vec3(0.3, 0.5, 0.2))) * vec3(0.92, 0.86, 1.0), sk, lit); m.col = mix(vec3(0.004), sk * lit, vis); m.coat *= vis * lit * lit * (1.0 - smoothstep(0.18, 0.60, length(fwidth(m.n)))); m.thin *= vis * lit; m.emi = mix(pgShow(pic), sk * (sqrt(sk) * l0 * lit * (0.07 + 0.42 * m.thin + 0.34 * bk * bk * m.open)), vis);`}),0);
  const body=skin(unpack(s),{tile:3,scale:2.6,bump:.22,col:.08,rough:.2},.6,.7),inner=skin(G(s+'inner'),{tile:0,scale:1.3,bump:-.50,col:-.50,rough:.1},.12,2.4);
  const cg=G(s+'caps'),caps=add(cg,FX.solid(set,{geo:cg,uv:true,coat:.35,uniforms:own,head:grown,move:GROW('0.0012 + 0.001 * id.y'),fhead:PIC,body:`float clear, lamp = pgLamp(vS.xy); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear); ${PANE}`}),0);
  return{g,own,sheet,hollow,solid:[body,inner,caps],see,veil};

@@ -81,7 +81,7 @@ for which in ('young', 'old'):
         v = st + sp * np.clip(np.hypot(xx[m] - sx, yy[m] - sy) / (1.7 * s) + .10 * nz[m] + .03 * n2[m], 0, 1)
         if t['kind'] == 'cyst': v = np.where(np.hypot(xx[m] - sx, yy[m] - sy) < .62 * s * (1 + .15 * nz[m]), v, 2.) if p.centroid.x > 0 or which == 'old' and s > .055 else np.full(m.sum(), 2.)
         arr[m] = v
-    M = np.stack([128 + 127 * sd, np.where((RM <= .009) & (Di > 0), 252, 25 + 50 * kd), np.clip(arr, 0, 1) * 250 + (arr > 1.5) * 5], -1); M = M[:ny // f * f, :nx // f * f].reshape(ny // f, f, nx // f, f, 3); M2 = M.mean((1, 3)); M2[..., 1] = M[:, 0, :, 0, 1]; Image.fromarray(np.round(np.clip(M2, 0, 255)).astype(np.uint8)).save(os.path.join(here, 'cut', f'{which}-map.webp'), lossless=True, quality=100, method=6, exact=True)
+    M = np.stack([128 + 127 * sd, np.where(ndi.binary_dilation((RM <= .009) & (Di > 0), iterations=2 * f), 252, 25 + 50 * kd), np.clip(arr, 0, 1) * 250 + (arr > 1.5) * 5], -1); M = M[:ny // f * f, :nx // f * f].reshape(ny // f, f, nx // f, f, 3); M2 = M.mean((1, 3)); M2[..., 1] = M[:, 0, :, 0, 1]; Image.fromarray(np.round(np.clip(M2, 0, 255)).astype(np.uint8)).save(os.path.join(here, 'cut', f'{which}-map.webp'), lossless=True, quality=100, method=6, exact=True)
     A = np.load(os.path.join(here, f'{which}.npz')); wh = 3072 if which == 'young' else 2560
     for nm, key, w_, q in (('h', 'th', wh, 70), ('e', 'te', 2048 if which == 'young' else 1536, 72)):
         im = Image.fromarray(A[key]); h_ = int(round(w_ * im.size[1] / im.size[0] / 4)) * 4; im = im if im.size[0] == w_ else im.resize((w_, h_), Image.LANCZOS); f_ = os.path.join(here, 'cut', f'{which}-{nm}.webp'); im.convert('RGB').save(f_, quality=q, method=6); print(which, nm, im.size, os.path.getsize(f_) // 1024, 'kB')

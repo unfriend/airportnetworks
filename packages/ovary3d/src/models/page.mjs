@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { F, write, finish } from './lib.mjs';
-const WORK = process.env.OVARY3D_PAGE || '/tmp/claude-0/s/092518113777/scratchpad/ovary/page/paint';
+const WORK = process.env.OVARY3D_PAGE; if (!WORK) { console.error('OVARY3D_PAGE: the folder the painter wrote into (see above)'); process.exit(1); }
 const LAY = JSON.parse(fs.readFileSync(path.join(WORK, 'page-layout.json'))), CUT = JSON.parse(fs.readFileSync(path.join(WORK, 'page-cut.json'))), L = F.lin, { sin, cos, sqrt, hypot, exp, log, PI } = Math, TAU = 2 * PI;
 // ------------------------------------------------- the things' own shapes, line for line as page-paint.py has them
 const KW = LAY.waves, waves = (x, y, z, ph, f) => { let s = 0; for (let i = 0; i < 6; i++) s += sin(f * (1 + .37 * i) * (KW[i][0] * x + KW[i][1] * y + KW[i][2] * z) + ph[i]) / (1 + .45 * i); return s / 2.1; };
