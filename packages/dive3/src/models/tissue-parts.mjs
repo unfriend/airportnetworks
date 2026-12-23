@@ -48,7 +48,7 @@ export function group(F, level) {
     const g = F.mesh(new Float32Array(pos), Uint32Array.from(idx), {}); g.nrm = Float32Array.from(pos, (_, i) => (i % 3 === 1 ? 1 : 0)); g.uv = new Float32Array(2 * at.length); F.paint(g, (p, q, i) => ({ col: at[i] <= 1 ? mixc(C.veinLip, C.vein, at[i]) : mixc(C.vein, C.veinIn, at[i] - 1), rough: 0.8, wet: 0, part: 1, grain: 5, strength: 0 })); g.ao = Float32Array.from(at, c => 1 - 0.25 * c); g.sun = g.ao.slice(); g.thick = g.ao.slice().fill(0.8); all.push(g); }
   // (all wound so that they are seen from above)
   for (const g of all) for (let t = 0; t < g.idx.length; t += 3) { const [a, b, c] = [0, 1, 2].map(k => 3 * g.idx[t + k]), s = (g.pos[b] - g.pos[a]) * (g.pos[c + 2] - g.pos[a + 2]) - (g.pos[b + 2] - g.pos[a + 2]) * (g.pos[c] - g.pos[a]); if (s > 0) { const q = g.idx[t + 1]; g.idx[t + 1] = g.idx[t + 2]; g.idx[t + 2] = q; } }
-  return F.merge(all);
+  const m2 = F.merge([...all.slice(1), all[0]]); m2.patched = true; return m2;   // (the patch last, and kept so: its soft edges are laid over the tubes under it)
 }
 // the picture of such islands, two by two: colours (their square roots), alpha: 0 in the hollows. Loose fibres run round the
 // vessels; the vein's thin wall; the artery's rings of muscle with its folded inner line; the ducts' single row of cells, each

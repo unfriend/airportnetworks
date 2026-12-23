@@ -27,11 +27,12 @@ void d3Body(inout Surf s, vec3 L) {
     *build() {
       N.uComb.value = FORMS.tex('organs.comb.nrm'); const geo = FORMS.geo(NAME, 0);
       // (.05: after the lobules' ground. A piece's edge is a share of a pixel, and drawn first it is a bright grain of your room in AR)
-      mesh = new THREE.Mesh(geo, D3.mat('wet', { geo, cut: 'plane', move: MOVE, body: BODY, uniforms: N })); mesh.name = NAME; mesh.renderOrder = .05; mesh.frustumCulled = false; mesh.visible = false; set.group.add(mesh); set.mats.push(mesh.material); BODY_FAR.own([mesh.material]); set.prime.push(geo);
+      mesh = new THREE.Mesh(geo, LOB_EDGE.on1(D3.mat('wet', { geo, cut: 'plane', move: MOVE, body: BODY, uniforms: N }))); mesh.name = NAME; mesh.renderOrder = .05; mesh.frustumCulled = false; mesh.visible = false; set.group.add(mesh); set.mats.push(mesh.material); BODY_FAR.own([mesh.material]); set.prime.push(geo);
       tris = geo.index.count / 3; lv = [{ px: FORM_PX(NAME, 0), tris }];
     },
     update(S) {
-      const Z = S.dz; mesh.visible = on(Z); if (!mesh.visible) return; mesh.material.transparent = Z < -1.35;   // (it blends nothing, but the ground inside its cut does while its levels change, and is then drawn after all that is whole: the cut's soft edge has to come after that ground, or in AR your room shows in it)
+      const Z = S.dz; LOB_EDGE.at(Z); mesh.visible = on(Z) && !(LOB_EDGE.uBend.value.x < 8); if (!mesh.visible) return;   // (in AR the ground ends before you sooner than it has filled the view: cells.js)
+      mesh.material.transparent = Z < -1.35;   // (it blends nothing, but the ground inside its cut does while its levels change, and is then drawn after all that is whole: the cut's soft edge has to come after that ground, or in AR your room shows in it)
       const c = .2 * sm(-.70, -.95, Z) + .8 * sm(-1.10, -1.52, Z);
       { const s = Math.pow(10, L - Z); N.uRaise.value = .010 * sm(-1.38, -1.5, Z) / s; N.uPlane.value = FLAT + N.uRaise.value * s; const h = DC + FLAT / s; N.uGap.value.set(h < Rd ? Math.sqrt(Rd * Rd - h * h) : 0, sm(-1.38, -1.52, Z)); }   // (uGap: the cut's radius; the marbling goes before it, since the ground inside has none under its skin)
       { const k = sm(-1.36, -1.6, Z); N.uTone.value.set(1 - .10 * k, 1 - .25 * k, 1 - .12 * k); }

@@ -35,10 +35,10 @@ export default {
   models: {
     'lob.tile': {
       mat: { family: 'dry', cut: 'ride' }, close: { px: 700, seat: 1.4, Z: -2.6 }, closed: false,
-      levels: [{ tris: 610, px: 3500 }, { tris: 180, px: 400 }, { tris: 56, px: 190 }, { tris: 24, px: 28 }, { tris: 8, px: 6 }],
+      levels: [{ tris: 2112, px: 2300 }, { tris: 610, px: 1000 }, { tris: 180, px: 400 }, { tris: 56, px: 175 }, { tris: 24, px: 28 }, { tris: 8, px: 6 }],
       seen: ['cushions between valleys, no two alike', '(its channels and its light are worked out for each pixel: sets/lobule.js)'],
       build(F) {
-        const { lob } = field(), G = GROUPS(), isle = new Map(G.map(g => [g.c, g.s / 1.6])), mesh = [tile(F, [0, V0, 0.18, 0.32, 0.5, 0.66, 0.76, 0.85, 0.93, 1], 32), tile(F, [0, V0, 0.18, 0.46, 0.7, 0.87, 1], 16), tile(F, [0, 0.17, 0.62, 0.86, 1], 8, 1), tile(F, [0, 0.85, 1], 8, 2), tile(F, [0, 1], 8, 2)];
+        const { lob } = field(), G = GROUPS(), isle = new Map(G.map(g => [g.c, g.s / 1.6])), mesh = [tile(F, [0, V0, 0.15, 0.18, 0.25, 0.32, 0.41, 0.5, 0.58, 0.66, 0.71, 0.76, 0.805, 0.85, 0.89, 0.93, 0.965, 1], 64), tile(F, [0, V0, 0.18, 0.32, 0.5, 0.66, 0.76, 0.85, 0.93, 1], 32), tile(F, [0, V0, 0.18, 0.46, 0.7, 0.87, 1], 16), tile(F, [0, 0.17, 0.62, 0.86, 1], 8, 1), tile(F, [0, 0.85, 1], 8, 2), tile(F, [0, 1], 8, 2)];
         // each copy: its middle; turn and flip of the pattern, how deep it sits, its vein; tone, how wide it is in the mean (a share of 1.28 mm). It comes once the plane has cut the dome
         // there, and goes past the haze
         const win = L => { const r = hypot(...L.m); return [min(-1.5, cutZ(max(0, r - 4000)) + 0.01), r < 1500 ? -4.6 : min(zAt(r, 33), -2.4)]; };

@@ -99,7 +99,7 @@ export const srcNet = kind => {
 // a net as a field: chan(p) -> how far to the nearest channel's edge (minus inside), flow along it, and the same for the trunks
 // and branches alone; cell(p) -> how far to the border with the next cell, which cell, its middle
 const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25; };
-export const ROUND = 1.9;   // (how round a cell's corners are, um)
+export const ROUND = 1.15;   // (how round a cell's corners are, um)
 // the outline of our own cell (PL.lob.own: the cell's own set makes its wall there), and how far outside it a place lies (minus: inside)
 export const OUT = PL.lob.own.map(p => [p[0] * 1e6, p[1] * 1e6]);
 export function sdOwn(x, z) { let d = 1e9, s = 1; const n = OUT.length; for (let i = 0, j = n - 1; i < n; j = i++) { const a = OUT[i], b = OUT[j], ex = b[0] - a[0], ez = b[1] - a[1], wx = x - a[0], wz = z - a[1], t = min(1, max(0, (wx * ex + wz * ez) / (ex * ex + ez * ez))); d = min(d, (wx - ex * t) ** 2 + (wz - ez * t) ** 2); const c = z >= a[1], e = z < b[1], f = ex * wz > ez * wx; if ((c && e && f) || (!c && !e && !f)) s = -s; } return s * sqrt(d); }
@@ -134,16 +134,16 @@ export function measure(nets) {
     return { e, w, o, r: sqrt(a) };
   };
   // how deep inside cell w a place lies: 0 on its edge, its corners rounded, the channels' banks cut in; a gap of `gap` to the next cell
-  const inside = (w, x0, z0, gap = 0.3) => {
+  const inside = (w, x0, z0, gap = 0.07) => {
     if (own && !w) return max(softOwn(x0, z0), min(-sdOwn(x0, z0), 0.8)); const [x, z] = wob(x0, z0), c = cells[w], a = (c[0] - x) ** 2 + (c[1] - z) ** 2, i = floor(c[0] / B), j = floor(c[1] / B); let s = Math.exp(-min(30, chan(x0, z0).d + 0.5) / ROUND);
     for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) for (const k of C.get((i + p) * 8192 + j + q) || []) { if (k === w || (own && !k)) continue; const l = lens(cells[k], c); if (l > 62) continue; s += Math.exp(-(((cells[k][0] - x) ** 2 + (cells[k][1] - z) ** 2 - a) / (2 * l) - gap) / ROUND); }
     if (own) { const q = sdOwn(x0, z0); if (q < 12) s += Math.exp(-(q - 0.16) / 0.35); } return -ROUND * Math.log(s);
   };
   return { chan, cell, cells, inside };
 }
-// how deep under the cut face a cell's top lies `q` um inside its edge: a cushion with a round shoulder
-export const RISE = 2.3, SHOULDER = 2.5, TOP = 0.5, DEEP = 8.6;
-export const rise = q => { q = max(0, q); const t = clamp(q / 11), k = q < SHOULDER ? 1 - sqrt(max(0, 1 - (1 - q / SHOULDER) ** 2)) : 0; return TOP + RISE * (1 - t * (2 - t)) + SHOULDER * k; };
+// how deep under the cut face a cell's top lies `q` um inside its edge: a flat face, a sloping one round it, BEVEL wide, and a small round edge: a body packed among others, no cushion
+export const SLANT = 0.17, BEVEL = 5.5, SHOULDER = 1.25, TOP = 0.5, DEEP = 8.6;
+export const rise = q => { q = max(0, q); const k = q < SHOULDER ? 1 - sqrt(max(0, 1 - (1 - q / SHOULDER) ** 2)) : 0, b = BEVEL - q; return TOP + SLANT * 0.5 * (b + sqrt(b * b + 0.8)) + SHOULDER * k; };
 // the corners with a group of vessels: [{ at, c (the corner's number), s (the size, 1: a tenth of a millimetre), turn, st (how far drawn out one way),
 // kind (which of the four sets of vessels) }]. Such an island has three arms, along the borders that meet there
 export const GROUPS = once(() => {
