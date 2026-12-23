@@ -8,12 +8,12 @@
 // Lattice beyond PL's 13 mm: the liver's picture has the same one (models/organs.mjs, comb), so the pattern under the capsule and
 // the cut face agree. Illustrative: every place (notes/S6.md).
 import { PL } from '../sets/places.js';
-import { FOCUS_X, planOf, net, cellOf, rng, curve } from './lobules.mjs';
+import { planOf, cellOf, rng } from './lobules.mjs';
+import { weave, fabric, wander } from './tissue-weave.mjs';
 const { hypot, abs, min, max, floor, PI, sqrt, atan2, cos, sin } = Math;
-export const V0 = 0.12, VEIN = 65, HALF = 5, SRC = [23, 29], SIDES = 8;
+export const V0 = 0.12, VEIN = 65, SRC = [23, 29], SIDES = 8;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, once = f => { let v; return () => (v === undefined ? (v = f()) : v); };
 const lens = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
-export const P0 = once(() => planOf(PL));   // (lobules.mjs's own frame, about our central vein)
 
 // ---- the lobules: [x, z] of the middles, ours first; the corners with what stands there; the wide veins ----------------------
 export const field = once(() => {
@@ -76,73 +76,36 @@ export function where(L, p) {
   }
   return [0, 2];
 }
-// ---- what lies inside: lines [{ order, pts: [[x, z, half, flow]] }], cells [[x, z]] ---------------------------------------------------
-const wide = (f, k, order) => HALF * (0.86 + 0.3 * sin(f / 23 + k * 2.4) * sin(f / 61 + k) + (order === 0 ? 0.16 : 0)) * (1 + 0.25 * smooth(90, 0, f));   // (a channel's width goes from 7 to 15 along its way)
-// the cells' middles moved by up to 5 um, each its own way, so that no two are cut alike and no row is ruled; the first (ours) stays
-const loose = cells => { const out = cells.map(c => c.slice()); cells.forEach((c, k) => { if (!k && hypot(...c) < 20) return; const h = q => { const s = sin(k * 91.7 + q * 47.3 + c[0] * 0.013) * 43758.5453; return s - floor(s); }; for (let t = 0; t < 4; t++) { const a = 6.2832 * h(t), r = 5.4 * sqrt(h(t + 9)), p = [c[0] + r * cos(a), c[1] + r * sin(a)]; if (!out.some((o, j) => j !== k && lens(o, p) < 18.5)) { out[k] = p; break; } } }); return out; };
-// (a cross link drawn on to the middle of the channel nearest to each of its ends: none stops short in a cell)
-const tied = (links, lines) => links.map(l => { const end = p => { let b = null, m = 1e9; for (const q of lines) for (let k = 0; k + 1 < q.pts.length; k++) { const a = q.pts[k], c = q.pts[k + 1]; if (abs(a[0] - p[0]) > 60 || abs(a[1] - p[1]) > 60) continue; const x = c[0] - a[0], z = c[1] - a[1], t = clamp(((p[0] - a[0]) * x + (p[1] - a[1]) * z) / (x * x + z * z || 1)), e = [a[0] + x * t, a[1] + z * t], d = lens(e, p); if (d < m) { m = d; b = e; } } return b && m > 0.5 && m < 40 ? [...b, p[2], p[3]] : null; }; const A = end(l.pts[0]), B = end(l.pts[l.pts.length - 1]); return { ...l, pts: [...(A ? [A] : []), ...l.pts, ...(B ? [B] : [])] }; });
+// ---- what lies inside: cells and channels, as tissue-weave.mjs grows them -------------------------------------------------------
+// (our own cell, the plate through it and the two next to it are PL's; those two moved a little towards it, so that the channels run where PL.cell has them, 5 um off its sides)
 export const ownNet = once(() => {
-  const cx = p => [p[0] * 1e6, p[1] * 1e6], calm = (x, z) => smooth(62, 130, hypot(x, z));
-  const lines = PL.lob.channels.map((l, k) => ({ order: l.order, into: l.into, pts: l.pts.map(p => { const q = cx(p), f = p[2] * 1e6, c = calm(...q); return [q[0], q[1], HALF + (wide(f, k, l.order) - HALF) * c, f]; }) }));
-  const links = PL.lob.links.map(l => { const a = cx(l.a), b = cx(l.b), s = l.half > 1e-3 ? l.half : l.half * 1e6; return { order: 2, link: true, pts: [[...a, s, l.flow[0] * 1e6], [...b, s, l.flow[1] * 1e6]] }; });
-  return { own: true, lines, links: tied(links, lines), cells: loose(PL.lob.cells.map(cx)) };
+  const L = field().lob[0], isles = GROUPS().filter(g => L.at.includes(g.c)).map(g => [...g.at, 92 * g.s]);
+  const given = PL.lob.cells.map(c => { const z = c[1] * 1e6; return [c[0] * 1e6, abs(z) < 20 ? z : (z < 0 ? -1 : 1) * (37.8 + 0.35 * (abs(z) - 39)), c[2]]; }).filter((c, i) => !i || hypot(c[0], c[1]) < 56);
+  const W = weave({ m: L.m, out: L.out, isles, seed: 1, vein: VEIN * L.vein, given }); return { own: true, L, W, cells: W.cells };
 });
 const srcs = new Map();
 export const srcNet = kind => {
-  if (srcs.has(kind)) return srcs.get(kind); const i = SRC[kind];
-  const n = net(P0(), i), cx = p => [p[0] - FOCUS_X, p[1]], seeds = PL.lob.seeds.map(p => [p[0] * 1e6, p[1] * 1e6]), out = cellOf(seeds, i, 3600).map(p => [p[0], p[1]]), own = { m: seeds[i], vein: 1, out, wide: wideOf(out) };   // (as PL has it: field() moves some)
-  const lines = n.lines.map((l, k) => ({ order: l.order, into: l.into, pts: l.pts.map(p => [...cx(p), wide(p[2], k, l.order), p[2]]) })), links = n.links.map(l => ({ order: 2, link: true, pts: [[...cx(l.a), l.half, l.flow[0]], [...cx(l.b), l.half, l.flow[1]]] }));
-  const r = { L: own, lines, links: tied(links, lines), cells: loose(n.cells.map(cx)) }; srcs.set(kind, r); return r;
+  if (srcs.has(kind)) return srcs.get(kind); const i = SRC[kind], seeds = PL.lob.seeds.map(p => [p[0] * 1e6, p[1] * 1e6]), out = cellOf(seeds, i, 3600).map(p => [p[0], p[1]]), L = { m: seeds[i], vein: 1, out, wide: wideOf(out) };   // (as PL has it: field() moves some)
+  const W = weave({ m: L.m, out, seed: kind + 5, vein: VEIN }), r = { L, W, cells: W.cells }; srcs.set(kind, r); return r;
 };
 // ---- distances -----------------------------------------------------------------------------------------------------------
-// a net as a field: chan(p) -> how far to the nearest channel's edge (minus inside), flow along it, and the same for the trunks
-// and branches alone; cell(p) -> how far to the border with the next cell, which cell, its middle
-const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25; };
-export const ROUND = 1.15;   // (how round a cell's corners are, um)
 // the outline of our own cell (PL.lob.own: the cell's own set makes its wall there), and how far outside it a place lies (minus: inside)
 export const OUT = PL.lob.own.map(p => [p[0] * 1e6, p[1] * 1e6]);
 export function sdOwn(x, z) { let d = 1e9, s = 1; const n = OUT.length; for (let i = 0, j = n - 1; i < n; j = i++) { const a = OUT[i], b = OUT[j], ex = b[0] - a[0], ez = b[1] - a[1], wx = x - a[0], wz = z - a[1], t = min(1, max(0, (wx * ex + wz * ez) / (ex * ex + ez * ez))); d = min(d, (wx - ex * t) ** 2 + (wz - ez * t) ** 2); const c = z >= a[1], e = z < b[1], f = ex * wz > ez * wx; if ((c && e && f) || (!c && !e && !f)) s = -s; } return s * sqrt(d); }
 // (how deep inside our own cell a place lies, its corners rounded off: its cushion has no creases)
 const softOwn = (x, z) => { let s = 0; for (let i = 0, n = OUT.length; i < n; i++) { const a = OUT[i], b = OUT[(i + 1) % n], ex = b[0] - a[0], ez = b[1] - a[1], l = hypot(ex, ez); if (l > 0.05) s += Math.exp(-max(0, abs((x - a[0]) * ez - (z - a[1]) * ex) / l) / 2.2) * min(1, l / 4); } return -2.2 * Math.log(s); };
-export function measure(nets) {
-  const G = new Map(), C = new Map(), B = 40, id = (x, z) => floor(x / B) * 8192 + floor(z / B), push = (M, k, v) => { const l = M.get(k); if (l) l.push(v); else M.set(k, [v]); }, cells = [], list = Array.isArray(nets) ? nets : [nets], own = !!list[0].own;
-  for (const n of list) {
-    for (const l of [...n.lines, ...n.links]) for (let k = 0; k + 1 < l.pts.length; k++) { const a = l.pts[k], b = l.pts[k + 1], s = { a, b, l, o: l.link ? 3 : l.order }, seen = new Set(); for (let q = 0; q <= 4; q++) { const x = a[0] + (b[0] - a[0]) * q / 4, z = a[1] + (b[1] - a[1]) * q / 4; seen.add(id(x, z)); } for (const q of seen) push(G, q, s); }
-    for (const c of n.cells) { cells.push(c); push(C, id(...c), cells.length - 1); }
-  }
-  // (nothing in a tissue is ruled: borders and banks waver by a thousandth of a millimetre, not beside our own cell, whose outline is given)
-  const wob = (x, z) => { const k = 0.9 * smooth(15, 34, hypot(x, z)); return [x + k * (sin(z / 4.3 + 2 * sin(x / 17.3)) * 0.3 + sin(z / 9.7 + x / 23 + 2 * sin(x / 31))), z + k * (sin(x / 4.7 + 2 * sin(z / 16.1)) * 0.3 + sin(x / 10.3 - z / 21 + 2 * sin(z / 37)))]; };
-  const own1 = [], own2 = [], chan = (x, z) => {
-    [x, z] = wob(x, z);
-    let m = 60, f = 0, best = 1e9; own1.length = own2.length = 0; const i = floor(x / B), j = floor(z / B);
-    for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) for (const s of G.get((i + p) * 8192 + j + q) || []) {
-      const ax = s.a[0], az = s.a[1], ux = s.b[0] - ax, uz = s.b[1] - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1)), e = hypot(x - ax - ux * t, z - az - uz * t) - (s.a[2] + (s.b[2] - s.a[2]) * t);
-      if (e < best) { best = e; f = s.a[3] + (s.b[3] - s.a[3]) * t; } const j = own1.indexOf(s.l); if (j < 0) { own1.push(s.l); own2.push(e); } else if (e < own2[j]) own2[j] = e; if (s.o < 2) m = min(m, e + 7 * s.o);
-    }
-    let d = 60; for (const e of own2) d = smin(d, e, 2.5);   // (rounded where two channels meet, not where two pieces of one do: that made ropes of them)
-    return { d: min(d, 60), m, f };
-  };
-  const near = (x, z) => { const i = floor(x / B), j = floor(z / B), N = []; for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) for (const k of C.get((i + p) * 8192 + j + q) || []) N.push(k); return N; };
-  const cell = (x, z) => {
-    const x0 = x, z0 = z; [x, z] = wob(x, z);
-    let a = 1e9, w = -1; const N = near(x, z);
-    for (const k of N) { const d = (cells[k][0] - x) ** 2 + (cells[k][1] - z) ** 2; if (d < a) { a = d; w = k; } }
-    if (own) { const s = sdOwn(x0, z0); if (s < 0) return { e: -s, w: 0, o: -1, r: sqrt(a) }; if (w === 0) { a = 1e9; w = -1; for (const k of N) if (k) { const d = (cells[k][0] - x) ** 2 + (cells[k][1] - z) ** 2; if (d < a) { a = d; w = k; } } } }
-    let e = 30, o = -1; if (w >= 0) for (const k of N) if (k !== w && !(own && !k)) { const l = lens(cells[k], cells[w]), g = ((cells[k][0] - x) ** 2 + (cells[k][1] - z) ** 2 - a) / (2 * l || 1); if (g < e) { e = g; o = k; } }
-    if (own && w > 0) { const s = sdOwn(x0, z0); if (s < e) { e = s; o = 0; } }
-    return { e, w, o, r: sqrt(a) };
-  };
-  // how deep inside cell w a place lies: 0 on its edge, its corners rounded, the channels' banks cut in; a gap of `gap` to the next cell
-  const inside = (w, x0, z0, gap = 0.07) => {
-    if (own && !w) return max(softOwn(x0, z0), min(-sdOwn(x0, z0), 0.8)); const [x, z] = wob(x0, z0), c = cells[w], a = (c[0] - x) ** 2 + (c[1] - z) ** 2, i = floor(c[0] / B), j = floor(c[1] / B); let s = Math.exp(-min(30, chan(x0, z0).d + 0.5) / ROUND);
-    for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) for (const k of C.get((i + p) * 8192 + j + q) || []) { if (k === w || (own && !k)) continue; const l = lens(cells[k], c); if (l > 62) continue; s += Math.exp(-(((cells[k][0] - x) ** 2 + (cells[k][1] - z) ** 2 - a) / (2 * l) - gap) / ROUND); }
-    if (own) { const q = sdOwn(x0, z0); if (q < 12) s += Math.exp(-(q - 0.16) / 0.35); } return -ROUND * Math.log(s);
-  };
-  return { chan, cell, cells, inside };
+// a net as a field: cell(x, z) -> { w (which cell), q (how deep inside it; minus: out in the blood), d (to the nearest channel's edge; minus: inside one), o }; inside(w, x, z) -> how deep inside cell w;
+// chan(x, z) -> { d }; lift(w, x, z) -> how much lower than the plane cell w's top lies there: no plate of a cut or torn face is as high as the next, nor level, and none of its cells quite as the plate
+const hsh = (i, k) => { const s = sin(i * 127.1 + k * 311.7) * 43758.5453; return s - floor(s); }, n5 = wander(505), n6 = wander(606);
+export function measure(n) {
+  const F = fabric(n.W, { own: n.own ? sdOwn : null }), cells = n.cells, inside = (w, x, z) => (n.own && !w ? max(softOwn(x, z), min(-sdOwn(x, z), 0.8)) : F.inside(w, x, z).q);
+  const lift = (w, x, z) => { if (n.own && !w) return 0; const k = n.own ? smooth(26, 95, hypot(x, z)) : 1; return k * (4.6 * hsh(cells[w][2], 3) ** 1.4 + 1.3 * (1 + n5(x / 44, z / 44))) + (0.5 + 0.5 * k) * 1.1 * hsh(w, 31); };
+  // (a cell's face is no plane: broad low lumps, by what lies under its skin)
+  const lump = (x, z) => 0.55 * n6(x / 7.5, z / 7.5) + 0.2 * n5(x / 2.9 + 7, z / 2.9);
+  return { chan: (x, z) => ({ d: F.cell(x, z).d }), cell: F.cell, cells, inside, lift, lump };
 }
 // how deep under the cut face a cell's top lies `q` um inside its edge: a flat face, a sloping one round it, BEVEL wide, and a small round edge: a body packed among others, no cushion
-export const SLANT = 0.17, BEVEL = 5.5, SHOULDER = 1.25, TOP = 0.5, DEEP = 8.6;
+export const SLANT = 0.17, BEVEL = 5.5, SHOULDER = 1.25, TOP = 0.5, DEEP = 13, FOOT = 22;   // (DEEP: how deep a painted channel is; FOOT: how far a solid cell's sides go down)
 export const rise = q => { q = max(0, q); const k = q < SHOULDER ? 1 - sqrt(max(0, 1 - (1 - q / SHOULDER) ** 2)) : 0, b = BEVEL - q; return TOP + SLANT * 0.5 * (b + sqrt(b * b + 0.8)) + SHOULDER * k; };
 // the corners with a group of vessels: [{ at, c (the corner's number), s (the size, 1: a tenth of a millimetre), turn, st (how far drawn out one way),
 // kind (which of the four sets of vessels) }]. Such an island has three arms, along the borders that meet there

@@ -350,7 +350,6 @@ ${SCAN}
     ct.projectionMatrix.makePerspective(-PN.hw * n / L / m, PN.hw * n / L / m, (PN.at[1] + PN.top) * n / L / m, (PN.at[1] + PN.foot) * n / L / m, ct.near, ct.far); ct.projectionMatrixInverse.copy(ct.projectionMatrix).invert();
     D3.u.uFarD.value = ct.far / (ct.far - ct.near); D3.u.uNearD.value = ct.near * D3.u.uFarD.value;
     if (DIVE.bg) DIVE.bg.visible = false;
-    root.traverse(o => { if (o.name === 'lob.vault') o.visible = false; });   // (the backdrop's stand-in, Z -2.2 to -4.32: drawn at the far end of all, whatever that is; it covers nothing)
     const cl = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
     const inside = (x, y) => !PN.line || PN.line.every((a, i) => { const b = PN.line[(i + 1) % PN.line.length]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) <= 0; });   // (the ladder's block is no rectangle)
     const count = () => { renderer.setRenderTarget(rt3); renderer.clear(); renderer.render(scene, ct); renderer.readRenderTargetPixels(rt3, 0, 0, tw, th, bt); let k = 0, mx = 0, my = 0; for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (bt[4 * (y * tw + x) + 3] > 25 && inside((x + .5) / tw, (y + .5) / th)) { k++; mx += x + .5; my += y + .5; } return [k, mx / k / tw, 1 - my / k / th]; };

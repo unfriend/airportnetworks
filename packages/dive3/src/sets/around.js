@@ -9,7 +9,7 @@
 //   Closed, a shell takes the backdrop's place, and its cost. AR: none of it. Your room is what lies behind.
 // A pure function of Z (and of uT: things stir). AROUND.make builds it in slices; AROUND.apply goes last in diveApply.
 const AROUND = (() => {
-  const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, E = [0, .7 / .36, 1.2 / .36], EL = Math.hypot(...E), D2R = Math.PI / 180, FROM = -4.32, DUSK = .5, CYTO = [-5.50, -5.66];   // (DUSK: how much of the lobules' light still comes down when the first wall comes in; CYTO: the cell's inside comes, softly, behind our cell's skin, and has closed there)
+  const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, E = [0, .7 / .36, 1.2 / .36], EL = Math.hypot(...E), D2R = Math.PI / 180, FROM = -4.32, CYTO = [-5.50, -5.66];   // (CYTO: the cell's inside comes, softly, behind our cell's skin, and has closed there)
   // The looks. map: which picture; f: how fine the wall is parted (10 f f + 2 patches); wide: one picture's width in metres (its windows are that much of the wall; tile: at the most so many times as wide);
   // or isles: windows on single clumps [x, y, r, layer]; hues: how it is coloured at 0, a half and 1, as it shows in full light; own: 1 the picture's own colours, 0 a patch has one;
   // light: what comes from all round, what from the key; air: how much of the air's colour lies over it, and over what lies low; jit: how much nearer or further a patch may stand;
@@ -19,7 +19,7 @@ const AROUND = (() => {
   const CLUMPS = [[.285, .235, .205, 0], [.7246, .5117, .205, 0], [.2227, .5928, .211, 0], [.8379, .7314, .142, 0], [.501, .7822, .185, 0], [.1611, .8623, .148, 0], [.1914, .1826, .18, 1], [.3906, .3789, .117, 1]];
   const NETS = [[.5293, .1279, .154, 1], [.627, .3232, .123, 1], [.8633, .3945, .109, 1], [.123, .4463, .111, 1], [.5918, .4951, .098, 1], [.8066, .2246, .131, 1], [.1914, .1826, .18, 1]];
   const LOOK = {
-    liver: { map: 'around.liver', plan: 'around.tissue', hues: ['#d02a22', '#dc7d72', '#9c3e74'], own: 1, dusk: '#561d20', light: [.48, .70], air: [.18, .12, .26, .18], jit: .16, sharp: 6, reach: .08, rise: [.66, .24, -.10, .14], mid: 0 },
+    liver: { map: 'around.liver', plan: 'around.tissue', hues: ['#cc3524', '#d97a68', '#a03a6e'], own: 1, dusk: '#561d20', light: [.54, .74], air: [.16, .12, .26, .18], jit: .16, sharp: 6, reach: .08, rise: [.34, .86, .28, .14], mid: 0 },
     cell: { map: 'around.cell', f: 4, wide: 2.97e-5, tile: 2.1, hues: ['#1f6270', '#4f9f86', '#9a8054'], own: 1, light: [.40, .58], air: [.34, .30, .45, .45], jit: .16, bump: 2.4, sharp: 6, seam: 5, mid: .5 },
     clump: { isles: CLUMPS, f: 5, full: .74, hues: ['#7c74be', '#6b80be', '#8f76b6'], own: 0, light: [.40, .84], air: [.20, .36, .45, .22], jit: .16, bump: 2.4, sharp: 9, seam: 5, mid: .5 },
     net: { isles: NETS, f: 5, full: .80, hues: ['#5f6eac', '#537db0', '#756ba8'], own: 0, light: [.38, .56], air: [.42, .32, .40, .32], jit: .18, bump: 2.4, sharp: 9, seam: 5, mid: .4 },
@@ -35,7 +35,7 @@ const AROUND = (() => {
   const VERT = `
 attribute vec4 aC0, aC1, aC2, aT0, aT1, aT2; attribute vec3 aW;
 uniform highp vec4 uShell, uOut, uHole, uDusk, uAirs, uLip;
-uniform highp vec3 uKeep, uLight; uniform highp float uGlow;${LOB_GLOW}
+uniform highp vec3 uKeep, uLight;
 varying vec4 vA, vB, vC; varying vec3 vUp, vHue, vDeep, vOff, vAir, vDir, vRoll; varying vec3 vLit;
 uniform highp vec4 uCut2, uSide, uRise; uniform highp float uReach; varying vec3 vPair;
 // a patch: c its middle and its turn off the light's own way, t its window (u, v, layer + a number of its own, scale)
@@ -58,8 +58,7 @@ void main() {
   // the light stands inside, on the key's side: what a surface has of it that looks at you, and what more or less as it leans to it
   vec3 l = normalize(uKey * 0.6 - dir) * (0.95 - 0.5 * dot(uKey, dir)); float lz = -dot(l, dir), ly = length(l + dir * lz) * uLight.y; vLit.xy = vec2(uLight.x + uLight.y * lz - ly, 2.0 * ly);
   vec3 p = position * uShell.x, e = p - uSeat; float d = length(e); e /= d; 
-  // (uGlow: the light that has come down through the lobules till now, sets/lobule.js, LOB_VAULT: the first wall comes out of it, corner by corner as it hung there)
-  vec3 lg = vec3(0.0); if (uGlow > 0.0) { float b0 = dot(uSeat, e); lg = uGlow * lobGlow(normalize(uSeat + e * (sqrt(b0 * b0 + 144.0 - dot(uSeat, uSeat)) - b0) - vec3(0.0, uPlane, 0.0))); } vAir = d3Curve(mix(d3Far(e), uDusk.rgb, uDusk.w) + lg);
+  vAir = d3Curve(mix(d3Far(e), uDusk.rgb, uDusk.w));
   // (the opening: how its lip lies to the light; how much air lies over it)
   float ho = dot(dir, uHole.xyz); vLit.z = 0.22 * dot(normalize(dir - uHole.xyz * ho + vec3(1e-4)), uKey); vRoll = mix(uLip.rgb, vAir, uLight.z + 0.4 * uOut.y * smoothstep(uOut.z, uOut.w, dir.y));
   // (it lies before ground that has gone over into the air, but behind whatever is nearer than that. 900: where it truly is, for film-page.js's ruler)
@@ -154,7 +153,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
       const L = LOOK[look], fam = HOLES.findIndex(q => q.of.includes(look)), tile = L.wide ? Math.min(L.tile, Math.max(.75, L.wide / (13 * Math.pow(10, z) / 2))) : 0, geo = yield* wall(L, tile), map = L.map ? maps[L.map] || (maps[L.map] = relief(L.map)) : grain(); yield;
       // (its three colours lie on a curve: a + (b + c t) t)
       const [a, b, c] = L.hues.map(lin), B = a.map((x, k) => 4 * b[k] - 3 * x - c[k]), C = a.map((x, k) => 2 * x - 4 * b[k] + 2 * c[k]);
-      const u = { uMap: { value: map }, uShell: v4(), uGlow: { value: 0 }, uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uBrim: { value: 0 }, uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v3([L.mid, -9, L.bump]), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, L.seam], L.sharp) };
+      const u = { uMap: { value: map }, uShell: v4(), uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uBrim: { value: 0 }, uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v3([L.mid, -9, L.bump]), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, L.seam], L.sharp) };
       const of = lip => D3.mat('soft', { geo, uniforms: u, vert: VERT, frag: FRAG(lip) }), plain = of(false), lip = look === HOLES[fam].of[HOLES[fam].of.length - 1] && HOLES[fam].sink ? of(true) : null;
       // (how its things meet; the liver's by the model's own numbers, which laid them)
       const N = L.plan ? FORMS.anchor(L.plan + '.look') : { bump: L.bump, slope: L.seam, hold: 0 }; if (L.plan) { u.uKeep.value.z = N.bump; u.uCut2.value.z = 0; } else u.uCut2.value.z = 1.45;
@@ -169,7 +168,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
   const far = (s, Z) => SHUT * Math.pow(10, s.z - Z), cut = r => (r < MID[0] ? mix(1.02, TALL, up(R0, MID[0], r)) : r < SHUT ? mix(TALL, -.02, up(MID[1], SHUT, r)) : -1);
   // the liver's air (linear): how much of it stands in for the medium's round our cell. The first wall wears it, and what stands before that wall goes over into the same (sets/cells.js), or
   // the far cells would be dark slabs before a red wall
-  const RED = lin(LOOK.liver.dusk).map(D3.uncurve), dusk = Z => .65 * up(FROM, FROM - .25, Z);
+  const RED = lin(LOOK.liver.dusk).map(D3.uncurve), cleft = () => DIVE.xr && !DIVE.ar, dusk = Z => .65 * (cleft() ? up(-2.1, -2.6, Z) : up(FROM, FROM - .25, Z));   // (round you the lobules' own far end lies in it already, sets/lobule.js)
   function apply(Z) {
     if (!made) return; const on = Z < FROM && !DIVE.ar; group.visible = on; if (!on) return; let round = false;
     const dark = up(-6.82, -6.98, Z) * up(-7.34, -7.12, Z);   // (the nucleus's own ground goes into the dark there, sets/nucleus.js: what stands low behind it goes with it)
@@ -181,7 +180,8 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
         if (s.fam !== f) return; const r = far(s, Z), soft = SHUTS[s.look], v = s.m.visible = live && i >= shut && (soft ? Z < soft[0] : r > R0 * 1.03); if (!v) return; const u = s.u, near = up(30, 9, r), a = u.uAirs.value, away = open ? up(H.z[0] + .1, H.z[1] - .1, Z) : 0, q = open || seen;
         a.x = s.L.air[0] + s.L.air[3] * (.5 - near) + H.sink * away + .12 * up(-6.6, -6.9, Z) * up(-7.7, -7.3, Z); u.uShell.value.set(r, open ? -1 : cut(r), 1, ruler ? 1e3 : mix(12.6, 31, up(-6.5, -7.6, Z)));
         // (the liver: one wall, that comes a little slowly out of the lobules' light, and stands behind our cell's skin when that goes far off)
-        if (s.look === 'liver') { const come = up(FROM, FROM - .25, Z); a.x += 1.3 * (1 - come) + out; u.uShell.value.z = mix(1, .86, come); if (!ruler) u.uShell.value.w = mix(12.6, 45, up(-5.2, -5.36, Z)); u.uDusk.value.w = dusk(Z); u.uGlow.value = DIVE.xr ? DUSK * (1 - up(FROM, FROM - .26, Z)) : 0; } else u.uShell.value.z = .86;
+        if (s.look === 'liver') { const come = cleft() ? 1 : up(FROM, FROM - .25, Z);   // (it stands there whole behind the lobules overhead, lob.roof, when those give way: 18 units off, past where they come down to the ground)
+          a.x += 1.3 * (1 - come) + out; u.uShell.value.z = mix(1, .86, come); if (!ruler) u.uShell.value.w = cleft() && Z > -4.6 ? mix(18, 12.6, up(-4.46, -4.6, Z)) : mix(12.6, 45, up(-5.2, -5.36, Z)); u.uDusk.value.w = dusk(Z); } else u.uShell.value.z = .86;
         if (soft) { const k = (Z - soft[0]) / (soft[1] - soft[0]); u.uKeep.value.x = 2; u.uCut2.value.w = k < 1 ? 1.2 : s.L.sharp; if (k < 1) u.uShell.value.y = 1.42 - 1.9 * k; if (!ruler) u.uShell.value.w = Z > CELL_WIN.to() ? 45 : 12.6; }   // (what stands high a little before what lies low)
         s.plain.depthWrite = ruler && u.uShell.value.y < 0; u.uOut.value.set(open ? 1 : seen ? -1 : 0, .30 + H.sink * away + .6 * dark, .20 + .25 * dark, -.04 + .1 * dark); u.uLight.value.z = .06 + .9 * up(.42, .92, away);
         u.uBrim.value = open ? Math.cos(turn(H)) : 0; u.uLip.value.w = open ? 1 / (u.uBrim.value - Math.cos(turn(H) + H.wide * Math.min(1, .25 + turn(H) / .9))) : 1; s.m.material = open && s.lip ? s.lip : s.plain; u.uHole.value.set(...(q ? q.axis : [0, 1, 0]), q ? turn(q) : 0);
@@ -192,5 +192,5 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
     if (DIVE.xr) { beads.at(Z); beads.q.scale.setScalar(1 / dnaUnit(Z)); } else beads.q.visible = false;
   }
   function counts() { const o = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0 }; if (made && group.visible) for (const s of made) if (s.m.visible) { o.draws++; if (s.u.uShell.value.y > 0 || s.m.material === s.lip) o.glass++; o.tris += s.m.geometry.attributes.position.count / 3; } if (made && group.visible && beads.q.visible) { o.draws++; o.tris += 2 * beads.q.geometry.instanceCount; } return o; }
-  return { FROM, DUSK, CYTO, RED, dusk, files: ['around'], build, make, apply, counts, LOOK, SHELLS, HOLES, set ruler(v) { ruler = v; }, get chain() { return beads; }, get shells() { return made || []; }, get drawn() { return group && group.visible ? group.children.filter(o => o.visible) : []; }, get group() { return group; }, get mats() { return made ? [...made.flatMap(s => [s.plain, s.lip].filter(Boolean)), beads.q.material] : []; } };
+  return { FROM, CYTO, RED, dusk, files: ['around'], build, make, apply, counts, LOOK, SHELLS, HOLES, set ruler(v) { ruler = v; }, get chain() { return beads; }, get shells() { return made || []; }, get drawn() { return group && group.visible ? group.children.filter(o => o.visible) : []; }, get group() { return group; }, get mats() { return made ? [...made.flatMap(s => [s.plain, s.lip].filter(Boolean)), beads.q.material] : []; } };
 })();
