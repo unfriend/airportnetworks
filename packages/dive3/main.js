@@ -4205,336 +4205,6 @@ void main() {
 return LENS;
 })();
 
-// The stand-in levels' own tools (the spine's builder's; no other set needs them): plain bodies made at load, in the file
-// format's arrays, drawn through D3.mat, each part shown, born and morphed by its width on screen as the contract asks.
-// src/build.mjs pastes this file only while a set still calls stStand or stParts; it goes with the last stand-in.
-
-// ------------------------------------------------------------------------------------------------- a mesh --
-const stS16 = x => Math.max(-32767, Math.min(32767, Math.round(x * 32767)));
-function stOct(n) {   // a normal as two 16-bit numbers (octahedral), never adding up to exactly 32767 (the format's rule)
-  const l = Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]) || 1, s = v => (v < 0 ? -1 : 1);
-  let x = n[0] / l, y = n[1] / l;
-  if (n[2] < 0) [x, y] = [(1 - Math.abs(y)) * s(x), (1 - Math.abs(x)) * s(y)];
-  const o = [stS16(x), stS16(y)];
-  if (Math.abs(o[0]) + Math.abs(o[1]) === 32767) o[0] += o[0] > 0 ? -1 : 1;
-  return o;
-}
-const stUnit = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-const stCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const stDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-// the byte that says a tube's axis t about the normal n (the format's one frame for the tangent)
-function stTan(n, t) {
-  const s = n[2] < 0 ? -1 : 1, k = -1 / (s + n[2]), m = n[0] * n[1] * k;
-  const a = Math.atan2(stDot(t, [m, s + n[1] * n[1] * k, -n[1]]), stDot(t, [1 + s * n[0] * n[0] * k, s * m, -s * n[0]]));
-  return Math.round(((a / (2 * Math.PI)) % 1 + 1) % 1 * 256) & 255;
-}
-// a generator run to its end at once
-const stAll = g => { let r; do r = g.next(); while (!r.done); return r.value; };
-// a mesh in the making. o of each shape: { col (linear rgb), ao, rough, cut ([this surface's signed radius, the solid's
-// other], model units), thick (model units), part }
-class StMesh {
-  constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.k = []; this.f = []; this.i = []; }
-  v(p, n, o = {}) {
-    this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]);
-    const c = o.col || [.5, .5, .5]; this.c.push(c[0], c[1], c[2], o.rough === undefined ? .6 : o.rough);
-    this.b.push(o.ao === undefined ? 1 : o.ao, 1, o.thick || 0, o.axis ? stTan(n, o.axis) : 0); this.k.push(o.cut ? o.cut[0] : 0, o.cut ? o.cut[1] : 0); this.f.push(o.part || 0);
-    return this.p.length / 3 - 1;
-  }
-  t(a, b, c) {   // (turned to face the way its normals do)
-    const P = this.p, N = this.n, q = i => [P[3 * i], P[3 * i + 1], P[3 * i + 2]], A = q(a), B = q(b), C = q(c);
-    const f = stCross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C[0] - A[0], C[1] - A[1], C[2] - A[2]]);
-    const d = f[0] * (N[3 * a] + N[3 * b] + N[3 * c]) + f[1] * (N[3 * a + 1] + N[3 * b + 1] + N[3 * c + 1]) + f[2] * (N[3 * a + 2] + N[3 * b + 2] + N[3 * c + 2]);
-    if (d < 0) this.i.push(a, c, b); else this.i.push(a, b, c);
-  }
-  // rows of a ring each, joined: at(j, i) gives [p, n, o]; closed round
-  rings(rows, sides, at, open = false) { return stAll(this.ringing(rows, sides, at, open)); }
-  // (the same a few rows at a time, for a load step: yield* m.ringing(..); geoing() is geo's)
-  *ringing(rows, sides, at, open = false) {
-    const id = [], w = open ? sides + 1 : sides;
-    for (let j = 0; j < rows; j++) { if (j % 2) yield; for (let i = 0; i < w; i++) id.push(this.v(...at(j, i))); }
-    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < sides; i++) { if (!i && j % 4 === 3) yield; const a = j * w + i, b = j * w + (i + 1) % w, c = a + w, d = b + w; this.t(id[a], id[b], id[d]); this.t(id[a], id[d], id[c]); }
-    return this;
-  }
-  // an ellipsoid, r a number or [x, y, z]; turn: v => v (a rotation)
-  ball(...a) { return stAll(this.balling(...a)); }
-  *balling(c, r, rows, sides, o = {}, turn = v => v) {
-    const R = Array.isArray(r) ? r : [r, r, r], u = Array.isArray(r) ? null : r, s = o.inside ? -1 : 1;
-    return yield* this.ringing(rows + 1, sides, (j, i) => {
-      const a = Math.PI * j / rows, b = 2 * Math.PI * i / sides, d = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
-      const q = turn([d[0] * R[0], d[1] * R[1], d[2] * R[2]]), n = turn(stUnit([d[0] / R[0], d[1] / R[1], d[2] / R[2]]));
-      return [[c[0] + q[0], c[1] + q[1], c[2] + q[2]], n.map(x => x * s), Object.assign({ cut: u ? [u * s, 0] : undefined }, o, typeof o.col === 'function' ? { col: o.col(d) } : null)];
-    });
-  }
-  // a tube along points (closed by round ends), r a number or a function of the place along it (0..1)
-  tube(pts, r, sides, o = {}) {
-    const n = pts.length, R = typeof r === 'function' ? r : () => r, T = pts.map((_, i) => stUnit([0, 1, 2].map(k => pts[Math.min(n - 1, i + 1)][k] - pts[Math.max(0, i - 1)][k])));
-    let U = stUnit(stCross(T[0], Math.abs(T[0][1]) < .9 ? [0, 1, 0] : [1, 0, 0]));
-    const rows = [], cap = 3;
-    for (let i = 0; i < n; i++) {
-      U = stUnit([0, 1, 2].map(k => U[k] - T[i][k] * stDot(U, T[i])));
-      const V = stCross(T[i], U), q = R(n > 1 ? i / (n - 1) : 0), row = (off, k, along) => rows.push({ c: [0, 1, 2].map(j => pts[i][j] + T[i][j] * off * q), U, V, T: T[i], q: q * k, k, along });
-      if (i === 0) for (let j = 0; j < cap; j++) { const a = Math.PI / 2 * j / cap; row(-Math.cos(a), Math.max(1e-3, Math.sin(a)), -Math.cos(a)); }
-      row(0, 1, 0);
-      if (i === n - 1) for (let j = cap - 1; j >= 0; j--) { const a = Math.PI / 2 * j / cap; row(Math.cos(a), Math.max(1e-3, Math.sin(a)), Math.cos(a)); }
-    }
-    return this.rings(rows.length, sides, (j, i) => {
-      const w = rows[j], a = 2 * Math.PI * i / sides, d = [0, 1, 2].map(k => w.U[k] * Math.cos(a) + w.V[k] * Math.sin(a)), x = Math.sqrt(Math.max(0, 1 - w.along * w.along));
-      return [[0, 1, 2].map(k => w.c[k] + d[k] * w.q), stUnit([0, 1, 2].map(k => d[k] * x + w.T[k] * w.along)), Object.assign({ cut: [w.q || 1e-6, 0], axis: w.T }, o, typeof o.col === 'function' ? { col: o.col(j / (rows.length - 1)) } : null)];
-    });
-  }
-  // a flat many-sided face with sides: outline [[x, z]...] from y0 to y1; hole: a smaller outline of as many corners
-  prism(out, y0, y1, o = {}, hole = null, bottom = false) {
-    const n = out.length, up = [0, 1, 0], mid = out.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), side = o.side ? Object.assign({}, o, o.side) : o;
-    const face = (y, nn) => {
-      if (hole) for (let i = 0; i < n; i++) { const j = (i + 1) % n, q = [out[i], out[j], hole[j], hole[i]].map(p => this.v([p[0], y, p[1]], nn, o)); this.t(q[0], q[1], q[2]); this.t(q[0], q[2], q[3]); }
-      else { const c = this.v([mid[0], y, mid[1]], nn, o), q = out.map(p => this.v([p[0], y, p[1]], nn, o)); for (let i = 0; i < n; i++) this.t(c, q[i], q[(i + 1) % n]); }
-    };
-    const wall = (L, s) => { for (let i = 0; i < n; i++) { const a = L[i], b = L[(i + 1) % n], e = [b[0] - a[0], b[1] - a[1]]; let nn = stUnit([e[1], 0, -e[0]]); const m = [(a[0] + b[0]) / 2 - mid[0], (a[1] + b[1]) / 2 - mid[1]]; if ((nn[0] * m[0] + nn[2] * m[1]) * s < 0) nn = nn.map(x => -x); const q = [[a, y0], [b, y0], [b, y1], [a, y1]].map(([p, y]) => this.v([p[0], y, p[1]], nn, side)); this.t(q[0], q[1], q[2]); this.t(q[0], q[2], q[3]); } };
-    face(y1, up); if (bottom) face(y0, [0, -1, 0]); wall(out, 1); if (hole) wall(hole, -1);
-    return this;
-  }
-  // the file format's arrays, the places as f32 (a box of 0 and 1), as FORMS.geo gives them
-  geo() { return stAll(this.geoing()); }
-  *geoing() {
-    const n = this.p.length / 3, g = new THREE.BufferGeometry(), A = (name, a, k, norm) => g.setAttribute(name, new THREE.BufferAttribute(a, k, norm));
-    let tm = 0; for (let i = 0; i < n; i++) tm = Math.max(tm, this.b[4 * i + 2]); tm = tm || 1; yield;
-    // (aCut is a share of the box's longest side, and the box here is 1: a cut radius over 1 does not fit, so the box grows)
-    let mx = 1; for (let i = 0; i < 2 * n; i++) mx = Math.max(mx, Math.abs(this.k[i]) * 1.001); yield;
-    const pos = new Float32Array(3 * n), nrm = new Int16Array(2 * n), col = new Uint8Array(4 * n), bake = new Uint8Array(4 * n), kind = new Uint8Array(4 * n), uv = new Uint16Array(2 * n), cut = new Int16Array(2 * n);
-    const by = x => Math.max(0, Math.min(255, Math.round(x * 255)));
-    for (let i = 0; i < n; i++) {
-      if (i % 256 === 255) yield;
-      for (let k = 0; k < 3; k++) { pos[3 * i + k] = this.p[3 * i + k] / mx; col[4 * i + k] = by(Math.sqrt(Math.max(0, this.c[4 * i + k]))); }
-      col[4 * i + 3] = by(this.c[4 * i + 3]);
-      nrm.set(stOct([this.n[3 * i], this.n[3 * i + 1], this.n[3 * i + 2]]), 2 * i);
-      bake[4 * i] = by(this.b[4 * i]); bake[4 * i + 1] = 255; bake[4 * i + 2] = by(this.b[4 * i + 2] / tm); bake[4 * i + 3] = this.b[4 * i + 3];
-      kind[4 * i] = this.f[i]; cut[2 * i] = stS16(this.k[2 * i] / mx); cut[2 * i + 1] = stS16(this.k[2 * i + 1] / mx);
-    }
-    A('position', pos, 3, false); A('aN', nrm, 2, true); A('aCol', col, 4, true); A('aBake', bake, 4, true); A('aKind', kind, 4, true); A('aUv', uv, 2, true); A('aCut', cut, 2, true);
-    g.setIndex(n > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.i), 1) : new THREE.BufferAttribute(new Uint16Array(this.i), 1));
-    g.userData = { box: [[0, 0, 0], [mx, mx, mx]], thickMax: tm, tris: this.i.length / 3 };
-    return g;
-  }
-}
-// copies of a mesh: list of { p, s, q ([x, y, z, w]), tint (0..1 rgb as painted), win ([Z in, Z out]) }, in leaving order
-const stCrowd = (g, list) => stAll(stCrowding(g, list));
-function* stCrowding(g, list) {
-  const L = list.slice().sort((a, b) => (a.win ? a.win[1] : -99) - (b.win ? b.win[1] : -99)), n = L.length, i = new THREE.InstancedBufferGeometry();
-  const pos = new Float32Array(4 * n), quat = new Int16Array(4 * n), tint = new Uint8Array(4 * n), win = new Float32Array(2 * n);
-  yield; for (let j = 0; j < n; j++) {
-    const c = L[j]; if (j % 128 === 127) yield;
-    pos.set([c.p[0], c.p[1], c.p[2], c.s === undefined ? 1 : c.s], 4 * j); quat.set((c.q || [0, 0, 0, 1]).map(stS16), 4 * j);
-    tint.set((c.tint || [1, 1, 1]).map(x => Math.round(Math.max(0, Math.min(1, x)) * 255)).concat(255), 4 * j); win.set(c.win || [99, -99], 2 * j);
-  }
-  i.index = g.index; for (const k in g.attributes) i.setAttribute(k, g.attributes[k]);
-  i.setAttribute('iPos', new THREE.InstancedBufferAttribute(pos, 4)); i.setAttribute('iQuat', new THREE.InstancedBufferAttribute(quat, 4, true));
-  i.setAttribute('iTint', new THREE.InstancedBufferAttribute(tint, 4, true)); i.setAttribute('iWin', new THREE.InstancedBufferAttribute(win, 2));
-  i.userData = Object.assign({}, g.userData, { n, win }); i.instanceCount = n;
-  return i;
-}
-const stYaw = a => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
-const stLerp = (a, b, f) => a.map((x, i) => x + (b[i] - x) * f), stSm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// a number 0..1 from a place (smooth, two octaves), for fields and marks on the land: nothing random
-const stHash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-function stNoise(x, y) {
-  const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
-  return (stHash(i, j) * (1 - u) + stHash(i + 1, j) * u) * (1 - v) + (stHash(i, j + 1) * (1 - u) + stHash(i + 1, j + 1) * u) * v;
-}
-
-// ------------------------------------------------------------------------------------------------ the parts --
-// A level's parts, each one draw: { name, size (its width, level units; none: a ground, never small), at (its middle from
-// the focus, level units), levels: [{ px, geo }] (finest first; px: from that width on), mat(level, geo) (a D3 material),
-// from, to (Z: drawn for from >= Z > to), born (false: whole at once), min (px it starts at, 8 unless said), set(Z, uniforms, mesh), tris(Z) (where it draws a
-// part of itself), share, over (test H's) }.
-// What shows is a function of Z and the seat alone. Returns the contract's update, load and counts.
-function stParts(set, L, parts, name = null) {
-  const G = name ? new THREE.Group() : set.group, at = [0, 0, 0];
-  if (name) { G.name = 'd3:' + name; set.group.add(G); }
-  for (const p of parts) {
-    p.meshes = p.levels.map((l, i) => {
-      const o = new THREE.Mesh(l.geo, l.mat || p.mat(i, l.geo));   // (l.mat: made in a step before, stStand)
-      o.name = p.name; o.frustumCulled = false; o.visible = false; o.renderOrder = p.order || 0;
-      G.add(o); set.mats.push(o.material);
-      return o;
-    });
-    p.size = p.size || Infinity; p.at = p.at || [0, 0, 0];   // (never the scratch one: px() writes it)
-  }
-  const px = (p, Z) => { const s = Math.pow(10, L - Z); at[0] = p.at[0] * s; at[1] = p.at[1] * s; at[2] = p.at[2] * s; return p.size === Infinity ? 1e6 : D3.px(at, p.size * s); };
-  const level = (p, Z, w) => (w < (p.min || 8) || (p.from !== undefined && Z > p.from) || (p.to !== undefined && Z <= p.to) ? -1 : p.levels.findIndex(l => w >= l.px));
-  const cl = x => (x < 0 ? 0 : x > 1 ? 1 : x);
-  // what of a part is drawn: [level, how long it has been there, how long it is over its time] (decades), as D3.melt wants them. A part
-  // that starts or ends at a Z of its own comes and goes the same way as a level does
-  const D8 = (w, px) => Math.log10(w / px), shown = (p, Z, w) => {
-    const k = level(p, Z, w), W = D3.meltW(Z), out = [], n = p.levels.length;
-    if (k < 0) { if (p.to !== undefined && Z <= p.to && p.to - Z < W && w >= (p.min || 8)) { const i = p.levels.findIndex(l => w >= l.px); if (i >= 0) out.push([i, Infinity, p.to - Z]); } return out; }
-    const by = p.size === Infinity ? Infinity : k < n - 1 ? D8(w, p.levels[k].px) : D8(w, p.min || 8), from = p.from === undefined ? Infinity : p.from - Z;
-    out.push([k, Math.min(by, from), -Infinity]); if (k < n - 1 && by < W) out.push([k + 1, from, by]);
-    return out;
-  };
-  const inWin = (g, Z) => { const w = g.userData.win; if (!w) return 1; const z = Z + D3.meltW(Z); let n = g.userData.n; while (n > 0 && w[2 * n - 1] >= z) n--; return n; };
-  return {
-    parts,
-    update(S) {
-      const Z = S.dz;
-      for (const p of parts) {
-        const w = px(p, Z), on = shown(p, Z, w);
-        for (let i = 0; i < p.meshes.length; i++) {
-          const o = p.meshes[i], q = on.find(x => x[0] === i); o.visible = !!q;
-          if (!q) continue;
-          const U = o.material.uniforms; D3.melt(o.material, q[1], q[2], D3.meltW(Z));
-          U.uBorn.value = p.born === false || p.size === Infinity ? 1 : cl(Math.log10(w / 8) / 0.3);
-          if (o.geometry.userData.win) o.geometry.instanceCount = inWin(o.geometry, Z);
-          if (p.leave) U.uGone.value = D3.leave(Z, ...p.leave);   // (its material made with leave: true)
-          if (p.set) p.set(Z, U, o, w);
-        }
-      }
-    },
-    load(Z) {
-      const out = [];
-      for (const p of parts) {
-        const w = px(p, Z), k = level(p, Z, w);
-        if (k < 0) continue;
-        const m = p.meshes[k].material, d = m.userData.d3 || { family: p.family || 'dry' };
-        const sh = typeof p.share === 'function' ? p.share(Z) : p.share !== undefined ? p.share : Math.min(.8, Math.PI / 4 * w * w / (1700 * 1700));
-        out.push({ family: d.family, share: sh, over: p.over || 1, ops: D3.ops(m).f, name: p.name });
-      }
-      return out;
-    },
-    counts(Z) {
-      const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] };
-      for (const p of parts) {
-        const w = px(p, Z), k = level(p, Z, w);
-        const inZ = !((p.from !== undefined && Z > p.from) || (p.to !== undefined && Z <= p.to));
-        if (p.size !== Infinity) c.models.push({ name: (name || set.key) + '.' + p.name, px: w, level: k, levels: p.levels.map(l => ({ tris: l.geo.userData.tris, px: l.px })), here: inZ });
-        for (const [i] of shown(p, Z, w)) {
-          const g = p.meshes[i].geometry, n = g.userData.win ? inWin(g, Z) : 1;
-          if (!n) continue;
-          c.draws++; c.tris += (p.tris ? p.tris(Z) : g.userData.tris) * n;
-          if (p.meshes[i].material.transparent) c.glass += typeof p.share === 'function' ? p.share(Z) : p.share || .5;
-        }
-      }
-      return c;
-    },
-  };
-}
-// the Z a level starts to draw at (diveOn's rule), where its parent leaves it its place
-const stOnAt = key => ZL(DIVE_LKEY[key]) - Math.log10(8 / (2 * DIVE_PX));
-// how far (m) something of `size` metres is from being `px` wide: the Z it is that wide at, at the focus
-const stZAt = (size, px) => Math.log10(2 * size * DIVE_PX / px);
-// metres from the focus in the person's frame P to a level's own, focus at 0 (the content's axes)
-const stP = (p, unit) => diveRotP([p[0] - PL.body.Fo[0], p[1] - PL.body.Fo[1], p[2] - PL.body.Fo[2]]).map(v => v / unit);
-const stAdd = (...L) => ({
-  update(S, t) { for (const l of L) l.update(S, t); },
-  load: Z => L.flatMap(l => l.load(Z)),
-  counts: Z => L.map(l => l.counts(Z)).reduce((a, b) => ({ draws: a.draws + b.draws, tris: a.tris + b.tris, points: a.points + b.points, segs: a.segs + b.segs, glass: a.glass + b.glass, models: (a.models || []).concat(b.models || []) })),
-});
-// a whole stand-in set in the contract's shape: o { files, far, sdf, cover, parts(F, L) -> [the parts, or what stParts or a
-// D3_* call gave] (a generator or not: `yield* stLanding(..)`, `yield* m.geoing()`), labels, drawn, rings() -> [k0, k1] (the land's rings it needs) }
-function stStand(K, key, o) {
-  const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey);
-  let P = null;
-  const F0 = () => set.F || [0, 0, 0];
-  return Object.assign(set, {
-    L, Lkey, child: diveChild(key), files: o.files || [], far: o.far || null, prime: [], labels: o.labels || [], stand: true,
-    *build(K2, F) {
-      if (o.rings) yield* stRowsMade(...o.rings());
-      const parts = yield* diveOf(o.parts(F, L, set)), own = parts.filter(p => p.levels), more = parts.filter(p => p.update);
-      for (const p of own) for (let i = 0; i < p.levels.length; i++) { p.levels[i].mat = p.mat(i, p.levels[i].geo); yield; }
-      P = stAdd(...(own.length ? [stParts(set, L, own)] : []), ...more);
-      set.group.traverse(o => { if (o.geometry) set.prime.push(o.geometry); });
-    },
-    update(S, t) { P.update(S, t); },
-    // (test H's: what lies behind another is not shaded, so a level is at most 1.1 of the view, less what its child covers)
-    load(Z) {
-      if (!P) return [];
-      const l = P.load(Z), sum = l.reduce((a, b) => a + b.share * b.over, 0), c = DIVE.sets[DIVE_CHAIN[DIVE_CHAIN.indexOf(key) + 1]];
-      const most = 1.1 * (1 - (c && c.cover ? c.cover(Z, 2.5) : 0));
-      if (sum > most) for (const x of l) x.share *= most / sum;
-      return l;
-    },
-    counts: Z => (P ? P.counts(Z) : { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }),
-    sdf: o.sdf || (p => Math.hypot(p[0], p[1], p[2]) - (o.reach || 1)), contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
-    // the share of the view's disc (radius `view`) the level covers: a ball's by default
-    cover(Z, view = 1) { if (o.cover) return o.cover(Z, view); const s = Math.pow(10, L - Z), F = dqRot(DIVE.Q[key], F0()); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s * (o.reach || 1), view); },
-  }, o.drawn ? { drawn: o.drawn } : null);
-}
-
-// ------------------------------------------------------------------------------------------------- the land --
-// One ground for the globe, the region, the city, the park and the picnic: rings about the focus's foot, a twelfth wider
-// each, coloured by one function of the place, so each level's part of it meets the next without a seam. Metres in the
-// content's frame (x east, y up, z south) from the focus; r along the ground.
-const ST_RE = () => ZF('size_earth') / 2, ST_Q = 1.085, ST_N = 96;
-const stRing = r => Math.round(Math.log(r) / Math.log(ST_Q));               // (the ring at about r metres)
-const stFoot = () => PL.body.blanketTop - PL.body.Fo[2] - 0.012;            // (the ground under the focus, m)
-let ST_MASK = null, ST_RIVER = null, ST_REF = null;
-function stMasks() { if (ST_MASK) return false; ST_MASK = { land: geoMask(GEO.land), patch: geoMask(GEO.patch) }; ST_REF = geoLocal(PL.geo.spot[0], PL.geo.spot[1]); return true; }   // (true: made now, a load step of its own)
-function stLandAt(e, n) {   // land 1, sea 0 at metres east and north of the spot
-  stMasks();
-  const x = e / 1000 + ST_REF[0], y = n / 1000 + ST_REF[1], P = GEO.patch, i = Math.round(x / P.km + P.w / 2), j = Math.round(P.h / 2 - y / P.km);
-  if (i >= 1 && j >= 1 && i < P.w - 1 && j < P.h - 1) { let s = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) s += ST_MASK.patch[(j + b) * P.w + i + a] ? 1 : 0; return s / 9; }
-  const g = geoLatLon(x, y), M = GEO.land, u = ((Math.round((g[1] + 180) / 360 * M.w) % M.w) + M.w) % M.w, v = Math.max(1, Math.min(M.h - 2, Math.round((90 - g[0]) / 180 * M.h)));
-  let s = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) s += ST_MASK.land[(v + b) * M.w + ((u + a + M.w) % M.w)] ? 1 : 0;
-  return s / 9;
-}
-function stRiver(e, n) {   // metres from the river's middle line (squares first, the root once: 180 pieces a corner of the land)
-  if (!ST_RIVER) { const R = PL.danube().filter(p => Math.hypot(p[0], p[1]) < 9e5); ST_RIVER = new Float64Array(5 * Math.max(0, R.length - 1)); for (let i = 0; i < R.length - 1; i++) { const a = R[i], b = R[i + 1], x = b[0] - a[0], y = b[1] - a[1]; ST_RIVER.set([a[0], a[1], x, y, x * x + y * y || 1], 5 * i); } }
-  let d = 1e18; const R = ST_RIVER;
-  for (let i = 0; i < R.length; i += 5) { const u = e - R[i], v = n - R[i + 1], x = R[i + 2], y = R[i + 3]; let f = (u * x + v * y) / R[i + 4]; f = f < 0 ? 0 : f > 1 ? 1 : f; const p = u - f * x, q = v - f * y, k = p * p + q * q; if (k < d) d = k; }
-  return Math.sqrt(d);
-}
-const ST_C = { sea: [.02, .06, .14], land: [.13, .17, .06], dry: [.26, .22, .11], town: [.26, .22, .19], grass: [.108, .176, .042], water: [.05, .10, .15], snow: [.7, .72, .76] };
-function stLandCol(e, n) {
-  const r = Math.hypot(e, n), k = stLandAt(e, n), g = stNoise(e / 5e5 + 3, n / 5e5 + 7), f = .5 * stNoise(e / 900 + 5, n / 900) + .5 * stNoise(e / 240, n / 240 + 9);
-  let c = stLerp(stLerp(ST_C.land, ST_C.dry, stSm(.35, .8, g)), ST_C.grass, .5 * stSm(4e4, 8e3, r));
-  if (r < 6e4) c = c.map(x => x * (.8 + .4 * f));
-  const town = stSm(9500, 6500, Math.hypot(e + 2400, n + 700)) * stSm(1500, 2100, r); c = stLerp(c, ST_C.town.map(x => x * (.75 + .5 * f)), town);
-  c = stLerp(c, ST_C.grass.map(x => x * (.7 + .6 * f)), stSm(2100, 1500, r));
-  c = stLerp(ST_C.sea, c, k);
-  if (r < 1.2e5) c = stLerp(c, ST_C.water, stSm(260, 150, stRiver(e, n)) * (r < 3e4 ? 1 : 1 - (r - 3e4) / 9e4));
-  return c;
-}
-// the ground's height at metres from the spot, over the ground there, the Earth's curve apart
-const stHigh = (e, n) => { const d = Math.hypot(e, n); return d < 4500 ? 0 : (PL.ground(e, n) - PL.ground(0, 0)) * PL.exag(d) * stSm(4500, 9000, d); };
-// one ring of it, made once and kept: places (m, content's axes, from the focus), normals, colours. k null: the foot.
-const ST_ROW = new Map();
-const stRow = k => stAll(stRowing(k));
-function* stRowing(k) {
-  if (ST_ROW.has(k)) return ST_ROW.get(k);
-  const R = ST_RE(), y0 = stFoot(), F = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]), r = k === null ? 0 : Math.min(Math.PI * R * .9999, Math.pow(ST_Q, k)), P = new Float64Array(3 * ST_N), N = new Float64Array(3 * ST_N), C = [];
-  const at = (q, a) => { const e = q * Math.sin(a), n = q * Math.cos(a), th = q / R, h = R + stHigh(e, n), s = Math.sin(th) * h; return [s * Math.sin(a) - F[0], y0 + h * Math.cos(th) - R, -s * Math.cos(a) - F[2]]; };
-  for (let i = 0; i < ST_N; i++) {
-    if (i % 4 === 3) yield;
-    const a = 2 * Math.PI * i / ST_N, p = at(r, a), up = stUnit([p[0] + F[0], p[1] - y0 + R, p[2] + F[2]]); let nn = up;
-    if (r > 4500 && r < 9e4) { const t = at(r * 1.04, a), u = at(r, a + .04); nn = stUnit(stCross([t[0] - p[0], t[1] - p[1], t[2] - p[2]], [u[0] - p[0], u[1] - p[1], u[2] - p[2]])); if (stDot(nn, up) < 0) nn = nn.map(x => -x); }
-    P.set(p, 3 * i); N.set(nn, 3 * i); C.push(stLandCol(r * Math.sin(a), r * Math.cos(a)));
-  }
-  const o = { P, N, C }; ST_ROW.set(k, o);
-  return o;
-}
-// the rows of rings k0 (null: down to the foot itself) to k1, from the rim inwards, so a draw range drops what a child has
-// taken over; stRowsMade makes them, a few corners at a time
-const stRows = (k0, k1) => { const rows = []; for (let k = k1; k >= (k0 === null ? 0 : k0); k--) rows.push(k); if (k0 === null) rows.push(null); return rows; };
-function* stRowsMade(k0, k1) { stMasks(); yield; for (const k of stRows(k0, k1)) if (!ST_ROW.has(k)) yield* stRowing(k); }
-// the part of the land from ring k0 to k1, for a level: its unit in metres, its turn undone
-function* stGround(key, k0, k1) {
-  const m = new StMesh(), U = ZF(DIVE_LKEY[key]) / 2, qi = dqInv(DIVE.Q[key]), rows = stRows(k0, k1).map(stRow), v = (A, i) => dqRot(qi, [A[3 * i], A[3 * i + 1], A[3 * i + 2]]);
-  yield* m.ringing(rows.length, ST_N, (j, i) => [v(rows[j].P, i).map(x => x / U), v(rows[j].N, i), { col: rows[j].C[i], rough: .8 }]);
-  return yield* m.geoing();
-}
-// No triangle of a ground is smaller than a pixel: inside 36 px of the focus (ST_PIN units) every corner goes to the foot itself, so what is
-// left there is one fan. Rings of a pixel and less, thousands of them on a few pixels, were the ragged black hole a Quest 3 showed at the
-// focus from the Earth to the park (22 December 2026). A child's ground takes over once its own rim is past that
-// and it is drawn at all (stHand: its key, the ring of its rim)
-const ST_PIN = 36 / DIVE_PX, stHand = (key, k) => Math.min(stOnAt(key), Math.log10(2 * DIVE_PX * Math.pow(ST_Q, k) / 40));
-const ST_PINNED = 'uniform highp vec4 uPin; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d, d) < uPin.w) p = uPin.xyz; }';
-// a ground's part: whole while the child is not drawn yet (Z over `hand`), then without what lies inside ring k0
-const stLand = (...a) => stAll(stLanding(...a));
-function* stLanding(key, k0, k1, hand, share, o = {}) {
-  const g = yield* stGround(key, hand === null ? k0 : hand === 99 ? k0 : null, k1), full = g.index.count, cut = 6 * ST_N * (k1 - k0), P = g.attributes.position, mx = g.userData.box[1][0], e = P.count - 1, uPin = { value: new THREE.Vector4(P.getX(e) * mx, P.getY(e) * mx, P.getZ(e) * mx, 0) }, L = ZL(DIVE_LKEY[key]), foot = hand !== 99 && (hand !== null || k0 === null);
-  const n = Z => (hand !== null && Z <= hand - D3.meltW(Z) ? cut : full);   // (not before the child's ground has come in whole: under it there is nothing else)
-  return Object.assign({ name: 'ground', levels: [{ px: 0, geo: g }], mat: (l, geo) => D3.mat('dry', { geo, pull: o.pull, move: ST_PINNED, uniforms: { uPin } }), share, tris: Z => n(Z) / 3, set(Z, U, mesh) { mesh.geometry.setDrawRange(0, n(Z)); uPin.value.w = foot ? Math.pow(ST_PIN * Math.pow(10, Z - L), 2) : 0; } }, o);
-}
-
 // All the way in 3's scale (src/SPEC.md, section 6): the ruler and the ladder of powers of ten, always on screen, drawn as one fine
 // instrument at the edge of the view. It began as dive's (packages/dive/src/sets/scale.js, which stays as it is) and was
 // made anew after the frame-by-frame look (22 December 2026): lines one pixel wide shimmered in every chapter, up to five names
@@ -5617,66 +5287,306 @@ void d3Body(inout Surf s, vec3 L) {
   });
 };
 
-// All the way in 3, the liver's cells (D3_CELLS): a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S6's own
-// file takes its place at this path. Our lobule from Z -2.72 in: plates of box-shaped cells riding in the plane, a floor between, red cells as flat balls.
-function* D3_CELLS(set, K, F) {
-  const U = Math.pow(10, set.L) / 2, HAND = -2.72, C = PL.cell, wide = 2 * C.box[2], apart = 2 * Math.abs(C.channels[0].z), pitch = 2 * C.box[0], S0 = PL.lob.seeds[0], R = 1e-3 / Math.sqrt(3);
-  const hexIn = (x, z, r) => { const a = Math.abs(x), b = Math.abs(z); return a < r * .8660 && b < r - a * .57735; };
-  const geoRide = function* (m) { for (let i = 1; i < m.p.length; i += 3) m.p[i] = -m.p[i]; return yield* m.geoing(); }, top = [.40, .11, .085];
-  const cell = new StMesh().prism([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(p => [p[0] * (C.box[0] - 3e-7) / U, p[1] * (C.box[2] - 3e-7) / U]), -2.4e-5 / U, 0, { col: top, rough: .45, side: { col: [.36, .10, .08] } });
-  const list = [], red = [], redDeep = [];
-  for (let j = 14; j >= -14; j--) for (let i = -24; i <= 24; i++) {   // (from the seat's side on, so that a plate's pixels hide the ones behind it)
-    if (i === -24 && j % 4 === 0) yield;
-    const x = C.at[0] + i * pitch, z = j * apart, h = stHash(i + 31, j + 7);
-    if (hexIn(x - S0[0], z - S0[1], R - 2.2e-5) && Math.hypot(x - S0[0], z - S0[1]) > 1.15e-4 && (i || j)) list.push({ p: [x / U, 0, z / U], tint: [.9 + .1 * h, .88 + .12 * stHash(j, i), .9] });
-    if (Math.abs(i) < 9 && Math.abs(j) < 4) for (const k of [.2, .7]) (j < -1 || j > 1 ? redDeep : red).push({ p: [(x + pitch * (k + .2 * h)) / U, 6e-6 / U, (z + apart / 2) / U], s: 1, q: stYaw(3 * h) });
+// All the way in 3, among the cells (S6), a part of lobule.js: the plates of liver cells round the focus, cut flush by the plane;
+// the channels between them with their lining, red cells that squeeze through one behind the other, a Kupffer cell; and our own
+// cell's piece, until the cell's own set takes it over. Models: data/cells.bin (src/models/cells.mjs), in thousandths of a
+// millimetre from the focus, laid by uScale like the ground; the red cells' ways are PL.lob.channels.
+const CELL_MOVE = `
+uniform highp float uFront, uSink; uniform highp vec2 uRing;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { p.xz *= min(1.0, uRing.x / (length(p.xz) * uScale + 1e-6)); 
+  float a = uFront - length(p.xz), k = smoothstep(0.0, 130.0, a), h = 0.12 + 0.88 * k; p.y = p.y * h + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, a)); n = normalize(vec3(n.x * h, n.y, n.z * h)); vCol.rgb *= 1.24 - 0.24 * k; vKind.y *= k;
+}`;
+// vKind.w: how much of the cells' insides show (cells.lids, a tint about a half); vKind.x: 255 along the middle of a channel's bottom, where the light comes up through the blood. uOwn: for our
+// own cell, its set's picture of the same cut and how far it has come over this one
+const CELL_BODY = `
+uniform sampler2D uLids, uOwnPic; uniform highp vec2 uRed; uniform highp vec4 uOwn; uniform highp vec2 uTile; uniform vec3 uGlow, uTone;
+void d3Body(inout Surf s, vec3 L) {
+  vec3 t = texture(uLids, vUv * uTile).rgb; float w = vKind.w;
+  s.alb *= uTone * (t * (2.0 * w) + (1.0 - w));
+  s.alb = mix(s.alb, texture(uOwnPic, (L.xz - uOwn.xy) * uOwn.z).rgb, uOwn.w * w);
+  s.glow = uGlow * (vKind.x * (1.0 + uRed.x * sin(vUv.x * 840.0 - uRed.y)));
+}`;
+// a copy in the blood. A red cell's place is its way (iPos.x: a row of uWays, 64 points of a channel), how far along it stood at
+// first (iPos.y, um) and its depth; iQuat.x: the way's length, 0 for what stands still (then iPos is its place); iQuat.y: how far to one
+// side of the way it goes; iQuat.w: its turn. iTint: its tone, how far it is tipped over (its face looks along the way it goes), how much it
+// is bent (hollow in front, as the push from behind makes it). uFlow: how far all have gone (um); uWide: how wide one is a unit from
+// your eyes (px): none is drawn too small to be a disc; uReach: where they end (um); uKup: a Kupffer cell each [x, z]: they go round it
+const CELL_WAYS = 64, CELL_LEAN = `
+uniform highp sampler2D uWays; uniform highp float uFlow, uWide, uReach; uniform highp vec4 uKup;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  highp float w = iQuat.w, l = iQuat.x;
+  if (l > 0.0) {
+    highp float g = mod(iPos.y + uFlow, l), u = g / l * 63.0, i = min(floor(u), 62.0), row = (iPos.x + 0.5) / ${CELL_WAYS.toFixed(1)};
+    highp vec2 A = texture(uWays, vec2((i + 0.5) / 64.0, row)).xy, B = texture(uWays, vec2((i + 1.5) / 64.0, row)).xy, m = mix(A, B, u - i), T = normalize(B - A), S = vec2(-T.y, T.x); w += atan(T.y, T.x);
+    vec2 d = m - uKup.xy, e = m - uKup.zw; float a = dot(d, S), b = dot(e, S), j = exp(-dot(d, d) / 90.0), k = exp(-dot(e, e) / 90.0);
+    m += S * (iQuat.y + (a < 0.0 ? -2.0 : 2.0) * j + (b < 0.0 ? -2.0 : 2.0) * k);
+    float px = uWide / max(0.8, length(vec3(m.x * uScale, 1.7, m.y * uScale - 3.33)));
+    at = vec4(m.x, iPos.z - 2.0 * (j + k), m.y, iPos.w * clamp(min(g, l - g) / 7.0, 0.0, 1.0) * clamp((uReach - length(m)) / 8.0, 0.0, 1.0) * smoothstep(9.0, 17.0, px));
   }
-  const hex = Array.from({ length: 6 }, (_, k) => [(S0[0] + (R - 1.6e-5) * Math.sin(k * Math.PI / 3)) / U, (S0[1] + (R - 1.6e-5) * Math.cos(k * Math.PI / 3)) / U]);
-  const floor = new StMesh().prism(hex, -1e-6 / U, 0, { col: top, rough: .45, side: { col: [.30, .07, .06] } }), disc = new StMesh().ball([0, 0, 0], [3.9e-6 / U, 1.3e-6 / U, 3.9e-6 / U], 4, 8, { col: [.62, .05, .04], rough: .3 });
-  // (the channels sink and darken as the cells are born: at the hand-over the floor is the block's own top)
-  const uDeep = { value: 0 }, sink = 'uniform float uDeep; void d3Body(inout Surf s, vec3 L) { s.alb = mix(s.alb, vec3(0.24, 0.025, 0.02), uDeep); }';
-  const at = (Z, u) => { u.uScale.value = Math.pow(10, set.L - Z); u.uField.value = 1e6; }, none = { value: 0 };
-  const uSink = { value: 0 }, down = 'uniform float uSink; void d3Move(inout vec3 p, inout vec3 n, vec4 at, vec4 q) { p.y += uSink; }', deep = Z => stSm(HAND, HAND - .35, Z);
-  // (one program for the three: only the floor's two numbers ever move)
-  const ride = (geo, d = none, y = none) => D3.mat('wet', { geo, cut: 'ride', side: THREE.DoubleSide, crowd: true, body: sink, move: down, uniforms: { uDeep: d, uSink: y } });
-  yield; const f0 = yield* geoRide(floor); yield; const floorG = yield* stCrowding(f0, [{ p: [0, 0, 0] }]); yield; const c0 = yield* geoRide(cell); yield; const plates = yield* stCrowding(c0, list); yield; const r0 = yield* geoRide(disc); yield; const reds = yield* stCrowding(r0, red); yield; const r1 = yield* geoRide(disc); yield; const redsFar = yield* stCrowding(r1, redDeep); yield;
-  return stParts(set, set.L, [
-    { name: 'floor', levels: [{ px: 0, geo: floorG }], mat: (l, geo) => ride(geo, uDeep, uSink), from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), order: 8,   // (order: what lies behind is drawn last, or its pixels are paid for twice)
-      set(Z, u) { at(Z, u); uDeep.value = deep(Z); uSink.value = (2.3e-5 * deep(Z) + 2e-7) / U; } },
-    { name: 'plates', size: pitch / U, levels: [{ px: 7, geo: plates }], mat: (l, geo) => ride(geo), set: at, from: HAND, to: -5.8, share: Z => .4 * (1 - .8 * stSm(3.9, 4.4, -Z)), over: 1.3, born: false, order: 7 },
-    { name: 'red', size: 7.8e-6 / U, levels: [{ px: 8, geo: reds }], mat: (l, geo) => ride(geo), set: at, to: -5.4, share: .05, order: 6 },
-    // (the far channels' red cells: from here on they lie too deep between the plates to be seen from the seat or on a page)
-    { name: 'red.far', size: 7.8e-6 / U, levels: [{ px: 8, geo: redsFar }], mat: (l, geo) => ride(geo), set: at, to: -4.76, share: .01, order: 6 },
-  ], 'cells');
+  q = vec4(0.0, sin(-0.5 * w), 0.0, cos(0.5 * w)); vec3 P = vec3(p.x, -p.y, p.z), N = n;
+  if (l > 0.0) {
+    float a = iTint.g * 1.5708, b = iTint.b, c = cos(a), s = sin(a), r = (iTint.r - 0.5) * 0.9;
+    P.y -= b * 0.07 * P.x * P.x; N = normalize(vec3(N.x + 0.14 * b * P.x * N.y, N.yz));
+    P.xy = vec2(c * P.x + s * P.y, c * P.y - s * P.x); N.xy = vec2(c * N.x + s * N.y, c * N.y - s * N.x); P.y += r * P.z; N.z -= r * N.y; N = normalize(N);
+  }
+  p = vec3(P.x, -P.y, P.z); n = N; vCol.rgb = aCol.rgb * aCol.rgb * (0.8 + 0.4 * iTint.r);
+}`;
+
+// the two Kupffer cells: [x, z, the way their channel goes, tone]
+const KUP = [[24, -21.4, .1, .5], [-52, 21, 3.1, .4]];
+function D3_CELLS(set, K, F, N) {
+  const U = 1e-6, FROM = -2.95, OUT = -5.5, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const hold = { value: null }, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
+  const u = { uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uOwnPic: hold, uOwn: { value: new THREE.Vector4(0, 0, 0, 0) } };
+  const mine = Object.assign({}, u, { uOwnPic: { value: null }, uOwn: { value: new THREE.Vector4(0, 0, 0, 0) }, uTone: V(1, 1, 1) }), low = Object.assign({}, u, { uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
+  const c = PL.cell, X0 = (c.at[0] - c.box[0]) / U, Z0 = (c.at[2] - c.box[2]) / U; mine.uOwn.value.set(X0, Z0, 1, 0);
+  const uBox = (c.box[0] > c.box[2] ? c.box[0] : c.box[2]) * 2 / U;
+  const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)
+  const BLOOD = new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);
+  let block = null, bed = null, sheet = null, own = null, reds = [], kup = null, step = 0;
+  // a few copies with their numbers given once ([iPos, iQuat, iTint] each): a level a mesh, one of them drawn
+  function crowd(name, list, one) {
+    const st = FORMS.stats(name), P = st.px, n = list.length, reach = one, all = P.map((q, l) => {
+      const s = FORMS.geo(name, l), g = new THREE.InstancedBufferGeometry(); g.index = s.index; for (const k in s.attributes) g.setAttribute(k, s.attributes[k]);
+      const put = (k, size, f) => g.setAttribute(k, new THREE.InstancedBufferAttribute(Float32Array.from({ length: size * n }, (_, i) => f(Math.floor(i / size), i % size)), size));
+      put('iPos', 4, (i, c) => list[i][0][c]); put('iQuat', 4, (i, c) => list[i][1][c]); put('iTint', 4, (i, c) => list[i][2][c]); put('iWin', 2, (i, c) => (c ? -99 : 9));
+      g.userData = Object.assign({}, s.userData); g.boundingSphere = s.boundingSphere; g.instanceCount = n;
+      const m = D3.mat('wet', { geo: g, crowd: true, cut: 'ride', morph: false, grain: true, move: CELL_LEAN, uniforms: Object.assign({}, blood) }), o = new THREE.Mesh(g, m); set.mats.push(m); o.frustumCulled = false; o.visible = false; o.name = `${name} ${l}`; set.group.add(o); set.prime.push(g); return o;
+    });
+    return {
+      show(px, only = n) { let i = -1; if (only && px >= P[P.length - 1] * .7) { i = P.findIndex(q => px >= q); if (i < 0) i = P.length - 1; } this.at = i; this.draws = i < 0 ? 0 : 1; this.tris = i < 0 ? 0 : only * st.tris[i]; all.forEach((o, l) => { o.visible = l === i; o.geometry.instanceCount = only; }); },
+      at: -1, tris: 0, draws: 0,
+      within(r) { let k = 0; while (k < n && reach[k] < r) k++; return k; },   // (how many of them, nearest first, may show within r um)
+    };
+  }
+  // the red cells: the channels and the cross links as rows of a picture of numbers, as far out as they show, the nearest first, and
+  // each cell's own numbers; those in the two channels beside our cell apart, one level finer
+  const REDS = 128;
+  function lay() {
+    const h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, d = new Float32Array(4 * 64 * CELL_WAYS), near = [[], []], far = [[], []], ways = [];
+    const add = (P, k, link) => { const inn = P.map(p => Math.hypot(p[0], p[1]) < REDS), a = inn.indexOf(true), b = inn.lastIndexOf(true); if (a >= 0) { P = P.slice(Math.max(0, a - 1), b + 2); let m = 1e9; for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j < 9; j++) m = Math.min(m, Math.hypot(...[0, 1].map(c => P[i][c] + (P[i + 1][c] - P[i][c]) * j / 8))); ways.push({ P, k, link, m }); } };
+    PL.lob.channels.forEach((l, k) => add(l.pts.map(p => [p[0] / U, p[1] / U]), k, false));
+    PL.lob.links.forEach((l, k) => { const a = [l.a[0] / U, l.a[1] / U], b = [l.b[0] / U, l.b[1] / U], q = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, e = [0, 1].map(c => (b[c] - a[c]) / q * 6); if (Math.hypot(a[0] + b[0], a[1] + b[1]) < 150) add([a.map((x, c) => x - e[c]), b.map((x, c) => x + e[c])], 100 + k, true); });
+    ways.sort((p, q) => p.m - q.m).slice(0, CELL_WAYS).forEach(({ P, k, link, m }, row) => {
+      const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const len = S[S.length - 1]; if (len < 12) return;
+      for (let j = 0, i = 1; j < 64; j++) { const q = len * j / 63; while (i < S.length - 1 && S[i] < q) i++; const f = (q - S[i - 1]) / (S[i] - S[i - 1] || 1), o = 4 * (64 * row + j); d[o] = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f; d[o + 1] = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f; }
+      const [list, at] = m < 24 && !link ? near : far;
+      for (let s = 6 * h(k, 1), n = 0; s < len - 4; n++) { const v = j => h(k * 37 + n, j), e = v(3), c = v(4); list.push([[row, s, 5.0 + .7 * e, (link ? .8 : .9) + .12 * c], [len, (link ? .3 : 1.5) * (v(7) - .5), 0, .7 * (v(2) - .5)], [e, .2 + .34 * v(8), .4 + .5 * c, 1]]); at.push(m); s += 8 + 7 * v(5) + (v(6) > .85 ? 9 : 0); }
+    });
+    const t = new THREE.DataTexture(d, 64, CELL_WAYS, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.name = 'the red cells\u2019 ways'; t.needsUpdate = true; blood.uWays.value = t; return [near, far];
+  }
+  // (the lobules' floor and the beds of the wide veins wear the same material, so that they cost no program of their own)
+  const solo = (name, uniforms) => { const g = FORMS.geo(name, 0), m = D3.mat('wet', { geo: g, cut: 'ride', grain: false, move: CELL_MOVE, body: CELL_BODY, uniforms }), o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; set.mats.push(m); set.group.add(o); set.prime.push(g); return o; };
+  return {
+    build() {   // (a part a load step)
+      if (step === 0) {
+        const t = FORMS.tex('cells.lids'); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; hold.value = mine.uOwnPic.value = t;
+        block = solo('cells.block', u); bed = solo('cells.floor', low); sheet = solo('cells.lining', thin); own = solo('cells.own', mine);
+        N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uTile: { value: new THREE.Vector2(130, 260) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }));
+      } else if (step === 1) for (const l of lay()) reds.push(crowd('cells.red', ...l)); else kup = crowd('cells.kupffer', KUP.map(([x, z, way, tone]) => [[x, 8.8, z, 1], [0, 0, 0, way], [tone, 0, 0, 1]]), KUP.map(k => Math.hypot(k[0], k[1]) - 9));
+      return ++step < 3;
+    },
+    update(S, t) {
+      if (step < 3) return;
+      const Z = S.dz, s = U * 2 / Math.pow(10, Z), on = Z < FROM && Z > OUT, all = [block, bed, sheet, own]; u.uScale.value = s; if (on) N.uChan.value.z = Math.max(.25, 1 - .5 / 280 * front(Z));
+      if (!on) { for (const o of all) o.visible = false; for (const g of [...reds, kup]) g.show(0); return; }
+      u.uFront.value = front(Z);
+      low.uGlow.value.copy(BLOOD).multiplyScalar(.0039 * .2 * (.45 + .55 * sm(-3, -3.6, Z))); low.uTone.value.setScalar(.92 + .08 * sm(-3.1, -3.5, Z));
+      for (const o of [block, bed]) { o.visible = true; FORMS.trim(o, Z); }
+      thin.uSink.value = 7.5 * (1 - sm(-3.35, -3.65, Z)); sheet.visible = Z < -3.36; if (sheet.visible) FORMS.trim(sheet, Z);   // (it rises out of the channels once it is two pixels wide)
+      // our own cell: the cell's set has it from Z -4.06 on, with a picture of its own that this one turns into
+      const pic = FORMS.has('tex', 'cell.lid'); if (pic && mine.uOwnPic.value === hold.value) { mine.uOwnPic.value = FORMS.tex('cell.lid'); mine.uOwn.value.set(X0, Z0, 1 / uBox, 0); }
+      own.visible = Z > (pic ? -4.06 : -4.6); mine.uOwn.value.w = pic ? sm(-3.6, -4.0, Z) : 0; mine.uTone.value.setScalar(1 + .12 * sm(-3.4, -4.0, Z));
+      const far = D3.px([0, .4, 0], s), reach = Math.min(REDS, 13 / s); blood.uFlow.value = 4 * t; blood.uWide.value = 7.8 * s * 1428; blood.uReach.value = reach;   // (far: px a thousandth of a millimetre has at the focus)
+      reds.forEach((g, i) => g.show(Z < -3.05 && Z > -5.2 ? (i ? Math.min(105, .75 * 7.8 * far) : 7.8 * far) : 0, g.within(reach))); kup.show(Z < -3.1 && Z > -5.2 ? 20 * far : 0, kup.within(Z < -4 ? 40 : reach));
+    },
+    share: Z => (Z < FROM ? Math.min(1, .3 * Math.pow(10, 2 * (-3.2 - Z))) : 0),   // (of the whole eye; the ground has the rest)
+    load(Z) { return Z < FROM && Z > OUT ? [{ family: 'wet', name: 'cells.block', share: .95 * this.share(Z), over: 1.15, ops: D3.ops(block.material).f }] : []; },
+    counts(Z) {
+      const on = Z < FROM && Z > OUT, c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] };
+      if (block && on) { for (const o of [block, bed, sheet, own]) if (o.visible) { c.draws++; c.tris += lobTris(o); } if (kup) for (const [g, name, d] of [...reds.map(g => [g, 'cells.red', 7.8]), [kup, 'cells.kupffer', 20]]) { c.draws += g.draws; c.tris += g.tris; if (g === reds[1]) continue; const st = FORMS.stats(name), w = D3.px([0, .4, 0], d * u.uScale.value), l = st.px.findIndex(q => w >= q); c.models.push({ name, px: w, level: g.at, levels: st.px.map((q, i) => ({ px: q, tris: st.tris[i] })), here: g.draws > 0 }); } }
+      return c;
+    },
+  };
 }
 
-// All the way in 3, lobule: a stand-in (src/SPEC.md, "The stand-ins"), in the set contract, until the scene builder S6's own
-// file takes its place at this path. The liver's cut face: a dark floor and one hollow six-sided block a lobule, their tops riding in the plane.
+// All the way in 3, lobule (S6): the liver as the cutting plane opens it. A carved, wet landscape of lobules, each about a
+// millimetre across: channels full of blood run from the vessels at its corners in to a vein in its middle. The models are
+// data/tissue.bin (src/models/tissue.mjs), in tenths of a millimetre from the focus; the cells beside the focus are cells.js.
+//   lob.field   2,500 copies of one unrolled lobule: each corner of a copy asks the table uSides for its own lobule's outline, so
+//               neighbours share their borders to the digit and no two are alike. Channels and cells are worked out for each pixel
+//               from two pictures: lob.slope says how the ground tilts and how far the next channel's edge is, lob.plan what lies
+//               there. Channels are at least so many pixels wide, and so never crawl or shimmer
+// Its scale: everything rides in the plane, laid by uScale; the relief is a share of the view at first and the true one at the end.
+const LOB_UM = .01, LOB_V0 = .12, LOB_VEIN = .65, LOB_ROWS = 2600;
+// iPos: the middle's x, the lobule's number (its row in uSides), z; iQuat: turn and flip of its pattern, how deep it sits, its vein's
+// size; iTint: tone; a: which pattern it wears, in fifths (1: our own lobule's, laid out flat; 2 to 4: three others, unrolled). uForm:
+// how far the border falls, how unequal the tops are, how deep the vein is (units), how deep a channel is (um); uCalm: the relief goes
+// near the focus, inside x to y units
+const LOB_MOVE = `
+uniform highp sampler2D uSides; uniform highp vec4 uForm; uniform highp vec3 uBox; uniform highp vec2 uCalm; uniform vec3 uWall, uInner, uPale, uDeep, uKey; uniform highp vec3 uSeat; uniform highp float uPix;
+varying highp vec4 vUvs; varying vec4 vWay, vRad; varying float vLob; varying vec3 vHalf;
+uniform highp vec2 uRing, uRed;
+vec3 lobSide(float a, float row) {
+  float k = floor(a), y = (row + 0.5) / ${LOB_ROWS.toFixed(1)}; vec4 p = texture(uSides, vec2((k + 0.5) * 0.125, y)), q = texture(uSides, vec2((k + 1.5) * 0.125, y));
+  a -= k; vec2 d = q.xy - p.xy; float l = length(d); return vec3(mix(p.xy, q.xy, a), a < 0.5 ? a * l / max(p.z, 0.35) : (1.0 - a) * l / max(q.z, 0.35));   // (z: how far along the border from the nearer island, in its size)
+}
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  float a = p.x, v = p.z, kind = floor(iTint.a * 5.0 + 0.5); vec3 e = lobSide(a, at.y);
+  // (a border bends at its middle, the same way for both its sides; not our own lobule's, nor where the coarser copies begin, which have no corner there)
+  { float m = fract(a), k = 1.0 - abs(2.0 * m - 1.0); vec2 o = at.xz + lobSide(floor(a) + 0.5, at.y).xy, b = o * uScale; k *= smoothstep(8.0, 10.5, length(o + vec2(3.4, 0.0))) * smoothstep(420.0, 640.0, 14280.0 * uScale / length(vec3(b.x, uPlane, b.y) - uSeat)); k *= texture(uSides, vec2((floor(a) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).w; e.xy += k * 0.42 * vec2(sin(o.y * 0.9 + 2.0 * sin(o.x * 0.7)), sin(o.x * 1.1 + 1.7 * sin(o.y * 0.6))); }
+  float R = length(e.xy), w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w; vec2 u = e.xy / R;
+  float t = max(v - ${LOB_V0}, 0.0) * ${(1 / (1 - LOB_V0)).toFixed(5)}, r = v < ${LOB_V0} ? w * v * ${(1 / LOB_V0).toFixed(4)} : mix(w, R, t);
+  vec2 c = at.xz + u * r; float calm = smoothstep(uCalm.x, uCalm.y, length(c) * uScale), f = uForm.x * calm, g = max(0.0, t * 1.42857 - 0.42857);
+  c *= min(1.0, uRing.x / (length(c) * uScale + 1e-6));   // (past the cut's edge there is none: what would lie there is drawn in to it)
+  // (the vein: a floor, a wall, a lip a little over the ground round it)
+  float x = vKind.x > 1.5 ? 0.0 : clamp((0.985 - r / w) * 2.6, 0.0, 1.0), deep = x * x * (3.0 - 2.0 * x), y = (r / w - 1.03) * 9.0, lip = exp(-y * y);
+  g *= g * (3.0 - 2.0 * g); p = vec3(c.x - at.x, f * g + uForm.y * calm * iQuat.z * (1.0 - g) + uForm.z * deep - uForm.z * 0.022 * lip, c.y - at.z);
+  float s = uForm.z * (15.6 * x * (1.0 - x) - 0.4 * lip * y) / w; n = normalize(vec3(-u.x * s, 1.0, -u.y * s));
+  vec3 W = vec3(c.x * uScale, uPlane, c.y * uScale), S = uSeat - W; float far = length(S); vec2 look = -uForm.w * S.xz / max(S.y, 0.4 * far), side = vec2(-u.y, u.x);
+  float isle = texture(uSides, vec2((floor(a + 0.5) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).z;   // (0: none there; what is added then ends half way along the side, where its neighbour may have one)
+  vHalf = normalize(S / far + uKey + 0.12 * vec3(sin(uRed.y + 1.9 * c.y * uScale), 0.0, sin(uRed.y + 2.3 * c.x * uScale + 1.0))) * (0.9 - 0.64 * deep);   // (the gleam drifts a little, as on something wet that breathes; what it is scaled by is its strength, to the eighth)
+  { float r1 = max(t * 1.42857 - 0.42857, 0.0); vRad = vec4(u * ((1.0 - r1) * 8.57 * (f - uForm.y * calm * iQuat.z) / max(R - w, 3.2)), r1, vKind.x > 0.5 ? 9.0 : length(vec2(e.z, (R - r) * 1.25 / max(0.35, isle))) + (isle < 0.01 ? 6.0 * abs(2.0 * fract(a) - 1.0) : 0.0)); }   // (the cushion's slope is a parabola: a falling number times a rising one)
+  if (kind < 1.5) { vWay = vec4(1.0, 0.0, 0.0, 1.0); vUvs.xy = (c * 100.0 - uBox.xy) / uBox.z; vUvs.zw = look / uBox.z; }
+  else {
+    float o = kind == 3.0 ? 1.0 : -1.0; vWay = vec4(u, side * iQuat.y);
+    vUvs = vec4(iQuat.y * a * 0.125 + iQuat.x, 1.0 + 0.25 * (kind - 2.0) + 0.25 * clamp(o < 0.0 ? 1.0 - v : v, 0.006, 0.994), iQuat.y * dot(look, side) / (628.0 * max(r, w)), o * dot(look, u) * ${(0.0025 * (1 - LOB_V0)).toFixed(6)} / (R - w));
+  }
+  vWay *= 1.15 * (1.0 - 0.8 * deep); vUvs.yw *= ${(1024 / 1792).toFixed(6)};
+  vLob = 10.0 / max(far * uPix, 0.17);
+  vec3 tone = mix(uInner, uWall, min(t * 1.6, 1.0)) * (1.45 + 0.6 * iTint.r); tone.gb *= vec2(1.06 - 0.12 * iTint.r, 0.94 + 0.14 * fract(iTint.r * 7.0));   // (each lobule's own: browner towards its middle, some rosier)
+  vCol.rgb = mix(mix(tone, 2.0 * uPale, 0.7 * lip), 2.0 * mix(uPale, uDeep, min(1.0, deep * 1.6)), smoothstep(0.0, 0.25, deep)); vCol.a = 1.0;
+  vBake.x = 1.0 - 0.45 * deep - 0.22 * g * smoothstep(0.0, 0.6, f); vKind.y = uRing.y * (1.0 - 0.7 * deep); at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
+}`;
+// uChan: what is added to the way to a trunk's or branch's edge, and to any channel's (in 32 um; less: drawn wider, 2: not shown yet);
+// z: the cells that stand as solids (cells.js) from this number on are left out of their ground (9: none yet). uRed: how far the
+// pattern in the blood of the true channels shows; its way, and the drift of the gleam. The channels are painted deep: where one looks into them the picture is moved along the way one looks, so that the
+// near bank hides a part of the blood and the far one shows its wall. Light: the kit's dry one, which leaves room for the pictures, with one
+// lobe of the key as sheen (the wet family would cost 70 more a pixel)
+const LOB_BODY = `
+uniform sampler2D uPlan, uSlope; uniform highp vec3 uChan; uniform vec3 uBlood;
+varying highp vec4 vUvs; varying vec4 vWay, vRad; varying float vLob; varying vec3 vHalf;
+void d3Body(inout Surf s, vec3 L) {
+  vec4 g = texture(uSlope, vUvs.xy); float e = min(g.a + uChan.y, g.b + uChan.x), c = clamp(0.5 - e * vLob, 0.0, 1.0);
+  vec4 t = texture(uPlan, vUvs.xy + vUvs.zw * c);
+  if (t.b > uChan.z || vRad.w < 0.8) discard;   // (there stand the cells themselves, or an island with its vessels)
+  float b = clamp(0.58 - min(t.a + uChan.y, g.b + uChan.x) * vLob, 0.3, 0.88);
+  s.N.xz += vRad.xy * vRad.z + vWay.xy * (g.r - 0.5) + vWay.zw * (g.g - 0.5);
+  s.alb = t.rgr * (s.alb * (1.0 - c) + uBlood * (c * b));
+  float h = min(dot(s.N, vHalf), 0.96); h *= h; h *= h; h *= h; s.glow = s.alb * h;
+}`;
+
+// an island of vessels: drawn out one way or the other (iTint.g), its colours a picture, its hollows (uPort's alpha) left out; in
+// them a tube each (vKind.x: which), laid where uTube0 to 4 say for the set of vessels it has (iTint.b, in fifths): [x, z, radius, wall]
+const LOB_PORT = `
+uniform highp vec4 uForm; uniform highp vec2 uCalm; uniform highp mat4 uTube0, uTube1, uTube2, uTube3, uTube4;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  float k = floor(iTint.b * 5.0 - 0.5), i = vKind.x; int v = int(k); vCol.rgb = aCol.rgb * aCol.rgb * iTint.r;
+  if (i > 0.5 && i < 5.5) {
+    vec4 T = i < 1.5 ? uTube0[v] : i < 2.5 ? uTube1[v] : i < 3.5 ? uTube2[v] : i < 4.5 ? uTube3[v] : uTube4[v];
+    vec2 a = normalize(p.xz + 1e-5); float c = T.x * 9.0, o = T.z * 3.0 * (1.0 + (T.z > 0.2 ? 0.1 : 0.05) * ((2.0 * a.x * a.x - 1.0) * cos(c) - 2.0 * a.x * a.y * sin(c)));
+    p = vec3(T.xy + p.xz * o, p.y * max(o, 0.35)).xzy; p.y += 0.045;
+  }
+  // (the edge that runs on under the lobules: drawn back where the cells stand as solids and there is no lobule over it)
+  if (i < 0.5 && p.y < 0.04) { vec2 w = vec2(p.x * (1.0 - 2.0 * q.y * q.y) + p.z * 2.0 * q.y * q.w, p.z * (1.0 - 2.0 * q.y * q.y) - p.x * 2.0 * q.y * q.w); float l = length(at.xz); if (l < 4.2 && dot(w, at.xz) < 0.35 * l * length(w)) p = vec3(p.x * 0.62, 0.3, p.z * 0.62); }
+  p.xz *= vec2(1.41421 * iTint.g, 0.70711 / iTint.g); vUv = (vUv + vec2(mod(k, 2.0), floor(k * 0.5))) * 0.5;
+  // (a few pixels wide, near the horizon, it is as dark as the ground round it: a pale dot would glitter)
+  float px = 3427.0 * at.w * uScale / length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat); vCol.rgb *= mix(vec3(0.62, 0.34, 0.32), vec3(1.0), smoothstep(7.0, 30.0, px)); vKind.y *= smoothstep(10.0, 40.0, px);
+  p.y += uForm.x * smoothstep(uCalm.x, uCalm.y, length(at.xz) * uScale) * 0.9 / at.w;
+}`;
+const LOB_PORT_BODY = `
+uniform sampler2D uPort;
+void d3Body(inout Surf s, vec3 L) { vec4 t = texture(uPort, vUv); if (vKind.x < 0.5) { if (t.a < 0.5) discard; s.alb *= t.rgb * t.rgb; } }`;
+
+// a crowd whose coarsest level has the finer ones' program too (the kit gives it one more, to let a copy grow at its birth: here a
+// lobule is uncovered by the cut and a group of vessels comes five pixels wide)
+function lobOne(G) { for (const o of G.children) { o.material.defines.D3_GROWN = 1; o.material.needsUpdate = true; } return G; }
+
+// a crowd at Z, without the copies at the end of each level's list that are not born yet (the kit's shader hides those, but their
+// corners would still be worked out: 580,000 triangles of vessels at Z -2.6)
+function lobAt(G, Z) {
+  G.at(Z); G.tris = G.draws = 0;
+  for (const o of G.children) { if (!o.visible) continue; const g = o.geometry, W = g.userData.win; let n = g.instanceCount; while (n > 0 && W[2 * n - 2] < Z) n--; g.instanceCount = n; o.visible = n > 0; if (n) { G.draws++; G.tris += n * g.userData.tris; } }
+}
+
+// how wide copy i of a crowd is at Z 0, `size` metres across, such that its levels change when it is that wide from the seat or on the page, whichever is nearer: a far
+// copy nears the horizon as it grows and may never be wide enough for the finer ones
+function lobWide(name, unit, size) {
+  const c = FORMS.crowd(name), P = FORMS.stats(c.of).px, at = (i, p) => {
+    const x = c.pos[4 * i] * unit, z = c.pos[4 * i + 2] * unit, q = Z => { const s = 2 / Math.pow(10, Z); return size(i) * s * 1428 / Math.max(.8, Math.min(Math.hypot(x * s, 1.54, z * s - 3.33), Math.hypot(x * s + 1.95, 2.47, z * s - .4))); };
+    let a = -1, b = -5; if (q(b) < p) return 0; for (let k = 0; k < 18; k++) { const m = (a + b) / 2; if (q(m) >= p) b = m; else a = m; } return p * Math.pow(10, b);
+  };
+  return i => at(i, P[1]) || (P.length > 3 ? .5 * at(i, P[2]) : 0) || 1e-9;   // (right for the second level; the finest comes a little early, so its limit is set high)
+}
+
+const lobTris = o => (o.geometry.drawRange.count === Infinity ? o.geometry.index.count : Math.min(o.geometry.index.count, o.geometry.drawRange.count)) / 3;
+
 SETS.lobule = function (K) {
-  const Rd = PL.body.Rd, dc = PL.body.Fo[2] - PL.body.C[2], FIELD = .0128;
-  // the radius (m) of the cut the plane makes in the liver's dome at Z: -1 until it reaches the dome's top
-  const cutR = Z => { const h = dc + D3.u.uPlane.value * Math.pow(10, Z) / 2; return h < Rd ? Math.sqrt(Rd * Rd - h * h) : -1; };
-  const HAND = -2.72;   // (Z: our own block gives way to its cells: cells.js)
-  return stStand(K, 'lobule', { files: ['tissue', 'cells'], far: 'lob.far3', *parts(F, L, set) {
-    const U = Math.pow(10, L) / 2, top = [.40, .11, .085], floor = [.16, .02, .02], S = PL.lob.seeds, R = 1e-3 / Math.sqrt(3), hex = r => Array.from({ length: 6 }, (_, k) => [r * Math.sin(k * Math.PI / 3), r * Math.cos(k * Math.PI / 3)]);
-    // (a ride mesh keeps its depth under the plane in y, downwards: a prism's top is depth 0)
-    const down = m => { for (let i = 0; i < m.p.length; i += 3) { m.p[i + 1] = -m.p[i + 1]; } return m; };
-    const block = () => new StMesh().prism(hex((R - 1.6e-5) / U), -3.5e-4 / U, 0, { col: top, rough: .5, side: { col: [.30, .07, .06] } }, hex(1.1e-4 / U));
-    const g = yield* new StMesh().ringing(40, 72, (j, i) => { const r = j === 0 ? 0 : j < 12 ? FIELD * j / 11 : FIELD * (j === 12 ? 1.0002 : Math.pow(.031 / FIELD, (j - 12) / 27)), a = 2 * Math.PI * i / 72; return [[r * Math.cos(a) / U, j < 12 ? 3.5e-4 / U : 0, r * Math.sin(a) / U], [0, 1, 0], { col: j < 12 ? floor : stLerp(top, floor, .16), rough: .5 }]; });
-    const uCutR = { value: 0 }, body = 'uniform float uCutR; void d3Body(inout Surf s, vec3 L) { float r = dot(vP.xz, vP.xz), x = uCutR - r, k = smoothstep(0.3, 0.95, r / uCutR); d3Cov *= clamp(1.5 + x / max(fwidth(x), 1e-9), 0.0, 1.0); s.alb = mix(s.alb, vec3(0.30, 0.055, 0.045), k); s.N = mix(s.N, vec3(0.0, 1.0, 0.0), k); }';   // (a pixel past the cut's rim: the dome lies whole under it there; towards the rim they take the dome's own colour and slope, so no disc lies on it)
-    const move = 'uniform float uCutR; void d3Move(inout vec3 p, inout vec3 n, vec4 at, vec4 q) { vec2 c = (at.xz + p.xz) * uScale; p.y *= 1.0 - smoothstep(0.3, 0.8, dot(c, c) / max(uCutR, 1e-9)); }';   // (and lie ever flatter: at the rim there is no depth to look into)
-    const ride = (geo, o) => D3.mat('wet', Object.assign({ geo, cut: 'ride', body, uniforms: { uCutR }, move, side: THREE.DoubleSide }, o));
-    const scale = (Z, Um) => { const s = Math.pow(10, L - Z); Um.uScale.value = s; Um.uField.value = 1e6; const R = cutR(Z) / U * s; uCutR.value = R * Math.abs(R); };
-    // (from: a melt and a bit before the dome opens, .018 decades there by D3.meltW, whose table is not made in a build's turn: they are whole by then, no dark hole: what makes room never does so before what fills it has come in)
-    const open = Math.log10(2 * (Rd - dc) / .4), from = open + .022, blocks = S.map((p, i) => ({ p: [p[0] / U, 0, p[1] / U], tint: [.93 + .07 * stHash(i, 1), .9 + .1 * stHash(i, 2), .9 + .1 * stHash(i, 3)], i }));
-    yield; const ground = yield* g.geoing(); yield; const b0 = yield* down(block()).geoing(); yield; const rest = yield* stCrowding(b0, blocks.filter(b => b.i)); yield; const b1 = yield* down(block()).geoing(); yield; const ours = yield* stCrowding(b1, blocks.filter(b => !b.i)); yield;
-    return [
-      { name: 'ground', order: 9, levels: [{ px: 0, geo: ground }], mat: (l, geo) => ride(geo, { leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .5 * (1 - .75 * stSm(3.4, 3.9, -Z)) },
-      { name: 'blocks', size: 1e-3 / U, levels: [{ px: 8, geo: rest }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: -4.45, leave: [-4.25, -4.43, 19, 8], share: Z => .45 * (1 - .75 * stSm(3.4, 3.9, -Z)), over: 1.3, born: false },
-      { name: 'ours', size: 1e-3 / U, levels: [{ px: 8, geo: ours }], mat: (l, geo) => ride(geo, { crowd: true, leave: true }), set: scale, from, to: HAND, share: .1, born: false },
-      yield* D3_CELLS(set, K, F),
-    ];
-  } });
+  const set = K.newSet('lobule'), Lkey = DIVE_LKEY.lobule, L = ZL(Lkey), U0 = 1e-4;   // (a model unit, m)
+  const Rd = PL.body.Rd, dc = PL.body.Fo[2] - PL.body.C[2], sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  // the radius (m) of the cut the plane makes in the liver's dome at Z: 0 until it reaches the dome's top
+  const cutR = Z => { const h = dc + .4 * Math.pow(10, Z) / 2; return h < Rd ? Math.sqrt(Rd * Rd - h * h) : 0; }, FROM = Math.log10(2 * (Rd - dc) / .4), TO = -4.56;
+  const V2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), V3 = h => ({ value: new THREE.Vector3(...D3.lin(h)) }), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
+  // (a channel two pixels wide has the colour of itself and its banks together; it deepens as it widens: thin dark lines would shimmer)
+  const BLOOD = { value: new THREE.Vector3() }, THINB = new THREE.Vector3(...D3.lin('#ae4a48')), DEEPB = new THREE.Vector3(...D3.lin('#7c1420'));
+  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(-1, 1), uSink: { value: 0 }, uChan: { value: new THREE.Vector3(0, 0, 0) }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uRed: V2(1, 0), uWall: V3('#97514f'), uInner: V3('#7d423c'), uBlood: BLOOD, uDeep: V3('#520e18'), uPale: V3('#a06a62') };
+  const TUBES = [0, 1, 2, 3, 4].map(() => ({ value: new THREE.Matrix4() }));
+  let field = null, groups = null, floor = null, cells = null;
+  function sides() {   // the outlines as a picture of numbers: a row a lobule, its eight points (and the first again) from its middle, units, how large the island at it is (0: none), whether the side after it may bend
+    const c = FORMS.crowd('lob.sides'), d = new Float32Array(4 * 9 * LOB_ROWS);
+    for (let i = 0; i < c.n; i++) { const row = c.pos[4 * i], k = c.pos[4 * i + 1]; for (let j = 0; j < 2; j++) for (const o of k + j ? [k + j] : [0, 8]) { const at = 4 * (9 * row + o); d[at] = c.quat[4 * i + 2 * j] / 32767 * 12; d[at + 1] = c.quat[4 * i + 2 * j + 1] / 32767 * 12; d[at + 2] = 1.6 * c.tint[4 * i + j] / 255; } }
+    // (w: 1 where the lobule beyond has the very same side, so that both may bend it: not beside a bed, nor where one has a corner more)
+    { const f = FORMS.crowd('lob.field'), M = new Map(), on = (i, k) => { const r = f.pos[4 * i + 1], a = 4 * (9 * r + k), x = 2 * f.pos[4 * i] + d[a] + d[a + 4], z = 2 * f.pos[4 * i + 2] + d[a + 1] + d[a + 5]; return [a, Math.round(x * 10), Math.round(z * 10), Math.hypot(d[a + 4] - d[a], d[a + 5] - d[a + 1])]; };
+      for (let i = 0; i < f.n; i++) for (let k = 0; k < 8; k++) { const [a, x, z, l] = on(i, k); let o = null; for (let p = -1; p < 2 && !o; p++) for (let q = -1; q < 2 && !o; q++) { o = M.get((x + p) * 1e5 + z + q); if (o && Math.abs(o[1] - l) > .05) o = null; } if (o) d[a + 3] = d[o[0] + 3] = 1; else M.set(x * 1e5 + z, [a, l]); } }
+    const e = new Float32Array(4 * 8 * LOB_ROWS); for (let r = 0; r < LOB_ROWS; r++) e.set(d.subarray(4 * 9 * r, 4 * (9 * r + 8)), 32 * r);
+    const t = new THREE.DataTexture(e, 8, LOB_ROWS, THREE.RGBAFormat, THREE.FloatType); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.name = 'lobule outlines'; t.needsUpdate = true; return t;
+  }
+  // (a picture of numbers, not of colours)
+  const plain = n => { const t = FORMS.tex(n); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };   // (4: a lobule is squashed to thin lines from afar)
+  return Object.assign(set, {
+    L, Lkey, child: diveChild('lobule'), files: ['tissue', 'cells'], far: null, labels: [], prime: [],
+    build(K2, F) {
+      if (!N.uSides.value) { N.uSides.value = sides(); N.uPlan.value = plain('lob.plan'); N.uSlope.value = plain('lob.slope'); N.uPort.value = plain('lob.port'); { const a = FORMS.anchor('lob'); N.uBox.value.set(a.x, a.z, a.w); } FORMS.anchor('tubes').v.forEach((l, i) => TUBES[i].value.fromArray(l.flat())); return true; }
+      if (!field) {
+        field = lobOne(FORMS.swarm('lob.field', l => { const m = D3.mat('dry', { geo: FORMS.geo('lob.field', l), crowd: true, cut: 'ride', move: LOB_MOVE, body: LOB_BODY, uniforms: Object.assign({}, N) }); set.mats.push(m); return m; }, lobWide('lob.field', U0, i => (i ? 1e-3 : 3e-3))));
+        set.group.add(field); field.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); return true;
+      }
+      if (!groups) {
+        const mk = (n, l) => { const m = D3.mat('wet', { geo: FORMS.geo(n, l), crowd: true, cut: 'ride', grain: false, move: LOB_PORT, body: LOB_PORT_BODY, uniforms: Object.assign({ uScale: N.uScale, uField: N.uField, uGone: N.uGone, uForm: N.uForm, uCalm: N.uCalm, uPort: N.uPort }, ...TUBES.map((u, i) => ({ ['uTube' + i]: u }))) }); set.mats.push(m); return m; };
+        groups = lobOne(FORMS.swarm('lob.groups', l => mk('lob.groups', l), lobWide('lob.groups', U0, i => 2.4e-4 * FORMS.crowd('lob.groups').pos[4 * i + 3])));
+        set.group.add(groups);
+        groups.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); return true;
+      }
+      if (!cells) cells = D3_CELLS(set, K, F, N);
+      return cells.build();
+    },
+    update(S, t) {
+      const Z = S.dz, s = U0 * 2 / Math.pow(10, Z), on = Z < FROM && Z > TO; field.visible = on;
+      N.uScale.value = s;
+      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, 45 - 28.5 * sm(-3.8, -4.2, Z) - 6.5 * sm(-4.25, -4.55, Z)), 1);   // (nor anything past where the air has closed, so that a large triangle's own haze is right there)
+        // (H: um a pixel at the focus)
+      const amp = Math.min(.5, .1 / s * sm(-1.5, -1.75, Z)) * (1 - .85 * sm(-2.5, -3.2, Z));
+      N.uForm.value.set(amp, .25 * amp, Math.min(.16 / s, 2.2) * sm(-1.85, -2.25, Z), 8.6);
+      N.uSink.value = amp - .04;
+      { const a = Math.max(.15 * sm(-2.2, -2.6, Z), 8.0 * s * sm(-2.6, -3, Z)); N.uCalm.value.set(a, a + .01 + 1.4 * sm(-2.2, -2.9, Z)); }
+      const wide = p => Math.max(0, p * H / 2 - 5) + .45 * H;   // (.45: what the smaller copies of the picture lose of a thin line)
+      BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z));
+      N.uChan.value.set((-8 - wide(3) + 60 * sm(-2.2, -1.9, Z)) / 32, (-8 - wide(2.2) + 40 * sm(-2.58, -2.3, Z)) / 32, 9);
+      N.uPix.value = H / 3.86;
+      N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);
+      floor = N.floor; groups.visible = on && Z < -1.95; if (floor) floor.visible = on && FORMS.trim(floor, Z) > 0; if (on) { lobAt(field, Z); if (groups.visible) lobAt(groups, Z); } cells.update(S, t);
+    },
+    load(Z) { return (field && Z < FROM && Z > TO ? [{ family: 'dry', name: 'lob.field', share: Math.min(.75, .05 * Math.pow(10, 2.2 * (FROM - Z))) * (cells ? 1 - cells.share(Z) : 1), over: 1.15, ops: D3.ops(field.children[0].material).f }] : []).concat(cells ? cells.load(Z) : []); },
+    counts(Z) {
+      const c = cells ? cells.counts(Z) : { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!field) return c;
+      const on = Z < FROM && Z > TO, w = D3.px([0, .4, 0], 2e-3 / Math.pow(10, Z));
+      if (on) { for (const g of [field, groups]) if (g.visible) { c.draws += g.draws; c.tris += g.tris; } if (floor && floor.visible) { c.draws++; c.tris += lobTris(floor); } } 
+      const say = (name, w, on) => { const st = FORMS.stats(name), l = st.px.findIndex(q => w >= q); c.models.push({ name, px: w, level: on ? (l < 0 ? st.px.length - 1 : l) : -1, levels: st.px.map((q, i) => ({ px: q, tris: st.tris[i] })), here: on }); };
+      say('lob.tile', w, on); if (groups) say('lob.group', D3.px([0, .4, 0], 2.4e-4 * 2 / Math.pow(10, Z)), on && groups.visible); return c;
+    },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - 1, contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    cover(Z, view = 1) { const q = Math.pow(10, L - Z), F = dqRot(DIVE.Q.lobule, set.F || [0, 0, 0]); return diveDiscCover(Math.hypot(F[0], F[2]) * q, q, view); },
+  });
 };
 
 // All the way in 3, cell (S7): inside one liver cell. A crowd of mitochondria round the dome of the nucleus, the stacked
