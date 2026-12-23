@@ -171,11 +171,17 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
   timers once a second.
 - **Enter VR and Enter AR** do nothing, and stay unseen if they were, until the load's last step (`btnHold`): a session begun while the story is still
   built would stand without a frame.
-- **What is left.** On a Quest 3 at 72 Hz (22 December 2026) the first opening since the page came is 2 to 7 late frames, the longest 40 to 63 ms, 67 to 70
-  frames in the worst second; one more opening on the same page 1 to 3, up to 32 ms, 71. The longest is the browser running the 900 KB program itself (the slim one has not been
-  measured on a headset yet; headless, with the processor slowed six times, its longest task went from 34 to 15 ms and the program's own start from 94 to 33), before
-  the story is asked for anything: one, two or three frames' wait before the switch did not mend it. The shell's own card (its first picture, 0.4 s in) is another.
-  A bench job that opens the story again on the same page does not see the first: `delete HOST.loaded.dive3` before it.
+- **What is left** (a Quest 3, 23 December 2026: a first opening, the files over the net, the page loaded anew before each; the shell's part put on by a probe, since it was
+  in no release yet). With the programs kept by the browser: at 72 Hz 0, 3, 3 and 7 late frames, the longest 34 ms, 68 to 71 frames in the worst second (before 7, 8 and 32, 47 ms, 63 to 69); at
+  90 Hz 4 and 11, 25 ms (before 16, 39 ms); with the files on the headset too 2, 22 ms. They are the browser's: collections of its memory (some 18 an opening, one of them
+  too long for a frame; most in the nucleus's step), the story's start at once after the old one is taken down, and frames missed while the page's thread does nothing.
+  **With no program kept** (the very first opening on a device, after an update of the browser, or after many other stories) 46 late frames, 13 to 14 a second for 3 s, all in the step
+  *Preparing the graphics* with the card standing still (before 66 over 8 s, the card easing after the head): 42 programs, most of them 60 to 100 ms. Only fewer programs would mend that.
+- **What was late, and what mended it.** The program ran from a Blob, compiled on the page's thread, 26 to 37 ms (`story.json` `aside`: `docs/agents/shell.md`); the ruler's 52 words were
+  painted at a turn's end in one go, 36 ms (`scale.js`, `words`: one at a time, each read back at once); a picture's smaller copies were made of the empty room for it, then again of the picture
+  (`sendPicture`); the driver's words on each program were asked for as it was first used, 5 to 40 ms each (`diveFirst`: in a session only for one that could not be linked); the card was drawn anew in the
+  story's first frame (`loadSay` gives the last words a step before).
+- To see a first opening on the bench: `delete HOST.loaded.dive3` before it; one with no program kept: a text of its own in each shader (a job that only opens the story again sees neither).
 - **Programs** are asked for one a frame, in a session all together near the end (`diveAsk`), and never waited for: the shell's `compile` would (`three-compat.js`, `link`), so `sendAsk` keeps a program's uniforms
   from it. When one is ready (`isReady`) a frame asks its uniforms and the next draws with it once, into a small target with four samples
   a pixel as the headset's own (with a plain one the driver made the rest of it at the first jump).
