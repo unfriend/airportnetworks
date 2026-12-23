@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 141**.
+**the next part is 142**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 141 measures the released *All the way in 3* (networks-v403) on q3x: jumps and explore mode hold 72 and 90 Hz; its very first opening, no graphics program kept, got worse (one halt of 1.3 s); each of its 41 programs costs the headset 35 to 152 ms once, 3.7 s in all.
 
 Part 140 measures the whole *All the way in 3* with everything joined (evening light, new lobules, the cell's round window, the new wall of cells, the free text) on q3x: 90 Hz held in AR and VR, GPU 43 to 81 % (most 86); jumps and explore mode never under 89 frames a second at 90 Hz; a first opening with no graphics programs kept still halts, 8 new pictures in its worst second.
 
@@ -132,6 +134,23 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 141. All the way in 3 as released: its first opening, and what each graphics program costs (networks-v403, q3x, plan row A3)
+
+On q3x (Quest 3, not worn, 42 C, GPU level 2) on 23 December 2026, 20:50 to 20:58 UTC, by the main conversation; the test site's own version (`dive3` `e9897420`), no trial copy; settings and *late* as in part 136.
+
+| | 72 Hz (`20261223-204915-2q5v`) | 90 Hz (`-204917-oe3c`) |
+| --- | ---: | ---: |
+| the very first opening | no program kept: 15.1 s, 33 late, longest **1,330 ms**, 1 new picture in the worst second | programs kept: 13 s, 4 late, longest 22 ms, never under 87 |
+| the first seconds after it | 0 late | 0 late |
+| twelve jumps | at most 1 late, never under 72 | at most 3 late (23 ms), never under 88 |
+| explore mode, out and in | 0 late, 72 | at most 1 late, never under 89 |
+
+**The mended first opening made the bad case worse.** Part 140 (the old shell) had 441 ms and 8 pictures there. The package asks for one program a page frame while the loading card stands still; the headset needs about 90 ms for each, so the requests pile up into one halt.
+
+**What each program costs** (`-205525-o1wm`: every program of the open story linked again with a line of its own in its text, one after the other, waited for): 53 programs, 4.0 s; the story's own 41 take 3.7 s, 35 to 152 ms each, 90 on average; three.js's small ones 16 to 24 ms. The dearest: the DNA's spools (152) and links (142), the lobules' field (132), the city's houses (131), the cell's skin (129), the nucleus's ground (122), the park's ground (121). The cost goes with the length of the vertex text (12,000 to 16,000 letters in the dear ones) more than with the fragment's.
+
+What follows for the second pass: ask for one program, wait until it is there and a few quiet frames have passed, then for the next; merge programs that differ by little (the ground has four, the air two, the reader two), about 25 instead of 41. A page in WebGL cannot link a program without a halt; only fewer and shorter ones, apart from each other, help. Untested: worn; how the still loading card feels.
 
 ## 140. All the way in 3, everything joined (networks-v402, q3x, plan row A3)
 
