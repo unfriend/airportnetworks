@@ -39,7 +39,7 @@ export const ribbonOf = (s, w, [half, deep] = FLAT) => { const f = strandFrame(s
 // ---- a letter's plate. Its plane and its outline are its atoms' (as on the first strand; the second is the first turned about x by half a turn)
 const means = (a, b, same) => { const A = SHAPES.base[a], B = SHAPES.base[b], o = {}; for (const [k, l, name] of same) o[name || k] = mul(add(A[k], B[l || k]), 0.5); return o; };
 export const PURINE = means('A', 'G', [['N9'], ['C8'], ['N7'], ['C5'], ['C6'], ['N6', 'O6', 'N6'], ['N1'], ['C2'], ['N3'], ['C4']]), PYRIMIDINE = means('T', 'C', [['N1'], ['C2'], ['O2'], ['N3'], ['C4'], ['O4', 'N4', 'O4'], ['C5'], ['C6']]);   // (what A and G share, and T and C: the mean of both)
-export const THICK = 0.112, RIM = 0.14, SQUARE = 3.4;   // half a plate's thickness, how far it reaches past its rings' atoms, how square its rim is
+export const THICK = 0.112, RIM = 0.14, SQUARE = 5;   // half a plate's thickness, how far it reaches past its rings' atoms, how square its rim is
 const plate = (() => {
   const make = (own, ring) => {
     const P = Object.values(own), n0 = P.length, c = mul(P.reduce(add), 1 / n0); let xx = 0, xy = 0, yy = 0, xz = 0, yz = 0; for (const q of P) { const [x, y, z] = sub(q, c); xx += x * x; xy += x * y; yy += y * y; xz += x * z; yz += y * z; }

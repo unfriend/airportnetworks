@@ -56,7 +56,7 @@ const netOf = (F, pos, nrm, idx, from, fromN) => Object.assign(F.mesh(Float64Arr
 const LAT = n => Array.from({ length: n }, (_, k) => (64 - 128 * k / (n - 1)) * TAU / 360);
 function baseNet(F, b, corners, rows) {
   const f = F.compile(base(F, b.own)), g = F.compile(base(F, b.own, b.more)), E = plateFrame(b.big), W0 = plateCorners(b.big, corners), P = [], S = [], n = corners, put = (x, y, z) => add(E.c, add(add(mul(E.e1, x), mul(E.e2, y)), mul(E.n, z)));
-  for (const l of LAT(rows)) for (const w of W0) { const d = add(mul(E.e1, Math.cos(w)), mul(E.e2, Math.sin(w))), z = 0.16 * Math.sin(l); P.push(inward(f, add(put(0, 0, z), mul(d, 0.85)), mul(d, -1), 0.8)); S.push(plateAt(put(E.r(w) * Math.cos(w) * Math.cos(l), E.r(w) * Math.sin(w) * Math.cos(l), 0.112 * Math.sin(l)), b.big)); }
+  for (const l of LAT(rows)) for (const w of W0) { const d = add(mul(E.e1, Math.cos(w)), mul(E.e2, Math.sin(w))), z = 0.16 * Math.sin(l); P.push(inward(f, add(put(0, 0, z), mul(d, 0.85)), mul(d, -1), 0.8)); S.push(plateAt(put(E.r(w) * Math.cos(w) * Math.cos(0.72 * l), E.r(w) * Math.sin(w) * Math.cos(0.72 * l), 0.112 * Math.sin(0.72 * l)), b.big)); }   // (0.72: its outer rows on the plate's edges, so that it is as square as the piece it follows)
   for (const s of [1, -1]) { P.push(inward(f, put(0, 0, s * 0.4), mul(E.n, -s), 0.4)); S.push(plateAt(put(0, 0, s * 0.112), b.big)); }
   const id = (l, k) => l * n + (k + n) % n, top = rows * n, near = (i, Q) => { if (i >= top) return [Q[i]]; const l = Math.floor(i / n), k = i % n; return [Q[id(l, k - 1)], Q[id(l, k + 1)]]; };   // (spread round the rim alone: its rows keep their heights)
   const Q = lay(f, P, near, 24, 0.35), pos = [], nrm = [], idx = [], share = [], from = S.flatMap(q => q[0]), fromN = S.flatMap(q => q[1]);
