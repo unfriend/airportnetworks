@@ -292,7 +292,7 @@ void main() {
   b *= smoothstep(0.0, 0.3, iWin.x - uZ);
 #endif
 #endif
-  vMelt = min(2.0 * melt.x, 2.0 - 2.0 * melt.y);
+  vMelt = min(min(2.0 * melt.x, 2.0 - 2.0 * melt.y), 1.0);   // (1 when nothing changes, no more: or AR's far band, a share of alpha, is doubled below a half)
   // (what light does in a hollow: it goes from wall to wall and takes their colour, so no shade is ever grey or black)
   { vec3 f = 1.0 / (1.0 - 0.9 * (1.0 - vBake.x) * min(vCol.rgb, vec3(0.9))); float g = dot(f, vec3(0.3, 0.5, 0.2)); vBake.x *= g; vCol.rgb *= f / g; }
 #ifdef D3_MOVE
@@ -613,7 +613,7 @@ void main() {
 ${MELT.blend}
 #else
 #ifdef D3_SOFT
-  float m = min(vMelt, 1.0) * gl_FragColor.a;   // (vMelt is 2 when nothing changes: AR's far band, a share of alpha, would be doubled below a half)
+  float m = vMelt * gl_FragColor.a;
 #else
   float m = vMelt;
 #endif

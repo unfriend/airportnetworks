@@ -3097,7 +3097,7 @@ void main() {
   b *= smoothstep(0.0, 0.3, iWin.x - uZ);
 #endif
 #endif
-  vMelt = min(2.0 * melt.x, 2.0 - 2.0 * melt.y);
+  vMelt = min(min(2.0 * melt.x, 2.0 - 2.0 * melt.y), 1.0);   // (1 when nothing changes, no more: or AR's far band, a share of alpha, is doubled below a half)
   // (what light does in a hollow: it goes from wall to wall and takes their colour, so no shade is ever grey or black)
   { vec3 f = 1.0 / (1.0 - 0.9 * (1.0 - vBake.x) * min(vCol.rgb, vec3(0.9))); float g = dot(f, vec3(0.3, 0.5, 0.2)); vBake.x *= g; vCol.rgb *= f / g; }
 #ifdef D3_MOVE
@@ -3418,7 +3418,7 @@ void main() {
 ${MELT.blend}
 #else
 #ifdef D3_SOFT
-  float m = min(vMelt, 1.0) * gl_FragColor.a;   // (vMelt is 2 when nothing changes: AR's far band, a share of alpha, would be doubled below a half)
+  float m = vMelt * gl_FragColor.a;
 #else
   float m = vMelt;
 #endif
@@ -5112,11 +5112,13 @@ void d3Body(inout Surf s, vec3 L) {
 }
 `;
 // a mesh's triangles in the order in which they lie from `at` (the model's units), the nearest first: blended, it then covers what is behind it
-const WALL_FIRST = (g, at) => {
+function* WALL_FIRST(g, at) {
   const I = g.index.array, A = g.attributes.position, P = A.array, w = A.itemSize, [b0, b1] = g.userData.box, k = A.normalized ? 1 / 65535 : 1, n = I.length / 3, far = new Float32Array(n), o = new Uint32Array(n), J = I.slice();
-  for (let t = 0; t < n; t++) { let d = 0; for (let c = 0; c < 3; c++) { const x = b0[c] + b1[c] * k * (P[w * I[3 * t] + c] + P[w * I[3 * t + 1] + c] + P[w * I[3 * t + 2] + c]) / 3 - at[c]; d += x * x; } far[t] = d; o[t] = t; }
-  o.sort((a, b) => far[a] - far[b]); for (let t = 0; t < n; t++) for (let c = 0; c < 3; c++) I[3 * t + c] = J[3 * o[t] + c]; g.index.needsUpdate = true;
-};
+  for (let t = 0; t < n; t++) { let d = 0; for (let c = 0; c < 3; c++) { const x = b0[c] + b1[c] * k * (P[w * I[3 * t] + c] + P[w * I[3 * t + 1] + c] + P[w * I[3 * t + 2] + c]) / 3 - at[c]; d += x * x; } far[t] = d; o[t] = t; if (t % 2000 === 1999) yield; }
+  // (a sort of numbers: the distance in steps of a quarter of a million, the triangle after it)
+  yield; let m = 0; for (const d of far) m = Math.max(m, d); const key = Float64Array.from(o, t => Math.floor(far[t] / m * 262143) * 16384 + t).sort(); yield;
+  for (let t = 0; t < n; t++) for (let c = 0; c < 3; c++) I[3 * t + c] = J[3 * (key[t] % 16384) + c]; g.index.needsUpdate = true;
+}
 function* D3_INNER(set, K, F) {
   const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, GONE = -2.2;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
@@ -5127,7 +5129,7 @@ function* D3_INNER(set, K, F) {
   for (const p of P) { yield; const geo = FORMS.geo(p.name, 0), o = p.o = new THREE.Mesh(geo, make[p.name](geo)); o.name = p.name; o.frustumCulled = false; o.visible = false; o.scale.setScalar(UL / UP); o.updateMatrix(); o.matrixAutoUpdate = false; set.group.add(o); set.mats.push(o.material); p.tris = geo.index.count / 3; p.lv = [{ px: FORM_PX(p.name, 0), tris: p.tris }]; }
   const on = Z => Z < BODY_OPENS[0] && Z > GONE;
   // in AR the wall goes out into your room a share at a time from here on: blended (a share of the samples would be five steps with hard edges), its triangles from your seat outwards, as it is at -1.9
-  const OUT = -1.4; yield; { const e = DIVE.seat; WALL_FIRST(P[0].o.geometry, new THREE.Vector3(0, e.below / e.m, e.ahead / e.m).applyQuaternion(set.group.quaternion.clone().invert()).multiplyScalar(Math.pow(10, -1.9) / 2 / UL).toArray()); }
+  const OUT = -1.4; yield; { const e = DIVE.seat; yield* WALL_FIRST(P[0].o.geometry, new THREE.Vector3(0, e.below / e.m, e.ahead / e.m).applyQuaternion(set.group.quaternion.clone().invert()).multiplyScalar(Math.pow(10, -1.9) / 2 / UL).toArray()); }
   return {
     update(S) {
       const Z = S.dz, s = bodyOpen(Z); for (const p of P) p.o.visible = on(Z); if (!on(Z)) return; { const m = P[0].o.material, ar = D3.u.uMed.value.w > .5 && Z < OUT; D3.melting(m, ar); if (ar) m.blendSrc = THREE.OneFactor; }
