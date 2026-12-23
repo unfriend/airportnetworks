@@ -48,17 +48,17 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     } else {
       vec4 T = textureLod(uForm, (vec2(aCut.x, row) + 0.5) * cell, 0.0), A = textureLod(uForm, (vec2(NUC_AT, row) + 0.5) * cell, 0.0);       p = T.xyz * ${(1 / 4000).toFixed(6)}; vUv = A.xy + T.xz * A.z; vKind.z = 224.0 + A.w; vBake.xy *= mix(0.62, 1.0, smoothstep(-26.0, 16.0, T.y)) * mix(1.0, 0.80, near);
     }
-    vCol.rgb *= mix(vec3(1.0), vec3(0.40, 0.38, 0.52), uDusk * (1.0 - 0.6 * ride));
+    vCol.rgb *= mix(vec3(1.0), mix(vec3(0.40, 0.38, 0.52), vec3(0.62, 0.58, 0.74), uRoom), uDusk * (1.0 - 0.6 * ride));
   } else {
     float W = max(uBox1.x, max(uBox1.y, uBox1.z)), r = 10.0 * W * aCut.x, u = smoothstep(0.186, 0.008, r) * uSink, R = R0 * (1.0 + W * aCut.y) - 0.02 * smoothstep(0.2, 0.36, uH); p.y += (1.0 - r) * uLift * uSink - 0.0395 * u - 0.045 * uDusk * (1.0 - r); r = mix(1.0, r, uSink); p.y += r * min(uH, 0.335);
     // (it goes down, and into dusk, where its clumps have come up: where one is wide enough on the screen; round the focus, where a second layer of them lies under the first, under that one too)
-    tuck = smoothstep(13.5, 24.0, 45.6 / distance(p, uEye)); p.y -= (0.024 + 0.066 * uSink * smoothstep(0.36, 0.22, length(p.xz))) * tuck + uRoom * 370.0 * uFine * smoothstep(7.4, 9.4, length(p.xz) / (uFine * 308.33));   // (uRoom: in AR its far end goes down behind the last clumps: they are the rim that stands before your room)
+    tuck = smoothstep(13.5, 24.0, 45.6 / distance(p, uEye)); p.y -= (0.024 + 0.066 * uSink * smoothstep(0.36, 0.22, length(p.xz))) * tuck + uRoom * 370.0 * uFine * smoothstep(5.2, 7.4, length(p.xz) / (uFine * 308.33));   // (uRoom: in AR its far end goes down behind the last clumps: they are the rim that stands before your room)
     vec2 X = p.xz + uMid.xz; float l = length(X), y = p.y + uMid.y, d = sqrt(max(R * R - y * y, 0.0)) - l, o = smoothstep(1.3, 0.1, d / k), m = o * r; tuck = max(tuck, uSink * o); p.y -= 0.8 * k * m; y -= 0.8 * k * m;
     vBake.xy *= mix(1.0, 0.22, smoothstep(2.2, 0.4, d / k) * r); d = sqrt(max(R * R - y * y, 0.0)) - l + 0.002; if (d < 0.0) p.xz += X * (d / l);
     n = normalize(n + vec3(X.x, 0.0, X.y) / l * (2.2 * m * (1.0 - m) * step(0.0, d))); vBake.w = 1.0 - smoothstep(0.35, 0.8, abs(n.y)); vKind.z = 32.0 * floor(7.0 * (1.0 - vBake.w) + 0.5) + mod(vKind.z, 32.0);
   }
   // near light, far dark and blue: what lies deep is dusk, but never nothing
-  float y = at.y + d3Turn(q, p).y * at.w, e = exp2(-max(uH - y, 0.0) / uDeep); vBake.xy *= mix(low, 1.0, e); vCol.rgb = mix(dot(vCol.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.50, 0.42, 1.0), vCol.rgb, blue + (1.0 - blue) * e);
+  float y = at.y + d3Turn(q, p).y * at.w, e = max(exp2(-max(uH - y, 0.0) / uDeep), 0.40 * uRoom); vBake.xy *= mix(low, 1.0, e); vCol.rgb = mix(dot(vCol.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.50, 0.42, 1.0), vCol.rgb, blue + (1.0 - blue) * e);
   if (w < 10.5) vCol.rgb *= uLast * mix(vec3(1.0), vec3(0.09, 0.075, 0.16), tuck);
 }`;
 // what is thin on a pore (part 3: aFrom its own middle line, aCut.x how thick) and its lip (part 4); whole pieces of the
@@ -91,14 +91,15 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     // (the inner face's vCol.a is no roughness: the wave over it, for its body: nucN without a second read of the picture)
     float h = uH + uMid.y, s = dot(P.xz, P.xz) + h * h; vCol.a = textureLod(uWav, P.xz * inversesqrt(s) * ${(1 / 1.8).toFixed(5)} + 0.5, 0.0).x; }
 }`;
-const NUC_IN = `varying vec4 vQ; uniform float uInv, uH; uniform vec3 uMid, uLip; uniform highp sampler2D uWav; float nucD;
+const NUC_IN = `varying vec4 vQ; uniform float uInv, uH, uRoom; uniform vec3 uMid, uLip; uniform highp sampler2D uWav; float nucD;
 float nucN(vec2 p) { float h = uH + uMid.y, s = dot(p, p) + h * h; return uLip.x + uLip.y * (s + s * texture2D(uWav, p * inversesqrt(s) * ${(1 / 1.8).toFixed(5)} + 0.5).x - 1.0); }
 float d3In(vec3 d, vec3 N) { vec2 p = vQ.xy + d.xz * uInv; float n = nucN(p); nucD = n * n; return clamp(1.0 + (4.2e-5 - nucD) / max(4.0 * uLip.y * abs(n) * dot(abs(p), d3Pw * uInv), 1e-12), 0.0, 1.0); }`;
 // (on the cut: two thin membranes, a step lighter than the skin, and the violet space between them, darkest in its middle; far off,
 // where a membrane would be finer than two pixels, one even violet)
 const NUC_CUTBODY = `void d3Body(inout Surf s, vec3 L) {
   if (d3Cut > 0.5) { float k = clamp(nucD * vQ.z + vQ.w, 4e3 * nucD, 0.66); k -= vBake.z * max(0.0, 1.0 - 2.2e11 * (nucD - 2.6e-5) * (nucD - 2.6e-5)); s.alb = vec3(k * vec2(0.54, 0.40), k); s.wet = 0.0; s.glow = vec3(0.018, 0.013, 0.034); gl_FragDepth -= vBake.w; }   // (of all the back faces that draw one place of the cut the nearest one has it)
-  else { s.alb *= d3G.w; if (vKind.x > 1.5) { s.rough = 0.70; float h = uH + uMid.y, k = dot(vQ.xy, vQ.xy) + h * h; if (uLip.x + uLip.y * (k + k * vCol.a - 1.0) < -0.0066) discard; } }
+  else { if (uRoom > 0.5 && !gl_FrontFacing) discard;   // (in AR the wall's far end is see-through: only its near side, or the far one shows through it as bands)
+    s.alb *= d3G.w; if (vKind.x > 1.5) { s.rough = 0.70; float h = uH + uMid.y, k = dot(vQ.xy, vQ.xy) + h * h; if (uLip.x + uLip.y * (k + k * vCol.a - 1.0) < -0.0066) discard; } }
 }`;
 // the pictures of all things in here, one array of four: 0 and 1 the clumps and, in two corners of 1, a pore from above and the bead from its sides; 2 the whole
 // ground from above; 3 the look's own fine grain. For what NUC_BODY lights w: how light a place is (2/3: as painted), z: how open
@@ -136,6 +137,9 @@ const offPage = (e, x, y, z, r) => { const l = Math.hypot(e[0], e[1], e[2]), k =
 // written again on the way. A copy's level changes where a step begins, so a list ends with those whose time ran out there: they are drawn
 // for D3.meltW(Z) more, while the next level comes in over them (look.js, "a change of level")
 const NUC_STEP = .12;
+// in AR a soft edge is laid over what is there by its share, colour and alpha alike: written whole with only its alpha less, it lit up before your room as a pale rim, and what
+// thinned out far off as a white shape (a state of the card; elsewhere the look's own)
+const nucOver = m => { const ar = !!DIVE.ar, d = m.userData.d3; if (!d.soft || d.melts) d.over = null; else if (d.over !== ar) { d.over = ar; m.blendSrc = ar ? THREE.SrcAlphaFactor : THREE.OneFactor; m.blendDst = ar ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; } };
 function* nucRun(name, src, items, at, mat, order, all = null) {   // (all(copy, Z): a step's list the nearest first by this distance)
   const n = items.length, tris = src.userData.tris, L = [], G = []; if (!n) return null; let top = -99, end = 99; for (const e of items) { top = Math.max(top, e[1]); end = Math.min(end, e[2]); }
   const N = Math.ceil((top - end) / NUC_STEP) + 1, from = [], past = []; for (let b = 0; b < N; b++) { const m = top - (b + .5) * NUC_STEP, h = m + NUC_STEP; from.push(L.length); for (const e of items) if (all ? e[1] >= m - NUC_STEP / 2 && e[2] <= m + NUC_STEP / 2 : e[1] >= m && e[2] <= m) L.push(e); if (all) { const d = new Map(L.slice(from[b]).map(e => [e, all(e[0], m)])); L.push(...L.splice(from[b]).sort((p, q) => d.get(p) - d.get(q))); } past.push(L.length - from[b]); for (const e of items) if (all ? e[2] > m + NUC_STEP / 2 && e[2] <= m + NUC_STEP * .75 : e[2] > m && e[1] >= h && e[2] <= h) L.push(e); yield; } from.push(L.length); if (!L.length) return null;
@@ -144,7 +148,7 @@ function* nucRun(name, src, items, at, mat, order, all = null) {   // (all(copy,
   yield; const q = new THREE.Mesh(G[0], mat(G[0])); q.name = name; q.frustumCulled = false; q.visible = false; q.renderOrder = order || 0;
   return { q, G, n, tris, now: Z => { const b = Math.floor((top - Z) / NUC_STEP); return b < 0 || b >= N ? [] : L.slice(from[b], b + 1 < N ? from[b + 1] : L.length); }, has: (i, Z) => { const b = Math.floor((top - Z) / NUC_STEP); return b >= 0 && b < N && L.slice(from[b], from[b] + past[b]).some(e => e[0] === i); }, mid: Z => top - (Math.floor((top - Z) / NUC_STEP) + .5) * NUC_STEP, at(Z) {
     const b = Math.floor((top - Z) / NUC_STEP), on = all ? true : top - b * NUC_STEP - Z < D3.meltW(Z), c = b < 0 || b >= N ? 0 : on ? from[b + 1] - from[b] : past[b];
-    q.visible = c > 0; if (c) { q.geometry = G[b]; G[b].instanceCount = c; D3.melting(q.material, on && !all); }   // (all: some copy changes at any time. They stay whole, their share of a pixel's samples does the melting: blended, a soft edge would keep what was behind it before the next copy came)
+    q.visible = c > 0; if (c) nucOver(q.material); if (c) { q.geometry = G[b]; G[b].instanceCount = c; D3.melting(q.material, on && !all); }   // (all: some copy changes at any time. They stay whole, their share of a pixel's samples does the melting: blended, a soft edge would keep what was behind it before the next copy came)
   } };
 }
 // the clumps' nets: rings and sides of each, and how many corners that is (models/nucleus-crumb.mjs, NETS)
@@ -218,7 +222,7 @@ SETS.nucleus = function (K) {
         for (let Z = -4.9; Z > OFF && end === null; Z -= .03) {
           const u = Math.pow(10, Z) / 2 / NUC_R, h = y + (1 + (k - 1) * nucSink(Z)) * Math.min(nucH(Z), .335), e = nucEye(xr, Z, u, E), P = wide * s / Math.max(1e-6, Math.hypot(e[0] - x, e[1] - h, e[2] - z)) * (xr && z > 3.5 * u ? .35 : 1) * (low ? .6 : 1);   // (what lies behind you, coarser)
           if (Z > -5.4 && ((4000 - 27) / 4000) * (1 + .1 * c.quat[4 * i + 3] / by) - .008 - .02 * k * Math.min(1, Math.max(0, (nucH(Z) - .2) / .16)) < Math.hypot(x + set.F[0], h + set.F[1], z + set.F[2])) { if (P >= px[last]) born = false; continue; }   // (still outside the wall, where it has no size: it grows as the wall leaves it room)
-          if (xr ? Math.hypot(x, h, z) - .03 > (low ? 5.5 : 9.5) * u || z - .035 > (low ? 3.5 : 6.5) * u : offPage(e, x, h, z, .035)) { if (at.some(v => v !== null) || Z < -6.6) end = Z; else if (P >= px[last]) born = false; continue; }
+          if (xr ? Math.hypot(x, h, z) - .03 > (low ? 5.5 : 9.5) * u || z - .035 > (low ? 3.5 : 9.5) * u : offPage(e, x, h, z, .035)) { if (at.some(v => v !== null) || Z < -6.6) end = Z; else if (P >= px[last]) born = false; continue; }
           px.forEach((q, l) => { if (at[l] === null && P >= q) at[l] = Z; }); if (!low) OPEN.forEach((q, l) => { if (open[l] === null && P >= (xr ? 1.32 : 1) * q) open[l] = Z; });
         }
         if (end === null) end = LAST + .16 * hash(i); if (open[1] !== null && open[1] > end) { const b = open[0] === null ? end : Math.max(end, open[0]); I[last + 2].push([i, open[1] + .03, b, false]); if (b > end) I[last + 1].push([i, b, end, false]); } let one = born; for (let l = last; l >= 0; l--) { if (at[l] === null) continue; const b = Math.max(end, ...at.slice(0, l).filter(v => v !== null)); if (at[l] > b) { I[l].push([i, at[l], b, one]); one = false; } }
@@ -246,10 +250,11 @@ SETS.nucleus = function (K) {
   };
   const wall = function* () {
     const src = FORMS.geo('nuc.shell'), H = yield* heights(src), g = one(src), u = one(src), W = yield* steps(u, H), whole = mesh('nuc.shell', g, plain(g, 88, .34), 3); let live = [0, 0]; set.prime.push(W.g, W.w);
-    yield; const wv = new THREE.DataTexture(Uint16Array.from(FORMS.crowd('nuc.waves').pos, v => THREE.DataUtils.toHalfFloat(v)), 96, 96, THREE.RedFormat, THREE.HalfFloatType); wv.minFilter = wv.magFilter = THREE.LinearFilter; wv.needsUpdate = true;
-    { const W = FORMS.crowd('nuc.waves').pos; TOP = 0; for (let i = 0; i < 9216; i++) { const x = 1.8 * ((i % 96 + .5) / 96 - .5), z = 1.8 * ((Math.floor(i / 96) + .5) / 96 - .5), q = 1 - x * x - z * z; if (q > 0) TOP = Math.max(TOP, Math.sqrt(q / (1 + W[i])) - set.F[1]); } }
+    yield; const P = FORMS.crowd('nuc.waves').pos, T = new Uint16Array(9216); TOP = 0; yield;
+    for (let i = 0; i < 9216; i++) { if (i % 1024 === 1023) yield; const x = 1.8 * ((i % 96 + .5) / 96 - .5), z = 1.8 * ((Math.floor(i / 96) + .5) / 96 - .5), q = 1 - x * x - z * z; T[i] = THREE.DataUtils.toHalfFloat(P[i]); if (q > 0) TOP = Math.max(TOP, Math.sqrt(q / (1 + P[i])) - set.F[1]); }
+    const wv = new THREE.DataTexture(T, 96, 96, THREE.RedFormat, THREE.HalfFloatType); wv.minFilter = wv.magFilter = THREE.LinearFilter; wv.needsUpdate = true; yield;
     cutM = D3.mat('dry', { geo: u, gloss: true, morph: false, crowd: true, grain: true, grainUv: true, cut: 'cap', inside: NUC_IN, move: NUC_CUTMOVE, body: NUC_CUTBODY, uniforms: { ...NUC_U, uWav: { value: wv }, uInv: INV, uHollow: { value: new THREE.Vector2(1, 1) }, uGrain: { value: grain }, uGrainK: { value: 88 }, uGrainA: { value: .34 } } });
-    const cut = mesh('nuc.shell cut', u, cutM, 4);
+    yield; const cut = mesh('nuc.shell cut', u, cutM, 4);
     return {
       at(Z, h) {
         inRoom(whole, 3); D3.melting(cutM, !!DIVE.ar);   // (the cut's own edge is a share of a pixel: it is laid over what is there)
@@ -269,7 +274,7 @@ SETS.nucleus = function (K) {
       for (let Z = -4.3; Z > -7.5; Z -= D) {
         yield; const u = Math.pow(10, Z) / 2 / NUC_R, h0 = nucH(Z + D / 2), e = nucEye(xr, Z, u, E), reach = 12.5 * u, wide = SIZE * 370 * (xr ? Math.hypot(DNA_SEAT[1], DNA_SEAT[2]) : 3.5);
         for (let i = 0; i < c.n; i++) {
-          if (i % 1024 === 1023) yield; const x = c.pos[4 * i], y = c.pos[4 * i + 1], z = c.pos[4 * i + 2]; if (y + .0185 > h0 || x * x + y * y + z * z > reach * reach) continue;
+          if (i % 256 === 255) yield; const x = c.pos[4 * i], y = c.pos[4 * i + 1], z = c.pos[4 * i + 2]; if (y + .0185 > h0 || x * x + y * y + z * z > reach * reach) continue;
           const d0 = e[0] - x, d1 = e[1] - y, d2 = e[2] - z, d = Math.sqrt(d0 * d0 + d1 * d1 + d2 * d2), P = wide / d, f = (x + F[0]) * d0 + (y + F[1]) * d1 + (z + F[2]) * d2;
           if (P >= px[1]) { if (!(xr && z > 3.5 * u)) put(P >= px[0] ? 0 : 1, i, Z); continue; }
           if (f > -.13 * d && P >= px[2]) put(2, i, Z); if (f < .008 && P >= 6) put(2, i + c.n, Z);
