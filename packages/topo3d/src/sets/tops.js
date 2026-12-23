@@ -61,7 +61,7 @@ void main() {
   float b1 = smoothstep(uU.x - w, uU.x + w, u) * (1. - smoothstep(uU.y - w, uU.y + w, u)), b2 = smoothstep(uU.y - w, uU.y + w, u) * (1. - smoothstep(uU.z - w, uU.z + w, u)), li = exp(-pow((u - uU.x) / (w + .0022), 2.)) + exp(-pow((u - uU.y) / (w + .0022), 2.)) + exp(-pow((u - uU.z) / (w + .0022), 2.));
   float ao = mix(.45, 1., smoothstep(0., .10, vHt)) * mix(.8, 1., smoothstep(-.4, .4, dot(N, vY))); vec3 c = lit(alb, N, V, vK, vY, ao, ao, mix(.55, 1., smoothstep(.02, .22, vHt)), .05, vI.x > ${(NT - 1.5).toFixed(1)} ? .95 : mix(.45, .95, uPaint * on)); if (vI.x > ${(NT - 1.5).toFixed(1)}) c += vec3(1., .42, .09) * (.10 + .25 * pow(1. - max(dot(N, V), 0.), 3.));
   c *= 1. - uBand * .72 * (1. - b1 - b2); c += uBand * vec3(1.0, .30, .07) * (b1 * .42 + b2 * .72) * (.35 + .65 * max(dot(N, V), 0.)) + uBand * li * vec3(1., .65, .3) * .5 * on;
-  if (uRing.y > .001 && abs(vI.x - ${(N + .5).toFixed(1)}) < 1.) { float e = abs(u - uRing.x), rw = w + .0050; c *= 1. - .45 * uRing.y; c += uRing.y * (vec3(1.5, 1.15, .70) * exp(-e * e / (rw * rw)) + vec3(1., .55, .22) * .30 * exp(-e * 26.)); }   // (a ring of light at one height on both averages)
+  if (uRing.y > .001 && abs(vI.x - ${(N + .5).toFixed(1)}) < 1.) { float e = abs(u - uRing.x), rw = w + .0050; c *= 1. - .45 * uRing.y; c += uRing.y * (vec3(1.5, 1.15, .70) * exp(-e * e / (rw * rw)) + (alb * 2.2 + .02) * exp(-e * 34.)); }   // (a ring of light at one height on both averages)
   bool me = abs(uPick - vI.x) < .5 || (uPick < -.5 && vI.w > .5); if (!me) c *= 1. - .75 * uDim; else c *= 1.15;
 #ifdef MIRROR
   c *= .42 * exp(-vHt * 4.2);

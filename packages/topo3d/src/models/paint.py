@@ -64,7 +64,9 @@ class Section:
         s.bands = nd.gaussian_filter((np.isin(s.k[s.T.query(g.reshape(-1, 2))[1]], [FIB, LYM])).reshape(g.shape[:2]).astype(F), 11)   # (how much of the wider surroundings is scar)
         # the big empty places are what vessels leave behind; fibres run round them, and round the ducts, in long lazy waves
         L, m = nd.label(d > 13.5); big = np.isin(L, 1 + np.flatnonzero(np.bincount(L.ravel())[1:] * 4 > 500)); s.void = nd.gaussian_filter(big.astype(F), 1.5)
-        q = nd.distance_transform_edt(~big) * 2; du = cKDTree(s.p[s.k == DUCT]).query(g.reshape(-1, 2))[0].reshape(q.shape) + 6 if (s.k == DUCT).any() else q; h = nd.gaussian_filter(np.minimum(np.minimum(q, du), 90) + 9 * Noise(seed + 50).f(g[..., 0], g[..., 1], 90, 2), 7)
+        # a real vessel (not a wide gap between liver cells) has a thin smooth wall of its own: how far a place is from its opening
+        v = nd.distance_transform_edt(big) * 2 > 24; e = 32; v[:e] = v[-e:] = v[:, :e] = v[:, -e:] = False; v = nd.distance_transform_edt(~v) * 2 < 24 if v.any() else v; v = nd.gaussian_filter(v.astype(F), 4) > .5; s.wall = nd.gaussian_filter((nd.distance_transform_edt(~v) - nd.distance_transform_edt(v)) * 2, 1.2).astype(F) if v.any() else np.full(d.shape, 99, F)
+        q = nd.distance_transform_edt(~big) * 2; du = cKDTree(s.p[s.k == DUCT]).query(g.reshape(-1, 2))[0].reshape(q.shape) + 6 if (s.k == DUCT).any() else q; h = nd.gaussian_filter(np.minimum(np.minimum(q, du), 90) + 17 * Noise(seed + 50).f(g[..., 0], g[..., 1], 110, 2), 8)
         gy, gx = np.gradient(h); a = np.arctan2(gy, gx) + np.pi / 2; cs, sn = nd.gaussian_filter(np.cos(2 * a), 5), nd.gaussian_filter(np.sin(2 * a), 5); s.dir = np.arctan2(sn, cs) / 2
         s.gr = grain; X, Y = np.meshgrid(np.arange(0, hi[0] - lo[0], grain) / 2, np.arange(0, hi[1] - lo[1], grain) / 2); at = lambda M: nd.map_coordinates(M, [Y, X], order=1, mode='nearest').astype(F); t = .5 * np.arctan2(at(np.sin(2 * s.dir)), at(np.cos(2 * s.dir))) + .22 * Noise(seed + 51).f(X.astype(F) * 2, Y.astype(F) * 2, 26, 2) + .20 * Noise(seed + 52).f(X.astype(F) * 2, Y.astype(F) * 2, 8, 2); cc, ss = np.cos(t).astype(F), np.sin(t).astype(F)
         s.lic = np.zeros((2,) + X.shape, F)
@@ -87,22 +89,22 @@ class Section:
         for j in range(3): h = K[..., j] == HEP; a = np.arctan2(wy - s.p[I[..., j], 1], wx - s.p[I[..., j], 0]).astype(F) + s.phase[I[..., j]]; m = 3.14159 / s.sides[I[..., j]]; e = np.abs(np.mod(a, 2 * m) - m); q[..., j] *= np.where(h, 1 + .80 * (np.cos(e) / np.cos(m) - 1) - .04, 1)
         q[K == RBC] = 9   # (a red cell brings no tissue with it)
         reach = q.min(-1) + .055 * N[4].f(x, y, 8) + .022 * N[4](x, y, 1.8)
-        fib = s.at(s.fibre, x, y); solid = sm(.42, .62, fib) * (1 - sm(.25, .6, s.at(s.void, x, y))); reach = reach - .45 * solid; full = 1 - sm(.93 - pix * .08, .99 + pix * .08, reach); far = sm(.55, 1, reach)
+        fib = s.at(s.fibre, x, y); solid = sm(.42, .62, fib) * (1 - sm(.25, .6, s.at(s.void, x, y))); reach = reach - .45 * solid; wa = s.at(s.wall, x, y) + .5 * N[4].f(x, y, 14); reach = np.where(wa < 30, np.minimum(reach, np.maximum(1 - wa * .11, .55 + np.maximum(wa - 7, 0) * .09)), reach); full = 1 - sm(.93 - pix * .08, .99 + pix * .08, reach); far = sm(.55, 1, reach)
         # the matrix: wavy fibres that run round the vessels
-        li = [nd.map_coordinates(q, [(y - s.lo[1]) / s.gr, (x - s.lo[0]) / s.gr], order=1, mode='nearest').astype(F) for q in s.lic]; st = .40 * li[0] + .09 * li[1]; st2 = .55 * li[1] + .60 * li[0] - .5 * np.maximum(N[6].f(x, y, 13, 2), 0)
-        fibre = mix(mix(col('#f3bfd0'), col('#d8809f'), np.clip(.42 + .8 * st, 0, 1)[..., None]), col('#fbe6eb'), (sm(1.0, 2.0, st2) * .62)[..., None])
+        li = [nd.map_coordinates(q, [(y - s.lo[1]) / s.gr, (x - s.lo[0]) / s.gr], order=1, mode='nearest').astype(F) for q in s.lic]; st = .25 * li[0] + .07 * li[1]; st2 = .50 * li[1] + .50 * li[0] - .5 * np.maximum(N[6].f(x, y, 13, 2), 0)
+        fibre = mix(mix(col('#f3bfd0'), col('#d8809f'), np.clip(.42 + .8 * st, 0, 1)[..., None]), col('#fbe6eb'), (sm(1.0, 2.2, st2) * .46)[..., None])
         # a liver cell: pink, full of grains, a darker line where it meets the next
         g1, g2 = N[1].f(x, y, 1.5, 3), N[8].f(x, y, 7, 2); tone = s.tone[i] * .5 + .6 * g2
         cyt = mix(mix(col('#e79ab6'), col('#d57d9f'), np.clip(.45 + .9 * g1, 0, 1)[..., None]), col('#efb6c4'), np.clip(.35 + .5 * tone, 0, 1)[..., None])
         vac = sm(.40, .74, .75 * N[4].f(x, y, 2.4, 3) + .35 * N[5].f(y * .8 + x * .6, x * .8 - y * .6, 1.7, 2)) * sm(1, 3, D[..., 0] - 3.2); cyt = mix(cyt, col('#f8dfe7'), (.50 * vac)[..., None])
         if s.part: pale = sm(.40, .62, s.at(s.bands, x, y) + .05 * N[7].f(x, y, 40, 2))[..., None]; cyt = cyt * (1 - s.part * mix(np.array([.06, .28, .16], F), np.array([.02, .08, .04], F), pale)); fibre = mix(fibre * np.array([.93, .74, .84], F), mix(fibre, col('#efd3e2'), .55), pale)
         line = np.exp(-(edge / .75) ** 2) * (1 - far); cyt = mix(cyt, col('#bd6a90'), (.55 * line)[..., None])
-        hep = np.isin(k, [HEP, APO, DUCT]); w = nd.gaussian_filter((~hep).astype(F), .5 / pix) if pix < .5 else (~hep).astype(F); w = np.maximum(w, sm(.45, .75, fib) * (k != DUCT)); C = mix(cyt, fibre, w[..., None])
+        hep = np.isin(k, [HEP, APO, DUCT]); w = nd.gaussian_filter((~hep).astype(F), .5 / pix) if pix < .5 else (~hep).astype(F); w = np.maximum(w, sm(.45, .75, fib) * (k != DUCT)); w = np.maximum(w, 1 - sm(4.5, 7.5, wa)); C = mix(cyt, fibre, w[..., None])
         C = np.where((k == DUCT)[..., None], mix(C, col('#dc9fc0'), .55), C); C = mix(C, col('#c39bd0'), (.55 * (k == LYM) * np.exp(-(D[..., 0] / 5.5) ** 2))[..., None])
         C *= 1 - .10 * (1 - far)[..., None] * (N[7].f(x, y, 28, 2) > 0)[..., None] * 0 + 0; C = C * (1 + .05 * N[7].f(x, y, 60, 2))[..., None]
         both = (k == HEP) & (K[..., 1] == HEP); pair = (np.minimum(I[..., 0], I[..., 1]).astype(np.int64) * 7919 + np.maximum(I[..., 0], I[..., 1]) * 104729) % 100; gap = both * (pair < 34); sl = 1.05 + .75 * N[7].f(x, y, 11, 2); slit = gap * (1 - sm(sl - .25 - pix, sl + .25 + pix, edge)) * (D[..., 0] > 5.5); full = full * (1 - slit); reach = np.maximum(reach, gap * (.99 - np.clip((edge - sl) * .09, 0, 1)))
         # the edge of the tissue, a little darker and folded up, then the empty glass
-        rim = np.exp(-((reach - .90) / .055) ** 2); C = mix(C, col('#c97a9f'), (.42 * rim)[..., None]); C = mix(col('#fbf8f8'), C, full[..., None])
+        rim = np.exp(-((reach - .90) / .055) ** 2); C = mix(C, col('#c97a9f'), (.42 * rim)[..., None]); C = mix(C, col('#a9588a'), (.72 * np.exp(-((wa - .75) / .65) ** 2))[..., None]); C = mix(col('#fbf8f8'), C, full[..., None])
         # the nuclei
         nm = np.zeros(sh, F)
         for j in range(2):

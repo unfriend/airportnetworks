@@ -9,7 +9,7 @@ The rules are `tools/packages/AUTHORING.md`; this says what is particular here.
 | `sets/lens.js` | the page's soft focus, glow and dark corners; never in a headset; the blur is weaker in explore mode |
 | `sets/land.js` | `landOf`: the land, its water and cut sides, the threads, the golden islands, the golden bars; used for the patch (`land`) and for one cell's piece (`scar`) |
 | `sets/block.js` | the block of liver before it is cut |
-| `sets/slice.js` | the stained slice, its found cells |
+| `sets/slice.js` | the stained slice, its found cells, the wall of the study's other slides (drawn) |
 | `sets/tops.js` | the 123 tops on their table, the two averages, the band, the patch's own top |
 | `sets/scar.js` | the new slide: every cell a pebble with its score, and the piece round one cell |
 | `models/*.py`, `models/dump.mjs` | what makes `../data/*.bin`; below |

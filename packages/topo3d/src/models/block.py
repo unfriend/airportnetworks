@@ -30,7 +30,7 @@ if __name__ == '__main__':
         k = float(down(np.array(min(y, 0.)))); x, z = X, Z
         for _ in range(3): w = W(x, z) * k; x, z = X - w[..., 0], Z - w[..., 1]        # (back up along the tunnel to the slice)
         v = at(sd, x, z); near = np.abs(v) < 7; P = np.stack([X[near], np.full(near.sum(), y), Z[near]], 1); d, _ = T3.query(P, 2); gr = np.exp(-((d[:, 1] - d[:, 0]) / 3.2) ** 2); d6 = np.clip((-y - .5) / 7, 0, 1)
-        v[near] += d6 * (2.6 * gr - 1.3 + .5 * N[4].f(P[:, 0] + .7 * y, P[:, 2] - .6 * y, 5, 2)); V[:, j, :] = v      # (negative inside; a furrow where two cells meet)
+        ve = 1 - paint.sm(6., 13., S.at(S.wall, x[near], z[near])); v[near] += (1 - .86 * ve) * d6 * (2.6 * gr - 1.3 + .5 * N[4].f(P[:, 0] + .7 * y, P[:, 2] - .6 * y, 5, 2)); V[:, j, :] = v      # (negative inside; a furrow where two cells meet; the vein's own wall is smooth)
     Y = ay[None, :, None]; box = np.maximum(np.maximum(Y - 0, -DEEP - Y), np.maximum(np.maximum(-ax, ax - side)[:, None, None], np.maximum(-ax, ax - side)[None, None, :])).astype(F); V = np.maximum(V, box)
     core = nd.gaussian_filter(V, .7); V = np.maximum(core, box); v, f, _, _ = measure.marching_cubes(V, 0., spacing=(H,) * 3); m = Q.Mesh(v + [-H, -DEEP - H, -H], f[:, ::-1]); Q.say('raw', m.tris); m = Q.pieces(m, 300); vol = np.einsum('ij,ij->i', m.pos[m.idx[:, 0]], np.cross(m.pos[m.idx[:, 1]], m.pos[m.idx[:, 2]])).sum()
     if vol < 0: m.idx = m.idx[:, ::-1]
@@ -42,12 +42,14 @@ if __name__ == '__main__':
     full_ = Q.Mesh(m.pos, m.idx); m = Q.join(parts); Q.say('walls', A.tris, 'cut faces', sum(p.tris for p in parts[1:]))
     sc = Q.Scene([full_]); Q.bake(m, sc, L.SUN * np.array([1, 1.9, -1.0]), rays=72, reach=70., soft=.10, thick=7., eps=.12); [Q.even(m, k, 2) for k in ('ao', 'key', 'sky')]
     # the walls' colours: a liver cell's flesh, each cell its own shade; paler and smoother where the fibres of a vessel are
-    d, i = T3.query(m.pos, 2); tone = r.uniform(-1, 1, len(C))[i[:, 0]]; fib = S.at(S.fibre, m.pos[:, 0], m.pos[:, 2]); base = Q.lerp(Q.lin('#d8887f'), Q.lin('#c56a6e'), np.clip(.5 + .5 * tone, 0, 1)[:, None]); base = Q.lerp(base, Q.lin('#ecbdb4'), (np.clip(fib * 1.3, 0, 1) * .8)[:, None]); gr = np.exp(-((d[:, 1] - d[:, 0]) / 2.6) ** 2); base = base * (1 - .32 * gr[:, None]); m.set(col=base, gloss=.55)
+    d, i = T3.query(m.pos, 2); tone = r.uniform(-1, 1, len(C))[i[:, 0]]; fib = S.at(S.fibre, m.pos[:, 0], m.pos[:, 2]); base = Q.lerp(Q.lin('#d8887f'), Q.lin('#c56a6e'), np.clip(.5 + .5 * tone, 0, 1)[:, None]); base = Q.lerp(base, Q.lin('#ecbdb4'), (np.clip(fib * 1.3, 0, 1) * .8)[:, None]); gr = np.exp(-((d[:, 1] - d[:, 0]) / 2.6) ** 2); wx, wz = m.pos[:, 0], m.pos[:, 2]
+    for _ in range(3): w = W(wx, wz) * down(m.pos[:, 1])[:, None]; wx, wz = m.pos[:, 0] - w[:, 0], m.pos[:, 2] - w[:, 1]
+    ve = 1 - paint.sm(6., 13., S.at(S.wall, wx, wz)); flat = N[5].f(m.pos[:, 0] + m.pos[:, 2], m.pos[:, 1] * 2.2, 16, 2); base = Q.lerp(base, Q.lerp(Q.lin('#f0c9c0'), Q.lin('#d9988f'), np.clip(.35 + .5 * flat, 0, 1)[:, None]), (ve * .9)[:, None]); base = base * (1 - .32 * (gr * (1 - .85 * ve))[:, None]); m.set(col=base, gloss=.55)
     # the pictures of the four sides: the cells next to each, everything filled (where it is open the block has no face)
     paint.REACH = paint.REACH * 4; rows = []
     for k, (u, d0) in enumerate((((C[:, 0]), side - C[:, 2]), (C[:, 2], C[:, 0]), (C[:, 0], C[:, 2]), (C[:, 2], side - C[:, 0]))):
         n0 = np.abs(d0) < 9.5; types = list(paint.KIND); inv = {paint.HEP: 'Epithelial', paint.DUCT: 'Epithelial', paint.FIB: 'Fibroblasts', paint.LYM: 'Lymphocytes', paint.NEU: 'Neutrophils', paint.MAC: 'Macrophages', paint.APO: 'Apoptotic Body', paint.RBC: 'Red blood cell'}
-        Z2 = paint.Section({'x': u[n0], 'y': -C[n0, 1], 'type': np.array([types.index(inv[q]) for q in K[n0]]), 'types': types}, seed=30 + k); w, h = 1600, 275; yy, xx = np.mgrid[0:h, 0:w].astype(F); I, _, _ = Z2._paint((xx + .5) * side / w, (yy + .5) * DEEP / h, side / w); rows.append(I)
+        Z2 = paint.Section({'x': u[n0], 'y': -C[n0, 1], 'type': np.array([types.index(inv[q]) for q in K[n0]]), 'types': types}, seed=30 + k); Z2.wall[:] = 99; w, h = 1600, 275; yy, xx = np.mgrid[0:h, 0:w].astype(F); I, _, _ = Z2._paint((xx + .5) * side / w, (yy + .5) * DEEP / h, side / w); rows.append(I)
     pic = np.concatenate(rows, 0)
     # the red cells: in the middle of the openings, each with the way its tunnel runs
     ro = np.argwhere(sd > 3.4); w = np.minimum(sd[ro[:, 0], ro[:, 1]], 9) ** -.7; pick = r.choice(len(ro), 9000, p=w / w.sum(), replace=False); P = []
