@@ -241,7 +241,7 @@
     { "t": 241.17, "on": "sound", "what": "cue", "name": "ping", "set": "grove", "at": "square", "opt": { "gain": 0.35 }, "note": "the votes are in" },
     { "t": 243.2, "on": "camera", "what": "cam", "set": "grove", "view": "vote", "ease": "spin" },
     { "t": 243.3, "on": "grove_in", "what": "ramp", "dur": 1.6, "from": 1, "to": 0 },
-    { "t": 243.4, "on": "grove", "what": "hide", "dur": 1.7 },
+    { "t": 243.4, "on": "grove", "what": "hide", "dur": 1.5 },
     { "t": 243.8, "on": "page", "what": "show", "dur": 1.15 },
     { "t": 244.71, "on": "page_votes", "what": "ramp", "dur": 0.2, "from": 0, "to": 1 },
     { "t": 244.95, "on": "camera", "what": "cam", "set": "grove", "view": "first" },
@@ -345,11 +345,11 @@
     { "t": 344.23, "on": "organ_net", "what": "ramp", "dur": 3, "from": 1, "to": 0 },
     { "t": 345.62, "on": "camera", "what": "cam", "set": "organ", "view": "closed", "spin": 9, "ease": "spin" },
     { "t": 348.7, "on": "panel", "what": "line", "line": "next.e" },
-    { "t": 349.67, "on": "organ", "what": "hide", "dur": 1.4 },
+    { "t": 349.67, "on": "organ", "what": "hide", "dur": 1.26 },
     { "t": 349.9, "on": "panel", "what": "line", "line": "next.credits" },
-    { "t": 350.85, "on": "mark", "what": "show", "dur": 1.6 },
     { "t": 350.95, "on": "camera", "what": "cam", "set": "organ", "view": "closed", "spin": 12 },
     { "t": 351.0, "on": "camera", "what": "cam", "set": "mark", "view": "last", "spin": -3 },
+    { "t": 351.0, "on": "mark", "what": "show", "dur": 1.6 },
     { "t": 352.69, "on": "sound", "what": "cue", "name": "ping", "set": "mark", "at": "center", "opt": { "gain": 0.25, "pitch": 0.7 }, "note": "the one white scar" },
     { "t": 358.66, "on": "camera", "what": "cam", "set": "mark", "view": "last", "spin": 5, "ease": "spin" }
   ]
