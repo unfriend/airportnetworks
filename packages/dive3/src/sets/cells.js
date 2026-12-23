@@ -65,7 +65,7 @@ const CELL_BODY = `
 uniform sampler2D uLids; uniform highp vec2 uRed; uniform highp vec2 uTile; uniform vec3 uGlow, uTone; uniform vec4 uFine;
 void d3Body(inout Surf s, vec3 L) {
   highp vec2 q = vUv * uTile; vec3 t = texture(uLids, q).rgb; float w = vKind.w;
-  s.alb *= uTone * (t * (2.0 * w) + (1.0 - w)) * (uFine.x * texture(uLids, q * 7.0).g + uFine.y); s.rough = mix(s.rough, 0.72, uFine.z); s.wet *= uFine.w; s.N.xz += (texture(uLids, q * 3.7).rb - 0.5) * w;   // (a matte grain: no glaze over it)
+  vec3 g = texture(uLids, q * 7.0).rgb; float f = uFine.x * g.g + uFine.y; s.alb *= uTone * (t * (2.0 * w * f) + (1.0 - w) * f); s.rough = max(s.rough, uFine.z); s.wet *= uFine.w; s.N.xz += (g.rb - 0.5) * w;   // (a matte grain: no glaze over it)
   s.glow = uGlow * (vKind.x * (1.0 + uRed.x * sin(vUv.x * 840.0 - uRed.y)));
 }`;
 // a copy in the blood. A red cell's place is its way (iPos.x: a row of uWays, 64 points of a channel), how far along it stood at
@@ -103,10 +103,10 @@ const kupsAt = () => [[24, -21.4, .5], [-52, 21, .4]].map(([x, z, tone]) => {
 function* D3_CELLS(set, K, F, N) {
   const U = 1e-6, FROM = -2.95, OUT = -5.2, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const KUP = kupsAt(), hold = { value: null }, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
-  // (once you are inside the cell the neighbours go all together, into the air's colour; in AR they stay whole and go behind our cell's own skin, which stands round you by then, sets/cell.js)
-  const share = { value: 0 }, edge = LOB_EDGE.uEdge, leave = Z => { CELL_WIN.fine(Z, u.uFine.value); share.value = DIVE.ar ? 0 : sm(-4.98, -5.19, Z); LOB_EDGE.at(Z); };
-  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uFront: N.uFront, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uPaint: { value: 1 }, uPix: N.uPix, uSolid: N.uSolid, uFine: { value: new THREE.Vector4(0, 1, 0, 1) } };
-  const low = Object.assign({}, u, { uTile: { value: new THREE.Vector2(5.1, 1) }, uUnder: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
+  // (once you are inside the cell the neighbours go all together: on the page into the air's colour; in a headset behind our cell's own skin, which stands round you by then, sets/cell.js, a little dimmer, as the liver behind them is)
+  const share = { value: 0 }, edge = LOB_EDGE.uEdge, leave = Z => { CELL_WIN.fine(Z, u.uFine.value); share.value = DIVE.ar ? 0 : (DIVE.xr ? .45 : 1) * sm(-4.98, -5.19, Z); LOB_EDGE.at(Z); };
+  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uShare: share, uEdge: edge, uFront: N.uFront, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uPaint: { value: 1 }, uPix: N.uPix, uSolid: N.uSolid, uFine: { value: new THREE.Vector4(0, 1, 0, 1) } };
+  const low = Object.assign({}, u, { uTile: { value: new THREE.Vector2(5.1, 1) }, uUnder: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
   const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)
   const BLOOD = new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);
   // a few copies with their numbers given once ([iPos, iQuat, iTint] each): a level a mesh, one of them drawn

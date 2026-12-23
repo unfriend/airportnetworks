@@ -1,9 +1,10 @@
 # What surrounds you, liver to helix (`src/sets/around.js`, `src/models/around.mjs`, `around-tissue.mjs`, `around-shoot.mjs`, `data/around.bin`)
 
-**How it is made.** 11 closed walls, one inside the other round the focus, that grow about it as everything does. The first is the liver (below). The others are 162 or 252
+**How it is made.** 10 closed walls, one inside the other round the focus, that grow about it as everything does. The first is the liver (below). The others are 162 or 252
 patches each; each wears a window of a relief picture: how open a place lies, how it stands to the light, its hue, its height. Where patches
 meet, the higher thing covers the lower, so no patch has an edge. A wall comes in by its height, single things first, then it
-closes. From one scale to the next the old wall opens round over you with a soft thick lip, and the new one is there behind it.
+closes. From one scale to the next the old wall opens round over you with a soft thick lip, and the new one is there behind it. Only the liver never
+opens: the way into the cell is the window in our own cell's skin (`CELL_WIN`, S7.md), and one way in is enough.
 The picture of the cytoplasm: the single bodies of the opened cell, taken from the story's own model by
 `around-shoot.mjs` and laid out by `around.mjs` (with the liver's 0.21 MB to fetch, 1.6 MB on the card); from the nucleus on the nucleus's own chromatin,
 which is on the card already. From Z -7.3 also 26 chains, bead against bead, in the hero's own pictures (`dnaCards`).
@@ -15,7 +16,10 @@ is against its two neighbours there, and how steeply each border goes down (`FAC
 repeats and has no hard corner. Lower than some 10 degrees under the horizon, where the ground always lies before it, the cells are coarse. The seed gives the
 one wall that was looked at; another seed, another wall: look at it all round before keeping it.
 
-**By scale (Z).** Liver from -4.32, opening from -4.66 and dissolving from -5.00 to -5.38; cytoplasm behind it, opening -5.57 to -6.42; chromatin behind that, and from about
+**By scale (Z).** Liver from -4.32, whole to its end: first behind the neighbour cells, whose air takes its red from -4.32 on (`dusk`, `RED`), then what is outside our cell, seen through the
+ring its window has become, darker and softer from -4.95 on. From -5.2 to -5.36 its depth goes from 12.6 units to 45, since the skin stands before it by then. The cytoplasm comes in behind the skin
+(`CYTO`, -5.50 to -5.66: as a whole, softly, first what stands high), has closed there, and the skin melts away over it (-5.60 to -5.84, `D3.melt` in `sets/cell.js`), its hung bodies over the
+picture's: never empty air, two skies or a jump. It opens over you, -5.86 to -6.52; chromatin behind that, and from about
 -7.4 finer thread. The lists `SHELLS`, `HOLES` and `CHAINS` in `around.js` say it exactly.
 
 **How it begins.** At Z -4.32 the first wall is nothing but the light the lobules' vault leaves (`uGlow`, `LOB_GLOW` in `sets/lobule.js`, half as strong by then: `DUSK`), corner by corner where that hung; over 0.26 decades the light goes and the cells
@@ -47,7 +51,7 @@ by the cytoplasm alone). `NET` is read by the shader too (`around.tissue.look`):
 The folder stays outside the repository.
 
 **The openings are slow on purpose.** Faster ones (over 0.42 and 0.50 of a decade) failed `shot.mjs --pass cell` and `nucleus` round you, as the lip crossed the view;
-at Z -5.16 the fall alone has 0.0270 of the 0.03 allowed there, with this 0.0295. The pass looks ahead only: after a change run `--sweep` with `--look back` too, where
+this one, over 0.66, passes. The pass looks ahead only: after a change run `--sweep` with `--look back` too, where
 the old wall once vanished in one step.
 
 **Keep.** A closed wall in every direction at every Z from -4.5 (the test `Q round`), so an opening ends before the wall behind it goes. At most
