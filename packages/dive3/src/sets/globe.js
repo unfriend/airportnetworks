@@ -40,11 +40,11 @@ float d3Glint(vec3 e, vec3 p, vec3 V, float u) {
     vec3 T = exp2(X * low) * day, sky = uAmb * ((0.03 + day) * o * (0.5 + 0.5 * pool)), lOver = uAir * T * air + band * uSun * (0.006 + 0.07 * air) + vec3(0.0016, 0.0036, 0.0105) * ((1.0 - day) * (0.55 + 2.0 * air)),
       lSun = uSun * T * (pool * 4.0 * o * uGr.z * (up + 0.04) / (up + 0.30)) + sky * vec3(0.52, 0.30, 0.0), lAmb = sky * vec3(0.80, 0.94, 1.16) + (band * uSun * 0.17 + vec3(0.030, 0.056, 0.118) * (1.0 - day)) * o;
 `;
-  const MOVE = WATER + `varying highp vec3 vSun, vAmb, vHalf, vRef; varying highp vec4 vOver, vG; varying highp vec2 vLs;
+  const MOVE = WATER + `varying highp vec3 vSun, vAmb, vHalf, vRef; varying highp vec4 vOver, vG; varying highp vec2 vLs; varying highp vec3 vQ;
 uniform highp vec4 uAirR, uGr, uTi;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   ${EYE}
-  vSun = vec3(0.0); vAmb = vec3(0.0); vHalf = vec3(0.0); vRef = vec3(0.0); vLs = vec2(0.0); vG = vUv.xyxy; float h = vUv.y * vUv.y;
+  vSun = vec3(0.0); vAmb = vec3(0.0); vHalf = vec3(0.0); vRef = vec3(0.0); vLs = vec2(0.0); vQ = vec3(0.0); vG = vUv.xyxy; float h = vUv.y * vUv.y;
   if (vKind.x > 2.5) {
     // the stars: on no surface, small and round, gone by the time the sky is not black; none in your room
     float d = 27.0 / sqrt(m2), s = d * 0.0011; vec3 r = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
@@ -67,7 +67,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   } else {
     ${LAID}    vOver = vec4(lOver, 1.0); vSun = 0.1768 * lSun; vAmb = 0.1768 * lAmb;   // (2^-2.5: the finer half's middle)
     vRef = d3Sky(nv) * T * (1.3 * o); vHalf = normalize(V + uKey); { float k = 1.0 - max(dot(vHalf, V), 0.0); k = k * k * k * k * k; vLs.x = 3.43 * uEs.y * day * o * (0.02 + 0.98 * k) / max(0.25, 0.35 * (up + nv)); }
-    if (uGr.x > 0.0) { vG = vec4(p.xz, mat2(uTi.x, uTi.y, -uTi.y, uTi.x) * p.xz) * uGr.x; vLs.y = uGr.y * (0.40 + 0.60 * smoothstep(0.08, 0.18, vUv.y)); } else vLs.y = (1.0 - smoothstep(-0.10, 0.06, mu)) * uEs.z * o;
+    if (uGr.x > 0.0) { vG = vec4(p.xz, uTi.x * p.x - uTi.y * p.z, uTi.y * p.x + uTi.x * p.z) * uGr.x; float f = uGr.y * (0.40 + 0.60 * smoothstep(0.08, 0.18, vUv.y)); vQ = f * vec3(1.0, uTi.z, 0.5 + 0.5 * uTi.z); vec3 d = vHalf - n; vLs.y = -24.0 * dot(d, d); } else vLs.y = (1.0 - smoothstep(-0.10, 0.06, mu)) * uEs.z * o;
   }
 }`;
   // a: the ground's colour and (its alpha) the light on its relief, 1/4 on the flat; uFine: how much brighter this very place is. w: open water, by its
@@ -81,7 +81,13 @@ void d3Body(inout Surf s, vec3 L) {
   s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb) + (vRef + uSun * (vLs.x * exp2(-24.0 * dot(d, d)))) * clamp(a.b / (a.r + 0.0226) - 1.46, 0.0, 0.77) + vOver.rgb`;
   // (from far the fine half is read a third of a step softer, or the thinnest veils of cloud crawl)
   const FAR_BODY = BODY('texture2D(uFine, vUv, 0.35).r') + ` + vec3(1.0, 0.58, 0.27) * (b * b * vLs.y); d3Hz.x *= vOver.a;
-}`, NEAR_BODY = BODY('texture2D(uFine, vUv).r + (b - 0.5) * vLs.y * clamp(9.0 * a.g, 0.25, 1.0)').replace('vG.xy).r;', 'vG.xy).r + uTi.z * (texture2D(uDusk, vG.zw).r - 0.5);').replace('a.rgb *=', 'a.rgb *= (1.0 + (b - 0.5) * vLs.y * uTi.w * vec3(0.60, 0.12, -0.32)) *') + `; d3Hz.x *= vOver.a;
+}`;
+  // (near: what each corner can work out it does: the sheen's power of two (vLs.y), how much of each laying of the fields (vQ))
+  const NEAR_BODY = `varying highp vec3 vSun, vAmb, vRef, vQ; varying highp vec4 vOver, vG; varying highp vec2 vLs; uniform sampler2D uDay, uFine, uDusk; uniform highp vec3 uSun; uniform highp vec4 uTi;
+void d3Body(inout Surf s, vec3 L) {
+  vec4 a = texture2D(uDay, vUv); float q = texture2D(uDusk, vG.xy).r * vQ.x + texture2D(uDusk, vG.zw).r * vQ.y - vQ.z;
+  a.rgb *= exp2(5.0 * texture2D(uFine, vUv).r + q * clamp(9.0 * a.g, 0.25, 1.0)) + vec3(3.4, 0.68, -1.81) * (q * uTi.w);
+  s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb) + (vRef + uSun * (vLs.x * exp2(vLs.y))) * clamp(a.b / (a.r + 0.0226) - 1.46, 0.0, 0.77) + vOver.rgb; d3Hz.x *= vOver.a;
 }`;
   // the river: a ribbon with both edges on its middle line, drawn apart; laid a little nearer to each eye than the ground. Where a pixel is
   // finer than some 80 m and the strip knows the river (vKind.z), it is drawn as it is: the strip says for each place how far it is
@@ -91,22 +97,23 @@ void d3Body(inout Surf s, vec3 L) {
   // the set's scale), how far towards the eye, how much of it is there; uBand: half the strip in metres and in the picture, what a full texel says
   // In the river: slow lanes of wind; along its banks the woods lie in it, dark, and here and there a bar of gravel stands out, pale. Where the sun mirrors
   // (d3Glint) it is broken by those lanes and stronger on the reaches that run towards the sun, so it changes from bend to bend
-  const RIVER_MOVE = WATER + `varying highp vec4 vRiv, vWat; varying highp vec3 vVeil, vBar; uniform highp vec4 uWide, uBand; uniform highp float uLift; varying highp float vShine;
+  const RIVER_MOVE = WATER + `varying highp vec4 vRiv, vWat, vTell, vBank, vAt; varying highp vec3 vVeil, vBar, vGl; uniform highp vec4 uWide, uBand; uniform highp float uLift, uWind;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   ${EYE}
   vec3 t = d3Tan(n, aBake.w); p += n * (aBake.z * uThickMax * uLift); float d = distance(p, e), side = dot(cross(n, t), (e - p) / d), px = max(uWide.y, sqrt(m2) / (uPx * projectionMatrix[1][1])) * d / max(sqrt(1.0 - side * side), 0.12) / uWide.x, own = 600.0 * vKind.w, W = max(max(own, px) + px, uBand.x * vKind.z);
   vec3 V = normalize(e - p); float air = d3Thick(max(dot(n, V), 0.0)), run = dot(t.xz, normalize(uKey.xz));
-  vWat = vec4(d3Water(V, n) * ((1.0 - air) * (1.0 + smoothstep(60.0, 200.0, px) * (1.3 + 2.4 * smoothstep(0.75, 0.45, dot(n, V))))), d3Glint(e, p, V, sqrt(m2))); vVeil = uAir * air;
-  vBar = (uAmb * vec3(0.30, 0.30, 0.29) + uSun * vec3(0.32, 0.28, 0.21)) * (1.0 - air); vShine = uGl.w * (1.0 - air) * (0.30 + 0.70 * run * run) * (0.62 + 0.38 * sin(p.x / uWide.x / 4300.0 + 1.9 * sin(p.z / uWide.x / 6100.0))); vRiv = vec4((vKind.y * 2.0 - 1.0) * W, own, px, vKind.z * smoothstep(120.0, 60.0, px));
-  p += cross(n, t) * (vRiv.x * uWide.x); p = mix(p, e, uWide.z);
+  vWat = vec4(d3Water(V, n) * ((1.0 - air) * (1.0 + smoothstep(60.0, 200.0, px) * (1.3 + 2.4 * smoothstep(0.75, 0.45, dot(n, V))))), d3Glint(e, p, V, sqrt(m2)) - 2.2); vVeil = uAir * air;
+  vBar = (uAmb * vec3(0.30, 0.30, 0.29) + uSun * vec3(0.32, 0.28, 0.21)) * (1.0 - air); vGl = uSun * vec3(1.0, 0.86, 0.66) * uGl.w * (1.0 - air) * (0.30 + 0.70 * run * run) * (0.62 + 0.38 * sin(p.x / uWide.x / 4300.0 + 1.9 * sin(p.z / uWide.x / 6100.0))); float x = (vKind.y * 2.0 - 1.0) * W, l = max(own, px), k = vKind.z * smoothstep(120.0, 60.0, px), b = 0.35 * k * px / (20.0 + 2.5 * px);
+  vRiv = vec4(x, l / px + 0.5, 1.0 / px, k); vTell = vec4(vec3(2.0 * uBand.z, 5.0, -uBand.z - 2.5) / px + vec3(0.0, 0.0, 0.5), 0.55 * k); vBank = vec4(1.0 - 0.35 * k - 0.5 * b, b, px / 26.0, 3.76 - px / 52.0);
+  p += cross(n, t) * (x * uWide.x); p = mix(p, e, uWide.z); vAt = vec4(vUv.x, vUv.y + x / uBand.x * uBand.y, vec2(dot(p.xz, vec2(0.8, 0.6)) * 3.0, dot(p.xz, vec2(-0.6, 0.8))) * uWind); vBar *= vTell.w; vBank.x = max(vBank.x, 0.5); vUv = vec2(sqrt(own / l), 10.0 / uBand.x);
 }`;
-  const RIVER_BODY = `varying highp vec4 vRiv, vWat; varying highp vec3 vVeil, vBar; uniform sampler2D uRiver; uniform highp vec4 uWide, uBand; uniform highp vec3 uSun; uniform highp float uWind; varying highp float vShine;
+  // (d: how far inside the water, in pixels; the corners bring all that does not change within a face: vTell what the strip and the noise say of d, vBank how the
+  // bank darkens and where gravel lies, vUv how faint a thread it is and where the strip ends)
+  const RIVER_BODY = `varying highp vec4 vRiv, vWat, vTell, vBank, vAt; varying highp vec3 vVeil, vBar, vGl; uniform sampler2D uRiver; uniform highp vec4 uWide;
 void d3Body(inout Surf s, vec3 L) {
-  float o = abs(vRiv.x), l = max(vRiv.y, vRiv.z), c = clamp((l - o) / vRiv.z + 0.5, 0.0, 1.0) * sqrt(vRiv.y / l);
-  vec4 h = texture2D(uNoise, vec2(dot(L.xz, vec2(0.8, 0.6)) * 3.0, dot(L.xz, vec2(-0.6, 0.8))) * uWind);
-  float d = (texture2D(uRiver, vec2(vUv.x, vUv.y + vRiv.x / uBand.x * uBand.y)).r * 2.0 - 1.0) * uBand.z + 5.0 * (h.b - 0.5); c = mix(c, clamp(d / vRiv.z + 0.5, 0.0, 1.0) * smoothstep(1.0, 0.9, o / uBand.x), vRiv.w);
-  float bank = 1.0 - 0.35 * vRiv.w * smoothstep(20.0 + 2.5 * vRiv.z, 0.0, d), bar = vRiv.w * 0.55 * smoothstep(0.58, 0.72, h.g) * smoothstep(34.0, 8.0, d + 40.0 * (h.b - 0.5));
-  s.sun = 0.0; s.ao = 0.0; s.glow = mix(vWat.rgb * ((0.62 + 0.44 * h.r + 0.32 * h.b) * bank), vBar, bar) + uSun * vec3(1.0, 0.86, 0.66) * (vShine * exp2(vWat.a) * bank * (0.30 + 2.3 * h.r * h.b) * (1.0 - bar)) + vVeil; d3Hz.y *= c * uWide.w;
+  vec4 h = texture2D(uNoise, vAt.zw); float o = abs(vRiv.x), d = texture2D(uRiver, vAt.xy).r * vTell.x + h.b * vTell.y + vTell.z, lane = h.r + 0.7 * h.b;
+  s.sun = 0.0; s.ao = 0.0; s.glow = (vWat.rgb * (0.62 + 0.44 * lane) + vGl * exp2(vWat.a + 2.4 * lane)) * min(vBank.x + d * vBank.y, 1.0) + vBar * clamp(7.0 * h.g - d * vBank.z - vBank.w, 0.0, 1.0) + vVeil;
+  d3Hz.y *= mix(clamp(vRiv.y - o * vRiv.z, 0.0, 1.0) * vUv.x, clamp(min(d, 10.0 - o * vUv.y), 0.0, 1.0), vRiv.w) * uWide.w;
 }`;
   // a puff of cloud: a small picture turned to the eye. vK: the sun in the picture's own frame; vC, vD: the sun and the sky that reach it; vE: how high
   // over the flat base this corner stands (halves of its size), how much of the puff is there, the light that comes through a rim
