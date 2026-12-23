@@ -94,7 +94,7 @@ const PANES = {
 //#use statsHtml~2 listHtml itemAttrs searchBox attachSuggest
 // params that pick something by number jump instead of easing through what lies between, and so does the heart's rate (the beat runs on the time: a rate
 // that eases would race through beats)
-const STEP = new Set(['twin_pick', 'heart_rate']);
+const STEP = new Set(['twin_pick', 'twin_ga', 'twin_gb', 'twin_strand', 'heart_rate']); let twinOf = [-1, 0];
 
 // ---------------------------------------------------------------- search --
 // matches(q, limit): genes whose symbol is, or starts with, q, those in the most groups first; then those one of whose processes holds it
@@ -126,11 +126,18 @@ let shown = null;
 const lightUp = () => { shown = picked(); const a = api('stack'); if (a.show) a.show(shown); };
 // (after exploreTargets' own: with something picked the stack shows all of it, whatever its controls say of the module and the walk)
 function exploreMore(tg) {
+  // the ropes: the group picked on the diseases tab beside the one most like it, or one endotype alone
+  if (X.scene === 'twin' && X.grp >= 0) {
+    const g = X.grp; if (twinOf[0] !== g) { const l = alike(g).find(e => e[0] !== g); twinOf = [g, l ? l[0] : g === MD.HEART ? MD.MUSCLE : MD.HEART]; }
+    tg.twin_ga = g; tg.twin_gb = twinOf[1];
+    if (X.endo) { tg.twin_strand = X.endo; tg.twin_open = 1; tg.twin_heart = tg.twin_shared = tg.twin_links = tg.twin_match = tg.twin_gold = 0; }
+    return;
+  }
   if (X.scene !== 'stack' || !shown) return;
   tg.stack_all = 1; tg.stack_seeds = shown.seeds.length ? 1 : 0; tg.stack_mod = shown.mod.length ? 1 : 0; tg.stack_worn = shown.heat ? 1 : 0; tg.stack_walk = 0; tg.stack_field = tg.stack_out = tg.stack_rope = 0;
 }
 function needStack() { if (X.scene !== 'stack') openScene('stack'); }
-function pickGroup(g, c = 0, ui = true) { X.grp = g; X.endo = strandOf(g, c) ? c : 0; if (ui) { X.gene = ''; X.walk = ''; PX.miss = ''; stopWalk(); if (g >= 0) { needStack(); sfxAct('pick', 'stack', 'row'); } } lightUp(); renderAll(); }
+function pickGroup(g, c = 0, ui = true) { X.grp = g; X.endo = strandOf(g, c) ? c : 0; if (ui) { X.gene = ''; X.walk = ''; PX.miss = ''; stopWalk(); if (g >= 0) { if (X.scene !== 'twin') needStack(); sfxAct('pick', X.scene === 'twin' ? 'twin' : 'stack', X.scene === 'twin' ? 'rope' : 'row'); } } lightUp(); renderAll(); }
 // (keep: the walk that found it stays)
 function pickGene(i, ui = true, drop = true) { X.gene = isGene(i) ? gene(i).sym : ''; PX.miss = ''; if (ui) { if (drop) { X.grp = -1; X.endo = 0; X.walk = ''; stopWalk(); } if (isGene(i)) { needStack(); if (drop && X.tab !== 'genes') showTab('genes'); sfxAct('pick', 'stack', 'row'); } } lightUp(); renderAll(); }
 function setOff(L, ui = true) { X.off = [...new Set(L)].filter(l => l >= 0 && l < MD.LN).sort((a, b) => a - b); if (ui) { needStack(); sfxAct('step', 'stack', 'row'); } if (X.walk) startWalk(); lightUp(); renderAll(); }
