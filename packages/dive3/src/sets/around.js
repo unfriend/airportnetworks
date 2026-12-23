@@ -1,8 +1,8 @@
 // What surrounds you from the liver to the helix (Z -4.4 to -8.4), beside the levels, not one of them: AROUND.
 //   Wherever you look there is more of the same world. It is made of shells, one inside the other round the focus, that grow about it as everything does:
 //   each a closed wall of a hundred and more patches, which lie nearer and further off. A patch wears a window of a relief picture (which way it looks, how high it
-//   stands: the story's own liver and opened cell, data/around.bin, models/around.mjs; from the nucleus on the nucleus's own chromatin, already on the
-//   card). Where patches meet the higher thing covers the lower, so bodies lie over each other and no patch has an edge; each is turned its own way, and lit where it stands.
+//   stands: the story's own opened cell, data/around.bin, models/around.mjs; from the nucleus on the nucleus's own chromatin, already on the
+//   card). In the liver a patch is one of its cells, and between two there is a shared face or a channel of blood (models/around-tissue.mjs). Where patches meet the higher thing covers the lower, so bodies lie over each other and no patch has an edge; each is turned its own way, and lit where it stands.
 //   A shell comes in by its height: first single whole things stand out, before the wall behind them, then the rest closes, and it is the ground on which the next
 //   one's stand. From one scale to the next the old wall opens round over you, with a soft thick lip, and the new one is there behind it.
 //   Closed, a shell takes the backdrop's place, and its cost. AR: none of it. Your room is what lies behind.
@@ -12,11 +12,13 @@ const AROUND = (() => {
   // The looks. map: which picture; f: how fine the wall is parted (10 f f + 2 patches); wide: one picture's width in metres (its windows are that much of the wall, `near` true at the most);
   // or isles: windows on single clumps [x, y, r, layer]; hues: how it is coloured at 0, a half and 1, as it shows in full light; own: 1 the picture's own colours, 0 a patch has one;
   // light: what comes from all round, what from the key; air: how much of the air's colour lies over it, and over what lies low; jit: how much nearer or further a patch may stand;
-  // bump: how far a patch reaches against a higher neighbour; sharp, seam: how hard a thing's edge is, how narrow the shade between two patches; mid: how many of the patches stand out first
+  // bump: how far a patch reaches against a higher neighbour; reach: how unlike that is, one patch and the next; sharp, slope: how hard a thing's edge is, how narrow the shade between two patches;
+  // mid: how many of the patches stand out first; plan: its cells lie as the model has laid them (in place of f, wide, bump and slope); rise: how open a cell lies, by how high it stands on itself
+  // (a + b y - c y y), and how unlike in colour one and the next
   const CLUMPS = [[.285, .235, .205, 0], [.7246, .5117, .205, 0], [.2227, .5928, .211, 0], [.8379, .7314, .142, 0], [.501, .7822, .185, 0], [.1611, .8623, .148, 0], [.1914, .1826, .18, 1], [.3906, .3789, .117, 1]];
   const NETS = [[.5293, .1279, .154, 1], [.627, .3232, .123, 1], [.8633, .3945, .109, 1], [.123, .4463, .111, 1], [.5918, .4951, .098, 1], [.8066, .2246, .131, 1], [.1914, .1826, .18, 1]];
   const LOOK = {
-    liver: { map: 'around.liver', plan: 'around.tissue', hues: ['#d02a22', '#dc7d72', '#9c3e74'], own: 1, dusk: '#561d20', light: [.48, .70], air: [.18, .12, .26, .18], jit: .16, sharp: 4, reach: .08, rise: [.66, .24, -.10, .14], mid: 0 },
+    liver: { map: 'around.liver', plan: 'around.tissue', hues: ['#d02a22', '#dc7d72', '#9c3e74'], own: 1, dusk: '#561d20', light: [.48, .70], air: [.18, .12, .26, .18], jit: .16, sharp: 6, reach: .08, rise: [.66, .24, -.10, .14], mid: 0 },
     cell: { map: 'around.cell', f: 4, wide: 2.97e-5, hues: ['#1f6270', '#4f9f86', '#9a8054'], own: 1, light: [.40, .58], air: [.34, .30, .45, .45], jit: .16, bump: 2.4, sharp: 6, slope: 5, mid: .5 },
     clump: { isles: CLUMPS, f: 5, full: .74, hues: ['#7c74be', '#6b80be', '#8f76b6'], own: 0, light: [.40, .84], air: [.20, .36, .45, .22], jit: .16, bump: 2.4, sharp: 9, slope: 5, mid: .5 },
     net: { isles: NETS, f: 5, full: .80, hues: ['#5f6eac', '#537db0', '#756ba8'], own: 0, light: [.38, .56], air: [.42, .32, .40, .32], jit: .18, bump: 2.4, sharp: 9, slope: 5, mid: .4 },
@@ -48,7 +50,7 @@ void main() {
   // with a shared face, near, reach some way for each other too, so that a plate's side runs on past where they meet)
   vec3 dir = normalize(position), w = 2.0 * fract(aW), by = 0.01 * floor(aW), al = uSide.w * step(by, vec3(0.5)), off; vDir = dir + uHole.xyz * (0.13 * uSide.z * (length(position) - 1.0));   // (vDir: the opening's edge follows how the wall stands, a little)
   patch3(aC0, aT0, dir, w.x + al.z * w.y + al.y * w.z, vA, vHue.x, off.x, vDeep.x); patch3(aC1, aT1, dir, w.y + al.z * w.x + al.x * w.z, vB, vHue.y, off.y, vDeep.y); patch3(aC2, aT2, dir, w.z + al.y * w.x + al.x * w.y, vC, vHue.z, off.z, vDeep.z); vOff = 0.5 - (off + uShell.y) * uCut2.w;
-  if (by.x > 9.0) { vA.w = 0.0; vB.w = -9.0; vC.w = -9.0; vOff = vec3(-2.8); by = vec3(0.0); }
+  if (by.x > 9.0) { vA.w = 0.0; vB.w = -9.0; vC.w = -9.0; vOff = vec3(0.0 - 0.51 * uCut2.w); by = vec3(0.0); }
   vPair = by; vRim = uSide.x - uSide.y * vec3(by.z + by.y, by.z + by.x, by.y + by.x);
   // the light stands inside, on the key's side: what a surface has of it that looks at you, and what more or less as it leans to it
   vec3 l = normalize(uKey * 0.6 - dir) * (0.95 - 0.5 * dot(uKey, dir)); float lz = -dot(l, dir), ly = length(l + dir * lz) * uLight.y; vLit.xy = vec2(uLight.x + uLight.y * lz - ly, 2.0 * ly);
@@ -84,7 +86,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide;
 }
 `;
   // ------------------------------------------------------------------------------------------------- the walls --
-  let h = 0x3023593d;
+  let h = 0x3023593d;   // (another number: other walls)
   const rnd = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ h >>> 15, h | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   // a ball of 20 f f triangles, its corners (the patches' middles) a little off their places
   function ball(f) {

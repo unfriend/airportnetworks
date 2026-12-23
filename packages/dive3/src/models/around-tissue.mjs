@@ -3,7 +3,8 @@
 // go the channels of blood, narrow and wide, with cross links and red cells in them. A cell is a place, a size, and to each neighbour either a shared face or a
 // channel; its outline is worked out in the shader, so it is as sharp as you look at it, and no two are alike. `portraits` paints what a cell shows inside its
 // outline (a nucleus, two, or none, a soft wet sheen), and the red cells, as one small picture: 4 x 4 fields.
-// Sizes: a cell about 1.0 x 0.7 of the unit (25 micrometres), a red cell 0.3, a channel 0.2 to 0.4 (refs: sinusoids 7 to 15 micrometres). How they lie is made up.
+// Sizes against each other: a cell about 1.0 x 0.7 of the unit (for 25 micrometres), a red cell 0.3, a channel 0.2 to 0.4 (sinusoids are 7 to 15 micrometres wide); all of it stands
+// some three times as large as life on the wall. How it lies is made up.
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const step = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, R2D = 180 / Math.PI;
 const rng = h => () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ h >>> 15, h | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -73,7 +74,7 @@ function hull(P) {
 }
 
 // ---- what a cell shows, and what a red cell is: r how bright of itself, g how it stands to the light (from up the picture; .5 straight to you), b its colour's place (0 blood, .5 a cell,
-// 1 a nucleus), a how far it pushes its outline out (a cell), or whether there is anything (a red cell: over .7)
+// 1 a nucleus), a how far it pushes its outline out (a cell), or whether there is anything (a red cell: over .51; hardly more than a cell's, or it would show in the outline of one whose field ends beside it)
 export const FIELDS = { n: 320, cells: 12, reds: 16 };
 export function portraits(n = FIELDS.n) {
   const SS = 3, N = n * SS, T = N / 4, U = NET.WIDE * N, R = rng(91), out = new Uint8Array(4 * n * n), noise = (x, y, k, s) => wander(x / N * k, y / N * k, .5, s, k), clamp = v => Math.min(1, Math.max(0, v));
@@ -91,7 +92,7 @@ export function portraits(n = FIELDS.n) {
         const H = T / 2, ri = Math.floor(x / H), rj = Math.floor((y - 3 * T) / H), e = discs[rj * 8 + ri], X = (x - (ri + .5) * H) / (.25 * H), Y = -(y - 3 * T - (rj + .5) * H) / (.25 * H), c = Math.cos(e.t), s = Math.sin(e.t), dx = X * c + Y * s, dy = (Y * c - X * s) / e.flat, q = Math.hypot(dx, dy), open = step(.4, .9, e.flat);
         // (a disc thick at its rim and thin in the middle; the flatter it is seen, the less of the middle)
         const lean = q < .68 ? -open * e.cup * Math.sin(q / .68 * Math.PI) * .7 : Math.sin(Math.min(1, (q - .68) / .32) * 1.5), ny = q > 1e-3 ? (dy * c / e.flat + dx * s) / Math.hypot(dx, dy / e.flat) : 0;
-        r = .92 - .22 * open * (1 - step(.1, .7, q)) - .25 * step(.82, 1.05, q); g = .5 + .34 * lean * ny; h = .03 + .10 * step(.5, 1, lean * ny); w = 1 - .3 * step(.88, 1.10, q); if (q > 1) { const o = Math.hypot(dx, dy + .12); r = mix(.30, .68, step(1.4, 1.7, o)); h = 0; g = .5; w = Math.max(w, .70 + .08 * (1 - step(1, 1.5, o))); }   // (its soft shade; beyond it as a cell's rim, which looks in here)
+        r = .92 - .22 * open * (1 - step(.1, .7, q)) - .25 * step(.82, 1.05, q); g = .5 + .34 * lean * ny; h = .03 + .10 * step(.5, 1, lean * ny); w = .69 - .18 * step(.88, 1.10, q); if (q > 1) { const o = Math.hypot(dx, dy + .12); r = mix(.30, .68, step(1.4, 1.7, o)); h = 0; g = .5; w = Math.max(w, .51 + .05 * (1 - step(1, 1.5, o))); }   // (its soft shade; beyond it as a cell's rim, which looks in here)
       }
       F[0] += r; F[1] += g; F[2] += h; F[3] += w;
     } const o = 4 * (j * n + i); for (let k = 0; k < 4; k++) out[o + k] = Math.round(255 * clamp(F[k] / SS / SS));

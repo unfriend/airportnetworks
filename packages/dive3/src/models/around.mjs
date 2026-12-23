@@ -1,6 +1,6 @@
-// What surrounds you from the cells to the nucleus, as two pictures without a seam: `around.liver` and `around.cell`, a relief each, laid
-// here from what around-shoot.mjs took of the story's own liver and its own opened cell (the file `around-stamps.bin` it writes is this
-// one's source, outside the repository: --src). sets/around.js wears them on shells round you and lights them there.
+// What surrounds you from the cells to the nucleus: the liver's wall as a plan of its cells with one small picture of what they show (around-tissue.mjs), and
+// `around.cell`, a relief without a seam, laid here from what around-shoot.mjs took of the story's own opened cell (the file `around-stamps.bin`
+// it writes is this one's source, outside the repository: --src). sets/around.js wears them on shells round you and lights them there.
 // A point: r how open it lies (dark between things); g how much more or less light it has than what looks straight at you, the light from up the picture (0.5: as much);
 // b its colour, a place on a line of three (sets/around.js gives the three); a how high it stands. In the cell what stands singly over the rest lies above HIGH, whole, and all else below:
 // so a shell can show those alone first.
@@ -9,7 +9,7 @@ import { tissue, portraits, packed, NET } from './around-tissue.mjs';
 
 const HIGH = .60, SS = 3, LEAN = 1.2;   // (LEAN: how much steeper than sideways the light comes down on what looks at you: the shells' own, on the average)
 // how a colour lies on its line: the three it goes by, linear light, told apart by their hue alone
-const LINES = { cell: [[.012, .075, .10], [.07, .33, .22], [.62, .30, .07]], liver: [[.30, .01, .015], [.70, .30, .22], [.18, .04, .14]] };
+const LINES = { cell: [[.012, .075, .10], [.07, .33, .22], [.62, .30, .07]] };
 function place(line, r, g, b) {
   const k = r + g + b + 1e-6; let best = 9, at = 0; for (let i = 0; i <= 32; i++) { const t = i / 16, a = line[Math.min(1, Math.floor(t))], c = line[Math.min(1, Math.floor(t)) + 1], f = t - Math.min(1, Math.floor(t)), v = [0, 1, 2].map(j => a[j] + (c[j] - a[j]) * f), s = v[0] + v[1] + v[2], d = Math.abs(v[0] / s - r / k) + Math.abs(v[1] / s - g / k) + Math.abs(v[2] / s - b / k); if (d < best) { best = d; at = i / 32; } } return at;
 }
@@ -50,7 +50,8 @@ export default {
     },
     'around.liver': {
       src: [], levels: [], mat: { family: 'soft' }, seen: ['cells in plates that run, face to face, one or two thick, a violet nucleus in most', 'channels of blood between them that wind, join and part, red cells in them'],
-      build() { const t = tissue({ axis: [.1, .97, -.2] }); return { maps: { 'around.liver': { col: portraits(), q: .93, repeat: true } }, anchors: { 'around.tissue': packed(t), 'around.tissue.look': { wide: NET.WIDE, disc: .25 / 8, bump: NET.BUMP, hold: NET.HOLD, slope: NET.SLOPE } } }; },
+      build() { const t = tissue({ axis: [.1, .97, -.2] });   // (the axis: where the wall opens, sets/around.js, HOLES)
+        return { maps: { 'around.liver': { col: portraits(), q: .93, repeat: true } }, anchors: { 'around.tissue': packed(t), 'around.tissue.look': { wide: NET.WIDE, disc: .25 / 8, bump: NET.BUMP, hold: NET.HOLD, slope: NET.SLOPE } } }; },
     },
   },
 };
