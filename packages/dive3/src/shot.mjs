@@ -281,12 +281,24 @@ ${SCAN}
     return { z, near: near / all, see: n / all, clear: clear / all, gaps: gaps / (W / 2), tall };
   };
   // J's second question: while one level hands over to the next nothing opens between them. Pictures from before (zA) to after
-  // (zB); a tile of 20 x 20 pixels that is darker than it and its neighbours are both before and after is a hole: how much, where
+  // (zB); a tile of 20 x 20 pixels that is darker than it and its neighbours are both before and after is a hole: how much, where.
+  // A dark channel or a vessel's bore that goes through a tile as the ground grows is none: where a tile is too dark, the picture
+  // before and the picture after are moved to this moment as a flat ground moves (cmp's; at the focus and .4 units over it), and
+  // what is as dark there in one of them was there already. (A hole is in neither.)
+  const moved = (A, z, h, T, tw, th) => {
+    const now = DIVE.root.matrixWorld, k = Math.pow(10, A.z - z), o = new Float64Array(tw * th); inv.copy(now).invert(); S.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv);
+    for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) {
+      const i = Math.floor(y / T) * tw + Math.floor(x / T); Q.set(2 * (x + 0.5) / W - 1, 2 * (y + 0.5) / H - 1, 0.5).unproject(camera).applyMatrix4(inv).sub(S); const t = (h - S.y) / Q.y; if (!(t > 0 && t * Q.length() < 400)) { o[i] = Infinity; continue; }
+      Q.multiplyScalar(t).add(S); Q.x /= k; Q.z /= k; Q.applyMatrix4(A.root).project(camera); const u = Math.floor((Q.x + 1) / 2 * W), v = Math.floor((Q.y + 1) / 2 * H); if (u < 0 || v < 0 || u >= W || v >= H) { o[i] = Infinity; continue; }
+      const j = 4 * (v * W + u); o[i] += (.2126 * A.px[j] + .7152 * A.px[j + 1] + .0722 * A.px[j + 2]) / (255 * T * T);
+    }
+    return o;
+  };
   const dip = (zA, zB, n) => {
-    const T = 20, tw = Math.floor(W / T), th = Math.floor(H / T), tile = z => { const f = shoot(z), o = new Float64Array(tw * th); for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) { const i = 4 * (y * W + x); o[Math.floor(y / T) * tw + Math.floor(x / T)] += (.2126 * f.px[i] + .7152 * f.px[i + 1] + .0722 * f.px[i + 2]) / (255 * T * T); } return o; };
+    const T = 20, tw = Math.floor(W / T), th = Math.floor(H / T), ends = [], tile = (z, end) => { const f = shoot(z); if (end) ends.push(f); const o = new Float64Array(tw * th); for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) { const i = 4 * (y * W + x); o[Math.floor(y / T) * tw + Math.floor(x / T)] += (.2126 * f.px[i] + .7152 * f.px[i + 1] + .0722 * f.px[i + 2]) / (255 * T * T); } return o; };
     const least = a => a.map((v, i) => { const x = i % tw, y = (i - x) / tw; let m = v; for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) if (x + k >= 0 && x + k < tw && y + j >= 0 && y + j < th) m = Math.min(m, a[(y + j) * tw + x + k]); return m; });
-    const a = least(tile(zA)), b = least(tile(zB)); let w = { d: 0, z: zA, x: 0, y: 0 };
-    for (let q = 1; q < n; q++) { const z = zA + (zB - zA) * q / n, c = tile(z); c.forEach((v, i) => { const d = Math.min(a[i], b[i]) - v; if (d > w.d) w = { d, z, x: (i % tw + .5) / tw, y: 1 - (Math.floor(i / tw) + .5) / th }; }); }
+    const a = least(tile(zA, 1)), b = least(tile(zB, 1)); let w = { d: 0, z: zA, x: 0, y: 0 };
+    for (let q = 1; q < n; q++) { const z = zA + (zB - zA) * q / n, c = tile(z), as = c.some((v, i) => Math.min(a[i], b[i]) - v > .05) ? ends.flatMap(f => [0, .4].map(h => least(moved(f, z, h, T, tw, th)))) : []; c.forEach((v, i) => { const d = Math.min(a[i], b[i], ...as.map(m => m[i])) - v; if (d > w.d) w = { d, z, x: (i % tw + .5) / tw, y: 1 - (Math.floor(i / tw) + .5) / th }; }); }
     return w;
   };
   const pair = (zA, zB, keep) => { const A = shoot(zA), B = shoot(zB); return cmp(A, B, Math.pow(10, zA - zB), keep); };
