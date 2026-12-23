@@ -192,14 +192,17 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   // (a bead is a flat round thing, 11 by 5.4 nm: the card stands in the plane its outline lies in, and bulges from there as far as the bead does; else two that lie on each other would cut into each other)
   float e = 1.0 - d.z * d.z + 4.15 * d.z * d.z; vec3 S = r * p.x + u * p.y, P = S + d * (0.932 * p.z / sqrt(e) - 3.15 * d.z * S.z / e), b; vec2 o = d.xy / (abs(d.x) + abs(d.y) + d.z), g = 4.5 * vec2(o.x + o.y, o.y - o.x) + 4.5, i = clamp(floor(g), 0.0, 8.0), t = g - i, m = t.x > t.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0), A = i, B = i + 1.0;
   b = t.x > t.y ? vec3(1.0 - t.x, t.x - t.y, t.y) : vec3(1.0 - t.y, t.y - t.x, t.x); float lo = min(b.x, min(b.y, b.z)); if (b.x <= lo) { A = i + m; b.x = b.y; } else if (b.z <= lo) { B = i + m; b.z = b.y; }
-  vAB = vec4(cardAt(A, P), cardAt(B, P)); vUv = vec2(smoothstep(0.2, 0.8, (b.z - lo) / max(b.x + b.z - 2.0 * lo, 1e-3)), 32.0 * smoothstep(6.9, 7.3, -uZ));
+  vAB = vec4(cardAt(A, P), cardAt(B, P)); vUv = vec2(smoothstep(0.2, 0.8, (b.z - lo) / max(b.x + b.z - 2.0 * lo, 1e-3)), smoothstep(7.45, 7.65, -uZ));
   p = P * f * (${DNA_CARD.half.toFixed(1)} * smoothstep(0.0, 0.3, iWin.x - uZ)); n = d * f; vTa = dnaWay(d3Turn(q, r * f)); vTb = dnaWay(d3Turn(q, u * f));   // (it swells out of the thread as it comes)
   vCol.rgb = vec3(${_dc(DNA_CREAM)}) * iTint.rgb * iTint.rgb; vBake.x = 1.0; dnaAir(at.xyz, iTint.a < 0.75 ? ${DNA_DEEP.toFixed(2)} : 1.0); dnaTone(vec3(0.0), vAir.z); dnaToned(); p *= dnaPull(at.xyz);
 }`;
 const DNA_CARDF = `uniform sampler2D uBead; varying vec3 vTa, vTb; varying vec4 vAB; ${DNA_FILL}
 void d3Body(inout Surf s, vec3 L) { vec4 b = mix(texture2D(uBead, vAB.xy, 0.5), texture2D(uBead, vAB.zw, 0.5), vUv.x);
 #ifdef D3_SOFT
-  d3Cov = clamp((b.a - 0.5) * (2.0 + vUv.y * vUv.x * (1.0 - vUv.x)) + 0.5, 0.0, 1.0);   // (half way between two pictures what only one of them has is there or not, once they are large: else it stood round the bead as a ghost)
+  // (once they are large, what only one of the two pictures has would stand round the bead as a ghost: there their blurred outlines say how far the edge has come from the one to the other)
+  float gh = vUv.y * 4.0 * vUv.x * (1.0 - vUv.x);
+  if (gh > 0.0) b.a += gh * (mix(textureLod(uBead, vAB.xy, 3.0).a, textureLod(uBead, vAB.zw, 3.0).a, vUv.x) - 0.5);
+  d3Cov = clamp((b.a - 0.5) * mix(2.0, 1.0 / max(fwidth(b.a), 0.08), vUv.y) + 0.5, 0.0, 1.0);
 #else
   if (b.a < 0.5) discard;
 #endif
