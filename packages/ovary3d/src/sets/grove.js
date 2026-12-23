@@ -1,8 +1,8 @@
 // The forest that votes (a random forest told as a forest): some forty thin branching trees of glass at night, round you on dark moss in low mist. One
-// square of the stained page floats in; its list of numbers comes off as a string of beads, a spark falls to the foot of every tree and climbs, left
+// square of the stained page is there from the first (grove_in 0: where the page's one square stood, sets/page.js, page_one, the same picture; so back again) and flies in among them; its list of numbers comes off as a string of beads, a spark falls to the foot of every tree and climbs, left
 // or right at every fork, to one end, which opens in the colour of a kind; then the lights run down and over the ground and pool under the square,
 // and it takes the colour most of them have. The trees are an illustration (src/models/grove.mjs grows them); no number of trees is said.
-//   grove_in     0 night alone, 1 the square is here          grove_beads  its numbers come off as beads, then a spark falls to every foot
+//   grove_in     0 the page's one square, 1 it hangs among the trees          grove_beads  its numbers come off as beads, then a spark falls to every foot
 //   grove_climb  the sparks climb, each at its own pace       grove_vote   the lights run down, over the ground, pool; the square takes the colour
 //   grove_kind   which kind wins (0 to 3: vessels, macrophages, corpora albicantia, follicles; a STEP param)
 SETS.grove = function (K) {
@@ -195,18 +195,21 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
   const put = (A, i, x, y, z, r) => { A[4 * i] = x; A[4 * i + 1] = y; A[4 * i + 2] = z; A[4 * i + 3] = r; }, tint = (A, i, c, l) => { A[4 * i] = 255 * Math.sqrt(Math.min(1, c[0])); A[4 * i + 1] = 255 * Math.sqrt(Math.min(1, c[1])); A[4 * i + 2] = 255 * Math.sqrt(Math.min(1, c[2])); A[4 * i + 3] = 255 * clamp(l, 0, 1); };
   // ================================================================ the square: a pane of clear glass, the piece of stained page inside it, lit from behind; the vote fills it with the color most trees gave
   const sq = new THREE.Group(); set.group.add(sq);
-  const uSq = v4(0, 0, 0, 0), uSqC = { value: new THREE.Vector3(1, 1, 1) };
+  const uSq = v4(0, 0, 0, 0), uSqC = { value: new THREE.Vector3(1, 1, 1) }, uSqG = { value: new THREE.Vector3(1, 1, 1) }, pageC = KEYS.map(k => FX.lin(OVARY3D_DATA.col[k])), ONE = OVARY3D_DATA.place.square, XRO = { unit: 1, seat: 'seat', in: 1, at: ONE.xr.at, big: ONE.xr.big, most: ONE.xr.most };
   { const w = .35, d = .011, g = new THREE.BoxGeometry(2 * w, 2 * w, 2 * d), uv = [], Pp = g.attributes.position; for (let i = 0; i < Pp.count; i++) uv.push(Pp.getX(i) / w * .5 + .5, .5 - Pp.getY(i) / w * .5); g.setAttribute('aUv', new THREE.Float32BufferAttribute(uv, 2));
-    const m = FX.solid(set, { geo: g, map: MODELS.tex('grove', 'square'), rough: .1, uniforms: Object.assign({ uSq, uSqC }, AIR), head: 'uniform vec4 uSq; uniform vec3 uSqC; varying float vEd;\n' + AIRG, move: 'vEd = abs(normal.z) < 0.5 ? 1.0 : 0.0;', body: `{
+    const m = FX.solid(set, { geo: g, map: MODELS.tex('grove', 'square'), rough: .1, uniforms: Object.assign({ uSq, uSqC, uSqG, uSqM: { value: MODELS.tex('grove', 'square-mask') } }, AIR), head: 'uniform sampler2D uSqM; uniform vec4 uSq; uniform vec3 uSqC, uSqG; varying float vEd;\n' + AIRG, move: 'vEd = abs(normal.z) < 0.5 ? 1.0 : 0.0;', body: `{
   vec2 q = abs(vUv - 0.5) * 2.0; float ed = max(q.x, q.y), px = fwidth(ed) + 1e-4, inn = smoothstep(0.905 + px, 0.905 - px, ed), rim = smoothstep(0.970 - px, 0.985, ed); vec3 Rf = reflect(-V, m.n);
-  // the page in it, from the middle outwards: its light, then the color of the vote over it, the drawing still to be read
-  vec3 t = texture2D(uMap, (clamp((vUv - 0.5) / 0.905 + 0.5, 0.008, 0.992) + uSq.zw) * 0.5).rgb; t *= t; t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.80); float back = 0.62 + 0.30 * exp2(-dot(q, q) * 1.1), k = uSq.y, lum = dot(t, vec3(0.25, 0.6, 0.15));
-  float thru = smoothstep(0.05, 0.62, lum); vec3 dyed = (uSqC * (0.030 + 0.78 * thru + 0.66 * thru * thru) + t * (0.10 + 0.08 * thru)) * (0.62 + 0.62 * exp2(-dot(q, q) * 1.5)), page = mix(t * back, dyed, k);
+  // the page in it, from the middle outwards: its light, then the color of the vote over it, the drawing still to be read; the thing itself (uSqM) keeps most of the light
+  vec2 at2 = (clamp((vUv - 0.5) / 0.905 + 0.5, 0.008, 0.992) + uSq.zw) * 0.5; float mk = smoothstep(0.15, 0.85, texture2D(uSqM, at2).r); vec3 t = texture2D(uMap, at2).rgb, own = pow(t, vec3(2.2)) * 1.04; t *= t; t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.80); float back = 0.62 + 0.30 * exp2(-dot(q, q) * 1.1), k = uSq.y, lum = dot(t, vec3(0.25, 0.6, 0.15));
+  float thru = smoothstep(0.05, 0.62, lum); vec3 dyed = (uSqC * (0.030 + 0.78 * thru + 0.66 * thru * thru) + t * (0.10 + 0.08 * thru)) * (0.62 + 0.62 * exp2(-dot(q, q) * 1.5)) * mix(0.50, 1.0, mk), page = mix(t * back, dyed, k);
+  // as the page shows it, while it has only just left it (uSq.x): the same light on the screen
+  own = mix(own, mix(vec3(dot(own, vec3(0.3, 0.5, 0.2))) * uSqG * 1.5, uSqG * 1.04, 0.35), 0.90 * k) * 0.80; own = min(pow(own, vec3(0.4545)), vec3(0.985)); { vec3 a = 6.2 * (1.0 - own), b = 0.5 - 1.7 * own; own = (sqrt(b * b + 0.24 * a * own) - b) / (2.0 * a); } page = mix(page, own, uSq.x);
   // the glass round it: what is behind, a little darker, a line of light where the page ends, its ground edge full of light
   vec3 clear = gSky(refract(-V, m.n, 0.75)) * 0.62 + mix(vec3(0.020, 0.042, 0.046), uSqC * 0.16, k); clear += mix(vec3(0.16, 0.24, 0.24), uSqC * 0.8, k) * exp2(-abs(ed - 0.918) * 60.0) * 0.5;
   vec3 gl = mix(vec3(0.42, 0.66, 0.66) * (0.35 + 0.45 * vUv.x + 0.35 * (1.0 - vUv.y)), uSqC * 1.5, k); vec3 c = mix(mix(clear, page, inn), gl, max(rim * 0.55, vEd));
   { float f = 1.0 - max(dot(m.n, V), 0.0); f = 0.04 + 0.96 * f * f * f * f * f; c += textureLod(uEnv, Rf, 0.5).rgb * f * vec3(0.5, 0.7, 0.9) * 0.8; }
-  float al = uA * uSq.x; if (uAR > 0.5) { gl_FragColor = vec4(fxFin(c) * al, al); return; } vec4 A = gAir(vV + vP, vP); gl_FragColor = vec4(fxFin(mix(vBk, c * A.a + A.rgb, al)), 1.0); return; }` });
+  { float grown = 1.0 - uSq.x; if (grown < 0.999 && (vEd > 0.5 || ed > mix(0.905, 1.0, grown))) discard; }   // (the glass grows out round the picture)
+  float al = max(uA, step(0.001, uSq.x)); if (uAR > 0.5) { gl_FragColor = vec4(fxFin(c) * al, al); return; } vec4 A = mix(gAir(vV + vP, vP), vec4(0.0, 0.0, 0.0, 1.0), uSq.x); gl_FragColor = vec4(fxFin(mix(vBk, c * A.a + A.rgb, al)), 1.0); return; }` });
     const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 7; sq.add(e); }
 
   // ================================================================ a frame
@@ -219,8 +222,9 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
     set.group.position.set(0, -down(), BACK); if (seated()) { AIR.uMist.value.set(.030, .26, .30, 0); AIR.uMoon.value.w = 2.3; } else   // (before the page the lens sees a small piece of the night: the glow is as narrow in it, the mist thinner, the far trees dark)
        { AIR.uMist.value.set(.020, .24, .15, .68); AIR.uMoon.value.w = 1.6; }
     const come = clamp(S.grove_in, 0, 1), beads = clamp(S.grove_beads, 0, 1), climb = clamp(S.grove_climb, 0, 1), vote = clamp(S.grove_vote, 0, 1), kind = clamp(Math.round(S.grove_kind), 0, 3), V = VOTE[kind];
-    // the square: it floats in from high on the left and stays, swaying a very little
-    { const q = smooth(come); sq.position.set(SQ[0] - (1 - q) * 1.7, SQ[1] + (1 - q) * 1.0 + .22 * Math.sin(3.1416 * q) * (1 - q) + .012 * Math.sin(t * .8), SQ[2] + (1 - q) * .75); sq.rotation.set(.02 * Math.sin(t * .6) - .05 - (1 - q) * .5, .06 * Math.sin(t * .45) + (1 - q) * 1.1, .012 * Math.sin(t * .7) + (1 - q) * .5); sq.visible = come > .002; uSq.value.set(smooth(clamp(come * 2.5, 0, 1)), smooth(clamp((vote - .73) / .22, 0, 1)), kind % 2, kind >> 1); uSqC.value.fromArray(kindC[kind]); }
+    // the square: it comes from where the page's one square stood, grows and stays, swaying a very little; the way back is the same
+    { const q = smooth(come), w = q * q, k = kind, z0 = ONE.at[2] - BACK + .006; sq.position.set(lerp(ONE.at[0], SQ[0], q), lerp(ONE.at[1] + down(), SQ[1], q) + .34 * Math.sin(3.1416 * q) * (1 - q) + w * .012 * Math.sin(t * .8), lerp(z0, SQ[2], q)); sq.rotation.set(w * (.02 * Math.sin(t * .6) - .05) - .30 * Math.sin(3.1416 * q), w * .06 * Math.sin(t * .45) + .22 * Math.sin(3.1416 * q), w * .012 * Math.sin(t * .7)); sq.scale.setScalar(lerp(ONE.at[3] / (.7 * .905), 1, q)); sq.visible = true;
+      const j = 1 - smooth(clamp(come / .8, 0, 1)); uSq.value.set(j, smooth(clamp((vote - .73) / .22, 0, 1)), k % 2, kind >> 1); uSqC.value.fromArray(kindC[k]); uSqG.value.fromArray(pageC[k]); XRO.in = q; }
     uStr.value.set(1.0 * smooth(clamp(beads / .62, 0, 1)) + (beads > 0 ? .0001 : 0), 1 - smooth(clamp((climb - .1) / .35, 0, 1)), 0, 0);
     let pool = 0; const pc = AIR.uPoolC.value; pc.set(0, 0, 0);
     for (let i = 0; i < NT; i++) {
@@ -253,9 +257,9 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
     update,
     anchors: { center: [0, EYE, -2.1], square: [SQ[0], SQ[1] + .36, SQ[2]], tree: [I.trees[0].x - .1, 1.55, I.trees[0].z], pool: [POOL[0], .30, POOL[2]], numbers: [.95, 2.32, -2.25] },
     labels: [],
-    // (seat: where you sit in a headset, between the trunks; one unit is one metre)
-    cam: { default: [-7, 5, 5.6, .12, -.10, -0.1], wide: [-7, 5, 5.6, .12, -.10, -0.1], vote: [-4, 8, 5.6, .05, -.30, -0.1], tree: [-14, -3, 3.3, .75, .12, 0.2], crown: [0, -12, 1.6, 1.1, .75, 0.38], pool: [-4, 10, 4.3, 0, -.45, -0.1], seat: [0, 0, .1, 0, 0, 1.9] },
-    xr: { unit: 1, seat: 'seat' },
+    // (first: the page's `one`; seat: where you sit in a headset, between the trunks; one unit is one metre)
+    cam: { default: [-7, 5, 5.6, .12, -.10, -0.1], first: OVARY3D_DATA.place.view.one, wide: [-7, 5, 5.6, .12, -.10, -0.1], vote: [-4, 8, 5.6, .05, -.30, -0.1], tree: [-14, -3, 3.3, .75, .12, 0.2], crown: [0, -12, 1.6, 1.1, .75, 0.38], pool: [-4, 10, 4.3, 0, -.45, -0.1], seat: [0, 0, .1, 0, 0, 1.9] },
+    xr: XRO,
     controls: [],
     explore: () => ({ grove_in: 1, grove_beads: 1, grove_climb: 1, grove_vote: 1 }),
     api: () => ({ kinds: KEYS, votes: k => VOTE[k].reduce((n, v) => { n[v]++; return n; }, [0, 0, 0, 0]) }),

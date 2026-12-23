@@ -71,4 +71,4 @@ const seg = new Float32Array(list.length * 16), key = new Float32Array(list.leng
 list.forEach((o, i) => { seg.set(o.seg, 16 * i); key.set(o.key, 12 * i); });
 const leaf = new Float32Array(leaves.length * 8); leaves.forEach((l, i) => leaf.set(l, 8 * i));
 console.log(`${trees.length} trees, ${segs.length} pieces in bands of ${all.map(a => a.length)}, ${leaves.length} ends`);
-write('grove', { images: Object.fromEntries([['far', FAR], ...['square', 'moss'].map(k => [k, fs.readFileSync(new URL(`./grove-${k}.webp`, import.meta.url))])]), arrays: { seg, key, leaf }, meta: { bands: all.map(a => a.length), trees: trees.map(t => ({ ...t, x: +t.x.toFixed(4), z: +t.z.toFixed(4), h: +t.h.toFixed(3), r: +t.r.toFixed(4) })) } });
+write('grove', { images: Object.fromEntries([['far', FAR], ...['square', 'square-mask', 'moss'].map(k => [k, fs.readFileSync(new URL(`./grove-${k}.webp`, import.meta.url))])]), arrays: { seg, key, leaf }, meta: { bands: all.map(a => a.length), trees: trees.map(t => ({ ...t, x: +t.x.toFixed(4), z: +t.z.toFixed(4), h: +t.h.toFixed(3), r: +t.r.toFixed(4) })) } });

@@ -1,12 +1,31 @@
-//#extend
-// The default headset parts (tools/engine/defaults/e5_xr.js), and how large each scene stands: a set says so itself (its `xr`, in its own file):
+//#extend -xrPlaceLife
+// The default headset parts (tools/engine/defaults/e5_xr.js), and where and how large each scene stands: a set says so itself (its `xr`, in its own file):
+//   at     where the middle of its view stands, metres from where your head was as the scene was placed [right, up, back] (unless said, as big and most: OVARY3D_DATA.place.xr)
+//   big    how large it is against the shared law      most   the largest it may stand, metres a unit
+//   unit   metres a unit while you sit inside it (with seat: the view whose place is where you sit)
 //   in     how far it has gone from the page's view to the seat, 0 to 1 (the set's own update writes it; unstated: 1)
-//   unit   metres a unit while you sit inside it (with seat: the view whose place is where you sit)      most   the largest it may stand, metres a unit
-// A set without one follows the shared law, a quarter larger, levelling off at XR_MOST so that a close view brings nothing nearer than 0.35 m to where you
-// sat as the scene was placed (src/seat.mjs measures it).
-const XR_MOST = 0.7;
-const xrMost = () => { let m = 0, w = 0; for (const k of SET_ORDER) { const S = GL.sets[k]; if (!S || !S.group.visible) continue; const a = S.uA.value; m += a * ((S.xr && S.xr.most) || XR_MOST); w += a; } return w > .01 ? m / w : XR_MOST; };
-const xrSize = d => Math.pow(Math.pow(1.25 * XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(xrMost(), -6), -1 / 6);
+// The shared place is 0.3 m to the right at 1.2 m, right for a thing the size of a football. These scenes are windows and boulders: they stand a step
+// further off, 10 degrees right of straight ahead (the panel ends 16 degrees left of it) and nearly twice as large, levelling off at `most` so that a close
+// view brings nothing nearer than 0.35 m to where you sat (src/seat.mjs measures it). While two scenes hand over, both stand at the mix of their places.
+const { at: XR_AT, big: XR_BIG, most: XR_MOST } = OVARY3D_DATA.place.xr, OV_HOME = [0, 0, 0, 0, 0];
+function ovHome() {
+  const H = OV_HOME; let w = 0; H.fill(0);
+  for (const k of SET_ORDER) { const S = GL.sets[k]; if (!S || !S.group.visible) continue; const a = S.uA.value + 1e-4, x = S.xr, p = (x && x.at) || XR_AT; w += a; H[0] += a * p[0]; H[1] += a * p[1]; H[2] += a * p[2]; H[3] += a * ((x && x.big) || XR_BIG); H[4] += a * ((x && x.most) || XR_MOST); }
+  if (w) for (let i = 0; i < 5; i++) H[i] /= w; else { H[0] = XR_AT[0]; H[1] = XR_AT[1]; H[2] = XR_AT[2]; H[3] = XR_BIG; H[4] = XR_MOST; }
+  return H;
+}
+const xrSize = d => Math.pow(Math.pow(OV_HOME[3] * XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(OV_HOME[4], -6), -1 / 6);
+// the engine's own place for a story that places itself: its xrPlace (tools/engine/e5_xr.js) line for line, but for the home place, which is the scene's own
+function xrPlaceLife(v) {
+  const H = ovHome(), d = Math.max(v[2], 0.05), gx = H[0] + XR.globeOff.x, gy = H[1] + XR.globeOff.y, gz = H[2] + XR.globeOff.z;
+  _xq.setFromAxisAngle(_xX, clamp(v[1], -85, 85) * D2R).multiply(_xq2.setFromAxisAngle(_xY, -v[0] * D2R));
+  XR.hitR = 1.15 * d / 3.6; XR.target.set(v[3], v[4], v[5]); XR.globeBase.set(H[0], H[1], H[2]);
+  xrFace(_xq2, gx, gy, gz); GL.world.quaternion.copy(_xq2).multiply(_xq);
+  XR.R = xrSize(d) * XR.size; GL.world.scale.setScalar(XR.R);
+  _xb.copy(XR.target).applyQuaternion(GL.world.quaternion).multiplyScalar(XR.R); GL.world.position.set(gx - _xb.x, gy - _xb.y, gz - _xb.z);
+  const vi = xrStand(); if (vi) xrStandIn(vi);
+  return true;
+}
 // You sit inside the follicle, the ring of people and the forest: the view the set names is where your head was as the scene was placed. Its share (XR.inW)
 // comes with the set and goes with it, so the change of size happens while the one scene hands over to the other
 //#use xrStandIn

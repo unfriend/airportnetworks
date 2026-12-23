@@ -1,7 +1,7 @@
 // A stretch of the BUILT story frame by frame: every frame drawn at its own time, never played, so two runs give the same film. Finds
 // pops (a frame that changes far more than those round it) and flicker (a place that changes and changes back).
-// usage: node packages/ovary3d/src/film.mjs <from> <to> --out <dir> [--fps 30] [--size 960x540] [--no-ui] [--lens 0..3] [--jobs 2] [--mp4 <file>]
-//   story seconds. Writes <dir>/f00000.jpg ..., report.txt, report.json (every frame) and worst.jpg (the frame before, the frame, the one
+// usage: node packages/ovary3d/src/film.mjs <from> <to> --out <dir> [--fps 30] [--size 960x540] [--no-ui] [--lens 0..3] [--seat | --ar] [--jobs 2] [--mp4 <file>]
+//   story seconds; --seat, --ar: as an eye at the headset's seat sees it (src/shot.mjs). Writes <dir>/f00000.jpg ..., report.txt, report.json (every frame) and worst.jpg (the frame before, the frame, the one
 //   after, at the worst places). --jobs n: the stretch split over n pages. --mp4: joined with ffmpeg. --no-report: frames alone.
 // How it measures: each frame shrunk to 320 x 180, compared with the one before (mean and 99th percentile of the change, 0 to 1) and,
 // tile by tile (32 x 18), with the two before: a tile that changes by over 0.04 a frame, twice, and is then where it was has flickered;
@@ -11,12 +11,12 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { start, args } from './pages.mjs';
-const { opt, flag, rest } = args, out = opt('--out'), fps = +opt('--fps', 30), [w, h] = opt('--size', '960x540').split('x').map(Number), noUi = flag('--no-ui'), lens = +opt('--lens', 3), jobs = Math.max(1, Math.min(4, +opt('--jobs', 1))), mp4 = opt('--mp4'), quiet = flag('--no-report'), a = +rest[0], b = +rest[1];
+const { opt, flag, rest } = args, out = opt('--out'), fps = +opt('--fps', 30), [w, h] = opt('--size', '960x540').split('x').map(Number), noUi = flag('--no-ui'), lens = +opt('--lens', 3), jobs = Math.max(1, Math.min(4, +opt('--jobs', 1))), mp4 = opt('--mp4'), seat = flag('--ar') ? 'ar' : flag('--seat') ? 'vr' : '', quiet = flag('--no-report'), a = +rest[0], b = +rest[1];
 if (!out || !(b > a)) { console.log('usage: node packages/ovary3d/src/film.mjs <from> <to> --out <dir> [--fps 30] [--size 960x540] [--no-ui] [--lens 3] [--jobs 2] [--mp4 <file>]'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
 const N = Math.round((b - a) * fps) + 1, file = i => path.join(out, `f${String(i).padStart(5, '0')}.jpg`), app = await start(), errors = new Set(), R = Array(N), t0 = Date.now(), TX = 32, TY = 18;
 await Promise.all(Array.from({ length: jobs }, async (_, j) => {
-  const i0 = Math.floor(N * j / jobs), i1 = Math.floor(N * (j + 1) / jobs); if (i1 <= i0) return; const pg = await app.page({ w, h, noUi, lens }); if (pg.dead) { for (const e of pg.errors) errors.add(e); return; }
+  const i0 = Math.floor(N * j / jobs), i1 = Math.floor(N * (j + 1) / jobs); if (i1 <= i0) return; const pg = await app.page({ w, h, noUi: noUi || !!seat, lens, seat }); if (pg.dead) { for (const e of pg.errors) errors.add(e); return; }
   await pg.p.evaluate(([TX, TY]) => {
     const c = document.createElement('canvas'); c.width = 320; c.height = 180; const x = c.getContext('2d', { willReadFrequently: true }), keep = []; x.imageSmoothingQuality = 'medium';
     window.__film = async (s, dt, jpg) => {
@@ -29,8 +29,8 @@ await Promise.all(Array.from({ length: jobs }, async (_, j) => {
   }, [TX, TY]);
   const from = Math.max(0, i0 - 2); await pg.at(a + from / fps);
   for (let i = from; i < i1; i++) {
-    const o = await pg.p.evaluate(([s, dt, j]) => window.__film(s, dt, j), [a + i / fps, 1 / fps, noUi && i >= i0]); if (i < i0) continue;
-    if (noUi) fs.writeFileSync(file(i), Buffer.from(o.jpg, 'base64')); else await pg.p.screenshot({ path: file(i), type: 'jpeg', quality: 93 }); delete o.jpg; R[i] = o;
+    const o = await pg.p.evaluate(([s, dt, j]) => window.__film(s, dt, j), [a + i / fps, 1 / fps, (noUi || seat) && i >= i0]); if (i < i0) continue;
+    if (noUi || seat) fs.writeFileSync(file(i), Buffer.from(o.jpg, 'base64')); else await pg.p.screenshot({ path: file(i), type: 'jpeg', quality: 93 }); delete o.jpg; R[i] = o;
   }
   for (const e of pg.errors) errors.add(e);
 }));

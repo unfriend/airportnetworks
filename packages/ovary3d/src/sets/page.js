@@ -9,12 +9,13 @@
 //   page_paint   0 .. 1  color wells up inside each thing and stops at its edge (one cyst missed, one half)
 //   page_net     0 .. 1  a bead rises from each thing, threads join it to its neighbors (an illustration)
 //   page_young, page_old   0 .. 1  which page; both: side by side
-//   page_one     0 .. 1  one square (the biggest follicle's edge) comes away towards you: the grove's square
+//   page_one     0 .. 1  one square (a growing follicle's) comes away towards you and opens to a wider piece of the page: the grove's square, the same picture (OVARY3D_DATA.place.square)
+//   page_alone   0 .. 1  the other squares go out, one here, one there, till only that one is left (the forest's first picture)
 //   page_kind    -1 all kinds .. 0 vessel, 1 macrophage, 2 corpus albicans, 3 follicle, 4 cyst: that kind lit, the rest dim (jumps: STEP);
 //   page_kind_vessel, _macrophage, _albicans, _follicle, _cyst   0 .. 1  the same, eased
 SETS.page = function (K) {
   const { THREE, clamp, lerp } = K, set = K.newSet('page'), fx = FX.of(set), M = MODELS.meta('page'), A = n => MODELS.arr('page', n), G = n => MODELS.geo('page', n), { W, H, SC, KIND, COL, bend, bends: BENDS, glsl: PIC, pane: PANE, own: STAINED } = STAIN();
-  const st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, v4 = (...a) => ({ value: new THREE.Vector4(...a) }), v1 = x => ({ value: x }), f3 = x => x.toFixed(4), b8 = c => c.map(v => Math.round(255 * Math.sqrt(v)));
+  const XRAT = OVARY3D_DATA.place.xr.at, st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, v4 = (...a) => ({ value: new THREE.Vector4(...a) }), v1 = x => ({ value: x }), f3 = x => x.toFixed(4), b8 = c => c.map(v => Math.round(255 * Math.sqrt(v)));
   const root = new THREE.Group(); root.scale.setScalar(SC); set.group.add(root);
   const uKa = v4(0, 0, 0, 0), uKb = v1(0), uPaint = v1(0), uTile = v4(0, 0, 0, 0), uRing = v1(0), uNet = v1(0), uSolid = v1(0), SHARE = { uKa, uKb, uPaint, uTile, uRing, uNet, uSolid };
   const get = (m, k, f) => Object.defineProperty(m, k, { configurable: true, enumerable: true, get: f, set() {} });
@@ -66,19 +67,19 @@ SETS.page = function (K) {
     const cg = G(s + 'caps'), caps = add(cg, FX.solid(set, { geo: cg, uv: true, coat: .35, uniforms: own, head: grown, move: GROW('0.0012 + 0.001 * id.y'), fhead: PIC, body: `float clear, lamp = pgLamp(vS.xy); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear); ${PANE}` }), 0);
     return { g, own, sheet, hollow, solid: [body, inner, caps], see, veil };
   }
-  const Y = page('y'), O = page('o');
+  const Y = page('y'), O = page('o'), ONE = OVARY3D_DATA.place.square, ONEXR = { at: [0, 0, 0], big: 1.8, most: 1.2 };
   // ---------------------------------------------------------------- the squares: thin panes, each with its piece of the picture
   const TS = W / 24, TI = A('ytile'), NT = TI.length / 4, r = K.rng(77); let square = null;
   const panes = (() => {
     const b = new THREE.BoxGeometry(1, 1, 1), g = new THREE.InstancedBufferGeometry(); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('normal', b.attributes.normal); g.instanceCount = NT; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
-    const P = new Float32Array(4 * NT), Q = new Float32Array(4 * NT), C = new Uint8Array(4 * NT), xy = i => [(TI[4 * i] - 12.5) * TS, (8.5 - TI[4 * i + 1]) * TS]; let one = 0, best = 9; for (let i = 0; i < NT; i++) { const [x, y] = xy(i), d = Math.hypot(x + .47, y - .17); if (TI[4 * i + 3] === 3 && d < best) { best = d; one = i; } } square = xy(one);
+    const P = new Float32Array(4 * NT), Q = new Float32Array(4 * NT), C = new Uint8Array(4 * NT), xy = i => [(TI[4 * i] - 12.5) * TS, (8.5 - TI[4 * i + 1]) * TS]; let one = 0, best = 9; for (let i = 0; i < NT; i++) { const [x, y] = xy(i), d = Math.hypot(x - ONE.win[0], y - ONE.win[1]); if (TI[4 * i + 3] === 3 && d < best) { best = d; one = i; } } square = xy(one);
     for (let i = 0; i < NT; i++) { const [x, y] = xy(i), k = TI[4 * i + 3]; P.set([x, y, (r() - .5) * .85, TI[4 * i + 2] > 26 ? 1 : 0], 4 * i); Q.set([clamp(.5 * (x / W + .5) + .5 * r(), 0, 1), k < 5 ? 1 : 0, (r() - .5) * .5, i === one ? 9 : (r() - .5) * .5], 4 * i); C.set([...(k < 5 ? b8(COL[k]) : [255, 255, 255]), 255 * Math.min(k, 5) / 5], 4 * i); }
     g.setAttribute('iPos', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('iQuat', new THREE.InstancedBufferAttribute(Q, 4)); g.setAttribute('iTint', new THREE.InstancedBufferAttribute(C, 4, true));
     const m = glassy(FX.solid(set, { geo: g, coat: .6, uniforms: Y.own, fhead: PIC, head: BENDS + 'uniform vec4 uTile; varying vec2 vXY; varying vec4 vGel; varying vec2 vEO;',
-      move: `float T = uTile.x, far = smoothstep(0.0, 0.55, T), one = iQuat.w > 5.0 ? uTile.z : 0.0, od = iQuat.x, vt = smoothstep(od * 0.9, od * 0.9 + 0.1, uTile.y), hop = vt * (1.0 - vt) * 4.0; vXY = at.xy + position.xy * ${f3(TS)}; vEO = vec2(abs(normal.z) < 0.5 ? 1.0 : 0.0, iQuat.w > 5.0 ? 1.0 : 1.0 - 0.66 * uTile.z);
-  vGel = vec4(tint.rgb, vt * (iQuat.y > 0.5 ? 1.0 : -1.0)); tint.rgb = vec3(1.0); float s_ = mix(1.0, 0.90, far) * (iPos.w > 0.5 ? 1.0 : 1.0 - smoothstep(0.05, 0.45, T)) * (1.0 + 2.3 * one);
+      move: `float T = uTile.x, far = smoothstep(0.0, 0.55, T), one = iQuat.w > 5.0 ? uTile.z : 0.0, od = iQuat.x, vt = smoothstep(od * 0.9, od * 0.9 + 0.1, uTile.y), hop = vt * (1.0 - vt) * 4.0; vXY = mix(at.xy, vec2(${f3(ONE.win[0])}, ${f3(ONE.win[1])}), one) + position.xy * mix(${f3(TS)}, ${f3(ONE.win[2])}, one); vEO = vec2(abs(normal.z) < 0.5 ? 1.0 : 0.0, iQuat.w > 5.0 ? 1.0 : 1.0 - mix(0.62, 0.12, uTile.y) * uTile.z);
+  vGel = vec4(tint.rgb, vt * (iQuat.y > 0.5 ? 1.0 : -1.0)); tint.rgb = vec3(1.0); float s_ = mix(1.0, 0.90, far) * (iPos.w > 0.5 ? 1.0 : 1.0 - smoothstep(0.05, 0.45, T)) * mix(1.0 + ${f3(ONE.at[3] / SC / TS / .9 - 1)} * one, 1.0 - smoothstep(0.62 * fract(od * 7.31), 0.62 * fract(od * 7.31) + 0.38, uTile.w), iQuat.w > 5.0 ? 0.0 : 1.0);
   vec3 l_ = position * vec3(vec2(${f3(TS)}) * s_, 0.016 * far); float ry = iQuat.z * T * 0.5 * (1.0 - one), rx = (iQuat.w > 5.0 ? 0.0 : iQuat.w) * T * 0.36; l_.xz = mat2(cos(ry), sin(ry), -sin(ry), cos(ry)) * l_.xz; l_.yz = mat2(cos(rx), sin(rx), -sin(rx), cos(rx)) * l_.yz; n.xz = mat2(cos(ry), sin(ry), -sin(ry), cos(ry)) * n.xz;
-  p = vec3(at.xy * (1.0 + 0.10 * T), at.z * T + 0.04 * hop + 0.010 * T * sin(uT * 0.5 + 40.0 * od)); p = mix(p, vec3(0.0, ${f3(.13 / SC)}, ${f3(1.55 / SC)}), one) + l_; n = pgTurn(p.x, n); p = pgBend(p); at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); if (s_ < 0.02) on = 0.0;`,
+  p = vec3(at.xy * (1.0 + 0.10 * T), at.z * T + 0.04 * hop + 0.010 * T * sin(uT * 0.5 + 40.0 * od)); p = mix(p, vec3(0.0, ${f3(ONE.at[1] / SC)}, ${f3(ONE.at[2] / SC)}), one) + l_; n = mix(pgTurn(p.x, n), n, one); p = mix(pgBend(p), p, one); at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); if (s_ < 0.02) on = 0.0;`,
       body: `${Y.see} float ga = abs(vGel.w), gl = max(vGel.w, 0.0), lu = dot(pic, vec3(0.3, 0.5, 0.2)); pic = mix(pic, mix(vec3(lu) * vGel.rgb * 1.5, vGel.rgb * lamp, 0.35), gl * 0.90); pic *= mix(1.0, 0.36, ga * (1.0 - gl));
   pic *= vEO.y * mix(1.0, 0.80, uTile.x); float vEdge = vEO.x; if (vEdge > 0.5) pic = mix(vec3(0.75, 0.86, 0.95), vGel.rgb * 1.3 + 0.1, gl) * lamp * 0.62 * vEO.y; ${PANE} ${Y.veil} pgA = max(pgA, vEdge);` }), () => false);
     const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 1; Y.g.add(e); return e;
@@ -110,26 +111,28 @@ SETS.page = function (K) {
   function update(S, t) {
     const c = k => clamp(S[k], 0, 1), lit = c('page_light'), y = c('page_young'), o = c('page_old'), tl = c('page_tiles'), vo = c('page_votes'), ri = c('page_rings'), ne = c('page_net'), so = c('page_solid'), one = c('page_one'), kd = Math.round(S.page_kind);
     let some = 0; const k = i => { const v = kd === i ? 1 : c('page_kind_' + KIND[i]); some += v; return v; };
-    uKa.value.set(k(0), k(1), k(2), k(3)); uKb.value = k(4); uPaint.value = c('page_paint'); uTile.value.set(tl, vo, st(0, 1, one), 0); uRing.value = ri; uNet.value = ne; uSolid.value = so;
+    uKa.value.set(k(0), k(1), k(2), k(3)); uKb.value = k(4); uPaint.value = c('page_paint'); uTile.value.set(tl, vo, st(0, 1, one), c('page_alone'));
+    { const X = ONE.xr, q = st(0, 1, one); for (let i = 0; i < 3; i++) ONEXR.at[i] = lerp(XRAT[i], X.at[i], q); ONEXR.big = lerp(1.8, X.big, q); ONEXR.most = lerp(1.2, X.most, q); } uRing.value = ri; uNet.value = ne; uSolid.value = so;
     const quiet = (1 - .50 * st(0, .34, ri) * (1 - so)) * (1 - .72 * st(0, .5, ne)) * (1 - .10 * so), apart = tl > .001 || vo > .001, both = y * o;
     for (const P of BOTH) {
       const a = P === Y ? y : o, me = P === Y; P.g.visible = a > .004; if (!P.g.visible) continue;
       P.own.uLamp.value.set(lit * a * (me ? quiet : 1 - .10 * so), lit, t * .11, lerp(1, .24, Math.min(some, 1))); P.g.scale.setScalar(lerp(1, .56, both) * lerp(.6, 1, a)); P.g.position.set((me ? -.92 : .92) * both, 0, -1.2 * (1 - a));
       const flat = !(me && apart); P.sheet.visible = flat; P.hollow.visible = flat && so < .3; for (const e of P.solid) e.visible = flat && so > .001;
     }
-    panes.visible = apart; rings.visible = ri > .001; beads.visible = ne > .001; net.visible = ne > .38; fx.gain(lerp(.22, .72, st(0, .5, Math.max(so, ne))), lerp(.35, .62, so), .8, 1);
+    const G_ = typeof GL !== 'undefined' && GL.sets && GL.sets.grove; panes.visible = apart && !(uTile.value.w > .999 && G_ && G_.group.visible);   // (the forest shows the one square itself, in the same place)
+    rings.visible = ri > .001; beads.visible = ne > .001; net.visible = ne > .38; fx.gain(lerp(.22, .72, st(0, .5, Math.max(so, ne))), lerp(.35, .62, so), .8, 1);
   }
   const first = (k, side = 0) => { let b = null; for (let i = 0; i < nN; i++) if (NODE[4 * i + 3] === k && (!b || NODE[4 * i + 2] > b[2])) b = NODE.subarray(4 * i, 4 * i + 4); return bend(b[0] + side * b[2], b[1] + b[2], .06).map(v => v * SC); };
   const kinds = {}; for (const k of KIND) kinds['page_kind_' + k] = 0;
   return Object.assign(set, {
     mood: { top: '#0c0a10', low: '#070609', pool: '#241c24', size: 1.25, up: .02 },
-    params: Object.assign({ page_light: 1, page_solid: 0, page_rings: 0, page_tiles: 0, page_votes: 0, page_paint: 0, page_net: 0, page_young: 1, page_old: 0, page_one: 0, page_kind: -1 }, kinds),
+    params: Object.assign({ page_light: 1, page_solid: 0, page_rings: 0, page_tiles: 0, page_votes: 0, page_paint: 0, page_net: 0, page_young: 1, page_old: 0, page_one: 0, page_alone: 0, page_kind: -1 }, kinds),
     update,
-    anchors: { center: [0, 0, 0], vessel: first(0), macrophage: first(1), albicans: first(2), follicle: first(3), cyst: first(4), square: [0, .13, 1.55], net: [.2, .2, .2] },
+    anchors: { center: [0, 0, 0], vessel: first(0), macrophage: first(1), albicans: first(2), follicle: first(3), cyst: first(4), square: ONE.at.slice(0, 3), net: [.2, .2, .2] },
     labels: KIND.map((k, i) => ({ text: () => [T('kn.' + k), ''], at: k, cls: ['mag', 'grn', '', 'amb', 'cyn'][i], alpha: S => (S.page_young > .5 && S.page_old < .5 && Math.round(S.page_kind) === i ? 1 : 0) })),
     // (default: the bench's `up`; both: the two pages side by side; seat: a headset's)
-    cam: { default: [0, 2, 3.05, 0, 0, 0], near: [-10, 3, 2.0, -.35, .1, 0], side: [31, 9, 3.0, 0, 0, .1], one: [0, -.5, 1.75, 0, .13, 1.55], both: [0, 3, 3.6, 0, 0, 0] },
-    xr: { most: .85 },
+    cam: { default: [0, 2, 3.05, 0, 0, 0], near: [-10, 3, 2.0, -.35, .1, 0], side: [31, 9, 3.0, 0, 0, .1], one: OVARY3D_DATA.place.view.one, both: [0, 3, 3.6, 0, 0, 0] },
+    xr: ONEXR,
     controls: [{ key: 'view', label: T('p.view'), options: ['stained', 'solid', 'squares', 'paint', 'net'].map(k => [k, T('p.' + k)]) }, { key: 'age', label: T('p.age'), options: [['young', T('p.young')], ['old', T('p.old')]] }],
     explore: c => ({ page_light: 1, page_young: c.age === 'old' ? 0 : 1, page_old: c.age === 'old' ? 1 : 0, page_solid: c.view === 'solid' ? 1 : 0, page_tiles: c.view === 'squares' ? 1 : 0, page_votes: c.view === 'squares' ? 1 : 0, page_paint: c.view === 'paint' ? 1 : 0, page_net: c.view === 'net' ? 1 : 0, page_rings: 0 }),
     api: () => ({ things: nN, tiles: NT, square }),
