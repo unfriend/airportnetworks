@@ -25,7 +25,7 @@ float d3Pool(vec2 p) {
     far = 0.5 * uEs.w * smoothstep(0.50, 0.85, sin(2.3 * q.x + 1.9 * sin(1.3 * q.y + 0.4)) * sin(3.1 * q.y + 1.5 * sin(1.7 * q.x + 2.0))) * smoothstep(2.0, 5.0, r);
   // (and in the pool, once one is low enough to tell: the shadows of single clouds, none over the town itself. h: half the view's width, km)
   float h = sqrt(uReach) * 3500.0, w = 1.0 - smoothstep(40.0, 110.0, h); vec2 k = p * h;
-  w *= 0.80 * smoothstep(6.5, 12.0, length(k)) * smoothstep(0.22, 0.55, sin(k.x * 0.29 + 1.7 * sin(k.y * 0.17 + 1.0)) * sin(k.y * 0.41 + 1.9 * sin(k.x * 0.21)));
+  w *= 0.42 * smoothstep(6.5, 14.0, length(k)) * smoothstep(0.10, 0.70, sin(k.x * 0.29 + 1.7 * sin(k.y * 0.17 + 1.0)) * sin(k.y * 0.41 + 1.9 * sin(k.x * 0.21)));
   return 1.0 - exp2(-uReach * dot(p, p)) * (1.0 - far) * (1.0 - exp2(-r * r) * (1.0 - w));
 }
 // a river: a green-grey body, dim, and over it the sky it throws back, blue from overhead, pale from the horizon and warm on the sun's side
@@ -144,7 +144,7 @@ void d3Body(inout Surf s, vec3 L) {
   vec4 m = texture2D(uSkin, vUv); float a = m.a * smoothstep(-0.10, 0.42, vE.x) * vE.y, l = clamp(0.42 + dot(m.rg - 0.5, vK.xy) * 1.4 + 0.20 * vK.z, 0.0, 1.3);
   s.sun = 0.0; s.ao = 0.0; s.glow = vC * (l * (0.55 + 0.45 * m.b) + vE.z * (1.0 - m.a)) + vD * (0.42 + 0.34 * m.b + 0.35 * min(vE.x, 1.0)); d3Hz.y *= a;
 }`;
-  // the evening's cloud: one broken sheet 7 km up, open over Vienna (the pool of sun is what falls through), the way down goes through its gap and leaves it overhead. Drawn from two layings of the soft
+  // the evening's cloud: one broken sheet 7 km up, thicker and thinner over hundreds of kilometres, open over Vienna (the pool of sun is what falls through), the way down goes through its gap and leaves it overhead. Drawn from two layings of the soft
   // noise, a wide one and a finer one; a third look, a little nearer to the sun, says which side of a body is lit, a fourth has what is finer yet, for when it hangs over you. vS: where the noise is read; vSw: towards the sun there, and how much of the finest; vU: how closed it is, how much of it is
   // there, how much of the light's side counts; vC, vD: the sun and the sky that reach it; vE: the air before it
   const SHEET_MOVE = WATER + `varying highp vec4 vS; varying highp vec3 vSw, vU, vC, vD, vE; uniform highp vec4 uGr, uSheet;
@@ -152,8 +152,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   ${EYE}
   vec3 V = normalize(e - p); float u = sqrt(m2), r = length(p.xz) * uSheet.z; ${LIGHT} float day = smoothstep(-0.10, 0.10, mu), side = dot(n, V), air = d3Thick(abs(side)), o = 1.0 - air; vec3 T = exp2(X * low) * day;
   vec2 m = p.xz * uSheet.z; float hole = dot(m, m) * uSheet.w;
-  vS = vec4(m / 390.0, vec2(dot(m, vec2(0.8, 0.6)), dot(m, vec2(-0.6, 0.8))) / 88.0); vSw = vec3(vec2(dot(uKey.xz, vec2(0.8, 0.6)), dot(uKey.xz, vec2(-0.6, 0.8))) * 0.085, mix(0.75, 0.40, step(0.0, side)) * uSheet.x);
-  vU = vec3(uSheet.y - 1.15 * exp2(-hole) - 0.25 * smoothstep(500.0, 1500.0, r), uSheet.x * (1.0 - smoothstep(1500.0, 2300.0, r)) * smoothstep(0.0, 0.05, abs(side)), step(0.0, side));
+  vS = vec4(m / 390.0, dot(m, vec2(0.8, 0.6)) / 104.0, dot(m, vec2(-0.6, 0.8)) / 84.0); vSw = vec3(dot(uKey.xz, vec2(0.8, 0.6)) * 0.071, dot(uKey.xz, vec2(-0.6, 0.8)) * 0.089, mix(0.75, 0.40, step(0.0, side)) * uSheet.x);
+  vU = vec3(uSheet.y + 0.15 * sin(m.x / 150.0 + 1.6 * sin(m.y / 210.0 + 0.7)) * sin(m.y / 125.0 + 1.3 * sin(m.x / 260.0 + 2.0)) - 1.15 * exp2(-hole) - 0.25 * smoothstep(500.0, 1500.0, r), uSheet.x * (1.0 - smoothstep(1500.0, 2300.0, r)) * smoothstep(0.0, 0.05, abs(side)), step(0.0, side));
   vC = uSun * T * vec3(0.98, 0.84, 0.70) * (o * mix(0.35, 1.0, vU.z)); vD = uAmb * vec3(0.17, 0.225, 0.29) * (o * (0.25 + 0.75 * day)); vE = uAir * T * air;
 }`;
   const SHEET_BODY = `varying highp vec4 vS; varying highp vec3 vSw, vU, vC, vD, vE;
@@ -180,7 +180,7 @@ void d3Body(inout Surf s, vec3 L) {
   const LIT = [[7.3, 1.45], [6.4, 1.8], [5.7, 3.9], [5.4, 3.2], [4.6, 2.25], [4.2, 2.1], [3.6, 1.85], [3.3, 1.8], [3, 1.9], [2.6, 1.96]], SKYLIT = [[6.4, 1], [5.7, 1.2], [5.4, 1.3], [4.6, 1.7], [4.2, 2.1], [3.6, 2.7], [3.3, 3.3], [2.6, 3.3]],
     GOLD = [[6.3, 0], [5.6, 1]], REDDEN = [[6.36, 1], [5.95, .1]], GLOW = [[6.3, 34], [5.3, 11]], AIR = [[5.4, .10], [4.4, .04]], NEAR = [[5.4, .055], [4.4, .008]], HAZE = [[5.1, 0], [4.2, 1]];
   // the pool of sun (d3Pool): its middle (metres east and south of the spot), half its width along the sun's way by Z (m) and how much of that across it; SHADY: how much of the sun the shade round it has, SHADE: of the sky's three colours; it ends some 3,500 km off. EMBER: how much more orange than the mood's sun the light of that pool is, from high up, where all of it is one patch
-  const POOL = [7000, 1000, .66], WIDE = [[5.9, 105000], [5.0, 62000], [4.2, 90000]], SHADY = [[6.36, 1], [5.9, .11]], SHADE = [.36, .74, 1.10], EMBER = [[6.2, 0], [5.75, 1], [4.9, .8], [3.6, .45], [2.6, 0]];
+  const POOL = [7000, 1000, .66], WIDE = [[5.9, 105000], [5.0, 62000], [4.2, 90000]], SHADY = [[6.36, 1], [5.9, .11]], SHADE = [.36, .74, 1.10], EMBER = [[6.2, 0], [5.75, 1], [4.9, .5], [3.6, .40], [2.6, 0]];
   // (from Z 5.7 in the tile of fields takes the place of the lights in the one slot: from up there both are their own mean, so nobody sees the change)
   const FIELDS = [[5.7, .40], [4.9, .42], [4.3, .66], [3.8, .85], [2, .85]], WIDER = [[5.4, 0], [4.9, .7], [4.4, .9], [4.15, 0]], FINER = [[4.15, 0], [3.95, 1.0], [3.7, 1.0], [2, 1.0]], DYE = [[4.2, 1], [3.8, .25]], GLINT = [[6.1, 0], [5.7, 1.4], [4.9, .85], [4.3, 1.05], [3.6, 1.3], [3.1, 0]], REACH = [[5.1, .6], [4.4, 1.0]], FLAT = [[5.6, 1.4], [5.1, 2.3], [4.6, 1.3], [4.2, .9]], RIPPLE = [[5.6, .045], [4.9, .014], [4.3, .0026], [3.6, .0020]], BAND = [[6.4, 1], [5.9, .2], [5.7, .04]], TILE = 5.7;
   // (the mood's light, nearer to white by so much: a land under a wholly orange sun is orange)

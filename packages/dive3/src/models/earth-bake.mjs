@@ -97,7 +97,7 @@ const SHEET = (x, y) => (x >= 1056 && x < 3523 && y < 3241 && y >= (x < 1644 ? 1
 // how much paler all is, and how much flatter from dark to light; the woods' own red, green and blue
 const LAND = { hue: -.13, field: 2.0, ripe: -.02, blue: .50, pale: 1.15, flat: .80, wood: [.94, 1.42, .80] };
 // (a town near by: how dark it is painted, how much harder its light and dark, its streets' tint and its tile's)
-const TOWN = { dark: .74, hard: 1.35, cool: [.76, .96, 1.24], warm: [1.36, .91, .66] };
+const TOWN = { dark: .74, hard: 1.35, cool: [.74, 1.00, 1.12], warm: [1.20, .99, .74] };
 const CLEAR = [[47.6, 14.2, 3.6, 9.5], [42.6, 13.0, 5.2, 5.0]];
 export function bake(dir, say = () => {}) {
   const T0 = Date.now(), tick = m => say(`${((Date.now() - T0) / 1000).toFixed(1)} s ${m}`), S = sources(dir), N = W * H, { la, lo, rr } = places(), deg = rr.map((r, j) => KQ * R * sin(r / R) / 111195), v3 = [0, 0, 0]; tick('places');
