@@ -3,7 +3,7 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 30: When the suites run (15.0 KB)
 - 171: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.7 KB)
-- 232: Which suite after which change (27.9 KB)
+- 232: Which suite after which change (28.2 KB)
 - 311: The contract test (three.js stage 1) (4.4 KB)
 - 349: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
 - 400: Cross-checks with pinned libraries (2.4 KB)
@@ -270,7 +270,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, every round of the main run in its end table: `--list` marks the rounds of the main run; a throw ends only its round; one round with its flag or `--round`) |
 | `output.js` | `node tools/output/test-page.mjs` |
 | the headset overview (`headsets.html`, `.js`, `.css`; the relay's overview jobs, `renew` and `benchoff`, the helper's new care readings; networks-v361) | `node tools/bench/test-overview.mjs`, `node relay/test.mjs --bench`, `node tools/bench/test.mjs --only overview`, `node tools/bench/adb/test.mjs --only open,care,fleet` |
-| a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs` |
+| a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs`; `dive3`: `test-dive3.mjs` (any set, model or clock), `test-places.mjs` (the shared places, `data/places.bin`), `test-look.mjs` (`sets/look.js`), `test-lens.mjs` (`sets/lens.js`), `node tools/engine/test-slim.mjs` (`tools/engine/slim.mjs`), `node tools/forms/test-forms.mjs` (the model kit), and before a scene is done `src/shot.mjs --pass <chapter>` |
 | the picnic test scene (`packages/picnic/`, plan row CF) | `node packages/picnic/src/test-picnic.mjs` (25 checks, about 5 s with its headless page: scene.bin's hash and bakes, the shaders compiled, two updates at one t the same, the caps, the 0.35 m free head; `--no-browser` runs scene.bin's checks alone, which is what the push tier's own-test run does), and `node packages/picnic/src/test-data.mjs` (6 checks) |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
 | `tools/packages/check.mjs` or `lint.mjs` (the story rules' warnings) | `node tools/packages/test-check.mjs` (under a second, a case that warns and one that does not for each kind; `node tools/test-own.mjs` runs it too), then `check.mjs` over every package (`for d in packages/*/; do node tools/packages/check.mjs $d; done`, about 30 s) and `node tools/packages/check.mjs --engine` (the engine's parts, under a second): each still `ok`, and a new or vanished `warn` line explained |

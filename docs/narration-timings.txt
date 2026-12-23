@@ -146,3 +146,8 @@ on the recording's clock, 232.5 s of story time: the recording runs 1.1 x story 
 DIVE_CUES in packages/dive/src/engine/e3_story.js, DIVE_BANDS in packages/dive/src/sets/dive.js): after a change to the
 words, render them, size the bands so every line fits at the even pace and the comfort band holds, then
 node tools/voice/narrate.mjs dive.
+
+All the way in 3 (#dive3, a story package) has packages/dive3/audio/narration.mp3, a copy of All the way in's recording byte
+for byte: the same 4:15 and the same chapter starts (0:00, 0:22, 0:36, 0:56, 1:20, 1:42, 2:00, 2:21, 2:40, 2:59, 3:26
+and 3:48). Its NARRATION_SYNC and words are in packages/dive3/src/engine/e3_story.js and must stay the same as dive's
+(node packages/dive3/src/test-dive3.mjs checks it): after a change to dive's recording, copy it here again and rebuild.

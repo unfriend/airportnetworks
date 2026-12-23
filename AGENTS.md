@@ -39,7 +39,7 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `flock`, `robots` | Flock, Robot gang | Experiments; live simulations |
 | `tutorial` | Tutorial | an introduction (`intro: true`), last in the list |
 | `crowds` | Protein crowds | Experiments |
-| `zoom`, `dive` | One thread, All the way in | Experiments; from the Earth inwards |
+| `zoom`, `dive`, `dive3` | One thread, All the way in, All the way in 3 | Experiments; from the Earth inwards |
 | `drawlab` | Draw lab: hidden balls | Experiments |
 | `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Experiments; one from each starter (`tools/packages/template-*/`) |
 | `cellstress`, `hello` | Cell stress test, the example package | Experiments |
