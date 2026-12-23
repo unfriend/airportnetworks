@@ -94,7 +94,7 @@ SETS.page = function (K) {
   // ---------------------------------------------------------------- neighbors: a bead for each thing, threads to those near it
   const NODE = A('ynode'), EDGE = A('yedge'), nN = NODE.length / 4, nE = EDGE.length / 2, HIGH = i => .13 + .30 * ((i * .618034) % 1), at3 = i => [NODE[4 * i], NODE[4 * i + 1], HIGH(i)];
   const beads = (() => {
-    const b = FX.beads(set, nN, { rough: .25, coat: 1, wrap: .5, minPx: 1.2, glow: 1.5, split: false, uniforms: Y.own, head: BENDS + 'uniform float uNet;' + LIT, move: 'float up = smoothstep(iAux.y * 0.35, iAux.y * 0.35 + 0.4, uNet), li = pgLit(floor(iAux.z * 5.0 + 0.5)); r *= up; P = pgBend(vec3(P.xy, P.z * up)); P.y += 0.006 * sin(uT * 0.7 + 40.0 * iAux.y) * up; col *= li; shade *= li;' });
+    const b = FX.beads(set, nN, { rough: .30, coat: .12, wrap: .5, minPx: 1.2, glow: 1.5, split: false, uniforms: Y.own, head: BENDS + 'uniform float uNet;' + LIT, move: 'float up = smoothstep(iAux.y * 0.35, iAux.y * 0.35 + 0.4, uNet), li = pgLit(floor(iAux.z * 5.0 + 0.5)); r *= up; P = pgBend(vec3(P.xy, P.z * up)); P.y += 0.006 * sin(uT * 0.7 + 40.0 * iAux.y) * up; col *= li; shade *= li;' });
     for (let i = 0; i < nN; i++) { b.at.iPos.set([...at3(i), .017 + .16 * Math.min(.16, NODE[4 * i + 2])], 4 * i); b.at.iCol.set([...b8(COL[NODE[4 * i + 3]]), 110], 4 * i); b.at.iAux.set([255, 255 * r(), 51 * NODE[4 * i + 3], 0], 4 * i); } b.sent(); b.renderOrder = 3; Y.g.add(b); return b;
   })();
   const net = (() => {

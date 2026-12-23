@@ -20,7 +20,7 @@ float pgLamp(vec2 p) {
   float o = length(q * vec2(0.665, 1.0)); l *= 1.0 - 0.97 * smoothstep(0.86, 1.34, o);
   return l * uLamp.x * smoothstep(0.0, 0.9, uLamp.y * 2.9 - d);
 }
-vec3 pgDusk(float l) { float k = clamp(l, 0.0, 1.0); return vec3(0.965, 0.95, 0.925) * l * mix(vec3(1.25, 0.78, 0.66), vec3(1.0), k); }   // (dying away it warms)
+vec3 pgDusk(float l) { float k = clamp(l, 0.0, 1.0); return vec3(0.965, 0.95, 0.925) * l * mix(vec3(1.02, 0.74, 0.90), vec3(1.0), k); }   // (dying away it turns to a rose dusk: a warm brown would muddy the tissue)
 // what the page looks like at p, as light on a screen. dye: how much of each dye has run in; clear: 1 where there is only glass
 vec3 pgPic(vec2 p, vec2 dye, inout float lamp, out float clear) {
   vec2 uv = vec2(p.x / ${f3(W)} + 0.5, 0.5 - p.y / ${f3(H)}); vec3 m = texture2D(uPm, uv).rgb;
