@@ -1236,7 +1236,8 @@ c += WARM * (L * (fl * mix(0.105 * exp2(-dn * 15.0) + 0.0140 * exp2(-dn * 3.6), 
 if (uAR > 0.5) { float al = mix(0.44 * exp2(-dn * 10.0), 0.38 * exp2(-bk * 5.0), up) * uA; gl_FragColor = vec4(fxFin(c * 1.6) * uA, al); return; } }
 else {
 float el = (vP.y - uDown) / length(vec2(R, vP.y - uDown)), over = max(el - 0.27, 0.0); c = mix(vec3(0.0050, 0.0092, 0.0205), vec3(0.0022, 0.0038, 0.0094), smoothstep(0.0, 0.80, el));
-c += vec3(0.66, 0.37, 0.19) * ((0.020 * exp2(-over * 24.0) + 0.0036 * exp2(-over * 7.5)) * smoothstep(5.0, 8.0, R) * uDim * lampAt(clamp(k, 0.0, 1.0)) * smoothstep(-0.05, 0.06, k) * smoothstep(1.05, 0.94, k)); c = mix(vec3(0.0028, 0.0046, 0.0098), c, smoothstep(5.4, 11.5, R) * step(vP.y, 1.4) + step(1.4, vP.y) * smoothstep(5.4, 6.6, R + max(vP.y - 2.6, 0.0) * 9.0)); }
+c += vec3(0.66, 0.37, 0.19) * ((0.020 * exp2(-over * 24.0) + 0.0036 * exp2(-over * 7.5)) * smoothstep(5.0, 8.0, R) * uDim * smoothstep(-0.04, 0.28, uOn - 0.72 * clamp(k, 0.0, 1.0)) * smoothstep(0.0, 0.12, uOn) *
+smoothstep(-0.05, 0.06, k) * smoothstep(1.05, 0.94, k)); c = mix(vec3(0.0028, 0.0046, 0.0098), c, smoothstep(5.4, 11.5, R) * step(vP.y, 1.4) + step(1.4, vP.y) * smoothstep(5.4, 6.6, R + max(vP.y - 2.6, 0.0) * 9.0)); }
 float ho = vOn * uHere; c = c * ho + vBk * (1.0 - ho); float nz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); gl_FragColor = vec4(fxFin(c) + (nz - 0.5) / 255.0 * uFin, 1.0); return;`});
  m.vertexShader=m.vertexShader.replace('STEP_V','attribute vec2 aS;');m.fragmentShader=m.fragmentShader.replace('STEP_V','');
  const e=new THREE.Mesh(g,m);e.frustumCulled=false;e.renderOrder=40;set.group.add(e);}

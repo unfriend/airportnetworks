@@ -34,7 +34,7 @@ node packages/ovary3d/src/test-data.mjs                                      # n
 - Keep the params, their ranges, their meaning, the views' names and the anchors below: the timeline, the labels and explore mode name them. New ones may be added.
 - Budget, one scene standing: 140,000 triangles, 16 draws, 1.6 layers of shaded surface, one see-through layer; under 200,000 triangles while two scenes hand over; about 10 shader programs; a model file under 2 MB, the package under 14 MB.
 - A solid fades into the backdrop's color, not into air: an old scene in front of a new one is a dark shape. So a scene goes, then the next comes (timeline.json), but for the joins below that share a picture. Beads and small copies that come in with a set shrink by `uA` instead of darkening.
-- No list, array or object made in `update` (`tools/packages/check.mjs` says where: egg, room, bench and grove still do).
+- No list, array or object made in `update` (`tools/packages/check.mjs` says where: egg, room and bench still do).
 - Nothing nude, nothing of a donor, no slide's picture: everything is drawn by rules. The wording rules are the study's story's (`packages/ovary/README.md`).
 
 ## The scenes
@@ -57,7 +57,9 @@ cloud drifts out and the light fills the opening. Views `ripe`, `in` (= `default
 the one scar gone. Views `near`, `scar`, `diary`, `last`. `api().old(i)`, `n`: where the older scars are; the people's lights start there. Next: `diary` is the people's `diary`.
 
 **people** (4). `people_on` 0 .. 1 the lights come on, in no order; `people_ring` 0 at mark's scars .. 1 the ring; `people_pick` 0 .. 1 one slide comes forward to where the bench's clean slide lies. 255 slides
-in the study's 20 age groups (`OVARY3D_DATA.groups`), clusters, not columns; none can be picked and none has an age. Views `diary`, `ring`, `arc`, `pick`, `seat`. In a headset you sit in the middle: 1.5 m a unit.
+in the study's 20 age groups (`OVARY3D_DATA.groups`), clusters, not columns; none can be picked and none has an age; which piece of tissue lies on which slide is by lot. `people_walk` -1 .. 1 the ring turns past the view `arc` (the page only). Views `diary`, `ring`, `arc`, `whole`, `near`, `pick`,
+`seat`. In a headset you sit in the middle, 1 m a unit; six terraces rise from 25 degrees under your eye to about 18 over it, all round. There the ring is turned over (`uBk`), so that its opening is before you: the youngest 28 degrees to
+the left, the oldest 28 to the right, and the clean slide comes to you through it. The set asks `XR.on || GL.seat`; `GL.seat` is what `shot.mjs --seat`, `cost.mjs` and `seat.mjs` set, for they never turn `XR.on` on.
 
 **bench** (5). `bench_cut` 0 .. 1 the block comes down past the blade; `bench_float` 0 .. 1 the slice on the water; `bench_on` 0 .. 1 on the glass; `bench_dye1`, `bench_dye2` 0 .. 1 blue, then pink; `bench_up` 0 .. 1
 the slice stands up as the page. Views `default` (the people's `pick`), `cut`, `water`, `dye`, `up` (the page's `default`). It shows the page's own picture `young`, so the join is one picture.
@@ -67,7 +69,8 @@ the slice stands up as the page. Views `default` (the people's `pick`), `cut`, `
 `page_kind` -1 all, 0 vessel, 1 macrophage, 2 corpus albicans, 3 follicle, 4 cyst (it jumps, never eases). Views `default`, `near`, `side`, `one`, `both`. Controls `view`, `age`. At most .85 m a unit.
 
 **grove** (6). `grove_in` 0 .. 1 the square's numbers come in, a spark at each foot; `grove_climb` 0 .. 1 left or right, up to a bud; `grove_vote` 0 .. 1 the lights run down and the most votes color the square.
-Views `default`, `wide`, `seat`. In a headset you sit among the trees: 1.6 m a unit. Before and after: the page's `one`, its square where the forest's stands.
+`grove_beads` 0 .. 1 the square's numbers as a string of beads over your head; `grove_kind` 0 .. 3 which kind wins (`OVARY3D_DATA.KEYS`; jumps: STEP), each with its own piece of tissue in the square (`models/grove-square.webp`, two by two).
+Views `default`, `wide`, `vote`, `tree`, `crown`, `pool`, `seat`. In a headset you sit among the trees, 1 m a unit; before the page the mist is thinner and the glow narrower (`seated()`), for the lens sees only a small piece of the night. Before and after: the page's `one`, its square where the forest's stands.
 
 ### In a headset
 
@@ -86,4 +89,4 @@ The card's picture, `icon.png`, is the ovary cut open: `look.mjs organ --p organ
 ## State
 
 The first version, 23 December 2026: every scene is a stand-in of the right size and place, but the page's picture, the ring's places and the params are meant to stay. Not seen on a headset; the voice and the sounds not heard.
-Known faults of the first version: at 140 to 141 s the people's lights pass within 0.05 m of a headset's seat (`seat.mjs`); at 93.7 s the ovary goes dark in front of the hall and is gone in one frame (`film.mjs`).
+Known faults of the first version: at 93.7 s the ovary goes dark in front of the hall and is gone in one frame (`film.mjs`).

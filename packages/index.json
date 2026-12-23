@@ -1177,8 +1177,8 @@
       "icon": "ovary3d.organ",
       "needs": 365,
       "engine": 1,
-      "fp": "2b26013c6f5b0768",
-      "bytes": 7880359,
+      "fp": "1c483b8de244ac0b",
+      "bytes": 7880418,
       "files": {
         "audio/narration.mp3": "7def34f1327c6a42",
         "data/bench.bin": "041484391a6c51a7",
@@ -1190,7 +1190,7 @@
         "data/people.bin": "c3c8656967e6c393",
         "data/room.bin": "23726c848e55bac6",
         "icon.png": "026879898421b34d",
-        "main.js": "3b9b4f5950ad45e0",
+        "main.js": "114dd3f4814eed7a",
         "minis.js": "69359c623f2c6814",
         "story.json": "36e5db894e35c41f"
       }
