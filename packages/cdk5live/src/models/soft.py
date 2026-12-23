@@ -142,18 +142,21 @@ def cone():
     n1, n2 = Noise(13), Noise(14); r = rng(21); T = .017; lay = np.array([[1, 0, 0], [0, .80, .60], [0, -.60, .80]]).T   # u,v,w -> x,y,z
     # the fingers: root angle on the palm's edge, length now, length when turned, length when the rails let go
     FN = []; 
-    for i, a in enumerate(np.linspace(-112, 112, 19)): a = a + r.uniform(-3, 3); w = np.cos(np.radians(a) * .62); L = (.30 + .50 * w) * r.uniform(.6, 1.3); low = smoothstep(25, -30, np.array([a]))[0]; FN.append((np.radians(a), L, L * lerp(1.12, .20, low), L * lerp(1.0, .5, low), r.uniform(-.38, .38), r.uniform(-.12, .30)))
+    for i, a in enumerate(np.linspace(-114, 114, 25)): a = a + r.uniform(-2.6, 2.6); w = np.cos(np.radians(a) * .62); L = (.26 + .54 * w) * (r.uniform(.42, .7) if i % 3 == 1 else r.uniform(.8, 1.32)); low = smoothstep(25, -30, np.array([a]))[0]; FN.append((np.radians(a), L, L * lerp(1.12, .20, low), L * lerp(1.0, .5, low), r.uniform(-.38, .38), r.uniform(-.12, .30)))
     edge = lambda a: np.stack([.18 + .47 * np.cos(a) - .06 * np.sin(a) ** 2, .54 * np.sin(a), 0 * a], -1)
-    def finger(k, s): a, L0, L1, L2, bend, lift = FN[k]; L = (L0, L1, L2)[s]; e = edge(np.array(a)); t = np.linspace(-.28, 1, 15); d = np.array([np.cos(a * .82), np.sin(a * .82), 0]); q = np.array([-d[1], d[0], 0]); return np.array([e + d * L * x + q * bend * L * max(x, 0) ** 2 + np.array([0, 0, 1]) * (.03 - .04 * max(x, 0) + lift * L * max(x, 0) ** 2) for x in t]).astype(F)
+    def mid(u, v):
+        a = np.arctan2(v / .47, (u - .18) / .40); R = np.sqrt(((u - .18) / .42) ** 2 + (v / .47) ** 2); front = smoothstep(-.95, -.35, np.cos(a) - .1); ruf = smoothstep(.55, 1.05, R) * front
+        return .006 + ruf * (.030 * np.sin(a * 7.3 + 1.3) + .018 * np.sin(a * 17. + R * 4)) + .010 * ruf * np.sin(R * 26 + a * 5)
+    def finger(k, s): a, L0, L1, L2, bend, lift = FN[k]; L = (L0, L1, L2)[s]; e = edge(np.array(a)); t = np.linspace(-.28, 1, 15); d = np.array([np.cos(a * .82), np.sin(a * .82), 0]); q = np.array([-d[1], d[0], 0]); C = np.array([e + d * L * x + q * bend * L * max(x, 0) ** 2 for x in t]); fr = smoothstep(.0, .22, t); C[:, 2] = mid(C[:, 0], C[:, 1]) * (1 - fr) + fr * (mid(*e[:2]) * .6 - .02 * t + lift * L * np.clip(t, 0, 1) ** 2); return C.astype(F)
     F0 = [finger(k, 0) for k in range(len(FN))]
-    AF = np.array([f_[0] for f_ in FN]); HW = float(np.diff(AF).mean()) * .5; rad = lambda t: .0165 * (1 - .52 * np.clip(t, 0, 1)) + .0035 * np.exp(-((t - .985) / .03) ** 2)
+    AF = np.array([f_[0] for f_ in FN]); HW = float(np.diff(AF).mean()) * .5; rad = lambda t: .0074 + .0072 * np.exp(-np.clip(t + .05, 0, 2) / .16) * smoothstep(-.30, .0, t) - .0045 * smoothstep(-.02, -.28, t) + .0012 * np.exp(-((t - .985) / .03) ** 2)
     def palm(P):
         """The flat hand: thick where the rails end, then a veil hardly thicker than a skin, webbed between the fingers and folded by them."""
         u, v, w = P.T; a = np.arctan2(v / .47, (u - .18) / .40); R = np.sqrt(((u - .18) / .42) ** 2 + (v / .47) ** 2)
         k = np.clip(np.abs(a[:, None] - AF[None]).min(1) / HW, 0, 1.3); front = smoothstep(-.95, -.35, np.cos(a) - .1); web = (1 - np.minimum(k, 1)) ** 2 * front; R = R / (1 + .16 * front + .02 * n1(np.stack([a * 1.5, a * 0, a * 0], 1).astype(F), 2.0))
         rib = np.exp(-(k * HW * np.maximum(R, .3) * .45 / .017) ** 2) * smoothstep(.45, .75, R) * front; ruf = smoothstep(.55, 1.05, R) * front
         w0 = w - .006 - ruf * (.030 * np.sin(a * 7.3 + 1.3) + .018 * np.sin(a * 17. + R * 4)) - .010 * ruf * np.sin(R * 26 + a * 5)
-        rim = R * (1.0 - .20 * web) - 1.0; th = .118 * np.clip(1 - (R / .74) ** 2, 0, 1) ** 1.3 * (.6 + .7 * smoothstep(.5, -.5, u)) + .0135 + .0085 * rib + .004 * smoothstep(.9, 1.02, R)
+        rim = R * (1.0 - .09 * web) - 1.0; th = .118 * np.clip(1 - (R / .74) ** 2, 0, 1) ** 1.3 * (.6 + .7 * smoothstep(.5, -.5, u)) + .0135 + .0085 * rib + .004 * smoothstep(.9, 1.02, R)
         d = smax(np.abs(w0) - th, rim * .36, F(.012)); wrist = smin(seg(P, (-.12, 0, .02), (-.62, -.02, .02), .165, .112), smin(seg(P, (-.62, -.02, .02), (-1.15, .02, -.02), .112, .102), seg(P, (-1.15, .02, -.02), (-2.3, -.08, -.14), .102, .106), F(.05)), F(.05)); d = smin(d, wrist, F(.15)); return d + (.013 * n1.fbm(P, 3.2, 2) + .004 * n2(P, 11)) * smoothstep(.95, .35, R)
     def fing(P):   # (the roots only: from there on each finger is a tube of its own)
         o = np.full(len(P), 9., F)
@@ -165,21 +168,23 @@ def cone():
             o[k] = np.minimum(o[k], best)
         return o
     CW = lambda P: P[:, 2] - .062 - .02 * np.sin(P[:, 0] * 3)          # the roof is off above this, over the palm's middle and the wrist
-    hole = lambda P: np.maximum(np.maximum(-CW(P), np.abs(P[:, 1]) - .40 + .10 * smoothstep(0, -.5, P[:, 0])), np.maximum(P[:, 0] - .42, -1.02 - P[:, 0]))
-    body = lambda P: smin(palm(P), fing(P), F(.018))
-    shellf = lambda P: smax(np.maximum(body(P), -(palm(P) + T)), -hole(P), F(.010))
+    hole = lambda P: np.maximum(np.maximum(-CW(P), np.abs(P[:, 1]) - .40 + .10 * smoothstep(0, -.5, P[:, 0])), np.maximum(P[:, 0] - .47 - .03 * np.sin(P[:, 1] * 23) - .02 * np.sin(P[:, 1] * 41 + 1), -1.02 - P[:, 0] - .03 * np.sin(P[:, 1] * 30)))
+    body = lambda P: smin(palm(P), fing(P), F(.030)); RR = lambda P: np.hypot((P[:, 0] - .18) / .42, P[:, 1] / .47)
+    shellf = lambda P: smax(np.maximum(body(P), -(palm(P) + T + .06 * smoothstep(.62, .74, RR(P)) * smoothstep(-.06, .10, P[:, 0]))), -hole(P), F(.010))
     m = solid(shellf, [-2.3, -.80, -.40], [.95, .80, .30], .0088 * HH, 46000 * TR, e=.006); pd = palm(m.pos); mem = np.clip((pd + T / 2) / (T / 2), -1, 1); mem = np.where(fing(m.pos) < .004, 1, mem); say('the cone'); R = np.hypot((m.pos[:, 0] - .18) / .42, m.pos[:, 1] / .47)
     out = [paint(m, lerp(.12, .46, smoothstep(-.4, .2, mem)), grain(m, mix2('#7a3a30', '#dc9f80', smoothstep(-.3, .3, mem)), .10, 5), mem)]; tag = [np.zeros(len(m.pos))]; fin = [np.where(fing(m.pos) < palm(m.pos) + .01, 1, 0)]
     # the rails: a bundle along the fibre that fans out in the palm; each one's reach in the three states
     rails = []; RL = []
-    for i in range(22):
-        a = (i + .5) / 22 * 2 - 1; a += r.uniform(-.03, .03); y0 = .070 * np.sin(i * 2.4); z0 = .020 + .036 * np.cos(i * 2.4); reach = (.17 + .25 * (1 - a * a)) * r.uniform(.8, 1.08); C = spline(np.array([[-2.25, y0 * .9 - .076, z0 * .9 - .155], [-1.7, y0 * .9 - .028, z0 * .9 - .096], [-1.15, y0 + .02, z0 - .03], [-.62, y0 * .9 - .02, z0], [-.30, y0 + a * .06, z0], [0, a * .16, .030 + .01 * np.sin(i)], [reach, a * .27 * (1 + .1 * r.normal()), .010]]), 44); low = smoothstep(.15, -.35, np.array([a]))[0]; RL.append((C, low)); rails.append(tube(C, .0112, 7 if HI else 5))
+    for i in range(30):
+        a = (i + .5) / 30 * 2 - 1; a += r.uniform(-.03, .03); y0 = .070 * np.sin(i * 2.4); z0 = .020 + .036 * np.cos(i * 2.4); reach = (.17 + .25 * (1 - a * a)) * r.uniform(.8, 1.08); C = spline(np.array([[-2.25, y0 * .9 - .076, z0 * .9 - .155], [-1.7, y0 * .9 - .028, z0 * .9 - .096], [-1.15, y0 + .02, z0 - .03], [-.62, y0 * .9 - .02, z0], [-.30, y0 + a * .06, z0], [0, a * .16, .030 + .01 * np.sin(i)], [reach, a * .31 * (1 + .1 * r.normal()), .010]]), 40); low = smoothstep(.15, -.35, np.array([a]))[0]; RL.append((C, low)); rails.append(tube(C, .0088, 7 if HI else 5))
     for (C, low), t in zip(RL, rails): out.append(paint(t, .5, '#64b8ab'))
     # fine threads (actin) running out into the fingers
     act = []
     for k, C in enumerate(F0): 
-        for j in range(3): e = C[3] ; b = np.array([.12 + .1 * r.random(), C[3][1] * (.35 + .2 * r.random()), .03], F); act.append((k, spline(np.array([b, (b + C[2]) / 2 + r.normal(size=3) * .02 * [1, 1, .3], C[3] + r.normal(size=3) * .008]), 9)))
-    acts = [paint(tube(C, .0044, 4), .3, '#e9b795') for _, C in act]; out += acts
+        if abs(FN[k][0]) > 1.25: continue
+        for j in range(4): e = C[3] ; b = np.array([.12 + .1 * r.random(), C[3][1] * (.35 + .2 * r.random()), .03], F); act.append((k, spline(np.array([b, (b + C[2]) / 2 + r.normal(size=3) * .02 * [1, 1, .3], C[3] + r.normal(size=3) * .008]), 9)))
+    for _, C in act: C[:, 2] = lerp(.03, mid(C[:, 0], C[:, 1]), smoothstep(.30, .46, C[:, 0] + np.abs(C[:, 1]) * .5))
+    acts = [paint(tube(C, .0034, 4), .3, '#f0c7a2') for _, C in act]; out += acts
     # the fingers beyond their roots
     NT, ST = (44, 10) if HI else (24, 6); TT = np.linspace(.02, 1, NT); ftube = lambda C: tube(spline(C, 120)[np.round((TT + .28) / 1.28 * 119).astype(int)], rad(TT), ST); tubes = [ftube(C) for C in F0]; out += [paint(t, .42, grain(t, np.broadcast_to(lin('#dc9f80'), (len(t.pos), 3)), .10, 5)) for t in tubes]
     # what it crawls over: the skins of the cells it crosses, and two more fibres
@@ -188,16 +193,24 @@ def cone():
     z = z - .34 * np.clip(1 + f_ / .30, 0, 1) ** 2.6; P = np.c_[q, z].astype(F); n_ = len(P); P, I = below(P, I, f_ + .015); P[n_:, 2] = -.71 + .03 * n1.fbm(np.c_[P[n_:, :2], 0 * P[n_:, 0]].astype(F), 1.1, 2); g = Mesh(P, I); g.normals(); g = tidy(g)
     if g.nrm[:, 2].mean() < 0: g = Mesh(g.pos, g.idx[:, ::-1]); g.normals()
     pal = [lin(h) for h in ('#565a86', '#4b5f86', '#5f5684', '#4a6880')]; _, ii = cKDTree(q).query(g.pos[:, :2]); cid = cKDTree(cc).query(g.pos[:, :2])[1]; out.append(paint(g, .16, grain(g, np.array([pal[c % 4] for c in cid]) * .8, .18, 6)))
-    # the cells that put up the sign: three, lower right
-    gc = []; tips = []
-    for c, R_ in (((1.32, -.78, .02), .36), ((.86, -1.22, -.08), .30), ((1.78, -.40, -.10), .28)):
-        nn = Noise(int(c[0] * 100)); f = lambda P, c=c, R_=R_, nn=nn: ell(P, c, (R_, R_ * .92, R_ * .8)) + .05 * nn.fbm(P, 2.2, 2) + .012 * nn(P, 9); e = np.array([R_] * 3) * 1.35; b = solid(f, np.array(c) - e, np.array(c) + e, .018, 5200 * TR, e=.010); gc.append(paint(b, .3, grain(b, np.broadcast_to(lin('#7e4f92'), (len(b.pos), 3)), .16, 6)))
-        for u in sphere_points(int(150 * R_ / .36), int(c[0] * 10), .5):
-            if u[2] < -.35: continue
-            lo_, hi_ = .3 * R_, 1.6 * R_
-            for _ in range(14): md = (lo_ + hi_) / 2; v_ = f((np.array(c) + u * md)[None].astype(F))[0]; lo_, hi_ = (md, hi_) if v_ < 0 else (lo_, md)
-            tips.append(np.concatenate([np.array(c) + u * lo_, u]))
-    out += gc; tips = np.array(tips, F); posts = [tube(np.stack([p[:3], p[:3] + p[3:] * .03]).astype(F), .0055, 4) for p in tips]; out.append(paint(join(posts), .5, '#d77fd0')); say('guides', len(tips))
+    # more fibres that cross the same cells, each with its swellings
+    gz = cKDTree(q); top = lambda x, y: z[gz.query(np.stack([x, y], -1), k=6)[1]].mean(-1)
+    for pts, rr, col in (([(-2.6, .75), (-1.3, 1.02), (.1, 1.28), (1.3, 1.22), (2.3, 1.45)], .040, '#6d7fa8'), ([(-2.3, -1.15), (-1.0, -.92), (-.1, -1.30), (.55, -1.75)], .032, '#7a6f9c'), ([(-1.5, 1.75), (-.7, 1.15), (.3, .98), (1.6, .62), (2.5, .74)], .024, '#7f8fae')):
+        C = spline(np.array([(x, y, 0) for x, y in pts], float), 90 if HI else 52); C[:, 1] += .03 * np.sin(C[:, 0] * 7 + rr * 400); C[:, 2] = top(C[:, 0], C[:, 1]) + rr * .7; C[:, 2] = np.convolve(np.pad(C[:, 2], 3, 'edge'), np.ones(7) / 7, 'valid'); k = np.linspace(0, 1, len(C)); R1 = rr * (1 + .55 * np.exp(-((((k * 5 + rr * 50) % 1) - .5) / .09) ** 2)); t = tube(C.astype(F), R1.astype(F), 12 if HI else 8); out.append(paint(t, .3, grain(t, np.broadcast_to(lin(col), (len(t.pos), 3)), .12, 6)))
+    # the cells that put up the sign: three, lower right, each a low body with arms that lie over its neighbours
+    gc = []; tips = []; qr = rng(77)
+    for (cx_, cy_), R_, turn, arms in (((1.36, -.80), .31, .3, ((2.75, .62), (1.62, .60), (.35, .72), (-.75, .50), (-2.2, .66))), ((.70, -1.36), .25, -.5, ((2.9, .60), (1.5, .44), (-.35, .56), (-1.9, .52))), ((2.02, -.16), .24, 1.1, ((2.2, .46), (.6, .60), (-.6, .52), (-2.4, .50)))):
+        nn = Noise(int(cx_ * 100)); c0_ = np.array([cx_, cy_, float(top(np.array([cx_]), np.array([cy_]))[0]) + R_ * .30]); cs, sn = np.cos(turn), np.sin(turn); AR = []
+        for an, ln in arms:
+            tt = np.linspace(0, 1, 9); x = cx_ + np.cos(an) * ln * tt - np.sin(an) * .10 * np.sin(tt * 4 + an); y = cy_ + np.sin(an) * ln * tt + np.cos(an) * .10 * np.sin(tt * 4 + an); zz = lerp(c0_[2] - R_ * .06, top(x, y) + .016, smoothstep(0, .55, tt)); AR.append(np.stack([x, y, zz], 1))
+        def f(P, c=c0_, R_=R_, nn=nn, AR=AR, cs=cs, sn=sn):
+            d = P - c; e = np.stack([d[:, 0] * cs + d[:, 1] * sn, -d[:, 0] * sn + d[:, 1] * cs, d[:, 2]], 1).astype(F); o = ell(e, (0, 0, 0), (R_ * 1.18, R_ * .84, R_ * .62))
+            for A_ in AR:
+                for i in range(len(A_) - 1): t0, t1 = i / 8, (i + 1) / 8; o = smin(o, seg(P, A_[i], A_[i + 1], float(.012 + .085 * (1 - t0) ** 2.2 * R_ / .31), float(.012 + .085 * (1 - t1) ** 2.2 * R_ / .31)), F(.05 * (1 - t0) + .006))
+            return o + .030 * nn.fbm(P, 3.0, 2) * smoothstep(-.02, -.09, o + .0) + .006 * nn(P, 12)
+        al = np.concatenate(AR); lo_ = np.minimum(al.min(0), c0_ - R_ * 1.2) - .06; hi_ = np.maximum(al.max(0), c0_ + R_ * 1.2) + .06; b = solid(f, lo_, hi_, .0135 * HH, 7600 * TR, e=.006); gc.append(paint(b, .34, grain(b, np.broadcast_to(lin('#94508f'), (len(b.pos), 3)), .20, 7)))
+        ok = np.where(b.nrm[:, 2] > -.1)[0]; pk = qr.choice(ok, int(130 * R_ / .31), replace=False); tips += [np.concatenate([b.pos[k_], b.nrm[k_]]) for k_ in pk]
+    out += gc; tips = np.array(tips, F); say('guides', len(tips), sum(g_.tris for g_ in gc))
     # ---- the other states. The turn bends everything along u from u0 on; the fingers and rails change their length first
     parts = out; off = np.cumsum([0] + [len(p.pos) for p in parts]); M = join(parts); nC = len(F0); u0, u1, TH = -.95, .30, np.radians(58)
     us = np.linspace(-2, 3, 2001); th = TH * smoothstep(u0, u1, us); cx = np.concatenate([[0], np.cumsum(np.cos((th[1:] + th[:-1]) / 2) * np.diff(us))]) - 2; cy = np.concatenate([[0], np.cumsum(np.sin((th[1:] + th[:-1]) / 2) * np.diff(us))])
@@ -214,9 +227,9 @@ def cone():
     def state(s):
         O = M.pos.astype(np.float64).copy(); O[:off[1]] = fingers(O[:off[1]], s)
         for i, (C, low) in enumerate(RL):
-            a, b = off[1 + i], off[2 + i]; full = C; pull = (.62 if s == 2 else .55) * low; m_ = 44; t = np.linspace(0, 1 - pull * .42, m_); c = np.stack([np.interp(t, np.linspace(0, 1, m_), full[:, k]) for k in range(3)], 1)
-            if s == 2 and low > .05: w = np.clip((t - .55) / .45, 0, 1)[:, None] * low; c = c + w * np.stack([-.02 * np.sin(t * 40 + i), .05 * np.sin(t * 26 + i * 2), .035 * np.cos(t * 31 + i)], 1)
-            O[a:b] = tube(c.astype(F), .0112, 7 if HI else 5).pos
+            a, b = off[1 + i], off[2 + i]; full = C; pull = (.62 if s == 2 else .55) * low; m_ = 40; t = np.linspace(0, 1 - pull * (.34 + .16 * np.sin(i * 5.1)), m_); c = np.stack([np.interp(t, np.linspace(0, 1, m_), full[:, k]) for k in range(3)], 1)
+            if s == 2 and low > .05: e_ = np.clip((t / t[-1] - .70) / .30, 0, 1); q_ = i * 2.399; w = (e_ ** 1.7 * low)[:, None]; c = c + w * np.array([.0, .050 * np.cos(q_) - .012, .030 + .040 * np.sin(q_)]) - (e_ ** 4 * low * .045)[:, None] * np.array([1., 0, 0])   # (their ends spread and curl back, as an end that falls apart does)
+            O[a:b] = tube(c.astype(F), .0088, 7 if HI else 5).pos
         for j, (k, C) in enumerate(act): a = off[1 + len(RL) + j]; b = off[2 + len(RL) + j]; O[a:b] = O[a:b] + (finger(k, s)[3] - F0[k][3]) * np.linspace(0, 1, b - a)[:, None] ** 2
         nt = 1 + len(RL) + len(act)
         for k in range(nC): O[off[nt + k]:off[nt + k + 1]] = ftube(finger(k, s)).pos
@@ -228,7 +241,7 @@ def cone():
     while len(L) < 60:
         p = A3(r.uniform(-1.0, .5), r.uniform(-.36, .36), r.uniform(-.03, .05))
         if palm(p[None])[0] < -.035: L.append(p)
-    L = np.array(L, F); low = smoothstep(.12, -.2, L[:, 1]); ft = np.array([f_[-1] for f_ in F0]); more = dict(lamps=np.concatenate([tilt(L), tilt(bend(L)), low[:, None]], 1).astype(F).ravel(), tips=np.concatenate([tilt(tips[:, :3] + tips[:, 3:] * .034), tilt(tips[:, 3:])], 1).astype(F).ravel()); write('cone', m, ex, more, extra={'lay': [[round(float(x), 4) for x in q] for q in lay], 'ftip': [[round(float(x), 3) for x in tilt(q[None])[0]] for q in ft]})
+    L = np.array(L, F); low = smoothstep(.12, -.2, L[:, 1]); ft = np.array([f_[-1] for f_ in F0]); more = dict(lamps=np.concatenate([tilt(L), tilt(bend(L)), low[:, None]], 1).astype(F).ravel(), tips=np.concatenate([tilt(tips[:, :3] + tips[:, 3:] * .008), tilt(tips[:, 3:])], 1).astype(F).ravel()); write('cone', m, ex, more, extra={'lay': [[round(float(x), 4) for x in q] for q in lay], 'ftip': [[round(float(x), 3) for x in tilt(q[None])[0]] for q in ft]})
 if __name__ == '__main__':
     o = arg('--only', '')
     if o != 'cone': synapse()
