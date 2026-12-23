@@ -16,7 +16,10 @@ float here(float rn, float j) { float a = sqrt(rn) * 0.74 + 0.10 * j; return smo
   const ball = EGGK.ball(set), U = ball.material.uniforms; const uBall = U.uA = { value: 1 }; G.add(ball); U.uLitC.value.set(1, .83, .60);
   const uLit = { value: U.uLit.value.clone() }, cells = EGGK.cells(set, n, { uniforms: { uLit, uLitC: v3([1, .86, .68]), uFront: v3([0, 0, 0]), uCloud, uFar }, head: HEAD, dense: .86, bump: .26, move: `
   { float rn = ${RN}, k = here(rn, S.w); vec3 u = normalize(P); P = swim(P, rn) + u * ((1.0 - k) * (0.10 + 0.40 * S.w)); k *= smoothstep(0.1, 0.9, uA); ra *= k; rb *= k; on = smoothstep(0.02, 0.35, k) * (1.0 - uFar); }`, body: 'c += vCol * uFront * (vS.y * (0.6 + 2.0 * nv) * (0.4 + 0.6 * side));' }), CU = cells.material.uniforms;
-  { const p = MODELS.arr('egg', 'pos'), q = MODELS.arr('egg', 'ax'), P = cells.at.iP, A = cells.at.iQ; for (let i = 0; i < p.length; i++) { const w = i % 4 === 3; P[i] = p[i] * (w ? M.sw : M.sp); A[i] = q[i] * (w ? M.sw : 1 / 32767); } cells.at.iS.set(MODELS.arr('egg', 's')); cells.at.iC.set(MODELS.arr('egg', 'col')); } G.add(cells);
+  { const p = MODELS.arr('egg', 'pos'), q = MODELS.arr('egg', 'ax'), P = cells.at.iP, A = cells.at.iQ, s0 = MODELS.arr('egg', 's'), c0 = MODELS.arr('egg', 'col');
+    // (the ones nearest to you are drawn first, so that the many behind them cost nothing: they sway, but keep their places as they are seen from every view of this set)
+    const far = i => .21 * p[4 * i] - .17 * p[4 * i + 1] - .96 * p[4 * i + 2], row = Array.from({ length: n }, (_, i) => i).sort((i, j) => far(i) - far(j));
+    row.forEach((i, j) => { for (let k = 0; k < 4; k++) { P[4 * j + k] = p[4 * i + k] * (k > 2 ? M.sw : M.sp); A[4 * j + k] = q[4 * i + k] * (k > 2 ? M.sw : 1 / 32767); cells.at.iS[4 * j + k] = s0[4 * i + k]; cells.at.iC[4 * j + k] = c0[4 * i + k]; } }); } G.add(cells);
   // the jelly between the cells: threads of silk, a slow shimmer running along them
   let silk;
   { const tn = MODELS.arr('egg', 'tn'), tp = MODELS.arr('egg', 'tp'), tw = MODELS.arr('egg', 'tw'), C = []; for (let i = 0, o = 0; i < tn.length; i++) { const pts = []; for (let k = 0; k < tn[i]; k++, o += 3) pts.push([tp[o] * M.sp, tp[o + 1] * M.sp, tp[o + 2] * M.sp]); C.push({ pts, w: tw[2 * i], light: tw[2 * i + 1], col: i % 3 ? '#e6d6c4' : '#c9d2e6' }); }

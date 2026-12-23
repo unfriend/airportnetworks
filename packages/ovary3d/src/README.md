@@ -50,7 +50,7 @@ times the follicles' line at `organ_age`; `organ_kind_vessel`, `_macrophage`, `_
 `organ_net` 0 .. 1 threads seen through the closed skin; `organ_tags` explore mode's counts. Views `whole`, `default`, `face`, `ripe`, `fringe`, `closed`. Control `view` open, closed, whole.
 Next: `ripe` is the room's `ripe`, the hollow as large as the room at `room_in` 0. After the room it is closed, seen at `fringe`.
 
-**room** (3). `room_in` 0 the hall as large as the ovary's hollow, in its place .. 1 its own size round you; `room_thin` 0 .. 1 the wall's window; `room_tear` 0 .. 1 it opens; `room_out` 0 .. 1 the egg in its
+**room** (3). The hall hangs in the ovary's own units, inside its ripe follicle (`place.ripe`): nothing of it grows. `room_in` 0 the ovary alone .. .64 the hall is laid over its hollow, in the hollow's color .. .86 all there .. 1 lit from behind through its wall; a page's camera goes in by itself, a headset by `xr.in`. The ovary stays on show until `room_in` is about .9; `room_thin` 0 .. 1 the wall's window; `room_tear` 0 .. 1 it opens; `room_out` 0 .. 1 the egg in its
 cloud drifts out and the light fills the opening. Views `ripe`, `in` (= `default`), `hill`, `tear`, `seat`. In a headset you sit in it: 1.6 m a unit. Before: the ovary; after: light, then the ovary at `fringe`.
 
 **mark** (3, and the last picture). `mark_gold` 0 red and collapsed .. 1 the corpus luteum; `mark_white` 0 .. 1 the scar, a third of the size; `mark_diary` 0 .. 1 the older scars light up; `mark_last` 0 .. 1 all but
@@ -71,9 +71,9 @@ Views `default`, `wide`, `seat`. In a headset you sit among the trees: 1.6 m a u
 
 ### In a headset
 
-A set may say `xr: { most, unit, seat, in }` (`engine/e5_xr.js`): `most` the largest it stands (metres a unit; .7 unless said), `seat` the view whose eye is where you sit, `unit` its size then, `in` how far it has
+A set may say `xr: { most, unit, seat, in, over }` (`engine/e5_xr.js`): `most` the largest it stands (metres a unit; .7 unless said), `seat` the view whose eye is where you sit, `unit` its size then, `in` how far it has
 gone from the page's view to the seat, written by its own `update` (the room by `room_in`, the people by `people_ring`): so the picture before and the first one in a seat scene stand in one place, then it grows
-round you. Where a seat scene follows another without a shared picture (the forest, the bench after the people) the two never overlap in time.
+round you; `over` 1 while its seat counts whole though the scene before is still on show with it (the hall, inside the ovary's hollow). Where a seat scene follows another without a shared picture (the forest, the bench after the people) the two never overlap in time.
 
 ## The words and the voice
 
