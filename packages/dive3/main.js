@@ -3234,6 +3234,7 @@ SETS.lobule=function(K){
  counts(Z){
  const c=cells?cells.counts(Z):{draws:0,tris:0,points:0,segs:0,glass:0,models:[]};if(!field)return c;
  const on=Z<FROM&&Z>TO,w=D3.px([0,.4,0],2e-3/Math.pow(10,Z));
+ if(on&&Z<-2.95)c.glass++;
  if(on){for(const g of[field,wells,groups])if(g.visible){c.draws+=g.draws;c.tris+=g.tris;}for(const o of[floor,vault])if(o&&o.visible){c.draws++;c.tris+=lobTris(o);}}
  const say=(name,w,on)=>{const st=FORMS.stats(name),l=st.px.findIndex(q=>w>=q);c.models.push({name,px:w,level:on?(l<0?st.px.length-1:l):-1,levels:st.px.map((q,i)=>({px:q,tris:st.tris[i]})),here:on});};
  say('lob.tile',w,on);if(groups)say('lob.group',D3.px([0,.4,0],2.4e-4*2/Math.pow(10,Z)),on&&groups.visible);return c;
