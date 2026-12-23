@@ -96,7 +96,7 @@ LIST = {
     'cbl': ('2cbl', 800, lambda ch, r, g: lin('#7fc8d8'), dict(sigma=.36, h=.19, chain='A')),
     'stat3': ('1bg1-assembly1', 1500, lambda ch, r, g: lin('#e7e2d2') if len(g) == 0 or 'DNA' in g or "5'" in g else lin('#e58a5c') if not ch.endswith('2') else lin('#f0a878'), dict(sigma=.36, h=.19)),
     'rela': ('1nfi', 1100, lambda ch, r, g: lin('#e0605c') if 'p65' in g.lower() else lin('#e9a24e') if 'p50' in g.lower() else lin('#8fa0b0'), dict(sigma=.36, h=.19, chains=('A', 'B', 'E'))),
-    'impb': ('1qgk', 1000, lambda ch, r, g: lin('#7fd0b0'), dict(sigma=.36, h=.19)),
+    'impb': ('1qgk', 1000, lambda ch, r, g: lin('#4fd08a'), dict(sigma=.36, h=.19)),
     'natk': ('7e1z', 900, lambda ch, r, g: lin('#d9a05a') if ch == 'A' else lin('#efc98a'), dict(sigma=.40, h=.22, opm=True, free=True)),
     'glut': ('4pyp', 420, pal('#c77fb4'), dict(sigma=.40, h=.22, opm=True, free=True)),
     'igg': ('1hzh', 800, lambda ch, r, g: lin('#c9d3a0') if ch in 'HK' else lin('#e3e6bf'), dict(sigma=.40, h=.22)),

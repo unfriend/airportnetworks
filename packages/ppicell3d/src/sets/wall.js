@@ -38,8 +38,8 @@ SETS.wall = function (K) {
       tie(cords[0], sos, H.at.sos.end, HG.sh3n, ez(s * 1.6 - .6), s > .004); tie(cords[1], shp, H.at.shp2.sh3, HG.sh2, ez(p * 1.6 - .6), p > .004); tie(cords[2], cbl, O0, HG.sh3n, ez(c * 1.6 - .6), c > .004); anch.visible = !solo && s > .97;
     },
     anchors: { outside: at(4, 19, 0), wall: at(20, 2, 7), inside: at(4, -8, 2), pump: at(-22, 4, -10), grb2: live(grb), sos: live(sos), shp2: live(shp), cbl: live(cbl) },
-    cam: { default: [14, 7, 3.4, -.04, .02, 0], outside: [24, 13, 2.1, 0, .42, 0], inside: [8, -3, 2.0, -.34, -.50, .15], solo: [16, 5, 1.35, ...at(...SOLO)], trio: [12, 6, 1.95, ...at(...SOLO)], low: [10, 3, 1.35, .30, .02, .30] },
-    controls: [{ key: 'dock', label: 'GRB2', options: [['0', 'Away'], ['1', 'At the tail'], ['2', 'With SOS']] }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['outside', 'Outside'], ['inside', 'Inside']] }],
+    cam: { default: [14, 7, 3.4, -.04, .02, 0], whole: [14, 9, 4.4, -.04, .02, 0], outside: [24, 13, 2.1, 0, .42, 0], inside: [8, -3, 2.0, -.34, -.50, .15], solo: [16, 5, 1.35, ...at(...SOLO)], trio: [12, 6, 1.75, ...at(...SOLO)], low: [10, 3, 1.35, .30, .02, .30] },
+    controls: [{ key: 'dock', label: 'GRB2', options: [['0', 'Away'], ['1', 'At the tail'], ['2', 'With SOS']] }, { key: 'view', label: 'View', options: [['whole', 'Whole'], ['outside', 'Outside'], ['inside', 'Inside']] }],
     explore(c) { return { wall_dock: +c.dock > 0 ? 1 : 0, wall_sos: +c.dock > 1 ? 1 : 0, wall_solo: 0 }; },
   });
 };

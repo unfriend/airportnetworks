@@ -23,7 +23,7 @@ const fail = m => { console.log(m); process.exit(1); };
 // story it is a plain constant inside the closure), '<key>/<set>' another story's set taken as it is, 'lbi/body' for lbi's
 // src/sets/body.js (uses: tools/packages/AUTHORING.md; tools/engine/SPEC.md); 'data' is the story's data and the numbers it
 // quotes (sets/data.js, a file that is not a set: first)
-const SETS = ['ppicell/data', 'ppicell/pdata', 'ppicell/sides', 'ppicell/psides', 'data', 'look', 'lens', 'net', 'cell', 'crowd', 'wall', 'pore'];
+const SETS = ['ppicell/data', 'ppicell/pdata', 'ppicell/sides', 'ppicell/psides', 'data', 'look', 'lens', 'cell', 'net', 'crowd', 'wall', 'pore'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
 while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {

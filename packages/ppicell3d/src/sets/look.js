@@ -71,7 +71,7 @@ varying vec4 vQ;
  varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${FIN}${LIGHT}${GRAIN}
 void main() {
 #ifdef DISSOLVE
-  if (grid(gl_FragCoord.xy) >= uA) discard;
+  if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
 #ifdef IRIS
   float ih = length(vO - uIris.xyz) + .045 * sin(vO.x * 15. + 2.5 * sin(vO.y * 11.)) + .03 * sin(vO.z * 27. + vO.y * 21.) + .012 * sin(vO.x * 61. - vO.y * 53.) - uIris.w; if (ih < 0.) discard;
@@ -142,7 +142,7 @@ void main() { float t = position.x; vec4 a = modelViewMatrix * vec4(way(t) * uNm
   const THR_F = `uniform float uA, uLit; varying vec3 vC, vS, vK, vY, vP; varying float vX, vW; ${FIN}${LIGHT}
 void main() {
 #ifdef DISSOLVE
-  if (grid(gl_FragCoord.xy) >= uA) discard;
+  if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
   vec3 V = normalize(-vP), N = normalize(vS * vX + V * sqrt(max(1. - vX * vX, 0.)) + 1e-5); gl_FragColor = fin(lit(vC, N, V, vK, vY, .8, .8, .8, .5, .4) * uLit, 1.); }`;
   function threads(set, arr, o) {
@@ -214,7 +214,7 @@ const BACK = { on: null, k: { value: 1 }, make(scene) {
 void main() {
   vec3 d = normalize(vD); float h = d.y * .5 + .5; vec3 c = mix(vec3(.0050, .0050, .0110), vec3(.0095, .0125, .0240), smoothstep(.15, .8, h));
   vec3 w = d + .06 * vec3(sin(d.y * 7. + 1.), sin(d.z * 6.), sin(d.x * 8. + 2.));
-  for (int i = 0; i < 10; i++) { vec4 q = uCl[i]; float r = length(w - q.xyz) / q.w, in1 = 1. - smoothstep(.72, 1.22, r); if (in1 <= 0.) continue; vec3 n = (w - q.xyz) / q.w; float lit = clamp(dot(n, vec3(-.5, .72, .3)) * .6 + .5, 0., 1.), rim = smoothstep(.35, .95, r) * in1, nu = 1. - smoothstep(.10, .62, length(w - q.xyz - q.w * vec3(.12, -.06, 0.)) / q.w); c = mix(c, vec3(.034, .021, .036) * (.25 + 1.1 * lit) + vec3(.030, .018, .030) * rim * lit + vec3(.012, .010, .034) * nu, in1 * .78); }
+  for (int i = 0; i < 10; i++) { vec4 q = uCl[i]; float r = length(w - q.xyz) / q.w, in1 = 1. - smoothstep(.40, 1.35, r); in1 *= in1; if (in1 <= 0.) continue; vec3 n = (w - q.xyz) / q.w; float lit = clamp(dot(n, vec3(-.5, .72, .3)) * .6 + .5, 0., 1.), rim = smoothstep(.1, 1., r) * in1, nu = 1. - smoothstep(.0, .75, length(w - q.xyz - q.w * vec3(.12, -.06, 0.)) / q.w); c = mix(c, vec3(.034, .021, .036) * (.25 + 1.1 * lit) + vec3(.014, .009, .016) * rim * lit + vec3(.008, .008, .024) * nu, in1 * .78); }
   c += (grid(gl_FragCoord.xy) - .5) * .0008; gl_FragColor = fin(c * uK, 1.); }` });
   const s = new THREE.Mesh(g, m); s.renderOrder = -100; s.frustumCulled = false; scene.add(s); BACK.on = s;
 }, frame(t, ar) { if (BACK.on) BACK.on.visible = !ar; } };

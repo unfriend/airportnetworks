@@ -32,12 +32,15 @@ SETS.cell = function (K) {
     update(S) {
       LK.zoom(set, S.cell_zoom, CELL_AT[Math.round(S.cell_at)] || CELL_AT[0]);
       const R = set.uRoom.value, d = clamp(S.cell_dim, 0, 1), l = clamp(S.cell_light, 0, 1); for (let i = 0; i < names.length; i++) { const w = S[names[i]]; R[i] = l * (1 - d * (1 - Math.min(w, 1)) + Math.max(w - 1, 0)); }
-const k = clamp(S.cell_lid, 0, 1); lid.visible = lidV.visible = k < .999; iris.uIris.value.w = -.2 + 2.05 * k; iris.uIrisG.value = clamp(k * 12, 0, 1);
+      const k = clamp(S.cell_lid, 0, 1); lid.visible = lidV.visible = k < .999; iris.uIris.value.w = -.2 + 2.05 * k; iris.uIrisG.value = clamp(k * 12, 0, 1);
     },
     anchors: { nucleus: c3(H.nc), golgi: c3(H.gc), centrosome: c3(H.cent), mito: [.56, -.34, .20] },
     cam: { default: [-24, 22, 3.55, 0, -.03, 0], front: [8, 20, 3.5, 0, -.03, 0], nucleus: [-38, 24, 1.75, -.18, .02, .12], golgi: [-4, 26, 1.05, .40, .06, .05], mito: [16, 34, .95, .52, -.30, .16], wall: [-62, 10, 1.5, -.75, .05, .25], back: [150, 12, 3.6, 0, 0, 0], far: [-24, 16, 4.3, 0, 0, 0], withmap: [-14, 14, 4.6, 0, .34, 0], close: [-20, 26, 2.5, -.02, .02, .05], dive: [6, 24, 2.3, 0, 0, 0] },
-    controls: [{ key: 'view', label: 'View', options: [['default', 'Whole'], ['nucleus', 'Nucleus'], ['golgi', 'Golgi'], ['mito', 'Mitochondria'], ['wall', 'Membrane']] }],
-    explore() { return { cell_light: 1, cell_lid: 1 }; },
+    controls: [{ key: 'links', label: 'Links', options: [['all', 'All'], ['ok', 'Share a room'], ['door', 'Need a door'], ['wall', 'Hit a wall'], ['none', 'None']] },
+      { key: 'room', label: 'Rooms', options: [['all', 'All'], ['1 2 10', 'Nucleus'], ['3', 'ER'], ['4 12', 'Golgi'], ['5', 'Mitochondria'], ['6 7 8', 'Lysosomes and more'], ['9', 'Outer wall']] },
+      { key: 'lid', label: 'Front', options: [['1', 'Open'], ['0', 'Closed']] },
+      { key: 'view', label: 'View', options: [['far', 'Whole'], ['nucleus', 'Nucleus'], ['golgi', 'Golgi'], ['mito', 'Mitochondria'], ['wall', 'Outer wall'], ['back', 'Behind']] }],
+    explore(c) { const o = { cell_light: 1, cell_lid: c.lid === '0' && (c.view === 'far' || c.view === 'back') ? 0 : 1, cell_dim: c.room === 'all' ? .22 : .74 }; if (c.room !== 'all') for (const k of c.room.split(' ')) o['cell_r' + k] = 1.25; return o; },
   });
 };
 SETS.cell.prep = () => LK.need('cell');
