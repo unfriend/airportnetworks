@@ -74,13 +74,13 @@ SETS.page = function (K) {
     const P = new Float32Array(4 * NT), Q = new Float32Array(4 * NT), C = new Uint8Array(4 * NT), xy = i => [(TI[4 * i] - 12.5) * TS, (8.5 - TI[4 * i + 1]) * TS]; let one = 0, best = 9; for (let i = 0; i < NT; i++) { const [x, y] = xy(i), d = Math.hypot(x + .47, y - .17); if (TI[4 * i + 3] === 3 && d < best) { best = d; one = i; } } square = xy(one);
     for (let i = 0; i < NT; i++) { const [x, y] = xy(i), k = TI[4 * i + 3]; P.set([x, y, (r() - .5) * .85, TI[4 * i + 2] > 26 ? 1 : 0], 4 * i); Q.set([clamp(.5 * (x / W + .5) + .5 * r(), 0, 1), k < 5 ? 1 : 0, (r() - .5) * .5, i === one ? 9 : (r() - .5) * .5], 4 * i); C.set([...(k < 5 ? b8(COL[k]) : [255, 255, 255]), 255 * Math.min(k, 5) / 5], 4 * i); }
     g.setAttribute('iPos', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('iQuat', new THREE.InstancedBufferAttribute(Q, 4)); g.setAttribute('iTint', new THREE.InstancedBufferAttribute(C, 4, true));
-    const m = glassy(FX.solid(set, { geo: g, coat: .6, uniforms: Y.own, fhead: PIC, head: BENDS + 'uniform vec4 uTile; varying vec2 vXY; varying vec4 vGel; varying float vEdge;',
-      move: `float T = uTile.x, far = smoothstep(0.0, 0.55, T), one = iQuat.w > 5.0 ? uTile.z : 0.0, od = iQuat.x, vt = smoothstep(od * 0.9, od * 0.9 + 0.1, uTile.y), hop = vt * (1.0 - vt) * 4.0; vXY = at.xy + position.xy * ${f3(TS)}; vEdge = abs(normal.z) < 0.5 ? 1.0 : 0.0;
-  vGel = vec4(tint.rgb, vt * (iQuat.y > 0.5 ? 1.0 : -1.0)); tint.rgb = vec3(1.0); float s_ = mix(1.0, 0.90, far) * (iPos.w > 0.5 ? 1.0 : 1.0 - smoothstep(0.05, 0.45, T)) * (1.0 + 0.9 * one);
+    const m = glassy(FX.solid(set, { geo: g, coat: .6, uniforms: Y.own, fhead: PIC, head: BENDS + 'uniform vec4 uTile; varying vec2 vXY; varying vec4 vGel; varying vec2 vEO;',
+      move: `float T = uTile.x, far = smoothstep(0.0, 0.55, T), one = iQuat.w > 5.0 ? uTile.z : 0.0, od = iQuat.x, vt = smoothstep(od * 0.9, od * 0.9 + 0.1, uTile.y), hop = vt * (1.0 - vt) * 4.0; vXY = at.xy + position.xy * ${f3(TS)}; vEO = vec2(abs(normal.z) < 0.5 ? 1.0 : 0.0, iQuat.w > 5.0 ? 1.0 : 1.0 - 0.66 * uTile.z);
+  vGel = vec4(tint.rgb, vt * (iQuat.y > 0.5 ? 1.0 : -1.0)); tint.rgb = vec3(1.0); float s_ = mix(1.0, 0.90, far) * (iPos.w > 0.5 ? 1.0 : 1.0 - smoothstep(0.05, 0.45, T)) * (1.0 + 2.3 * one);
   vec3 l_ = position * vec3(vec2(${f3(TS)}) * s_, 0.016 * far); float ry = iQuat.z * T * 0.5 * (1.0 - one), rx = (iQuat.w > 5.0 ? 0.0 : iQuat.w) * T * 0.36; l_.xz = mat2(cos(ry), sin(ry), -sin(ry), cos(ry)) * l_.xz; l_.yz = mat2(cos(rx), sin(rx), -sin(rx), cos(rx)) * l_.yz; n.xz = mat2(cos(ry), sin(ry), -sin(ry), cos(ry)) * n.xz;
   p = vec3(at.xy * (1.0 + 0.10 * T), at.z * T + 0.04 * hop + 0.010 * T * sin(uT * 0.5 + 40.0 * od)); p = mix(p, vec3(0.0, ${f3(.13 / SC)}, ${f3(1.55 / SC)}), one) + l_; n = pgTurn(p.x, n); p = pgBend(p); at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); if (s_ < 0.02) on = 0.0;`,
       body: `${Y.see} float ga = abs(vGel.w), gl = max(vGel.w, 0.0), lu = dot(pic, vec3(0.3, 0.5, 0.2)); pic = mix(pic, mix(vec3(lu) * vGel.rgb * 1.5, vGel.rgb * lamp, 0.35), gl * 0.90); pic *= mix(1.0, 0.36, ga * (1.0 - gl));
-  if (vEdge > 0.5) pic = mix(vec3(0.75, 0.86, 0.95), vGel.rgb * 1.3 + 0.1, gl) * lamp * 0.62; ${PANE} ${Y.veil} pgA = max(pgA, vEdge);` }), () => false);
+  pic *= vEO.y; float vEdge = vEO.x; if (vEdge > 0.5) pic = mix(vec3(0.75, 0.86, 0.95), vGel.rgb * 1.3 + 0.1, gl) * lamp * 0.62 * vEO.y; ${PANE} ${Y.veil} pgA = max(pgA, vEdge);` }), () => false);
     const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 1; Y.g.add(e); return e;
   })();
   // ---------------------------------------------------------------- rings of light, drawn as a pen draws them
@@ -108,12 +108,12 @@ SETS.page = function (K) {
   // ----------------------------------------------------------------
   function update(S, t) {
     const c = k => clamp(S[k], 0, 1), lit = c('page_light'), y = c('page_young'), o = c('page_old'), tl = c('page_tiles'), vo = c('page_votes'), ri = c('page_rings'), ne = c('page_net'), so = c('page_solid'), one = c('page_one'), kd = Math.round(S.page_kind);
-    let some = 0; const k = i => { const v = kd === i ? 1 : c('page_kind_' + KIND[i]); some = Math.max(some, v); return v; };
+    let some = 0; const k = i => { const v = kd === i ? 1 : c('page_kind_' + KIND[i]); some += v; return v; };
     uKa.value.set(k(0), k(1), k(2), k(3)); uKb.value = k(4); uPaint.value = c('page_paint'); uTile.value.set(tl, vo, st(0, 1, one), 0); uRing.value = ri; uNet.value = ne; uSolid.value = so;
     const quiet = (1 - .50 * st(0, .12, ri) * (1 - so)) * (1 - .72 * st(0, .5, ne)) * (1 - .10 * so), apart = tl > .001 || vo > .001, both = y * o;
     for (const P of [Y, O]) {
       const a = P === Y ? y : o, me = P === Y; P.g.visible = a > .004; if (!P.g.visible) continue;
-      P.own.uLamp.value.set(lit * a * (me ? quiet : 1 - .10 * so), lit, t * .11, lerp(1, .24, some)); P.g.scale.setScalar(lerp(1, .56, both) * lerp(.6, 1, a)); P.g.position.set((me ? -.86 : .86) * both, 0, -1.2 * (1 - a));
+      P.own.uLamp.value.set(lit * a * (me ? quiet : 1 - .10 * so), lit, t * .11, lerp(1, .24, Math.min(some, 1))); P.g.scale.setScalar(lerp(1, .56, both) * lerp(.6, 1, a)); P.g.position.set((me ? -.86 : .86) * both, 0, -1.2 * (1 - a));
       const flat = !(me && apart); P.sheet.visible = flat; P.hollow.visible = flat && so < .3; for (const e of P.solid) e.visible = flat && so > .001;
     }
     panes.visible = apart; rings.visible = ri > .001; beads.visible = ne > .001; net.visible = ne > .38; fx.gain(lerp(.22, .72, st(0, .5, Math.max(so, ne))), lerp(.35, .62, so), .8, 1);
