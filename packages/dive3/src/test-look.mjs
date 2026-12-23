@@ -46,7 +46,8 @@ if (PARTS.some(p => ['ops', 'pure', 'speed'].includes(p))) {
     say(!over.length, 'ops', `${n} kinds of material, ${over.length} over their limit${over.length ? ': ' + over.join('; ') : ''}; the nearest ${worst[1]}; a vertex at most ${v}`); console.log(table.join('\n'));
   }
   if (PARTS.includes('pure')) {
-    const snap = () => JSON.stringify(Object.keys(D3.u).filter(k => !['uGrain', 'uNoise'].includes(k)).map(k => { const v = D3.u[k].value; return [k, v && v.toArray ? v.toArray() : v]; })), root = new T.Group(); root.quaternion.set(.2, .3, .1, .92).normalize(); root.updateMatrixWorld(true);
+    // (the pictures are left out, they are no numbers and none here: the grain, the noise, the sky's clouds that sets/park.js gives)
+    const snap = () => JSON.stringify(Object.keys(D3.u).filter(k => !['uGrain', 'uNoise', 'uClouds'].includes(k)).map(k => { const v = D3.u[k].value; return [k, v && v.toArray ? v.toArray() : v]; })), root = new T.Group(); root.quaternion.set(.2, .3, .1, .92).normalize(); root.updateMatrixWorld(true);
     const os = [{ az: 0, xr: true, root }, { az: 40, xr: false, root, linear: true }, { xr: true, ar: true, eye: [0, 1.94, 3.33], root }], Zs = Array.from({ length: 158 }, (e, i) => +(7.3 - i / 10).toFixed(1)), a = new Map(); let wrong = 0, nan = 0;
     for (const o of os) for (const Z of Zs) { D3.apply(Z, 3, o); const s = snap() + JSON.stringify(D3.mood(Z)); a.set(os.indexOf(o) + ' ' + Z, s); if (/null|NaN/.test(s)) nan++; }
     let r = 7; const jump = Zs.flatMap(Z => os.map((o, i) => [Z, i])).sort(() => ((r = r * 16807 % 2147483647) / 2147483647) - .5); for (const [Z, i] of jump) { D3.apply(Z, 3, os[i]); if (snap() + JSON.stringify(D3.mood(Z)) !== a.get(i + ' ' + Z)) wrong++; }
