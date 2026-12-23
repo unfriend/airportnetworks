@@ -19,7 +19,8 @@ void main() {
   vec2 b = (vO - uSq.xy) * uSq.z, e = abs(b - .5); float out1 = max(e.x, e.y) - .5, inside = step(out1, 0.), go = clamp(uCut * 2. - 1., 0., 1.);
   float ns = texture(uGr, vec3(vO * .006, .4)).x * .5 + texture(uGr, vec3(vO * .02, .7)).x * .3; if (out1 > 0. && go > 0. && ns + out1 * -.18 < go * 1.15 - .12) discard;
   vec3 N = normalize(vN), V = normalize(-vP); vec3 pic = texture2D(uPic, vO * uSq.w).rgb; pic = mix(pic, texture2D(uFine, clamp(b, 0., 1.)).rgb, inside * smoothstep(.0, .35, uZoom)); 
-  float glass = smoothstep(.985, 1., uLay), hole = smoothstep(.80, .90, min(pic.r, pic.g)); if (glass < .5 && hole > .5) discard; if (!gl_FrontFacing) N = -N; pic = mix(pic, vec3(.93), hole * (1. - glass)); pic *= mix(vec3(.98, .84, .84), vec3(1.), smoothstep(.85, 1., uLay));
+  float glass = smoothstep(.93, 1., uLay), hole = smoothstep(.80, .90, min(pic.r, pic.g)); if (glass < .004 && hole > .5) discard; if (!gl_FrontFacing) N = -N; pic = mix(pic, vec3(.93) * glass, hole);   // (the lamp under the glass comes on slowly)
+  pic *= mix(vec3(.98, .84, .84), vec3(1.), smoothstep(.85, 1., uLay));
   vec3 c = lit(pic, N, V, vK, vY, 1., 1., 1., .5 * (1. - glass), mix(.35, .10, glass)); c = mix(c, pow(pic, vec3(1.45)) * 1.85 * vec3(1., .985, .955), .80 * glass);   // (on the glass the light comes up through it)
   float x = vO.x * uSq.w, ln = uFound * 1.08 - .04, on = step(.002, uFound) * step(uFound, .998); c *= 1. - .30 * uOnly - on * .12 * step(ln, x); c += on * vec3(.10, .75, .70) * (exp(-abs(x - ln) * 260.) * 1.6 + exp(-max(ln - x, 0.) * 26.) * step(x, ln) * .28);
   // the cut: a bright point that runs round the square and leaves a line
