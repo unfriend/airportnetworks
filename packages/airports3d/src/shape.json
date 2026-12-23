@@ -1,0 +1,6 @@
+{
+  "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",
+  "v": 3,
+  "fields": [["closeMode","str"], ["closeK","int"], ["closed","int[]"], ["sel","int"], ["pathEnds","int[]|null"], ["hubsBy","str"], ["color","str"], ["pillars","str"], ["tabLook","bool"], ["routes","num"], ["iso","int"], ["hour","num"], ["day","int"], ["clouds","bool"], ["planes","bool"], ["small","bool"], ["focus","bool"]],
+  "ctl": {"world":[]}
+}
