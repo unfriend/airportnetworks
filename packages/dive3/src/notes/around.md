@@ -9,7 +9,7 @@ The picture of the cytoplasm: the single bodies of the opened cell, taken from t
 `around-shoot.mjs` and laid out by `around.mjs` (with the liver's 0.21 MB to fetch, 1.6 MB on the card); from the nucleus on the nucleus's own chromatin,
 which is on the card already. From Z -7.3 also 26 chains, bead against bead, in the hero's own pictures (`dnaCards`).
 
-**The liver's wall is a plan, not a picture** (`around-tissue.mjs`): 270 cells in 49 plates that run, up from the horizon to where the wall opens, 411 of their 804
+**The liver's wall is of a piece with the slabs under it**: flat plates with creases between their cells and dark channels, not round balls (second pass, 23 December 2026). **It is a plan, not a picture** (`around-tissue.mjs`): 270 cells in 49 plates that run, up from the horizon to where the wall opens, 411 of their 804
 borders channels of blood, the others shared faces, 104 red cells in the channels. A cell is a corner of the wall's net and wears a portrait, one of 12 (a nucleus, two
 or none, a soft dome of light, a sheen): `around.liver`, 320 x 320, 12 cells and 16 red cells. Its outline is in no picture: the shader works it out from how near the cell
 is against its two neighbours there, and how steeply each border goes down (`FACE` a fine seam, `CHANNEL` to the blood), so it is as sharp as you look at it, never
@@ -22,7 +22,8 @@ ring its window has become, darker and softer from -4.95 on. From -5.2 to -5.36 
 picture's: never empty air, two skies or a jump. It opens over you, -5.86 to -6.52; chromatin behind that, and from about
 -7.4 finer thread. The lists `SHELLS`, `HOLES` and `CHAINS` in `around.js` say it exactly.
 
-**How it begins.** At Z -4.32 the first wall is nothing but the light the lobules' vault leaves (`uGlow`, `LOB_GLOW` in `sets/lobule.js`, half as strong by then: `DUSK`), corner by corner where that hung; over 0.26 decades the light goes and the cells
+**How it begins.** Behind the lobules that hang over you (`lob.roof`, S6.md), which stand till then. From Z -4.32 it is drawn, 18 units off so that it lies behind them all round; from -4.34 to -4.52 they go a
+few cells at a time and it is what was behind, and from -4.46 to -4.6 it comes to its own 12.6 units (`uShell.w`). Change one of the two and look at -4.33, -4.45 and -4.6, up and back.
 come out of it, lit. Change one of the two and look at Z -4.32 and -4.33, looking up.
 
 **The backdrop.** Where a closed wall stands all round, `apply` hides `DIVE.bg`: the wall takes its place and its cost. So `AROUND.apply`

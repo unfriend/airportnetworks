@@ -14,7 +14,7 @@ function wander(x, y, z, s, round = 0) { const i = Math.floor(x), j = Math.floor
 const at3 = (p, k, s) => wander(p[0] * k + 11.3, p[1] * k + 7.1, p[2] * k + 3.7, s);
 
 // FACE, CHANNEL: from how near a cell begins to come down to a neighbour it shares a face with, and to a channel (the shader's own measure, sets/around.js; BUMP / 2 (1 - HOLD) is the most that does not show the net)
-export const NET = { FACE: .23, CHANNEL: .85, BUMP: 3, HOLD: .33, SLOPE: 1.8, WIDE: 55 / 320 };   // (BUMP: how much higher a cell is in its middle than at a neighbour's; HOLD: how far two with a shared face reach over for each other; SLOPE: how steep a side is; WIDE: a unit in the picture, its share)
+export const NET = { FACE: .085, CHANNEL: .60, BUMP: 3, HOLD: .33, SLOPE: 4.4, WIDE: 55 / 320 };   // (BUMP: how much higher a cell is in its middle than at a neighbour's; HOLD: how far two with a shared face reach over for each other; SLOPE: how steep a side is; WIDE: a unit in the picture, its share)
 export function tissue({ axis, seed = 5, size = 1.09, most = 640 }) {
   const R = rng(seed), A = unit(axis);
   // how large a cell is, by how high up it stands: as small as the ground's own where the two meet, larger as the wall comes over you, coarse where the ground hides it
@@ -85,9 +85,11 @@ export function portraits(n = FIELDS.n) {
       const x = i * SS + a + .5, y = j * SS + b + .5, fi = Math.floor(x / T), fj = Math.floor(y / T); let r, g, h, w;
       if (fj < 3) {
         const X = (x - (fi + .5) * T) / U, Y = -(y - (fj + .5) * T) / U, d = Math.hypot(X / .56, Y / .46), n1 = noise(x, y, 24, 51), n2 = noise(x, y, 56, 52), n3 = noise(x, y, 14, 53);
-        r = (.84 + .05 * n1 + .04 * n2) * (1 - .20 * step(.35, 1.15, d)); g = .5 + .34 * Y / .46 * (1 - step(.8, 1.5, d)); h = .5 + .035 * n3 - .06 * step(.15, .7, n2 * .6 + n1 * .6); w = .5 + .14 * noise(x, y, 12, 54);
-        r += .24 * Math.exp(-(((X + .04 + .05 * n3) / .22) ** 2) - ((Y - .25 + .5 * X * X - .03 * n3) / .06) ** 2) * (.75 + .35 * n1);
-        for (const e of nuclei[fj * 4 + fi]) { const c = Math.cos(e.t), s = Math.sin(e.t), dx = X - e.x, dy = Y - e.y, q = Math.hypot((dx * c + dy * s) / e.r, (dy * c - dx * s) / e.r / e.q), k = 1 - step(.62, 1.18, q); h = Math.max(h, h + .10 * (1 - step(.8, 1.7, q))); h = mix(h, .76 + .06 * n1, k); r = mix(r, .88 - .06 * step(.45, 1, q) + .05 * n2, k); g += k * .09 * dy / e.r; for (const [sx, sy, sr] of e.spots) r -= k * .10 * (1 - step(sr * .5, sr * 1.3, Math.hypot(dx / e.r - sx, dy / e.r - sy))); }
+        r = (.84 + .06 * n1 + .06 * n2) * (1 - .12 * step(.35, 1.15, d)); g = .5 + .34 * Y / .46 * (1 - step(.8, 1.5, d)); h = .5 + .035 * n3 - .06 * step(.15, .7, n2 * .6 + n1 * .6); w = .5 + .14 * noise(x, y, 12, 54);
+        { // (its mitochondria: short bright rods, as on the slabs below)
+          const G = T / 11, gi = Math.floor(x / G), gj = Math.floor(y / G); for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const q = hash(gi + u, gj + v, 7, 61); if (q < -.1) continue; const a = 3.14 * hash(gi + u, gj + v, 9, 62), px = (gi + u + .5 + .4 * hash(gi + u, gj + v, 3, 63)) * G - x, py = (gj + v + .5 + .4 * hash(gi + u, gj + v, 5, 64)) * G - y, al = (px * Math.cos(a) + py * Math.sin(a)) / G, ac = (py * Math.cos(a) - px * Math.sin(a)) / G, k = 1 - step(.10, .19, Math.hypot(ac, Math.max(0, Math.abs(al) - .24 - .1 * q))); h = mix(h, .33, .8 * k); r += .07 * k; } }
+        r += .10 * Math.exp(-(((X + .04 + .05 * n3) / .22) ** 2) - ((Y - .25 + .5 * X * X - .03 * n3) / .06) ** 2) * (.75 + .35 * n1);
+        for (const e of nuclei[fj * 4 + fi]) { const c = Math.cos(e.t), s = Math.sin(e.t), dx = X - e.x, dy = Y - e.y, q = Math.hypot((dx * c + dy * s) / e.r, (dy * c - dx * s) / e.r / e.q), k = 1 - step(.86, 1.08, q); h = mix(h, .80 + .06 * n1, k); r = mix(r, .88 - .06 * step(.45, 1, q) + .05 * n2, k); g += k * .09 * dy / e.r; for (const [sx, sy, sr] of e.spots) r -= k * .10 * (1 - step(sr * .5, sr * 1.3, Math.hypot(dx / e.r - sx, dy / e.r - sy))); }
       } else {
         const H = T / 2, ri = Math.floor(x / H), rj = Math.floor((y - 3 * T) / H), e = discs[rj * 8 + ri], X = (x - (ri + .5) * H) / (.25 * H), Y = -(y - 3 * T - (rj + .5) * H) / (.25 * H), c = Math.cos(e.t), s = Math.sin(e.t), dx = X * c + Y * s, dy = (Y * c - X * s) / e.flat, q = Math.hypot(dx, dy), open = step(.4, .9, e.flat);
         // (a disc thick at its rim and thin in the middle; the flatter it is seen, the less of the middle)

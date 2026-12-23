@@ -1,10 +1,10 @@
 // The liver cells round the focus as solids, for cells.mjs: each cell a many-sided body lofted from its own outline, rows of it set in
-// from its edge: a flat top a little askew, a slope round it, a small round edge, and the next cell right beside it; the channels between them as round-bottomed gutters
-// swept along their ways. The bile's channels run half way down where two cells meet, out of sight from here: only the seam between
-// them is tinged by it. Units: a
+// from its edge: a lumpy top, its plate a little higher or lower than the next and leaning its own way, a small round edge, the next cell right beside it, and sides that go down
+// FOOT um into the dark, where the channels between the plates are open gaps, with a floor far down that hardly shows. The bile's channels run half way down where two cells meet, out of
+// sight from here: only the seam between them is tinged by it. Units: a
 // thousandth of a millimetre from the focus, depth downwards ('ride'). Where which cell stands: tissue-plan.mjs (solid); the
 // ground round them (lob.field) paints the same cells, from the same sums, and leaves out the ground where these stand.
-import { ownNet, measure, solid, sdOwn, rise, DEEP, GROUPS } from './tissue-plan.mjs';
+import { ownNet, measure, solid, rise, FOOT, GROUPS } from './tissue-plan.mjs';
 const { hypot, min, max, cos, sin, PI, floor, atan2, abs } = Math;
 export const TILE = 34, ATLAS = [4, 2];   // (a lid's picture is 34 um wide)
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mixc = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -15,7 +15,7 @@ export function plan() { if (!made) { const net = ownNet(), M = measure(net); ma
 const inOf = w => { const { M } = plan(); return (x, z) => M.inside(w, x, z); };
 
 // one cell: rows from its middle out to its edge, then down its wall. lod: 0 beside the focus, 1, 2
-const ROWS = [[[0.6, 0], [6.6, 4.4, 1.3, 0.6, 0.15]], [[0], [6.0, 4.4, 1.2, 0.35]], [[0], [5.0, 0.7]]], SIDES = [40, 24, 14];
+const ROWS = [[[0.62, 0.3, 0], [6.0, 3.6, 1.3, 0.5, 0.12]], [[0.5, 0], [5.4, 2.6, 0.9, 0.2]], [[0], [4.6, 0.8]]], WALL = [[4.5, 9, FOOT], [8, FOOT], [8, FOOT]], SIDES = [44, 26, 14];
 function cellOf(w, lod, out, from, id = w) {
   const q = inOf(w), n = SIDES[lod]; let c = from.slice(), best = -1;
   // (its middle: where it is deepest)
@@ -26,65 +26,47 @@ function cellOf(w, lod, out, from, id = w) {
   for (let i = 0; i < N; i++) { const p = E[i], a = E[(i + N - 1) % N], b = E[(i + 1) % N], l = hypot(b[0] - p[0], b[1] - p[1]); let t = atan2(b[1] - p[1], b[0] - p[0]) - atan2(p[1] - a[1], p[0] - a[0]); t = abs(atan2(sin(t), cos(t))); W.push(W[i] + l + (lod === 2 ? 3 : 5) * min(t, 0.4)); }
   const wide = TILE * max(1, max(...E.map(e => e[3])) / 18.5);   // (a cell larger than a lid's picture wears it larger)
   const A = []; for (let k = 0; k < n; k++) { const s = W[N] * (k + 0.5 * hash(w, 3)) / n; let i = 0; while (i < N - 1 && W[i + 1] < s) i++; A.push(2 * PI * (i + (s - W[i]) / (W[i + 1] - W[i] || 1)) / N); }
-  const { pos, nrm, idx, own, kind } = out, tilt = [0.13 * (hash(id, 41) - 0.5), 0.13 * (hash(id, 42) - 0.5)], sunk = lod === 0 && w === 0 ? 0 : 0.9 * hash(id, 31), push = (x, z, y, N3, k, s) => { const o = tilt[0] * (x - c[0]) + tilt[1] * (z - c[1]); pos.push(x, max(0.35, y + sunk + (y < 5 && w ? o : 0)), z); const l = hypot(...N3) || 1; nrm.push(N3[0] / l, N3[1] / l, N3[2] / l); own.push(w); kind.push([k, s, id, c, wide]); };
+  const { pos, nrm, idx, own, kind } = out, { M } = plan(), over = (x, z, s) => (w ? max(0, M.lift(w, x, z)) + M.lump(x, z) * smooth(0.3, 3, s) * (lod === 2 ? 0.5 : 1) : 0), push = (x, z, y, N3, k, s) => { pos.push(x, max(0.3, y), z); const l = hypot(...N3) || 1; nrm.push(N3[0] / l, N3[1] / l, N3[2] / l); own.push(w); kind.push([k, s, id, c, wide]); };
   const grad = (x, z) => { const h = 0.12, gx = (q(x + h, z) - q(x - h, z)) / (2 * h), gz = (q(x, z + h) - q(x, z - h)) / (2 * h), l = hypot(gx, gz) || 1; return [gx / l, gz / l, min(1, l)]; }, slope = s => (rise(max(0, s - 0.04)) - rise(s + 0.04)) / (s < 0.04 ? 0.04 + s : 0.08);
   const [inner, near] = ROWS[lod], rows = [];
   for (const f of inner) rows.push(f ? { f } : { mid: true }); for (const s of near) rows.push({ s }); rows.push({ s: 0 });
   // (the inner rows as shares of the way to the first true row)
   const first = A.map(a => ray(a, min(near[0], best * 0.6))), R = rows.map(r => (r.mid ? null : r.f ? A.map((a, i) => first[i] * (1 - r.f)) : A.map((a, i) => (r.s === near[0] ? first[i] : max(ray(a, min(r.s, best * 0.72)), first[i] * 1.001))))); rows.sort(() => 0);
   const order = [inner.length - 1, ...inner.slice(0, -1).map((_, i) => i), ...near.map((_, i) => inner.length + i), rows.length - 1];
-  const ring = []; order.forEach(o => { const r = rows[o]; ring.push(pos.length / 3); if (r.mid) { push(c[0], c[1], rise(best), [0, 1, 0], 0, best); return; } A.forEach((a, i) => { const x = c[0] + R[o][i] * cos(a), z = c[1] + R[o][i] * sin(a), s = max(0, q(x, z)), g = grad(x, z), k = r.s === 0 ? 2.4 : min(2.4, slope(s)) * (s > 3 ? g[2] * 0.9 : 1); push(x, z, r.s === 0 ? rise(0) : rise(s), [-g[0] * k, 1, -g[1] * k], r.s === 0 ? 1 : 0, s); }); });
+  const ring = []; order.forEach(o => { const r = rows[o]; ring.push(pos.length / 3); if (r.mid) { const h = 1.2, t = (x, z) => over(x, z, best); push(c[0], c[1], rise(best) + t(...c), [(t(c[0] + h, c[1]) - t(c[0] - h, c[1])) / (2 * h), 1, (t(c[0], c[1] + h) - t(c[0], c[1] - h)) / (2 * h)], 0, best); return; } A.forEach((a, i) => { const x = c[0] + R[o][i] * cos(a), z = c[1] + R[o][i] * sin(a), s = max(0, q(x, z)), g = grad(x, z), k = r.s === 0 ? 2.4 : min(2.4, slope(s)) * (s > 3 ? g[2] * 0.9 : 1); const h = lod ? 1.2 : 0.8, ox = (over(x + h, z, s) - over(x - h, z, s)) / (2 * h), oz = (over(x, z + h, s) - over(x, z - h, s)) / (2 * h); push(x, z, (r.s === 0 ? rise(0) : rise(s)) + over(x, z, r.s === 0 ? 0 : s), [ox - g[0] * k, 1, oz - g[1] * k], r.s === 0 ? 1 : 0, r.s === 0 ? 0 : s); }); });
   // the wall: down to under the gutters' banks
-  for (const [y, k] of lod === 0 ? [[6.3, 2], [DEEP + 0.9, 3]] : [[DEEP + 0.9, 3]]) { ring.push(pos.length / 3); A.forEach((a, i) => { const x = c[0] + R[rows.length - 1][i] * cos(a), z = c[1] + R[rows.length - 1][i] * sin(a), g = grad(x, z); push(x, z, y - (w ? sunk : 0), [-g[0], 0.12, -g[1]], k, 0); }); }
+  for (const y of WALL[lod]) { const k = y === FOOT ? 3 : 2; ring.push(pos.length / 3); A.forEach((a, i) => { const x = c[0] + R[rows.length - 1][i] * cos(a), z = c[1] + R[rows.length - 1][i] * sin(a), g = grad(x, z); push(x, z, y + (y < FOOT ? over(x, z, 0) : 0), [-g[0], 0.12, -g[1]], k, y); }); }
   for (let j = 0; j + 1 < ring.length; j++) for (let i = 0; i < n; i++) { const b = ring[j + 1] + i, d = ring[j + 1] + (i + 1) % n; if (!j) idx.push(ring[0], d, b); else { const a = ring[j] + i, e = ring[j] + (i + 1) % n; idx.push(a, e, b, e, d, b); } } 
 }
-const cols = F => Object.fromEntries(Object.entries({ top: '#a35450', cool: '#8a4a55', lip: '#c98379', wall: '#7c3038', foot: '#3c0f18', bank: '#541420', mid: '#8e1720', base: '#6a1a22', seam: '#5c3d24' }).map(([k, v]) => [k, F.lin(v)]));
+const cols = F => Object.fromEntries(Object.entries({ top: '#a35a50', cool: '#8c4c50', lip: '#c98b7c', wall: '#8a3a38', foot: '#1c0509', deep: '#5a1519', bank: '#2c080e', base: '#4a0d14', seam: '#5c3d24' }).map(([k, v]) => [k, F.lin(v)]));
 // far from the focus things are a little darker and duller, so that the eye goes to the middle
 const lead = (x, z) => 1 - 0.3 * smooth(26, 170, hypot(x, z));
 function finish(F, o, mine) {
   const { M } = plan(), C = cols(F), m = F.mesh(new Float32Array(o.pos), Uint32Array.from(o.idx), {}), n = o.own.length; m.nrm = new Float32Array(o.nrm); m.uv = new Float32Array(2 * n); const ao = new Float32Array(n), sun = new Float32Array(n), thick = new Float32Array(n);
   F.paint(m, (p, q, i) => {
-    const w = o.own[i], [k, s, id, c, wide] = o.kind[i], x = p[0], z = p[2], tone = (1 + 0.24 * (hash(id, 21) - 0.5)) * lead(x, z), blood = M.chan(x, z).d < 2.6;
+    const w = o.own[i], [k, s, id, c, wide] = o.kind[i], x = p[0], z = p[2], plate = plan().net.cells[w][2], tone = (1 + 0.20 * (hash(plate, 21) - 0.5) + 0.22 * (hash(id, 21) - 0.5)) * lead(x, z) * (1 - 0.035 * (w ? M.lift(w, x, z) : 0)), blood = M.chan(x, z).d < 2.6;
     let col = mixc(C.top, C.cool, w ? hash(id, 22) : 0.3).map(v => v * tone), a = 1, lid = 0;
     if (k === 0) { col = mixc(col, C.lip.map(v => v * lead(x, z)), (0.08 + 0.16 * smooth(130, 25, hypot(x, z))) * smooth(3.0, 1.0, s) * smooth(0.1, 0.9, s)); a = s < 0.9 ? 0.86 : 1; lid = smooth(1.1, 3.4, s); }
-    else if (k === 1) { col = mixc(col, blood ? C.wall : C.seam, blood ? 0.45 : 0.6); a = blood ? 0.8 : 0.55; } else if (k === 2) { col = mixc(blood ? C.wall : C.seam, C.foot, 0.35); a = blood ? 0.62 : 0.4; } else { col = C.foot; a = 0.34; }
-    ao[i] = a; sun[i] = k > 1 ? 0.55 : 1; thick[i] = k === 0 ? 1 - 0.55 * smooth(3, 0.6, s) : k === 1 ? 0.5 : 0.8;
+    else if (k === 1) { col = mixc(col, blood ? C.wall : C.seam, blood ? 0.35 : 0.6); a = blood ? 0.86 : 0.55; } else if (k === 2) { const t = smooth(2, 13, s); col = mixc(blood ? C.wall : C.seam, C.deep, blood ? t : 0.6).map(v => v * lead(x, z)); a = (blood ? 0.8 : 0.4) * (1 - 0.55 * t); } else { col = C.foot; a = 0.2; }
+    ao[i] = a; sun[i] = k > 2 ? 0.05 : k > 1 ? 0.75 - 0.5 * smooth(3, 12, s) : 1; thick[i] = k === 0 ? 1 - 0.55 * smooth(3, 0.6, s) : k === 1 ? 0.5 : 0.8;
     { const an = 2 * PI * hash(id, 11), dx = (x - c[0]) / wide, dz = (z - c[1]) / wide, u = clamp(dx * cos(an) - dz * sin(an), -0.49, 0.49), v = clamp(dx * sin(an) + dz * cos(an), -0.49, 0.49), t = w ? floor(hash(id, 12) * 8) : 0; m.uv[2 * i] = ((t % 4) + 0.5 + u) / 4; m.uv[2 * i + 1] = (floor(t / 4) + 0.5 + v) / 2; }
     return { col, rough: 0.62 + 0.1 * hash(id, 24), wet: k > 1 ? 0.01 : 0.02 + 0.03 * hash(id, 25), part: 0, move: lid * (mine ? 1 : 0.35 + 0.65 * smooth(150, 30, hypot(x, z))), grain: 5, strength: 0 };
   });
   m.ao = ao; m.sun = sun; m.thick = thick; return m;
 }
 const empty = () => ({ pos: [], nrm: [], idx: [], own: [], kind: [] });
-// (what a channel cuts off a cell stands as a piece of its own: every patch of its ground, from its deepest point)
-export function pieces(w) {
-  const { net, M } = plan(), c = net.cells[w], q = inOf(w), H = 1.6, n = 22, V = new Map(), out = []; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const p = [c[0] + i * H, c[1] + j * H]; if (M.cell(...p).w !== w) continue; const d = q(...p); if (d > 0.35) V.set((j + n) * 100 + i + n, [d, p]); }
-  while (V.size) { const [k0] = V.keys(), todo = [k0]; let best = null, m = 0; while (todo.length) { const k = todo.pop(), v = V.get(k); if (!v) continue; V.delete(k); m++; if (!best || v[0] > best[0]) best = v; for (const d of [1, -1, 100, -100]) if (V.has(k + d)) todo.push(k + d); } if (best[0] > 1.7 && m > 6) out.push({ at: best[1], m }); }
-  return out.sort((a, b) => b.m - a.m).map(o => o.at);
-}
-export function cells(F) { const o = empty(); for (const [w, lod] of plan().S) if (w) pieces(w).forEach((at, k) => cellOf(w, k ? min(2, lod + 1) : lod, o, at, w + 1000 * k)); return finish(F, o, false); }
+export function cells(F) { const o = empty(); for (const [w, lod] of plan().S) if (w) cellOf(w, lod, o, plan().net.cells[w]); return finish(F, o, false); }
 export function own(F) { const o = empty(); cellOf(0, 0, o, plan().net.cells[0]); return finish(F, o, true); }
 
-// the gutters: a round bottom swept along every channel, dark at its banks, warm along the middle, where the light comes up
-// through the blood; a dark floor under it all
+// far down between the plates, a dark red floor: no more than where the gaps end. Its edge comes up to the painted ground beyond the last cells, so that nobody looks out under it; not
+// where an island's vessels go down
 export function gutters(F) {
-  const { net, S, M } = plan(), C = cols(F), pos = [], nrm = [], idx = [], col = [], ao = [], part = [], uv = [], put = (x, y, z, n, c, a, k, f, w = 0) => { pos.push(x, y, z); const l = hypot(...n) || 1; nrm.push(n[0] / l, n[1] / l, n[2] / l); col.push(c); ao.push(a); part.push(k); uv.push((f / 700) % 1, w); };
-  const X = [-1.42, -0.92, -0.45, 0, 0.45, 0.92, 1.42], Y = [4.4, 6.9, 8.15, DEEP, 8.15, 6.9, 4.4], T = [0, 0.12, 0.7, 1, 0.7, 0.12, 0], reach = [...S.keys()].map(w => net.cells[w]), near = p => reach.some(c => hypot(c[0] - p[0], c[1] - p[1]) < 56);
-  for (const l of [...net.lines, ...net.links]) {
-    // (points at even steps, wider apart farther out)
-    const P = []; let left = 0; for (let k = 0; k + 1 < l.pts.length; k++) { const a = l.pts[k], b = l.pts[k + 1], d = hypot(b[0] - a[0], b[1] - a[1]); if (d < 1e-6) continue; while (left < d) { const t = left / d, p = a.map((x, i) => x + (b[i] - x) * t), r = hypot(p[0], p[1]); P.push(p); left += r < 50 ? 6 : r < 120 ? 9 : 14; } left -= d; } P.push(l.pts[l.pts.length - 1]);
-    let last = -1; P.forEach((p, i) => { if (!near(p)) { last = -1; return; } const a = P[max(0, i - 1)], b = P[min(P.length - 1, i + 1)], d = hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [-(b[1] - a[1]) / d, (b[0] - a[0]) / d], at = pos.length / 3, h = p[2] + 0.4, g = lead(p[0], p[1]);
-      X.forEach((x, k) => { const X0 = p[0] + u[0] * h * x, Z0 = p[1] + u[1] * h * x, v = min(1.42, abs(x), max(0, 1 + M.chan(X0, Z0).d / 4.6)), i = v < 0.45 ? 0 : v < 0.92 ? 1 : 2, f = (v - [0, 0.45, 0.92][i]) / [0.45, 0.47, 0.5][i], at = A => A[3 - i] + (A[2 - i] - A[3 - i]) * f, t = at(T); put(X0, at(Y) + (l.link ? 0.7 : 0.22 * l.order), Z0, [-u[0] * Math.sign(x) * v * 0.9, 1, -u[1] * Math.sign(x) * v * 0.9], mixc(C.bank, C.mid, t).map(q => q * g), 0.42 + 0.58 * t, t ** 1.5 * g, p[3], 0.5 + 0.07 * Math.sign(x) * v); });
-      if (last >= 0) for (let k = 0; k < 6; k++) idx.push(last + k, last + k + 1, at + k, last + k + 1, at + k + 1, at + k); last = at; });
-  }
-  const LOW = DEEP + 3.5;   // (well under the gutters: its triangles are large, and where all of this lies low they would come through)
-  const flat = [], disc = (c, r, n, y, k, a, g = 0) => { const o = pos.length / 3; put(c[0], y, c[1], [0, 1, 0], k, a, g, 0); if (r > 9) flat.push(o, o + n); for (let i = 0; i < n; i++) { const t = 2 * PI * i / n; put(c[0] + (r.call ? r(t) : r) * cos(t), y, c[1] + (r.call ? r(t) : r) * sin(t), [0, 1, 0], k, a, g, 0); idx.push(o, o + 1 + (i + 1) % n, o + 1 + i); } };
-  // (its edge comes up to the painted ground beyond the last cells, so that nobody looks out under it; not where an island's vessels go down)
-  const nR = 48, isles = GROUPS().filter(g => hypot(...g.at) < 500), ring = (r, i) => put(r * cos(2 * PI * i / nR), LOW, r * sin(2 * PI * i / nR), [0, 1, 0], C.base, 0.7, 0, 0); disc([0, 0], 130, nR, LOW, C.base, 0.7);
-  // (in rings: the air over it is counted at its corners)
-  let rim = pos.length / 3 - nR; for (const r of [185, 225, 262]) { const o = pos.length / 3; for (let i = 0; i < nR; i++) { ring(r, i); idx.push(rim + i, rim + (i + 1) % nR, o + i, o + i, rim + (i + 1) % nR, o + (i + 1) % nR); } flat[1] += nR; rim = o; }
-  { const o = pos.length / 3; for (let i = 0; i < nR; i++) { const t = 2 * PI * i / nR, x = 277 * cos(t), z = 277 * sin(t), low = isles.some(g => hypot(g.at[0] - x, g.at[1] - z) < 52); put(x, low ? LOW : 0.5, z, [-cos(t) * 0.5, 1, -sin(t) * 0.5], C.bank, 0.7, 0, 0); idx.push(rim + i, rim + (i + 1) % nR, o + i, o + i, rim + (i + 1) % nR, o + (i + 1) % nR); } }
+  const C = cols(F), pos = [], nrm = [], idx = [], col = [], ao = [], part = [], uv = [], put = (x, y, z, n, c, a, k) => { pos.push(x, y, z); const l = hypot(...n) || 1; nrm.push(n[0] / l, n[1] / l, n[2] / l); col.push(c); ao.push(a); part.push(k); uv.push(0, 0); };
+  const LOW = FOOT - 1, n = 48, isles = GROUPS().filter(g => hypot(...g.at) < 500), R = [9, 22, 40, 64, 92, 130, 185, 225, 262]; put(0, LOW, 0, [0, 1, 0], C.base, 0.5, 0.3);
+  R.forEach((r, j) => { const o = 1 + j * n; for (let i = 0; i < n; i++) { const t = 2 * PI * i / n; put(r * cos(t), LOW, r * sin(t), [0, 1, 0], C.base.map(v => v * lead(r, 0)), 0.5, 0.3 * lead(r, 0)); const e = (i + 1) % n; if (!j) idx.push(0, o + e, o + i); else idx.push(o - n + i, o - n + e, o + i, o + i, o - n + e, o + e); } });
+  { const o = pos.length / 3; for (let i = 0; i < n; i++) { const t = 2 * PI * i / n, x = 277 * cos(t), z = 277 * sin(t), low = isles.some(g => hypot(g.at[0] - x, g.at[1] - z) < 52), e = (i + 1) % n; put(x, low ? LOW : 0.5, z, [-cos(t) * 0.5, 1, -sin(t) * 0.5], C.bank, 0.7, 0); idx.push(o - n + i, o - n + e, o + i, o + i, o - n + e, o + e); } }
   const m = F.mesh(new Float32Array(pos), Uint32Array.from(idx), {}); m.nrm = new Float32Array(nrm); m.uv = new Float32Array(uv);
-  F.paint(m, (p, n, i) => ({ col: col[i], rough: i >= flat[0] && i <= flat[1] ? 0.95 : 0.7, wet: i >= flat[0] && i <= flat[1] ? 0 : 0.03, part: Math.round(255 * min(1, part[i])), move: uv[2 * i + 1] ? 0.4 : 0, grain: 5, strength: 0 })); m.ao = Float32Array.from(ao); m.sun = Float32Array.from(ao, a => 0.45 + 0.5 * a); m.thick = new Float32Array(ao.length).fill(1);
+  F.paint(m, (p, q, i) => ({ col: col[i], rough: 0.95, wet: 0, part: Math.round(255 * min(1, part[i])), move: 0, grain: 5, strength: 0 })); m.ao = Float32Array.from(ao); m.sun = Float32Array.from(ao, a => 0.4 * a); m.thick = new Float32Array(ao.length).fill(1);
   // (every triangle seen from above)
   for (let t = 0; t < m.idx.length; t += 3) { const [a, b, c] = [0, 1, 2].map(k => 3 * m.idx[t + k]), s = (m.pos[b] - m.pos[a]) * (m.pos[c + 2] - m.pos[a + 2]) - (m.pos[b + 2] - m.pos[a + 2]) * (m.pos[c] - m.pos[a]); if (s > 0) { const q = m.idx[t + 1]; m.idx[t + 1] = m.idx[t + 2]; m.idx[t + 2] = q; } }
   return m;

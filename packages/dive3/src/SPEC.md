@@ -156,7 +156,7 @@ stay in `src/stubs/` for a new level's first days. `stand.js` is built in only w
 
 The one far sphere (`d3:back`, 33.3 units, `D3.mat('haze')`, drawn last) is the spine's, `diveGround()`; in AR it is not drawn, and your
 room shows through. Its colour, `d3Far`, is also what every far thing goes over into: `top` overhead to `med` at the horizon and below, lighter towards the key
-light (both in `D3_MOOD`, a row a Z). It is left out where something else closes the view all round: the lobules' light (`lob.vault`, around you, Z -2.2 to -4.32) and the walls of `sets/around.js` from there on (`notes/S6.md`, `notes/around.md`). Whoever wants another sky changes those two, never a set. three.js' stars of the shell stay hidden: the globe's set brings its own.
+light (both in `D3_MOOD`, a row a Z). It is left out where something else closes the view all round: the walls of `sets/around.js`, from Z -4.32 on; among the lobules it stands behind the other face of the cleft (`lob.roof`) (`notes/S6.md`, `notes/around.md`). Whoever wants another sky changes those two, never a set. three.js' stars of the shell stay hidden: the globe's set brings its own.
 
 ## 6. The scale (always on screen), the panel
 
