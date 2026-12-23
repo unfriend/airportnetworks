@@ -119,19 +119,32 @@ SETS.scale = function (K) {
     p(3, 0); p(3, 1); for (let i = 0; i < NP; i++) p(4, NT - i);
     MK.forEach((m, i) => p(7, m.L, i)); MK.forEach((m, i) => p(5, m.L, i)); p(6);
   }
-  // ---- the texts, one picture drawn once here: the round values, and each name over its size
-  const TW = 1024, TH = 512, PAD = 10, doc = typeof document !== 'undefined' && document.createElement ? document : null;
+  // ---- the texts, one picture: the round values, and each name over its size. Their places are found here; they are painted by set.words, a
+  // generator the load runs (else the first update does), one after the other on a small canvas and each read back at once. A browser keeps what is drawn on a canvas and paints it when
+  // the turn is over: all 52 with their soft shades in one go held a Quest 3's page up for 31 to 48 ms, in front of the loading card. Being
+  // read, a canvas that is kept in the page's own memory (willReadFrequently) paints there and then, inside the turn
+  const TW = 1024, TH = 512, PAD = 10, doc = typeof document !== 'undefined' && document.createElement ? document : null, INK = [];
   let cv = null, cx = null, x = 0, y = 0, row = 0;
-  if (doc) { cv = doc.createElement('canvas'); cv.width = TW; cv.height = TH; cx = cv.getContext('2d'); cx.textBaseline = 'alphabetic'; cx.lineJoin = 'round'; }
+  if (doc) { cv = doc.createElement('canvas'); cv.width = 512; cv.height = 74; cx = cv.getContext('2d', { willReadFrequently: true }); cx.textBaseline = 'alphabetic'; cx.lineJoin = 'round'; }
   const font = (px, w) => `${w} ${px}px B612, system-ui, sans-serif`, measure = (str, px, w) => (cx ? (cx.font = font(px, w), cx.measureText(str).width) : str.length * px * 0.55);
   // (white letters over a soft dark shade: first the shade, twice, wide and close, then the letters)
   const ink = (str, x, y, px, w, c) => { cx.font = font(px, w); cx.fillStyle = cx.shadowColor = cx.strokeStyle = '#000'; cx.lineWidth = 3; cx.globalAlpha = 0.8; cx.shadowBlur = 9; cx.strokeText(str, x, y); cx.shadowBlur = 4; cx.strokeText(str, x, y); cx.globalAlpha = 1; cx.shadowBlur = 0; cx.fillStyle = c; cx.fillText(str, x, y); };
   const cell = (w, h) => { if (x + w > TW) { x = 0; y += row; row = 0; } const r = [x, y, w, h]; x += w; row = Math.max(row, h); return r; };
-  const vals = DIVE_RULER.map((t, i) => { const w = Math.ceil(measure(t, 28, 600)) + 2 * PAD, r = cell(w, 40); if (cx) ink(t, r[0] + PAD, r[1] + 30, 28, 600, '#fff'); return { n: NT - i, r }; });
-  const names = MK.map(m => { const w = Math.ceil(Math.max(measure(m.name, 28, 600), measure(m.size, 23, 400))) + 2 * PAD, r = cell(w, 74); if (cx) { ink(m.size, r[0] + PAD, r[1] + 60, 23, 400, '#e4e4e4'); ink(m.name, r[0] + PAD, r[1] + 32, 28, 600, '#fff'); } return r; });
+  const vals = DIVE_RULER.map((t, i) => { const w = Math.ceil(measure(t, 28, 600)) + 2 * PAD, r = cell(w, 40); INK.push([r, [t, PAD, 30, 28, 600, '#fff']]); return { n: NT - i, r }; });
+  const names = MK.map(m => { const w = Math.ceil(Math.max(measure(m.name, 28, 600), measure(m.size, 23, 400))) + 2 * PAD, r = cell(w, 74); INK.push([r, [m.size, PAD, 60, 23, 400, '#e4e4e4'], [m.name, PAD, 32, 28, 600, '#fff']]); return r; });
   if (y + row > TH && typeof console !== 'undefined') console.warn('dive scale: the label texture is too small');
-  const tex = cv ? new THREE.CanvasTexture(cv) : new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);
-  tex.generateMipmaps = !!cv; tex.minFilter = cv ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; tex.needsUpdate = true; U.uMap.value = tex;
+  // (plain bytes, its last row first as a picture's are on the card: so they go there in strips, as the scenes' pictures do)
+  const pix = cv ? new Uint8Array(4 * TW * TH) : new Uint8Array([255, 255, 255, 255]), tex = new THREE.DataTexture(pix, cv ? TW : 1, cv ? TH : 1, THREE.RGBAFormat);
+  tex.generateMipmaps = !!cv; tex.minFilter = cv ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.needsUpdate = !cv; U.uMap.value = tex;
+  const words = (function* () {
+    if (!cv) return;
+    for (const [r, ...L] of INK) {
+      if (r[2] > cv.width) console.warn('dive scale: a name is wider than its canvas'); cx.clearRect(0, 0, cv.width, cv.height); for (const l of L) ink(...l);
+      const w = Math.min(r[2], cv.width), d = cx.getImageData(0, 0, w, r[3]).data; for (let j = 0; j < r[3]; j++) pix.set(d.subarray(4 * w * j, 4 * w * (j + 1)), 4 * (TW * (TH - 1 - r[1] - j) + r[0]));
+      yield;
+    }
+    tex.needsUpdate = true; cv = cx = null;
+  })();
   const text = (k, a, b, r) => P.push({ k, a, b, under: 0, asp: r[2] / 40, h: r[3] / 40, uv: [r[0] / TW, 1 - (r[1] + r[3]) / TH, (r[0] + r[2]) / TW, 1 - r[1] / TH] });
   for (const v of vals) text(8, v.n, 0, v.r);
   for (const v of vals) if (v.n >= SCALE.nBot && v.n <= NT && v.n % 3 === 0) text(9, v.n, 0, v.r);
@@ -258,10 +271,11 @@ void main() {
     return G.len / u;
   }
   return Object.assign(set, {
-    params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [], words,
     cam: { default: [0, 0, 3.5, 0, 0, 0] },
     prime: [geo, tex],
     update(S) {
+      if (!tex.version) for (const x of words);   // (nobody has painted the words yet)
       const Z = S.dz, G = SCALE.lay, long = layout(), lg = Z + Math.log10(G.len / 2);   // (2 view units are 10^Z m: the ruler spans len / 2 of that)
       // the finest divisions that show: the smallest power of ten whose steps stand at least fine[0] px apart
       const m = Math.ceil(Math.log10(SCALE.fine[0] / long) + lg - 1e-9), step = Math.pow(10, m - lg);

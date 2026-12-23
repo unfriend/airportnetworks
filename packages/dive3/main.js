@@ -2149,17 +2149,26 @@ SETS.scale=function(K){
  p(3,0);p(3,1);for(let i=0;i<NP;i++)p(4,NT-i);
  MK.forEach((m,i)=>p(7,m.L,i));MK.forEach((m,i)=>p(5,m.L,i));p(6);
  }
- const TW=1024,TH=512,PAD=10,doc=typeof document!=='undefined'&&document.createElement?document:null;
+ const TW=1024,TH=512,PAD=10,doc=typeof document!=='undefined'&&document.createElement?document:null,INK=[];
  let cv=null,cx=null,x=0,y=0,row=0;
- if(doc){cv=doc.createElement('canvas');cv.width=TW;cv.height=TH;cx=cv.getContext('2d');cx.textBaseline='alphabetic';cx.lineJoin='round';}
+ if(doc){cv=doc.createElement('canvas');cv.width=512;cv.height=74;cx=cv.getContext('2d',{willReadFrequently:true});cx.textBaseline='alphabetic';cx.lineJoin='round';}
  const font=(px,w)=>`${w} ${px}px B612, system-ui, sans-serif`,measure=(str,px,w)=>(cx?(cx.font=font(px,w),cx.measureText(str).width):str.length*px*0.55);
  const ink=(str,x,y,px,w,c)=>{cx.font=font(px,w);cx.fillStyle=cx.shadowColor=cx.strokeStyle='#000';cx.lineWidth=3;cx.globalAlpha=0.8;cx.shadowBlur=9;cx.strokeText(str,x,y);cx.shadowBlur=4;cx.strokeText(str,x,y);cx.globalAlpha=1;cx.shadowBlur=0;cx.fillStyle=c;cx.fillText(str,x,y);};
  const cell=(w,h)=>{if(x+w>TW){x=0;y+=row;row=0;}const r=[x,y,w,h];x+=w;row=Math.max(row,h);return r;};
- const vals=DIVE_RULER.map((t,i)=>{const w=Math.ceil(measure(t,28,600))+2*PAD,r=cell(w,40);if(cx)ink(t,r[0]+PAD,r[1]+30,28,600,'#fff');return{n:NT-i,r};});
- const names=MK.map(m=>{const w=Math.ceil(Math.max(measure(m.name,28,600),measure(m.size,23,400)))+2*PAD,r=cell(w,74);if(cx){ink(m.size,r[0]+PAD,r[1]+60,23,400,'#e4e4e4');ink(m.name,r[0]+PAD,r[1]+32,28,600,'#fff');}return r;});
+ const vals=DIVE_RULER.map((t,i)=>{const w=Math.ceil(measure(t,28,600))+2*PAD,r=cell(w,40);INK.push([r,[t,PAD,30,28,600,'#fff']]);return{n:NT-i,r};});
+ const names=MK.map(m=>{const w=Math.ceil(Math.max(measure(m.name,28,600),measure(m.size,23,400)))+2*PAD,r=cell(w,74);INK.push([r,[m.size,PAD,60,23,400,'#e4e4e4'],[m.name,PAD,32,28,600,'#fff']]);return r;});
  if(y+row>TH&&typeof console!=='undefined')console.warn('dive scale: the label texture is too small');
- const tex=cv?new THREE.CanvasTexture(cv):new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1,THREE.RGBAFormat);
- tex.generateMipmaps=!!cv;tex.minFilter=cv?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;tex.needsUpdate=true;U.uMap.value=tex;
+ const pix=cv?new Uint8Array(4*TW*TH):new Uint8Array([255,255,255,255]),tex=new THREE.DataTexture(pix,cv?TW:1,cv?TH:1,THREE.RGBAFormat);
+ tex.generateMipmaps=!!cv;tex.minFilter=cv?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.needsUpdate=!cv;U.uMap.value=tex;
+ const words=(function*(){
+ if(!cv)return;
+ for(const[r,...L]of INK){
+ if(r[2]>cv.width)console.warn('dive scale: a name is wider than its canvas');cx.clearRect(0,0,cv.width,cv.height);for(const l of L)ink(...l);
+ const w=Math.min(r[2],cv.width),d=cx.getImageData(0,0,w,r[3]).data;for(let j=0;j<r[3];j++)pix.set(d.subarray(4*w*j,4*w*(j+1)),4*(TW*(TH-1-r[1]-j)+r[0]));
+ yield;
+ }
+ tex.needsUpdate=true;cv=cx=null;
+ })();
  const text=(k,a,b,r)=>P.push({k,a,b,under:0,asp:r[2]/40,h:r[3]/40,uv:[r[0]/TW,1-(r[1]+r[3])/TH,(r[0]+r[2])/TW,1-r[1]/TH]});
  for(const v of vals)text(8,v.n,0,v.r);
  for(const v of vals)if(v.n>=SCALE.nBot&&v.n<=NT&&v.n%3===0)text(9,v.n,0,v.r);
@@ -2275,10 +2284,11 @@ else gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - smoothstep(-uSharp.z, uSharp.z, d
  return G.len/u;
  }
  return Object.assign(set,{
- params:{},labels:[],anchors:{focus:[0,0,0]},atlas:[],
+ params:{},labels:[],anchors:{focus:[0,0,0]},atlas:[],words,
  cam:{default:[0,0,3.5,0,0,0]},
  prime:[geo,tex],
  update(S){
+ if(!tex.version)for(const x of words);
  const Z=S.dz,G=SCALE.lay,long=layout(),lg=Z+Math.log10(G.len/2);
  const m=Math.ceil(Math.log10(SCALE.fine[0]/long)+lg-1e-9),step=Math.pow(10,m-lg);
  U.uR.value.set(G.rx,G.ry,G.len,lg);U.uL.value.set(G.lx,G.top,G.per,scaleSs(G.per/G.u,18,28));
@@ -4065,6 +4075,7 @@ function*diveMake(){
  diveIn=FORMS.load(diveFiles(DIVE.sets));if(D3.prep)D3.prep(0,true);
  GL.camera.near=0.05;GL.camera.far=50;GL.camera.updateProjectionMatrix();
  GL.stars.visible=false;
+ yield*GL.sets.scale.words;
 }
 let diveIn=null;
 function diveFetch(){
@@ -4714,7 +4725,7 @@ function frame(now,xrFrame){
  window.__frames=(window.__frames||0)+1;
 }
 //#use applyTheme LOAD
-const LOAD_REST='rest',LOAD_WAIT='wait',LOAD_MS=4,PACE={ses:null,at:-1e9,due:false,said:0,lab:'',n:0,ch:null};
+const LOAD_REST='rest',LOAD_WAIT='wait',LOAD_MS=4,PACE={ses:null,at:-1e9,due:false,said:0,still:false,n:0,ch:null};
 const loadPaced=()=>!!HOST.session&&performance.now()-PACE.at<150;
 function loadBeat(s){
  s.requestAnimationFrame(()=>{
@@ -4762,12 +4773,12 @@ function loadStep(){
 }
 function loadSay(){
  if(!HOST.progress)return;
- const S=LOAD.steps,now=performance.now(),next=S[LOAD.i],lab=next?next[0]:'',w=s=>s[3]||1;
- if(next&&loadPaced()&&now-PACE.said<250)return;
- PACE.said=now;let all=0,on=0;S.forEach((s,i)=>{all+=w(s);if(i<LOAD.i)on+=w(s);});
- HOST.progress(next?on+w(next)*Math.min(1,LOAD.part||0):all,all,lab);
+ const S=LOAD.steps,now=performance.now(),paced=loadPaced(),next=S[LOAD.i],last=paced&&LOAD.i>=S.length-1,lab=next||last?(next||S[S.length-1])[0]:'',w=s=>s[3]||1;
+ if(!last&&next&&paced&&now-PACE.said<250&&PACE.still===!!LOAD.still)return;
+ PACE.said=now;PACE.still=!!LOAD.still;let all=0,on=0;S.forEach((s,i)=>{all+=w(s);if(i<LOAD.i)on+=w(s);});
+ HOST.progress(!next?all:last?0.9999*all:on+w(next)*Math.min(1,LOAD.part||0),all,lab,PACE.still);
 }
-const SEND_MB=1e6,SEND={seen:new Set(),draw:[],sent:0,sc:null,cam:null,put:null};
+const SEND_MB=1e6,SEND={seen:new Set(),ask:[],draw:[],sent:0,sc:null,cam:null,put:null};
 const sendDone=n=>{SEND.sent+=n;if(SEND.sent<SEND_MB)return false;SEND.sent=0;return true;};
 function sendFind(s){
  const L={pairs:[],arrays:[],tex:[]},one=(v,to)=>{if(v&&!SEND.seen.has(v)){SEND.seen.add(v);to.push(v);}},geo=g=>{for(const k in g.attributes){const a=g.attributes[k];if(!SEND.seen.has(a.data||a)){SEND.seen.add(a.data||a);L.arrays.push(a);}}};
@@ -4789,19 +4800,30 @@ function sendAsk({o,m}){
  },traverseVisible(){}});
  try{r.compile(sc,GL.camera);}catch(e){}finally{sc.children=[];for(const[q,f]of hid)q.getUniforms=f;}
 }
-function*diveSend(s){
- const r=GL.renderer,L=sendFind(s),n=L.pairs.length+L.arrays.length+L.tex.length;let k=0;const on=()=>{LOAD.part=++k/n;};
- for(const p of L.pairs){
+function*sendAsks(L,on){
+ const r=GL.renderer,n=()=>(r.info.programs?r.info.programs.length:0);
+ for(const p of L){
  if(loadPaced()&&DIVE_TURN.end-performance.now()<LOAD_MS-1)yield LOAD_REST;
- const q=r.info.programs?r.info.programs.length:0;sendAsk(p);SEND.draw.push(p);on();
- yield r.info.programs&&r.info.programs.length>q?LOAD_REST:true;
+ const q=n();sendAsk(p);SEND.draw.push(p);on();yield n()>q?LOAD_REST:true;
  }
+}
+function*diveSend(s){
+ const L=sendFind(s),ask=HOST.session?[]:L.pairs,n=ask.length+L.arrays.length+L.tex.length;let k=0;const on=()=>{LOAD.part=++k/n;};
+ if(HOST.session)SEND.ask.push(...L.pairs);
+ yield*sendAsks(ask,on);
  const h=SEND.put=SEND.put||Object.assign(new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({visible:false})),{frustumCulled:false}),g=h.geometry;
  let b=0;const go=()=>{sendDraw(h);for(const x of Object.keys(g.attributes))g.deleteAttribute(x);b=0;};
  for(const a of L.arrays){const z=(a.data||a).array.byteLength;if(b&&b+z>SEND_MB){go();yield LOAD_REST;}g.setAttribute(b?'a'+k:'position',a);b+=z;on();}
  if(b){const z=b;go();yield sendDone(z)?LOAD_REST:true;}
  for(const t of L.tex){yield*sendPicture(t);on();}
  s.primed=true;
+}
+function*diveAsk(){
+ const L=SEND.ask.splice(0);let k=0;if(!L.length)return;
+ LOAD.still=true;yield LOAD_REST;
+ yield*sendAsks(L,()=>{LOAD.part=++k/L.length;});
+ for(let i=0;i<6;i++)yield LOAD_REST;
+ LOAD.still=false;
 }
 function sendDraw(o){
  const r=GL.renderer,sc=SEND.sc=SEND.sc||new THREE.Scene(),rt=SEND.rt=SEND.rt||new THREE.WebGLRenderTarget(4,4,{samples:HOST.session?4:0}),was=r.getRenderTarget(),xr=r.xr.enabled,ar=r.autoClear;
@@ -4813,7 +4835,8 @@ function*sendPicture(t){
  const r=GL.renderer,im=t.image,d=im.data,deep=t.isDataArrayTexture?im.depth:1,red=t.format===THREE.RedFormat,B=red?1:4,bytes=im.width*im.height*B;
  if(!d||!t.source||!r.capabilities.isWebGL2||!r.state.pixelStorei||!red&&t.format!==THREE.RGBAFormat||t.type!==THREE.UnsignedByteType||t.flipY||t.premultiplyAlpha){r.initTexture(t);yield sendDone(bytes*deep)?LOAD_REST:true;return;}
  const gl=r.getContext(),S=r.state,F=red?gl.RED:gl.RGBA,T=deep>1||t.isDataArrayTexture?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D,rows=Math.max(1,Math.min(im.height,Math.floor(SEND_MB/4/(im.width*B))));
- t.source.dataReady=false;try{r.initTexture(t);}finally{t.source.dataReady=true;}
+ const small=t.generateMipmaps,had=t.mipmaps;if(small){t.mipmaps=[];for(let w=im.width,h=im.height;;w=Math.max(1,w>>1),h=Math.max(1,h>>1)){t.mipmaps.push({width:w,height:h});if(w*h===1)break;}t.generateMipmaps=false;}
+ t.source.dataReady=false;try{r.initTexture(t);}finally{t.source.dataReady=true;t.mipmaps=had;t.generateMipmaps=small;}
  const x=r.properties.get(t).__webglTexture;yield LOAD_REST;
  for(let z=0;z<deep;z++)for(let y=0;y<im.height;y+=rows){
  const n=Math.min(rows,im.height-y),part=d.subarray(B*im.width*(y+im.height*z),B*im.width*(y+n+im.height*z));
@@ -4829,7 +4852,11 @@ function*diveFirst(){
  const ready=p=>{const q=r.properties.get(p.m).currentProgram;return!q||!q.isReady||q.isReady();};
  let i=SEND.draw.findIndex(ready);if(i<0){if(performance.now()-t0<8000){yield LOAD_WAIT;continue;}i=0;}
  const{o,m}=SEND.draw.splice(i,1)[0],g=o.geometry,q=r.properties.get(m).currentProgram,fresh=!!q&&!seen.has(q);if(q)seen.add(q);
- if(fresh&&q.getUniforms){try{q.getUniforms();}catch(e){}yield LOAD_REST;}
+ if(fresh&&q.getUniforms){
+ const D=r.debug,was=D.checkShaderErrors,gl=r.getContext();
+ try{if(loadPaced()&&q.program&&gl.getProgramParameter(q.program,gl.LINK_STATUS))D.checkShaderErrors=false;q.getUniforms();}catch(e){}finally{D.checkShaderErrors=was;}
+ yield LOAD_REST;
+ }
  const K=o.isPoints?THREE.Points:o.isLineSegments?THREE.LineSegments:o.isLine?THREE.Line:o.isSprite?THREE.Sprite:THREE.Mesh,st=K===THREE.Sprite?new K(m):new K(g,m),a=g.drawRange.start,b=g.drawRange.count,c=g.instanceCount;
  st.frustumCulled=false;if(g.isInstancedBufferGeometry)g.instanceCount=1;g.setDrawRange(0,96);
  try{sendDraw(st);}catch(e){console.warn('dive3: not drawn ahead',e);}finally{g.setDrawRange(a,b);if(g.isInstancedBufferGeometry)g.instanceCount=c;}
@@ -4867,7 +4894,7 @@ function init(){
  const S=LOAD.steps,n=SET_ORDER.length;
  S.push(['Setting up the scene',function*(){buildScene($('#gl'));yield LOAD_REST;},true],['Setting up the scene',diveMake,true],
  ['Fetching the models',diveFetch,true,40],['Fetching the models',diveGround,true]);
- SET_ORDER.forEach((k,i)=>{const l=`Building the scenes: ${i+1} of ${n}`;S.push([l,()=>buildSet(k),true,6],[l,()=>diveSend(GL.sets[k]),true,4]);});
+ SET_ORDER.forEach((k,i)=>{const l=`Building the scenes: ${i+1} of ${n}`;S.push([l,()=>buildSet(k),true,6],[l,()=>diveSend(GL.sets[k]),true,3]);});
  S.push(['Putting the scenes together',sceneJoin,true],['Putting the scenes together',()=>diveSend({group:DIVE.bg}),true],
  ['Setting up the camera',()=>!!(LENS.warm&&!GL.renderer.xr.isPresenting&&LENS.warm(GL.renderer)),true],
  ['Writing the story',()=>{
@@ -4885,9 +4912,10 @@ function init(){
  ['Making the headset panels',()=>{audioInit();xrSetup();btnHold();}],
  ['Making the headset panels',()=>xrWarm()],
  ['Making the headset panels',()=>diveSend(diveKinds()),true],
+ ['Preparing the graphics',diveAsk,true,10],
  ['Sending the scenes to the card',diveFirst,true,20],
  ['Making the headset panels',divePanels,true,2],['Making the headset panels',diveOnce,true],
- ['Making the headset panels',()=>{LOAD.done=true;btnHold(true);initEnd();}]);
+ ['Making the headset panels',function*(){yield LOAD_REST;LOAD.done=true;btnHold(true);initEnd();}]);
  loadSay();
  if(HOST.session)loadNext();else loadStep();
 }

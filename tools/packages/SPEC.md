@@ -70,6 +70,9 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
   refused as a story too new for the app. Give it `needs` too: the shell release whose `engine.js` its text was built
   against (the number in `sw.js`'s `VERSION` at its build; `new.mjs` writes the build's floor, `needsFloor` in `tools/engine/story.mjs`, which has grown with every shared part since: 351 for the cell parts, 352 for the protein parts; never below 276), so an older shell, which cannot
   put it together or would put it together with older parts, shows its card as needing a newer app. The scan copies it into the index; `check.mjs` refuses another value.
+- `aside` (optional, `true` only, 23 December 2026; only with `engine`): the program put together runs from an address the service
+  worker answers instead of a Blob, so that the browser compiles it off the main thread (`HOST.loadAside`, "The shell"
+  below). For a big program whose first opening must keep a headset's frames; an older shell ignores it.
 
 ## Miniatures (v190)
 
@@ -163,7 +166,8 @@ Experiments set. `version.json` lists no package.
   never loaded: its card says *Needs a newer version of the app*.
 - A package whose index entry has `engine` is put together when it opens (`HOST.loadLate`): its `main.js` fetched as text,
   `engine.js` loaded, the program put together by `HOST.engine.assemble` and run from a Blob URL ("Put together when it
-  opens" below).
+  opens" below). With `aside` too, and a service worker in charge: from `packages/<key>/aside.js?v=<fp>&n=<time>-<random>`, an address no
+  server has (`check.mjs` refuses a file of that name there), put into the packages' cache for the moment (`HOST.loadAside`); from the Blob where that cannot be.
 - `HOST.pkgUrl(key, path)` gives `packages/<key>/<path>?v=<the file's fp>` (plain `packages/<key>/<path>` for a file not in
   `files`): a package loads its data, models and narration through it (`HOST.audio.narration` takes that address).
 - The Stories screen (page and headset) shows a package's card like a story's: on the page with `icon.png` or the plain
@@ -320,7 +324,7 @@ The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a
 | `HOST.panels` | every story | The panels setting, per story (index part 18). panels.get(key): 'shown', 'controls' or 'hidden' (in a shared room, the station's); panels.sig(key): the same, for a story's redraw signature. Read only. |
 | `HOST.picking` | every story | True while the page's Stories screen is open (a getter). Read only. |
 | `HOST.pkgUrl` | every story | pkgUrl(key, file): the address of a package's file, packages/<key>/<file>?v=<its fingerprint> (plain without one). A story loads its data, models and narration through it. |
-| `HOST.progress` | every story | progress(done, total, label): the loading card's bar and line (HOST.loading.progress). Called between a story's load steps. |
+| `HOST.progress` | every story | progress(done, total, label, still): the loading card's bar and line, and whether the card stands still in a headset (HOST.loading.progress). Called between a story's load steps. |
 | `HOST.register` | every story | register(key, fn): a package's main.js hands the shell its factory, fn(HOST), which returns the story's members (tools/packages/SPEC.md, "What a story returns"). Called once, as the file runs. |
 | `HOST.room` | every story | The shared room's alignment and stations as a story's headset code needs them (shared.js part 15). The members below are a story's; any other member is the shell's. |
 | `HOST.room.aligned` | only robots | aligned: true once this headset is lined up with the shared room. |

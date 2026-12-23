@@ -18,6 +18,8 @@
 //   warnings"); a main.js built whole (the kit in it) not read, a note said;
 // - check.mjs on a made-up package sharing its state: refused with no COLLAB_V, passed with one; one named as a story at
 //   version 0 (STATE_V0) with a COLLAB_V: its entry said stale (the small faults, plan row MR, row 6);
+// - check.mjs on a made-up package with a file aside.js: refused where its story.json says aside (the shell runs its program
+//   from that address), passed where it does not;
 // - (HOST's groups, the modularity and code review's row 8) check.mjs on a made-up package's own sources: a shell name, a
 //   tools member, another story's only name and a name in no group refused with their lines; the story group and an only
 //   name in the story its list names passed;
@@ -215,6 +217,18 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   fs.writeFileSync(path.join(pkg, 'main.js'), shared(true));
   r = run();
   ok(r.code === 0 && !/COLLAB_V/.test(r.out), 'check.mjs: with const COLLAB_V = 1 it passes', r.out);
+  // (23 December 2026) a story whose program runs aside: the shell's address for it, aside.js, is no file of the package's
+  const sjA = path.join(pkg, 'story.json'), wasA = fs.readFileSync(sjA, 'utf8');
+  fs.writeFileSync(path.join(pkg, 'aside.js'), '// a file of its own\n');
+  r = run();
+  ok(r.code === 0, 'check.mjs: a file aside.js in a story that does not say aside passes', r.out);
+  fs.writeFileSync(sjA, JSON.stringify({ ...JSON.parse(wasA), aside: true }, null, 2));
+  r = run();
+  ok(r.code === 1 && /^FAIL \S*lintx\/aside\.js: the name is the shell's/m.test(r.out), 'check.mjs: a file aside.js in a story that says aside fails', r.out);
+  fs.renameSync(path.join(pkg, 'aside.js'), path.join(pkg, 'beside.js'));
+  r = run();
+  ok(!/aside\.js/.test(r.out), 'check.mjs: called something else, nothing said', r.out);
+  fs.writeFileSync(sjA, wasA);
   const flock = path.join(TMP, 'flock');
   fs.mkdirSync(flock);
   for (const f of ['story.json', 'README.md']) fs.copyFileSync(path.join(pkg, f), path.join(flock, f));
