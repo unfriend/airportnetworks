@@ -6,6 +6,7 @@
 //   (1). The same sum stands in sets/lobule.js.
 // Lattice beyond PL's 13 mm: the liver's picture has the same one (models/organs.mjs, comb), so the pattern under the capsule and
 // the cut face agree. Illustrative: every place (notes/S6.md).
+import { trees, offTree } from './tissue-tree.mjs';
 import { PL } from '../sets/places.js';
 import { FOCUS_X, planOf, net, cellOf, rng, curve } from './lobules.mjs';
 const { hypot, abs, min, max, floor, PI, sqrt, atan2, cos, sin } = Math;
@@ -25,54 +26,24 @@ export const field = once(() => {
     let v = null; for (let a = -1; a < 2 && !v; a++) for (let b = -1; b < 2 && !v; b++) for (const k of K.get(kk(p[0] + 300 * a, p[1] + 300 * b)) || []) if (lens(k.at, p) < 30) v = k.v;
     const u = r(), w = r(), t = r() * 2 * PI; if (!v) v = u < 0.27 ? { kind: 'bare', scale: 0, two: 0, turn: t } : { kind: u > 0.89 ? 'large' : 'plain', scale: u > 0.89 ? 1.3 : 0.7 + 0.45 * w, two: w < 0.33 ? 1 + (u > 0.5) : 0, turn: t };
     corners.push({ at: p, kind: v.kind, scale: v.scale, two: v.two, turn: v.turn, near: !!v.near }); key.set(id, corners.length - 1); return corners.length - 1; };
-  const reach = 28700, veins = PL.lob.veins.map(v => v.path.map(q => [q[0] * 1e6, q[1] * 1e6, q[2] * 1e6]));
-  // (beyond PL's a few more wide veins, straight-ish, between lobules; those near enough to be seen as such are drawn out below)
-  { const q = rng(41); for (let k = 0; k < 26; k++) { const a = q() * 2 * PI, d = 15500 + 11500 * sqrt(q()), c = [d * cos(a), d * sin(a)], t = q() * PI, l = 900 + 900 * q(), w = 190 + 170 * q(), b = 300 * (q() - 0.5); if (veins.some(v => lens(v[v.length >> 1], c) < 3800)) continue; veins.push(Array.from({ length: 13 }, (_, i) => { const u = i / 6 - 1, e = b * (1 - u * u); return [c[0] + cos(t) * l * u - sin(t) * e, c[1] + sin(t) * l * u + cos(t) * e, w * (0.35 + 0.65 * sqrt(1 - u * u * 0.94))]; })); } }
-  const list = [];
+  const reach = 28700;
+  const list = [], moved = new Map();   // (moved: a ninth corner goes onto the side that is left there, for its other two lobules too)
   for (let i = 0; i < S.length; i++) if (hypot(...S[i]) < reach) list.push(i);
   const lob = list.map(i => {
-    const m = S[i], q = cellOf(S, i, 3600).map(p => ({ p: [p[0], p[1]], c: cornerAt([p[0], p[1]]) })), cut = [];   // (cut: what goes with a ninth corner, a sliver the floor fills)
+    const m = S[i], q = cellOf(S, i, 3600).map(p => ({ p: [p[0], p[1]], c: cornerAt([p[0], p[1]]) }));
     // (a corner too many: the one that takes the least away, one without an island first; else its island goes, so that none is left half covered)
-    while (q.length > SIDES) { const n = q.length, by = q.map((v, k) => { const a = q[(k + n - 1) % n].p, c = q[(k + 1) % n].p, o = corners[v.c]; return { k, w: abs((v.p[0] - a[0]) * (c[1] - a[1]) - (v.p[1] - a[1]) * (c[0] - a[0])) * (o.near ? 1e6 : o.scale ? 40 : 1) }; }).sort((a, b) => a.w - b.w)[0], k = by.k; Object.assign(corners[q[k].c], { kind: 'bare', scale: 0, two: 0 }); cut.push([q[(k + n - 1) % n].p, q[k].p, q[(k + 1) % n].p].map(p => p.slice())); q.splice(k, 1); }
+    while (q.length > SIDES) { const n = q.length, by = q.map((v, k) => { const a = q[(k + n - 1) % n].p, c = q[(k + 1) % n].p, o = corners[v.c]; return { k, w: abs((v.p[0] - a[0]) * (c[1] - a[1]) - (v.p[1] - a[1]) * (c[0] - a[0])) * (o.near ? 1e6 : o.scale ? 40 : 1) }; }).sort((a, b) => a.w - b.w)[0], k = by.k; Object.assign(corners[q[k].c], { kind: 'bare', scale: 0, two: 0 }); { const a = q[(k + n - 1) % n].p, b = q[(k + 1) % n].p, o = q[k].p, u = [b[0] - a[0], b[1] - a[1]], t = clamp(((o[0] - a[0]) * u[0] + (o[1] - a[1]) * u[1]) / (u[0] * u[0] + u[1] * u[1])); moved.set(q[k].c, [a[0] + u[0] * t, a[1] + u[1] * t]); } q.splice(k, 1); }
     while (q.length < SIDES) { let b = 0, l = 0; q.forEach((p, k) => { const d = lens(p.p, q[(k + 1) % q.length].p); if (d > l) { l = d; b = k; } }); const a = q[b].p, c = q[(b + 1) % q.length].p; q.splice(b + 1, 0, { p: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], c: -1 }); }
     { const a = q.reduce((s, v, k) => { const w = q[(k + 1) % SIDES]; return s + v.p[0] * w.p[1] - w.p[0] * v.p[1]; }, 0); if (a < 0) q.reverse(); }
     const h = rng(i * 7919 + 3), own = i === 0;
-    return { i, m, cut, out: q.map(v => v.p.slice()), at: q.map(v => v.c), pale: null, vein: own ? 1 : 0.62 + 0.5 * h(), turn: own ? 0 : h(), flip: own ? 1 : h() < 0.5 ? -1 : 1, tone: h(), drop: own ? 0 : h(), kind: own ? -1 : floor(3 * h()) };
+    return { i, m, out: q.map(v => v.p.slice()), at: q.map(v => v.c), pale: null, vein: own ? 1 : 0.62 + 0.5 * h(), turn: own ? 0 : h(), flip: own ? 1 : h() < 0.5 ? -1 : 1, tone: h(), drop: own ? 0 : h(), kind: own ? -1 : floor(3 * h()) };
   });
+  for (const L of lob) L.at.forEach((c, k) => { if (c >= 0 && moved.has(c)) L.out[k] = moved.get(c).slice(); });
   for (const L of lob) L.pale = L.at.map(c => (c >= 0 && corners[c].scale ? clamp(corners[c].scale / 1.3, 0, 1) : 0));
-  // the wide veins: each drawn out along the borders between the lobules, four corners on either way, so that it runs on
-  // for some millimetres between them, never near our own lobule
-  { const next = corners.map(() => []); for (const L of lob) { const C = L.at.filter(c => c >= 0); C.forEach((a, k) => { const b = C[(k + 1) % C.length]; if (!next[a].includes(b)) next[a].push(b); if (!next[b].includes(a)) next[b].push(a); }); }
-    const q = rng(91), taken = new Set();
-    veins.forEach((v, n) => {
-      const m = v[v.length >> 1], w = m[2] * 0.72; if (hypot(...m) > 21000) return; let i = 0; corners.forEach((c, j) => { if (lens(c.at, m) < lens(corners[i].at, m)) i = j; });
-      const e = [v[v.length - 1][0] - v[0][0], v[v.length - 1][1] - v[0][1]], el = hypot(...e), dir = [e[0] / el, e[1] / el], walk = s => { const W = []; let k = i, d = dir.map(x => x * s); for (let g = 0; g < 5; g++) { const o = next[k].filter(j => !W.includes(j) && j !== i && !taken.has(j) && hypot(...corners[j].at) > 1900).map(j => { const u = [corners[j].at[0] - corners[k].at[0], corners[j].at[1] - corners[k].at[1]], l = hypot(...u); return { j, u: u.map(x => x / l), q: (u[0] * d[0] + u[1] * d[1]) / l }; }).sort((a, b) => b.q - a.q)[0]; if (!o || o.q < 0.15) break; W.push(o.j); d = d.map((x, c) => 0.6 * x + 0.4 * o.u[c]); k = o.j; if (g > 2 && q() < 0.3) break; } return W; };
-      const A = walk(-1), B = walk(1), W = [...A.reverse(), i, ...B]; if (W.length < 4) return; W.forEach(c => { taken.add(c); next[c].forEach(x => taken.add(x)); });
-      // (rounded: a vein does not turn at every corner)
-      let P = W.map(c => corners[c].at.slice()); P = P.map((p, k) => (k && k + 1 < P.length ? p.map((x, c) => 0.62 * x + 0.19 * (P[k - 1][c] + P[k + 1][c])) : p));
-      let C = curve(P, 6); for (let g = 0; g < 5; g++) C = C.map((p, k) => (k && k + 1 < C.length ? p.map((x, c) => 0.5 * x + 0.25 * (C[k - 1][c] + C[k + 1][c])) : p)); const f = q() < 0.5; veins[n] = C.map((p, k) => { const u = k / (C.length - 1); return [p[0], p[1], w * (0.42 + 0.58 * smooth(0, 0.8, f ? u : 1 - u)) * (0.55 + 0.45 * sqrt(max(0, sin(PI * (0.04 + 0.92 * u)))))]; }); veins[n].long = true;
-    }); for (let k = veins.length - 1; k >= 0; k--) if (!veins[k].long) veins.splice(k, 1); }
-  // the wide veins push the outlines back: a gap for their beds, wider than the bed by its lip
-  const off = (v, p) => { let d = 1e9, e = null; for (let k = 0; k + 1 < v.length; k++) { const a = v[k], b = v[k + 1], x = b[0] - a[0], z = b[1] - a[1], t = clamp(((p[0] - a[0]) * x + (p[1] - a[1]) * z) / (x * x + z * z)), c = [a[0] + x * t, a[1] + z * t], q = lens(p, c) - (a[2] + (b[2] - a[2]) * t) - 34; if (q < d) { d = q; e = c; } } return [d, e]; };
-  for (const L of lob) if (L.i) for (const v of veins) {
-    if (lens(v[v.length >> 1], L.m) > 4800) continue; L.first = L.first || L.out.map(p => p.slice());
-    // (each side looked at along its way, its two ends moved until none of it lies over the bed)
-    for (let g = 0; g < 14; g++) { let most = 0; const add = L.out.map(() => [0, 0, 0]);
-      L.out.forEach((p, k) => { const q = L.out[(k + 1) % SIDES]; for (let s = 0; s < 5; s++) { const t = s / 5, x = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], [d, e] = off(v, x); if (d >= 0) continue; most = max(most, -d); const u = [L.m[0] - e[0], L.m[1] - e[1]], l = hypot(...u); for (const [i, w] of [[k, 1 - t], [(k + 1) % SIDES, t]]) if (w > 0.15 && -d > add[i][2]) add[i] = [u[0] / l * -d, u[1] / l * -d, -d]; } });
-      if (most < 4) break; L.out.forEach((p, k) => { p[0] += 0.8 * add[k][0]; p[1] += 0.8 * add[k][1]; }); }
-  }
-  // (and back out again where there is room, one corner at a time, so that the gap beside a bed stays narrow)
-  for (const L of lob) if (L.first) { const V = veins.filter(v => lens(v[v.length >> 1], L.m) < 4800); if (!V.length) continue; const first = L.first, free = (a, b) => { for (let s = 0; s <= 8; s++) { const x = [a[0] + (b[0] - a[0]) * s / 8, a[1] + (b[1] - a[1]) * s / 8]; if (V.some(v => off(v, x)[0] < -3)) return false; } return true; };
-    for (let g = 0; g < 3; g++) L.out.forEach((p, k) => { const o = first[k], a = L.out[(k + 7) % SIDES], b = L.out[(k + 1) % SIDES]; if (lens(o, p) < 2) return; for (const f of [1, 0.7, 0.45, 0.25, 0.12]) { const q = [p[0] + (o[0] - p[0]) * f, p[1] + (o[1] - p[1]) * f]; if (free(a, q) && free(q, b)) { p[0] = q[0]; p[1] = q[1]; break; } } }); }
-  // (a middle that now lies by the bed's lip moves to where it has the most room, if every corner can still be seen from it)
-  { const room = (L, x) => { let d = 1e9; L.out.forEach((p, i) => { const q = L.out[(i + 1) % SIDES], u = [q[0] - p[0], q[1] - p[1]], l = hypot(...u) || 1; d = min(d, l < 8 ? 1e9 : (u[0] * (x[1] - p[1]) - u[1] * (x[0] - p[0])) / l); }); return d; };
-    for (const L of lob) if (L.first && !SRC.includes(L.i) && room(L, L.m) < 150) { const x = L.out.map(p => p[0]), z = L.out.map(p => p[1]), a = [min(...x), min(...z)], b = [max(...x), max(...z)]; let best = max(40, room(L, L.m)), m = null; for (let i = 1; i < 24; i++) for (let j = 1; j < 24; j++) { const p = [a[0] + (b[0] - a[0]) * i / 24, a[1] + (b[1] - a[1]) * j / 24], d = room(L, p); if (d > best) { best = d; m = p; } } if (m) L.m = m; } }
-  const lost = [];   // (a sliver left between two veins or a middle under one: that lobule is not there)
-  for (let k = lob.length - 1; k > 0; k--) { const L = lob[k], a = L.out.reduce((s, p, i) => { const q = L.out[(i + 1) % SIDES]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2, r = min(...L.out.map(p => lens(p, L.m))); if (a < 7e4 || r < 80) lost.push(...lob.splice(k, 1)); }
   // which of the three patterns each wears, turned by which corner and whether mirrored: the one that is stretched the least
   { const shape = L => L.out.map((p, k) => { const q = L.out[(k + 1) % SIDES], a = [p[0] - L.m[0], p[1] - L.m[1]], b = [q[0] - L.m[0], q[1] - L.m[1]], l = hypot(...a), m = hypot(...b); const e = [b[0] - a[0], b[1] - a[1]], n = hypot(...e) || 1, at = (p, s) => Math.acos(clamp(-s * (p[0] * e[0] + p[1] * e[1]) / (hypot(...p) * n), -1, 1)); return { w: Math.log(max(0.05, abs(atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])))), l: Math.log(max(60, l)), m: Math.log(max(60, m)), s: at(a, 1), e: at(b, -1) }; }), src = SRC.map(i => shape(lob.find(q => q.i === i)));
     for (const L of lob) if (L.i) { const A = shape(L); let best = 1e9; src.forEach((B, kind) => { for (const flip of [1, -1]) for (let t = 0; t < SIDES; t++) { let c = 0; for (let k = 0; k < SIDES; k++) { const j = flip > 0 ? (k + t) % SIDES : (((-k - 1 + t) % SIDES) + SIDES) % SIDES, o = B[j], d = A[k].w - o.w, e = A[k].l - (flip > 0 ? o.l : o.m), f = A[k].s - (flip > 0 ? o.s : o.e), g = A[k].e - (flip > 0 ? o.e : o.s); c += 0.5 * d * d + 0.6 * e * e + 1.2 * (f * f + g * g); } c *= 1 + 0.25 * sin(L.i * 7.1 + 13 * kind + 5 * t + flip) ** 2; if (c < best) { best = c; L.kind = kind; L.flip = flip; L.turn = t / SIDES; } } }); } }
-  return { S, lob, corners, veins, lost };
+  return { S, lob, corners };
 });
 
 // ---- (a, v) and back ---------------------------------------------------------------------------------------------------
@@ -173,8 +144,8 @@ export const borderHalf = (a, own) => own ? -3 : 3.5 - 8 * smooth(0.25, 0.7, 0.5
 // the corners with a group of vessels: [{ at, c (the corner's number), s (the size, 1: a tenth of a millimetre), turn, st (how far drawn out one way),
 // kind (which of the four sets of vessels) }]. Such an island has three arms, along the borders that meet there
 export const GROUPS = once(() => {
-  const { corners, veins, lob } = field(), ways = new Map(); for (const L of lob) L.at.forEach((c, k) => { if (c < 0 || !corners[c].scale) return; const l = ways.get(c) || []; ways.set(c, l); for (const o of [1, 7]) { const q = L.out[(k + o) % SIDES], p = L.out[k]; l.push(atan2(q[1] - p[1], q[0] - p[0])); } });
-  return corners.map((c, i) => ({ ...c, c: i })).filter(c => c.scale && hypot(...c.at) < 7600 && ways.has(c.c) && !veins.some(v => v.some(q => hypot(q[0] - c.at[0], q[1] - c.at[1]) < q[2] + 190))).map((c, k) => {
+  const { corners, lob } = field(), ends = new Set(trees().flatMap(t => t.ends)), ways = new Map(); for (const L of lob) L.at.forEach((c, k) => { if (c < 0 || !corners[c].scale) return; const l = ways.get(c) || []; ways.set(c, l); for (const o of [1, 7]) { const q = L.out[(k + o) % SIDES], p = L.out[k]; l.push(atan2(q[1] - p[1], q[0] - p[0])); } });
+  return corners.map((c, i) => ({ ...c, c: i })).filter(c => c.scale && hypot(...c.at) < 7600 && ways.has(c.c) && (ends.has(c.c) || offTree(...c.at) > 70)).map((c, k) => {
     const h = q => { const s = sin(k * 12.9 + q * 78.2) * 43758.5; return s - floor(s); }, w = ways.get(c.c), a = atan2(w.reduce((s, q) => s + sin(3 * q), 0), w.reduce((s, q) => s + cos(3 * q), 0)) / 3;
     return { at: c.at, c: c.c, s: c.near ? 0.8 : 0.52 + 0.4 * (c.scale - 0.7) / 0.45 * (0.6 + 0.4 * h(3)) + (c.kind === 'large' ? 0.3 : 0), turn: -a + 2.0944 * floor(3 * h(4)), st: 1 + 0.16 * (h(1) - 0.5) * 2, kind: c.near ? [0, 3, 2, 1][k % 4] : c.two ? 1 + ((c.two + k) % 3) : floor(4 * h(5)) };
   });

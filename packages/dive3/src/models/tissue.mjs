@@ -2,14 +2,16 @@
 // 3.15). One unit is a tenth of a millimetre; places are [x, depth under the plane, z] from the focus (a 'ride' mesh).
 //   lob.tile    one lobule, unrolled: x the way round (0 to 8), z from the vein's middle to the border. sets/lobule.js bends it into
 //               each lobule's own outline, so no two are alike; lob.field are its copies, lob.sides their outlines (numbers, no copies)
-//   lob.floor   the beds of the wide veins and the floor under the ground; lob.group  the island of vessels at a corner, lob.groups
+//   lob.vessels the larger vessels, cut along; lob.mouths  the ground that is missing there; lob.floor  a floor under it all
+//   lob.group   the island of vessels at a corner, lob.groups their places
 //   lob.port    the picture such an island wears, four in one
+//   lob.skin    the colours of the liver's skin over them; lob.vault  the tissue over you, out of focus
 //   lob.plan, lob.slope   pictures of cells and channels: of our own lobule and of the three the others wear
 // The plan and its sums: tissue-plan.mjs; the pictures: tissue-map.mjs. Sources and what is illustrative: notes/S6.md.
 import { PL } from '../sets/places.js';
 import { field, GROUPS, V0, SIDES } from './tissue-plan.mjs';
-import { maps, BOX } from './tissue-map.mjs';
-import { floor, group, port, TUBES } from './tissue-parts.mjs';
+import { maps, vault, BOX } from './tissue-map.mjs';
+import { floor, skin, vessels, group, port, TUBES } from './tissue-parts.mjs';
 export const UM = 0.01;   // units a thousandth of a millimetre
 const { hypot, min, max, log10 } = Math;
 
@@ -38,7 +40,7 @@ export default {
         const { lob } = field(), G = GROUPS(), isle = new Map(G.map(g => [g.c, g.s / 1.6])), mesh = [tile(F, [0, 0.062, 0.084, 0.1, 0.112, 0.123, 0.14, 0.2, 0.42, 0.68, 0.84, 0.93, 1], 32), tile(F, [0, 0.085, 0.104, 0.12, 0.38, 0.7, 0.87, 1], 16), tile(F, [0, 0.092, 0.119, 0.3, 0.5, 0.72, 1], 8, 1), tile(F, [0, 0.62, 1], 8, 2), tile(F, [0, 1], 8, 2)];
         // each copy: its middle; turn and flip of the pattern, how deep it sits, its vein; tone. It comes once the plane has cut the dome
         // there, and goes past the haze
-        const win = L => { const r = hypot(...L.m); return [min(-1.5, cutZ(max(0, r - 620)) + 0.01), r < 1500 ? -4.6 : min(zAt(r, 33), -2.4)]; };
+        const win = L => { const r = hypot(...L.m); return [min(-1.5, cutZ(max(0, r - 1700)) + 0.01), r < 1500 ? -4.6 : min(zAt(r, 33), -2.4)]; };
         const keep = lob.filter(L => { const w = win(L); return w[0] > w[1] + 0.05; }), items = [], sides = [];
         keep.forEach((L, k) => { L.row = k; });
         for (const L of keep) items.push({ p: [L.m[0] * UM, L.row, L.m[1] * UM], q: [L.turn, L.flip, L.drop, L.vein / 2], tint: [L.tone, 0.5, 0.5], ao: (2 + L.kind) / 5, win: win(L) });
@@ -47,14 +49,29 @@ export default {
         const at = (L, k) => { const c = L.at[k]; return (c >= 0 && isle.get(c)) || 0; };
         for (const L of keep) for (let k = 0; k < SIDES; k += 2) { const o = [L.out[k], L.out[k + 1]].flatMap(p => [(p[0] - L.m[0]) / 1200, (p[1] - L.m[1]) / 1200]); sides.push({ p: [L.row, k, 0], q: o, tint: [at(L, k) ** 2, at(L, k + 1) ** 2, 0], win: [9, -9 + 1e-6 * sides.length] }); }
         const { plan, slope } = maps(F);
-        return { mesh, morph: false, crowds: { 'lob.field': crowd, 'lob.sides': F.crowd(sides, { of: 'lob.tile', leave: e => e.win }) }, maps: { 'lob.plan': { col: plan, q: 0.9 }, 'lob.slope': { col: slope, q: 0.86 } }, anchors: { lob: { V0, vein: 65, all: lob.length, x: BOX[0], z: BOX[1], w: BOX[2] } } };
+        return { mesh, morph: false, crowds: { 'lob.field': crowd, 'lob.sides': F.crowd(sides, { of: 'lob.tile', leave: e => e.win }) }, maps: { 'lob.plan': { col: plan, q: 0.9 }, 'lob.slope': { col: slope, q: 0.86 }, 'lob.skin': { col: skin(), q: 0.95 }, 'lob.vault': { col: vault(F), q: 0.8 } }, anchors: { lob: { V0, vein: 65, all: lob.length, x: BOX[0], z: BOX[1], w: BOX[2] } } };
       },
     },
     'lob.floor': {
-      f32: true,
-      mat: { family: 'wet', cut: 'ride' }, close: { px: 2000, seat: 1.4, Z: -3.0 }, closed: false, levels: [{ tris: 20000, px: 0 }],
-      seen: ['a carved bed, not a crack', 'a pale lip round it', 'dark mouths in its sides'],
-      build: F => ({ mesh: F.clusters(floor(F, 285), p => (p[1] > 6.7 ? -2.75 : max(-4, zAt(hypot(p[0], p[2]) / UM, 33)))) }),
+      f32: true, mat: { family: 'wet', cut: 'ride' }, close: { px: 2000, seat: 1.4, Z: -3.0 }, closed: false, levels: [{ tris: 300, px: 0 }], seen: ['a dark floor'],
+      build: F => ({ mesh: F.clusters(floor(F, 285), () => -4) }),
+    },
+    'lob.vessels': {
+      f32: true, mat: { family: 'wet', cut: 'ride' }, close: { px: 900, seat: 1.4, Z: -2.3 }, closed: false, levels: [{ tris: 20000, px: 0 }],
+      seen: ['a tree: a stem, forks, twigs that end', 'a round-bottomed gutter, not a crack', 'beside a portal branch its artery and its duct in one pale sleeve'],
+      build: F => ({ mesh: F.clusters(vessels(F, false), p => max(-4.2, zAt(hypot(p[0], p[2]) / UM, 33))) }),
+    },
+    'lob.mouths': {
+      f32: true, mat: { family: 'wet', cut: 'ride' }, close: { px: 900, seat: 1.4, Z: -2.3 }, closed: false, levels: [{ tris: 4000, px: 0 }], seen: ['nothing: it keeps the ground off the vessels'],
+      build: F => ({ mesh: F.clusters(vessels(F, true), p => max(-4.2, zAt(hypot(p[0], p[2]) / UM, 33))) }),
+    },
+    'lob.vault': {   // (half a ball from inside, looked at from its middle: sets/lobule.js hangs it at the end of all depth)
+      mat: { family: 'dry', cut: 'ride' }, close: { px: 900, seat: 1.4, Z: -2.3 }, closed: false, levels: [{ tris: 1200, px: 0 }], seen: ['half a ball, from inside'],
+      build(F) {
+        const n = 40, R = [0, 0.05, 0.12, 0.21, 0.32, 0.45, 0.6, 0.78, 1], pos = [], idx = []; R.forEach(t => { const e = Math.PI / 2 * t; for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n; pos.push(100 * Math.cos(e) * Math.cos(a), 100 * Math.sin(e), 100 * Math.cos(e) * Math.sin(a)); } });
+        for (let j = 0; j + 1 < R.length; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; idx.push(a, b, b + n, a, b + n, a + n); }
+        const m = F.mesh(new Float32Array(pos), new Uint32Array(idx), {}); m.nrm = Float32Array.from(pos, v => -v / 100); F.paint(m, () => ({ col: [1, 1, 1], rough: 1, wet: 0, part: 0, grain: 5, strength: 0 })); m.ao = new Float32Array(pos.length / 3).fill(1); m.sun = m.ao.slice(); m.thick = m.ao.slice(); return { mesh: m };
+      },
     },
     'lob.group': {
       mat: { family: 'wet', cut: 'ride' }, close: { px: 900, seat: 1.4, Z: -3.2 }, closed: false,
