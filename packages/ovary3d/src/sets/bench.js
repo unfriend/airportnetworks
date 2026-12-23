@@ -103,7 +103,7 @@ float bTide(vec2 p, float go, float si, out float s_) {
   const PALE = `
 vec4 bPale(vec2 s, float nv, float thick) {
   vec2 uv = s + 0.5; uv.y = 1.0 - uv.y; float h = -log(max(texture2D(uPh, uv).r, 0.02)), e = -log(max(texture2D(uPe, uv).r, 0.02)), dens = 1.0 - exp(-0.75 * h - 0.55 * e), wob = sin(s.x * 7.0 + 2.0 * sin(s.y * 5.0)) + sin(s.y * 9.0 - s.x * 4.0);
-  vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + 1.15 * nv + 0.16 * wob + 0.5)); vec3 c = mix(vec3(0.70, 0.74, 0.77) * mix(vec3(1.0), film, 0.20), vec3(0.80, 0.70, 0.64), dens * 0.9); return vec4(c, mix(0.40, 0.86, dens) * thick);
+  vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + 1.15 * nv + 0.16 * wob + 0.5)); vec3 c = mix(vec3(0.70, 0.74, 0.77) * mix(vec3(1.0), film, 0.18), vec3(0.76, 0.56, 0.46) * mix(vec3(1.0), film, 0.07), dens); return vec4(c, mix(0.42, 0.90, dens) * thick);
 }
 `;
   const slice = put(sg, FX.over(FX.solid(set, { geo: sg, side: THREE.DoubleSide, rough: .22, wrap: .6, uniforms: Object.assign({ uGone: gone }, SHARE), head: HEAD + 'uniform float uGone; varying vec2 vS; varying float vOff;', fhead: 'float bA = 1.0;\n' + PIC + DAY + PALE + 'float bCrease2(vec2 s) { return 0.0; }', last: 'vOn *= step(0.001, uGo.x);',
@@ -173,7 +173,7 @@ vec4 bPale(vec2 s, float nv, float thick) {
     anchors: { block: [X0, .26, ZF], blade: [X0 + .30, YE - .02, ZF + .05], slice: [X0, -.10, .26], water: [X1, WL + .03, Z1 + .16], slide: [X2 - OFF, SY + .02, Z2 + .12], up: [0, 0, 0], center: [0, 0, 0] },
     labels: [],
     // (up: the page's default)
-    cam: { default: [0, 14, 3.7, 0, -.05, 0], cut: [24, 15, 1.75, X0 + .06, -.04, .06], water: [-5, 32, 1.75, X1 + .06, -.32, .08], dye: [6, 40, 1.55, X2 - .10, -.38, .10], up: [0, 2, 3.05, 0, 0, 0] },
+    cam: { default: [0, 14, 3.7, 0, -.05, 0], cut: [22, 16, 1.50, X0 + .05, -.01, .10], water: [-5, 32, 1.75, X1 + .06, -.32, .08], dye: [6, 40, 1.55, X2 - .10, -.38, .10], up: [0, 2, 3.05, 0, 0, 0] },
     controls: [],
     explore: () => ({ bench_cut: 1, bench_float: 1, bench_on: 1, bench_dye1: 1, bench_dye2: 1, bench_up: 0, bench_lift: 0 }),
     api: () => ({}),
