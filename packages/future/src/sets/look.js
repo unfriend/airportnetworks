@@ -345,9 +345,13 @@ void main() {
   const holder = (g, m, order) => { const e = new THREE.Mesh(g, m); e.frustumCulled = false; if (order) e.renderOrder = order; const A = g.attributes; e.at = {}; for (const k in A) if (k !== 'position') e.at[k] = A[k].array; e.sent = () => { for (const k in A) if (k !== 'position') A[k].needsUpdate = true; return e; }; return e; };
   // round beads, two triangles each, lit as solids are. at.iPos: place and radius; at.iCol (bytes): square-root colour, and how much of
   // it is the bead's own light; at.iAux (bytes): shade, then three free numbers. o: rough, metal, coat, minPx, move (may change P, r,
-  // col, lit, shade, on), body, deep (its true depth: for balls that meet, dear)
+  // col, lit, shade, on), body, deep (its true depth: for balls that meet, dear). A bead under about four pixels is lit at its corners
+  // (FX_FAR, a second draw of the same beads), the others in every pixel: on a Quest 3 13,460 small ones cost 0.8 ms so, 2.3 ms else
   const VBEAD = `
-attribute vec4 iPos, iCol, iAux; varying vec3 vP, vV, vN, vF, vBk; varying vec4 vCol; varying vec2 vQ; varying float vOn, vPxr, vSh; uniform vec4 uBead;
+attribute vec4 iPos, iCol, iAux; varying vec3 vP, vV, vN, vF, vBk; varying vec4 vCol; varying vec2 vQ; varying float vOn, vPxr, vSh; uniform vec4 uBead, uBead2;
+#ifdef FX_SPLIT
+varying vec3 vLit;
+#endif
 FX_HEAD
 void main() {
   vec3 P = iPos.xyz, col = iCol.rgb * iCol.rgb; float r = iPos.w, lit = iCol.a, shade = iAux.x, on = 1.0;
@@ -361,11 +365,31 @@ void main() {
   vBk = fxBack(normalize(mat3(uS) * -E)); vOn = uA * mix(1.0, fxFog(d), uFogK.z) * mix(thinned, 1.0, 0.35 * lit);
   FX_LAST
   vec4 c1 = fxClip(vP), c2 = fxClip(P + F * min(r, 0.5 * d)); c1.z = c2.z / c2.w * c1.w;   // (its depth is its front's: a thread's end goes in)
+#ifdef FX_SPLIT
+  { bool far = vPxr < 4.0;
+#ifdef FX_FAR
+    if (!far) on = 0.0;
+#else
+    if (far) on = 0.0;
+#endif
+    vLit = vec3(0.0);
+    if (on > 0.5 && vPxr < 9.0) { Mat m; vec2 h = position.xy * 0.78; m.n = normalize(X * h.x + Y * h.y + F * 0.72); m.col = col; m.rough = uBead.y; m.metal = uBead.z; m.coat = uBead.w; m.open = shade; m.sun = shade; m.thin = uBead2.x; m.wrap = uBead2.y; m.emi = col * (lit * 0.82 * uBead2.z); vLit = fxLight(m, F); } }
+#endif
   gl_Position = on > 0.5 && r > 0.0 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
+}
+`;
+  const FFAR = `
+varying vec3 vP, vV, vN, vF, vBk, vLit; varying vec4 vCol; varying vec2 vQ; varying float vOn, vPxr, vSh; uniform vec4 uBead, uBead2;
+void main() {
+  float a = clamp((1.0 - length(vQ)) * vPxr + 0.5, 0.0, 1.0); if (a < 0.02) discard;
+  gl_FragColor = uAR > 0.5 ? vec4(fxFin(vLit), vOn * a) : vec4(fxFin(mix(vBk, vLit, vOn)), a);
 }
 `;
   const FBEAD = `
 varying vec3 vP, vV, vN, vF, vBk; varying vec4 vCol; varying vec2 vQ; varying float vOn, vPxr, vSh; uniform vec4 uBead, uBead2;
+#ifdef FX_SPLIT
+varying vec3 vLit;
+#endif
 FX_HEAD
 void main() {
   float q = dot(vQ, vQ), a = clamp((1.0 - sqrt(q)) * vPxr + 0.5, 0.0, 1.0); if (a < 0.02) discard;
@@ -374,7 +398,10 @@ void main() {
   m.emi = vCol.rgb * (vCol.a * (0.35 + 0.65 * z) * uBead2.z);
   FX_BODY
   vec3 c = fxLight(m, V);
-  gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) * a : vec4(fxFin(mix(vBk, c, vOn)), a);
+#ifdef FX_SPLIT
+  c = mix(vLit, c, smoothstep(4.0, 9.0, vPxr));   // (never a step from the one light to the other)
+#endif
+  gl_FragColor = uAR > 0.5 ? vec4(fxFin(c), vOn * a) : vec4(fxFin(mix(vBk, c, vOn)), a);   // (the edge is the samples' share: taken off the colour as well it would leave a dark ring)
 #ifdef FX_DEEP
   gl_FragDepth = gl_FragCoord.z;
 #endif
@@ -383,13 +410,16 @@ void main() {
   function beads(set, n, o = {}) {
     const g = instanced(n, quad.a, quad.ix, [['iPos', 4], ['iCol', 4, 1], ['iAux', 4, 1]]); g.attributes.iAux.array.fill(255);
     const d = {}; if (o.coat) d.FX_COAT = 1; if (o.thin) d.FX_THIN = 1;
-    const m = shader(set, 'beads', VBEAD, FBEAD, o, { uBead: v4(o.minPx === undefined ? .8 : o.minPx, o.rough === undefined ? .35 : o.rough, o.metal || 0, o.coat || 0), uBead2: v4(o.thin || 0, o.wrap || .15, o.glow === undefined ? 1.6 : o.glow, 0) }, d);
-    m.blending = THREE.NoBlending; m.alphaToCoverage = true;
-    return holder(g, m, o.order);
+    const split = !o.body && !o.deep && o.split !== false; if (split) d.FX_SPLIT = 1;
+    const own = { uBead: v4(o.minPx === undefined ? .8 : o.minPx, o.rough === undefined ? .35 : o.rough, o.metal || 0, o.coat || 0), uBead2: v4(o.thin || 0, o.wrap || .15, o.glow === undefined ? 1.6 : o.glow, 0) };
+    const m = shader(set, 'beads', split ? LIGHT + VBEAD : VBEAD, FBEAD, o, own, d); m.blending = THREE.NoBlending; m.alphaToCoverage = true;
+    const e = holder(g, m, o.order); if (!split) return e;
+    const f = shader(set, 'beads-far', LIGHT + VBEAD, FFAR, o, own, Object.assign({ FX_FAR: 1 }, d)); f.uniforms = m.uniforms; f.blending = THREE.NoBlending; f.alphaToCoverage = true;
+    const w = new THREE.Mesh(g, f); w.frustumCulled = false; w.renderOrder = e.renderOrder; w.name = 'far'; e.add(w); return e;
   }
   // threads of light. A link is one straight piece: at.iA, at.iB: its ends, each with its half width; at.iCol (bytes): square-root
   // colour and light; at.iAux (bytes): where along the whole thread this piece begins and ends (of 255), a chance number, a free one.
-  // o: minPx (half width, never under), light, pulse: [turns a second, pulses a thread, how short, how bright], reveal (uniform uGrow: 0
+  // o: minPx (half width, never under), maxPx (never over: 5; near the eye wide threads cost most), light, pulse: [turns a second, pulses a thread, how short, how bright], reveal (uniform uGrow: 0
   // to 1 along each thread), move (may change A, B, w, col, light, s), hot (a white core, 0 to 1), order
   const VLINK = `
 attribute vec4 iA, iB, iCol, iAux; varying vec3 vC; varying vec3 vX; uniform vec4 uLine, uPulse; uniform float uGrow;
@@ -408,8 +438,8 @@ void main() {
   { float sA = s2.x, sB = max(s2.y, s2.x + 1e-4), e = clamp((uGrow * 1.0001 - sA) / (sB - sA), 0.0, 1.0); if (uGrow < 1.0) { B = mix(A, B, e); s2.y = mix(sA, sB, e); if (e <= 0.0) light = 0.0; } }
   mat4 W = uSI * modelMatrix; float s = mix(s2.x, s2.y, k), w = mix(w2.x, w2.y, k) * length(W[0].xyz);
   vec3 P = (W * vec4(mix(A, B, k), 1.0)).xyz, T = mat3(W) * mix(Ta, Tb, k), eye = fxEye(), E = eye - P; float d = length(E);
-  float px = fxWide(fxClip(P)), wide = max(w, uLine.x * px); vec3 side = cross(E, T); side /= max(length(side), 1e-6);
-  light *= w / wide * uA * mix(1.0, fxFog(d), uFogK.z);
+  float px = fxWide(fxClip(P)), wide = max(min(w, uLine.w * px), uLine.x * px); vec3 side = cross(E, T); side /= max(length(side), 1e-6);
+  light *= min(w / wide, 1.0) * uA * mix(1.0, fxFog(d), uFogK.z);
   P += side * (wide * position.y);
   vX = vec3(position.y, s, iAux.z); vC = col * light * uGain.w;
   FX_LAST
@@ -434,7 +464,7 @@ void main() {
 `;
   function line(set, g, o, d) {
     const p = o.pulse || [0, 1, 200, 0]; if (o.pulse) d.FX_PULSE = 1;
-    const m = add(shader(set, 'threads', VLINK, FLINK, o, { uLine: v4(o.minPx === undefined ? .8 : o.minPx, o.light === undefined ? 1 : o.light, o.hot || 0, 0), uPulse: v4(...p), uGrow: v1(1) }, d));
+    const m = add(shader(set, 'threads', VLINK, FLINK, o, { uLine: v4(o.minPx === undefined ? .8 : o.minPx, o.light === undefined ? 1 : o.light, o.hot || 0, o.maxPx || 5), uPulse: v4(...p), uGrow: v1(1) }, d));
     const e = holder(g, m, o.order === undefined ? 60 : o.order);
     if (o.depth === false) return e;
     // (light leaves no depth, so the page's lens would blur a thread as the wall behind it: under the lens its middle is drawn once more, depth alone)

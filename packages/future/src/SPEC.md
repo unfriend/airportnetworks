@@ -104,6 +104,8 @@ SETS.thing.prep = ms => MODELS.prep('thing', ms);
   stands on it: a thing on a floor without its shade floats), `pool`. In AR only its shade is drawn, on your own floor.
 - `FX.beads(set, n, o)`: round beads, two triangles each, lit as solids: `b.at.iPos` (xyz, radius), `b.at.iCol` (bytes: square-root colour, own light), `b.at.iAux`
   (bytes: shade, three free), then `b.sent()`. `o`: `rough metal coat minPx move body`. Hundreds to 30,000.
+  A bead under four pixels is lit at its corners by a second draw of the same mesh (a third of the cost), which only works without `body` and
+  `deep`: put what you need into `move`.
 - `FX.links(set, n, o)`: straight threads of light: `iA`, `iB` (xyz, half width), `iCol` (colour, light), `iAux` (0, 255, chance, free). `FX.threads(set, curves, o)`: bent ones from
   lists of points. `o`: `light`, `minPx` (never thinner; its light is thinned instead), `hot`, `pulse: [turns a second, pulses a thread, how short, how
   bright]`, `move`. `mesh.material.uniforms.uGrow` (0 to 1) grows them along their length.
@@ -178,6 +180,22 @@ layer, 1.5 ms for 100,000 triangles, about 6 ms free. During a join the two sets
 `update` under 0.4 ms, nothing allocated.
 
 A set's data: at most 1.6 MB zipped (`web` 2.6, `body` 2.2), 16 MB for the package. A set's build: no step over 30 ms on a laptop.
+
+### Measured on the Quest 3 (23 December 2026, `src/gate.mjs`, 90 Hz: 11.1 ms a frame, 3.5 of them gone before anything is drawn, at most 9.4 in all)
+
+| what | ms |
+| --- | ---: |
+| one layer over the whole eye: plain solid 0.9, coat or thin 1.05, grain 1.15, glass 0.5, the backdrop 0.35 | |
+| 140,000 triangles in 8 draws, solid copies | 1.3 |
+| 280,000 | 2.2 |
+| 13,460 small beads | 0.8 (2.3 lit in every pixel) |
+| 21,700 threads, each 0.15 long, 1.6 pixels wide, the ball of radius 1 seen from 3.6 | 2.8 |
+| half as many | 1.3 |
+| the same 21,700 with the eye among them | 5.5 |
+| corners alone of either (turned off in `move`) | 0.1 to 0.2 |
+
+So a scene has about 5 ms at rest. Threads cost by the pixels they cover: at most some 2,200 units of length in a ball of radius 1 at rest, the faintest turned
+off in `move` (`light = 0.0` is free), `maxPx` 2.5 to 3 for the many. All glows together cover at most half an eye. Each scene's notes say what every state draws.
 
 ## 8. Looking
 
