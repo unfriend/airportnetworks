@@ -199,7 +199,8 @@ a session keeps no frames and works 40 ms at a time, as every story does. The co
   sets, the most wanted first. In a set only the generator is wrapped: `MODELS.away('dna/hall', make)` is `make` itself but for the page of a
   session, where it waits for the twin's result. A result is plain numbers, lists, typed arrays, three.js's geometries, textures, vectors and boxes; **a function or a
   picture from a file cannot be sent**: then the page makes the thing itself, slowly, and `MODELS.refused` says why. Where there is no Worker, or a twin fails, the
-  page does all of it, a turn at a time. On a page without a session there are no twins: they save its thread 1.5 s, cost the processor 2, and it was open no sooner.
+  page does all of it, a turn at a time. A twin has no graphics card: what a set draws into a target (the globe's map of the friendships, `chart` in `web.js`)
+  stays the page's work, one drawing a turn. On a page without a session there are no twins: they save its thread 1.5 s, cost the processor 2, and it was open no sooner.
 - **Files** are fetched, inflated, read and their pictures decoded in one Worker (`MODELS.open`).
 - **Slices.** The build turns each `SETS.<name> = function (K) { ... }` into a generator that stops, once its turn is over, between two statements of its own, between two of
   a `const`'s names, at the head of a loop's round, in an own `forEach`, in `FX.floor` and `FX.threads`, and between the two things a `new THREE.Mesh(..)` takes. The

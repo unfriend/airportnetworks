@@ -1,6 +1,6 @@
 # The whole body in the scanner (set `body`)
 
-Data: `data/body.bin` (2,028 kB), made by `src/models/body.mjs` from two downloads.
+Data: `data/body.bin` (2,014 kB), made by `src/models/body.mjs` from two downloads.
 
 ## What is real, and from where
 
@@ -22,44 +22,46 @@ repository nor in the app.
 
 ## What is drawn, or made simpler
 
-- **The skin** is one wall made from the file's two. Face, groin and navel are smoothed until they are nobody's; the eyes are closed.
+- **The skin** is one wall made from the file's two. The face is smoothed until it is nobody's, and a sleeping face
+  is modelled on that by hand (`FACE`): closed lids, wings of the nose, lips. Groin and navel are smoothed away.
 - **Every organ** is melted from its many pieces into one closed surface, a little smoother than the file. The large and small bowel are
   sharpened after that, so that the pouches of the colon show. The brain's folds are a picture of its own surface before it was made coarser.
-- **The heart** is melted from the file's hollows, each given a wall: 10 mm round the left chamber, 4.5 mm round the right one, 1.2 mm round the
-  two upper ones. The bright ring is worked out, not a surface: how far each line of sight runs through the wall between two ellipsoids laid into the
-  left chamber (`LV`), open where the valves are.
+- **The heart** is melted from the file's hollows, each given a wall. What takes the tracer in it is the thick wall of the left chamber: a cup worked
+  out in the shader (`chamber`), between two ellipsoids laid into the file's left chamber (`LV`), open where the valves are, soft at its edges.
+- **The kidneys**, with the bright cups inside them that gather the urine, and the ureters are the file's. The bladder is drawn full, a round body in the
+  place of the file's empty one (`BLADDER`), and the bowel beside it gives way (`roomy`).
 - **The lungs** are open patches in the atlas; each of the five lobes is what cannot be reached from outside through its patches, so the clefts
   between them stay. They give way to the heart and the great vessels, and rest on the file's own diaphragm, a thin dome.
 - **The vessels** are centre lines of the file's arteries and veins, evened out; side twigs shorter than 7 to 34 mm (by width) are left out.
 - **Drawn by hand**, since the files have none or leave a gap: the thyroid gland, the artery of each upper arm, the piece between the common and
   the inner carotid artery.
-- **How much each organ takes** (`TRACER` for the solid organs, `SCAN` for the see-through picture) follows the story of the whole-body PET (`pet`)
-  in its order, brain most, on a scale that is not straight. It is illustrative, no measurement of a person. The stomach's change in disease is
-  made up.
+- **How much each organ takes** (`TRACER`, `SCAN`) follows the story of the whole-body PET (`pet`) in its order, brain most, on a scale that is not
+  straight. It is illustrative, no measurement of a person. The stomach's change in disease is made up, and its name in the picture says so.
 - **The tracer's way** keeps the order of a real injection in a vein of the arm (arm, right heart, lungs, left heart, arteries, organs, veins,
-  bladder), not its times: minutes to an hour are about four seconds here. The points that flash and settle (3,186) stand for a scan that
-  gathers counts; where they fall follows the uptake, but they are not simulated counts.
-- **The threads** (21 ties, 48 threads) are the ties of the PET story and two more for the stomach in disease: illustrative. Each runs from the
-  knot of one organ to the knot of the other (`KNOTS`, 13 places, the kidneys two), in front of the organs and behind the skin, bent to the side
-  where fewest others lie. It is no nerve and no vessel. Width goes by the tie's strength.
-- **The ring** is no maker's scanner: one narrow ring of 60 blocks that goes down over him standing. A real whole-body scanner is a tube about
-  one to two metres long and the person lies in it. Which blocks light up is by chance.
-- **The way in.** Skin, ribs and lungs fade, the liver goes up and back and gets smaller, the bowel sinks, and the stomach's front is slit along its
-  middle and turns over its rim, which no camera could do. The wall is drawn about 3 mm thick, as when it is not stretched.
-  - Its folds are grown on its inner surface as finger prints are made (`ridges`): they run from the dome to the outlet, branch, join and never
+  bladder), not its times: minutes to an hour are about four seconds here.
+- **The lines during the scan** are what such a scanner counts: an atom goes off, two rays leave it in opposite directions, and two blocks of the
+  ring light up. 326 pairs stand for many millions. They start where the tracer is; the directions are by chance.
+- **The threads** (21 ties, a thread each) are the ties of the PET story and two more for the stomach in disease: illustrative. Each is one smooth
+  curve from the knot of one organ to the knot of the other (`KNOTS`, every knot on its organ, the kidneys two), in front of the organs and behind the
+  skin, bent to the side where fewest others lie. It is no nerve and no vessel. Width goes by the tie's strength; in disease a tie that is lost thins
+  to a hair, one that is new grows.
+- **The scanner** is no maker's: a tube as long as he is, of eight units with nine rows of crystal blocks each, cut open in front so that he is seen. In a
+  real whole-body scanner the person lies; here he stands and it comes up out of the floor.
+- **The way in.** The scanner's picture, the bones and the skin fade; the stomach and the gullet come in as they are. The stomach's front is slit along
+  its middle and draws back to its rim, which no surgeon could do. The wall is drawn about 3 mm thick, as when it is not stretched.
+  - Its folds are grown on its inner surface as finger prints are made (`ridges`, two sets blended) and then built as solid ridges: they run from the dome to the outlet, branch, join and never
     cross, 10 mm from ridge to ridge and up to 6 mm high, lower towards the outlet. They are drawn, not from the file.
-  - The two mouths (gullet, pylorus in its thick ring), the first of the duodenum beyond it, the fat and the two vessels along each curve, and
-    the branches painted on the outside (`outside`) are drawn by hand after anatomy books' plain facts.
+  - The two mouths (gullet, pylorus in its thick ring), the first of the duodenum beyond it, the lobed fat and the vessels along each curve, and
+    the branches painted on the outside (`outside`), which go on from them, are drawn by hand after anatomy books' plain facts.
   - The cut edge is the front face of the set `tissue`, bent along the stomach's outline; it is as high as the fold behind it, measured on it.
 
 ## How it is drawn
 
-- At most 139,700 triangles and 16 draws at a time; `cost.mjs` puts its dearest second at 5.9 of 11.1 ms (407.4 s).
-- **The picture of the uptake** is a mesh of its own (`uptake`): soft shells round all that takes the tracer, see-through, drawn as if they stood
-  before the organs, so that kidneys, spine and bladder add their light through what lies before them. The organs themselves are a cool grey clay
-  while he is scanned and take their own colours only on the way to the stomach (`uLook`).
-- Drawn brightness from the front at the end (0 to 1): left chamber's wall .54, bladder .50, kidneys .45, brain .42 (with its dark furrows),
-  stomach .26, spleen .24, liver .19, the hollow of the chamber .14, small bowel .13.
+- At most 125,000 triangles and 15 draws at a time; `cost.mjs` puts its dearest second at 5.5 of 11.1 ms.
+- **The picture of the uptake** is a mesh of its own (`uptake`): the organs that take the tracer, drawn as a scanner's projection is worked out: at each
+  point the brightest thing on the line of sight counts (`MaxEquation`), nothing is added up. So nothing burns out where organs lie one before the
+  other, and no shell shows. Over a light room it is a dye instead. One scale of colour for all, ember to ivory (`hot`).
+- The organs are not drawn as solids any more, but the stomach and the gullet, and these only on the way in (`uLook`).
 - The see-through walls are kept to one each: a coarser copy a few millimetres within the skin (`person`), and one within the skull and the
   spine (`within`), leave their depth first.
 - Over a light room (AR) glass is a dark, thin outline and the bones a grey shade; what glows is laid on with cover, since light cannot be
@@ -68,7 +70,10 @@ repository nor in the app.
   this scene begins with, so after a change to the skin make `tower.bin` again too.
 - The organs, the skin and the stone man breathe and the heart beats in the vertex shader.
 - On the way in the stomach's middle stays in the middle of the view until the cut takes over (`MID`, then `open.at`).
+- The stomach's front goes over to the rim by its own numbers (`aRim`: the place on the rim, evened out among neighbours so that the flap does not tear
+  where the stomach bends).
 - As the scene leaves (its `_a`), the cut opens from the middle in a wave of light: what stands behind it is the slide of `tissue`.
+  That slide comes under the cut from 408.7 s on, dark; its lamp and its slice show only where the cut has opened (`SETS.body.opening`, one line for both).
 
 ## To make it again
 
@@ -84,11 +89,11 @@ After a change to the code of a stage name it with `--fresh`, or give a new fold
 
 ## What is weak
 
-- At arm's length the collar bones, the shoulder blades and the cartilage at the breastbone show that they are coarse: flat bits of glass.
+- At arm's length the collar bones and the shoulder blades show that they are coarse: flat bits of glass.
 - Seen from the side, the rib cage is many pale layers one over the other.
-- The uptake is drawn before every organ whatever its depth: with two eyes the light of the kidneys may seem to float in front of the bowel.
-- Where two folds of the stomach meet the cut under an overhang, a small dark gap can show at the edge (body_zoom about .56).
-- The mucosa's surface is smooth between the folds; close to the cut it is a plain colour behind the picture's fine edge.
-- The liver goes aside as one stiff piece.
-- The cut's lining has finger-like tips, as the picture of `tissue` paints them; a stomach has pits.
+- The uptake is drawn before every organ whatever its depth, as a projection is: with two eyes the kidneys may seem to float in front of the bowel.
+- The veins and arteries painted on the stomach are a little like hairs from near by.
+- The mucosa's surface has fine cobbles but no pits; the painted edge of the cut has finger-like tips, as the picture of `tissue` paints them.
+- The gullet and the first of the duodenum end in a fade.
+- At 387.5 to 389.5 s the scanner's upper rim lies behind the page's top buttons on a flat screen.
 - Not yet seen in a headset.

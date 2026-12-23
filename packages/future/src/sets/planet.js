@@ -4,7 +4,8 @@
 // ships, communities), turned into this story's frame and light. When the branch airports-3d is joined, the two copies
 // become one: the maps are the same files already (src/notes/planet.md).
 //   PLANET.prep(ms)      the maps fetched and read, a piece a call; true when all is there: SETS.<name>.prep asks it beside MODELS.prep
-//   PLANET.make(K, set, { face, radius, drift })   one planet, the longitude `face` towards you (+z), east to the right (+x), north up:
+//   PLANET.make(K, set, { face, radius, drift, web })   one planet, the longitude `face` towards you (+z), east to the right (+x), north up:
+//     web                (if wanted) light of the caller's own on the ground, in the same draw: { uniforms, head: GLSL with vec3 webLight(place, flatness) }
 //     group              add it to the set's group (or to a group of the set that turns or moves)
 //     update(o, t)       o: { sun: [lat, lon] where the sun stands overhead, up 0 to 1 the planet comes up out of the dark (0: nothing is
 //                        drawn), night 0 to 1 how bright the moon is over the dark side, dim 0 to 1 the Earth steps back for what is drawn
@@ -17,7 +18,7 @@
 // the full one (more in the sea and the clouds). The maps are the same, cube faces of 1024. In the address plq=page or plq=lean says otherwise.
 // Order: ground 0, air 5, clouds 6: lines, lamps and beads on it take a renderOrder over 6. Credits: src/notes/planet.md.
 const PLANET = (() => {
-  const Q = new URLSearchParams(location.search + '&' + location.hash.slice(1)), D2 = Math.PI / 180, TOP = 0.06, NIGHT = 2.2;      // (TOP: the height that 65535 stands for; NIGHT: how much brighter than the giver's the moon is at night 1)
+  const Q = new URLSearchParams(location.search + '&' + location.hash.slice(1)), D2 = Math.PI / 180, TOP = 0.06 * 0.40, NIGHT = 2.2;      // (TOP: the height that 65535 stands for, here two fifths of the giver's: by night, from low over Europe, the Alps stood there like crumpled foil; NIGHT: how much brighter than the giver's the moon is at night 1)
   const L = { tex: {}, mesh: null, vol: null, job: 0, open: 0, page: false, small: false, F: 1024, grid: null, rts: [] };
   const gpu = () => (typeof GL !== 'undefined' && GL.renderer) || null;
   function quality() {
@@ -215,11 +216,12 @@ vec3 sunLight(float mu) {
 }
 // the sky's own light on the ground, blue, still there a while after the sun has gone
 vec3 skyLight(float mu) { return mix(vec3(0.010, 0.016, 0.034), vec3(0.20, 0.31, 0.50), smoothstep(-0.20, 0.45, mu)); }
-// the moon's, over the dark side: night is how far it is night there. byMoon: what colour a thing has in it, less and less of its own
+// the moon's, over the dark side: night is how far it is night there
 vec3 moonLight(float night) { return vec3(0.078, 0.128, 0.205) * (night * uNight.x); }
-// a desert by night: the eye stretches what little light there is, so its sand seas and dark mountains stand apart (evenly dimmed it lay there as a grey slab)
-vec3 byNight(vec3 c, float night) { float l = dot(c, vec3(0.3, 0.6, 0.1)); return c * mix(1.0, min(0.68 * pow(l / 0.26, 1.3), 1.0), smoothstep(0.10, 0.24, l) * night); }
-vec3 byMoon(vec3 c, float least) { return mix(c, vec3(0.78, 0.95, 1.30) * dot(c, vec3(0.3, 0.6, 0.1)), max(uNight.y * 0.9, least)); }
+// the ground by night: a wood, a field and a snowfield lie close together there, all of them in the moon's slate, the snow barely paler
+vec3 slate(vec3 alb) { float l = dot(alb, vec3(0.3, 0.6, 0.1)), t = 0.060 + 0.125 * l / (l + 0.20); return mix(mix(vec3(0.84, 0.97, 1.16), vec3(0.98, 1.0, 1.03), smoothstep(0.25, 0.65, l)) * t, alb * (t / max(l, 0.012)), 0.30); }
+// the ground under the twilight's sky: it goes over into the night's slate, and an ice sheet is grey there, no blue slab
+vec3 dusk(vec3 alb, vec3 sky, float mu) { float n = clamp(1.0 - mu * 4.0, 0.0, 1.0); return mix(alb, slate(alb) * 1.1, n) * mix(sky, vec3(dot(sky, vec3(0.35, 0.50, 0.15))), 0.6 * n); }
 // the air between a point (radius about 1, direction p) and the eye (v, towards it): thicker towards the edge of the disc
 vec3 haze(vec3 c, vec3 p, vec3 v, float mu, float h) {
   float path = 1.0 / (max(dot(p, v), 0.0) + 0.06), a = 1.0 - exp(-0.036 * path * exp(-h * 45.0));
@@ -267,10 +269,15 @@ vec4 whole(vec3 d, vec3 bk) {
 }
 // the cities as uLamps lets them in: the brightest first
 float cities(float r) { return max(r - (1.0 - uLamps) * 0.9, 0.0) * min(uLamps * 8.0, 1.0); }
+// how far the air at the Earth's edge is lit by the sun; and what the air there gives by night, on the edge itself: the same over the ground as over it, so
+// that the ground ends in haze and not in a line
+float late() { return smoothstep(0.40, 1.0, uOn); }      // (the light in the air comes once the ground is there, and goes before it does)
+float dawn(float mu) { return smoothstep(-0.20, 0.18, mu); }
+const vec3 NIGHTAIR = vec3(0.0160, 0.0285, 0.0530);
 // with the sun behind the Earth the air before its very edge is lit as the air over it is: the glow comes a little way down over the ground
 vec3 rim(float vz, float mu, vec3 v) {
   float s = max(dot(v, -uSun), 0.0); s *= s; s *= s * s;
-  return mix(vec3(0.95, 0.40, 0.14), vec3(0.45, 0.67, 1.0), smoothstep(-0.12, 0.22, mu)) * (smoothstep(-0.26, 0.20, mu) * 1.5 * s * exp2(-110.0 * vz * vz));
+  return late() * (mix(vec3(0.95, 0.34, 0.09), vec3(0.90, 0.90, 0.96), smoothstep(-0.06, 0.20, mu)) * (dawn(mu) * 1.5 * s * exp2(-150.0 * vz * vz)) + NIGHTAIR * ((1.0 - dawn(mu)) * uNight.y * exp2(-26.0 * vz * vz)));
 }
 // the Earth steps back for what is drawn on it: how far it has, and what that does to a colour: slate, a third as bright, its light and shade kept
 float steps() { return smoothstep(0.0, 0.8, uDim); }
@@ -279,7 +286,7 @@ vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, mi
   // what lights a cloud's relief: the sun, by night the moon (the change is gradual); and how much moonlight a cloud takes
   const LAMP = `
 vec3 lamp(float mu) { return mix(uSun, uMoon, 1.0 - smoothstep(-0.12, 0.02, mu)); }
-vec3 cloudMoon(vec3 p, float mu) { return moonLight(1.0 - smoothstep(-0.10, 0.06, mu)) * (0.05 + 0.20 * max(dot(p, uMoon), 0.0)); }
+vec3 cloudMoon(vec3 p, float mu) { return vec3(0.112, 0.130, 0.158) * ((1.0 - smoothstep(-0.10, 0.06, mu)) * uNight.x * (0.045 + 0.15 * max(dot(p, uMoon), 0.0))); }      // (grey: a moonlit cloud is no bluer than the ground under it)
 `;
   // clouds are laid over the finished picture. Under the lens the laying-over happens in linear light, where the same share would count for more:
   // so the share is worked out that gives the same picture over ground that shows as g
@@ -482,7 +489,8 @@ void main() {
   float nl = max(mix(dot(n, uSun), 0.08 + 0.92 * dot(n, uSun), close * smoothstep(0.0, 0.2, mu)), 0.0), night = 1.0 - smoothstep(-0.10, 0.06, mu);
   vec3 ml = moonLight(night);      // (the night is never quite black: a moon stands over the dark side)
   // (a slope that looks away from a low sun is in its own shade, softly)
-  float lit0 = 0.5 + 0.5 * dot(n, uMoon); vec3 land = alb * (sun * nl * shade + sky * (0.75 + 0.25 * dot(n, p))) + byMoon(byNight(alb, night), 0.6 * (1.0 - uNight.y)) * ml * (0.10 + lit0 * lit0 * lit0);
+  vec3 n0 = normalize(p - (e * g.x + nn * g.y) * (0.30 / (1.0 + slope)) + dn * 0.2);      // (by night a mountain is a breath of shade under the lights)
+  float lit0 = 0.5 + 0.5 * dot(n0, uMoon); vec3 land = alb * (sun * nl * shade) + dusk(alb, sky, mu) * (0.75 + 0.25 * dot(n, p)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
 
   // ---- the sea
   float shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);      // (the sea's tone: src/data/bake_sky.py; the shallows' own colour is in tCol)
@@ -513,7 +521,7 @@ void main() {
   // (a lake is as dark as the deep sea: much land lies round about it)
   float open = smoothstep(-0.16, -0.02, (textureLod(tDat, p, MEAN).b * 255.0 - 128.0) / 127.0); water = mix(vec3(0.0026, 0.0088, 0.0180) * (1.0 + 0.30 * slow), water, max(open, ice));
   // the sky in it: deep blue overhead, pale near the horizon, dulled by the waves
-  float fz = max(1.0 - vz, 0.0), fr = 0.02 + 0.98 * pow(fz, 2.9) / 3.0; vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4 + ml * 0.9) + sky * fr * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 * wet * (1.0 - 0.72 * stepped);
+  float fz = max(1.0 - vz, 0.0), fr = 0.02 + 0.98 * pow(fz, 2.9) / 3.0; vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15) + mix(water, slate(raw) * mix(0.65, 0.35, stepped), ice * clamp(1.0 - mu * 4.0, 0.0, 1.0)) * (sky * 1.4 + ml * 0.9) + sky * fr * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 * wet * (1.0 - 0.72 * stepped);
   // the lights that shine back from it: the sun, and by night faintly the moon
   float low = max(mu, 0.0) + vz, some = max(shine(p, uSun, v, 0.09, low).x * smoothstep(-0.02, 0.10, mu), shine(p, uMoon, v, 0.12, low).x * night);
   if (sea * wet > 0.0 && some > 0.0004) {
@@ -550,6 +558,9 @@ void main() {
     c += made1 * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, cloudy(textureLod(tSky, cloudAt(p), max(log2(wide / 0.0008), 0.0)).b)));
   }
   c = dimmed(haze(c, p, v, mu, vH) + rim(vz, mu, v));
+#ifdef WEB
+  c += webLight(p, vz);
+#endif
   gl_FragColor = whole(finish(c), vBk);
 }` });
   // In a headset the graphics chip draws the globe twice, 90 times a second, and what it minds is work a pixel (measured on a
@@ -584,7 +595,8 @@ ${TURNS}void main() {
     vec3 alb = mix(raw * (1.0 + (grit - 0.5) * 0.35), vec3(0.094, 0.091, 0.086), clamp(s.r * 0.75 - 0.24, 0.0, 0.5));      // (a town by day: a pale stain)
     alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
     vec3 n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (e * (grit - 0.5) + nn * (cc.a - 0.5)) * 0.5 * (0.15 + slope));
-    float lit0 = 0.5 + 0.5 * dot(n, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade) + vSk * (0.75 + 0.25 * dot(n, P)) ) + byMoon(byNight(alb, night), 0.0) * ml * (0.10 + lit0 * lit0 * lit0);
+    vec3 n0 = normalize(P - (e * g.x + nn * g.y) * (0.30 / (1.0 + slope)) + (e * (grit - 0.5) + nn * (cc.a - 0.5)) * 0.10);      // (by night a mountain is a breath of shade under the lights)
+    float lit0 = 0.5 + 0.5 * dot(n0, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade)) + dusk(alb, vSk, mu) * (0.75 + 0.25 * dot(n, P)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
   }
   if (sea > 0.0) {
     // the page's sea in three reads: a slow swirl, which bends the place the next two are read at, so wind and slicks lie in
@@ -608,7 +620,7 @@ ${TURNS}void main() {
     // its own colour: nearly black blue over the deep, greener over the shelves, the banks' own milk and turquoise
     vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), 1.0 - smoothstep(0.27, 0.52, s.g)) * tone * 0.66;
     water = mix(water, raw * mix(vec3(0.92, 0.80, 0.74), vec3(1.0), ice), shoal); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
-    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15) + vSk * 1.4 + ml * 0.9) + (vSk * (0.02 + 0.33 * fz * fz * fz) * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 + (day ? vSu * vec3(0.93, 0.96, 0.97) * (shade * 1.9 * smoothstep(-0.02, 0.10, mu)) : ml * (2.0 * smoothstep(0.02, 0.12, -mu))) * (glint * (1.0 - 0.55 * stepped))) * (wet * (1.0 - 0.72 * stepped));
+    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15)) + mix(water, slate(raw) * mix(0.65, 0.35, stepped), ice * clamp(1.0 - mu * 4.0, 0.0, 1.0)) * (vSk * 1.4 + ml * 0.9) + (vSk * (0.02 + 0.33 * fz * fz * fz) * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 + (day ? vSu * vec3(0.93, 0.96, 0.97) * (shade * 1.9 * smoothstep(-0.02, 0.10, mu)) : ml * (2.0 * smoothstep(0.02, 0.12, -mu))) * (glint * (1.0 - 0.55 * stepped))) * (wet * (1.0 - 0.72 * stepped));
   }
   vec3 c = mix(land, seaC, sea);
   float li = cities(s.r); li *= li * night;
@@ -616,7 +628,11 @@ ${TURNS}void main() {
     li *= (0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(grit - 0.5)))) * min(1.0, 0.35 + max(dot(P, v), 0.0)); li = li / (1.0 + 0.8 * li);
     c += mix(mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, li)), vec3(1.0, 0.86, 0.64), smoothstep(0.30, 0.60, li)) * (li * 1.35);
   }
-  gl_FragColor = whole(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb + rim(dot(P, v), mu, v))), vBk);
+  c = dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb + rim(dot(P, v), mu, v));
+#ifdef WEB
+  c += webLight(p, max(dot(P, v), 0.0));
+#endif
+  gl_FragColor = whole(finish(c), vBk);
 }` });
 
   // ================= the clouds: one shell round their tops. From far off they are the satellite's own picture, every tone
@@ -693,28 +709,29 @@ void main() {
   const cloudLean = () => ({
     defines: { C0: C0.toFixed(6), CT: CT.toFixed(6) },
     vs: LIGHT_AT + CLOUDY + LAMP + `
-varying highp vec3 vX, vW, vT; varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
+varying highp vec3 vX, vW, vT, vG; varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
 void main() {
   vec3 q = position * (C0 + CT); vec4 w = modelMatrix * vec4(q, 1.0); vec3 V = toEye(w.xyz); float d = length(V), mu = dot(position, uSun);
   vX = cloudAt(q); vW = cloudAt(V); vec3 s = cloudAt(lamp(mu)), n = cloudAt(position), t = s - n * dot(s, n); vT = t * (0.0035 / max(length(t), 0.05));
   vSu = sunLight(mu) * ((0.10 + 0.90 * smoothstep(-0.04, 0.55, mu)) * 0.56) + cloudMoon(position, mu); vSk = skyLight(mu); vHz = air(position, V / d, mu, 0.014);
-  vN = 1.0 - smoothstep(0.05, 0.75, mu);
+  vN = vec2(1.0 - smoothstep(0.05, 0.75, mu), 1.0 - smoothstep(-0.10, 0.06, mu)); vG = q - V * ((CT + 0.006) / max(dot(q, V), 0.02 * d));
   gl_Position = projectionMatrix * viewMatrix * w; }`,
     fs: OVER + `
-uniform samplerCube tSky; varying highp vec3 vX, vW, vT;
+uniform samplerCube tSky; varying highp vec3 vX, vW, vT, vG;
 precision mediump float;
-varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
+varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;      // (vN: how low the light stands, how far it is night; vG: the place on the ground behind it)
 void main() {
   highp vec3 v = normalize(vW); highp float b = dot(vX, v), rr = dot(vX, vX), q = b * b - (rr - C0 * C0), gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr;
   highp vec3 xm = vX - v * (way * 0.45);
   highp float low0 = sqrt(max(rr - b * b, 0.0)); float side = clamp((low0 - C0) / CT, 0.0, 1.0), sunk = smoothstep(0.9900, 1.0015, low0), g = gr, thick = clamp(way * (0.7 / CT), 1.0, 4.0);
-  vec4 sk = textureCube(tSky, xm, 2.0 * side); float c1 = cloudy(sk.b);
-  c1 = clamp(c1 + (sk.a - 0.5) * 0.85 * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
-  float c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), r1 = c1 - cloudy(textureCube(tSky, xm + vT, 0.6 + 2.0 * side).b);
-  float a = 1.0 - exp(-3.1 * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + 1.45 * vN) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
+  float nt = vN.y; vec4 sk = textureCube(tSky, xm, 2.0 * side + 0.9 * nt); float c1 = cloudy(sk.b);      // (by night the eye sees no crumb of a cloud: softer, flatter, thinner)
+  c1 = clamp(c1 + (sk.a - 0.5) * (0.85 - 0.55 * nt) * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
+  float c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), r1 = c1 - cloudy(textureCube(tSky, xm + vT * (1.0 + 1.6 * nt), 0.6 + 2.0 * side + 0.9 * nt).b);
+  float a = 1.0 - exp(-(3.1 - 1.3 * nt) * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + (1.45 - 0.9 * nt) * vN.x) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
   a *= uOn * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0)) * (1.0 - 0.93 * sunk);
   vec3 c = vec3(0.97, 0.98, 1.0) * (vSu * lit + vSk * (0.20 + 0.22 * lit));
-  gl_FragColor = over(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb)), a, 0.10 + 0.5 * vSk.g);
+  if (nt > 0.0) { float by = cities(textureCubeLodEXT(tSky, vG, 4.2).r); c += vec3(1.0, 0.62, 0.32) * (by * by * 0.16 * nt * c0); }      // (a town under it lights it from below, wide and soft)
+  gl_FragColor = over(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb)), a, 0.10 + 0.5 * vSk.g - 0.02 * nt);
 }` });
 
   // ================= the air: the thin bright line round the disc, and by night the faint green one high over it =================
@@ -729,13 +746,15 @@ void main() {
   vec3 v = normalize(vV), c = vP - v * dot(vP, v);        // where the line of sight comes nearest the globe's middle
   float r = length(c), h = max(r - 1.0, 0.0); vec3 p = c / r; float mu = dot(p, uSun), s = max(dot(v, -uSun), 0.0);
   float px = max(fwidth(r), 1e-5), rise = clamp((r - 1.0) / (1.6 * px), 0.0, 1.0);      // (the air starts softly at the ground's edge, over a pixel and a half: its brightest line is thinner than a pixel and stood there as a row of dots)
-  float edge = max(1.0 - h / 0.085, 0.0), a = (0.95 * exp(-h * 120.0) + 0.13 * exp(-h * 38.0)) * edge * edge * rise;
-  float day = smoothstep(-0.26, 0.20, mu);
-  vec3 col = mix(vec3(0.95, 0.40, 0.14), vec3(0.23, 0.50, 1.0), smoothstep(-0.12, 0.22, mu - h * 1.5));
-  col = mix(col, vec3(0.66, 0.84, 1.0), 0.55 * exp(-h * 150.0) * smoothstep(0.0, 0.3, mu));
-  float o = (h - 0.0165) * (h > 0.0165 ? 420.0 : 170.0);      // (the air's own glow, 100 km up: the oxygen's green)
-  vec3 light = col * day * a * (1.0 + 2.6 * pow(s, 6.0)) + (vec3(0.010, 0.022, 0.050) * a * (0.6 + 0.4 * uNight.x) + vec3(0.0030, 0.0088, 0.0042) * (exp(-o * o) * (uNight.x - 1.0) * (1.0 - day)));
-  float al = clamp(a * day * 0.55, 0.0, 1.0); vec3 d = finish(dimmed(light * 1.15));
+  float edge = max(1.0 - h / 0.085, 0.0), day = dawn(mu), a = (0.95 * exp(-h * 235.0) + 0.050 * exp(-h * 52.0)) * edge * edge * rise;
+  vec3 col = mix(vec3(0.95, 0.34, 0.09), vec3(0.23, 0.50, 1.0), smoothstep(-0.06, 0.20, mu - h * 1.5));
+  col = mix(col, vec3(0.92, 0.95, 1.0), 0.92 * exp(-h * 60.0) * smoothstep(-0.05, 0.12, mu));      // (its foot, by day, is white)
+  // by night: a breath of blue on the ground's edge, and over a dark gap the air's own glow, some 95 km up: a thin line, the oxygen's green on top of
+  // sodium's tan, a little of it below, where the line of sight runs through more of it, and a last trace of red above
+  float o = (h - 0.0150) * (h > 0.0150 ? 520.0 : 300.0), below = smoothstep(0.0, 0.0150, h) * (1.0 - smoothstep(0.0140, 0.0160, h)), above = step(0.0150, h) * exp(-(h - 0.0150) * 95.0);
+  vec3 glow = vec3(0.0260, 0.0340, 0.0150) * exp(-o * o) + vec3(0.0066, 0.0056, 0.0030) * below + vec3(0.0050, 0.0022, 0.0026) * above;
+  vec3 light = col * day * a * (1.0 + 2.6 * pow(s, 6.0)) + ((1.0 - day) * rise * uNight.y) * (NIGHTAIR * exp(-h * 230.0) + glow * edge);
+  light *= late(); float al = clamp(a * day * 0.55, 0.0, 1.0) * late(); vec3 d = finish(dimmed(light));
   if (uAR > 0.5) al = max(al, 0.75 * max(d.r, max(d.g, d.b)));      // (over a light room it covers as much as it shines, or it would burn out to white)
   gl_FragColor = (uFin > 0.5 ? vec4(d, al) : vec4(back(d + shown(vBk) * (1.0 - al)) - vBk * (1.0 - al), al)) * uOn;
 }` });
@@ -754,7 +773,8 @@ void main() {
       set.mats.push(m); return m;
     }
     const add = (n, g, m, order) => { const e = new THREE.Mesh(g, m); e.name = 'planet ' + n; e.renderOrder = order; e.frustumCulled = false; group.add(e); return e; };
-    const ground = add('ground', L.mesh, mat('ground', L.page ? groundPage() : groundLean()), 0);
+    const gq = L.page ? groundPage() : groundLean(); if (o.web) { Object.assign(U, o.web.uniforms); gq.defines = Object.assign({ WEB: 1 }, gq.defines); gq.fs = gq.fs.replace('void main() {', () => o.web.head + 'void main() {'); }      // (light laid on the ground by who stands on it: web.head has vec3 webLight(place, how flat it is seen))
+    const ground = add('ground', L.mesh, mat('ground', gq), 0);
     add('air', L.air, mat('air', airRing(), true), 5);
     const clouds = add('clouds', L.clouds, mat('clouds', L.page ? cloudPage() : cloudLean(), true), 6);
     ground.geometry.addEventListener('dispose', dispose);      // (the story gone: the shared dispose frees what hangs in the scene, and the maps go with it)

@@ -17,8 +17,10 @@ turned into this story's frame and light. How to use it: the head of `planet.js`
 
 Credit line: "Earth: NASA Earth Observatory (Blue Marble, Black Marble 2016), NASA GIBS, NOAA NCEI (ETOPO 2022), NOAA CoastWatch, JAXA, Natural Earth".
 
-Changed on purpose: heights are 15 to 25 times too tall, the clouds' too. The moonlight is ours: brighter and bluer than a real
-night, so that coasts and relief can be read; the green line in the night air is a real glow, drawn brighter and thicker than it is.
+Changed on purpose: heights are 6 to 10 times too tall, two fifths of the giver's (`TOP`): by night, from low over Europe, the Alps stood there like crumpled
+blue foil. The moonlight is ours: brighter than a real night, so that coasts and relief can be read, and by it all land is one cool slate (`slate`): a wood, a field and
+a snowfield lie close together, the snow barely paler, a mountain a breath of shade under the lights; sea ice and ice sheets likewise. Clouds by night are
+flat, soft and grey, thinner than by day, and lit from below over large towns. The green line in the night air is a real glow, drawn brighter and thicker than it is.
 With `drift` the clouds are one real day's, but not over the places where they stood: never call them that day's weather over Europe.
 
 **Since 23 December 2026, 09:30 UTC, every device takes the maps of 1024** (3.8 MB, about 100 MB of graphics memory): the faces of 2048 below took 400 MB
@@ -47,6 +49,12 @@ Their makers are the giver's: `packages/airports3d/src/data/` (its `README.md` h
 
 The ground close up (`near/`), airports, routes, planes, ships, the communities' colours, the stars, `relief.bin` (heights come from
 the drawn mesh), and the clouds' opening for a near viewer: from very near the clouds stay.
+
+## Light from outside
+
+`make(K, set, { web: { uniforms, head } })` lays the caller's own light on the ground in the same draw (GLSL `vec3 webLight(vec3 place, float flatness)`): the
+scene's friendships use it. Without it the ground's program is as it was. When the planet comes up or goes (`up` between 0 and 1) the light in its air
+is the last to come and the first to go (`late`).
 
 ## What it costs
 

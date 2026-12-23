@@ -33,7 +33,7 @@ const PACE = { ses: null, at: -1e9, ms: 4, due: false, said: -1e9, ch: null, run
 const SEND = { q: [], ask: [], draw: [], seen: new Set(), all: 0, sc: null, cam: null, rt: null, put: null, put2: null };
 // (a story left before its load is through: its Workers end, its targets go; the shared dispose frees what hangs in the scene, the stars first of all)
 function loadTidy() {
-  MODELS.dispose(); SEND.q.length = SEND.ask.length = SEND.draw.length = 0; SEND.seen.clear(); if (SEND.rt) SEND.rt.dispose(); SEND.rt = null;
+  MODELS.dispose(); PLANET.dispose(); SETS.web.drop(); SEND.q.length = SEND.ask.length = SEND.draw.length = 0; SEND.seen.clear(); if (SEND.rt) SEND.rt.dispose(); SEND.rt = null;
   for (const h of [SEND.put, SEND.put2]) if (h) { h.material.dispose(); if (h === SEND.put2) h.geometry.dispose(); } SEND.put = SEND.put2 = null;
   if (PACE.ch) { PACE.ch.port1.onmessage = null; PACE.ch.port1.close(); PACE.ch = null; }
 }
