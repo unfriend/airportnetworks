@@ -16,7 +16,7 @@ SETS.bench = function (K) {
   // the slice: a sheet; where each point of it lies is worked out from the params in the shader: on the block, curling, on the water, on the glass, upright
   const NX = 44, NY = 28, g = new THREE.BufferGeometry(), P = [], V = [], I = []; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { P.push(i / NX - .5, .5 - j / NY, 0); V.push(i / NX, j / NY); if (i < NX && j < NY) { const a = j * (NX + 1) + i; I.push(a, a + NX + 1, a + 1, a + 1, a + NX + 1, a + NX + 2); } }
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => +(i % 3 === 2)), 3)); g.setAttribute('aUv', new THREE.Float32BufferAttribute(V, 2)); g.setIndex(I);
-  const uGo = { value: new THREE.Vector4(0, 0, 0, 0) }, uDye = { value: new THREE.Vector2(0, 0) }, tex = MODELS.tex('page', 'young'), uBlk = { value: 0 };
+  const uGo = { value: new THREE.Vector4(0, 0, 0, 0) }, uDye = { value: new THREE.Vector2(0, 0) }, tex = MODELS.tex('page', 'yh'), uBlk = { value: 0 };
   const slice = new THREE.Mesh(g, FX.solid(set, { geo: g, uv: true, side: THREE.DoubleSide, rough: .5, uniforms: { uGo, uDye, uPic: { value: tex }, uBlk }, head: 'uniform vec4 uGo; uniform vec2 uDye; uniform sampler2D uPic; uniform float uBlk;',
     move: `vec2 s = p.xy; float cut = uGo.x, fl = uGo.y, on2 = uGo.z, upp = uGo.w; vec2 z0 = vec2(0.33, 0.21);
     vec3 a = vec3(-0.86 + s.x * z0.x, uBlk + s.y * z0.y, 0.185), an = vec3(0.0, 0.0, 1.0); float cr = max(0.0, cut * 1.02 - (0.5 + s.y)) * z0.y, th = cr / 0.05; if (cr > 0.0) { a.y = -0.10 + 0.05 * sin(th) ; a.z = 0.19 + 0.05 * (1.0 - cos(th)) + 0.10 * cut * cr / z0.y; an = vec3(0.0, -sin(th), cos(th)); }
