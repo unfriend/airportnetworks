@@ -207,18 +207,18 @@ export default {
       build(F) { const m = envelope(F); console.log('  envelope', F.tris(m)); m.ao.fill(1); return { mesh: [topDown(F, seen(F, m, F.bvh(m), { z0: -4.2, back: true, deep: 3 }))] }; },
     },
     'nuc.pore': {   // near by and further off, and what it is from afar
-      mat: { family: 'lacquer', grain: true }, close: { px: 600, seat: 1.2, Z: -6.5 }, levels: [{ tris: 2100, px: 300 }, { tris: 460, px: 60 }, { tris: 6, px: 13 }, { tris: 2, px: 1.5 }], closed: undefined, morph: false, seen: ['the basket', 'eight threads'],
+      mat: { family: 'lacquer', grain: true }, close: { px: 600, seat: 1.2, Z: -6.5 }, levels: [{ tris: 2100, px: 300 }, { tris: 460, px: 105 }, { tris: 6, px: 13 }, { tris: 2, px: 1.5 }], closed: undefined, morph: false, seen: ['the basket', 'eight threads'],
       build(F) { const L = [F.merge([struts(F, true), rings(F, 32, [27, 33, 40, 47, 54, 61, 68], false)]), F.merge([struts(F, false), rings(F, 16, [28, 40, 54, 68], true)]), poreDot(F, 8), poreDot(F, 4)]; return { mesh: L, crowds: { 'nuc.pores': poreAt(F), 'nuc.waves': waves() } }; },
     },
     'nuc.bed': {   // the chromosomes from afar, and the dark ground under their heaps: one relief that fills the nucleus from wall to wall
       f32: true,
-      mat: { family: 'dry', grain: true }, close: { px: 1000, seat: 1.2, Z: -5.6 }, levels: [{ tris: 13000, px: 8 }], closed: undefined, seen: ['patches that fill it, their borders ragged', 'one warmer than the others', 'a hollow by the way down'],
-      build(F) { const m = C.bedMesh(F, wav, 13000); dyeBed(F, m); return { mesh: [F.clusters(small(m))], maps: { 'nuc.felt': { nrm: felt(F), q: 0.8 } } }; },
+      mat: { family: 'dry', grain: true }, close: { px: 1000, seat: 1.2, Z: -5.6 }, levels: [{ tris: 9000, px: 8 }], closed: undefined, seen: ['patches that fill it, their borders ragged', 'one warmer than the others', 'a hollow by the way down'],
+      build(F) { const m = C.bedMesh(F, wav, 9000); dyeBed(F, m); return { mesh: [F.clusters(small(m))], maps: { 'nuc.felt': { nrm: felt(F), q: 0.8 } } }; },
     },
     'nuc.sheet': {   // the piece round the focus: where its beads lie, and from further off all of them as one relief
       f32: true,
       mat: { family: 'dry', grain: true }, close: { px: 700, seat: 1.2, Z: -5.9 }, levels: [{ tris: 1400, px: 8 }], closed: undefined, seen: ['one crumb of beads'],
-      build(F) { const q = sheet(), n = K.SIDE, veil = new Uint8Array(4 * n * n).fill(255); q.cov.forEach((v, i) => veil.fill(v, 4 * i, 4 * i + 3)); return { mesh: [sheetMesh(F)], crowds: { 'nuc.near': C.nearCrowd(.16) }, maps: { 'nuc.sheet': { nrm: { w: n, h: n, data: q.pic }, q: 0.92 }, 'nuc.veil': { nrm: { w: n, h: n, data: veil }, q: 1 } } }; },
+      build(F) { const q = sheet(), n = K.SIDE, veil = new Uint8Array(4 * n * n).fill(255); q.cov.forEach((v, i) => veil.fill(v, 4 * i, 4 * i + 3)); return { mesh: [sheetMesh(F)], crowds: { 'nuc.near': C.nearCrowd(.20) }, maps: { 'nuc.sheet': { nrm: { w: n, h: n, data: q.pic }, q: 0.92 }, 'nuc.veil': { nrm: { w: n, h: n, data: veil }, q: 1 } } }; },
     },
     'nuc.lump': {   // a bead by itself, and the clumps of them: their nets (nuc.forms), their pictures, where they lie
       mat: { family: 'dry', grain: true }, close: { px: 60, seat: 1.2, Z: -6.8 }, levels: [{ tris: 100, px: 8 }], closed: undefined, seen: ['a ball'],

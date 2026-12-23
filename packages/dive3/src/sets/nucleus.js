@@ -6,13 +6,14 @@
 // The chromatin is one material that gets clearer: the ground wears the clumps' picture from afar; each clump rises out of it as a relief
 // that wears a picture of its own beads; round the focus one relief wears the picture of the very beads that take its place; then the DNA itself.
 const NUC_R = 4e-6, NUC_NM = 1 / 4000, nucBand = (xr, Z) => (!xr || Z < -6.24 ? .36 : Z < -5.98 ? .2 : .12);   // (how far under the plane the wall needs the cut's material: a line of sight that enters between its skins must leave them within it; from afar sooner than close by or on a page, where you look down along the wall)
+const nucSink = Z => { const x = Math.min(1, Math.max(0, (-5.45 - Z) / .30)); return x * x * (3 - 2 * x); };   // (how far the ground round the focus has sunk from the plane down to the DNA)
 const nucH = Z => Math.min(.4 * Math.pow(10, Z) / 2, 2.27e-6) / NUC_R;   // (the plane over the focus, model units: PL.slab's cut)
 // uH: that height; uDeep: how fast it gets dark under the plane; uFine: how fine a pixel is; uEye: where your eyes are (nucEye)
-const NUC_U = { uH: { value: 1 }, uDeep: { value: .07 }, uFine: { value: 1e-3 }, uMid: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uHand: { value: 0 }, uThin: { value: 1e5 }, uDusk: { value: 0 }, uFill: { value: 0 }, uLift: { value: 0 }, uWarm: { value: 0 }, uHaze: { value: new THREE.Vector4() } };   // (uHaze: the look's own, but none in AR: before your room the far end of things thins out in its own colour, it does not go dark)
+const NUC_U = { uH: { value: 1 }, uDeep: { value: .07 }, uFine: { value: 1e-3 }, uMid: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uHand: { value: 0 }, uThin: { value: 1e5 }, uDusk: { value: 0 }, uFill: { value: 0 }, uLift: { value: 0 }, uSink: { value: 0 }, uWarm: { value: 0 }, uHaze: { value: new THREE.Vector4() } };   // (uHaze: the look's own, but none in AR: before your room the far end of things thins out in its own colour, it does not go dark)
 // All chromatin, one text; its pictures (nucGrain) hold the normal, how open a place is and, so that every outline is the beads' own, where
 // something is (vKind.y: from where on: 0.5 its edge, nearer 1 only its middle). The bed (part 0) and the clumps on it (part 9) go down with
 // the plane (once that is inside the wall's dome), a place by as much as it says itself (aCut.x a tenth of it, iQuat.z; none round the
-// focus). Where the wall stands at that height the bed ends: what lies further out is drawn in under its inner face, and along the wall it leaves a moat, in which the pores' baskets hang.
+// focus, which sinks from Z -5.45 to -5.75, uSink, until the piece round the DNA stands in a hollow). Where the wall stands at that height the bed ends: what lies further out is drawn in under its inner face, and along the wall it leaves a moat, in which the pores' baskets hang.
 // A clump: a net whose corners are a row of the table uForm (aCut.x: which one; nanometres), turned to face where you sit; iQuat: how it
 // lies on its picture, its make (a 32nd each; the last two are ribosomes), its ride, how far the wall is from a true ball there. It grows out of the
 // bed from its middle (iPos.w below 0: born here, not only come nearer).
@@ -22,16 +23,16 @@ const NUC_U = { uH: { value: 1 }, uDeep: { value: .07 }, uFine: { value: 1e-3 },
 // into dusk behind them, which the eye is to follow. uLift: the hollow's ground stays higher than the cell's own floor (PL.slab's tide) until the cell has gone
 // a pore as the plane comes near it: how much of it there still is, all of it at once
 const NUC_WHOLE = 'float nucWhole(float up) { return smoothstep(0.0185, 0.031, up); }\n';
-const NUC_CHROM = `attribute vec3 aFrom; attribute vec2 aCut; attribute vec4 aAx; uniform float uH, uDeep, uFine, uHand, uWarm, uDusk, uFill, uLift; uniform vec3 uMid, uEye; uniform highp sampler2D uForm;
+const NUC_CHROM = `attribute vec3 aFrom; attribute vec2 aCut; attribute vec4 aAx; uniform float uH, uDeep, uFine, uHand, uWarm, uDusk, uFill, uLift, uSink; uniform vec3 uMid, uEye; uniform highp sampler2D uForm;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = vKind.x, k = min(uH, 0.07), fine = 0.0032432 / uFine, tuck = 0.0, R0 = ${((4000 - 27) / 4000).toFixed(6)}; vBake.zw = vec2(1.0, 0.0); vKind.y = 0.5;
   if (w > 9.5) {
     float mo = smoothstep(0.0, 0.2, iWin.x - uZ); vKind.y = mix(1.02, 0.5, mo); p -= n * (0.004 * (1.0 - mo) + 0.0030 * uFill); vBake.xy *= mix(1.0, 0.34, uFill); vCol.rgb = mix(vCol.rgb, vec3(0.50, 0.41, 0.27), uWarm * (1.0 - uFill) * exp2(-dot(p, p) / 0.0022));
   } else if (w > 8.5) {
     int row = int(floor(iQuat.y * 32.0 + 0.5)); bool rib = row > 11; float mo = iPos.w > 0.0 ? 1.0 : smoothstep(0.0, 0.2, iWin.x - uZ), a = iQuat.x * 3.1415927;
-    vec4 T = texelFetch(uForm, ivec2(int(aCut.x + 0.5), row), 0), A = texelFetch(uForm, ivec2(NUC_COLS, row), 0); vKind.y = mix(1.02, 0.5, mo);
-    at.w = abs(at.w); at.y += iQuat.z * min(uH, 0.335) - 0.006 * (1.0 - mo); vec3 X = at.xyz + uMid, Y = normalize(vec3(0.0, 0.15, 0.0) + 0.85 * normalize(uEye - at.xyz));
-    at.w *= rib ? smoothstep(0.004, 0.012, uH - at.y) : smoothstep(0.0, 0.014, R0 * (1.0 + 0.1 * iQuat.w) - 0.02 * smoothstep(0.2, 0.36, uH) * iQuat.z - length(X) - 0.008);
+    float g = rib ? 0.0 : mix(1.0, iQuat.z, uSink); vec4 T = texelFetch(uForm, ivec2(int(aCut.x + 0.5), row), 0), A = texelFetch(uForm, ivec2(NUC_COLS, row), 0); vKind.y = mix(1.02, 0.5, mo);
+    at.w = abs(at.w); at.y += g * min(uH, 0.335) - 0.006 * (1.0 - mo); vec3 X = at.xyz + uMid, Y = normalize(vec3(0.0, 0.15, 0.0) + 0.85 * normalize(uEye - at.xyz));
+    at.w *= rib ? smoothstep(0.004, 0.012, uH - at.y) : smoothstep(0.0, 0.014, R0 * (1.0 + 0.1 * iQuat.w) - 0.02 * smoothstep(0.2, 0.36, uH) * g - length(X) - 0.008);
     vec4 u = normalize(vec4(Y.z, 0.0, -Y.x, 1.0 + Y.y)), v = vec4(0.0, sin(a), 0.0, cos(a)); q = vec4(u.w * v.xyz + v.w * u.xyz + cross(u.xyz, v.xyz), u.w * v.w - dot(u.xyz, v.xyz));
     p = T.xyz * ${(1 / 4000).toFixed(6)}; n = vec3(0.0, 1.0, 0.0); vUv = A.xy + T.xz * A.z; vKind.z = 224.0 + A.w;
     vBake.xy *= rib ? 1.0 : mix(0.62, 1.0, smoothstep(-26.0, 16.0, T.y)); if (!rib) { vCol.rgb *= mix(vec3(1.0), vec3(0.40, 0.38, 0.52), uDusk); }
@@ -44,9 +45,9 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     float ao = aBake.x, v = aCol.x; ao *= mix(0.40, 1.08, up); vBake.xy = vec2(0.10 + 0.90 * ao, 0.06 + 0.94 * smoothstep(0.08, 0.62, ao)); vCol.rgb = iTint.rgb * iTint.rgb * (0.78 + 0.44 * v); vCol.rgb = mix(vCol.rgb, vec3(0.50, 0.41, 0.27) * (0.8 + 0.4 * v), uWarm * exp2(-dot(c, c) / 0.0022));
     vCol.rgb *= mix(vec3(0.62, 0.60, 1.05), vec3(1.0), smoothstep(0.1, 0.6, ao)) * mix(vec3(1.0), vec3(0.40, 0.38, 0.52), uDusk); vBake.x = mix(vBake.x, 0.6, 0.6 * uDusk);
   } else {
-    float W = max(uBox1.x, max(uBox1.y, uBox1.z)), r = 10.0 * W * aCut.x, R = R0 * (1.0 + W * aCut.y) - 0.02 * smoothstep(0.2, 0.36, uH); p.y += r * min(uH, 0.335) + (1.0 - r) * uLift; vUv = (vUv - 0.5) * 16.0;
+    float W = max(uBox1.x, max(uBox1.y, uBox1.z)), r = 10.0 * W * aCut.x, u = smoothstep(0.186, 0.008, r) * uSink, R = R0 * (1.0 + W * aCut.y) - 0.02 * smoothstep(0.2, 0.36, uH); p.y += (1.0 - r) * uLift * uSink - 0.0395 * u; r = mix(1.0, r, uSink); p.y += r * min(uH, 0.335); vUv = (vUv - 0.5) * 16.0;
     // (it goes down, and into dusk, where its clumps have come up: where one is wide enough on the screen)
-    tuck = smoothstep(34.0, 66.0, 45.6 * fine / length((uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz)); p.y -= 0.024 * r * tuck; tuck = max(tuck, 1.0 - r);
+    tuck = smoothstep(34.0, 66.0, 45.6 * fine / length((uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz)); p.y -= 0.024 * tuck * (1.0 - u); tuck = max(tuck, u);
     vec2 X = p.xz + uMid.xz; float l = length(X), y = p.y + uMid.y, d = sqrt(max(R * R - y * y, 0.0)) - l, m = smoothstep(1.3, 0.1, d / k) * r; p.y -= 0.8 * k * m; y -= 0.8 * k * m;
     vBake.xy *= mix(1.0, 0.22, smoothstep(2.2, 0.4, d / k) * r); d = sqrt(max(R * R - y * y, 0.0)) - l + 0.002; if (d < 0.0) p.xz += X * (d / l);
     n = normalize(n + vec3(X.x, 0.0, X.y) / l * (2.2 * m * (1.0 - m) * step(0.0, d))); vBake.z = smoothstep(0.35, 0.8, abs(n.y));
@@ -70,7 +71,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vBake.xy *= mix(f, 1.0, e); vCol.rgb = mix(dot(vCol.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.55, 0.42, 1.0), vCol.rgb, max(0.25 + 0.75 * e, smoothstep(0.2, 0.7, f)));
 }`;
 const _nucQ = new THREE.Quaternion();
-const NUC_SOFT = 'void d3Body(inout Surf s, vec3 L) { vec2 e = 2.0 * d3G.xy - 1.0; float k = mix(1.0, d3G.z, vBake.z); s.N = vN * (1.0 - 0.6 * vBake.z * dot(e, e)) + (vGA * e.x + vGB * e.y) * vBake.z + vV * ((vBake.w - vBake.w * vBake.w * vBake.w) * inversesqrt(dot(vV, vV))); s.ao *= k; s.sun *= k; d3Cov *= d3Edge(d3G.w - vKind.y); }';   // (the picture's own normal; a fan rounded: vBake.w 1 at its rim, 0 in its middle, where the flat fan's normal falls short; near enough to one long)
+const NUC_SOFT = 'void d3Body(inout Surf s, vec3 L) { vec2 e = 2.0 * d3G.xy - 1.0; float k = mix(1.0, d3G.z, vBake.z); s.N = vN * (1.0 - 0.6 * vBake.z * dot(e, e)) + (vGA * e.x + vGB * e.y) * vBake.z + vV * ((vBake.w - vBake.w * vBake.w * vBake.w) * inversesqrt(dot(vV, vV))); s.ao *= k; s.sun *= k; d3Cov *= d3Edge(d3G.w - vKind.y); if (d3Cov < 0.02) discard; }';   // (the picture's own normal; a fan rounded: vBake.w 1 at its rim, 0 in its middle, where the flat fan's normal falls short; near enough to one long)
 const NUC_BODY = 'void d3Body(inout Surf s, vec3 L) { s.alb *= mix(1.0, 1.5 * d3G.w, vBake.z); s.ao *= 0.5 + 0.5 * d3G.z; }';
 // the wall's own inside test. A place on the cut lies in the plane, so all is asked in the plane's own two directions, from the
 // nucleus's middle: n, its height over the middle of the wall (uWav: the wall is no true ball, so how far out it stands there); nucD:
@@ -136,7 +137,7 @@ function* nucRun(name, src, items, at, mat, order, all = null) {   // (all(copy,
   } };
 }
 // the clumps' nets: rings and sides of each, and how many corners that is (models/nucleus-crumb.mjs, NETS)
-const NUC_NETS = [[4, 16], [2, 12], [1, 10]], NUC_CORNERS = NUC_NETS.map(([r, s]) => 1 + r * s);
+const NUC_NETS = [[3, 14], [2, 10], [1, 8]], NUC_CORNERS = NUC_NETS.map(([r, s]) => 1 + r * s);
 const NUC_LOAD = {
   cut: Object.assign([[0, .02, .03, .07, .11, .18, .27, .36, .38, .37, .36, .33, .3, .28, .26, .24, .24, .26, .25, .26, .28, .2, .12, .09, .04, 0, 0], [.04, .08, .15, .25, .36, .45, .59, .69, .69, .76, .82, .72, .54, .53, .57, .57, .57, .48, .4, .35, .31, .29, .24, .2, .18, .1, 0]], { z: -5.1 }),
   skin: Object.assign([[0, .01, .01, .02, .02, .03, .03, .06, .08, .13, .18, .16, .13, .1, .07, .06, .03, .02, .01, .02, .01, .01, .01, 0, 0, 0, .01, 0, 0, 0, 0, 0, 0], [0, .01, .01, .02, .02, .03, .04, .07, .1, .15, .21, .19, .15, .12, .1, .09, .05, .03, .02, .03, .02, .02, .01, 0, 0, 0, .01, 0, 0, 0, 0, 0, 0]], { z: -4.5 }),
@@ -196,7 +197,7 @@ SETS.nucleus = function (K) {
       yield; const g = new THREE.BufferGeometry(), put = (k, z, a, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, z, norm)); put('position', 3, pos); put('aN', 2, nn, true); put('aUv', 2, uv, true); put('aCol', 4, col, true); put('aBake', 4, bake, true); put('aKind', 4, kind, true); put('aCut', 2, cut); put('aAx', 4, ax, true);
       g.name = 'nuc.near'; g.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(idx) : idx, 1)); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1, tris: T }; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2); return g;
     };
-    const T = [[-6.55, OFF, d => (d < 130 ? 11 : d < 230 ? 7 : 6), .06], [NEAR, -6.55, d => (d < 80 ? 9 : d < 160 ? 6 : 5), .09], [-5.42, OFF, null]], M = []; for (const [l, [a, b, sides, least]] of T.entries()) {
+    const T = [[-6.55, OFF, d => (d < 130 ? 11 : d < 230 ? 7 : 6), .06], [NEAR, -6.55, d => (d < 80 ? 9 : d < 160 ? 6 : 5), .09], [-5.52, OFF, null]], M = []; for (const [l, [a, b, sides, least]] of T.entries()) {
       const src = sides ? yield* fans(sides, least) : FORMS.geo('nuc.sheet'), g = one(src); g.setAttribute('iTint', new THREE.InstancedBufferAttribute(new Uint8Array([sides ? 200 : 255, sides ? 180 : 255, sides ? 216 : 255, 255]), 4, true)); g.setAttribute('iWin', new THREE.InstancedBufferAttribute(new Float32Array([a, l === 1 ? -6.2 : b]), 2));
       const m = mesh(`nuc.near ${['close', 'beads', 'sheet'][l]}`, g, chrom(g), 1 + .01 * (2 - l)); m.material.uniforms.uMid = { value: new THREE.Vector3() }; M.push({ m, g, a, b, tris: src.userData.tris }); yield;
     }
@@ -218,7 +219,7 @@ SETS.nucleus = function (K) {
       for (let i = 0; i < c.n; i++) {
         if (i % 4 === 3) yield; const at = px.map(() => null), x = c.pos[4 * i], y = c.pos[4 * i + 1], z = c.pos[4 * i + 2], s = c.pos[4 * i + 3], k = c.quat[4 * i + 2] / by, low = !ribo && c.tint[4 * i + 3] < 200; let end = null, born = true;
         for (let Z = -4.9; Z > OFF && end === null; Z -= .03) {
-          const u = Math.pow(10, Z) / 2 / NUC_R, h = y + k * Math.min(nucH(Z), .335), e = nucEye(xr, Z, u, E), P = wide * s / Math.max(1e-6, Math.hypot(e[0] - x, e[1] - h, e[2] - z));
+          const u = Math.pow(10, Z) / 2 / NUC_R, h = y + (ribo ? 0 : 1 + (k - 1) * nucSink(Z)) * Math.min(nucH(Z), .335), e = nucEye(xr, Z, u, E), P = wide * s / Math.max(1e-6, Math.hypot(e[0] - x, e[1] - h, e[2] - z));
           if (ribo && y > nucH(Z) - .004) { end = Z; continue; } if (xr ? Math.hypot(x, h, z) - .03 > (low ? 5.5 : 9.5) * u || z - .035 > 3.5 * u : offPage(e, x, h, z, .035)) { if (at.some(v => v !== null) || Z < -6.6) end = Z; else if (P >= px[last]) born = false; continue; }
           px.forEach((q, l) => { if (at[l] === null && P >= q) at[l] = Z; });
         }
@@ -251,7 +252,7 @@ SETS.nucleus = function (K) {
   };
   // the pores (levels 0 and 1, where a side of theirs is turned your way) and what they are from afar (2 and 3), of that also one on the inner face. px: from which width on the screen on
   const pores = function* () {
-    const c = FORMS.crowd('nuc.pores'), R = [], q = new THREE.Quaternion(), X = new THREE.Quaternion(1, 0, 0, 0), px = [300, 60, 13, 1.5], SIZE = 105 / 4000, E = [0, 0, 0];
+    const c = FORMS.crowd('nuc.pores'), R = [], q = new THREE.Quaternion(), X = new THREE.Quaternion(1, 0, 0, 0), px = [300, 105, 13, 1.5], SIZE = 105 / 4000, E = [0, 0, 0];
     // I[level]: [[copy (+ c.n: its inner side), from, to], ..]
     const runs = function* (xr) {
       const I = px.map(() => []), last = new Map(), D = NUC_STEP, put = (l, id, Z) => { const k = 65536 * l + id, r = last.get(k), a = px[l] < 5 ? D * .75 : D / 2; if (r && r[2] < Z + D) r[2] = Z - a; else { const e = [id, Z + a, Z - a]; last.set(k, e); I[l].push(e); } }, F = set.F;
@@ -282,7 +283,7 @@ SETS.nucleus = function (K) {
     },
     update(S) {
       const Z = S.dz, h = nucH(Z), s = Math.pow(10, L - Z), e = nucEye(!!DIVE.xr, Z, Math.pow(10, Z) / 2 / NUC_R, EYE); NUC_U.uEye.value.set(e[0], e[1], e[2]);
-      NUC_U.uHaze.value.copy(D3.u.uHaze.value); if (DIVE.ar) NUC_U.uHaze.value.x = 0; NUC_U.uH.value = h; NUC_U.uLift.value = .03 * (1 - ease(Z, -6.2, -6.34)); NUC_U.uDusk.value = ease(Z, -6.2, -6.6); NUC_U.uFill.value = ease(Z, -6.0, -6.1); NUC_U.uThin.value = DIVE.xr ? 1.7e5 : 1e5; NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NUC_U.uFine.value = 1.2 / (370 * s);
+      NUC_U.uHaze.value.copy(D3.u.uHaze.value); if (DIVE.ar) NUC_U.uHaze.value.x = 0; NUC_U.uH.value = h; NUC_U.uLift.value = .03 * (1 - ease(Z, -6.2, -6.34)); NUC_U.uSink.value = nucSink(Z); NUC_U.uDusk.value = ease(Z, -6.2, -6.6); NUC_U.uFill.value = ease(Z, -6.0, -6.1); NUC_U.uThin.value = DIVE.xr ? 1.7e5 : 1e5; NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NUC_U.uFine.value = 1.2 / (370 * s);
       NUC_U.uWarm.value = .75 * ease(Z, -5.85, -6.2); NUC_U.uHand.value = Math.min(1, Math.max(0, (-6.16 - Z) / .26));
       for (const p of P) if (Z > FROM || Z <= OFF) p.hide(); else p.at(Z, h);
     },

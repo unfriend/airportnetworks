@@ -1,7 +1,7 @@
 // The chromatin of the nucleus (scene S8) as you see it close by, for models/nucleus.mjs: clumps of one beaded chain, each a relief that
 // wears a picture of itself. Nanometres. A clump: a fat fibre folded on itself, no two alike (`body`); in it the chain is laid by a
 // small simulation, bead against bead (`beadsIn`: beads on strings, `settle`); that is looked at from straight above (`raster`,
-// `openness`): its slopes, how open it lies, where it is and how high it stands. The story draws a net of 10 to 112 triangles laid over
+// `openness`): its slopes, how open it lies, where it is and how high it stands. The story draws a net of 8 to 70 triangles laid over
 // those heights (`forms`), which faces you, and puts the picture on it (`atlas`): so every outline is the beads' own.
 // From afar the same clumps, laid out as a carpet that repeats (`carpet`).
 import { TAU, dot, cross, norm, mix, clamp, smooth, rng, noise3 } from '../../../../tools/forms/math.mjs';
@@ -75,7 +75,7 @@ function half(R, O, on) {
 export function look(beads, box, s, { inside = null, low = -30, deep = [-34, 26], reach = 60 } = {}) {
   const R = raster(beads, box, 2 * s), n = R.w * R.h;
   if (inside) for (let i = 0; i < n; i++) { if (R.H[i] > -9e3) continue; const x = box[0] + (i % R.w + .5) / R.s, z = box[1] + (Math.floor(i / R.w) + .5) / R.s; if (inside(x, z)) { R.H[i] = low; R.N[3 * i + 1] = 1; } }
-  const O = openness(R, reach), on = Uint8Array.from(R.H, v => +(v > -9e3)); for (let i = 0; i < n; i++) if (on[i]) O[i] *= Math.sqrt(smooth(deep[0], deep[1], R.H[i]) * .90 + .10) * (R.I[i] < 0 ? .55 : .84 + .16 * beads[R.I[i]].tone);
+  const O = openness(R, reach), on = Uint8Array.from(R.H, v => +(v > -9e3)); for (let i = 0; i < n; i++) if (on[i]) O[i] *= Math.sqrt(smooth(deep[0], deep[1], R.H[i]) * .90 + .10) * (R.I[i] < 0 ? .22 : .84 + .16 * beads[R.I[i]].tone);
   return half(R, O, on);
 }
 
@@ -108,7 +108,7 @@ export const atlas = once(() => {
 });
 // ---- their nets, as a table the set looks up: a make a row; its columns the corners of the three nets one after the other (NETS: rings and sides; first the middle, then ring by
 // ring outwards), each [x, up, z] in nanometres, then the make's own row of the atlas
-export const NETS = [[4, 16], [2, 12], [1, 10]], CORNERS = NETS.map(([r, s]) => 1 + r * s), COLS = CORNERS.reduce((a, b) => a + b, 0) + 1;
+export const NETS = [[3, 14], [2, 10], [1, 8]], CORNERS = NETS.map(([r, s]) => 1 + r * s), COLS = CORNERS.reduce((a, b) => a + b, 0) + 1;
 export const forms = once(() => {
   const M = [...makes(), ...ribos()], A = atlas(), out = new Float32Array(4 * COLS * M.length);
   M.forEach((m, k) => {
@@ -118,7 +118,7 @@ export const forms = once(() => {
     let c = 0; NETS.forEach(([rings, sides], l) => {
       const T = soft(big * [.035, .06, .09][l]), F = []; for (let i = 0; i < sides; i++) { let far = 4; const a = i / sides * TAU, half_ = Math.PI / sides; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.D[y * m.w + x] > -1.5) { const u = (x + .5 - m.w / 2) / m.s, v = (y + .5 - m.h / 2) / m.s, d = Math.atan2(v, u) - a, e = Math.abs(d - TAU * Math.round(d / TAU)); if (e < half_ * 1.05) far = Math.max(far, Math.hypot(u, v) * Math.cos(Math.min(e, half_))); } F.push(far); }
       const G = F.map((v, i) => (Math.max(v, .5 * (F[(i + 1) % sides] + F[(i + sides - 1) % sides]) * .8) + 1.5 / m.s) / Math.cos(Math.PI / sides)), put = (x, z, y) => { out.set([x, y, z, 0], 4 * (k * COLS + c)); c++; };
-      put(0, 0, at(T, 0, 0)); for (let j = 1; j <= rings; j++) for (let i = 0; i < sides; i++) { const f = [0, .40, .70, .90, 1][rings === 4 ? j : rings === 2 ? [0, 2, 4][j] - (j === 1 ? 0 : 0) : 4], a = i / sides * TAU, x = G[i] * f * Math.cos(a), z = G[i] * f * Math.sin(a); put(x, z, j === rings ? least : at(T, x, z)); }
+      put(0, 0, at(T, 0, 0)); for (let j = 1; j <= rings; j++) for (let i = 0; i < sides; i++) { const f = [[0, 1], [0, .68, 1], [0, .50, .84, 1]][rings - 1][j], a = i / sides * TAU, x = G[i] * f * Math.cos(a), z = G[i] * f * Math.sin(a); put(x, z, j === rings ? least : at(T, x, z)); }
     });
     out.set(A.rows[k], 4 * (k * COLS + COLS - 1));
   });

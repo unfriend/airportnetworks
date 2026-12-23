@@ -30,8 +30,8 @@ export function who(x, z) {
 }
 
 // ================================================================ the heaps, where they lie ==
-// how much of the plane's height a place goes along with: all of it, but round the way down none
-export const ride = (x, z) => smooth(330, 540, Math.hypot(x, z));
+// how much of the plane's height a place goes along with: all of it, but round the way down none (once the set lets it sink: its uSink)
+export const ride = (x, z) => smooth(300, 900, Math.hypot(x, z));
 export const NEAR = 356;   // (how far the beads round the focus reach)
 // two depths of them: { p, yaw, s, i (whose), in_ (a nucleolus's), lay, ride }
 const rim = a => NEAR * (1 + .05 * W3(Math.cos(a) * 3, 4, Math.sin(a) * 3));   // (nearly round: on a page the set turns the chain about the focus, and not the ground)
@@ -52,12 +52,11 @@ export const heaps = once(() => {
 });
 const grid = once(() => { const G = new Map(); for (const h of heaps()) { const a = Math.floor(h.p[0] / 160), b = Math.floor(h.p[2] / 160); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = (a + i + 500) * 4096 + b + j + 500; if (G.has(k)) G.get(k).push(h); else G.set(k, [h]); } } return G; });
 // ================================================================ the bed ==
-const FLOOR = -262;
 // the bed's height where the plane stands at 0 (add ride x the plane's height), and the heap that makes it
 export function groundAt(x, z) {
-  const q = Math.hypot(x, z), under = smooth(470, 330, q); let y = -104 + 44 * W3(x / 420, 30, z / 420) + 15 * W4(x / 170, 3, z / 170) + 4 * W1(x / 70, 13, z / 70), of = null, best = 1e9, up = 0;
+  let y = -104 + 44 * W3(x / 420, 30, z / 420) + 15 * W4(x / 170, 3, z / 170) + 4 * W1(x / 70, 13, z / 70), of = null, best = 1e9, up = 0;
   for (const h of grid().get((Math.floor(x / 160) + 500) * 4096 + Math.floor(z / 160) + 500) || []) { const dx = x - h.p[0], dz = z - h.p[2], d = Math.hypot(dx, dz) / (100 * h.s) * (1 + .16 * W2(x / 50, h.p[0], z / 50)) + (h.lay ? .7 : 0); if (d < best) { best = d; if (d < 1.4) of = h; } if (!h.lay) up = Math.max(up, Math.cos(Math.min(1, d) * 1.5)); }
-  return { y: mix(y + 10 * up - 6, FLOOR + 14 * W1(x / 60, 13, z / 60), under), of, d: best };
+  return { y: y + 10 * up - 6, of, d: best };
 }
 export const ground = (x, z) => groundAt(x, z).y;
 const soft = (x, z, e = 27) => (ground(x, z) + ground(x + e, z) + ground(x - e, z) + ground(x, z + e) + ground(x, z - e)) / 5;   // (as fine as the bed's triangles can show)
