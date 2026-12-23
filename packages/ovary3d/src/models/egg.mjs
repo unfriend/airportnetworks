@@ -6,22 +6,22 @@
 // Usage: node packages/<key>/src/models/egg.mjs
 import { F, write } from './lib.mjs';
 const R = F.rng(41), N = F.noise3(5), N2 = F.noise3(17), norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-export const LIT = norm([-.42, .50, -.76]), EYE = norm([0, .09, 1]);
+export const LIT = norm([-.42, .50, -.76]), EYE = norm([-.24, .16, .95]);
 const unit = () => { const z = 2 * R() - 1, a = 6.2832 * R(), r = Math.sqrt(1 - z * z); return [r * Math.cos(a), z, r * Math.sin(a)]; };
 const cells = [], grid = new Map(), G = .16, key = p => p.map(x => Math.floor(x / G) + 50), at = (i, j, k) => i + 101 * (j + 101 * k);
 const near = p => { const [i, j, k] = key(p); let b = 9; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) for (const q of grid.get(at(i + a, j + c, k + e)) || []) { const d = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) - q.a * 1.02; if (d < b) b = d; } return b; };
 const put = c => { const k = at(...key(c.p)), l = grid.get(k); if (l) l.push(c); else grid.set(k, [c]); cells.push(c); };
 // the way to the egg is left open on your side: how much of the crowd stays there
-const open = p => { const z = dot(p, EYE), x = Math.hypot(...p.map((v, i) => v - z * EYE[i])); if (z < 0) return 1; const w = .56 + .22 * N(p[0] * 1.7, p[1] * 1.7, p[2] * 1.7) + .10 * N2(p[0] * 5, p[1] * 5, p[2] * 5); return F.smooth(w, w + .13, x) * F.smooth(-.1, 1, 1 - .1); };
+const open = p => { const z = dot(p, EYE), x = Math.hypot(...p.map((v, i) => v - z * EYE[i])); if (z < 0) return 1; const pl = dot(norm(p), norm([.5, .72, .48])), w = .60 + .16 * F.smooth(.72, .95, pl) + .20 * N(p[0] * 1.7, p[1] * 1.7, p[2] * 1.7) + .10 * N2(p[0] * 5, p[1] * 5, p[2] * 5); return F.smooth(w, w + .13, x) * F.smooth(-.1, 1, 1 - .1); };
 const layer = (n, r0, r1, a0, a1, b0, b1, gap, tilt, share) => { let k = 0; for (let t = 0; t < 60000 && k < n; t++) { const u = unit(), r = r0 + (r1 - r0) * R(), p = u.map(x => x * r); if (R() > share(p, r) * open(p)) continue; const a = a0 + (a1 - a0) * R(); if (near(p) < a * gap) continue; const w = unit(); put({ p, a, b: a * (b0 + (b1 - b0) * R()), ax: norm(u.map((x, i) => x + tilt * w[i])), r }); k++; } return k; };
 const patch = p => { const v = N(p[0] * 2.1 + 3, p[1] * 2.1, p[2] * 2.1); return F.smooth(-.42, .05, v); };
 const n1 = layer(760, .752, .80, .034, .046, 1.5, 2.3, .70, .16, patch), n2 = layer(620, .86, .97, .034, .050, 1.3, 2.0, .76, .38, p => patch(p) * F.smooth(-.45, .15, N(p[0] * 3.1, p[1] * 3.1 + 7, p[2] * 3.1))), n3 = layer(420, .98, 1.12, .034, .052, 1, 1.7, .84, .8, p => F.smooth(-.15, .22, N(p[0] * 2.4 + 3, p[1] * 2.4, p[2] * 2.4)));
 // outward: strings that leave the crown and clumps hanging in them, thinner and thinner; between them the clear jelly
 let n4 = 0; const strings = [];
-for (let t = 0; t < 4000 && n4 < 900; t++) {
+for (let t = 0; t < 9000 && n4 < 1900; t++) {
   const u = unit(); let p = u.map(x => x * (.96 + .16 * R())); if (R() > open(p) * F.smooth(-.32, .2, N(p[0] * 1.6 + 3, p[1] * 1.6, p[2] * 1.6))) continue;
   let dir = norm(u.map(x => x + (R() - .5) * .9)); const L = 4 + Math.floor(12 * R() * R()), line = [p.slice()], big = R() < .3;
-  for (let i = 0; i < L; i++) { const a = (.029 + .020 * R()) * (1 - .25 * i / L), w = unit(); if (Math.hypot(...p) > 1.95) break;
+  for (let i = 0; i < L; i++) { const a = (.029 + .020 * R()) * (1 - .25 * i / L), w = unit(); if (Math.hypot(...p) > 2.1) break;
     if (R() < open(p) + .02 && near(p) > a * .74) { put({ p: p.slice(), a, b: a * (1.05 + .8 * R()), ax: norm(dir.map(x => x + (R() - .5) * .9)), r: Math.hypot(...p) }); n4++; }
     if (big) for (let q = 0; q < 3; q++) { const v = unit(), e = p.map((x, k) => x + v[k] * a * (2 + .6 * R())); if (R() < open(e) && near(e) > a * .7) { const a2 = a * (.8 + .3 * R()); put({ p: e, a: a2, b: a2 * (1 + .6 * R()), ax: unit(), r: Math.hypot(...e) }); n4++; } }
     dir = norm(dir.map((x, k) => x + .55 * w[k] + .12 * u[k])); const s = a * (1.7 + 3.4 * R() * R()); p = p.map((x, k) => x + dir[k] * s + (R() - .5) * a * 1.5); line.push(p.slice()); }
@@ -29,12 +29,12 @@ for (let t = 0; t < 4000 && n4 < 900; t++) {
 }
 console.log('cells', n1, n2, n3, n4, cells.length);
 // the light from behind that reaches each: what stands in its way (the egg, the other cells)
-const C = [F.lin('#f4d0b4'), F.lin('#f0c0aa'), F.lin('#f6dcc0'), F.lin('#eab0a2')].map(c => c.map(Math.sqrt)), n = cells.length, pos = new Float32Array(4 * n), ax = new Float32Array(4 * n), s = new Uint8Array(4 * n), col = new Uint8Array(4 * n), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
+const C = [F.lin('#f3dcc2'), F.lin('#efcfb4'), F.lin('#f7e7d2'), F.lin('#e8bfaa')].map(c => c.map(Math.sqrt)), n = cells.length, pos = new Float32Array(4 * n), ax = new Float32Array(4 * n), s = new Uint8Array(4 * n), col = new Uint8Array(4 * n), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
 cells.sort((a, b) => b.r - a.r);
 cells.forEach((c, i) => {
   let d = 0, o = 0; for (const q of cells) { if (q === c) continue; const e = q.p.map((x, k) => x - c.p[k]), l = dot(e, LIT), m = Math.hypot(...e); if (l > 0) { const x = Math.sqrt(Math.max(0, m * m - l * l)); if (x < q.a * 1.6) d += .55 * (1 - x / (q.a * 1.6)); } if (m < .2) o += .06; }
   const l = dot(c.p, LIT), x = Math.sqrt(Math.max(0, c.r * c.r - l * l)), egg = l < 0 ? F.smooth(.12, .82, x) : 1;
-  c.sun = (.16 + .84 * egg) * (.20 + .80 * Math.exp(-.46 * d)) * (.80 + .4 * F.smooth(.9, 1.5, c.r)); c.open = Math.max(.25, 1 - o);
+  c.sun = (.30 + .70 * egg) * (.30 + .70 * Math.exp(-.46 * d)) * (.80 + .4 * F.smooth(.9, 1.5, c.r)); c.open = Math.max(.25, 1 - o);
   pos.set([...c.p, c.a], 4 * i); ax.set([...c.ax, c.b], 4 * i); const k = C[Math.floor(4 * R())], j = C[Math.floor(4 * R())], t = R(), v = (.80 + .24 * R()) * (1 + .22 * N(c.p[0] * 1.6, c.p[1] * 1.6, c.p[2] * 1.6 + 5)); s.set([b8(R()), b8(c.sun), b8(c.open), b8(R())], 4 * i); col.set([0, 1, 2].map(q => b8((k[q] * t + j[q] * (1 - t)) * v)).concat(b8(R() < .85 ? .5 + .5 * R() : 0)), 4 * i);
 });
 // the jelly's threads: along the strings, and fine ones from the shell outward, each its own soft bend
@@ -42,8 +42,9 @@ const TH = []; const thread = (P, w, l) => TH.push({ P, w, l });
 const smoothed = P => { const o = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; for (const t of [.5, 1]) o.push(b.map((x, k) => .5 * (2 * x + (c[k] - a[k]) * t + (2 * a[k] - 5 * x + 4 * c[k] - d[k]) * t * t + (3 * x - a[k] - 3 * c[k] + d[k]) * t * t * t))); } return o; };
 const clear = P => P.every(q => { const z = dot(q, EYE), x = Math.hypot(...q.map((v, i) => v - z * EYE[i])); return Math.hypot(...q) > .705 && (z < -.1 || x > .80); });
 for (const L of strings) { const P = smoothed(L); if (clear(P)) thread(P, .0030, .35 + .3 * R()); }
-const FL = p => [N(p[0] * .9, p[1] * .9, p[2] * .9 + 2), N(p[1] * .9 + 9, p[2] * .9, p[0] * .9), N(p[2] * .9 + 4, p[0] * .9, p[1] * .9)];
-for (let t = 0, n0 = TH.length; t < 9000 && TH.length < n0 + 330; t++) { const u = unit(); let p = u.map(x => x * (.74 + .4 * R() * R())), d = u.slice(); const P = [p.slice()], L = 9 + Math.floor(8 * R()); for (let i = 0; i < L; i++) { const c = FL(p); d = norm(d.map((x, k) => x * .8 + 1.5 * c[k] + .16 * u[k])); p = p.map((x, k) => x + d[k] * .085); P.push(p.slice()); } if (!clear(P)) continue; thread(P, .0016 + .0016 * R(), .2 + .5 * R() * R()); }
-const tn = Uint8Array.from(TH.map(t => t.P.length)), tp = new Float32Array(TH.flatMap(t => t.P.flat())), tw = new Float32Array(TH.flatMap(t => [t.w, t.l]));
+const FL = p => { const k = 1.5; return [N(p[0] * k, p[1] * k, p[2] * k + 2), N(p[1] * k + 9, p[2] * k, p[0] * k), N(p[2] * k + 4, p[0] * k, p[1] * k)]; };
+for (let t = 0, n0 = TH.length; t < 9000 && TH.length < n0 + 620; t++) { const u = unit(); let p = u.map(x => x * (.74 + .5 * R())), d = u.slice(); const P = [p.slice()], L = 10 + Math.floor(10 * R()); for (let i = 0; i < L; i++) { const c = FL(p); d = norm(d.map((x, k) => x * .85 + .95 * c[k] + .22 * u[k])); p = p.map((x, k) => x + d[k] * .085); if (Math.hypot(...p) > 1.62) break; P.push(p.slice()); } if (P.length < 6 || !clear(P)) continue; thread(P, .0016 + .0016 * R(), .2 + .5 * R() * R()); }
+const q16 = (a, k) => Int16Array.from(a, (x, i) => { const v = Math.round(x / k(i) * 32767); if (Math.abs(v) > 32767) throw new Error('out of its range: ' + x); return v; });
+const tn = Uint8Array.from(TH.map(t => t.P.length)), tp = q16(TH.flatMap(t => t.P.flat()), () => 3), tw = new Float32Array(TH.flatMap(t => [t.w, t.l]));
 console.log('threads', TH.length, tp.length / 3);
-write('egg', { arrays: { pos, ax, s, col, tn, tp, tw }, meta: { lit: LIT, n } });
+write('egg', { arrays: { pos: q16(pos, i => i % 4 === 3 ? .2 : 3), ax: q16(ax, i => i % 4 === 3 ? .2 : 1), s, col, tn, tp, tw }, meta: { lit: LIT, n, sp: 3 / 32767, sw: .2 / 32767 } });

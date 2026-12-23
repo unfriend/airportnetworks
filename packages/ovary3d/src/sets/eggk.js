@@ -4,7 +4,7 @@
 //   EGGK.prep()               the grain in depth, made at the load, a slice a call (true when done)
 //   EGGK.ball(set, o)         a mesh; its cell has radius .5, the shell .552 to .70 (a cell of 104 micrometers, a shell of 15 to 17)
 //     .material.uniforms: uLit (towards the light behind, xyz, and its strength), uLitC (its color), uFront (light from the seat's side),
-//     uShell (0 to 1: the shell and its gap), uTurn (the grain's slow turn), uBody (towards the polar body)
+//     uShell (0 to 1: the shell and its gap), uDense (how much light the cell takes: 1), uSheen (how much of the surroundings it mirrors: 1), uSolid (in AR: 1 solid, 0 only its light), uTurn (the grain's slow turn), uBody (towards the polar body)
 // Sizes: refs/life.md of the design (cell about 115 micrometers with its shell's inner edge, shell about 17, gap 5 to 7, no round
 // nucleus in an egg this ripe: it is stopped in its second division, the spindle under the polar body).
 const EGGK = (() => {
@@ -38,7 +38,7 @@ void main() {
   const FS = `
 precision highp sampler3D;
 varying vec3 vO, vD; varying float vOn, vNear; varying vec3 vBk;
-uniform sampler3D uVol; uniform vec4 uLit, uTurn; uniform vec3 uLitC, uFront, uBody; uniform float uShell, uStepN;
+uniform sampler3D uVol; uniform vec4 uLit, uTurn; uniform vec3 uLitC, uFront, uBody; uniform float uShell, uStepN, uDense, uSheen, uSolid;
 const float RC = 0.5, RI = 0.552, RO = 0.70;
 vec2 ball(vec3 o, vec3 d, float r) { float b = dot(o, d), c = dot(o, o) - r * r, h = b * b - c; if (h < 0.0) return vec2(1e3, -1e3); h = sqrt(h); return vec2(-b - h, -b + h); }
 vec2 egg3(vec3 o, vec3 d, vec3 c, vec3 ax, vec2 r) {   // a flattened (or drawn-out) ball: r.x across, r.y along ax
@@ -46,30 +46,33 @@ vec2 egg3(vec3 o, vec3 d, vec3 c, vec3 ax, vec2 r) {   // a flattened (or drawn-
 vec3 turn(vec3 p) { return p + 2.0 * cross(uTurn.xyz, cross(uTurn.xyz, p) + uTurn.w * p); }
 float out1(vec3 q, vec3 d, float r) { float b = dot(q, d); return -b + sqrt(max(b * b - dot(q, q) + r * r, 0.0)); }
 void main() {
-  vec3 o = vO, d = normalize(vD), L = uLit.xyz; vec3 col = vec3(0.0); float a = 0.0;
+  vec3 o = vO, d = normalize(vD), L = uLit.xyz; vec3 col = vec3(0.0), z = vec3(0.0); float a = 0.0, whole = 1.0;   // (each layer goes through the curve first, then its share of the pixel: the other way round makes hard edges)
   vec2 h0 = ball(o, d, RO * 1.02); if (h0.y < 0.0 || h0.x > 1e2) discard;
   // the shell's outside: a spongy felt, no clean ball
   vec3 p0 = o + d * max(h0.x, 0.0), n0 = normalize(p0), nb = normalize(o - d * dot(o, d)); vec4 f0 = textureLod(uVol, turn(n0) * 1.35, 0.0), f1 = textureLod(uVol, turn(n0) * 5.3 + 0.3, 0.0);
   vec4 fb = textureLod(uVol, turn(nb) * 1.35, 0.0); float ro = RO * (0.974 + 0.028 * (fb.a * 0.4 + fb.b * 0.6));
-  float bO = length(o - d * dot(o, d)), fw = max(fwidth(bO), 1e-5), limb = clamp((ro - bO) / fw * 0.7, 0.0, 1.0);
+  float bO = length(o - d * dot(o, d)), fw = max(fwidth(bO), 1e-5), limb = clamp((ro - bO) / fw * 0.62, 0.0, 1.0);
   vec2 h = ball(o, d, ro); float mu = dot(d, L), fwd = 0.30 + 1.05 * pow(0.5 + 0.5 * mu, 3.0);
   if (h.x < 1e2 && uShell > 0.001) {
-    vec3 p = o + d * max(h.x, 0.0), n = normalize(p + 0.10 * (vec3(f0.a, f1.a, f0.b) - 0.4)); vec3 e = refract(d, n, 0.955); if (dot(e, e) < 0.1) e = d;
+    vec3 p = o + d * max(h.x, 0.0), n = normalize(p + 0.022 * (vec3(f0.a, f1.a, f0.b) - 0.4)); vec3 e = refract(d, n, 0.955); if (dot(e, e) < 0.1) e = d;
     vec2 hi = ball(p, e, RI); float len = hi.x < 1e2 ? hi.x : out1(p, e, ro);
     // light that meets the shell's stuff on the way: at three places, each in the shade of the cell where the cell stands before the light
     float sum = 0.0; vec3 lit = vec3(0.0);
     for (int i = 0; i < 3; i++) {
       float t = (float(i) + 0.5) / 3.0 * len; vec3 q = p + e * t; float r = length(q), felt = textureLod(uVol, turn(q) * 3.7, 0.0).a;
       float bq = dot(q, L), miss = sqrt(max(r * r - bq * bq, 0.0)), sh = bq > 0.0 ? 1.0 : smoothstep(RC * 0.80, RC * 1.06, miss);
-      float ring = 0.45 + 1.5 * smoothstep(RI + 0.035, RI, r) + 0.5 * smoothstep(ro - 0.075, ro - 0.02, r), w = len / 3.0 * ring * (0.55 + 1.3 * felt) * (0.25 + 0.75 * smoothstep(ro, ro - 0.03, r));
+      float ring = 0.24 + 1.9 * smoothstep(RI + 0.030, RI, r) + 1.1 * smoothstep(ro - 0.055, ro - 0.012, r), w = len / 3.0 * ring * (0.62 + 1.1 * felt) * (0.25 + 0.75 * smoothstep(ro, ro - 0.03, r));
       sum += w; lit += w * (uLitC * (uLit.w * fwd * mix(0.07, 1.0, sh)) + uFront * 0.5);
     }
-    col += lit * vec3(0.90, 0.97, 1.10) * 0.36 * uShell; a = (1.0 - exp(-4.2 * sum)) * 0.80 * uShell;
+    if (hi.x < 1e2) { lit *= 2.0; sum *= 2.0; }
+    float wm = smoothstep(-0.75, 0.75, dot(nb, normalize(L - d * dot(L, d) + 1e-4))); col += lit * mix(vec3(0.66, 0.84, 1.22), vec3(1.10, 0.98, 0.84), wm) * (0.30 + 0.34 * wm) * uShell; a = (1.0 - exp(-3.4 * sum)) * 0.76 * uShell;
+    { float x = clamp((ro - bO) / 0.030, 0.0, 1.0); x = 1.0 - x; col += uLitC * uLit.w * mix(vec3(0.10, 0.15, 0.24), vec3(1.0, 0.92, 0.78), wm * wm) * (x * x * (0.10 + 0.95 * wm * wm) * uShell); }
     // what of the light behind comes round through the clear shell, bent: an upside-down gleam on the far limb
     if (hi.x > 1e2) { vec3 x = p + e * len, g = refract(e, -normalize(x), 1.0 / 0.955); if (dot(g, g) > 0.1) { float k = max(dot(normalize(g + (g - d) * 2.2), L), 0.0); k *= k; k *= k; k *= k; col += uLitC * uLit.w * (0.55 * k * k * smoothstep(0.0, 0.10, len) * uShell); } }
-    { float nv = max(-dot(d, normalize(p)), 0.0), u1 = 1.0 - nv, fr = 0.03 + 0.5 * u1 * u1 * u1 * u1 * u1; vec3 R = reflect(d, normalize(p + 0.05 * (vec3(f1.a, f0.a, f1.b) - 0.4))); col += textureLod(uEnv, R, 2.2).rgb * (fr * 0.55 * uShell * smoothstep(0.0, 0.16, len)); }
-    col *= limb; a *= limb; o = p; d = e;
+    { float nv = max(-dot(d, normalize(p)), 0.0), u1 = 1.0 - nv, fr = 0.03 + 0.5 * u1 * u1 * u1 * u1 * u1; vec3 R = reflect(d, normalize(p + 0.05 * (vec3(f1.a, f0.a, f1.b) - 0.4))); col += textureLod(uEnv, R, 2.2).rgb * (fr * 0.55 * uShell * smoothstep(0.0, 0.16, len) * uSheen); }
+    whole = limb; o = p; d = e;
   }
+  z = fxFin(col * uGain.w);
   // the cell: a hair off the middle, away from the polar body
   vec3 c0 = -uBody * 0.020, O = o - c0; vec2 hc = ball(O, d, RC); float bC = length(O - d * dot(O, d));
   // the polar body, a small lentil in the gap
@@ -84,29 +87,30 @@ void main() {
       float r = length(q) / RC, clear = sp * (hs.x < 1e2 && t > hs.x - 0.02 && t < hs.y + 0.02 ? 1.0 : 0.0);
       float grain = mix(v.r, 0.32, clear), ves = v.g * (1.0 - clear), cort = smoothstep(0.90, 0.985, r) * v.r * 1.1;
       float dens = 2.6 + 4.6 * grain + 2.0 * v.b + 2.2 * cort - 2.4 * ves * step(0.3, 1.0 - ves) ;
-      float lq = out1(q, L, RC); vec3 tl = exp(-lq * vec3(2.5, 3.5, 5.0) * (0.72 + 0.6 * v.b));
+      float lq = out1(q, L, RC); vec3 tl = exp(-lq * uDense * vec3(2.45, 3.25, 4.35) * (0.72 + 0.6 * v.b));
       vec3 lit = uLitC * uLit.w * fwd * tl * (0.42 + 1.55 * grain + 2.1 * ves + 0.6 * cort) + uFront * (0.35 + 0.9 * grain + 0.9 * ves) * exp(-t * 3.0);
       sum += T * lit * dt * 3.1; T *= exp(-dt * dens * vec3(0.72, 0.86, 1.06));
     }
-    vec3 c = sum * vec3(1.06, 0.98, 0.84);
+    vec3 c = sum * vec3(1.04, 0.99, 0.88);
     if (sp > 0.0) { vec3 q = p + e * max(0.5 * (hs.x + hs.y), 0.0) - uBody * 0.405, s1 = normalize(cross(uBody, vec3(0.3, 1.0, 0.2))), s2 = cross(uBody, s1); float w = max(1.0 - pow(abs(dot(q, uBody)) / 0.07, 2.0), 0.05), g = 0.5 + 0.5 * sin(dot(q, s1) / w * 330.0 + dot(q, s2) / w * 120.0); c *= 1.0 + sp * (0.28 + 0.22 * g); }
+    { vec4 f = texture(uVol, turn(p) * 8.7 + 0.41); c *= 0.84 + 0.46 * f.r + 0.30 * f.g; }
     // the skin of the cell: a fine line of light at its limb
-    { float w = 1.0 - nv, wl = w * w * w; vec3 q = p; float bq = dot(q, L), sh = 0.25 + 0.75 * smoothstep(-0.35, 0.25, bq); c += uLitC * uLit.w * fwd * 0.42 * wl * wl * sh; vec3 R = reflect(d, normalize(n + 0.06 * (texture(uVol, turn(n) * 1.7).rgb - 0.45))); c += textureLod(uEnv, R, 2.6).rgb * (0.02 + 0.22 * wl * w); }
-    float cov = clamp((RC - bC) / fw * 0.6, 0.0, 1.0); col = mix(col, col * 0.55 + c, cov); a = mix(a, 1.0, cov);
+    { float w = 1.0 - nv, wl = w * w * w; vec3 q = p; float bq = dot(q, L), sh = 0.25 + 0.75 * smoothstep(-0.35, 0.25, bq); float lm = max(dot(nb, normalize(L - d * dot(L, d) + 1e-4)), 0.0); c += uLitC * uLit.w * fwd * (0.34 * sh + 1.5 * lm * lm * lm) * wl * wl; vec3 R = reflect(d, normalize(n + 0.06 * (texture(uVol, turn(n) * 1.7).rgb - 0.45))); c += textureLod(uEnv, R, 2.6).rgb * ((0.02 + 0.22 * wl * w) * uSheen); }
+    float cov = clamp((RC - bC) / fw * 0.6, 0.0, 1.0); col = col * 0.32 + c; z = mix(z, fxFin(col * uGain.w), cov); a = mix(a, 1.0, cov);
   }
   if (hp.x < 1e2 && hp.x < hc.x) {
     vec3 p = o + d * hp.x, w = p - pc, n = normalize(w + uBody * dot(w, uBody) * 3.2); float len = hp.y - hp.x, nv = max(-dot(d, n), 0.0), u1 = 1.0 - nv; vec3 q = p + d * min(len * 0.4, 0.03); vec4 v = texture(uVol, turn(q) * 3.9 + 0.2), v2 = texture(uVol, turn(p) * 1.9 + 0.6);
     vec2 hl = egg3(q, L, pc, uBody, vec2(0.092, 0.050)); float lq = max(hl.y, 0.0), cov = smoothstep(0.0, 0.022, len), core = smoothstep(0.036, 0.016, length(p + d * len * 0.5 - pc - uBody * 0.004));
     vec3 c = uLitC * uLit.w * fwd * exp(-lq * vec3(7.0, 9.5, 13.0)) * (0.20 + 0.42 * v.r + 0.5 * v.g + 0.25 * v2.b) * (1.0 - 0.45 * core) + uFront * (0.35 + 0.5 * v.r); c += uLitC * uLit.w * fwd * 0.34 * u1 * u1 * u1 * (0.3 + 0.7 * smoothstep(-0.4, 0.4, dot(n, L)));
-    col = mix(col, col * 0.25 + c, cov); a = mix(a, 1.0, cov);
+    z = mix(z, fxFin((col * 0.15 + c * vec3(1.08, 0.98, 0.88)) * uGain.w), cov); a = mix(a, 1.0, cov);
   }
-  col *= uGain.w; a = clamp(a, 0.0, 1.0);
-  if (uAR > 0.5) { vec3 z = fxFin(col); gl_FragColor = vec4(z, max(a, 0.75 * max(z.r, max(z.g, z.b)))) * vOn; return; }
-  gl_FragColor = vec4(fxFin(col) * vOn, a * vOn);
+  z *= whole; a = clamp(a, 0.0, 1.0) * whole;
+  if (uAR > 0.5) { float y = max(z.r, max(z.g, z.b)); gl_FragColor = vec4(z, max(a * mix(min(1.0, y * 1.5), 1.0, uSolid), 0.75 * y)) * vOn; return; }
+  gl_FragColor = vec4(z * vOn, a * vOn);
 }`;
   function ball(set, o = {}) {
     const v3 = a => ({ value: new THREE.Vector3(...a) });
-    const U = FX.own(set, { uVol: { value: tex }, uLit: { value: new THREE.Vector4(-.42, .50, -.76, 1) }, uLitC: v3([1, .80, .56]), uFront: v3([.026, .025, .040]), uBody: v3([.5, .72, .48]), uShell: { value: 1 }, uTurn: { value: new THREE.Vector4(0, 0, 0, 1) }, uStepN: { value: .137 } });
+    const U = FX.own(set, { uVol: { value: tex }, uLit: { value: new THREE.Vector4(-.42, .50, -.76, 1) }, uLitC: v3([1, .80, .56]), uFront: v3([.026, .025, .040]), uBody: v3([.5, .72, .48]), uShell: { value: 1 }, uDense: { value: 1 }, uSheen: { value: 1 }, uSolid: { value: 1 }, uTurn: { value: new THREE.Vector4(0, 0, 0, 1) }, uStepN: { value: .137 } });
     { const l = U.uLit.value, k = Math.hypot(l.x, l.y, l.z); l.x /= k; l.y /= k; l.z /= k; U.uBody.value.normalize(); }
     const m = new THREE.ShaderMaterial({ name: 'egg-ball', uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + VS, fragmentShader: FX.code.shared + 'uniform highp samplerCube uEnv;\n' + FS }); m.toneMapped = false; FX.over(m); set.mats.push(m);
     const e = new THREE.Mesh(new THREE.IcosahedronGeometry(.70 * 1.045, 5), m); e.renderOrder = o.order === undefined ? 55 : o.order; e.name = 'egg'; return e;
@@ -136,7 +140,7 @@ void main() {
   const FC = `
 precision highp sampler3D;
 varying vec3 vO, vD, vAx, vBk, vCol, vLL, vN0; varying vec4 vS; varying float vOn, vPxr, vK, vNu;
-uniform sampler3D uVol; uniform vec4 uLit, uCell; uniform vec3 uLitC, uFront;
+uniform sampler3D uVol; uniform vec4 uLit, uCell; uniform vec3 uLitC, uFront; uniform float uSolid;
 CELL_HEAD
 void main() {
   vec3 o = vO, d = vD; float A = dot(d, d), b = dot(o, d), cc = dot(o, o), m2 = cc - b * b / A; if (m2 > 1.7) discard;
@@ -146,11 +150,11 @@ void main() {
   float miss = sqrt(m2), al = clamp((r - miss) * vPxr + 0.5, 0.0, 1.0); if (al < 0.03) discard;
   h = sqrt(max((r * r - m2) / A, 0.0)); vec3 p = o + d * (-b / A - h); float len = 2.0 * h * sqrt(A);
   vec3 n = normalize(p); n = normalize(n + vAx * dot(n, vAx) * vK); vec4 g = texture(uVol, p * uCell.x + sd); n = normalize(n + uCell.y * (vec3(g.b, g.a, v.a) - vec3(0.5, 0.2, 0.2)));
-  vec3 V = -normalize(d - vAx * dot(d, vAx) * (vK / (1.0 + vK))); float nv = clamp(dot(n, V), 0.0, 1.0), u1 = 1.0 - nv, mu = dot(-V, uLit.xyz), fwd = 0.30 + 1.05 * pow(0.5 + 0.5 * mu, 3.0);
+  vec3 V = -normalize(d - vAx * dot(d, vAx) * (vK / (1.0 + vK))); float nv = clamp(dot(n, V), 0.0, 1.0), u1 = 1.0 - nv, mu = dot(-V, uLit.xyz), fwd = 0.44 + 0.92 * pow(0.5 + 0.5 * mu, 3.0);
   // light from behind, weaker and redder with the way it had inside; the nucleus takes a little more of it
   vec3 q = p + normalize(d) * min(len * 0.35, 0.45); float bl = dot(q, vLL), AL = dot(vLL, vLL), lq = (-bl + sqrt(max(bl * bl - AL * (dot(q, q) - r * r), 0.0))) / AL;
   float nu = 0.0; { vec3 c0 = 0.16 * (vec3(vS.x, v.b, v.a) - 0.4); vec3 oc = o - c0; float bn = dot(oc, d), mn = dot(oc, oc) - bn * bn / A; nu = smoothstep(0.30, 0.20, mn) * vNu; }
-  vec3 tl = exp(-lq * uCell.z * vec3(0.42, 1.12, 1.40) * (1.0 + 0.45 * nu));
+  vec3 tl = exp(-lq * uCell.z * vec3(0.42, 0.92, 1.36) * (1.0 + 0.45 * nu));
   vec3 L3 = uLitC * (uLit.w * fwd * vS.y); float side = smoothstep(-0.75, 0.85, dot(n, uLit.xyz)), rim = u1 * u1;
   vec3 c = vCol * L3 * tl * (0.32 + 0.46 * g.r + 0.40 * g.g + 0.22 * v.b) * (1.0 - 0.22 * nu);
   c += mix(vCol, vec3(1.0, 0.95, 0.88), 0.55) * L3 * (rim * (0.02 + 0.98 * side * side * side) * 1.35);
@@ -158,13 +162,14 @@ void main() {
   c += textureLod(uEnv, reflect(-V, n), 2.2).rgb * ((0.02 + 0.30 * rim * u1) * uCell.w * vS.z);
   CELL_BODY
   c *= uGain.w;
-  gl_FragColor = uAR > 0.5 ? vec4(fxFin(c), vOn * al) : vec4(fxFin(mix(vBk, c, vOn)), al);
+  if (uAR > 0.5) { c = fxFin(c); gl_FragColor = vec4(c, vOn * al * mix(min(1.0, 1.5 * max(c.r, max(c.g, c.b))), 1.0, uSolid)); return; }
+  gl_FragColor = vec4(fxFin(mix(vBk, c, vOn)), al);
 }`;
   // o: { move, head, body, last (after the backdrop's share is known), uniforms (shared with a ball's: pass ball.material.uniforms), grain (3), bump (.35), dense (1.5), shine (1) }
   function cells(set, n, o = {}) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 2, 1, 3]); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     const at = {}; for (const k of ['iP', 'iQ']) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k] = new Float32Array(4 * n), 4)); for (const k of ['iS', 'iC']) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k] = new Uint8Array(4 * n).fill(255), 4, true));
-    const U = FX.own(set, Object.assign({ uVol: { value: tex }, uCell: { value: new THREE.Vector4(o.grain || .95, o.bump === undefined ? .30 : o.bump, o.dense || .80, o.shine === undefined ? 1 : o.shine) } }, o.uniforms));
+    const U = FX.own(set, Object.assign({ uVol: { value: tex }, uSolid: { value: 1 }, uCell: { value: new THREE.Vector4(o.grain || .95, o.bump === undefined ? .30 : o.bump, o.dense || .80, o.shine === undefined ? 1 : o.shine) } }, o.uniforms));
     const put = t => t.split('CELL_HEAD').join(o.head || '').split('CELL_MOVE').join(o.move || '').split('CELL_BODY').join(o.body || '').split('CELL_LAST').join(o.last || ''), m = new THREE.ShaderMaterial({ name: 'egg-cells', uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + put(VC), fragmentShader: FX.code.shared + 'uniform highp samplerCube uEnv;\n' + put(FC) });
     m.toneMapped = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor; m.alphaToCoverage = true;   // (color as it is; alpha adds up, so a soft edge before the wall lets nothing of your own room through)
     set.mats.push(m); const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.at = at; e.name = 'cells'; return e;
