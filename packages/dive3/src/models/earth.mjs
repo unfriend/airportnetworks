@@ -3,13 +3,14 @@
 // src/notes/S1.md says whose they are); no source file is in the repository.
 //   node packages/dive3/src/models/earth-fetch.mjs <folder>
 //   node tools/forms/run.mjs packages/dive3/src/models/earth.mjs --src <folder> --cache <folder>
-import { bake, lights, lamps, fields, sources, heightAt, vOf, W, H } from './earth-bake.mjs';
+import { bake, split, lights, lamps, fields, sources, heightAt, vOf, W, H, W1, H1 } from './earth-bake.mjs';
 import { ground, plain, spot, drawn } from './earth-mesh.mjs';
 import { CELLS, N, look, mesh as clouds } from './earth-cloud.mjs';
 import { DANUBE } from './earth-danube.mjs';
+import { middle, strip, HALF, ROWS, FAR } from './earth-river.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), { PL } = require('../sets/places.js'), folder = () => process.argv[process.argv.indexOf('--src') + 1];
-const PICS = ['bm-1024', 'bm-4096', 'bm-world', 's2-64', 's2-256', 's2-1024', 'cloud-world', 'night-640', 'night-world'].map(n => n + '.ppm'), DEMS = ['h-64', 'h-256', 'h-1024', 'h-4096', 'h-world'].map(n => n + '.dem');
+const PICS = ['g-col', 'g-sky', 'g-dat', 'g-near', 'g-wet', 'air-near', 's2-64', 's2-256', 's2-1024', 'night-640', 'night-world'].map(n => n + '.ppm'), DEMS = ['h-64', 'h-256', 'h-1024', 'h-4096', 'h-world'].map(n => n + '.dem');
 const LAND = 6.3e5, BALL = 6371000, TILE = 512;   // metres a unit of the region and of the globe; rows of a tile
 
 // the land and its levels, once for all who ask
@@ -19,9 +20,10 @@ let made = null; const land = dems => { if (made) return made; const say = [], g
 export default {
   file: 'earth', unit: 1, f32: true,
   models: {
+    // the round picture, in two (earth-bake.mjs, split): colour and light, and the fine shares of brightness; and the lights of the night side
     'earth.day': { src: [...PICS, ...DEMS], build(F) {
-      F.src('bm-world.ppm'); const B = bake(folder()), C = B.day.rgb, L = B.day.light, day = F.image(W, H, (u, v, x, y) => { const k = y * W + x; return [C[0][k], C[1][k], C[2][k], Math.min(.998, Math.sqrt(Math.max(0, L[k]) / 4))]; }), w = 768, h = 1152, D = lights(B, w, h);
-      return { closed: false, maps: { 'earth.day': { col: day, q: .84 }, 'earth.dusk': { col: F.image(w, h, (u, v, x, y) => { const k = 3 * (y * w + x); return [D[k], D[k + 1], D[k + 2]]; }), q: .84 } } };
+      F.src('g-col.ppm'); const B = bake(folder()), P = split(B.day), C = P.rgb, w = 960, h = 1440, D = lights(B, w, h), one = (n, m, A) => F.image(n, m, (u, v, x, y) => { const q = A[y * n + x]; return [q, q, q]; }, { raw: true });
+      return { closed: false, maps: { 'earth.day': { col: F.image(W1, H1, (u, v, x, y) => { const k = y * W1 + x; return [C[0][k], C[1][k], C[2][k], Math.min(.998, Math.sqrt(Math.max(0, P.light[k]) / 4))]; }), q: .88 }, 'earth.fine.r': { col: one(W, H, P.fine), q: .80 }, 'earth.dusk.r': { col: one(w, h, D), q: .84 } } };
     } },
     // the lamps inside 1,900 km as points: colour, how bright (its size, a share of the set's), its own chance
     'earth.lamps': { src: ['night-world.ppm', 'night-640.ppm', ...DEMS], closed: false, build(F) {
@@ -29,10 +31,9 @@ export default {
       L.forEach(([a, r, l, f, c], i) => { const g = PL.latlon(r * Math.sin(a), r * Math.cos(a)); spot(r, a, drawn(heightAt(S.dems, g[0], (g[1] + 540) % 360 - 180, .01 + r * 6e-8), r), q); const u = [q[0], q[1] + BALL, q[2]], k = Math.hypot(...u); for (let c = 0; c < 3; c++) { m.pos[3 * i + c] = q[c] / LAND; m.nrm[3 * i + c] = u[c] / k; col[3 * i + c] = [1, .60 + .22 * f, .24 + .36 * f][c]; } rough[i] = l; m.kind[4 * i + 1] = Math.round(255 * c); m.kind[4 * i + 3] = Math.round(150 * c * c); });
       return { mesh: [Object.assign(plain(m), { col, rough })], checks: [{ ok: n > 5000 && n < 9000, say: `${n} lamps` }] };
     } },
-    // fields, woods and lanes finer than the round picture holds under your own feet: 24 km of the real country north-east of Vienna,
-    // its edges laid over one another so that it repeats; and, once, the lamps of Vienna (earth-bake.mjs, fields)
-    'earth.grain': { src: ['s2-fields.ppm', 's2-64.ppm', 'night-640.ppm'], closed: false, build(F) {
-      F.src('s2-fields.ppm'); const n = 1024, G = fields(sources(folder()), n); return { maps: { 'earth.grain': { col: F.image(n, n, (u, w, x, y) => { const k = 3 * (y * n + x); return [G.rgb[k], G.rgb[k + 1], G.rgb[k + 2]]; }), q: .70 } }, checks: [{ ok: true, say: G.say }] };
+    // fields, woods and lanes finer than the round picture holds under your own feet (earth-bake.mjs, fields)
+    'earth.grain': { src: ['s2-fields.ppm', 'air-fields.ppm'], closed: false, build(F) {
+      F.src('s2-fields.ppm'); const n = 1024, G = fields(sources(folder()), n), t = G.rgba; return { maps: { 'earth.grain': { col: F.image(n, n, (u, w, x, y) => { const k = 4 * (y * n + x); return [t[k], t[k + 1], t[k + 2], t[k + 3]]; }, { raw: true }), q: .70 } }, checks: [{ ok: true, say: G.say }] };
     } },
     'earth.land': { src: DEMS, closed: false, build(F) {
       F.src('h-64.dem'); const S = sources(folder()), g = land(S.dems), say = g.say;
@@ -41,22 +42,22 @@ export default {
       return { mesh: [g.mesh], checks: say, anchors: { ground: { n, half, h }, 'earth.land': g.ranges } };
     } },
     'earth.globe': { closed: false, build() { const say = [], g = ground(null, 5 * TILE, 7 * TILE, [{ u: 1e7, tris: 5600, cap: true }], BALL, m => say.push({ ok: true, say: m })); return { mesh: [g.mesh], checks: say }; } },
-    // the river: a ribbon whose two edges lie on its middle line; the set draws them apart (its width, but never under two pixels).
-    // It lies on the ground as the levels near by draw it (Z under 5.5), `thick` how much higher the coarser ones stand
-    'earth.river': { src: DEMS, closed: false, build(F) {
+    // the river: a ribbon whose two edges lie on its middle line; the set draws them apart. uv: near Vienna its place in the strip that holds its
+    // true shape (earth-river.mjs; kind.z: there is one), kind.w how wide it is elsewhere (of 1,200 m). It lies on the ground as the levels near
+    // by draw it (Z under 5.5), `thick` how much higher the coarser ones stand
+    'earth.river': { src: [...DEMS, 's2-river.ppm'], closed: false, build(F) {
       F.src('h-64.dem'); const S = sources(folder()); let P = []; for (let i = 0; i < DANUBE.length; i += 2) P.push(PL.m(DANUBE[i] / 1e4, DANUBE[i + 1] / 1e4)); P = P.filter(p => Math.hypot(...p) < 1.1e6);
-      // (rounded: the corners cut off three times over near by, where a bend is seen as one; then no step longer than a cell of the ground)
-      for (let n = 0; n < 3; n++) { const O = [P[0]]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], r = Math.hypot(...b); if (r > 140000 || Math.hypot(b[0] - a[0], b[1] - a[1]) < 120 + r / 260) O.push(b); else O.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } P = O; }
+      P = middle(folder(), P);   // (then no step longer than a cell of the ground)
       { const O = [P[0]]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.max(320, Math.hypot(...b) / 90))); for (let k = 1; k <= n; k++) O.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } P = O; }
+      let told = ''; const T = strip(folder(), P, m => { told = m; });
       const G = land(S.dems), top = (p, k) => Math.max(...[[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(d => G.top(k, p[0] + d[0] * Math.hypot(...p) / 330, p[1] + d[1] * Math.hypot(...p) / 330)));
-      const near = P.map(p => Math.max(top(p, 3), top(p, 4), top(p, 5))), far = P.map((p, i) => Math.max(near[i], top(p, 1), top(p, 2)) - near[i]), most = Math.max(1, ...far); let run = 0; const pos = [], nrm = [], uv = [], kind = [], tan = [], thick = [], idx = [], inner = [], q = []; P.forEach((p, i) => {
-        const r = Math.hypot(...p), a = Math.atan2(p[0], p[1]); spot(r, a, near[i], q); const b = P[Math.max(0, i - 1)], c = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, up = [q[0], q[1] + BALL, q[2]].map(v => v / BALL), d = [(c[0] - b[0]) / l, 0, -(c[1] - b[1]) / l], k = d[0] * up[0] + d[2] * up[2]; run += l / 2000;
-        const w = .5 + .26 * Math.sin(run * .83) * Math.cos(run * .31 + 1) + .24 * Math.sin(run * 2.1 + 3 * Math.sin(run * .43));
-        for (const s of [0, 1]) { pos.push(...q.map(v => v / LAND)); nrm.push(...up); uv.push(((a / (2 * Math.PI)) % 1 + 1) % 1, Math.max(0, vOf(r))); kind.push(1, 255 * s, 0, Math.round(255 * w)); thick.push(far[i] / LAND); tan.push(d[0] - k * up[0], -k * up[1], d[2] - k * up[2]); }
-        if (i) { const o = 2 * i; (Math.max(r, Math.hypot(...P[i - 1])) < 8050 ? inner : idx).push(o - 2, o, o + 1, o - 2, o + 1, o - 1); }
-      });
+      const near = P.map(p => Math.max(top(p, 3), top(p, 4), top(p, 5))), far = P.map((p, i) => Math.max(near[i], top(p, 1), top(p, 2)) - near[i]), most = Math.max(1, ...far), pos = [], nrm = [], uv = [], kind = [], tan = [], thick = [], idx = [], inner = [], q = [];
+      // (metres, by the longitude: Ulm, Regensburg, below the Inn, Linz, Vienna, Budapest, Belgrade, the Iron Gate)
+      const wide = lo => { const W = [[10, 90], [12.1, 140], [13.5, 230], [14.3, 260], [16.4, 300], [19, 430], [20.4, 750], [22.6, 900], [28, 800]]; let i = 1; while (i < W.length - 1 && lo > W[i][0]) i++; const [a, b] = [W[i - 1], W[i]], f = Math.min(1, Math.max(0, (lo - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * f; };
+      const put = (i, u, v, on) => { const p = P[i], r = Math.hypot(...p), a = Math.atan2(p[0], p[1]); spot(r, a, near[i], q); const b = P[Math.max(0, i - 1)], c = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, up = [q[0], q[1] + BALL, q[2]].map(v => v / BALL), d = [(c[0] - b[0]) / l, 0, -(c[1] - b[1]) / l], k = d[0] * up[0] + d[2] * up[2], w = wide(PL.latlon(p[0], p[1])[1]) / 1200; for (const s of [0, 1]) { pos.push(...q.map(v => v / LAND)); nrm.push(...up); uv.push(u, v); kind.push(1, 255 * s, on ? 1 : 0, Math.round(255 * w)); thick.push(far[i] / LAND); tan.push(d[0] - k * up[0], -k * up[1], d[2] - k * up[2]); } return pos.length / 3 - 2; };
+      let was = -1, last = null; for (let i = 1; i < P.length; i++) { const t = T.piece[i], o = was >= 0 && (t ? last && last.fold === t.fold : !last) ? was : put(i - 1, t ? t.u0 : 0, t ? t.v : 0, t), n = put(i, t ? t.u1 : 0, t ? t.v : 0, t); (Math.max(Math.hypot(...P[i]), Math.hypot(...P[i - 1])) < 8050 ? inner : idx).push(o, n, n + 1, o, n + 1, o + 1); was = n; last = t; }
       const outer = idx.length; idx.push(...inner);
-      return { anchors: { 'earth.river': { hole: outer, count: idx.length } }, checks: [{ ok: true, say: `${P.length} places; the coarser ground stands up to ${most.toFixed(0)} m higher` }], mesh: [Object.assign(plain({ pos: Float32Array.from(pos), nrm: Float32Array.from(nrm), uv: Float32Array.from(uv), idx, kind: Uint8Array.from(kind) }), { tan: Float32Array.from(tan), thick: Float32Array.from(thick), thickMax: most / LAND })] };
+      return { anchors: { 'earth.river': { hole: outer, count: idx.length, half: HALF, tall: ROWS / 2 / T.h, tell: FAR } }, checks: [{ ok: true, say: `${P.length} places; the coarser ground stands up to ${most.toFixed(0)} m higher; ${told}` }], mesh: [Object.assign(plain({ pos: Float32Array.from(pos), nrm: Float32Array.from(nrm), uv: Float32Array.from(uv), idx, kind: Uint8Array.from(kind) }), { tan: Float32Array.from(tan), thick: Float32Array.from(thick), thickMax: most / LAND })], maps: { 'earth.strip.r': { col: F.image(T.w, T.h, (u, v, x, y) => { const q = T.data[y * T.w + x]; return [q, q, q]; }, { raw: true }), q: .86 } } };
     } },
     // the evening's small clouds: every puff four corners at its middle, the far ones first (earth-cloud.mjs)
     'earth.clouds': { closed: false, build(F) {

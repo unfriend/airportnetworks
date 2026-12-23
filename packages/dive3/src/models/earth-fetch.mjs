@@ -25,9 +25,13 @@ export const PICTURES = {
   's2-256': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: win(256), per: 0.0011, cut: [2, 2] },
   's2-danube': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: [9.9, 43.4, 23.7, 49.4], per: 0.002, cut: [4, 2] },
   's2-1024': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: win(1024), per: 0.0035, cut: [2, 2] },
+  's2-river': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: [15.3, 47.9, 17.5, 48.46], per: 0.0003, cut: [3, 1] },
   's2-fields': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: [16.44, 48.29, 16.84, 48.55], per: 0.00016, cut: [2, 1] },
   's2-64': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: win(64), per: 0.00028, cut: [2, 2] },
 };
+// the ground from the air (basemap.at, Austria's own picture), its tiles joined (web Mercator: over so little the same as degrees): 8 km of the
+// Marchfeld at 6.4 m a pixel for the fields under one's feet, and 29 km round the spot at 12.7 m
+const AIR = [{ name: 'air-fields', z: 14, x: [8947, 8951], y: [5675, 5679] }, { name: 'air-near', z: 13, x: [4465, 4473], y: [2836, 2844] }], air = (z, x, y) => `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`;
 // heights: Terrarium tiles of zoom z over so many km (null: the whole world)
 export const HEIGHTS = { 'h-world': { z: 3 }, 'h-4096': { z: 5, km: 4096 }, 'h-1024': { z: 7, km: 1024 }, 'h-256': { z: 9, km: 256 }, 'h-64': { z: 11, km: 64 } };
 
@@ -67,6 +71,11 @@ async function main() {
       for (let y = 0; y < ph; y++) q.data.copy(out, 3 * ((j * ph + y) * W + k * pw), 3 * y * pw, 3 * (y + 1) * pw);
     });
     fs.writeFileSync(to, Buffer.concat([Buffer.from(`P6 ${W} ${H} 255 ${p.box.join(' ')}\n`), out])); console.log(name, W, H);
+  }
+  for (const { name, z, x: [x0, x1], y: [y0, y1] } of AIR) {
+    const to = path.join(dir, name + '.ppm'); if (fs.existsSync(to) || only && !only.includes(name)) continue;
+    const n = 2 ** z, W = 256 * (x1 - x0 + 1), H = 256 * (y1 - y0 + 1), out = Buffer.alloc(3 * W * H), lat = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI, lon = x => x / n * 360 - 180; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const q = open(await get(air(z, x, y), `${name}-${x}-${y}`)); for (let j = 0; j < 256; j++) q.data.copy(out, 3 * (((y - y0) * 256 + j) * W + (x - x0) * 256), 768 * j, 768 * (j + 1)); }
+    fs.writeFileSync(to, Buffer.concat([Buffer.from(`P6 ${W} ${H} 255 ${[lon(x0), lat(y1 + 1), lon(x1 + 1), lat(y0)].join(' ')}\n`), out])); console.log(name, W, H);
   }
   for (const [name, p] of Object.entries(HEIGHTS)) {
     const to = path.join(dir, name + '.dem'); if (fs.existsSync(to) || only && !only.includes(name)) continue;

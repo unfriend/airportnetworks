@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { PL, ours, theirs, inPark, AVEND } from './city-place.mjs';
 const { hypot, abs, max, min, round, PI, cos } = Math;
 // the ground pictures: [half their square, metres; texels a side]
-export const MAPS = { C1: [8200, 1280], C2: [2300, 1536] };
+export const MAPS = { C1: [5900, 1280], C2: [2300, 1536] };
 export const area = P => { let s = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) s += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return s / 2; };
 export const middle = P => { let x = 0, y = 0, a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const c = P[j][0] * P[i][1] - P[i][0] * P[j][1]; a += c; x += (P[j][0] + P[i][0]) * c; y += (P[j][1] + P[i][1]) * c; } return abs(a) < 1e-6 ? P[0] : [x / (3 * a), y / (3 * a)]; };
 export const inside = (P, q) => { let s = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) if ((P[a][1] > q[1]) !== (P[b][1] > q[1]) && q[0] < (P[b][0] - P[a][0]) * (q[1] - P[a][1]) / (P[b][1] - P[a][1]) + P[a][0]) s = !s; return s; };

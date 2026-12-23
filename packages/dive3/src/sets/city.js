@@ -52,21 +52,20 @@ void d3Body(inout Surf s, vec3 L) {
 // The ground: the painted picture; its alpha: under .08 water (0 its middle), from .14 on the tangent of the horizon towards the sun. The street lamps
 // shine where it is pale, most in the shade: the roads. A corner: vKind.z the sun before the picture's tangent is taken off, vBake.y how strong the
 // noise is, vBake.z how much softer the picture is read
-const CITY_GMOVE = CITY_LIFT + `varying highp vec3 vAir, vWater; uniform highp vec3 uRim, uDusk, uSun, uAmb, uAir; uniform highp vec4 uEs, uOut; uniform float uFar;
+const CITY_GMOVE = EARTH.WATER + CITY_LIFT + `varying highp vec3 vAir, vWater; uniform highp vec3 uRim, uDusk; uniform highp vec4 uOut; uniform float uFar;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = cityLift(p); vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) + 0.75) + 3.70; vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.8 * smoothstep(1.0, 3.0, w);
-  float r = max(vCol.r, uFar); vAir = mix(uDusk, uRim * mix(vec3(0.94, 0.78, 0.68), vec3(1.0), vCol.r), r); vBake.x = 1.0 - r;
+  float r = max(vCol.r, uFar); vAir = mix(uDusk, uRim * mix(vec3(0.62, 0.57, 0.55), vec3(1.0), vCol.r), r); vBake.x = 1.0 - r;
   { float o = clamp(uOut.x - uOut.y * dot(p.xz, p.xz) + uOut.z * (sin(19.0 * p.x + 5.0 * p.z) + sin(23.0 * p.z - 7.0 * p.x)), 0.0, 1.0); vBake.w = o * o * (3.0 - 2.0 * o) * uOut.w; }
-  // (the water is lit word for word as the region's river is, RIVER_MOVE in globe.js, its run through the town taken as one straight line: one river)
-  mat3 B = mat3(uCI) * mat3(modelMatrix); vec3 e = ((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / dot(B[0], B[0]), V = normalize(e - p), S = normalize(vec3(uKey.x, 0.0, uKey.z)), H = vec3(-V.x, 0.0, -V.z);
-  float nv = max(V.y, 0.0), f = 1.0 - nv, air = (1.0 - exp2(-0.10 / (nv + 0.055))) * uEs.w, k = clamp(0.36 + 0.60 * dot(p.xz, S.xz) / (length(p.xz) + 0.4 * length(e)) + 0.36 * dot(H / max(length(H), 1e-4), S) + 0.05, 0.0, 1.0); k *= k * 0.5; f *= f * f;
-  vWater = (vec3(0.035, 0.075, 0.105) * (uAmb * 1.7 + uSun * 0.35) + mix(uAir * vec3(0.42, 0.62, 0.95), uSun * vec3(1.0, 0.88, 0.68) * 0.66, k) * (0.30 + 0.70 * max(k, f))) * (1.0 - air) + uAir * air;
+  // (the water is the region's river and the sea's, d3Water in globe.js: one river)
+  mat3 B = mat3(uCI) * mat3(modelMatrix); vec3 e = ((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / dot(B[0], B[0]), V = normalize(e - p);
+  float air = (1.0 - exp2(-0.10 / (max(V.y, 0.0) + 0.055))) * uEs.w; vWater = d3Water(V, vec3(0.0, 1.0, 0.0), 0.022) * (1.0 - air) + uAir * air;
 }`;
 const CITY_GROUND = `varying highp vec3 vAir, vWater; uniform sampler2D uPic; uniform vec3 uLit;
 void d3Body(inout Surf s, vec3 L) {
   vec4 c = texture2D(uPic, vUv, vBake.z), g = texture2D(uNoise, L.xz * 210.0); float wet = clamp(3.25 - 25.0 * c.a, 0.0, 1.0), shade = clamp(3.0 * c.a - 1.25, 0.0, 1.0);
   c.rgb *= 1.0 + vBake.y * (g.b - 0.5); s.sun = 1.5 * clamp(vKind.z - 22.8 * c.a, 0.0, 1.0); s.ao = 1.0 - 0.25 * shade;
-  s.glow = mix(uLit * (max(c.r - 0.24, 0.0) * (1.2 + 2.2 * shade)) + c.rgb * vAir, vWater * (0.72 + 2.0 * min(c.a, 0.08) + vBake.y * (g.g - 0.5)), wet);
+  s.glow = mix(uLit * (max(c.r - 0.24, 0.0) * (1.2 + 2.2 * shade)) + c.rgb * vAir, vWater * (0.88 + 1.6 * min(c.a, 0.08) + vBake.y * (g.g - 0.5)), wet);
   s.alb = c.rgb * (vBake.x * (1.0 - wet));
   d3Hz.y *= vBake.w;
 }
@@ -101,7 +100,7 @@ SETS.city = function (K) {
   function light(Z) { EARTH.light(Z); const u = D3.u, l = Math.max(u.uLamps.value, .8 * sm(2.7, 3.2, Z)), k = u.uKey.value; uLit.value.set(l, .56 * l, .24 * l);
     // (uDusk: the light of the whole evening sky that the mood's two fills leave out of the streets. uRim: the region's own light on level land, EARTH in globe.js,
     // for our ground's rim, and by uFar for all of it while the town is a patch in that land)
-    uFar.value = sm(3.75, 4.25, Z);
+    uFar.value = sm(3.6, 4.15, Z);
     uOut.value.w = Math.min(1, Math.max(0, (HAND - Z) / REGION_CITY.slow));
     const c = u.uKeyC.value, h = .8 + .5 * sm(3.5, 4.1, Z); uDusk.value.set((.06 * c.x + .11) * h, (.06 * c.y + .095) * h, (.06 * c.z + .06) * h); const E = EARTH.shared();
     const y = Math.max(k.y, 0), low = 1 / (y + .05) - E.uEs.value.x, g = 4 * .22 * E.uGr.value.z * (y + .04) / (y + .30), S = E.uSun.value, A = E.uAmb.value, V = E.uAir.value, v = (i, k) => (S[i] * g + .6 * V[i]) * 2 ** (-k * low) + 1.03 * A[i]; uRim.value.set(.77 * v('x', .06), .78 * v('y', .13), .82 * v('z', .26)); }

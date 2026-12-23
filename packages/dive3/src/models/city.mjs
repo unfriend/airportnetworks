@@ -71,7 +71,7 @@ function hedge(B, L, o, { w = 5, h = 14, step = 11, c = GREEN, free, r }) {
 }
 
 // ---- the whole, once: what stands, its light, the ground's pictures ----
-const LAMPS = 9000, RIM = 8000;
+const LAMPS = 9000, RIM = 5880;
 // plots gathered into as few pieces as the frustum can still leave out usefully: split at the middle of the longer side until none has over `most` triangles
 function pieces(L, most) { const n = L.reduce((s, o) => s + o.B.tris, 0); if (n <= most || L.length < 2) return [L]; const x = L.map(o => o.at[0]), y = L.map(o => o.at[1]), k = max(...x) - min(...x) > max(...y) - min(...y) ? 0 : 1, S = L.slice().sort((a, b) => a.at[k] - b.at[k]); let s = 0, i = 0; while (s < n / 2) s += S[i++].B.tris; return [...pieces(S.slice(0, i), most), ...pieces(S.slice(i), most)]; }
 const join = L => { const B = new Bag(); B.ao = []; B.sun = []; for (const { B: o } of L) { const b = B.p.length / 3; for (const k of ['p', 'n', 'c', 'uv', 'k', 'r', 'ao', 'sun']) for (const v of o[k]) B[k].push(v); for (const i of o.i) B.i.push(b + i); } return B; };
@@ -154,10 +154,10 @@ function canopy(P, land, at, r) {
   }
   return B;
 }
-// the ground: from the park's edge to the near picture's square, and from there to a circle of 8 km; the middle, for as long as the park is not there
+// the ground: from the park's edge to the near picture's square, and from there to a circle of 5.9 km, where the land's own picture has long taken over; the middle, for as long as the park is not there
 function grounds() {
   const K = 96, half = C2[2] - 6, dir = i => { const a = 2 * PI * i / K; return [sin(a), cos(a)]; }, sq = i => { const [x, y] = dir(i); return min(x > 0 ? (C2[0] + half) / x : x < 0 ? (C2[0] - half) / x : 1e9, y > 0 ? (C2[1] + half) / y : y < 0 ? (C2[1] - half) / y : 1e9); };
-  const make = (rows, [ce, cn, H], core) => { const p = [], uv = [], id = []; const v = (e, n) => { p.push(e, 0, -n); uv.push(clamp((e - ce + H) / (2 * H)), clamp((H - n + cn) / (2 * H))); }; for (const f of rows) for (let i = 0; i < K; i++) { const d = dir(i), q = f(i); v(d[0] * q, d[1] * q); } if (core) { v(0, 0); const m = p.length / 3 - 1; for (let i = 0; i < K; i++) id.push(m, (i + 1) % K, i); } for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < K; i++) { const a = j * K + i, b = j * K + (i + 1) % K, x = a + K, y = b + K; id.push(a, b, y, a, y, x); } const m = p.length / 3, up = Array.from({ length: 3 * m }, (_, i) => (i % 3 === 1 ? 1 : 0)); const o = mesh(p, id, { nrm: up, col: up.map((_, i) => { const k = 3 * floor(i / 3); return core ? 0 : smooth(5400, 7700, hypot(p[k], p[k + 2])); }), uv, kind: new Array(4 * m).fill(0), ao: new Array(m).fill(1), sun: new Array(m).fill(.27) }); o.patched = true; return o; };
+  const make = (rows, [ce, cn, H], core) => { const p = [], uv = [], id = []; const v = (e, n) => { p.push(e, 0, -n); uv.push(clamp((e - ce + H) / (2 * H)), clamp((H - n + cn) / (2 * H))); }; for (const f of rows) for (let i = 0; i < K; i++) { const d = dir(i), q = f(i); v(d[0] * q, d[1] * q); } if (core) { v(0, 0); const m = p.length / 3 - 1; for (let i = 0; i < K; i++) id.push(m, (i + 1) % K, i); } for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < K; i++) { const a = j * K + i, b = j * K + (i + 1) % K, x = a + K, y = b + K; id.push(a, b, y, a, y, x); } const m = p.length / 3, up = Array.from({ length: 3 * m }, (_, i) => (i % 3 === 1 ? 1 : 0)); const o = mesh(p, id, { nrm: up, col: up.map((_, i) => { const k = 3 * floor(i / 3); return core ? 0 : smooth(3600, 5400, hypot(p[k], p[k + 2])); }), uv, kind: new Array(4 * m).fill(0), ao: new Array(m).fill(1), sun: new Array(m).fill(.27) }); o.patched = true; return o; };
   const e = i => parkEdge(...dir(i).map(v => v * 700)); return { 'city.core': make([e], C2, true), 'city.ground': make([e, i => mix(e(i), sq(i), .12), i => mix(e(i), sq(i), .3), i => mix(e(i), sq(i), .6), sq], C2, false), 'city.land': make([sq, ...[.1, .25, .42, .6, .8, 1].map(t => i => mix(sq(i), RIM, t))], [0, 0, MAPS.C1[0]], false) };
 }
 // the street lamps: along the roads, bright and close on the ring, the quay and the bridges, fewer and smaller on the lesser ones, a cluster
@@ -181,7 +181,7 @@ function lamps(P, land, H, M) {
 // middle), from .14 the tangent of the horizon towards the sun
 const TONE = { wood: '#39442a', '': '#857e6c', B: '#6f695e', f: '#3d4b33', p: '#586845', g: '#4d5f3f', m: '#807f5a', a: '#636d4c', s: '#6d7652', r: '#6b665a' };
 const greens = c => [.026 + .66 * c[0], .040 + .72 * c[1], .020 + .60 * c[2]], RIMC = RIMS.map(l => Array.from({ length: 256 }, (_, i) => [0, 2, 4].map(q => toLin(parseInt(l.slice(6 * i + q, 6 * i + q + 2), 16) / 255))));
-const rimAt = (e, n) => { const y = clamp(Math.log(max(1, hypot(e, n)) / 4800) / Math.log(9000 / 4800)) * 12.999, x = ((Math.atan2(e, n) / (2 * PI)) % 1 + 1) % 1 * 256, i = floor(x) % 256, k = (i + 1) % 256, j = floor(y), u = x - floor(x), v = y - j; return [0, 1, 2].map(c => mix(mix(RIMC[j][i][c], RIMC[j][k][c], u), mix(RIMC[j + 1][i][c], RIMC[j + 1][k][c], u), v)); };
+const rimAt = (e, n) => { const y = clamp(Math.log(max(1, hypot(e, n)) / 2300) / Math.log(6600 / 2300)) * 12.999, x = ((Math.atan2(e, n) / (2 * PI)) % 1 + 1) % 1 * 256, i = floor(x) % 256, k = (i + 1) % 256, j = floor(y), u = x - floor(x), v = y - j; return [0, 1, 2].map(c => mix(mix(RIMC[j][i][c], RIMC[j][k][c], u), mix(RIMC[j + 1][i][c], RIMC[j + 1][k][c], u), v)); };
 function picture(S, [ce, cn, half], k, up) {
   const N = k * up, cell = 2 * half / N, col = new Float32Array(3 * N * N), top = new Float32Array(N * N), tone = Object.fromEntries(Object.entries(TONE).map(([q, h]) => [q, lin(h)])), X = e => (e - ce + half) / cell, Y = n => (half - n + cn) / cell;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -205,7 +205,7 @@ function picture(S, [ce, cn, half], k, up) {
     const e = ce + (u - .5) * 2 * half, n = cn + (.5 - v) * 2 * half, D = hypot(e, n); let c = [0, 0, 0], h = 0, wet = 0; for (let j = 0; j < up; j++) for (let i = 0; i < up; i++) { const o = (y * up + j) * N + x * up + i; for (let q = 0; q < 3; q++) c[q] += col[3 * o + q] / up / up; h += top[o] / up / up; }
     const s = half / k; for (const [a, b] of BANK) wet += S.land(e + a * s, n + b * s) === 'w' ? 1 / BANK.length : 0; if (wet > .5) { let m = 1; for (const q of [14, 30]) for (let i = 0; i < 6; i++) if (S.land(e + q * cos(i * PI / 3), n + q * sin(i * PI / 3)) !== 'w') m = min(m, q === 14 ? .35 : .7); return [...c, .08 * (1 - m)]; }
     let ao = 1, t = -.05; if (D < 6400 && !inPark(e, n, -60)) { if (h < 4) { ao = max(.42, S.H.sky(e, n, max(1, S.H.at(e, n) * .5), [0, 1, 0], 50)); t = S.H.horizon(e, n, 1.5, 285, 110); } else t = clamp(.35 * S.H.horizon(e, n, h + .5, 285, 50), -.3, .12); }
-    const wave = D + 700 * NOISE(e / 900, n / 900, 4) + 160 * NOISE(e / 170, n / 170, 9), rim = max(clamp(smooth(5400, 7300, wave)), .92 * smooth(2900, 4300, wave) * (1 - town(u, v)) * ('fpgw'.includes(S.land(e, n) || '-') ? 0 : 1)), z = rimAt(e, n), ph = S.at(e, n), lum = clamp((ph[0] + ph[1] + ph[2]) / .32, .3, 2.2); c = mix3(c.map(v => v * mix(1, ao, .55)), z.map(v => v * mix(.62, 1.38, clamp(lum / 2))), rim); t = mix(t, -.05, rim); return [...c.map(v => clamp(v)), .14 + .86 * clamp((t + .75) / 2.75)];
+    const wave = D + 700 * NOISE(e / 900, n / 900, 4) + 160 * NOISE(e / 170, n / 170, 9), rim = max(clamp(smooth(3500, 5200, wave)), .92 * smooth(2700, 4000, wave) * (1 - town(u, v)) * ('fpgw'.includes(S.land(e, n) || '-') ? 0 : 1)), z = rimAt(e, n), ph = S.at(e, n), lum = clamp((ph[0] + ph[1] + ph[2]) / .32, .3, 2.2); c = mix3(c.map(v => v * mix(1, ao, .55)), z.map(v => v * mix(.5, 1.5, clamp(lum / 2))), rim); t = mix(t, -.05, rim); return [...c.map(v => clamp(v)), .14 + .86 * clamp((t + .75) / 2.75)];
   };
   return img;
 }

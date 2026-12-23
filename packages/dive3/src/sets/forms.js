@@ -61,7 +61,7 @@ const FORMS = (() => {
         for (const k in head.maps) {
           const m = head.maps[k], p = pics[k] = {}, part = a => flat(new Uint8Array(buf, base + a[0], a[1])), keep = (d, to) => { p[to] = { w: d.width, h: d.height, buf: d.data.buffer }; own.push(d.data.buffer); };
           if (m.nrm) keep(await part(m.nrm), 'nrm');
-          if (m.col) { const c = await part(m.col), o = c.data; if (m.alpha) { const a = (await part(m.alpha)).data; for (let j = 0; j < o.length; j += 4) o[j + 3] = a[j]; } keep(c, 'col'); }
+          if (m.col) { const c = await part(m.col), o = c.data; if (m.alpha) { const a = (await part(m.alpha)).data; for (let j = 0; j < o.length; j += 4) o[j + 3] = a[j]; } if (/\.r$/.test(k)) { const r = new Uint8ClampedArray(o.length / 4); for (let j = 0; j < r.length; j++) r[j] = o[4 * j]; keep({ width: c.width, height: c.height, data: r }, 'col'); } else keep(c, 'col'); }
         }
         give({ name, buf, head, pics }, own);
       } catch (e) { give({ name, err: String(e && e.message || e) }); }
@@ -101,7 +101,7 @@ const FORMS = (() => {
     for (const k in h.meshes) { const L = []; once(meshes, k, L); h.meshes[k].forEach((l, i) => jobs.push(() => { L[i] = geoOf(k + ' ' + i, l, view); })); }
     for (const k in h.crowds) { const c = h.crowds[k], A = c.arrays; once(crowds, k, { of: c.of, n: c.n, pos: view(A.iPos), quat: view(A.iQuat), tint: view(A.iTint), win: view(A.iWin), geos: [] }); }
     // (the Worker's pictures are plain bytes by now)
-    if (e.pics) { for (const k in e.pics) { const p = e.pics[k], put = (q, name, colour) => jobs.push(() => { texs[name] = texOf(new THREE.DataTexture(new Uint8Array(q.buf), q.w, q.h, THREE.RGBAFormat), name, colour, h.maps[k]); }); if (p.nrm) put(p.nrm, k + '.nrm', false); if (p.col) put(p.col, k, true); } e.pics = null; return; }
+    if (e.pics) { for (const k in e.pics) { const p = e.pics[k], put = (q, name, colour) => jobs.push(() => { texs[name] = texOf(new THREE.DataTexture(new Uint8Array(q.buf), q.w, q.h, one(k) ? THREE.RedFormat : THREE.RGBAFormat), name, colour && !one(k), h.maps[k]); }); if (p.nrm) put(p.nrm, k + '.nrm', false); if (p.col) put(p.col, k, true); } e.pics = null; return; }
     for (const k in h.maps) { const m = h.maps[k], part = a => createImageBitmap(new Blob([new Uint8Array(e.buf, base + a[0], a[1])], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); picture(k, m, part); }
   }
   function geoOf(name, l, view) {
@@ -118,14 +118,16 @@ const FORMS = (() => {
     const mine = turn, want = [m.col, m.alpha, m.nrm].map(a => (a ? part(a).then(b => { if (mine === turn) open_.add(b); else shut(b); return b; }) : null)); waiting++;
     Promise.all(want).then(([col, alpha, nrm]) => {
       if (mine !== turn) return; waiting--; if (nrm) jobs.push(() => { texs[name + '.nrm'] = texOf(new THREE.Texture(nrm), name + '.nrm', false, m); });
-      if (!col) return; if (!alpha) { jobs.push(() => { texs[name] = texOf(new THREE.Texture(col), name, true, m); }); return; }
-      const w = col.width, h = col.height, out = new Uint8Array(4 * w * h), ctx = b => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, w, h); shut(b); return x; };
-      let A = null, B = null, y = 0; jobs.push(() => { A = ctx(col); }, () => { B = ctx(alpha); }, ms => {
-        const t0 = performance.now(); while (y < h && performance.now() - t0 < ms) { const r = Math.min(16, h - y), a = A.getImageData(0, y, w, r).data, b = B.getImageData(0, y, w, r).data, o = 4 * w * y; for (let i = 0; i < 4 * w * r; i += 4) { out[o + i] = a[i]; out[o + i + 1] = a[i + 1]; out[o + i + 2] = a[i + 2]; out[o + i + 3] = b[i]; } y += r; }
-        if (y < h) return false; texs[name] = texOf(new THREE.DataTexture(out, w, h, THREE.RGBAFormat), name, true, m); return true;
+      const lone = one(name); if (!col) return; if (!alpha && !lone) { jobs.push(() => { texs[name] = texOf(new THREE.Texture(col), name, true, m); }); return; }
+      const w = col.width, h = col.height, out = new Uint8Array((lone ? 1 : 4) * w * h), ctx = b => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, w, h); shut(b); return x; };
+      let A = null, B = null, y = 0; jobs.push(() => { A = ctx(col); }, () => { if (alpha) B = ctx(alpha); }, ms => {
+        const t0 = performance.now(); while (y < h && performance.now() - t0 < ms) { const r = Math.min(16, h - y), a = A.getImageData(0, y, w, r).data; if (lone) { for (let i = 0, o = w * y; i < w * r; i++) out[o + i] = a[4 * i]; y += r; continue; } const b = B.getImageData(0, y, w, r).data, o = 4 * w * y; for (let i = 0; i < 4 * w * r; i += 4) { out[o + i] = a[i]; out[o + i + 1] = a[i + 1]; out[o + i + 2] = a[i + 2]; out[o + i + 3] = b[i]; } y += r; }
+        if (y < h) return false; texs[name] = texOf(new THREE.DataTexture(out, w, h, lone ? THREE.RedFormat : THREE.RGBAFormat), name, !lone, m); return true;
       });
     }).catch(x => { if (mine !== turn) return; failed = failed || new Error(`the picture '${name}': ${x.message}`); waiting--; });
   }
+  // (a picture whose name ends in .r holds one number a texel: a quarter of the room on the card)
+  const one = name => /\.r$/.test(name);
   function texOf(t, name, colour, m) {
     t.name = 'form ' + name; t.flipY = false; t.wrapS = t.wrapT = m.repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
     if (colour) { if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding; }   // (r128 is a developer's choice)

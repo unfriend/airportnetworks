@@ -69,7 +69,7 @@ function sizes() {
       if (u.toString('latin1', 0, 4) !== 'D3F1') throw new Error('no D3F1 at its start');
       const h = JSON.parse(u.toString('utf8', 8, 8 + u.readUInt32LE(4)));
       st = +((h.stats || {}).standIn || 0);
-      for (const [k, x] of Object.entries(h.maps || {})) if (!UNSENT.includes(k)) t += x.w * x.h * 4 * 4 / 3 / 1e6 * ((x.col || x.alpha ? 1 : 0) + (x.nrm ? 1 : 0));
+      for (const [k, x] of Object.entries(h.maps || {})) if (!UNSENT.includes(k)) t += x.w * x.h * (/\.r$/.test(k) ? 1 : 4) * 4 / 3 / 1e6 * ((x.col || x.alpha ? 1 : 0) + (x.nrm ? 1 : 0));
     } catch (e) { msgs.push(`data/${f}: ${e.message}`); }
     // (a stand-in is committed small: it counts as the target its real file is held to, or the sum would say nothing)
     mb += st && DATA[name] ? DATA[name][0] : m;
