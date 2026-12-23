@@ -16,7 +16,7 @@ const AROUND = (() => {
   const CLUMPS = [[.285, .235, .205, 0], [.7246, .5117, .205, 0], [.2227, .5928, .211, 0], [.8379, .7314, .142, 0], [.501, .7822, .185, 0], [.1611, .8623, .148, 0], [.1914, .1826, .18, 1], [.3906, .3789, .117, 1]];
   const NETS = [[.5293, .1279, .154, 1], [.627, .3232, .123, 1], [.8633, .3945, .109, 1], [.123, .4463, .111, 1], [.5918, .4951, .098, 1], [.8066, .2246, .131, 1], [.1914, .1826, .18, 1]];
   const LOOK = {
-    liver: { map: 'around.liver', plan: 'around.tissue', hues: ['#d02a22', '#d87c6e', '#9c3e74'], own: 1, dusk: '#561d20', light: [.48, .70], air: [.18, .12, .26, .18], jit: .16, bump: 3, sharp: 4, reach: .16, hold: .3, slope: 1.5, rise: [.66, .24, -.10, .14], mid: 0 },
+    liver: { map: 'around.liver', plan: 'around.tissue', hues: ['#d02a22', '#dc7d72', '#9c3e74'], own: 1, dusk: '#561d20', light: [.48, .70], air: [.18, .12, .26, .18], jit: .16, sharp: 4, reach: .16, rise: [.66, .24, -.10, .14], mid: 0 },
     cell: { map: 'around.cell', f: 4, wide: 2.97e-5, hues: ['#1f6270', '#4f9f86', '#9a8054'], own: 1, light: [.40, .58], air: [.34, .30, .45, .45], jit: .16, bump: 2.4, sharp: 6, slope: 5, mid: .5 },
     clump: { isles: CLUMPS, f: 5, full: .74, hues: ['#7c74be', '#6b80be', '#8f76b6'], own: 0, light: [.40, .84], air: [.20, .36, .45, .22], jit: .16, bump: 2.4, sharp: 9, slope: 5, mid: .5 },
     net: { isles: NETS, f: 5, full: .80, hues: ['#5f6eac', '#537db0', '#756ba8'], own: 0, light: [.38, .56], air: [.42, .32, .40, .32], jit: .18, bump: 2.4, sharp: 9, slope: 5, mid: .4 },
@@ -46,7 +46,7 @@ void patch3(vec4 c, vec4 t, vec3 dir, float w, out vec4 q, out float hue, out fl
 void main() {
   // (aW: which corner this is, a half; and in hundredths from how near the two others of the triangle come down to each other: 10 is a red cell, alone on its triangle. Two cells
   // with a shared face, near, reach some way for each other too, so that a plate's side runs on past where they meet)
-  vec3 dir = normalize(position), w = 2.0 * fract(aW), by = 0.01 * floor(aW), al = uSide.w * step(by, vec3(0.8)), off; vDir = dir;
+  vec3 dir = normalize(position), w = 2.0 * fract(aW), by = 0.01 * floor(aW), al = uSide.w * step(by, vec3(0.5)), off; vDir = dir;
   patch3(aC0, aT0, dir, w.x + al.z * w.y + al.y * w.z, vA, vHue.x, off.x, vDeep.x); patch3(aC1, aT1, dir, w.y + al.z * w.x + al.x * w.z, vB, vHue.y, off.y, vDeep.y); patch3(aC2, aT2, dir, w.z + al.y * w.x + al.x * w.y, vC, vHue.z, off.z, vDeep.z); vOff = 0.5 - (off + uShell.y) * uCut2.w;
   if (by.x > 9.0) { vA.w = 0.0; vB.w = -9.0; vC.w = -9.0; vOff = vec3(-2.8); by = vec3(0.0); }
   vPair = by; vRim = uSide.x - uSide.y * vec3(by.z + by.y, by.z + by.x, by.y + by.x);
@@ -147,7 +147,8 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide;
       const L = LOOK[look], fam = HOLES.findIndex(q => q.of.includes(look)), tile = L.wide ? Math.min(1.5, Math.max(.75, L.wide / (13 * Math.pow(10, z) / 2))) : 0, geo = yield* wall(L, tile), map = L.map ? maps[L.map] || (maps[L.map] = relief(L.map)) : grain(); yield;
       // (its three colours lie on a curve: a + (b + c t) t)
       const [a, b, c] = L.hues.map(lin), B = a.map((x, k) => 4 * b[k] - 3 * x - c[k]), C = a.map((x, k) => 2 * x - 4 * b[k] + 2 * c[k]);
-      const u = { uMap: { value: map }, uShell: v4(), uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uBrim: v3([0, 1, HOLES[fam].own]), uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v4([L.mid, -9, L.bump], L.reach || .7), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, L.plan ? 0 : 1.45], L.sharp), uSide: v4(L.plan ? [1, L.slope, .5 / L.jit] : [2, L.slope, 0], L.hold || 0), uRise: { value: new THREE.Vector4(...(L.rise || [-1, 1, 0, 0])) } };
+      const N = L.plan ? FORMS.anchor(L.plan + '.look') : L;   // (how its cells meet: the model's own numbers, which laid them)
+      const u = { uMap: { value: map }, uShell: v4(), uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uBrim: v3([0, 1, HOLES[fam].own]), uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v4([L.mid, -9, N.bump], L.reach || .7), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, L.plan ? 0 : 1.45], L.sharp), uSide: v4(L.plan ? [1, N.slope, .5 / L.jit] : [2, N.slope, 0], N.hold || 0), uRise: { value: new THREE.Vector4(...(L.rise || [-1, 1, 0, 0])) } };
       const of = lip => D3.mat('soft', { geo, uniforms: u, vert: VERT, frag: FRAG(lip) }), plain = of(false), lip = HOLES[fam].sink ? of(true) : null;
       const m = new THREE.Mesh(geo, plain); m.name = `around ${look} ${z}`; m.frustumCulled = false; m.visible = false; m.renderOrder = i - 20 - 20 * fam; group.add(m); list.push({ m, u, L, look, z, fam, plain, lip }); yield;
     }

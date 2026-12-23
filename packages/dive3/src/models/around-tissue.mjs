@@ -12,8 +12,8 @@ const hash = (x, y, z, s) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 66
 function wander(x, y, z, s, round = 0) { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = [x - i, y - j, z - k].map(t => t * t * t * (t * (6 * t - 15) + 10)), w = v => (round ? ((v % round) + round) % round : v); let o = 0; for (let c = 0; c < 8; c++) { const a = c & 1, b = c >> 1 & 1, d = c >> 2; o += hash(w(i + a), w(j + b), k + d, s) * (a ? f[0] : 1 - f[0]) * (b ? f[1] : 1 - f[1]) * (d ? f[2] : 1 - f[2]); } return o; }
 const at3 = (p, k, s) => wander(p[0] * k + 11.3, p[1] * k + 7.1, p[2] * k + 3.7, s);
 
-// FACE, CHANNEL: from how near a cell begins to come down to a neighbour it shares a face with, and to a channel (the shader's own measure, sets/around.js; more than 1.05 would show the net)
-export const NET = { FACE: .28, CHANNEL: .94, BUMP: 3, HOLD: .3, SLOPE: 1.5, WIDE: 55 / 320 };   // (BUMP, HOLD, SLOPE: the shader's, for `high`; WIDE: a unit in the picture, its share)
+// FACE, CHANNEL: from how near a cell begins to come down to a neighbour it shares a face with, and to a channel (the shader's own measure, sets/around.js; BUMP / 2 (1 - HOLD) is the most that does not show the net)
+export const NET = { FACE: .25, CHANNEL: .90, BUMP: 3, HOLD: .33, SLOPE: 1.65, WIDE: 55 / 320 };   // (BUMP: how much higher a cell is in its middle than at a neighbour's; HOLD: how far two with a shared face reach over for each other; SLOPE: how steep a side is; WIDE: a unit in the picture, its share)
 export function tissue({ axis, seed = 5, size = 1.09, most = 640 }) {
   const R = rng(seed), A = unit(axis);
   // how large a cell is, by how high up it stands: as small as the ground's own where the two meet, larger as the wall comes over you, coarse where the ground hides it
@@ -36,7 +36,7 @@ export function tissue({ axis, seed = 5, size = 1.09, most = 640 }) {
   // (what stands too close makes room)
   for (let t = 0; t < 30; t++) for (let i = 0; i < C.length; i++) for (let j = 0; j < i; j++) { const a = C[i], b = C[j], u = unitAt(a.p), want = (a.plate === b.plate ? .60 : 1.0) * u, d = dist(a.p, b.p); if (d >= want || d < 1e-6) continue; const v = add(a.p, b.p, -1), k = .25 * (want - d) / d; a.p = unit(add(a.p, v, k)); b.p = unit(add(b.p, v, -k)); }
   // between two cells: a shared face, or a channel, here narrow, there wide; in places two plates lie face to face, two cells thick
-  const blood = (i, j) => { if (C[i].plate === C[j].plate) return false; const m = unit(add(C[i].p, C[j].p)); return at3(m, 2.6, 21) + .3 * at3(m, 7, 22) < .40; };
+  const blood = (i, j) => { if (C[i].plate === C[j].plate) return false; const m = unit(add(C[i].p, C[j].p)); return at3(m, 2.6, 21) + .3 * at3(m, 7, 22) < .36; };
   // (and so that no cell has a spike: where two meet, the middle between them lies on the line between the two others there)
   let T = hull(C.map(c => c.p)); const across = () => { const E = new Map(); for (const t of T) for (let k = 0; k < 3; k++) { const i = t[k], j = t[(k + 1) % 3], id = i < j ? i + ' ' + j : j + ' ' + i; if (!E.has(id)) E.set(id, [i, j, t[(k + 2) % 3]]); else E.get(id).push(t[(k + 2) % 3]); } return [...E.values()]; };
   for (let t = 0; t < 120; t++) {
@@ -48,22 +48,21 @@ export function tissue({ axis, seed = 5, size = 1.09, most = 640 }) {
     C.forEach((c, i) => { if (c.p[1] > -.2) c.p = unit(add(c.p, M[i], 1.4 / n[i])); }); T = hull(C.map(c => c.p));
   }
   const Q = C.map(c => c.p), links = new Map(), key = (i, j) => (i < j ? i + ' ' + j : j + ' ' + i);
-  for (const t of T) for (let k = 0; k < 3; k++) { const i = t[k], j = t[(k + 1) % 3], id = key(i, j); if (links.has(id)) continue; const m = unit(add(Q[i], Q[j])), b = blood(i, j); links.set(id, { i, j, blood: b, d: b ? NET.CHANNEL * (1 + .11 * at3(m, 4.5, 23)) : NET.FACE * (1 + .2 * at3(m, 6, 24)) }); }
-  // how high the wall stands at a place, as the shader has it: 0 the floor of a channel, 1 the top of a cell
-  const high = p => {
-    for (const t of T) {
-      const [a, b, c] = t.map(i => Q[i]), v = dot(cross(a, b), c), w = [dot(cross(b, c), p) / v, dot(cross(c, a), p) / v, dot(cross(a, b), p) / v]; if (Math.min(...w) < 0) continue; const all = w[0] + w[1] + w[2], l = [0, 1, 2].map(k => links.get(key(t[(k + 1) % 3], t[(k + 2) % 3])));
-      const s = [0, 1, 2].map(k => { const x = (k + 1) % 3, y = (k + 2) % 3; return NET.BUMP * (w[k] + NET.HOLD * ((l[y].blood ? 0 : w[x]) + (l[x].blood ? 0 : w[y]))) / all; }), k = s.indexOf(Math.max(...s)), x = (k + 1) % 3, y = (k + 2) % 3;
-      return Math.max(0, 1 - NET.SLOPE * (Math.max(0, l[y].d - s[k] + s[x]) + Math.max(0, l[x].d - s[k] + s[y])));
-    } return 1;
+  for (const t of T) for (let k = 0; k < 3; k++) { const i = t[k], j = t[(k + 1) % 3], id = key(i, j); if (links.has(id)) continue; const m = unit(add(Q[i], Q[j])), b = blood(i, j); links.set(id, { i, j, blood: b, d: b ? NET.CHANNEL * (1 + .10 * at3(m, 4.5, 23)) : NET.FACE * (1 + .2 * at3(m, 6, 24)) }); }
+  // the wall at a place in a triangle, w its shares of the three corners, as the shader has it: which cell it is of the three, and how high it stands (0 the floor of a channel, 1 the top of a cell)
+  const wall = (t, w) => {
+    const l = [0, 1, 2].map(k => links.get(key(t[(k + 1) % 3], t[(k + 2) % 3]))), s = [0, 1, 2].map(k => { const x = (k + 1) % 3, y = (k + 2) % 3; return NET.BUMP * (w[k] + NET.HOLD * ((l[y].blood ? 0 : w[x]) + (l[x].blood ? 0 : w[y]))); }), k = s.indexOf(Math.max(...s)), x = (k + 1) % 3, y = (k + 2) % 3;
+    return [k, Math.max(0, 1 - NET.SLOPE * (Math.max(0, l[y].d - s[k] + s[x]) + Math.max(0, l[x].d - s[k] + s[y])))];
   };
+  const high = p => { for (const t of T) { const [a, b, c] = t.map(i => Q[i]), v = dot(cross(a, b), c), w = [dot(cross(b, c), p) / v, dot(cross(c, a), p) / v, dot(cross(a, b), p) / v]; if (Math.min(...w) < 0) continue; const all = w[0] + w[1] + w[2]; return wall(t, w.map(x => x / all))[1]; } return 1; };
   // ---- the red cells: in the channels' middles, in bunches
   const reds = []; for (let n = 0; n < 60000 && reds.length < most - T.length; n++) {
     const p = ball(), u = unitAt(p); if (p[1] < -.05 || at3(p, 2.4, 31) < .12 - .5 * n / 60000 || reds.some(r => dist(r.p, p) < .27 * u) || high(p) > 0) continue;
     const x = unit(cross(p, [.3, .1, .9])), z = cross(p, x); let clear = true, along = x, best = 9; for (let k = 0; k < 8 && clear; k++) { const a = k * Math.PI / 4, v = add(x.map(q => q * Math.cos(a)), z, Math.sin(a)), h = high(unit(add(p, v, .11 * u))); if (h > .35) clear = false; if (h < best) { best = h; along = v; } } if (clear) reds.push({ p, u, along });
   }
   const fold = p => 1 + .15 * (.8 * at3(p, 1.5, 41) + .35 * at3(p, 4, 42));   // (how much nearer or further the wall stands there)
-  const reach = C.map(c => unitAt(c.p)); for (const l of links.values()) for (const i of [l.i, l.j]) reach[i] = Math.max(reach[i], .56 * dist(Q[l.i], Q[l.j]) / .70);   // (no cell shows more of the picture than its own field)
+  // (no cell shows more of the picture than its own field)
+  const reach = C.map(c => unitAt(c.p)); for (const t of T) for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12 - i; j++) { const w = [i / 12, j / 12, 1 - (i + j) / 12], [k, y] = wall(t, w); if (y > 0) reach[t[k]] = Math.max(reach[t[k]], dist(unit(add(add(Q[t[0]].map(x => x * w[0]), Q[t[1]], w[1]), Q[t[2]], w[2])), Q[t[k]]) / .69); }
   return { cells: C.map((c, i) => ({ p: c.p, u: reach[i], far: fold(c.p), turn: .55 * (2 * R() - 1), tone: R() })), tris: T.map(t => [...t, ...[0, 1, 2].map(k => links.get(key(t[(k + 1) % 3], t[(k + 2) % 3])).d)]), reds: reds.map(r => ({ ...r, far: fold(r.p), turn: .55 * (2 * R() - 1), tone: R() })), plates: plate, blood: [...links.values()].filter(l => l.blood).length, links: links.size };
 }
 // the ball's points joined up, each with those next to it (its hull), seen from inside the wall's outer side as before: counter-clockwise from without
@@ -93,7 +92,7 @@ export function portraits(n = FIELDS.n) {
         const H = T / 2, ri = Math.floor(x / H), rj = Math.floor((y - 3 * T) / H), e = discs[rj * 8 + ri], X = (x - (ri + .5) * H) / (.25 * H), Y = -(y - 3 * T - (rj + .5) * H) / (.25 * H), c = Math.cos(e.t), s = Math.sin(e.t), dx = X * c + Y * s, dy = (Y * c - X * s) / e.flat, q = Math.hypot(dx, dy), open = step(.4, .9, e.flat);
         // (a disc thick at its rim and thin in the middle; the flatter it is seen, the less of the middle)
         const lean = q < .68 ? -open * e.cup * Math.sin(q / .68 * Math.PI) * .7 : Math.sin(Math.min(1, (q - .68) / .32) * 1.5), ny = q > 1e-3 ? (dy * c / e.flat + dx * s) / Math.hypot(dx, dy / e.flat) : 0;
-        r = .92 - .22 * open * (1 - step(.1, .7, q)) - .25 * step(.82, 1.05, q); g = .5 + .34 * lean * ny; h = .03 + .10 * step(.5, 1, lean * ny); w = 1 - .3 * step(.88, 1.10, q); if (q > 1) { r = .30; h = 0; g = .5; w = Math.max(w, .70 + .08 * (1 - step(1, 1.5, Math.hypot(dx, dy + .12)))); }
+        r = .92 - .22 * open * (1 - step(.1, .7, q)) - .25 * step(.82, 1.05, q); g = .5 + .34 * lean * ny; h = .03 + .10 * step(.5, 1, lean * ny); w = 1 - .3 * step(.88, 1.10, q); if (q > 1) { const o = Math.hypot(dx, dy + .12); r = mix(.30, .68, step(1.4, 1.7, o)); h = 0; g = .5; w = Math.max(w, .70 + .08 * (1 - step(1, 1.5, o))); }   // (its soft shade; beyond it as a cell's rim, which looks in here)
       }
       F[0] += r; F[1] += g; F[2] += h; F[3] += w;
     } const o = 4 * (j * n + i); for (let k = 0; k < 4; k++) out[o + k] = Math.round(255 * clamp(F[k] / SS / SS));

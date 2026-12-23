@@ -50,7 +50,7 @@ export default {
     },
     'around.liver': {
       src: [], levels: [], mat: { family: 'soft' }, seen: ['cells in plates that run, face to face, one or two thick, a violet nucleus in most', 'channels of blood between them that wind, join and part, red cells in them'],
-      build() { const t = tissue({ axis: [.1, .97, -.2] }); return { maps: { 'around.liver': { col: portraits(), q: .93, repeat: true } }, anchors: { 'around.tissue': packed(t), 'around.tissue.look': { wide: NET.WIDE, disc: .25 / 8 } } }; },
+      build() { const t = tissue({ axis: [.1, .97, -.2] }); return { maps: { 'around.liver': { col: portraits(), q: .93, repeat: true } }, anchors: { 'around.tissue': packed(t), 'around.tissue.look': { wide: NET.WIDE, disc: .25 / 8, bump: NET.BUMP, hold: NET.HOLD, slope: NET.SLOPE } } }; },
     },
   },
 };
