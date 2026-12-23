@@ -943,9 +943,10 @@
       "list": "hidden",
       "needs": 350,
       "engine": 1,
-      "fp": "578ed02e050f065a",
-      "bytes": 58156121,
+      "fp": "ca3fd99adcab9f38",
+      "bytes": 61968792,
       "files": {
+        "audio/narration.mp3": "3c1ff3243ed6185b",
         "data/brain.bin": "5555bacdaa0a652e",
         "data/brain_hi.bin": "cf0a8cb90d738b79",
         "data/cone.bin": "4a05729ba00e674d",
@@ -956,10 +957,11 @@
         "data/neuron_hi.bin": "5aadb1c29f78ff36",
         "data/synapse.bin": "02d200ee17a5829c",
         "data/synapse_hi.bin": "ddec77548683e9fd",
-        "data/track.bin": "c2f32087db43e44d",
+        "data/track.bin": "89850f48fdc7af4c",
+        "data/track_hi.bin": "44cbc8bbb75b3f4f",
         "data/wood.bin": "f670caf354298d8f",
         "data/wood_hi.bin": "02559d8701a15100",
-        "main.js": "a991005b577e0369",
+        "main.js": "4c14ec88abb6e81e",
         "story.json": "7368dea02715d121"
       }
     },

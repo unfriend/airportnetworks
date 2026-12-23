@@ -124,9 +124,9 @@ def simplify_attr(dst, idx, p, at, w, count, err):
     idx = np.ascontiguousarray(idx, np.uint32); p = np.ascontiguousarray(p, F); at = np.ascontiguousarray(at, F); w = np.array(w, F); c = lambda a, t: a.ctypes.data_as(t)
     return f(c(dst, U_), c(idx, U_), idx.size, c(p, P_), len(p), 12, c(at, P_), 4 * at.shape[1], c(w, P_), len(w), None, count, err, 0, None)
 
-def simplify(m, tris, agg=5.0):
+def simplify(m, tris, agg=5.0, plain=False):
     if m.tris <= tris: return m
-    if m.nrm is not None:   # (minding the shading: no slivers, no scratches in the light)
+    if not plain:   # (minding the shading: no slivers, no scratches in the light)
         i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); e = float(np.ptp(m.pos, 0).max()); n = simplify_attr(o, i, m.pos, m.nrm, [.35, .35, .35], int(tris) * 3, .05); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm))
     p, i = fast_simplification.simplify(m.pos, m.idx.astype(np.int32), 1 - tris / m.tris, agg=agg); return Mesh(p, i)
 

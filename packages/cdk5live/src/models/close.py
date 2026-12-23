@@ -8,24 +8,28 @@ from skimage import measure as ms_
 from kit import *
 import mols
 OUT = mols.OUT; KEY = norm(np.array([-.52, .74, .43])); arg = mols.arg
-def low(k, tris, agg=7): m = mols.make({'tubulin': 'tubulin', 'nucleosome': 'nucleosome'}[k])[k]; q = simplify(Mesh(m.pos, m.idx, m.nrm), tris, agg); i = cKDTree(m.pos).query(q.pos)[1]; q.nrm = m.nrm[i]; q.at = {a: v[i] for a, v in m.at.items()}; q.info = m.info; return q
+def low(k, tris, agg=7): m = mols.make({'tubulin': 'tubulin', 'nucleosome': 'nucleosome'}[k])[k]; q = simplify(Mesh(m.pos, m.idx, m.nrm), tris, agg, plain=tris < 400); i = cKDTree(m.pos).query(q.pos)[1]; q.nrm = m.nrm[i]; q.at = {a: v[i] for a, v in m.at.items()}; q.info = m.info; return q
 def rz(a): return np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+HI = '--hi' in sys.argv; TAG = '_hi' if HI else ''   # (--hi: a computer's rails)
 ZX = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], float)   # the rail's length along x
+
+def two(m):   # the pair's two halves, alpha and beta, in two tones
+    k = smoothstep(-.35, .35, m.pos[:, 2] + .25 * np.sin(m.pos[:, 1] * 2)); g = m.at['col'].mean(1, keepdims=True) / m.at['col'].mean(); m.at['col'] = np.clip((lin('#4f8f8c')[None] * (1 - k[:, None]) + lin('#86b6a4')[None] * k[:, None]) * g, 0, 1).astype(F); return m
 
 def rail():
     out = {}
-    for name, tris in (('ring', 130), ('far', 44)):
-        t = low('tubulin', tris); R = 11.2; one_ = [t.moved(rz(i * 2 * np.pi / 13), rz(i * 2 * np.pi / 13) @ np.array([R, 0, 0]) + [0, 0, (i * 12 / 13) % 8.0]) for i in range(13)]; m = join(one_)
+    for name, tris in (('ring', 560 if HI else 130), ('far', 96 if HI else 44)):
+        t = two(low('tubulin', tris)); R = 11.2; one_ = [t.moved(rz(i * 2 * np.pi / 13), rz(i * 2 * np.pi / 13) @ np.array([R, 0, 0]) + [0, 0, (i * 12 / 13) % 8.0]) for i in range(13)]; m = join(one_)
         s = Scene([Mesh(m.pos + np.array([0, 0, 8.0 * k], F), m.idx, m.nrm) for k in (-2, -1, 0, 1, 2)]); bake(m, s, (rz(0) @ np.array([0, 0, 1.])), rays=90, reach=9, thick=1.4, soft=.2); m.set(key=F(1), gloss=F(.42), room=F(0), mem=F(1)); even(m, 'ao'); q = Mesh(m.pos @ ZX.T, m.idx, m.nrm @ ZX.T); q.at = m.at; out[name] = q
-    d = low('tubulin', 130); q = Mesh(d.pos @ ZX.T, d.idx, d.nrm @ ZX.T); q.at = d.at; out['pair'] = q
+    d = two(low('tubulin', 560 if HI else 130)); q = Mesh(d.pos @ ZX.T, d.idx, d.nrm @ ZX.T); q.at = d.at; out['pair'] = q
     # the paired helical filament: the outline of one rung (5O3L), swept and twisted: half a turn in 71 nm; its light from a long piece
     mols.make('phf'); L = np.load(mols.CACHE + 'phf-layer.npy'); L = L - L.mean(0); h = .12; lo = L.min(0) - 1.2; n = np.ceil((L.max(0) + 1.2 - lo) / h).astype(int); from scipy import ndimage
-    G = np.zeros(n); i = ((L - lo) / h).astype(int); np.add.at(G, (i[:, 0], i[:, 1]), 1); G = ndimage.gaussian_filter(G, .36 / h); C = max(ms_.find_contours(G, np.quantile(G[G > G.max() * .02], .25)), key=len) * h + lo; S = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]); K = 44; C = np.stack([np.interp(np.linspace(0, S[-1], K, endpoint=False), S, C[:, a]) for a in (0, 1)], 1)
+    G = np.zeros(n); i = ((L - lo) / h).astype(int); np.add.at(G, (i[:, 0], i[:, 1]), 1); G = ndimage.gaussian_filter(G, .36 / h); C = max(ms_.find_contours(G, np.quantile(G[G > G.max() * .02], .25)), key=len) * h + lo; S = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]); K = 72 if HI else 44; C = np.stack([np.interp(np.linspace(0, S[-1], K, endpoint=False), S, C[:, a]) for a in (0, 1)], 1)
     if np.sum(C[:, 0] * np.roll(C[:, 1], -1) - np.roll(C[:, 0], -1) * C[:, 1]) < 0: C = C[::-1]
-    say('outline', K, np.ptp(C, 0)); LEN, rows = 150., 96; z = np.linspace(0, LEN, rows); tw = -np.radians(1.2) / .472; P = np.concatenate([np.concatenate([C @ rz(a * tw)[:2, :2].T, np.full((K, 1), a)], 1) for a in z]); j = np.arange(rows - 1)[:, None] * K; k = np.arange(K)[None]; k2 = (k + 1) % K; I = np.stack([j + k, j + k2, j + K + k, j + k2, j + K + k2, j + K + k], -1).reshape(-1, 3); m = Mesh(P, I); 
+    say('outline', K, np.ptp(C, 0)); LEN, rows = 150., 200 if HI else 96; z = np.linspace(0, LEN, rows); tw = -np.radians(1.2) / .472; P = np.concatenate([np.concatenate([C @ rz(a * tw)[:2, :2].T, np.full((K, 1), a)], 1) for a in z]); j = np.arange(rows - 1)[:, None] * K; k = np.arange(K)[None]; k2 = (k + 1) % K; I = np.stack([j + k, j + k2, j + K + k, j + k2, j + K + k2, j + K + k], -1).reshape(-1, 3); m = Mesh(P, I); 
     if ((m.nrm[:, :2] * (P[:, :2])).sum(1)).mean() < 0: m = Mesh(P, I[:, ::-1])
-    half = (np.arange(len(P)) % K); side = (C[half] @ np.array([C[0][0], C[0][1]])) ; e = np.linalg.svd(L - L.mean(0), full_matrices=False)[2]; up = (C @ e[0])[half]; col = np.where(up[:, None] > 0, lin('#f0953e')[None], lin('#e27a34')[None]); bake(m, Scene([m]), np.array([0, 0, 1.]), rays=90, reach=6, thick=1.0, soft=.2); m.set(key=F(1), sky=F(.9), gloss=F(.45), room=F(0), mem=F(1), col=col); q = Mesh(m.pos @ ZX.T, m.idx, m.nrm @ ZX.T); q.at = m.at; out['phf'] = q
-    pack(OUT + 'track.bin', out, extra={'phf': {'len': LEN}})
+    half = (np.arange(len(P)) % K); side = (C[half] @ np.array([C[0][0], C[0][1]])) ; e = np.linalg.svd(L - L.mean(0), full_matrices=False)[2]; up = (C @ e[0])[half]; col = np.where(up[:, None] > 0, lin('#c9772f')[None], lin('#b55f2a')[None]); bake(m, Scene([m]), np.array([0, 0, 1.]), rays=90, reach=6, thick=1.0, soft=.2); m.set(key=F(1), sky=F(.9), gloss=F(.45), room=F(0), mem=F(1), col=col); q = Mesh(m.pos @ ZX.T, m.idx, m.nrm @ ZX.T); q.at = m.at; out['phf'] = q
+    pack(OUT + f'track{TAG}.bin', out, extra={'phf': {'len': LEN}})
 
 def thread(P, r0=.0, every=1):
     """DNA along the points P (nm): two strands of sugar and phosphate round a stair of base pairs, 10.5 to a turn, 0.332 nm a step."""
