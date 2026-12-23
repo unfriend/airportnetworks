@@ -126,6 +126,15 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
   rim is at least 40 px wide, what of it lies within 36 px of the focus is one fan to the foot, and a thin thing ends or changes level before 2 px.
 - Sizes on screen: under 8 px a thing is not drawn (the DNA thread: 3), born from 8 to 12, at most 300 triangles to 60 px, 3,000 to 250.
 
+**Nothing stands between the seat and the story's text** (23 December 2026; the bench's pictures had beads and strands across the whole panel
+from Z -6.4 to -7.6). The scene only grows about the focus, so each thing goes outward along its own ray from there and, seen from the
+seat, sooner or later passes everything that stands on that ray. The rays that pass between your eyes (10 cm of sway each way) and the panel with
+its bar are one wedge, to the left and up; `src/models/seat.mjs` has it (`freeText(p, r)`: is a ball of radius r clear of it; `offText(p)`: by
+how many radians). It is a rule of layout, never of hiding: whoever lays something out that is ever nearer than the panel (1.0 m) asks `freeText`
+and bends its way or sets it down elsewhere. A ground that the panel's foot stands in may pass; the test is `shot.mjs --text` (T, section 10).
+The DNA does it so: `aside()` turns whole stretches of the main chain about the focus, stiff in the middle and dying away along the chain, the loop overhead is woven clear of
+it, and far clusters in the way are strewn again (`dna-cloud.mjs`). The other models needed nothing.
+
 ## 4. The stand-ins
 
 Each file in `src/sets/` that says *a stand-in* draws its level as plain lit bodies in this contract, at the shared places, so
@@ -245,11 +254,12 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
 
 - `node packages/dive3/src/test-dive3.mjs [--only A,H] [--bundle f]`: A clock, B coverage, C sizes, D containment, E purity, F
   precision, G prewarm, H budget (a quarter of a minute: the layers of cut things in a browser), L AR and the slab, M costs, N the curve's one line, P the bench's
-  still tests (half a minute, their pictures in a browser). `--no-browser` leaves the browser parts out.
+  still tests (half a minute, their pictures in a browser), T the text's free view (the rule's numbers against `xrSetup`, the DNA's data, and pictures: two minutes). `--no-browser` leaves the browser parts out.
 - `node packages/dive3/src/shot.mjs`: pictures (`"z=3.2|rec=96" name --sheet 4 [--sur] [--ar]`), `--turn <model>` (a model's sheet), and the tests
   that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level, and that no tile is darker during a hand-over than before and after it; an opening with nothing
   coming or going goes into its list `OPENS`), `--clear` (K, nothing within 0.35 m of the seated
-  eyes), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). `--solid all` (R, whole in AR). Its head lists every option.
+  eyes), `--text <step> [--ar] [x from:to]` (T, what is drawn between the seat's eyes and the story's panel, mesh by mesh), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). `--solid all` (R, whole in AR). Its head lists every option.
+  A picture as a headset's left eye has it, the panel in it: `"z=-7.2&text&look=eye" name --sur --size 1680x1760`.
 - **What every scene must pass, by chapter: `shot.mjs --pass <chapter key, 1 to 12, or all>`** (10 to 40 s a chapter): J and I on the page; J and I, every
   0.004 decades, *around you*; J in AR; R in AR (`--solid`: nothing see-through in the box round the focus within the clear radius, no clear
   strip between two grounds). A scene is not finished on the page's I and J alone: a parent that is off the page's picture may

@@ -24,7 +24,7 @@ export const LIE = (() => {
 // the gene's own way: PL.dna.path from the left spool over the bare stretch, round the right one, back over it to the reader and
 // straight through that; from its far side (letter OWN) on this file's: on to the left, in one soft bend, to the next bead (dna-cloud.mjs,
 // `more`, whose place these numbers are). WAS: the way it once went, down behind everything: the chain was strewn round it and stays as
-// it is, for the nucleus is laid on its beads (nucleus-chrom.mjs)
+// it is (dna-cloud.mjs, `aside`, has since turned what stood before the story's text)
 export const FIRST = -262, MID = D.reader.middle, OWN = MID + 26;
 const wayTo = (to, v1, k = 62) => {
   const E = D.path(OWN), v0 = mul(E.T, k), C = [];

@@ -41,6 +41,9 @@
 //                 nothing of them is made; each within its family's limit, tris 150,000 triangles in 22 draws; off again,
 //                 everything is as it was; the gate's plans name real ones and its reader's arithmetic holds; then, in headless
 //                 Chromium (shot.mjs --probes), each drawn without a shader error, and the fall after them pixel for pixel
+//   T text        nothing stands between your seat and the story's panel: the numbers of the rule (models/seat.mjs) are the engine's and the
+//                 seat's, every bead, link and cluster of the DNA's data keeps it, and in headless Chromium (shot.mjs --text) nothing at all
+//                 is drawn there from the Earth down, with room for a head that moves 10 cm
 // usage: node packages/dive3/src/test-dive3.mjs [--bundle <file>] [--pkg <folder>] [--only A,D] [--no-browser]
 //   --bundle: a bundle built elsewhere (build.mjs --harness --out <file>); otherwise src/shots/bundle.js is built first;
 //   --pkg: the package folder its data/*.bin come from (this one unless said)
@@ -499,6 +502,24 @@ if (want('P')) {
   else {
     const r = spawnSync(process.execPath, [path.join(here, 'shot.mjs'), '--probes', '--size', '300x314', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 300000 }), L = (r.stdout || '').trim().split('\n'), f = L.filter(l => /^FAIL P/.test(l)), g = L.filter(l => /^ok {3}P/.test(l));
     check('P pictures', r.status === 0 && g.length > Object.keys(LIST).length, r.status === 0 ? `${g.length} checks: every probe drawn, no shader error; ${(L.find(l => /P leaving/.test(l)) || '').replace(/^ok\s+P leaving: /, '')}` : some(f.length ? f : L.slice(-3).concat((r.stderr || '').slice(-300)), 3));
+  }
+}
+
+// --------------------------------------------------------------------------------------------------- T text --
+if (want('T')) {
+  const { SEAT, TEXT, offText, freeText } = await import('./models/seat.mjs'), xr = fs.readFileSync(path.join(root, 'tools', 'engine', 'e5_xr.js'), 'utf8'), n = k => { const m = new RegExp(`\\b${k} = (-?[\\d.]+)`).exec(xr.slice(xr.indexOf('function xrSetup()'))); return m ? +m[1] : NaN; };
+  const [mw, px, py, pz] = ['mw', 'px', 'py', 'pz'].map(n), h = mw * 1200 / 1024, b = mw * 176 / 1024, is = [px, py, pz, mw / 2, h / 2, -h / 2 - .012, -h / 2 - .012 - b], say = [...TEXT.at, TEXT.hw, TEXT.top, TEXT.bar, TEXT.foot], off = is.map((v, i) => Math.abs(v - say[i])).filter(d => !(d < .001)).length;
+  const shape = /makePanel\(1024, 1200, mw, drawMain/.test(xr) && /makePanel\(1024, 176, mw, drawFoot/.test(xr) && /- 0\.012 - \(mw \* 176/.test(xr), same = Dv.seat.below === SEAT.below && Dv.seat.ahead === SEAT.ahead;
+  check('T panel', !off && shape && same, `the panel ${mw} m wide at ${px}, ${py}, ${pz} from your eyes and the bar under it, the seat ${SEAT.ahead} m from the focus and ${SEAT.below} over it: ${off || !shape ? 'models/seat.mjs says otherwise than xrSetup (tools/engine/e5_xr.js)' : same ? 'as the engine and the spine have them' : 'models/seat.mjs says otherwise than DIVE.seat'}`);
+  // the DNA, as its file has it: the beads as balls, the links along their bend (within 2.4 nm of the focus nothing ever comes as far out as the panel's foot)
+  const F = G('FORMS'), beads = ['dna.spools', 'dna.more', 'dna.over'].flatMap(k => { const c = F.crowd(k); return Array.from({ length: c.n }, (_, i) => [k + ' ' + i, [0, 1, 2].map(j => c.pos[4 * i + j])]); }), in_ = beads.filter(([, p]) => !freeText(p, 5, 0)).map(e => e[0]); let links = 0, near = 9;
+  for (const [, p] of beads) near = Math.min(near, offText(p) * 180 / Math.PI);
+  for (const k of ['dna.links', 'dna.over.links']) { const A = F.anchor(k); for (let i = 0; i < A.length / 18; i++, links++) for (let j = 0; j <= 10; j++) { const t = j / 10, u = 1 - t, o = 18 * i, p = [0, 1, 2].map(c => u * u * u * A[o + c] + 3 * u * u * t * A[o + 3 + c] + 3 * u * t * t * A[o + 6 + c] + t * t * t * A[o + 9 + c]); if (Math.hypot(...p) > 2.4 && !freeText(p, 1.2, 0)) { in_.push(`${k} ${i}`); break; } } }
+  check('T layout', !in_.length && beads.length > 850, in_.length ? `in the wedge between the seat and the panel: ${some(in_)}` : `${beads.length} beads and ${links} pieces of thread, none in the wedge between the seat and the panel (the nearest middle of a bead ${near.toFixed(1)} degrees beside it)`);
+  if (args.includes('--no-browser')) console.log('--   T pictures: left out (--no-browser)');
+  else {
+    const r = spawnSync(process.execPath, [path.join(here, 'shot.mjs'), '--text', '.05', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 400000 }), L = (r.stdout || '').trim().split('\n'), l = L.find(q => /^(ok|FAIL)\s+T /.test(q));
+    check('T pictures', r.status === 0 && !!l, l ? l.replace(/^(ok|FAIL)\s+T /, '') + (r.status ? ': ' + some(L.filter(q => /^ {5}/.test(q))) : '') : some(L.slice(-3).concat((r.stderr || '').slice(-300))));
   }
 }
 
