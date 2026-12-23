@@ -63,14 +63,14 @@ varying vec3 vW;
   const WG = (() => { const [hx, hz, r] = M.bath, n = 40, P = [0, 0, 0], I = []; for (let i = 0; i < 4 * n; i++) { const q = i / n, k = Math.floor(q), a = (k + (q - k)) * Math.PI / 2, cx = (hx - r) * [1, -1, -1, 1][k], cz = (hz - r) * [1, 1, -1, -1][k]; P.push(cx + r * Math.cos(a), 0, cz + r * Math.sin(a)); I.push(0, 1 + (i + 1) % (4 * n), 1 + i); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => +(i % 3 === 1)), 3)); g.setIndex(I); return g; })();
   const water = put(WG, FX.solid(set, { geo: WG, col: '#0a1013', rough: .05, uniforms: Object.assign({ uGone: gone }, SHARE), head: HEAD + 'uniform float uGone;', fhead: PIC + DAY, last: GONE,
     body: `vec2 q = vP.xz - vec2(${f(X1)}, ${f(Z1)}), g = vec2(0.0); float t = uT;
-    g += 0.010 * vec2(sin(q.x * 31.0 + q.y * 17.0 + 1.3 * t) + sin(q.x * 13.0 - q.y * 29.0 - 0.9 * t), sin(q.y * 33.0 - q.x * 12.0 + 1.1 * t) + sin(q.x * 21.0 + q.y * 19.0 - 1.4 * t));
+    g += 0.0032 * vec2(sin(q.x * 17.0 + q.y * 9.0 + 0.9 * t) + sin(q.x * 7.0 - q.y * 15.0 - 0.6 * t), sin(q.y * 16.0 - q.x * 7.0 + 0.8 * t) + sin(q.x * 11.0 + q.y * 10.0 - 0.7 * t));
     { float d = length(q - vec2(0.0, 0.10)), w = uCut.x * 0.75, a = uCut.y * smoothstep(0.0, 0.08, w); g += normalize(q + 1e-4) * a * 0.22 * exp2(-140.0 * (d - w) * (d - w)) * sin((d - w) * 95.0); }
     vec2 wl = vec2(${f(M.bath[0])}, ${f(M.bath[1])}) - abs(q); float el = min(wl.x, wl.y); g -= sign(q) * (wl.x < wl.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) * 0.9 * exp2(-el * 130.0);
     { vec2 b = abs(q) - vec2(${f(FW * .52)}, ${f(FH * .52)}); float d = max(b.x, b.y); g += sign(q) * (b.x > b.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) * 0.55 * uCut.z * exp2(-abs(d) * 160.0) * step(0.0, d); }
     m.n = normalize(vec3(g.x, 1.0, g.y)); m.col = vec3(0.010, 0.016, 0.018); m.coat = 0.0;
     // the slide under the water, seen dimly
     vec3 D = -V; D = normalize(vec3(D.x * 0.75, D.y, D.z * 0.75)); vec3 o = (uSi * vec4(vP, 1.0)).xyz, r = mat3(uSi) * D; float k = -o.z / (abs(r.z) < 1e-3 ? 1e-3 : r.z); vec2 s = o.xy + r.xy * k - uGl.xy; float deep = k * length(D); if (k > 0.0) { float a = bBox(s, uGl.zw, 0.03), rim = a - bBox(s, uGl.zw - 0.05, 0.03); m.emi += (vec3(0.035, 0.050, 0.055) * a + vec3(0.10, 0.16, 0.16) * rim) * exp2(-9.0 * deep) * uDay; }
-    { float nv = clamp(dot(m.n, V), 0.0, 1.0); vec3 R = 2.0 * dot(m.n, V) * m.n - V; m.emi += bDay(R, 0.03) * bWet(nv) * 0.85; }` }));
+    { float nv = clamp(dot(m.n, V), 0.0, 1.0); vec3 R = 2.0 * dot(m.n, V) * m.n - V; m.emi += bDay(R, 0.24) * bWet(nv) * 0.85; }` }));
   water.position.set(X1, WL, Z1);
   // -------------------------------------------------------------- the slice, from the blade to the slide. Worked out for each corner, and for two beside it (its slant)
   const NX = 56, NY = 44, sg = new THREE.BufferGeometry(); { const P = [], N = [], I = []; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { P.push(i / NX - .5, .5 - j / NY, 0); N.push(0, 0, 1); if (i < NX && j < NY) { const a = j * (NX + 1) + i; I.push(a, a + NX + 1, a + 1, a + 1, a + NX + 1, a + NX + 2); } } sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); sg.setIndex(I); }
@@ -94,7 +94,7 @@ vec3 bWay(vec2 s, out float off) {
   // the two tides: a wet front with a high lip, a flat pool, a thin end that draws off. s_: how far behind the front; back: how deep it is
   const TIDE = `
 float bTide(vec2 p, float go, float si, out float s_) {
-  vec2 u = vec2((p.x - uGl.x) / uGl.z, p.y / uGl.w), ed = uGl.zw - abs(p - uGl.xy); s_ = go * 3.9 - 1.25 - u.x - si * (0.030 * sin(u.y * 5.0 + 1.0) + 0.018 * sin(u.y * 11.0 + 2.0 + 3.0 * u.x)) - 0.07 * u.y * u.y; if (s_ < 0.0 || s_ > 1.75) return 0.0;
+  vec2 u = vec2((p.x - uGl.x) / uGl.z, p.y / uGl.w), ed = uGl.zw - abs(p - uGl.xy); s_ = go * 4.25 - 1.25 - u.x - si * (0.030 * sin(u.y * 5.0 + 1.0) + 0.018 * sin(u.y * 11.0 + 2.0 + 3.0 * u.x)) - 0.07 * u.y * u.y; if (s_ < 0.0 || s_ > 1.75) return 0.0;
   float a = smoothstep(0.0, 0.045, s_), back = 1.0 - smoothstep(1.15, 1.70, s_ + 0.10 * sin(u.y * 6.0 + si)), side_ = smoothstep(0.02, 0.15, min(ed.x, ed.y)); a *= 2.0 - a; side_ *= 2.0 - side_;
   return a * back * side_ * (0.78 + 0.42 * exp2(-150.0 * (s_ - 0.06) * (s_ - 0.06)) + 0.035 * sin(u.x * 23.0 - 4.0 * uT + 2.0 * sin(u.y * 4.0)) + 0.03 * sin(u.y * 7.0 + u.x * 9.0 + 3.0 * uT));
 }
@@ -102,13 +102,13 @@ float bTide(vec2 p, float go, float si, out float s_) {
   // how a slice looks before it is dyed: wax and tissue as thin as breath, whitish, a little of the colors of a soap film
   const PALE = `
 vec4 bPale(vec2 s, float nv, float thick) {
-  vec2 uv = s + 0.5; uv.y = 1.0 - uv.y; float h = -log(max(texture2D(uPh, uv).r, 0.02)), e = -log(max(texture2D(uPe, uv).r, 0.02)), dens = 1.0 - exp(-0.75 * h - 0.55 * e), wob = sin(s.x * 7.0 + 2.0 * sin(s.y * 5.0)) + sin(s.y * 9.0 - s.x * 4.0);
+  vec2 uv = s + 0.5; uv.y = 1.0 - uv.y; float h = -log(max(texture2D(uPh, uv).r, 0.02)), e = -log(max(texture2D(uPe, uv).r, 0.02)), dens = 1.0 - exp(-1.5 * h - 1.15 * e), wob = sin(s.x * 7.0 + 2.0 * sin(s.y * 5.0)) + sin(s.y * 9.0 - s.x * 4.0);
   vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + 1.15 * nv + 0.16 * wob + 0.5)); vec3 c = mix(vec3(0.70, 0.74, 0.77) * mix(vec3(1.0), film, 0.18), vec3(0.76, 0.56, 0.46) * mix(vec3(1.0), film, 0.07), dens); return vec4(c, mix(0.42, 0.90, dens) * thick);
 }
 `;
   const slice = put(sg, FX.over(FX.solid(set, { geo: sg, side: THREE.DoubleSide, rough: .22, wrap: .6, uniforms: Object.assign({ uGone: gone }, SHARE), head: HEAD + 'uniform float uGone; varying vec2 vS; varying float vOff;', fhead: 'float bA = 1.0;\n' + PIC + DAY + PALE + 'float bCrease2(vec2 s) { return 0.0; }', last: 'vOn *= step(0.001, uGo.x);',
     move: 'float o1, o2; vS = p.xy; vec3 p0 = bWay(vS, vOff), p1 = bWay(vS + vec2(0.012, 0.0), o1), p2 = bWay(vS + vec2(0.0, -0.012), o2); n = normalize(cross(p2 - p0, p1 - p0)); p = p0;',
-    body: `float nv0 = abs(dot(m.n, V)); vec4 k = bPale(vS, nv0, 1.0); vec2 b = 0.5 - abs(vS); float rim = smoothstep(0.012, 0.0, min(b.x, b.y)); bA = clamp(k.a + 0.25 * rim + 0.45 * pow(1.0 - nv0, 2.0), 0.0, 0.96) * smoothstep(0.4, 0.6, vOff); m.col = k.rgb; m.open = 0.9; m.sun = 0.85; m.emi += k.rgb * 0.05 * uDay; ${SHINE}` })), 6);
+    body: `float nv0 = abs(dot(m.n, V)); vec4 k = bPale(vS, nv0, 1.0); vec2 b = 0.5 - abs(vS); float rim = smoothstep(0.012, 0.0, min(b.x, b.y)); bA = clamp(k.a + 0.25 * rim + 0.45 * pow(1.0 - nv0, 2.0), 0.0, 0.96) * smoothstep(0.4, 0.6, vOff) * (1.0 - uGo.w); m.col = k.rgb; m.open = 0.9; m.sun = 0.85; m.emi += k.rgb * 0.05 * uDay; ${SHINE}` })), 6);
   slice.material.vertexShader = slice.material.vertexShader.replace('void main()', WAY + 'void main()');
   slice.material.fragmentShader = slice.material.fragmentShader.replace('gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);', 'gl_FragColor = vec4(fxFin(c), 1.0) * (bA * vOn);');
   // -------------------------------------------------------------- the slide: glass with what lies on it, what is under it seen through it, and in the end the page itself
@@ -120,7 +120,7 @@ vec4 bPale(vec2 s, float nv, float thick) {
     const o = P.length / 3; edge.forEach(([x, y], i) => { const u = Math.max(Math.abs(x) - 1, 0) * Math.sign(x), v = Math.max(Math.abs(y) - 1, 0) * Math.sign(y), l = Math.hypot(u, v) || 1; for (const z of [1, 0]) { P.push(x, y, z); N.push(u / l, v / l, 0); } if (i + 1 < edge.length) { const q = o + 2 * i; I.push(q, q + 1, q + 3, q, q + 3, q + 2); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
   })();
-  const slide = put(pg, FX.solid(set, { geo: pg, coat: .5, rough: .22, uniforms: SHARE, head: HEAD + BENDS + 'varying vec2 vXY; varying float vSide; varying vec3 vT, vB;', fhead: 'float bA = 1.0, bW = 0.0; vec4 bS = vec4(0.0);\n' + PIC + DAY + PALE + TIDE,
+  const slide = put(pg, FX.solid(set, { geo: pg, coat: .5, rough: .22, uniforms: SHARE, head: HEAD + BENDS + 'varying vec2 vXY; varying float vSide; varying vec3 vT, vB;', fhead: 'float bA = 1.0, bW = 0.0, bD = 0.0; vec4 bS = vec4(0.0);\n' + PIC + DAY + PALE + TIDE,
     move: `vSide = 1.0 - abs(n.z); float cr = mix(0.10, 0.07, uUp); vec2 kn = max(abs(p.xy) - 1.0, 0.0); float kl = length(kn); if (kl > 0.0) kn *= max(kn.x, kn.y) / kl; vec2 c = uGl.xy + min(abs(p.xy), vec2(1.0)) * sign(p.xy) * (uGl.zw - cr) + sign(p.xy) * kn * cr; vXY = c; float th = mix(0.080, 0.002, smoothstep(0.3, 0.9, uUp)), be = smoothstep(0.25, 0.95, uUp); vec3 flat_ = vec3(c, (p.z - 1.0) * th + mix(0.0, 0.004, uUp) + mix(0.075, 0.0, uUp)), n0 = n; p = mix(flat_, pgBend(flat_), be); n = normalize(mix(n0, pgTurn(c.x, n0), be)); vT = mat3(uSl) * vec3(1.0, 0.0, 0.0); vB = mat3(uSl) * vec3(0.0, 1.0, 0.0);
     p = (uSl * vec4(p, 1.0)).xyz; n = normalize(mat3(uSl) * n);`,
     body: `vec2 ed = uGl.zw - abs(vXY - uGl.xy); float cr = mix(0.10, 0.07, uUp), cd = length(max(cr - ed, 0.0)); float rim = min(min(ed.x, ed.y), cr - cd);
@@ -129,16 +129,16 @@ vec4 bPale(vec2 s, float nv, float thick) {
     vec2 dye = vec2(smoothstep(0.02, 0.75, s1), smoothstep(0.02, 0.75, s2)); dye = mix(dye, vec2(1.0), smoothstep(0.2, 0.5, uUp));
     if (wet > 0.001) { vec2 g = vec2(bTide(vXY + vec2(0.012, 0.0), uDye.z, 1.0, q_) + bTide(vXY + vec2(0.012, 0.0), uDye.w, -1.0, q_), bTide(vXY + vec2(0.0, 0.012), uDye.z, 1.0, q_) + bTide(vXY + vec2(0.0, 0.012), uDye.w, -1.0, q_)) - h1 - h2; m.n = normalize(vN - (normalize(vT) * g.x + normalize(vB) * g.y) * (0.085 / 0.012) * (1.0 - vSide)); }
     // the glass over what is behind it: how that looks there on something as pale as the dish, and how much of it this leaves (bA: what it covers)
-    vec3 base = vec3(0.80, 0.82, 0.83) * bLit(0.92, 0.95) * (0.25 + 0.75 * uDay); float clear, lamp = 1.0; vec2 sec = vXY / vec2(${f(W)}, ${f(H)}); float on = uGo.w * step(max(abs(sec.x), abs(sec.y)), 0.5); vec3 T = pgPic(vXY, dye * on, lamp, clear); vec4 k = bPale(sec, 0.8, on * mix(0.55, 0.95, uCut.w) * (1.0 - 0.92 * max(dye.x, 0.6 * dye.y)));
-    vec3 A = mix(base * vec3(0.985, 0.995, 0.99), k.rgb * bLit(0.95, 0.95) * 0.80, k.a) * mix(vec3(1.0), T / vec3(0.965, 0.95, 0.925), on) * exp(-vec3(3.7, 4.2, 1.15) * h1 - vec3(0.12, 3.0, 1.55) * h2);
+    vec3 base = vec3(0.80, 0.82, 0.83) * bLit(0.92, 0.95) * (0.25 + 0.75 * uDay); float clear, lamp = 1.0; vec2 sec = vXY / vec2(${f(W)}, ${f(H)}); float on = uGo.w * step(max(abs(sec.x), abs(sec.y)), 0.5); vec3 T = pgPic(vXY, dye * on, lamp, clear); vec4 k = bPale(sec, 0.8, on * mix(0.85, 0.95, uCut.w) * (1.0 - 0.92 * max(dye.x, 0.6 * dye.y)));
+    vec3 A = mix(base * vec3(0.985, 0.995, 0.99), pow(k.rgb, vec3(1.7)) * bLit(0.95, 0.95) * 0.92, k.a) * mix(vec3(1.0), pow(min(T / vec3(0.965, 0.95, 0.925), vec3(1.0)), vec3(1.5)), on) * exp(-vec3(3.7, 4.2, 1.15) * h1 - vec3(0.12, 3.0, 1.55) * h2);
     float lab = smoothstep(0.985, 1.0, (vXY.x - uGl.x + uGl.z) / (2.0 * uGl.z - 0.92)) * (1.0 - smoothstep(0.05, 0.35, uUp)), side_ = max(vSide * 0.75, 0.55 * smoothstep(0.030, 0.0, rim)) * (1.0 - uUp); A = mix(A, vec3(0.74, 0.80, 0.86) * bLit(0.95, 0.95) * 0.9, lab * 0.9); A = mix(A, vec3(0.30, 0.55, 0.50) * (0.5 + 0.5 * uDay), side_);
     { float nv = clamp(dot(m.n, V), 0.0, 1.0); vec3 R = 2.0 * dot(m.n, V) * m.n - V; A += bDay(R, 0.05) * bF(nv, 0.05) * (0.30 + 0.45 * wet) * (1.0 - lab * 0.8); }
     { vec3 want = fxFin(A), est = max(fxFin(base), vec3(0.02)), r = want / est; float t = min(min(r.x, min(r.y, r.z)), min(1.0, 1.0 - max(0.92 * lab, max(side_, k.a)))); t = clamp(t, 0.0, 1.0); bS = vec4(max(want - est * t, vec3(0.0)), 1.0 - t); }
     // turned to the light: the lamp, and the page's own picture before it
     lamp = pgLamp(vXY); vec3 pic = pgPic(vXY, dye, lamp, clear); vec2 e = uGl.zw - abs(vXY - uGl.xy); pic += vec3(0.75, 0.85, 1.0) * (0.10 * smoothstep(0.012, 0.002, min(e.x, e.y)) * uLamp.x); float w = smoothstep(0.25, 0.80, uUp);
-    ${PANE} m.coat = 0.5 * smoothstep(0.93, 1.0, uUp); m.open = mix(0.2, 1.0, smoothstep(0.90, 1.0, uUp)); bW = w; bA = mix(1.0, clamp(max(1.0 - clear * 1.02, lamp * 1.05), 0.0, 1.0), uAR);` }), 9);
+    ${PANE} m.coat = 0.5 * smoothstep(0.93, 1.0, uUp); m.open = mix(0.2, 1.0, smoothstep(0.90, 1.0, uUp)); bW = w; bD = clear * (1.0 - clamp(lamp * 1.15, 0.0, 1.0)); bA = mix(1.0, clamp(max(1.0 - clear * 1.02, lamp * 1.05), 0.0, 1.0), uAR);` }), 9);
   FX.over(slide.material); const get = (m, k, g) => Object.defineProperty(m, k, { configurable: true, enumerable: true, get: g, set() {} }), ar = () => FX.u.uAR.value > .5 || !solidNow; get(slide.material, 'transparent', ar); get(slide.material, 'blending', () => (ar() ? THREE.CustomBlending : THREE.NoBlending)); get(slide.material, 'depthWrite', () => !ar());
-  slide.material.fragmentShader = slide.material.fragmentShader.replace('gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);', 'gl_FragColor = mix(bS * vOn, uAR > 0.5 ? vec4(fxFin(c), 1.0) * (bA * vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0), bW);');
+  slide.material.fragmentShader = slide.material.fragmentShader.replace('gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);', 'gl_FragColor = mix(bS * vOn, uAR > 0.5 ? vec4(fxFin(c), 1.0) * (bA * vOn) : vec4(fxFin(mix(vBk, c + vBk * bD, vOn)), 1.0), bW);');
   // the jars' glass, and the table: pale, the shade of what stands on it, a little of the windows in it
   const glass = put(G('glass'), FX.glass(set, { geo: G('glass'), cover: .03, edge: .30, shine: .5, uniforms: Object.assign({ uGone: gone }, SHARE), head: 'uniform float uGone;' + HEAD, fhead: PIC + DAY, last: GONE, body: 'float nv = abs(dot(m.n, V)); vec3 R = 2.0 * dot(m.n, V) * m.n - V; m.emi += bDay(R, 0.08) * (bF(nv, 0.1) * 6.0); m.rough = 0.08;' }), 8);
   glass.material.fragmentShader = glass.material.fragmentShader.replace('vec3 o = fxFin(c);', 'vec3 o = fxFin(vec3(0.22) * uDay + 0.02 + c) - fxFin(vec3(0.22) * uDay + 0.02);');   // (what it adds to the bright bench behind it: added up by itself it would burn out)
@@ -147,7 +147,7 @@ vec4 bPale(vec2 s, float nv, float thick) {
   floor.material.fragmentShader = floor.material.fragmentShader.replace('0.55 * (1.0 - vBake.x)', '0.55 * (1.0 - bO)');
   // -------------------------------------------------------------- where the slide is: at its place; under the slice in the water; up; and before you, as the page
   const V = (x, y, z) => new THREE.Vector3(x, y, z), E = (x, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, 0, z, 'ZXY')), flatQ = E(-Math.PI / 2, 0), dipQ = E(-Math.PI / 2, .30), inQ = E(-Math.PI / 2, .55), noQ = new THREE.Quaternion(), REST = V(X2 - OFF, SY, Z2), DIP = V(X1, WL - .078, Z1), _p = V(0, 0, 0), _q = new THREE.Quaternion(), _s = V(1, 1, 1);
-  const day = { top: '#7d95a8', low: '#6d8192', pool: '#cfdce5', size: 1.35, up: .20 }, night = { top: '#0c0a10', low: '#070609', pool: '#241c24', size: 1.25, up: .02 }, mD = FX.moodOf(day).slice(), mN = FX.moodOf(night), now = FX.moodOf(day);   // (night: the page's own)
+  const day = { top: '#7d95a8', low: '#6d8192', pool: '#cfdce5', size: 1.35, up: .20 }, night = { top: '#0c0a10', low: '#070609', pool: '#241c24', size: 1.25, up: .02 }, mD = FX.moodOf(day).slice(), mN = FX.moodOf(night), mE = FX.moodOf({ top: '#0c0e15', low: '#06070b', pool: '#1c2130', size: 1.3, up: .1 }), now = FX.moodOf(day);   // (night: the page's own; mE: the ring of people's, which the bench comes after: its daylight comes up with it)
   let solidNow = false;
   function update(S, t) {
     const c = clamp(S.bench_cut, 0, 1), fl = clamp(S.bench_float, 0, 1), on = clamp(S.bench_on, 0, 1), up = clamp(Math.max(S.bench_up, S.bench_lift), 0, 1), back = st(.05, .6, fl);
@@ -159,10 +159,10 @@ vec4 bPale(vec2 s, float nv, float thick) {
       else { const r = st(0, .42, on), g2 = st(.34, .90, on); _p.lerpVectors(DIP, REST, g2); _p.y = lerp(DIP.y + .24 * r, SY, st(.55, 1, on)) + .05 * Math.sin(Math.PI * g2); _q.slerpQuaternions(dipQ, flatQ, st(.30, .85, on)); } }
     uSl.value.compose(_p, _q, _s); uSi.value.copy(uSl.value).invert();
     { const k = st(.10, .80, up); uGl.value.set(lerp(OFF / SM, 0, k), 0, lerp(.43 / SM, W / 2 + .115, k), lerp(.158 / SM, H / 2 + .105, k)); }
-    const laid = on > .46 || up > 0; uGo.value.set(c, fl, on, laid ? 1 : 0); uDye.value.set(st(.25, .75, S.bench_dye1), st(.25, .75, S.bench_dye2), clamp(S.bench_dye1, 0, 1), clamp(S.bench_dye2, 0, 1)); uCut.value.set(st(.55, 1, fl) * (1 - on) + on, Math.max(0, fl < .55 ? 0 : 1 - st(.6, 1, fl)) + 4 * on * (1 - on) * (on < .7 ? 1 : 0) * .6, st(.75, .95, fl) * (1 - st(.05, .25, on)), up > 0 ? 1 - st(.02, .2, up) : on > 0 ? 1 - st(.93, 1, on) : 1); solidNow = uUp.value > .80;
-    own.uLamp.value.set(1, 1, t * .11, 1); const dark = st(.08, .75, up); gone.value = st(.10, .56, up); uDay.value = 1 - dark; for (let i = 0; i < now.length; i++) now[i] = lerp(mD[i], mN[i], dark);
+    const laid = up > 0 ? 1 : st(.44, .66, on); uGo.value.set(c, fl, on, laid); uDye.value.set(st(.25, .75, S.bench_dye1), st(.25, .75, S.bench_dye2), clamp(S.bench_dye1, 0, 1), clamp(S.bench_dye2, 0, 1)); uCut.value.set(st(.55, 1, fl) * (1 - on) + on, Math.max(0, fl < .55 ? 0 : 1 - st(.6, 1, fl)) + 4 * on * (1 - on) * (on < .7 ? 1 : 0) * .6, st(.75, .95, fl) * (1 - st(.05, .25, on)), up > 0 ? 1 - st(.02, .2, up) : on > 0 ? 1 - st(.70, 1, on) : 1); solidNow = uUp.value > .80;
+    own.uLamp.value.set(1, 1, t * .11, 1); const wake = up > 0 ? 1 : st(.05, 1, set.uA.value), dark = Math.max(st(.08, .75, up), 1 - wake), m0 = up > 0 ? mN : mE; gone.value = st(.10, .56, up); uDay.value = 1 - dark; for (let i = 0; i < now.length; i++) { const q = lerp(Math.sqrt(mD[i]), Math.sqrt(m0[i]), dark); now[i] = q * q; }   // (even to the eye)
     const pageOn = up > .999 && typeof GL !== 'undefined' && GL.sets && GL.sets.page && GL.sets.page.group.visible && GL.sets.page.uA.value > .995;
-    slide.visible = !pageOn; slice.visible = c > .001 && !laid; const stay = gone.value < .995; for (const m of [body, head, wheel, wax, water, glass, floor]) m.visible = stay;
+    slide.visible = !pageOn; slice.visible = c > .001 && laid < .999; const stay = gone.value < .995; for (const m of [body, head, wheel, wax, water, glass, floor]) m.visible = stay;
     fx.gain(lerp(.92, .22, dark), lerp(.78, .35, dark), lerp(.30, .8, dark), 1);
   }
   const V0 = V(0, 0, 0);
