@@ -28,20 +28,20 @@ vec3 lobSkin(vec2 c, vec3 n, vec3 V) {
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float a = p.x, v = p.z, kind = floor(iTint.a * 5.0 + 0.5); vec3 e = lobSide(a, at.y);
   // (a border bends at its middle, the same way for both its sides; not our own lobule's, nor where the coarser copies begin, which have no corner there)
-  { float m = fract(a), k = 1.0 - abs(2.0 * m - 1.0); vec2 o = at.xz + lobSide(floor(a) + 0.5, at.y).xy, b = o * uScale; k *= smoothstep(8.0, 10.5, length(o + vec2(3.4, 0.0))) * smoothstep(420.0, 640.0, 14280.0 * uScale / length(vec3(b.x, uPlane, b.y) - uSeat)); k *= texture(uSides, vec2((floor(a) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).w; e.xy += k * 0.42 * vec2(sin(o.y * 0.9 + 2.0 * sin(o.x * 0.7)), sin(o.x * 1.1 + 1.7 * sin(o.y * 0.6))); }
+  { float m = fract(a), k = 1.0 - abs(2.0 * m - 1.0); vec2 o = at.xz + lobSide(floor(a) + 0.5, at.y).xy, b = o * uScale; k *= smoothstep(8.0, 10.5, length(o + vec2(3.4, 0.0))) * smoothstep(780.0, 1040.0, 14280.0 * uScale / length(vec3(b.x, uPlane, b.y) - uSeat)); k *= texture(uSides, vec2((floor(a) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).w; e.xy += k * 0.42 * vec2(sin(o.y * 0.9 + 2.0 * sin(o.x * 0.7)), sin(o.x * 1.1 + 1.7 * sin(o.y * 0.6))); }
   float R = length(e.xy), w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w; vec2 u = e.xy / R;
   float t = max(v - ${LOB_V0}, 0.0) * ${(1 / (1 - LOB_V0)).toFixed(5)}, r = v < ${LOB_V0} ? w * v * ${(1 / LOB_V0).toFixed(4)} : mix(w, R, t);
   vec2 c = at.xz + u * (r + (v > 0.995 ? 0.0006 / uScale * length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat) : 0.0));   // (most of a pixel over its border: two that touch may be cut up differently, and what is under them would glint through)
  float calm = smoothstep(uCalm.x, uCalm.y, length(c) * uScale), f = uForm.x * calm, g = max(0.0, t * 1.42857 - 0.42857);
-  c *= min(1.0, uRing.x / (length(c) * uScale + 1e-6)); float skin = lobRim(c), own = 1.0 - skin; f *= own; calm *= own;   // (past the cut's edge there is none: what would lie there is drawn in to it)
+  c *= min(1.0, (uRing.x + 0.6) / (length(c) * uScale + 1e-6)); float past = max(0.0, length(c) * uScale - uRing.x), skin = lobRim(c), own = 1.0 - skin; f *= own; calm *= own;   // (past: how far under the skin round the cut, whose dome it follows down)
   // (the vein: a floor, a wall, a lip a little over the ground round it)
   float x = vKind.x > 1.5 ? 0.0 : clamp((0.985 - r / w) * 2.6, 0.0, 1.0), deep = x * x * (3.0 - 2.0 * x) * own, y = (r / w - 1.03) * 9.0, lip = exp(-y * y) * own;
-  g *= g * (3.0 - 2.0 * g); p = vec3(c.x - at.x, f * g + (0.6 + 1.2 * uRing.x * uCap.w / uScale * max(0.0, length(c) * uScale - uRing.x + 0.15)) * skin + uForm.y * calm * iQuat.z * (1.0 - g) + uForm.z * deep - uForm.z * 0.022 * lip, c.y - at.z);
+  g *= g * (3.0 - 2.0 * g); p = vec3(c.x - at.x, f * g + (0.35 + past * uCap.w * (1.08 * uRing.x + 0.55 * past) / uScale) * skin + uForm.y * calm * iQuat.z * (1.0 - g) + uForm.z * deep - uForm.z * 0.022 * lip, c.y - at.z);
   float s = uForm.z * (15.6 * x * (1.0 - x) * own - 0.4 * lip * y) / w; vec2 swell = u * (max(t * 1.42857 - 0.42857, 0.0) * (1.0 - max(t * 1.42857 - 0.42857, 0.0)) * 8.57 * (f - uForm.y * calm * iQuat.z) / max(R - w, 3.2)); n = normalize(vec3(swell.x - u.x * s, 1.0, swell.y - u.y * s) + vec3(c.x, 0.0, c.y) * (uScale * uCap.w * skin));
   vec3 W = vec3(c.x * uScale, uPlane, c.y * uScale), S = uSeat - W; float far = length(S); vec2 look = -uForm.w * S.xz / max(S.y, 0.4 * far), side = vec2(-u.y, u.x);
   float isle = texture(uSides, vec2((floor(a + 0.5) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).z;   // (0: none there; what is added then ends half way along the side, where its neighbour may have one)
   vHalf.xyz = normalize(S / far + uKey + 0.12 * vec3(sin(uRed.y + 1.9 * c.y * uScale), 0.0, sin(uRed.y + 2.3 * c.x * uScale + 1.0))) * ((0.9 - 0.64 * deep) * own);   // (the gleam drifts a little, as on something wet that breathes; what it is scaled by is its strength, to the eighth)
-  vIsle = vKind.x > 0.5 ? 9.0 : length(vec2(e.z, (R - r) * 1.25 / max(0.35, isle))) + (isle < 0.01 ? 6.0 * abs(2.0 * fract(a) - 1.0) : 0.0);
+  vIsle = vKind.x > 0.5 ? 9.0 : length(vec2(e.z, (R - r) * 1.25 / max(0.35, isle))) + (isle < 0.01 ? 6.0 * abs(2.0 * fract(a) - 1.0) : 1.0 - smoothstep(16.0, 36.0, 3427.0 * isle * uScale / far));   // (under a far island the ground stays whole: its edge is a share of a pixel, and one would see through it)
   if (kind < 1.5) { vWay = vec4(1.0, 0.0, 0.0, 1.0); vUvs.xy = (c * 100.0 - uBox.xy) / uBox.z; vUvs.zw = look / uBox.z; }
   else {
     float o = kind == 3.0 ? 1.0 : -1.0; vWay = vec4(u, side * iQuat.y);
@@ -79,10 +79,10 @@ void d3Body(inout Surf s, vec3 L) {
 const LOB_VESSEL = LOB_RIM + `
 uniform highp vec4 uForm; uniform highp vec2 uCalm, uRing; uniform highp float uPull; uniform highp vec3 uSeat;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  vec2 off = (vUv - 0.5) * 16.0, m = p.xz - off; float s = lobRim(m), far = length(vec3(m.x * uScale, uPlane, m.y * uScale) - uSeat), px = vKind.w * 5.0 * 1428.0 * uScale / far * min(1.0, 1.6 * (uSeat.y - uPlane) / far), k = (1.0 - smoothstep(0.1, 0.8, s)) * smoothstep(1.5, 5.0, px), b = smoothstep(12.0, 70.0, px); vKind.w = 0.0;
+  vec2 off = (vUv - 0.5) * 16.0, m = p.xz - off; float s = lobRim(m), far = length(vec3(m.x * uScale, uPlane, m.y * uScale) - uSeat), px = vKind.w * 5.0 * 1428.0 * uScale / far * min(1.0, 1.6 * (uSeat.y - uPlane) / far), k = (1.0 - smoothstep(0.1, 0.8, s)) * smoothstep(1.5, 5.0, px), b = smoothstep(12.0, 70.0, px); vKind.w = 0.0; if (uPull > 0.0) k *= smoothstep(0.35, 1.0, k);   // (what holds the ground off is narrower than a vessel that closes: never a gap beside it)
   vBake.x *= 0.7 + 0.3 * b; vKind.y *= 0.15 + 0.85 * b; n = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.25 + 0.75 * b)); vCol.rgb = mix(vCol.rgb, mix(vCol.rgb, vec3(0.24, 0.045, 0.055), 0.65), 1.0 - b);   // (a few pixels wide: one soft dark red line, no shine and no pale edges that glitter)
-  p.xz = m + off * k; p.xz *= min(1.0, uRing.x / (length(p.xz) * uScale + 1e-6));
-  p.y = p.y * k + 0.6 * s + uForm.x * smoothstep(uCalm.x, uCalm.y, length(p.xz) * uScale) * 0.55 * (1.0 - s) + 4.0 * (1.0 - smoothstep(0.0, 0.25, k));   // (closed: under the ground)
+  p.xz = m + off * k; p.xz *= min(1.0, (uRing.x + 0.6) / (length(p.xz) * uScale + 1e-6));
+  p.y = p.y * k + 0.35 * s + uForm.x * smoothstep(uCalm.x, uCalm.y, length(p.xz) * uScale) * 0.55 * (1.0 - s) + (uPull > 0.0 ? 0.0 : 4.0 * (1.0 - smoothstep(0.0, 0.12, k)));   // (closed: under the ground)
 }`, LOB_PULLED = m => { m.vertexShader = m.vertexShader.replace(/}\s*$/, '  gl_Position.z += projectionMatrix[3][2] * uPull;\n}\n'); return m; };
 
 // an island of vessels: drawn out one way or the other (iTint.g), its colours a picture, its hollows (uPort's alpha) left out; in
@@ -98,7 +98,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   }
   p.xz *= vec2(1.41421 * iTint.g, 0.70711 / iTint.g); vUv = (vUv + vec2(mod(k, 2.0), floor(k * 0.5))) * 0.5;
   // (a few pixels wide, near the horizon, it is as dark as the ground round it: a pale dot would glitter)
-  float px = 3427.0 * at.w * uScale / length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat); vCol.rgb *= mix(vec3(0.74, 0.52, 0.50), vec3(1.0), smoothstep(14.0, 90.0, px)); vKind.y *= smoothstep(10.0, 40.0, px); if (i > 0.5) vCol.rgb = mix(vec3(0.26, 0.09, 0.09), vCol.rgb, smoothstep(12.0, 90.0, px));
+  float px = 3427.0 * at.w * uScale / length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat); if (i > 0.5) p.y *= smoothstep(16.0, 36.0, px); vCol.rgb *= mix(vec3(0.74, 0.52, 0.50), vec3(1.0), smoothstep(14.0, 90.0, px)); vKind.y *= smoothstep(10.0, 40.0, px); if (i > 0.5) vCol.rgb = mix(vec3(0.26, 0.09, 0.09), vCol.rgb, smoothstep(12.0, 90.0, px));
   p.y += uForm.x * smoothstep(uCalm.x, uCalm.y, length(at.xz) * uScale) * 0.9 / at.w;
 }`;
 const LOB_PORT_BODY = `
@@ -131,9 +131,12 @@ function lobAt(G, Z) {
 // how wide copy i of a crowd is at Z 0, `size` metres across, such that its levels change when it is that wide from the seat or on the page, whichever is nearer: a far
 // copy nears the horizon as it grows and may never be wide enough for the finer ones
 function lobWide(name, unit, size) {
-  const c = FORMS.crowd(name), P = FORMS.stats(c.of).px, at = (i, p) => {
-    const x = c.pos[4 * i] * unit, z = c.pos[4 * i + 2] * unit, q = Z => { const s = 2 / Math.pow(10, Z); return size(i) * s * 1428 / Math.max(.8, Math.min(Math.hypot(x * s, 1.54, z * s - 3.33), Math.hypot(x * s + 1.95, 2.47, z * s - .4))); };
-    let a = -1, b = -5; if (q(b) < p) return 0; for (let k = 0; k < 18; k++) { const m = (a + b) / 2; if (q(m) >= p) b = m; else a = m; } return p * Math.pow(10, b);
+  // (its way off is |s c - eye|, s: units a metre: how far it has to be for p pixels gives s by a square root, the first time it is as near: one under the seat is nearest then and
+  // further off later on)
+  const c = FORMS.crowd(name), P = FORMS.stats(c.of).px, EYE = [[0, 1.54, 3.33], [-1.95, 2.47, .4]], at = (i, p) => {
+    const x = c.pos[4 * i] * unit, z = c.pos[4 * i + 2] * unit, d = size(i) * 1428 / p; let u = 0;
+    for (const [a, h, b] of EYE) { const A = a * a + h * h + b * b, B = x * a + z * b, D = B * B - A * (x * x + z * z - d * d); if (D >= 0) u = Math.max(u, (B + Math.sqrt(D)) / A); }
+    return 2 * u < 1e-5 ? 0 : p * Math.min(.1, 2 * u);
   };
   return i => at(i, P[1]) || (P.length > 3 ? .5 * at(i, P[2]) : 0) || 1e-9;   // (right for the second level; the finest comes a little early, so its limit is set high)
 }
@@ -154,7 +157,7 @@ SETS.lobule = function (K) {
   let field = null, groups = null, floor = null, cells = null, vault = null, trees = [];
   function* sides() {   // the outlines as a picture of numbers: a row a lobule, its eight points (and the first again) from its middle, units, how large the island at it is (0: none), whether the side after it may bend
     const c = FORMS.crowd('lob.sides'), d = new Float32Array(4 * 9 * LOB_ROWS);
-    for (let i = 0; i < c.n; i++) { if (i % 256 === 255) yield; const row = c.pos[4 * i], k = c.pos[4 * i + 1]; for (let j = 0; j < 2; j++) for (const o of k + j ? [k + j] : [0, 8]) { const at = 4 * (9 * row + o); d[at] = c.quat[4 * i + 2 * j] / 32767 * 12; d[at + 1] = c.quat[4 * i + 2 * j + 1] / 32767 * 12; d[at + 2] = 1.6 * c.tint[4 * i + j] / 255; } }
+    for (let i = 0; i < c.n; i++) { if (i % 256 === 255) yield; const row = c.pos[4 * i], k = c.pos[4 * i + 1]; for (let j = 0; j < 2; j++) for (const o of k + j ? [k + j] : [0, 8]) { const at = 4 * (9 * row + o); d[at] = c.quat[4 * i + 2 * j] / 32767 * 12.8; d[at + 1] = c.quat[4 * i + 2 * j + 1] / 32767 * 12.8; d[at + 2] = 1.6 * c.tint[4 * i + j] / 255; } }
     // (w: 1 where the lobule beyond has the very same side, so that both may bend it: not beside a bed, nor where one has a corner more)
     { const f = FORMS.crowd('lob.field'), M = new Map(), on = (i, k) => { const r = f.pos[4 * i + 1], a = 4 * (9 * r + k), x = 2 * f.pos[4 * i] + d[a] + d[a + 4], z = 2 * f.pos[4 * i + 2] + d[a + 1] + d[a + 5]; return [a, Math.round(x * 10), Math.round(z * 10), Math.hypot(d[a + 4] - d[a], d[a + 5] - d[a + 1])]; };
       for (let i = 0; i < f.n; i++) for (let k = 0; k < 8; k++) { if (!k && i % 32 === 31) yield; const [a, x, z, l] = on(i, k); let o = null; for (let p = -1; p < 2 && !o; p++) for (let q = -1; q < 2 && !o; q++) { o = M.get((x + p) * 1e5 + z + q); if (o && Math.abs(o[1] - l) > .05) o = null; } if (o) d[a + 3] = d[o[0] + 3] = 1; else M.set(x * 1e5 + z, [a, l]); } }
@@ -175,9 +178,9 @@ SETS.lobule = function (K) {
       const mk = l => { const m = LOB_PULLED(D3.mat('wet', { geo: FORMS.geo('lob.group', l), crowd: true, cut: 'ride', grain: false, soft: true, move: LOB_PORT, body: LOB_PORT_BODY, uniforms: Object.assign({ uScale: N.uScale, uField: N.uField, uGone: N.uGone, uForm: N.uForm, uCalm: N.uCalm, uPort: N.uPort, uPull: N.uPull }, ...TUBES.map((u, i) => ({ ['uTube' + i]: u }))) })); set.mats.push(m); return m; };
       const wg = yield* wide('lob.groups', i => 2.4e-4 * FORMS.crowd('lob.groups').pos[4 * i + 3]); yield* FORMS.sort('lob.groups', wg);
       groups = lobOne(FORMS.swarm('lob.groups', yield* diveMats('lob.groups', mk), wg)); set.group.add(groups); groups.traverse(o => { if (o.isMesh) { o.renderOrder += .04; set.prime.push(o.geometry); } }); yield;   // (.04: after the ground they come in over)
-      for (const [name, pull] of [['lob.vessels', 0], ['lob.mouths', .03]]) {
+      for (const [name, pull, order] of [['lob.mouths', .03, -.06], ['lob.vessels', 0, -.05], ['lob.mouths', .03, -.04]]) {   // (first the mouths' own dark red with no depth, so that a vessel's end or a closed one never shows what is behind the liver; then the vessels; then the mouths' depth alone)
         const g = FORMS.geo(name, 0), m = LOB_PULLED(D3.mat('wet', { geo: g, cut: 'ride', grain: false, move: LOB_VESSEL, uniforms: { uScale: N.uScale, uField: N.uField, uGone: N.uGone, uForm: N.uForm, uCalm: N.uCalm, uRing: N.uRing, uCap: N.uCap, uCapsule: N.uCapsule, uPull: { value: pull } } })), o = new THREE.Mesh(g, m);
-        o.name = name; o.frustumCulled = false; o.renderOrder = pull ? -.04 : -.05; m.colorWrite = !pull; set.mats.push(m); set.group.add(o); set.prime.push(g); trees.push(o); yield;
+        o.name = name; o.frustumCulled = false; o.renderOrder = order; m.colorWrite = order < -.045; m.depthWrite = order > -.055; set.mats.push(m); set.group.add(o); set.prime.push(g); trees.push(o); yield;
       }
       { const g = FORMS.geo('lob.vault', 0), m = D3.mat('dry', { geo: g, cut: 'ride', move: LOB_VAULT, body: LOB_VAULT_BODY, uniforms: { uScale: N.uScale, uField: { value: 1e6 }, uGone: { value: 1e4 }, uVault: N.uVault, uOver: { value: plain('lob.vault') } } }); m.uniforms.uOver.value.wrapT = THREE.RepeatWrapping;
         m.vertexShader = m.vertexShader.replace(/}\s*$/, '  gl_Position.z = gl_Position.w * 0.99999;\n}\n'); vault = new THREE.Mesh(g, m); vault.name = 'lob.vault'; vault.frustumCulled = false; vault.renderOrder = .06; set.mats.push(m); set.group.add(vault); set.prime.push(g); yield; }
@@ -186,7 +189,7 @@ SETS.lobule = function (K) {
     update(S, t) {
       const Z = S.dz, s = U0 * 2 / Math.pow(10, Z), on = Z < FROM && Z > TO; field.visible = on;
       N.uScale.value = s;
-      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R + .15, PL.lob.reach(Z)), 1);   // (.15: on under the skin round the cut, down with it, or in AR your room shows in a hair line between them)   // (nor anything past where the air has closed, so that a large triangle's own haze is right there)
+      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, PL.lob.reach(Z)), 1);   // (nothing past where the air has closed, so that a large triangle's own haze is right there)
         // (H: um a pixel at the focus)
       const amp = Math.min(.5, .1 / s * sm(-1.5, -1.75, Z)) * (1 - .85 * sm(-2.5, -3.2, Z));
       N.uForm.value.set(amp, .25 * amp, Math.min(.16 / s, 2.2) * sm(-1.85, -2.25, Z), 8.6);
@@ -197,8 +200,9 @@ SETS.lobule = function (K) {
       N.uChan.value.set(1, -8 / 32, 9, .42 + .22 * sm(-3.1, -3.6, Z));
       WALLS.value.copy(WALLA).lerp(WALLB, sm(-2.0, -2.8, Z)).lerp(WALLC, sm(-2.95, -3.4, Z) * (DIVE.xr ? 1.5 : 1)); N.uPix.value = H / 3.86; N.uPull.value = Math.min(.05, .006 + .05 * s);   // (red-brown as the organ is, rosier from near, and the solid cells' own tone where those stand)
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);
-      N.uVault.value = DIVE.xr && !DIVE.ar ? sm(-1.95, -2.3, Z) * (1 - sm(-4.1, -4.5, Z)) : 0; vault.visible = N.uVault.value > 0;   // (from the page nothing looks up)
-      groups.visible = on && Z < -1.95; for (const o of trees) o.visible = on && Z < -1.6 && FORMS.trim(o, Z) > 0; if (floor) floor.visible = on && Z < -1.6 && FORMS.trim(floor, Z) > 0; if (on) { lobAt(field, Z); if (groups.visible) lobAt(groups, Z); } cells.update(S, t);
+      N.uVault.value = DIVE.xr && !DIVE.ar ? sm(-1.95, -2.3, Z) * (1 - sm(-3.95, -4.25, Z)) : 0; vault.visible = N.uVault.value > 0;   // (from the page nothing looks up)
+      groups.visible = on && Z < -1.95; for (const o of trees) o.visible = on && Z < -1.6 && FORMS.trim(o, Z) > 0; if (floor) floor.visible = on && Z < -1.6 && FORMS.trim(floor, Z) > 0; if (on) { lobAt(field, Z); if (groups.visible) { for (const o of groups.children) o.material.transparent = !!o.material.userData.d3.melts; lobAt(groups, Z); for (const o of groups.children) o.material.transparent = true; } }   // (the islands' soft edges after the ground too, which blends while its levels change: or in AR your room shows in them)
+      cells.update(S, t);
     },
     load(Z) { return (field && Z < FROM && Z > TO ? [{ family: 'dry', name: 'lob.field', share: Math.min(.75, .05 * Math.pow(10, 2.2 * (FROM - Z))) * (cells ? 1 - cells.share(Z) : 1), over: 1.15, ops: D3.ops(field.children[0].material).f }] : []).concat(cells ? cells.load(Z) : []); },
     counts(Z) {

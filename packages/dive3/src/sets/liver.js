@@ -13,7 +13,7 @@ SETS.liver = function (K) {
   const N = { uComb: { value: null }, uNet: { value: new THREE.Vector2(0, 0) }, uDusk: { value: new THREE.Vector3(0, .7, 1) } };
   const DC = (PL.body.Fo[2] - PL.body.C[2]) / U, FLAT = D3.u.uPlane.value; N.uPlane = { value: FLAT }; N.uRaise = { value: 0 }; N.uTone = { value: new THREE.Vector3(1, 1, 1) }; N.uGap = { value: new THREE.Vector2(0, 0) };
   // (vBake.w: how much of the plan is seen, less and less away from the axis: the picture ends at 28 mm; vKind.x and .w: uNet times that, vUv: the place in the picture, a corner at a time)
-  // (uRaise: a hair over its own place, so that the ground's low tops never look through it along the cut. uTone: its colour goes over to that ground's)
+  // (uRaise: a hair over its own place, so that the ground never looks through it along the cut; more, and from low one would look in under its edge. uTone: its colour goes over to that ground's)
   const MOVE = `uniform vec3 uDusk; uniform highp float uRaise; uniform vec2 uNet; uniform highp vec2 uGap; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; vBake.w = 1.0 - 0.9 * smoothstep(0.13, 0.28, length(p.xz)); vKind.xw = uNet * (vBake.w * (1.0 - uGap.y * (1.0 - smoothstep(uGap.x, uGap.x + 0.08, length(p.xz))))); p += n * uRaise; vUv = p.xz * ${(1 / COMB).toFixed(4)} + 0.5; }`;
   const BODY = `uniform sampler2D uComb; uniform vec3 uTone;
 void d3Body(inout Surf s, vec3 L) {
@@ -31,8 +31,9 @@ void d3Body(inout Surf s, vec3 L) {
       tris = geo.index.count / 3; lv = [{ px: FORM_PX(NAME, 0), tris }];
     },
     update(S) {
-      const Z = S.dz; mesh.visible = on(Z); if (!mesh.visible) return; const c = .2 * sm(-.70, -.95, Z) + .8 * sm(-1.10, -1.52, Z);
-      { const s = Math.pow(10, L - Z); N.uRaise.value = .034 * sm(-1.38, -1.5, Z) / s; N.uPlane.value = FLAT + N.uRaise.value * s; const h = DC + FLAT / s; N.uGap.value.set(h < Rd ? Math.sqrt(Rd * Rd - h * h) : 0, sm(-1.38, -1.52, Z)); }   // (uGap: the cut's radius; the marbling goes before it, since the ground inside has none under its skin)
+      const Z = S.dz; mesh.visible = on(Z); if (!mesh.visible) return; mesh.material.transparent = Z < -1.35;   // (it blends nothing, but the ground inside its cut does while its levels change, and is then drawn after all that is whole: the cut's soft edge has to come after that ground, or in AR your room shows in it)
+      const c = .2 * sm(-.70, -.95, Z) + .8 * sm(-1.10, -1.52, Z);
+      { const s = Math.pow(10, L - Z); N.uRaise.value = .010 * sm(-1.38, -1.5, Z) / s; N.uPlane.value = FLAT + N.uRaise.value * s; const h = DC + FLAT / s; N.uGap.value.set(h < Rd ? Math.sqrt(Rd * Rd - h * h) : 0, sm(-1.38, -1.52, Z)); }   // (uGap: the cut's radius; the marbling goes before it, since the ground inside has none under its skin)
       { const k = sm(-1.36, -1.6, Z); N.uTone.value.set(1 - .10 * k, 1 - .25 * k, 1 - .12 * k); }
       N.uNet.value.set(.10 * c, .8 * c); N.uDusk.value.set(sm(-1.35, -1.7, Z), .7, .3 + .7 * bodyOpen(Z));
     },

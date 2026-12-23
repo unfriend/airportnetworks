@@ -26,6 +26,8 @@ function tile(F, vs, n, far) {
 // (when the ground's closing edge, PL.lob.reach, passes r on its way in: nothing the ground lies round leaves before it)
 const ringZ = r => { let z = -2; while (z > -4.55 && PL.lob.reach(z) * 10 ** z / 2e-6 > r) z -= 0.005; return z; };
 const zAt = (r, units) => log10(2e-6 * max(r, 1) / units);
+// (made of so many triangles first: fewer afterwards would lose the order they leave in)
+const gone = (F, m, tris) => F.clusters(F.levels(m, [{ tris, px: 0 }])[0], p => max(-4.2, zAt(hypot(p[0], p[2]) / UM, 33)));
 // when the plane, going down, has cut the dome open out to r um
 export const cutZ = r => { const B = PL.body, dc = B.Fo[2] - B.C[2], R = B.Rd, x = min(r * 1e-6, R * 0.99), h = Math.sqrt(R * R - x * x); return h <= dc + 1e-9 ? -9 : log10(2 * (h - dc) / 0.4); };
 
@@ -34,20 +36,20 @@ export default {
   models: {
     'lob.tile': {
       mat: { family: 'dry', cut: 'ride' }, close: { px: 700, seat: 1.4, Z: -2.6 }, closed: false,
-      levels: [{ tris: 760, px: 3500 }, { tris: 210, px: 360 }, { tris: 90, px: 190 }, { tris: 24, px: 50 }, { tris: 8, px: 12 }],
+      levels: [{ tris: 760, px: 3500 }, { tris: 210, px: 480 }, { tris: 90, px: 250 }, { tris: 24, px: 50 }, { tris: 8, px: 12 }],
       seen: ['cushions between valleys, no two alike', 'a well with a pale rounded lip in each', 'channels that run together towards it'],
       build(F) {
         const { lob } = field(), G = GROUPS(), isle = new Map(G.map(g => [g.c, g.s / 1.6])), mesh = [tile(F, [0, 0.062, 0.084, 0.1, 0.112, 0.123, 0.14, 0.2, 0.42, 0.68, 0.84, 0.93, 1], 32), tile(F, [0, 0.085, 0.104, 0.12, 0.38, 0.7, 0.87, 1], 16), tile(F, [0, 0.092, 0.119, 0.3, 0.5, 0.72, 1], 8, 1), tile(F, [0, 0.62, 1], 8, 2), tile(F, [0, 1], 8, 2)];
         // each copy: its middle; turn and flip of the pattern, how deep it sits, its vein; tone. It comes once the plane has cut the dome
         // there, and goes past the haze
-        const win = L => { const r = hypot(...L.m); return [min(-1.5, cutZ(max(0, r - 1700)) + 0.01), r < 1500 ? -4.6 : min(zAt(r, 33), -2.4)]; };
+        const win = L => { const r = hypot(...L.m); return [min(-1.5, cutZ(max(0, r - 2400)) + 0.01), r < 1500 ? -4.6 : min(zAt(r, 33), -2.4)]; };
         const keep = lob.filter(L => { const w = win(L); return w[0] > w[1] + 0.05; }), items = [], sides = [];
         keep.forEach((L, k) => { L.row = k; });
         for (const L of keep) items.push({ p: [L.m[0] * UM, L.row, L.m[1] * UM], q: [L.turn, L.flip, L.drop, L.vein / 2], tint: [L.tone, 0.5, 0.5], ao: (2 + L.kind) / 5, win: win(L) });
         const crowd = F.crowd(items, { of: 'lob.tile', leave: e => e.win });
-        // (the outlines: two of the eight points a record, as shares of 1.2 mm; how large the island at its corner is, 0: none)
+        // (the outlines: two of the eight points a record, as shares of 1.28 mm; how large the island at its corner is, 0: none)
         const at = (L, k) => { const c = L.at[k]; return (c >= 0 && isle.get(c)) || 0; };
-        for (const L of keep) for (let k = 0; k < SIDES; k += 2) { const o = [L.out[k], L.out[k + 1]].flatMap(p => [(p[0] - L.m[0]) / 1200, (p[1] - L.m[1]) / 1200]); sides.push({ p: [L.row, k, 0], q: o, tint: [at(L, k) ** 2, at(L, k + 1) ** 2, 0], win: [9, -9 + 1e-6 * sides.length] }); }
+        for (const L of keep) for (let k = 0; k < SIDES; k += 2) { const o = [L.out[k], L.out[k + 1]].flatMap(p => [(p[0] - L.m[0]) / 1280, (p[1] - L.m[1]) / 1280]); sides.push({ p: [L.row, k, 0], q: o, tint: [at(L, k) ** 2, at(L, k + 1) ** 2, 0], win: [9, -9 + 1e-6 * sides.length] }); }
         const { plan, slope } = maps(F);
         return { mesh, morph: false, crowds: { 'lob.field': crowd, 'lob.sides': F.crowd(sides, { of: 'lob.tile', leave: e => e.win }) }, maps: { 'lob.plan': { col: plan, q: 0.9 }, 'lob.slope': { col: slope, q: 0.86 }, 'lob.skin': { col: skin(), q: 0.95 }, 'lob.vault': { col: vault(F), q: 0.8 } }, anchors: { lob: { V0, vein: 65, all: lob.length, x: BOX[0], z: BOX[1], w: BOX[2] } } };
       },
@@ -59,11 +61,11 @@ export default {
     'lob.vessels': {
       f32: true, mat: { family: 'wet', cut: 'ride' }, close: { px: 900, seat: 1.4, Z: -2.3 }, closed: false, levels: [{ tris: 20000, px: 0 }],
       seen: ['a tree: a stem, forks, twigs that end', 'a round-bottomed gutter, not a crack', 'beside a portal branch its artery and its duct in one pale sleeve'],
-      build: F => ({ mesh: F.clusters(vessels(F, false), p => max(-4.2, zAt(hypot(p[0], p[2]) / UM, 33))) }),
+      build: F => ({ mesh: [gone(F, vessels(F, false), 20000)] }),
     },
     'lob.mouths': {
       f32: true, mat: { family: 'wet', cut: 'ride' }, close: { px: 900, seat: 1.4, Z: -2.3 }, closed: false, levels: [{ tris: 4000, px: 0 }], seen: ['nothing: it keeps the ground off the vessels'],
-      build: F => ({ mesh: F.clusters(vessels(F, true), p => max(-4.2, zAt(hypot(p[0], p[2]) / UM, 33))) }),
+      build: F => ({ mesh: [gone(F, vessels(F, true), 4000)] }),
     },
     'lob.vault': {   // (half a ball from inside, looked at from its middle: sets/lobule.js hangs it at the end of all depth)
       mat: { family: 'dry', cut: 'ride' }, close: { px: 900, seat: 1.4, Z: -2.3 }, closed: false, levels: [{ tris: 1200, px: 0 }], seen: ['half a ball, from inside'],
@@ -75,7 +77,7 @@ export default {
     },
     'lob.group': {
       mat: { family: 'wet', cut: 'ride' }, close: { px: 900, seat: 1.4, Z: -3.2 }, closed: false,
-      levels: [{ tris: 1220, px: 1700 }, { tris: 280, px: 120 }, { tris: 60, px: 12 }],
+      levels: [{ tris: 1220, px: 1700 }, { tris: 280, px: 180 }, { tris: 60, px: 12 }],
       seen: ['a wide thin-walled vein', 'a small artery with a thick wall', 'a bile duct as a ring of cells'],
       build(F) {
         const list = [];   // (the third number of the tint: which of the four sets of vessels)

@@ -27,7 +27,7 @@ export function floor(F, reach) {
 export const OFF = 8;   // (uv 0 to 1: minus to plus so many tenths of a millimetre)
 const cordOf = w => 14 + 0.62 * w;   // (how wide the sleeve is, um)
 export function vessels(F, mouth) {
-  const nn = F.noise3(17), C = Object.fromEntries(Object.entries({ sleeve: '#a0605a', rim: '#b07c74', wall: '#a06a74', pv: '#6b4a72', pvDeep: '#4c3158', hv: '#7c1c26', hvWall: '#a05452', hvDeep: '#561019', artery: '#93302a', duct: '#7a6f3c', edge: '#a05a54' }).map(([k, v]) => [k, F.lin(v)])), pos = [], nrm = [], idx = [], uv = [], col = [], ao = [], wet = [], wide = [];
+  const nn = F.noise3(17), C = Object.fromEntries(Object.entries({ sleeve: '#a0605a', rim: '#b07c74', wall: '#a06a74', pv: '#6b4a72', pvDeep: '#4c3158', hv: '#7c1c26', hvWall: '#a05452', hvDeep: '#561019', artery: '#93302a', duct: '#7a6f3c', edge: '#a05a54', back: '#742c2e' }).map(([k, v]) => [k, F.lin(v)])), pos = [], nrm = [], idx = [], uv = [], col = [], ao = [], wet = [], wide = [];
   for (const T of trees()) {
     const B = 500, G = new Map(), key = (x, z) => fl(x / B) * 4096 + fl(z / B); for (const l of T.lines) for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], seen = new Set(); for (const p of [-1, 1]) for (const q of [-1, 1]) for (const e of [a, b]) seen.add(key(e[0] + 200 * p, e[1] + 200 * q)); for (const k of seen) { if (!G.has(k)) G.set(k, []); G.get(k).push([a, b]); } }
     // how deep the hollow is at a place (um; under nothing: how far outside it), and how wide the vessel it belongs to
@@ -43,7 +43,7 @@ export function vessels(F, mouth) {
       const out = w => (T.portal ? cordOf(w) : 9 + 0.1 * w);
       rowsAt.forEach(([x0, z0, w, d, c]) => R.forEach(([sg, f, e, cord]) => {
         const q = sg * (f * w + e * out(w)) * c, ox = -d[1] * q, oz = d[0] * q, x = x0 + ox, z = z0 + oz; uv.push(0.5 + 0.5 * ox * UM / OFF, 0.5 + 0.5 * oz * UM / OFF); wide.push(min(1, w / 250));
-        if (mouth) { pos.push(x * UM, 0, z * UM); nrm.push(0, 1, 0); col.push(C.sleeve); ao.push(1); wet.push(0); return; }
+        if (mouth) { pos.push(x * UM, 0, z * UM); nrm.push(0, 1, 0); col.push(C.back); ao.push(1); wet.push(0); return; }
         const [h, W] = deep(x, z), g = 5, inside = h > 0.5, nx = inside ? (deep(x + g, z)[0] - deep(x - g, z)[0]) / (2 * g) : 0, nz = inside ? (deep(x, z + g)[0] - deep(x, z - g)[0]) / (2 * g) : 0, k = clamp(h / (W || 1)), up = cord ? 0.10 * w + 5 : 0, v = 1 + 0.16 * nn(x / 90, z / 90, 4);
         pos.push(x * UM, (inside ? h : e >= 1 ? 0 : -3 - up) * UM, z * UM); { const lean = inside ? 1.5 : 0, side = !inside && e >= 1 ? 0.2 * sg : 0, a = lean * nx - d[1] * side, b = lean * nz + d[0] * side, L = hypot(a, 1, b); nrm.push(a / L, 1 / L, b / L); }
         let cc = inside ? (T.portal ? mixc(mixc(C.wall, C.pv, smooth(0.05, 0.5, k)), C.pvDeep, smooth(0.55, 1, k)) : mixc(mixc(C.hvWall, C.hv, smooth(0.05, 0.45, k)), C.hvDeep, smooth(0.6, 1, k))) : T.portal ? (cord ? (sg > 0 ? C.artery : C.duct) : e >= 1 ? C.edge : e < 0.2 ? C.rim : C.sleeve) : C.edge;

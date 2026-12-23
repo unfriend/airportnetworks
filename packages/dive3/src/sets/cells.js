@@ -11,8 +11,8 @@ const CELL_MOVE = `
 uniform highp float uFront, uSink; uniform highp vec2 uRing; uniform highp vec4 uUnder;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = abs((p.xz - uUnder.xy) * uUnder.zw); if (max(b.x, b.y) < 0.97) p.y += 9.0;   // (the beds' floor goes down under our own cell: there is its hollow)
-  p.xz *= min(1.0, uRing.x / (length(p.xz) * uScale + 1e-6));
-  float a = uFront - length(p.xz), k = smoothstep(0.0, 130.0, a), h = 0.12 + 0.88 * k; p.y = p.y * h + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, a)); n = normalize(vec3(n.x * h, n.y, n.z * h)); vCol.rgb *= 1.24 - 0.24 * k; vKind.y *= k;
+  p.xz *= min(1.0, (uRing.x - 0.02) / (length(p.xz) * uScale + 1e-6));   // (it ends inside the cut)
+  float a = uFront - length(p.xz), k = smoothstep(0.0, 130.0, a), h = 0.12 + 0.88 * k, low = smoothstep(0.0, 3.0, p.y); p.y = p.y * h + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, a)) - 2.0 * smoothstep(-5.0, 30.0, a) * (1.0 - k) * (1.0 - low); n = normalize(vec3(n.x * h, n.y, n.z * h)); vCol.rgb *= 1.24 - 0.24 * k; vKind.y *= k;
 }`;
 // vKind.w: how much of the cells' insides show (cells.lids, a tint about a half); vKind.x: 255 along the middle of a channel's bottom, where the light comes up through the blood
 const CELL_BODY = `
@@ -122,7 +122,7 @@ function* D3_CELLS(set, K, F, N) {
       for (const o of [block, bed]) { o.visible = true; FORMS.trim(o, Z); }
       thin.uSink.value = 7.5 * (1 - sm(-3.35, -3.65, Z)); sheet.visible = Z < -3.36; if (sheet.visible) FORMS.trim(sheet, Z);   // (it rises out of the channels once it is two pixels wide)
       // our own cell's lid: from Z -4.13 it opens over the cell's own set, by the same hole
-      CELL_LID.hole(CELL_LID.open(Z), mine.uOpen.value); own.visible = Z > CELL_LID.to; mine.uTone.value.setScalar(1 + .12 * sm(-3.4, -4.0, Z));
+      CELL_LID.hole(CELL_LID.open(Z), mine.uOpen.value); own.visible = Z > CELL_LID.to; { const h = 1 - sm(-3.15, -3.6, Z), k = 1 + .12 * sm(-3.4, -4.0, Z); u.uTone.value.set(1, 1 + .03 * h, 1 + .17 * h); mine.uTone.value.copy(u.uTone.value).multiplyScalar(k); }   // (they come in as rosy as the painted ones round them)
       const far = D3.px([0, .4, 0], s), reach = Math.min(REDS, 13 / s); blood.uFlow.value = 4 * t; blood.uWide.value = 7.8 * s * 1428; blood.uReach.value = reach;   // (far: px a thousandth of a millimetre has at the focus)
       reds.forEach((g, i) => g.show(Z < -3.05 && Z > -5.2 ? (i ? Math.min(105, .75 * 7.8 * far) : 7.8 * far) : 0, g.within(reach), D3.meltW(Z))); kup.show(Z < -3.1 && Z > -5.2 ? 20 * far : 0, kup.within(Z < -4 ? 40 : reach), D3.meltW(Z));
     },
