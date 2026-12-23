@@ -40,7 +40,7 @@ SETS.page = function (K) {
   }
   // where a corner of a body stands: it grows out of the page, and the front half turns open about its right edge. vS: its place on the page, how far grown, its kind
   const GROW = lift => `
-  vec2 id = aUv; vec4 T = uTh[int(floor(id.x * 255.0 + 0.5))]; float k = floor(T.w + 0.001), dl = fract(T.w), g = smoothstep(dl * 0.24, dl * 0.24 + 0.36, uSolid), o = smoothstep(0.65 + 0.12 * dl, 0.88 + 0.12 * dl, uSolid);
+  vec2 id = aUv; vec4 T = uTh[int(floor(id.x * 255.0 + 0.5))]; float k = floor(T.w + 0.001), dl = fract(T.w), g = smoothstep(dl * 0.36, dl * 0.36 + 0.36, uSolid), o = smoothstep(0.65 + 0.12 * dl, 0.88 + 0.12 * dl, uSolid);
   if (k < 0.5) p.xy = T.xy + (p.xy - T.xy) * mix(1.0, g, clamp(abs(p.z) / (0.7 * T.z), 0.0, 1.0));   // (a vessel shoots out of its own cut)
   vS = vec4(p.xy, g, k); p.z *= g; n = normalize(vec3(n.xy, n.z / max(g, 0.03))); p.z += ${lift};
   if (id.y > 0.5) {
@@ -80,7 +80,7 @@ SETS.page = function (K) {
   vec3 l_ = position * vec3(vec2(${f3(TS)}) * s_, 0.016 * far); float ry = iQuat.z * T * 0.5 * (1.0 - one), rx = (iQuat.w > 5.0 ? 0.0 : iQuat.w) * T * 0.36; l_.xz = mat2(cos(ry), sin(ry), -sin(ry), cos(ry)) * l_.xz; l_.yz = mat2(cos(rx), sin(rx), -sin(rx), cos(rx)) * l_.yz; n.xz = mat2(cos(ry), sin(ry), -sin(ry), cos(ry)) * n.xz;
   p = vec3(at.xy * (1.0 + 0.10 * T), at.z * T + 0.04 * hop + 0.010 * T * sin(uT * 0.5 + 40.0 * od)); p = mix(p, vec3(0.0, ${f3(.13 / SC)}, ${f3(1.55 / SC)}), one) + l_; n = pgTurn(p.x, n); p = pgBend(p); at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); if (s_ < 0.02) on = 0.0;`,
       body: `${Y.see} float ga = abs(vGel.w), gl = max(vGel.w, 0.0), lu = dot(pic, vec3(0.3, 0.5, 0.2)); pic = mix(pic, mix(vec3(lu) * vGel.rgb * 1.5, vGel.rgb * lamp, 0.35), gl * 0.90); pic *= mix(1.0, 0.36, ga * (1.0 - gl));
-  pic *= vEO.y; float vEdge = vEO.x; if (vEdge > 0.5) pic = mix(vec3(0.75, 0.86, 0.95), vGel.rgb * 1.3 + 0.1, gl) * lamp * 0.62 * vEO.y; ${PANE} ${Y.veil} pgA = max(pgA, vEdge);` }), () => false);
+  pic *= vEO.y * mix(1.0, 0.80, uTile.x); float vEdge = vEO.x; if (vEdge > 0.5) pic = mix(vec3(0.75, 0.86, 0.95), vGel.rgb * 1.3 + 0.1, gl) * lamp * 0.62 * vEO.y; ${PANE} ${Y.veil} pgA = max(pgA, vEdge);` }), () => false);
     const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 1; Y.g.add(e); return e;
   })();
   // ---------------------------------------------------------------- rings of light, drawn as a pen draws them
@@ -111,7 +111,7 @@ SETS.page = function (K) {
     const c = k => clamp(S[k], 0, 1), lit = c('page_light'), y = c('page_young'), o = c('page_old'), tl = c('page_tiles'), vo = c('page_votes'), ri = c('page_rings'), ne = c('page_net'), so = c('page_solid'), one = c('page_one'), kd = Math.round(S.page_kind);
     let some = 0; const k = i => { const v = kd === i ? 1 : c('page_kind_' + KIND[i]); some += v; return v; };
     uKa.value.set(k(0), k(1), k(2), k(3)); uKb.value = k(4); uPaint.value = c('page_paint'); uTile.value.set(tl, vo, st(0, 1, one), 0); uRing.value = ri; uNet.value = ne; uSolid.value = so;
-    const quiet = (1 - .50 * st(0, .12, ri) * (1 - so)) * (1 - .72 * st(0, .5, ne)) * (1 - .10 * so), apart = tl > .001 || vo > .001, both = y * o;
+    const quiet = (1 - .50 * st(0, .34, ri) * (1 - so)) * (1 - .72 * st(0, .5, ne)) * (1 - .10 * so), apart = tl > .001 || vo > .001, both = y * o;
     for (const P of BOTH) {
       const a = P === Y ? y : o, me = P === Y; P.g.visible = a > .004; if (!P.g.visible) continue;
       P.own.uLamp.value.set(lit * a * (me ? quiet : 1 - .10 * so), lit, t * .11, lerp(1, .24, Math.min(some, 1))); P.g.scale.setScalar(lerp(1, .56, both) * lerp(.6, 1, a)); P.g.position.set((me ? -.92 : .92) * both, 0, -1.2 * (1 - a));
@@ -128,7 +128,7 @@ SETS.page = function (K) {
     anchors: { center: [0, 0, 0], vessel: first(0), macrophage: first(1), albicans: first(2), follicle: first(3), cyst: first(4), square: [0, .13, 1.55], net: [.2, .2, .2] },
     labels: KIND.map((k, i) => ({ text: () => [T('kn.' + k), ''], at: k, cls: ['mag', 'grn', '', 'amb', 'cyn'][i], alpha: S => (S.page_young > .5 && S.page_old < .5 && Math.round(S.page_kind) === i ? 1 : 0) })),
     // (default: the bench's `up`; both: the two pages side by side; seat: a headset's)
-    cam: { default: [0, 2, 3.05, 0, 0, 0], near: [-10, 3, 2.0, -.35, .1, 0], side: [31, 9, 3.0, 0, 0, .1], one: [0, 2, 3.3, 0, 0, 0], both: [0, 3, 3.6, 0, 0, 0] },
+    cam: { default: [0, 2, 3.05, 0, 0, 0], near: [-10, 3, 2.0, -.35, .1, 0], side: [31, 9, 3.0, 0, 0, .1], one: [0, -.5, 1.75, 0, .13, 1.55], both: [0, 3, 3.6, 0, 0, 0] },
     xr: { most: .85 },
     controls: [{ key: 'view', label: T('p.view'), options: ['stained', 'solid', 'squares', 'paint', 'net'].map(k => [k, T('p.' + k)]) }, { key: 'age', label: T('p.age'), options: [['young', T('p.young')], ['old', T('p.old')]] }],
     explore: c => ({ page_light: 1, page_young: c.age === 'old' ? 0 : 1, page_old: c.age === 'old' ? 1 : 0, page_solid: c.view === 'solid' ? 1 : 0, page_tiles: c.view === 'squares' ? 1 : 0, page_votes: c.view === 'squares' ? 1 : 0, page_paint: c.view === 'paint' ? 1 : 0, page_net: c.view === 'net' ? 1 : 0, page_rings: 0 }),
