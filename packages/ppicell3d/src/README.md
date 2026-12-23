@@ -43,7 +43,8 @@ drawn. The shade in every file is baked: how much of the sky each point sees.
 ## Fast in a headset
 
 Measured on a Quest 3 at 120 Hz (December 2026; the headset bench, the story put there as an overlay): a mean of 9.1 ms a frame over
-the whole story, its slowest five seconds 10.8 ms (90 Hz allows 11.1); in explore mode 8.3 to 12.0 ms. What keeps it there:
+the whole story and every stretch of it under the 11.1 ms of 90 Hz, but for two seconds: the cell giving way to the crowd and the
+second close-up to the cell again, 12 to 13 ms. In explore mode 8.3 to 12.0 ms. What keeps it there:
 
 - **Fades** (`LK`'s `fades`, `sets/look.js`): a set that comes or goes leaves out a part of the picture's points. In a headset a mask
   of depths does it, so that what is hidden is never shaded; two scenes at once cost 15 to 22 ms without it. For that second the
@@ -53,6 +54,7 @@ the whole story, its slowest five seconds 10.8 ms (90 Hz allows 11.1); in explor
 - **The grain** of a surface is a small texture (`GR`, `sets/look.js`), not sums in the shader.
 - **Triangles**: the cell has about 510,000, those no one can ever see taken out as it is made (`cell.py`: `that can be seen`). A finger of
   the outer wall has two shapes, a round one where it is near (`cell_fine`); a headset leaves out a quarter of the ribosomes.
+  Behind the pore stand far versions of the big molecules (`*_f`, `mols.py`).
 
 ## Kept true
 

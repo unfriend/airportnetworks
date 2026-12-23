@@ -20,7 +20,7 @@ SETS.pore = function (K) {
   fact.a[14] = imp.a[14] = 1;   // (these two stand out from the rest while they pass)
   const O0 = [0, 0, 0], put = (f, i, x, y, z) => { f.a[16 * i] = x; f.a[16 * i + 1] = y; f.a[16 * i + 2] = z; };
   // the guided one's way: from above, down through the middle, into the nucleus
-  const WAY = [[-104, 92, 62], [-44, 58, 54], [-14, 36, 30], [0, 14, 12], [6, -8, 6], [0, -32, 8], [12, -66, 16], [44, -92, 40]], at = u => { const x = clamp(u, 0, 1) * (WAY.length - 1), i = Math.min(WAY.length - 2, Math.floor(x)), t = x - i, a = WAY[Math.max(0, i - 1)], b = WAY[i], c = WAY[i + 1], d = WAY[Math.min(WAY.length - 1, i + 2)]; const f = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); return P.set(f(0), f(1), f(2)); };
+  const WAY = [[84, 46, 86], [48, 42, 66], [17, 34, 36], [0, 14, 12], [6, -8, 6], [0, -32, 8], [12, -66, 16], [44, -92, 40]], at = u => { const x = clamp(u, 0, 1) * (WAY.length - 1), i = Math.min(WAY.length - 2, Math.floor(x)), t = x - i, a = WAY[Math.max(0, i - 1)], b = WAY[i], c = WAY[i + 1], d = WAY[Math.min(WAY.length - 1, i + 2)]; const f = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); return P.set(f(0), f(1), f(2)); };
   return Object.assign(set, {
     params: { pore_a: 0, pore_go: 0, pore_mesh: 1, pore_zoom: 0, pore_open: 0 },
     update(S, t) {
@@ -31,7 +31,7 @@ SETS.pore = function (K) {
       const q = clamp(S.pore_go / .93, 0, 1), u = S.pore_go >= .93 ? S.pore_go : .93 * (.5 - Math.sin(Math.asin(1 - 2 * q) / 3)); at(u); set.uMark.value = .22 + .78 * clamp(u * 9, 0, 1) * clamp((1 - u) * 7, 0, 1); put(fact, 0, P.x + 4, P.y - 3 + Math.sin(t * .8), P.z + 3); put(imp, 0, P.x - 2, P.y + 4 + Math.sin(t * .8), P.z - 2); fact.m.userData.ib.needsUpdate = imp.m.userData.ib.needsUpdate = true; fact.m.visible = imp.m.visible = u > .002 && u < .998; mesh.visible = S.pore_mesh > .01;
     },
     anchors: { ring: [62 * nm, 30 * nm, 0], gap: [-52 * nm, 0, 66 * nm], basket: [0, -98 * nm, 0], mesh: [0, 2 * nm, 0], cargo: () => { at(1e-9); return [fact.a[0] * nm, fact.a[1] * nm, fact.a[2] * nm]; } },
-    cam: { default: [18, 24, 3.7, 0, -.10, 0], whole: [18, 26, 4.7, 0, -.08, 0], near: [8, 34, 2.1, 0, .05, 0], guide: [13, 17, 1.95, 0, .12, 0], out: [16, 7, 1.9, .02, -.22, 0], through: [2, 58, 2.3, 0, 0, 0], low: [24, 4, 2.7, 0, -.25, 0] },
+    cam: { default: [18, 24, 3.7, 0, -.10, 0], whole: [18, 26, 4.7, 0, -.08, 0], near: [8, 34, 2.1, 0, .05, 0], guide: [13, 17, 1.95, 0, .22, 0], out: [16, 7, 1.9, .02, -.22, 0], through: [2, 58, 2.3, 0, 0, 0], low: [24, 4, 2.7, 0, -.25, 0] },
     controls: [{ key: 'go', label: 'The guided one', options: [['0.12', 'Outside'], ['0.45', 'In the pore'], ['0.85', 'Inside']] }, { key: 'front', label: 'Front', options: [['1', 'Open'], ['0', 'Closed']] }, { key: 'view', label: 'View', options: [['whole', 'Whole'], ['guide', 'Near'], ['through', 'From above']] }],
     explore(c) { return { pore_go: +c.go, pore_mesh: 1, pore_open: c.front === '0' ? 0 : 1 }; },
   });

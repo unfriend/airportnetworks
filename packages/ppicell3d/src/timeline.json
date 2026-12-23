@@ -130,7 +130,7 @@
   {"t": 151.15, "on": "camera", "what": "cam", "set": "pore", "view": "near", "spin": 0},
   {"t": 151.35, "on": "pore_open", "what": "ramp", "dur": 3, "from": 0, "to": 1},
   {"t": 153.15, "on": "labels", "what": "label", "set": "pore", "at": "mesh", "html": "<b>{lbl.mesh}</b>", "dur": 3},
-  {"t": 154.95, "on": "pore_go", "what": "ramp", "dur": 14.5, "from": 0, "to": 0.93},
+  {"t": 154.15, "on": "pore_go", "what": "ramp", "dur": 15.3, "from": 0, "to": 0.93},
   {"t": 155.95, "on": "camera", "what": "cam", "set": "pore", "view": "guide", "spin": -4},
   {"t": 156.55, "on": "panel", "what": "line", "line": "doors.c"},
   {"t": 157.95, "on": "labels", "what": "label", "set": "pore", "at": "cargo", "html": "<b>{lbl.importin}</b>RELA", "dur": 9, "cls": "amb"},

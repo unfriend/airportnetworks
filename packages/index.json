@@ -1204,8 +1204,8 @@
       "icon": "ppicell3d.cell",
       "needs": 350,
       "engine": 1,
-      "fp": "b4ce39f478f4692b",
-      "bytes": 13755089,
+      "fp": "03864206e26ec7ca",
+      "bytes": 13755085,
       "files": {
         "audio/narration.mp3": "1861e1028cade76a",
         "data/around.bin": "e9031feea269898f",
@@ -1217,7 +1217,7 @@
         "data/ring.bin": "a4930227ebe6b6f9",
         "data/wall.bin": "2abe88e6bee21a7b",
         "icon.png": "30ee17cc5c5fad3d",
-        "main.js": "642831ac10580af3",
+        "main.js": "d3cec79867278e2e",
         "minis.js": "2d35e75013346396",
         "story.json": "f402aff88b4d8982"
       }

@@ -37,7 +37,7 @@ SETS.wall = function (K) {
       const A = solo ? P_SOS : SP; put(sos, lerp(A[0] + (solo ? 22 : -24), A[0], s), lerp(A[1] - 12, A[1], s) + bob * .6, lerp(A[2] + 10, A[2], s), s > .004); put(cbl, lerp(P_CBL[0] + 24, P_CBL[0], c), lerp(P_CBL[1] + 9, P_CBL[1], c) + bob * .7, lerp(P_CBL[2] + 4, P_CBL[2], c), c > .004); put(shp, lerp(P_SHP[0] - 24, P_SHP[0], p), lerp(P_SHP[1] - 8, P_SHP[1], p) + bob * .8, lerp(P_SHP[2] + 8, P_SHP[2], p), p > .004);
       tie(cords[0], sos, H.at.sos.end, HG.sh3n, ez(s * 1.6 - .6), s > .004); tie(cords[1], shp, H.at.shp2.sh3, HG.sh2, ez(p * 1.6 - .6), p > .004); tie(cords[2], cbl, O0, HG.sh3n, ez(c * 1.6 - .6), c > .004); anch.visible = !solo && s > .97;
     },
-    anchors: { outside: at(4, 19, 0), wall: at(20, 2, 7), inside: at(4, -8, 2), pump: at(-22, 4, -10), grb2: live(grb), sos: live(sos), shp2: live(shp), cbl: live(cbl) },
+    anchors: { outside: at(5, 12, 1), wall: at(11, 2, 6), inside: at(4, -8, 2), pump: at(-22, 4, -10), grb2: live(grb), sos: live(sos), shp2: live(shp), cbl: live(cbl) },
     cam: { default: [14, 7, 3.4, -.04, .02, 0], whole: [14, 9, 4.4, -.04, .02, 0], outside: [24, 13, 2.1, 0, .42, 0], inside: [8, -3, 2.0, -.34, -.50, .15], solo: [16, 5, 1.35, ...at(...SOLO)], trio: [12, 6, 1.75, ...at(...SOLO)], low: [10, 3, 1.35, .30, .02, .30] },
     controls: [{ key: 'dock', label: 'GRB2', options: [['0', 'Away'], ['1', 'At the tail'], ['2', 'With SOS']] }, { key: 'view', label: 'View', options: [['whole', 'Whole'], ['outside', 'Outside'], ['inside', 'Inside']] }],
     explore(c) { return { wall_dock: +c.dock > 0 ? 1 : 0, wall_sos: +c.dock > 1 ? 1 : 0, wall_solo: 0 }; },
