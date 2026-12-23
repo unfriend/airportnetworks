@@ -858,8 +858,10 @@ const D3_MOOD=[
  {Z:6.7,key:['#ffd9b0',3.3,286,17,0],fill:['#3a5a9c',1.76],bounce:['#1f2640',0.48],med:'#0e1428',top:'#090e20',haze:0,exp:.62,ap:0,fh:0,lamps:1,sky:['#7fa6f0',.8],rim:['#5f9cff',.36],thru:['#ffd0a0',1.2],strip:[60,25,.55],soft:.06},
  {Z:6.4,key:['#ffc890',3.1,295,10,0],fill:['#465fa0',1.76],bounce:['#443c4c',0.91],med:'#141a34',top:'#0d1230',haze:.005,exp:.66,ap:.03,fh:0,lamps:1,sky:['#8ca8ea',.8],rim:['#6f9cf4',.30],thru:['#ffc48c',1.4],strip:[60,25,.55],soft:.08},
  {Z:6.0,key:['#ffb27a',3.0,302,4,0],fill:['#5266a4',1.72],bounce:['#54444a',0.88],med:'#1b2140',top:'#121840',haze:.01,exp:.70,ap:.05,fh:0,lamps:1,sky:['#9aacea',.8],rim:['#e0a890',.25],thru:['#ffb070',1.6],strip:[60,25,.55],soft:.10},
- {Z:4.6,key:['#ffa876',2.7,270,14,0],fill:['#6c7ab4',1.55],bounce:['#5c4a3c',0.80],med:'#454d66',top:'#28325e',haze:.02,exp:1.0,ap:.15,fh:0,lamps:1,sky:['#98a4e4',.7],rim:['#f0a890',.24],thru:['#ff9a5c',1.0],strip:[60,25,.55],soft:.15},
- {Z:3.6,key:['#ffbd8c',2.9,270,25,0],fill:['#7a8cbc',1.36],bounce:['#6a5238',0.74],med:'#99a0a6',top:'#4a72ae',haze:.02,exp:.84,ap:.25,fh:0,lamps:.5,sky:['#a8b4e4',.7],rim:['#ffc09a',.22],thru:['#ffc070',1.4],strip:[60,30,.50],soft:.15},
+ {Z:5.75,key:['#ffc88e',2.9,285,8.5,0],fill:['#5c7eb2',1.70],bounce:['#465054',0.82],med:'#2f436a',top:'#101a42',haze:.012,exp:.79,ap:.07,fh:0,lamps:1,sky:['#9aacea',.8],rim:['#e8a890',.24],thru:['#ffa86a',1.4],strip:[60,25,.55],soft:.11},
+ {Z:5.4,key:['#ffd2a0',2.9,277,11,0],fill:['#5f82b4',1.70],bounce:['#4a5450',0.80],med:'#3c5276',top:'#121d46',haze:.015,exp:.84,ap:.08,fh:0,lamps:1,sky:['#9aacea',.8],rim:['#e8a890',.24],thru:['#ffa466',1.3],strip:[60,25,.55],soft:.12},
+ {Z:4.6,key:['#ffd3a2',2.8,270,15,0],fill:['#6d90c0',1.60],bounce:['#5a5c48',0.78],med:'#8fa5ba',top:'#2a4a8a',haze:.02,exp:.92,ap:.15,fh:0,lamps:1,sky:['#98a8e4',.7],rim:['#f0b090',.24],thru:['#ffa05c',1.0],strip:[60,25,.55],soft:.15},
+ {Z:3.6,key:['#ffd8ac',2.9,270,24,0],fill:['#7896c6',1.38],bounce:['#686040',0.70],med:'#b2b8b8',top:'#4a7cba',haze:.02,exp:.78,ap:.25,fh:0,lamps:.5,sky:['#b0c0e8',.7],rim:['#ffc09a',.22],thru:['#ffc870',1.5],strip:[60,30,.50],soft:.16},
  {Z:2.6,key:['#ffdeb8',2.9,270,32,0],fill:['#7f9ccc',1.18],bounce:['#6b5f33',0.61],med:'#b9bab4',top:'#5c90cc',haze:.02,exp:.58,ap:.30,fh:0,lamps:0,sky:['#c4d4f0',.8],rim:['#dfe6ff',.15],thru:['#dcee6c',1.8],strip:[60,35,.50],soft:.18},
  {Z:-.5,key:['#ffdeb8',2.9,270,32,0],fill:['#7f9ccc',1.18],bounce:['#5c3a2c',0.65],med:'#b9bab4',top:'#5c90cc',haze:.007,exp:.58,ap:.55,fh:0,lamps:0,sky:['#c4d4f0',.9],rim:['#dfe6ff',.15],thru:['#ff7a40',1.6],strip:[55,35,.50],soft:.20},
  {Z:-1.2,key:['#ffdcb8',2.8,270,36,0],fill:['#8286b0',1.04],bounce:['#7a2c22',0.77],med:'#aea7a0',top:'#7f9cc6',haze:.05,exp:.60,ap:.60,fh:.4,lamps:0,sky:['#cfdcff',1.1],rim:['#b8b4ff',.14],thru:['#ff5a38',1.4],strip:[50,35,.45],soft:.20},
@@ -917,7 +919,7 @@ const D3=(()=>{
  return v.set(a[1]*Math.pow(c[1]/a[1],k),a[2]*Math.pow(c[2]/a[2],k));
  }
  const mul=(v,r,c,k)=>v.set(r[c]*k,r[c+1]*k,r[c+2]*k);
- const EVE=[[5.4,0,0,0,0],[4.6,.13,.075,.036,0],[3.6,.30,.175,.075,.75],[2.6,.42,.245,.10,1],[-1.2,.42,.245,.10,1],[-1.75,0,0,0,0]];
+ const EVE=[[5.4,0,0,0,0],[4.6,.15,.085,.038,0],[3.6,.30,.175,.075,.75],[2.6,.42,.245,.10,1],[-1.2,.42,.245,.10,1],[-1.75,0,0,0,0]];
  const LOW=[-.035,-.015,-.055];
  function evening(Z){const E=EVE;let i=0;{const w=step3((.3-Z)/.5)*step3((Z+1.55)/.35);u.uMead.value.set(LOW[0]*w,LOW[1]*w,LOW[2]*w,u.uClouds.value? .55*w:0);}if(Z>=E[0][0]||Z<=E[E.length-1][0])return u.uEve.value.set(0,0,0,0);while(Z<E[i+1][0])i++;const a=E[i],b=E[i+1],k=step3((a[0]-Z)/(a[0]-b[0])),v=j=>a[j]+(b[j]-a[j])*k;return u.uEve.value.set(v(1),v(2),v(3),u.uClouds.value?v(4):0);}
  function apply(Z,t,o){
@@ -2291,25 +2293,28 @@ else gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - smoothstep(-uSharp.z, uSharp.z, d
 };
 const EARTH=(()=>{
  const EYE='mat3 B = mat3(uCI) * mat3(modelMatrix); float m2 = dot(B[0], B[0]); vec3 e = ((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / m2;';
- const WATER=`uniform highp vec4 uEs, uGl; uniform highp vec3 uSun, uAmb, uAir; uniform highp vec4 uHz;
+ const WATER=`uniform highp vec4 uEs, uGl, uPl, uSh, uHz; uniform highp vec3 uSun, uAmb, uAir; uniform highp float uReach;
 vec3 d3Sky(float nv) { float f = 1.0 - nv; f *= f; return uAir * mix(vec3(0.30, 0.47, 0.82), vec3(1.0, 1.05, 1.08), f) * (0.028 + 0.60 * f * f); }
 float d3Thick(float nv) { return (1.0 - exp2(-uHz.x / (nv + uHz.y))) * uEs.w; }
-float d3Pool(vec2 p) { return 1.0 + uHz.z * exp2(-uHz.w * dot(p, p)); }
+float d3Pool(vec2 p) {
+vec2 q = (p - uPl.xy) * uPl.zw; float r = dot(q, q) * (1.0 + 0.20 * sin(1.9 * q.x + 1.4 * sin(1.7 * q.y + 0.6)) + 0.16 * sin(2.6 * q.y - 1.1 * q.x));
+return 1.0 - exp2(-uReach * dot(p, p)) * (1.0 - exp2(-r * r));
+}
 
-vec3 d3Water(vec3 V, vec3 n) {
-float nv = max(dot(n, V), 0.0), k = 1.0 - nv, f = k * k; f *= f * k; f = 0.03 + 0.97 * f; float w = max(dot(normalize(-V.xz), normalize(uKey.xz)), 0.0) * k;
-return vec3(0.0250, 0.0330, 0.0215) * (uAmb * 1.5 + uSun * (0.25 + 2.0 * max(dot(n, uKey), 0.0))) * (1.0 - f) + (uAir * mix(vec3(0.62, 0.86, 1.25), vec3(1.35, 1.36, 1.36), k * k) + uSun * vec3(0.17, 0.10, 0.045) * (w * w)) * f;
+vec3 d3Water(vec3 V, vec3 n, float s) {
+float nv = max(dot(n, V), 0.0), k = 1.0 - nv, f = k * k; f *= f * k; f = 0.03 + 0.97 * f; float w = max(dot(normalize(-V.xz), normalize(uKey.xz)), 0.0) * k; vec3 sun = uSun * mix(uSh.w, 1.0, s), amb = uAmb * mix(uSh.rgb, vec3(1.0), s);
+return vec3(0.0250, 0.0330, 0.0215) * (amb * 0.75 + sun * (0.25 + 2.0 * max(dot(n, uKey), 0.0))) * (1.0 - f) + (uAir * mix(vec3(0.62, 0.86, 1.25), vec3(1.35, 1.36, 1.36), k * k) + sun * vec3(0.17, 0.10, 0.045) * (w * w)) * f;
 }
 float d3Glint(vec3 e, vec3 p, vec3 V, float u) {
 vec3 g = normalize(e - vec3(uGl.x, 0.0, uGl.y) / u), h = normalize(V + vec3(-g.x, g.y, -g.z)); float c = h.y * h.y; return 1.4427 * (c - 1.0) / (c * uGl.z);
 }
 `;
- const LIGHT=`float mu = dot(n, uKey), nv = max(dot(n, V), 0.0), up = max(mu, 0.0), low = 1.0 / (up + 0.05) - uEs.x; vec3 X = vec3(-0.06, -0.13, -0.26);
+ const LIGHT=`float mu = dot(n, uKey), nv = max(dot(n, V), 0.0), up = max(mu, 0.0), low = 1.0 / (up + 0.05) - uEs.x; vec3 X = vec3(-0.06, -0.13, -0.26) * uHz.z;
 
 float t = (mu - 0.02) * 9.5; vec3 band = mix(vec3(0.58, 0.30, 0.25), vec3(0.95, 0.58, 0.29), smoothstep(-0.05, 0.08, mu)) * (exp2(-t * t) * uGr.w);
 `,LAID=`float day = smoothstep(-0.10, 0.10, mu), air = d3Thick(nv), o = 1.0 - air, pool = d3Pool(p.xz * sqrt(dot(B[0], B[0])));
-vec3 T = exp2(X * low) * day, sky = uAmb * ((0.03 + day) * o * (0.5 + 0.5 * pool)), lOver = uAir * T * air + band * uSun * (0.006 + 0.07 * air) + vec3(0.0016, 0.0036, 0.0105) * ((1.0 - day) * (0.55 + 2.0 * air)),
-lSun = uSun * T * (pool * 4.0 * o * uGr.z * (up + 0.04) / (up + 0.30)) + sky * vec3(0.52, 0.30, 0.0), lAmb = sky * vec3(0.80, 0.94, 1.16) + (band * uSun * 0.17 + vec3(0.030, 0.056, 0.118) * (1.0 - day)) * o;
+vec3 T = exp2(X * low) * day, sky = uAmb * mix(uSh.rgb, vec3(1.0), pool) * ((0.03 + day) * o), lOver = uAir * T * air + band * uSun * (0.006 + 0.07 * air) + vec3(0.0016, 0.0036, 0.0105) * ((1.0 - day) * (0.55 + 2.0 * air)),
+lSun = uSun * T * (mix(uSh.w, 1.0, pool) * 4.0 * o * uGr.z * (up + 0.04) / (up + 0.30)) + sky * vec3(0.52, 0.30, 0.0), lAmb = sky * vec3(0.80, 0.94, 1.16) + (band * uSun * 0.17 + vec3(0.030, 0.056, 0.118) * (1.0 - day)) * o;
 `;
  const MOVE=WATER+`varying highp vec3 vSun, vAmb, vHalf, vRef; varying highp vec4 vOver, vG; varying highp vec2 vLs; varying highp vec3 vQ;
 uniform highp vec4 uAirR, uGr, uTi;
@@ -2333,8 +2338,8 @@ p = e + ((u * cos(f) + v * sin(f)) * cos(up) + a * sin(up)) * (1.004 * d * sin(d
 }
 vec3 V = normalize(e - p); ${LIGHT}  if (vKind.x > 1.5) {
 
-float g = exp2(-34.0 * h) * (1.0 - 0.85 * uMed.w), day = smoothstep(-0.16, 0.12, mu);
-vOver = vec4((uAir * exp2(X * min(low, 14.0) * g) * mix(vec3(0.55, 0.74, 1.05), vec3(1.2, 1.08, 0.94), g) * day + band * uAir * (1.6 * g)) * (exp2(-8.5 * h) * (1.0 - h) * uAirR.z * (1.0 - 0.65 * uMed.w)), 0.0);
+float g = exp2(-uHz.w * h) * (1.0 - 0.85 * uMed.w), day = smoothstep(-0.16, 0.12, mu);
+vOver = vec4((uAir * exp2(X * min(low, 14.0) * g) * mix(vec3(0.55, 0.74, 1.05), vec3(1.20, 1.08, 0.94) + vec3(0.36, 0.08, -0.14) * (1.0 - uHz.w / 34.0), g) * day + band * uAir * (1.6 * g)) * (exp2(-8.5 * h) * (1.0 - h) * uAirR.z * (1.0 - 0.65 * uMed.w)), 0.0);
 } else {
 ${LAID}    vOver = vec4(lOver, 1.0); vSun = 0.1768 * lSun; vAmb = 0.1768 * lAmb;
 vRef = d3Sky(nv) * T * (1.3 * o); vHalf = normalize(V + uKey); { float k = 1.0 - max(dot(vHalf, V), 0.0); k = k * k * k * k * k; vLs.x = 3.43 * uEs.y * day * o * (0.02 + 0.98 * k) / max(0.25, 0.35 * (up + nv)); }
@@ -2358,8 +2363,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 ${EYE}
 vec3 t = d3Tan(n, aBake.w); p += n * (aBake.z * uThickMax * uLift); float d = distance(p, e), side = dot(cross(n, t), (e - p) / d), px = max(uWide.y, sqrt(m2) / (uPx * projectionMatrix[1][1])) * d / max(sqrt(1.0 - side * side), 0.12) / uWide.x, own = 600.0 * vKind.w, W = max(max(own, px) + px, uBand.x * vKind.z);
 vec3 V = normalize(e - p); float air = d3Thick(max(dot(n, V), 0.0)), run = dot(t.xz, normalize(uKey.xz));
-vWat = vec4(d3Water(V, n) * ((1.0 - air) * (1.0 + smoothstep(60.0, 200.0, px) * (1.3 + 2.4 * smoothstep(0.75, 0.45, dot(n, V))))), d3Glint(e, p, V, sqrt(m2)) - 2.2); vVeil = uAir * air;
-vBar = (uAmb * vec3(0.30, 0.30, 0.29) + uSun * vec3(0.32, 0.28, 0.21)) * (1.0 - air); vGl = uSun * vec3(1.0, 0.86, 0.66) * uGl.w * (1.0 - air) * (0.30 + 0.70 * run * run) * (0.62 + 0.38 * sin(p.x / uWide.x / 4300.0 + 1.9 * sin(p.z / uWide.x / 6100.0))); float x = (vKind.y * 2.0 - 1.0) * W, l = max(own, px), k = vKind.z * smoothstep(120.0, 60.0, px), b = 0.35 * k * px / (20.0 + 2.5 * px);
+float pool = d3Pool(p.xz * sqrt(m2)); vWat = vec4(d3Water(V, n, pool) * ((1.0 - air) * (1.0 + smoothstep(60.0, 200.0, px) * (1.3 + 2.4 * smoothstep(0.75, 0.45, dot(n, V))))), d3Glint(e, p, V, sqrt(m2)) - 2.2); vVeil = uAir * air;
+vBar = (uAmb * mix(uSh.rgb, vec3(1.0), pool) * vec3(0.16, 0.16, 0.155) + uSun * mix(uSh.w, 1.0, pool) * vec3(0.32, 0.28, 0.21)) * (1.0 - air); vGl = uSun * vec3(1.0, 0.86, 0.66) * uGl.w * (1.0 - air) * (0.30 + 0.70 * run * run) * (0.62 + 0.38 * sin(p.x / uWide.x / 4300.0 + 1.9 * sin(p.z / uWide.x / 6100.0))); float x = (vKind.y * 2.0 - 1.0) * W, l = max(own, px), k = vKind.z * smoothstep(120.0, 60.0, px), b = 0.35 * k * px / (20.0 + 2.5 * px);
 vRiv = vec4(x, l / px + 0.5, 1.0 / px, k); vTell = vec4(vec3(2.0 * uBand.z, 5.0, -uBand.z - 2.5) / px + vec3(0.0, 0.0, 0.5), 0.55 * k); vBank = vec4(1.0 - 0.35 * k - 0.5 * b, b, px / 26.0, 3.76 - px / 52.0);
 p += cross(n, t) * (x * uWide.x); p = mix(p, e, uWide.z); vAt = vec4(vUv.x, vUv.y + x / uBand.x * uBand.y, vec2(dot(p.xz, vec2(0.8, 0.6)) * 3.0, dot(p.xz, vec2(-0.6, 0.8))) * uWind); vBar *= vTell.w; vBank.x = max(vBank.x, 0.5); vUv = vec2(sqrt(own / l), 10.0 / uBand.x);
 }`;
@@ -2393,37 +2398,42 @@ vCol.rgb *= smoothstep(0.02, -0.07, mu + 0.05 * (vKind.y - 0.5)) * smoothstep(0.
  let U=null,zU=NaN;
  function shared(){
  if(U)return U;const day=FORMS.tex('earth.day'),fine=FORMS.tex('earth.fine.r'),dusk=FORMS.tex('earth.dusk.r'),grain=FORMS.tex('earth.grain.r');grain.wrapT=THREE.RepeatWrapping;for(const t of[day,fine,dusk,grain])t.wrapS=THREE.RepeatWrapping;day.anisotropy=fine.anisotropy=grain.anisotropy=16;
- U={uDay:{value:day},uFine:{value:fine},uDusk:{value:dusk},uEs:{value:new THREE.Vector4()},uGr:{value:new THREE.Vector4(0,0,1,1)},uAirR:{value:new THREE.Vector4(.016,1,0,0)},uSun:{value:new THREE.Vector3()},uAmb:{value:new THREE.Vector3()},uAir:{value:new THREE.Vector3()},uGl:{value:new THREE.Vector4(0,0,.03,0)},uHz:{value:new THREE.Vector4(.1,.055,0,1)},uTi:{value:new THREE.Vector4(0,0,0,0)}};U.uDusk.pics=[dusk,grain];U.uLater={value:grain};return U;
+ U={uDay:{value:day},uFine:{value:fine},uDusk:{value:dusk},uEs:{value:new THREE.Vector4()},uGr:{value:new THREE.Vector4(0,0,1,1)},uAirR:{value:new THREE.Vector4(.016,1,0,0)},uSun:{value:new THREE.Vector3()},uAmb:{value:new THREE.Vector3()},uAir:{value:new THREE.Vector3()},uGl:{value:new THREE.Vector4(0,0,.03,0)},uHz:{value:new THREE.Vector4(.1,.055,0,1)},uPl:{value:new THREE.Vector4(0,0,1,1)},uSh:{value:new THREE.Vector4(1,1,1,1)},uReach:{value:0},uTi:{value:new THREE.Vector4(0,0,0,0)}};U.uDusk.pics=[dusk,grain];U.uLater={value:grain};return U;
  }
  const at=(T,Z)=>{for(let i=1;i<T.length;i++)if(Z>=T[i][0]){const a=T[i-1],b=T[i],f=Math.min(1,Math.max(0,(a[0]-Z)/(a[0]-b[0])));return a[1]+(b[1]-a[1])*f*f*(3-2*f);}return T[T.length-1][1];};
- const SHEEN=[[7.3,.55],[6.4,.5],[5.8,.40],[2,.4]],LAMPS=[[7.3,2.0],[6.4,1.9],[6.0,1.2],[5.72,0]],VEIL=[[7.3,1],[4.4,1],[3.4,.95],[2.6,.5]],LIT=[[7.3,1.45],[6.4,1.8],[5.7,3.2],[4.6,2.95],[3,1.9]];
- const FIELDS=[[5.7,.40],[4.9,.42],[4.3,.66],[3.8,.85],[2,.85]],WIDER=[[5.4,0],[4.9,.7],[4.4,.9],[4.15,0]],FINER=[[4.15,0],[3.95,1.0],[3.7,1.0],[2,1.0]],DYE=[[4.2,1],[3.8,.25]],HAZE=[[5.1,0],[4.2,1]],POOL=[[5.9,0],[5.4,.5],[4.6,.5],[3.7,0]],GLINT=[[6.1,0],[5.7,1.4],[4.9,1.0],[4.3,1.5],[3.6,1.5],[3.1,0]],REACH=[[5.1,.6],[4.4,1.0]],FLAT=[[5.6,1.4],[5.1,2.3],[4.6,1.8],[4.2,1]],RIPPLE=[[5.6,.045],[4.9,.014],[4.3,.0026],[3.6,.0020]],BAND=[[6.4,1],[5.9,.45],[5.2,.12]],TINT=[[6.2,0],[5.4,1]],TILE=5.7;
+ const SHEEN=[[7.3,.55],[6.4,.5],[5.8,.40],[2,.4]],LAMPS=[[7.3,2.0],[6.4,1.9],[6.0,1.2],[5.72,0]],VEIL=[[7.3,1],[4.4,1],[3.4,.95],[2.6,.5]];
+ const LIT=[[7.3,1.45],[6.4,1.8],[5.7,4.2],[5.4,3.2],[4.6,2.25],[4.2,2.1],[3.6,1.85],[3.3,1.8],[3,1.9],[2.6,1.96]],SKYLIT=[[6.4,1],[5.7,1.2],[5.4,1.3],[4.6,1.7],[4.2,2.1],[3.6,2.7],[3.3,3.3],[2.6,3.3]],
+ GOLD=[[6.3,0],[5.6,1]],REDDEN=[[6.3,1],[5.8,.1]],GLOW=[[6.3,34],[5.3,11]],AIR=[[5.4,.10],[4.4,.04]],NEAR=[[5.4,.055],[4.4,.008]],HAZE=[[5.1,0],[4.2,1]];
+ const POOL=[7000,1000,.66],WIDE=[[4.9,40000],[4.2,90000]],SHADY=[[6.3,1],[5.8,.22]],SHADE=[.40,.64,.78];
+ const FIELDS=[[5.7,.40],[4.9,.42],[4.3,.66],[3.8,.85],[2,.85]],WIDER=[[5.4,0],[4.9,.7],[4.4,.9],[4.15,0]],FINER=[[4.15,0],[3.95,1.0],[3.7,1.0],[2,1.0]],DYE=[[4.2,1],[3.8,.25]],GLINT=[[6.1,0],[5.7,1.4],[4.9,1.0],[4.3,1.5],[3.6,1.5],[3.1,0]],REACH=[[5.1,.6],[4.4,1.0]],FLAT=[[5.6,1.4],[5.1,2.3],[4.6,1.8],[4.2,1]],RIPPLE=[[5.6,.045],[4.9,.014],[4.3,.0026],[3.6,.0020]],BAND=[[6.4,1],[5.9,.2],[5.7,.04]],TILE=5.7;
  const pale=(v,c,k,s)=>{const g=.3*c.x+.59*c.y+.11*c.z;return v.set((c.x+(g-c.x)*k)*s,(c.y+(g-c.y)*k)*s,(c.z+(g-c.z)*k)*s);};
  let up=null;const bend=r=>{if(!up){const d=PL.danube();let k=0;d.forEach((p,i)=>{if(Math.hypot(p[0],p[1])<Math.hypot(d[k][0],d[k][1]))k=i;});up=d.slice(0,k+1).reverse();}let i=1;while(i<up.length-1&&Math.hypot(up[i][0],up[i][1])<r)i++;const a=up[i-1],b=up[i],x=Math.hypot(a[0],a[1]),y=Math.hypot(b[0],b[1]),f=Math.min(1,Math.max(0,(r-x)/(y-x||1)));return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];};
  function light(Z){
  if(Z===zU)return;zU=Z;const g=Z<TILE,D=D3.u,k=D.uKeyC.value,y=.3*k.x+.59*k.y+.11*k.z;U.uEs.value.set(1/(Math.max(D.uKey.value.y,0)+.05),at(SHEEN,Z),at(LAMPS,Z)*D.uLamps.value,at(VEIL,Z));
  U.uDusk.value=U.uDusk.pics[g?1:0];U.uGr.value.set(g?ZF('size_region')/2/13000:0,g?at(FIELDS,Z):0,at(LIT,Z),at(BAND,Z));
  {const n=Z<4.15,s=n?5.3:.37;U.uTi.value.set(.8*s,.6*s,g?at(n?FINER:WIDER,Z):0,at(DYE,Z));}
- pale(U.uSun.value,k,.56,1);{const f=at(TINT,Z),s=U.uSun.value;s.set(s.x*(1-.12*f),s.y*(1+.06*f),s.z*(1-.12*f));}pale(U.uAmb.value,D.uFillA.value,.22,1);U.uAir.value.set(.21,.27,.37).multiplyScalar(y);
- {const f=at(HAZE,Z),m=D.uMed.value,v=U.uAir.value;v.set(v.x+(m.x*1.08-v.x)*f,v.y+(m.y*1.08-v.y)*f,v.z+(m.z*1.08-v.z)*f);U.uHz.value.set(D.uSeat.value.length()<3.7? .10-.02*f:.10+.05*f,.055-.029*f,at(POOL,Z),(Math.pow(10,Z)/2/6500)**2);}
+ {const f=at(GOLD,Z);pale(U.uSun.value,k,.56*(1-f),1);}pale(U.uAmb.value,D.uFillA.value,.22,at(SKYLIT,Z));U.uAir.value.set(.21,.27,.37).multiplyScalar(y);
+ {const f=at(HAZE,Z),m=D.uMed.value,v=U.uAir.value;v.set(v.x+(m.x*1.08-v.x)*f,v.y+(m.y*1.08-v.y)*f,v.z+(m.z*1.08-v.z)*f);const h=Math.pow(10,Z)/2,w=at(WIDE,Z)/h;U.uHz.value.set(at(AIR,Z),at(NEAR,Z),at(REDDEN,Z),at(GLOW,Z));U.uPl.value.set(POOL[0]/h,POOL[1]/h,1/w,1/w/POOL[2]);
+ const left=at(SHADY,Z),q=(1-left)/(1-SHADY[1][1]);U.uSh.value.set(...SHADE.map(c=>1+(c-1)*q),left);U.uReach.value=(h/700000)**2;}
  {const page=D.uSeat.value.length()<3.7,h=Math.pow(10,Z)/2,b=bend(Math.max((page? .55:at(REACH,Z))*h,2300));U.uGl.value.set(b[0]/h,-b[1]/h,at(RIPPLE,Z)*(page?1:2.5),at(GLINT,Z)*(page?1:at(FLAT,Z)));}
  }
+ const street=(f,v)=>{const up=Math.max(D3.u.uKey.value.y,0),a=U.uAmb.value,c=U.uSun.value,n=U.uGr.value.z*(up+.04)/(up+.30),to=(i,warm,all)=>1-f*(c[i]*n+1.03*a[i]*warm)/(c[i]*n+1.03*a[i]*all);return v.set(to('x',.13,.93),to('y',.075,1.015),to('z',0,1.16));};
  const level=(Z,v)=>{
- light(Z);const D=D3.u,u=U.uHz.value,s=D.uSeat.value,up=Math.max(D.uKey.value.y,0),air=(1-Math.pow(2,-u.x/(s.y/s.length()+u.y)))*U.uEs.value.w,o=1-air,pool=1+u.z,a=U.uAmb.value,c=U.uSun.value,m=1.03*o*(.5+.5*pool),n=pool*o*U.uGr.value.z*(up+.04)/(up+.30),t=Math.min(1,Math.max(0,(Z-3.5)/.5)),k=1-.22*t*t*(3-2*t);
+ light(Z);const D=D3.u,u=U.uHz.value,s=D.uSeat.value,up=Math.max(D.uKey.value.y,0),air=(1-Math.pow(2,-u.x/(s.y/s.length()+u.y)))*U.uEs.value.w,o=1-air,a=U.uAmb.value,c=U.uSun.value,m=1.03*o,n=o*U.uGr.value.z*(up+.04)/(up+.30),t=Math.min(1,Math.max(0,(Z-3.5)/.5)),k=1-.22*t*t*(3-2*t);
  return v.set((c.x*n+a.x*m*.93)*.44*k,(c.y*n+a.y*m*1.015)*.45*k,(c.z*n+a.z*m*1.16)*.48*k,air);
  };
  const over=(m,whole)=>{m.transparent=true;m.depthWrite=false;m.premultipliedAlpha=true;m.blending=THREE.CustomBlending;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor;if(whole){m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor;}return m;};
  const some=(...n)=>{const u=shared(),o={};for(const k of n)o[k]=u[k];return o;};
  const ground=(geo,own,near)=>D3.mat('dry',{geo,pull:true,move:MOVE,body:near?NEAR_BODY:FAR_BODY,uniforms:Object.assign({},shared(),own)});
- const river=(geo,own)=>over(D3.mat('dry',{geo,pull:true,side:'both',move:RIVER_MOVE,body:RIVER_BODY,uniforms:Object.assign(some('uEs','uSun','uAmb','uAir','uGl','uHz'),{uRiver:{value:FORMS.tex('earth.strip.r')}},own)}),true);
+ const river=(geo,own)=>over(D3.mat('dry',{geo,pull:true,side:'both',move:RIVER_MOVE,body:RIVER_BODY,uniforms:Object.assign(some('uEs','uSun','uAmb','uAir','uGl','uHz','uPl','uSh','uReach'),{uRiver:{value:FORMS.tex('earth.strip.r')}},own)}),true);
  const puff=(geo,own)=>over(D3.mat('dry',{geo,pull:true,side:'both',move:PUFF_MOVE,body:PUFF_BODY,uniforms:Object.assign(some('uSun','uAmb','uAir'),{uSkin:{value:FORMS.tex('earth.puff')}},own)}));
  const lamps=(geo,own)=>D3.mat('lamp',{geo,pull:true,move:LAMP_MOVE,uniforms:own});
  const air=(geo,own,near)=>{const m=over(ground(geo,own,near),true);m.blendDst=THREE.OneFactor;return m;};
  function mesh(set,geo,mat,name,order=0,points){const o=new(points?THREE.Points:THREE.Mesh)(geo,mat),u=ZF(DIVE_LKEY[set.key])/2;o.name=name;o.frustumCulled=false;o.renderOrder=order;const q=dqInv(DIVE.Q[set.key]);o.quaternion.set(q[0],q[1],q[2],q[3]);o.position.set(...dqRot(q,[0,(PL.body.blanketTop-PL.body.Fo[2]-.012)/u,0]));set.group.add(o);set.mats.push(mat);set.prime.push(geo);return o;}
- return{WATER,LIGHT,LAID,ground,air,puff,river,lamps,light,level,mesh,shared,over,some,at,TILE,forget(){U=null;zU=NaN;}};
+ return{street,WATER,LIGHT,LAID,ground,air,puff,river,lamps,light,level,mesh,shared,over,some,at,TILE,forget(){U=null;zU=NaN;}};
 })();
 SETS.globe=function(K){
- const set=K.newSet('globe'),L=ZL('size_earth'),OFF=5.7,STARS=[[6.9,.9],[6.4,.5],[5.85,0]],RIM=[[7.3,1.1],[6.4,.8],[5.4,.36],[4.4,.24],[3.3,0]];
+ const set=K.newSet('globe'),L=ZL('size_earth'),OFF=5.7,STARS=[[6.9,.9],[6.4,.5],[5.85,0]],RIM=[[7.3,1.1],[6.4,.8],[5.4,.28],[4.4,.20],[3.3,0]];
  const share=Z=>Math.min(.75,.35*Math.pow(10,7.1-Z)**2);let ball=null,air=null,ring=null;
  return Object.assign(set,{
  L,Lkey:'size_earth',child:diveChild('globe'),files:['earth'],far:null,prime:[],labels:[],
@@ -2495,6 +2505,8 @@ ${EARTH.LIGHT} ${EARTH.LAID} float r = max(own, uFar); vAir = mix(uDusk, (0.25 *
 }
 float cityGlint(vec3 p, vec3 V) { mat3 B = mat3(uCI) * mat3(modelMatrix); float u = length(B[0]); return d3Glint(p + V * (((uCI * vec4(cameraPosition, 1.0)).y - (uCI * vec4(modelMatrix[3].xyz, 1.0)).y) / (u * V.y)), p, V, u) - 2.2; }
 float citySun() { return 7.14 * (max(uKey.y / length(uKey.xz), 0.30) + 0.75) + 3.70; }
+
+float cityEdge() { return mix(34.2, 10.0, smoothstep(3.35, 3.70, uZ)); }
 `;
 const CITY_MOVE=CITY_LAND+`varying highp vec3 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear, uSink;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
@@ -2504,7 +2516,7 @@ float far = cityFar(w), gone = max(smoothstep(0.5, 1.4, w), smoothstep(3.0, 5.0,
 vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) - vBake.y * 2.75 + 0.75) + 0.5;
 vWorn = vec3(max(smoothstep(1.4, 4.6, w), smoothstep(5.0, 18.0, far)) * step(0.5, uWear) * step(k, 5.5), 1.0, 0.0);
 if (k > 5.5) {
-vec4 V = cityLand(p, 0.0, vec2(1.0), so); vCol.rgb = vCol.rgb * d3Water(V.xyz, vec3(0.0, 1.0, 0.0)) * V.w + uAir * (1.0 - V.w) + uSun * vec3(1.0, 0.86, 0.66) * (0.8 * V.w * uGl.w * exp2(cityGlint(p, V.xyz) + 2.04));
+vec4 V = cityLand(p, 0.0, vec2(1.0), so); vCol.rgb = vCol.rgb * d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 1.0) * V.w + uAir * (1.0 - V.w) + uSun * vec3(1.0, 0.86, 0.66) * (0.8 * V.w * uGl.w * exp2(cityGlint(p, V.xyz) + 2.04));
 vCol.rgb = uGround.rgb + (vCol.rgb - uGround.rgb) / max(uBorn, 0.02);
 vKind.x = 3.0; vUv *= vec2(9.0, 23.0); vBake.z = 0.26 * (1.0 - smoothstep(0.8, 3.0, w)); n = vec3(0.0, 1.0, 0.0);
 } else if (k < 0.5 || k > 3.5 && k < 4.5) {
@@ -2522,17 +2534,17 @@ vPic = p.xz * uWin.x + uWin.yz; vAir = uDusk; vHaze = vec3(0.0);
 if (vWorn.x > 0.0) {
 float x = vWorn.x, wall = 1.0 - smoothstep(0.15, 0.5, n.y), f = clamp(dot(n, uKey) / max(uKey.y, 0.13), 0.0, 2.6), y = x * (1.0 - wall * (1.0 - smoothstep(2.6, 7.0, w)));
 cityLand(p, smoothstep(3000.0, 4800.0, length(m)), mix(vec2(1.0), vec2(mix(clamp(f, 0.42, 1.7), 0.12 + 0.75 * f, wall), 0.62 + 0.38 * n.y), uBorn * (k > 4.5 ? 0.6 : 1.0) * (1.0 - smoothstep(1.8, 5.0, w)) * (1.0 - smoothstep(6.0, 11.0, w))), so); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), y));
-vWorn = vec3(y, mix(1.0, so, x), 34.2 * y); vAir = mix(uDusk, vAir, x); vHaze *= x; vKind.z = mix(vKind.z, 1.5 * citySun(), y); vBake.x = mix(vBake.x, 0.93, y); if (vKind.x < 0.5 || k < 2.5) vCol.a *= 1.0 - x;
+vWorn = vec3(y, mix(1.0, so, x), cityEdge() * y); vAir = mix(uDusk, vAir, x); vHaze *= x; vKind.z = mix(vKind.z, 0.04386 * cityEdge() * citySun(), y); vBake.x = mix(vBake.x, 0.93, y); if (vKind.x < 0.5 || k < 2.5) vCol.a *= 1.0 - x;
 }
 }`;
-const CITY_BODY=`varying highp vec3 vAir, vHaze, vWorn; varying highp vec2 vPic; uniform sampler2D uPic, uTown; uniform vec3 uLit; uniform highp float uWear;
+const CITY_BODY=`varying highp vec3 vAir, vHaze, vWorn; varying highp vec2 vPic; uniform sampler2D uPic, uTown; uniform vec3 uLit; uniform highp float uWear; uniform highp vec3 uStreet;
 void d3Body(inout Surf s, vec3 L) {
 vec4 c = vec4(0.0); if (uWear > 0.5) c = texture2D(uTown, vPic, uWear);
 vec3 b = vec3(1.0); if (vKind.x > 1.5) b = vKind.x > 2.5 ? texture2D(uNoise, vUv).gbr : texture2D(uPic, vUv).rgb;
 if (vKind.x > 2.5) { s.sun = 0.0; s.glow = s.alb * (1.0 + vBake.z * (b.r + b.g - 1.0)); s.alb = vec3(0.0); }
 else if (vWorn.y < 0.999 || vWorn.x > 0.0) {
 s.alb = mix(s.alb * b, c.rgb, vWorn.x); s.sun = clamp(vKind.z - vWorn.z * c.a, 0.0, 1.0 + 0.5 * vWorn.x);
-s.glow = uLit * s.rough + s.alb * vAir + vHaze; s.alb *= vWorn.y;
+s.glow = uLit * s.rough + s.alb * vAir * (uStreet + (1.0 - uStreet) * s.sun) + vHaze; s.alb *= vWorn.y;
 } else {
 s.sun = clamp(vKind.z, 0.0, 1.0);
 if (vKind.x > 1.5) s.alb *= b;
@@ -2553,18 +2565,18 @@ s.glow += s.alb * vAir;
 const CITY_GMOVE=CITY_LAND+`varying highp vec4 vWater, vGl, vN2, vMix; varying highp vec2 vRag; uniform highp vec4 uOut; uniform highp vec3 uPi;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 vUv = vUv * uPi.x + uPi.yz; { float r = vKind.y, b = 5.0 * r * (1.0 - r); vRag = vec2(1.3 - 2.3 * r - 0.5 * b, b); }
-float w = cityLift(p); vKind.z = 1.5 * citySun(); vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.7 * max(smoothstep(1.0, 3.0, w), smoothstep(4.0, 12.0, cityFar(w))) + 0.7 * smoothstep(5.0, 11.0, w) - 1.4 * smoothstep(9.0, 18.0, w); vKind.w = mix(12.0, 5.5, smoothstep(1.5, 4.0, w));
+float w = cityLift(p); vKind.z = 0.04386 * cityEdge() * citySun(); vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.7 * max(smoothstep(1.0, 3.0, w), smoothstep(4.0, 12.0, cityFar(w))) + 0.7 * smoothstep(5.0, 11.0, w) - 1.4 * smoothstep(9.0, 18.0, w); vKind.w = mix(12.0, 5.5, smoothstep(1.5, 4.0, w));
 { float o = clamp(uOut.x - uOut.y * dot(p.xz, p.xz) + uOut.z * (sin(19.0 * p.x + 5.0 * p.z) + sin(23.0 * p.z - 7.0 * p.x)), 0.0, 1.0); vBake.w = o * o * (3.0 - 2.0 * o) * uOut.w; }
 
-vec4 V = cityLand(p, vCol.r, vec2(1.0), vBake.x); vWater = vec4(d3Water(V.xyz, vec3(0.0, 1.0, 0.0)) * V.w + uAir * (1.0 - V.w), p.z * 6.1); vKind.y = cityGlint(p, V.xyz); vGl = vec4(uSun * vec3(1.0, 0.86, 0.66) * (0.8 * V.w * uGl.w), p.x * 6.1);
+vec4 V = cityLand(p, vCol.r, vec2(1.0), vBake.x); vWater = vec4(d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 1.0) * V.w + uAir * (1.0 - V.w), p.z * 6.1); vKind.y = cityGlint(p, V.xyz); vGl = vec4(uSun * vec3(1.0, 0.86, 0.66) * (0.8 * V.w * uGl.w), p.x * 6.1);
 vAir *= mix(vec3(1.0), vec3(1.55, 1.30, 1.65), vCol.g * smoothstep(3.6, 4.0, uZ));
-vN2 = vec4(dot(p.xz, vec2(0.8, 0.6)) * 8.6, dot(p.xz, vec2(-0.6, 0.8)) * 2.9, p.xz * 210.0); float k = 1.8 * smoothstep(2200.0, 4200.0, 15000.0 * length(p.xz)) * smoothstep(0.7, 1.6, w) * (1.0 - smoothstep(4.0, 7.0, w)); vMix = vec4(k, vBake.y, 1.0 - 0.5 * (k + vBake.y), 0.168 + 0.2277 * vKind.w);
+vN2 = vec4(dot(p.xz, vec2(0.8, 0.6)) * 8.6, dot(p.xz, vec2(-0.6, 0.8)) * 2.9, p.xz * 210.0); float k = 1.8 * smoothstep(2200.0, 4200.0, 15000.0 * length(p.xz)) * smoothstep(0.7, 1.6, w) * (1.0 - smoothstep(4.0, 7.0, w)); vMix = vec4(k, vBake.y, 1.0 - 0.5 * (k + vBake.y), 0.168 + 0.2277 * vKind.w); vBake.y = cityEdge();
 }`;
-const CITY_GROUND=`varying highp vec3 vAir, vHaze; varying highp vec4 vWater, vGl, vN2, vMix; varying highp vec2 vRag; uniform sampler2D uPic, uTile;
+const CITY_GROUND=`varying highp vec3 vAir, vHaze; varying highp vec4 vWater, vGl, vN2, vMix; varying highp vec2 vRag; uniform sampler2D uPic, uTile; uniform highp vec3 uStreet;
 void d3Body(inout Surf s, vec3 L) {
 vec4 c = texture2D(uPic, vUv, vBake.z), h = texture2D(uNoise, vN2.xy); float wet = clamp(vMix.w - c.a * vKind.w, 0.0, 1.0), lane = h.r + 0.7 * h.b, g = texture2D(uNoise, vN2.zw).b;
-c.rgb *= vMix.x * texture2D(uTile, vec2(vGl.w, vWater.w)).r + vMix.y * g + vMix.z; s.sun = clamp(vKind.z - 34.2 * c.a, 0.0, 1.5); s.ao = clamp(1.3125 - 0.75 * c.a, 0.75, 1.0);
-s.glow = mix(c.rgb * vAir + vHaze, vWater.rgb * (0.62 + 0.44 * lane - 2.5 * c.a) + vGl.rgb * exp2(vKind.y + 2.4 * lane), wet);
+c.rgb *= vMix.x * texture2D(uTile, vec2(vGl.w, vWater.w)).r + vMix.y * g + vMix.z; s.sun = clamp(vKind.z - vBake.y * c.a, 0.0, 1.5); s.ao = clamp(1.3125 - 0.75 * c.a, 0.75, 1.0);
+s.glow = mix(c.rgb * vAir * (uStreet + (1.0 - uStreet) * s.sun) + vHaze, vWater.rgb * (0.62 + 0.44 * lane - 2.5 * c.a) + vGl.rgb * exp2(vKind.y + 2.4 * lane), wet);
 s.alb = c.rgb * (vBake.x * (1.0 - wet));
 d3Hz.y *= vBake.w * clamp(vRag.x + vRag.y * g, 0.0, 1.0);
 }
@@ -2587,15 +2599,15 @@ SETS.city=function(K){
  const zAt=r=>Math.log10(2*r/DIVE.air),FINE=3.0,UP=[4.05,3.35],DOWN=[2.92,2.62],AWAY=[3.32,3.04],OUT=[3.55,3.35],high={value:null},HAND=REGION_CITY.from;
  const heights=function*(){const n=96,d=new Uint8Array(4*n*n);for(let j=0;j<n;j++,yield)for(let i=0;i<n;i++){const e=((i+.5)/n-.5)*16500,s=((j+.5)/n-.5)*16500;d[4*(j*n+i)]=Math.max(0,Math.min(255,Math.round(255*PL.ground(e,-s)/400)));d[4*(j*n+i)+3]=255;}const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;t.name='city heights';return t;};
  function add(name,geo,mat,o){const m=new THREE.Mesh(geo,mat),f=diveRotP([PL.body.Fo[0],PL.body.Fo[1],0]);m.name=name;m.position.set(-f[0]/U,(diveFoot()+(o.up||0))/U,-f[2]/U);m.visible=false;m.renderOrder=o.order||0;m.frustumCulled=!!o.cull;set.group.add(m);set.mats.push(mat);set.prime.push(geo);P.push(Object.assign({name,mesh:m,mat,geo},o));}
- const uLit={value:new THREE.Vector3()},uDusk={value:new THREE.Vector3()},uFar={value:0},uWear={value:0};
+ const uLit={value:new THREE.Vector3()},uDusk={value:new THREE.Vector3()},uFar={value:0},uStreet={value:new THREE.Vector3(1,1,1)},uWear={value:0};
  const FADE=REGION_CITY.fade.map(r=>(r/CITY_U)**2),uOut={value:new THREE.Vector4(FADE[1]/(FADE[1]-FADE[0]),1/(FADE[1]-FADE[0]),.13,1)};
  function light(Z){EARTH.light(Z);const u=D3.u,l=.30*sm(2.5,3.0,Z)*(1-sm(3.3,3.7,Z));uLit.value.set(l,.56*l,.24*l);
- uFar.value=sm(2.95,3.45,Z);uWear.value=Z>2.4? .7+.3*sm(3.2,3.4,Z)+.4*sm(3.55,3.95,Z)+.9*Math.max(0,1-u.uPx.value/300):0;
+ uFar.value=sm(2.95,3.45,Z);EARTH.street(.65*uFar.value*(1-sm(3.75,4.15,Z)),uStreet.value);uWear.value=Z>2.4? .7+.3*sm(3.2,3.4,Z)+.4*sm(3.55,3.95,Z)+.9*Math.max(0,1-u.uPx.value/300):0;
  uOut.value.w=Math.min(1,Math.max(0,(HAND-Z)/REGION_CITY.slow));
  const c=u.uKeyC.value,h=.8+.5*sm(3.5,4.1,Z);uDusk.value.set((.06*c.x+.11)*h,(.06*c.y+.095)*h,(.06*c.z+.06)*h);}
  const disc=(r,Z)=>Math.min(1,.063*Math.pow(2*r/Math.pow(10,Z),2));
  const worn=geo=>{const b=geo.userData.reach,C=[[-650,350,2400],[0,0,5900]],i=b&&[0,1].every(q=>Math.max(Math.abs(b[0][2*q]*CITY_U-C[0][q]),Math.abs(b[1][2*q]*CITY_U-C[0][q]))<C[0][2])?0:1,[x,z,r]=C[i];return{uWear,uTown:{value:FORMS.tex(i?'C1':'C2')},uWin:{value:new THREE.Vector3(CITY_U/2/r,.5-x/2/r,.5-z/2/r)}};};
- const solid=(geo,ground,dirt=[.20,.165,.135],sink=0)=>D3.mat('dry',{geo,pull:true,move:ground?CITY_GMOVE:CITY_MOVE,body:ground?CITY_GROUND:CITY_BODY,uniforms:Object.assign({uHigh:high,uLit,uDusk,uFar,uOut},EARTH.some('uSun','uAmb','uAir','uEs','uGr','uGl','uHz'),ground?null:Object.assign(worn(geo),{uSink:{value:sink}}),{uGround:{value:new THREE.Vector4(...dirt,1)}},{uPic:{value:FORMS.tex(ground||'crowns')}},ground?{uTile:{value:FORMS.tex('earth.grain.r')},uPi:{value:new THREE.Vector3(1,0,0)}}:null)});
+ const solid=(geo,ground,dirt=[.20,.165,.135],sink=0)=>D3.mat('dry',{geo,pull:true,move:ground?CITY_GMOVE:CITY_MOVE,body:ground?CITY_GROUND:CITY_BODY,uniforms:Object.assign({uHigh:high,uLit,uDusk,uFar,uStreet,uOut},EARTH.some('uSun','uAmb','uAir','uEs','uGr','uGl','uHz','uPl','uSh','uReach'),ground?null:Object.assign(worn(geo),{uSink:{value:sink}}),{uGround:{value:new THREE.Vector4(...dirt,1)}},{uPic:{value:FORMS.tex(ground||'crowns')}},ground?{uTile:{value:FORMS.tex('earth.grain.r')},uPi:{value:new THREE.Vector3(1,0,0)}}:null)});
  const laid=(geo,pic)=>{const m=EARTH.over(solid(geo,pic));m.depthWrite=true;lay.push(m);return m;},lay=[];
  const born=Z=>sm(UP[0],UP[1],Z),here=(p,Z)=>Z<=(p.from===undefined?99:p.from)&&Z>p.to-(p.melt?D3.meltW(Z):0),count=(p,Z)=>(p.geo.index?p.geo.index.count:p.geo.attributes.position.count);
  const built=function*(){
@@ -2685,7 +2697,7 @@ s.alb = mix(s.alb, c.rgb, s.thin) * (mix(vec3(1.6 * k.a - 0.07), f * (8.0 * g - 
 D3.u.uLeaf={get value(){return FORMS.has('tex','park.leaf')?FORMS.tex('park.leaf'):null;}};
 D3.u.uWind={value:new THREE.Vector4(.16,.035,.5,.05)};
 const parkGreen=(geo,wind,pic)=>{const m=D3.mat('leaf',{geo,soft:'whole',side:'both',pull:true,crowd:true,move:PARK_LEAF_MOVE,body:PARK_LEAF,uniforms:Object.assign({...PARK_LIGHT,uGround:{value:new THREE.Vector4(.108,.176,.042,1)}},wind?{uWind:{value:new THREE.Vector4(...wind)}}:null,pic?{uLeaf:{value:FORMS.tex(pic)}}:null)});m.defines.D3_GROWN=1;return m;};
-const TONED={x:.90,y:.82,z:.84},parkFar=Z=>{const t=Math.min(1,Math.max(0,(Z-2.95)/.5));return t*t*(3-2*t);},parkLand=new THREE.Vector4();
+const TONED={x:.93,y:.86,z:.88},parkFar=Z=>{const t=Math.min(1,Math.max(0,(Z-2.95)/.5));return t*t*(3-2*t);},parkLand=new THREE.Vector4();
 const parkLight=k=>{const v=new THREE.Vector3();return{get value(){
  const D=D3.u,Z=D.uZ.value,w=parkFar(Z),c=D[k].value;if(!w||!FORMS.has('tex','earth.day'))return c;EARTH.level(Z,parkLand);const q=D.uKeyC.value,a=D.uFillA.value,b=D.uFillB.value,n=Math.min(1,Math.max(0,D.uKey.value.y*D.uWrap.value.x+D.uWrap.value.y)),to=i=>c[i]*(1+w*(TONED[i]*parkLand[i]/(q[i]*n+a[i]+b[i])-1));return v.set(to('x'),to('y'),to('z'));}};};
 const PARK_LIGHT={uKeyC:parkLight('uKeyC'),uFillA:parkLight('uFillA'),uFillB:parkLight('uFillB'),uShare:{get value(){const Z=D3.u.uZ.value,w=parkFar(Z);return w&&FORMS.has('tex','earth.day')?w*EARTH.level(Z,parkLand).w:0;}}};

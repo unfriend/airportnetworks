@@ -9,7 +9,7 @@ import { MAPS } from './city-plan.mjs';
 import { PL, inPark, parkEdge, RINGROAD, KAI, ours } from './city-place.mjs';
 import { Bag, block, rows, parcels, area, middle, inside, less, V, len, lerp, STONE, ROOF, LEAF, FLAT } from './city-kit.mjs';
 import { MARKS, DANUBE, bridge, lay, church } from './city-marks.mjs';
-import { Heights, shade, HALF } from './city-light.mjs';
+import { Heights, shade, HALF, SUN } from './city-light.mjs';
 import { waterside, toWater, span, canal } from './city-canal.mjs';
 const { hypot, min, max, round, floor, PI, sin, cos, abs, sqrt } = Math;
 
@@ -203,13 +203,13 @@ function picture(S, [ce, cn, half], k, up) {
   // (the ring and the quay that closes it: one soft pale line under their trees, not a string of lights)
   for (const [w, t] of [[46, .14], [30, .22], [16, .42]]) for (const L of [RINGROAD, KAI]) road(L, w, lin('#d8c29c'), t);
   { const [x, y] = [X(CATH[0]), Y(CATH[1])], w = 84 / cell; for (let j = floor(y - w); j <= y + w; j++) for (let i = floor(x - w); i <= x + w; i++) lay(i, j, lin('#b9ab93'), .5 * clamp(w - hypot(i + .5 - x, j + .5 - y) + .5)); }
-  const sun = [sin(285 * PI / 180) * .906, .423, -cos(285 * PI / 180) * .906];
+  const sun = [sin(SUN * PI / 180) * .906, .423, -cos(SUN * PI / 180) * .906];
   for (const B of S.tops) for (let t = 0; t < B.i.length; t += 3) { const [a, b, c] = [B.i[t], B.i[t + 1], B.i[t + 2]]; if (B.n[3 * a + 1] < .12) continue; const ax = X(B.p[3 * a]), ay = Y(-B.p[3 * a + 2]), bx = X(B.p[3 * b]), by = Y(-B.p[3 * b + 2]), cx = X(B.p[3 * c]), cy = Y(-B.p[3 * c + 2]), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (abs(d) < 1e-6) continue; const x0 = max(0, floor(min(ax, bx, cx))), x1 = min(N - 1, floor(max(ax, bx, cx))), y0 = max(0, floor(min(ay, by, cy))), y1 = min(N - 1, floor(max(ay, by, cy))); if (x0 > x1 || y0 > y1) continue;
     const g = clamp((B.n[3 * a] * sun[0] + B.n[3 * a + 1] * sun[1] + B.n[3 * a + 2] * sun[2]) / sun[1], .1, 2) * .55 + .42, leaf = B.k[4 * a] === LEAF, lit = leaf && [a, b, c].map(i => clamp((B.n[3 * i] * sun[0] + B.n[3 * i + 1] * sun[1] + B.n[3 * i + 2] * sun[2]) / sun[1], .1, 2) * .55 + .42); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = x + .5 - ax, v = y + .5 - ay, s = (u * (cy - ay) - (cx - ax) * v) / d, r = ((bx - ax) * v - u * (by - ay)) / d; if (s < 0 || r < 0 || s + r > 1) continue; const h = B.p[3 * a + 1] + s * (B.p[3 * b + 1] - B.p[3 * a + 1]) + r * (B.p[3 * c + 1] - B.p[3 * a + 1]), o = y * N + x; if (h + 1 <= top[o]) continue; top[o] = h + 1; if (leaf) { const [e, n] = [ce - half + (x + .5) * cell, cn + half - (y + .5) * cell], w = .95 + .5 * NOISE(e / 11, n / 11, 3) + .3 * NOISE(e / 37, n / 37, 9); for (let q = 0; q < 3; q++) col[3 * o + q] += own[o] * ((B.c[3 * a + q] * lit[0] * (1 - s - r) + B.c[3 * b + q] * lit[1] * s + B.c[3 * c + q] * lit[2] * r) * w - col[3 * o + q]); } else for (let q = 0; q < 3; q++) col[3 * o + q] += own[o] * (B.c[3 * a + q] * g - col[3 * o + q]); } }
   const img = (u, v, x, y) => {
     const e = ce + (u - .5) * 2 * half, n = cn + (.5 - v) * 2 * half, D = hypot(e, n); let c = [0, 0, 0], h = 0, wet = 0, we = 0; for (let j = 0; j < up; j++) for (let i = 0; i < up; i++) { const o = (y * up + j) * N + x * up + i; for (let q = 0; q < 3; q++) c[q] += col[3 * o + q] / up / up; h += top[o] / up / up; we += own[o] / up / up; }
     const s = half / k; for (const [a, b] of BANK) wet += S.land(e + a * s, n + b * s) === 'w' ? 1 / BANK.length : 0; let deep = 0; if (wet > 0) { let m = 1; for (const q of [14, 30]) for (let i = 0; i < 6; i++) if (S.land(e + q * cos(i * PI / 3), n + q * sin(i * PI / 3)) !== 'w') m = min(m, q === 14 ? .35 : .7); deep = .08 * (1 - m); if (wet >= 1) return [...c, deep]; }   // (a texel the bank runs through is partly water: its alpha lies between the two, so the water's edge is a line and no stair)
-    let ao = 1, t = -.05; if (D < 6400 && !inPark(e, n, -60)) { if (h < 4) { ao = max(.42, S.H.sky(e, n, max(1, S.H.at(e, n) * .5), [0, 1, 0], 50)); t = S.H.horizon(e, n, 1.5, 285, 110); } else t = clamp(.35 * S.H.horizon(e, n, h + .5, 285, 50), -.3, .12); }
+    let ao = 1, t = -.05; if (D < 6400 && !inPark(e, n, -60)) { if (h < 4) { ao = max(.42, S.H.sky(e, n, max(1, S.H.at(e, n) * .5), [0, 1, 0], 50)); t = S.H.horizon(e, n, 1.5, SUN, 110); } else t = clamp(.35 * S.H.horizon(e, n, h + .5, SUN, 50), -.3, .12); }
     const wave = D + 700 * NOISE(e / 900, n / 900, 4) + 160 * NOISE(e / 170, n / 170, 9), rim = smooth(3900, 5400, wave), z = S.round(e, n).map((v, i) => v / PALE_BY[i]); c = mix3(c.map(v => v * mix(1, ao, .55 * we)), z, rim); t = mix(t, -.05, rim); { const a = .14 + .86 * clamp((t + .75) / 2.75); return [...c.map(v => clamp(v)), wet > 0 ? mix(clamp(a, .30, .42), deep, wet) : a]; }
   };
   return img;

@@ -6,7 +6,7 @@
 //   earth.dusk  the city lights: how bright, a root
 // The order: Blue Marble for all; inside 500 km Sentinel-2 2016 brought to Blue Marble's averages, so a finer picture seen
 // from further away is the coarser one; sea by depth; the noon shade taken out; then clouds, their shade, and the light of
-// a low sun in the west-north-west on real heights with real shadows. Colours are linear in here.
+// a low sun in the west on real heights with real shadows. Colours are linear in here.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -23,8 +23,9 @@ export const vOf = r => log(2 * R * tan(min(r / (2 * R), 1.5607)) / R0) / (KQ * 
 const BARE = new Float32Array(256).map((_, i) => i / 255), LIN0 = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4); });
 const srgb0 = c => (c <= .0031308 ? 12.92 * c : 1.055 * pow(c, 1 / 2.4) - .055);
 export const hex = h => [1, 3, 5].map(i => LIN0[parseInt(h.slice(i, i + 2), 16)]);
-// the sun of the way down (look.js, the rows Z 6.4 to 4.6): its bearing and height at Vienna, one direction for the whole ball
-export const SUN = [301, 11];
+// the sun of the way down (look.js): its bearing and height at Vienna. Near by it stands where it stands for the town, the park and the blanket; far off, for the whole ball
+// as one sees it from space, where the day's edge has it. It goes from the one to the other over the Alps, slowly
+export const SUN = [270, 11], SUNFAR = 301;
 
 // ------------------------------------------------------------------------------------------------ the sources --
 class Pic {   // a picture of 8 bits a channel with its smaller copies, by [lat, lon]
@@ -92,6 +93,9 @@ export const TURN = -9;
 // Danube down to the Iron Gate, Italy; from their edge out to twice as far the cover comes back, its thinnest last
 // the sheets the picture from the air is joined of, by its own pixels (air-round): the town's, what lies north of it and south
 const SHEET = (x, y) => (x >= 1056 && x < 3523 && y < 3241 && y >= (x < 1644 ? 1905 : x < 2060 ? 1669 : x < 2664 ? 1432 : x < 3252 ? 1669 : 2460) ? 0 : y < (x < 3523 ? 3241 : 3097) ? 1 : 2);
+// the land's colours (bake, below): hue: how red the mean field is (log of red over green), field: how much more one field differs from the next, ripe: from where on it gets no redder than straw; blue over green;
+// how much paler all is, and how much flatter from dark to light; the woods' own red, green and blue
+const LAND = { hue: -.13, field: 2.0, ripe: -.02, blue: .50, pale: 1.15, flat: .80, wood: [.94, 1.42, .80] };
 const CLEAR = [[47.6, 14.2, 3.6, 9.5], [42.6, 13.0, 5.2, 5.0]];
 export function bake(dir, say = () => {}) {
   const T0 = Date.now(), tick = m => say(`${((Date.now() - T0) / 1000).toFixed(1)} s ${m}`), S = sources(dir), N = W * H, { la, lo, rr } = places(), deg = rr.map((r, j) => KQ * R * sin(r / R) / 111195), v3 = [0, 0, 0]; tick('places');
@@ -122,8 +126,14 @@ export function bake(dir, say = () => {}) {
     for (let k = 0; k < far * W; k++) { const y = lum(Q[0][k], Q[1][k], Q[2][k]); for (let c = 0; c < 3; c++) Q[c][k] = mix(Q[c][k], y, .22); }
     for (let c = 0; c < 3; c++) { const a = blur(C[c].map(v => min(v, .11)), 49), b = blur(Q[c].map(v => min(v, .16)), 49); for (let k = 0; k < far * W; k++) { const f = clamp((a[k] + .002) / (b[k] + .002), .3, 3.5) * Q[c][k]; C[c][k] = mix(C[c][k], f, own[k] * (1 - sea[k])); } } } tick('Sentinel-2');
   // towns are roof and street, a greyish rose, not the ochre of a stubble field: where the lamps of the Black Marble stand and nothing grows
-  { const far = rowOf(300e3), T = new Float32Array(far * W); for (let j = 0; j < far; j += 4) for (let i = 0; i < W; i += 4) { const k = j * W + i, l = step(.16, .55, night(S, la[k], lo[k], max(4 * deg[j], .006), v3)); for (let q = j; q < min(far, j + 4); q++) T.fill(l, q * W + i, q * W + i + 4); } const t = blur(T, 4, W, far);
-    for (let k = 0; k < far * W; k++) { const y = lum(C[0][k], C[1][k], C[2][k]), f = .72 * t[k] * own[k] * step(1.16, .98, C[1][k] / (C[0][k] + 1e-4)); if (f > 0) { C[0][k] = mix(C[0][k], y * 1.13, f); C[1][k] = mix(C[1][k], y * .97, f); C[2][k] = mix(C[2][k], y * .84, f); } } } tick('towns');
+  { const far = rowOf(300e3), T = new Float32Array(far * W); for (let j = 0; j < far; j += 4) for (let i = 0; i < W; i += 4) { const k = j * W + i, l = step(.28, .68, night(S, la[k], lo[k], max(4 * deg[j], .006), v3)); for (let q = j; q < min(far, j + 4); q++) T.fill(l, q * W + i, q * W + i + 4); } const t = blur(T, 4, W, far);
+    for (let k = 0; k < far * W; k++) { const y = lum(C[0][k], C[1][k], C[2][k]), f = .85 * t[k] * own[k] * step(1.16, .98, C[1][k] / (C[0][k] + 1e-4)); if (f > 0) { C[0][k] = mix(C[0][k], y * 1.05, f); C[1][k] = mix(C[1][k], y * .985, f); C[2][k] = mix(C[2][k], y * .95, f); } }
+    // the evening's land is straw, sage and fresh green, its woods a green one can still read: the picture's plains are brick (bare earth on one day in summer) and its woods nearly black. The brown a whole country
+    // has is taken off, what one field is redder or greener than the next is made more of; the colour of a thing alone, no light: that is laid on it below and by the shader
+    const n = rowOf(440e3) * W, h = new Float32Array(n); for (let k = 0; k < n; k++) h[k] = log((C[0][k] + .002) / (C[1][k] + .002)); const all = blur(h, 40, W, n / W);
+    for (let k = 0; k < n; k++) { const a = C[0][k], b = C[1][k], c = C[2][k], y = lum(a, b, c), f = own[k] * (1 - step(250e3, 430e3, rr[floor(k / W)])) * (1 - max(sea[k], lake[k])) * (1 - step(.15, .30, min(a, b, c))) * (1 - .85 * (k < far * W ? t[k] : 0)); if (f <= 0) continue;
+      let q = LAND.hue + .22 * (all[k] - .03) + LAND.field * (h[k] - all[k]); q = max(-.55, q > LAND.ripe ? LAND.ripe + .35 * (q - LAND.ripe) : q); const e = exp(q), z = LAND.blue + .12 * q, y1 = .05 * LAND.pale * pow(max(y, 1e-4) / .05, LAND.flat), g = y1 / (.25 * e + .65 + .10 * z), w = step(.042, .020, y) * step(-.05, -.22, h[k]);
+      C[0][k] = mix(a, mix(g * e, y1 * LAND.wood[0], w), f); C[1][k] = mix(b, mix(g, y1 * LAND.wood[1], w), f); C[2][k] = mix(c, mix(g * z, y1 * LAND.wood[2], w), f); } } tick('towns, fields and woods');
   // the woods along the Danube: a dark belt the river lies in, wider and fainter the farther off, and beside it the wide valley floor a little paler
   { const D = new Float32Array(rowOf(420e3) * W).fill(9e9), top = D.length / W; for (let q = 0; q + 3 < DANUBE.length; q += 2) { const a = PL.m(DANUBE[q] / 1e4, DANUBE[q + 1] / 1e4), b = PL.m(DANUBE[q + 2] / 1e4, DANUBE[q + 3] / 1e4), L = hypot(b[0] - a[0], b[1] - a[1]); for (let x = 0; x < L;) {
       const e = mix(a[0], b[0], x / L), n = mix(a[1], b[1], x / L), r = hypot(e, n), tx = max(40, r * KQ); x += max(120, tx * .7); if (r < 13e3 || r > 400e3) continue; const w = r < 50e3 ? 1900 : 5200, j0 = floor(vOf(r - w) * H), j1 = min(top - 1, floor(vOf(r + w) * H)), i0 = round(atan2(e, n) / KQ), iw = floor(w / tx) + 1;
@@ -135,10 +145,10 @@ export function bake(dir, say = () => {}) {
   const lit = new Float32Array(N), flat = Float32Array.from(Hh, (v, k) => max(v, 0) * (1 - sea[k])), h2 = blur(flat, 2.5), h12 = blur(flat, 14), form = Float32Array.from(flat, (v, k) => h12[k] + 1.3 * (h2[k] - h12[k]) + .62 * (v - h2[k]));
   // how the ground lies in its own country: the mean height over 12 km (bells of the size that is, in texels)
   const mean12 = new Float32Array(N), rugged = new Float32Array(N); { const T = [1.5, 5, 16, 50], B = T.map(q => blur(flat, q)); for (let j = 0; j < H; j++) { const q = clamp(log(6e3 / (deg[j] * 111195) / T[0]) / log(3.25), 0, 2.999), i = floor(q), f = q - i; for (let x = 0; x < W; x++) { const k = j * W + x; mean12[k] = mix(B[i][k], B[i + 1][k], f); } } rugged.set(blur(Float32Array.from(flat, (v, k) => abs(v - mean12[k])), 16)); }
-  const sb = SUN[0] * Math.PI / 180, se = SUN[1] * Math.PI / 180, SV = [cos(se) * sin(sb), sin(se), cos(se) * cos(sb)];   // east, up, north at the spot
+  const se = SUN[1] * Math.PI / 180, sunAt = r => { const b = mix(SUN[0], SUNFAR, step(1e5, 6e5, r)) * Math.PI / 180; return [cos(se) * sin(b), sin(se), cos(se) * cos(b)]; };   // east, up, north at the spot, for a ring
   const mu = new Float32Array(N), slope = new Float32Array(N), north = new Float32Array(N);
   for (let j = 0; j < H; j++) {
-    const r = rr[j], th = r / R, st = sin(th), ct = cos(th), d = KQ * R * st, tall = min(4.2, 1.15 * PL.exag(r) + .75 * clamp(Math.log2(d / 215), 0, 4)), up = min(H - 1, j + 1) * W, dn = max(0, j - 1) * W;
+    const r = rr[j], SV = sunAt(r), th = r / R, st = sin(th), ct = cos(th), d = KQ * R * st, tall = min(4.2, 1.15 * PL.exag(r) + .75 * clamp(Math.log2(d / 215), 0, 4)), up = min(H - 1, j + 1) * W, dn = max(0, j - 1) * W;
     for (let i = 0; i < W; i++) {
       const k = j * W + i, a = (i + .5) * KQ, sa = sin(a), ca = cos(a), hx = (form[j * W + (i + 1) % W] - form[j * W + (i + W - 1) % W]) / (2 * d) * tall, hy = (form[up + i] - form[dn + i]) / (2 * d) * tall;
       // the sun in the texel's own frame: outwards, along the ring, up
@@ -184,7 +194,7 @@ export function bake(dir, say = () => {}) {
     const t = 1 - step(.95, 2.0, out); if (t > 0) c = max(0, c - t * 1.02) / max(.05, 1 - t * .9) * (1 - t); cl[k] = clamp(c);
   } tick('clouds');
   const day = { rgb: C, light: new Float32Array(N) }, stop = Float32Array.from(cl, c => 1 - exp(-3.1 * c * c)), body = blur(stop, 1.4), white = [.445, .460, .480], blue = [.315, .355, .425];
-  for (let j = 0; j < H; j++) { const r = rr[j], th = r / R, st = sin(th), ct = cos(th), d = KQ * R * st; for (let i = 0; i < W; i++) {
+  for (let j = 0; j < H; j++) { const r = rr[j], SV = sunAt(r), th = r / R, st = sin(th), ct = cos(th), d = KQ * R * st; for (let i = 0; i < W; i++) {
     const k = j * W + i; let ro = lit[k]; if (r > 3e5) {
       const a = (i + .5) * KQ, sa = sin(a), ca = cos(a), o = SV[0] * sa + SV[2] * ca, so = o * ct - SV[1] * st, sr = SV[0] * ca - SV[2] * sa, l = hypot(so, sr) || 1, h = max(mu[k], .1), de = (so * sa + sr * ca) / l, dn = (so * ca - sr * sa) / l, at = (F, x) => { const e = r * sa + de * x, n = r * ca + dn * x; return near(F, hypot(e, n), atan2(e, n)); }, c = stop[k], c1 = cl[k];
       // its shade on the ground, thrown from 7 km up
@@ -196,7 +206,7 @@ export function bake(dir, say = () => {}) {
     }
     day.light[k] = ro;
   } }
-  // the shadows of the small modelled clouds (earth-cloud.mjs), each puff's, from the height it is drawn at, thrown soft to the south-east; the sun a good deal higher than it is, so that each lies near its own cloud and is read as its
+  // the shadows of the small modelled clouds (earth-cloud.mjs), each puff's, from the height it is drawn at, thrown soft to the east; the sun a good deal higher than it is, so that each lies near its own cloud and is read as its
   { const deep = new Float32Array(N), a = (SUN[0] + 180) * Math.PI / 180; for (const c of sky()) for (const p of c.puffs) { const z = p.up / Math.tan(.60), x = p.x + z * sin(a), y = p.y + z * cos(a), r0 = hypot(x, y), w0 = p.half * .86 * (1 + .9 * p.flat), q = max(w0, 1.1 * r0 * KQ); if (r0 < 9000) continue;
     const j0 = floor(vOf(r0 - 2.2 * q) * H), j1 = floor(vOf(r0 + 2.2 * q) * H), w = floor(2.2 * q / r0 / KQ) + 1, i0 = round(atan2(x, y) / KQ); for (let j = max(0, j0); j <= min(H - 1, j1); j++) for (let i = i0 - w; i <= i0 + w; i++) { const g = (i + .5) * KQ, e = hypot(rr[j] * sin(g) - x, rr[j] * cos(g) - y) / q; deep[j * W + ((i % W) + W) % W] += 1.5 * p.dense * exp(-e * e) * min(1, (w0 / q) ** 2); } }
     for (let k = 0; k < N; k++) if (deep[k] > .004) { const t = 1 - exp(-deep[k]); day.light[k] *= 1 - .74 * t; for (let c = 0; c < 3; c++) C[c][k] *= 1 - [.30, .24, .12][c] * t; } }
