@@ -3418,7 +3418,7 @@ void main() {
 ${MELT.blend}
 #else
 #ifdef D3_SOFT
-  float m = vMelt * gl_FragColor.a;
+  float m = min(vMelt, 1.0) * gl_FragColor.a;   // (vMelt is 2 when nothing changes: AR's far band, a share of alpha, would be doubled below a half)
 #else
   float m = vMelt;
 #endif
@@ -5111,6 +5111,12 @@ void d3Body(inout Surf s, vec3 L) {
   s.alb *= c.rgb; s.wet = c.a * uDusk.z; s.ao *= m.z; s.N = normalize(s.N - vWt * g.x - cross(vWt, s.N) * g.y);
 }
 `;
+// a mesh's triangles in the order in which they lie from `at` (the model's units), the nearest first: blended, it then covers what is behind it
+const WALL_FIRST = (g, at) => {
+  const I = g.index.array, A = g.attributes.position, P = A.array, w = A.itemSize, [b0, b1] = g.userData.box, k = A.normalized ? 1 / 65535 : 1, n = I.length / 3, far = new Float32Array(n), o = new Uint32Array(n), J = I.slice();
+  for (let t = 0; t < n; t++) { let d = 0; for (let c = 0; c < 3; c++) { const x = b0[c] + b1[c] * k * (P[w * I[3 * t] + c] + P[w * I[3 * t + 1] + c] + P[w * I[3 * t + 2] + c]) / 3 - at[c]; d += x * x; } far[t] = d; o[t] = t; }
+  o.sort((a, b) => far[a] - far[b]); for (let t = 0; t < n; t++) for (let c = 0; c < 3; c++) I[3 * t + c] = J[3 * o[t] + c]; g.index.needsUpdate = true;
+};
 function* D3_INNER(set, K, F) {
   const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, GONE = -2.2;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
@@ -5120,9 +5126,11 @@ function* D3_INNER(set, K, F) {
   const P = [{ name: 'organs.window', wide: .140 }, { name: 'organs.near', wide: .100 }];
   for (const p of P) { yield; const geo = FORMS.geo(p.name, 0), o = p.o = new THREE.Mesh(geo, make[p.name](geo)); o.name = p.name; o.frustumCulled = false; o.visible = false; o.scale.setScalar(UL / UP); o.updateMatrix(); o.matrixAutoUpdate = false; set.group.add(o); set.mats.push(o.material); p.tris = geo.index.count / 3; p.lv = [{ px: FORM_PX(p.name, 0), tris: p.tris }]; }
   const on = Z => Z < BODY_OPENS[0] && Z > GONE;
+  // in AR the wall goes out into your room a share at a time from here on: blended (a share of the samples would be five steps with hard edges), its triangles from your seat outwards, as it is at -1.9
+  const OUT = -1.4; yield; { const e = DIVE.seat; WALL_FIRST(P[0].o.geometry, new THREE.Vector3(0, e.below / e.m, e.ahead / e.m).applyQuaternion(set.group.quaternion.clone().invert()).multiplyScalar(Math.pow(10, -1.9) / 2 / UL).toArray()); }
   return {
     update(S) {
-      const Z = S.dz, s = bodyOpen(Z); for (const p of P) p.o.visible = on(Z); if (!on(Z)) return;
+      const Z = S.dz, s = bodyOpen(Z); for (const p of P) p.o.visible = on(Z); if (!on(Z)) return; { const m = P[0].o.material, ar = D3.u.uMed.value.w > .5 && Z < OUT; D3.melting(m, ar); if (ar) m.blendSrc = THREE.OneFactor; }
       P[0].o.material.uniforms.uMorph.value = s; N.uHow.value.y = W.uDusk.value.x = sm(-1.35, -1.7, Z); W.uDusk.value.y = .3 + .7 * Math.min(1, 1.6 * s); W.uDusk.value.z = .3 + .7 * sm(-.65, -1.1, Z);   // (a narrow hole is a dark one; and small wet lobules glint from frame to frame)
     },
     load(Z) { return on(Z) ? [{ family: 'wet', share: bodyOpen(Z) * Math.min(.32, .14 * Math.pow(10, -2 * (Z + .75))) * (1 - .75 * sm(-1.05, -1.6, Z)), over: 1.15, ops: D3.ops(P[0].o.material).f, name: 'wall' }, { family: 'wet', share: bodyOpen(Z) * Math.min(.14, .05 * Math.pow(10, -2 * (Z + .75))) * (1 - .8 * sm(-1.15, -1.6, Z)), over: 1.2, ops: D3.ops(P[1].o.material).f, name: 'beside the liver' }] : []; },
@@ -5271,7 +5279,8 @@ void d3Body(inout Surf s, vec3 L) {
     L, Lkey: 'size_liver', child: diveChild('liver'), files: ['organs'], far: null, prime: [], labels: [],
     *build() {
       N.uComb.value = FORMS.tex('organs.comb.nrm'); const geo = FORMS.geo(NAME, 0);
-      mesh = new THREE.Mesh(geo, D3.mat('wet', { geo, cut: 'plane', move: MOVE, body: BODY, uniforms: N })); mesh.name = NAME; mesh.frustumCulled = false; mesh.visible = false; set.group.add(mesh); set.mats.push(mesh.material); BODY_FAR.own([mesh.material]); set.prime.push(geo);
+      // (.05: after the lobules' ground, which lies under the edge the plane leaves: that edge is a share of a pixel, and drawn first it is a hair line of your room in AR)
+      mesh = new THREE.Mesh(geo, D3.mat('wet', { geo, cut: 'plane', move: MOVE, body: BODY, uniforms: N })); mesh.name = NAME; mesh.renderOrder = .05; mesh.frustumCulled = false; mesh.visible = false; set.group.add(mesh); set.mats.push(mesh.material); BODY_FAR.own([mesh.material]); set.prime.push(geo);
       tris = geo.index.count / 3; lv = [{ px: FORM_PX(NAME, 0), tris }];
     },
     update(S) {
@@ -5569,7 +5578,7 @@ SETS.lobule = function (K) {
     update(S, t) {
       const Z = S.dz, s = U0 * 2 / Math.pow(10, Z), on = Z < FROM && Z > TO; field.visible = on;
       N.uScale.value = s;
-      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, PL.lob.reach(Z)), 1);   // (nor anything past where the air has closed, so that a large triangle's own haze is right there)
+      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R + .05, PL.lob.reach(Z)), 1);   // (.05: a little under the skin round the cut, or in AR your room shows in a hair line between them)   // (nor anything past where the air has closed, so that a large triangle's own haze is right there)
         // (H: um a pixel at the focus)
       const amp = Math.min(.5, .1 / s * sm(-1.5, -1.75, Z)) * (1 - .85 * sm(-2.5, -3.2, Z));
       N.uForm.value.set(amp, .25 * amp, Math.min(.16 / s, 2.2) * sm(-1.85, -2.25, Z), 8.6);

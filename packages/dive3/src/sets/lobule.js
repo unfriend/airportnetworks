@@ -149,7 +149,7 @@ SETS.lobule = function (K) {
     update(S, t) {
       const Z = S.dz, s = U0 * 2 / Math.pow(10, Z), on = Z < FROM && Z > TO; field.visible = on;
       N.uScale.value = s;
-      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, PL.lob.reach(Z)), 1);   // (nor anything past where the air has closed, so that a large triangle's own haze is right there)
+      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R + .05, PL.lob.reach(Z)), 1);   // (.05: a little under the skin round the cut, or in AR your room shows in a hair line between them)   // (nor anything past where the air has closed, so that a large triangle's own haze is right there)
         // (H: um a pixel at the focus)
       const amp = Math.min(.5, .1 / s * sm(-1.5, -1.75, Z)) * (1 - .85 * sm(-2.5, -3.2, Z));
       N.uForm.value.set(amp, .25 * amp, Math.min(.16 / s, 2.2) * sm(-1.85, -2.25, Z), 8.6);

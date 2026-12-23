@@ -23,8 +23,8 @@ each level its scale 10^(L - Z). It is a pure function of Z, t and the seat.
 
 `PL.slab(Z)` gives the heights over the focus, in units: `uPlane` 0.4 (nothing stands higher near the focus), `uCut` (where the opened
 things are cut), `uLid` (the cut face shown) and `uTide` (the floor of an opened thing): `uTide <= uCut <= uLid <= uPlane`.
-Which cut a level may use: the liver `plane`; the lobules and their cells `ride` (their ground lies in the plane); the cell,
-the nucleus and the chromatin `cap`. A `ride` mesh ignores its own place and scale: it is laid by `uScale`, so what moves it is the material's
+Which cut a level may use: the liver `plane`; the lobules and their cells `ride` (their ground lies in the plane); the nucleus
+`cap`. The cell, the chromatin and the helix are cut by no shader: the cell is carved open in its file and lies whole under the plane. A `ride` mesh ignores its own place and scale: it is laid by `uScale`, so what moves it is the material's
 `move` text (`cells.js` sinks its floor so).
 
 ## 3. The set contract
@@ -108,6 +108,8 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
 - **A ground that uncovers itself by a cut starts in the colour, plan and tilt of what it cuts**, over the whole cut while that is new and at its edge for as long as it has one (`LOB_RIM` in
   `sets/cells.js`: the lobules in the liver's dome, Z -1.52 to -2.3). Else it is a round patch on it, whatever its colour.
 - **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.
+  A large thing with a soft edge (`leave`, a cut) that goes out in the far band is five steps with hard edges, for its alpha is a share of a pixel's four samples: put it into `D3.melting` for as long, with
+  `blendSrc` One (its colour is multiplied already) and its triangles from the seat outwards (`WALL_FIRST` in `sets/inner.js`). And what lies under a cut's edge is drawn before it, or your room shows there as a hair line.
 - **A cut face is not flat paper.** Without a body of your own `d3Face` draws it: the thing's own colour, a quarter paler (`uCap.w` of `uCap` over it), a grain that
   grows with it, darker under the rim, a pale line at the edge and a fainter one inside it. In your own body call `d3Face(s, L)` where `d3Cut > 0.5` and add to it. The inside test must
   be the thing's own shape, or its face tears: `slab`, `ball`, `tube` (long), **`rod`** (a short one along its model's x, round ends) and **`ring`** (about its model's y), the last two with

@@ -613,7 +613,7 @@ void main() {
 ${MELT.blend}
 #else
 #ifdef D3_SOFT
-  float m = vMelt * gl_FragColor.a;
+  float m = min(vMelt, 1.0) * gl_FragColor.a;   // (vMelt is 2 when nothing changes: AR's far band, a share of alpha, would be doubled below a half)
 #else
   float m = vMelt;
 #endif
