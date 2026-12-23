@@ -115,12 +115,12 @@ function buildStory() {
       `The start of the albumin gene on chromosome 4. Albumin: ${FT('alb_plasma')}, made only in the liver.`,
       `From the Earth to here: ${FT('decades')}.`],
   };
-  // the hedges, small print at the foot of their band: dive's, word for word, but for the seven whose pictures are not dive's any more (Earth,
-  // river, park, skin, liver, chromatin, helix: test-dive3's part A names them)
+  // the hedges, small print at the foot of their band: dive's, word for word, but for the eight whose pictures are not dive's any more (Earth,
+  // river, city, park, skin, liver, chromatin, helix: test-dive3's part A names them)
   const SMALL = {
-    earth: 'The lights are the airports of the network story, standing for the cities. The clouds are one real day\'s, 19 June 2021 (NASA). The evening runs faster than a real one.',
-    river: 'Away from Vienna, mountains are drawn twice as high. Ground: NASA Blue Marble. Heights: Terrain Tiles (SRTM, GMTED, ETOPO1, EU-DEM and others). The Danube and Lake Neusiedl: Natural Earth (public domain). The lights are the airports of the network story and the cities near Vienna.',
-    city: 'Drawn after Vienna, not a map: no streets, no addresses, no real people.',
+    earth: 'Land and city lights: NASA Blue Marble and Black Marble. Sea floor: ETOPO 2022 (NOAA). The clouds are one real day\'s, 22 September 2024 (NASA), moved a little west and cleared over Central Europe. The evening runs faster than a real one.',
+    river: 'Away from Vienna, mountains are drawn twice as high; the small clouds are ours. Land and river: Sentinel-2 cloudless (s2maps.eu) by EOX IT Services GmbH, with modified Copernicus Sentinel data of 2016 (CC BY 4.0), colours changed. Heights: Terrain Tiles (SRTM, GMTED, ETOPO1, EU-DEM and others).',
+    city: 'Drawn after Vienna, not a map: the outlines are simplified and moved a little near the park; houses, roofs and lights are ours. Data sources: Stadt Wien, data.wien.gv.at, and basemap.at (both CC BY 4.0), changed by us.',
     park: 'The meadow, the trees and the fair are ours, laid out after the Prater; the wheel has its real size. The people are made-up figures, nobody\'s likeness.',
     skin: 'The round opening is our way of looking in, not surgery. The organs\' places and the layers\' thickness are typical, not one person\'s.',
     liver: `A healthy liver\'s surface is smooth; its lobules barely show through, and we draw them clearer than they are. The wall\'s layers are drawn at a typical thickness (epidermis ${FT('epidermis')}, dermis ${FT('dermis')}), not measured.`,

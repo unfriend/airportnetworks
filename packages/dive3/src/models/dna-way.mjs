@@ -23,8 +23,7 @@ export const LIE = (() => {
 })();
 // the gene's own way: PL.dna.path from the left spool over the bare stretch, round the right one, back over it to the reader and
 // straight through that; from its far side (letter OWN) on this file's: on to the left, in one soft bend, to the next bead (dna-cloud.mjs,
-// `more`, whose place these numbers are). WAS: the way it once went, down behind everything: the chain was strewn round it and stays as
-// it is, for the nucleus is laid on its beads (nucleus-chrom.mjs)
+// `more`, whose place these numbers are)
 export const FIRST = -262, MID = D.reader.middle, OWN = MID + 26;
 const wayTo = (to, v1, k = 62) => {
   const E = D.path(OWN), v0 = mul(E.T, k), C = [];
@@ -35,7 +34,7 @@ const wayTo = (to, v1, k = 62) => {
   return { P, T, N, IN: MID - 22, OUT: MID + 22, END: OWN + P.length - 1 };
 };
 export const NEXT = { to: [-57.7246, 4.5649, -23.2089], along: [-0.98122, 0.07621, -0.17722] };
-export const WAY = wayTo(NEXT.to, mul(NEXT.along, 40), 40), WAS = wayTo([-47, -47, -40], [-8, -72, -20]);
+export const WAY = wayTo(NEXT.to, mul(NEXT.along, 40), 40);
 export const SEND = WAY.END, OPEN = [MID - 7, MID + 7];   // (OPEN: the letters that stand apart in the reader)
 export const thread = (s, on = WAY) => {
   if (s <= OWN) return D.path(s); const { P, T, N } = on, n = P.length - 1, x = s - OWN; if (x >= n) { const t = T[n], q = N[n]; return { p: mad(P[n], t, (x - n) * RISE), T: t, N: q, B: cross(t, q) }; }

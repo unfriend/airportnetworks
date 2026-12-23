@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Dive 3 harness</title>
 <style>
+@font-face { font-family: B612; font-weight: 400; src: url('/fonts/B612-Regular.woff2'); }
+@font-face { font-family: B612; font-weight: 700; src: url('/fonts/B612-Bold.woff2'); }
 html, body { margin: 0; background: #040912; overflow: hidden; font-family: sans-serif; }
 canvas { display: block; }
 #info { position: absolute; left: 6px; bottom: 4px; color: #8fa3bd; font: 11px monospace; white-space: pre; }
@@ -17,9 +19,12 @@ canvas { display: block; }
 //   &noscale          no ruler or ladder (the picture tests leave them out)
 //   &sur              around you (a headset's one way): the camera at your eyes (0.7 m over and 1.2 m behind the focus),
 //                     fov 90 (&fov=96); &look=fwd (at the focus, default), up (60 degrees, ahead), down (under your chin),
-//                     back (behind you, 20 degrees down) or level (straight ahead: the bench's fixed view)
+//                     back (behind you, 20 degrees down) or level (straight ahead: the bench's fixed view), or eye (the same as the left
+//                     eye of a Quest 3 draws it, its own uneven frustum: 1680 x 1760 there, so --size 1680x1760 is its true sharpness)
 //   &ar               with &sur, a pretend AR: a clear, transparent picture over a drawn room (a grey grid, the page's own
 //                     background), no backdrop, far things fade to the room
+//   &text             with &sur, the story's panel and the bar under it where they hang as you begin (src/models/seat.mjs), in the scene as in a
+//                     headset (what stands before them lies across the words), with the chapter's name and made-up lines
 //   &lens=0..3        the laptop's camera effects at this step, held there (default 0, none; a page only, not with &sur)
 //   &az=20&dE=-10     turn the content about its up and tilt it by hand (degrees), as explore does
 //   &anim=1           play on from t at one story second a second
@@ -37,7 +42,7 @@ document.write(`<script src="${Q0.get('bundle') || 'shots/bundle.js'}?v=${Date.n
 </script>
 </head><body>
 <div id="info"></div>
-<script>
+<script type="text/plain" id="main">
 'use strict';
 window.__errors = [];
 window.addEventListener('error', e => window.__errors.push(String(e.message)));
@@ -58,8 +63,10 @@ if (SUR) {
   if (lk === 'up') camera.lookAt(0, hy + Math.sin(1.05), hz - Math.cos(1.05));
   else if (lk === 'down') camera.lookAt(0, hy - Math.sin(1.2), hz - Math.cos(1.2));
   else if (lk === 'back') camera.lookAt(0, hy - Math.sin(0.35), hz + Math.cos(0.35));
-  else if (lk !== 'level') camera.lookAt(0, 0, 0);
+  else if (lk !== 'level' && lk !== 'eye') camera.lookAt(0, 0, 0);
   else camera.rotation.set(0, 0, 0);
+  // (the tangents of its sides, read off the headset's own pictures by the panel's corners and the ruler's ends)
+  if (lk === 'eye') { camera.position.x = -.032 / m; camera.updateProjectionMatrix = () => { const n = camera.near; camera.projectionMatrix.makePerspective(-1.377 * n, .842 * n, .975 * n, -1.446 * n, n, camera.far); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }; camera.updateProjectionMatrix(); }
 }
 scene.add(camera);
 const world = new THREE.Group(); scene.add(world);
@@ -81,6 +88,17 @@ const list = n => (Q.get(n) ? Q.get(n).split(',') : null), only = list('only'), 
 const S = {};
 let t = Q.has('t') ? +Q.get('t') : Q.has('rec') ? +Q.get('rec') / 1.1 : diveTAt(+(Q.get('z') || '7.3')), last = 0, frames = 0, ms = 0, buildMs = 0;
 const fixedZ = Q.has('z') && !Q.get('anim') ? +Q.get('z') : null;
+// the panel as a headset shows it: the numbers of src/models/seat.mjs (TEXT)
+async function textPanel() {
+  const { TEXT: T } = await import('./models/seat.mjs');
+  const m = DIVE.seat.m, cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = 1024; cv.height = Math.round(1024 * (T.top - T.foot) / (2 * T.hw));
+  const y1 = (T.top - (T.bar + .012)) / (2 * T.hw) * 1024, y2 = (T.top - T.bar) / (2 * T.hw) * 1024;
+  x.fillStyle = 'rgba(6,12,24,.95)'; x.fillRect(0, 0, 1024, y1); x.fillRect(0, y2, 1024, cv.height - y2); x.fillStyle = '#fff'; x.font = '600 44px sans-serif'; x.fillText('All the way in 3', 56, 72); x.font = '700 72px sans-serif'; x.fillText(diveBandAtZ(+(Q.get('z') || 7.3)).name, 60, 200);
+  x.font = '40px sans-serif'; x.fillStyle = '#dfe6f2'; ['This is where the story tells you what you see,', 'in two or three lines as long as these are, and', 'nothing may ever stand between them and you.', '', 'A second thought has its own lines, further', 'down, and here its words end.'].forEach((l, i) => x.fillText(l, 60, 280 + 56 * i)); x.fillStyle = '#8fa3bd'; x.fillText('This view: about so many metres across', 60, y1 - 50);
+  x.fillStyle = '#4cc9f0'; x.fillRect(440, y2 + 110, 500, 6); x.fillStyle = '#2b3a52'; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(100 + 110 * i, y2 + 88, 44, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(cv), o = new THREE.Mesh(new THREE.PlaneGeometry(2 * T.hw / m, (T.top - T.foot) / m), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .1 })); t.anisotropy = 8;
+  o.position.set(T.at[0] / m, (DIVE.seat.below + T.at[1] + (T.top + T.foot) / 2) / m, (DIVE.seat.ahead + T.at[2]) / m); o.rotation.y = Math.atan2(-T.at[0], -T.at[2]); o.renderOrder = -1; scene.add(o); LENS.after.push(o);
+}
 // one frame's state: what the engine's draw loop does (zoomTick, frame), with the lists above laid over it
 function put(Z, t, o = {}) {
   K.U.uTime.value = t;
@@ -107,7 +125,7 @@ function frame(now) {
   draw(Z, t, dt);
   ms += performance.now() - a0; frames++;
   const I = renderer.info.render, drawn = DIVE_CHAIN.filter(k => GL.sets[k].group.visible);
-  if (!LENSN) document.getElementById('info').textContent = `Z ${Z.toFixed(3)} · t ${t.toFixed(1)} s · ${diveBandAtZ(Z).name} · ${diveSize(Math.pow(10, Z))}\n${drawn.join(' ')} · ${I.calls} calls · ${I.triangles} tris`;
+  if (!LENSN && !Q.has('text')) document.getElementById('info').textContent = `Z ${Z.toFixed(3)} · t ${t.toFixed(1)} s · ${diveBandAtZ(Z).name} · ${diveSize(Math.pow(10, Z))}\n${drawn.join(' ')} · ${I.calls} calls · ${I.triangles} tris`;
   window.__stats = { Z: +Z.toFixed(4), t: +t.toFixed(2), drawn: drawn.join(' '), buildMs: Math.round(buildMs), calls: I.calls, tris: I.triangles, pts: I.points, lns: I.lines, frameMs: +(ms / frames).toFixed(1), lens: LENS.step, why: LENS.why || undefined, stubs: D3_STUBS.join(' ') };
   window.__ready = true;
   if (Q.get('anim') || frames < 3) requestAnimationFrame(frame);
@@ -159,7 +177,12 @@ window.__turn = (side, look = 'own', lv = 0) => {
   window.__steps = [];   // (every load step, ms: [level, ms])
   for (const k of DIVE_CHAIN) { let n = 0, more = true; while (more && n++ < 1000) { const t1 = performance.now(); more = diveBuild(K, k); __steps.push([k, performance.now() - t1]); } }
   buildMs = performance.now() - t0;
+  if (SUR && Q.has('text')) await textPanel();
   requestAnimationFrame(frame);
 })().catch(e => { window.__errors.push(String(e && e.stack || e)); window.__ready = true; console.error(e); });
+</script>
+<script>
+// (the app's own letters first, as the shell has them by the time a story opens: the ruler's names are measured and painted once)
+Promise.all(['400 28px B612', '700 28px B612'].map(f => document.fonts.load(f))).catch(() => {}).then(() => { const s = document.createElement('script'); s.textContent = document.getElementById('main').textContent; document.body.appendChild(s); });
 </script>
 </body></html>

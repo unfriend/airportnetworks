@@ -74,7 +74,7 @@ HOST.loadSrc = function (key, pk, url, src, fp) {
       done();
       if (!this.factories[key]) {
         if (was) this.factories[key] = was;
-        rej(new Error(`The ${key} story's file did not run (${err || 'it registered no story'})`));
+        rej(Object.assign(new Error(`The ${key} story's file did not run (${err || 'it registered no story'})`), { ran: true }));   // (ran: it came and threw, so loadAside does not run it again)
         return;
       }
       this.fp[key] = fp || pk.files['main.js'];
@@ -95,7 +95,29 @@ HOST.loadSrc = function (key, pk, url, src, fp) {
 // serves a newer shell, HOST.live.behind) waits for the page to take it, unless it is the text already run here; an
 // engine.js that did not come (offline, a 404) is said as such and asked for again at the next opening, not as an app
 // too old. The fingerprint is computed only for a fresh load (else it is the index's, which hashes the same text), and
-// the program goes into the Blob in pieces, so the main thread does no more than it must. Not yet measured on the Quest
+// the program goes into the Blob in pieces, so the main thread does no more than it must.
+// (23 December 2026, measured on a Quest 3) A browser compiles a script off the main thread only when it comes from an http address: a program
+// of 590 KB from a Blob held the page up for 26 to 37 ms, two or three frames of the loading card. A story whose index entry says aside
+// (story.json; tools/packages/SPEC.md) has its program kept for the moment among the packages' files, at an address of its own that the service worker
+// answers from there (sw.js, as any packages/ address with its version), and runs from it; then the copy goes again. No service worker in charge, no
+// room, or no answer: the Blob, as for every other story; a program that ran and threw is not run again. No server has a file of that name
+// (check.mjs refuses one). The address is this load's alone (the time and a random part), and only it is taken out: every tab of the site shares the
+// cache, and another's program may be on its way through it. What a page closed in the middle left there goes once it is an hour old
+HOST.loadAside = async function (key, pk, url, code, fp) {
+  const sw = navigator.serviceWorker;
+  if (!pk.aside || !sw || !sw.controller || typeof caches === 'undefined') return false;
+  const now = Date.now(), at = new URL(`${pk.base}aside.js?v=${pk.fp}&n=${now.toString(36)}-${Math.random().toString(36).slice(2, 12)}`, location.href).href;
+  let c = null;
+  try {
+    c = await caches.open('networks-packages');
+    await c.put(at, new Response(code));
+    return await this.loadSrc(key, pk, url, at, fp);
+  } catch (e) { if (e.ran) throw e; return false; } finally {
+    if (c) c.delete(at).then(() => c.keys(at, { ignoreSearch: true })).then(all => Promise.all(all.map(q => {
+      const m = /[?&]n=([0-9a-z]+)-/.exec(q.url); return m && now - parseInt(m[1], 36) > 36e5 && c.delete(q);
+    }))).catch(() => {});
+  }
+};
 HOST.loadLate = async function (key, pk, url, fresh) {
   let txt;
   try {
@@ -115,6 +137,8 @@ HOST.loadLate = async function (key, pk, url, fresh) {
   this.mods.join();
   let prog;
   try { prog = E.assemble(txt, E.parts, E.kit); } catch (e) { throw new Error(`The ${key} story's file did not run (${e.message})`); }
-  const src = URL.createObjectURL(new Blob([prog, '\n//# sourceURL=' + new URL(url, location.href).href], { type: 'text/javascript' }));
+  const code = new Blob([prog, '\n//# sourceURL=' + new URL(url, location.href).href], { type: 'text/javascript' });
+  if (await this.loadAside(key, pk, url, code, fp)) return true;
+  const src = URL.createObjectURL(code);
   try { return await this.loadSrc(key, pk, url, src, fp); } finally { URL.revokeObjectURL(src); }
 };

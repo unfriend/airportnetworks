@@ -20,6 +20,7 @@ window.__fm = (() => {
     spark: .25,      // lone pixels a frame, of the whole view, brighter or darker than all their neighbours by .12 and gone the frame before and after
     speed: .0017,    // decades a second: the zoom's own rate from one frame to the next (three times its own limit)
   };
+  if (typeof AROUND !== 'undefined') AROUND.ruler = true;   // (what surrounds you writes no depth: here its closed walls do, where they truly are, or their own growth would be taken for shimmer)
   const T = 16, U = D3.u, sc = GL.sets.scale, base = { p: camera.position.clone(), q: camera.quaternion.clone() };
   const V = { kind: 'page', w: 0, h: 0, fw: 0, fh: 0, x0: 0, y0: 0, sway: false, lens: 0, scale: false, text: false, hide: null, plant: null, zf: null };
   let rt = null, rd = null, R = null;

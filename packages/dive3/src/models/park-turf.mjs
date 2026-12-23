@@ -3,7 +3,8 @@
 // from right above. No blade follows another: there is no direction in it. Two fields share one picture, both repeat: in its colour 1.2 m of lawn, a blade three texels
 // wide; in its alpha 12 m, tussocks of a hand to an arm's length, 12 mm a texel (at half its strength: a quarter to three quarters, half the bytes). The shader reads it at both (sets/park.js, PARK_LAWN): close by the blades are crisp over
 // the tussocks' soft light and shade; further off the blades go to their mean and the tussocks are crisp. Values are shares of the lawn's colour, a half: as it is.
-import { TAU, D3_SUN, clamp, mix, mix3, smooth, rng } from '../../../../tools/forms/math.mjs';
+import { TAU, clamp, mix, mix3, smooth, rng } from '../../../../tools/forms/math.mjs';
+import { D3_SUN } from './park-sun.mjs';
 
 export const TURF = { n: 1024, near: 1.2, far: 12 };
 const COT = Math.hypot(D3_SUN[0], D3_SUN[2]) / D3_SUN[1], SX = D3_SUN[0], SZ = D3_SUN[2], SY = D3_SUN[1];
