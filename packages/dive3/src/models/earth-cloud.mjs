@@ -1,5 +1,5 @@
-// The evening's fair-weather clouds over the Alps' edge and the Vienna Woods, for All the way in 3. A cloud is a bank: a few
-// great heads in a row over one flat base, each a heap of soft puffs. A puff is a small picture that turns to the eye
+// The evening's fair-weather clouds within 280 km of Vienna, for All the way in 3: heaps near by, flat streets towards the horizon, thin
+// sheets high up. A cloud is a bank: a few heads in a row over one flat base, each a heap of soft puffs. A puff is a small picture that turns to the eye
 // (look: which way its folds face, how open they lie, how much of the light it stops, with an edge that frays out), so its
 // rim is air and no outline. How much sun and sky reach each puff through the others is worked out here, once.
 import { createRequire } from 'node:module';
@@ -31,38 +31,46 @@ export function look(cell) {
   return out;
 }
 // where they stand. A bank: { x, y (m east and north of the spot), puffs: [{ x, y, up, base (m over the drawn plain), half (m),
-// dense, sun, sky (how much of each reaches it, 0..1), roll, cell }] }, all in the order the far ones first, as seen from the south
+// dense, flat (0 a ball, 1 a thin sheet), sun, sky (how much of each reaches it, 0..1), roll, cell }] }
 const SUNWAY = [301 * D2R, 10 * D2R], TO = [cos(SUNWAY[1]) * sin(SUNWAY[0]), cos(SUNWAY[1]) * cos(SUNWAY[0]), sin(SUNWAY[1])];
 const EYE = [cos(35 * D2R) * sin(200 * D2R), cos(35 * D2R) * cos(200 * D2R), sin(35 * D2R)];
 let made = null;
 export function sky() {
-  if (made) return made; const R = rnd(20267), out = [], pm = () => R() * 2 - 1;
-  const bank = (x, y, len, way, big, solid = 1) => {
-    const r = hypot(x, y); if (r < 15000) return; const tall = PL.exag(r), base = (1500 + 300 * R()) * (.35 + .65 * tall), puffs = [], n = max(1, Math.round(len / (big * 1.15))), ux = sin(way), uy = cos(way), side = big * .55;
+  if (made) return made; const R = rnd(20271), out = [], pm = () => R() * 2 - 1;
+  // one bank: heads `big` metres wide in a row `len` long over one base. rich: how many puffs a head has (2 near by, 0 far off), flat: how low it lies
+  const bank = (x, y, { len, way, big, base, rich = 1, flat = 0, solid = 1 }) => {
+    const r = hypot(x, y); if (r < 15000 || y < -.55 * abs(x) - 9000 && r < 70000) return; const tall = PL.exag(r), low = base * (.35 + .65 * tall), puffs = [], n = max(1, Math.round(len / (big * (1.15 + .5 * flat)))), ux = sin(way), uy = cos(way), side = big * .55;
     for (let i = 0; i < n; i++) {
-      const t = n > 1 ? (i + .5) / n * 2 - 1 : 0, q = big * (.55 + .6 * R()) * (1 - .45 * t * t), along = t * len / 2 + pm() * big * .3, off = pm() * side, hx = x + ux * along + uy * off, hy = y + uy * along - ux * off, top = q * (.62 + .55 * R() ** 1.5);
-      const put = (a, d, h, half, dense) => puffs.push({ x: hx + d * cos(a), y: hy + d * sin(a), up: base + h, base, half, dense: dense * solid, roll: R(), cell: floor(R() * CELLS) });
-      const lo = 5 + floor(R() * 3), mi = 3 + floor(R() * 3), hi = 1 + floor(R() * 2.4), a0 = R() * TAU;
-      for (let k = 0; k < lo; k++) put(a0 + (k + .4 * pm()) / lo * TAU, q * (.62 + .3 * R()), q * (.16 + .10 * R()), q * (.46 + .20 * R()), .8);
+      const t = n > 1 ? (i + .5) / n * 2 - 1 : 0, q = big * (.55 + .6 * R()) * (1 - .45 * t * t), along = t * len / 2 + pm() * big * .3, off = pm() * side, hx = x + ux * along + uy * off, hy = y + uy * along - ux * off, h1 = 1 - .72 * flat, top = q * (.62 + .55 * R() ** 1.5) * h1;
+      const put = (a, d, h, half, dense) => puffs.push({ x: hx + d * cos(a), y: hy + d * sin(a), up: low + h, base: low, half, dense: dense * solid, flat, roll: R(), cell: floor(R() * CELLS) });
+      const lo = [1 + (R() < .5), 3, 5 + floor(R() * 3)][rich], mi = [0, 1 + floor(R() * 2), 3 + floor(R() * 3)][rich], hi = [1, 1, 1 + floor(R() * 2.4)][rich], a0 = R() * TAU;
+      for (let k = 0; k < lo; k++) put(a0 + (k + .4 * pm()) / lo * TAU, q * (.62 + .3 * R()), q * (.16 + .10 * R()) * h1, q * (.46 + .20 * R()), .8);
       for (let k = 0; k < mi; k++) put(a0 + 1 + (k + .4 * pm()) / mi * TAU, q * (.28 + .22 * R()), top * (.40 + .16 * R()), q * (.44 + .16 * R()), 1);
-      for (let k = 0; k < hi; k++) put(R() * TAU, q * .22 * R(), top * (.74 + .2 * R()), q * (.30 + .16 * R()), 1);
+      for (let k = 0; k < hi; k++) put(R() * TAU, q * .22 * R(), top * (rich ? .74 + .2 * R() : .4), q * (rich ? .30 + .16 * R() : .55), 1);
     }
     // (rags at its ends and beside it)
-    for (let k = 1 + floor(R() * 3); k > 0; k--) { const s = R() < .5 ? -1 : 1, a = s * (len / 2 + big * (.7 + .8 * R())), o = pm() * big * 1.2, h = big * (.16 + .16 * R()), p = { x: x + ux * a + uy * o, y: y + uy * a - ux * o }; for (let m = 0; m < 2; m++) puffs.push({ x: p.x + pm() * h, y: p.y + pm() * h, up: base + h * .6, base, half: h * (.8 + .5 * R()), dense: .5 * solid, roll: R(), cell: floor(R() * CELLS) }); }
+    if (rich) for (let k = floor(R() * (1 + rich)); k > 0; k--) { const s = R() < .5 ? -1 : 1, a = s * (len / 2 + big * (.7 + .8 * R())), o = pm() * big * 1.2, h = big * (.16 + .16 * R()), p = { x: x + ux * a + uy * o, y: y + uy * a - ux * o }; for (let m = 0; m < 2; m++) puffs.push({ x: p.x + pm() * h, y: p.y + pm() * h, up: low + h * .6, base: low, half: h * (.8 + .5 * R()), dense: .5 * solid, flat: max(flat, .3), roll: R(), cell: floor(R() * CELLS) }); }
     out.push({ x, y, puffs });
   };
-  // three broken rows from the Vienna Woods along the edge of the Alps, two in the north; none over the city, none in the way of
-  // the fall in the south. Banks two to nine kilometres long, some of one head only
-  const row = (x0, y0, x1, y1, n, size) => { for (let i = 0; i < n; i++) { const t = (i + .2 + .6 * R()) / n; if (sin(t * 9 + x0) > .86) continue; const w = 2200 + 6400 * t, x = x0 + (x1 - x0) * t + pm() * w / 2, y = y0 + (y1 - y0) * t + pm() * w / 2, r = hypot(x, y), far = 1 + r / 150000, big = size * (.62 + .6 * R()) * far; bank(x, y, big * (1 + 3.6 * R() ** 1.4), atan2(x1 - x0, y1 - y0) + pm() * .5, big); for (let k = floor(R() * 2.2); k > 0; k--) bank(x + pm() * 5200 * far, y + pm() * 5200 * far, 300, 0, size * (.26 + .22 * R()) * far, .75); } };
-  row(-15500, 9500, -98000, -26000, 9, 1050); row(-19000, -4000, -112000, -58000, 9, 1250); row(-24000, 25000, -120000, 14000, 7, 1000); row(9000, 46000, 82000, 66000, 5, 1200); row(-26000, 52000, -110000, 78000, 4, 1250);
+  // An evening's sky as it is, not a row: fields of cloud, each with its own middle, its own streets, its own height of base and size, thick in the middle and loose
+  // at the edge; near ones few and heaped, far ones many, small and flat. None over the city, none on the fall's way in the south
+  const at = (b, d) => [d * sin(b * D2R), d * cos(b * D2R)], field = (brg, d, wide, n, way, base, size, rich, flat) => { const [cx, cy] = at(brg, d); for (let i = 0; i < n; i++) { const u = (R() + R() - 1) * wide, v = Math.round((R() + R() - 1) * 2.4) / 2.4 * wide * .6 + pm() * wide * .07, w = way * D2R, big = size * (.45 + .9 * R() ** 2) * (1 - .35 * min(1, hypot(u, v) / wide)); bank(cx + u * sin(w) + v * cos(w), cy + u * cos(w) - v * sin(w), { len: big * (1 + 3 * R() ** 2), way: w + .35 * pm(), big, base: base * (.96 + .08 * R()), rich, flat: min(1, flat * (.7 + .6 * R())), solid: .8 + .2 * R() }); } };
+  // over the Vienna Woods and the Alps' edge, over the hills in the north, small ones over the plain
+  field(300, 27000, 13000, 9, 70, 1450, 700, 1, .25); field(262, 48000, 17000, 11, 60, 1600, 950, 1, .2); field(345, 41000, 15000, 9, 95, 1500, 620, 1, .35); field(38, 52000, 21000, 10, 80, 1700, 700, 1, .35); field(80, 46000, 15000, 6, 75, 1550, 520, 1, .4);
+  // a few great ones, two of them high
+  for (const [b, d, big, len, way] of [[287, 39000, 1750, 5200, 40], [331, 74000, 2300, 7000, 85], [16, 96000, 2500, 5200, 60], [251, 92000, 2100, 9000, 65]]) bank(...at(b, d), { len, way: way * D2R, big, base: 1600, rich: 2, flat: .05 });
+  // far off, to where the ground ends: flat streets
+  for (const [b, d, n, way, size] of [[276, 108000, 9, 75, 1500], [312, 122000, 11, 95, 1350], [340, 140000, 11, 80, 1500], [2, 172000, 10, 100, 1800], [27, 150000, 10, 70, 1500], [55, 118000, 8, 90, 1300], [88, 132000, 7, 85, 1400], [300, 205000, 9, 90, 2200], [350, 225000, 8, 88, 2300]]) field(b, d, d * .24, n, way, 1650 + 350 * R(), size, 0, .75);
+  // and thin sheets high over them all, combed by the wind up there
+  for (const [b, d, n, base] of [[322, 58000, 5, 5200], [6, 88000, 6, 5600], [285, 120000, 5, 6000], [60, 80000, 4, 5000]]) { const [cx, cy] = at(b, d); for (let i = 0; i < n; i++) bank(cx + pm() * d * .22, cy + pm() * d * .16, { len: 5000 + 9000 * R(), way: (78 + 14 * pm()) * D2R, big: 2100 + 1500 * R(), base: base * (.95 + .1 * R()), rich: 0, flat: 1, solid: .34 + .16 * R() }); }
   // light: what stands between a puff and the sun, and over it
   for (const b of out) for (const p of b.puffs) { let a = 0, u = 0; for (const c of b.puffs) { if (c === p) continue; const d = [c.x - p.x, c.y - p.y, c.up - p.up], s = d[0] * TO[0] + d[1] * TO[1] + d[2] * TO[2], q = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 - s * s, on = min(1, max(0, .5 + s / c.half)); a += c.dense * exp(-q / (c.half * c.half * .55)) * on; u += c.dense * exp(-(d[0] ** 2 + d[1] ** 2) / (c.half * c.half * .6)) * min(1, max(0, .3 + d[2] / c.half)); } const h = min(1, max(0, (p.up - p.base) / (p.half * 2.2))); p.sun = exp(-.62 * a) * (.45 + .55 * h); p.sky = (.42 + .58 * exp(-.45 * u)) * (.55 + .45 * h); }
   made = out; return out;
 }
-// the mesh: four corners a puff, all at its middle (the shader draws them apart): pos and place in the picture, kind.x the corner,
+// the mesh: four corners a puff, all at its middle (the shader draws them apart): pos and place in the picture, kind.x the corner, kind.y how flat it lies,
 // col.r, .g its sun and sky, col.b its size, rough its roll, ao how high its middle stands over the base (in halves of its size, of 3), thick how much it stops
 export function mesh(spot, unit) {
   const L = sky().flatMap(b => b.puffs), key = p => p.x * EYE[0] + p.y * EYE[1] + p.up * EYE[2]; L.sort((a, b) => key(a) - key(b)); const size = max(...L.map(p => p.half)), n = 4 * L.length, m = { pos: new Float32Array(3 * n), nrm: new Float32Array(3 * n), uv: new Float32Array(2 * n), col: new Float32Array(3 * n), rough: new Float32Array(n), ao: new Float32Array(n), sun: new Float32Array(n).fill(1), thick: new Float32Array(n), kind: new Uint8Array(4 * n), idx: [], patched: true, thickMax: 1 }, q = [], e = 1.5 / N;
-  L.forEach((p, i) => { spot(hypot(p.x, p.y), atan2(p.x, p.y), p.up, q); for (let c = 0; c < 4; c++) { const v = 4 * i + c, x = c & 1, y = c >> 1; for (let k = 0; k < 3; k++) m.pos[3 * v + k] = q[k] / unit; m.nrm[3 * v + 1] = 1; m.uv[2 * v] = ((p.cell & 1) + (x ? 1 - e : e)) / 2; m.uv[2 * v + 1] = ((p.cell >> 1) + (y ? 1 - e : e)) / 2; m.col[3 * v] = p.sun; m.col[3 * v + 1] = p.sky; m.col[3 * v + 2] = p.half / size; m.rough[v] = p.roll; m.ao[v] = min(1, (p.up - p.base) / p.half / 3); m.thick[v] = p.dense; m.kind[4 * v] = c; } const o = 4 * i; m.idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); });
+  L.forEach((p, i) => { spot(hypot(p.x, p.y), atan2(p.x, p.y), p.up, q); for (let c = 0; c < 4; c++) { const v = 4 * i + c, x = c & 1, y = c >> 1; for (let k = 0; k < 3; k++) m.pos[3 * v + k] = q[k] / unit; m.nrm[3 * v + 1] = 1; m.uv[2 * v] = ((p.cell & 1) + (x ? 1 - e : e)) / 2; m.uv[2 * v + 1] = ((p.cell >> 1) + (y ? 1 - e : e)) / 2; m.col[3 * v] = p.sun; m.col[3 * v + 1] = p.sky; m.col[3 * v + 2] = p.half / size; m.rough[v] = p.roll; m.ao[v] = min(1, (p.up - p.base) / p.half / 3); m.thick[v] = p.dense; m.kind[4 * v] = c; m.kind[4 * v + 1] = Math.round(255 * p.flat); } const o = 4 * i; m.idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); });
   m.idx = Uint32Array.from(m.idx); return { mesh: m, size: size / unit, puffs: L.length, banks: sky().length };
 }

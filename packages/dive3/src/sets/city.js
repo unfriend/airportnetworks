@@ -13,13 +13,28 @@ float cityLift(inout vec3 p) {
   return distance((uCI * (modelMatrix * vec4(p, 1.0))).xyz, uSeat) * exp2(3.3219281 * uZ) / 2856.0;   // (metres a pixel of the headset)
 }
 `;
+// The light the land stands in (globe.js), as the painted ground has it: the land's own at the rim (own 1), and by uFar for all of it while the town is a patch in
+// that land (the paint is that much paler than the land's picture, PALE_BY in models/city.mjs); so: how much is left to the mood's lights. Gives the way to the eye and how much of the look gets through the air. citySun: the sun on that ground
+const CITY_LAND = EARTH.WATER + CITY_LIFT + `varying highp vec3 vAir, vHaze; uniform highp vec4 uGr; uniform highp vec3 uDusk; uniform highp float uFar;
+vec4 cityLand(vec3 p, float own, out float so) {
+  mat3 B = mat3(uCI) * mat3(modelMatrix); vec3 n = vec3(0.0, 1.0, 0.0), V = normalize(((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / dot(B[0], B[0]) - p);
+  ${EARTH.LIGHT} ${EARTH.LAID} float r = max(own, uFar); vAir = mix(uDusk, (0.25 * lSun + lAmb) * vec3(0.44, 0.45, 0.48), r); vHaze = lOver * r; so = 1.0 - r; return vec4(V, o);
+}
+float citySun() { return 7.14 * (max(uKey.y / length(uKey.xz), 0.30) + 0.75) + 3.70; }
+`;
 const CITY_LAMPS = CITY_LIFT + 'void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { cityLift(p); }';
-const CITY_MOVE = CITY_LIFT + `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+// Houses of a few pixels: they wear the painted ground's own picture of them (vWorn.x: how much), in its light, so they rise out of it and sink into it
+// unseen and glitter no more than it does
+const CITY_MOVE = CITY_LAND + `varying highp vec3 vWorn; uniform highp float uWear;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = cityLift(p), k = vKind.x, dark = 1.0 - vBake.x; vec2 m = p.xz * 15000.0;
   vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) - vBake.y * 2.75 + 0.75) + 0.5;
-  if (k < 2.5) {   // (houses of a few pixels go towards their mean, or they glitter as they grow; far: the same for the picture's own pixels, a small window)
+  vWorn = vec3(0.0, 0.0, citySun());
+  {   // (far: the same for the picture's own pixels, a small window)
     float far = smoothstep(5.0, 18.0, w * 2856.0 * length(modelMatrix[0].xyz) / (uPx * projectionMatrix[1][1]));
-    vCol.rgb = mix(vCol.rgb, vec3(0.17, 0.13, 0.105), max(0.34 * smoothstep(1.5, 6.0, w), 0.88 * far)); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.7 * far));
+    vWorn.x = max(smoothstep(2.5, 6.5, w), far) * step(0.5, uWear) * (k > 4.5 ? smoothstep(0.88, 0.97, uFar) : 1.0);   // (woods for a shorter while: they go on into the park's)
+    n = normalize(mix(n, vec3(0.0, 1.0, 0.0), vWorn.x));
+    if (vWorn.x > 0.0) cityLand(p, smoothstep(3600.0, 5400.0, length(m)), vWorn.y); else { vAir = vec3(0.0); vHaze = vec3(0.0); }
   }
   if (k < 0.5 || k > 3.5 && k < 4.5) {
     vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
@@ -32,7 +47,7 @@ const CITY_MOVE = CITY_LIFT + `void d3Move(inout vec3 p, inout vec3 n, inout vec
     vBake.y = k > 2.5 && k < 3.5 ? vKind.y * (2.4 + 3.6 * exp2(-p.y * 330.0)) : k > 4.5 ? 0.0 : k > 1.5 ? dark * 0.6 : dark * 2.0;
   }
 }`;
-const CITY_BODY = `uniform sampler2D uPic; uniform vec3 uLit, uDusk;
+const CITY_BODY = `varying highp vec3 vAir, vHaze, vWorn; uniform sampler2D uPic, uTown; uniform vec3 uLit, uDusk; uniform highp float uWear;
 void d3Body(inout Surf s, vec3 L) {
   s.sun = clamp(vKind.z, 0.0, 1.0);
   if (vKind.x > 1.5) s.alb *= 2.6 * texture2D(uPic, vUv).rgb;
@@ -47,25 +62,28 @@ void d3Body(inout Surf s, vec3 L) {
     }
   }
   s.glow += s.alb * uDusk;
+  if (uWear > 0.5) {
+    vec4 c = texture2D(uTown, L.xz * 1.27119 + 0.5); float shade = clamp(3.0 * c.a - 1.25, 0.0, 1.0), k = vWorn.x;   // (15000 m over the picture's 11800)
+    s.sun = mix(s.sun, 1.5 * clamp(vWorn.z - 22.8 * c.a, 0.0, 1.0), k); s.ao = mix(s.ao, 1.0 - 0.25 * shade, k); s.alb = mix(s.alb, c.rgb * vWorn.y, k);
+    s.glow = mix(s.glow, uLit * (max(c.r - 0.24, 0.0) * (1.2 + 2.2 * shade)) + c.rgb * vAir + vHaze, k);
+  }
 }
 `;
 // The ground: the painted picture; its alpha: under .08 water (0 its middle), from .14 on the tangent of the horizon towards the sun. The street lamps
 // shine where it is pale, most in the shade: the roads. A corner: vKind.z the sun before the picture's tangent is taken off, vBake.y how strong the
 // noise is, vBake.z how much softer the picture is read
-const CITY_GMOVE = EARTH.WATER + CITY_LIFT + `varying highp vec3 vAir, vWater; uniform highp vec3 uRim, uDusk; uniform highp vec4 uOut; uniform float uFar;
+const CITY_GMOVE = CITY_LAND + `varying highp vec3 vWater; uniform highp vec4 uOut;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  float w = cityLift(p); vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) + 0.75) + 3.70; vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.8 * smoothstep(1.0, 3.0, w);
-  float r = max(vCol.r, uFar); vAir = mix(uDusk, uRim * mix(vec3(0.62, 0.57, 0.55), vec3(1.0), vCol.r), r); vBake.x = 1.0 - r;
+  float w = cityLift(p); vKind.z = citySun(); vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.8 * smoothstep(1.0, 3.0, w);
   { float o = clamp(uOut.x - uOut.y * dot(p.xz, p.xz) + uOut.z * (sin(19.0 * p.x + 5.0 * p.z) + sin(23.0 * p.z - 7.0 * p.x)), 0.0, 1.0); vBake.w = o * o * (3.0 - 2.0 * o) * uOut.w; }
   // (the water is the region's river and the sea's, d3Water in globe.js: one river)
-  mat3 B = mat3(uCI) * mat3(modelMatrix); vec3 e = ((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / dot(B[0], B[0]), V = normalize(e - p);
-  float air = (1.0 - exp2(-0.10 / (max(V.y, 0.0) + 0.055))) * uEs.w; vWater = d3Water(V, vec3(0.0, 1.0, 0.0), 0.022) * (1.0 - air) + uAir * air;
+  vec4 V = cityLand(p, vCol.r, vBake.x); vWater = d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 0.022) * V.w + uAir * (1.0 - V.w);
 }`;
-const CITY_GROUND = `varying highp vec3 vAir, vWater; uniform sampler2D uPic; uniform vec3 uLit;
+const CITY_GROUND = `varying highp vec3 vAir, vWater, vHaze; uniform sampler2D uPic; uniform vec3 uLit;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uPic, vUv, vBake.z), g = texture2D(uNoise, L.xz * 210.0); float wet = clamp(3.25 - 25.0 * c.a, 0.0, 1.0), shade = clamp(3.0 * c.a - 1.25, 0.0, 1.0);
+  vec4 c = texture2D(uPic, vUv, vBake.z), g = texture2D(uNoise, L.xz * 210.0); float wet = clamp(2.9 - 12.0 * c.a, 0.0, 1.0), shade = clamp(3.0 * c.a - 1.25, 0.0, 1.0);
   c.rgb *= 1.0 + vBake.y * (g.b - 0.5); s.sun = 1.5 * clamp(vKind.z - 22.8 * c.a, 0.0, 1.0); s.ao = 1.0 - 0.25 * shade;
-  s.glow = mix(uLit * (max(c.r - 0.24, 0.0) * (1.2 + 2.2 * shade)) + c.rgb * vAir, vWater * (0.88 + 1.6 * min(c.a, 0.08) + vBake.y * (g.g - 0.5)), wet);
+  s.glow = mix(uLit * (max(c.r - 0.24, 0.0) * (1.2 + 2.2 * shade)) + c.rgb * vAir + vHaze, vWater * (0.88 + 1.6 * min(c.a, 0.08) + 0.4 * vBake.y * (g.g - 0.5)), wet);
   s.alb = c.rgb * (vBake.x * (1.0 - wet));
   d3Hz.y *= vBake.w;
 }
@@ -93,21 +111,19 @@ SETS.city = function (K) {
   const heights = function* () { const n = 96, d = new Uint8Array(4 * n * n); for (let j = 0; j < n; j++, yield) for (let i = 0; i < n; i++) { const e = ((i + .5) / n - .5) * 16500, s = ((j + .5) / n - .5) * 16500; d[4 * (j * n + i)] = Math.max(0, Math.min(255, Math.round(255 * PL.ground(e, -s) / 400))); d[4 * (j * n + i) + 3] = 255; } const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.name = 'city heights'; return t; };
   function add(name, geo, mat, o) { const m = new (o.points ? THREE.Points : THREE.Mesh)(geo, mat), f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]); m.name = name; m.position.set(-f[0] / U, (stFoot() + (o.up || 0)) / U, -f[2] / U); m.visible = false; m.renderOrder = o.order || 0; m.frustumCulled = !!o.cull; set.group.add(m); set.mats.push(mat); set.prime.push(geo); P.push(Object.assign({ name, mesh: m, mat, geo }, o)); }
   // the lamps' colour now
-  const uLit = { value: new THREE.Vector3() }, uDusk = { value: new THREE.Vector3() }, uRim = { value: new THREE.Vector3() }, uFar = { value: 0 };
+  const uLit = { value: new THREE.Vector3() }, uDusk = { value: new THREE.Vector3() }, uFar = { value: 0 }, uWear = { value: 0 };
   // how much of the painted ground is there: whole out to REGION_CITY.fade[0], nothing from fade[1] on, its edge wavy; w: how far it has come in over the land
   const FADE = REGION_CITY.fade.map(r => (r / CITY_U) ** 2), uOut = { value: new THREE.Vector4(FADE[1] / (FADE[1] - FADE[0]), 1 / (FADE[1] - FADE[0]), .13, 1) };
   // (the lamps burn on until the houses are close: the mood has let them go by then)
-  function light(Z) { EARTH.light(Z); const u = D3.u, l = Math.max(u.uLamps.value, .8 * sm(2.7, 3.2, Z)), k = u.uKey.value; uLit.value.set(l, .56 * l, .24 * l);
-    // (uDusk: the light of the whole evening sky that the mood's two fills leave out of the streets. uRim: the region's own light on level land, EARTH in globe.js,
-    // for our ground's rim, and by uFar for all of it while the town is a patch in that land)
-    uFar.value = sm(3.6, 4.15, Z);
+  function light(Z) { EARTH.light(Z); const u = D3.u, l = Math.max(u.uLamps.value, .8 * sm(2.7, 3.2, Z)); uLit.value.set(l, .56 * l, .24 * l);
+    // (uDusk: the light of the whole evening sky that the mood's two fills leave out of the streets)
+    uFar.value = sm(3.2, 4.15, Z); uWear.value = Z > 2.4 ? 1 : 0;
     uOut.value.w = Math.min(1, Math.max(0, (HAND - Z) / REGION_CITY.slow));
-    const c = u.uKeyC.value, h = .8 + .5 * sm(3.5, 4.1, Z); uDusk.value.set((.06 * c.x + .11) * h, (.06 * c.y + .095) * h, (.06 * c.z + .06) * h); const E = EARTH.shared();
-    const y = Math.max(k.y, 0), low = 1 / (y + .05) - E.uEs.value.x, g = 4 * .22 * E.uGr.value.z * (y + .04) / (y + .30), S = E.uSun.value, A = E.uAmb.value, V = E.uAir.value, v = (i, k) => (S[i] * g + .6 * V[i]) * 2 ** (-k * low) + 1.03 * A[i]; uRim.value.set(.77 * v('x', .06), .78 * v('y', .13), .82 * v('z', .26)); }
+    const c = u.uKeyC.value, h = .8 + .5 * sm(3.5, 4.1, Z); uDusk.value.set((.06 * c.x + .11) * h, (.06 * c.y + .095) * h, (.06 * c.z + .06) * h); }
   // how much of an eye a disc of r metres fills that is seen from where you sit
   // (the shares below are of what is seen: the ground is drawn after the houses that stand on it)
   const disc = (r, Z) => Math.min(1, .063 * Math.pow(2 * r / Math.pow(10, Z), 2));
-  const solid = (geo, ground, dirt = [.20, .165, .135]) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uRim, uFar, uOut }, ground ? EARTH.some('uSun', 'uAmb', 'uAir', 'uEs') : null, { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }) });
+  const solid = (geo, ground, dirt = [.20, .165, .135]) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uFar, uOut }, EARTH.some('uSun', 'uAmb', 'uAir', 'uEs', 'uGr'), ground ? null : { uWear, uTown: { value: FORMS.tex('C1') } }, { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }) });
   // (the ground goes over the land it lies on: a blend, its depth kept)
   const laid = (geo, pic) => { const m = EARTH.over(solid(geo, pic)); m.depthWrite = true; lay.push(m); return m; }, lay = [];
   const born = Z => sm(UP[0], UP[1], Z), here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > p.to - (p.melt ? D3.meltW(Z) : 0), count = (p, Z) => (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count);

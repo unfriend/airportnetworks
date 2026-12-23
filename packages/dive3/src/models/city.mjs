@@ -1,13 +1,12 @@
 // Vienna at evening (S2): the closed blocks with their courts, the landmarks, the bridges, the trees along the streets, the ground's two
 // pictures and the street lamps. Metres about the spot: x east, y up, z south. The plan is the real one, simplified (city-plan.mjs;
 // CC BY 4.0, src/notes/S2.md); houses, heights, colours, windows and lights are made by rule.
-//   node tools/forms/run.mjs packages/dive3/src/models/city.mjs --src <the folder city-plan.mjs wrote city-c1.rgb and city-c2.rgb to>
+//   node tools/forms/run.mjs packages/dive3/src/models/city.mjs --src <the folder with city-c1.rgb, city-c2.rgb (city-plan.mjs) and city-land.rgb (city-rim.mjs)>
 import { lin, rng, clamp, mix, smooth, mix3, noise3, fbm, toLin, toSrgb } from '../../../../tools/forms/math.mjs';
 import { bounds, mesh } from '../../../../tools/forms/mesh.mjs';
 import { BUILT, LAND, ROADS, SPANS } from './city-plan-data.mjs';
 import { MAPS } from './city-plan.mjs';
 import { PL, inPark, parkEdge, RINGROAD, KAI, ours } from './city-place.mjs';
-import { RIM as RIMS } from './city-rim.mjs';
 import { Bag, block, rows, parcels, area, middle, inside, less, V, len, lerp, STONE, ROOF, LEAF, FLAT } from './city-kit.mjs';
 import { MARKS, DANUBE, bridge, lay, church } from './city-marks.mjs';
 import { Heights, shade, HALF } from './city-light.mjs';
@@ -84,7 +83,7 @@ const add1 = (m, v) => { const n = m.pos.length / 3; for (const k in m) if (Arra
 const whole = (m, at) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; m.pos.forEach((v, i) => { lo[i % 3] = min(lo[i % 3], v); hi[i % 3] = max(hi[i % 3], v); }); const q = [at, .25, at], a = lo.map((v, k) => floor(v / q[k]) * q[k]); return [a, a.map((v, k) => v + 65535 * q[k] / 2 ** floor(Math.log2(65535 * q[k] / (hi[k] - v))))]; };
 const fanned = m => { let t = 0; for (let i = 0; i < m.pos.length / 3 - 2; i += m.kind[4 * i + 2]) t += m.kind[4 * i + 2] - 2; return t; };
 // a photograph out of the plan's folder, linear, read at metres
-const photo = (F, name) => { const [half, k] = MAPS[name], d = F.src(`city-${name.toLowerCase()}.rgb`), T = Float32Array.from({ length: 256 }, (_, i) => toLin(i / 255)); return (e, n) => { const x = clamp((e + half) / (2 * half) * k - .5, 0, k - 1.01), y = clamp((half - n) / (2 * half) * k - .5, 0, k - 1.01), i = x | 0, j = y | 0, u = x - i, v = y - j, o = 3 * (j * k + i), q = o + 3 * k; return [0, 1, 2].map(c => (T[d[o + c]] * (1 - u) + T[d[o + 3 + c]] * u) * (1 - v) + (T[d[q + c]] * (1 - u) + T[d[q + 3 + c]] * u) * v); }; };
+const photo = (F, name, file = name.toLowerCase()) => { const [half, k] = MAPS[name], d = F.src(`city-${file}.rgb`), T = Float32Array.from({ length: 256 }, (_, i) => toLin(i / 255)); return (e, n) => { const x = clamp((e + half) / (2 * half) * k - .5, 0, k - 1.01), y = clamp((half - n) / (2 * half) * k - .5, 0, k - 1.01), i = x | 0, j = y | 0, u = x - i, v = y - j, o = 3 * (j * k + i), q = o + 3 * k; return [0, 1, 2].map(c => (T[d[o + c]] * (1 - u) + T[d[o + 3 + c]] * u) * (1 - v) + (T[d[q + c]] * (1 - u) + T[d[q + 3 + c]] * u) * v); }; };
 // which kind of land lies where, on a grid of 2.5 m: the letters of LAND, B under a block, 0 elsewhere
 const MASK = 2.5, MN = round(2 * HALF / MASK);
 function landmask(P) { const M = new Uint8Array(MN * MN), fill = (Q, c) => { const ys = Q.map(p => (p[1] + HALF) / MASK), y0 = max(0, floor(min(...ys))), y1 = min(MN - 1, floor(max(...ys))); for (let y = y0; y <= y1; y++) { const t = y + .5, X = []; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) if ((ys[i] > t) !== (ys[j] > t)) X.push((Q[i][0] + (t - ys[i]) / (ys[j] - ys[i]) * (Q[j][0] - Q[i][0]) + HALF) / MASK); X.sort((a, b) => a - b); for (let i = 0; i + 1 < X.length; i += 2) for (let x = max(0, Math.ceil(X[i] - .5)); x <= min(MN - 1, X[i + 1] - .5); x++) M[y * MN + x] = c; } }; for (const l of P.land) fill(l.P, l.k.charCodeAt(0)); for (const b of P.built) if ('DCM'.includes(b.k)) fill(b.P, 66); 
@@ -109,7 +108,7 @@ function ringband(B) {
 }
 
 export function everything(F) {
-  const P = plan(), M = marks(P), r = rng(77); P.built = P.built.filter(b => !b.gone); const land = landmask(P), { out, flat, count } = houses(P), pic = photo(F, 'C2'), wide = photo(F, 'C1'), at = (e, n) => (max(abs(e), abs(n)) < MAPS.C2[0] - 8 ? pic(e, n) : wide(e, n)), coarse = [];
+  const P = plan(), M = marks(P), r = rng(77); P.built = P.built.filter(b => !b.gone); const land = landmask(P), { out, flat, count } = houses(P), pic = photo(F, 'C2'), wide = photo(F, 'C1'), round = photo(F, 'C1', 'land'), at = (e, n) => (max(abs(e), abs(n)) < MAPS.C2[0] - 8 ? pic(e, n) : wide(e, n)), coarse = [];
   for (const o of out) if (o.fine > 1) coarse.push({ at: o.at, B: 'DC'.includes(o.b.k) ? like(plot(o.b, 1, false, true), o.B) : o.B });
   // the trees: a row on each side all along the ring and the quay, rows along the wide streets that have green; the woods as closed crowns
   const T = new Bag(), noise = (e, n) => fbm(NOISE, e / 60, n / 60, 3, 3), clear = (e, n) => !M.some(m => m.name !== 'bridge' && hypot(m.at[0] - e, m.at[1] - n) < 45), roads = new Set(); for (const R of P.roads) walk(R.L, 5, q => roads.add(floor(q[0] / 14) * 4096 + floor(q[1] / 14)));
@@ -123,7 +122,7 @@ export function everything(F) {
   const meshes = {}, put = (n, L, at, fans) => { if (L.length) meshes[n] = made(join(L), at, fans); };
   pieces(out.filter(o => o.fine > 1), 18000).forEach((L, i) => put('city.near' + i, L, .25, true)); put('city.mid', out.filter(o => o.fine < 2 && !o.far), 1, true); put('city.outer', out.filter(o => o.far), 1, true); put('city.coarse', coarse, 1, true); put('city.marks', [...M, { B: Q }, { B: wood }, { B: T }], .25);
   if (process.env.CITY_SAY) console.log(JSON.stringify(count), 'trees', T.tris, 'wood', wood.tris, 'quays', Q.tris, '|', Object.entries(meshes).map(([k, m]) => k + ' ' + (m.idx.length > 3 ? m.idx.length / 3 : fanned(m))).join(', ')); Object.assign(meshes, grounds()); meshes['city.lamps'] = lamps(P, land, H, M);
-  return { P, M, H, land, at, meshes, noise, tops: [...out.map(o => o.B), ...flat, wood, T] };
+  return { P, M, H, land, at, round, meshes, noise, tops: [...out.map(o => o.B), ...flat, wood, T] };
 }
 const NOISE = noise3(41), GREEN = [.040, .074, .034], BAL = [1.07, .98, 1.0], C2 = [-650, -350, 2400];   // (C2: the middle of the near picture and its half)
 // how much of a place is covered by crowns: the land's own word for it, and where the picture shows dark green
@@ -180,8 +179,7 @@ function lamps(P, land, H, M) {
 // fields), the roads, and on top every roof there is, seen from above in the evening light, those too that have no body. Alpha: 0 to .08 water (0 its
 // middle), from .14 the tangent of the horizon towards the sun
 const TONE = { wood: '#39442a', '': '#857e6c', B: '#6f695e', f: '#3d4b33', p: '#586845', g: '#4d5f3f', m: '#807f5a', a: '#636d4c', s: '#6d7652', r: '#6b665a' };
-const greens = c => [.026 + .66 * c[0], .040 + .72 * c[1], .020 + .60 * c[2]], RIMC = RIMS.map(l => Array.from({ length: 256 }, (_, i) => [0, 2, 4].map(q => toLin(parseInt(l.slice(6 * i + q, 6 * i + q + 2), 16) / 255))));
-const rimAt = (e, n) => { const y = clamp(Math.log(max(1, hypot(e, n)) / 2300) / Math.log(6600 / 2300)) * 12.999, x = ((Math.atan2(e, n) / (2 * PI)) % 1 + 1) % 1 * 256, i = floor(x) % 256, k = (i + 1) % 256, j = floor(y), u = x - floor(x), v = y - j; return [0, 1, 2].map(c => mix(mix(RIMC[j][i][c], RIMC[j][k][c], u), mix(RIMC[j + 1][i][c], RIMC[j + 1][k][c], u), v)); };
+const greens = c => [.026 + .66 * c[0], .040 + .72 * c[1], .020 + .60 * c[2]];
 function picture(S, [ce, cn, half], k, up) {
   const N = k * up, cell = 2 * half / N, col = new Float32Array(3 * N * N), top = new Float32Array(N * N), tone = Object.fromEntries(Object.entries(TONE).map(([q, h]) => [q, lin(h)])), X = e => (e - ce + half) / cell, Y = n => (half - n + cn) / cell;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -197,18 +195,20 @@ function picture(S, [ce, cn, half], k, up) {
   { const [x, y] = [X(CATH[0]), Y(CATH[1])], w = 84 / cell; for (let j = floor(y - w); j <= y + w; j++) for (let i = floor(x - w); i <= x + w; i++) lay(i, j, lin('#b9ab93'), clamp(w - hypot(i + .5 - x, j + .5 - y) + .5)); }
   const sun = [sin(285 * PI / 180) * .906, .423, -cos(285 * PI / 180) * .906];
   for (const B of S.tops) for (let t = 0; t < B.i.length; t += 3) { const [a, b, c] = [B.i[t], B.i[t + 1], B.i[t + 2]]; if (B.n[3 * a + 1] < .12) continue; const ax = X(B.p[3 * a]), ay = Y(-B.p[3 * a + 2]), bx = X(B.p[3 * b]), by = Y(-B.p[3 * b + 2]), cx = X(B.p[3 * c]), cy = Y(-B.p[3 * c + 2]), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (abs(d) < 1e-6) continue; const x0 = max(0, floor(min(ax, bx, cx))), x1 = min(N - 1, floor(max(ax, bx, cx))), y0 = max(0, floor(min(ay, by, cy))), y1 = min(N - 1, floor(max(ay, by, cy))); if (x0 > x1 || y0 > y1) continue;
-    const g = clamp((B.n[3 * a] * sun[0] + B.n[3 * a + 1] * sun[1] + B.n[3 * a + 2] * sun[2]) / sun[1], .1, 2) * .55 + .42; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = x + .5 - ax, v = y + .5 - ay, s = (u * (cy - ay) - (cx - ax) * v) / d, r = ((bx - ax) * v - u * (by - ay)) / d; if (s < 0 || r < 0 || s + r > 1) continue; const h = B.p[3 * a + 1] + s * (B.p[3 * b + 1] - B.p[3 * a + 1]) + r * (B.p[3 * c + 1] - B.p[3 * a + 1]), o = y * N + x; if (h + 1 <= top[o]) continue; top[o] = h + 1; for (let q = 0; q < 3; q++) col[3 * o + q] = B.c[3 * a + q] * g; } }
+    const g = clamp((B.n[3 * a] * sun[0] + B.n[3 * a + 1] * sun[1] + B.n[3 * a + 2] * sun[2]) / sun[1], .1, 2) * .55 + .42, leaf = B.k[4 * a] === LEAF, lit = leaf && [a, b, c].map(i => clamp((B.n[3 * i] * sun[0] + B.n[3 * i + 1] * sun[1] + B.n[3 * i + 2] * sun[2]) / sun[1], .1, 2) * .55 + .42); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = x + .5 - ax, v = y + .5 - ay, s = (u * (cy - ay) - (cx - ax) * v) / d, r = ((bx - ax) * v - u * (by - ay)) / d; if (s < 0 || r < 0 || s + r > 1) continue; const h = B.p[3 * a + 1] + s * (B.p[3 * b + 1] - B.p[3 * a + 1]) + r * (B.p[3 * c + 1] - B.p[3 * a + 1]), o = y * N + x; if (h + 1 <= top[o]) continue; top[o] = h + 1; if (leaf) { const [e, n] = [ce - half + (x + .5) * cell, cn + half - (y + .5) * cell], w = .95 + .5 * NOISE(e / 11, n / 11, 3) + .3 * NOISE(e / 37, n / 37, 9); for (let q = 0; q < 3; q++) col[3 * o + q] = (B.c[3 * a + q] * lit[0] * (1 - s - r) + B.c[3 * b + q] * lit[1] * s + B.c[3 * c + q] * lit[2] * r) * w; } else for (let q = 0; q < 3; q++) col[3 * o + q] = B.c[3 * a + q] * g; } }
   // how thick the houses stand within 300 m or so, 0 to 1: where the town ends its ground is the land's own, so its edge is the town's and no circle
   const G = floor(N * cell / 110), thick = new Float32Array(G * G), B3 = new Float32Array(G * G); { const q = N / G; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (top[y * N + x] > 4) thick[min(G - 1, floor(y / q)) * G + min(G - 1, floor(x / q))] += 1 / (q * q); for (let t = 0; t < 3; t++) { for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { let s = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) s += thick[clamp(y + j, 0, G - 1) * G + clamp(x + i, 0, G - 1)]; B3[y * G + x] = s / 9; } thick.set(B3); } }
   const town = (u, v) => { const x = clamp(u * G - .5, 0, G - 1.001), y = clamp(v * G - .5, 0, G - 1.001), i = floor(x), j = floor(y), a = x - i, b = y - j; return smooth(.02, .16, mix(mix(thick[j * G + i], thick[j * G + i + 1], a), mix(thick[j * G + G + i], thick[j * G + G + i + 1], a), b)); };
   const img = (u, v, x, y) => {
     const e = ce + (u - .5) * 2 * half, n = cn + (.5 - v) * 2 * half, D = hypot(e, n); let c = [0, 0, 0], h = 0, wet = 0; for (let j = 0; j < up; j++) for (let i = 0; i < up; i++) { const o = (y * up + j) * N + x * up + i; for (let q = 0; q < 3; q++) c[q] += col[3 * o + q] / up / up; h += top[o] / up / up; }
-    const s = half / k; for (const [a, b] of BANK) wet += S.land(e + a * s, n + b * s) === 'w' ? 1 / BANK.length : 0; if (wet > .5) { let m = 1; for (const q of [14, 30]) for (let i = 0; i < 6; i++) if (S.land(e + q * cos(i * PI / 3), n + q * sin(i * PI / 3)) !== 'w') m = min(m, q === 14 ? .35 : .7); return [...c, .08 * (1 - m)]; }
+    const s = half / k; for (const [a, b] of BANK) wet += S.land(e + a * s, n + b * s) === 'w' ? 1 / BANK.length : 0; let deep = 0; if (wet > 0) { let m = 1; for (const q of [14, 30]) for (let i = 0; i < 6; i++) if (S.land(e + q * cos(i * PI / 3), n + q * sin(i * PI / 3)) !== 'w') m = min(m, q === 14 ? .35 : .7); deep = .08 * (1 - m); if (wet >= 1) return [...c, deep]; }   // (a texel the bank runs through is partly water: its alpha lies between the two, so the water's edge is a line and no stair)
     let ao = 1, t = -.05; if (D < 6400 && !inPark(e, n, -60)) { if (h < 4) { ao = max(.42, S.H.sky(e, n, max(1, S.H.at(e, n) * .5), [0, 1, 0], 50)); t = S.H.horizon(e, n, 1.5, 285, 110); } else t = clamp(.35 * S.H.horizon(e, n, h + .5, 285, 50), -.3, .12); }
-    const wave = D + 700 * NOISE(e / 900, n / 900, 4) + 160 * NOISE(e / 170, n / 170, 9), rim = max(clamp(smooth(3500, 5200, wave)), .92 * smooth(2700, 4000, wave) * (1 - town(u, v)) * ('fpgw'.includes(S.land(e, n) || '-') ? 0 : 1)), z = rimAt(e, n), ph = S.at(e, n), lum = clamp((ph[0] + ph[1] + ph[2]) / .32, .3, 2.2); c = mix3(c.map(v => v * mix(1, ao, .55)), z.map(v => v * mix(.5, 1.5, clamp(lum / 2))), rim); t = mix(t, -.05, rim); return [...c.map(v => clamp(v)), .14 + .86 * clamp((t + .75) / 2.75)];
+    const wave = D + 700 * NOISE(e / 900, n / 900, 4) + 160 * NOISE(e / 170, n / 170, 9), rim = max(clamp(smooth(3500, 5200, wave)), .92 * smooth(2700, 4000, wave) * (1 - town(u, v)) * ('fpgw'.includes(S.land(e, n) || '-') ? 0 : 1)), z = S.round(e, n).map((v, i) => v / PALE_BY[i]); c = mix3(c.map(v => v * mix(1, ao, .55)), z, rim); t = mix(t, -.05, rim); { const a = .14 + .86 * clamp((t + .75) / 2.75); return [...c.map(v => clamp(v)), wet > 0 ? mix(clamp(a, .30, .42), deep, wet) : a]; }
   };
   return img;
 }
+// (how much paler the town is painted than the land's own picture is, so that one light does for both: cityLand in sets/city.js)
+const PALE_BY = [.44, .45, .48];
 const BANK = Array.from({ length: 16 }, (_, i) => [(i % 4 - 1.5) * .6, (floor(i / 4) - 1.5) * .6]);
 // crowns from above, 256 m a side and the same at both ends: rounded heads with dark between them, each its own tone, lit from the west
 function crowns(F, k = 256) {
@@ -217,7 +217,7 @@ function crowns(F, k = 256) {
 export default {
   file: 'city', unit: 'metre', sun: [0, 1, 0],
   models: {
-    'city.town': { mat: 'dry', src: ['city-c1.rgb', 'city-c2.rgb'], seen: ['closed blocks round courts, lit unevenly', 'the cathedral above everything', 'the river with its island and bridges'],
+    'city.town': { mat: 'dry', src: ['city-c1.rgb', 'city-c2.rgb', 'city-land.rgb'], seen: ['closed blocks round courts, lit unevenly', 'the cathedral above everything', 'the river with its island and bridges'],
       build(F) { const S = everything(F); return { meshes: S.meshes, maps: { C1: { col: F.image(1280, 1280, picture(S, [0, 0, MAPS.C1[0]], 1280, 2)), q: .5 }, C2: { col: F.image(1536, 1536, picture(S, C2, 1536, 2)), q: .55 }, crowns: { col: crowns(F), q: .6 } }, anchors: { 'city.marks': Object.fromEntries(MARKS.map(m => [m.name, m.at.map(round)])) } }; } },
   },
 };

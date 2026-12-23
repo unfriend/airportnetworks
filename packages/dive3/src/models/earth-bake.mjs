@@ -180,8 +180,8 @@ export function bake(dir, say = () => {}) {
     day.light[k] = ro;
   } }
   // the shadows of the small modelled clouds (earth-cloud.mjs), each puff's, from the height it is drawn at, thrown long and soft to the south-east
-  { const deep = new Float32Array(N), a = (SUN[0] + 180) * Math.PI / 180; for (const c of sky()) for (const p of c.puffs) { const z = p.up / Math.tan(SUN[1] * Math.PI / 180), x = p.x + z * sin(a), y = p.y + z * cos(a), r0 = hypot(x, y), q = max(p.half * .82, 1.1 * r0 * KQ); if (r0 < 9000) continue;
-    const j0 = floor(vOf(r0 - 2.2 * q) * H), j1 = floor(vOf(r0 + 2.2 * q) * H), w = floor(2.2 * q / r0 / KQ) + 1, i0 = round(atan2(x, y) / KQ); for (let j = max(0, j0); j <= min(H - 1, j1); j++) for (let i = i0 - w; i <= i0 + w; i++) { const g = (i + .5) * KQ, e = hypot(rr[j] * sin(g) - x, rr[j] * cos(g) - y) / q; deep[j * W + ((i % W) + W) % W] += .8 * p.dense * exp(-e * e) * min(1, (p.half / q) ** 2); } }
+  { const deep = new Float32Array(N), a = (SUN[0] + 180) * Math.PI / 180; for (const c of sky()) for (const p of c.puffs) { const z = p.up / Math.tan(SUN[1] * Math.PI / 180), x = p.x + z * sin(a), y = p.y + z * cos(a), r0 = hypot(x, y), w0 = p.half * .86 * (1 + .9 * p.flat), q = max(w0, 1.1 * r0 * KQ); if (r0 < 9000) continue;
+    const j0 = floor(vOf(r0 - 2.2 * q) * H), j1 = floor(vOf(r0 + 2.2 * q) * H), w = floor(2.2 * q / r0 / KQ) + 1, i0 = round(atan2(x, y) / KQ); for (let j = max(0, j0); j <= min(H - 1, j1); j++) for (let i = i0 - w; i <= i0 + w; i++) { const g = (i + .5) * KQ, e = hypot(rr[j] * sin(g) - x, rr[j] * cos(g) - y) / q; deep[j * W + ((i % W) + W) % W] += .95 * p.dense * exp(-e * e) * min(1, (w0 / q) ** 2); } }
     for (let k = 0; k < N; k++) if (deep[k] > .004) { const t = 1 - exp(-deep[k]); day.light[k] *= 1 - .72 * t; for (let c = 0; c < 3; c++) C[c][k] *= 1 - [.30, .24, .12][c] * t; } }
   tick('weather laid on');
   return { day, sea, lake, cloud: stop, H: Hh, la, lo, rr, mu, deg, S, tick };
