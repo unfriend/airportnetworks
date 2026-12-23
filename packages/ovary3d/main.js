@@ -1557,7 +1557,7 @@ vec3 c = vL.rgb * (e * e * (al * 0.42 * exp2(-q * 3.0) + (al * 1.5 + 0.03) * exp
  const m=FX.solid(set,{geo:g,map:MODELS.tex('grove','square'),rough:.1,uniforms:Object.assign({uSq,uSqC},AIR),head:'uniform vec4 uSq; uniform vec3 uSqC; varying float vEd;\n'+AIRG,move:'vEd = abs(normal.z) < 0.5 ? 1.0 : 0.0;',body:`{
 vec2 q = abs(vUv - 0.5) * 2.0; float ed = max(q.x, q.y), px = fwidth(ed) + 1e-4, inn = smoothstep(0.905 + px, 0.905 - px, ed), rim = smoothstep(0.970 - px, 0.985, ed); vec3 Rf = reflect(-V, m.n);
 
-vec3 t = texture2D(uMap, (vUv - 0.5) / 0.905 + 0.5).rgb; t *= t; t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.80); float back = 0.62 + 0.30 * exp2(-dot(q, q) * 1.1), k = uSq.y, lum = dot(t, vec3(0.25, 0.6, 0.15));
+vec3 t = texture2D(uMap, (clamp((vUv - 0.5) / 0.905 + 0.5, 0.008, 0.992) + uSq.zw) * 0.5).rgb; t *= t; t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.80); float back = 0.62 + 0.30 * exp2(-dot(q, q) * 1.1), k = uSq.y, lum = dot(t, vec3(0.25, 0.6, 0.15));
 vec3 page = mix(t * back, uSqC * (0.12 + 1.05 * lum * lum + 0.25 * lum) * (0.75 + 0.6 * exp2(-dot(q, q) * 1.4)), 0.86 * k);
 
 vec3 clear = gSky(refract(-V, m.n, 0.75)) * 0.62 + mix(vec3(0.020, 0.042, 0.046), uSqC * 0.16, k); clear += mix(vec3(0.16, 0.24, 0.24), uSqC * 0.8, k) * exp2(-abs(ed - 0.918) * 60.0) * 0.5;
@@ -1571,7 +1571,7 @@ float al = uA * uSq.x; if (uAR > 0.5) { gl_FragColor = vec4(fxFin(c) * al, al); 
  function update(S,t){
  set.group.position.set(0,-down(),BACK);
  const come=clamp(S.grove_in,0,1),beads=clamp(S.grove_beads,0,1),climb=clamp(S.grove_climb,0,1),vote=clamp(S.grove_vote,0,1),kind=clamp(Math.round(S.grove_kind),0,3),V=VOTE[kind];win(kind);
- {const q=smooth(come);sq.position.set(SQ[0]-(1-q)*1.7,SQ[1]+(1-q)*1.0+.22*Math.sin(3.1416*q)*(1-q)+.012*Math.sin(t*.8),SQ[2]+(1-q)*.75);sq.rotation.set(.02*Math.sin(t*.6)-.05-(1-q)*.5,.06*Math.sin(t*.45)+(1-q)*1.1,.012*Math.sin(t*.7)+(1-q)*.5);sq.visible=come>.002;uSq.value.set(smooth(clamp(come*2.5,0,1)),smooth(clamp((vote-.73)/.22,0,1)),0,0);uSqC.value.fromArray(kindC[kind]);}
+ {const q=smooth(come);sq.position.set(SQ[0]-(1-q)*1.7,SQ[1]+(1-q)*1.0+.22*Math.sin(3.1416*q)*(1-q)+.012*Math.sin(t*.8),SQ[2]+(1-q)*.75);sq.rotation.set(.02*Math.sin(t*.6)-.05-(1-q)*.5,.06*Math.sin(t*.45)+(1-q)*1.1,.012*Math.sin(t*.7)+(1-q)*.5);sq.visible=come>.002;uSq.value.set(smooth(clamp(come*2.5,0,1)),smooth(clamp((vote-.73)/.22,0,1)),kind%2,kind>>1);uSqC.value.fromArray(kindC[kind]);}
  {const Q=sq.position,k=uSq.value.y;put(gP,3*NT,Q.x,Q.y,Q.z-.1,.85);tint(gC,3*NT,kindC[kind],.17*k);}
  uStr.value.set(1.0*smooth(clamp(beads/.62,0,1))+(beads>0? .0001:0),1-smooth(clamp((climb-.1)/.35,0,1)),0,0);
  let pool=0;const pc=AIR.uPoolC.value;pc.set(0,0,0);
@@ -1717,11 +1717,11 @@ const PANES={
  {head:T('m.where'),chips:()=>[['in','m.in'],['egg','m.egg'],['whole','m.whole']].map(([k,w])=>({id:'look:'+k,label:T(w),on:X.look===k,act:()=>lookFrom(X.look===k?'':k)}))},
  ],
  page:()=>{
- if(X.scene==='grove')return[{sub:T('p.forest.sub'),lines:4},{chips:()=>[{id:'again',label:T('p.again'),act:()=>{voteT=performance.now();sfxAct('ping','grove','square');}},{id:'back',label:T('p.back'),act:()=>openScene('page')}]}];
+ if(X.scene==='grove')return[{sub:T('p.forest.sub'),lines:4},{chips:()=>[{id:'again',label:T('p.again'),act:()=>{voteT=performance.now();voteWas=voteK;voteK=(voteK+1)%4;sfxAct('ping','grove','square');}},{id:'back',label:T('p.back'),act:()=>openScene('page')}]}];
  const k=X.kind&&KD[X.kind],rows=[{sub:T('p.sub'),lines:3},{ctl:['page','view'],head:T('p.view')},{ctl:['page','age'],head:T('p.age')},{head:T('p.kind'),chips:()=>kindChips(KINDS5)}];
  if(k)rows.push({title:T('kn.'+k.key),col:D3.col[k.key]},{sub:T('k.'+k.key),lines:3},{stats:()=>kindStats(k)});
  const f=k&&OD.checks.f1[k.key];if(f&&f.printed!==f.computed)rows.push({note:T('p.f1.note',sc2(f.printed),sc2(f.computed)),room:30,lines:2});
- rows.push({chips:()=>[{id:'forest',label:T('p.forest'),act:()=>{voteT=performance.now();openScene('grove');}}]},{note:T('p.note'),room:40,lines:3});return rows;
+ rows.push({chips:()=>[{id:'forest',label:T('p.forest'),act:()=>{voteT=performance.now();voteWas=voteK;openScene('grove');}}]},{note:T('p.note'),room:40,lines:3});return rows;
  },
 };
 function kindStats(k){
@@ -1742,7 +1742,7 @@ function kindStats(k){
 //#use _rc pickAt bindCanvas
 //#use statsHtml
 const STEP=new Set(['page_kind','grove_kind']);
-let voteT=0;
+let voteT=0,voteK=3,voteWas=3;
 function exploreMore(tg){
  swapStep(tg);const k=X.scene,st=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);},g=X.stage;
  if(k==='organ'&&X.tab==='years'){
@@ -1752,7 +1752,7 @@ function exploreMore(tg){
  else if(k==='room'){tg.room_thin=st(2.2,2.7,g);tg.room_tear=st(2.6,3.1,g);tg.room_out=.75*st(2.9,3.5,g);}
  else if(k==='mark'){tg.mark_gold=st(3.5,4,g);tg.mark_white=st(4.1,5,g);tg.mark_diary=st(4.6,5,g);}
  else if(k==='page'&&X.kind){tg.page_kind=KINDS5.indexOf(X.kind);if(!tg.page_paint&&!tg.page_net&&!tg.page_solid)tg.page_rings=1;}
- else if(k==='grove'){const t=(performance.now()-voteT)/1000;tg.grove_in=clamp(t/4,0,1);tg.grove_climb=clamp((t-4)/5,0,1);tg.grove_vote=clamp((t-9)/3.5,0,1);}
+ else if(k==='grove'){const t=(performance.now()-voteT)/1000;const u=t-.9;tg.grove_kind=u<0?voteWas:voteK;tg.grove_in=clamp(u/2.4,0,1);tg.grove_beads=clamp((u-1.2)/3.7,0,1);tg.grove_climb=clamp((u-4.7)/5.2,0,1);tg.grove_vote=clamp((u-9.9)/3.6,0,1);}
 }
 const SWAP={on:false,a:SET_ORDER.map(k=>[k,k+'_a'])};
 function openScene(k,fly=true){

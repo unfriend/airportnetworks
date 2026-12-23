@@ -197,7 +197,7 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
     const m = FX.solid(set, { geo: g, map: MODELS.tex('grove', 'square'), rough: .1, uniforms: Object.assign({ uSq, uSqC }, AIR), head: 'uniform vec4 uSq; uniform vec3 uSqC; varying float vEd;\n' + AIRG, move: 'vEd = abs(normal.z) < 0.5 ? 1.0 : 0.0;', body: `{
   vec2 q = abs(vUv - 0.5) * 2.0; float ed = max(q.x, q.y), px = fwidth(ed) + 1e-4, inn = smoothstep(0.905 + px, 0.905 - px, ed), rim = smoothstep(0.970 - px, 0.985, ed); vec3 Rf = reflect(-V, m.n);
   // the page in it, from the middle outwards: its light, then the color of the vote over it, the drawing still to be read
-  vec3 t = texture2D(uMap, (vUv - 0.5) / 0.905 + 0.5).rgb; t *= t; t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.80); float back = 0.62 + 0.30 * exp2(-dot(q, q) * 1.1), k = uSq.y, lum = dot(t, vec3(0.25, 0.6, 0.15));
+  vec3 t = texture2D(uMap, (clamp((vUv - 0.5) / 0.905 + 0.5, 0.008, 0.992) + uSq.zw) * 0.5).rgb; t *= t; t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.80); float back = 0.62 + 0.30 * exp2(-dot(q, q) * 1.1), k = uSq.y, lum = dot(t, vec3(0.25, 0.6, 0.15));
   vec3 page = mix(t * back, uSqC * (0.12 + 1.05 * lum * lum + 0.25 * lum) * (0.75 + 0.6 * exp2(-dot(q, q) * 1.4)), 0.86 * k);
   // the glass round it: what is behind, a little darker, a line of light where the page ends, its ground edge full of light
   vec3 clear = gSky(refract(-V, m.n, 0.75)) * 0.62 + mix(vec3(0.020, 0.042, 0.046), uSqC * 0.16, k); clear += mix(vec3(0.16, 0.24, 0.24), uSqC * 0.8, k) * exp2(-abs(ed - 0.918) * 60.0) * 0.5;
@@ -215,7 +215,7 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
     set.group.position.set(0, -down(), BACK);
     const come = clamp(S.grove_in, 0, 1), beads = clamp(S.grove_beads, 0, 1), climb = clamp(S.grove_climb, 0, 1), vote = clamp(S.grove_vote, 0, 1), kind = clamp(Math.round(S.grove_kind), 0, 3), V = VOTE[kind]; win(kind);
     // the square: it floats in from high on the left and stays, swaying a very little
-    { const q = smooth(come); sq.position.set(SQ[0] - (1 - q) * 1.7, SQ[1] + (1 - q) * 1.0 + .22 * Math.sin(3.1416 * q) * (1 - q) + .012 * Math.sin(t * .8), SQ[2] + (1 - q) * .75); sq.rotation.set(.02 * Math.sin(t * .6) - .05 - (1 - q) * .5, .06 * Math.sin(t * .45) + (1 - q) * 1.1, .012 * Math.sin(t * .7) + (1 - q) * .5); sq.visible = come > .002; uSq.value.set(smooth(clamp(come * 2.5, 0, 1)), smooth(clamp((vote - .73) / .22, 0, 1)), 0, 0); uSqC.value.fromArray(kindC[kind]); }
+    { const q = smooth(come); sq.position.set(SQ[0] - (1 - q) * 1.7, SQ[1] + (1 - q) * 1.0 + .22 * Math.sin(3.1416 * q) * (1 - q) + .012 * Math.sin(t * .8), SQ[2] + (1 - q) * .75); sq.rotation.set(.02 * Math.sin(t * .6) - .05 - (1 - q) * .5, .06 * Math.sin(t * .45) + (1 - q) * 1.1, .012 * Math.sin(t * .7) + (1 - q) * .5); sq.visible = come > .002; uSq.value.set(smooth(clamp(come * 2.5, 0, 1)), smooth(clamp((vote - .73) / .22, 0, 1)), kind % 2, kind >> 1); uSqC.value.fromArray(kindC[kind]); }
     { const Q = sq.position, k = uSq.value.y; put(gP, 3 * NT, Q.x, Q.y, Q.z - .1, .85); tint(gC, 3 * NT, kindC[kind], .17 * k); }   // (and its light in the mist)
     uStr.value.set(1.0 * smooth(clamp(beads / .62, 0, 1)) + (beads > 0 ? .0001 : 0), 1 - smooth(clamp((climb - .1) / .35, 0, 1)), 0, 0);
     let pool = 0; const pc = AIR.uPoolC.value; pc.set(0, 0, 0);

@@ -1,6 +1,7 @@
 // Two pictures for the forest that votes, painted here once (run by hand, the results beside this file): the moss it stands on, and a stand-in
-// for one square of the stained page (a follicle in its tissue, drawn, no donor's slide).
-//   node packages/<key>/src/models/grove-paint.mjs [moss] [square] [tissue]
+// for one square of the stained page, one for each kind the forest may vote for (a vessel, macrophages, a corpus albicans, a growing follicle, in
+// OVARY3D_DATA.KEYS' order; drawn by rules, no donor's slide).
+//   node packages/<key>/src/models/grove-paint.mjs [moss] [square]
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { F } from './lib.mjs';
@@ -26,7 +27,7 @@ if (all || want.includes('moss')) {
   for (let i = 0; i < N * N; i++) if (H[i] < 0) { C[3 * i] = .10; C[3 * i + 1] = .15; C[3 * i + 2] = .08; }
   const px = new Uint8Array(N * N * 3); for (let i = 0; i < N * N * 3; i++) px[i] = 255 * Math.sqrt(sat(C[i] * .9 + .012)); save('grove-moss.webp', N, N, px, 66);
 }
-// ---------------------------------------------------------------- one square of the page: a growing follicle in streaming tissue, stained
+// ---------------------------------------------------------------- squares of the page, stained: first a growing follicle in streaming tissue
 if (all || want.includes('square')) {
   const N = 512, px = new Uint8Array(N * N * 3), r = rng(8), c0 = [.54, .47], R = .235, nuc = [];
   const wob = a => 1 + .05 * Math.sin(2 * a + .7) + .03 * Math.sin(3 * a + 2) + .015 * Math.sin(5 * a), dist = (x, y) => { const dx = x - c0[0], dy = (y - c0[1]) * 1.07, a = Math.atan2(dy, dx); return [Math.hypot(dx, dy) / (R * wob(a)), a]; };
@@ -46,5 +47,36 @@ if (all || want.includes('square')) {
     for (const i of cell[Math.min(31, Math.floor(v * 32))][Math.min(31, Math.floor(u * 32))]) { const n = nuc[i], dx = u - n[0], dy = v - n[1], p = (dx * n[2] + dy * n[3]) / n[4], q = (-dx * n[3] + dy * n[2]) / n[5], e = Math.sqrt(p * p + q * q * (1 + .3 * Math.max(-1.2, p))); if (e < 1.15 && Math.hypot(n[0] - egg[0], n[1] - egg[1]) > .118) { const w = soft((1.08 - e) / .22) * n[6], ch = fbm(u, v, 110, 40 + (i & 7), 2), t = [mix(.30, .46, ch), mix(.20, .33, ch), mix(.52, .66, ch)], rim = soft((e - .62) / .3) * .18; c = c.map((o, k) => mix(o, t[k] - rim * .6, w * .93)); } }
     for (let k = 0; k < 3; k++) px[3 * (y * N + x) + k] = 255 * sat(c[k]);
   }
-  save('grove-square.webp', N, N, px, 88);
+  // ---- the three others: streaming tissue round a middle of its own. o: R, its outline wob(a), nuclei(put, far) and inside(u, v, d, a, c, blot, fine) -> its color
+  const other = (seed, o) => {
+    const r = rng(seed), px = new Uint8Array(N * N * 3), nuc = [], c0 = o.c0 || [.5, .5], pol = (x, y) => { const dx = x - c0[0], dy = y - c0[1], a = Math.atan2(dy, dx); return [Math.hypot(dx, dy) / (o.R * o.wob(a)), a]; };
+    const flow = (x, y) => { const [d, a] = pol(x, y), far = 2.2 * fbm(x, y, 3, seed + 5, 3) + o.dir, k = soft((d - 1) / o.reach), t = a + Math.PI / 2; let q = far - t; q -= Math.PI * Math.round(q / Math.PI); return t + q * k; };
+    const put = (x, y, a, l, w, k, h, t) => nuc.push([x, y, Math.cos(a), Math.sin(a), l, w, k, h, t || 0]), free = (x, y, m, from = 0) => { for (let i = from; i < nuc.length; i++) if (Math.hypot(nuc[i][0] - x, nuc[i][1] - y) < m) return false; return true; };
+    for (let i = 0; i < 30000 && nuc.length < 760; i++) { const x = r() * 1.04 - .02, y = r() * 1.04 - .02, [d] = pol(x, y); if (d < o.out) continue; if (free(x, y, .0215 * (.8 + .5 * r()))) put(x, y, flow(x, y) + (r() - .5) * .5, .0125 + .008 * r(), .0032 + .0022 * r(), .62 + .38 * r(), r()); }
+    o.nuclei({ put, free, r, c0, from: nuc.length, at: (a, d) => [c0[0] + o.R * o.wob(a) * d * Math.cos(a), c0[1] + o.R * o.wob(a) * d * Math.sin(a)] });
+    const cell = Array.from({ length: 32 }, () => Array.from({ length: 32 }, () => [])); nuc.forEach((n, i) => { for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const X = Math.floor(n[0] * 32) + k, Y = Math.floor(n[1] * 32) + j; if (X >= 0 && Y >= 0 && X < 32 && Y < 32) cell[Y][X].push(i); } });
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = (x + .5) / N, v = (y + .5) / N, [d, a] = pol(u, v), fl = flow(u, v), cf = Math.cos(fl), sf = Math.sin(fl), al = u * cf + v * sf, ac = -u * sf + v * cf, fib = .6 * vn(al * 7, ac * 90, 4096, 3) + .4 * vn(al * 15, ac * 190, 4096, 4), blot = fbm(u, v, 5, seed + 11, 3), fine = fbm(u, v, 40, seed + 12, 2);
+      let c = [mix(.93, .84, fib), mix(.70, .52, fib), mix(.80, .70, fib)]; { const w = soft((fib - .66) / .12) * .5; c = c.map((e, i) => mix(e, [.985, .95, .965][i], w)); } c = c.map((e, i) => e * mix(.96, 1.05, blot) + [0, .02, .02][i] * (fine - .5));
+      c = o.inside(u, v, d, a, c, blot, fine, fib);
+      for (const i of cell[Math.min(31, Math.floor(v * 32))][Math.min(31, Math.floor(u * 32))]) { const n = nuc[i], dx = u - n[0], dy = v - n[1], p = (dx * n[2] + dy * n[3]) / n[4], q = (-dx * n[3] + dy * n[2]) / n[5], e = Math.sqrt(p * p + q * q); if (e < 1.15) { const w = soft((1.08 - e) / .22) * n[6], ch = fbm(u, v, 110, 40 + (i & 7), 2), t = n[8] ? [.80, .24 + .10 * e, .28 + .06 * e] : [mix(.30, .46, ch), mix(.20, .33, ch), mix(.52, .66, ch)], rim = soft((e - .62) / .3) * (n[8] ? -.10 : .18); c = c.map((q, k) => mix(q, t[k] - rim * .6, w * .93)); } }
+      for (let k = 0; k < 3; k++) px[3 * (y * N + x) + k] = 255 * sat(c[k]);
+    }
+    return px;
+  };
+  // a small artery cut across: red cells in its opening, a wavy pink lining, muscle laid round it
+  const vessel = other(31, { R: .30, out: 1.04, reach: .7, dir: .3, wob: a => 1 + .07 * Math.sin(2 * a + 2.1) + .02 * Math.sin(5 * a), nuclei({ put, free, r, at, from }) {
+    for (let i = 0; i < 9000; i++) { const a = r() * 6.283, d = mix(.56, .985, r()), [x, y] = at(a, d); if (free(x, y, .017, from)) put(x, y, a + Math.PI / 2 + (r() - .5) * .25, .0135 + .006 * r(), .0034 + .0012 * r(), .7 + .3 * r(), r()); }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + .1 * r(), [x, y] = at(a, .487); put(x, y, a + Math.PI / 2, .0085, .0036, .95, r()); }
+    const m = 900; for (let i = 0; i < m; i++) { const a = r() * 6.283, d = .44 * Math.sqrt(r()), [x, y] = at(a, d); if (fbm(x, y, 6, 3, 2) > .40 && free(x, y, .0135, from)) put(x, y, r() * 3, .0076, .0066 + .0008 * r(), .9, r(), 1); } },
+    inside(u, v, d, a, c, blot, fine) { const w = soft((1.03 - d) / .03); if (w > 0) { const lay = vn(a * 9 + 40, d * 46, 4096, 9), g = [.90 - .07 * lay, .52 + .10 * lay, .68 + .05 * lay]; c = c.map((e, i) => mix(e, g[i] * mix(.97, 1.04, blot), w)); } const line = .515 + .014 * Math.sin(a * 23 + 3 * Math.sin(a * 2)), q = Math.abs(d - line) / .020; if (q < 1) c = c.map((e, i) => mix(e, [.97, .70, .80][i], .85 * (1 - q * q))); if (d < line - .008) { const z = soft((line - .008 - d) / .018); c = c.map((e, i) => mix(e, [.965, .935, .95][i] - .01 * fine, z)); } return c; } });
+  // macrophages: a crowd of plump, foamy cells with brown grains in them, each with one small round nucleus out of its middle
+  const crowd = []; { const r = rng(77); for (let i = 0; i < 40000 && crowd.length < 210; i++) { const a = r() * 6.283, d = .985 * Math.sqrt(r()), R = .33 * (1 + .16 * Math.sin(2 * a + .4) + .08 * Math.sin(3 * a + 1.2)), x = .5 + R * d * Math.cos(a), y = .5 + R * d * Math.sin(a); if (crowd.every(q => Math.hypot(q[0] - x, q[1] - y) > .034)) crowd.push([x, y, r(), r()]); } }
+  const macro = other(47, { R: .33, out: 1.05, reach: .5, dir: 1.4, wob: a => 1 + .16 * Math.sin(2 * a + .4) + .08 * Math.sin(3 * a + 1.2), nuclei({ put, r }) { for (const [x, y, p, q] of crowd) put(x + .009 * Math.cos(p * 6.3), y + .009 * Math.sin(p * 6.3), q * 3, .0072 + .0012 * q, .0060, .9, q); },
+    inside(u, v, d, a, c, blot, fine) { if (d > 1.12) return c; let b = 9, b2 = 9, k = 0; crowd.forEach((q, i) => { const e = Math.hypot(q[0] - u, q[1] - v) + .004 * (fine - .5); if (e < b) { b2 = b; b = e; k = i; } else if (e < b2) b2 = e; }); const w = soft((1.06 - d) / .05) * soft((.030 - b) / .004), foam = fbm(u, v, 90, 71, 2), edge = soft((b2 - b) / .0045), gr = soft((fbm(u, v, 150, 73 + (k & 3), 2) - .60) / .08) * soft((crowd[k][2] - .25) / .4); let g = [.93 + .06 * (foam - .5), .81 + .10 * (foam - .5), .74 + .10 * (foam - .5)]; g = g.map((e, i) => mix(e, [.60, .38, .22][i], .75 * gr)); g = g.map((e, i) => mix([.80, .55, .62][i], e, edge)); return c.map((e, i) => mix(e, g[i], w)); } });
+  // a corpus albicans: a pale, glassy body of lobes, hardly a nucleus in it, fine wavy lines, a scalloped edge
+  const alb = other(59, { R: .355, out: 1.02, reach: .55, dir: 2.3, wob: a => 1 + .06 * Math.sin(2 * a + 1) + .055 * Math.abs(Math.sin(a * 4.5 + .6 * Math.sin(a * 2))) + .025 * Math.abs(Math.sin(a * 9 + 1)), nuclei({ put, free, r, at, from }) { for (let i = 0; i < 400; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * .95, [x, y] = at(a, d); if (free(x, y, .064, from)) put(x, y, r() * 3.1, .0085 + .003 * r(), .0024, .55, r()); } },
+    inside(u, v, d, a, c, blot, fine) { const w = soft((1.0 - d) / .018); if (w <= 0) return c; const m = fbm(u, v, 5, 81, 3), wave = .5 + .5 * Math.sin((u * Math.cos(5 * m) + v * Math.sin(5 * m)) * 150 + 9 * fbm(u, v, 9, 83, 2)), lobe = Math.abs(fbm(u, v, 7, 85, 2) - .5), cleft = 1 - soft(lobe / .018); let g = [.955 - .010 * wave, .79 - .022 * wave + .09 * (m - .5), .855 - .014 * wave + .03 * (m - .5)]; g = g.map((e, i) => mix(e, [.90, .66, .77][i], .45 * cleft)); return c.map((e, i) => mix(e, g[i], w)); } });
+  const A = new Uint8Array(4 * N * N * 3); [vessel, macro, alb, px].forEach((t, i) => { for (let y = 0; y < N; y++) A.set(t.subarray(3 * y * N, 3 * (y + 1) * N), 3 * ((Math.floor(i / 2) * N + y) * 2 * N + (i % 2) * N)); });
+  save('grove-square.webp', 2 * N, 2 * N, A, 72);
 }
