@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "about": "The story's chapters and timed changes as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs micro3d).",
+  "chapters": [
+    {"key": "title", "name": "The city", "a": 0.0, "b": 8.6}
+  ],
+  "start": {},
+  "narration": {"sync": [[0, 0], [8.6, 8.6]], "ends": {}},
+  "ev": [
+    {"t": 0, "on": "camera", "what": "cam", "set": "wall", "view": "fly", "spin": -26},
+    {"t": 0.4, "on": "wall", "what": "show", "dur": 2.0},
+    {"t": 0.5, "on": "panel", "what": "line", "line": "title.h"},
+    {"t": 2.0, "on": "panel", "what": "line", "line": "title.a"},
+    {"t": 4.81, "on": "panel", "what": "line", "line": "title.b"},
+    {"t": 4.81, "on": "camera", "what": "cam", "set": "wall", "view": "fly", "spin": -21.2, "ease": "spin"},
+    {"t": 8.55, "on": "camera", "what": "cam", "set": "wall", "view": "default", "spin": -24}
+  ]
+}
