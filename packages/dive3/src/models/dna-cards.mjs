@@ -25,6 +25,11 @@ export function cordPicture(F) {
     }
     sum[o] = n ? 0.5 + 0.5 * s[0] / n : 0.5; sum[o + 1] = n ? 0.5 + 0.5 * s[1] / n : 0.5; sum[o + 2] = n ? s[2] / n : -1; sum[o + 3] = n / (S * S);
   }
+  // (a pinhole between two letters is closed with what stands to its left and right, or the room would show through it once a turn)
+  for (let y = 0; y < h; y++) {
+    const on = [...Array(w).keys()].filter(x => sum[4 * (y * w + x) + 3] > 0.95);
+    for (let k = 1; k < on.length; k++) for (let x = on[k - 1] + 1; x < on[k]; x++) { const t = (x - on[k - 1]) / (on[k] - on[k - 1]); for (let c = 0; c < 4; c++) sum[4 * (y * w + x) + c] = (1 - t) * sum[4 * (y * w + on[k - 1]) + c] + t * sum[4 * (y * w + on[k]) + c]; }
+  }
   return { col: spread(F, sum, w, h), q: 0.92 };
 }
 // ---- the bead as a picture from every side ----------------------------------------------------------------------------------------

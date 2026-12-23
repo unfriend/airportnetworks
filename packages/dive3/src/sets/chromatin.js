@@ -77,6 +77,7 @@ const DNA_GO = 'dnaFill(s); d3Hz.x = vAir.x;', DNA_GONE = `d3Hz = vec2(vAir.x, 1
   if (vAir.y < 0.5) discard;
 #endif
 `;   // (D3_SOFT: a base that takes an edge as a share of the pixel, d3Cov; soft: true asks for it)
+const DNA_WENT = DNA_GONE.replace('vAir.y < 0.5', 'vAir.y < 0.2 + 0.6 * b.z');   // (a thing that wears a picture: without soft edges its hollows go first, its strands last, not all of it at once)
 // On a page the view has turned by 111 to 126 degrees when the DNA comes: the bare stretch would lie end on. So on a page the whole
 // scene stands turned back by one fixed angle about the focus, and the stretch lies across the picture as it does round you
 const DNA_YAW = 8 * -15.2, dnaYaw = () => (DIVE.xr ? 0 : DNA_YAW);   // degrees; diveAz(-7.9) turned back
@@ -209,7 +210,7 @@ void d3Body(inout Surf s, vec3 L) { vec4 b = mix(texture2D(uBead, vAB.xy, 0.5), 
 #else
   if (b.a < 0.5) discard;
 #endif
-  ${DNA_WORN} ${DNA_GONE} }`;
+  ${DNA_WORN} ${DNA_WENT} }`;
 const dnaCards = (name, items, at, thin) => { const g = thin ? dnaFlat([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], [0, 1, 2, 1, 3, 2]) : dnaFlat([[1, 0], [.5, .8]].flatMap(([a, z]) => [-a, -a, z, a, -a, z, a, a, z, -a, a, z]), [0, 1, 4, 1, 5, 4, 1, 2, 5, 2, 6, 5, 2, 3, 6, 3, 7, 6, 3, 0, 7, 0, 4, 7, 4, 5, 6, 4, 6, 7]); return dnaRuns(name, g, items, at, q => dnaMat(q, 'dry', DNA_CARDV, DNA_CARDF, { uBead: dnaTex('dna.bead', 0, 0) }, ['D3_GROWN'], { soft: true }), 1); };
 // the beads of some crowds as numbers: place, size, turn; their middle; the turn of the pictures' frame (dna.frame: the middle, the front, the side, the axis);
 // and from which Z to which each is what: card, near (its thread as a band round its body), and which of the body's levels. Kept for the clusters further out
@@ -267,7 +268,7 @@ void d3Body(inout Surf s, vec3 L) {
 #else
   if (b.a < 0.5) discard;
 #endif
-  ${DNA_WORN} ${DNA_GONE}
+  ${DNA_WORN} ${DNA_WENT}
 }`;
 // Round a bead: one band the whole way, a plain screw (dna.round, models/dna-bead.mjs, RING). Seen from the side its rounds fold back on themselves at both
 // edges of the bead: the rows are laid close where it turns in the picture (ringOut), and the inner edge goes no further in than the turn is wide, so that the
