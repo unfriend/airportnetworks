@@ -22,7 +22,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float cw = cos(a.w), sw = sin(a.w); vec2 g = vec2(cw * p.x - sw * p.y, sw * p.x + cw * p.y) * on, m = vec2(cw * n.x - sw * n.y, sw * n.x + cw * n.y); p = a.xyz + N * g.x + B * g.y; n = N * m.x + B * m.y + T * n.z;
   helixCarved(p, n); dnaAir(p); dnaPull(p);
 }`;
-const HELIX_BODY = `varying vec3 vAir; void d3Body(inout Surf s, vec3 L) { ${DNA_GO} }`;
+const HELIX_BODY = `varying vec3 vAir; ${DNA_FILL} void d3Body(inout Surf s, vec3 L) { ${DNA_GO} }`;
 SETS.helix = function (K) {
   const wide = Z => dnaPx([0, 0, 0], 2.2, Z), rows = () => {
     const A = FORMS.anchor('dna.way'), n = A.length / 8, d = new Float32Array(12 * n), at = (i, k) => A[8 * Math.min(n - 1, Math.max(0, i)) + k], end = i => { for (let j = 1; j < n; j++) for (const k of [i - j, i + j]) if (k >= 0 && k < n && at(k, 7) > 3) return k; return 0; };
@@ -30,10 +30,10 @@ SETS.helix = function (K) {
     const t = new THREE.DataTexture(d, n, 3, THREE.RGBAFormat, THREE.FloatType); t.name = 'dna.way'; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
   };
   return dnaSet(K, 'helix', {
-    parts: () => [() => {
+    parts: () => [function* () {
       const U = { uWay: { value: rows() }, uWayN: { value: FORMS.anchor('dna.way').length / 8 }, uLetter: { value: new THREE.Matrix4().fromArray(HELIX_LETTERS.flatMap(h => [...D3.lin(h), 1])) } }, P = FORMS.stats('dna.turn').px;
       // (a stretch's pieces come together, as the links' own pieces there go: dnaCarved)
-      const W = FORMS.crowd('dna.turns').pos, c = dnaCrowd('dna.turns', { size: 2.2, r: 4, order: 0, all: true, may: (i, l) => l || W[4 * i + 3] < 100, from: (i, l, p) => (l === P.length - 1 ? dnaCarved(W[4 * i + 3] < 100) : dnaFrom(p, 2.2, P[l])), mat: (l, geo) => dnaMat(geo, 'gloss', HELIX_MOVE, HELIX_BODY, U) });
+      const W = FORMS.crowd('dna.turns').pos, kind = s => (s < 100 ? 1 : s < PL.dna.reader.middle ? 2 : s < 535 ? 4 : 5), c = yield* dnaCrowd('dna.turns', { size: 2.2, r: 4, order: 0, all: true, may: (i, l) => l || W[4 * i + 3] < 100, from: (i, l, p) => (l === P.length - 1 ? dnaCarved(kind(W[4 * i + 3])) : dnaFrom(p, 2.2, P[l])), mat: (l, geo) => dnaMat(geo, 'gloss', HELIX_MOVE, HELIX_BODY, U) });
       return c;
     }],
     models: (Z, P) => { const px = wide(Z), Q = P[0].P; return [{ name: 'dna.turn', px, level: dnaLevel(px, Q, Q[Q.length - 1]), levels: Q.map((q, l) => ({ px: q, tris: FORMS.geo('dna.turn', l).userData.tris })), here: px >= Q[Q.length - 1] }]; },

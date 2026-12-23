@@ -6,7 +6,7 @@ import { TAU, add, sub, mul, mad, dot, len, norm, clamp } from '../../../../tool
 import { RISE, D, WAY, SEND, thread, phase, W, letter } from './dna-way.mjs';
 import { ribbon, slab, rowsOf, straight } from './dna-carve.mjs';
 
-export const PIECE = 21, FROM = -126, WAY0 = -130, WAYS = SEND + 6 - WAY0;
+export const PIECE = 21, FROM = -126, WAY0 = -130;
 // the stretches laid in pieces: the bare one, and the gene's own way from the spool to the reader and on (the spools and the reader bring their own)
 export const DRAWN = [D.bare, [D.spools[0].s0 + 138, WAY.IN - 1], [WAY.OUT + 1, SEND]];
 const at = straight(0), way = j => [-Math.sin(W * j), Math.cos(W * j), 0];
@@ -44,7 +44,13 @@ export function turns(F) {
 // where the pieces stand (their middles) with the letter each begins at, and the thread's way letter by letter, seven numbers each: its
 // place, the direction the turn is counted from, how far the wide groove is turned from a straight piece's; and which letter (0 A, 1 T, 2 G,
 // 3 C; 4 more where a piece is drawn)
+// tail: { n, at(j) }: the thread on the left spool's other side, up to the next bead; its letters are counted on from TAIL0, a whole
+// number of pieces from the first
+const TAIL0 = FROM + PIECE * Math.ceil((SEND + 10 - FROM) / PIECE);
 const drawn = s => DRAWN.some(([a, b]) => s >= a - 0.5 && s <= b + 0.5);
-export const stand = () => { const o = []; for (let s = FROM; s < SEND; s += PIECE) if ([...Array(PIECE)].some((_, j) => drawn(s + j))) o.push({ p: thread(s + PIECE / 2).p, s }); return o; };
-export const wayNumbers = () => { const o = [], r = (v, n) => +v.toFixed(n); for (let k = 0; k < WAYS; k++) { const s = WAY0 + k, f = thread(s); o.push(...f.p.map(v => r(v, 3)), ...f.N.map(v => r(v, 4)), r(phase(s) - W * (s - FROM), 3), 'ATGC'.indexOf(letter(s)) + (drawn(s) ? 4 : 0)); } return o; };
+export const stand = tail => { const o = []; for (let s = FROM; s < SEND; s += PIECE) if ([...Array(PIECE)].some((_, j) => drawn(s + j))) o.push({ p: thread(s + PIECE / 2).p, s }); for (let j = 0; j < tail.n; j += PIECE) o.push({ p: tail.at(Math.min(tail.n, j + PIECE / 2)).p, s: TAIL0 + j }); return o; };
+export const wayNumbers = tail => {
+  const o = [], r = (v, n) => +v.toFixed(n), put = (f, w, s, on) => o.push(...f.p.map(v => r(v, 3)), ...f.N.map(v => r(v, 4)), r(w - W * (s - FROM), 3), 'ATGC'.indexOf(letter(s > SEND ? s - 640 : s)) + (on ? 4 : 0));   // (the tail's letters: borrowed from the bare stretch, they stand for any)
+  for (let k = 0; k < TAIL0 + tail.n + 4 - WAY0; k++) { const s = WAY0 + k, j = s - TAIL0; if (s <= SEND + 5) put(thread(s), phase(s), s, drawn(s)); else { const f = tail.at(clamp(j, 0, tail.n)); put(f, f.w, s, j >= 0 && j <= tail.n); } } return o;
+};
 void TAU; void sub; void mad; void norm;
