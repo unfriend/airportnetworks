@@ -45,7 +45,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 }`;
 const PARK_LEAF = `uniform sampler2D uLeaf;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uLeaf, vUv); if (c.a < s.wet) discard;
+  vec4 c = texture2D(uLeaf, vUv); float e = clamp(0.5 + (c.a - s.wet) / max(fwidth(c.a), 0.02), 0.0, 1.0); if (e <= 0.0) discard; d3Cov *= e;   // (a leaf's edge is a share of the pixel, so a crown does not glitter)
   if (vKind.x > 4.5) {
     s.sun = dot(c.rgb, vec3(s.sun, s.thin, s.ao)); s.ao = c.b; s.N = uKey; s.thin = 0.0;
     s.alb = c.a > 0.97 ? vec3(0.13, 0.10, 0.075) : s.alb * (vec3(1.23, 1.43, 1.60) + min(s.sun, 0.45) * vec3(0.95, 0.13, -1.33));
@@ -67,7 +67,7 @@ const PARK_WHEEL_MOVE = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, 
 // (the air takes half as much of it as of what else stands so far off, until the haze closes: it is the one landmark, a dark drawing on the sky)
 const PARK_WHEEL = 'void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x * 0.42, 1.0, smoothstep(0.6, 1.0, d3Hz.x)), 1.0, s.thin); s.thin = 0.0; }\n';
 // The ground: a picture of the place (its alpha: the sun that reaches it) times one of grass from above. Three of the place, each finer than the last: P0 the whole park
-// from the air, its crowns painted in; P1 the ground under the trees, 256 m to each side; P2 the lawn, 32 m. P1 melts in over P0 once the trees stand in the round and cover
+// from the air, its crowns painted in; P1 the ground under the trees, 256 m to each side; P2 the lawn, 42 m. P1 melts in over P0 once the trees stand in the round and cover
 // their own pictures (all of them are called ground: shot.mjs looks for a gap between two grounds); past 206 m the ground is P0's for good. The grass is one picture for all three
 // (park.turf, models/park-turf.mjs) read at two sizes: its colour 1.2 m wide, blade by blade; its alpha 12 m wide, the tussocks (8 g - 2: a half is 1, times what the tone of the picture
 // leaves out; the light ones yellower, the dark ones bluer). Each goes to its own mean once it is too small to see, so there is no step between them and no direction in either.
@@ -75,15 +75,15 @@ const PARK_WHEEL = 'void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x 
 // is one program. A person's shadow is a flat shape a finger over the lawn that shows the lawn itself (s.thin 1) with little of its sun (s.rough), and more of it until the people are there (uBorn)
 const PARK_LAWN = `uniform sampler2D uLawn, uTurf, uTuft; uniform vec4 uLie, uSpan;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a, w; vec4 k = texture2D(uTuft, q * 2.2);
-  w = clamp(50.0 * (0.46 * c.g - c.r) + k.a + g - 0.5, 0.0, 1.0); c.r += 0.034 * w; f = mix(f, k.rgb, w);   // (on trodden earth the turf is thin: it is redder than it is green. Clover: where the lawn has less red than any grass; at a patch's edge its tall leaves first)
-  s.alb = mix(s.alb, c.rgb, s.thin) * mix(vec3(1.0), f * (8.0 * g - 2.0) * (vec3(0.80, 0.96, 1.28) + g * vec3(0.40, 0.08, -0.56)), uLie.y * s.wet * clamp(0.75 + 9.0 * (c.g - c.r), 0.25, 1.0)); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin);
+  vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a, w, e = clamp(10.0 * c.g / c.r - 8.6, 0.0, 1.0); vec4 k = texture2D(uTuft, q * 2.2);
+  w = clamp(50.0 * (0.46 * c.g - c.r) + k.a + g - 0.5, 0.0, 1.0); c.r += 0.034 * w; f = mix(f, k.rgb, w);   // (e: trodden earth is a good deal redder than green: no turf there, small stones, which are the clover's leaves in grey. Clover: where the lawn has less red than any grass; at a patch's edge its tall leaves first)
+  s.alb = mix(s.alb, c.rgb, s.thin) * mix(vec3(1.0), mix(vec3(1.6 * k.a - 0.07), f * (8.0 * g - 2.0) * (vec3(0.80, 0.96, 1.28) + g * vec3(0.40, 0.08, -0.56)), e), uLie.y * s.wet); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin);
 }
 `;
 // the picture of leaves, for whatever has a body that asks for it (null until the files are in); the wind: how far a tree's top sways (m), its leaves, how lumpy
 D3.u.uLeaf = { get value() { return FORMS.has('tex', 'park.leaf') ? FORMS.tex('park.leaf') : null; } };
 D3.u.uWind = { value: new THREE.Vector4(.16, .035, .5, .05) };
-const parkGreen = (geo, wind, pic) => { const m = D3.mat('leaf', { geo, side: 'both', pull: true, crowd: true, move: PARK_LEAF_MOVE, body: PARK_LEAF, uniforms: Object.assign({ uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } }, wind ? { uWind: { value: new THREE.Vector4(...wind) } } : null, pic ? { uLeaf: { value: FORMS.tex(pic) } } : null) }); m.defines.D3_GROWN = 1; return m; };
+const parkGreen = (geo, wind, pic) => { const m = D3.mat('leaf', { geo, soft: true, side: 'both', pull: true, crowd: true, move: PARK_LEAF_MOVE, body: PARK_LEAF, uniforms: Object.assign({ uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } }, wind ? { uWind: { value: new THREE.Vector4(...wind) } } : null, pic ? { uLeaf: { value: FORMS.tex(pic) } } : null) }); m.defines.D3_GROWN = 1; return m; };
 // What lies within 36 px of the focus is one fan to the foot (uPin: the foot, the radius squared; SPEC.md section 3): thousands of triangles under a pixel
 // were a ragged black hole there on the Quest 3. parkSet writes the radius of a part that says `pin`.
 const PARK_R = 36 / DIVE_PX, PARK_PIN = 'uniform highp vec4 uPin;\nvoid d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d.xz, d.xz) < uPin.w) p = uPin.xyz; }';
@@ -143,7 +143,7 @@ function parkSet(K, key, o) {
 // The last of the park and the lawn goes here: by then the closing haze has taken all of it (look.js, SHUTS), and the belly's skin is the horizon
 const PARK_OUT = -1.515;
 SETS.park = function (K) {
-  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, BORN = 4.05, NEARER = 3, WIDE = .2, HAND = 1.5, OUT = PARK_OUT, soon = D3.meltW || (() => 0);   // (it takes the city's middle over at BORN)
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, BORN = 4.05, NEARER = 2.88, WIDE = .2, HAND = 1.8, OUT = PARK_OUT, soon = D3.meltW || (() => 0);   // (it takes the city's middle over at BORN)
   const wheelPx = Z => { const u = Math.pow(10, Z) / 2; return 65 * 1428 / Math.hypot(86, 122 + 3.333 * u, 34 - 1.944 * u); }; const sward = (Z, U) => { U.uLie.value.y = sm(3.2, 2.4, Z); };
   const set = parkSet(K, 'park', { far: 'P1', drawn: Z => Z <= BORN && Z > OUT, steps: (add, { U, at }) => [
     () => { const t = FORMS.tex('park.sky'); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; if (D3.u.uClouds) D3.u.uClouds.value = t; },   // (the dome of clouds, and the park's rim under it: the backdrop draws them, sets/look.js)
@@ -157,7 +157,7 @@ SETS.park = function (K) {
     },
     () => {   // the houses and the rides are one mesh and, once both stand, one draw; before and after that the rides are a part of their own (they come out of the ground at Z 2.48, once the city's coarse blocks are gone)
       const geo = FORMS.geo('park.houses'), big = 3 * FORMS.anchor('park.big'), fair = 3 * FORMS.anchor('park.fair'), all = geo.index.count, END = 1.3, LAST = .6, RIDE = 2.48, one = Z => Z <= RIDE - .2 && Z > END + soon(1), up = from => Z => sm(from, from - .15, Z);
-      add({ name: 'houses', geo, mat: parkLawn(geo, 'P1', 512, 0), from: 3.42, to: END, melt: Z => [3.42 - Z, END + soon(1) - Z], share: Z => .10 * sm(1.6, 2.4, Z), rise: up(3.42), count: Z => (Z > 3.12 ? big : one(Z) ? all : fair) });
+      add({ name: 'houses', geo, mat: parkLawn(geo, 'P1', 512, 0), from: 3.42, to: END, melt: Z => [3.42 - Z, END + soon(1) - Z], share: Z => .10 * sm(1.6, 2.4, Z), rise: up(3.42), count: Z => (Z > 3 ? big : one(Z) ? all : fair) });
       const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(geo.index.array.slice(fair), 1)); g.userData = Object.assign({}, geo.userData, { tris: (all - fair) / 3 }); g.boundingSphere = geo.boundingSphere; g.name = 'park.rides';
       add({ name: 'rides', geo: g, mat: parkLawn(g, 'P1', 512, 0), from: RIDE, to: LAST, on: Z => !one(Z), melt: Z => [RIDE - Z, LAST + soon(1) - Z], share: .01, rise: up(RIDE) });
     },

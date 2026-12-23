@@ -82,7 +82,7 @@ export function far() {
 // the clover's own: half a metre of it, close leaves at three heights, a few blades between. Its alpha: how high each place stands, so that at a patch's edge the tall leaves
 // come first, between the grass. Where it lies the lawn's picture says (park-meadow.mjs, coded), so nothing repeats but the leaves
 export function cloverTile(img) {
-  const n = 512, w = 0.5, F = new Field(n, w, 2), r = rng(909), t = octs(4, 71), A = w * w;
+  const n = 384, w = 0.5, F = new Field(n, w, 2), r = rng(909), t = octs(4, 71), A = w * w;
   for (let i = 0; i < F.S * F.S; i++) { const k = 0.7 + 0.6 * r(); for (let c = 0; c < 3; c++) F.c[3 * i + c] = THATCH[c] * k; }
   for (let q = 0; q < 5200 * A; q++) F.blade(r() * w, r() * w, r() * TAU, 0.030 + 0.030 * r(), 0.0010 + 0.0008 * r(), 0.35 + 0.5 * r(), 0.5 + 1.2 * r(), green(r, r()), { twist: 1.4 * (r() - 0.5) });
   for (let q = 0; q < 12500 * A; q++) { const x = r() * w, y = r() * w, h = clamp(r() * 0.8 + 0.25 * t(x / w, y / w)); F.clover(x, y, 0.012 + 0.036 * h, 0.0048 + 0.0044 * r(), CLOVER.map((v, i) => v * (0.62 + 0.58 * h) * [1 + 0.3 * (r() - 0.5), 1, 1][i]), r); }

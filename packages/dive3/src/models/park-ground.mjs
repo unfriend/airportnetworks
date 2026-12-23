@@ -1,4 +1,4 @@
-// The park's ground: two pictures about the spot (P1, 512 m wide, half a metre a texel; P2, 64 m, 12 cm), a repeating one of
+// The park's ground: two pictures about the spot (P1, 512 m wide, half a metre a texel; P2, 88 m, 14 cm), a repeating one of
 // turf from above, and the mesh of rings that carries them. The pictures' alpha is the park's still sun: every tree's shadow is its own leaves'
 // (the cards of its mesh thrown down along the sun, each as full as the leaf picture says), so it is dappled as the crown is.
 import { TAU, D3_SUN, clamp, mix, mix3, smooth, rng, noise3, fbm, mul } from '../../../../tools/forms/math.mjs';
@@ -18,7 +18,7 @@ export const GRASS = [0.108, 0.176, 0.042], C = {
 // where it is mown, 0 to 1: the middle, where people lie; round it, and in a few islands, the grass stands high until July. A mower's path leads through
 const ISLES = [[31, 27, 15, 7, 0.5], [-20, 33, 11, 6, -0.3], [19, -27, 17, 7, -0.35], [-27, -33, 13, 8, 0.6], [58, -8, 12, 7, 1.2], [-70, 36, 16, 9, 0.2], [66, 62, 19, 9, -0.6], [2, -66, 22, 9, 0.15], [82, -78, 24, 13, 0.7], [-72, -72, 20, 11, -0.8], [13.5, 7.5, 5.2, 2.6, 0.9], [-12.5, -15, 7, 3.2, -0.35], [-13, 12, 3.6, 2.2, 0.4], [15, -16, 5, 2.6, 0.3]];
 export function high(e, n) {
-  const w = 2.6 * f(e, n, 8, 2, 41) + 0.7 * f(e, n, 1.6, 2, 42); let k = T3(-27, -17, outside(e, n) + 9 * f(e, n, 24, 2, 5) + w);
+  const w = 3.4 * f(e, n, 8, 2, 41) + 1.3 * f(e, n, 2.3, 2, 42); let k = T3(-27, -17, outside(e, n) + 9 * f(e, n, 24, 2, 5) + w);
   for (const [x, y, a, b, t] of ISLES) { const c = Math.cos(t), s = Math.sin(t), u = ((e - x) * c + (n - y) * s) / a, v = (-(e - x) * s + (n - y) * c) / b, d = (Math.hypot(u, v) - 1) * b; k = Math.max(k, T3(0.7, -0.7, d + w)); }
   return k * T3(1.2, 2.2, path(e, n)) * T3(6.5, 9, Math.hypot(e, n));
 }
@@ -36,7 +36,8 @@ function lawn(e, n, fine) {
   c = mix3(c, [0.100, 0.188, 0.040].map(v => v * (1.06 + 0.40 * two + 0.34 * small)), 0.45 * T3(11, 4, r + 1.6 * f(e, n, 4, 2, 27)));
   // (trodden round the wool where they came and sat down: a little flatter, yellower, uneven)
   if (r < 5) c = mix3(c, mul(C.mown, 1.12 + 0.2 * small), 0.5 * T3(0.9, 0.2, Math.hypot(Math.max(Math.abs(e) - 1.05, 0), Math.max(Math.abs(n) - 0.75, 0)) + 0.5 * f(e, n, 1.3, 2, 61)) * T3(4.4, 2.4, r + 0.8 * two));
-  if (up > 0) { const heads = T3(-0.15, 0.55, f(e, n, 9, 2, 43) + 0.3 * two), t = mul(mix3(C.rough, C.straw, 0.14 + 0.38 * heads), 1.22 + 0.26 * two + 0.30 * small); c = mix3(c, t, 0.92 * up); }
+  // (the high grass: green in its hollows, straw where the heads stand thick, by stands two to four metres wide, and ragged at its edge: from the air a meadow, no stain)
+  if (up > 0) { const st = f(e, n, 3.6, 3, 43), heads = T3(-0.30, 0.42, st + 0.35 * f(e, n, 13, 2, 44)), t = mul(mix3(C.rough, C.straw, 0.03 + mix(0.40, 0.17, T3(38, 56, r)) * heads), 1.10 + 0.30 * T3(-0.4, 0.4, st) + 0.42 * two + 0.30 * small); c = mix3(c, t, 0.94 * T3(0.05, 0.62, up + 0.55 * two + 0.25 * st)); }
   return c;
 }
 // the paved ground, and the green of the real plan
