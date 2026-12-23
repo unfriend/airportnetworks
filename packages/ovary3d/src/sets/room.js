@@ -16,7 +16,7 @@ SETS.room = function (K) {
   const zona = on(new THREE.Mesh(geo('egg'), FX.glass(set, { geo: geo('egg'), cover: .04, edge: .5, col: '#dfe6ee' }))); zona.scale.setScalar(M.EGGR * 1.28); zona.renderOrder = 56; zona.frustumCulled = false;
   const cl = A('cloud'), eyeAt = new THREE.Vector3(.0, .45, .9).normalize(), cg = FX.inst(geo('cell'), cl.length / 5); let nc = 0; { const P = cg.attributes.iPos.array, C = cg.attributes.iTint.array, d = new THREE.Vector3(); for (let i = 0; i < cl.length; i += 5) { d.set(cl[i], cl[i + 1], cl[i + 2]); const l = d.length(); if (d.normalize().dot(eyeAt) > .62) continue; const k = M.EGGR * 1.24; P.set([cl[i] * k, cl[i + 1] * k, cl[i + 2] * k, cl[i + 3] * M.EGGR], 4 * nc); C.set([255, 235, 225, 255 * clamp((l - 1.1), 0, 1)], 4 * nc); nc++; } cg.instanceCount = nc; }
   on(mesh(cg, { wrap: .6, thin: .5, coat: .4, uniforms: { uOut }, head: 'uniform float uOut;', move: 'at.w *= smoothstep(0.1, 0.9, uA); at.xyz *= 1.0 + 0.5 * uOut * tint.a + 0.03 * sin(uT * 0.8 + 20.0 * at.x + 13.0 * at.y);' }));
-  const mo = A('motes'), motes = FX.beads(set, mo.length / 5, { rough: .3, wrap: .5, split: false, minPx: .6, move: 'P += 0.05 * vec3(sin(uT * 0.21 + 40.0 * iAux.y), sin(uT * 0.17 + 25.0 * iAux.y), cos(uT * 0.19 + 31.0 * iAux.y)); r *= smoothstep(0.1, 0.9, uA);' }); for (let i = 0; i < mo.length / 5; i++) { motes.at.iPos.set(mo.subarray(5 * i, 5 * i + 4), 4 * i); motes.at.iCol.set([255, 226, 170, 120], 4 * i); motes.at.iAux[4 * i + 1] = 255 * mo[5 * i + 4]; } motes.sent(); G.add(motes);
+  const mo = A('motes'), motes = FX.beads(set, mo.length / 5, { rough: .3, wrap: .5, split: false, minPx: .6, move: 'P += 0.05 * vec3(sin(uT * 0.21 + 40.0 * iAux.y), sin(uT * 0.17 + 25.0 * iAux.y), cos(uT * 0.19 + 31.0 * iAux.y)); r *= smoothstep(0.1, 0.9, uA);' }); for (let i = 0; i < mo.length / 5; i++) { motes.at.iPos.set(mo.subarray(5 * i, 5 * i + 4), 4 * i); if (Math.hypot(mo[5 * i], mo[5 * i + 1] - .03, mo[5 * i + 2] - .55) < .38) motes.at.iPos[4 * i + 3] = 0; motes.at.iCol.set([255, 226, 170, 120], 4 * i); motes.at.iAux[4 * i + 1] = 255 * mo[5 * i + 4]; } motes.sent(); G.add(motes);
   // outside: the fringe, lit, and the light
   const NF = 9, fg = FX.inst(geo('frond'), NF); { const P = fg.attributes.iPos.array, Q = fg.attributes.iQuat.array, T = new THREE.Vector3(...TV), U = new THREE.Vector3().crossVectors(T, new THREE.Vector3(0, 1, 0)).normalize(), W = new THREE.Vector3().crossVectors(U, T), q = new THREE.Quaternion(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
     for (let i = 0; i < NF; i++) { const a = i / NF * 6.283; dir.copy(U).multiplyScalar(Math.cos(a)).addScaledVector(W, Math.sin(a)); p.copy(T).multiplyScalar(1.95).addScaledVector(dir, .75); P.set([p.x, p.y, p.z, .75], 4 * i); q.setFromUnitVectors(up, dir.multiplyScalar(-1).addScaledVector(T, -.35).normalize()); Q.set([q.x, q.y, q.z, q.w], 4 * i); } }
@@ -28,7 +28,7 @@ SETS.room = function (K) {
     mood: { top: '#2a1710', low: '#140a08', pool: '#6b4028', size: 1.2, up: .1 },
     params: { room_in: 1, room_thin: 0, room_tear: 0, room_out: 0 },
     update(S, t) {
-      const e = st(0, 1, S.room_in), tr = clamp(S.room_tear, 0, 1), o = clamp(S.room_out, 0, 1); G.scale.setScalar(lerp(PL[3] / M.HALL, 1, e)); G.position.set(PL[0] * (1 - e), PL[1] * (1 - e), .06 * (1 - e));
+      const e = st(0, 1, S.room_in), here = st(.1, .9, set.uA.value) + 1e-4; egg.scale.setScalar(M.EGGR * here); zona.scale.setScalar(M.EGGR * 1.28 * here); set.xr.in = st(.1, 1, S.room_in); const tr = clamp(S.room_tear, 0, 1), o = clamp(S.room_out, 0, 1); G.scale.setScalar(lerp(PL[3] / M.HALL, 1, e)); G.position.set(PL[0] * (1 - e), PL[1] * (1 - e), .06 * (1 - e));
       uThin.value = clamp(S.room_thin, 0, 1); uTear.value = tr * (1 + .5 * o); uOut.value = o; const p = path(st(0, 1, o)); EG.position.set(p[0], p[1], p[2]); EG.rotation.set(.3 * o, .06 * t % 6.283, 0); fr.visible = tr > .01;
       const g = glow.at, w = st(.55, 1, o); g.iPos.set([TV[0] * 1.45, TV[1] * 1.45, TV[2] * 1.45, .35 + .9 * tr + 3.2 * w], 0); g.iCol.set([255, 232, 200, 255 * clamp(.75 * tr + .25 * w, 0, 1)], 0); g.iPos.set([TV[0] * 1.2, TV[1] * 1.2, TV[2] * 1.2, 4.5 * w], 4); g.iCol.set([255, 246, 232, 255 * w], 4); glow.visible = tr > .003; if (glow.visible) glow.sent();
       fx.gain(.85, 1.0 + .5 * o, .9, 1);
@@ -37,7 +37,7 @@ SETS.room = function (K) {
     labels: [],
     // (ripe: the ovary's own; in: from outside, through the wall that is not drawn; seat: where you sit in a headset, inside)
     cam: { default: [0, 4, 3.3, 0, 0, 0], in: [0, 4, 3.3, 0, 0, 0], ripe: [-8, 8, 1.9, -.42, .28, 0], hill: [-6, 10, 2.1, .05, -.25, -.35], tear: [-10, -2, 2.3, .22, .22, -.35], seat: [0, 3, .55, 0, 0, 0] },
-    xr: { unit: 1.6, seat: 'seat' },
+    xr: { unit: 1.6, seat: 'seat', in: 1 },   // (in: how far the headset has gone into the hall: room_in)
     controls: [],
     explore: () => ({ room_in: 1, room_thin: 0, room_tear: 0, room_out: 0 }),
     api: () => ({}),

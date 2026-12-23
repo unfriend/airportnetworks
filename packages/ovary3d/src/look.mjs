@@ -1,4 +1,4 @@
-// Pictures of one set of this story by itself, in its own light (SPEC.md, section 8): the set harness (tools/engine/harness.html) with
+// Pictures of one set of this story by itself, in its own light (src/README.md, "Looking at it"): the set harness (tools/engine/harness.html) with
 // FX.demo round it. One browser for all the pictures of a run; the set program is written under its own name, so two people
 // may look at two sets at once.
 // usage: node packages/ovary3d/src/look.mjs <set>[,<set>] [options]
@@ -16,8 +16,11 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { spawnSync, execFileSync } from 'child_process';
-import { fileURLToPath } from 'url';
-process.env.PLAYWRIGHT_MODULE ||= '/opt/node22/lib/node_modules/playwright/index.js';
+import { createRequire } from 'module';
+import { fileURLToPath, pathToFileURL } from 'url';
+if (!process.env.PLAYWRIGHT_MODULE) {
+  try { process.env.PLAYWRIGHT_MODULE = pathToFileURL(createRequire(import.meta.url).resolve('playwright')).href; } catch (e) { const f = path.join(path.dirname(process.execPath), '..', 'lib', 'node_modules', 'playwright', 'index.mjs'); if (fs.existsSync(f)) process.env.PLAYWRIGHT_MODULE = pathToFileURL(f).href; }
+}
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..'), key = path.basename(path.join(here, '..'));
 const { serve } = await import('../../../tools/lib/serve.mjs'), { launch } = await import('../../../tools/lib/browser.mjs');
 const args = process.argv.slice(2), all = n => args.flatMap((a, i) => (a === n ? [args[i + 1]] : [])), one = (n, d) => all(n)[0] ?? d, has = n => args.includes(n);
