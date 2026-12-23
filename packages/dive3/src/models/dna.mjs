@@ -15,7 +15,7 @@ import { cards, cordPicture } from './dna-cards.mjs';
 import { reader } from './dna-reader.mjs';
 import { turns, stand, near, wayNumbers, TAIL0 } from './dna-turns.mjs';
 import { letterLevels, BONDS, proofs as atomProofs } from './dna-atoms.mjs';
-import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, smooth, rng, quatRot } from '../../../../tools/forms/math.mjs';
+import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, rng, quatRot } from '../../../../tools/forms/math.mjs';
 
 const gene = s => { const f = thread(s); return { ...f, w: phase(s) }; };
 // ---- the bead: its body as a net, the nearest with its ten tails (they grow out of it: `from`, on every level, so that one program draws all three).
