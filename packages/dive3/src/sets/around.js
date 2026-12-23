@@ -6,7 +6,7 @@
 //   slowly passes. With distance each goes over into the colour that lies behind everything (d3Far).
 //   One draw. All of it grows about the focus alike, so what lies behind what never changes: sorted once, the furthest first, and
 //   laid over each other with soft edges. They stand before the backdrop and behind whatever is whole; none writes a depth.
-//   AR: your room is what lies behind.
+//   AR: none of it. Your room is what lies behind, and pictures in it read as stains (all of it) or as litter (a few by the model).
 // A pure function of Z. AROUND.make builds it in slices; AROUND.apply goes last in diveApply.
 const AROUND = (() => {
   const E = [0, .7 / .36, 1.2 / .36], EL = Math.hypot(...E), D2R = Math.PI / 180;
@@ -72,7 +72,7 @@ void main() {
   function* strew(K, all) {
     const T = all.filter(t => K.tiles.test(t[0])), [z0, z1] = K.born, N = Math.round(K.many * (z0 - z1)), mine = [], knots = [], used = new Map();
     for (let n = 0, tries = 0; n < N && tries < 6000; tries++) {
-      if (tries % 6 === 5) yield;
+      if (tries % 3 === 2) yield;
       // a knot: of some places the one furthest from the others of its time, the holes between them left open
       const Zk = z0 + (z1 - z0) * (n + rnd()) / N, Rk = K.r0[0] + (K.r0[1] - K.r0[0]) * rnd(), lk = Math.log(Rk) + OFTEN * Zk; let d = null, best = -1e9;
       for (let k = 0; k < 14; k++) { const c = any(); let m = 2; for (const o of knots) { const q = Math.abs(o.l - lk); if (q < .9) m = Math.min(m, Math.hypot(o.d[0] - c[0], o.d[1] - c[1], o.d[2] - c[2]) + .5 * q); } if (m > best) { best = m; d = c; } }
@@ -93,13 +93,15 @@ void main() {
     }
     return mine;
   }
-  function crowd(list, sheet) {
+  function* crowd(list, sheet) {
     const g = new THREE.InstancedBufferGeometry(), n = list.length, A = {}; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     for (const [k, w] of [['aAt', 4], ['aBig', 4], ['aTile', 4], ['aInk', 4], ['aWin', 4], ['aUp', 3]]) A[k] = [new Float32Array(w * n), w];
-    list.forEach((o, i) => {
+    for (let i = 0; i < n; i++) {
+      if (i % 400 === 399) yield; const o = list[i];
       const [, x, y, w, h] = o.t, [W, H] = sheet, put = (k, v) => A[k][0].set(v, A[k][1] * i);
       put('aAt', [...o.d.map(v => v * o.r0), o.Zb]); put('aBig', [o.w, o.h, o.K.show, 0]); put('aTile', o.turn ? [(x + w) / W, y / H, -w / W, h / H] : [x / W, y / H, w / W, h / H]); put('aInk', [...o.K.ink.map(v => v * o.lit), 0]); put('aWin', o.z); put('aUp', o.up);
-    });
+    }
+    yield;
     for (const k in A) g.setAttribute(k, new THREE.InstancedBufferAttribute(...A[k])); g.instanceCount = n; g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 };
     return g;
   }
@@ -107,7 +109,7 @@ void main() {
   // ---------------------------------------------------------------------------------------------------- the build --
   function* make() {
     const all = FORMS.anchor('around.tiles'), t = FORMS.tex('around.sheet'); for (const K of KINDS) { items.push(...yield* strew(K, all)); yield; }
-    items.sort((a, b) => b.rho - a.rho); geo = crowd(items, FORMS.anchor('around.size')); yield;
+    items.sort((a, b) => b.rho - a.rho); yield; geo = yield* crowd(items, FORMS.anchor('around.size')); yield;
     mid = new THREE.Mesh(geo, D3.mat('soft', { geo, uniforms: { uSheet: { value: t }, uAir }, vert: VERT, frag: FRAG })); mid.name = 'around'; mid.frustumCulled = false; mid.renderOrder = -1;
     group = new THREE.Group(); group.name = 'd3:around'; group.add(mid); DIVE.root.add(group);
   }
