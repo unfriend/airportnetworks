@@ -13,7 +13,6 @@ import { PL } from '../sets/places.js';
 import { FO } from './person-body.mjs';
 import { PART, POSE, FR } from './person-parts.mjs';
 import { cut } from './person-make.mjs';
-import { hemY } from './person-cloth.mjs';
 import { parts } from './person-work.mjs';
 import { SIDES } from './organs-base.mjs';
 
@@ -23,6 +22,7 @@ export const toBody = q => { const a = q[0] * U / S, b = -q[2] * U / S; return [
 const heavy = (p, n, i, m) => (m.pig ? m.pig[i] * 12 : 1), THICK = 0.030, plain = m => { for (const c of ['tan', 'uv', 'cut', 'face', 'from', 'fromN', 'map']) delete m[c]; return m; };
 const noLocks = (part, pig) => !(part === PART.hair && pig > 0.1);   // (far off, the hair is its shell alone)
 const fewLocks = (part, pig) => !(part === PART.hair && pig > 0.1 && pig < 0.29);   // (nearer, every third lock)
+const LINING = 2, noLining = (part, pig) => pig < LINING;   // (from the second level on a cloth is its outer side alone: its open inner edges would eat up the few triangles the belly and the shorts are to have)
 const place = (F, m) => { const o = F.moved(m, toStory); if (m.pig) o.pig = m.pig; return o; };
 // the light that stands still. Skin is lit without the clothes (their edges would comb it into spikes); the narrow shade a hem
 // throws came with the part, in ao (person-make.mjs, hemShade), and is multiplied in here
@@ -35,7 +35,8 @@ const lightIt = (F, m, others, only) => {
       const p = toBody(F.at(m.pos, i)), [x, y, z] = FR.L(p), eyes = F.bell(Math.hypot((Math.abs(x) - 31) / 1.35, y - 4) / 27) * F.smooth(52, 66, z); a = mix(a, Math.max(a, 0.62), eyes); m.sun[i] = mix(m.sun[i], Math.max(m.sun[i], 0.52), eyes);   // (sockets under dark glasses are soft and warm, not two pits)
       const lip = F.bell(x / 13) * F.smooth(-33, -38, y) * F.smooth(-62, -54, y) * F.smooth(78, 88, z); a = mix(a, Math.max(a, 0.7), lip); m.sun[i] = mix(m.sun[i], Math.max(m.sun[i], 0.5), lip);   // (the nose's shadow on the lip is soft)
       if (p[1] < -690) a = Math.max(a, 0.6);
-      if (x > 34 && z < 74 && y < 14 && y > -110 && p[2] > -80) m.sun[i] *= 1 - 0.8 * F.smooth(34, 48, x) * F.smooth(74, 60, z) * F.smooth(1, 0, eyes) * F.smooth(80, 68, Math.abs(x)) ;   // (the shaded side of the neck: no crumbs of sun through the hair and the arm)
+      if (x > 34 && z < 74 && y < 14 && y > -110 && p[2] > -80) m.sun[i] *= 1 - 0.8 * F.smooth(34, 48, x) * F.smooth(74, 60, z) * F.smooth(1, 0, eyes) * F.smooth(80, 68, Math.abs(x));
+      { const u = F.smooth(-66, -84, y) * F.smooth(-20, 6, z) * F.smooth(560, 590, p[1]); a = mix(a, Math.max(a, 0.70), u); m.sun[i] = mix(m.sun[i], Math.max(m.sun[i], 0.26), u); }   // (under the chin: the chest's skin and the pale shirt light it from below; without that it is a grey band across the neck)   // (the shaded side of the neck: no crumbs of sun through the hair and the arm)
         // soles and toes: the bright grass lights them from below
       { const h = POSE.left.place, w = F.smooth(170, 120, Math.hypot(p[0] - h.at[0], p[1] - h.at[1], p[2] - h.at[2])); a = mix(a, Math.max(a, 0.56), w); m.sun[i] = mix(m.sun[i], Math.max(m.sun[i], 0.34), w); }   // (the hand under the head: a palm in soft shade, not a dark lump)
       a = Math.max(a, 0.40);
@@ -49,12 +50,7 @@ const list = (e, m) => e.levels.map((l, i) => (i ? l : { ...l, mesh: m })), own 
 // a level's vertex starts on the coarser one; where that has nothing near (a limb across a gap), it stays where it is
 const grown = (F, L) => { for (const m of L) if (m.from) for (let i = 0; i < F.count(m); i++) { const p = F.at(m.pos, i); if (F.dist(p, F.at(m.from, i)) > 0.036) { F.put(m.from, i, p); F.put(m.fromN, i, F.at(m.nrm, i)); } } return L; };
 // what of a cloth looks at the skin under it is lining too, whichever way it lies (the band's inner side by the hip)
-const faceIn = (F, m, skin) => { const B = F.bvh([skin]); for (let i = 0; i < F.count(m); i++) { const p = F.at(m.pos, i), n = F.at(m.nrm, i), a = toBody(p), b = toBody(p.map((v, k) => v + 0.01 * n[k])), hip = m.kind[4 * i] === PART.shorts && a[1] > 60 && (b[0] - a[0]) * (a[0] - 30) + (b[2] - a[2]) * (a[2] + 12) < -0.3 * 8.5 * Math.hypot(a[0] - 30, a[2] + 12); if (hip || B.ray(p[0] + n[0] * 1e-3, p[1] + n[1] * 1e-3, p[2] + n[2] * 1e-3, n[0], n[1], n[2], 0.4, false) < 0.4) m.kind[4 * i + 3] = 255; } };
-// of a cloth's inner faces only what one can look at stays: the turn-in at the front hem, and what a sleeve's and a leg's opening
-// shows. That is marked (aKind.w). Slivers across the neck's opening go too
-const unlined = (F, m, keep) => { const f = m.idx.length / 3, out = [], seen = new Set(); for (let i = 0; i < f; i++) { const v = [0, 1, 2].map(k => m.idx[3 * i + k]), P = v.map(j => F.at(m.pos, j)), c = [0, 1, 2].map(k => (P[0][k] + P[1][k] + P[2][k]) / 3), n = v.reduce((s, j) => s + m.nrm[3 * j] * (c[0] - 30) + m.nrm[3 * j + 2] * (c[2] + 12), 0); if (c[1] > 595 && Math.max(F.dist(P[0], P[1]), F.dist(P[1], P[2]), F.dist(P[0], P[2])) > 90) continue; if (i < m.outer || n > 0) for (const j of v) seen.add(j); if (i < m.outer || n > 0 || keep(c)) out.push(...v); } m.idx = Uint32Array.from(out); for (let j = 0; j < F.count(m); j++) m.kind[4 * j + 3] = seen.has(j) ? 0 : 255; return m; };
-// a cloth's outer faces before its inner ones (hems, linings)
-const outside = (F, m) => { const f = m.idx.length / 3, B = F.bvh([m]), a = [], b = []; for (let i = 0; i < f; i++) { const v = [0, 1, 2].map(k => m.idx[3 * i + k]), c = [0, 1, 2].map(k => v.reduce((s, j) => s + m.pos[3 * j + k], 0) / 3), n = F.norm([0, 1, 2].map(k => v.reduce((s, j) => s + m.nrm[3 * j + k], 0))); (B.ray(c[0] + n[0] * 0.3, c[1] + n[1] * 0.3, c[2] + n[2] * 0.3, n[0], n[1], n[2], 14, false) < 14 ? b : a).push(...v); } m.outer = a.length / 3; m.idx = Uint32Array.from([...a, ...b]); return m; };
+const faceIn = (F, m, skin) => { const B = F.bvh([skin]); for (let i = 0; i < F.count(m); i++) { const p = F.at(m.pos, i), n = F.at(m.nrm, i), a = toBody(p), b = toBody(p.map((v, k) => v + 0.01 * n[k])), hip = m.kind[4 * i] === PART.shorts && a[1] > 60 && (b[0] - a[0]) * (a[0] - 30) + (b[2] - a[2]) * (a[2] + 12) < -0.3 * 8.5 * Math.hypot(a[0] - 30, a[2] + 12); if (hip || B.ray(p[0] + n[0] * 1e-3, p[1] + n[1] * 1e-3, p[2] + n[2] * 1e-3, n[0], n[1], n[2], 0.4, false) < 0.4) m.kind[4 * i + 3] = 255; if (m.kind[4 * i + 3]) m.pig[i] = LINING; } };
 
 export default {
   file: 'person', unit: 0.85, uses: [], sun: null,
@@ -65,23 +61,22 @@ export default {
       seen: ['two arms, two legs, a head turned a little aside, resting on a hand and a rolled jumper', 'five fingers apart with wool between them, nails, knuckles', 'five toes, the nails, the arch, two ankle bones a foot', 'lips, a lip line, nostrils, brows over the glasses, a jaw apart from the neck, two folded ears free of the hair', 'waved locks of hair, a parting, a hairline that is no edge', 'curved lenses, the arms going over the ears'],
       async build(F) {
         // (each part comes with the triangles it is worth, FINE in person-parts.mjs: the finest level is they, put together)
-        const q = await parts({ head: 0, legR: 0, legL: 0, armR: 0, armL: 0, hair: 0, brows: 0, glasses: 0, jumper: 0, belly0: 2500, shirt0: 4000, shorts0: 3000 });
+        const q = await parts({ head: 0, legR: 0, legL: 0, armR: 0, armL: 0, hair: 0, brows: 0, glasses: 2400, jumper: 0, belly0: 2500, shirt0: 4000, shorts0: 3000 });
         const skin = place(F, F.merge(['head', 'armR', 'armL', 'legR', 'legL'].map(k => plain(q[k])))), rest = place(F, F.merge(['hair', 'brows', 'glasses', 'jumper'].map(k => plain(q[k])))), P = k => place(F, plain(q[k]));
         lightIt(F, skin, [rest, P('belly0')]); lightIt(F, rest, [skin, P('shirt0')]); const m = boned(F, F.merge([skin, rest])); const L = grown(F, F.levels(m, list(this, m), { weight: heavy })); L[0] = going(F, L[0]); return { mesh: L };
       },
     },
     'person.trunk': {
       mat: { family: 'wet', grain: true }, close: { px: 354, seat: 1.02, Z: 0.02 }, closed: undefined, outline: [0],
-      levels: [{ tris: 16000, px: 354 }, { tris: 3700, px: 151 }, { tris: 800, px: 30 }, { tris: 520, px: 10 }],
-      seen: ['a shirt that has ridden up, its folds coming from the raised arm', 'the edge of the ribs, the navel, the hip points', 'cloth edges with a thickness and a shade under them', 'shorts with a band, a fly, pockets, open legs'],
+      levels: [{ tris: 16000, px: 354 }, { tris: 3700, px: 151, keep: noLining }, { tris: 800, px: 30, keep: noLining }, { tris: 520, px: 10, keep: noLining }],
+      seen: ['a T-shirt that has ridden up, hung on the body: its folds are its own', 'the edge of the ribs, the navel, the hip points', 'cloth edges with a thickness and a shade under them', 'shorts with a band and its loops, a fly, pockets, open legs'],
       async build(F) {
         const q = await parts({ shirt: 0, belly: 0, patch: 0, closed: 0, shorts: 0, head0: 5000, armR0: 3000, armL0: 3000, legR0: 3000, legL0: 3000, jumper0: 1500, hair0: 0, glasses: 0 }), P = k => place(F, plain(q[k])), near = ['head0', 'armR0', 'armL0', 'legR0', 'legL0', 'jumper0'].map(P);
         // (the cloths are lit by what lies round them, the skin without them: see lightIt)
-        const from = q.patch.from, fromN = q.patch.fromN; const cloth = place(F, F.merge([unlined(F, outside(F, plain(q.shirt)), c => (c[2] > 0 && c[1] < hemY(c[0]) + 36) || c[1] > 590 || c[0] < -190 || c[0] > 230), unlined(F, outside(F, plain(q.shorts)), c => c[1] < -90 || (c[2] > 0 && c[1] > 84))])), bare = place(F, F.merge(['belly', 'closed'].map(k => plain(q[k])))), lidT = F.tris(q.closed); lightIt(F, cloth, [bare, ...near]); lightIt(F, bare, near);
+        const from = q.patch.from, fromN = q.patch.fromN; const cloth = place(F, F.merge([plain(q.shirt), plain(q.shorts)])), bare = place(F, F.merge(['belly', 'closed'].map(k => plain(q[k])))), lidT = F.tris(q.closed); lightIt(F, cloth, [bare, ...near]); lightIt(F, bare, near);
         faceIn(F, cloth, bare);
         // the coarser levels are of the whole closed belly; the finest is without the piece that draws apart, which has the light of its closed places
         const m = F.merge([cloth, bare]), L = grown(F, F.levels(m, list(this, m), { weight: heavy })), T = L[0].idx, n = T.length - 3 * lidT, open = own(F.picked(L[0], T.subarray(0, n)));
-        { const l = L[3]; L[3] = own(F.picked(l, l.idx.filter((v, j) => l.idx.subarray(j - j % 3, j - j % 3 + 3).every(w => !l.kind[4 * w + 3])))); }   // (from far off the linings go: there they come through the folds)
         const patch = place(F, plain(q.patch)), k0 = F.count(bare) - F.count(patch); { const O = place(F, F.mesh(from, q.patch.idx, { nrm: fromN })); patch.from = O.pos; patch.fromN = O.nrm; } for (const k of ['ao', 'sun', 'thick']) for (let i = 0; i < F.count(patch); i++) patch[k][i] = bare[k][k0 + i];
         const all = [m, ...near, P('hair0'), P('glasses')], far = F.tile(all.map(F.clone), { size: 512, box: FAR, ss: 2, shade: 0.7, ao: 0.7, back: [0.16, 0.035, 0.03] });
         calm(patch); const loose = skirted(F, patch);

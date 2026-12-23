@@ -10,7 +10,7 @@
 // One level each: they are there while they fill the view, and never seen from far. The parts: organs-base (places, layers, colours),
 // -quilt (the cut face), -wall, -liver, -gut and -near.
 import { PL } from '../sets/places.js';
-import { story, at, polar, rim, ring, foot, skin, bearing, SIDES, clamp, smooth } from './organs-base.mjs';
+import { story, at, polar, rim, ring, foot, skin, bearing, SIDES, clamp, smooth, noise3, fbm } from './organs-base.mjs';
 import { rng, sunAt } from '../../../../tools/forms/math.mjs';
 import { wall } from './organs-wall.mjs';
 import { picture } from './organs-quilt.mjs';
@@ -39,11 +39,14 @@ function comb(F) {
   const cell = new Map(), key = (a, b) => a * 1000 + b; P.forEach((p, i) => { const k = key(Math.floor(p[0]), Math.floor(p[1])); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(i); });
   // (one picture: red and green its slopes, mm over mm, each lobule a low swell; blue how light it is, the half as the capsule is: paler at
   // the borders, each lobule its own tone. A second picture for that cost 5.6 MB on the card and a look-up a pixel)
-  const tone = P.map(() => r()), H = new Float32Array(N * N), nrm = new Uint8Array(4 * N * N), d = 2 * mm / N;
+  const soft = noise3(911), tone = P.map(() => r()), H = new Float32Array(N * N), nrm = new Uint8Array(4 * N * N), d = 2 * mm / N;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = ((i + 0.5) / N - 0.5) * mm, y = ((j + 0.5) / N - 0.5) * mm; let a = 1e9, b = 1e9, w = 0; const ix = Math.floor(x), iy = Math.floor(y); for (let p = -2; p <= 2; p++) for (let q = -2; q <= 2; q++) for (const k of cell.get(key(ix + p, iy + q)) || []) { const d = (P[k][0] - x) ** 2 + (P[k][1] - y) ** 2; if (d < a) { b = a; a = d; w = k; } else if (d < b) b = d; }
-    const e = (Math.sqrt(b) - Math.sqrt(a)) / 2, out = smooth(27.5, 17, Math.hypot(x, y)), pale = (1 - smooth(0, 0.34, e)) ** 2.2, t = clamp(e / 0.42);   // (e: near enough the way to the border between two)
-    H[j * N + i] = out * 0.085 * (1 - (1 - t) ** 2); nrm[4 * (j * N + i) + 2] = Math.round(255 * clamp(0.5 + out * (0.46 * (pale - 0.27) + 0.22 * (tone[w] ** 2.2 - 0.31))));
+    const x = ((i + 0.5) / N - 0.5) * mm, y = ((j + 0.5) / N - 0.5) * mm; let a = 1e9, b = 1e9, w = 0, o = 0; const ix = Math.floor(x), iy = Math.floor(y); for (let p = -2; p <= 2; p++) for (let q = -2; q <= 2; q++) for (const k of cell.get(key(ix + p, iy + q)) || []) { const d = (P[k][0] - x) ** 2 + (P[k][1] - y) ** 2; if (d < a) { b = a; o = w; a = d; w = k; } else if (d < b) { b = d; o = k; } }
+    // (seen through the capsule no net closes: most borders are a breath, a few are plain, and each comes and goes along its way; over all of it lie
+    // slow clouds of lighter and darker, a finger's breadth and a grain of rice wide)
+    const e = (Math.sqrt(b) - Math.sqrt(a)) / 2, out = smooth(28, 21, Math.hypot(x, y)), id = Math.sin(Math.min(w, o) * 12.9898 + Math.max(w, o) * 78.233) * 43758.5453, own = id - Math.floor(id), line = clamp((0.10 + 1.15 * Math.max(0, own - 0.42)) * (0.75 + 1.1 * soft(x * 0.55, y * 0.55, 3)));
+    const pale = line * (1 - smooth(0, 0.24 + 0.22 * own, e)) ** 1.8, t = clamp(e / 0.42), cloud = fbm(soft, x * 0.09, y * 0.09, 1, 3) + 0.55 * soft(x * 0.33, y * 0.33, 7);   // (e: near enough the way to the border between two)
+    H[j * N + i] = out * 0.062 * (1 - (0.55 + 0.45 * line) * (1 - t) ** 2); nrm[4 * (j * N + i) + 2] = Math.round(255 * clamp(0.5 + out * (0.34 * (pale - 0.06) + 0.13 * (tone[w] ** 2 - 0.33) + 0.30 * cloud)));
   }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, at = (a, b) => H[Math.min(N - 1, Math.max(0, b)) * N + Math.min(N - 1, Math.max(0, a))]; nrm[4 * i] = Math.round(127.5 + 127.5 * clamp((at(x + 1, y) - at(x - 1, y)) / d, -1, 1)); nrm[4 * i + 1] = Math.round(127.5 + 127.5 * clamp((at(x, y + 1) - at(x, y - 1)) / d, -1, 1)); nrm[4 * i + 3] = 255; }
   return { nrm: { w: N, h: N, data: nrm } };

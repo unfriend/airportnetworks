@@ -81,16 +81,16 @@ export function head(fr, more = []) {
   h = displace(h, fine, 2.6);
 
   // ---- the paint at a point of the skin: colour, gloss, wetness; keep: how much a triangle is worth there
-  const skin = lin('#d6a07d'), red = lin('#b96a52'), pale = lin('#e2b394'), cool = lin('#b98f7a'), lip = lin('#b5665a'), dark = lin('#4a2a22'), jawc = lin('#b88c72');
+  const skin = lin('#d09a78'), red = lin('#b4583f'), pale = lin('#e0b092'), cool = lin('#b08a77'), lip = lin('#b0594e'), dark = lin('#5a2c25'), jawc = lin('#b58668'), tan = lin('#b87f55');
   const n1 = noise3(5), paint = p => {
-    const [x, y, z] = fr.L(p), a = Math.abs(x), s = x < 0 ? -1 : 1, front = smooth(20, 55, z); let col = mix3(skin, pale, 0.35 * bell((y - 60) / 26) * front), rough = 0.52, wet = 0.12;
+    const [x, y, z] = fr.L(p), a = Math.abs(x), s = x < 0 ? -1 : 1, front = smooth(20, 55, z); let col = mix3(mix3(skin, pale, 0.30 * bell((y - 72) / 20) * front), tan, 0.30 * bell((y - 44) / 22) * front + 0.22 * bell(x / 9) * bell((y + 4) / 20) * front), rough = 0.52, wet = 0.12;
     const t = x / 25.5, yt = -46.9 - 6.8 * t * t + 1.3 * bell((a - 5.6) / 3) - 0.9 * bell(x / 2.2), yb = -70.0 + 10.6 * t * t, v = smooth(0.8, -0.5, y - yt) * smooth(-0.8, 0.5, y - yb) * (1 - smooth(23.5, 27, a)) * smooth(74, 80, z);
     const flush = clamp(0.85 * bell((a - 41) / 15) * bell((y + 20) / 17) * front + 0.75 * bell(Math.hypot(x, y + 27) / 13) * smooth(92, 100, z) + 0.5 * bell(Math.hypot(a - 14, y + 30) / 7) * smooth(80, 90, z) + 0.35 * bell(Math.hypot(x, y + 91) / 12) * front);
-    col = mix3(col, red, 0.50 * flush + 0.10 * fbm(n1, x * 0.05, y * 0.05, z * 0.05, 3)); col = mix3(col, cool, 0.55 * bell((a - 29) / 13) * bell((y - 4) / 12) * smooth(58, 68, z));
-    col = mix3(col, jawc, 0.40 * smooth(-38, -62, y) * smooth(-126, -100, y) * front * (1 - 0.7 * bell(Math.hypot(a / 1.4, y + 57) / 14)) + 0.22 * bell((y + 43) / 5) * bell(x / 20) * smooth(80, 88, z));
+    col = mix3(col, red, 0.62 * flush + 0.06 + 0.15 * fbm(n1, x * 0.04, y * 0.04, z * 0.04, 3)); col = mix3(col, cool, 0.55 * bell((a - 29) / 13) * bell((y - 4) / 12) * smooth(58, 68, z));
+    col = mix3(col, jawc, 0.30 * smooth(-38, -62, y) * smooth(-108, -90, y) * front * (1 - 0.7 * bell(Math.hypot(a / 1.4, y + 57) / 14)) + 0.22 * bell((y + 43) / 5) * bell(x / 20) * smooth(80, 88, z));
     // folds and the nostrils' insides
     col = mix3(col, red, 0.5 * bell((y + 57.6) / 1.6) * (1 - smooth(25, 30, a)) * smooth(70, 78, z)); { const q = Math.hypot((a - 7.9) / 3.3, (z - 97.5) / 5.6); if (y < -29.5 && y > -45) col = mix3(col, dark, 0.92 * (1 - smooth(0.75, 1.1, q)) * smooth(-37.5, -34.5, y)); }
-    col = mix3(col, lip, 0.92 * v); rough = mix(rough, 0.46, v); wet = mix(wet, 0.15, v); col = mix3(col, dark, 0.75 * v * bell((y + 57.6 + (x > 0 ? 0.9 : 0) * t * t) / 0.75)); { const m = v * bell((y + 57.6) / 1.5); rough = mix(rough, 0.7, m); wet *= 1 - 0.9 * m; }
+    col = mix3(col, lip, 0.92 * v); rough = mix(rough, 0.46, v); wet = mix(wet, 0.15, v); col = mix3(col, dark, 0.66 * v * (1 - smooth(0.80, 1.0, Math.abs(t))) * bell((y + 57.6 + (x > 0 ? 0.9 : 0) * t * t) / 1.15)); col = mix3(col, pale, 0.34 * (1 - v) * bell((y - yt - 1.4) / 1.3) * (1 - smooth(16, 24, a)) * smooth(78, 84, z)); col = mix3(col, red, 0.30 * bell(Math.hypot(a - 26, (y + 57) * 1.2) / 4.5) * smooth(66, 74, z)); { const m = v * bell((y + 57.6) / 1.5); rough = mix(rough, 0.7, m); wet *= 1 - 0.9 * m; }
     const shine = Math.max(bell(Math.hypot(x, y + 24) / 9) * smooth(98, 104, z), 0.7 * bell(x / 5) * smooth(12, 0, y) * smooth(-30, -20, y) * smooth(90, 96, z), 0.5 * bell((y - 52) / 16) * bell(x / 24)); rough = mix(rough, 0.40, shine); wet = mix(wet, 0.24, shine);
     // a dark strip of lashes, over the lower lid's edge
     { const e = (a - 30.5) / 14.5; if (Math.abs(e) < 1.05 && z > 60) col = mix3(col, lin('#2a1a14'), 0.9 * bell((y - lash(x, s) + 0.9) / 0.85) * (1 - smooth(0.85, 1.05, Math.abs(e)))); }

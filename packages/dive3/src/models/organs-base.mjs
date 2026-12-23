@@ -75,8 +75,8 @@ export const arch = b => { const o = over(b); return (smooth(-118, -78, o) * smo
 
 // ---- colours, linear -------------------------------------------------------------------------------------------------------------
 export const COL = Object.fromEntries(Object.entries({
-  skin: '#d9a283', cutSkin: '#c98f7c', derm: '#e3bfae', fat: '#e2bb7c', fatPale: '#eed6a2', fatDeep: '#cf9a58', veil: '#c99a78', sheet: '#dcc9bb', sheath: '#e4d8cc',
-  muscle: '#9a453d', muscleDeep: '#7c3230', muscleLight: '#b0594e', perim: '#c89186', cart: '#d8d6c8', cartWarm: '#e2d3b8', dia: '#a65a4e', diaDeep: '#85423b', lining: '#d9b8aa',
+  skin: '#d9a283', cutSkin: '#c98f7c', derm: '#e3bfae', fat: '#e5c386', fatPale: '#f0dcae', fatDeep: '#d8ab69', veil: '#c99a78', sheet: '#dcc9bb', sheath: '#e4d8cc',
+  muscle: '#9a453d', muscleDeep: '#7c3230', muscleLight: '#b0594e', perim: '#c89186', cart: '#dfe0d8', cartWarm: '#e8dcc6', dia: '#a65a4e', diaDeep: '#85423b', lining: '#d9b8aa',
   liver: '#79423a', liverDark: '#643430', liverWarm: '#8a5148', gall: '#7f8a5c', gallPale: '#a3a67c', gallBlush: '#b08a78', cord: '#cfa58c', stomach: '#cf9c90', stomachDeep: '#b87e74', colon: '#c39c8a', colonDeep: '#a87a6c', band: '#dcc4b2', fine: '#a2443e',
 }).map(([k, v]) => [k, lin(v)]));
 export { add, mul, mad, clamp, mix, smooth, bell, lin, noise3, norm, cross, sub, dot, mix3, curve, fbm, nz, n2 };

@@ -23,7 +23,7 @@ export function cut(a, b, k, t, T) {
     const wa = 1.5 * N(n1, 7, y / 7 + 9), wy = 1.3 * N(n2, 7, y / 7 + 3), sa = 0.42 * N(n3, 1.5, y / 1.5), sy = 0.42 * N(n1, 1.5, y / 1.5 + 5), L = cells(a + wa + sa, y + wy + sy, 9.6, 7.8, 11, { some: 0.45 }), l = cells(a + 0.5 * wa + 1.3 * sa, y + 0.5 * wy + 1.3 * sy, 3.3, 2.9, 23, { some: 0.5, jit: 0.86 });
     const round = d => Math.max(0, 1 - Math.max(0, d + 0.12) ** 2 * 1.75), p = round(l[4]), P = round(L[4] * 0.92), low = 1 - Math.exp(-l[0] / 0.30), deep = 1 - Math.exp(-L[0] / 0.55);
     const q = mix3(COL.fat, COL.fatPale, clamp(0.05 + 0.5 * l[1] + 0.35 * (L[1] - 0.5) + 0.40 * smooth(0.3, 0.8, slow)));
-    return [mix3(mix3(q, COL.fatDeep, 0.30 * (1 - low) + 0.12 * (1 - p)), COL.veil, 0.55 * (1 - deep)), 0.55 * p + 0.62 * P + 0.16 * low, 0.24, mix(0.88, 1, low) * mix(0.82, 1, deep)];
+    return [mix3(mix3(q, COL.fatDeep, 0.30 * (1 - low) + 0.12 * (1 - p)), COL.veil, 0.55 * (1 - deep)), 0.55 * p + 0.62 * P + 0.16 * low, 0.15, mix(0.88, 1, low) * mix(0.82, 1, deep)];
   }
   if (k === 2) { const f = N(n2, 0.8, y / 6); return [vary(mix3(COL.sheath, COL.sheet, 0.5 + 0.4 * f), -0.05 * Math.abs(t - 0.5)), 0.25 * Math.sin(Math.PI * t), 0.34, mix(0.8, 1, Math.sin(Math.PI * t))]; }
   if (k < 6) {   // muscle: outer and inner sheets cut across (round bundles), the middle one along (long ones)
@@ -55,7 +55,7 @@ export function picture(F, W = 2560, H = 384) {
     const t = (x + 0.5) / W, b = bearing(t), D = layers(b), a = t * LONG;
     for (let y = 0; y < H; y++) {
       const [k, s] = layerAt((y + 0.5) / H), T = D[k + 1] - D[k], d = D[k] + s * T; let [c, h, w, q] = cut(a, b, k, s, T);
-      if (k > 2 && k < 6) { const e = archAt(b, d, D); if (e > -0.6) { const M = (D[6] - D[3]) * 0.30 * arch(b), z = e * M, there = smooth(0.05, 0.35, arch(b)), on = smooth(-0.15, 0.25, z) * there, g = 0.5 + 0.5 * fbm(n1, a / 9, d / 5, 3, 2); c = mix3(vary(c, -0.22 * there * bell(z / 0.5)), mix3(mix3(COL.cartWarm, COL.sheet, 0.6 * bell((z - 0.3) / 0.6)), COL.cart, 0.25 + 0.4 * g), on); h = mix(h - 0.3 * there * bell(z / 0.5), 0.5 + 0.10 * g, on); w = mix(w, 0.34, on); q = mix(q * (1 - 0.2 * there * bell(z / 0.6)), 1, on); } }
+      if (k > 2 && k < 6) { const e = archAt(b, d, D); if (e > -0.6) { const M = (D[6] - D[3]) * 0.30 * arch(b), z = e * M, there = smooth(0.05, 0.35, arch(b)), on = smooth(-0.30, 0.45, z) * there, g = 0.5 + 0.5 * fbm(n1, a / 9, d / 2.2, 3, 3); c = mix3(vary(c, -0.07 * there * bell(z / 0.7)), mix3(mix3(COL.cartWarm, COL.sheet, 0.6 * bell((z - 0.3) / 0.6)), COL.cart, 0.25 + 0.4 * g), on); h = mix(h - 0.3 * there * bell(z / 0.5), 0.5 + 0.10 * g, on); w = mix(w, 0.26, on); q = mix(q * (1 - 0.08 * there * bell(z / 0.7)), 1, on); } }
       const i = y * W + x; hgt[i] = h; hol[i] = q; for (let e = 0; e < 3; e++) col[4 * i + e] = Math.round(255 * clamp(sRGB(clamp(c[e])))); col[4 * i + 3] = Math.round(255 * clamp(w));
     }
     mm[x] = D[7] / H;   // (about: how many mm a pixel is down)

@@ -10,10 +10,10 @@ const WALL_MOVE = `varying vec3 vWt; uniform vec3 uDusk;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   mat3 A = mat3(uCI) * mat3(modelMatrix); vWt = normalize(A * vec3(-p.z + 1e-5, 0.0, p.x)); vBake.y = mix(vBake.y, 0.7, uDusk.x) * uDusk.y; vBake.x *= uDusk.y;
 }`;
-const WALL_BODY = `varying vec3 vWt; uniform sampler2D uPic, uSlope; uniform vec3 uDusk;
+const WALL_BODY = `varying vec3 vWt; uniform sampler2D uPic, uSlope; uniform vec3 uDusk; uniform float uYoung;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uPic, vUv); vec3 m = texture2D(uSlope, vUv).xyz; vec2 g = (m.xy - 0.5) * 3.2;
-  s.alb *= c.rgb; s.wet = c.a * uDusk.z; s.ao *= m.z; s.N = normalize(s.N - vWt * g.x - cross(vWt, s.N) * g.y);
+  vec4 c = texture2D(uPic, vUv); vec3 m = texture2D(uSlope, vUv).xyz; vec2 g = (m.xy - 0.5) * 3.2 * uYoung;
+  s.alb *= mix(vec3(0.36, 0.085, 0.065), c.rgb, uYoung); s.wet = c.a * uDusk.z; s.ao *= m.z; s.N = normalize(s.N - vWt * g.x - cross(vWt, s.N) * g.y);
 }
 `;
 function D3_INNER(set, K, F) {
@@ -21,13 +21,14 @@ function D3_INNER(set, K, F) {
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
   const N = { uHow: { value: new THREE.Vector3(1, 0, -1) }, uGrainK: { value: 6 }, uGrainA: { value: .22 } }, W = { uPic: { value: FORMS.tex('organs.wall') }, uSlope: { value: FORMS.tex('organs.wall.nrm') }, uDusk: { value: new THREE.Vector3(0, 1, 1) }, uWrapA: { value: new THREE.Vector3(.60, .72, .78) }, uWrapB: { value: new THREE.Vector3(.40, .28, .22) } };   // (light goes far round a cut through living flesh: the wall under the sun is no black one)
   for (const t of [W.uPic.value, W.uSlope.value]) t.wrapS = THREE.RepeatWrapping;
+  W.uYoung = { value: 1 };   // (how much of the layers shows: while the opening is a finger wide it is a dark red slit, or its bands would be thinner than a pixel, and flicker)
   const make = { 'organs.window': geo => D3.mat('wet', { geo, leave: true, move: WALL_MOVE, body: WALL_BODY, uniforms: W }), 'organs.near': geo => bodyWet(geo, N) };
   const P = [{ name: 'organs.window', wide: .140 }, { name: 'organs.near', wide: .100 }];
   for (const p of P) { const geo = FORMS.geo(p.name, 0), o = p.o = new THREE.Mesh(geo, make[p.name](geo)); o.name = p.name; o.frustumCulled = false; o.visible = false; o.scale.setScalar(UL / UP); o.updateMatrix(); o.matrixAutoUpdate = false; set.group.add(o); set.mats.push(o.material); p.tris = geo.index.count / 3; p.lv = [{ px: FORM_PX(p.name, 0), tris: p.tris }]; }
   const on = Z => Z < BODY_OPENS[0] && Z > GONE;
   return {
     update(S) {
-      const Z = S.dz, s = bodyOpen(Z); for (const p of P) p.o.visible = on(Z); if (!on(Z)) return;
+      W.uYoung.value = sm(-.505, -.62, S.dz); const Z = S.dz, s = bodyOpen(Z); for (const p of P) p.o.visible = on(Z); if (!on(Z)) return;
       P[0].o.material.uniforms.uMorph.value = s; N.uHow.value.y = W.uDusk.value.x = sm(-1.35, -1.7, Z); W.uDusk.value.y = .3 + .7 * Math.min(1, 1.6 * s); W.uDusk.value.z = .3 + .7 * sm(-.65, -1.1, Z);   // (a narrow hole is a dark one; and small wet lobules glint from frame to frame)
     },
     load(Z) { return on(Z) ? [{ family: 'wet', share: bodyOpen(Z) * Math.min(.32, .14 * Math.pow(10, -2 * (Z + .75))) * (1 - .75 * sm(-1.05, -1.6, Z)), over: 1.15, ops: D3.ops(P[0].o.material).f, name: 'wall' }, { family: 'wet', share: bodyOpen(Z) * Math.min(.14, .05 * Math.pow(10, -2 * (Z + .75))) * (1 - .8 * sm(-1.15, -1.6, Z)), over: 1.2, ops: D3.ops(P[1].o.material).f, name: 'beside the liver' }] : []; },

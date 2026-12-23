@@ -44,7 +44,7 @@ export default {
     'blanket.things': {
       mat: { family: 'gloss', grain: true, uniforms: { uGrainK: { value: 46 } } }, close: { px: 1000, seat: 1.5, Z: 0 }, facets: 56,
       levels: [{ tris: 7900, px: 260 }, { tris: 1950, px: 130 }, { tris: 310, px: 17 }],
-      seen: ['uprights and weavers that go before and behind', 'a plaited rim, a wrapped hoop, two lids on a bar, one open', 'a cloth that lines it and hangs over with a corner', 'two canvas shoes, one on its side, with laces and an opening', 'an open paperback face down: a round back, pages under the cover', 'two apples with a hollow and a stalk'],
+      seen: ['uprights and weavers that go before and behind', 'a plaited rim, a wrapped hoop, two lids on a bar, one open', 'a cloth that lines it and hangs over with a corner', 'two canvas shoes, one on its side, with laces and an opening', 'an open book on its back: two curved blocks of pages, a cover that stands out under them, a leaf on its way over', 'two apples with a hollow and a stalk'],
       build(F) {
         const c = cloth(F), wo = fineCloth(F, c, 24), floor = [0.34, 0.5, 0.4, 0, 0, 0.3, 0.3, 0.85, 0.3], L = [0, 1, 2].map(k => { const T = Object.values(things(F, c, k)), m = F.merge(T), all = F.bvh([c.g.body, wo, m]); F.light(m, { bvh: all, reach: 150, rays: 72, sun: SUN, even: k ? 0 : 1, bounce: 0.3, skin: 0.6 }); for (let i = 0; i < m.ao.length; i++) m.ao[i] = Math.max(m.ao[i], floor[m.kind[4 * i]] || 0); return placed(m); });   // (floor: no hollow is black: between canes, pages, folds of cloth light goes to and fro)
         return { mesh: L, morph: false };   // (each level is made for its size: none grows out of another, which tore their pictures and rods)
