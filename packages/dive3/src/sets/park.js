@@ -163,7 +163,8 @@ SETS.park = function (K) {
     },
     () => {   // the houses and the rides are one mesh and, once both stand, one draw; before and after that the rides are a part of their own (they come out of the ground at Z 2.48, once the city's coarse blocks are gone)
       const geo = FORMS.geo('park.houses'), big = 3 * FORMS.anchor('park.big'), fair = 3 * FORMS.anchor('park.fair'), all = geo.index.count, END = 1.3, LAST = .6, RIDE = 2.48, one = Z => Z <= RIDE - .2 && Z > END + soon(1), up = from => Z => sm(from, from - .15, Z);
-      add({ name: 'houses', geo, mat: parkLawn(geo, 'P1', 512, 0), from: 3.42, to: END, melt: Z => [3.42 - Z, END + soon(1) - Z], share: Z => .10 * sm(1.6, 2.4, Z), rise: up(3.42), count: Z => (Z > 3 ? big : one(Z) ? all : fair) });
+      // (they come in at a third of their height: a wall of no height at all shows as black and white dots along its roof)
+      add({ name: 'houses', geo, mat: parkLawn(geo, 'P1', 512, 0), from: 3.2, to: END, melt: Z => [3.2 - Z, END + soon(1) - Z], share: Z => .10 * sm(1.6, 2.4, Z), rise: Z => .35 + .65 * up(3.2)(Z), count: Z => (Z > 3 ? big : one(Z) ? all : fair) });
       const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(geo.index.array.slice(fair), 1)); g.userData = Object.assign({}, geo.userData, { tris: (all - fair) / 3 }); g.boundingSphere = geo.boundingSphere; g.name = 'park.rides';
       add({ name: 'rides', geo: g, mat: parkLawn(g, 'P1', 512, 0), from: RIDE, to: LAST, on: Z => !one(Z), melt: Z => [RIDE - Z, LAST + soon(1) - Z], share: .01, rise: up(RIDE) });
     },

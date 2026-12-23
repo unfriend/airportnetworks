@@ -39,7 +39,7 @@ const CITY_MOVE = CITY_LAND + `varying highp vec4 vWorn; varying highp vec2 vPic
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   { vec2 g = p.xz * 15000.0; p.y *= 1.0 - uSink * 0.85 * smoothstep(2500.0, 4100.0, length(g) + 420.0 * sin(g.x * 0.0049 + 1.3 * sin(g.y * 0.0031)) + 330.0 * sin(g.y * 0.0083 + 0.6)); }
   float w = cityLift(p), k = vKind.x, dark = 1.0 - vBake.x, so; vec2 m = p.xz * 15000.0;
-  float far = cityFar(w), gone = max(smoothstep(0.8, 2.0, w), smoothstep(3.0, 5.0, far));
+  float far = cityFar(w), gone = max(smoothstep(0.6, 1.6, w), smoothstep(3.0, 5.0, far));
   vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) - vBake.y * 2.75 + 0.75) + 0.5;
   vWorn = vec4(max(smoothstep(1.4, 4.6, w), smoothstep(5.0, 18.0, far)) * step(0.5, uWear) * step(k, 5.5), 1.0, 0.0, 0.0);
   if (k > 5.5) {   // (the canal by the park has its own mesh: the river's water, CITY_GMOVE; vCol the shade under its walls, aUv metres along and across it)
@@ -50,7 +50,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
     vUv = (vUv * vec2(512.0, 256.0) - vec2(0.0, 1.0)) * z; float o = k < 0.5 ? 0.22 : 0.62; vKind.w = 1.0 / (z.y * w + 0.02); vBake.w = 0.5 + (k < 0.5 ? 0.25 : 0.42) * vKind.w; vKind.y *= 0.36; vKind.x = 0.0; vBake.y = 1.0 - gone; vBake.z = dark * (1.0 - gone); vCol.a = (4.0 * o * vKind.y + 0.19 * dark) * gone;   // (o: the glass's share of a wall; a: a wall's mean light, for far off: a wall of a pixel would blink)
     if (k > 3.5) vCol.rgb *= 0.7 + 0.006 * p.y * 15000.0;   // (glass: it takes the sky the higher up the more)
-    vCol.rgb *= 1.0 - (0.72 * o + 0.22) * gone;   // (and a wall that is a thread of light by then is no brighter than its roof)
+    vKind.y *= 1.0 - smoothstep(0.35, 0.75, w); vCol.rgb *= 1.0 - 0.72 * o * gone - 0.24 * smoothstep(0.5, 1.4, w);   // (and a wall that is a thread of light by then is no brighter than its roof)
   } else if (k < 1.5) {   // (a roof: a dormer every 5 m half way up its slope, and by vWorn.w a line of shade along the eave and the ridge)
     vUv = vec2(dot(m, normalize(vec2(n.z, 0.001 - n.x))) * 0.2, vUv.y * 2.0); vKind.w = 1.0 / (0.2 * w + 0.02); vBake.w = 0.5 + 0.11 * vKind.w; vKind.x = 0.0; vKind.y = 0.0; vWorn.w = 0.34 * (1.0 - gone); vBake.y = 0.75 * (1.0 - gone) * (1.0 - smoothstep(0.80, 0.95, n.y)); vBake.z = 0.0;
     vCol.a = dot(vCol.rgb, vec3(0.5, 0.4, 0.1)) * dark * 2.0;
@@ -61,7 +61,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   }
   vPic = p.xz * uWin.x + uWin.yz; vAir = uDusk; vHaze = vec3(0.0);
   if (vWorn.x > 0.0) {
-    float x = vWorn.x, wall = 1.0 - smoothstep(0.15, 0.5, n.y), f = clamp(dot(n, uKey) / max(uKey.y, 0.13), 0.0, 2.6), y = x * (1.0 - wall * (1.0 - smoothstep(2.6, 7.0, w)));
+    float x = vWorn.x, wall = 1.0 - smoothstep(0.15, 0.5, n.y), f = clamp(dot(n, uKey) / max(uKey.y, 0.13), 0.0, 2.6), y = x * (1.0 - wall * (1.0 - smoothstep(1.5, 4.5, w)));
     cityLand(p, smoothstep(3000.0, 4800.0, length(m)), mix(vec2(1.0), vec2(mix(clamp(f, 0.42, 1.7), 0.12 + 0.75 * f, wall), 0.62 + 0.38 * n.y), uBorn * (k > 4.5 ? 0.6 : 1.0) * (1.0 - smoothstep(1.2, 3.6, w))), so); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), y));
     vWorn = vec4(y, mix(1.0, so, x), cityEdge() * y, vWorn.w); vAir = mix(uDusk, vAir, x); vHaze *= x; vKind.z = mix(vKind.z, cityShade(), y); vBake.x = mix(vBake.x, 0.93, y); if (vKind.x < 0.5 || k < 2.5) vCol.a *= 1.0 - x;
   }
