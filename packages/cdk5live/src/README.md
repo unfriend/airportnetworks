@@ -1,28 +1,48 @@
 # The living neuron: its sources
 
-This folder is the `src/` of the story package `packages/cdk5live/`, made by `node tools/packages/new.mjs` from the
-template, `tools/packages/template/`. The author's guide is `tools/packages/AUTHORING.md`: start with its
-quick start. Rewrite this file as the story grows: what it shows, its sets and where its data comes from.
+Built from this folder by `node packages/cdk5live/src/build.mjs`, then `node tools/packages/scan.mjs`. The author's guide is
+`tools/packages/AUTHORING.md`.
 
-| File | What you write there |
+| File | What it is |
 | --- | --- |
-| `sets/data.js` | the story's data and every number it quotes, `CDK5LIVE_DATA` (its `facts` are `FACTS` in the text): a file that is not a set, first in `build.mjs`'s `SETS` |
-| `sets/cdk5live.js` | the first set, `SETS.cdk5live`: what the story draws (its params start `cdk5live_`); more sets go beside it, each listed once, in `build.mjs`'s `SETS`, in the order the story shows them (the build writes `SET_ORDER` from it) |
-| `timeline.json` | the chapters and every timed change: sets shown and hidden, params eased, camera waypoints, labels, panel lines, sound cues; and the narration's timing (`narration`: the story's own clock until `node tools/voice/narrate.mjs cdk5live` writes a synthetic voice's there, with `audio/narration.mp3`; its last pair is the last chapter's end, so it moves with that end: the build refuses the story until it does and prints the pair) |
-| `text.json` | the story's words, each by its key in each of its languages (`langs`: English only to start; a language more is its words for every key, and a switch shows on the panel): the panel's lines, the chapters' names (`ch.<chapter>`), the labels', the tabs', the scenes' and the controls' words (`tools/packages/AUTHORING.md`, section 15) |
-| `engine/e3_story.js` | `NARROW`, `FACTS`, each chapter's text as `storyHTML()` (its lines named for the timeline, its words `T('<key>')` from `text.json`); the rest is shared, `//#use @story-std` |
-| `engine/e4_explore.js` | explore mode: the scenes, tabs and panes (`PANES`), the shared state (`XDEF`, `COLLAB_V`); the rest is shared, `//#use @explore-std` (with `exploreMore`, `tabPicked` and picking of your own) |
-| `test-data.mjs` | your own test of the data: a check for each number the story quotes |
+| `timeline.json`, `text.json`, `say.json` | the chapters, every timed change, the words, and how the voice says a few of them |
+| `engine/e2_scene.js` | the light of a frame (`lookFrame`) and `SIGHT`: every part drawn once, unseen, at the load, so that no scene stalls a headset at its first frame |
+| `engine/e3_story.js`, `e4_explore.js`, `e7_app.js` | the text; explore mode (scenes, any protein, any disease); the frame, the page's look |
+| `sets/look.js` (`LK`) | how everything is drawn: baked light in the corners of a mesh, one key light, haze, the dark a scene fades through, molecules, balls, threads, lamps; the `data/*.bin` reader |
+| `sets/lens.js` | the page's lens: depth of field and a soft glow (never in a headset) |
+| `sets/brain.js` ... `track.js` | the eight scenes; each one's header says what its params do |
+| `sets/data.js` | what the story counts from the map |
+| `models/*.py` | what makes `data/*.bin` (below) |
+| `test-data.mjs` | the numbers the story says, counted again |
+| `minis.js` | its miniature |
 
-The other engine files are the shared defaults (`tools/engine/defaults/`). To add to one, write a file of its name in
-`engine/` that begins with the line `//#extend`: your lines join the default's, whose later changes still reach you.
-The parts your pane rows draw with in the headset (a slider's `numRow` ...) the build adds itself (`AUTHORING.md`,
-section 2, "Your own engine file"). From the repository's root:
+## The models
 
-```
-node packages/cdk5live/src/build.mjs && node tools/packages/scan.mjs   # after every change in src/
-node packages/cdk5live/src/test-data.mjs                               # the data's own test
-node tools/packages/check.mjs packages/cdk5live --load                 # the rules, then the story in a page and the headset's panel
-node tools/engine/shot.mjs cdk5live cdk5live --t 3                          # one set in a picture
-node tools/voice/narrate.mjs cdk5live --lines                          # what a synthetic voice would read (the folder served first: tools/voice/README.md)
-```
+`kit.py` holds the tools (fields, surfaces, simplifying, baked light, the file format). Each maker writes a light file for
+headsets and phones and, with `--hi`, a finer one that only computers load (`LK.hi()`).
+
+| Maker | Makes | From |
+| --- | --- | --- |
+| `brain.py` | `brain.bin`, `brain_hi.bin` | `~/cdk5raw/brain`: fsaverage's surfaces (TemplateFlow, `tpl-fsaverage`), the MNI ICBM152 2009 average |
+| `neuron.py` | `neuron*.bin`, `wood*.bin` | `~/cdk5raw/h01`: meshes and `synapse_locations.csv` of `gs://h01-release/data/20210601/proofread_104` |
+| `mols.py` | `mols.bin` | `~/cdk5raw/pdb`: fetched from the Protein Data Bank and OPM when missing |
+| `close.py` | `track*.bin`, `gene.bin` | the same |
+| `soft.py` | `synapse*.bin`, `cone*.bin` | nothing: sculpted |
+
+They need Python with numpy, scipy, scikit-image, nibabel, gemmi, embreex, meshoptimizer and fast-simplification. The raw files stay
+outside the repository.
+
+## What is ours, and why it is still right
+
+- **The switch.** CDK5 is active only with p35 or p39; p35 is moored by a myristoyl tail and has a half-life of about half an
+  hour; calpain, woken by calcium, cuts it to p25, which has no anchor and lives several times longer (Patrick et al. 1999;
+  Lee et al. 2000). The seam of the pair is the crystal's (1UNL); p35's first 98 residues have no known shape and are a
+  thread of beads. *On* is a glow, *stuck* is red: colours, not physics.
+- **The peptide.** Twelve residues, a copy of CDK5's own activation loop, which parts CDK5 from p25 and leaves p35 alone in
+  the authors' tests (Pao et al., *PNAS* 2023). Where exactly it sits is ours. The story says: mice, a beginning, not a medicine.
+- **The conversations.** Reactome's pathways of the first story: signalling by NTRK2, semaphorin interactions, regulation
+  by NPAS4. The story says CDK5 *helps* or *is one of the hands*, never that it is the cause.
+- **Tangles.** CDK5 is one of several kinases that tag tau, and the panel says so. The filament is the core solved from
+  a patient's brain in 2017 (5O3L), swept along its true twist; the ribs on it are its rungs, every second one drawn.
+- **Sizes.** Within a scene everything has one scale, except: rows of thin branches are never thinner than about a pixel, lamps
+  are far larger than a protein, and in the brain and the cell a lamp stands for very many switches.

@@ -3,12 +3,12 @@
 // of it; gene_on: CDK5 comes to NPAS4 and its light goes on.
 const GN_NM = 1 / 30;
 SETS.gene = function (K) {
-  const { clamp, lerp } = K, nm = GN_NM, set = K.newSet('gene'), H = LK.file('gene'), I = LK.file('mols').info, r = K.rng(5); set.lens = .8; set.uTum = { value: .1 }; set.uMood = { value: new THREE.Vector2(.95, .7) }; set.uHz = { value: new THREE.Vector4(3.2, .42, .85, 0) };
+  const { clamp, lerp } = K, nm = GN_NM, set = K.newSet('gene'), H = LK.file('gene'), I = LK.file(LK.mol).info, r = K.rng(5); set.lens = .8; set.uTum = { value: .1 }; set.uMood = { value: new THREE.Vector2(.95, .7) }; set.uHz = { value: new THREE.Vector4(3.2, .42, .85, 0) };
   const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, V = (a = 0, b = 0, c = 0) => new THREE.Vector3(a, b, c), QE = (a, b, c) => new THREE.Quaternion().setFromEuler(new THREE.Euler(a, b, c)), off = { value: V(0, 0, 0) };
   const m = LK.show(set, new THREE.Mesh(LK.geo('gene', 'chrom')), LK.solid(set, { s: H.frame * nm, df: 60, sway: 0, off })); m.name = 'chromatin';
   // the rest of the nucleus: the same string again behind it, turned and further off, in the haze (a computer four times, a headset once)
   for (const [p, a] of [[[.25, .95, -1.75], [.3, .5, .55]], [[-1.0, -.75, -1.9], [-.5, 2.4, -.3]], [[1.5, -.45, -2.3], [.9, 3.6, .8]], [[-.6, 1.35, -3.0], [1.9, 1.2, 0]]].slice(0, LK.hi() ? 4 : 1)) { const b = LK.show(set, new THREE.Mesh(LK.geo('gene', 'chrom')), LK.solid(set, { s: H.frame * nm, df: 60, sway: 0 })); b.position.set(...p); b.rotation.set(...a); b.name = 'more chromatin'; }
-  const one = (k, o = {}) => LK.mols(set, 'mols', k, new Float32Array(LK.row([0, 0, 0], QE(0, 0, 0), 1, .7, .4)), Object.assign({ nm, live: true, tum: 0 }, o)), tint = { value: new THREE.Vector4(0, 0, 0, 0) }, glow = { value: 0 }, npas = one('npas4'), arnt = one('arnt'), pol = one('pol'), cdk = one('cdk5', { tint, glow }), p25 = one('p25', { tint: { value: new THREE.Vector4(...LK.rgb('#b3a684'), .8) } });
+  const one = (k, o = {}) => LK.mols(set, LK.mol, k, new Float32Array(LK.row([0, 0, 0], QE(0, 0, 0), 1, .7, .4)), Object.assign({ nm, live: true, tum: 0 }, o)), tint = { value: new THREE.Vector4(0, 0, 0, 0) }, glow = { value: 0 }, npas = one('npas4'), arnt = one('arnt'), pol = one('pol'), cdk = one('cdk5', { tint, glow }), p25 = one('p25', { tint: { value: new THREE.Vector4(...LK.rgb('#b3a684'), .8) } });
   const put = (q, p, u, on = true) => { const b = q.userData.ib, a = b.array; a[0] = p.x; a[1] = p.y; a[2] = p.z; a[4] = u.x; a[5] = u.y; a[6] = u.z; a[7] = u.w; b.needsUpdate = true; q.visible = on; };
   const rna = LK.threads(set, new Float32Array([0, 0, 0, .2, 0, 1, 0, .34, ...LK.rgb('#7fe0c8')]), { nm, seg: 60, wag: 1.05, pin: 0, name: 'rna' }), halo = LK.lamps(set, { pos: new Float32Array(3), size: .5, beat: 0, even: 1, min: 6, gain: .5 }), hp = halo.geometry.attributes.position, hu = halo.userData.u;
   const p = V(), q = QE(0, 0, 0), q0 = QE(.5, 1.1, -.4), q1 = QE(0, Math.PI, 0), pc = V(), qc = QE(.2, 2.2, .4), mid = V(...I.cdk5.mid), c = V(), pp = V(), qp = QE(0, .3, 0), at = v => () => [v.x * nm, v.y * nm, v.z * nm], GREEN = LK.rgb('#2ea348'), OFF = LK.rgb('#6f8574'), lab = V();
@@ -27,4 +27,4 @@ SETS.gene = function (K) {
     explore(k) { const y = k.state === 'bound' ? 1 : 0; return { gene_bind: y, gene_read: y, gene_on: y }; },
   });
 };
-SETS.gene.prep = () => LK.need('gene', 'mols');
+SETS.gene.prep = () => LK.need('gene', LK.mol);

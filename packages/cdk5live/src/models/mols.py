@@ -1,7 +1,7 @@
 """The molecules: Protein Data Bank entries as smooth surfaces, in nanometres. A surface is where a blurred cloud of the atoms encloses
 the volume the molecule really has (0.133 cubic nanometres a residue). The way of drawing is The living cell's (its models/mols.py).
 Every molecule is turned here into the frame its scene wants, and says where its working places are (head.info).
-usage: python mols.py [--only key,key]   -> data/mols.bin   (entries: ~/cdk5raw/pdb, src/README.md)
+usage: python mols.py [--only key,key] [--fine]   -> data/mols.bin, data/mols_hi.bin   (entries: ~/cdk5raw/pdb, src/README.md)
 """
 import os, pickle, sys, urllib.request
 import gemmi
@@ -48,10 +48,11 @@ def between(X, C, R, A, a, b): p, q = ca(X, C, R, A, a), ca(X, C, R, A, b); k = 
 P2 = lambda v: [round(float(x), 2) for x in v]; residues = lambda C, R: len(set(zip(C.tolist(), R.tolist())))
 MEMB = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)   # the membrane database's frame (z out of the cell) to ours: the inside of the cell is up
 
+FINE = '--fine' in sys.argv   # (a computer's: more triangles, a sharper cloud; without, a headset's and a phone's, and what close.py builds its rails from)
 def make(k):
-    p = CACHE + k + '.pkl'
+    p = CACHE + k + ('-fine' if FINE else '') + '.pkl'
     if os.path.exists(p) and k not in (arg('--only') or '').split(','): return pickle.load(open(p, 'rb'))
-    info = {}; one = lambda X, C, R, col, tris, s=.30, h=.15, **o: dress(surface(X, residues(C, R), tris, s, h), X.astype(F), np.broadcast_to(col, (len(X), 3)) if np.ndim(col) == 1 else col, **o); out = {}
+    info = {}; one = lambda X, C, R, col, tris, s=.30, h=.15, **o: dress(surface(X, residues(C, R), int(max(tris * 3.2, 1800)) if FINE else tris, s * .80 if FINE else s, h * .72 if FINE else h), X.astype(F), np.broadcast_to(col, (len(X), 3)) if np.ndim(col) == 1 else col, **o); out = {}
     if k == 'switch':   # CDK5 with p25 (1UNL): the end of p25 that was cut from its anchor is the foot, at 0; CDK5's working cleft looks at us
         X, C, R, A = atoms(entry('1UNL'), 'AD'); c, q = ca(X, C, R, A, 'A'), ca(X, C, R, A, 'D')
         if np.linalg.norm(X[C == 'A'].mean(0) - X[C == 'D'].mean(0)) > 5: X, C, R, A = atoms(entry('1UNL'), 'AE'); c, q = ca(X, C, R, A, 'A'), ca(X, C, R, A, 'E')
@@ -99,4 +100,4 @@ def make(k):
     pickle.dump(out, open(p, 'wb')); return out
 KEYS = ['switch', 'calpain', 'nmda', 'pump', 'ampa', 'kv', 'gene', 'nucleosome', 'tubulin', 'phf', 'pol', 'kinesin', 'p1433', 'hsp90', 'pkm', 'actin', 'ubiquitin', 'bdnf']
 if __name__ == '__main__':
-    M = {}; [M.update(o) for _, o in shared(make, KEYS, 2, 1)]; M = {k: M[k] for k in sorted(M)}; phf = M.pop('phf'); pack(OUT + 'mols.bin', M, {'info': {k: M[k].info for k in M}})
+    M = {}; [M.update(o) for _, o in shared(make, KEYS, 2, 1)]; M = {k: M[k] for k in sorted(M)}; phf = M.pop('phf'); pack(OUT + ('mols_hi.bin' if FINE else 'mols.bin'), M, {'info': {k: M[k].info for k in M}})

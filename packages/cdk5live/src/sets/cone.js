@@ -2,7 +2,7 @@
 // show. cone_sema: the cells at its side put out semaphorin; cone_on: CDK5 lights up in it; cone_let: on that side its rails come loose (the
 // third state on the same corners); cone_turn: the fingers there pull back and the fibre turns (the second).
 SETS.cone = function (K) {
-  const { clamp } = K, set = K.newSet('cone'), F = LK.hi() ? 'cone_hi' : 'cone', H = LK.file(F), A = k => LK.array(F, k), r = K.rng(12); set.lens = .8; set.uEdge = { value: new THREE.Vector3(1.5, 2.9, 1) }; set.uMo = { value: new THREE.Vector2() }; set.uHz = { value: new THREE.Vector4(3.5, .38, .8, 0) };
+  const { clamp } = K, set = K.newSet('cone'), F = LK.hi() ? 'cone_hi' : 'cone', H = LK.file(F), A = k => LK.array(F, k), r = K.rng(12); set.lens = .8; set.uEdge = { value: new THREE.Vector3(1.4, 2.5, 1) }; set.uMo = { value: new THREE.Vector2() }; set.uHz = { value: new THREE.Vector4(3.5, .38, .8, 0) };
   const g = LK.geo(F, 'cone'), at = (k, n) => new THREE.BufferAttribute(A(k), 4, n); for (const s of ['1', '2']) { g.setAttribute('aP' + s, at('p' + s, true)); g.setAttribute('aN' + s, at('n' + s, true)); g.setAttribute('aL' + s, at('l' + s, true)); }
   const body = LK.show(set, new THREE.Mesh(g), LK.solid(set, { s: H.frame, morph: true, df: 30, grain: .5 })); body.name = 'the cone';
   // semaphorin: from the posts of the cells at the side it drifts out, thinner with the distance
@@ -16,7 +16,7 @@ SETS.cone = function (K) {
     params: { cone_a: 0, cone_sema: 0, cone_on: 0, cone_let: 0, cone_turn: 0 },
     update(S) { const a = ez(S.cone_turn), b = ez(S.cone_let) * (1 - a), o = clamp(S.cone_on, 0, 1); set.uMo.value.set(a, b); u.uSema.value = clamp(S.cone_sema, 0, 1); lu.uOn.value = o; set.uLamp.value.set(c0[0] + (c1[0] - c0[0]) * a, c0[1] + (c1[1] - c0[1]) * a, c0[2] + (c1[2] - c0[2]) * a + .12, .5); set.uLampC.value.set(.05, .6, .10).multiplyScalar(o); },
     anchors: { palm: [.15, .05, .1], sign: [1.05, -.62, .55], fingers: H.ftip[8], rails: [-.3, 0, .1] },
-    cam: { default: [6, 10, 3.6, .15, 0, 0], far: [-22, 12, 4.8, 0, 0, 0], sign: [14, 6, 2.7, .55, -.25, .1], close: [4, 14, 1.9, .05, -.02, 0] },
+    cam: { default: [6, 10, 3.6, .15, 0, 0], far: [-22, 12, 4.8, 0, 0, 0], sign: [14, 6, 2.95, .55, -.25, .1], close: [4, 14, 2.15, .10, 0, 0] },
     controls: [{ key: 'state', label: 'The tip', options: [['ahead', 'Straight on'], ['sign', 'Reads the sign'], ['turned', 'Turned']] }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['close', 'Its rails'], ['sign', 'The sign']] }],
     explore(c) { const a = c.state !== 'ahead' ? 1 : 0, b = c.state === 'turned' ? 1 : 0; return { cone_sema: a, cone_on: a, cone_let: a, cone_turn: b }; },
   });

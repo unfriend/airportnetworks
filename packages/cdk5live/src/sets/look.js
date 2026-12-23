@@ -187,7 +187,7 @@ void main() { vec2 c = gl_PointCoord * 2. - 1.; float d = dot(c, c); if (d > 1.)
   // file, kind: the molecule; arr: 16 numbers a copy (closeups.py: place 3, group, turn 4, light 4, key, phase, mark, 0); o: { nm (units a nanometre), tum }
   function mols(set, file, kind, arr, o) {
     const base = geo(file, kind), g = new THREE.InstancedBufferGeometry(), n = arr.length / 16; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); const ib = new THREE.InstancedInterleavedBuffer(arr, 16); if (o.live) ib.setUsage(THREE.DynamicDrawUsage);
-    for (const [k, w, at] of [['iA', 4, 0], ['iQ', 4, 4], ['iO', 4, 8], ['iK', 3, 12]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n; const u = { uS: { value: base.userData.s }, uC: { value: V3(base.userData.c) }, uDf: { value: o.fine || 2.1 }, uNm: { value: o.nm }, uTint: o.tint || { value: new THREE.Vector4(0, 0, 0, 0) }, uGl: o.glow || { value: 0 }, uTum: set.uTum || (set.uTum = { value: .35 }), uMark: set.uMark || (set.uMark = { value: 0 }), uRest: set.uRest || (set.uRest = { value: .3 }) };
+    for (const [k, w, at] of [['iA', 4, 0], ['iQ', 4, 4], ['iO', 4, 8], ['iK', 3, 12]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n; const u = { uS: { value: base.userData.s }, uC: { value: V3(base.userData.c) }, uDf: { value: o.fine || (HI ? 3.4 : 2.1) }, uGr: { value: HI ? .45 : .8 }, uNm: { value: o.nm }, uTint: o.tint || { value: new THREE.Vector4(0, 0, 0, 0) }, uGl: o.glow || { value: 0 }, uTum: set.uTum || (set.uTum = { value: .35 }), uMark: set.uMark || (set.uMark = { value: 0 }), uRest: set.uRest || (set.uRest = { value: .3 }) };
     if (o.tum !== undefined) u.uTum = { value: o.tum }; const m = show(set, new THREE.Mesh(g), soft => mat(set, MOL_V, SOLID_F, u, { defines: soft ? { MOLQ: 1, DISSOLVE: 1 } : { MOLQ: 1 } })); m.name = kind; m.userData.ib = ib; return m;
   }
   // one row of the 16 for a molecule set out by hand: place (nm), turn (THREE.Quaternion or null), group, mark
@@ -274,8 +274,8 @@ void main() {
   // t: the story's time; o: { linear (the lens draws after), half (half the picture's height, px), ar }
   function frame(t, o) { U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uAr.value = U.uArV.value = o.ar ? 1 : 0; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
   // the finer models are a computer's; a headset and a phone take the lighter ones
-  const HI = !/OculusBrowser|Quest|Pico|Wolvic|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (navigator.deviceMemory || 8) >= 4, hi = () => HI;
-  return { U, hi, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, lamps, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { for (const k in F) delete F[k]; } };
+  const HI = !/OculusBrowser|Quest|Pico|Wolvic|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (navigator.deviceMemory || 8) >= 4, hi = () => HI, mol = HI ? 'mols_hi' : 'mols';   // (the molecules' file)
+  return { U, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, lamps, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { for (const k in F) delete F[k]; } };
 })();
 
 // What stands behind: on a page and in VR the brain's own tissue far off and out of focus, fibres crossing and a few cell bodies; in AR (your own

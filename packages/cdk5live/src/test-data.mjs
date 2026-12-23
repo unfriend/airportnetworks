@@ -1,20 +1,29 @@
-// cdk5live's own test (tools/packages/AUTHORING.md, section 10, "Your own tests"): its data, sets/data.js, read in Node as
-// the story reads it, and the numbers it quotes (CDK5LIVE_DATA.facts, FACTS in the text). Add a check for each number the
-// story quotes, computed again here from the data. Exits 1 on a failure; the last line sums it up.
-// usage: node packages/cdk5live/src/test-data.mjs
+// The story's numbers counted again from the map's own data (packages/cdk5/src/sets), and the model files held against what the sets ask of
+// them. usage: node packages/cdk5live/src/test-data.mjs
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
-const here = path.dirname(fileURLToPath(import.meta.url));
-let bad = 0, n = 0;
-const ok = (c, m, more) => { n++; if (c) console.log('ok   ' + m); else { bad++; console.log('FAIL ' + m + (more !== undefined ? ': ' + more : '')); } };
-// (the data file as the story has it: its Node export line finds no module here, so the constant is read back by name)
-const ctx = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(here, 'sets', 'data.js'), 'utf8') + '\nthis.D = CDK5LIVE_DATA;', ctx, { filename: 'sets/data.js' });
-const D = ctx.D;
-ok(D && D.facts && typeof D.facts === 'object', 'the data has its facts (FACTS in the story)');
-for (const [k, v] of Object.entries((D && D.facts) || {})) ok(typeof v !== 'number' || Number.isFinite(v), `facts.${k} is a finite number where it is a number`, v);
-ok(Number.isInteger(D.N) && D.N > 0 && D.facts.points === D.N, 'facts.points is the number of points the set draws', D.facts.points);
-console.log(bad ? `${n - bad} of ${n} checks passed, ${bad} FAILED` : `${n} of ${n} checks passed`);
-process.exit(bad ? 1 : 0);
+const here = path.dirname(fileURLToPath(import.meta.url)), S = f => fs.readFileSync(path.join(here, f), 'utf8'), bad = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'FAIL  ') + m); if (!c) bad.push(m); };
+const ctx = vm.createContext({ atob, Buffer }); vm.runInContext(S('../../cdk5/src/sets/data.js') + '\n' + S('../../cdk5/src/sets/cdata.js') + '\n' + S('sets/data.js') + '\nthis.C = CDATA; this.N = NEURON_DATA;', ctx);
+const C = ctx.C, N = ctx.N, F = N.facts, T = JSON.parse(S('text.json')).strings, words = k => T[k].en, P = [...N.partners];
+// the numbers
+let links = 0; for (let i = 0; i < C.n; i++) links += C.deg(i);
+ok(F.n === C.n && C.sym.length === C.n && F.n === 16376, `${F.n} proteins`);
+ok(F.partners === P.length && P.every(p => C.linked(p, C.cdk5)) && !P.includes(C.cdk5) && new Set(P).size === 205, `${F.partners} partners of CDK5, each a link of the data`);
+ok(/two hundred and five/i.test(words('map.c.say')) && /sixteen thousand/i.test(words('map.a.say')), 'the voice says the same: sixteen thousand, two hundred and five');
+const pk = C.terms.find(t => /^parkinson/i.test(t.name)), have = P.filter(p => pk.genes.includes(p)).length, an = i => C.dis(i), all = [...Array(C.n).keys()].filter(an).length, exp = P.filter(an).length * pk.n / all;
+ok(F.park === have && have === 9, `${have} partners tied to Parkinson's disease`);
+ok(Math.abs(F.parkExp - exp) < .12, `chance would give ${exp.toFixed(2)} (the authors' count: ${F.parkExp.toFixed(2)})`);
+const near = [...C.diseases.near].slice(0, 30), of = near.filter(i => C.termsOf(i).some(j => /lissencephal|hydranencephal|microcephal|pontocerebellar/i.test(C.terms[j].name))).length; ok(of >= 15, `${of} of CDK5's 30 nearest on the landscape are tied to a brain that does not fold or grow as it should`);
+// every word the story asks for is there, and no line is left without its voice
+const src = ['engine/e3_story.js', 'engine/e4_explore.js'].map(S).join('\n'), asked = [...src.matchAll(/\bT\('([a-z]+(?:\.[a-z0-9]+)*)'[,)]/gi)].map(m => m[1]).filter(k => !k.endsWith('.')); ok(asked.every(k => T[k]), `${asked.length} words asked for by name, all there${asked.filter(k => !T[k]).map(k => ' ' + k)}`);
+const tl = JSON.parse(S('timeline.json')), lines = tl.ev.filter(e => e.what === 'line').map(e => e.line); ok(lines.filter(l => !l.endsWith('.h')).every(l => T[l] && T[l + '.say']), `${lines.length} lines, each with its spoken words`);
+ok(tl.narration.sync.length > 2 && Math.abs(tl.narration.sync.at(-1)[1] - Math.max(...tl.chapters.map(c => c.b))) < .01, 'the voice\'s timing ends with the story');
+// the model files: their heads, their sizes, no broken number
+const dir = path.join(here, '..', 'data'), KIND = { int16: 2, uint8: 1, float32: 4, uint16: 2, int32: 4, uint32: 4, int8: 1 }; let mb = 0;
+for (const f of fs.readdirSync(dir)) { const b = fs.readFileSync(path.join(dir, f)), l = b.readUInt32LE(4), h = JSON.parse(b.toString('utf8', 8, 8 + l)); mb += b.length; const end = b.length - 8 - l, M = Object.entries(h.meshes || {}), wide = m => (m.big ? 4 : 2), off = M.filter(([, m]) => { const at = 8 + l + m.ix, w = wide(m); if (m.i % 3 || m.ix + m.i * w > end) return true; let top = 0; for (let i = 0; i < m.i; i++) top = Math.max(top, w === 4 ? b.readUInt32LE(at + 4 * i) : b.readUInt16LE(at + 2 * i)); return top !== m.n - 1; }).map(x => x[0]), short = Object.entries(h.arrays || {}).filter(([, a]) => a.o + a.n * KIND[a.t] > end).map(x => x[0]);
+  ok(M.length > 0 && !off.length && !short.length && b.length < 16 << 20, `${f}: ${M.length} meshes, ${Math.round(M.reduce((n, [, m]) => n + m.i / 3, 0))} triangles, every corner there, ${(b.length / 1048576).toFixed(1)} MB${off.concat(short).map(k => ' ' + k)}`); }
+for (const f of ['brain', 'neuron', 'wood', 'synapse', 'cone', 'track']) ok(fs.existsSync(path.join(dir, f + '.bin')) && fs.existsSync(path.join(dir, f + '_hi.bin')), `${f}: a light file and a fine one`);
+ok(mb < 64 << 20, `${(mb / 1048576).toFixed(1)} MB of models`);
+console.log(bad.length ? `${bad.length} FAILED` : 'all well'); process.exit(bad.length ? 1 : 0);

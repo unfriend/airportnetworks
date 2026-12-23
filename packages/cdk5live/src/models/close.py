@@ -10,7 +10,7 @@ import mols
 OUT = mols.OUT; KEY = norm(np.array([-.52, .74, .43])); arg = mols.arg
 def low(k, tris, agg=7): m = mols.make({'tubulin': 'tubulin', 'nucleosome': 'nucleosome'}[k])[k]; q = simplify(Mesh(m.pos, m.idx, m.nrm), tris, agg, plain=tris < 400); i = cKDTree(m.pos).query(q.pos)[1]; q.nrm = m.nrm[i]; q.at = {a: v[i] for a, v in m.at.items()}; q.info = m.info; return q
 def rz(a): return np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
-HI = '--hi' in sys.argv; TAG = '_hi' if HI else ''   # (--hi: a computer's rails)
+HI = '--hi' in sys.argv; TAG = '_hi' if HI else ''; mols.FINE = HI   # (--hi: a computer's rails)
 ZX = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], float)   # the rail's length along x
 
 def two(m):   # the pair's two halves, alpha and beta, in two tones
@@ -18,10 +18,10 @@ def two(m):   # the pair's two halves, alpha and beta, in two tones
 
 def rail():
     out = {}
-    for name, tris in (('ring', 560 if HI else 130), ('far', 96 if HI else 44)):
+    for name, tris in (('ring', 1050 if HI else 130), ('far', 240 if HI else 44)):
         t = two(low('tubulin', tris)); R = 11.2; one_ = [t.moved(rz(i * 2 * np.pi / 13), rz(i * 2 * np.pi / 13) @ np.array([R, 0, 0]) + [0, 0, (i * 12 / 13) % 8.0]) for i in range(13)]; m = join(one_)
         s = Scene([Mesh(m.pos + np.array([0, 0, 8.0 * k], F), m.idx, m.nrm) for k in (-2, -1, 0, 1, 2)]); bake(m, s, (rz(0) @ np.array([0, 0, 1.])), rays=90, reach=9, thick=1.4, soft=.2); m.set(key=F(1), gloss=F(.42), room=F(0), mem=F(1)); even(m, 'ao'); q = Mesh(m.pos @ ZX.T, m.idx, m.nrm @ ZX.T); q.at = m.at; out[name] = q
-    d = two(low('tubulin', 560 if HI else 130)); q = Mesh(d.pos @ ZX.T, d.idx, d.nrm @ ZX.T); q.at = d.at; out['pair'] = q
+    d = two(low('tubulin', 1050 if HI else 130)); q = Mesh(d.pos @ ZX.T, d.idx, d.nrm @ ZX.T); q.at = d.at; out['pair'] = q
     # the paired helical filament: the outline of one rung (5O3L), swept and twisted: half a turn in 71 nm; its light from a long piece
     mols.make('phf'); L = np.load(mols.CACHE + 'phf-layer.npy'); L = L - L.mean(0); h = .12; lo = L.min(0) - 1.2; n = np.ceil((L.max(0) + 1.2 - lo) / h).astype(int); from scipy import ndimage
     G = np.zeros(n); i = ((L - lo) / h).astype(int); np.add.at(G, (i[:, 0], i[:, 1]), 1); G = ndimage.gaussian_filter(G, .36 / h); C = max(ms_.find_contours(G, np.quantile(G[G > G.max() * .02], .25)), key=len) * h + lo; S = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]); K = 72 if HI else 44; C = np.stack([np.interp(np.linspace(0, S[-1], K, endpoint=False), S, C[:, a]) for a in (0, 1)], 1)

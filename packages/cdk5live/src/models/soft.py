@@ -124,6 +124,19 @@ def synapse():
     L = np.array(L, F); more = dict(ves=np.concatenate([V, ao[:, None].astype(F), K[:, None].astype(F)], 1).ravel(), tips=np.concatenate([tips, warp(tips).astype(F)], 1).ravel(), lamps=np.concatenate([L, warp(L).astype(F)], 1).ravel()); write('synapse', m, ex, more)
 
 # ------------------------------------------------------------- the growth cone --
+def below(P, I, f):
+    """The part of a surface where f < 0, its triangles cut along f = 0."""
+    P = list(P); out = []; mid = {}; s = f < 0
+    def cut(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in mid: t = f[a] / (f[a] - f[b]); mid[k] = len(P); P.append(P[a] + (P[b] - P[a]) * t)
+        return mid[k]
+    n = s[I].sum(1); out = I[n == 3].tolist()
+    for t in I[(n == 1) | (n == 2)]:
+        k = next(i for i in range(3) if s[t[i]] != s[t[i - 1]] and s[t[i]] != s[t[(i + 1) % 3]]); a, b, c = t[k], t[(k + 1) % 3], t[(k + 2) % 3]; u, v = cut(a, b), cut(a, c)
+        if s[a]: out.append([a, u, v])
+        else: out += [[u, b, c], [u, c, v]]
+    return np.array(P, F), np.array(out)
 def cone():
     """Made lying flat: u forward (+x), v across, w towards the viewer; the scene tilts it."""
     n1, n2 = Noise(13), Noise(14); r = rng(21); T = .017; lay = np.array([[1, 0, 0], [0, .80, .60], [0, -.60, .80]]).T   # u,v,w -> x,y,z
@@ -160,7 +173,7 @@ def cone():
     # the rails: a bundle along the fibre that fans out in the palm; each one's reach in the three states
     rails = []; RL = []
     for i in range(22):
-        a = (i + .5) / 22 * 2 - 1; a += r.uniform(-.03, .03); y0 = .070 * np.sin(i * 2.4); z0 = .020 + .036 * np.cos(i * 2.4); reach = (.17 + .25 * (1 - a * a)) * r.uniform(.8, 1.08); C = spline(np.array([[-2.25, y0 - .08, z0 - .15], [-1.15, y0 + .02, z0 - .03], [-.62, y0 * .9 - .02, z0], [-.30, y0 + a * .06, z0], [0, a * .16, .030 + .01 * np.sin(i)], [reach, a * .27 * (1 + .1 * r.normal()), .010]]), 44); low = smoothstep(.15, -.35, np.array([a]))[0]; RL.append((C, low)); rails.append(tube(C, .0112, 7 if HI else 5))
+        a = (i + .5) / 22 * 2 - 1; a += r.uniform(-.03, .03); y0 = .070 * np.sin(i * 2.4); z0 = .020 + .036 * np.cos(i * 2.4); reach = (.17 + .25 * (1 - a * a)) * r.uniform(.8, 1.08); C = spline(np.array([[-2.25, y0 * .9 - .076, z0 * .9 - .155], [-1.7, y0 * .9 - .028, z0 * .9 - .096], [-1.15, y0 + .02, z0 - .03], [-.62, y0 * .9 - .02, z0], [-.30, y0 + a * .06, z0], [0, a * .16, .030 + .01 * np.sin(i)], [reach, a * .27 * (1 + .1 * r.normal()), .010]]), 44); low = smoothstep(.15, -.35, np.array([a]))[0]; RL.append((C, low)); rails.append(tube(C, .0112, 7 if HI else 5))
     for (C, low), t in zip(RL, rails): out.append(paint(t, .5, '#64b8ab'))
     # fine threads (actin) running out into the fingers
     act = []
@@ -171,7 +184,8 @@ def cone():
     NT, ST = (44, 10) if HI else (24, 6); TT = np.linspace(.02, 1, NT); ftube = lambda C: tube(spline(C, 120)[np.round((TT + .28) / 1.28 * 119).astype(int)], rad(TT), ST); tubes = [ftube(C) for C in F0]; out += [paint(t, .42, grain(t, np.broadcast_to(lin('#dc9f80'), (len(t.pos), 3)), .10, 5)) for t in tubes]
     # what it crawls over: the skins of the cells it crosses, and two more fibres
     def ground(P): x, y, z = P.T; h = -.20 + .11 * n1.fbm(np.stack([x, y, 0 * x], 1).astype(F), .95, 2) + .03 * n2.fbm(np.stack([x, y, 0 * x], 1).astype(F), 3.1, 2); return z - h
-    lo, hi = np.array([-3.6, -3.2]), np.array([3.9, 3.0]); nx, ny = (236, 194) if HI else (160, 132); gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], nx), np.linspace(lo[1], hi[1], ny), indexing='ij'); q = np.stack([gx.ravel(), gy.ravel()], 1); vr = rng(8); cc = (vr.random((74, 2)) * 2 - 1) * [4.0, 3.5]; dd, ii = cKDTree(cc).query(q + .10 * np.stack([n1.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.3, 2), n2.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.3, 2)], 1), k=2); gap = np.clip((dd[:, 1] - dd[:, 0]) / .34, 0, 1); z = -.41 + .20 * np.sqrt(np.clip(1 - (1 - gap) ** 2.4, 0, 1)) - .03 * np.exp(-(gap / .10) ** 2) + .045 * n1.fbm(np.c_[q, q[:, 0] * 0].astype(F), 2.0, 2) + .010 * n2.fbm(np.c_[q, q[:, 0] * 0].astype(F), 9, 2); P = np.c_[q, z].astype(F); i = np.arange(nx - 1)[:, None] * ny; j = np.arange(ny - 1)[None]; k = (i + j).ravel(); I = np.concatenate([np.stack([k, k + ny, k + 1], 1), np.stack([k + 1, k + ny, k + ny + 1], 1)]); far = np.hypot((q[:, 0] - .15) / 3.6, (q[:, 1] + .1) / 3.0); I = I[(far[I] < 1).all(1)]; g = Mesh(P, I); g.normals(); g = tidy(g)
+    lo, hi = np.array([-3.6, -3.2]), np.array([3.9, 3.0]); nx, ny = (236, 194) if HI else (160, 132); gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], nx), np.linspace(lo[1], hi[1], ny), indexing='ij'); q = np.stack([gx.ravel(), gy.ravel()], 1); vr = rng(8); cc = (vr.random((74, 2)) * 2 - 1) * [4.0, 3.5]; dd, ii = cKDTree(cc).query(q + .10 * np.stack([n1.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.3, 2), n2.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.3, 2)], 1), k=2); gap = np.clip((dd[:, 1] - dd[:, 0]) / .34, 0, 1); z = -.41 + .20 * np.sqrt(np.clip(1 - (1 - gap) ** 2.4, 0, 1)) - .03 * np.exp(-(gap / .10) ** 2) + .045 * n1.fbm(np.c_[q, q[:, 0] * 0].astype(F), 2.0, 2) + .010 * n2.fbm(np.c_[q, q[:, 0] * 0].astype(F), 9, 2); P = np.c_[q, z].astype(F); i = np.arange(nx - 1)[:, None] * ny; j = np.arange(ny - 1)[None]; k = (i + j).ravel(); I = np.concatenate([np.stack([k, k + ny, k + 1], 1), np.stack([k + 1, k + ny, k + ny + 1], 1)]); far = np.hypot((cc[:, 0] - .15) / 2.55, (cc[:, 1] + .1) / 2.15) < 1; w_ = q + .10 * np.stack([n1.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.3, 2), n2.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.3, 2)], 1); f_ = cKDTree(cc[far]).query(w_)[0] - cKDTree(cc[~far]).query(w_)[0]   # (it ends where whole cells end: f_ is 0 along their outline, and their outer sides go down)
+    z = z - .34 * np.clip(1 + f_ / .30, 0, 1) ** 2.6; P = np.c_[q, z].astype(F); n_ = len(P); P, I = below(P, I, f_ + .015); P[n_:, 2] = -.71 + .03 * n1.fbm(np.c_[P[n_:, :2], 0 * P[n_:, 0]].astype(F), 1.1, 2); g = Mesh(P, I); g.normals(); g = tidy(g)
     if g.nrm[:, 2].mean() < 0: g = Mesh(g.pos, g.idx[:, ::-1]); g.normals()
     pal = [lin(h) for h in ('#565a86', '#4b5f86', '#5f5684', '#4a6880')]; _, ii = cKDTree(q).query(g.pos[:, :2]); cid = cKDTree(cc).query(g.pos[:, :2])[1]; out.append(paint(g, .16, grain(g, np.array([pal[c % 4] for c in cid]) * .8, .18, 6)))
     # the cells that put up the sign: three, lower right

@@ -5,12 +5,12 @@
 // peptide (CDK5's own T loop) comes to the seam; switch_free: p25 lets go.
 const SW_NM = 1 / 21;
 SETS.switch = function (K) {
-  const { clamp, lerp } = K, nm = SW_NM, set = K.newSet('switch'), H = LK.file('mols').info, r = K.rng(9); set.lens = .8; set.uTum = { value: .16 }; set.uMark = { value: .42 }; set.uMood = { value: new THREE.Vector2(.92, .62) }; set.uHz = { value: new THREE.Vector4(3.6, .5, .85, 0) };
+  const { clamp, lerp } = K, nm = SW_NM, set = K.newSet('switch'), H = LK.file(LK.mol).info, r = K.rng(9); set.lens = .8; set.uTum = { value: .16 }; set.uMark = { value: .42 }; set.uMood = { value: new THREE.Vector2(.92, .62) }; set.uHz = { value: new THREE.Vector4(3.6, .5, .85, 0) };
   const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, V = (a = 0, b = 0, c = 0) => new THREE.Vector3(a, b, c), QE = (a, b, c) => new THREE.Quaternion().setFromEuler(new THREE.Euler(a, b, c));
   // ---- the membrane: heads as balls, tails where the edge is cut
   // (each protein's outline where it goes through, so that the fat closes round it; what floats above throws its shade on it)
   const R = 29, stand = [['nmda', -11.5, -6, .4], ['pump', 13, -9, 2.2], ['ampa', -2, -16, .9], ['kv', 15.5, 6, .2], ['kv', -18.5, 7, 1.1], ['kv', 5, -23, .7]], edge = a => R * (1 + .05 * Math.sin(a * 3 + 1) + .03 * Math.sin(a * 5 + 2)), B = [], C = [], L = [], T = [];
-  const NB = 40, ring = stand.map(([k, x0, z0, yaw]) => { const g = LK.geo('mols', k), p = g.attributes.aP, s = g.userData.s, c = g.userData.c, cs = Math.cos(yaw), sn = Math.sin(yaw), o = [1, -1].map(() => new Float32Array(NB)), q = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i) * s + c[0], y = p.getY(i) * s + c[1], z = p.getZ(i) * s + c[2]; if (Math.abs(y) < 3.2) q.push([x * cs + z * sn, y, z * cs - x * sn]); }
+  const NB = 40, ring = stand.map(([k, x0, z0, yaw]) => { const g = LK.geo(LK.mol, k), p = g.attributes.aP, s = g.userData.s, c = g.userData.c, cs = Math.cos(yaw), sn = Math.sin(yaw), o = [1, -1].map(() => new Float32Array(NB)), q = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i) * s + c[0], y = p.getY(i) * s + c[1], z = p.getZ(i) * s + c[2]; if (Math.abs(y) < 3.2) q.push([x * cs + z * sn, y, z * cs - x * sn]); }
     let mx = 0, mz = 0; for (const v of q) { mx += v[0] / q.length; mz += v[2] / q.length; } for (const v of q) for (const u of [0, 1]) if ((u ? -v[1] : v[1]) > 1.2) { const a = Math.atan2(v[2] - mz, v[0] - mx), b = Math.floor((a / 6.2832 + 1) * NB) % NB; for (const e of [0, 1, NB - 1]) o[u][(b + e) % NB] = Math.max(o[u][(b + e) % NB], Math.hypot(v[0] - mx, v[2] - mz) * (e ? .94 : 1)); } return { x: x0 + mx, z: z0 + mz, o }; });
   const KD = LK.U.uKey.value, free = (n, seed, y0, y1, near = 9, far = 28, back = 0) => { const q = K.rng(seed), o = []; let g = 0; while (o.length < n && g++ < 2500) { const a = q() * 6.283, d = near + (far - near) * Math.sqrt(q()), x = Math.cos(a) * d, z = Math.sin(a) * d - 5 - back, y = y0 + (y1 - y0) * q(); if (z > 0 && Math.abs(x) < 17) continue; if (Math.hypot(x - 1, (y - 9) * 1.1, z - 2) < 12 || FL.some(b => Math.hypot(b[0] - x, b[1] - y, b[2] - z) < 6.2)) continue; const w = LK.row([x, y, z], new THREE.Quaternion(q() - .5, q() - .5, q() - .5, q() - .5).normalize(), 1, 0, q()); FL.push(w); o.push(w); } return o; }, FL = [];
   const crowd = { p1433: free(8, 3, 6, 24), hsp90: free(5, 8, 9, 26), pkm: free(7, 21, 6, 25), ubiquitin: free(12, 33, 5, 22) }, by = FL.slice(); for (const [k, n, sd] of [['p1433', 20, 41], ['pkm', 18, 52], ['hsp90', 14, 63]]) crowd[k].push(...free(n, sd, 2, 46, 24, 58, 20));
@@ -24,7 +24,7 @@ SETS.switch = function (K) {
   }
   const heads = LK.balls(set, { ball: new Float32Array(B), tint: new Uint8Array(C), light: new Uint8Array(L) }); heads.name = 'heads'; LK.threads(set, new Float32Array(T), { nm, seg: 5, wag: .7, name: 'tails' });
   // ---- what stands in it, and the crowd above
-  const rows = (k, a, o = {}) => LK.mols(set, 'mols', k, new Float32Array(a.flat()), Object.assign({ nm }, o));
+  const rows = (k, a, o = {}) => LK.mols(set, LK.mol, k, new Float32Array(a.flat()), Object.assign({ nm }, o));
   for (const k of ['nmda', 'pump', 'ampa', 'kv']) rows(k, stand.filter(q => q[0] === k).map(q => LK.row([q[1], 0, q[2]], QE(0, q[3], 0), 0, k === 'nmda' ? .7 : 0)), { tum: 0 });
   for (const k in crowd) rows(k, crowd[k]);
   // two threads of actin run past under the skin (one subunit every 2.75 nm, turned by 166.6 degrees: textbook F-actin)
@@ -67,4 +67,4 @@ SETS.switch = function (K) {
     explore(c) { const s = c.state, o = { switch_dock: s === 'off' ? 0 : 1, switch_on: s === 'off' || s === 'free' ? 0 : 1, switch_red: s === 'stuck' || s === 'free' ? 1 : 0, switch_ca: s === 'cut' || s === 'stuck' ? 1 : 0, switch_cal: s === 'cut' || s === 'stuck' ? 1 : 0, switch_cut: s === 'on' || s === 'off' ? 0 : 1, switch_drift: s === 'stuck' || s === 'free' ? 1 : 0, switch_pep: s === 'free' ? 1 : 0, switch_free: s === 'free' ? 1 : 0 }; return o; },
   });
 };
-SETS.switch.prep = () => LK.need('mols');
+SETS.switch.prep = () => LK.need(LK.mol);

@@ -199,8 +199,9 @@ var LOWPOLY_MODELS = LOWPOLY_MODELS || {};
     for (let i = 0; i < 7; i++) {
       const a = i / 7 * 2 * PI + .3, l = .58 + .16 * r(), c = Math.cos(a), s = Math.sin(a), dn = -.34 - .16 * r(), P = [[c * .1, -.22, s * .1], [c * .32, -.26 + dn * .2, s * .32], [c * l, dn, s * l]];
       limb(P, .024, 4);
-      for (let k = 0; k < 3; k++) { const t = .45 + .2 * k, q = [c * l * t, -.22 + (dn + .22) * t * t, s * l * t]; M.add('flat', g.oct(.026), DEEP, [q[0], q[1] + cy + .045, q[2]]); }
-      M.add('glow', g.ball(.032, 0), GO, [c * l * .78, cy - .22 + (dn + .22) * .6 - .03, s * l * .78]);
+      const at = v => P[1].map((p, j) => p + (P[2][j] - p) * v + (j === 1 ? .10 * v * (1 - v) : 0));
+      for (const [v, u] of [[.15, 1], [.5, -1], [.8, 1]]) { const q = at(v); M.add('flat', g.oct(.024), DEEP, [q[0] - s * .016 * u, q[1] + cy + .026, q[2] + c * .016 * u]); }
+      const q = at(.34); M.add('glow', g.ball(.030, 0), GO, [q[0] + s * .012, q[1] + cy + .012, q[2] - c * .012]);
     }
     for (const [x, y, z] of [[.10, .02, .12], [-.12, -.12, .13], [.05, .50, .05], [.20, .30, .08], [-.20, .40, .07], [.02, -.28, .16]]) M.add('glow', g.ball(.034, 0), GO, [x, y + cy, z]);
     cellStand(M, g, cy - .02);

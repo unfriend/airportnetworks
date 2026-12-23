@@ -376,7 +376,7 @@ void main() { vec2 c = gl_PointCoord * 2. - 1.; float d = dot(c, c); if (d > 1.)
   // file, kind: the molecule; arr: 16 numbers a copy (closeups.py: place 3, group, turn 4, light 4, key, phase, mark, 0); o: { nm (units a nanometre), tum }
   function mols(set, file, kind, arr, o) {
     const base = geo(file, kind), g = new THREE.InstancedBufferGeometry(), n = arr.length / 16; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); const ib = new THREE.InstancedInterleavedBuffer(arr, 16); if (o.live) ib.setUsage(THREE.DynamicDrawUsage);
-    for (const [k, w, at] of [['iA', 4, 0], ['iQ', 4, 4], ['iO', 4, 8], ['iK', 3, 12]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n; const u = { uS: { value: base.userData.s }, uC: { value: V3(base.userData.c) }, uDf: { value: o.fine || 2.1 }, uNm: { value: o.nm }, uTint: o.tint || { value: new THREE.Vector4(0, 0, 0, 0) }, uGl: o.glow || { value: 0 }, uTum: set.uTum || (set.uTum = { value: .35 }), uMark: set.uMark || (set.uMark = { value: 0 }), uRest: set.uRest || (set.uRest = { value: .3 }) };
+    for (const [k, w, at] of [['iA', 4, 0], ['iQ', 4, 4], ['iO', 4, 8], ['iK', 3, 12]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n; const u = { uS: { value: base.userData.s }, uC: { value: V3(base.userData.c) }, uDf: { value: o.fine || (HI ? 3.4 : 2.1) }, uGr: { value: HI ? .45 : .8 }, uNm: { value: o.nm }, uTint: o.tint || { value: new THREE.Vector4(0, 0, 0, 0) }, uGl: o.glow || { value: 0 }, uTum: set.uTum || (set.uTum = { value: .35 }), uMark: set.uMark || (set.uMark = { value: 0 }), uRest: set.uRest || (set.uRest = { value: .3 }) };
     if (o.tum !== undefined) u.uTum = { value: o.tum }; const m = show(set, new THREE.Mesh(g), soft => mat(set, MOL_V, SOLID_F, u, { defines: soft ? { MOLQ: 1, DISSOLVE: 1 } : { MOLQ: 1 } })); m.name = kind; m.userData.ib = ib; return m;
   }
   // one row of the 16 for a molecule set out by hand: place (nm), turn (THREE.Quaternion or null), group, mark
@@ -463,8 +463,8 @@ void main() {
   // t: the story's time; o: { linear (the lens draws after), half (half the picture's height, px), ar }
   function frame(t, o) { U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uAr.value = U.uArV.value = o.ar ? 1 : 0; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
   // the finer models are a computer's; a headset and a phone take the lighter ones
-  const HI = !/OculusBrowser|Quest|Pico|Wolvic|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (navigator.deviceMemory || 8) >= 4, hi = () => HI;
-  return { U, hi, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, lamps, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { for (const k in F) delete F[k]; } };
+  const HI = !/OculusBrowser|Quest|Pico|Wolvic|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (navigator.deviceMemory || 8) >= 4, hi = () => HI, mol = HI ? 'mols_hi' : 'mols';   // (the molecules' file)
+  return { U, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, lamps, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { for (const k in F) delete F[k]; } };
 })();
 
 // What stands behind: on a page and in VR the brain's own tissue far off and out of focus, fibres crossing and a few cell bodies; in AR (your own
@@ -508,6 +508,8 @@ vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); 
     blur: HEAD + `uniform float uN; void main() { vec4 m = texture2D(uPic, vUv); float own = abs(m.a), W = 1., an = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) * 6.283; vec3 c = m.rgb; float near = 0.;
   for (int i = 1; i < 44; i++) { if (float(i) >= uN) break; float r = sqrt(float(i) / uN), t = float(i) * 2.39996 + an; vec4 q = texture2D(uPic, vUv + vec2(cos(t), sin(t)) * r * uLens.z * uPx.zw); float R = r * uLens.z, reach = q.a > m.a ? min(abs(q.a), max(own, .5)) : abs(q.a), w = smoothstep(R - 1., R + 1., reach); c += q.rgb * w; W += w; if (q.a < 0.) near = max(near, w * min(-q.a / 3., 1.)); }
   gl_FragColor = vec4(c / W, max(smoothstep(.35, 1.4, own), near)); }`,
+    // the blur's grain, taken out: its places are turned from pixel to pixel so that nine neighbours together make one full disc
+    calm: HEAD + `void main() { vec3 c = vec3(0.); float a = 0., W = 0.; for (int i = 0; i < 9; i++) { vec4 q = texture2D(uPic, vUv + (vec2(float(i % 3), float(i / 3)) - 1.) * uPx.zw); float w = q.a + .02; c += q.rgb * w; a += q.a; W += w; } gl_FragColor = vec4(c / W, min(a / 9., texture2D(uPic, vUv).a * 1.5 + .25 * step(.5, a / 9.))); }`,
     down: HEAD + `uniform float uFirst; void main() { vec2 o = uPx.zw; vec3 c = vec3(0.); float w = 0.; for (int i = 0; i < 13; i++) { vec2 d = i < 9 ? vec2(float(i % 3) - 1., float(i / 3) - 1.) * 2. : vec2(i % 2 == 0 ? -1. : 1., i < 11 ? -1. : 1.); float k = i < 9 ? (i == 4 ? .125 : (i % 2 == 0 ? .03125 : .0625)) : .125; vec3 q = ok(texture2D(uPic, vUv + d * o).rgb); if (uFirst > .5) { float l = max(q.r, max(q.g, q.b)); q *= smoothstep(.55, 1.8, l) / (1. + .25 * l); } c += q * k; w += k; } gl_FragColor = vec4(c / w, 1.); }`,
     up: HEAD + `void main() { vec2 o = uPx.zw; vec3 c = texture2D(uPic, vUv).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 s = vec2(i % 2 == 0 ? -1. : 1., i < 2 ? -1. : 1.); c += texture2D(uPic, vUv + s * o).rgb + texture2D(uPic, vUv + vec2(s.x * (i < 2 ? 1. : 0.), s.y * (i < 2 ? 0. : 1.)) * o * 1.).rgb * 2.; } gl_FragColor = vec4(c / 16. + texture2D(uB, vUv).rgb, 1.); }`,
     end: HEAD + `void main() { vec4 s = texture2D(uPic, vUv); vec3 c = ok(s.rgb); float a = s.a; if (uOn > .5) { vec4 b = texture2D(uB, vUv); b.a *= 1. - .85 * clamp(s.a - 1., 0., 1.); c = mix(c, b.rgb, b.a);   // (a lamp, marked by its alpha above 1, stays sharp whatever stands behind it)
@@ -538,10 +540,10 @@ vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); 
       pace(performance.now()); programs(); sizes(r); const U = T.U, was = r.getRenderTarget(), H = T.h >> 1, blur = L.step > 1 && L.aperture > .01;
       r.setRenderTarget(T.rt); r.render(scene, cam);
       U.uDep.value = T.rt.depthTexture; U.uNF.value.set(cam.near, cam.far); U.uT.value = t % 1000; U.uLens.value.set(H * .030 * L.aperture, focus, Math.min(15, H * .030), .35);
-      if (blur) { pass(r, 'half', T.half, T.rt.texture); U.uN.value = L.step > 2 ? 44 : 22; pass(r, 'blur', T.blur, T.half.texture); }
+      if (blur) { pass(r, 'half', T.half, T.rt.texture); U.uN.value = L.step > 2 ? 44 : 22; pass(r, 'blur', T.blur, T.half.texture); pass(r, 'calm', T.half, T.blur.texture); }
       U.uFirst.value = 1; T.glow.forEach((g, i) => { pass(r, 'down', g[0], i ? T.glow[i - 1][0].texture : T.rt.texture); U.uFirst.value = 0; });
       for (let i = T.glow.length - 2; i >= 0; i--) pass(r, 'up', T.glow[i][1], i === T.glow.length - 2 ? T.glow[i + 1][0].texture : T.glow[i + 1][1].texture, T.glow[i][0].texture);
-      U.uG.value = T.glow[0][1].texture; U.uGlow.value = .085 * L.glow; U.uOn.value = blur ? 1 : 0; pass(r, 'end', was, T.rt.texture, blur ? T.blur.texture : null); r.setRenderTarget(was); return true;
+      U.uG.value = T.glow[0][1].texture; U.uGlow.value = .085 * L.glow; U.uOn.value = blur ? 1 : 0; pass(r, 'end', was, T.rt.texture, blur ? T.half.texture : null); r.setRenderTarget(was); return true;
     } catch (e) { T.ok = false; L.why = String(e && e.message || e); console.error(e); r.setRenderTarget(null); return false; }
   };
   L.warm = r => { programs(); const ks = Object.keys(T.ps); if (T.i >= ks.length) return false; T.tri.material = T.ps[ks[T.i++]]; try { r.compile(T.sc, T.cam); } catch (e) { return false; } return true; };
@@ -605,12 +607,12 @@ SETS.neuron.prep = () => (h => LK.need('neuron' + h, 'wood' + h))(LK.hi() ? '_hi
 // peptide (CDK5's own T loop) comes to the seam; switch_free: p25 lets go.
 const SW_NM = 1 / 21;
 SETS.switch = function (K) {
-  const { clamp, lerp } = K, nm = SW_NM, set = K.newSet('switch'), H = LK.file('mols').info, r = K.rng(9); set.lens = .8; set.uTum = { value: .16 }; set.uMark = { value: .42 }; set.uMood = { value: new THREE.Vector2(.92, .62) }; set.uHz = { value: new THREE.Vector4(3.6, .5, .85, 0) };
+  const { clamp, lerp } = K, nm = SW_NM, set = K.newSet('switch'), H = LK.file(LK.mol).info, r = K.rng(9); set.lens = .8; set.uTum = { value: .16 }; set.uMark = { value: .42 }; set.uMood = { value: new THREE.Vector2(.92, .62) }; set.uHz = { value: new THREE.Vector4(3.6, .5, .85, 0) };
   const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, V = (a = 0, b = 0, c = 0) => new THREE.Vector3(a, b, c), QE = (a, b, c) => new THREE.Quaternion().setFromEuler(new THREE.Euler(a, b, c));
   // ---- the membrane: heads as balls, tails where the edge is cut
   // (each protein's outline where it goes through, so that the fat closes round it; what floats above throws its shade on it)
   const R = 29, stand = [['nmda', -11.5, -6, .4], ['pump', 13, -9, 2.2], ['ampa', -2, -16, .9], ['kv', 15.5, 6, .2], ['kv', -18.5, 7, 1.1], ['kv', 5, -23, .7]], edge = a => R * (1 + .05 * Math.sin(a * 3 + 1) + .03 * Math.sin(a * 5 + 2)), B = [], C = [], L = [], T = [];
-  const NB = 40, ring = stand.map(([k, x0, z0, yaw]) => { const g = LK.geo('mols', k), p = g.attributes.aP, s = g.userData.s, c = g.userData.c, cs = Math.cos(yaw), sn = Math.sin(yaw), o = [1, -1].map(() => new Float32Array(NB)), q = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i) * s + c[0], y = p.getY(i) * s + c[1], z = p.getZ(i) * s + c[2]; if (Math.abs(y) < 3.2) q.push([x * cs + z * sn, y, z * cs - x * sn]); }
+  const NB = 40, ring = stand.map(([k, x0, z0, yaw]) => { const g = LK.geo(LK.mol, k), p = g.attributes.aP, s = g.userData.s, c = g.userData.c, cs = Math.cos(yaw), sn = Math.sin(yaw), o = [1, -1].map(() => new Float32Array(NB)), q = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i) * s + c[0], y = p.getY(i) * s + c[1], z = p.getZ(i) * s + c[2]; if (Math.abs(y) < 3.2) q.push([x * cs + z * sn, y, z * cs - x * sn]); }
     let mx = 0, mz = 0; for (const v of q) { mx += v[0] / q.length; mz += v[2] / q.length; } for (const v of q) for (const u of [0, 1]) if ((u ? -v[1] : v[1]) > 1.2) { const a = Math.atan2(v[2] - mz, v[0] - mx), b = Math.floor((a / 6.2832 + 1) * NB) % NB; for (const e of [0, 1, NB - 1]) o[u][(b + e) % NB] = Math.max(o[u][(b + e) % NB], Math.hypot(v[0] - mx, v[2] - mz) * (e ? .94 : 1)); } return { x: x0 + mx, z: z0 + mz, o }; });
   const KD = LK.U.uKey.value, free = (n, seed, y0, y1, near = 9, far = 28, back = 0) => { const q = K.rng(seed), o = []; let g = 0; while (o.length < n && g++ < 2500) { const a = q() * 6.283, d = near + (far - near) * Math.sqrt(q()), x = Math.cos(a) * d, z = Math.sin(a) * d - 5 - back, y = y0 + (y1 - y0) * q(); if (z > 0 && Math.abs(x) < 17) continue; if (Math.hypot(x - 1, (y - 9) * 1.1, z - 2) < 12 || FL.some(b => Math.hypot(b[0] - x, b[1] - y, b[2] - z) < 6.2)) continue; const w = LK.row([x, y, z], new THREE.Quaternion(q() - .5, q() - .5, q() - .5, q() - .5).normalize(), 1, 0, q()); FL.push(w); o.push(w); } return o; }, FL = [];
   const crowd = { p1433: free(8, 3, 6, 24), hsp90: free(5, 8, 9, 26), pkm: free(7, 21, 6, 25), ubiquitin: free(12, 33, 5, 22) }, by = FL.slice(); for (const [k, n, sd] of [['p1433', 20, 41], ['pkm', 18, 52], ['hsp90', 14, 63]]) crowd[k].push(...free(n, sd, 2, 46, 24, 58, 20));
@@ -624,7 +626,7 @@ SETS.switch = function (K) {
   }
   const heads = LK.balls(set, { ball: new Float32Array(B), tint: new Uint8Array(C), light: new Uint8Array(L) }); heads.name = 'heads'; LK.threads(set, new Float32Array(T), { nm, seg: 5, wag: .7, name: 'tails' });
   // ---- what stands in it, and the crowd above
-  const rows = (k, a, o = {}) => LK.mols(set, 'mols', k, new Float32Array(a.flat()), Object.assign({ nm }, o));
+  const rows = (k, a, o = {}) => LK.mols(set, LK.mol, k, new Float32Array(a.flat()), Object.assign({ nm }, o));
   for (const k of ['nmda', 'pump', 'ampa', 'kv']) rows(k, stand.filter(q => q[0] === k).map(q => LK.row([q[1], 0, q[2]], QE(0, q[3], 0), 0, k === 'nmda' ? .7 : 0)), { tum: 0 });
   for (const k in crowd) rows(k, crowd[k]);
   // two threads of actin run past under the skin (one subunit every 2.75 nm, turned by 166.6 degrees: textbook F-actin)
@@ -667,7 +669,7 @@ SETS.switch = function (K) {
     explore(c) { const s = c.state, o = { switch_dock: s === 'off' ? 0 : 1, switch_on: s === 'off' || s === 'free' ? 0 : 1, switch_red: s === 'stuck' || s === 'free' ? 1 : 0, switch_ca: s === 'cut' || s === 'stuck' ? 1 : 0, switch_cal: s === 'cut' || s === 'stuck' ? 1 : 0, switch_cut: s === 'on' || s === 'off' ? 0 : 1, switch_drift: s === 'stuck' || s === 'free' ? 1 : 0, switch_pep: s === 'free' ? 1 : 0, switch_free: s === 'free' ? 1 : 0 }; return o; },
   });
 };
-SETS.switch.prep = () => LK.need('mols');
+SETS.switch.prep = () => LK.need(LK.mol);
 
 // The map: 16,376 human proteins in the authors' own two arrangements (packages/cdk5's data: a sphere by what they do, a landscape by the diseases
 // they are tied to), CDK5 as a lamp and its 205 partners. map_grow: the dots come; map_links: the partners' links grow out of CDK5; map_dim:
@@ -763,7 +765,7 @@ SETS.synapse.prep = () => LK.need(LK.hi() ? 'synapse_hi' : 'synapse');
 // show. cone_sema: the cells at its side put out semaphorin; cone_on: CDK5 lights up in it; cone_let: on that side its rails come loose (the
 // third state on the same corners); cone_turn: the fingers there pull back and the fibre turns (the second).
 SETS.cone = function (K) {
-  const { clamp } = K, set = K.newSet('cone'), F = LK.hi() ? 'cone_hi' : 'cone', H = LK.file(F), A = k => LK.array(F, k), r = K.rng(12); set.lens = .8; set.uEdge = { value: new THREE.Vector3(1.5, 2.9, 1) }; set.uMo = { value: new THREE.Vector2() }; set.uHz = { value: new THREE.Vector4(3.5, .38, .8, 0) };
+  const { clamp } = K, set = K.newSet('cone'), F = LK.hi() ? 'cone_hi' : 'cone', H = LK.file(F), A = k => LK.array(F, k), r = K.rng(12); set.lens = .8; set.uEdge = { value: new THREE.Vector3(1.4, 2.5, 1) }; set.uMo = { value: new THREE.Vector2() }; set.uHz = { value: new THREE.Vector4(3.5, .38, .8, 0) };
   const g = LK.geo(F, 'cone'), at = (k, n) => new THREE.BufferAttribute(A(k), 4, n); for (const s of ['1', '2']) { g.setAttribute('aP' + s, at('p' + s, true)); g.setAttribute('aN' + s, at('n' + s, true)); g.setAttribute('aL' + s, at('l' + s, true)); }
   const body = LK.show(set, new THREE.Mesh(g), LK.solid(set, { s: H.frame, morph: true, df: 30, grain: .5 })); body.name = 'the cone';
   // semaphorin: from the posts of the cells at the side it drifts out, thinner with the distance
@@ -777,7 +779,7 @@ SETS.cone = function (K) {
     params: { cone_a: 0, cone_sema: 0, cone_on: 0, cone_let: 0, cone_turn: 0 },
     update(S) { const a = ez(S.cone_turn), b = ez(S.cone_let) * (1 - a), o = clamp(S.cone_on, 0, 1); set.uMo.value.set(a, b); u.uSema.value = clamp(S.cone_sema, 0, 1); lu.uOn.value = o; set.uLamp.value.set(c0[0] + (c1[0] - c0[0]) * a, c0[1] + (c1[1] - c0[1]) * a, c0[2] + (c1[2] - c0[2]) * a + .12, .5); set.uLampC.value.set(.05, .6, .10).multiplyScalar(o); },
     anchors: { palm: [.15, .05, .1], sign: [1.05, -.62, .55], fingers: H.ftip[8], rails: [-.3, 0, .1] },
-    cam: { default: [6, 10, 3.6, .15, 0, 0], far: [-22, 12, 4.8, 0, 0, 0], sign: [14, 6, 2.7, .55, -.25, .1], close: [4, 14, 1.9, .05, -.02, 0] },
+    cam: { default: [6, 10, 3.6, .15, 0, 0], far: [-22, 12, 4.8, 0, 0, 0], sign: [14, 6, 2.95, .55, -.25, .1], close: [4, 14, 2.15, .10, 0, 0] },
     controls: [{ key: 'state', label: 'The tip', options: [['ahead', 'Straight on'], ['sign', 'Reads the sign'], ['turned', 'Turned']] }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['close', 'Its rails'], ['sign', 'The sign']] }],
     explore(c) { const a = c.state !== 'ahead' ? 1 : 0, b = c.state === 'turned' ? 1 : 0; return { cone_sema: a, cone_on: a, cone_let: a, cone_turn: b }; },
   });
@@ -789,12 +791,12 @@ SETS.cone.prep = () => LK.need(LK.hi() ? 'cone_hi' : 'cone');
 // of it; gene_on: CDK5 comes to NPAS4 and its light goes on.
 const GN_NM = 1 / 30;
 SETS.gene = function (K) {
-  const { clamp, lerp } = K, nm = GN_NM, set = K.newSet('gene'), H = LK.file('gene'), I = LK.file('mols').info, r = K.rng(5); set.lens = .8; set.uTum = { value: .1 }; set.uMood = { value: new THREE.Vector2(.95, .7) }; set.uHz = { value: new THREE.Vector4(3.2, .42, .85, 0) };
+  const { clamp, lerp } = K, nm = GN_NM, set = K.newSet('gene'), H = LK.file('gene'), I = LK.file(LK.mol).info, r = K.rng(5); set.lens = .8; set.uTum = { value: .1 }; set.uMood = { value: new THREE.Vector2(.95, .7) }; set.uHz = { value: new THREE.Vector4(3.2, .42, .85, 0) };
   const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, V = (a = 0, b = 0, c = 0) => new THREE.Vector3(a, b, c), QE = (a, b, c) => new THREE.Quaternion().setFromEuler(new THREE.Euler(a, b, c)), off = { value: V(0, 0, 0) };
   const m = LK.show(set, new THREE.Mesh(LK.geo('gene', 'chrom')), LK.solid(set, { s: H.frame * nm, df: 60, sway: 0, off })); m.name = 'chromatin';
   // the rest of the nucleus: the same string again behind it, turned and further off, in the haze (a computer four times, a headset once)
   for (const [p, a] of [[[.25, .95, -1.75], [.3, .5, .55]], [[-1.0, -.75, -1.9], [-.5, 2.4, -.3]], [[1.5, -.45, -2.3], [.9, 3.6, .8]], [[-.6, 1.35, -3.0], [1.9, 1.2, 0]]].slice(0, LK.hi() ? 4 : 1)) { const b = LK.show(set, new THREE.Mesh(LK.geo('gene', 'chrom')), LK.solid(set, { s: H.frame * nm, df: 60, sway: 0 })); b.position.set(...p); b.rotation.set(...a); b.name = 'more chromatin'; }
-  const one = (k, o = {}) => LK.mols(set, 'mols', k, new Float32Array(LK.row([0, 0, 0], QE(0, 0, 0), 1, .7, .4)), Object.assign({ nm, live: true, tum: 0 }, o)), tint = { value: new THREE.Vector4(0, 0, 0, 0) }, glow = { value: 0 }, npas = one('npas4'), arnt = one('arnt'), pol = one('pol'), cdk = one('cdk5', { tint, glow }), p25 = one('p25', { tint: { value: new THREE.Vector4(...LK.rgb('#b3a684'), .8) } });
+  const one = (k, o = {}) => LK.mols(set, LK.mol, k, new Float32Array(LK.row([0, 0, 0], QE(0, 0, 0), 1, .7, .4)), Object.assign({ nm, live: true, tum: 0 }, o)), tint = { value: new THREE.Vector4(0, 0, 0, 0) }, glow = { value: 0 }, npas = one('npas4'), arnt = one('arnt'), pol = one('pol'), cdk = one('cdk5', { tint, glow }), p25 = one('p25', { tint: { value: new THREE.Vector4(...LK.rgb('#b3a684'), .8) } });
   const put = (q, p, u, on = true) => { const b = q.userData.ib, a = b.array; a[0] = p.x; a[1] = p.y; a[2] = p.z; a[4] = u.x; a[5] = u.y; a[6] = u.z; a[7] = u.w; b.needsUpdate = true; q.visible = on; };
   const rna = LK.threads(set, new Float32Array([0, 0, 0, .2, 0, 1, 0, .34, ...LK.rgb('#7fe0c8')]), { nm, seg: 60, wag: 1.05, pin: 0, name: 'rna' }), halo = LK.lamps(set, { pos: new Float32Array(3), size: .5, beat: 0, even: 1, min: 6, gain: .5 }), hp = halo.geometry.attributes.position, hu = halo.userData.u;
   const p = V(), q = QE(0, 0, 0), q0 = QE(.5, 1.1, -.4), q1 = QE(0, Math.PI, 0), pc = V(), qc = QE(.2, 2.2, .4), mid = V(...I.cdk5.mid), c = V(), pp = V(), qp = QE(0, .3, 0), at = v => () => [v.x * nm, v.y * nm, v.z * nm], GREEN = LK.rgb('#2ea348'), OFF = LK.rgb('#6f8574'), lab = V();
@@ -813,14 +815,14 @@ SETS.gene = function (K) {
     explore(k) { const y = k.state === 'bound' ? 1 : 0; return { gene_bind: y, gene_read: y, gene_on: y }; },
   });
 };
-SETS.gene.prep = () => LK.need('gene', 'mols');
+SETS.gene.prep = () => LK.need('gene', LK.mol);
 
 // The rails: microtubules (tubulin, PDB 6DPU; src/models/close.py, data/track.bin) with tau on them, drawn by hand from what is known: a loose thread that
 // binds along the rail and sticks out. track_red: the stuck CDK5 comes near; track_tag: phosphate tags settle on tau; track_let: tau lets go and
 // the rail's end comes apart; track_wind: the loose tau stacks into paired helical filaments (the core: 5O3L, half a turn in 71 nm).
 const TK_NM = 1 / 46;
 SETS.track = function (K) {
-  const { clamp, lerp } = K, nm = TK_NM, set = K.newSet('track'), F = LK.hi() ? 'track_hi' : 'track', I = LK.file('mols').info, r = K.rng(8); set.lens = .75; set.uTum = { value: .1 }; set.uMood = { value: new THREE.Vector2(.92, .7) }; set.uHz = { value: new THREE.Vector4(3.1, .42, .85, 0) };
+  const { clamp, lerp } = K, nm = TK_NM, set = K.newSet('track'), F = LK.hi() ? 'track_hi' : 'track', I = LK.file(LK.mol).info, r = K.rng(8); set.lens = .75; set.uTum = { value: .1 }; set.uMood = { value: new THREE.Vector2(.92, .7) }; set.uHz = { value: new THREE.Vector4(3.1, .42, .85, 0) };
   const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, V = (a = 0, b = 0, c = 0) => new THREE.Vector3(a, b, c), QE = (a, b, c) => new THREE.Quaternion().setFromEuler(new THREE.Euler(a, b, c)), RR = 13.0;
   const rings = (k, list) => LK.mols(set, F, k, new Float32Array(list.flat()), { nm, tum: 0, fine: 1.6 });
   // rails: [x from, rings, y, z, tilt y, tilt z]; the first is the one we watch, its last rings made of loose pairs
@@ -833,7 +835,7 @@ SETS.track = function (K) {
   const NT = 34, NB = LK.hi() ? 30 : 20, SEG = NB * (LK.hi() ? 6 : 5), TAGS = 7, FIL = [[[6, 26, 40], [.96, .10, -.24]], [[2, 14, 52], [.90, -.34, .26]], [[20, 34, 30], [.80, .46, .38]], [[-10, 6, 60], [.985, .12, .10]], [[14, 22, 58], [.70, -.60, -.38]]].map(([c, d]) => [V(...c), V(...d).normalize()]);
   const A = new Float32Array(4 * NT), B = new Float32Array(4 * NT), C = new Float32Array(4 * NT), W = new Float32Array(3 * NT); for (let i = 0; i < NT; i++) { const x = -96 + (i + .5) / NT * 150 + (r() - .5) * 6, a = r() * 6.283; A.set([x, a, 26 + 14 * r(), r()], 4 * i); const u = K.unit(r); C.set([lerp(-40, 50, r()), 18 + 34 * r(), 26 + 44 * r(), r()], 4 * i); const f = FIL[i % FIL.length], k = (r() - .5) * 120; B.set([f[0].x + f[1].x * k, f[0].y + f[1].y * k, f[0].z + f[1].z * k, r()], 4 * i); W.set([f[1].x, f[1].y, f[1].z], 3 * i); }
   const TAU = `uniform float uT, uLet, uWind, uTag, uNm; float ez(float x) { x = clamp(x, 0., 1.); return x * x * (3. - 2. * x); }
-vec3 tau(vec4 a, vec4 b, vec4 c, vec3 w, float t) { float h = a.w * 6.2832, x = a.x + (t < .62 ? t : .62 + (t - .62) * .45) * a.z, an = a.y + .16 * sin(t * 9. + h) * (1. - t * .5), out1 = smoothstep(.58, 1., t), rr = ${RR.toFixed(1)} + .7 * abs(sin(t * 20. + h)) * (1. - out1) + out1 * out1 * 13. + .5; an += out1 * (.7 * sin(h * 3. + uT * .5) + .3 * sin(uT * .9 + h)); vec3 on = vec3(x + out1 * 3. * sin(uT * .7 + h * 2.), cos(an) * rr, sin(an) * rr);
+vec3 tau(vec4 a, vec4 b, vec4 c, vec3 w, float t) { float h = a.w * 6.2832, x = a.x + (t < .62 ? t : .62 + (t - .62) * 1.15) * a.z, an = a.y + .16 * sin(t * 9. + h) * (1. - t * .5), out1 = smoothstep(.58, 1., t), rr = ${RR.toFixed(1)} + .7 * abs(sin(t * 20. + h)) * (1. - out1) + out1 * out1 * 13. + 1.5; an += out1 * (.7 * sin(h * 3. + uT * .5) + .3 * sin(uT * .9 + h)); vec3 on = vec3(x + out1 * 3. * sin(uT * .7 + h * 2.), cos(an) * rr, sin(an) * rr);
   float q = t * 6.2832; vec3 coil = vec3(sin(q * .9 + h + uT * .21), sin(q * 1.3 + h * 2. - uT * .17), sin(q * .7 + h * 3. + uT * .19)) * 6. + vec3(sin(q * 2.3 + h * 5. - uT * .4), sin(q * 2.9 + h * 7. + uT * .33), sin(q * 2.6 + h * 4. + uT * .37)) * 2.6, off = c.xyz + vec3(3. * sin(uT * .23 + h), 3. * sin(uT * .19 + h * 2.), 3. * sin(uT * .21 + h * 3.)) + coil;
   float k = ez(uLet * 1.7 - c.w * .5 - t * .2), k2 = ez(uWind * 1.35 - b.w * .35 - .02); vec3 up = vec3(0., cos(a.y), sin(a.y)) * 22. * sin(k * 3.1416); vec3 p = mix(on, off, k) + up * .5; return mix(p, b.xyz + (off - c.xyz) * .22 * (1. - k2), k2); }
 float tauLeft() { return 1.; }
@@ -859,10 +861,10 @@ void main() {
   // grown from the middle out: what is not there yet is cut away by the shader
   for (const m of [fm.material, ...(fm.userData.alt || [])]) { m.uniforms.uWind = u.uWind; m.vertexShader = m.vertexShader.replace('void main() {', 'varying float vGo; void main() {').replace(/\}\s*$/, ` vGo = abs(aP.x) * 1.02 - (uWind * 1.5 - .22 - iK.y * .25); }`).replace('uniform float uS,', 'uniform float uWind, uS,').replace('vec3 l = vO,', 'float tip = clamp(min(-(abs(aP.x) * 1.02 - (uWind * 1.5 - .22 - iK.y * .25)), 1. - abs(aP.x)) * 16., 0., 1.); vO.yz *= sqrt(tip); vec3 l = vO,'); /* (its ends run to a point as it grows) */ m.fragmentShader = m.fragmentShader.replace('void main() {', 'varying float vGo; void main() { if (vGo > 0.) discard;').replace('vec3 c = lit(', `{ float h = vO.x * 6.2832 / .944, w = fwidth(h), k = 1. - smoothstep(.5, 2.2, w); N = normalize(N + TURN(vec3(cos(h), 0., 0.)) * .55 * k); alb *= 1. + .16 * k * sin(h); } vec3 c = lit(`); /* (its rungs: a new sheet of tau every 0.47 nm, every second one drawn) */ }
   // ---- the cargo that walks along a rail behind: a vesicle on kinesin
-  const kin = LK.mols(set, 'mols', 'kinesin', new Float32Array(LK.row([0, 0, 0], QE(0, 0, 0), 1, 0, .3)), { nm, live: true, tum: .1 }), cargo = new THREE.Group(), bv = [], bc = [], bl = [], VR = 21; for (let i = 0; i < 1500; i++) { const k = (i + .5) / 1500, f = Math.acos(1 - 2 * k), a = Math.PI * (1 + Math.sqrt(5)) * i, x = Math.cos(a) * Math.sin(f), y = Math.cos(f), z = Math.sin(a) * Math.sin(f); bv.push(x * VR * nm, y * VR * nm, z * VR * nm, .92 * nm); const c = LK.rgb(['#e0b27a', '#e8c08c', '#d9a470'][i % 3]); bc.push(...c.map(v => Math.sqrt(v) * 255), 0); const o = .55 + .45 * (y * .5 + .5); bl.push(o * 255, 255); }
+  const kin = LK.mols(set, LK.mol, 'kinesin', new Float32Array(LK.row([0, 0, 0], QE(0, 0, 0), 1, 0, .3)), { nm, live: true, tum: .1 }), cargo = new THREE.Group(), bv = [], bc = [], bl = [], VR = 21; for (let i = 0; i < 1500; i++) { const k = (i + .5) / 1500, f = Math.acos(1 - 2 * k), a = Math.PI * (1 + Math.sqrt(5)) * i, x = Math.cos(a) * Math.sin(f), y = Math.cos(f), z = Math.sin(a) * Math.sin(f); bv.push(x * VR * nm, y * VR * nm, z * VR * nm, .92 * nm); const c = LK.rgb(['#e0b27a', '#e8c08c', '#d9a470'][i % 3]); bc.push(...c.map(v => Math.sqrt(v) * 255), 0); const o = .55 + .45 * (y * .5 + .5); bl.push(o * 255, 255); }
   const ves = LK.balls(set, { ball: new Float32Array(bv), tint: new Uint8Array(bc), light: new Uint8Array(bl) }); cargo.add(ves); set.group.add(cargo); const stalk = LK.threads(set, new Float32Array([0, 0, 0, .3, 0, 1, 0, .5, ...LK.rgb('#d98ab8')]), { nm, seg: 12, wag: .3, pin: 1, name: 'stalk' }), R1 = RAIL[1], qr = QE(0, R1[4], R1[5]), kp = V(), qk = QE(0, 0, 0), cp = V();
   // ---- the stuck switch
-  const tint = { value: new THREE.Vector4(...LK.rgb('#b9301f'), .95) }, glow = { value: 3.2 }, mk = k => LK.mols(set, 'mols', k, new Float32Array(LK.row([0, 0, 0], QE(0, 0, 0), 1, 0, .3)), Object.assign({ nm, live: true, tum: 0 }, k === 'cdk5' ? { tint, glow } : { tint: { value: new THREE.Vector4(...LK.rgb('#b3a684'), .8) } })), cdk = mk('cdk5'), p25 = mk('p25'), halo = LK.lamps(set, { pos: new Float32Array(3), size: .5, beat: 0, even: 1, min: 6, gain: .5 }), hp = halo.geometry.attributes.position; halo.userData.u.uRed.value = 1; const mid = V(...I.cdk5.mid), pc = V(), qc = QE(.9, .4, 2.6), c = V();
+  const tint = { value: new THREE.Vector4(...LK.rgb('#b9301f'), .95) }, glow = { value: 3.2 }, mk = k => LK.mols(set, LK.mol, k, new Float32Array(LK.row([0, 0, 0], QE(0, 0, 0), 1, 0, .3)), Object.assign({ nm, live: true, tum: 0 }, k === 'cdk5' ? { tint, glow } : { tint: { value: new THREE.Vector4(...LK.rgb('#b3a684'), .8) } })), cdk = mk('cdk5'), p25 = mk('p25'), halo = LK.lamps(set, { pos: new Float32Array(3), size: .5, beat: 0, even: 1, min: 6, gain: .5 }), hp = halo.geometry.attributes.position; halo.userData.u.uRed.value = 1; const mid = V(...I.cdk5.mid), pc = V(), qc = QE(.9, .4, 2.6), c = V();
   const put = (m, p, u2, on = true) => { const b = m.userData.ib, a = b.array; a[0] = p.x; a[1] = p.y; a[2] = p.z; a[4] = u2.x; a[5] = u2.y; a[6] = u2.z; a[7] = u2.w; b.needsUpdate = true; m.visible = on; };
   return Object.assign(set, {
     params: { track_a: 0, track_red: 0, track_tag: 0, track_let: 0, track_wind: 0 },
@@ -878,7 +880,7 @@ void main() {
     explore(k) { const i = ['on', 'tag', 'loose', 'fil'].indexOf(k.state); return { track_red: i > 0 ? 1 : 0, track_tag: i > 0 ? 1 : 0, track_let: i > 1 ? 1 : 0, track_wind: i > 2 ? 1 : 0 }; },
   });
 };
-SETS.track.prep = () => LK.need(LK.hi() ? 'track_hi' : 'track', 'mols');
+SETS.track.prep = () => LK.need(LK.hi() ? 'track_hi' : 'track', LK.mol);
 
 // ============================================================= TIMELINE ==
 // the timeline as data: src/timeline.json, pasted by the build with its fingerprint (tools/engine/SPEC.md, "The timeline as data")
