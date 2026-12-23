@@ -9,7 +9,7 @@ const LOB_EDGE = {
   uBend: { value: new THREE.Vector4(1e6, 1, 1, 0) }, uEdge: { value: new THREE.Vector4(1, 0, 0, 400) }, FROM: -2.12,
   at(Z) {
     const e = this.uEdge.value.copy(D3.u.uEdge.value), on = DIVE.ar && Z < this.FROM, k = Math.min(1, Math.max(0, (this.FROM - Z) / .5)), a = .8, D = 1.25; this.on = on; if (!on) { this.uBend.value.set(1e6, 1, 1, 0); return; }
-    const r = 14 * Math.pow(2.05 / 14, k * k * (3 - 2 * k)) * Math.pow(10, Math.max(0, -4.45 - Z)), q = h => (r + a) * (r + a) + (.4 + a + h) * (.4 + a + h), d = 1 / (q(.65) - q(.1)); this.uBend.value.set(r, a, D, 0); e.x = q(.65) * d; e.y = d;
+    const r = 14 * Math.pow(2.05 / 14, k * k * (3 - 2 * k)) * Math.pow(10, Math.max(0, -4.45 - Z)), q = h => (r + a * Math.sin(h)) * (r + a * Math.sin(h)) + (.4 + a - a * Math.cos(h)) * (.4 + a - a * Math.cos(h)), A = q(.8), B = q(1.75), d = 1 / (B - A); this.uBend.value.set(r, a, D, 0); e.x = B * d; e.y = d;   // (it lets go while it rolls over, from 45 degrees on: no hard outline)
   },
   glsl: `
 uniform highp vec4 uBend; vec4 lobRoll = vec4(1.0, 0.0, 0.0, 0.0);
@@ -53,7 +53,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = abs((p.xz - uUnder.xy) * uUnder.zw); if (max(b.x, b.y) < 0.97) p.y += 9.0;   // (the beds' floor goes down under our own cell: there is its hollow)
   p.xz *= min(1.0, (uRing.x - 0.02) / (length(p.xz) * uScale + 1e-6));   // (it ends inside the cut)
   vec3 S = lobFlat(uSeat - lobBent(vec3(p.x * uScale, uPlane, p.z * uScale))); float k = mix(1.0, lobRise(p.xz, lobPx(S, length(S))), uPaint);
-  p.y = p.y * (0.12 + 0.88 * k) + 14.0 * (1.0 - k) * lobRoll.y + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, uFront - length(p.xz))); { float g = mix(0.46, 1.0, k); n = normalize(vec3(n.x * g, max(n.y, 0.3), n.z * g)); } vKind.y *= k; vBake.xy = mix(vec2(1.0), vBake.xy, k); vBake.z *= k;
+  p.y = p.y * (0.12 + 0.88 * k) + 14.0 * (1.0 - k * k) * smoothstep(-0.45, 0.1, length(p.xz) * uScale - uBend.x) + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, uFront - length(p.xz))); { float g = mix(0.46, 1.0, k); n = normalize(vec3(n.x * g, max(n.y, 0.3), n.z * g)); } vKind.y *= k; vBake.xy = mix(vec2(1.0), vBake.xy, k); vBake.z *= k;
 }`;
 // vKind.w: how much of the cells' insides show (cells.lids, a tint about a half); vKind.x: 255 along the middle of a channel's bottom, where the light comes up through the blood
 const CELL_BODY = `

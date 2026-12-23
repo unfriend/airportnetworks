@@ -42,7 +42,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float isle = texture(uSides, vec2((floor(a + 0.5) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).z;   // (0: none there; what is added then ends half way along the side, where its neighbour may have one)
   vHalf.xyz = normalize(W / far + uKey + 0.12 * vec3(sin(uRed.y + 1.9 * c.y * uScale), 0.0, sin(uRed.y + 2.3 * c.x * uScale + 1.0))) * (0.9 * own);   // (the gleam drifts a little, as on something wet that breathes; what it is scaled by is its strength, to the eighth)
   // (vHalf.w: under a half nothing is drawn: under an island with its vessels, though under a far one the ground stays whole, for its edge is a share of a pixel, and one would see through it; and where the solid cells have quite come through)
-  vHalf.w = vKind.x > 0.5 ? 9.0 : length(vec2(e.z, (R - r) * 1.25 / max(0.35, isle))) + (isle < 0.01 ? 6.0 * abs(2.0 * fract(a) - 1.0) : 1.0 - smoothstep(16.0, 36.0, 3427.0 * isle * uScale / far));
+  vHalf.w = vKind.x > 0.5 ? 9.0 : length(vec2(e.z, (R - r) * 1.25 / max(0.35, isle))) + (isle < 0.01 ? 6.0 * abs(2.0 * fract(a) - 1.0) : 1.0 - smoothstep(16.0, 36.0, 3427.0 * isle * uScale / far)) + smoothstep(-0.15, 0.15, length(c) * uScale - uBend.x);   // (and whole again where the islands go, on the piece's round edge)
   // (vWay: from the world to the picture and back, a turn and a flip)
   if (kind < 1.5) { vWay = vec4(1.0, 0.0, 0.0, 1.0); vUvs.xy = (c * 100.0 - uBox.xy) / uBox.z; vUvs.zw = look / uBox.z; }
   else {
@@ -79,7 +79,7 @@ void d3Body(inout Surf s, vec3 L) {
   float h = dot(s.N, vHalf.xyz); h *= h; h *= h; h *= h; s.glow = s.alb * h;
 }`;
 // the wells of the central veins (lob.wells): a round lid each over its lobule's middle, and in it, for each pixel and each eye's own look, where that meets a round wall straight down (one square root; all in
-// the vein's radii). The wall is lit by the key and darkens with the depth into red; the channels that end on it pierce it: they are what the picture shows at the rim over that place.
+// the vein's radii). The wall is lit by the key along its rim and darkens with the depth into red, the sooner the flatter you look in (lit all the way across, the side towards the key read as a ball); the channels that end on it pierce it: they are what the picture shows at the rim over that place.
 // Under the liver's skin a well is closed, and it opens as that clears
 const LOB_WELL = LOB_EDGE.glsl + LOB_RIM + `
 uniform highp vec3 uBox, uSeat; uniform highp vec4 uForm; uniform highp vec2 uCalm, uRing; uniform highp float uPix, uPull;
@@ -98,7 +98,7 @@ uniform sampler2D uPlan; uniform vec3 uDeep, uPale;
 varying highp vec4 vUvs; varying vec4 vWay, vLob; varying highp vec2 vMid;
 void d3Body(inout Surf s, vec3 L) {
   highp vec2 e = vV.xz / vV.y; highp float a = dot(e, e) + 1e-3, b = dot(vMid, e), h = (b + sqrt(max(b * b + a * (1.0 - dot(vMid, vMid)), 0.0))) / a; vec2 q = vMid - e * h;
-  float d = texture(uPlan, vUvs.xy + vec2(dot(vWay.xy, q), dot(vWay.zw, q))).a, k = mix(1.0 / (1.0 + 2.4 * h), 0.3, vLob.w), m = clamp(vLob.y - d * vLob.x, 0.0, 1.0) * vLob.z * clamp(1.3 - 4.0 * h, 0.0, 1.0);
+  float d = texture(uPlan, vUvs.xy + vec2(dot(vWay.xy, q), dot(vWay.zw, q))).a, k = mix(1.0 / (1.0 + h * (2.2 + 2.0 * a)), 0.3, vLob.w), m = clamp(vLob.y - d * vLob.x, 0.0, 1.0) * vLob.z * k;
   s.alb = (uDeep + uPale * k) * (1.0 - m); s.N = vec3(-q.x, 0.35, -q.y); s.ao = k; s.sun = k;
 }`;
 // (what is given a pull stands a hair nearer to each eye along its own line of sight, uPull: the ground does not cover it, and it lies in the same place for both)
@@ -107,8 +107,8 @@ const LOB_PULLED = m => { m.vertexShader = m.vertexShader.replace(/}\s*$/, '  gl
 
 // an island of vessels: drawn out one way or the other (iTint.g), its colours a picture, its hollows (uPort's alpha) left out; in
 // them a tube each (vKind.x: which), laid where uTube0 to 4 say for the set of vessels it has (iTint.b, in fifths): [x, z, radius, wall]
-const LOB_PORT = `
-uniform highp vec4 uForm; uniform highp vec2 uCalm; uniform highp float uPull; uniform highp mat4 uTube0, uTube1, uTube2, uTube3, uTube4;
+const LOB_PORT = LOB_EDGE.glsl + `
+uniform highp vec4 uForm; uniform highp vec2 uCalm; uniform highp float uPull; varying highp float vEnd; uniform highp mat4 uTube0, uTube1, uTube2, uTube3, uTube4;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float k = floor(iTint.b * 5.0 - 0.5), i = vKind.x; int v = int(k); vCol.rgb = aCol.rgb * aCol.rgb * iTint.r;
   if (i > 0.5 && i < 5.5) {
@@ -120,10 +120,11 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   // (a few pixels wide, near the horizon, it is as dark as the ground round it: a pale dot would glitter)
   float px = 3427.0 * at.w * uScale / length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat); if (i > 0.5) p.y *= smoothstep(16.0, 36.0, px); vCol.rgb *= mix(vec3(0.74, 0.52, 0.50), vec3(1.0), smoothstep(14.0, 90.0, px)); vKind.y *= smoothstep(10.0, 40.0, px); if (i > 0.5) vCol.rgb = mix(vec3(0.26, 0.09, 0.09), vCol.rgb, smoothstep(12.0, 90.0, px));
   p.y += uForm.x * smoothstep(uCalm.x, uCalm.y, length(at.xz) * uScale) * 0.9 / at.w;
+  vEnd = length(at.xz + p.xz * at.w) * uScale - uBend.x;   // (how far past the start of the piece's round edge: there it goes, as it has too few corners to roll over with the ground)
 }`;
 const LOB_PORT_BODY = `
-uniform sampler2D uPort;
-void d3Body(inout Surf s, vec3 L) { vec4 t = texture(uPort, vUv); if (vKind.x < 0.5) { d3Cov *= d3Edge(t.a - 0.5); if (d3Cov <= 0.0) discard; s.alb *= t.rgb * t.rgb; } }`;
+uniform sampler2D uPort; varying highp float vEnd;
+void d3Body(inout Surf s, vec3 L) { vec4 t = texture(uPort, vUv); d3Cov *= smoothstep(0.62, 0.22, vEnd); if (d3Cov <= 0.0) discard; if (vKind.x < 0.5) { d3Cov *= d3Edge(t.a - 0.5); if (d3Cov <= 0.0) discard; s.alb *= t.rgb * t.rgb; } }`;
 
 // what is over you: no picture of anything, only light that comes down through tissue, warmest where the key stands, and in it soft lighter and darker places. They lie on a
 // ceiling and grow about the point over the focus just as fast as the ground does, so you fall away from them as from everything else: two sizes at a time, each a fourfold growth long,

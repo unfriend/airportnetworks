@@ -26,8 +26,8 @@ export default {
       seen: ['a dimple on both sides', 'a thick round rim', 'bent as it squeezes through'], build: F => ({ mesh: [red(F, 9, 24), red(F, 7, 12), red(F, 5, 10)], morph: false }),
     },
     'cells.kupffer': {
-      mat: { family: 'wet', cut: 'ride' }, close: { px: 300, seat: 1.4, Z: -4.3 }, closed: false, levels: [{ tris: 3400, px: 230 }, { tris: 1000, px: 70 }, { tris: 200, px: 12 }],
-      seen: ['a flat star, its arms ending in thin fans', 'a bean of a nucleus under a ruffled skin'], build: F => ({ mesh: kupffer(F, [3400, 1000, 200]).map(down), morph: false }),
+      mat: { family: 'wet', cut: 'ride' }, close: { px: 300, seat: 1.4, Z: -4.3 }, closed: false, levels: [{ tris: 2800, px: 230 }, { tris: 1000, px: 70 }, { tris: 200, px: 12 }],
+      seen: ['a flat star, its arms ending in thin fans', 'a bean of a nucleus under a ruffled skin'], build: F => ({ mesh: kupffer(F, [2800, 1000, 200]).map(down), morph: false }),
     },
   },
 };

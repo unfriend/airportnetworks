@@ -20,7 +20,10 @@ function dress(n, own) {
     // (short pieces, so that the taper is smooth)
     const P = []; l.pts.forEach((p, i) => { const q = l.pts[i + 1]; P.push(p); if (q) for (let h = 1, m = Math.ceil((q[3] - p[3]) / 14); h < m; h++) P.push(p.map((x, c) => x + (q[c] - x) * h / m)); });
     return { ...l, pts: P.map(p => { const s = p[3] - s0, w = (end * smooth(cut * 0.4, cut + 160, s) + 4.1 * smooth(cut * 0.72, cut * 0.95, s) - 2.2) * (0.9 + 0.2 * sin(p[3] / 23 + k * 2.4) * sin(p[3] / 61 + k)), g = near(p); return [p[0], p[1], w + (p[2] - w) * g, p[3]]; }) };
-  }), links = n.links.filter((l, k) => near(l.pts[0]) > 0 || hash(k, 17) < 0.5).map(l => ({ ...l, pts: l.pts.map(p => { const g = near(p); return [p[0], p[1], 2.2 + (p[2] - 2.2) * g, p[3]]; }) }));
+  });
+  // (how wide the channel nearest to a place is drawn there: a link between two that have not begun yet would lie about alone)
+  const at = p => { let m = 1e9, w = -1; for (const l of lines) for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1]; if (min(Math.abs(a[0] - p[0]), Math.abs(b[0] - p[0])) > 60) continue; const ux = b[0] - a[0], uz = b[1] - a[1], t = clamp(((p[0] - a[0]) * ux + (p[1] - a[1]) * uz) / (ux * ux + uz * uz || 1)), d = hypot(p[0] - a[0] - ux * t, p[1] - a[1] - uz * t); if (d < m) { m = d; w = d < 12 ? a[2] + (b[2] - a[2]) * t : -1; } } return w; };
+  const links = n.links.filter((l, k) => near(l.pts[0]) > 0 || (hash(k, 17) < 0.5 && at(l.pts[0]) > 1.2 && at(l.pts[l.pts.length - 1]) > 1.2)).map(l => ({ ...l, pts: l.pts.map(p => { const g = near(p); return [p[0], p[1], 2.2 + (p[2] - 2.2) * g, p[3]]; }) }));
   return { ...n, lines, links };
 }
 // how far to the nearest of the greater channels' edges: trunks, and trunks and branches; up to 200 um
