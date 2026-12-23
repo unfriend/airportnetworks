@@ -5,7 +5,7 @@
 // cells, 105 nm wide at the membrane with a channel of 57 nm, 37 nm tall outside and 29 inside (Schuller and others 2021), three
 // rings of eight (Mosalaganti and others 2022), eight threads outside and a basket of eight inside; some 3,000 pores, one every
 // 0.28 micrometres. The chromosomes: models/nucleus-chrom.mjs (nanometres there; here they are put into model units).
-// Only the envelope is ever cut. Its own `from` is the pore its cut belongs to; a vertex of a pore or of a strand of the DNA's path knows
+// Only the envelope is ever cut. Its own `from` is the pore its cut belongs to; a vertex of a basket or a thread knows
 // the middle of the part it belongs to (from) and how thick that is (cut[0]). A vertex of the bed keeps in cut[0] a tenth of how much of the
 // plane's height it goes along with, in cut[1] how far the wall stands from a true ball over there.
 import { PL } from '../sets/places.js';
@@ -19,7 +19,7 @@ export const wav = (() => { const n = noise3(151), pole = norm(FN); return d => 
 const once = f => { let v; return () => (v === undefined ? (v = f()) : v); };
 const S16 = Math.SQRT1_2;
 // parts (kind.x)
-export const PART = { bed: 0, outer: 1, inner: 2, pore: 3, ribo: 4, dot: 5, lid: 6, lump: 7, yarn: 8, path: 9 };
+export const PART = { bed: 0, outer: 1, inner: 2, pore: 3, dot: 5, lump: 7, bead: 8 };
 // the plane's height over the focus at Z (model units), and the Z it stands at h
 const planeAt = Z => Math.min(0.4 * 10 ** Z / 2, 2.27e-6) / 4e-6;
 
@@ -93,9 +93,9 @@ export function envelope(F) {
   for (let i = 0; i < 160000; i++) { let p; if (i < 30000) { const u = onb(pole), a = r() * TAU, s = 0.45 * Math.sqrt(r()); p = norm(add(pole, add(mul(u[0], s * Math.cos(a)), mul(u[1], s * Math.sin(a))))); } else { const z = r() * 2 - 1, a = r() * TAU, s = Math.sqrt(1 - z * z); p = [s * Math.cos(a), z, s * Math.sin(a)]; } const m = gap(p), c = cell(p), w = Math.ceil(m / g); let ok = dist(p, pole) > 0.3 || clear(p, 96 * NM); for (let a = -w; a <= w && ok; a++) for (let b = -w; b <= w && ok; b++) for (let d = -w; d <= w && ok; d++) for (const q of H.get(key(c[0] + a, c[1] + b, c[2] + d)) || []) if (dist(p, q) < m) { ok = false; break; } if (!ok) continue; P.push(p); own.push(-1); const k = key(...c); if (H.has(k)) H.get(k).push(p); else H.set(k, [p]); }
   const T = hull(P).filter(t => !(own[t[0]] >= 0 && own[t[0]] === own[t[1]] && own[t[1]] === own[t[2]]));
   const pos = [], nrm = [], from = [], idx = [], kind = []; const tilt = p => { const [a, b] = onb(p), e = 0.01, g = d => (wav(norm(mad(p, d, e))) - wav(norm(mad(p, d, -e)))) / (2 * e); return norm(mad(mad(p, a, -g(a)), b, -g(b))); };
-  // each face's triangles belong to the pore nearest to them: vertices are shared inside one pore's own piece only
+  // each face's triangles belong to the pore nearest to them, a corner on a rim to its own: the set closes that hole where the plane comes near
   const face = (h, sg, part) => { const M = new Map(), get = (v, k) => { const id = v * 64 + k + 1; if (!M.has(id)) { M.set(id, pos.length / 3); pos.push(...sub(mul(P[v], wav(P[v]) + h * NM), FN)); nrm.push(...mul(tilt(P[v]), sg)); from.push(...(k < 0 ? sub(mul(FN, -1), FN) : sub(near[k].p, FN))); kind.push(part); } return M.get(id); };
-    for (const t of T) { const m = norm(add(add(P[t[0]], P[t[1]]), P[t[2]])); let k = -1; if (dist(m, pole) < 0.34) { let b = 0.075; near.forEach((q, j) => { const d = dist(m, q.p); if (d < b) { b = d; k = j; } }); } const v = t.map(i => get(i, k)); idx.push(...(sg > 0 ? v : [v[0], v[2], v[1]])); } };
+    for (const t of T) { const m = norm(add(add(P[t[0]], P[t[1]]), P[t[2]])); let k = -1; if (dist(m, pole) < 0.34) { let b = 0.075; near.forEach((q, j) => { const d = dist(m, q.p); if (d < b) { b = d; k = j; } }); } const v = t.map(i => get(i, own[i] >= 0 ? own[i] : k)); idx.push(...(sg > 0 ? v : [v[0], v[2], v[1]])); } };
   face(WALL.half, 1, PART.outer); face(-WALL.half, -1, PART.inner);
   near.forEach((q, k) => { const R = q.n > 24 ? 8 : q.n > 16 ? 6 : 4, o = pos.length / 3, y = cross(q.p, q.x); for (let j = 0; j <= R; j++) { const f = Math.PI * j / R, rad = WALL.rim - WALL.half * Math.sin(f), h = WALL.half * Math.cos(f); for (let i = 0; i < q.n; i++) { const a = i / q.n * TAU, s = add(mul(q.x, Math.cos(a)), mul(y, Math.sin(a))), d = rad * NM, u = norm(add(mul(q.p, Math.cos(d)), mul(s, Math.sin(d)))); pos.push(...sub(mul(u, 1 + h * NM), FN)); nrm.push(...norm(add(mul(u, Math.cos(f)), mul(s, -Math.sin(f))))); from.push(...sub(q.p, FN)); kind.push(j < R / 2 ? PART.outer : PART.inner); } } for (let j = 0; j < R; j++) for (let i = 0; i < q.n; i++) { const a = o + j * q.n + i, b = o + j * q.n + (i + 1) % q.n; idx.push(a, b, a + q.n, b, b + q.n, a + q.n); } });
   // (its own map, without a seam where anyone looks: angle and way from the focus's side, in turns of the ball)
@@ -127,53 +127,47 @@ function tubes() {
 }
 const ring8 = fn => { for (let k = 0; k < 8; k++) { const a = k * TAU / 8, at = (r, t, h) => [r * Math.cos(a + t), h, r * Math.sin(a + t)]; fn(at, k); } };
 const tone = (a, b, t) => mix3(lin(a), lin(b), t), PALE = '#d9cdf0', MID = '#a896d8', VIOLET = '#7f6cbc', ROSE = '#93789f', DUSK = '#5b4a8c';
-// one spoke's piece of a face ring: a thick body that rises over the tail of the one before and dives under the head of the one after, so the
-// ring is closed and has eight humps and eight grooves; a second arm outwards makes it a Y
-function spoke(G, at, sg, H, S, n, arm, hi, lo) {
-  const P = [], R = [], C = [], A = []; for (let j = 0; j < n; j++) { const t = j / (n - 1), w = Math.sin(Math.PI * Math.min(1, t * 1.08) ** 0.9); P.push(at(mix(56.5, 47.0, t ** 1.2), mix(-0.36, 0.60, t), sg * (H - 6.2 + 8.0 * Math.sin(Math.PI * clamp(t * 1.02) ** 0.72) - 5 * smooth(0.72, 1, t)))); R.push(3.6 + 4.9 * Math.max(0, w) ** 0.8); C.push(tone(lo, hi, Math.max(0, w) ** 1.3)); A.push(0.62 + 0.38 * Math.max(0, w)); }
-  G.tube(P, R, S, C, { shade: A });
-  if (arm) { const Q = [], q = []; for (let j = 0; j < arm; j++) { const t = j / (arm - 1); Q.push(at(mix(55, 60.5, Math.sin(Math.PI * t * 0.62)), mix(0.02, 0.60, t), sg * (H - 1.5 - 9 * t ** 1.6))); q.push(mix(5.2, 3.0, t ** 1.5)); } G.tube(Q, q, Math.max(4, S - 3), tone(lo, hi, 0.45), { shade: Q.map((_, j) => mix(1, 0.7, j / (arm - 1))) }); }
-}
-// every part of it
-function pore0(F) {
+// its body as lumps of protein, a tree like the chromatin's (nucleus-chrom.mjs): two face rings of eight spokes, head over tail, and the inner
+// ring, eight pairs of lobes with a slit in a pair and a wide gap to the next. Nanometres; a lump's tone runs from dusk to pale
+export const poreLumps = once(() => {
+  const r = rng(8), L = [[], [], []], j = v => (r() - 0.5) * v, put = (l, p, R, tone, up, ao = 1, m = [0, 1, 0], f = 1) => { L[l].push({ p, r: R, tone, up, ao, m, flat: f }); return L[l].length - 1; };
+  ring8((at, k) => {
+    for (const sg of [1, -1]) {
+      const H = sg > 0 ? 25 : 21, hi = sg > 0 ? 0.86 : 0.52, big = put(2, at(53, 0.12, sg * H), 14.5, hi - 0.14, -1, 0.85);
+      // a spoke: a thick body that rises from under the one before and dives under the next, and a second arm outwards
+      for (const [q, t, h, R, c, o] of [[54, -0.20, H - 1, 9.0, hi - 0.24, 0.62], [50, 0.10, H + 5, 10.2, hi, 1], [47.5, 0.40, H + 1, 8.4, hi - 0.10, 0.80], [61, 0.24, H - 2, 7.4, hi - 0.22, 0.72], [46, 0.14, sg * 0 + 13, 7.4, hi - 0.34, 0.45]]) {
+        const e = put(1, at(q, t, sg * h), R, c, big, o); for (const [x, y, z] of [[0.55, 0.10, 0.35], [-0.50, 0.25, 0.30], [0.05, 0.45, -0.45], [0.10, -0.40, 0.45]]) { const d = norm([x + j(0.5), sg * (y + j(0.3)), z + j(0.5)]), u = [at(1, t, 0)[0], 0, at(1, t, 0)[2]], w = [-u[2], 0, u[0]], v = add(add(mul(u, d[0]), mul(w, d[2])), [0, d[1], 0]); put(0, mad(at(q, t, sg * h), v, R * 0.52), R * (0.60 + j(0.10)), clamp(c + j(0.16)), e, clamp(o * (0.80 + 0.35 * sg * v[1])), norm([j(1), 1, j(1)]), 0.86); }
+      }
+    }
+    const big = put(2, at(41, 0.13, 0), 12.5, 0.50, -1, 0.42); for (const [a, h, c] of [[-0.02, 1, 0.70], [0.28, -1.5, 0.56]]) for (const sg of [1, -1]) { const p = at(38.5, a, h + sg * 7), e = put(1, p, 7.6, c, big, 0.50); for (let i = 0; i < 3; i++) put(0, add(p, [j(4), sg * (i - 1) * 5.2, j(4)]), 5.0 + j(0.8), clamp(c + j(0.16)), e, 0.55, norm([j(1), 1, j(1)]), 0.86); }
+  }); return L;
+});
+// a ribosome, 28 nm: the large half and the small one with its beak, dull
+export const riboLumps = once(() => [[[[-2, 9, 0], 11.5, 0.42, 0.75], [[6, 12, 4], 8.6, 0.50, 0.9], [[-5, 21.5, 1], 7.4, 0.66, 1], [[4.5, 22.5, -2], 6.4, 0.62, 1]].map(([p, r, tone, ao], i) => ({ p, r, tone, ao, up: -1, m: norm([0.2 * i, 1, 0.1]), flat: 0.9 }))]);
+// what is thin on it stays tubes: eight threads outside, a basket of eight arms within, each a little bent, to a small uneven ring. fine: near by
+function struts(F, fine) {
   const G = tubes(), r = rng(8); ring8((at, k) => {
-    const w = () => (r() - 0.5) * 1.6, j = () => r() - 0.5;
-    spoke(G, at, 1, 31, 10, 8, 4, PALE, VIOLET); spoke(G, at, -1, 25, 9, 7, 4, MID, DUSK);
-    // from each face ring a foot down the bore; between them the inner ring: eight pairs of lobes, a narrow slit in a pair, a wide
-    // gap to the next, the channel between them all; behind them the arm that holds a pair to the membrane
-    for (const sg of [1, -1]) G.tube([at(50, 0.10, sg * 25), at(45, 0.12, sg * 17), at(41, 0.12, sg * 8)], [5.4, 5.6, 4.6], 6, tone(VIOLET, DUSK, 0.4));
-    for (const [a, h, c] of [[-0.03, 1, PALE], [0.29, -1.5, '#c0b0e2']]) G.tube([at(40, a, h + 17.5), at(37, a, h + 11), at(35.6, a + 0.01, h + w()), at(36.6, a, h - 10), at(39.5, a, h - 16.5)], [3.6, 6.0, 6.7, 6.1, 3.8], 8, [lin(c), lin(c), lin(c), tone(c, MID, 0.4), lin(MID)]);
-    G.tube([at(42, 0.13, 1), at(49, 0.13, 0), at(56, 0.13, 0)], [6.6, 6.4, 4.6], 6, lin(DUSK));
-    // eight threads outside, each its own way; eight arms of the basket within, each a little bent, to a small uneven ring
-    const a = j() * 0.8, b = j() * 0.9, c = 9 * r(); G.tube([at(48, 0.12, 33), at(48, 0.12 + a * 0.3, 41), at(44 - c * 0.5, 0.12 + a * 0.8, 49), at(42 - c, 0.12 + a + b * 0.4, 57), at(40 - c * 0.4, 0.12 + a + b, 64 + 4 * w())], [2.7, 2.0, 1.7, 1.5, 1.0], 5, [tone(ROSE, MID, 0.4), lin(ROSE), lin(ROSE), lin(ROSE), lin(ROSE)]);
-    const e = 0.30 * j(), f = 5 * j(), d = 5 * j(); G.tube([at(48, 0.1, -26), at(48.5 + f * 0.5, 0.1 + e * 0.6, -38), at(43 + f, 0.1 + e, -52), at(34 + f * 0.6, 0.11 + e * 0.8, -67 + d * 0.4), at(26, 0.12 + e * 0.3, -80 + d), at(23.5, 0.12, -86 + d)], [2.9, 2.2, 1.7, 1.7, 2.1, 2.7], 5, [lin(DUSK), tone(ROSE, DUSK, 0.5), lin(ROSE), lin(ROSE), lin(ROSE), lin(ROSE)]);
-    const g = k * 2.1, y = t => -86 + 2.2 * Math.sin(t * 2 + g); G.tube([at(23 + d * 0.2, 0.10, y(0)), at(22.5, 0.12 + TAU / 24, y(0.4)), at(23, 0.12 + TAU / 12, y(0.8)), at(23.2, 0.14 + TAU / 8, y(1))], [2.6, 2.2, 2.4, 2.6], 5, tone(ROSE, DUSK, 0.2));
-  }); return G.done(F);
+    const w = () => (r() - 0.5) * 1.6, j = () => r() - 0.5, a = j() * 0.8, b = j() * 0.9, c = 9 * r(), e = 0.30 * j(), f = 5 * j(), d = 5 * j(), S = fine ? 5 : 3, few = P => (fine ? P : [P[0], P[3], P[5]]), g = k * 2.1, y = t => -86 + 2.2 * Math.sin(t * 2 + g);
+    if (fine) G.tube([at(48, 0.12, 27), at(48, 0.12 + a * 0.3, 41), at(44 - c * 0.5, 0.12 + a * 0.8, 49), at(42 - c, 0.12 + a + b * 0.4, 57), at(40 - c * 0.4, 0.12 + a + b, 64 + 4 * w())], [2.7, 2.0, 1.7, 1.5, 1.0], S, [tone(ROSE, MID, 0.4), lin(ROSE), lin(ROSE), lin(ROSE), lin(ROSE)]);
+    G.tube(few([at(48, 0.1, -20), at(48.5 + f * 0.5, 0.1 + e * 0.6, -38), at(43 + f, 0.1 + e, -52), at(34 + f * 0.6, 0.11 + e * 0.8, -67 + d * 0.4), at(26, 0.12 + e * 0.3, -80 + d), at(23.5, 0.12, -86 + d)]), few([2.9, 2.2, 1.9, 1.9, 2.1, 2.7]), S, few([lin(DUSK), tone(ROSE, DUSK, 0.5), lin(ROSE), lin(ROSE), lin(ROSE), lin(ROSE)]), { open: !fine });
+    G.tube(fine ? [at(23 + d * 0.2, 0.10, y(0)), at(22.5, 0.12 + TAU / 24, y(0.4)), at(23, 0.12 + TAU / 12, y(0.8)), at(23.2, 0.14 + TAU / 8, y(1))] : [at(23, 0.10, y(0)), at(23, 0.14 + TAU / 8, y(1))], fine ? [2.6, 2.2, 2.4, 2.6] : [2.6, 2.6], S, tone(ROSE, DUSK, 0.2), { open: !fine });
+  }); return G.done(F, 0);
 }
-// a dark place in the middle, where the wall under it has no hole of its own (the set leaves it out where it has)
-const lid = (G, S, r, h) => { const o = G.pos.length / 3, c = [0, h * NM, 0]; for (let i = 0; i <= S; i++) { const a = i / S * TAU; G.pos.push(...(i < S ? [r * NM * Math.cos(a), h * NM, r * NM * Math.sin(a)] : c)); G.nrm.push(0, 1, 0); G.uv.push(0, 0); G.tan.push(1, 0, 0); G.from.push(...c); G.cut.push(r * NM, 0); G.col.push('#0d0719'); G.ao.push(1); G.part.push(PART.lid); if (i < S) G.idx.push(o + S, o + (i + 1) % S, o + i); } };
-function pore1(F) {
-  const G = tubes(), r = rng(9); ring8(at => {
-    spoke(G, at, 1, 31, 5, 5, 0, PALE, VIOLET); spoke(G, at, -1, 26, 4, 4, 0, MID, DUSK); G.tube([at(56, 0.05, 28.5), at(61, 0.40, 26)], [5.0, 3.4], 3, tone(VIOLET, PALE, 0.45));
-    for (const [a, c] of [[-0.03, PALE], [0.29, '#c0b0e2']]) G.tube([at(38.5, a, 14), at(35.8, a, 1), at(38.5, a, -14)], [5.0, 7.0, 5.0], 4, c);
-    const e = 0.3 * (r() - 0.5); G.tube([at(48, 0.1, -26), at(43, 0.1 + e, -54), at(24, 0.12, -86)], [2.8, 1.9, 2.6], 3, tone(ROSE, DUSK, 0.25), { open: true }); G.tube([at(24, 0.12, -86), at(24, 0.12 + TAU / 8, -86)], [2.5, 2.5], 3, tone(ROSE, DUSK, 0.2), { open: true });
-  }); lid(G, 12, 42, 30); return G.done(F);
-}
-// a face ring alone, with eight swellings on a round foot; inner: the face that looks into the nucleus, with its basket
-function pore2(F, inner) {
-  const G = tubes(), S = 16, dn = inner ? 2.5 : 0, rows = [[67.5, 22, 0.1], [58, 36.5 - dn, 0.9], [47, 36.5 - dn, 0.9], [38, 25, 0]], o = G.pos.length / 3; rows.forEach(([r, h, c], j) => { for (let i = 0; i < S; i++) { const a = i / S * TAU, b = 0.5 + 0.5 * Math.cos(8 * a), e = j > 0 && j < 3 ? 1 : 0, R = r + e * 1.2 * (b - 0.5), y = h - e * 6.0 * (1 - b), q = [53 * Math.cos(a) * NM, 28 * NM, 53 * Math.sin(a) * NM]; G.pos.push(R * Math.cos(a) * NM, y * NM, R * Math.sin(a) * NM); G.nrm.push(0, 1, 0); G.uv.push(0.4 * i / S / LAPS, 0.1 * j / LAPS); G.tan.push(-Math.sin(a), 0, Math.cos(a)); G.from.push(...q); G.cut.push(18 * NM, 0); G.col.push(mix3(lin(inner ? DUSK : VIOLET), lin(inner ? '#a090cc' : PALE), c * (0.35 + 0.65 * b))); G.ao.push(j === 3 ? 0.35 : 0.7 + 0.3 * b); G.part.push(PART.pore); if (j) { const x = o + (j - 1) * S + i, y2 = o + (j - 1) * S + (i + 1) % S; G.idx.push(x, x + S, y2, y2, x + S, y2 + S); } } });
+// a face ring with eight swellings, for the picture of it from afar
+function face(F) {
+  const G = tubes(), S = 16, rows = [[67.5, 22, 0.1], [58, 36.5, 0.9], [47, 36.5, 0.9], [38, 25, 0]], o = G.pos.length / 3; rows.forEach(([r, h, c], j) => { for (let i = 0; i < S; i++) { const a = i / S * TAU, b = 0.5 + 0.5 * Math.cos(8 * a), e = j > 0 && j < 3 ? 1 : 0, R = r + e * 1.2 * (b - 0.5), y = h - e * 6.0 * (1 - b), q = [53 * Math.cos(a) * NM, 28 * NM, 53 * Math.sin(a) * NM]; G.pos.push(R * Math.cos(a) * NM, y * NM, R * Math.sin(a) * NM); G.nrm.push(0, 1, 0); G.uv.push(0.4 * i / S / LAPS, 0.1 * j / LAPS); G.tan.push(-Math.sin(a), 0, Math.cos(a)); G.from.push(...q); G.cut.push(18 * NM, 0); G.col.push(mix3(lin(VIOLET), lin(PALE), c * (0.35 + 0.65 * b))); G.ao.push(j === 3 ? 0.35 : 0.7 + 0.3 * b); G.part.push(PART.pore); if (j) { const x = o + (j - 1) * S + i, y2 = o + (j - 1) * S + (i + 1) % S; G.idx.push(x, x + S, y2, y2, x + S, y2 + S); } } });
   const s = G.idx.length, t = [0, 1, 2].map(k => { const i = G.idx[k]; return G.pos.slice(3 * i, 3 * i + 3); }); if (cross(sub(t[1], t[0]), sub(t[2], t[0]))[1] < 0) for (let f = 0; f < s; f += 3) [G.idx[f + 1], G.idx[f + 2]] = [G.idx[f + 2], G.idx[f + 1]];
-  if (inner) { const r = rng(10); ring8((at, k) => { const e = 0.24 * (r() - 0.5); G.tube([at(47, 0.1 + e, 31), at(25, 0.12, 86)], [2.6, 2.4], 3, [tone(ROSE, DUSK, 0.6), tone(ROSE, DUSK, 0.15)], { open: true }); if (k % 2) G.tube([at(24, 0.12, 86), at(24, 0.12 + TAU / 8, 87), at(24, 0.12 + TAU / 4, 86)], [2.6, 2.6, 2.6], 3, tone(ROSE, DUSK, 0.3), { open: true }); }); }
-  lid(G, 8, 42, 29.5); { const m = F.mesh(G.pos, G.idx); F.normals(m, true); for (let i = 0; i < 4 * S * 3; i++) G.nrm[i] = m.nrm[i]; } return G.done(F, 0);
+  { const m = F.mesh(G.pos, G.idx); F.normals(m, true); for (let i = 0; i < 4 * S * 3; i++) G.nrm[i] = m.nrm[i]; } return G.done(F, 0);
 }
 // what it is from afar, a picture from straight above: slopes (r, g) and how light it is against the skin round it (b: 106 as light, its copies' tint is 1.6 times the skin's)
-function poreTop(F) { const h = 74 * NM, m = pore2(F), T = F.tile([m], { size: 96, box: [-h, -h, h, h] }), D = T.nrm.data; for (let i = 0; i < 96 * 96; i++) { const x = (i % 96) - 47.5, y = Math.floor(i / 96) - 47.5, r = Math.hypot(x, y) / 48 * 74, a = Math.atan2(y, x), up = T.high[i] / NM; D[4 * i + 2] = up < 0 ? 106 : r < 40 ? 14 : Math.round(96 + 120 * smooth(26, 38, up)); if (r > 67) { D[4 * i] = D[4 * i + 1] = 128; D[4 * i + 2] = 106; } } return T.nrm; }
+function poreTop(F) { const h = 74 * NM, m = face(F), T = F.tile([m], { size: 96, box: [-h, -h, h, h] }), D = T.nrm.data; for (let i = 0; i < 96 * 96; i++) { const x = (i % 96) - 47.5, y = Math.floor(i / 96) - 47.5, r = Math.hypot(x, y) / 48 * 74, a = Math.atan2(y, x), up = T.high[i] / NM; D[4 * i + 2] = r < 40 ? 14 : up < 0 ? 106 : Math.round(96 + 120 * smooth(26, 38, up)); if (r > 67) { D[4 * i] = D[4 * i + 1] = 128; D[4 * i + 2] = 106; } } return T.nrm; }
 // from afar: a round place on the skin that the shader paints (8 corners), or a square one
 function poreDot(F, n) { const h = n > 4 ? 28 : 26, q = 74, w = n > 4 ? 69 / Math.cos(Math.PI / n) : q * Math.SQRT2, pos = [], uv = [], idx = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, x = w * Math.cos(a), z = w * Math.sin(a); pos.push(...mul([x, h, z], NM)); uv.push(clamp(0.5 + x / q / 2), clamp(0.5 + z / q / 2)); if (i > 1) idx.push(0, i, i - 1); } const y = Array.from({ length: 3 * n }, (_, i) => +(i % 3 === 1)), m = F.mesh(pos, idx, { nrm: y, from: new Array(3 * n).fill(0), fromN: y, cut: new Array(2 * n).fill(0), uv, tan: y.map((_, i) => +(i % 3 === 0)) }); return F.paint(m, () => ({ col: [1, 1, 1], rough: 0.62, wet: 0.24, part: PART.dot, grain: 4, strength: 1 })); }
+// the wall's waves as a table the cut looks up (sets/nucleus.js): 96 by 96, over x and z of a direction from -0.9 to 0.9, its upper half; 1/wav^2 - 1
+const waves = () => { const N = 96, n = N * N / 4, pos = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = 1.8 * ((i + .5) / N - .5), z = 1.8 * ((j + .5) / N - .5), y = Math.sqrt(Math.max(0, 1 - x * x - z * z)); pos[N * j + i] = 1 / wav(norm([x, y, z])) ** 2 - 1; } return { of: 'nuc.pore', n, pos, quat: new Float32Array(4 * n), tint: new Float32Array(4 * n), win: new Float32Array(2 * n) }; };
 const poreAt = F => { const out = []; for (const q of pores()) { if (q.p[1] < -0.2) continue; const y = q.p, z = cross(q.x, y), p = sub(mul(q.p, wav(q.p)), FN); out.push({ p, q: quatBasis(q.x, y, z), s: q.s, tint: [...mul(skin(p), 1.6).map(v => Math.min(1, v)), q.near ? 0.8 : 1] }); } return F.crowd(out, { of: 'nuc.pore' }); };
-// ribosomes on the outer membrane near the focus: a large half and a small one, 28 nm; thinner on the ground the further off
-function ribosome(F) { const G = tubes(); G.tube([[-8, 9, 0], [-3, 12, 1], [4, 12, 0], [9, 8, 0]], [6, 10.5, 10, 5], 7, '#6e58a0', { flat: 1.05 }); G.tube([[-9, 21, 2], [0, 24, 0], [9, 21, -1]], [4.5, 7, 4], 6, '#8d78bb'); const m = G.done(F, 0); for (let i = 0; i < F.count(m); i++) m.kind[4 * i] = PART.ribo; return m; }
-const riboAt = F => { const r = rng(28), Q = pores().filter(q => q.far < 0.3), pole = norm(FN), put = [], out = []; for (let i = 0; i < 9000 && put.length < 170; i++) { const [a, b] = onb(pole), t = r() * TAU, d = 0.20 * Math.sqrt(r()); if (r() < smooth(0.08, 0.20, d)) continue; let p = norm(add(pole, add(mul(a, d * Math.cos(t)), mul(b, d * Math.sin(t))))); if (put.length && r() < 0.55) { const o = put[Math.floor(r() * put.length)], [x, y] = onb(o); p = norm(add(o, add(mul(x, 30 * NM * Math.cos(t)), mul(y, 30 * NM * Math.sin(t))))); } if (Q.some(q => dist(q.p, p) < 86 * NM) || put.some(q => dist(q, p) < 28.5 * NM)) continue; put.push(p); const [x] = onb(p), w = r() * TAU, y = cross(p, x), X = add(mul(x, Math.cos(w)), mul(y, Math.sin(w))); out.push({ p: sub(mul(p, 1 + 23 * NM), FN), q: quatBasis(X, p, cross(X, p)), s: 0.94 + 0.12 * r(), tint: [1, 1, 1, 1] }); } return F.crowd(out, { of: 'nuc.ribo' }); };
+// ribosomes on the outer membrane near the focus, thinner on the ground the further off
+const riboAt = F => { const r = rng(28), Q = pores().filter(q => q.far < 0.3), pole = norm(FN), put = [], out = []; for (let i = 0; i < 9000 && put.length < 170; i++) { const [a, b] = onb(pole), t = r() * TAU, d = 0.20 * Math.sqrt(r()); if (r() < smooth(0.08, 0.20, d)) continue; let p = norm(add(pole, add(mul(a, d * Math.cos(t)), mul(b, d * Math.sin(t))))); if (put.length && r() < 0.55) { const o = put[Math.floor(r() * put.length)], [x, y] = onb(o); p = norm(add(o, add(mul(x, 30 * NM * Math.cos(t)), mul(y, 30 * NM * Math.sin(t))))); } if (Q.some(q => dist(q.p, p) < 86 * NM) || put.some(q => dist(q, p) < 28.5 * NM)) continue; put.push(p); const [x] = onb(p), w = r() * TAU, y = cross(p, x), X = add(mul(x, Math.cos(w)), mul(y, Math.sin(w))); out.push({ p: sub(mul(p, 1 + 22 * NM), FN), q: quatBasis(X, norm(add(p, mul(onb(p)[1], 0.5 * (r() - 0.5)))), cross(X, p)), s: 0.84 + 0.20 * r(), tint: [1, 1, 1, 1] }); } return F.crowd(out, { of: 'nuc.lump' }); };
 
 // ================================================================ the chromosomes: from nanometres to model units ==
 // how open a place is, all that stands over it counted (nanometres)
@@ -183,25 +177,11 @@ function open_(F, m, bvh, reach, rays = 40, floor = 0) {
 }
 const small = m => { for (const k of ['pos', 'from', 'thick']) if (m[k]) for (let i = 0; i < m[k].length; i++) m[k][i] *= NM; return m; };
 function dyeBed(F, m) {
-  open_(F, m, F.bvh(m), 420);
-  F.paint(m, (p, N, i) => { const c = C.colourAt(p[0], p[1], p[2]), in_ = c.q.u < 0; return { col: c.col, rough: 0.80, wet: 0.10, part: in_ ? PART.lump : PART.bed, grain: in_ ? 7 : 2, strength: 0.25 + 0.75 * c.up }; }); return m;
+  open_(F, m, F.bvh(m), 300);
+  F.paint(m, (p, N, i) => { const c = C.colourAt(p[0], p[1], p[2]); return { col: c.col, rough: 0.80, wet: 0.10, part: c.in_ ? PART.lump : PART.bed, grain: 2, strength: 1 }; }); return m;
 }
-// (a strand is lit half as the ground it lies on: so the real ones and those of the tile are one stuff)
-const soft = (m, n, up, k) => { for (let i = 0; i < n; i++) m.nrm.set(norm(mix3(m.nrm.slice(3 * i, 3 * i + 3), up(i), k)), 3 * i); };
-const dress = (F, q, part) => { const m = F.mesh(q.pos, q.idx, { nrm: q.nrm, from: q.from, fromN: q.nrm.map((_, i) => (i % 3 === 1 ? 1 : 0)), uv: q.uv, tan: q.tan, pig: q.pig }); for (let i = 0; i < F.count(m); i++) m.kind[4 * i] = part; return m; };
-const yarnMesh = once2(F => {
-  const { L } = C.yarn(), all = dress(F, C.strands(L, { step: p => 1.5, sides: p => 6, rough: 0.30 }), PART.yarn);
-  const ground = C.bedMesh(F, wav, 30000), up = m => { for (let i = 0; i < F.count(m); i++) m.pos[3 * i + 1] += C.AT * C.ride(m.pos[3 * i], m.pos[3 * i + 2]) - 6; return m; }, B = F.bvh([all, up(ground)]), m = C.overGround(F, all, C.yarn().floor, -4); console.log('  strands:', F.tris(all), 'triangles, to be seen', F.tris(m));
-  open_(F, m, B, 95); const n = F.count(m); m.cut = new Float32Array(2 * n);
-  F.paint(m, (p, N, i) => { const c = F.at(m.from, i), y = c[1] - C.AT * C.ride(c[0], c[2]), k = C.colourAt(c[0], y, c[2], true), l = 0.94 + 0.12 * ((m.pig[i] * 0.618) % 1); return { col: k.col.map(v => v * l), rough: 0.78, wet: 0.12, part: PART.yarn, grain: 5, strength: 1 }; });
-  for (let i = 0; i < n; i++) { const c = F.at(m.from, i), w = C.ride(c[0], c[2]), X = [c[0] + C.MID[0], c[2]], l = Math.hypot(...X) || 1; m.pos[3 * i + 1] -= C.AT * w; m.cut.set([w * 0.1, wav([X[0] / l * 0.78, 0.626, X[1] / l * 0.78]) - 1], 2 * i); } const O = Array.from({ length: n }, (_, i) => { const c = F.at(m.from, i), [a, b] = C.slope(c[0], c[2], 9); return norm([-a, 1, -b]); }); soft(m, n, i => O[i], .42); delete m.from; delete m.fromN; return m;
-});
-function once2(f) { let v; return F => v || (v = f(F)); }
-function pathMesh(F) {
-  const L = C.dnaPath(), all = dress(F, C.strands(L, { step: () => 1.1, sides: () => 6, rough: 0.16 }), PART.path), B = F.bvh(all), m = C.topOnly(F, all, B, { low: 5 }); console.log('  the path:', F.tris(all), 'triangles, to be seen', F.tris(m)); open_(F, m, B, 70); const n = F.count(m); m.cut = new Float32Array(2 * n);
-  F.paint(m, (p, N, i) => { const k = 0.92 + 0.16 * ((m.pig[i] * 0.618 + 0.3) % 1), d = smooth(-250, -40, p[1]); return { col: mix3(lin('#a596b8'), lin(C.OURS), d).map(v => v * k), rough: 0.78, wet: 0.12, part: PART.path, grain: 5, strength: 1 }; }); soft(m, n, () => [0, 1, 0], .36);
-  for (let i = 0; i < n; i++) m.cut[2 * i] = dist(F.at(m.pos, i), F.at(m.from, i)) * NM; return m;
-}
+// a lump by itself, a ball: what the lists of lumps are copies of (the set draws each as a fan that faces you)
+function ball(F) { const pos = [0, 1, 0], idx = [], S = 10, R = 5; for (let j = 1; j < R; j++) for (let i = 0; i < S; i++) { const a = i / S * TAU, b = j / R * Math.PI; pos.push(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)); } pos.push(0, -1, 0); const n = pos.length / 3 - 1, at = (j, i) => 1 + (j - 1) * S + i % S; for (let i = 0; i < S; i++) { idx.push(0, at(1, i + 1), at(1, i), n, at(R - 1, i), at(R - 1, i + 1)); for (let j = 1; j < R - 1; j++) idx.push(at(j, i), at(j, i + 1), at(j + 1, i), at(j, i + 1), at(j + 1, i + 1), at(j + 1, i)); } const m = F.mesh(pos.map(v => v * 6 * NM), idx, { nrm: pos.slice() }); return F.paint(m, () => ({ col: lin(C.OURS), rough: 0.8, wet: 0.1, part: PART.bead, grain: 2, strength: 1 })); }
 
 export default {
   file: 'nucleus', unit: 4e-6, uses: ['../../data/dna.bin'], sun: null,
@@ -211,29 +191,18 @@ export default {
       mat: { family: 'lacquer', grain: true }, close: { px: 1200, seat: 1.4, Z: -5.2 }, levels: [{ tris: 22000, px: 8 }], closed: undefined, seen: ['two membranes and the turn between them', 'holes that are holes'],
       build(F) { const m = envelope(F); console.log('  envelope', F.tris(m)); m.ao.fill(1); return { mesh: [topDown(F, seen(F, m, F.bvh(m), { z0: -4.2, back: true, deep: 3 }))] }; },
     },
-    'nuc.pore': {
-      mat: { family: 'lacquer', grain: true }, close: { px: 600, seat: 1.2, Z: -6.5 }, levels: [{ tris: 6600, px: 520 }, { tris: 1300, px: 260 }, { tris: 140, px: 62 }, { tris: 6, px: 13 }, { tris: 2, px: 1.5 }], closed: undefined, morph: false, seen: ['eight, one by one', 'two pieces a spoke, head over tail', 'the basket'],
-      build(F) { const L = [pore0(F), pore1(F), pore2(F), poreDot(F, 8), poreDot(F, 4)]; return { mesh: L, crowds: { 'nuc.pores': poreAt(F) }, maps: { 'nuc.dot': { nrm: poreTop(F), q: 0.9 } }, anchors: { 'nuc.holes': pores().filter(q => q.near).flatMap(q => sub(q.p, FN)) } }; },
+    'nuc.pore': {   // what is thin on it, near by and further off, and what it is from afar; its body is lumps (nuc.lump)
+      mat: { family: 'lacquer', grain: true }, close: { px: 600, seat: 1.2, Z: -6.5 }, levels: [{ tris: 1300, px: 300 }, { tris: 200, px: 75 }, { tris: 6, px: 13 }, { tris: 2, px: 1.5 }], closed: undefined, morph: false, seen: ['the basket', 'eight threads'],
+      build(F) { const L = [struts(F, true), struts(F, false), poreDot(F, 8), poreDot(F, 4)]; return { mesh: L, crowds: { 'nuc.pores': poreAt(F), 'nuc.waves': waves() }, maps: { 'nuc.dot': { nrm: poreTop(F), q: 0.9 } } }; },
     },
-    'nuc.pore.in': {   // the ring on the inner face, with its basket, for the middle distance
-      mat: { family: 'lacquer', grain: true }, close: { px: 190, seat: 1.2, Z: -6.3 }, levels: [{ tris: 220, px: 62 }], closed: undefined, morph: false, seen: ['the basket'], build(F) { return { mesh: [pore2(F, true)] }; },
-    },
-    'nuc.ribo': {
-      mat: { family: 'lacquer', grain: true }, close: { px: 60, seat: 1.2, Z: -6.4 }, levels: [{ tris: 100, px: 23 }], closed: undefined, seen: ['two halves'],
-      build(F) { return { mesh: [ribosome(F)], crowds: { 'nuc.ribos': riboAt(F) } }; },
-    },
-    'nuc.bed': {   // the chromosomes: one relief that fills the nucleus from wall to wall
+    'nuc.bed': {   // the chromosomes from afar, and the dark ground under their heaps: one relief that fills the nucleus from wall to wall
       f32: true,
-      mat: { family: 'dry', grain: true }, close: { px: 1000, seat: 1.2, Z: -5.6 }, levels: [{ tris: 17000, px: 8 }], closed: undefined, seen: ['patches that fill it, narrow winding gaps between', 'one warmer than the others', 'a hollow by the way down'],
-      build(F) { const m = C.bedMesh(F, wav, 17000); dyeBed(F, m); return { mesh: [F.clusters(small(m))], maps: { 'nuc.chain': { nrm: C.wovenTile(512), q: 0.86 }, 'nuc.strand': { nrm: C.strandTile(512), q: 0.82 }, 'nuc.felt': { nrm: felt(F), q: 0.8 } } }; },
+      mat: { family: 'dry', grain: true }, close: { px: 1000, seat: 1.2, Z: -5.6 }, levels: [{ tris: 13000, px: 8 }], closed: undefined, seen: ['patches that fill it, their borders ragged', 'one warmer than the others', 'a hollow by the way down'],
+      build(F) { const m = C.bedMesh(F, wav, 13000); dyeBed(F, m); return { mesh: [F.clusters(small(m))], maps: { 'nuc.chain': { nrm: C.beadTile(512), q: 0.86 }, 'nuc.felt': { nrm: felt(F), q: 0.8 } } }; },
     },
-    'nuc.yarn': {   // the chain itself near the way down, strand by strand
-      mat: { family: 'dry', grain: true }, close: { px: 1000, seat: 1.2, Z: -6.3 }, levels: [{ tris: 40000, px: 8 }], closed: undefined, seen: ['a strand to follow for a whole turn', 'strands under strands'],
-      build(F) { return { mesh: [F.clusters(small(yarnMesh(F)))] }; },
-    },
-    'nuc.path': {   // the DNA's own way through the hollow, a strand round every string of its spools
-      mat: { family: 'dry', grain: true }, close: { px: 700, seat: 1.2, Z: -6.4 }, levels: [{ tris: 14000, px: 8 }], closed: undefined, seen: ['loose loops'],
-      build(F) { return { mesh: [F.clusters(small(pathMesh(F)))] }; },
+    'nuc.lump': {   // the chain itself, lump by lump: a heap of it in four sizes of lump (and where the heaps lie), and the piece round the focus
+      mat: { family: 'dry', grain: true }, close: { px: 60, seat: 1.2, Z: -6.8 }, levels: [{ tris: 100, px: 8 }], closed: undefined, seen: ['a ball'],
+      build(F) { return { mesh: [ball(F)], crowds: { 'nuc.ribos': riboAt(F), ...C.crowds('nuc.ribo', riboLumps()), ...C.crowds('nuc.body', poreLumps()), 'nuc.heaps': C.heapCrowd(wav), ...C.crowds('nuc.heap', C.heap()), ...C.crowds('nuc.near', C.near()) } }; },
     },
   },
 };
