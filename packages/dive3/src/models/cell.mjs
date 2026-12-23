@@ -35,8 +35,8 @@ export default {
       build(F) { return { mesh: [shell(F)], morph: false }; },
     },
     'cell.far': {
-      mat: { family: 'dry' }, close: { px: 420, seat: 1.4, Z: -5.3 }, closed: undefined, levels: [{ tris: 10000, px: 8 }],
-      seen: ['soft dim bodies overhead and behind, none with an edge'],
+      mat: { family: 'dry', grain: true }, close: { px: 420, seat: 1.4, Z: -5.3 }, closed: undefined, levels: [{ tris: 30000, px: 8 }],
+      seen: ['the skin from inside, bodies and sheets on it, a few alone further in'],
       build(F) { return { mesh: [far(F)], morph: false }; },
     },
   },

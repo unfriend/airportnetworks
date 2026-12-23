@@ -55,10 +55,7 @@ function* D3_CELLS(set, K, F, N) {
   const hold = { value: null }, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
   // (once you are inside the cell the neighbours go all together, before the red cells do: into the air's colour, and in AR into your room, from
   // outside in to our cell's wall, by an edge of their own: uEdge, as D3.apply writes it)
-  const share = { value: 0 }, edge = { value: new THREE.Vector4(1, 0, 0, 400) }, leave = Z => {
-    share.value = DIVE.ar ? 0 : sm(-4.98, -5.19, Z); edge.value.copy(D3.u.uEdge.value); if (!DIVE.ar || Z > -4.8) return;
-    const e = Math.sqrt(edge.value.x / edge.value.y), a = e * Math.pow(3 / e, sm(-4.8, -5.19, Z)), b = .6 * a, d = 1 / (a * a - b * b); edge.value.x = a * a * d; edge.value.y = d;
-  };
+  const share = { value: 0 }, edge = { value: new THREE.Vector4(1, 0, 0, 400) }, leave = Z => { share.value = DIVE.ar ? 0 : sm(-4.98, -5.19, Z); edge.value.copy(D3.u.uEdge.value); };
   const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uCap: { value: new THREE.Vector4(1, 0, 0, 0) }, uCapsule: N.uCapsule, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) };
   const low = Object.assign({}, u, { uUnder: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
   const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)

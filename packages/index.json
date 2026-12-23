@@ -787,13 +787,13 @@
       "list": "experiments",
       "needs": 321,
       "engine": 1,
-      "fp": "a66cbbdbe073e1ba",
-      "bytes": 19621871,
+      "fp": "f413e5c898f8026c",
+      "bytes": 19812548,
       "files": {
         "LICENSE-cloud-forest.txt": "cd60c8a2c66d3433",
         "audio/narration.mp3": "715646de42957a09",
         "data/blanket.bin": "c83c7254a72165a8",
-        "data/cell.bin": "463716d7d0d2d2bf",
+        "data/cell.bin": "af4614b9d6f1cc66",
         "data/cells.bin": "76a523bf2bab65ab",
         "data/city.bin": "e9ea8e2d4f1bcd44",
         "data/dna.bin": "adb01947c71a7fa5",
@@ -804,7 +804,7 @@
         "data/person.bin": "08c986f759c495c4",
         "data/places.bin": "f19686597e10559a",
         "data/tissue.bin": "5099299b0e08924f",
-        "main.js": "26d14b1dfe2581b0",
+        "main.js": "81efaa99df17f416",
         "story.json": "a63ff8a81b188d64"
       }
     },
