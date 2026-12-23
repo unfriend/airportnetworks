@@ -77,8 +77,10 @@ def vessels(h, G, seed, kinds):
         for g in [v for v in on if kids[v] == 0 or kids[v] > 1]:   # a stretch: from a tip or a fork down to the next fork
             path = [g]; v = up[g]
             while v >= 0: path.append(v); v = -1 if kids[v] > 1 else up[v]
-            if len(path) < 4: continue
-            P = np.array(path); rad = np.clip(.26 * flow[P] ** .42, .26, rmax); m_ = min(9, len(P)); rad[:m_] *= np.where(kids[g] == 0, np.linspace(.18, 1, m_), 1); out.append((P, rad, col, name))
+            if len(path) < 2: continue
+            P = np.array(path); rad = np.clip(.26 * flow[P] ** .42, .26, rmax); m_ = min(9, len(P)); rad[:m_] *= np.where(kids[g] == 0, np.linspace(.12, 1, m_), 1)
+            if up[P[-1]] < 0: m2_ = min(12, len(P)); rad[-m2_:] *= np.linspace(1, .15, m2_)   # (where a tree begins it comes up out of a furrow, no cut end)
+            out.append((P, rad, col, name))
     # the tree smoothed as a whole, forks and all, in each state, and lifted back onto that state's skin
     ed = np.unique(np.concatenate([np.stack([P[:-1], P[1:]], 1) for P, *_ in out]), axis=0); nodes = np.unique(ed); at_ = np.full(n, -1); at_[nodes] = np.arange(len(nodes)); ei = at_[ed]; k = len(nodes); Wt = coo_matrix((np.ones(2 * len(ei)), (np.r_[ei[:, 0], ei[:, 1]], np.r_[ei[:, 1], ei[:, 0]])), (k, k)).tocsr(); dg = np.maximum(np.asarray(Wt.sum(1)).ravel(), 1); tip = (dg == 1)[:, None]; rn = np.full(k, .2)
     for P, rad, *_ in out: rn[at_[P]] = np.maximum(rn[at_[P]], rad)

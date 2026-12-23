@@ -52,8 +52,8 @@ def whole(v, f, gap=34., size=25., least=250, dense=22.):
 def shreds(v, f):
     """Threads that the tracing left in tatters (thin, with few corners round them) go; whole() then ties together what hung on them."""
     from scipy.sparse.csgraph import connected_components
-    n = len(v); w = width(v, f, Mesh(v, f).nrm.astype(np.float64)); near = cKDTree(v).query_ball_point(v, 4., return_length=True, workers=-1); thin = (near < 80) & (w < 3); k = thin[f].all(1); g = f[k]   # (a whole branch has hundreds of corners within 4 micrometres)
-    l = connected_components(coo_matrix((np.ones(2 * len(g)), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (n, n)), False)[1]; c = np.bincount(l); u = np.unique(l[g[:, 0]]); o = np.argsort(l, kind='stable'); cut = np.r_[0, np.cumsum(c)]; bad = [a for a in u if np.linalg.norm(np.ptp(v[o[cut[a]:cut[a + 1]]], axis=0)) > 5]
+    n = len(v); w = width(v, f, Mesh(v, f).nrm.astype(np.float64)); near = cKDTree(v).query_ball_point(v, 4., return_length=True, workers=-1); thin = (near < 130) & (w < 3); k = thin[f].all(1); g = f[k]   # (a whole branch has hundreds of corners within 4 micrometres)
+    l = connected_components(coo_matrix((np.ones(2 * len(g)), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (n, n)), False)[1]; c = np.bincount(l); u = np.unique(l[g[:, 0]]); o = np.argsort(l, kind='stable'); cut = np.r_[0, np.cumsum(c)]; bad = [a for a in u if np.linalg.norm(np.ptp(v[o[cut[a]:cut[a + 1]]], axis=0)) > 3.5]
     say('shreds', len(bad), 'gone,', int(sum(c[a] for a in bad)), 'corners'); return f[~(k & np.isin(l[f[:, 0]], bad))]
 
 def ways(v, f, ties, S, step=3.):
