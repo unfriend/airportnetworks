@@ -945,8 +945,8 @@
       "icon": "cdk5live.neuron",
       "needs": 350,
       "engine": 1,
-      "fp": "1f1e62f275d4f525",
-      "bytes": 56932494,
+      "fp": "5dd86b4c117fa021",
+      "bytes": 56932530,
       "files": {
         "audio/narration.mp3": "46e5df545621d14a",
         "data/brain.bin": "e015c047d8949cb1",
@@ -965,7 +965,7 @@
         "data/wood.bin": "5983eb3a2bd83ff3",
         "data/wood_hi.bin": "48ce88b3cfb7761b",
         "icon.png": "c7c87dc3346b0c6f",
-        "main.js": "379376467ec3c616",
+        "main.js": "93ead898e76dbf94",
         "minis.js": "848645a8c307ecc1",
         "story.json": "741f60846e9cf17f"
       }

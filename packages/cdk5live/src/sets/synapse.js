@@ -18,7 +18,7 @@ void main() { float f = ez(uFire * 1.9 - aR.x * .9), l = ez(uLand * 1.7 - aR.x *
   return Object.assign(set, {
     params: { synapse_a: 0, synapse_fire: 0, synapse_land: 0, synapse_on: 0, synapse_grow: 0 },
     update(S) { const w = clamp(S.synapse_grow, 0, 1); set.uMo.value.x = w * w * (3 - 2 * w); u.uFire.value = clamp(S.synapse_fire, 0, 1); u.uLand.value = clamp(S.synapse_land, 0, 1); const o = clamp(S.synapse_on, 0, 1); lu.uOn.value = o; set.uLamp.value.set(0, -.25, -.02, .42); set.uLampC.value.set(.05, .60, .10).multiplyScalar(o); },
-    anchors: { cleft: [.30, -.02, .06], cloud: [.33, .02, .06], receptor: [.27, -.05, .06], spine: [.1, -.34, .1], vesicles: [-.2, .25, .1], branch: [-.6, -1.1, .1] },
+    anchors: { cleft: [.30, -.02, .06], cloud: [.285, -.012, .06], receptor: [.27, -.05, .06], spine: [.1, -.34, .1], vesicles: [-.2, .25, .1], branch: [-.6, -1.1, .1] },
     cam: { default: [12, 10, 3.3, 0, -.10, 0], far: [-26, 14, 5.0, 0, -.25, 0], cleft: [10, 6, 1.35, 0, .02, 0], spine: [14, 4, 2.1, 0, -.26, 0] },
     controls: [{ key: 'state', label: 'The thorn', options: [['calm', 'Calm'], ['bdnf', 'BDNF set free'], ['grown', 'Grown']] }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['cleft', 'The gap'], ['far', 'Further back']] }],
     explore(c) { const a = c.state !== 'calm' ? 1 : 0, b = c.state === 'grown' ? 1 : 0; return { synapse_fire: a, synapse_land: b, synapse_on: b, synapse_grow: b }; },
