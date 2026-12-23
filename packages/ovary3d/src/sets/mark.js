@@ -43,18 +43,18 @@ vec2 mkShade(float w) { float u = floor(w * 32767.0 + 0.5) + 32768.0, a = floor(
   vec3 half1 = mix(vec3(0.60, 0.20, 0.075), vec3(0.80, 0.36, 0.15), smoothstep(-0.3, 0.4, tone));
   vec3 gold = mix(vec3(0.58, 0.165, 0.016), vec3(0.93, 0.385, 0.050), smoothstep(-0.34, 0.34, tone)); gold = mix(gold, vec3(0.62, 0.37, 0.25), 0.50 * inner + 0.55 * outer);
   vec3 buff = mix(vec3(0.50, 0.270, 0.105), vec3(0.76, 0.515, 0.265), smoothstep(-0.38, 0.38, tone));
-  vec3 white = mix(vec3(0.50, 0.36, 0.26), vec3(0.90, 0.81, 0.68), smoothstep(0.42, 0.90, ts.b)); white = mix(white, vec3(0.70, 0.50, 0.38), 0.62 * smoothstep(0.80, 1.0, wt));
+  vec3 white = mix(vec3(0.53, 0.405, 0.325), vec3(0.93, 0.85, 0.735), smoothstep(0.36, 0.86, ts.b)); white = mix(white, vec3(0.70, 0.50, 0.38), 0.62 * smoothstep(0.80, 1.0, wt));
   vec3 c = mix(red, half1, smoothstep(0.0, 0.5, go)); c = mix(c, gold, smoothstep(0.35, 1.0, go)); c = mix(c, buff, kb); c = mix(c, white, ks);
   // the septa and their vessels: they grow in from outside as the wall thickens; in the end white
   float front = 1.08 - 1.25 * uSt.x, seen = smoothstep(front - 0.10, front + 0.06, wt) * smoothstep(0.02, 0.25, uSt.x), gone = 1.0 - smoothstep(0.15, 0.75, uSt.y);
   c = mix(c, mix(vec3(0.62, 0.36, 0.25), vec3(0.88, 0.80, 0.70), kb), ve.g * (0.75 + 0.25 * kb) * go * (1.0 - ks)); c = mix(c, vec3(0.40, 0.030, 0.022), ve.r * 0.85 * seen * gone);
   // the middle: a dark clot with a felt of fibrin; then gray, soft, with a little old blood
   vec3 clot = mix(vec3(0.050, 0.006, 0.007), vec3(0.26, 0.028, 0.022), smoothstep(0.25, 0.62, tc.b)); clot = mix(clot, vec3(0.62, 0.42, 0.31), 0.75 * smoothstep(0.62, 0.86, tc.b)); clot = mix(vec3(0.40, 0.075, 0.055) * (0.6 + 0.8 * tc.b), clot, smoothstep(0.1, 0.6, cl));
-  vec3 jel = mix(vec3(0.36, 0.215, 0.165), vec3(0.66, 0.50, 0.41), smoothstep(-0.25, 0.35, tone)); jel = mix(jel, vec3(0.70, 0.56, 0.42), kb); jel = mix(jel, vec3(0.50, 0.37, 0.28), ks);
+  vec3 jel = mix(vec3(0.36, 0.215, 0.165), vec3(0.66, 0.50, 0.41), smoothstep(-0.25, 0.35, tone)); jel = mix(jel, vec3(0.70, 0.56, 0.42), kb); jel = mix(jel, vec3(0.60, 0.47, 0.375), ks);
   float ck = smoothstep(0.30, 0.95, uSt.x + 0.25 * (0.5 - cl)); vec3 mid = mix(clot, jel, ck); c = mix(mid, c, wall);
-  c = mix(c, mix(vec3(0.17, 0.014, 0.012), vec3(0.36, 0.17, 0.08), kb), ve.b * 0.85 * go * (1.0 - 0.85 * ks)); { float wo = vM.z * wall * (1.0 - smoothstep(0.25, 0.95, uSt.x)); c = mix(c, vec3(0.42, 0.075, 0.050), 0.8 * smoothstep(0.02, 0.40, wo)); c = mix(c, mix(vec3(0.075, 0.007, 0.007), vec3(0.28, 0.028, 0.020), smoothstep(0.3, 0.7, tc.b)), smoothstep(0.38, 0.72, wo)); }
+  c = mix(c, mix(vec3(0.17, 0.014, 0.012), vec3(0.36, 0.17, 0.08), kb), ve.b * 0.85 * go * (1.0 - ks)); { float wo = vM.z * wall * (1.0 - smoothstep(0.25, 0.95, uSt.x)); c = mix(c, vec3(0.42, 0.075, 0.050), 0.8 * smoothstep(0.02, 0.40, wo)); c = mix(c, mix(vec3(0.075, 0.007, 0.007), vec3(0.28, 0.028, 0.020), smoothstep(0.3, 0.7, tc.b)), smoothstep(0.38, 0.72, wo)); }
   m.col = c; vec2 sl = (tg.rg - 0.498) * (0.35 + 0.65 * go) * (1.0 - ks); sl = mix(sl + (ts.rg - 0.498) * ks, mix(tc.rg - 0.498, sl, ck), 1.0 - wall); vec2 g2 = sl * 1.9; ${BUMP}
-  m.rough = mix(mix(0.30, 0.46, go), 0.40, ks); m.rough = mix(mix(0.27, 0.36, ck), m.rough, wall); m.coat = mix(0.70, 0.40, go * (1.0 - ks)) * mix(1.0, 1.35, ks) * (1.0 - 0.78 * uLa); m.rough = mix(m.rough, 0.55, uLa); m.thin = 0.10 + 0.25 * go;
+  m.rough = mix(mix(0.30, 0.46, go), 0.40, ks); m.rough = mix(0.37, m.rough, wall); m.coat = mix(1.0, mix(0.55, 1.0, max(ck, 1.0 - cl)), 1.0 - wall) * mix(0.70, 0.40, go * (1.0 - ks)) * mix(1.0, 1.7, ks) * (1.0 - 0.78 * uLa); m.rough = mix(m.rough, 0.55, uLa); m.thin = 0.10 + 0.25 * go;
   m.emi = c * (0.05 * go + 0.05 * ks);
   // the last picture: the light comes from behind, up on the left, as the first egg's did: through the thin places, round the edge; a cool one on the other side
   if (uLa > 0.0) { vec3 B = normalize(vec3(-0.46, 0.52, -0.72)), N2 = normalize(mix(m.n, normalize(vN), 0.75)); vec2 o = (vP.xy - vec2(${f5(M.mid[0])}, ${f5(M.mid[1])})) / 0.28; float e = 1.0 - clamp(dot(N2, V), 0.0, 1.0), sd = clamp(0.5 + 0.5 * dot(o, vec2(-0.67, 0.74)), 0.0, 1.0), tr = exp(-max(vG.z, 0.10) * 4.6) * mix(0.35, 1.0, smoothstep(0.0, 0.30, wt)) * (0.8 + 0.9 * (ts.b - 0.62));

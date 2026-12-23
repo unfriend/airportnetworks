@@ -139,7 +139,10 @@ for (let s = 0; s <= NS; s++) {
   // one slope where the parts meet; the cut's sharp edge to the skin stays rounded
   const pair = (a, b) => { const v = F.norm([0, 1, 2].map(q => m.nrm[3 * a + q] + m.nrm[3 * b + q])); for (let q = 0; q < 3; q++) m.nrm[3 * a + q] = m.nrm[3 * b + q] = v[q]; };
   if (!last) { for (const [a, b] of joinB) pair(a, b); for (let k = 0; k < OUT2; k++) pair(own[rim[k]].v, skin[0][k]); } else for (let k = 0; k < M; k++) { const b = BD.findIndex((d, v) => d && V.part[v] === 3); pair(border[k], b + k); }
-  F.light(m, { reach: last ? .3 : .30, rays: +process.env.RAYS || 64, sun: KEY, spread: 16, even: 1 }); NR.push(m.nrm); AO.push(m.ao); SU.push(m.sun);
+  // (what is left of the hollow is a seam pressed shut: its slopes and its shade are kept soft, or the thin triangles in it show as black splinters)
+  const seam = s < 3 ? [] : body.map(([v, , t]) => [v, t < 0 ? 1 : smooth(.024, 0, BD[v].info[Math.min(s, 4)][0])]), up = [0, 0, 0, .5, 1.6, 1][s], low = [0, 0, 0, .35, .62, .6][s];
+  for (const [v, k] of seam) if (k > 0) { const z = Math.abs(m.nrm[3 * v + 2]), e = F.norm([m.nrm[3 * v], m.nrm[3 * v + 1], z + up * k]); for (let q = 0; q < 3; q++) m.nrm[3 * v + q] = e[q]; }
+  F.light(m, { reach: last ? .3 : .30, rays: +process.env.RAYS || 64, sun: KEY, spread: 16, even: 1 }); for (const [v, k] of seam) m.ao[v] = Math.max(m.ao[v], low * k); NR.push(m.nrm); AO.push(m.ao); SU.push(m.sun);
 }
 // what the shader is told of each point of the body: how far out in the wall (0 inside .. 1 outside; the middle: 0), what of the middle, its clot, a free number
 for (const [v] of body) { const b = BD[v], g = b.info[2]; const R = b.t >= 0 ? 1 + b.t : b.rho; V.sta[v] = [R / 2, b.clot, b.info[0][2], b.lob]; V.uv[2 * v] = .5 + .245 * R * Math.cos(b.a); V.uv[2 * v + 1] = .5 + .245 * R * Math.sin(b.a); }
