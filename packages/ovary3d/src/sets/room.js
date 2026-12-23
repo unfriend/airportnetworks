@@ -3,7 +3,7 @@
 // origin (models/room.mjs says how big what is). room_in: the light in the hall comes up; room_thin: the roof grows thin; room_tear: it opens;
 // room_out: the egg's way out, 0 on its hill, 1 outside.
 SETS.room = function (K) {
-  const { THREE, clamp, lerp } = K, PL = OVARY3D_DATA.place.ripe, st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, set = K.newSet('room'), M = MODELS.meta('room'), f = FX.of(set), v3 = a => ({ value: new THREE.Vector3(...a) }), v1 = x => ({ value: x }), V = (...a) => new THREE.Vector3(...a);
+  const { THREE, clamp, lerp } = K, PL = OVARY3D_DATA.place.ripe, JOIN = OVARY3D_DATA.place.view || {}, st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, set = K.newSet('room'), M = MODELS.meta('room'), f = FX.of(set), v3 = a => ({ value: new THREE.Vector3(...a) }), v1 = x => ({ value: x }), V = (...a) => new THREE.Vector3(...a);
   f.fog(1.2, .19);
   // ---- light: G towards the ovary's skin, from where most of it comes through; the opening O, its light and where its beam falls
   const O = V(...M.T), U0 = V(...M.u0), G = V(...M.glow), BK = V(...M.back);
@@ -157,7 +157,7 @@ void main() { vec3 a = normalize(cross(uBeam, vec3(0.3, 0.1, 1.0))), b = cross(u
   return Object.assign(set, { mood: { top: '#22100b', low: '#0d0405', pool: '#74401a', size: 1.0, up: .42 }, params: { room_in: 1, room_thin: 0, room_tear: 0, room_out: 0 },
     update(S, t) {
       { const e = st(.40, 1, S.room_in), k = lerp(PL[3] * .985 / M.most, 1, e); Q.uSmall.value = 1 - st(.46, .72, S.room_in);   // (first the ovary goes from round the hollow, then the hollow grows round you)
-        set.group.scale.setScalar(k); f.fog(1.2 / k, .19 * k); set.group.position.set((PL[0] - M.C[0] * k) * (1 - e), (PL[1] - M.C[1] * k) * (1 - e), (PL[2] - M.C[2] * k) * (1 - e)); const p = set.group.position; Q.uHere.value.set(-p.x / k, -p.y / k, -p.z / k, .66 / k); }
+        set.group.scale.setScalar(k); f.fog(1.2 / k, .19 * k); set.group.position.set((PL[0] - M.C[0] * k) * (1 - e), (PL[1] - M.C[1] * k) * (1 - e), (PL[2] - M.C[2] * k) * (1 - e)); const p = set.group.position; Q.uHere.value.set(-p.x / k, -p.y / k, -p.z / k, .66 / k); set.xr.in = e; }
       const op = Math.max(0, S.room_tear), out = Math.max(0, S.room_out); Q.uIn.value = (.72 + .28 * S.room_in) * (1 - .25 * Math.min(1, op * 1.5)); Q.uThin.value = S.room_thin; Q.uTear.value = op; Q.uOut.value = out; Q.uFlow.value = Math.min(1, .35 * op + .75 * out); Q.uOpen.value = Math.min(1, op * 1.6); Q.uWide.value = .05 + .58 * op;
       // the beam comes in steeply, falls on the hill and slides back over the floor towards you
       Q.uBeam.value.copy(W3).sub(E0).normalize(); { const q = 1 - Math.min(1, op * 1.15), b = Q.uBeam.value; b.x += -.55 * q * q - .30 * out * out; b.z += .30 * q * q + .55 * out * out; b.normalize(); } outside.visible = beam.visible = op > .001;
@@ -170,8 +170,8 @@ void main() { vec3 a = normalize(cross(uBeam, vec3(0.3, 0.1, 1.0))), b = cross(u
     anchors: { egg: () => [go.position.x, go.position.y + .11, go.position.z], hill: [M.crown[0] + .1, M.crown[1] - .25, M.crown[2] + .2], opening: W3.toArray(), wall: [-1.75, .75, -2.2], fluid: [-.55, .25, -1.5], center: [0, 0, -1.6] },
     labels: [],
     // (ripe: the ovary's own view of its ripe follicle, where the hall is still small; in, hill, tear: the page's camera, which may stand behind you, outside: a wall seen from its back is not drawn; seat: where you are in a headset)
-    cam: { default: [3, 2, 4.4, .05, .10, -1.7], in: [3, 2, 4.4, .05, .10, -1.7], ripe: [-8, 8, 1.9, -.42, .28, 0], hill: [-7, 7, 2.3, .06, -.36, -1.95], tear: [-6, -9, 4.3, .30, .95, -2.0], seat: [0, 0, .01, 0, 0, 0] },
-    xr: { unit: 1, seat: 'seat' },
+    cam: { default: [3, 2, 4.4, .05, .10, -1.7], in: [3, 2, 4.4, .05, .10, -1.7], ripe: JOIN.ripe || [-8, 8, 1.9, -.42, .28, 0], hill: [-7, 7, 2.3, .06, -.36, -1.95], tear: [-6, -9, 4.3, .30, .95, -2.0], seat: [0, 0, .01, 0, 0, 0] },
+    xr: { unit: 1, seat: 'seat', in: 1 },   // (in: how far a headset has gone from the picture before to its seat in the hall, engine/e5_xr.js)
     controls: [],
     explore: () => ({ room_in: 1, room_thin: 0, room_tear: 0, room_out: 0 }),
     api: () => ({ cells: M.n }),
