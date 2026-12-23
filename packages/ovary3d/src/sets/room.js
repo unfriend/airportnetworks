@@ -40,7 +40,7 @@ void main() {
   vN = n; vT = normalize(T - n * dot(T, n)); vec3 B = cross(vT, n); vRt = vec2(dot(T2, vT), dot(T2, B)); vP = p;
   vec3 eye = fxEye(); vV = eye - p; float dist = length(vV); vBk = fxBack(normalize(mat3(uS) * -vV)); vOn = uA * mix(1.0, fxFog(dist), uFogK.z);
   vCol = aCol.rgb * aCol.rgb; vM.y = aBake.x; vM.z = aBake.y; vM.w = thin; vEdge = edge;
-  vL = vec4(opened(p, n), 0.0, aX.z); vec3 g = uBk - p; float g2 = dot(g, g); vG = vec4(g / sqrt(g2 + 0.01), 2.6 / (0.9 + g2) * smoothstep(0.3, 4.5, g2) * (0.10 + 0.90 * (1.0 - aBake.z))); vM.z *= vM.z;
+  vL = vec4(opened(p, n), 0.0, aX.z); vec3 g = uBk - p; float g2 = dot(g, g); vG = vec4(g / sqrt(g2 + 0.01), 2.6 / (0.9 + g2 * 0.42) * smoothstep(0.3, 4.5, g2) * (0.10 + 0.90 * (1.0 - aBake.z))); vM.z *= vM.z;
   gl_Position = fxClip(p);
 }`;
   const FW = `
@@ -60,7 +60,7 @@ void main() {
   float thin = vM.w * uThin; ve *= 1.0 + uThin * (0.35 * smoothstep(0.02, 0.20, vM.w) - 1.35 * smoothstep(0.16, 0.50, vM.w)); ve = clamp(ve, 0.0, 1.0);
   vec3 N = normalize(n + (T * s.x + B * s.y) * uW.x * (1.0 - 0.5 * thin)); float ao = vM.y, nv = clamp(dot(N, V), 0.0, 1.0);
   // through the wall
-  float tr = vM.z * uIn, tk = 4.7 * exp(-2.6 * vM.z) + 0.16; float th1 = vM.w * uThin; tk = mix(tk, 0.20, sqrt(clamp(th1 * 1.15, 0.0, 1.0))) + 0.30 * (1.0 - h) * (1.0 - 0.6 * th1); vec3 thr = exp(-tk * vec3(0.60, 1.30, 2.25)) * (uIn * (0.20 + 0.80 * ao * ao) * (0.42 + 0.95 * h) * (0.45 + 0.55 * nv) * (1.02 + 0.10 * th1)) * cel;
+  float tr = vM.z * uIn, tk = 4.7 * exp(-2.6 * vM.z) + 0.16; float th1 = vM.w * uThin; tk = mix(tk, 0.20, sqrt(clamp(th1 * 1.15, 0.0, 1.0))) + 0.30 * (1.0 - h) * (1.0 - 0.6 * th1); vec3 thr = exp(-tk * vec3(0.60, 1.18, 1.95)) * (uIn * (0.20 + 0.80 * ao * ao) * (0.42 + 0.95 * h) * (0.45 + 0.55 * nv) * (1.02 + 0.10 * th1)) * cel;
   thr = mix(thr, vec3(0.52, 0.036, 0.026) * ((0.13 * uIn + 0.85 * tr) * (0.40 + 0.60 * h)), ve * 0.86);
   // within: from the bright side of the wall over to here, and a little from everywhere
   vec3 g = normalize(vG.xyz); vec3 e = clamp((vec3(dot(N, g)) + vec3(0.55, 0.28, 0.20)) / vec3(1.55, 1.28, 1.20), 0.0, 1.0); vec3 lit = (uAmb * (3.1 * e * vG.w) + vec3(0.050, 0.020, 0.022)) * (uIn * ao * ao);
@@ -77,7 +77,9 @@ void main() {
   c += uRose * (0.55 * uTear * pow(vEdge, 5.0) * (0.5 + 0.8 * h)) ;
 #endif
   c *= uGain.w;
-  gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);
+  if (uAR > 0.5) {   // in your own room the hall is an open bowl before you: to the sides the wall comes apart, cell by cell, its creases first
+    float m = smoothstep(0.02, 0.62, dot(normalize(vP), vec3(0.062, 0.139, -0.988))), on = vOn * smoothstep(0.0, 0.30, m * 1.35 - 0.30 + (h - 0.45) * 0.75 * (1.0 - m)); gl_FragColor = vec4(fxFin(c) * on, on); return; }
+  gl_FragColor = vec4(fxFin(mix(vBk, c, vOn)), 1.0);
 }`;
   const W4 = { uAmber: v3([1.0, .53, .19]), uDeep: v3([.46, .070, .035]), uAmb: v3([.60, .45, .33]), uRose: v3([1.0, .76, .60]), uW: { value: new THREE.Vector4(2.1, 0, 0, 0) } };
   const wallMat = (geo, roof) => { const b = geo.userData.box, U = FX.own(set, Object.assign({ uBox0: v3(b[0]), uBox1: v3(b[1]) }, Q, W4)), m = new THREE.ShaderMaterial({ name: roof ? 'room-roof' : 'room-wall', defines: roof ? { ROOF: 1 } : {}, uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + VW, fragmentShader: FX.code.shared + FW }); m.toneMapped = false; m.side = roof ? THREE.DoubleSide : THREE.FrontSide; m.blending = THREE.NoBlending; set.mats.push(m); return m; };
@@ -86,53 +88,62 @@ void main() {
   const wall = new THREE.Mesh(gw, wallMat(gw)), roof = new THREE.Mesh(gr, wallMat(gr, true)); for (const e of [wall, roof]) { e.frustumCulled = false; set.group.add(e); }
   // ---- outside: rose light and, against it, the frilled fringe of the tube, soft as a thing out of focus
   const outM = new THREE.ShaderMaterial({ name: 'room-outside', side: THREE.DoubleSide, uniforms: FX.own(set, Object.assign({ uBox0: { value: null }, uBox1: { value: null } }, Q)), vertexShader: FX.code.shared + FX.code.vshared + `
-attribute vec2 aN; attribute vec4 aA, aB; uniform vec3 uBox0, uBox1, uO, uU0; varying vec4 vA, vB; varying vec3 vN, vP;
+attribute vec2 aN; attribute vec4 aA, aB; uniform vec3 uBox0, uBox1, uO, uU0; varying vec4 vA, vB; varying vec3 vN, vP; varying float vIn;
 void main() {
   vec3 p = uBox0 + position * uBox1, n = fxOct(aN); float v = aA.y, ph = aA.w * 6.2831853;
   if (aA.x > 0.5) { vec3 q = p - uO; q -= uU0 * dot(q, uU0); vec3 r = normalize(q), w = cross(uU0, r); float b = v * v; p += uU0 * (b * 0.13 * sin(uT * 0.42 + ph + v * 2.4)) + w * (b * 0.17 * sin(uT * 0.31 + ph * 1.7 + v * 1.6)) + n * (0.028 * v * sin(uT * 0.8 + ph + v * 9.0 + aA.z * 5.0)); }
-  vA = aA; vB = aB; vN = n; vP = p; gl_Position = fxClip(p);
+  vA = aA; vB = aB; vN = n; vP = p; { vec3 e = fxEye(), d = p - e; vec3 q = e + d * (dot(uO - e, uU0) / max(dot(d, uU0), 1e-3)) - uO; vIn = length(q); } gl_Position = fxClip(p);
 }`, fragmentShader: FX.code.shared + `
-varying vec4 vA, vB; varying vec3 vN, vP; uniform float uOpen; uniform vec3 uO, uU0;
+varying vec4 vA, vB; varying vec3 vN, vP; varying float vIn; uniform float uOpen; uniform vec3 uO, uU0;
 void main() {
   vec3 q = vP - uO; float z = dot(q, uU0); q -= uU0 * z; float r = length(q - vec3(0.15, 0.10, 0.0)), g = exp(-r * r * 0.55);
   vec3 sky = mix(vec3(0.30, 0.085, 0.070), vec3(1.25, 0.74, 0.56), g * g), c = sky;
   if (vA.x > 0.5) { float e = vB.z, k = vB.y; vec3 rose = mix(vec3(0.46, 0.095, 0.075), vec3(0.92, 0.40, 0.30), 0.25 + 0.75 * e); float thru = 0.30 + 0.70 * abs(dot(normalize(vN), uU0)); c = rose * (0.16 + 0.75 * g * thru * (0.5 + 0.7 * vB.x)) * (0.45 + 0.55 * k); c += sky * (0.42 * pow(e, 5.0)); c *= 0.86 + 0.14 * sin(vA.z * 46.0 + 5.0 * sin(vA.y * 6.0)); c = mix(c, sky, 0.05 + 0.18 * smoothstep(0.4, 1.6, z)); }
-  float al = vA.x > 0.5 ? smoothstep(0.0, 0.75, vB.w) : 1.0; gl_FragColor = vec4(fxFin(c * uGain.w), 1.0) * al;
+  float al = vA.x > 0.5 ? smoothstep(0.0, 0.75, vB.w) : 1.0; if (uAR > 0.5) al *= 1.0 - smoothstep(0.80, 1.0, vIn); gl_FragColor = vec4(fxFin(c * uGain.w), 1.0) * al;
 }` }); outM.toneMapped = false; FX.over(outM); set.mats.push(outM);
   const go1 = MODELS.geo('room', 'outer').clone(); { const b = MODELS.geo('room', 'outer').userData.box; outM.uniforms.uBox0.value = V(...b[0]); outM.uniforms.uBox1.value = V(...b[1]); } go1.setAttribute('aA', B4('oa', 4)); go1.setAttribute('aB', B4('ob', 4));
   const outside = new THREE.Mesh(go1, outM); outside.renderOrder = 5; outside.frustumCulled = false; set.group.add(outside);
   // ---- the way out: off the hill, up in a slow bow, through the middle of the opening and on. The same line here and in the shaders
   const E0 = V(...M.egg), W1 = E0.clone().add(V(-.20, .52, .42)), W3 = O.clone().add(V(...M.X1).multiplyScalar(M.mid[0])).addScaledVector(V(...M.Y1), M.mid[1]), W2 = W3.clone().addScaledVector(U0, -1.05).add(V(-.06, -.10, .10)), SO = .74, W4a = W3.clone().sub(W2).multiplyScalar(3 / SO);
   const way = (s, out) => { if (s <= SO) { const t = s / SO, u = 1 - t; return out.set(0, 0, 0).addScaledVector(E0, u * u * u).addScaledVector(W1, 3 * u * u * t).addScaledVector(W2, 3 * u * t * t).addScaledVector(W3, t * t * t); } return out.copy(W3).addScaledVector(W4a, s - SO); };
-  Object.assign(Q, { uE0: { value: E0 }, uW1: { value: W1 }, uW2: { value: W2 }, uW3: { value: W3 }, uW4: { value: W4a }, uSpin: { value: new THREE.Vector4(0, 0, 0, 1) }, uFlow: v1(0) });
+  Object.assign(Q, { uE0: { value: E0 }, uW1: { value: W1 }, uW2: { value: W2 }, uW3: { value: W3 }, uW4: { value: W4a }, uSpin: { value: new THREE.Vector4(0, 0, 0, 1) }, uFlow: v1(0), uCut1: v3([0, 0, 0]), uCut2: v3([0, 0, 0]), uX1: v3(M.X1), uY1: v3(M.Y1) });
   const WAY = `uniform vec3 uE0, uW1, uW2, uW3, uW4, uO, uU0; uniform vec4 uSpin; uniform float uOut, uFlow, uOpen;
 vec3 way(float s) { if (s > ${SO}) return uW3 + uW4 * (s - ${SO}); float t = s / ${SO}, u = 1.0 - t; return uE0 * (u * u * u) + uW1 * (3.0 * u * u * t) + uW2 * (3.0 * u * t * t) + uW3 * (t * t * t); }
 `, PULL = `// a place p of the cloud (or on the strings below it: fo from 0 on the hill to 1 with the egg) on its way out
 vec3 pulled(vec3 P, float fo) {
-  vec3 r = P - uE0; float s = max(uOut - (1.0 - fo) * 0.26, 0.0) * smoothstep(0.08, 0.42, fo); vec3 T = normalize(way(s + 0.02) - way(max(s - 0.02, 0.0)) + 1e-5); float back = max(-dot(r, T), 0.0), mv = smoothstep(0.0, 0.08, s);
-  s = max(s - mv * back * 0.22 * fo, 0.0); vec4 q = uSpin; q.xyz *= fo; q = normalize(q); vec3 r1 = fxTurn(q, r), a1 = T * dot(r1, T); r1 = mix(r1, a1 * 1.3 + (r1 - a1) * mix(0.45, 1.0, fo), mv);
+  vec3 r = P - uE0; float s = max(uOut - (1.0 - fo) * 0.26, 0.0) * smoothstep(0.05, 0.85, fo); vec3 T = normalize(way(s + 0.02) - way(max(s - 0.02, 0.0)) + 1e-5); float back = max(-dot(r, T), 0.0), mv = smoothstep(0.0, 0.22, s);
+  s = max(s - mv * back * 0.22 * fo * fo, 0.0); vec4 q = uSpin; q.xyz *= fo; q = normalize(q); vec3 r1 = fxTurn(q, r), a1 = T * dot(r1, T); r1 = mix(r1, a1 * 1.3 + (r1 - a1) * mix(0.45, 1.0, fo), mv);
   return way(s) + r1 + 0.012 * sin(uT * vec3(0.31, 0.37, 0.29) + P.zxy * 9.0) * (0.4 + length(r) * 3.0) * smoothstep(0.02, 0.4, fo);
 }
 `;
   // ---- the egg on its hill, and every cell that stands free
-  const go = new THREE.Group(); set.group.add(go); const ball = EGGK.ball(set, { order: 55 }), U = ball.material.uniforms, ES = M.es; ball.scale.setScalar(ES); go.add(ball); go.position.set(...M.egg);
+  const go = new THREE.Group(); set.group.add(go); const ball = EGGK.ball(set, { order: 55 }), U = ball.material.uniforms, ES = M.es; const uB = U.uA = { value: 1 }; ball.scale.setScalar(ES); go.add(ball); go.position.set(...M.egg);
   { const l = BK.clone().sub(E0).normalize(); U.uLit.value.set(l.x, l.y, l.z, 1.9); }; U.uLitC.value.set(1, .72, .44); U.uFront.value.set(.075, .052, .040); U.uBody.value.set(.62, .66, .42).normalize();
-  const uLit2 = { value: U.uLit.value.clone() }, cells = EGGK.cells(set, M.n, { uniforms: Object.assign({}, Q, { uLit: uLit2, uLitC: U.uLitC, uFront: v3([.17, .115, .085]) }), head: '#ifdef attribute\n' + WAY + PULL + '#endif\n', move: `
-  { float fo = S.w; if (fo > 0.01) { vec3 P1 = pulled(P, fo), d1 = pulled(P + ax * 0.01, fo) - P1; float mv = smoothstep(0.0, 0.10, uOut) * (1.0 - smoothstep(0.75, 1.0, fo)); vec3 f1 = pulled(P, min(fo + 0.03, 1.0)) - P1; ax = normalize(mix(normalize(d1), normalize(f1 + 1e-5), mv)); rb *= 1.0 + 0.5 * mv; P = P1; S.y = mix(S.y, 1.0, 0.6 * uOpen * smoothstep(0.0, 0.1, uOut)); } }`, dense: .42, shine: .30, body: 'c += vCol * uLitC * (vS.y * (0.10 + 0.16 * nv));' }); cells.at.iP.set(MODELS.arr('room', 'cp')); cells.at.iQ.set(MODELS.arr('room', 'ca')); cells.at.iS.set(MODELS.arr('room', 'cs')); cells.at.iC.set(MODELS.arr('room', 'cc')); set.group.add(cells);
+  const uLit2 = { value: U.uLit.value.clone() }, cells = EGGK.cells(set, M.n, { uniforms: Object.assign({}, Q, { uLit: uLit2, uLitC: U.uLitC, uFront: v3([.17, .115, .085]) }), head: '#ifdef attribute\n' + WAY + PULL + 'float gone = 0.0;\n#endif\n', last: 'vBk = mix(vBk, vec3(1.25, 0.80, 0.62), step(0.001, gone)); vOn *= 1.0 - gone;', move: `
+  { float fo = S.w; if (fo > 0.01) { vec3 P1 = pulled(P, fo), d1 = pulled(P + ax * 0.01, fo) - P1; float mv = smoothstep(0.0, 0.10, uOut) * (1.0 - smoothstep(0.75, 1.0, fo)); vec3 f1 = pulled(P, min(fo + 0.03, 1.0)) - P1; ax = normalize(mix(normalize(d1), normalize(f1 + 1e-5), mv)); rb *= 1.0 + 0.5 * mv; P = P1; S.y = mix(S.y, 1.0, 0.6 * uOpen * smoothstep(0.0, 0.1, uOut)); gone = 0.85 * smoothstep(0.05, 0.9, dot(P - uW3, uU0)); } }`, dense: .42, shine: .30, body: 'c += vCol * uLitC * (vS.y * (0.10 + 0.16 * nv));' }); cells.at.iP.set(MODELS.arr('room', 'cp')); cells.at.iQ.set(MODELS.arr('room', 'ca')); cells.at.iS.set(MODELS.arr('room', 'cs')); cells.at.iC.set(MODELS.arr('room', 'cc')); set.group.add(cells);
   // the cloud's sticky stuff: fine threads from the hill into the cloud, drawn out behind the egg as it goes
   { const sn = MODELS.arr('room', 'sn'), sp = MODELS.arr('room', 'sp'), L = []; for (let i = 0, o = 0; i < sn.length; i++) { const pts = []; for (let k = 0; k < sn[i]; k++, o += 3) pts.push([sp[o], sp[o + 1], sp[o + 2]]); L.push({ pts, w: .0022, light: .5 + .5 * ((i * 37 % 100) / 100), col: '#ffd9a8' }); }
     const silk = FX.threads(set, L, { light: .30, minPx: .55, maxPx: 2.2, order: 56, depth: false, uniforms: Q, head: '#ifdef attribute\n' + WAY + PULL + '#endif\n', move: `{ float e = 0.02, a = s2.x, b = s2.y; vec3 a0 = pulled(A, a), b0 = pulled(B, b); Ta = pulled(A + Ta * e, a) - a0; Tb = pulled(B + Tb * e, b) - b0; A = a0; B = b0; if (uOut > 0.001) { Ta = mix(Ta, normalize(B - A) * e, 0.7); Tb = mix(Tb, normalize(B - A) * e, 0.7); } light *= smoothstep(0.0, 0.10, a) * (0.35 + 0.65 * uOpen); }` }); set.group.add(silk); }
   // ---- the fluid: motes that drift, light up in the beam and go with it
-  const motes = FX.beads(set, 640, { rough: .5, minPx: .7, glow: 1.5, split: false, order: 30, uniforms: Q, head: '#ifdef attribute\n' + WAY + '#endif\nuniform vec3 uBeam; uniform float uWide;', move: `
-  { float a = iAux.y * 6.283, b = iAux.z, w = iAux.w; P += vec3(sin(uT * 0.05 + a), 0.8 * sin(uT * 0.037 + a * 2.3) , cos(uT * 0.043 + a * 1.7)) * (0.10 + 0.16 * b);
+  const motes = FX.beads(set, 770, { rough: .5, minPx: .7, glow: 1.5, split: false, order: 30, uniforms: Q, head: '#ifdef attribute\n' + WAY + '#endif\nuniform vec3 uBeam, uX1, uY1, uCut1, uCut2; uniform float uWide, uTear;', move: `
+  if (iCol.a < 0.01) {
+    float l = P.y, w = P.x, a = w < 0.5 ? 3.75 : 0.35, go = smoothstep(l * 0.8, l * 0.8 + 0.2, clamp(uTear * 1.7 - 0.45, 0.0, 1.0)) * (1.0 - smoothstep(0.55, 0.9, uOut));
+    vec3 rim = w < 0.5 ? uCut1 : uCut2, d = uU0 * (0.62 * l) - (uX1 * cos(a) + uY1 * sin(a)) * (0.10 * l + 0.34 * l * l); vec3 c = vec3(sin(l * 6.0 + uT * 0.21 + w * 2.0), sin(l * 5.0 - uT * 0.17 + 1.0), cos(l * 7.0 + uT * 0.13)) * (0.07 * l);
+    P = rim + d + c + (vec3(iAux.y, iAux.z, iAux.w) - 0.5) * (0.012 + 0.16 * l * l); r *= go * (1.0 - 0.5 * l); on = go > 0.01 ? 1.0 : 0.0; lit = 0.0;
+  } else { float a = iAux.y * 6.283, b = iAux.z, w = iAux.w; P += vec3(sin(uT * 0.05 + a), 0.8 * sin(uT * 0.037 + a * 2.3) , cos(uT * 0.043 + a * 1.7)) * (0.10 + 0.16 * b);
     float s = clamp((uFlow - 0.55 * w) / 0.45, 0.0, 1.0); s = s * s * (3.0 - 2.0 * s); vec3 E = uW3 + uU0 * 0.5; P = mix(P, E + (P - E) * 0.10, s); P += cross(uU0, P - E) * (0.5 * s * (1.0 - s));
     vec3 q = P - uO; q -= uBeam * (dot(q, uU0) / dot(uBeam, uU0)); float in1 = (1.0 - smoothstep(0.6, 1.3, length(q) / uWide)) * uOpen; lit = mix(lit, 1.0, in1); col = mix(col, vec3(1.0, 0.82, 0.70), in1 * 0.8) * (1.0 + 1.6 * in1); }` });
-  { let sd = 7; const r = () => { sd = Math.imul(sd, 48271) % 2147483647; if (sd < 0) sd += 2147483647; return sd / 2147483647; }; for (let i = 0; i < 640; i++) { let x, y, z; do { x = 5.4 * (r() - .5); y = 4.6 * (r() - .5) + .2; z = 5.4 * (r() - .5) - .3; } while (Math.hypot(x, y, z) < .7 || Math.hypot(x / 2.7, (y - .2) / 2.35, (z + .3) / 2.65) > .92); const b = r(); motes.at.iPos.set([x, y, z, .0013 + .0022 * b * b], 4 * i); motes.at.iCol.set([255, 200 + 40 * r(), 120 + 50 * r(), 40 + 50 * r()], 4 * i); motes.at.iAux.set([120, 255 * r(), 255 * r(), 255 * r()], 4 * i); } motes.sent(); set.group.add(motes); }
+  { let sd = 7; const r = () => { sd = Math.imul(sd, 48271) % 2147483647; if (sd < 0) sd += 2147483647; return sd / 2147483647; }; for (let i = 0; i < 640; i++) { let x, y, z; do { x = 5.4 * (r() - .5); y = 4.6 * (r() - .5) + .2; z = 5.4 * (r() - .5) - .3; } while (Math.hypot(x, y, z) < .7 || Math.hypot(x / 2.7, (y - .2) / 2.35, (z + .3) / 2.65) > .92); const b = r(); motes.at.iPos.set([x, y, z, .0013 + .0022 * b * b], 4 * i); motes.at.iCol.set([255, 200 + 40 * r(), 120 + 50 * r(), 40 + 50 * r()], 4 * i); motes.at.iAux.set([120, 255 * r(), 255 * r(), 255 * r()], 4 * i); } 
+    // (the last 130 are red blood cells: two capillaries at the edge that bleed a little, a thread each, drawn out with the fluid)
+    for (let i = 0; i < 130; i++) { const k = 640 + i, w = i < 84 ? 0 : 1; motes.at.iPos.set([w, (i % 84) / 84 + .01 * r(), r(), .0036 + .0016 * r()], 4 * k); motes.at.iCol.set([150, 24, 20, 0], 4 * k); motes.at.iAux.set([235, 255 * r(), 255 * r(), 255 * r()], 4 * k); }
+    motes.sent(); set.group.add(motes); }
   // the beam in the fluid: a soft round of light, brightest along its middle
   const beamM = FX.add(new THREE.ShaderMaterial({ name: 'room-beam', uniforms: FX.own(set, Q), vertexShader: FX.code.shared + FX.code.vshared + `uniform vec3 uBeam, uO, uU0, uW3; uniform float uWide; varying vec3 vN, vV; varying vec2 vQ;
 void main() { vec3 a = normalize(cross(uBeam, vec3(0.3, 0.1, 1.0))), b = cross(uBeam, a); float l = position.y, w = uWide * (1.05 + 0.55 * l); vec3 r = a * position.x + b * position.z, p = uW3 - uBeam * (l * 3.6 - 0.25) + r * w; vN = r; vV = fxEye() - p; vQ = vec2(l, atan(position.z, position.x)); gl_Position = fxClip(p); }`,
     fragmentShader: FX.code.shared + `varying vec3 vN, vV; varying vec2 vQ; uniform float uOpen; void main() { float f = abs(dot(normalize(vN), normalize(vV))); f = f * f * f * f; float l = vQ.x, s = 0.75 + 0.25 * sin(vQ.y * 5.0 + 1.3 * sin(vQ.y * 3.0 + uT * 0.1) + uT * 0.07); vec3 c = vec3(1.0, 0.76, 0.55) * (0.17 * f * s * smoothstep(0.0, 0.10, l) * exp(-l * 1.7) * (1.0 - smoothstep(0.75, 1.0, l)) * uOpen); gl_FragColor = vec4(fxFin(c), 0.0) * uA; }` })); beamM.toneMapped = false; set.mats.push(beamM);
   const bg = new THREE.CylinderGeometry(1, 1, 1, 40, 12, true); bg.translate(0, .5, 0); const beam = new THREE.Mesh(bg, beamM); beam.frustumCulled = false; beam.renderOrder = 58; set.group.add(beam);
+  const flood = FX.glow(set, 1, { light: 1, fall: 2.2, order: 90 }); flood.material.depthTest = false; flood.at.iPos.set([W3.x, W3.y, W3.z, 1]); flood.at.iCol.set([255, 236, 218, 0]); set.group.add(flood);
+  const ro = MODELS.arr('room', 'ro'), rd = MODELS.arr('room', 'rd'), rp = gr.attributes.position.array, [bp, bs] = gr.userData.box, cuts = [Q.uCut1.value, Q.uCut2.value];
   const spin = new THREE.Quaternion(), axis = V(.5, .3, .8).normalize(), P0 = V(0, 0, 0), dir = V(0, 0, 0), l0 = V(U.uLit.value.x, U.uLit.value.y, U.uLit.value.z);
   return Object.assign(set, { mood: { top: '#22100b', low: '#0d0405', pool: '#74401a', size: 1.0, up: .42 }, params: { room_in: 1, room_thin: 0, room_tear: 0, room_out: 0 },
     update(S, t) {
@@ -140,7 +151,9 @@ void main() { vec3 a = normalize(cross(uBeam, vec3(0.3, 0.1, 1.0))), b = cross(u
       const op = Math.max(0, S.room_tear), out = Math.max(0, S.room_out); Q.uIn.value = (.45 + .55 * S.room_in) * (1 - .25 * Math.min(1, op * 1.5)); Q.uThin.value = S.room_thin; Q.uTear.value = op; Q.uOut.value = out; Q.uFlow.value = Math.min(1, .35 * op + .75 * out); Q.uOpen.value = Math.min(1, op * 1.6); Q.uWide.value = .05 + .58 * op;
       // the beam comes in steeply, falls on the hill and slides back over the floor towards you
       Q.uBeam.value.copy(W3).sub(E0).normalize(); { const q = 1 - Math.min(1, op * 1.15), b = Q.uBeam.value; b.x += -.55 * q * q - .30 * out * out; b.z += .30 * q * q + .55 * out * out; b.normalize(); } outside.visible = beam.visible = op > .001;
-      way(out, P0); go.position.copy(P0); go.position.y += .004 * Math.sin(t * .5); spin.setFromAxisAngle(axis, .9 * out); go.quaternion.copy(spin); Q.uSpin.value.set(spin.x, spin.y, spin.z, spin.w);
+      if (op > .1) for (let i = 0; i < 2; i++) { const v = M.bleed[i], o = clamp(op * 1.55 - ro[4 * v] / 255 * .55, 0, 1), e = 2 * o * o * (3 - 2 * o) / 32767; cuts[i].set(bp[0] + rp[3 * v] / 65535 * bs[0] + rd[3 * v] * e, bp[1] + rp[3 * v + 1] / 65535 * bs[1] + rd[3 * v + 1] * e, bp[2] + rp[3 * v + 2] / 65535 * bs[2] + rd[3 * v + 2] * e); }
+      { const k = st(.72, 1, out); flood.visible = k > .002; if (flood.visible) { flood.at.iPos[3] = 1.2 + 6.5 * k; flood.at.iCol[3] = 255 * k; flood.sent(); } }
+      way(out, P0); go.position.copy(P0); uB.value = set.uA.value * (1 - .85 * st(.05, .9, dir.copy(P0).sub(W3).dot(U0))); go.position.y += .004 * Math.sin(t * .5); spin.setFromAxisAngle(axis, .9 * out); go.quaternion.copy(spin); Q.uSpin.value.set(spin.x, spin.y, spin.z, spin.w);
       dir.copy(W3).sub(P0); const near = dir.length(); if (near > .02) dir.multiplyScalar(1 / near); else dir.copy(U0); const w = Math.min(1, op * op * .8 + out); dir.lerp(l0, 1 - w); if (out > .6) dir.lerp(U0, Math.min(1, (out - .6) * 4)); dir.normalize(); U.uLit.value.set(dir.x, dir.y, dir.z, 3.0 + .6 * w); uLit2.value.set(dir.x, dir.y, dir.z, 1.7 + .5 * w);
     },
     anchors: { egg: () => [go.position.x, go.position.y + .11, go.position.z], hill: [M.crown[0] + .1, M.crown[1] - .25, M.crown[2] + .2], opening: W3.toArray(), wall: [-1.75, .75, -2.2], fluid: [-.55, .25, -1.5], center: [0, 0, -1.6] },
