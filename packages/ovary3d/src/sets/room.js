@@ -8,7 +8,7 @@ SETS.room = function (K) {
   // ---- light: G towards the ovary's skin, from where most of it comes through; the opening O, its light and where its beam falls
   const O = V(...M.T), U0 = V(...M.u0), G = V(...M.glow), BK = V(...M.back);
   const Q = { uG: { value: V(...M.glow) }, uBk: { value: BK }, uO: { value: O }, uU0: { value: U0 }, uIn: v1(1), uThin: v1(0), uTear: v1(0), uOpen: v1(0), uBeam: { value: V(0, 1, 0) }, uWide: v1(.1), uTile: { value: SETS.room.tile }, uNet: { value: MODELS.tex('room', 'v', { repeat: true }) },
-    uC: v3(M.C), uPole: v3(M.POLE), uQ1: v3(M.Q1), uQ2: v3(M.Q2), uOut: v1(0), uHere: { value: new THREE.Vector4(0, 0, 0, .62) }, uSmall: v1(0), uAhead: v1(0), uWash: v1(0), uFoot: v3(M.crown) };
+    uC: v3(M.C), uPole: v3(M.POLE), uQ1: v3(M.Q1), uQ2: v3(M.Q2), uOut: v1(0), uHere: { value: new THREE.Vector4(0, 0, 0, .62) }, uSmall: v1(0), uAhead: v1(0), uWash: v1(0), uMote: v1(1), uBack: v1(9), uFoot: v3(M.crown) };
   // round your seat (the set's origin, fixed; never the head) there is always room: a mote the drift would bring nearer than about 0.6 m goes round it
   const APART = 'uniform vec4 uHere;\nvec3 apart(vec3 p, float r) { if (r < 1e-4) return p; vec3 d = p - uHere.xyz; float q = length(d); return p + d * (r * exp(-q / (0.6 * r)) / max(q, 1e-4)); }\n';
   const IN_HOLE = `
@@ -39,8 +39,8 @@ void main() {
 #ifdef ROOF
   float o1 = clamp((uTear * 1.55 - aOr.x * 0.55), 0.0, 1.0); o1 = o1 * o1 * (3.0 - 2.0 * o1); p += aD * (2.0 * o1); n = normalize(mix(n, aDn.xyz, o1)); edge = aOr.y;
 #endif
-  // while it is the hollow in the cut ovary: its rim lies close against that hollow's edge, and nothing of it stands before the cut
-  if (uSmall > 0.0) { vec3 q = p - uC; p = uC + q * mix(1.0, ${M.most.toFixed(4)} / length(q), uSmall * smoothstep(-1.2, -0.05, q.z)); p.z = mix(p.z, min(p.z, uC.z), uSmall); }
+  // while it is the hollow in the cut ovary: its rim lies close against that hollow's edge (what stands before the cut is left out below: uBack)
+  if (uSmall > 0.0) { vec3 q = p - uC; p = uC + q * mix(1.0, ${M.most.toFixed(4)} / length(q), uSmall * smoothstep(-1.2, -0.05, q.z)); }
   vN = n; vT = normalize(T - n * dot(T, n)); vec3 B = cross(vT, n); vRt = vec2(dot(T2, vT), dot(T2, B)); vP = p;
   vec3 eye = fxEye(); vV = eye - p; float dist = length(vV); vBk = fxBack(normalize(mat3(uS) * -vV)); vOn = uA * mix(1.0, fxFog(dist), uFogK.z);
   vCol = aCol.rgb * aCol.rgb; vM.y = aBake.x; vM.z = aBake.y; vM.w = thin; vEdge = edge;
@@ -48,7 +48,7 @@ void main() {
   gl_Position = fxClip(p); if (uAhead > 0.0) { vec4 a = fxClip(p + vV * (min(uAhead, 0.5 * dist) / dist)); gl_Position.z = a.z / a.w * gl_Position.w; }
 }`;
   const FW = `
-varying vec3 vP, vN, vT, vCol, vV, vBk; varying vec4 vUv, vM, vL; varying vec2 vRt; varying float vOn, vEdge; varying vec4 vG; uniform sampler2D uTile, uNet; uniform float uSmall, uWash; uniform vec3 uFoot;
+varying vec3 vP, vN, vT, vCol, vV, vBk; varying vec4 vUv, vM, vL; varying vec2 vRt; varying float vOn, vEdge; varying vec4 vG; uniform sampler2D uTile, uNet; uniform float uSmall, uWash, uBack; uniform vec3 uFoot;
 ${IN_HOLE}
 uniform vec3 uAmber, uDeep, uAmb, uRose; uniform vec4 uW;
 void main() {
@@ -80,6 +80,8 @@ void main() {
 #ifdef ROOF
   c += uRose * (0.55 * uTear * pow(vEdge, 5.0) * (0.5 + 0.8 * h)) ;
 #endif
+  // on the way in it is an open bowl: its back closes behind you, cell by cell, once you are inside (uBack: how far behind its middle it reaches)
+  if (uBack < 4.4 && vP.z > uC.z + uBack + 0.5 * (h - 0.5)) discard;
   c *= uGain.w; float here = vOn; if (uWash > 0.0) { float u = 0.5 + 0.5 * dot(normalize(vP), uU0); c = mix(c, mix(vec3(0.36, 0.110, 0.038), vec3(1.7, 0.86, 0.40), u * u * u) * (0.30 + 0.95 * h * ao), 0.84 * clamp(uWash * (0.55 + 0.75 * u * u), 0.0, 1.0)); }
   // while it is the hollow in the cut ovary: its cells spread from the hill over that hollow's lining, and have the lining's honey color until you go in
   if (uSmall > 0.0) { float far = length(vP - uFoot) * 0.19 + 0.09 * (h - 0.5) + 0.026 * sin(vP.x * 5.0 + 2.0 * sin(vP.y * 4.0)) + 0.010 * sin(vP.y * 9.0 + 2.0 * sin(vP.x * 6.0 + vP.z * 4.0)); if (far > uA * 1.25 - 0.12) discard; here = vOn / max(uA, 0.001);
@@ -136,7 +138,7 @@ vec3 pulled(vec3 P, float fo) {
   { const sn = MODELS.arr('room', 'sn'), sp = MODELS.arr('room', 'sp'), L = []; for (let i = 0, o = 0; i < sn.length; i++) { const pts = []; for (let k = 0; k < sn[i]; k++, o += 3) pts.push([sp[o] * M.sp, sp[o + 1] * M.sp, sp[o + 2] * M.sp]); L.push({ pts, w: .0022, light: .5 + .5 * ((i * 37 % 100) / 100), col: '#ffd9a8' }); }
     const silk = FX.threads(set, L, { light: .30, minPx: .55, maxPx: 2.2, order: 56, depth: false, uniforms: Q, head: '#ifdef attribute\n' + WAY + PULL + '#endif\n', move: `{ float e = 0.02, a = s2.x, b = s2.y; vec3 a0 = pulled(A, a), b0 = pulled(B, b); Ta = pulled(A + Ta * e, a) - a0; Tb = pulled(B + Tb * e, b) - b0; A = a0; B = b0; if (uOut > 0.001) { Ta = mix(Ta, normalize(B - A) * e, 0.7); Tb = mix(Tb, normalize(B - A) * e, 0.7); } light *= smoothstep(0.0, 0.10, a) * (0.35 + 0.65 * uOpen) * (1.0 - smoothstep(0.48, 0.74, uOut) * smoothstep(0.20, 0.36, a) * smoothstep(0.66, 0.46, a)); }` }); set.group.add(silk); }
   // ---- the fluid: motes that drift, light up in the beam and go with it
-  const motes = FX.beads(set, 770, { rough: .5, minPx: .7, glow: 1.5, split: false, order: 30, uniforms: Q, head: '#ifdef attribute\n' + APART + WAY + '#endif\nuniform vec3 uBeam, uX1, uY1, uCut1, uCut2, uC; uniform float uWide, uTear, uSmall;', move: `
+  const motes = FX.beads(set, 770, { rough: .5, minPx: .7, glow: 1.5, split: false, order: 30, uniforms: Q, head: '#ifdef attribute\n' + APART + WAY + '#endif\nuniform vec3 uBeam, uX1, uY1, uCut1, uCut2, uC; uniform float uWide, uTear, uMote;', move: `
   if (iCol.a < 0.01) {
     float l = P.y, w = P.x, a = w < 0.5 ? 3.75 : 0.35, go = smoothstep(l * 0.8, l * 0.8 + 0.2, clamp(uTear * 1.7 - 0.45, 0.0, 1.0)) * (1.0 - smoothstep(0.55, 0.9, uOut));
     vec3 rim = w < 0.5 ? uCut1 : uCut2, d = uU0 * (0.40 * l) - (uX1 * cos(a) + uY1 * sin(a)) * (0.10 * l + 0.34 * l * l); vec3 c = vec3(sin(l * 6.0 + uT * 0.21 + w * 2.0), sin(l * 5.0 - uT * 0.17 + 1.0), cos(l * 7.0 + uT * 0.13)) * (0.07 * l);
@@ -144,7 +146,7 @@ vec3 pulled(vec3 P, float fo) {
   } else { float a = iAux.y * 6.283, b = iAux.z, w = iAux.w; P += vec3(sin(uT * 0.05 + a), 0.8 * sin(uT * 0.037 + a * 2.3) , cos(uT * 0.043 + a * 1.7)) * (0.10 + 0.16 * b);
     float s = clamp((uFlow - 0.55 * w) / 0.45, 0.0, 1.0); s = s * s * (3.0 - 2.0 * s); vec3 E = uW3 + uU0 * 0.5; P = mix(P, E + (P - E) * 0.10, s); P += cross(uU0, P - E) * (0.5 * s * (1.0 - s));
     vec3 q = P - uO; q -= uBeam * (dot(q, uU0) / dot(uBeam, uU0)); float in1 = (1.0 - smoothstep(0.6, 1.3, length(q) / uWide)) * uOpen; lit = mix(lit, 1.0, in1); col = mix(col, vec3(1.0, 0.82, 0.70), in1 * 0.8) * (1.0 + 1.6 * in1); }
-  P = apart(P, uHere.w); r *= 1.0 - uSmall * step(uC.z, P.z);
+  P = apart(P, uHere.w); r *= uMote;   // (uMote: they come as you arrive: on the way in one would pass close by your face)
   r *= smoothstep(0.1, 0.9, uA);` });
   { let sd = 7; const r = () => { sd = Math.imul(sd, 48271) % 2147483647; if (sd < 0) sd += 2147483647; return sd / 2147483647; }; for (let i = 0; i < 640; i++) { let x, y, z; do { x = 5.4 * (r() - .5); y = 4.6 * (r() - .5) + .2; z = 5.4 * (r() - .5) - .3; } while (Math.hypot(x, y, z) < .7 || Math.hypot(x / 2.7, (y - .2) / 2.35, (z + .3) / 2.65) > .92); const b = r(); motes.at.iPos.set([x, y, z, .0013 + .0022 * b * b], 4 * i); motes.at.iCol.set([255, 200 + 40 * r(), 120 + 50 * r(), 40 + 50 * r()], 4 * i); motes.at.iAux.set([120, 255 * r(), 255 * r(), 255 * r()], 4 * i); } 
     // (the last 130 are red blood cells: two capillaries at the edge that bleed a little, a thread each, drawn out with the fluid)
@@ -161,7 +163,7 @@ void main() { vec3 a = normalize(cross(uBeam, vec3(0.3, 0.1, 1.0))), b = cross(u
   return Object.assign(set, { mood: { top: '#22100b', low: '#0d0405', pool: '#74401a', size: 1.0, up: .42 }, params: { room_in: 1, room_thin: 0, room_tear: 0, room_out: 0 },
     update(S, t) {
       { const e = st(.24, 1, S.room_in), k = lerp(Math.sqrt(PL[3] * .985 / M.most), 1, e) ** 2; Q.uSmall.value = 1 - st(.38, .66, S.room_in);   // (first the ovary goes from round the hollow, then the hollow grows round you)
-        set.group.scale.setScalar(k); f.fog(1.2 / k, .19 * k); set.group.position.set((PL[0] - M.C[0] * k) * (1 - e), (PL[1] - M.C[1] * k) * (1 - e), (PL[2] - M.C[2] * k) * (1 - e)); const p = set.group.position; Q.uHere.value.set(-p.x / k, -p.y / k, -p.z / k, .66 / k); set.xr.in = e; Q.uAhead.value = (1 - st(.54, .66, S.room_in)) * (.27 + 1.4 * (k * M.most - PL[3])) / k; }   // (uAhead: while it is small all of it is measured a little nearer than it is, before the ovary's own lining, which lies in front of some of the hall's folds)
+        set.group.scale.setScalar(k); f.fog(1.2 / k, .19 * k); set.group.position.set((PL[0] - M.C[0] * k) * (1 - e), (PL[1] - M.C[1] * k) * (1 - e), (PL[2] - M.C[2] * k) * (1 - e)); const p = set.group.position; Q.uHere.value.set(-p.x / k, -p.y / k, -p.z / k, .66 / k); set.xr.in = e; Q.uMote.value = st(.78, 1, S.room_in); Q.uBack.value = 4.5 * st(.60, .98, S.room_in); Q.uAhead.value = (1 - st(.54, .66, S.room_in)) * (.30 + 2.2 * (k * M.most - PL[3])) / k; }   // (uAhead: while it is small all of it is measured a little nearer than it is, before the ovary's own lining, which lies in front of some of the hall's folds)
       const op = Math.max(0, S.room_tear), out = Math.max(0, S.room_out); Q.uIn.value = (.72 + .28 * S.room_in) * (1 - .25 * Math.min(1, op * 1.5)); Q.uThin.value = S.room_thin; Q.uTear.value = op; Q.uOut.value = out; Q.uFlow.value = Math.min(1, .35 * op + .75 * out); Q.uOpen.value = Math.min(1, op * 1.6); Q.uWash.value = st(.60, 1, out) ** 2;   // (squared: an eye goes by ratios)
        Q.uWide.value = .05 + .58 * op;
       // the beam comes in steeply, falls on the hill and slides back over the floor towards you
