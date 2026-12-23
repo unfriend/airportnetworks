@@ -34,7 +34,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   h *= h; h *= h; h *= h; g *= g; vCol.rgb = vCol.rgb * (1.0 + 0.45 * h) + vec3(0.10, 0.17, 0.20) * (0.02 * h + g * g * vBake.x);
   // (at the edge the ground bends down; sheets bend with it, but a body tips over as one piece about its own middle, in vUv, and has shrunk into the ground before the edge comes: nothing is cut through)
   float one = vKind.x < 0.5 || (vKind.x > 2.5 && vKind.x < 3.5) || (vKind.x > 5.5 && vKind.x < 6.5) || (vKind.x > 8.5 && vKind.x < 9.5) ? 1.0 : 0.0; highp vec2 mc = mix(p.xz, vUv * 2.56 - vec2(1.36, 1.28), one);
-  highp float d = length(vec3(mc.x, p.y * (1.0 - one), mc.y)) * uFold.x, o = smoothstep(0.62, 1.02, d); p.y -= o * o * uFold.y; o = one * smoothstep(0.78, 0.94, d); p.xz = mix(p.xz, mc, o); p.y -= 0.075 * o - uRide;
+  highp float d = length(vec3(mc.x, p.y * (1.0 - one), mc.y)) * uFold.x, o = smoothstep(0.62, 1.02, d); p.y -= o * o * uFold.y; o = one * smoothstep(0.78, 0.94, d); p.xz = mix(p.xz, mc, o); p.y -= 0.075 * (vKind.x > 2.5 && vKind.x < 3.5 ? o : one * smoothstep(0.48, 0.95, d)) - uRide;
   if (back > 0.0) p -= 0.03 * back * (uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz;   // (where the other size leaves it draws back along the ray, behind the finer one)
   vKind.x = vKind.x > 2.5 && vKind.x < 3.5 ? 1.15 : 0.24; vKind.w *= er * uRibo.x;
 }`;
@@ -107,7 +107,7 @@ SETS.cell = function (K) {
       uGone.value = reach(Z); uUp.value = Math.max(0, u.uLid.value / s - PLANE) * UM; uRide.value = uUp.value - 3.5 * sm(CELL_LID.to, CELL_LID.to + .3, Z) * UM;   // (under the lid's own cushion)
       CELL_LID.hole(CELL_LID.open(Z), uOpen.value);
       uDome.value.w = Z < -4.7 ? 1 : .045 * sm(CELL_LID.to, CELL_LID.to - .12, Z); uCalm.value.w = .7 * (1 - (DIVE.xr ? sm(-4.25, -4.85, Z) : sm(-4.5, -4.95, Z))); uRibo.value.x = .85 * sm(-4.75, -5.05, Z); uFlat.value = 1 - sm(-4.2, -4.8, Z);
-      uFold.value.set(s / UM / uGone.value, .42 * uGone.value * UM / s * sm(-5.19, -5.5, Z), Math.min(1, Math.pow(10, Z + 4.7))); if (Z > -5.19) uFold.value.x = uFold.value.y = 0; else uFold.value.x *= 1 - .35 * (1 - sm(-5.19, -5.45, Z));
+      uFold.value.set(s / UM / uGone.value, (DIVE.ar ? .42 : .2) * uGone.value * UM / s * sm(-5.19, -5.5, Z), Math.min(1, Math.pow(10, Z + 4.7))); if (Z > -5.19) uFold.value.x = uFold.value.y = 0; else uFold.value.x *= 1 - .35 * (1 - sm(-5.19, -5.45, Z));
       uFar.value.set(sm(-4.72, -5.3, Z), 1 - sm(-5.7, -6.05, Z), 1 - sm(-5.4, -5.8, Z));
       for (const p of parts) p.at(Z, D3.px(HERE, p.size * s));
     },
