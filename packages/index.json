@@ -1354,14 +1354,15 @@
       "icon": "topo3d.land",
       "needs": 365,
       "engine": 1,
-      "fp": "b714c14f15ed192f",
-      "bytes": 11192860,
+      "fp": "1ee6a5f01d4b3f20",
+      "bytes": 11278260,
       "files": {
         "audio/narration.mp3": "03897229e06b29a5",
         "data/block.bin": "27150f894b2cae5b",
         "data/land.bin": "ef818731148431d0",
         "data/scar.bin": "bce622218385f423",
         "data/slice.bin": "6e3e6bbd8d7bc4e8",
+        "icon.png": "600a0cf0dc6b318f",
         "main.js": "60f6122445808fa6",
         "minis.js": "2b45cb472e24cce8",
         "story.json": "9589b792469b1f79"
